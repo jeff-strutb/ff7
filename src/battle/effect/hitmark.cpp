@@ -1,177 +1,229 @@
 #include "game.h"
 
-/* @draft 0x00438580 ff7 func_00438580 */
-void func_00438580(void)
+/* WHAT IT DOES: Loads the pictures of the hit marks, the flashes that show on an actor when a
+ *      blow lands.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the eight sprites of the folder EFFECT/HITMARK with keep kind 1.
+ * Entry: nothing.
+ * Exit: the set of the hit marks is loaded. */
+/* @implements 0x00438580 ff7 LoadHitMarkEffects */
+void LoadHitMarkEffects(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_009A0198) {
-        local_E4o = 8;
-        local_4i = (S_00428FFC_mC *)D_007B8AE0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = (S_00428FFC_mC *)1;
-        local_8g->f08 = func_005DFEA7("EFFECT/HITMARK", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_009A0198, local_18e);
+    if (battleResources && !hitMarkSet) {
+        myDrawingCount = 8;
+        drawings = hitMarkFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 1;
+        setOptions->folder = MakeBattleDataPath("EFFECT/HITMARK", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&hitMarkSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00438610 ff7 func_00438610 */
-void func_00438610(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Starts one hit mark at a point.
+ * HOW: The low byte of the kind picks one of the scripts that say which pictures show on which
+ *      frame. The high byte is kept as flags; 0x100 mirrors the mark from left to right.
+ * Entry: a point of three short words, the kind with its flags, the size with 0x1000 for 1, and
+ *        the depth given to the billboard.
+ * Exit: nothing; a draw task runs the mark. */
+/* @implements 0x00438610 ff7 StartHitMarkScript */
+void StartHitMarkScript(int place, int kind, int size, int depth)
 {
-    S_00438610_m4 *local_4i;
+    HitMarkTask *mark;
 
-    local_4i = (S_00438610_m4 *)(func_005BED02((int)func_0043867E) * 32 + (int)&D_00BEDA50[0].f00);
-    local_4i->f00 = arg1 & 0xff00;
-    local_4i->f0C = D_007B9098[arg1 & 0xff];
-    *(Block8 *)((char *)local_4i + 4) = *(Block8 *)arg0;
-    local_4i->f12 = arg2;
-    local_4i->f18 = arg3;
+    mark = (HitMarkTask *)&drawTasks[StartDrawTask((int)RunHitMark)];
+    mark->flags = kind & 0xff00;
+    mark->script = (HitMarkScriptBytes *)hitMarkScripts[kind & 0xff];
+    *(Block8 *)((char *)mark + 4) = *(Block8 *)place;
+    mark->size = size;
+    mark->depth = depth;
 }
 
-/* @draft 0x0043867E ff7 func_0043867E */
-void func_0043867E(void)
+/* WHAT IT DOES: Draw task of a hit mark: starts each picture of the mark on the frame its
+ *      script names.
+ * HOW: Reads the whole script on every frame. An entry is a frame number and a part of five
+ *      bytes; -1 ends the script. When the part begins with -2 the next byte names a shared
+ *      list of parts, whose frames count from the frame of the entry. A part whose frame is now
+ *      is started; the task ends on the first frame after which no part is left. Halts while
+ *      the battle is paused.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x0043867E ff7 RunHitMark */
+void RunHitMark(void)
 {
-    int unused_1Cg;
-    S_0043867E_m18 *local_18f;
-    S_004387DE_10 *local_14d;
-    s8 local_10c;
-    s8 local_Ch;
-    S_0043867E_m18 *local_8g;
-    int local_4i;
+    int notUsed;
+    HitMarkScriptBytes *script;
+    HitMarkTask *mark;
+    s8 listFrame;
+    s8 startFrame;
+    HitMarkScriptBytes *thePartList;
+    int partsLeft;
 
-    local_14d = (S_004387DE_10 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    if (D_00DB2454) {
+    mark = (HitMarkTask *)&drawTasks[currentDrawTask];
+    if (battlePaused) {
         return;
     }
-    local_18f = local_14d->f0C;
-    local_4i = 0;
-    while ((local_Ch = *(u8 *)(*(char * *)&local_18f)++) != -1) {
-        if (local_18f->f00 != -2) {
-            if (local_Ch == local_14d->f02) {
-                func_004387DE(local_18f, (int)local_14d + 4, local_14d);
-            } else if (local_Ch > local_14d->f02) {
-                local_4i = 1;
+    script = mark->script;
+    partsLeft = 0;
+    while ((startFrame = *(u8 *)(*(char **)&script)++) != -1) {
+        if (script->value != -2) {
+            if (startFrame == mark->frame) {
+                StartHitMarkPart(script, (int)mark + 4, mark);
+            } else if (startFrame > mark->frame) {
+                partsLeft = 1;
             }
-            *(int *)&local_18f += 5;
+            *(int *)&script += 5;
         } else {
-            local_8g = (S_0043867E_m18 *)D_007B8CD0[local_18f->f01];
-            *(int *)&local_18f += 2;
-            while ((local_10c = *(u8 *)(*(char * *)&local_8g)++) != -1) {
-                if (local_Ch + local_10c == local_14d->f02) {
-                    func_004387DE(local_8g, (int)local_14d + 4, local_14d);
-                } else if (local_Ch + local_10c > local_14d->f02) {
-                    local_4i = 1;
+            thePartList = (HitMarkScriptBytes *)hitMarkPartLists[script->listNumber];
+            *(int *)&script += 2;
+            while ((listFrame = *(u8 *)(*(char **)&thePartList)++) != -1) {
+                if (startFrame + listFrame == mark->frame) {
+                    StartHitMarkPart(thePartList, (int)mark + 4, mark);
+                } else if (startFrame + listFrame > mark->frame) {
+                    partsLeft = 1;
                 }
-                *(int *)&local_8g += 5;
+                *(int *)&thePartList += 5;
             }
         }
     }
-    if (!local_4i) {
-        local_14d->f00 = 0xffff;
+    if (!partsLeft) {
+        mark->flags = 0xffff;
     }
-    local_14d->f02++;
+    mark->frame++;
 }
 
-/* @draft 0x004387DE ff7 func_004387DE */
-void func_004387DE(S_0043867E_m18 *arg0, int arg1, S_004387DE_10 *arg2)
+/* WHAT IT DOES: Starts one picture of a hit mark.
+ * HOW: Reads five bytes: the number of the picture plus 1, the shift to the side and up or down
+ *      in steps of 8, the size in steps of 0x100, and the palette row in steps of 64. Shift and
+ *      size grow with the size of the mark, and the size stops at 0x7fff. The shift to the side
+ *      changes its sign when the mark is mirrored.
+ * Entry: the five bytes, the point of the mark, and the mark's task.
+ * Exit: nothing; a draw task shows the picture. */
+/* @implements 0x004387DE ff7 StartHitMarkPart */
+void StartHitMarkPart(HitMarkScriptBytes *reader, int place, HitMarkTask *mark)
 {
-    S_004387DE_m8 *local_8a;
-    int local_4i;
+    HitMarkTask *part;
+    int size;
 
-    local_8a = (S_004387DE_m8 *)(func_005BED02((int)func_00438926) * 32 + (int)&D_00BEDA50[0].f00);
-    *(Block8 *)((char *)local_8a + 4) = *(Block8 *)arg1;
-    local_8a->f00 = arg0->f00 - 1 | arg2->f00;
-    (*(int *)&arg0)++;
-    if (arg2->f00 & 0x100) {
-        local_8a->f14 = -(arg0->f00 * 8) * arg2->f12 >> 12;
-        (*(int *)&arg0)++;
+    part = (HitMarkTask *)&drawTasks[StartDrawTask((int)DrawHitMarkPart)];
+    *(Block8 *)((char *)part + 4) = *(Block8 *)place;
+    part->flags = reader->value - 1 | mark->flags;
+    (*(int *)&reader)++;
+    if (mark->flags & 0x100) {
+        part->shiftX = -(reader->value * 8) * mark->size >> 12;
+        (*(int *)&reader)++;
     } else {
-        local_8a->f14 = arg0->f00 * 8 * arg2->f12 >> 12;
-        (*(int *)&arg0)++;
+        part->shiftX = reader->value * 8 * mark->size >> 12;
+        (*(int *)&reader)++;
     }
-    local_8a->f16 = arg0->f00 * 8 * arg2->f12 >> 12;
-    (*(int *)&arg0)++;
-    local_8a->f18 = arg2->f18;
-    local_4i = arg0->f00 * 256 * arg2->f12 >> 12;
-    (*(int *)&arg0)++;
-    local_8a->f12 = local_4i <= 0x7fff ? local_4i : 0x7fff;
-    local_8a->f1A = arg0->f00 * 64;
-    (*(int *)&arg0)++;
+    part->shiftY = reader->value * 8 * mark->size >> 12;
+    (*(int *)&reader)++;
+    part->depth = mark->depth;
+    size = reader->value * 256 * mark->size >> 12;
+    (*(int *)&reader)++;
+    part->size = size <= 0x7fff ? size : 0x7fff;
+    part->palette = reader->value * 64;
+    (*(int *)&reader)++;
 }
 
-/* @draft 0x00438926 ff7 func_00438926 */
-void func_00438926(void)
+/* WHAT IT DOES: Draw task of one picture of a hit mark: shows the next frame of its sprite,
+ *      turned to the camera.
+ * HOW: Fills a sprite request with the colour 0x808080 and the hit mark's own palette. Picture
+ *      8 is one of the others turned by 512, an eighth of a circle. A mirrored mark has the
+ *      first row of its matrix negated. The billboard is set at the point, then shifted by the
+ *      part's own shift. The task ends after the last frame of the sprite; the frame stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x00438926 ff7 DrawHitMarkPart */
+void DrawHitMarkPart(void)
 {
-    P_00A21A58 *local_10i;
-    int local_Cd;
-    S_00663133_8 *local_8e;
-    S_00438926_m4 *local_4i;
+    EffectScratchWork *requestHeld;
+    int pictureNumber;
+    PsxTurnMatrix *matrix;
+    HitMarkTask *part;
 
-    local_4i = (S_00438926_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    local_10i = func_00660AC0(0);
-    local_10i->f08 = 0x2c808080;
-    local_10i->f0C = local_4i->f02 | 0x8000;
-    local_10i->f0E = local_4i->f1A;
-    D_007B91C8 = local_4i->f12;
-    D_007B91C0 = D_007B91C8;
-    D_007B91B8 = D_007B91C0;
-    local_Cd = local_4i->f00 & 0xff;
-    if (local_Cd != 8) {
-        local_10i->f00 = (int)func_00688985(D_007B8B80[local_Cd], D_009A0198);
-        local_10i->f04 = (int)func_00428470(3, D_0099F688);
-        local_8e = (S_00663133_8 *)&D_007B91B8;
+    part = (HitMarkTask *)&drawTasks[currentDrawTask];
+    requestHeld = (EffectScratchWork *)GetScratchpad(0);
+    requestHeld->z = 0x2c808080;
+    requestHeld->spriteFrame = part->frame | 0x8000;
+    requestHeld->spritePalette = part->palette;
+    hitMarkMatrixScaleZ = part->size;
+    hitMarkMatrixScaleY = hitMarkMatrixScaleZ;
+    hitMarkMatrix = hitMarkMatrixScaleY;
+    pictureNumber = part->flags & 0xff;
+    if (pictureNumber != 8) {
+        requestHeld->x = (int)GetSecondOfSet(hitMarkSprites[pictureNumber], hitMarkSet);
+        requestHeld->y = (int)GetBattleTexture(3, battleResources);
+        matrix = (PsxTurnMatrix *)&hitMarkMatrix;
     } else {
-        local_10i->f00 = (int)func_00688985(D_007B8B94, D_009A0198);
-        local_10i->f04 = (int)func_00428470(3, D_0099F688);
-        local_8e = (S_00663133_8 *)((int)local_10i + 16);
-        *(Block30 *)local_8e = *(Block30 *)&D_007B91B8;
-        func_0066228D(512, (S_005D2B8F_C *)local_8e);
+        requestHeld->x = (int)GetSecondOfSet(tiltedHitMarkSprite, hitMarkSet);
+        requestHeld->y = (int)GetBattleTexture(3, battleResources);
+        matrix = (PsxTurnMatrix *)((int)requestHeld + 16);
+        *(Block30 *)matrix = *(Block30 *)&hitMarkMatrix;
+        PsxRotMatrixZ(512, (PsxMatrix *)matrix);
     }
-    if (local_4i->f00 & 0x100) {
-        local_8e->f00 = -local_8e->f00;
-        local_8e->f02 = -local_8e->f02;
-        local_8e->f04 = -local_8e->f04;
+    if (part->flags & 0x100) {
+        matrix->m00 = -matrix->m00;
+        matrix->m01 = -matrix->m01;
+        matrix->m02 = -matrix->m02;
     }
-    func_005D2A15((P_009E5084 *)((int)local_4i + 4), local_4i->f18, (S_005D2B8F_C *)local_8e);
-    local_8e->f12 += local_4i->f14;
-    local_8e->f16 += local_4i->f16;
-    func_00663133(local_8e);
-    func_006631C7((S_00660E0B_8 *)local_8e);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)local_10i, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && local_10i->f00) {
-        local_4i->f02++;
-        if (local_4i->f02 >= *(int *)((char *)*(int *)local_10i->f00 + 4)) {
-            local_4i->f00 = 0xffff;
+    PlaceBillboard((EffectScratchVector *)((int)part + 4), part->depth, (PsxMatrix *)matrix);
+    matrix->transX += part->shiftX;
+    matrix->transY += part->shiftY;
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)requestHeld, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && requestHeld->x) {
+        part->frame++;
+        if (part->frame >= *(int *)((char *)*(int *)requestHeld->x + 4)) {
+            part->flags = 0xffff;
         }
     }
 }
 
-/* @draft 0x00438B54 ff7 func_00438B54 */
-void func_00438B54(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts a hit mark on an actor with a given size.
+ * HOW: Takes the place of the body part that effects are aimed at, and brings the mark nearer
+ *      to the camera by the radius of the body.
+ * Entry: the actor, the kind of the mark with its flags, and the size with 0x1000 for 1. The
+ *        pictures must be loaded already.
+ * Exit: nothing. */
+/* @implements 0x00438B54 ff7 StartHitMarkScaled */
+void StartHitMarkScaled(int actor, int kind, int size)
 {
-    int local_8i[2];
+    int place[2];
 
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8i);
-    func_00438610((int)local_8i, arg1, arg2, -D_00BD2828[arg0].f12);
+    GetActorBonePosition(actor, battleActorStates[actor].centerPart, (PointWork *)place);
+    StartHitMarkScript((int)place, kind, size, -battleActorStates[actor].bodyRadius);
 }
 
-/* @draft 0x00438BA6 ff7 func_00438BA6 */
-void func_00438BA6(int arg0, int arg1)
+/* WHAT IT DOES: Starts a hit mark of a given kind on an actor in its normal size.
+ * HOW: Loads the pictures first when they are not there.
+ * Entry: the actor, and the kind of the mark with its flags.
+ * Exit: nothing. */
+/* @implements 0x00438BA6 ff7 StartHitMark */
+void StartHitMark(int actor, int kind)
 {
-    func_00438580();
-    func_00438B54(arg0, arg1, 0x1000);
+    LoadHitMarkEffects();
+    StartHitMarkScaled(actor, kind, 0x1000);
 }
 
-/* @draft 0x00438BC5 ff7 func_00438BC5 */
-void func_00438BC5(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts a hit mark at a point in its normal size.
+ * HOW: Loads the pictures first when they are not there.
+ * Entry: a point of three short words, the kind of the mark with its flags, and the depth given
+ *        to the billboard.
+ * Exit: nothing. */
+/* @implements 0x00438BC5 ff7 StartHitMarkAt */
+void StartHitMarkAt(int place, int kind, int depth)
 {
-    func_00438580();
-    func_00438610(arg0, arg1, 0x1000, arg2);
+    LoadHitMarkEffects();
+    StartHitMarkScript(place, kind, 0x1000, depth);
 }

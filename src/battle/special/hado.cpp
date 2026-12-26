@@ -1,498 +1,573 @@
 #include "game.h"
 
-/* @draft 0x0050B7C0 ff7 func_0050B7C0 */
-void func_0050B7C0(void)
+/* WHAT IT DOES: Loads the drawings of the wave shot: 9 models and 5 sprites from the folder
+ *      SPECIAL/HADO.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x0050B7C0 ff7 LoadWaveShotDrawings */
+void LoadWaveShotDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B411DC) {
-        local_E4o = 14;
-        local_4i = (S_00428FFC_mC *)D_0088EBB0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/HADO", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B411DC, local_18e);
+    if (battleResources && !waveShotDrawings) {
+        fileCount = 14;
+        files = waveShotFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SPECIAL/HADO", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&waveShotDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x0050B850 ff7 func_0050B850 */
-void func_0050B850(int arg0, int arg1)
+/* WHAT IT DOES: Starts the wave shot, an attack of an enemy: a ball of energy with a beam
+ *      behind it is shot at the target and a dome of light opens there.
+ * HOW: Sets the brightness of beam, ball and dome to their first values, loads the drawings
+ *      when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0050B850 ff7 PlayWaveShot */
+void PlayWaveShot(int targetMask, int attacker)
 {
-    D_00B411D0 = 16;
-    D_00B411D8 = 8;
-    D_00B411D4 = 8;
-    func_0050B7C0();
-    func_0050B885(arg0, arg1);
+    waveShotDomeBrightness = 16;
+    waveShotBeamBrightness = 8;
+    waveShotBallBrightness = 8;
+    LoadWaveShotDrawings();
+    StartWaveShot(targetMask, attacker);
 }
 
-/* @draft 0x0050B885 ff7 func_0050B885 */
-void func_0050B885(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of every target of the wave shot.
+ * HOW: The targets follow each other with a pause of 4.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0050B885 ff7 StartWaveShot */
+void StartWaveShot(int targetMask, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_0050B8A1);
+    ForEachTarget(targetMask, attacker, 4, (int)StartWaveShotOnTarget);
 }
 
-/* @draft 0x0050B8A1 ff7 func_0050B8A1 */
-void func_0050B8A1(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of the wave shot for one target and aims it.
+ * HOW: The task keeps the place where the shot leaves the attacker and, where other tasks hold
+ *      their movement, the middle of the target. The turn from one to the other goes to the
+ *      aiming matrix, which all targets share. The stage fades to three quarters black in 10
+ *      frames, and the sound of the shot plays.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0050B8A1 ff7 StartWaveShotOnTarget */
+void StartWaveShotOnTarget(int targetArg, int attacker)
 {
-    s16 local_10i[2];
-    s16 local_Cd;
-    S_0050B8A1_m8 *local_8e;
-    int unused_4m;
+    s16 thisDirection[2];
+    s16 offsetZ;
+    MovingEffectTask *task;
+    int unused;
 
-    local_8e = (S_0050B8A1_m8 *)(func_005BEBC0((int)func_0050B9A6) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f31, (P_00BADF18 *)((int)local_8e + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_8e + 12));
-    local_10i[0] = local_8e->f0C - local_8e->f04;
-    local_10i[1] = local_8e->f0E - local_8e->f06;
-    local_Cd = local_8e->f10 - local_8e->f08;
-    func_005D2B8F((P_00A76A1C *)(int)local_10i, (S_005D2B8F_C *)D_00B411A0);
-    local_8e->f1C = arg0;
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    func_005BFBD5(0xc00, 10);
-    func_00430CA2(250, arg1, 64);
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunWaveShot)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart6, (PointWork *)((int)task + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)task + 12));
+    thisDirection[0] = task->stepX - task->x;
+    thisDirection[1] = task->stepY - task->y;
+    offsetZ = task->stepZ - task->z;
+    BuildDirectionMatrix((PsxMatrix *)thisDirection, (PsxMatrix *)waveShotAimMatrix);
+    task->target = targetArg;
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    FadeStageBrightness(0xc00, 10);
+    PlayBattleSoundAtActor(250, attacker, 64);
 }
 
-/* @draft 0x0050B9A6 ff7 func_0050B9A6 */
-void func_0050B9A6(void)
+/* WHAT IT DOES: Runs the wave shot on one target frame by frame.
+ * HOW: Frame 0 starts the light at the attacker, the beam and the ball, which need 6 frames to
+ *      the target. Explosions show at random places around the target in frames 7 to 13, two a
+ *      frame. Frame 10 opens the dome with a ring and throws up 20 fragments with a sound.
+ *      Frame 35 tells the battle of the hit. The task ends at 45 and the stage gets light
+ *      again.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050B9A6 ff7 RunWaveShot */
+void RunWaveShot(void)
 {
-    int unused_30e[3];
-    S_0050B9A6_m24 *local_24i;
-    int unused_20a;
-    s16 local_1Ch;
-    s16 local_18b;
-    S_0050B9A6_m14 *local_14p;
-    s16 local_10n[2];
-    s16 local_Ck;
-    int unused_8l[2];
+    int curNotUsed[3];
+    ShownEffectTask *newTask;
+    int ownUnused;
+    s16 index;
+    s16 theLength;
+    MovingEffectTask *task;
+    s16 toTarget[2];
+    s16 theToTargetZ;
+    int unused[2];
 
-    local_14p = (S_0050B9A6_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_14p->f02) {
-            local_24i = (S_0050B9A6_m24 *)(func_005BEBC0((int)func_0050C72F) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24i->f04 = local_14p->f04;
-            local_24i->f06 = local_14p->f06;
-            local_24i->f08 = local_14p->f08;
+        if (!task->frame) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveShotMuzzleLight)];
+            newTask->x = task->x;
+            newTask->y = task->y;
+            newTask->z = task->z;
         }
-        if (!local_14p->f02) {
-            local_24i = (S_0050B9A6_m24 *)(func_005BEBC0((int)func_0050C85D) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24i->f04 = local_14p->f04;
-            local_24i->f06 = local_14p->f06;
-            local_24i->f08 = local_14p->f08;
-            local_10n[0] = local_14p->f0C - local_24i->f04;
-            local_10n[1] = local_14p->f0E - local_24i->f06;
-            local_Ck = local_14p->f10 - local_24i->f08;
-            local_18b = func_006631F6(local_10n[0] * local_10n[0] + local_10n[1] * local_10n[1] + local_Ck * local_Ck);
-            local_24i->f18 = local_18b * 0x1200 / 0xbb8;
-            local_24i->f1A = 0;
-            local_24i = (S_0050B9A6_m24 *)(func_005BEBC0((int)func_0050CA1B) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24i->f04 = local_14p->f04;
-            local_24i->f06 = local_14p->f06;
-            local_24i->f08 = local_14p->f08;
-            local_24i->f18 = local_18b;
-            local_24i->f1A = 0;
+        if (!task->frame) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveShotBeam)];
+            newTask->x = task->x;
+            newTask->y = task->y;
+            newTask->z = task->z;
+            toTarget[0] = task->stepX - newTask->x;
+            toTarget[1] = task->stepY - newTask->y;
+            theToTargetZ = task->stepZ - newTask->z;
+            theLength = PsxSquareRoot0(toTarget[0] * toTarget[0] + toTarget[1] * toTarget[1] + theToTargetZ * theToTargetZ);
+            newTask->valueD = theLength * 0x1200 / 0xbb8;
+            newTask->stepD = 0;
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveShotBall)];
+            newTask->x = task->x;
+            newTask->y = task->y;
+            newTask->z = task->z;
+            newTask->valueD = theLength;
+            newTask->stepD = 0;
         }
-        if (local_14p->f02 > 6 && local_14p->f02 < 14) {
-            for (local_1Ch = 0; local_1Ch < 2; local_1Ch++) {
-                local_24i = (S_0050B9A6_m24 *)(func_005BEBC0((int)func_0050C65E) * 32 + (int)&D_00BECDC8[0].f00);
-                local_24i->f04 = local_14p->f0C + rand() % 0x4b0 + (-600);
-                local_24i->f06 = local_14p->f0E + rand() % 0x4b0 + (-600);
-                local_24i->f08 = local_14p->f10 + rand() % 0x4b0 + (-600);
+        if (task->frame > 6 && task->frame < 14) {
+            for (index = 0; index < 2; index++) {
+                newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveShotExplosion)];
+                newTask->x = task->stepX + rand() % 0x4b0 + (-600);
+                newTask->y = task->stepY + rand() % 0x4b0 + (-600);
+                newTask->z = task->stepZ + rand() % 0x4b0 + (-600);
             }
         }
-        if (local_14p->f02 == 10) {
-            local_24i = (S_0050B9A6_m24 *)(func_005BEBC0((int)func_0050C191) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24i->f04 = local_14p->f0C;
-            local_24i->f06 = 0;
-            local_24i->f08 = local_14p->f10;
-            local_24i->f16 = 0;
-            local_24i = (S_0050B9A6_m24 *)(func_005BEBC0((int)func_0050C060) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24i->f04 = local_14p->f0C;
-            local_24i->f06 = 0xfed4;
-            local_24i->f08 = local_14p->f10;
-            for (local_1Ch = 0; local_1Ch < 20; local_1Ch++) {
-                local_24i = (S_0050B9A6_m24 *)(func_005BEBC0((int)func_0050BDB8) * 32 + (int)&D_00BECDC8[0].f00);
-                local_24i->f04 = local_14p->f0C;
-                local_24i->f08 = local_14p->f10;
-                local_24i->f06 = 0;
-                func_005D2F8C(-250, 100, (P_00BADF18 *)((int)local_24i + 12));
-                local_24i->f16 = rand() % 7;
+        if (task->frame == 10) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveShotDome)];
+            newTask->x = task->stepX;
+            newTask->y = 0;
+            newTask->z = task->stepZ;
+            newTask->stepC = 0;
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveShotRing)];
+            newTask->x = task->stepX;
+            newTask->y = 0xfed4;
+            newTask->z = task->stepZ;
+            for (index = 0; index < 20; index++) {
+                newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveShotFragment)];
+                newTask->x = task->stepX;
+                newTask->z = task->stepZ;
+                newTask->y = 0;
+                RandomPointOnSphere(-250, 100, (PointWork *)((int)newTask + 12));
+                newTask->stepC = rand() % 7;
             }
-            func_00430CA2(374, local_14p->f1C, 64);
+            PlayBattleSoundAtActor(374, task->target, 64);
         }
-        if (local_14p->f02 == 35) {
-            func_005C00C8(local_14p->f1C);
+        if (task->frame == 35) {
+            ShowTargetHit(task->target);
         }
-        local_14p->f02++;
-        if (local_14p->f02 == 45) {
-            local_14p->f00 = 0xffff;
-            func_005BFBD5(0, 10);
-        }
-    }
-}
-
-/* @draft 0x0050BDB8 ff7 func_0050BDB8 */
-void func_0050BDB8(void)
-{
-    s16 local_58j[2];
-    s16 local_54g;
-    int local_50h[8];
-    s16 local_30g;
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c;
-    s16 local_20p;
-    s16 local_1Cd[8];
-    s16 local_Cj;
-    int local_8h;
-    S_0050BDB8_m4 *local_4i;
-
-    local_4i = (S_0050BDB8_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-        *(s16 *)((char *)&local_20p + local_Cj * 2) = 0;
-        local_28e[local_Cj + 1] = 0;
-        *(s16 *)((char *)&local_2Cg + local_Cj * 2) = 0;
-    }
-    local_30g = local_4i->f02 < 22 ? 8 : 30 - local_4i->f02;
-    local_58j[1] = 0;
-    local_58j[0] = local_58j[1];
-    local_54g = local_4i->f14;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cd + 2), (int *)(int)&local_8h);
-    local_1Cd[0] = 0x2000;
-    local_24c = local_1Cd[0];
-    local_2Cg = local_24c;
-    func_00662598((P_009E5084 *)(int)local_58j, (S_005D2B8F_C *)(int)local_50h);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cg, (S_005D2B8F_C *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)&local_2Cg);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cg);
-    D_0088ECE4 = local_4i->f16;
-    if (local_30g == 8) {
-        D_0088ECE3 = 44;
-        D_0088ECD8 = func_00688985(11, D_00B411DC);
-        D_0088ECDC = func_00688945(11, D_00B411DC);
-    } else {
-        D_0088ECE3 = 46;
-        D_0088ECD8 = func_00688985(12, D_00B411DC);
-        D_0088ECDC = func_00688945(12, D_00B411DC);
-    }
-    D_0088ECE2 = local_30g * 16;
-    D_0088ECE1 = D_0088ECE2;
-    D_0088ECE0 = D_0088ECE1;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0088ECD8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0) {
-            local_4i->f06 = 0;
-            local_4i->f0E *= -1;
-        }
-        local_4i->f0E += 20;
-        local_4i->f14 += 512;
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 45) {
+            task->state = 0xffff;
+            FadeStageBrightness(0, 10);
         }
     }
 }
 
-/* @draft 0x0050C060 ff7 func_0050C060 */
-void func_0050C060(void)
+/* WHAT IT DOES: Moves and draws one fragment that the wave shot throws up.
+ * HOW: It faces the camera, spins by 512 a frame, is pulled down by 20 a frame and jumps up
+ *      again from the ground. stepC picks its picture. While it fades the same sprite is taken
+ *      from another entry of the set. Fades from frame 23 on and ends at 30.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050BDB8 ff7 DrawWaveShotFragment */
+void DrawWaveShotFragment(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_0050C060_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 spinUsed;
+    int turnMatrix[8];
+    s16 ownLevel;
+    s16 thisMatrix;
+    s16 myMatrixRowA[2];
+    s16 matrixMiddle;
+    s16 matrixRowC;
+    s16 scaleTail[8];
+    s16 index;
+    int projectionFlags;
+    MovingEffectTask *oneTask;
 
-    local_34e = (S_0050C060_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0088ECE8 = func_00688905(6, D_00B411DC);
-    func_0066239E((P_00B3F1F0 *)D_00B411E0, (S_00663133_8 *)(int)local_54j);
-    local_8h = local_34e->f02 * 0x5dc;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_0088ECF2 = local_34e->f02 * 256;
-    D_00B411C4 = func_005D1B14((S_005D1B14_8 *)&D_0088ECE8, D_00BD27D8 + 112, 12, D_00B411C4);
-    if (D_00DB2454) {
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    for (index = 0; index < 3; index++) {
+        *(s16 *)((char *)&matrixRowC + index * 2) = 0;
+        myMatrixRowA[index + 1] = 0;
+        *(s16 *)((char *)&thisMatrix + index * 2) = 0;
+    }
+    ownLevel = oneTask->frame < 22 ? 8 : 30 - oneTask->frame;
+    theTurn[1] = 0;
+    theTurn[0] = theTurn[1];
+    spinUsed = oneTask->valueC;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)oneTask + 4), (EffectScratchWork *)((char *)scaleTail + 2), &projectionFlags);
+    scaleTail[0] = 0x2000;
+    matrixMiddle = scaleTail[0];
+    thisMatrix = matrixMiddle;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&thisMatrix, (PsxMatrix *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&thisMatrix);
+    waveShotFragmentFrame = oneTask->stepC;
+    if (ownLevel == 8) {
+        waveShotFragmentCode = 44;
+        waveShotFragmentAnimation = GetSecondOfSet(11, waveShotDrawings);
+        waveShotFragmentTexture = GetSpriteOfSet(11, waveShotDrawings);
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 15) {
-            local_34e->f00 = 0xffff;
+        waveShotFragmentCode = 46;
+        waveShotFragmentAnimation = GetSecondOfSet(12, waveShotDrawings);
+        waveShotFragmentTexture = GetSpriteOfSet(12, waveShotDrawings);
+    }
+    waveShotFragmentBlue = ownLevel * 16;
+    waveShotFragmentGreen = waveShotFragmentBlue;
+    waveShotFragmentRed = waveShotFragmentGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveShotFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
+    } else {
+        oneTask->x += oneTask->stepX;
+        oneTask->y += oneTask->stepY;
+        oneTask->z += oneTask->stepZ;
+        if (oneTask->y > 0) {
+            oneTask->y = 0;
+            oneTask->stepY *= -1;
+        }
+        oneTask->stepY += 20;
+        oneTask->valueC += 512;
+        oneTask->frame++;
+        if (oneTask->frame == 30) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0050C191 ff7 func_0050C191 */
-void func_0050C191(void)
+/* WHAT IT DOES: Draws a ring that runs out from the target.
+ * HOW: Grows by 1500 a frame and fades. Ends at 15.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050C060 ff7 DrawWaveShotRing */
+void DrawWaveShotRing(void)
 {
-    int unused_8Cc;
-    s16 local_88i[2];
-    s16 local_84f;
-    int unused_80[3];
-    int local_74e[4];
-    int local_64f[2];
-    int local_5Ci[2];
-    S_0050C191_m54 *local_54c;
-    s16 local_50d;
-    int unused_4Cp[2];
-    S_0050C191_m44 *local_44b;
-    s16 local_40p;
-    int local_3Cc[8];
-    s16 local_1Cd;
-    int unused_18j[2];
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int ringMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_44b = (S_0050C191_m44 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_88i[1] = local_44b->f02 * 64;
-    local_84f = 0;
-    local_88i[0] = local_84f;
-    func_0066239E((P_00B3F1F0 *)(int)local_88i, (S_00663133_8 *)(int)local_74e);
-    local_8i = local_44b->f02 * 300 + 0x1000;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_74e, (P_00A97BB4 *)(int)&local_10o);
-    *(int *)((char *)local_64f + 2) = local_44b->f04;
-    *(int *)((char *)local_64f + 6) = local_44b->f06;
-    *(int *)((char *)local_5Ci + 2) = local_44b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_74e, (S_00660E0B_8 *)(int)local_3Cc);
-    func_00663133((S_00663133_8 *)(int)local_3Cc);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Cc);
-    func_00662E1F(0, 0, 0);
-    D_0088ECFC = 40;
-    D_0088ED02 = D_00B411D0 * 8;
-    D_0088ECF8 = func_00688905(7, D_00B411DC);
-    D_00B411C4 = func_005D1B14((S_005D1B14_8 *)&D_0088ECF8, D_00BD27D8 + 112, 12, D_00B411C4);
-    D_0088ECFC = 168;
-    D_0088ECF8 = func_00688905(8, D_00B411DC);
-    D_0088ED02 = 0x1000 - D_00B411D0 * 512;
-    D_00B411C4 = func_005D1B14((S_005D1B14_8 *)&D_0088ECF8, D_00BD27D8 + 112, 12, D_00B411C4);
-    local_88i[1] = -local_44b->f02 * 64;
-    local_84f = 0;
-    local_88i[0] = local_84f;
-    func_0066239E((P_00B3F1F0 *)(int)local_88i, (S_00663133_8 *)(int)local_74e);
-    local_8i = local_44b->f02 * 280 + 0x800;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_74e, (P_00A97BB4 *)(int)&local_10o);
-    *(int *)((char *)local_64f + 2) = local_44b->f04;
-    *(int *)((char *)local_64f + 6) = local_44b->f06;
-    *(int *)((char *)local_5Ci + 2) = local_44b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_74e, (S_00660E0B_8 *)(int)local_3Cc);
-    func_00663133((S_00663133_8 *)(int)local_3Cc);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Cc);
-    D_0088ECFC = 40;
-    D_0088ED02 = D_00B411D0 * 8;
-    D_0088ECF8 = func_00688905(7, D_00B411DC);
-    D_00B411C4 = func_005D1B14((S_005D1B14_8 *)&D_0088ECF8, D_00BD27D8 + 112, 12, D_00B411C4);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    waveShotRingModel = GetDrawingOfSet(6, waveShotDrawings);
+    PsxRotMatrix((EffectScratchVector *)waveShotRingTurn, (PsxTurnMatrix *)ringMatrix);
+    scaleZ = task->frame * 0x5dc;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)ringMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftZBuffer + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)ringMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    waveShotRingFade = task->frame * 256;
+    waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotRingModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_44b->f02 < 22) {
-            local_40p = local_44b->f02 * 80;
-            for (local_50d = 0; local_50d < 6; local_50d++) {
-                local_1Cd = rand() % 0x1000;
-                local_54c = (S_0050C191_m54 *)(func_005BED02((int)func_0050C58D) * 32 + (int)&D_00BEDA50[0].f00);
-                local_54c->f04 = local_44b->f04 + (func_00661FBD(local_1Cd) * local_40p >> 12);
-                local_54c->f08 = local_44b->f08 + (func_00661FF8(local_1Cd) * local_40p >> 12);
-                local_54c->f06 = 0xff6a;
-                local_54c->f16 = 2;
+        task->frame++;
+        if (task->frame == 15) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the dome of light at the target, lets clouds rise around it and shakes
+ *      the camera.
+ * HOW: Two domes turn against each other, the inner one a little smaller, with a model of light
+ *      between them. For 22 frames six clouds a frame start on a circle that gets wider by 80.
+ *      The brightness goes down from frame 15 on; it is shared by all targets. Ends at 30.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050C191 ff7 DrawWaveShotDome */
+void DrawWaveShotDome(void)
+{
+    int ownUnused;
+    s16 theTurn[2];
+    s16 angleZ;
+    int curUnused[3];
+    int matrix[4];
+    int theShiftXY[2];
+    int thisMatrixPlaceZ[2];
+    PictureEffectTask *cloud;
+    s16 count;
+    int unused[2];
+    EffectTask *dome;
+    s16 distance;
+    int curViewMatrix[8];
+    s16 oneAngle;
+    int unusedKept[2];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
+
+    dome = &effectTasks[currentEffectTask];
+    theTurn[1] = dome->frame * 64;
+    angleZ = 0;
+    theTurn[0] = angleZ;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)matrix);
+    curScaleZ = dome->frame * 300 + 0x1000;
+    scaleY = curScaleZ;
+    scale = scaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scale);
+    *(int *)((char *)theShiftXY + 2) = dome->x;
+    *(int *)((char *)theShiftXY + 6) = dome->y;
+    *(int *)((char *)thisMatrixPlaceZ + 2) = dome->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)curViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curViewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    waveShotDomeModelFlags = 40;
+    waveShotDomeFade = waveShotDomeBrightness * 8;
+    waveShotDomeModel = GetDrawingOfSet(7, waveShotDrawings);
+    waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotDomeModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    waveShotDomeModelFlags = 168;
+    waveShotDomeModel = GetDrawingOfSet(8, waveShotDrawings);
+    waveShotDomeFade = 0x1000 - waveShotDomeBrightness * 512;
+    waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotDomeModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    theTurn[1] = -dome->frame * 64;
+    angleZ = 0;
+    theTurn[0] = angleZ;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)matrix);
+    curScaleZ = dome->frame * 280 + 0x800;
+    scaleY = curScaleZ;
+    scale = scaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scale);
+    *(int *)((char *)theShiftXY + 2) = dome->x;
+    *(int *)((char *)theShiftXY + 6) = dome->y;
+    *(int *)((char *)thisMatrixPlaceZ + 2) = dome->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)curViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curViewMatrix);
+    waveShotDomeModelFlags = 40;
+    waveShotDomeFade = waveShotDomeBrightness * 8;
+    waveShotDomeModel = GetDrawingOfSet(7, waveShotDrawings);
+    waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotDomeModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    if (battlePaused) {
+    } else {
+        if (dome->frame < 22) {
+            distance = dome->frame * 80;
+            for (count = 0; count < 6; count++) {
+                oneAngle = rand() % 0x1000;
+                cloud = (PictureEffectTask *)&drawTasks[StartDrawTask((int)DrawWaveShotCloud)];
+                cloud->x = dome->x + (PsxCos(oneAngle) * distance >> 12);
+                cloud->z = dome->z + (PsxSin(oneAngle) * distance >> 12);
+                cloud->y = 0xff6a;
+                cloud->pictureIndex = 2;
             }
         }
-        D_00BEC852 += local_44b->f02 % 2 * 16 - 8;
-        if (local_44b->f02 > 14) {
-            D_00B411D0--;
+        cameraTargetY += dome->frame % 2 * 16 - 8;
+        if (dome->frame > 14) {
+            waveShotDomeBrightness--;
         }
-        local_44b->f02++;
-        if (local_44b->f02 == 30) {
-            local_44b->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0050C58D ff7 func_0050C58D */
-void func_0050C58D(void)
-{
-    S_0050C58D_m4 *local_4i;
-
-    local_4i = (S_0050C58D_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_0088ECC8 = func_00688985(10, D_00B411DC);
-    D_0088ECCC = func_00428470(3, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2800, 0);
-    D_0088ECD4 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0088ECC8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_0088ECC8) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0088ECC8->f00->f04) {
-            local_4i->f00 = 0xffff;
+        dome->frame++;
+        if (dome->frame == 30) {
+            dome->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0050C65E ff7 func_0050C65E */
-void func_0050C65E(void)
+/* WHAT IT DOES: Draws a cloud that rises at the edge of the dome.
+ * HOW: The sprite uses the third of the battle's effect sheets. Runs as a draw task and ends
+ *      after its last frame.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x0050C58D ff7 DrawWaveShotCloud */
+void DrawWaveShotCloud(void)
 {
-    S_0050C65E_m4 *local_4i;
+    OverlayTask *task;
 
-    local_4i = (S_0050C65E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0088ED08 = func_00688985(13, D_00B411DC);
-    D_0088ED0C = func_00688945(13, D_00B411DC);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_0088ED14 = local_4i->f02;
-    D_00B411C4 = func_005D1F6B((S_005D1F6B_8 *)&D_0088ED08, D_00BD27D8 + 112, 12, D_00B411C4);
-    if (!D_00DB2454 && D_0088ED08) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0088ED08->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &drawTasks[currentDrawTask];
+    waveShotCloudAnimation = GetSecondOfSet(10, waveShotDrawings);
+    waveShotCloudTexture = GetBattleTexture(3, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2800, 0);
+    waveShotCloudFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveShotCloudAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && waveShotCloudAnimation) {
+        task->frame++;
+        if (task->frame >= waveShotCloudAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0050C72F ff7 func_0050C72F */
-void func_0050C72F(void)
+/* WHAT IT DOES: Draws an explosion of the wave shot at the target.
+ * HOW: Plays the sprite frame by frame and ends after its last frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050C65E ff7 DrawWaveShotExplosion */
+void DrawWaveShotExplosion(void)
 {
-    s16 local_8a;
-    S_0050C72F_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0050C72F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0088ED18 = func_00688985(8, D_00B411DC);
-    D_0088ED1C = func_00688945(8, D_00B411DC);
-    local_8a = local_4i->f02 < 6 ? 4 : 10 - local_4i->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x3000 - local_4i->f02 * 600, 0);
-    D_0088ED24 = local_4i->f02 % 2;
-    D_0088ED22 = local_8a * 32;
-    D_0088ED21 = D_0088ED22;
-    D_0088ED20 = D_0088ED21;
-    D_00B411C4 = func_005D1F6B((S_005D1F6B_8 *)&D_0088ED18, D_00BD27D8 + 112, 12, D_00B411C4);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 == 10) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    waveShotExplosionAnimation = GetSecondOfSet(13, waveShotDrawings);
+    waveShotExplosionTexture = GetSpriteOfSet(13, waveShotDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    waveShotExplosionFrame = task->frame;
+    waveShotPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveShotExplosionAnimation, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    if (!battlePaused && waveShotExplosionAnimation) {
+        task->frame++;
+        if (task->frame >= waveShotExplosionAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0050C85D ff7 func_0050C85D */
-void func_0050C85D(void)
+/* WHAT IT DOES: Draws the light at the attacker when the shot leaves.
+ * HOW: Gets smaller by 600 a frame and flickers between two pictures. Fades from frame 7 on and
+ *      ends at 10. It takes number 8 of the set, which is a model; the sprite of the light is
+ *      number 9.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050C72F ff7 DrawWaveShotMuzzleLight */
+void DrawWaveShotMuzzleLight(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_0050C85D_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    s16 brightness;
+    EffectTask *light;
 
-    local_34e = (S_0050C85D_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662598((P_009E5084 *)D_0088ED38, (S_005D2B8F_C *)(int)local_54j);
-    func_00661AF5((S_005D2B8F_C *)D_00B411A0, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-    local_8h = 0x2000 - local_34e->f02 * 512;
-    local_10 = local_8h;
-    local_Ci = local_34e->f18 * local_34e->f02 / 6;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_0088ED32 = 0x1000 - D_00B411D8 * 256;
-    D_0088ED28 = func_00688905(1, D_00B411DC);
-    D_00B411C4 = func_005D1B14((S_005D1B14_8 *)&D_0088ED28, D_00BD27D8 + 112, 12, D_00B411C4);
-    D_0088ED28 = func_00688905(2, D_00B411DC);
-    D_00B411C4 = func_005D1B14((S_005D1B14_8 *)&D_0088ED28, D_00BD27D8 + 112, 12, D_00B411C4);
-    if (D_00DB2454) {
+    light = &effectTasks[currentEffectTask];
+    waveShotMuzzleLightAnimation = GetSecondOfSet(8, waveShotDrawings);
+    waveShotMuzzleLightTexture = GetSpriteOfSet(8, waveShotDrawings);
+    brightness = light->frame < 6 ? 4 : 10 - light->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)light + 4), 0x3000 - light->frame * 600, 0);
+    waveShotMuzzleLightFrame = light->frame % 2;
+    waveShotMuzzleLightBlue = brightness * 32;
+    waveShotMuzzleLightGreen = waveShotMuzzleLightBlue;
+    waveShotMuzzleLightRed = waveShotMuzzleLightGreen;
+    waveShotPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveShotMuzzleLightAnimation, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    if (!battlePaused) {
+        light->frame++;
+        if (light->frame == 10) {
+            light->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the beam between the attacker and the ball.
+ * HOW: Two models turned with the aiming matrix. The beam reaches the target in 6 frames, goes
+ *      on past it and gets thinner by 512 a frame. Fades from frame 7 on. Ends at 10.
+ * Entry: none; reads the running effect task; valueD is the length.
+ * Exit: nothing. */
+/* @implements 0x0050C85D ff7 DrawWaveShotBeam */
+void DrawWaveShotBeam(void)
+{
+    int matrix[4];
+    int matrixPlace[2];
+    int shiftZ[2];
+    ShownEffectTask *beam;
+    int ownViewMatrix[8];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
+
+    beam = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PsxRotMatrixYXZ((EffectScratchVector *)waveShotBeamTurn, (PsxMatrix *)matrix);
+    PsxMulMatrix0((PsxMatrix *)waveShotAimMatrix, (PsxMatrix *)matrix, (PsxTurnMatrix *)matrix);
+    curScaleZ = 0x2000 - beam->frame * 512;
+    scale = curScaleZ;
+    scaleY = beam->valueD * beam->frame / 6;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scale);
+    *(int *)((char *)matrixPlace + 2) = beam->x;
+    *(int *)((char *)matrixPlace + 6) = beam->y;
+    *(int *)((char *)shiftZ + 2) = beam->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)ownViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)ownViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)ownViewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    waveShotBeamFade = 0x1000 - waveShotBeamBrightness * 256;
+    waveShotBeamModel = GetDrawingOfSet(1, waveShotDrawings);
+    waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotBeamModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    waveShotBeamModel = GetDrawingOfSet(2, waveShotDrawings);
+    waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotBeamModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_34e->f02 > 6) {
-            D_00B411D8 -= 2;
+        if (beam->frame > 6) {
+            waveShotBeamBrightness -= 2;
         }
-        local_34e->f02++;
-        if (local_34e->f02 == 10) {
-            local_34e->f00 = 0xffff;
+        beam->frame++;
+        if (beam->frame == 10) {
+            beam->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0050CA1B ff7 func_0050CA1B */
-void func_0050CA1B(void)
+/* WHAT IT DOES: Moves and draws the ball of energy.
+ * HOW: The ball goes along the aiming matrix, reaches the target in 6 frames and goes on past
+ *      it. It is made of three models and a light that flickers; for the light it takes number
+ *      8 of the set, a model, not the sprite, which is number 9. Fades from frame 3 on. Ends at
+ *      10.
+ * Entry: none; reads the running effect task; valueD is the distance.
+ * Exit: nothing. */
+/* @implements 0x0050CA1B ff7 DrawWaveShotBall */
+void DrawWaveShotBall(void)
 {
-    int local_48g;
-    int local_44f[4];
-    int local_34e[2];
-    int local_2Cc[2];
-    S_0050CA1B_m24 *local_24o;
-    int local_20m[8];
+    int projectionFlagsKept;
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    ShownEffectTask *task;
+    int viewMatrix[8];
 
-    local_24o = (S_0050CA1B_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0088ED60 = func_00688985(8, D_00B411DC);
-    D_0088ED64 = func_00688945(8, D_00B411DC);
-    D_00B411C8 = 0;
-    D_00B411CA = 0;
-    D_00B411CC = local_24o->f18 * local_24o->f02 / 6;
-    D_00B411B2 = local_24o->f04;
-    D_00B411B6 = local_24o->f06;
-    D_00B411BA = local_24o->f08;
-    func_00663133((S_00663133_8 *)D_00B411A0);
-    func_006631C7((S_00660E0B_8 *)D_00B411A0);
-    func_00662A63((P_009E5084 *)&D_00B411C8, (S_00662A63_C *)&D_00B411C8, (int *)(int)&local_48g);
-    func_00662598((P_009E5084 *)D_0088ED70, (S_005D2B8F_C *)(int)local_44f);
-    func_00661AF5((S_005D2B8F_C *)D_00B411A0, (S_005D2B8F_C *)(int)local_44f, (S_00663133_8 *)(int)local_44f);
-    func_00662E50((S_005D2B8F_C *)(int)local_44f, (P_00A97BB4 *)D_0088ED40);
-    *(int *)((char *)local_34e + 2) = D_00B411C8;
-    *(int *)((char *)local_34e + 6) = D_00B411CA;
-    *(int *)((char *)local_2Cc + 2) = D_00B411CC;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44f, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0088ED5A = D_00B411D4 * 16;
-    D_0088ED50 = func_00688905(3, D_00B411DC);
-    D_00B411C4 = func_005D1B14((S_005D1B14_8 *)&D_0088ED50, D_00BD27D8 + 112, 12, D_00B411C4);
-    D_0088ED50 = func_00688905(4, D_00B411DC);
-    D_00B411C4 = func_005D1B14((S_005D1B14_8 *)&D_0088ED50, D_00BD27D8 + 112, 12, D_00B411C4);
-    D_0088ED50 = func_00688905(5, D_00B411DC);
-    D_00B411C4 = func_005D1B14((S_005D1B14_8 *)&D_0088ED50, D_00BD27D8 + 112, 12, D_00B411C4);
-    func_005D2AB4((P_009E5084 *)&D_00B411C8, 0x3000, 0);
-    D_0088ED6A = D_00B411D4 * 20;
-    D_0088ED69 = D_0088ED6A;
-    D_0088ED68 = D_0088ED69;
-    D_0088ED6C = local_24o->f02 % 2;
-    D_00B411C4 = func_005D1F6B((S_005D1F6B_8 *)&D_0088ED60, D_00BD27D8 + 112, 12, D_00B411C4);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    waveShotBallLightAnimation = GetSecondOfSet(8, waveShotDrawings);
+    waveShotBallLightTexture = GetSpriteOfSet(8, waveShotDrawings);
+    waveShotBallX = 0;
+    waveShotBallY = 0;
+    waveShotBallZ = task->valueD * task->frame / 6;
+    waveShotAimPlaceX = task->x;
+    waveShotAimPlaceY = task->y;
+    waveShotAimPlaceZ = task->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)waveShotAimMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)waveShotAimMatrix);
+    PsxRotTransSV((EffectScratchVector *)&waveShotBallX, (EffectScratchVector *)&waveShotBallX, &projectionFlagsKept);
+    PsxRotMatrixYXZ((EffectScratchVector *)waveShotBallTurn, (PsxMatrix *)thisMatrix);
+    PsxMulMatrix0((PsxMatrix *)waveShotAimMatrix, (PsxMatrix *)thisMatrix, (PsxTurnMatrix *)thisMatrix);
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)waveShotBallScale);
+    *(int *)((char *)shiftXY + 2) = waveShotBallX;
+    *(int *)((char *)shiftXY + 6) = waveShotBallY;
+    *(int *)((char *)shiftZBuffer + 2) = waveShotBallZ;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    waveShotBallFade = waveShotBallBrightness * 16;
+    waveShotBallModel = GetDrawingOfSet(3, waveShotDrawings);
+    waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotBallModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    waveShotBallModel = GetDrawingOfSet(4, waveShotDrawings);
+    waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotBallModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    waveShotBallModel = GetDrawingOfSet(5, waveShotDrawings);
+    waveShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveShotBallModel, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)&waveShotBallX, 0x3000, 0);
+    waveShotBallLightBlue = waveShotBallBrightness * 20;
+    waveShotBallLightGreen = waveShotBallLightBlue;
+    waveShotBallLightRed = waveShotBallLightGreen;
+    waveShotBallLightFrame = task->frame % 2;
+    waveShotPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveShotBallLightAnimation, battleOrderingTable + 112, 12, waveShotPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_24o->f02 > 2) {
-            D_00B411D4--;
+        if (task->frame > 2) {
+            waveShotBallBrightness--;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 10) {
-            local_24o->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 10) {
+            task->state = 0xffff;
         }
     }
 }

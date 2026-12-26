@@ -8,1239 +8,1494 @@ inline float cosf(float x) { return ((float)cos((double)x)); }
 inline float atan2f(float y, float x) { return ((float)atan2((double)y, (double)x)); }
 inline float sqrtf(float x) { return ((float)sqrt((double)x)); }
 
-/* @draft 0x00720330 ff7 func_00720330 */
-int func_00720330(void)
+/* WHAT IT DOES: Command 0 of the rider's animation script: the script has ended.
+ * HOW: Returns 1 and stays on the same line, so that the script stops here until the rider
+ *      takes another step.
+ * Entry: nothing.
+ * Exit: returns 1: nothing more in this frame. */
+/* @implements 0x00720330 ff7 EndRiderScript */
+int EndRiderScript(void)
 {
     return 1;
 }
 
-/* @draft 0x0072033A ff7 func_0072033A */
-int func_0072033A(S_0072033A_8 *arg0)
+/* WHAT IT DOES: Command 1 of the rider's animation script: moves the model to another pose.
+ * HOW: Notes the pose and starts the move with the frames and the curve of the command. The
+ *      script waits until the move is done.
+ * Entry: the command.
+ * Exit: returns 1: nothing more in this frame. */
+/* @implements 0x0072033A ff7 ScriptRiderPose */
+int ScriptRiderPose(RiderPoseCommand *command)
 {
-    D_00DC9C80 = arg0->f01;
-    ((Object *)D_00917950->f04)->func_00726C07(D_00DC9C80, arg0->f02, arg0->f03);
-    D_00DC9C68++;
+    riderPoseWanted = command->pose;
+    ((Object *)snowboard->riderModel)->StartRiderPose(riderPoseWanted, command->frames, command->curve);
+    riderScriptLine++;
     return 1;
 }
 
-/* @draft 0x0072038D ff7 func_0072038D */
-int func_0072038D(S_0072038D_8 *arg0)
+/* WHAT IT DOES: Command 2 of the rider's animation script: begins a loop.
+ * HOW: Keeps the line after this one and the number of repeats. Loops may stand in each other
+ *      three deep; a fourth one stops the script.
+ * Entry: the command.
+ * Exit: returns 0 to go on, 1 when there are too many loops. */
+/* @implements 0x0072038D ff7 ScriptRiderLoop */
+int ScriptRiderLoop(RiderLoopCommand *command)
 {
-    if (D_00DC9C74 >= 3) {
+    if (riderLoopDepth >= 3) {
         return 1;
     }
-    D_00DC9C74++;
-    D_00DC9C7C[D_00DC9C74] = D_00DC9C68 + 1;
-    D_00DC9C6C[D_00DC9C74] = arg0->f01;
-    D_00DC9C68++;
+    riderLoopDepth++;
+    riderLoopStarts[riderLoopDepth] = riderScriptLine + 1;
+    riderLoopRepeats[riderLoopDepth] = command->repeats;
+    riderScriptLine++;
     return 0;
 }
 
-/* @draft 0x007203F5 ff7 func_007203F5 */
-int func_007203F5(void)
+/* WHAT IT DOES: Command 3 of the rider's animation script: goes back to the start of the loop.
+ * HOW: Takes one off the repeats and goes back, or leaves the loop when none are left. Outside
+ *      of a loop it stops the script.
+ * Entry: nothing.
+ * Exit: returns 0 to go on, 1 when no loop is open. */
+/* @implements 0x007203F5 ff7 ScriptRiderLoopEnd */
+int ScriptRiderLoopEnd(void)
 {
-    if (D_00DC9C74 <= 0) {
+    if (riderLoopDepth <= 0) {
         return 1;
     }
-    if (D_00DC9C6C[D_00DC9C74]) {
-        D_00DC9C6C[D_00DC9C74]--;
-        D_00DC9C68 = D_00DC9C7C[D_00DC9C74];
+    if (riderLoopRepeats[riderLoopDepth]) {
+        riderLoopRepeats[riderLoopDepth]--;
+        riderScriptLine = riderLoopStarts[riderLoopDepth];
     } else {
-        D_00DC9C68++;
-        D_00DC9C74--;
+        riderScriptLine++;
+        riderLoopDepth--;
     }
     return 0;
 }
 
-/* @draft 0x00720478 ff7 func_00720478 */
-int func_00720478(S_00720478_8 *arg0)
+/* WHAT IT DOES: Command 4 of the rider's animation script: goes on at another line.
+ * HOW: Sets the line from the command.
+ * Entry: the command.
+ * Exit: returns 0 to go on. */
+/* @implements 0x00720478 ff7 ScriptRiderJumpTo */
+int ScriptRiderJumpTo(RiderJumpToCommand *command)
 {
-    D_00DC9C68 = arg0->f01;
+    riderScriptLine = command->line;
     return 0;
 }
 
-/* @draft 0x0072048E ff7 func_0072048E */
-int func_0072048E(S_0072048E_8 *arg0)
+/* WHAT IT DOES: Command 5 of the rider's animation script: names the line to go to when an
+ *      event comes.
+ * HOW: Marks one of the four events as awaited, forgets that it may have come already and keeps
+ *      the line.
+ * Entry: the command.
+ * Exit: returns 0 to go on. */
+/* @implements 0x0072048E ff7 ScriptRiderAwaitEvent */
+int ScriptRiderAwaitEvent(RiderAwaitEventCommand *command)
 {
-    D_00DC9C54[arg0->f01] = 1;
-    D_00DC9C64[arg0->f01] = 0;
-    D_00DC9C5C[arg0->f01] = arg0->f02;
-    D_00DC9C68++;
+    riderEventAwaited[command->event] = 1;
+    riderEventReported[command->event] = 0;
+    riderEventLines[command->event] = command->line;
+    riderScriptLine++;
     return 0;
 }
 
-/* @draft 0x007204D9 ff7 func_007204D9 */
-int func_007204D9(void)
+/* WHAT IT DOES: Command 6 of the rider's animation script: waits.
+ * HOW: Returns 1 without moving on. Only an event or another step of the rider ends the wait.
+ * Entry: nothing.
+ * Exit: returns 1: nothing more in this frame. */
+/* @implements 0x007204D9 ff7 ScriptRiderWait */
+int ScriptRiderWait(void)
 {
     return 1;
 }
 
-/* @draft 0x007204E3 ff7 func_007204E3 */
-int func_007204E3(S_007204E3_8 *arg0)
+/* WHAT IT DOES: Command 7 of the rider's animation script: gives the rider another step.
+ * HOW: Writes the step without the bit that says it is running, so that it starts anew in the
+ *      next frame.
+ * Entry: the command.
+ * Exit: returns 1: nothing more in this frame. */
+/* @implements 0x007204E3 ff7 ScriptRiderStep */
+int ScriptRiderStep(RiderStepCommand *command)
 {
-    D_00917950->f154 = arg0->f01;
+    snowboard->riderStep = command->step;
     return 1;
 }
 
-/* @draft 0x00720502 ff7 func_00720502 */
-int func_00720502(S_00720502_8 *arg0)
+/* WHAT IT DOES: Command 8 of the rider's animation script: makes the rider jump off.
+ * HOW: Sets a speed upwards of 512 times the value of the command and the usual fall of 4096 in
+ *      each frame, and counts the first frame in the air.
+ * Entry: the command.
+ * Exit: returns 0 to go on. */
+/* @implements 0x00720502 ff7 ScriptRiderLeap */
+int ScriptRiderLeap(RiderLeapCommand *command)
 {
-    D_00917950->f17C = -(float)arg0->f01 * 512.0f;
-    D_00917950->f184 = 0x45800000;
-    D_00917950->f15A = 1;
-    D_00DC9C68++;
+    snowboard->velocityY = -(float)command->strength * 512.0f;
+    snowboard->fallStep = 0x45800000;
+    snowboard->airFrames = 1;
+    riderScriptLine++;
     return 0;
 }
 
-/* @draft 0x0072055E ff7 func_0072055E */
-int func_0072055E(S_0072055E_8 *arg0)
+/* WHAT IT DOES: Command 9 of the rider's animation script: waits for a button.
+ * HOW: Looks up the button in riderButtonMasks. With the second value set it waits until the
+ *      button is up instead.
+ * Entry: the command.
+ * Exit: returns 0 when the button is as wanted, else 1 to wait. */
+/* @implements 0x0072055E ff7 ScriptRiderAwaitButton */
+int ScriptRiderAwaitButton(RiderAwaitButtonCommand *command)
 {
-    u16 local_4i;
+    u16 buttons;
 
-    local_4i = D_00917950->f140;
-    if (arg0->f02) {
-        local_4i = ~local_4i;
+    buttons = snowboard->buttonsHeld;
+    if (command->waitsForRelease) {
+        buttons = ~buttons;
     }
-    if (local_4i & D_00947AC0[arg0->f01]) {
-        D_00DC9C68++;
+    if (buttons & riderButtonMasks[command->button]) {
+        riderScriptLine++;
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x007205CD ff7 func_007205CD */
-int func_007205CD(u8 *arg0)
+/* WHAT IT DOES: Command 10 of the rider's animation script: goes on at a line that depends on
+ *      what the step decided.
+ * HOW: riderScriptChoice picks one of the three lines of the command; with 0 the script simply
+ *      goes on.
+ * Entry: the command.
+ * Exit: returns 0 to go on. */
+/* @implements 0x007205CD ff7 ScriptRiderChoose */
+int ScriptRiderChoose(u8 *command)
 {
-    if (D_00DC9C48) {
-        D_00DC9C68 = arg0[D_00DC9C48];
+    if (riderScriptChoice) {
+        riderScriptLine = command[riderScriptChoice];
     } else {
-        D_00DC9C68++;
+        riderScriptLine++;
     }
     return 0;
 }
 
-/* @draft 0x00720609 ff7 func_00720609 */
-int func_00720609(S_00720609_8 *arg0)
+/* WHAT IT DOES: Command 11 of the rider's animation script: no longer waits for an event.
+ * HOW: Clears the mark of the event.
+ * Entry: the command.
+ * Exit: returns 0 to go on. */
+/* @implements 0x00720609 ff7 ScriptRiderForgetEvent */
+int ScriptRiderForgetEvent(RiderForgetEventCommand *command)
 {
-    D_00DC9C54[arg0->f01] = 0;
-    D_00DC9C68++;
+    riderEventAwaited[command->event] = 0;
+    riderScriptLine++;
     return 0;
 }
 
-/* @draft 0x00720631 ff7 func_00720631 */
-int func_00720631(S_00720631_8 *arg0)
+/* WHAT IT DOES: Command 12 of the rider's animation script: hands a value to the routine of the
+ *      step.
+ * HOW: Writes riderScriptSignal; the steps read it as a number of pushes, or as the sign that a
+ *      part of the animation has been reached.
+ * Entry: the command.
+ * Exit: returns 0 to go on. */
+/* @implements 0x00720631 ff7 ScriptRiderSetSignal */
+int ScriptRiderSetSignal(RiderSignalCommand *command)
 {
-    D_00DC9C70 = arg0->f01;
-    D_00DC9C68++;
+    riderScriptSignal = command->signal;
+    riderScriptLine++;
     return 0;
 }
 
-/* @draft 0x00720656 ff7 func_00720656 */
-int func_00720656(void)
+/* WHAT IT DOES: Command 13 of the rider's animation script: does nothing.
+ * HOW: Goes on to the next line.
+ * Entry: nothing.
+ * Exit: returns 0 to go on. */
+/* @implements 0x00720656 ff7 ScriptRiderNothing */
+int ScriptRiderNothing(void)
 {
-    D_00DC9C68++;
+    riderScriptLine++;
     return 0;
 }
 
-/* @draft 0x0072066D ff7 func_0072066D */
-void func_0072066D(void)
+/* WHAT IT DOES: Stops the animation of the rider's model and forgets the sound of his board.
+ * HOW: The time left for the move to a pose is set to 0, the sound to none and its volume to
+ *      127, so that the next frame starts the sound again.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0072066D ff7 ResetRiderModelAndSound */
+void ResetRiderModelAndSound(void)
 {
-    S_00720E1D_m8 *local_4i;
+    RiderModelState *model;
 
-    local_4i = D_00917950->f04;
-    local_4i->f5C = 0;
-    D_00DC9C58 = 0;
-    D_00DC9C60 = 127;
+    model = snowboard->riderModel;
+    model->poseTimeLeft = 0;
+    riderSoundNow = 0;
+    riderSoundVolume = 127;
 }
 
-/* @draft 0x0072069C ff7 func_0072069C */
-void func_0072069C(int arg0)
+/* WHAT IT DOES: Reports an event to the rider's animation script.
+ * HOW: Marks the event as having come. The script goes to the line it named for it, if it waits
+ *      for it.
+ * Entry: the event, 0 to 3; 0 is the landing.
+ * Exit: nothing. */
+/* @implements 0x0072069C ff7 ReportRiderEvent */
+void ReportRiderEvent(int event)
 {
-    D_00DC9C64[arg0] = 1;
+    riderEventReported[event] = 1;
 }
 
-/* WHAT IT DOES: Moves the rider and builds the matrix of his model.
- * HOW: The state in f154 picks the function that is called; bit 0x8000 tells it whether the state is new.
- *      When drawing is on the matrix is the turn of the board times the turn of the rider, with the place in its
- *      last row.
- * Entry: arg0 = the place; arg1 = the work area; arg2 = 1 to move the rider; arg3 = 1 to call func_00720A00
- *      as well
- * Exit: nothing */
-/* @implements 0x007206AB ff7 func_007206AB */
+/* WHAT IT DOES: Runs the step the rider is in and builds the matrix of his model.
+ * HOW: The number of the step picks the routine that is called; bit 0x8000 tells it whether the
+ *      step is new. A new step sets the script and the frame counter back. When drawing is on,
+ *      the matrix is the tilt of the board times the turn of the rider, with the place in its
+ *      last row, and the model is drawn with it.
+ * Entry: the place; the work area; 1 to move the rider; 1 to draw his shadow as well.
+ * Exit: nothing. */
+/* @implements 0x007206AB ff7 UpdateRider */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_007206AB(S_007206AB_8 *arg0, P_00A21A58 *arg1, int arg2, int arg3)
+void UpdateRider(FloatVector *place, EffectScratchWork *work, int movesRider, int drawsShadow)
 {
-    float local_D8b;
-    S_007206AB_mD4 *local_D4p;
-    float local_D0o;
-    float local_CCp;
-    int local_C8i[16];
-    int local_88n[16];
-    int local_48m[16];
-    int local_8h;
-    int local_4i;
+    float myAngle;
+    Matrix4 *turnMatrix;
+    float turnSine;
+    float curCosine;
+    int joined[16];
+    int turnedHere[16];
+    int tilt[16];
+    int isNew;
+    int routine;
 
-    D_00DC9C4C = (P_00DC9C4C *)(D_00917950->f08 * 24 + (int)D_00947A00);
-    if (arg2) {
-        if (D_00917950->f154 & 0x8000) {
-            local_8h = 0;
+    riderPoseSet = (RiderPoseSet *)(snowboard->riderKind * 24 + (int)riderPoseSets);
+    if (movesRider) {
+        if (snowboard->riderStep & 0x8000) {
+            isNew = 0;
         } else {
-            func_00720984();
-            D_00917950->f154 |= 0x8000;
-            local_8h = 1;
-            D_00917950->f156 = 0;
+            ResetRiderScript();
+            snowboard->riderStep |= 0x8000;
+            isNew = 1;
+            snowboard->stepFrames = 0;
         }
-        local_4i = D_00947AD0[D_00917950->f154 & 0xff];
-        ((int (*)(int, int, int))local_4i)((int)D_00917950 + 328, local_8h, (int)arg1);
-        D_00917950->f156++;
-        func_00722A64((S_00722A64_8 *)((int)D_00917950 + 328));
+        routine = riderStepRoutines[snowboard->riderStep & 0xff];
+        ((int (*)(int, int, int))routine)((int)snowboard + 328, isNew, (int)work);
+        snowboard->stepFrames++;
+        UpdateBoardSound((RiderSounding *)((int)snowboard + 328));
     }
-    if (D_00917950->f270 == 1) {
-        func_0065F32B((S_0065F32B_8 *)((int)D_00917950 + 432), (S_0065F32B_C *)(int)local_48m);
-        local_D8b = D_00917950->f1D0;
-        local_D4p = (S_007206AB_mD4 *)(int)local_88n;
-        local_D0o = sinf(local_D8b);
-        local_CCp = cosf(local_D8b);
-        local_D4p->f00 = *(int *)&local_CCp;
-        local_D4p->f04 = 0;
-        local_D4p->f08 = *(int *)&local_D0o;
-        local_D4p->f0C = 0;
-        local_D4p->f10 = 0;
-        local_D4p->f14 = 0x3f800000;
-        local_D4p->f18 = 0;
-        local_D4p->f1C = 0;
-        local_D4p->f20 = -local_D0o;
-        local_D4p->f24 = 0;
-        local_D4p->f28 = *(int *)&local_CCp;
-        local_D4p->f2C = 0;
-        local_D4p->f30 = 0;
-        local_D4p->f34 = 0;
-        local_D4p->f38 = 0;
-        local_D4p->f3C = 0x3f800000;
-        func_0066BFDE((int)local_48m, (int)local_88n, (int)local_C8i);
-        func_0066BFDE((int)local_C8i, (int)D_00947A48, (int)D_00917950 + 508);
-        D_00917950->f22C = arg0->f00;
-        D_00917950->f230 = arg0->f04;
-        D_00917950->f234 = arg0->f08;
-        ((Object *)D_00917950->f04)->func_0072706E((int)D_00917950 + 508);
-        if (arg3) {
-            func_00720A00((int)arg1);
+    if (snowboard->drawsFrame == 1) {
+        MakeTurnYXZ((SnowboardState *)((int)snowboard + 432), (Matrix4 *)tilt);
+        myAngle = snowboard->riderTurn;
+        turnMatrix = (Matrix4 *)turnedHere;
+        turnSine = sinf(myAngle);
+        curCosine = cosf(myAngle);
+        *(int *)&turnMatrix->m00 = *(int *)&curCosine;
+        *(int *)&turnMatrix->m01 = 0;
+        *(int *)&turnMatrix->m02 = *(int *)&turnSine;
+        turnMatrix->m03 = 0;
+        *(int *)&turnMatrix->m10 = 0;
+        *(int *)&turnMatrix->m11 = 0x3f800000;
+        *(int *)&turnMatrix->m12 = 0;
+        turnMatrix->m13 = 0;
+        turnMatrix->m20 = -turnSine;
+        *(int *)&turnMatrix->m21 = 0;
+        *(int *)&turnMatrix->m22 = *(int *)&curCosine;
+        turnMatrix->m23 = 0;
+        *(int *)&turnMatrix->m30 = 0;
+        *(int *)&turnMatrix->m31 = 0;
+        *(int *)&turnMatrix->m32 = 0;
+        turnMatrix->m33 = 0x3f800000;
+        MultiplyRotation((int)tilt, (int)turnedHere, (int)joined);
+        MultiplyRotation((int)joined, (int)riderModelTurn, (int)snowboard + 508);
+        snowboard->modelX = *(int *)&place->x;
+        snowboard->modelY = *(int *)&place->y;
+        snowboard->modelZ = *(int *)&place->z;
+        ((Object *)snowboard->riderModel)->DrawRiderModel((int)snowboard + 508);
+        if (drawsShadow) {
+            AddRiderShadow((int)work);
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00720984 ff7 func_00720984 */
-void func_00720984(void)
+/* WHAT IT DOES: Puts the rider's animation script back to its first line.
+ * HOW: Clears the line, the open loops, the choice and the signal, stops the model's move
+ *      between poses, takes away the mark that holds the rider still and forgets all four
+ *      events.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00720984 ff7 ResetRiderScript */
+void ResetRiderScript(void)
 {
-    S_00720E1D_m8 *local_8a;
-    int local_4i;
+    RiderModelState *oneModel;
+    int event;
 
-    D_00DC9C68 = 0;
-    D_00DC9C74 = 0;
-    D_00DC9C48 = 0;
-    D_00DC9C70 = 0;
-    local_8a = D_00917950->f04;
-    local_8a->f5C = 0;
-    D_00917950->f148 = 0;
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        D_00DC9C54[local_4i] = 0;
-        D_00DC9C64[local_4i] = 0;
+    riderScriptLine = 0;
+    riderLoopDepth = 0;
+    riderScriptChoice = 0;
+    riderScriptSignal = 0;
+    oneModel = snowboard->riderModel;
+    oneModel->poseTimeLeft = 0;
+    snowboard->motionFlags = 0;
+    for (event = 0; event < 4; event++) {
+        riderEventAwaited[event] = 0;
+        riderEventReported[event] = 0;
     }
 }
 
-/* WHAT IT DOES: Puts a flat thing on the ground below the rider while he is high above it.
- * HOW: It shows from the height that D_00947B50 gives for his state until he is down again. The matrix is
- *      the slope of the ground times the turn of the rider. It is thing 272 when D_00DC9C44 is 1 and 173
- *      otherwise.
- * Entry: arg0 = the work area
- * Exit: one entry is added to D_00DC9CF0 while it shows */
-/* @implements 0x00720A00 ff7 func_00720A00 */
+/* WHAT IT DOES: Puts the rider's shadow on the ground below him while he is high above it.
+ * HOW: It shows from the height that riderShadowHeights gives for his step until he is down
+ *      again. The matrix is the slope of the ground times the turn of the rider, at the height
+ *      of the ground. The shadow is model 272 in the ride of the story and 173 otherwise, and
+ *      is drawn half seen through.
+ * Entry: the work area, which is not used.
+ * Exit: one entry is added to slopeThings while the shadow shows. */
+/* @implements 0x00720A00 ff7 AddRiderShadow */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00720A00(int arg0)
+void AddRiderShadow(int work)
 {
-    float local_ECd;
-    S_00720A00_mE8 *local_E8b;
-    float local_E4o;
-    float local_E0p;
-    S_00720A00_mDC *local_DCp;
-    S_00720A00_mD8 *local_D8n;
-    int local_D4k[2];
-    int local_CCp;
-    int local_C8i[16];
-    int local_88a[16];
-    int local_48o[12];
-    int local_18a;
-    float local_14n;
-    int local_10o;
-    int unused_Co;
-    s16 local_8i;
-    s16 local_4i;
+    float myAngle;
+    Matrix4 *turnMatrix;
+    float turnSine;
+    float thisCosine;
+    SlopeShadowEntry *slopeEntry;
+    StoryShadowEntry *storyEntry;
+    int place[2];
+    int placeZ;
+    int tiltHere[16];
+    int riderMatrixArea[16];
+    int shadowMatrix[12];
+    int myShadowX;
+    float shadowYWord;
+    int shadowZ;
+    int unused;
+    s16 theStartHeight;
+    s16 curHeight;
 
-    local_4i = (int)(D_00917950->f160 - D_00917950->f170) >> 12;
-    if (D_00DC9C8C) {
-        if (local_4i <= 0) {
-            D_00DC9C8C = 0;
+    curHeight = (int)(snowboard->groundHeight - snowboard->riderY) >> 12;
+    if (riderShadowShown) {
+        if (curHeight <= 0) {
+            riderShadowShown = 0;
         }
     } else {
-        local_8i = D_00947B50[*(s8 *)((char *)D_00917950 + 340)];
-        if (local_8i && local_8i < local_4i) {
-            D_00DC9C8C = 1;
+        theStartHeight = riderShadowHeights[*(s8 *)((char *)snowboard + 340)];
+        if (theStartHeight && theStartHeight < curHeight) {
+            riderShadowShown = 1;
         }
     }
-    if (D_00DC9C8C) {
-        func_0066BF60((S_005EF440_m4 *)(int)local_48o);
-        func_0071996E((S_0071996E_8 *)(int)local_D4k);
-        func_0065F32B((S_0065F32B_8 *)((int)D_00917950 + 420), (S_0065F32B_C *)(int)local_C8i);
-        local_ECd = -D_00917950->f1D0;
-        local_E8b = (S_00720A00_mE8 *)(int)local_88a;
-        local_E4o = sinf(local_ECd);
-        local_E0p = cosf(local_ECd);
-        local_E8b->f00 = *(int *)&local_E0p;
-        local_E8b->f04 = 0;
-        local_E8b->f08 = *(int *)&local_E4o;
-        local_E8b->f0C = 0;
-        local_E8b->f10 = 0;
-        local_E8b->f14 = 0x3f800000;
-        local_E8b->f18 = 0;
-        local_E8b->f1C = 0;
-        local_E8b->f20 = -local_E4o;
-        local_E8b->f24 = 0;
-        local_E8b->f28 = *(int *)&local_E0p;
-        local_E8b->f2C = 0;
-        local_E8b->f30 = 0;
-        local_E8b->f34 = 0;
-        local_E8b->f38 = 0;
-        local_E8b->f3C = 0x3f800000;
-        func_0066BFDE((int)local_C8i, (int)local_88a, (int)local_48o);
-        local_18a = local_D4k[0];
-        local_14n = D_00917950->f160 * 0.00024414062f - (float)D_00917950->f88;
-        local_10o = local_CCp;
-        if (D_00DC9C44 == 1) {
-            local_D8n = (S_00720A00_mD8 *)(D_00DCC2F0 * 76 + (int)D_00DC9CF0);
-            D_00DCC2F0++;
-            memcpy((char *)local_D8n, (char *)(int)local_48o, 64);
-            local_D8n->f40 = 0;
-            local_D8n->f42 = 272;
-            local_D8n->f44 = 3;
-            local_D8n->f48 = 2;
+    if (riderShadowShown) {
+        MakeIdentityMatrix((Matrix4 *)shadowMatrix);
+        GetRiderPlace((FloatVector *)place);
+        MakeTurnYXZ((SnowboardState *)((int)snowboard + 420), (Matrix4 *)tiltHere);
+        myAngle = -snowboard->riderTurn;
+        turnMatrix = (Matrix4 *)riderMatrixArea;
+        turnSine = sinf(myAngle);
+        thisCosine = cosf(myAngle);
+        *(int *)&turnMatrix->m00 = *(int *)&thisCosine;
+        *(int *)&turnMatrix->m01 = 0;
+        *(int *)&turnMatrix->m02 = *(int *)&turnSine;
+        turnMatrix->m03 = 0;
+        *(int *)&turnMatrix->m10 = 0;
+        *(int *)&turnMatrix->m11 = 0x3f800000;
+        *(int *)&turnMatrix->m12 = 0;
+        turnMatrix->m13 = 0;
+        turnMatrix->m20 = -turnSine;
+        *(int *)&turnMatrix->m21 = 0;
+        *(int *)&turnMatrix->m22 = *(int *)&thisCosine;
+        turnMatrix->m23 = 0;
+        *(int *)&turnMatrix->m30 = 0;
+        *(int *)&turnMatrix->m31 = 0;
+        *(int *)&turnMatrix->m32 = 0;
+        turnMatrix->m33 = 0x3f800000;
+        MultiplyRotation((int)tiltHere, (int)riderMatrixArea, (int)shadowMatrix);
+        myShadowX = place[0];
+        shadowYWord = snowboard->groundHeight * 0.00024414062f - (float)snowboard->pieceY;
+        shadowZ = placeZ;
+        if (snowboardInStory == 1) {
+            storyEntry = (StoryShadowEntry *)(slopeThingCount * 76 + (int)slopeThings);
+            slopeThingCount++;
+            memcpy(storyEntry, (const void *)shadowMatrix, 64);
+            storyEntry->matrixKind = 0;
+            storyEntry->model = 272;
+            storyEntry->drawMode = 3;
+            storyEntry->drawValue = 2;
         } else {
-            local_DCp = (S_00720A00_mDC *)(D_00DCC2F0 * 76 + (int)D_00DC9CF0);
-            D_00DCC2F0++;
-            memcpy((char *)local_DCp, (char *)(int)local_48o, 64);
-            local_DCp->f40 = 0;
-            local_DCp->f42 = 173;
-            local_DCp->f44 = 3;
-            local_DCp->f48 = 2;
+            slopeEntry = (SlopeShadowEntry *)(slopeThingCount * 76 + (int)slopeThings);
+            slopeThingCount++;
+            memcpy(slopeEntry, (const void *)shadowMatrix, 64);
+            slopeEntry->matrixKind = 0;
+            slopeEntry->model = 173;
+            slopeEntry->drawMode = 3;
+            slopeEntry->drawValue = 2;
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00720D1E ff7 func_00720D1E */
-void func_00720D1E(int arg0, int arg1)
+/* WHAT IT DOES: Step 26 of the rider: only plays his animation.
+ * HOW: When the step is new, three values of the game's state are cleared that nothing else
+ *      uses.
+ * Entry: the rider's motion, which is not used; 1 when the step is new.
+ * Exit: nothing. */
+/* @implements 0x00720D1E ff7 HoldRiderScript */
+void HoldRiderScript(int rider, int isNew)
 {
-    if (arg1) {
-        D_00917950->f1F8 = 0;
-        D_00917950->f1F4 = 0;
-        D_00917950->f1F0 = 0;
+    if (isNew) {
+        snowboard->heldValueZ = 0;
+        snowboard->heldValueY = 0;
+        snowboard->heldValueX = 0;
     }
-    func_00720D5D();
+    RunRiderScript();
 }
 
-/* @draft 0x00720D5D ff7 func_00720D5D */
-void func_00720D5D(void)
+/* WHAT IT DOES: Plays the rider's animation: runs his script and moves the model on by one
+ *      frame.
+ * HOW: A new step first sets the script back. Events that have come are looked at next. While
+ *      the model has reached its pose, commands are carried out until one says to wait; a
+ *      command number of 14 or more stops too. Each step has 64 lines of four bytes in the
+ *      scripts of the rider.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00720D5D ff7 RunRiderScript */
+void RunRiderScript(void)
 {
-    float local_8a;
-    u8 *local_4i;
+    float timeLeft;
+    u8 *command;
 
-    if (!(D_00917950->f154 & 0x8000)) {
-        func_00720984();
+    if (!(snowboard->riderStep & 0x8000)) {
+        ResetRiderScript();
     }
-    func_00720E1D();
-    *(int *)&local_8a = D_00917950->f04->f5C;
-    if (local_8a == 0.0f) {
+    CheckRiderEvents();
+    *(int *)&timeLeft = snowboard->riderModel->poseTimeLeft;
+    if (timeLeft == 0.0f) {
         while (1) {
-            local_4i = (u8 *)(D_00DC9C4C->f00 + (D_00917950->f154 & 0xff) * 64 * 4 + D_00DC9C68 * 4);
-            if (*local_4i >= 14) {
+            command = (u8 *)(riderPoseSet->scripts + (snowboard->riderStep & 0xff) * 64 * 4 + riderScriptLine * 4);
+            if (*command >= 14) {
                 break;
             }
-            if (((int (*)(int))D_00947A88[*local_4i])((int)local_4i)) {
+            if (((int (*)(int))riderScriptCommands[*command])((int)command)) {
                 break;
             }
         }
     }
-    ((Object *)D_00917950->f04)->func_00726CAF(1.0f);
+    ((Object *)snowboard->riderModel)->MoveRiderPose(1.0f);
 }
 
-/* @draft 0x00720E1D ff7 func_00720E1D */
-void func_00720E1D(void)
+/* WHAT IT DOES: Sends the rider's script to another line when an event it waits for has come.
+ * HOW: The first event that is both awaited and reported is taken: the line is set, its two
+ *      marks are cleared and the move between poses is cut short.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00720E1D ff7 CheckRiderEvents */
+void CheckRiderEvents(void)
 {
-    S_00720E1D_m8 *local_8a;
-    int local_4i;
+    RiderModelState *oneModel;
+    int event;
 
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        if (D_00DC9C54[local_4i] && D_00DC9C64[local_4i]) {
-            D_00DC9C68 = D_00DC9C5C[local_4i];
-            D_00DC9C64[local_4i] = 0;
-            D_00DC9C54[local_4i] = 0;
-            local_8a = D_00917950->f04;
-            local_8a->f5C = 0;
+    for (event = 0; event < 4; event++) {
+        if (riderEventAwaited[event] && riderEventReported[event]) {
+            riderScriptLine = riderEventLines[event];
+            riderEventReported[event] = 0;
+            riderEventAwaited[event] = 0;
+            oneModel = snowboard->riderModel;
+            oneModel->poseTimeLeft = 0;
             break;
         }
     }
 }
 
-/* @draft 0x00720E9B ff7 func_00720E9B */
-void func_00720E9B(S_00721D32_8 *arg0)
+/* WHAT IT DOES: Steps 1 and 7 of the rider: rides straight on and takes the player's buttons.
+ * HOW: The button for jumping starts a jump when he is less than 8 frames in the air. Left and
+ *      right start a turn above a speed of 32; below it he turns on the spot by a 128th of a
+ *      circle in each frame. Down or the button for braking starts the brake above 256, and up
+ *      starts to push off below 256.
+ * Entry: the rider's motion.
+ * Exit: the step is changed when a button asks for it. */
+/* @implements 0x00720E9B ff7 RideStraight */
+void RideStraight(RiderRide *rider)
 {
-    arg0->f6C = 0.0f;
-    arg0->f80 = 0;
-    D_00DC9C48 = arg0->f14 < 256;
-    func_00720D5D();
-    if (D_00917950->f144 & 0x40 && arg0->f12 < 8) {
-        arg0->f0C = func_007215A7(arg0);
-    } else if (D_00917950->f140 & 0x8000) {
-        if (arg0->f14 > 32) {
-            arg0->f0C = 17;
+    rider->boardTurn = 0.0f;
+    rider->pullShift = 0;
+    riderScriptChoice = rider->speed < 256;
+    RunRiderScript();
+    if (snowboard->buttonsPressed & 0x40 && rider->airFrames < 8) {
+        rider->step = ChooseRiderJump(rider);
+    } else if (snowboard->buttonsHeld & 0x8000) {
+        if (rider->speed > 32) {
+            rider->step = 17;
         } else {
-            arg0->f88 -= 0.049087387f;
+            rider->turn -= 0.049087387f;
         }
-    } else if (D_00917950->f140 & 0x2000) {
-        if (arg0->f14 > 32) {
-            arg0->f0C = 18;
+    } else if (snowboard->buttonsHeld & 0x2000) {
+        if (rider->speed > 32) {
+            rider->step = 18;
         } else {
-            arg0->f88 += 0.049087387f;
+            rider->turn += 0.049087387f;
         }
-    } else if (D_00917950->f140 & 0x4080 && arg0->f14 > 256) {
-        arg0->f0C = 22;
-    } else if (arg0->f14 < 256 && D_00917950->f140 & 0x1000) {
-        arg0->f0C = 2;
+    } else if (snowboard->buttonsHeld & 0x4080 && rider->speed > 256) {
+        rider->step = 22;
+    } else if (rider->speed < 256 && snowboard->buttonsHeld & 0x1000) {
+        rider->step = 2;
     }
-    func_00722394(arg0);
+    TurnRiderToCourse(rider);
 }
 
-/* @draft 0x00721002 ff7 func_00721002 */
-void func_00721002(S_00721D32_8 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Step 17 of the rider: steers to the left.
+ * HOW: How far he leans grows to 32, or to 128 at twice the speed while a shoulder button is
+ *      held for a sharp turn, and goes back when left is let go. Up to 32 moves the model
+ *      toward the pose for the left side; the rest turns the board across the way he goes. Then
+ *      the way he goes is turned. He loses his footing when he leans too far for his speed
+ *      (step 23); else jump, the other side, brake or push may follow, and step 1 when he
+ *      stands upright again.
+ * Entry: the rider's motion; 1 when the step is new; the work area, which is only handed on.
+ * Exit: speed, turn and perhaps the step are changed. */
+/* @implements 0x00721002 ff7 SteerRiderLeft */
+void SteerRiderLeft(RiderRide *rider, int isNew, int work)
 {
-    int local_8a;
-    int local_4i;
+    int change;
+    int goal;
 
-    if (arg1) {
-        arg0->f10 = 0;
-        arg0->f0A = 0;
-        arg0->f80 = 0;
-        ((Object *)D_00917950->f04)->func_00726B3E(D_00DC9C4C->f04);
+    if (isNew) {
+        rider->lean = 0;
+        rider->sharpTurnTime = 0;
+        rider->pullShift = 0;
+        ((Object *)snowboard->riderModel)->SetRiderStartPose(riderPoseSet->uprightPose);
     }
-    local_4i = D_00917950->f140 & 0x8000 ? D_00917950->f140 & 0xc ? 128 : 32 : 0;
-    local_8a = D_00917950->f140 & 0xc ? 2 : 1;
-    if (!local_4i) {
-        local_8a *= 2;
+    goal = snowboard->buttonsHeld & 0x8000 ? snowboard->buttonsHeld & 0xc ? 128 : 32 : 0;
+    change = snowboard->buttonsHeld & 0xc ? 2 : 1;
+    if (!goal) {
+        change *= 2;
     }
-    if (arg0->f10 < local_4i) {
-        arg0->f10 += local_8a;
-        if (arg0->f10 > local_4i) {
-            arg0->f10 = local_4i;
+    if (rider->lean < goal) {
+        rider->lean += change;
+        if (rider->lean > goal) {
+            rider->lean = goal;
         }
-    } else if (arg0->f10 > local_4i) {
-        arg0->f10 -= local_8a;
-        if (arg0->f10 < 0) {
-            arg0->f10 = 0;
+    } else if (rider->lean > goal) {
+        rider->lean -= change;
+        if (rider->lean < 0) {
+            rider->lean = 0;
         }
     }
-    local_4i = arg0->f10;
-    if (local_4i > 32) {
-        arg0->f6C = (float)(-(local_4i - 32) * 8) * 0.0015339808f;
-        local_4i = 32;
+    goal = rider->lean;
+    if (goal > 32) {
+        rider->boardTurn = (float)(-(goal - 32) * 8) * 0.0015339808f;
+        goal = 32;
     } else {
-        arg0->f6C = 0.0f;
+        rider->boardTurn = 0.0f;
     }
-    ((Object *)D_00917950->f04)->func_00726EBB(-1, D_00DC9C4C->f0C, (float)(local_4i * 128) / 4096.0f);
-    if (arg0->f10 > 32) {
-        arg0->f0A += arg0->f10 >> 5;
-    } else if (arg0->f0A) {
-        arg0->f0A--;
+    ((Object *)snowboard->riderModel)->BlendRiderPoses(-1, riderPoseSet->leftPose, (float)(goal * 128) / 4096.0f);
+    if (rider->lean > 32) {
+        rider->sharpTurnTime += rider->lean >> 5;
+    } else if (rider->sharpTurnTime) {
+        rider->sharpTurnTime--;
     }
-    func_00721643(arg0, -arg0->f10, arg2);
-    func_00722394(arg0);
-    if (func_007217FF(arg0)) {
-        arg0->f0C = 23;
-    } else if (D_00917950->f144 & 0x40 && arg0->f12 < 8) {
-        arg0->f0C = func_007215A7(arg0);
-    } else if (!arg0->f10) {
-        arg0->f0C = D_00917950->f140 & 0x2000 ? 18 : 1;
-    } else if (D_00917950->f140 & 0x4080 && arg0->f14 > 256) {
-        arg0->f0C = 22;
-    } else if (arg0->f14 < 256 && D_00917950->f140 & 0x1000) {
-        arg0->f0C = 2;
+    TurnRiderCourse(rider, -rider->lean, work);
+    TurnRiderToCourse(rider);
+    if (LosesRiderFooting(rider)) {
+        rider->step = 23;
+    } else if (snowboard->buttonsPressed & 0x40 && rider->airFrames < 8) {
+        rider->step = ChooseRiderJump(rider);
+    } else if (!rider->lean) {
+        rider->step = snowboard->buttonsHeld & 0x2000 ? 18 : 1;
+    } else if (snowboard->buttonsHeld & 0x4080 && rider->speed > 256) {
+        rider->step = 22;
+    } else if (rider->speed < 256 && snowboard->buttonsHeld & 0x1000) {
+        rider->step = 2;
     }
 }
 
-/* @draft 0x007212D7 ff7 func_007212D7 */
-void func_007212D7(S_00721D32_8 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Step 18 of the rider: steers to the right.
+ * HOW: How far he leans grows to 32, or to 128 at twice the speed while a shoulder button is
+ *      held for a sharp turn, and goes back when right is let go. Up to 32 moves the model
+ *      toward the pose for the right side; the rest turns the board across the way he goes.
+ *      Then the way he goes is turned. He loses his footing when he leans too far for his speed
+ *      (step 24); else jump, the other side, brake or push may follow, and step 1 when he
+ *      stands upright again.
+ * Entry: the rider's motion; 1 when the step is new; the work area, which is only handed on.
+ * Exit: speed, turn and perhaps the step are changed. */
+/* @implements 0x007212D7 ff7 SteerRiderRight */
+void SteerRiderRight(RiderRide *rider, int isNew, int work)
 {
-    int local_8a;
-    int local_4i;
+    int change;
+    int goal;
 
-    if (arg1) {
-        arg0->f10 = 0;
-        arg0->f0A = 0;
-        arg0->f80 = 0;
-        ((Object *)D_00917950->f04)->func_00726B3E(D_00DC9C4C->f04);
+    if (isNew) {
+        rider->lean = 0;
+        rider->sharpTurnTime = 0;
+        rider->pullShift = 0;
+        ((Object *)snowboard->riderModel)->SetRiderStartPose(riderPoseSet->uprightPose);
     }
-    local_4i = D_00917950->f140 & 0x2000 ? D_00917950->f140 & 0xc ? 128 : 32 : 0;
-    local_8a = D_00917950->f140 & 0xc ? 2 : 1;
-    if (!local_4i) {
-        local_8a *= 2;
+    goal = snowboard->buttonsHeld & 0x2000 ? snowboard->buttonsHeld & 0xc ? 128 : 32 : 0;
+    change = snowboard->buttonsHeld & 0xc ? 2 : 1;
+    if (!goal) {
+        change *= 2;
     }
-    if (arg0->f10 < local_4i) {
-        arg0->f10 += local_8a;
-        if (arg0->f10 > local_4i) {
-            arg0->f10 = local_4i;
+    if (rider->lean < goal) {
+        rider->lean += change;
+        if (rider->lean > goal) {
+            rider->lean = goal;
         }
-    } else if (arg0->f10 > local_4i) {
-        arg0->f10 -= local_8a;
-        if (arg0->f10 < 0) {
-            arg0->f10 = 0;
+    } else if (rider->lean > goal) {
+        rider->lean -= change;
+        if (rider->lean < 0) {
+            rider->lean = 0;
         }
     }
-    local_4i = arg0->f10;
-    if (local_4i > 32) {
-        arg0->f6C = (float)(local_4i * 8 + (-256)) * 0.0015339808f;
-        local_4i = 32;
+    goal = rider->lean;
+    if (goal > 32) {
+        rider->boardTurn = (float)(goal * 8 + (-256)) * 0.0015339808f;
+        goal = 32;
     } else {
-        arg0->f6C = 0.0f;
+        rider->boardTurn = 0.0f;
     }
-    ((Object *)D_00917950->f04)->func_00726EBB(-1, D_00DC9C4C->f10, (float)(local_4i * 128) / 4096.0f);
-    if (arg0->f10 > 32) {
-        arg0->f0A += arg0->f10 >> 5;
-    } else if (arg0->f0A) {
-        arg0->f0A--;
+    ((Object *)snowboard->riderModel)->BlendRiderPoses(-1, riderPoseSet->rightPose, (float)(goal * 128) / 4096.0f);
+    if (rider->lean > 32) {
+        rider->sharpTurnTime += rider->lean >> 5;
+    } else if (rider->sharpTurnTime) {
+        rider->sharpTurnTime--;
     }
-    func_00721643(arg0, arg0->f10, arg2);
-    func_00722394(arg0);
-    if (func_007217FF(arg0)) {
-        arg0->f0C = 24;
-    } else if (D_00917950->f144 & 0x40 && arg0->f12 < 8) {
-        arg0->f0C = func_007215A7(arg0);
-    } else if (!arg0->f10) {
-        arg0->f0C = D_00917950->f140 & 0x8000 ? 17 : 1;
-    } else if (D_00917950->f140 & 0x4080 && arg0->f14 > 256) {
-        arg0->f0C = 22;
-    } else if (arg0->f14 < 256 && D_00917950->f140 & 0x1000) {
-        arg0->f0C = 2;
+    TurnRiderCourse(rider, rider->lean, work);
+    TurnRiderToCourse(rider);
+    if (LosesRiderFooting(rider)) {
+        rider->step = 24;
+    } else if (snowboard->buttonsPressed & 0x40 && rider->airFrames < 8) {
+        rider->step = ChooseRiderJump(rider);
+    } else if (!rider->lean) {
+        rider->step = snowboard->buttonsHeld & 0x8000 ? 17 : 1;
+    } else if (snowboard->buttonsHeld & 0x4080 && rider->speed > 256) {
+        rider->step = 22;
+    } else if (rider->speed < 256 && snowboard->buttonsHeld & 0x1000) {
+        rider->step = 2;
     }
 }
 
-/* @draft 0x007215A7 ff7 func_007215A7 */
-int func_007215A7(S_00721D32_8 *arg0)
+/* WHAT IT DOES: Picks the kind of jump the rider makes.
+ * HOW: Above a speed of 1024 he makes the big jump on ground that is marked for it or on a
+ *      piece marked for it. Else left and right choose the jump to that side.
+ * Entry: the rider's motion.
+ * Exit: returns the step: 6 the big jump, 5 left, 4 right, 3 straight. */
+/* @implements 0x007215A7 ff7 ChooseRiderJump */
+int ChooseRiderJump(RiderRide *rider)
 {
-    if (arg0->f14 > 0x400) {
-        if (D_00917950->f13A & 8) {
+    if (rider->speed > 0x400) {
+        if (snowboard->groundKind & 8) {
             return 6;
         }
-        if (D_00917950->f13C->f0C[D_00917950->fEA] & 1) {
+        if (snowboard->coursePart->pieceFlags[snowboard->pieceInPart] & 1) {
             return 6;
         }
     }
-    if (D_00917950->f140 & 0x8000) {
+    if (snowboard->buttonsHeld & 0x8000) {
         return 5;
     }
-    if (D_00917950->f140 & 0x2000) {
+    if (snowboard->buttonsHeld & 0x2000) {
         return 4;
     }
     return 3;
 }
 
 /* WHAT IT DOES: Turns the way the rider goes to one side.
- * HOW: The turn gets smaller with his speed and, when f12 is above 8, with f12; above 24 there is none. The
- *      speed left gets smaller with the turn.
- * Entry: arg0 = the rider; arg1 = the turn; arg2 = not used
- * Exit: f30 and f38 of the rider hold the new speed */
-/* @implements 0x00721643 ff7 func_00721643 */
+ * HOW: The turn gets smaller with his speed and, above 8 frames in the air, with the time in
+ *      the air; above 24 there is none. The speed left gets smaller with the turn.
+ * Entry: the rider's motion; how far he leans, below 0 for left; the work area, which is not
+ *        used.
+ * Exit: the two parts of the speed along the ground are set. */
+/* @implements 0x00721643 ff7 TurnRiderCourse */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00721643(S_00721D32_8 *arg0, int arg1, int arg2)
+void TurnRiderCourse(RiderRide *rider, int lean, int work)
 {
-    int local_14i;
-    float local_10e;
-    float local_Ch[2];
-    float local_4i;
+    int thisSpeedPart;
+    float angle;
+    float turned[2];
+    float ownTurnedZ;
 
-    if (arg0->f12 > 24) {
+    if (rider->airFrames > 24) {
         return;
     }
-    local_14i = arg0->f14 * arg0->f14 >> 15;
-    arg1 = arg1 * (384 - local_14i) / 384;
-    if (arg0->f12 > 8) {
-        arg1 = arg1 * (24 - arg0->f12) >> 4;
+    thisSpeedPart = rider->speed * rider->speed >> 15;
+    lean = lean * (384 - thisSpeedPart) / 384;
+    if (rider->airFrames > 8) {
+        lean = lean * (24 - rider->airFrames) >> 4;
     }
-    local_10e = (float)(arg1 >> 2) * 0.0015339808f;
-    ((int (*)(int, int, int))func_00721722)(*(int *)&local_10e, (int)arg0 + 48, (int)local_Ch);
-    local_14i = 0x4000 - (local_14i * abs(arg1) >> 4) >> 2;
-    arg0->f30 = (float)local_14i * local_Ch[0] / 4096.0f;
-    arg0->f38 = (float)local_14i * local_4i / 4096.0f;
+    angle = (float)(lean >> 2) * 0.0015339808f;
+    ((int (*)(int, int, int))TurnVectorUpright)(*(int *)&angle, (int)rider + 48, (int)turned);
+    thisSpeedPart = 0x4000 - (thisSpeedPart * abs(lean) >> 4) >> 2;
+    rider->velocityX = (float)thisSpeedPart * turned[0] / 4096.0f;
+    rider->velocityZ = (float)thisSpeedPart * ownTurnedZ / 4096.0f;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* WHAT IT DOES: Turns a vector about the upright axis.
  * HOW: Writes the matrix of the turn and multiplies the vector by it.
- * Entry: arg0 = the angle; arg1 = the vector; arg2 = where the result goes
- * Exit: nothing */
-/* @implements 0x00721722 ff7 func_00721722 */
+ * Entry: the angle; the vector; where the result goes.
+ * Exit: nothing. */
+/* @implements 0x00721722 ff7 TurnVectorUpright */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00721722(float arg0, int arg1, int arg2)
+void TurnVectorUpright(float angle, int vector, int result)
 {
-    S_00721722_m4C *local_4Ck;
-    float local_48d;
-    float local_44p;
-    int local_40m[16];
+    Matrix4 *turnMatrix;
+    float turnSine;
+    float cosine;
+    int turn[16];
 
-    local_4Ck = (S_00721722_m4C *)(int)local_40m;
-    local_48d = sinf(arg0);
-    local_44p = cosf(arg0);
-    local_4Ck->f00 = *(int *)&local_44p;
-    local_4Ck->f04 = 0;
-    local_4Ck->f08 = *(int *)&local_48d;
-    local_4Ck->f0C = 0;
-    local_4Ck->f10 = 0;
-    local_4Ck->f14 = 0x3f800000;
-    local_4Ck->f18 = 0;
-    local_4Ck->f1C = 0;
-    local_4Ck->f20 = -local_48d;
-    local_4Ck->f24 = 0;
-    local_4Ck->f28 = *(int *)&local_44p;
-    local_4Ck->f2C = 0;
-    local_4Ck->f30 = 0;
-    local_4Ck->f34 = 0;
-    local_4Ck->f38 = 0;
-    local_4Ck->f3C = 0x3f800000;
-    func_0066C9EE((int)local_40m, arg1, arg2);
+    turnMatrix = (Matrix4 *)turn;
+    turnSine = sinf(angle);
+    cosine = cosf(angle);
+    *(int *)&turnMatrix->m00 = *(int *)&cosine;
+    *(int *)&turnMatrix->m01 = 0;
+    *(int *)&turnMatrix->m02 = *(int *)&turnSine;
+    turnMatrix->m03 = 0;
+    *(int *)&turnMatrix->m10 = 0;
+    *(int *)&turnMatrix->m11 = 0x3f800000;
+    *(int *)&turnMatrix->m12 = 0;
+    turnMatrix->m13 = 0;
+    turnMatrix->m20 = -turnSine;
+    *(int *)&turnMatrix->m21 = 0;
+    *(int *)&turnMatrix->m22 = *(int *)&cosine;
+    turnMatrix->m23 = 0;
+    *(int *)&turnMatrix->m30 = 0;
+    *(int *)&turnMatrix->m31 = 0;
+    *(int *)&turnMatrix->m32 = 0;
+    turnMatrix->m33 = 0x3f800000;
+    RotateVectorBack((int)turn, vector, result);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x007217FF ff7 func_007217FF */
-int func_007217FF(S_00721D32_8 *arg0)
+/* WHAT IT DOES: Tells whether the rider leans too far for his speed.
+ * HOW: The limit is 140 less the square of the speed over 65536. In the air he never slips.
+ * Entry: the rider's motion.
+ * Exit: returns 1 when he slips. */
+/* @implements 0x007217FF ff7 LosesRiderFooting */
+int LosesRiderFooting(RiderRide *rider)
 {
-    if (arg0->f12) {
+    if (rider->airFrames) {
         return 0;
     }
-    return 140 - (arg0->f14 * arg0->f14 >> 16) < arg0->f10;
+    return 140 - (rider->speed * rider->speed >> 16) < rider->lean;
 }
 
-/* @draft 0x0072183E ff7 func_0072183E */
-void func_0072183E(S_00721D32_8 *arg0)
+/* WHAT IT DOES: Steps 3 to 5 of the rider: a jump straight on or to one side.
+ * HOW: The script of the step does the jump; here the board is put straight and the rider is
+ *      turned to the way he goes.
+ * Entry: the rider's motion.
+ * Exit: nothing. */
+/* @implements 0x0072183E ff7 RunRiderJump */
+void RunRiderJump(RiderRide *rider)
 {
-    arg0->f6C = 0.0f;
-    func_00720D5D();
-    func_00722394(arg0);
+    rider->boardTurn = 0.0f;
+    RunRiderScript();
+    TurnRiderToCourse(rider);
 }
 
-/* @draft 0x0072185E ff7 func_0072185E */
-void func_0072185E(S_00721D32_8 *arg0)
+/* WHAT IT DOES: Step 6 of the rider: the big jump.
+ * HOW: The script of the step does the jump; here the board is put straight and the rider is
+ *      turned to the way he goes.
+ * Entry: the rider's motion.
+ * Exit: nothing. */
+/* @implements 0x0072185E ff7 RunRiderBigJump */
+void RunRiderBigJump(RiderRide *rider)
 {
-    arg0->f6C = 0.0f;
-    func_00720D5D();
-    func_00722394(arg0);
+    rider->boardTurn = 0.0f;
+    RunRiderScript();
+    TurnRiderToCourse(rider);
 }
 
-/* @draft 0x0072187E ff7 func_0072187E */
-void func_0072187E(S_0072187E_8 *arg0, int arg1)
+/* WHAT IT DOES: Steps 8 and 9 of the rider: he stumbles to one side after a hit.
+ * HOW: At the start the speed falls to a third, or to a half in the story, and one mistake is
+ *      counted. The way he goes swings to the side of the hit, less in every frame, with some
+ *      chance added while left or right is held.
+ * Entry: the rider's motion; 1 when the step is new.
+ * Exit: nothing. */
+/* @implements 0x0072187E ff7 StumbleRider */
+void StumbleRider(RiderStumble *rider, int isNew)
 {
-    float local_8a;
-    s16 local_4i;
+    float speedLeft;
+    s16 swing;
 
-    if (arg1) {
-        if (!D_00DC9C44) {
-            local_8a = 0.33333334f;
+    if (isNew) {
+        if (!snowboardInStory) {
+            speedLeft = 0.33333334f;
         } else {
-            local_8a = 0.5f;
+            speedLeft = 0.5f;
         }
-        arg0->f04 = arg0->f0C - 8 ? 24 : -24;
-        arg0->f6C = 0;
-        arg0->f30 *= local_8a;
-        arg0->f38 *= local_8a;
-        arg0->f80 = 0;
-        D_00917950->f7A++;
+        rider->swing = rider->step - 8 ? 24 : -24;
+        rider->boardTurn = 0;
+        rider->velocityX *= speedLeft;
+        rider->velocityZ *= speedLeft;
+        rider->pullShift = 0;
+        snowboard->mistakeCount++;
     }
-    local_4i = D_00917950->f140 & 0x8000 ? -((rand() & 0xf) + 4) : D_00917950->f140 & 0x2000 ? (rand() & 0xf) + 4 : 0;
-    local_4i += arg0->f04;
-    func_007219E8((float)local_4i * 0.0015339808f, (int)arg0 + 48);
-    if (arg0->f04) {
-        arg0->f04 += arg0->f04 > 0 ? -2 : 2;
+    swing = snowboard->buttonsHeld & 0x8000 ? -((rand() & 0xf) + 4) : snowboard->buttonsHeld & 0x2000 ? (rand() & 0xf) + 4 : 0;
+    swing += rider->swing;
+    TurnVectorInPlace((float)swing * 0.0015339808f, (int)rider + 48);
+    if (rider->swing) {
+        rider->swing += rider->swing > 0 ? -2 : 2;
     }
-    func_00720D5D();
-    func_00722394((S_00721D32_8 *)arg0);
+    RunRiderScript();
+    TurnRiderToCourse((RiderRide *)rider);
 }
 
 /* WHAT IT DOES: Turns a vector about the upright axis, in place.
  * HOW: Writes the matrix of the turn, multiplies the vector by it and copies the result back.
- * Entry: arg0 = the angle; arg1 = the vector
- * Exit: nothing */
-/* @implements 0x007219E8 ff7 func_007219E8 */
+ * Entry: the angle; the vector.
+ * Exit: the vector is turned. */
+/* @implements 0x007219E8 ff7 TurnVectorInPlace */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_007219E8(float arg0, int arg1)
+void TurnVectorInPlace(float angle, int vector)
 {
-    S_007219E8_m58 *local_58;
-    float local_54e;
-    float local_50c;
-    int local_4C[16];
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    Matrix4 *turnMatrix;
+    float turnSine;
+    float cosine;
+    int thisTurn[16];
+    int resultX;
+    int myTurnedY;
+    int resultZ;
 
-    local_58 = (S_007219E8_m58 *)(int)local_4C;
-    local_54e = sinf(arg0);
-    local_50c = cosf(arg0);
-    local_58->f00 = *(int *)&local_50c;
-    local_58->f04 = 0;
-    local_58->f08 = *(int *)&local_54e;
-    local_58->f0C = 0;
-    local_58->f10 = 0;
-    local_58->f14 = 0x3f800000;
-    local_58->f18 = 0;
-    local_58->f1C = 0;
-    local_58->f20 = -local_54e;
-    local_58->f24 = 0;
-    local_58->f28 = *(int *)&local_50c;
-    local_58->f2C = 0;
-    local_58->f30 = 0;
-    local_58->f34 = 0;
-    local_58->f38 = 0;
-    local_58->f3C = 0x3f800000;
-    func_0066C9EE((int)local_4C, arg1, (int)&local_Ch);
-    *(Block12 *)arg1 = *(Block12 *)&local_Ch;
+    turnMatrix = (Matrix4 *)thisTurn;
+    turnSine = sinf(angle);
+    cosine = cosf(angle);
+    *(int *)&turnMatrix->m00 = *(int *)&cosine;
+    *(int *)&turnMatrix->m01 = 0;
+    *(int *)&turnMatrix->m02 = *(int *)&turnSine;
+    turnMatrix->m03 = 0;
+    *(int *)&turnMatrix->m10 = 0;
+    *(int *)&turnMatrix->m11 = 0x3f800000;
+    *(int *)&turnMatrix->m12 = 0;
+    turnMatrix->m13 = 0;
+    turnMatrix->m20 = -turnSine;
+    *(int *)&turnMatrix->m21 = 0;
+    *(int *)&turnMatrix->m22 = *(int *)&cosine;
+    turnMatrix->m23 = 0;
+    *(int *)&turnMatrix->m30 = 0;
+    *(int *)&turnMatrix->m31 = 0;
+    *(int *)&turnMatrix->m32 = 0;
+    turnMatrix->m33 = 0x3f800000;
+    RotateVectorBack((int)thisTurn, vector, (int)&resultX);
+    *(Block12 *)vector = *(Block12 *)&resultX;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* WHAT IT DOES: Runs state 2 of the rider: turns him to either side while a key is held.
- * HOW: While D_00DC9C70 counts down, a push of 12288 is added in the direction he looks. The turn is up to
- *      32 of 4096 steps of a circle and gets smaller with his speed; keys 0x8000 and 0x2000 choose the side.
- * Entry: arg0 = the rider; arg1 = 1 when the state is new
- * Exit: the direction and the speed are turned; D_00DC9C48 is 0 only when f14 is below 256 and key 0x1000
- *      is held */
-/* @implements 0x00721AD9 ff7 func_00721AD9 */
-void func_00721AD9(S_00721AD9_8 *arg0, int arg1)
+/* WHAT IT DOES: Step 2 of the rider: pushes himself along while he is slow, and turns with left
+ *      and right.
+ * HOW: While riderScriptSignal counts down, a push of 12288 is added in the direction he looks.
+ *      The turn is up to 32 of 4096 steps of a circle and gets smaller with his speed. The
+ *      script learns whether to stop pushing.
+ * Entry: the rider's motion; 1 when the step is new.
+ * Exit: the direction and the speed are turned; riderScriptChoice is 0 only when the speed is
+ *        below 256 and up is held. */
+/* @implements 0x00721AD9 ff7 PushRiderOff */
+void PushRiderOff(RiderPush *rider, int isNew)
 {
-    float local_8c;
-    float local_4h;
+    float angle;
+    float turnLimit;
 
-    if (arg1) {
-        arg0->f80 = 1;
+    if (isNew) {
+        rider->pullShift = 1;
     }
-    if (D_00DC9C70) {
-        float local_14f[3] = {0.0f, 0.0f, -12288.0f};
+    if (riderScriptSignal) {
+        float pushVector[3] = {0.0f, 0.0f, -12288.0f};
 
-        func_007219E8(arg0->f88, (int)local_14f);
-        arg0->f30 += local_14f[0];
-        arg0->f38 += local_14f[2];
-        D_00DC9C70--;
+        TurnVectorInPlace(rider->turn, (int)pushVector);
+        rider->velocityX += pushVector[0];
+        rider->velocityZ += pushVector[2];
+        riderScriptSignal--;
     }
-    local_4h = (float)(32 - (arg0->f14 >> 4)) * 0.0015339808f;
-    local_8c = D_00917950->f140 & 0x8000 ? -local_4h : D_00917950->f140 & 0x2000 ? local_4h : 0.0f;
-    if (local_8c != 0.0f) {
-        arg0->f88 += local_8c;
-        func_007219E8(local_8c, (int)arg0 + 48);
+    turnLimit = (float)(32 - (rider->speed >> 4)) * 0.0015339808f;
+    angle = snowboard->buttonsHeld & 0x8000 ? -turnLimit : snowboard->buttonsHeld & 0x2000 ? turnLimit : 0.0f;
+    if (angle != 0.0f) {
+        rider->turn += angle;
+        TurnVectorInPlace(angle, (int)rider + 48);
     }
-    D_00DC9C48 = arg0->f14 >= 256 || !(D_00917950->f140 & 0x1000);
-    func_00720D5D();
-    if ((arg0->f0C & 0xff) != 2) {
-        arg0->f80 = 0;
+    riderScriptChoice = rider->speed >= 256 || !(snowboard->buttonsHeld & 0x1000);
+    RunRiderScript();
+    if ((rider->step & 0xff) != 2) {
+        rider->pullShift = 0;
     }
 }
 
-/* @draft 0x00721C61 ff7 func_00721C61 */
-void func_00721C61(S_00721C61_8 *arg0, int arg1)
+/* WHAT IT DOES: Steps 13 and 15 of the rider: he lies on the ground and gets up again.
+ * HOW: At the start he stands still, and the way of getting up that the fall has chosen is
+ *      handed to the script. Once the script gives its signal, he turns toward the direction of
+ *      the course by up to a 256th of a circle in each frame.
+ * Entry: the rider's motion; 1 when the step is new.
+ * Exit: nothing. */
+/* @implements 0x00721C61 ff7 GetRiderUp */
+void GetRiderUp(RiderGetUp *rider, int isNew)
 {
-    if (arg1) {
-        D_00DC9C48 = D_00DC9C50;
-        arg0->f30 = 0;
-        arg0->f38 = 0;
-        arg0->f00 |= 1;
+    if (isNew) {
+        riderScriptChoice = riderGetUpChoice;
+        rider->velocityX = 0;
+        rider->velocityZ = 0;
+        rider->motionFlags |= 1;
     }
-    func_00720D5D();
-    if (D_00DC9C70) {
-        arg0->f88 = ((float (*)(float, int, int))func_0072284A)((float)D_00917950->fF0 * 0.0015339808f, *(int *)((char *)arg0 + 136), 0x3cc90fdb);
+    RunRiderScript();
+    if (riderScriptSignal) {
+        rider->turn = ((float (*)(float, int, int))TurnTowardAngle)((float)snowboard->pathAngle * 0.0015339808f, *(int *)((char *)rider + 136), 0x3cc90fdb);
     }
 }
 
-/* @draft 0x00721CE6 ff7 func_00721CE6 */
-void func_00721CE6(S_00721CE6_8 *arg0, int arg1)
+/* WHAT IT DOES: Steps 19 to 21 and 25 of the rider: he stands still until up is held.
+ * HOW: At the start his speed is taken away. The script learns in every frame whether up is
+ *      held.
+ * Entry: the rider's motion; 1 when the step is new.
+ * Exit: nothing. */
+/* @implements 0x00721CE6 ff7 HoldRiderStill */
+void HoldRiderStill(RiderHold *rider, int isNew)
 {
-    if (arg1) {
-        arg0->f38 = 0;
-        arg0->f30 = 0;
-        arg0->f00 |= 1;
+    if (isNew) {
+        rider->velocityZ = 0;
+        rider->velocityX = 0;
+        rider->motionFlags |= 1;
     }
-    D_00DC9C48 = D_00917950->f140 & 0x1000 ? 1 : 0;
-    func_00720D5D();
+    riderScriptChoice = snowboard->buttonsHeld & 0x1000 ? 1 : 0;
+    RunRiderScript();
 }
 
-/* @draft 0x00721D32 ff7 func_00721D32 */
-void func_00721D32(S_00721D32_8 *arg0, int arg1)
+/* WHAT IT DOES: Step 22 of the rider: brakes with the board across the way.
+ * HOW: How far he brakes grows by 2 up to 32 while down or the button for braking is held and
+ *      goes back when it is let go. The model stands between two poses along a sine. On the
+ *      ground he loses a 32nd of his speed in each frame. When he is upright again, step 1
+ *      follows.
+ * Entry: the rider's motion; 1 when the step is new.
+ * Exit: nothing. */
+/* @implements 0x00721D32 ff7 BrakeRider */
+void BrakeRider(RiderRide *rider, int isNew)
 {
-    float local_Cb;
-    int local_8;
-    int local_4i;
+    float lossPart;
+    int wanted;
+    int amount;
 
-    if (arg1) {
-        arg0->f04 = 0;
-        arg0->f10 = 0;
-        arg0->f80 = 4;
+    if (isNew) {
+        rider->spinSpeed = 0;
+        rider->lean = 0;
+        rider->pullShift = 4;
     }
-    local_4i = arg0->f10;
-    local_8 = D_00917950->f140 & 0x4080 && !arg0->f04 ? 32 : 0;
-    if (local_8 > local_4i) {
-        local_4i += 2;
-    } else if (local_8 < local_4i) {
-        local_4i -= 2;
-        if (local_4i < 0) {
-            local_4i = 0;
+    amount = rider->lean;
+    wanted = snowboard->buttonsHeld & 0x4080 && !rider->spinSpeed ? 32 : 0;
+    if (wanted > amount) {
+        amount += 2;
+    } else if (wanted < amount) {
+        amount -= 2;
+        if (amount < 0) {
+            amount = 0;
         }
     }
-    arg0->f10 = local_4i;
-    ((Object *)D_00917950->f04)->func_00726EBB(D_00DC9C4C->f08, D_00DC9C4C->f14, (float)-func_00661FF8(local_4i * 32 + 0x800) / 4096.0f);
-    if (!arg0->f12) {
-        local_Cb = 0.03125f;
-        arg0->f30 -= arg0->f30 * local_Cb;
-        arg0->f38 -= arg0->f38 * local_Cb;
-        func_00722394(arg0);
+    rider->lean = amount;
+    ((Object *)snowboard->riderModel)->BlendRiderPoses(riderPoseSet->brakeStartPose, riderPoseSet->brakePose, (float)-PsxSin(amount * 32 + 0x800) / 4096.0f);
+    if (!rider->airFrames) {
+        lossPart = 0.03125f;
+        rider->velocityX -= rider->velocityX * lossPart;
+        rider->velocityZ -= rider->velocityZ * lossPart;
+        TurnRiderToCourse(rider);
     }
-    if (!arg0->f10) {
-        arg0->f0C = 1;
-        arg0->f80 = 0;
+    if (!rider->lean) {
+        rider->step = 1;
+        rider->pullShift = 0;
     }
 }
 
-/* @draft 0x00721E8E ff7 func_00721E8E */
-void func_00721E8E(S_00721D32_8 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Step 23 of the rider: he has steered too hard to the left and spins.
+ * HOW: At the start the spin is set to 128 steps to the left for 64 frames and a mistake is
+ *      counted. The way he goes is still turned as he leaned.
+ * Entry: the rider's motion; 1 when the step is new; the work area, which is only handed on.
+ * Exit: nothing. */
+/* @implements 0x00721E8E ff7 SpinRiderLeft */
+void SpinRiderLeft(RiderRide *rider, int isNew, int work)
 {
-    if (arg1) {
-        arg0->f04 = 0xff80;
-        arg0->f06 = 0;
-        arg0->f08 = 64;
-        arg0->f6C = 0.0f;
-        arg0->f80 = 0;
-        D_00917950->f7A++;
+    if (isNew) {
+        rider->spinSpeed = 0xff80;
+        rider->spinTurn = 0;
+        rider->spinFrames = 64;
+        rider->boardTurn = 0.0f;
+        rider->pullShift = 0;
+        snowboard->mistakeCount++;
     }
-    func_00721643(arg0, -arg0->f10, arg2);
-    func_00721F8C(arg0, arg2);
+    TurnRiderCourse(rider, -rider->lean, work);
+    TurnSpinningRider(rider, work);
 }
 
-/* @draft 0x00721F0D ff7 func_00721F0D */
-void func_00721F0D(S_00721D32_8 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Step 24 of the rider: he has steered too hard to the right and spins.
+ * HOW: At the start the spin is set to 128 steps to the right for 64 frames and a mistake is
+ *      counted. The way he goes is turned to the left as in the other spin, though he leaned to
+ *      the right.
+ * Entry: the rider's motion; 1 when the step is new; the work area, which is only handed on.
+ * Exit: nothing. */
+/* @implements 0x00721F0D ff7 SpinRiderRight */
+void SpinRiderRight(RiderRide *rider, int isNew, int work)
 {
-    if (arg1) {
-        arg0->f04 = 128;
-        arg0->f06 = 0;
-        arg0->f08 = 64;
-        arg0->f6C = 0.0f;
-        arg0->f80 = 0;
-        D_00917950->f7A++;
+    if (isNew) {
+        rider->spinSpeed = 128;
+        rider->spinTurn = 0;
+        rider->spinFrames = 64;
+        rider->boardTurn = 0.0f;
+        rider->pullShift = 0;
+        snowboard->mistakeCount++;
     }
-    func_00721643(arg0, -arg0->f10, arg2);
-    func_00721F8C(arg0, arg2);
+    TurnRiderCourse(rider, -rider->lean, work);
+    TurnSpinningRider(rider, work);
 }
 
-/* @draft 0x00721F8C ff7 func_00721F8C */
-void func_00721F8C(S_00721D32_8 *arg0, int arg1)
+/* WHAT IT DOES: Turns the rider while he spins.
+ * HOW: The spin gets up to its speed in eight frames, runs until its frames are over or he is
+ *      slower than 512, and then stops in two frames. When it has stopped, event 1 is reported
+ *      to the script.
+ * Entry: the rider's motion; the work area, which is not used.
+ * Exit: nothing. */
+/* @implements 0x00721F8C ff7 TurnSpinningRider */
+void TurnSpinningRider(RiderRide *rider, int work)
 {
-    if (arg0->f14 < 512) {
-        arg0->f08 = 0;
+    if (rider->speed < 512) {
+        rider->spinFrames = 0;
     }
-    if (arg0->f08) {
-        if (arg0->f04 != arg0->f06) {
-            arg0->f06 += arg0->f04 >> 3;
+    if (rider->spinFrames) {
+        if (rider->spinSpeed != rider->spinTurn) {
+            rider->spinTurn += rider->spinSpeed >> 3;
         }
-        arg0->f08--;
-    } else if (arg0->f06) {
-        arg0->f06 -= arg0->f04 >> 1;
+        rider->spinFrames--;
+    } else if (rider->spinTurn) {
+        rider->spinTurn -= rider->spinSpeed >> 1;
     } else {
-        D_00DC9C65 = 1;
+        riderSpinOver = 1;
     }
-    arg0->f88 = (float)arg0->f06 * 0.0015339808f + arg0->f88;
-    func_00720D5D();
+    rider->turn = (float)rider->spinTurn * 0.0015339808f + rider->turn;
+    RunRiderScript();
 }
 
-/* @draft 0x00722050 ff7 func_00722050 */
-void func_00722050(S_00721D32_8 *arg0, int arg1)
+/* WHAT IT DOES: Steps 10, 12 and 14 of the rider: he crashes and falls.
+ * HOW: At the start he keeps half his speed, in step 12 backwards. Two mistakes are counted.
+ *      Above a speed of 1280 the frame number picks one of three ways of getting up, else it is
+ *      the plain one. When the script gives its signal he slides to a stop.
+ * Entry: the rider's motion; 1 when the step is new.
+ * Exit: nothing. */
+/* @implements 0x00722050 ff7 CrashRider */
+void CrashRider(RiderRide *rider, int isNew)
 {
-    float local_4i;
+    float keepPart;
 
-    if (arg1) {
-        local_4i = 0.5f;
-        if ((arg0->f0C & 0xff) == 12) {
-            arg0->f30 = -arg0->f30;
-            arg0->f38 = -arg0->f38;
+    if (isNew) {
+        keepPart = 0.5f;
+        if ((rider->step & 0xff) == 12) {
+            rider->velocityX = -rider->velocityX;
+            rider->velocityZ = -rider->velocityZ;
         }
-        arg0->f30 *= local_4i;
-        arg0->f38 *= local_4i;
-        arg0->f6C = 0.0f;
-        arg0->f80 = 0;
-        D_00917950->f7A += 2;
-        D_00DC9C50 = arg0->f14 > 0x500 ? D_00917950->f0C % 3 + 1 : 0;
+        rider->velocityX *= keepPart;
+        rider->velocityZ *= keepPart;
+        rider->boardTurn = 0.0f;
+        rider->pullShift = 0;
+        snowboard->mistakeCount += 2;
+        riderGetUpChoice = rider->speed > 0x500 ? snowboard->frameNumber % 3 + 1 : 0;
     }
-    if (D_00DC9C70) {
-        func_00722193(arg0);
+    if (riderScriptSignal) {
+        SlideFallenRider(rider);
     }
-    func_00720D5D();
-    func_00722394(arg0);
+    RunRiderScript();
+    TurnRiderToCourse(rider);
 }
 
-/* @draft 0x0072214A ff7 func_0072214A */
-void func_0072214A(S_00721D32_8 *arg0, int arg1)
+/* WHAT IT DOES: Step 11 of the rider: he is knocked down, for example by a ceiling.
+ * HOW: Counts one mistake at the start and lets him slide to a stop.
+ * Entry: the rider's motion; 1 when the step is new.
+ * Exit: nothing. */
+/* @implements 0x0072214A ff7 KnockRiderDown */
+void KnockRiderDown(RiderRide *rider, int isNew)
 {
-    if (arg1) {
-        arg0->f6C = 0.0f;
-        D_00917950->f7A++;
+    if (isNew) {
+        rider->boardTurn = 0.0f;
+        snowboard->mistakeCount++;
     }
-    func_00722193(arg0);
-    func_00720D5D();
-    func_00722394(arg0);
+    SlideFallenRider(rider);
+    RunRiderScript();
+    TurnRiderToCourse(rider);
 }
 
-/* @draft 0x00722193 ff7 func_00722193 */
-void func_00722193(S_00721D32_8 *arg0)
+/* WHAT IT DOES: Lets the rider who has fallen slide to a stop.
+ * HOW: Only when he is no more than 4 frames in the air. He loses a 32nd of his speed in each
+ *      frame; below 384 the slope pulls him less. When he is slower than 256, or after 240
+ *      frames, the script is told that he has stopped.
+ * Entry: the rider's motion.
+ * Exit: nothing. */
+/* @implements 0x00722193 ff7 SlideFallenRider */
+void SlideFallenRider(RiderRide *rider)
 {
-    float local_4i;
+    float lossPart;
 
-    local_4i = 0.03125f;
-    if (arg0->f12 > 4) {
+    lossPart = 0.03125f;
+    if (rider->airFrames > 4) {
     } else {
-        arg0->f30 -= arg0->f30 * local_4i;
-        arg0->f38 -= arg0->f38 * local_4i;
-        if (arg0->f14 < 384) {
-            arg0->f80 = 3;
+        rider->velocityX -= rider->velocityX * lossPart;
+        rider->velocityZ -= rider->velocityZ * lossPart;
+        if (rider->speed < 384) {
+            rider->pullShift = 3;
         }
-        if ((!D_00DC9C48 && arg0->f14 < 256) || arg0->f0E > 240) {
-            arg0->f80 = 0;
-            D_00DC9C48 = 1;
+        if ((!riderScriptChoice && rider->speed < 256) || rider->stepFrames > 240) {
+            rider->pullShift = 0;
+            riderScriptChoice = 1;
         }
     }
 }
 
-/* @draft 0x00722235 ff7 func_00722235 */
-void func_00722235(S_00722235_8 *arg0)
+/* WHAT IT DOES: Step 16 of the rider: waits for the player to set off.
+ * HOW: Once the script has given its signal, up starts to push off.
+ * Entry: the rider's motion.
+ * Exit: nothing. */
+/* @implements 0x00722235 ff7 WaitForRiderStart */
+void WaitForRiderStart(RiderStart *rider)
 {
-    func_00720D5D();
-    if (D_00DC9C70 && D_00917950->f140 & 0x1000) {
-        arg0->f0C = 2;
+    RunRiderScript();
+    if (riderScriptSignal && snowboard->buttonsHeld & 0x1000) {
+        rider->step = 2;
     }
 }
 
-/* @draft 0x00722269 ff7 func_00722269 */
-void func_00722269(int *arg0)
+/* WHAT IT DOES: The steps in which the rider stands still: 0, 27 and 29 to 31.
+ * HOW: Plays the animation and sets the mark that keeps him from being moved.
+ * Entry: the rider's motion.
+ * Exit: nothing. */
+/* @implements 0x00722269 ff7 HoldRiderInPlace */
+void HoldRiderInPlace(int *rider)
 {
-    func_00720D5D();
-    *arg0 |= 1;
+    RunRiderScript();
+    *rider |= 1;
 }
 
-/* @draft 0x00722280 ff7 func_00722280 */
+/* WHAT IT DOES: Step 28 of the rider: brakes behind the goal and turns to a stop. In the story
+ *      it does nothing.
+ * HOW: He loses a 16th of his speed in each frame and turns faster and faster until he looks
+ *      along the piece, half a turn round, to within 64 of 4096 steps. Then he stands still and
+ *      the script is told so.
+ * Entry: the rider's motion; 1 when the step is new.
+ * Exit: nothing. */
+/* @implements 0x00722280 ff7 StopRiderAtGoal */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00722280(S_00722280_8 *arg0, int arg1)
+void StopRiderAtGoal(RiderGoalStop *rider, int isNew)
 {
-    int local_8a;
-    float local_4i;
+    int turnUnits;
+    float friction;
 
-    if (D_00DC9C44 == 1) {
+    if (snowboardInStory == 1) {
     } else {
-        if (arg1) {
-            arg0->f06 = 0;
+        if (isNew) {
+            rider->turnStep = 0;
         }
-        if (!D_00DC9C48) {
-            local_4i = 0.0625f;
-            arg0->f30 -= arg0->f30 * local_4i;
-            arg0->f38 -= arg0->f38 * local_4i;
-            if (arg0->f06 < 64) {
-                arg0->f06 += 8;
+        if (!riderScriptChoice) {
+            friction = 0.0625f;
+            rider->velocityX -= rider->velocityX * friction;
+            rider->velocityZ -= rider->velocityZ * friction;
+            if (rider->turnStep < 64) {
+                rider->turnStep += 8;
             }
-            arg0->f88 -= (float)arg0->f06 * 0.0015339808f;
-            local_8a = (int)(arg0->f88 * 651.8986f);
-            if ((abs(local_8a - D_00917950->fF2) + 0x800 & 0xfff) < 64) {
-                D_00DC9C48 = 1;
-                arg0->f38 = 0.0f;
-                arg0->f30 = 0.0f;
-                arg0->f00 |= 1;
+            rider->turn -= (float)rider->turnStep * 0.0015339808f;
+            turnUnits = (int)(rider->turn * 651.8986f);
+            if ((abs(turnUnits - snowboard->pieceAngle) + 0x800 & 0xfff) < 64) {
+                riderScriptChoice = 1;
+                rider->velocityZ = 0.0f;
+                rider->velocityX = 0.0f;
+                rider->motionFlags |= 1;
             }
         }
-        func_00720D5D();
+        RunRiderScript();
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* WHAT IT DOES: Turns the rider to the way he goes.
- * HOW: Only when his speed is 128 or more. func_0072284A gets the new angle, the old one and a step of 2 pi
- *      / 256.
- * Entry: arg0 = the rider
- * Exit: f88 holds the new angle */
-/* @implements 0x00722394 ff7 func_00722394 */
+ * HOW: Only when his speed is 128 or more. The angle comes near by a 256th of a circle in each
+ *      frame.
+ * Entry: the rider's motion.
+ * Exit: the angle he looks in is set. */
+/* @implements 0x00722394 ff7 TurnRiderToCourse */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00722394(S_00721D32_8 *arg0)
+void TurnRiderToCourse(RiderRide *rider)
 {
-    float local_Cb;
-    float local_8;
-    float local_4i;
+    float courseAngle;
+    float speedZ;
+    float speedXUsed;
 
-    if (arg0->f14 >= 128) {
-        local_4i = arg0->f30;
-        local_8 = arg0->f38;
-        local_Cb = atan2f(local_4i, local_8);
-        arg0->f88 = ((float (*)(float, int, int))func_0072284A)(local_Cb + 3.1415927f, *(int *)((char *)arg0 + 136), 0x3cc90fdb);
+    if (rider->speed >= 128) {
+        speedXUsed = rider->velocityX;
+        speedZ = rider->velocityZ;
+        courseAngle = atan2f(speedXUsed, speedZ);
+        rider->turn = ((float (*)(float, int, int))TurnTowardAngle)(courseAngle + 3.1415927f, *(int *)((char *)rider + 136), 0x3cc90fdb);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* WHAT IT DOES: Adds the push to the speed of the rider and moves him.
- * HOW: While f12 is 0 a push against the speed counts in full; one along with it counts less the faster he
- *      goes. Otherwise the speed gets smaller by a part that f12 gives. The length of the speed is worked out at
- *      the end.
- * Entry: arg0 = the rider; arg1 = not used
- * Exit: place, speed, direction and f14, the length of the speed over 256, are set */
-/* @implements 0x007223FD ff7 func_007223FD */
+/* WHAT IT DOES: Works out the speed of the rider and moves him along the slope.
+ * HOW: On the ground the pull of the slope against his speed counts in full; one along with it
+ *      counts less the faster he goes. With the boost it counts twice. On ground of the kind 8
+ *      his speed is also given to him downwards, so that he stays on the ground. In the air he
+ *      only loses a small part of his speed, more the longer he is up. The length of the speed
+ *      is worked out at the end.
+ * Entry: the rider's motion; the second value is not used.
+ * Exit: place, speed, direction and the length of the speed over 256 are set. */
+/* @implements 0x007223FD ff7 AccelerateRider */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_007223FD(S_007223FD_8 *arg0, int arg1)
+void AccelerateRider(RiderMotion *rider, int notUsed)
 {
-    int local_5Cm;
-    int local_58;
-    int local_54h;
-    int local_50h;
-    int local_4Ch;
-    int local_48f;
-    int local_44f;
-    int local_40;
-    float local_3Ch;
-    float local_38d;
-    float local_34b;
-    float local_30b;
-    int local_2Cf;
-    float local_28p;
-    u8 local_24p;
-    float local_20a;
-    float local_1Ca;
-    float local_18n;
-    float local_14o;
-    u8 local_10l;
-    float local_Ck;
-    float local_8i;
-    float local_4i;
+    int myAirDivisor;
+    int downSpeed;
+    int speedSignZ;
+    int thePullSignZ;
+    int goesRight;
+    int thisPullSignX;
+    int length;
+    int divisor;
+    float square;
+    float curShortZ;
+    float shortXWord;
+    float curScale;
+    int shift;
+    float curAirLoss;
+    u8 firstSignKept;
+    float addZ;
+    float pullZ;
+    float addX;
+    float pullX;
+    u8 speedSignKept;
+    float onePullPart;
+    float slowPart;
+    float inverse;
 
-    if (!(arg0->f00 & 1)) {
-        if (arg0->f12 < 1) {
-            local_40 = 1 << arg0->f80;
-            local_Ck = 1.0f / (float)local_40;
-            local_14o = arg0->f74 * local_Ck;
-            local_18n = arg0->f30;
-            local_44f = arg0->f14;
-            local_8i = 1.0f - (float)local_44f / 2048.0f;
-            if (local_14o >= 0.0f) {
-                local_48f = 1;
+    if (!(rider->motionFlags & 1)) {
+        if (rider->airFrames < 1) {
+            divisor = 1 << rider->pullShift;
+            onePullPart = 1.0f / (float)divisor;
+            pullX = rider->slopePullX * onePullPart;
+            addX = rider->velocityX;
+            length = rider->speed;
+            slowPart = 1.0f - (float)length / 2048.0f;
+            if (pullX >= 0.0f) {
+                thisPullSignX = 1;
             } else {
-                local_48f = 0;
+                thisPullSignX = 0;
             }
-            local_24p = local_48f;
-            if (local_18n >= 0.0f) {
-                local_4Ch = 1;
+            firstSignKept = thisPullSignX;
+            if (addX >= 0.0f) {
+                goesRight = 1;
             } else {
-                local_4Ch = 0;
+                goesRight = 0;
             }
-            local_10l = local_4Ch;
-            if (local_24p != local_10l) {
-                local_18n = local_14o;
+            speedSignKept = goesRight;
+            if (firstSignKept != speedSignKept) {
+                addX = pullX;
             } else {
-                local_18n = local_8i * local_14o;
+                addX = slowPart * pullX;
             }
-            local_1Ca = arg0->f7C * local_Ck;
-            local_20a = arg0->f38;
-            if (local_1Ca >= 0.0f) {
-                local_50h = 1;
+            pullZ = rider->slopePullZ * onePullPart;
+            addZ = rider->velocityZ;
+            if (pullZ >= 0.0f) {
+                thePullSignZ = 1;
             } else {
-                local_50h = 0;
+                thePullSignZ = 0;
             }
-            local_24p = local_50h;
-            if (local_20a >= 0.0f) {
-                local_54h = 1;
+            firstSignKept = thePullSignZ;
+            if (addZ >= 0.0f) {
+                speedSignZ = 1;
             } else {
-                local_54h = 0;
+                speedSignZ = 0;
             }
-            local_10l = local_54h;
-            if (local_24p != local_10l) {
-                local_20a = local_1Ca;
+            speedSignKept = speedSignZ;
+            if (firstSignKept != speedSignKept) {
+                addZ = pullZ;
             } else {
-                local_20a = local_8i * local_1Ca;
+                addZ = slowPart * pullZ;
             }
-            if (!D_00DC9C44 && D_00917950->f82) {
-                local_18n *= 2.0f;
-                local_20a *= 2.0f;
+            if (!snowboardInStory && snowboard->hasBoost) {
+                addX *= 2.0f;
+                addZ *= 2.0f;
             }
-            arg0->f30 += local_18n;
-            arg0->f38 += local_20a;
-            if (((arg0->f0C & 0xff) < 3 || (arg0->f0C & 0xff) > 6) && D_00917950->f13A & 8) {
-                local_58 = arg0->f14 * 0x800 / 0x800;
-                arg0->f34 = (float)local_58;
-                arg0->f3C = 0;
+            rider->velocityX += addX;
+            rider->velocityZ += addZ;
+            if (((rider->step & 0xff) < 3 || (rider->step & 0xff) > 6) && snowboard->groundKind & 8) {
+                downSpeed = rider->speed * 0x800 / 0x800;
+                rider->velocityY = (float)downSpeed;
+                rider->fallStep = 0;
             }
         } else {
-            local_2Cf = 16 - (arg0->f12 >> 2);
-            if (local_2Cf < 6) {
-                local_2Cf = 6;
+            shift = 16 - (rider->airFrames >> 2);
+            if (shift < 6) {
+                shift = 6;
             }
-            local_5Cm = 1 << local_2Cf;
-            local_28p = 1.0f / (float)local_5Cm;
-            arg0->f30 -= arg0->f30 * local_28p;
-            arg0->f38 -= arg0->f38 * local_28p;
+            myAirDivisor = 1 << shift;
+            curAirLoss = 1.0f / (float)myAirDivisor;
+            rider->velocityX -= rider->velocityX * curAirLoss;
+            rider->velocityZ -= rider->velocityZ * curAirLoss;
         }
-        local_3Ch = arg0->f30 * arg0->f30 + arg0->f38 * arg0->f38;
-        local_4i = 1.0f / sqrtf(local_3Ch);
-        arg0->f40 = arg0->f30 * local_4i;
-        arg0->f44 = 0;
-        arg0->f48 = arg0->f38 * local_4i;
-        arg0->f24 += arg0->f30;
-        arg0->f2C += arg0->f38;
+        square = rider->velocityX * rider->velocityX + rider->velocityZ * rider->velocityZ;
+        inverse = 1.0f / sqrtf(square);
+        rider->headingX = rider->velocityX * inverse;
+        rider->headingY = 0;
+        rider->headingZ = rider->velocityZ * inverse;
+        rider->placeX += rider->velocityX;
+        rider->placeZ += rider->velocityZ;
     }
-    local_30b = 0.00390625f;
-    local_34b = arg0->f30 * local_30b;
-    local_38d = arg0->f38 * local_30b;
-    arg0->f14 = (int)sqrtf(local_34b * local_34b + local_38d * local_38d);
+    curScale = 0.00390625f;
+    shortXWord = rider->velocityX * curScale;
+    curShortZ = rider->velocityZ * curScale;
+    rider->speed = (int)sqrtf(shortXWord * shortXWord + curShortZ * curShortZ);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00722746 ff7 func_00722746 */
-void func_00722746(S_00722746_8 *arg0)
+/* WHAT IT DOES: Lets the rider fall until he touches the ground.
+ * HOW: Adds the fall to the speed and the speed to the height; down is the larger number. On
+ *      pieces marked with 32 a rider on the ground is kept on it, but not in the story. When he
+ *      touches the ground, event 0 is reported to the script and the fall starts from the speed
+ *      he came down with, less 4096.
+ * Entry: the rider's motion.
+ * Exit: height, speed downwards and the frames in the air are set. */
+/* @implements 0x00722746 ff7 LandRider */
+void LandRider(RiderFall *rider)
 {
-    arg0->f34 += arg0->f3C;
-    arg0->f28 += arg0->f34;
-    if (!D_00DC9C44 && (D_00917950->f13C->f0C[D_00917950->fEA] & 0x20 && !arg0->f12)) {
-        arg0->f28 = arg0->f18;
+    rider->velocityY += rider->fallStep;
+    rider->height += rider->velocityY;
+    if (!snowboardInStory && (snowboard->coursePart->pieceFlags[snowboard->pieceInPart] & 0x20 && !rider->airFrames)) {
+        rider->height = rider->groundHeight;
     }
-    if (arg0->f28 > arg0->f18) {
-        arg0->f28 = arg0->f18;
-        arg0->f3C = arg0->f34;
-        arg0->f34 = 0.0f;
-        arg0->f12 = 0;
-        D_00DC9C64[0] = 1;
-        if (arg0->f3C > 4096.0f) {
-            arg0->f3C -= 4096.0f;
+    if (rider->height > rider->groundHeight) {
+        rider->height = rider->groundHeight;
+        rider->fallStep = rider->velocityY;
+        rider->velocityY = 0.0f;
+        rider->airFrames = 0;
+        riderEventReported[0] = 1;
+        if (rider->fallStep > 4096.0f) {
+            rider->fallStep -= 4096.0f;
         } else {
-            arg0->f3C = 4096.0f;
+            rider->fallStep = 4096.0f;
         }
     } else {
-        arg0->f12++;
-        arg0->f3C = 4096.0f;
+        rider->airFrames++;
+        rider->fallStep = 4096.0f;
     }
 }
 
-/* @draft 0x0072284A ff7 func_0072284A */
-float func_0072284A(float arg0, float arg1, float arg2)
+/* WHAT IT DOES: Turns an angle toward another one by no more than a given step.
+ * HOW: Takes the shorter way round.
+ * Entry: the angle wanted; the angle now; the largest step.
+ * Exit: returns the new angle, between 0 and a full circle. */
+/* @implements 0x0072284A ff7 TurnTowardAngle */
+float TurnTowardAngle(float wanted, float angle, float largestStep)
 {
-    float local_4i;
+    float difference;
 
-    local_4i = ((float (*)(int))func_007228F1)(*(int *)&arg0) - ((float (*)(int))func_007228F1)(*(int *)&arg1);
-    if (local_4i < 0.0f) {
-        local_4i += 6.2831855f;
+    difference = ((float (*)(int))WrapAngleToCircle)(*(int *)&wanted) - ((float (*)(int))WrapAngleToCircle)(*(int *)&angle);
+    if (difference < 0.0f) {
+        difference += 6.2831855f;
     }
-    if (local_4i < 3.1415927f) {
-        if (local_4i > arg2) {
-            local_4i = arg2;
+    if (difference < 3.1415927f) {
+        if (difference > largestStep) {
+            difference = largestStep;
         }
     } else {
-        local_4i = -(6.2831855f - local_4i);
-        arg2 = -arg2;
-        if (local_4i < arg2) {
-            local_4i = arg2;
+        difference = -(6.2831855f - difference);
+        largestStep = -largestStep;
+        if (difference < largestStep) {
+            difference = largestStep;
         }
     }
-    return func_007228F1(arg1 + local_4i);
+    return WrapAngleToCircle(angle + difference);
 }
 
-/* @draft 0x007228F1 ff7 func_007228F1 */
-float func_007228F1(float arg0)
+/* WHAT IT DOES: Brings an angle between 0 and a full circle.
+ * HOW: Takes away or adds full circles until it fits.
+ * Entry: the angle.
+ * Exit: returns it. */
+/* @implements 0x007228F1 ff7 WrapAngleToCircle */
+float WrapAngleToCircle(float angle)
 {
-    while (arg0 > 6.2831855f) {
-        arg0 -= 6.2831855f;
+    while (angle > 6.2831855f) {
+        angle -= 6.2831855f;
     }
-    while (arg0 < 0.0f) {
-        arg0 += 6.2831855f;
+    while (angle < 0.0f) {
+        angle += 6.2831855f;
     }
-    return arg0;
+    return angle;
 }
 
-/* @draft 0x00722935 ff7 func_00722935 */
-void func_00722935(S_00722935_8 *arg0, int arg1)
+/* WHAT IT DOES: Slows the rider down when he hits the edge of the course, or lets him stumble
+ *      or fall.
+ * HOW: His step, his speed in three classes and the angle of the hit in three classes pick an
+ *      entry of riderEdgeHits. 255 does nothing, 254 takes a quarter of the speed with a
+ *      scraping sound, 8 makes him stumble to the side away from the half of the piece he is
+ *      on, and any other entry is the next step.
+ * Entry: the rider's motion; how steep the hit was.
+ * Exit: speed or step is changed. */
+/* @implements 0x00722935 ff7 BounceRider */
+void BounceRider(RiderBounce *rider, int hitAngle)
 {
-    u16 local_8a;
-    int local_4i;
+    u16 outcome;
+    int entry;
 
-    local_4i = (arg0->f0C & 0xff) * 9;
-    if (arg0->f14 > 512) {
-        local_4i++;
+    entry = (rider->step & 0xff) * 9;
+    if (rider->speed > 512) {
+        entry++;
     }
-    if (arg0->f14 > 0x500) {
-        local_4i++;
+    if (rider->speed > 0x500) {
+        entry++;
     }
-    if (arg1 > 512) {
-        local_4i += 3;
+    if (hitAngle > 512) {
+        entry += 3;
     }
-    if (arg1 > 0x400) {
-        local_4i += 3;
+    if (hitAngle > 0x400) {
+        entry += 3;
     }
-    local_8a = D_00947B98[local_4i];
-    switch (local_8a) {
+    outcome = riderEdgeHits[entry];
+    switch (outcome) {
     case 255:
         break;
     case 254:
-        func_0071FD41(3, 309, 0);
-        arg0->f30 -= arg0->f30 / 4.0f;
-        arg0->f38 -= arg0->f38 / 4.0f;
+        PlaySnowboardSound(3, 309, 0);
+        rider->velocityX -= rider->velocityX / 4.0f;
+        rider->velocityZ -= rider->velocityZ / 4.0f;
         break;
     case 8:
-        if (D_00917950->fEE % 12 > 6) {
-            local_8a++;
+        if (snowboard->faceNumber % 12 > 6) {
+            outcome++;
         }
     default:
-        func_0071FD41(3, 239, 0);
-        arg0->f0C = local_8a;
+        PlaySnowboardSound(3, 239, 0);
+        rider->step = outcome;
     }
 }
 
-/* @draft 0x00722A64 ff7 func_00722A64 */
-void func_00722A64(S_00722A64_8 *arg0)
+/* WHAT IT DOES: Keeps the sound of the board on the snow going.
+ * HOW: The step picks the sound; none while he is more than 8 frames in the air, and another
+ *      one on ground of the kind 4. When the sound changes, sound command 40 starts it and
+ *      command 164 stops it. Its volume follows an eighth of the speed, up to 127, through
+ *      command 160.
+ * Entry: the rider's motion.
+ * Exit: nothing. */
+/* @implements 0x00722A64 ff7 UpdateBoardSound */
+void UpdateBoardSound(RiderSounding *rider)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 volume;
+    s16 thisSound;
 
-    if (arg0->f12 > 8) {
-        local_4i = 0;
+    if (rider->airFrames > 8) {
+        thisSound = 0;
     } else {
-        local_4i = D_00947CB8[arg0->f0C];
-        if (local_4i == 237 && D_00917950->f13A & 4) {
-            local_4i = 261;
+        thisSound = riderBoardSounds[rider->step];
+        if (thisSound == 237 && snowboard->groundKind & 4) {
+            thisSound = 261;
         }
     }
-    if (local_4i != D_00DC9C58) {
-        D_00DC9C58 = local_4i;
-        switch (local_4i) {
+    if (thisSound != riderSoundNow) {
+        riderSoundNow = thisSound;
+        switch (thisSound) {
         case 0:
-            D_00DC9C60 = 0;
-            D_00917950->f278->f00 = 164;
-            D_00917950->f278->f04 = 1;
-            D_00917950->f278->f08 = 0;
+            riderSoundVolume = 0;
+            snowboard->soundCommand->command = 164;
+            snowboard->soundCommand->firstValue = 1;
+            snowboard->soundCommand->secondValue = 0;
             break;
         default:
-            D_00917950->f278->f00 = 40;
-            D_00917950->f278->f04 = 64;
-            D_00917950->f278->f08 = local_4i;
+            snowboard->soundCommand->command = 40;
+            snowboard->soundCommand->firstValue = 64;
+            snowboard->soundCommand->secondValue = thisSound;
         }
-        func_00736F40(D_00917950->f278->f00, D_00917950->f278->f04, D_00917950->f278->f08, 0, 0, 0, 0, 0, 0);
+        RunSoundCommand(snowboard->soundCommand->command, snowboard->soundCommand->firstValue, snowboard->soundCommand->secondValue, 0, 0, 0, 0, 0, 0);
     }
-    if (local_4i) {
-        local_8a = arg0->f14 >> 3;
-        if (local_8a >= 128) {
-            local_8a = 127;
+    if (thisSound) {
+        volume = rider->speed >> 3;
+        if (volume >= 128) {
+            volume = 127;
         }
-        if (local_8a != D_00DC9C60) {
-            D_00917950->f278->f00 = 160;
-            D_00DC9C60 = local_8a;
-            D_00917950->f278->f04 = D_00DC9C60;
-            func_00736F40(D_00917950->f278->f00, D_00917950->f278->f04, 0, 0, 0, 0, 0, 0, 0);
+        if (volume != riderSoundVolume) {
+            snowboard->soundCommand->command = 160;
+            riderSoundVolume = volume;
+            snowboard->soundCommand->firstValue = riderSoundVolume;
+            RunSoundCommand(snowboard->soundCommand->command, snowboard->soundCommand->firstValue, 0, 0, 0, 0, 0, 0, 0);
         }
     }
 }

@@ -1,2198 +1,2697 @@
 #include "game.h"
 
-/* @draft 0x006669D0 ff7 func_006669D0 */
-void func_006669D0(int arg0)
+/* WHAT IT DOES: Chooses whether the next PSX primitive is taken as already projected.
+ * HOW: Stores the switch. Nothing calls it.
+ * Entry: onScreen 1 for the places in the packet, 0 for the transformed corners.
+ * Exit: nothing. */
+/* @implements 0x006669D0 ff7 SetPrimitiveOnScreen */
+void SetPrimitiveOnScreen(int onScreen)
 {
-    D_00D80CC0 = arg0;
+    primitiveOnScreen = onScreen;
 }
 
-/* @draft 0x006669DD ff7 func_006669DD */
-void func_006669DD(int arg0)
+/* WHAT IT DOES: Sets the depth of the next PSX primitive.
+ * HOW: Stores the number. Nothing calls it.
+ * Entry: depth the depth as the bits of a float.
+ * Exit: nothing. */
+/* @implements 0x006669DD ff7 SetPrimitiveFirstDepth */
+void SetPrimitiveFirstDepth(int depth)
 {
-    D_00D80CC4 = arg0;
+    primitiveDepth0 = depth;
 }
 
-/* @draft 0x006669EA ff7 func_006669EA */
-void func_006669EA(int arg0)
+/* WHAT IT DOES: Sets the division by the distance of the next PSX primitive.
+ * HOW: Stores the number. Nothing calls it.
+ * Entry: rhw one divided by the distance, as the bits of a float.
+ * Exit: nothing. */
+/* @implements 0x006669EA ff7 SetPrimitiveFirstRhw */
+void SetPrimitiveFirstRhw(int rhw)
 {
-    D_009029B8 = arg0;
+    primitiveRhw0 = rhw;
 }
 
-/* @draft 0x006669F7 ff7 func_006669F7 */
-void func_006669F7(float arg0, float arg1)
+/* WHAT IT DOES: Gives the next PSX primitive a depth and says that its places are already on
+ *      the screen.
+ * HOW: Stores both numbers and sets the switch, which DrawPsxPrimitive clears again.
+ * Entry: depth the depth; rhw one divided by the distance.
+ * Exit: nothing. */
+/* @implements 0x006669F7 ff7 SetPrimitiveDepth */
+void SetPrimitiveDepth(float depth, float rhw)
 {
-    D_00D80CC0 = 1;
-    D_00D80CC4 = *(int *)&arg0;
-    D_009029B8 = *(int *)&arg1;
+    primitiveOnScreen = 1;
+    primitiveDepth0 = *(int *)&depth;
+    primitiveRhw0 = *(int *)&rhw;
 }
 
-/* @draft 0x00666A17 ff7 func_00666A17 */
-void func_00666A17(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7)
+/* WHAT IT DOES: Gives each corner of the next PSX primitive a depth of its own.
+ * HOW: Stores the eight numbers and sets two switches. Only a shaded quad without a texture
+ *      looks at more than the first pair.
+ * Entry: for each corner the depth and one divided by the distance, as the bits of floats.
+ * Exit: nothing. */
+/* @implements 0x00666A17 ff7 SetPrimitiveCornerDepths */
+void SetPrimitiveCornerDepths(int depth0, int rhw0, int depth1, int rhw1, int depth2, int rhw2, int depth3, int rhw3)
 {
-    D_00D80CC0 = 1;
-    D_00D80CD4 = 1;
-    D_00D80CC4 = arg0;
-    D_009029B8 = arg1;
-    D_00D80CC8 = arg2;
-    D_009029BC = arg3;
-    D_00D80CCC = arg4;
-    D_009029C0 = arg5;
-    D_00D80CD0 = arg6;
-    D_009029C4 = arg7;
+    primitiveOnScreen = 1;
+    primitiveOwnDepths = 1;
+    primitiveDepth0 = depth0;
+    primitiveRhw0 = rhw0;
+    primitiveDepth1 = depth1;
+    primitiveRhw1 = rhw1;
+    primitiveDepth2 = depth2;
+    primitiveRhw2 = rhw2;
+    primitiveDepth3 = depth3;
+    primitiveRhw3 = rhw3;
 }
 
-/* @draft 0x00666A75 ff7 func_00666A75 */
-S_005BA91C_m1C *func_00666A75(int arg0)
+/* WHAT IT DOES: Gives the screen place of one of the four projected corners.
+ * HOW: Chooses by the number; for any other number the answer is not set.
+ * Entry: corner 0 to 3.
+ * Exit: the address of the place. */
+/* @implements 0x00666A75 ff7 GetScreenCorner */
+ScreenPoint *GetScreenCorner(int corner)
 {
-    S_005BA91C_m1C *local_4i;
+    ScreenPoint *screenPoint;
 
-    switch (arg0) {
+    switch (corner) {
     case 0:
-        local_4i = (S_005BA91C_m1C *)&D_00D80B70;
+        screenPoint = (ScreenPoint *)&gteScreenX0;
         break;
     case 1:
-        local_4i = (S_005BA91C_m1C *)&D_00D80B80;
+        screenPoint = (ScreenPoint *)&gteScreenX1;
         break;
     case 2:
-        local_4i = (S_005BA91C_m1C *)&D_00D80B50;
+        screenPoint = (ScreenPoint *)&gteScreenX2;
         break;
     case 3:
-        local_4i = (S_005BA91C_m1C *)&D_00D80B60;
+        screenPoint = (ScreenPoint *)&gteScreenX3;
     }
-    return local_4i;
+    return screenPoint;
 }
 
-/* @draft 0x00666ACA ff7 func_00666ACA */
-void func_00666ACA(int arg0, int arg1)
+/* WHAT IT DOES: Copies one of the four transformed corners as it is before the division.
+ * HOW: Copies 16 bytes; a number that is not known gives corner 0.
+ * Entry: corner 0 to 3; target takes the four floats.
+ * Exit: nothing. */
+/* @implements 0x00666ACA ff7 ReadClipCorner */
+void ReadClipCorner(int corner, int target)
 {
-    switch (arg0) {
+    switch (corner) {
     case 0:
-        *(Block16 *)arg1 = *(Block16 *)&D_00D80C78;
+        *(Block16 *)target = *(Block16 *)&gteClipX0;
         break;
     case 1:
-        *(Block16 *)arg1 = *(Block16 *)D_00D80C68;
+        *(Block16 *)target = *(Block16 *)gteClip1;
         break;
     case 2:
-        *(Block16 *)arg1 = *(Block16 *)D_00D80C98;
+        *(Block16 *)target = *(Block16 *)gteClip2;
         break;
     case 3:
-        *(Block16 *)arg1 = *(Block16 *)D_00D80C88;
+        *(Block16 *)target = *(Block16 *)gteClip3;
         break;
     default:
-        *(Block16 *)arg1 = *(Block16 *)&D_00D80C78;
+        *(Block16 *)target = *(Block16 *)&gteClipX0;
     }
 }
 
-/* @draft 0x00666BBB ff7 func_00666BBB */
-void func_00666BBB(int arg0, int arg1)
+/* WHAT IT DOES: Replaces one of the four transformed corners.
+ * HOW: Copies 16 bytes; a number that is not known writes to corner 0.
+ * Entry: corner 0 to 3; source the four floats before the division.
+ * Exit: nothing. */
+/* @implements 0x00666BBB ff7 StoreClipCorner */
+void StoreClipCorner(int corner, int source)
 {
-    switch (arg0) {
+    switch (corner) {
     case 0:
-        *(Block16 *)&D_00D80C78 = *(Block16 *)arg1;
+        *(Block16 *)&gteClipX0 = *(Block16 *)source;
         break;
     case 1:
-        *(Block16 *)D_00D80C68 = *(Block16 *)arg1;
+        *(Block16 *)gteClip1 = *(Block16 *)source;
         break;
     case 2:
-        *(Block16 *)D_00D80C98 = *(Block16 *)arg1;
+        *(Block16 *)gteClip2 = *(Block16 *)source;
         break;
     case 3:
-        *(Block16 *)D_00D80C88 = *(Block16 *)arg1;
+        *(Block16 *)gteClip3 = *(Block16 *)source;
         break;
     default:
-        *(Block16 *)&D_00D80C78 = *(Block16 *)arg1;
+        *(Block16 *)&gteClipX0 = *(Block16 *)source;
     }
 }
 
-/* @draft 0x00666CAC ff7 func_00666CAC */
-void func_00666CAC(int arg0)
+/* WHAT IT DOES: Sets how opaque the half blended PSX primitives are.
+ * HOW: Stores the number for the first corner, which counts for the whole primitive in all
+ *      kinds but the shaded quad.
+ * Entry: alpha 0 to 255.
+ * Exit: nothing. */
+/* @implements 0x00666CAC ff7 SetPrimitiveAlpha */
+void SetPrimitiveAlpha(int alpha)
 {
-    D_009029C8 = arg0;
+    primitiveAlpha0 = alpha;
 }
 
-/* @draft 0x00666CB9 ff7 func_00666CB9 */
-void func_00666CB9(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Sets how opaque each corner of a shaded quad is.
+ * HOW: Stores the four numbers; the first one also counts for the other kinds.
+ * Entry: the four numbers, 0 to 255.
+ * Exit: nothing. */
+/* @implements 0x00666CB9 ff7 SetPrimitiveCornerAlphas */
+void SetPrimitiveCornerAlphas(int alpha0, int alpha1, int alpha2, int alpha3)
 {
-    D_009029C8 = arg0;
-    D_009029C9 = arg1;
-    D_009029CA = arg2;
-    D_009029CB = arg3;
+    primitiveAlpha0 = alpha0;
+    primitiveAlpha1 = alpha1;
+    primitiveAlpha2 = alpha2;
+    primitiveAlpha3 = alpha3;
 }
 
-/* @draft 0x00666CE0 ff7 func_00666CE0 */
-void func_00666CE0(int arg0)
+/* WHAT IT DOES: Chooses how the next PSX primitive is blended when its code asks for it.
+ * HOW: Stores the mode; DrawPsxPrimitive sets it back to 1.
+ * Entry: blendMode 0 half of each with the alpha that was set, 1 added, 3 a quarter added.
+ * Exit: nothing. */
+/* @implements 0x00666CE0 ff7 SetPrimitiveBlendMode */
+void SetPrimitiveBlendMode(int blendMode)
 {
-    D_009029CC = arg0;
+    primitiveBlendMode = blendMode;
 }
 
-/* @draft 0x00666CED ff7 func_00666CED */
-void func_00666CED(int arg0)
+/* WHAT IT DOES: Sends the next PSX primitive to the extra set of sprites for half blending.
+ * HOW: Stores the switch, which DrawPsxPrimitive clears again.
+ * Entry: useExtra 1 or 0.
+ * Exit: nothing. */
+/* @implements 0x00666CED ff7 UseExtraPrimitiveSprites */
+void UseExtraPrimitiveSprites(int useExtra)
 {
-    D_00D80CD8 = arg0;
+    primitiveUsesExtra = useExtra;
 }
 
-/* @draft 0x00666CFA ff7 func_00666CFA */
-void func_00666CFA(int arg0)
+/* WHAT IT DOES: Sends the next solid PSX primitive to the set of sprites that is drawn without
+ *      looking at the depth.
+ * HOW: Stores the switch, which DrawPsxPrimitive clears again. Nothing calls it.
+ * Entry: useNoDepth 1 or 0.
+ * Exit: nothing. */
+/* @implements 0x00666CFA ff7 UseNoDepthPrimitiveSprites */
+void UseNoDepthPrimitiveSprites(int useNoDepth)
 {
-    D_00D80CDC = arg0;
+    primitiveUsesNoDepth = useNoDepth;
 }
 
-/* @draft 0x00666D07 ff7 func_00666D07 */
-S_00441CD3_m80 *func_00666D07(void)
+/* WHAT IT DOES: Gives the memory where primitives are built before they are drawn.
+ * HOW: It is always the same memory.
+ * Entry: nothing.
+ * Exit: its address. */
+/* @implements 0x00666D07 ff7 GetPrimitiveBuffer */
+PsxShadedQuad *GetPrimitiveBuffer(void)
 {
-    return (S_00441CD3_m80 *)D_00D7FB00;
+    return (PsxShadedQuad *)psxPacketBuffer;
 }
 
-/* @draft 0x00666D11 ff7 func_00666D11 */
-void func_00666D11(void)
+/* WHAT IT DOES: Copies the present matrix into the one that turns points into the view.
+ * HOW: Transposes it and makes it floats. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00666D11 ff7 UpdateGteViewMatrix */
+void UpdateGteViewMatrix(void)
 {
-    func_006612A9(func_00660ACD(), (S_006612A9_C *)D_00D80BE0);
+    PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)gteViewMatrix);
 }
 
-/* @draft 0x00666D29 ff7 func_00666D29 */
-void func_00666D29(void)
+/* WHAT IT DOES: Makes the matrix that leads from a point to the screen.
+ * HOW: Joins the matrix of UpdateGteViewMatrix with the projection. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00666D29 ff7 UpdateGteScreenMatrix */
+void UpdateGteScreenMatrix(void)
 {
-    func_0067C95F((int)D_00D80BE0, (int)D_00D80B08);
+    MakePointToScreenMatrix((int)gteViewMatrix, (int)gteScreenMatrix);
 }
 
-/* @draft 0x00666D40 ff7 func_00666D40 */
-void func_00666D40(void)
+/* WHAT IT DOES: Makes both matrices that points are transformed with from the present matrix.
+ * HOW: Does what UpdateGteViewMatrix and UpdateGteScreenMatrix do. It has to be called after
+ *      the present matrix has changed.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00666D40 ff7 UpdateGteMatrices */
+void UpdateGteMatrices(void)
 {
-    func_006612A9(func_00660ACD(), (S_006612A9_C *)D_00D80BE0);
-    func_0067C95F((int)D_00D80BE0, (int)D_00D80B08);
+    PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)gteViewMatrix);
+    MakePointToScreenMatrix((int)gteViewMatrix, (int)gteScreenMatrix);
 }
 
-/* @draft 0x00666D6A ff7 func_00666D6A */
-void func_00666D6A(int arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Chooses the sprite with the texture for textured PSX primitives.
+ * HOW: Each set of sprites has a place for each kind of primitive; the rectangles share the
+ *      place of the plain quad. When the extra sprites are switched on their set takes it,
+ *      whatever the blend mode is.
+ * Entry: kind the code of the packet divided by 4: 9 triangle, 11 quad, 13 shaded triangle, 15
+ *        shaded quad, 25, 29 and 31 rectangles; blendMode the set, 0 to 4; sprite the sprite.
+ * Exit: nothing. */
+/* @implements 0x00666D6A ff7 SetPrimitiveSprite */
+void SetPrimitiveSprite(int kind, int blendMode, int sprite)
 {
-    S_00428FFC_mC *local_4i;
+    PrimitiveTextureSet *spriteSet;
 
-    if (D_00D80CA8) {
-        if (D_00D80CD8) {
-            local_4i = (S_00428FFC_mC *)*(int *)((char *)D_00D80CA8 + 20);
+    if (primitiveSpriteSets) {
+        if (primitiveUsesExtra) {
+            spriteSet = (PrimitiveTextureSet *)*(int *)((char *)primitiveSpriteSets + 20);
         } else {
-            local_4i = (S_00428FFC_mC *)*(int *)((char *)D_00D80CA8 + arg1 * 4);
+            spriteSet = (PrimitiveTextureSet *)*(int *)((char *)primitiveSpriteSets + blendMode * 4);
         }
-        if (local_4i) {
-            switch (arg0) {
+        if (spriteSet) {
+            switch (kind) {
             case 9:
-                *(int *)((char *)local_4i + 40) = (int)arg2;
+                *(int *)((char *)spriteSet + 40) = sprite;
                 break;
             case 11:
-                *(int *)((char *)local_4i + 44) = (int)arg2;
+                *(int *)((char *)spriteSet + 44) = sprite;
                 break;
             case 13:
-                local_4i->f30 = arg2;
+                spriteSet->shadedTriangles = sprite;
                 break;
             case 15:
-                local_4i->f34 = arg2;
+                spriteSet->shadedQuads = sprite;
                 break;
             case 25:
-                *(int *)((char *)local_4i + 44) = (int)arg2;
+                *(int *)((char *)spriteSet + 44) = sprite;
                 break;
             case 29:
-                *(int *)((char *)local_4i + 44) = (int)arg2;
+                *(int *)((char *)spriteSet + 44) = sprite;
                 break;
             case 31:
-                *(int *)((char *)local_4i + 44) = (int)arg2;
+                *(int *)((char *)spriteSet + 44) = sprite;
             }
         }
     }
 }
 
-/* @draft 0x00666E54 ff7 func_00666E54 */
-void func_00666E54(u8 arg0, u8 arg1, u8 arg2, int arg3, S_00666E54_18 *arg4)
+/* WHAT IT DOES: Turns a PSX colour, where 128 is full, into a colour with blue first.
+ * HOW: Each part is doubled; 128 and more give 255.
+ * Entry: red, green and blue the colour; alpha is taken over; target takes the colour.
+ * Exit: nothing. */
+/* @implements 0x00666E54 ff7 PsxColourToBgra */
+void PsxColourToBgra(u8 red, u8 green, u8 blue, int alpha, BgraColour *target)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int blueByteHeld;
+    int greenByte;
+    int redByte;
 
-    local_4i = arg0;
-    if (local_4i >= 128) {
-        local_4i = 255;
+    redByte = red;
+    if (redByte >= 128) {
+        redByte = 255;
     } else {
-        local_4i *= 2;
+        redByte *= 2;
     }
-    local_8 = arg1;
-    if (local_8 >= 128) {
-        local_8 = 255;
+    greenByte = green;
+    if (greenByte >= 128) {
+        greenByte = 255;
     } else {
-        local_8 *= 2;
+        greenByte *= 2;
     }
-    local_Cb = arg2;
-    if (local_Cb >= 128) {
-        local_Cb = 255;
+    blueByteHeld = blue;
+    if (blueByteHeld >= 128) {
+        blueByteHeld = 255;
     } else {
-        local_Cb *= 2;
+        blueByteHeld *= 2;
     }
-    arg4->f02 = local_4i;
-    arg4->f01 = local_8;
-    arg4->f00 = local_Cb;
-    arg4->f03 = arg3;
+    target->red = redByte;
+    target->green = greenByte;
+    target->blue = blueByteHeld;
+    target->alpha = alpha;
 }
 
-/* WHAT IT DOES: works out where a texture page and a palette stand for a drawing list.
- * HOW: The kind of the page in f38 of the texture, 4 or 8 bits, says which bits of arg0 are the
- *      mode; the rest is the page. arg1 is split into column (times 16) and row. The row less fE0
- *      is the palette number, not below 0. When the list has no texture the palette number is
- *      written without having been set.
- * Entry: arg0 the page word, arg1 the palette word, arg2 the list or 0, arg3 the record to fill.
- * Exit: f00 and f04 the place of the palette, f08 the page, f0C the mode, f10 the palette number,
- *      0 without a list. */
-/* @implements 0x00666EF2 ff7 func_00666EF2 */
-void func_00666EF2(int arg0, int arg1, S_00428FFC_mC *arg2, S_00666EF2_14 *arg3)
+/* WHAT IT DOES: Works out where a texture page and a palette stand for a drawing list.
+ * HOW: The bits of a pixel in the image of the texture, 4 or 8, say which bits of the page word
+ *      are the mode; the rest is the page. The palette word is split into column (times 16) and
+ *      row. The row less the first palette row of the image is the palette number, not below 0.
+ *      When the list has no texture the palette number is written without having been set. Each
+ *      empty if (0) is a test the compiler left out: no code of it is left, only a gap in the
+ *      order the registers are used.
+ * Entry: pageWord the page word; paletteWord the palette word; list the list or 0; words the
+ *        record to fill.
+ * Exit: the place of the palette, the page, the mode and the palette number, 0 without a list. */
+/* @implements 0x00666EF2 ff7 SplitTexturePageWords */
+void SplitTexturePageWords(int pageWord, int paletteWord, int list, TexturePageWords *words)
 {
-    S_00428FFC_mC *local_10i;
-    S_00428FFC_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int paletteNumber;
+    PagedImage *pageImage;
+    int row;
+    int paletteColumn;
 
-    if (arg2) {
-        local_Cd = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)*(int *)((char *)arg2 + 12) + 20) + 132);
-        if (local_Cd) {
-            switch ((int)local_Cd->f38) {
+    if (list) {
+        pageImage = (PagedImage *)*(int *)((char *)*(int *)((char *)*(int *)((char *)list + 12) + 20) + 132);
+        if (pageImage) {
+            switch (pageImage->bitsPerPixel) {
             case 4:
-                arg3->f0C = (arg0 & 0x60) >> 5;
-                arg3->f08 = arg0 & ~0x60;
+                words->mode = (pageWord & 0x60) >> 5;
+                words->page = pageWord & ~0x60;
                 break;
             case 8:
-                arg3->f0C = (arg0 & 0x180) >> 7;
-                arg3->f08 = arg0 & ~0x180;
+                words->mode = (pageWord & 0x180) >> 7;
+                words->page = pageWord & ~0x180;
             }
-            local_4i = (arg1 & 0x3f) * 16;
-            local_8e = arg1 >> 6;
+            paletteColumn = (paletteWord & 0x3f) * 16;
+            row = paletteWord >> 6;
             if (0) {
                 /* left out by the compiler */
             }
             if (0) {
                 /* left out by the compiler */
             }
-            local_10i = (S_00428FFC_mC *)(local_8e - (int)local_Cd->fE0);
-            if ((int)local_10i < 0) {
-                local_10i = 0;
+            paletteNumber = row - (int)pageImage->firstPaletteRow;
+            if (paletteNumber < 0) {
+                paletteNumber = 0;
             }
-            arg3->f00 = local_4i;
-            arg3->f04 = local_8e;
+            words->paletteX = paletteColumn;
+            words->paletteY = row;
         }
-        arg3->f10 = local_10i;
+        words->paletteNumber = paletteNumber;
     } else {
-        arg3->f10 = 0;
+        words->paletteNumber = 0;
     }
 }
 
-/* @draft 0x00666FCD ff7 func_00666FCD */
-int func_00666FCD(P_00A9D7E0 *arg0)
+/* WHAT IT DOES: Transforms a point and keeps it as the first corner.
+ * HOW: The point becomes floats and is transformed twice: to the screen, still before the
+ *      division, and into the view for its depth.
+ * Entry: point the point.
+ * Exit: its depth, as a whole number. */
+/* @implements 0x00666FCD ff7 TransformGteCorner0 */
+int TransformGteCorner0(ScratchCorners *point)
 {
-    D_00D80C58 = (float)arg0->f00;
-    D_00D80C5C = (float)arg0->f02;
-    D_00D80C60 = (float)arg0->f04;
-    func_0066C8B0((int)D_00D80B08, (int)&D_00D80C58, (int)&D_00D80C78);
-    func_0066C9BD((int)D_00D80BE0, (int)&D_00D80C58, (int)D_00D80BC0);
-    D_00D80BDC = (int)D_00D80BC8;
-    return D_00D80BDC;
+    gtePointX0 = (float)point->corner0X;
+    gtePointY0 = (float)point->corner0Y;
+    gtePointZ0 = (float)point->corner0Z;
+    TransformPointToClip((int)gteScreenMatrix, (int)&gtePointX0, (int)&gteClipX0);
+    TransformPointDepth((int)gteViewMatrix, (int)&gtePointX0, (int)gteView0);
+    gteDepth = (int)gteViewDepth0;
+    return gteDepth;
 }
 
-/* @draft 0x00667052 ff7 func_00667052 */
-int func_00667052(S_00667052_8 *arg0)
+/* WHAT IT DOES: Transforms a point and keeps it as the second corner.
+ * HOW: The point becomes floats and is transformed twice: to the screen, still before the
+ *      division, and into the view for its depth.
+ * Entry: point the point.
+ * Exit: its depth, as a whole number. */
+/* @implements 0x00667052 ff7 TransformGteCorner1 */
+int TransformGteCorner1(EffectScratchVector *point)
 {
-    D_00D80C38 = (float)arg0->f00;
-    D_00D80C3C = (float)arg0->f02;
-    D_00D80C40 = (float)arg0->f04;
-    func_0066C8B0((int)D_00D80B08, (int)&D_00D80C38, (int)D_00D80C68);
-    func_0066C9BD((int)D_00D80BE0, (int)&D_00D80C38, (int)D_00D80BB0);
-    D_00D80BDC = (int)D_00D80BB8;
-    return D_00D80BDC;
+    gtePointX1 = (float)point->x;
+    gtePointY1 = (float)point->y;
+    gtePointZ1 = (float)point->z;
+    TransformPointToClip((int)gteScreenMatrix, (int)&gtePointX1, (int)gteClip1);
+    TransformPointDepth((int)gteViewMatrix, (int)&gtePointX1, (int)gteView1);
+    gteDepth = (int)gteViewDepth1;
+    return gteDepth;
 }
 
-/* @draft 0x006670D7 ff7 func_006670D7 */
-int func_006670D7(S_006670D7_8 *arg0)
+/* WHAT IT DOES: Transforms a point and keeps it as the fourth corner.
+ * HOW: The point becomes floats and is transformed twice: to the screen, still before the
+ *      division, and into the view for its depth. The depth goes to a place of its own, not to
+ *      the one that the storing calls read.
+ * Entry: point the point.
+ * Exit: its depth, as a whole number. */
+/* @implements 0x006670D7 ff7 TransformGteCorner3 */
+int TransformGteCorner3(ScratchCorners *point)
 {
-    D_00D80C28 = (float)arg0->f00;
-    D_00D80C2C = (float)arg0->f02;
-    D_00D80C30 = (float)arg0->f04;
-    func_0066C8B0((int)D_00D80B08, (int)&D_00D80C28, (int)D_00D80C88);
-    func_0066C9BD((int)D_00D80BE0, (int)&D_00D80C28, (int)D_00D80B90);
-    D_00D80B04 = (int)D_00D80B98;
-    return D_00D80B04;
+    gtePointX3 = (float)point->corner0X;
+    gtePointY3 = (float)point->corner0Y;
+    gtePointZ3 = (float)point->corner0Z;
+    TransformPointToClip((int)gteScreenMatrix, (int)&gtePointX3, (int)gteClip3);
+    TransformPointDepth((int)gteViewMatrix, (int)&gtePointX3, (int)gteView3);
+    gteCorner3Depth = (int)gteViewDepth3;
+    return gteCorner3Depth;
 }
 
-/* @draft 0x0066715C ff7 func_0066715C */
-int func_0066715C(P_00A9D7E0 *arg0, P_00A488B4 *arg1, P_00A488B4 *arg2)
+/* WHAT IT DOES: Transforms the three points of a triangle and keeps them as the first three
+ *      corners.
+ * HOW: Each point is transformed as by TransformGteCorner0.
+ * Entry: point0, point1 and point2 the points.
+ * Exit: their average depth, as a whole number. */
+/* @implements 0x0066715C ff7 TransformGteTriangle */
+int TransformGteTriangle(ScratchCorners *point0, TracedPoint *point1, TracedPoint *point2)
 {
-    D_00D80C58 = (float)arg0->f00;
-    D_00D80C5C = (float)arg0->f02;
-    D_00D80C60 = (float)arg0->f04;
-    func_0066C8B0((int)D_00D80B08, (int)&D_00D80C58, (int)&D_00D80C78);
-    D_00D80C38 = (float)arg1->f00;
-    D_00D80C3C = (float)arg1->f02;
-    D_00D80C40 = (float)arg1->f04;
-    func_0066C8B0((int)D_00D80B08, (int)&D_00D80C38, (int)D_00D80C68);
-    D_00D80C48 = (float)arg2->f00;
-    D_00D80C4C = (float)arg2->f02;
-    D_00D80C50 = (float)arg2->f04;
-    func_0066C8B0((int)D_00D80B08, (int)&D_00D80C48, (int)D_00D80C98);
-    func_0066C9BD((int)D_00D80BE0, (int)&D_00D80C58, (int)D_00D80BC0);
-    func_0066C9BD((int)D_00D80BE0, (int)&D_00D80C38, (int)D_00D80BB0);
-    func_0066C9BD((int)D_00D80BE0, (int)&D_00D80C48, (int)D_00D80BA0);
-    D_00D80BDC = (int)((D_00D80BC8 + D_00D80BB8 + D_00D80BA8) * 0.33333334f);
-    return D_00D80BDC;
+    gtePointX0 = (float)point0->corner0X;
+    gtePointY0 = (float)point0->corner0Y;
+    gtePointZ0 = (float)point0->corner0Z;
+    TransformPointToClip((int)gteScreenMatrix, (int)&gtePointX0, (int)&gteClipX0);
+    gtePointX1 = (float)point1->x;
+    gtePointY1 = (float)point1->y;
+    gtePointZ1 = (float)point1->z;
+    TransformPointToClip((int)gteScreenMatrix, (int)&gtePointX1, (int)gteClip1);
+    gtePointX2 = (float)point2->x;
+    gtePointY2 = (float)point2->y;
+    gtePointZ2 = (float)point2->z;
+    TransformPointToClip((int)gteScreenMatrix, (int)&gtePointX2, (int)gteClip2);
+    TransformPointDepth((int)gteViewMatrix, (int)&gtePointX0, (int)gteView0);
+    TransformPointDepth((int)gteViewMatrix, (int)&gtePointX1, (int)gteView1);
+    TransformPointDepth((int)gteViewMatrix, (int)&gtePointX2, (int)gteView2);
+    gteDepth = (int)((gteViewDepth0 + gteViewDepth1 + gteViewDepth2) * 0.33333334f);
+    return gteDepth;
 }
 
-/* @draft 0x006672BF ff7 func_006672BF */
-int func_006672BF(P_00A2AB88 *arg0, S_006672BF_C *arg1, S_006672BF_10 *arg2, S_006672BF_14 *arg3)
+/* WHAT IT DOES: Transforms the four points of a quad and keeps them as the four corners.
+ * HOW: Each point is transformed as by TransformGteCorner0.
+ * Entry: point0 to point3 the points.
+ * Exit: their average depth, as a whole number. */
+/* @implements 0x006672BF ff7 TransformGteQuad */
+int TransformGteQuad(QuadCorners *point0, SmokeEffectTask *point1, TrailEdge *point2, SmokeEffectTask *point3)
 {
-    D_00D80C58 = (float)arg0->f00;
-    D_00D80C5C = (float)arg0->f02;
-    D_00D80C60 = (float)arg0->f04;
-    func_0066C8B0((int)D_00D80B08, (int)&D_00D80C58, (int)&D_00D80C78);
-    D_00D80C38 = (float)arg1->f00;
-    D_00D80C3C = (float)arg1->f02;
-    D_00D80C40 = (float)arg1->f04;
-    func_0066C8B0((int)D_00D80B08, (int)&D_00D80C38, (int)D_00D80C68);
-    D_00D80C48 = (float)arg2->f00;
-    D_00D80C4C = (float)arg2->f02;
-    D_00D80C50 = (float)arg2->f04;
-    func_0066C8B0((int)D_00D80B08, (int)&D_00D80C48, (int)D_00D80C98);
-    D_00D80C28 = (float)arg3->f00;
-    D_00D80C2C = (float)arg3->f02;
-    D_00D80C30 = (float)arg3->f04;
-    func_0066C8B0((int)D_00D80B08, (int)&D_00D80C28, (int)D_00D80C88);
-    func_0066C9BD((int)D_00D80BE0, (int)&D_00D80C58, (int)D_00D80BC0);
-    func_0066C9BD((int)D_00D80BE0, (int)&D_00D80C38, (int)D_00D80BB0);
-    func_0066C9BD((int)D_00D80BE0, (int)&D_00D80C48, (int)D_00D80BA0);
-    func_0066C9BD((int)D_00D80BE0, (int)&D_00D80C28, (int)D_00D80B90);
-    D_00D80BDC = (int)((D_00D80BC8 + D_00D80BB8 + D_00D80BA8 + D_00D80B98) * 0.25);
-    return D_00D80BDC;
+    gtePointX0 = (float)point0->corner0X;
+    gtePointY0 = (float)point0->corner0Y;
+    gtePointZ0 = (float)point0->corner0Z;
+    TransformPointToClip((int)gteScreenMatrix, (int)&gtePointX0, (int)&gteClipX0);
+    gtePointX1 = (float)point1->state;
+    gtePointY1 = (float)point1->frame;
+    gtePointZ1 = (float)point1->x;
+    TransformPointToClip((int)gteScreenMatrix, (int)&gtePointX1, (int)gteClip1);
+    gtePointX2 = (float)point2->point0X;
+    gtePointY2 = (float)point2->point0Y;
+    gtePointZ2 = (float)point2->point0Z;
+    TransformPointToClip((int)gteScreenMatrix, (int)&gtePointX2, (int)gteClip2);
+    gtePointX3 = (float)point3->state;
+    gtePointY3 = (float)point3->frame;
+    gtePointZ3 = (float)point3->x;
+    TransformPointToClip((int)gteScreenMatrix, (int)&gtePointX3, (int)gteClip3);
+    TransformPointDepth((int)gteViewMatrix, (int)&gtePointX0, (int)gteView0);
+    TransformPointDepth((int)gteViewMatrix, (int)&gtePointX1, (int)gteView1);
+    TransformPointDepth((int)gteViewMatrix, (int)&gtePointX2, (int)gteView2);
+    TransformPointDepth((int)gteViewMatrix, (int)&gtePointX3, (int)gteView3);
+    gteDepth = (int)((gteViewDepth0 + gteViewDepth1 + gteViewDepth2 + gteViewDepth3) * 0.25);
+    return gteDepth;
 }
 
-/* @draft 0x0066748E ff7 func_0066748E */
-void func_0066748E(P_00A9D7E0 *arg0)
+/* WHAT IT DOES: Notes the point for the next transformation.
+ * HOW: Keeps its address, not its numbers.
+ * Entry: point the point.
+ * Exit: nothing. */
+/* @implements 0x0066748E ff7 GteLoadVertex0 */
+void GteLoadVertex0(ScratchCorners *point)
 {
-    D_00D80BCC = arg0;
+    gteVertex0 = point;
 }
 
-/* @draft 0x0066749B ff7 func_0066749B */
-void func_0066749B(P_00A9D7E0 *arg0, P_00A488B4 *arg1, P_00A488B4 *arg2)
+/* WHAT IT DOES: Notes the three points for the next transformation.
+ * HOW: Keeps their addresses, not their numbers.
+ * Entry: the points.
+ * Exit: nothing. */
+/* @implements 0x0066749B ff7 GteLoadVertices */
+void GteLoadVertices(ScratchCorners *point0, TracedPoint *point1, TracedPoint *point2)
 {
-    D_00D80BCC = arg0;
-    D_00D80BD0 = arg1;
-    D_00D80BD4 = arg2;
+    gteVertex0 = point0;
+    gteVertex1 = point1;
+    gteVertex2 = point2;
 }
 
-/* @draft 0x006674BA ff7 func_006674BA */
-void func_006674BA(void)
+/* WHAT IT DOES: Transforms the noted point.
+ * HOW: Calls TransformGteCorner0; its answer stays for GteStoreVertexDepth.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006674BA ff7 GteTransformVertex */
+void GteTransformVertex(void)
 {
-    func_00666FCD(D_00D80BCC);
+    TransformGteCorner0(gteVertex0);
 }
 
-/* @draft 0x006674CD ff7 func_006674CD */
-void func_006674CD(void)
+/* WHAT IT DOES: Transforms the three noted points.
+ * HOW: Calls TransformGteTriangle; its answer stays for GteStoreAverageDepth.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006674CD ff7 GteTransformTriangle */
+void GteTransformTriangle(void)
 {
-    func_0066715C(D_00D80BCC, D_00D80BD0, D_00D80BD4);
+    TransformGteTriangle(gteVertex0, gteVertex1, gteVertex2);
 }
 
-/* @draft 0x006674EE ff7 func_006674EE */
-void func_006674EE(S_006670D7_8 *arg0)
+/* WHAT IT DOES: Notes the fourth point of a quad.
+ * HOW: Keeps its address, not its numbers.
+ * Entry: point the point.
+ * Exit: nothing. */
+/* @implements 0x006674EE ff7 GteLoadVertex3 */
+void GteLoadVertex3(ScratchCorners *point)
 {
-    D_00D80BD8 = arg0;
+    gteVertex3 = point;
 }
 
-/* @draft 0x006674FB ff7 func_006674FB */
-void func_006674FB(void)
+/* WHAT IT DOES: Transforms the noted fourth point.
+ * HOW: Calls TransformGteCorner3.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006674FB ff7 GteTransformVertex3 */
+void GteTransformVertex3(void)
 {
-    func_006670D7(D_00D80BD8);
+    TransformGteCorner3(gteVertex3);
 }
 
-/* @draft 0x0066750E ff7 func_0066750E */
-void func_0066750E(int *arg0)
+/* WHAT IT DOES: Gives the flag of the geometry unit, which is always 0 here.
+ * HOW: Writes 0: no error is ever reported.
+ * Entry: flag takes the number.
+ * Exit: nothing. */
+/* @implements 0x0066750E ff7 GteStoreFlag */
+void GteStoreFlag(int *flag)
 {
-    *arg0 = 0;
+    *flag = 0;
 }
 
-/* @draft 0x0066751C ff7 func_0066751C */
-void func_0066751C(int *arg0)
+/* WHAT IT DOES: Gives a quarter of the depth of the last transformed point.
+ * HOW: Reads the depth and divides it by 4.
+ * Entry: depth takes the number.
+ * Exit: nothing. */
+/* @implements 0x0066751C ff7 GteStoreVertexDepth */
+void GteStoreVertexDepth(int *depth)
 {
-    *arg0 = D_00D80BDC >> 2;
+    *depth = gteDepth >> 2;
 }
 
-/* @draft 0x0066752E ff7 func_0066752E */
-void func_0066752E(int *arg0)
+/* WHAT IT DOES: Gives a quarter of the average depth of the last transformed triangle.
+ * HOW: The same code as GteStoreVertexDepth.
+ * Entry: depth takes the number.
+ * Exit: nothing. */
+/* @implements 0x0066752E ff7 GteStoreAverageDepth */
+void GteStoreAverageDepth(int *depth)
 {
-    *arg0 = D_00D80BDC >> 2;
+    *depth = gteDepth >> 2;
 }
 
-/* @draft 0x00667540 ff7 func_00667540 */
-void func_00667540(int *arg0)
+/* WHAT IT DOES: Says on which side a triangle is seen; the answer is always 1, the front.
+ * HOW: Writes 1: back faces are not sorted out here.
+ * Entry: facing takes the number.
+ * Exit: nothing. */
+/* @implements 0x00667540 ff7 GteStoreFacing */
+void GteStoreFacing(int *facing)
 {
-    *arg0 = 1;
+    *facing = 1;
 }
 
-/* @draft 0x0066754E ff7 func_0066754E */
-void func_0066754E(int arg0)
+/* WHAT IT DOES: Notes how far the next colour is faded.
+ * HOW: Stores the number for GteFadeColour.
+ * Entry: share the share of the far colour, 4096 for all of it.
+ * Exit: nothing. */
+/* @implements 0x0066754E ff7 GteLoadDepthFactor */
+void GteLoadDepthFactor(int share)
 {
-    D_00D80C20 = arg0;
+    gteFadeShare = share;
 }
 
-/* @draft 0x0066755B ff7 func_0066755B */
-void func_0066755B(S_0066755B_8 *arg0)
+/* WHAT IT DOES: Notes the colour that is faded next.
+ * HOW: Copies its three bytes.
+ * Entry: colour the colour.
+ * Exit: nothing. */
+/* @implements 0x0066755B ff7 GteLoadColour */
+void GteLoadColour(PsxColourInput *colour)
 {
-    D_00D80B48 = arg0->f00;
-    D_00D80B49 = arg0->f01;
-    D_00D80B4A = arg0->f02;
+    gteRed = colour->red;
+    gteGreen = colour->green;
+    gteBlue = colour->blue;
 }
 
-/* @draft 0x00667582 ff7 func_00667582 */
-void func_00667582(S_00667582_8 *arg0)
+/* WHAT IT DOES: Gives the colour that was noted or faded last.
+ * HOW: Copies its three bytes.
+ * Entry: colour takes the bytes.
+ * Exit: nothing. */
+/* @implements 0x00667582 ff7 GteStoreColour */
+void GteStoreColour(PsxColourOutput *colour)
 {
-    arg0->f00 = D_00D80B48;
-    arg0->f01 = D_00D80B49;
-    arg0->f02 = D_00D80B4A;
+    colour->red = gteRed;
+    colour->green = gteGreen;
+    colour->blue = gteBlue;
 }
 
-/* @draft 0x006675A9 ff7 func_006675A9 */
-void func_006675A9(void)
+/* WHAT IT DOES: Fades the noted colour towards the far colour.
+ * HOW: PsxDpqColour mixes them by the noted share.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006675A9 ff7 GteFadeColour */
+void GteFadeColour(void)
 {
-    func_0066BCF7((S_0066BCF7_8 *)&D_00D80B48, D_00D80C20, (P_00A76A28 *)&D_00D80B48);
+    PsxDpqColour((ColourBytes *)&gteRed, gteFadeShare, (ColourBytes *)&gteRed);
 }
 
-/* @draft 0x006675C6 ff7 func_006675C6 */
-void func_006675C6(void)
+/* WHAT IT DOES: Turns the noted point by the present matrix.
+ * HOW: PsxApplyRotMatrix does the work; the result stays for GteStoreVector.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006675C6 ff7 GteRotateVertex */
+void GteRotateVertex(void)
 {
-    func_0066189E((P_009E5084 *)D_00D80BCC, (P_00A21A58 *)&D_00D80CB0);
+    PsxApplyRotMatrix((EffectScratchVector *)gteVertex0, (EffectScratchWork *)&gteVectorX);
 }
 
-/* @draft 0x006675DE ff7 func_006675DE */
-void func_006675DE(S_006675DE_8 *arg0)
+/* WHAT IT DOES: Gives the last turned vector.
+ * HOW: Copies its three whole numbers.
+ * Entry: vector takes the numbers.
+ * Exit: nothing. */
+/* @implements 0x006675DE ff7 GteStoreVector */
+void GteStoreVector(PsxVectorOutput *vector)
 {
-    arg0->f00 = D_00D80CB0;
-    arg0->f04 = D_00D80CB4;
-    arg0->f08 = D_00D80CB8;
+    vector->x = gteVectorX;
+    vector->y = gteVectorY;
+    vector->z = gteVectorZ;
 }
 
-/* @draft 0x00667605 ff7 func_00667605 */
-int func_00667605(P_00A9D7E0 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Transforms a vertex to the first corner and gives a quarter of its depth.
+ * HOW: TransformGteCorner0 does the work.
+ * Entry: point the point; depthFactor is not used; flag always becomes 0.
+ * Exit: a quarter of the depth. */
+/* @implements 0x00667605 ff7 PsxTransformCorner0 */
+int PsxTransformCorner0(ScratchCorners *point, int depthFactor, int *flag)
 {
-    int local_4i;
+    int quarterDepth;
 
-    local_4i = func_00666FCD(arg0) >> 2;
-    *arg2 = 0;
-    return local_4i;
+    quarterDepth = TransformGteCorner0(point) >> 2;
+    *flag = 0;
+    return quarterDepth;
 }
 
-/* @draft 0x0066762B ff7 func_0066762B */
-int func_0066762B(S_00667052_8 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Transforms a vertex to the second corner and gives a quarter of its depth.
+ * HOW: TransformGteCorner1 does the work.
+ * Entry: point the point; depthFactor is not used; flag always becomes 0.
+ * Exit: a quarter of the depth. */
+/* @implements 0x0066762B ff7 PsxTransformCorner1 */
+int PsxTransformCorner1(EffectScratchVector *point, int depthFactor, int *flag)
 {
-    int local_4i;
+    int quarterDepth;
 
-    local_4i = func_00667052(arg0) >> 2;
-    *arg2 = 0;
-    return local_4i;
+    quarterDepth = TransformGteCorner1(point) >> 2;
+    *flag = 0;
+    return quarterDepth;
 }
 
-/* @draft 0x00667651 ff7 func_00667651 */
-int func_00667651(P_00A9D7E0 *arg0, P_00A488B4 *arg1, P_00A488B4 *arg2, int arg3, int *arg4)
+/* WHAT IT DOES: Transforms the corners of a triangle and gives a quarter of their average
+ *      depth.
+ * HOW: TransformGteTriangle does the work. The places stay for the primitive that is drawn
+ *      next.
+ * Entry: point0 to point2 the points; depthFactor is not used; flag always becomes 0.
+ * Exit: a quarter of the average depth. */
+/* @implements 0x00667651 ff7 PsxRotAverage3 */
+int PsxRotAverage3(ScratchCorners *point0, TracedPoint *point1, TracedPoint *point2, int depthFactor, int *flag)
 {
-    int local_4i;
+    int quarterDepth;
 
-    local_4i = func_0066715C(arg0, arg1, arg2) >> 2;
-    *arg4 = 0;
-    return local_4i;
+    quarterDepth = TransformGteTriangle(point0, point1, point2) >> 2;
+    *flag = 0;
+    return quarterDepth;
 }
 
-/* @draft 0x0066767F ff7 func_0066767F */
-P_00824EA0 *func_0066767F(P_00A2AB88 *arg0, S_006672BF_C *arg1, S_006672BF_10 *arg2, S_006672BF_14 *arg3, int arg4, int *arg5)
+/* WHAT IT DOES: Transforms the corners of a quad and gives a quarter of their average depth.
+ * HOW: TransformGteQuad does the work. The places stay for the primitive that is drawn next.
+ * Entry: point0 to point3 the points; depthFactor is not used; flag always becomes 0.
+ * Exit: a quarter of the average depth. */
+/* @implements 0x0066767F ff7 PsxRotAverage4 */
+DrawingList *PsxRotAverage4(QuadCorners *point0, SmokeEffectTask *point1, TrailEdge *point2, SmokeEffectTask *point3, int depthFactor, int *flag)
 {
-    P_00824EA0 *local_4i;
+    DrawingList *quarterDepth;
 
-    local_4i = (P_00824EA0 *)(func_006672BF(arg0, arg1, arg2, arg3) >> 2);
-    *arg5 = 0;
-    return local_4i;
+    quarterDepth = (DrawingList *)(TransformGteQuad(point0, point1, point2, point3) >> 2);
+    *flag = 0;
+    return quarterDepth;
 }
 
-/* @draft 0x006676B1 ff7 func_006676B1 */
-void func_006676B1(float arg0, float arg1, float arg2, int *arg3)
+/* WHAT IT DOES: Packs a place on the screen into one word.
+ * HOW: The column goes in the low half and the row in the high half. A point behind the camera
+ *      gives 0.
+ * Entry: x and y the place; rhw one divided by the distance; target takes the word.
+ * Exit: nothing. */
+/* @implements 0x006676B1 ff7 PackScreenPoint */
+void PackScreenPoint(float x, float y, float rhw, int *target)
 {
-    if (arg2 > 0.0f) {
-        *arg3 = (int)arg0 & 0xffff | (int)arg1 << 16;
+    if (rhw > 0.0f) {
+        *target = (int)x & 0xffff | (int)y << 16;
     } else {
-        *arg3 = 0;
+        *target = 0;
     }
 }
 
-/* @draft 0x006676F5 ff7 func_006676F5 */
-int func_006676F5(P_00A9D7E0 *arg0, P_00A488B4 *arg1, P_00A488B4 *arg2, int *arg3, int *arg4, int *arg5, int arg6, int *arg7)
+/* WHAT IT DOES: Transforms the corners of a triangle and gives a quarter of their average
+ *      depth, with their places on the screen.
+ * HOW: TransformGteTriangle does the work; then each corner is divided and PackScreenPoint
+ *      stores its place.
+ * Entry: point0 to point2 the points; screen0 to screen2 take the places, two shorts each;
+ *        depthFactor is not used; flag always becomes 0.
+ * Exit: a quarter of the average depth. */
+/* @implements 0x006676F5 ff7 PsxRotAverage3ToScreen */
+int PsxRotAverage3ToScreen(ScratchCorners *point0, TracedPoint *point1, TracedPoint *point2, int *screen0, int *screen1, int *screen2, int depthFactor, int *flag)
 {
-    int local_4i;
+    int quarterDepth;
 
-    local_4i = func_0066715C(arg0, arg1, arg2) >> 2;
-    func_0067B097((S_0067B097_8 *)&D_00D80C78, (S_0067B097_C *)&D_00D80B70);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B70, D_00D80B74, D_00D80B7C, (int)arg3);
-    func_0067B097((S_0067B097_8 *)D_00D80C68, (S_0067B097_C *)&D_00D80B80);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B80, D_00D80B84, D_00D80B8C, (int)arg4);
-    func_0067B097((S_0067B097_8 *)D_00D80C98, (S_0067B097_C *)&D_00D80B50);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B50, D_00D80B54, D_00D80B5C, (int)arg5);
-    *arg7 = 0;
-    return local_4i;
+    quarterDepth = TransformGteTriangle(point0, point1, point2) >> 2;
+    ProjectPoint((ClipPoint *)&gteClipX0, (ScreenPoint *)&gteScreenX0);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX0, gteScreenY0, gteScreenRhw0, (int)screen0);
+    ProjectPoint((ClipPoint *)gteClip1, (ScreenPoint *)&gteScreenX1);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX1, gteScreenY1, gteScreenRhw1, (int)screen1);
+    ProjectPoint((ClipPoint *)gteClip2, (ScreenPoint *)&gteScreenX2);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX2, gteScreenY2, gteScreenRhw2, (int)screen2);
+    *flag = 0;
+    return quarterDepth;
 }
 
-/* @draft 0x006677B9 ff7 func_006677B9 */
-int func_006677B9(P_00A2AB88 *arg0, S_006672BF_C *arg1, S_006672BF_10 *arg2, S_006672BF_14 *arg3, int *arg4, int *arg5, int *arg6, int *arg7, int arg8, int *arg9)
+/* WHAT IT DOES: Transforms the corners of a quad and gives a quarter of their average depth,
+ *      with their places on the screen.
+ * HOW: TransformGteQuad does the work; then each corner is divided and PackScreenPoint stores
+ *      its place.
+ * Entry: point0 to point3 the points; screen0 to screen3 take the places, two shorts each;
+ *        depthFactor is not used; flag always becomes 0.
+ * Exit: a quarter of the average depth. */
+/* @implements 0x006677B9 ff7 PsxRotAverage4ToScreen */
+int PsxRotAverage4ToScreen(QuadCorners *point0, SmokeEffectTask *point1, TrailEdge *point2, SmokeEffectTask *point3, int *screen0, int *screen1, int *screen2, int *screen3, int depthFactor, int *flag)
 {
-    int local_4i;
+    int quarterDepth;
 
-    local_4i = func_006672BF(arg0, arg1, arg2, arg3) >> 2;
-    func_0067B097((S_0067B097_8 *)&D_00D80C78, (S_0067B097_C *)&D_00D80B70);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B70, D_00D80B74, D_00D80B7C, (int)arg4);
-    func_0067B097((S_0067B097_8 *)D_00D80C68, (S_0067B097_C *)&D_00D80B80);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B80, D_00D80B84, D_00D80B8C, (int)arg5);
-    func_0067B097((S_0067B097_8 *)D_00D80C98, (S_0067B097_C *)&D_00D80B50);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B50, D_00D80B54, D_00D80B5C, (int)arg6);
-    func_0067B097((S_0067B097_8 *)D_00D80C88, (S_0067B097_C *)&D_00D80B60);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B60, D_00D80B64, D_00D80B6C, (int)arg7);
-    *arg9 = 0;
-    return local_4i;
+    quarterDepth = TransformGteQuad(point0, point1, point2, point3) >> 2;
+    ProjectPoint((ClipPoint *)&gteClipX0, (ScreenPoint *)&gteScreenX0);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX0, gteScreenY0, gteScreenRhw0, (int)screen0);
+    ProjectPoint((ClipPoint *)gteClip1, (ScreenPoint *)&gteScreenX1);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX1, gteScreenY1, gteScreenRhw1, (int)screen1);
+    ProjectPoint((ClipPoint *)gteClip2, (ScreenPoint *)&gteScreenX2);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX2, gteScreenY2, gteScreenRhw2, (int)screen2);
+    ProjectPoint((ClipPoint *)gteClip3, (ScreenPoint *)&gteScreenX3);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX3, gteScreenY3, gteScreenRhw3, (int)screen3);
+    *flag = 0;
+    return quarterDepth;
 }
 
-/* @draft 0x006678B3 ff7 func_006678B3 */
-P_00824EA0 *func_006678B3(P_00A9D7E0 *arg0, P_00A488B4 *arg1, P_00A488B4 *arg2, int arg3, int *arg4)
+/* WHAT IT DOES: Transforms the corners of a triangle and gives a quarter of their average
+ *      depth.
+ * HOW: The same code as PsxRotAverage3.
+ * Entry: point0 to point2 the points; depthFactor is not used; flag always becomes 0.
+ * Exit: a quarter of the average depth. */
+/* @implements 0x006678B3 ff7 PsxRotAverage3Again */
+DrawingList *PsxRotAverage3Again(ScratchCorners *point0, TracedPoint *point1, TracedPoint *point2, int depthFactor, int *flag)
 {
-    P_00824EA0 *local_4i;
+    DrawingList *quarterDepth;
 
-    local_4i = (P_00824EA0 *)(func_0066715C(arg0, arg1, arg2) >> 2);
-    *arg4 = 0;
-    return local_4i;
+    quarterDepth = (DrawingList *)(TransformGteTriangle(point0, point1, point2) >> 2);
+    *flag = 0;
+    return quarterDepth;
 }
 
-/* @draft 0x006678E1 ff7 func_006678E1 */
-int func_006678E1(P_00A9D7E0 *arg0, P_00A488B4 *arg1, P_00A488B4 *arg2, int *arg3, int *arg4, int *arg5, int arg6, int *arg7)
+/* WHAT IT DOES: Transforms the corners of a triangle and gives a quarter of their average
+ *      depth, with their places on the screen.
+ * HOW: The same code as PsxRotAverage3ToScreen.
+ * Entry: point0 to point2 the points; screen0 to screen2 take the places, two shorts each;
+ *        depthFactor is not used; flag always becomes 0.
+ * Exit: a quarter of the average depth. */
+/* @implements 0x006678E1 ff7 PsxRotAverage3ToScreenAgain */
+int PsxRotAverage3ToScreenAgain(ScratchCorners *point0, TracedPoint *point1, TracedPoint *point2, int *screen0, int *screen1, int *screen2, int depthFactor, int *flag)
 {
-    int local_4i;
+    int quarterDepth;
 
-    local_4i = func_0066715C(arg0, arg1, arg2) >> 2;
-    func_0067B097((S_0067B097_8 *)&D_00D80C78, (S_0067B097_C *)&D_00D80B70);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B70, D_00D80B74, D_00D80B7C, (int)arg3);
-    func_0067B097((S_0067B097_8 *)D_00D80C68, (S_0067B097_C *)&D_00D80B80);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B80, D_00D80B84, D_00D80B8C, (int)arg4);
-    func_0067B097((S_0067B097_8 *)D_00D80C98, (S_0067B097_C *)&D_00D80B50);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B50, D_00D80B54, D_00D80B5C, (int)arg5);
-    *arg7 = 0;
-    return local_4i;
+    quarterDepth = TransformGteTriangle(point0, point1, point2) >> 2;
+    ProjectPoint((ClipPoint *)&gteClipX0, (ScreenPoint *)&gteScreenX0);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX0, gteScreenY0, gteScreenRhw0, (int)screen0);
+    ProjectPoint((ClipPoint *)gteClip1, (ScreenPoint *)&gteScreenX1);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX1, gteScreenY1, gteScreenRhw1, (int)screen1);
+    ProjectPoint((ClipPoint *)gteClip2, (ScreenPoint *)&gteScreenX2);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX2, gteScreenY2, gteScreenRhw2, (int)screen2);
+    *flag = 0;
+    return quarterDepth;
 }
 
-/* @draft 0x006679A5 ff7 func_006679A5 */
-int func_006679A5(P_00A2AB88 *arg0, S_006672BF_C *arg1, S_006672BF_10 *arg2, S_006672BF_14 *arg3, int arg4, int *arg5)
+/* WHAT IT DOES: Transforms the corners of a quad and gives a quarter of their average depth.
+ * HOW: The same code as PsxRotAverage4.
+ * Entry: point0 to point3 the points; depthFactor is not used; flag always becomes 0.
+ * Exit: a quarter of the average depth. */
+/* @implements 0x006679A5 ff7 PsxRotAverage4Again */
+int PsxRotAverage4Again(QuadCorners *point0, SmokeEffectTask *point1, TrailEdge *point2, SmokeEffectTask *point3, int depthFactor, int *flag)
 {
-    int local_4i;
+    int quarterDepth;
 
-    local_4i = func_006672BF(arg0, arg1, arg2, arg3) >> 2;
-    *arg5 = 0;
-    return local_4i;
+    quarterDepth = TransformGteQuad(point0, point1, point2, point3) >> 2;
+    *flag = 0;
+    return quarterDepth;
 }
 
-/* @draft 0x006679D7 ff7 func_006679D7 */
-int func_006679D7(P_00A2AB88 *arg0, S_006672BF_C *arg1, S_006672BF_10 *arg2, S_006672BF_14 *arg3, int *arg4, int *arg5, int *arg6, int *arg7, int arg8, int *arg9)
+/* WHAT IT DOES: Transforms the corners of a quad and gives a quarter of their average depth,
+ *      with their places on the screen.
+ * HOW: The same code as PsxRotAverage4ToScreen.
+ * Entry: point0 to point3 the points; screen0 to screen3 take the places, two shorts each;
+ *        depthFactor is not used; flag always becomes 0.
+ * Exit: a quarter of the average depth. */
+/* @implements 0x006679D7 ff7 PsxRotAverage4ToScreenAgain */
+int PsxRotAverage4ToScreenAgain(QuadCorners *point0, SmokeEffectTask *point1, TrailEdge *point2, SmokeEffectTask *point3, int *screen0, int *screen1, int *screen2, int *screen3, int depthFactor, int *flag)
 {
-    int local_4i;
+    int quarterDepth;
 
-    local_4i = func_006672BF(arg0, arg1, arg2, arg3) >> 2;
-    func_0067B097((S_0067B097_8 *)&D_00D80C78, (S_0067B097_C *)&D_00D80B70);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B70, D_00D80B74, D_00D80B7C, (int)arg4);
-    func_0067B097((S_0067B097_8 *)D_00D80C68, (S_0067B097_C *)&D_00D80B80);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B80, D_00D80B84, D_00D80B8C, (int)arg5);
-    func_0067B097((S_0067B097_8 *)D_00D80C98, (S_0067B097_C *)&D_00D80B50);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B50, D_00D80B54, D_00D80B5C, (int)arg6);
-    func_0067B097((S_0067B097_8 *)D_00D80C88, (S_0067B097_C *)&D_00D80B60);
-    ((int (*)(int, int, int, int))func_006676B1)(D_00D80B60, D_00D80B64, D_00D80B6C, (int)arg7);
-    *arg9 = 0;
-    return local_4i;
+    quarterDepth = TransformGteQuad(point0, point1, point2, point3) >> 2;
+    ProjectPoint((ClipPoint *)&gteClipX0, (ScreenPoint *)&gteScreenX0);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX0, gteScreenY0, gteScreenRhw0, (int)screen0);
+    ProjectPoint((ClipPoint *)gteClip1, (ScreenPoint *)&gteScreenX1);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX1, gteScreenY1, gteScreenRhw1, (int)screen1);
+    ProjectPoint((ClipPoint *)gteClip2, (ScreenPoint *)&gteScreenX2);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX2, gteScreenY2, gteScreenRhw2, (int)screen2);
+    ProjectPoint((ClipPoint *)gteClip3, (ScreenPoint *)&gteScreenX3);
+    ((int (*)(int, int, int, int))PackScreenPoint)(gteScreenX3, gteScreenY3, gteScreenRhw3, (int)screen3);
+    *flag = 0;
+    return quarterDepth;
 }
 
-/* @draft 0x00667AD1 ff7 func_00667AD1 */
-void func_00667AD1(int arg0, S_00667AD1_C *arg1, S_00667AD1_10 *arg2, S_00428FFC_mC *arg3)
+/* WHAT IT DOES: Adds a line with one colour to a sprite from corners that are not yet divided.
+ * HOW: Each corner is divided by its fourth number, which also gives the depth and one divided
+ *      by the distance. Nothing is added when a corner lies behind the camera or there is no
+ *      more room.
+ * Entry: colour the colour, blue first with alpha; clip0 to clip1 the transformed corners; list
+ *        the sprite.
+ * Exit: nothing. */
+/* @implements 0x00667AD1 ff7 AddProjectedFlatLine */
+void AddProjectedFlatLine(int colourArg, ClipPoint *clip0, ClipPoint *clip1, DrawingList *list)
 {
-    S_00667AD1_m10 *local_10i;
-    float local_Cd;
-    S_00667AD1_m8 *local_8e;
-    float local_4i;
+    ScreenVertex *vertex1;
+    float myRhw1;
+    ScreenVertex *vertex0;
+    float theRhw0;
 
-    if (arg1->f0C > 0.0 && (arg2->f0C > 0.0 && func_0066E115(1, arg3))) {
-        local_4i = 1.0f / arg1->f0C;
-        local_8e = (S_00667AD1_m8 *)arg3->f70;
-        local_8e->f00 = arg1->f00 * local_4i;
-        local_8e->f04 = arg1->f04 * local_4i;
-        local_8e->f08 = arg1->f08 * local_4i;
-        local_8e->f0C = *(int *)&local_4i;
-        local_8e->f10 = arg0;
-        local_Cd = 1.0f / arg2->f0C;
-        local_10i = (S_00667AD1_m10 *)((int)arg3->f70 + 32);
-        local_10i->f00 = arg2->f00 * local_Cd;
-        local_10i->f04 = arg2->f04 * local_Cd;
-        local_10i->f08 = arg2->f08 * local_Cd;
-        local_10i->f0C = *(int *)&local_Cd;
-        local_10i->f10 = arg0;
+    if (clip0->w > 0.0 && (clip1->w > 0.0 && ReserveSpriteLines(1, list))) {
+        theRhw0 = 1.0f / clip0->w;
+        vertex0 = list->currentVertices;
+        vertex0->x = clip0->x * theRhw0;
+        vertex0->y = clip0->y * theRhw0;
+        *(float *)&vertex0->z = clip0->z * theRhw0;
+        vertex0->rhw = *(int *)&theRhw0;
+        vertex0->colour = colourArg;
+        myRhw1 = 1.0f / clip1->w;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = clip1->x * myRhw1;
+        vertex1->y = clip1->y * myRhw1;
+        *(float *)&vertex1->z = clip1->z * myRhw1;
+        vertex1->rhw = *(int *)&myRhw1;
+        vertex1->colour = colourArg;
     }
 }
 
-/* @draft 0x00667BCC ff7 func_00667BCC */
-void func_00667BCC(int arg0, float arg1, float arg2, float arg3, float arg4, int arg5, int arg6, S_00428FFC_mC *arg7)
+/* WHAT IT DOES: Adds a line with one colour to a sprite from places on the screen.
+ * HOW: The places are taken as they are and all corners share the depth.
+ * Entry: colour the colour, blue first with alpha; the places of the corners; depth and rhw,
+ *        one divided by the distance, as the bits of floats; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00667BCC ff7 AddFlatScreenLine */
+void AddFlatScreenLine(int colourArg, float x0, float y0, float x1, float y1, int depth, int rhwArg, DrawingList *list)
 {
-    S_00667BCC_m8 *local_8a;
-    S_00667BCC_m4 *local_4i;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066E115(1, arg7)) {
-        local_4i = (S_00667BCC_m4 *)arg7->f70;
-        local_4i->f00 = *(int *)&arg1;
-        local_4i->f04 = *(int *)&arg2;
-        local_4i->f08 = arg5;
-        local_4i->f0C = arg6;
-        local_4i->f10 = arg0;
-        local_8a = (S_00667BCC_m8 *)((int)arg7->f70 + 32);
-        local_8a->f00 = *(int *)&arg3;
-        local_8a->f04 = *(int *)&arg4;
-        local_8a->f08 = arg5;
-        local_8a->f0C = arg6;
-        local_8a->f10 = arg0;
+    if (ReserveSpriteLines(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colourArg;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colourArg;
     }
 }
 
-/* @draft 0x00667C55 ff7 func_00667C55 */
-void func_00667C55(int arg0, int arg1, S_00667C55_10 *arg2, S_00667C55_14 *arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Adds a line with a colour for each end to a sprite from corners that are not
+ *      yet divided.
+ * HOW: Each corner is divided by its fourth number, which also gives the depth and one divided
+ *      by the distance. Nothing is added when a corner lies behind the camera or there is no
+ *      more room.
+ * Entry: colour0 to colour1 the colours, blue first with alpha; clip0 to clip1 the transformed
+ *        corners; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00667C55 ff7 AddProjectedShadedLine */
+void AddProjectedShadedLine(int colour0, int colour1, ClipPoint *clip0, ClipPoint *clip1, DrawingList *list)
 {
-    S_00667C55_m10 *local_10i;
-    float local_Cd;
-    S_00667C55_m8 *local_8e;
-    float local_4i;
+    ScreenVertex *vertex1;
+    float myRhw1;
+    ScreenVertex *vertex0;
+    float theRhw0;
 
-    if (arg2->f0C > 0.0 && (arg3->f0C > 0.0 && func_0066E115(1, arg4))) {
-        local_4i = 1.0f / arg2->f0C;
-        local_8e = (S_00667C55_m8 *)arg4->f70;
-        local_8e->f00 = arg2->f00 * local_4i;
-        local_8e->f04 = arg2->f04 * local_4i;
-        local_8e->f08 = arg2->f08 * local_4i;
-        local_8e->f0C = *(int *)&local_4i;
-        local_8e->f10 = arg0;
-        local_Cd = 1.0f / arg3->f0C;
-        local_10i = (S_00667C55_m10 *)((int)arg4->f70 + 32);
-        local_10i->f00 = arg3->f00 * local_Cd;
-        local_10i->f04 = arg3->f04 * local_Cd;
-        local_10i->f08 = arg3->f08 * local_Cd;
-        local_10i->f0C = *(int *)&local_Cd;
-        local_10i->f10 = arg1;
+    if (clip0->w > 0.0 && (clip1->w > 0.0 && ReserveSpriteLines(1, list))) {
+        theRhw0 = 1.0f / clip0->w;
+        vertex0 = list->currentVertices;
+        vertex0->x = clip0->x * theRhw0;
+        vertex0->y = clip0->y * theRhw0;
+        *(float *)&vertex0->z = clip0->z * theRhw0;
+        vertex0->rhw = *(int *)&theRhw0;
+        vertex0->colour = colour0;
+        myRhw1 = 1.0f / clip1->w;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = clip1->x * myRhw1;
+        vertex1->y = clip1->y * myRhw1;
+        *(float *)&vertex1->z = clip1->z * myRhw1;
+        vertex1->rhw = *(int *)&myRhw1;
+        vertex1->colour = colour1;
     }
 }
 
-/* @draft 0x00667D50 ff7 func_00667D50 */
-void func_00667D50(int arg0, int arg1, float arg2, float arg3, float arg4, float arg5, int arg6, int arg7, S_00428FFC_mC *arg8)
+/* WHAT IT DOES: Adds a line with a colour for each end to a sprite from places on the screen.
+ * HOW: The places are taken as they are and all corners share the depth.
+ * Entry: colour0 to colour1 the colours, blue first with alpha; the places of the corners;
+ *        depth and rhw, one divided by the distance, as the bits of floats; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00667D50 ff7 AddShadedScreenLine */
+void AddShadedScreenLine(int colour0, int colour1, float x0, float y0, float x1, float y1, int depth, int rhwArg, DrawingList *list)
 {
-    S_00667D50_m8 *local_8a;
-    S_00667D50_m4 *local_4i;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066E115(1, arg8)) {
-        local_4i = (S_00667D50_m4 *)arg8->f70;
-        local_4i->f00 = *(int *)&arg2;
-        local_4i->f04 = *(int *)&arg3;
-        local_4i->f08 = arg6;
-        local_4i->f0C = arg7;
-        local_4i->f10 = arg0;
-        local_8a = (S_00667D50_m8 *)((int)arg8->f70 + 32);
-        local_8a->f00 = *(int *)&arg4;
-        local_8a->f04 = *(int *)&arg5;
-        local_8a->f08 = arg6;
-        local_8a->f0C = arg7;
-        local_8a->f10 = arg1;
+    if (ReserveSpriteLines(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colour0;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colour1;
     }
 }
 
-/* @draft 0x00667DD9 ff7 func_00667DD9 */
-void func_00667DD9(int arg0, int arg1, int arg2, S_00667DD9_14 *arg3, S_00667DD9_18 *arg4, S_00667DD9_1C *arg5, S_00428FFC_mC *arg6)
+/* WHAT IT DOES: Adds two joined lines with a colour for each point to a sprite from corners
+ *      that are not yet divided.
+ * HOW: Each corner is divided by its fourth number, which also gives the depth and one divided
+ *      by the distance. Nothing is added when a corner lies behind the camera or there is no
+ *      more room. The point in the middle is written twice, so that four vertices make the two
+ *      lines.
+ * Entry: colour0 to colour2 the colours, blue first with alpha; clip0 to clip2 the transformed
+ *        corners; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00667DD9 ff7 AddProjectedShadedLinePair */
+void AddProjectedShadedLinePair(int colour0, int colour1, int colour2, ClipPoint *clip0, ClipPoint *clip1, ClipPoint *clip2, DrawingList *list)
 {
-    S_00667DD9_m20 *local_20k;
-    float local_1Cl;
-    S_00667DD9_m18 *local_18g;
-    float local_14e;
-    S_00667DD9_m10 *local_10c;
-    float local_Ch;
-    S_00667DD9_m8 *local_8g;
-    float local_4i;
+    ScreenVertex *vertex3;
+    float myRhw3;
+    ScreenVertex *vertex2;
+    float myRhw2;
+    ScreenVertex *vertex1;
+    float myRhw1;
+    ScreenVertex *vertex0;
+    float theRhw0;
 
-    if (arg3->f0C > 0.0 && (arg4->f0C > 0.0 && (arg5->f0C > 0.0 && func_0066E115(2, arg6)))) {
-        local_4i = 1.0f / arg3->f0C;
-        local_8g = (S_00667DD9_m8 *)arg6->f70;
-        local_8g->f00 = arg3->f00 * local_4i;
-        local_8g->f04 = arg3->f04 * local_4i;
-        local_8g->f08 = arg3->f08 * local_4i;
-        local_8g->f0C = *(int *)&local_4i;
-        local_8g->f10 = arg0;
-        local_Ch = 1.0f / arg4->f0C;
-        local_10c = (S_00667DD9_m10 *)((int)arg6->f70 + 32);
-        local_10c->f00 = arg4->f00 * local_Ch;
-        local_10c->f04 = arg4->f04 * local_Ch;
-        local_10c->f08 = arg4->f08 * local_Ch;
-        local_10c->f0C = *(int *)&local_Ch;
-        local_10c->f10 = arg1;
-        local_14e = 1.0f / arg4->f0C;
-        local_18g = (S_00667DD9_m18 *)((int)arg6->f70 + 64);
-        local_18g->f00 = arg4->f00 * local_14e;
-        local_18g->f04 = arg4->f04 * local_14e;
-        local_18g->f08 = arg4->f08 * local_14e;
-        local_18g->f0C = *(int *)&local_14e;
-        local_18g->f10 = arg1;
-        local_1Cl = 1.0f / arg5->f0C;
-        local_20k = (S_00667DD9_m20 *)((int)arg6->f70 + 96);
-        local_20k->f00 = arg5->f00 * local_1Cl;
-        local_20k->f04 = arg5->f04 * local_1Cl;
-        local_20k->f08 = arg5->f08 * local_1Cl;
-        local_20k->f0C = *(int *)&local_1Cl;
-        local_20k->f10 = arg2;
+    if (clip0->w > 0.0 && (clip1->w > 0.0 && (clip2->w > 0.0 && ReserveSpriteLines(2, list)))) {
+        theRhw0 = 1.0f / clip0->w;
+        vertex0 = list->currentVertices;
+        vertex0->x = clip0->x * theRhw0;
+        vertex0->y = clip0->y * theRhw0;
+        *(float *)&vertex0->z = clip0->z * theRhw0;
+        vertex0->rhw = *(int *)&theRhw0;
+        vertex0->colour = colour0;
+        myRhw1 = 1.0f / clip1->w;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = clip1->x * myRhw1;
+        vertex1->y = clip1->y * myRhw1;
+        *(float *)&vertex1->z = clip1->z * myRhw1;
+        vertex1->rhw = *(int *)&myRhw1;
+        vertex1->colour = colour1;
+        myRhw2 = 1.0f / clip1->w;
+        vertex2 = list->currentVertices + 2;
+        vertex2->x = clip1->x * myRhw2;
+        vertex2->y = clip1->y * myRhw2;
+        *(float *)&vertex2->z = clip1->z * myRhw2;
+        vertex2->rhw = *(int *)&myRhw2;
+        vertex2->colour = colour1;
+        myRhw3 = 1.0f / clip2->w;
+        vertex3 = list->currentVertices + 3;
+        vertex3->x = clip2->x * myRhw3;
+        vertex3->y = clip2->y * myRhw3;
+        *(float *)&vertex3->z = clip2->z * myRhw3;
+        vertex3->rhw = *(int *)&myRhw3;
+        vertex3->colour = colour2;
     }
 }
 
-/* @draft 0x00667F9B ff7 func_00667F9B */
-void func_00667F9B(int arg0, int arg1, int arg2, float arg3, float arg4, float arg5, float arg6, float arg7, float arg8, int arg9, int arg10, S_00428FFC_mC *arg11)
+/* WHAT IT DOES: Adds two joined lines with a colour for each point to a sprite from places on
+ *      the screen.
+ * HOW: The places are taken as they are and all corners share the depth. The point in the
+ *      middle is written twice, so that four vertices make the two lines.
+ * Entry: colour0 to colour2 the colours, blue first with alpha; the places of the corners;
+ *        depth and rhw, one divided by the distance, as the bits of floats; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00667F9B ff7 AddShadedScreenLinePair */
+void AddShadedScreenLinePair(int colour0, int colour1, int colour2, float x0, float y0, float x1, float y1, float x2, float y2, int depth, int rhwArg, DrawingList *list)
 {
-    S_00667F9B_m10 *local_10i;
-    S_00667F9B_mC *local_Cd;
-    S_00667F9B_m8 *local_8e;
-    S_00667F9B_m4 *local_4i;
+    ScreenVertex *vertex3;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066E115(2, arg11)) {
-        local_4i = (S_00667F9B_m4 *)arg11->f70;
-        local_4i->f00 = *(int *)&arg3;
-        local_4i->f04 = *(int *)&arg4;
-        local_4i->f08 = arg9;
-        local_4i->f0C = arg10;
-        local_4i->f10 = arg0;
-        local_8e = (S_00667F9B_m8 *)((int)arg11->f70 + 32);
-        local_8e->f00 = *(int *)&arg5;
-        local_8e->f04 = *(int *)&arg6;
-        local_8e->f08 = arg9;
-        local_8e->f0C = arg10;
-        local_8e->f10 = arg1;
-        local_Cd = (S_00667F9B_mC *)((int)arg11->f70 + 64);
-        local_Cd->f00 = *(int *)&arg5;
-        local_Cd->f04 = *(int *)&arg6;
-        local_Cd->f08 = arg9;
-        local_Cd->f0C = arg10;
-        local_Cd->f10 = arg1;
-        local_10i = (S_00667F9B_m10 *)((int)arg11->f70 + 96);
-        local_10i->f00 = *(int *)&arg7;
-        local_10i->f04 = *(int *)&arg8;
-        local_10i->f08 = arg9;
-        local_10i->f0C = arg10;
-        local_10i->f10 = arg2;
+    if (ReserveSpriteLines(2, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colour0;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colour1;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&x1;
+        *(int *)&vertex2->y = *(int *)&y1;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colour1;
+        vertex3 = list->currentVertices + 3;
+        *(int *)&vertex3->x = *(int *)&x2;
+        *(int *)&vertex3->y = *(int *)&y2;
+        vertex3->z = depth;
+        vertex3->rhw = rhwArg;
+        vertex3->colour = colour2;
     }
 }
 
-/* @draft 0x00668098 ff7 func_00668098 */
-void func_00668098(int arg0, S_00668098_C *arg1, S_00668098_10 *arg2, S_00668098_14 *arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Adds a triangle with one colour to a sprite from corners that are not yet
+ *      divided.
+ * HOW: Each corner is divided by its fourth number, which also gives the depth and one divided
+ *      by the distance. Nothing is added when a corner lies behind the camera or there is no
+ *      more room.
+ * Entry: colour the colour, blue first with alpha; clip0 to clip2 the transformed corners; list
+ *        the sprite.
+ * Exit: nothing. */
+/* @implements 0x00668098 ff7 AddProjectedFlatTriangle */
+void AddProjectedFlatTriangle(int colourArg, ClipPoint *clip0, ClipPoint *clip1, ClipPoint *clip2, DrawingList *list)
 {
-    S_00668098_m18 *local_18;
-    float local_14g;
-    S_00668098_m10 *local_10e;
-    float local_Cg;
-    S_00668098_m8 *local_8g;
-    float local_4i;
+    ScreenVertex *vertex2;
+    float myRhw2;
+    ScreenVertex *vertex1;
+    float myRhw1;
+    ScreenVertex *vertex0;
+    float theRhw0;
 
-    if (arg1->f0C > 0.0 && (arg2->f0C > 0.0 && (arg3->f0C > 0.0 && func_0066DC3B(1, arg4)))) {
-        local_4i = 1.0f / arg1->f0C;
-        local_8g = (S_00668098_m8 *)arg4->f70;
-        local_8g->f00 = arg1->f00 * local_4i;
-        local_8g->f04 = arg1->f04 * local_4i;
-        local_8g->f08 = arg1->f08 * local_4i;
-        local_8g->f0C = *(int *)&local_4i;
-        local_8g->f10 = arg0;
-        local_Cg = 1.0f / arg2->f0C;
-        local_10e = (S_00668098_m10 *)((int)arg4->f70 + 32);
-        local_10e->f00 = arg2->f00 * local_Cg;
-        local_10e->f04 = arg2->f04 * local_Cg;
-        local_10e->f08 = arg2->f08 * local_Cg;
-        local_10e->f0C = *(int *)&local_Cg;
-        local_10e->f10 = arg0;
-        local_14g = 1.0f / arg3->f0C;
-        local_18 = (S_00668098_m18 *)((int)arg4->f70 + 64);
-        local_18->f00 = arg3->f00 * local_14g;
-        local_18->f04 = arg3->f04 * local_14g;
-        local_18->f08 = arg3->f08 * local_14g;
-        local_18->f0C = *(int *)&local_14g;
-        local_18->f10 = arg0;
+    if (clip0->w > 0.0 && (clip1->w > 0.0 && (clip2->w > 0.0 && ReserveSpritePrimitives(1, list)))) {
+        theRhw0 = 1.0f / clip0->w;
+        vertex0 = list->currentVertices;
+        vertex0->x = clip0->x * theRhw0;
+        vertex0->y = clip0->y * theRhw0;
+        *(float *)&vertex0->z = clip0->z * theRhw0;
+        vertex0->rhw = *(int *)&theRhw0;
+        vertex0->colour = colourArg;
+        myRhw1 = 1.0f / clip1->w;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = clip1->x * myRhw1;
+        vertex1->y = clip1->y * myRhw1;
+        *(float *)&vertex1->z = clip1->z * myRhw1;
+        vertex1->rhw = *(int *)&myRhw1;
+        vertex1->colour = colourArg;
+        myRhw2 = 1.0f / clip2->w;
+        vertex2 = list->currentVertices + 2;
+        vertex2->x = clip2->x * myRhw2;
+        vertex2->y = clip2->y * myRhw2;
+        *(float *)&vertex2->z = clip2->z * myRhw2;
+        vertex2->rhw = *(int *)&myRhw2;
+        vertex2->colour = colourArg;
     }
 }
 
-/* @draft 0x00668202 ff7 func_00668202 */
-void func_00668202(int arg0, S_00668202_C *arg1, S_00668202_10 *arg2, S_00668202_14 *arg3, S_00668202_18 *arg4, S_00428FFC_mC *arg5)
+/* WHAT IT DOES: Adds a quad with one colour to a sprite from corners that are not yet divided.
+ * HOW: Each corner is divided by its fourth number, which also gives the depth and one divided
+ *      by the distance. Nothing is added when a corner lies behind the camera or there is no
+ *      more room.
+ * Entry: colour the colour, blue first with alpha; clip0 to clip3 the transformed corners; list
+ *        the sprite.
+ * Exit: nothing. */
+/* @implements 0x00668202 ff7 AddProjectedFlatQuad */
+void AddProjectedFlatQuad(int colourArg, ClipPoint *clip0, ClipPoint *clip1, ClipPoint *clip2, ClipPoint *clip3, DrawingList *list)
 {
-    S_00668202_m20 *local_20k;
-    float local_1Cl;
-    S_00668202_m18 *local_18g;
-    float local_14e;
-    S_00668202_m10 *local_10c;
-    float local_Ch;
-    S_00668202_m8 *local_8g;
-    float local_4i;
+    ScreenVertex *vertex3;
+    float myRhw3;
+    ScreenVertex *vertex2;
+    float myRhw2;
+    ScreenVertex *vertex1;
+    float myRhw1;
+    ScreenVertex *vertex0;
+    float theRhw0;
 
-    if (arg1->f0C > 0.0 && (arg2->f0C > 0.0 && (arg3->f0C > 0.0 && (arg4->f0C > 0.0 && func_0066DC3B(1, arg5))))) {
-        local_4i = 1.0f / arg1->f0C;
-        local_8g = (S_00668202_m8 *)arg5->f70;
-        local_8g->f00 = arg1->f00 * local_4i;
-        local_8g->f04 = arg1->f04 * local_4i;
-        local_8g->f08 = arg1->f08 * local_4i;
-        local_8g->f0C = *(int *)&local_4i;
-        local_8g->f10 = arg0;
-        local_Ch = 1.0f / arg2->f0C;
-        local_10c = (S_00668202_m10 *)((int)arg5->f70 + 32);
-        local_10c->f00 = arg2->f00 * local_Ch;
-        local_10c->f04 = arg2->f04 * local_Ch;
-        local_10c->f08 = arg2->f08 * local_Ch;
-        local_10c->f0C = *(int *)&local_Ch;
-        local_10c->f10 = arg0;
-        local_14e = 1.0f / arg3->f0C;
-        local_18g = (S_00668202_m18 *)((int)arg5->f70 + 64);
-        local_18g->f00 = arg3->f00 * local_14e;
-        local_18g->f04 = arg3->f04 * local_14e;
-        local_18g->f08 = arg3->f08 * local_14e;
-        local_18g->f0C = *(int *)&local_14e;
-        local_18g->f10 = arg0;
-        local_1Cl = 1.0f / arg4->f0C;
-        local_20k = (S_00668202_m20 *)((int)arg5->f70 + 96);
-        local_20k->f00 = arg4->f00 * local_1Cl;
-        local_20k->f04 = arg4->f04 * local_1Cl;
-        local_20k->f08 = arg4->f08 * local_1Cl;
-        local_20k->f0C = *(int *)&local_1Cl;
-        local_20k->f10 = arg0;
+    if (clip0->w > 0.0 && (clip1->w > 0.0 && (clip2->w > 0.0 && (clip3->w > 0.0 && ReserveSpritePrimitives(1, list))))) {
+        theRhw0 = 1.0f / clip0->w;
+        vertex0 = list->currentVertices;
+        vertex0->x = clip0->x * theRhw0;
+        vertex0->y = clip0->y * theRhw0;
+        *(float *)&vertex0->z = clip0->z * theRhw0;
+        vertex0->rhw = *(int *)&theRhw0;
+        vertex0->colour = colourArg;
+        myRhw1 = 1.0f / clip1->w;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = clip1->x * myRhw1;
+        vertex1->y = clip1->y * myRhw1;
+        *(float *)&vertex1->z = clip1->z * myRhw1;
+        vertex1->rhw = *(int *)&myRhw1;
+        vertex1->colour = colourArg;
+        myRhw2 = 1.0f / clip2->w;
+        vertex2 = list->currentVertices + 2;
+        vertex2->x = clip2->x * myRhw2;
+        vertex2->y = clip2->y * myRhw2;
+        *(float *)&vertex2->z = clip2->z * myRhw2;
+        vertex2->rhw = *(int *)&myRhw2;
+        vertex2->colour = colourArg;
+        myRhw3 = 1.0f / clip3->w;
+        vertex3 = list->currentVertices + 3;
+        vertex3->x = clip3->x * myRhw3;
+        vertex3->y = clip3->y * myRhw3;
+        *(float *)&vertex3->z = clip3->z * myRhw3;
+        vertex3->rhw = *(int *)&myRhw3;
+        vertex3->colour = colourArg;
     }
 }
 
-/* @draft 0x006683DB ff7 func_006683DB */
-void func_006683DB(int arg0, float arg1, float arg2, float arg3, float arg4, float arg5, float arg6, int arg7, int arg8, S_00428FFC_mC *arg9)
+/* WHAT IT DOES: Adds a triangle with one colour to a sprite from places on the screen.
+ * HOW: The places are taken as they are and all corners share the depth.
+ * Entry: colour the colour, blue first with alpha; the places of the corners; depth and rhw,
+ *        one divided by the distance, as the bits of floats; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x006683DB ff7 AddFlatScreenTriangle */
+void AddFlatScreenTriangle(int colourArg, float x0, float y0, float x1, float y1, float x2, float y2, int depth, int rhwArg, DrawingList *list)
 {
-    S_006683DB_mC *local_Cb;
-    S_006683DB_m8 *local_8;
-    S_006683DB_m4 *local_4i;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066DC3B(1, arg9)) {
-        local_4i = (S_006683DB_m4 *)arg9->f70;
-        local_4i->f00 = *(int *)&arg1;
-        local_4i->f04 = *(int *)&arg2;
-        local_4i->f08 = arg7;
-        local_4i->f0C = arg8;
-        local_4i->f10 = arg0;
-        local_8 = (S_006683DB_m8 *)((int)arg9->f70 + 32);
-        local_8->f00 = *(int *)&arg3;
-        local_8->f04 = *(int *)&arg4;
-        local_8->f08 = arg7;
-        local_8->f0C = arg8;
-        local_8->f10 = arg0;
-        local_Cb = (S_006683DB_mC *)((int)arg9->f70 + 64);
-        local_Cb->f00 = *(int *)&arg5;
-        local_Cb->f04 = *(int *)&arg6;
-        local_Cb->f08 = arg7;
-        local_Cb->f0C = arg8;
-        local_Cb->f10 = arg0;
+    if (ReserveSpritePrimitives(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colourArg;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colourArg;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&x2;
+        *(int *)&vertex2->y = *(int *)&y2;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colourArg;
     }
 }
 
-/* @draft 0x006684A0 ff7 func_006684A0 */
-void func_006684A0(int arg0, float arg1, float arg2, float arg3, float arg4, float arg5, float arg6, float arg7, float arg8, int arg9, int arg10, S_00428FFC_mC *arg11)
+/* WHAT IT DOES: Adds a quad with one colour to a sprite from places on the screen.
+ * HOW: The places are taken as they are and all corners share the depth.
+ * Entry: colour the colour, blue first with alpha; the places of the corners; depth and rhw,
+ *        one divided by the distance, as the bits of floats; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x006684A0 ff7 AddFlatScreenQuad */
+void AddFlatScreenQuad(int colourArg, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int depth, int rhwArg, DrawingList *list)
 {
-    S_006684A0_m10 *local_10i;
-    S_006684A0_mC *local_Cd;
-    S_006684A0_m8 *local_8e;
-    S_006684A0_m4 *local_4i;
+    ScreenVertex *vertex3;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066DC3B(1, arg11)) {
-        local_4i = (S_006684A0_m4 *)arg11->f70;
-        local_4i->f00 = *(int *)&arg1;
-        local_4i->f04 = *(int *)&arg2;
-        local_4i->f08 = arg9;
-        local_4i->f0C = arg10;
-        local_4i->f10 = arg0;
-        local_8e = (S_006684A0_m8 *)((int)arg11->f70 + 32);
-        local_8e->f00 = *(int *)&arg3;
-        local_8e->f04 = *(int *)&arg4;
-        local_8e->f08 = arg9;
-        local_8e->f0C = arg10;
-        local_8e->f10 = arg0;
-        local_Cd = (S_006684A0_mC *)((int)arg11->f70 + 64);
-        local_Cd->f00 = *(int *)&arg5;
-        local_Cd->f04 = *(int *)&arg6;
-        local_Cd->f08 = arg9;
-        local_Cd->f0C = arg10;
-        local_Cd->f10 = arg0;
-        local_10i = (S_006684A0_m10 *)((int)arg11->f70 + 96);
-        local_10i->f00 = *(int *)&arg7;
-        local_10i->f04 = *(int *)&arg8;
-        local_10i->f08 = arg9;
-        local_10i->f0C = arg10;
-        local_10i->f10 = arg0;
+    if (ReserveSpritePrimitives(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colourArg;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colourArg;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&x2;
+        *(int *)&vertex2->y = *(int *)&y2;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colourArg;
+        vertex3 = list->currentVertices + 3;
+        *(int *)&vertex3->x = *(int *)&x3;
+        *(int *)&vertex3->y = *(int *)&y3;
+        vertex3->z = depth;
+        vertex3->rhw = rhwArg;
+        vertex3->colour = colourArg;
     }
 }
 
-/* @draft 0x0066859D ff7 func_0066859D */
-void func_0066859D(int arg0, int arg1, int arg2, S_0066859D_14 *arg3, S_0066859D_18 *arg4, S_0066859D_1C *arg5, S_00428FFC_mC *arg6)
+/* WHAT IT DOES: Adds a triangle with a colour for each corner to a sprite from corners that are
+ *      not yet divided.
+ * HOW: Each corner is divided by its fourth number, which also gives the depth and one divided
+ *      by the distance. Nothing is added when a corner lies behind the camera or there is no
+ *      more room.
+ * Entry: colour0 to colour2 the colours, blue first with alpha; clip0 to clip2 the transformed
+ *        corners; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x0066859D ff7 AddProjectedShadedTriangle */
+void AddProjectedShadedTriangle(int colour0, int colour1, int colour2, ClipPoint *clip0, ClipPoint *clip1, ClipPoint *clip2, DrawingList *list)
 {
-    S_0066859D_m18 *local_18;
-    float local_14g;
-    S_0066859D_m10 *local_10e;
-    float local_Cg;
-    S_0066859D_m8 *local_8g;
-    float local_4i;
+    ScreenVertex *vertex2;
+    float myRhw2;
+    ScreenVertex *vertex1;
+    float myRhw1;
+    ScreenVertex *vertex0;
+    float theRhw0;
 
-    if (arg3->f0C > 0.0 && (arg4->f0C > 0.0 && (arg5->f0C > 0.0 && func_0066DC3B(1, arg6)))) {
-        local_4i = 1.0f / arg3->f0C;
-        local_8g = (S_0066859D_m8 *)arg6->f70;
-        local_8g->f00 = arg3->f00 * local_4i;
-        local_8g->f04 = arg3->f04 * local_4i;
-        local_8g->f08 = arg3->f08 * local_4i;
-        local_8g->f0C = *(int *)&local_4i;
-        local_8g->f10 = arg0;
-        local_Cg = 1.0f / arg4->f0C;
-        local_10e = (S_0066859D_m10 *)((int)arg6->f70 + 32);
-        local_10e->f00 = arg4->f00 * local_Cg;
-        local_10e->f04 = arg4->f04 * local_Cg;
-        local_10e->f08 = arg4->f08 * local_Cg;
-        local_10e->f0C = *(int *)&local_Cg;
-        local_10e->f10 = arg1;
-        local_14g = 1.0f / arg5->f0C;
-        local_18 = (S_0066859D_m18 *)((int)arg6->f70 + 64);
-        local_18->f00 = arg5->f00 * local_14g;
-        local_18->f04 = arg5->f04 * local_14g;
-        local_18->f08 = arg5->f08 * local_14g;
-        local_18->f0C = *(int *)&local_14g;
-        local_18->f10 = arg2;
+    if (clip0->w > 0.0 && (clip1->w > 0.0 && (clip2->w > 0.0 && ReserveSpritePrimitives(1, list)))) {
+        theRhw0 = 1.0f / clip0->w;
+        vertex0 = list->currentVertices;
+        vertex0->x = clip0->x * theRhw0;
+        vertex0->y = clip0->y * theRhw0;
+        *(float *)&vertex0->z = clip0->z * theRhw0;
+        vertex0->rhw = *(int *)&theRhw0;
+        vertex0->colour = colour0;
+        myRhw1 = 1.0f / clip1->w;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = clip1->x * myRhw1;
+        vertex1->y = clip1->y * myRhw1;
+        *(float *)&vertex1->z = clip1->z * myRhw1;
+        vertex1->rhw = *(int *)&myRhw1;
+        vertex1->colour = colour1;
+        myRhw2 = 1.0f / clip2->w;
+        vertex2 = list->currentVertices + 2;
+        vertex2->x = clip2->x * myRhw2;
+        vertex2->y = clip2->y * myRhw2;
+        *(float *)&vertex2->z = clip2->z * myRhw2;
+        vertex2->rhw = *(int *)&myRhw2;
+        vertex2->colour = colour2;
     }
 }
 
-/* @draft 0x00668707 ff7 func_00668707 */
-void func_00668707(int arg0, int arg1, int arg2, int arg3, S_00668707_18 *arg4, S_00668707_1C *arg5, S_00668707_20 *arg6, S_00668707_24 *arg7, S_00428FFC_mC *arg8)
+/* WHAT IT DOES: Adds a quad with a colour for each corner to a sprite from corners that are not
+ *      yet divided.
+ * HOW: Each corner is divided by its fourth number, which also gives the depth and one divided
+ *      by the distance. Nothing is added when a corner lies behind the camera or there is no
+ *      more room.
+ * Entry: colour0 to colour3 the colours, blue first with alpha; clip0 to clip3 the transformed
+ *        corners; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00668707 ff7 AddProjectedShadedQuad */
+void AddProjectedShadedQuad(int colour0, int colour1, int colour2, int colour3, ClipPoint *clip0, ClipPoint *clip1, ClipPoint *clip2, ClipPoint *clip3, DrawingList *list)
 {
-    S_00668707_m20 *local_20k;
-    float local_1Cl;
-    S_00668707_m18 *local_18g;
-    float local_14e;
-    S_00668707_m10 *local_10c;
-    float local_Ch;
-    S_00668707_m8 *local_8g;
-    float local_4i;
+    ScreenVertex *vertex3;
+    float myRhw3;
+    ScreenVertex *vertex2;
+    float myRhw2;
+    ScreenVertex *vertex1;
+    float myRhw1;
+    ScreenVertex *vertex0;
+    float theRhw0;
 
-    if (arg4->f0C > 0.0 && (arg5->f0C > 0.0 && (arg6->f0C > 0.0 && (arg7->f0C > 0.0 && func_0066DC3B(1, arg8))))) {
-        local_4i = 1.0f / arg4->f0C;
-        local_8g = (S_00668707_m8 *)arg8->f70;
-        local_8g->f00 = arg4->f00 * local_4i;
-        local_8g->f04 = arg4->f04 * local_4i;
-        local_8g->f08 = arg4->f08 * local_4i;
-        local_8g->f0C = *(int *)&local_4i;
-        local_8g->f10 = arg0;
-        local_Ch = 1.0f / arg5->f0C;
-        local_10c = (S_00668707_m10 *)((int)arg8->f70 + 32);
-        local_10c->f00 = arg5->f00 * local_Ch;
-        local_10c->f04 = arg5->f04 * local_Ch;
-        local_10c->f08 = arg5->f08 * local_Ch;
-        local_10c->f0C = *(int *)&local_Ch;
-        local_10c->f10 = arg1;
-        local_14e = 1.0f / arg6->f0C;
-        local_18g = (S_00668707_m18 *)((int)arg8->f70 + 64);
-        local_18g->f00 = arg6->f00 * local_14e;
-        local_18g->f04 = arg6->f04 * local_14e;
-        local_18g->f08 = arg6->f08 * local_14e;
-        local_18g->f0C = *(int *)&local_14e;
-        local_18g->f10 = arg2;
-        local_1Cl = 1.0f / arg7->f0C;
-        local_20k = (S_00668707_m20 *)((int)arg8->f70 + 96);
-        local_20k->f00 = arg7->f00 * local_1Cl;
-        local_20k->f04 = arg7->f04 * local_1Cl;
-        local_20k->f08 = arg7->f08 * local_1Cl;
-        local_20k->f0C = *(int *)&local_1Cl;
-        local_20k->f10 = arg3;
+    if (clip0->w > 0.0 && (clip1->w > 0.0 && (clip2->w > 0.0 && (clip3->w > 0.0 && ReserveSpritePrimitives(1, list))))) {
+        theRhw0 = 1.0f / clip0->w;
+        vertex0 = list->currentVertices;
+        vertex0->x = clip0->x * theRhw0;
+        vertex0->y = clip0->y * theRhw0;
+        *(float *)&vertex0->z = clip0->z * theRhw0;
+        vertex0->rhw = *(int *)&theRhw0;
+        vertex0->colour = colour0;
+        myRhw1 = 1.0f / clip1->w;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = clip1->x * myRhw1;
+        vertex1->y = clip1->y * myRhw1;
+        *(float *)&vertex1->z = clip1->z * myRhw1;
+        vertex1->rhw = *(int *)&myRhw1;
+        vertex1->colour = colour1;
+        myRhw2 = 1.0f / clip2->w;
+        vertex2 = list->currentVertices + 2;
+        vertex2->x = clip2->x * myRhw2;
+        vertex2->y = clip2->y * myRhw2;
+        *(float *)&vertex2->z = clip2->z * myRhw2;
+        vertex2->rhw = *(int *)&myRhw2;
+        vertex2->colour = colour2;
+        myRhw3 = 1.0f / clip3->w;
+        vertex3 = list->currentVertices + 3;
+        vertex3->x = clip3->x * myRhw3;
+        vertex3->y = clip3->y * myRhw3;
+        *(float *)&vertex3->z = clip3->z * myRhw3;
+        vertex3->rhw = *(int *)&myRhw3;
+        vertex3->colour = colour3;
     }
 }
 
-/* @draft 0x006688E0 ff7 func_006688E0 */
-void func_006688E0(int arg0, int arg1, int arg2, float arg3, float arg4, float arg5, float arg6, float arg7, float arg8, int arg9, int arg10, S_00428FFC_mC *arg11)
+/* WHAT IT DOES: Adds a triangle with a colour for each corner to a sprite from places on the
+ *      screen.
+ * HOW: The places are taken as they are and all corners share the depth.
+ * Entry: colour0 to colour2 the colours, blue first with alpha; the places of the corners;
+ *        depth and rhw, one divided by the distance, as the bits of floats; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x006688E0 ff7 AddShadedScreenTriangle */
+void AddShadedScreenTriangle(int colour0, int colour1, int colour2, float x0, float y0, float x1, float y1, float x2, float y2, int depth, int rhwArg, DrawingList *list)
 {
-    S_006688E0_mC *local_Cb;
-    S_006688E0_m8 *local_8;
-    S_006688E0_m4 *local_4i;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066DC3B(1, arg11)) {
-        local_4i = (S_006688E0_m4 *)arg11->f70;
-        local_4i->f00 = *(int *)&arg3;
-        local_4i->f04 = *(int *)&arg4;
-        local_4i->f08 = arg9;
-        local_4i->f0C = arg10;
-        local_4i->f10 = arg0;
-        local_8 = (S_006688E0_m8 *)((int)arg11->f70 + 32);
-        local_8->f00 = *(int *)&arg5;
-        local_8->f04 = *(int *)&arg6;
-        local_8->f08 = arg9;
-        local_8->f0C = arg10;
-        local_8->f10 = arg1;
-        local_Cb = (S_006688E0_mC *)((int)arg11->f70 + 64);
-        local_Cb->f00 = *(int *)&arg7;
-        local_Cb->f04 = *(int *)&arg8;
-        local_Cb->f08 = arg9;
-        local_Cb->f0C = arg10;
-        local_Cb->f10 = arg2;
+    if (ReserveSpritePrimitives(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colour0;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colour1;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&x2;
+        *(int *)&vertex2->y = *(int *)&y2;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colour2;
     }
 }
 
-/* @draft 0x006689A5 ff7 func_006689A5 */
-void func_006689A5(int arg0, int arg1, int arg2, int arg3, float arg4, float arg5, float arg6, float arg7, float arg8, float arg9, float arg10, float arg11, int arg12, int arg13, S_00428FFC_mC *arg14)
+/* WHAT IT DOES: Adds a quad with a colour for each corner to a sprite from places on the
+ *      screen.
+ * HOW: The places are taken as they are and all corners share the depth.
+ * Entry: colour0 to colour3 the colours, blue first with alpha; the places of the corners;
+ *        depth and rhw, one divided by the distance, as the bits of floats; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x006689A5 ff7 AddShadedScreenQuad */
+void AddShadedScreenQuad(int colour0, int colour1, int colour2, int colour3, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int depth, int rhwArg, DrawingList *list)
 {
-    S_006689A5_m10 *local_10i;
-    S_006689A5_mC *local_Cd;
-    S_006689A5_m8 *local_8e;
-    S_006689A5_m4 *local_4i;
+    ScreenVertex *vertex3;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066DC3B(1, arg14)) {
-        local_4i = (S_006689A5_m4 *)arg14->f70;
-        local_4i->f00 = *(int *)&arg4;
-        local_4i->f04 = *(int *)&arg5;
-        local_4i->f08 = arg12;
-        local_4i->f0C = arg13;
-        local_4i->f10 = arg0;
-        local_8e = (S_006689A5_m8 *)((int)arg14->f70 + 32);
-        local_8e->f00 = *(int *)&arg6;
-        local_8e->f04 = *(int *)&arg7;
-        local_8e->f08 = arg12;
-        local_8e->f0C = arg13;
-        local_8e->f10 = arg1;
-        local_Cd = (S_006689A5_mC *)((int)arg14->f70 + 64);
-        local_Cd->f00 = *(int *)&arg8;
-        local_Cd->f04 = *(int *)&arg9;
-        local_Cd->f08 = arg12;
-        local_Cd->f0C = arg13;
-        local_Cd->f10 = arg2;
-        local_10i = (S_006689A5_m10 *)((int)arg14->f70 + 96);
-        local_10i->f00 = *(int *)&arg10;
-        local_10i->f04 = *(int *)&arg11;
-        local_10i->f08 = arg12;
-        local_10i->f0C = arg13;
-        local_10i->f10 = arg3;
+    if (ReserveSpritePrimitives(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colour0;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colour1;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&x2;
+        *(int *)&vertex2->y = *(int *)&y2;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colour2;
+        vertex3 = list->currentVertices + 3;
+        *(int *)&vertex3->x = *(int *)&x3;
+        *(int *)&vertex3->y = *(int *)&y3;
+        vertex3->z = depth;
+        vertex3->rhw = rhwArg;
+        vertex3->colour = colour3;
     }
 }
 
-/* @draft 0x00668AA2 ff7 func_00668AA2 */
-void func_00668AA2(int arg0, int arg1, int arg2, int arg3, float arg4, float arg5, float arg6, float arg7, float arg8, float arg9, float arg10, float arg11, int arg12, int arg13, int arg14, int arg15, int arg16, int arg17, int arg18, int arg19, S_00428FFC_mC *arg20)
+/* WHAT IT DOES: Adds a quad with a colour and a depth for each corner to a sprite from places
+ *      on the screen.
+ * HOW: The places are taken as they are and each corner has its own depth.
+ * Entry: colour0 to colour3 the colours, blue first with alpha; the places of the corners; for
+ *        each corner depth and rhw, one divided by the distance, as the bits of floats; list
+ *        the sprite.
+ * Exit: nothing. */
+/* @implements 0x00668AA2 ff7 AddShadedDepthScreenQuad */
+void AddShadedDepthScreenQuad(int colour0, int colour1, int colour2, int colour3, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int depth0, int rhw0, int depth1, int rhw1, int depth2, int rhw2, int depth3, int rhw3, DrawingList *list)
 {
-    S_00668AA2_m10 *local_10i;
-    S_00668AA2_mC *local_Cd;
-    S_00668AA2_m8 *local_8e;
-    S_00668AA2_m4 *local_4i;
+    ScreenVertex *vertex3;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066DC3B(1, arg20)) {
-        local_4i = (S_00668AA2_m4 *)arg20->f70;
-        local_4i->f00 = *(int *)&arg4;
-        local_4i->f04 = *(int *)&arg5;
-        local_4i->f08 = arg12;
-        local_4i->f0C = arg13;
-        local_4i->f10 = arg0;
-        local_8e = (S_00668AA2_m8 *)((int)arg20->f70 + 32);
-        local_8e->f00 = *(int *)&arg6;
-        local_8e->f04 = *(int *)&arg7;
-        local_8e->f08 = arg14;
-        local_8e->f0C = arg15;
-        local_8e->f10 = arg1;
-        local_Cd = (S_00668AA2_mC *)((int)arg20->f70 + 64);
-        local_Cd->f00 = *(int *)&arg8;
-        local_Cd->f04 = *(int *)&arg9;
-        local_Cd->f08 = arg16;
-        local_Cd->f0C = arg17;
-        local_Cd->f10 = arg2;
-        local_10i = (S_00668AA2_m10 *)((int)arg20->f70 + 96);
-        local_10i->f00 = *(int *)&arg10;
-        local_10i->f04 = *(int *)&arg11;
-        local_10i->f08 = arg18;
-        local_10i->f0C = arg19;
-        local_10i->f10 = arg3;
+    if (ReserveSpritePrimitives(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth0;
+        vertex0->rhw = rhw0;
+        vertex0->colour = colour0;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth1;
+        vertex1->rhw = rhw1;
+        vertex1->colour = colour1;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&x2;
+        *(int *)&vertex2->y = *(int *)&y2;
+        vertex2->z = depth2;
+        vertex2->rhw = rhw2;
+        vertex2->colour = colour2;
+        vertex3 = list->currentVertices + 3;
+        *(int *)&vertex3->x = *(int *)&x3;
+        *(int *)&vertex3->y = *(int *)&y3;
+        vertex3->z = depth3;
+        vertex3->rhw = rhw3;
+        vertex3->colour = colour3;
     }
 }
 
-/* @draft 0x00668B9F ff7 func_00668B9F */
-void func_00668B9F(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Adds a dot to a sprite at the first transformed corner.
+ * HOW: The corner is divided by its fourth number, and a triangle of one pixel in width and
+ *      height is made there. Nothing is added when it lies behind the camera or there is no
+ *      more room.
+ * Entry: colour the colour, blue first with alpha; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00668B9F ff7 AddProjectedDot */
+void AddProjectedDot(int colourArg, DrawingList *list)
 {
-    S_00668B9F_m1C *local_1Ck;
-    S_00668B9F_m18 *local_18f;
-    S_00668B9F_m14 *local_14d;
-    float local_10c;
-    float local_Ch;
-    float local_8g;
-    float local_4i;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
+    float depth;
+    float theY;
+    float xCur;
+    float rhwHeld;
 
-    if (D_00D80C84 > 0.0) {
-        local_4i = 1.0f / D_00D80C84;
-        if (func_0066DC3B(1, arg1)) {
-            local_8g = D_00D80C78 * local_4i;
-            local_Ch = D_00D80C7C * local_4i;
-            local_10c = D_00D80C80 * local_4i;
-            local_14d = (S_00668B9F_m14 *)arg1->f70;
-            local_14d->f00 = *(int *)&local_8g;
-            local_14d->f04 = *(int *)&local_Ch;
-            local_14d->f08 = *(int *)&local_10c;
-            local_14d->f0C = *(int *)&local_4i;
-            local_14d->f10 = arg0;
-            local_18f = (S_00668B9F_m18 *)((int)arg1->f70 + 32);
-            local_18f->f00 = local_8g + 1.0f;
-            local_18f->f04 = *(int *)&local_Ch;
-            local_18f->f08 = *(int *)&local_10c;
-            local_18f->f0C = *(int *)&local_4i;
-            local_18f->f10 = arg0;
-            local_1Ck = (S_00668B9F_m1C *)((int)arg1->f70 + 64);
-            local_1Ck->f00 = *(int *)&local_8g;
-            local_1Ck->f04 = local_Ch + 1.0f;
-            local_1Ck->f08 = *(int *)&local_10c;
-            local_1Ck->f0C = *(int *)&local_4i;
-            local_1Ck->f10 = arg0;
+    if (gteClipW0 > 0.0) {
+        rhwHeld = 1.0f / gteClipW0;
+        if (ReserveSpritePrimitives(1, list)) {
+            xCur = gteClipX0 * rhwHeld;
+            theY = gteClipY0 * rhwHeld;
+            depth = gteClipZ0 * rhwHeld;
+            vertex0 = list->currentVertices;
+            *(int *)&vertex0->x = *(int *)&xCur;
+            *(int *)&vertex0->y = *(int *)&theY;
+            vertex0->z = *(int *)&depth;
+            vertex0->rhw = *(int *)&rhwHeld;
+            vertex0->colour = colourArg;
+            vertex1 = list->currentVertices + 1;
+            vertex1->x = xCur + 1.0f;
+            *(int *)&vertex1->y = *(int *)&theY;
+            vertex1->z = *(int *)&depth;
+            vertex1->rhw = *(int *)&rhwHeld;
+            vertex1->colour = colourArg;
+            vertex2 = list->currentVertices + 2;
+            *(int *)&vertex2->x = *(int *)&xCur;
+            vertex2->y = theY + 1.0f;
+            vertex2->z = *(int *)&depth;
+            vertex2->rhw = *(int *)&rhwHeld;
+            vertex2->colour = colourArg;
         }
     }
 }
 
-/* @draft 0x00668CBA ff7 func_00668CBA */
-void func_00668CBA(int arg0, int arg1, int arg2, int arg3, int arg4, S_00428FFC_mC *arg5)
+/* WHAT IT DOES: Adds a dot to a sprite at a place on the screen.
+ * HOW: It is a triangle of one pixel in width and height.
+ * Entry: x and y the place; depth and rhw, one divided by the distance, as the bits of floats;
+ *        colour the colour, blue first with alpha; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00668CBA ff7 AddScreenDot */
+void AddScreenDot(int xArg, int yArg, int depth, int rhwArg, int colourArg, DrawingList *list)
 {
-    S_00668CBA_m14 *local_14i;
-    S_00668CBA_m10 *local_10d;
-    S_00668CBA_mC *local_Cf;
-    float local_8f;
-    float local_4i;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
+    float thisFloatY;
+    float floatX;
 
-    if (func_0066DC3B(1, arg5)) {
-        local_4i = (float)arg0;
-        local_8f = (float)arg1;
-        local_Cf = (S_00668CBA_mC *)arg5->f70;
-        local_Cf->f00 = *(int *)&local_4i;
-        local_Cf->f04 = *(int *)&local_8f;
-        local_Cf->f08 = arg2;
-        local_Cf->f0C = arg3;
-        local_Cf->f10 = arg4;
-        local_10d = (S_00668CBA_m10 *)((int)arg5->f70 + 32);
-        local_10d->f00 = local_4i + 1.0f;
-        local_10d->f04 = *(int *)&local_8f;
-        local_10d->f08 = arg2;
-        local_10d->f0C = arg3;
-        local_10d->f10 = arg4;
-        local_14i = (S_00668CBA_m14 *)((int)arg5->f70 + 64);
-        local_14i->f00 = *(int *)&local_4i;
-        local_14i->f04 = local_8f + 1.0f;
-        local_14i->f08 = arg2;
-        local_14i->f0C = arg3;
-        local_14i->f10 = arg4;
+    if (ReserveSpritePrimitives(1, list)) {
+        floatX = (float)xArg;
+        thisFloatY = (float)yArg;
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&floatX;
+        *(int *)&vertex0->y = *(int *)&thisFloatY;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colourArg;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = floatX + 1.0f;
+        *(int *)&vertex1->y = *(int *)&thisFloatY;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colourArg;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&floatX;
+        vertex2->y = thisFloatY + 1.0f;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colourArg;
     }
 }
 
-/* @draft 0x00668D97 ff7 func_00668D97 */
-void func_00668D97(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, S_00428FFC_mC *arg7)
+/* WHAT IT DOES: Adds an upright rectangle with one colour to a sprite.
+ * HOW: The corners go in the order top left, top right, bottom left, bottom right.
+ * Entry: x, y, width and height the rectangle; depth and rhw, one divided by the distance, as
+ *        the bits of floats; colour the colour, blue first with alpha; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00668D97 ff7 AddFlatScreenRect */
+void AddFlatScreenRect(int xArg, int yArg, int width, int height, int depth, int rhwArg, int colourArg, DrawingList *list)
 {
-    S_00668D97_m20 *local_20k;
-    S_00668D97_m1C *local_1Cl;
-    S_00668D97_m18 *local_18g;
-    S_00668D97_m14 *local_14e;
-    float local_10c;
-    float local_Ch;
-    float local_8g;
-    float local_4i;
+    ScreenVertex *vertex3;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
+    float theLeft;
+    float right;
+    float theTop;
+    float thisBottom;
 
-    local_10c = (float)arg0;
-    local_8g = (float)arg1;
-    local_Ch = (float)(arg0 + arg2);
-    local_4i = (float)(arg1 + arg3);
-    if (func_0066DC3B(1, arg7)) {
-        local_14e = (S_00668D97_m14 *)arg7->f70;
-        local_14e->f00 = *(int *)&local_10c;
-        local_14e->f04 = *(int *)&local_8g;
-        local_14e->f08 = arg4;
-        local_14e->f0C = arg5;
-        local_14e->f10 = arg6;
-        local_18g = (S_00668D97_m18 *)((int)arg7->f70 + 32);
-        local_18g->f00 = *(int *)&local_Ch;
-        local_18g->f04 = *(int *)&local_8g;
-        local_18g->f08 = arg4;
-        local_18g->f0C = arg5;
-        local_18g->f10 = arg6;
-        local_1Cl = (S_00668D97_m1C *)((int)arg7->f70 + 64);
-        local_1Cl->f00 = *(int *)&local_10c;
-        local_1Cl->f04 = *(int *)&local_4i;
-        local_1Cl->f08 = arg4;
-        local_1Cl->f0C = arg5;
-        local_1Cl->f10 = arg6;
-        local_20k = (S_00668D97_m20 *)((int)arg7->f70 + 96);
-        local_20k->f00 = *(int *)&local_Ch;
-        local_20k->f04 = *(int *)&local_4i;
-        local_20k->f08 = arg4;
-        local_20k->f0C = arg5;
-        local_20k->f10 = arg6;
+    theLeft = (float)xArg;
+    theTop = (float)yArg;
+    right = (float)(xArg + width);
+    thisBottom = (float)(yArg + height);
+    if (ReserveSpritePrimitives(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&theLeft;
+        *(int *)&vertex0->y = *(int *)&theTop;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colourArg;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&right;
+        *(int *)&vertex1->y = *(int *)&theTop;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colourArg;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&theLeft;
+        *(int *)&vertex2->y = *(int *)&thisBottom;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colourArg;
+        vertex3 = list->currentVertices + 3;
+        *(int *)&vertex3->x = *(int *)&right;
+        *(int *)&vertex3->y = *(int *)&thisBottom;
+        vertex3->z = depth;
+        vertex3->rhw = rhwArg;
+        vertex3->colour = colourArg;
     }
 }
 
-/* @draft 0x00668EBE ff7 func_00668EBE */
-void func_00668EBE(int arg0, S_00668EBE_C *arg1, S_00668EBE_10 *arg2, S_00668EBE_14 *arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, S_00428FFC_mC *arg11)
+/* WHAT IT DOES: Adds a triangle with a texture and one colour to a sprite from corners that are
+ *      not yet divided.
+ * HOW: Each corner is divided by its fourth number, which also gives the depth and one divided
+ *      by the distance. Nothing is added when a corner lies behind the camera or there is no
+ *      more room. The places in the texture are given in pixels and turned into parts of the
+ *      whole. The number of the palette is noted for the primitive and for the block.
+ * Entry: colour the colour, blue first with alpha; clip0 to clip2 the transformed corners;
+ *        their places in the texture; paletteNumber; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00668EBE ff7 AddProjectedTexturedTriangle */
+void AddProjectedTexturedTriangle(int colourArg, ClipPoint *clip0, ClipPoint *clip1, ClipPoint *clip2, int u0, int v0, int u1, int v1, int u2, int v2, int paletteNumber, DrawingList *list)
 {
-    S_00668EBE_m18 *local_18;
-    float local_14g;
-    S_00668EBE_m10 *local_10e;
-    float local_Cg;
-    S_00668EBE_m8 *local_8g;
-    float local_4i;
+    ScreenVertex *vertex2;
+    float myRhw2;
+    ScreenVertex *vertex1;
+    float myRhw1;
+    ScreenVertex *vertex0;
+    float theRhw0;
 
-    if (arg1->f0C > 0.0 && (arg2->f0C > 0.0 && (arg3->f0C > 0.0 && func_0066DC3B(1, arg11)))) {
-        local_4i = 1.0f / arg1->f0C;
-        local_8g = (S_00668EBE_m8 *)arg11->f70;
-        local_8g->f00 = arg1->f00 * local_4i;
-        local_8g->f04 = arg1->f04 * local_4i;
-        local_8g->f08 = arg1->f08 * local_4i;
-        local_8g->f0C = *(int *)&local_4i;
-        local_8g->f10 = arg0;
-        local_8g->f18 = (float)arg4 * arg11->f24;
-        local_8g->f1C = (float)arg5 * arg11->f28;
-        local_Cg = 1.0f / arg2->f0C;
-        local_10e = (S_00668EBE_m10 *)((int)arg11->f70 + 32);
-        local_10e->f00 = arg2->f00 * local_Cg;
-        local_10e->f04 = arg2->f04 * local_Cg;
-        local_10e->f08 = arg2->f08 * local_Cg;
-        local_10e->f0C = *(int *)&local_Cg;
-        local_10e->f10 = arg0;
-        local_10e->f18 = (float)arg6 * arg11->f24;
-        local_10e->f1C = (float)arg7 * arg11->f28;
-        local_14g = 1.0f / arg3->f0C;
-        local_18 = (S_00668EBE_m18 *)((int)arg11->f70 + 64);
-        local_18->f00 = arg3->f00 * local_14g;
-        local_18->f04 = arg3->f04 * local_14g;
-        local_18->f08 = arg3->f08 * local_14g;
-        local_18->f0C = *(int *)&local_14g;
-        local_18->f10 = arg0;
-        local_18->f18 = (float)arg8 * arg11->f24;
-        local_18->f1C = (float)arg9 * arg11->f28;
-        *arg11->f78 = arg10;
-        arg11->f7C = (S_00428FFC_mC *)arg10;
+    if (clip0->w > 0.0 && (clip1->w > 0.0 && (clip2->w > 0.0 && ReserveSpritePrimitives(1, list)))) {
+        theRhw0 = 1.0f / clip0->w;
+        vertex0 = list->currentVertices;
+        vertex0->x = clip0->x * theRhw0;
+        vertex0->y = clip0->y * theRhw0;
+        *(float *)&vertex0->z = clip0->z * theRhw0;
+        vertex0->rhw = *(int *)&theRhw0;
+        vertex0->colour = colourArg;
+        *(float *)&vertex0->u = (float)u0 * list->texelWidth;
+        *(float *)&vertex0->v = (float)v0 * list->texelHeight;
+        myRhw1 = 1.0f / clip1->w;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = clip1->x * myRhw1;
+        vertex1->y = clip1->y * myRhw1;
+        *(float *)&vertex1->z = clip1->z * myRhw1;
+        vertex1->rhw = *(int *)&myRhw1;
+        vertex1->colour = colourArg;
+        *(float *)&vertex1->u = (float)u1 * list->texelWidth;
+        *(float *)&vertex1->v = (float)v1 * list->texelHeight;
+        myRhw2 = 1.0f / clip2->w;
+        vertex2 = list->currentVertices + 2;
+        vertex2->x = clip2->x * myRhw2;
+        vertex2->y = clip2->y * myRhw2;
+        *(float *)&vertex2->z = clip2->z * myRhw2;
+        vertex2->rhw = *(int *)&myRhw2;
+        vertex2->colour = colourArg;
+        *(float *)&vertex2->u = (float)u2 * list->texelWidth;
+        *(float *)&vertex2->v = (float)v2 * list->texelHeight;
+        *list->currentPalette = paletteNumber;
+        list->lastPalette = paletteNumber;
     }
 }
 
-/* @draft 0x00669096 ff7 func_00669096 */
-void func_00669096(S_00669096_8 *arg0, int arg1, int arg2, int arg3, int arg4, S_00669096_1C *arg5)
+/* WHAT IT DOES: Writes one corner of a primitive with a texture into a sprite.
+ * HOW: The corner is divided by its fourth number; its place in the texture is taken as it is.
+ *      Whether it lies behind the camera is not looked at. Nothing calls it.
+ * Entry: clipPoint the transformed corner; colour the colour; u and v the place in the texture
+ *        as the bits of floats; corner the number of the corner; list the sprite with the
+ *        primitive that was just added.
+ * Exit: nothing. */
+/* @implements 0x00669096 ff7 WriteProjectedTexturedCorner */
+void WriteProjectedTexturedCorner(UndividedCorner *clipPoint, int colour, int u, int v, int corner, OpenPrimitiveList *list)
 {
-    S_00669096_m8 *local_8a;
-    float local_4i;
+    WrittenCorner *vertex;
+    float rhw;
 
-    local_4i = 1.0f / arg0->f0C;
-    local_8a = (S_00669096_m8 *)(arg5->f70 + arg4 * 32);
-    local_8a->f00 = arg0->f00 * local_4i;
-    local_8a->f04 = arg0->f04 * local_4i;
-    local_8a->f08 = arg0->f08 * local_4i;
-    local_8a->f0C = *(int *)&local_4i;
-    local_8a->f10 = arg1;
-    local_8a->f18 = arg2;
-    local_8a->f1C = arg3;
+    rhw = 1.0f / clipPoint->w;
+    vertex = (WrittenCorner *)(list->currentVertices + corner * 32);
+    vertex->x = clipPoint->x * rhw;
+    vertex->y = clipPoint->y * rhw;
+    vertex->z = clipPoint->z * rhw;
+    vertex->rhw = *(int *)&rhw;
+    vertex->colour = colour;
+    vertex->u = u;
+    vertex->v = v;
 }
 
-/* @draft 0x0066910F ff7 func_0066910F */
-void func_0066910F(int arg0, S_0066910F_C *arg1, S_0066910F_10 *arg2, S_0066910F_14 *arg3, S_0066910F_18 *arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11, int arg12, int arg13, S_00428FFC_mC *arg14)
+/* WHAT IT DOES: Adds a quad with a texture and one colour to a sprite from corners that are not
+ *      yet divided.
+ * HOW: Each corner is divided by its fourth number, which also gives the depth and one divided
+ *      by the distance. Nothing is added when a corner lies behind the camera or there is no
+ *      more room. The places in the texture are given in pixels and turned into parts of the
+ *      whole. The number of the palette is noted for the primitive and for the block.
+ * Entry: colour the colour, blue first with alpha; clip0 to clip3 the transformed corners;
+ *        their places in the texture; paletteNumber; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x0066910F ff7 AddProjectedTexturedQuad */
+void AddProjectedTexturedQuad(int colourArg, ClipPoint *clip0, ClipPoint *clip1, ClipPoint *clip2, ClipPoint *clip3, int u0, int v0, int u1, int v1, int u2, int v2, int u3, int v3, int paletteNumber, DrawingList *list)
 {
-    S_0066910F_m20 *local_20k;
-    float local_1Cl;
-    S_0066910F_m18 *local_18g;
-    float local_14e;
-    S_0066910F_m10 *local_10c;
-    float local_Ch;
-    S_0066910F_m8 *local_8g;
-    float local_4i;
+    ScreenVertex *vertex3;
+    float myRhw3;
+    ScreenVertex *vertex2;
+    float myRhw2;
+    ScreenVertex *vertex1;
+    float myRhw1;
+    ScreenVertex *vertex0;
+    float theRhw0;
 
-    if (arg1->f0C > 0.0 && (arg2->f0C > 0.0 && (arg3->f0C > 0.0 && (arg4->f0C > 0.0 && func_0066DC3B(1, arg14))))) {
-        local_4i = 1.0f / arg1->f0C;
-        local_8g = (S_0066910F_m8 *)arg14->f70;
-        local_8g->f00 = arg1->f00 * local_4i;
-        local_8g->f04 = arg1->f04 * local_4i;
-        local_8g->f08 = arg1->f08 * local_4i;
-        local_8g->f0C = *(int *)&local_4i;
-        local_8g->f10 = arg0;
-        local_8g->f18 = (float)arg5 * arg14->f24;
-        local_8g->f1C = (float)arg6 * arg14->f28;
-        local_Ch = 1.0f / arg2->f0C;
-        local_10c = (S_0066910F_m10 *)((int)arg14->f70 + 32);
-        local_10c->f00 = arg2->f00 * local_Ch;
-        local_10c->f04 = arg2->f04 * local_Ch;
-        local_10c->f08 = arg2->f08 * local_Ch;
-        local_10c->f0C = *(int *)&local_Ch;
-        local_10c->f10 = arg0;
-        local_10c->f18 = (float)arg7 * arg14->f24;
-        local_10c->f1C = (float)arg8 * arg14->f28;
-        local_14e = 1.0f / arg3->f0C;
-        local_18g = (S_0066910F_m18 *)((int)arg14->f70 + 64);
-        local_18g->f00 = arg3->f00 * local_14e;
-        local_18g->f04 = arg3->f04 * local_14e;
-        local_18g->f08 = arg3->f08 * local_14e;
-        local_18g->f0C = *(int *)&local_14e;
-        local_18g->f10 = arg0;
-        local_18g->f18 = (float)arg9 * arg14->f24;
-        local_18g->f1C = (float)arg10 * arg14->f28;
-        local_1Cl = 1.0f / arg4->f0C;
-        local_20k = (S_0066910F_m20 *)((int)arg14->f70 + 96);
-        local_20k->f00 = arg4->f00 * local_1Cl;
-        local_20k->f04 = arg4->f04 * local_1Cl;
-        local_20k->f08 = arg4->f08 * local_1Cl;
-        local_20k->f0C = *(int *)&local_1Cl;
-        local_20k->f10 = arg0;
-        local_20k->f18 = (float)arg11 * arg14->f24;
-        local_20k->f1C = (float)arg12 * arg14->f28;
-        *arg14->f78 = arg13;
-        arg14->f7C = (S_00428FFC_mC *)arg13;
+    if (clip0->w > 0.0 && (clip1->w > 0.0 && (clip2->w > 0.0 && (clip3->w > 0.0 && ReserveSpritePrimitives(1, list))))) {
+        theRhw0 = 1.0f / clip0->w;
+        vertex0 = list->currentVertices;
+        vertex0->x = clip0->x * theRhw0;
+        vertex0->y = clip0->y * theRhw0;
+        *(float *)&vertex0->z = clip0->z * theRhw0;
+        vertex0->rhw = *(int *)&theRhw0;
+        vertex0->colour = colourArg;
+        *(float *)&vertex0->u = (float)u0 * list->texelWidth;
+        *(float *)&vertex0->v = (float)v0 * list->texelHeight;
+        myRhw1 = 1.0f / clip1->w;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = clip1->x * myRhw1;
+        vertex1->y = clip1->y * myRhw1;
+        *(float *)&vertex1->z = clip1->z * myRhw1;
+        vertex1->rhw = *(int *)&myRhw1;
+        vertex1->colour = colourArg;
+        *(float *)&vertex1->u = (float)u1 * list->texelWidth;
+        *(float *)&vertex1->v = (float)v1 * list->texelHeight;
+        myRhw2 = 1.0f / clip2->w;
+        vertex2 = list->currentVertices + 2;
+        vertex2->x = clip2->x * myRhw2;
+        vertex2->y = clip2->y * myRhw2;
+        *(float *)&vertex2->z = clip2->z * myRhw2;
+        vertex2->rhw = *(int *)&myRhw2;
+        vertex2->colour = colourArg;
+        *(float *)&vertex2->u = (float)u2 * list->texelWidth;
+        *(float *)&vertex2->v = (float)v2 * list->texelHeight;
+        myRhw3 = 1.0f / clip3->w;
+        vertex3 = list->currentVertices + 3;
+        vertex3->x = clip3->x * myRhw3;
+        vertex3->y = clip3->y * myRhw3;
+        *(float *)&vertex3->z = clip3->z * myRhw3;
+        vertex3->rhw = *(int *)&myRhw3;
+        vertex3->colour = colourArg;
+        *(float *)&vertex3->u = (float)u3 * list->texelWidth;
+        *(float *)&vertex3->v = (float)v3 * list->texelHeight;
+        *list->currentPalette = paletteNumber;
+        list->lastPalette = paletteNumber;
     }
 }
 
-/* @draft 0x00669374 ff7 func_00669374 */
-void func_00669374(int arg0, float arg1, float arg2, float arg3, float arg4, float arg5, float arg6, int arg7, int arg8, int arg9, int arg10, int arg11, int arg12, int arg13, int arg14, int arg15, S_00428FFC_mC *arg16)
+/* WHAT IT DOES: Adds a triangle with a texture and one colour to a sprite from places on the
+ *      screen.
+ * HOW: The places are taken as they are and all corners share the depth. The places in the
+ *      texture are given in pixels and turned into parts of the whole. The number of the
+ *      palette is noted for the primitive and for the block.
+ * Entry: colour the colour, blue first with alpha; the places of the corners; their places in
+ *        the texture; paletteNumber; depth and rhw, one divided by the distance, as the bits of
+ *        floats; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00669374 ff7 AddTexturedScreenTriangle */
+void AddTexturedScreenTriangle(int colourArg, float x0, float y0, float x1, float y1, float x2, float y2, int u0, int v0, int u1, int v1, int u2, int v2, int paletteNumber, int depth, int rhwArg, DrawingList *list)
 {
-    S_00669374_mC *local_Cb;
-    S_00669374_m8 *local_8;
-    S_00669374_m4 *local_4i;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066DC3B(1, arg16)) {
-        local_4i = (S_00669374_m4 *)arg16->f70;
-        local_4i->f00 = *(int *)&arg1;
-        local_4i->f04 = *(int *)&arg2;
-        local_4i->f08 = arg14;
-        local_4i->f0C = arg15;
-        local_4i->f10 = arg0;
-        local_4i->f18 = (float)arg7 * arg16->f24;
-        local_4i->f1C = (float)arg8 * arg16->f28;
-        local_8 = (S_00669374_m8 *)((int)arg16->f70 + 32);
-        local_8->f00 = *(int *)&arg3;
-        local_8->f04 = *(int *)&arg4;
-        local_8->f08 = arg14;
-        local_8->f0C = arg15;
-        local_8->f10 = arg0;
-        local_8->f18 = (float)arg9 * arg16->f24;
-        local_8->f1C = (float)arg10 * arg16->f28;
-        local_Cb = (S_00669374_mC *)((int)arg16->f70 + 64);
-        local_Cb->f00 = *(int *)&arg5;
-        local_Cb->f04 = *(int *)&arg6;
-        local_Cb->f08 = arg14;
-        local_Cb->f0C = arg15;
-        local_Cb->f10 = arg0;
-        local_Cb->f18 = (float)arg11 * arg16->f24;
-        local_Cb->f1C = (float)arg12 * arg16->f28;
-        *arg16->f78 = arg13;
-        arg16->f7C = (S_00428FFC_mC *)arg13;
+    if (ReserveSpritePrimitives(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colourArg;
+        *(float *)&vertex0->u = (float)u0 * list->texelWidth;
+        *(float *)&vertex0->v = (float)v0 * list->texelHeight;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colourArg;
+        *(float *)&vertex1->u = (float)u1 * list->texelWidth;
+        *(float *)&vertex1->v = (float)v1 * list->texelHeight;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&x2;
+        *(int *)&vertex2->y = *(int *)&y2;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colourArg;
+        *(float *)&vertex2->u = (float)u2 * list->texelWidth;
+        *(float *)&vertex2->v = (float)v2 * list->texelHeight;
+        *list->currentPalette = paletteNumber;
+        list->lastPalette = paletteNumber;
     }
 }
 
-/* @draft 0x006694A7 ff7 func_006694A7 */
-void func_006694A7(int arg0, float arg1, float arg2, float arg3, float arg4, float arg5, float arg6, float arg7, float arg8, int arg9, int arg10, int arg11, int arg12, int arg13, int arg14, int arg15, int arg16, int arg17, int arg18, int arg19, S_00428FFC_mC *arg20)
+/* WHAT IT DOES: Adds a quad with a texture and one colour to a sprite from places on the
+ *      screen.
+ * HOW: The places are taken as they are and all corners share the depth. The places in the
+ *      texture are given in pixels and turned into parts of the whole. The number of the
+ *      palette is noted for the primitive and for the block.
+ * Entry: colour the colour, blue first with alpha; the places of the corners; their places in
+ *        the texture; paletteNumber; depth and rhw, one divided by the distance, as the bits of
+ *        floats; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x006694A7 ff7 AddFlatTexturedQuad */
+void AddFlatTexturedQuad(int colourArg, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int u0, int v0, int u1, int v1, int u2, int v2, int u3, int v3, int paletteNumber, int depth, int rhwArg, DrawingList *list)
 {
-    S_006694A7_m10 *local_10i;
-    S_006694A7_mC *local_Cd;
-    S_006694A7_m8 *local_8e;
-    S_006694A7_m4 *local_4i;
+    ScreenVertex *vertex3;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066DC3B(1, arg20)) {
-        local_4i = (S_006694A7_m4 *)arg20->f70;
-        local_4i->f00 = *(int *)&arg1;
-        local_4i->f04 = *(int *)&arg2;
-        local_4i->f08 = arg18;
-        local_4i->f0C = arg19;
-        local_4i->f10 = arg0;
-        local_4i->f18 = (float)arg9 * arg20->f24;
-        local_4i->f1C = (float)arg10 * arg20->f28;
-        local_8e = (S_006694A7_m8 *)((int)arg20->f70 + 32);
-        local_8e->f00 = *(int *)&arg3;
-        local_8e->f04 = *(int *)&arg4;
-        local_8e->f08 = arg18;
-        local_8e->f0C = arg19;
-        local_8e->f10 = arg0;
-        local_8e->f18 = (float)arg11 * arg20->f24;
-        local_8e->f1C = (float)arg12 * arg20->f28;
-        local_Cd = (S_006694A7_mC *)((int)arg20->f70 + 64);
-        local_Cd->f00 = *(int *)&arg5;
-        local_Cd->f04 = *(int *)&arg6;
-        local_Cd->f08 = arg18;
-        local_Cd->f0C = arg19;
-        local_Cd->f10 = arg0;
-        local_Cd->f18 = (float)arg13 * arg20->f24;
-        local_Cd->f1C = (float)arg14 * arg20->f28;
-        local_10i = (S_006694A7_m10 *)((int)arg20->f70 + 96);
-        local_10i->f00 = *(int *)&arg7;
-        local_10i->f04 = *(int *)&arg8;
-        local_10i->f08 = arg18;
-        local_10i->f0C = arg19;
-        local_10i->f10 = arg0;
-        local_10i->f18 = (float)arg15 * arg20->f24;
-        local_10i->f1C = (float)arg16 * arg20->f28;
-        *arg20->f78 = arg17;
-        arg20->f7C = (S_00428FFC_mC *)arg17;
+    if (ReserveSpritePrimitives(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colourArg;
+        *(float *)&vertex0->u = (float)u0 * list->texelWidth;
+        *(float *)&vertex0->v = (float)v0 * list->texelHeight;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colourArg;
+        *(float *)&vertex1->u = (float)u1 * list->texelWidth;
+        *(float *)&vertex1->v = (float)v1 * list->texelHeight;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&x2;
+        *(int *)&vertex2->y = *(int *)&y2;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colourArg;
+        *(float *)&vertex2->u = (float)u2 * list->texelWidth;
+        *(float *)&vertex2->v = (float)v2 * list->texelHeight;
+        vertex3 = list->currentVertices + 3;
+        *(int *)&vertex3->x = *(int *)&x3;
+        *(int *)&vertex3->y = *(int *)&y3;
+        vertex3->z = depth;
+        vertex3->rhw = rhwArg;
+        vertex3->colour = colourArg;
+        *(float *)&vertex3->u = (float)u3 * list->texelWidth;
+        *(float *)&vertex3->v = (float)v3 * list->texelHeight;
+        *list->currentPalette = paletteNumber;
+        list->lastPalette = paletteNumber;
     }
 }
 
-/* @draft 0x00669630 ff7 func_00669630 */
-void func_00669630(int arg0, int arg1, int arg2, S_00669630_14 *arg3, S_00669630_18 *arg4, S_00669630_1C *arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11, int arg12, S_00428FFC_mC *arg13)
+/* WHAT IT DOES: Adds a triangle with a texture and a colour for each corner to a sprite from
+ *      corners that are not yet divided.
+ * HOW: Each corner is divided by its fourth number, which also gives the depth and one divided
+ *      by the distance. Nothing is added when a corner lies behind the camera or there is no
+ *      more room. The places in the texture are given in pixels and turned into parts of the
+ *      whole. The number of the palette is noted for the primitive and for the block.
+ * Entry: colour0 to colour2 the colours, blue first with alpha; clip0 to clip2 the transformed
+ *        corners; their places in the texture; paletteNumber; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00669630 ff7 AddProjectedShadedTexturedTriangle */
+void AddProjectedShadedTexturedTriangle(int colour0, int colour1, int colour2, ClipPoint *clip0, ClipPoint *clip1, ClipPoint *clip2, int u0, int v0, int u1, int v1, int u2, int v2, int paletteNumber, DrawingList *list)
 {
-    S_00669630_m18 *local_18;
-    float local_14g;
-    S_00669630_m10 *local_10e;
-    float local_Cg;
-    S_00669630_m8 *local_8g;
-    float local_4i;
+    ScreenVertex *vertex2;
+    float myRhw2;
+    ScreenVertex *vertex1;
+    float myRhw1;
+    ScreenVertex *vertex0;
+    float theRhw0;
 
-    if (arg3->f0C > 0.0 && (arg4->f0C > 0.0 && (arg5->f0C > 0.0 && func_0066DC3B(1, arg13)))) {
-        local_4i = 1.0f / arg3->f0C;
-        local_8g = (S_00669630_m8 *)arg13->f70;
-        local_8g->f00 = arg3->f00 * local_4i;
-        local_8g->f04 = arg3->f04 * local_4i;
-        local_8g->f08 = arg3->f08 * local_4i;
-        local_8g->f0C = *(int *)&local_4i;
-        local_8g->f10 = arg0;
-        local_8g->f18 = (float)arg6 * arg13->f24;
-        local_8g->f1C = (float)arg7 * arg13->f28;
-        local_Cg = 1.0f / arg4->f0C;
-        local_10e = (S_00669630_m10 *)((int)arg13->f70 + 32);
-        local_10e->f00 = arg4->f00 * local_Cg;
-        local_10e->f04 = arg4->f04 * local_Cg;
-        local_10e->f08 = arg4->f08 * local_Cg;
-        local_10e->f0C = *(int *)&local_Cg;
-        local_10e->f10 = arg1;
-        local_10e->f18 = (float)arg8 * arg13->f24;
-        local_10e->f1C = (float)arg9 * arg13->f28;
-        local_14g = 1.0f / arg5->f0C;
-        local_18 = (S_00669630_m18 *)((int)arg13->f70 + 64);
-        local_18->f00 = arg5->f00 * local_14g;
-        local_18->f04 = arg5->f04 * local_14g;
-        local_18->f08 = arg5->f08 * local_14g;
-        local_18->f0C = *(int *)&local_14g;
-        local_18->f10 = arg2;
-        local_18->f18 = (float)arg10 * arg13->f24;
-        local_18->f1C = (float)arg11 * arg13->f28;
-        *arg13->f78 = arg12;
-        arg13->f7C = (S_00428FFC_mC *)arg12;
+    if (clip0->w > 0.0 && (clip1->w > 0.0 && (clip2->w > 0.0 && ReserveSpritePrimitives(1, list)))) {
+        theRhw0 = 1.0f / clip0->w;
+        vertex0 = list->currentVertices;
+        vertex0->x = clip0->x * theRhw0;
+        vertex0->y = clip0->y * theRhw0;
+        *(float *)&vertex0->z = clip0->z * theRhw0;
+        vertex0->rhw = *(int *)&theRhw0;
+        vertex0->colour = colour0;
+        *(float *)&vertex0->u = (float)u0 * list->texelWidth;
+        *(float *)&vertex0->v = (float)v0 * list->texelHeight;
+        myRhw1 = 1.0f / clip1->w;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = clip1->x * myRhw1;
+        vertex1->y = clip1->y * myRhw1;
+        *(float *)&vertex1->z = clip1->z * myRhw1;
+        vertex1->rhw = *(int *)&myRhw1;
+        vertex1->colour = colour1;
+        *(float *)&vertex1->u = (float)u1 * list->texelWidth;
+        *(float *)&vertex1->v = (float)v1 * list->texelHeight;
+        myRhw2 = 1.0f / clip2->w;
+        vertex2 = list->currentVertices + 2;
+        vertex2->x = clip2->x * myRhw2;
+        vertex2->y = clip2->y * myRhw2;
+        *(float *)&vertex2->z = clip2->z * myRhw2;
+        vertex2->rhw = *(int *)&myRhw2;
+        vertex2->colour = colour2;
+        *(float *)&vertex2->u = (float)u2 * list->texelWidth;
+        *(float *)&vertex2->v = (float)v2 * list->texelHeight;
+        *list->currentPalette = paletteNumber;
+        list->lastPalette = paletteNumber;
     }
 }
 
-/* @draft 0x00669808 ff7 func_00669808 */
-void func_00669808(int arg0, int arg1, int arg2, int arg3, S_00669808_18 *arg4, S_00669808_1C *arg5, S_00669808_20 *arg6, S_00669808_24 *arg7, int arg8, int arg9, int arg10, int arg11, int arg12, int arg13, int arg14, int arg15, int arg16, S_00428FFC_mC *arg17)
+/* WHAT IT DOES: Adds a quad with a texture and a colour for each corner to a sprite from
+ *      corners that are not yet divided.
+ * HOW: Each corner is divided by its fourth number, which also gives the depth and one divided
+ *      by the distance. Nothing is added when a corner lies behind the camera or there is no
+ *      more room. The places in the texture are given in pixels and turned into parts of the
+ *      whole. The number of the palette is noted for the primitive and for the block.
+ * Entry: colour0 to colour3 the colours, blue first with alpha; clip0 to clip3 the transformed
+ *        corners; their places in the texture; paletteNumber; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00669808 ff7 AddProjectedShadedTexturedQuad */
+void AddProjectedShadedTexturedQuad(int colour0, int colour1, int colour2, int colour3, ClipPoint *clip0, ClipPoint *clip1, ClipPoint *clip2, ClipPoint *clip3, int u0, int v0, int u1, int v1, int u2, int v2, int u3, int v3, int paletteNumber, DrawingList *list)
 {
-    S_00669808_m20 *local_20k;
-    float local_1Cl;
-    S_00669808_m18 *local_18g;
-    float local_14e;
-    S_00669808_m10 *local_10c;
-    float local_Ch;
-    S_00669808_m8 *local_8g;
-    float local_4i;
+    ScreenVertex *vertex3;
+    float myRhw3;
+    ScreenVertex *vertex2;
+    float myRhw2;
+    ScreenVertex *vertex1;
+    float myRhw1;
+    ScreenVertex *vertex0;
+    float theRhw0;
 
-    if (arg4->f0C > 0.0 && (arg5->f0C > 0.0 && (arg6->f0C > 0.0 && (arg7->f0C > 0.0 && func_0066DC3B(1, arg17))))) {
-        local_4i = 1.0f / arg4->f0C;
-        local_8g = (S_00669808_m8 *)arg17->f70;
-        local_8g->f00 = arg4->f00 * local_4i;
-        local_8g->f04 = arg4->f04 * local_4i;
-        local_8g->f08 = arg4->f08 * local_4i;
-        local_8g->f0C = *(int *)&local_4i;
-        local_8g->f10 = arg0;
-        local_8g->f18 = (float)arg8 * arg17->f24;
-        local_8g->f1C = (float)arg9 * arg17->f28;
-        local_Ch = 1.0f / arg5->f0C;
-        local_10c = (S_00669808_m10 *)((int)arg17->f70 + 32);
-        local_10c->f00 = arg5->f00 * local_Ch;
-        local_10c->f04 = arg5->f04 * local_Ch;
-        local_10c->f08 = arg5->f08 * local_Ch;
-        local_10c->f0C = *(int *)&local_Ch;
-        local_10c->f10 = arg1;
-        local_10c->f18 = (float)arg10 * arg17->f24;
-        local_10c->f1C = (float)arg11 * arg17->f28;
-        local_14e = 1.0f / arg6->f0C;
-        local_18g = (S_00669808_m18 *)((int)arg17->f70 + 64);
-        local_18g->f00 = arg6->f00 * local_14e;
-        local_18g->f04 = arg6->f04 * local_14e;
-        local_18g->f08 = arg6->f08 * local_14e;
-        local_18g->f0C = *(int *)&local_14e;
-        local_18g->f10 = arg2;
-        local_18g->f18 = (float)arg12 * arg17->f24;
-        local_18g->f1C = (float)arg13 * arg17->f28;
-        local_1Cl = 1.0f / arg7->f0C;
-        local_20k = (S_00669808_m20 *)((int)arg17->f70 + 96);
-        local_20k->f00 = arg7->f00 * local_1Cl;
-        local_20k->f04 = arg7->f04 * local_1Cl;
-        local_20k->f08 = arg7->f08 * local_1Cl;
-        local_20k->f0C = *(int *)&local_1Cl;
-        local_20k->f10 = arg3;
-        local_20k->f18 = (float)arg14 * arg17->f24;
-        local_20k->f1C = (float)arg15 * arg17->f28;
-        *arg17->f78 = arg16;
-        arg17->f7C = (S_00428FFC_mC *)arg16;
+    if (clip0->w > 0.0 && (clip1->w > 0.0 && (clip2->w > 0.0 && (clip3->w > 0.0 && ReserveSpritePrimitives(1, list))))) {
+        theRhw0 = 1.0f / clip0->w;
+        vertex0 = list->currentVertices;
+        vertex0->x = clip0->x * theRhw0;
+        vertex0->y = clip0->y * theRhw0;
+        *(float *)&vertex0->z = clip0->z * theRhw0;
+        vertex0->rhw = *(int *)&theRhw0;
+        vertex0->colour = colour0;
+        *(float *)&vertex0->u = (float)u0 * list->texelWidth;
+        *(float *)&vertex0->v = (float)v0 * list->texelHeight;
+        myRhw1 = 1.0f / clip1->w;
+        vertex1 = list->currentVertices + 1;
+        vertex1->x = clip1->x * myRhw1;
+        vertex1->y = clip1->y * myRhw1;
+        *(float *)&vertex1->z = clip1->z * myRhw1;
+        vertex1->rhw = *(int *)&myRhw1;
+        vertex1->colour = colour1;
+        *(float *)&vertex1->u = (float)u1 * list->texelWidth;
+        *(float *)&vertex1->v = (float)v1 * list->texelHeight;
+        myRhw2 = 1.0f / clip2->w;
+        vertex2 = list->currentVertices + 2;
+        vertex2->x = clip2->x * myRhw2;
+        vertex2->y = clip2->y * myRhw2;
+        *(float *)&vertex2->z = clip2->z * myRhw2;
+        vertex2->rhw = *(int *)&myRhw2;
+        vertex2->colour = colour2;
+        *(float *)&vertex2->u = (float)u2 * list->texelWidth;
+        *(float *)&vertex2->v = (float)v2 * list->texelHeight;
+        myRhw3 = 1.0f / clip3->w;
+        vertex3 = list->currentVertices + 3;
+        vertex3->x = clip3->x * myRhw3;
+        vertex3->y = clip3->y * myRhw3;
+        *(float *)&vertex3->z = clip3->z * myRhw3;
+        vertex3->rhw = *(int *)&myRhw3;
+        vertex3->colour = colour3;
+        *(float *)&vertex3->u = (float)u3 * list->texelWidth;
+        *(float *)&vertex3->v = (float)v3 * list->texelHeight;
+        *list->currentPalette = paletteNumber;
+        list->lastPalette = paletteNumber;
     }
 }
 
-/* @draft 0x00669A6D ff7 func_00669A6D */
-void func_00669A6D(int arg0, int arg1, int arg2, float arg3, float arg4, float arg5, float arg6, float arg7, float arg8, int arg9, int arg10, int arg11, int arg12, int arg13, int arg14, int arg15, int arg16, int arg17, S_00428FFC_mC *arg18)
+/* WHAT IT DOES: Adds a triangle with a texture and a colour for each corner to a sprite from
+ *      places on the screen.
+ * HOW: The places are taken as they are and all corners share the depth. The places in the
+ *      texture are given in pixels and turned into parts of the whole. The number of the
+ *      palette is noted for the primitive and for the block.
+ * Entry: colour0 to colour2 the colours, blue first with alpha; the places of the corners;
+ *        their places in the texture; paletteNumber; depth and rhw, one divided by the
+ *        distance, as the bits of floats; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00669A6D ff7 AddShadedTexturedScreenTriangle */
+void AddShadedTexturedScreenTriangle(int colour0, int colour1, int colour2, float x0, float y0, float x1, float y1, float x2, float y2, int u0, int v0, int u1, int v1, int u2, int v2, int paletteNumber, int depth, int rhwArg, DrawingList *list)
 {
-    S_00669A6D_mC *local_Cb;
-    S_00669A6D_m8 *local_8;
-    S_00669A6D_m4 *local_4i;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066DC3B(1, arg18)) {
-        local_4i = (S_00669A6D_m4 *)arg18->f70;
-        local_4i->f00 = *(int *)&arg3;
-        local_4i->f04 = *(int *)&arg4;
-        local_4i->f08 = arg16;
-        local_4i->f0C = arg17;
-        local_4i->f10 = arg0;
-        local_4i->f18 = (float)arg9 * arg18->f24;
-        local_4i->f1C = (float)arg10 * arg18->f28;
-        local_8 = (S_00669A6D_m8 *)((int)arg18->f70 + 32);
-        local_8->f00 = *(int *)&arg5;
-        local_8->f04 = *(int *)&arg6;
-        local_8->f08 = arg16;
-        local_8->f0C = arg17;
-        local_8->f10 = arg1;
-        local_8->f18 = (float)arg11 * arg18->f24;
-        local_8->f1C = (float)arg12 * arg18->f28;
-        local_Cb = (S_00669A6D_mC *)((int)arg18->f70 + 64);
-        local_Cb->f00 = *(int *)&arg7;
-        local_Cb->f04 = *(int *)&arg8;
-        local_Cb->f08 = arg16;
-        local_Cb->f0C = arg17;
-        local_Cb->f10 = arg2;
-        local_Cb->f18 = (float)arg13 * arg18->f24;
-        local_Cb->f1C = (float)arg14 * arg18->f28;
-        *arg18->f78 = arg15;
-        arg18->f7C = (S_00428FFC_mC *)arg15;
+    if (ReserveSpritePrimitives(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colour0;
+        *(float *)&vertex0->u = (float)u0 * list->texelWidth;
+        *(float *)&vertex0->v = (float)v0 * list->texelHeight;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colour1;
+        *(float *)&vertex1->u = (float)u1 * list->texelWidth;
+        *(float *)&vertex1->v = (float)v1 * list->texelHeight;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&x2;
+        *(int *)&vertex2->y = *(int *)&y2;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colour2;
+        *(float *)&vertex2->u = (float)u2 * list->texelWidth;
+        *(float *)&vertex2->v = (float)v2 * list->texelHeight;
+        *list->currentPalette = paletteNumber;
+        list->lastPalette = paletteNumber;
     }
 }
 
-/* @draft 0x00669BA0 ff7 func_00669BA0 */
-void func_00669BA0(int arg0, int arg1, int arg2, int arg3, float arg4, float arg5, float arg6, float arg7, float arg8, float arg9, float arg10, float arg11, int arg12, int arg13, int arg14, int arg15, int arg16, int arg17, int arg18, int arg19, int arg20, int arg21, int arg22, S_00428FFC_mC *arg23)
+/* WHAT IT DOES: Adds a quad with a texture and a colour for each corner to a sprite from places
+ *      on the screen.
+ * HOW: The places are taken as they are and all corners share the depth. The places in the
+ *      texture are given in pixels and turned into parts of the whole. The number of the
+ *      palette is noted for the primitive and for the block.
+ * Entry: colour0 to colour3 the colours, blue first with alpha; the places of the corners;
+ *        their places in the texture; paletteNumber; depth and rhw, one divided by the
+ *        distance, as the bits of floats; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00669BA0 ff7 AddShadedTexturedScreenQuad */
+void AddShadedTexturedScreenQuad(int colour0, int colour1, int colour2, int colour3, float x0, float y0, float x1, float y1, float x2, float y2, float x3, float y3, int u0, int v0, int u1, int v1, int u2, int v2, int u3, int v3, int paletteNumber, int depth, int rhwArg, DrawingList *list)
 {
-    S_00669BA0_m10 *local_10i;
-    S_00669BA0_mC *local_Cd;
-    S_00669BA0_m8 *local_8e;
-    S_00669BA0_m4 *local_4i;
+    ScreenVertex *vertex3;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
 
-    if (func_0066DC3B(1, arg23)) {
-        local_4i = (S_00669BA0_m4 *)arg23->f70;
-        local_4i->f00 = *(int *)&arg4;
-        local_4i->f04 = *(int *)&arg5;
-        local_4i->f08 = arg21;
-        local_4i->f0C = arg22;
-        local_4i->f10 = arg0;
-        local_4i->f18 = (float)arg12 * arg23->f24;
-        local_4i->f1C = (float)arg13 * arg23->f28;
-        local_8e = (S_00669BA0_m8 *)((int)arg23->f70 + 32);
-        local_8e->f00 = *(int *)&arg6;
-        local_8e->f04 = *(int *)&arg7;
-        local_8e->f08 = arg21;
-        local_8e->f0C = arg22;
-        local_8e->f10 = arg1;
-        local_8e->f18 = (float)arg14 * arg23->f24;
-        local_8e->f1C = (float)arg15 * arg23->f28;
-        local_Cd = (S_00669BA0_mC *)((int)arg23->f70 + 64);
-        local_Cd->f00 = *(int *)&arg8;
-        local_Cd->f04 = *(int *)&arg9;
-        local_Cd->f08 = arg21;
-        local_Cd->f0C = arg22;
-        local_Cd->f10 = arg2;
-        local_Cd->f18 = (float)arg16 * arg23->f24;
-        local_Cd->f1C = (float)arg17 * arg23->f28;
-        local_10i = (S_00669BA0_m10 *)((int)arg23->f70 + 96);
-        local_10i->f00 = *(int *)&arg10;
-        local_10i->f04 = *(int *)&arg11;
-        local_10i->f08 = arg21;
-        local_10i->f0C = arg22;
-        local_10i->f10 = arg3;
-        local_10i->f18 = (float)arg18 * arg23->f24;
-        local_10i->f1C = (float)arg19 * arg23->f28;
-        *arg23->f78 = arg20;
-        arg23->f7C = (S_00428FFC_mC *)arg20;
+    if (ReserveSpritePrimitives(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&x0;
+        *(int *)&vertex0->y = *(int *)&y0;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colour0;
+        *(float *)&vertex0->u = (float)u0 * list->texelWidth;
+        *(float *)&vertex0->v = (float)v0 * list->texelHeight;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&x1;
+        *(int *)&vertex1->y = *(int *)&y1;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colour1;
+        *(float *)&vertex1->u = (float)u1 * list->texelWidth;
+        *(float *)&vertex1->v = (float)v1 * list->texelHeight;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&x2;
+        *(int *)&vertex2->y = *(int *)&y2;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colour2;
+        *(float *)&vertex2->u = (float)u2 * list->texelWidth;
+        *(float *)&vertex2->v = (float)v2 * list->texelHeight;
+        vertex3 = list->currentVertices + 3;
+        *(int *)&vertex3->x = *(int *)&x3;
+        *(int *)&vertex3->y = *(int *)&y3;
+        vertex3->z = depth;
+        vertex3->rhw = rhwArg;
+        vertex3->colour = colour3;
+        *(float *)&vertex3->u = (float)u3 * list->texelWidth;
+        *(float *)&vertex3->v = (float)v3 * list->texelHeight;
+        *list->currentPalette = paletteNumber;
+        list->lastPalette = paletteNumber;
     }
 }
 
-/* @draft 0x00669D29 ff7 func_00669D29 */
-void func_00669D29(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, S_00428FFC_mC *arg10)
+/* WHAT IT DOES: Adds an upright rectangle with a texture and one colour to a sprite.
+ * HOW: It is as large on the screen as in the texture. The corners go in the order top left,
+ *      top right, bottom left, bottom right. The number of the palette is noted for the
+ *      primitive and for the block.
+ * Entry: x, y, width and height the rectangle; sourceX and sourceY the place in the texture in
+ *        pixels; depth and rhw, one divided by the distance, as the bits of floats; colour the
+ *        colour, blue first with alpha; paletteNumber; list the sprite.
+ * Exit: nothing. */
+/* @implements 0x00669D29 ff7 AddFlatTexturedRect */
+void AddFlatTexturedRect(int xArg, int yArg, int width, int height, int sourceX, int sourceY, int depth, int rhwArg, int colourArg, int paletteNumber, DrawingList *list)
 {
-    S_00669D29_m30 *local_30k;
-    S_00669D29_m2C *local_2Ck;
-    S_00669D29_m28 *local_28i;
-    S_00669D29_m24 *local_24g;
-    float local_20d;
-    float local_1Ch;
-    float local_18c;
-    float local_14p;
-    float local_10a;
-    float local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *vertex3;
+    ScreenVertex *vertex2;
+    ScreenVertex *vertex1;
+    ScreenVertex *vertex0;
+    float curTopV;
+    float rightU;
+    float thisLeftU;
+    float thisLeft;
+    float oneRight;
+    float curTop;
+    float myBottom;
+    float theBottomV;
 
-    local_18c = (float)arg4 * arg10->f24;
-    local_1Ch = (float)(arg4 + arg2) * arg10->f24;
-    local_20d = (float)arg5 * arg10->f28;
-    local_4i = (float)(arg5 + arg3) * arg10->f28;
-    local_14p = (float)arg0;
-    local_Cj = (float)arg1;
-    local_10a = (float)(arg0 + arg2);
-    local_8h = (float)(arg1 + arg3);
-    if (func_0066DC3B(1, arg10)) {
-        local_24g = (S_00669D29_m24 *)arg10->f70;
-        local_24g->f00 = *(int *)&local_14p;
-        local_24g->f04 = *(int *)&local_Cj;
-        local_24g->f08 = arg6;
-        local_24g->f0C = arg7;
-        local_24g->f10 = arg8;
-        local_24g->f18 = *(int *)&local_18c;
-        local_24g->f1C = *(int *)&local_20d;
-        local_28i = (S_00669D29_m28 *)((int)arg10->f70 + 32);
-        local_28i->f00 = *(int *)&local_10a;
-        local_28i->f04 = *(int *)&local_Cj;
-        local_28i->f08 = arg6;
-        local_28i->f0C = arg7;
-        local_28i->f10 = arg8;
-        local_28i->f18 = *(int *)&local_1Ch;
-        local_28i->f1C = *(int *)&local_20d;
-        local_2Ck = (S_00669D29_m2C *)((int)arg10->f70 + 64);
-        local_2Ck->f00 = *(int *)&local_14p;
-        local_2Ck->f04 = *(int *)&local_8h;
-        local_2Ck->f08 = arg6;
-        local_2Ck->f0C = arg7;
-        local_2Ck->f10 = arg8;
-        local_2Ck->f18 = *(int *)&local_18c;
-        local_2Ck->f1C = *(int *)&local_4i;
-        local_30k = (S_00669D29_m30 *)((int)arg10->f70 + 96);
-        local_30k->f00 = *(int *)&local_10a;
-        local_30k->f04 = *(int *)&local_8h;
-        local_30k->f08 = arg6;
-        local_30k->f0C = arg7;
-        local_30k->f10 = arg8;
-        local_30k->f18 = *(int *)&local_1Ch;
-        local_30k->f1C = *(int *)&local_4i;
-        *arg10->f78 = arg9;
-        arg10->f7C = (S_00428FFC_mC *)arg9;
+    thisLeftU = (float)sourceX * list->texelWidth;
+    rightU = (float)(sourceX + width) * list->texelWidth;
+    curTopV = (float)sourceY * list->texelHeight;
+    theBottomV = (float)(sourceY + height) * list->texelHeight;
+    thisLeft = (float)xArg;
+    curTop = (float)yArg;
+    oneRight = (float)(xArg + width);
+    myBottom = (float)(yArg + height);
+    if (ReserveSpritePrimitives(1, list)) {
+        vertex0 = list->currentVertices;
+        *(int *)&vertex0->x = *(int *)&thisLeft;
+        *(int *)&vertex0->y = *(int *)&curTop;
+        vertex0->z = depth;
+        vertex0->rhw = rhwArg;
+        vertex0->colour = colourArg;
+        vertex0->u = *(int *)&thisLeftU;
+        vertex0->v = *(int *)&curTopV;
+        vertex1 = list->currentVertices + 1;
+        *(int *)&vertex1->x = *(int *)&oneRight;
+        *(int *)&vertex1->y = *(int *)&curTop;
+        vertex1->z = depth;
+        vertex1->rhw = rhwArg;
+        vertex1->colour = colourArg;
+        vertex1->u = *(int *)&rightU;
+        vertex1->v = *(int *)&curTopV;
+        vertex2 = list->currentVertices + 2;
+        *(int *)&vertex2->x = *(int *)&thisLeft;
+        *(int *)&vertex2->y = *(int *)&myBottom;
+        vertex2->z = depth;
+        vertex2->rhw = rhwArg;
+        vertex2->colour = colourArg;
+        vertex2->u = *(int *)&thisLeftU;
+        vertex2->v = *(int *)&theBottomV;
+        vertex3 = list->currentVertices + 3;
+        *(int *)&vertex3->x = *(int *)&oneRight;
+        *(int *)&vertex3->y = *(int *)&myBottom;
+        vertex3->z = depth;
+        vertex3->rhw = rhwArg;
+        vertex3->colour = colourArg;
+        vertex3->u = *(int *)&rightU;
+        vertex3->v = *(int *)&theBottomV;
+        *list->currentPalette = paletteNumber;
+        list->lastPalette = paletteNumber;
     }
 }
 
-/* @draft 0x00669EEE ff7 func_00669EEE */
-void func_00669EEE(S_00669EEE_m64 *arg0)
+/* WHAT IT DOES: Adds a PSX primitive to the sprite for its kind and blend mode.
+ * HOW: The code of the packet divided by 4 is the kind: 8 to 15 triangles and quads (1 more
+ *      with a texture, 2 more with four corners, 4 more with a colour for each corner), 16, 20
+ *      and 22 lines, 24 a rectangle, 26 a dot, 28 and 30 squares of 8 and 16, 25, 29 and 31 the
+ *      same rectangles with a texture. When the code asks for blending the mode chooses the set
+ *      of sprites and the alpha: 0 the first set with the alpha that was set, or the extra set;
+ *      1 the second set with 255; 3 the second set with 64; mode 2 draws nothing. Solid
+ *      primitives use the fifth set, or the one without depth. The corners are the transformed
+ *      ones, or the places in the packet when a depth was set; rectangles need a depth. A
+ *      shaded quad without a texture takes an alpha for each corner, even when it is solid.
+ *      Colours of textured primitives are doubled, since 128 is full on the PSX. The texture
+ *      page of the rectangles is always 0.
+ * Entry: packet the primitive. Nothing is drawn while the drawing of primitives is off.
+ * Exit: the depth, the blend mode and the two switches for other sets are back at their first
+ *        values. */
+/* @implements 0x00669EEE ff7 DrawPsxPrimitive */
+void DrawPsxPrimitive(PsxPacket *packet)
 {
-    S_00669EEE_m98 *local_98h;
-    S_00669EEE_m94 *local_94h;
-    S_00669EEE_m90 *local_90i;
-    S_00669EEE_m8C *local_8Cl;
-    S_00669EEE_m88 *local_88f;
-    S_00669EEE_m84 *local_84f;
-    S_00669EEE_m80 *local_80h;
-    S_00669EEE_m64 *local_7Ck;
-    S_00669EEE_m64 *local_78d;
-    S_00669EEE_m64 *local_74e;
-    S_00669EEE_m64 *local_70f;
-    S_00669EEE_m6C *local_6Ci;
-    S_00669EEE_m68 *local_68;
-    S_00669EEE_m64 *local_64c;
-    S_00669EEE_m64 *local_60d;
-    S_00669EEE_m5C *local_5Cg;
-    S_00669EEE_m58 *local_58d;
-    S_00669EEE_m64 *local_54a;
-    int local_50a;
-    int local_4C[1];
-    int local_48b[1];
-    int local_44;
-    S_00428FFC_mC *local_40p;
-    int local_3Cd[1];
-    int local_38p;
-    int local_34n;
-    int local_30n[1];
-    int local_2Cb;
-    S_00666EF2_14 *local_28o;
-    int local_24l[1];
-    int local_20[5];
-    S_00669EEE_m64 *local_Cl;
-    S_00428FFC_mC *local_8i;
-    int local_4i;
+    PsxTexturedQuadBytes *square16Kept;
+    PsxTexturedQuadBytes *square8;
+    PsxTexturedQuadBytes *texturedRect;
+    PsxShadedTexturedQuad *shadedTexturedQuadKept;
+    PsxShadedTexturedQuad *oneShadedTexturedTriangle;
+    PsxTexturedQuadBytes *texturedQuad;
+    PsxTexturedQuadBytes *theTexturedTriangle;
+    PsxPacket *square16;
+    PsxPacket *plainSquare8Ptr;
+    PsxPacket *thisDot;
+    PsxPacket *plainRectNow;
+    PsxShadedQuadBytes *shadedQuad;
+    PsxShadedQuadBytes *shadedTriangleNow;
+    PsxPacket *thisFlatQuad;
+    PsxPacket *flatTriangleHeld;
+    PsxShadedQuadBytes *myLinePair;
+    PsxShadedQuadBytes *oneShadedLine;
+    PsxPacket *flat_line_held;
+    int packetCode;
+    int colour2[1];
+    int colour3[1];
+    int notUsed;
+    int paletteNumber;
+    int thisColour0[1];
+    int theKind;
+    int depthHeld;
+    int colour1[1];
+    int curRhw;
+    TexturePageWords *pageWords;
+    int ownColour[1];
+    int pageWordStore[5];
+    PsxPacket *thisPacketNow;
+    PrimitiveSpriteSet *spriteSetAt;
+    int alpha;
 
-    local_28o = (S_00666EF2_14 *)(int)local_20;
-    local_44 = 0;
-    local_8i = 0;
-    local_Cl = arg0;
-    local_50a = local_Cl->f07;
-    local_38p = local_50a >> 2;
-    if (D_00D80CA8 && D_009029D0) {
-        if (local_50a & 2) {
-            switch (D_009029CC) {
+    pageWords = (TexturePageWords *)pageWordStore;
+    notUsed = 0;
+    spriteSetAt = 0;
+    thisPacketNow = packet;
+    packetCode = thisPacketNow->code;
+    theKind = packetCode >> 2;
+    if (primitiveSpriteSets && primitiveDrawingOn) {
+        if (packetCode & 2) {
+            switch (primitiveBlendMode) {
             case 0:
-                if (D_00D80CD8) {
-                    local_8i = (S_00428FFC_mC *)*(int *)((char *)D_00D80CA8 + 20);
+                if (primitiveUsesExtra) {
+                    spriteSetAt = (PrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + 20);
                 } else {
-                    local_8i = (S_00428FFC_mC *)*(int *)D_00D80CA8;
+                    spriteSetAt = (PrimitiveSpriteSet *)*(int *)primitiveSpriteSets;
                 }
-                local_4i = D_009029C8;
+                alpha = primitiveAlpha0;
                 break;
             case 1:
-                local_8i = (S_00428FFC_mC *)*(int *)((char *)D_00D80CA8 + 4);
-                local_4i = 255;
+                spriteSetAt = (PrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + 4);
+                alpha = 255;
                 break;
             case 3:
-                local_8i = (S_00428FFC_mC *)*(int *)((char *)D_00D80CA8 + 4);
-                local_4i = 64;
+                spriteSetAt = (PrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + 4);
+                alpha = 64;
             }
         } else {
-            if (D_00D80CDC) {
-                local_8i = (S_00428FFC_mC *)*(int *)((char *)D_00D80CA8 + 24);
+            if (primitiveUsesNoDepth) {
+                spriteSetAt = (PrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + 24);
             } else {
-                local_8i = (S_00428FFC_mC *)*(int *)((char *)D_00D80CA8 + 16);
+                spriteSetAt = (PrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + 16);
             }
-            local_4i = 255;
+            alpha = 255;
         }
     }
-    if (local_8i) {
-        local_34n = D_00D80CC4;
-        local_2Cb = D_009029B8;
-        switch (local_38p) {
+    if (spriteSetAt) {
+        depthHeld = primitiveDepth0;
+        curRhw = primitiveRhw0;
+        switch (theKind) {
         case 16:
-            local_54a = arg0;
-            *(u8 *)((char *)local_24l + 2) = local_54a->f04;
-            *(u8 *)((char *)local_24l + 1) = local_54a->f05;
-            *(u8 *)local_24l = local_54a->f06;
-            *(u8 *)((char *)local_24l + 3) = local_4i;
-            if (!D_00D80CC0) {
-                func_00667AD1(local_24l[0], (S_00667AD1_C *)&D_00D80C78, (S_00667AD1_10 *)D_00D80C68, (S_00428FFC_mC *)*(int *)local_8i);
+            flat_line_held = packet;
+            *(u8 *)((char *)ownColour + 2) = flat_line_held->red;
+            *(u8 *)((char *)ownColour + 1) = flat_line_held->green;
+            *(u8 *)ownColour = flat_line_held->blue;
+            *(u8 *)((char *)ownColour + 3) = alpha;
+            if (!primitiveOnScreen) {
+                AddProjectedFlatLine(ownColour[0], (ClipPoint *)&gteClipX0, (ClipPoint *)gteClip1, (DrawingList *)*(int *)spriteSetAt);
             } else {
-                func_00667BCC(local_24l[0], (float)local_54a->f08, (float)local_54a->f0A, (float)local_54a->f0C, (float)local_54a->f0E, local_34n, local_2Cb, (S_00428FFC_mC *)*(int *)local_8i);
+                AddFlatScreenLine(ownColour[0], (float)flat_line_held->x0, (float)flat_line_held->y0, (float)flat_line_held->x1, (float)flat_line_held->y1, depthHeld, curRhw, (DrawingList *)*(int *)spriteSetAt);
             }
             break;
         case 20:
-            local_58d = (S_00669EEE_m58 *)arg0;
-            *(u8 *)((char *)local_3Cd + 2) = local_58d->f04;
-            *(u8 *)((char *)local_3Cd + 1) = local_58d->f05;
-            *(u8 *)local_3Cd = local_58d->f06;
-            *(u8 *)((char *)local_3Cd + 3) = local_4i;
-            *(u8 *)((char *)local_30n + 2) = local_58d->f0C;
-            *(u8 *)((char *)local_30n + 1) = local_58d->f0D;
-            *(u8 *)local_30n = local_58d->f0E;
-            *(u8 *)((char *)local_30n + 3) = local_4i;
-            if (!D_00D80CC0) {
-                func_00667C55(local_3Cd[0], local_30n[0], (S_00667C55_10 *)&D_00D80C78, (S_00667C55_14 *)D_00D80C68, (S_00428FFC_mC *)*(int *)((char *)local_8i + 12));
+            oneShadedLine = (PsxShadedQuadBytes *)packet;
+            *(u8 *)((char *)thisColour0 + 2) = oneShadedLine->red0;
+            *(u8 *)((char *)thisColour0 + 1) = oneShadedLine->green0;
+            *(u8 *)thisColour0 = oneShadedLine->blue0;
+            *(u8 *)((char *)thisColour0 + 3) = alpha;
+            *(u8 *)((char *)colour1 + 2) = oneShadedLine->red1;
+            *(u8 *)((char *)colour1 + 1) = oneShadedLine->green1;
+            *(u8 *)colour1 = oneShadedLine->blue1;
+            *(u8 *)((char *)colour1 + 3) = alpha;
+            if (!primitiveOnScreen) {
+                AddProjectedShadedLine(thisColour0[0], colour1[0], (ClipPoint *)&gteClipX0, (ClipPoint *)gteClip1, (DrawingList *)*(int *)((char *)spriteSetAt + 12));
             } else {
-                func_00667D50(local_3Cd[0], local_30n[0], (float)local_58d->f08, (float)local_58d->f0A, (float)local_58d->f10, (float)local_58d->f12, local_34n, local_2Cb, (S_00428FFC_mC *)*(int *)((char *)local_8i + 12));
+                AddShadedScreenLine(thisColour0[0], colour1[0], (float)oneShadedLine->x0, (float)oneShadedLine->y0, (float)oneShadedLine->x1, (float)oneShadedLine->y1, depthHeld, curRhw, (DrawingList *)*(int *)((char *)spriteSetAt + 12));
             }
             break;
         case 22:
-            local_5Cg = (S_00669EEE_m5C *)arg0;
-            *(u8 *)((char *)local_3Cd + 2) = local_5Cg->f04;
-            *(u8 *)((char *)local_3Cd + 1) = local_5Cg->f05;
-            *(u8 *)local_3Cd = local_5Cg->f06;
-            *(u8 *)((char *)local_3Cd + 3) = local_4i;
-            *(u8 *)((char *)local_30n + 2) = local_5Cg->f0C;
-            *(u8 *)((char *)local_30n + 1) = local_5Cg->f0D;
-            *(u8 *)local_30n = local_5Cg->f0E;
-            *(u8 *)((char *)local_30n + 3) = local_4i;
-            *(u8 *)((char *)local_4C + 2) = local_5Cg->f14;
-            *(u8 *)((char *)local_4C + 1) = local_5Cg->f15;
-            *(u8 *)local_4C = local_5Cg->f16;
-            *(u8 *)((char *)local_4C + 3) = local_4i;
-            if (!D_00D80CC0) {
-                func_00667DD9(local_3Cd[0], local_30n[0], local_4C[0], (S_00667DD9_14 *)&D_00D80C78, (S_00667DD9_18 *)D_00D80C68, (S_00667DD9_1C *)D_00D80C98, (S_00428FFC_mC *)*(int *)((char *)local_8i + 12));
+            myLinePair = (PsxShadedQuadBytes *)packet;
+            *(u8 *)((char *)thisColour0 + 2) = myLinePair->red0;
+            *(u8 *)((char *)thisColour0 + 1) = myLinePair->green0;
+            *(u8 *)thisColour0 = myLinePair->blue0;
+            *(u8 *)((char *)thisColour0 + 3) = alpha;
+            *(u8 *)((char *)colour1 + 2) = myLinePair->red1;
+            *(u8 *)((char *)colour1 + 1) = myLinePair->green1;
+            *(u8 *)colour1 = myLinePair->blue1;
+            *(u8 *)((char *)colour1 + 3) = alpha;
+            *(u8 *)((char *)colour2 + 2) = myLinePair->red2;
+            *(u8 *)((char *)colour2 + 1) = myLinePair->green2;
+            *(u8 *)colour2 = myLinePair->blue2;
+            *(u8 *)((char *)colour2 + 3) = alpha;
+            if (!primitiveOnScreen) {
+                AddProjectedShadedLinePair(thisColour0[0], colour1[0], colour2[0], (ClipPoint *)&gteClipX0, (ClipPoint *)gteClip1, (ClipPoint *)gteClip2, (DrawingList *)*(int *)((char *)spriteSetAt + 12));
             } else {
-                func_00667F9B(local_3Cd[0], local_30n[0], local_4C[0], (float)local_5Cg->f08, (float)local_5Cg->f0A, (float)local_5Cg->f10, (float)local_5Cg->f12, (float)local_5Cg->f18, (float)local_5Cg->f1A, local_34n, local_2Cb, (S_00428FFC_mC *)*(int *)((char *)local_8i + 12));
+                AddShadedScreenLinePair(thisColour0[0], colour1[0], colour2[0], (float)myLinePair->x0, (float)myLinePair->y0, (float)myLinePair->x1, (float)myLinePair->y1, (float)myLinePair->x2, (float)myLinePair->y2, depthHeld, curRhw, (DrawingList *)*(int *)((char *)spriteSetAt + 12));
             }
             break;
         case 8:
-            local_60d = arg0;
-            *(u8 *)((char *)local_24l + 2) = local_60d->f04;
-            *(u8 *)((char *)local_24l + 1) = local_60d->f05;
-            *(u8 *)local_24l = local_60d->f06;
-            *(u8 *)((char *)local_24l + 3) = local_4i;
-            if (!D_00D80CC0) {
-                func_00668098(local_24l[0], (S_00668098_C *)&D_00D80C78, (S_00668098_10 *)D_00D80C68, (S_00668098_14 *)D_00D80C98, (S_00428FFC_mC *)*(int *)((char *)local_8i + 24));
+            flatTriangleHeld = packet;
+            *(u8 *)((char *)ownColour + 2) = flatTriangleHeld->red;
+            *(u8 *)((char *)ownColour + 1) = flatTriangleHeld->green;
+            *(u8 *)ownColour = flatTriangleHeld->blue;
+            *(u8 *)((char *)ownColour + 3) = alpha;
+            if (!primitiveOnScreen) {
+                AddProjectedFlatTriangle(ownColour[0], (ClipPoint *)&gteClipX0, (ClipPoint *)gteClip1, (ClipPoint *)gteClip2, (DrawingList *)*(int *)((char *)spriteSetAt + 24));
             } else {
-                func_006683DB(local_24l[0], (float)local_60d->f08, (float)local_60d->f0A, (float)local_60d->f0C, (float)local_60d->f0E, (float)local_60d->f10, (float)local_60d->f12, local_34n, local_2Cb, (S_00428FFC_mC *)*(int *)((char *)local_8i + 24));
+                AddFlatScreenTriangle(ownColour[0], (float)flatTriangleHeld->x0, (float)flatTriangleHeld->y0, (float)flatTriangleHeld->x1, (float)flatTriangleHeld->y1, (float)flatTriangleHeld->x2, (float)flatTriangleHeld->y2, depthHeld, curRhw, (DrawingList *)*(int *)((char *)spriteSetAt + 24));
             }
             break;
         case 10:
-            local_64c = arg0;
-            *(u8 *)((char *)local_24l + 2) = local_64c->f04;
-            *(u8 *)((char *)local_24l + 1) = local_64c->f05;
-            *(u8 *)local_24l = local_64c->f06;
-            *(u8 *)((char *)local_24l + 3) = local_4i;
-            if (!D_00D80CC0) {
-                func_00668202(local_24l[0], (S_00668202_C *)&D_00D80C78, (S_00668202_10 *)D_00D80C68, (S_00668202_14 *)D_00D80C98, (S_00668202_18 *)D_00D80C88, (S_00428FFC_mC *)*(int *)((char *)local_8i + 28));
+            thisFlatQuad = packet;
+            *(u8 *)((char *)ownColour + 2) = thisFlatQuad->red;
+            *(u8 *)((char *)ownColour + 1) = thisFlatQuad->green;
+            *(u8 *)ownColour = thisFlatQuad->blue;
+            *(u8 *)((char *)ownColour + 3) = alpha;
+            if (!primitiveOnScreen) {
+                AddProjectedFlatQuad(ownColour[0], (ClipPoint *)&gteClipX0, (ClipPoint *)gteClip1, (ClipPoint *)gteClip2, (ClipPoint *)gteClip3, (DrawingList *)*(int *)((char *)spriteSetAt + 28));
             } else {
-                func_006684A0(local_24l[0], (float)local_64c->f08, (float)local_64c->f0A, (float)local_64c->f0C, (float)local_64c->f0E, (float)local_64c->f10, (float)local_64c->f12, (float)local_64c->f14, (float)local_64c->f16, local_34n, local_2Cb, (S_00428FFC_mC *)*(int *)((char *)local_8i + 28));
+                AddFlatScreenQuad(ownColour[0], (float)thisFlatQuad->x0, (float)thisFlatQuad->y0, (float)thisFlatQuad->x1, (float)thisFlatQuad->y1, (float)thisFlatQuad->x2, (float)thisFlatQuad->y2, (float)thisFlatQuad->x3, (float)thisFlatQuad->y3, depthHeld, curRhw, (DrawingList *)*(int *)((char *)spriteSetAt + 28));
             }
             break;
         case 12:
-            local_68 = (S_00669EEE_m68 *)arg0;
-            *(u8 *)((char *)local_3Cd + 2) = local_68->f04;
-            *(u8 *)((char *)local_3Cd + 1) = local_68->f05;
-            *(u8 *)local_3Cd = local_68->f06;
-            *(u8 *)((char *)local_3Cd + 3) = local_4i;
-            *(u8 *)((char *)local_30n + 2) = local_68->f0C;
-            *(u8 *)((char *)local_30n + 1) = local_68->f0D;
-            *(u8 *)local_30n = local_68->f0E;
-            *(u8 *)((char *)local_30n + 3) = local_4i;
-            *(u8 *)((char *)local_4C + 2) = local_68->f14;
-            *(u8 *)((char *)local_4C + 1) = local_68->f15;
-            *(u8 *)local_4C = local_68->f16;
-            *(u8 *)((char *)local_4C + 3) = local_4i;
-            if (!D_00D80CC0) {
-                func_0066859D(local_3Cd[0], local_30n[0], local_4C[0], (S_0066859D_14 *)&D_00D80C78, (S_0066859D_18 *)D_00D80C68, (S_0066859D_1C *)D_00D80C98, local_8i->f20);
+            shadedTriangleNow = (PsxShadedQuadBytes *)packet;
+            *(u8 *)((char *)thisColour0 + 2) = shadedTriangleNow->red0;
+            *(u8 *)((char *)thisColour0 + 1) = shadedTriangleNow->green0;
+            *(u8 *)thisColour0 = shadedTriangleNow->blue0;
+            *(u8 *)((char *)thisColour0 + 3) = alpha;
+            *(u8 *)((char *)colour1 + 2) = shadedTriangleNow->red1;
+            *(u8 *)((char *)colour1 + 1) = shadedTriangleNow->green1;
+            *(u8 *)colour1 = shadedTriangleNow->blue1;
+            *(u8 *)((char *)colour1 + 3) = alpha;
+            *(u8 *)((char *)colour2 + 2) = shadedTriangleNow->red2;
+            *(u8 *)((char *)colour2 + 1) = shadedTriangleNow->green2;
+            *(u8 *)colour2 = shadedTriangleNow->blue2;
+            *(u8 *)((char *)colour2 + 3) = alpha;
+            if (!primitiveOnScreen) {
+                AddProjectedShadedTriangle(thisColour0[0], colour1[0], colour2[0], (ClipPoint *)&gteClipX0, (ClipPoint *)gteClip1, (ClipPoint *)gteClip2, spriteSetAt->shadedTriangles);
             } else {
-                func_006688E0(local_3Cd[0], local_30n[0], local_4C[0], (float)local_68->f08, (float)local_68->f0A, (float)local_68->f10, (float)local_68->f12, (float)local_68->f18, (float)local_68->f1A, local_34n, local_2Cb, local_8i->f20);
+                AddShadedScreenTriangle(thisColour0[0], colour1[0], colour2[0], (float)shadedTriangleNow->x0, (float)shadedTriangleNow->y0, (float)shadedTriangleNow->x1, (float)shadedTriangleNow->y1, (float)shadedTriangleNow->x2, (float)shadedTriangleNow->y2, depthHeld, curRhw, spriteSetAt->shadedTriangles);
             }
             break;
         case 14:
-            local_6Ci = (S_00669EEE_m6C *)arg0;
-            *(u8 *)((char *)local_3Cd + 2) = local_6Ci->f04;
-            *(u8 *)((char *)local_3Cd + 1) = local_6Ci->f05;
-            *(u8 *)local_3Cd = local_6Ci->f06;
-            *(u8 *)((char *)local_3Cd + 3) = D_009029C8;
-            *(u8 *)((char *)local_30n + 2) = local_6Ci->f0C;
-            *(u8 *)((char *)local_30n + 1) = local_6Ci->f0D;
-            *(u8 *)local_30n = local_6Ci->f0E;
-            *(u8 *)((char *)local_30n + 3) = D_009029C9;
-            *(u8 *)((char *)local_4C + 2) = local_6Ci->f14;
-            *(u8 *)((char *)local_4C + 1) = local_6Ci->f15;
-            *(u8 *)local_4C = local_6Ci->f16;
-            *(u8 *)((char *)local_4C + 3) = D_009029CA;
-            *(u8 *)((char *)local_48b + 2) = local_6Ci->f1C;
-            *(u8 *)((char *)local_48b + 1) = local_6Ci->f1D;
-            *(u8 *)local_48b = local_6Ci->f1E;
-            *(u8 *)((char *)local_48b + 3) = D_009029CB;
-            if (!D_00D80CC0) {
-                func_00668707(local_3Cd[0], local_30n[0], local_4C[0], local_48b[0], (S_00668707_18 *)&D_00D80C78, (S_00668707_1C *)D_00D80C68, (S_00668707_20 *)D_00D80C98, (S_00668707_24 *)D_00D80C88, (S_00428FFC_mC *)*(int *)((char *)local_8i + 36));
-            } else if (D_00D80CD4) {
-                func_00668AA2(local_3Cd[0], local_30n[0], local_4C[0], local_48b[0], (float)local_6Ci->f08, (float)local_6Ci->f0A, (float)local_6Ci->f10, (float)local_6Ci->f12, (float)local_6Ci->f18, (float)local_6Ci->f1A, (float)local_6Ci->f20, (float)local_6Ci->f22, local_34n, local_2Cb, D_00D80CC8, D_009029BC, D_00D80CCC, D_009029C0, D_00D80CD0, D_009029C4, (S_00428FFC_mC *)*(int *)((char *)local_8i + 36));
-                D_00D80CD4 = 0;
+            shadedQuad = (PsxShadedQuadBytes *)packet;
+            *(u8 *)((char *)thisColour0 + 2) = shadedQuad->red0;
+            *(u8 *)((char *)thisColour0 + 1) = shadedQuad->green0;
+            *(u8 *)thisColour0 = shadedQuad->blue0;
+            *(u8 *)((char *)thisColour0 + 3) = primitiveAlpha0;
+            *(u8 *)((char *)colour1 + 2) = shadedQuad->red1;
+            *(u8 *)((char *)colour1 + 1) = shadedQuad->green1;
+            *(u8 *)colour1 = shadedQuad->blue1;
+            *(u8 *)((char *)colour1 + 3) = primitiveAlpha1;
+            *(u8 *)((char *)colour2 + 2) = shadedQuad->red2;
+            *(u8 *)((char *)colour2 + 1) = shadedQuad->green2;
+            *(u8 *)colour2 = shadedQuad->blue2;
+            *(u8 *)((char *)colour2 + 3) = primitiveAlpha2;
+            *(u8 *)((char *)colour3 + 2) = shadedQuad->red3;
+            *(u8 *)((char *)colour3 + 1) = shadedQuad->green3;
+            *(u8 *)colour3 = shadedQuad->blue3;
+            *(u8 *)((char *)colour3 + 3) = primitiveAlpha3;
+            if (!primitiveOnScreen) {
+                AddProjectedShadedQuad(thisColour0[0], colour1[0], colour2[0], colour3[0], (ClipPoint *)&gteClipX0, (ClipPoint *)gteClip1, (ClipPoint *)gteClip2, (ClipPoint *)gteClip3, (DrawingList *)*(int *)((char *)spriteSetAt + 36));
+            } else if (primitiveOwnDepths) {
+                AddShadedDepthScreenQuad(thisColour0[0], colour1[0], colour2[0], colour3[0], (float)shadedQuad->x0, (float)shadedQuad->y0, (float)shadedQuad->x1, (float)shadedQuad->y1, (float)shadedQuad->x2, (float)shadedQuad->y2, (float)shadedQuad->x3, (float)shadedQuad->y3, depthHeld, curRhw, primitiveDepth1, primitiveRhw1, primitiveDepth2, primitiveRhw2, primitiveDepth3, primitiveRhw3, (DrawingList *)*(int *)((char *)spriteSetAt + 36));
+                primitiveOwnDepths = 0;
             } else {
-                func_006689A5(local_3Cd[0], local_30n[0], local_4C[0], local_48b[0], (float)local_6Ci->f08, (float)local_6Ci->f0A, (float)local_6Ci->f10, (float)local_6Ci->f12, (float)local_6Ci->f18, (float)local_6Ci->f1A, (float)local_6Ci->f20, (float)local_6Ci->f22, local_34n, local_2Cb, (S_00428FFC_mC *)*(int *)((char *)local_8i + 36));
+                AddShadedScreenQuad(thisColour0[0], colour1[0], colour2[0], colour3[0], (float)shadedQuad->x0, (float)shadedQuad->y0, (float)shadedQuad->x1, (float)shadedQuad->y1, (float)shadedQuad->x2, (float)shadedQuad->y2, (float)shadedQuad->x3, (float)shadedQuad->y3, depthHeld, curRhw, (DrawingList *)*(int *)((char *)spriteSetAt + 36));
             }
             break;
         case 24:
-            local_70f = arg0;
-            *(u8 *)((char *)local_24l + 2) = local_70f->f04;
-            *(u8 *)((char *)local_24l + 1) = local_70f->f05;
-            *(u8 *)local_24l = local_70f->f06;
-            *(u8 *)((char *)local_24l + 3) = local_4i;
-            if (!D_00D80CC0) {
+            plainRectNow = packet;
+            *(u8 *)((char *)ownColour + 2) = plainRectNow->red;
+            *(u8 *)((char *)ownColour + 1) = plainRectNow->green;
+            *(u8 *)ownColour = plainRectNow->blue;
+            *(u8 *)((char *)ownColour + 3) = alpha;
+            if (!primitiveOnScreen) {
             } else {
-                func_00668D97(local_70f->f08, local_70f->f0A, local_70f->f0C, local_70f->f0E, local_34n, local_2Cb, local_24l[0], (S_00428FFC_mC *)*(int *)((char *)local_8i + 28));
+                AddFlatScreenRect(plainRectNow->x0, plainRectNow->y0, plainRectNow->x1, plainRectNow->y1, depthHeld, curRhw, ownColour[0], (DrawingList *)*(int *)((char *)spriteSetAt + 28));
             }
             break;
         case 26:
-            local_74e = arg0;
-            *(u8 *)((char *)local_24l + 2) = local_74e->f04;
-            *(u8 *)((char *)local_24l + 1) = local_74e->f05;
-            *(u8 *)local_24l = local_74e->f06;
-            *(u8 *)((char *)local_24l + 3) = local_4i;
-            if (!D_00D80CC0) {
-                func_00668B9F(local_24l[0], (S_00428FFC_mC *)*(int *)((char *)local_8i + 24));
+            thisDot = packet;
+            *(u8 *)((char *)ownColour + 2) = thisDot->red;
+            *(u8 *)((char *)ownColour + 1) = thisDot->green;
+            *(u8 *)ownColour = thisDot->blue;
+            *(u8 *)((char *)ownColour + 3) = alpha;
+            if (!primitiveOnScreen) {
+                AddProjectedDot(ownColour[0], (DrawingList *)*(int *)((char *)spriteSetAt + 24));
             } else {
-                func_00668CBA(local_74e->f08, local_74e->f0A, local_34n, local_2Cb, local_24l[0], (S_00428FFC_mC *)*(int *)((char *)local_8i + 24));
+                AddScreenDot(thisDot->x0, thisDot->y0, depthHeld, curRhw, ownColour[0], (DrawingList *)*(int *)((char *)spriteSetAt + 24));
             }
             break;
         case 28:
-            local_78d = arg0;
-            *(u8 *)((char *)local_24l + 2) = local_78d->f04;
-            *(u8 *)((char *)local_24l + 1) = local_78d->f05;
-            *(u8 *)local_24l = local_78d->f06;
-            *(u8 *)((char *)local_24l + 3) = local_4i;
-            if (!D_00D80CC0) {
+            plainSquare8Ptr = packet;
+            *(u8 *)((char *)ownColour + 2) = plainSquare8Ptr->red;
+            *(u8 *)((char *)ownColour + 1) = plainSquare8Ptr->green;
+            *(u8 *)ownColour = plainSquare8Ptr->blue;
+            *(u8 *)((char *)ownColour + 3) = alpha;
+            if (!primitiveOnScreen) {
             } else {
-                func_00668D97(local_78d->f08, local_78d->f0A, 8, 8, local_34n, local_2Cb, local_24l[0], (S_00428FFC_mC *)*(int *)((char *)local_8i + 28));
+                AddFlatScreenRect(plainSquare8Ptr->x0, plainSquare8Ptr->y0, 8, 8, depthHeld, curRhw, ownColour[0], (DrawingList *)*(int *)((char *)spriteSetAt + 28));
             }
             break;
         case 30:
-            local_7Ck = arg0;
-            *(u8 *)((char *)local_24l + 2) = local_7Ck->f04;
-            *(u8 *)((char *)local_24l + 1) = local_7Ck->f05;
-            *(u8 *)local_24l = local_7Ck->f06;
-            *(u8 *)((char *)local_24l + 3) = local_4i;
-            if (!D_00D80CC0) {
+            square16 = packet;
+            *(u8 *)((char *)ownColour + 2) = square16->red;
+            *(u8 *)((char *)ownColour + 1) = square16->green;
+            *(u8 *)ownColour = square16->blue;
+            *(u8 *)((char *)ownColour + 3) = alpha;
+            if (!primitiveOnScreen) {
             } else {
-                func_00668D97(local_7Ck->f08, local_7Ck->f0A, 16, 16, local_34n, local_2Cb, local_24l[0], (S_00428FFC_mC *)*(int *)((char *)local_8i + 28));
+                AddFlatScreenRect(square16->x0, square16->y0, 16, 16, depthHeld, curRhw, ownColour[0], (DrawingList *)*(int *)((char *)spriteSetAt + 28));
             }
             break;
         case 9:
-            local_80h = (S_00669EEE_m80 *)arg0;
-            func_00666EF2(local_80h->f16, local_80h->f0E, (S_00428FFC_mC *)*(int *)((char *)local_8i + 40), local_28o);
-            local_40p = local_28o->f10;
-            func_00666E54(local_80h->f04, local_80h->f05, local_80h->f06, local_4i, (S_00666E54_18 *)(int)local_24l);
-            if (!D_00D80CC0) {
-                func_00668EBE(local_24l[0], (S_00668EBE_C *)&D_00D80C78, (S_00668EBE_10 *)D_00D80C68, (S_00668EBE_14 *)D_00D80C98, local_80h->f0C, local_80h->f0D, local_80h->f14, local_80h->f15, local_80h->f1C, local_80h->f1D, (int)local_40p, (S_00428FFC_mC *)*(int *)((char *)local_8i + 40));
+            theTexturedTriangle = (PsxTexturedQuadBytes *)packet;
+            SplitTexturePageWords(*(u16 *)&theTexturedTriangle->texturePage, theTexturedTriangle->palette, *(int *)((char *)spriteSetAt + 40), pageWords);
+            paletteNumber = pageWords->paletteNumber;
+            PsxColourToBgra(theTexturedTriangle->red, theTexturedTriangle->green, theTexturedTriangle->blue, alpha, (BgraColour *)ownColour);
+            if (!primitiveOnScreen) {
+                AddProjectedTexturedTriangle(ownColour[0], (ClipPoint *)&gteClipX0, (ClipPoint *)gteClip1, (ClipPoint *)gteClip2, theTexturedTriangle->u0, theTexturedTriangle->v0, theTexturedTriangle->u1, theTexturedTriangle->v1, theTexturedTriangle->u2, theTexturedTriangle->v2, paletteNumber, (DrawingList *)*(int *)((char *)spriteSetAt + 40));
             } else {
-                func_00669374(local_24l[0], (float)local_80h->f08, (float)local_80h->f0A, (float)local_80h->f10, (float)local_80h->f12, (float)local_80h->f18, (float)local_80h->f1A, local_80h->f0C, local_80h->f0D, local_80h->f14, local_80h->f15, local_80h->f1C, local_80h->f1D, (int)local_40p, local_34n, local_2Cb, (S_00428FFC_mC *)*(int *)((char *)local_8i + 40));
+                AddTexturedScreenTriangle(ownColour[0], (float)theTexturedTriangle->x0, (float)theTexturedTriangle->y0, (float)theTexturedTriangle->x1, (float)theTexturedTriangle->y1, (float)theTexturedTriangle->x2, (float)theTexturedTriangle->y2, theTexturedTriangle->u0, theTexturedTriangle->v0, theTexturedTriangle->u1, theTexturedTriangle->v1, theTexturedTriangle->u2, theTexturedTriangle->v2, paletteNumber, depthHeld, curRhw, (DrawingList *)*(int *)((char *)spriteSetAt + 40));
             }
             break;
         case 11:
-            local_84f = (S_00669EEE_m84 *)arg0;
-            func_00666EF2(local_84f->f16, local_84f->f0E, (S_00428FFC_mC *)*(int *)((char *)local_8i + 44), local_28o);
-            local_40p = local_28o->f10;
-            func_00666E54(local_84f->f04, local_84f->f05, local_84f->f06, local_4i, (S_00666E54_18 *)(int)local_24l);
-            if (!D_00D80CC0) {
-                func_0066910F(local_24l[0], (S_0066910F_C *)&D_00D80C78, (S_0066910F_10 *)D_00D80C68, (S_0066910F_14 *)D_00D80C98, (S_0066910F_18 *)D_00D80C88, local_84f->f0C, local_84f->f0D, local_84f->f14, local_84f->f15, local_84f->f1C, local_84f->f1D, local_84f->f24, local_84f->f25, (int)local_40p, (S_00428FFC_mC *)*(int *)((char *)local_8i + 44));
+            texturedQuad = (PsxTexturedQuadBytes *)packet;
+            SplitTexturePageWords(*(u16 *)&texturedQuad->texturePage, texturedQuad->palette, *(int *)((char *)spriteSetAt + 44), pageWords);
+            paletteNumber = pageWords->paletteNumber;
+            PsxColourToBgra(texturedQuad->red, texturedQuad->green, texturedQuad->blue, alpha, (BgraColour *)ownColour);
+            if (!primitiveOnScreen) {
+                AddProjectedTexturedQuad(ownColour[0], (ClipPoint *)&gteClipX0, (ClipPoint *)gteClip1, (ClipPoint *)gteClip2, (ClipPoint *)gteClip3, texturedQuad->u0, texturedQuad->v0, texturedQuad->u1, texturedQuad->v1, texturedQuad->u2, texturedQuad->v2, texturedQuad->u3, texturedQuad->v3, paletteNumber, (DrawingList *)*(int *)((char *)spriteSetAt + 44));
             } else {
-                func_006694A7(local_24l[0], (float)local_84f->f08, (float)local_84f->f0A, (float)local_84f->f10, (float)local_84f->f12, (float)local_84f->f18, (float)local_84f->f1A, (float)local_84f->f20, (float)local_84f->f22, local_84f->f0C, local_84f->f0D, local_84f->f14, local_84f->f15, local_84f->f1C, local_84f->f1D, local_84f->f24, local_84f->f25, (int)local_40p, local_34n, local_2Cb, (S_00428FFC_mC *)*(int *)((char *)local_8i + 44));
+                AddFlatTexturedQuad(ownColour[0], (float)texturedQuad->x0, (float)texturedQuad->y0, (float)texturedQuad->x1, (float)texturedQuad->y1, (float)texturedQuad->x2, (float)texturedQuad->y2, (float)texturedQuad->x3, (float)texturedQuad->y3, texturedQuad->u0, texturedQuad->v0, texturedQuad->u1, texturedQuad->v1, texturedQuad->u2, texturedQuad->v2, texturedQuad->u3, texturedQuad->v3, paletteNumber, depthHeld, curRhw, (DrawingList *)*(int *)((char *)spriteSetAt + 44));
             }
             break;
         case 13:
-            local_88f = (S_00669EEE_m88 *)arg0;
-            func_00666EF2(local_88f->f1A, local_88f->f0E, local_8i->f30, local_28o);
-            local_40p = local_28o->f10;
-            func_00666E54(local_88f->f04, local_88f->f05, local_88f->f06, local_4i, (S_00666E54_18 *)(int)local_3Cd);
-            func_00666E54(local_88f->f10, local_88f->f11, local_88f->f12, local_4i, (S_00666E54_18 *)(int)local_30n);
-            func_00666E54(local_88f->f1C, local_88f->f1D, local_88f->f1E, local_4i, (S_00666E54_18 *)(int)local_4C);
-            if (!D_00D80CC0) {
-                func_00669630(local_3Cd[0], local_30n[0], local_4C[0], (S_00669630_14 *)&D_00D80C78, (S_00669630_18 *)D_00D80C68, (S_00669630_1C *)D_00D80C98, local_88f->f0C, local_88f->f0D, local_88f->f18, local_88f->f19, local_88f->f24, local_88f->f25, (int)local_40p, local_8i->f30);
+            oneShadedTexturedTriangle = (PsxShadedTexturedQuad *)packet;
+            SplitTexturePageWords(oneShadedTexturedTriangle->texturePage, oneShadedTexturedTriangle->palette, (int)spriteSetAt->shadedTexturedTriangles, pageWords);
+            paletteNumber = pageWords->paletteNumber;
+            PsxColourToBgra(oneShadedTexturedTriangle->red0, oneShadedTexturedTriangle->green0, oneShadedTexturedTriangle->blue0, alpha, (BgraColour *)thisColour0);
+            PsxColourToBgra(oneShadedTexturedTriangle->red1, oneShadedTexturedTriangle->green1, oneShadedTexturedTriangle->blue1, alpha, (BgraColour *)colour1);
+            PsxColourToBgra(oneShadedTexturedTriangle->red2, oneShadedTexturedTriangle->green2, oneShadedTexturedTriangle->blue2, alpha, (BgraColour *)colour2);
+            if (!primitiveOnScreen) {
+                AddProjectedShadedTexturedTriangle(thisColour0[0], colour1[0], colour2[0], (ClipPoint *)&gteClipX0, (ClipPoint *)gteClip1, (ClipPoint *)gteClip2, oneShadedTexturedTriangle->u0, oneShadedTexturedTriangle->v0, oneShadedTexturedTriangle->u1, oneShadedTexturedTriangle->v1, oneShadedTexturedTriangle->u2, oneShadedTexturedTriangle->v2, paletteNumber, spriteSetAt->shadedTexturedTriangles);
             } else {
-                func_00669A6D(local_3Cd[0], local_30n[0], local_4C[0], (float)local_88f->f08, (float)local_88f->f0A, (float)local_88f->f14, (float)local_88f->f16, (float)local_88f->f20, (float)local_88f->f22, local_88f->f0C, local_88f->f0D, local_88f->f18, local_88f->f19, local_88f->f24, local_88f->f25, (int)local_40p, local_34n, local_2Cb, local_8i->f30);
+                AddShadedTexturedScreenTriangle(thisColour0[0], colour1[0], colour2[0], (float)oneShadedTexturedTriangle->x0, (float)oneShadedTexturedTriangle->y0, (float)oneShadedTexturedTriangle->x1, (float)oneShadedTexturedTriangle->y1, (float)oneShadedTexturedTriangle->x2, (float)oneShadedTexturedTriangle->y2, oneShadedTexturedTriangle->u0, oneShadedTexturedTriangle->v0, oneShadedTexturedTriangle->u1, oneShadedTexturedTriangle->v1, oneShadedTexturedTriangle->u2, oneShadedTexturedTriangle->v2, paletteNumber, depthHeld, curRhw, spriteSetAt->shadedTexturedTriangles);
             }
             break;
         case 15:
-            local_8Cl = (S_00669EEE_m8C *)arg0;
-            func_00666EF2(local_8Cl->f1A, local_8Cl->f0E, local_8i->f34, local_28o);
-            local_40p = local_28o->f10;
-            func_00666E54(local_8Cl->f04, local_8Cl->f05, local_8Cl->f06, local_4i, (S_00666E54_18 *)(int)local_3Cd);
-            func_00666E54(local_8Cl->f10, local_8Cl->f11, local_8Cl->f12, local_4i, (S_00666E54_18 *)(int)local_30n);
-            func_00666E54(local_8Cl->f1C, local_8Cl->f1D, local_8Cl->f1E, local_4i, (S_00666E54_18 *)(int)local_4C);
-            func_00666E54(local_8Cl->f28, local_8Cl->f29, local_8Cl->f2A, local_4i, (S_00666E54_18 *)(int)local_48b);
-            if (!D_00D80CC0) {
-                func_00669808(local_3Cd[0], local_30n[0], local_4C[0], local_48b[0], (S_00669808_18 *)&D_00D80C78, (S_00669808_1C *)D_00D80C68, (S_00669808_20 *)D_00D80C98, (S_00669808_24 *)D_00D80C88, local_8Cl->f0C, local_8Cl->f0D, local_8Cl->f18, local_8Cl->f19, local_8Cl->f24, local_8Cl->f25, local_8Cl->f30, local_8Cl->f31, (int)local_40p, local_8i->f34);
+            shadedTexturedQuadKept = (PsxShadedTexturedQuad *)packet;
+            SplitTexturePageWords(shadedTexturedQuadKept->texturePage, shadedTexturedQuadKept->palette, (int)spriteSetAt->shadedTexturedQuads, pageWords);
+            paletteNumber = pageWords->paletteNumber;
+            PsxColourToBgra(shadedTexturedQuadKept->red0, shadedTexturedQuadKept->green0, shadedTexturedQuadKept->blue0, alpha, (BgraColour *)thisColour0);
+            PsxColourToBgra(shadedTexturedQuadKept->red1, shadedTexturedQuadKept->green1, shadedTexturedQuadKept->blue1, alpha, (BgraColour *)colour1);
+            PsxColourToBgra(shadedTexturedQuadKept->red2, shadedTexturedQuadKept->green2, shadedTexturedQuadKept->blue2, alpha, (BgraColour *)colour2);
+            PsxColourToBgra(shadedTexturedQuadKept->red3, shadedTexturedQuadKept->green3, shadedTexturedQuadKept->blue3, alpha, (BgraColour *)colour3);
+            if (!primitiveOnScreen) {
+                AddProjectedShadedTexturedQuad(thisColour0[0], colour1[0], colour2[0], colour3[0], (ClipPoint *)&gteClipX0, (ClipPoint *)gteClip1, (ClipPoint *)gteClip2, (ClipPoint *)gteClip3, shadedTexturedQuadKept->u0, shadedTexturedQuadKept->v0, shadedTexturedQuadKept->u1, shadedTexturedQuadKept->v1, shadedTexturedQuadKept->u2, shadedTexturedQuadKept->v2, shadedTexturedQuadKept->u3, shadedTexturedQuadKept->v3, paletteNumber, spriteSetAt->shadedTexturedQuads);
             } else {
-                func_00669BA0(local_3Cd[0], local_30n[0], local_4C[0], local_48b[0], (float)local_8Cl->f08, (float)local_8Cl->f0A, (float)local_8Cl->f14, (float)local_8Cl->f16, (float)local_8Cl->f20, (float)local_8Cl->f22, (float)local_8Cl->f2C, (float)local_8Cl->f2E, local_8Cl->f0C, local_8Cl->f0D, local_8Cl->f18, local_8Cl->f19, local_8Cl->f24, local_8Cl->f25, local_8Cl->f30, local_8Cl->f31, (int)local_40p, local_34n, local_2Cb, local_8i->f34);
+                AddShadedTexturedScreenQuad(thisColour0[0], colour1[0], colour2[0], colour3[0], (float)shadedTexturedQuadKept->x0, (float)shadedTexturedQuadKept->y0, (float)shadedTexturedQuadKept->x1, (float)shadedTexturedQuadKept->y1, (float)shadedTexturedQuadKept->x2, (float)shadedTexturedQuadKept->y2, (float)shadedTexturedQuadKept->x3, (float)shadedTexturedQuadKept->y3, shadedTexturedQuadKept->u0, shadedTexturedQuadKept->v0, shadedTexturedQuadKept->u1, shadedTexturedQuadKept->v1, shadedTexturedQuadKept->u2, shadedTexturedQuadKept->v2, shadedTexturedQuadKept->u3, shadedTexturedQuadKept->v3, paletteNumber, depthHeld, curRhw, spriteSetAt->shadedTexturedQuads);
             }
             break;
         case 25:
-            local_90i = (S_00669EEE_m90 *)arg0;
-            func_00666EF2(D_00D80B00, local_90i->f0E, (S_00428FFC_mC *)*(int *)((char *)local_8i + 44), local_28o);
-            local_40p = local_28o->f10;
-            func_00666E54(local_90i->f04, local_90i->f05, local_90i->f06, local_4i, (S_00666E54_18 *)(int)local_24l);
-            if (!D_00D80CC0) {
+            texturedRect = (PsxTexturedQuadBytes *)packet;
+            SplitTexturePageWords(primitivePageWord, texturedRect->palette, *(int *)((char *)spriteSetAt + 44), pageWords);
+            paletteNumber = pageWords->paletteNumber;
+            PsxColourToBgra(texturedRect->red, texturedRect->green, texturedRect->blue, alpha, (BgraColour *)ownColour);
+            if (!primitiveOnScreen) {
             } else {
-                func_00669D29(local_90i->f08, local_90i->f0A, local_90i->f10, local_90i->f12, local_90i->f0C, local_90i->f0D, local_34n, local_2Cb, local_24l[0], (int)local_40p, (S_00428FFC_mC *)*(int *)((char *)local_8i + 44));
+                AddFlatTexturedRect(texturedRect->x0, texturedRect->y0, texturedRect->x1, texturedRect->y1, texturedRect->u0, texturedRect->v0, depthHeld, curRhw, ownColour[0], paletteNumber, (DrawingList *)*(int *)((char *)spriteSetAt + 44));
             }
             break;
         case 29:
-            local_94h = (S_00669EEE_m94 *)arg0;
-            func_00666EF2(D_00D80B00, local_94h->f0E, (S_00428FFC_mC *)*(int *)((char *)local_8i + 44), local_28o);
-            local_40p = local_28o->f10;
-            func_00666E54(local_94h->f04, local_94h->f05, local_94h->f06, local_4i, (S_00666E54_18 *)(int)local_24l);
-            if (!D_00D80CC0) {
+            square8 = (PsxTexturedQuadBytes *)packet;
+            SplitTexturePageWords(primitivePageWord, square8->palette, *(int *)((char *)spriteSetAt + 44), pageWords);
+            paletteNumber = pageWords->paletteNumber;
+            PsxColourToBgra(square8->red, square8->green, square8->blue, alpha, (BgraColour *)ownColour);
+            if (!primitiveOnScreen) {
             } else {
-                func_00669D29(local_94h->f08, local_94h->f0A, 8, 8, local_94h->f0C, local_94h->f0D, local_34n, local_2Cb, local_24l[0], (int)local_40p, (S_00428FFC_mC *)*(int *)((char *)local_8i + 44));
+                AddFlatTexturedRect(square8->x0, square8->y0, 8, 8, square8->u0, square8->v0, depthHeld, curRhw, ownColour[0], paletteNumber, (DrawingList *)*(int *)((char *)spriteSetAt + 44));
             }
             break;
         case 31:
-            local_98h = (S_00669EEE_m98 *)arg0;
-            func_00666EF2(D_00D80B00, local_98h->f0E, (S_00428FFC_mC *)*(int *)((char *)local_8i + 44), local_28o);
-            local_40p = local_28o->f10;
-            func_00666E54(local_98h->f04, local_98h->f05, local_98h->f06, local_4i, (S_00666E54_18 *)(int)local_24l);
-            if (!D_00D80CC0) {
+            square16Kept = (PsxTexturedQuadBytes *)packet;
+            SplitTexturePageWords(primitivePageWord, square16Kept->palette, *(int *)((char *)spriteSetAt + 44), pageWords);
+            paletteNumber = pageWords->paletteNumber;
+            PsxColourToBgra(square16Kept->red, square16Kept->green, square16Kept->blue, alpha, (BgraColour *)ownColour);
+            if (!primitiveOnScreen) {
             } else {
-                func_00669D29(local_98h->f08, local_98h->f0A, 16, 16, local_98h->f0C, local_98h->f0D, local_34n, local_2Cb, local_24l[0], (int)local_40p, (S_00428FFC_mC *)*(int *)((char *)local_8i + 44));
+                AddFlatTexturedRect(square16Kept->x0, square16Kept->y0, 16, 16, square16Kept->u0, square16Kept->v0, depthHeld, curRhw, ownColour[0], paletteNumber, (DrawingList *)*(int *)((char *)spriteSetAt + 44));
             }
         }
     }
-    D_00D80CC0 = 0;
-    D_009029CC = 1;
-    D_00D80CD8 = 0;
-    D_00D80CDC = 0;
+    primitiveOnScreen = 0;
+    primitiveBlendMode = 1;
+    primitiveUsesExtra = 0;
+    primitiveUsesNoDepth = 0;
 }
 
-/* @draft 0x0066B7BB ff7 func_0066B7BB */
-void func_0066B7BB(S_0066B7BB_8 *arg0)
+/* WHAT IT DOES: Frees one set of sprites for PSX primitives.
+ * HOW: Frees the six sprites without a texture and the set; those with a texture belong to
+ *      others.
+ * Entry: spriteSet the set or 0.
+ * Exit: nothing. */
+/* @implements 0x0066B7BB ff7 FreePrimitiveSpriteSet */
+void FreePrimitiveSpriteSet(FreedPrimitiveSpriteSet *spriteSet)
 {
-    if (arg0) {
-        func_00670996(arg0->f00);
-        func_00670996(arg0->f0C);
-        func_00670996(arg0->f18);
-        func_00670996(arg0->f1C);
-        func_00670996(arg0->f20);
-        func_00670996(arg0->f24);
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\psxgraph.cpp", 0x775);
+    if (spriteSet) {
+        FreeSprite(spriteSet->flatLines);
+        FreeSprite(spriteSet->shadedLines);
+        FreeSprite(spriteSet->flatTriangles);
+        FreeSprite(spriteSet->flatSquares);
+        FreeSprite(spriteSet->shadedTriangles);
+        FreeSprite(spriteSet->shadedSquares);
+        FreeMemory((int)spriteSet, "C:\\lib\\src\\graphics\\psxgraph.cpp", 0x775);
     }
 }
 
-/* @draft 0x0066B835 ff7 func_0066B835 */
-S_00428FFC_mC *func_0066B835(int arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Makes one set of sprites for PSX primitives.
+ * HOW: Six sprites without a texture, all clipped and on the screen: lines with one colour and
+ *      with a colour for each end (kinds 18 and 19), triangles and squares with one colour (0
+ *      and 8) and with a colour for each corner (2 and 10). They hold lists of instances. The
+ *      places for sprites with a texture stay empty.
+ * Entry: blendMode the blend mode of all; frameCounter where the rounds are counted; kit the
+ *        sprite kit.
+ * Exit: the set, or 0 without memory. */
+/* @implements 0x0066B835 ff7 CreatePrimitiveSpriteSet */
+NewPrimitiveSpriteSet *CreatePrimitiveSpriteSet(int blendMode, int frameCounterArg, SoftwareRenderer *kit)
 {
-    S_00673C7E_8 *local_80h;
-    int local_7Cg;
-    S_00428FFC_mC *local_78o;
-    int local_74l[29];
+    GraphicsLoadOptions *loadOptions;
+    int shapeKind;
+    NewPrimitiveSpriteSet *theSpriteSet;
+    int optionStore[29];
 
-    local_80h = (S_00673C7E_8 *)(int)local_74l;
-    func_00673D06(arg0, local_80h);
-    local_80h->f10 = (S_00428FFC_mC *)1;
-    local_80h->f18 = arg1;
-    local_80h->f2C = 2;
-    local_78o = func_0065FA29(1, 56, "C:\\lib\\src\\graphics\\psxgraph.cpp", 0x788);
-    if (local_78o) {
-        local_7Cg = 18;
-        *(int *)local_78o = (int)func_00670A6F(1, local_7Cg, local_80h, 0, arg2);
-        local_7Cg = 19;
-        *(int *)((char *)local_78o + 12) = (int)func_00670A6F(1, local_7Cg, local_80h, 0, arg2);
-        local_7Cg = 0;
-        *(int *)((char *)local_78o + 24) = (int)func_00670A6F(1, local_7Cg, local_80h, 0, arg2);
-        local_7Cg = 8;
-        *(int *)((char *)local_78o + 28) = (int)func_00670A6F(1, local_7Cg, local_80h, 0, arg2);
-        local_7Cg = 2;
-        local_78o->f20 = func_00670A6F(1, local_7Cg, local_80h, 0, arg2);
-        local_7Cg = 10;
-        *(int *)((char *)local_78o + 36) = (int)func_00670A6F(1, local_7Cg, local_80h, 0, arg2);
+    loadOptions = (GraphicsLoadOptions *)optionStore;
+    InitBlendLoadOptions(blendMode, loadOptions);
+    loadOptions->textureKind = 1;
+    loadOptions->frameCounter = frameCounterArg;
+    loadOptions->stateFlags = 2;
+    theSpriteSet = (NewPrimitiveSpriteSet *)AllocateClearedMemory(1, 56, "C:\\lib\\src\\graphics\\psxgraph.cpp", 0x788);
+    if (theSpriteSet) {
+        shapeKind = 18;
+        *(int *)theSpriteSet = (int)CreateSprite(1, shapeKind, loadOptions, 0, kit);
+        shapeKind = 19;
+        *(int *)((char *)theSpriteSet + 12) = (int)CreateSprite(1, shapeKind, loadOptions, 0, kit);
+        shapeKind = 0;
+        *(int *)((char *)theSpriteSet + 24) = (int)CreateSprite(1, shapeKind, loadOptions, 0, kit);
+        shapeKind = 8;
+        *(int *)((char *)theSpriteSet + 28) = (int)CreateSprite(1, shapeKind, loadOptions, 0, kit);
+        shapeKind = 2;
+        theSpriteSet->shadedTriangles = (int)CreateSprite(1, shapeKind, loadOptions, 0, kit);
+        shapeKind = 10;
+        *(int *)((char *)theSpriteSet + 36) = (int)CreateSprite(1, shapeKind, loadOptions, 0, kit);
     }
-    return local_78o;
+    return theSpriteSet;
 }
 
-/* @draft 0x0066B978 ff7 func_0066B978 */
-void func_0066B978(void)
+/* WHAT IT DOES: Frees the sprites that PSX primitives are added to.
+ * HOW: Frees the five sets by blend mode, the extra set and the one without depth, then the
+ *      list, whose address is cleared.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0066B978 ff7 FreePrimitiveSprites */
+void FreePrimitiveSprites(void)
 {
-    int local_4i;
+    int blendMode;
 
-    if (D_00D80CA8) {
-        for (local_4i = 0; local_4i < 5; local_4i++) {
-            func_0066B7BB((S_0066B7BB_8 *)*(int *)((char *)D_00D80CA8 + local_4i * 4));
+    if (primitiveSpriteSets) {
+        for (blendMode = 0; blendMode < 5; blendMode++) {
+            FreePrimitiveSpriteSet((FreedPrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + blendMode * 4));
         }
-        func_0066B7BB((S_0066B7BB_8 *)*(int *)((char *)D_00D80CA8 + 20));
-        func_0066B7BB((S_0066B7BB_8 *)*(int *)((char *)D_00D80CA8 + 24));
-        func_0065F610((int)D_00D80CA8, "C:\\lib\\src\\graphics\\psxgraph.cpp", 0x7b1);
-        D_00D80CA8 = 0;
+        FreePrimitiveSpriteSet((FreedPrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + 20));
+        FreePrimitiveSpriteSet((FreedPrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + 24));
+        FreeMemory(primitiveSpriteSets, "C:\\lib\\src\\graphics\\psxgraph.cpp", 0x7b1);
+        primitiveSpriteSets = 0;
     }
 }
 
-/* @draft 0x0066B9FE ff7 func_0066B9FE */
-int func_0066B9FE(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Makes the sprites that PSX primitives are added to, one set for each blend
+ *      mode.
+ * HOW: Old ones are freed first. Sets are made for the modes 0, 1 and 4 only, 4 being the solid
+ *      one. The extra set blends like 0, and its triangles and squares get the draw flag
+ *      0x4000. The last set is solid and is drawn without looking at the depth.
+ * Entry: frameCounter where the rounds are counted; kit the sprite kit.
+ * Exit: 1, or 0 without memory. */
+/* @implements 0x0066B9FE ff7 CreatePrimitiveSprites */
+int CreatePrimitiveSprites(int frameCounter, int kit)
 {
-    int local_10i;
-    S_00428FFC_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int drawFlag;
+    int extraSet;
+    int i;
+    int done;
 
-    local_4i = 0;
-    if (D_00D80CA8) {
-        func_0066B978();
+    done = 0;
+    if (primitiveSpriteSets) {
+        FreePrimitiveSprites();
     }
-    D_00D80CA8 = func_0065FA29(1, 28, "C:\\lib\\src\\graphics\\psxgraph.cpp", 0x7c2);
-    if (D_00D80CA8) {
-        for (local_8e = 0; local_8e < 5; local_8e++) {
-            switch (local_8e) {
+    primitiveSpriteSets = (int)AllocateClearedMemory(1, 28, "C:\\lib\\src\\graphics\\psxgraph.cpp", 0x7c2);
+    if (primitiveSpriteSets) {
+        for (i = 0; i < 5; i++) {
+            switch (i) {
             case 0:
-                *(int *)((char *)D_00D80CA8 + local_8e * 4) = (int)func_0066B835(local_8e, arg0, arg1);
+                *(int *)((char *)primitiveSpriteSets + i * 4) = (int)CreatePrimitiveSpriteSet(i, frameCounter, (SoftwareRenderer *)kit);
                 break;
             case 1:
-                *(int *)((char *)D_00D80CA8 + local_8e * 4) = (int)func_0066B835(local_8e, arg0, arg1);
+                *(int *)((char *)primitiveSpriteSets + i * 4) = (int)CreatePrimitiveSpriteSet(i, frameCounter, (SoftwareRenderer *)kit);
                 break;
             case 4:
-                *(int *)((char *)D_00D80CA8 + local_8e * 4) = (int)func_0066B835(local_8e, arg0, arg1);
+                *(int *)((char *)primitiveSpriteSets + i * 4) = (int)CreatePrimitiveSpriteSet(i, frameCounter, (SoftwareRenderer *)kit);
             }
         }
-        *(int *)((char *)D_00D80CA8 + 20) = (int)func_0066B835(0, arg0, arg1);
-        local_Cd = (S_00428FFC_mC *)*(int *)((char *)D_00D80CA8 + 20);
-        if (local_Cd) {
-            local_10i = 0x4000;
-            func_0066BF0E(local_10i, (S_00428FFC_mC *)*(int *)((char *)local_Cd + 24));
-            func_0066BF0E(local_10i, (S_00428FFC_mC *)*(int *)((char *)local_Cd + 28));
+        *(int *)((char *)primitiveSpriteSets + 20) = (int)CreatePrimitiveSpriteSet(0, frameCounter, (SoftwareRenderer *)kit);
+        extraSet = *(int *)((char *)primitiveSpriteSets + 20);
+        if (extraSet) {
+            drawFlag = 0x4000;
+            SetSpriteDrawFlags(drawFlag, *(int *)((char *)extraSet + 24));
+            SetSpriteDrawFlags(drawFlag, *(int *)((char *)extraSet + 28));
         }
-        *(int *)((char *)D_00D80CA8 + 24) = (int)func_0066B835(4, arg0, arg1);
-        local_4i = 1;
+        *(int *)((char *)primitiveSpriteSets + 24) = (int)CreatePrimitiveSpriteSet(4, frameCounter, (SoftwareRenderer *)kit);
+        done = 1;
     }
-    return local_4i;
+    return done;
 }
 
-/* @draft 0x0066BB63 ff7 func_0066BB63 */
-void func_0066BB63(S_0066BB63_8 *arg0)
+/* WHAT IT DOES: Draws the six sprites without a texture of one set.
+ * HOW: The leaving out of back faces is switched off while they are drawn.
+ * Entry: spriteSet the set or 0.
+ * Exit: nothing. */
+/* @implements 0x0066BB63 ff7 DrawPrimitiveSpriteSet */
+void DrawPrimitiveSpriteSet(DrawnPrimitiveSpriteSet *spriteSet)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    if (arg0) {
-        local_4i = func_00675C8B();
-        func_0066070A(14, 1, local_4i);
-        func_0066E00A(arg0->f00, local_4i);
-        func_0066E00A(arg0->f0C, local_4i);
-        func_0066E00A(arg0->f18, local_4i);
-        func_0066E00A(arg0->f1C, local_4i);
-        func_0066E00A(arg0->f20, local_4i);
-        func_0066E00A(arg0->f24, local_4i);
-        func_0066070A(14, 0, local_4i);
+    if (spriteSet) {
+        graphics = GetGraphicsState();
+        SetRenderFeature(14, 1, graphics);
+        DrawSpriteBlocks(spriteSet->flatLines, graphics);
+        DrawSpriteBlocks(spriteSet->shadedLines, graphics);
+        DrawSpriteBlocks(spriteSet->flatTriangles, graphics);
+        DrawSpriteBlocks(spriteSet->flatSquares, graphics);
+        DrawSpriteBlocks(spriteSet->shadedTriangles, graphics);
+        DrawSpriteBlocks(spriteSet->shadedSquares, graphics);
+        SetRenderFeature(14, 0, graphics);
     }
 }
 
-/* @draft 0x0066BC0E ff7 func_0066BC0E */
-void func_0066BC0E(int arg0)
+/* WHAT IT DOES: Draws the sprites of the PSX primitives that belong to a pass.
+ * HOW: Pass 0 draws the solid set, 1 the half blended and the added one, 2 the extra set, and 3
+ *      the last set with the test and the writing of the depth switched off.
+ * Entry: pass 0 to 3.
+ * Exit: nothing. */
+/* @implements 0x0066BC0E ff7 DrawPrimitiveSprites */
+void DrawPrimitiveSprites(int pass)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    if (D_00D80CA8) {
-        switch (arg0) {
+    if (primitiveSpriteSets) {
+        switch (pass) {
         case 0:
-            func_0066BB63((S_0066BB63_8 *)*(int *)((char *)D_00D80CA8 + 16));
+            DrawPrimitiveSpriteSet((DrawnPrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + 16));
             break;
         case 1:
-            func_0066BB63((S_0066BB63_8 *)*(int *)D_00D80CA8);
-            func_0066BB63((S_0066BB63_8 *)*(int *)((char *)D_00D80CA8 + 4));
+            DrawPrimitiveSpriteSet((DrawnPrimitiveSpriteSet *)*(int *)primitiveSpriteSets);
+            DrawPrimitiveSpriteSet((DrawnPrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + 4));
             break;
         case 2:
-            func_0066BB63((S_0066BB63_8 *)*(int *)((char *)D_00D80CA8 + 20));
+            DrawPrimitiveSpriteSet((DrawnPrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + 20));
             break;
         case 3:
-            local_4i = func_00675C8B();
-            func_0066070A(15, 0, local_4i);
-            func_0066070A(16, 0, local_4i);
-            func_0066BB63((S_0066BB63_8 *)*(int *)((char *)D_00D80CA8 + 24));
-            func_0066070A(15, 1, local_4i);
-            func_0066070A(16, 1, local_4i);
+            graphics = GetGraphicsState();
+            SetRenderFeature(15, 0, graphics);
+            SetRenderFeature(16, 0, graphics);
+            DrawPrimitiveSpriteSet((DrawnPrimitiveSpriteSet *)*(int *)((char *)primitiveSpriteSets + 24));
+            SetRenderFeature(15, 1, graphics);
+            SetRenderFeature(16, 1, graphics);
         }
     }
 }
 
-/* WHAT IT DOES: mixes a color with the far color.
- * HOW: Both colors are made floats, func_0068D79D mixes them by the share arg1 and the three
- *      results are stored with the first and the third exchanged.
- * Entry: arg0 the color, arg1 the share of the far color, 4096 for all of it. arg2 the place for
- *      the result.
- * Exit: the three bytes at arg2 are the mixed color. */
-/* @implements 0x0066BCF7 ff7 func_0066BCF7 */
-void func_0066BCF7(S_0066BCF7_8 *arg0, int arg1, P_00A76A28 *arg2)
+/* WHAT IT DOES: Mixes a colour with the far colour.
+ * HOW: Both colours are made floats, MixColours mixes them by the share and the three results
+ *      are stored with the first and the third exchanged. The alpha of both is 255.
+ * Entry: colour the colour; share the share of the far colour, 4096 for all of it; target the
+ *        place for the result.
+ * Exit: the three bytes of the target are the mixed colour. */
+/* @implements 0x0066BCF7 ff7 PsxDpqColour */
+void PsxDpqColour(ColourBytes *colour, int share, ColourBytes *target)
 {
-    int local_30k;
-    float local_2Ck;
-    float local_28i;
-    float local_24g;
-    int local_20d;
-    float local_1Ch;
-    float local_18c;
-    float local_14p;
-    int local_10a;
-    float local_Cj;
-    u8 local_8h[4];
-    u8 local_4i[4];
+    int farColourKept;
+    float farBlue;
+    float farGreen;
+    float farRedNow;
+    int farAlphaWord;
+    float myNearBlue;
+    float nearGreen;
+    float nearRed;
+    int thisNearAlpha;
+    float farShare;
+    u8 thisMixed[4];
+    u8 oneFarBytes[4];
 
-    if (arg1 >= 0x1000) {
-        local_Cj = 1.0f;
+    if (share >= 0x1000) {
+        farShare = 1.0f;
     } else {
-        local_Cj = (float)arg1 / 4096.0f;
+        farShare = (float)share / 4096.0f;
     }
-    local_1Ch = (float)arg0->f02;
-    local_18c = (float)arg0->f01;
-    local_14p = (float)arg0->f00;
-    local_10a = 0x437f0000;
-    local_30k = func_00660ADA();
-    *(int *)local_4i = local_30k;
-    local_2Ck = (float)local_4i[0];
-    local_28i = (float)local_4i[1];
-    local_24g = (float)local_4i[2];
-    local_20d = 0x437f0000;
-    ((int (*)(float, int, int, int, int))func_0068D79D)(1.0f - local_Cj, *(int *)&local_Cj, (int)&local_2Ck, (int)&local_1Ch, (int)local_8h);
-    arg2->f00 = local_8h[2];
-    arg2->f01 = local_8h[1];
-    arg2->f02 = local_8h[0];
+    myNearBlue = (float)colour->blue;
+    nearGreen = (float)colour->green;
+    nearRed = (float)colour->red;
+    thisNearAlpha = 0x437f0000;
+    farColourKept = PsxGetFarColour();
+    *(int *)oneFarBytes = farColourKept;
+    farBlue = (float)oneFarBytes[0];
+    farGreen = (float)oneFarBytes[1];
+    farRedNow = (float)oneFarBytes[2];
+    farAlphaWord = 0x437f0000;
+    ((int (*)(float, int, int, int, int))MixColours)(1.0f - farShare, *(int *)&farShare, (int)&farBlue, (int)&myNearBlue, (int)thisMixed);
+    target->red = thisMixed[2];
+    target->green = thisMixed[1];
+    target->blue = thisMixed[0];
 }
 
-/* @draft 0x0066BDE1 ff7 func_0066BDE1 */
-void func_0066BDE1(S_0066BCF7_8 *arg0, S_0066BCF7_8 *arg1, S_0066BCF7_8 *arg2, int arg3, P_00A76A28 *arg4, P_00A76A28 *arg5, P_00A76A28 *arg6)
+/* WHAT IT DOES: Mixes three colours with the far colour.
+ * HOW: Calls PsxDpqColour for each with the same share.
+ * Entry: colour0 to colour2 the colours; share the share of the far colour, 4096 for all of it;
+ *        target0 to target2 take the results.
+ * Exit: nothing. */
+/* @implements 0x0066BDE1 ff7 PsxDpqColour3 */
+void PsxDpqColour3(ColourBytes *colour0, ColourBytes *colour1, ColourBytes *colour2, int share, ColourBytes *target0, ColourBytes *target1, ColourBytes *target2)
 {
-    func_0066BCF7(arg0, arg3, arg4);
-    func_0066BCF7(arg1, arg3, arg5);
-    func_0066BCF7(arg2, arg3, arg6);
+    PsxDpqColour(colour0, share, target0);
+    PsxDpqColour(colour1, share, target1);
+    PsxDpqColour(colour2, share, target2);
 }
 
-/* @draft 0x0066BE22 ff7 func_0066BE22 */
-void func_0066BE22(int arg0)
+/* WHAT IT DOES: Switches the drawing of PSX primitives on or off.
+ * HOW: Stores the switch that DrawPsxPrimitive looks at.
+ * Entry: drawingOn 1 or 0.
+ * Exit: nothing. */
+/* @implements 0x0066BE22 ff7 SetPrimitiveDrawing */
+void SetPrimitiveDrawing(int drawingOn)
 {
-    D_009029D0 = arg0;
+    primitiveDrawingOn = drawingOn;
 }
 
-/* @draft 0x0066BE2F ff7 func_0066BE2F */
-int func_0066BE2F(void)
+/* WHAT IT DOES: Says whether PSX primitives are drawn.
+ * HOW: Reads the switch.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x0066BE2F ff7 IsPrimitiveDrawingOn */
+int IsPrimitiveDrawingOn(void)
 {
-    return D_009029D0;
+    return primitiveDrawingOn;
 }

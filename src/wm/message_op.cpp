@@ -1,89 +1,130 @@
 #include "game.h"
 
-/* @draft 0x00755000 ff7 func_00755000 */
-void func_00755000(P_00CB0C98 *arg0)
+/* WHAT IT DOES: Resets the message windows of the world map.
+ * HOW: Uses the window variables of the field: the texts take the place of the field's script
+ *      section, with the list of the texts 8 bytes behind its start. The world map owns the
+ *      windows as entity 255.
+ * Entry: the message file.
+ * Exit: nothing. */
+/* @implements 0x00755000 ff7 StartWorldMessages */
+void StartWorldMessages(FieldSection *messageFile)
 {
-    D_00CB2010[0] = 255;
-    D_00CB2014 = 255;
-    D_00CB0C98 = arg0;
-    *(s16 *)((char *)D_00CB0C98 + 4) = 8;
-    func_0075EE2A();
-    D_00CB1088 = (P_00CB1088 *)&D_00CB2438;
+    windowOwner[0] = 255;
+    currentEntity = 255;
+    fieldScript = messageFile;
+    *(s16 *)((char *)fieldScript + 4) = 8;
+    ResetWorldWindows();
+    fieldState = (FieldState *)&fieldStateBuffer;
 }
 
-/* @draft 0x00755036 ff7 func_00755036 */
-void func_00755036(u8 arg0)
+/* WHAT IT DOES: Opens the message window with a text that asks nothing.
+ * HOW: Does nothing while the window is in use. Both ends of the choice are set to 0, which
+ *      stands for no choice.
+ * Entry: the number of the text.
+ * Exit: nothing. */
+/* @implements 0x00755036 ff7 ShowWorldMessage */
+void ShowWorldMessage(u8 textNumber)
 {
-    if (!D_00CF0C68[0].f2C) {
-        D_00E276E8 = 0;
-        D_00E276F0 = D_00E276E8;
-        func_0075F200(0, arg0);
+    if (!fieldWindows[0].state) {
+        worldChoiceLast = 0;
+        worldChoiceFirst = worldChoiceLast;
+        RunWorldWindow(0, textNumber);
     }
 }
 
-/* @draft 0x0075506B ff7 func_0075506B */
-void func_0075506B(s16 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Opens the message window with a text that has a choice.
+ * HOW: Does nothing while the window is in use.
+ * Entry: the number of the text and the first and last line that can be chosen.
+ * Exit: nothing. */
+/* @implements 0x0075506B ff7 AskWorldChoice */
+void AskWorldChoice(s16 textNumber, s16 firstLine, s16 lastLine)
 {
-    if (!D_00CF0C68[0].f2C) {
-        D_00E276F0 = arg1;
-        D_00E276E8 = arg2;
-        func_0075F551(0, arg0, D_00E276F0, D_00E276E8, &D_00E276EC);
+    if (!fieldWindows[0].state) {
+        worldChoiceFirst = firstLine;
+        worldChoiceLast = lastLine;
+        RunWorldChoiceWindow(0, textNumber, worldChoiceFirst, worldChoiceLast, &worldChoiceLine);
     }
 }
 
-/* @draft 0x007550B1 ff7 func_007550B1 */
-int func_007550B1(void)
+/* WHAT IT DOES: Tells whether the message window is in use.
+ * HOW: Its state is 0 when it is closed.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x007550B1 ff7 IsWorldMessageOpen */
+int IsWorldMessageOpen(void)
 {
-    return D_00CF0C68[0].f2C ? 1 : 0;
+    return fieldWindows[0].state ? 1 : 0;
 }
 
-/* @draft 0x007550C3 ff7 func_007550C3 */
-int func_007550C3(void)
+/* WHAT IT DOES: Starts to close the message window and tells whether it is still in use.
+ * HOW: Does not start again when the window closes already.
+ * Entry: nothing.
+ * Exit: 1 while the window is in use, else 0. */
+/* @implements 0x007550C3 ff7 CloseWorldMessage */
+int CloseWorldMessage(void)
 {
-    if (D_00CF0C68[0].f2C && D_00CF0C68[0].f2C != 7) {
-        func_0075EFED(0);
+    if (fieldWindows[0].state && fieldWindows[0].state != 7) {
+        AskWorldWindowToClose(0);
     }
-    return D_00CF0C68[0].f2C ? 1 : 0;
+    return fieldWindows[0].state ? 1 : 0;
 }
 
-/* @draft 0x007550F6 ff7 func_007550F6 */
-void func_007550F6(void)
+/* WHAT IT DOES: Moves the message window of the world map on by one frame.
+ * HOW: Copies the buttons into the state of the field, which the window routines read, and
+ *      works out the newly pressed ones. The buttons after the player's own settings are the
+ *      same ones here. Then runs the window with or without a choice.
+ * Entry: nothing.
+ * Exit: worldMessageDrawn is set when the window is in use. */
+/* @implements 0x007550F6 ff7 UpdateWorldMessages */
+void UpdateWorldMessages(void)
 {
-    int local_8a;
-    int local_4i;
+    int isClosed;
+    int buttons;
 
-    if (D_00CF0C68[0].f2C) {
-        local_4i = func_0070E879();
-        D_00CB1088->f70 = local_4i & ~D_00CB1088->f68;
-        D_00CB1088->f68 = local_4i;
-        local_4i = func_0070E879();
-        D_00CB1088->f80 = local_4i & ~D_00CB1088->f78;
-        D_00CB1088->f78 = local_4i;
-        if (!D_00E276F0 && !D_00E276E8) {
-            local_8a = func_0075F200(0, 0);
+    if (fieldWindows[0].state) {
+        buttons = GetButtonsHeld();
+        fieldState->keysPressed = buttons & ~fieldState->keysHeld;
+        fieldState->keysHeld = buttons;
+        buttons = GetButtonsHeld();
+        fieldState->mappedKeysPressed = buttons & ~fieldState->mappedKeysHeld;
+        fieldState->mappedKeysHeld = buttons;
+        if (!worldChoiceFirst && !worldChoiceLast) {
+            isClosed = RunWorldWindow(0, 0);
         } else {
-            local_8a = func_0075F551(0, 0, D_00E276F0, D_00E276E8, &D_00E276EC);
+            isClosed = RunWorldChoiceWindow(0, 0, worldChoiceFirst, worldChoiceLast, &worldChoiceLine);
         }
-        D_00E276F4 = 1;
+        worldMessageDrawn = 1;
     }
 }
 
-/* @draft 0x007551BE ff7 func_007551BE */
-s16 func_007551BE(void)
+/* WHAT IT DOES: Gives the line that was chosen in the last message.
+ * HOW: The answer is only there when the window is closed.
+ * Entry: nothing.
+ * Exit: the line, or -1 while the window is in use. */
+/* @implements 0x007551BE ff7 GetWorldChoice */
+s16 GetWorldChoice(void)
 {
-    return !D_00CF0C68[0].f2C ? D_00E276EC : -1;
+    return !fieldWindows[0].state ? worldChoiceLine : -1;
 }
 
-/* @draft 0x007551E8 ff7 func_007551E8 */
-void func_007551E8(S_007551E8_8 *arg0)
+/* WHAT IT DOES: Sets place and size of the message window.
+ * HOW: Hands the four numbers on; the window routine keeps it inside the picture.
+ * Entry: left edge, upper edge, width and height in one record, or 0.
+ * Exit: nothing. */
+/* @implements 0x007551E8 ff7 SetWorldMessageFrame */
+void SetWorldMessageFrame(PsxShortVector *frame)
 {
-    if (arg0) {
-        func_0075F0F8(0, arg0->f00, arg0->f02, arg0->f04, arg0->f06);
+    if (frame) {
+        SetWorldWindowFrame(0, frame->x, frame->y, frame->z, frame->height);
     }
 }
 
-/* @draft 0x0075521C ff7 func_0075521C */
-void func_0075521C(int arg0, int arg1)
+/* WHAT IT DOES: Sets the look of the message window and whether the player can close it.
+ * HOW: Hands both on to the window routine.
+ * Entry: the style and the lock flags.
+ * Exit: nothing. */
+/* @implements 0x0075521C ff7 SetWorldMessageStyle */
+void SetWorldMessageStyle(int style, int lockFlags)
 {
-    func_0075F073(0, arg0, arg1);
+    SetWorldWindowStyle(0, style, lockFlags);
 }

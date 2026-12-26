@@ -1,118 +1,147 @@
 #include "game.h"
 
-/* @draft 0x005FA1F0 ff7 func_005FA1F0 */
-void func_005FA1F0(S_00673C7E_8 *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Loads the models of the units: a list of poses for each of the 29 kinds.
+ * HOW: With the archive in use, the names are first changed to those in the archive. The models
+ *      are loaded 16 times as large. Each kind has a request with the number of its models and
+ *      their names.
+ * Entry: the options for loading and the graphics record.
+ * Exit: nothing; the 29 lists are filled. */
+/* @implements 0x005FA1F0 ff7 LoadFortModels */
+void LoadFortModels(GraphicsLoadOptions *loadOptions, GraphicsState *graphics)
 {
-    int unused_98n;
-    int local_94d;
-    int local_90b;
-    int local_8C;
-    int local_88o;
-    u16 local_84m;
-    int unused_80a[32];
+    int ownUnused;
+    int modelRequest;
+    int theRequestOption;
+    int requestCountHere;
+    int requestNames;
+    u16 index;
+    int unused[32];
 
-    if (D_008F7A40) {
-        func_005FA319();
-        arg0->f44 = 1;
-        arg0->f48 = 6;
-        arg0->f4C = 0;
+    if (condorUsesArchive) {
+        NameFortModels();
+        loadOptions->fromArchive = 1;
+        loadOptions->archiveNumber = 6;
+        loadOptions->nameRoutine = 0;
     }
-    for (local_84m = 0; local_84m < 29; local_84m++) {
-        D_00CB07D8[local_84m].f00 = D_008F7B80[local_84m].f00;
-        func_00674229((S_00428FFC_mC *)(int)&local_94d);
-        local_8C = D_00CB07D8[local_84m].f00;
-        local_94d = 0;
-        local_88o = local_84m * 124 + (int)&D_008F7B80[0].f04;
-        local_90b = 1;
-        arg0->f38 = 16.0f;
-        D_00CB07D8[local_84m].f04 = (int)func_0067435E((S_0067435E_8 *)(int)&local_94d, arg0, arg1);
+    for (index = 0; index < 29; index++) {
+        fortModels[index].modelCount = fortModelNames[index].modelCount;
+        InitModelListRequest((ModelListRequest *)&modelRequest);
+        requestCountHere = fortModels[index].modelCount;
+        modelRequest = 0;
+        requestNames = index * 124 + (int)&fortModelNames[0].firstName;
+        theRequestOption = 1;
+        loadOptions->scale = 16.0f;
+        fortModels[index].models = (ModelList *)LoadModelList((ModelListRequest *)&modelRequest, loadOptions, graphics);
     }
 }
 
-/* @draft 0x005FA319 ff7 func_005FA319 */
+/* WHAT IT DOES: Replaces the names of the models of the units by those they have in the
+ *      archive.
+ * HOW: In the archive the models are numbered through all kinds; each gets a name of two
+ *      letters with the ending .rsd. The new name is written over the old path.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FA319 ff7 NameFortModels */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_005FA319(void)
+void NameFortModels(void)
 {
-    int local_50h;
-    int local_4Cf;
-    int local_48b;
-    int local_44m[16];
-    int local_4i;
+    int curModelIndex;
+    int kind;
+    int modelNumber;
+    int modelName[16];
+    int total;
 
-    local_48b = 0;
-    for (local_4Cf = 0; local_4Cf < 29; local_4Cf++) {
-        local_4i = D_008F7B80[local_4Cf].f00;
-        for (local_50h = 0; local_50h < local_4i; local_50h++) {
-            func_005FA3E2(local_48b, (int)local_44m);
-            strcat((char *)(int)local_44m, ".rsd");
-            strcpy((char *)*(int *)((char *)D_008F7B80 + local_4Cf * 124 + local_50h * 4 + 4), (char *)(int)local_44m);
-            local_48b++;
+    modelNumber = 0;
+    for (kind = 0; kind < 29; kind++) {
+        total = fortModelNames[kind].modelCount;
+        for (curModelIndex = 0; curModelIndex < total; curModelIndex++) {
+            MakeFortModelName(modelNumber, (int)modelName);
+            strcat((char *)modelName, (const char *)".rsd");
+            strcpy((char *)*(int *)((char *)fortModelNames + kind * 124 + curModelIndex * 4 + 4), (const char *)modelName);
+            modelNumber++;
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005FA3E2 ff7 func_005FA3E2 */
+/* WHAT IT DOES: Makes the name of two letters that belongs to the number of a model.
+ * HOW: Counts AA, AB up to AZ, then BA and so on.
+ * Entry: the number and the place for the name.
+ * Exit: nothing; the name is written. */
+/* @implements 0x005FA3E2 ff7 MakeFortModelName */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_005FA3E2(int arg0, int arg1)
+void MakeFortModelName(int modelNumber, int nameOut)
 {
-    u8 local_4i[4];
+    u8 letters[4];
 
-    local_4i[0] = arg0 / 26 + 65;
-    local_4i[1] = arg0 - arg0 / 26 * 26 + 65;
-    local_4i[2] = 0;
-    strcpy((char *)arg1, (char *)(int)local_4i);
+    letters[0] = modelNumber / 26 + 65;
+    letters[1] = modelNumber - modelNumber / 26 * 26 + 65;
+    letters[2] = 0;
+    strcpy((char *)nameOut, (const char *)letters);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005FA43F ff7 func_005FA43F */
-void func_005FA43F(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Frees the models of the units.
+ * HOW: Frees the 29 lists.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005FA43F ff7 FreeFortModels */
+void FreeFortModels(GraphicsState *graphics)
 {
-    u16 local_4i;
+    u16 kind;
 
-    for (local_4i = 0; local_4i < 29; local_4i++) {
-        func_0067426F((S_0067426F_8 *)D_00CB07D8[local_4i].f04, arg0);
+    for (kind = 0; kind < 29; kind++) {
+        FreeModelList(fortModels[kind].models, graphics);
     }
 }
 
-/* @draft 0x005FA489 ff7 func_005FA489 */
-void func_005FA489(S_0040AA70_m8 *arg0, S_00601957_m4 *arg1, S_005D2B8F_C *arg2, int arg3, int arg4)
+/* WHAT IT DOES: Draws the model of a unit, red while it dies.
+ * HOW: Turns the matrix into floats and draws the pose of the unit from the list of its kind.
+ *      Tint 1 is a steady dark red, which stays in the model; with a higher tint the red
+ *      follows the time the unit still fades and the old colours are put back after drawing.
+ *      Blended units are drawn in the second pass; with the software driver the blend mode 1 is
+ *      forced for that time.
+ * Entry: the graphics record, the unit, its matrix, whether it is blended, and the tint: 0 for
+ *        none.
+ * Exit: nothing. */
+/* @implements 0x005FA489 ff7 DrawFortUnit */
+void DrawFortUnit(GraphicsState *graphics, FortUnit *unit, PsxMatrix *unitMatrix, int isBlended, int tintKind)
 {
-    int local_48f[16];
-    S_00428FFC_mC *local_8;
-    u8 local_4i[4];
+    int worldMatrix[16];
+    ModelList *models;
+    u8 tintColour[4];
 
-    if (arg4 == 1) {
-        local_4i[2] = 128;
-        local_4i[1] = 0;
-        local_4i[0] = 0;
-        local_4i[3] = 255;
+    if (tintKind == 1) {
+        tintColour[2] = 128;
+        tintColour[1] = 0;
+        tintColour[0] = 0;
+        tintColour[3] = 255;
     } else {
-        local_4i[2] = arg1->f05 * 2;
-        local_4i[1] = 0;
-        local_4i[0] = 0;
-        local_4i[3] = 255;
+        tintColour[2] = unit->fadeTime * 2;
+        tintColour[1] = 0;
+        tintColour[0] = 0;
+        tintColour[3] = 255;
     }
-    func_00660CBB(arg2, (S_00660CBB_C *)(int)local_48f);
-    local_8 = (S_00428FFC_mC *)D_00CB07D8[arg1->f06].f04;
-    func_0067476F((int)local_48f, (S_0067476F_C *)local_8, arg0);
-    if (arg3) {
-        func_00660965(1, arg0);
-        if (D_00C51FE0) {
-            func_006607EE(1, arg0);
-            func_006668CF(1, arg0);
+    PsxMatrixToFloat(unitMatrix, (Matrix4 *)worldMatrix);
+    models = fortModels[unit->kind].models;
+    SetModelListMatrix((int)worldMatrix, models, graphics);
+    if (isBlended) {
+        StartDrawPass(1, graphics);
+        if (condorDriverKind) {
+            UseBlendState(1, graphics);
+            ForceBlendState(1, graphics);
         }
     } else {
-        func_00660965(0, arg0);
+        StartDrawPass(0, graphics);
     }
-    if (arg4) {
-        func_006741FD((S_00428FFC_mC *)*(int *)local_4i, (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_8 + 4) + arg1->f2B * 4));
+    if (tintKind) {
+        SetModelColour(*(int *)tintColour, *(int *)((char *)*(int *)((char *)models + 4) + unit->pose * 4));
     }
-    func_0068B135((S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_8 + 4) + arg1->f2B * 4), arg0);
-    if (arg4 > 1) {
-        func_00674215((S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_8 + 4) + arg1->f2B * 4));
+    DrawModelPolygonSet(*(int *)((char *)*(int *)((char *)models + 4) + unit->pose * 4), graphics);
+    if (tintKind > 1) {
+        RestoreModelColours(*(int *)((char *)*(int *)((char *)models + 4) + unit->pose * 4));
     }
-    if (arg3 && D_00C51FE0) {
-        func_00666903(arg0);
+    if (isBlended && condorDriverKind) {
+        StopForcedBlendState(graphics);
     }
 }

@@ -1,236 +1,273 @@
 #include "game.h"
 
-/* @draft 0x0056A770 ff7 func_0056A770 */
-void func_0056A770(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill Matra Magic, unless they are loaded
+ *      already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      blue/matra and asks for 2 drawings; matraMagicDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; matraMagicDrawings holds the set. */
+/* @implements 0x0056A770 ff7 LoadMatraMagicDrawings */
+void LoadMatraMagicDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B94F1C) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_0089EF78;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("blue/matra", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B94F1C, local_18e);
+    if (battleResources && !matraMagicDrawings) {
+        fileCount = 2;
+        theFileList = matraMagicFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("blue/matra", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&matraMagicDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x0056A800 ff7 func_0056A800 */
-void func_0056A800(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill Matra Magic.
+ * HOW: Loads the drawings first, then starts the tasks.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x0056A800 ff7 StartMatraMagicEffect */
+void StartMatraMagicEffect(int targets, int attacker)
 {
-    func_0056A770();
-    func_0056A81A(arg0, arg1);
+    LoadMatraMagicDrawings();
+    BeginMatraMagic(targets, attacker);
 }
 
-/* @draft 0x0056A81A ff7 func_0056A81A */
-void func_0056A81A(int arg0, int arg1)
+/* WHAT IT DOES: Notes the targets of Matra Magic, frees all missiles, starts the first task and
+ *      plays the sound.
+ * HOW: The effect has packet buffers of its own, and its first task changes them each frame.
+ *      The front vector is turned by the direction of the attacker in its table itself, so it
+ *      is turned again each time; it is not used after that.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x0056A81A ff7 BeginMatraMagic */
+void BeginMatraMagic(int targets, int attacker)
 {
-    int local_30i[8];
-    int local_10d;
-    int local_Cf;
-    s16 local_8f[2];
-    s16 local_4i;
+    int turnMatrix[8];
+    int found;
+    int index;
+    s16 rotation[2];
+    s16 angleZ;
 
-    D_00B6F6A8 = (int *)(func_005BEBC0((int)func_0056A96A) * 32 + (int)&D_00BECDC8[0].f00);
-    for (local_Cf = 0; local_Cf < 28; local_Cf++) {
-        D_00B936D8[local_Cf].f00 = -1;
+    matraMagicPacketTask = (int *)(StartEffectTask((int)SwapMatraMagicPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    for (index = 0; index < 28; index++) {
+        matraMagicMissiles[index].state = -1;
     }
-    local_Cf = 0;
-    for (local_10d = 0; local_Cf < 10; local_Cf++) {
-        if (arg0 & 1 << local_Cf) {
-            D_00B94EA0[local_10d].f00 = local_Cf;
-            local_10d++;
+    index = 0;
+    for (found = 0; index < 10; index++) {
+        if (targets & 1 << index) {
+            matraMagicTargets[found].actor = index;
+            found++;
         }
     }
-    D_00B94E98 = local_10d;
-    D_00B94F18 = arg1;
-    D_00B936B4 = 0;
-    D_00B936BC = 0x400;
-    D_00B936C0 = 0;
-    D_00B936C4 = 0;
-    D_00B94E7C = 1;
-    local_8f[0] = 0;
-    local_8f[1] = D_00BD2828[arg1].f160;
-    local_4i = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_8f, (S_00663133_8 *)(int)local_30i);
-    func_00661763((S_005D2B8F_C *)(int)local_30i, (P_00A21A58 *)D_0089EFB0, (S_00661763_10 *)D_0089EFB0);
-    func_005BEBC0((int)func_0056A9AB);
-    func_005BFF63(40, func_005C00A2(arg0), 130);
+    matraMagicTargetCount = found;
+    matraMagicAttacker = attacker;
+    matraMagicEndTimer = 0;
+    matraMagicMissileScale = 0x400;
+    matraMagicSpareA = 0;
+    matraMagicSpareB = 0;
+    matraMagicLaunchStep = 1;
+    rotation[0] = 0;
+    rotation[1] = battleActorStates[attacker].turnY;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)rotation, (PsxTurnMatrix *)turnMatrix);
+    PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)matraMagicForward, (EffectScratchWork *)matraMagicForward);
+    StartEffectTask((int)SetUpMatraMagic);
+    PlayEffectSound(40, GetTargetsSoundPan(targets), 130);
 }
 
-/* @draft 0x0056A96A ff7 func_0056A96A */
-void func_0056A96A(void)
+/* WHAT IT DOES: Changes to the other packet buffer of Matra Magic each frame.
+ * HOW: Takes the buffer of the frame that is being filled. When it is the only effect task
+ *      left, it ends itself.
+ * Entry: matraMagicPacketTask.
+ * Exit: nothing; matraMagicPacket is set. */
+/* @implements 0x0056A96A ff7 SwapMatraMagicPacketBuffer */
+void SwapMatraMagicPacketBuffer(void)
 {
-    D_00B936B0 = (S_0044246C_m50 *)(!D_00BE3EF8 ? D_00B6F6B0 : D_00B816B0);
-    if (D_00BF756C <= 1) {
-        *D_00B6F6A8 = -1;
+    matraMagicPacket = (PsxTexturedPacket *)(!drawBufferIndex ? matraMagicPacketBufferA : matraMagicPacketBufferB);
+    if (effectTaskCount <= 1) {
+        *matraMagicPacketTask = -1;
     }
 }
 
-/* @draft 0x0056A9AB ff7 func_0056A9AB */
-void func_0056A9AB(void)
+/* WHAT IT DOES: Works out the places and sizes of the targets of Matra Magic and the place of
+ *      the attacker, and starts the task that launches the missiles.
+ * HOW: Ends itself at once. The size of a target is its radius and 140, at most 1266. The size
+ *      of the launch is the radius of the attacker and 500, at most 1900.
+ * Entry: matraMagicTargets and matraMagicAttacker.
+ * Exit: nothing; the launching task is started. */
+/* @implements 0x0056A9AB ff7 SetUpMatraMagic */
+void SetUpMatraMagic(void)
 {
-    S_0056A9AB_m10 *local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    ShownEffectTask *thisTask;
+    int actor;
+    int i;
+    int size;
 
-    local_10i = (S_0056A9AB_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i->f00 = 0xffff;
-    for (local_8e = 0; local_8e < D_00B94E98; local_8e++) {
-        local_Cd = D_00B94EA0[local_8e].f00;
-        func_005D2D70(local_Cd, D_00BD2828[local_Cd].f2B, (P_00BADF18 *)(local_8e * 20 + (int)D_00B94EA4));
-        local_4i = D_00BD2828[local_Cd].f12 + 140;
-        if (local_4i > 0x4f2) {
-            local_4i = 0x4f2;
+    thisTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    thisTask->state = 0xffff;
+    for (i = 0; i < matraMagicTargetCount; i++) {
+        actor = matraMagicTargets[i].actor;
+        GetActorBonePosition(actor, battleActorStates[actor].centerPart, (PointWork *)(i * 20 + (int)matraMagicTargetPlaces));
+        size = battleActorStates[actor].bodyRadius + 140;
+        if (size > 0x4f2) {
+            size = 0x4f2;
         }
-        D_00B94EA0[local_8e].f0A = local_4i;
-        D_00B94EA0[local_8e].f0C = 0;
+        matraMagicTargets[i].size = size;
+        matraMagicTargets[i].missileCount = 0;
     }
-    local_10i = (S_0056A9AB_m10 *)(func_005BEBC0((int)func_0056AB08) * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i->f14 = 0;
-    func_005D2D70(D_00B94F18, D_00BD2828[D_00B94F18].f2B, (P_00BADF18 *)&D_00B936C8);
-    D_00B936CE = D_00BD2828[D_00B94F18].f12;
-    D_00B936D0 = D_00B936CE + 500;
-    if (D_00B936D0 > 0x76c) {
-        D_00B936D0 = 0x76c;
+    thisTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)LaunchMatraMagicMissiles)];
+    thisTask->valueC = 0;
+    GetActorBonePosition(matraMagicAttacker, battleActorStates[matraMagicAttacker].centerPart, (PointWork *)&matraMagicStartX);
+    matraMagicAttackerRadius = battleActorStates[matraMagicAttacker].bodyRadius;
+    matraMagicLaunchSize = matraMagicAttackerRadius + 500;
+    if (matraMagicLaunchSize > 0x76c) {
+        matraMagicLaunchSize = 0x76c;
     }
 }
 
-/* @draft 0x0056AB08 ff7 func_0056AB08 */
-void func_0056AB08(void)
+/* WHAT IT DOES: Launches the missiles of Matra Magic, eight for each target, and shows the
+ *      hits.
+ * HOW: One missile starts each frame if the next record is free. The targets take turns in an
+ *      order that is mixed again for each round. A missile goes to a random place within the
+ *      size of the target and gets a random direction to swing, across its way. The first and
+ *      the fourth missile of a target are marked to be heard. When every target has its eight,
+ *      the hits of all are shown 15 frames later and the task ends after 20.
+ * Entry: the running task, which holds the next record.
+ * Exit: nothing. */
+/* @implements 0x0056AB08 ff7 LaunchMatraMagicMissiles */
+void LaunchMatraMagicMissiles(void)
 {
-    int local_60i[8];
-    S_0056AB08_m40 *local_40k;
-    int local_3Ck;
-    int local_38h;
-    int local_34f;
-    int local_30g;
-    int local_2Cg;
-    S_0056AB08_m28 *local_28e;
-    int local_24b;
-    int local_20c;
-    int local_1Cc;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int matrix[8];
+    ShownEffectTask *task;
+    int targetIndex;
+    int theAngle;
+    int swapped;
+    int spreadWidth;
+    int spread;
+    EffectTask *missileTask;
+    int iNow;
+    int sideX;
+    int ownSideY;
+    int ownSideZ;
+    int sideW;
+    int wayXKept;
+    int startYHere;
+    int startZ;
+    int wayWValue;
 
-    local_40k = (S_0056AB08_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (D_00B94E7C == 1) {
-            switch (D_00B94E98) {
+        if (matraMagicLaunchStep == 1) {
+            switch (matraMagicTargetCount) {
             case 0:
                 break;
             case 1:
-                D_00B94E80[0] = 0;
+                matraMagicOrder[0] = 0;
                 break;
             case 2:
-                local_24b = rand() % 2;
-                D_00B94E80[0] = local_24b;
-                D_00B94E84 = local_24b + 1 & 1;
+                iNow = rand() % 2;
+                matraMagicOrder[0] = iNow;
+                matraMagicOrderSecond = iNow + 1 & 1;
                 break;
             default:
-                for (local_24b = 0; local_24b < D_00B94E98; local_24b++) {
-                    D_00B94E80[local_24b] = local_24b;
+                for (iNow = 0; iNow < matraMagicTargetCount; iNow++) {
+                    matraMagicOrder[iNow] = iNow;
                 }
-                for (local_24b = 0; local_24b < D_00B94E98; local_24b++) {
-                    local_2Cg = D_00B94E98 - local_24b;
-                    if (local_2Cg <= 1) {
+                for (iNow = 0; iNow < matraMagicTargetCount; iNow++) {
+                    spread = matraMagicTargetCount - iNow;
+                    if (spread <= 1) {
                         break;
                     }
-                    local_30g = rand() % local_2Cg + local_24b;
-                    local_34f = D_00B94E80[local_24b];
-                    D_00B94E80[local_24b] = D_00B94E80[local_30g];
-                    D_00B94E80[local_30g] = local_34f;
+                    spreadWidth = rand() % spread + iNow;
+                    swapped = matraMagicOrder[iNow];
+                    matraMagicOrder[iNow] = matraMagicOrder[spreadWidth];
+                    matraMagicOrder[spreadWidth] = swapped;
                 }
             }
-            D_00B94E7C = 0;
-            D_00B94E78 = D_00B94E7C;
+            matraMagicLaunchStep = 0;
+            matraMagicOrderPlace = matraMagicLaunchStep;
         }
-        if (!D_00B94E7C && D_00B936D8[local_40k->f14].f00 == -1) {
-            local_34f = local_40k->f14;
-            local_40k->f14++;
-            if (local_40k->f14 >= 28) {
-                local_40k->f14 = 0;
+        if (!matraMagicLaunchStep && matraMagicMissiles[task->valueC].state == -1) {
+            swapped = task->valueC;
+            task->valueC++;
+            if (task->valueC >= 28) {
+                task->valueC = 0;
             }
-            local_28e = (S_0056AB08_m28 *)(func_005BEBC0((int)func_0056B0EC) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28e->f04 = local_34f;
-            local_3Ck = D_00B94E80[D_00B94E78];
-            D_00B94EA0[local_3Ck].f0C++;
-            local_2Cg = D_00B94EA0[local_3Ck].f0A;
-            local_30g = local_2Cg * 2;
-            local_38h = local_2Cg >> 1;
-            local_38h *= local_38h;
-            if (D_00B94EA0[local_3Ck].f0C == 1 || D_00B94EA0[local_3Ck].f0C == 4) {
-                local_28e->f06 = 1;
+            missileTask = &effectTasks[StartEffectTask((int)FlyMatraMagicMissile)];
+            missileTask->x = swapped;
+            targetIndex = matraMagicOrder[matraMagicOrderPlace];
+            matraMagicTargets[targetIndex].missileCount++;
+            spread = matraMagicTargets[targetIndex].size;
+            spreadWidth = spread * 2;
+            theAngle = spread >> 1;
+            theAngle *= theAngle;
+            if (matraMagicTargets[targetIndex].missileCount == 1 || matraMagicTargets[targetIndex].missileCount == 4) {
+                missileTask->y = 1;
             } else {
-                local_28e->f06 = 0;
+                missileTask->y = 0;
             }
-            D_00B936D8[local_34f].f00 = 0;
-            *(Block8 *)((char *)D_00B936FC + local_34f * 216) = *(Block8 *)&D_00B936C8;
-            *(Block8 *)((char *)D_00B9370C + local_34f * 216) = *(Block8 *)((char *)D_00B94EA4 + local_3Ck * 20);
-            *(Block8 *)((char *)D_00B936D8 + local_34f * 216 + 44) = *(Block8 *)((char *)D_00B9370C + local_34f * 216);
-            D_00B936D8[local_34f].f2C += rand() % local_30g - local_2Cg;
-            D_00B936D8[local_34f].f2E += rand() % local_30g - local_2Cg;
-            D_00B936D8[local_34f].f30 += rand() % local_30g - local_2Cg;
-            D_00B936D8[local_34f].f32 = local_2Cg;
-            D_00B936D8[local_34f].f6C = local_38h;
-            D_00B936D8[local_34f].f70 = 0;
-            D_00B936D8[local_34f].f74 = 0;
-            local_38h = rand() % 0x1000;
-            local_10o = D_00B936D8[local_34f].f2C - D_00B936C8;
-            local_Ck = D_00B936D8[local_34f].f2E - D_00B936CA;
-            local_8i = D_00B936D8[local_34f].f30 - D_00B936CC;
-            local_20c = -local_Ck - local_8i;
-            local_1Cc = local_10o - local_8i;
-            local_18a = local_10o + local_Ck;
-            func_00663370((P_00A21A58 *)(int)&local_10o, (P_00A21A58 *)(int)&local_10o);
-            func_00663370((P_00A21A58 *)(int)&local_20c, (P_00A21A58 *)(int)&local_20c);
-            func_005D3261(local_38h, (S_005D3261_C *)(int)local_60i, (S_005D3261_10 *)(int)&local_10o);
-            func_00661763((S_005D2B8F_C *)(int)local_60i, (P_00A21A58 *)(int)&local_20c, (S_00661763_10 *)(int)&local_20c);
-            *(Block16 *)((char *)D_00B93714 + local_34f * 216) = *(Block16 *)&local_10o;
-            *(Block16 *)((char *)D_00B93724 + local_34f * 216) = *(Block16 *)&local_20c;
-            for (local_38h = 0; local_38h < 6; local_38h++) {
-                *(s16 *)((char *)D_00B936D8 + local_34f * 216 + local_38h * 8 + 126) = 0;
+            matraMagicMissiles[swapped].state = 0;
+            *(Block8 *)((char *)matraMagicMissilePlaces + swapped * 216) = *(Block8 *)&matraMagicStartX;
+            *(Block8 *)((char *)matraMagicMissileEnds + swapped * 216) = *(Block8 *)((char *)matraMagicTargetPlaces + targetIndex * 20);
+            *(Block8 *)((char *)matraMagicMissiles + swapped * 216 + 44) = *(Block8 *)((char *)matraMagicMissileEnds + swapped * 216);
+            matraMagicMissiles[swapped].goalX += rand() % spreadWidth - spread;
+            matraMagicMissiles[swapped].goalY += rand() % spreadWidth - spread;
+            matraMagicMissiles[swapped].goalZ += rand() % spreadWidth - spread;
+            matraMagicMissiles[swapped].goalSize = spread;
+            matraMagicMissiles[swapped].hitDistance = theAngle;
+            matraMagicMissiles[swapped].trailNext = 0;
+            matraMagicMissiles[swapped].trailOldest = 0;
+            theAngle = rand() % 0x1000;
+            wayXKept = matraMagicMissiles[swapped].goalX - matraMagicStartX;
+            startYHere = matraMagicMissiles[swapped].goalY - matraMagicStartY;
+            startZ = matraMagicMissiles[swapped].goalZ - matraMagicStartZ;
+            sideX = -startYHere - startZ;
+            ownSideY = wayXKept - startZ;
+            ownSideZ = wayXKept + startYHere;
+            PsxVectorNormal((EffectScratchWork *)&wayXKept, (EffectScratchWork *)&wayXKept);
+            PsxVectorNormal((EffectScratchWork *)&sideX, (EffectScratchWork *)&sideX);
+            BuildAxisAngleMatrix(theAngle, (PsxMatrix *)matrix, (EffectScratchWork *)&wayXKept);
+            PsxApplyMatrixLV((PsxMatrix *)matrix, (EffectScratchWork *)&sideX, (EffectScratchWork *)&sideX);
+            *(Block16 *)((char *)matraMagicMissileStartWays + swapped * 216) = *(Block16 *)&wayXKept;
+            *(Block16 *)((char *)matraMagicMissileSides + swapped * 216) = *(Block16 *)&sideX;
+            for (theAngle = 0; theAngle < 6; theAngle++) {
+                *(s16 *)((char *)matraMagicMissiles + swapped * 216 + theAngle * 8 + 126) = 0;
             }
-            D_00B94E78++;
-            if (D_00B94E78 >= D_00B94E98) {
-                local_24b = 0;
-                for (local_2Cg = 0; local_24b < D_00B94E98; local_24b++) {
-                    if (D_00B94EA0[local_24b].f0C >= 8) {
-                        local_2Cg++;
+            matraMagicOrderPlace++;
+            if (matraMagicOrderPlace >= matraMagicTargetCount) {
+                iNow = 0;
+                for (spread = 0; iNow < matraMagicTargetCount; iNow++) {
+                    if (matraMagicTargets[iNow].missileCount >= 8) {
+                        spread++;
                     }
                 }
-                if (local_2Cg >= D_00B94E98) {
-                    D_00B94E7C = 2;
+                if (spread >= matraMagicTargetCount) {
+                    matraMagicLaunchStep = 2;
                 } else {
-                    D_00B94E7C = 1;
+                    matraMagicLaunchStep = 1;
                 }
             }
         }
-        if (D_00B94E7C == 2) {
-            if (D_00B936B4 == 15) {
-                for (local_24b = 0; local_24b < D_00B94E98; local_24b++) {
-                    func_005C00C8(D_00B94EA0[local_24b].f00);
+        if (matraMagicLaunchStep == 2) {
+            if (matraMagicEndTimer == 15) {
+                for (iNow = 0; iNow < matraMagicTargetCount; iNow++) {
+                    ShowTargetHit(matraMagicTargets[iNow].actor);
                 }
             }
-            D_00B936B4++;
+            matraMagicEndTimer++;
         }
-        if (D_00B936B4 >= 20) {
-            local_40k->f00 = 0xffff;
+        if (matraMagicEndTimer >= 20) {
+            task->state = 0xffff;
         }
-        local_40k->f02++;
+        task->frame++;
     }
 }
 
@@ -238,360 +275,383 @@ void func_0056AB08(void)
  * HOW: A state machine in the missile record: start, climb along a side vector, home in on the
  *      target with a sine swing, start the explosion, let the trail run out, end. The last six
  *      places are kept in a ring at +0x78 with a used mark in the fourth word, and the trail is
- *      drawn from one place to the next.
- * Entry: the task slot of the running effect (D_00BE3A68).
+ *      drawn from one place to the next. The missile itself is drawn at the newest place while
+ *      it flies. After 55 frames it ends in any case.
+ * Entry: the task slot of the running effect (currentEffectTask).
  * Exit: nothing. */
-/* @implements 0x0056B0EC ff7 func_0056B0EC */
-void func_0056B0EC(void)
+/* @implements 0x0056B0EC ff7 FlyMatraMagicMissile */
+void FlyMatraMagicMissile(void)
 {
-    int local_94h[8];
-    int local_74j;
-    S_0056B0EC_m70 *local_70j;
-    int local_6Cj;
-    int local_68h;
-    int local_64h;
-    int local_60e;
-    s16 local_5Ci;
-    int local_58f;
-    S_0056BC64_8 *local_54c;
-    S_0056B0EC_m50 *local_50d;
-    s16 local_4Cg;
-    int local_48a;
-    int unused_44m[2];
-    s16 local_3Cf[2];
-    s16 local_38;
-    s16 local_34p[2];
-    s16 local_30a;
-    int unused_2Cm[2];
-    S_0056B0EC_m24 *local_24n;
-    int unused_20i[4];
-    int local_10l;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int matrix[8];
+    int pieceCount;
+    EffectTask *blastTask;
+    int theSection;
+    int ownHasMoved;
+    int ownCorner;
+    int oldestHere;
+    s16 age;
+    int swing;
+    RibbonWork *area;
+    EffectTask *effect;
+    s16 thisState;
+    int onePoint;
+    int unusedHere[2];
+    s16 move[2];
+    s16 moveZ;
+    s16 shownPlace[2];
+    s16 thisShownZ;
+    int thisUnused[2];
+    MatraMagicMissile *curMissile;
+    int unused[4];
+    int toGoalX;
+    int toGoalYHere;
+    int toGoalZ;
+    int unusedKept;
 
-    local_50d = (S_0056B0EC_m50 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_24n = (S_0056B0EC_m24 *)(local_50d->f04 * 216 + (int)&D_00B936D8[0].f00);
-    local_54c = (S_0056BC64_8 *)func_00660AC0(0);
-    local_5Ci = local_50d->f02;
-    if (D_00DB2454) {
-        local_4Cg = 99;
+    effect = &effectTasks[currentEffectTask];
+    curMissile = &matraMagicMissiles[effect->x];
+    area = (RibbonWork *)GetScratchpad(0);
+    age = effect->frame;
+    if (battlePaused) {
+        thisState = 99;
     } else {
-        local_4Cg = local_24n->f00;
+        thisState = curMissile->state;
     }
-    local_68h = 0;
-    switch ((u32)local_4Cg) {
+    ownHasMoved = 0;
+    switch ((u32)thisState) {
     case 0:
-        local_24n->f00 = 1;
-        local_24n->f04 = D_00B936D0 / 10;
-        local_24n->f08 = D_00B936D0 + (D_00B936D0 >> 1);
+        curMissile->state = 1;
+        curMissile->speed = matraMagicLaunchSize / 10;
+        curMissile->swing = matraMagicLaunchSize + (matraMagicLaunchSize >> 1);
     case 1:
-        local_3Cf[0] = local_24n->f04 * local_24n->f4C >> 12;
-        local_3Cf[1] = local_24n->f04 * local_24n->f50 >> 12;
-        local_38 = local_24n->f04 * local_24n->f54 >> 12;
-        local_24n->f24 += local_3Cf[0];
-        local_24n->f26 += local_3Cf[1];
-        local_24n->f28 += local_38;
-        local_48a = (local_5Ci + 1) * 170;
-        local_58f = func_00661FF8(local_48a) * local_24n->f08 >> 12;
-        local_34p[0] = local_24n->f24 + (local_58f * -local_24n->f3C >> 12);
-        local_34p[1] = local_24n->f26 + (local_58f * -local_24n->f40 >> 12);
-        local_30a = local_24n->f28 + (local_58f * -local_24n->f44 >> 12);
-        local_68h = 1;
-        if (local_5Ci == 11) {
-            local_24n->f00 = 2;
+        move[0] = curMissile->speed * curMissile->sideX >> 12;
+        move[1] = curMissile->speed * curMissile->sideY >> 12;
+        moveZ = curMissile->speed * curMissile->sideZ >> 12;
+        curMissile->x += move[0];
+        curMissile->y += move[1];
+        curMissile->z += moveZ;
+        onePoint = (age + 1) * 170;
+        swing = PsxSin(onePoint) * curMissile->swing >> 12;
+        shownPlace[0] = curMissile->x + (swing * -curMissile->startWayX >> 12);
+        shownPlace[1] = curMissile->y + (swing * -curMissile->startWayY >> 12);
+        thisShownZ = curMissile->z + (swing * -curMissile->startWayZ >> 12);
+        ownHasMoved = 1;
+        if (age == 11) {
+            curMissile->state = 2;
         }
         break;
     case 2:
-        local_24n->f00 = 3;
-        local_24n->f04 = 603;
-        local_24n->f0C = rand() % 14 + 16;
-        local_24n->f10 = rand() % 12 + 12;
-        local_24n->f18 = 0;
-        local_24n->f5C = local_24n->f2C - local_24n->f24;
-        local_24n->f60 = local_24n->f2E - local_24n->f26;
-        local_24n->f64 = local_24n->f30 - local_24n->f28;
-        local_24n->f14 = func_00663370((P_00A21A58 *)((int)local_24n + 92), (P_00A21A58 *)((int)local_24n + 92));
-        local_48a = func_005D31B0((P_00A97BB4 *)((int)local_24n + 60), (P_00A97BB4 *)((int)local_24n + 92), (P_00A21A58 *)(int)&local_10l);
-        func_005D3261(local_48a, (S_005D3261_C *)(int)local_94h, (S_005D3261_10 *)(int)&local_10l);
-        func_00661763((S_005D2B8F_C *)(int)local_94h, (P_00A21A58 *)((int)local_24n + 76), (S_00661763_10 *)((int)local_24n + 76));
-        local_24n->f08 = (local_48a >> 1) + local_48a * 2;
-        local_24n->f58 = 0x1000 / (rand() % 8 + 10);
-        local_24n->f48 = local_24n->f58;
-        local_24n->f68 = rand() % 8 + 6;
+        curMissile->state = 3;
+        curMissile->speed = 603;
+        curMissile->speedChange = rand() % 14 + 16;
+        curMissile->swingChange = rand() % 12 + 12;
+        curMissile->passFrames = 0;
+        curMissile->wayX = curMissile->goalX - curMissile->x;
+        curMissile->wayY = curMissile->goalY - curMissile->y;
+        curMissile->wayZ = curMissile->goalZ - curMissile->z;
+        curMissile->lastDistance = PsxVectorNormal((EffectScratchWork *)((int)curMissile + 92), (EffectScratchWork *)((int)curMissile + 92));
+        onePoint = AngleBetweenVectors((ScaleWork *)((int)curMissile + 60), (ScaleWork *)((int)curMissile + 92), (EffectScratchWork *)&toGoalX);
+        BuildAxisAngleMatrix(onePoint, (PsxMatrix *)matrix, (EffectScratchWork *)&toGoalX);
+        PsxApplyMatrixLV((PsxMatrix *)matrix, (EffectScratchWork *)((int)curMissile + 76), (EffectScratchWork *)((int)curMissile + 76));
+        curMissile->swing = (onePoint >> 1) + onePoint * 2;
+        curMissile->swingStep = 0x1000 / (rand() % 8 + 10);
+        curMissile->swingAngle = curMissile->swingStep;
+        curMissile->swingStepChange = rand() % 8 + 6;
     case 3:
-        local_3Cf[0] = local_24n->f04 * local_24n->f5C >> 12;
-        local_3Cf[1] = local_24n->f04 * local_24n->f60 >> 12;
-        local_38 = local_24n->f04 * local_24n->f64 >> 12;
-        local_24n->f24 += local_3Cf[0];
-        local_24n->f26 += local_3Cf[1];
-        local_24n->f28 += local_38;
-        local_58f = func_00661FF8(local_24n->f48) * local_24n->f08 >> 12;
-        local_34p[0] = local_24n->f24 + (local_58f * local_24n->f4C >> 12);
-        local_34p[1] = local_24n->f26 + (local_58f * local_24n->f50 >> 12);
-        local_30a = local_24n->f28 + (local_58f * local_24n->f54 >> 12);
-        local_24n->f04 += local_24n->f0C;
-        local_24n->f08 += local_24n->f10;
-        local_24n->f48 += local_24n->f58;
-        local_24n->f58 -= local_24n->f68;
-        local_68h = 1;
-        local_10l = local_24n->f2C - local_24n->f24;
-        local_Ck = local_24n->f2E - local_24n->f26;
-        local_8i = local_24n->f30 - local_24n->f28;
-        local_48a = func_00663370((P_00A21A58 *)(int)&local_10l, (P_00A21A58 *)(int)&local_10l);
-        if (local_24n->f6C > local_48a || local_24n->f14 < local_48a) {
-            local_24n->f00 = 4;
-            *(Block8 *)((char *)local_24n + 52) = *(Block8 *)local_34p;
+        move[0] = curMissile->speed * curMissile->wayX >> 12;
+        move[1] = curMissile->speed * curMissile->wayY >> 12;
+        moveZ = curMissile->speed * curMissile->wayZ >> 12;
+        curMissile->x += move[0];
+        curMissile->y += move[1];
+        curMissile->z += moveZ;
+        swing = PsxSin(curMissile->swingAngle) * curMissile->swing >> 12;
+        shownPlace[0] = curMissile->x + (swing * curMissile->sideX >> 12);
+        shownPlace[1] = curMissile->y + (swing * curMissile->sideY >> 12);
+        thisShownZ = curMissile->z + (swing * curMissile->sideZ >> 12);
+        curMissile->speed += curMissile->speedChange;
+        curMissile->swing += curMissile->swingChange;
+        curMissile->swingAngle += curMissile->swingStep;
+        curMissile->swingStep -= curMissile->swingStepChange;
+        ownHasMoved = 1;
+        toGoalX = curMissile->goalX - curMissile->x;
+        toGoalYHere = curMissile->goalY - curMissile->y;
+        toGoalZ = curMissile->goalZ - curMissile->z;
+        onePoint = PsxVectorNormal((EffectScratchWork *)&toGoalX, (EffectScratchWork *)&toGoalX);
+        if (curMissile->hitDistance > onePoint || curMissile->lastDistance < onePoint) {
+            curMissile->state = 4;
+            *(Block8 *)((char *)curMissile + 52) = *(Block8 *)shownPlace;
         }
-        local_24n->f14 = local_48a;
+        curMissile->lastDistance = onePoint;
         break;
     case 4:
-        local_24n->f00 = 5;
-        local_24n->f04 = local_5Ci;
-        local_70j = (S_0056B0EC_m70 *)(func_005BEBC0((int)func_0056B9D2) * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_50d->f06) {
-            func_005BFF63(41, func_005C0035((P_009E5084 *)((int)local_70j + 4)), 250);
+        curMissile->state = 5;
+        curMissile->speed = age;
+        blastTask = &effectTasks[StartEffectTask((int)DrawMatraMagicBlast)];
+        if (effect->y) {
+            PlayEffectSound(41, GetSoundPan((EffectScratchVector *)((int)blastTask + 4)), 250);
         }
-        *(Block8 *)((char *)local_70j + 4) = *(Block8 *)((char *)local_24n + 52);
-        local_70j->f0C = (local_24n->f32 << 12) / 300;
+        *(Block8 *)((char *)blastTask + 4) = *(Block8 *)((char *)curMissile + 52);
+        blastTask->stepX = (curMissile->goalSize << 12) / 300;
     case 5:
-        local_58f = local_24n->f74;
-        *(s16 *)((char *)local_24n + local_58f * 8 + 126) = 0;
-        local_58f++;
-        if (local_58f >= 6) {
-            local_58f = 0;
+        swing = curMissile->trailOldest;
+        *(s16 *)((char *)curMissile + swing * 8 + 126) = 0;
+        swing++;
+        if (swing >= 6) {
+            swing = 0;
         }
-        if (local_58f == local_24n->f70) {
-            local_24n->f00 = 6;
+        if (swing == curMissile->trailNext) {
+            curMissile->state = 6;
         }
-        local_24n->f74 = local_58f;
+        curMissile->trailOldest = swing;
         break;
     case 6:
-        local_50d->f00 = 0xffff;
-        local_24n->f00 = -1;
+        effect->state = 0xffff;
+        curMissile->state = -1;
     }
-    if (local_68h) {
-        local_48a = local_24n->f70;
-        local_58f = local_24n->f74;
-        ((Block8 *)local_24n)[local_48a + 15] = *(Block8 *)local_34p;
-        *(s16 *)((char *)local_24n + local_48a * 8 + 126) = 1;
-        local_48a++;
-        if (local_48a >= 6) {
-            local_48a = 0;
+    if (ownHasMoved) {
+        onePoint = curMissile->trailNext;
+        swing = curMissile->trailOldest;
+        ((Block8 *)curMissile)[onePoint + 15] = *(Block8 *)shownPlace;
+        *(s16 *)((char *)curMissile + onePoint * 8 + 126) = 1;
+        onePoint++;
+        if (onePoint >= 6) {
+            onePoint = 0;
         }
-        if (local_48a == local_58f) {
-            *(s16 *)((char *)local_24n + local_58f * 8 + 126) = 0;
-            local_58f++;
-            if (local_58f >= 6) {
-                local_58f = 0;
+        if (onePoint == swing) {
+            *(s16 *)((char *)curMissile + swing * 8 + 126) = 0;
+            swing++;
+            if (swing >= 6) {
+                swing = 0;
             }
         }
-        local_24n->f70 = local_48a;
-        local_24n->f74 = local_58f;
+        curMissile->trailNext = onePoint;
+        curMissile->trailOldest = swing;
     }
-    local_60e = local_24n->f74;
-    *(Block8 *)((char *)local_54c + 56) = ((Block8 *)local_24n)[local_60e + 15];
-    *(Block8 *)((char *)local_54c + 48) = *(Block8 *)((char *)local_54c + 56);
-    local_54c->f30 -= 100;
-    local_54c->f32 -= 100;
-    local_54c->f34 -= 100;
-    local_54c->f68 = 0xc0c0c;
-    local_54c->f64 = 0xc0c0c;
-    func_0056BC64(local_54c, 12, 0);
-    local_6Cj = 0;
-    local_48a = local_60e;
-    for (local_74j = 0;; local_48a++, local_6Cj++) {
-        if (local_48a >= 6) {
-            local_48a = 0;
+    oldestHere = curMissile->trailOldest;
+    *(Block8 *)((char *)area + 56) = ((Block8 *)curMissile)[oldestHere + 15];
+    *(Block8 *)((char *)area + 48) = *(Block8 *)((char *)area + 56);
+    area->startX -= 100;
+    area->startY -= 100;
+    area->startZ -= 100;
+    area->sectionColour = 0xc0c0c;
+    area->oldestColour = 0xc0c0c;
+    PlaceMatraMagicTrailSection(area, 12, 0);
+    theSection = 0;
+    onePoint = oldestHere;
+    for (pieceCount = 0;; onePoint++, theSection++) {
+        if (onePoint >= 6) {
+            onePoint = 0;
         }
-        local_58f = local_48a + 1;
-        if (local_58f >= 6) {
-            local_58f = 0;
+        swing = onePoint + 1;
+        if (swing >= 6) {
+            swing = 0;
         }
-        if (!*(s16 *)((char *)local_24n + local_58f * 8 + 126)) {
+        if (!*(s16 *)((char *)curMissile + swing * 8 + 126)) {
             break;
         }
-        local_74j++;
+        pieceCount++;
     }
-    local_48a = local_60e;
-    for (local_6Cj = 1;; local_48a++, local_6Cj++) {
-        if (local_48a >= 6) {
-            local_48a = 0;
+    onePoint = oldestHere;
+    for (theSection = 1;; onePoint++, theSection++) {
+        if (onePoint >= 6) {
+            onePoint = 0;
         }
-        local_58f = local_48a + 1;
-        if (local_58f >= 6) {
-            local_58f = 0;
+        swing = onePoint + 1;
+        if (swing >= 6) {
+            swing = 0;
         }
-        if (!*(s16 *)((char *)local_24n + local_58f * 8 + 126)) {
+        if (!*(s16 *)((char *)curMissile + swing * 8 + 126)) {
             break;
         }
-        *(Block8 *)((char *)local_54c + 48) = ((Block8 *)local_24n)[local_48a + 15];
-        *(Block8 *)((char *)local_54c + 56) = ((Block8 *)local_24n)[local_58f + 15];
-        for (local_64h = 0; local_64h < 4; local_64h++) {
-            *(int *)((char *)local_54c + local_64h * 4 + 80) = *(int *)((char *)local_54c + local_64h * 4 + 64);
-            *(int *)((char *)local_54c + local_64h * 4 + 284) = *(int *)((char *)local_54c + local_64h * 4 + 252);
-            *(int *)((char *)local_54c + local_64h * 4 + 300) = *(int *)((char *)local_54c + local_64h * 4 + 268);
+        *(Block8 *)((char *)area + 48) = ((Block8 *)curMissile)[onePoint + 15];
+        *(Block8 *)((char *)area + 56) = ((Block8 *)curMissile)[swing + 15];
+        for (ownCorner = 0; ownCorner < 4; ownCorner++) {
+            *(int *)((char *)area + ownCorner * 4 + 80) = *(int *)((char *)area + ownCorner * 4 + 64);
+            *(int *)((char *)area + ownCorner * 4 + 284) = *(int *)((char *)area + ownCorner * 4 + 252);
+            *(int *)((char *)area + ownCorner * 4 + 300) = *(int *)((char *)area + ownCorner * 4 + 268);
         }
-        local_54c->f60 = local_54c->f08;
-        local_54c->f6C = local_54c->f68;
-        func_0056BC64(local_54c, 48, 0);
-        func_0056BAA1(local_54c, local_6Cj, local_74j, 0);
-        if (local_6Cj == local_74j && local_24n->f00 < 4) {
-            func_0056BF9C(local_54c);
+        area->previousDepth = area->depth;
+        area->previousColour = area->sectionColour;
+        PlaceMatraMagicTrailSection(area, 48, 0);
+        DrawMatraMagicTrailPiece(area, theSection, pieceCount, 0);
+        if (theSection == pieceCount && curMissile->state < 4) {
+            DrawMatraMagicMissile(area);
         }
     }
-    if (local_5Ci >= 55) {
-        local_50d->f00 = 0xffff;
-        local_24n->f00 = -1;
+    if (age >= 55) {
+        effect->state = 0xffff;
+        curMissile->state = -1;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    local_50d->f02++;
+    effect->frame++;
 }
 
-/* @draft 0x0056B9D2 ff7 func_0056B9D2 */
-void func_0056B9D2(void)
+/* WHAT IT DOES: Draws the explosion of one missile of Matra Magic.
+ * HOW: Plays one frame of the animation each frame and ends at frame 11.
+ * Entry: the running task, with the size.
+ * Exit: nothing; the packets are added behind matraMagicPacket. */
+/* @implements 0x0056B9D2 ff7 DrawMatraMagicBlast */
+void DrawMatraMagicBlast(void)
 {
-    S_0056B9D2_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0056B9D2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089EFDC = local_4i->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f0C, -(local_4i->f0C >> 3));
-    D_0089EFD0 = func_00688985(0, D_00B94F1C);
-    D_0089EFD4 = func_00688945(0, D_00B94F1C);
-    D_00B936B0 = func_005D1F6B((S_005D1F6B_8 *)&D_0089EFD0, D_00BD27D8 + 112, 12, D_00B936B0);
-    if (local_4i->f02 >= 11) {
-        local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    matraMagicBlastFrame = task->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepX, -(task->stepX >> 3));
+    matraMagicBlastAnimation = GetSecondOfSet(0, matraMagicDrawings);
+    matraMagicBlastTexture = GetSpriteOfSet(0, matraMagicDrawings);
+    matraMagicPacket = DrawEffectSpriteFrame((SpriteFrameRequest *)&matraMagicBlastAnimation, battleOrderingTable + 112, 12, matraMagicPacket);
+    if (task->frame >= 11) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0056BAA1 ff7 func_0056BAA1 */
-void func_0056BAA1(S_0056BC64_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws one piece of the trail of a missile between two cross sections.
+ * HOW: Four shaded half transparent quads join the corners of the two sections. The colour goes
+ *      from dark to grey towards the missile, unless the colours in the work area are to be
+ *      taken as they are.
+ * Entry: the work area, the number of the piece, the number of all pieces, and not 0 to keep
+ *        the colours.
+ * Exit: nothing; the quads are drawn. */
+/* @implements 0x0056BAA1 ff7 DrawMatraMagicTrailPiece */
+void DrawMatraMagicTrailPiece(RibbonWork *work, int section, int sectionCount, int keepColours)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    S_0056BAA1_mC *local_Cg;
-    int local_8g;
-    int local_4i;
+    int pieceDepth;
+    int nextCorner;
+    int corner;
+    PsxShadedQuad *quad;
+    int newColour;
+    int startColour;
 
-    if (arg3) {
-        local_4i = arg0->f6C;
-        local_8g = arg0->f68;
+    if (keepColours) {
+        startColour = work->previousColour;
+        newColour = work->sectionColour;
     } else {
-        func_00662E1F(96, 96, 96);
-        local_10e = 0x1000 / arg2 * arg1;
-        func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 100), local_10e, (P_00A76A28 *)((int)arg0 + 104));
-        local_4i = arg0->f68;
-        local_8g = arg0->f6C;
+        PsxSetFarColour(96, 96, 96);
+        corner = 0x1000 / sectionCount * section;
+        PsxDpqColour((ColourBytes *)((int)work + 100), corner, (ColourBytes *)((int)work + 104));
+        startColour = work->sectionColour;
+        newColour = work->previousColour;
     }
-    local_Cg = (S_0056BAA1_mC *)func_00666D07();
-    local_18 = arg0->f60 + arg0->f08 >> 1 >> 2;
-    for (local_10e = 0; local_10e < 4; local_10e++) {
-        local_14g = local_10e + 1 & 3;
-        local_Cg->f08 = *(int *)((char *)arg0 + local_10e * 4 + 64);
-        local_Cg->f10 = *(int *)((char *)arg0 + local_14g * 4 + 64);
-        local_Cg->f18 = *(int *)((char *)arg0 + local_10e * 4 + 80);
-        local_Cg->f20 = *(int *)((char *)arg0 + local_14g * 4 + 80);
-        local_Cg->f04 = local_4i;
-        local_Cg->f0C = local_4i;
-        local_Cg->f14 = local_8g;
-        local_Cg->f1C = local_8g;
-        local_Cg->f00 = local_Cg->f00 & 0xffffff | 0x8000000;
-        *(u8 *)((char *)local_Cg + 7) = 58;
-        func_00666A17(*(int *)((char *)arg0 + local_10e * 4 + 252), *(int *)((char *)arg0 + local_10e * 4 + 268), *(int *)((char *)arg0 + local_14g * 4 + 252), *(int *)((char *)arg0 + local_14g * 4 + 268), *(int *)((char *)arg0 + local_10e * 4 + 284), *(int *)((char *)arg0 + local_10e * 4 + 300), *(int *)((char *)arg0 + local_14g * 4 + 284), *(int *)((char *)arg0 + local_14g * 4 + 300));
-        func_00669EEE((S_00669EEE_m64 *)local_Cg);
+    quad = GetPrimitiveBuffer();
+    pieceDepth = work->previousDepth + work->depth >> 1 >> 2;
+    for (corner = 0; corner < 4; corner++) {
+        nextCorner = corner + 1 & 3;
+        quad->point0 = *(int *)((char *)work + corner * 4 + 64);
+        quad->point1 = *(int *)((char *)work + nextCorner * 4 + 64);
+        quad->point2 = *(int *)((char *)work + corner * 4 + 80);
+        quad->point3 = *(int *)((char *)work + nextCorner * 4 + 80);
+        quad->colour0 = startColour;
+        quad->colour1 = startColour;
+        quad->colour2 = newColour;
+        quad->colour3 = newColour;
+        quad->tag = quad->tag & 0xffffff | 0x8000000;
+        *(u8 *)((char *)quad + 7) = 58;
+        SetPrimitiveCornerDepths(*(int *)((char *)work + corner * 4 + 252), *(int *)((char *)work + corner * 4 + 268), *(int *)((char *)work + nextCorner * 4 + 252), *(int *)((char *)work + nextCorner * 4 + 268), *(int *)((char *)work + corner * 4 + 284), *(int *)((char *)work + corner * 4 + 300), *(int *)((char *)work + nextCorner * 4 + 284), *(int *)((char *)work + nextCorner * 4 + 300));
+        DrawPsxPrimitive((PsxPacket *)quad);
     }
-    D_00B936B0 = (S_0044246C_m50 *)local_Cg;
+    matraMagicPacket = (PsxTexturedPacket *)quad;
 }
 
-/* @draft 0x0056BC64 ff7 func_0056BC64 */
-void func_0056BC64(S_0056BC64_8 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Works out the four corners of the trail of a missile at one point.
+ * HOW: Turns a small square the way the trail goes, moves it to the point and projects it. For
+ *      a tip the matrix of the last section is used, moved on by a quarter of its length. Keeps
+ *      the places on the screen, the depths and the inverse of the fourth numbers.
+ * Entry: the work area, half the width of the trail, and not 0 for a tip.
+ * Exit: nothing; the section in the work area is set. */
+/* @implements 0x0056BC64 ff7 PlaceMatraMagicTrailSection */
+void PlaceMatraMagicTrailSection(RibbonWork *work, int halfWidth, int isTip)
 {
-    int local_10i;
-    int local_Cd;
-    S_005BA91C_m1C *local_8e;
-    int local_4i;
+    int ownFlags;
+    int interpolationKept;
+    ScreenPoint *screenPoint;
+    int angle;
 
-    if (arg2) {
-        local_4i = func_006631F6(arg0->fD8) >> 2;
-        arg0->f92 += local_4i * arg0->fBC >> 12;
-        arg0->f96 += local_4i * arg0->fC0 >> 12;
-        arg0->f9A += local_4i * arg0->fC4 >> 12;
+    if (isTip) {
+        angle = PsxSquareRoot0(work->missileLength) >> 2;
+        work->missilePlaceX += angle * work->alongB >> 12;
+        work->missilePlaceY += angle * work->missileAlongY >> 12;
+        work->missilePlaceZ += angle * work->missileAlongZ >> 12;
     } else {
-        arg0->fBC = arg0->f38 - arg0->f30;
-        arg0->fC0 = arg0->f3A - arg0->f32;
-        arg0->fC4 = arg0->f3C - arg0->f34;
-        arg0->fD8 = func_00663370((P_00A21A58 *)((int)arg0 + 188), (P_00A21A58 *)((int)arg0 + 188));
-        local_4i = func_005D31B0((P_00A97BB4 *)D_0089EFA0, (P_00A97BB4 *)((int)arg0 + 188), (P_00A21A58 *)((int)arg0 + 220));
-        func_005D3261(local_4i, (S_005D3261_C *)((int)arg0 + 128), (S_005D3261_10 *)((int)arg0 + 220));
-        arg0->f92 = arg0->f38;
-        arg0->f96 = arg0->f3A;
-        arg0->f9A = arg0->f3C;
+        work->alongB = work->endX - work->startX;
+        work->missileAlongY = work->endY - work->startY;
+        work->missileAlongZ = work->endZ - work->startZ;
+        work->missileLength = PsxVectorNormal((EffectScratchWork *)((int)work + 188), (EffectScratchWork *)((int)work + 188));
+        angle = AngleBetweenVectors((ScaleWork *)matraMagicTrailForward, (ScaleWork *)((int)work + 188), (EffectScratchWork *)((int)work + 220));
+        BuildAxisAngleMatrix(angle, (PsxMatrix *)((int)work + 128), (EffectScratchWork *)((int)work + 220));
+        work->missilePlaceX = work->endX;
+        work->missilePlaceY = work->endY;
+        work->missilePlaceZ = work->endZ;
     }
-    arg0->f10 = 0;
-    arg0->f12 = -arg1;
-    arg0->f14 = 0;
-    arg0->f18 = arg1;
-    arg0->f1A = 0;
-    arg0->f1C = 0;
-    arg0->f20 = 0;
-    arg0->f22 = arg1;
-    arg0->f24 = 0;
-    arg0->f28 = -arg1;
-    arg0->f2A = 0;
-    arg0->f2C = 0;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)((int)arg0 + 128), (S_00660E0B_8 *)((int)arg0 + 158));
-    func_00663133((S_00663133_8 *)((int)arg0 + 158));
-    func_006631C7((S_00660E0B_8 *)((int)arg0 + 158));
-    func_00666D40();
-    arg0->f08 = func_006679D7((P_00A2AB88 *)((int)arg0 + 16), (S_006672BF_C *)((int)arg0 + 24), (S_006672BF_10 *)((int)arg0 + 32), (S_006672BF_14 *)((int)arg0 + 40), (int *)((int)arg0 + 64), (int *)((int)arg0 + 68), (int *)((int)arg0 + 72), (int *)((int)arg0 + 76), (int)&local_Cd, (int *)(int)&local_10i);
-    local_8e = func_00666A75(0);
-    arg0->fFC = local_8e->f08;
-    arg0->f10C = local_8e->f0C;
-    local_8e = func_00666A75(1);
-    arg0->f100 = local_8e->f08;
-    arg0->f110 = local_8e->f0C;
-    local_8e = func_00666A75(2);
-    arg0->f104 = local_8e->f08;
-    arg0->f114 = local_8e->f0C;
-    local_8e = func_00666A75(3);
-    arg0->f108 = local_8e->f08;
-    arg0->f118 = local_8e->f0C;
+    work->corner0X = 0;
+    work->corner0Y = -halfWidth;
+    work->corner0Z = 0;
+    work->corner1X = halfWidth;
+    work->corner1Y = 0;
+    work->corner1Z = 0;
+    work->corner2X = 0;
+    work->corner2Y = halfWidth;
+    work->corner2Z = 0;
+    work->corner3X = -halfWidth;
+    work->corner3Y = 0;
+    work->corner3Z = 0;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)((int)work + 128), (PsxMatrixNode *)((int)work + 158));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 158));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)work + 158));
+    UpdateGteMatrices();
+    work->depth = PsxRotAverage4ToScreenAgain((QuadCorners *)((int)work + 16), (SmokeEffectTask *)((int)work + 24), (TrailEdge *)((int)work + 32), (SmokeEffectTask *)((int)work + 40), (int *)((int)work + 64), (int *)((int)work + 68), (int *)((int)work + 72), (int *)((int)work + 76), (int)&interpolationKept, &ownFlags);
+    screenPoint = GetScreenCorner(0);
+    work->cornerValueA0 = screenPoint->screenZ;
+    work->missileInverseW0 = screenPoint->inverseW;
+    screenPoint = GetScreenCorner(1);
+    work->cornerValueA1 = screenPoint->screenZ;
+    work->missileInverseW1 = screenPoint->inverseW;
+    screenPoint = GetScreenCorner(2);
+    work->cornerValueA2 = screenPoint->screenZ;
+    work->missileInverseW2 = screenPoint->inverseW;
+    screenPoint = GetScreenCorner(3);
+    work->cornerValueA3 = screenPoint->screenZ;
+    work->missileInverseW3 = screenPoint->inverseW;
 }
 
-/* @draft 0x0056BF9C ff7 func_0056BF9C */
-void func_0056BF9C(S_0056BC64_8 *arg0)
+/* WHAT IT DOES: Draws the missile itself at the end of its trail.
+ * HOW: Takes the matrix of the last section, moves it on by a quarter of its length and draws
+ *      the model at a quarter of its size.
+ * Entry: the work area.
+ * Exit: nothing; the packets are added behind matraMagicPacket. */
+/* @implements 0x0056BF9C ff7 DrawMatraMagicMissile */
+void DrawMatraMagicMissile(RibbonWork *work)
 {
-    int local_18;
-    S_005D1B14_8 *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int unused_4m;
+    int quarterLength;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_18 = func_006631F6(arg0->fD8) >> 2;
-    arg0->f92 += local_18 * arg0->fBC >> 12;
-    arg0->f96 += local_18 * arg0->fC0 >> 12;
-    arg0->f9A += local_18 * arg0->fC4 >> 12;
-    local_8g = D_00B936BC;
-    local_Cg = local_8g;
-    local_10e = local_Cg;
-    func_00662E50((S_005D2B8F_C *)((int)arg0 + 128), (P_00A97BB4 *)(int)&local_10e);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)((int)arg0 + 128), (S_00660E0B_8 *)((int)arg0 + 158));
-    func_00663133((S_00663133_8 *)((int)arg0 + 158));
-    func_006631C7((S_00660E0B_8 *)((int)arg0 + 158));
-    local_14g = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14g->f00 = func_00688905(1, D_00B94F1C);
-    local_14g->f04 = 128;
-    local_14g->f08 = 0;
-    local_14g->f0A = 0;
-    local_14g->f0C = 0;
-    local_14g->f0E = 0;
-    D_00B936B0 = func_005D1B14(local_14g, D_00BD27D8 + 112, 12, D_00B936B0);
+    quarterLength = PsxSquareRoot0(work->missileLength) >> 2;
+    work->missilePlaceX += quarterLength * work->alongB >> 12;
+    work->missilePlaceY += quarterLength * work->missileAlongY >> 12;
+    work->missilePlaceZ += quarterLength * work->missileAlongZ >> 12;
+    scaleZ = matraMagicMissileScale;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)((int)work + 128), (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)((int)work + 128), (PsxMatrixNode *)((int)work + 158));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 158));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)work + 158));
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(1, matraMagicDrawings);
+    request->flags = 128;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    matraMagicPacket = DrawEffectModel(request, battleOrderingTable + 112, 12, matraMagicPacket);
 }

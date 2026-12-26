@@ -6,384 +6,470 @@
 inline float sinf(float x) { return ((float)sin((double)x)); }
 inline float cosf(float x) { return ((float)cos((double)x)); }
 
-/* @draft 0x0065E820 ff7 func_0065E820 */
-s16 *func_0065E820(S_0065EA66_8 *arg0, S_0065F2B5_C *arg1, s16 *arg2)
+/* WHAT IT DOES: Multiplies the turns of two PSX matrices.
+ * HOW: 0x1000 stands for 1; the sums are divided by it, toward 0. The result is written while
+ *      the two are still read, so it must not lie on one of them.
+ * Entry: the left matrix, the right matrix and where the result goes.
+ * Exit: returns result; only the nine words of the turn are set. */
+/* @implements 0x0065E820 ff7 PsxMultiplyTurns */
+s16 *PsxMultiplyTurns(PsxTurnMatrix *left, PsxSecondMatrix *right, s16 *result)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int index;
+    int total;
+    int column;
+    int row;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        for (local_8e = 0; local_8e < 3; local_8e++) {
-            local_Cd = 0;
-            for (local_10i = 0; local_10i < 3; local_10i++) {
-                local_Cd += *(s16 *)((char *)arg0 + local_4i * 6 + local_10i * 2) * *(s16 *)((char *)arg1 + local_10i * 6 + local_8e * 2);
+    for (row = 0; row < 3; row++) {
+        for (column = 0; column < 3; column++) {
+            total = 0;
+            for (index = 0; index < 3; index++) {
+                total += *(s16 *)((char *)left + row * 6 + index * 2) * *(s16 *)((char *)right + index * 6 + column * 2);
             }
-            *(s16 *)((char *)arg2 + local_4i * 6 + local_8e * 2) = local_Cd / 0x1000;
+            *(s16 *)((char *)result + row * 6 + column * 2) = total / 0x1000;
         }
     }
-    return arg2;
+    return result;
 }
 
-/* @draft 0x0065E8DC ff7 func_0065E8DC */
-int func_0065E8DC(s16 *arg0, s16 *arg1, int arg2)
+/* WHAT IT DOES: Multiplies the turns of two PSX matrices; the result may take the place of one
+ *      of them.
+ * HOW: Works in memory of its own and copies all 30 bytes of a matrix at the end. The shift was
+ *      never set there, so whatever lay on the stack goes into the shift of the result.
+ * Entry: the left matrix, the right matrix and where the result goes.
+ * Exit: returns result; its shift must be set afterwards. */
+/* @implements 0x0065E8DC ff7 PsxMultiplyTurnsInPlace */
+int PsxMultiplyTurnsInPlace(s16 *left, s16 *right, int result)
 {
-    int local_30i;
-    int local_2Cg;
-    int local_28c;
-    int local_24n;
-    s16 local_20m[16];
+    int index;
+    int total;
+    int column;
+    int row;
+    s16 ownProduct[16];
 
-    for (local_24n = 0; local_24n < 3; local_24n++) {
-        for (local_28c = 0; local_28c < 3; local_28c++) {
-            local_2Cg = 0;
-            for (local_30i = 0; local_30i < 3; local_30i++) {
-                local_2Cg += *(s16 *)((char *)arg0 + local_24n * 6 + local_30i * 2) * *(s16 *)((char *)arg1 + local_30i * 6 + local_28c * 2);
+    for (row = 0; row < 3; row++) {
+        for (column = 0; column < 3; column++) {
+            total = 0;
+            for (index = 0; index < 3; index++) {
+                total += *(s16 *)((char *)left + row * 6 + index * 2) * *(s16 *)((char *)right + index * 6 + column * 2);
             }
-            *(s16 *)((char *)local_20m + local_24n * 6 + local_28c * 2) = local_2Cg / 0x1000;
+            *(s16 *)((char *)ownProduct + row * 6 + column * 2) = total / 0x1000;
         }
     }
-    *(Block30 *)arg2 = *(Block30 *)local_20m;
-    return arg2;
+    *(Block30 *)result = *(Block30 *)ownProduct;
+    return result;
 }
 
-/* @draft 0x0065E9AA ff7 func_0065E9AA */
-s16 *func_0065E9AA(s16 *arg0, s16 *arg1, s16 *arg2)
+/* WHAT IT DOES: Multiplies two PSX matrices that are both read with rows and columns changed
+ *      over.
+ * HOW: The result is the product of the second and the first, itself changed over. It must not
+ *      lie on one of them.
+ * Entry: the two matrices and where the result goes.
+ * Exit: returns result; only the nine words of the turn are set. */
+/* @implements 0x0065E9AA ff7 PsxMultiplyTurnedOver */
+s16 *PsxMultiplyTurnedOver(s16 *left, s16 *right, s16 *result)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int index;
+    int total;
+    int column;
+    int row;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        for (local_8e = 0; local_8e < 3; local_8e++) {
-            local_Cd = 0;
-            for (local_10i = 0; local_10i < 3; local_10i++) {
-                local_Cd += *(s16 *)((char *)arg0 + local_10i * 6 + local_4i * 2) * *(s16 *)((char *)arg1 + local_8e * 6 + local_10i * 2);
+    for (row = 0; row < 3; row++) {
+        for (column = 0; column < 3; column++) {
+            total = 0;
+            for (index = 0; index < 3; index++) {
+                total += *(s16 *)((char *)left + index * 6 + row * 2) * *(s16 *)((char *)right + column * 6 + index * 2);
             }
-            *(s16 *)((char *)arg2 + local_4i * 6 + local_8e * 2) = local_Cd / 0x1000;
+            *(s16 *)((char *)result + row * 6 + column * 2) = total / 0x1000;
         }
     }
-    return arg2;
+    return result;
 }
 
-/* @draft 0x0065EA66 ff7 func_0065EA66 */
-int func_0065EA66(S_0065EA66_8 *arg0, S_0065EA66_C *arg1, int arg2)
+/* WHAT IT DOES: Turns a short vector by a matrix into a long one.
+ * HOW: 0x1000 stands for 1. The result is worked out first and copied then, with a fourth word
+ *      that was never set.
+ * Entry: the matrix, the vector and where the result goes, 16 bytes.
+ * Exit: returns result. */
+/* @implements 0x0065EA66 ff7 PsxTurnShortToLong */
+int PsxTurnShortToLong(PsxTurnMatrix *matrix, PsxShortVector *vector, int result)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int turnedX;
+    int turnedY;
+    int theTurnedZ;
+    int spareWord;
 
-    local_10i = (arg0->f00 * arg1->f00 + arg0->f02 * arg1->f02 + arg0->f04 * arg1->f04) / 0x1000;
-    local_Cd = (arg0->f06 * arg1->f00 + arg0->f08 * arg1->f02 + arg0->f0A * arg1->f04) / 0x1000;
-    local_8e = (arg0->f0C * arg1->f00 + arg0->f0E * arg1->f02 + arg0->f10 * arg1->f04) / 0x1000;
-    *(Block16 *)arg2 = *(Block16 *)&local_10i;
-    return arg2;
+    turnedX = (matrix->m00 * vector->x + matrix->m01 * vector->y + matrix->m02 * vector->z) / 0x1000;
+    turnedY = (matrix->m10 * vector->x + matrix->m11 * vector->y + matrix->m12 * vector->z) / 0x1000;
+    theTurnedZ = (matrix->m20 * vector->x + matrix->m21 * vector->y + matrix->m22 * vector->z) / 0x1000;
+    *(Block16 *)result = *(Block16 *)&turnedX;
+    return result;
 }
 
-/* @draft 0x0065EB5B ff7 func_0065EB5B */
-int func_0065EB5B(S_0065EB5B_8 *arg0, S_0065EB5B_C *arg1, int arg2)
+/* WHAT IT DOES: Turns a short vector by a matrix into a short one, held within its limits.
+ * HOW: Each part is held between -0x8000 and 0x7fff. The result is copied at the end, so it may
+ *      lie on the vector itself; its fourth word was never set.
+ * Entry: the matrix, the vector and where the result goes, 8 bytes.
+ * Exit: returns result. */
+/* @implements 0x0065EB5B ff7 PsxTurnShortToShort */
+int PsxTurnShortToShort(PsxTurnMatrix *matrix, PsxShortVector *vector, int result)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    s16 local_8f[2];
-    s16 local_4i;
+    int turnedZ;
+    int turnedY;
+    int theTurnedX;
+    s16 turned[2];
+    s16 heldZ;
 
-    local_Cf = (arg0->f00 * arg1->f00 + arg0->f02 * arg1->f02 + arg0->f04 * arg1->f04) / 0x1000;
-    if (local_Cf > 0x7fff) {
-        local_8f[0] = 0x7fff;
-    } else if (local_Cf < -0x8000) {
-        local_8f[0] = 0x8000;
+    theTurnedX = (matrix->m00 * vector->x + matrix->m01 * vector->y + matrix->m02 * vector->z) / 0x1000;
+    if (theTurnedX > 0x7fff) {
+        turned[0] = 0x7fff;
+    } else if (theTurnedX < -0x8000) {
+        turned[0] = 0x8000;
     } else {
-        local_8f[0] = local_Cf;
+        turned[0] = theTurnedX;
     }
-    local_10d = (arg0->f06 * arg1->f00 + arg0->f08 * arg1->f02 + arg0->f0A * arg1->f04) / 0x1000;
-    if (local_10d > 0x7fff) {
-        local_8f[1] = 0x7fff;
-    } else if (local_10d < -0x8000) {
-        local_8f[1] = 0x8000;
+    turnedY = (matrix->m10 * vector->x + matrix->m11 * vector->y + matrix->m12 * vector->z) / 0x1000;
+    if (turnedY > 0x7fff) {
+        turned[1] = 0x7fff;
+    } else if (turnedY < -0x8000) {
+        turned[1] = 0x8000;
     } else {
-        local_8f[1] = local_10d;
+        turned[1] = turnedY;
     }
-    local_14i = (arg0->f0C * arg1->f00 + arg0->f0E * arg1->f02 + arg0->f10 * arg1->f04) / 0x1000;
-    if (local_14i > 0x7fff) {
-        local_4i = 0x7fff;
-    } else if (local_14i < -0x8000) {
-        local_4i = 0x8000;
+    turnedZ = (matrix->m20 * vector->x + matrix->m21 * vector->y + matrix->m22 * vector->z) / 0x1000;
+    if (turnedZ > 0x7fff) {
+        heldZ = 0x7fff;
+    } else if (turnedZ < -0x8000) {
+        heldZ = 0x8000;
     } else {
-        local_4i = local_14i;
+        heldZ = turnedZ;
     }
-    *(Block8 *)arg2 = *(Block8 *)local_8f;
-    return arg2;
+    *(Block8 *)result = *(Block8 *)turned;
+    return result;
 }
 
 /* WHAT IT DOES: Moves a number of 64 bits to the right.
- * HOW: For 1 to 32 places the two halves are turned in opposite ways and joined with an or; above 32 the
- *      upper half alone is moved. Hand-written assembly in the original.
- * Entry: arg0 = the lower half; arg1 = the upper half; arg2 = how many places
- * Exit: returns the result; arg0 itself for 0 places */
-/* @draft 0x0065ECC2 ff7 func_0065ECC2 */
-int func_0065ECC2(int arg0, int arg1, u32 arg2)
+ * HOW: For 1 to 32 places the two halves are turned in opposite ways and joined with an or;
+ *      above 32 the upper half alone is moved. Hand-written assembly in the original.
+ * Entry: lowHalf = the lower half; highHalf = the upper half; places = how many places
+ * Exit: returns the result; lowHalf itself for 0 places */
+/* @draft 0x0065ECC2 ff7 PsxShiftWideRight */
+int PsxShiftWideRight(int lowHalf, int highHalf, u32 places)
 {
-    int local_Cf;
-    int local_8c;
+    int leftPlaces;
+    int result;
 
-    if (!arg2) {
-        return arg0;
+    if (!places) {
+        return lowHalf;
     }
-    if (arg2 > 32) {
-        arg2 -= 32;
-        return arg1 >> arg2;
+    if (places > 32) {
+        places -= 32;
+        return highHalf >> places;
     }
-    local_Cf = 32 - arg2;
-    local_8c = ((u32)arg0 >> (local_Cf & 31) | arg0 << (-local_Cf & 31)) | (arg1 << (arg2 & 31) | (u32)arg1 >> (-(int)arg2 & 31));
-    return local_8c;
+    leftPlaces = 32 - places;
+    result = ((u32)lowHalf >> (leftPlaces & 31) | lowHalf << (-leftPlaces & 31)) | (highHalf << (places & 31) | (u32)highHalf >> (-(int)places & 31));
+    return result;
 }
 
-/* @draft 0x0065ED27 ff7 func_0065ED27 */
-S_0065ED27_10 *func_0065ED27(S_0065ED27_8 *arg0, S_0065ED27_C *arg1, S_0065ED27_10 *arg2)
+/* WHAT IT DOES: Turns a long vector by a matrix.
+ * HOW: Works in floating point, so that large numbers do not run over, and divides by 4096.
+ * Entry: the matrix, the vector and where the result goes.
+ * Exit: returns result. */
+/* @implements 0x0065ED27 ff7 PsxTurnLongVector */
+PsxTurnedVector *PsxTurnLongVector(PsxTurnedByMatrix *matrix, PsxVectorToTurn *vector, PsxTurnedVector *result)
 {
-    float local_Cb;
-    float local_8;
-    float local_4i;
+    float x;
+    float theY;
+    float vectorZ;
 
-    local_Cb = (float)arg1->f00;
-    local_8 = (float)arg1->f04;
-    local_4i = (float)arg1->f08;
-    arg2->f00 = (int)(((float)arg0->f00 * local_Cb + (float)arg0->f02 * local_8 + (float)arg0->f04 * local_4i) / 4096.0);
-    arg2->f04 = (int)(((float)arg0->f06 * local_Cb + (float)arg0->f08 * local_8 + (float)arg0->f0A * local_4i) / 4096.0);
-    arg2->f08 = (int)(((float)arg0->f0C * local_Cb + (float)arg0->f0E * local_8 + (float)arg0->f10 * local_4i) / 4096.0);
-    return arg2;
+    x = (float)vector->x;
+    theY = (float)vector->y;
+    vectorZ = (float)vector->z;
+    result->x = (int)(((float)matrix->m00 * x + (float)matrix->m01 * theY + (float)matrix->m02 * vectorZ) / 4096.0);
+    result->y = (int)(((float)matrix->m10 * x + (float)matrix->m11 * theY + (float)matrix->m12 * vectorZ) / 4096.0);
+    result->z = (int)(((float)matrix->m20 * x + (float)matrix->m21 * theY + (float)matrix->m22 * vectorZ) / 4096.0);
+    return result;
 }
 
-/* @draft 0x0065EE1B ff7 func_0065EE1B */
-S_0065EE1B_8 *func_0065EE1B(S_0065EE1B_8 *arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8, s16 arg9)
+/* WHAT IT DOES: Sets the nine words of the turn of a PSX matrix.
+ * HOW: The words come row by row.
+ * Entry: matrix, row0 a, row0 b, row0 c, row1 a, row1 b, row1 c, row2 a, row2 b, row2 c.
+ * Exit: returns the matrix. */
+/* @implements 0x0065EE1B ff7 PsxSetTurn */
+PsxTurnMatrix *PsxSetTurn(PsxTurnMatrix *matrix, s16 row0A, s16 row0B, s16 row0C, s16 row1A, s16 row1B, s16 row1C, s16 row2A, s16 row2B, s16 row2C)
 {
-    arg0->f00 = arg1;
-    arg0->f02 = arg2;
-    arg0->f04 = arg3;
-    arg0->f06 = arg4;
-    arg0->f08 = arg5;
-    arg0->f0A = arg6;
-    arg0->f0C = arg7;
-    arg0->f0E = arg8;
-    arg0->f10 = arg9;
-    return arg0;
+    matrix->m00 = row0A;
+    matrix->m01 = row0B;
+    matrix->m02 = row0C;
+    matrix->m10 = row1A;
+    matrix->m11 = row1B;
+    matrix->m12 = row1C;
+    matrix->m20 = row2A;
+    matrix->m21 = row2B;
+    matrix->m22 = row2C;
+    return matrix;
 }
 
-/* @draft 0x0065EE85 ff7 func_0065EE85 */
-S_0065EE85_8 *func_0065EE85(S_0065EE85_8 *arg0, S_0065EE85_C *arg1)
+/* WHAT IT DOES: Copies the turn of a PSX matrix.
+ * HOW: The shift of the target is left as it was.
+ * Entry: the target and the source.
+ * Exit: returns the target. */
+/* @implements 0x0065EE85 ff7 PsxCopyTurn */
+PsxTurnMatrix *PsxCopyTurn(PsxTurnMatrix *target, PsxTurnMatrix *source)
 {
-    arg0->f00 = arg1->f00;
-    arg0->f02 = arg1->f02;
-    arg0->f04 = arg1->f04;
-    arg0->f06 = arg1->f06;
-    arg0->f08 = arg1->f08;
-    arg0->f0A = arg1->f0A;
-    arg0->f0C = arg1->f0C;
-    arg0->f0E = arg1->f0E;
-    arg0->f10 = arg1->f10;
-    return arg0;
+    target->m00 = source->m00;
+    target->m01 = source->m01;
+    target->m02 = source->m02;
+    target->m10 = source->m10;
+    target->m11 = source->m11;
+    target->m12 = source->m12;
+    target->m20 = source->m20;
+    target->m21 = source->m21;
+    target->m22 = source->m22;
+    return target;
 }
 
-/* @draft 0x0065EF09 ff7 func_0065EF09 */
-S_0065EE1B_8 *func_0065EF09(S_0065EE1B_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Sets the shift of a PSX matrix.
+ * HOW: The turn is left as it was.
+ * Entry: matrix, x, y, z.
+ * Exit: returns the matrix. */
+/* @implements 0x0065EF09 ff7 PsxSetShift */
+PsxTurnMatrix *PsxSetShift(PsxTurnMatrix *matrix, int x, int y, int z)
 {
-    arg0->f12 = arg1;
-    arg0->f16 = arg2;
-    arg0->f1A = arg3;
-    return arg0;
+    matrix->transX = x;
+    matrix->transY = y;
+    matrix->transZ = z;
+    return matrix;
 }
 
-/* @draft 0x0065EF2C ff7 func_0065EF2C */
-S_0065EE85_8 *func_0065EF2C(S_0065EE85_8 *arg0, S_0065EF2C_C *arg1)
+/* WHAT IT DOES: Sets the shift of a PSX matrix from a vector.
+ * HOW: The turn is left as it was.
+ * Entry: matrix, vector.
+ * Exit: returns the matrix. */
+/* @implements 0x0065EF2C ff7 PsxCopyShift */
+PsxTurnMatrix *PsxCopyShift(PsxTurnMatrix *matrix, PsxShiftSource *vector)
 {
-    arg0->f12 = arg1->f00;
-    arg0->f16 = arg1->f04;
-    arg0->f1A = arg1->f08;
-    return arg0;
+    matrix->transX = vector->x;
+    matrix->transY = vector->y;
+    matrix->transZ = vector->z;
+    return matrix;
 }
 
-/* @draft 0x0065EF57 ff7 func_0065EF57 */
-S_0065EE1B_8 *func_0065EF57(S_0065EE1B_8 *arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7, s16 arg8, s16 arg9, int arg10, int arg11, int arg12)
+/* WHAT IT DOES: Sets the turn and the shift of a PSX matrix.
+ * HOW: The nine words of the turn come row by row, then x, y and z of the shift.
+ * Entry: matrix, row0 a, row0 b, row0 c, row1 a, row1 b, row1 c, row2 a, row2 b, row2 c, x, y,
+ *         z.
+ * Exit: returns the matrix. */
+/* @implements 0x0065EF57 ff7 PsxSetWholeMatrix */
+PsxTurnMatrix *PsxSetWholeMatrix(PsxTurnMatrix *matrix, s16 row0A, s16 row0B, s16 row0C, s16 row1A, s16 row1B, s16 row1C, s16 row2A, s16 row2B, s16 row2C, int x, int y, int z)
 {
-    func_0065EE1B(arg0, arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8, arg9);
-    func_0065EF09(arg0, arg10, arg11, arg12);
-    return arg0;
+    PsxSetTurn(matrix, row0A, row0B, row0C, row1A, row1B, row1C, row2A, row2B, row2C);
+    PsxSetShift(matrix, x, y, z);
+    return matrix;
 }
 
-/* @draft 0x0065EFB0 ff7 func_0065EFB0 */
+/* WHAT IT DOES: Makes the matrix of a turn about the x axis.
+ * HOW: 4096 is a full turn. The shift is left as it was.
+ * Entry: the angle and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0065EFB0 ff7 PsxMakeTurnX */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0065EFB0(s16 arg0, S_0065EE1B_8 *arg1)
+void PsxMakeTurnX(s16 angle, PsxTurnMatrix *matrix)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 theSine;
+    s16 cosine;
 
-    local_8a = (int)(sin((float)arg0 * 3.1415927f / 2048.0) * 4096.0);
-    local_4i = (int)(cos((float)arg0 * 3.1415927f / 2048.0) * 4096.0);
-    func_0065EE1B(arg1, 0x1000, 0, 0, 0, local_4i, -local_8a, 0, local_8a, local_4i);
+    theSine = (int)(sin((float)angle * 3.1415927f / 2048.0) * 4096.0);
+    cosine = (int)(cos((float)angle * 3.1415927f / 2048.0) * 4096.0);
+    PsxSetTurn(matrix, 0x1000, 0, 0, 0, cosine, -theSine, 0, theSine, cosine);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0065F03D ff7 func_0065F03D */
+/* WHAT IT DOES: Makes the matrix of a turn about the upright axis.
+ * HOW: 4096 is a full turn. The shift is left as it was.
+ * Entry: the angle and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0065F03D ff7 PsxMakeTurnY */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0065F03D(s16 arg0, S_0065EE1B_8 *arg1)
+void PsxMakeTurnY(s16 angle, PsxTurnMatrix *matrix)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 theSine;
+    s16 cosine;
 
-    local_8a = (int)(sin((float)arg0 * 3.1415927f / 2048.0) * 4096.0);
-    local_4i = (int)(cos((float)arg0 * 3.1415927f / 2048.0) * 4096.0);
-    func_0065EE1B(arg1, local_4i, 0, local_8a, 0, 0x1000, 0, -local_8a, 0, local_4i);
+    theSine = (int)(sin((float)angle * 3.1415927f / 2048.0) * 4096.0);
+    cosine = (int)(cos((float)angle * 3.1415927f / 2048.0) * 4096.0);
+    PsxSetTurn(matrix, cosine, 0, theSine, 0, 0x1000, 0, -theSine, 0, cosine);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0065F0CA ff7 func_0065F0CA */
+/* WHAT IT DOES: Makes the matrix of a turn about the z axis.
+ * HOW: 4096 is a full turn. The sines have the opposite signs to those of the turns about x and
+ *      y, so it turns the other way. The shift is left as it was.
+ * Entry: the angle and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0065F0CA ff7 PsxMakeTurnZ */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0065F0CA(s16 arg0, S_0065EE1B_8 *arg1)
+void PsxMakeTurnZ(s16 angle, PsxTurnMatrix *matrix)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 theSine;
+    s16 cosine;
 
-    local_8a = (int)(sin((float)arg0 * 3.1415927f / 2048.0) * 4096.0);
-    local_4i = (int)(cos((float)arg0 * 3.1415927f / 2048.0) * 4096.0);
-    func_0065EE1B(arg1, local_4i, local_8a, 0, -local_8a, local_4i, 0, 0, 0, 0x1000);
+    theSine = (int)(sin((float)angle * 3.1415927f / 2048.0) * 4096.0);
+    cosine = (int)(cos((float)angle * 3.1415927f / 2048.0) * 4096.0);
+    PsxSetTurn(matrix, cosine, theSine, 0, -theSine, cosine, 0, 0, 0, 0x1000);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0065F157 ff7 func_0065F157 */
-s16 *func_0065F157(S_0065F157_8 *arg0, s16 *arg1)
+/* WHAT IT DOES: Makes the matrix of three turns, in the order x, y, z.
+ * HOW: Multiplies three matrices. The angle about z is taken with the opposite sign, which
+ *      PsxMakeTurnYXZ does not do.
+ * Entry: the three angles and the matrix.
+ * Exit: returns the matrix; its shift is left as it was. */
+/* @implements 0x0065F157 ff7 PsxMakeTurnXYZ */
+s16 *PsxMakeTurnXYZ(PsxShortVector *angles, s16 *matrix)
 {
-    int local_80h[8];
-    int local_60d[8];
-    int local_40a[8];
-    int local_20m[8];
+    int turnZ[8];
+    int turnY[8];
+    int joinedHere[8];
+    int turnX[8];
 
-    func_0065EFB0(arg0->f00, (S_0065EE1B_8 *)(int)local_20m);
-    func_0065F03D(arg0->f02, (S_0065EE1B_8 *)(int)local_60d);
-    func_0065F0CA(-arg0->f04, (S_0065EE1B_8 *)(int)local_80h);
-    func_0065E820((S_0065EA66_8 *)(int)local_20m, (S_0065F2B5_C *)(int)local_60d, (s16 *)(int)local_40a);
-    func_0065E820((S_0065EA66_8 *)(int)local_40a, (S_0065F2B5_C *)(int)local_80h, arg1);
-    return arg1;
+    PsxMakeTurnX(angles->x, (PsxTurnMatrix *)turnX);
+    PsxMakeTurnY(angles->y, (PsxTurnMatrix *)turnY);
+    PsxMakeTurnZ(-angles->z, (PsxTurnMatrix *)turnZ);
+    PsxMultiplyTurns((PsxTurnMatrix *)turnX, (PsxSecondMatrix *)turnY, (s16 *)joinedHere);
+    PsxMultiplyTurns((PsxTurnMatrix *)joinedHere, (PsxSecondMatrix *)turnZ, matrix);
+    return matrix;
 }
 
-/* @draft 0x0065F1CC ff7 func_0065F1CC */
-s16 *func_0065F1CC(S_0065F1CC_8 *arg0, s16 *arg1)
+/* WHAT IT DOES: Makes the matrix of three turns, in the order y, x, z.
+ * HOW: Multiplies three matrices.
+ * Entry: the three angles and the matrix.
+ * Exit: returns the matrix; its shift is left as it was. */
+/* @implements 0x0065F1CC ff7 PsxMakeTurnYXZ */
+s16 *PsxMakeTurnYXZ(PsxShortVector *angles, s16 *matrix)
 {
-    int local_80h[8];
-    int local_60d[8];
-    int local_40a[8];
-    int local_20m[8];
+    int turnZ[8];
+    int turnY[8];
+    int joinedHere[8];
+    int turnX[8];
 
-    func_0065EFB0(arg0->f00, (S_0065EE1B_8 *)(int)local_20m);
-    func_0065F03D(arg0->f02, (S_0065EE1B_8 *)(int)local_60d);
-    func_0065F0CA(arg0->f04, (S_0065EE1B_8 *)(int)local_80h);
-    func_0065E820((S_0065EA66_8 *)(int)local_60d, (S_0065F2B5_C *)(int)local_20m, (s16 *)(int)local_40a);
-    func_0065E820((S_0065EA66_8 *)(int)local_40a, (S_0065F2B5_C *)(int)local_80h, arg1);
-    return arg1;
+    PsxMakeTurnX(angles->x, (PsxTurnMatrix *)turnX);
+    PsxMakeTurnY(angles->y, (PsxTurnMatrix *)turnY);
+    PsxMakeTurnZ(angles->z, (PsxTurnMatrix *)turnZ);
+    PsxMultiplyTurns((PsxTurnMatrix *)turnY, (PsxSecondMatrix *)turnX, (s16 *)joinedHere);
+    PsxMultiplyTurns((PsxTurnMatrix *)joinedHere, (PsxSecondMatrix *)turnZ, matrix);
+    return matrix;
 }
 
-/* @draft 0x0065F23F ff7 func_0065F23F */
-S_0065F23F_8 *func_0065F23F(S_0065F23F_8 *arg0)
+/* WHAT IT DOES: Makes the matrix that changes nothing.
+ * HOW: Puts 0x1000 on the diagonal and 0 everywhere else, the shift included.
+ * Entry: matrix.
+ * Exit: returns the matrix. */
+/* @implements 0x0065F23F ff7 PsxMakeIdentity */
+PsxTurnMatrix *PsxMakeIdentity(PsxTurnMatrix *matrix)
 {
-    arg0->f00 = 0x1000;
-    arg0->f02 = 0;
-    arg0->f04 = 0;
-    arg0->f06 = 0;
-    arg0->f08 = 0x1000;
-    arg0->f0A = 0;
-    arg0->f0C = 0;
-    arg0->f0E = 0;
-    arg0->f10 = 0x1000;
-    arg0->f12 = 0;
-    arg0->f16 = 0;
-    arg0->f1A = 0;
-    return arg0;
+    matrix->m00 = 0x1000;
+    matrix->m01 = 0;
+    matrix->m02 = 0;
+    matrix->m10 = 0;
+    matrix->m11 = 0x1000;
+    matrix->m12 = 0;
+    matrix->m20 = 0;
+    matrix->m21 = 0;
+    matrix->m22 = 0x1000;
+    matrix->transX = 0;
+    matrix->transY = 0;
+    matrix->transZ = 0;
+    return matrix;
 }
 
-/* @draft 0x0065F2B5 ff7 func_0065F2B5 */
-S_0065EE85_8 *func_0065F2B5(S_0065EA66_8 *arg0, S_0065F2B5_C *arg1, S_0065EE85_8 *arg2)
+/* WHAT IT DOES: Multiplies two matrices together with their places.
+ * HOW: The shift of the second is turned by the first. Only the lower 16 bits of that shift are
+ *      used, and the shift of the first is not added. The result may lie on one of the two.
+ * Entry: the first matrix, the second one and where the result goes.
+ * Exit: returns result. */
+/* @implements 0x0065F2B5 ff7 PsxJoinMatrices */
+PsxTurnMatrix *PsxJoinMatrices(PsxTurnMatrix *first, PsxSecondMatrix *second, PsxTurnMatrix *result)
 {
-    s16 local_38h[2];
-    s16 local_34e;
-    int local_30a[4];
-    int local_20m[8];
+    s16 shift[2];
+    s16 shiftZ;
+    int turnedShiftHere[4];
+    int ownProduct[8];
 
-    func_0065E820(arg0, arg1, (s16 *)(int)local_20m);
-    local_38h[0] = arg1->f12;
-    local_38h[1] = arg1->f16;
-    local_34e = arg1->f1A;
-    func_0065EA66(arg0, (S_0065EA66_C *)(int)local_38h, (int)local_30a);
-    func_0065EE85(arg2, (S_0065EE85_C *)(int)local_20m);
-    func_0065EF2C(arg2, (S_0065EF2C_C *)(int)local_30a);
-    return arg2;
+    PsxMultiplyTurns(first, second, (s16 *)ownProduct);
+    shift[0] = second->shiftXLow;
+    shift[1] = second->shiftYLow;
+    shiftZ = second->shiftZLow;
+    PsxTurnShortToLong(first, (PsxShortVector *)shift, (int)turnedShiftHere);
+    PsxCopyTurn(result, (PsxTurnMatrix *)ownProduct);
+    PsxCopyShift(result, (PsxShiftSource *)turnedShiftHere);
+    return result;
 }
 
-/* WHAT IT DOES: Makes a matrix from three angles: the turn about y, times that about x, times that about z.
- * HOW: Works out the six sines and cosines first and then the nine sums of their products.
- * Entry: arg0 = the angles; arg1 = the matrix
+/* WHAT IT DOES: Makes a matrix from three angles: the turn about y, times that about x, times
+ *      that about z.
+ * HOW: Works out the six sines and cosines first and then the nine sums of their products. The
+ *      angles are three floats, not the state of the snowboard game whose name they carry.
+ * Entry: angles = the angles in radians; matrix = the matrix
  * Exit: the nine words of the turn are set, the others are left as they were */
-/* @implements 0x0065F32B ff7 func_0065F32B */
+/* @implements 0x0065F32B ff7 MakeTurnYXZ */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0065F32B(S_0065F32B_8 *arg0, S_0065F32B_C *arg1)
+void MakeTurnYXZ(SnowboardState *angles, Matrix4 *matrix)
 {
-    float local_18c;
-    float local_14p;
-    float local_10a;
-    float local_Cj;
-    float local_8h;
-    float local_4i;
+    float sineZ;
+    float sineY;
+    float curCosineZ;
+    float sineX;
+    float theCosineY;
+    float cosineX;
 
-    local_Cj = sinf(*(float *)&arg0->f00);
-    local_4i = cosf(*(float *)&arg0->f00);
-    local_14p = sinf(*(float *)&arg0->f04);
-    local_8h = cosf(*(float *)&arg0->f04);
-    local_18c = sinf(*(float *)&arg0->f08);
-    local_10a = cosf(*(float *)&arg0->f08);
-    arg1->f00 = local_8h * local_10a + local_Cj * local_14p * local_18c;
-    arg1->f04 = -local_8h * local_18c + local_10a * local_Cj * local_14p;
-    arg1->f08 = local_4i * local_14p;
-    arg1->f10 = local_4i * local_18c;
-    arg1->f14 = local_4i * local_10a;
-    arg1->f18 = -local_Cj;
-    arg1->f20 = -local_10a * local_14p + local_8h * local_Cj * local_18c;
-    arg1->f24 = local_14p * local_18c + local_8h * local_10a * local_Cj;
-    arg1->f28 = local_4i * local_8h;
+    sineX = sinf(*(float *)&angles->models);
+    cosineX = cosf(*(float *)&angles->models);
+    sineY = sinf(*(float *)&angles->riderModel);
+    theCosineY = cosf(*(float *)&angles->riderModel);
+    sineZ = sinf(*(float *)&angles->riderKind);
+    curCosineZ = cosf(*(float *)&angles->riderKind);
+    matrix->m00 = theCosineY * curCosineZ + sineX * sineY * sineZ;
+    matrix->m01 = -theCosineY * sineZ + curCosineZ * sineX * sineY;
+    matrix->m02 = cosineX * sineY;
+    matrix->m10 = cosineX * sineZ;
+    matrix->m11 = cosineX * curCosineZ;
+    matrix->m12 = -sineX;
+    matrix->m20 = -curCosineZ * sineY + theCosineY * sineX * sineZ;
+    matrix->m21 = sineY * sineZ + theCosineY * curCosineZ * sineX;
+    matrix->m22 = cosineX * theCosineY;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* WHAT IT DOES: Makes a matrix from three angles: the turn about x, times that about y, times that about z.
+/* WHAT IT DOES: Makes a matrix from three angles: the turn about x, times that about y, times
+ *      that about z.
  * HOW: Works out the six sines and cosines first and then the nine sums of their products.
- * Entry: arg0 = the angles; arg1 = the matrix
+ * Entry: angles = the angles in radians; matrix = the matrix
  * Exit: the nine words of the turn are set, the others are left as they were */
-/* @implements 0x0065F457 ff7 func_0065F457 */
+/* @implements 0x0065F457 ff7 MakeTurnXYZ */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0065F457(S_0065F457_8 *arg0, S_0065F457_C *arg1)
+void MakeTurnXYZ(FloatVector *angles, Matrix4 *matrix)
 {
-    float local_18c;
-    float local_14p;
-    float local_10a;
-    float local_Cj;
-    float local_8h;
-    float local_4i;
+    float sineZ;
+    float sineY;
+    float curCosineZ;
+    float sineX;
+    float theCosineY;
+    float cosineX;
 
-    local_Cj = sinf(*(float *)&arg0->f00);
-    local_4i = cosf(*(float *)&arg0->f00);
-    local_14p = sinf(*(float *)&arg0->f04);
-    local_8h = cosf(*(float *)&arg0->f04);
-    local_18c = sinf(*(float *)&arg0->f08);
-    local_10a = cosf(*(float *)&arg0->f08);
-    arg1->f00 = local_8h * local_10a;
-    arg1->f04 = -local_8h * local_18c;
-    arg1->f08 = *(int *)&local_14p;
-    arg1->f10 = local_4i * local_18c + local_10a * local_Cj * local_14p;
-    arg1->f14 = local_4i * local_10a - local_Cj * local_14p * local_18c;
-    arg1->f18 = -local_8h * local_Cj;
-    arg1->f20 = local_Cj * local_18c - local_4i * local_10a * local_14p;
-    arg1->f24 = local_10a * local_Cj + local_4i * local_14p * local_18c;
-    arg1->f28 = local_4i * local_8h;
+    sineX = sinf(*(&angles->x));
+    cosineX = cosf(*(&angles->x));
+    sineY = sinf(*(&angles->y));
+    theCosineY = cosf(*(&angles->y));
+    sineZ = sinf(*(&angles->z));
+    curCosineZ = cosf(*(&angles->z));
+    matrix->m00 = theCosineY * curCosineZ;
+    matrix->m01 = -theCosineY * sineZ;
+    *(int *)&matrix->m02 = *(int *)&sineY;
+    matrix->m10 = cosineX * sineZ + curCosineZ * sineX * sineY;
+    matrix->m11 = cosineX * curCosineZ - sineX * sineY * sineZ;
+    matrix->m12 = -theCosineY * sineX;
+    matrix->m20 = sineX * sineZ - cosineX * curCosineZ * sineY;
+    matrix->m21 = curCosineZ * sineX + cosineX * sineY * sineZ;
+    matrix->m22 = cosineX * theCosineY;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)

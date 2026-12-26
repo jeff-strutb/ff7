@@ -1,197 +1,232 @@
 #include "game.h"
 
-/* @draft 0x005B5D80 ff7 func_005B5D80 */
-void func_005B5D80(void)
+/* WHAT IT DOES: Loads the model for the spell Ice2.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the one model of the folder MAGIC/BRIZAR2 with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x005B5D80 ff7 LoadIce2Effect */
+void LoadIce2Effect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BD2434) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_008F3900;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/BRIZAR2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BD2434, local_18e);
+    if (battleResources && !ice2Set) {
+        myDrawingCount = 1;
+        drawings = ice2Files;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/BRIZAR2", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&ice2Set, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005B5E10 ff7 func_005B5E10 */
-void func_005B5E10(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Ice2 on the targets.
+ * HOW: Loads the model if needed, starts the effect on all targets on the same frame and plays
+ *      one sound at the middle of them.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005B5E10 ff7 StartIce2Effect */
+void StartIce2Effect(int targets, int user)
 {
-    func_005B5D80();
-    func_005BFCAE(arg0, arg1, 0, (int)func_005B5E4E);
-    func_005BFF63(32, func_005C00A2(D_00BEE7A8), 29);
+    LoadIce2Effect();
+    ForEachTarget(targets, user, 0, (int)StartIce2OnTarget);
+    PlayEffectSound(32, GetTargetsSoundPan(actionTargets), 29);
 }
 
-/* @draft 0x005B5E4E ff7 func_005B5E4E */
-void func_005B5E4E(int arg0)
+/* WHAT IT DOES: Starts Ice2 on one actor.
+ * HOW: Keeps the actor in the task, and the place of the body part that effects are aimed at.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x005B5E4E ff7 StartIce2OnTarget */
+void StartIce2OnTarget(int target)
 {
-    S_005B5E4E_m4 *local_4i;
+    EffectTask *effect;
 
-    local_4i = (S_005B5E4E_m4 *)(func_005BEBC0((int)func_005B5EA0) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 16));
+    effect = &effectTasks[StartEffectTask((int)RunIce2)];
+    effect->x = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)effect + 16));
 }
 
-/* @draft 0x005B5EA0 ff7 func_005B5EA0 */
-void func_005B5EA0(void)
+/* WHAT IT DOES: Lets three crystals of ice form round an actor and shows the hit of Ice2.
+ * HOW: On frame 0 it starts three copies of the model that shrink, each turned another way: not
+ *      at all, 512 one way and 512 the other. On frames 15, 17 and 19 it starts a crystal at
+ *      each of the same three turns; the earlier ones stay 4 and 2 frames longer, so that all
+ *      vanish together. On frame 25 the target shows its hit and the task ends. It halts while
+ *      the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B5EA0 ff7 RunIce2 */
+void RunIce2(void)
 {
-    S_005B5EA0_m8 *local_8a;
-    S_005B5EA0_m4 *local_4i;
+    EffectTask *theCrystal;
+    EffectTask *effect;
 
-    local_4i = (S_005B5EA0_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_8a = (S_005B5EA0_m8 *)(func_005BEBC0((int)func_005B610E) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_8a + 16) = *(Block8 *)((char *)local_4i + 16);
-            local_8a->f0C = 0;
-            local_8a->f0A = 0;
-            local_8a->f08 = 0;
-            local_8a = (S_005B5EA0_m8 *)(func_005BEBC0((int)func_005B610E) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_8a + 16) = *(Block8 *)((char *)local_4i + 16);
-            local_8a->f0A = 512;
-            local_8a->f08 = 512;
-            local_8a->f0C = 0xfe00;
-            local_8a = (S_005B5EA0_m8 *)(func_005BEBC0((int)func_005B610E) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_8a + 16) = *(Block8 *)((char *)local_4i + 16);
-            local_8a->f0A = 0xfe00;
-            local_8a->f08 = 0xfe00;
-            local_8a->f0C = 512;
+        if (!effect->frame) {
+            theCrystal = &effectTasks[StartEffectTask((int)DrawIce2Gathering)];
+            *(Block8 *)((char *)theCrystal + 16) = *(Block8 *)((char *)effect + 16);
+            theCrystal->stepX = 0;
+            theCrystal->valueA = 0;
+            theCrystal->z = 0;
+            theCrystal = &effectTasks[StartEffectTask((int)DrawIce2Gathering)];
+            *(Block8 *)((char *)theCrystal + 16) = *(Block8 *)((char *)effect + 16);
+            theCrystal->valueA = 512;
+            theCrystal->z = 512;
+            theCrystal->stepX = 0xfe00;
+            theCrystal = &effectTasks[StartEffectTask((int)DrawIce2Gathering)];
+            *(Block8 *)((char *)theCrystal + 16) = *(Block8 *)((char *)effect + 16);
+            theCrystal->valueA = 0xfe00;
+            theCrystal->z = 0xfe00;
+            theCrystal->stepX = 512;
         }
-        if (local_4i->f02 == 15) {
-            local_8a = (S_005B5EA0_m8 *)(func_005BEBC0((int)func_005B62CB) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f00 = 4;
-            *(Block8 *)((char *)local_8a + 16) = *(Block8 *)((char *)local_4i + 16);
-            local_8a->f0C = 0;
-            local_8a->f0A = 0;
-            local_8a->f08 = 0;
+        if (effect->frame == 15) {
+            theCrystal = &effectTasks[StartEffectTask((int)DrawIce2Crystal)];
+            theCrystal->state = 4;
+            *(Block8 *)((char *)theCrystal + 16) = *(Block8 *)((char *)effect + 16);
+            theCrystal->stepX = 0;
+            theCrystal->valueA = 0;
+            theCrystal->z = 0;
         }
-        if (local_4i->f02 == 17) {
-            local_8a = (S_005B5EA0_m8 *)(func_005BEBC0((int)func_005B62CB) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f00 = 2;
-            *(Block8 *)((char *)local_8a + 16) = *(Block8 *)((char *)local_4i + 16);
-            local_8a->f0A = 512;
-            local_8a->f08 = 512;
-            local_8a->f0C = 0xfe00;
+        if (effect->frame == 17) {
+            theCrystal = &effectTasks[StartEffectTask((int)DrawIce2Crystal)];
+            theCrystal->state = 2;
+            *(Block8 *)((char *)theCrystal + 16) = *(Block8 *)((char *)effect + 16);
+            theCrystal->valueA = 512;
+            theCrystal->z = 512;
+            theCrystal->stepX = 0xfe00;
         }
-        if (local_4i->f02 == 19) {
-            local_8a = (S_005B5EA0_m8 *)(func_005BEBC0((int)func_005B62CB) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f00 = 0;
-            *(Block8 *)((char *)local_8a + 16) = *(Block8 *)((char *)local_4i + 16);
-            local_8a->f0A = 0xfe00;
-            local_8a->f08 = 0xfe00;
-            local_8a->f0C = 512;
+        if (effect->frame == 19) {
+            theCrystal = &effectTasks[StartEffectTask((int)DrawIce2Crystal)];
+            theCrystal->state = 0;
+            *(Block8 *)((char *)theCrystal + 16) = *(Block8 *)((char *)effect + 16);
+            theCrystal->valueA = 0xfe00;
+            theCrystal->z = 0xfe00;
+            theCrystal->stepX = 512;
         }
-        if (local_4i->f02 == 25) {
-            func_005C00C8(local_4i->f04);
+        if (effect->frame == 25) {
+            ShowTargetHit(effect->x);
         }
-        if (local_4i->f02 == 25) {
-            local_4i->f00 = 0xffff;
+        if (effect->frame == 25) {
+            effect->state = 0xffff;
         }
-        local_4i->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x005B610E ff7 func_005B610E */
-void func_005B610E(void)
+/* WHAT IT DOES: Draws one copy of the ice model that turns and shrinks to nothing before the
+ *      crystals form.
+ * HOW: The scale falls from three quarters to nothing in 15 frames. The brightness rises for 5
+ *      frames, then stays full for 10. The turns grow by 256, 128 and 64 a frame. The turn
+ *      stands in the words after the frame, the place in the words after that.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B610E ff7 DrawIce2Gathering */
+void DrawIce2Gathering(void)
 {
-    S_00663133_8 *local_10i;
-    S_005B610E_mC *local_Cd;
-    int local_8e;
-    P_00A21A58 *local_4i;
+    PsxTurnMatrix *matrix;
+    MovingEffectTask *crystal;
+    int theAge;
+    EffectScratchWork *scale;
 
-    local_Cd = (S_005B610E_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F3918 = func_00688905(0, D_00BD2434);
-    local_4i = func_00660AC0(0);
-    local_10i = (S_00663133_8 *)((int)local_4i + 16);
-    local_4i->f08 = local_Cd->f02 * -0xc00 / 15 + 0xc00;
-    local_4i->f04 = local_4i->f08;
-    local_4i->f00 = local_4i->f04;
-    local_8e = local_Cd->f02;
-    if (local_8e < 5) {
-        D_008F3922 = local_8e * 128 / 5;
+    crystal = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    ice2GatheringModel = GetDrawingOfSet(0, ice2Set);
+    scale = (EffectScratchWork *)GetScratchpad(0);
+    matrix = (PsxTurnMatrix *)((int)scale + 16);
+    scale->z = crystal->frame * -0xc00 / 15 + 0xc00;
+    scale->y = scale->z;
+    scale->x = scale->y;
+    theAge = crystal->frame;
+    if (theAge < 5) {
+        ice2GatheringFade = theAge * 128 / 5;
     } else {
-        local_8e -= 5;
-        if (local_8e < 10) {
-            D_008F3922 = 128;
+        theAge -= 5;
+        if (theAge < 10) {
+            ice2GatheringFade = 128;
         } else {
-            local_Cd->f00 = 0xffff;
+            crystal->state = 0xffff;
             return;
         }
     }
-    func_00662598((P_009E5084 *)((int)local_Cd + 8), (S_005D2B8F_C *)local_10i);
-    func_00662E50((S_005D2B8F_C *)local_10i, (P_00A97BB4 *)local_4i);
-    local_10i->f12 = local_Cd->f10;
-    local_10i->f16 = local_Cd->f12;
-    local_10i->f1A = local_Cd->f14;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10i, (S_00660E0B_8 *)local_10i);
-    func_00663133(local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    D_00BD2430 = func_005D1B14((S_005D1B14_8 *)&D_008F3918, D_00BD27D8 + 112, 12, D_00BD2430);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
-        local_Cd->f08 += 256;
-        local_Cd->f0A += 128;
-        local_Cd->f0C += 64;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)crystal + 8), (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)scale);
+    matrix->transX = crystal->stepZ;
+    matrix->transY = crystal->valueB;
+    matrix->transZ = crystal->valueC;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    ice2PacketPointer = DrawEffectModel((ModelDrawRequest *)&ice2GatheringModel, battleOrderingTable + 112, 12, ice2PacketPointer);
+    if (!battlePaused) {
+        crystal->frame++;
+        crystal->z += 256;
+        crystal->valueA += 128;
+        crystal->stepX += 64;
     }
 }
 
-/* @draft 0x005B62CB ff7 func_005B62CB */
-void func_005B62CB(void)
+/* WHAT IT DOES: Draws one crystal of Ice2 that grows, stands and fades.
+ * HOW: It grows to half its size in 5 frames, stands for 5 frames and as many more as the state
+ *      of the task says, and fades out in 5 frames. The state has this other use because it is
+ *      only looked at for -1.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B62CB ff7 DrawIce2Crystal */
+void DrawIce2Crystal(void)
 {
-    S_00663133_8 *local_10i;
-    S_005B62CB_mC *local_Cd;
-    int local_8e;
-    P_00A21A58 *local_4i;
+    PsxTurnMatrix *matrix;
+    ShownEffectTask *crystal;
+    int theAge;
+    EffectScratchWork *scale;
 
-    local_Cd = (S_005B62CB_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F3928 = func_00688905(0, D_00BD2434);
-    local_4i = func_00660AC0(0);
-    local_10i = (S_00663133_8 *)((int)local_4i + 16);
-    local_8e = local_Cd->f02;
-    if (local_8e < 5) {
-        D_008F3932 = 128;
-        local_4i->f08 = local_8e * 0x800 / 5;
-        local_4i->f04 = local_4i->f08;
-        local_4i->f00 = local_4i->f04;
+    crystal = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    ice2CrystalModel = GetDrawingOfSet(0, ice2Set);
+    scale = (EffectScratchWork *)GetScratchpad(0);
+    matrix = (PsxTurnMatrix *)((int)scale + 16);
+    theAge = crystal->frame;
+    if (theAge < 5) {
+        ice2CrystalFade = 128;
+        scale->z = theAge * 0x800 / 5;
+        scale->y = scale->z;
+        scale->x = scale->y;
     } else {
-        local_8e -= 5;
-        if (local_8e < local_Cd->f00 + 5) {
-            D_008F3932 = 128;
-            local_4i->f08 = 0x800;
-            local_4i->f04 = 0x800;
-            local_4i->f00 = 0x800;
+        theAge -= 5;
+        if (theAge < crystal->state + 5) {
+            ice2CrystalFade = 128;
+            scale->z = 0x800;
+            scale->y = 0x800;
+            scale->x = 0x800;
         } else {
-            local_8e -= local_Cd->f00 + 5;
-            if (local_8e < 5) {
-                D_008F3932 = local_8e * -128 / 5 + 128;
-                local_4i->f08 = 0x800;
-                local_4i->f04 = 0x800;
-                local_4i->f00 = 0x800;
+            theAge -= crystal->state + 5;
+            if (theAge < 5) {
+                ice2CrystalFade = theAge * -128 / 5 + 128;
+                scale->z = 0x800;
+                scale->y = 0x800;
+                scale->x = 0x800;
             } else {
-                local_Cd->f00 = 0xffff;
+                crystal->state = 0xffff;
                 return;
             }
         }
     }
-    func_00662598((P_009E5084 *)((int)local_Cd + 8), (S_005D2B8F_C *)local_10i);
-    func_00662E50((S_005D2B8F_C *)local_10i, (P_00A97BB4 *)local_4i);
-    local_10i->f12 = local_Cd->f10;
-    local_10i->f16 = local_Cd->f12;
-    local_10i->f1A = local_Cd->f14;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10i, (S_00660E0B_8 *)local_10i);
-    func_00663133(local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    D_00BD2430 = func_005D1B14((S_005D1B14_8 *)&D_008F3928, D_00BD27D8 + 112, 12, D_00BD2430);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)crystal + 8), (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)scale);
+    matrix->transX = crystal->stepZ;
+    matrix->transY = crystal->valueB;
+    matrix->transZ = crystal->valueC;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    ice2PacketPointer = DrawEffectModel((ModelDrawRequest *)&ice2CrystalModel, battleOrderingTable + 112, 12, ice2PacketPointer);
+    if (!battlePaused) {
+        crystal->frame++;
     }
 }

@@ -1,18 +1,22 @@
 #include "game.h"
 
-/* @draft 0x00718D70 ff7 func_00718D70 */
-int func_00718D70(int arg0)
+/* WHAT IT DOES: Draws the menu's black cover and changes its strength by a step.
+ * HOW: Holds the strength between 0 and 255.
+ * Entry: the step, below 0 to make the picture bright.
+ * Exit: the strength that was drawn; a screen waits for 0 or 255. */
+/* @implements 0x00718D70 ff7 StepScreenFade */
+int StepScreenFade(int fadeStep)
 {
-    int local_4i;
+    int drawnStrength;
 
-    func_006C380E(D_00917948, 0);
-    local_4i = D_00917948;
-    D_00917948 += arg0;
-    if (D_00917948 < 0) {
-        D_00917948 = 0;
+    DrawMenuCover(screenFadeStrength, 0);
+    drawnStrength = screenFadeStrength;
+    screenFadeStrength += fadeStep;
+    if (screenFadeStrength < 0) {
+        screenFadeStrength = 0;
     }
-    if (D_00917948 > 255) {
-        D_00917948 = 255;
+    if (screenFadeStrength > 255) {
+        screenFadeStrength = 255;
     }
-    return local_4i;
+    return drawnStrength;
 }

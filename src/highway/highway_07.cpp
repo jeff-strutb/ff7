@@ -1,236 +1,312 @@
 #include "game.h"
 
-/* @draft 0x00659240 ff7 Object::func_00659240 */
-void Object::func_00659240(s16 arg0)
+/* WHAT IT DOES: Sets an object on the road to empty.
+ * HOW: Gives it the identity as its matrix, the root as its parent, its number in the list, and
+ *      no model and no neighbours.
+ * Entry: its number in the list.
+ * Exit: nothing. */
+/* @implements 0x00659240 ff7 Object::InitHighwayNode */
+void Object::InitHighwayNode(s16 nodeNumber)
 {
-    func_006613F9((S_006613F9_8 *)this);
-    ((S_006613F9_8 *)this)->f60 = D_00D7EABC;
-    ((S_006613F9_8 *)this)->f6C = arg0;
-    ((S_006613F9_8 *)this)->f64 = 0;
-    ((S_006613F9_8 *)this)->f70 = 0;
-    ((S_006613F9_8 *)this)->f74 = 0;
+    PsxSetIdentityMatrix((PsxTurnMatrix *)this);
+    ((PsxTurnMatrix *)this)->parentNode = (int)highwayNodes;
+    ((PsxTurnMatrix *)this)->nodeNumber = nodeNumber;
+    ((PsxTurnMatrix *)this)->modelNumber = 0;
+    ((PsxTurnMatrix *)this)->previousNode = 0;
+    ((PsxTurnMatrix *)this)->nextNode = 0;
 }
 
-/* @draft 0x0065928D ff7 Object::func_0065928D */
-void Object::func_0065928D(S_0065928D_8 *arg0, P_009E5084 *arg1)
+/* WHAT IT DOES: Puts an object on the road at a place, with a turn.
+ * HOW: Makes its matrix from the angles, in the order y, x, z, and writes the place into it.
+ * Entry: the place; the angles.
+ * Exit: nothing. */
+/* @implements 0x0065928D ff7 Object::SetHighwayNodePlace */
+void Object::SetHighwayNodePlace(HighwayEffect *place, EffectScratchVector *angles)
 {
-    func_00662598(arg1, (S_005D2B8F_C *)this);
-    ((S_005D2B8F_C *)this)->f12 = arg0->f00;
-    ((S_005D2B8F_C *)this)->f16 = arg0->f04;
-    ((S_005D2B8F_C *)this)->f1A = arg0->f08;
+    PsxRotMatrixYXZ(angles, (PsxMatrix *)this);
+    ((PsxMatrix *)this)->transX = place->placeX;
+    ((PsxMatrix *)this)->transY = place->placeY;
+    ((PsxMatrix *)this)->transZ = place->placeZ;
 }
 
-/* @draft 0x006592CD ff7 Object::func_006592CD */
-void Object::func_006592CD(S_006592CD_8 *arg0)
+/* WHAT IT DOES: Hangs an object on another one.
+ * HOW: Its level is one below that of the parent; it goes to the end of the list of its level.
+ * Entry: the parent.
+ * Exit: nothing. */
+/* @implements 0x006592CD ff7 Object::HangHighwayNode */
+void Object::HangHighwayNode(PsxTurnMatrix *parent)
 {
-    s16 local_4i;
+    s16 level;
 
-    ((S_006599C3_8 *)this)->f60 = arg0;
-    local_4i = arg0->f6E + 1;
-    ((S_006599C3_8 *)this)->f6E = local_4i;
-    ((Object *)D_00D7EABC)->func_006599C3((S_006599C3_8 *)this, local_4i);
+    ((HighwayLinkedNode *)this)->parentNode = parent;
+    level = parent->nodeLevel + 1;
+    ((HighwayLinkedNode *)this)->nodeLevel = level;
+    ((Object *)highwayNodes)->LinkHighwayNode((HighwayLinkedNode *)this, level);
 }
 
-/* @draft 0x00659312 ff7 Object::func_00659312 */
-void Object::func_00659312(void)
+/* WHAT IT DOES: Takes an object out of the list of its level.
+ * HOW: Joins its two neighbours.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00659312 ff7 Object::UnlinkHighwayNode */
+void Object::UnlinkHighwayNode(void)
 {
-    ((S_00659312_m4 *)this)->f70->f74 = ((S_00659312_m4 *)this)->f74;
-    ((S_00659312_m4 *)this)->f74->f70 = ((S_00659312_m4 *)this)->f70;
+    ((HighwayUnlinkedNode *)this)->previousNode->nextNode = (int)((HighwayUnlinkedNode *)this)->nextNode;
+    ((HighwayUnlinkedNode *)this)->nextNode->previousNode = (int)((HighwayUnlinkedNode *)this)->previousNode;
 }
 
-/* @draft 0x0065933B ff7 Object::func_0065933B */
-void Object::func_0065933B(void)
+/* WHAT IT DOES: Takes an object off the road.
+ * HOW: Takes it out of the list of its level and gives its place back.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065933B ff7 Object::FreeHighwayNode */
+void Object::FreeHighwayNode(void)
 {
-    this->func_00659312();
-    ((Object *)D_00D7EABC)->func_0065989A(((S_0065933B_m4 *)this)->f6C);
+    this->UnlinkHighwayNode();
+    ((Object *)highwayNodes)->GiveBackHighwayNodePlace(((HighwayFreedNode *)this)->nodeNumber);
 }
 
-/* @draft 0x00659361 ff7 Object::func_00659361 */
-void Object::func_00659361(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Gives an object its model and its number in the list.
+ * HOW: Fetches the model from the list of the loaded ones and notes both numbers.
+ * Entry: the number of the model; the number in the list.
+ * Exit: nothing. */
+/* @implements 0x00659361 ff7 Object::SetHighwayNodeModel */
+void Object::SetHighwayNodeModel(s16 modelNumber, s16 nodeNumber)
 {
-    ((S_00659361_m4 *)this)->f68 = ((Object *)D_00D7EAC0)->func_00659E34(arg0);
-    ((S_00659361_m4 *)this)->f6C = arg1;
-    ((S_00659361_m4 *)this)->f64 = arg0;
+    ((HighwayModelNode *)this)->model = ((Object *)highwayModels)->GetHighwayModel(modelNumber);
+    ((HighwayModelNode *)this)->nodeNumber = nodeNumber;
+    ((HighwayModelNode *)this)->modelNumber = modelNumber;
 }
 
-/* @draft 0x0065939A ff7 Object::func_0065939A */
-void Object::func_0065939A(s16 arg0)
+/* WHAT IT DOES: Gives an object another model.
+ * HOW: Fetches the model from the list of the loaded ones and notes its number.
+ * Entry: the number of the model.
+ * Exit: nothing. */
+/* @implements 0x0065939A ff7 Object::ChangeHighwayNodeModel */
+void Object::ChangeHighwayNodeModel(s16 modelNumber)
 {
-    ((S_0065939A_m4 *)this)->f68 = ((Object *)D_00D7EAC0)->func_00659E34(arg0);
-    ((S_0065939A_m4 *)this)->f64 = arg0;
+    ((HighwayRemodelledNode *)this)->model = ((Object *)highwayModels)->GetHighwayModel(modelNumber);
+    ((HighwayRemodelledNode *)this)->modelNumber = modelNumber;
 }
 
-/* @draft 0x006593C8 ff7 Object::func_006593C8 */
-S_006593C8_m4 *Object::func_006593C8(S_005D2B8F_C *arg0)
+/* WHAT IT DOES: Gives the matrix of an object as seen from the camera.
+ * HOW: Copies the matrix, joins it with that of the parent unless that is the root, and takes
+ *      away the point everything is drawn around.
+ * Entry: the place for the matrix.
+ * Exit: returns this; the matrix is written. */
+/* @implements 0x006593C8 ff7 Object::GetHighwayNodeMatrix */
+HighwayNodeMatrix *Object::GetHighwayNodeMatrix(PsxMatrix *result)
 {
-    S_006593C8_m4 *local_4i;
+    HighwayNodeMatrix *node;
 
-    local_4i = (S_006593C8_m4 *)this;
-    arg0->f00 = local_4i->f00;
-    arg0->f02 = local_4i->f02;
-    arg0->f04 = local_4i->f04;
-    arg0->f06 = local_4i->f06;
-    arg0->f08 = local_4i->f08;
-    arg0->f0A = local_4i->f0A;
-    arg0->f0C = local_4i->f0C;
-    arg0->f0E = local_4i->f0E;
-    arg0->f10 = local_4i->f10;
-    arg0->f12 = local_4i->f12;
-    arg0->f16 = local_4i->f16;
-    arg0->f1A = local_4i->f1A;
-    if ((int)((S_006593C8_m4 *)this)->f60 != (int)D_00D7EABC) {
-        func_00661945(((S_006593C8_m4 *)this)->f60, (char *)arg0, (S_00660E0B_8 *)arg0);
+    node = (HighwayNodeMatrix *)this;
+    result->m00 = node->m00;
+    result->m01 = node->m01;
+    result->m02 = node->m02;
+    result->m10 = node->m10;
+    result->m11 = node->m11;
+    result->m12 = node->m12;
+    result->m20 = node->m20;
+    result->m21 = node->m21;
+    result->m22 = node->m22;
+    result->transX = node->transX;
+    result->transY = node->transY;
+    result->transZ = node->transZ;
+    if (((HighwayNodeMatrix *)this)->parentNode != (int)highwayNodes) {
+        PsxCompMatrix((PsxMatrix *)((HighwayNodeMatrix *)this)->parentNode, (char *)result, (PsxMatrixNode *)result);
     }
-    arg0->f12 -= D_00D7EAC8->f08;
-    arg0->f16 -= D_00D7EAC8->f0C;
-    arg0->f1A -= D_00D7EAC8->f10;
-    return (S_006593C8_m4 *)this;
+    result->transX -= highwayCamera->originX;
+    result->transY -= highwayCamera->originY;
+    result->transZ -= highwayCamera->originZ;
+    return (HighwayNodeMatrix *)this;
 }
 
-/* @draft 0x006594E3 ff7 Object::func_006594E3 */
-void Object::func_006594E3(int arg0)
+/* WHAT IT DOES: Draws an object on the road.
+ * HOW: Does nothing without a model. Turns its matrix into floats, multiplies it with that of
+ *      the parent unless that is the root, takes away the point everything is drawn around and
+ *      multiplies with the camera. An effect that darkens every corner with its depth is tied
+ *      to the model before it is drawn.
+ * Entry: a value that is not used.
+ * Exit: nothing. */
+/* @implements 0x006594E3 ff7 Object::DrawHighwayNode */
+void Object::DrawHighwayNode(int unusedValue)
 {
-    u8 local_88f[12];
-    int local_7C;
-    int local_78c;
-    int unused_74f[12];
-    int local_44n[16];
-    S_0040AA70_m8 *local_4i;
+    u8 effect[12];
+    int matrixRoutine;
+    int colourRoutine;
+    int unused[12];
+    int oneParentMatrix[16];
+    GraphicsState *oneGraphics;
 
-    local_4i = func_00675C8B();
-    if (!((S_00663133_8 *)this)->f68) {
+    oneGraphics = GetGraphicsState();
+    if (!((PsxTurnMatrix *)this)->nodeModel) {
     } else {
-        func_0065966F((S_00663133_8 *)this, (S_006612A9_C *)((int)this + 32));
-        if ((int)((S_00663133_8 *)this)->f60 != (int)D_00D7EABC) {
-            func_0065966F(((S_00663133_8 *)this)->f60, (S_006612A9_C *)(int)local_44n);
-            func_0067A615((S_006612A9_C *)(int)local_44n, (S_005EF440_m4 *)((int)this + 32));
+        HighwayNodeToFloat((PsxTurnMatrix *)this, (Matrix4 *)((int)this + 32));
+        if (((PsxTurnMatrix *)this)->parentNode != (int)highwayNodes) {
+            HighwayNodeToFloat((PsxTurnMatrix *)((PsxTurnMatrix *)this)->parentNode, (Matrix4 *)oneParentMatrix);
+            MultiplyMatrixInPlace((Matrix4 *)oneParentMatrix, (Matrix4 *)((int)this + 32));
         }
-        ((S_00663133_8 *)this)->f50 -= (float)D_00D7EAC8->f08 * 1.0f;
-        ((S_00663133_8 *)this)->f54 -= (float)D_00D7EAC8->f0C * 1.0f;
-        ((S_00663133_8 *)this)->f58 -= (float)D_00D7EAC8->f10 * 1.0f;
-        func_0067A615(D_00D76F50->f00, (S_005EF440_m4 *)((int)this + 32));
-        func_006741A6((int)this + 32, (int *)((S_00663133_8 *)this)->f68, local_4i);
-        func_0068B6D5(18, (S_0043033C_m14 *)(int)local_88f);
-        local_78c = (int)func_0065153D;
-        local_88f[1] = 1;
-        local_7C = (int)func_0065152D;
-        D_00D76F50->f14 = (S_006612A9_C *)((int)this + 32);
-        func_0068BDEF((S_0042F358_m48 *)(int)local_88f, (S_00428FFC_mC *)*(int *)((char *)((S_00663133_8 *)this)->f68 + 4));
-        func_0068B135(((S_00663133_8 *)this)->f68, local_4i);
+        ((PsxTurnMatrix *)this)->floatMoveX -= (float)highwayCamera->originX * 1.0f;
+        ((PsxTurnMatrix *)this)->floatMoveY -= (float)highwayCamera->originY * 1.0f;
+        ((PsxTurnMatrix *)this)->floatMoveZ -= (float)highwayCamera->originZ * 1.0f;
+        MultiplyMatrixInPlace(highwayMatrices->cameraMatrix, (Matrix4 *)((int)this + 32));
+        SetModelMatrix((int)this + 32, (int *)((PsxTurnMatrix *)this)->nodeModel, oneGraphics);
+        InitVertexEffect(18, (ModelDrawState *)effect);
+        colourRoutine = (int)FogHighwayColour;
+        effect[1] = 1;
+        matrixRoutine = (int)SetHighwayFogMatrix;
+        highwayMatrices->fogMatrix = (Matrix4 *)((int)this + 32);
+        ApplyPolygonSetEffect((ModelDrawState *)effect, (DrawnPolygonSet *)*(int *)((char *)((PsxTurnMatrix *)this)->nodeModel + 4));
+        DrawModelPolygonSet(((PsxTurnMatrix *)this)->nodeModel, oneGraphics);
     }
 }
 
-/* @draft 0x0065966F ff7 func_0065966F */
-void func_0065966F(S_00663133_8 *arg0, S_006612A9_C *arg1)
+/* WHAT IT DOES: Turns the matrix of an object into floats.
+ * HOW: Hands on to the routine that also swaps rows and columns. A test that is never true
+ *      stands around a scaling of the move by 1.
+ * Entry: the matrix; the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0065966F ff7 HighwayNodeToFloat */
+void HighwayNodeToFloat(PsxTurnMatrix *matrix, Matrix4 *result)
 {
-    func_006612A9(arg0, arg1);
+    PsxMatrixToTransposedFloat(matrix, result);
     if (0) {
-        arg1->f30 *= 1.0f;
-        arg1->f34 *= 1.0f;
-        arg1->f38 *= 1.0f;
+        result->m30 *= 1.0f;
+        result->m31 *= 1.0f;
+        result->m32 *= 1.0f;
     }
 }
 
-/* @draft 0x006596C0 ff7 Object::func_006596C0 */
-void Object::func_006596C0(int arg0, int arg1, u8 arg2)
+/* WHAT IT DOES: Draws a part of the backdrop.
+ * HOW: Takes the camera without its move, sets it 1200 lower, and draws the model without the
+ *      darkening. The mark of the roll chooses between two matrices that are the same.
+ * Entry: a height and a second value, neither of them used; the mark that the road rolls.
+ * Exit: nothing. */
+/* @implements 0x006596C0 ff7 Object::DrawHighwayBackdropNode */
+void Object::DrawHighwayBackdropNode(int unusedHeight, int unusedValue, u8 roadRolls)
 {
-    S_006612A9_C *local_48h;
-    int local_44c[13];
-    float local_10c;
-    int unused_Ca[2];
-    S_0040AA70_m8 *local_4i;
+    Matrix4 *cameraMatrix;
+    int viewMatrix[13];
+    float viewY;
+    int unused[2];
+    GraphicsState *oneGraphics;
 
-    local_4i = func_00675C8B();
-    func_0065966F((S_00663133_8 *)this, (S_006612A9_C *)((int)this + 32));
-    local_48h = arg2 ? D_00D76F50->f00 : D_00D76F50->f00;
-    *(Block64 *)local_44c = *(Block64 *)local_48h;
-    func_0066BFAC((S_005EF440_m4 *)(int)local_44c);
-    local_10c -= 1200.0f;
-    func_0067A615((S_006612A9_C *)(int)local_44c, (S_005EF440_m4 *)((int)this + 32));
-    func_006741A6((int)this + 32, (int *)((S_00663133_8 *)this)->f68, local_4i);
-    func_0068B135(((S_00663133_8 *)this)->f68, local_4i);
+    oneGraphics = GetGraphicsState();
+    HighwayNodeToFloat((PsxTurnMatrix *)this, (Matrix4 *)((int)this + 32));
+    cameraMatrix = roadRolls ? highwayMatrices->cameraMatrix : highwayMatrices->cameraMatrix;
+    *(Block64 *)viewMatrix = *(Block64 *)cameraMatrix;
+    KeepMatrixRotation((Matrix4 *)viewMatrix);
+    viewY -= 1200.0f;
+    MultiplyMatrixInPlace((Matrix4 *)viewMatrix, (Matrix4 *)((int)this + 32));
+    SetModelMatrix((int)this + 32, (int *)((PsxTurnMatrix *)this)->nodeModel, oneGraphics);
+    DrawModelPolygonSet(((PsxTurnMatrix *)this)->nodeModel, oneGraphics);
 }
 
-/* @draft 0x0065977D ff7 Object::func_0065977D */
-S_0065977D_mC *Object::func_0065977D(void)
+/* WHAT IT DOES: Sets up the list of all objects on the road.
+ * HOW: The list begins with the root object. Then come two ends for each of ten levels, joined
+ *      to each other, and 400 places for objects, strung together with each pointing to the
+ *      next free one.
+ * Entry: nothing.
+ * Exit: returns this. */
+/* @implements 0x0065977D ff7 Object::MakeHighwayNodeList */
+HighwayNodeListWork *Object::MakeHighwayNodeList(void)
 {
-    int local_8a;
-    int local_4i;
+    int i;
+    int level;
 
-    this->func_00659240(0);
-    ((S_0065977D_mC *)this)->f6E = 0;
-    ((S_0065977D_mC *)this)->fC558 = 0;
-    for (local_8a = 0; local_8a < 400; local_8a++) {
-        *(s16 *)((char *)this + local_8a * 2 + 0xc55a) = local_8a + 1;
+    this->InitHighwayNode(0);
+    ((HighwayNodeListWork *)this)->rootLevel = 0;
+    ((HighwayNodeListWork *)this)->firstFreeNode = 0;
+    for (i = 0; i < 400; i++) {
+        *(s16 *)((char *)this + i * 2 + 0xc55a) = i + 1;
     }
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        *(int *)((char *)this + local_4i * 120 + 232) = 0;
-        *(int *)((char *)this + local_4i * 120 + 236) = (int)this + local_4i * 120 + 0x528;
-        *(int *)((char *)this + local_4i * 120 + 0x598) = (int)this + local_4i * 120 + 120;
-        *(int *)((char *)this + local_4i * 120 + 0x59c) = 0;
+    for (level = 0; level < 10; level++) {
+        *(int *)((char *)this + level * 120 + 232) = 0;
+        *(int *)((char *)this + level * 120 + 236) = (int)this + level * 120 + 0x528;
+        *(int *)((char *)this + level * 120 + 0x598) = (int)this + level * 120 + 120;
+        *(int *)((char *)this + level * 120 + 0x59c) = 0;
     }
-    return (S_0065977D_mC *)this;
+    return (HighwayNodeListWork *)this;
 }
 
-/* @draft 0x0065985C ff7 Object::func_0065985C */
-s16 Object::func_0065985C(void)
+/* WHAT IT DOES: Takes a free place for an object.
+ * HOW: The first free place is taken and the next one in the chain moves up. It does not look
+ *      whether any is left.
+ * Entry: nothing.
+ * Exit: returns the number of the place. */
+/* @implements 0x0065985C ff7 Object::TakeHighwayNodePlace */
+s16 Object::TakeHighwayNodePlace(void)
 {
-    s16 local_4i;
+    s16 place;
 
-    local_4i = ((s16 *)this)[25260];
+    place = ((s16 *)this)[25260];
     ((s16 *)this)[25260] = ((s16 *)this)[((s16 *)this)[25260] + 25261];
-    return local_4i;
+    return place;
 }
 
-/* @draft 0x0065989A ff7 Object::func_0065989A */
-void Object::func_0065989A(s16 arg0)
+/* WHAT IT DOES: Gives the place of an object back.
+ * HOW: Puts it in front of the chain of free places.
+ * Entry: the number of the place.
+ * Exit: nothing. */
+/* @implements 0x0065989A ff7 Object::GiveBackHighwayNodePlace */
+void Object::GiveBackHighwayNodePlace(s16 place)
 {
-    ((s16 *)this)[arg0 + 25261] = ((s16 *)this)[25260];
-    ((s16 *)this)[25260] = arg0;
+    ((s16 *)this)[place + 25261] = ((s16 *)this)[25260];
+    ((s16 *)this)[25260] = place;
 }
 
 /* WHAT IT DOES: Puts a new object on the road at a place and with the angles given.
- * HOW: Takes a free slot of 120 bytes, copies the model into it, sets its kind, then its place and angles.
- * Entry: this = the list of objects; arg0 = the kind; arg1 = the model; arg2 to arg4 = x, y, z; arg5 to
- *      arg7 = the angles
+ * HOW: Takes a free slot of 120 bytes, hangs it on its parent, sets its model, then its place
+ *      and angles.
+ * Entry: this = the list of objects; modelNumber = the number of the model; parent = the
+ *        parent; placeX to placeZ = x, y, z; angleX to angleZ = the angles
  * Exit: returns the slot */
-/* @implements 0x006598CE ff7 Object::func_006598CE */
+/* @implements 0x006598CE ff7 Object::AddHighwayNode */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_006592CD_8 *Object::func_006598CE(s16 arg0, S_006592CD_8 *arg1, int arg2, int arg3, int arg4, s16 arg5, s16 arg6, s16 arg7)
+PsxTurnMatrix *Object::AddHighwayNode(s16 modelNumber, PsxTurnMatrix *parent, int placeX, int placeY, int placeZ, s16 angleX, s16 angleY, s16 angleZ)
 {
-    s16 local_20k[4] = {arg5, arg6, arg7};
-    S_006592CD_8 *local_18g;
-    int local_14e[4] = {arg2, arg3, arg4};
-    s16 local_4i;
+    s16 turns[4] = {angleX, angleY, angleZ};
+    PsxTurnMatrix *theNode;
+    int place[4] = {placeX, placeY, placeZ};
+    s16 slot;
 
-    local_4i = this->func_0065985C();
-    local_18g = (S_006592CD_8 *)((int)this + local_4i * 120 + 0x9d8);
-    ((Object *)local_18g)->func_006592CD(arg1);
-    ((Object *)local_18g)->func_00659361(arg0, local_4i);
-    ((Object *)local_18g)->func_0065928D((S_0065928D_8 *)(int)local_14e, (P_009E5084 *)(int)local_20k);
-    return local_18g;
+    slot = this->TakeHighwayNodePlace();
+    theNode = (PsxTurnMatrix *)((int)this + slot * 120 + 0x9d8);
+    ((Object *)theNode)->HangHighwayNode(parent);
+    ((Object *)theNode)->SetHighwayNodeModel(modelNumber, slot);
+    ((Object *)theNode)->SetHighwayNodePlace((HighwayEffect *)place, (EffectScratchVector *)turns);
+    return theNode;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00659963 ff7 Object::func_00659963 */
-int Object::func_00659963(s16 arg0, S_006592CD_8 *arg1, S_0065928D_8 *arg2, P_009E5084 *arg3)
+/* WHAT IT DOES: Puts a new object on the road, with place and angles handed over as records.
+ * HOW: Takes a free slot of 120 bytes, hangs it on its parent, sets its model, then its place
+ *      and angles.
+ * Entry: the number of the model; the parent; the place; the angles.
+ * Exit: returns the slot. */
+/* @implements 0x00659963 ff7 Object::AddHighwayNodeAt */
+int Object::AddHighwayNodeAt(s16 modelNumber, PsxTurnMatrix *parent, HighwayEffect *place, EffectScratchVector *angles)
 {
-    int local_8a;
-    s16 local_4i;
+    int object;
+    s16 slot;
 
-    local_4i = this->func_0065985C();
-    local_8a = (int)this + local_4i * 120 + 0x9d8;
-    ((Object *)local_8a)->func_006592CD(arg1);
-    ((Object *)local_8a)->func_00659361(arg0, local_4i);
-    ((Object *)local_8a)->func_0065928D(arg2, arg3);
-    return local_8a;
+    slot = this->TakeHighwayNodePlace();
+    object = (int)this + slot * 120 + 0x9d8;
+    ((Object *)object)->HangHighwayNode(parent);
+    ((Object *)object)->SetHighwayNodeModel(modelNumber, slot);
+    ((Object *)object)->SetHighwayNodePlace(place, angles);
+    return object;
 }
 
-/* @draft 0x006599C3 ff7 Object::func_006599C3 */
-void Object::func_006599C3(S_006599C3_8 *arg0, int arg1)
+/* WHAT IT DOES: Puts an object at the end of the list of its level.
+ * HOW: It goes between the last object and the end mark of the level.
+ * Entry: the object; the level.
+ * Exit: nothing. */
+/* @implements 0x006599C3 ff7 Object::LinkHighwayNode */
+void Object::LinkHighwayNode(HighwayLinkedNode *node, int level)
 {
-    arg0->f70 = (S_006599C3_8 *)*(int *)((char *)this + arg1 * 120 + 0x598);
-    arg0->f74 = arg0->f70->f74;
-    *(int *)((char *)*(int *)((char *)this + arg1 * 120 + 0x598) + 116) = (int)arg0;
-    *(int *)((char *)this + arg1 * 120 + 0x598) = (int)arg0;
+    node->previousNode = (HighwayLinkedNode *)*(int *)((char *)this + level * 120 + 0x598);
+    node->nextNode = node->previousNode->nextNode;
+    *(int *)((char *)*(int *)((char *)this + level * 120 + 0x598) + 116) = (int)node;
+    *(int *)((char *)this + level * 120 + 0x598) = (int)node;
 }

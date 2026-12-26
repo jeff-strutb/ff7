@@ -1,136 +1,166 @@
 #include "game.h"
 
-/* @draft 0x00431FB0 ff7 func_00431FB0 */
-void func_00431FB0(void)
+/* WHAT IT DOES: Sets the clocks of the turn system to their start.
+ * HOW: Clears the count of frames, the time a full gauge has waited, the marks of the waiting
+ *      and the ring of player commands.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00431FB0 ff7 ResetBattleClock */
+void ResetBattleClock(void)
 {
-    D_0099F82C = 0;
-    D_0099F830 = 0;
-    D_0099F8B8 = 0;
-    D_0099F828 = 0;
-    D_0099F834 = 0;
+    battleFrameCount = 0;
+    gaugeWaitTime = 0;
+    gaugeWaitMarks = 0;
+    commandRingWrite = 0;
+    commandRingRead = 0;
 }
 
-/* @draft 0x00431FE7 ff7 func_00431FE7 */
-int func_00431FE7(int arg0)
+/* WHAT IT DOES: Reads or sets the marks that say whether a full gauge waits behind a running
+ *      action.
+ * HOW: Setting them starts the waiting time again.
+ * Entry: -1 to read the marks, or the new marks.
+ * Exit: the marks when they are read, 0 when they are set. */
+/* @implements 0x00431FE7 ff7 GetOrSetGaugeWait */
+int GetOrSetGaugeWait(int newMarks)
 {
-    int local_4i;
+    int result;
 
-    local_4i = 0;
-    if (arg0 < 0) {
-        local_4i = D_0099F8B8;
+    result = 0;
+    if (newMarks < 0) {
+        result = gaugeWaitMarks;
     } else {
-        D_0099F8B8 = arg0;
-        D_0099F830 = 0;
+        gaugeWaitMarks = newMarks;
+        gaugeWaitTime = 0;
     }
-    return local_4i;
+    return result;
 }
 
-/* @draft 0x0043201C ff7 func_0043201C */
-void func_0043201C(void)
+/* WHAT IT DOES: Fills the turn gauges of the battle by one frame and gives a turn to every
+ *      actor whose gauge is full.
+ * HOW: Nothing fills while the gauges have to stand still. First the way to run off is counted:
+ *      over each 0x2000 of battle time it looks whether both buttons were held for more than
+ *      half of the frames, and then lets the escape counter fall, by chance one time in four,
+ *      or always after a first strike or an attack from the sides. Then each gauge grows by its
+ *      step, four times as fast once when the limit gauge has just become full, and not at all
+ *      for a manipulated enemy. With a full gauge an enemy gets a turn by its script, a berserk
+ *      or confused member attacks at once, and any other member gets in the line for a command.
+ *      At the end the shown limit gauges move up by 4 each frame; a full one brings up Limit.
+ *      In the final duel the limit gauge fills with the time.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0043201C ff7 UpdateAtbGauges */
+void UpdateAtbGauges(void)
 {
-    int local_20k;
-    int local_1Cl;
-    S_0043201C_m18 *local_18g;
-    S_0043201C_m14 *local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int shownLimit;
+    int myLimitGoal;
+    MemberLimitGauge *memberRecord;
+    ActorTimers *timers;
+    int gaugeNow;
+    int theGaugeStep;
+    int i;
+    int buttons;
 
-    local_4i = D_00999C84;
-    func_0043512D(0);
-    D_0099A1B8 |= 1;
-    if (!func_00432426()) {
-        D_0099A1B8 &= 0xfffe;
-        if (D_0099C3BA && D_0099C3BA == D_0099C3BE) {
-            if ((local_4i & 0xc) == 12) {
-                D_0099C3B6++;
+    buttons = heldButtons;
+    RunBattleEvents(0);
+    battleTimeStopped |= 1;
+    if (!AreTurnGaugesStopped()) {
+        battleTimeStopped &= 0xfffe;
+        if (escapeCounter && escapeCounter == escapeCounterSeen) {
+            if ((buttons & 0xc) == 12) {
+                escapeHeldFrames++;
             }
-            D_0099C3B8++;
-            D_0099C3BC += D_0099C3AE;
-            if (D_0099C3BC > 0x2000) {
-                D_0099C3BC -= 0x2000;
-                if (D_0099C3B8 < D_0099C3B6 * 2 && (D_0099C3D8 < 0x4000 || (D_0099C3D0 == 1 || D_0099C3D0 == 3))) {
-                    D_0099C3BA--;
+            escapeFrames++;
+            escapeIntervalTime += battleTimeStep;
+            if (escapeIntervalTime > 0x2000) {
+                escapeIntervalTime -= 0x2000;
+                if (escapeFrames < escapeHeldFrames * 2 && (frameRandomWord < 0x4000 || (battleAttackType == 1 || battleAttackType == 3))) {
+                    escapeCounter--;
                 }
-                D_0099C3B8 = 0;
-                D_0099C3B6 = 0;
+                escapeFrames = 0;
+                escapeHeldFrames = 0;
             }
         }
-        func_004354AF();
-        for (local_8g = 0; local_8g < 10; local_8g++) {
-            if (1 << local_8g & ((D_00999F46 | 0x3f0) & (D_00999F54 | 7))) {
-                local_14e = (S_0043201C_m14 *)(local_8g * 68 + (int)&D_0099A1C0[0].f00);
-                local_10c = local_14e->f04;
-                local_Ch = local_14e->f02;
-                if (local_10c != 0xffff) {
-                    if (local_14e->f08 & 1) {
-                        local_Ch *= 4;
+        AddBattleTime();
+        for (i = 0; i < 10; i++) {
+            if (1 << i & ((activeActors | 0x3f0) & (scriptedActors | 7))) {
+                timers = &actorTimers[i];
+                gaugeNow = timers->gauge;
+                theGaugeStep = timers->gaugeStep;
+                if (gaugeNow != 0xffff) {
+                    if (timers->gaugeFlags & 1) {
+                        theGaugeStep *= 4;
                     }
-                    if (D_0099C3D2 & 1 << local_8g) {
-                        local_Ch = 0;
+                    if (manipulatedActors & 1 << i) {
+                        theGaugeStep = 0;
                     }
-                    local_10c += local_Ch;
-                    if (local_10c > 0xffff) {
-                        local_10c = 0xffff;
+                    gaugeNow += theGaugeStep;
+                    if (gaugeNow > 0xffff) {
+                        gaugeNow = 0xffff;
                     }
-                    local_14e->f04 = local_10c;
-                    if (local_10c == 0xffff) {
-                        if (local_8g >= 3 || D_0099C78C[local_8g].f04 & 0x10) {
-                            func_00432A12(local_8g, -1, 0, 0);
-                        } else if (D_0099C3CC & 1 << local_8g) {
-                            func_00432A12(local_8g, func_0043737B(local_8g), 0, 0);
+                    timers->gauge = gaugeNow;
+                    if (gaugeNow == 0xffff) {
+                        if (i >= 3 || battleActors[i].flags & 0x10) {
+                            QueuePlayerCommand(i, -1, 0, 0);
+                        } else if (automaticMembers & 1 << i) {
+                            QueuePlayerCommand(i, GetFirstCommand(i), 0, 0);
                         } else {
-                            func_00437390(local_8g);
-                            D_0099C3B4 |= 1 << local_8g;
+                            AddReadyActor(i);
+                            waitingMembers |= 1 << i;
                         }
-                        local_14e->f08 &= 0xfffe;
-                        D_0099F8B8 |= 2;
+                        timers->gaugeFlags &= 0xfffe;
+                        gaugeWaitMarks |= 2;
                     }
                 }
             }
         }
     }
-    func_00435560();
-    for (local_8g = 0; local_8g < 3; local_8g++) {
-        local_18g = (S_0043201C_m18 *)(local_8g * 0x440 + (int)D_00DABA80);
-        local_20k = local_18g->f1A >> 8;
-        local_1Cl = D_0099A468[local_8g].f0A;
-        if (D_0099C77C & 8) {
-            local_1Cl = D_0099F82C * 255 / D_0099C780;
-            if (local_1Cl > 255) {
-                local_1Cl = 255;
+    UpdateMemberGauges();
+    for (i = 0; i < 3; i++) {
+        memberRecord = (MemberLimitGauge *)(i * 0x440 + (int)memberBattleRecords);
+        shownLimit = memberRecord->shownLimitGauge >> 8;
+        myLimitGoal = partyActors[i].shownLimitGauge;
+        if (specialBattleFlags & 8) {
+            myLimitGoal = battleFrameCount * 255 / battleScriptValue;
+            if (myLimitGoal > 255) {
+                myLimitGoal = 255;
             }
         }
-        if (local_20k < local_1Cl) {
-            local_20k += 4;
-            if (local_20k > local_1Cl) {
-                local_20k = local_1Cl;
+        if (shownLimit < myLimitGoal) {
+            shownLimit += 4;
+            if (shownLimit > myLimitGoal) {
+                shownLimit = myLimitGoal;
             }
-            if (local_20k == 255) {
-                func_0043753E(local_8g);
-                func_004350A9(1, local_8g, 1, 0);
+            if (shownLimit == 255) {
+                ReadyLimitCommand(i);
+                QueueBattleEvent(1, i, 1, 0);
             }
-            local_18g->f1A = local_20k * 256;
+            memberRecord->shownLimitGauge = shownLimit * 256;
         }
     }
-    for (local_8g = 0; local_8g < 3; local_8g++) {
-        D_00DABA81[local_8g].f17 = D_0099A1C0[local_8g].f04;
+    for (i = 0; i < 3; i++) {
+        memberStats[i].shownTurnGauge = actorTimers[i].gauge;
     }
-    func_0043311C();
+    PutBackReturnedItems();
 }
 
-/* @draft 0x00432426 ff7 func_00432426 */
-int func_00432426(void)
+/* WHAT IT DOES: Tells whether the turn gauges stand still in this frame.
+ * HOW: They do in the wait mode while a list of the menu or the choice of a target is open,
+ *      while the battle picture is not ready or a script or effect holds them, while the battle
+ *      stops time, and when a full gauge has waited behind a running action for more than
+ *      0x4000 of battle time.
+ * Entry: nothing.
+ * Exit: 1 when they stand still, 0 when they run. */
+/* @implements 0x00432426 ff7 AreTurnGaugesStopped */
+int AreTurnGaugesStopped(void)
 {
-    int local_4i;
+    int areStopped;
 
-    local_4i = 0;
-    if (D_0099F8B8 == 3) {
-        D_0099F830 += D_0099C3AE;
+    areStopped = 0;
+    if (gaugeWaitMarks == 3) {
+        gaugeWaitTime += battleTimeStep;
     }
-    if (D_0099C3B2 == 2) {
-        switch (D_0091065C) {
+    if (turnWaitMode == 2) {
+        switch (battleInputWindow) {
         case 0:
         case 4:
         case 5:
@@ -140,36 +170,43 @@ int func_00432426(void)
         case 24:
         case 26:
         case 27:
-            local_4i = 1;
+            areStopped = 1;
         }
     }
-    local_4i |= func_00437220();
-    local_4i |= D_0099C77C & 3 ? 1 : 0;
-    if (D_0099F830 > 0x4000) {
-        local_4i = 1;
+    areStopped |= AreGaugesHeldByScene();
+    areStopped |= specialBattleFlags & 3 ? 1 : 0;
+    if (gaugeWaitTime > 0x4000) {
+        areStopped = 1;
     }
-    return local_4i;
+    return areStopped;
 }
 
-/* @draft 0x004324FA ff7 func_004324FA */
-void func_004324FA(S_004324FA_m4 *arg0)
+/* WHAT IT DOES: Puts an action in the queue of actions by its priority.
+ * HOW: Takes the first free one of 64 places. The action gets the next running number of its
+ *      priority, by which actions of one priority keep their order. For priorities from 2 on it
+ *      notes on the actor whether the command is Defend, which halves the damage. A full queue
+ *      loses the action.
+ * Entry: the action.
+ * Exit: nothing. */
+/* @implements 0x004324FA ff7 QueueBattleAction */
+void QueueBattleAction(QueuedAction *newAction)
 {
-    int local_Cb;
-    int local_8;
-    S_004324FA_m4 *local_4i;
+    int thisPriority;
+    int place;
+    QueuedAction *action;
 
-    local_4i = arg0;
-    local_Cb = local_4i->f00;
-    for (local_8 = 0; local_8 < 64; local_8++) {
-        if (D_0099AF3C[local_8].f00 == 255) {
-            local_4i->f01 = D_0099B1A3[local_Cb];
-            *(Block8 *)((char *)D_0099AF3C + local_8 * 8) = *(Block8 *)local_4i;
-            D_0099B1A3[local_Cb]++;
-            D_0099C3E6 = local_Cb;
-            if (local_4i->f00 >= 2) {
-                D_0099C78C[local_4i->f02].f04 &= ~0x20;
-                if ((local_4i->f03 & 0x3f) == 19) {
-                    D_0099C78C[local_4i->f02].f04 |= 0x20;
+    action = newAction;
+    thisPriority = action->priority;
+    for (place = 0; place < 64; place++) {
+        if (actionQueue[place].priority == 255) {
+            action->order = actionQueueWrite[thisPriority];
+            *(Block8 *)((char *)actionQueue + place * 8) = *(Block8 *)action;
+            actionQueueWrite[thisPriority]++;
+            lastQueuedPriority = thisPriority;
+            if (action->priority >= 2) {
+                battleActors[action->actor].flags &= ~0x20;
+                if ((action->command & 0x3f) == 19) {
+                    battleActors[action->actor].flags |= 0x20;
                 }
             }
             break;
@@ -177,171 +214,202 @@ void func_004324FA(S_004324FA_m4 *arg0)
     }
 }
 
-/* @draft 0x004325F7 ff7 func_004325F7 */
-void func_004325F7(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Puts a command in the queue of actions.
+ * HOW: Builds the record of eight bytes and hands it to QueueBattleAction.
+ * Entry: the actor, the priority, the command, its argument, the mask of the targets.
+ * Exit: nothing. */
+/* @implements 0x004325F7 ff7 QueueBattleCommand */
+void QueueBattleCommand(int actor, int priority, int command, int argument, int targets)
 {
-    u8 local_8a[4];
-    s16 local_4i[2];
+    u8 thisAction[4];
+    s16 argumentAndTargets[2];
 
-    local_8a[0] = arg1;
-    local_8a[2] = arg0;
-    local_8a[3] = arg2;
-    local_4i[0] = arg3;
-    local_4i[1] = arg4;
-    func_004324FA((S_004324FA_m4 *)(int)local_8a);
+    thisAction[0] = priority;
+    thisAction[2] = actor;
+    thisAction[3] = command;
+    argumentAndTargets[0] = argument;
+    argumentAndTargets[1] = targets;
+    QueueBattleAction((QueuedAction *)thisAction);
 }
 
-/* @draft 0x0043262F ff7 func_0043262F */
-void func_0043262F(void)
+/* WHAT IT DOES: Does the work of one frame beside the turn gauges: running off, waiting
+ *      commands, idle animations and countdown numbers.
+ * HOW: Draws a new random number for the scripts of the frame. When both buttons are held and a
+ *      member can move, the escape counter is watched: at zero the battle ends with the party
+ *      running off. Where nobody can run a message says so, as in an attack from both sides.
+ *      The commands of the player move from their ring to the queue of actions. The idle
+ *      animation of each member is chosen: 2 dead, 13 running off, 1 weak or ill (at a quarter
+ *      of the HP), or the forced one. For every actor the numbers of the death sentence and of
+ *      turning to stone are worked out with the time that has passed since the last action.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0043262F ff7 UpdateBattleTurnState */
+void UpdateBattleTurnState(void)
 {
-    S_0043262F_m34 *local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28f;
-    S_0043262F_m24 *local_24d;
-    int local_20e;
-    int local_1Ce;
-    S_0043262F_m18 *local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    ActorTimers *timers;
+    int countdown;
+    int shownStates;
+    int weak;
+    BattleActor *battleActor;
+    int memberTimers;
+    int animation;
+    MemberHpValues *memberHp;
+    int theJ;
+    int theMemberBit;
+    int theStoppedMembers;
+    int actorNow;
+    int wantsToRun;
 
-    local_Cj = 0;
-    local_4i = (D_00999C84 & 0xc) == 12;
-    D_0099F82C++;
-    D_0099C3D8 = func_005C8B62();
-    func_0043512D(1);
-    for (local_8h = 0; local_8h < 3; local_8h++) {
-        local_10n = 1 << local_8h;
-        if (D_0099C768 & local_10n && !D_0099A1C0[local_8h].f02) {
-            local_Cj |= local_10n;
+    theStoppedMembers = 0;
+    wantsToRun = (heldButtons & 0xc) == 12;
+    battleFrameCount++;
+    frameRandomWord = BattleRandomWord();
+    RunBattleEvents(1);
+    for (actorNow = 0; actorNow < 3; actorNow++) {
+        theMemberBit = 1 << actorNow;
+        if (partyActorMask & theMemberBit && !actorTimers[actorNow].gaugeStep) {
+            theStoppedMembers |= theMemberBit;
         }
     }
-    if (!D_0099C772 && local_4i) {
-        if (!(D_00999F56 & 8) && (local_Cj != D_0099C768 && D_00999F6C < 2)) {
-            if (D_0099C3BE != D_0099C3BA && !D_0099C3BA) {
-                D_0099C772 |= 4;
-                for (local_14a = 0; local_14a < 3; local_14a++) {
-                    D_0099C78C[local_14a].f16 = 13;
+    if (!battleEndFlags && wantsToRun) {
+        if (!(battleModeFlags & 8) && (theStoppedMembers != partyActorMask && emptiedSide < 2)) {
+            if (escapeCounterSeen != escapeCounter && !escapeCounter) {
+                battleEndFlags |= 4;
+                for (theJ = 0; theJ < 3; theJ++) {
+                    battleActors[theJ].forcedIdleAnimation = 13;
                 }
             }
-            D_0099C3BE = D_0099C3BA;
+            escapeCounterSeen = escapeCounter;
         } else {
-            if (func_0066BE2F()) {
-                func_006CD3DC(54);
+            if (IsPrimitiveDrawingOn()) {
+                ShowBattleMessage(54);
             }
         }
     }
-    if (D_0099C3C8) {
-        if (func_0066BE2F()) {
-            func_006CD3DC(D_0099C3C6);
+    if (topMessageFrames) {
+        if (IsPrimitiveDrawingOn()) {
+            ShowBattleMessage(topMessage);
         }
-        if (D_0099E85C) {
-            D_0099C3C8--;
+        if (effectsAdvance) {
+            topMessageFrames--;
         }
     }
-    while (D_0099F834 != D_0099F828) {
-        func_004324FA((S_004324FA_m4 *)((int)D_0099F838 + D_0099F834 * 8));
-        D_0099F834 = D_0099F834 + 1 & 0xf;
+    while (commandRingRead != commandRingWrite) {
+        QueueBattleAction((QueuedAction *)((int)commandRing + commandRingRead * 8));
+        commandRingRead = commandRingRead + 1 & 0xf;
     }
-    for (local_8h = 0; local_8h < 3; local_8h++) {
-        local_20e = local_8h * 68 + (int)&D_0099A1C0[0].f00;
-        local_18c = (S_0043262F_m18 *)(local_8h * 0x440 + (int)D_00DABA80);
-        local_24d = (S_0043262F_m24 *)(local_8h * 104 + (int)&D_0099C78C[0].f00);
-        local_28f = local_18c->f10 * 4 < local_18c->f12;
-        local_1Ce = local_24d->f16;
-        if (D_00999EA4[local_8h].f0C & 1) {
-            local_1Ce = 2;
-        } else if (!D_0099C772 && !local_1Ce) {
-            local_2Cl = D_00999EA4[local_8h].f0C;
-            if (local_28f || local_2Cl & 0xe20008c) {
-                local_1Ce = 1;
+    for (actorNow = 0; actorNow < 3; actorNow++) {
+        memberTimers = actorNow * 68 + (int)&actorTimers[0].timeStep;
+        memberHp = (MemberHpValues *)(actorNow * 0x440 + (int)memberBattleRecords);
+        battleActor = &battleActors[actorNow];
+        weak = memberHp->hp * 4 < memberHp->maxHp;
+        animation = battleActor->forcedIdleAnimation;
+        if (shownActors[actorNow].shownStatuses & 1) {
+            animation = 2;
+        } else if (!battleEndFlags && !animation) {
+            shownStates = shownActors[actorNow].shownStatuses;
+            if (weak || shownStates & 0xe20008c) {
+                animation = 1;
             }
-            if (local_4i && !(local_Cj & 1 << local_8h)) {
-                local_1Ce = 13;
+            if (wantsToRun && !(theStoppedMembers & 1 << actorNow)) {
+                animation = 13;
             }
         }
-        local_24d->f10 = local_1Ce;
+        battleActor->idleAnimation = animation;
     }
-    for (local_8h = 0; local_8h < 10; local_8h++) {
-        local_34k = (S_0043262F_m34 *)(local_8h * 68 + (int)&D_0099A1C0[0].f00);
-        local_30 = 255;
-        if (D_00999EA4[local_8h].f0C & 0x200000) {
-            local_30 = local_34k->f12;
-            if (local_30 != 255) {
-                local_30 -= func_004351C0(local_8h);
+    for (actorNow = 0; actorNow < 10; actorNow++) {
+        timers = &actorTimers[actorNow];
+        countdown = 255;
+        if (shownActors[actorNow].shownStatuses & 0x200000) {
+            countdown = timers->deathTimer;
+            if (countdown != 255) {
+                countdown -= GetCountdownTimePassed(actorNow);
             }
-            if (local_30 < 0) {
-                local_30 = 0;
+            if (countdown < 0) {
+                countdown = 0;
             }
         }
-        D_00999EA4[local_8h].f02 = local_30;
-        local_30 = 255;
-        if (D_00999EA4[local_8h].f0C & 0x2000) {
-            local_30 = local_34k->f13 - func_004351C0(local_8h);
-            if (local_30 < 0) {
-                local_30 = 0;
+        shownActors[actorNow].deathCountdown = countdown;
+        countdown = 255;
+        if (shownActors[actorNow].shownStatuses & 0x2000) {
+            countdown = timers->stoneTimer - GetCountdownTimePassed(actorNow);
+            if (countdown < 0) {
+                countdown = 0;
             }
         }
-        D_00999EA4[local_8h].f03 = local_30;
+        shownActors[actorNow].stoneCountdown = countdown;
     }
-    for (local_8h = 0; local_8h < 3; local_8h++) {
-        D_00999EA4[local_8h].f01 = D_0099C78C[local_8h].f10;
+    for (actorNow = 0; actorNow < 3; actorNow++) {
+        shownActors[actorNow].idleAnimation = battleActors[actorNow].idleAnimation;
     }
 }
 
-/* @draft 0x00432A12 ff7 func_00432A12 */
-void func_00432A12(s16 arg0, s16 arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Puts a command of an actor in the ring of commands that wait for the queue of
+ *      actions.
+ * HOW: The ring has 16 places; when it is full the command is lost. Limit breaks get priority
+ *      5, all others 6. Item, throw and the double item command reserve the item. The actor, or
+ *      the member who controls it, leaves the line for commands and counts as busy.
+ * Entry: the actor, the command (-1 lets the script choose), its argument, the mask of the
+ *        targets.
+ * Exit: nothing. */
+/* @implements 0x00432A12 ff7 QueuePlayerCommand */
+void QueuePlayerCommand(s16 actor, s16 command, s16 argument, s16 targets)
 {
-    int local_8a;
-    S_00432A12_m4 *local_4i;
+    int controller;
+    WaitingCommand *entry;
 
-    if (D_0099F834 != (D_0099F828 + 1 & 0xf)) {
-        local_4i = (S_00432A12_m4 *)((int)D_0099F838 + D_0099F828 * 8);
-        local_4i->f00 = (arg1 != 20) + 5;
-        local_4i->f02 = arg0;
-        local_4i->f03 = arg1;
-        local_4i->f04 = arg2;
-        local_4i->f06 = arg3;
-        switch (arg1) {
+    if (commandRingRead != (commandRingWrite + 1 & 0xf)) {
+        entry = (WaitingCommand *)((int)commandRing + commandRingWrite * 8);
+        entry->priority = (command != 20) + 5;
+        entry->actor = actor;
+        entry->command = command;
+        entry->argument = argument;
+        entry->targets = targets;
+        switch (command) {
         case 4:
         case 8:
         case 23:
-            func_00433030(arg0, arg2);
+            ReserveBattleItem(actor, argument);
         }
-        local_8a = func_00432B66(arg0);
-        func_004373F1(local_8a);
-        D_0099C3B4 &= ~(1 << arg0);
-        D_0099C3CA |= 1 << arg0;
-        D_0099F828 = D_0099F828 + 1 & 0xf;
+        controller = GetControllingMember(actor);
+        RemoveReadyActor(controller);
+        waitingMembers &= ~(1 << actor);
+        busyActors |= 1 << actor;
+        commandRingWrite = commandRingWrite + 1 & 0xf;
     }
 }
 
-/* @draft 0x00432B10 ff7 func_00432B10 */
-void func_00432B10(void)
+/* WHAT IT DOES: Lets the gauges show the true HP and MP of all ten actors.
+ * HOW: Copies the values from the battle records to the timers' records.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00432B10 ff7 CopyHpMpToDisplay */
+void CopyHpMpToDisplay(void)
 {
-    int local_4i;
+    int actor;
 
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        D_0099A1C0[local_4i].f3C = D_0099C78C[local_4i].f2C;
-        D_0099A1C0[local_4i].f3E = D_0099C78C[local_4i].f28;
+    for (actor = 0; actor < 10; actor++) {
+        actorTimers[actor].shownHp = battleActors[actor].hp;
+        actorTimers[actor].shownMp = battleActors[actor].mp;
     }
 }
 
-/* @draft 0x00432B66 ff7 func_00432B66 */
-int func_00432B66(int arg0)
+/* WHAT IT DOES: Gives the party member who controls a manipulated enemy.
+ * HOW: Looks for the member whose record names the enemy.
+ * Entry: an actor.
+ * Exit: the member, or the actor itself when it is not controlled. */
+/* @implements 0x00432B66 ff7 GetControllingMember */
+int GetControllingMember(int actor)
 {
-    int local_4i;
+    int member;
 
-    if (arg0 >= 4 && D_0099C3D2 & 1 << arg0) {
-        for (local_4i = 0; local_4i < 3; local_4i++) {
-            if (D_0099A468[local_4i].f06 == arg0) {
-                arg0 = local_4i;
+    if (actor >= 4 && manipulatedActors & 1 << actor) {
+        for (member = 0; member < 3; member++) {
+            if (partyActors[member].manipulatedEnemy == actor) {
+                actor = member;
                 break;
             }
         }
     }
-    return arg0;
+    return actor;
 }

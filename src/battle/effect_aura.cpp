@@ -1,542 +1,684 @@
 #include "game.h"
 
-/* @draft 0x005BFA10 ff7 func_005BFA10 */
-S_004FAA1C_m14 *func_005BFA10(int arg0)
+/* WHAT IT DOES: Takes the next place in the ring of messages that effects send to the battle.
+ * HOW: The ring has 16 places. The kind of the message is noted in a list of its own; 4 is a
+ *      hit, 6 a hit that a barrier stopped, 10 one of several hits.
+ * Entry: the kind of the message.
+ * Exit: the record of the message, 20 bytes, for the caller to fill in. */
+/* @implements 0x005BFA10 ff7 NewEffectMessage */
+ImpactRecord *NewEffectMessage(int kind)
 {
-    S_004FAA1C_m14 *local_4i;
+    ImpactRecord *message;
 
-    D_00BF7AD8[D_00BF7C58] = arg0;
-    local_4i = (S_004FAA1C_m14 *)(D_00BF7C58 * 20 + (int)D_00BF7B18);
-    D_00BF7C58 = D_00BF7C58 + 1 & 0xf;
-    return local_4i;
+    effectMessageKinds[effectMessageWritePlace] = kind;
+    message = (ImpactRecord *)(effectMessageWritePlace * 20 + (int)effectMessageRing);
+    effectMessageWritePlace = effectMessageWritePlace + 1 & 0xf;
+    return message;
 }
 
-/* @draft 0x005BFA4C ff7 func_005BFA4C */
-int func_005BFA4C(int *arg0)
+/* WHAT IT DOES: Takes the oldest message that an effect has sent.
+ * HOW: When there is no new one, it gives the record that was read last.
+ * Entry: the place for the address of the record.
+ * Exit: the kind of the message, 0 when there is none. */
+/* @implements 0x005BFA4C ff7 ReadEffectMessage */
+int ReadEffectMessage(int *messageOut)
 {
-    int local_4i;
+    int kind;
 
-    if (D_00BF7C58 == D_00BF7C5C) {
-        *arg0 = (D_00BF7C5C - 1 & 0xf) * 20 + (int)D_00BF7B18;
+    if (effectMessageWritePlace == effectMessageReadPlace) {
+        *messageOut = (effectMessageReadPlace - 1 & 0xf) * 20 + (int)effectMessageRing;
         return 0;
     }
-    local_4i = D_00BF7AD8[D_00BF7C5C];
-    *arg0 = D_00BF7C5C * 20 + (int)D_00BF7B18;
-    D_00BF7C5C = D_00BF7C5C + 1 & 0xf;
-    return local_4i;
+    kind = effectMessageKinds[effectMessageReadPlace];
+    *messageOut = effectMessageReadPlace * 20 + (int)effectMessageRing;
+    effectMessageReadPlace = effectMessageReadPlace + 1 & 0xf;
+    return kind;
 }
 
-/* @draft 0x005BFAB7 ff7 func_005BFAB7 */
-void func_005BFAB7(int arg0)
+/* WHAT IT DOES: Lays a grey over the screen that grows stronger over a number of frames.
+ * HOW: Starts the fade task unless it runs already, sets its level to 0 and works out the step
+ *      to full strength. The task draws with the routine that adds a colour to the picture.
+ * Entry: the number of frames.
+ * Exit: nothing; the fade task is set. */
+/* @implements 0x005BFAB7 ff7 FadeScreenToWhite */
+void FadeScreenToWhite(int frames)
 {
-    if (!D_00BF7C60) {
-        D_00BF7C60 = (P_00BF7C60 *)(func_005BEBC0((int)func_005BFB01) * 32 + (int)&D_00BECDC8[0].f00);
+    if (!screenFadeTask) {
+        screenFadeTask = (FadeEffectTask *)&effectTasks[StartEffectTask((int)FadeScreenTask)];
     }
-    D_00BF7C60->f04 = 0;
-    D_00BF7C60->f0C = 0x10000 / arg0;
+    screenFadeTask->level = 0;
+    screenFadeTask->script = 0x10000 / frames;
 }
 
-/* @draft 0x005BFB01 ff7 func_005BFB01 */
-void func_005BFB01(void)
+/* WHAT IT DOES: Task that raises or lowers the grey over the screen and draws it.
+ * HOW: Adds the step to the level. At full strength it stays there with step 0. When the level
+ *      falls to 0 the task ends. It does not move while the battle is paused, but still draws.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the grey is drawn. */
+/* @implements 0x005BFB01 ff7 FadeScreenTask */
+void FadeScreenTask(void)
 {
-    u8 local_8a;
-    S_005BFB01_m4 *local_4i;
+    u8 shade;
+    FadeEffectTask *task;
 
-    local_4i = (S_005BFB01_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_00DB2454 && local_4i->f0C) {
-        local_4i->f04 += local_4i->f0C;
-        if (local_4i->f04 <= 0) {
-            local_4i->f00 = 0xffff;
-            D_00BF7C60 = 0;
+    task = (FadeEffectTask *)&effectTasks[currentEffectTask];
+    if (!battlePaused && task->script) {
+        task->level += task->script;
+        if (task->level <= 0) {
+            task->state = 0xffff;
+            screenFadeTask = 0;
             return;
         }
-        if (local_4i->f04 > 0xffff) {
-            local_4i->f04 = 0xffff;
-            local_4i->f0C = 0;
+        if (task->level > 0xffff) {
+            task->level = 0xffff;
+            task->script = 0;
         }
     }
-    *(int *)&local_8a = (u8)(local_4i->f04 >> 8);
-    D_00BEC990 = func_005BD3A6(local_8a, local_8a, local_8a);
+    *(int *)&shade = (u8)(task->level >> 8);
+    battlePacketPointer = AddScreenColour(shade, shade, shade);
 }
 
-/* @draft 0x005BFBAC ff7 func_005BFBAC */
-void func_005BFBAC(int arg0)
+/* WHAT IT DOES: Takes the grey over the screen back over a number of frames.
+ * HOW: Sets the step of the fade task so that its level reaches 0 in that time. Does nothing
+ *      when no such task runs.
+ * Entry: the number of frames.
+ * Exit: nothing; the fade task is set. */
+/* @implements 0x005BFBAC ff7 FadeScreenFromWhite */
+void FadeScreenFromWhite(int frames)
 {
-    if (!D_00BF7C60) {
+    if (!screenFadeTask) {
     } else {
-        D_00BF7C60->f0C = (0 - D_00BF7C60->f04) / arg0;
+        screenFadeTask->script = (0 - screenFadeTask->level) / frames;
     }
 }
 
-/* @draft 0x005BFBD5 ff7 func_005BFBD5 */
-void func_005BFBD5(int arg0, int arg1)
+/* WHAT IT DOES: Moves the light of the stage to a level over a number of frames.
+ * HOW: Starts a task with the present level and the step in 65536ths. Does nothing while such a
+ *      task runs.
+ * Entry: the new level, the number of frames.
+ * Exit: nothing; the fade task is started. */
+/* @implements 0x005BFBD5 ff7 FadeStageBrightness */
+void FadeStageBrightness(int levelArg, int frames)
 {
-    if (D_00BF7C64) {
+    if (stageFadeTask) {
     } else {
-        D_00BF7C64 = (P_00BF7C64 *)(func_005BEBC0((int)func_005BFC3C) * 32 + (int)&D_00BECDC8[0].f00);
-        D_00BF7C64->f04 = D_00BF757C << 16;
-        D_00BF7C64->f08 = ((arg0 << 16) - D_00BF7C64->f04) / arg1;
-        D_00BF7C64->f0C = arg1;
+        stageFadeTask = (FadeEffectTask *)&effectTasks[StartEffectTask((int)FadeStageTask)];
+        stageFadeTask->level = stageFadeLevel << 16;
+        stageFadeTask->levelStep = ((levelArg << 16) - stageFadeTask->level) / frames;
+        stageFadeTask->script = frames;
     }
 }
 
-/* @draft 0x005BFC3C ff7 func_005BFC3C */
-void func_005BFC3C(void)
+/* WHAT IT DOES: Task that changes the light of the stage step by step.
+ * HOW: Adds the step to the level and hands the level on to the stage, until the frames are
+ *      used up. It stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the level of the stage is changed. */
+/* @implements 0x005BFC3C ff7 FadeStageTask */
+void FadeStageTask(void)
 {
-    S_005BFC3C_m4 *local_4i;
+    FadeEffectTask *task;
 
-    local_4i = (S_005BFC3C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_00DB2454) {
-        local_4i->f04 += local_4i->f08;
-        D_00BF757C = local_4i->f04 >> 16;
-        local_4i->f0C--;
-        if (!local_4i->f0C) {
-            D_00BF7C64 = 0;
-            local_4i->f00 = 0xffff;
+    task = (FadeEffectTask *)&effectTasks[currentEffectTask];
+    if (!battlePaused) {
+        task->level += task->levelStep;
+        stageFadeLevel = task->level >> 16;
+        task->script--;
+        if (!task->script) {
+            stageFadeTask = 0;
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005BFCAE ff7 func_005BFCAE */
-void func_005BFCAE(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Starts a routine for every target of a mask, one after the other with a pause
+ *      between.
+ * HOW: Takes an effect task and gives it the mask, the attacker, the pause and the routine.
+ * Entry: the mask of the targets, the attacker, the frames between two targets, the routine.
+ * Exit: nothing; an effect task is started. */
+/* @implements 0x005BFCAE ff7 ForEachTarget */
+void ForEachTarget(int targetMaskArg, int attackerArg, int intervalArg, int routineArg)
 {
-    S_005BFCAE_m4 *local_4i;
+    TargetSequenceTask *task;
 
-    local_4i = (S_005BFCAE_m4 *)(func_005BEBC0((int)func_005BFD03) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = 0;
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
-    local_4i->f08 = arg2;
-    local_4i->f0C = arg3;
+    task = (TargetSequenceTask *)&effectTasks[StartEffectTask((int)ForEachTargetTask)];
+    task->target = 0;
+    task->targetMask = targetMaskArg;
+    task->attacker = attackerArg;
+    task->interval = intervalArg;
+    task->routine = routineArg;
 }
 
-/* @draft 0x005BFD03 ff7 func_005BFD03 */
-void func_005BFD03(void)
+/* WHAT IT DOES: Task that calls a routine for one target of a mask after the other.
+ * HOW: Looks for the next target in the mask, calls the routine with target and attacker, and
+ *      waits for the pause. With a pause of 0 all targets are done in one frame. After the last
+ *      target the number becomes -1, which ends the task. It stands still while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the routine has been called. */
+/* @implements 0x005BFD03 ff7 ForEachTargetTask */
+void ForEachTargetTask(void)
 {
-    S_005BFD03_m4 *local_4i;
+    TargetSequenceTask *task;
 
-    local_4i = (S_005BFD03_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (TargetSequenceTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
+        if (!task->frame) {
             do {
-                while (!(local_4i->f04 & 1 << local_4i->f00)) {
-                    local_4i->f00++;
+                while (!(task->targetMask & 1 << task->target)) {
+                    task->target++;
                 }
-                ((int (*)(int, int))local_4i->f0C)(local_4i->f00, local_4i->f06);
-                local_4i->f00++;
-                if (local_4i->f04 < 1 << local_4i->f00) {
-                    local_4i->f00 = 0xffff;
+                ((int (*)(int, int))task->routine)(task->target, task->attacker);
+                task->target++;
+                if (task->targetMask < 1 << task->target) {
+                    task->target = 0xffff;
                     return;
                 }
-            } while (!local_4i->f08);
+            } while (!task->interval);
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= local_4i->f08) {
-            local_4i->f02 = 0;
-        }
-    }
-}
-
-/* @draft 0x005BFDEF ff7 func_005BFDEF */
-int func_005BFDEF(int arg0)
-{
-    int local_8a;
-    int local_4i;
-
-    local_8a = 0;
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
+        task->frame++;
+        if (task->frame >= task->interval) {
+            task->frame = 0;
         }
     }
-    return local_8a;
 }
 
-/* @draft 0x005BFE39 ff7 func_005BFE39 */
-S_005BFE39_C *func_005BFE39(int arg0, S_005BFE39_C *arg1)
+/* WHAT IT DOES: Counts the actors in a target mask.
+ * HOW: Looks at the bits of the ten actors.
+ * Entry: the mask.
+ * Exit: the number of targets. */
+/* @implements 0x005BFDEF ff7 CountTargets */
+int CountTargets(int targetMask)
 {
-    int local_18;
-    S_005BFE39_m14 *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int count;
+    int theI;
 
-    local_18 = 0x7fff;
-    local_4i = 0x7fff;
-    local_8g = -0x8000;
-    local_Cg = -0x8000;
-    for (local_10e = 0; local_10e < 10; local_10e++) {
-        if (arg0 & 1 << local_10e) {
-            local_14g = (S_005BFE39_m14 *)(local_10e * 0x1aec + (int)&D_00BD2828[0].f166);
-            if (local_14g->f00 < local_18) {
-                local_18 = local_14g->f00;
+    count = 0;
+    for (theI = 0; theI < 10; theI++) {
+        if (targetMask & 1 << theI) {
+            count++;
+        }
+    }
+    return count;
+}
+
+/* WHAT IT DOES: Gives the middle of the places of several targets.
+ * HOW: Finds the smallest and the largest place in both directions of the ground and takes the
+ *      middle between them. The height is 0.
+ * Entry: the mask of the targets, the point to fill.
+ * Exit: the point. */
+/* @implements 0x005BFE39 ff7 GetTargetsCentre */
+PointWork *GetTargetsCentre(int targetMask, PointWork *centre)
+{
+    int leftmost;
+    ActorGroundPlace *myPlace;
+    int index;
+    int largestZ;
+    int maxX;
+    int smallestZ;
+
+    leftmost = 0x7fff;
+    smallestZ = 0x7fff;
+    maxX = -0x8000;
+    largestZ = -0x8000;
+    for (index = 0; index < 10; index++) {
+        if (targetMask & 1 << index) {
+            myPlace = (ActorGroundPlace *)(index * 0x1aec + (int)&battleActorStates[0].x);
+            if (myPlace->x < leftmost) {
+                leftmost = myPlace->x;
             }
-            if (local_14g->f00 > local_8g) {
-                local_8g = local_14g->f00;
+            if (myPlace->x > maxX) {
+                maxX = myPlace->x;
             }
-            if (local_14g->f04 < local_4i) {
-                local_4i = local_14g->f04;
+            if (myPlace->z < smallestZ) {
+                smallestZ = myPlace->z;
             }
-            if (local_14g->f04 > local_Cg) {
-                local_Cg = local_14g->f04;
+            if (myPlace->z > largestZ) {
+                largestZ = myPlace->z;
             }
         }
     }
-    arg1->f00 = (local_18 + local_8g) / 2;
-    arg1->f02 = 0;
-    arg1->f04 = (local_4i + local_Cg) / 2;
-    return arg1;
+    centre->x = (leftmost + maxX) / 2;
+    centre->y = 0;
+    centre->z = (smallestZ + largestZ) / 2;
+    return centre;
 }
 
-/* @draft 0x005BFF24 ff7 func_005BFF24 */
-int func_005BFF24(int arg0)
+/* WHAT IT DOES: Gives the radius of an actor times 16 with its scale applied.
+ * HOW: Multiplies the radius by 16 and by the scale, of which 4096 is normal.
+ * Entry: the actor.
+ * Exit: the radius times 16. */
+/* @implements 0x005BFF24 ff7 GetActorScaledRadius */
+int GetActorScaledRadius(int actor)
 {
-    int local_8a;
-    int local_4i;
+    int radius;
+    int result;
 
-    local_8a = D_00BD2828[arg0].f12;
-    local_4i = local_8a * 16 * D_00BD2828[arg0].f06 >> 12;
-    return local_4i;
+    radius = battleActorStates[actor].bodyRadius;
+    result = radius * 16 * battleActorStates[actor].scale >> 12;
+    return result;
 }
 
-/* @draft 0x005BFF63 ff7 func_005BFF63 */
-void func_005BFF63(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Plays a sound of an effect with its voices and its side.
+ * HOW: The command chooses how: 33 to 35 play a loaded set of four effects, 40 to 43 use one of
+ *      the channels 1 to 4, and all others play on the first channels.
+ * Entry: the sound command, the side, the sound.
+ * Exit: nothing; the sound is played. */
+/* @implements 0x005BFF63 ff7 PlayEffectSound */
+void PlayEffectSound(int command, int pan, int sound)
 {
-    int unused_Ch[2];
-    int local_4i;
+    int unused[2];
+    int arguments;
 
-    local_4i = (int)&arg0;
-    switch (arg0) {
+    arguments = (int)&command;
+    switch (command) {
     case 33:
     case 34:
     case 35:
-        func_0073F5C4(arg1, arg2);
+        PlaySoundSet(pan, sound);
         break;
     case 40:
-        func_0073B320(arg1, arg2, 1);
+        PlaySoundOnChannel(pan, sound, 1);
         break;
     case 41:
-        func_0073B320(arg1, arg2, 2);
+        PlaySoundOnChannel(pan, sound, 2);
         break;
     case 42:
-        func_0073B320(arg1, arg2, 3);
+        PlaySoundOnChannel(pan, sound, 3);
         break;
     case 43:
-        func_0073B320(arg1, arg2, 4);
+        PlaySoundOnChannel(pan, sound, 4);
         break;
     default:
-        func_0073B7C6(arg1, arg2, 0, 0, 0);
+        PlaySoundOnChannels(pan, sound, 0, 0, 0);
     }
 }
 
-/* @draft 0x005C0035 ff7 func_005C0035 */
-int func_005C0035(P_009E5084 *arg0)
+/* WHAT IT DOES: Gives the side from which a sound at a point comes.
+ * HOW: Projects the point with the battle camera, holds the result between 0 and 319 and brings
+ *      it to the range 0 to 127.
+ * Entry: the point.
+ * Exit: the side, 0 being left and 127 right. */
+/* @implements 0x005C0035 ff7 GetSoundPan */
+int GetSoundPan(EffectScratchVector *place)
 {
-    s16 local_Cb;
-    int local_8;
-    int local_4i;
+    s16 screenX;
+    int flagWord;
+    int depthCue;
 
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00662B3D(arg0, (S_00662B3D_C *)(int)&local_Cb, (int *)(int)&local_4i, (int *)(int)&local_8);
-    if (local_Cb < 0) {
-        local_Cb = 0;
-    } else if (local_Cb >= 320) {
-        local_Cb = 319;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTransPers(place, (EffectScratchVector *)&screenX, &depthCue, &flagWord);
+    if (screenX < 0) {
+        screenX = 0;
+    } else if (screenX >= 320) {
+        screenX = 319;
     }
-    return local_Cb * 128 / 320;
+    return screenX * 128 / 320;
 }
 
-/* @draft 0x005C00A2 ff7 func_005C00A2 */
-int func_005C00A2(int arg0)
+/* WHAT IT DOES: Gives the side from which a sound at the middle of several targets comes.
+ * HOW: Works out the middle and then its side.
+ * Entry: the mask of the targets.
+ * Exit: the side, 0 being left and 127 right. */
+/* @implements 0x005C00A2 ff7 GetTargetsSoundPan */
+int GetTargetsSoundPan(int targetMask)
 {
-    int local_8i[2];
+    int centre[2];
 
-    func_005BFE39(arg0, (S_005BFE39_C *)(int)local_8i);
-    return func_005C0035((P_009E5084 *)(int)local_8i);
+    GetTargetsCentre(targetMask, (PointWork *)centre);
+    return GetSoundPan((EffectScratchVector *)centre);
 }
 
-/* @draft 0x005C00C8 ff7 func_005C00C8 */
-S_004FAA1C_m14 *func_005C00C8(int arg0)
+/* WHAT IT DOES: Tells the battle that an effect has hit a target, or that its barrier stopped
+ *      it.
+ * HOW: Sends message 6 when the target is in the mask of the barriers, otherwise message 4.
+ * Entry: the target.
+ * Exit: the record of the message. */
+/* @implements 0x005C00C8 ff7 ShowTargetHit */
+ImpactRecord *ShowTargetHit(int targetArg)
 {
-    S_004FAA1C_m14 *local_4i;
+    ImpactRecord *message;
 
-    if (D_00BF7620 & 1 << arg0) {
-        local_4i = func_005BFA10(6);
+    if (barrierTargets & 1 << targetArg) {
+        message = NewEffectMessage(6);
     } else {
-        local_4i = func_005BFA10(4);
+        message = NewEffectMessage(4);
     }
-    local_4i->f00 = arg0;
-    return local_4i;
+    message->target = targetArg;
+    return message;
 }
 
-/* @draft 0x005C0110 ff7 func_005C0110 */
-void func_005C0110(void)
+/* WHAT IT DOES: Loads the pictures that limit breaks share.
+ * HOW: Loads the four pieces from the folder of the limit effects, unless they are there
+ *      already or the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the set is noted. */
+/* @implements 0x005C0110 ff7 LoadLimitEffects */
+void LoadLimitEffects(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int theRequestData[3];
+    TextureSetOptions *request;
+    void *fileTable;
 
-    if (D_0099F688 && !D_00BF7C80) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_008F42B8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = (S_00428FFC_mC *)1;
-        local_8g->f08 = func_005DFEA7("MAGIC/LIMIT", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BF7C80, local_18e);
+    if (battleResources && !limitEffectSet) {
+        fileCount = 4;
+        fileTable = limitEffectPieces;
+        pool = battleResources->drawingPool;
+        request = (TextureSetOptions *)theRequestData;
+        InitDrawingSetRequest(request);
+        request->keepKind = 1;
+        request->folder = MakeBattleDataPath("MAGIC/LIMIT", folderPath);
+        LoadDrawingSet((void *)fileCount, fileTable, request, (int *)&limitEffectSet, (void *)pool);
     }
 }
 
-/* @draft 0x005C01A0 ff7 func_005C01A0 */
-void func_005C01A0(int arg0, int arg1)
+/* WHAT IT DOES: Starts one of the four auras that show round an actor before a limit break.
+ * HOW: Loads the shared pictures and starts the task that repeats the aura at the body part
+ *      effects are aimed at. Aura 0 spreads, 1 rises, 2 closes in, and 3 is the spreading one
+ *      with sparks that fly inwards.
+ * Entry: the actor, the kind of aura.
+ * Exit: nothing; draw tasks are started. */
+/* @implements 0x005C01A0 ff7 StartLimitAura */
+void StartLimitAura(int actor, int auraKind)
 {
-    S_005C01A0_m8 *local_8a;
-    int local_4i;
+    OverlayTask *repeatTask;
+    int sparkTask;
 
-    func_005C0110();
-    local_8a = (S_005C01A0_m8 *)(func_005BED02((int)func_005C0A6F) * 32 + (int)&D_00BEDA50[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_8a + 4));
-    switch (arg1) {
+    LoadLimitEffects();
+    repeatTask = &drawTasks[StartDrawTask((int)RepeatLimitAuraTask)];
+    GetActorBonePosition(actor, battleActorStates[actor].centerPart, (PointWork *)((int)repeatTask + 4));
+    switch (auraKind) {
     case 0:
-        local_8a->f1C = (int)func_005C0270;
+        repeatTask->followUp = (int)DrawSpreadingLimitAura;
         break;
     case 1:
-        local_8a->f1C = (int)func_005C04E2;
+        repeatTask->followUp = (int)DrawRisingLimitAura;
         break;
     case 2:
-        local_8a->f1C = (int)func_005C062F;
+        repeatTask->followUp = (int)DrawClosingLimitAura;
         break;
     case 3:
-        local_8a->f1C = (int)func_005C0270;
-        local_4i = func_005BED02((int)func_005C07C0) * 32 + (int)&D_00BEDA50[0].f00;
-        *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_8a + 4);
+        repeatTask->followUp = (int)DrawSpreadingLimitAura;
+        sparkTask = StartDrawTask((int)StartLimitSparksTask) * 32 + (int)&drawTasks[0].state;
+        *(Block8 *)((char *)sparkTask + 4) = *(Block8 *)((char *)repeatTask + 4);
     }
 }
 
-/* @draft 0x005C0270 ff7 func_005C0270 */
-void func_005C0270(void)
+/* WHAT IT DOES: Task that draws one ring of the spreading limit aura for sixteen frames.
+ * HOW: The width grows evenly from 0, the height swells by a sine. In the second half the model
+ *      fades. The first call notes the address of the scratch memory.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; the aura is drawn. */
+/* @implements 0x005C0270 ff7 DrawSpreadingLimitAura */
+void DrawSpreadingLimitAura(void)
 {
-    S_005C0270_m4 *local_4i;
+    OverlayTask *task;
 
-    local_4i = (S_005C0270_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    if (!(D_00BF7C7C & 1)) {
-        D_00BF7C7C |= 1;
-        D_00BF7C74 = func_00660AC0(0);
+    task = &drawTasks[currentDrawTask];
+    if (!(spreadingAuraReady & 1)) {
+        spreadingAuraReady |= 1;
+        spreadingAuraWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_00BF7C90 = func_00661FF8(local_4i->f02 * 128) + 0x1000;
-    D_00BF7C98 = local_4i->f02 * 0x400;
-    D_00BF7C88 = D_00BF7C98;
-    if (local_4i->f02 < 8) {
-        D_008F4312 = 0;
+    spreadingAuraScaleY = PsxSin(task->frame * 128) + 0x1000;
+    spreadingAuraScaleZ = task->frame * 0x400;
+    spreadingAuraScaleX = spreadingAuraScaleZ;
+    if (task->frame < 8) {
+        limitAuraFade = 0;
     } else {
-        D_008F4312 = (local_4i->f02 - 8 << 12) / 8;
+        limitAuraFade = (task->frame - 8 << 12) / 8;
     }
-    D_00BF7C9A = local_4i->f04;
-    D_00BF7C9E = 0;
-    D_00BF7CA2 = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00BF7C88, (S_00660E0B_8 *)D_00BF7C74);
-    D_008F4308 = func_00688905(1, D_00BF7C80);
-    func_005C03B7((S_00663133_8 *)D_00BF7C74);
-    if (!D_00DB2454 && local_4i->f02++ == 15) {
-        local_4i->f00 = 0xffff;
-    }
-}
-
-/* @draft 0x005C03B7 ff7 func_005C03B7 */
-void func_005C03B7(S_00663133_8 *arg0)
-{
-    func_00662E1F(0, 0, 0);
-    func_00663133(arg0);
-    func_006631C7((S_00660E0B_8 *)arg0);
-    D_008F430C &= ~0x5;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008F4308, D_00BD27D8 + 112, 12, D_00BEC990);
-    func_00663133(arg0);
-    D_008F430C |= 1;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008F4308, D_00BD27D8 + 112, 12, D_00BEC990);
-    func_00663133(arg0);
-    D_008F430C |= 4;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008F4308, D_00BD27D8 + 112, 12, D_00BEC990);
-    func_00663133(arg0);
-    D_008F430C &= ~0x1;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008F4308, D_00BD27D8 + 112, 12, D_00BEC990);
-    D_008F4310 = 0;
-    D_008F4316 = 0;
-}
-
-/* @draft 0x005C04E2 ff7 func_005C04E2 */
-void func_005C04E2(void)
-{
-    S_005C04E2_m4 *local_4i;
-
-    local_4i = (S_005C04E2_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    if (!(D_00BF7C70 & 1)) {
-        D_00BF7C70 |= 1;
-        D_00BF7C6C = func_00660AC0(0);
-    }
-    D_008F4328 = local_4i->f02 * 0x600;
-    D_008F4318 = D_008F4328;
-    if (local_4i->f02 < 8) {
-        D_008F4320 = local_4i->f02 * 0xc00;
-        D_008F4312 = 0;
-    } else if (local_4i->f02 < 16) {
-        D_008F4320 = 0x6000;
-        D_008F4312 = (local_4i->f02 - 8) * 512;
-    }
-    D_008F432A = local_4i->f04;
-    D_008F432E = 0;
-    D_008F4332 = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_008F4318, (S_00660E0B_8 *)D_00BF7C6C);
-    D_008F4308 = func_00688905(0, D_00BF7C80);
-    func_005C03B7((S_00663133_8 *)D_00BF7C6C);
-    if (!D_00DB2454 && local_4i->f02++ == 15) {
-        local_4i->f00 = 0xffff;
+    spreadingAuraX = task->framesLeft;
+    spreadingAuraY = 0;
+    spreadingAuraZ = task->valueA;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&spreadingAuraScaleX, (PsxMatrixNode *)spreadingAuraWork);
+    limitAuraRequest = GetDrawingOfSet(1, limitEffectSet);
+    DrawLimitAuraModel((PsxTurnMatrix *)spreadingAuraWork);
+    if (!battlePaused && task->frame++ == 15) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x005C062F ff7 func_005C062F */
-void func_005C062F(void)
+/* WHAT IT DOES: Draws the model of a limit aura four times, mirrored along x and z, so that a
+ *      quarter makes a whole.
+ * HOW: Clears the far colour, then draws with the mirror flags none, x, x and z, and z. Texture
+ *      shift and palette go back to 0 at the end.
+ * Entry: the matrix of the aura.
+ * Exit: nothing; the model is drawn. */
+/* @implements 0x005C03B7 ff7 DrawLimitAuraModel */
+void DrawLimitAuraModel(PsxTurnMatrix *auraMatrix)
 {
-    S_005C062F_m4 *local_4i;
+    PsxSetFarColour(0, 0, 0);
+    PsxSetRotMatrix(auraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)auraMatrix);
+    limitAuraFlags &= ~0x5;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&limitAuraRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    PsxSetRotMatrix(auraMatrix);
+    limitAuraFlags |= 1;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&limitAuraRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    PsxSetRotMatrix(auraMatrix);
+    limitAuraFlags |= 4;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&limitAuraRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    PsxSetRotMatrix(auraMatrix);
+    limitAuraFlags &= ~0x1;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&limitAuraRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    limitAuraTextureScroll = 0;
+    limitAuraPalette = 0;
+}
 
-    local_4i = (S_005C062F_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    if (!(D_00BF7C68 & 1)) {
-        D_00BF7C68 |= 1;
-        D_00BF7C78 = func_00660AC0(0);
+/* WHAT IT DOES: Task that draws one ring of the rising limit aura for sixteen frames.
+ * HOW: The width grows evenly. The height grows quickly for eight frames and then stays, while
+ *      the model fades. The first call notes the address of the scratch memory.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; the aura is drawn. */
+/* @implements 0x005C04E2 ff7 DrawRisingLimitAura */
+void DrawRisingLimitAura(void)
+{
+    OverlayTask *task;
+
+    task = &drawTasks[currentDrawTask];
+    if (!(risingAuraReady & 1)) {
+        risingAuraReady |= 1;
+        risingAuraWork = (EffectScratchWork *)GetScratchpad(0);
+    }
+    risingAuraScaleZ = task->frame * 0x600;
+    risingAuraScaleX = risingAuraScaleZ;
+    if (task->frame < 8) {
+        risingAuraScaleY = task->frame * 0xc00;
+        limitAuraFade = 0;
+    } else if (task->frame < 16) {
+        risingAuraScaleY = 0x6000;
+        limitAuraFade = (task->frame - 8) * 512;
+    }
+    risingAuraX = task->framesLeft;
+    risingAuraY = 0;
+    risingAuraZ = task->valueA;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&risingAuraScaleX, (PsxMatrixNode *)risingAuraWork);
+    limitAuraRequest = GetDrawingOfSet(0, limitEffectSet);
+    DrawLimitAuraModel((PsxTurnMatrix *)risingAuraWork);
+    if (!battlePaused && task->frame++ == 15) {
+        task->state = 0xffff;
+    }
+}
+
+/* WHAT IT DOES: Task that draws one ring of the limit aura that closes in, for sixteen frames.
+ * HOW: The width shrinks from a large ring to nothing at frame 14. The model comes up from
+ *      faded in the first half and fades again in the second. It uses its own palette and
+ *      texture shift. Each empty if (0) is a test the compiler left out: no code of it is left,
+ *      only a gap in the order the registers are used.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; the aura is drawn. */
+/* @implements 0x005C062F ff7 DrawClosingLimitAura */
+void DrawClosingLimitAura(void)
+{
+    OverlayTask *task;
+
+    task = &drawTasks[currentDrawTask];
+    if (!(closingAuraReady & 1)) {
+        closingAuraReady |= 1;
+        closingAuraWork = (EffectScratchWork *)GetScratchpad(0);
     }
     if (0) {
         OutputDebugStringA((int)"BLUE \n");
     }
-    D_00BF7CB0 = func_00661FF8((14 - local_4i->f02) * 128) + 0x1000;
-    D_00BF7CB8 = (14 - local_4i->f02) * 0x400;
-    D_00BF7CA8 = D_00BF7CB8;
-    if (local_4i->f02 < 8) {
-        D_008F4312 = local_4i->f02 * -0x1000 / 8 + 0x1000;
+    closingAuraScaleY = PsxSin((14 - task->frame) * 128) + 0x1000;
+    closingAuraScaleZ = (14 - task->frame) * 0x400;
+    closingAuraScaleX = closingAuraScaleZ;
+    if (task->frame < 8) {
+        limitAuraFade = task->frame * -0x1000 / 8 + 0x1000;
     } else {
-        D_008F4312 = (local_4i->f02 - 8 << 12) / 8;
+        limitAuraFade = (task->frame - 8 << 12) / 8;
     }
-    D_00BF7CBA = local_4i->f04;
-    D_00BF7CBE = 0;
-    D_00BF7CC2 = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00BF7CA8, (S_00660E0B_8 *)D_00BF7C78);
-    D_008F4308 = func_00688905(2, D_00BF7C80);
-    D_008F4310 = 128;
-    D_008F4316 = 128;
-    func_005C03B7((S_00663133_8 *)D_00BF7C78);
-    if (!D_00DB2454 && local_4i->f02++ == 15) {
-        local_4i->f00 = 0xffff;
+    closingAuraX = task->framesLeft;
+    closingAuraY = 0;
+    closingAuraZ = task->valueA;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&closingAuraScaleX, (PsxMatrixNode *)closingAuraWork);
+    limitAuraRequest = GetDrawingOfSet(2, limitEffectSet);
+    limitAuraTextureScroll = 128;
+    limitAuraPalette = 128;
+    DrawLimitAuraModel((PsxTurnMatrix *)closingAuraWork);
+    if (!battlePaused && task->frame++ == 15) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x005C07C0 ff7 func_005C07C0 */
-void func_005C07C0(void)
+/* WHAT IT DOES: Task that starts a spark of the limit aura in each of 23 frames.
+ * HOW: Each spark gets the place of the aura, one of five palettes in turn, a random direction
+ *      with length 200, and the direction at a right angle to it for its curve. It stands still
+ *      while the battle is paused.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; draw tasks are started. */
+/* @implements 0x005C07C0 ff7 StartLimitSparksTask */
+void StartLimitSparksTask(void)
 {
-    S_005C07C0_m10 *local_10i;
-    int local_Cd;
-    S_005C07C0_m8 *local_8e;
-    int local_4i;
+    PictureEffectTask *spark;
+    int curPaletteStep;
+    OverlayTask *task;
+    int angle;
 
-    local_8e = (S_005C07C0_m8 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    if (D_00DB2454) {
+    task = &drawTasks[currentDrawTask];
+    if (battlePaused) {
     } else {
-        local_Cd = 1;
-        local_10i = (S_005C07C0_m10 *)(func_005BED02((int)func_005C08C3) * 32 + (int)&D_00BEDA50[0].f00);
-        local_10i->f00 = (local_8e->f02 + local_Cd) % 5;
-        *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)local_8e + 4);
-        local_4i = rand() & 0xfff;
-        local_10i->f0C = func_00661FF8(local_4i) * 200 >> 12;
-        local_10i->f0E = func_00661FBD(local_4i) * 200 >> 12;
-        local_10i->f14 = local_10i->f0E;
-        local_10i->f16 = -local_10i->f0C;
-        local_8e->f02++;
-        if (local_8e->f02 > 22) {
-            local_8e->f00 = 0xffff;
+        curPaletteStep = 1;
+        spark = (PictureEffectTask *)&drawTasks[StartDrawTask((int)LimitSparkTask)];
+        spark->state = (task->frame + curPaletteStep) % 5;
+        *(Block8 *)((char *)spark + 4) = *(Block8 *)((char *)task + 4);
+        angle = rand() & 0xfff;
+        spark->stepX = PsxSin(angle) * 200 >> 12;
+        spark->stepY = PsxCos(angle) * 200 >> 12;
+        spark->valueB = spark->stepY;
+        spark->pictureIndex = -spark->stepX;
+        task->frame++;
+        if (task->frame > 22) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005C08C3 ff7 func_005C08C3 */
-void func_005C08C3(void)
+/* WHAT IT DOES: Task that draws a spark that flies to the middle of the limit aura in eight
+ *      frames.
+ * HOW: The distance shrinks evenly to 0, and a sine moves the spark sideways, so that it flies
+ *      in a curve. The picture faces the camera. It starts close to the camera and moves back
+ *      to its true place while it grows to twice its size. The state of the task is the number
+ *      of the palette.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; the spark is drawn. */
+/* @implements 0x005C08C3 ff7 LimitSparkTask */
+void LimitSparkTask(void)
 {
-    S_00663133_8 *local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    S_005C08C3_m14 *local_14c;
-    int local_10a[2];
-    int local_8g;
-    int unused_4m;
+    PsxTurnMatrix *sparkMatrix;
+    int theCurve;
+    int nearness;
+    int flagWord;
+    PictureEffectTask *theTask;
+    int cameraPlace[2];
+    int thisViewDepth;
+    int unused;
 
-    local_14c = (S_005C08C3_m14 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_008F4338 = func_00688985(3, D_00BF7C80);
-    D_008F433C = func_00428470(1, D_0099F688);
-    local_1Cj = 0x1000 - (local_14c->f02 << 12) / 8;
-    local_20i = func_00661FF8(local_1Cj / 2);
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_14c + 4), (P_00A21A58 *)(int)local_10a, (int *)(int)&local_18e);
-    local_24k = func_005D2AB4((P_009E5084 *)((int)local_14c + 4), (local_1Cj * -0x500 >> 12) + 0xa00, (512 - local_8g) * local_1Cj >> 12);
-    local_24k->f12 += (local_14c->f0C * local_1Cj >> 12) + (local_14c->f14 * local_20i >> 11);
-    local_24k->f16 += (local_14c->f0E * local_1Cj >> 12) + (local_14c->f16 * local_20i >> 11);
-    func_006631C7((S_00660E0B_8 *)local_24k);
-    D_008F4346 = D_008F4348[local_14c->f00];
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008F4338, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_14c->f02++;
-        if (local_14c->f02 >= 8) {
-            local_14c->f00 = 0xffff;
+    theTask = (PictureEffectTask *)&drawTasks[currentDrawTask];
+    limitSparkRequest = GetSecondOfSet(3, limitEffectSet);
+    limitSparkTexture = GetBattleTexture(1, battleResources);
+    nearness = 0x1000 - (theTask->frame << 12) / 8;
+    theCurve = PsxSin(nearness / 2);
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)theTask + 4), (EffectScratchWork *)cameraPlace, &flagWord);
+    sparkMatrix = PlaceScaledBillboard((EffectScratchVector *)((int)theTask + 4), (nearness * -0x500 >> 12) + 0xa00, (512 - thisViewDepth) * nearness >> 12);
+    sparkMatrix->transX += (theTask->stepX * nearness >> 12) + (theTask->valueB * theCurve >> 11);
+    sparkMatrix->transY += (theTask->stepY * nearness >> 12) + (theTask->pictureIndex * theCurve >> 11);
+    PsxSetTransMatrix((PsxMatrixNode *)sparkMatrix);
+    limitSparkPalette = limitSparkPalettes[theTask->state];
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&limitSparkRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        theTask->frame++;
+        if (theTask->frame >= 8) {
+            theTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005C0A6F ff7 func_005C0A6F */
-void func_005C0A6F(void)
+/* WHAT IT DOES: Task that starts the ring of a limit aura four times.
+ * HOW: Starts the drawing routine in the frames 0, 4, 8 and 12 with a copy of its own place,
+ *      then ends. It stands still while the battle is paused.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; draw tasks are started. */
+/* @implements 0x005C0A6F ff7 RepeatLimitAuraTask */
+void RepeatLimitAuraTask(void)
 {
-    int local_Cb;
-    int local_8;
-    S_005C0A6F_m4 *local_4i;
+    int slot;
+    int ring;
+    OverlayTask *oneTask;
 
-    local_4i = (S_005C0A6F_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    if (D_00DB2454) {
+    oneTask = &drawTasks[currentDrawTask];
+    if (battlePaused) {
     } else {
-        if (!(local_4i->f02 & 3)) {
-            local_Cb = func_005BED02(local_4i->f1C);
-            local_8 = local_Cb * 32 + (int)&D_00BEDA50[0].f00;
-            *(Block8 *)((char *)local_8 + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (!(oneTask->frame & 3)) {
+            slot = StartDrawTask(oneTask->followUp);
+            ring = slot * 32 + (int)&drawTasks[0].state;
+            *(Block8 *)((char *)ring + 4) = *(Block8 *)((char *)oneTask + 4);
         }
-        if (local_4i->f02++ == 12) {
-            local_4i->f00 = 0xffff;
+        if (oneTask->frame++ == 12) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005C0B03 ff7 func_005C0B03 */
-void func_005C0B03(void)
+/* WHAT IT DOES: Starts a task that lays the grey over the screen for a moment. Nothing in the
+ *      program calls it.
+ * HOW: Takes an effect task for it.
+ * Entry: nothing.
+ * Exit: nothing; an effect task is started. */
+/* @implements 0x005C0B03 ff7 StartShortScreenFade */
+void StartShortScreenFade(void)
 {
-    func_005BEBC0((int)func_005C0B15);
+    StartEffectTask((int)ShortScreenFadeTask);
 }
 
-/* @draft 0x005C0B15 ff7 func_005C0B15 */
-void func_005C0B15(void)
+/* WHAT IT DOES: Task that lays the grey over the screen in one frame and takes it back two
+ *      frames later.
+ * HOW: It is started as an effect task but reads and ends the running draw task, which is a
+ *      mistake. It stands still while the battle is paused.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; the screen fade is started and taken back. */
+/* @implements 0x005C0B15 ff7 ShortScreenFadeTask */
+void ShortScreenFadeTask(void)
 {
-    S_005C0B15_m4 *local_4i;
+    OverlayTask *task;
 
-    local_4i = (S_005C0B15_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    if (D_00DB2454) {
+    task = &drawTasks[currentDrawTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_005BFAB7(1);
+        if (!task->frame) {
+            FadeScreenToWhite(1);
         }
-        if (local_4i->f02 == 2) {
-            func_005BFBAC(1);
-            local_4i->f00 = 0xffff;
+        if (task->frame == 2) {
+            FadeScreenFromWhite(1);
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }

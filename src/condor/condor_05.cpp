@@ -1,17 +1,26 @@
 #include "game.h"
 
-/* @draft 0x005FB270 ff7 func_005FB270 */
-void func_005FB270(void)
+/* WHAT IT DOES: Gets the record for the sound commands of the fort battle ready.
+ * HOW: Sets the pointer to it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FB270 ff7 InitFortSound */
+void InitFortSound(void)
 {
-    D_00CB09C0 = (P_00CB09C0 *)D_00CB09C8;
+    fortSoundCommand = (FortSoundCommand *)fortSoundRecord;
 }
 
-/* @draft 0x005FB27F ff7 func_005FB27F */
-int func_005FB27F(s16 arg0)
+/* WHAT IT DOES: Gives the number of the music for a part of the fort battle.
+ * HOW: 10, the victory, is music 59; 11 and 12, the two defeats, are 10 and 7; 20 is 54;
+ *      anything else is 80.
+ * Entry: the part.
+ * Exit: the number of the music. */
+/* @implements 0x005FB27F ff7 GetFortMusicNumber */
+int GetFortMusicNumber(s16 part)
 {
-    int unused_8l[2];
+    int unused[2];
 
-    switch (arg0) {
+    switch (part) {
     case 10:
         return 59;
         break;
@@ -29,895 +38,1043 @@ int func_005FB27F(s16 arg0)
     }
 }
 
-/* @draft 0x005FB2F1 ff7 func_005FB2F1 */
-void func_005FB2F1(void)
+/* WHAT IT DOES: Stops the music.
+ * HOW: Runs the sound command 240.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FB2F1 ff7 StopFortMusic */
+void StopFortMusic(void)
 {
-    D_00CB09C0->f00 = 240;
-    func_00736F40(D_00CB09C0->f00, D_00CB09C0->f04, 0, 0, 0, 0, 0, 0, 0);
+    fortSoundCommand->command = 240;
+    RunSoundCommand(fortSoundCommand->command, fortSoundCommand->firstValue, 0, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x005FB329 ff7 func_005FB329 */
-void func_005FB329(s16 arg0)
+/* WHAT IT DOES: Starts a piece of music by its number.
+ * HOW: Runs the sound command 16. Nothing calls it.
+ * Entry: the number of the music.
+ * Exit: nothing. */
+/* @implements 0x005FB329 ff7 PlayFortMusicNumber */
+void PlayFortMusicNumber(s16 musicNumber)
 {
-    D_00CB09C0->f00 = 16;
-    D_00CB09C0->f04 = arg0;
-    func_00736F40(D_00CB09C0->f00, D_00CB09C0->f04, 0, 0, 0, 0, 0, 0, 0);
+    fortSoundCommand->command = 16;
+    fortSoundCommand->firstValue = musicNumber;
+    RunSoundCommand(fortSoundCommand->command, fortSoundCommand->firstValue, 0, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x005FB36E ff7 func_005FB36E */
-void func_005FB36E(s16 arg0)
+/* WHAT IT DOES: Starts the music for a part of the fort battle.
+ * HOW: Looks the number up and runs the sound command 16.
+ * Entry: the part.
+ * Exit: nothing. */
+/* @implements 0x005FB36E ff7 PlayFortMusic */
+void PlayFortMusic(s16 part)
 {
-    int local_4i;
+    int musicNumber;
 
-    local_4i = func_005FB27F(arg0);
-    D_00CB09C0->f00 = 16;
-    D_00CB09C0->f04 = local_4i;
-    func_00736F40(D_00CB09C0->f00, D_00CB09C0->f04, 0, 0, 0, 0, 0, 0, 0);
+    musicNumber = GetFortMusicNumber(part);
+    fortSoundCommand->command = 16;
+    fortSoundCommand->firstValue = musicNumber;
+    RunSoundCommand(fortSoundCommand->command, fortSoundCommand->firstValue, 0, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x005FB3C6 ff7 func_005FB3C6 */
-void func_005FB3C6(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Plays a sound effect on one of the channels.
+ * HOW: Runs the sound command 39 plus the channel with the sound in the middle. Effect 0
+ *      silences the channel.
+ * Entry: the number of the effect and the channel, 1 to 4.
+ * Exit: nothing. */
+/* @implements 0x005FB3C6 ff7 PlayFortSound */
+void PlayFortSound(s16 effect, s16 channel)
 {
-    D_00CB09C0->f00 = arg1 + 39;
-    D_00CB09C0->f04 = 64;
-    D_00CB09C0->f08 = arg0;
-    func_00736F40(D_00CB09C0->f00, D_00CB09C0->f04, D_00CB09C0->f08, 0, 0, 0, 0, 0, 0);
+    fortSoundCommand->command = channel + 39;
+    fortSoundCommand->firstValue = 64;
+    fortSoundCommand->secondValue = effect;
+    RunSoundCommand(fortSoundCommand->command, fortSoundCommand->firstValue, fortSoundCommand->secondValue, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x005FB426 ff7 func_005FB426 */
-void func_005FB426(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Stops a channel and plays a sound effect on it.
+ * HOW: Plays effect 0 first. Nothing calls it.
+ * Entry: the number of the effect and the channel.
+ * Exit: nothing. */
+/* @implements 0x005FB426 ff7 RestartFortSound */
+void RestartFortSound(s16 effect, s16 channel)
 {
-    func_005FB3C6(0, arg1);
-    func_005FB3C6(arg0, arg1);
+    PlayFortSound(0, channel);
+    PlayFortSound(effect, channel);
 }
 
-/* @draft 0x005FB44C ff7 func_005FB44C */
-void func_005FB44C(s16 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Plays a sound effect with the balance that suits a place on the map.
+ * HOW: Runs the sound command 39 plus the channel. The balance is a quarter of the place from
+ *      the left, of which only 0 to 511 count.
+ * Entry: the number of the effect, the channel and the place on the map from the left.
+ * Exit: nothing. */
+/* @implements 0x005FB44C ff7 PlayFortSoundAt */
+void PlayFortSoundAt(s16 effect, s16 channel, s16 mapX)
 {
-    D_00CB09C0->f00 = arg1 + 39;
-    D_00CB09C0->f04 = (arg2 & 0x1ff) >> 2;
-    D_00CB09C0->f08 = arg0;
-    func_00736F40(D_00CB09C0->f00, D_00CB09C0->f04, D_00CB09C0->f08, 0, 0, 0, 0, 0, 0);
+    fortSoundCommand->command = channel + 39;
+    fortSoundCommand->firstValue = (mapX & 0x1ff) >> 2;
+    fortSoundCommand->secondValue = effect;
+    RunSoundCommand(fortSoundCommand->command, fortSoundCommand->firstValue, fortSoundCommand->secondValue, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x005FB4B4 ff7 func_005FB4B4 */
-void func_005FB4B4(s16 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Stops a channel and plays a sound effect on it that suits a place on the map.
+ * HOW: Plays effect 0 first.
+ * Entry: the number of the effect, the channel and the place on the map from the left.
+ * Exit: nothing. */
+/* @implements 0x005FB4B4 ff7 RestartFortSoundAt */
+void RestartFortSoundAt(s16 effect, s16 channel, s16 mapX)
 {
-    func_005FB3C6(0, arg1);
-    func_005FB44C(arg0, arg1, arg2);
+    PlayFortSound(0, channel);
+    PlayFortSoundAt(effect, channel, mapX);
 }
 
-/* @draft 0x005FB4DF ff7 func_005FB4DF */
-void func_005FB4DF(void)
+/* WHAT IT DOES: Loads the sound effects of the fort battle.
+ * HOW: Loads the 14 effects of a list.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FB4DF ff7 LoadFortSounds */
+void LoadFortSounds(void)
 {
-    u16 local_4i;
+    u16 entry;
 
-    for (local_4i = 0; local_4i < 14; local_4i++) {
-        func_0073BEB3(D_008FB528[local_4i], 0);
+    for (entry = 0; entry < 14; entry++) {
+        LoadSoundEffect(fortSoundList[entry], 0);
     }
 }
 
-/* @draft 0x005FB526 ff7 func_005FB526 */
-void func_005FB526(void)
+/* WHAT IT DOES: Frees the sound effects of the fort battle.
+ * HOW: Frees the 14 effects of the list for all channels.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FB526 ff7 UnloadFortSounds */
+void UnloadFortSounds(void)
 {
-    u16 local_4i;
+    u16 entry;
 
-    for (local_4i = 0; local_4i < 14; local_4i++) {
-        func_0073BF7B(D_008FB528[local_4i], 15);
+    for (entry = 0; entry < 14; entry++) {
+        UnloadSoundEffect(fortSoundList[entry], 15);
     }
 }
 
-/* @draft 0x005FB56D ff7 func_005FB56D */
-void func_005FB56D(S_005FB6C4_m8 *arg0)
+/* WHAT IT DOES: Moves a unit of the opened list on towards its place.
+ * HOW: Does eight steps. In each it adds the step to the place in both directions, with
+ *      fractions of 1/256, until the place is reached; then the step becomes 0.
+ * Entry: the entry of the list.
+ * Exit: nothing; the place and the steps of the entry are changed. */
+/* @implements 0x005FB56D ff7 MoveFortListEntry */
+void MoveFortListEntry(FortListEntry *entry)
 {
-    u16 local_8a;
-    u16 local_4i;
+    u16 pass;
+    u16 sum;
 
-    for (local_8a = 0; local_8a < 8; local_8a++) {
-        if (arg0->f00 == arg0->f10) {
-            arg0->f24 = 0;
+    for (pass = 0; pass < 8; pass++) {
+        if (entry->viewX == entry->targetX) {
+            entry->stepX = 0;
         } else {
-            local_4i = arg0->f28 & 0xff;
-            local_4i += arg0->f24;
-            arg0->f28 = local_4i;
-            local_4i = local_4i >> 8;
-            if (local_4i) {
-                if (local_4i >= 128) {
-                    local_4i |= 0xff00;
+            sum = entry->fractionX & 0xff;
+            sum += entry->stepX;
+            entry->fractionX = sum;
+            sum = sum >> 8;
+            if (sum) {
+                if (sum >= 128) {
+                    sum |= 0xff00;
                 }
-                arg0->f00 += local_4i;
+                entry->viewX += sum;
             }
         }
-        if (arg0->f02 == arg0->f12) {
-            arg0->f26 = 0;
+        if (entry->viewY == entry->targetY) {
+            entry->stepY = 0;
         } else {
-            local_4i = arg0->f29 & 0xff;
-            local_4i += arg0->f26;
-            arg0->f29 = local_4i;
-            local_4i = local_4i >> 8;
-            if (local_4i) {
-                if (local_4i >= 128) {
-                    local_4i |= 0xff00;
+            sum = entry->fractionY & 0xff;
+            sum += entry->stepY;
+            entry->fractionY = sum;
+            sum = sum >> 8;
+            if (sum) {
+                if (sum >= 128) {
+                    sum |= 0xff00;
                 }
-                arg0->f02 += local_4i;
+                entry->viewY += sum;
             }
         }
     }
 }
 
-/* @draft 0x005FB6BF ff7 func_005FB6BF */
-void func_005FB6BF(void)
+/* WHAT IT DOES: Is called in the state in which the list of units is open and does nothing.
+ * HOW: The body is empty; the list runs in a loop of its own.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FB6BF ff7 WaitInFortList */
+void WaitInFortList(void)
 {
 }
 
-/* @draft 0x005FB6C4 ff7 func_005FB6C4 */
-void func_005FB6C4(void)
+/* WHAT IT DOES: Runs one frame of the list of units that stand at one place.
+ * HOW: The steps are kept in fortPaused. In 1 the units move apart into rows. In 2 the player
+ *      goes left or right through them and chooses or goes back. In 3 the units move back to
+ *      where they stood. Then the choice is taken over: as the unit for an order, which opens
+ *      the menu of orders, or as the target of an order.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FB6C4 ff7 UpdateFortUnitList */
+void UpdateFortUnitList(void)
 {
-    s16 local_10i;
-    s16 local_Cd;
-    S_005FB6C4_m8 *local_8e;
-    S_005FB6C4_m4 *local_4i;
+    s16 stillMoving;
+    s16 index;
+    FortListEntry *entry;
+    FortListUnit *unit;
 
-    switch (D_00CAE354) {
+    switch (fortPaused) {
     case 1:
-        local_8e = (S_005FB6C4_m8 *)D_00C66380;
-        local_10i = D_00C532A4;
-        for (local_Cd = 0; local_Cd < D_00C532A4; local_Cd++) {
-            if (!(local_8e->f24 | local_8e->f26)) {
-                local_10i--;
+        entry = (FortListEntry *)fortUnitList;
+        stillMoving = fortListCount;
+        for (index = 0; index < fortListCount; index++) {
+            if (!(entry->stepX | entry->stepY)) {
+                stillMoving--;
             } else {
-                func_005FB56D(local_8e);
-                local_4i = local_8e->f18;
-                local_4i->f50 = local_8e->f00;
-                local_4i->f52 = local_8e->f02;
+                MoveFortListEntry(entry);
+                unit = (FortListUnit *)entry->unit;
+                unit->viewX = entry->viewX;
+                unit->viewY = entry->viewY;
             }
-            local_8e++;
+            entry++;
         }
-        if (!local_10i) {
-            D_00CAE354 = 2;
+        if (!stillMoving) {
+            fortPaused = 2;
         }
         break;
     case 2:
-        if (D_00C662F8 & 0x2000) {
-            func_005FB3C6(1, 4);
-            D_00C66318++;
-            if (D_00C66318 >= D_00C532A4) {
-                D_00C66318 = 0;
+        if (fortButtonsRepeated & 0x2000) {
+            PlayFortSound(1, 4);
+            fortListChoice++;
+            if (fortListChoice >= fortListCount) {
+                fortListChoice = 0;
             }
-            local_8e = (S_005FB6C4_m8 *)(D_00C66318 * 44 + (int)D_00C66380);
-            D_00C5202C = ((int)local_8e->f18 - (int)&D_00CAE388[0].f00) / 120;
-            func_00609232(D_00CAE388[D_00C5202C].f06, D_00C5202C);
-            func_0060983D();
+            entry = (FortListEntry *)(fortListChoice * 44 + (int)fortUnitList);
+            chosenFortUnit = (entry->unit - (int)&fortUnits[0].flags) / 120;
+            SetFortUnitTitle(fortUnits[chosenFortUnit].kind, chosenFortUnit);
+            UpdateFortUnitHealth();
         }
-        if (D_00C662F8 & 0x8000) {
-            func_005FB3C6(1, 4);
-            D_00C66318--;
-            if (D_00C66318 < 0) {
-                D_00C66318 = D_00C532A4 - 1;
+        if (fortButtonsRepeated & 0x8000) {
+            PlayFortSound(1, 4);
+            fortListChoice--;
+            if (fortListChoice < 0) {
+                fortListChoice = fortListCount - 1;
             }
-            local_8e = (S_005FB6C4_m8 *)(D_00C66318 * 44 + (int)D_00C66380);
-            D_00C5202C = ((int)local_8e->f18 - (int)&D_00CAE388[0].f00) / 120;
-            func_00609232(D_00CAE388[D_00C5202C].f06, D_00C5202C);
-            func_0060983D();
+            entry = (FortListEntry *)(fortListChoice * 44 + (int)fortUnitList);
+            chosenFortUnit = (entry->unit - (int)&fortUnits[0].flags) / 120;
+            SetFortUnitTitle(fortUnits[chosenFortUnit].kind, chosenFortUnit);
+            UpdateFortUnitHealth();
         }
-        if (D_00C66304 & 0x60) {
-            if (D_00C66304 & 0x20) {
-                D_00C66908 = 1;
-                func_005FB3C6(1, 4);
+        if (fortButtonsPressed & 0x60) {
+            if (fortButtonsPressed & 0x20) {
+                fortListAnswer = 1;
+                PlayFortSound(1, 4);
             } else {
-                D_00C66908 = 2;
-                func_005FB3C6(4, 4);
+                fortListAnswer = 2;
+                PlayFortSound(4, 4);
             }
-            local_8e = (S_005FB6C4_m8 *)D_00C66380;
-            for (local_Cd = 0; local_Cd < D_00C532A4; local_Cd++) {
-                local_4i = local_8e->f18;
-                func_005FC49B(local_4i->f50, local_4i->f52, local_8e->f08, local_8e->f0A);
-                local_8e->f24 = D_00C6697C;
-                local_8e->f26 = D_00C66980;
-                local_8e->f29 = 0;
-                local_8e->f28 = 0;
-                local_8e->f10 = local_8e->f08;
-                local_8e->f12 = local_8e->f0A;
-                local_8e->f14 = local_8e->f0C;
-                local_4i->f54 = local_8e->f0C;
-                local_8e++;
+            entry = (FortListEntry *)fortUnitList;
+            for (index = 0; index < fortListCount; index++) {
+                unit = (FortListUnit *)entry->unit;
+                SetFortStep(unit->viewX, unit->viewY, entry->homeX, entry->homeY);
+                entry->stepX = fortStepX;
+                entry->stepY = fortStepY;
+                entry->fractionY = 0;
+                entry->fractionX = 0;
+                entry->targetX = entry->homeX;
+                entry->targetY = entry->homeY;
+                entry->targetZ = entry->homeZ;
+                unit->viewZ = entry->homeZ;
+                entry++;
             }
-            D_00CAE354 = 3;
+            fortPaused = 3;
         } else {
-            local_8e = (S_005FB6C4_m8 *)D_00C66380;
-            for (local_Cd = 0; local_Cd < D_00C532A4; local_Cd++) {
-                local_4i = local_8e->f18;
-                local_8e++;
+            entry = (FortListEntry *)fortUnitList;
+            for (index = 0; index < fortListCount; index++) {
+                unit = (FortListUnit *)entry->unit;
+                entry++;
             }
         }
         break;
     case 3:
-        local_8e = (S_005FB6C4_m8 *)D_00C66380;
-        local_10i = D_00C532A4;
-        for (local_Cd = 0; local_Cd < D_00C532A4; local_Cd++) {
-            if (!(local_8e->f24 | local_8e->f26)) {
-                local_10i--;
+        entry = (FortListEntry *)fortUnitList;
+        stillMoving = fortListCount;
+        for (index = 0; index < fortListCount; index++) {
+            if (!(entry->stepX | entry->stepY)) {
+                stillMoving--;
             } else {
-                func_005FB56D(local_8e);
-                local_4i = local_8e->f18;
-                local_4i->f50 = local_8e->f00;
-                local_4i->f52 = local_8e->f02;
+                MoveFortListEntry(entry);
+                unit = (FortListUnit *)entry->unit;
+                unit->viewX = entry->viewX;
+                unit->viewY = entry->viewY;
             }
-            local_8e++;
+            entry++;
         }
-        if (!local_10i) {
-            local_8e = (S_005FB6C4_m8 *)D_00C66380;
-            for (local_Cd = 0; local_Cd < D_00C532A4; local_Cd++) {
-                local_4i = local_8e->f18;
-                local_4i->f50 = local_8e->f08;
-                local_4i->f52 = local_8e->f0A;
-                local_4i->f54 = local_8e->f0C;
-                local_4i->f62 = local_8e->f20;
-                local_4i->f34 = local_8e->f22;
-                local_8e++;
+        if (!stillMoving) {
+            entry = (FortListEntry *)fortUnitList;
+            for (index = 0; index < fortListCount; index++) {
+                unit = (FortListUnit *)entry->unit;
+                unit->viewX = entry->homeX;
+                unit->viewY = entry->homeY;
+                unit->viewZ = entry->homeZ;
+                unit->yaw = entry->keptYaw;
+                unit->facing = entry->keptFacing;
+                entry++;
             }
-            if (D_00C66908 == 1) {
-                D_00C5202C = D_00C6639E[D_00C66318].f00;
+            if (fortListAnswer == 1) {
+                chosenFortUnit = fortListSlots[fortListChoice].slot;
             } else {
-                D_00C5202C = D_00CB048C;
+                chosenFortUnit = fortKeptUnit;
             }
-            func_00609232(D_00CAE388[D_00C5202C].f06, D_00C5202C);
-            func_0060983D();
-            D_00C53C90 = 0;
-            D_00CAE354 = 0;
-            if (D_00C66300 == 1) {
-                if (D_00C66908 == 1) {
-                    if (D_00CAE388[D_00C5202C].f06 < 16) {
-                        func_005FD7A2();
+            SetFortUnitTitle(fortUnits[chosenFortUnit].kind, chosenFortUnit);
+            UpdateFortUnitHealth();
+            fortState = 0;
+            fortPaused = 0;
+            if (fortCursorMode == 1) {
+                if (fortListAnswer == 1) {
+                    if (fortUnits[chosenFortUnit].kind < 16) {
+                        OpenFortOrders();
                     } else {
-                        func_00609CF9();
+                        BrightenFort();
                     }
                 } else {
-                    func_00609CF9();
+                    BrightenFort();
                 }
             }
-            if (D_00C66300 == 3) {
-                if (D_00C66908 == 1) {
-                    D_00CAE384 = D_00C5202C;
+            if (fortCursorMode == 3) {
+                if (fortListAnswer == 1) {
+                    fortTargetUnit = chosenFortUnit;
                 }
-                D_00C5202C = D_00CB048C;
+                chosenFortUnit = fortKeptUnit;
             }
-            D_00C53C88++;
+            fortListClosed++;
         }
     }
 }
 
-/* @draft 0x005FBC4F ff7 func_005FBC4F */
-void func_005FBC4F(void)
+/* WHAT IT DOES: Waits while the help is shown and ends it.
+ * HOW: The button that opened the help closes it as well. The view goes back to where it was.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FBC4F ff7 RunFortHelp */
+void RunFortHelp(void)
 {
-    D_00CAE354 = 1;
-    if (func_005FACEA()) {
-        func_005FB3C6(1, 4);
-        D_00C521B0 = D_00CAE380;
-        D_00C521B4 = D_00C532A0;
-        D_00C53C90 = 0;
-        D_00CAE354 = 0;
+    fortPaused = 1;
+    if (IsFortHelpPressed()) {
+        PlayFortSound(1, 4);
+        fortViewX = fortKeptViewX;
+        fortViewY = fortKeptViewY;
+        fortState = 0;
+        fortPaused = 0;
     }
 }
 
-/* @draft 0x005FBC9F ff7 func_005FBC9F */
-s16 func_005FBC9F(int arg0, int arg1)
+/* WHAT IT DOES: Does the steps of one blow of a unit against another.
+ * HOW: Step 1 starts the animation of the blow, its sound and a figure that belongs to it. Step
+ *      2 waits for its end. Step 3 shows the damage and starts the animation of the unit that
+ *      is hit, unless that one is striking or being hit already. Step 4 waits for that. Step 5
+ *      takes the damage from the health, and when none is left the unit begins to fade and its
+ *      side has one unit less. When an enemy falls, a notice tells of it. The damage is worked
+ *      out twice, for the number and for the health.
+ * Entry: the slot of the unit that strikes and of the unit that is hit.
+ * Exit: 0 while it goes on, 1 when it is done, 2 when the other unit falls. */
+/* @implements 0x005FBC9F ff7 RunFortHit */
+s16 RunFortHit(int attackerSlot, int victimSlot)
 {
-    s16 local_24k;
-    S_00607093_8 *local_20i;
-    s16 local_1Cj;
-    s16 local_18e;
-    s16 local_14b;
-    S_00607093_8 *local_10;
-    S_00607093_8 *local_Ci;
-    s16 local_8h;
-    S_00607093_8 *local_4i;
+    s16 damage;
+    FortUnit *victim;
+    s16 stepOrHealth;
+    s16 new_slot_word;
+    s16 numberSlot;
+    FortUnit *runningEffect;
+    FortUnit *striker;
+    s16 animationHeld;
+    FortUnit *effectNow;
 
-    local_Ci = (S_00607093_8 *)(arg0 * 120 + (int)&D_00CAE388[0].f00);
-    local_20i = (S_00607093_8 *)(arg1 * 120 + (int)&D_00CAE388[0].f00);
-    local_1Cj = local_Ci->f2D;
-    switch (local_1Cj) {
+    striker = &fortUnits[attackerSlot];
+    victim = &fortUnits[victimSlot];
+    stepOrHealth = striker->hitStep;
+    switch (stepOrHealth) {
     case 1:
-        local_Ci->f2A = 2;
-        local_Ci->f04 = local_Ci->f04 | 2;
-        local_8h = func_00606DDB(local_Ci);
-        local_Ci->f2D = 2;
-        func_005FC162(local_Ci);
-        local_Ci->f44 = 255;
-        local_18e = func_0060689D(local_Ci, local_Ci->f06);
-        if (local_18e != -1) {
-            local_Ci->f44 = local_18e;
-            local_4i = (S_00607093_8 *)(local_18e * 120 + (int)&D_00CAE388[0].f00);
-            local_4i->f2A = 7;
-            local_4i->f1A = 1;
-            local_4i->f18 = 1;
-            local_4i->f43 = arg0;
-            local_8h = func_00606DDB(local_4i);
-            if (!local_8h) {
-                local_4i->f00 = 0;
+        striker->action = 2;
+        striker->actionFlags = striker->actionFlags | 2;
+        animationHeld = StartFortAnimation(striker);
+        striker->hitStep = 2;
+        PlayFortHitSound(striker);
+        striker->effectSlot = 255;
+        new_slot_word = CreateFortEffect(striker, striker->kind);
+        if (new_slot_word != -1) {
+            striker->effectSlot = new_slot_word;
+            effectNow = &fortUnits[new_slot_word];
+            effectNow->action = 7;
+            effectNow->moveDelay = 1;
+            effectNow->waitTime = 1;
+            effectNow->attackKind = attackerSlot;
+            animationHeld = StartFortAnimation(effectNow);
+            if (!animationHeld) {
+                effectNow->flags = 0;
             }
         }
         break;
     case 2:
-        if (local_Ci->f2C == 255) {
-            local_Ci->f2A = 0;
-            local_8h = func_00606DDB(local_Ci);
-            local_Ci->f2D = 3;
-            if (D_00C53C90 == 5 && local_Ci->f44 != 255) {
-                local_10 = (S_00607093_8 *)(local_Ci->f44 * 120 + (int)&D_00CAE388[0].f00);
-                local_10->f00 = 0;
+        if (striker->poseTime == 255) {
+            striker->action = 0;
+            animationHeld = StartFortAnimation(striker);
+            striker->hitStep = 3;
+            if (fortState == 5 && striker->effectSlot != 255) {
+                runningEffect = &fortUnits[striker->effectSlot];
+                runningEffect->flags = 0;
             }
-        } else if (D_00C53C90 == 5 && local_Ci->f44 != 255) {
-            local_10 = (S_00607093_8 *)(local_Ci->f44 * 120 + (int)&D_00CAE388[0].f00);
-            if (local_10->f00) {
-                func_005FF905(local_10);
+        } else if (fortState == 5 && striker->effectSlot != 255) {
+            runningEffect = &fortUnits[striker->effectSlot];
+            if (runningEffect->flags) {
+                AnimateFortUnit(runningEffect);
             }
         }
         break;
     case 3:
-        local_14b = func_00607A75();
-        if (local_14b == 255) {
+        numberSlot = FindFreeDamageNumber();
+        if (numberSlot == 255) {
         } else {
-            D_00C53350[local_14b].f00 = 1;
-            D_00C53350[local_14b].f02 = func_006018D0(local_Ci, local_20i);
-            D_00C53350[local_14b].f04 = local_20i->f48;
-            D_00C53350[local_14b].f06 = local_20i->f4A;
-            func_00607AB2(local_14b, D_00C53350[local_14b].f02);
+            damageNumbers[numberSlot].frame = 1;
+            damageNumbers[numberSlot].amount = GetFortDamage(striker, victim);
+            damageNumbers[numberSlot].x = victim->x;
+            damageNumbers[numberSlot].y = victim->y;
+            SetDamageNumber(numberSlot, damageNumbers[numberSlot].amount);
         }
-        local_20i->f04 = local_20i->f04 | 2;
-        if (local_20i->f2A == 2 || local_20i->f2A == 3) {
-            local_Ci->f2D = 5;
+        victim->actionFlags = victim->actionFlags | 2;
+        if (victim->action == 2 || victim->action == 3) {
+            striker->hitStep = 5;
         } else {
-            local_20i->f2A = 3;
-            local_8h = func_00606DDB(local_20i);
-            local_Ci->f2D = 4;
+            victim->action = 3;
+            animationHeld = StartFortAnimation(victim);
+            striker->hitStep = 4;
         }
         break;
     case 4:
-        if (local_20i->f2C == 255 || local_20i->f2A != 3) {
-            if (local_20i->f2A != 2 && local_20i->f2A != 3) {
-                local_20i->f2A = 0;
-                local_8h = func_00606DDB(local_20i);
+        if (victim->poseTime == 255 || victim->action != 3) {
+            if (victim->action != 2 && victim->action != 3) {
+                victim->action = 0;
+                animationHeld = StartFortAnimation(victim);
             }
-            local_Ci->f2D = 5;
+            striker->hitStep = 5;
         }
         break;
     case 5:
-        local_Ci->f2D = 0;
-        local_Ci->f2E = 120;
-        local_Ci->f2A = 0;
-        local_8h = func_00606DDB(local_Ci);
-        local_1Cj = local_20i->f10;
-        local_24k = func_006018D0(local_Ci, local_20i);
-        local_1Cj -= local_24k;
-        if (local_1Cj < 0) {
-            local_1Cj = 0;
+        striker->hitStep = 0;
+        striker->hitValue = 120;
+        striker->action = 0;
+        animationHeld = StartFortAnimation(striker);
+        stepOrHealth = victim->health;
+        damage = GetFortDamage(striker, victim);
+        stepOrHealth -= damage;
+        if (stepOrHealth < 0) {
+            stepOrHealth = 0;
         }
-        local_20i->f10 = local_1Cj;
-        if (D_00C5202C != -1) {
-            func_0060983D();
+        victim->health = stepOrHealth;
+        if (chosenFortUnit != -1) {
+            UpdateFortUnitHealth();
         }
-        if (!local_1Cj) {
-            if (local_20i->f06 >= 16) {
-                if (D_00C5202C == -1) {
-                    D_00C5202C = ((int)local_Ci - (int)&D_00CAE388[0].f00) / 120;
-                    func_0060983D();
-                    D_00C5202C = 0xffff;
+        if (!stepOrHealth) {
+            if (victim->kind >= 16) {
+                if (chosenFortUnit == -1) {
+                    chosenFortUnit = ((int)striker - (int)&fortUnits[0].flags) / 120;
+                    UpdateFortUnitHealth();
+                    chosenFortUnit = 0xffff;
                 }
-                func_00602732(10, ((int)local_Ci - (int)&D_00CAE388[0].f00) / 120);
+                ShowFortNotice(10, ((int)striker - (int)&fortUnits[0].flags) / 120);
             }
-            if ((int)local_20i == local_Ci->f41 * 120 + (int)&D_00CAE388[0].f00) {
-                local_Ci->f41 = 255;
-                local_Ci->f28 = 0;
-                local_Ci->f26 = 0;
-                local_Ci->f5A = 0;
-                local_Ci->f58 = 0;
-                local_Ci->f04 = local_Ci->f04 & 0xfc;
+            if ((int)victim == striker->opponent * 120 + (int)&fortUnits[0].flags) {
+                striker->opponent = 255;
+                striker->targetY = 0;
+                striker->targetX = 0;
+                striker->stepY = 0;
+                striker->stepX = 0;
+                striker->actionFlags = striker->actionFlags & 0xfc;
             }
-            if (!local_20i->f05) {
-                local_20i->f05 = 255;
-                if (local_20i->f06 < 16) {
-                    D_00C52180--;
+            if (!victim->fadeTime) {
+                victim->fadeTime = 255;
+                if (victim->kind < 16) {
+                    fortAllyCount--;
                 } else {
-                    D_00CADE54--;
+                    fortEnemyCount--;
                 }
-                func_0060916C();
+                UpdateFortUnitCounts();
             }
             return 2;
         }
-        if (local_20i->f2A != 2 && local_20i->f2A != 3) {
-            local_20i->f2A = 0;
-            local_8h = func_00606DDB(local_20i);
+        if (victim->action != 2 && victim->action != 3) {
+            victim->action = 0;
+            animationHeld = StartFortAnimation(victim);
         }
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x005FC162 ff7 func_005FC162 */
-void func_005FC162(S_00607093_8 *arg0)
+/* WHAT IT DOES: Plays the sound of the blow of a unit.
+ * HOW: Kinds 4, 12, 13, 17, 18 and 19 have sounds of their own, all others share one.
+ * Entry: the unit that strikes.
+ * Exit: nothing. */
+/* @implements 0x005FC162 ff7 PlayFortHitSound */
+void PlayFortHitSound(FortUnit *unit)
 {
-    switch (arg0->f06) {
+    switch (unit->kind) {
     case 19:
-        func_005FB4B4(227, 3, arg0->f48);
+        RestartFortSoundAt(227, 3, unit->x);
         break;
     case 4:
-        func_005FB4B4(228, 3, arg0->f48);
+        RestartFortSoundAt(228, 3, unit->x);
         break;
     case 12:
     case 13:
     case 18:
-        func_005FB4B4(225, 3, arg0->f48);
+        RestartFortSoundAt(225, 3, unit->x);
         break;
     case 17:
-        func_005FB4B4(232, 3, arg0->f48);
+        RestartFortSoundAt(232, 3, unit->x);
         break;
     default:
-        func_005FB4B4(226, 3, arg0->f48);
+        RestartFortSoundAt(226, 3, unit->x);
     }
 }
 
-/* @draft 0x005FC23A ff7 func_005FC23A */
-void func_005FC23A(int arg0, int arg1)
+/* WHAT IT DOES: Ends the showing of a fight and gives the control back to the player.
+ * HOW: Clears the steps of both units and lets the battle go on. Unless the notice was left
+ *      with the other button, the menu of orders opens for the unit that fought, when it still
+ *      stands and is one that fights. Else the player chooses a unit again.
+ * Entry: the slots of the two units.
+ * Exit: nothing. */
+/* @implements 0x005FC23A ff7 EndFortFight */
+void EndFortFight(int firstSlot, int secondSlot)
 {
-    D_00C53C90 = 0;
-    D_00CAE354 = 0;
-    D_00CAE388[arg0].f2D = 0;
-    D_00CAE388[arg1].f2D = 0;
-    if (!D_00C52A60) {
-        D_00C5202C = D_00C6636C;
-        if (D_00CAE388[D_00C5202C].f00 && !D_00CAE388[D_00C5202C].f05) {
-            D_00C52150 = 0;
-            if (func_005FF250((S_00607093_8 *)(D_00C6636C * 120 + (int)&D_00CAE388[0].f00))) {
-                func_005FD7A2();
+    fortState = 0;
+    fortPaused = 0;
+    fortUnits[firstSlot].hitStep = 0;
+    fortUnits[secondSlot].hitStep = 0;
+    if (!fortSkipFight) {
+        chosenFortUnit = fortFightUnit;
+        if (fortUnits[chosenFortUnit].flags && !fortUnits[chosenFortUnit].fadeTime) {
+            fortCursorMoved = 0;
+            if (CanFortUnitFight(&fortUnits[fortFightUnit])) {
+                OpenFortOrders();
             } else {
-                func_00609CF9();
+                BrightenFort();
             }
         } else {
-            func_00609CF9();
+            BrightenFort();
         }
     } else {
-        D_00C66300 = 1;
-        D_00C5202C = 0xffff;
-        func_00609CF9();
+        fortCursorMode = 1;
+        chosenFortUnit = 0xffff;
+        BrightenFort();
     }
-    D_00C52A60 = 0;
+    fortSkipFight = 0;
 }
 
-/* @draft 0x005FC30F ff7 func_005FC30F */
-void func_005FC30F(void)
+/* WHAT IT DOES: Starts the gliding of the cursor from one place to another.
+ * HOW: It begins with one step in a frame and may reach 16.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FC30F ff7 StartFortCursorGlide */
+void StartFortCursorGlide(void)
 {
-    D_00C64500 = 1;
-    D_00CAE378 = 16;
+    glideSpeed = 1;
+    glideTopSpeed = 16;
 }
 
-/* @draft 0x005FC326 ff7 func_005FC326 */
-void func_005FC326(void)
+/* WHAT IT DOES: Moves the gliding cursor on by one step.
+ * HOW: Adds the step in both directions, with fractions of 1/256. Each time a whole place is
+ *      reached the cursor moves that way and the way that is left gets one shorter. When
+ *      nothing is left in both directions the state becomes 0.
+ * Entry: nothing.
+ * Exit: nothing; the state is 0 at the end. */
+/* @implements 0x005FC326 ff7 StepFortCursorGlide */
+void StepFortCursorGlide(void)
 {
-    D_00CADE50 = 0;
-    D_00C52178 += D_00C66988;
-    D_00C5217C += D_00C6698C;
-    if (!D_00C66988) {
-        D_00C644F0 = 0;
-    } else if (D_00C52178 & 0xff00) {
-        if (D_00C66924) {
-            D_00CADE50 |= 0x8000;
+    glideDirections = 0;
+    glideSumX += glideStepX;
+    glideSumY += glideStepY;
+    if (!glideStepX) {
+        glideLeftX = 0;
+    } else if (glideSumX & 0xff00) {
+        if (glideGoesLeft) {
+            glideDirections |= 0x8000;
         } else {
-            D_00CADE50 |= 0x2000;
+            glideDirections |= 0x2000;
         }
-        if (D_00C644F0) {
-            D_00C644F0--;
+        if (glideLeftX) {
+            glideLeftX--;
         } else {
-            D_00C52178 = 0;
-            D_00C66988 = D_00C52178;
-        }
-    }
-    if (!D_00C6698C) {
-        D_00C644F4 = 0;
-    } else if (D_00C5217C & 0xff00) {
-        if (D_00CAE340) {
-            D_00CADE50 |= 0x1000;
-        } else {
-            D_00CADE50 |= 0x4000;
-        }
-        if (D_00C644F4) {
-            D_00C644F4--;
-        } else {
-            D_00C5217C = 0;
-            D_00C6698C = D_00C5217C;
+            glideSumX = 0;
+            glideStepX = glideSumX;
         }
     }
-    D_00C52178 &= 0xff;
-    D_00C5217C &= 0xff;
-    func_005FE83F(D_00CADE50);
-    if (!(u16)(D_00C644F0 | D_00C644F4)) {
-        D_00C53C90 = 0;
+    if (!glideStepY) {
+        glideLeftY = 0;
+    } else if (glideSumY & 0xff00) {
+        if (glideGoesUp) {
+            glideDirections |= 0x1000;
+        } else {
+            glideDirections |= 0x4000;
+        }
+        if (glideLeftY) {
+            glideLeftY--;
+        } else {
+            glideSumY = 0;
+            glideStepY = glideSumY;
+        }
+    }
+    glideSumX &= 0xff;
+    glideSumY &= 0xff;
+    MoveFortCursor(glideDirections);
+    if (!(u16)(glideLeftX | glideLeftY)) {
+        fortState = 0;
     }
 }
 
-/* @draft 0x005FC49B ff7 func_005FC49B */
-void func_005FC49B(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Works out the step per frame that leads from one place to another.
+ * HOW: The direction with the longer way gets the step 256, a whole place; the other gets its
+ *      part of that, but at least 1. The lengths of the way and the signs are kept as well.
+ * Entry: the place to start from and the place to go to.
+ * Exit: nothing; fortStepX and fortStepY are set. */
+/* @implements 0x005FC49B ff7 SetFortStep */
+void SetFortStep(int fromX, int fromY, int toX, int toY)
 {
-    int local_4i;
+    int scaledWay;
 
-    D_00C5217C = 0;
-    D_00C52178 = D_00C5217C;
-    D_00CAE340 = 0;
-    D_00C66924 = D_00CAE340;
-    D_00C644F0 = arg2 - arg0;
-    if (D_00C644F0 < 0) {
-        D_00C66924 = 1;
-        D_00C644F0 = -D_00C644F0;
+    glideSumY = 0;
+    glideSumX = glideSumY;
+    glideGoesUp = 0;
+    glideGoesLeft = glideGoesUp;
+    glideLeftX = toX - fromX;
+    if (glideLeftX < 0) {
+        glideGoesLeft = 1;
+        glideLeftX = -glideLeftX;
     }
-    D_00C644F4 = arg3 - arg1;
-    if (D_00C644F4 < 0) {
-        D_00CAE340 = 1;
-        D_00C644F4 = -D_00C644F4;
+    glideLeftY = toY - fromY;
+    if (glideLeftY < 0) {
+        glideGoesUp = 1;
+        glideLeftY = -glideLeftY;
     }
-    if (D_00C644F0 >= D_00C644F4) {
-        D_00C6697C = 256;
-        local_4i = D_00C644F4 * 256;
-        if (!local_4i) {
-            D_00C66980 = 1;
+    if (glideLeftX >= glideLeftY) {
+        fortStepX = 256;
+        scaledWay = glideLeftY * 256;
+        if (!scaledWay) {
+            fortStepY = 1;
         } else {
-            D_00C66980 = local_4i / D_00C644F0;
+            fortStepY = scaledWay / glideLeftX;
         }
-        if (!D_00C66980) {
-            D_00C66980 = 1;
+        if (!fortStepY) {
+            fortStepY = 1;
         }
     } else {
-        D_00C66980 = 256;
-        local_4i = D_00C644F0 * 256;
-        if (!local_4i) {
-            D_00C6697C = 1;
+        fortStepY = 256;
+        scaledWay = glideLeftX * 256;
+        if (!scaledWay) {
+            fortStepX = 1;
         } else {
-            D_00C6697C = local_4i / D_00C644F4;
+            fortStepX = scaledWay / glideLeftY;
         }
-        if (!D_00C6697C) {
-            D_00C6697C = 1;
+        if (!fortStepX) {
+            fortStepX = 1;
         }
     }
-    if (D_00C66924) {
-        D_00C6697C = -D_00C6697C;
+    if (glideGoesLeft) {
+        fortStepX = -fortStepX;
     }
-    if (D_00CAE340) {
-        D_00C66980 = -D_00C66980;
+    if (glideGoesUp) {
+        fortStepY = -fortStepY;
     }
 }
 
-/* @draft 0x005FC5F4 ff7 func_005FC5F4 */
-s16 func_005FC5F4(S_005FC5F4_8 *arg0)
+/* WHAT IT DOES: Gives the angle of a step.
+ * HOW: One of both parts is always 256. The signs give the quarter and the parts the place in
+ *      it, without any sine. A full turn is 4096; 0 looks down the map and 1024 to the left.
+ * Entry: the step in both directions.
+ * Exit: the angle. */
+/* @implements 0x005FC5F4 ff7 GetFortStepAngle */
+s16 GetFortStepAngle(FortStep *step)
 {
-    s16 local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    s16 local_4i;
+    s16 angle;
+    s16 theStepDown;
+    s16 stepAcross;
+    s16 upBit;
 
-    local_4i = 0;
-    local_10i = local_4i;
-    local_8e = arg0->f00;
-    if (local_8e < 0) {
-        local_8e = -local_8e;
-        local_10i++;
+    upBit = 0;
+    angle = upBit;
+    stepAcross = step->x;
+    if (stepAcross < 0) {
+        stepAcross = -stepAcross;
+        angle++;
     }
-    local_Cd = arg0->f02;
-    if (local_Cd < 0) {
-        local_Cd = -local_Cd;
-        local_4i = 2;
+    theStepDown = step->y;
+    if (theStepDown < 0) {
+        theStepDown = -theStepDown;
+        upBit = 2;
     }
-    switch ((u32)(local_10i | local_4i)) {
+    switch ((u32)(angle | upBit)) {
     case 0:
-        if (local_8e == 256) {
-            local_10i = local_Cd * 2 + 0xc00;
+        if (stepAcross == 256) {
+            angle = theStepDown * 2 + 0xc00;
         } else {
-            local_10i = 0x1000 - local_8e * 2;
+            angle = 0x1000 - stepAcross * 2;
         }
         break;
     case 1:
-        if (local_Cd == 256) {
-            local_10i = local_8e * 2;
+        if (theStepDown == 256) {
+            angle = stepAcross * 2;
         } else {
-            local_10i = 0x400 - local_Cd * 2;
+            angle = 0x400 - theStepDown * 2;
         }
         break;
     case 2:
-        if (local_Cd == 256) {
-            local_10i = local_8e * 2 + 0x800;
+        if (theStepDown == 256) {
+            angle = stepAcross * 2 + 0x800;
         } else {
-            local_10i = 0xc00 - local_Cd * 2;
+            angle = 0xc00 - theStepDown * 2;
         }
         break;
     case 3:
-        if (local_8e == 256) {
-            local_10i = local_Cd * 2 + 0x400;
+        if (stepAcross == 256) {
+            angle = theStepDown * 2 + 0x400;
         } else {
-            local_10i = 0x800 - local_8e * 2;
+            angle = 0x800 - stepAcross * 2;
         }
         break;
     default:
-        local_10i = 0;
+        angle = 0;
     }
-    return local_10i;
+    return angle;
 }
 
-/* @draft 0x005FC74E ff7 func_005FC74E */
-void func_005FC74E(s16 arg0)
+/* WHAT IT DOES: Works out the step per frame that goes in an angle.
+ * HOW: Each eighth of the turn has one part at 256 while the other changes evenly.
+ * Entry: the angle; a full turn is 4096.
+ * Exit: nothing; fortStepX and fortStepY are set. */
+/* @implements 0x005FC74E ff7 SetFortStepFromAngle */
+void SetFortStepFromAngle(s16 angle)
 {
-    s16 local_4i;
+    s16 part;
 
-    local_4i = (arg0 & 0x1ff) >> 1;
-    switch (arg0 & 0xe00) {
+    part = (angle & 0x1ff) >> 1;
+    switch (angle & 0xe00) {
     case 0:
-        D_00C6697C = -local_4i;
-        D_00C66980 = 256;
+        fortStepX = -part;
+        fortStepY = 256;
         break;
     case 512:
-        D_00C6697C = -256;
-        D_00C66980 = 255 - local_4i;
+        fortStepX = -256;
+        fortStepY = 255 - part;
         break;
     case 0x400:
-        D_00C6697C = -256;
-        D_00C66980 = -local_4i;
+        fortStepX = -256;
+        fortStepY = -part;
         break;
     case 0x600:
-        D_00C6697C = -(255 - local_4i);
-        D_00C66980 = -256;
+        fortStepX = -(255 - part);
+        fortStepY = -256;
         break;
     case 0x800:
-        D_00C6697C = local_4i;
-        D_00C66980 = -256;
+        fortStepX = part;
+        fortStepY = -256;
         break;
     case 0xa00:
-        D_00C6697C = 256;
-        D_00C66980 = -(255 - local_4i);
+        fortStepX = 256;
+        fortStepY = -(255 - part);
         break;
     case 0xc00:
-        D_00C6697C = 256;
-        D_00C66980 = local_4i;
+        fortStepX = 256;
+        fortStepY = part;
         break;
     case 0xe00:
-        D_00C6697C = 255 - local_4i;
-        D_00C66980 = 256;
+        fortStepX = 255 - part;
+        fortStepY = 256;
     }
 }
 
-/* @draft 0x005FC8DF ff7 func_005FC8DF */
-void func_005FC8DF(void)
+/* WHAT IT DOES: Runs the state the fort battle is in.
+ * HOW: Calls the function of the state, 1 to 17: fights, gliding cursor, ring of units, aiming,
+ *      pause, question, endings, help and notices.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FC8DF ff7 RunFortState */
+void RunFortState(void)
 {
-    switch (D_00C53C90) {
+    switch (fortState) {
     case 1:
-        func_005FCDF6();
+        EndFortState();
         break;
     case 2:
-        func_005FCE05();
+        GlideFortCursorToNotice();
         break;
     case 3:
-        func_005FCF24();
+        GlideFortCursorHome();
         break;
     case 4:
-        func_005FD082();
+        RunFortOpening();
         break;
     case 5:
-        func_005FD1B5();
+        RunFirstFortBlow();
         break;
     case 6:
-        func_005FD266();
+        RunSecondFortBlow();
         break;
     case 7:
-        func_00604178();
+        RunHireWheel();
         break;
     case 8:
-        func_00604617();
+        AimNewFortUnit();
         break;
     case 9:
-        func_005FCAE5();
+        RunFortPause();
         break;
     case 10:
-        func_005FCCDD();
+        RunFortStartQuestion();
         break;
     case 11:
-        func_005FCA56();
+        RunFortDefeat();
         break;
     case 12:
-        func_005FC9FE();
+        RunFortVictory();
         break;
     case 13:
-        func_005FD023();
+        GlideFortCursor();
         break;
     case 14:
-        func_005FBC4F();
+        RunFortHelp();
         break;
     case 15:
-        func_005FB6BF();
+        WaitInFortList();
         break;
     case 16:
-        func_006047BB();
+        AimFortUnit();
         break;
     case 17:
-        func_005FC9C1();
+        SlideFortNotice();
     }
 }
 
-/* @draft 0x005FC9C1 ff7 func_005FC9C1 */
-void func_005FC9C1(void)
+/* WHAT IT DOES: Lets the window of a notice slide in from above.
+ * HOW: Moves it 4 lines in a frame down to its place and then sets the state to 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FC9C1 ff7 SlideFortNotice */
+void SlideFortNotice(void)
 {
-    D_00C644AC += 4;
-    if (D_00C644AC >= D_00C53C8C) {
-        D_00C644AC = D_00C53C8C;
-        D_00C53C90 = 0;
+    fortMessageY += 4;
+    if (fortMessageY >= fortMessageStop) {
+        fortMessageY = fortMessageStop;
+        fortState = 0;
     }
 }
 
-/* @draft 0x005FC9FE ff7 func_005FC9FE */
-void func_005FC9FE(void)
+/* WHAT IT DOES: Shows the message of a battle that is won.
+ * HOW: The window slides down to line 64. After 360 frames the end of the battle is asked for.
+ *      No button ends it earlier.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FC9FE ff7 RunFortVictory */
+void RunFortVictory(void)
 {
-    if (D_00C644A0 < 360) {
-        D_00C644A0++;
-        D_00C644AC++;
-        if (D_00C644AC >= 64) {
-            D_00C644AC = 64;
+    if (fortStateTime < 360) {
+        fortStateTime++;
+        fortMessageY++;
+        if (fortMessageY >= 64) {
+            fortMessageY = 64;
         }
     } else {
-        D_00CADEBC = 5;
+        fortRequest = 5;
     }
 }
 
-/* @draft 0x005FCA56 ff7 func_005FCA56 */
-void func_005FCA56(void)
+/* WHAT IT DOES: Shows the message of a battle that is lost.
+ * HOW: The window slides down to line 64. The end is asked for after 600 frames, or when the
+ *      button to confirm or to cancel is pressed once the window is in place.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FCA56 ff7 RunFortDefeat */
+void RunFortDefeat(void)
 {
-    s16 local_4i;
+    s16 isFinished;
 
-    local_4i = 0;
-    local_4i = 0;
-    D_00C644A0++;
-    if (D_00C644A0 > 600) {
-        local_4i++;
+    isFinished = 0;
+    isFinished = 0;
+    fortStateTime++;
+    if (fortStateTime > 600) {
+        isFinished++;
     }
-    D_00C644AC++;
-    if (D_00C644AC >= 64) {
-        D_00C644AC = 64;
-        if (D_00C66304 & 0x60) {
-            local_4i++;
+    fortMessageY++;
+    if (fortMessageY >= 64) {
+        fortMessageY = 64;
+        if (fortButtonsPressed & 0x60) {
+            isFinished++;
         }
     }
-    if (local_4i) {
-        D_00CADEBC = 4;
+    if (isFinished) {
+        fortRequest = 4;
     }
 }
 
-/* @draft 0x005FCAE5 ff7 func_005FCAE5 */
-void func_005FCAE5(void)
+/* WHAT IT DOES: Runs the pause, in which the player can look around the map.
+ * HOW: The view moves 4 steps in a frame, or 8 when the square button is pressed. Start ends
+ *      the pause and puts the cursor back to its place in the view. Two leftovers of testing
+ *      are here: triangle changes between the placing of units and the battle, and cancel goes
+ *      to the next battle number. The starting anew that belongs to a changed number is held
+ *      back by the flag of the pause.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FCAE5 ff7 RunFortPause */
+void RunFortPause(void)
 {
-    D_00CAE354 = 1;
-    if (D_00C64530 & 0xf000) {
-        func_005FEED0(D_00C64530);
-        func_005FEED0(D_00C64530);
-        func_005FEED0(D_00C64530);
-        func_005FEED0(D_00C64530);
-        if (D_00C64530 & 0x80) {
-            func_005FEED0(D_00C64530);
-            func_005FEED0(D_00C64530);
-            func_005FEED0(D_00C64530);
-            func_005FEED0(D_00C64530);
+    fortPaused = 1;
+    if (fortButtonsHeld & 0xf000) {
+        ScrollFortView(fortButtonsHeld);
+        ScrollFortView(fortButtonsHeld);
+        ScrollFortView(fortButtonsHeld);
+        ScrollFortView(fortButtonsHeld);
+        if (fortButtonsHeld & 0x80) {
+            ScrollFortView(fortButtonsHeld);
+            ScrollFortView(fortButtonsHeld);
+            ScrollFortView(fortButtonsHeld);
+            ScrollFortView(fortButtonsHeld);
         }
     }
-    if (D_00C66304 & 0x800) {
-        func_005FB3C6(1, 4);
-        if (D_00CB0488 != D_00CB0464 && !D_00CB09F0) {
-            D_00CADEBC = 1;
+    if (fortButtonsPressed & 0x800) {
+        PlayFortSound(1, 4);
+        if (fortBattleNumber != fortKeptBattleNumber && !fortPauseFlag) {
+            fortRequest = 1;
         } else {
-            D_00C53C90 = 0;
-            D_00CAE354 = 0;
-            if (D_00CB09F0) {
-                D_00CB09F0 = 0;
+            fortState = 0;
+            fortPaused = 0;
+            if (fortPauseFlag) {
+                fortPauseFlag = 0;
             } else {
-                D_00CB09F0 = 1;
+                fortPauseFlag = 1;
             }
-            D_00C52184 = D_00C53C5C;
-            if (D_00C52184 == 1) {
-                func_00609CF9();
+            lastFortFade = fortKeptFade;
+            if (lastFortFade == 1) {
+                BrightenFort();
             } else {
-                func_00609D1C();
+                DimFort();
             }
-            func_00609CF9();
-            func_0060916C();
-            func_005FD815();
-            D_00C52150 = 1;
-            D_00CAE370 = D_00C66968 + D_00C521B0;
-            D_00CAE372 = D_00C6696C + D_00C521B4;
+            BrightenFort();
+            UpdateFortUnitCounts();
+            DropFortChoice();
+            fortCursorMoved = 1;
+            fortCursorX = fortKeptCursorX + fortViewX;
+            fortCursorY = fortKeptCursorY + fortViewY;
         }
     }
-    if (D_00C66304 & 0x10) {
-        func_005FB3C6(1, 4);
-        D_00CADEBC = 2;
+    if (fortButtonsPressed & 0x10) {
+        PlayFortSound(1, 4);
+        fortRequest = 2;
     }
-    if (D_00C66304 & 0x40) {
-        func_005FB3C6(1, 4);
-        D_00CB0488++;
-        if (D_00CB0488 >= 7) {
-            D_00CB0488 = 0;
+    if (fortButtonsPressed & 0x40) {
+        PlayFortSound(1, 4);
+        fortBattleNumber++;
+        if (fortBattleNumber >= 7) {
+            fortBattleNumber = 0;
         }
-        func_0060916C();
+        UpdateFortUnitCounts();
     }
 }
 
-/* @draft 0x005FCCDD ff7 func_005FCCDD */
-void func_005FCCDD(void)
+/* WHAT IT DOES: Runs the question whether all units are placed and the battle can start.
+ * HOW: Up and down move the hand between the two answers. The first asks for the start of the
+ *      battle, the second or cancel goes back.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FCCDD ff7 RunFortStartQuestion */
+void RunFortStartQuestion(void)
 {
-    if (D_00C66304 & 0x20) {
-        if (!D_00CADE88) {
-            func_005FB3C6(1, 4);
-            D_00CADEBC = 3;
+    if (fortButtonsPressed & 0x20) {
+        if (!fortHandOffsetY) {
+            PlayFortSound(1, 4);
+            fortRequest = 3;
         } else {
-            func_005FCDC3();
+            CancelFortStartQuestion();
         }
     }
-    if (D_00C66304 & 0x40) {
-        func_005FCDC3();
+    if (fortButtonsPressed & 0x40) {
+        CancelFortStartQuestion();
     }
-    if (D_00C66304 & 0x1000) {
-        func_005FB3C6(1, 4);
-        D_00CADE88 -= 16;
-        if (D_00CADE88 < 0) {
-            D_00CADE88 = 16;
+    if (fortButtonsPressed & 0x1000) {
+        PlayFortSound(1, 4);
+        fortHandOffsetY -= 16;
+        if (fortHandOffsetY < 0) {
+            fortHandOffsetY = 16;
         }
     }
-    if (D_00C66304 & 0x4000) {
-        func_005FB3C6(1, 4);
-        D_00CADE88 += 16;
-        if (D_00CADE88 > 16) {
-            D_00CADE88 = 0;
+    if (fortButtonsPressed & 0x4000) {
+        PlayFortSound(1, 4);
+        fortHandOffsetY += 16;
+        if (fortHandOffsetY > 16) {
+            fortHandOffsetY = 0;
         }
     }
-    D_00C64630 = D_00C521B4 + D_00CADE88 + 76;
+    fortHandY = fortViewY + fortHandOffsetY + 76;
 }
 
-/* @draft 0x005FCDC3 ff7 func_005FCDC3 */
-void func_005FCDC3(void)
+/* WHAT IT DOES: Goes back to the placing of units from the question.
+ * HOW: Plays the sound for cancelling, brightens the map and shows message 12 again.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FCDC3 ff7 CancelFortStartQuestion */
+void CancelFortStartQuestion(void)
 {
-    func_005FB3C6(4, 4);
-    D_00C53C90 = 0;
-    D_00CAE354 = 0;
-    func_00609CF9();
-    func_00602723(12);
+    PlayFortSound(4, 4);
+    fortState = 0;
+    fortPaused = 0;
+    BrightenFort();
+    SetFortMessage(12);
 }
 
-/* @draft 0x005FCDF6 ff7 func_005FCDF6 */
-void func_005FCDF6(void)
+/* WHAT IT DOES: Ends the state 1 of the fort battle at once.
+ * HOW: Sets the state to 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FCDF6 ff7 EndFortState */
+void EndFortState(void)
 {
-    D_00C53C90 = 0;
+    fortState = 0;
 }
 
-/* @draft 0x005FCE05 ff7 func_005FCE05 */
-int func_005FCE05(void)
+/* WHAT IT DOES: Lets the cursor glide to the unit of a notice, or back after an order was
+ *      cancelled.
+ * HOW: The cursor gets faster by one step in each frame, up to 16. When it is there, the unit
+ *      is chosen. After a notice of a fight the fight is shown; after another notice the menu
+ *      of orders opens. Without a notice the unit below the cursor gets its menu again.
+ * Entry: nothing.
+ * Exit: always 0. */
+/* @implements 0x005FCE05 ff7 GlideFortCursorToNotice */
+int GlideFortCursorToNotice(void)
 {
-    int local_4i;
+    int stepIndex;
 
-    if (D_00C64500 < D_00CAE378) {
-        D_00C64500++;
+    if (glideSpeed < glideTopSpeed) {
+        glideSpeed++;
     } else {
-        D_00C64500 = D_00CAE378;
+        glideSpeed = glideTopSpeed;
     }
-    for (local_4i = 0; local_4i < D_00C64500; local_4i++) {
-        func_005FC326();
-        if (!D_00C53C90) {
-            D_00C5202C = D_00C644EC;
-            func_005FE770();
-            func_0060983D();
-            if (!D_00C6449C) {
-                D_00C5202C = 0xffff;
-                D_00C52150 = 1;
-                D_00C5202C = func_0060296D((S_0060296D_8 *)&D_00CAE370);
-                func_005FD7A2();
-            } else if (D_00C6449C == 1) {
-                D_00C53C90 = 5;
-                D_00CAE388[D_00C6636C].f2D = 1;
-                D_00C66300 = 1;
+    for (stepIndex = 0; stepIndex < glideSpeed; stepIndex++) {
+        StepFortCursorGlide();
+        if (!fortState) {
+            chosenFortUnit = fortNoticeUnit;
+            ListFortOrders();
+            UpdateFortUnitHealth();
+            if (!fortNotice) {
+                chosenFortUnit = 0xffff;
+                fortCursorMoved = 1;
+                chosenFortUnit = FindFortUnitsAt((FortCursor *)&fortCursorX);
+                OpenFortOrders();
+            } else if (fortNotice == 1) {
+                fortState = 5;
+                fortUnits[fortFightUnit].hitStep = 1;
+                fortCursorMode = 1;
             } else {
-                D_00C53C90 = 0;
-                D_00C6449C = 0;
-                D_00CAE354 = 0;
-                D_00C66300 = 2;
+                fortState = 0;
+                fortNotice = 0;
+                fortPaused = 0;
+                fortCursorMode = 2;
             }
             return 0;
         }
@@ -925,33 +1082,39 @@ int func_005FCE05(void)
     return 0;
 }
 
-/* @draft 0x005FCF24 ff7 func_005FCF24 */
-int func_005FCF24(void)
+/* WHAT IT DOES: Lets the target cursor glide back to the unit after an order was given.
+ * HOW: First the mark for the order moves up and down a little while its time runs. Then the
+ *      cursor glides, faster by one step in each frame, up to 16. The order to stand still, 4,
+ *      needs no gliding. At the end the battle goes on.
+ * Entry: nothing.
+ * Exit: always 0. */
+/* @implements 0x005FCF24 ff7 GlideFortCursorHome */
+int GlideFortCursorHome(void)
 {
-    int local_4i;
+    int stepIndex;
 
-    if (D_00CB0468) {
-        D_00C646CE = 0xfff8;
-        D_00C646D0 = -32 - D_00CB0468 / 4 % 3;
+    if (fortOrderMarkTime) {
+        fortOrderMarkX = 0xfff8;
+        fortOrderMarkY = -32 - fortOrderMarkTime / 4 % 3;
     } else {
-        if (D_00C64500 < D_00CAE378) {
-            D_00C64500++;
+        if (glideSpeed < glideTopSpeed) {
+            glideSpeed++;
         } else {
-            D_00C64500 = D_00CAE378;
+            glideSpeed = glideTopSpeed;
         }
-        for (local_4i = 0; local_4i < D_00C64500; local_4i++) {
-            if (D_00C66960 == 4) {
-                D_00C53C90 = 0;
+        for (stepIndex = 0; stepIndex < glideSpeed; stepIndex++) {
+            if (fortOrder == 4) {
+                fortState = 0;
             } else {
-                func_005FC326();
+                StepFortCursorGlide();
             }
-            if (!D_00C53C90) {
-                func_00609CF9();
-                D_00CAE354 = 0;
-                D_00C5202C = 0xffff;
-                D_00C52150 = 1;
-                D_00C5202C = func_0060296D((S_0060296D_8 *)&D_00CAE370);
-                func_0060983D();
+            if (!fortState) {
+                BrightenFort();
+                fortPaused = 0;
+                chosenFortUnit = 0xffff;
+                fortCursorMoved = 1;
+                chosenFortUnit = FindFortUnitsAt((FortCursor *)&fortCursorX);
+                UpdateFortUnitHealth();
                 return 0;
             }
         }
@@ -959,99 +1122,120 @@ int func_005FCF24(void)
     return 0;
 }
 
-/* @draft 0x005FD023 ff7 func_005FD023 */
-void func_005FD023(void)
+/* WHAT IT DOES: Lets the cursor glide on, faster by one step in each frame, up to 16.
+ * HOW: The state ends when the cursor is there. Nothing sets this state, 13.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FD023 ff7 GlideFortCursor */
+void GlideFortCursor(void)
 {
-    int local_4i;
+    int stepIndex;
 
-    if (D_00C64500 < D_00CAE378) {
-        D_00C64500++;
+    if (glideSpeed < glideTopSpeed) {
+        glideSpeed++;
     } else {
-        D_00C64500 = D_00CAE378;
+        glideSpeed = glideTopSpeed;
     }
-    for (local_4i = 0; local_4i < D_00C64500; local_4i++) {
-        func_005FC326();
+    for (stepIndex = 0; stepIndex < glideSpeed; stepIndex++) {
+        StepFortCursorGlide();
     }
 }
 
-/* @draft 0x005FD082 ff7 func_005FD082 */
-void func_005FD082(void)
+/* WHAT IT DOES: Runs the opening of the battle: the map gets bright and the view moves down
+ *      over it.
+ * HOW: Three steps: the brightness grows faster and faster up to 128; the message window slides
+ *      away upwards, but not while units are placed; then the cursor moves down three steps in
+ *      a frame until the view is at 328.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FD082 ff7 RunFortOpening */
+void RunFortOpening(void)
 {
-    D_00CAE354 = 1;
-    if (!D_00C644A0) {
-        if (D_00CB0C18 < 128) {
-            D_00CB0C18 += D_00CB09EC;
-            D_00CB09EC += 2;
-            if (D_00CB0C18 > 128) {
-                D_00CB0C18 = 128;
+    fortPaused = 1;
+    if (!fortStateTime) {
+        if (fortBrightness < 128) {
+            fortBrightness += fortOpeningStep;
+            fortOpeningStep += 2;
+            if (fortBrightness > 128) {
+                fortBrightness = 128;
             }
         } else {
-            D_00CB0C18 = 128;
-            func_00609CF9();
-            D_00C644A0++;
+            fortBrightness = 128;
+            BrightenFort();
+            fortStateTime++;
         }
-    } else if (D_00C644A0 == 1) {
-        if (D_00C53C84 == 1) {
-            D_00C644A0++;
+    } else if (fortStateTime == 1) {
+        if (fortPhase == 1) {
+            fortStateTime++;
         } else {
-            D_00C644AC -= 2;
-            if (D_00C644AC == -24) {
-                D_00C644A0++;
+            fortMessageY -= 2;
+            if (fortMessageY == -24) {
+                fortStateTime++;
             }
         }
     } else {
-        func_005FE88B(0x4000, (S_005FE88B_C *)&D_00CAE370);
-        func_005FE88B(0x4000, (S_005FE88B_C *)&D_00CAE370);
-        func_005FE88B(0x4000, (S_005FE88B_C *)&D_00CAE370);
-        if (D_00C521B4 >= 328) {
-            D_00C53C90 = 0;
-            D_00CAE354 = 0;
+        MoveFortCursorPlace(0x4000, (FortCursor *)&fortCursorX);
+        MoveFortCursorPlace(0x4000, (FortCursor *)&fortCursorX);
+        MoveFortCursorPlace(0x4000, (FortCursor *)&fortCursorX);
+        if (fortViewY >= 328) {
+            fortState = 0;
+            fortPaused = 0;
         }
     }
 }
 
-/* @draft 0x005FD1B5 ff7 func_005FD1B5 */
-void func_005FD1B5(void)
+/* WHAT IT DOES: Shows the blow of the player's unit in a fight that was looked at.
+ * HOW: Runs the blow of the unit against the enemy it fights with. When it is done the enemy
+ *      strikes back; when the enemy falls the fight ends. A unit that does not fight leaves its
+ *      turn out.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FD1B5 ff7 RunFirstFortBlow */
+void RunFirstFortBlow(void)
 {
-    s16 local_Cb;
-    int local_8;
-    int local_4i;
+    s16 resultKept;
+    int attackerSlot;
+    int victimSlot;
 
-    D_00C6449C = 0;
-    local_8 = D_00C6636C;
-    local_4i = D_00CAE388[D_00C6636C].f41;
-    if (func_005FF250((S_00607093_8 *)(local_8 * 120 + (int)&D_00CAE388[0].f00))) {
-        local_Cb = func_005FBC9F(local_8, local_4i);
+    fortNotice = 0;
+    attackerSlot = fortFightUnit;
+    victimSlot = fortUnits[fortFightUnit].opponent;
+    if (CanFortUnitFight(&fortUnits[attackerSlot])) {
+        resultKept = RunFortHit(attackerSlot, victimSlot);
     } else {
-        local_Cb = 1;
+        resultKept = 1;
     }
-    if (local_Cb == 2) {
-        func_005FC23A(local_8, local_4i);
+    if (resultKept == 2) {
+        EndFortFight(attackerSlot, victimSlot);
     }
-    if (local_Cb == 1) {
-        D_00C53C90 = 6;
-        D_00CAE388[D_00CAE388[D_00C6636C].f41].f2D = 1;
+    if (resultKept == 1) {
+        fortState = 6;
+        fortUnits[fortUnits[fortFightUnit].opponent].hitStep = 1;
     }
 }
 
-/* @draft 0x005FD266 ff7 func_005FD266 */
-void func_005FD266(void)
+/* WHAT IT DOES: Shows the blow of the enemy in a fight that was looked at.
+ * HOW: Runs the blow against the player's unit and ends the fight after it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FD266 ff7 RunSecondFortBlow */
+void RunSecondFortBlow(void)
 {
-    s16 local_Cb;
-    int local_8;
-    int local_4i;
+    s16 resultKept;
+    int attackerSlot;
+    int victimSlot;
 
-    local_4i = D_00C6636C;
-    local_8 = D_00CAE388[D_00C6636C].f41;
-    if (func_005FF250((S_00607093_8 *)(D_00C6636C * 120 + (int)&D_00CAE388[0].f00))) {
-        local_Cb = func_005FBC9F(local_8, local_4i);
-        if (local_Cb == 2) {
-            func_005FC23A(local_8, local_4i);
+    victimSlot = fortFightUnit;
+    attackerSlot = fortUnits[fortFightUnit].opponent;
+    if (CanFortUnitFight(&fortUnits[fortFightUnit])) {
+        resultKept = RunFortHit(attackerSlot, victimSlot);
+        if (resultKept == 2) {
+            EndFortFight(attackerSlot, victimSlot);
         }
-        if (local_Cb == 1) {
-            func_005FC23A(local_8, local_4i);
+        if (resultKept == 1) {
+            EndFortFight(attackerSlot, victimSlot);
         }
     } else {
-        func_005FC23A(local_8, local_4i);
+        EndFortFight(attackerSlot, victimSlot);
     }
 }

@@ -30,16 +30,22 @@ If you have a game you would like to see again, write to me at
 **Started September 5, 2026; under way.** The 1998 Windows release of *Final
 Fantasy VII* (`ff7.exe` 1.00) is decompiled to C++, one file for each source
 file of the original as far as those are known. Nearly all of the game's code is
-byte exact ([Current Status](#current-status)). What is left:
+byte exact, and every byte-exact function is named and documented
+([Current Status](#current-status)). What is left:
 
 - **The original's hand-written assembly.** All the code the compiler made is
   byte exact but for one function of 17 bytes. The rest is assembly: parts of
   the software renderer, the matrix code, the memory fills. It is written as
   C++ meant to do the same, tagged `@draft`, and does not count. Only the
   memory fills have been run against the original so far.
-- **Names and headers.** Most functions, globals and record fields still carry
-  a placeholder that says only where they lie, and most functions have no
-  header yet. That is the whole of M2.
+- **The whole program.** The functions are graded one by one. They are not linked
+  back into one image yet, and the program's data is not reproduced yet.
+
+Every function, global, record, parameter and local, and every field the code
+uses, has a name that says what it is for, and every function has a header that
+says what it does and how. [config/names.csv](config/names.csv) lists the names
+with their addresses. Where the code does not show what something is for, its
+text says so.
 
 It is done when every function of the game's own code is byte exact, named and
 documented, code nothing reaches included ([the standard](docs/STANDARD.md)).
@@ -154,18 +160,18 @@ no claim of behaviour is made for it either: only byte-exact code is counted.
 **M1** is the code in functions that are byte exact. **M2** is the code in
 functions that are byte exact, fully named and documented. Both are measured in
 bytes, never in functions, over every code byte of the game; the C runtime is
-not in the count. The numbers and pictures below are a snapshot of December 22,
+not in the count. The numbers and pictures below are a snapshot of December 26,
 2026; regenerate them in one step with `python3 tools/progress.py`: do not
 hand-edit them.
 
 <!-- progress:start -->
-**M1 99.2%, M2 0.0%** of 3,748,578 B of the game's code, code nothing reaches included.
+**M1 99.2%, M2 99.2%** of 3,748,578 B of the game's code, code nothing reaches included.
 
 ```
 M1  byte exact: the compiler gives back the original's bytes
     ███████████████████████████████████████░   99.2%   3,720,176 / 3,748,578 B, 10,137 of 10,273 functions
 M2  byte exact, every name in place, every function documented
-    ░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░░    0.0%   0 / 3,748,578 B, 0 of 10,273 functions
+    ███████████████████████████████████████░   99.2%   3,720,176 / 3,748,578 B, 10,137 of 10,273 functions
 ```
 
 ![Progress of the whole game and by area](docs/progress.svg)
@@ -214,21 +220,21 @@ nothing is known to reach. The areas are the directories under `src`.
 <!-- progress-detail:start -->
 | Area | Functions | Code | Written, not exact | M1 | M2 |
 |---|--:|--:|--:|---|---|
-| battle | 4,744 | 1,871,906 B | 0.0%: 0 B | `████████████` 100.0%: 1,871,906 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| lib | 1,694 | 413,537 B | 6.7%: 27,800 B | `███████████░` 93.2%: 385,737 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| menu | 666 | 403,585 B | 0.0%: 0 B | `████████████` 100.0%: 403,585 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| field | 712 | 279,574 B | 0.0%: 73 B | `███████████░` 99.9%: 279,501 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| submarine | 80 | 163,644 B | 0.0%: 0 B | `████████████` 100.0%: 163,644 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| wm | 496 | 128,505 B | 0.0%: 29 B | `███████████░` 99.9%: 128,476 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| snobo | 843 | 126,669 B | 0.2%: 304 B | `███████████░` 99.7%: 126,365 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| condor | 333 | 99,160 B | 0.0%: 0 B | `████████████` 100.0%: 99,160 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| chocobo | 153 | 71,161 B | 0.0%: 0 B | `████████████` 100.0%: 71,161 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| highway | 189 | 59,483 B | 0.3%: 196 B | `███████████░` 99.6%: 59,287 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| main | 166 | 54,157 B | 0.0%: 0 B | `████████████` 100.0%: 54,157 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| coaster | 124 | 41,057 B | 0.0%: 0 B | `████████████` 100.0%: 41,057 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| credits | 64 | 34,244 B | 0.0%: 0 B | `████████████` 100.0%: 34,244 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| movie | 9 | 1,896 B | 0.0%: 0 B | `████████████` 100.0%: 1,896 B | `░░░░░░░░░░░░` 0.0%: 0 B |
-| **All** | 10,273 | 3,748,578 B | 0.7%: 28,402 B | `███████████░` 99.2%: 3,720,176 B | `░░░░░░░░░░░░` 0.0%: 0 B |
+| battle | 4,742 | 1,871,871 B | 0.0%: 0 B | `████████████` 100.0%: 1,871,871 B | `████████████` 100.0%: 1,871,871 B |
+| lib | 1,695 | 413,547 B | 6.7%: 27,800 B | `███████████░` 93.2%: 385,747 B | `███████████░` 93.2%: 385,747 B |
+| menu | 666 | 403,585 B | 0.0%: 0 B | `████████████` 100.0%: 403,585 B | `████████████` 100.0%: 403,585 B |
+| field | 712 | 279,574 B | 0.0%: 73 B | `███████████░` 99.9%: 279,501 B | `███████████░` 99.9%: 279,501 B |
+| submarine | 80 | 163,644 B | 0.0%: 0 B | `████████████` 100.0%: 163,644 B | `████████████` 100.0%: 163,644 B |
+| wm | 496 | 128,505 B | 0.0%: 29 B | `███████████░` 99.9%: 128,476 B | `███████████░` 99.9%: 128,476 B |
+| snobo | 843 | 126,669 B | 0.2%: 304 B | `███████████░` 99.7%: 126,365 B | `███████████░` 99.7%: 126,365 B |
+| condor | 333 | 99,160 B | 0.0%: 0 B | `████████████` 100.0%: 99,160 B | `████████████` 100.0%: 99,160 B |
+| chocobo | 153 | 71,161 B | 0.0%: 0 B | `████████████` 100.0%: 71,161 B | `████████████` 100.0%: 71,161 B |
+| highway | 189 | 59,483 B | 0.3%: 196 B | `███████████░` 99.6%: 59,287 B | `███████████░` 99.6%: 59,287 B |
+| main | 167 | 54,182 B | 0.0%: 0 B | `████████████` 100.0%: 54,182 B | `████████████` 100.0%: 54,182 B |
+| coaster | 124 | 41,057 B | 0.0%: 0 B | `████████████` 100.0%: 41,057 B | `████████████` 100.0%: 41,057 B |
+| credits | 64 | 34,244 B | 0.0%: 0 B | `████████████` 100.0%: 34,244 B | `████████████` 100.0%: 34,244 B |
+| movie | 9 | 1,896 B | 0.0%: 0 B | `████████████` 100.0%: 1,896 B | `████████████` 100.0%: 1,896 B |
+| **All** | 10,273 | 3,748,578 B | 0.7%: 28,402 B | `███████████░` 99.2%: 3,720,176 B | `███████████░` 99.2%: 3,720,176 B |
 <!-- progress-detail:end -->
 
 ### Commands

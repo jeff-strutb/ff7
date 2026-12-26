@@ -1,372 +1,458 @@
 #include "game.h"
 
-/* @draft 0x007634D0 ff7 func_007634D0 */
-void func_007634D0(int arg0, int arg1)
+/* WHAT IT DOES: Sets the chocobo race up for the size of the screen.
+ * HOW: Size 2 draws the 320 by 240 layout doubled on 640 by 480; sizes 0 and 1 draw it as it
+ *      is, 1 in the middle of the bigger screen. Each size has its own tables of pictures, its
+ *      own size of scenery picture and its own routine for numbers.
+ * Entry: 1 for the software driver, else 0, and the size of the screen from 0 to 2.
+ * Exit: nothing; the screen settings of the race are set. */
+/* @implements 0x007634D0 ff7 SetChocoboScreen */
+void SetChocoboScreen(int driverIsKind1, int screenSize)
 {
-    D_00E2D050 = arg0;
-    D_00E2D054 = arg1;
-    if (arg1 == 2) {
-        func_00763696(0, 8, 640, 464);
-        D_00E2D068 = 2;
-        D_00E2D080 = 232.0f;
-        D_00E2D06C = 0;
-        D_00E2D070 = 0;
-        D_00E2D074 = 8;
-        D_00E2D084 = (int)D_0096BBB8;
-        D_00E2D088 = (int)D_0096BED0;
-        D_00E2D08C = (int)&D_0096D868[0].f00;
-        D_00E2D090 = (int)D_0096D358;
-        D_00E2D094 = (int)D_0096C1E8;
-        D_00E2D09C = (P_00E2D09C *)D_0095FF98;
-        D_00E2D0A0 = (S_00770619_8 *)D_00960028;
-        D_00E2D078 = 11;
-        D_00E2D0A4 = (int)func_0076CEDB;
-        D_00E2D098 = (P_00E2D098 *)D_0096CEC0;
-        D_00E2D07C = 32;
+    raceSoftwareCards = driverIsKind1;
+    raceScreenSize = screenSize;
+    if (screenSize == 2) {
+        SetRaceView(0, 8, 640, 464);
+        raceScreenScale = 2;
+        raceProjectionSize = 232.0f;
+        raceScreenLeft = 0;
+        raceScreenTop = 0;
+        raceScreenMargin = 8;
+        betTexts = (int)betTextsLarge;
+        resultTexts = (int)resultTextsLarge;
+        betPanels = (int)&betPanelsLarge[0].sprite;
+        resultPanels = (int)resultPanelsLarge;
+        racerDigits = (int)racerDigitsLarge;
+        raceOverPictures = (RaceOverPicturePair *)raceOverPicturesLarge;
+        ridingModePictures = (RacePicture *)ridingModePicturesLarge;
+        betTextCount = 11;
+        drawRaceNumber = (int)DrawRaceNumberLarge;
+        pairDigits = (RacePairDigitPicture *)pairDigitsLarge;
+        scenerySize = 32;
     } else {
-        D_00E2D084 = (int)D_0096C398;
-        D_00E2D088 = (int)D_0096C668;
-        D_00E2D08C = (int)D_0096DB38;
-        D_00E2D090 = (int)D_0096D5E0;
-        D_00E2D094 = (int)D_0096C980;
-        D_00E2D09C = (P_00E2D09C *)D_009600B8;
-        D_00E2D0A0 = (S_00770619_8 *)D_00960148;
-        D_00E2D078 = 10;
-        D_00E2D0A4 = (int)func_0076CD3C;
-        D_00E2D098 = (P_00E2D098 *)D_0096D070;
-        D_00E2D07C = 16;
-        D_00E2D068 = 1;
-        D_00E2D080 = 232.0f;
-        D_00E2D074 = 4;
-        if (!arg1) {
-            func_00763696(0, 4, 320, 232);
-            D_00E2D06C = 0;
-            D_00E2D070 = 0;
+        betTexts = (int)betTextsSmall;
+        resultTexts = (int)resultTextsSmall;
+        betPanels = (int)betPanelsSmall;
+        resultPanels = (int)resultPanelsSmall;
+        racerDigits = (int)racerDigitsSmall;
+        raceOverPictures = (RaceOverPicturePair *)raceOverPicturesSmall;
+        ridingModePictures = (RacePicture *)ridingModePicturesSmall;
+        betTextCount = 10;
+        drawRaceNumber = (int)DrawRaceNumberSmall;
+        pairDigits = (RacePairDigitPicture *)pairDigitsSmall;
+        scenerySize = 16;
+        raceScreenScale = 1;
+        raceProjectionSize = 232.0f;
+        raceScreenMargin = 4;
+        if (!screenSize) {
+            SetRaceView(0, 4, 320, 232);
+            raceScreenLeft = 0;
+            raceScreenTop = 0;
         } else {
-            func_00763696(160, 124, 320, 232);
-            D_00E2D06C = 160;
-            D_00E2D070 = 120;
+            SetRaceView(160, 124, 320, 232);
+            raceScreenLeft = 160;
+            raceScreenTop = 120;
         }
     }
 }
 
-/* @draft 0x00763696 ff7 func_00763696 */
-void func_00763696(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Keeps the part of the screen that the race draws to.
+ * HOW: Stores the four numbers.
+ * Entry: left edge, top edge, width and height.
+ * Exit: nothing. */
+/* @implements 0x00763696 ff7 SetRaceView */
+void SetRaceView(int left, int top, int width, int height)
 {
-    D_00E2D058 = arg0;
-    D_00E2D060 = arg2;
-    D_00E2D05C = arg1;
-    D_00E2D064 = arg3;
+    raceViewX = left;
+    raceViewWidth = width;
+    raceViewY = top;
+    raceViewHeight = height;
 }
 
-/* @draft 0x007636BD ff7 func_007636BD */
-void func_007636BD(S_007636BD_8 *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Frees a record that holds a model, together with the model.
+ * HOW: Does nothing when there is no record.
+ * Entry: the record and the graphics record.
+ * Exit: nothing. */
+/* @implements 0x007636BD ff7 FreeRaceModelHolder */
+void FreeRaceModelHolder(RaceModelHolder *holder, GraphicsState *graphics)
 {
-    if (arg0) {
-        func_00673D8D(arg0->f0C, arg1);
-        func_0065F610((int)arg0, "C:\\FF7\\chocobo\\ch_app.cpp", 171);
+    if (holder) {
+        FreeModel(holder->model, graphics);
+        FreeMemory((int)holder, "C:\\FF7\\chocobo\\ch_app.cpp", 171);
     }
 }
 
-/* @draft 0x007636F1 ff7 func_007636F1 */
-S_007636F1_m4 *func_007636F1(void)
+/* WHAT IT DOES: Makes an empty record for a model.
+ * HOW: Takes 16 cleared bytes and sets the first three values to 1, 1 and 4; what they mean is
+ *      not known.
+ * Entry: nothing.
+ * Exit: the record, or 0 when there is no memory. */
+/* @implements 0x007636F1 ff7 CreateRaceModelHolder */
+RaceModelHolderStart *CreateRaceModelHolder(void)
 {
-    S_007636F1_m4 *local_4i;
+    RaceModelHolderStart *holder;
 
-    local_4i = (S_007636F1_m4 *)func_0065FA29(1, 16, "C:\\FF7\\chocobo\\ch_app.cpp", 179);
-    if (local_4i) {
-        local_4i->f00 = 1;
-        local_4i->f04 = 1;
-        local_4i->f08 = 4;
+    holder = (RaceModelHolderStart *)AllocateClearedMemory(1, 16, "C:\\FF7\\chocobo\\ch_app.cpp", 179);
+    if (holder) {
+        holder->settingA = 1;
+        holder->settingB = 1;
+        holder->settingC = 4;
     }
-    return local_4i;
+    return holder;
 }
 
-/* @draft 0x00763738 ff7 func_00763738 */
-void func_00763738(void)
+/* WHAT IT DOES: Prepares the place for the sound commands of the race.
+ * HOW: Points the sound command at its fixed memory.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00763738 ff7 SetUpRaceSound */
+void SetUpRaceSound(void)
 {
-    D_00E62C4C = (P_00E62C4C *)D_00E2D028;
+    raceSound = (RaceSoundCommand *)raceSoundBuffer;
 }
 
-/* @draft 0x00763747 ff7 func_00763747 */
-void func_00763747(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sets up the chocobo race when the game goes into it.
+ * HOW: Sets the nearest and farthest depth, the projection, the flags for skeletons and the way
+ *      matrices are ordered, then keeps the DirectDraw surfaces, makes the colours, sets the
+ *      volume and the length of a frame, and loads the race. The files come from the archive.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00763747 ff7 EnterChocoboRace */
+void EnterChocoboRace(GraphicsState *graphics)
 {
-    int local_108k[33];
-    int local_84;
-    int unused_80a[32];
+    int skeletonFlags[33];
+    int isReady;
+    int unused[32];
 
-    local_84 = 0;
-    D_00963834 = 1;
-    D_00E2D0B0 = 0;
+    isReady = 0;
+    raceUsesArchive = 1;
+    raceFrameLate = 0;
     if (1) {
-        arg0->f9A0 = 0x42c80000;
-        arg0->f9A4 = 80000.0f;
-        arg0->f984 = 1;
-        ((int (*)(double))func_0066146A)(D_00E2D080);
-        func_00682A60((int *)(int)local_108k);
-        local_108k[0] = 0x8051;
-        func_00682A6E((int *)(int)local_108k);
-        func_00661426(0);
-        local_84 = 1;
-        D_00E2D0B8 = 0;
-        func_00673C71(0x100000);
-        func_00660965(0, arg0);
-        func_0076F6A0(arg0);
-        func_0076FA00();
-        func_00763738();
-        func_0073DDA3(127);
-        D_00E2D0A8 = arg0->f30 / 30.0;
-        func_0076F735(arg0);
-        func_0066014A(D_00E2D058, D_00E2D05C, D_00E2D060, D_00E2D064, arg0);
-        D_00E2D0BC = 1;
-        func_0076388F();
+        graphics->nearPlane = 0x42c80000;
+        graphics->farPlane = 80000.0f;
+        graphics->useDirect3d2 = 1;
+        ((int (*)(double))PsxSetViewSize)(raceProjectionSize);
+        GetDefaultSkeletonFlags(skeletonFlags);
+        skeletonFlags[0] = 0x8051;
+        SetSkeletonFlags(skeletonFlags);
+        PsxSetColumnOrder(0);
+        isReady = 1;
+        raceLeaves = 0;
+        SetDefaultLoadFlags(0x100000);
+        StartDrawPass(0, graphics);
+        KeepRaceSurfaces(graphics);
+        BuildChocoboColours();
+        SetUpRaceSound();
+        SetAllChannelVolumes(127);
+        raceTicksPerFrame = graphics->clockFrequency / 30.0;
+        ReadScreenPixelLayout(graphics);
+        SetViewport(raceViewX, raceViewY, raceViewWidth, raceViewHeight, graphics);
+        raceKeepsPace = 1;
+        LoadRaceScreens();
     }
 }
 
-/* @draft 0x0076388F ff7 func_0076388F */
-void func_0076388F(void)
+/* WHAT IT DOES: Loads all that a race needs and places the camera for the first screen.
+ * HOW: Asks for models with blend kind 4, loads the race, then builds a camera that is turned
+ *      by half a turn and stands 900 units off the middle of the screen.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0076388F ff7 LoadRaceScreens */
+void LoadRaceScreens(void)
 {
-    s16 local_94i[2];
-    s16 local_90g;
-    int local_8Ch;
-    int local_88c;
-    int local_84p;
-    int unused_80f;
-    S_00673C7E_8 *local_7Cp;
-    S_0040AA70_m8 *local_78j;
-    int local_74l[29];
+    s16 theCameraAngles[2];
+    s16 angleRoll;
+    int offsetX;
+    int moveY;
+    int ownMoveZ;
+    int unused;
+    GraphicsLoadOptions *options;
+    GraphicsState *this_graphics;
+    int optionsMemory[29];
 
-    local_78j = func_00675C8B();
-    local_7Cp = (S_00673C7E_8 *)(int)local_74l;
-    func_00673C7E(local_7Cp);
-    local_7Cp->f00 |= 0x100000;
-    func_00673D79(4, local_7Cp);
-    func_007725E0(local_78j, local_7Cp);
-    func_00661628(0, 0);
-    local_94i[0] = 0;
-    local_94i[1] = 0;
-    local_90g = 0x800;
-    func_0066239E((P_00B3F1F0 *)(int)local_94i, (S_00663133_8 *)D_00E65398);
-    local_8Ch = 320;
-    local_88c = 240;
-    local_84p = 900;
-    func_00663226((S_00660E0B_8 *)D_00E65398, (S_00663226_C *)(int)&local_8Ch);
-    func_00663133((S_00663133_8 *)D_00E65398);
-    func_006631C7((S_00660E0B_8 *)D_00E65398);
-    func_00660CBB((S_005D2B8F_C *)D_00E65398, (S_00660CBB_C *)D_00E64400);
-    func_00771B59(local_78j);
+    this_graphics = GetGraphicsState();
+    options = (GraphicsLoadOptions *)optionsMemory;
+    InitLoadOptions(options);
+    options->flags |= 0x100000;
+    SetLoadBlendMode(4, options);
+    StartRace(this_graphics, options);
+    PsxSetScreenCentre(0, 0);
+    theCameraAngles[0] = 0;
+    theCameraAngles[1] = 0;
+    angleRoll = 0x800;
+    PsxRotMatrix((EffectScratchVector *)theCameraAngles, (PsxTurnMatrix *)raceCameraPsx);
+    offsetX = 320;
+    moveY = 240;
+    ownMoveZ = 900;
+    PsxTransMatrix((PsxMatrixNode *)raceCameraPsx, (EffectScratchWork *)&offsetX);
+    PsxSetRotMatrix((PsxTurnMatrix *)raceCameraPsx);
+    PsxSetTransMatrix((PsxMatrixNode *)raceCameraPsx);
+    PsxMatrixToFloat((PsxMatrix *)raceCameraPsx, (Matrix4 *)raceCameraFloat);
+    UseRaceCamera(this_graphics);
 }
 
-/* @draft 0x00763988 ff7 func_00763988 */
-void func_00763988(void)
+/* WHAT IT DOES: Frees the race course and its sound effects.
+ * HOW: Single files were read into a piece of memory for each part, so each part is freed; from
+ *      the archive the whole file lies in one piece. The shapes made ready to draw are freed in
+ *      both cases. The scenery and the lanes are among the parts.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00763988 ff7 FreeRaceCourse */
+void FreeRaceCourse(void)
 {
-    if (D_00E62714) {
-        if (!D_00963834) {
-            if (D_00E62714->f08) {
-                func_0065F610((int)D_00E62714->f08, "C:\\FF7\\chocobo\\ch_app.cpp", 377);
-                D_00E62714->f08 = 0;
+    if (raceCourse) {
+        if (!raceUsesArchive) {
+            if (raceCourse->segments) {
+                FreeMemory(raceCourse->segments, "C:\\FF7\\chocobo\\ch_app.cpp", 377);
+                raceCourse->segments = 0;
             }
-            if (D_00E62714->f10) {
-                func_0065F610((int)D_00E62714->f10, "C:\\FF7\\chocobo\\ch_app.cpp", 382);
-                D_00E62714->f10 = 0;
+            if (raceCourse->quads) {
+                FreeMemory(raceCourse->quads, "C:\\FF7\\chocobo\\ch_app.cpp", 382);
+                raceCourse->quads = 0;
             }
-            if (D_00E62714->f18) {
-                func_0065F610((int)D_00E62714->f18, "C:\\FF7\\chocobo\\ch_app.cpp", 387);
-                D_00E62714->f18 = 0;
+            if (raceCourse->triangles) {
+                FreeMemory(raceCourse->triangles, "C:\\FF7\\chocobo\\ch_app.cpp", 387);
+                raceCourse->triangles = 0;
             }
-            if (D_00E62714->f1C) {
-                func_0065F610((int)D_00E62714->f1C, "C:\\FF7\\chocobo\\ch_app.cpp", 392);
-                D_00E62714->f1C = 0;
+            if (raceCourse->drawStarts) {
+                FreeMemory(raceCourse->drawStarts, "C:\\FF7\\chocobo\\ch_app.cpp", 392);
+                raceCourse->drawStarts = 0;
             }
-            if (D_00E62714->f20) {
-                func_0065F610((int)D_00E62714->f20, "C:\\FF7\\chocobo\\ch_app.cpp", 397);
-                D_00E62714->f20 = 0;
+            if (raceCourse->drawList) {
+                FreeMemory(raceCourse->drawList, "C:\\FF7\\chocobo\\ch_app.cpp", 397);
+                raceCourse->drawList = 0;
             }
-            if (D_00E62714->f28) {
-                func_0065F610((int)D_00E62714->f28, "C:\\FF7\\chocobo\\ch_app.cpp", 402);
-                D_00E62714->f28 = 0;
+            if (raceCourse->backdrop) {
+                FreeMemory(raceCourse->backdrop, "C:\\FF7\\chocobo\\ch_app.cpp", 402);
+                raceCourse->backdrop = 0;
             }
-            if (D_00E62714->f30) {
-                func_0065F610((int)D_00E62714->f30, "C:\\FF7\\chocobo\\ch_app.cpp", 407);
-                D_00E62714->f30 = 0;
+            if (raceCourse->scenery) {
+                FreeMemory(raceCourse->scenery, "C:\\FF7\\chocobo\\ch_app.cpp", 407);
+                raceCourse->scenery = 0;
             }
-            if (D_00E62714->f34) {
-                func_0065F610((int)D_00E62714->f34, "C:\\FF7\\chocobo\\ch_app.cpp", 412);
-                D_00E62714->f34 = 0;
+            if (raceCourse->lanes) {
+                FreeMemory(raceCourse->lanes, "C:\\FF7\\chocobo\\ch_app.cpp", 412);
+                raceCourse->lanes = 0;
             }
-        } else if (D_00E2D010) {
-            func_0065F610((int)D_00E2D010, "C:\\FF7\\chocobo\\ch_app.cpp", 419);
-            D_00E2D010 = 0;
+        } else if (raceCourseFile) {
+            FreeMemory((int)raceCourseFile, "C:\\FF7\\chocobo\\ch_app.cpp", 419);
+            raceCourseFile = 0;
         }
-        if (D_00E62714->f50) {
-            func_0065F610((int)D_00E62714->f50, "C:\\FF7\\chocobo\\ch_app.cpp", 425);
-            D_00E62714->f50 = 0;
+        if (raceCourse->quadShapes) {
+            FreeMemory(raceCourse->quadShapes, "C:\\FF7\\chocobo\\ch_app.cpp", 425);
+            raceCourse->quadShapes = 0;
         }
-        if (D_00E62714->f4C) {
-            func_0065F610((int)D_00E62714->f4C, "C:\\FF7\\chocobo\\ch_app.cpp", 430);
-            D_00E62714->f4C = 0;
+        if (raceCourse->triangleShapes) {
+            FreeMemory(raceCourse->triangleShapes, "C:\\FF7\\chocobo\\ch_app.cpp", 430);
+            raceCourse->triangleShapes = 0;
         }
-        if (D_00E62714->f48) {
-            func_0065F610((int)D_00E62714->f48, "C:\\FF7\\chocobo\\ch_app.cpp", 435);
-            D_00E62714->f48 = 0;
+        if (raceCourse->backdropShapes) {
+            FreeMemory(raceCourse->backdropShapes, "C:\\FF7\\chocobo\\ch_app.cpp", 435);
+            raceCourse->backdropShapes = 0;
         }
-        func_0065F610((int)D_00E62714, "C:\\FF7\\chocobo\\ch_app.cpp", 439);
-        D_00E62714 = 0;
+        FreeMemory((int)raceCourse, "C:\\FF7\\chocobo\\ch_app.cpp", 439);
+        raceCourse = 0;
     }
-    func_0076441C();
+    UnloadCourseEffects();
 }
 
-/* @draft 0x00763C38 ff7 func_00763C38 */
-void func_00763C38(void)
+/* WHAT IT DOES: Ends the chocobo race and frees it.
+ * HOW: Frees the models, the sprites, the course, the scenery and the lists of shapes, forgets
+ *      the DirectDraw object and the surface that is shown, and sets the mark for the way back
+ *      to the field.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00763C38 ff7 LeaveChocoboRace */
+void LeaveChocoboRace(void)
 {
-    func_007651A0();
-    func_00767699();
-    func_00763988();
-    if (D_00E2CD3C) {
-        func_0065F610(D_00E2CD3C, "C:\\FF7\\chocobo\\ch_app.cpp", 458);
-        D_00E2CD3C = 0;
+    FreeRaceModels();
+    FreeRaceSprites();
+    FreeRaceCourse();
+    if (raceExtraMemory) {
+        FreeMemory(raceExtraMemory, "C:\\FF7\\chocobo\\ch_app.cpp", 458);
+        raceExtraMemory = 0;
     }
-    func_00765F18();
-    func_00766289();
-    D_00E65208 = 0;
-    D_00E6520C = 0;
-    D_00E2D0B8 = 1;
+    FreeScenerySprites();
+    FreeCourseLists();
+    raceDirectDraw = 0;
+    raceFrontSurface = 0;
+    raceLeaves = 1;
 }
 
-/* @draft 0x00763C9F ff7 func_00763C9F */
-void func_00763C9F(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Writes a text on the window with the drawing routines of Windows.
+ * HOW: Yellow letters on a blue background.
+ * Entry: place, text and the device to draw on.
+ * Exit: nothing. */
+/* @implements 0x00763C9F ff7 DrawRaceDebugText */
+void DrawRaceDebugText(int left, int top, int text, int device)
 {
-    SetBkColor(arg3, 0xff0000);
-    SetTextColor(arg3, 0xffff);
-    TextOutA(arg3, arg0, arg1, arg2, lstrlenA(arg2));
+    SetBkColor(device, 0xff0000);
+    SetTextColor(device, 0xffff);
+    TextOutA(device, left, top, text, lstrlenA(text));
 }
 
-/* @draft 0x00763CE3 ff7 func_00763CE3 */
-void func_00763CE3(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Goes back to the field once the race is over.
+ * HOW: Does nothing until the race wants to leave. Clears the screen to black, notes the race
+ *      as the module that ran before (7), asks for the main mode with its handlers, and clears
+ *      the wish.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00763CE3 ff7 ReturnFromRace */
+void ReturnFromRace(GraphicsState *graphics)
 {
-    int local_2C[2];
-    int local_24i;
-    int local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int nextMode[2];
+    int enterHandlerUsed;
+    int leaveHandler;
+    int runHandlerNow;
+    int mouse_handler_here;
+    int keyHandler;
+    int clearRed;
+    int clearGreen;
+    int clearBlue;
+    int clearAlpha;
 
-    if (D_00E2D0B8) {
-        local_8h = 0;
-        local_Ci = 0;
-        local_10a = 0;
-        local_4i = 0x3f800000;
-        func_0066022C((int)&local_10a, arg0);
-        func_006600F6(arg0);
-        D_00CB2434 = 7;
-        D_00CB108C = 1;
-        local_1Cg = (int)func_00409026;
-        local_18e = (int)func_00409D31;
-        local_14c = (int)func_00409D79;
-        local_24i = (int)func_00408EE6;
-        local_20f = (int)func_00409007;
-        func_006667B2((int)local_2C, arg0);
-        D_00E2D0B8 = 0;
+    if (raceLeaves) {
+        clearBlue = 0;
+        clearGreen = 0;
+        clearRed = 0;
+        clearAlpha = 0x3f800000;
+        SetBackgroundColour((int)&clearRed, graphics);
+        ClearScreen(graphics);
+        previousModule = 7;
+        currentGameMode = 1;
+        runHandlerNow = (int)RunMainMode;
+        mouse_handler_here = (int)OnMainMouseMove;
+        keyHandler = (int)OnMainKey;
+        enterHandlerUsed = (int)EnterMainMode;
+        leaveHandler = (int)LeaveMainMode;
+        RequestGameMode((int)nextMode, graphics);
+        raceLeaves = 0;
     }
 }
 
-/* @draft 0x00763D81 ff7 func_00763D81 */
-void func_00763D81(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Runs one frame of the chocobo race.
+ * HOW: Notes the clock, clears the screen to black, reads the buttons and runs the present part
+ *      of the race. Then waits for the end of the frame, or goes back to the field when the
+ *      race is over.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00763D81 ff7 RunChocoboRace */
+void RunChocoboRace(GraphicsState *graphics)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int curSetToOne;
+    int theSetToZero;
+    int clearRed;
+    int clearGreen;
+    int clearBlue;
+    int clearAlpha;
 
-    local_14g = 0;
-    local_18 = 1;
-    func_0065FE40((int)&D_00E2D020);
-    local_8g = 0;
-    local_Cg = 0;
-    local_10e = 0;
-    local_4i = 0x3f800000;
-    func_0066022C((int)&local_10e, arg0);
-    func_006600F6(arg0);
-    func_0076413C();
-    func_00772612();
-    if (!D_00E2D0B8) {
-        func_0076FFC4(arg0);
+    theSetToZero = 0;
+    curSetToOne = 1;
+    ReadClockCounter((int)&raceFrameStart);
+    clearBlue = 0;
+    clearGreen = 0;
+    clearRed = 0;
+    clearAlpha = 0x3f800000;
+    SetBackgroundColour((int)&clearRed, graphics);
+    ClearScreen(graphics);
+    ReadRaceButtons();
+    RunRaceStage();
+    if (!raceLeaves) {
+        FinishRaceFrame(graphics);
     } else {
-        func_00763CE3(arg0);
+        ReturnFromRace(graphics);
     }
 }
 
-/* @draft 0x00763E0B ff7 func_00763E0B */
-void func_00763E0B(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Runs a frame of the race whose picture is left out because the race has fallen
+ *      behind.
+ * HOW: Reads the buttons and runs the present part of the race without clearing the screen,
+ *      waits for the end of the frame, and looks whether the race is over.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00763E0B ff7 RunLateRaceFrame */
+void RunLateRaceFrame(GraphicsState *graphics)
 {
-    int local_18g;
-    int local_14p;
-    int unused_10g[4];
+    int unusedOne;
+    int unusedZero;
+    int unused[4];
 
-    local_14p = 0;
-    local_18g = 1;
-    func_0065FE40((int)&D_00E2D020);
-    func_0076413C();
-    func_00772612();
-    if (!D_00E2D0B8) {
-        func_0076FFC4(arg0);
+    unusedZero = 0;
+    unusedOne = 1;
+    ReadClockCounter((int)&raceFrameStart);
+    ReadRaceButtons();
+    RunRaceStage();
+    if (!raceLeaves) {
+        FinishRaceFrame(graphics);
     }
-    func_00763CE3(arg0);
+    ReturnFromRace(graphics);
 }
 
-/* @draft 0x00763E5B ff7 func_00763E5B */
-void func_00763E5B(void)
+/* WHAT IT DOES: Does nothing with the mouse.
+ * HOW: Empty but for room on the stack.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00763E5B ff7 OnChocoboMouse */
+void OnChocoboMouse(void)
 {
-    int unused_Cp[3];
+    int unused[3];
 }
 
-/* @draft 0x00763E65 ff7 func_00763E65 */
-void func_00763E65(void)
+/* WHAT IT DOES: Does nothing with the keys.
+ * HOW: Empty but for room on the stack.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00763E65 ff7 OnChocoboKey */
+void OnChocoboKey(void)
 {
-    int unused_Cp[3];
+    int unused[3];
 }
 
-/* @draft 0x00763E6F ff7 func_00763E6F */
-void func_00763E6F(int arg0, int arg1)
+/* WHAT IT DOES: Prepares the graphics for a race that runs as a program of its own.
+ * HOW: Makes a graphics record with 16 bits, full screen and a hardware device, sets the
+ *      depths, the projection and the skeleton flags as for the race in the game, and reads the
+ *      display settings from APP.CFG. The game itself does not go this way.
+ * Entry: two values that are not used.
+ * Exit: nothing; the graphics record of the program is set. */
+/* @implements 0x00763E6F ff7 SetUpStandaloneRace */
+void SetUpStandaloneRace(int unusedFirst, int unusedSecond)
 {
-    S_00428FFC_mC *local_Cb;
-    int local_8;
-    S_0040AA70_m8 *local_4i;
+    void *oneConfigName;
+    int skeletonFlags;
+    GraphicsState *graphics;
 
-    func_0065FD91(0);
-    local_4i = func_00676571();
-    if (local_4i) {
-        local_4i->f95C = 16;
-        local_4i->f964 = 1;
-        local_4i->f968 = 1;
-        local_4i->f96C = 0;
-        local_4i->f988 = 1;
-        if (local_4i->f988) {
-            local_4i->f994 = 1;
+    SetMemoryTracking(0);
+    graphics = NewDefaultGraphicsState();
+    if (graphics) {
+        graphics->screenBits = 16;
+        graphics->fullScreen = 1;
+        graphics->usePrimaryDevice = 1;
+        graphics->useSystemMemory = 0;
+        graphics->useSoftware3d = 1;
+        if (graphics->useSoftware3d) {
+            graphics->useRgbColourModel = 1;
         }
-        local_4i->f948 = 0;
-        local_4i->f974 = 1;
-        local_4i->f9A0 = 0x42c80000;
-        local_4i->f9A4 = 80000.0f;
-        local_4i->f984 = 1;
-        ((int (*)(double))func_0066146A)(D_00E2D080);
-        func_00682A60((int *)(int)&local_8);
-        local_8 = 0x8051;
-        func_00682A6E((int *)(int)&local_8);
-        local_Cb = (S_00428FFC_mC *)"APP.CFG";
-        func_00699D60(local_Cb, local_4i);
-        func_00675C7E(local_4i);
+        graphics->logCaps = 0;
+        graphics->showCursor = 1;
+        graphics->nearPlane = 0x42c80000;
+        graphics->farPlane = 80000.0f;
+        graphics->useDirect3d2 = 1;
+        ((int (*)(double))PsxSetViewSize)(raceProjectionSize);
+        GetDefaultSkeletonFlags(&skeletonFlags);
+        skeletonFlags = 0x8051;
+        SetSkeletonFlags(&skeletonFlags);
+        oneConfigName = (void *)"APP.CFG";
+        LoadDisplayConfigFile(oneConfigName, graphics);
+        SetGraphicsState(graphics);
     }
 }
 
-/* @draft 0x00763F86 ff7 func_00763F86 */
-void func_00763F86(int arg0)
+/* WHAT IT DOES: Does nothing; it is called each frame with the graphics record.
+ * HOW: Empty but for room on the stack; what it once did is not known.
+ * Entry: the graphics record, which is not used.
+ * Exit: nothing. */
+/* @implements 0x00763F86 ff7 DrawRaceDebugInfo */
+void DrawRaceDebugInfo(int graphics)
 {
-    int unused_D4n[53];
+    int unused[53];
 }

@@ -1,887 +1,1066 @@
 #include "game.h"
 
-/* @draft 0x005E0170 ff7 func_005E0170 */
-void func_005E0170(int *arg0)
+/* WHAT IT DOES: Frees a battle model with its skeleton, weapons and animations.
+ * HOW: Frees the limit animations first, then each weapon, each animation, the skeleton, the
+ *      header data, the two tables and the model itself.
+ * Entry: the model, or 0.
+ * Exit: nothing. */
+/* @implements 0x005E0170 ff7 FreeBattleModel */
+void FreeBattleModel(int *model)
 {
-    int local_4i;
+    int index;
 
-    if (arg0) {
-        func_005E2980((S_00428FFC_mC *)arg0);
-        for (local_4i = 0; local_4i < arg0[6]; local_4i++) {
-            func_006913EE((S_00428FFC_mC *)*(int *)((char *)arg0[7] + local_4i * 4));
+    if (model) {
+        FreeLimitAnimations((LimitAnimatedModel *)model);
+        for (index = 0; index < model[6]; index++) {
+            FreeSkeleton((Skeleton *)*(int *)((char *)model[7] + index * 4));
         }
-        for (local_4i = 0; local_4i < arg0[2]; local_4i++) {
-            func_0069058E((S_00428FFC_mC *)*(int *)((char *)arg0[3] + local_4i * 4));
+        for (index = 0; index < model[2]; index++) {
+            FreeAnimation(*(int *)((char *)model[3] + index * 4));
         }
-        func_006913EE((S_00428FFC_mC *)arg0[1]);
-        func_0065F610(*arg0, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 71);
-        func_0065F610(arg0[7], "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 73);
-        func_0065F610(arg0[3], "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 75);
-        func_0065F610((int)arg0, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 77);
+        FreeSkeleton((Skeleton *)model[1]);
+        FreeMemory(*model, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 71);
+        FreeMemory(model[7], "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 73);
+        FreeMemory(model[3], "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 75);
+        FreeMemory((int)model, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 77);
     }
 }
 
-/* @draft 0x005E0259 ff7 func_005E0259 */
-S_00428FFC_mC *func_005E0259(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Makes an empty battle model with room for a number of animations and weapons.
+ * HOW: Takes 148 bytes. The table of weapons is only made when there are weapons. The placement
+ *      in the model is set to its start values.
+ * Entry: the number of animations, the number of weapons.
+ * Exit: the model, or 0 when there is no memory. */
+/* @implements 0x005E0259 ff7 CreateBattleModel */
+int CreateBattleModel(int animationCount, int weaponCount)
 {
-    S_00428FFC_mC *local_4i;
+    int model;
 
-    local_4i = func_0065FA29(1, 148, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 86);
-    if (local_4i) {
-        *(int *)((char *)local_4i + 8) = (int)arg0;
-        *(int *)((char *)local_4i + 12) = (int)func_0065FA29((int)arg0, 4, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 90);
-        *(int *)((char *)local_4i + 24) = (int)arg1;
-        if ((int)arg1 > 0) {
-            *(int *)((char *)local_4i + 28) = (int)func_0065FA29((int)arg1, 4, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 95);
+    model = (int)AllocateClearedMemory(1, 148, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 86);
+    if (model) {
+        *(int *)((char *)model + 8) = animationCount;
+        *(int *)((char *)model + 12) = (int)AllocateClearedMemory(animationCount, 4, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 90);
+        *(int *)((char *)model + 24) = weaponCount;
+        if (weaponCount > 0) {
+            *(int *)((char *)model + 28) = (int)AllocateClearedMemory(weaponCount, 4, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 95);
         }
-        func_00694048((S_00694048_8 *)((int)local_4i + 32));
+        InitModelPlacement((ModelPlacement *)(model + 32));
     }
-    return local_4i;
+    return model;
 }
 
-/* @draft 0x005E02E0 ff7 func_005E02E0 */
-S_00428FFC_mC *func_005E02E0(S_005DFD30_8 *arg0, S_00673C7E_8 *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Reads the data file of a party character and makes a battle model of it, with
+ *      its weapons and animations.
+ * HOW: The file starts with the number of its sections and their offsets. The first section is
+ *      the skeleton, the second the header data with the scripts, then come the animations: 52
+ *      for the body and the rest for the weapon. The last 17 sections are the picture and
+ *      sixteen weapons. The picture is written to a TIM file next to the data file and loaded
+ *      from there. A model with few animations has no weapons and takes all animations for the
+ *      body; the frog has neither weapons nor a picture. The matrices of the first animation
+ *      are worked out ahead. When converted files are to be written, the header data, the
+ *      animations, the polygons and a summary of kind 2 go to files as well. The texts for the
+ *      log are never written.
+ * Entry: the options for the model, the options for the driver, the name of the file.
+ * Exit: the model, or 0. */
+/* @implements 0x005E02E0 ff7 LoadPlayerDatFile */
+int LoadPlayerDatFile(ModelLoadOptions *options, GraphicsLoadOptions *loadOptions, int fileName)
 {
-    S_00428FFC_mC *local_3B4c;
-    int *local_3B0d;
-    int local_3ACh;
-    u16 *local_3A8d;
-    S_00428FFC_mC *local_3A4e;
-    int local_3A0b;
-    u16 *local_39C;
-    S_00428FFC_mC *local_398d;
-    S_00428FFC_mC *local_394;
-    S_00428FFC_mC *local_390e;
-    int local_38Ce;
-    int local_388b;
-    int *local_384c;
-    S_00428FFC_mC *local_380c;
-    S_00428FFC_mC *local_37Cf;
-    S_00428FFC_mC *local_378p;
-    int local_374p;
-    int local_370a;
-    int local_36Cd;
-    int local_368a;
-    int local_364n[50];
-    S_00428FFC_mC *local_29Cf;
-    int local_298c;
-    int local_294d;
-    int *local_290d;
-    int local_28Cd[50];
-    int local_1C4k[50];
-    int local_FCk;
-    int local_F8h;
-    int *local_F4h;
-    int local_F0e;
-    S_00428FFC_mC *local_ECh;
-    int local_E8f;
-    int local_E4f;
-    S_005F42BB_m4 *local_E0f;
-    S_00428FFC_mC *local_DCf;
-    S_00695761_mD0 *local_D8c;
-    int local_D4d;
-    S_005F42BB_m4 *local_D0e;
-    int local_CCh[51];
+    RenderState *summaryHeld;
+    int *weaponSourceNow;
+    int myWeaponEntries;
+    u16 *theWeaponPacked;
+    int ownWeaponAnimation;
+    int bodyEntries;
+    u16 *packed;
+    SkeletonAnimation *bodyAnimation;
+    int weaponAnimationCountKept;
+    int ownFirstWeaponSection;
+    int oneBodyAnimations;
+    int headerData;
+    int *theBones;
+    int animationFile;
+    int totalAnimations;
+    int built;
+    int thisWeaponsInFile;
+    int pictureSection;
+    int pictureSizeHere;
+    int index;
+    int baseNameNow[50];
+    int animationCount;
+    int sectionStart;
+    int sectionCount;
+    int *table;
+    int thePictureName[50];
+    int logText[50];
+    int number;
+    int oneViaFile;
+    int *reader;
+    int sectionEnd;
+    int textures;
+    int fileSizeUsed;
+    int frames;
+    MemoryBlock *fileData;
+    int model;
+    TimImage *timImage;
+    int oneSectionSize;
+    MemoryBlock *thisBase;
+    int thisOldFolder[51];
 
-    local_F8h = 0;
-    local_D8c = 0;
-    local_DCf = 0;
-    func_005DFD78((int *)(int)local_CCh);
-    local_E0f = func_0067DF89((int *)(int)&local_E8f, (char *)arg2);
-    if (local_E0f) {
-        local_D0e = local_E0f;
-        local_F4h = (int *)local_D0e;
-        local_294d = *local_F4h;
-        local_F4h++;
-        local_290d = local_F4h;
+    oneViaFile = 0;
+    timImage = 0;
+    model = 0;
+    EnterBattleDataDir(thisOldFolder);
+    fileData = LoadWholeFile(&fileSizeUsed, (char *)fileName);
+    if (fileData) {
+        thisBase = fileData;
+        reader = (int *)thisBase;
+        sectionCount = *reader;
+        reader++;
+        table = reader;
         if (0) {
-            sprintf((int)local_1C4k, (int)"%s  TOTAL DATA %d \n", (int)arg2, local_294d);
-            func_006648F0((char *)(int)local_1C4k);
+            sprintf((int)logText, (int)"%s  TOTAL DATA %d \n", fileName, sectionCount);
+            LogText((char *)logText);
         }
         if (0) {
-            for (local_368a = 0; local_368a < local_294d; local_368a++) {
-                sprintf((int)local_1C4k, (int)"OFFSET %d %d \n", local_368a, local_290d[local_368a]);
-                func_006648F0((char *)(int)local_1C4k);
+            for (index = 0; index < sectionCount; index++) {
+                sprintf((int)logText, (int)"OFFSET %d %d \n", index, table[index]);
+                LogText((char *)logText);
             }
         }
-        *(int *)&local_F4h += local_294d * 4;
-        func_0067E201(arg2, (s8 *)(int)local_364n);
-        sprintf((int)local_28Cd, (int)"%s.TIM", (int)local_364n);
-        if (arg0->f10) {
-            local_D8c = 0;
+        *(int *)&reader += sectionCount * 4;
+        RemoveFileExtension((void *)fileName, (s8 *)baseNameNow);
+        sprintf((int)thePictureName, (int)"%s.TIM", (int)baseNameNow);
+        if (options->withoutWeapon) {
+            timImage = 0;
         } else {
-            local_370a = local_294d - 17;
-            local_36Cd = local_290d[local_370a + 1] - local_290d[local_370a];
-            func_0067DFA0(local_36Cd, (S_00428FFC_mC *)(int)local_28Cd, (S_00428FFC_mC *)((int)local_D0e + local_290d[local_370a]));
-            local_D8c = func_00695C58((S_00428FFC_mC *)(int)local_28Cd);
+            pictureSection = sectionCount - 17;
+            pictureSizeHere = table[pictureSection + 1] - table[pictureSection];
+            SaveWholeFile(pictureSizeHere, thePictureName, (int)thisBase + table[pictureSection]);
+            timImage = LoadTimImage((MemoryBlock *)thePictureName);
         }
-        if (arg0->f10 || (!arg0->f10 && local_D8c)) {
-            if (arg0->f14) {
-                local_29Cf = (S_00428FFC_mC *)(local_294d - 19);
-                local_374p = 0;
-                local_37Cf = local_29Cf;
-            } else if (arg0->f10) {
-                local_29Cf = (S_00428FFC_mC *)(local_294d - 2);
-                local_374p = 0;
-                local_37Cf = local_29Cf;
+        if (options->withoutWeapon || (!options->withoutWeapon && timImage)) {
+            if (options->fewAnimations) {
+                animationCount = sectionCount - 19;
+                thisWeaponsInFile = 0;
+                totalAnimations = animationCount;
+            } else if (options->withoutWeapon) {
+                animationCount = sectionCount - 2;
+                thisWeaponsInFile = 0;
+                totalAnimations = animationCount;
             } else {
-                local_29Cf = (S_00428FFC_mC *)(local_294d - 19);
-                local_374p = 16;
-                local_37Cf = local_29Cf;
+                animationCount = sectionCount - 19;
+                thisWeaponsInFile = 16;
+                totalAnimations = animationCount;
             }
-            local_DCf = func_005E0259(local_37Cf, (S_00428FFC_mC *)local_374p);
-            if (local_DCf) {
-                if (arg0->f28) {
-                    local_380c = func_005E816F(0, local_37Cf, arg2);
+            model = CreateBattleModel(totalAnimations, thisWeaponsInFile);
+            if (model) {
+                if (options->writeConverted) {
+                    animationFile = CreateAnimationFile(0, totalAnimations, (MemoryBlock *)fileName);
                 }
-                local_384c = (int *)((int)local_D0e + *local_290d);
-                arg0->f30 = 0;
-                local_378p = func_005E84C0(arg0, arg0->f00, arg0->f04, local_384c, local_D8c, arg1, arg2);
-                *(int *)((char *)local_DCf + 4) = (int)local_378p;
-                local_ECh = arg0->f38;
-                local_388b = (int)local_D0e + local_290d[1];
-                local_D4d = local_290d[2] - local_290d[1];
-                *(int *)local_DCf = (int)func_0065FDCF(local_D4d, local_388b);
-                if (arg0->f28) {
-                    func_005E13D3(local_D4d, (S_00428FFC_mC *)*(int *)local_DCf, arg2);
+                theBones = (int *)((int)thisBase + *table);
+                options->readsWeapon = 0;
+                built = BuildBattleSkeleton(options, options->pagePerPolygon, options->longTexturedForm, theBones, timImage, loadOptions, fileName);
+                *(int *)((char *)model + 4) = built;
+                textures = options->textureCount;
+                headerData = (int)thisBase + table[1];
+                oneSectionSize = table[2] - table[1];
+                *(int *)model = (int)DuplicateMemory(oneSectionSize, headerData);
+                if (options->writeConverted) {
+                    SaveModelHeaderFile(oneSectionSize, *(int *)model, fileName);
                 }
-                if (local_378p) {
-                    if (arg0->f14) {
-                        local_38Ce = (int)local_37Cf;
-                        local_394 = 0;
-                        local_390e = 0;
-                    } else if (arg0->f10) {
-                        local_38Ce = (int)local_37Cf;
-                        local_394 = 0;
-                        local_390e = 0;
+                if (built) {
+                    if (options->fewAnimations) {
+                        oneBodyAnimations = totalAnimations;
+                        weaponAnimationCountKept = 0;
+                        ownFirstWeaponSection = 0;
+                    } else if (options->withoutWeapon) {
+                        oneBodyAnimations = totalAnimations;
+                        weaponAnimationCountKept = 0;
+                        ownFirstWeaponSection = 0;
                     } else {
-                        local_38Ce = 52;
-                        local_394 = (S_00428FFC_mC *)((int)local_29Cf - local_38Ce);
-                        local_390e = (S_00428FFC_mC *)(local_38Ce + 2);
+                        oneBodyAnimations = 52;
+                        weaponAnimationCountKept = animationCount - oneBodyAnimations;
+                        ownFirstWeaponSection = oneBodyAnimations + 2;
                     }
                     if (0) {
-                        sprintf((int)local_1C4k, (int)"TOTAL WEAPON ANIMATIONS %d \n", (int)local_394);
-                        func_006648F0((char *)(int)local_1C4k);
+                        sprintf((int)logText, (int)"TOTAL WEAPON ANIMATIONS %d \n", weaponAnimationCountKept);
+                        LogText((char *)logText);
                     }
-                    for (local_368a = 2; local_368a < local_38Ce + 2; local_368a++) {
-                        local_298c = local_290d[local_368a];
-                        if (local_368a + 1 < local_294d) {
-                            local_F0e = local_290d[local_368a + 1];
+                    for (index = 2; index < oneBodyAnimations + 2; index++) {
+                        sectionStart = table[index];
+                        if (index + 1 < sectionCount) {
+                            sectionEnd = table[index + 1];
                         } else {
-                            local_F0e = local_E8f;
+                            sectionEnd = fileSizeUsed;
                         }
-                        local_D4d = local_F0e - local_298c;
-                        local_39C = (u16 *)((int)local_D0e + local_298c);
-                        local_3A0b = *(int *)((char *)local_378p + 16) + 1;
-                        local_FCk = local_368a - 2;
-                        local_398d = func_005E7FDA((int *)(int)&local_E4f, arg0->f08, (S_00428FFC_mC *)local_3A0b, local_D4d, local_39C, local_F8h, local_FCk, arg2);
-                        if (local_398d) {
-                            *(int *)((char *)*(int *)((char *)local_DCf + 12) + local_FCk * 4) = (int)local_398d;
-                            if (local_368a == 2) {
-                                func_006842C2(local_398d, local_378p);
+                        oneSectionSize = sectionEnd - sectionStart;
+                        packed = (u16 *)((int)thisBase + sectionStart);
+                        bodyEntries = *(int *)((char *)built + 16) + 1;
+                        number = index - 2;
+                        bodyAnimation = (SkeletonAnimation *)ConvertPackedAnimation(&frames, options->flipHeight, bodyEntries, oneSectionSize, packed, oneViaFile, number, (MemoryBlock *)fileName);
+                        if (bodyAnimation) {
+                            *(int *)((char *)*(int *)((char *)model + 12) + number * 4) = (int)bodyAnimation;
+                            if (index == 2) {
+                                StoreAnimationMatrices(bodyAnimation, built);
                             }
-                            if (arg0->f28) {
-                                func_005E8206(local_E4f, local_3A0b, local_D4d, local_39C, (S_0067DC95_10 *)local_380c);
+                            if (options->writeConverted) {
+                                WritePackedAnimation(frames, bodyEntries, oneSectionSize, packed, (WrittenGameFile *)animationFile);
                             }
                         }
                     }
-                    for (local_368a = (int)local_390e; local_368a < (int)local_394 + (int)local_390e; local_368a++) {
-                        local_298c = local_290d[local_368a];
-                        if (local_368a + 1 < local_294d) {
-                            local_F0e = local_290d[local_368a + 1];
+                    for (index = ownFirstWeaponSection; index < weaponAnimationCountKept + ownFirstWeaponSection; index++) {
+                        sectionStart = table[index];
+                        if (index + 1 < sectionCount) {
+                            sectionEnd = table[index + 1];
                         } else {
-                            local_F0e = local_E8f;
+                            sectionEnd = fileSizeUsed;
                         }
-                        local_D4d = local_F0e - local_298c;
-                        local_3A8d = (u16 *)((int)local_D0e + local_298c);
-                        local_3ACh = 1;
-                        local_FCk = local_368a - (int)local_390e + local_38Ce;
-                        local_3A4e = func_005E7FDA((int *)(int)&local_E4f, arg0->f08, (S_00428FFC_mC *)local_3ACh, local_D4d, local_3A8d, local_F8h, local_FCk, arg2);
-                        if (local_3A4e) {
-                            *(int *)((char *)*(int *)((char *)local_DCf + 12) + local_FCk * 4) = (int)local_3A4e;
-                            if (arg0->f28) {
-                                func_005E8206(local_E4f, local_3ACh, local_D4d, local_3A8d, (S_0067DC95_10 *)local_380c);
+                        oneSectionSize = sectionEnd - sectionStart;
+                        theWeaponPacked = (u16 *)((int)thisBase + sectionStart);
+                        myWeaponEntries = 1;
+                        number = index - ownFirstWeaponSection + oneBodyAnimations;
+                        ownWeaponAnimation = ConvertPackedAnimation(&frames, options->flipHeight, myWeaponEntries, oneSectionSize, theWeaponPacked, oneViaFile, number, (MemoryBlock *)fileName);
+                        if (ownWeaponAnimation) {
+                            *(int *)((char *)*(int *)((char *)model + 12) + number * 4) = ownWeaponAnimation;
+                            if (options->writeConverted) {
+                                WritePackedAnimation(frames, myWeaponEntries, oneSectionSize, theWeaponPacked, (WrittenGameFile *)animationFile);
                             }
                         }
                     }
-                    if ((int)local_394 > 0) {
-                        func_00673D79(6, arg1);
-                        for (local_368a = local_294d - 16; local_368a < local_294d; local_368a++) {
-                            local_3B0d = (int *)((int)local_D0e + local_290d[local_368a]);
-                            arg0->f30 = 1;
-                            arg0->f34 = local_368a - (local_294d - 16);
-                            local_378p = func_005E84C0(arg0, arg0->f00, arg0->f04, local_3B0d, local_D8c, arg1, arg2);
-                            if (local_378p) {
-                                *(int *)((char *)*(int *)((char *)local_DCf + 28) + (local_368a - (local_294d - 16)) * 4) = (int)local_378p;
+                    if (weaponAnimationCountKept > 0) {
+                        SetLoadBlendMode(6, loadOptions);
+                        for (index = sectionCount - 16; index < sectionCount; index++) {
+                            weaponSourceNow = (int *)((int)thisBase + table[index]);
+                            options->readsWeapon = 1;
+                            options->partNumber = index - (sectionCount - 16);
+                            built = BuildBattleSkeleton(options, options->pagePerPolygon, options->longTexturedForm, weaponSourceNow, timImage, loadOptions, fileName);
+                            if (built) {
+                                *(int *)((char *)*(int *)((char *)model + 28) + (index - (sectionCount - 16)) * 4) = built;
                             }
                         }
                     }
-                    if (arg0->f28) {
-                        local_3B4c = func_005E0ED7(2, (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_DCf + 4) + 16));
-                        if (local_3B4c) {
-                            local_3B4c->f04 = 1e-45f;
-                            local_3B4c->f08 = 1e-45f;
-                            *(int *)((char *)local_3B4c + 12) = *(int *)((char *)*(int *)((char *)local_DCf + 4) + 16);
-                            local_3B4c->f10 = 0.0f;
-                            *(int *)((char *)local_3B4c + 24) = (int)local_ECh;
-                            *(int *)((char *)local_3B4c + 28) = local_38Ce;
-                            local_3B4c->f20 = local_390e;
-                            *(int *)((char *)local_3B4c + 36) = local_374p;
-                            *(int *)((char *)local_3B4c + 40) = (int)local_394;
-                            local_3B4c->f2C = 0.0f;
-                            func_005E10C5((S_005E10C5_8 *)local_3B4c->f30, (S_00428FFC_mC *)*(int *)((char *)local_DCf + 4));
-                            func_005E1029(local_3B4c, arg2);
-                            func_005E0E5D(1, local_3B4c);
+                    if (options->writeConverted) {
+                        summaryHeld = CreateModelSummary(2, *(int *)((char *)*(int *)((char *)model + 4) + 16));
+                        if (summaryHeld) {
+                            summaryHeld->hasHeaderFile = 1;
+                            summaryHeld->stateBits = 1;
+                            *(int *)((char *)summaryHeld + 12) = *(int *)((char *)*(int *)((char *)model + 4) + 16);
+                            summaryHeld->summaryZero = 0.0f;
+                            *(int *)((char *)summaryHeld + 24) = textures;
+                            *(int *)((char *)summaryHeld + 28) = oneBodyAnimations;
+                            summaryHeld->valueA = ownFirstWeaponSection;
+                            *(int *)((char *)summaryHeld + 36) = thisWeaponsInFile;
+                            *(int *)((char *)summaryHeld + 40) = weaponAnimationCountKept;
+                            summaryHeld->valueB = 0.0f;
+                            ListBonesInSummary((ModelSummaryBone *)summaryHeld->material, *(int *)((char *)model + 4));
+                            SaveModelSummary(summaryHeld, fileName);
+                            FreeModelSummary(1, summaryHeld);
                         }
                     }
                 }
-                if (arg0->f28) {
-                    func_005E81F5(local_380c);
+                if (options->writeConverted) {
+                    CloseAnimationFile(animationFile);
                 }
             }
-            func_006956BA(local_D8c);
+            FreeTimImage(timImage);
         }
-        func_0065F610((int)local_E0f, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 463);
+        FreeMemory((int)fileData, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 463);
     }
-    func_005DFDC1((int *)(int)local_CCh);
-    return local_DCf;
+    LeaveBattleDataDir(thisOldFolder);
+    return model;
 }
 
-/* @draft 0x005E0CAC ff7 func_005E0CAC */
-void func_005E0CAC(int arg0, int arg1, int arg2, S_00428FFC_mC *arg3)
+/* WHAT IT DOES: Puts a battle model in one frame of one of its animations or limit animations.
+ * HOW: Works out the bones of the frame with the placement kept in the model. A number outside
+ *      the table does nothing.
+ * Entry: 1 for the limit animations, the number of the animation, the frame, the model.
+ * Exit: the bones of the model have their matrices, or its parts are drawn. */
+/* @implements 0x005E0CAC ff7 SetBattleModelPose */
+void SetBattleModelPose(int useLimitSet, int animationNumber, int frame, int model)
 {
-    S_006908CE_m8 *local_4i;
+    SkeletonAnimation *animation;
 
-    if (arg3) {
-        if (arg0) {
-            if (arg1 >= 0 && arg1 < *(int *)((char *)arg3 + 16)) {
-                local_4i = (S_006908CE_m8 *)*(int *)((char *)*(int *)((char *)arg3 + 20) + arg1 * 4);
-                func_0068376A(arg2, local_4i, (S_0068376A_10 *)((int)arg3 + 32), (S_00428FFC_mC *)*(int *)((char *)arg3 + 4), func_00675C8B());
+    if (model) {
+        if (useLimitSet) {
+            if (animationNumber >= 0 && animationNumber < *(int *)((char *)model + 16)) {
+                animation = (SkeletonAnimation *)*(int *)((char *)*(int *)((char *)model + 20) + animationNumber * 4);
+                DrawSkeletonFrame(frame, animation, (ModelStance *)(model + 32), (Skeleton *)*(int *)((char *)model + 4), GetGraphicsState());
             }
-        } else if (arg1 >= 0 && arg1 < *(int *)((char *)arg3 + 8)) {
-            local_4i = (S_006908CE_m8 *)*(int *)((char *)*(int *)((char *)arg3 + 12) + arg1 * 4);
-            func_0068376A(arg2, local_4i, (S_0068376A_10 *)((int)arg3 + 32), (S_00428FFC_mC *)*(int *)((char *)arg3 + 4), func_00675C8B());
+        } else if (animationNumber >= 0 && animationNumber < *(int *)((char *)model + 8)) {
+            animation = (SkeletonAnimation *)*(int *)((char *)*(int *)((char *)model + 12) + animationNumber * 4);
+            DrawSkeletonFrame(frame, animation, (ModelStance *)(model + 32), (Skeleton *)*(int *)((char *)model + 4), GetGraphicsState());
         }
     }
 }
 
-/* @draft 0x005E0D4E ff7 func_005E0D4E */
-void func_005E0D4E(int arg0, int arg1, int arg2, int arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Puts the weapon of a battle model in one frame of an animation or limit
+ *      animation.
+ * HOW: Works like SetBattleModelPose with the skeleton of the weapon. Does nothing when the
+ *      model does not have that weapon.
+ * Entry: 1 for the limit animations, the number of the animation, the frame, the number of the
+ *        weapon, the model.
+ * Exit: the weapon has its matrix, or is drawn. */
+/* @implements 0x005E0D4E ff7 SetBattleWeaponPose */
+void SetBattleWeaponPose(int useLimitSet, int animationNumber, int frame, int weapon, int model)
 {
-    S_006908CE_m8 *local_4i;
+    SkeletonAnimation *animation;
 
-    if (arg4) {
-        if (arg0) {
-            if (arg1 >= 0 && arg1 < *(int *)((char *)arg4 + 16)) {
-                local_4i = (S_006908CE_m8 *)*(int *)((char *)*(int *)((char *)arg4 + 20) + arg1 * 4);
-                if (arg3 < *(int *)((char *)arg4 + 24) && (*(int *)((char *)arg4 + 28) && *(int *)((char *)*(int *)((char *)arg4 + 28) + arg3 * 4))) {
-                    func_0068376A(arg2, local_4i, (S_0068376A_10 *)((int)arg4 + 32), (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)arg4 + 28) + arg3 * 4), func_00675C8B());
+    if (model) {
+        if (useLimitSet) {
+            if (animationNumber >= 0 && animationNumber < *(int *)((char *)model + 16)) {
+                animation = (SkeletonAnimation *)*(int *)((char *)*(int *)((char *)model + 20) + animationNumber * 4);
+                if (weapon < *(int *)((char *)model + 24) && (*(int *)((char *)model + 28) && *(int *)((char *)*(int *)((char *)model + 28) + weapon * 4))) {
+                    DrawSkeletonFrame(frame, animation, (ModelStance *)(model + 32), (Skeleton *)*(int *)((char *)*(int *)((char *)model + 28) + weapon * 4), GetGraphicsState());
                 }
             }
-        } else if (arg1 >= 0 && arg1 < *(int *)((char *)arg4 + 8)) {
-            local_4i = (S_006908CE_m8 *)*(int *)((char *)*(int *)((char *)arg4 + 12) + arg1 * 4);
-            if (arg3 < *(int *)((char *)arg4 + 24) && (*(int *)((char *)arg4 + 28) && *(int *)((char *)*(int *)((char *)arg4 + 28) + arg3 * 4))) {
-                func_0068376A(arg2, local_4i, (S_0068376A_10 *)((int)arg4 + 32), (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)arg4 + 28) + arg3 * 4), func_00675C8B());
+        } else if (animationNumber >= 0 && animationNumber < *(int *)((char *)model + 8)) {
+            animation = (SkeletonAnimation *)*(int *)((char *)*(int *)((char *)model + 12) + animationNumber * 4);
+            if (weapon < *(int *)((char *)model + 24) && (*(int *)((char *)model + 28) && *(int *)((char *)*(int *)((char *)model + 28) + weapon * 4))) {
+                DrawSkeletonFrame(frame, animation, (ModelStance *)(model + 32), (Skeleton *)*(int *)((char *)*(int *)((char *)model + 28) + weapon * 4), GetGraphicsState());
             }
         }
     }
 }
 
-/* @draft 0x005E0E42 ff7 func_005E0E42 */
-void func_005E0E42(int arg0, S_00428FFC_mC *arg1, int arg2)
+/* WHAT IT DOES: Makes the name of the converted file of a weapon. Nothing calls it.
+ * HOW: Gives the name of the model file an extension of the letter W and two digits.
+ * Entry: the number of the weapon, the name of the model file, the place for the result.
+ * Exit: the name is written. */
+/* @implements 0x005E0E42 ff7 MakeWeaponDataFileName */
+void MakeWeaponDataFileName(int weapon, void *modelName, int result)
 {
-    func_0067E26A(87, arg0, arg1, arg2);
+    MakeNumberedFileName(87, weapon, modelName, result);
 }
 
-/* @draft 0x005E0E5D ff7 func_005E0E5D */
-void func_005E0E5D(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Frees the summary of a converted model.
+ * HOW: The list of bones is freed only when it has its own memory; in a summary read from a
+ *      file it lies behind the record.
+ * Entry: 1 to free the list of bones too, the summary or 0.
+ * Exit: nothing. */
+/* @implements 0x005E0E5D ff7 FreeModelSummary */
+void FreeModelSummary(int ownsBones, RenderState *summary)
 {
-    if (arg1) {
-        if (arg0) {
-            func_0065F610((int)arg1->f30, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 547);
+    if (summary) {
+        if (ownsBones) {
+            FreeMemory(summary->material, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 547);
         }
-        func_0065F610((int)arg1, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 550);
+        FreeMemory((int)summary, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 550);
     }
 }
 
-/* @draft 0x005E0E9D ff7 func_005E0E9D */
-void func_005E0E9D(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Frees a summary that was made here and not read from a file.
+ * HOW: Frees the list of bones and the record.
+ * Entry: the summary, or 0.
+ * Exit: nothing. */
+/* @implements 0x005E0E9D ff7 FreeCreatedModelSummary */
+void FreeCreatedModelSummary(RenderState *summary)
 {
-    if (arg0) {
-        func_0065F610((int)arg0->f30, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 558);
-        func_0065F610((int)arg0, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 559);
+    if (summary) {
+        FreeMemory(summary->material, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 558);
+        FreeMemory((int)summary, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 559);
     }
 }
 
-/* @draft 0x005E0ED7 ff7 func_005E0ED7 */
-S_00428FFC_mC *func_005E0ED7(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Makes an empty summary for a model that is to be written out as converted
+ *      files.
+ * HOW: Takes 52 bytes and a list with 12 bytes for each bone.
+ * Entry: the kind (0 enemy, 1 stage, 2 party character), the number of bones.
+ * Exit: the summary, or 0 when there is no memory. */
+/* @implements 0x005E0ED7 ff7 CreateModelSummary */
+RenderState *CreateModelSummary(int kind, int boneCount)
 {
-    S_00428FFC_mC *local_4i;
+    RenderState *summary;
 
-    local_4i = func_0065FA29(1, 52, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 568);
-    if (local_4i) {
-        *(int *)local_4i = arg0;
-        *(int *)((char *)local_4i + 12) = (int)arg1;
-        local_4i->f30 = func_0065FA29((int)arg1, 12, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 573);
+    summary = (RenderState *)AllocateClearedMemory(1, 52, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 568);
+    if (summary) {
+        *(int *)summary = kind;
+        *(int *)((char *)summary + 12) = boneCount;
+        summary->material = (int)AllocateClearedMemory(boneCount, 12, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 573);
     }
-    return local_4i;
+    return summary;
 }
 
-/* @draft 0x005E0F30 ff7 func_005E0F30 */
-S_00428FFC_mC *func_005E0F30(int arg0, S_0067D642_8 *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Reads the summary of a converted model: how many bones, textures, animations
+ *      and weapons it has.
+ * HOW: Reads the file with the extension D from the battle folder. The list of bones lies
+ *      behind the 52 bytes of the record, so its address is set to there. A file that is too
+ *      short is thrown away.
+ * Entry: 0 for the folder on disk, 1 for the one in the archive; the file settings; the name of
+ *        the model file.
+ * Exit: the summary, or 0. */
+/* @implements 0x005E0F30 ff7 LoadModelSummary */
+RenderState *LoadModelSummary(int fromArchive, GraphicsLoadOptions *settings, MemoryBlock *modelName)
 {
-    S_00428FFC_mC *local_19Cn;
-    int local_198f[50];
-    u32 local_D0i;
-    int local_CCh[51];
+    RenderState *thisSummary;
+    int summaryName[50];
+    u32 fileSize;
+    int savedFolder[51];
 
-    if (!arg0) {
-        func_005DFD78((int *)(int)local_CCh);
+    if (!fromArchive) {
+        EnterBattleDataDir(savedFolder);
     } else {
-        func_005DFE38(arg1, (int *)(int)local_CCh);
+        EnterBattleArchiveDir(settings, savedFolder);
     }
-    func_0067E2AB((int)D_008F52E8, arg2, (int)local_198f);
-    local_19Cn = func_0067DF6E(arg1, (int *)(int)&local_D0i, (S_00428FFC_mC *)(int)local_198f);
-    if (local_19Cn) {
-        if (local_D0i >= 52) {
-            local_19Cn->f30 = 0;
-            if (*(int *)((char *)local_19Cn + 12) > 0) {
-                local_19Cn->f30 = (S_00428FFC_mC *)((int)local_19Cn + 52);
+    ReplaceFileExtension((int)modelSummaryExtension, modelName, (int)summaryName);
+    thisSummary = (RenderState *)LoadWholeFileWithSettings(settings, (int *)&fileSize, summaryName);
+    if (thisSummary) {
+        if (fileSize >= 52) {
+            thisSummary->material = 0;
+            if (*(int *)((char *)thisSummary + 12) > 0) {
+                thisSummary->material = (int)thisSummary + 52;
             }
         } else {
-            func_005E0E5D(0, local_19Cn);
-            local_19Cn = 0;
+            FreeModelSummary(0, thisSummary);
+            thisSummary = 0;
         }
     }
-    if (!arg0) {
-        func_005DFDC1((int *)(int)local_CCh);
+    if (!fromArchive) {
+        LeaveBattleDataDir(savedFolder);
     } else {
-        func_005DFE85(arg1, (int *)(int)local_CCh);
+        LeaveBattleArchiveDir(settings, savedFolder);
     }
-    return local_19Cn;
+    return thisSummary;
 }
 
-/* @draft 0x005E1029 ff7 func_005E1029 */
-void func_005E1029(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Writes the summary of a converted model to its file.
+ * HOW: The file has the extension D and holds the 52 bytes of the record and 12 bytes for each
+ *      bone.
+ * Entry: the summary, the name of the model file.
+ * Exit: the file is written. */
+/* @implements 0x005E1029 ff7 SaveModelSummary */
+void SaveModelSummary(RenderState *summary, int modelName)
 {
-    S_00428FFC_mC *local_CCp;
-    int local_C8d[50];
+    WrittenGameFile *file;
+    int path[50];
 
-    if (arg0) {
-        func_0067E2AB((int)D_008F52E8, arg1, (int)local_C8d);
-        local_CCp = func_0067DB47(3, (S_00428FFC_mC *)(int)local_C8d);
-        if (local_CCp) {
-            func_0067DC95(52, (int)arg0, (S_0067DC95_10 *)local_CCp);
-            if (*(int *)((char *)arg0 + 12) > 0) {
-                func_0067DC95(*(int *)((char *)arg0 + 12) * 12, (int)arg0->f30, (S_0067DC95_10 *)local_CCp);
+    if (summary) {
+        ReplaceFileExtension((int)modelSummaryExtension, (void *)modelName, (int)path);
+        file = (WrittenGameFile *)OpenGameFile(3, path);
+        if (file) {
+            WriteGameFile(52, (int)summary, file);
+            if (*(int *)((char *)summary + 12) > 0) {
+                WriteGameFile(*(int *)((char *)summary + 12) * 12, summary->material, file);
             }
-            func_0067D601(local_CCp);
+            CloseGameFile(file);
         }
     }
 }
 
-/* @draft 0x005E10C5 ff7 func_005E10C5 */
-void func_005E10C5(S_005E10C5_8 *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Copies the bones of a skeleton into the summary of a converted model.
+ * HOW: Takes the parent, the length and the number of parts of each bone.
+ * Entry: the list of bones in the summary, the skeleton or 0.
+ * Exit: the list is filled in. */
+/* @implements 0x005E10C5 ff7 ListBonesInSummary */
+void ListBonesInSummary(ModelSummaryBone *summaryBones, int skeleton)
 {
-    int local_4i;
+    int bone;
 
-    if (arg1) {
-        for (local_4i = 0; local_4i < *(int *)((char *)arg1 + 16); local_4i++) {
-            arg0->f00 = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)arg1 + 20) + local_4i * 28 + 8);
-            arg0->f04 = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)arg1 + 20) + local_4i * 28 + 12);
-            arg0->f08 = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)arg1 + 20) + local_4i * 28 + 16);
-            arg0++;
+    if (skeleton) {
+        for (bone = 0; bone < *(int *)((char *)skeleton + 16); bone++) {
+            summaryBones->parent = *(int *)((char *)*(int *)((char *)skeleton + 20) + bone * 28 + 8);
+            summaryBones->length = *(int *)((char *)*(int *)((char *)skeleton + 20) + bone * 28 + 12);
+            summaryBones->partCount = *(int *)((char *)*(int *)((char *)skeleton + 20) + bone * 28 + 16);
+            summaryBones++;
         }
     }
 }
 
-/* @draft 0x005E113C ff7 func_005E113C */
-S_00428FFC_mC *func_005E113C(int arg0, int arg1, S_00428FFC_mC *arg2, S_005E113C_14 *arg3, S_00428FFC_mC *arg4, S_005DFD30_8 *arg5, S_00673C7E_8 *arg6, S_00428FFC_mC *arg7)
+/* WHAT IT DOES: Builds the skeleton of a converted battle model, or one of its weapons, out of
+ *      the polygon files.
+ * HOW: With bones, each one takes its parent, length and number of parts from the summary; the
+ *      polygons of a bone with a part come from the file with its number. Without bones the
+ *      skeleton has one bone with one part and no parent; its polygons come from the weapon
+ *      file or from file 0. The matrix commands are listed at the end.
+ * Entry: 1 for a weapon, the number of the weapon, the number of bones, the bones of the
+ *        summary, the summary, the options for the model, the options for the driver, the name
+ *        of the model file.
+ * Exit: the skeleton, or 0. */
+/* @implements 0x005E113C ff7 BuildConvertedSkeleton */
+int BuildConvertedSkeleton(int isWeapon, int weapon, int boneCount, ModelSummaryBone *summaryBone, RenderState *summary, ModelLoadOptions *options, GraphicsLoadOptions *loadOptions, int modelName)
 {
-    S_00428FFC_mC *local_E4b;
-    S_00428FFC_mC *local_E0p;
-    S_00428FFC_mC *local_DCa;
-    S_00428FFC_mC *local_D8l;
-    int local_D4j[50];
-    int local_Ch;
-    S_00428FFC_mC *local_8g;
-    S_00428FFC_mC *local_4i;
+    int singlePart;
+    void *weaponPolygons;
+    int part;
+    void *polygons;
+    int path[50];
+    int bone;
+    Skeleton *result;
+    IndexedBatch *oneTarget;
 
-    if ((int)arg2 > 0) {
-        local_8g = func_00691548((int)arg2);
+    if (boneCount > 0) {
+        result = CreateSkeleton(boneCount);
     } else {
-        local_8g = func_00691548((int)arg2 + 1);
+        result = CreateSkeleton(boneCount + 1);
     }
-    if (local_8g) {
-        local_4i = (S_00428FFC_mC *)*(int *)((char *)local_8g + 20);
-        if ((int)arg2 > 0) {
-            if (local_4i) {
-                for (local_Ch = 0; local_Ch < (int)arg2; local_Ch++) {
-                    local_4i->f00 = 0.0f;
-                    local_4i->f04 = 0.0f;
-                    *(int *)((char *)local_4i + 8) = (int)arg3->f00;
-                    *(int *)((char *)local_4i + 12) = (int)arg3->f04;
-                    *(int *)((char *)local_4i + 16) = (int)arg3->f08;
-                    if ((int)arg3->f08 > 0) {
-                        *(int *)((char *)local_4i + 24) = (int)func_0065FA29(1, 8, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 706);
-                        if (*(int *)((char *)local_4i + 24)) {
-                            local_DCa = (S_00428FFC_mC *)*(int *)((char *)local_4i + 24);
-                            func_005E7271(local_Ch, arg7, (int)local_D4j);
-                            local_D8l = func_00698728((S_0067D642_8 *)((int)arg6 + 64), 0, (S_00428FFC_mC *)(int)local_D4j);
-                            *(int *)((char *)local_DCa + 4) = (int)func_005E74BD(arg5, (S_00428FFC_mC *)*(int *)((char *)arg4 + 24), arg7, local_D8l, 0, arg6, 0, func_00675C8B());
+    if (result) {
+        oneTarget = (IndexedBatch *)*(int *)((char *)result + 20);
+        if (boneCount > 0) {
+            if (oneTarget) {
+                for (bone = 0; bone < boneCount; bone++) {
+                    oneTarget->clearedFirst = 0.0f;
+                    oneTarget->clearedSecond = 0.0f;
+                    *(int *)((char *)oneTarget + 8) = summaryBone->parent;
+                    *(int *)((char *)oneTarget + 12) = summaryBone->length;
+                    *(int *)((char *)oneTarget + 16) = summaryBone->partCount;
+                    if (summaryBone->partCount > 0) {
+                        *(int *)((char *)oneTarget + 24) = (int)AllocateClearedMemory(1, 8, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 706);
+                        if (*(int *)((char *)oneTarget + 24)) {
+                            part = *(int *)((char *)oneTarget + 24);
+                            MakeModelPolygonFileName(bone, modelName, (int)path);
+                            polygons = LoadPolygonFile((GraphicsLoadOptions *)((int)loadOptions + 64), 0, path);
+                            *(int *)((char *)part + 4) = BuildModelFromPolygons(options, *(int *)((char *)summary + 24), modelName, polygons, 0, loadOptions, 0, GetGraphicsState());
                         }
                     }
-                    arg3++;
-                    *(int *)&local_4i += 28;
+                    summaryBone++;
+                    *(int *)&oneTarget += 28;
                 }
             }
         } else {
-            local_4i->f00 = 0.0f;
-            local_4i->f04 = 0.0f;
-            *(int *)((char *)local_4i + 8) = -1;
-            local_4i->f0C = 0.0f;
-            local_4i->f10 = 1e-45f;
-            *(int *)((char *)local_4i + 24) = (int)func_0065FA29(1, 8, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 737);
-            if (*(int *)((char *)local_4i + 24)) {
-                if (arg0) {
-                    func_005E728C(arg1, arg7, (int)local_D4j);
+            oneTarget->clearedFirst = 0.0f;
+            oneTarget->clearedSecond = 0.0f;
+            *(int *)((char *)oneTarget + 8) = -1;
+            oneTarget->boneLength = 0.0f;
+            oneTarget->bonePartCount = 1;
+            *(int *)((char *)oneTarget + 24) = (int)AllocateClearedMemory(1, 8, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 737);
+            if (*(int *)((char *)oneTarget + 24)) {
+                if (isWeapon) {
+                    MakeWeaponPolygonFileName(weapon, modelName, (int)path);
                 } else {
-                    func_005E7271(0, arg7, (int)local_D4j);
+                    MakeModelPolygonFileName(0, modelName, (int)path);
                 }
-                local_E0p = func_00698728((S_0067D642_8 *)((int)arg6 + 64), 0, (S_00428FFC_mC *)(int)local_D4j);
-                local_E4b = (S_00428FFC_mC *)*(int *)((char *)local_4i + 24);
-                *(int *)((char *)local_E4b + 4) = (int)func_005E74BD(arg5, (S_00428FFC_mC *)*(int *)((char *)arg4 + 24), arg7, local_E0p, 0, arg6, 0, func_00675C8B());
+                weaponPolygons = LoadPolygonFile((GraphicsLoadOptions *)((int)loadOptions + 64), 0, path);
+                singlePart = *(int *)((char *)oneTarget + 24);
+                *(int *)((char *)singlePart + 4) = BuildModelFromPolygons(options, *(int *)((char *)summary + 24), modelName, weaponPolygons, 0, loadOptions, 0, GetGraphicsState());
             }
         }
-        func_00692002(0, (int)local_8g, (int)arg6, (int)func_00675C8B());
+        PrepareSkeleton(0, (int)result, (int)loadOptions, (int)GetGraphicsState());
     }
-    return local_8g;
+    return (int)result;
 }
 
-/* @draft 0x005E13B9 ff7 func_005E13B9 */
-void func_005E13B9(S_00428FFC_mC *arg0, int arg1)
+/* WHAT IT DOES: Makes the name of the converted file with the header data of a model or stage.
+ * HOW: Gives the name of the model file the extension B.
+ * Entry: the name of the model file, the place for the result.
+ * Exit: the name is written. */
+/* @implements 0x005E13B9 ff7 MakeModelHeaderFileName */
+void MakeModelHeaderFileName(int modelName, int result)
 {
-    func_0067E2AB((int)D_008F57A4, arg0, arg1);
+    ReplaceFileExtension((int)modelHeaderExtension, (void *)modelName, result);
 }
 
-/* @draft 0x005E13D3 ff7 func_005E13D3 */
-void func_005E13D3(int arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Writes the header data of a model or stage to its converted file.
+ * HOW: Makes the name with the extension B and saves the block as it is.
+ * Entry: the size of the data, the data, the name of the model file.
+ * Exit: the file is written. */
+/* @implements 0x005E13D3 ff7 SaveModelHeaderFile */
+void SaveModelHeaderFile(int dataSize, int headerData, int modelName)
 {
-    int local_C8d[50];
+    int path[50];
 
-    func_005E13B9(arg2, (int)local_C8d);
-    func_0067DFA0(arg0, (S_00428FFC_mC *)(int)local_C8d, arg1);
+    MakeModelHeaderFileName(modelName, (int)path);
+    SaveWholeFile(dataSize, path, headerData);
 }
 
-/* @draft 0x005E140A ff7 func_005E140A */
-S_00428FFC_mC *func_005E140A(int arg0, int arg1, S_00428FFC_mC *arg2, S_005DFD30_8 *arg3, S_00673C7E_8 *arg4, S_00428FFC_mC *arg5)
+/* WHAT IT DOES: Builds a battle model out of its converted files.
+ * HOW: Makes a model for all animations and weapons of the summary. Loads the header data and
+ *      the skeleton when the summary says that there are any, and of the weapons only the one
+ *      that is asked for, with blend mode 6. The animations all come from one file; the way
+ *      with a file for each animation is compiled out but still there.
+ * Entry: 0 for the folder on disk, 1 for the one in the archive; the number of the weapon; the
+ *        summary; the options for the model; the options for the driver; the name of the model
+ *        file.
+ * Exit: the model, or 0 without a summary or memory. */
+/* @implements 0x005E140A ff7 BuildModelFromSummary */
+int BuildModelFromSummary(int fromArchive, int weapon, RenderState *summary, ModelLoadOptions *options, GraphicsLoadOptions *loadOptions, MemoryBlock *modelName)
 {
-    int local_1ACj;
-    int local_1A8d;
-    int local_1A4c;
-    int local_1A0;
-    int local_19Ch[50];
-    int local_D4;
-    S_00428FFC_mC *local_D0g;
-    int local_CCh[51];
+    int theRootEntries;
+    int weaponNumber;
+    int bodyPlace;
+    int length;
+    int headerName[50];
+    int animation;
+    int model;
+    int thisOldFolder[51];
 
-    if (!arg0) {
-        func_005DFD78((int *)(int)local_CCh);
+    if (!fromArchive) {
+        EnterBattleDataDir(thisOldFolder);
     } else {
-        func_005DFE38((S_0067D642_8 *)((int)arg4 + 64), (int *)(int)local_CCh);
+        EnterBattleArchiveDir((GraphicsLoadOptions *)((int)loadOptions + 64), thisOldFolder);
     }
-    local_D0g = 0;
-    if (arg2) {
-        local_D0g = func_005E0259((S_00428FFC_mC *)(*(int *)((char *)arg2 + 28) + *(int *)((char *)arg2 + 40)), (S_00428FFC_mC *)*(int *)((char *)arg2 + 36));
-        if (local_D0g) {
-            if (*(int *)((char *)arg2 + 4)) {
-                func_005E13B9(arg5, (int)local_19Ch);
-                *(int *)local_D0g = (int)func_0067DF6E((S_0067D642_8 *)((int)arg4 + 64), (int *)(int)&local_1A0, (S_00428FFC_mC *)(int)local_19Ch);
+    model = 0;
+    if (summary) {
+        model = CreateBattleModel(*(int *)((char *)summary + 28) + *(int *)((char *)summary + 40), *(int *)((char *)summary + 36));
+        if (model) {
+            if (*(int *)((char *)summary + 4)) {
+                MakeModelHeaderFileName((int)modelName, (int)headerName);
+                *(int *)model = (int)LoadWholeFileWithSettings((GraphicsLoadOptions *)((int)loadOptions + 64), &length, headerName);
             }
-            if (*(int *)((char *)arg2 + 8)) {
-                *(int *)((char *)local_D0g + 4) = (int)func_005E113C(0, 0, (S_00428FFC_mC *)*(int *)((char *)arg2 + 12), (S_005E113C_14 *)arg2->f30, arg2, arg3, arg4, arg5);
+            if (*(int *)((char *)summary + 8)) {
+                *(int *)((char *)model + 4) = BuildConvertedSkeleton(0, 0, *(int *)((char *)summary + 12), (ModelSummaryBone *)summary->material, summary, options, loadOptions, (int)modelName);
             }
-            if (arg1 < *(int *)((char *)arg2 + 36) && arg1 < *(int *)((char *)arg2 + 36)) {
-                func_00673D79(6, arg4);
-                *(int *)((char *)*(int *)((char *)local_D0g + 28) + arg1 * 4) = (int)func_005E113C(1, arg1, 0, (S_005E113C_14 *)arg2->f30, arg2, arg3, arg4, arg5);
+            if (weapon < *(int *)((char *)summary + 36) && weapon < *(int *)((char *)summary + 36)) {
+                SetLoadBlendMode(6, loadOptions);
+                *(int *)((char *)*(int *)((char *)model + 28) + weapon * 4) = BuildConvertedSkeleton(1, weapon, 0, (ModelSummaryBone *)summary->material, summary, options, loadOptions, (int)modelName);
             }
             if (0) {
-                if (*(int *)((char *)arg2 + 28) > 0) {
-                    for (local_D4 = 0; local_D4 < *(int *)((char *)arg2 + 28); local_D4++) {
-                        local_1A4c = local_D4;
-                        *(int *)((char *)*(int *)((char *)local_D0g + 12) + local_1A4c * 4) = (int)func_005E837D(arg3->f08, local_1A4c, (S_0067D642_8 *)((int)arg4 + 64), arg5);
+                if (*(int *)((char *)summary + 28) > 0) {
+                    for (animation = 0; animation < *(int *)((char *)summary + 28); animation++) {
+                        bodyPlace = animation;
+                        *(int *)((char *)*(int *)((char *)model + 12) + bodyPlace * 4) = LoadSingleAnimationFile(options->flipHeight, bodyPlace, (GraphicsLoadOptions *)((int)loadOptions + 64), (int)modelName);
                     }
                 }
-                if (*(int *)((char *)arg2 + 40) > 0) {
-                    for (local_D4 = 0; local_D4 < *(int *)((char *)arg2 + 40); local_D4++) {
-                        local_1A8d = (int)arg2->f20 + local_D4;
-                        local_1ACj = 1;
-                        *(int *)((char *)*(int *)((char *)local_D0g + 12) + local_1A8d * 4) = (int)func_005E837D(arg3->f08, local_1A8d, (S_0067D642_8 *)((int)arg4 + 64), arg5);
+                if (*(int *)((char *)summary + 40) > 0) {
+                    for (animation = 0; animation < *(int *)((char *)summary + 40); animation++) {
+                        weaponNumber = summary->valueA + animation;
+                        theRootEntries = 1;
+                        *(int *)((char *)*(int *)((char *)model + 12) + weaponNumber * 4) = LoadSingleAnimationFile(options->flipHeight, weaponNumber, (GraphicsLoadOptions *)((int)loadOptions + 64), (int)modelName);
                     }
                 }
             } else {
-                func_005E824E(arg3->f08, 0, (int *)*(int *)((char *)local_D0g + 12), (S_0067D642_8 *)((int)arg4 + 64), arg5);
+                LoadAnimationFile(options->flipHeight, 0, (int *)*(int *)((char *)model + 12), (GraphicsLoadOptions *)((int)loadOptions + 64), modelName);
             }
         }
     }
-    if (!arg0) {
-        func_005DFDC1((int *)(int)local_CCh);
+    if (!fromArchive) {
+        LeaveBattleDataDir(thisOldFolder);
     } else {
-        func_005DFE85((S_0067D642_8 *)((int)arg4 + 64), (int *)(int)local_CCh);
+        LeaveBattleArchiveDir((GraphicsLoadOptions *)((int)loadOptions + 64), thisOldFolder);
     }
-    return local_D0g;
+    return model;
 }
 
-/* @draft 0x005E16B9 ff7 func_005E16B9 */
-void func_005E16B9(S_00428FFC_mC *arg0, S_005DFD30_8 *arg1, S_00673C7E_8 *arg2, int arg3)
+/* WHAT IT DOES: Loads the animations of a limit break from a converted file into a battle
+ *      model.
+ * HOW: The file lies in the folder LIMIT of the battle folder. The number of animations is
+ *      always 16, eight for the body and eight for the weapon.
+ * Entry: the model or 0, the options for the model, the options for the driver, the name of the
+ *        limit file.
+ * Exit: the model holds the limit animations. */
+/* @implements 0x005E16B9 ff7 LoadConvertedLimitAnims */
+void LoadConvertedLimitAnims(LimitAnimatedModel *model, ModelLoadOptions *options, GraphicsLoadOptions *loadOptions, int limitFile)
 {
-    int local_194g[50];
-    int local_CCh[51];
+    int limitName[50];
+    int savedFolder[51];
 
-    if (arg0) {
-        func_005DFE38((S_0067D642_8 *)((int)arg2 + 64), (int *)(int)local_CCh);
-        sprintf((int)local_194g, (int)"LIMIT/%s", arg3);
-        arg0->f10 = 2.2e-44f;
-        *(int *)((char *)arg0 + 20) = (int)func_0065FA29(*(int *)((char *)arg0 + 16), 4, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 886);
-        if (*(int *)((char *)arg0 + 20)) {
-            func_005E824E(arg1->f08, 0, (int *)*(int *)((char *)arg0 + 20), (S_0067D642_8 *)((int)arg2 + 64), (S_00428FFC_mC *)(int)local_194g);
+    if (model) {
+        EnterBattleArchiveDir((GraphicsLoadOptions *)((int)loadOptions + 64), savedFolder);
+        sprintf((int)limitName, (int)"LIMIT/%s", limitFile);
+        model->limitAnimationCount = 16;
+        *(int *)((char *)model + 20) = (int)AllocateClearedMemory(*(int *)((char *)model + 16), 4, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 886);
+        if (*(int *)((char *)model + 20)) {
+            LoadAnimationFile(options->flipHeight, 0, (int *)*(int *)((char *)model + 20), (GraphicsLoadOptions *)((int)loadOptions + 64), (MemoryBlock *)limitName);
         }
-        func_005DFE85((S_0067D642_8 *)((int)arg2 + 64), (int *)(int)local_CCh);
+        LeaveBattleArchiveDir((GraphicsLoadOptions *)((int)loadOptions + 64), savedFolder);
     }
 }
 
-/* @draft 0x005E176E ff7 func_005E176E */
-void func_005E176E(S_00673C7E_8 *arg0)
+/* WHAT IT DOES: Switches on the flags that all models of characters and enemies are loaded
+ *      with.
+ * HOW: Sets five bits in the flags of the options and two in a second word of flags.
+ * Entry: the options for the driver.
+ * Exit: the flags are set. */
+/* @implements 0x005E176E ff7 SetActorLoadFlags */
+void SetActorLoadFlags(GraphicsLoadOptions *loadOptions)
 {
-    arg0->f00 |= 0x100000;
-    arg0->f00 |= 0x2000;
-    arg0->f00 |= 0x4000;
-    arg0->f00 |= 0x800;
-    arg0->f00 |= 0x2000000;
-    *(int *)((char *)arg0 + 88) |= 1;
-    *(int *)((char *)arg0 + 88) |= 2;
+    loadOptions->flags |= 0x100000;
+    loadOptions->flags |= 0x2000;
+    loadOptions->flags |= 0x4000;
+    loadOptions->flags |= 0x800;
+    loadOptions->flags |= 0x2000000;
+    *(int *)((char *)loadOptions + 88) |= 1;
+    *(int *)((char *)loadOptions + 88) |= 2;
 }
 
-/* @draft 0x005E17D8 ff7 func_005E17D8 */
-S_00428FFC_mC *func_005E17D8(int arg0, int arg1, S_005DFD30_8 *arg2, S_00673C7E_8 *arg3)
+/* WHAT IT DOES: Loads the model of an enemy by its number.
+ * HOW: The file is ENEMY and three digits. A table gives the blend mode of an enemy, 6 when it
+ *      has none; a second table says which enemies have animations of the root only. Enemy 319
+ *      is marked as one without a weapon. The model comes from the data file, from the
+ *      converted files, or from both in turn when the converted files are written first.
+ * Entry: 1 to write converted files, the number of the enemy, the options for the model, the
+ *        options for the driver.
+ * Exit: the model, or 0. */
+/* @implements 0x005E17D8 ff7 LoadEnemyModel */
+int LoadEnemyModel(int writesFiles, int enemy, ModelLoadOptions *options, GraphicsLoadOptions *loadOptions)
 {
-    S_00428FFC_mC *local_D4p;
-    int local_D0;
-    int local_CCl[50];
-    S_00428FFC_mC *local_4i;
+    RenderState *summary;
+    int weapon;
+    int fileName[50];
+    int result;
 
-    local_4i = 0;
-    func_005E1956();
-    func_00429982(arg0, 0, arg2, arg3);
-    func_005E176E(arg3);
-    sprintf((int)local_CCl, (int)"ENEMY%03d.DAT", arg1);
-    if (D_00C30BB8[arg1]) {
-        func_00673D79(D_00C30BB8[arg1], arg3);
+    result = 0;
+    FillEnemyModelTables();
+    SetModelLoadKind(writesFiles, 0, options, loadOptions);
+    SetActorLoadFlags(loadOptions);
+    sprintf((int)fileName, (int)"ENEMY%03d.DAT", enemy);
+    if (enemyBlendModes[enemy]) {
+        SetLoadBlendMode(enemyBlendModes[enemy], loadOptions);
     } else {
-        func_00673D79(6, arg3);
+        SetLoadBlendMode(6, loadOptions);
     }
-    if (D_00C30A40[arg1]) {
-        arg2->f1C = 1;
+    if (enemyAnimatesRootOnly[enemy]) {
+        options->animatesRootOnly = 1;
     } else {
-        arg2->f1C = 0;
+        options->animatesRootOnly = 0;
     }
-    if (arg1 == 319) {
-        arg2->f20 = 1;
+    if (enemy == 319) {
+        options->allAnimationsOfBody = 1;
     } else {
-        arg2->f20 = 0;
+        options->allAnimationsOfBody = 0;
     }
-    if (arg2->f28 || !arg2->f2C) {
-        local_4i = func_005E3870(arg2, arg3, (S_00428FFC_mC *)(int)local_CCl);
+    if (options->writeConverted || !options->useConverted) {
+        result = LoadEnemyDatFile(options, loadOptions, (MemoryBlock *)fileName);
     }
-    if (arg2->f2C) {
-        local_D0 = 0;
-        local_D4p = func_005E0F30(0, (S_0067D642_8 *)((int)arg3 + 64), (S_00428FFC_mC *)(int)local_CCl);
-        if (local_D4p) {
-            func_005E0170((int *)local_4i);
-            local_4i = func_005E140A(0, local_D0, local_D4p, arg2, arg3, (S_00428FFC_mC *)(int)local_CCl);
-            func_005E0E5D(0, local_D4p);
+    if (options->useConverted) {
+        weapon = 0;
+        summary = LoadModelSummary(0, (GraphicsLoadOptions *)((int)loadOptions + 64), (MemoryBlock *)fileName);
+        if (summary) {
+            FreeBattleModel((int *)result);
+            result = BuildModelFromSummary(0, weapon, summary, options, loadOptions, (MemoryBlock *)fileName);
+            FreeModelSummary(0, summary);
         }
     }
-    return local_4i;
+    return result;
 }
 
-/* @draft 0x005E1956 ff7 func_005E1956 */
-void func_005E1956(void)
+/* WHAT IT DOES: Marks the enemies whose models are loaded in a special way.
+ * HOW: Gives 24 enemies blend mode 4, which is none, and enemy 138 blend mode 1. Marks 8
+ *      enemies whose animations hold only the root. It is done again before every enemy.
+ * Entry: nothing.
+ * Exit: both tables are filled in. */
+/* @implements 0x005E1956 ff7 FillEnemyModelTables */
+void FillEnemyModelTables(void)
 {
-    D_00C30C05 = 4;
-    D_00C30C06 = 4;
-    D_00C30C7E = 4;
-    D_00C30C7F = 4;
-    D_00C30BCB = 4;
-    D_00C30BD6 = 4;
-    D_00C30C18 = 4;
-    D_00C30C19 = 4;
-    D_00C30C1A = 4;
-    D_00C30C3D = 4;
-    D_00C30BDE = 4;
-    D_00C30BE8 = 4;
-    D_00C30C37 = 4;
-    D_00C30C38 = 4;
-    D_00C30C42 = 1;
-    D_00C30C5C = 4;
-    D_00C30C8A = 4;
-    D_00C30C92 = 4;
-    D_00C30CB4 = 4;
-    D_00C30CE0 = 4;
-    D_00C30CE1 = 4;
-    D_00C30CE2 = 4;
-    D_00C30CF6 = 4;
-    D_00C30D03 = 4;
-    D_00C30D04 = 4;
-    D_00C30AAB = 1;
-    D_00C30ACA = 1;
-    D_00C30B15 = 1;
-    D_00C30B16 = 1;
-    D_00C30B28 = 1;
-    D_00C30B3F = 1;
-    D_00C30B40 = 1;
-    D_00C30B6C = 1;
+    enemy77BlendMode = 4;
+    enemy78BlendMode = 4;
+    enemy198BlendMode = 4;
+    enemy199BlendMode = 4;
+    enemy19BlendMode = 4;
+    enemy30BlendMode = 4;
+    enemy96BlendMode = 4;
+    enemy97BlendMode = 4;
+    enemy98BlendMode = 4;
+    enemy133BlendMode = 4;
+    enemy38BlendMode = 4;
+    enemy48BlendMode = 4;
+    enemy127BlendMode = 4;
+    enemy128BlendMode = 4;
+    enemy138BlendMode = 1;
+    enemy164BlendMode = 4;
+    enemy210BlendMode = 4;
+    enemy218BlendMode = 4;
+    enemy252BlendMode = 4;
+    enemy296BlendMode = 4;
+    enemy297BlendMode = 4;
+    enemy298BlendMode = 4;
+    enemy318BlendMode = 4;
+    enemy331BlendMode = 4;
+    enemy332BlendMode = 4;
+    enemy107AnimatesRoot = 1;
+    enemy138AnimatesRoot = 1;
+    enemy213AnimatesRoot = 1;
+    enemy214AnimatesRoot = 1;
+    enemy232AnimatesRoot = 1;
+    enemy255AnimatesRoot = 1;
+    enemy256AnimatesRoot = 1;
+    enemy300AnimatesRoot = 1;
 }
 
-/* @draft 0x005E1A42 ff7 func_005E1A42 */
-S_00428FFC_mC *func_005E1A42(int arg0, int arg1, S_005DFD30_8 *arg2, S_00673C7E_8 *arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Loads the model of a party character.
+ * HOW: Reads the data file with all weapons, or the converted files with only the weapon the
+ *      member carries. When the converted files are written first, the model from the data file
+ *      is freed and built again from them.
+ * Entry: 1 to write converted files, the member of the party, the options for the model, the
+ *        options for the driver, the name of the file.
+ * Exit: the model, or 0. */
+/* @implements 0x005E1A42 ff7 LoadPlayerModel */
+int LoadPlayerModel(int writesFiles, int memberNumber, ModelLoadOptions *options, GraphicsLoadOptions *loadOptions, int fileName)
 {
-    S_00428FFC_mC *local_10i;
-    int local_Cd;
-    P_00BF7F60 *local_8e;
-    S_00428FFC_mC *local_4i;
+    RenderState *summary;
+    int weapon;
+    PartyMemberStats *stats;
+    int model;
 
-    local_4i = 0;
-    func_00429982(arg0, 2, arg2, arg3);
-    func_005E176E(arg3);
-    if (arg2->f28 || !arg2->f2C) {
-        local_4i = func_005E02E0(arg2, arg3, arg4);
+    model = 0;
+    SetModelLoadKind(writesFiles, 2, options, loadOptions);
+    SetActorLoadFlags(loadOptions);
+    if (options->writeConverted || !options->useConverted) {
+        model = LoadPlayerDatFile(options, loadOptions, fileName);
     }
-    if (arg2->f2C) {
-        local_8e = func_006C1B4E(arg1);
-        if (local_8e) {
-            local_Cd = local_8e->f411 & 0xf;
+    if (options->useConverted) {
+        stats = GetMemberBattleRecord(memberNumber);
+        if (stats) {
+            weapon = stats->weaponModel & 0xf;
         } else {
-            local_Cd = 0;
+            weapon = 0;
         }
-        local_10i = func_005E0F30(0, (S_0067D642_8 *)((int)arg3 + 64), arg4);
-        if (local_10i) {
-            func_005E0170((int *)local_4i);
-            local_4i = func_005E140A(0, local_Cd, local_10i, arg2, arg3, arg4);
-            func_005E0E5D(0, local_10i);
+        summary = LoadModelSummary(0, (GraphicsLoadOptions *)((int)loadOptions + 64), (MemoryBlock *)fileName);
+        if (summary) {
+            FreeBattleModel((int *)model);
+            model = BuildModelFromSummary(0, weapon, summary, options, loadOptions, (MemoryBlock *)fileName);
+            FreeModelSummary(0, summary);
         }
     }
-    return local_4i;
+    return model;
 }
 
-/* @draft 0x005E1B36 ff7 func_005E1B36 */
-S_00428FFC_mC *func_005E1B36(int arg0, S_00428FFC_mC *arg1, S_005DFD30_8 *arg2, S_00673C7E_8 *arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Builds a battle stage out of its converted files.
+ * HOW: Loads the header data and one polygon file for each part, with the number of parts and
+ *      textures from the summary.
+ * Entry: a value that is not read, the number of the stage, the options for the model, the
+ *        options for the driver, the name of the stage file.
+ * Exit: the stage, or 0. Without a summary the result is not set. */
+/* @implements 0x005E1B36 ff7 BuildStageFromSummary */
+void *BuildStageFromSummary(int unusedValue, int stageNumber, ModelLoadOptions *options, GraphicsLoadOptions *loadOptions, MemoryBlock *fileName)
 {
-    S_00428FFC_mC *local_1A8c;
-    S_00428FFC_mC *local_1A4b;
-    int local_1A0p[50];
-    int local_D8j;
-    S_00428FFC_mC *local_D4;
-    int local_D0g;
-    int local_CCh[51];
+    void *partPolygons;
+    RenderState *summary;
+    int path[50];
+    int thePart;
+    void *stage;
+    int size;
+    int thisOldFolder[51];
 
-    func_005DFD78((int *)(int)local_CCh);
-    local_1A4b = func_005E0F30(0, (S_0067D642_8 *)((int)arg3 + 64), arg4);
-    if (local_1A4b) {
-        local_D4 = func_0065FA29(1, 12, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 0x478);
-        if (local_D4 && (*(int *)local_D4 = (int)arg1, func_005E13B9(arg4, (int)local_1A0p), *(int *)((char *)local_D4 + 4) = (int)func_0067DF6E((S_0067D642_8 *)((int)arg3 + 64), (int *)(int)&local_D0g, (S_00428FFC_mC *)(int)local_1A0p), (*(int *)((char *)local_D4 + 8) = (int)func_006742EC((S_00428FFC_mC *)*(int *)((char *)local_1A4b + 20), func_00675C8B())) != 0)) {
-            for (local_D8j = 0; local_D8j < *(int *)((char *)local_1A4b + 20); local_D8j++) {
-                func_005E7271(local_D8j, arg4, (int)local_1A0p);
-                local_1A8c = func_00698728((S_0067D642_8 *)((int)arg3 + 64), 0, (S_00428FFC_mC *)(int)local_1A0p);
-                if (local_1A8c) {
-                    *(int *)((char *)*(int *)((char *)*(int *)((char *)local_D4 + 8) + 4) + local_D8j * 4) = (int)func_005E74BD(arg2, (S_00428FFC_mC *)*(int *)((char *)local_1A4b + 24), arg4, local_1A8c, 0, arg3, 0, func_00675C8B());
+    EnterBattleDataDir(thisOldFolder);
+    summary = LoadModelSummary(0, (GraphicsLoadOptions *)((int)loadOptions + 64), fileName);
+    if (summary) {
+        stage = AllocateClearedMemory(1, 12, "C:\\FF7\\src\\battle\\battle3d\\char.cpp", 0x478);
+        if (stage && (*(int *)stage = stageNumber, MakeModelHeaderFileName((int)fileName, (int)path), *(int *)((char *)stage + 4) = (int)LoadWholeFileWithSettings((GraphicsLoadOptions *)((int)loadOptions + 64), &size, path), (*(int *)((char *)stage + 8) = CreateModelList(*(int *)((char *)summary + 20), GetGraphicsState())) != 0)) {
+            for (thePart = 0; thePart < *(int *)((char *)summary + 20); thePart++) {
+                MakeModelPolygonFileName(thePart, (int)fileName, (int)path);
+                partPolygons = LoadPolygonFile((GraphicsLoadOptions *)((int)loadOptions + 64), 0, path);
+                if (partPolygons) {
+                    *(int *)((char *)*(int *)((char *)*(int *)((char *)stage + 8) + 4) + thePart * 4) = BuildModelFromPolygons(options, *(int *)((char *)summary + 24), (int)fileName, partPolygons, 0, loadOptions, 0, GetGraphicsState());
                 }
             }
         }
-        func_005E0E5D(!arg2->f2C, local_1A4b);
+        FreeModelSummary(!options->useConverted, summary);
     }
-    func_005DFDC1((int *)(int)local_CCh);
-    return local_D4;
+    LeaveBattleDataDir(thisOldFolder);
+    return stage;
 }
 
-/* @draft 0x005E1D03 ff7 func_005E1D03 */
-void func_005E1D03(void)
+/* WHAT IT DOES: Tool of the makers that writes the models of the enemies out as converted
+ *      files.
+ * HOW: Loads each enemy with writing switched on and frees it again. The loop would run over
+ *      all 370 enemies, but is set to enemy 243 alone. For enemies 13, 15, 138, 217 and 243
+ *      each texture takes the whole picture.
+ * Entry: nothing.
+ * Exit: the files are written; each number goes to the log. */
+/* @implements 0x005E1D03 ff7 ConvertEnemyFiles */
+void ConvertEnemyFiles(void)
 {
-    S_00428FFC_mC *local_264l;
-    int local_260k[50];
-    int local_198g;
-    S_00673C7E_8 *local_194f;
-    int local_190g;
-    int local_18C[17];
-    int local_148d;
-    int local_144a[51];
-    S_005DFD30_8 *local_78j;
-    int local_74l[29];
+    int oneModel;
+    int oneLogText[50];
+    int enemy;
+    GraphicsLoadOptions *graphicsOptions;
+    int endEnemy;
+    int optionBlockKept[17];
+    int firstEnemy;
+    int folder[51];
+    ModelLoadOptions *choice;
+    int loadOptionRoom[29];
 
-    func_005DFD78((int *)(int)local_144a);
-    local_78j = (S_005DFD30_8 *)(int)local_18C;
-    local_194f = (S_00673C7E_8 *)(int)local_74l;
-    func_005DFD30(local_78j);
-    func_00673C7E(local_194f);
-    local_148d = 0;
-    local_190g = 370;
+    EnterBattleDataDir(folder);
+    choice = (ModelLoadOptions *)optionBlockKept;
+    graphicsOptions = (GraphicsLoadOptions *)loadOptionRoom;
+    InitModelOptions(choice);
+    InitLoadOptions(graphicsOptions);
+    firstEnemy = 0;
+    endEnemy = 370;
     if (1) {
-        local_148d = 243;
-        local_190g = 244;
+        firstEnemy = 243;
+        endEnemy = 244;
     }
-    for (local_198g = local_148d; local_198g < local_190g; local_198g++) {
-        sprintf((int)local_260k, (int)"CONVERTING ENEMY %d \n", local_198g);
-        func_006648F0((char *)(int)local_260k);
-        if (local_198g == 13 || (local_198g == 15 || (local_198g == 138 || (local_198g == 217 || local_198g == 243)))) {
-            local_78j->f3C = 1;
+    for (enemy = firstEnemy; enemy < endEnemy; enemy++) {
+        sprintf((int)oneLogText, (int)"CONVERTING ENEMY %d \n", enemy);
+        LogText((char *)oneLogText);
+        if (enemy == 13 || (enemy == 15 || (enemy == 138 || (enemy == 217 || enemy == 243)))) {
+            choice->wholePicture = 1;
         }
-        local_264l = func_005E17D8(1, local_198g, local_78j, local_194f);
-        local_78j->f3C = 0;
-        func_005E0170((int *)local_264l);
+        oneModel = LoadEnemyModel(1, enemy, choice, graphicsOptions);
+        choice->wholePicture = 0;
+        FreeBattleModel((int *)oneModel);
     }
-    func_005DFDC1((int *)(int)local_144a);
+    LeaveBattleDataDir(folder);
 }
 
-/* @draft 0x005E1E65 ff7 func_005E1E65 */
-void func_005E1E65(void)
+/* WHAT IT DOES: Tool of the makers that writes the models of the party out as converted files.
+ *      Nothing calls it.
+ * HOW: Loads and frees the frog without weapons, the seventeen models of the characters and the
+ *      four forms of Vincent with few animations, all with writing switched on.
+ * Entry: nothing.
+ * Exit: the files are written; each name goes to the log. */
+/* @implements 0x005E1E65 ff7 ConvertPlayerFiles */
+void ConvertPlayerFiles(void)
 {
-    int local_260m;
-    S_00673C7E_8 *local_25Cn;
-    int local_258h[17];
-    S_00428FFC_mC *local_214h;
-    int local_210e[50];
-    int local_148c[51];
-    S_005DFD30_8 *local_7Cp;
-    int local_78j[29];
-    S_00428FFC_mC *local_4i;
+    int index;
+    GraphicsLoadOptions *loadOptions;
+    int optionBlock[17];
+    int model;
+    int logTextBuffer[50];
+    int thisOldFolder[51];
+    ModelLoadOptions *options;
+    int loadOptionBlockKept[29];
+    int fileName;
 
-    func_005DFD78((int *)(int)local_148c);
-    local_7Cp = (S_005DFD30_8 *)(int)local_258h;
-    local_25Cn = (S_00673C7E_8 *)(int)local_78j;
-    func_005DFD30(local_7Cp);
-    func_00673C7E(local_25Cn);
-    local_7Cp->f10 = 1;
-    local_7Cp->f14 = 0;
-    local_4i = (S_00428FFC_mC *)"FROG.DAT";
-    sprintf((int)local_210e, (int)"CONVERTING PLAYER %s \n", (int)local_4i);
-    func_006648F0((char *)(int)local_210e);
-    local_214h = func_005E1A42(1, 0, local_7Cp, local_25Cn, local_4i);
-    func_005E0170((int *)local_214h);
-    local_7Cp->f10 = 0;
-    local_7Cp->f14 = 0;
-    for (local_260m = 0; local_260m < 17; local_260m++) {
-        local_4i = (S_00428FFC_mC *)D_007B87B8[local_260m];
-        sprintf((int)local_210e, (int)"CONVERTING PLAYER %s \n", (int)local_4i);
-        func_006648F0((char *)(int)local_210e);
-        local_214h = func_005E1A42(1, 0, local_7Cp, local_25Cn, local_4i);
-        func_005E0170((int *)local_214h);
+    EnterBattleDataDir(thisOldFolder);
+    options = (ModelLoadOptions *)optionBlock;
+    loadOptions = (GraphicsLoadOptions *)loadOptionBlockKept;
+    InitModelOptions(options);
+    InitLoadOptions(loadOptions);
+    options->withoutWeapon = 1;
+    options->fewAnimations = 0;
+    fileName = (int)"FROG.DAT";
+    sprintf((int)logTextBuffer, (int)"CONVERTING PLAYER %s \n", fileName);
+    LogText((char *)logTextBuffer);
+    model = LoadPlayerModel(1, 0, options, loadOptions, fileName);
+    FreeBattleModel((int *)model);
+    options->withoutWeapon = 0;
+    options->fewAnimations = 0;
+    for (index = 0; index < 17; index++) {
+        fileName = playerModelFiles[index];
+        sprintf((int)logTextBuffer, (int)"CONVERTING PLAYER %s \n", fileName);
+        LogText((char *)logTextBuffer);
+        model = LoadPlayerModel(1, 0, options, loadOptions, fileName);
+        FreeBattleModel((int *)model);
     }
-    local_7Cp->f10 = 0;
-    local_7Cp->f14 = 1;
-    for (local_260m = 0; local_260m < 4; local_260m++) {
-        local_4i = (S_00428FFC_mC *)D_007B7098[local_260m];
-        sprintf((int)local_210e, (int)"CONVERTING PLAYER %s \n", (int)local_4i);
-        func_006648F0((char *)(int)local_210e);
-        local_214h = func_005E1A42(1, 0, local_7Cp, local_25Cn, local_4i);
-        func_005E0170((int *)local_214h);
+    options->withoutWeapon = 0;
+    options->fewAnimations = 1;
+    for (index = 0; index < 4; index++) {
+        fileName = vincentModelFiles[index];
+        sprintf((int)logTextBuffer, (int)"CONVERTING PLAYER %s \n", fileName);
+        LogText((char *)logTextBuffer);
+        model = LoadPlayerModel(1, 0, options, loadOptions, fileName);
+        FreeBattleModel((int *)model);
     }
-    func_005DFDC1((int *)(int)local_148c);
+    LeaveBattleDataDir(thisOldFolder);
 }
 
-/* @draft 0x005E2077 ff7 func_005E2077 */
-void func_005E2077(void)
+/* WHAT IT DOES: Tool of the makers that writes all battle stages out as converted files.
+ *      Nothing calls it.
+ * HOW: Remembers the number of the present stage, loads and frees the 90 stages with writing
+ *      switched on and loads the old stage again.
+ * Entry: nothing.
+ * Exit: the files are written; the present stage is back. */
+/* @implements 0x005E2077 ff7 ConvertStageFiles */
+void ConvertStageFiles(void)
 {
-    int local_D4p[50];
-    S_00428FFC_mC *local_Cd;
-    S_00428FFC_mC *local_8e;
-    S_00428FFC_mC *local_4i;
+    int message[50];
+    BattleResources *battle;
+    int number;
+    int presentStage;
 
-    local_Cd = D_0099F688;
-    if (local_Cd) {
-        local_4i = (S_00428FFC_mC *)*(int *)*(int *)local_Cd;
-        func_005E2E70((S_00428FFC_mC *)*(int *)local_Cd);
-        local_Cd->f00 = 0.0f;
-        for (local_8e = 0; (int)local_8e < 90; (*(int *)&local_8e)++) {
-            sprintf((int)local_D4p, (int)"CONVERTING STAGE %d \n", (int)local_8e);
-            func_006648F0((char *)(int)local_D4p);
-            func_00428D67(1, local_8e, (int *)local_Cd);
-            func_005E2E70((S_00428FFC_mC *)*(int *)local_Cd);
-            local_Cd->f00 = 0.0f;
+    battle = battleResources;
+    if (battle) {
+        presentStage = *(int *)*(int *)battle;
+        FreeBattleStage(*(int *)battle);
+        *(float *)&battle->stageOrState = 0.0f;
+        for (number = 0; number < 90; (*(&number))++) {
+            sprintf((int)message, (int)"CONVERTING STAGE %d \n", number);
+            LogText((char *)message);
+            LoadBattleStage(1, number, (int *)battle);
+            FreeBattleStage(*(int *)battle);
+            *(float *)&battle->stageOrState = 0.0f;
         }
-        func_00428D67(0, local_4i, (int *)local_Cd);
+        LoadBattleStage(0, presentStage, (int *)battle);
     }
 }
 
-/* @draft 0x005E2133 ff7 func_005E2133 */
-void func_005E2133(void)
+/* WHAT IT DOES: Does nothing and is called by nobody.
+ * HOW: The body is empty; it stands between the tools that convert the battle files.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005E2133 ff7 SkipBattleConversion */
+void SkipBattleConversion(void)
 {
 }
 
-/* @draft 0x005E2138 ff7 func_005E2138 */
-void func_005E2138(void)
+/* WHAT IT DOES: Tool of the makers that converts the enemies and gives all converted files
+ *      their short names. Nothing calls it.
+ * HOW: Runs the conversion of the enemies and then the renaming.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005E2138 ff7 ConvertBattleFiles */
+void ConvertBattleFiles(void)
 {
-    func_005E1D03();
-    func_005E2147();
+    ConvertEnemyFiles();
+    RenameBattleFiles();
 }
 
-/* @draft 0x005E2147 ff7 func_005E2147 */
-void func_005E2147(void)
+/* WHAT IT DOES: Tool of the makers that gives all converted files of the battle folder their
+ *      short names.
+ * HOW: Takes the six kinds of files one after the other: summaries, header data, textures,
+ *      polygons, weapons and animations.
+ * Entry: nothing.
+ * Exit: the files have new names. */
+/* @implements 0x005E2147 ff7 RenameBattleFiles */
+void RenameBattleFiles(void)
 {
-    int local_198h;
-    int local_194b[50];
-    int local_CCh[51];
+    int pattern;
+    int message[50];
+    int savedFolder[51];
 
-    func_005DFD78((int *)(int)local_CCh);
-    sprintf((int)local_194b, (int)"RENAMING BATTLE FILES \n");
-    func_006648F0((char *)(int)local_194b);
-    local_198h = (int)D_008F58D8;
-    func_005E222B(local_198h);
-    local_198h = (int)D_008F58DC;
-    func_005E222B(local_198h);
-    local_198h = (int)D_008F58E0;
-    func_005E222B(local_198h);
-    local_198h = (int)D_008F58E8;
-    func_005E222B(local_198h);
-    local_198h = (int)D_008F58F0;
-    func_005E222B(local_198h);
-    local_198h = (int)D_008F58F8;
-    func_005E222B(local_198h);
-    func_005DFDC1((int *)(int)local_CCh);
+    EnterBattleDataDir(savedFolder);
+    sprintf((int)message, (int)"RENAMING BATTLE FILES \n");
+    LogText((char *)message);
+    pattern = (int)summaryFilePattern;
+    RenameBattleFilesLike(pattern);
+    pattern = (int)modelHeaderFilePattern;
+    RenameBattleFilesLike(pattern);
+    pattern = (int)modelTextureFilePattern;
+    RenameBattleFilesLike(pattern);
+    pattern = (int)modelPolygonFilePattern;
+    RenameBattleFilesLike(pattern);
+    pattern = (int)modelWeaponFilePattern;
+    RenameBattleFilesLike(pattern);
+    pattern = (int)modelAnimationFilePattern;
+    RenameBattleFilesLike(pattern);
+    LeaveBattleDataDir(savedFolder);
 }
 
-/* @draft 0x005E222B ff7 func_005E222B */
-void func_005E222B(int arg0)
+/* WHAT IT DOES: Gives all files that match a pattern their short names.
+ * HOW: Lists the files, works out the short name of each and renames it. The log gets a line
+ *      for every file and one more for an error.
+ * Entry: the pattern.
+ * Exit: the files have new names. */
+/* @implements 0x005E222B ff7 RenameBattleFilesLike */
+void RenameBattleFilesLike(int pattern)
 {
-    int local_198j;
-    S_00428FFC_mC *local_194g;
-    int local_190c[50];
-    int local_C8d[50];
+    int index;
+    void *directoryPointer;
+    int shortName[50];
+    int logText[50];
 
-    local_194g = func_0068E2DC(0, (char *)arg0);
-    if (local_194g) {
-        for (local_198j = 0; local_198j < *(int *)local_194g; local_198j++) {
-            func_005E2878(*(int *)((char *)local_194g + 4) + local_198j * 32, (int)local_190c);
-            sprintf((int)local_C8d, (int)"RENAMING %s TO %s \n", *(int *)((char *)local_194g + 4) + local_198j * 32, (int)local_190c);
-            func_006648F0((char *)(int)local_C8d);
-            if (rename(*(int *)((char *)local_194g + 4) + local_198j * 32, (int)local_190c)) {
-                sprintf((int)local_C8d, (int)"ERROR: RENAMING %s TO %s \n", *(int *)((char *)local_194g + 4) + local_198j * 32, (int)local_190c);
-                func_006648F0((char *)(int)local_C8d);
+    directoryPointer = ListDirectory(0, (char *)pattern);
+    if (directoryPointer) {
+        for (index = 0; index < *(int *)directoryPointer; index++) {
+            GetRenamedBattleFile(*(int *)((char *)directoryPointer + 4) + index * 32, (int)shortName);
+            sprintf((int)logText, (int)"RENAMING %s TO %s \n", *(int *)((char *)directoryPointer + 4) + index * 32, (int)shortName);
+            LogText((char *)logText);
+            if (rename(*(int *)((char *)directoryPointer + 4) + index * 32, (int)shortName)) {
+                sprintf((int)logText, (int)"ERROR: RENAMING %s TO %s \n", *(int *)((char *)directoryPointer + 4) + index * 32, (int)shortName);
+                LogText((char *)logText);
             }
         }
-        func_0068E0AA(local_194g);
+        FreeDirectoryList(directoryPointer);
     }
 }
 
-/* @draft 0x005E2366 ff7 func_005E2366 */
-void func_005E2366(int arg0, S_005E2366_C *arg1)
+/* WHAT IT DOES: Gives each entry of the table of file names its first running number.
+ * HOW: The first entry gets 0, every other one the number behind the last file of the entry
+ *      before it.
+ * Entry: the number of entries, the table.
+ * Exit: the first numbers are set. */
+/* @implements 0x005E2366 ff7 NumberBattleFileNames */
+void NumberBattleFileNames(int entryCount, BattleFileNameEntry *entries)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < arg0; local_4i++) {
-        if (!local_4i) {
-            arg1[local_4i].f04 = 0;
+    for (index = 0; index < entryCount; index++) {
+        if (!index) {
+            entries[index].firstNumber = 0;
         } else {
-            arg1[local_4i].f04 = arg1[local_4i - 1].f04 + arg1[local_4i - 1].f10;
+            entries[index].firstNumber = entries[index - 1].firstNumber + entries[index - 1].fileCount;
         }
     }
 }
@@ -898,16 +1077,18 @@ struct FileNameEntry {
     /* 0x14 */ int match_whole;
 };
 
-/* WHAT IT DOES: Turns the name of a battle file into the short name of four letters and a terminator.
- * HOW: Finds the entry of the table whose name starts with the same four bytes, comparing the whole name
- *      without its extension where the entry asks for it. The digits of the name are added to the first
- *      number of the entry. The letters behind the dot give a second number, for T, P and W together with
- *      two digits. Both numbers are written as two letters each, in base 26. An extension that is not known
- *      is reported. The running numbers of the table are filled in the first time.
- * Entry: the number of entries, the table, the name, the buffer for the result. Exit: the buffer is
- *      written, or left alone when no entry fits. */
-/* @implements 0x005E23D0 ff7 func_005E23D0 */
-void func_005E23D0(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Turns the name of a battle file into the short name of four letters and a
+ *      terminator.
+ * HOW: Finds the entry of the table whose name starts with the same four bytes, comparing the
+ *      whole name without its extension where the entry asks for it. The digits of the name are
+ *      added to the first number of the entry. The letters behind the dot give a second number,
+ *      for T, P and W together with two digits. Both numbers are written as two letters each,
+ *      in base 26. An extension that is not known is reported. The running numbers of the table
+ *      are filled in the first time.
+ * Entry: the number of entries, the table, the name, the buffer for the result.
+ * Exit: the buffer is written, or left alone when no entry fits. */
+/* @implements 0x005E23D0 ff7 MakeShortBattleFileName */
+void MakeShortBattleFileName(int entryCount, int entry, int fileName, int shortName)
 {
     char path[200];
     int matched;
@@ -920,15 +1101,15 @@ void func_005E23D0(int arg0, int arg1, int arg2, int arg3)
     int len;
     int pos;
 
-    if (!((FileNameEntry *)arg1)[1].first_index) {
-        func_005E2366(arg0, (S_005E2366_C *)arg1);
+    if (!((FileNameEntry *)entry)[1].first_index) {
+        NumberBattleFileNames(entryCount, (BattleFileNameEntry *)entry);
     }
     matched = 0;
-    for (count = 0; count < arg0; count++) {
-        if (*(int *)((FileNameEntry *)arg1)->prefix == *(int *)arg2) {
-            if (((FileNameEntry *)arg1)->match_whole) {
-                func_0067E201((S_00428FFC_mC *)arg2, (s8 *)path);
-                if (!strcmp(((FileNameEntry *)arg1)->prefix, path)) {
+    for (count = 0; count < entryCount; count++) {
+        if (*(int *)((FileNameEntry *)entry)->prefix == *(int *)fileName) {
+            if (((FileNameEntry *)entry)->match_whole) {
+                RemoveFileExtension((void *)fileName, (s8 *)path);
+                if (!strcmp(((FileNameEntry *)entry)->prefix, (const char *)path)) {
                     matched = 1;
                     break;
                 }
@@ -937,14 +1118,14 @@ void func_005E23D0(int arg0, int arg1, int arg2, int arg3)
                 break;
             }
         }
-        arg1 += sizeof(FileNameEntry);
+        entry += sizeof(FileNameEntry);
     }
     if (matched) {
-        entry_index = ((FileNameEntry *)arg1)->first_index;
-        if (((FileNameEntry *)arg1)->digit_count > 0) {
+        entry_index = ((FileNameEntry *)entry)->first_index;
+        if (((FileNameEntry *)entry)->digit_count > 0) {
             number = 0;
-            for (count = 0; count < ((FileNameEntry *)arg1)->digit_count; count++) {
-                figure = ((char *)arg2)[((FileNameEntry *)arg1)->digit_pos + ((FileNameEntry *)arg1)->digit_count - (count + 1)] - '0';
+            for (count = 0; count < ((FileNameEntry *)entry)->digit_count; count++) {
+                figure = ((char *)fileName)[((FileNameEntry *)entry)->digit_pos + ((FileNameEntry *)entry)->digit_count - (count + 1)] - '0';
                 if (!count) {
                     number = figure;
                     place = 10;
@@ -957,15 +1138,15 @@ void func_005E23D0(int arg0, int arg1, int arg2, int arg3)
         }
         extension = 0;
         pos = 0;
-        len = strlen((char *)arg2);
+        len = strlen((const char *)fileName);
         if (len > 0) {
             for (pos = len - 1; pos >= 0; pos--) {
-                if (((char *)arg2)[pos] == '.') {
+                if (((char *)fileName)[pos] == '.') {
                     break;
                 }
             }
         }
-        switch (((char *)arg2)[pos + 1]) {
+        switch (((char *)fileName)[pos + 1]) {
         case 'D':
             extension = 0;
             break;
@@ -974,71 +1155,89 @@ void func_005E23D0(int arg0, int arg1, int arg2, int arg3)
             break;
         case 'T':
             extension = 2;
-            extension += (((char *)arg2)[pos + 2] - '0') * 10;
-            extension += ((char *)arg2)[pos + 3] - '0';
+            extension += (((char *)fileName)[pos + 2] - '0') * 10;
+            extension += ((char *)fileName)[pos + 3] - '0';
             break;
         case 'P':
             extension = 12;
-            extension += (((char *)arg2)[pos + 2] - '0') * 10;
-            extension += ((char *)arg2)[pos + 3] - '0';
+            extension += (((char *)fileName)[pos + 2] - '0') * 10;
+            extension += ((char *)fileName)[pos + 3] - '0';
             break;
         case 'W':
             extension = 62;
-            extension += (((char *)arg2)[pos + 2] - '0') * 10;
-            extension += ((char *)arg2)[pos + 3] - '0';
+            extension += (((char *)fileName)[pos + 2] - '0') * 10;
+            extension += ((char *)fileName)[pos + 3] - '0';
             break;
         case 'A':
             extension = 78;
             break;
         default:
-            sprintf(path, "ERROR: EXTENSION NOT SUPPORTED %s \n", arg2);
-            func_006648F0(path);
+            sprintf(path, (int)"ERROR: EXTENSION NOT SUPPORTED %s \n", fileName);
+            LogText(path);
         }
-        ((char *)arg3)[0] = entry_index / 26 + 'A';
-        ((char *)arg3)[1] = entry_index % 26 + 'A';
-        ((char *)arg3)[2] = extension / 26 + 'A';
-        ((char *)arg3)[3] = extension % 26 + 'A';
-        ((char *)arg3)[4] = 0;
+        ((char *)shortName)[0] = entry_index / 26 + 'A';
+        ((char *)shortName)[1] = entry_index % 26 + 'A';
+        ((char *)shortName)[2] = extension / 26 + 'A';
+        ((char *)shortName)[3] = extension % 26 + 'A';
+        ((char *)shortName)[4] = 0;
     }
 }
 
 #pragma function(strcmp, strlen)
 
-/* @draft 0x005E2878 ff7 func_005E2878 */
-void func_005E2878(int arg0, int arg1)
+/* WHAT IT DOES: Gives the short name that a converted file is to get.
+ * HOW: Hands both on to the routine that knows the table.
+ * Entry: the long name, the place for the short name.
+ * Exit: the short name is written. */
+/* @implements 0x005E2878 ff7 GetRenamedBattleFile */
+void GetRenamedBattleFile(int fileName, int shortName)
 {
-    func_005E288D(arg0, arg1);
+    ShortenBattleFileName(fileName, shortName);
 }
 
-/* @draft 0x005E288D ff7 func_005E288D */
-void func_005E288D(int arg0, int arg1)
+/* WHAT IT DOES: Works out the short name of a battle file from the table of enemies, stages and
+ *      characters.
+ * HOW: Uses the table with its 23 entries.
+ * Entry: the long name, the place for the short name.
+ * Exit: the short name is written, or left alone when the name is not in the table. */
+/* @implements 0x005E288D ff7 ShortenBattleFileName */
+void ShortenBattleFileName(int fileName, int shortName)
 {
-    func_005E23D0(23, (int)D_008F52F0, arg0, arg1);
+    MakeShortBattleFileName(23, (int)battleFileNameTable, fileName, shortName);
 }
 
-/* @draft 0x005E28A9 ff7 func_005E28A9 */
-void func_005E28A9(void)
+/* WHAT IT DOES: Does nothing and is called by nobody.
+ * HOW: The body is empty; it stands beside the test of the short names.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005E28A9 ff7 SkipShortNameCheck */
+void SkipShortNameCheck(void)
 {
 }
 
-/* @draft 0x005E28AE ff7 func_005E28AE */
-void func_005E28AE(void)
+/* WHAT IT DOES: Test routine that works out the short names of seven files. Nothing calls it.
+ * HOW: Takes stages, enemies, Tifa and two of Barret's models as examples and does nothing with
+ *      the results.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005E28AE ff7 TestShortBattleFileNames */
+void TestShortBattleFileNames(void)
 {
-    int local_CCp[50];
-    int local_4i;
+    int shortName[50];
+    int fileName;
 
-    local_4i = (int)"STAGE00.D";
-    func_005E288D(local_4i, (int)local_CCp);
-    local_4i = (int)"STAGE01.B";
-    func_005E288D(local_4i, (int)local_CCp);
-    local_4i = (int)"ENEMY000.D";
-    func_005E288D(local_4i, (int)local_CCp);
-    local_4i = (int)"ENEMY001.B";
-    func_005E288D(local_4i, (int)local_CCp);
-    local_4i = (int)"TIFA.B";
-    func_005E288D(local_4i, (int)local_CCp);
-    local_4i = (int)"BARRETT2.T00";
-    func_005E288D(local_4i, (int)local_CCp);
-    local_4i = (int)"BARRETT3.T01";
-    func_005E288D(local_4i, (int)local_CCp);
+    fileName = (int)"STAGE00.D";
+    ShortenBattleFileName(fileName, (int)shortName);
+    fileName = (int)"STAGE01.B";
+    ShortenBattleFileName(fileName, (int)shortName);
+    fileName = (int)"ENEMY000.D";
+    ShortenBattleFileName(fileName, (int)shortName);
+    fileName = (int)"ENEMY001.B";
+    ShortenBattleFileName(fileName, (int)shortName);
+    fileName = (int)"TIFA.B";
+    ShortenBattleFileName(fileName, (int)shortName);
+    fileName = (int)"BARRETT2.T00";
+    ShortenBattleFileName(fileName, (int)shortName);
+    fileName = (int)"BARRETT3.T01";
+    ShortenBattleFileName(fileName, (int)shortName);
 }

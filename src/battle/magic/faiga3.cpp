@@ -1,540 +1,626 @@
 #include "game.h"
 
-/* @draft 0x0056D7F0 ff7 func_0056D7F0 */
-void func_0056D7F0(void)
+/* WHAT IT DOES: Loads the pictures and models for the spell Fire3 on many targets.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for one picture twice and two models of lights from the folder magic/faiga3 with keep
+ *      kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x0056D7F0 ff7 LoadFire3AllEffect */
+void LoadFire3AllEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B960F4) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_008A0450;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("magic/faiga3", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B960F4, local_18e);
+    if (battleResources && !fire3AllSet) {
+        myDrawingCount = 4;
+        drawings = fire3AllFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("magic/faiga3", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&fire3AllSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0056D880 ff7 func_0056D880 */
-void func_0056D880(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Fire3 on many targets.
+ * HOW: Loads the set if needed and starts the effect.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x0056D880 ff7 StartFire3AllEffect */
+void StartFire3AllEffect(int targets, int user)
 {
-    func_0056D7F0();
-    func_0056D89A(arg0, arg1);
+    LoadFire3AllEffect();
+    StartFire3AllOnTargets(targets, user);
 }
 
-/* @draft 0x0056D89A ff7 func_0056D89A */
-void func_0056D89A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Fire3 on many targets with its sound.
+ * HOW: Starts the task that gives the effects their packet buffer and the task that sets the
+ *      stage, and keeps the targets.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing; the targets are kept. */
+/* @implements 0x0056D89A ff7 StartFire3AllOnTargets */
+void StartFire3AllOnTargets(int targets, int user)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_0056D8EE);
-    D_00B960F0 = arg0;
-    func_005BFF63(32, func_005C00A2(arg0), 169);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)PlaceFire3All);
+    fire3AllTargets = targets;
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 169);
 }
 
-/* @draft 0x0056D8EE ff7 func_0056D8EE */
-void func_0056D8EE(void)
+/* WHAT IT DOES: Works out the place of Fire3 on many targets and starts its three parts: the
+ *      flash, the blast and the flickering lights.
+ * HOW: Counts the targets, but then sets the count to 2, so that the way for one target is
+ *      never taken: the place is always the middle of the targets, 1792 above the ground, and
+ *      the radius 1536. The task that does this lives for one frame only.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0056D8EE ff7 PlaceFire3All */
+void PlaceFire3All(void)
 {
-    S_0056D8EE_m1C *local_1Ck;
-    S_0056D8EE_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    ShownEffectTask *effect;
+    ShownEffectTask *part;
+    int onlyTarget;
+    int targetCount;
+    int theScaledRadius;
+    int theI;
+    int size;
 
-    local_8g = 0;
-    for (local_10c = 0; local_8g < 10; local_8g++) {
-        if (D_00B960F0 & 1 << local_8g) {
-            local_10c++;
-            if (local_10c == 1) {
-                local_14d = local_8g;
+    theI = 0;
+    for (targetCount = 0; theI < 10; theI++) {
+        if (fire3AllTargets & 1 << theI) {
+            targetCount++;
+            if (targetCount == 1) {
+                onlyTarget = theI;
             }
         }
     }
-    local_1Ck = (S_0056D8EE_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ck->f00 = 0xffff;
-    local_1Ck = (S_0056D8EE_m1C *)(func_005BEBC0((int)func_0056E78E) * 32 + (int)&D_00BECDC8[0].f00);
-    local_10c = 2;
-    if (local_10c == 1) {
-        func_005D2D70(local_14d, D_00BD2828[local_14d].f2B, (P_00BADF18 *)((int)local_1Ck + 4));
-        local_4i = D_00BD2828[local_14d].f12 + 256;
-        if (local_4i > 0x76c) {
-            local_4i = 0x76c;
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    effect->state = 0xffff;
+    effect = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFire3AllFlash)];
+    targetCount = 2;
+    if (targetCount == 1) {
+        GetActorBonePosition(onlyTarget, battleActorStates[onlyTarget].centerPart, (PointWork *)((int)effect + 4));
+        size = battleActorStates[onlyTarget].bodyRadius + 256;
+        if (size > 0x76c) {
+            size = 0x76c;
         }
     } else {
-        func_005BFE39(D_00B960F0, (S_005BFE39_C *)((int)local_1Ck + 4));
-        local_1Ck->f06 = 0xf900;
-        local_4i = 0x600;
+        GetTargetsCentre(fire3AllTargets, (PointWork *)((int)effect + 4));
+        effect->y = 0xf900;
+        size = 0x600;
     }
-    local_Ch = local_4i << 12;
-    local_1Ck->f12 = 0x2abd;
-    local_1Ck->f14 = local_1Ck->f12 / 8;
-    local_1Ck->f16 = local_1Ck->f12;
-    local_1Ck->f10 = local_4i >> 1;
-    local_18f = (S_0056D8EE_m18 *)(func_005BEBC0((int)func_0056DAC2) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-    local_18f->f12 = local_4i;
-    local_18f = (S_0056D8EE_m18 *)(func_005BEBC0((int)func_0056E98D) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-    local_18f->f12 = local_4i;
-    local_18f->f14 = 0;
-    local_18f->f16 = 128;
+    theScaledRadius = size << 12;
+    effect->valueB = 0x2abd;
+    effect->valueC = effect->valueB / 8;
+    effect->stepC = effect->valueB;
+    effect->stepZ = size >> 1;
+    part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunFire3AllBlast)];
+    *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)effect + 4);
+    part->valueB = size;
+    part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunFire3AllLights)];
+    *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)effect + 4);
+    part->valueB = size;
+    part->valueC = 0;
+    part->stepC = 128;
 }
 
-/* @draft 0x0056DAC2 ff7 func_0056DAC2 */
-void func_0056DAC2(void)
+/* WHAT IT DOES: Starts the blast of Fire3 on many targets, colours the stage and shows the
+ *      hits.
+ * HOW: The ball of the blast and the ring of light on the ground start on frame 32, from
+ *      nothing. The stage goes to a dark red in 8 frames and comes back from frame 58 on. All
+ *      targets show their hits on frame 57; the task ends on frame 66. It halts while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0056DAC2 ff7 RunFire3AllBlast */
+void RunFire3AllBlast(void)
 {
-    S_0056DAC2_m14 *local_14i;
-    S_0056DAC2_m10 *local_10d;
-    int local_Cf;
-    int local_8f;
-    s16 local_4i;
+    ShownEffectTask *task;
+    ShownEffectTask *theBlast;
+    int scaledRadius;
+    int i;
+    s16 darkness;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_14i = (S_0056DAC2_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_14i->f02 == 32) {
-            local_Cf = local_14i->f12 << 12;
-            local_10d = (S_0056DAC2_m10 *)(func_005BEBC0((int)func_0056DCA2) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10d + 4) = *(Block8 *)((char *)local_14i + 4);
-            local_10d->f12 = 0;
-            local_10d->f14 = local_Cf / 0x514 / 2;
-            local_10d = (S_0056DAC2_m10 *)(func_005BEBC0((int)func_0056E5CA) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10d + 4) = *(Block8 *)((char *)local_14i + 4);
-            local_10d->f12 = 0;
-            local_10d->f14 = local_Cf / 0x5aa / 2;
+        task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        if (task->frame == 32) {
+            scaledRadius = task->valueB << 12;
+            theBlast = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFire3AllBlast)];
+            *(Block8 *)((char *)theBlast + 4) = *(Block8 *)((char *)task + 4);
+            theBlast->valueB = 0;
+            theBlast->valueC = scaledRadius / 0x514 / 2;
+            theBlast = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFire3AllGroundLight)];
+            *(Block8 *)((char *)theBlast + 4) = *(Block8 *)((char *)task + 4);
+            theBlast->valueB = 0;
+            theBlast->valueC = scaledRadius / 0x5aa / 2;
         }
-        if (local_14i->f02 < 8) {
-            D_00BF7578 = 32;
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            local_4i = local_14i->f02 * 448;
-        } else if (local_14i->f02 >= 58) {
-            local_4i = 0xe00 - (local_14i->f02 - 58) * 597;
-            if (local_4i < 0) {
-                local_4i = 0;
+        if (task->frame < 8) {
+            stageColourRed = 32;
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            darkness = task->frame * 448;
+        } else if (task->frame >= 58) {
+            darkness = 0xe00 - (task->frame - 58) * 597;
+            if (darkness < 0) {
+                darkness = 0;
             }
         } else {
-            local_4i = 0xe00;
+            darkness = 0xe00;
         }
-        if (local_14i->f02 == 57) {
-            for (local_8f = 0; local_8f < 10; local_8f++) {
-                if (D_00B960F0 & 1 << local_8f) {
-                    func_005C00C8(local_8f);
+        if (task->frame == 57) {
+            for (i = 0; i < 10; i++) {
+                if (fire3AllTargets & 1 << i) {
+                    ShowTargetHit(i);
                 }
             }
         }
-        if (local_14i->f02 >= 66) {
-            local_4i = 0;
-            D_00BF7578 = local_4i;
-            local_14i->f00 = 0xffff;
+        if (task->frame >= 66) {
+            darkness = 0;
+            stageColourRed = darkness;
+            task->state = 0xffff;
         }
-        D_00BF757C = local_4i;
-        local_14i->f02++;
+        stageFadeLevel = darkness;
+        task->frame++;
     }
 }
 
-/* @draft 0x0056DCA2 ff7 func_0056DCA2 */
-void func_0056DCA2(void)
+/* WHAT IT DOES: Draws the ball of the blast of Fire3 on many targets.
+ * HOW: The model is drawn face by face, turned to the camera. It grows quickly at first and
+ *      slower by an eighth each frame. From frame 12 it goes to black; the task ends on frame
+ *      24.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0056DCA2 ff7 DrawFire3AllBlast */
+void DrawFire3AllBlast(void)
 {
-    int unused_48b[2];
-    S_0056DCA2_m40 *local_40;
-    S_0056DDFE_8 *local_3Cf;
-    int unused_38i[13];
-    int local_4i;
+    int notUsed[2];
+    ShownEffectTask *effect;
+    ModelDrawWork *work;
+    int unused[13];
+    int darkness;
 
-    local_40 = (S_0056DCA2_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_40 + 4), local_40->f12, 0);
-    if (local_40->f02 >= 12) {
-        local_4i = (local_40->f02 - 12) * 341;
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)effect + 4), effect->valueB, 0);
+    if (effect->frame >= 12) {
+        darkness = (effect->frame - 12) * 341;
     } else {
-        local_4i = 0;
+        darkness = 0;
     }
-    local_3Cf = (S_0056DDFE_8 *)func_00660AC0(0);
-    local_3Cf->f00 = (int *)D_0089F070;
-    local_3Cf->f04 = D_00BD27D8 + 112;
-    local_3Cf->f08 = 12;
-    local_3Cf->f0C = (S_0044246C_m50 *)func_00666D07();
-    func_00662E1F(0, 0, 0);
-    func_00666D40();
-    func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(0, D_00B960F4));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(1, D_00B960F4));
-    D_00C10118 = func_0056DDFE(local_3Cf, local_4i);
-    if (local_40->f02 >= 24) {
-        local_40->f00 = 0xffff;
+    work = (ModelDrawWork *)GetScratchpad(0);
+    work->model = (int *)fire3AllBlastModel;
+    work->orderingTable = battleOrderingTable + 112;
+    work->depthShift = 12;
+    work->packet = (int)GetPrimitiveBuffer();
+    PsxSetFarColour(0, 0, 0);
+    UpdateGteMatrices();
+    SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(0, fire3AllSet));
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(1, fire3AllSet));
+    effectPacketPointer = DrawFire3AllModel(work, darkness);
+    if (effect->frame >= 24) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_40->f12 += local_40->f14;
-        local_40->f14 -= local_40->f14 >> 3;
-        local_40->f02++;
+        effect->valueB += effect->valueC;
+        effect->valueC -= effect->valueC >> 3;
+        effect->frame++;
     }
 }
 
-/* @draft 0x0056DDFE ff7 func_0056DDFE */
-S_0044246C_m50 *func_0056DDFE(S_0056DDFE_8 *arg0, int arg1)
+/* WHAT IT DOES: Draws the four kinds of faces of the blast's model one after the other.
+ * HOW: Behind the list of corners stand the triangles with a texture, the four-cornered faces
+ *      with one, and then both kinds with colours instead of a texture.
+ * Entry: the work area, how far the colours are gone to black.
+ * Exit: the next free packet. */
+/* @implements 0x0056DDFE ff7 DrawFire3AllModel */
+PsxTexturedPacket *DrawFire3AllModel(ModelDrawWork *work, int fade)
 {
-    int local_8a;
-    int *local_4i;
+    int corners;
+    int *faces;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f10 = *local_4i & ~0xffff;
-    arg0->f28 = 0;
-    local_4i = func_0056DEAC(arg0, local_8a, local_4i, arg1);
-    local_4i = func_0056E05A(arg0, local_8a, local_4i, arg1);
-    local_4i = func_0056E246(arg0, local_8a, local_4i, arg1);
-    local_4i = func_0056E3D8(arg0, local_8a, local_4i, arg1);
-    return arg0->f0C;
+    corners = (int)work->model + 4;
+    faces = (int *)(corners + *work->model);
+    work->textureBits = *faces & ~0xffff;
+    work->lastDepth = 0;
+    faces = DrawFire3AllTexturedTriangles(work, corners, faces, fade);
+    faces = DrawFire3AllTexturedQuads(work, corners, faces, fade);
+    faces = DrawFire3AllShadedTriangles(work, corners, faces, fade);
+    faces = DrawFire3AllShadedQuads(work, corners, faces, fade);
+    return (PsxTexturedPacket *)work->packet;
 }
 
-/* @draft 0x0056DEAC ff7 func_0056DEAC */
-int *func_0056DEAC(S_0056DDFE_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Draws the triangles with a texture of the blast's model.
+ * HOW: Each has one level of light, which goes to the far colour. A face that looks away would
+ *      be left out, but the test always says that it looks at the camera.
+ * Entry: the work area, the list of corners, the list of triangles with their number first, the
+ *        fade.
+ * Exit: the place behind the triangles. */
+/* @implements 0x0056DEAC ff7 DrawFire3AllTexturedTriangles */
+int *DrawFire3AllTexturedTriangles(ModelDrawWork *work, int corners, int *triangleList, int fade)
 {
-    int local_20k;
-    int unused_1Cf;
-    int local_18g;
-    int local_14e;
-    S_0056DEAC_m10 *local_10c;
-    S_0056DEAC_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    int ownTriangleCount;
+    int ownUnused;
+    int drawnCount;
+    int index;
+    PsxFaceBytes *thePacket;
+    BlastTexturedTriangle *triangle;
+    int shift;
+    int light;
 
-    local_20k = *arg2 & 0xffff;
-    local_8g = 14 - arg0->f08;
-    local_Ch = (S_0056DEAC_mC *)((int)arg2 + 4);
-    local_10c = (S_0056DEAC_m10 *)arg0->f0C;
-    for (local_14e = 0; local_14e < local_20k; local_14e++, local_18g++, local_Ch++) {
-        *(Block8 *)((char *)arg0 + 44) = *(Block8 *)((char *)arg1 + local_Ch->f00);
-        *(Block8 *)((char *)arg0 + 52) = *(Block8 *)((char *)arg1 + local_Ch->f02);
-        *(Block8 *)((char *)arg0 + 60) = *(Block8 *)((char *)arg1 + local_Ch->f04);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 44), (P_00A488B4 *)((int)arg0 + 52), (P_00A488B4 *)((int)arg0 + 60));
-        func_006674CD();
-        local_10c->f00 = local_10c->f00 & 0xffffff | 0x7000000;
-        local_10c->f14 = local_Ch->f0C | arg0->f10;
-        local_10c->f0C = local_Ch->f08;
-        local_10c->f1C = local_Ch->f0E;
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14 > 0) {
-            func_0066752E((int *)((int)arg0 + 28));
-            local_4i = local_Ch->f06 & 0xff;
-            arg0->f24 = local_4i << 16 | local_4i * 256 | local_4i;
-            func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 36), arg3, (P_00A76A28 *)((int)local_10c + 4));
-            local_10c->f07 = 38;
-            func_00669EEE((S_00669EEE_m64 *)local_10c);
-        }
-    }
-    arg0->f0C = (S_0044246C_m50 *)local_10c;
-    return (int *)local_Ch;
-}
-
-/* @draft 0x0056E05A ff7 func_0056E05A */
-int *func_0056E05A(S_0056DDFE_8 *arg0, int arg1, int *arg2, int arg3)
-{
-    int local_20k;
-    int unused_1Cf;
-    int local_18g;
-    int local_14e;
-    S_0056E05A_m10 *local_10c;
-    S_0056E05A_mC *local_Ch;
-    int local_8g;
-    int local_4i;
-
-    local_20k = *arg2 & 0xffff;
-    local_8g = 14 - arg0->f08;
-    local_Ch = (S_0056E05A_mC *)((int)arg2 + 4);
-    local_10c = (S_0056E05A_m10 *)arg0->f0C;
-    for (local_14e = 0; local_14e < local_20k; local_14e++, local_18g++, local_Ch++) {
-        *(Block8 *)((char *)arg0 + 44) = *(Block8 *)((char *)arg1 + local_Ch->f00);
-        *(Block8 *)((char *)arg0 + 52) = *(Block8 *)((char *)arg1 + local_Ch->f02);
-        *(Block8 *)((char *)arg0 + 60) = *(Block8 *)((char *)arg1 + local_Ch->f04);
-        *(Block8 *)((char *)arg0 + 68) = *(Block8 *)((char *)arg1 + local_Ch->f06);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 44), (P_00A488B4 *)((int)arg0 + 52), (P_00A488B4 *)((int)arg0 + 60));
-        func_006674CD();
-        local_10c->f00 = local_10c->f00 & 0xffffff | 0x9000000;
-        local_10c->f14 = local_Ch->f0C | arg0->f10;
-        local_10c->f0C = local_Ch->f08;
-        local_10c->f1C = local_Ch->f0E;
-        local_10c->f24 = local_Ch->f10;
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14 > 0) {
-            func_006674EE((S_006670D7_8 *)((int)arg0 + 68));
-            func_006674FB();
-            func_0066752E((int *)((int)arg0 + 28));
-            local_4i = local_Ch->f12 & 0xff;
-            arg0->f24 = local_4i << 16 | local_4i * 256 | local_4i;
-            func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 36), arg3, (P_00A76A28 *)((int)local_10c + 4));
-            local_10c->f07 = 46;
-            func_00669EEE((S_00669EEE_m64 *)local_10c);
+    ownTriangleCount = *triangleList & 0xffff;
+    shift = 14 - work->depthShift;
+    triangle = (BlastTexturedTriangle *)((int)triangleList + 4);
+    thePacket = (PsxFaceBytes *)work->packet;
+    for (index = 0; index < ownTriangleCount; index++, drawnCount++, triangle++) {
+        *(Block8 *)((char *)work + 44) = *(Block8 *)((char *)corners + triangle->corner0);
+        *(Block8 *)((char *)work + 52) = *(Block8 *)((char *)corners + triangle->corner1);
+        *(Block8 *)((char *)work + 60) = *(Block8 *)((char *)corners + triangle->corner2);
+        GteLoadVertices((ScratchCorners *)((int)work + 44), (TracedPoint *)((int)work + 52), (TracedPoint *)((int)work + 60));
+        GteTransformTriangle();
+        thePacket->tag = thePacket->tag & 0xffffff | 0x7000000;
+        thePacket->uv1 = triangle->uv1 | work->textureBits;
+        thePacket->uv0 = triangle->uv0;
+        thePacket->uv2 = triangle->uv2;
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing > 0) {
+            GteStoreAverageDepth((int *)((int)work + 28));
+            light = triangle->light & 0xff;
+            work->faceIndex = light << 16 | light * 256 | light;
+            PsxDpqColour((ColourBytes *)((int)work + 36), fade, (ColourBytes *)((int)thePacket + 4));
+            thePacket->code = 38;
+            DrawPsxPrimitive((PsxPacket *)thePacket);
         }
     }
-    arg0->f0C = (S_0044246C_m50 *)local_10c;
-    return (int *)local_Ch;
+    work->packet = (int)thePacket;
+    return (int *)triangle;
 }
 
-/* @draft 0x0056E246 ff7 func_0056E246 */
-int *func_0056E246(S_0056DDFE_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Draws the four-cornered faces with a texture of the blast's model.
+ * HOW: The same as for the triangles; the fourth corner is transformed by itself.
+ * Entry: the work area, the list of corners, the list of faces with their number first, the
+ *        fade.
+ * Exit: the place behind the faces. */
+/* @implements 0x0056E05A ff7 DrawFire3AllTexturedQuads */
+int *DrawFire3AllTexturedQuads(ModelDrawWork *work, int corners, int *quadList, int fade)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    S_0056E246_mC *local_Cg;
-    S_0056E246_m8 *local_8g;
-    int local_4i;
+    int myQuadCount;
+    int ownUnused;
+    int drawnCount;
+    int index;
+    PsxFaceBytes *facePacket;
+    BlastTexturedQuad *ownQuad;
+    int shift;
+    int light;
 
-    local_18 = *arg2;
-    local_4i = 14 - arg0->f08;
-    local_8g = (S_0056E246_m8 *)((int)arg2 + 4);
-    local_Cg = (S_0056E246_mC *)arg0->f0C;
-    for (local_10e = 0; local_10e < local_18; local_10e++, local_14g++, local_8g++) {
-        *(Block8 *)((char *)arg0 + 44) = *(Block8 *)((char *)arg1 + local_8g->f00);
-        *(Block8 *)((char *)arg0 + 52) = *(Block8 *)((char *)arg1 + local_8g->f02);
-        *(Block8 *)((char *)arg0 + 60) = *(Block8 *)((char *)arg1 + local_8g->f04);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 44), (P_00A488B4 *)((int)arg0 + 52), (P_00A488B4 *)((int)arg0 + 60));
-        func_006674CD();
-        local_Cg->f04 = local_8g->f08;
-        local_Cg->f0C = local_8g->f0C;
-        local_Cg->f14 = local_8g->f10;
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14 > 0) {
-            func_0066752E((int *)((int)arg0 + 28));
-            func_0066BDE1((S_0066BCF7_8 *)((int)local_8g + 8), (S_0066BCF7_8 *)((int)local_8g + 12), (S_0066BCF7_8 *)((int)local_8g + 16), arg3, (P_00A76A28 *)((int)local_Cg + 4), (P_00A76A28 *)((int)local_Cg + 12), (P_00A76A28 *)((int)local_Cg + 20));
-            local_Cg->f00 = local_Cg->f00 & 0xffffff | 0x6000000;
-            *(u8 *)((char *)local_Cg + 7) = 50;
-            func_00669EEE((S_00669EEE_m64 *)local_Cg);
+    myQuadCount = *quadList & 0xffff;
+    shift = 14 - work->depthShift;
+    ownQuad = (BlastTexturedQuad *)((int)quadList + 4);
+    facePacket = (PsxFaceBytes *)work->packet;
+    for (index = 0; index < myQuadCount; index++, drawnCount++, ownQuad++) {
+        *(Block8 *)((char *)work + 44) = *(Block8 *)((char *)corners + ownQuad->corner0);
+        *(Block8 *)((char *)work + 52) = *(Block8 *)((char *)corners + ownQuad->corner1);
+        *(Block8 *)((char *)work + 60) = *(Block8 *)((char *)corners + ownQuad->corner2);
+        *(Block8 *)((char *)work + 68) = *(Block8 *)((char *)corners + ownQuad->corner3);
+        GteLoadVertices((ScratchCorners *)((int)work + 44), (TracedPoint *)((int)work + 52), (TracedPoint *)((int)work + 60));
+        GteTransformTriangle();
+        facePacket->tag = facePacket->tag & 0xffffff | 0x9000000;
+        facePacket->uv1 = ownQuad->uv1 | work->textureBits;
+        facePacket->uv0 = ownQuad->uv0;
+        facePacket->uv2 = ownQuad->uv2;
+        facePacket->uv3 = ownQuad->uv3;
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing > 0) {
+            GteLoadVertex3((ScratchCorners *)((int)work + 68));
+            GteTransformVertex3();
+            GteStoreAverageDepth((int *)((int)work + 28));
+            light = ownQuad->light & 0xff;
+            work->faceIndex = light << 16 | light * 256 | light;
+            PsxDpqColour((ColourBytes *)((int)work + 36), fade, (ColourBytes *)((int)facePacket + 4));
+            facePacket->code = 46;
+            DrawPsxPrimitive((PsxPacket *)facePacket);
         }
     }
-    arg0->f0C = (S_0044246C_m50 *)local_Cg;
-    return (int *)local_8g;
+    work->packet = (int)facePacket;
+    return (int *)ownQuad;
 }
 
-/* @draft 0x0056E3D8 ff7 func_0056E3D8 */
-int *func_0056E3D8(S_0056DDFE_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Draws the triangles with three colours of the blast's model.
+ * HOW: All three colours go to the far colour. The faces are see-through.
+ * Entry: the work area, the list of corners, the list of triangles with their number first, the
+ *        fade.
+ * Exit: the place behind the triangles. */
+/* @implements 0x0056E246 ff7 DrawFire3AllShadedTriangles */
+int *DrawFire3AllShadedTriangles(ModelDrawWork *work, int corners, int *triangleList, int fade)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    S_0056E3D8_mC *local_Cg;
-    S_0056E3D8_m8 *local_8g;
-    int local_4i;
+    int ownTriangleCount;
+    int drawnCount;
+    int index;
+    PsxShadedQuad *facePacket;
+    BlastShadedTriangle *face;
+    int unusedShift;
 
-    local_18 = *arg2 & 0xffff;
-    local_4i = 14 - arg0->f08;
-    local_8g = (S_0056E3D8_m8 *)((int)arg2 + 4);
-    local_Cg = (S_0056E3D8_mC *)arg0->f0C;
-    for (local_10e = 0; local_10e < local_18; local_10e++, local_14g++, local_8g++) {
-        *(Block8 *)((char *)arg0 + 44) = *(Block8 *)((char *)arg1 + local_8g->f00);
-        *(Block8 *)((char *)arg0 + 52) = *(Block8 *)((char *)arg1 + local_8g->f02);
-        *(Block8 *)((char *)arg0 + 60) = *(Block8 *)((char *)arg1 + local_8g->f04);
-        *(Block8 *)((char *)arg0 + 68) = *(Block8 *)((char *)arg1 + local_8g->f06);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 44), (P_00A488B4 *)((int)arg0 + 52), (P_00A488B4 *)((int)arg0 + 60));
-        func_006674CD();
-        local_Cg->f04 = local_8g->f08;
-        local_Cg->f0C = local_8g->f0C;
-        local_Cg->f14 = local_8g->f10;
-        local_Cg->f1C = local_8g->f14;
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14 > 0) {
-            func_006674EE((S_006670D7_8 *)((int)arg0 + 68));
-            func_006674FB();
-            func_0066752E((int *)((int)arg0 + 28));
-            func_0066BDE1((S_0066BCF7_8 *)((int)local_8g + 8), (S_0066BCF7_8 *)((int)local_8g + 12), (S_0066BCF7_8 *)((int)local_8g + 16), arg3, (P_00A76A28 *)((int)local_Cg + 4), (P_00A76A28 *)((int)local_Cg + 12), (P_00A76A28 *)((int)local_Cg + 20));
-            func_0066BCF7((S_0066BCF7_8 *)((int)local_8g + 20), arg3, (P_00A76A28 *)((int)local_Cg + 28));
-            local_Cg->f00 = local_Cg->f00 & 0xffffff | 0x8000000;
-            *(u8 *)((char *)local_Cg + 7) = 58;
-            func_00669EEE((S_00669EEE_m64 *)local_Cg);
+    ownTriangleCount = *triangleList;
+    unusedShift = 14 - work->depthShift;
+    face = (BlastShadedTriangle *)((int)triangleList + 4);
+    facePacket = (PsxShadedQuad *)work->packet;
+    for (index = 0; index < ownTriangleCount; index++, drawnCount++, face++) {
+        *(Block8 *)((char *)work + 44) = *(Block8 *)((char *)corners + face->corner0);
+        *(Block8 *)((char *)work + 52) = *(Block8 *)((char *)corners + face->corner1);
+        *(Block8 *)((char *)work + 60) = *(Block8 *)((char *)corners + face->corner2);
+        GteLoadVertices((ScratchCorners *)((int)work + 44), (TracedPoint *)((int)work + 52), (TracedPoint *)((int)work + 60));
+        GteTransformTriangle();
+        facePacket->colour0 = face->colour0;
+        facePacket->colour1 = face->colour1;
+        facePacket->colour2 = face->colour2;
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing > 0) {
+            GteStoreAverageDepth((int *)((int)work + 28));
+            PsxDpqColour3((ColourBytes *)((int)face + 8), (ColourBytes *)((int)face + 12), (ColourBytes *)((int)face + 16), fade, (ColourBytes *)((int)facePacket + 4), (ColourBytes *)((int)facePacket + 12), (ColourBytes *)((int)facePacket + 20));
+            facePacket->tag = facePacket->tag & 0xffffff | 0x6000000;
+            *(u8 *)((char *)facePacket + 7) = 50;
+            DrawPsxPrimitive((PsxPacket *)facePacket);
         }
     }
-    arg0->f0C = (S_0044246C_m50 *)local_Cg;
-    return (int *)local_8g;
+    work->packet = (int)facePacket;
+    return (int *)face;
 }
 
-/* @draft 0x0056E5CA ff7 func_0056E5CA */
-void func_0056E5CA(void)
+/* WHAT IT DOES: Draws the faces with four corners and four colours of the blast's model.
+ * HOW: All four colours go to the far colour, three at once and the last by itself. The faces
+ *      are see-through.
+ * Entry: the work area, the list of corners, the list of faces with their number first, the
+ *        fade.
+ * Exit: the place behind the faces. */
+/* @implements 0x0056E3D8 ff7 DrawFire3AllShadedQuads */
+int *DrawFire3AllShadedQuads(ModelDrawWork *work, int corners, int *quadList, int fade)
 {
-    s16 local_40k[2];
-    s16 local_3Ck;
-    S_0056E5CA_m38 *local_38e;
-    int local_34g[4];
-    int local_24e[2];
-    int local_1Ce[2];
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int curQuadCount;
+    int drawnCount;
+    int index;
+    PsxShadedQuad *facePacket;
+    BlastShadedQuad *face;
+    int unusedShift;
 
-    local_38e = (S_0056E5CA_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40k[0] = 0xfc00;
-    local_40k[1] = 0;
-    local_3Ck = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_40k, (S_00663133_8 *)(int)local_34g);
-    *(int *)((char *)local_24e + 2) = local_38e->f04;
-    *(int *)((char *)local_24e + 6) = 0;
-    *(int *)((char *)local_1Ce + 2) = local_38e->f08;
-    local_8h = local_38e->f12;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34g, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34g, (S_00660E0B_8 *)(int)local_34g);
-    func_00663133((S_00663133_8 *)(int)local_34g);
-    func_006631C7((S_00660E0B_8 *)(int)local_34g);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(3, D_00B960F4);
-    local_14p->f04 = 136;
-    local_14p->f08 = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    if (local_38e->f02 < 6) {
-        local_14p->f0A = 0x1000 - local_38e->f02 * 597;
-    } else if (local_38e->f02 >= 12) {
-        local_14p->f0A = (local_38e->f02 - 12) * 298;
-    } else {
-        local_14p->f0A = 512;
+    curQuadCount = *quadList & 0xffff;
+    unusedShift = 14 - work->depthShift;
+    face = (BlastShadedQuad *)((int)quadList + 4);
+    facePacket = (PsxShadedQuad *)work->packet;
+    for (index = 0; index < curQuadCount; index++, drawnCount++, face++) {
+        *(Block8 *)((char *)work + 44) = *(Block8 *)((char *)corners + face->corner0);
+        *(Block8 *)((char *)work + 52) = *(Block8 *)((char *)corners + face->corner1);
+        *(Block8 *)((char *)work + 60) = *(Block8 *)((char *)corners + face->corner2);
+        *(Block8 *)((char *)work + 68) = *(Block8 *)((char *)corners + face->corner3);
+        GteLoadVertices((ScratchCorners *)((int)work + 44), (TracedPoint *)((int)work + 52), (TracedPoint *)((int)work + 60));
+        GteTransformTriangle();
+        facePacket->colour0 = face->colour0;
+        facePacket->colour1 = face->colour1;
+        facePacket->colour2 = face->colour2;
+        facePacket->colour3 = face->colour3;
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing > 0) {
+            GteLoadVertex3((ScratchCorners *)((int)work + 68));
+            GteTransformVertex3();
+            GteStoreAverageDepth((int *)((int)work + 28));
+            PsxDpqColour3((ColourBytes *)((int)face + 8), (ColourBytes *)((int)face + 12), (ColourBytes *)((int)face + 16), fade, (ColourBytes *)((int)facePacket + 4), (ColourBytes *)((int)facePacket + 12), (ColourBytes *)((int)facePacket + 20));
+            PsxDpqColour((ColourBytes *)((int)face + 20), fade, (ColourBytes *)((int)facePacket + 28));
+            facePacket->tag = facePacket->tag & 0xffffff | 0x8000000;
+            *(u8 *)((char *)facePacket + 7) = 58;
+            DrawPsxPrimitive((PsxPacket *)facePacket);
+        }
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38e->f02 >= 24) {
-        local_38e->f00 = 0xffff;
-    }
-    if (D_00DB2454) {
+    work->packet = (int)facePacket;
+    return (int *)face;
+}
+
+/* WHAT IT DOES: Draws the light of the blast that spreads over the ground.
+ * HOW: The model is laid down by a quarter turn about x, at height 0. It comes out of black in
+ *      6 frames, goes back from frame 12 on, and grows all the time; the task ends on frame 24.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0056E5CA ff7 DrawFire3AllGroundLight */
+void DrawFire3AllGroundLight(void)
+{
+    s16 theTurn[2];
+    s16 angleZ;
+    ShownEffectTask *effect;
+    int matrixNow[4];
+    int placeXY[2];
+    int placeZ[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    theTurn[0] = 0xfc00;
+    theTurn[1] = 0;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)matrixNow);
+    *(int *)((char *)placeXY + 2) = effect->x;
+    *(int *)((char *)placeXY + 6) = 0;
+    *(int *)((char *)placeZ + 2) = effect->z;
+    scaleZ = effect->valueB;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixNow, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrixNow, (PsxMatrixNode *)matrixNow);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(3, fire3AllSet);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (effect->frame < 6) {
+        request->fade = 0x1000 - effect->frame * 597;
+    } else if (effect->frame >= 12) {
+        request->fade = (effect->frame - 12) * 298;
     } else {
-        local_38e->f12 += local_38e->f14;
-        local_38e->f02++;
+        request->fade = 512;
+    }
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (effect->frame >= 24) {
+        effect->state = 0xffff;
+    }
+    if (battlePaused) {
+    } else {
+        effect->valueB += effect->valueC;
+        effect->frame++;
     }
 }
 
-/* @draft 0x0056E78E ff7 func_0056E78E */
-void func_0056E78E(void)
+/* WHAT IT DOES: Draws the flash that opens Fire3 on many targets and lights up the screen
+ *      twice.
+ * HOW: The light starts big and loses an eighth of its first size each frame; on frame 4 it is
+ *      big again and shrinks once more. The grey over the screen comes on frames 2 and 6 and
+ *      goes in 2 and 4 frames. The task ends on frame 12.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0056E78E ff7 DrawFire3AllFlash */
+void DrawFire3AllFlash(void)
 {
-    int unused_40b[2];
-    S_0056E78E_m38 *local_38c;
-    int unused_34l[8];
-    S_005D1B14_8 *local_14n;
-    int unused_10g[4];
+    int notUsed[2];
+    ShownEffectTask *flash;
+    int thisUnused[8];
+    ModelDrawRequest *request;
+    int unused[4];
 
-    local_38c = (S_0056E78E_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_38c + 4), local_38c->f12, -(local_38c->f12 >> 3));
-    local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14n->f00 = func_00688905(2, D_00B960F4);
-    local_14n->f04 = 136;
-    local_14n->f08 = 0;
-    local_14n->f0A = 0;
-    local_14n->f0C = 0;
-    local_14n->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14n, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38c->f02 >= 12) {
-        local_38c->f00 = 0xffff;
+    flash = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)flash + 4), flash->valueB, -(flash->valueB >> 3));
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(2, fire3AllSet);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (flash->frame >= 12) {
+        flash->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        switch (local_38c->f02) {
+        switch (flash->frame) {
         case 0:
         case 1:
-            local_38c->f12 -= local_38c->f14;
+            flash->valueB -= flash->valueC;
             break;
         case 2:
-            func_005BFAB7(1);
-            local_38c->f12 -= local_38c->f14;
+            FadeScreenToWhite(1);
+            flash->valueB -= flash->valueC;
             break;
         case 3:
-            func_005BFBAC(2);
-            local_38c->f12 -= local_38c->f14;
+            FadeScreenFromWhite(2);
+            flash->valueB -= flash->valueC;
             break;
         case 4:
-            local_38c->f12 = local_38c->f16;
+            flash->valueB = flash->stepC;
             break;
         case 5:
-            local_38c->f12 -= local_38c->f14;
+            flash->valueB -= flash->valueC;
             break;
         case 6:
-            func_005BFAB7(1);
-            local_38c->f12 -= local_38c->f14;
+            FadeScreenToWhite(1);
+            flash->valueB -= flash->valueC;
             break;
         case 7:
-            func_005BFBAC(4);
+            FadeScreenFromWhite(4);
         case 8:
         case 9:
         case 10:
         case 11:
-            local_38c->f12 -= local_38c->f14;
+            flash->valueB -= flash->valueC;
         }
-        local_38c->f02++;
+        flash->frame++;
     }
 }
 
-/* @draft 0x0056E98D ff7 func_0056E98D */
-void func_0056E98D(void)
+/* WHAT IT DOES: Starts the flickering lights of Fire3 on many targets.
+ * HOW: Three a frame from frame 3 to 34, at random places within one and a half times the
+ *      radius. Their size goes with the radius, has a random part and grows with time. The task
+ *      ends on frame 46 and halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0056E98D ff7 RunFire3AllLights */
+void RunFire3AllLights(void)
 {
-    S_0056E98D_m1C *local_1Ck;
-    S_0056E98D_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    ShownEffectTask *effect;
+    ShownEffectTask *light;
+    int random;
+    int scale;
+    int curRange;
+    int ownRadius;
+    int indexKept;
 
-    local_1Ck = (S_0056E98D_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_1Ck->f02 >= 3 && local_1Ck->f02 <= 34) {
-            local_8g = local_1Ck->f12;
-            local_10c = (local_8g << 12) / 0x7d0;
-            local_8g += local_8g >> 1;
-            local_Ch = local_8g * 2;
-            for (local_4i = 0; local_4i < 3; local_4i++) {
-                local_18f = (S_0056E98D_m18 *)(func_005BEBC0((int)func_0056EB37) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18f->f04 += rand() % local_Ch - local_8g;
-                local_18f->f06 += rand() % local_Ch - local_8g;
-                local_18f->f08 += rand() % local_Ch - local_8g;
-                local_14d = local_1Ck->f14 + rand() % 0x1000 + 0x800;
-                local_18f->f12 = local_14d * local_10c >> 12;
-                local_18f->f14 = local_18f->f12 / 6;
+        if (effect->frame >= 3 && effect->frame <= 34) {
+            ownRadius = effect->valueB;
+            scale = (ownRadius << 12) / 0x7d0;
+            ownRadius += ownRadius >> 1;
+            curRange = ownRadius * 2;
+            for (indexKept = 0; indexKept < 3; indexKept++) {
+                light = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFire3AllLight)];
+                *(Block8 *)((char *)light + 4) = *(Block8 *)((char *)effect + 4);
+                light->x += rand() % curRange - ownRadius;
+                light->y += rand() % curRange - ownRadius;
+                light->z += rand() % curRange - ownRadius;
+                random = effect->valueC + rand() % 0x1000 + 0x800;
+                light->valueB = random * scale >> 12;
+                light->valueC = light->valueB / 6;
             }
-            local_1Ck->f14 += local_1Ck->f16;
+            effect->valueC += effect->stepC;
         }
-        if (local_1Ck->f02 >= 46) {
-            local_1Ck->f00 = 0xffff;
+        if (effect->frame >= 46) {
+            effect->state = 0xffff;
         }
-        local_1Ck->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x0056EB37 ff7 func_0056EB37 */
-void func_0056EB37(void)
+/* WHAT IT DOES: Draws one flickering light of Fire3 on many targets.
+ * HOW: It faces the camera, shrinks by a sixth of its first size each frame and goes to black
+ *      in 6 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0056EB37 ff7 DrawFire3AllLight */
+void DrawFire3AllLight(void)
 {
-    int unused_40b[2];
-    S_0056EB37_m38 *local_38c;
-    int unused_34l[8];
-    S_005D1B14_8 *local_14n;
-    int unused_10g[4];
+    int curSpare[2];
+    ShownEffectTask *light;
+    int thisUnused[8];
+    ModelDrawRequest *request;
+    int unused[4];
 
-    local_38c = (S_0056EB37_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_38c + 4), local_38c->f12, -(local_38c->f12 >> 3));
-    local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14n->f00 = func_00688905(2, D_00B960F4);
-    local_14n->f04 = 136;
-    local_14n->f08 = 0;
-    local_14n->f0A = 0;
-    local_14n->f0C = 0;
-    local_14n->f0E = 0;
-    local_14n->f0A = local_38c->f02 * 682;
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14n, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38c->f02 >= 5) {
-        local_38c->f00 = 0xffff;
+    light = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)light + 4), light->valueB, -(light->valueB >> 3));
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(2, fire3AllSet);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    request->fade = light->frame * 682;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (light->frame >= 5) {
+        light->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_38c->f12 -= local_38c->f14;
-        local_38c->f02++;
+        light->valueB -= light->valueC;
+        light->frame++;
     }
 }

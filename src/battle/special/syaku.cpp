@@ -1,521 +1,606 @@
 #include "game.h"
 
-/* @draft 0x004DCE20 ff7 func_004DCE20 */
-void func_004DCE20(void)
+/* WHAT IT DOES: Loads the models and sprites of the attacks Wave Artillery and Golem Laser.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for eleven models and four sprites of the folder SPECIAL/SYAKU with keep kind 0: the
+ *      wave, the ball, the rings, the flash, four stones, the light, smoke, splinters and an
+ *      explosion.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded. */
+/* @implements 0x004DCE20 ff7 LoadWaveArtilleryEffect */
+void LoadWaveArtilleryEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B365C0) {
-        local_E4o = 15;
-        local_4i = (S_00428FFC_mC *)D_00826078;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/SYAKU", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B365C0, local_18e);
+    if (battleResources && !waveArtillerySet) {
+        myDrawingCount = 15;
+        drawings = waveArtilleryFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/SYAKU", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&waveArtillerySet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x004DCEB0 ff7 func_004DCEB0 */
-void func_004DCEB0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the attacks Wave Artillery of the Hundred Gunner and Golem
+ *      Laser of the Armored Golem.
+ * HOW: Loads the set if needed, sets the tint of the screen to nothing and the levels of the
+ *      wave and the ball to full, then aims the shot.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004DCEB0 ff7 StartWaveArtilleryEffect */
+void StartWaveArtilleryEffect(int targets, int user)
 {
-    func_004DCE20();
-    D_00B365B0 = 0;
-    D_00B365BC = 8;
-    D_00B365B8 = 8;
-    func_004DCEE5(arg0, arg1);
+    LoadWaveArtilleryEffect();
+    waveArtilleryRedLevel = 0;
+    waveArtilleryWaveLevel = 8;
+    waveArtilleryBallLevel = 8;
+    AimWaveArtillery(targets, user);
 }
 
-/* @draft 0x004DCEE5 ff7 func_004DCEE5 */
-void func_004DCEE5(int arg0, int arg1)
+/* WHAT IT DOES: Aims the shot and starts the task that runs the effect.
+ * HOW: Takes the way from the ninth attach part of the attacker to the middle of the aim points
+ *      of the targets. It keeps a turn matrix that points along this way, and gives the shot a
+ *      speed of 600 units a frame. The stage goes dark over 16 frames.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: the task has the place of the muzzle and the speed of the shot. */
+/* @implements 0x004DCEE5 ff7 AimWaveArtillery */
+void AimWaveArtillery(int targets, int user)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int unused_10m;
-    S_004DCEE5_mC *local_Ch;
-    s16 local_8g[2];
-    s16 local_4i;
+    int theDirectionX;
+    int thisDirectionY;
+    int directionZ;
+    int ownUnused;
+    MovingEffectTask *running;
+    s16 way[2];
+    s16 wayZ;
 
-    D_00B365AC = arg0;
-    local_Ch = (S_004DCEE5_mC *)(func_005BEBC0((int)func_004DD02D) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_Ch + 4));
-    func_005D2EB0(arg0, (S_005D2EB0_C *)&D_00B365A0);
-    local_8g[0] = D_00B365A0 - local_Ch->f04;
-    local_1Ck = local_8g[0];
-    local_8g[1] = D_00B365A2 - local_Ch->f06;
-    local_18f = local_8g[1];
-    local_4i = D_00B365A4 - local_Ch->f08;
-    local_14d = local_4i;
-    func_005D2B8F((P_00A76A1C *)(int)local_8g, (S_005D2B8F_C *)D_00B36580);
-    func_00663370((P_00A21A58 *)(int)&local_1Ck, (P_00A21A58 *)(int)&local_1Ck);
-    local_Ch->f0C = local_1Ck * 600 >> 12;
-    local_Ch->f0E = local_18f * 600 >> 12;
-    local_Ch->f10 = local_14d * 600 >> 12;
-    local_Ch->f1E = arg1;
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    func_005BFBD5(0x1000, 16);
+    waveArtilleryTargets = targets;
+    running = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunWaveArtillery)];
+    GetActorBonePosition(user, battleActorStates[user].attachPart8, (PointWork *)((int)running + 4));
+    GetTargetsAimCentre(targets, (MovingEffectTask *)&waveArtilleryAimX);
+    way[0] = waveArtilleryAimX - running->x;
+    theDirectionX = way[0];
+    way[1] = waveArtilleryAimY - running->y;
+    thisDirectionY = way[1];
+    wayZ = waveArtilleryAimZ - running->z;
+    directionZ = wayZ;
+    BuildDirectionMatrix((PsxMatrix *)way, (PsxMatrix *)waveArtilleryDirection);
+    PsxVectorNormal((EffectScratchWork *)&theDirectionX, (EffectScratchWork *)&theDirectionX);
+    running->stepX = theDirectionX * 600 >> 12;
+    running->stepY = thisDirectionY * 600 >> 12;
+    running->stepZ = directionZ * 600 >> 12;
+    running->otherActor = user;
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    FadeStageBrightness(0x1000, 16);
 }
 
-/* @draft 0x004DD02D ff7 func_004DD02D */
-void func_004DD02D(void)
+/* WHAT IT DOES: Runs the shot from the charging to the hits.
+ * HOW: On the first frame the flash and the light at the muzzle start with their sound. On
+ *      frame 20 the ball and the wave leave with a second sound, and the screen turns red. From
+ *      frame 21 on the camera shakes up and down by 16. Between frames 37 and 43 one explosion
+ *      a frame flies out of each target in a random direction, 80 units a frame. On frame 40
+ *      all targets show their hit, with a sound in the middle. The stage gets its light back
+ *      from frame 54 on, and the task ends on frame 70. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DD02D ff7 RunWaveArtillery */
+void RunWaveArtillery(void)
 {
-    s16 local_48j[2];
-    s16 local_44g;
-    int local_40i;
-    s16 local_3Ci[2];
-    s16 local_38c;
-    int local_34e[4];
-    int local_24b[2];
-    int local_1Cf[2];
-    S_004DD02D_m14 *local_14a;
-    int unused_10j;
-    s16 local_Cj;
-    int unused_8k;
-    S_004DD02D_m4 *local_4i;
+    s16 turns[2];
+    s16 angleZ;
+    int projectionFlagsNow;
+    s16 pushStore[2];
+    s16 pushZ;
+    int matrix[4];
+    int matrixEnd[2];
+    int thisShiftZ[2];
+    MovingEffectTask *part;
+    int thisUnused;
+    s16 slot;
+    int unused;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_004DD02D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_14a = (S_004DD02D_m14 *)(func_005BEBC0((int)func_004DD4B8) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            local_14a = (S_004DD02D_m14 *)(func_005BEBC0((int)func_004DD70E) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            func_00430CA2(372, local_4i->f1E, 64);
+        if (!oneTask->frame) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveArtilleryMuzzleFlash)];
+            part->x = oneTask->x;
+            part->y = oneTask->y;
+            part->z = oneTask->z;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveArtilleryMuzzleLight)];
+            part->x = oneTask->x;
+            part->y = oneTask->y;
+            part->z = oneTask->z;
+            PlayBattleSoundAtActor(372, oneTask->otherActor, 64);
         }
-        if (local_4i->f02 == 20) {
-            local_14a = (S_004DD02D_m14 *)(func_005BEBC0((int)func_004DD801) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            local_14a = (S_004DD02D_m14 *)(func_005BEBC0((int)func_004DD9B4) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            local_14a->f0C = local_4i->f0C;
-            local_14a->f0E = local_4i->f0E;
-            local_14a->f10 = local_4i->f10;
-            func_00430CA2(374, local_4i->f1E, 64);
+        if (oneTask->frame == 20) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveArtilleryWave)];
+            part->x = oneTask->x;
+            part->y = oneTask->y;
+            part->z = oneTask->z;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunWaveArtilleryBall)];
+            part->x = oneTask->x;
+            part->y = oneTask->y;
+            part->z = oneTask->z;
+            part->stepX = oneTask->stepX;
+            part->stepY = oneTask->stepY;
+            part->stepZ = oneTask->stepZ;
+            PlayBattleSoundAtActor(374, oneTask->otherActor, 64);
         }
-        if (local_4i->f02 == 20) {
-            func_005BEBC0((int)func_004DD416);
+        if (oneTask->frame == 20) {
+            StartEffectTask((int)RunWaveArtilleryScreenFlash);
         }
-        if (local_4i->f02 == 54) {
-            func_005BFBD5(0, 16);
+        if (oneTask->frame == 54) {
+            FadeStageBrightness(0, 16);
         }
-        if (local_4i->f02 > 36 && local_4i->f02 < 44) {
-            for (local_Cj = 0; local_Cj < 10; local_Cj++) {
-                if (D_00B365AC & 1 << local_Cj) {
-                    local_14a = (S_004DD02D_m14 *)(func_005BED02((int)func_004DD5FE) * 32 + (int)&D_00BEDA50[0].f00);
-                    func_005D2D70(local_Cj, D_00BD2828[local_Cj].f2B, (P_00BADF18 *)((int)local_14a + 4));
-                    local_3Ci[1] = 80;
-                    local_38c = 0;
-                    local_3Ci[0] = local_38c;
-                    local_48j[0] = rand() % 0x1000;
-                    local_44g = rand() % 0x1000;
-                    local_48j[1] = 0;
-                    func_00662598((P_009E5084 *)(int)local_48j, (S_005D2B8F_C *)(int)local_34e);
-                    *(int *)((char *)local_1Cf + 2) = 0;
-                    *(int *)((char *)local_24b + 6) = *(int *)((char *)local_1Cf + 2);
-                    *(int *)((char *)local_24b + 2) = *(int *)((char *)local_24b + 6);
-                    func_00663133((S_00663133_8 *)(int)local_34e);
-                    func_006631C7((S_00660E0B_8 *)(int)local_34e);
-                    func_00662A63((P_009E5084 *)(int)local_3Ci, (S_00662A63_C *)((int)local_14a + 12), (int *)(int)&local_40i);
+        if (oneTask->frame > 36 && oneTask->frame < 44) {
+            for (slot = 0; slot < 10; slot++) {
+                if (waveArtilleryTargets & 1 << slot) {
+                    part = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawWaveArtilleryExplosion)];
+                    GetActorBonePosition(slot, battleActorStates[slot].centerPart, (PointWork *)((int)part + 4));
+                    pushStore[1] = 80;
+                    pushZ = 0;
+                    pushStore[0] = pushZ;
+                    turns[0] = rand() % 0x1000;
+                    angleZ = rand() % 0x1000;
+                    turns[1] = 0;
+                    PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+                    *(int *)((char *)thisShiftZ + 2) = 0;
+                    *(int *)((char *)matrixEnd + 6) = *(int *)((char *)thisShiftZ + 2);
+                    *(int *)((char *)matrixEnd + 2) = *(int *)((char *)matrixEnd + 6);
+                    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+                    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+                    PsxRotTransSV((EffectScratchVector *)pushStore, (EffectScratchVector *)((int)part + 12), &projectionFlagsNow);
                 }
             }
         }
-        if (local_4i->f02 == 40) {
-            for (local_Cj = 0; local_Cj < 10; local_Cj++) {
-                if (D_00B365AC & 1 << local_Cj) {
-                    func_005C00C8(local_Cj);
+        if (oneTask->frame == 40) {
+            for (slot = 0; slot < 10; slot++) {
+                if (waveArtilleryTargets & 1 << slot) {
+                    ShowTargetHit(slot);
                 }
             }
-            func_00430CA2(250, -1, 64);
+            PlayBattleSoundAtActor(250, -1, 64);
         }
-        if (local_4i->f02 > 20) {
-            D_00BEC852 += 16 - local_4i->f02 % 2 * 32;
+        if (oneTask->frame > 20) {
+            cameraTargetY += 16 - oneTask->frame % 2 * 32;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 70) {
-            local_4i->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 70) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DD416 ff7 func_004DD416 */
-void func_004DD416(void)
+/* WHAT IT DOES: Tints the whole screen red while the shot flies.
+ * HOW: Adds the colour to the picture. The level rises by 15 in each of the first 16 frames and
+ *      falls by 15 a frame after frame 34, so that 15 is left when the task ends on frame 50.
+ *      Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DD416 ff7 RunWaveArtilleryScreenFlash */
+void RunWaveArtilleryScreenFlash(void)
 {
-    S_004DD416_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004DD416_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BEC990 = func_005BD3A6(D_00B365B0, 0, 0);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    battlePacketPointer = AddScreenColour(waveArtilleryRedLevel, 0, 0);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 16) {
-            D_00B365B0 += 15;
+        if (task->frame < 16) {
+            waveArtilleryRedLevel += 15;
         }
-        if (local_4i->f02 > 34) {
-            D_00B365B0 -= 15;
+        if (task->frame > 34) {
+            waveArtilleryRedLevel -= 15;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 50) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 50) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DD4B8 ff7 func_004DD4B8 */
-void func_004DD4B8(void)
+/* WHAT IT DOES: Draws the flash that spreads from the muzzle when the attack begins.
+ * HOW: The model stands across the way of the shot, grows from nothing by 1500 of 4096 a frame
+ *      and is faded by 256 a frame. It ends after 20 frames. Nothing moves while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DD4B8 ff7 DrawWaveArtilleryMuzzleFlash */
+void DrawWaveArtilleryMuzzleFlash(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004DD4B8_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int thisPlaceZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_004DD4B8_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00826200 = func_00688905(6, D_00B365C0);
-    func_00662598((P_009E5084 *)D_008261F8, (S_005D2B8F_C *)(int)local_54j);
-    func_00661AF5((S_005D2B8F_C *)D_00B36580, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-    local_8h = local_34e->f02 * 0x5dc;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_0082620A = local_34e->f02 * 256;
-    D_00B365A8 = func_005D1B14((S_005D1B14_8 *)&D_00826200, D_00BD27D8 + 112, 12, D_00B365A8);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    waveArtilleryFlashRequest = GetDrawingOfSet(6, waveArtillerySet);
+    PsxRotMatrixYXZ((EffectScratchVector *)waveArtilleryFlashAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)waveArtilleryDirection, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = task->frame * 0x5dc;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)thisPlaceZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    waveArtilleryFlashFade = task->frame * 256;
+    waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryFlashRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DD5FE ff7 func_004DD5FE */
-void func_004DD5FE(void)
+/* WHAT IT DOES: Draws one explosion that flies away from a target.
+ * HOW: A sprite that faces the camera, four times its size. It moves by its speed each frame
+ *      and ends after its last picture. Nothing moves while the battle is paused.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x004DD5FE ff7 DrawWaveArtilleryExplosion */
+void DrawWaveArtilleryExplosion(void)
 {
-    S_004DD5FE_m4 *local_4i;
+    SmokeEffectTask *task;
 
-    local_4i = (S_004DD5FE_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_00826228 = func_00688985(14, D_00B365C0);
-    D_0082622C = func_00688945(14, D_00B365C0);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x4000, 0);
-    D_00826234 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00826228, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (D_00826228) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_00826228->f00->f04) {
-                local_4i->f00 = 0xffff;
+    task = (SmokeEffectTask *)&drawTasks[currentDrawTask];
+    waveArtilleryExplosionAnimation = GetSecondOfSet(14, waveArtillerySet);
+    waveArtilleryExplosionTexture = GetSpriteOfSet(14, waveArtillerySet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x4000, 0);
+    waveArtilleryExplosionFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveArtilleryExplosionAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        if (waveArtilleryExplosionAnimation) {
+            task->frame++;
+            if (task->frame >= waveArtilleryExplosionAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x004DD70E ff7 func_004DD70E */
-void func_004DD70E(void)
+/* WHAT IT DOES: Draws the light at the muzzle while the attack charges.
+ * HOW: Two pictures take turns. The size follows half a sine wave over 40 frames, from 1 to 5
+ *      and back. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DD70E ff7 DrawWaveArtilleryMuzzleLight */
+void DrawWaveArtilleryMuzzleLight(void)
 {
-    s16 local_8a;
-    S_004DD70E_m4 *local_4i;
+    s16 swell;
+    EffectTask *light;
 
-    local_4i = (S_004DD70E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00826238 = func_00688985(11, D_00B365C0);
-    D_0082623C = func_00688945(11, D_00B365C0);
-    local_8a = func_00661FF8(local_4i->f02 * 51) * 128 >> 12;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_8a * 128 + 0x1000, 0);
-    D_00826244 = local_4i->f02 % 2;
-    D_00B365A8 = func_005D1F6B((S_005D1F6B_8 *)&D_00826238, D_00BD27D8 + 112, 12, D_00B365A8);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 == 40) {
-            local_4i->f00 = 0xffff;
+    light = &effectTasks[currentEffectTask];
+    waveArtilleryLightAnimation = GetSecondOfSet(11, waveArtillerySet);
+    waveArtilleryLightTexture = GetSpriteOfSet(11, waveArtillerySet);
+    swell = PsxSin(light->frame * 51) * 128 >> 12;
+    PlaceScaledBillboard((EffectScratchVector *)((int)light + 4), swell * 128 + 0x1000, 0);
+    waveArtilleryLightFrame = light->frame % 2;
+    waveArtilleryPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveArtilleryLightAnimation, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+    if (!battlePaused) {
+        light->frame++;
+        if (light->frame == 40) {
+            light->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DD801 ff7 func_004DD801 */
-void func_004DD801(void)
+/* WHAT IT DOES: Draws the wave that shoots out of the muzzle with the ball.
+ * HOW: Two models along the way of the shot. They grow by 900 of 4096 a frame along the way and
+ *      lose 300 a frame of their width, which starts at 4. They begin half faded, and fade out
+ *      from frame 13 on. The task ends after 20 frames. The fade level is one value of the
+ *      program and is set only at the start of the attack. Nothing moves while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DD801 ff7 DrawWaveArtilleryWave */
+void DrawWaveArtilleryWave(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004DD801_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int thisPlaceZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_004DD801_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662598((P_009E5084 *)D_00826258, (S_005D2B8F_C *)(int)local_54j);
-    func_00661AF5((S_005D2B8F_C *)D_00B36580, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-    local_8h = 0x4000 - local_34e->f02 * 300;
-    local_10 = local_8h;
-    local_Ci = local_34e->f02 * 900;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_00826252 = 0x1000 - D_00B365BC * 256;
-    D_00826248 = func_00688905(0, D_00B365C0);
-    D_00B365A8 = func_005D1B14((S_005D1B14_8 *)&D_00826248, D_00BD27D8 + 112, 12, D_00B365A8);
-    D_00826248 = func_00688905(1, D_00B365C0);
-    D_00B365A8 = func_005D1B14((S_005D1B14_8 *)&D_00826248, D_00BD27D8 + 112, 12, D_00B365A8);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    PsxRotMatrixYXZ((EffectScratchVector *)waveArtilleryWaveAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)waveArtilleryDirection, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = 0x4000 - task->frame * 300;
+    scaleX = scaleZ;
+    curScaleY = task->frame * 900;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)thisPlaceZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    waveArtilleryWaveFade = 0x1000 - waveArtilleryWaveLevel * 256;
+    waveArtilleryWaveRequest = GetDrawingOfSet(0, waveArtillerySet);
+    waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryWaveRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+    waveArtilleryWaveRequest = GetDrawingOfSet(1, waveArtillerySet);
+    waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryWaveRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_34e->f02 > 12) {
-            D_00B365BC--;
+        if (task->frame > 12) {
+            waveArtilleryWaveLevel--;
         }
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DD9B4 ff7 func_004DD9B4 */
-void func_004DD9B4(void)
+/* WHAT IT DOES: Moves and draws the ball of the shot and stirs up what it passes.
+ * HOW: Draws the three models of the ball at three times their size, and the light on top at
+ *      four times. All get darker from frame 13 on. The ball moves 600 units a frame and leaves
+ *      a ring every second frame. While it is above the ground it also throws up one splinter a
+ *      frame, and every third frame a stone rises within 2000 units. The task ends after 20
+ *      frames. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DD9B4 ff7 RunWaveArtilleryBall */
+void RunWaveArtilleryBall(void)
 {
-    int unused_4Cf;
-    int local_48e[4];
-    int local_38c[2];
-    int local_30c[2];
-    S_004DD9B4_m28 *local_28a;
-    S_004DD9B4_m24 *local_24o;
-    int local_20m[8];
+    int ownUnused;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int thisPlaceZ[2];
+    MovingEffectTask *child;
+    MovingEffectTask *task;
+    int viewMatrix[8];
 
-    local_24o = (S_004DD9B4_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00826280 = func_00688985(11, D_00B365C0);
-    D_00826284 = func_00688945(11, D_00B365C0);
-    func_00662598((P_009E5084 *)D_00826290, (S_005D2B8F_C *)(int)local_48e);
-    func_00661AF5((S_005D2B8F_C *)D_00B36580, (S_005D2B8F_C *)(int)local_48e, (S_00663133_8 *)(int)local_48e);
-    func_00662E50((S_005D2B8F_C *)(int)local_48e, (P_00A97BB4 *)D_00826260);
-    *(int *)((char *)local_38c + 2) = local_24o->f04;
-    *(int *)((char *)local_38c + 6) = local_24o->f06;
-    *(int *)((char *)local_30c + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48e, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0082627A = D_00B365B8 * 16;
-    D_00826270 = func_00688905(2, D_00B365C0);
-    D_00B365A8 = func_005D1B14((S_005D1B14_8 *)&D_00826270, D_00BD27D8 + 112, 12, D_00B365A8);
-    D_00826270 = func_00688905(3, D_00B365C0);
-    D_00B365A8 = func_005D1B14((S_005D1B14_8 *)&D_00826270, D_00BD27D8 + 112, 12, D_00B365A8);
-    D_00826270 = func_00688905(4, D_00B365C0);
-    D_00B365A8 = func_005D1B14((S_005D1B14_8 *)&D_00826270, D_00BD27D8 + 112, 12, D_00B365A8);
-    func_005D2AB4((P_009E5084 *)((int)local_24o + 4), 0x4000, 0);
-    D_0082628A = D_00B365B8 * 20;
-    D_00826289 = D_0082628A;
-    D_00826288 = D_00826289;
-    D_0082628C = local_24o->f02 % 2;
-    D_00B365A8 = func_005D1F6B((S_005D1F6B_8 *)&D_00826280, D_00BD27D8 + 112, 12, D_00B365A8);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    waveArtilleryBallLightAnimation = GetSecondOfSet(11, waveArtillerySet);
+    waveArtilleryBallLightTexture = GetSpriteOfSet(11, waveArtillerySet);
+    PsxRotMatrixYXZ((EffectScratchVector *)waveArtilleryBallAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)waveArtilleryDirection, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)waveArtilleryBallScale);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)thisPlaceZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    waveArtilleryBallFade = waveArtilleryBallLevel * 16;
+    waveArtilleryBallRequest = GetDrawingOfSet(2, waveArtillerySet);
+    waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryBallRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+    waveArtilleryBallRequest = GetDrawingOfSet(3, waveArtillerySet);
+    waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryBallRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+    waveArtilleryBallRequest = GetDrawingOfSet(4, waveArtillerySet);
+    waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryBallRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x4000, 0);
+    waveArtilleryBallLightBlue = waveArtilleryBallLevel * 20;
+    waveArtilleryBallLightGreen = waveArtilleryBallLightBlue;
+    waveArtilleryBallLightRed = waveArtilleryBallLightGreen;
+    waveArtilleryBallLightFrame = task->frame % 2;
+    waveArtilleryPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveArtilleryBallLightAnimation, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f04 += local_24o->f0C;
-        local_24o->f06 += local_24o->f0E;
-        local_24o->f08 += local_24o->f10;
-        if (!(local_24o->f02 % 2)) {
-            local_28a = (S_004DD9B4_m28 *)(func_005BEBC0((int)func_004DE1E3) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28a->f04 = local_24o->f04;
-            local_28a->f06 = local_24o->f06;
-            local_28a->f08 = local_24o->f08;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        if (!(task->frame % 2)) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveArtilleryTrailRing)];
+            child->x = task->x;
+            child->y = task->y;
+            child->z = task->z;
         }
-        if (local_24o->f06 < 0) {
-            local_28a = (S_004DD9B4_m28 *)(func_005BEBC0((int)func_004DDE0F) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28a->f04 = local_24o->f04;
-            local_28a->f08 = local_24o->f08;
-            local_28a->f06 = 0;
-            D_00B365B4 = rand() % 0x1000;
-            local_28a->f0C = func_00661FBD(D_00B365B4) * 120 >> 12;
-            local_28a->f10 = func_00661FF8(D_00B365B4) * 120 >> 12;
-            local_28a->f0E = -rand() % 300 - 50;
-            local_28a->f16 = rand() % 7;
-            if (!(local_24o->f02 % 3)) {
-                local_28a = (S_004DD9B4_m28 *)(func_005BEBC0((int)func_004DE089) * 32 + (int)&D_00BECDC8[0].f00);
-                local_28a->f04 = local_24o->f04 + rand() % 0xfa0 + (-0x7d0);
-                local_28a->f08 = local_24o->f08 + rand() % 0xfa0 + (-0x7d0);
-                local_28a->f06 = 0;
-                local_28a->f16 = rand() % 4;
+        if (task->y < 0) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveArtilleryFragment)];
+            child->x = task->x;
+            child->z = task->z;
+            child->y = 0;
+            waveArtillerySplinterAngle = rand() % 0x1000;
+            child->stepX = PsxCos(waveArtillerySplinterAngle) * 120 >> 12;
+            child->stepZ = PsxSin(waveArtillerySplinterAngle) * 120 >> 12;
+            child->stepY = -rand() % 300 - 50;
+            child->stepC = rand() % 7;
+            if (!(task->frame % 3)) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWaveArtilleryRock)];
+                child->x = task->x + rand() % 0xfa0 + (-0x7d0);
+                child->z = task->z + rand() % 0xfa0 + (-0x7d0);
+                child->y = 0;
+                child->stepC = rand() % 4;
             }
         }
-        if (local_24o->f02 > 12) {
-            D_00B365B8--;
+        if (task->frame > 12) {
+            waveArtilleryBallLevel--;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 20) {
-            local_24o->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x004DDE0F ff7 func_004DDE0F */
-void func_004DDE0F(void)
-{
-    s16 local_58j[2];
-    s16 local_54g;
-    int local_50h[8];
-    s16 local_30g;
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c;
-    s16 local_20p;
-    s16 local_1Cd[8];
-    s16 local_Cj;
-    int local_8h;
-    S_004DDE0F_m4 *local_4i;
-
-    local_4i = (S_004DDE0F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008261B8 = func_00688985(13, D_00B365C0);
-    D_008261BC = func_00688945(13, D_00B365C0);
-    for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-        *(s16 *)((char *)&local_20p + local_Cj * 2) = 0;
-        local_28e[local_Cj + 1] = 0;
-        *(s16 *)((char *)&local_2Cg + local_Cj * 2) = 0;
-    }
-    local_30g = local_4i->f02 < 12 ? 8 : 20 - local_4i->f02;
-    local_58j[1] = 0;
-    local_58j[0] = local_58j[1];
-    local_54g = local_4i->f14;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cd + 2), (int *)(int)&local_8h);
-    local_1Cd[0] = 0x2000;
-    local_24c = local_1Cd[0];
-    local_2Cg = local_24c;
-    func_00662598((P_009E5084 *)(int)local_58j, (S_005D2B8F_C *)(int)local_50h);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cg, (S_005D2B8F_C *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)&local_2Cg);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cg);
-    D_008261C4 = local_4i->f16;
-    D_008261C3 = local_30g - 8 ? 46 : 44;
-    D_008261C2 = local_30g * 16;
-    D_008261C1 = D_008261C2;
-    D_008261C0 = D_008261C1;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008261B8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0) {
-            local_4i->f06 = 0;
-            local_4i->f0E *= -1;
-        }
-        local_4i->f0E += 20;
-        local_4i->f14 += 512;
-        local_4i->f02++;
-        if (local_4i->f02 == 20) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DE089 ff7 func_004DE089 */
-void func_004DE089(void)
+/* WHAT IT DOES: Draws one splinter that jumps from the ground.
+ * HOW: The sprite faces the camera and spins by 512 a frame. It falls by 20 more each frame and
+ *      bounces off the ground with its full speed. From frame 12 on it gets darker and is
+ *      blended with the picture. It ends after 20 frames. Nothing moves while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DDE0F ff7 DrawWaveArtilleryFragment */
+void DrawWaveArtilleryFragment(void)
 {
-    s16 local_4Cj[2];
-    s16 local_48e;
-    int local_44c[4];
-    int local_34c[2];
-    int local_2Cd[2];
-    S_004DE089_m24 *local_24o;
-    int local_20m[8];
+    s16 turns[2];
+    s16 angleZ;
+    int turnMatrixKept[8];
+    s16 curBrightness;
+    s16 matrix;
+    s16 theMatrixRow1[2];
+    s16 scaleYYKept;
+    s16 scaleRow2;
+    s16 scaleZZ[8];
+    s16 column;
+    int projectionFlags;
+    MovingEffectTask *oneTask;
 
-    local_24o = (S_004DE089_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4Cj[1] = 0;
-    local_4Cj[0] = local_4Cj[1];
-    local_48e = local_24o->f14;
-    func_0066239E((P_00B3F1F0 *)(int)local_4Cj, (S_00663133_8 *)(int)local_44c);
-    func_00662E50((S_005D2B8F_C *)(int)local_44c, (P_00A97BB4 *)D_008261C8);
-    *(int *)((char *)local_34c + 2) = local_24o->f04;
-    *(int *)((char *)local_34c + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cd + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44c, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_008261E2 = 128 - local_24o->f02 * 6;
-    D_008261D8 = func_00688905(D_008261E8[local_24o->f16], D_00B365C0);
-    D_00B365A8 = func_005D1B14((S_005D1B14_8 *)&D_008261D8, D_00BD27D8 + 112, 12, D_00B365A8);
-    if (D_00DB2454) {
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    waveArtilleryFragmentAnimation = GetSecondOfSet(13, waveArtillerySet);
+    waveArtilleryFragmentTexture = GetSpriteOfSet(13, waveArtillerySet);
+    for (column = 0; column < 3; column++) {
+        *(s16 *)((char *)&scaleRow2 + column * 2) = 0;
+        theMatrixRow1[column + 1] = 0;
+        *(s16 *)((char *)&matrix + column * 2) = 0;
+    }
+    curBrightness = oneTask->frame < 12 ? 8 : 20 - oneTask->frame;
+    turns[1] = 0;
+    turns[0] = turns[1];
+    angleZ = oneTask->valueC;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)oneTask + 4), (EffectScratchWork *)((char *)scaleZZ + 2), &projectionFlags);
+    scaleZZ[0] = 0x2000;
+    scaleYYKept = scaleZZ[0];
+    matrix = scaleYYKept;
+    PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)turnMatrixKept);
+    PsxMulMatrix((PsxTurnMatrix *)&matrix, (PsxMatrix *)turnMatrixKept);
+    PsxSetRotMatrix((PsxTurnMatrix *)&matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&matrix);
+    waveArtilleryFragmentFrame = oneTask->stepC;
+    waveArtilleryFragmentCode = curBrightness - 8 ? 46 : 44;
+    waveArtilleryFragmentBlue = curBrightness * 16;
+    waveArtilleryFragmentGreen = waveArtilleryFragmentBlue;
+    waveArtilleryFragmentRed = waveArtilleryFragmentGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&waveArtilleryFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f06 -= 200;
-        local_24o->f14 += 256;
-        local_24o->f02++;
-        if (local_24o->f02 == 20) {
-            local_24o->f00 = 0xffff;
+        oneTask->x += oneTask->stepX;
+        oneTask->y += oneTask->stepY;
+        oneTask->z += oneTask->stepZ;
+        if (oneTask->y > 0) {
+            oneTask->y = 0;
+            oneTask->stepY *= -1;
+        }
+        oneTask->stepY += 20;
+        oneTask->valueC += 512;
+        oneTask->frame++;
+        if (oneTask->frame == 20) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DE1E3 ff7 func_004DE1E3 */
-void func_004DE1E3(void)
+/* WHAT IT DOES: Draws one stone that rises from the ground.
+ * HOW: One of four models at three times its size. It rises by 200 a frame, turns by 256 and
+ *      gets darker by 6. It ends after 20 frames. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DE089 ff7 DrawWaveArtilleryRock */
+void DrawWaveArtilleryRock(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004DE1E3_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    ShownEffectTask *stone;
+    int ownViewMatrix[8];
 
-    local_34e = (S_004DE1E3_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00826218 = func_00688905(5, D_00B365C0);
-    if (local_34e->f02 > 2) {
-        func_00662598((P_009E5084 *)D_00826210, (S_005D2B8F_C *)(int)local_54j);
-        func_00661AF5((S_005D2B8F_C *)D_00B36580, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-        local_8h = 0x4000 - local_34e->f02 * 400;
-        local_Ci = local_8h;
-        local_10 = local_Ci;
-        func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-        *(int *)((char *)local_44h + 2) = local_34e->f04;
-        *(int *)((char *)local_44h + 6) = local_34e->f06;
-        *(int *)((char *)local_3C + 2) = local_34e->f08;
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-        func_00663133((S_00663133_8 *)(int)local_30b);
-        func_006631C7((S_00660E0B_8 *)(int)local_30b);
-        func_00662E1F(0, 0, 0);
-        D_00826222 = local_34e->f02 * 200;
-        D_00B365A8 = func_005D1B14((S_005D1B14_8 *)&D_00826218, D_00BD27D8 + 112, 12, D_00B365A8);
-    }
-    if (D_00DB2454) {
+    stone = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    turns[1] = 0;
+    turns[0] = turns[1];
+    angleZ = stone->valueC;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)waveArtilleryRockScale);
+    *(int *)((char *)placeXY + 2) = stone->x;
+    *(int *)((char *)placeXY + 6) = stone->y;
+    *(int *)((char *)placeZ + 2) = stone->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)ownViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)ownViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)ownViewMatrix);
+    waveArtilleryRockFade = 128 - stone->frame * 6;
+    waveArtilleryRockRequest = GetDrawingOfSet(waveArtilleryRockModels[stone->stepC], waveArtillerySet);
+    waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryRockRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        stone->y -= 200;
+        stone->valueC += 256;
+        stone->frame++;
+        if (stone->frame == 20) {
+            stone->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws one ring that the ball leaves behind.
+ * HOW: The ring stands across the way of the shot. It is not drawn for the first three frames,
+ *      so that the ball is ahead of it. It starts at four times its size, shrinks by 400 of
+ *      4096 a frame and is faded by 200 a frame. It ends after 20 frames. Nothing moves while
+ *      the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DE1E3 ff7 DrawWaveArtilleryTrailRing */
+void DrawWaveArtilleryTrailRing(void)
+{
+    int turnMatrix[4];
+    int shiftXY[2];
+    int thisPlaceZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+
+    task = &effectTasks[currentEffectTask];
+    waveArtilleryRingRequest = GetDrawingOfSet(5, waveArtillerySet);
+    if (task->frame > 2) {
+        PsxRotMatrixYXZ((EffectScratchVector *)waveArtilleryRingAngles, (PsxMatrix *)turnMatrix);
+        PsxMulMatrix0((PsxMatrix *)waveArtilleryDirection, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+        scaleZ = 0x4000 - task->frame * 400;
+        curScaleY = scaleZ;
+        scaleX = curScaleY;
+        PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+        *(int *)((char *)shiftXY + 2) = task->x;
+        *(int *)((char *)shiftXY + 6) = task->y;
+        *(int *)((char *)thisPlaceZ + 2) = task->z;
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+        PsxSetFarColour(0, 0, 0);
+        waveArtilleryRingFade = task->frame * 200;
+        waveArtilleryPacketPointer = DrawEffectModel((ModelDrawRequest *)&waveArtilleryRingRequest, battleOrderingTable + 112, 12, waveArtilleryPacketPointer);
+    }
+    if (battlePaused) {
+    } else {
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }

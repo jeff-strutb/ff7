@@ -1,35 +1,44 @@
 #include "game.h"
 
-/* @draft 0x0064E410 ff7 func_0064E410 */
-int func_0064E410(S_0063922B_m4 *arg0, S_0064DC80_C *arg1, S_0064E410_10 *arg2, int arg3, int arg4, S_0064FC6E_18 *arg5)
+/* WHAT IT DOES: Lights a field model with an even light and one point light, as the shine and
+ *      the point light effect need it.
+ * HOW: Puts place, reach and the two colours together from the bytes of the effect. When the
+ *      store of this model is empty the colours for the whole way of the light are worked out
+ *      first. Then the stored colours of the present place are given to the model, once for
+ *      each part that is shown.
+ * Entry: the model, the list of its parts, the bytes of the effect, number of the model, place
+ *        on the way of the light, the way or 0.
+ * Exit: always 1; the colours of the model are changed. */
+/* @implements 0x0064E410 ff7 LightModelFromPoint */
+int LightModelFromPoint(ModelScene *model, SceneLights *partList, ModelEffectBytes *values, int modelNumber, int pathPlace, ShinePath *path)
 {
-    int local_1Ck[1];
-    int local_18f[1];
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    u8 local_8g[4];
-    u8 local_4i[4];
+    int thisPlaceStart[1];
+    int laterNumbers[1];
+    int part;
+    int ownPointLight;
+    int lightRestKept;
+    u8 evenColour[4];
+    u8 lightColour[4];
 
-    local_8g[2] = arg2->f0F * 256 & 0xff00 | arg2->f0E & 0xff;
-    local_8g[1] = arg2->f11 * 256 & 0xff00 | arg2->f10 & 0xff;
-    local_8g[0] = arg2->f13 * 256 & 0xff00 | arg2->f12 & 0xff;
-    local_4i[2] = arg2->f09 * 256 & 0xff00 | arg2->f08 & 0xff;
-    local_4i[1] = arg2->f0B * 256 & 0xff00 | arg2->f0A & 0xff;
-    local_4i[0] = arg2->f0D * 256 & 0xff00 | arg2->f0C & 0xff;
-    *(s16 *)local_1Ck = arg2->f01 * 256 & 0xff00 | arg2->f00 & 0xff;
-    *(s16 *)((char *)local_1Ck + 2) = arg2->f03 * 256 & 0xff00 | arg2->f02 & 0xff;
-    *(s16 *)local_18f = arg2->f05 * 256 & 0xff00 | arg2->f04 & 0xff;
-    *(s16 *)((char *)local_18f + 2) = arg2->f07 * 256 & 0xff00 | arg2->f06 & 0xff;
-    local_10c = local_1Ck[0];
-    local_Ch = local_18f[0];
-    if (D_00D767A0[arg3] && arg5) {
-        func_0064FC6E(arg0, (S_0064F840_14 *)(int)&local_10c, arg2, arg3, arg5);
-        D_00D767A0[arg3] = 0;
+    evenColour[2] = values->value15 * 256 & 0xff00 | values->value14 & 0xff;
+    evenColour[1] = values->value17 * 256 & 0xff00 | values->value16 & 0xff;
+    evenColour[0] = values->value19 * 256 & 0xff00 | values->value18 & 0xff;
+    lightColour[2] = values->value9 * 256 & 0xff00 | values->value8 & 0xff;
+    lightColour[1] = values->value11 * 256 & 0xff00 | values->value10 & 0xff;
+    lightColour[0] = values->value13 * 256 & 0xff00 | values->value12 & 0xff;
+    *(s16 *)thisPlaceStart = values->value1 * 256 & 0xff00 | values->value0 & 0xff;
+    *(s16 *)((char *)thisPlaceStart + 2) = values->value3 * 256 & 0xff00 | values->value2 & 0xff;
+    *(s16 *)laterNumbers = values->value5 * 256 & 0xff00 | values->value4 & 0xff;
+    *(s16 *)((char *)laterNumbers + 2) = values->value7 * 256 & 0xff00 | values->value6 & 0xff;
+    ownPointLight = thisPlaceStart[0];
+    lightRestKept = laterNumbers[0];
+    if (shineStoreWanted[modelNumber] && path) {
+        FillShineColourStore(model, (FieldPointLight *)&ownPointLight, values, modelNumber, path);
+        shineStoreWanted[modelNumber] = 0;
     }
-    for (local_14d = 0; local_14d < arg1->f00; local_14d++) {
-        if (*(int *)((char *)arg1 + local_14d * 12 + 8)) {
-            func_0064F5F0(arg0, (S_0064F840_14 *)(int)&local_10c, (int)arg2, arg3, arg4, 1);
+    for (part = 0; part < partList->flags; part++) {
+        if (*(int *)((char *)partList + part * 12 + 8)) {
+            ShineOnModel(model, (FieldPointLight *)&ownPointLight, (int)values, modelNumber, pathPlace, 1);
         }
     }
     return 1;

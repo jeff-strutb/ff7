@@ -1,113 +1,139 @@
 #include "game.h"
 
-/* @draft 0x005D2EB0 ff7 func_005D2EB0 */
-void func_005D2EB0(s16 arg0, S_005D2EB0_C *arg1)
+/* WHAT IT DOES: Gives the middle of the aim points of several targets.
+ * HOW: Adds up the places of the body part that effects are aimed at and divides by the number
+ *      of targets. The point is written to the first three words of the record. An empty mask
+ *      would divide by zero.
+ * Entry: the target mask and the point to fill.
+ * Exit: nothing; the point is written. */
+/* @implements 0x005D2EB0 ff7 GetTargetsAimCentre */
+void GetTargetsAimCentre(s16 targets, MovingEffectTask *point)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int unused_14o;
-    s16 local_10c[2];
-    s16 local_Ch;
-    s16 local_8g;
-    s16 local_4i;
+    int curSumX;
+    int thisSumY;
+    int sumZ;
+    int notUsed;
+    s16 place[2];
+    s16 placeZ;
+    s16 slot;
+    s16 targetCount;
 
-    local_4i = 0;
-    local_18g = 0;
-    local_1Cl = local_18g;
-    local_20k = local_1Cl;
-    for (local_8g = 0; local_8g < 10; local_8g++) {
-        if (arg0 & 1 << local_8g) {
-            local_4i++;
-            func_005D2D70(local_8g, D_00BD2828[local_8g].f2B, (P_00BADF18 *)(int)local_10c);
-            local_20k += local_10c[0];
-            local_1Cl += local_10c[1];
-            local_18g += local_Ch;
+    targetCount = 0;
+    sumZ = 0;
+    thisSumY = sumZ;
+    curSumX = thisSumY;
+    for (slot = 0; slot < 10; slot++) {
+        if (targets & 1 << slot) {
+            targetCount++;
+            GetActorBonePosition(slot, battleActorStates[slot].centerPart, (PointWork *)place);
+            curSumX += place[0];
+            thisSumY += place[1];
+            sumZ += placeZ;
         }
     }
-    arg1->f00 = local_20k / local_4i;
-    arg1->f02 = local_1Cl / local_4i;
-    arg1->f04 = local_18g / local_4i;
+    point->state = curSumX / targetCount;
+    point->frame = thisSumY / targetCount;
+    point->x = sumZ / targetCount;
 }
 
-/* @draft 0x005D2F8C ff7 func_005D2F8C */
-void func_005D2F8C(s16 arg0, s16 arg1, P_00BADF18 *arg2)
+/* WHAT IT DOES: Gives a random point at about a given distance from the middle.
+ * HOW: Takes an upright vector whose length varies at random, down for a distance above 0 and
+ *      up for one below 0, and turns it by random angles of up to 400 of 4096 about two axes.
+ *      So all points lie within a cone and not on the whole sphere.
+ * Entry: the distance, how much it may vary, and the point to fill.
+ * Exit: nothing; the point is written. */
+/* @implements 0x005D2F8C ff7 RandomPointOnSphere */
+void RandomPointOnSphere(s16 distance, s16 spread, PointWork *point)
 {
-    s16 local_30i[2];
-    s16 local_2Cg;
-    int local_28c[8];
-    s16 local_8f[2];
-    s16 local_4i;
+    s16 theTurn[2];
+    s16 angleZ;
+    int matrix[8];
+    s16 theArm[2];
+    s16 armZ;
 
-    local_4i = 0;
-    local_8f[0] = local_4i;
-    local_8f[1] = arg0 + (rand() % arg1 * 2 - arg1);
-    local_30i[1] = 0;
-    local_30i[0] = rand() % 800 - 400;
-    local_2Cg = rand() % 800 - 400;
-    func_0066239E((P_00B3F1F0 *)(int)local_30i, (S_00663133_8 *)(int)local_28c);
-    func_006617FF((S_005D2B8F_C *)(int)local_28c, (P_009E5084 *)(int)local_8f, arg2);
+    armZ = 0;
+    theArm[0] = armZ;
+    theArm[1] = distance + (rand() % spread * 2 - spread);
+    theTurn[1] = 0;
+    theTurn[0] = rand() % 800 - 400;
+    angleZ = rand() % 800 - 400;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)matrix);
+    PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)theArm, point);
 }
 
-/* @draft 0x005D301C ff7 func_005D301C */
-void func_005D301C(P_009E5084 *arg0, P_009E5084 *arg1, s16 arg2, int arg3)
+/* WHAT IT DOES: Sets the matrix for a turned picture with one scale.
+ * HOW: The point goes through the camera matrix and is moved along the line of sight. The turn
+ *      comes from three angles and is scaled alike in all directions. The shift lies inside the
+ *      matrix, but in locals of its own.
+ * Entry: the point, the angles, the scale with 0x1000 for 1, and how far to move the point from
+ *        the camera, below 0 for nearer.
+ * Exit: nothing; the present matrix is set. */
+/* @implements 0x005D301C ff7 PlaceTurnedSprite */
+void PlaceTurnedSprite(EffectScratchVector *position, EffectScratchVector *angles, s16 size, int depthChange)
 {
-    int local_68j[9];
-    int local_44g;
-    int local_40i;
-    int local_3Ci;
-    int unused_38;
-    int local_34e[4];
-    int local_24b[1];
-    int local_20c[2];
-    int unused_18k[2];
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int theFlags[9];
+    int directionX;
+    int directionY;
+    int oneSightZ;
+    int unused;
+    int matrixKept[4];
+    int shiftX[1];
+    int laterShift[2];
+    int unusedUsed[2];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C(arg0, (P_00A21A58 *)(int)(char *)((char *)local_24b + 2), (int *)(int)local_68j);
-    if (arg3) {
-        func_00663370((P_00A21A58 *)(int)(char *)((char *)local_24b + 2), (P_00A21A58 *)(int)&local_44g);
-        *(int *)((char *)local_24b + 2) += local_44g * arg3 >> 12;
-        *(int *)((char *)local_20c + 2) += local_40i * arg3 >> 12;
-        *(int *)((char *)local_20c + 6) += local_3Ci * arg3 >> 12;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans(position, (EffectScratchWork *)((char *)shiftX + 2), theFlags);
+    if (depthChange) {
+        PsxVectorNormal((EffectScratchWork *)((char *)shiftX + 2), (EffectScratchWork *)&directionX);
+        *(int *)((char *)shiftX + 2) += directionX * depthChange >> 12;
+        *(int *)((char *)laterShift + 2) += directionY * depthChange >> 12;
+        *(int *)((char *)laterShift + 6) += oneSightZ * depthChange >> 12;
     }
-    func_00662598(arg1, (S_005D2B8F_C *)(int)local_34e);
-    local_8h = arg2;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34e, (P_00A97BB4 *)(int)&local_10n);
-    func_00663133((S_00663133_8 *)(int)local_34e);
-    func_006631C7((S_00660E0B_8 *)(int)local_34e);
+    PsxRotMatrixYXZ(angles, (PsxMatrix *)matrixKept);
+    scaleZ = size;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixKept, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixKept);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixKept);
 }
 
-/* @draft 0x005D30EB ff7 func_005D30EB */
-void func_005D30EB(P_009E5084 *arg0, P_009E5084 *arg1, P_00A97BB4 *arg2, int arg3)
+/* WHAT IT DOES: Sets the matrix for a turned picture with a scale for each axis.
+ * HOW: The point goes through the camera matrix and is moved along the line of sight. The turn
+ *      comes from three angles and is scaled by the given vector. The shift lies inside the
+ *      matrix, but in locals of its own.
+ * Entry: the point, the angles, the three scales, and how far to move the point from the
+ *        camera, below 0 for nearer.
+ * Exit: nothing; the present matrix is set. */
+/* @implements 0x005D30EB ff7 PlaceTurnedSpriteScaled */
+void PlaceTurnedSpriteScaled(EffectScratchVector *position, EffectScratchVector *angles, ScaleWork *sizes, int depthChange)
 {
-    int local_58j[9];
-    int local_34i;
-    int local_30g;
-    int local_2Ch;
-    int unused_28m;
-    int local_24p[4];
-    int local_14n[1];
-    int local_10l[2];
-    int unused_8l[2];
+    int theFlags[9];
+    int directionX;
+    int directionY;
+    int oneSightZ;
+    int unused;
+    int matrixKept[4];
+    int shiftX[1];
+    int shiftYZ[2];
+    int unusedKept[2];
 
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C(arg0, (P_00A21A58 *)(int)(char *)((char *)local_14n + 2), (int *)(int)local_58j);
-    if (arg3) {
-        func_00663370((P_00A21A58 *)(int)(char *)((char *)local_14n + 2), (P_00A21A58 *)(int)&local_34i);
-        *(int *)((char *)local_14n + 2) += local_34i * arg3 >> 12;
-        *(int *)((char *)local_10l + 2) += local_30g * arg3 >> 12;
-        *(int *)((char *)local_10l + 6) += local_2Ch * arg3 >> 12;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans(position, (EffectScratchWork *)((char *)shiftX + 2), theFlags);
+    if (depthChange) {
+        PsxVectorNormal((EffectScratchWork *)((char *)shiftX + 2), (EffectScratchWork *)&directionX);
+        *(int *)((char *)shiftX + 2) += directionX * depthChange >> 12;
+        *(int *)((char *)shiftYZ + 2) += directionY * depthChange >> 12;
+        *(int *)((char *)shiftYZ + 6) += oneSightZ * depthChange >> 12;
     }
-    func_00662598(arg1, (S_005D2B8F_C *)(int)local_24p);
-    func_00662E50((S_005D2B8F_C *)(int)local_24p, arg2);
-    func_00663133((S_00663133_8 *)(int)local_24p);
-    func_006631C7((S_00660E0B_8 *)(int)local_24p);
+    PsxRotMatrixYXZ(angles, (PsxMatrix *)matrixKept);
+    PsxScaleMatrix((PsxMatrix *)matrixKept, sizes);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixKept);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixKept);
 }

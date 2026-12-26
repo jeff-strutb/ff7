@@ -1,225 +1,267 @@
 #include "game.h"
 
-/* @draft 0x005A1CD0 ff7 func_005A1CD0 */
-void func_005A1CD0(void)
+/* WHAT IT DOES: Loads the models of the spell Break.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for four models of the folder MAGIC/BREAK with keep kind 0: the whirl, the stone twice,
+ *      the second time in a form that can fade, and the last gust.
+ * Entry: nothing.
+ * Exit: the set of Break is loaded. */
+/* @implements 0x005A1CD0 ff7 LoadBreakEffect */
+void LoadBreakEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BC718C) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_008BF878;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/BREAK", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BC718C, local_18e);
+    if (battleResources && !breakSet) {
+        myDrawingCount = 4;
+        drawings = breakFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/BREAK", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&breakSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005A1D60 ff7 func_005A1D60 */
-void func_005A1D60(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Break.
+ * HOW: Loads the models if needed, starts all targets on the same frame and plays the sound
+ *      from the side of the targets.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing. */
+/* @implements 0x005A1D60 ff7 StartBreakEffect */
+void StartBreakEffect(int targets, int caster)
 {
-    func_005A1CD0();
-    func_005BFCAE(arg0, arg1, 0, (int)func_005A1D9A);
-    func_005BFF63(32, func_005C00A2(arg0), 85);
+    LoadBreakEffect();
+    ForEachTarget(targets, caster, 0, (int)StartBreakOnTarget);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 85);
 }
 
-/* @draft 0x005A1D9A ff7 func_005A1D9A */
-void func_005A1D9A(int arg0)
+/* WHAT IT DOES: Starts the effect of Break on one target.
+ * HOW: The effect stands at the middle of the body and takes half of the target's radius as its
+ *      size. The target is kept in the word that tells a task to end.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x005A1D9A ff7 StartBreakOnTarget */
+void StartBreakOnTarget(int target)
 {
-    S_005A1D9A_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005A1D9A_m4 *)(func_005BEBC0((int)func_005A1E03) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = arg0;
-    local_4i->f0C = func_005BFF24(arg0) / 2;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 4));
+    task = &effectTasks[StartEffectTask((int)RunBreakEffect)];
+    task->state = target;
+    task->stepX = GetActorScaledRadius(target) / 2;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 4));
 }
 
-/* @draft 0x005A1E03 ff7 func_005A1E03 */
-void func_005A1E03(void)
+/* WHAT IT DOES: Task that starts the parts of Break on one target: a whirl, the stone and a
+ *      gust.
+ * HOW: The whirl starts on frame 0, the stone on frame 15, the gust on frame 20; all stand on
+ *      the ground and have the size of the target. On frame 20 the target is hit and the task
+ *      ends. It stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A1E03 ff7 RunBreakEffect */
+void RunBreakEffect(void)
 {
-    S_005A1E03_m8 *local_8a;
-    S_005A1E03_m4 *local_4i;
+    EffectTask *part;
+    EffectTask *breakTask;
 
-    local_4i = (S_005A1E03_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    breakTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_8a = (S_005A1E03_m8 *)(func_005BEBC0((int)func_005A1F80) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = local_4i->f04;
-            local_8a->f06 = 0;
-            local_8a->f08 = local_4i->f08;
-            local_8a->f0C = local_4i->f0C;
+        if (!breakTask->frame) {
+            part = &effectTasks[StartEffectTask((int)RunBreakWhirl)];
+            part->x = breakTask->x;
+            part->y = 0;
+            part->z = breakTask->z;
+            part->stepX = breakTask->stepX;
         }
-        if (local_4i->f02 == 15) {
-            local_8a = (S_005A1E03_m8 *)(func_005BEBC0((int)func_005A2170) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = local_4i->f04;
-            local_8a->f06 = 0;
-            local_8a->f08 = local_4i->f08;
-            local_8a->f0C = local_4i->f0C;
+        if (breakTask->frame == 15) {
+            part = &effectTasks[StartEffectTask((int)RunBreakStone)];
+            part->x = breakTask->x;
+            part->y = 0;
+            part->z = breakTask->z;
+            part->stepX = breakTask->stepX;
         }
-        if (local_4i->f02 == 20) {
-            local_8a = (S_005A1E03_m8 *)(func_005BEBC0((int)func_005A235E) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = local_4i->f04;
-            local_8a->f06 = 0;
-            local_8a->f08 = local_4i->f08;
-            local_8a->f0C = local_4i->f0C;
+        if (breakTask->frame == 20) {
+            part = &effectTasks[StartEffectTask((int)RunBreakGust)];
+            part->x = breakTask->x;
+            part->y = 0;
+            part->z = breakTask->z;
+            part->stepX = breakTask->stepX;
         }
-        if (local_4i->f02 == 20) {
-            func_005C00C8(local_4i->f00);
+        if (breakTask->frame == 20) {
+            ShowTargetHit(breakTask->state);
         }
-        if (local_4i->f02 == 20) {
-            local_4i->f00 = 0xffff;
+        if (breakTask->frame == 20) {
+            breakTask->state = 0xffff;
         }
-        local_4i->f02++;
+        breakTask->frame++;
     }
 }
 
-/* @draft 0x005A1F80 ff7 func_005A1F80 */
-void func_005A1F80(void)
+/* WHAT IT DOES: Task that draws the whirl of Break, which turns and grows out of the ground.
+ * HOW: The height grows from 0, the width from a small size; both go with the size of the
+ *      target and are held to 0x7FFF. From frame 15 it fades in 10 frames and ends. The angle
+ *      belongs to all whirls: it goes back by 192 for each whirl that is drawn, so that several
+ *      targets make them turn faster.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A1F80 ff7 RunBreakWhirl */
+void RunBreakWhirl(void)
 {
-    S_00663133_8 *local_10i;
-    S_005A1F80_mC *local_Cd;
-    int local_8e;
-    P_00A97BB4 *local_4i;
+    PsxTurnMatrix *matrix;
+    EffectTask *task;
+    int phaseFrame;
+    ScaleWork *scale;
 
-    local_Cd = (S_005A1F80_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BF8C8 = func_00688905(0, D_00BC718C);
-    local_10i = (S_00663133_8 *)func_00660AC0(0);
-    local_4i = (P_00A97BB4 *)((int)local_10i + 30);
-    local_4i->f08 = (local_Cd->f02 * 848 / 25 + 256) * local_Cd->f0C >> 12;
-    local_4i->f00 = local_4i->f08;
-    local_4i->f04 = local_Cd->f02 * 896 / 25 * local_Cd->f0C >> 12;
-    if (local_4i->f08 > 0x7fff) {
-        local_4i->f08 = 0x7fff;
+    task = &effectTasks[currentEffectTask];
+    breakWhirlRequest = GetDrawingOfSet(0, breakSet);
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    scale = (ScaleWork *)((int)matrix + 30);
+    scale->scaleZ = (task->frame * 848 / 25 + 256) * task->stepX >> 12;
+    scale->scaleX = scale->scaleZ;
+    scale->scaleY = task->frame * 896 / 25 * task->stepX >> 12;
+    if (scale->scaleZ > 0x7fff) {
+        scale->scaleZ = 0x7fff;
     }
-    if (local_4i->f04 > 0x7fff) {
-        local_4i->f04 = 0x7fff;
+    if (scale->scaleY > 0x7fff) {
+        scale->scaleY = 0x7fff;
     }
-    local_8e = local_Cd->f02;
-    if (local_8e < 15) {
-        D_008BF8D2 = 128;
+    phaseFrame = task->frame;
+    if (phaseFrame < 15) {
+        breakWhirlFade = 128;
     } else {
-        local_8e -= 15;
-        if (local_8e < 10) {
-            D_008BF8D2 = local_8e * -128 / 10 + 128;
+        phaseFrame -= 15;
+        if (phaseFrame < 10) {
+            breakWhirlFade = phaseFrame * -128 / 10 + 128;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_00662598((P_009E5084 *)D_00BC7190, (S_005D2B8F_C *)local_10i);
-    local_10i->f12 = local_Cd->f04;
-    local_10i->f16 = local_Cd->f06;
-    local_10i->f1A = local_Cd->f08;
-    func_00662E50((S_005D2B8F_C *)local_10i, local_4i);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10i, (S_00660E0B_8 *)local_10i);
-    func_00663133(local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    D_00BC7188 = func_005D1B14((S_005D1B14_8 *)&D_008BF8C8, D_00BD27D8 + 112, 12, D_00BC7188);
-    if (!D_00DB2454) {
-        D_00BC7192 -= 192;
-        local_Cd->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)breakWhirlTurn, (PsxMatrix *)matrix);
+    matrix->transX = task->x;
+    matrix->transY = task->y;
+    matrix->transZ = task->z;
+    PsxScaleMatrix((PsxMatrix *)matrix, scale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    breakPacketPointer = DrawEffectModel((ModelDrawRequest *)&breakWhirlRequest, battleOrderingTable + 112, 12, breakPacketPointer);
+    if (!battlePaused) {
+        breakWhirlTurnY -= 192;
+        task->frame++;
     }
 }
 
-/* @draft 0x005A2170 ff7 func_005A2170 */
-void func_005A2170(void)
+/* WHAT IT DOES: Task that draws the stone around the target of Break.
+ * HOW: It comes out of nothing in 5 frames, stands solid for 15 and vanishes in 10; then the
+ *      task ends. While it fades the second form of the model is drawn. The size goes with the
+ *      target and is held to 0x7FFF.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A2170 ff7 RunBreakStone */
+void RunBreakStone(void)
 {
-    int local_18;
-    P_00A21A58 *local_14g;
-    int local_10e;
-    S_005A2170_mC *local_Cg;
-    int local_8g;
-    P_00A97BB4 *local_4i;
+    int heldSize;
+    EffectScratchWork *matrix;
+    int size;
+    EffectTask *stone;
+    int ownPhaseFrame;
+    ScaleWork *scale;
 
-    local_Cg = (S_005A2170_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14g = func_00660AC0(0);
-    local_4i = (P_00A97BB4 *)((int)local_14g + 30);
-    local_8g = local_Cg->f02;
-    if (local_8g < 5) {
-        D_008BF8DC = 136;
-        D_008BF8E2 = local_8g * -0x1000 / 5 + 0x1000;
-        D_008BF8D8 = func_00688905(2, D_00BC718C);
+    stone = &effectTasks[currentEffectTask];
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    scale = (ScaleWork *)((int)matrix + 30);
+    ownPhaseFrame = stone->frame;
+    if (ownPhaseFrame < 5) {
+        breakStoneFlags = 136;
+        breakStoneFade = ownPhaseFrame * -0x1000 / 5 + 0x1000;
+        breakStoneRequest = GetDrawingOfSet(2, breakSet);
     } else {
-        local_8g -= 5;
-        if (local_8g < 15) {
-            D_008BF8DC = 128;
-            D_008BF8E2 = 0;
-            D_008BF8D8 = func_00688905(1, D_00BC718C);
+        ownPhaseFrame -= 5;
+        if (ownPhaseFrame < 15) {
+            breakStoneFlags = 128;
+            breakStoneFade = 0;
+            breakStoneRequest = GetDrawingOfSet(1, breakSet);
         } else {
-            local_8g -= 15;
-            if (local_8g < 10) {
-                D_008BF8DC = 136;
-                D_008BF8E2 = (local_8g << 12) / 10;
-                D_008BF8D8 = func_00688905(2, D_00BC718C);
+            ownPhaseFrame -= 15;
+            if (ownPhaseFrame < 10) {
+                breakStoneFlags = 136;
+                breakStoneFade = (ownPhaseFrame << 12) / 10;
+                breakStoneRequest = GetDrawingOfSet(2, breakSet);
             } else {
-                local_Cg->f00 = 0xffff;
+                stone->state = 0xffff;
                 return;
             }
         }
     }
-    local_10e = local_Cg->f0C * 768 >> 12;
-    if (local_10e <= 0x7fff) {
-        local_18 = local_10e;
+    size = stone->stepX * 768 >> 12;
+    if (size <= 0x7fff) {
+        heldSize = size;
     } else {
-        local_18 = 0x7fff;
+        heldSize = 0x7fff;
     }
-    local_4i->f08 = local_18;
-    local_4i->f04 = local_18;
-    local_4i->f00 = local_18;
-    D_008BF8FA = local_Cg->f04;
-    D_008BF902 = local_Cg->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_008BF8E8, (S_00660E0B_8 *)local_14g);
-    func_00662E50((S_005D2B8F_C *)local_14g, local_4i);
-    func_00663133((S_00663133_8 *)local_14g);
-    func_006631C7((S_00660E0B_8 *)local_14g);
-    D_00BC7188 = func_005D1B14((S_005D1B14_8 *)&D_008BF8D8, D_00BD27D8 + 112, 12, D_00BC7188);
-    if (!D_00DB2454) {
-        local_Cg->f02++;
+    scale->scaleZ = heldSize;
+    scale->scaleY = heldSize;
+    scale->scaleX = heldSize;
+    breakStoneX = stone->x;
+    breakStoneZ = stone->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, breakStoneMatrix, (PsxMatrixNode *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, scale);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    breakPacketPointer = DrawEffectModel((ModelDrawRequest *)&breakStoneRequest, battleOrderingTable + 112, 12, breakPacketPointer);
+    if (!battlePaused) {
+        stone->frame++;
     }
 }
 
-/* @draft 0x005A235E ff7 func_005A235E */
-void func_005A235E(void)
+/* WHAT IT DOES: Task that draws the last gust of Break, which spreads over the ground and
+ *      fades.
+ * HOW: Grows along x and z for 20 frames, held to 0x7FFF, while it fades to nothing; then the
+ *      task ends.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A235E ff7 RunBreakGust */
+void RunBreakGust(void)
 {
-    P_00A21A58 *local_10i;
-    int local_Cd;
-    S_005A235E_m8 *local_8e;
-    int local_4i;
+    EffectScratchWork *matrix;
+    int curGustSize;
+    EffectTask *task;
+    int phaseFrame;
 
-    local_8e = (S_005A235E_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BF928 = func_00688905(3, D_00BC718C);
-    local_10i = func_00660AC0(0);
-    local_Cd = (local_8e->f02 * 0x1100 / 20 + 0x400) * local_8e->f0C >> 12;
-    D_008BF918 = local_Cd <= 0x7fff ? local_Cd : 0x7fff;
-    D_008BF908 = D_008BF918;
-    D_008BF91A = local_8e->f04;
-    D_008BF922 = local_8e->f08;
-    local_4i = local_8e->f02;
-    if (local_4i < 0) {
-        D_008BF932 = 0;
+    task = &effectTasks[currentEffectTask];
+    breakGustRequest = GetDrawingOfSet(3, breakSet);
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    curGustSize = (task->frame * 0x1100 / 20 + 0x400) * task->stepX >> 12;
+    breakGustScaleZ = curGustSize <= 0x7fff ? curGustSize : 0x7fff;
+    breakGustMatrix = breakGustScaleZ;
+    breakGustX = task->x;
+    breakGustZ = task->z;
+    phaseFrame = task->frame;
+    if (phaseFrame < 0) {
+        breakGustFade = 0;
     } else {
-        local_4i = local_4i;
-        if (local_4i < 20) {
-            D_008BF932 = (local_4i << 12) / 20;
+        phaseFrame = phaseFrame;
+        if (phaseFrame < 20) {
+            breakGustFade = (phaseFrame << 12) / 20;
         } else {
-            local_8e->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_00662E1F(0, 0, 0);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_008BF908, (S_00660E0B_8 *)local_10i);
-    func_00663133((S_00663133_8 *)local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    D_00BC7188 = func_005D1B14((S_005D1B14_8 *)&D_008BF928, D_00BD27D8 + 112, 12, D_00BC7188);
-    if (!D_00DB2454) {
-        local_8e->f02++;
+    PsxSetFarColour(0, 0, 0);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&breakGustMatrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    breakPacketPointer = DrawEffectModel((ModelDrawRequest *)&breakGustRequest, battleOrderingTable + 112, 12, breakPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }

@@ -1,34 +1,44 @@
 #include "game.h"
 
-/* @draft 0x00750D00 ff7 func_00750D00 */
-void func_00750D00(void)
+/* WHAT IT DOES: Takes the memory of the world map and shares it out.
+ * HOW: One piece of 948225 bytes. Only two of the parts are used: the one for the blocks of the
+ *      ground and the one for the primitives. The others lie where the pictures and tables lay
+ *      in the older version.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00750D00 ff7 AllocWorldMemory */
+void AllocWorldMemory(void)
 {
-    D_00E1EBE8 = func_0065F871(0xe7801, "C:\\FF7\\src\\wm\\wmdefine.cpp", 31);
-    if (D_00E1EBE8) {
-        D_00E1EBC8 = D_00E1EBE8;
-        D_00E1EBCC = (S_005F42BB_m4 *)((int)D_00E1EBE8 + 0x79000);
-        D_00E1EBD0 = D_00E1EBE8;
-        D_00E1EBD4 = (S_005F42BB_m4 *)((int)D_00E1EBE8 + 0x23800);
-        D_00E1EBD8 = (S_005F42BB_m4 *)((int)D_00E1EBE8 + 0x33600);
-        D_00E1EBDC = (S_005F42BB_m4 *)((int)D_00E1EBE8 + 0x38c00);
-        D_00E1EBE0 = (S_005F42BB_m4 *)((int)D_00E1EBE8 + 0x3f000);
-        D_00E1EBE4 = (int)D_00E1EBE8 + 0xa6800;
+    worldMemory = AllocateMemory(0xe7801, "C:\\FF7\\src\\wm\\wmdefine.cpp", 31);
+    if (worldMemory) {
+        worldMemoryStart = worldMemory;
+        worldMemoryPartB = (MemoryBlock *)((int)worldMemory + 0x79000);
+        worldMemoryPartC = worldMemory;
+        worldMemoryPartD = (MemoryBlock *)((int)worldMemory + 0x23800);
+        worldMemoryPartE = (MemoryBlock *)((int)worldMemory + 0x33600);
+        worldMemoryPartF = (MemoryBlock *)((int)worldMemory + 0x38c00);
+        worldBlockBuffer = (MemoryBlock *)((int)worldMemory + 0x3f000);
+        worldPrimMemory = (int)worldMemory + 0xa6800;
     }
 }
 
-/* @draft 0x00750DA3 ff7 func_00750DA3 */
-void func_00750DA3(void)
+/* WHAT IT DOES: Gives the memory of the world map back.
+ * HOW: Clears all addresses that pointed into it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00750DA3 ff7 FreeWorldMemory */
+void FreeWorldMemory(void)
 {
-    if (D_00E1EBE8) {
-        func_0065F610((int)D_00E1EBE8, "C:\\FF7\\src\\wm\\wmdefine.cpp", 52);
-        D_00E1EBE8 = 0;
-        D_00E1EBE0 = 0;
-        D_00E1EBD8 = D_00E1EBE0;
-        D_00E1EBD4 = D_00E1EBD8;
-        D_00E1EBCC = D_00E1EBD4;
-        D_00E1EBC8 = D_00E1EBCC;
-        D_00E1EBDC = 0;
-        D_00E1EBD0 = D_00E1EBDC;
-        D_00E1EBE4 = 0;
+    if (worldMemory) {
+        FreeMemory((int)worldMemory, "C:\\FF7\\src\\wm\\wmdefine.cpp", 52);
+        worldMemory = 0;
+        worldBlockBuffer = 0;
+        worldMemoryPartE = worldBlockBuffer;
+        worldMemoryPartD = worldMemoryPartE;
+        worldMemoryPartB = worldMemoryPartD;
+        worldMemoryStart = worldMemoryPartB;
+        worldMemoryPartF = 0;
+        worldMemoryPartC = worldMemoryPartF;
+        worldPrimMemory = 0;
     }
 }

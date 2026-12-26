@@ -1,201 +1,256 @@
 #include "game.h"
 
-/* @draft 0x00534680 ff7 func_00534680 */
-void func_00534680(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+ *      HIKARI2, light, unless they are there already.
+ * HOW: Asks for the 2 files of the folder SPECIAL/HIKARI2 with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00534680 ff7 LoadHikari2Drawings */
+void LoadHikari2Drawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B56620) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_00898550;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/HIKARI2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B56620, local_18e);
+    if (battleResources && !hikari2Set) {
+        fileCount = 2;
+        drawings = hikari2Files;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/HIKARI2", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&hikari2Set, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00534710 ff7 func_00534710 */
-void func_00534710(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack with a flash of light that turns the
+ *      screen blue. The game's name for its files is HIKARI2.
+ * HOW: Sets the blue and its step to 0 and starts the targets.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00534710 ff7 StartHikari2Effect */
+void StartHikari2Effect(int targets, int attacker)
 {
-    D_00B56624 = 0;
-    D_00B56628 = 0;
-    func_00534737(arg0, arg1);
+    hikari2Blue = 0;
+    hikari2BlueStep = 0;
+    StartHikari2Targets(targets, attacker);
 }
 
-/* @draft 0x00534737 ff7 func_00534737 */
-void func_00534737(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Hikari2 attack on all its targets.
+ * HOW: Loads the drawings, starts the effect on each target with 4 frames between them and
+ *      plays sound 107 where the attacker stands.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00534737 ff7 StartHikari2Targets */
+void StartHikari2Targets(int targets, int attacker)
 {
-    func_00534680();
-    func_005BFCAE(arg0, arg1, 4, (int)func_00534769);
-    func_00430CA2(107, arg1, 64);
+    LoadHikari2Drawings();
+    ForEachTarget(targets, attacker, 4, (int)StartHikari2OnTarget);
+    PlayBattleSoundAtActor(107, attacker, 64);
 }
 
-/* @draft 0x00534769 ff7 func_00534769 */
-void func_00534769(s16 arg0, int arg1)
+/* WHAT IT DOES: Starts the flash of light of the Hikari2 attack for one target.
+ * HOW: The task gets the place of the attacker's tenth attach part and the number of the
+ *      target.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00534769 ff7 StartHikari2OnTarget */
+void StartHikari2OnTarget(s16 target, int attacker)
 {
-    S_00534769_m8 *local_8a;
-    int unused_4m;
+    EffectTask *started;
+    int unused;
 
-    local_8a = (S_00534769_m8 *)(func_005BEBC0((int)func_005347BD) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_8a + 4));
-    local_8a->f1A = arg0;
+    started = &effectTasks[StartEffectTask((int)RunHikari2)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)started + 4));
+    started->pictureIndex = target;
 }
 
-/* @draft 0x005347BD ff7 func_005347BD */
-void func_005347BD(void)
+/* WHAT IT DOES: Runs the Hikari2 attack on one target frame by frame.
+ * HOW: Frame 0 starts the flash 100 in front of the attacker's attach part. The direction is
+ *      worked out from a second point that nothing fills in. Frames 2 and 3 show a black stage
+ *      with all ten actors hidden, whose flags are kept and put back on frame 4. From frame 4
+ *      the screen turns blue and from frame 20 the blue goes again. The target is hit on frame
+ *      30 with sound 149, and until frame 34 two sparks a frame appear round it. The task ends
+ *      after 40 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005347BD ff7 RunHikari2 */
+void RunHikari2(void)
 {
-    int local_3Cn;
-    s16 local_38h[2];
-    s16 local_34f;
-    int local_30d[4];
-    int local_20e[2];
-    int local_18c[2];
-    S_005347BD_m10 *local_10a;
-    int unused_Ca;
-    s16 local_8h;
-    S_005347BD_m4 *local_4i;
+    int depthFlags;
+    s16 arm[2];
+    s16 offsetZNow;
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    EffectTask *child;
+    int notUsed;
+    s16 i;
+    MovingEffectTask *effect;
 
-    local_4i = (S_005347BD_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_10a = (S_005347BD_m10 *)(func_005BEBC0((int)func_00534C3E) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10a->f0C = 0;
-            local_10a->f0C = 0;
-            local_10a->f0E = func_00662033(local_4i->f0C - local_4i->f04, local_4i->f10 - local_4i->f08);
-            local_38h[1] = 0;
-            local_38h[0] = local_38h[1];
-            local_34f = 100;
-            func_00662598((P_009E5084 *)((int)local_10a + 12), (S_005D2B8F_C *)(int)local_30d);
-            *(int *)((char *)local_18c + 2) = 0;
-            *(int *)((char *)local_20e + 6) = *(int *)((char *)local_18c + 2);
-            *(int *)((char *)local_20e + 2) = *(int *)((char *)local_20e + 6);
-            func_00663133((S_00663133_8 *)(int)local_30d);
-            func_006631C7((S_00660E0B_8 *)(int)local_30d);
-            func_00662A63((P_009E5084 *)(int)local_38h, (S_00662A63_C *)(int)local_38h, (int *)(int)&local_3Cn);
-            local_10a->f04 = local_4i->f04 + local_38h[0];
-            local_10a->f06 = local_4i->f06 + local_38h[1];
-            local_10a->f08 = local_4i->f08 + local_34f;
+        if (!effect->frame) {
+            child = &effectTasks[StartEffectTask((int)DrawHikari2Flash)];
+            child->stepX = 0;
+            child->stepX = 0;
+            child->stepY = PsxArcTan(effect->stepX - effect->x, effect->stepZ - effect->z);
+            arm[1] = 0;
+            arm[0] = arm[1];
+            offsetZNow = 100;
+            PsxRotMatrixYXZ((EffectScratchVector *)((int)child + 12), (PsxMatrix *)matrix);
+            *(int *)((char *)shiftDepth + 2) = 0;
+            *(int *)((char *)theShiftXY + 6) = *(int *)((char *)shiftDepth + 2);
+            *(int *)((char *)theShiftXY + 2) = *(int *)((char *)theShiftXY + 6);
+            PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+            PsxSetTransMatrix((PsxMatrixNode *)matrix);
+            PsxRotTransSV((EffectScratchVector *)arm, (EffectScratchVector *)arm, &depthFlags);
+            child->x = effect->x + arm[0];
+            child->y = effect->y + arm[1];
+            child->z = effect->z + offsetZNow;
         }
-        if (local_4i->f02 == 2) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            D_00BF757C = 0x1000;
-            for (local_8h = 0; local_8h < 10; local_8h++) {
-                D_00B56608[local_8h] = D_00BD2828[local_8h].f25;
-                D_00BD2828[local_8h].f25 |= 2;
+        if (effect->frame == 2) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            stageFadeLevel = 0x1000;
+            for (i = 0; i < 10; i++) {
+                hikari2ActorFlags[i] = battleActorStates[i].displayFlags;
+                battleActorStates[i].displayFlags |= 2;
             }
         }
-        if (local_4i->f02 == 4) {
-            D_00BF757C = 0;
-            func_00534B51(15);
-            for (local_8h = 0; local_8h < 10; local_8h++) {
-                D_00BD2828[local_8h].f25 = D_00B56608[local_8h];
+        if (effect->frame == 4) {
+            stageFadeLevel = 0;
+            StartHikari2Blue(15);
+            for (i = 0; i < 10; i++) {
+                battleActorStates[i].displayFlags = hikari2ActorFlags[i];
             }
         }
-        if (local_4i->f02 == 20) {
-            func_00534C10(15);
+        if (effect->frame == 20) {
+            EndHikari2Blue(15);
         }
-        if (local_4i->f02 == 30) {
-            func_005C00C8(local_4i->f1A);
-            func_00430CA2(149, local_4i->f1A, 64);
+        if (effect->frame == 30) {
+            ShowTargetHit(effect->stepD);
+            PlayBattleSoundAtActor(149, effect->stepD, 64);
         }
-        if (local_4i->f02 > 30 && local_4i->f02 < 35) {
-            for (local_8h = 0; local_8h < 2; local_8h++) {
-                local_10a = (S_005347BD_m10 *)(func_005BEBC0((int)func_00534D11) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_4i->f1A, D_00BD2828[local_4i->f1A].f2B, (P_00BADF18 *)((int)local_10a + 4));
-                local_10a->f04 += rand() % 1000 - 500;
-                local_10a->f06 += rand() % 1000 - 500;
-                local_10a->f08 += rand() % 1000 - 500;
+        if (effect->frame > 30 && effect->frame < 35) {
+            for (i = 0; i < 2; i++) {
+                child = &effectTasks[StartEffectTask((int)DrawHikari2Spark)];
+                GetActorBonePosition(effect->stepD, battleActorStates[effect->stepD].centerPart, (PointWork *)((int)child + 4));
+                child->x += rand() % 1000 - 500;
+                child->y += rand() % 1000 - 500;
+                child->z += rand() % 1000 - 500;
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 40) {
-            local_4i->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 40) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00534B51 ff7 func_00534B51 */
-void func_00534B51(s16 arg0)
+/* WHAT IT DOES: Starts to turn the screen blue in the Hikari2 attack and darkens the stage.
+ * HOW: Works out the step to full blue. The stage always takes 15 frames, whatever the number
+ *      given.
+ * Entry: the number of frames.
+ * Exit: nothing. */
+/* @implements 0x00534B51 ff7 StartHikari2Blue */
+void StartHikari2Blue(s16 frames)
 {
-    D_00B56624 = 0;
-    D_00B56628 = 255 / arg0;
-    func_005BEBC0((int)func_00534BAA);
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    func_005BFBD5(0x1000, 15);
+    hikari2Blue = 0;
+    hikari2BlueStep = 255 / frames;
+    StartEffectTask((int)DrawHikari2Blue);
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    FadeStageBrightness(0x1000, 15);
 }
 
-/* @draft 0x00534BAA ff7 func_00534BAA */
-void func_00534BAA(void)
+/* WHAT IT DOES: Lays the blue of the Hikari2 attack over the screen.
+ * HOW: Adds the blue to the picture and then changes it by the step. Ends when it is back at 0.
+ *      Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00534BAA ff7 DrawHikari2Blue */
+void DrawHikari2Blue(void)
 {
-    s16 *local_4i;
+    s16 *task;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BEC990 = func_005BD3A6(0, 0, D_00B56624);
-    if (D_00DB2454) {
+    task = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    battlePacketPointer = AddScreenColour(0, 0, hikari2Blue);
+    if (battlePaused) {
     } else {
-        D_00B56624 += D_00B56628;
-        if (!D_00B56624) {
-            *local_4i = 0xffff;
+        hikari2Blue += hikari2BlueStep;
+        if (!hikari2Blue) {
+            *task = 0xffff;
         }
     }
 }
 
-/* @draft 0x00534C10 ff7 func_00534C10 */
-void func_00534C10(s16 arg0)
+/* WHAT IT DOES: Lets the blue of the Hikari2 attack go and gives the stage its light back.
+ * HOW: Sets full blue and a step below 0; the task that draws the blue ends itself later. The
+ *      stage always takes 15 frames.
+ * Entry: the number of frames.
+ * Exit: nothing. */
+/* @implements 0x00534C10 ff7 EndHikari2Blue */
+void EndHikari2Blue(s16 frames)
 {
-    D_00B56624 = 255;
-    D_00B56628 = -(255 / arg0);
-    func_005BFBD5(0, 15);
+    hikari2Blue = 255;
+    hikari2BlueStep = -(255 / frames);
+    FadeStageBrightness(0, 15);
 }
 
-/* @draft 0x00534C3E ff7 func_00534C3E */
-void func_00534C3E(void)
+/* WHAT IT DOES: Draws the flash of light at the attacker in the Hikari2 attack.
+ * HOW: The picture faces the camera at one and a half times its size, shows one frame after the
+ *      other and ends after the last. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00534C3E ff7 DrawHikari2Flash */
+void DrawHikari2Flash(void)
 {
-    S_00534C3E_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00534C3E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00898578 = func_00688985(0, D_00B56620);
-    D_0089857C = func_00688945(0, D_00B56620);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1800, 0);
-    D_00898584 = local_4i->f02;
-    D_00B5661C = func_005D1F6B((S_005D1F6B_8 *)&D_00898578, D_00BD27D8 + 112, 12, D_00B5661C);
-    if (D_00DB2454) {
-    } else if (D_00898578) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_00898578->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    hikari2FlashSprite = GetSecondOfSet(0, hikari2Set);
+    hikari2FlashTexture = GetSpriteOfSet(0, hikari2Set);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1800, 0);
+    hikari2FlashFrame = task->frame;
+    hikari2PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&hikari2FlashSprite, battleOrderingTable + 112, 12, hikari2PacketPointer);
+    if (battlePaused) {
+    } else if (hikari2FlashSprite) {
+        task->frame++;
+        if (task->frame >= hikari2FlashSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00534D11 ff7 func_00534D11 */
-void func_00534D11(void)
+/* WHAT IT DOES: Draws one spark round the target of the Hikari2 attack.
+ * HOW: The picture faces the camera at one and a half times its size, shows one frame after the
+ *      other and ends after the last. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00534D11 ff7 DrawHikari2Spark */
+void DrawHikari2Spark(void)
 {
-    S_00534D11_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00534D11_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00898588 = func_00688985(1, D_00B56620);
-    D_0089858C = func_00688945(1, D_00B56620);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1800, 0);
-    D_00898594 = local_4i->f02;
-    D_00B5661C = func_005D1F6B((S_005D1F6B_8 *)&D_00898588, D_00BD27D8 + 112, 12, D_00B5661C);
-    if (!D_00DB2454 && D_00898588) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_00898588->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    hikari2SparkSprite = GetSecondOfSet(1, hikari2Set);
+    hikari2SparkTexture = GetSpriteOfSet(1, hikari2Set);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1800, 0);
+    hikari2SparkFrame = task->frame;
+    hikari2PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&hikari2SparkSprite, battleOrderingTable + 112, 12, hikari2PacketPointer);
+    if (!battlePaused && hikari2SparkSprite) {
+        task->frame++;
+        if (task->frame >= hikari2SparkSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }

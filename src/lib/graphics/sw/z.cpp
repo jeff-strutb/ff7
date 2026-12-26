@@ -1,102 +1,130 @@
 #include "game.h"
 
-/* @draft 0x006A4880 ff7 func_006A4880 */
-void func_006A4880(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Frees a depth buffer.
+ * HOW: Frees the depths when they belong to the record, then the record.
+ * Entry: the depth buffer; 0 does nothing.
+ * Exit: the memory is given back. */
+/* @implements 0x006A4880 ff7 FreeDepthBuffer */
+void FreeDepthBuffer(DepthBuffer *depthBuffer)
 {
-    if (arg0) {
-        if (*(int *)((char *)arg0 + 24)) {
-            func_0065F610(*(int *)((char *)arg0 + 28), "C:\\lib\\src\\graphics\\sw\\z.cpp", 18);
+    if (depthBuffer) {
+        if (*(int *)((char *)depthBuffer + 24)) {
+            FreeMemory(*(int *)((char *)depthBuffer + 28), "C:\\lib\\src\\graphics\\sw\\z.cpp", 18);
         }
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\sw\\z.cpp", 21);
+        FreeMemory((int)depthBuffer, "C:\\lib\\src\\graphics\\sw\\z.cpp", 21);
     }
 }
 
-/* @draft 0x006A48BD ff7 func_006A48BD */
-S_00428FFC_mC *func_006A48BD(int arg0, int arg1, int arg2, S_00428FFC_mC *arg3)
+/* WHAT IT DOES: Makes a depth buffer with memory of its own.
+ * HOW: Takes memory for the record and the depths, which start at 0. The buffer is to be
+ *      cleared in every frame until somebody sets another interval.
+ * Entry: width, height, bytes of one depth, and the value it is cleared with.
+ * Exit: returns the depth buffer, or 0 when there was no memory. */
+/* @implements 0x006A48BD ff7 CreateDepthBuffer */
+DepthBuffer *CreateDepthBuffer(int width, int height, int bytesPerValue, int clearValue)
 {
-    S_00428FFC_mC *local_4i;
+    DepthBuffer *depthBuffer;
 
-    local_4i = func_0065FA29(1, 48, "C:\\lib\\src\\graphics\\sw\\z.cpp", 29);
-    if (local_4i) {
-        local_4i->f04 = 1e-45f;
-        *(int *)((char *)local_4i + 8) = (int)arg3;
-        *(int *)((char *)local_4i + 12) = arg2;
-        *(int *)((char *)local_4i + 16) = arg0 * arg1 * arg2;
-        *(int *)((char *)local_4i + 20) = arg0 * arg2;
-        local_4i->f18 = 1e-45f;
-        *(int *)((char *)local_4i + 28) = (int)func_0065FA29(arg0 * arg1, arg2, "C:\\lib\\src\\graphics\\sw\\z.cpp", 40);
-        if (!*(int *)((char *)local_4i + 28)) {
-            func_006A4880(local_4i);
-            local_4i = 0;
-        }
-    }
-    return local_4i;
-}
-
-/* @draft 0x006A4969 ff7 func_006A4969 */
-S_00428FFC_mC *func_006A4969(int arg0, int arg1, int arg2, S_00428FFC_mC *arg3, S_00428FFC_mC *arg4, S_00428FFC_mC *arg5)
-{
-    S_00428FFC_mC *local_4i;
-
-    local_4i = func_0065FA29(1, 48, "C:\\lib\\src\\graphics\\sw\\z.cpp", 55);
-    if (local_4i) {
-        local_4i->f04 = 1e-45f;
-        *(int *)((char *)local_4i + 8) = (int)arg3;
-        *(int *)((char *)local_4i + 12) = arg2;
-        *(int *)((char *)local_4i + 16) = arg0 * arg1 * arg2;
-        *(int *)((char *)local_4i + 20) = (int)arg4;
-        local_4i->f18 = 0.0f;
-        *(int *)((char *)local_4i + 28) = (int)arg5;
-        if (!*(int *)((char *)local_4i + 28)) {
-            func_006A4880(local_4i);
-            local_4i = 0;
+    depthBuffer = (DepthBuffer *)AllocateClearedMemory(1, 48, "C:\\lib\\src\\graphics\\sw\\z.cpp", 29);
+    if (depthBuffer) {
+        depthBuffer->clearInterval = 1;
+        *(int *)((char *)depthBuffer + 8) = clearValue;
+        *(int *)((char *)depthBuffer + 12) = bytesPerValue;
+        *(int *)((char *)depthBuffer + 16) = width * height * bytesPerValue;
+        *(int *)((char *)depthBuffer + 20) = width * bytesPerValue;
+        depthBuffer->ownsMemory = 1;
+        *(int *)((char *)depthBuffer + 28) = (int)AllocateClearedMemory(width * height, bytesPerValue, "C:\\lib\\src\\graphics\\sw\\z.cpp", 40);
+        if (!*(int *)((char *)depthBuffer + 28)) {
+            FreeDepthBuffer(depthBuffer);
+            depthBuffer = 0;
         }
     }
-    return local_4i;
+    return depthBuffer;
 }
 
-/* @draft 0x006A49F5 ff7 func_006A49F5 */
-void func_006A49F5(S_006A49F5_8 *arg0)
+/* WHAT IT DOES: Makes a depth buffer in memory that is there already.
+ * HOW: The same as CreateDepthBuffer, but the memory and its row length are handed in, and the
+ *      memory is not freed with the record.
+ * Entry: width, height, bytes of one depth, the value it is cleared with, bytes from one row to
+ *        the next, and the memory.
+ * Exit: returns the depth buffer, or 0 when there was no memory. */
+/* @implements 0x006A4969 ff7 CreateDepthBufferIn */
+DepthBuffer *CreateDepthBufferIn(int width, int height, int bytesPerValue, int clearValue, void *lineLength, int memory)
 {
-    if (arg0 && arg0->f18) {
-        func_0069A378(arg0->f08, arg0->f10, arg0->f1C);
+    DepthBuffer *depthBuffer;
+
+    depthBuffer = (DepthBuffer *)AllocateClearedMemory(1, 48, "C:\\lib\\src\\graphics\\sw\\z.cpp", 55);
+    if (depthBuffer) {
+        depthBuffer->clearInterval = 1;
+        *(int *)((char *)depthBuffer + 8) = clearValue;
+        *(int *)((char *)depthBuffer + 12) = bytesPerValue;
+        *(int *)((char *)depthBuffer + 16) = width * height * bytesPerValue;
+        *(int *)((char *)depthBuffer + 20) = (int)lineLength;
+        depthBuffer->ownsMemory = 0.0f;
+        *(int *)((char *)depthBuffer + 28) = memory;
+        if (!*(int *)((char *)depthBuffer + 28)) {
+            FreeDepthBuffer(depthBuffer);
+            depthBuffer = 0;
+        }
+    }
+    return depthBuffer;
+}
+
+/* WHAT IT DOES: Fills a whole depth buffer with its clear value. Nothing is known to use it.
+ * HOW: Only a buffer with memory of its own is filled, because its rows follow each other
+ *      without a gap. The number handed to FillLongs is that of the bytes.
+ * Entry: the depth buffer, which may be 0.
+ * Exit: the depths are cleared. */
+/* @implements 0x006A49F5 ff7 FillWholeDepthBuffer */
+void FillWholeDepthBuffer(FilledDepthBuffer *depthBuffer)
+{
+    if (depthBuffer && depthBuffer->ownsMemory) {
+        FillLongs(depthBuffer->clearValue, depthBuffer->byteTotal, depthBuffer->values);
     }
 }
 
-/* @draft 0x006A4A26 ff7 func_006A4A26 */
-void func_006A4A26(int arg0, int arg1, int arg2, S_00428FFC_mC *arg3, S_006A4A26_18 *arg4)
+/* WHAT IT DOES: Clears an area of the depth buffer when its countdown has run out.
+ * HOW: As long as frames are left only the countdown goes down, because each frame lies nearer
+ *      than the one before. When it has run out, the area is filled row by row with the clear
+ *      value and the countdown starts again. A size of a depth other than 1, 2 or 4 bytes is
+ *      not cleared.
+ * Entry: left edge, top edge, width and height of the area, and the depth buffer, which may be
+ *        0.
+ * Exit: the countdown is set, and the area is cleared when it was time. */
+/* @implements 0x006A4A26 ff7 ClearDepthBuffer */
+void ClearDepthBuffer(int left, int top, int width, int height, DepthBuffer *depthBuffer)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int canClear;
+    int firstValue;
+    int theRowBytes;
 
-    if (arg4) {
-        if (arg4->f00 <= 0) {
-            local_Cb = 1;
-            local_8 = arg4->f1C;
-            switch (arg4->f0C) {
+    if (depthBuffer) {
+        if (depthBuffer->clearCountdown <= 0) {
+            canClear = 1;
+            firstValue = depthBuffer->values;
+            switch (depthBuffer->bytesPerValue) {
             case 1:
-                local_4i = arg2;
-                local_8 += arg0;
+                theRowBytes = width;
+                firstValue += left;
                 break;
             case 2:
-                local_4i = arg2 * 2;
-                local_8 += arg0 * 2;
+                theRowBytes = width * 2;
+                firstValue += left * 2;
                 break;
             case 4:
-                local_4i = arg2 * 4;
-                local_8 += arg0 * 4;
+                theRowBytes = width * 4;
+                firstValue += left * 4;
                 break;
             default:
-                local_Cb = 0;
+                canClear = 0;
             }
-            if (local_Cb) {
-                local_8 += arg1 * arg4->f14;
-                func_0069A4DF(arg4->f08, local_4i, (int)arg3, arg4->f14 - local_4i, local_8);
+            if (canClear) {
+                firstValue += top * depthBuffer->lineLength;
+                FillRectLongs(depthBuffer->clearValue, theRowBytes, height, depthBuffer->lineLength - theRowBytes, firstValue);
             }
-            arg4->f00 = arg4->f04 - 1;
+            depthBuffer->clearCountdown = *(int *)&depthBuffer->clearInterval - 1;
         } else {
-            arg4->f00--;
+            depthBuffer->clearCountdown--;
         }
     }
 }

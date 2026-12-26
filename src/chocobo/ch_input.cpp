@@ -1,40 +1,53 @@
 #include "game.h"
 
-/* @draft 0x00763FA0 ff7 func_00763FA0 */
-void func_00763FA0(void)
+/* WHAT IT DOES: Forgets all buttons at the end of a frame of the race.
+ * HOW: Clears the fourteen marks.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00763FA0 ff7 ClearRaceButtons */
+void ClearRaceButtons(void)
 {
-    D_00E62C10 = 0;
-    D_00E62C14 = 0;
-    D_00E62C18 = 0;
-    D_00E62C1C = 0;
-    D_00E62C24 = 0;
-    D_00E62C28 = 0;
-    D_00E62C2C = 0;
-    D_00E62C30 = 0;
-    D_00E62C34 = 0;
-    D_00E62C38 = 0;
-    D_00E62C3C = 0;
-    D_00E62C40 = 0;
-    D_00E62C44 = 0;
-    D_00E62C48 = 0;
+    raceButtonLeft = 0;
+    raceButtonUp = 0;
+    raceButtonDown = 0;
+    raceButtonRight = 0;
+    raceButtonSquare = 0;
+    raceButtonCircle = 0;
+    raceButtonTriangle = 0;
+    raceButtonCross = 0;
+    raceButtonR1 = 0;
+    raceButtonR2 = 0;
+    raceButtonL1 = 0;
+    raceButtonL2 = 0;
+    raceButtonStart = 0;
+    raceButtonSelect = 0;
 }
 
-/* @draft 0x00764031 ff7 func_00764031 */
-void func_00764031(void)
+/* WHAT IT DOES: Ties the fourteen buttons of the race to keys of the keyboard.
+ * HOW: Takes the key codes from a table, for the first of the three sets.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00764031 ff7 BindRaceKeys */
+void BindRaceKeys(void)
 {
-    int local_8a;
-    int local_4i;
+    int button;
+    int action;
 
-    for (local_4i = 0; local_4i < 14; local_4i++) {
-        local_8a = func_0076407F(local_4i);
-        func_0041A75F(0, local_8a, D_0095FBD8[local_4i].f00);
+    for (action = 0; action < 14; action++) {
+        button = GetRaceButtonBit(action);
+        SetInputBinding(0, button, raceKeyBindings[action].keyCode);
     }
 }
 
-/* @draft 0x0076407F ff7 func_0076407F */
-int func_0076407F(int arg0)
+/* WHAT IT DOES: Gives the bit of a button in the order of the PSX pad.
+ * HOW: 0 to 3 are left, down, right and up, 4 start, 5 select, then the four buttons at the
+ *      right and the four shoulder buttons.
+ * Entry: the number of the button from 0 to 13.
+ * Exit: the bit, or 200 for any other number. */
+/* @implements 0x0076407F ff7 GetRaceButtonBit */
+int GetRaceButtonBit(int action)
 {
-    switch (arg0) {
+    switch (action) {
     case 0:
         return 0x8000;
         break;
@@ -82,77 +95,95 @@ int func_0076407F(int arg0)
     }
 }
 
-/* @draft 0x0076413C ff7 func_0076413C */
-void func_0076413C(void)
+/* WHAT IT DOES: Reads the buttons for the race.
+ * HOW: Reads keyboard, mouse and joystick, and sets a mark for each button. The buttons at the
+ *      place of start, select, the triangle and L2 count only when they are newly pressed, all
+ *      others as long as they are held.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0076413C ff7 ReadRaceButtons */
+void ReadRaceButtons(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    func_0041A18E(local_4i);
-    if (func_007642DB(0x1000)) {
-        D_00E62C14 = 1;
+    graphics = GetGraphicsState();
+    ReadInputDevices(graphics);
+    if (IsRaceButtonHeld(0x1000)) {
+        raceButtonUp = 1;
     }
-    if (func_007642DB(0x4000)) {
-        D_00E62C18 = 1;
+    if (IsRaceButtonHeld(0x4000)) {
+        raceButtonDown = 1;
     }
-    if (func_007642DB(0x8000)) {
-        D_00E62C10 = 1;
+    if (IsRaceButtonHeld(0x8000)) {
+        raceButtonLeft = 1;
     }
-    if (func_007642DB(0x2000)) {
-        D_00E62C1C = 1;
+    if (IsRaceButtonHeld(0x2000)) {
+        raceButtonRight = 1;
     }
-    if (func_007642DB(128)) {
-        D_00E62C24 = 1;
+    if (IsRaceButtonHeld(128)) {
+        raceButtonSquare = 1;
     }
-    if (func_007642DB(32)) {
-        D_00E62C28 = 1;
+    if (IsRaceButtonHeld(32)) {
+        raceButtonCircle = 1;
     }
-    if (func_007642BD(16)) {
-        D_00E62C2C = 1;
+    if (IsRaceButtonPressed(16)) {
+        raceButtonTriangle = 1;
     }
-    if (func_007642BD(256)) {
-        D_00E62C48 = 1;
+    if (IsRaceButtonPressed(256)) {
+        raceButtonSelect = 1;
     }
-    if (func_007642DB(8)) {
-        D_00E62C34 = 1;
+    if (IsRaceButtonHeld(8)) {
+        raceButtonR1 = 1;
     }
-    if (func_007642DB(2)) {
-        D_00E62C38 = 1;
+    if (IsRaceButtonHeld(2)) {
+        raceButtonR2 = 1;
     }
-    if (func_007642DB(4)) {
-        D_00E62C3C = 1;
+    if (IsRaceButtonHeld(4)) {
+        raceButtonL1 = 1;
     }
-    if (func_007642BD(1)) {
-        D_00E62C40 = 1;
+    if (IsRaceButtonPressed(1)) {
+        raceButtonL2 = 1;
     }
-    if (func_007642DB(64)) {
-        D_00E62C30 = 1;
+    if (IsRaceButtonHeld(64)) {
+        raceButtonCross = 1;
     }
-    if (func_007642BD(0x800)) {
-        D_00E62C44 = 1;
+    if (IsRaceButtonPressed(0x800)) {
+        raceButtonStart = 1;
     }
 }
 
-/* @draft 0x007642BD ff7 func_007642BD */
-int func_007642BD(int arg0)
+/* WHAT IT DOES: Tells whether one of the given buttons is newly pressed.
+ * HOW: Turns the answer into 1 or 0.
+ * Entry: the buttons as bits.
+ * Exit: 1 or 0. */
+/* @implements 0x007642BD ff7 IsRaceButtonPressed */
+int IsRaceButtonPressed(int buttons)
 {
-    if (func_0041AAE4(arg0)) {
+    if (AreButtonsPressed(buttons)) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x007642DB ff7 func_007642DB */
-int func_007642DB(int arg0)
+/* WHAT IT DOES: Tells whether one of the given buttons is held.
+ * HOW: Turns the answer into 1 or 0.
+ * Entry: the buttons as bits.
+ * Exit: 1 or 0. */
+/* @implements 0x007642DB ff7 IsRaceButtonHeld */
+int IsRaceButtonHeld(int buttons)
 {
-    if (func_0041AAD7(arg0)) {
+    if (AreButtonsHeld(buttons)) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x007642F9 ff7 func_007642F9 */
-void func_007642F9(void)
+/* WHAT IT DOES: Joins the marks of the buttons into one number.
+ * HOW: Puts each mark at its place in the order of the PSX pad.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007642F9 ff7 JoinRaceButtons */
+void JoinRaceButtons(void)
 {
-    D_00E62C08 = D_00E62C10 << 15 | D_00E62C18 << 14 | D_00E62C1C << 13 | D_00E62C14 << 12 | D_00E62C44 * 0x800 | D_00E62C48 * 256 | D_00E62C24 * 128 | D_00E62C30 * 64 | D_00E62C28 * 32 | D_00E62C2C * 16 | D_00E62C34 * 8 | D_00E62C38 * 2 | D_00E62C3C * 4 | D_00E62C40;
+    raceButtons = raceButtonLeft << 15 | raceButtonDown << 14 | raceButtonRight << 13 | raceButtonUp << 12 | raceButtonStart * 0x800 | raceButtonSelect * 256 | raceButtonSquare * 128 | raceButtonCross * 64 | raceButtonCircle * 32 | raceButtonTriangle * 16 | raceButtonR1 * 8 | raceButtonR2 * 2 | raceButtonL1 * 4 | raceButtonL2;
 }

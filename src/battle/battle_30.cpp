@@ -1,50 +1,56 @@
 #include "game.h"
 
-/* @draft 0x005D1490 ff7 func_005D1490 */
-void func_005D1490(void)
+/* WHAT IT DOES: Copies the party's items to the battle's item list with their use rules.
+ * HOW: An entry of the stock holds the item in nine bits and how many in seven. Items, weapons,
+ *      armour and accessories take their rules from their own tables. The number of rows shown
+ *      is half of the last place in use, three at least.
+ * Entry: none.
+ * Exit: nothing; the item list and the number of rows are set. */
+/* @implements 0x005D1490 ff7 LoadBattleItems */
+void LoadBattleItems(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    S_005D1490_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int itemNumber;
+    int targets;
+    int amount;
+    int limitsValue;
+    BattleItem *battleItem;
+    int rows;
+    int ownPlace;
+    int usedPlaces;
 
-    local_4i = 0;
-    for (local_8g = 0; local_8g < 320; local_8g++) {
-        local_10c = (S_005D1490_m10 *)(local_8g * 6 + (int)&D_0099DA04[0].f00);
-        local_20k = D_00DB181C[local_8g];
-        local_18g = 0;
-        local_1Cl = 0;
-        local_14e = 11;
-        if (local_20k != 0xffff) {
-            local_18g = local_20k >> 9 & 0x7f;
-            local_20k &= 0x1ff;
-            if (local_20k < 128) {
-                local_14e = D_00DAE752[local_20k].f00 & 0xb;
-                local_1Cl = D_00DAE752[local_20k].f02;
-            } else if (local_20k < 256) {
-                local_14e = D_00DAFD18[local_20k - 128].f2A & 0xb;
-                local_1Cl = D_00DAFD18[local_20k - 128].f00;
-            } else if (local_20k < 288) {
-                local_14e = D_00DAE2CA[local_20k - 256].f1E & 0xb;
-                local_1Cl = 3;
-            } else if (local_20k < 320) {
-                local_14e = D_00DAE0D4[local_20k - 288].f02 & 0xb;
-                local_1Cl = 3;
+    usedPlaces = 0;
+    for (ownPlace = 0; ownPlace < 320; ownPlace++) {
+        battleItem = &battleItems[ownPlace];
+        itemNumber = itemStock[ownPlace];
+        amount = 0;
+        targets = 0;
+        limitsValue = 11;
+        if (itemNumber != 0xffff) {
+            amount = itemNumber >> 9 & 0x7f;
+            itemNumber &= 0x1ff;
+            if (itemNumber < 128) {
+                limitsValue = itemUseRules[itemNumber].restrictions & 0xb;
+                targets = itemUseRules[itemNumber].targetFlags;
+            } else if (itemNumber < 256) {
+                limitsValue = weaponTable[itemNumber - 128].restrictions & 0xb;
+                targets = weaponTable[itemNumber - 128].targetFlags;
+            } else if (itemNumber < 288) {
+                limitsValue = armorTable[itemNumber - 256].restrictions & 0xb;
+                targets = 3;
+            } else if (itemNumber < 320) {
+                limitsValue = accessoryUseRules[itemNumber - 288].restrictions & 0xb;
+                targets = 3;
             }
-            local_4i = local_8g + 1;
+            usedPlaces = ownPlace + 1;
         }
-        local_10c->f00 = local_20k;
-        local_10c->f02 = local_18g;
-        local_10c->f03 = local_1Cl;
-        local_10c->f04 = local_14e;
+        battleItem->item = itemNumber;
+        battleItem->count = amount;
+        battleItem->targetFlags = targets;
+        battleItem->restrictions = limitsValue;
     }
-    local_Ch = (local_4i + 1) / 2;
-    if (local_Ch < 3) {
-        local_Ch = 3;
+    rows = (usedPlaces + 1) / 2;
+    if (rows < 3) {
+        rows = 3;
     }
-    D_0099D7C0 = local_Ch;
+    battleItemRows = rows;
 }

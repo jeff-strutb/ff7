@@ -1,442 +1,554 @@
 #include "game.h"
 
-/* @draft 0x0058BC80 ff7 func_0058BC80 */
-void func_0058BC80(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill Flame Thrower and other flame attacks,
+ *      unless they are loaded already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      BLUE/KAENN and asks for 2 drawings; flameThrowerDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; flameThrowerDrawings holds the set. */
+/* @implements 0x0058BC80 ff7 LoadFlameThrowerDrawings */
+void LoadFlameThrowerDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00BAF838) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_008AA168;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("BLUE/KAENN", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BAF838, local_18e);
-        func_0073F54D(D_008AA160);
+    if (battleResources && !flameThrowerDrawings) {
+        fileCount = 2;
+        theFileList = flameThrowerFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("BLUE/KAENN", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&flameThrowerDrawings, (void *)pool);
+        LoadSoundSets(flameThrowerSounds);
     }
 }
 
-/* @draft 0x0058BD21 ff7 func_0058BD21 */
-void func_0058BD21(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill Flame Thrower.
+ * HOW: Flames in the first palette fly from body part 8 of the attacker to each target.
+ * Entry: the mask of the targets and the attacker.
+ * Exit: nothing. */
+/* @implements 0x0058BD21 ff7 StartFlameThrowerEffect */
+void StartFlameThrowerEffect(int targets, int attacker)
 {
-    func_0058BC80();
-    D_00BADF30 = 0;
-    func_0058BED2(arg0, arg1);
-    func_005BFF63(32, func_005C00A2(arg0), 478);
+    LoadFlameThrowerDrawings();
+    flameThrowerPaletteMode = 0;
+    BeginFlameThrower(targets, attacker);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 478);
 }
 
-/* @draft 0x0058BD61 ff7 func_0058BD61 */
-void func_0058BD61(int arg0, int arg1)
+/* WHAT IT DOES: Starts the flame effect in the second palette for an enemy's attack.
+ * HOW: Flames fly from body part 8 of the attacker to each target of the running action; the
+ *      mask that is given is not used. It has another sound. Which attack uses it is not known.
+ * Entry: a mask of targets and the attacker.
+ * Exit: nothing. */
+/* @implements 0x0058BD61 ff7 StartOtherFlameThrowerEffect */
+void StartOtherFlameThrowerEffect(int targets, int attacker)
 {
-    func_0058BC80();
-    D_00BADF30 = 1;
-    func_0058BED2(D_00BEE7A8, arg1);
-    func_005BFF63(32, func_005C00A2(D_00BEE7A8), 506);
+    LoadFlameThrowerDrawings();
+    flameThrowerPaletteMode = 1;
+    BeginFlameThrower(actionTargets, attacker);
+    PlayEffectSound(32, GetTargetsSoundPan(actionTargets), 506);
 }
 
-/* @draft 0x0058BDA9 ff7 func_0058BDA9 */
-void func_0058BDA9(int arg0, int arg1)
+/* WHAT IT DOES: Starts the flame effect in the second palette from another part of the
+ *      attacker's body.
+ * HOW: The same as StartOtherFlameThrowerEffect, but the flames come from body part 9.
+ * Entry: a mask of targets, which is not used, and the attacker.
+ * Exit: nothing. */
+/* @implements 0x0058BDA9 ff7 StartOtherFlameThrowerFromPart9 */
+void StartOtherFlameThrowerFromPart9(int targets, int attacker)
 {
-    func_0058BC80();
-    D_00BADF30 = 1;
-    func_0058C5A8(D_00BEE7A8, arg1);
-    func_005BFF63(32, func_005C00A2(D_00BEE7A8), 506);
+    LoadFlameThrowerDrawings();
+    flameThrowerPaletteMode = 1;
+    BeginFlameThrowerFromPart9(actionTargets, attacker);
+    PlayEffectSound(32, GetTargetsSoundPan(actionTargets), 506);
 }
 
-/* @draft 0x0058BDF1 ff7 func_0058BDF1 */
-void func_0058BDF1(int arg0, int arg1)
+/* WHAT IT DOES: Starts an effect of two flames in the first palette that sweep across all
+ *      targets.
+ * HOW: The flames come from body parts 8 and 9 of the attacker.
+ * Entry: the mask of the targets and the attacker.
+ * Exit: nothing. */
+/* @implements 0x0058BDF1 ff7 StartTwinFlamesEffect */
+void StartTwinFlamesEffect(int targets, int attacker)
 {
-    func_0058BC80();
-    D_00BADF30 = 0;
-    func_0058C674(arg0, arg1);
-    func_005BFF63(32, func_005C00A2(arg0), 478);
+    LoadFlameThrowerDrawings();
+    flameThrowerPaletteMode = 0;
+    BeginTwinFlames(targets, attacker);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 478);
 }
 
-/* @draft 0x0058BE31 ff7 func_0058BE31 */
-void func_0058BE31(int arg0, int arg1)
+/* WHAT IT DOES: Starts the two sweeping flames in the second palette, without a sound.
+ * HOW: The flames come from body parts 8 and 9 of the attacker.
+ * Entry: the mask of the targets and the attacker.
+ * Exit: nothing. */
+/* @implements 0x0058BE31 ff7 StartOtherTwinFlamesEffect */
+void StartOtherTwinFlamesEffect(int targets, int attacker)
 {
-    func_0058BC80();
-    D_00BADF30 = 1;
-    func_0058C674(arg0, arg1);
+    LoadFlameThrowerDrawings();
+    flameThrowerPaletteMode = 1;
+    BeginTwinFlames(targets, attacker);
 }
 
-/* @draft 0x0058BE55 ff7 func_0058BE55 */
-void func_0058BE55(int arg0, int arg1)
+/* WHAT IT DOES: Starts the two sweeping flames, one in each palette.
+ * HOW: Bits of flame take the two palettes in turn, group by group. It plays the set of sounds
+ *      that was loaded with the drawings.
+ * Entry: the mask of the targets and the attacker.
+ * Exit: nothing. */
+/* @implements 0x0058BE55 ff7 StartMixedTwinFlamesEffect */
+void StartMixedTwinFlamesEffect(int targets, int attacker)
 {
-    func_0058BC80();
-    D_00BADF30 = 2;
-    func_0058C674(arg0, arg1);
-    func_005BFF63(33, func_005C00A2(arg0), 0);
+    LoadFlameThrowerDrawings();
+    flameThrowerPaletteMode = 2;
+    BeginTwinFlames(targets, attacker);
+    PlayEffectSound(33, GetTargetsSoundPan(targets), 0);
 }
 
-/* @draft 0x0058BE92 ff7 func_0058BE92 */
-void func_0058BE92(int arg0, int arg1)
+/* WHAT IT DOES: Starts two sweeping flames in the first palette from two places on a bone of
+ *      the attacker.
+ * HOW: The same as StartTwinFlamesEffect, but the places are measured from bone 2.
+ * Entry: the mask of the targets and the attacker.
+ * Exit: nothing. */
+/* @implements 0x0058BE92 ff7 StartBoneFlamesEffect */
+void StartBoneFlamesEffect(int targets, int attacker)
 {
-    func_0058BC80();
-    D_00BADF30 = 0;
-    func_0058C9C0(arg0, arg1);
-    func_005BFF63(32, func_005C00A2(arg0), 478);
+    LoadFlameThrowerDrawings();
+    flameThrowerPaletteMode = 0;
+    BeginBoneFlames(targets, attacker);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 478);
 }
 
-/* @draft 0x0058BED2 ff7 func_0058BED2 */
-void func_0058BED2(int arg0, int arg1)
+/* WHAT IT DOES: Starts a flame from body part 8 for each target.
+ * HOW: All targets are started in the same frame.
+ * Entry: the mask of the targets and the attacker.
+ * Exit: nothing. */
+/* @implements 0x0058BED2 ff7 BeginFlameThrower */
+void BeginFlameThrower(int targets, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 0, (int)func_0058BEEE);
+    ForEachTarget(targets, attacker, 0, (int)AimFlameThrower);
 }
 
-/* @draft 0x0058BEEE ff7 func_0058BEEE */
-void func_0058BEEE(int arg0, int arg1)
+/* WHAT IT DOES: Starts the flame that goes from body part 8 of the attacker to one target.
+ * HOW: The task gets the beginning of the flame and the way to the middle of the target. Its
+ *      state holds the target.
+ * Entry: the target and the attacker.
+ * Exit: nothing; the running task is started. */
+/* @implements 0x0058BEEE ff7 AimFlameThrower */
+void AimFlameThrower(int target, int attacker)
 {
-    S_0058BEEE_m14 *local_14i;
-    int unused_10o[2];
-    s16 local_8e[2];
-    s16 local_4i;
+    MovingEffectTask *flame;
+    int unused[2];
+    s16 myTargetPlace[2];
+    s16 targetZ;
 
-    local_14i = (S_0058BEEE_m14 *)(func_005BEBC0((int)func_0058BF9E) * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i->f00 = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8e);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_14i + 4));
-    local_14i->f0C = local_8e[0] - local_14i->f04;
-    local_14i->f0E = local_8e[1] - local_14i->f06;
-    local_14i->f10 = local_4i - local_14i->f08;
+    flame = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunFlameThrower)];
+    flame->state = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)myTargetPlace);
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)flame + 4));
+    flame->stepX = myTargetPlace[0] - flame->x;
+    flame->stepY = myTargetPlace[1] - flame->y;
+    flame->stepZ = targetZ - flame->z;
 }
 
-/* @draft 0x0058BF9E ff7 func_0058BF9E */
-void func_0058BF9E(void)
+/* WHAT IT DOES: Runs one flame of the flame thrower and shows its hit.
+ * HOW: Frame 0 clears the bits of flame and starts the task that moves them. For 18 frames four
+ *      bits a frame are sent. Frame 30 shows the hit, frees the two sounds and ends the task.
+ * Entry: the running task, with the place, the way and the target.
+ * Exit: nothing. */
+/* @implements 0x0058BF9E ff7 RunFlameThrower */
+void RunFlameThrower(void)
 {
-    S_0058BF9E_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0058BF9E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_0058C32E();
-            func_005BEBC0((int)func_0058C07C);
+        if (!task->frame) {
+            ClearFlameThrower();
+            StartEffectTask((int)UpdateFlameThrower);
         }
-        if (local_4i->f02 >= 0 && local_4i->f02 < 18) {
-            func_0058C362((S_0058C362_8 *)((int)local_4i + 4), (P_00BADF18 *)((int)local_4i + 12), local_4i->f02, 4);
+        if (task->frame >= 0 && task->frame < 18) {
+            EmitFlameThrower((PsxShortVector *)((int)task + 4), (PointWork *)((int)task + 12), task->frame, 4);
         }
-        if (local_4i->f02 == 30) {
-            func_005C00C8(local_4i->f00);
+        if (task->frame == 30) {
+            ShowTargetHit(task->state);
         }
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
-            func_0073BF7B(478, 15);
-            func_0073BF7B(506, 15);
+        if (task->frame == 30) {
+            task->state = 0xffff;
+            UnloadSoundEffect(478, 15);
+            UnloadSoundEffect(506, 15);
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0058C07C ff7 func_0058C07C */
-void func_0058C07C(void)
+/* WHAT IT DOES: Moves and draws all bits of flame of the flame thrower.
+ * HOW: Goes through the 200 places. The task ends when no bit is left and no more than two
+ *      effect tasks run.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x0058C07C ff7 UpdateFlameThrower */
+void UpdateFlameThrower(void)
 {
-    int local_Cb;
-    s16 *local_8;
-    int local_4i;
+    int bit;
+    s16 *taskState;
+    int liveBits;
 
-    local_8 = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_Cb = 0; local_Cb < 200; local_Cb++) {
-        if (D_00BADF38[local_Cb].f00 != -1) {
-            func_0058C106((S_0058C106_8 *)(local_Cb * 32 + (int)&D_00BADF38[0].f00));
-            local_4i++;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    liveBits = 0;
+    for (bit = 0; bit < 200; bit++) {
+        if (flameThrowerBits[bit].state != -1) {
+            DrawFlameThrowerBit(&flameThrowerBits[bit]);
+            liveBits++;
         }
     }
-    if (!local_4i && D_00BF756C <= 2) {
-        *local_8 = 0xffff;
+    if (!liveBits && effectTaskCount <= 2) {
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x0058C106 ff7 func_0058C106 */
-void func_0058C106(S_0058C106_8 *arg0)
+/* WHAT IT DOES: Draws one bit of flame of the flame thrower and moves it.
+ * HOW: The bit swings out along its way by the sine of its age and gets a height that grows on
+ *      its own. The ten frames of the picture are spread over its life, and it has its own
+ *      palette. A quarter of the height is worked out for a bit that sinks, but not used. The
+ *      bit is free again at the end of its life.
+ * Entry: the bit.
+ * Exit: nothing; the packets are added behind flameThrowerPacket. */
+/* @implements 0x0058C106 ff7 DrawFlameThrowerBit */
+void DrawFlameThrowerBit(FlameThrowerBit *bit)
 {
-    int local_8a;
-    int local_4i;
+    int drift;
+    int swing;
 
-    if (!(D_00BADF24 & 1)) {
-        D_00BADF24 |= 1;
-        D_00BADF2C = (P_009E5084 *)func_00660AC0(0);
+    if (!(flameThrowerDrawReady & 1)) {
+        flameThrowerDrawReady |= 1;
+        flameThrowerDrawWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_008AA190 = func_00688985(0, D_00BAF838);
-    D_008AA194 = func_00688945(0, D_00BAF838);
-    if (D_008AA190) {
-        D_008AA190->f20 = func_00688945(0, D_00BAF838);
-        *(int *)((char *)D_008AA190 + 36) = (int)func_00688945(1, D_00BAF838);
+    flameThrowerAnimation = GetSecondOfSet(0, flameThrowerDrawings);
+    flameThrowerTexture = GetSpriteOfSet(0, flameThrowerDrawings);
+    if (flameThrowerAnimation) {
+        flameThrowerAnimation->cornerStore = (PictureCorner *)GetSpriteOfSet(0, flameThrowerDrawings);
+        *(int *)((char *)flameThrowerAnimation + 36) = (int)GetSpriteOfSet(1, flameThrowerDrawings);
     }
-    local_4i = func_00661FF8(arg0->f1A * arg0->f02 / 20);
-    D_00BADF2C->f00 = arg0->f04 + (arg0->f0C * local_4i >> 12);
-    local_8a = arg0->f14 < 0 ? arg0->f14 : arg0->f14 / 4;
-    D_00BADF2C->f02 = arg0->f06 + (arg0->f0E * local_4i >> 12) + arg0->f14;
-    D_00BADF2C->f04 = arg0->f08 + (arg0->f10 * local_4i >> 12);
-    D_008AA19C = arg0->f02 * 10 / arg0->f1E | 0x8000;
-    D_008AA19E = arg0->f1C;
-    func_005D2AB4(D_00BADF2C, 0x1800, -384);
-    D_00BADF1C = func_005D1F6B((S_005D1F6B_8 *)&D_008AA190, D_00BD27D8 + 112, 12, D_00BADF1C);
-    if (!D_00DB2454) {
-        arg0->f02++;
-        if (arg0->f02 >= arg0->f1E) {
-            arg0->f00 = 0xffff;
+    swing = PsxSin(bit->swingRate * bit->age / 20);
+    flameThrowerDrawWork->x = bit->startX + (bit->wayX * swing >> 12);
+    drift = bit->drift < 0 ? bit->drift : bit->drift / 4;
+    flameThrowerDrawWork->y = bit->startY + (bit->wayY * swing >> 12) + bit->drift;
+    flameThrowerDrawWork->z = bit->startZ + (bit->wayZ * swing >> 12);
+    flameThrowerFrame = bit->age * 10 / bit->life | 0x8000;
+    flameThrowerPalette = bit->palette;
+    PlaceScaledBillboard(flameThrowerDrawWork, 0x1800, -384);
+    flameThrowerPacket = DrawEffectSpriteFrame((SpriteFrameRequest *)&flameThrowerAnimation, battleOrderingTable + 112, 12, flameThrowerPacket);
+    if (!battlePaused) {
+        bit->age++;
+        if (bit->age >= bit->life) {
+            bit->state = 0xffff;
         } else {
-            arg0->f14 += arg0->f16;
-            arg0->f16 += arg0->f18;
+            bit->drift += bit->driftSpeed;
+            bit->driftSpeed += bit->driftChange;
         }
     }
 }
 
-/* @draft 0x0058C32E ff7 func_0058C32E */
-void func_0058C32E(void)
+/* WHAT IT DOES: Marks all 200 bits of the flame thrower as free.
+ * HOW: Writes -1 as the state of each.
+ * Entry: nothing.
+ * Exit: nothing; flameThrowerBits is cleared. */
+/* @implements 0x0058C32E ff7 ClearFlameThrower */
+void ClearFlameThrower(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        D_00BADF38[local_4i].f00 = 0xffff;
+    for (i = 0; i < 200; i++) {
+        flameThrowerBits[i].state = 0xffff;
     }
 }
 
-/* @draft 0x0058C362 ff7 func_0058C362 */
-void func_0058C362(S_0058C362_8 *arg0, P_00BADF18 *arg1, int arg2, int arg3)
+/* WHAT IT DOES: Starts some bits of flame at one place.
+ * HOW: Each bit gets a life of 10 to 24 frames, a place within 100 of the beginning, and a
+ *      length of way that swings with the frame and has a random part. Two tests of a constant
+ *      always take the random value. The palette is the first, the second, or one that changes
+ *      with each call. A bit is written without asking whether a free one was found.
+ * Entry: the beginning of the flame, its way, the frame number, the number of bits.
+ * Exit: nothing; the bits are started. */
+/* @implements 0x0058C362 ff7 EmitFlameThrower */
+void EmitFlameThrower(PsxShortVector *nozzle, PointWork *direction, int frame, int bitCount)
 {
-    int local_14i;
-    int local_10d;
-    S_0058C362_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    int theRate;
+    int slowing;
+    FlameThrowerBit *ownBit;
+    int i;
+    int length;
 
-    for (local_8f = 0; local_8f < arg3; local_8f++) {
-        local_Cf = func_0058C544();
-        local_Cf->f1E = rand() % 15 + 10;
-        local_Cf->f04 = arg0->f00 + rand() % 200 + (-100);
-        local_Cf->f06 = arg0->f02 + rand() % 200 + (-100);
-        local_Cf->f08 = arg0->f04 + rand() % 200 + (-100);
-        local_4i = (func_00661FF8((arg2 << 12) / 6) * 0x400 >> 12) + rand() % 0x400 + 0xe00;
-        local_Cf->f0C = arg1->f00 * local_4i >> 12;
-        local_Cf->f0E = arg1->f02 * local_4i >> 12;
-        local_Cf->f10 = arg1->f04 * local_4i >> 12;
-        local_Cf->f14 = 0;
-        local_Cf->f16 = 75;
+    for (i = 0; i < bitCount; i++) {
+        ownBit = TakeFlameThrowerBit();
+        ownBit->life = rand() % 15 + 10;
+        ownBit->startX = nozzle->x + rand() % 200 + (-100);
+        ownBit->startY = nozzle->y + rand() % 200 + (-100);
+        ownBit->startZ = nozzle->z + rand() % 200 + (-100);
+        length = (PsxSin((frame << 12) / 6) * 0x400 >> 12) + rand() % 0x400 + 0xe00;
+        ownBit->wayX = direction->x * length >> 12;
+        ownBit->wayY = direction->y * length >> 12;
+        ownBit->wayZ = direction->z * length >> 12;
+        ownBit->drift = 0;
+        ownBit->driftSpeed = 75;
         if (0) {
-            local_10d = 20;
+            slowing = 20;
         } else {
-            local_10d = rand() % 15 + 5;
+            slowing = rand() % 15 + 5;
         }
-        local_Cf->f18 = -local_10d;
+        ownBit->driftChange = -slowing;
         if (0) {
-            local_14i = 0x5c0;
+            theRate = 0x5c0;
         } else {
-            local_14i = rand() % 384 + 0x440;
+            theRate = rand() % 384 + 0x440;
         }
-        local_Cf->f1A = local_14i;
-        switch (D_00BADF30) {
+        ownBit->swingRate = theRate;
+        switch (flameThrowerPaletteMode) {
         case 0:
-            local_Cf->f1C = 0;
+            ownBit->palette = 0;
             break;
         case 1:
-            local_Cf->f1C = 64;
+            ownBit->palette = 64;
             break;
         case 2:
-            local_Cf->f1C = D_00BAF83C;
+            ownBit->palette = flameThrowerNextPalette;
         }
     }
-    D_00BAF83C ^= 0x40;
+    flameThrowerNextPalette ^= 0x40;
 }
 
-/* @draft 0x0058C544 ff7 func_0058C544 */
-S_0058C362_mC *func_0058C544(void)
+/* WHAT IT DOES: Finds a free bit of the flame thrower.
+ * HOW: Takes the first with the state -1 and clears its state and its age.
+ * Entry: nothing.
+ * Exit: the bit, or 0 when all are in use. */
+/* @implements 0x0058C544 ff7 TakeFlameThrowerBit */
+FlameThrowerBit *TakeFlameThrowerBit(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (D_00BADF38[local_4i].f00 == -1) {
-            D_00BADF38[local_4i].f00 = 0;
-            D_00BADF38[local_4i].f02 = 0;
-            return (S_0058C362_mC *)(local_4i * 32 + (int)&D_00BADF38[0].f00);
+    for (i = 0; i < 200; i++) {
+        if (flameThrowerBits[i].state == -1) {
+            flameThrowerBits[i].state = 0;
+            flameThrowerBits[i].age = 0;
+            return &flameThrowerBits[i];
         }
     }
     return 0;
 }
 
-/* @draft 0x0058C5A8 ff7 func_0058C5A8 */
-void func_0058C5A8(int arg0, int arg1)
+/* WHAT IT DOES: Starts a flame from body part 9 for each target.
+ * HOW: All targets are started in the same frame.
+ * Entry: the mask of the targets and the attacker.
+ * Exit: nothing. */
+/* @implements 0x0058C5A8 ff7 BeginFlameThrowerFromPart9 */
+void BeginFlameThrowerFromPart9(int targets, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 0, (int)func_0058C5C4);
+    ForEachTarget(targets, attacker, 0, (int)AimFlameThrowerFromPart9);
 }
 
-/* @draft 0x0058C5C4 ff7 func_0058C5C4 */
-void func_0058C5C4(int arg0, int arg1)
+/* WHAT IT DOES: Starts the flame that goes from body part 9 of the attacker to one target.
+ * HOW: The task gets the beginning of the flame and the way to the middle of the target. Its
+ *      state holds the target.
+ * Entry: the target and the attacker.
+ * Exit: nothing; the running task is started. */
+/* @implements 0x0058C5C4 ff7 AimFlameThrowerFromPart9 */
+void AimFlameThrowerFromPart9(int target, int attacker)
 {
-    S_0058C5C4_m14 *local_14i;
-    int unused_10o[2];
-    s16 local_8e[2];
-    s16 local_4i;
+    MovingEffectTask *flame;
+    int unused[2];
+    s16 myTargetPlace[2];
+    s16 targetZ;
 
-    local_14i = (S_0058C5C4_m14 *)(func_005BEBC0((int)func_0058BF9E) * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i->f00 = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8e);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_14i + 4));
-    local_14i->f0C = local_8e[0] - local_14i->f04;
-    local_14i->f0E = local_8e[1] - local_14i->f06;
-    local_14i->f10 = local_4i - local_14i->f08;
+    flame = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunFlameThrower)];
+    flame->state = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)myTargetPlace);
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)flame + 4));
+    flame->stepX = myTargetPlace[0] - flame->x;
+    flame->stepY = myTargetPlace[1] - flame->y;
+    flame->stepZ = targetZ - flame->z;
 }
 
-/* @draft 0x0058C674 ff7 func_0058C674 */
-void func_0058C674(int arg0, int arg1)
+/* WHAT IT DOES: Sets up the two flames that sweep across the targets from two body parts.
+ * HOW: The way goes from the middle of the attacker to the middle of the targets, 500 above the
+ *      ground. The flames begin an eighth of a turn to both sides and close by 56 a frame.
+ * Entry: the mask of the targets and the attacker.
+ * Exit: nothing; the running task is started. */
+/* @implements 0x0058C674 ff7 BeginTwinFlames */
+void BeginTwinFlames(int targets, int attacker)
 {
-    S_0058C674_m14 *local_14i;
-    s16 local_10d[2];
-    s16 local_Cf;
-    s16 local_8f[2];
-    s16 local_4i;
+    ShownEffectTask *flame;
+    s16 source[2];
+    s16 attackerZ;
+    s16 goal[2];
+    s16 oneTargetZ;
 
-    func_005BFE39(D_00BADF20 = arg0, (S_005BFE39_C *)(int)local_8f);
-    local_8f[1] = 0xfe0c;
-    func_005D2D70(arg1, D_00BD2828[arg1].f2B, (P_00BADF18 *)(int)local_10d);
-    local_8f[0] -= local_10d[0];
-    local_8f[1] -= local_10d[1];
-    local_4i -= local_Cf;
-    local_14i = (S_0058C674_m14 *)(func_005BEBC0((int)func_0058C72C) * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i->f00 = arg1;
-    *(Block8 *)((char *)local_14i + 12) = *(Block8 *)local_8f;
-    local_14i->f14 = 512;
-    local_14i->f16 = 0xffc8;
+    GetTargetsCentre(twinFlamesTargets = targets, (PointWork *)goal);
+    goal[1] = 0xfe0c;
+    GetActorBonePosition(attacker, battleActorStates[attacker].centerPart, (PointWork *)source);
+    goal[0] -= source[0];
+    goal[1] -= source[1];
+    oneTargetZ -= attackerZ;
+    flame = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunTwinFlames)];
+    flame->state = attacker;
+    *(Block8 *)((char *)flame + 12) = *(Block8 *)goal;
+    flame->valueC = 512;
+    flame->stepC = 0xffc8;
 }
 
-/* @draft 0x0058C72C ff7 func_0058C72C */
-void func_0058C72C(void)
+/* WHAT IT DOES: Runs the two flames that sweep across the targets and shows the hits.
+ * HOW: For 18 frames each flame sends four bits a frame, one from body part 8 with the way
+ *      turned to one side, one from part 9 with the way turned to the other. The angle gets
+ *      smaller, so that the flames cross. Frame 30 shows the hits, frees the two sounds and
+ *      ends the task.
+ * Entry: the running task, with the attacker, the way and the angle.
+ * Exit: nothing. */
+/* @implements 0x0058C72C ff7 RunTwinFlames */
+void RunTwinFlames(void)
 {
-    int local_8a;
-    S_0058C72C_m4 *local_4i;
+    int actor;
+    ShownEffectTask *task;
 
-    local_4i = (S_0058C72C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00BADF14 & 1)) {
-        D_00BADF14 |= 1;
-        D_00BADF10 = (P_00BADF18 *)func_00660AC0(0);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(twinFlamesReady & 1)) {
+        twinFlamesReady |= 1;
+        twinFlamesWork = (PointWork *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_0058C32E();
-            func_005BEBC0((int)func_0058C07C);
+        if (!task->frame) {
+            ClearFlameThrower();
+            StartEffectTask((int)UpdateFlameThrower);
         }
-        if (local_4i->f02 >= 0 && local_4i->f02 < 18) {
-            D_00BADF10->f00 = 0;
-            D_00BADF10->f02 = local_4i->f14;
-            D_00BADF10->f04 = 0;
-            func_00662598((P_009E5084 *)D_00BADF10, (S_005D2B8F_C *)((int)D_00BADF10 + 16));
-            func_006617FF((S_005D2B8F_C *)((int)D_00BADF10 + 16), (P_009E5084 *)((int)local_4i + 12), D_00BADF10);
-            func_005D2D70(local_4i->f00, D_00BD2828[local_4i->f00].f33, (P_00BADF18 *)((int)D_00BADF10 + 8));
-            func_0058C362((S_0058C362_8 *)((int)D_00BADF10 + 8), D_00BADF10, local_4i->f02, 4);
-            D_00BADF10->f00 = 0;
-            D_00BADF10->f02 = -local_4i->f14;
-            D_00BADF10->f04 = 0;
-            func_00662598((P_009E5084 *)D_00BADF10, (S_005D2B8F_C *)((int)D_00BADF10 + 16));
-            func_006617FF((S_005D2B8F_C *)((int)D_00BADF10 + 16), (P_009E5084 *)((int)local_4i + 12), D_00BADF10);
-            func_005D2D70(local_4i->f00, D_00BD2828[local_4i->f00].f34, (P_00BADF18 *)((int)D_00BADF10 + 8));
-            func_0058C362((S_0058C362_8 *)((int)D_00BADF10 + 8), D_00BADF10, local_4i->f02, 4);
-            local_4i->f14 += local_4i->f16;
+        if (task->frame >= 0 && task->frame < 18) {
+            twinFlamesWork->x = 0;
+            twinFlamesWork->y = task->valueC;
+            twinFlamesWork->z = 0;
+            PsxRotMatrixYXZ((EffectScratchVector *)twinFlamesWork, (PsxMatrix *)((int)twinFlamesWork + 16));
+            PsxApplyMatrixSV((PsxMatrix *)((int)twinFlamesWork + 16), (EffectScratchVector *)((int)task + 12), twinFlamesWork);
+            GetActorBonePosition(task->state, battleActorStates[task->state].attachPart8, (PointWork *)((int)twinFlamesWork + 8));
+            EmitFlameThrower((PsxShortVector *)((int)twinFlamesWork + 8), twinFlamesWork, task->frame, 4);
+            twinFlamesWork->x = 0;
+            twinFlamesWork->y = -task->valueC;
+            twinFlamesWork->z = 0;
+            PsxRotMatrixYXZ((EffectScratchVector *)twinFlamesWork, (PsxMatrix *)((int)twinFlamesWork + 16));
+            PsxApplyMatrixSV((PsxMatrix *)((int)twinFlamesWork + 16), (EffectScratchVector *)((int)task + 12), twinFlamesWork);
+            GetActorBonePosition(task->state, battleActorStates[task->state].attachPart9, (PointWork *)((int)twinFlamesWork + 8));
+            EmitFlameThrower((PsxShortVector *)((int)twinFlamesWork + 8), twinFlamesWork, task->frame, 4);
+            task->valueC += task->stepC;
         }
-        if (local_4i->f02 == 30) {
-            for (local_8a = 0; local_8a < 10; local_8a++) {
-                if (D_00BADF20 & 1 << local_8a) {
-                    func_005C00C8(local_8a);
+        if (task->frame == 30) {
+            for (actor = 0; actor < 10; actor++) {
+                if (twinFlamesTargets & 1 << actor) {
+                    ShowTargetHit(actor);
                 }
             }
         }
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
-            func_0073BF7B(478, 15);
-            func_0073BF7B(506, 15);
+        if (task->frame == 30) {
+            task->state = 0xffff;
+            UnloadSoundEffect(478, 15);
+            UnloadSoundEffect(506, 15);
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0058C9C0 ff7 func_0058C9C0 */
-void func_0058C9C0(int arg0, int arg1)
+/* WHAT IT DOES: Sets up the two sweeping flames that come from a bone of the attacker.
+ * HOW: The same as BeginTwinFlames but for the task that runs them.
+ * Entry: the mask of the targets and the attacker.
+ * Exit: nothing; the running task is started. */
+/* @implements 0x0058C9C0 ff7 BeginBoneFlames */
+void BeginBoneFlames(int targets, int attacker)
 {
-    S_0058C9C0_m14 *local_14i;
-    s16 local_10d[2];
-    s16 local_Cf;
-    s16 local_8f[2];
-    s16 local_4i;
+    ShownEffectTask *flame;
+    s16 source[2];
+    s16 attackerZ;
+    s16 goal[2];
+    s16 oneTargetZ;
 
-    func_005BFE39(D_00BADF20 = arg0, (S_005BFE39_C *)(int)local_8f);
-    local_8f[1] = 0xfe0c;
-    func_005D2D70(arg1, D_00BD2828[arg1].f2B, (P_00BADF18 *)(int)local_10d);
-    local_8f[0] -= local_10d[0];
-    local_8f[1] -= local_10d[1];
-    local_4i -= local_Cf;
-    local_14i = (S_0058C9C0_m14 *)(func_005BEBC0((int)func_0058CA78) * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i->f00 = arg1;
-    *(Block8 *)((char *)local_14i + 12) = *(Block8 *)local_8f;
-    local_14i->f14 = 512;
-    local_14i->f16 = 0xffc8;
+    GetTargetsCentre(twinFlamesTargets = targets, (PointWork *)goal);
+    goal[1] = 0xfe0c;
+    GetActorBonePosition(attacker, battleActorStates[attacker].centerPart, (PointWork *)source);
+    goal[0] -= source[0];
+    goal[1] -= source[1];
+    oneTargetZ -= attackerZ;
+    flame = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunBoneFlames)];
+    flame->state = attacker;
+    *(Block8 *)((char *)flame + 12) = *(Block8 *)goal;
+    flame->valueC = 512;
+    flame->stepC = 0xffc8;
 }
 
-/* @draft 0x0058CA78 ff7 func_0058CA78 */
-void func_0058CA78(void)
+/* WHAT IT DOES: Runs the two sweeping flames that come from bone 2 of the attacker and shows
+ *      the hits.
+ * HOW: For 18 frames each flame sends four bits a frame from its own place on the bone, with
+ *      the way turned to its side. The angle gets smaller, so that the flames cross. Frame 30
+ *      shows the hits, frees the two sounds and ends the task.
+ * Entry: the running task, with the attacker, the way and the angle.
+ * Exit: nothing. */
+/* @implements 0x0058CA78 ff7 RunBoneFlames */
+void RunBoneFlames(void)
 {
-    int local_28g[8];
-    int local_8;
-    S_0058CA78_m4 *local_4i;
+    int boneMatrixStore[8];
+    int actor;
+    ShownEffectTask *task;
 
-    local_4i = (S_0058CA78_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00BADF28 & 1)) {
-        D_00BADF28 |= 1;
-        D_00BADF18 = (P_00BADF18 *)func_00660AC0(0);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(boneFlamesReady & 1)) {
+        boneFlamesReady |= 1;
+        boneFlamesWork = (PointWork *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_0058C32E();
-            func_005BEBC0((int)func_0058C07C);
+        if (!task->frame) {
+            ClearFlameThrower();
+            StartEffectTask((int)UpdateFlameThrower);
         }
-        if (local_4i->f02 >= 0 && local_4i->f02 < 18) {
-            func_00429328(local_4i->f00, 2, (S_00663133_8 *)(int)local_28g);
-            func_005D29A0((S_005D29A0_8 *)D_00BEE1E0, (S_00663133_8 *)(int)local_28g, (S_00663133_8 *)((int)D_00BADF18 + 48));
-            func_00663133((S_00663133_8 *)((int)D_00BADF18 + 48));
-            func_006631C7((S_00660E0B_8 *)((int)D_00BADF18 + 48));
-            func_0066298C((P_009E5084 *)D_008AA1A0, (P_00A21A58 *)((int)D_00BADF18 + 16), (int *)((int)D_00BADF18 + 108));
-            func_0066298C((P_009E5084 *)D_008AA1A8, (P_00A21A58 *)((int)D_00BADF18 + 32), (int *)((int)D_00BADF18 + 108));
-            D_00BADF18->f00 = 0;
-            D_00BADF18->f02 = local_4i->f14;
-            D_00BADF18->f04 = 0;
-            func_00662598((P_009E5084 *)D_00BADF18, (S_005D2B8F_C *)((int)D_00BADF18 + 48));
-            func_006617FF((S_005D2B8F_C *)((int)D_00BADF18 + 48), (P_009E5084 *)((int)local_4i + 12), D_00BADF18);
-            D_00BADF18->f08 = D_00BADF18->f10;
-            D_00BADF18->f0A = D_00BADF18->f14;
-            D_00BADF18->f0C = D_00BADF18->f18;
-            func_0058C362((S_0058C362_8 *)((int)D_00BADF18 + 8), D_00BADF18, local_4i->f02, 4);
-            D_00BADF18->f00 = 0;
-            D_00BADF18->f02 = -local_4i->f14;
-            D_00BADF18->f04 = 0;
-            func_00662598((P_009E5084 *)D_00BADF18, (S_005D2B8F_C *)((int)D_00BADF18 + 48));
-            func_006617FF((S_005D2B8F_C *)((int)D_00BADF18 + 48), (P_009E5084 *)((int)local_4i + 12), D_00BADF18);
-            D_00BADF18->f08 = D_00BADF18->f20;
-            D_00BADF18->f0A = D_00BADF18->f24;
-            D_00BADF18->f0C = D_00BADF18->f28;
-            func_0058C362((S_0058C362_8 *)((int)D_00BADF18 + 8), D_00BADF18, local_4i->f02, 4);
-            local_4i->f14 += local_4i->f16;
+        if (task->frame >= 0 && task->frame < 18) {
+            GetActorBoneMatrix(task->state, 2, (PsxTurnMatrix *)boneMatrixStore);
+            MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)boneMatrixStore, (PsxTurnMatrix *)((int)boneFlamesWork + 48));
+            PsxSetRotMatrix((PsxTurnMatrix *)((int)boneFlamesWork + 48));
+            PsxSetTransMatrix((PsxMatrixNode *)((int)boneFlamesWork + 48));
+            PsxRotTrans((EffectScratchVector *)boneFlamesNozzleA, (EffectScratchWork *)((int)boneFlamesWork + 16), (int *)((int)boneFlamesWork + 108));
+            PsxRotTrans((EffectScratchVector *)boneFlamesNozzleB, (EffectScratchWork *)((int)boneFlamesWork + 32), (int *)((int)boneFlamesWork + 108));
+            boneFlamesWork->x = 0;
+            boneFlamesWork->y = task->valueC;
+            boneFlamesWork->z = 0;
+            PsxRotMatrixYXZ((EffectScratchVector *)boneFlamesWork, (PsxMatrix *)((int)boneFlamesWork + 48));
+            PsxApplyMatrixSV((PsxMatrix *)((int)boneFlamesWork + 48), (EffectScratchVector *)((int)task + 12), boneFlamesWork);
+            boneFlamesWork->secondX = boneFlamesWork->thirdX;
+            boneFlamesWork->secondY = boneFlamesWork->thirdZ;
+            boneFlamesWork->secondZ = boneFlamesWork->fourthX;
+            EmitFlameThrower((PsxShortVector *)((int)boneFlamesWork + 8), boneFlamesWork, task->frame, 4);
+            boneFlamesWork->x = 0;
+            boneFlamesWork->y = -task->valueC;
+            boneFlamesWork->z = 0;
+            PsxRotMatrixYXZ((EffectScratchVector *)boneFlamesWork, (PsxMatrix *)((int)boneFlamesWork + 48));
+            PsxApplyMatrixSV((PsxMatrix *)((int)boneFlamesWork + 48), (EffectScratchVector *)((int)task + 12), boneFlamesWork);
+            boneFlamesWork->secondX = boneFlamesWork->wideX;
+            boneFlamesWork->secondY = boneFlamesWork->originY;
+            boneFlamesWork->secondZ = boneFlamesWork->wideZ;
+            EmitFlameThrower((PsxShortVector *)((int)boneFlamesWork + 8), boneFlamesWork, task->frame, 4);
+            task->valueC += task->stepC;
         }
-        if (local_4i->f02 == 30) {
-            for (local_8 = 0; local_8 < 10; local_8++) {
-                if (D_00BADF20 & 1 << local_8) {
-                    func_005C00C8(local_8);
+        if (task->frame == 30) {
+            for (actor = 0; actor < 10; actor++) {
+                if (twinFlamesTargets & 1 << actor) {
+                    ShowTargetHit(actor);
                 }
             }
         }
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
-            func_0073BF7B(478, 15);
-            func_0073BF7B(506, 15);
+        if (task->frame == 30) {
+            task->state = 0xffff;
+            UnloadSoundEffect(478, 15);
+            UnloadSoundEffect(506, 15);
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }

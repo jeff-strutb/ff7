@@ -1,140 +1,163 @@
 #include "game.h"
 
-/* @draft 0x005C6AD0 ff7 func_005C6AD0 */
-void func_005C6AD0(int arg0, int arg1)
+/* WHAT IT DOES: Writes HP, MP, limit gauge and lasting statuses from the battle back to the
+ *      characters.
+ * HOW: Adds the AP won to a sum in the saved game, which is stored byte by byte. Members who
+ *      were merged into another one get the given share. Exactly 7777 HP are saved as 1. A
+ *      special battle gives Cloud all his limit breaks and the highest limit level. After the
+ *      arena the character is put back as he was before.
+ * Entry: the HP and the MP for merged members.
+ * Exit: nothing. */
+/* @implements 0x005C6AD0 ff7 SaveBattleStateToParty */
+void SaveBattleStateToParty(int mergedHp, int mergedMp)
 {
-    int local_28k;
-    int local_24i;
-    S_005C6AD0_m20 *local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int theArenaCharacter;
+    int thisLimitAttack;
+    SavedCharacter *recordKept;
+    int characterUsed;
+    int mpNow;
+    int hpKept;
+    int limitPlaceKept;
+    int index;
+    int apSum;
+    int member;
 
-    for (local_Ci = 0; (u32)local_Ci < 4; local_Ci++) {
-        *(u8 *)((char *)&local_8h + local_Ci) = D_00DB21C6[local_Ci];
+    for (index = 0; (u32)index < 4; index++) {
+        *(u8 *)((char *)&apSum + index) = totalAp[index];
     }
-    local_8h += D_0098F974;
-    for (local_Ci = 0; (u32)local_Ci < 4; local_Ci++) {
-        D_00DB21C6[local_Ci] = *(u8 *)((char *)&local_8h + local_Ci);
+    apSum += battleAp;
+    for (index = 0; (u32)index < 4; index++) {
+        totalAp[index] = *(u8 *)((char *)&apSum + index);
     }
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        local_1Cg = D_0099E860[local_4i];
-        local_14c = D_0099C78C[local_4i].f2C;
-        local_18e = D_0099C78C[local_4i].f28;
-        if (D_0099C3DA & 1 << local_4i) {
-            local_14c = arg0;
-            local_18e = arg1;
+    for (member = 0; member < 3; member++) {
+        characterUsed = savedPartyMembers[member];
+        hpKept = battleActors[member].hp;
+        mpNow = battleActors[member].mp;
+        if (mergedActors & 1 << member) {
+            hpKept = mergedHp;
+            mpNow = mergedMp;
         }
-        if (local_14c == 0x1e61) {
-            local_14c = 1;
+        if (hpKept == 0x1e61) {
+            hpKept = 1;
         }
-        for (local_Ci = 0; local_Ci < 9; local_Ci++) {
-            local_20f = (S_005C6AD0_m20 *)(local_Ci * 132 + (int)&D_00DB1374[0].f00);
-            if (local_1Cg == local_20f->f00) {
-                local_20f->f2C = local_14c;
-                local_20f->f30 = local_18e;
-                local_20f->f0F = D_0099A468[local_4i].f08;
-                local_20f->f1F = D_0099C78C[local_4i].f00 & 0x30;
-                if (D_0099C77C & 0x10 && !local_20f->f00) {
-                    for (local_10a = 0; local_10a < 12; local_10a++) {
-                        local_24i = func_005C85F4(local_1Cg, local_10a);
-                        if (local_24i != 127) {
-                            local_20f->f22 |= 1 << local_10a;
+        for (index = 0; index < 9; index++) {
+            recordKept = &characterRecords[index];
+            if (characterUsed == recordKept->character) {
+                recordKept->hp = hpKept;
+                recordKept->mp = mpNow;
+                recordKept->limitGauge = partyActors[member].limitGauge;
+                recordKept->statusFlags = battleActors[member].statuses & 0x30;
+                if (specialBattleFlags & 0x10 && !recordKept->character) {
+                    for (limitPlaceKept = 0; limitPlaceKept < 12; limitPlaceKept++) {
+                        thisLimitAttack = GetCharacterLimitAttack(characterUsed, limitPlaceKept);
+                        if (thisLimitAttack != 127) {
+                            *(s16 *)&recordKept->limitsLearned |= 1 << limitPlaceKept;
                         }
                     }
-                    local_20f->f0E = 4;
-                    local_20f->f0F = 0;
+                    recordKept->limitLevel = 4;
+                    recordKept->limitGauge = 0;
                 }
                 break;
             }
         }
     }
-    if (D_00999F56 & 0x40) {
-        local_28k = D_0099E184;
-        for (local_Ci = 0; local_Ci < 9; local_Ci++) {
-            if (local_28k == D_00DB1374[local_Ci].f00) {
-                *(Block132 *)((char *)D_00DB1374 + local_Ci * 132) = *(Block132 *)&D_0099E184;
+    if (battleModeFlags & 0x40) {
+        theArenaCharacter = arenaSavedCharacter;
+        for (index = 0; index < 9; index++) {
+            if (theArenaCharacter == characterRecords[index].character) {
+                *(Block132 *)((char *)characterRecords + index * 132) = *(Block132 *)&arenaSavedCharacter;
                 break;
             }
         }
     }
 }
 
-/* @draft 0x005C6D25 ff7 func_005C6D25 */
-void func_005C6D25(S_005C7542_C *arg0, int arg1)
+/* WHAT IT DOES: Writes the enemy skills learned in a battle into the materia of a character.
+ * HOW: Goes through the materia of weapon and armour; each one of kind 7, enemy skill, gets the
+ *      new skills added.
+ * Entry: the character's record, one bit for each new skill.
+ * Exit: nothing. */
+/* @implements 0x005C6D25 ff7 SaveLearnedEnemySkills */
+void SaveLearnedEnemySkills(SavedCharacter *record, int newSkills)
 {
-    int local_8a;
-    int local_4i;
+    int materia;
+    int place;
 
-    arg1 *= 256;
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        local_8a = *(int *)((char *)arg0 + local_4i * 4 + 64) & 0xff;
-        if (local_8a != 255 && (D_00DAF546[local_8a].f0F & 0xf) == 7) {
-            *(int *)((char *)arg0 + local_4i * 4 + 64) |= arg1;
+    newSkills *= 256;
+    for (place = 0; place < 8; place++) {
+        materia = *(int *)((char *)record + place * 4 + 64) & 0xff;
+        if (materia != 255 && (materiaRecords[materia].materiaType & 0xf) == 7) {
+            *(int *)((char *)record + place * 4 + 64) |= newSkills;
         }
-        local_8a = *(int *)((char *)arg0 + local_4i * 4 + 96) & 0xff;
-        if (local_8a != 255 && (D_00DAF546[local_8a].f0F & 0xf) == 7) {
-            *(int *)((char *)arg0 + local_4i * 4 + 96) |= arg1;
+        materia = *(int *)((char *)record + place * 4 + 96) & 0xff;
+        if (materia != 255 && (materiaRecords[materia].materiaType & 0xf) == 7) {
+            *(int *)((char *)record + place * 4 + 96) |= newSkills;
         }
     }
 }
 
-/* @draft 0x005C6DEB ff7 func_005C6DEB */
-void func_005C6DEB(int arg0)
+/* WHAT IT DOES: Gives half the experience of a battle to the characters who did not take part.
+ * HOW: When the highest HP or MP rise with a new level, HP and MP rise by as much, but not for
+ *      a character with 0 HP.
+ * Entry: one bit for each character who gets it.
+ * Exit: nothing. */
+/* @implements 0x005C6DEB ff7 GiveExpToAbsentMembers */
+void GiveExpToAbsentMembers(int characters)
 {
-    S_005C7542_C *local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    SavedCharacter *ownRecord;
+    int halfExp;
+    int thisOldMaxMp;
+    int oldMaxHp;
+    int oldLevel;
+    int curPlace;
 
-    for (local_4i = 0; local_4i < 9; local_4i++) {
-        if (D_00DB1374[local_4i].f00 < 9 && arg0 & 1 << D_00DB1374[local_4i].f00) {
-            local_18 = (S_005C7542_C *)(local_4i * 132 + (int)&D_00DB1374[0].f00);
-            local_8g = local_18->f01;
-            local_14g = D_0098F970 / 2;
-            local_Cg = local_18->f2E;
-            local_10e = local_18->f32;
-            func_005C71D0(local_18, local_14g, -1);
-            if (local_18->f2C) {
-                if (local_18->f2E > local_Cg) {
-                    local_18->f2C += local_18->f2E - local_Cg;
+    for (curPlace = 0; curPlace < 9; curPlace++) {
+        if (characterRecords[curPlace].character < 9 && characters & 1 << characterRecords[curPlace].character) {
+            ownRecord = &characterRecords[curPlace];
+            oldLevel = ownRecord->level;
+            halfExp = battleExp / 2;
+            oldMaxHp = ownRecord->baseHp;
+            thisOldMaxMp = ownRecord->baseMp;
+            GiveCharacterExp(ownRecord, halfExp, -1);
+            if (ownRecord->hp) {
+                if (ownRecord->baseHp > oldMaxHp) {
+                    ownRecord->hp += ownRecord->baseHp - oldMaxHp;
                 }
-                if (local_18->f32 > local_10e) {
-                    local_18->f30 += local_18->f32 - local_10e;
+                if (ownRecord->baseMp > thisOldMaxMp) {
+                    *(s16 *)&ownRecord->mp += ownRecord->baseMp - thisOldMaxMp;
                 }
             }
         }
     }
 }
 
-/* @draft 0x005C6F0C ff7 func_005C6F0C */
-void func_005C6F0C(void)
+/* WHAT IT DOES: Clears what a battle has brought before a new one starts.
+ * HOW: Sets experience, AP, gil, won items and the results of the members to nothing, and tells
+ *      the experience gauges which places of the party are empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005C6F0C ff7 ResetBattleSpoils */
+void ResetBattleSpoils(void)
 {
-    int local_8a;
-    int local_4i;
+    int emptyPlaces;
+    int index;
 
-    local_8a = 0;
-    D_0098F970 = 0;
-    D_0098F974 = 0;
-    D_0098F978 = 0;
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        D_0098F9A0[local_4i].f00 = 0xffff;
-        D_0098F9A0[local_4i].f04 = 0;
+    emptyPlaces = 0;
+    battleExp = 0;
+    battleAp = 0;
+    battleGil = 0;
+    for (index = 0; index < 4; index++) {
+        wonItems[index].item = 0xffff;
+        wonItems[index].isTaken = 0;
     }
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        D_0098F97C[local_4i].f0A = 0;
-        D_0098F97C[local_4i].f09 = 0;
+    for (index = 0; index < 3; index++) {
+        battleResults[index].limitsLearned = 0;
+        battleResults[index].level = 0;
     }
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (D_00DB1818[local_4i] == 255) {
-            local_8a |= 1 << local_4i;
+    for (index = 0; index < 3; index++) {
+        if (partyMembers[index] == 255) {
+            emptyPlaces |= 1 << index;
         }
     }
-    func_005C80F0(local_8a);
+    ResetExpGauges(emptyPlaces);
 }

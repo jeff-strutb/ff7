@@ -1,1359 +1,1428 @@
 #include "game.h"
 
-/* WHAT IT DOES: Works out how far each torpedo is from its target and where it
- *      has to point to reach it.
- * HOW: For all 32 records, takes the vector to the target, makes a unit vector
- *      of it and keeps its length as the distance. The cross product with the up
- *      vector, or with another axis where the two are parallel, gives the wanted
- *      yaw, the vector itself the wanted pitch; the wanted roll is zero.
- * Entry: nothing. Exit: nothing; the records of the torpedoes are changed. */
-/* @implements 0x007921E0 ff7 func_007921E0 */
-void func_007921E0(void)
+/* WHAT IT DOES: Works out how far each torpedo is from its target and where it has to point to
+ *      reach it.
+ * HOW: For all 32 records, takes the vector to the target, makes a unit vector of it and keeps
+ *      its length as the distance. The cross product with the up vector, or with another axis
+ *      where the two are parallel, gives the wanted yaw, the vector itself the wanted pitch;
+ *      the wanted roll is zero.
+ * Entry: nothing.
+ * Exit: nothing; the records of the torpedoes are changed. */
+/* @implements 0x007921E0 ff7 AimTorpedoes */
+void AimTorpedoes(void)
 {
-    int local_48i;
-    int local_44j;
-    P_00824EA0 *local_40h;
-    int local_3Cl;
-    S_007921E0_m38 *local_38e;
-    int local_34g;
-    int local_30d;
-    int local_2Ch;
-    int unused_28n;
-    P_00824EA0 *local_24b;
-    P_00824EA0 *local_20c;
-    P_00824EA0 *local_1Cc;
-    int unused_18k;
-    P_00A21A58 *local_14n;
-    P_00824EA0 *local_10o;
-    int local_Ck;
-    P_00824EA0 *local_8i;
-    int unused_4m;
+    int leadBitsUsed;
+    int curHalfShift;
+    DrawingList *squareZ;
+    int flatLength;
+    Torpedo *myTorpedo;
+    int axisX;
+    int curAxisY;
+    int ownAxisZ;
+    int notUsed;
+    DrawingList *directionX;
+    DrawingList *directionY;
+    DrawingList *myDirectionZ;
+    int thisUnused;
+    EffectScratchWork *work;
+    DrawingList *productX;
+    int productYWord;
+    DrawingList *myProductZ;
+    int unused;
 
-    local_14n = func_00660AC0(0);
-    local_38e = (S_007921E0_m38 *)&D_00EB2E20[0].f00;
+    work = (EffectScratchWork *)GetScratchpad(0);
+    myTorpedo = (Torpedo *)&torpedoes[0].x;
     do {
-        local_14n->f00 = local_38e->f10 - local_38e->f00 >> 12;
-        local_14n->f04 = local_38e->f14 - local_38e->f04 >> 12;
-        local_14n->f08 = local_38e->f18 - local_38e->f08 >> 12;
-        local_38e->f64 = func_0079255B(local_14n);
-        local_24b = (P_00824EA0 *)local_14n->f00;
-        local_20c = (P_00824EA0 *)local_14n->f04;
-        local_1Cc = (P_00824EA0 *)local_14n->f08;
-        local_34g = D_00E8ACD0;
-        local_30d = D_00E8ACD4;
-        local_2Ch = D_00E8ACD8;
-        func_0066365F((P_00A97BB4 *)(int)&local_24b, (P_00A97BB4 *)(int)&local_34g, (P_00A21A58 *)(int)&local_10o);
-        local_14n->f10 = local_10o;
-        local_14n->f14 = local_Ck;
-        local_14n->f18 = local_8i;
-        if (!func_0079255B((P_00A21A58 *)((int)local_14n + 16))) {
-            local_34g = D_00978760;
-            local_30d = D_00978764;
-            local_2Ch = D_00978768;
-            func_0066365F((P_00A97BB4 *)(int)&local_24b, (P_00A97BB4 *)(int)&local_34g, (P_00A21A58 *)(int)&local_10o);
-            local_14n->f10 = local_10o;
-            local_14n->f14 = local_Ck;
-            local_14n->f18 = local_8i;
-            if (!func_0079255B((P_00A21A58 *)((int)local_14n + 16))) {
-                local_34g = D_00978740;
-                local_30d = D_00978744;
-                local_2Ch = D_00978748;
-                func_0066365F((P_00A97BB4 *)(int)&local_24b, (P_00A97BB4 *)(int)&local_34g, (P_00A21A58 *)(int)&local_10o);
-                local_14n->f10 = local_10o;
-                local_14n->f14 = local_Ck;
-                local_14n->f18 = local_8i;
-                func_0079255B((P_00A21A58 *)((int)local_14n + 16));
+        work->x = myTorpedo->targetX - myTorpedo->x >> 12;
+        work->y = myTorpedo->targetY - myTorpedo->y >> 12;
+        work->z = myTorpedo->targetZ - myTorpedo->z >> 12;
+        myTorpedo->targetDistance = MakeTorpedoUnitVector(work);
+        directionX = (DrawingList *)work->x;
+        directionY = (DrawingList *)work->y;
+        myDirectionZ = (DrawingList *)work->z;
+        axisX = subDownAxisX;
+        curAxisY = subDownAxisY;
+        ownAxisZ = subDownAxisZ;
+        PsxOuterProduct12((ScaleWork *)&directionX, (ScaleWork *)&axisX, (EffectScratchWork *)&productX);
+        work->secondX = (int)productX;
+        work->secondY = productYWord;
+        work->secondZ = (int)myProductZ;
+        if (!MakeTorpedoUnitVector((EffectScratchWork *)((int)work + 16))) {
+            axisX = subBackAxis;
+            curAxisY = subBackAxisY;
+            ownAxisZ = subBackAxisZ;
+            PsxOuterProduct12((ScaleWork *)&directionX, (ScaleWork *)&axisX, (EffectScratchWork *)&productX);
+            work->secondX = (int)productX;
+            work->secondY = productYWord;
+            work->secondZ = (int)myProductZ;
+            if (!MakeTorpedoUnitVector((EffectScratchWork *)((int)work + 16))) {
+                axisX = subLeftAxis;
+                curAxisY = subLeftAxisY;
+                ownAxisZ = subLeftAxisZ;
+                PsxOuterProduct12((ScaleWork *)&directionX, (ScaleWork *)&axisX, (EffectScratchWork *)&productX);
+                work->secondX = (int)productX;
+                work->secondY = productYWord;
+                work->secondZ = (int)myProductZ;
+                MakeTorpedoUnitVector((EffectScratchWork *)((int)work + 16));
             }
         }
-        local_34g = local_14n->f00;
-        local_30d = 0;
-        local_2Ch = local_14n->f08;
-        local_10o = (P_00824EA0 *)(local_34g * local_34g);
-        local_Ck = 0;
-        local_8i = (P_00824EA0 *)(local_2Ch * local_2Ch);
-        local_3Cl = (int)local_10o;
-        local_40h = local_8i;
-        local_3Cl += (int)local_40h;
-        local_48i = func_007990A8(local_3Cl);
-        local_48i = (local_48i >> 1) * 2;
-        local_44j = (31 - local_48i) / 2;
-        if (local_48i == 32) {
-            local_3Cl = 0;
+        axisX = work->x;
+        curAxisY = 0;
+        ownAxisZ = work->z;
+        productX = (DrawingList *)(axisX * axisX);
+        productYWord = 0;
+        myProductZ = (DrawingList *)(ownAxisZ * ownAxisZ);
+        flatLength = (int)productX;
+        squareZ = myProductZ;
+        flatLength += (int)squareZ;
+        leadBitsUsed = CountLeadingSignBits(flatLength);
+        leadBitsUsed = (leadBitsUsed >> 1) * 2;
+        curHalfShift = (31 - leadBitsUsed) / 2;
+        if (leadBitsUsed == 32) {
+            flatLength = 0;
         }
-        if (local_48i < 24) {
-            local_3Cl >>= 24 - local_48i;
+        if (leadBitsUsed < 24) {
+            flatLength >>= 24 - leadBitsUsed;
         } else {
-            local_3Cl <<= local_48i - 24;
+            flatLength <<= leadBitsUsed - 24;
         }
-        local_3Cl = D_0097B398[local_3Cl] << local_44j >> 12;
-        local_38e->f40 = -func_00792493((P_00824EA0 *)local_14n->f04, (P_00824EA0 *)local_3Cl);
-        local_38e->f42 = -func_00792493(local_14n->f18, local_14n->f10);
-        local_38e->f44 = 0;
-    } while ((u32)(*(int *)&local_38e += 200) < (u32)D_00EB4720);
+        flatLength = seaRootTable[flatLength] << curHalfShift >> 12;
+        myTorpedo->wantedPitch = -GetTorpedoAngle((DrawingList *)work->y, (DrawingList *)flatLength);
+        myTorpedo->wantedYaw = -GetTorpedoAngle((DrawingList *)work->secondZ, (DrawingList *)work->secondX);
+        myTorpedo->wantedRoll = 0;
+    } while ((u32)(*(int *)&myTorpedo += 200) < (u32)torpedoesEnd);
 }
 
-/* @draft 0x00792493 ff7 func_00792493 */
-int func_00792493(P_00824EA0 *arg0, P_00824EA0 *arg1)
+/* WHAT IT DOES: Gives the angle of a direction, for the torpedoes.
+ * HOW: Divides the smaller part by the larger one, so that the table of arc tangents covers an
+ *      eighth of the circle, and puts the angle back into its quarter by the signs of the two
+ *      parts. A full turn is 4096. No direction at all gives 0.
+ * Entry: the part across and the part along.
+ * Exit: the angle, from -2048 to 2048. */
+/* @implements 0x00792493 ff7 GetTorpedoAngle */
+int GetTorpedoAngle(DrawingList *across, DrawingList *along)
 {
-    int local_10i;
-    P_00824EA0 *local_Cd;
-    P_00824EA0 *local_8e;
-    int local_4i;
+    int theSwapped;
+    DrawingList *smaller;
+    DrawingList *larger;
+    int angle;
 
-    local_4i = 0;
-    if ((int)arg0 < 0) {
-        local_Cd = (P_00824EA0 *)-(int)arg0;
+    angle = 0;
+    if ((int)across < 0) {
+        smaller = (DrawingList *)-(int)across;
     } else {
-        local_Cd = arg0;
+        smaller = across;
     }
-    if ((int)arg1 < 0) {
-        local_8e = (P_00824EA0 *)-(int)arg1;
+    if ((int)along < 0) {
+        larger = (DrawingList *)-(int)along;
     } else {
-        local_8e = arg1;
+        larger = along;
     }
-    if (!local_8e) {
-        if (!local_Cd) {
+    if (!larger) {
+        if (!smaller) {
             return 0;
         }
-        local_4i = 0x400;
-        goto L_00792531;
+        angle = 0x400;
+        goto foldAngle;
     }
-    local_10i = 0;
-    if ((int)local_Cd >= (int)local_8e) {
-        local_10i = (int)local_8e;
-        local_8e = local_Cd;
-        local_Cd = (P_00824EA0 *)local_10i;
-        local_10i = 1;
+    theSwapped = 0;
+    if ((int)smaller >= (int)larger) {
+        theSwapped = (int)larger;
+        larger = smaller;
+        smaller = (DrawingList *)theSwapped;
+        theSwapped = 1;
     }
-    local_4i = func_00662033((int)local_Cd, (int)local_8e);
-    if (local_10i == 1) {
-        local_4i = 0x400 - local_4i;
+    angle = PsxArcTan((int)smaller, (int)larger);
+    if (theSwapped == 1) {
+        angle = 0x400 - angle;
     }
-L_00792531:
-    if ((int)arg1 < 0) {
-        local_4i = 0x800 - local_4i;
+foldAngle:
+    if ((int)along < 0) {
+        angle = 0x800 - angle;
     }
-    if ((int)arg0 < 0) {
-        local_4i = -local_4i;
+    if ((int)across < 0) {
+        angle = -angle;
     }
-    return local_4i;
+    return angle;
 }
 
-/* @draft 0x0079255B ff7 func_0079255B */
-int func_0079255B(P_00A21A58 *arg0)
+/* WHAT IT DOES: Makes a vector of whole numbers one long, 4096 standing for one, and gives the
+ *      length it had.
+ * HOW: The sum of the squares is moved up or down by an even number of bits until it fits eight
+ *      bits, which choose an entry in a table of roots and one in a table of one divided by the
+ *      root. The three parts are multiplied by the second and moved back.
+ * Entry: the vector.
+ * Exit: the length; the vector is changed. */
+/* @implements 0x0079255B ff7 MakeTorpedoUnitVector */
+int MakeTorpedoUnitVector(EffectScratchWork *vector)
 {
-    int local_2C;
-    int local_28h;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int thisRootShift;
+    int curVectorZ;
+    int theVectorY;
+    int ownScale;
+    int theVectorX;
+    int leadBits;
+    int lengthValue;
+    int theProductX;
+    int productY;
+    int productZ;
+    int unused;
 
-    local_1Ch = arg0->f00;
-    local_24f = arg0->f04;
-    local_28h = arg0->f08;
-    local_10a = local_1Ch * local_1Ch;
-    local_Cj = local_24f * local_24f;
-    local_8h = local_28h * local_28h;
-    local_14p = local_10a + local_Cj + local_8h;
-    local_18b = func_007990A8(local_14p);
-    local_18b = (local_18b >> 1) * 2;
-    local_2C = (31 - local_18b) / 2;
-    if (local_18b == 32) {
-        local_14p = 0;
+    theVectorX = vector->x;
+    theVectorY = vector->y;
+    curVectorZ = vector->z;
+    theProductX = theVectorX * theVectorX;
+    productY = theVectorY * theVectorY;
+    productZ = curVectorZ * curVectorZ;
+    lengthValue = theProductX + productY + productZ;
+    leadBits = CountLeadingSignBits(lengthValue);
+    leadBits = (leadBits >> 1) * 2;
+    thisRootShift = (31 - leadBits) / 2;
+    if (leadBits == 32) {
+        lengthValue = 0;
     }
-    if (local_18b < 24) {
-        local_14p >>= 24 - local_18b;
+    if (leadBits < 24) {
+        lengthValue >>= 24 - leadBits;
     } else {
-        local_14p <<= local_18b - 24;
+        lengthValue <<= leadBits - 24;
     }
-    local_20g = D_0097B518[local_14p];
-    local_14p = D_0097B398[local_14p];
-    local_10a = local_1Ch * local_20g;
-    local_Cj = local_24f * local_20g;
-    local_8h = local_28h * local_20g;
-    local_14p = local_14p << local_2C >> 12;
-    local_1Ch = local_10a;
-    local_24f = local_Cj;
-    local_28h = local_8h;
-    arg0->f00 = local_1Ch >> local_2C;
-    arg0->f04 = local_24f >> local_2C;
-    arg0->f08 = local_28h >> local_2C;
-    return local_14p;
+    ownScale = seaInverseRootTable[lengthValue];
+    lengthValue = seaRootTable[lengthValue];
+    theProductX = theVectorX * ownScale;
+    productY = theVectorY * ownScale;
+    productZ = curVectorZ * ownScale;
+    lengthValue = lengthValue << thisRootShift >> 12;
+    theVectorX = theProductX;
+    theVectorY = productY;
+    curVectorZ = productZ;
+    vector->x = theVectorX >> thisRootShift;
+    vector->y = theVectorY >> thisRootShift;
+    vector->z = curVectorZ >> thisRootShift;
+    return lengthValue;
 }
 
-/* @draft 0x0079268F ff7 func_0079268F */
-void func_0079268F(S_007930F7_m4 *arg0)
+/* WHAT IT DOES: Turns one torpedo towards its target, spins it and brings it nearer to its top
+ *      speed.
+ * HOW: Tilt and turn each go on by a sixteenth of the gap to the wanted angle, or by an eighth,
+ *      a quarter, a half or all of it where the smaller part comes to nothing. The roll grows
+ *      by 256 a frame. The vectors are made anew, and the product of the vector ahead with the
+ *      wanted one tells how nearly the target lies ahead. The cell the torpedo is in is kept
+ *      for the tests that follow. The speed gains a quarter of what is missing.
+ * Entry: the torpedo.
+ * Exit: nothing; the torpedo is changed. */
+/* @implements 0x0079268F ff7 SteerTorpedo */
+void SteerTorpedo(Torpedo *torpedo)
 {
-    int local_60i;
-    int local_5Cm;
-    int local_58;
-    int local_54h;
-    int local_50e;
-    int local_4Ci;
-    s16 local_48f;
-    s16 local_44c;
-    s16 local_40e;
-    s16 local_3Ce;
-    int local_38b;
-    int local_34p;
-    int local_30p;
-    int local_2Cd;
-    s16 local_28n[2];
-    s16 local_24o;
-    s16 local_20[2];
-    s16 local_1Cp;
-    int unused_18g[6];
+    int theSpeedGap;
+    int speedUsed;
+    int columnUsed;
+    int cell;
+    int rowHeld;
+    int myShare;
+    s16 mySineYaw;
+    s16 sinePitch;
+    s16 thisCosineYaw;
+    s16 pitchCosine;
+    int thisAngle;
+    int turnNow;
+    int wanted;
+    int gap;
+    s16 oneWantedAhead[2];
+    s16 wantedAheadZ;
+    s16 ahead[2];
+    s16 aheadZ;
+    int unused[6];
 
-    local_34p = 0;
-    local_30p = arg0->f40 + 0x1000 & 0xfff;
-    local_38b = arg0->f20 + 0x1000 & 0xfff;
-    local_2Cd = local_30p - local_38b;
-    if (local_2Cd > 0x800) {
-        local_2Cd -= 0x1000;
+    turnNow = 0;
+    wanted = torpedo->wantedPitch + 0x1000 & 0xfff;
+    thisAngle = torpedo->pitch + 0x1000 & 0xfff;
+    gap = wanted - thisAngle;
+    if (gap > 0x800) {
+        gap -= 0x1000;
     }
-    if (local_2Cd < -0x800) {
-        local_2Cd += 0x1000;
+    if (gap < -0x800) {
+        gap += 0x1000;
     }
-    if (local_2Cd > 0) {
-        local_34p = local_2Cd / 16;
-        if (!local_34p) {
-            local_34p = local_2Cd / 8;
+    if (gap > 0) {
+        turnNow = gap / 16;
+        if (!turnNow) {
+            turnNow = gap / 8;
         }
-        if (!local_34p) {
-            local_34p = local_2Cd / 4;
+        if (!turnNow) {
+            turnNow = gap / 4;
         }
-        if (!local_34p) {
-            local_34p = local_2Cd / 2;
+        if (!turnNow) {
+            turnNow = gap / 2;
         }
-        if (!local_34p) {
-            local_34p = local_2Cd;
+        if (!turnNow) {
+            turnNow = gap;
         }
-    } else if (local_2Cd < 0) {
-        local_34p = local_2Cd / 16;
-        if (!local_34p) {
-            local_34p = local_2Cd / 8;
+    } else if (gap < 0) {
+        turnNow = gap / 16;
+        if (!turnNow) {
+            turnNow = gap / 8;
         }
-        if (!local_34p) {
-            local_34p = local_2Cd / 4;
+        if (!turnNow) {
+            turnNow = gap / 4;
         }
-        if (!local_34p) {
-            local_34p = local_2Cd / 2;
+        if (!turnNow) {
+            turnNow = gap / 2;
         }
-        if (!local_34p) {
-            local_34p = local_2Cd;
-        }
-    }
-    local_38b += local_34p;
-    if (local_38b > 0x800) {
-        local_38b -= 0x1000;
-    }
-    if (local_38b < -0x800) {
-        local_38b += 0x1000;
-    }
-    arg0->f20 = local_38b;
-    local_30p = arg0->f42 + 0x1000 & 0xfff;
-    local_38b = arg0->f22 + 0x1000 & 0xfff;
-    local_2Cd = local_30p - local_38b;
-    if (local_2Cd > 0x800) {
-        local_2Cd -= 0x1000;
-    } else if (local_2Cd < -0x800) {
-        local_2Cd += 0x1000;
-    }
-    if (local_2Cd > 0) {
-        local_34p = local_2Cd / 16;
-        if (!local_34p) {
-            local_34p = local_2Cd / 8;
-        }
-        if (!local_34p) {
-            local_34p = local_2Cd / 4;
-        }
-        if (!local_34p) {
-            local_34p = local_2Cd / 2;
-        }
-        if (!local_34p) {
-            local_34p = local_2Cd;
-        }
-    } else if (local_2Cd < 0) {
-        local_34p = local_2Cd / 16;
-        if (!local_34p) {
-            local_34p = local_2Cd / 8;
-        }
-        if (!local_34p) {
-            local_34p = local_2Cd / 4;
-        }
-        if (!local_34p) {
-            local_34p = local_2Cd / 2;
-        }
-        if (!local_34p) {
-            local_34p = local_2Cd;
+        if (!turnNow) {
+            turnNow = gap;
         }
     }
-    local_38b += local_34p;
-    if (local_38b > 0x800) {
-        local_38b -= 0x1000;
+    thisAngle += turnNow;
+    if (thisAngle > 0x800) {
+        thisAngle -= 0x1000;
     }
-    if (local_38b < -0x800) {
-        local_38b += 0x1000;
+    if (thisAngle < -0x800) {
+        thisAngle += 0x1000;
     }
-    arg0->f22 = local_38b;
-    arg0->f24 = arg0->f24 + 256 & 0xfff;
-    func_00792B20((S_00792B20_8 *)((int)arg0 + 32), (S_00792B20_C *)((int)arg0 + 40));
-    local_44c = func_00661FF8(arg0->f40);
-    local_3Ce = func_00661FBD(arg0->f40);
-    local_48f = func_00661FF8(arg0->f42);
-    local_40e = func_00661FBD(arg0->f42);
-    arg0->f48 = local_3Ce * local_48f >> 12;
-    arg0->f4A = -local_44c;
-    arg0->f4C = local_3Ce * local_40e >> 12;
-    local_20[0] = arg0->f38;
-    local_20[1] = arg0->f3A;
-    local_1Cp = arg0->f3C;
-    local_28n[0] = arg0->f48;
-    local_28n[1] = arg0->f4A;
-    local_24o = arg0->f4C;
-    local_4Ci = local_20[0] * local_28n[0] + local_20[1] * local_28n[1] + local_1Cp * local_24o >> 12;
-    arg0->f68 = local_4Ci;
-    local_58 = ((arg0->f00 >> 12) + 0x800) / 64;
-    local_50e = (0x800 - (arg0->f08 >> 12)) / 64;
-    local_54h = local_58 + local_50e * 64;
-    arg0->f80 = local_54h;
-    local_5Cm = arg0->f70;
-    local_60i = arg0->f6C - local_5Cm;
-    if (local_60i > 4) {
-        local_5Cm += local_60i / 4;
-    } else if (local_60i > 0) {
-        local_5Cm++;
-    } else if (local_60i < 0) {
-        local_5Cm--;
+    torpedo->pitch = thisAngle;
+    wanted = torpedo->wantedYaw + 0x1000 & 0xfff;
+    thisAngle = torpedo->yaw + 0x1000 & 0xfff;
+    gap = wanted - thisAngle;
+    if (gap > 0x800) {
+        gap -= 0x1000;
+    } else if (gap < -0x800) {
+        gap += 0x1000;
     }
-    arg0->f70 = local_5Cm;
+    if (gap > 0) {
+        turnNow = gap / 16;
+        if (!turnNow) {
+            turnNow = gap / 8;
+        }
+        if (!turnNow) {
+            turnNow = gap / 4;
+        }
+        if (!turnNow) {
+            turnNow = gap / 2;
+        }
+        if (!turnNow) {
+            turnNow = gap;
+        }
+    } else if (gap < 0) {
+        turnNow = gap / 16;
+        if (!turnNow) {
+            turnNow = gap / 8;
+        }
+        if (!turnNow) {
+            turnNow = gap / 4;
+        }
+        if (!turnNow) {
+            turnNow = gap / 2;
+        }
+        if (!turnNow) {
+            turnNow = gap;
+        }
+    }
+    thisAngle += turnNow;
+    if (thisAngle > 0x800) {
+        thisAngle -= 0x1000;
+    }
+    if (thisAngle < -0x800) {
+        thisAngle += 0x1000;
+    }
+    torpedo->yaw = thisAngle;
+    torpedo->roll = torpedo->roll + 256 & 0xfff;
+    GetTorpedoAxes((PsxShortVector *)((int)torpedo + 32), (TorpedoAxes *)((int)torpedo + 40));
+    sinePitch = PsxSin(torpedo->wantedPitch);
+    pitchCosine = PsxCos(torpedo->wantedPitch);
+    mySineYaw = PsxSin(torpedo->wantedYaw);
+    thisCosineYaw = PsxCos(torpedo->wantedYaw);
+    torpedo->wantedAheadX = pitchCosine * mySineYaw >> 12;
+    torpedo->wantedAheadY = -sinePitch;
+    torpedo->wantedAheadZ = pitchCosine * thisCosineYaw >> 12;
+    ahead[0] = torpedo->aheadX;
+    ahead[1] = torpedo->aheadY;
+    aheadZ = torpedo->aheadZ;
+    oneWantedAhead[0] = torpedo->wantedAheadX;
+    oneWantedAhead[1] = torpedo->wantedAheadY;
+    wantedAheadZ = torpedo->wantedAheadZ;
+    myShare = ahead[0] * oneWantedAhead[0] + ahead[1] * oneWantedAhead[1] + aheadZ * wantedAheadZ >> 12;
+    torpedo->targetAheadShare = myShare;
+    columnUsed = ((torpedo->x >> 12) + 0x800) / 64;
+    rowHeld = (0x800 - (torpedo->z >> 12)) / 64;
+    cell = columnUsed + rowHeld * 64;
+    torpedo->cell = cell;
+    speedUsed = torpedo->speed;
+    theSpeedGap = torpedo->topSpeed - speedUsed;
+    if (theSpeedGap > 4) {
+        speedUsed += theSpeedGap / 4;
+    } else if (theSpeedGap > 0) {
+        speedUsed++;
+    } else if (theSpeedGap < 0) {
+        speedUsed--;
+    }
+    torpedo->speed = speedUsed;
 }
 
-/* @draft 0x00792B20 ff7 func_00792B20 */
-void func_00792B20(S_00792B20_8 *arg0, S_00792B20_C *arg1)
+/* WHAT IT DOES: Works out the three vectors of a torpedo: to its side, downwards and ahead.
+ * HOW: Rolls the three axes, sends them through the matrix for the tilt and then through the
+ *      one for the turn. One matrix serves for both.
+ * Entry: the angles; the place for the three vectors, whose parts are numbers of 1/4096.
+ * Exit: nothing. */
+/* @implements 0x00792B20 ff7 GetTorpedoAxes */
+void GetTorpedoAxes(PsxShortVector *angles, TorpedoAxes *axes)
 {
-    s16 local_78h;
-    int local_74j;
-    s16 local_70j;
-    int local_6Cj;
-    s16 local_68g;
-    int local_64h;
-    int local_60h;
-    int local_5Ch;
-    int local_58f;
-    int unused_54p;
-    int local_50c;
-    int local_4Cf;
-    int local_48d;
-    int unused_44n;
-    s16 local_40b[2];
-    s16 local_3Cf[2];
-    s16 local_38b[2];
-    s16 local_34p[2];
-    s16 local_30p;
-    int unused_2Cn[3];
-    int local_20a;
-    int local_1Ca;
-    int local_18o;
-    int unused_14i;
-    int local_10l;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    s16 myCosineY;
+    int sineY;
+    s16 curCosineZ;
+    int curSineZ;
+    s16 cosineXHere;
+    int sineX;
+    int thisSideX;
+    int oneRightY;
+    int rightZ;
+    int curUnused;
+    int aheadX;
+    int theAheadY;
+    int aheadZ;
+    int notUsed;
+    s16 matrixStart[2];
+    s16 ownMatrixSecond[2];
+    s16 ownMatrixMiddle[2];
+    s16 ownMatrixFourth[2];
+    s16 matrixEnd;
+    int curSpare[3];
+    int downXUsed;
+    int myLowerY;
+    int downZ;
+    int thisUnused;
+    int myTurnedX;
+    int resultY;
+    int turned_z_var;
+    int unused;
 
-    *(int *)&local_68g = func_00661FBD(arg0->f00 + 0x1000 & 0xfff);
-    local_64h = func_00661FF8(arg0->f00 + 0x1000 & 0xfff);
-    local_40b[0] = 0x1000;
-    local_40b[1] = 0;
-    local_3Cf[0] = 0;
-    local_3Cf[1] = 0;
-    local_38b[0] = local_68g;
-    local_38b[1] = -local_64h;
-    local_34p[0] = 0;
-    local_34p[1] = local_64h;
-    local_30p = local_68g;
-    *(int *)&local_70j = func_00661FBD(arg0->f04 + 0x1000 & 0xfff);
-    local_6Cj = func_00661FF8(arg0->f04 + 0x1000 & 0xfff);
-    local_60h = local_70j;
-    local_5Ch = *(s16 *)&local_6Cj;
-    local_58f = 0;
-    local_20a = (s16)-local_6Cj;
-    local_1Ca = local_70j;
-    local_18o = 0;
-    local_50c = 0;
-    local_4Cf = 0;
-    local_48d = 0x1000;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_60h, (S_00661763_10 *)(int)&local_10l);
-    local_60h = local_10l;
-    local_5Ch = local_Ck;
-    local_58f = local_8i;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_20a, (S_00661763_10 *)(int)&local_10l);
-    local_20a = local_10l;
-    local_1Ca = local_Ck;
-    local_18o = local_8i;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_50c, (S_00661763_10 *)(int)&local_10l);
-    local_50c = local_10l;
-    local_4Cf = local_Ck;
-    local_48d = local_8i;
-    *(int *)&local_78h = func_00661FBD(arg0->f02 + 0x1000 & 0xfff);
-    local_74j = func_00661FF8(arg0->f02 + 0x1000 & 0xfff);
-    local_40b[0] = local_78h;
-    local_40b[1] = 0;
-    local_3Cf[0] = local_74j;
-    local_3Cf[1] = 0;
-    local_38b[0] = 0x1000;
-    local_38b[1] = 0;
-    local_34p[0] = -local_74j;
-    local_34p[1] = 0;
-    local_30p = local_78h;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_60h, (S_00661763_10 *)(int)&local_10l);
-    arg1->f00 = local_10l;
-    arg1->f02 = local_Ck;
-    arg1->f04 = local_8i;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_20a, (S_00661763_10 *)(int)&local_10l);
-    arg1->f08 = local_10l;
-    arg1->f0A = local_Ck;
-    arg1->f0C = local_8i;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_50c, (S_00661763_10 *)(int)&local_10l);
-    arg1->f10 = local_10l;
-    arg1->f12 = local_Ck;
-    arg1->f14 = local_8i;
+    *(int *)&cosineXHere = PsxCos(angles->x + 0x1000 & 0xfff);
+    sineX = PsxSin(angles->x + 0x1000 & 0xfff);
+    matrixStart[0] = 0x1000;
+    matrixStart[1] = 0;
+    ownMatrixSecond[0] = 0;
+    ownMatrixSecond[1] = 0;
+    ownMatrixMiddle[0] = cosineXHere;
+    ownMatrixMiddle[1] = -sineX;
+    ownMatrixFourth[0] = 0;
+    ownMatrixFourth[1] = sineX;
+    matrixEnd = cosineXHere;
+    *(int *)&curCosineZ = PsxCos(angles->z + 0x1000 & 0xfff);
+    curSineZ = PsxSin(angles->z + 0x1000 & 0xfff);
+    thisSideX = curCosineZ;
+    oneRightY = *(s16 *)&curSineZ;
+    rightZ = 0;
+    downXUsed = (s16)-curSineZ;
+    myLowerY = curCosineZ;
+    downZ = 0;
+    aheadX = 0;
+    theAheadY = 0;
+    aheadZ = 0x1000;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&thisSideX, (EffectScratchWork *)&myTurnedX);
+    thisSideX = myTurnedX;
+    oneRightY = resultY;
+    rightZ = turned_z_var;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&downXUsed, (EffectScratchWork *)&myTurnedX);
+    downXUsed = myTurnedX;
+    myLowerY = resultY;
+    downZ = turned_z_var;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&aheadX, (EffectScratchWork *)&myTurnedX);
+    aheadX = myTurnedX;
+    theAheadY = resultY;
+    aheadZ = turned_z_var;
+    *(int *)&myCosineY = PsxCos(angles->y + 0x1000 & 0xfff);
+    sineY = PsxSin(angles->y + 0x1000 & 0xfff);
+    matrixStart[0] = myCosineY;
+    matrixStart[1] = 0;
+    ownMatrixSecond[0] = sineY;
+    ownMatrixSecond[1] = 0;
+    ownMatrixMiddle[0] = 0x1000;
+    ownMatrixMiddle[1] = 0;
+    ownMatrixFourth[0] = -sineY;
+    ownMatrixFourth[1] = 0;
+    matrixEnd = myCosineY;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&thisSideX, (EffectScratchWork *)&myTurnedX);
+    axes->sideX = myTurnedX;
+    axes->sideY = resultY;
+    axes->sideZ = turned_z_var;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&downXUsed, (EffectScratchWork *)&myTurnedX);
+    axes->downX = myTurnedX;
+    axes->downY = resultY;
+    axes->downZ = turned_z_var;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&aheadX, (EffectScratchWork *)&myTurnedX);
+    axes->aheadX = myTurnedX;
+    axes->aheadY = resultY;
+    axes->aheadZ = turned_z_var;
 }
 
-/* @draft 0x00792DAD ff7 func_00792DAD */
-void func_00792DAD(S_007930F7_m4 *arg0)
+/* WHAT IT DOES: Works out how far a torpedo is from the player and on which side, for its noise
+ *      and the warnings.
+ * HOW: Keeps the vector from the player to the torpedo and its length, makes it one long and
+ *      multiplies it with the player's vector ahead; the opposite vector is multiplied with the
+ *      vector to the side. A bug: the third part of the unit vector is made from the second
+ *      one, so depth takes the place of the distance along z in both products.
+ * Entry: the torpedo.
+ * Exit: nothing; the torpedo is changed. */
+/* @implements 0x00792DAD ff7 MeasureTorpedoToPlayer */
+void MeasureTorpedoToPlayer(Torpedo *torpedo)
 {
-    int local_84h;
-    int local_80j;
-    int local_7Cm;
-    int local_78f;
-    int local_74g;
-    int local_70h;
-    int local_6Ck;
-    int local_68e;
-    int local_64e;
-    int local_60f;
-    int local_5Cf;
-    s16 local_58c[2];
-    s16 local_54d;
-    int local_50d;
-    int local_4Cd;
-    int local_48a;
-    int unused_44l;
-    s16 local_40c[2];
-    s16 local_3Cc[2];
-    s16 local_38p[2];
-    int unused_34j[5];
-    int local_20n;
-    int local_1Ca;
-    s16 local_18o[2];
-    s16 local_14o;
-    int local_10l;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int shareUsed;
+    int directionZ;
+    int oneUnitY;
+    int unitXHeld;
+    int theBits;
+    int curHalfShift;
+    int squareZ;
+    int squareY;
+    int offsetZ;
+    int oneOffsetY;
+    int curOffsetX;
+    s16 ahead[2];
+    s16 aheadZ;
+    int curVectorX;
+    int oneVectorY;
+    int partZKept;
+    int unusedWord;
+    s16 ownDirectionStart[2];
+    s16 directionMiddleKept[2];
+    s16 theUnitEnd[2];
+    int notUsed[5];
+    int length_cur;
+    int myScale;
+    s16 side[2];
+    s16 sideZ;
+    int sumX;
+    int productY;
+    int productZ;
+    int unused;
 
-    local_5Cf = arg0->f00 - D_009789F8 >> 12;
-    local_60f = arg0->f04 - D_009789FC >> 12;
-    local_64e = arg0->f08 - D_00978A00 >> 12;
-    local_50d = local_5Cf;
-    local_4Cd = local_60f;
-    local_48a = local_64e;
-    local_10l = local_50d * local_50d;
-    local_Ck = local_4Cd * local_4Cd;
-    local_8i = local_48a * local_48a;
-    arg0->f50 = local_5Cf;
-    arg0->f52 = local_60f;
-    arg0->f54 = local_64e;
-    local_20n = local_10l;
-    local_68e = local_Ck;
-    local_6Ck = local_8i;
-    local_20n += local_68e;
-    local_20n += local_6Ck;
-    local_50d = local_5Cf;
-    local_4Cd = local_60f;
-    local_48a = local_64e;
-    local_74g = func_007990A8(local_20n);
-    local_74g = (local_74g >> 1) * 2;
-    local_70h = (31 - local_74g) / 2;
-    if (local_74g == 32) {
-        local_20n = 0;
+    curOffsetX = torpedo->x - playerSubX >> 12;
+    oneOffsetY = torpedo->y - playerSubY >> 12;
+    offsetZ = torpedo->z - playerSubZ >> 12;
+    curVectorX = curOffsetX;
+    oneVectorY = oneOffsetY;
+    partZKept = offsetZ;
+    sumX = curVectorX * curVectorX;
+    productY = oneVectorY * oneVectorY;
+    productZ = partZKept * partZKept;
+    torpedo->playerOffsetX = curOffsetX;
+    torpedo->playerOffsetY = oneOffsetY;
+    torpedo->playerOffsetZ = offsetZ;
+    length_cur = sumX;
+    squareY = productY;
+    squareZ = productZ;
+    length_cur += squareY;
+    length_cur += squareZ;
+    curVectorX = curOffsetX;
+    oneVectorY = oneOffsetY;
+    partZKept = offsetZ;
+    theBits = CountLeadingSignBits(length_cur);
+    theBits = (theBits >> 1) * 2;
+    curHalfShift = (31 - theBits) / 2;
+    if (theBits == 32) {
+        length_cur = 0;
     }
-    if (local_74g < 24) {
-        local_20n >>= 24 - local_74g;
+    if (theBits < 24) {
+        length_cur >>= 24 - theBits;
     } else {
-        local_20n <<= local_74g - 24;
+        length_cur <<= theBits - 24;
     }
-    local_1Ca = D_0097B518[local_20n];
-    local_20n = D_0097B398[local_20n];
-    local_10l = local_50d * local_1Ca;
-    local_Ck = local_4Cd * local_1Ca;
-    local_8i = local_4Cd * local_1Ca;
-    local_20n = local_20n << local_70h >> 12;
-    arg0->f58 = local_20n;
-    local_78f = local_10l;
-    local_7Cm = local_Ck;
-    local_80j = local_8i;
-    local_78f >>= local_70h;
-    local_7Cm >>= local_70h;
-    local_80j >>= local_70h;
-    local_40c[0] = local_78f;
-    local_40c[1] = local_7Cm;
-    local_3Cc[0] = local_80j;
-    local_3Cc[1] = -local_78f;
-    local_38p[0] = -local_7Cm;
-    local_38p[1] = -local_80j;
-    local_58c[0] = D_00978A24;
-    local_58c[1] = D_00978A26;
-    local_54d = D_00978A28;
-    local_10l = local_40c[0] * local_58c[0] + local_40c[1] * local_58c[1] + local_3Cc[0] * local_54d >> 12;
-    local_18o[0] = D_00978A14;
-    local_18o[1] = D_00978A16;
-    local_14o = D_00978A18;
-    local_84h = local_10l;
-    local_Ck = local_3Cc[1] * local_18o[0] + local_38p[0] * local_18o[1] + local_38p[1] * local_14o >> 12;
-    arg0->f60 = local_84h;
-    local_84h = local_Ck;
-    arg0->f5C = local_84h;
+    myScale = seaInverseRootTable[length_cur];
+    length_cur = seaRootTable[length_cur];
+    sumX = curVectorX * myScale;
+    productY = oneVectorY * myScale;
+    productZ = oneVectorY * myScale;
+    length_cur = length_cur << curHalfShift >> 12;
+    torpedo->playerDistance = length_cur;
+    unitXHeld = sumX;
+    oneUnitY = productY;
+    directionZ = productZ;
+    unitXHeld >>= curHalfShift;
+    oneUnitY >>= curHalfShift;
+    directionZ >>= curHalfShift;
+    ownDirectionStart[0] = unitXHeld;
+    ownDirectionStart[1] = oneUnitY;
+    directionMiddleKept[0] = directionZ;
+    directionMiddleKept[1] = -unitXHeld;
+    theUnitEnd[0] = -oneUnitY;
+    theUnitEnd[1] = -directionZ;
+    ahead[0] = playerSubAheadX;
+    ahead[1] = playerSubAheadY;
+    aheadZ = playerSubAheadZ;
+    sumX = ownDirectionStart[0] * ahead[0] + ownDirectionStart[1] * ahead[1] + directionMiddleKept[0] * aheadZ >> 12;
+    side[0] = playerSubSideX;
+    side[1] = playerSubSideY;
+    sideZ = playerSubSideZ;
+    shareUsed = sumX;
+    productY = directionMiddleKept[1] * side[0] + theUnitEnd[0] * side[1] + theUnitEnd[1] * sideZ >> 12;
+    torpedo->playerAheadShare = shareUsed;
+    shareUsed = productY;
+    torpedo->playerSideShare = shareUsed;
 }
 
-/* @draft 0x0079304D ff7 func_0079304D */
-void func_0079304D(S_007930F7_m4 *arg0)
+/* WHAT IT DOES: Puts the present place of a torpedo at the front of its trail.
+ * HOW: The trail has five points behind five pointers. The oldest point takes the new place,
+ *      its pointer goes to the front and the others move back by one, so no point has to be
+ *      copied.
+ * Entry: the torpedo.
+ * Exit: nothing; the trail is changed. */
+/* @implements 0x0079304D ff7 AddTorpedoTrailPoint */
+void AddTorpedoTrailPoint(Torpedo *torpedo)
 {
-    int local_Cb;
-    int local_8;
-    S_0079304D_m4 *local_4i;
+    int placeY;
+    int placeX;
+    PsxShortVector *oneOldest;
 
-    local_4i = arg0->f9C;
-    local_8 = arg0->f00;
-    local_Cb = arg0->f04;
-    local_4i->f00 = local_8 >> 12;
-    local_8 = arg0->f08;
-    local_4i->f02 = local_Cb >> 12;
-    local_4i->f04 = local_8 >> 12;
-    arg0->f9C = arg0->f98;
-    arg0->f98 = arg0->f94;
-    arg0->f94 = arg0->f90;
-    arg0->f90 = arg0->f8C;
-    arg0->f8C = local_4i;
+    oneOldest = torpedo->trailFifth;
+    placeX = torpedo->x;
+    placeY = torpedo->y;
+    oneOldest->x = placeX >> 12;
+    placeX = torpedo->z;
+    oneOldest->y = placeY >> 12;
+    oneOldest->z = placeX >> 12;
+    torpedo->trailFifth = torpedo->trailFourth;
+    torpedo->trailFourth = torpedo->trailThird;
+    torpedo->trailThird = torpedo->trailSecond;
+    torpedo->trailSecond = torpedo->trailFirst;
+    torpedo->trailFirst = oneOldest;
 }
 
 /* WHAT IT DOES: Moves the 32 torpedoes on by one frame and settles what they hit.
- * HOW: State 1 is a free record, 2 a torpedo after its target, 4 one that runs
- *      straight on; 8, 16 and 32 are the ways it ends, on the ground, by itself
- *      or on the target. The first two of the running states are steered, moved
- *      and leave a trail. A hit takes 512 from the target's hull. An ending one
- *      is freed when its time is over. The camera's matrix is set again last.
- * Entry: nothing. Exit: nothing; the torpedoes and the hulls are changed. */
-/* @implements 0x007930F7 ff7 func_007930F7 */
-void func_007930F7(void)
+ * HOW: State 1 is a free record, 2 a torpedo after its target, 4 one that runs straight on; 8,
+ *      16 and 32 are the ways it ends, on the ground or on a mine, by itself or on the target.
+ *      The first two of the running states are moved and leave a trail; only the first is
+ *      steered. A mine that is hit blows up. A hit takes 512 from the target's hull, and one on
+ *      the player shakes the picture. A torpedo that has its target too far to the side loses
+ *      it and has 32 frames left at most. An ending one is freed when its time is over. The
+ *      camera's matrix is set again last.
+ * Entry: nothing.
+ * Exit: nothing; the torpedoes, the mines and the hulls are changed. */
+/* @implements 0x007930F7 ff7 UpdateTorpedoes */
+void UpdateTorpedoes(void)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    S_007930F7_m4 *local_4i;
+    int curGroundGap;
+    int theMineGap;
+    int nextZ;
+    int nextY;
+    int nextX;
+    Torpedo *torpedo;
 
-    func_007921E0();
-    local_4i = (S_007930F7_m4 *)&D_00EB2E20[0].f00;
+    AimTorpedoes();
+    torpedo = (Torpedo *)&torpedoes[0].x;
     do {
-        if (local_4i->f7C & 2) {
-            func_0079268F(local_4i);
+        if (torpedo->state & 2) {
+            SteerTorpedo(torpedo);
         }
-        local_8g = local_4i->f00;
-        local_Cg = local_4i->f04;
-        local_10e = local_4i->f08;
-        if (local_4i->f7C & 6) {
-            local_8g += local_4i->f38 * local_4i->f70 >> 12;
-            local_Cg += local_4i->f3A * local_4i->f70 >> 12;
-            local_10e += local_4i->f3C * local_4i->f70 >> 12;
+        nextX = torpedo->x;
+        nextY = torpedo->y;
+        nextZ = torpedo->z;
+        if (torpedo->state & 6) {
+            nextX += torpedo->aheadX * torpedo->speed >> 12;
+            nextY += torpedo->aheadY * torpedo->speed >> 12;
+            nextZ += torpedo->aheadZ * torpedo->speed >> 12;
         }
-        if (local_8g < -0x800000 || (local_8g > (int)D_00800000 || (local_10e < -0x800000 || (local_10e > (int)D_00800000 || (local_Cg < 0 || local_Cg > 0x400000))))) {
-            local_4i->f7C = 1;
-            local_4i->f74 = 0;
-            local_4i->f84 = 0;
+        if (nextX < -0x800000 || (nextX > 0x800000 || (nextZ < -0x800000 || (nextZ > 0x800000 || (nextY < 0 || nextY > 0x400000))))) {
+            torpedo->state = 1;
+            torpedo->timeLeft = 0;
+            torpedo->target = 0;
         } else {
-            local_4i->f00 = local_8g;
-            local_4i->f04 = local_Cg;
-            local_4i->f08 = local_10e;
+            torpedo->x = nextX;
+            torpedo->y = nextY;
+            torpedo->z = nextZ;
         }
-        if (local_4i->f7C & 6) {
-            local_4i->f88--;
-            if (local_4i->f88 <= 0) {
-                func_0079304D(local_4i);
-                local_4i->f88 = D_00978BA8;
+        if (torpedo->state & 6) {
+            torpedo->trailTimer--;
+            if (torpedo->trailTimer <= 0) {
+                AddTorpedoTrailPoint(torpedo);
+                torpedo->trailTimer = torpedoTrailTime;
             }
         }
-        if (local_4i->f7C & 6) {
-            func_00792DAD(local_4i);
+        if (torpedo->state & 6) {
+            MeasureTorpedoToPlayer(torpedo);
         }
-        if (local_4i->f7C & 6) {
-            if (D_00EB9090[local_4i->f80].f0A & 0x2000 && !(D_00EB9090[local_4i->f80].f0A & 0x8000)) {
-                local_14g = (local_4i->f04 >> 12) - D_00EB9090[local_4i->f80].f0C;
-                if (local_14g > -64 && local_14g < 0) {
-                    local_4i->f7C = 8;
-                    local_4i->f74 = 12;
-                    local_4i->f84 = 0;
-                    D_00EB9090[local_4i->f80].f0A |= 0x8080;
-                    func_00736F40(43, 64, 553, 0, 0, 0, 0, 0, 0);
+        if (torpedo->state & 6) {
+            if (seaCells[torpedo->cell].flags & 0x2000 && !(seaCells[torpedo->cell].flags & 0x8000)) {
+                theMineGap = (torpedo->y >> 12) - seaCells[torpedo->cell].mineDepth;
+                if (theMineGap > -64 && theMineGap < 0) {
+                    torpedo->state = 8;
+                    torpedo->timeLeft = 12;
+                    torpedo->target = 0;
+                    seaCells[torpedo->cell].flags |= 0x8080;
+                    RunSoundCommand(43, 64, 553, 0, 0, 0, 0, 0, 0);
                 }
             }
-            local_18 = D_00EB9090[local_4i->f80].f0E - (local_4i->f04 >> 12);
-            if (local_18 < 0) {
-                local_4i->f7C = 8;
-                local_4i->f74 = 12;
-                local_4i->f84 = 0;
+            curGroundGap = seaCells[torpedo->cell].groundDepth - (torpedo->y >> 12);
+            if (curGroundGap < 0) {
+                torpedo->state = 8;
+                torpedo->timeLeft = 12;
+                torpedo->target = 0;
             }
         }
-        switch ((u32)local_4i->f7C) {
+        switch ((u32)torpedo->state) {
         case 2:
-            if (local_4i->f74 > 0) {
-                if (local_4i->f64 < local_4i->f78) {
-                    if (local_4i->f84) {
-                        func_00736F40(43, 64, 554, 0, 0, 0, 0, 0, 0);
-                        if ((int)local_4i->f84 == (int)&D_009789F8) {
-                            D_00978710 += D_00978700;
+            if (torpedo->timeLeft > 0) {
+                if (torpedo->targetDistance < torpedo->hitDistance) {
+                    if (torpedo->target) {
+                        RunSoundCommand(43, 64, 554, 0, 0, 0, 0, 0, 0);
+                        if ((int)torpedo->target == (int)&playerSubX) {
+                            subShake += subShakeStep;
                         }
-                        local_4i->f84->f10 -= 512;
-                        local_4i->f84 = 0;
+                        torpedo->target->hull -= 512;
+                        torpedo->target = 0;
                     }
-                    local_4i->f7C = 32;
-                    local_4i->f74 = 12;
-                } else if (local_4i->f68 < 0x800 || (local_4i->f84 && local_4i->f84->f10 <= 0)) {
-                    local_4i->f7C = 4;
-                    local_4i->f84 = 0;
-                    if (local_4i->f74 >= 32) {
-                        local_4i->f74 = 32;
+                    torpedo->state = 32;
+                    torpedo->timeLeft = 12;
+                } else if (torpedo->targetAheadShare < 0x800 || (torpedo->target && torpedo->target->hull <= 0)) {
+                    torpedo->state = 4;
+                    torpedo->target = 0;
+                    if (torpedo->timeLeft >= 32) {
+                        torpedo->timeLeft = 32;
                     }
-                    if ((u32)(int)local_4i < (int)D_00EB3AA0) {
-                        D_00EB9088++;
+                    if ((u32)torpedo < (int)enemyTorpedoes) {
+                        torpedoesMissed++;
                     }
                 } else {
-                    local_4i->f10 = local_4i->f84->f00;
-                    local_4i->f14 = local_4i->f84->f04;
-                    local_4i->f18 = local_4i->f84->f08;
+                    torpedo->targetX = torpedo->target->x;
+                    torpedo->targetY = torpedo->target->y;
+                    torpedo->targetZ = torpedo->target->z;
                 }
-                local_4i->f74--;
+                torpedo->timeLeft--;
             } else {
-                local_4i->f7C = 16;
-                local_4i->f84 = 0;
-                local_4i->f74 = 12;
-                if ((u32)(int)local_4i < (int)D_00EB3AA0) {
-                    D_00EB9088++;
+                torpedo->state = 16;
+                torpedo->target = 0;
+                torpedo->timeLeft = 12;
+                if ((u32)torpedo < (int)enemyTorpedoes) {
+                    torpedoesMissed++;
                 }
             }
             break;
         case 4:
-            if (local_4i->f74 > 0) {
-                if (local_4i->f64 < local_4i->f78) {
-                    local_4i->f7C = 16;
-                    local_4i->f74 = 12;
+            if (torpedo->timeLeft > 0) {
+                if (torpedo->targetDistance < torpedo->hitDistance) {
+                    torpedo->state = 16;
+                    torpedo->timeLeft = 12;
                 }
-                local_4i->f74--;
+                torpedo->timeLeft--;
             } else {
-                local_4i->f7C = 16;
-                local_4i->f74 = 12;
+                torpedo->state = 16;
+                torpedo->timeLeft = 12;
             }
             break;
         case 8:
         case 16:
         case 32:
-            local_4i->f74--;
-            if (local_4i->f74 <= 0) {
-                local_4i->f7C = 1;
-                local_4i->f74 = 0;
-                local_4i->f84 = 0;
+            torpedo->timeLeft--;
+            if (torpedo->timeLeft <= 0) {
+                torpedo->state = 1;
+                torpedo->timeLeft = 0;
+                torpedo->target = 0;
             }
         }
-    } while ((u32)(*(int *)&local_4i += 200) < (u32)D_00EB4720);
-    func_00663133((S_00663133_8 *)D_00E8ACE0);
-    func_006631C7((S_00660E0B_8 *)D_00E8ACE0);
+    } while ((u32)(*(int *)&torpedo += 200) < (u32)torpedoesEnd);
+    PsxSetRotMatrix((PsxTurnMatrix *)subCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)subCameraMatrix);
 }
 
-/* @draft 0x0079365D ff7 func_0079365D */
-void func_0079365D(void)
+/* WHAT IT DOES: Draws the torpedoes of the submarine game as flat bands of light with their
+ *      trails.
+ * HOW: Every record in use gives a band of five pieces, from its place through the five points
+ *      of the trail. Each of the six places is made two corners wide by the torpedo's vector to
+ *      the side; as the torpedo spins, the band twists. The first two of the six shades depend
+ *      on the state: grey after a target, yellow when it runs on, blue when its time is over,
+ *      red on a hit, green on the ground or a mine. A piece is added only when its four corners
+ *      lie in front of the camera. Two bugs: both loops that copy the colours take one entry
+ *      too many, and the marks for corners in front of the camera are never cleared, so a
+ *      corner behind it can count as seen when an earlier one was.
+ * Entry: nothing.
+ * Exit: nothing; the list for the torpedoes is filled. */
+/* @implements 0x0079365D ff7 DrawTorpedoes */
+void DrawTorpedoes(void)
 {
-    S_0079365D_m2A4 *local_2A4e;
-    S_0079365D_m2A0 *local_2A0e;
-    S_0079365D_m29C *local_29Cn;
-    S_0079365D_m298 *local_298j;
-    S_0079365D_m294 *local_294k;
-    S_0079365D_m290 *local_290k;
-    S_0079365D_m28C *local_28Cn;
-    S_0079365D_m298 *local_288k;
-    S_0079365D_m284 *local_284l;
-    S_0079365D_m280 *local_280l;
-    S_0079365D_m27C *local_27Co;
-    S_0079365D_m298 *local_278l;
-    S_0079365D_m274 *local_274l;
-    S_0079365D_m270 *local_270l;
-    S_0079365D_m26C *local_26C;
-    S_0079365D_m298 *local_268l;
-    S_0079365D_m264 *local_264l;
-    S_0079365D_m260 *local_260;
-    S_0079365D_m25C *local_25Cm;
-    S_0079365D_m298 *local_258i;
-    s16 local_254;
-    s16 local_250j;
-    int local_24Cm;
-    int local_248;
-    int local_244j;
-    S_0079365D_m240 *local_240k;
-    s16 local_23Cn;
-    s16 local_238k;
-    s16 local_234k;
-    int local_230k;
-    int local_22Co;
-    int local_228k;
-    S_0079365D_m224 *local_224k;
-    s16 local_220l;
-    int local_21Cl;
-    int *local_218h;
-    int *local_214i;
-    int *local_210i;
-    int *local_20Cl;
-    float local_208i;
-    float local_204i;
-    float local_200i;
-    float local_1FCd;
-    float local_1F8a;
-    float local_1F4a;
-    float local_1F0b;
-    float local_1ECe;
-    float local_1E8a;
-    float local_1E4b;
-    float local_1E0b;
-    float local_1DCe;
-    float local_1D8o;
-    float local_1D4o;
-    float local_1D0o;
-    float local_1CCb;
-    float local_1C8o;
-    float local_1C4o;
-    float local_1C0o;
-    float local_1BCb;
-    float local_1B8p;
-    float local_1B4p;
-    float local_1B0a;
-    float local_1ACd;
-    float local_1A8p;
-    float local_1A4a;
-    float local_1A0;
-    float local_19Cj;
-    float local_198f;
-    float local_194d;
-    float local_190d;
-    float local_18Cg;
-    float local_188d;
-    float local_184d;
-    float local_180d;
-    float local_17Cg;
-    int local_178d[16];
-    float local_138e;
-    S_0079365D_m134 *local_134f;
-    S_0079365D_m130 *local_130f;
-    int local_12Cj[18];
-    int local_E4j;
-    int local_E0j;
-    int local_DCm;
-    int local_D8j;
-    int local_D4j;
-    int local_D0h;
-    int local_CCk;
-    int local_C8g;
-    float local_C4h;
-    float local_C0h;
-    float local_BCk;
-    float local_B8h;
-    float local_B4h;
-    float local_B0h;
-    float local_ACl;
-    float local_A8i;
-    float local_A4i;
-    float local_A0;
-    float local_9Cb;
-    float local_98o;
-    float local_94o;
-    float local_90o;
-    float local_8Co;
-    float local_88l;
-    float local_84l;
-    float local_80m;
-    float local_7Cp;
-    float local_78l;
-    float local_74m;
-    float local_70m;
-    float local_6Cp;
-    float local_68n;
-    float local_64n;
-    float local_60n;
-    float local_5C;
-    float local_58n;
-    float local_54n;
-    float local_50n;
-    float local_4Ca;
-    float local_48;
-    float local_44k;
-    float local_40l;
-    float local_3Co;
-    float local_38k;
-    float local_34l;
-    float local_30l;
-    float local_2Co;
-    float local_28l;
-    float local_24m;
-    float local_20m;
-    float local_1Cp;
-    float local_18m;
-    float local_14m;
-    float local_10m;
-    float local_Cl;
-    float local_8i;
-    u32 local_4i;
+    ScreenVertex *theBandFiveBackLeft;
+    ScreenVertex *thisBandFiveBackRight;
+    ScreenVertex *pieceFiveFrontLeft;
+    ScreenVertex *pieceFiveFrontRightHere;
+    ScreenVertex *pieceFourBackLeft;
+    ScreenVertex *theBandFourBackRight;
+    ScreenVertex *pieceFourFrontLeft;
+    ScreenVertex *ownBandFourFrontRight;
+    ScreenVertex *pieceThreeBackLeft;
+    ScreenVertex *myPieceThreeBackRight;
+    ScreenVertex *pieceThreeFrontLeft;
+    ScreenVertex *bandThreeFrontRightNow;
+    ScreenVertex *ownBandTwoBackLeft;
+    ScreenVertex *myBandTwoBackRight;
+    ScreenVertex *pieceTwoFrontLeft;
+    ScreenVertex *thisBandTwoFrontRight;
+    ScreenVertex *pieceOneBackLeft;
+    ScreenVertex *bandOneBackRight;
+    ScreenVertex *bandOneFrontLeft;
+    ScreenVertex *bandOneFrontRightKept;
+    s16 thisLaterSideY;
+    s16 lateWideX;
+    int curLateZ;
+    int laterYUsed;
+    int laterX;
+    PsxShortVector *laterPointHere;
+    s16 ownLaterSideZ;
+    s16 sideY;
+    s16 wideX;
+    int placeZ;
+    int curMiddleY;
+    int myMiddleX;
+    PsxShortVector *early_point;
+    s16 sideZNow;
+    int torpedoStateUsed;
+    int *shadeFromHere;
+    int *shadeTo;
+    int *colourFrom;
+    int *myColourTo;
+    float headRightXKept;
+    float headRightYWord;
+    float headRightZNow;
+    float ownNoseLeftX;
+    float headLeftYUsed;
+    float theHeadLeftZ;
+    float trailOneRightXUsed;
+    float trailOneRightYVal;
+    float trailOneRightZ;
+    float theTrailOneLeftX;
+    float trailOneLeftY;
+    float thisTrailOneLeftZ;
+    float curSecondRightX;
+    float secondRightYNow;
+    float trailTwoRightZ;
+    float theSecondLeftX;
+    float trailTwoLeftYWord;
+    float ownSecondLeftZ;
+    float theTrailThreeRightX;
+    float thirdRightYHeld;
+    float thirdRightZCur;
+    float thirdLeftX;
+    float myThirdLeftY;
+    float trailThreeLeftZ;
+    float fourthRightX;
+    float fourthRightYKept;
+    float trailFourRightZ;
+    float trailFourLeftXUsed;
+    float trailFourLeftY;
+    float curTrailFourLeftZ;
+    float curFifthRightX;
+    float trailFiveRightY;
+    float trailFiveRightZ;
+    float curFifthLeftX;
+    float trailFiveLeftYValue;
+    float theTrailFiveLeftZ;
+    int screenMatrixSpace[16];
+    float thisInverseW;
+    TorpedoShades *shadesHere;
+    TorpedoDrawWork *work;
+    int viewMatrixRoom[18];
+    int curFirstRightSeen;
+    int firstLeftSeenHere;
+    int mySecondRightSeen;
+    int secondLeftSeenValue;
+    int oneThirdRightSeen;
+    int leftThreeSeen;
+    int fourthRightSeenUsed;
+    int fourthLeftSeenWord;
+    float headRightClipXUsed;
+    float headRightClipY;
+    float headRightClipZKept;
+    float head_right_clip_w_held;
+    float noseLeftSeenX;
+    float curHeadLeftClipY;
+    float headLeftClipZKept;
+    float ownHeadLeftClipW;
+    float theTrailOneRightSeenX;
+    float trailOneRightSeenYHeld;
+    float firstRightClipZNow;
+    float ownTrailOneRightSeenW;
+    float theFirstLeftClipX;
+    float thisFirstLeftClipY;
+    float myTrailOneLeftSeenZ;
+    float first_left_clip_w_now;
+    float theTrailTwoRightSeenX;
+    float secondRightClipYHere;
+    float trailTwoRightSeenZWord;
+    float ownTrailTwoRightSeenW;
+    float secondLeftClipX;
+    float trailTwoLeftSeenY;
+    float trailTwoLeftSeenZKept;
+    float secondLeftClipW;
+    float thisThirdRightClipX;
+    float curThirdRightClipY;
+    float thirdRightClipZ;
+    float third_right_clip_w_here;
+    float trailThreeLeftSeenXUsed;
+    float third_left_clip_y_used;
+    float theTrailThreeLeftSeenZ;
+    float trailThreeLeftSeenW;
+    float fourth_right_clip_x_held;
+    float trailFourRightSeenY;
+    float fourthRightClipZ;
+    float ownFourthRightClipW;
+    float ownFourthLeftClipX;
+    float curFourthLeftClipY;
+    float oneFourthLeftClipZ;
+    float fourthLeftClipWKept;
+    float ownFifthRightClipX;
+    float cur_trail_five_right_seen_y;
+    float curTrailFiveRightSeenZ;
+    float myFifthRightClipW;
+    float theTrailFiveLeftSeenX;
+    float fifthLeftClipYHere;
+    float theFifthLeftClipZ;
+    float fifthLeftClipWWord;
+    u32 indexKept;
 
-    local_130f = (S_0079365D_m130 *)func_00660AC0(0);
-    local_130f->f94 = D_00E65D5C * 0x1734 + (int)D_00EB6220;
-    local_130f->f78 = D_00E65D5C * 0x1800 + (int)D_00EDBC70;
-    local_130f->f8C = 0x3a000000;
-    local_210i = (int *)D_00978B38;
-    local_20Cl = (int *)((int)local_130f + 156);
-    local_4i = 0;
+    work = (TorpedoDrawWork *)GetScratchpad(0);
+    work->drawMemory = subDrawBuffer * 0x1734 + (int)torpedoDrawMemory;
+    work->bandMemory = subDrawBuffer * 0x1800 + (int)torpedoBandMemory;
+    work->primitiveCode = 0x3a000000;
+    colourFrom = (int *)torpedoTrailColours;
+    myColourTo = (int *)((int)work + 156);
+    indexKept = 0;
     do {
-        *local_20Cl = *local_210i;
-        local_20Cl++;
-        local_210i++;
-    } while (local_4i++ < 20);
-    local_218h = (int *)D_00978B88;
-    local_214i = (int *)((int)local_130f + 236);
-    local_4i = 0;
+        *myColourTo = *colourFrom;
+        myColourTo++;
+        colourFrom++;
+    } while (indexKept++ < 20);
+    shadeFromHere = (int *)torpedoTrailShades;
+    shadeTo = (int *)((int)work + 236);
+    indexKept = 0;
     do {
-        *local_214i = *local_218h;
-        local_214i++;
-        local_218h++;
-    } while (local_4i++ < 6);
-    local_130f->f98 = (S_0079365D_m134 *)((int)local_130f + 236);
-    func_00663133((S_00663133_8 *)D_00E8ACE0);
-    func_006631C7((S_00660E0B_8 *)D_00E8ACE0);
-    func_006612A9(func_00660ACD(), (S_006612A9_C *)(int)local_12Cj);
-    func_0067C95F((int)local_12Cj, (int)local_178d);
-    local_4i = 0;
+        *shadeTo = *shadeFromHere;
+        shadeTo++;
+        shadeFromHere++;
+    } while (indexKept++ < 6);
+    work->shades = (TorpedoShades *)((int)work + 236);
+    PsxSetRotMatrix((PsxTurnMatrix *)subCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)subCameraMatrix);
+    PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)viewMatrixRoom);
+    MakePointToScreenMatrix((int)viewMatrixRoom, (int)screenMatrixSpace);
+    indexKept = 0;
     do {
-        local_21Cl = D_00EB2E20[local_4i].f7C;
-        if (local_21Cl == 1) {
+        torpedoStateUsed = torpedoes[indexKept].state;
+        if (torpedoStateUsed == 1) {
         } else {
-            if (local_21Cl == 2) {
-                local_130f->f98->f00 = local_130f->f9C;
-                local_130f->f98->f04 = local_130f->f98->f00;
-            } else if (local_21Cl == 4) {
-                local_130f->f98->f00 = local_130f->fAC;
-                local_130f->f98->f04 = local_130f->f98->f00;
-            } else if (local_21Cl == 32) {
-                local_130f->f98->f00 = local_130f->fCC;
-                local_130f->f98->f04 = local_130f->f98->f00;
-            } else if (local_21Cl == 8) {
-                local_130f->f98->f00 = local_130f->fDC;
-                local_130f->f98->f04 = local_130f->f98->f00;
+            if (torpedoStateUsed == 2) {
+                work->shades->headShade = work->seekColour;
+                work->shades->firstShade = work->shades->headShade;
+            } else if (torpedoStateUsed == 4) {
+                work->shades->headShade = work->straightColour;
+                work->shades->firstShade = work->shades->headShade;
+            } else if (torpedoStateUsed == 32) {
+                work->shades->headShade = work->hitColour;
+                work->shades->firstShade = work->shades->headShade;
+            } else if (torpedoStateUsed == 8) {
+                work->shades->headShade = work->groundColour;
+                work->shades->firstShade = work->shades->headShade;
             } else {
-                local_130f->f98->f00 = local_130f->fBC;
-                local_130f->f98->f04 = local_130f->f98->f00;
+                work->shades->headShade = work->spentColour;
+                work->shades->firstShade = work->shades->headShade;
             }
-            local_134f = local_130f->f98;
-            *(int *)&local_234k = D_00EB2E20[local_4i].f28 >> 10;
-            *(int *)&local_238k = D_00EB2E20[local_4i].f2A >> 10;
-            *(int *)&local_220l = D_00EB2E20[local_4i].f2C >> 10;
-            local_130f->f104 = local_234k;
-            local_130f->f106 = local_238k;
-            local_130f->f108 = local_220l;
-            local_224k = (S_0079365D_m224 *)D_00EB2E20[local_4i].f8C;
-            local_228k = D_00EB2E20[local_4i].f00;
-            local_22Co = D_00EB2E20[local_4i].f04;
-            local_230k = D_00EB2E20[local_4i].f08;
-            local_228k >>= 12;
-            local_22Co >>= 12;
-            local_230k >>= 12;
-            local_130f->f00 = local_228k + local_234k;
-            local_208i = (float)local_130f->f00;
-            local_130f->f02 = local_22Co + local_238k;
-            local_204i = (float)local_130f->f02;
-            local_130f->f04 = local_230k + local_220l;
-            local_200i = (float)local_130f->f04;
-            local_130f->f08 = local_228k - local_234k;
-            local_1FCd = (float)local_130f->f08;
-            local_130f->f0A = local_22Co - local_238k;
-            local_1F8a = (float)local_130f->f0A;
-            local_130f->f0C = local_230k - local_220l;
-            local_1F4a = (float)local_130f->f0C;
-            local_228k = local_224k->f00;
-            local_22Co = local_224k->f02;
-            local_230k = local_224k->f04;
-            local_130f->f10 = local_228k + local_234k;
-            local_1F0b = (float)local_130f->f10;
-            local_130f->f12 = local_22Co + local_238k;
-            local_1ECe = (float)local_130f->f12;
-            local_130f->f14 = local_230k + local_220l;
-            local_1E8a = (float)local_130f->f14;
-            local_130f->f18 = local_228k - local_234k;
-            local_1E4b = (float)local_130f->f18;
-            local_130f->f1A = local_22Co - local_238k;
-            local_1E0b = (float)local_130f->f1A;
-            local_130f->f1C = local_230k - local_220l;
-            local_1DCe = (float)local_130f->f1C;
-            local_224k = (S_0079365D_m224 *)D_00EB2E20[local_4i].f90;
-            local_228k = local_224k->f00;
-            local_22Co = local_224k->f02;
-            local_230k = local_224k->f04;
-            local_224k = (S_0079365D_m224 *)D_00EB2E20[local_4i].f94;
-            local_130f->f20 = local_228k + local_234k;
-            local_1D8o = (float)local_130f->f20;
-            local_130f->f22 = local_22Co + local_238k;
-            local_1D4o = (float)local_130f->f22;
-            local_130f->f24 = local_230k + local_220l;
-            local_1D0o = (float)local_130f->f24;
-            local_130f->f28 = local_228k - local_234k;
-            local_1CCb = (float)local_130f->f28;
-            local_130f->f2A = local_22Co - local_238k;
-            local_1C8o = (float)local_130f->f2A;
-            local_130f->f2C = local_230k - local_220l;
-            local_1C4o = (float)local_130f->f2C;
-            local_228k = local_224k->f00;
-            local_22Co = local_224k->f02;
-            local_230k = local_224k->f04;
-            local_130f->f30 = local_228k + local_234k;
-            local_1C0o = (float)local_130f->f30;
-            local_130f->f32 = local_22Co + local_238k;
-            local_1BCb = (float)local_130f->f32;
-            local_130f->f34 = local_230k + local_220l;
-            local_1B8p = (float)local_130f->f34;
-            local_130f->f38 = local_228k - local_234k;
-            local_1B4p = (float)local_130f->f38;
-            local_130f->f3A = local_22Co - local_238k;
-            local_1B0a = (float)local_130f->f3A;
-            local_130f->f3C = local_230k - local_220l;
-            local_1ACd = (float)local_130f->f3C;
-            local_240k = (S_0079365D_m240 *)D_00EB2E20[local_4i].f98;
-            local_244j = local_240k->f00;
-            local_248 = local_240k->f02;
-            local_24Cm = local_240k->f04;
-            *(int *)&local_250j = local_130f->f104;
-            *(int *)&local_254 = local_130f->f106;
-            *(int *)&local_23Cn = local_130f->f108;
-            local_240k = (S_0079365D_m240 *)D_00EB2E20[local_4i].f9C;
-            local_130f->f40 = local_244j + local_250j;
-            local_1A8p = (float)local_130f->f40;
-            local_130f->f42 = local_248 + local_254;
-            local_1A4a = (float)local_130f->f42;
-            local_130f->f44 = local_24Cm + local_23Cn;
-            local_1A0 = (float)local_130f->f44;
-            local_130f->f48 = local_244j - local_250j;
-            local_19Cj = (float)local_130f->f48;
-            local_130f->f4A = local_248 - local_254;
-            local_198f = (float)local_130f->f4A;
-            local_130f->f4C = local_24Cm - local_23Cn;
-            local_194d = (float)local_130f->f4C;
-            local_244j = local_240k->f00;
-            local_248 = local_240k->f02;
-            local_24Cm = local_240k->f04;
-            local_130f->f50 = local_244j + local_250j;
-            local_190d = (float)local_130f->f50;
-            local_130f->f52 = local_248 + local_254;
-            local_18Cg = (float)local_130f->f52;
-            local_130f->f54 = local_24Cm + local_23Cn;
-            local_188d = (float)local_130f->f54;
-            local_130f->f58 = local_244j - local_250j;
-            local_184d = (float)local_130f->f58;
-            local_130f->f5A = local_248 - local_254;
-            local_180d = (float)local_130f->f5A;
-            local_130f->f5C = local_24Cm - local_23Cn;
-            local_17Cg = (float)local_130f->f5C;
-            func_0066C8B0((int)local_178d, (int)&local_208i, (int)&local_C4h);
-            if (local_B8h > 0.0) {
-                func_0066C8B0((int)local_178d, (int)&local_1FCd, (int)&local_B4h);
-                if (local_A8i > 0.0) {
-                    func_0066C8B0((int)local_178d, (int)&local_1F0b, (int)&local_A4i);
-                    if (local_98o > 0.0) {
-                        local_E4j = 1;
-                        func_0066C8B0((int)local_178d, (int)&local_1E4b, (int)&local_94o);
-                        if (local_88l > 0.0) {
-                            local_E0j = 1;
-                            local_138e = 1.0f / local_B8h;
-                            local_C4h *= local_138e;
-                            local_C0h *= local_138e;
-                            local_BCk *= local_138e;
-                            local_138e = 1.0f / local_A8i;
-                            local_B4h *= local_138e;
-                            local_B0h *= local_138e;
-                            local_ACl *= local_138e;
-                            local_138e = 1.0f / local_98o;
-                            local_A4i *= local_138e;
-                            local_A0 *= local_138e;
-                            local_9Cb *= local_138e;
-                            local_138e = 1.0f / local_88l;
-                            local_94o *= local_138e;
-                            local_90o *= local_138e;
-                            local_8Co *= local_138e;
-                            if (func_0066DC3B(1, D_00EB2E18)) {
-                                local_258i = (S_0079365D_m298 *)D_00EB2E18->f70;
-                                local_258i->f00 = *(int *)&local_C4h;
-                                local_258i->f04 = *(int *)&local_C0h;
-                                local_258i->f08 = *(int *)&local_BCk;
-                                local_258i->f0C = *(int *)&local_B8h;
-                                local_258i->f10 = local_134f->f00;
-                                local_25Cm = (S_0079365D_m25C *)((int)D_00EB2E18->f70 + 32);
-                                local_25Cm->f00 = *(int *)&local_B4h;
-                                local_25Cm->f04 = *(int *)&local_B0h;
-                                local_25Cm->f08 = *(int *)&local_ACl;
-                                local_25Cm->f0C = *(int *)&local_A8i;
-                                local_25Cm->f10 = local_134f->f00;
-                                local_260 = (S_0079365D_m260 *)((int)D_00EB2E18->f70 + 64);
-                                local_260->f00 = *(int *)&local_A4i;
-                                local_260->f04 = *(int *)&local_A0;
-                                local_260->f08 = *(int *)&local_9Cb;
-                                local_260->f0C = *(int *)&local_98o;
-                                local_260->f10 = local_134f->f04;
-                                local_264l = (S_0079365D_m264 *)((int)D_00EB2E18->f70 + 96);
-                                local_264l->f00 = *(int *)&local_94o;
-                                local_264l->f04 = *(int *)&local_90o;
-                                local_264l->f08 = *(int *)&local_8Co;
-                                local_264l->f0C = *(int *)&local_88l;
-                                local_264l->f10 = local_134f->f04;
+            shadesHere = work->shades;
+            *(int *)&wideX = torpedoes[indexKept].sideX >> 10;
+            *(int *)&sideY = torpedoes[indexKept].sideY >> 10;
+            *(int *)&sideZNow = torpedoes[indexKept].sideZ >> 10;
+            work->sideX = wideX;
+            work->sideY = sideY;
+            work->sideZ = sideZNow;
+            early_point = torpedoes[indexKept].trailFirst;
+            myMiddleX = torpedoes[indexKept].x;
+            curMiddleY = torpedoes[indexKept].y;
+            placeZ = torpedoes[indexKept].z;
+            myMiddleX >>= 12;
+            curMiddleY >>= 12;
+            placeZ >>= 12;
+            work->headRightX = myMiddleX + wideX;
+            headRightXKept = (float)work->headRightX;
+            work->headRightY = curMiddleY + sideY;
+            headRightYWord = (float)work->headRightY;
+            work->headRightZ = placeZ + sideZNow;
+            headRightZNow = (float)work->headRightZ;
+            work->headLeftX = myMiddleX - wideX;
+            ownNoseLeftX = (float)work->headLeftX;
+            work->headLeftY = curMiddleY - sideY;
+            headLeftYUsed = (float)work->headLeftY;
+            work->headLeftZ = placeZ - sideZNow;
+            theHeadLeftZ = (float)work->headLeftZ;
+            myMiddleX = early_point->x;
+            curMiddleY = early_point->y;
+            placeZ = early_point->z;
+            work->firstRightX = myMiddleX + wideX;
+            trailOneRightXUsed = (float)work->firstRightX;
+            work->firstRightY = curMiddleY + sideY;
+            trailOneRightYVal = (float)work->firstRightY;
+            work->firstRightZ = placeZ + sideZNow;
+            trailOneRightZ = (float)work->firstRightZ;
+            work->firstLeftX = myMiddleX - wideX;
+            theTrailOneLeftX = (float)work->firstLeftX;
+            work->firstLeftY = curMiddleY - sideY;
+            trailOneLeftY = (float)work->firstLeftY;
+            work->firstLeftZ = placeZ - sideZNow;
+            thisTrailOneLeftZ = (float)work->firstLeftZ;
+            early_point = torpedoes[indexKept].trailSecond;
+            myMiddleX = early_point->x;
+            curMiddleY = early_point->y;
+            placeZ = early_point->z;
+            early_point = torpedoes[indexKept].trailThird;
+            work->secondRightX = myMiddleX + wideX;
+            curSecondRightX = (float)work->secondRightX;
+            work->secondRightY = curMiddleY + sideY;
+            secondRightYNow = (float)work->secondRightY;
+            work->secondRightZ = placeZ + sideZNow;
+            trailTwoRightZ = (float)work->secondRightZ;
+            work->secondLeftX = myMiddleX - wideX;
+            theSecondLeftX = (float)work->secondLeftX;
+            work->secondLeftY = curMiddleY - sideY;
+            trailTwoLeftYWord = (float)work->secondLeftY;
+            work->secondLeftZ = placeZ - sideZNow;
+            ownSecondLeftZ = (float)work->secondLeftZ;
+            myMiddleX = early_point->x;
+            curMiddleY = early_point->y;
+            placeZ = early_point->z;
+            work->thirdRightX = myMiddleX + wideX;
+            theTrailThreeRightX = (float)work->thirdRightX;
+            work->thirdRightY = curMiddleY + sideY;
+            thirdRightYHeld = (float)work->thirdRightY;
+            work->thirdRightZ = placeZ + sideZNow;
+            thirdRightZCur = (float)work->thirdRightZ;
+            work->thirdLeftX = myMiddleX - wideX;
+            thirdLeftX = (float)work->thirdLeftX;
+            work->thirdLeftY = curMiddleY - sideY;
+            myThirdLeftY = (float)work->thirdLeftY;
+            work->thirdLeftZ = placeZ - sideZNow;
+            trailThreeLeftZ = (float)work->thirdLeftZ;
+            laterPointHere = torpedoes[indexKept].trailFourth;
+            laterX = laterPointHere->x;
+            laterYUsed = laterPointHere->y;
+            curLateZ = laterPointHere->z;
+            *(int *)&lateWideX = work->sideX;
+            *(int *)&thisLaterSideY = work->sideY;
+            *(int *)&ownLaterSideZ = work->sideZ;
+            laterPointHere = torpedoes[indexKept].trailFifth;
+            work->fourthRightX = laterX + lateWideX;
+            fourthRightX = (float)work->fourthRightX;
+            work->fourthRightY = laterYUsed + thisLaterSideY;
+            fourthRightYKept = (float)work->fourthRightY;
+            work->fourthRightZ = curLateZ + ownLaterSideZ;
+            trailFourRightZ = (float)work->fourthRightZ;
+            work->fourthLeftX = laterX - lateWideX;
+            trailFourLeftXUsed = (float)work->fourthLeftX;
+            work->fourthLeftY = laterYUsed - thisLaterSideY;
+            trailFourLeftY = (float)work->fourthLeftY;
+            work->fourthLeftZ = curLateZ - ownLaterSideZ;
+            curTrailFourLeftZ = (float)work->fourthLeftZ;
+            laterX = laterPointHere->x;
+            laterYUsed = laterPointHere->y;
+            curLateZ = laterPointHere->z;
+            work->fifthRightX = laterX + lateWideX;
+            curFifthRightX = (float)work->fifthRightX;
+            work->fifthRightY = laterYUsed + thisLaterSideY;
+            trailFiveRightY = (float)work->fifthRightY;
+            work->fifthRightZ = curLateZ + ownLaterSideZ;
+            trailFiveRightZ = (float)work->fifthRightZ;
+            work->fifthLeftX = laterX - lateWideX;
+            curFifthLeftX = (float)work->fifthLeftX;
+            work->fifthLeftY = laterYUsed - thisLaterSideY;
+            trailFiveLeftYValue = (float)work->fifthLeftY;
+            work->fifthLeftZ = curLateZ - ownLaterSideZ;
+            theTrailFiveLeftZ = (float)work->fifthLeftZ;
+            TransformPointToClip((int)screenMatrixSpace, (int)&headRightXKept, (int)&headRightClipXUsed);
+            if (head_right_clip_w_held > 0.0) {
+                TransformPointToClip((int)screenMatrixSpace, (int)&ownNoseLeftX, (int)&noseLeftSeenX);
+                if (ownHeadLeftClipW > 0.0) {
+                    TransformPointToClip((int)screenMatrixSpace, (int)&trailOneRightXUsed, (int)&theTrailOneRightSeenX);
+                    if (ownTrailOneRightSeenW > 0.0) {
+                        curFirstRightSeen = 1;
+                        TransformPointToClip((int)screenMatrixSpace, (int)&theTrailOneLeftX, (int)&theFirstLeftClipX);
+                        if (first_left_clip_w_now > 0.0) {
+                            firstLeftSeenHere = 1;
+                            thisInverseW = 1.0f / head_right_clip_w_held;
+                            headRightClipXUsed *= thisInverseW;
+                            headRightClipY *= thisInverseW;
+                            headRightClipZKept *= thisInverseW;
+                            thisInverseW = 1.0f / ownHeadLeftClipW;
+                            noseLeftSeenX *= thisInverseW;
+                            curHeadLeftClipY *= thisInverseW;
+                            headLeftClipZKept *= thisInverseW;
+                            thisInverseW = 1.0f / ownTrailOneRightSeenW;
+                            theTrailOneRightSeenX *= thisInverseW;
+                            trailOneRightSeenYHeld *= thisInverseW;
+                            firstRightClipZNow *= thisInverseW;
+                            thisInverseW = 1.0f / first_left_clip_w_now;
+                            theFirstLeftClipX *= thisInverseW;
+                            thisFirstLeftClipY *= thisInverseW;
+                            myTrailOneLeftSeenZ *= thisInverseW;
+                            if (ReserveSpritePrimitives(1, torpedoList)) {
+                                bandOneFrontRightKept = torpedoList->currentVertices;
+                                *(int *)&bandOneFrontRightKept->x = *(int *)&headRightClipXUsed;
+                                *(int *)&bandOneFrontRightKept->y = *(int *)&headRightClipY;
+                                bandOneFrontRightKept->z = *(int *)&headRightClipZKept;
+                                bandOneFrontRightKept->rhw = *(int *)&head_right_clip_w_held;
+                                bandOneFrontRightKept->colour = shadesHere->headShade;
+                                bandOneFrontLeft = torpedoList->currentVertices + 1;
+                                *(int *)&bandOneFrontLeft->x = *(int *)&noseLeftSeenX;
+                                *(int *)&bandOneFrontLeft->y = *(int *)&curHeadLeftClipY;
+                                bandOneFrontLeft->z = *(int *)&headLeftClipZKept;
+                                bandOneFrontLeft->rhw = *(int *)&ownHeadLeftClipW;
+                                bandOneFrontLeft->colour = shadesHere->headShade;
+                                bandOneBackRight = torpedoList->currentVertices + 2;
+                                *(int *)&bandOneBackRight->x = *(int *)&theTrailOneRightSeenX;
+                                *(int *)&bandOneBackRight->y = *(int *)&trailOneRightSeenYHeld;
+                                bandOneBackRight->z = *(int *)&firstRightClipZNow;
+                                bandOneBackRight->rhw = *(int *)&ownTrailOneRightSeenW;
+                                bandOneBackRight->colour = shadesHere->firstShade;
+                                pieceOneBackLeft = torpedoList->currentVertices + 3;
+                                *(int *)&pieceOneBackLeft->x = *(int *)&theFirstLeftClipX;
+                                *(int *)&pieceOneBackLeft->y = *(int *)&thisFirstLeftClipY;
+                                pieceOneBackLeft->z = *(int *)&myTrailOneLeftSeenZ;
+                                pieceOneBackLeft->rhw = *(int *)&first_left_clip_w_now;
+                                pieceOneBackLeft->colour = shadesHere->firstShade;
                             }
                         }
                     }
                 }
             }
-            func_0066C8B0((int)local_178d, (int)&local_1D8o, (int)&local_84l);
-            if (local_78l > 0.0) {
-                local_DCm = 1;
-                func_0066C8B0((int)local_178d, (int)&local_1CCb, (int)&local_74m);
-                if (local_68n > 0.0) {
-                    local_D8j = 1;
-                    if (local_E4j && local_E0j) {
-                        local_138e = 1.0f / local_78l;
-                        local_84l *= local_138e;
-                        local_80m *= local_138e;
-                        local_7Cp *= local_138e;
-                        local_138e = 1.0f / local_68n;
-                        local_74m *= local_138e;
-                        local_70m *= local_138e;
-                        local_6Cp *= local_138e;
-                        if (func_0066DC3B(1, D_00EB2E18)) {
-                            local_268l = (S_0079365D_m298 *)D_00EB2E18->f70;
-                            local_268l->f00 = *(int *)&local_A4i;
-                            local_268l->f04 = *(int *)&local_A0;
-                            local_268l->f08 = *(int *)&local_9Cb;
-                            local_268l->f0C = *(int *)&local_98o;
-                            local_268l->f10 = local_134f->f04;
-                            local_26C = (S_0079365D_m26C *)((int)D_00EB2E18->f70 + 32);
-                            local_26C->f00 = *(int *)&local_94o;
-                            local_26C->f04 = *(int *)&local_90o;
-                            local_26C->f08 = *(int *)&local_8Co;
-                            local_26C->f0C = *(int *)&local_88l;
-                            local_26C->f10 = local_134f->f04;
-                            local_270l = (S_0079365D_m270 *)((int)D_00EB2E18->f70 + 64);
-                            local_270l->f00 = *(int *)&local_84l;
-                            local_270l->f04 = *(int *)&local_80m;
-                            local_270l->f08 = *(int *)&local_7Cp;
-                            local_270l->f0C = *(int *)&local_78l;
-                            local_270l->f10 = local_134f->f08;
-                            local_274l = (S_0079365D_m274 *)((int)D_00EB2E18->f70 + 96);
-                            local_274l->f00 = *(int *)&local_74m;
-                            local_274l->f04 = *(int *)&local_70m;
-                            local_274l->f08 = *(int *)&local_6Cp;
-                            local_274l->f0C = *(int *)&local_68n;
-                            local_274l->f10 = local_134f->f08;
+            TransformPointToClip((int)screenMatrixSpace, (int)&curSecondRightX, (int)&theTrailTwoRightSeenX);
+            if (ownTrailTwoRightSeenW > 0.0) {
+                mySecondRightSeen = 1;
+                TransformPointToClip((int)screenMatrixSpace, (int)&theSecondLeftX, (int)&secondLeftClipX);
+                if (secondLeftClipW > 0.0) {
+                    secondLeftSeenValue = 1;
+                    if (curFirstRightSeen && firstLeftSeenHere) {
+                        thisInverseW = 1.0f / ownTrailTwoRightSeenW;
+                        theTrailTwoRightSeenX *= thisInverseW;
+                        secondRightClipYHere *= thisInverseW;
+                        trailTwoRightSeenZWord *= thisInverseW;
+                        thisInverseW = 1.0f / secondLeftClipW;
+                        secondLeftClipX *= thisInverseW;
+                        trailTwoLeftSeenY *= thisInverseW;
+                        trailTwoLeftSeenZKept *= thisInverseW;
+                        if (ReserveSpritePrimitives(1, torpedoList)) {
+                            thisBandTwoFrontRight = torpedoList->currentVertices;
+                            *(int *)&thisBandTwoFrontRight->x = *(int *)&theTrailOneRightSeenX;
+                            *(int *)&thisBandTwoFrontRight->y = *(int *)&trailOneRightSeenYHeld;
+                            thisBandTwoFrontRight->z = *(int *)&firstRightClipZNow;
+                            thisBandTwoFrontRight->rhw = *(int *)&ownTrailOneRightSeenW;
+                            thisBandTwoFrontRight->colour = shadesHere->firstShade;
+                            pieceTwoFrontLeft = torpedoList->currentVertices + 1;
+                            *(int *)&pieceTwoFrontLeft->x = *(int *)&theFirstLeftClipX;
+                            *(int *)&pieceTwoFrontLeft->y = *(int *)&thisFirstLeftClipY;
+                            pieceTwoFrontLeft->z = *(int *)&myTrailOneLeftSeenZ;
+                            pieceTwoFrontLeft->rhw = *(int *)&first_left_clip_w_now;
+                            pieceTwoFrontLeft->colour = shadesHere->firstShade;
+                            myBandTwoBackRight = torpedoList->currentVertices + 2;
+                            *(int *)&myBandTwoBackRight->x = *(int *)&theTrailTwoRightSeenX;
+                            *(int *)&myBandTwoBackRight->y = *(int *)&secondRightClipYHere;
+                            myBandTwoBackRight->z = *(int *)&trailTwoRightSeenZWord;
+                            myBandTwoBackRight->rhw = *(int *)&ownTrailTwoRightSeenW;
+                            myBandTwoBackRight->colour = shadesHere->secondShade;
+                            ownBandTwoBackLeft = torpedoList->currentVertices + 3;
+                            *(int *)&ownBandTwoBackLeft->x = *(int *)&secondLeftClipX;
+                            *(int *)&ownBandTwoBackLeft->y = *(int *)&trailTwoLeftSeenY;
+                            ownBandTwoBackLeft->z = *(int *)&trailTwoLeftSeenZKept;
+                            ownBandTwoBackLeft->rhw = *(int *)&secondLeftClipW;
+                            ownBandTwoBackLeft->colour = shadesHere->secondShade;
                         }
                     }
                 }
             }
-            func_0066C8B0((int)local_178d, (int)&local_1C0o, (int)&local_64n);
-            if (local_58n > 0.0) {
-                local_D4j = 1;
-                func_0066C8B0((int)local_178d, (int)&local_1B4p, (int)&local_54n);
-                if (local_48 > 0.0) {
-                    local_D0h = 1;
-                    if (local_DCm && local_D8j) {
-                        local_138e = 1.0f / local_58n;
-                        local_64n *= local_138e;
-                        local_60n *= local_138e;
-                        local_5C *= local_138e;
-                        local_138e = 1.0f / local_48;
-                        local_54n *= local_138e;
-                        local_50n *= local_138e;
-                        local_4Ca *= local_138e;
-                        if (func_0066DC3B(1, D_00EB2E18)) {
-                            local_278l = (S_0079365D_m298 *)D_00EB2E18->f70;
-                            local_278l->f00 = *(int *)&local_84l;
-                            local_278l->f04 = *(int *)&local_80m;
-                            local_278l->f08 = *(int *)&local_7Cp;
-                            local_278l->f0C = *(int *)&local_78l;
-                            local_278l->f10 = local_134f->f08;
-                            local_27Co = (S_0079365D_m27C *)((int)D_00EB2E18->f70 + 32);
-                            local_27Co->f00 = *(int *)&local_74m;
-                            local_27Co->f04 = *(int *)&local_70m;
-                            local_27Co->f08 = *(int *)&local_6Cp;
-                            local_27Co->f0C = *(int *)&local_68n;
-                            local_27Co->f10 = local_134f->f08;
-                            local_280l = (S_0079365D_m280 *)((int)D_00EB2E18->f70 + 64);
-                            local_280l->f00 = *(int *)&local_64n;
-                            local_280l->f04 = *(int *)&local_60n;
-                            local_280l->f08 = *(int *)&local_5C;
-                            local_280l->f0C = *(int *)&local_58n;
-                            local_280l->f10 = local_134f->f0C;
-                            local_284l = (S_0079365D_m284 *)((int)D_00EB2E18->f70 + 96);
-                            local_284l->f00 = *(int *)&local_54n;
-                            local_284l->f04 = *(int *)&local_50n;
-                            local_284l->f08 = *(int *)&local_4Ca;
-                            local_284l->f0C = *(int *)&local_48;
-                            local_284l->f10 = local_134f->f0C;
+            TransformPointToClip((int)screenMatrixSpace, (int)&theTrailThreeRightX, (int)&thisThirdRightClipX);
+            if (third_right_clip_w_here > 0.0) {
+                oneThirdRightSeen = 1;
+                TransformPointToClip((int)screenMatrixSpace, (int)&thirdLeftX, (int)&trailThreeLeftSeenXUsed);
+                if (trailThreeLeftSeenW > 0.0) {
+                    leftThreeSeen = 1;
+                    if (mySecondRightSeen && secondLeftSeenValue) {
+                        thisInverseW = 1.0f / third_right_clip_w_here;
+                        thisThirdRightClipX *= thisInverseW;
+                        curThirdRightClipY *= thisInverseW;
+                        thirdRightClipZ *= thisInverseW;
+                        thisInverseW = 1.0f / trailThreeLeftSeenW;
+                        trailThreeLeftSeenXUsed *= thisInverseW;
+                        third_left_clip_y_used *= thisInverseW;
+                        theTrailThreeLeftSeenZ *= thisInverseW;
+                        if (ReserveSpritePrimitives(1, torpedoList)) {
+                            bandThreeFrontRightNow = torpedoList->currentVertices;
+                            *(int *)&bandThreeFrontRightNow->x = *(int *)&theTrailTwoRightSeenX;
+                            *(int *)&bandThreeFrontRightNow->y = *(int *)&secondRightClipYHere;
+                            bandThreeFrontRightNow->z = *(int *)&trailTwoRightSeenZWord;
+                            bandThreeFrontRightNow->rhw = *(int *)&ownTrailTwoRightSeenW;
+                            bandThreeFrontRightNow->colour = shadesHere->secondShade;
+                            pieceThreeFrontLeft = torpedoList->currentVertices + 1;
+                            *(int *)&pieceThreeFrontLeft->x = *(int *)&secondLeftClipX;
+                            *(int *)&pieceThreeFrontLeft->y = *(int *)&trailTwoLeftSeenY;
+                            pieceThreeFrontLeft->z = *(int *)&trailTwoLeftSeenZKept;
+                            pieceThreeFrontLeft->rhw = *(int *)&secondLeftClipW;
+                            pieceThreeFrontLeft->colour = shadesHere->secondShade;
+                            myPieceThreeBackRight = torpedoList->currentVertices + 2;
+                            *(int *)&myPieceThreeBackRight->x = *(int *)&thisThirdRightClipX;
+                            *(int *)&myPieceThreeBackRight->y = *(int *)&curThirdRightClipY;
+                            myPieceThreeBackRight->z = *(int *)&thirdRightClipZ;
+                            myPieceThreeBackRight->rhw = *(int *)&third_right_clip_w_here;
+                            myPieceThreeBackRight->colour = shadesHere->thirdShade;
+                            pieceThreeBackLeft = torpedoList->currentVertices + 3;
+                            *(int *)&pieceThreeBackLeft->x = *(int *)&trailThreeLeftSeenXUsed;
+                            *(int *)&pieceThreeBackLeft->y = *(int *)&third_left_clip_y_used;
+                            pieceThreeBackLeft->z = *(int *)&theTrailThreeLeftSeenZ;
+                            pieceThreeBackLeft->rhw = *(int *)&trailThreeLeftSeenW;
+                            pieceThreeBackLeft->colour = shadesHere->thirdShade;
                         }
                     }
                 }
             }
-            func_0066C8B0((int)local_178d, (int)&local_1A8p, (int)&local_44k);
-            if (local_38k > 0.0) {
-                local_CCk = 1;
-                func_0066C8B0((int)local_178d, (int)&local_19Cj, (int)&local_34l);
-                if (local_28l > 0.0) {
-                    local_C8g = 1;
-                    if (local_D4j && local_D0h) {
-                        local_138e = 1.0f / local_38k;
-                        local_44k *= local_138e;
-                        local_40l *= local_138e;
-                        local_3Co *= local_138e;
-                        local_138e = 1.0f / local_28l;
-                        local_34l *= local_138e;
-                        local_30l *= local_138e;
-                        local_2Co *= local_138e;
-                        if (func_0066DC3B(1, D_00EB2E18)) {
-                            local_288k = (S_0079365D_m298 *)D_00EB2E18->f70;
-                            local_288k->f00 = *(int *)&local_64n;
-                            local_288k->f04 = *(int *)&local_60n;
-                            local_288k->f08 = *(int *)&local_5C;
-                            local_288k->f0C = *(int *)&local_58n;
-                            local_288k->f10 = local_134f->f0C;
-                            local_28Cn = (S_0079365D_m28C *)((int)D_00EB2E18->f70 + 32);
-                            local_28Cn->f00 = *(int *)&local_54n;
-                            local_28Cn->f04 = *(int *)&local_50n;
-                            local_28Cn->f08 = *(int *)&local_4Ca;
-                            local_28Cn->f0C = *(int *)&local_48;
-                            local_28Cn->f10 = local_134f->f0C;
-                            local_290k = (S_0079365D_m290 *)((int)D_00EB2E18->f70 + 64);
-                            local_290k->f00 = *(int *)&local_44k;
-                            local_290k->f04 = *(int *)&local_40l;
-                            local_290k->f08 = *(int *)&local_3Co;
-                            local_290k->f0C = *(int *)&local_38k;
-                            local_290k->f10 = local_134f->f10;
-                            local_294k = (S_0079365D_m294 *)((int)D_00EB2E18->f70 + 96);
-                            local_294k->f00 = *(int *)&local_34l;
-                            local_294k->f04 = *(int *)&local_30l;
-                            local_294k->f08 = *(int *)&local_2Co;
-                            local_294k->f0C = *(int *)&local_28l;
-                            local_294k->f10 = local_134f->f10;
+            TransformPointToClip((int)screenMatrixSpace, (int)&fourthRightX, (int)&fourth_right_clip_x_held);
+            if (ownFourthRightClipW > 0.0) {
+                fourthRightSeenUsed = 1;
+                TransformPointToClip((int)screenMatrixSpace, (int)&trailFourLeftXUsed, (int)&ownFourthLeftClipX);
+                if (fourthLeftClipWKept > 0.0) {
+                    fourthLeftSeenWord = 1;
+                    if (oneThirdRightSeen && leftThreeSeen) {
+                        thisInverseW = 1.0f / ownFourthRightClipW;
+                        fourth_right_clip_x_held *= thisInverseW;
+                        trailFourRightSeenY *= thisInverseW;
+                        fourthRightClipZ *= thisInverseW;
+                        thisInverseW = 1.0f / fourthLeftClipWKept;
+                        ownFourthLeftClipX *= thisInverseW;
+                        curFourthLeftClipY *= thisInverseW;
+                        oneFourthLeftClipZ *= thisInverseW;
+                        if (ReserveSpritePrimitives(1, torpedoList)) {
+                            ownBandFourFrontRight = torpedoList->currentVertices;
+                            *(int *)&ownBandFourFrontRight->x = *(int *)&thisThirdRightClipX;
+                            *(int *)&ownBandFourFrontRight->y = *(int *)&curThirdRightClipY;
+                            ownBandFourFrontRight->z = *(int *)&thirdRightClipZ;
+                            ownBandFourFrontRight->rhw = *(int *)&third_right_clip_w_here;
+                            ownBandFourFrontRight->colour = shadesHere->thirdShade;
+                            pieceFourFrontLeft = torpedoList->currentVertices + 1;
+                            *(int *)&pieceFourFrontLeft->x = *(int *)&trailThreeLeftSeenXUsed;
+                            *(int *)&pieceFourFrontLeft->y = *(int *)&third_left_clip_y_used;
+                            pieceFourFrontLeft->z = *(int *)&theTrailThreeLeftSeenZ;
+                            pieceFourFrontLeft->rhw = *(int *)&trailThreeLeftSeenW;
+                            pieceFourFrontLeft->colour = shadesHere->thirdShade;
+                            theBandFourBackRight = torpedoList->currentVertices + 2;
+                            *(int *)&theBandFourBackRight->x = *(int *)&fourth_right_clip_x_held;
+                            *(int *)&theBandFourBackRight->y = *(int *)&trailFourRightSeenY;
+                            theBandFourBackRight->z = *(int *)&fourthRightClipZ;
+                            theBandFourBackRight->rhw = *(int *)&ownFourthRightClipW;
+                            theBandFourBackRight->colour = shadesHere->fourthShade;
+                            pieceFourBackLeft = torpedoList->currentVertices + 3;
+                            *(int *)&pieceFourBackLeft->x = *(int *)&ownFourthLeftClipX;
+                            *(int *)&pieceFourBackLeft->y = *(int *)&curFourthLeftClipY;
+                            pieceFourBackLeft->z = *(int *)&oneFourthLeftClipZ;
+                            pieceFourBackLeft->rhw = *(int *)&fourthLeftClipWKept;
+                            pieceFourBackLeft->colour = shadesHere->fourthShade;
                         }
                     }
                 }
             }
-            func_0066C8B0((int)local_178d, (int)&local_190d, (int)&local_24m);
-            if (local_18m > 0.0) {
-                func_0066C8B0((int)local_178d, (int)&local_184d, (int)&local_14m);
-                if (local_8i > 0.0 && (local_CCk && local_C8g)) {
-                    local_138e = 1.0f / local_18m;
-                    local_24m *= local_138e;
-                    local_20m *= local_138e;
-                    local_1Cp *= local_138e;
-                    local_138e = 1.0f / local_8i;
-                    local_14m *= local_138e;
-                    local_10m *= local_138e;
-                    local_Cl *= local_138e;
-                    if (func_0066DC3B(1, D_00EB2E18)) {
-                        local_298j = (S_0079365D_m298 *)D_00EB2E18->f70;
-                        local_298j->f00 = *(int *)&local_44k;
-                        local_298j->f04 = *(int *)&local_40l;
-                        local_298j->f08 = *(int *)&local_3Co;
-                        local_298j->f0C = *(int *)&local_38k;
-                        local_298j->f10 = local_134f->f10;
-                        local_29Cn = (S_0079365D_m29C *)((int)D_00EB2E18->f70 + 32);
-                        local_29Cn->f00 = *(int *)&local_34l;
-                        local_29Cn->f04 = *(int *)&local_30l;
-                        local_29Cn->f08 = *(int *)&local_2Co;
-                        local_29Cn->f0C = *(int *)&local_28l;
-                        local_29Cn->f10 = local_134f->f10;
-                        local_2A0e = (S_0079365D_m2A0 *)((int)D_00EB2E18->f70 + 64);
-                        local_2A0e->f00 = *(int *)&local_24m;
-                        local_2A0e->f04 = *(int *)&local_20m;
-                        local_2A0e->f08 = *(int *)&local_1Cp;
-                        local_2A0e->f0C = *(int *)&local_18m;
-                        local_2A0e->f10 = local_134f->f14;
-                        local_2A4e = (S_0079365D_m2A4 *)((int)D_00EB2E18->f70 + 96);
-                        local_2A4e->f00 = *(int *)&local_14m;
-                        local_2A4e->f04 = *(int *)&local_10m;
-                        local_2A4e->f08 = *(int *)&local_Cl;
-                        local_2A4e->f0C = *(int *)&local_8i;
-                        local_2A4e->f10 = local_134f->f14;
+            TransformPointToClip((int)screenMatrixSpace, (int)&curFifthRightX, (int)&ownFifthRightClipX);
+            if (myFifthRightClipW > 0.0) {
+                TransformPointToClip((int)screenMatrixSpace, (int)&curFifthLeftX, (int)&theTrailFiveLeftSeenX);
+                if (fifthLeftClipWWord > 0.0 && (fourthRightSeenUsed && fourthLeftSeenWord)) {
+                    thisInverseW = 1.0f / myFifthRightClipW;
+                    ownFifthRightClipX *= thisInverseW;
+                    cur_trail_five_right_seen_y *= thisInverseW;
+                    curTrailFiveRightSeenZ *= thisInverseW;
+                    thisInverseW = 1.0f / fifthLeftClipWWord;
+                    theTrailFiveLeftSeenX *= thisInverseW;
+                    fifthLeftClipYHere *= thisInverseW;
+                    theFifthLeftClipZ *= thisInverseW;
+                    if (ReserveSpritePrimitives(1, torpedoList)) {
+                        pieceFiveFrontRightHere = torpedoList->currentVertices;
+                        *(int *)&pieceFiveFrontRightHere->x = *(int *)&fourth_right_clip_x_held;
+                        *(int *)&pieceFiveFrontRightHere->y = *(int *)&trailFourRightSeenY;
+                        pieceFiveFrontRightHere->z = *(int *)&fourthRightClipZ;
+                        pieceFiveFrontRightHere->rhw = *(int *)&ownFourthRightClipW;
+                        pieceFiveFrontRightHere->colour = shadesHere->fourthShade;
+                        pieceFiveFrontLeft = torpedoList->currentVertices + 1;
+                        *(int *)&pieceFiveFrontLeft->x = *(int *)&ownFourthLeftClipX;
+                        *(int *)&pieceFiveFrontLeft->y = *(int *)&curFourthLeftClipY;
+                        pieceFiveFrontLeft->z = *(int *)&oneFourthLeftClipZ;
+                        pieceFiveFrontLeft->rhw = *(int *)&fourthLeftClipWKept;
+                        pieceFiveFrontLeft->colour = shadesHere->fourthShade;
+                        thisBandFiveBackRight = torpedoList->currentVertices + 2;
+                        *(int *)&thisBandFiveBackRight->x = *(int *)&ownFifthRightClipX;
+                        *(int *)&thisBandFiveBackRight->y = *(int *)&cur_trail_five_right_seen_y;
+                        thisBandFiveBackRight->z = *(int *)&curTrailFiveRightSeenZ;
+                        thisBandFiveBackRight->rhw = *(int *)&myFifthRightClipW;
+                        thisBandFiveBackRight->colour = shadesHere->fifthShade;
+                        theBandFiveBackLeft = torpedoList->currentVertices + 3;
+                        *(int *)&theBandFiveBackLeft->x = *(int *)&theTrailFiveLeftSeenX;
+                        *(int *)&theBandFiveBackLeft->y = *(int *)&fifthLeftClipYHere;
+                        theBandFiveBackLeft->z = *(int *)&theFifthLeftClipZ;
+                        theBandFiveBackLeft->rhw = *(int *)&fifthLeftClipWWord;
+                        theBandFiveBackLeft->colour = shadesHere->fifthShade;
                     }
                 }
             }
         }
-    } while ((++local_4i) < 32);
+    } while ((++indexKept) < 32);
 }
 
-/* @draft 0x00795051 ff7 func_00795051 */
-void func_00795051(void)
+/* WHAT IT DOES: Empties the 32 places for torpedoes.
+ * HOW: Clears the values, points each torpedo straight ahead and gives it 48 frames of time and
+ *      a hit distance of 32. The first half gets the top speed of the player's torpedoes, the
+ *      second half that of the enemies'.
+ * Entry: nothing.
+ * Exit: nothing; all places are free and no torpedo counts as missed. */
+/* @implements 0x00795051 ff7 ResetTorpedoes */
+void ResetTorpedoes(void)
 {
-    u32 local_4i;
+    u32 index;
 
-    for (local_4i = 0; local_4i < 32; local_4i++) {
-        D_00EB2E20[local_4i].f00 = 0;
-        D_00EB2E20[local_4i].f04 = 0;
-        D_00EB2E20[local_4i].f08 = 0;
-        D_00EB2E20[local_4i].f10 = 0;
-        D_00EB2E20[local_4i].f14 = 0;
-        D_00EB2E20[local_4i].f18 = 0;
-        D_00EB2E20[local_4i].f20 = 0;
-        D_00EB2E20[local_4i].f22 = 0;
-        D_00EB2E20[local_4i].f24 = 0;
-        D_00EB2E20[local_4i].f38 = 0;
-        D_00EB2E20[local_4i].f3A = 0;
-        D_00EB2E20[local_4i].f3C = 0x1000;
-        D_00EB2E20[local_4i].f40 = 0;
-        D_00EB2E20[local_4i].f42 = 0;
-        D_00EB2E20[local_4i].f44 = 0;
-        D_00EB2E20[local_4i].f48 = 0;
-        D_00EB2E20[local_4i].f4A = 0;
-        D_00EB2E20[local_4i].f4C = 0x1000;
-        D_00EB2E20[local_4i].f64 = 0;
-        D_00EB2E20[local_4i].f68 = 0x1000;
-        D_00EB2E20[local_4i].f70 = 0;
-        D_00EB2E20[local_4i].f74 = 48;
-        D_00EB2E20[local_4i].f78 = 32;
-        D_00EB2E20[local_4i].f7C = 1;
-        D_00EB2E20[local_4i].f80 = 0;
-        D_00EB2E20[local_4i].f84 = 0;
+    for (index = 0; index < 32; index++) {
+        torpedoes[index].x = 0;
+        torpedoes[index].y = 0;
+        torpedoes[index].z = 0;
+        torpedoes[index].targetX = 0;
+        torpedoes[index].targetY = 0;
+        torpedoes[index].targetZ = 0;
+        torpedoes[index].pitch = 0;
+        torpedoes[index].yaw = 0;
+        torpedoes[index].roll = 0;
+        torpedoes[index].aheadX = 0;
+        torpedoes[index].aheadY = 0;
+        torpedoes[index].aheadZ = 0x1000;
+        torpedoes[index].wantedPitch = 0;
+        torpedoes[index].wantedYaw = 0;
+        torpedoes[index].wantedRoll = 0;
+        torpedoes[index].wantedAheadX = 0;
+        torpedoes[index].wantedAheadY = 0;
+        torpedoes[index].wantedAheadZ = 0x1000;
+        torpedoes[index].targetDistance = 0;
+        torpedoes[index].targetAheadShare = 0x1000;
+        torpedoes[index].speed = 0;
+        torpedoes[index].timeLeft = 48;
+        torpedoes[index].hitDistance = 32;
+        torpedoes[index].state = 1;
+        torpedoes[index].cell = 0;
+        torpedoes[index].target = 0;
     }
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        D_00EB2E20[local_4i].f6C = D_00979BD0;
+    for (index = 0; index < 16; index++) {
+        torpedoes[index].topSpeed = playerTorpedoMoveSpeed;
     }
-    for (local_4i = 16; local_4i < 32; local_4i++) {
-        D_00EB2E20[local_4i].f6C = D_00979BDC;
+    for (index = 16; index < 32; index++) {
+        torpedoes[index].topSpeed = enemyTorpedoMoveSpeed;
     }
-    D_00EB9088 = 0;
+    torpedoesMissed = 0;
 }
 
 /* WHAT IT DOES: Fires one of the player's torpedoes at the enemy he has locked.
- * HOW: Needs a loaded tube of the four and a free record of the first 16, and
- *      takes the first enemy whose alert level is the highest. The torpedo
- *      starts beside the player's submarine, on the other side for odd tubes,
- *      with the player's angles and speed, or half the stage's torpedo speed
- *      where that is more. The tube is then empty, and the sound is played.
- * Entry: nothing. Exit: nothing; one record of the torpedoes is filled. */
-/* @implements 0x007952C4 ff7 func_007952C4 */
-void func_007952C4(void)
+ * HOW: Needs a loaded tube of the four and a free record of the first 16, and takes the first
+ *      enemy whose alert level is the highest. The torpedo starts beside the player's
+ *      submarine, on the other side for odd tubes, with the player's angles and speed, or half
+ *      the stage's torpedo speed where that is more. The tube is then empty, and the sound is
+ *      played.
+ * Entry: nothing.
+ * Exit: nothing; one record of the torpedoes is filled. */
+/* @implements 0x007952C4 ff7 FirePlayerTorpedo */
+void FirePlayerTorpedo(void)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    S_007952C4_mC *local_Ci;
-    int local_8h;
-    int local_4i;
+    int trailEnd;
+    int myTrailStart;
+    int speedValue;
+    int startY;
+    int startX;
+    int theStartZ;
+    EnemySub *foe;
+    int tube;
+    int slot;
 
-    local_4i = 0;
+    slot = 0;
     do {
-        if (D_00978AA4[local_4i] == 0x20000) {
+        if (playerTubes[slot] == 0x20000) {
             break;
         }
-        local_4i++;
-    } while (local_4i < 4);
-    if (local_4i >= 4) {
+        slot++;
+    } while (slot < 4);
+    if (slot >= 4) {
         return;
     }
-    local_8h = local_4i;
-    local_4i = 0;
+    tube = slot;
+    slot = 0;
     do {
-        if (D_00EB2E20[local_4i].f7C == 1) {
+        if (torpedoes[slot].state == 1) {
             break;
         }
-        local_4i++;
-    } while (local_4i < 16);
-    if (local_4i >= 16) {
+        slot++;
+    } while (slot < 16);
+    if (slot >= 16) {
         return;
     }
-    local_Ci = (S_007952C4_mC *)D_0097B868;
+    foe = (EnemySub *)enemySubs;
     do {
-        if (!(local_Ci->f38 & 0x800)) {
+        if (!(foe->alert & 0x800)) {
         } else {
-            local_14b = D_00978A14 * D_00978BA0;
-            local_18e = D_00978A16 * D_00978BA0;
-            local_10 = D_00978A18 * D_00978BA0;
-            if (local_8h & 1) {
-                local_14b = -local_14b;
-                local_18e = -local_18e;
-                local_10 = -local_10;
+            startX = playerSubSideX * torpedoStartSide;
+            startY = playerSubSideY * torpedoStartSide;
+            theStartZ = playerSubSideZ * torpedoStartSide;
+            if (tube & 1) {
+                startX = -startX;
+                startY = -startY;
+                theStartZ = -theStartZ;
             }
-            local_14b += D_00978A1C * D_00978BA4;
-            local_18e += D_00978A1E * D_00978BA4;
-            local_10 += D_00978A20 * D_00978BA4;
-            local_14b += D_009789F8;
-            local_18e += D_009789FC;
-            local_10 += D_00978A00;
-            D_00EB2E20[local_4i].f00 = local_14b;
-            D_00EB2E20[local_4i].f04 = local_18e;
-            D_00EB2E20[local_4i].f08 = local_10;
-            *(s16 *)((char *)D_00EB2E20 + local_4i * 200 + 160) = local_14b >> 12;
-            *(s16 *)((char *)D_00EB2E20 + local_4i * 200 + 162) = local_18e >> 12;
-            *(s16 *)((char *)D_00EB2E20 + local_4i * 200 + 164) = local_10 >> 12;
-            D_00EB2E20[local_4i].f10 = local_Ci->f00;
-            D_00EB2E20[local_4i].f14 = local_Ci->f04;
-            D_00EB2E20[local_4i].f18 = local_Ci->f08;
-            D_00EB2E20[local_4i].f20 = D_00978A0C;
-            D_00EB2E20[local_4i].f22 = D_00978A0E;
-            D_00EB2E20[local_4i].f24 = D_00978A10;
-            local_1Cj = D_00978A9C;
-            if (local_1Cj <= D_00979BD0 / 2) {
-                local_1Cj = D_00979BD0 / 2;
+            startX += playerSubDownX * torpedoStartDown;
+            startY += playerSubDownY * torpedoStartDown;
+            theStartZ += playerSubDownZ * torpedoStartDown;
+            startX += playerSubX;
+            startY += playerSubY;
+            theStartZ += playerSubZ;
+            torpedoes[slot].x = startX;
+            torpedoes[slot].y = startY;
+            torpedoes[slot].z = theStartZ;
+            *(s16 *)((char *)torpedoes + slot * 200 + 160) = startX >> 12;
+            *(s16 *)((char *)torpedoes + slot * 200 + 162) = startY >> 12;
+            *(s16 *)((char *)torpedoes + slot * 200 + 164) = theStartZ >> 12;
+            torpedoes[slot].targetX = foe->x;
+            torpedoes[slot].targetY = foe->y;
+            torpedoes[slot].targetZ = foe->z;
+            torpedoes[slot].pitch = playerSubPitch;
+            torpedoes[slot].yaw = playerSubYaw;
+            torpedoes[slot].roll = playerSubRoll;
+            speedValue = playerSubSpeed;
+            if (speedValue <= playerTorpedoMoveSpeed / 2) {
+                speedValue = playerTorpedoMoveSpeed / 2;
             }
-            D_00EB2E20[local_4i].f70 = local_1Cj;
-            D_00EB2E20[local_4i].f74 = 48;
-            D_00EB2E20[local_4i].f7C = 2;
-            D_00EB2E20[local_4i].f84 = (int)local_Ci;
-            D_00978AA4[local_8h] = 0;
-            D_00EB2E20[local_4i].f88 = D_00978BA8;
-            D_00EB2E20[local_4i].f8C = local_4i * 200 + (int)&D_00EB2E20[0].fA0;
-            D_00EB2E20[local_4i].f90 = local_4i * 200 + (int)&D_00EB2E20[0].fA8;
-            D_00EB2E20[local_4i].f94 = local_4i * 200 + (int)&D_00EB2E20[0].fB0;
-            D_00EB2E20[local_4i].f98 = local_4i * 200 + (int)&D_00EB2E20[0].fB8;
-            D_00EB2E20[local_4i].f9C = local_4i * 200 + (int)&D_00EB2E20[0].fC0;
-            local_20i = D_00EB2E20[local_4i].fA0;
-            local_24k = D_00EB2E20[local_4i].fA4;
-            D_00EB2E20[local_4i].fA8 = local_20i;
-            D_00EB2E20[local_4i].fAC = local_24k;
-            D_00EB2E20[local_4i].fB0 = local_20i;
-            D_00EB2E20[local_4i].fB4 = local_24k;
-            D_00EB2E20[local_4i].fB8 = local_20i;
-            D_00EB2E20[local_4i].fBC = local_24k;
-            D_00EB2E20[local_4i].fC0 = local_20i;
-            D_00EB2E20[local_4i].fC4 = local_24k;
-            func_00736F40(43, 64, 466, 0, 0, 0, 0, 0, 0);
+            torpedoes[slot].speed = speedValue;
+            torpedoes[slot].timeLeft = 48;
+            torpedoes[slot].state = 2;
+            torpedoes[slot].target = foe;
+            playerTubes[tube] = 0;
+            torpedoes[slot].trailTimer = torpedoTrailTime;
+            torpedoes[slot].trailFirst = (PsxShortVector *)(slot * 200 + (int)&torpedoes[0].placeOneStart);
+            torpedoes[slot].trailSecond = (PsxShortVector *)(slot * 200 + (int)&torpedoes[0].placeTwoStart);
+            torpedoes[slot].trailThird = (PsxShortVector *)(slot * 200 + (int)&torpedoes[0].placeThreeStart);
+            torpedoes[slot].trailFourth = (PsxShortVector *)(slot * 200 + (int)&torpedoes[0].placeFourStart);
+            torpedoes[slot].trailFifth = (PsxShortVector *)(slot * 200 + (int)&torpedoes[0].placeFiveStart);
+            myTrailStart = torpedoes[slot].placeOneStart;
+            trailEnd = torpedoes[slot].placeOneEnd;
+            torpedoes[slot].placeTwoStart = myTrailStart;
+            torpedoes[slot].placeTwoEnd = trailEnd;
+            torpedoes[slot].placeThreeStart = myTrailStart;
+            torpedoes[slot].placeThreeEnd = trailEnd;
+            torpedoes[slot].placeFourStart = myTrailStart;
+            torpedoes[slot].placeFourEnd = trailEnd;
+            torpedoes[slot].placeFiveStart = myTrailStart;
+            torpedoes[slot].placeFiveEnd = trailEnd;
+            RunSoundCommand(43, 64, 466, 0, 0, 0, 0, 0, 0);
             break;
         }
-    } while ((u32)(*(int *)&local_Ci += 112) < (u32)D_0097BDA8);
+    } while ((u32)(*(int *)&foe += 112) < (u32)seaMapFive);
 }
 
-/* @draft 0x0079571B ff7 func_0079571B */
-void func_0079571B(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sends the torpedoes and their trails to the screen.
+ * HOW: They belong to the blended pass. Setting 14 of the renderer is on while they are drawn,
+ *      and the solid pass is chosen again at the end.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0079571B ff7 FlushTorpedoes */
+void FlushTorpedoes(GraphicsState *graphics)
 {
-    func_00660965(1, arg0);
-    func_0066070A(14, 1, arg0);
-    func_0066E00A(D_00EB2E18, arg0);
-    func_0066070A(14, 0, arg0);
-    func_00660965(0, arg0);
+    StartDrawPass(1, graphics);
+    SetRenderFeature(14, 1, graphics);
+    DrawSpriteBlocks(torpedoList, graphics);
+    SetRenderFeature(14, 0, graphics);
+    StartDrawPass(0, graphics);
 }

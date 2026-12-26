@@ -1,278 +1,320 @@
 #include "game.h"
 
-/* @draft 0x005707C0 ff7 func_005707C0 */
-void func_005707C0(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill Dragon Force, unless they are loaded
+ *      already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      blue/dragonn and asks for 6 drawings; dragonForceDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; dragonForceDrawings holds the set. */
+/* @implements 0x005707C0 ff7 LoadDragonForceDrawings */
+void LoadDragonForceDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B96828) {
-        local_E4o = 6;
-        local_4i = (S_00428FFC_mC *)D_008A0E58;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("blue/dragonn", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B96828, local_18e);
+    if (battleResources && !dragonForceDrawings) {
+        fileCount = 6;
+        theFileList = dragonForceFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("blue/dragonn", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&dragonForceDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x00570850 ff7 func_00570850 */
-void func_00570850(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill Dragon Force.
+ * HOW: Loads the drawings first, then starts the tasks.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x00570850 ff7 StartDragonForceEffect */
+void StartDragonForceEffect(int targets, int attacker)
 {
-    func_005707C0();
-    func_0057086A(arg0, arg1);
+    LoadDragonForceDrawings();
+    BeginDragonForce(targets, attacker);
 }
 
-/* @draft 0x0057086A ff7 func_0057086A */
-void func_0057086A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Dragon Force, takes its target and plays its sound.
+ * HOW: The first task changes the packet buffer each frame. The first actor of the mask is the
+ *      target.
+ * Entry: the mask of the targets and the actor that uses the skill, which is not used.
+ * Exit: nothing; dragonForceTarget is set. */
+/* @implements 0x0057086A ff7 BeginDragonForce */
+void BeginDragonForce(int targets, int attacker)
 {
-    int local_8a;
-    int local_4i;
+    int count;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B96824 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    slot = 0;
+    for (count = 0; slot < 10; slot++) {
+        if (targets & 1 << slot) {
+            count++;
+            if (count == 1) {
+                dragonForceTarget = slot;
             }
         }
     }
-    func_005BEBC0((int)func_00570906);
-    func_005BFF63(32, func_005C00A2(arg0), 304);
+    StartEffectTask((int)SetUpDragonForce);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 304);
 }
 
-/* @draft 0x00570906 ff7 func_00570906 */
-void func_00570906(void)
+/* WHAT IT DOES: Sets up the two tasks of Dragon Force at the target: the one that sends the
+ *      models and the light.
+ * HOW: Ends itself at once. The models are to turn by -288 a frame and to need 12 frames for
+ *      their whole size, and the light turns by 32 and grows to a slightly larger size.
+ * Entry: dragonForceTarget.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x00570906 ff7 SetUpDragonForce */
+void SetUpDragonForce(void)
 {
-    S_00570906_m8 *local_8a;
-    S_00570906_m4 *local_4i;
+    MovingEffectTask *task;
+    MovingEffectTask *lightTask;
 
-    local_8a = (S_00570906_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a->f00 = 0xffff;
-    local_8a = (S_00570906_m8 *)(func_005BEBC0((int)func_00570BF9) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(D_00B96824, D_00BD2828[D_00B96824].f2B, (P_00BADF18 *)((int)local_8a + 4));
-    local_8a->f0C = 0;
-    local_8a->f0E = 0xfee0;
-    local_8a->f10 = 0x1000;
-    local_8a->f12 = local_8a->f10 / 12;
-    local_8a->f14 = 0;
-    local_8a->f16 = local_8a->f10 / 12;
-    local_8a->f18 = 0;
-    local_4i = (S_00570906_m4 *)(func_005BEBC0((int)func_00570A46) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_8a + 4);
-    local_4i->f0C = 0;
-    local_4i->f0E = 32;
-    local_4i->f10 = 0x1333;
-    local_4i->f12 = local_4i->f10 / 12;
-    local_4i->f14 = 0;
-    local_4i->f16 = local_4i->f10 / 12;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunDragonForce)];
+    GetActorBonePosition(dragonForceTarget, battleActorStates[dragonForceTarget].centerPart, (PointWork *)((int)task + 4));
+    task->stepX = 0;
+    task->stepY = 0xfee0;
+    task->stepZ = 0x1000;
+    task->valueB = task->stepZ / 12;
+    task->valueC = 0;
+    task->stepC = task->stepZ / 12;
+    task->valueD = 0;
+    lightTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDragonForceLight)];
+    *(Block8 *)((char *)lightTask + 4) = *(Block8 *)((char *)task + 4);
+    lightTask->stepX = 0;
+    lightTask->stepY = 32;
+    lightTask->stepZ = 0x1333;
+    lightTask->valueB = lightTask->stepZ / 12;
+    lightTask->valueC = 0;
+    lightTask->stepC = lightTask->stepZ / 12;
 }
 
-/* @draft 0x00570A46 ff7 func_00570A46 */
-void func_00570A46(void)
+/* WHAT IT DOES: Draws the turning light of Dragon Force that faces the camera.
+ * HOW: It grows for 12 frames, keeps its size and shrinks from frame 40. The task ends at 52.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x00570A46 ff7 DrawDragonForceLight */
+void DrawDragonForceLight(void)
 {
-    s16 local_40k[2];
-    s16 local_3Cl;
-    S_00570A46_m38 *local_38f;
-    int local_34e[8];
-    S_005D1B14_8 *local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    int modelMatrix[8];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_38f = (S_00570A46_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40k[0] = 0;
-    local_40k[1] = 0;
-    local_3Cl = local_38f->f0C;
-    func_0066239E((P_00B3F1F0 *)(int)local_40k, (S_00663133_8 *)(int)local_34e);
-    local_8h = local_38f->f14;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_34e, (P_00A97BB4 *)(int)&local_10);
-    func_005D2A15((P_009E5084 *)((int)local_38f + 4), -(local_38f->f14 >> 2), (S_005D2B8F_C *)(int)local_34e);
-    func_00663133((S_00663133_8 *)(int)local_34e);
-    func_006631C7((S_00660E0B_8 *)(int)local_34e);
-    local_14b = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14b->f00 = func_00688905(5, D_00B96828);
-    local_14b->f04 = 8;
-    local_14b->f08 = 0;
-    local_14b->f0A = 128;
-    local_14b->f0C = 32;
-    local_14b->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14b, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38f->f02 >= 52) {
-        local_38f->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = 0;
+    turns[1] = 0;
+    angleZ = task->stepX;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)modelMatrix);
+    scaleZ = task->valueC;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&scaleX);
+    PlaceBillboard((EffectScratchVector *)((int)task + 4), -(task->valueC >> 2), (PsxMatrix *)modelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(5, dragonForceDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 52) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_38f->f0C += local_38f->f0E;
-        if (local_38f->f02 < 12) {
-            local_38f->f14 += local_38f->f12;
-        } else if (local_38f->f02 >= 40) {
-            local_38f->f14 -= local_38f->f16;
+        task->stepX += task->stepY;
+        if (task->frame < 12) {
+            task->valueC += task->valueB;
+        } else if (task->frame >= 40) {
+            task->valueC -= task->stepC;
         } else {
-            local_38f->f14 = local_38f->f10;
+            task->valueC = task->stepZ;
         }
-        local_38f->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00570BF9 ff7 func_00570BF9 */
-void func_00570BF9(void)
+/* WHAT IT DOES: Runs Dragon Force: sends eight models one after the other and shows the hit.
+ * HOW: A list gives the frame at which each model starts. The first four begin large and shrink
+ *      onto the target, the last four begin at nothing and grow away from it. The hit is shown
+ *      at frame 55 and the effect ends at 60. The list is read before the number is tested, so
+ *      a ninth value is looked at.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x00570BF9 ff7 RunDragonForce */
+void RunDragonForce(void)
 {
-    S_00570BF9_m8 *local_8a;
-    S_00570BF9_m4 *local_4i;
+    ShownEffectTask *task;
+    MovingEffectTask *part;
 
-    local_8a = (S_00570BF9_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_8a->f02 == D_008A0F00[local_8a->f18] && local_8a->f18 < 8) {
-            if (local_8a->f18 < 4) {
-                local_4i = (S_00570BF9_m4 *)(func_005BEBC0((int)func_00570D94) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_8a + 4);
-                local_4i->f0C = 0;
-                local_4i->f0E = local_8a->f0E;
-                local_4i->f10 = local_8a->f10;
-                local_4i->f12 = local_8a->f12;
-                local_4i->f18 = local_8a->f18;
+        if (task->frame == dragonForceStartFrames[task->valueD] && task->valueD < 8) {
+            if (task->valueD < 4) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDragonForceShrinking)];
+                *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+                part->stepX = 0;
+                part->stepY = task->stepY;
+                part->stepZ = task->stepZ;
+                part->valueB = task->valueB;
+                part->valueD = task->valueD;
             } else {
-                local_4i = (S_00570BF9_m4 *)(func_005BEBC0((int)func_00570F6D) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_8a + 4);
-                local_4i->f0C = 512;
-                local_4i->f0E = local_8a->f0E;
-                local_4i->f10 = local_8a->f14;
-                local_4i->f12 = local_8a->f16;
-                local_4i->f18 = local_8a->f18 - 4;
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDragonForceGrowing)];
+                *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+                part->stepX = 512;
+                part->stepY = task->stepY;
+                part->stepZ = task->valueC;
+                part->valueB = task->stepC;
+                part->valueD = task->valueD - 4;
             }
-            local_8a->f18++;
+            task->valueD++;
         }
-        if (local_8a->f02 == 55) {
-            func_005C00C8(D_00B96824);
+        if (task->frame == 55) {
+            ShowTargetHit(dragonForceTarget);
         }
-        if (local_8a->f02 >= 60) {
-            local_8a->f00 = 0xffff;
+        if (task->frame >= 60) {
+            task->state = 0xffff;
         }
-        local_8a->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00570D94 ff7 func_00570D94 */
-void func_00570D94(void)
+/* WHAT IT DOES: Draws one of the four models of Dragon Force that shrink onto the target.
+ * HOW: The model turns, fades in over 8 frames and gets smaller by the same step each frame.
+ *      The task ends at 12.
+ * Entry: the running task, with the number of the model.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x00570D94 ff7 DrawDragonForceShrinking */
+void DrawDragonForceShrinking(void)
 {
-    s16 local_40k[2];
-    s16 local_3Ck;
-    S_00570D94_m38 *local_38e;
-    int local_34g[4];
-    int local_24e[2];
-    int local_1Ce[2];
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    int curMatrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_38e = (S_00570D94_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40k[0] = 0;
-    local_40k[1] = local_38e->f0C;
-    local_3Ck = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_40k, (S_00663133_8 *)(int)local_34g);
-    *(int *)((char *)local_24e + 2) = local_38e->f04;
-    *(int *)((char *)local_24e + 6) = local_38e->f06;
-    *(int *)((char *)local_1Ce + 2) = local_38e->f08;
-    local_8h = local_38e->f10;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34g, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34g, (S_00660E0B_8 *)(int)local_34g);
-    func_00663133((S_00663133_8 *)(int)local_34g);
-    func_006631C7((S_00660E0B_8 *)(int)local_34g);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(D_008A0EE0[local_38e->f18], D_00B96828);
-    local_14p->f04 = 136;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    if (local_38e->f02 < 8) {
-        local_14p->f0A = 0x1000 - local_38e->f02 * 512;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = 0;
+    turns[1] = task->stepX;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)curMatrix);
+    *(int *)((char *)placeXY + 2) = task->x;
+    *(int *)((char *)placeXY + 6) = task->y;
+    *(int *)((char *)placeZ + 2) = task->z;
+    scaleZ = task->stepZ;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)curMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)curMatrix, (PsxMatrixNode *)curMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(dragonForceShrinkingModels[task->valueD], dragonForceDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (task->frame < 8) {
+        request->fade = 0x1000 - task->frame * 512;
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38e->f02 >= 12) {
-        local_38e->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 12) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_38e->f0C += local_38e->f0E;
-        local_38e->f10 -= local_38e->f12;
-        if (local_38e->f10 < 0) {
-            local_38e->f10 = 0;
+        task->stepX += task->stepY;
+        task->stepZ -= task->valueB;
+        if (task->stepZ < 0) {
+            task->stepZ = 0;
         }
-        local_38e->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00570F6D ff7 func_00570F6D */
-void func_00570F6D(void)
+/* WHAT IT DOES: Draws one of the four models of Dragon Force that grow away from the target.
+ * HOW: The model turns, gets larger by the same step each frame and fades out from frame 4. The
+ *      task ends at 12.
+ * Entry: the running task, with the number of the model.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x00570F6D ff7 DrawDragonForceGrowing */
+void DrawDragonForceGrowing(void)
 {
-    s16 local_40k[2];
-    s16 local_3Ck;
-    S_00570F6D_m38 *local_38e;
-    int local_34g[4];
-    int local_24e[2];
-    int local_1Ce[2];
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    int curMatrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_38e = (S_00570F6D_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40k[0] = 0;
-    local_40k[1] = local_38e->f0C;
-    local_3Ck = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_40k, (S_00663133_8 *)(int)local_34g);
-    *(int *)((char *)local_24e + 2) = local_38e->f04;
-    *(int *)((char *)local_24e + 6) = local_38e->f06;
-    *(int *)((char *)local_1Ce + 2) = local_38e->f08;
-    local_8h = local_38e->f10;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34g, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34g, (S_00660E0B_8 *)(int)local_34g);
-    func_00663133((S_00663133_8 *)(int)local_34g);
-    func_006631C7((S_00660E0B_8 *)(int)local_34g);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(D_008A0EF0[local_38e->f18], D_00B96828);
-    local_14p->f04 = 136;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    if (local_38e->f02 >= 4) {
-        local_14p->f0A = (local_38e->f02 - 4) * 512;
-        if (local_14p->f0A > 0x1000) {
-            local_14p->f0A = 0x1000;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = 0;
+    turns[1] = task->stepX;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)curMatrix);
+    *(int *)((char *)placeXY + 2) = task->x;
+    *(int *)((char *)placeXY + 6) = task->y;
+    *(int *)((char *)placeZ + 2) = task->z;
+    scaleZ = task->stepZ;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)curMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)curMatrix, (PsxMatrixNode *)curMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(dragonForceGrowingModels[task->valueD], dragonForceDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (task->frame >= 4) {
+        request->fade = (task->frame - 4) * 512;
+        if (request->fade > 0x1000) {
+            request->fade = 0x1000;
         }
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38e->f02 >= 12) {
-        local_38e->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 12) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_38e->f0C += local_38e->f0E;
-        local_38e->f10 += local_38e->f12;
-        local_38e->f02++;
+        task->stepX += task->stepY;
+        task->stepZ += task->valueB;
+        task->frame++;
     }
 }

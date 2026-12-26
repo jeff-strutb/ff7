@@ -1,314 +1,435 @@
 #include "game.h"
 
-/* @draft 0x005D4300 ff7 func_005D4300 */
-void func_005D4300(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Cure and of a Potion.
+ * HOW: Starts the sparkles on every target, with a pause of 10 frames between them when there
+ *      are five or more, and plays sound 6 from the side of their middle.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D4300 ff7 StartCureEffect */
+void StartCureEffect(int targets, int actor)
 {
-    func_005BFCAE(arg0, arg1, func_005BFDEF(arg0) < 5 ? 0 : 10, (int)func_005D434F);
-    func_005BFF63(32, func_005C00A2(arg0), 6);
+    ForEachTarget(targets, actor, CountTargets(targets) < 5 ? 0 : 10, (int)StartCureSparkles);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 6);
 }
 
-/* @draft 0x005D434F ff7 func_005D434F */
-void func_005D434F(s16 arg0)
+/* WHAT IT DOES: Starts the sparkles of Cure on one target.
+ * HOW: Makes a task and gives it the row and the palette of the picture. The routine that
+ *      throws the sparkles is shared by the healing effects.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D434F ff7 StartCureSparkles */
+void StartCureSparkles(s16 target)
 {
-    S_005D434F_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_005D434F_m4 *)(func_005BEBC0((int)func_005D439F) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f12 = arg0;
-    local_4i->f14 = 0;
-    local_4i->f0D = 0;
-    local_4i->f0E = 0x7807;
-    local_4i->f16 = 58;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ThrowHealSparkles)];
+    task->valueB = target;
+    task->valueC = 0;
+    task->textureRow = 0;
+    task->stepY = 0x7807;
+    task->stepC = 58;
 }
 
-/* @draft 0x005D439F ff7 func_005D439F */
-void func_005D439F(void)
+/* WHAT IT DOES: Throws the sparkles of the healing effects around a target for 30 frames.
+ * HOW: Makes two sparkles in each frame, each at another body part, moved by up to 250 to any
+ *      side and with a random size. At the end the target is told that it was hit.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task and new sparkle tasks are changed. */
+/* @implements 0x005D439F ff7 ThrowHealSparkles */
+void ThrowHealSparkles(void)
 {
-    S_005D439F_m10 *local_10i;
-    int local_Cd;
-    int unused_8h;
-    S_005D439F_m4 *local_4i;
+    ShownEffectTask *sparkle;
+    int index;
+    int notUsed;
+    ShownEffectTask *shower;
 
-    local_4i = (S_005D439F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_00DB2454) {
-        for (local_Cd = 0; local_Cd < 2; local_Cd++) {
-            local_4i->f14 = (local_4i->f14 + (rand() & 3) + 1) % D_00BD2828[local_4i->f12].f10;
-            local_10i = (S_005D439F_m10 *)(func_005BEBC0((int)func_005D453A) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_4i->f12, local_4i->f14, (P_00BADF18 *)((int)local_10i + 4));
-            local_10i->f04 += rand() % 500 - 250;
-            local_10i->f06 += rand() % 500 - 250;
-            local_10i->f08 += rand() % 500 - 250;
-            local_10i->f0D = local_4i->f0D;
-            local_10i->f0E = local_4i->f0E;
-            local_10i->f10 = (rand() & 0xfff) + 0x1000;
-            local_10i->f16 = local_4i->f16;
+    shower = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!battlePaused) {
+        for (index = 0; index < 2; index++) {
+            shower->valueC = (shower->valueC + (rand() & 3) + 1) % battleActorStates[shower->valueB].partCount;
+            sparkle = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawHealSparkle)];
+            GetActorBonePosition(shower->valueB, shower->valueC, (PointWork *)((int)sparkle + 4));
+            sparkle->x += rand() % 500 - 250;
+            sparkle->y += rand() % 500 - 250;
+            sparkle->z += rand() % 500 - 250;
+            sparkle->textureRow = shower->textureRow;
+            sparkle->stepY = shower->stepY;
+            sparkle->stepZ = (rand() & 0xfff) + 0x1000;
+            sparkle->stepC = shower->stepC;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 30) {
-            func_005C00C8(local_4i->f12);
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x005D453A ff7 func_005D453A */
-void func_005D453A(void)
-{
-    S_005D453A_m8 *local_8a;
-    S_005D453A_m4 *local_4i;
-
-    local_8a = (S_005D453A_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = (S_005D453A_m4 *)func_00660AC0(0);
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_8a->f10, -500);
-    local_4i->f02 = 0xfff0;
-    local_4i->f00 = 0xfff0;
-    local_4i->f04 = D_008F5078[local_8a->f02];
-    local_4i->f05 = local_8a->f0D;
-    local_4i->f06 = 31;
-    local_4i->f07 = 31;
-    local_4i->f0C = local_8a->f16;
-    local_4i->f0E = local_8a->f0E;
-    local_4i->f08 = 0x2e808080;
-    local_4i->f10 = func_00428470(1, D_0099F688);
-    func_005D2532((S_005D2532_8 *)local_4i, D_00BD27D8 + 112, 12, 0);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        if (local_8a->f02 >= (local_8a->f0D != 128) + 8) {
-            local_8a->f00 = 0xffff;
+        shower->frame++;
+        if (shower->frame >= 30) {
+            ShowTargetHit(shower->valueB);
+            shower->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005D4659 ff7 func_005D4659 */
-void func_005D4659(int arg0, int arg1)
+/* WHAT IT DOES: Draws one sparkle of the healing effects and moves it on.
+ * HOW: Draws a picture of 31 by 31 that faces the camera and lies 500 nearer. Each frame shows
+ *      the next column. The task ends after nine frames, or eight for the pictures of row 128.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the sparkle is drawn. */
+/* @implements 0x005D453A ff7 DrawHealSparkle */
+void DrawHealSparkle(void)
 {
-    func_005BFCAE(arg0, arg1, func_005BFDEF(arg0) < 5 ? 0 : 10, (int)func_005D46A8);
-    func_005BFF63(32, func_005C00A2(arg0), 8);
-}
+    ShownEffectTask *task;
+    ScreenSpriteRequest *sprite;
 
-/* @draft 0x005D46A8 ff7 func_005D46A8 */
-void func_005D46A8(s16 arg0)
-{
-    S_005D46A8_m4 *local_4i;
-
-    local_4i = (S_005D46A8_m4 *)(func_005BEBC0((int)func_005D439F) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f12 = arg0;
-    local_4i->f14 = 0;
-    local_4i->f0D = 64;
-    local_4i->f0E = 0x7947;
-    local_4i->f16 = 58;
-}
-
-/* @draft 0x005D46F8 ff7 func_005D46F8 */
-void func_005D46F8(int arg0, int arg1)
-{
-    func_005BFCAE(arg0, arg1, func_005BFDEF(arg0) < 5 ? 0 : 10, (int)func_005D4747);
-    func_005BFF63(32, func_005C00A2(arg0), 69);
-}
-
-/* @draft 0x005D4747 ff7 func_005D4747 */
-void func_005D4747(s16 arg0)
-{
-    S_005D4747_m4 *local_4i;
-
-    local_4i = (S_005D4747_m4 *)(func_005BEBC0((int)func_005D4787) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f12 = arg0;
-    local_4i->f14 = 0;
-    local_4i->f16 = 58;
-}
-
-/* @draft 0x005D4787 ff7 func_005D4787 */
-void func_005D4787(void)
-{
-    S_005D4787_m10 *local_10i;
-    int local_Cd;
-    int unused_8h;
-    S_005D4787_m4 *local_4i;
-
-    local_4i = (S_005D4787_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_00DB2454) {
-        for (local_Cd = 0; local_Cd < 2; local_Cd++) {
-            local_10i = (S_005D4787_m10 *)(func_005BEBC0((int)func_005D453A) * 32 + (int)&D_00BECDC8[0].f00);
-            local_4i->f14 = (local_4i->f14 + (rand() & 3) + 1) % D_00BD2828[local_4i->f12].f10;
-            func_005D2D70(local_4i->f12, local_4i->f14, (P_00BADF18 *)((int)local_10i + 4));
-            local_10i->f04 += rand() % 500 - 250;
-            local_10i->f06 += rand() % 500 - 250;
-            local_10i->f08 += rand() % 500 - 250;
-            local_10i->f0D = rand() % 3 * 32;
-            local_10i->f0E = D_008F5088[rand() % 5];
-            local_10i->f10 = (rand() & 0xfff) + 0x1000;
-            local_10i->f16 = local_4i->f16;
-        }
-        local_4i->f02++;
-        if (local_4i->f02 >= 30) {
-            func_005C00C8(local_4i->f12);
-            local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    sprite = (ScreenSpriteRequest *)GetScratchpad(0);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepZ, -500);
+    sprite->y = 0xfff0;
+    sprite->x = 0xfff0;
+    sprite->u = healSparkleColumns[task->frame];
+    sprite->v = task->textureRow;
+    sprite->width = 31;
+    sprite->height = 31;
+    sprite->texturePage = task->stepC;
+    sprite->palette = task->stepY;
+    sprite->colour = 0x2e808080;
+    sprite->texture = (int)GetBattleTexture(1, battleResources);
+    DrawEffectSprite((SpriteRectRequest *)sprite, battleOrderingTable + 112, 12, 0);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= (task->textureRow != 128) + 8) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005D4939 ff7 func_005D4939 */
-void func_005D4939(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Cure2 and of an X-Potion.
+ * HOW: Starts the sparkles on every target, with a pause of 10 frames between them when there
+ *      are five or more, and plays sound 8 from the side of their middle.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D4659 ff7 StartCure2Effect */
+void StartCure2Effect(int targets, int actor)
 {
-    func_005BFCAE(arg0, arg1, func_005BFDEF(arg0) < 5 ? 0 : 10, (int)func_005D4988);
-    func_005BFF63(32, func_005C00A2(arg0), 92);
+    ForEachTarget(targets, actor, CountTargets(targets) < 5 ? 0 : 10, (int)StartCure2Sparkles);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 8);
 }
 
-/* @draft 0x005D4988 ff7 func_005D4988 */
-void func_005D4988(s16 arg0)
+/* WHAT IT DOES: Starts the sparkles of Cure2 on one target.
+ * HOW: Makes a task and gives it the row and the palette of the picture. The routine that
+ *      throws the sparkles is shared by the healing effects.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D46A8 ff7 StartCure2Sparkles */
+void StartCure2Sparkles(s16 target)
 {
-    S_005D4988_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_005D4988_m4 *)(func_005BEBC0((int)func_005D49C8) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f12 = arg0;
-    local_4i->f14 = 0;
-    local_4i->f16 = 58;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ThrowHealSparkles)];
+    task->valueB = target;
+    task->valueC = 0;
+    task->textureRow = 64;
+    task->stepY = 0x7947;
+    task->stepC = 58;
 }
 
-/* @draft 0x005D49C8 ff7 func_005D49C8 */
-void func_005D49C8(void)
+/* WHAT IT DOES: Starts the effect of Cure3, of an Elixir and of a Megalixir.
+ * HOW: Starts the sparkles on every target, with a pause of 10 frames between them when there
+ *      are five or more, and plays sound 69 from the side of their middle.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D46F8 ff7 StartCure3Effect */
+void StartCure3Effect(int targets, int actor)
 {
-    S_005D49C8_m10 *local_10i;
-    int local_Cd;
-    int unused_8h;
-    S_005D49C8_m4 *local_4i;
+    ForEachTarget(targets, actor, CountTargets(targets) < 5 ? 0 : 10, (int)StartCure3Sparkles);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 69);
+}
 
-    local_4i = (S_005D49C8_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_00DB2454) {
-        for (local_Cd = 0; local_Cd < 2; local_Cd++) {
-            local_10i = (S_005D49C8_m10 *)(func_005BEBC0((int)func_005D453A) * 32 + (int)&D_00BECDC8[0].f00);
-            local_4i->f14 = (local_4i->f14 + (rand() & 3) + 1) % D_00BD2828[local_4i->f12].f10;
-            func_005D2D70(local_4i->f12, local_4i->f14, (P_00BADF18 *)((int)local_10i + 4));
-            local_10i->f04 += (rand() & 0x1f4) - 250;
-            local_10i->f06 += (rand() & 0x1f4) - 250;
-            local_10i->f08 += (rand() & 0x1f4) - 250;
-            local_10i->f0D = (rand() & 1) * 96 + 32;
-            local_10i->f0E = 0x7887;
-            local_10i->f10 = (rand() & 0xfff) + 0x1000;
-            local_10i->f16 = local_4i->f16;
+/* WHAT IT DOES: Starts the sparkles of Cure3 on one target.
+ * HOW: Makes a task. Row and palette are picked later, for each sparkle anew.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D4747 ff7 StartCure3Sparkles */
+void StartCure3Sparkles(s16 target)
+{
+    ShownEffectTask *task;
+
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ThrowCure3Sparkles)];
+    task->valueB = target;
+    task->valueC = 0;
+    task->stepC = 58;
+}
+
+/* WHAT IT DOES: Throws the coloured sparkles of Cure3 around a target for 30 frames.
+ * HOW: Makes two sparkles in each frame, each at another body part, moved by up to 250 to any
+ *      side, with a random size, one of three pictures and one of five palettes. At the end the
+ *      target is told that it was hit.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task and new sparkle tasks are changed. */
+/* @implements 0x005D4787 ff7 ThrowCure3Sparkles */
+void ThrowCure3Sparkles(void)
+{
+    ShownEffectTask *sparkle;
+    int index;
+    int notUsed;
+    ShownEffectTask *shower;
+
+    shower = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!battlePaused) {
+        for (index = 0; index < 2; index++) {
+            sparkle = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawHealSparkle)];
+            shower->valueC = (shower->valueC + (rand() & 3) + 1) % battleActorStates[shower->valueB].partCount;
+            GetActorBonePosition(shower->valueB, shower->valueC, (PointWork *)((int)sparkle + 4));
+            sparkle->x += rand() % 500 - 250;
+            sparkle->y += rand() % 500 - 250;
+            sparkle->z += rand() % 500 - 250;
+            sparkle->textureRow = rand() % 3 * 32;
+            sparkle->stepY = cure3SparklePalettes[rand() % 5];
+            sparkle->stepZ = (rand() & 0xfff) + 0x1000;
+            sparkle->stepC = shower->stepC;
         }
-        if (local_4i->f02++ >= 15) {
-            func_005C00C8(local_4i->f12);
-            local_4i->f00 = 0xffff;
+        shower->frame++;
+        if (shower->frame >= 30) {
+            ShowTargetHit(shower->valueB);
+            shower->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005D4B59 ff7 func_005D4B59 */
-void func_005D4B59(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Poisona and of an Antidote.
+ * HOW: Starts the sparkles on every target, with a pause of 10 frames between them when there
+ *      are five or more, and plays sound 92 from the side of their middle.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D4939 ff7 StartPoisonaEffect */
+void StartPoisonaEffect(int targets, int actor)
 {
-    func_005BFCAE(arg0, arg1, func_005BFDEF(arg0) < 5 ? 0 : 10, (int)func_005D4BA8);
-    func_005BFF63(32, func_005C00A2(arg0), 91);
+    ForEachTarget(targets, actor, CountTargets(targets) < 5 ? 0 : 10, (int)StartPoisonaSparkles);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 92);
 }
 
-/* @draft 0x005D4BA8 ff7 func_005D4BA8 */
-void func_005D4BA8(s16 arg0)
+/* WHAT IT DOES: Starts the sparkles of Poisona on one target.
+ * HOW: Makes a task. The row is picked later, for each sparkle anew.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D4988 ff7 StartPoisonaSparkles */
+void StartPoisonaSparkles(s16 target)
 {
-    S_005D4BA8_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_005D4BA8_m4 *)(func_005BEBC0((int)func_005D439F) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f12 = arg0;
-    local_4i->f14 = 0;
-    local_4i->f0D = 96;
-    local_4i->f0E = 0x7887;
-    local_4i->f16 = 58;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ThrowPoisonaSparkles)];
+    task->valueB = target;
+    task->valueC = 0;
+    task->stepC = 58;
 }
 
-/* @draft 0x005D4BF8 ff7 func_005D4BF8 */
-void func_005D4BF8(int arg0, int arg1)
+/* WHAT IT DOES: Throws the sparkles of Poisona around a target for 16 frames.
+ * HOW: Makes two sparkles in each frame, each at another body part, with a random size and one
+ *      of two pictures. The places are moved by a random number of which only some bits are
+ *      kept, so they fall on a coarse grid. At the end the target is told that it was hit.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task and new sparkle tasks are changed. */
+/* @implements 0x005D49C8 ff7 ThrowPoisonaSparkles */
+void ThrowPoisonaSparkles(void)
 {
-    func_005BFCAE(arg0, arg1, func_005BFDEF(arg0) < 5 ? 0 : 10, (int)func_005D4C47);
-    func_005BFF63(32, func_005C00A2(arg0), 31);
+    ShownEffectTask *sparkle;
+    int index;
+    int notUsed;
+    ShownEffectTask *shower;
+
+    shower = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!battlePaused) {
+        for (index = 0; index < 2; index++) {
+            sparkle = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawHealSparkle)];
+            shower->valueC = (shower->valueC + (rand() & 3) + 1) % battleActorStates[shower->valueB].partCount;
+            GetActorBonePosition(shower->valueB, shower->valueC, (PointWork *)((int)sparkle + 4));
+            sparkle->x += (rand() & 0x1f4) - 250;
+            sparkle->y += (rand() & 0x1f4) - 250;
+            sparkle->z += (rand() & 0x1f4) - 250;
+            sparkle->textureRow = (rand() & 1) * 96 + 32;
+            sparkle->stepY = 0x7887;
+            sparkle->stepZ = (rand() & 0xfff) + 0x1000;
+            sparkle->stepC = shower->stepC;
+        }
+        if (shower->frame++ >= 15) {
+            ShowTargetHit(shower->valueB);
+            shower->state = 0xffff;
+        }
+    }
 }
 
-/* @draft 0x005D4C47 ff7 func_005D4C47 */
-void func_005D4C47(s16 arg0)
+/* WHAT IT DOES: Starts the effect of Regen.
+ * HOW: Starts the sparkles on every target, with a pause of 10 frames between them when there
+ *      are five or more, and plays sound 91 from the side of their middle.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D4B59 ff7 StartRegenEffect */
+void StartRegenEffect(int targets, int actor)
 {
-    S_005D4C47_m4 *local_4i;
-
-    local_4i = (S_005D4C47_m4 *)(func_005BEBC0((int)func_005D439F) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f12 = arg0;
-    local_4i->f14 = 0;
-    local_4i->f0D = 0;
-    local_4i->f0E = 0x7a47;
-    local_4i->f16 = 58;
+    ForEachTarget(targets, actor, CountTargets(targets) < 5 ? 0 : 10, (int)StartRegenSparkles);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 91);
 }
 
-/* @draft 0x005D4C97 ff7 func_005D4C97 */
-void func_005D4C97(int arg0, int arg1)
+/* WHAT IT DOES: Starts the sparkles of Regen on one target.
+ * HOW: Makes a task and gives it the row and the palette of the picture. The routine that
+ *      throws the sparkles is shared by the healing effects.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D4BA8 ff7 StartRegenSparkles */
+void StartRegenSparkles(s16 target)
 {
-    func_005BFCAE(arg0, arg1, func_005BFDEF(arg0) < 5 ? 0 : 10, (int)func_005D4CE6);
-    func_005BFF63(32, func_005C00A2(arg0), 31);
+    ShownEffectTask *task;
+
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ThrowHealSparkles)];
+    task->valueB = target;
+    task->valueC = 0;
+    task->textureRow = 96;
+    task->stepY = 0x7887;
+    task->stepC = 58;
 }
 
-/* @draft 0x005D4CE6 ff7 func_005D4CE6 */
-void func_005D4CE6(s16 arg0)
+/* WHAT IT DOES: Starts the effect of an Ether.
+ * HOW: Starts the sparkles on every target, with a pause of 10 frames between them when there
+ *      are five or more, and plays sound 31 from the side of their middle.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D4BF8 ff7 StartEtherEffect */
+void StartEtherEffect(int targets, int actor)
 {
-    S_005D4CE6_m4 *local_4i;
-
-    local_4i = (S_005D4CE6_m4 *)(func_005BEBC0((int)func_005D439F) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f12 = arg0;
-    local_4i->f14 = 0;
-    local_4i->f0D = 32;
-    local_4i->f0E = 0x7907;
-    local_4i->f16 = 58;
+    ForEachTarget(targets, actor, CountTargets(targets) < 5 ? 0 : 10, (int)StartEtherSparkles);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 31);
 }
 
-/* @draft 0x005D4D36 ff7 func_005D4D36 */
-void func_005D4D36(int arg0, int arg1)
+/* WHAT IT DOES: Starts the sparkles of an Ether on one target.
+ * HOW: Makes a task and gives it the row and the palette of the picture. The routine that
+ *      throws the sparkles is shared by the healing effects.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D4C47 ff7 StartEtherSparkles */
+void StartEtherSparkles(s16 target)
 {
-    func_005BFCAE(arg0, arg1, func_005BFDEF(arg0) < 5 ? 0 : 10, (int)func_005D4D88);
-    func_005BFF63(32, func_005C00A2(arg0), 382);
+    ShownEffectTask *task;
+
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ThrowHealSparkles)];
+    task->valueB = target;
+    task->valueC = 0;
+    task->textureRow = 0;
+    task->stepY = 0x7a47;
+    task->stepC = 58;
 }
 
-/* @draft 0x005D4D88 ff7 func_005D4D88 */
-void func_005D4D88(s16 arg0)
+/* WHAT IT DOES: Starts the effect of a Turbo Ether.
+ * HOW: Starts the sparkles on every target, with a pause of 10 frames between them when there
+ *      are five or more, and plays sound 31 from the side of their middle.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D4C97 ff7 StartTurboEtherEffect */
+void StartTurboEtherEffect(int targets, int actor)
 {
-    S_005D4D88_m4 *local_4i;
-
-    local_4i = (S_005D4D88_m4 *)(func_005BEBC0((int)func_005D439F) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f12 = arg0;
-    local_4i->f14 = 0;
-    local_4i->f0D = 32;
-    local_4i->f0E = 0x78c7;
-    local_4i->f16 = 58;
+    ForEachTarget(targets, actor, CountTargets(targets) < 5 ? 0 : 10, (int)StartTurboEtherSparkles);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 31);
 }
 
-/* @draft 0x005D4DD8 ff7 func_005D4DD8 */
-void func_005D4DD8(int arg0, int arg1)
+/* WHAT IT DOES: Starts the sparkles of a Turbo Ether on one target.
+ * HOW: Makes a task and gives it the row and the palette of the picture. The routine that
+ *      throws the sparkles is shared by the healing effects.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D4CE6 ff7 StartTurboEtherSparkles */
+void StartTurboEtherSparkles(s16 target)
 {
-    func_005BFCAE(arg0, arg1, 0, (int)func_005D4E10);
-    func_005BFF63(32, func_005C00A2(arg0), 358);
+    ShownEffectTask *task;
+
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ThrowHealSparkles)];
+    task->valueB = target;
+    task->valueC = 0;
+    task->textureRow = 32;
+    task->stepY = 0x7907;
+    task->stepC = 58;
 }
 
-/* @draft 0x005D4E10 ff7 func_005D4E10 */
-void func_005D4E10(s16 arg0)
+/* WHAT IT DOES: Starts the effect of a Phoenix Down.
+ * HOW: Starts the sparkles on every target, with a pause of 10 frames between them when there
+ *      are five or more, and plays sound 382 from the side of their middle.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D4D36 ff7 StartPhoenixDownEffect */
+void StartPhoenixDownEffect(int targets, int actor)
 {
-    S_005D4E10_m4 *local_4i;
-
-    local_4i = (S_005D4E10_m4 *)(func_005BEBC0((int)func_005D439F) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f12 = arg0;
-    local_4i->f14 = 0;
-    local_4i->f0D = 0;
-    local_4i->f0E = 0x7a07;
-    local_4i->f16 = 58;
+    ForEachTarget(targets, actor, CountTargets(targets) < 5 ? 0 : 10, (int)StartPhoenixDownSparkles);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 382);
 }
 
-/* @draft 0x005D4E60 ff7 func_005D4E60 */
-void func_005D4E60(int arg0, int arg1)
+/* WHAT IT DOES: Starts the sparkles of a Phoenix Down on one target.
+ * HOW: Makes a task and gives it the row and the palette of the picture. The routine that
+ *      throws the sparkles is shared by the healing effects.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D4D88 ff7 StartPhoenixDownSparkles */
+void StartPhoenixDownSparkles(s16 target)
 {
-    func_005BFCAE(arg0, arg1, func_005BFDEF(arg0) < 5 ? 0 : 10, (int)func_005D4EAF);
-    func_005BFF63(32, func_005C00A2(arg0), 7);
+    ShownEffectTask *task;
+
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ThrowHealSparkles)];
+    task->valueB = target;
+    task->valueC = 0;
+    task->textureRow = 32;
+    task->stepY = 0x78c7;
+    task->stepC = 58;
 }
 
-/* @draft 0x005D4EAF ff7 func_005D4EAF */
-void func_005D4EAF(s16 arg0)
+/* WHAT IT DOES: Starts a sparkle effect that belongs to an enemy's attack; which one is not
+ *      known.
+ * HOW: Starts the sparkles on every target at once, and plays sound 358 from the side of their
+ *      middle.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D4DD8 ff7 StartEnemySparkleEffect */
+void StartEnemySparkleEffect(int targets, int actor)
 {
-    S_005D4EAF_m4 *local_4i;
+    ForEachTarget(targets, actor, 0, (int)StartEnemySparkles);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 358);
+}
 
-    local_4i = (S_005D4EAF_m4 *)(func_005BEBC0((int)func_005D439F) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f12 = arg0;
-    local_4i->f14 = 0;
-    local_4i->f0D = 32;
-    local_4i->f0E = 0x7847;
-    local_4i->f16 = 58;
+/* WHAT IT DOES: Starts the sparkles of an enemy's attack on one target.
+ * HOW: Makes a task and gives it the row and the palette of the picture. The routine that
+ *      throws the sparkles is shared by the healing effects.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D4E10 ff7 StartEnemySparkles */
+void StartEnemySparkles(s16 target)
+{
+    ShownEffectTask *task;
+
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ThrowHealSparkles)];
+    task->valueB = target;
+    task->valueC = 0;
+    task->textureRow = 0;
+    task->stepY = 0x7a07;
+    task->stepC = 58;
+}
+
+/* WHAT IT DOES: Starts the effect of a Hi-Potion.
+ * HOW: Starts the sparkles on every target, with a pause of 10 frames between them when there
+ *      are five or more, and plays sound 7 from the side of their middle.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D4E60 ff7 StartHiPotionEffect */
+void StartHiPotionEffect(int targets, int actor)
+{
+    ForEachTarget(targets, actor, CountTargets(targets) < 5 ? 0 : 10, (int)StartHiPotionSparkles);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 7);
+}
+
+/* WHAT IT DOES: Starts the sparkles of a Hi-Potion on one target.
+ * HOW: Makes a task and gives it the row and the palette of the picture. The routine that
+ *      throws the sparkles is shared by the healing effects.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D4EAF ff7 StartHiPotionSparkles */
+void StartHiPotionSparkles(s16 target)
+{
+    ShownEffectTask *task;
+
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ThrowHealSparkles)];
+    task->valueB = target;
+    task->valueC = 0;
+    task->textureRow = 32;
+    task->stepY = 0x7847;
+    task->stepC = 58;
 }

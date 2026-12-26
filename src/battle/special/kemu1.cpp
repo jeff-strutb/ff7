@@ -1,91 +1,118 @@
 #include "game.h"
 
-/* @draft 0x005AFEE0 ff7 func_005AFEE0 */
-void func_005AFEE0(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KEMU1,
+ *      smoke, unless they are there already.
+ * HOW: Asks for the one file of the folder SPECIAL/KEMU1 with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x005AFEE0 ff7 LoadKemu1Drawings */
+void LoadKemu1Drawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BCE044) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_008E9688;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/KEMU1", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BCE044, local_18e);
+    if (battleResources && !kemu1Set) {
+        fileCount = 1;
+        drawings = kemu1Files;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/KEMU1", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&kemu1Set, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005AFF70 ff7 func_005AFF70 */
-void func_005AFF70(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that sends a trail of smoke to its
+ *      target. The game's name for its files is KEMU1, smoke.
+ * HOW: Loads the drawing, starts the effect on each target with 4 frames between them and plays
+ *      sound 49 from the side of the attacker.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005AFF70 ff7 StartKemu1Effect */
+void StartKemu1Effect(int targets, int attacker)
 {
-    func_005AFEE0();
-    func_005BFCAE(arg0, arg1, 4, (int)func_005AFFB6);
-    func_005BFF63(32, func_005C0035((P_009E5084 *)(arg1 * 0x1aec + (int)&D_00BD2828[0].f166)), 49);
+    LoadKemu1Drawings();
+    ForEachTarget(targets, attacker, 4, (int)StartKemu1OnTarget);
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)(attacker * 0x1aec + (int)&battleActorStates[0].x)), 49);
 }
 
-/* @draft 0x005AFFB6 ff7 func_005AFFB6 */
-void func_005AFFB6(int arg0, int arg1)
+/* WHAT IT DOES: Starts the trail of smoke of the Kemu1 attack for one target.
+ * HOW: The task gets the place of the attacker's ninth attach part, a sixteenth of the way to
+ *      the middle of the target and the number of the target.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005AFFB6 ff7 StartKemu1OnTarget */
+void StartKemu1OnTarget(int target, int attacker)
 {
-    S_005AFFB6_mC *local_Cb;
-    s16 local_8[2];
-    s16 local_4i;
+    MovingEffectTask *started;
+    s16 aim[2];
+    s16 placeZ;
 
-    local_Cb = (S_005AFFB6_mC *)(func_005BEBC0((int)func_005B0082) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_Cb + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8);
-    local_Cb->f0C = (local_8[0] - local_Cb->f04) / 16;
-    local_Cb->f0E = (local_8[1] - local_Cb->f06) / 16;
-    local_Cb->f10 = (local_4i - local_Cb->f08) / 16;
-    local_Cb->f16 = arg0;
+    started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKemu1)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)started + 4));
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)aim);
+    started->stepX = (aim[0] - started->x) / 16;
+    started->stepY = (aim[1] - started->y) / 16;
+    started->stepZ = (placeZ - started->z) / 16;
+    started->stepC = target;
 }
 
-/* @draft 0x005B0082 ff7 func_005B0082 */
-void func_005B0082(void)
+/* WHAT IT DOES: Moves the head of the smoke of the Kemu1 attack to the target and hits it.
+ * HOW: Each frame moves on and leaves a puff behind. After 16 frames the target gets mark 50
+ *      and is hit, and the task ends. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B0082 ff7 RunKemu1 */
+void RunKemu1(void)
 {
-    S_005B0082_mC *local_Cb;
-    int unused_8g;
-    S_005B0082_m4 *local_4i;
+    ShownEffectTask *started;
+    int unused;
+    MovingEffectTask *head;
 
-    local_4i = (S_005B0082_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    head = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_4i->f04 += local_4i->f0C;
-    local_4i->f06 += local_4i->f0E;
-    local_4i->f08 += local_4i->f10;
-    local_Cb = (S_005B0082_mC *)(func_005BEBC0((int)func_005B016D) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)((char *)local_4i + 4);
-    local_Cb->f14 = 0x2000;
-    local_4i->f02++;
-    if (local_4i->f02 >= 16) {
-        func_00438BA6(local_4i->f16, 50);
-        func_005C00C8(local_4i->f16);
-        local_4i->f00 = 0xffff;
+    head->x += head->stepX;
+    head->y += head->stepY;
+    head->z += head->stepZ;
+    started = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawKemu1Puff)];
+    *(Block8 *)((char *)started + 4) = *(Block8 *)((char *)head + 4);
+    started->valueC = 0x2000;
+    head->frame++;
+    if (head->frame >= 16) {
+        StartHitMark(head->stepC, 50);
+        ShowTargetHit(head->stepC);
+        head->state = 0xffff;
     }
 }
 
-/* @draft 0x005B016D ff7 func_005B016D */
-void func_005B016D(void)
+/* WHAT IT DOES: Draws one puff of smoke of the Kemu1 attack.
+ * HOW: The picture faces the camera at twice its size, shows one frame after the other and ends
+ *      after the last. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B016D ff7 DrawKemu1Puff */
+void DrawKemu1Puff(void)
 {
-    S_005B016D_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_005B016D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E96A0 = func_00688985(0, D_00BCE044);
-    D_008E96A4 = func_00688945(0, D_00BCE044);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, 0);
-    D_008E96AC = local_4i->f02;
-    D_00BCE040 = func_005D1F6B((S_005D1F6B_8 *)&D_008E96A0, D_00BD27D8 + 112, 12, D_00BCE040);
-    if (!D_00DB2454 && D_008E96A0) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_008E96A0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    kemu1PuffSprite = GetSecondOfSet(0, kemu1Set);
+    kemu1PuffTexture = GetSpriteOfSet(0, kemu1Set);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, 0);
+    kemu1PuffFrame = task->frame;
+    kemu1PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kemu1PuffSprite, battleOrderingTable + 112, 12, kemu1PacketPointer);
+    if (!battlePaused && kemu1PuffSprite) {
+        task->frame++;
+        if (task->frame >= kemu1PuffSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }

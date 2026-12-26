@@ -7,108 +7,118 @@ struct Tracks {
     u8 length[1];
 };
 
-/* WHAT IT DOES: Finds the tables of the ten lines beside the road and puts the lines at their start.
- * HOW: The first eleven words are blocks 4 to 14 of the game file, or 18 to 28 when D_00D76FDC is set. The
- *      first of them says how many sequences there are; their starts are read two bytes at a time.
+/* WHAT IT DOES: Finds the tables of the ten lines beside the road and puts the lines at their
+ *      start.
+ * HOW: The first eleven words are blocks 4 to 14 of the game file, or 18 to 28 in the minigame.
+ *      The first of them says how many sequences there are; their starts are read two bytes at
+ *      a time.
  * Entry: this = the lines
  * Exit: every line is ready to read its first entry */
-/* @implements 0x0065D6F0 ff7 Object::func_0065D6F0 */
-void Object::func_0065D6F0(void)
+/* @implements 0x0065D6F0 ff7 Object::StartHighwayLines */
+void Object::StartHighwayLines(void)
 {
-    int local_10l;
-    int local_Cl;
-    int local_8i;
-    int local_4i;
+    int block;
+    int sequence;
+    int place;
+    int line;
 
-    if (!D_00D76FDC) {
-        ((S_0065D6F0_m94 *)this)->f2C = (u8 *)Block_00D76F64(4);
-        ((S_0065D6F0_m94 *)this)->f00 = Block_00D76F64(5);
-        ((S_0065D6F0_m94 *)this)->f04 = Block_00D76F64(6);
-        ((S_0065D6F0_m94 *)this)->f08 = Block_00D76F64(7);
-        ((S_0065D6F0_m94 *)this)->f0C = Block_00D76F64(8);
-        ((S_0065D6F0_m94 *)this)->f10 = Block_00D76F64(9);
-        ((S_0065D6F0_m94 *)this)->f14 = Block_00D76F64(10);
-        ((S_0065D6F0_m94 *)this)->f18 = Block_00D76F64(11);
-        ((S_0065D6F0_m94 *)this)->f1C = Block_00D76F64(12);
-        ((S_0065D6F0_m94 *)this)->f20 = Block_00D76F64(13);
-        ((S_0065D6F0_m94 *)this)->f24 = Block_00D76F64(14);
+    if (!isHighwayMinigame) {
+        ((HighwayLines *)this)->sequences = (u8 *)HighwayBlock(4);
+        ((HighwayLines *)this)->firstLine = HighwayBlock(5);
+        ((HighwayLines *)this)->secondLine = HighwayBlock(6);
+        ((HighwayLines *)this)->thirdLine = HighwayBlock(7);
+        ((HighwayLines *)this)->fourthLine = HighwayBlock(8);
+        ((HighwayLines *)this)->fifthLine = HighwayBlock(9);
+        ((HighwayLines *)this)->sixthLine = HighwayBlock(10);
+        ((HighwayLines *)this)->seventhLine = HighwayBlock(11);
+        ((HighwayLines *)this)->eighthLine = HighwayBlock(12);
+        ((HighwayLines *)this)->ninthLine = HighwayBlock(13);
+        ((HighwayLines *)this)->tenthLine = HighwayBlock(14);
     } else {
-        ((S_0065D6F0_m94 *)this)->f2C = (u8 *)Block_00D76F64(18);
-        ((S_0065D6F0_m94 *)this)->f00 = Block_00D76F64(19);
-        ((S_0065D6F0_m94 *)this)->f04 = Block_00D76F64(20);
-        ((S_0065D6F0_m94 *)this)->f08 = Block_00D76F64(21);
-        ((S_0065D6F0_m94 *)this)->f0C = Block_00D76F64(22);
-        ((S_0065D6F0_m94 *)this)->f10 = ((Object *)&D_00D76F58)->func_0065DFF0(23);
-        ((S_0065D6F0_m94 *)this)->f14 = ((Object *)&D_00D76F58)->func_0065DFF0(24);
-        ((S_0065D6F0_m94 *)this)->f18 = ((Object *)&D_00D76F58)->func_0065DFF0(25);
-        ((S_0065D6F0_m94 *)this)->f1C = ((Object *)&D_00D76F58)->func_0065DFF0(26);
-        ((S_0065D6F0_m94 *)this)->f20 = ((Object *)&D_00D76F58)->func_0065DFF0(27);
-        ((S_0065D6F0_m94 *)this)->f24 = ((Object *)&D_00D76F58)->func_0065DFF0(28);
+        ((HighwayLines *)this)->sequences = (u8 *)HighwayBlock(18);
+        ((HighwayLines *)this)->firstLine = HighwayBlock(19);
+        ((HighwayLines *)this)->secondLine = HighwayBlock(20);
+        ((HighwayLines *)this)->thirdLine = HighwayBlock(21);
+        ((HighwayLines *)this)->fourthLine = HighwayBlock(22);
+        ((HighwayLines *)this)->fifthLine = ((Object *)&highwayData)->FindHighwayBlock(23);
+        ((HighwayLines *)this)->sixthLine = ((Object *)&highwayData)->FindHighwayBlock(24);
+        ((HighwayLines *)this)->seventhLine = ((Object *)&highwayData)->FindHighwayBlock(25);
+        ((HighwayLines *)this)->eighthLine = ((Object *)&highwayData)->FindHighwayBlock(26);
+        ((HighwayLines *)this)->ninthLine = ((Object *)&highwayData)->FindHighwayBlock(27);
+        ((HighwayLines *)this)->tenthLine = ((Object *)&highwayData)->FindHighwayBlock(28);
     }
-    ((S_0065D6F0_m94 *)this)->f434 = *((S_0065D6F0_m94 *)this)->f2C;
-    local_8i = ((S_0065D6F0_m94 *)this)->f434 + 1;
-    for (local_Cl = 0; local_Cl < ((S_0065D6F0_m94 *)this)->f434; local_Cl++) {
-        local_10l = ((Object *)&D_00D76F58)->func_0065DFF0(D_00D76FDC ? 18 : 4);
-        *(int *)((char *)this + local_Cl * 4 + 52) = local_10l + ((S_0065D6F0_m94 *)this)->f2C[local_8i] + ((S_0065D6F0_m94 *)this)->f2C[local_8i + 1] * 256;
-        local_8i += 2;
+    ((HighwayLines *)this)->sequenceCount = *((HighwayLines *)this)->sequences;
+    place = ((HighwayLines *)this)->sequenceCount + 1;
+    for (sequence = 0; sequence < ((HighwayLines *)this)->sequenceCount; sequence++) {
+        block = ((Object *)&highwayData)->FindHighwayBlock(isHighwayMinigame ? 18 : 4);
+        *(int *)((char *)this + sequence * 4 + 52) = block + ((HighwayLines *)this)->sequences[place] + ((HighwayLines *)this)->sequences[place + 1] * 256;
+        place += 2;
     }
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        *(s16 *)((char *)this + local_4i * 2 + 0x440) = 0;
-        *(u8 *)((char *)this + local_4i + 0x435) = 1;
+    for (line = 0; line < 10; line++) {
+        *(s16 *)((char *)this + line * 2 + 0x440) = 0;
+        *(u8 *)((char *)this + line + 0x435) = 1;
     }
 }
 
-/* @draft 0x0065DC9C ff7 Object::func_0065DC9C */
-u8 Object::func_0065DC9C(u8 arg0, u8 arg1, u8 *arg2, u8 *arg3, int arg4)
+/* WHAT IT DOES: Reads one step of a sequence of objects.
+ * HOW: Each step has 3 bytes; the first is the object, the second is handed out as well, the
+ *      third is skipped.
+ * Entry: the number of the sequence; the step; the places for the two bytes; a place that is
+ *        not used.
+ * Exit: returns 0; both bytes are set. */
+/* @implements 0x0065DC9C ff7 Object::ReadHighwaySequence */
+u8 Object::ReadHighwaySequence(u8 sequenceNumber, u8 stepNumber, u8 *modelResult, u8 *secondResult, int unusedResult)
 {
-    u8 *local_4i;
+    u8 *stepBytes;
 
-    local_4i = (u8 *)(((int *)this)[arg0 + 13] + arg1 * 3);
-    *arg2 = *local_4i;
-    local_4i++;
-    *arg3 = *local_4i;
-    local_4i++;
+    stepBytes = (u8 *)(((int *)this)[sequenceNumber + 13] + stepNumber * 3);
+    *modelResult = *stepBytes;
+    stepBytes++;
+    *secondResult = *stepBytes;
+    stepBytes++;
     return 0;
 }
 
 /* WHAT IT DOES: Goes one step on in one of the lines beside the road.
- * HOW: When the line is ready for it the next entry of 12 bytes is read. The step inside the sequence goes
- *      up by one, and after the last step the number of repeats goes down by one; at none left the line becomes
- *      ready again.
- * Entry: this = the lines; arg0 = the line; arg1 to arg5 = where the results go
- * Exit: arg1 = the object to put down, 0 for none; arg2 to arg5 = the values of the entry */
-/* @implements 0x0065DCF3 ff7 Object::func_0065DCF3 */
-void Object::func_0065DCF3(u8 arg0, u8 *arg1, s16 *arg2, s16 *arg3, s16 *arg4, s16 *arg5)
+ * HOW: When the line is ready for it the next entry of 12 bytes is read. The step inside the
+ *      sequence goes up by one, and after the last step the number of repeats goes down by one;
+ *      at none left the line becomes ready again.
+ * Entry: this = the lines; lineNumber = the line; modelResult to turnResult = where the results
+ *        go
+ * Exit: modelResult = the object to put down, 0 for none; sideResult to turnResult = the values
+ *        of the entry: the place to the side, the height, the flags and the turn */
+/* @implements 0x0065DCF3 ff7 Object::NextHighwayLineObject */
+void Object::NextHighwayLineObject(u8 lineNumber, u8 *modelResult, s16 *sideResult, s16 *heightResult, s16 *flagsResult, s16 *turnResult)
 {
-    int local_Cb;
-    int local_8;
-    u8 local_4i;
+    int unusedResult;
+    int secondByte;
+    u8 model;
 
-    if (*(u8 *)((char *)this + arg0 + 0x435)) {
-        ((S_0065DCF3_m10 *)this)->f28 = (S_0065DCF3_m10_28 *)(*(int *)((char *)this + arg0 * 4) + *(s16 *)((char *)this + arg0 * 2 + 0x440) * 12);
-        (*(s16 *)((char *)this + arg0 * 2 + 0x440))++;
-        *(s16 *)((char *)this + arg0 * 2 + 0x454) = ((S_0065DCF3_m10 *)this)->f28->f00;
-        *(s16 *)((char *)this + arg0 * 2 + 0x468) = ((S_0065DCF3_m10 *)this)->f28->f02;
-        *(s16 *)((char *)this + arg0 * 2 + 0x47c) = ((S_0065DCF3_m10 *)this)->f28->f04;
-        *(s16 *)((char *)this + arg0 * 2 + 0x490) = ((S_0065DCF3_m10 *)this)->f28->f06;
-        *(s16 *)((char *)this + arg0 * 2 + 0x4a4) = ((S_0065DCF3_m10 *)this)->f28->f08;
-        *(s16 *)((char *)this + arg0 * 2 + 0x4b8) = ((S_0065DCF3_m10 *)this)->f28->f0A;
-        *(u8 *)((char *)this + arg0 + 0x4d6) = ((Tracks *)((S_0065DCF3_m10 *)this)->f2C)->length[((S_0065DCF3_m10 *)this)->f28->f00];
-        *(u8 *)((char *)this + arg0 + 0x4cc) = 0;
-        *(u8 *)((char *)this + arg0 + 0x435) = 0;
+    if (*(u8 *)((char *)this + lineNumber + 0x435)) {
+        ((HighwayLineWork *)this)->entry = (HighwayLineEntry *)(*(int *)((char *)this + lineNumber * 4) + *(s16 *)((char *)this + lineNumber * 2 + 0x440) * 12);
+        (*(s16 *)((char *)this + lineNumber * 2 + 0x440))++;
+        *(s16 *)((char *)this + lineNumber * 2 + 0x454) = ((HighwayLineWork *)this)->entry->sequenceNumber;
+        *(s16 *)((char *)this + lineNumber * 2 + 0x468) = ((HighwayLineWork *)this)->entry->repeats;
+        *(s16 *)((char *)this + lineNumber * 2 + 0x47c) = ((HighwayLineWork *)this)->entry->sideways;
+        *(s16 *)((char *)this + lineNumber * 2 + 0x490) = ((HighwayLineWork *)this)->entry->height;
+        *(s16 *)((char *)this + lineNumber * 2 + 0x4a4) = ((HighwayLineWork *)this)->entry->flags;
+        *(s16 *)((char *)this + lineNumber * 2 + 0x4b8) = ((HighwayLineWork *)this)->entry->turn;
+        *(u8 *)((char *)this + lineNumber + 0x4d6) = ((Tracks *)((HighwayLineWork *)this)->sequences)->length[((HighwayLineWork *)this)->entry->sequenceNumber];
+        *(u8 *)((char *)this + lineNumber + 0x4cc) = 0;
+        *(u8 *)((char *)this + lineNumber + 0x435) = 0;
     }
-    this->func_0065DC9C(*(u8 *)((char *)this + arg0 * 2 + 0x454), *(u8 *)((char *)this + arg0 + 0x4cc), (u8 *)(int)&local_4i, (u8 *)(int)&local_8, (int)&local_Cb);
-    (*(u8 *)((char *)this + arg0 + 0x4cc))++;
-    if (*(u8 *)((char *)this + arg0 + 0x4cc) == *(u8 *)((char *)this + arg0 + 0x4d6)) {
-        *(u8 *)((char *)this + arg0 + 0x4cc) = 0;
-        (*(s16 *)((char *)this + arg0 * 2 + 0x468))--;
-        if (!*(s16 *)((char *)this + arg0 * 2 + 0x468)) {
-            *(u8 *)((char *)this + arg0 + 0x435) = 1;
+    this->ReadHighwaySequence(*(u8 *)((char *)this + lineNumber * 2 + 0x454), *(u8 *)((char *)this + lineNumber + 0x4cc), &model, (u8 *)&secondByte, (int)&unusedResult);
+    (*(u8 *)((char *)this + lineNumber + 0x4cc))++;
+    if (*(u8 *)((char *)this + lineNumber + 0x4cc) == *(u8 *)((char *)this + lineNumber + 0x4d6)) {
+        *(u8 *)((char *)this + lineNumber + 0x4cc) = 0;
+        (*(s16 *)((char *)this + lineNumber * 2 + 0x468))--;
+        if (!*(s16 *)((char *)this + lineNumber * 2 + 0x468)) {
+            *(u8 *)((char *)this + lineNumber + 0x435) = 1;
         }
     }
-    *arg1 = local_4i;
-    *arg2 = *(s16 *)((char *)this + arg0 * 2 + 0x47c);
-    *arg3 = *(s16 *)((char *)this + arg0 * 2 + 0x490);
-    *arg4 = *(s16 *)((char *)this + arg0 * 2 + 0x4a4);
-    *arg5 = *(s16 *)((char *)this + arg0 * 2 + 0x4b8);
+    *modelResult = model;
+    *sideResult = *(s16 *)((char *)this + lineNumber * 2 + 0x47c);
+    *heightResult = *(s16 *)((char *)this + lineNumber * 2 + 0x490);
+    *flagsResult = *(s16 *)((char *)this + lineNumber * 2 + 0x4a4);
+    *turnResult = *(s16 *)((char *)this + lineNumber * 2 + 0x4b8);
 }

@@ -1,891 +1,987 @@
 #include "game.h"
 
-/* @draft 0x00561B00 ff7 func_00561B00 */
-void func_00561B00(void)
+/* WHAT IT DOES: Loads the sprite for the spell Death.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the one sprite of the folder magic/deth, smoke, with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x00561B00 ff7 LoadDeathEffect */
+void LoadDeathEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B665D0) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_0089EAF8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("magic/deth", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B665D0, local_18e);
+    if (battleResources && !deathSet) {
+        myDrawingCount = 1;
+        drawings = deathFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("magic/deth", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&deathSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00561B90 ff7 func_00561B90 */
-int func_00561B90(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Death.
+ * HOW: Loads the sprite if needed and starts the effect.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: always 0. */
+/* @implements 0x00561B90 ff7 StartDeathEffect */
+int StartDeathEffect(int targets, int user)
 {
-    func_00561B00();
-    func_00561BAC(arg0, arg1);
+    LoadDeathEffect();
+    StartDeathOnTargets(targets, user);
     return 0;
 }
 
-/* @draft 0x00561BAC ff7 func_00561BAC */
-void func_00561BAC(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of the effect of Death.
+ * HOW: Starts the task that gives the effects their packet buffer and the task that sets the
+ *      stage, and keeps targets and caster. The ring of smoke puffs begins at 0.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing; targets and caster are kept. */
+/* @implements 0x00561BAC ff7 StartDeathOnTargets */
+void StartDeathOnTargets(int targets, int user)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_00561BF7);
-    D_00B65B20 = arg0;
-    D_00B66328 = arg1;
-    D_00B65698 = 0;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)PlaceDeathReaper);
+    deathEffectTargets = targets;
+    deathEffectUser = user;
+    deathNextPuff = 0;
 }
 
-/* @draft 0x00561BF7 ff7 func_00561BF7 */
-void func_00561BF7(void)
+/* WHAT IT DOES: Works out where the reaper of Death rises and which way it looks, and starts
+ *      the smoke there.
+ * HOW: With one target, and when the attack is no limit break, the place is on the axis of the
+ *      target, its body radius plus 224 away. Otherwise it is on the line between the caster
+ *      and the middle of the targets, the caster's radius plus 448 away; the direction is
+ *      measured with an angle from the z axis. Both lengths are held to 1900. The place is
+ *      moved 300 down and never lies below the ground. The task that does this lives for one
+ *      frame only.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the place of the reaper is kept, and one task goes on with 0 for one target or
+ *        1 for all. */
+/* @implements 0x00561BF7 ff7 PlaceDeathReaper */
+void PlaceDeathReaper(void)
 {
-    int local_54j[8];
-    S_00561BF7_m34 *local_34h;
-    s16 local_30i[2];
-    s16 local_2Ci;
-    int local_28;
-    int local_24e;
-    int local_20b;
-    int local_1Cf;
-    s16 local_18a[2];
-    s16 local_14n;
-    int local_10o;
-    int local_Ck;
-    int unused_8l[2];
+    int matrix[8];
+    MovingEffectTask *effect;
+    s16 offset[2];
+    s16 thisOffsetZ;
+    int onlyTarget;
+    int targetCount;
+    int actorNow;
+    int distance;
+    s16 turn[2];
+    s16 thisAngleZ;
+    int thisTurnAxis;
+    int turnSide;
+    int unusedKept[2];
 
-    local_20b = 0;
-    for (local_24e = 0; local_20b < 10; local_20b++) {
-        if (D_00B65B20 & 1 << local_20b) {
-            local_24e++;
-            if (local_24e == 1) {
-                local_28 = local_20b;
+    actorNow = 0;
+    for (targetCount = 0; actorNow < 10; actorNow++) {
+        if (deathEffectTargets & 1 << actorNow) {
+            targetCount++;
+            if (targetCount == 1) {
+                onlyTarget = actorNow;
             }
         }
     }
-    local_34h = (S_00561BF7_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_34h->f00 = 0xffff;
-    if (local_24e == 1 && D_00BD2828[D_00B66328].f23 != 20) {
-        local_34h = (S_00561BF7_m34 *)(func_005BEBC0((int)func_00561F1F) * 32 + (int)&D_00BECDC8[0].f00);
-        func_005D2D70(local_28, D_00BD2828[local_28].f35, (P_00BADF18 *)((int)local_34h + 4));
-        local_1Cf = D_00BD2828[local_28].f12 + 224;
-        if (local_1Cf > 0x76c) {
-            local_1Cf = 0x76c;
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    effect->state = 0xffff;
+    if (targetCount == 1 && battleActorStates[deathEffectUser].actionKind != 20) {
+        effect = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunDeathSmoke)];
+        GetActorBonePosition(onlyTarget, battleActorStates[onlyTarget].attachPart10, (PointWork *)((int)effect + 4));
+        distance = battleActorStates[onlyTarget].bodyRadius + 224;
+        if (distance > 0x76c) {
+            distance = 0x76c;
         }
-        local_34h->f0C = D_00BD2828[local_28].f160;
-        local_34h->f10 = local_1Cf;
-        local_34h->f12 = 0;
-        local_34h->f18 = 0;
+        effect->stepX = battleActorStates[onlyTarget].turnY;
+        effect->stepZ = distance;
+        effect->valueB = 0;
+        effect->valueD = 0;
     } else {
-        local_34h = (S_00561BF7_m34 *)(func_005BEBC0((int)func_00561F1F) * 32 + (int)&D_00BECDC8[0].f00);
-        func_005D2D70(D_00B66328, D_00BD2828[D_00B66328].f35, (P_00BADF18 *)((int)local_34h + 4));
-        local_1Cf = D_00BD2828[D_00B66328].f12 + 448;
-        if (local_1Cf > 0x76c) {
-            local_1Cf = 0x76c;
+        effect = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunDeathSmoke)];
+        GetActorBonePosition(deathEffectUser, battleActorStates[deathEffectUser].attachPart10, (PointWork *)((int)effect + 4));
+        distance = battleActorStates[deathEffectUser].bodyRadius + 448;
+        if (distance > 0x76c) {
+            distance = 0x76c;
         }
-        local_34h->f10 = local_1Cf;
-        local_34h->f12 = 0;
-        local_34h->f18 = 1;
-        func_005BFE39(D_00B65B20, (S_005BFE39_C *)&D_00B665C8);
-        D_00B65688 = D_00B665C8 - local_34h->f04;
-        D_00B6568C = 0;
-        D_00B65690 = D_00B665CC - local_34h->f08;
-        func_00663370((P_00A21A58 *)&D_00B65688, (P_00A21A58 *)&D_00B65688);
-        local_34h->f0C = func_005D31B0((P_00A97BB4 *)D_0089EB18, (P_00A97BB4 *)&D_00B65688, (P_00A21A58 *)(int)&local_10o);
-        if (local_Ck < 0) {
-            local_34h->f0C = -local_34h->f0C;
+        effect->stepZ = distance;
+        effect->valueB = 0;
+        effect->valueD = 1;
+        GetTargetsCentre(deathEffectTargets, (PointWork *)&deathTargetsX);
+        deathDirectionX = deathTargetsX - effect->x;
+        deathDirectionY = 0;
+        deathDirectionZ = deathTargetsZ - effect->z;
+        PsxVectorNormal((EffectScratchWork *)&deathDirectionX, (EffectScratchWork *)&deathDirectionX);
+        effect->stepX = AngleBetweenVectors((ScaleWork *)deathForwardAxis, (ScaleWork *)&deathDirectionX, (EffectScratchWork *)&thisTurnAxis);
+        if (turnSide < 0) {
+            effect->stepX = -effect->stepX;
         }
     }
-    local_18a[0] = 0;
-    local_18a[1] = local_34h->f0C;
-    local_14n = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_18a, (S_00663133_8 *)(int)local_54j);
-    local_30i[0] = 0;
-    local_30i[1] = 0;
-    local_2Ci = -local_1Cf;
-    func_006617FF((S_005D2B8F_C *)(int)local_54j, (P_009E5084 *)(int)local_30i, (P_00BADF18 *)(int)local_30i);
-    local_34h->f04 += local_30i[0];
-    local_34h->f06 += local_30i[1] + 300;
-    local_34h->f08 += local_2Ci;
-    if (local_34h->f06 > 0) {
-        local_34h->f06 = 0;
+    turn[0] = 0;
+    turn[1] = effect->stepX;
+    thisAngleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)matrix);
+    offset[0] = 0;
+    offset[1] = 0;
+    thisOffsetZ = -distance;
+    PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)offset, (PointWork *)offset);
+    effect->x += offset[0];
+    effect->y += offset[1] + 300;
+    effect->z += thisOffsetZ;
+    if (effect->y > 0) {
+        effect->y = 0;
     }
-    *(Block8 *)&D_00B665C0 = *(Block8 *)((char *)local_34h + 4);
-    func_005BFF63(40, func_005C0035((P_009E5084 *)((int)local_34h + 4)), 421);
+    *(Block8 *)&deathReaperX = *(Block8 *)((char *)effect + 4);
+    PlayEffectSound(40, GetSoundPan((EffectScratchVector *)((int)effect + 4)), 421);
 }
 
-/* @draft 0x00561F1F ff7 func_00561F1F */
-void func_00561F1F(void)
-{
-    S_00561F1F_m1C *local_1Ck;
-    S_00561F1F_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    s16 local_4i;
-
-    if (D_00DB2454) {
-    } else {
-        local_1Ck = (S_00561F1F_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_1Ck->f02 == 30) {
-            if (local_1Ck->f18) {
-                local_18f = (S_00561F1F_m18 *)(func_005BEBC0((int)func_00562BD0) * 32 + (int)&D_00BECDC8[0].f00);
-            } else {
-                local_18f = (S_00561F1F_m18 *)(func_005BEBC0((int)func_00562415) * 32 + (int)&D_00BECDC8[0].f00);
-            }
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-            local_18f->f0C = local_1Ck->f0C;
-        }
-        if (local_1Ck->f02 >= 1 && local_1Ck->f02 <= 16) {
-            local_10c = D_00B65698;
-            local_18f = (S_00561F1F_m18 *)(func_005BEBC0((int)func_00564101) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18f->f18 = local_10c;
-            local_8g = 0x12aa;
-            for (local_Ch = 0; local_Ch < 4; local_Ch++) {
-                local_14d = rand() % 0x1000 + 0x800;
-                D_00B656A0[local_10c].f00 = local_1Ck->f04 + rand() % 0x708 + (-900);
-                D_00B656A0[local_10c].f02 = local_1Ck->f06 - 0xa5a;
-                D_00B656A0[local_10c].f04 = local_1Ck->f08 + rand() % 0x708 + (-900);
-                D_00B656A0[local_10c].f06 = local_8g * local_14d >> 12;
-                local_10c++;
-                if (local_10c >= 144) {
-                    local_10c = 0;
-                }
-            }
-            D_00B65698 = local_10c;
-        }
-        if (local_1Ck->f02 >= 6 && local_1Ck->f02 <= 26) {
-            local_8g = 0x12aa;
-            for (local_Ch = 0; local_Ch < 5; local_Ch++) {
-                local_14d = rand() % 0x800 + 0x700;
-                local_18f = (S_00561F1F_m18 *)(func_005BEBC0((int)func_00563F2D) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18f->f06 -= 0x9f6;
-                local_18f->f0C = (D_00B65698 + local_Ch & 0xfff) * 64;
-                local_18f->f0E = rand() % 28 + 32;
-                local_18f->f10 = local_8g * local_14d >> 12;
-                local_18f->f12 = rand() % 30 + 28;
-                local_18f->f14 = rand() % 60 + 220;
-                local_18f->f16 = rand() % 15 + 20;
-            }
-        }
-        if (local_1Ck->f02 >= 21 && local_1Ck->f02 <= 95) {
-            local_10c = D_00B65698;
-            local_18f = (S_00561F1F_m18 *)(func_005BEBC0((int)func_00563D35) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18f->f18 = local_10c;
-            local_8g = 0x12aa;
-            local_1Ck->f12++;
-            if (local_1Ck->f12 >= 5) {
-                local_1Ck->f12 = 5;
-            }
-            for (local_Ch = 0; local_Ch < local_1Ck->f12; local_Ch++) {
-                local_14d = rand() % 0xc00 + 0x700;
-                D_00B656A0[local_10c].f00 = local_1Ck->f04 + rand() % 0x44c + (-550);
-                D_00B656A0[local_10c].f02 = local_1Ck->f06;
-                D_00B656A0[local_10c].f04 = local_1Ck->f08 + rand() % 0x44c + (-550);
-                D_00B656A0[local_10c].f06 = local_8g * local_14d >> 12;
-                local_10c++;
-                if (local_10c >= 144) {
-                    local_10c = 0;
-                }
-            }
-            D_00B65698 = local_10c;
-        }
-        if (local_1Ck->f02 < 10) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            local_4i = local_1Ck->f02 * 204;
-        } else if (local_1Ck->f02 >= 95) {
-            local_4i = 0x800 - (local_1Ck->f02 - 95) * 256;
-            if (local_4i < 0) {
-                local_4i = 0;
-            }
-        } else {
-            local_4i = 0x800;
-        }
-        if (local_1Ck->f02 >= 103) {
-            local_4i = 0;
-            local_1Ck->f00 = 0xffff;
-        }
-        D_00BF757C = local_4i;
-        local_1Ck->f02++;
-    }
-}
-
-/* @draft 0x00562415 ff7 func_00562415 */
-void func_00562415(void)
-{
-    int unused_40[8];
-    S_00562415_m20 *local_20f;
-    int unused_1Cc[2];
-    int local_14c;
-    int local_10a;
-    int unused_Cb[2];
-    S_004FAA1C_m14 *local_4i;
-
-    local_20f = (S_00562415_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_20f->f02 == 1) {
-        local_4i = func_005BFA10(1);
-        *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_20f + 4);
-        local_4i->f10 = local_20f->f0C + 0x800 & 0xfff;
-        func_005BFF63(41, func_005C0035((P_009E5084 *)((int)local_20f + 4)), 420);
-    } else if (local_20f->f02 == 55) {
-        func_005BFA10(2);
-    }
-    if (local_20f->f02 > 23 && local_20f->f02 < 40) {
-        if (local_20f->f02 < 31) {
-            func_00562624(1);
-        } else {
-            func_00562624(0);
-        }
-    } else if (local_20f->f02 == 1) {
-        D_00B663B0 = 0;
-        D_00B663B8 = 0;
-        D_00B663B4 = 0;
-        for (local_10a = 0; local_10a < 16; local_10a++) {
-            D_00B663C0[local_10a].f0E = 0;
-        }
-    }
-    if (local_20f->f02 == 24) {
-        func_005BFF63(41, func_005C0035((P_009E5084 *)((int)local_20f + 4)), 419);
-    }
-    if (local_20f->f02 == 40) {
-        local_10a = 0;
-        for (local_14c = 0; local_10a < 10; local_10a++) {
-            if (D_00B65B20 & 1 << local_10a) {
-                func_005C00C8(local_10a);
-                if (D_00BEE73C & 1 << local_10a) {
-                    local_14c++;
-                }
-            }
-        }
-        if (local_14c) {
-            func_005BFF63(41, func_005C0035((P_009E5084 *)((int)local_20f + 4)), 424);
-        }
-    }
-    if (local_20f->f02 >= 65) {
-        local_20f->f00 = 0xffff;
-    }
-    local_20f->f02++;
-}
-
-/* @draft 0x00562624 ff7 func_00562624 */
-void func_00562624(int arg0)
-{
-    int local_2C;
-    int local_28h;
-    int unused_24b;
-    int local_20g;
-    int local_1Ch;
-    S_00562624_m18 *local_18b;
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
-
-    local_18b = (S_00562624_m18 *)func_00660AC0(0);
-    func_00562B0A(3, 6, (P_009E5084 *)D_00B665D8, (P_00BADF18 *)(int)&local_8h);
-    func_00562B0A(3, 6, (P_009E5084 *)D_0089EB10, (P_00BADF18 *)(int)&local_10a);
-    if (arg0) {
-        local_14p = D_00B663B0;
-        local_1Ch = D_00B663B8;
-        local_20g = D_00B663B4;
-        *(Block8 *)((char *)D_00B663C0 + local_14p * 32) = *(Block8 *)&local_8h;
-        *(Block8 *)((char *)D_00B663C0 + local_14p * 32 + 8) = *(Block8 *)&local_10a;
-        D_00B663C0[local_14p].f0E = 1;
-        local_14p++;
-        local_20g++;
-        if (local_20g >= 8) {
-            local_20g = 8;
-        }
-        if (local_14p >= 8) {
-            local_14p = 0;
-        }
-        if (local_14p == local_1Ch) {
-            D_00B663C0[local_1Ch].f0E = 0;
-            local_1Ch++;
-            local_20g--;
-            if (local_20g < 0) {
-                local_20g = 0;
-            }
-            if (local_1Ch >= 8) {
-                local_1Ch = 0;
-            }
-        }
-        D_00B663B0 = local_14p;
-        D_00B663B8 = local_1Ch;
-        D_00B663B4 = local_20g;
-    } else if (D_00B663B8 != D_00B663B0) {
-        local_1Ch = D_00B663B8;
-        D_00B663C0[local_1Ch].f0E = 0;
-        local_1Ch++;
-        if (local_1Ch >= 8) {
-            local_1Ch = 0;
-        }
-        D_00B663B8 = local_1Ch;
-    }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    func_00662E1F(104, 40, 40);
-    local_18b->fD8 = 16;
-    local_18b->fD4 = 16;
-    local_20g = D_00B663B8;
-    local_2C = D_00B663B4;
-    func_00562A85(local_18b, (P_009E5084 *)(local_20g * 32 + (int)&D_00B663C0[0].f00), (P_009E5084 *)(local_20g * 32 + (int)&D_00B663C0[0].f08));
-    local_14p = local_20g;
-    for (local_28h = 1;; local_14p++, local_28h++) {
-        if (local_14p >= 8) {
-            local_14p = 0;
-        }
-        local_1Ch = local_14p + 1;
-        if (local_1Ch >= 8) {
-            local_1Ch = 0;
-        }
-        if (!D_00B663C0[local_1Ch].f0E) {
-            break;
-        }
-        local_18b->f80 = local_18b->f30;
-        local_18b->f84 = local_18b->f34;
-        local_18b->f1A0 = *(int *)((char *)local_18b + 336);
-        local_18b->f1A4 = *(int *)((char *)local_18b + 340);
-        local_18b->f1C8 = *(int *)((char *)local_18b + 376);
-        local_18b->f1CC = *(int *)((char *)local_18b + 380);
-        local_18b->fD0 = local_18b->f08;
-        local_18b->fDC = local_18b->fD8;
-        func_00562A85(local_18b, (P_009E5084 *)(local_1Ch * 32 + (int)&D_00B663C0[0].f00), (P_009E5084 *)(local_1Ch * 32 + (int)&D_00B663C0[0].f08));
-        func_00562932(local_18b, local_28h, local_2C);
-    }
-}
-
-/* @draft 0x00562932 ff7 func_00562932 */
-void func_00562932(S_00562624_m18 *arg0, int arg1, int arg2)
-{
-    int local_18;
-    int unused_14a;
-    int local_10e;
-    S_00562932_mC *local_Cg;
-    int local_8g;
-    int local_4i;
-
-    local_10e = 0x1000 / arg2 * arg1;
-    func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 212), local_10e, (P_00A76A28 *)((int)arg0 + 216));
-    local_4i = arg0->fD8;
-    local_8g = arg0->fDC;
-    local_Cg = (S_00562932_mC *)func_00666D07();
-    local_18 = arg0->fD0 + arg0->f08 >> 1 >> 2;
-    local_Cg->f08 = arg0->f30;
-    local_Cg->f10 = arg0->f34;
-    local_Cg->f18 = arg0->f80;
-    local_Cg->f20 = arg0->f84;
-    local_Cg->f04 = local_4i;
-    local_Cg->f0C = local_4i;
-    local_Cg->f14 = local_8g;
-    local_Cg->f1C = local_8g;
-    local_Cg->f00 = local_Cg->f00 & 0xffffff | 0x8000000;
-    *(u8 *)((char *)local_Cg + 7) = 58;
-    func_00666A17(*(int *)((char *)arg0 + 336), *(int *)((char *)arg0 + 376), *(int *)((char *)arg0 + 340), *(int *)((char *)arg0 + 380), arg0->f1A0, arg0->f1C8, arg0->f1A4, arg0->f1CC);
-    func_00669EEE((S_00669EEE_m64 *)local_Cg);
-    D_00C10118 = (S_0044246C_m50 *)local_Cg;
-}
-
-/* @draft 0x00562A85 ff7 func_00562A85 */
-void func_00562A85(S_00562624_m18 *arg0, P_009E5084 *arg1, P_009E5084 *arg2)
-{
-    arg0->f08 = func_00662D3E(arg1, (S_004A9F41_10 *)((int)arg0 + 48), (P_00A21A58 *)((int)arg0 + 4), (int *)((int)arg0 + 12));
-    arg0->f150 = func_00660AE7();
-    arg0->f178 = func_00660AF4();
-    func_00662D3E(arg2, (S_004A9F41_10 *)((int)arg0 + 52), (P_00A21A58 *)((int)arg0 + 4), (int *)((int)arg0 + 12));
-    arg0->f154 = func_00660AE7();
-    arg0->f17C = func_00660AF4();
-}
-
-/* @draft 0x00562B0A ff7 func_00562B0A */
-void func_00562B0A(int arg0, int arg1, P_009E5084 *arg2, P_00BADF18 *arg3)
-{
-    int local_68g[8];
-    s16 local_48e[2];
-    s16 local_44c;
-    int local_40c[8];
-    int local_20a[4];
-    int local_10o[2];
-    int local_8i[2];
-
-    func_00429328(arg0, arg1, (S_00663133_8 *)(int)local_20a);
-    local_48e[0] = *(int *)((char *)local_10o + 2) - D_00BEE1F2;
-    local_48e[1] = *(int *)((char *)local_10o + 6) - D_00BEE1F6;
-    local_44c = *(int *)((char *)local_8i + 2) - D_00BEE1FA;
-    func_00663251((int)D_00BEE1E0, (S_00663133_8 *)(int)local_40c);
-    func_006617FF((S_005D2B8F_C *)(int)local_40c, (P_009E5084 *)(int)local_48e, (P_00BADF18 *)(int)local_48e);
-    func_00661AF5((S_005D2B8F_C *)(int)local_40c, (S_005D2B8F_C *)(int)local_20a, (S_00663133_8 *)(int)local_68g);
-    func_006617FF((S_005D2B8F_C *)(int)local_68g, arg2, arg3);
-    arg3->f00 += local_48e[0];
-    arg3->f02 += local_48e[1];
-    arg3->f04 += local_44c;
-}
-
-/* @draft 0x00562BD0 ff7 func_00562BD0 */
-void func_00562BD0(void)
-{
-    int unused_3Cg[8];
-    S_00562BD0_m1C *local_1Cj;
-    int unused_18o[2];
-    int local_10;
-    int unused_Cb[2];
-    S_004FAA1C_m14 *local_4i;
-
-    local_1Cj = (S_00562BD0_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_1Cj->f02 == 1) {
-        local_4i = func_005BFA10(1);
-        *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_1Cj + 4);
-        local_4i->f10 = local_1Cj->f0C;
-        func_005BFF63(41, func_005C0035((P_009E5084 *)((int)local_1Cj + 4)), 420);
-    } else if (local_1Cj->f02 == 55) {
-        func_005BFA10(2);
-    }
-    if (local_1Cj->f02 > 24 && local_1Cj->f02 < 44) {
-        if (local_1Cj->f02 < 31) {
-            func_00562DA2(1);
-        } else {
-            func_00562DA2(0);
-        }
-    } else if (local_1Cj->f02 == 1) {
-        D_00B663B0 = 0;
-        D_00B663B8 = 0;
-        D_00B663B4 = 0;
-        for (local_10 = 0; local_10 < 16; local_10++) {
-            D_00B663C0[local_10].f0E = 0;
-        }
-    }
-    if (local_1Cj->f02 == 24) {
-        func_005BFF63(41, func_005C0035((P_009E5084 *)((int)local_1Cj + 4)), 419);
-    }
-    if (local_1Cj->f02 == 40) {
-        for (local_10 = 0; local_10 < 10; local_10++) {
-            if (D_00B65B20 & 1 << local_10) {
-                func_005C00C8(local_10);
-            }
-        }
-        func_005BFF63(41, func_005C0035((P_009E5084 *)((int)local_1Cj + 4)), 424);
-    }
-    if (local_1Cj->f02 >= 65) {
-        local_1Cj->f00 = 0xffff;
-    }
-    local_1Cj->f02++;
-}
-
-/* @draft 0x00562DA2 ff7 func_00562DA2 */
-void func_00562DA2(int arg0)
-{
-    int local_3Cn;
-    int local_38g;
-    int local_34i;
-    int local_30f;
-    int local_2Cj;
-    S_00562DA2_m28 *local_28;
-    int local_24e;
-    int local_20b;
-    int local_1Cf;
-    int local_18p;
-    s16 local_14a[2];
-    s16 local_10n;
-    int local_Cj;
-    s16 local_8h[2];
-    s16 local_4i;
-
-    local_28 = (S_00562DA2_m28 *)func_00660AC0(0);
-    func_00562B0A(3, 6, (P_009E5084 *)D_00B665D8, (P_00BADF18 *)(int)local_8h);
-    local_28->f10E = local_8h[0] - D_00B665C0;
-    local_28->f112 = 0;
-    local_28->f116 = local_4i - D_00B665C4;
-    func_00663370((P_00A21A58 *)((int)local_28 + 270), (P_00A21A58 *)((int)local_28 + 270));
-    local_8h[0] = D_00B665C0 + (local_28->f10E * 300 >> 12);
-    local_4i = D_00B665C4 + (local_28->f116 * 300 >> 12);
-    local_14a[0] = D_00B665C0 + (local_28->f10E * 0x1130 >> 12);
-    local_10n = D_00B665C4 + (local_28->f116 * 0x1130 >> 12);
-    local_14a[1] = D_00B665C2 - 700;
-    local_8h[1] = local_14a[1];
-    if (arg0) {
-        if (!D_00DB2454) {
-            local_24e = D_00B663B0;
-            local_2Cj = D_00B663B8;
-            local_30f = D_00B663B4;
-            *(Block8 *)((char *)D_00B663C0 + local_24e * 32) = *(Block8 *)local_8h;
-            *(Block8 *)((char *)D_00B663C0 + local_24e * 32 + 8) = *(Block8 *)local_14a;
-            D_00B663C0[local_24e].f0E = 1;
-            *(Block16 *)((char *)D_00B663D0 + local_24e * 32) = *(Block16 *)((char *)local_28 + 270);
-            local_24e++;
-            local_30f++;
-            if (local_30f >= 8) {
-                local_30f = 8;
-            }
-            if (local_24e >= 8) {
-                local_24e = 0;
-            }
-            if (local_24e == local_2Cj) {
-                D_00B663C0[local_2Cj].f0E = 0;
-                local_2Cj++;
-                local_30f--;
-                if (local_30f < 0) {
-                    local_30f = 0;
-                }
-                if (local_2Cj >= 8) {
-                    local_2Cj = 0;
-                }
-            }
-            D_00B663B0 = local_24e;
-            D_00B663B8 = local_2Cj;
-            D_00B663B4 = local_30f;
-        }
-    } else if (D_00B663B8 != D_00B663B0) {
-        local_2Cj = D_00B663B8;
-        D_00B663C0[local_2Cj].f0E = 0;
-        local_2Cj++;
-        if (local_2Cj >= 8) {
-            local_2Cj = 0;
-        }
-        D_00B663B8 = local_2Cj;
-    }
-    local_28->fD8 = 16;
-    local_28->fD4 = 16;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    func_00563B24(local_28, (S_00563B24_C *)(D_00B663B8 * 32 + (int)&D_00B663C0[0].f00), D_00B663B8 * 32 + (int)&D_00B663C0[0].f08);
-    local_24e = D_00B663B8;
-    local_3Cn = D_00B663B4;
-    for (local_38g = 1;; local_24e++, local_38g++) {
-        if (local_24e >= 8) {
-            local_24e = 0;
-        }
-        local_2Cj = local_24e + 1;
-        if (local_2Cj >= 8) {
-            local_2Cj = 0;
-        }
-        if (!D_00B663C0[local_2Cj].f0E) {
-            break;
-        }
-        *(Block8 *)D_00B65B28 = *(Block8 *)((char *)D_00B663C0 + local_24e * 32);
-        *(Block8 *)((char *)local_28 + 32) = *(Block8 *)D_00B65B28;
-        *(Block8 *)((char *)D_00B65B28 + 8) = *(Block8 *)((char *)D_00B663C0 + local_24e * 32 + 8);
-        *(Block8 *)((char *)local_28 + 40) = *(Block8 *)((char *)D_00B65B28 + 8);
-        local_28->f10E = local_28->f20 - D_00B665C0;
-        local_28->f112 = 0;
-        local_28->f116 = local_28->f24 - D_00B665C4;
-        local_28->fE0 = func_00663370((P_00A21A58 *)((int)local_28 + 270), (P_00A21A58 *)((int)local_28 + 270));
-        local_28->fE0 = func_006631F6(local_28->fE0);
-        local_28->f10E = local_28->f28 - D_00B665C0;
-        local_28->f112 = 0;
-        local_28->f116 = local_28->f2C - D_00B665C4;
-        local_28->fE4 = func_00663370((P_00A21A58 *)((int)local_28 + 270), (P_00A21A58 *)((int)local_28 + 270));
-        local_28->fE4 = func_006631F6(local_28->fE4);
-        local_28->f10E = D_00B663C0[local_2Cj].f00 - D_00B665C0;
-        local_28->f112 = 0;
-        local_28->f116 = D_00B663C0[local_2Cj].f04 - D_00B665C4;
-        local_28->fE8 = func_00663370((P_00A21A58 *)((int)local_28 + 270), (P_00A21A58 *)((int)local_28 + 270));
-        local_28->fE8 = func_006631F6(local_28->fE8);
-        local_28->f10E = D_00B663C0[local_2Cj].f08 - D_00B665C0;
-        local_28->f112 = 0;
-        local_28->f116 = D_00B663C0[local_2Cj].f0C - D_00B665C4;
-        local_28->fEC = func_00663370((P_00A21A58 *)((int)local_28 + 270), (P_00A21A58 *)((int)local_28 + 270));
-        local_28->fEC = func_006631F6(local_28->fEC);
-        *(Block16 *)((char *)local_28 + 270) = *(Block16 *)((char *)D_00B663D0 + local_24e * 32);
-        *(Block16 *)((char *)local_28 + 286) = *(Block16 *)((char *)D_00B663D0 + local_2Cj * 32);
-        local_Cj = func_005D31B0((P_00A97BB4 *)((int)local_28 + 270), (P_00A97BB4 *)((int)local_28 + 286), (P_00A21A58 *)((int)local_28 + 302));
-        local_18p = local_Cj >> 7;
-        local_20b = 1;
-        if (local_18p > 1) {
-            local_28->fE0 = (local_28->fE0 - local_28->fE8) / local_18p;
-            local_28->fE4 = (local_28->fE4 - local_28->fEC) / local_18p;
-            local_28->fE8 = local_28->fE0;
-            local_28->fEC = local_28->fE4;
-            local_28->f20 -= D_00B665C0;
-            local_28->f24 -= D_00B665C4;
-            local_28->f28 -= D_00B665C0;
-            local_28->f2C -= D_00B665C4;
-            local_28->f1A = local_28->f22;
-            local_28->f12 = local_28->f1A;
-            for (local_1Cf = 1; local_1Cf < local_18p; local_1Cf++) {
-                local_28->f10 = local_28->f20 - (local_28->fE0 * local_28->f10E >> 12);
-                local_28->f14 = local_28->f24 - (local_28->fE0 * local_28->f116 >> 12);
-                local_28->f18 = local_28->f28 - (local_28->fE4 * local_28->f10E >> 12);
-                local_28->f1C = local_28->f2C - (local_28->fE4 * local_28->f116 >> 12);
-                local_28->fE0 += local_28->fE8;
-                local_28->fE4 += local_28->fEC;
-                func_005D3261(local_1Cf * 128, (S_005D3261_C *)((int)local_28 + 240), (S_005D3261_10 *)((int)local_28 + 302));
-                func_006617FF((S_005D2B8F_C *)((int)local_28 + 240), (P_009E5084 *)((int)local_28 + 16), (P_00BADF18 *)((int)local_28 + 16));
-                func_006617FF((S_005D2B8F_C *)((int)local_28 + 240), (P_009E5084 *)((int)local_28 + 24), (P_00BADF18 *)((int)local_28 + 24));
-                D_00B65B28[local_20b].f00 = local_28->f10 + D_00B665C0;
-                D_00B65B28[local_20b].f04 = local_28->f14 + D_00B665C4;
-                D_00B65B28[local_20b].f08 = local_28->f18 + D_00B665C0;
-                D_00B65B28[local_20b].f0C = local_28->f1C + D_00B665C4;
-                D_00B65B28[local_20b].f0A = local_28->f12;
-                D_00B65B28[local_20b].f02 = D_00B65B28[local_20b].f0A;
-                local_20b++;
-            }
-            local_18p--;
-        } else {
-            local_18p = 0;
-        }
-        *(Block8 *)((char *)D_00B65B28 + local_20b * 16) = *(Block8 *)((char *)D_00B663C0 + local_2Cj * 32);
-        *(Block8 *)((char *)D_00B65B28 + local_20b * 16 + 8) = *(Block8 *)((char *)D_00B663C0 + local_2Cj * 32 + 8);
-        local_18p += 2;
-        D_00B663C0[local_24e].f00 += local_28->f10E * 800 >> 12;
-        D_00B663C0[local_24e].f04 += local_28->f116 * 800 >> 12;
-        D_00B663C0[local_24e].f08 += local_28->f10E * 0x640 >> 12;
-        D_00B663C0[local_24e].f0C += local_28->f116 * 0x640 >> 12;
-        local_28->fDC = local_28->fD8;
-        local_34i = 0x1000 / local_3Cn * local_38g;
-        func_00662E1F(120, 26, 26);
-        func_0066BCF7((S_0066BCF7_8 *)((int)local_28 + 212), local_34i, (P_00A76A28 *)((int)local_28 + 216));
-        func_00663133((S_00663133_8 *)D_00BEE1E0);
-        func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-        func_00666D40();
-        local_20b = 0x1000 / local_18p;
-        local_Cj = local_28->fDC;
-        for (local_1Cf = 1; local_1Cf < local_18p; local_1Cf++) {
-            for (local_34i = 0; local_34i < 9; local_34i++) {
-                *(int *)((char *)local_28 + local_34i * 4 + 128) = *(int *)((char *)local_28 + local_34i * 4 + 48);
-                *(int *)((char *)local_28 + local_34i * 4 + 168) = *(int *)((char *)local_28 + local_34i * 4 + 88);
-                *(int *)((char *)local_28 + local_34i * 4 + 416) = *(int *)((char *)local_28 + local_34i * 4 + 336);
-                *(int *)((char *)local_28 + local_34i * 4 + 456) = *(int *)((char *)local_28 + local_34i * 4 + 376);
-            }
-            func_00563B24(local_28, (S_00563B24_C *)(local_1Cf * 16 + (int)&D_00B65B28[0].f00), local_1Cf * 16 + (int)&D_00B65B28[0].f08);
-            local_30f = local_Cj;
-            local_34i = local_20b * local_1Cf;
-            func_00662E1F(*(u8 *)((char *)local_28 + 216), *(u8 *)((char *)local_28 + 217), *(u8 *)((char *)local_28 + 218));
-            func_0066BCF7((S_0066BCF7_8 *)((int)local_28 + 220), local_34i, (P_00A76A28 *)(int)&local_Cj);
-            func_00563997(local_28, local_Cj, local_30f);
-        }
-    }
-}
-
-/* @draft 0x00563997 ff7 func_00563997 */
-void func_00563997(S_00562DA2_m28 *arg0, int arg1, int arg2)
-{
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    S_00563997_m4 *local_4i;
-
-    local_4i = (S_00563997_m4 *)func_00666D07();
-    for (local_8e = 0; local_8e < 8; local_8e++) {
-        local_Cd = local_8e + 1;
-        local_10i = *(int *)((char *)arg0 + local_8e * 4 + 88) + *(int *)((char *)arg0 + local_Cd * 4 + 88) + *(int *)((char *)arg0 + local_8e * 4 + 168) + *(int *)((char *)arg0 + local_Cd * 4 + 168);
-        local_10i = local_10i >> 2 >> 2;
-        local_4i->f08 = *(int *)((char *)arg0 + local_Cd * 4 + 48);
-        local_4i->f10 = *(int *)((char *)arg0 + local_8e * 4 + 48);
-        local_4i->f18 = *(int *)((char *)arg0 + local_Cd * 4 + 128);
-        local_4i->f20 = *(int *)((char *)arg0 + local_8e * 4 + 128);
-        local_4i->f04 = arg1;
-        local_4i->f0C = arg1;
-        local_4i->f14 = arg2;
-        local_4i->f1C = arg2;
-        local_4i->f00 = local_4i->f00 & 0xffffff | 0x8000000;
-        *(u8 *)((char *)local_4i + 7) = 58;
-        func_00666A17(*(int *)((char *)arg0 + local_Cd * 4 + 336), *(int *)((char *)arg0 + local_Cd * 4 + 376), *(int *)((char *)arg0 + local_8e * 4 + 336), *(int *)((char *)arg0 + local_8e * 4 + 376), *(int *)((char *)arg0 + local_Cd * 4 + 416), *(int *)((char *)arg0 + local_Cd * 4 + 456), *(int *)((char *)arg0 + local_8e * 4 + 416), *(int *)((char *)arg0 + local_8e * 4 + 456));
-        func_00669EEE((S_00669EEE_m64 *)local_4i);
-    }
-    D_00C10118 = (S_0044246C_m50 *)local_4i;
-}
-
-/* @draft 0x00563B24 ff7 func_00563B24 */
-void func_00563B24(S_00562DA2_m28 *arg0, S_00563B24_C *arg1, int arg2)
-{
-    int unused_Ch[2];
-    int local_4i;
-
-    *(Block8 *)&D_00B66330 = *(Block8 *)arg1;
-    *(Block8 *)&D_00B66370 = *(Block8 *)arg2;
-    D_00B66350 = D_00B66330 + D_00B66370 >> 1;
-    D_00B66354 = D_00B66332[0].f02 + D_00B66374 >> 1;
-    D_00B66340 = D_00B66330 + D_00B66350 >> 1;
-    D_00B66344 = D_00B66332[0].f02 + D_00B66354 >> 1;
-    D_00B66360 = D_00B66350 + D_00B66370 >> 1;
-    D_00B66364 = D_00B66354 + D_00B66374 >> 1;
-    D_00B66332[0].f06 = D_00B66330 + D_00B66340 >> 1;
-    D_00B6633C = D_00B66332[0].f02 + D_00B66344 >> 1;
-    D_00B66348 = D_00B66340 + D_00B66350 >> 1;
-    D_00B6634C = D_00B66344 + D_00B66354 >> 1;
-    D_00B66358 = D_00B66350 + D_00B66360 >> 1;
-    D_00B6635C = D_00B66354 + D_00B66364 >> 1;
-    D_00B66368 = D_00B66360 + D_00B66370 >> 1;
-    D_00B6636C = D_00B66364 + D_00B66374 >> 1;
-    for (local_4i = 0; local_4i < 9; local_4i++) {
-        D_00B66332[local_4i].f00 = arg1->f02;
-        *(int *)((char *)arg0 + local_4i * 4 + 88) = func_00662D3E((P_009E5084 *)((int)&D_00B66330 + local_4i * 8), (S_004A9F41_10 *)((int)arg0 + local_4i * 4 + 48), (P_00A21A58 *)((int)arg0 + 4), (int *)((int)arg0 + 12));
-        *(float *)((char *)arg0 + local_4i * 4 + 336) = func_00660AE7();
-        *(float *)((char *)arg0 + local_4i * 4 + 376) = func_00660AF4();
-    }
-}
-
-/* WHAT IT DOES: Draws four of the lights of the effect and pushes them away from the centre.
- * HOW: The slot holds the number of the first light (f18) in the ring of 144. Each light moves
- *      away from D_00B665C0 by the root of its distance figure over 32, and is drawn as a
- *      picture at its size. Each empty if (0) is a test the compiler left out: no code of it is
- *      left, only a gap in the order the registers are used.
- * Entry: the task slot of the running effect (D_00BE3A68).
+/* WHAT IT DOES: Lets the smoke of Death gather and flow, darkens the stage and calls the
+ *      reaper.
+ * HOW: Frames 1 to 16 start four puffs a frame high above the place, which are pulled to it.
+ *      Frames 6 to 26 start five puffs a frame that sink in a widening circle. Frame 30 starts
+ *      the reaper, in the form for one target or for all. Frames 21 to 95 start puffs on the
+ *      ground that are pushed outwards, one more each frame up to five. The puffs stand in a
+ *      ring of 144 records. The stage goes to half dark in 10 frames and gets light again from
+ *      frame 95; the task ends on frame 103. It halts while the battle is paused.
+ * Entry: none; reads the running effect task.
  * Exit: nothing. */
-/* @implements 0x00563D35 ff7 func_00563D35 */
-void func_00563D35(void)
+/* @implements 0x00561F1F ff7 RunDeathSmoke */
+void RunDeathSmoke(void)
 {
-    S_00563D35_m24 *local_24k;
-    S_00663133_8 *local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int unused_10l;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    MovingEffectTask *effect;
+    MovingEffectTask *part;
+    int random;
+    int puffIndex;
+    int theI;
+    int puffSize;
+    s16 darkness;
 
-    local_24k = (S_00563D35_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089EB34 = local_24k->f02;
-    local_8h = local_24k->f18;
-    D_0089EB28 = func_00688985(0, D_00B665D0);
-    D_0089EB2C = func_00688945(0, D_00B665D0);
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        if (!D_00DB2454) {
-            local_1Cj = D_00B656A0[local_8h].f00 - D_00B665C0;
-            local_18e = D_00B656A0[local_8h].f02 - D_00B665C2;
-            local_14b = D_00B656A0[local_8h].f04 - D_00B665C4;
-            local_Ci = func_00663370((P_00A21A58 *)(int)&local_1Cj, (P_00A21A58 *)(int)&local_1Cj);
-            local_Ci = func_006631F6(local_Ci) >> 5;
-            D_00B656A0[local_8h].f00 += local_Ci * local_1Cj >> 12;
-            D_00B656A0[local_8h].f02 += local_Ci * local_18e >> 12;
-            D_00B656A0[local_8h].f04 += local_Ci * local_14b >> 12;
+    if (battlePaused) {
+    } else {
+        effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (effect->frame == 30) {
+            if (effect->valueD) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunDeathReaperOnAll)];
+            } else {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunDeathReaperOnOne)];
+            }
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)effect + 4);
+            part->stepX = effect->stepX;
         }
-        local_20i = func_005D2AB4((P_009E5084 *)((int)&D_00B656A0[0].f00 + local_8h * 8), D_00B656A0[local_8h].f06, 0);
+        if (effect->frame >= 1 && effect->frame <= 16) {
+            puffIndex = deathNextPuff;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDeathSmokeGathering)];
+            part->valueD = puffIndex;
+            puffSize = 0x12aa;
+            for (theI = 0; theI < 4; theI++) {
+                random = rand() % 0x1000 + 0x800;
+                deathPuffs[puffIndex].x = effect->x + rand() % 0x708 + (-900);
+                deathPuffs[puffIndex].y = effect->y - 0xa5a;
+                deathPuffs[puffIndex].z = effect->z + rand() % 0x708 + (-900);
+                deathPuffs[puffIndex].size = puffSize * random >> 12;
+                puffIndex++;
+                if (puffIndex >= 144) {
+                    puffIndex = 0;
+                }
+            }
+            deathNextPuff = puffIndex;
+        }
+        if (effect->frame >= 6 && effect->frame <= 26) {
+            puffSize = 0x12aa;
+            for (theI = 0; theI < 5; theI++) {
+                random = rand() % 0x800 + 0x700;
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDeathSmokeSinking)];
+                *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)effect + 4);
+                part->y -= 0x9f6;
+                part->stepX = (deathNextPuff + theI & 0xfff) * 64;
+                part->stepY = rand() % 28 + 32;
+                part->stepZ = puffSize * random >> 12;
+                part->valueB = rand() % 30 + 28;
+                part->valueC = rand() % 60 + 220;
+                part->stepC = rand() % 15 + 20;
+            }
+        }
+        if (effect->frame >= 21 && effect->frame <= 95) {
+            puffIndex = deathNextPuff;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDeathSmokeSpreading)];
+            part->valueD = puffIndex;
+            puffSize = 0x12aa;
+            effect->valueB++;
+            if (effect->valueB >= 5) {
+                effect->valueB = 5;
+            }
+            for (theI = 0; theI < effect->valueB; theI++) {
+                random = rand() % 0xc00 + 0x700;
+                deathPuffs[puffIndex].x = effect->x + rand() % 0x44c + (-550);
+                deathPuffs[puffIndex].y = effect->y;
+                deathPuffs[puffIndex].z = effect->z + rand() % 0x44c + (-550);
+                deathPuffs[puffIndex].size = puffSize * random >> 12;
+                puffIndex++;
+                if (puffIndex >= 144) {
+                    puffIndex = 0;
+                }
+            }
+            deathNextPuff = puffIndex;
+        }
+        if (effect->frame < 10) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            darkness = effect->frame * 204;
+        } else if (effect->frame >= 95) {
+            darkness = 0x800 - (effect->frame - 95) * 256;
+            if (darkness < 0) {
+                darkness = 0;
+            }
+        } else {
+            darkness = 0x800;
+        }
+        if (effect->frame >= 103) {
+            darkness = 0;
+            effect->state = 0xffff;
+        }
+        stageFadeLevel = darkness;
+        effect->frame++;
+    }
+}
+
+/* WHAT IT DOES: Shows the reaper of Death that strikes one target, its scythe's trail, the
+ *      sounds and the hit.
+ * HOW: On frame 1 it reports the place and turn of the creature to the battle, which shows it,
+ *      and on frame 55 it ends it. The trail of the scythe is drawn on frames 24 to 39 and
+ *      grows until frame 30. On frame 40 the targets show their hits; the last sound is only
+ *      played when one is really hit. The task ends on frame 65. It does not halt while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00562415 ff7 RunDeathReaperOnOne */
+void RunDeathReaperOnOne(void)
+{
+    int spareUsed[8];
+    EffectTask *reaper;
+    int notUsed[2];
+    int hitCountWord;
+    int i;
+    int unused[2];
+    ImpactRecord *report;
+
+    reaper = &effectTasks[currentEffectTask];
+    if (reaper->frame == 1) {
+        report = NewEffectMessage(1);
+        *(Block8 *)((char *)report + 4) = *(Block8 *)((char *)reaper + 4);
+        report->angle = reaper->stepX + 0x800 & 0xfff;
+        PlayEffectSound(41, GetSoundPan((EffectScratchVector *)((int)reaper + 4)), 420);
+    } else if (reaper->frame == 55) {
+        NewEffectMessage(2);
+    }
+    if (reaper->frame > 23 && reaper->frame < 40) {
+        if (reaper->frame < 31) {
+            DrawDeathScytheTrail(1);
+        } else {
+            DrawDeathScytheTrail(0);
+        }
+    } else if (reaper->frame == 1) {
+        deathTrailNext = 0;
+        deathTrailOldest = 0;
+        deathTrailCount = 0;
+        for (i = 0; i < 16; i++) {
+            deathTrail[i].inUse = 0;
+        }
+    }
+    if (reaper->frame == 24) {
+        PlayEffectSound(41, GetSoundPan((EffectScratchVector *)((int)reaper + 4)), 419);
+    }
+    if (reaper->frame == 40) {
+        i = 0;
+        for (hitCountWord = 0; i < 10; i++) {
+            if (deathEffectTargets & 1 << i) {
+                ShowTargetHit(i);
+                if (hitTargetMask & 1 << i) {
+                    hitCountWord++;
+                }
+            }
+        }
+        if (hitCountWord) {
+            PlayEffectSound(41, GetSoundPan((EffectScratchVector *)((int)reaper + 4)), 424);
+        }
+    }
+    if (reaper->frame >= 65) {
+        reaper->state = 0xffff;
+    }
+    reaper->frame++;
+}
+
+/* WHAT IT DOES: Keeps the last eight places of the scythe's blade and draws the trail between
+ *      them.
+ * HOW: Two points of the weapon bone of the creature, bone 6 of actor 3, give an edge. While
+ *      the trail grows the edge goes into a ring of eight; the oldest edge falls out when the
+ *      ring is full. Afterwards one edge falls out per frame. The trail goes from nearly black
+ *      at its oldest edge to a dull red.
+ * Entry: 1 while the trail grows, 0 while it only fades.
+ * Exit: nothing. */
+/* @implements 0x00562624 ff7 DrawDeathScytheTrail */
+void DrawDeathScytheTrail(int growing)
+{
+    int myEdgeCount;
+    int step;
+    int unused;
+    int used;
+    int thisFollowing;
+    TracedPoint *work;
+    int edge;
+    int theBladeEnd;
+    int outerPointZ;
+    int curBladeStart;
+    int theBladeStartZ;
+
+    work = (TracedPoint *)GetScratchpad(0);
+    GetDeathBonePoint(3, 6, (EffectScratchVector *)deathBladeStart, (PointWork *)&curBladeStart);
+    GetDeathBonePoint(3, 6, (EffectScratchVector *)deathBladeEnd, (PointWork *)&theBladeEnd);
+    if (growing) {
+        edge = deathTrailNext;
+        thisFollowing = deathTrailOldest;
+        used = deathTrailCount;
+        *(Block8 *)((char *)deathTrail + edge * 32) = *(Block8 *)&curBladeStart;
+        *(Block8 *)((char *)deathTrail + edge * 32 + 8) = *(Block8 *)&theBladeEnd;
+        deathTrail[edge].inUse = 1;
+        edge++;
+        used++;
+        if (used >= 8) {
+            used = 8;
+        }
+        if (edge >= 8) {
+            edge = 0;
+        }
+        if (edge == thisFollowing) {
+            deathTrail[thisFollowing].inUse = 0;
+            thisFollowing++;
+            used--;
+            if (used < 0) {
+                used = 0;
+            }
+            if (thisFollowing >= 8) {
+                thisFollowing = 0;
+            }
+        }
+        deathTrailNext = edge;
+        deathTrailOldest = thisFollowing;
+        deathTrailCount = used;
+    } else if (deathTrailOldest != deathTrailNext) {
+        thisFollowing = deathTrailOldest;
+        deathTrail[thisFollowing].inUse = 0;
+        thisFollowing++;
+        if (thisFollowing >= 8) {
+            thisFollowing = 0;
+        }
+        deathTrailOldest = thisFollowing;
+    }
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    PsxSetFarColour(104, 40, 40);
+    work->edgeColour = 16;
+    work->baseColour = 16;
+    used = deathTrailOldest;
+    myEdgeCount = deathTrailCount;
+    ProjectDeathTrailEdge(work, (EffectScratchVector *)(used * 32 + (int)&deathTrail[0].innerX), (EffectScratchVector *)(used * 32 + (int)&deathTrail[0].outerX));
+    edge = used;
+    for (step = 1;; edge++, step++) {
+        if (edge >= 8) {
+            edge = 0;
+        }
+        thisFollowing = edge + 1;
+        if (thisFollowing >= 8) {
+            thisFollowing = 0;
+        }
+        if (!deathTrail[thisFollowing].inUse) {
+            break;
+        }
+        work->lastScreenPoint = work->screenPoint;
+        work->lastScreenPointB = work->screenPointB;
+        work->lastDrawDepthA = *(int *)((char *)work + 336);
+        work->lastDrawDepthB = *(int *)((char *)work + 340);
+        work->lastInverseWA = *(int *)((char *)work + 376);
+        work->lastInverseWB = *(int *)((char *)work + 380);
+        work->lastDepth = work->depth;
+        work->lastEdgeColour = work->edgeColour;
+        ProjectDeathTrailEdge(work, (EffectScratchVector *)(thisFollowing * 32 + (int)&deathTrail[0].innerX), (EffectScratchVector *)(thisFollowing * 32 + (int)&deathTrail[0].outerX));
+        DrawDeathTrailQuad(work, step, myEdgeCount);
+    }
+}
+
+/* WHAT IT DOES: Draws one piece of the scythe's trail between two edges.
+ * HOW: The colour goes from the base colour to the far colour with the number of the piece; the
+ *      older edge keeps the colour of the piece before. It is a see-through face with four
+ *      colours, and each corner gets its own depth.
+ * Entry: the work area with both edges, the number of the piece, the number of pieces.
+ * Exit: nothing; the packet pointer of the effects is set. */
+/* @implements 0x00562932 ff7 DrawDeathTrailQuad */
+void DrawDeathTrailQuad(TracedPoint *work, int step, int stepCount)
+{
+    int depthHere;
+    int ownUnused;
+    int blend;
+    PsxShadedQuad *packet;
+    int lastColour;
+    int newColour;
+
+    blend = 0x1000 / stepCount * step;
+    PsxDpqColour((ColourBytes *)((int)work + 212), blend, (ColourBytes *)((int)work + 216));
+    newColour = work->edgeColour;
+    lastColour = work->lastEdgeColour;
+    packet = GetPrimitiveBuffer();
+    depthHere = work->lastDepth + work->depth >> 1 >> 2;
+    packet->point0 = work->screenPoint;
+    packet->point1 = work->screenPointB;
+    packet->point2 = work->lastScreenPoint;
+    packet->point3 = work->lastScreenPointB;
+    packet->colour0 = newColour;
+    packet->colour1 = newColour;
+    packet->colour2 = lastColour;
+    packet->colour3 = lastColour;
+    packet->tag = packet->tag & 0xffffff | 0x8000000;
+    *(u8 *)((char *)packet + 7) = 58;
+    SetPrimitiveCornerDepths(*(int *)((char *)work + 336), *(int *)((char *)work + 376), *(int *)((char *)work + 340), *(int *)((char *)work + 380), work->lastDrawDepthA, work->lastInverseWA, work->lastDrawDepthB, work->lastInverseWB);
+    DrawPsxPrimitive((PsxPacket *)packet);
+    effectPacketPointer = (PsxTexturedPacket *)packet;
+}
+
+/* WHAT IT DOES: Finds the places on the screen of the two ends of one edge of the scythe's
+ *      trail.
+ * HOW: Keeps the screen place, the depth and the inverse of the fourth number of each end.
+ * Entry: the work area, the inner end, the outer end.
+ * Exit: nothing; the present edge of the work area is set. */
+/* @implements 0x00562A85 ff7 ProjectDeathTrailEdge */
+void ProjectDeathTrailEdge(TracedPoint *work, EffectScratchVector *innerEnd, EffectScratchVector *outerEnd)
+{
+    work->depth = PsxRotTransPersKeepDepth(innerEnd, (ScratchCorners *)((int)work + 48), (EffectScratchWork *)((int)work + 4), (int *)((int)work + 12));
+    work->drawDepthA = PsxGetLastDepth();
+    work->inverseWA = PsxGetLastInverseW();
+    PsxRotTransPersKeepDepth(outerEnd, (ScratchCorners *)((int)work + 52), (EffectScratchWork *)((int)work + 4), (int *)((int)work + 12));
+    work->drawDepthB = PsxGetLastDepth();
+    work->inverseWB = PsxGetLastInverseW();
+}
+
+/* WHAT IT DOES: Gives the place in the battle of a point that hangs on a bone of an actor.
+ * HOW: The matrix of the bone holds the camera, so the shift and the turn of the camera are
+ *      taken out again with the turned-round camera matrix.
+ * Entry: the actor, the bone, the point from the bone, the place for the result.
+ * Exit: the point in the battle. */
+/* @implements 0x00562B0A ff7 GetDeathBonePoint */
+void GetDeathBonePoint(int actor, int bone, EffectScratchVector *point, PointWork *result)
+{
+    int worldTurn[8];
+    s16 bonePlace[2];
+    s16 shiftZ;
+    int curCameraBack[8];
+    int boneMatrix[4];
+    int boneShiftXYHere[2];
+    int thisBoneShiftZ[2];
+
+    GetActorBoneMatrix(actor, bone, (PsxTurnMatrix *)boneMatrix);
+    bonePlace[0] = *(int *)((char *)boneShiftXYHere + 2) - battleCameraTransX;
+    bonePlace[1] = *(int *)((char *)boneShiftXYHere + 6) - battleCameraTransY;
+    shiftZ = *(int *)((char *)thisBoneShiftZ + 2) - battleCameraTransZ;
+    PsxTransposeMatrix((int)battleCameraMatrix, (PsxTurnMatrix *)curCameraBack);
+    PsxApplyMatrixSV((PsxMatrix *)curCameraBack, (EffectScratchVector *)bonePlace, (PointWork *)bonePlace);
+    PsxMulMatrix0((PsxMatrix *)curCameraBack, (PsxMatrix *)boneMatrix, (PsxTurnMatrix *)worldTurn);
+    PsxApplyMatrixSV((PsxMatrix *)worldTurn, point, result);
+    result->x += bonePlace[0];
+    result->y += bonePlace[1];
+    result->z += shiftZ;
+}
+
+/* WHAT IT DOES: Shows the reaper of Death that strikes all targets, the sweep of its scythe,
+ *      the sounds and the hits.
+ * HOW: As with one target, but the creature is not turned round, the sweep is drawn on frames
+ *      25 to 43, and the last sound is played in any case. The task ends on frame 65. It does
+ *      not halt while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00562BD0 ff7 RunDeathReaperOnAll */
+void RunDeathReaperOnAll(void)
+{
+    int spareUsed[8];
+    EffectTask *reaper;
+    int notUsed[2];
+    int i;
+    int unused[2];
+    ImpactRecord *report;
+
+    reaper = &effectTasks[currentEffectTask];
+    if (reaper->frame == 1) {
+        report = NewEffectMessage(1);
+        *(Block8 *)((char *)report + 4) = *(Block8 *)((char *)reaper + 4);
+        report->angle = reaper->stepX;
+        PlayEffectSound(41, GetSoundPan((EffectScratchVector *)((int)reaper + 4)), 420);
+    } else if (reaper->frame == 55) {
+        NewEffectMessage(2);
+    }
+    if (reaper->frame > 24 && reaper->frame < 44) {
+        if (reaper->frame < 31) {
+            DrawDeathSweep(1);
+        } else {
+            DrawDeathSweep(0);
+        }
+    } else if (reaper->frame == 1) {
+        deathTrailNext = 0;
+        deathTrailOldest = 0;
+        deathTrailCount = 0;
+        for (i = 0; i < 16; i++) {
+            deathTrail[i].inUse = 0;
+        }
+    }
+    if (reaper->frame == 24) {
+        PlayEffectSound(41, GetSoundPan((EffectScratchVector *)((int)reaper + 4)), 419);
+    }
+    if (reaper->frame == 40) {
+        for (i = 0; i < 10; i++) {
+            if (deathEffectTargets & 1 << i) {
+                ShowTargetHit(i);
+            }
+        }
+        PlayEffectSound(41, GetSoundPan((EffectScratchVector *)((int)reaper + 4)), 424);
+    }
+    if (reaper->frame >= 65) {
+        reaper->state = 0xffff;
+    }
+    reaper->frame++;
+}
+
+/* WHAT IT DOES: Draws the wide round sweep of the scythe that reaches all targets.
+ * HOW: Takes the direction from the reaper to its weapon bone and makes a level edge from 300
+ *      to 4400 along it, 700 above the reaper. Up to eight edges are kept in a ring. Between
+ *      two neighbours it puts in an edge every 128 of the angle, turned about the reaper, with
+ *      the lengths carried on evenly, so that the sweep is round. After its use an edge moves
+ *      outwards by 800 at the inner end and by 1600 at the outer one. The colour goes from
+ *      nearly black at the oldest edge to a dull red.
+ * Entry: 1 while the sweep grows, 0 while it only fades.
+ * Exit: nothing. */
+/* @implements 0x00562DA2 ff7 DrawDeathSweep */
+void DrawDeathSweep(int growing)
+{
+    int myEdgeCount;
+    int step;
+    int blend;
+    int theUsed;
+    int theOldest;
+    PointWork *sweepWork;
+    int edgeIndex;
+    int betweenIndexHere;
+    int i;
+    int partCount;
+    s16 outerEnd[2];
+    s16 oneOuterZ;
+    int angle;
+    s16 ownInnerEnd[2];
+    s16 innerZ;
+
+    sweepWork = (PointWork *)GetScratchpad(0);
+    GetDeathBonePoint(3, 6, (EffectScratchVector *)deathBladeStart, (PointWork *)ownInnerEnd);
+    sweepWork->directionX = ownInnerEnd[0] - deathReaperX;
+    sweepWork->directionY = 0;
+    sweepWork->directionZ = innerZ - deathReaperZ;
+    PsxVectorNormal((EffectScratchWork *)((int)sweepWork + 270), (EffectScratchWork *)((int)sweepWork + 270));
+    ownInnerEnd[0] = deathReaperX + (sweepWork->directionX * 300 >> 12);
+    innerZ = deathReaperZ + (sweepWork->directionZ * 300 >> 12);
+    outerEnd[0] = deathReaperX + (sweepWork->directionX * 0x1130 >> 12);
+    oneOuterZ = deathReaperZ + (sweepWork->directionZ * 0x1130 >> 12);
+    outerEnd[1] = deathReaperY - 700;
+    ownInnerEnd[1] = outerEnd[1];
+    if (growing) {
+        if (!battlePaused) {
+            edgeIndex = deathTrailNext;
+            theOldest = deathTrailOldest;
+            theUsed = deathTrailCount;
+            *(Block8 *)((char *)deathTrail + edgeIndex * 32) = *(Block8 *)ownInnerEnd;
+            *(Block8 *)((char *)deathTrail + edgeIndex * 32 + 8) = *(Block8 *)outerEnd;
+            deathTrail[edgeIndex].inUse = 1;
+            *(Block16 *)((char *)deathTrailDirections + edgeIndex * 32) = *(Block16 *)((char *)sweepWork + 270);
+            edgeIndex++;
+            theUsed++;
+            if (theUsed >= 8) {
+                theUsed = 8;
+            }
+            if (edgeIndex >= 8) {
+                edgeIndex = 0;
+            }
+            if (edgeIndex == theOldest) {
+                deathTrail[theOldest].inUse = 0;
+                theOldest++;
+                theUsed--;
+                if (theUsed < 0) {
+                    theUsed = 0;
+                }
+                if (theOldest >= 8) {
+                    theOldest = 0;
+                }
+            }
+            deathTrailNext = edgeIndex;
+            deathTrailOldest = theOldest;
+            deathTrailCount = theUsed;
+        }
+    } else if (deathTrailOldest != deathTrailNext) {
+        theOldest = deathTrailOldest;
+        deathTrail[theOldest].inUse = 0;
+        theOldest++;
+        if (theOldest >= 8) {
+            theOldest = 0;
+        }
+        deathTrailOldest = theOldest;
+    }
+    sweepWork->edgeColour = 16;
+    sweepWork->baseColour = 16;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    ProjectDeathSweepEdge(sweepWork, &deathTrail[deathTrailOldest], deathTrailOldest * 32 + (int)&deathTrail[0].outerX);
+    edgeIndex = deathTrailOldest;
+    myEdgeCount = deathTrailCount;
+    for (step = 1;; edgeIndex++, step++) {
+        if (edgeIndex >= 8) {
+            edgeIndex = 0;
+        }
+        theOldest = edgeIndex + 1;
+        if (theOldest >= 8) {
+            theOldest = 0;
+        }
+        if (!deathTrail[theOldest].inUse) {
+            break;
+        }
+        *(Block8 *)deathSweepBetweenEdges = *(Block8 *)((char *)deathTrail + edgeIndex * 32);
+        *(Block8 *)((char *)sweepWork + 32) = *(Block8 *)deathSweepBetweenEdges;
+        *(Block8 *)((char *)deathSweepBetweenEdges + 8) = *(Block8 *)((char *)deathTrail + edgeIndex * 32 + 8);
+        *(Block8 *)((char *)sweepWork + 40) = *(Block8 *)((char *)deathSweepBetweenEdges + 8);
+        sweepWork->directionX = sweepWork->wideX - deathReaperX;
+        sweepWork->directionY = 0;
+        sweepWork->directionZ = sweepWork->originY - deathReaperZ;
+        sweepWork->innerDistance = PsxVectorNormal((EffectScratchWork *)((int)sweepWork + 270), (EffectScratchWork *)((int)sweepWork + 270));
+        sweepWork->innerDistance = PsxSquareRoot0(sweepWork->innerDistance);
+        sweepWork->directionX = sweepWork->wideZ - deathReaperX;
+        sweepWork->directionY = 0;
+        sweepWork->directionZ = sweepWork->placeY - deathReaperZ;
+        sweepWork->outerDistance = PsxVectorNormal((EffectScratchWork *)((int)sweepWork + 270), (EffectScratchWork *)((int)sweepWork + 270));
+        sweepWork->outerDistance = PsxSquareRoot0(sweepWork->outerDistance);
+        sweepWork->directionX = deathTrail[theOldest].innerX - deathReaperX;
+        sweepWork->directionY = 0;
+        sweepWork->directionZ = deathTrail[theOldest].innerZ - deathReaperZ;
+        sweepWork->innerDistanceStep = PsxVectorNormal((EffectScratchWork *)((int)sweepWork + 270), (EffectScratchWork *)((int)sweepWork + 270));
+        sweepWork->innerDistanceStep = PsxSquareRoot0(sweepWork->innerDistanceStep);
+        sweepWork->directionX = deathTrail[theOldest].outerX - deathReaperX;
+        sweepWork->directionY = 0;
+        sweepWork->directionZ = deathTrail[theOldest].outerZ - deathReaperZ;
+        sweepWork->outerDistanceStep = PsxVectorNormal((EffectScratchWork *)((int)sweepWork + 270), (EffectScratchWork *)((int)sweepWork + 270));
+        sweepWork->outerDistanceStep = PsxSquareRoot0(sweepWork->outerDistanceStep);
+        *(Block16 *)((char *)sweepWork + 270) = *(Block16 *)((char *)deathTrailDirections + edgeIndex * 32);
+        *(Block16 *)((char *)sweepWork + 286) = *(Block16 *)((char *)deathTrailDirections + theOldest * 32);
+        angle = AngleBetweenVectors((ScaleWork *)((int)sweepWork + 270), (ScaleWork *)((int)sweepWork + 286), (EffectScratchWork *)((int)sweepWork + 302));
+        partCount = angle >> 7;
+        betweenIndexHere = 1;
+        if (partCount > 1) {
+            sweepWork->innerDistance = (sweepWork->innerDistance - sweepWork->innerDistanceStep) / partCount;
+            sweepWork->outerDistance = (sweepWork->outerDistance - sweepWork->outerDistanceStep) / partCount;
+            sweepWork->innerDistanceStep = sweepWork->innerDistance;
+            sweepWork->outerDistanceStep = sweepWork->outerDistance;
+            sweepWork->wideX -= deathReaperX;
+            sweepWork->originY -= deathReaperZ;
+            sweepWork->wideZ -= deathReaperX;
+            sweepWork->placeY -= deathReaperZ;
+            sweepWork->fourthY = sweepWork->originX;
+            sweepWork->thirdY = sweepWork->fourthY;
+            for (i = 1; i < partCount; i++) {
+                sweepWork->thirdX = sweepWork->wideX - (sweepWork->innerDistance * sweepWork->directionX >> 12);
+                sweepWork->thirdZ = sweepWork->originY - (sweepWork->innerDistance * sweepWork->directionZ >> 12);
+                sweepWork->fourthX = sweepWork->wideZ - (sweepWork->outerDistance * sweepWork->directionX >> 12);
+                sweepWork->fourthZ = sweepWork->placeY - (sweepWork->outerDistance * sweepWork->directionZ >> 12);
+                sweepWork->innerDistance += sweepWork->innerDistanceStep;
+                sweepWork->outerDistance += sweepWork->outerDistanceStep;
+                BuildAxisAngleMatrix(i * 128, (PsxMatrix *)((int)sweepWork + 240), (EffectScratchWork *)((int)sweepWork + 302));
+                PsxApplyMatrixSV((PsxMatrix *)((int)sweepWork + 240), (EffectScratchVector *)((int)sweepWork + 16), (PointWork *)((int)sweepWork + 16));
+                PsxApplyMatrixSV((PsxMatrix *)((int)sweepWork + 240), (EffectScratchVector *)((int)sweepWork + 24), (PointWork *)((int)sweepWork + 24));
+                deathSweepBetweenEdges[betweenIndexHere].innerX = sweepWork->thirdX + deathReaperX;
+                deathSweepBetweenEdges[betweenIndexHere].innerZ = sweepWork->thirdZ + deathReaperZ;
+                deathSweepBetweenEdges[betweenIndexHere].outerX = sweepWork->fourthX + deathReaperX;
+                deathSweepBetweenEdges[betweenIndexHere].outerZ = sweepWork->fourthZ + deathReaperZ;
+                deathSweepBetweenEdges[betweenIndexHere].outerY = sweepWork->thirdY;
+                deathSweepBetweenEdges[betweenIndexHere].innerY = deathSweepBetweenEdges[betweenIndexHere].outerY;
+                betweenIndexHere++;
+            }
+            partCount--;
+        } else {
+            partCount = 0;
+        }
+        *(Block8 *)((char *)deathSweepBetweenEdges + betweenIndexHere * 16) = *(Block8 *)((char *)deathTrail + theOldest * 32);
+        *(Block8 *)((char *)deathSweepBetweenEdges + betweenIndexHere * 16 + 8) = *(Block8 *)((char *)deathTrail + theOldest * 32 + 8);
+        partCount += 2;
+        deathTrail[edgeIndex].innerX += sweepWork->directionX * 800 >> 12;
+        deathTrail[edgeIndex].innerZ += sweepWork->directionZ * 800 >> 12;
+        deathTrail[edgeIndex].outerX += sweepWork->directionX * 0x640 >> 12;
+        deathTrail[edgeIndex].outerZ += sweepWork->directionZ * 0x640 >> 12;
+        sweepWork->lastEdgeColour = sweepWork->edgeColour;
+        blend = 0x1000 / myEdgeCount * step;
+        PsxSetFarColour(120, 26, 26);
+        PsxDpqColour((ColourBytes *)((int)sweepWork + 212), blend, (ColourBytes *)((int)sweepWork + 216));
+        PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+        UpdateGteMatrices();
+        betweenIndexHere = 0x1000 / partCount;
+        angle = sweepWork->lastEdgeColour;
+        for (i = 1; i < partCount; i++) {
+            for (blend = 0; blend < 9; blend++) {
+                *(int *)((char *)sweepWork + blend * 4 + 128) = *(int *)((char *)sweepWork + blend * 4 + 48);
+                *(int *)((char *)sweepWork + blend * 4 + 168) = *(int *)((char *)sweepWork + blend * 4 + 88);
+                *(int *)((char *)sweepWork + blend * 4 + 416) = *(int *)((char *)sweepWork + blend * 4 + 336);
+                *(int *)((char *)sweepWork + blend * 4 + 456) = *(int *)((char *)sweepWork + blend * 4 + 376);
+            }
+            ProjectDeathSweepEdge(sweepWork, (DeathTrailEdge *)(i * 16 + (int)&deathSweepBetweenEdges[0].innerX), i * 16 + (int)&deathSweepBetweenEdges[0].outerX);
+            theUsed = angle;
+            blend = betweenIndexHere * i;
+            PsxSetFarColour(*(u8 *)((char *)sweepWork + 216), *(u8 *)((char *)sweepWork + 217), *(u8 *)((char *)sweepWork + 218));
+            PsxDpqColour((ColourBytes *)((int)sweepWork + 220), blend, (ColourBytes *)&angle);
+            DrawDeathSweepStrip(sweepWork, angle, theUsed);
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the eight faces between two edges of the sweep.
+ * HOW: Each edge has nine points. The faces are see-through, with one colour at the new edge
+ *      and one at the old, and each corner gets its own depth.
+ * Entry: the work area with both edges, the colour of the new edge, the colour of the old edge.
+ * Exit: nothing; the packet pointer of the effects is set. */
+/* @implements 0x00563997 ff7 DrawDeathSweepStrip */
+void DrawDeathSweepStrip(PointWork *work, int colour, int lastColour)
+{
+    int averageDepth;
+    int nextPoint;
+    int theI;
+    PsxShadedQuad *quad;
+
+    quad = GetPrimitiveBuffer();
+    for (theI = 0; theI < 8; theI++) {
+        nextPoint = theI + 1;
+        averageDepth = *(int *)((char *)work + theI * 4 + 88) + *(int *)((char *)work + nextPoint * 4 + 88) + *(int *)((char *)work + theI * 4 + 168) + *(int *)((char *)work + nextPoint * 4 + 168);
+        averageDepth = averageDepth >> 2 >> 2;
+        quad->point0 = *(int *)((char *)work + nextPoint * 4 + 48);
+        quad->point1 = *(int *)((char *)work + theI * 4 + 48);
+        quad->point2 = *(int *)((char *)work + nextPoint * 4 + 128);
+        quad->point3 = *(int *)((char *)work + theI * 4 + 128);
+        quad->colour0 = colour;
+        quad->colour1 = colour;
+        quad->colour2 = lastColour;
+        quad->colour3 = lastColour;
+        quad->tag = quad->tag & 0xffffff | 0x8000000;
+        *(u8 *)((char *)quad + 7) = 58;
+        SetPrimitiveCornerDepths(*(int *)((char *)work + nextPoint * 4 + 336), *(int *)((char *)work + nextPoint * 4 + 376), *(int *)((char *)work + theI * 4 + 336), *(int *)((char *)work + theI * 4 + 376), *(int *)((char *)work + nextPoint * 4 + 416), *(int *)((char *)work + nextPoint * 4 + 456), *(int *)((char *)work + theI * 4 + 416), *(int *)((char *)work + theI * 4 + 456));
+        DrawPsxPrimitive((PsxPacket *)quad);
+    }
+    effectPacketPointer = (PsxTexturedPacket *)quad;
+}
+
+/* WHAT IT DOES: Divides an edge of the sweep into eight parts and finds the nine points on the
+ *      screen.
+ * HOW: Halves the edge three times. All points take the height of the inner end.
+ * Entry: the work area, the inner end, the outer end.
+ * Exit: nothing; screen places and depths of the nine points are in the work area. */
+/* @implements 0x00563B24 ff7 ProjectDeathSweepEdge */
+void ProjectDeathSweepEdge(PointWork *work, DeathTrailEdge *innerEnd, int outerEnd)
+{
+    int notUsed[2];
+    int i;
+
+    *(Block8 *)&deathSweepPoint0X = *(Block8 *)innerEnd;
+    *(Block8 *)&deathSweepPoint8X = *(Block8 *)outerEnd;
+    deathSweepPoint4X = deathSweepPoint0X + deathSweepPoint8X >> 1;
+    deathSweepPoint4Z = deathSweepPointsRest[0].z + deathSweepPoint8Z >> 1;
+    deathSweepPoint2X = deathSweepPoint0X + deathSweepPoint4X >> 1;
+    deathSweepPoint2Z = deathSweepPointsRest[0].z + deathSweepPoint4Z >> 1;
+    deathSweepPoint6X = deathSweepPoint4X + deathSweepPoint8X >> 1;
+    deathSweepPoint6Z = deathSweepPoint4Z + deathSweepPoint8Z >> 1;
+    deathSweepPointsRest[0].nextX = deathSweepPoint0X + deathSweepPoint2X >> 1;
+    deathSweepPoint1Z = deathSweepPointsRest[0].z + deathSweepPoint2Z >> 1;
+    deathSweepPoint3X = deathSweepPoint2X + deathSweepPoint4X >> 1;
+    deathSweepPoint3Z = deathSweepPoint2Z + deathSweepPoint4Z >> 1;
+    deathSweepPoint5X = deathSweepPoint4X + deathSweepPoint6X >> 1;
+    deathSweepPoint5Z = deathSweepPoint4Z + deathSweepPoint6Z >> 1;
+    deathSweepPoint7X = deathSweepPoint6X + deathSweepPoint8X >> 1;
+    deathSweepPoint7Z = deathSweepPoint6Z + deathSweepPoint8Z >> 1;
+    for (i = 0; i < 9; i++) {
+        deathSweepPointsRest[i].y = innerEnd->innerY;
+        *(int *)((char *)work + i * 4 + 88) = PsxRotTransPersKeepDepth((EffectScratchVector *)((int)&deathSweepPoint0X + i * 8), (ScratchCorners *)((int)work + i * 4 + 48), (EffectScratchWork *)((int)work + 4), (int *)((int)work + 12));
+        *(float *)((char *)work + i * 4 + 336) = PsxGetLastDepth();
+        *(float *)((char *)work + i * 4 + 376) = PsxGetLastInverseW();
+    }
+}
+
+/* WHAT IT DOES: Draws four puffs of the smoke of Death and pushes them away from the reaper.
+ * HOW: The slot holds the number of the first puff in the ring of 144. Each puff moves away
+ *      from the place of the reaper by the root of its distance figure over 32, and is drawn as
+ *      a picture at its size. The slot is freed after 12 frames; the puffs stand still while
+ *      the battle is paused. Each empty if (0) is a test the compiler left out: no code of it
+ *      is left, only a gap in the order the registers are used.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00563D35 ff7 DrawDeathSmokeSpreading */
+void DrawDeathSmokeSpreading(void)
+{
+    ShownEffectTask *theSmoke;
+    PsxTurnMatrix *matrix;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unused;
+    int distance;
+    int puffIndex;
+    int theI;
+
+    theSmoke = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    deathSpreadingFrame = theSmoke->frame;
+    puffIndex = theSmoke->valueD;
+    deathSpreadingAnimation = GetSecondOfSet(0, deathSet);
+    deathSpreadingTexture = GetSpriteOfSet(0, deathSet);
+    for (theI = 0; theI < 4; theI++) {
+        if (!battlePaused) {
+            directionX = deathPuffs[puffIndex].x - deathReaperX;
+            directionY = deathPuffs[puffIndex].y - deathReaperY;
+            myDirectionZ = deathPuffs[puffIndex].z - deathReaperZ;
+            distance = PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+            distance = PsxSquareRoot0(distance) >> 5;
+            deathPuffs[puffIndex].x += distance * directionX >> 12;
+            deathPuffs[puffIndex].y += distance * directionY >> 12;
+            deathPuffs[puffIndex].z += distance * myDirectionZ >> 12;
+        }
+        matrix = PlaceScaledBillboard((EffectScratchVector *)((int)&deathPuffs[0].x + puffIndex * 8), deathPuffs[puffIndex].size, 0);
         if (0) {
             /* left out by the compiler */
         }
-        D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_0089EB28, D_00BD27D8 + 112, 12, D_00C10118);
-        local_8h++;
-        if (local_8h >= 144) {
-            local_8h = 0;
+        effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&deathSpreadingAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+        puffIndex++;
+        if (puffIndex >= 144) {
+            puffIndex = 0;
         }
     }
-    if (local_24k->f02 >= 11) {
-        local_24k->f00 = 0xffff;
+    if (theSmoke->frame >= 11) {
+        theSmoke->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    local_24k->f02++;
+    theSmoke->frame++;
 }
 
-/* WHAT IT DOES: Draws one light on a circle, which grows and fades.
- * HOW: The place is a point on a circle (f12 the radius, f0C the angle) round the place of the
- *      slot. The colour is 48 less 4 for each frame. The slot is freed at frame 11. Each empty
- *      if (0) is a test the compiler left out: no code of it is left, only a gap in the order
- *      the registers are used.
- * Entry: the task slot of the running effect (D_00BE3A68).
+/* WHAT IT DOES: Draws one puff of the smoke of Death that sinks in a widening circle and fades.
+ * HOW: The place is a point on a circle round the place of the slot. Each frame the puff sinks,
+ *      goes round, grows by a 256th and gets a larger circle. The colour is 48 less 4 for each
+ *      frame. The slot is freed at frame 11. Each empty if (0) is a test the compiler left out:
+ *      no code of it is left, only a gap in the order the registers are used.
+ * Entry: none; reads the running effect task.
  * Exit: nothing. */
-/* @implements 0x00563F2D ff7 func_00563F2D */
-void func_00563F2D(void)
+/* @implements 0x00563F2D ff7 DrawDeathSmokeSinking */
+void DrawDeathSmokeSinking(void)
 {
-    int local_3Cn[8];
-    S_00563F2D_m1C *local_1Cl;
-    s16 local_18g[2];
-    s16 local_14e;
-    S_00663133_8 *local_10c;
-    s16 local_Ch[2];
-    s16 local_8g;
-    u8 local_4i;
+    int turnMatrix[8];
+    MovingEffectTask *smoke;
+    s16 place[2];
+    s16 placeZ;
+    PsxTurnMatrix *billboard;
+    s16 turn[2];
+    s16 oneTurnZ;
+    u8 brightnessNow;
 
-    local_1Cl = (S_00563F2D_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089EB44 = local_1Cl->f02;
-    local_4i = 48 - local_1Cl->f02 * 4;
-    D_0089EB42 = local_4i;
-    D_0089EB41 = D_0089EB42;
-    D_0089EB40 = D_0089EB41;
-    local_Ch[0] = 0;
-    local_Ch[1] = local_1Cl->f0C;
-    local_8g = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_Ch, (S_00663133_8 *)(int)local_3Cn);
-    local_18g[0] = local_1Cl->f12;
-    local_18g[1] = 0;
-    local_14e = 0;
-    func_006617FF((S_005D2B8F_C *)(int)local_3Cn, (P_009E5084 *)(int)local_18g, (P_00BADF18 *)(int)local_18g);
-    local_18g[0] += local_1Cl->f04;
-    local_18g[1] += local_1Cl->f06;
-    local_14e += local_1Cl->f08;
-    local_10c = func_005D2AB4((P_009E5084 *)(int)local_18g, local_1Cl->f10, 0);
+    smoke = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    deathSinkingFrame = smoke->frame;
+    brightnessNow = 48 - smoke->frame * 4;
+    deathSinkingBlue = brightnessNow;
+    deathSinkingGreen = deathSinkingBlue;
+    deathSinkingRed = deathSinkingGreen;
+    turn[0] = 0;
+    turn[1] = smoke->stepX;
+    oneTurnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)turnMatrix);
+    place[0] = smoke->valueB;
+    place[1] = 0;
+    placeZ = 0;
+    PsxApplyMatrixSV((PsxMatrix *)turnMatrix, (EffectScratchVector *)place, (PointWork *)place);
+    place[0] += smoke->x;
+    place[1] += smoke->y;
+    placeZ += smoke->z;
+    billboard = PlaceScaledBillboard((EffectScratchVector *)place, smoke->stepZ, 0);
     if (0) {
         /* left out by the compiler */
     }
-    D_0089EB38 = func_00688985(0, D_00B665D0);
-    D_0089EB3C = func_00688945(0, D_00B665D0);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_0089EB38, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_1Cl->f02 >= 11) {
-        local_1Cl->f00 = 0xffff;
+    deathSinkingAnimation = GetSecondOfSet(0, deathSet);
+    deathSinkingTexture = GetSpriteOfSet(0, deathSet);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&deathSinkingAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (smoke->frame >= 11) {
+        smoke->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    local_1Cl->f06 += local_1Cl->f14;
-    local_1Cl->f0C -= local_1Cl->f0E;
-    local_1Cl->f10 += local_1Cl->f10 >> 8;
-    local_1Cl->f12 += local_1Cl->f16;
-    local_1Cl->f02++;
+    smoke->y += smoke->valueC;
+    smoke->stepX -= smoke->stepY;
+    smoke->stepZ += smoke->stepZ >> 8;
+    smoke->valueB += smoke->stepC;
+    smoke->frame++;
 }
 
-/* WHAT IT DOES: Draws four of the lights of the effect and pulls them to the centre.
- * HOW: The twin of func_00563D35: the direction is turned round, and the step is the root over
- *      64. Each empty if (0) is a test the compiler left out: no code of it is left, only a gap
- *      in the order the registers are used.
- * Entry: the task slot of the running effect (D_00BE3A68).
+/* WHAT IT DOES: Draws four puffs of the smoke of Death and pulls them to the place of the
+ *      reaper.
+ * HOW: As the puffs that spread, but the direction is turned round, and the step is the root
+ *      over 64. Each empty if (0) is a test the compiler left out: no code of it is left, only
+ *      a gap in the order the registers are used.
+ * Entry: none; reads the running effect task.
  * Exit: nothing. */
-/* @implements 0x00564101 ff7 func_00564101 */
-void func_00564101(void)
+/* @implements 0x00564101 ff7 DrawDeathSmokeGathering */
+void DrawDeathSmokeGathering(void)
 {
-    S_00564101_m24 *local_24k;
-    S_00663133_8 *local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int unused_10l;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    ShownEffectTask *theSmoke;
+    PsxTurnMatrix *matrix;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unused;
+    int distance;
+    int puffIndex;
+    int theI;
 
-    local_24k = (S_00564101_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089EB54 = local_24k->f02;
-    local_8h = local_24k->f18;
-    D_0089EB48 = func_00688985(0, D_00B665D0);
-    D_0089EB4C = func_00688945(0, D_00B665D0);
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        if (!D_00DB2454) {
-            local_1Cj = D_00B665C0 - D_00B656A0[local_8h].f00;
-            local_18e = D_00B665C2 - D_00B656A0[local_8h].f02;
-            local_14b = D_00B665C4 - D_00B656A0[local_8h].f04;
-            local_Ci = func_00663370((P_00A21A58 *)(int)&local_1Cj, (P_00A21A58 *)(int)&local_1Cj);
-            local_Ci = func_006631F6(local_Ci) >> 6;
-            D_00B656A0[local_8h].f00 += local_Ci * local_1Cj >> 12;
-            D_00B656A0[local_8h].f02 += local_Ci * local_18e >> 12;
-            D_00B656A0[local_8h].f04 += local_Ci * local_14b >> 12;
+    theSmoke = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    deathGatheringFrame = theSmoke->frame;
+    puffIndex = theSmoke->valueD;
+    deathGatheringAnimation = GetSecondOfSet(0, deathSet);
+    deathGatheringTexture = GetSpriteOfSet(0, deathSet);
+    for (theI = 0; theI < 4; theI++) {
+        if (!battlePaused) {
+            directionX = deathReaperX - deathPuffs[puffIndex].x;
+            directionY = deathReaperY - deathPuffs[puffIndex].y;
+            myDirectionZ = deathReaperZ - deathPuffs[puffIndex].z;
+            distance = PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+            distance = PsxSquareRoot0(distance) >> 6;
+            deathPuffs[puffIndex].x += distance * directionX >> 12;
+            deathPuffs[puffIndex].y += distance * directionY >> 12;
+            deathPuffs[puffIndex].z += distance * myDirectionZ >> 12;
         }
-        local_20i = func_005D2AB4((P_009E5084 *)((int)&D_00B656A0[0].f00 + local_8h * 8), D_00B656A0[local_8h].f06, 0);
+        matrix = PlaceScaledBillboard((EffectScratchVector *)((int)&deathPuffs[0].x + puffIndex * 8), deathPuffs[puffIndex].size, 0);
         if (0) {
             /* left out by the compiler */
         }
-        D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_0089EB48, D_00BD27D8 + 112, 12, D_00C10118);
-        local_8h++;
-        if (local_8h >= 144) {
-            local_8h = 0;
+        effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&deathGatheringAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+        puffIndex++;
+        if (puffIndex >= 144) {
+            puffIndex = 0;
         }
     }
-    if (local_24k->f02 >= 11) {
-        local_24k->f00 = 0xffff;
+    if (theSmoke->frame >= 11) {
+        theSmoke->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    local_24k->f02++;
+    theSmoke->frame++;
 }

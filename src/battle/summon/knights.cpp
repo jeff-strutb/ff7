@@ -1,822 +1,910 @@
 #include "game.h"
 
-/* @draft 0x00476630 ff7 func_00476630 */
-void func_00476630(void)
+/* WHAT IT DOES: Loads the drawings, the knights and the sounds of the summon Knights of the
+ *      Round.
+ * HOW: Does nothing about the drawings before the battle resources are there or when the set is
+ *      loaded already. Asks for the 19 drawings of the folder SUMMON/KNIGHTS with keep kind 0
+ *      and room for 1500 faces: beams, rings, spheres, ice, a meteor, explosions, hits, the
+ *      tube and the backdrop. The knights and the sounds are asked for every time.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; knightsDrawings remembers the set. */
+/* @implements 0x00476630 ff7 LoadKnightsDrawings */
+void LoadKnightsDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *drawingFilesRef;
 
-    if (D_0099F688 && !D_00A76A78) {
-        local_E4o = 19;
-        local_4i = (S_00428FFC_mC *)D_007EB1F8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f04 = (S_00428FFC_mC *)0x5dc;
-        local_8g->f08 = func_005DFEA7("SUMMON/KNIGHTS", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A76A78, local_18e);
+    if (battleResources && !knightsDrawings) {
+        fileCount = 19;
+        drawingFilesRef = knightsDrawingFiles;
+        drawResources = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->keepRounds = 0x5dc;
+        options->folder = MakeBattleDataPath("SUMMON/KNIGHTS", folderPath);
+        LoadDrawingSet((void *)fileCount, drawingFilesRef, options, (int *)&knightsDrawings, (void *)drawResources);
     }
-    func_00476723();
-    func_0073F54D(D_007E9958);
+    LoadKnightModels();
+    LoadSoundSets(knightsSounds);
 }
 
-/* @draft 0x004766E0 ff7 func_004766E0 */
-void func_004766E0(void)
+/* WHAT IT DOES: Frees the models of the thirteen knights.
+ * HOW: Sets each entry of the list to 0 after it is freed.
+ * Entry: nothing.
+ * Exit: nothing; the list is empty. */
+/* @implements 0x004766E0 ff7 FreeKnightModels */
+void FreeKnightModels(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 13; local_4i++) {
-        func_005E0170((int *)D_00A4A388[local_4i]);
-        D_00A4A388[local_4i] = 0;
+    for (i = 0; i < 13; i++) {
+        FreeBattleModel((int *)knightModels[i]);
+        knightModels[i] = 0;
     }
 }
 
-/* @draft 0x00476723 ff7 func_00476723 */
-void func_00476723(void)
+/* WHAT IT DOES: Loads the models of the thirteen knights.
+ * HOW: Reads the files KNIGHT01.DAT to KNIGHT13.DAT of the summon's folder, unless the first
+ *      one is loaded already.
+ * Entry: nothing.
+ * Exit: nothing; the list of models is filled. */
+/* @implements 0x00476723 ff7 LoadKnightModels */
+void LoadKnightModels(void)
 {
-    int local_194i[50];
-    int local_CCk;
-    int local_C8d[50];
+    int folderPath[50];
+    int knight;
+    int fileName[50];
 
-    if (!D_00A4A388[0]) {
-        for (local_CCk = 0; local_CCk < 13; local_CCk++) {
-            sprintf((int)local_C8d, (int)"%s/KNIGHT%02d.DAT", (int)func_005DFEA7("SUMMON/KNIGHTS", (S_00428FFC_mC *)(int)local_194i), local_CCk + 1);
-            D_00A4A388[local_CCk] = (int)func_005D35C0(0, 6, (S_00428FFC_mC *)(int)local_C8d);
+    if (!knightModels[0]) {
+        for (knight = 0; knight < 13; knight++) {
+            sprintf((int)fileName, (int)"%s/KNIGHT%02d.DAT", (int)MakeBattleDataPath("SUMMON/KNIGHTS", folderPath), knight + 1);
+            knightModels[knight] = LoadEffectCreature(0, 6, (MemoryBlock *)fileName);
         }
     }
 }
 
-/* @draft 0x004767B2 ff7 func_004767B2 */
-void func_004767B2(int arg0, int arg1)
+/* WHAT IT DOES: Starts the summon Knights of the Round, Ultimate End.
+ * HOW: Only hands its two values on.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004767B2 ff7 StartKnightsOfTheRoundSummon */
+void StartKnightsOfTheRoundSummon(int targetMask, int actor)
 {
-    func_004767C7(arg0, arg1);
+    StartKnightsScene(targetMask, actor);
 }
 
-/* @draft 0x004767C7 ff7 func_004767C7 */
-void func_004767C7(int arg0, int arg1)
+/* WHAT IT DOES: Prepares the summon Knights of the Round and starts its tasks.
+ * HOW: Clears what the last cast left, loads everything, puts the scene at the middle of the
+ *      targets and turns it round when they have the smaller z than the acting actor. The
+ *      display flags of the enemies are kept for later. An enemy that stands on exactly the
+ *      same place as a target is noted as its double: it is shown with the targets and moves
+ *      with the one it stands on. Bit 8 of the stage's hide flags is set until the end.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004767C7 ff7 StartKnightsScene */
+void StartKnightsScene(int targetMask, int actor)
 {
-    int unused_14c;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    s16 local_4i;
+    int notUsed;
+    int other;
+    int first;
+    int targetsCentreHeld;
+    s16 centreZ;
 
-    func_004769A8();
-    func_00476630();
-    func_00476723();
-    func_005BFE39(D_00A4A3BC = arg0, (S_005BFE39_C *)(int)&local_8f);
-    if (local_4i < D_00BD2828[arg1].f16A) {
-        D_00A76A6A = 0x800;
+    ClearKnightsScene();
+    LoadKnightsDrawings();
+    LoadKnightModels();
+    GetTargetsCentre(knightsTargetMask = targetMask, (PointWork *)&targetsCentreHeld);
+    if (centreZ < battleActorStates[actor].z) {
+        knightsSceneTurnY = 0x800;
     }
-    func_00662598((P_009E5084 *)D_00A76A68, (S_005D2B8F_C *)&D_00A4A2E0);
-    D_00A4A2FA = local_4i;
-    D_00A558AC = D_00A4A3BC;
-    D_00A4A290 = 0;
-    for (local_Cf = 4; local_Cf < 10; local_Cf++) {
-        D_00A558B8[local_Cf] = D_00BD2828[local_Cf].f25;
-        if (D_00A4A3BC & 1 << local_Cf && !(D_00A4A290 & 1 << local_Cf)) {
-            for (local_10d = 4; local_10d < 10; local_10d++) {
-                if (local_Cf != local_10d && (D_00BD2828[local_Cf].f166 == D_00BD2828[local_10d].f166 && D_00BD2828[local_Cf].f16A == D_00BD2828[local_10d].f16A)) {
-                    D_00A4A378[local_10d] = local_Cf;
-                    D_00A558AC |= 1 << local_10d;
-                    D_00A4A290 |= 1 << local_10d;
+    PsxRotMatrixYXZ((EffectScratchVector *)knightsSceneTurn, (PsxMatrix *)&knightsSceneMatrix);
+    knightsSceneZ = centreZ;
+    knightsShownMask = knightsTargetMask;
+    knightsDoubleMask = 0;
+    for (first = 4; first < 10; first++) {
+        knightsSavedFlags[first] = battleActorStates[first].displayFlags;
+        if (knightsTargetMask & 1 << first && !(knightsDoubleMask & 1 << first)) {
+            for (other = 4; other < 10; other++) {
+                if (first != other && (battleActorStates[first].x == battleActorStates[other].x && battleActorStates[first].z == battleActorStates[other].z)) {
+                    knightsDoubleOf[other] = first;
+                    knightsShownMask |= 1 << other;
+                    knightsDoubleMask |= 1 << other;
                 }
             }
         }
     }
-    func_005BEBC0((int)func_00477FA1);
-    func_00476A1B((int)D_007EB378, (int)&D_00A4A2E0, arg1);
-    D_00BEE214 |= 8;
+    StartEffectTask((int)RunKnightsScene);
+    StartKnightsCamera((int)knightsCameraScript, (int)&knightsSceneMatrix, actor);
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x004769A8 ff7 func_004769A8 */
-void func_004769A8(void)
+/* WHAT IT DOES: Clears the values of the summon Knights of the Round before a new cast.
+ * HOW: Clears the two places of the knights, the turn and the two matrices of the scene, the
+ *      masks of the targets and the number of the next place.
+ * Entry: nothing.
+ * Exit: nothing; all are 0. */
+/* @implements 0x004769A8 ff7 ClearKnightsScene */
+void ClearKnightsScene(void)
 {
-    func_0065FBC2(264, (int)D_00A4A160);
-    func_0065FBC2(8, (int)D_00A76A68);
-    func_0065FBC2(30, (int)&D_00A4A2E0);
-    func_0065FBC2(30, (int)D_00A557D8);
-    D_00A4A3BC = 0;
-    D_00A558AC = 0;
-    D_00A4A290 = 0;
-    D_00A76A70 = 0;
-    D_00A76A74 = 0;
+    ClearMemory(264, (int)knightsPlaces);
+    ClearMemory(8, (int)knightsSceneTurn);
+    ClearMemory(30, (int)&knightsSceneMatrix);
+    ClearMemory(30, (int)knightsViewMatrix);
+    knightsTargetMask = 0;
+    knightsShownMask = 0;
+    knightsDoubleMask = 0;
+    knightsNextHit = 0;
+    knightsNextPlace = 0;
 }
 
-/* @draft 0x00476A1B ff7 func_00476A1B */
-void func_00476A1B(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera of the summon by a script.
+ * HOW: Writes the task into a fixed place of the list of effect tasks and counts it itself,
+ *      instead of taking a free one.
+ * Entry: the script, the matrix the places of the script are seen from, and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00476A1B ff7 StartKnightsCamera */
+void StartKnightsCamera(int script, int sceneMatrix, int actor)
 {
-    S_00476A1B_m4 *local_4i;
+    KnightsCameraTask *task;
 
-    D_00BE4094 = (int)func_00476A6B;
-    local_4i = (S_00476A1B_m4 *)D_00BEDA28;
-    local_4i->f00 = 0;
-    D_00BF756C++;
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    knightsCameraRoutine = (int)RunKnightsCamera;
+    task = (KnightsCameraTask *)knightsCameraTask;
+    task->state = 0;
+    effectTaskCount++;
+    task->script = script;
+    task->parentMatrix = sceneMatrix;
+    task->actor = actor;
 }
 
-/* @draft 0x00476A6B ff7 func_00476A6B */
-void func_00476A6B(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of the
+ *      summon.
+ * HOW: Eye and target each have a record with a command that runs for some frames. While one of
+ *      them has no frames left, words are read from the script; bit 0x40 of a command is for
+ *      the eye. 0 waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance
+ *      to the other point changes evenly, 4 goes there with a steady pull, 5 goes there with a
+ *      way of easing the script names, 6 and 7 do the same on a bow to the side, 8 hangs the
+ *      point on a knight's place or on a part of the knight that is shown, keeping it where it
+ *      is, 9 lets go of it, 10 sets the distance of the projection, 11 leaves the camera alone
+ *      for some frames; any other word ends the task. Then both points move on by a frame. The
+ *      places are carried through the matrix of the scene; without one they are used as they
+ *      are.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the eye and the target of the camera are set. */
+/* @implements 0x00476A6B ff7 RunKnightsCamera */
+void RunKnightsCamera(void)
 {
-    s16 local_130n;
-    int local_12Co;
-    int unused_128l[65];
-    int local_24g;
-    S_00476A6B_m20 *local_20d;
-    int unused_1Cb;
-    P_009E5084 *local_18c;
-    int local_14p;
-    int local_10a;
-    S_00476A6B_mC *local_Cj;
-    S_00476A6B_m8 *local_8h;
-    int local_4i;
+    s16 word;
+    int bow;
+    int notUsed[65];
+    int workEnd;
+    PsxShortVector *otherPoint;
+    int unusedHere;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    FadeEffectTask *cameraTask;
+    ScratchCorners *thisWide;
+    int progress;
 
-    local_Cj = (S_00476A6B_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18c = (P_009E5084 *)func_00660AC0(0);
-    local_20d = (S_00476A6B_m20 *)((int)local_18c + 8);
-    local_8h = (S_00476A6B_m8 *)((int)local_20d + 8);
-    local_24g = (int)local_8h + 16;
-    if (!D_00DB2454) {
-        if (!local_Cj->f02) {
-            D_00A760EA = 0;
-            D_00A4A322 = 0;
-            D_00A760F4 = 0xffff;
-            D_00A4A32C = 0xffff;
-            local_Cj->f02 = 1;
+    cameraTask = (FadeEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherPoint = (PsxShortVector *)((int)place + 8);
+    thisWide = (ScratchCorners *)((int)otherPoint + 8);
+    workEnd = (int)thisWide + 16;
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            knightsCameraEyeFramesLeft = 0;
+            knightsCameraTargetFramesLeft = 0;
+            knightsCameraEyePlaceNumber = 0xffff;
+            knightsCameraTargetPlaceNumber = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00A760EA || !D_00A4A322) {
-            local_130n = *local_Cj->f0C;
-            local_Cj->f0C++;
-            if (local_130n & 0x40) {
-                D_00A5580C = (P_00A5580C *)&D_00A760E8;
-                D_00A55844 = (P_00A55844 *)&D_00A4A320;
+        while (!knightsCameraEyeFramesLeft || !knightsCameraTargetFramesLeft) {
+            word = *(s16 *)cameraTask->script;
+            (*(s16 **)&cameraTask->script)++;
+            if (word & 0x40) {
+                knightsMovingPoint = (KnightsCameraPoint *)&knightsCameraEyeCommand;
+                knightsOtherPoint = (KnightsCameraPoint *)&knightsCameraTargetCommand;
             } else {
-                D_00A5580C = (P_00A5580C *)&D_00A4A320;
-                D_00A55844 = (P_00A55844 *)&D_00A760E8;
+                knightsMovingPoint = (KnightsCameraPoint *)&knightsCameraTargetCommand;
+                knightsOtherPoint = (KnightsCameraPoint *)&knightsCameraEyeCommand;
             }
-            D_00A5580C->f00 = local_130n & ~0xc0;
-            switch (D_00A5580C->f00) {
+            knightsMovingPoint->command = word & ~0xc0;
+            switch (knightsMovingPoint->command) {
             case 0:
-                D_00A5580C->f02 = func_00477DA5((int *)((int)local_Cj + 12));
+                knightsMovingPoint->framesLeft = ReadKnightsCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00A5580C->f10 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_00A5580C->f12 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_00A5580C->f14 = *local_Cj->f0C;
-                local_Cj->f0C++;
+                knightsMovingPoint->x = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->y = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->z = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
                 break;
             case 2:
-                D_00A5580C->f02 = func_00477DA5((int *)((int)local_Cj + 12));
-                D_00A5580C->f20 = (*local_Cj->f0C - D_00A5580C->f10) / D_00A5580C->f02;
-                local_Cj->f0C++;
-                D_00A5580C->f22 = (*local_Cj->f0C - D_00A5580C->f12) / D_00A5580C->f02;
-                local_Cj->f0C++;
-                D_00A5580C->f24 = (*local_Cj->f0C - D_00A5580C->f14) / D_00A5580C->f02;
-                local_Cj->f0C++;
+                knightsMovingPoint->framesLeft = ReadKnightsCameraFrames((int *)((int)cameraTask + 12));
+                knightsMovingPoint->stepX = (*(s16 *)cameraTask->script - knightsMovingPoint->x) / knightsMovingPoint->framesLeft;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->stepY = (*(s16 *)cameraTask->script - knightsMovingPoint->y) / knightsMovingPoint->framesLeft;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->stepZ = (*(s16 *)cameraTask->script - knightsMovingPoint->z) / knightsMovingPoint->framesLeft;
+                (*(s16 **)&cameraTask->script)++;
                 break;
             case 3:
-                local_18c->f00 = D_00A55844->f10 - D_00A5580C->f10;
-                local_18c->f02 = D_00A55844->f12 - D_00A5580C->f12;
-                local_18c->f04 = D_00A55844->f14 - D_00A5580C->f14;
-                D_00A5580C->f04 = func_006631F6(local_18c->f00 * local_18c->f00 + local_18c->f02 * local_18c->f02 + local_18c->f04 * local_18c->f04);
-                *(Block8 *)((char *)D_00A5580C + 24) = *(Block8 *)((char *)D_00A5580C + 16);
-                D_00A5580C->f02 = func_00477DA5((int *)((int)local_Cj + 12));
-                local_18c->f00 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                local_18c->f02 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                local_18c->f04 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_00A5580C->f20 = (local_18c->f00 - D_00A5580C->f10) / D_00A5580C->f02;
-                D_00A5580C->f22 = (local_18c->f02 - D_00A5580C->f12) / D_00A5580C->f02;
-                D_00A5580C->f24 = (local_18c->f04 - D_00A5580C->f14) / D_00A5580C->f02;
-                switch (D_00A55844->f00) {
+                place->x = knightsOtherPoint->x - knightsMovingPoint->x;
+                place->y = knightsOtherPoint->y - knightsMovingPoint->y;
+                place->z = knightsOtherPoint->z - knightsMovingPoint->z;
+                knightsMovingPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)knightsMovingPoint + 24) = *(Block8 *)((char *)knightsMovingPoint + 16);
+                knightsMovingPoint->framesLeft = ReadKnightsCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
+                place->y = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
+                place->z = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->stepX = (place->x - knightsMovingPoint->x) / knightsMovingPoint->framesLeft;
+                knightsMovingPoint->stepY = (place->y - knightsMovingPoint->y) / knightsMovingPoint->framesLeft;
+                knightsMovingPoint->stepZ = (place->z - knightsMovingPoint->z) / knightsMovingPoint->framesLeft;
+                switch (knightsOtherPoint->command) {
                 case 2:
-                    local_20d->f00 = D_00A55844->f10 + D_00A55844->f20 * D_00A5580C->f02;
-                    local_20d->f02 = D_00A55844->f12 + D_00A55844->f22 * D_00A5580C->f02;
-                    local_20d->f04 = D_00A55844->f14 + D_00A55844->f24 * D_00A5580C->f02;
+                    otherPoint->x = knightsOtherPoint->x + knightsOtherPoint->stepX * knightsMovingPoint->framesLeft;
+                    otherPoint->y = knightsOtherPoint->y + knightsOtherPoint->stepY * knightsMovingPoint->framesLeft;
+                    otherPoint->z = knightsOtherPoint->z + knightsOtherPoint->stepZ * knightsMovingPoint->framesLeft;
                     break;
                 default:
-                    local_20d->f00 = D_00A55844->f10;
-                    local_20d->f02 = D_00A55844->f12;
-                    local_20d->f04 = D_00A55844->f14;
+                    otherPoint->x = knightsOtherPoint->x;
+                    otherPoint->y = knightsOtherPoint->y;
+                    otherPoint->z = knightsOtherPoint->z;
                 }
-                local_18c->f00 -= local_20d->f00;
-                local_18c->f02 -= local_20d->f02;
-                local_18c->f04 -= local_20d->f04;
-                D_00A5580C->f08 = (func_006631F6(local_18c->f00 * local_18c->f00 + local_18c->f02 * local_18c->f02 + local_18c->f04 * local_18c->f04) - D_00A5580C->f04) / D_00A5580C->f02;
+                place->x -= otherPoint->x;
+                place->y -= otherPoint->y;
+                place->z -= otherPoint->z;
+                knightsMovingPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - knightsMovingPoint->progress) / knightsMovingPoint->framesLeft;
                 break;
             case 4:
-                D_00A5580C->f02 = func_00477DA5((int *)((int)local_Cj + 12));
-                local_18c->f00 = *local_Cj->f0C - D_00A5580C->f10;
-                local_Cj->f0C++;
-                local_18c->f02 = *local_Cj->f0C - D_00A5580C->f12;
-                local_Cj->f0C++;
-                local_18c->f04 = *local_Cj->f0C - D_00A5580C->f14;
-                local_Cj->f0C++;
-                D_00A5580C->f18 = (local_18c->f00 - D_00A5580C->f20 * D_00A5580C->f02) * 2 / (D_00A5580C->f02 * D_00A5580C->f02);
-                D_00A5580C->f1A = (local_18c->f02 - D_00A5580C->f22 * D_00A5580C->f02) * 2 / (D_00A5580C->f02 * D_00A5580C->f02);
-                D_00A5580C->f1C = (local_18c->f04 - D_00A5580C->f24 * D_00A5580C->f02) * 2 / (D_00A5580C->f02 * D_00A5580C->f02);
+                knightsMovingPoint->framesLeft = ReadKnightsCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *(s16 *)cameraTask->script - knightsMovingPoint->x;
+                (*(s16 **)&cameraTask->script)++;
+                place->y = *(s16 *)cameraTask->script - knightsMovingPoint->y;
+                (*(s16 **)&cameraTask->script)++;
+                place->z = *(s16 *)cameraTask->script - knightsMovingPoint->z;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->baseX = (place->x - knightsMovingPoint->stepX * knightsMovingPoint->framesLeft) * 2 / (knightsMovingPoint->framesLeft * knightsMovingPoint->framesLeft);
+                knightsMovingPoint->baseY = (place->y - knightsMovingPoint->stepY * knightsMovingPoint->framesLeft) * 2 / (knightsMovingPoint->framesLeft * knightsMovingPoint->framesLeft);
+                knightsMovingPoint->baseZ = (place->z - knightsMovingPoint->stepZ * knightsMovingPoint->framesLeft) * 2 / (knightsMovingPoint->framesLeft * knightsMovingPoint->framesLeft);
                 break;
             case 5:
-                D_00A5580C->f02 = func_00477DA5((int *)((int)local_Cj + 12));
-                D_00A5580C->f28 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_00A5580C->f04 = 0;
-                D_00A5580C->f08 = 0x1000 / D_00A5580C->f02;
-                D_00A5580C->f18 = D_00A5580C->f10;
-                D_00A5580C->f1A = D_00A5580C->f12;
-                D_00A5580C->f1C = D_00A5580C->f14;
-                D_00A5580C->f20 = *local_Cj->f0C - D_00A5580C->f10;
-                local_Cj->f0C++;
-                D_00A5580C->f22 = *local_Cj->f0C - D_00A5580C->f12;
-                local_Cj->f0C++;
-                D_00A5580C->f24 = *local_Cj->f0C - D_00A5580C->f14;
-                local_Cj->f0C++;
+                knightsMovingPoint->framesLeft = ReadKnightsCameraFrames((int *)((int)cameraTask + 12));
+                knightsMovingPoint->easeWay = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->progress = 0;
+                knightsMovingPoint->progressStep = 0x1000 / knightsMovingPoint->framesLeft;
+                knightsMovingPoint->baseX = knightsMovingPoint->x;
+                knightsMovingPoint->baseY = knightsMovingPoint->y;
+                knightsMovingPoint->baseZ = knightsMovingPoint->z;
+                knightsMovingPoint->stepX = *(s16 *)cameraTask->script - knightsMovingPoint->x;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->stepY = *(s16 *)cameraTask->script - knightsMovingPoint->y;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->stepZ = *(s16 *)cameraTask->script - knightsMovingPoint->z;
+                (*(s16 **)&cameraTask->script)++;
                 break;
             case 6:
             case 7:
-                D_00A5580C->f02 = func_00477DA5((int *)((int)local_Cj + 12));
-                D_00A5580C->f28 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_00A5580C->f2A = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_00A5580C->f04 = 0;
-                D_00A5580C->f08 = 0x1000 / D_00A5580C->f02;
-                D_00A5580C->f18 = D_00A5580C->f10;
-                D_00A5580C->f1A = D_00A5580C->f12;
-                D_00A5580C->f1C = D_00A5580C->f14;
-                D_00A5580C->f20 = *local_Cj->f0C - D_00A5580C->f10;
-                local_Cj->f0C++;
-                D_00A5580C->f22 = *local_Cj->f0C - D_00A5580C->f12;
-                local_Cj->f0C++;
-                D_00A5580C->f24 = *local_Cj->f0C - D_00A5580C->f14;
-                local_Cj->f0C++;
+                knightsMovingPoint->framesLeft = ReadKnightsCameraFrames((int *)((int)cameraTask + 12));
+                knightsMovingPoint->easeWay = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->bow = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->progress = 0;
+                knightsMovingPoint->progressStep = 0x1000 / knightsMovingPoint->framesLeft;
+                knightsMovingPoint->baseX = knightsMovingPoint->x;
+                knightsMovingPoint->baseY = knightsMovingPoint->y;
+                knightsMovingPoint->baseZ = knightsMovingPoint->z;
+                knightsMovingPoint->stepX = *(s16 *)cameraTask->script - knightsMovingPoint->x;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->stepY = *(s16 *)cameraTask->script - knightsMovingPoint->y;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->stepZ = *(s16 *)cameraTask->script - knightsMovingPoint->z;
+                (*(s16 **)&cameraTask->script)++;
                 break;
             case 8:
-                D_00A5580C->f0C = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_00A5580C->f0E = *local_Cj->f0C;
-                local_Cj->f0C++;
-                func_00477ECB(D_00A5580C->f0C, D_00A5580C->f0E, (int)local_Cj->f10, local_18c);
-                D_00A5580C->f10 -= local_18c->f00;
-                D_00A5580C->f12 -= local_18c->f02;
-                D_00A5580C->f14 -= local_18c->f04;
+                knightsMovingPoint->placeNumber = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
+                knightsMovingPoint->part = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
+                GetKnightsCameraAnchor(knightsMovingPoint->placeNumber, knightsMovingPoint->part, (int)cameraTask->parentMatrix, place);
+                knightsMovingPoint->x -= place->x;
+                knightsMovingPoint->y -= place->y;
+                knightsMovingPoint->z -= place->z;
                 break;
             case 9:
-                func_00477ECB(D_00A5580C->f0C, D_00A5580C->f0E, (int)local_Cj->f10, local_18c);
-                D_00A5580C->f10 += local_18c->f00;
-                D_00A5580C->f12 += local_18c->f02;
-                D_00A5580C->f14 += local_18c->f04;
-                D_00A5580C->f0C = 0xffff;
+                GetKnightsCameraAnchor(knightsMovingPoint->placeNumber, knightsMovingPoint->part, (int)cameraTask->parentMatrix, place);
+                knightsMovingPoint->x += place->x;
+                knightsMovingPoint->y += place->y;
+                knightsMovingPoint->z += place->z;
+                knightsMovingPoint->placeNumber = 0xffff;
                 break;
             case 11:
-                D_00A5580C->f02 = func_00477DA5((int *)((int)local_Cj + 12));
+                knightsMovingPoint->framesLeft = ReadKnightsCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 10:
-                D_00BF762C = *local_Cj->f0C;
-                local_Cj->f0C++;
+                battleViewDistance = *(s16 *)cameraTask->script;
+                (*(s16 **)&cameraTask->script)++;
                 break;
             default:
-                local_Cj->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00A5580C = (P_00A5580C *)&D_00A760E8;
-        D_00A55844 = (P_00A55844 *)&D_00A4A320;
-        for (local_14p = 0; local_14p < 2; local_14p++) {
-            switch (D_00A5580C->f00) {
+        knightsMovingPoint = (KnightsCameraPoint *)&knightsCameraEyeCommand;
+        knightsOtherPoint = (KnightsCameraPoint *)&knightsCameraTargetCommand;
+        for (side = 0; side < 2; side++) {
+            switch (knightsMovingPoint->command) {
             case 0:
                 break;
             case 4:
-                D_00A5580C->f20 += D_00A5580C->f18;
-                D_00A5580C->f22 += D_00A5580C->f1A;
-                D_00A5580C->f24 += D_00A5580C->f1C;
+                knightsMovingPoint->stepX += knightsMovingPoint->baseX;
+                knightsMovingPoint->stepY += knightsMovingPoint->baseY;
+                knightsMovingPoint->stepZ += knightsMovingPoint->baseZ;
             case 2:
-                D_00A5580C->f10 += D_00A5580C->f20;
-                D_00A5580C->f12 += D_00A5580C->f22;
-                D_00A5580C->f14 += D_00A5580C->f24;
+                knightsMovingPoint->x += knightsMovingPoint->stepX;
+                knightsMovingPoint->y += knightsMovingPoint->stepY;
+                knightsMovingPoint->z += knightsMovingPoint->stepZ;
                 break;
             case 3:
-                D_00A5580C->f18 += D_00A5580C->f20;
-                D_00A5580C->f1A += D_00A5580C->f22;
-                D_00A5580C->f1C += D_00A5580C->f24;
-                D_00A5580C->f04 += D_00A5580C->f08;
-                *(int *)local_8h = D_00A55844->f10 - D_00A5580C->f18;
-                *(int *)((char *)local_8h + 4) = D_00A55844->f12 - D_00A5580C->f1A;
-                *(int *)((char *)local_8h + 8) = D_00A55844->f14 - D_00A5580C->f1C;
-                func_00663433((P_00A21A58 *)local_8h, local_18c);
-                D_00A5580C->f10 = D_00A55844->f10 - (local_18c->f00 * D_00A5580C->f04 >> 12);
-                D_00A5580C->f12 = D_00A55844->f12 - (local_18c->f02 * D_00A5580C->f04 >> 12);
-                D_00A5580C->f14 = D_00A55844->f14 - (local_18c->f04 * D_00A5580C->f04 >> 12);
+                knightsMovingPoint->baseX += knightsMovingPoint->stepX;
+                knightsMovingPoint->baseY += knightsMovingPoint->stepY;
+                knightsMovingPoint->baseZ += knightsMovingPoint->stepZ;
+                knightsMovingPoint->progress += knightsMovingPoint->progressStep;
+                *(int *)thisWide = knightsOtherPoint->x - knightsMovingPoint->baseX;
+                *(int *)((char *)thisWide + 4) = knightsOtherPoint->y - knightsMovingPoint->baseY;
+                *(int *)((char *)thisWide + 8) = knightsOtherPoint->z - knightsMovingPoint->baseZ;
+                PsxVectorNormalS((EffectScratchWork *)thisWide, place);
+                knightsMovingPoint->x = knightsOtherPoint->x - (place->x * knightsMovingPoint->progress >> 12);
+                knightsMovingPoint->y = knightsOtherPoint->y - (place->y * knightsMovingPoint->progress >> 12);
+                knightsMovingPoint->z = knightsOtherPoint->z - (place->z * knightsMovingPoint->progress >> 12);
                 break;
             case 5:
-                D_00A5580C->f04 += D_00A5580C->f08;
-                local_4i = D_00A5580C->f04;
-                local_4i = func_00477DDF(local_4i, D_00A5580C->f28);
-                D_00A5580C->f10 = D_00A5580C->f18 + (D_00A5580C->f20 * local_4i >> 12);
-                D_00A5580C->f12 = D_00A5580C->f1A + (D_00A5580C->f22 * local_4i >> 12);
-                D_00A5580C->f14 = D_00A5580C->f1C + (D_00A5580C->f24 * local_4i >> 12);
+                knightsMovingPoint->progress += knightsMovingPoint->progressStep;
+                progress = knightsMovingPoint->progress;
+                progress = EaseKnightsShare(progress, knightsMovingPoint->easeWay);
+                knightsMovingPoint->x = knightsMovingPoint->baseX + (knightsMovingPoint->stepX * progress >> 12);
+                knightsMovingPoint->y = knightsMovingPoint->baseY + (knightsMovingPoint->stepY * progress >> 12);
+                knightsMovingPoint->z = knightsMovingPoint->baseZ + (knightsMovingPoint->stepZ * progress >> 12);
                 break;
             case 6:
-                D_00A5580C->f04 += D_00A5580C->f08;
-                local_4i = D_00A5580C->f04;
-                local_12Co = func_00661FF8(func_00477DDF(local_4i, D_00A5580C->f28) / 2);
-                local_12Co = local_12Co * D_00A5580C->f2A >> 12;
-                local_4i = func_00477DDF(local_4i, D_00A5580C->f28);
-                D_00A5580C->f10 = D_00A5580C->f18 + (D_00A5580C->f20 * local_4i >> 12) - (D_00A5580C->f24 * local_12Co >> 12);
-                D_00A5580C->f12 = D_00A5580C->f1A + (D_00A5580C->f22 * local_4i >> 12);
-                D_00A5580C->f14 = D_00A5580C->f1C + (D_00A5580C->f24 * local_4i >> 12) + (D_00A5580C->f20 * local_12Co >> 12);
+                knightsMovingPoint->progress += knightsMovingPoint->progressStep;
+                progress = knightsMovingPoint->progress;
+                bow = PsxSin(EaseKnightsShare(progress, knightsMovingPoint->easeWay) / 2);
+                bow = bow * knightsMovingPoint->bow >> 12;
+                progress = EaseKnightsShare(progress, knightsMovingPoint->easeWay);
+                knightsMovingPoint->x = knightsMovingPoint->baseX + (knightsMovingPoint->stepX * progress >> 12) - (knightsMovingPoint->stepZ * bow >> 12);
+                knightsMovingPoint->y = knightsMovingPoint->baseY + (knightsMovingPoint->stepY * progress >> 12);
+                knightsMovingPoint->z = knightsMovingPoint->baseZ + (knightsMovingPoint->stepZ * progress >> 12) + (knightsMovingPoint->stepX * bow >> 12);
                 break;
             case 7:
-                D_00A5580C->f04 += D_00A5580C->f08;
-                local_4i = D_00A5580C->f04;
-                local_12Co = func_00661FF8(func_00477DDF(local_4i, -D_00A5580C->f28) / 2);
-                local_12Co = local_12Co * D_00A5580C->f2A >> 12;
-                local_4i = func_00477DDF(local_4i, D_00A5580C->f28);
-                D_00A5580C->f10 = D_00A5580C->f18 + (D_00A5580C->f20 * local_4i >> 12) - (D_00A5580C->f24 * local_12Co >> 12);
-                D_00A5580C->f12 = D_00A5580C->f1A + (D_00A5580C->f22 * local_4i >> 12);
-                D_00A5580C->f14 = D_00A5580C->f1C + (D_00A5580C->f24 * local_4i >> 12) + (D_00A5580C->f20 * local_12Co >> 12);
+                knightsMovingPoint->progress += knightsMovingPoint->progressStep;
+                progress = knightsMovingPoint->progress;
+                bow = PsxSin(EaseKnightsShare(progress, -knightsMovingPoint->easeWay) / 2);
+                bow = bow * knightsMovingPoint->bow >> 12;
+                progress = EaseKnightsShare(progress, knightsMovingPoint->easeWay);
+                knightsMovingPoint->x = knightsMovingPoint->baseX + (knightsMovingPoint->stepX * progress >> 12) - (knightsMovingPoint->stepZ * bow >> 12);
+                knightsMovingPoint->y = knightsMovingPoint->baseY + (knightsMovingPoint->stepY * progress >> 12);
+                knightsMovingPoint->z = knightsMovingPoint->baseZ + (knightsMovingPoint->stepZ * progress >> 12) + (knightsMovingPoint->stepX * bow >> 12);
             }
-            D_00A5580C->f02--;
-            D_00A5580C = (P_00A5580C *)&D_00A4A320;
-            D_00A55844 = (P_00A55844 *)&D_00A760E8;
+            knightsMovingPoint->framesLeft--;
+            knightsMovingPoint = (KnightsCameraPoint *)&knightsCameraTargetCommand;
+            knightsOtherPoint = (KnightsCameraPoint *)&knightsCameraEyeCommand;
         }
     }
-    if (local_Cj->f10) {
-        if (D_00A760E8 != 11) {
-            func_00663133(local_Cj->f10);
-            func_006631C7((S_00660E0B_8 *)local_Cj->f10);
-            if (D_00A760F4 == -1) {
-                func_0066298C((P_009E5084 *)&D_00A760F8, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+    if (cameraTask->parentMatrix) {
+        if (knightsCameraEyeCommand != 11) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (knightsCameraEyePlaceNumber == -1) {
+                PsxRotTrans((EffectScratchVector *)&knightsCameraEyeX, (EffectScratchWork *)thisWide, &projectionFlags);
             } else {
-                func_00477ECB(D_00A760F4, D_00A760F6, (int)local_Cj->f10, local_18c);
-                local_18c->f00 += D_00A760F8;
-                local_18c->f02 += D_00A760FA;
-                local_18c->f04 += D_00A760FC;
-                func_00663133(local_Cj->f10);
-                func_006631C7((S_00660E0B_8 *)local_Cj->f10);
-                func_0066298C(local_18c, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+                GetKnightsCameraAnchor(knightsCameraEyePlaceNumber, knightsCameraEyePart, (int)cameraTask->parentMatrix, place);
+                place->x += knightsCameraEyeX;
+                place->y += knightsCameraEyeY;
+                place->z += knightsCameraEyePlaceZ;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+                PsxRotTrans(place, (EffectScratchWork *)thisWide, &projectionFlags);
             }
-            D_00BE3808 = local_8h->f00;
-            D_00BE380A = local_8h->f04;
-            D_00BE380C = local_8h->f08;
+            cameraEyeX = thisWide->corner0X;
+            cameraEyeY = thisWide->corner0Z;
+            cameraEyeZ = thisWide->corner1X;
         }
-        if (D_00A4A320 != 11) {
-            if (D_00A4A32C == -1) {
-                func_0066298C((P_009E5084 *)&D_00A4A330, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+        if (knightsCameraTargetCommand != 11) {
+            if (knightsCameraTargetPlaceNumber == -1) {
+                PsxRotTrans((EffectScratchVector *)&knightsCameraTargetX, (EffectScratchWork *)thisWide, &projectionFlags);
             } else {
-                func_00477ECB(D_00A4A32C, D_00A4A32E, (int)local_Cj->f10, local_18c);
-                local_18c->f00 += D_00A4A330;
-                local_18c->f02 += D_00A4A332;
-                local_18c->f04 += D_00A4A334;
-                func_00663133(local_Cj->f10);
-                func_006631C7((S_00660E0B_8 *)local_Cj->f10);
-                func_0066298C(local_18c, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+                GetKnightsCameraAnchor(knightsCameraTargetPlaceNumber, knightsCameraTargetPart, (int)cameraTask->parentMatrix, place);
+                place->x += knightsCameraTargetX;
+                place->y += knightsCameraTargetY;
+                place->z += knightsCameraTargetPlaceZ;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+                PsxRotTrans(place, (EffectScratchWork *)thisWide, &projectionFlags);
             }
-            D_00BEC850 = local_8h->f00;
-            D_00BEC852 = local_8h->f04;
-            D_00BEC854 = local_8h->f08;
+            cameraTargetX = thisWide->corner0X;
+            cameraTargetY = thisWide->corner0Z;
+            cameraTargetZ = thisWide->corner1X;
         }
     } else {
-        if (D_00A760E8 != 11) {
-            *(int *)&D_00BE3808 = D_00A760F8;
-            *(int *)&D_00BE380C = D_00A760FC;
+        if (knightsCameraEyeCommand != 11) {
+            *(int *)&cameraEyeX = knightsCameraEyeX;
+            *(int *)&cameraEyeZ = knightsCameraEyePlaceZ;
         }
-        if (D_00A4A320 != 11) {
-            *(int *)&D_00BEC850 = D_00A4A330;
-            *(int *)&D_00BEC854 = D_00A4A334;
+        if (knightsCameraTargetCommand != 11) {
+            *(int *)&cameraTargetX = knightsCameraTargetX;
+            *(int *)&cameraTargetZ = knightsCameraTargetPlaceZ;
         }
     }
 }
 
-/* @draft 0x00477DA5 ff7 func_00477DA5 */
-s16 func_00477DA5(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table, counted from 1, that an effect can
+ *      fill; nothing fills it in this one.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x00477DA5 ff7 ReadKnightsCameraFrames */
+s16 ReadKnightsCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00A4A2AE[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = knightsCameraFrameTable[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x00477DDF ff7 func_00477DDF */
-int func_00477DDF(int arg0, int arg1)
+/* WHAT IT DOES: Bends an even share so that something starts or ends slowly in the summon
+ *      Knights of the Round.
+ * HOW: The high byte of the way says how often a quarter of a sine is put on the share; a
+ *      negative way turns it round, so that the start is slow. The low byte says how much of
+ *      the bent share is mixed with the even one. A way of 0 changes nothing.
+ * Entry: the share, 0 to 0x1000, and the way.
+ * Exit: the bent share. */
+/* @implements 0x00477DDF ff7 EaseKnightsShare */
+int EaseKnightsShare(int share, int way)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int plainShare;
+    int weight;
+    int i;
 
-    local_Cb = arg0;
-    if (arg1 > 0) {
-        local_8 = arg1 >> 8;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    plainShare = share;
+    if (way > 0) {
+        weight = way >> 8;
+        for (i = 0; i < weight; i++) {
+            share = PsxSin(share / 4);
         }
-    } else if (arg1 < 0) {
-        arg1 = -arg1;
-        local_8 = arg1 >> 8;
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    } else if (way < 0) {
+        way = -way;
+        weight = way >> 8;
+        share = 0x1000 - share;
+        for (i = 0; i < weight; i++) {
+            share = PsxSin(share / 4);
         }
-        arg0 = 0x1000 - arg0;
+        share = 0x1000 - share;
     } else {
-        return arg0;
+        return share;
     }
-    local_8 = (arg1 & 0xff) + 1;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    weight = (way & 0xff) + 1;
+    share = share * weight + plainShare * (256 - weight) >> 8;
+    return share;
 }
 
-/* @draft 0x00477ECB ff7 func_00477ECB */
-void func_00477ECB(int arg0, int arg1, int arg2, P_009E5084 *arg3)
+/* WHAT IT DOES: Gives the place the camera hangs on.
+ * HOW: With a part number it is that part of the knight that is shown, otherwise the place kept
+ *      in one of the two records of the knights. The matrix is not used.
+ * Entry: the number of the record, the part or -1, the matrix of the scene and the vector to
+ *        fill.
+ * Exit: nothing; the vector holds the place in the scene. */
+/* @implements 0x00477ECB ff7 GetKnightsCameraAnchor */
+void GetKnightsCameraAnchor(int placeNumber, int part, int sceneMatrix, EffectScratchVector *result)
 {
-    int unused_20g[8];
+    int unused[8];
 
-    if (arg1 != -1) {
-        func_00477F31(arg1, (P_00BADF18 *)arg3);
+    if (part != -1) {
+        GetKnightPartPlace(part, (PointWork *)result);
     } else {
-        arg3->f00 = D_00A4A198[arg0].f00;
-        arg3->f02 = D_00A4A198[arg0].f02;
-        arg3->f04 = D_00A4A198[arg0].f04;
+        result->x = knightsKeptPlaces[placeNumber].x;
+        result->y = knightsKeptPlaces[placeNumber].y;
+        result->z = knightsKeptPlaces[placeNumber].z;
     }
 }
 
-/* @draft 0x00477F31 ff7 func_00477F31 */
-void func_00477F31(int arg0, P_00BADF18 *arg1)
+/* WHAT IT DOES: Gives the place of a part of the knight that is shown, in the scene.
+ * HOW: Takes the matrix of the part of actor 3 as the camera sees it, takes the shift of the
+ *      scene away and turns the rest back.
+ * Entry: the number of the part and the point to fill.
+ * Exit: nothing; the point holds the place. */
+/* @implements 0x00477F31 ff7 GetKnightPartPlace */
+void GetKnightPartPlace(int part, PointWork *result)
 {
-    int local_40i[4];
-    int local_30e[2];
-    int local_28a[2];
-    int local_20m[8];
+    int thePartMatrix[4];
+    int myShiftWords[2];
+    int shiftEnd[2];
+    int inverseTurn[8];
 
-    func_00429328(3, arg0, (S_00663133_8 *)(int)local_40i);
-    arg1->f00 = *(int *)((char *)local_30e + 2) - D_00A557EA;
-    arg1->f02 = *(int *)((char *)local_30e + 6) - D_00A557EE;
-    arg1->f04 = *(int *)((char *)local_28a + 2) - D_00A557F2;
-    func_00663251((int)D_00A557D8, (S_00663133_8 *)(int)local_20m);
-    func_006617FF((S_005D2B8F_C *)(int)local_20m, (P_009E5084 *)arg1, arg1);
+    GetActorBoneMatrix(3, part, (PsxTurnMatrix *)thePartMatrix);
+    result->x = *(int *)((char *)myShiftWords + 2) - knightsViewX;
+    result->y = *(int *)((char *)myShiftWords + 6) - knightsViewY;
+    result->z = *(int *)((char *)shiftEnd + 2) - knightsViewZ;
+    PsxTransposeMatrix((int)knightsViewMatrix, (PsxTurnMatrix *)inverseTurn);
+    PsxApplyMatrixSV((PsxMatrix *)inverseTurn, (EffectScratchVector *)result, result);
 }
 
-/* @draft 0x00477FA1 ff7 func_00477FA1 */
-void func_00477FA1(void)
+/* WHAT IT DOES: Runs the scene of the summon Knights of the Round from the first frame to the
+ *      end.
+ * HOW: Every frame the halves of the packet memory change places and the matrix of the scene is
+ *      put into the camera's view. By the frame it starts the parts: 15 the crater, its flying
+ *      bits, the task of each target and a shake; 25 the tube of light; 55 the stage gets dark
+ *      over 30 frames; 84 the stage and the other enemies are hidden; from 85 the flight
+ *      through the backdrop, with new parts at 201, 306, 392, 500, 544 and 661. The knights
+ *      come at 115, 169, 228, 272, 336, 387, 429, 493, 536, 652, 718, 779 and 895. At 1040 all
+ *      is shown again behind a ball that breaks. At 1130 the special action ends and the
+ *      knights, the picture and the sounds are freed.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00477FA1 ff7 RunKnightsScene */
+void RunKnightsScene(void)
 {
-    int local_1Ck;
-    int unused_18a[2];
-    int local_10e;
-    S_00477FA1_mC *local_Cg;
-    int local_8g;
-    int local_4i;
+    int curPart;
+    int notUsed[2];
+    int i;
+    EffectTask *sceneTask;
+    int phaseFrame;
+    int delay;
 
-    local_Cg = (S_00477FA1_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00A4A370 = (S_0044246C_m50 *)(D_00A76B08 * 0x5a00 + (int)D_00A4A3D0);
-    D_00A76B08 ^= 1;
-    D_00A4A2D8 = 0;
-    func_00688905(15, D_00A76A78);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00A4A2E0, (S_00660E0B_8 *)D_00A557D8);
-    if (D_00DB2454) {
+    sceneTask = &effectTasks[currentEffectTask];
+    knightsPacketPointer = (PsxTexturedPacket *)(knightsPacketHalf * 0x5a00 + (int)knightsPacketMemory);
+    knightsPacketHalf ^= 1;
+    knightsTunnelPieceCount = 0;
+    GetDrawingOfSet(15, knightsDrawings);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&knightsSceneMatrix, (PsxMatrixNode *)knightsViewMatrix);
+    if (battlePaused) {
     } else {
-        local_8g = local_Cg->f02;
-        if (local_8g < 5) {
+        phaseFrame = sceneTask->frame;
+        if (phaseFrame < 5) {
         } else {
-            local_8g -= 5;
-            if (local_8g < 20) {
-                if (local_8g == 10) {
-                    local_1Ck = func_005BEBC0((int)func_00478E4F) * 32 + (int)&D_00BECDC8[0].f00;
-                    local_1Ck = func_005BEBC0((int)func_00479E1A) * 32 + (int)&D_00BECDC8[0].f00;
-                    func_005BFCAE(D_00A4A3BC, 0, 0, (int)func_0047A452);
-                    if (D_00A558AC & ~D_00A4A3BC) {
-                        func_005BFCAE(D_00A558AC & ~D_00A4A3BC, 0, 0, (int)func_0047A452);
+            phaseFrame -= 5;
+            if (phaseFrame < 20) {
+                if (phaseFrame == 10) {
+                    curPart = StartEffectTask((int)RunKnightsCrater) * 32 + (int)&effectTasks[0].state;
+                    curPart = StartEffectTask((int)StartKnightsGroundBits) * 32 + (int)&effectTasks[0].state;
+                    ForEachTarget(knightsTargetMask, 0, 0, (int)StartKnightsTargetTask);
+                    if (knightsShownMask & ~knightsTargetMask) {
+                        ForEachTarget(knightsShownMask & ~knightsTargetMask, 0, 0, (int)StartKnightsTargetTask);
                     }
-                    func_00478CD7(50, 0, 10, 30);
-                    func_005BFF63(34, 64, 0);
+                    StartKnightsShake(50, 0, 10, 30);
+                    PlayEffectSound(34, 64, 0);
                 }
             } else {
-                local_8g -= 20;
-                if (local_8g < 30) {
-                    if (!local_8g) {
-                        local_1Ck = func_005BEBC0((int)func_00479A22) * 32 + (int)&D_00BECDC8[0].f00;
+                phaseFrame -= 20;
+                if (phaseFrame < 30) {
+                    if (!phaseFrame) {
+                        curPart = StartEffectTask((int)RunKnightsTube) * 32 + (int)&effectTasks[0].state;
                     }
                 } else {
-                    local_8g -= 30;
-                    if (local_8g < 30) {
-                        if (!local_8g) {
-                            D_00BF757A = 0;
-                            D_00BF7579 = D_00BF757A;
-                            D_00BF7578 = D_00BF7579;
-                            func_005BFBD5(0x1000, 30);
+                    phaseFrame -= 30;
+                    if (phaseFrame < 30) {
+                        if (!phaseFrame) {
+                            stageColourBlue = 0;
+                            stageColourGreen = stageColourBlue;
+                            stageColourRed = stageColourGreen;
+                            FadeStageBrightness(0x1000, 30);
                         }
-                        if (local_8g == 29) {
-                            D_00BEE214 |= 7;
-                            for (local_10e = 4; local_10e < 10; local_10e++) {
-                                if (!(D_00A558AC & 1 << local_10e)) {
-                                    D_00BD2828[local_10e].f25 |= 4;
+                        if (phaseFrame == 29) {
+                            stageHideFlags |= 7;
+                            for (i = 4; i < 10; i++) {
+                                if (!(knightsShownMask & 1 << i)) {
+                                    battleActorStates[i].displayFlags |= 4;
                                 }
                             }
                         }
-                        if (local_8g == 28) {
-                            func_005BE3F7();
+                        if (phaseFrame == 28) {
+                            KnightsUnusedHook();
                         }
                     } else {
-                        local_8g -= 30;
-                        if (local_8g < 25) {
-                            if (!local_8g) {
-                                local_1Ck = func_005BEBC0((int)func_00480D01) * 32 + (int)&D_00BECDC8[0].f00;
-                                local_4i = 20;
-                                func_004833EC(local_4i, 1, 693, 722);
+                        phaseFrame -= 30;
+                        if (phaseFrame < 25) {
+                            if (!phaseFrame) {
+                                curPart = StartEffectTask((int)StartKnightsFlight1) * 32 + (int)&effectTasks[0].state;
+                                delay = 20;
+                                StartKnightsDelayedSound(delay, 1, 693, 722);
                             }
                         } else {
-                            local_8g -= 25;
-                            if (local_8g < 5) {
+                            phaseFrame -= 25;
+                            if (phaseFrame < 5) {
                             } else {
-                                local_8g -= 5;
-                                if (local_8g < 5) {
-                                    if (!local_8g) {
-                                        func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_0047AB20, 1);
-                                        D_00A76A74 ^= 1;
+                                phaseFrame -= 5;
+                                if (phaseFrame < 5) {
+                                    if (!phaseFrame) {
+                                        StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight1, 1);
+                                        knightsNextPlace ^= 1;
                                     }
                                 } else {
-                                    local_8g -= 5;
-                                    if (local_8g < 49) {
+                                    phaseFrame -= 5;
+                                    if (phaseFrame < 49) {
                                     } else {
-                                        local_8g -= 49;
-                                        if (local_8g < 0) {
+                                        phaseFrame -= 49;
+                                        if (phaseFrame < 0) {
                                         } else {
-                                            local_8g = local_8g;
-                                            if (local_8g < 32) {
-                                                if (!local_8g) {
-                                                    func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_0047C703, 2);
-                                                    D_00A76A74 ^= 1;
-                                                    local_4i = 20;
-                                                    func_004833EC(local_4i, 2, 695, 0);
-                                                    func_0073BF7B(689, 0);
+                                            phaseFrame = phaseFrame;
+                                            if (phaseFrame < 32) {
+                                                if (!phaseFrame) {
+                                                    StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight2, 2);
+                                                    knightsNextPlace ^= 1;
+                                                    delay = 20;
+                                                    StartKnightsDelayedSound(delay, 2, 695, 0);
+                                                    UnloadSoundEffect(689, 0);
                                                 }
                                             } else {
-                                                local_8g -= 32;
-                                                if (local_8g < 27) {
-                                                    if (!local_8g) {
-                                                        local_1Ck = func_005BEBC0((int)func_0048132F) * 32 + (int)&D_00BECDC8[0].f00;
+                                                phaseFrame -= 32;
+                                                if (phaseFrame < 27) {
+                                                    if (!phaseFrame) {
+                                                        curPart = StartEffectTask((int)StartKnightsFlight2) * 32 + (int)&effectTasks[0].state;
                                                     }
                                                 } else {
-                                                    local_8g -= 27;
-                                                    if (local_8g < 33) {
-                                                        if (!local_8g) {
-                                                            func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_0047CB1E, 3);
-                                                            D_00A76A74 ^= 1;
-                                                            local_4i = 5;
-                                                            func_004833EC(local_4i, 3, 697, 723);
-                                                            func_0073BF7B(692, 1);
+                                                    phaseFrame -= 27;
+                                                    if (phaseFrame < 33) {
+                                                        if (!phaseFrame) {
+                                                            StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight3, 3);
+                                                            knightsNextPlace ^= 1;
+                                                            delay = 5;
+                                                            StartKnightsDelayedSound(delay, 3, 697, 723);
+                                                            UnloadSoundEffect(692, 1);
                                                         }
                                                     } else {
-                                                        local_8g -= 33;
-                                                        if (local_8g < 11) {
+                                                        phaseFrame -= 33;
+                                                        if (phaseFrame < 11) {
                                                         } else {
-                                                            local_8g -= 11;
-                                                            if (local_8g < 34) {
-                                                                if (!local_8g) {
-                                                                    func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_0047D8E6, 4);
-                                                                    D_00A76A74 ^= 1;
-                                                                    local_4i = 35;
-                                                                    func_004833EC(local_4i, 4, 699, 0);
-                                                                    func_0073BF7B(694, 2);
+                                                            phaseFrame -= 11;
+                                                            if (phaseFrame < 34) {
+                                                                if (!phaseFrame) {
+                                                                    StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight4, 4);
+                                                                    knightsNextPlace ^= 1;
+                                                                    delay = 35;
+                                                                    StartKnightsDelayedSound(delay, 4, 699, 0);
+                                                                    UnloadSoundEffect(694, 2);
                                                                 }
                                                             } else {
-                                                                local_8g -= 34;
-                                                                if (local_8g < 30) {
-                                                                    if (!local_8g) {
-                                                                        local_1Ck = func_005BEBC0((int)func_0048136B) * 32 + (int)&D_00BECDC8[0].f00;
+                                                                phaseFrame -= 34;
+                                                                if (phaseFrame < 30) {
+                                                                    if (!phaseFrame) {
+                                                                        curPart = StartEffectTask((int)StartKnightsFlight3) * 32 + (int)&effectTasks[0].state;
                                                                     }
                                                                 } else {
-                                                                    local_8g -= 30;
-                                                                    if (local_8g < 0) {
+                                                                    phaseFrame -= 30;
+                                                                    if (phaseFrame < 0) {
                                                                     } else {
-                                                                        local_8g = local_8g;
-                                                                        if (local_8g < 35) {
-                                                                            if (!local_8g) {
-                                                                                func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_0047DCDA, 5);
-                                                                                D_00A76A74 ^= 1;
-                                                                                local_4i = 0;
-                                                                                func_004833EC(local_4i, 5, 701, 0);
-                                                                                func_0073BF7B(696, 3);
+                                                                        phaseFrame = phaseFrame;
+                                                                        if (phaseFrame < 35) {
+                                                                            if (!phaseFrame) {
+                                                                                StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight5, 5);
+                                                                                knightsNextPlace ^= 1;
+                                                                                delay = 0;
+                                                                                StartKnightsDelayedSound(delay, 5, 701, 0);
+                                                                                UnloadSoundEffect(696, 3);
                                                                             }
                                                                         } else {
-                                                                            local_8g -= 35;
-                                                                            if (local_8g < 16) {
+                                                                            phaseFrame -= 35;
+                                                                            if (phaseFrame < 16) {
                                                                             } else {
-                                                                                local_8g -= 16;
-                                                                                if (local_8g < 5) {
-                                                                                    if (!local_8g) {
-                                                                                        func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_0047DFCE, 6);
-                                                                                        D_00A76A74 ^= 1;
-                                                                                        local_4i = 0;
-                                                                                        func_004833EC(local_4i, 6, 703, 0);
-                                                                                        func_0073BF7B(698, 4);
+                                                                                phaseFrame -= 16;
+                                                                                if (phaseFrame < 5) {
+                                                                                    if (!phaseFrame) {
+                                                                                        StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight6, 6);
+                                                                                        knightsNextPlace ^= 1;
+                                                                                        delay = 0;
+                                                                                        StartKnightsDelayedSound(delay, 6, 703, 0);
+                                                                                        UnloadSoundEffect(698, 4);
                                                                                     }
                                                                                 } else {
-                                                                                    local_8g -= 5;
-                                                                                    if (local_8g < 37) {
-                                                                                        if (!local_8g) {
-                                                                                            local_1Ck = func_005BEBC0((int)func_00481736) * 32 + (int)&D_00BECDC8[0].f00;
+                                                                                    phaseFrame -= 5;
+                                                                                    if (phaseFrame < 37) {
+                                                                                        if (!phaseFrame) {
+                                                                                            curPart = StartEffectTask((int)StartKnightsFlight4) * 32 + (int)&effectTasks[0].state;
                                                                                         }
                                                                                     } else {
-                                                                                        local_8g -= 37;
-                                                                                        if (local_8g < 6) {
-                                                                                            if (!local_8g) {
-                                                                                                func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_0047E2D7, 7);
-                                                                                                D_00A76A74 ^= 1;
-                                                                                                local_4i = 0;
-                                                                                                func_004833EC(local_4i, 7, 705, 724);
-                                                                                                func_0073BF7B(700, 5);
+                                                                                        phaseFrame -= 37;
+                                                                                        if (phaseFrame < 6) {
+                                                                                            if (!phaseFrame) {
+                                                                                                StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight7, 7);
+                                                                                                knightsNextPlace ^= 1;
+                                                                                                delay = 0;
+                                                                                                StartKnightsDelayedSound(delay, 7, 705, 724);
+                                                                                                UnloadSoundEffect(700, 5);
                                                                                             }
                                                                                         } else {
-                                                                                            local_8g -= 6;
-                                                                                            if (local_8g < 58) {
+                                                                                            phaseFrame -= 6;
+                                                                                            if (phaseFrame < 58) {
                                                                                             } else {
-                                                                                                local_8g -= 58;
-                                                                                                if (local_8g < 7) {
-                                                                                                    if (!local_8g) {
-                                                                                                        func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_0047EB02, 8);
-                                                                                                        D_00A76A74 ^= 1;
-                                                                                                        local_4i = 10;
-                                                                                                        func_004833EC(local_4i, 8, 707, 0);
-                                                                                                        func_0073BF7B(702, 6);
+                                                                                                phaseFrame -= 58;
+                                                                                                if (phaseFrame < 7) {
+                                                                                                    if (!phaseFrame) {
+                                                                                                        StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight8, 8);
+                                                                                                        knightsNextPlace ^= 1;
+                                                                                                        delay = 10;
+                                                                                                        StartKnightsDelayedSound(delay, 8, 707, 0);
+                                                                                                        UnloadSoundEffect(702, 6);
                                                                                                     }
                                                                                                 } else {
-                                                                                                    local_8g -= 7;
-                                                                                                    if (local_8g < 36) {
-                                                                                                        if (!local_8g) {
-                                                                                                            local_1Ck = func_005BEBC0((int)func_00481ACA) * 32 + (int)&D_00BECDC8[0].f00;
+                                                                                                    phaseFrame -= 7;
+                                                                                                    if (phaseFrame < 36) {
+                                                                                                        if (!phaseFrame) {
+                                                                                                            curPart = StartEffectTask((int)StartKnightsFlight5) * 32 + (int)&effectTasks[0].state;
                                                                                                         }
                                                                                                     } else {
-                                                                                                        local_8g -= 36;
-                                                                                                        if (local_8g < 8) {
-                                                                                                            if (!local_8g) {
-                                                                                                                func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_0047EF10, 9);
-                                                                                                                D_00A76A74 ^= 1;
-                                                                                                                local_4i = 0;
-                                                                                                                func_004833EC(local_4i, 9, 709, 0);
-                                                                                                                func_0073BF7B(724, 7);
+                                                                                                        phaseFrame -= 36;
+                                                                                                        if (phaseFrame < 8) {
+                                                                                                            if (!phaseFrame) {
+                                                                                                                StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight9, 9);
+                                                                                                                knightsNextPlace ^= 1;
+                                                                                                                delay = 0;
+                                                                                                                StartKnightsDelayedSound(delay, 9, 709, 0);
+                                                                                                                UnloadSoundEffect(724, 7);
                                                                                                             }
                                                                                                         } else {
-                                                                                                            local_8g -= 8;
-                                                                                                            if (local_8g < 108) {
-                                                                                                                if (!local_8g) {
-                                                                                                                    local_1Ck = func_005BEBC0((int)func_00482150) * 32 + (int)&D_00BECDC8[0].f00;
+                                                                                                            phaseFrame -= 8;
+                                                                                                            if (phaseFrame < 108) {
+                                                                                                                if (!phaseFrame) {
+                                                                                                                    curPart = StartEffectTask((int)StartKnightsFlight6) * 32 + (int)&effectTasks[0].state;
                                                                                                                 }
                                                                                                             } else {
-                                                                                                                local_8g -= 108;
-                                                                                                                if (local_8g < 0) {
+                                                                                                                phaseFrame -= 108;
+                                                                                                                if (phaseFrame < 0) {
                                                                                                                 } else {
-                                                                                                                    local_8g = local_8g;
-                                                                                                                    if (local_8g < 0) {
+                                                                                                                    phaseFrame = phaseFrame;
+                                                                                                                    if (phaseFrame < 0) {
                                                                                                                     } else {
-                                                                                                                        local_8g = local_8g;
-                                                                                                                        if (local_8g < 9) {
-                                                                                                                            if (!local_8g) {
-                                                                                                                                func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_0047FAED, 10);
-                                                                                                                                D_00A76A74 ^= 1;
-                                                                                                                                local_4i = 15;
-                                                                                                                                func_004833EC(local_4i, 10, 711, 0);
-                                                                                                                                func_0073BF7B(706, 8);
+                                                                                                                        phaseFrame = phaseFrame;
+                                                                                                                        if (phaseFrame < 9) {
+                                                                                                                            if (!phaseFrame) {
+                                                                                                                                StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight10, 10);
+                                                                                                                                knightsNextPlace ^= 1;
+                                                                                                                                delay = 15;
+                                                                                                                                StartKnightsDelayedSound(delay, 10, 711, 0);
+                                                                                                                                UnloadSoundEffect(706, 8);
                                                                                                                             }
                                                                                                                         } else {
-                                                                                                                            local_8g -= 9;
-                                                                                                                            if (local_8g < 57) {
-                                                                                                                                if (!local_8g) {
-                                                                                                                                    local_1Ck = func_005BEBC0((int)func_004821B5) * 32 + (int)&D_00BECDC8[0].f00;
+                                                                                                                            phaseFrame -= 9;
+                                                                                                                            if (phaseFrame < 57) {
+                                                                                                                                if (!phaseFrame) {
+                                                                                                                                    curPart = StartEffectTask((int)StartKnightsFlight7) * 32 + (int)&effectTasks[0].state;
                                                                                                                                 }
                                                                                                                             } else {
-                                                                                                                                local_8g -= 57;
-                                                                                                                                if (local_8g < 0) {
+                                                                                                                                phaseFrame -= 57;
+                                                                                                                                if (phaseFrame < 0) {
                                                                                                                                 } else {
-                                                                                                                                    local_8g = local_8g;
-                                                                                                                                    if (local_8g < 0) {
+                                                                                                                                    phaseFrame = phaseFrame;
+                                                                                                                                    if (phaseFrame < 0) {
                                                                                                                                     } else {
-                                                                                                                                        local_8g = local_8g;
-                                                                                                                                        if (local_8g < 10) {
-                                                                                                                                            if (!local_8g) {
-                                                                                                                                                func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_0047FF32, 11);
-                                                                                                                                                D_00A76A74 ^= 1;
-                                                                                                                                                local_4i = 20;
-                                                                                                                                                func_004833EC(local_4i, 11, 713, 0);
-                                                                                                                                                func_0073BF7B(708, 9);
+                                                                                                                                        phaseFrame = phaseFrame;
+                                                                                                                                        if (phaseFrame < 10) {
+                                                                                                                                            if (!phaseFrame) {
+                                                                                                                                                StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight11, 11);
+                                                                                                                                                knightsNextPlace ^= 1;
+                                                                                                                                                delay = 20;
+                                                                                                                                                StartKnightsDelayedSound(delay, 11, 713, 0);
+                                                                                                                                                UnloadSoundEffect(708, 9);
                                                                                                                                             }
                                                                                                                                         } else {
-                                                                                                                                            local_8g -= 10;
-                                                                                                                                            if (local_8g < 51) {
+                                                                                                                                            phaseFrame -= 10;
+                                                                                                                                            if (phaseFrame < 51) {
                                                                                                                                             } else {
-                                                                                                                                                local_8g -= 51;
-                                                                                                                                                if (local_8g < 0) {
+                                                                                                                                                phaseFrame -= 51;
+                                                                                                                                                if (phaseFrame < 0) {
                                                                                                                                                 } else {
-                                                                                                                                                    local_8g = local_8g;
-                                                                                                                                                    if (local_8g < 11) {
-                                                                                                                                                        if (!local_8g) {
-                                                                                                                                                            func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_004802BE, 12);
-                                                                                                                                                            D_00A76A74 ^= 1;
-                                                                                                                                                            local_4i = 30;
-                                                                                                                                                            func_004833EC(local_4i, 12, 715, 0);
-                                                                                                                                                            func_0073BF7B(710, 10);
+                                                                                                                                                    phaseFrame = phaseFrame;
+                                                                                                                                                    if (phaseFrame < 11) {
+                                                                                                                                                        if (!phaseFrame) {
+                                                                                                                                                            StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight12, 12);
+                                                                                                                                                            knightsNextPlace ^= 1;
+                                                                                                                                                            delay = 30;
+                                                                                                                                                            StartKnightsDelayedSound(delay, 12, 715, 0);
+                                                                                                                                                            UnloadSoundEffect(710, 10);
                                                                                                                                                         }
                                                                                                                                                     } else {
-                                                                                                                                                        local_8g -= 11;
-                                                                                                                                                        if (local_8g < 60) {
+                                                                                                                                                        phaseFrame -= 11;
+                                                                                                                                                        if (phaseFrame < 60) {
                                                                                                                                                         } else {
-                                                                                                                                                            local_8g -= 60;
-                                                                                                                                                            if (local_8g < 15) {
-                                                                                                                                                                if (!local_8g) {
-                                                                                                                                                                    func_005BFF63(34, 64, 13);
-                                                                                                                                                                    func_0073BF7B(712, 11);
+                                                                                                                                                            phaseFrame -= 60;
+                                                                                                                                                            if (phaseFrame < 15) {
+                                                                                                                                                                if (!phaseFrame) {
+                                                                                                                                                                    PlayEffectSound(34, 64, 13);
+                                                                                                                                                                    UnloadSoundEffect(712, 11);
                                                                                                                                                                 }
                                                                                                                                                             } else {
-                                                                                                                                                                local_8g -= 15;
-                                                                                                                                                                if (local_8g < 15) {
+                                                                                                                                                                phaseFrame -= 15;
+                                                                                                                                                                if (phaseFrame < 15) {
                                                                                                                                                                 } else {
-                                                                                                                                                                    local_8g -= 15;
-                                                                                                                                                                    if (local_8g < 15) {
+                                                                                                                                                                    phaseFrame -= 15;
+                                                                                                                                                                    if (phaseFrame < 15) {
                                                                                                                                                                     } else {
-                                                                                                                                                                        local_8g -= 15;
-                                                                                                                                                                        if (local_8g < 48) {
-                                                                                                                                                                            if (!local_8g) {
-                                                                                                                                                                                func_0047A957((S_0047A957_8 *)(D_00A76A74 * 132 + (int)D_00A4A160), (int)func_004806E6, 13);
-                                                                                                                                                                                D_00A76A74 ^= 1;
-                                                                                                                                                                                local_4i = 5;
-                                                                                                                                                                                func_004833EC(local_4i, 14, 720, 721);
-                                                                                                                                                                                func_0073BF7B(714, 12);
+                                                                                                                                                                        phaseFrame -= 15;
+                                                                                                                                                                        if (phaseFrame < 48) {
+                                                                                                                                                                            if (!phaseFrame) {
+                                                                                                                                                                                StartKnight((PointWork *)(knightsNextPlace * 132 + (int)knightsPlaces), (int)RunKnight13, 13);
+                                                                                                                                                                                knightsNextPlace ^= 1;
+                                                                                                                                                                                delay = 5;
+                                                                                                                                                                                StartKnightsDelayedSound(delay, 14, 720, 721);
+                                                                                                                                                                                UnloadSoundEffect(714, 12);
                                                                                                                                                                             }
                                                                                                                                                                         } else {
-                                                                                                                                                                            local_8g -= 48;
-                                                                                                                                                                            if (local_8g < 18) {
+                                                                                                                                                                            phaseFrame -= 48;
+                                                                                                                                                                            if (phaseFrame < 18) {
                                                                                                                                                                             } else {
-                                                                                                                                                                                local_8g -= 18;
-                                                                                                                                                                                if (local_8g < 54) {
+                                                                                                                                                                                phaseFrame -= 18;
+                                                                                                                                                                                if (phaseFrame < 54) {
                                                                                                                                                                                 } else {
-                                                                                                                                                                                    local_8g -= 54;
-                                                                                                                                                                                    if (local_8g < 10) {
+                                                                                                                                                                                    phaseFrame -= 54;
+                                                                                                                                                                                    if (phaseFrame < 10) {
                                                                                                                                                                                     } else {
-                                                                                                                                                                                        local_8g -= 10;
-                                                                                                                                                                                        if (local_8g < 5) {
+                                                                                                                                                                                        phaseFrame -= 10;
+                                                                                                                                                                                        if (phaseFrame < 5) {
                                                                                                                                                                                         } else {
-                                                                                                                                                                                            local_8g -= 5;
-                                                                                                                                                                                            if (local_8g < 5) {
+                                                                                                                                                                                            phaseFrame -= 5;
+                                                                                                                                                                                            if (phaseFrame < 5) {
                                                                                                                                                                                             } else {
-                                                                                                                                                                                                local_8g -= 5;
-                                                                                                                                                                                                if (local_8g < 5) {
+                                                                                                                                                                                                phaseFrame -= 5;
+                                                                                                                                                                                                if (phaseFrame < 5) {
                                                                                                                                                                                                 } else {
-                                                                                                                                                                                                    local_8g -= 5;
-                                                                                                                                                                                                    if (local_8g < 10) {
-                                                                                                                                                                                                        if (!local_8g) {
-                                                                                                                                                                                                            D_00BF757C = 0;
-                                                                                                                                                                                                            D_00BEE214 &= 0xf8;
-                                                                                                                                                                                                            for (local_10e = 4; local_10e < 10; local_10e++) {
-                                                                                                                                                                                                                if (!(D_00A558AC & 1 << local_10e)) {
-                                                                                                                                                                                                                    D_00BD2828[local_10e].f25 = D_00BD2828[local_10e].f25 & ~0x4 | D_00A558B8[local_10e] & 4;
+                                                                                                                                                                                                    phaseFrame -= 5;
+                                                                                                                                                                                                    if (phaseFrame < 10) {
+                                                                                                                                                                                                        if (!phaseFrame) {
+                                                                                                                                                                                                            stageFadeLevel = 0;
+                                                                                                                                                                                                            stageHideFlags &= 0xf8;
+                                                                                                                                                                                                            for (i = 4; i < 10; i++) {
+                                                                                                                                                                                                                if (!(knightsShownMask & 1 << i)) {
+                                                                                                                                                                                                                    battleActorStates[i].displayFlags = battleActorStates[i].displayFlags & ~0x4 | knightsSavedFlags[i] & 4;
                                                                                                                                                                                                                 }
                                                                                                                                                                                                             }
-                                                                                                                                                                                                            local_1Ck = func_005BEBC0((int)func_00482550) * 32 + (int)&D_00BECDC8[0].f00;
+                                                                                                                                                                                                            curPart = StartEffectTask((int)RunKnightsShell) * 32 + (int)&effectTasks[0].state;
                                                                                                                                                                                                         }
                                                                                                                                                                                                     } else {
-                                                                                                                                                                                                        local_8g -= 10;
-                                                                                                                                                                                                        if (local_8g < 10) {
+                                                                                                                                                                                                        phaseFrame -= 10;
+                                                                                                                                                                                                        if (phaseFrame < 10) {
                                                                                                                                                                                                         } else {
-                                                                                                                                                                                                            local_8g -= 10;
-                                                                                                                                                                                                            if (local_8g < 10) {
+                                                                                                                                                                                                            phaseFrame -= 10;
+                                                                                                                                                                                                            if (phaseFrame < 10) {
                                                                                                                                                                                                             } else {
-                                                                                                                                                                                                                local_8g -= 10;
-                                                                                                                                                                                                                if (local_8g < 45) {
-                                                                                                                                                                                                                    if (local_8g == 10) {
-                                                                                                                                                                                                                        func_005BFF63(34, 64, 15);
-                                                                                                                                                                                                                        func_0073BF7B(716, 13);
+                                                                                                                                                                                                                phaseFrame -= 10;
+                                                                                                                                                                                                                if (phaseFrame < 45) {
+                                                                                                                                                                                                                    if (phaseFrame == 10) {
+                                                                                                                                                                                                                        PlayEffectSound(34, 64, 15);
+                                                                                                                                                                                                                        UnloadSoundEffect(716, 13);
                                                                                                                                                                                                                     }
                                                                                                                                                                                                                 } else {
-                                                                                                                                                                                                                    local_8g -= 45;
-                                                                                                                                                                                                                    if (local_8g < 15) {
-                                                                                                                                                                                                                        if (local_8g == 13) {
-                                                                                                                                                                                                                            func_005BE3F7();
+                                                                                                                                                                                                                    phaseFrame -= 45;
+                                                                                                                                                                                                                    if (phaseFrame < 15) {
+                                                                                                                                                                                                                        if (phaseFrame == 13) {
+                                                                                                                                                                                                                            KnightsUnusedHook();
                                                                                                                                                                                                                         }
                                                                                                                                                                                                                     } else {
-                                                                                                                                                                                                                        func_005BED02((int)func_005C182C);
-                                                                                                                                                                                                                        D_00BEE214 = 0;
-                                                                                                                                                                                                                        local_Cg->f00 = 0xffff;
-                                                                                                                                                                                                                        func_004766E0();
-                                                                                                                                                                                                                        if (D_007EB374 >= 0) {
-                                                                                                                                                                                                                            func_00429868(D_007EB374);
-                                                                                                                                                                                                                            D_007EB374 = -1;
+                                                                                                                                                                                                                        StartDrawTask((int)EndSpecialActionTask);
+                                                                                                                                                                                                                        stageHideFlags = 0;
+                                                                                                                                                                                                                        sceneTask->state = 0xffff;
+                                                                                                                                                                                                                        FreeKnightModels();
+                                                                                                                                                                                                                        if (knightsGroundPicture >= 0) {
+                                                                                                                                                                                                                            ReleaseEffectTexture(knightsGroundPicture);
+                                                                                                                                                                                                                            knightsGroundPicture = -1;
                                                                                                                                                                                                                         }
-                                                                                                                                                                                                                        func_0073BF7B(719, 14);
-                                                                                                                                                                                                                        func_0073BF7B(728, 15);
+                                                                                                                                                                                                                        UnloadSoundEffect(719, 14);
+                                                                                                                                                                                                                        UnloadSoundEffect(728, 15);
                                                                                                                                                                                                                     }
                                                                                                                                                                                                                 }
                                                                                                                                                                                                             }
@@ -869,59 +957,69 @@ void func_00477FA1(void)
                 }
             }
         }
-        local_Cg->f02++;
+        sceneTask->frame++;
     }
 }
 
-/* @draft 0x00478CD7 ff7 func_00478CD7 */
-void func_00478CD7(s16 arg0, s16 arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Starts a shake of the camera in the summon Knights of the Round.
+ * HOW: Puts the strength and the three lengths in the task: x is the strength, y, z and valueA
+ *      the lengths.
+ * Entry: the strength, and the frames it grows, stays and dies away.
+ * Exit: nothing. */
+/* @implements 0x00478CD7 ff7 StartKnightsShake */
+void StartKnightsShake(s16 strength, s16 growFrames, s16 holdFrames, s16 fadeFrames)
 {
-    S_00478CD7_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00478CD7_m4 *)(func_005BEBC0((int)func_00478D26) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
-    local_4i->f08 = arg2;
-    local_4i->f0A = arg3;
+    task = &effectTasks[StartEffectTask((int)RunKnightsShake)];
+    task->x = strength;
+    task->y = growFrames;
+    task->z = holdFrames;
+    task->valueA = fadeFrames;
 }
 
-/* @draft 0x00478D26 ff7 func_00478D26 */
-void func_00478D26(void)
+/* WHAT IT DOES: Shakes the camera up and down.
+ * HOW: The strength grows, stays and dies away in the three lengths of the task. The camera is
+ *      shifted one way on odd frames and the other way on even ones.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; cameraShakeY is set, and is 0 at the end. */
+/* @implements 0x00478D26 ff7 RunKnightsShake */
+void RunKnightsShake(void)
 {
-    int local_10i;
-    S_00478D26_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
+    int shift;
 
-    local_Cd = (S_00478D26_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_8e = local_Cd->f02;
-        if (local_8e < local_Cd->f06) {
-            local_10i = (local_8e << 12) / local_Cd->f06;
-            local_4i = local_Cd->f04 * local_10i >> 12;
+        phaseFrame = task->frame;
+        if (phaseFrame < task->y) {
+            theShare = (phaseFrame << 12) / task->y;
+            shift = task->x * theShare >> 12;
         } else {
-            local_8e -= local_Cd->f06;
-            if (local_8e < local_Cd->f08) {
-                local_4i = local_Cd->f04;
+            phaseFrame -= task->y;
+            if (phaseFrame < task->z) {
+                shift = task->x;
             } else {
-                local_8e -= local_Cd->f08;
-                if (local_8e < local_Cd->f0A) {
-                    local_10i = (local_8e << 12) / local_Cd->f0A;
-                    local_4i = local_Cd->f04 * (0x1000 - local_10i) >> 12;
+                phaseFrame -= task->z;
+                if (phaseFrame < task->valueA) {
+                    theShare = (phaseFrame << 12) / task->valueA;
+                    shift = task->x * (0x1000 - theShare) >> 12;
                 } else {
-                    local_Cd->f00 = 0xffff;
-                    D_00BEE208 = 0;
+                    task->state = 0xffff;
+                    cameraShakeY = 0;
                     return;
                 }
             }
         }
-        D_00BEE208 = local_Cd->f02 & 1 ? local_4i : -local_4i;
-        local_Cd->f02++;
+        cameraShakeY = task->frame & 1 ? shift : -shift;
+        task->frame++;
     }
 }
 
-/* The surface at D_007EB6C4: 17 rings of 32 points, one record of 30 words for each quad between two
+/* The surface at knightsCraterMesh: 17 rings of 32 points, one record of 30 words for each quad between two
  * rings, then a colour for each ring. */
 struct RingMesh {
     /* 0x00000 */ s16 points[17][32][4];
@@ -929,2994 +1027,3377 @@ struct RingMesh {
     /* 0x10100 */ int colors[17];
 };
 
-/* WHAT IT DOES: Draws a round surface that changes its shape and colours.
- * HOW: The first frame builds the mesh. For 10 frames and then for 30 more the three values that shape the
- *      mesh move from one set to the next. All 16 rings of 32 quads are drawn with the colours of their
- *      rings, from one of two sets of packets. After that a circle is projected for 30 frames, and the task
- *      waits 40 more and ends.
- * Entry: nothing. Exit: nothing; the task is ended or its frame count goes up. */
-/* @implements 0x00478E4F ff7 func_00478E4F */
-void func_00478E4F(void)
+/* WHAT IT DOES: Lets the ground under the targets sink in a round crater.
+ * HOW: The first frame takes the picture of the ground and builds the mesh. For 10 frames and
+ *      then for 30 more the depth and the brightness at the middle and at the edge move from
+ *      one set to the next. All 16 rings of 32 quads are drawn with the colours of their rings,
+ *      from one of two sets of packets that take turns. After that a circle is projected for 30
+ *      frames, whose triangles are filled in but never handed on, and the task waits 40 more
+ *      and ends.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the task is ended or its frame count goes up. */
+/* @implements 0x00478E4F ff7 RunKnightsCrater */
+void RunKnightsCrater(void)
 {
-    int local_2C;
-    S_00441CD3_m80 *local_28h;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    S_00478E4F_m18 *local_18b;
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    S_00478E4F_m8 *local_8h;
-    int local_4i;
+    int middleBrightness;
+    PsxTexturedQuad *triangle;
+    int angleAfter;
+    int angle;
+    int column;
+    KnightsDrawnCraterFace *face;
+    int ringHere;
+    int progress;
+    int outer_brightness_cur;
+    EffectTask *craterTask;
+    int time;
 
-    local_8h = (S_00478E4F_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A760E0 & 1)) {
-        D_00A760E0 |= 1;
-        D_00A55804 = (P_00A55804 *)func_00660AC0(0);
+    craterTask = &effectTasks[currentEffectTask];
+    if (!(knightsCraterWorkReady & 1)) {
+        knightsCraterWorkReady |= 1;
+        knightsCraterWork = (KnightsCraterWork *)GetScratchpad(0);
     }
-    if (!local_8h->f02) {
-        func_00479349();
-        func_004794FC();
-        local_8h->f02++;
+    if (!craterTask->frame) {
+        PhotographKnightsGround();
+        BuildKnightsCrater();
+        craterTask->frame++;
     } else {
-        local_4i = local_8h->f02;
-        if (local_4i < 40) {
-            if (local_4i < 10) {
-                local_10a = (local_4i << 12) / 10;
-                if (!D_00DB2454) {
-                    local_10a = func_00477DDF(local_10a, 767);
-                    local_2C = (local_10a * -32 >> 12) + 128;
-                    local_Cj = (local_10a * -96 >> 12) + 128;
-                    func_0047993A(local_10a * 1000 >> 12, local_2C, local_Cj);
+        time = craterTask->frame;
+        if (time < 40) {
+            if (time < 10) {
+                progress = (time << 12) / 10;
+                if (!battlePaused) {
+                    progress = EaseKnightsShare(progress, 767);
+                    middleBrightness = (progress * -32 >> 12) + 128;
+                    outer_brightness_cur = (progress * -96 >> 12) + 128;
+                    SetKnightsCrater(progress * 1000 >> 12, middleBrightness, outer_brightness_cur);
                 }
             } else {
-                local_10a = (local_4i - 10 << 12) / 30;
-                if (!D_00DB2454) {
-                    local_10a = func_00477DDF(local_10a, 0);
-                    local_2C = (local_10a * -96 >> 12) + 96;
-                    local_Cj = (local_10a * -32 >> 12) + 32;
-                    func_0047993A((local_10a * 500 >> 12) + 1000, local_2C, local_Cj);
+                progress = (time - 10 << 12) / 30;
+                if (!battlePaused) {
+                    progress = EaseKnightsShare(progress, 0);
+                    middleBrightness = (progress * -96 >> 12) + 96;
+                    outer_brightness_cur = (progress * -32 >> 12) + 32;
+                    SetKnightsCrater((progress * 500 >> 12) + 1000, middleBrightness, outer_brightness_cur);
                 }
             }
-            func_00663133((S_00663133_8 *)D_00A557D8);
-            func_006631C7((S_00660E0B_8 *)D_00A557D8);
-            func_00666D6A(15, 4, func_00429924(D_007EB374));
-            func_00666D40();
-            for (local_14p = 0; local_14p < 16; local_14p++) {
-                for (local_1Ch = 0; local_1Ch < 32; local_1Ch++) {
-                    local_18b = (S_00478E4F_m18 *)(((RingMesh *)D_007EB6C4)->prims[local_14p][local_1Ch]);
-                    D_00A55804->f18 = func_0066767F(local_18b->f00, local_18b->f04, local_18b->f08, local_18b->f0C, (int)D_00A55804 + 28, (int *)((int)D_00A55804 + 32));
-                    if (!(D_00A55804->f20 & 0x60000)) {
-                        *(int *)((char *)local_18b + D_00A76AA0 * 52 + 32) = *(int *)((char *)D_007EB6C4 + local_14p * 4 + 0x10100);
-                        *(int *)((char *)local_18b + D_00A76AA0 * 52 + 20) = *(int *)((char *)local_18b + D_00A76AA0 * 52 + 32);
-                        *(int *)((char *)local_18b + D_00A76AA0 * 52 + 56) = *(int *)((char *)D_007EB6C4 + local_14p * 4 + 0x10104);
-                        *(int *)((char *)local_18b + D_00A76AA0 * 52 + 44) = *(int *)((char *)local_18b + D_00A76AA0 * 52 + 56);
-                        func_00669EEE((S_00669EEE_m64 *)((int)local_18b + D_00A76AA0 * 52 + 16));
+            PsxSetRotMatrix((PsxTurnMatrix *)knightsViewMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)knightsViewMatrix);
+            SetPrimitiveSprite(15, 4, (int)GetEffectTexture(knightsGroundPicture));
+            UpdateGteMatrices();
+            for (ringHere = 0; ringHere < 16; ringHere++) {
+                for (column = 0; column < 32; column++) {
+                    face = (KnightsDrawnCraterFace *)((RingMesh *)knightsCraterMesh)->prims[ringHere][column];
+                    knightsCraterWork->averageDepth = (int)PsxRotAverage4((QuadCorners *)face->corner0, (SmokeEffectTask *)face->corner1, (TrailEdge *)face->corner2, (SmokeEffectTask *)face->corner3, (int)knightsCraterWork + 28, (int *)((int)knightsCraterWork + 32));
+                    if (!(knightsCraterWork->projectionFlags & 0x60000)) {
+                        *(int *)((char *)face + knightsCraterPacketSet * 52 + 32) = *(int *)((char *)knightsCraterMesh + ringHere * 4 + 0x10100);
+                        *(int *)((char *)face + knightsCraterPacketSet * 52 + 20) = *(int *)((char *)face + knightsCraterPacketSet * 52 + 32);
+                        *(int *)((char *)face + knightsCraterPacketSet * 52 + 56) = *(int *)((char *)knightsCraterMesh + ringHere * 4 + 0x10104);
+                        *(int *)((char *)face + knightsCraterPacketSet * 52 + 44) = *(int *)((char *)face + knightsCraterPacketSet * 52 + 56);
+                        DrawPsxPrimitive((PsxPacket *)((int)face + knightsCraterPacketSet * 52 + 16));
                     }
                 }
             }
-            D_00A76AA0 ^= 1;
+            knightsCraterPacketSet ^= 1;
         } else {
-            local_4i -= 40;
-            if (local_4i < 30) {
-                local_28h = func_00666D07();
-                D_00A55804->f12 = 0;
-                D_00A55804->f0A = 0;
-                D_00A55804->f04 = 0;
-                D_00A55804->f02 = 0;
-                D_00A55804->f00 = 0;
-                func_00663133((S_00663133_8 *)D_00A557D8);
-                func_006631C7((S_00660E0B_8 *)D_00A557D8);
-                func_00666D40();
-                for (local_14p = 0; local_14p < 32; local_14p++) {
-                    local_20g = (local_14p << 12) / 32;
-                    local_24f = (local_14p + 1 << 12) / 32;
-                    D_00A55804->f08 = func_00661FF8(local_20g) * 0x11d0 >> 12;
-                    D_00A55804->f0C = func_00661FBD(local_20g) * 0x11d0 >> 12;
-                    D_00A55804->f10 = func_00661FF8(local_24f) * 0x11d0 >> 12;
-                    D_00A55804->f14 = func_00661FBD(local_24f) * 0x11d0 >> 12;
-                    func_006678B3((P_00A9D7E0 *)D_00A55804, (P_00A488B4 *)((int)D_00A55804 + 8), (P_00A488B4 *)((int)D_00A55804 + 16), (int)D_00A55804 + 28, (int *)((int)D_00A55804 + 32));
-                    if (!(D_00A55804->f20 & 0x60000)) {
-                        local_28h->f00 = 0x4000000;
-                        local_28h->f04 = 0x20000000;
+            time -= 40;
+            if (time < 30) {
+                triangle = (PsxTexturedQuad *)GetPrimitiveBuffer();
+                knightsCraterWork->corner2Y = 0;
+                knightsCraterWork->corner1Y = 0;
+                knightsCraterWork->corner0Z = 0;
+                knightsCraterWork->corner0Y = 0;
+                knightsCraterWork->corner0X = 0;
+                PsxSetRotMatrix((PsxTurnMatrix *)knightsViewMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)knightsViewMatrix);
+                UpdateGteMatrices();
+                for (ringHere = 0; ringHere < 32; ringHere++) {
+                    angle = (ringHere << 12) / 32;
+                    angleAfter = (ringHere + 1 << 12) / 32;
+                    knightsCraterWork->corner1X = PsxSin(angle) * 0x11d0 >> 12;
+                    knightsCraterWork->corner1Z = PsxCos(angle) * 0x11d0 >> 12;
+                    knightsCraterWork->corner2X = PsxSin(angleAfter) * 0x11d0 >> 12;
+                    knightsCraterWork->corner2Z = PsxCos(angleAfter) * 0x11d0 >> 12;
+                    PsxRotAverage3Again((ScratchCorners *)knightsCraterWork, (TracedPoint *)((int)knightsCraterWork + 8), (TracedPoint *)((int)knightsCraterWork + 16), (int)knightsCraterWork + 28, (int *)((int)knightsCraterWork + 32));
+                    if (!(knightsCraterWork->projectionFlags & 0x60000)) {
+                        triangle->tag = 0x4000000;
+                        triangle->colour = 0x20000000;
                     }
                 }
-                D_00BEC990 = (S_0044246C_m50 *)local_28h;
+                battlePacketPointer = (PsxTexturedPacket *)triangle;
             } else {
-                local_4i -= 10;
-                if (local_4i < 30) {
+                time -= 10;
+                if (time < 30) {
                 } else {
-                    local_4i -= 30;
-                    if (local_4i < 30) {
+                    time -= 30;
+                    if (time < 30) {
                     } else {
-                        local_8h->f00 = 0xffff;
+                        craterTask->state = 0xffff;
                         return;
                     }
                 }
             }
         }
-        if (!D_00DB2454) {
-            local_8h->f02++;
+        if (!battlePaused) {
+            craterTask->frame++;
         }
     }
 }
 
-/* @draft 0x00479349 ff7 func_00479349 */
-void func_00479349(void)
+/* WHAT IT DOES: Takes the picture of the stage's ground that the crater is covered with.
+ * HOW: Works out a matrix that looks at the place of the scene, and the corner of the part of
+ *      the screen.
+ * Entry: nothing.
+ * Exit: nothing; the picture is asked for. */
+/* @implements 0x00479349 ff7 PhotographKnightsGround */
+void PhotographKnightsGround(void)
 {
-    int local_20m[8];
+    int viewMatrix[8];
 
-    D_007EB708 = D_0099C3FC;
-    D_007EB70A = D_0099C400;
-    D_007EB6F8 = D_00A4A2E0;
-    D_007EB6E8 = D_007EB6F8;
-    if (D_00A76A6A) {
-        D_007EB702 = D_00A4A2FA;
+    knightsPictureLeft = battleViewX;
+    knightsPictureTop = battleViewY;
+    knightsGroundTurnM22 = knightsSceneMatrix;
+    knightsGroundTurnM00 = knightsGroundTurnM22;
+    if (knightsSceneTurnY) {
+        knightsGroundTurnZ = knightsSceneZ;
     } else {
-        D_007EB702 = -D_00A4A2FA;
+        knightsGroundTurnZ = -knightsSceneZ;
     }
-    func_00661945((S_005D2B8F_C *)D_007EB6C8, (char *)&D_007EB6E8, (S_00660E0B_8 *)(int)local_20m);
-    func_004793D3((S_00663133_8 *)(int)local_20m, (S_004793D3_C *)&D_007EB708);
+    PsxCompMatrix((PsxMatrix *)knightsGroundCamera, (char *)&knightsGroundTurnM00, (PsxMatrixNode *)viewMatrix);
+    TakeKnightsGroundPicture((PsxTurnMatrix *)viewMatrix, (PsxShortVector *)&knightsPictureLeft);
 }
 
-/* @draft 0x004793D3 ff7 func_004793D3 */
-void func_004793D3(S_00663133_8 *arg0, S_004793D3_C *arg1)
+/* WHAT IT DOES: Has the ground of the stage drawn into a texture.
+ * HOW: Asks for part 1 of the stage. The first keep kind that is set, 1, is replaced by 4 at
+ *      once. Nothing happens when the stage is not loaded.
+ * Entry: the matrix to look with and the part of the screen: left, top, width and height.
+ * Exit: nothing; the number of the texture is remembered. */
+/* @implements 0x004793D3 ff7 TakeKnightsGroundPicture */
+void TakeKnightsGroundPicture(PsxTurnMatrix *viewMatrix, PsxShortVector *screenPart)
 {
-    S_00428FFC_mC *local_8a;
-    S_004A9F41_m10 *local_4i;
+    int stageModel;
+    PictureCopyRequest *copy;
 
-    func_00663133(arg0);
-    func_006631C7((S_00660E0B_8 *)arg0);
-    if (D_0099F688 && *(int *)D_0099F688) {
-        local_8a = (S_00428FFC_mC *)*(int *)D_0099F688;
-        local_4i = func_0042989E();
-        if (local_4i) {
-            local_4i->f00 = 1;
-            local_4i->f04 = func_005E37AE(1, local_8a);
-            func_006612A9(arg0, (S_006612A9_C *)((int)local_4i + 136));
-            local_4i->fC8 = 1;
-            local_4i->fCC = 14;
-            local_4i->fD0 = 1;
-            local_4i->fD0 = 4;
-            local_4i->fDC = arg1->f00;
-            local_4i->fE0 = arg1->f02;
-            local_4i->fE4 = arg1->f04;
-            local_4i->fE8 = arg1->f06;
-            local_4i->f10C = 1;
-            local_4i->f110 = 1;
-            D_007EB374 = local_4i->f114;
+    PsxSetRotMatrix(viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    if (battleResources && *(int *)battleResources) {
+        stageModel = *(int *)battleResources;
+        copy = TakeEffectTexture();
+        if (copy) {
+            copy->source = 1;
+            copy->model = GetStagePart(1, stageModel);
+            PsxMatrixToTransposedFloat(viewMatrix, (Matrix4 *)((int)copy + 136));
+            copy->colourKeyOn = 1;
+            copy->textureKind = 14;
+            copy->blendKind = 1;
+            copy->blendKind = 4;
+            copy->left = screenPart->x;
+            copy->top = screenPart->y;
+            copy->width = screenPart->z;
+            copy->height = screenPart->height;
+            copy->stepX = 1;
+            copy->stepY = 1;
+            knightsGroundPicture = copy->slot;
         }
     }
 }
 
-/* WHAT IT DOES: Builds the mesh of the round surface: the quads of 16 rings and the points of 17.
- * HOW: Each quad gets the addresses of its four points, texture coordinates from a circle that grows with
- *      the ring, and its colours, which are darker in the last ring. It is done for both sets of packets.
- *      The points lie on circles in one plane.
- * Entry: nothing. Exit: nothing; the mesh is filled in. */
-/* @implements 0x004794FC ff7 func_004794FC */
-void func_004794FC(void)
+/* WHAT IT DOES: Builds the mesh of the crater: the quads of 16 rings and the points of 17.
+ * HOW: Each quad gets the addresses of its four points, texture coordinates from a circle that
+ *      grows with the ring, six texels each, and its colours, which are darker in the last
+ *      ring. It is done for both sets of packets. The points lie on circles in one plane, 48
+ *      units for a texel.
+ * Entry: nothing.
+ * Exit: nothing; the mesh is filled in. */
+/* @implements 0x004794FC ff7 BuildKnightsCrater */
+void BuildKnightsCrater(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    S_004794FC_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int nextAngle;
+    int packetSet;
+    int angle;
+    int column;
+    KnightsCraterFace *face;
+    int ring;
+    int thisOuterRadius;
+    int thisRadius;
 
-    for (local_Ch = 0; local_Ch < 16; local_Ch++) {
-        local_4i = local_Ch * 6;
-        local_8g = local_4i + 6 < 96 ? local_4i + 6 : 95;
-        for (local_14e = 0; local_14e < 32; local_14e++) {
-            local_10c = (S_004794FC_m10 *)(((RingMesh *)D_007EB6C4)->prims[local_Ch][local_14e]);
-            local_10c->f00 = (int)D_007EB6C4 + local_Ch * 256 + local_14e * 8;
-            local_10c->f04 = (int)D_007EB6C4 + local_Ch * 256 + (local_14e + 1) % 32 * 8;
-            local_10c->f08 = (int)D_007EB6C4 + (local_Ch + 1) * 256 + local_14e * 8;
-            local_10c->f0C = (int)D_007EB6C4 + (local_Ch + 1) * 256 + (local_14e + 1) % 32 * 8;
-            local_18g = (local_14e << 12) / 32;
-            local_20k = (local_14e + 1 << 12) / 32;
-            for (local_1Cl = 0; local_1Cl < 2; local_1Cl++) {
-                *(int *)((char *)local_10c + local_1Cl * 52 + 16) = 0xc000000;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 28) = (local_4i * func_00661FF8(local_18g) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 29) = (local_4i * func_00661FBD(local_18g) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 40) = (local_4i * func_00661FF8(local_20k) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 41) = (local_4i * func_00661FBD(local_20k) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 52) = (local_8g * func_00661FF8(local_18g) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 53) = (local_8g * func_00661FBD(local_18g) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 64) = (local_8g * func_00661FF8(local_20k) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 65) = (local_8g * func_00661FBD(local_20k) >> 12) + 96;
-                *(s16 *)((char *)local_10c + local_1Cl * 52 + 42) = 333;
-                if (local_Ch < 15) {
-                    *(int *)((char *)local_10c + local_1Cl * 52 + 20) = 0x3c808080;
-                    *(int *)((char *)local_10c + local_1Cl * 52 + 32) = 0x3c808080;
-                    *(int *)((char *)local_10c + local_1Cl * 52 + 44) = 0x3c808080;
-                    *(int *)((char *)local_10c + local_1Cl * 52 + 56) = 0x3c808080;
+    for (ring = 0; ring < 16; ring++) {
+        thisRadius = ring * 6;
+        thisOuterRadius = thisRadius + 6 < 96 ? thisRadius + 6 : 95;
+        for (column = 0; column < 32; column++) {
+            face = (KnightsCraterFace *)((RingMesh *)knightsCraterMesh)->prims[ring][column];
+            face->corner0 = (int)knightsCraterMesh + ring * 256 + column * 8;
+            face->corner1 = (int)knightsCraterMesh + ring * 256 + (column + 1) % 32 * 8;
+            face->corner2 = (int)knightsCraterMesh + (ring + 1) * 256 + column * 8;
+            face->corner3 = (int)knightsCraterMesh + (ring + 1) * 256 + (column + 1) % 32 * 8;
+            angle = (column << 12) / 32;
+            nextAngle = (column + 1 << 12) / 32;
+            for (packetSet = 0; packetSet < 2; packetSet++) {
+                *(int *)((char *)face + packetSet * 52 + 16) = 0xc000000;
+                *(u8 *)((char *)face + packetSet * 52 + 28) = (thisRadius * PsxSin(angle) >> 12) + 96;
+                *(u8 *)((char *)face + packetSet * 52 + 29) = (thisRadius * PsxCos(angle) >> 12) + 96;
+                *(u8 *)((char *)face + packetSet * 52 + 40) = (thisRadius * PsxSin(nextAngle) >> 12) + 96;
+                *(u8 *)((char *)face + packetSet * 52 + 41) = (thisRadius * PsxCos(nextAngle) >> 12) + 96;
+                *(u8 *)((char *)face + packetSet * 52 + 52) = (thisOuterRadius * PsxSin(angle) >> 12) + 96;
+                *(u8 *)((char *)face + packetSet * 52 + 53) = (thisOuterRadius * PsxCos(angle) >> 12) + 96;
+                *(u8 *)((char *)face + packetSet * 52 + 64) = (thisOuterRadius * PsxSin(nextAngle) >> 12) + 96;
+                *(u8 *)((char *)face + packetSet * 52 + 65) = (thisOuterRadius * PsxCos(nextAngle) >> 12) + 96;
+                *(s16 *)((char *)face + packetSet * 52 + 42) = 333;
+                if (ring < 15) {
+                    *(int *)((char *)face + packetSet * 52 + 20) = 0x3c808080;
+                    *(int *)((char *)face + packetSet * 52 + 32) = 0x3c808080;
+                    *(int *)((char *)face + packetSet * 52 + 44) = 0x3c808080;
+                    *(int *)((char *)face + packetSet * 52 + 56) = 0x3c808080;
                 } else {
-                    *(int *)((char *)local_10c + local_1Cl * 52 + 20) = 0x3c202020;
-                    *(int *)((char *)local_10c + local_1Cl * 52 + 32) = 0x3c202020;
-                    *(int *)((char *)local_10c + local_1Cl * 52 + 44) = 0x3c202020;
-                    *(int *)((char *)local_10c + local_1Cl * 52 + 56) = 0x3c202020;
+                    *(int *)((char *)face + packetSet * 52 + 20) = 0x3c202020;
+                    *(int *)((char *)face + packetSet * 52 + 32) = 0x3c202020;
+                    *(int *)((char *)face + packetSet * 52 + 44) = 0x3c202020;
+                    *(int *)((char *)face + packetSet * 52 + 56) = 0x3c202020;
                 }
             }
         }
     }
-    for (local_Ch = 0; local_Ch < 17; local_Ch++) {
-        local_4i = local_Ch < 16 ? local_Ch * 6 * 48 : 0x11d0;
-        for (local_14e = 0; local_14e < 32; local_14e++) {
-            local_18g = (local_14e << 12) / 32;
-            *(s16 *)((char *)D_007EB6C4 + local_Ch * 256 + local_14e * 8) = local_4i * func_00661FF8(local_18g) >> 12;
-            *(s16 *)((char *)D_007EB6C4 + local_Ch * 256 + local_14e * 8 + 2) = 0;
-            *(s16 *)((char *)D_007EB6C4 + local_Ch * 256 + local_14e * 8 + 4) = -local_4i * func_00661FBD(local_18g) >> 12;
+    for (ring = 0; ring < 17; ring++) {
+        thisRadius = ring < 16 ? ring * 6 * 48 : 0x11d0;
+        for (column = 0; column < 32; column++) {
+            angle = (column << 12) / 32;
+            *(s16 *)((char *)knightsCraterMesh + ring * 256 + column * 8) = thisRadius * PsxSin(angle) >> 12;
+            *(s16 *)((char *)knightsCraterMesh + ring * 256 + column * 8 + 2) = 0;
+            *(s16 *)((char *)knightsCraterMesh + ring * 256 + column * 8 + 4) = -thisRadius * PsxCos(angle) >> 12;
         }
-        *(int *)((char *)D_007EB6C4 + local_Ch * 4 + 0x10100) = 0x3c808080;
+        *(int *)((char *)knightsCraterMesh + ring * 4 + 0x10100) = 0x3c808080;
     }
 }
 
-/* @draft 0x0047993A ff7 func_0047993A */
-void func_0047993A(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Sets the depth and the colours of the crater.
+ * HOW: The middle is deepest; the way up to the edge is bent by a sine put on three times. The
+ *      brightness goes from the first value to the second with the ring and with the depth, of
+ *      which 2500 counts as full. The last ring of points is not changed.
+ * Entry: the depth of the middle, the brightness in the middle and at the edge.
+ * Exit: nothing; points and colours are set. */
+/* @implements 0x0047993A ff7 SetKnightsCrater */
+void SetKnightsCrater(int depth, int innerBrightness, int outerBrightness)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    int share;
+    int column;
+    int ring;
+    int theDepthShare;
+    int brightnessNow;
 
-    local_8f = (arg0 << 12) / 0x9c4;
-    for (local_Cf = 0; local_Cf < 16; local_Cf++) {
-        local_14i = (local_Cf << 12) / 15;
-        local_14i = func_00477DDF(local_14i, -0x3ff);
-        for (local_10d = 0; local_10d < 32; local_10d++) {
-            *(s16 *)((char *)D_007EB6C4 + local_Cf * 256 + local_10d * 8 + 2) = arg0 * (0x1000 - local_14i) >> 12;
+    theDepthShare = (depth << 12) / 0x9c4;
+    for (ring = 0; ring < 16; ring++) {
+        share = (ring << 12) / 15;
+        share = EaseKnightsShare(share, -0x3ff);
+        for (column = 0; column < 32; column++) {
+            *(s16 *)((char *)knightsCraterMesh + ring * 256 + column * 8 + 2) = depth * (0x1000 - share) >> 12;
         }
-        local_4i = arg1 + ((arg2 - arg1) * (local_8f * local_14i >> 12) >> 12);
-        *(int *)((char *)D_007EB6C4 + local_Cf * 4 + 0x10100) = local_4i | 0x3c000000 | local_4i * 256 | local_4i << 16;
+        brightnessNow = innerBrightness + ((outerBrightness - innerBrightness) * (theDepthShare * share >> 12) >> 12);
+        *(int *)((char *)knightsCraterMesh + ring * 4 + 0x10100) = brightnessNow | 0x3c000000 | brightnessNow * 256 | brightnessNow << 16;
     }
 }
 
-/* @draft 0x00479A22 ff7 func_00479A22 */
-void func_00479A22(void)
+/* WHAT IT DOES: Draws the turning tube of light around the targets.
+ * HOW: Grows upwards for 30 frames, then stays for 28 and gets dark in the last ten. In the
+ *      second part it is drawn three times with the texture upside down every other time. A
+ *      shift that goes down 500 a frame and is 8000 less for each piece is handed to the
+ *      drawing routine, where nothing reads it. The place in the depth table handed over there
+ *      is a value that was never set.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00479A22 ff7 RunKnightsTube */
+void RunKnightsTube(void)
 {
-    int local_20h;
-    int unused_1Ce[2];
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    S_00479A22_m8 *local_8g;
-    int local_4i;
+    int mirrored;
+    int spare[2];
+    int share;
+    int ownI;
+    int orderingTable;
+    EffectTask *taskNow;
+    int time;
 
-    local_8g = (S_00479A22_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A76A44 & 1)) {
-        D_00A76A44 |= 1;
-        D_00A4A30C = (P_009E5084 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knightsTubeWorkReady & 1)) {
+        knightsTubeWorkReady |= 1;
+        knightsTubeWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_007EB710 = 0;
-    func_00662E1F(0, 0, 0);
-    local_4i = local_8g->f02;
-    if (local_4i < 30) {
-        D_00A4A30C->f04 = 0;
-        D_00A4A30C->f00 = 0;
-        D_00A4A30C->f02 = local_8g->f02 * 32;
-        func_00662598(D_00A4A30C, (S_005D2B8F_C *)((int)D_00A4A30C + 38));
-        D_00A4A30C->f40 = 0;
-        D_00A4A30C->f3C = 0;
-        D_00A4A30C->f38 = 0;
-        func_00661945((S_005D2B8F_C *)D_00A557D8, (char *)((int)D_00A4A30C + 38), (S_00660E0B_8 *)((int)D_00A4A30C + 38));
-        local_14d = (local_4i << 12) / 30;
-        D_007EB728 = local_14d << 13 >> 12;
-        func_00661945((S_005D2B8F_C *)((int)D_00A4A30C + 38), "R/", (S_00660E0B_8 *)((int)D_00A4A30C + 8));
-        func_00663133((S_00663133_8 *)((int)D_00A4A30C + 8));
-        func_006631C7((S_00660E0B_8 *)((int)D_00A4A30C + 8));
-        D_007EB71A = 0;
-        D_007EB710 = func_00688905(15, D_00A76A78);
-        D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EB710, D_00BD27D8 + 112, 12, D_00BEC990);
+    knightsTubeModel = 0;
+    PsxSetFarColour(0, 0, 0);
+    time = taskNow->frame;
+    if (time < 30) {
+        knightsTubeWork->z = 0;
+        knightsTubeWork->x = 0;
+        knightsTubeWork->y = taskNow->frame * 32;
+        PsxRotMatrixYXZ(knightsTubeWork, (PsxMatrix *)((int)knightsTubeWork + 38));
+        knightsTubeWork->lastValueC = 0;
+        knightsTubeWork->lastValueB = 0;
+        knightsTubeWork->lastValueA = 0;
+        PsxCompMatrix((PsxMatrix *)knightsViewMatrix, (char *)((int)knightsTubeWork + 38), (PsxMatrixNode *)((int)knightsTubeWork + 38));
+        share = (time << 12) / 30;
+        knightsTubeHeight = share << 13 >> 12;
+        PsxCompMatrix((PsxMatrix *)((int)knightsTubeWork + 38), knightsTubeMatrix, (PsxMatrixNode *)((int)knightsTubeWork + 8));
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)knightsTubeWork + 8));
+        PsxSetTransMatrix((PsxMatrixNode *)((int)knightsTubeWork + 8));
+        knightsTubeFade = 0;
+        knightsTubeModel = GetDrawingOfSet(15, knightsDrawings);
+        battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knightsTubeModel, battleOrderingTable + 112, 12, battlePacketPointer);
     } else {
-        local_4i -= 30;
-        if (local_4i < 28) {
-            D_00A4A30C->f04 = 0;
-            D_00A4A30C->f00 = 0;
-            D_00A4A30C->f02 = local_8g->f02 * 32;
-            func_00662598(D_00A4A30C, (S_005D2B8F_C *)((int)D_00A4A30C + 38));
-            D_00A4A30C->f40 = 0;
-            D_00A4A30C->f3C = 0;
-            D_00A4A30C->f38 = 0;
-            func_00661945((S_005D2B8F_C *)D_00A557D8, (char *)((int)D_00A4A30C + 38), (S_00660E0B_8 *)((int)D_00A4A30C + 38));
-            if (local_4i < 18) {
+        time -= 30;
+        if (time < 28) {
+            knightsTubeWork->z = 0;
+            knightsTubeWork->x = 0;
+            knightsTubeWork->y = taskNow->frame * 32;
+            PsxRotMatrixYXZ(knightsTubeWork, (PsxMatrix *)((int)knightsTubeWork + 38));
+            knightsTubeWork->lastValueC = 0;
+            knightsTubeWork->lastValueB = 0;
+            knightsTubeWork->lastValueA = 0;
+            PsxCompMatrix((PsxMatrix *)knightsViewMatrix, (char *)((int)knightsTubeWork + 38), (PsxMatrixNode *)((int)knightsTubeWork + 38));
+            if (time < 18) {
             } else {
-                local_4i -= 18;
-                local_14d = (local_4i << 12) / 10;
-                D_007EB71A = local_14d;
-                func_00662E1F(0, 0, 0);
+                time -= 18;
+                share = (time << 12) / 10;
+                knightsTubeFade = share;
+                PsxSetFarColour(0, 0, 0);
             }
-            D_00A4A2D0 = (float)(0x3e80 - local_8g->f02 * 500 % 0x3e80);
-            if (D_00A4A2D0 < 8000.0f) {
-                local_20h = 0;
+            knightsTubeShift = (float)(0x3e80 - taskNow->frame * 500 % 0x3e80);
+            if (knightsTubeShift < 8000.0f) {
+                mirrored = 0;
             } else {
-                D_00A4A2D0 -= 8000.0f;
-                local_20h = 1;
+                knightsTubeShift -= 8000.0f;
+                mirrored = 1;
             }
-            D_007EB728 = 0x1000;
-            func_00661945((S_005D2B8F_C *)((int)D_00A4A30C + 38), "R/", (S_00660E0B_8 *)((int)D_00A4A30C + 8));
-            func_00663133((S_00663133_8 *)((int)D_00A4A30C + 8));
-            func_006631C7((S_00660E0B_8 *)((int)D_00A4A30C + 8));
-            for (local_10c = 0; local_10c < 3; local_10c++) {
-                D_007EB710 = func_00688905(15, D_00A76A78);
-                func_005D1A8B(0, *(int *)&D_00A4A2D0, 0);
-                if (local_20h) {
-                    func_005D1AD4(2, 0x3f7b0000);
+            knightsTubeHeight = 0x1000;
+            PsxCompMatrix((PsxMatrix *)((int)knightsTubeWork + 38), knightsTubeMatrix, (PsxMatrixNode *)((int)knightsTubeWork + 8));
+            PsxSetRotMatrix((PsxTurnMatrix *)((int)knightsTubeWork + 8));
+            PsxSetTransMatrix((PsxMatrixNode *)((int)knightsTubeWork + 8));
+            for (ownI = 0; ownI < 3; ownI++) {
+                knightsTubeModel = GetDrawingOfSet(15, knightsDrawings);
+                SetNextModelVector(0, *(int *)&knightsTubeShift, 0);
+                if (mirrored) {
+                    SetNextModelTextureMirror(2, 0x3f7b0000);
                 } else {
-                    func_005D1AD4(1, 0);
+                    SetNextModelTextureMirror(1, 0);
                 }
-                D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EB710, local_Ch, 0, D_00BEC990);
-                D_00A4A2D0 -= 8000.0f;
-                local_20h ^= 1;
+                battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knightsTubeModel, orderingTable, 0, battlePacketPointer);
+                knightsTubeShift -= 8000.0f;
+                mirrored ^= 1;
             }
         } else {
-            local_8g->f00 = 0xffff;
+            taskNow->state = 0xffff;
             return;
         }
     }
-    if (!D_00DB2454) {
-        local_8g->f02++;
+    if (!battlePaused) {
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x00479E1A ff7 func_00479E1A */
-void func_00479E1A(void)
+/* WHAT IT DOES: Lets small bits of ground fly up out of the crater.
+ * HOW: Starts seven a frame for ten frames, then fewer and fewer for 30. Each gets a random
+ *      place, mostly near the edge, on the height of the crater there, and flies up and slowly
+ *      outwards. The texture place is worked out from the place of this task instead of the
+ *      bit's, so all bits show the same spot. The angle covers only half a turn. The sum of the
+ *      counts is kept and not used.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x00479E1A ff7 StartKnightsGroundBits */
+void StartKnightsGroundBits(void)
 {
-    int local_20k;
-    S_00479E1A_m1C *local_1Cl;
-    int local_18g;
-    int local_14e;
-    S_00479E1A_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int myRiseRandom;
+    DriftingEffectTask *bit;
+    int budget;
+    int theShare;
+    EffectTask *task;
+    int range;
+    int phaseFrame;
+    int angle;
 
-    local_10c = (S_00479E1A_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_8g = local_10c->f02;
-    if (local_8g < 10) {
-        local_18g = 0x700;
+    phaseFrame = task->frame;
+    if (phaseFrame < 10) {
+        budget = 0x700;
     } else {
-        local_8g -= 10;
-        if (local_8g < 30) {
-            local_14e = (local_8g << 12) / 30;
-            local_18g = (0x1000 - local_14e) * 0x700 >> 12;
+        phaseFrame -= 10;
+        if (phaseFrame < 30) {
+            theShare = (phaseFrame << 12) / 30;
+            budget = (0x1000 - theShare) * 0x700 >> 12;
         } else {
-            local_10c->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    D_00A76AA4 += local_18g;
-    while (local_18g >= 256) {
-        local_1Cl = (S_00479E1A_m1C *)(func_005BEBC0((int)func_0047A0CA) * 32 + (int)&D_00BECDC8[0].f00);
-        local_1Cl->f00 = (rand() & 1) + 1;
-        local_4i = rand() & 0x7ff;
-        local_Ch = rand() & 0xfff;
-        local_Ch = (func_00477DDF(local_Ch, 511) * 0x800 >> 12) + 0x800;
-        local_Ch = local_Ch * 0x1200 >> 12;
-        local_1Cl->f04 = func_00661FF8(local_4i) * local_Ch >> 12;
-        local_1Cl->f06 = func_0047A036(local_Ch);
-        local_1Cl->f08 = func_00661FBD(local_4i) * local_Ch >> 12;
-        local_1Cl->f0C = local_1Cl->f04 * 64 >> 12;
+    knightsBitCount += budget;
+    while (budget >= 256) {
+        bit = (DriftingEffectTask *)&effectTasks[StartEffectTask((int)RunKnightsGroundBit)];
+        bit->state = (rand() & 1) + 1;
+        angle = rand() & 0x7ff;
+        range = rand() & 0xfff;
+        range = (EaseKnightsShare(range, 511) * 0x800 >> 12) + 0x800;
+        range = range * 0x1200 >> 12;
+        bit->x = PsxSin(angle) * range >> 12;
+        bit->y = GetKnightsCraterDepth(range);
+        bit->z = PsxCos(angle) * range >> 12;
+        bit->stepX = bit->x * 64 >> 12;
         if (0) {
-            local_20k = 300;
+            myRiseRandom = 300;
         } else {
-            local_20k = rand() % 100 + 200;
+            myRiseRandom = rand() % 100 + 200;
         }
-        local_1Cl->f0E = -local_20k;
-        local_1Cl->f10 = local_1Cl->f08 * 64 >> 12;
-        local_1Cl->f1E = (local_10c->f04 + 0x1200) * 189 / 0x2400;
-        local_1Cl->f1F = (local_10c->f08 + 0x1200) * 189 / 0x2400;
-        local_18g -= 256;
+        bit->stepY = -myRiseRandom;
+        bit->stepZ = bit->z * 64 >> 12;
+        bit->textureColumn = (task->x + 0x1200) * 189 / 0x2400;
+        bit->textureRow = (task->z + 0x1200) * 189 / 0x2400;
+        budget -= 256;
     }
-    local_10c->f02++;
+    task->frame++;
 }
 
-/* @draft 0x0047A036 ff7 func_0047A036 */
-int func_0047A036(int arg0)
+/* WHAT IT DOES: Gives the depth of the crater at a distance from its middle.
+ * HOW: Finds the two rings of points beside the distance and takes the value between them.
+ * Entry: the distance in units of the scene.
+ * Exit: the depth, 0 outside the crater. */
+/* @implements 0x0047A036 ff7 GetKnightsCraterDepth */
+int GetKnightsCraterDepth(int distance)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int outerDepth;
+    int innerDepth;
+    int curBetweenShare;
 
-    arg0 /= 48;
-    if (arg0 / 6 < 16) {
-        local_8 = *(s16 *)((char *)D_007EB6C4 + (arg0 / 6) * 256 + 2);
-        local_Cb = *(s16 *)((char *)D_007EB6C4 + (arg0 / 6 + 1) * 256 + 2);
-        local_4i = (arg0 % 6 << 12) / 6;
-        return local_8 + ((local_Cb - local_8) * local_4i >> 12);
+    distance /= 48;
+    if (distance / 6 < 16) {
+        innerDepth = *(s16 *)((char *)knightsCraterMesh + (distance / 6) * 256 + 2);
+        outerDepth = *(s16 *)((char *)knightsCraterMesh + (distance / 6 + 1) * 256 + 2);
+        curBetweenShare = (distance % 6 << 12) / 6;
+        return innerDepth + ((outerDepth - innerDepth) * curBetweenShare >> 12);
     }
     return 0;
 }
 
-/* @draft 0x0047A0CA ff7 func_0047A0CA */
-void func_0047A0CA(void)
+/* WHAT IT DOES: Draws and moves one small bit of ground.
+ * HOW: A square of one or two pixels with a piece of the picture of the ground. Stands in full
+ *      colour for five frames and gets dark in five. All its speeds lose three sixteenths a
+ *      frame. The depth of the projected place is set for the corners by hand.
+ * Entry: none; reads the running effect task. Its state is the size in pixels.
+ * Exit: nothing. */
+/* @implements 0x0047A0CA ff7 RunKnightsGroundBit */
+void RunKnightsGroundBit(void)
 {
-    float local_20k;
-    float local_1Cl;
-    S_0047A0CA_m18 *local_18g;
-    int local_14e;
-    int local_10c;
-    S_0047A0CA_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    float oneDepth;
+    float inverseWHere;
+    KnightsGroundBitPacket *packet;
+    int myShare;
+    int grey;
+    DriftingEffectTask *task;
+    int phaseFrame;
+    int size;
 
-    local_Ch = (S_0047A0CA_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A36C & 1)) {
-        D_00A4A36C |= 1;
-        D_00A4A280 = func_00660AC0(0);
+    task = (DriftingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(knightsBitWorkReady & 1)) {
+        knightsBitWorkReady |= 1;
+        knightsBitWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    local_18g = (S_0047A0CA_m18 *)func_00666D07();
-    local_8g = local_Ch->f02;
-    if (local_8g < 5) {
-        local_18g->f04 = 0x2c808080;
-        local_18g->f10 = (int)D_00808080;
-        local_18g->f1C = (int)D_00808080;
-        local_18g->f28 = (int)D_00808080;
+    packet = (KnightsGroundBitPacket *)GetPrimitiveBuffer();
+    phaseFrame = task->frame;
+    if (phaseFrame < 5) {
+        packet->colour0 = 0x2c808080;
+        packet->colour1 = 0x808080;
+        packet->colour2 = 0x808080;
+        packet->colour3 = 0x808080;
     } else {
-        local_8g -= 5;
-        if (local_8g < 5) {
-            local_14e = (local_8g << 12) / 5;
-            local_10c = (0x1000 - local_14e) * 128 >> 12;
-            local_18g->f04 = local_10c | 0x2c000000 | local_10c * 256 | local_10c << 16;
-            local_18g->f10 = local_10c | local_10c * 256 | local_10c << 16;
-            local_18g->f1C = local_10c | local_10c * 256 | local_10c << 16;
-            local_18g->f28 = local_10c | local_10c * 256 | local_10c << 16;
+        phaseFrame -= 5;
+        if (phaseFrame < 5) {
+            myShare = (phaseFrame << 12) / 5;
+            grey = (0x1000 - myShare) * 128 >> 12;
+            packet->colour0 = grey | 0x2c000000 | grey * 256 | grey << 16;
+            packet->colour1 = grey | grey * 256 | grey << 16;
+            packet->colour2 = grey | grey * 256 | grey << 16;
+            packet->colour3 = grey | grey * 256 | grey << 16;
         } else {
-            local_Ch->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_00663133((S_00663133_8 *)D_00A557D8);
-    func_006631C7((S_00660E0B_8 *)D_00A557D8);
-    D_00A4A280->f00 = func_00662D3E((P_009E5084 *)((int)local_Ch + 4), (S_004A9F41_10 *)((int)local_18g + 8), (P_00A21A58 *)((int)D_00A4A280 + 4), (int *)((int)D_00A4A280 + 8));
-    if (!(D_00A4A280->f08 & 0x60000)) {
-        local_4i = local_Ch->f00;
-        local_18g->f00 = 0x9000000;
-        local_18g->f20 = local_18g->f08;
-        local_18g->f2C = local_18g->f20 + local_4i;
-        local_18g->f14 = local_18g->f2C;
-        local_18g->f16 = local_18g->f0A;
-        local_18g->f2E = local_18g->f16 + local_4i;
-        local_18g->f22 = local_18g->f2E;
-        local_18g->f24 = local_Ch->f1E;
-        local_18g->f0C = local_18g->f24;
-        local_18g->f30 = local_18g->f0C + local_4i;
-        local_18g->f18 = local_18g->f30;
-        local_18g->f19 = local_Ch->f1F;
-        local_18g->f0D = local_18g->f19;
-        local_18g->f31 = local_18g->f0D + local_4i;
-        local_18g->f25 = local_18g->f31;
-        local_18g->f1A = 301;
-        *(u8 *)((char *)local_18g + 7) = 60;
-        local_20k = func_00660AE7();
-        local_1Cl = func_00660AF4();
-        func_00666A17(*(int *)&local_20k, *(int *)&local_1Cl, *(int *)&local_20k, *(int *)&local_1Cl, *(int *)&local_20k, *(int *)&local_1Cl, *(int *)&local_20k, *(int *)&local_1Cl);
-        func_00666D6A(15, 4, func_00429924(D_007EB374));
-        func_00669EEE((S_00669EEE_m64 *)local_18g);
+    PsxSetRotMatrix((PsxTurnMatrix *)knightsViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)knightsViewMatrix);
+    knightsBitWork->x = PsxRotTransPersKeepDepth((EffectScratchVector *)((int)task + 4), (ScratchCorners *)((int)packet + 8), (EffectScratchWork *)((int)knightsBitWork + 4), (int *)((int)knightsBitWork + 8));
+    if (!(knightsBitWork->z & 0x60000)) {
+        size = task->state;
+        packet->tag = 0x9000000;
+        packet->x2 = packet->x0;
+        packet->x3 = packet->x2 + size;
+        packet->x1 = packet->x3;
+        packet->y1 = packet->y0;
+        packet->y3 = packet->y1 + size;
+        packet->y2 = packet->y3;
+        packet->u2 = task->textureColumn;
+        packet->u0 = packet->u2;
+        packet->u3 = packet->u0 + size;
+        packet->u1 = packet->u3;
+        packet->v1 = task->textureRow;
+        packet->v0 = packet->v1;
+        packet->v3 = packet->v0 + size;
+        packet->v2 = packet->v3;
+        packet->texturePage = 301;
+        *(u8 *)((char *)packet + 7) = 60;
+        oneDepth = PsxGetLastDepth();
+        inverseWHere = PsxGetLastInverseW();
+        SetPrimitiveCornerDepths(*(int *)&oneDepth, *(int *)&inverseWHere, *(int *)&oneDepth, *(int *)&inverseWHere, *(int *)&oneDepth, *(int *)&inverseWHere, *(int *)&oneDepth, *(int *)&inverseWHere);
+        SetPrimitiveSprite(15, 4, (int)GetEffectTexture(knightsGroundPicture));
+        DrawPsxPrimitive((PsxPacket *)packet);
     }
-    if (!D_00DB2454) {
-        local_Ch->f02++;
-        local_Ch->f04 += local_Ch->f0C;
-        local_Ch->f06 += local_Ch->f0E;
-        local_Ch->f08 += local_Ch->f10;
-        local_Ch->f0C = local_Ch->f0C * 0xd00 >> 12;
-        local_Ch->f0E = local_Ch->f0E * 0xd00 >> 12;
-        local_Ch->f10 = local_Ch->f10 * 0xd00 >> 12;
+    if (!battlePaused) {
+        task->frame++;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->stepX = task->stepX * 0xd00 >> 12;
+        task->stepY = task->stepY * 0xd00 >> 12;
+        task->stepZ = task->stepZ * 0xd00 >> 12;
     }
 }
 
-/* @draft 0x0047A452 ff7 func_0047A452 */
-void func_0047A452(int arg0)
+/* WHAT IT DOES: Starts the task that moves one target of the summon.
+ * HOW: Gives it a random angle, where its swaying begins, and remembers the address of the task
+ *      for a double that follows it.
+ * Entry: the number of the target.
+ * Exit: nothing; a task is started. */
+/* @implements 0x0047A452 ff7 StartKnightsTargetTask */
+void StartKnightsTargetTask(int target)
 {
-    S_0047A452_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0047A452_m4 *)(func_005BEBC0((int)func_0047A49D) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = arg0;
-    local_4i->f0C = rand() & 0xfff;
-    D_00A55818[arg0] = (int)local_4i;
+    task = &effectTasks[StartEffectTask((int)MoveKnightsTarget)];
+    task->state = target;
+    task->stepX = rand() & 0xfff;
+    knightsTargetTasks[target] = (int)task;
 }
 
-/* @draft 0x0047A49D ff7 func_0047A49D */
-void func_0047A49D(void)
+/* WHAT IT DOES: Moves one target through the whole summon and puts it back at the end.
+ * HOW: For 39 frames it sinks with the crater. Its distance from the middle is divided by 48
+ *      here and once more in the routine for the depth, so nearly every target gets the depth
+ *      of the middle. As its own shadow is switched off, a shadow is drawn on the crater. Then
+ *      it falls faster and faster for 30 frames, down to 25000 at the most. For 955 frames it
+ *      floats with its middle at the height 0, swaying by 50; a double sways with the one it
+ *      stands on. Then it is hidden for 75 frames, and at last it gets back its place and its
+ *      display flags 4 and 0x10.
+ * Entry: none; reads the running effect task, whose state is the number of the target at first.
+ * Exit: nothing; the state of the actor is changed. */
+/* @implements 0x0047A49D ff7 MoveKnightsTarget */
+void MoveKnightsTarget(void)
 {
-    int local_4Cm[8];
-    int local_2Ck;
-    S_0047A49D_m28 *local_28f;
-    int unused_24a[2];
-    int local_1Ch;
-    int unused_18n;
-    int local_14p;
-    int local_10a;
-    S_0047A49D_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    int ownPartMatrix[8];
+    int floatHeight;
+    ActorState *actor;
+    int unusedHeld[2];
+    int distanceZ;
+    int curUnused;
+    int distanceX;
+    int swayAngleValue;
+    MovingEffectTask *task;
+    int range;
+    int phaseFrame;
 
-    local_Cj = (S_0047A49D_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_28f = (S_0047A49D_m28 *)(local_Cj->f00 * 0x1aec + (int)&D_00BD2828[0].f00);
-    if (!(D_00A4A314 & 1)) {
-        D_00A4A314 |= 1;
-        D_00A4A27C = (P_009E5084 *)func_00660AC0(0);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    actor = &battleActorStates[task->state];
+    if (!(knightsTargetWorkReady & 1)) {
+        knightsTargetWorkReady |= 1;
+        knightsTargetWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        D_007EB740 = 0;
-        if (D_0099F688) {
-            D_007EB740 = (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 8);
+        knightsTargetShadowModel = 0;
+        if (battleResources) {
+            knightsTargetShadowModel = *(int *)((char *)battleResources + 8);
         }
-        if (!local_Cj->f02) {
-            *(Block8 *)((char *)local_Cj + 4) = *(Block8 *)((char *)local_28f + 358);
-            local_Cj->f1C = local_28f->f25;
-            local_28f->f25 |= 0x10;
-            func_00429328(local_Cj->f00, local_28f->f2B, (S_00663133_8 *)(int)local_4Cm);
-            func_005D2E41((S_005D2E41_8 *)(int)local_4Cm, (P_00BADF18 *)D_00A4A27C);
-            local_Cj->f10 = local_Cj->f06 - D_00A4A27C->f02;
+        if (!task->frame) {
+            *(Block8 *)((char *)task + 4) = *(Block8 *)((char *)actor + 358);
+            task->target = actor->displayFlags;
+            actor->displayFlags |= 0x10;
+            GetActorBoneMatrix(task->state, actor->centerPart, (PsxTurnMatrix *)ownPartMatrix);
+            ViewMatrixToWorldPos((PsxTurnMatrix *)ownPartMatrix, (PointWork *)knightsTargetWork);
+            task->stepZ = task->y - knightsTargetWork->y;
         }
-        if (!(D_00A4A290 & 1 << local_Cj->f00)) {
-            local_10a = local_Cj->f0C;
-            local_2Ck = local_Cj->f10;
+        if (!(knightsDoubleMask & 1 << task->state)) {
+            swayAngleValue = task->stepX;
+            floatHeight = task->stepZ;
         } else {
-            local_10a = *(s16 *)((char *)D_00A55818[D_00A4A378[local_Cj->f00]] + 12);
-            local_2Ck = *(s16 *)((char *)D_00A55818[D_00A4A378[local_Cj->f00]] + 16);
+            swayAngleValue = *(s16 *)((char *)knightsTargetTasks[knightsDoubleOf[task->state]] + 12);
+            floatHeight = *(s16 *)((char *)knightsTargetTasks[knightsDoubleOf[task->state]] + 16);
         }
-        local_4i = local_Cj->f02;
-        if (local_4i < 39) {
-            local_14p = local_28f->f166 - *(int *)&D_00A4A2F2;
-            local_1Ch = local_28f->f16A - D_00A4A2FA;
-            local_8h = func_006631F6(local_14p * local_14p + local_1Ch * local_1Ch) / 48;
-            local_28f->f168 = local_Cj->f06 + func_0047A036(local_8h);
-            if (!(local_Cj->f1C & 0x10)) {
-                D_00A4A27C->f04 = 0;
-                D_00A4A27C->f02 = 0;
-                D_00A4A27C->f00 = 0;
-                func_00662598(D_00A4A27C, (S_005D2B8F_C *)((int)D_00A4A27C + 24));
-                if (local_28f->f0C == -1) {
-                    D_00A4A27C->f2E = -local_Cj->f06;
-                    D_00A4A27C->f2A = D_00A4A27C->f2E;
-                    D_00A4A27C->f32 = 0;
+        phaseFrame = task->frame;
+        if (phaseFrame < 39) {
+            distanceX = actor->x - *(int *)&knightsSceneX;
+            distanceZ = actor->z - knightsSceneZ;
+            range = PsxSquareRoot0(distanceX * distanceX + distanceZ * distanceZ) / 48;
+            actor->y = task->y + GetKnightsCraterDepth(range);
+            if (!(task->target & 0x10)) {
+                knightsTargetWork->z = 0;
+                knightsTargetWork->y = 0;
+                knightsTargetWork->x = 0;
+                PsxRotMatrixYXZ(knightsTargetWork, (PsxMatrix *)((int)knightsTargetWork + 24));
+                if (actor->shadowOffsetZ == -1) {
+                    knightsTargetWork->farMatrixY = -task->y;
+                    knightsTargetWork->farMatrixX = knightsTargetWork->farMatrixY;
+                    knightsTargetWork->farMatrixZ = 0;
                 } else {
-                    D_00A4A27C->f2A = local_28f->f19A;
-                    D_00A4A27C->f2E = -local_Cj->f06;
-                    D_00A4A27C->f32 = local_28f->f19E + local_28f->f0C;
+                    knightsTargetWork->farMatrixX = actor->firstPartX;
+                    knightsTargetWork->farMatrixY = -task->y;
+                    knightsTargetWork->farMatrixZ = actor->firstPartZ + actor->shadowOffsetZ;
                 }
-                D_00A4A27C->f08 = local_28f->f08;
-                D_00A4A27C->f0C = 0;
-                D_00A4A27C->f10 = local_28f->f0A;
-                func_00662E50((S_005D2B8F_C *)((int)D_00A4A27C + 24), (P_00A97BB4 *)((int)D_00A4A27C + 8));
-                func_00661945((S_005D2B8F_C *)((int)local_28f + 320), (char *)((int)D_00A4A27C + 24), (S_00660E0B_8 *)((int)D_00A4A27C + 24));
-                func_00663133((S_00663133_8 *)((int)D_00A4A27C + 24));
-                func_006631C7((S_00660E0B_8 *)((int)D_00A4A27C + 24));
-                D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EB740, D_00BD27D8 + 0x406c, 0, D_00BEC990);
+                knightsTargetWork->scaleX = actor->shadowScaleX;
+                knightsTargetWork->scaleY = 0;
+                knightsTargetWork->scaleZ = actor->shadowScaleZ;
+                PsxScaleMatrix((PsxMatrix *)((int)knightsTargetWork + 24), (ScaleWork *)((int)knightsTargetWork + 8));
+                PsxCompMatrix((PsxMatrix *)((int)actor + 320), (char *)((int)knightsTargetWork + 24), (PsxMatrixNode *)((int)knightsTargetWork + 24));
+                PsxSetRotMatrix((PsxTurnMatrix *)((int)knightsTargetWork + 24));
+                PsxSetTransMatrix((PsxMatrixNode *)((int)knightsTargetWork + 24));
+                battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knightsTargetShadowModel, battleOrderingTable + 0x406c, 0, battlePacketPointer);
             }
         } else {
-            local_4i -= 39;
-            if (local_4i < 30) {
-                if (!local_4i) {
-                    local_Cj->f0E = 0;
+            phaseFrame -= 39;
+            if (phaseFrame < 30) {
+                if (!phaseFrame) {
+                    task->stepY = 0;
                 }
-                local_28f->f168 += local_Cj->f0E;
-                if (local_28f->f168 > 0x61a8) {
-                    local_28f->f168 = 0x61a8;
+                actor->y += task->stepY;
+                if (actor->y > 0x61a8) {
+                    actor->y = 0x61a8;
                 }
-                local_Cj->f0E += 50;
+                task->stepY += 50;
             } else {
-                local_4i -= 30;
-                if (local_4i < 955) {
-                    local_28f->f168 = local_2Ck + (func_00661FF8(local_10a + local_4i * 128) * 50 >> 12);
+                phaseFrame -= 30;
+                if (phaseFrame < 955) {
+                    actor->y = floatHeight + (PsxSin(swayAngleValue + phaseFrame * 128) * 50 >> 12);
                 } else {
-                    local_4i -= 955;
-                    if (local_4i < 75) {
-                        if (!local_4i) {
-                            local_28f->f168 = local_2Ck;
-                            local_28f->f25 |= 4;
+                    phaseFrame -= 955;
+                    if (phaseFrame < 75) {
+                        if (!phaseFrame) {
+                            actor->y = floatHeight;
+                            actor->displayFlags |= 4;
                         }
                     } else {
-                        *(Block8 *)((char *)local_28f + 358) = *(Block8 *)((char *)local_Cj + 4);
-                        local_28f->f25 = local_28f->f25 & ~0x14 | local_Cj->f1C & 0x14;
-                        local_Cj->f00 = 0xffff;
+                        *(Block8 *)((char *)actor + 358) = *(Block8 *)((char *)task + 4);
+                        actor->displayFlags = actor->displayFlags & ~0x14 | task->target & 0x14;
+                        task->state = 0xffff;
                         return;
                     }
                 }
             }
         }
-        local_Cj->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0047A957 ff7 func_0047A957 */
-void func_0047A957(S_0047A957_8 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Brings one of the thirteen knights into the scene.
+ * HOW: Starts its routine, clears its record and fills in its number, the part that holds the
+ *      weapon and a colour from two tables. Each knight moves as seen from a view of its own:
+ *      its eye and the point it looks at come from a table, are turned with the scene and make
+ *      the matrix that stands 92 bytes into the record.
+ * Entry: the record to use, the routine of the knight and its number from 1.
+ * Exit: nothing; a task is started. */
+/* @implements 0x0047A957 ff7 StartKnight */
+void StartKnight(PointWork *knight, int routine, int number)
 {
-    P_009E5084 *local_40k;
-    s16 local_3Cl[2];
-    s16 local_38f;
-    S_0047A957_m34 *local_34e;
-    s16 local_30b[2];
-    s16 local_2Cc;
-    int local_28n[8];
-    int local_8h;
-    P_009E5084 *local_4i;
+    EffectScratchVector *lookPointAt;
+    s16 lookPlace[2];
+    s16 lookPlaceZHere;
+    EffectTask *knightTask;
+    s16 eyePlace[2];
+    s16 secondZ;
+    int viewMatrix[8];
+    int myIndex;
+    EffectScratchVector *eyePoint;
 
-    local_34e = (S_0047A957_m34 *)(func_005BEBC0(arg1) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BE3F7();
-    func_0047AB1B(0, (int)arg0);
-    arg0->f7C = 0;
-    arg0->f80 = arg2 - 1;
-    local_8h = arg2 - 1;
-    arg0->f48 = 0;
-    arg0->f26 = 0;
-    arg0->f24 = 0;
-    arg0->f22 = 0;
-    arg0->f50 = 0;
-    arg0->f44 = 0;
-    arg0->f42 = 0;
-    arg0->f40 = 0;
-    arg0->f4E = 0x1000;
-    arg0->f58 = D_007EB0D0[local_8h];
-    arg0->f52 = 0;
-    arg0->f54 = D_007EB0F0[local_8h];
-    arg0->f00 = 0;
-    local_34e->f14 = arg0;
-    local_40k = (P_009E5084 *)((int)D_007EB128 + local_8h * 2 * 8);
-    func_006617FF((S_005D2B8F_C *)&D_00A4A2E0, local_40k, (P_00BADF18 *)(int)local_3Cl);
-    local_3Cl[0] += D_00A4A2F2;
-    local_3Cl[1] += D_00A4A2F6;
-    local_38f += D_00A4A2FA;
-    local_4i = (P_009E5084 *)((int)D_007EB130 + local_8h * 2 * 8);
-    func_006617FF((S_005D2B8F_C *)&D_00A4A2E0, local_4i, (P_00BADF18 *)(int)local_30b);
-    local_30b[0] += D_00A4A2F2;
-    local_30b[1] += D_00A4A2F6;
-    local_2Cc += D_00A4A2FA;
-    func_005C6827((S_00663133_8 *)(int)local_28n, (P_009E5084 *)(int)local_30b, (S_005C6827_10 *)(int)local_3Cl, (P_00A97BB4 *)D_008F4110);
-    func_00661945((S_005D2B8F_C *)(int)local_28n, (char *)&D_00A4A2E0, (S_00660E0B_8 *)((int)arg0 + 92));
-    local_8h++;
+    knightTask = &effectTasks[StartEffectTask(routine)];
+    KnightsUnusedHook();
+    KnightStartHook(0, (int)knight);
+    knight->animationFrame = 0;
+    knight->knightNumber = number - 1;
+    myIndex = number - 1;
+    knight->clearedValue = 0;
+    knight->originZ = 0;
+    knight->originY = 0;
+    knight->originX = 0;
+    knight->facingMode = 0;
+    knight->turnZ = 0;
+    knight->turnY = 0;
+    knight->turnX = 0;
+    knight->size = 0x1000;
+    knight->weaponPart = knightWeaponParts[myIndex];
+    knight->lightShare = 0;
+    knight->tableColour = knightTableColours[myIndex];
+    knight->x = 0;
+    knightTask->valueC = (int)knight;
+    lookPointAt = (EffectScratchVector *)((int)knightLookPoints + myIndex * 2 * 8);
+    PsxApplyMatrixSV((PsxMatrix *)&knightsSceneMatrix, lookPointAt, (PointWork *)lookPlace);
+    lookPlace[0] += knightsSceneX;
+    lookPlace[1] += knightsSceneY;
+    lookPlaceZHere += knightsSceneZ;
+    eyePoint = (EffectScratchVector *)((int)knightEyePoints + myIndex * 2 * 8);
+    PsxApplyMatrixSV((PsxMatrix *)&knightsSceneMatrix, eyePoint, (PointWork *)eyePlace);
+    eyePlace[0] += knightsSceneX;
+    eyePlace[1] += knightsSceneY;
+    secondZ += knightsSceneZ;
+    BuildCameraMatrix((PsxTurnMatrix *)viewMatrix, (EffectScratchVector *)eyePlace, (PointWork *)lookPlace, (ScaleWork *)cameraUpDirection);
+    PsxCompMatrix((PsxMatrix *)viewMatrix, (char *)&knightsSceneMatrix, (PsxMatrixNode *)((int)knight + 92));
+    myIndex++;
 }
 
-/* @draft 0x0047AB1B ff7 func_0047AB1B */
-void func_0047AB1B(int arg0, int arg1)
+/* WHAT IT DOES: Does nothing; it is called when a knight is brought into the scene.
+ * HOW: Empty. Its two values are not used.
+ * Entry: 0 and the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047AB1B ff7 KnightStartHook */
+void KnightStartHook(int mode, int knight)
 {
 }
 
-/* @draft 0x0047AB20 ff7 func_0047AB20 */
-void func_0047AB20(void)
+/* WHAT IT DOES: Leads the first knight: it comes, strikes and goes.
+ * HOW: Appears out of the light in 30 frames, turning upright, growing and coming nearer on a
+ *      bow. Stays for 26 with its blow at frame 50, which shows sparks, the hit, a dark moment
+ *      and the damage. Then it goes on along the bow for 30, shrinking and turning into light.
+ *      It always faces along its way.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047AB20 ff7 RunKnight1 */
+void RunKnight1(void)
 {
-    S_0047B75D_8 *local_14i;
-    int local_10d;
-    int local_Cf;
-    S_0047AB20_m8 *local_8f;
-    int local_4i;
+    PointWork *thisKnight;
+    int bentShare;
+    int share;
+    EffectTask *taskNow;
+    int time;
 
-    local_8f = (S_0047AB20_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A288 & 1)) {
-        D_00A4A288 |= 1;
-        D_00A76A2C = (P_009E5084 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knight1WorkReady & 1)) {
+        knight1WorkReady |= 1;
+        knight1Work = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_14i = local_8f->f14;
-    if (local_8f->f02) {
-        func_0047B75D(local_14i);
+    thisKnight = (PointWork *)taskNow->valueC;
+    if (taskNow->frame) {
+        DrawKnight(thisKnight);
     } else {
-        func_0047AF3A(local_14i, 86, (int)D_007EB7B0);
+        StartKnightTrail(thisKnight, 86, (int)knight1Trail);
     }
-    if (!D_00DB2454) {
-        if (local_8f->f02 == 50) {
-            func_0047BEAA(local_14i);
-            func_005BEBC0((int)func_0047C32F);
-            func_005BEBC0((int)func_0047BE3B);
-            func_0047BDB3();
+    if (!battlePaused) {
+        if (taskNow->frame == 50) {
+            StartKnightSparks(thisKnight);
+            StartEffectTask((int)StartKnight1Hit);
+            StartEffectTask((int)FlashKnightHit);
+            ShowKnightDamage();
         }
-        local_4i = local_8f->f02;
-        if (local_4i < 30) {
-            if (!local_4i) {
-                local_14i->f50 = 1;
-                local_14i->f22 = 0;
-                local_14i->f24 = 0xfe0c;
-                local_14i->f26 = 0x2710;
+        time = taskNow->frame;
+        if (time < 30) {
+            if (!time) {
+                thisKnight->facingMode = 1;
+                thisKnight->originX = 0;
+                thisKnight->originY = 0xfe0c;
+                thisKnight->originZ = 0x2710;
             }
-            local_Cf = (local_4i << 12) / 30;
-            local_10d = func_00477DDF(local_Cf, -976);
-            D_00A4A374 = (0 * local_4i >> 12) + 0xbb8;
-            D_00A5589C = local_10d * 0x800 >> 12;
-            local_14i->f4E = local_10d << 12 >> 12;
-            local_14i->f52 = 0x1000 - local_10d;
-            D_00A76A2C->f0C = 0x1000;
-            local_14i->f44 = (local_10d * -0x400 >> 12) + 0x400;
-            local_14i->f40 = local_14i->f44;
+            share = (time << 12) / 30;
+            bentShare = EaseKnightsShare(share, -976);
+            knight1Radius = (0 * time >> 12) + 0xbb8;
+            knight1Angle = bentShare * 0x800 >> 12;
+            thisKnight->size = bentShare << 12 >> 12;
+            thisKnight->lightShare = 0x1000 - bentShare;
+            knight1Work->scaleY = 0x1000;
+            thisKnight->turnZ = (bentShare * -0x400 >> 12) + 0x400;
+            thisKnight->turnX = thisKnight->turnZ;
         } else {
-            local_4i -= 30;
-            if (local_4i < 26) {
-                if (!local_4i) {
-                    local_14i->f4E = 0x1000;
-                    local_14i->f52 = 0;
-                    local_14i->f44 = 0;
-                    local_14i->f40 = 0;
+            time -= 30;
+            if (time < 26) {
+                if (!time) {
+                    thisKnight->size = 0x1000;
+                    thisKnight->lightShare = 0;
+                    thisKnight->turnZ = 0;
+                    thisKnight->turnX = 0;
                 }
-                D_00A5589C = 0x800;
-                D_00A4A374 = 0xbb8;
-                D_00A76A2C->f0C = 0x1000;
+                knight1Angle = 0x800;
+                knight1Radius = 0xbb8;
+                knight1Work->scaleY = 0x1000;
             } else {
-                local_4i -= 26;
-                if (local_4i < 30) {
-                    if (!local_4i) {
-                        local_14i->f50 = 2;
-                        local_14i->f22 = 0 - local_14i->f2A;
-                        local_14i->f24 = -500 - local_14i->f2C;
-                        local_14i->f26 = 0x2710 - local_14i->f2E;
+                time -= 26;
+                if (time < 30) {
+                    if (!time) {
+                        thisKnight->facingMode = 2;
+                        thisKnight->originX = 0 - thisKnight->placeX;
+                        thisKnight->originY = -500 - thisKnight->placeY;
+                        thisKnight->originZ = 0x2710 - thisKnight->placeZ;
                     }
-                    local_Cf = (local_4i << 12) / 30;
-                    local_10d = func_00477DDF(local_Cf, -480);
-                    D_00A5589C = (local_10d * 0x800 >> 12) + 0x800;
-                    D_00A4A374 = (local_10d * 0x1b58 >> 12) + 0xbb8;
-                    local_14i->f4E = (local_10d * -0x1000 >> 12) + 0x1000;
-                    local_14i->f52 = local_10d;
-                    D_00A76A2C->f0C = 0x400;
+                    share = (time << 12) / 30;
+                    bentShare = EaseKnightsShare(share, -480);
+                    knight1Angle = (bentShare * 0x800 >> 12) + 0x800;
+                    knight1Radius = (bentShare * 0x1b58 >> 12) + 0xbb8;
+                    thisKnight->size = (bentShare * -0x1000 >> 12) + 0x1000;
+                    thisKnight->lightShare = bentShare;
+                    knight1Work->scaleY = 0x400;
                 } else {
-                    local_8f->f00 = 0xffff;
+                    taskNow->state = 0xffff;
                     return;
                 }
             }
         }
-        D_00A76A2C->f00 = 0xfd00;
-        D_00A76A2C->f02 = 0xfd80;
-        D_00A76A2C->f04 = 0xff00;
-        func_00662598(D_00A76A2C, (S_005D2B8F_C *)((int)D_00A76A2C + 24));
-        D_00A76A2C->f10 = 0x1000;
-        D_00A76A2C->f08 = 0x1000;
-        func_00662E50((S_005D2B8F_C *)((int)D_00A76A2C + 24), (P_00A97BB4 *)((int)D_00A76A2C + 8));
-        D_00A76A2C->f00 = func_00661FBD(D_00A5589C) * D_00A4A374 >> 12;
-        D_00A76A2C->f02 = func_00661FF8(D_00A5589C) * D_00A4A374 >> 12;
-        D_00A76A2C->f04 = 0;
-        func_006617FF((S_005D2B8F_C *)((int)D_00A76A2C + 24), D_00A76A2C, (P_00BADF18 *)((int)local_14i + 42));
-        local_14i->f2A = local_14i->f2A;
-        local_14i->f2C += 0xfe0c;
-        local_14i->f2E += 0x2710;
-        func_0047BD9F(local_14i);
-        local_8f->f02++;
+        knight1Work->x = 0xfd00;
+        knight1Work->y = 0xfd80;
+        knight1Work->z = 0xff00;
+        PsxRotMatrixYXZ(knight1Work, (PsxMatrix *)((int)knight1Work + 24));
+        knight1Work->scaleZ = 0x1000;
+        knight1Work->scaleX = 0x1000;
+        PsxScaleMatrix((PsxMatrix *)((int)knight1Work + 24), (ScaleWork *)((int)knight1Work + 8));
+        knight1Work->x = PsxCos(knight1Angle) * knight1Radius >> 12;
+        knight1Work->y = PsxSin(knight1Angle) * knight1Radius >> 12;
+        knight1Work->z = 0;
+        PsxApplyMatrixSV((PsxMatrix *)((int)knight1Work + 24), knight1Work, (PointWork *)((int)thisKnight + 42));
+        thisKnight->placeX = thisKnight->placeX;
+        thisKnight->placeY += 0xfe0c;
+        thisKnight->placeZ += 0x2710;
+        AdvanceKnight(thisKnight);
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x0047AF3A ff7 func_0047AF3A */
-void func_0047AF3A(S_0047B75D_8 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Starts the trail that a knight's weapon draws in the air.
+ * HOW: Puts the record of the knight, the length in frames and the settings of the trail in the
+ *      task.
+ * Entry: the record of the knight, the number of frames, and the settings: two points on the
+ *        weapon and a colour.
+ * Exit: nothing; a task is started. */
+/* @implements 0x0047AF3A ff7 StartKnightTrail */
+void StartKnightTrail(PointWork *knight, s16 frameCount, int settings)
 {
-    S_0047AF3A_m4 *local_4i;
+    TargetSequenceTask *task;
 
-    local_4i = (S_0047AF3A_m4 *)(func_005BEBC0((int)func_0047AF7A) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f18 = arg0;
-    local_4i->f1C = arg1;
-    local_4i->f14 = arg2;
+    task = (TargetSequenceTask *)&effectTasks[StartEffectTask((int)RunKnightTrail)];
+    task->texture = (DrawingList *)knight;
+    task->size = frameCount;
+    task->picture = settings;
 }
 
-/* @draft 0x0047AF7A ff7 func_0047AF7A */
+/* WHAT IT DOES: Draws the trail of a knight's weapon for one frame.
+ * HOW: Works out where the two points of the weapon are now and joins them to where they were a
+ *      frame ago by eight strips. The corners between are not on straight lines: the place of
+ *      the hand is worked out from the two lengths, and each corner is brought back to its
+ *      right distance from it, which makes the trail round. The colour goes to black towards
+ *      the older end, and is added to the picture. For a knight with bit 1 of its flags the
+ *      places are kept as the camera sees them. Nothing is drawn on the first two frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0047AF7A ff7 RunKnightTrail */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0047AF7A(void)
+void RunKnightTrail(void)
 {
-    int local_6C[8];
-    int local_4Cj[8];
-    S_0047AF7A_m2C *local_2Cl;
-    int local_28f;
-    S_0047AF7A_m24 *local_24d;
-    int local_20e;
-    int local_1Ce;
-    int local_18c;
-    S_0047AF7A_m14 *local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    S_0047AF7A_m4 *local_4i;
+    int firstPartMatrix[8];
+    int viewPartMatrix[8];
+    PsxShadedQuad *packetNow;
+    int stepShare;
+    KnightTrailOwner *record;
+    int theStep;
+    int secondLength;
+    int nearLength;
+    KnightTrailTask *trail;
+    int farWeight;
+    int theLastShare;
+    int oneNearWeight;
+    KnightTrailSettings *settings;
 
-    local_14a = (S_0047AF7A_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A76A54 & 1)) {
-        D_00A76A54 |= 1;
-        D_00A55808 = (P_00A55808 *)func_00660AC0(0);
+    trail = (KnightTrailTask *)&effectTasks[currentEffectTask];
+    if (!(knightTrailWorkReady & 1)) {
+        knightTrailWorkReady |= 1;
+        knightTrailWork = (KnightTrailWork *)GetScratchpad(0);
     }
-    local_24d = local_14a->f18;
-    local_4i = local_14a->f14;
-    if (local_24d->f00 & 1) {
-        func_00429328(3, local_24d->f58, (S_00663133_8 *)(int)local_4Cj);
-        func_00663133((S_00663133_8 *)(int)local_4Cj);
-        func_006631C7((S_00660E0B_8 *)(int)local_4Cj);
+    record = trail->knight;
+    settings = trail->settings;
+    if (record->flags & 1) {
+        GetActorBoneMatrix(3, record->weaponPart, (PsxTurnMatrix *)viewPartMatrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)viewPartMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)viewPartMatrix);
     } else {
-        func_00429328(3, local_24d->f58, (S_00663133_8 *)(int)local_6C);
-        func_005D29A0((S_005D29A0_8 *)D_00A557D8, (S_00663133_8 *)(int)local_6C, (S_00663133_8 *)((int)D_00A55808 + 100));
-        func_00663133((S_00663133_8 *)((int)D_00A55808 + 100));
-        func_006631C7((S_00660E0B_8 *)((int)D_00A55808 + 100));
+        GetActorBoneMatrix(3, record->weaponPart, (PsxTurnMatrix *)firstPartMatrix);
+        MakeMatrixRelative((PsxTurnMatrix *)knightsViewMatrix, (PsxTurnMatrix *)firstPartMatrix, (PsxTurnMatrix *)((int)knightTrailWork + 100));
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)knightTrailWork + 100));
+        PsxSetTransMatrix((PsxMatrixNode *)((int)knightTrailWork + 100));
     }
-    func_0066298C((P_009E5084 *)local_4i, (P_00A21A58 *)((int)D_00A55808 + 68), (int *)((int)D_00A55808 + 8));
-    D_00A55808->f0C = D_00A55808->f44;
-    D_00A55808->f0E = D_00A55808->f48;
-    D_00A55808->f10 = D_00A55808->f4C;
-    func_0066298C((P_009E5084 *)((int)local_4i + 8), (P_00A21A58 *)((int)D_00A55808 + 68), (int *)((int)D_00A55808 + 8));
-    D_00A55808->f14 = D_00A55808->f44;
-    D_00A55808->f16 = D_00A55808->f48;
-    D_00A55808->f18 = D_00A55808->f4C;
-    local_18c = abs(local_4i->f04) * local_24d->f4E >> 12;
-    local_1Ce = abs(local_4i->f0C) * local_24d->f4E >> 12;
-    if (local_18c + local_1Ce) {
-        local_8h = abs((local_18c << 12) / (local_18c + local_1Ce));
-        local_10n = abs((local_1Ce << 12) / (local_18c + local_1Ce));
+    PsxRotTrans((EffectScratchVector *)settings, (EffectScratchWork *)((int)knightTrailWork + 68), (int *)((int)knightTrailWork + 8));
+    knightTrailWork->firstX = knightTrailWork->directionX;
+    knightTrailWork->firstY = knightTrailWork->directionY;
+    knightTrailWork->firstZ = knightTrailWork->directionZ;
+    PsxRotTrans((EffectScratchVector *)((int)settings + 8), (EffectScratchWork *)((int)knightTrailWork + 68), (int *)((int)knightTrailWork + 8));
+    knightTrailWork->secondX = knightTrailWork->directionX;
+    knightTrailWork->secondY = knightTrailWork->directionY;
+    knightTrailWork->secondZ = knightTrailWork->directionZ;
+    nearLength = abs(settings->firstZ) * record->size >> 12;
+    secondLength = abs(settings->secondZ) * record->size >> 12;
+    if (nearLength + secondLength) {
+        oneNearWeight = abs((nearLength << 12) / (nearLength + secondLength));
+        farWeight = abs((secondLength << 12) / (nearLength + secondLength));
     } else {
-        local_10n = 0;
-        local_8h = local_10n;
+        farWeight = 0;
+        oneNearWeight = farWeight;
     }
-    *(Block8 *)((char *)D_00A55808 + 52) = *(Block8 *)((char *)local_14a + 4);
-    *(Block8 *)((char *)D_00A55808 + 60) = *(Block8 *)((char *)local_14a + 12);
-    local_Cj = 0;
-    func_00662E1F(0, 0, 0);
-    if (local_14a->f02 > 1) {
-        if (local_24d->f00 & 1) {
-            func_00663133((S_00663133_8 *)D_007EB750);
-            func_006631C7((S_00660E0B_8 *)D_007EB750);
+    *(Block8 *)((char *)knightTrailWork + 52) = *(Block8 *)((char *)trail + 4);
+    *(Block8 *)((char *)knightTrailWork + 60) = *(Block8 *)((char *)trail + 12);
+    theLastShare = 0;
+    PsxSetFarColour(0, 0, 0);
+    if (trail->frame > 1) {
+        if (record->flags & 1) {
+            PsxSetRotMatrix((PsxTurnMatrix *)knightsTrailViewMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)knightsTrailViewMatrix);
         } else {
-            func_00663133((S_00663133_8 *)D_00A557D8);
-            func_006631C7((S_00660E0B_8 *)D_00A557D8);
+            PsxSetRotMatrix((PsxTurnMatrix *)knightsViewMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)knightsViewMatrix);
         }
-        func_00666D40();
-        local_2Cl = (S_0047AF7A_m2C *)func_00666D07();
-        for (local_20e = 1; local_20e <= 8; local_20e++) {
-            local_28f = (local_20e << 12) / 8;
-            D_00A55808->f1C = local_14a->f04 + ((D_00A55808->f0C - local_14a->f04) * local_28f >> 12);
-            D_00A55808->f1E = local_14a->f06 + ((D_00A55808->f0E - local_14a->f06) * local_28f >> 12);
-            D_00A55808->f20 = local_14a->f08 + ((D_00A55808->f10 - local_14a->f08) * local_28f >> 12);
-            D_00A55808->f24 = local_14a->f0C + ((D_00A55808->f14 - local_14a->f0C) * local_28f >> 12);
-            D_00A55808->f26 = local_14a->f0E + ((D_00A55808->f16 - local_14a->f0E) * local_28f >> 12);
-            D_00A55808->f28 = local_14a->f10 + ((D_00A55808->f18 - local_14a->f10) * local_28f >> 12);
-            D_00A55808->f2C = D_00A55808->f1C * local_10n + D_00A55808->f24 * local_8h >> 12;
-            D_00A55808->f2E = D_00A55808->f1E * local_10n + D_00A55808->f26 * local_8h >> 12;
-            D_00A55808->f30 = D_00A55808->f20 * local_10n + D_00A55808->f28 * local_8h >> 12;
-            D_00A55808->f44 = D_00A55808->f1C - D_00A55808->f2C;
-            D_00A55808->f48 = D_00A55808->f1E - D_00A55808->f2E;
-            D_00A55808->f4C = D_00A55808->f20 - D_00A55808->f30;
-            func_00663370((P_00A21A58 *)((int)D_00A55808 + 68), (P_00A21A58 *)((int)D_00A55808 + 68));
-            D_00A55808->f1C = D_00A55808->f2C + (D_00A55808->f44 * local_18c >> 12);
-            D_00A55808->f1E = D_00A55808->f2E + (D_00A55808->f48 * local_18c >> 12);
-            D_00A55808->f20 = D_00A55808->f30 + (D_00A55808->f4C * local_18c >> 12);
-            D_00A55808->f44 = D_00A55808->f24 - D_00A55808->f2C;
-            D_00A55808->f48 = D_00A55808->f26 - D_00A55808->f2E;
-            D_00A55808->f4C = D_00A55808->f28 - D_00A55808->f30;
-            func_00663370((P_00A21A58 *)((int)D_00A55808 + 68), (P_00A21A58 *)((int)D_00A55808 + 68));
-            D_00A55808->f24 = D_00A55808->f2C + (D_00A55808->f44 * local_1Ce >> 12);
-            D_00A55808->f26 = D_00A55808->f2E + (D_00A55808->f48 * local_1Ce >> 12);
-            D_00A55808->f28 = D_00A55808->f30 + (D_00A55808->f4C * local_1Ce >> 12);
-            D_00A55808->f00 = func_0066767F((P_00A2AB88 *)((int)D_00A55808 + 52), (S_006672BF_C *)((int)D_00A55808 + 60), (S_006672BF_10 *)((int)D_00A55808 + 28), (S_006672BF_14 *)((int)D_00A55808 + 36), (int)D_00A55808 + 4, (int *)((int)D_00A55808 + 8));
-            if (!(D_00A55808->f08 & 0x60000)) {
-                local_2Cl->f00 = 0x8000000;
-                func_0066BCF7((S_0066BCF7_8 *)((int)local_4i + 16), 0x1000 - local_Cj, (P_00A76A28 *)((int)D_00A55808 + 130));
-                local_2Cl->f0C = D_00A55808->f82 & 0xffffff | 0x3a000000;
-                local_2Cl->f04 = local_2Cl->f0C;
-                func_0066BCF7((S_0066BCF7_8 *)((int)local_4i + 16), 0x1000 - local_28f, (P_00A76A28 *)((int)D_00A55808 + 130));
-                local_2Cl->f1C = D_00A55808->f82;
-                local_2Cl->f14 = local_2Cl->f1C;
-                func_00669EEE((S_00669EEE_m64 *)local_2Cl);
+        UpdateGteMatrices();
+        packetNow = GetPrimitiveBuffer();
+        for (theStep = 1; theStep <= 8; theStep++) {
+            stepShare = (theStep << 12) / 8;
+            knightTrailWork->stripFirstX = trail->lastFirstX + ((knightTrailWork->firstX - trail->lastFirstX) * stepShare >> 12);
+            knightTrailWork->stripFirstY = trail->lastFirstY + ((knightTrailWork->firstY - trail->lastFirstY) * stepShare >> 12);
+            knightTrailWork->stripFirstZ = trail->lastFirstZ + ((knightTrailWork->firstZ - trail->lastFirstZ) * stepShare >> 12);
+            knightTrailWork->stripSecondX = trail->lastSecondX + ((knightTrailWork->secondX - trail->lastSecondX) * stepShare >> 12);
+            knightTrailWork->stripSecondY = trail->lastSecondY + ((knightTrailWork->secondY - trail->lastSecondY) * stepShare >> 12);
+            knightTrailWork->stripSecondZ = trail->lastSecondZ + ((knightTrailWork->secondZ - trail->lastSecondZ) * stepShare >> 12);
+            knightTrailWork->handX = knightTrailWork->stripFirstX * farWeight + knightTrailWork->stripSecondX * oneNearWeight >> 12;
+            knightTrailWork->handY = knightTrailWork->stripFirstY * farWeight + knightTrailWork->stripSecondY * oneNearWeight >> 12;
+            knightTrailWork->handZ = knightTrailWork->stripFirstZ * farWeight + knightTrailWork->stripSecondZ * oneNearWeight >> 12;
+            knightTrailWork->directionX = knightTrailWork->stripFirstX - knightTrailWork->handX;
+            knightTrailWork->directionY = knightTrailWork->stripFirstY - knightTrailWork->handY;
+            knightTrailWork->directionZ = knightTrailWork->stripFirstZ - knightTrailWork->handZ;
+            PsxVectorNormal((EffectScratchWork *)((int)knightTrailWork + 68), (EffectScratchWork *)((int)knightTrailWork + 68));
+            knightTrailWork->stripFirstX = knightTrailWork->handX + (knightTrailWork->directionX * nearLength >> 12);
+            knightTrailWork->stripFirstY = knightTrailWork->handY + (knightTrailWork->directionY * nearLength >> 12);
+            knightTrailWork->stripFirstZ = knightTrailWork->handZ + (knightTrailWork->directionZ * nearLength >> 12);
+            knightTrailWork->directionX = knightTrailWork->stripSecondX - knightTrailWork->handX;
+            knightTrailWork->directionY = knightTrailWork->stripSecondY - knightTrailWork->handY;
+            knightTrailWork->directionZ = knightTrailWork->stripSecondZ - knightTrailWork->handZ;
+            PsxVectorNormal((EffectScratchWork *)((int)knightTrailWork + 68), (EffectScratchWork *)((int)knightTrailWork + 68));
+            knightTrailWork->stripSecondX = knightTrailWork->handX + (knightTrailWork->directionX * secondLength >> 12);
+            knightTrailWork->stripSecondY = knightTrailWork->handY + (knightTrailWork->directionY * secondLength >> 12);
+            knightTrailWork->stripSecondZ = knightTrailWork->handZ + (knightTrailWork->directionZ * secondLength >> 12);
+            knightTrailWork->averageDepth = (int)PsxRotAverage4((QuadCorners *)((int)knightTrailWork + 52), (SmokeEffectTask *)((int)knightTrailWork + 60), (TrailEdge *)((int)knightTrailWork + 28), (SmokeEffectTask *)((int)knightTrailWork + 36), (int)knightTrailWork + 4, (int *)((int)knightTrailWork + 8));
+            if (!(knightTrailWork->projectionFlags & 0x60000)) {
+                packetNow->tag = 0x8000000;
+                PsxDpqColour((ColourBytes *)((int)settings + 16), 0x1000 - theLastShare, (ColourBytes *)((int)knightTrailWork + 130));
+                packetNow->colour1 = knightTrailWork->fadedColour & 0xffffff | 0x3a000000;
+                packetNow->colour0 = packetNow->colour1;
+                PsxDpqColour((ColourBytes *)((int)settings + 16), 0x1000 - stepShare, (ColourBytes *)((int)knightTrailWork + 130));
+                packetNow->colour3 = knightTrailWork->fadedColour;
+                packetNow->colour2 = packetNow->colour3;
+                DrawPsxPrimitive((PsxPacket *)packetNow);
             }
-            *(Block8 *)((char *)D_00A55808 + 52) = *(Block8 *)((char *)D_00A55808 + 28);
-            *(Block8 *)((char *)D_00A55808 + 60) = *(Block8 *)((char *)D_00A55808 + 36);
-            local_Cj = local_28f;
+            *(Block8 *)((char *)knightTrailWork + 52) = *(Block8 *)((char *)knightTrailWork + 28);
+            *(Block8 *)((char *)knightTrailWork + 60) = *(Block8 *)((char *)knightTrailWork + 36);
+            theLastShare = stepShare;
         }
-        D_00BEC990 = (S_0044246C_m50 *)local_2Cl;
+        battlePacketPointer = (PsxTexturedPacket *)packetNow;
     }
-    if (!D_00DB2454) {
-        local_14a->f02++;
-        if (local_14a->f02 >= local_14a->f1C - 1) {
-            local_14a->f00 = 0xffff;
+    if (!battlePaused) {
+        trail->frame++;
+        if (trail->frame >= trail->frameCount - 1) {
+            trail->state = 0xffff;
         }
-        *(Block8 *)((char *)local_14a + 4) = *(Block8 *)((char *)D_00A55808 + 12);
-        *(Block8 *)((char *)local_14a + 12) = *(Block8 *)((char *)D_00A55808 + 20);
+        *(Block8 *)((char *)trail + 4) = *(Block8 *)((char *)knightTrailWork + 12);
+        *(Block8 *)((char *)trail + 12) = *(Block8 *)((char *)knightTrailWork + 20);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0047B75D ff7 func_0047B75D */
-void func_0047B75D(S_0047B75D_8 *arg0)
+/* WHAT IT DOES: Draws a knight at its place.
+ * HOW: The way it faces comes from its mode: along the line from its second point, a fixed
+ *      direction, or three angles; its own turn is put on top. The place is taken from the
+ *      knight's own view into the scene, where it is kept for the camera, and then into the
+ *      camera's view; a knight with bit 1 of its flags stays in the camera's view as it is. The
+ *      size and the turn, in degrees, go into the model. A knight that is turning into light
+ *      leaves two sparkles a frame within 200 of its place.
+ * Entry: the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047B75D ff7 DrawKnight */
+void DrawKnight(PointWork *knight)
 {
-    S_0047B75D_m50 *local_50h;
-    int local_4Cf[16];
-    S_00428FFC_mC *local_Cf;
-    S_0047B75D_m8 *local_8f;
-    int local_4i;
+    KnightPlacement *placement;
+    int drawMatrix[16];
+    int model;
+    MovingEffectTask *ownNewSparkle;
+    int theI;
 
-    if (!(D_00A4A2A4 & 1)) {
-        D_00A4A2A4 |= 1;
-        D_00A76A1C = (P_00A76A1C *)func_00660AC0(0);
+    if (!(knightDrawWorkReady & 1)) {
+        knightDrawWorkReady |= 1;
+        knightDrawWork = (PsxMatrix *)GetScratchpad(0);
     }
-    switch (arg0->f50) {
+    switch (knight->facingMode) {
     case 1:
-        D_00A76A1C->f00 = arg0->f2A - arg0->f22;
-        D_00A76A1C->f02 = arg0->f2C - arg0->f24;
-        D_00A76A1C->f04 = arg0->f2E - arg0->f26;
-        func_005D2B8F(D_00A76A1C, (S_005D2B8F_C *)((int)D_00A76A1C + 24));
+        knightDrawWork->m00 = knight->placeX - knight->originX;
+        knightDrawWork->m01 = knight->placeY - knight->originY;
+        knightDrawWork->m02 = knight->placeZ - knight->originZ;
+        BuildDirectionMatrix(knightDrawWork, (PsxMatrix *)((int)knightDrawWork + 24));
         break;
     case 2:
-        D_00A76A1C->f00 = -arg0->f22;
-        D_00A76A1C->f02 = -arg0->f24;
-        D_00A76A1C->f04 = -arg0->f26;
-        func_005D2B8F(D_00A76A1C, (S_005D2B8F_C *)((int)D_00A76A1C + 24));
+        knightDrawWork->m00 = -knight->originX;
+        knightDrawWork->m01 = -knight->originY;
+        knightDrawWork->m02 = -knight->originZ;
+        BuildDirectionMatrix(knightDrawWork, (PsxMatrix *)((int)knightDrawWork + 24));
         break;
     default:
-        func_00662598((P_009E5084 *)((int)arg0 + 34), (S_005D2B8F_C *)((int)D_00A76A1C + 24));
+        PsxRotMatrixYXZ((EffectScratchVector *)((int)knight + 34), (PsxMatrix *)((int)knightDrawWork + 24));
     }
-    func_00662598((P_009E5084 *)((int)arg0 + 64), (S_005D2B8F_C *)((int)D_00A76A1C + 54));
-    func_006619F6((S_00663133_8 *)((int)D_00A76A1C + 24), (S_005D2B8F_C *)((int)D_00A76A1C + 54));
-    D_00A76A1C->f2A = arg0->f2A;
-    D_00A76A1C->f2E = arg0->f2C;
-    D_00A76A1C->f32 = arg0->f2E;
-    if (!(arg0->f00 & 1)) {
-        func_005D29A0((S_005D29A0_8 *)((int)arg0 + 92), (S_00663133_8 *)((int)D_00A76A1C + 24), (S_00663133_8 *)((int)D_00A76A1C + 54));
-        arg0->f38 = D_00A76A1C->f48;
-        arg0->f3A = D_00A76A1C->f4C;
-        arg0->f3C = D_00A76A1C->f50;
-        func_00661945((S_005D2B8F_C *)D_00A557D8, (char *)((int)D_00A76A1C + 54), (S_00660E0B_8 *)((int)D_00A76A1C + 24));
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)knight + 64), (PsxMatrix *)((int)knightDrawWork + 54));
+    PsxMulMatrix((PsxTurnMatrix *)((int)knightDrawWork + 24), (PsxMatrix *)((int)knightDrawWork + 54));
+    knightDrawWork->secondTransX = knight->placeX;
+    knightDrawWork->secondTransY = knight->placeY;
+    knightDrawWork->secondTransZ = knight->placeZ;
+    if (!(knight->x & 1)) {
+        MakeMatrixRelative((PsxTurnMatrix *)((int)knight + 92), (PsxTurnMatrix *)((int)knightDrawWork + 24), (PsxTurnMatrix *)((int)knightDrawWork + 54));
+        knight->keptX = knightDrawWork->thirdTransX;
+        knight->keptY = knightDrawWork->thirdTransY;
+        knight->keptZ = knightDrawWork->thirdTransZ;
+        PsxCompMatrix((PsxMatrix *)knightsViewMatrix, (char *)((int)knightDrawWork + 54), (PsxMatrixNode *)((int)knightDrawWork + 24));
     }
-    func_00662E1F(255, 255, 255);
-    local_Cf = (S_00428FFC_mC *)D_00A4A388[arg0->f80];
-    if (local_Cf) {
-        local_50h = (S_0047B75D_m50 *)((int)local_Cf + 32);
-        local_50h->f1C = (float)arg0->f4E / 4096.0f;
-        local_50h->f20 = (float)arg0->f4E / 4096.0f;
-        local_50h->f24 = (float)arg0->f4E / 4096.0f;
-        local_50h->f10 = (float)arg0->f40 * 0.087890625f;
-        local_50h->f14 = (float)arg0->f42 * 0.087890625f;
-        local_50h->f18 = (float)arg0->f44 * 0.087890625f;
-        local_50h->f04 = 0;
-        local_50h->f08 = 0;
-        local_50h->f0C = 0;
-        func_006612A9((S_00663133_8 *)((int)D_00A76A1C + 24), (S_006612A9_C *)(int)local_4Cf);
-        func_005D3747(arg0->f52, (int)local_4Cf, arg0->f7C, (S_00428FFC_mC *)D_00A4A388[arg0->f80]);
+    PsxSetFarColour(255, 255, 255);
+    model = knightModels[knight->knightNumber];
+    if (model) {
+        placement = (KnightPlacement *)(model + 32);
+        placement->scaleX = (float)knight->size / 4096.0f;
+        placement->scaleY = (float)knight->size / 4096.0f;
+        placement->scaleZ = (float)knight->size / 4096.0f;
+        placement->turnX = (float)knight->turnX * 0.087890625f;
+        placement->turnY = (float)knight->turnY * 0.087890625f;
+        placement->turnZ = (float)knight->turnZ * 0.087890625f;
+        placement->x = 0;
+        placement->y = 0;
+        placement->z = 0;
+        PsxMatrixToTransposedFloat((PsxTurnMatrix *)((int)knightDrawWork + 24), (Matrix4 *)drawMatrix);
+        DrawEffectCreature(knight->lightShare, (int)drawMatrix, knight->animationFrame, knightModels[knight->knightNumber]);
     }
-    if (!D_00DB2454 && arg0->f52) {
-        func_005D29A0((S_005D29A0_8 *)D_00A557D8, (S_00663133_8 *)((int)D_00A76A1C + 24), (S_00663133_8 *)((int)D_00A76A1C + 24));
-        for (local_4i = 0; local_4i < 2; local_4i++) {
-            local_8f = (S_0047B75D_m8 *)(func_005BEBC0((int)func_0047BB9C) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8f->f04 = D_00A76A1C->f2A + rand() % 400 + (-200);
-            local_8f->f06 = D_00A76A1C->f2E + rand() % 400 + (-200);
-            local_8f->f08 = D_00A76A1C->f32 + rand() % 400 + (-200);
-            local_8f->f0E = 0;
-            local_8f->f0C = 0;
-            local_8f->f10 = rand();
+    if (!battlePaused && knight->lightShare) {
+        MakeMatrixRelative((PsxTurnMatrix *)knightsViewMatrix, (PsxTurnMatrix *)((int)knightDrawWork + 24), (PsxTurnMatrix *)((int)knightDrawWork + 24));
+        for (theI = 0; theI < 2; theI++) {
+            ownNewSparkle = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKnightSparkle)];
+            ownNewSparkle->x = knightDrawWork->secondTransX + rand() % 400 + (-200);
+            ownNewSparkle->y = knightDrawWork->secondTransY + rand() % 400 + (-200);
+            ownNewSparkle->z = knightDrawWork->secondTransZ + rand() % 400 + (-200);
+            ownNewSparkle->stepY = 0;
+            ownNewSparkle->stepX = 0;
+            ownNewSparkle->stepZ = rand();
         }
     }
 }
 
-/* @draft 0x0047BB9C ff7 func_0047BB9C */
-void func_0047BB9C(void)
+/* WHAT IT DOES: Draws one sparkle of a knight that turns into light.
+ * HOW: A bent line of three points that faces the camera, white at one point and black at the
+ *      other two. Its width swells and shrinks with half a sine in eight frames, while it turns
+ *      by a random step each frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0047BB9C ff7 RunKnightSparkle */
+void RunKnightSparkle(void)
 {
-    int local_Cb;
-    S_0047BB9C_m8 *local_8;
-    S_0047BB9C_m4 *local_4i;
+    int turnRandom;
+    ShownEffectTask *sparkle;
+    PsxShadedQuad *line;
 
-    local_8 = (S_0047BB9C_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A294 & 1)) {
-        D_00A4A294 |= 1;
-        D_00A4A284 = func_00660AC0(0);
+    sparkle = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(knightSparkleWorkReady & 1)) {
+        knightSparkleWorkReady |= 1;
+        knightSparkleWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_00A76ABA = func_00661FF8((local_8->f02 << 12) / 8) * 100 >> 12;
-    D_00A76AAA = -D_00A76ABA;
-    local_4i = (S_0047BB9C_m4 *)func_00666D07();
-    func_00662598((P_009E5084 *)((int)local_8 + 12), (S_005D2B8F_C *)D_00A4A284);
-    func_00663133((S_00663133_8 *)D_00A557D8);
-    func_006631C7((S_00660E0B_8 *)D_00A557D8);
-    func_0066298C((P_009E5084 *)((int)local_8 + 4), (P_00A21A58 *)((int)D_00A4A284 + 18), (int *)((int)D_00A4A284 + 40));
-    func_00663133((S_00663133_8 *)D_00A4A284);
-    func_006631C7((S_00660E0B_8 *)D_00A4A284);
-    func_00666D40();
-    D_00A4A284->f20 = func_006678B3((P_00A9D7E0 *)D_00A76AA8, (P_00A488B4 *)D_00A76AB0, (P_00A488B4 *)D_00A76AB8, (int)D_00A4A284 + 36, (int *)((int)D_00A4A284 + 40));
-    if (!(D_00A4A284->f28 & 0x60000)) {
-        local_4i->f00 = local_4i->f00 & 0xffffff | 0x7000000;
-        *(u8 *)((char *)local_4i + 7) = 88;
-        local_4i->f1C = 0x55555555;
-        local_4i->f04 = 0x5a000000;
-        local_4i->f0C = (int)D_00808080;
-        local_4i->f14 = 0;
-        func_00669EEE((S_00669EEE_m64 *)local_4i);
+    knightSparkleCorner2Y = PsxSin((sparkle->frame << 12) / 8) * 100 >> 12;
+    knightSparkleCorner0Y = -knightSparkleCorner2Y;
+    line = GetPrimitiveBuffer();
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)sparkle + 12), (PsxMatrix *)knightSparkleWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)knightsViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)knightsViewMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)sparkle + 4), (EffectScratchWork *)((int)knightSparkleWork + 18), (int *)((int)knightSparkleWork + 40));
+    PsxSetRotMatrix((PsxTurnMatrix *)knightSparkleWork);
+    PsxSetTransMatrix((PsxMatrixNode *)knightSparkleWork);
+    UpdateGteMatrices();
+    knightSparkleWork->thirdX = (int)PsxRotAverage3Again((ScratchCorners *)knightSparkleCorner0, (TracedPoint *)knightSparkleCorner1, (TracedPoint *)knightSparkleCorner2, (int)knightSparkleWork + 36, (int *)((int)knightSparkleWork + 40));
+    if (!(knightSparkleWork->thirdZ & 0x60000)) {
+        line->tag = line->tag & 0xffffff | 0x7000000;
+        *(u8 *)((char *)line + 7) = 88;
+        line->colour3 = 0x55555555;
+        line->colour0 = 0x5a000000;
+        line->colour1 = 0x808080;
+        line->colour2 = 0;
+        DrawPsxPrimitive((PsxPacket *)line);
     }
-    if (!D_00DB2454) {
-        local_8->f02++;
-        if (local_8->f02 >= 8) {
-            local_8->f00 = 0xffff;
+    if (!battlePaused) {
+        sparkle->frame++;
+        if (sparkle->frame >= 8) {
+            sparkle->state = 0xffff;
         } else {
             if (0) {
-                local_Cb = 0x600;
+                turnRandom = 0x600;
             } else {
-                local_Cb = rand() % 0x400 + 512;
+                turnRandom = rand() % 0x400 + 512;
             }
-            local_8->f10 += local_Cb;
+            sparkle->stepZ += turnRandom;
         }
     }
 }
 
-/* @draft 0x0047BD9F ff7 func_0047BD9F */
-void func_0047BD9F(S_0047B75D_8 *arg0)
+/* WHAT IT DOES: Moves a knight on to the next frame of its animation.
+ * HOW: Adds 1 to the frame in its record.
+ * Entry: the record of the knight.
+ * Exit: nothing; the frame is one higher. */
+/* @implements 0x0047BD9F ff7 AdvanceKnight */
+void AdvanceKnight(PointWork *knight)
 {
-    arg0->f7C++;
+    knight->animationFrame++;
 }
 
-/* @draft 0x0047BDB3 ff7 func_0047BDB3 */
-void func_0047BDB3(void)
+/* WHAT IT DOES: Lets the battle show the damage of one knight's blow.
+ * HOW: Sends message 10 for one target after the other. The lists of targets of all blows stand
+ *      one behind the other, each in rising order; the next blow begins where a number is not
+ *      larger than the one before it.
+ * Entry: nothing.
+ * Exit: nothing; the place in the list is after this blow. */
+/* @implements 0x0047BDB3 ff7 ShowKnightDamage */
+void ShowKnightDamage(void)
 {
-    int local_8a;
-    S_004FAA1C_m14 *local_4i;
+    int actor;
+    ImpactRecord *message;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
         do {
-            local_8a = D_00BF7518[D_00A76A70];
-            if (local_8a != 255) {
-                local_4i = func_005BFA10(10);
-                local_4i->f00 = local_8a;
-                local_4i->f10 = D_00A76A70;
-                D_00A76A70++;
+            actor = effectTargetList[knightsNextHit];
+            if (actor != 255) {
+                message = NewEffectMessage(10);
+                message->target = actor;
+                message->angle = knightsNextHit;
+                knightsNextHit++;
             } else {
                 break;
             }
-        } while (D_00BF7518[D_00A76A70] > D_00BF7517[D_00A76A70]);
+        } while (effectTargetList[knightsNextHit] > knightsTargetBefore[knightsNextHit]);
     }
 }
 
-/* @draft 0x0047BE3B ff7 func_0047BE3B */
-void func_0047BE3B(void)
+/* WHAT IT DOES: Makes the screen dark for a moment at a knight's blow.
+ * HOW: Dark in one frame, then light again in seven.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0047BE3B ff7 FlashKnightHit */
+void FlashKnightHit(void)
 {
-    S_0047BE3B_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0047BE3B_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_005BFAB7(1);
-        } else if (local_4i->f02 == 1) {
-            func_005BFBAC(7);
-            local_4i->f00 = 0xffff;
+        if (!task->frame) {
+            FadeScreenToWhite(1);
+        } else if (task->frame == 1) {
+            FadeScreenFromWhite(7);
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0047BEAA ff7 func_0047BEAA */
-void func_0047BEAA(S_0047B75D_8 *arg0)
+/* WHAT IT DOES: Lets sparks fly from the targets away from the knight's weapon.
+ * HOW: Takes the place of the part that holds the weapon as the point the sparks fly away from.
+ * Entry: the record of the knight.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0047BEAA ff7 StartKnightSparks */
+void StartKnightSparks(PointWork *knight)
 {
-    int unused_Ch;
-    int local_8i[2];
+    int unused;
+    int weaponPlace[2];
 
-    func_00477F31(arg0->f58, (P_00BADF18 *)(int)local_8i);
-    func_0047BED4((S_0047BED4_8 *)(int)local_8i);
+    GetKnightPartPlace(knight->weaponPart, (PointWork *)weaponPlace);
+    StartSparksFromPoint((PointWork *)weaponPlace);
 }
 
-/* @draft 0x0047BED4 ff7 func_0047BED4 */
-void func_0047BED4(S_0047BED4_8 *arg0)
+/* WHAT IT DOES: Lets three sparks fly from every target of the summon, away from a point.
+ * HOW: Each starts at the middle part of the target and gets a speed of 256 along the line from
+ *      the point, turned by up to a sixteenth of a circle at random.
+ * Entry: the point.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0047BED4 ff7 StartSparksFromPoint */
+void StartSparksFromPoint(PointWork *source)
 {
-    int local_4Cm;
-    int local_48g[8];
-    int local_28i;
-    s16 local_24g[2];
-    s16 local_20d;
-    int local_1Ch;
-    s16 local_18c[2];
-    s16 local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int thisSpark;
+    int turnMatrix[8];
+    int i;
+    s16 oneSpread[2];
+    s16 thirdAngle;
+    int targetNow;
+    s16 place[2];
+    s16 placeZ;
+    int wayX;
+    int theAwayY;
+    int theAwayZ;
+    int unused;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        for (local_1Ch = 0; local_1Ch < 10; local_1Ch++) {
-            if (D_00A4A3BC & 1 << local_1Ch) {
-                for (local_28i = 0; local_28i < 3; local_28i++) {
-                    local_4Cm = func_005BEBC0((int)func_0047C0E7) * 32 + (int)&D_00BECDC8[0].f00;
-                    func_0047C075(local_1Ch, D_00BD2828[local_1Ch].f2B, (P_00BADF18 *)(int)local_18c);
-                    *(Block8 *)((char *)local_4Cm + 4) = *(Block8 *)local_18c;
-                    local_10a = local_18c[0] - arg0->f00;
-                    local_Cj = local_18c[1] - arg0->f02;
-                    local_8h = local_14p - arg0->f04;
-                    func_00663433((P_00A21A58 *)(int)&local_10a, (P_009E5084 *)(int)local_18c);
-                    local_18c[0] >>= 4;
-                    local_18c[1] >>= 4;
-                    local_14p >>= 4;
-                    local_24g[0] = rand() % 512 - 256;
-                    local_24g[1] = rand() % 512 - 256;
-                    local_20d = rand() % 512 - 256;
-                    func_00662598((P_009E5084 *)(int)local_24g, (S_005D2B8F_C *)(int)local_48g);
-                    func_006617FF((S_005D2B8F_C *)(int)local_48g, (P_009E5084 *)(int)local_18c, (P_00BADF18 *)(local_4Cm + 12));
+        for (targetNow = 0; targetNow < 10; targetNow++) {
+            if (knightsTargetMask & 1 << targetNow) {
+                for (i = 0; i < 3; i++) {
+                    thisSpark = StartEffectTask((int)RunKnightSpark) * 32 + (int)&effectTasks[0].state;
+                    GetKnightsTargetPartPlace(targetNow, battleActorStates[targetNow].centerPart, (PointWork *)place);
+                    *(Block8 *)((char *)thisSpark + 4) = *(Block8 *)place;
+                    wayX = place[0] - source->x;
+                    theAwayY = place[1] - source->y;
+                    theAwayZ = placeZ - source->z;
+                    PsxVectorNormalS((EffectScratchWork *)&wayX, (EffectScratchVector *)place);
+                    place[0] >>= 4;
+                    place[1] >>= 4;
+                    placeZ >>= 4;
+                    oneSpread[0] = rand() % 512 - 256;
+                    oneSpread[1] = rand() % 512 - 256;
+                    thirdAngle = rand() % 512 - 256;
+                    PsxRotMatrixYXZ((EffectScratchVector *)oneSpread, (PsxMatrix *)turnMatrix);
+                    PsxApplyMatrixSV((PsxMatrix *)turnMatrix, (EffectScratchVector *)place, (PointWork *)(thisSpark + 12));
                 }
             }
         }
     }
 }
 
-/* @draft 0x0047C075 ff7 func_0047C075 */
-void func_0047C075(int arg0, int arg1, P_00BADF18 *arg2)
+/* WHAT IT DOES: Gives the place of a part of an actor, in the scene of the summon.
+ * HOW: Takes the matrix of the part as the camera sees it, takes the shift of the scene away
+ *      and turns the rest back.
+ * Entry: the actor, the number of the part and the point to fill.
+ * Exit: nothing; the point holds the place. */
+/* @implements 0x0047C075 ff7 GetKnightsTargetPartPlace */
+void GetKnightsTargetPartPlace(int actor, int part, PointWork *result)
 {
-    int local_40i[4];
-    int local_30e[2];
-    int local_28a[2];
-    int local_20m[8];
+    int thePartMatrix[4];
+    int myShiftWords[2];
+    int shiftEnd[2];
+    int inverseTurn[8];
 
-    func_00429328(arg0, arg1, (S_00663133_8 *)(int)local_40i);
-    arg2->f00 = *(int *)((char *)local_30e + 2) - D_00A557EA;
-    arg2->f02 = *(int *)((char *)local_30e + 6) - D_00A557EE;
-    arg2->f04 = *(int *)((char *)local_28a + 2) - D_00A557F2;
-    func_00663251((int)D_00A557D8, (S_00663133_8 *)(int)local_20m);
-    func_006617FF((S_005D2B8F_C *)(int)local_20m, (P_009E5084 *)arg2, arg2);
+    GetActorBoneMatrix(actor, part, (PsxTurnMatrix *)thePartMatrix);
+    result->x = *(int *)((char *)myShiftWords + 2) - knightsViewX;
+    result->y = *(int *)((char *)myShiftWords + 6) - knightsViewY;
+    result->z = *(int *)((char *)shiftEnd + 2) - knightsViewZ;
+    PsxTransposeMatrix((int)knightsViewMatrix, (PsxTurnMatrix *)inverseTurn);
+    PsxApplyMatrixSV((PsxMatrix *)inverseTurn, (EffectScratchVector *)result, result);
 }
 
-/* @draft 0x0047C0E7 ff7 func_0047C0E7 */
-void func_0047C0E7(void)
+/* WHAT IT DOES: Moves one spark of a knight's blow.
+ * HOW: Draws the picture HIT_1 six times its size and runs through its frames once. The speed
+ *      loses a sixteenth a frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0047C0E7 ff7 RunKnightSpark */
+void RunKnightSpark(void)
 {
-    S_0047C0E7_m4 *local_4i;
+    MovingEffectTask *spark;
 
-    local_4i = (S_0047C0E7_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007EB770 = func_00688985(17, D_00A76A78);
-    D_007EB774 = func_00688945(17, D_00A76A78);
-    func_0047C254((P_009E5084 *)((int)local_4i + 4), 0x6000, 0);
-    D_007EB77C = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007EB770, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        if (D_007EB770) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_007EB770->f00->f04) {
-                local_4i->f00 = 0xffff;
+    spark = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    knightsSparkCuts = GetSecondOfSet(17, knightsDrawings);
+    knightsSparkPicture = GetSpriteOfSet(17, knightsDrawings);
+    SetKnightsSpriteMatrix((EffectScratchVector *)((int)spark + 4), 0x6000, 0);
+    knightsSparkFrame = spark->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&knightsSparkCuts, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        if (knightsSparkCuts) {
+            spark->frame++;
+            if (spark->frame >= knightsSparkCuts->kind->frameCount) {
+                spark->state = 0xffff;
                 return;
             }
         } else {
-            local_4i->f00 = 0xffff;
+            spark->state = 0xffff;
             return;
         }
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0C = local_4i->f0C * 0xf00 >> 12;
-        local_4i->f0E = local_4i->f0E * 0xf00 >> 12;
-        local_4i->f10 = local_4i->f10 * 0xf00 >> 12;
+        spark->x += spark->stepX;
+        spark->y += spark->stepY;
+        spark->z += spark->stepZ;
+        spark->stepX = spark->stepX * 0xf00 >> 12;
+        spark->stepY = spark->stepY * 0xf00 >> 12;
+        spark->stepZ = spark->stepZ * 0xf00 >> 12;
     }
 }
 
-/* @draft 0x0047C254 ff7 func_0047C254 */
-S_00660E0B_8 *func_0047C254(P_009E5084 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Sets the matrix for a scaled picture of the Knights of the Round that faces the
+ *      camera at a point.
+ * HOW: The turn has only the scale on its diagonal. The point goes through the matrix of the
+ *      scene and can be moved along the line of sight. The matrix is then made the present one.
+ * Entry: the point, the scale with 0x1000 for 1, and how far to move the point from the camera,
+ *        below 0 for nearer.
+ * Exit: the matrix, which the next call uses again. */
+/* @implements 0x0047C254 ff7 SetKnightsSpriteMatrix */
+PsxTurnMatrix *SetKnightsSpriteMatrix(EffectScratchVector *place, s16 scale, int pushBack)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int oneSightZ;
+    int unused;
+    int flags;
 
-    D_00A76A90 = arg1;
-    D_00A76A88 = D_00A76A90;
-    D_00A76A80 = D_00A76A88;
-    func_00663133((S_00663133_8 *)D_00A557D8);
-    func_006631C7((S_00660E0B_8 *)D_00A557D8);
-    func_0066298C(arg0, (P_00A21A58 *)&D_00A76A92, (int *)(int)&local_4i);
-    if (arg2) {
-        func_00663370((P_00A21A58 *)&D_00A76A92, (P_00A21A58 *)(int)&local_14i);
-        D_00A76A92 += local_14i * arg2 >> 12;
-        D_00A76A96 += local_10d * arg2 >> 12;
-        D_00A76A9A += local_Cf * arg2 >> 12;
+    knightsSpriteM22 = scale;
+    knightsSpriteM11 = knightsSpriteM22;
+    knightsSpriteM00 = knightsSpriteM11;
+    PsxSetRotMatrix((PsxTurnMatrix *)knightsViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)knightsViewMatrix);
+    PsxRotTrans(place, (EffectScratchWork *)&knightsSpriteX, &flags);
+    if (pushBack) {
+        PsxVectorNormal((EffectScratchWork *)&knightsSpriteX, (EffectScratchWork *)&directionX);
+        knightsSpriteX += directionX * pushBack >> 12;
+        knightsSpriteY += directionY * pushBack >> 12;
+        knightsSpriteZ += oneSightZ * pushBack >> 12;
     }
-    func_00663133((S_00663133_8 *)&D_00A76A80);
-    func_006631C7((S_00660E0B_8 *)&D_00A76A80);
-    return (S_00660E0B_8 *)&D_00A76A80;
+    PsxSetRotMatrix((PsxTurnMatrix *)&knightsSpriteM00);
+    PsxSetTransMatrix((PsxMatrixNode *)&knightsSpriteM00);
+    return (PsxTurnMatrix *)&knightsSpriteM00;
 }
 
-/* @draft 0x0047C32F ff7 func_0047C32F */
-void func_0047C32F(void)
+/* WHAT IT DOES: Shows the blow of the first knight on every target.
+ * HOW: Remembers the place of the middle part of each target, then starts the model of the blow
+ *      there for each. Runs one frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0047C32F ff7 StartKnight1Hit */
+void StartKnight1Hit(void)
 {
-    int local_8a;
-    S_0047C32F_m4 *local_4i;
+    int target;
+    EffectTask *task;
 
-    local_4i = (S_0047C32F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            for (local_8a = 0; local_8a < 10; local_8a++) {
-                if (D_00A4A3BC & 1 << local_8a) {
-                    func_0047C075(local_8a, D_00BD2828[local_8a].f2B, (P_00BADF18 *)((int)D_00A55848 + local_8a * 8));
+        if (!task->frame) {
+            for (target = 0; target < 10; target++) {
+                if (knightsTargetMask & 1 << target) {
+                    GetKnightsTargetPartPlace(target, battleActorStates[target].centerPart, (PointWork *)((int)knightsHitPlaces + target * 8));
                 }
             }
         }
-        func_005BFCAE(D_00A4A3BC, 0, 0, (int)func_0047C3FF);
-        local_4i->f02++;
-        if (local_4i->f02 >= 1) {
-            local_4i->f00 = 0xffff;
+        ForEachTarget(knightsTargetMask, 0, 0, (int)ShowKnight1Hit);
+        task->frame++;
+        if (task->frame >= 1) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0047C3FF ff7 func_0047C3FF */
-void func_0047C3FF(int arg0)
+/* WHAT IT DOES: Shows the blow of the first knight on one target.
+ * HOW: Puts the model HIT1 in the settings and starts it at the kept place of the target.
+ * Entry: the number of the target.
+ * Exit: nothing; a task is started. */
+/* @implements 0x0047C3FF ff7 ShowKnight1Hit */
+void ShowKnight1Hit(int target)
 {
-    D_007EB790 = func_00688905(4, D_00A76A78);
-    func_0047C431((int)&D_007EB790, (S_0047C431_C *)((int)D_00A55848 + arg0 * 8));
+    knight1HitSettings = GetDrawingOfSet(4, knightsDrawings);
+    StartKnightHitModel((int)&knight1HitSettings, (PointWork *)((int)knightsHitPlaces + target * 8));
 }
 
-/* @draft 0x0047C431 ff7 func_0047C431 */
-void func_0047C431(int arg0, S_0047C431_C *arg1)
+/* WHAT IT DOES: Starts the model of a blow at a place.
+ * HOW: The task keeps the place in the fields for the mask, the attacker and the interval, and
+ *      the settings in the field for the routine.
+ * Entry: the settings of the model and its place.
+ * Exit: nothing; a task is started. */
+/* @implements 0x0047C431 ff7 StartKnightHitModel */
+void StartKnightHitModel(int settings, PointWork *place)
 {
-    S_0047C431_m4 *local_4i;
+    TargetSequenceTask *task;
 
-    local_4i = (S_0047C431_m4 *)(func_005BEBC0((int)func_0047C486) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg1->f00;
-    local_4i->f06 = arg1->f02;
-    local_4i->f08 = arg1->f04;
-    local_4i->f0C = arg0;
+    task = (TargetSequenceTask *)&effectTasks[StartEffectTask((int)RunKnightHitModel)];
+    task->targetMask = place->x;
+    task->attacker = place->y;
+    task->interval = place->z;
+    task->routine = settings;
 }
 
-/* @draft 0x0047C486 ff7 func_0047C486 */
-void func_0047C486(void)
+/* WHAT IT DOES: Draws the model of a blow, which grows, turns and fades.
+ * HOW: The settings hold the number of frames, the size at the start and at the end, the turn
+ *      over the whole time and a tilt; size, fade and turn each have a way of easing of their
+ *      own.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0047C486 ff7 RunKnightHitModel */
+void RunKnightHitModel(void)
 {
-    int local_14i;
-    int local_10d;
-    S_0047C486_mC *local_Cf;
-    int unused_8m;
-    S_0047C486_m4 *local_4i;
+    int bentShare;
+    int share;
+    TargetSequenceTask *taskUsed;
+    int unused;
+    KnightHitSettings *settings;
 
-    local_Cf = (S_0047C486_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = local_Cf->f0C;
-    if (!(D_00A558A0 & 1)) {
-        D_00A558A0 |= 1;
-        D_00A55840 = (P_009E5084 *)func_00660AC0(0);
+    taskUsed = (TargetSequenceTask *)&effectTasks[currentEffectTask];
+    settings = (KnightHitSettings *)taskUsed->routine;
+    if (!(knightHitWorkReady & 1)) {
+        knightHitWorkReady |= 1;
+        knightHitWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_10d = (local_Cf->f02 << 12) / local_4i->f04;
-    local_14i = func_00477DDF(local_10d, local_4i->f12);
-    D_00A55840->f04 = 0;
-    D_00A55840->f00 = 0;
-    D_00A55840->f02 = local_4i->f10 * local_14i >> 12;
-    func_00662598(D_00A55840, (S_005D2B8F_C *)((int)D_00A55840 + 24));
-    func_00662598((P_009E5084 *)((int)local_4i + 20), (S_005D2B8F_C *)((int)D_00A55840 + 54));
-    func_00661BF4((S_005D2B8F_C *)((int)D_00A55840 + 54), (S_00660E0B_8 *)((int)D_00A55840 + 24));
-    D_00A55840->f2A = local_Cf->f04;
-    D_00A55840->f2E = local_Cf->f06;
-    D_00A55840->f32 = local_Cf->f08;
-    local_14i = func_00477DDF(local_10d, local_4i->f0A);
-    D_00A55840->f10 = local_4i->f06 + ((local_4i->f08 - local_4i->f06) * local_14i >> 12);
-    D_00A55840->f0C = D_00A55840->f10;
-    D_00A55840->f08 = D_00A55840->f0C;
-    func_00662E50((S_005D2B8F_C *)((int)D_00A55840 + 24), (P_00A97BB4 *)((int)D_00A55840 + 8));
-    local_14i = func_00477DDF(local_10d, local_4i->f0E);
-    D_007EB78A = local_14i;
-    func_00661945((S_005D2B8F_C *)D_00A557D8, (char *)((int)D_00A55840 + 24), (S_00660E0B_8 *)((int)D_00A55840 + 24));
-    func_00663133((S_00663133_8 *)((int)D_00A55840 + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A55840 + 24));
-    D_007EB780 = local_4i->f00;
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EB780, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cf->f02++;
-        if (local_Cf->f02 >= local_4i->f04) {
-            local_Cf->f00 = 0xffff;
+    share = (taskUsed->frame << 12) / settings->frameCount;
+    bentShare = EaseKnightsShare(share, settings->turnEase);
+    knightHitWork->z = 0;
+    knightHitWork->x = 0;
+    knightHitWork->y = settings->turn * bentShare >> 12;
+    PsxRotMatrixYXZ(knightHitWork, (PsxMatrix *)((int)knightHitWork + 24));
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)settings + 20), (PsxMatrix *)((int)knightHitWork + 54));
+    PsxMulMatrix2((PsxMatrix *)((int)knightHitWork + 54), (PsxMatrixNode *)((int)knightHitWork + 24));
+    knightHitWork->farMatrixX = taskUsed->targetMask;
+    knightHitWork->farMatrixY = taskUsed->attacker;
+    knightHitWork->farMatrixZ = taskUsed->interval;
+    bentShare = EaseKnightsShare(share, settings->sizeEase);
+    knightHitWork->scaleZ = settings->startSize + ((settings->endSize - settings->startSize) * bentShare >> 12);
+    knightHitWork->scaleY = knightHitWork->scaleZ;
+    knightHitWork->scaleX = knightHitWork->scaleY;
+    PsxScaleMatrix((PsxMatrix *)((int)knightHitWork + 24), (ScaleWork *)((int)knightHitWork + 8));
+    bentShare = EaseKnightsShare(share, settings->fadeEase);
+    knightsHitFade = bentShare;
+    PsxCompMatrix((PsxMatrix *)knightsViewMatrix, (char *)((int)knightHitWork + 24), (PsxMatrixNode *)((int)knightHitWork + 24));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)knightHitWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)knightHitWork + 24));
+    knightsHitModel = settings->model;
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knightsHitModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        taskUsed->frame++;
+        if (taskUsed->frame >= settings->frameCount) {
+            taskUsed->target = 0xffff;
         }
     }
 }
 
-/* @draft 0x0047C703 ff7 func_0047C703 */
-void func_0047C703(void)
+/* WHAT IT DOES: Leads the second knight: it comes, strikes and goes.
+ * HOW: Comes from 5000 below its middle to 7000 above it in 56 frames while it grows from
+ *      almost nothing, and gets out of the light in the first 40. Its blow is at frame 50, with
+ *      sparks, the hit, a dark moment and the damage. Then it flies on for 16 frames, shrinks
+ *      and turns into light. The way is tilted by a fixed turn.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047C703 ff7 RunKnight2 */
+void RunKnight2(void)
 {
-    S_0047B75D_8 *local_14i;
-    int local_10d;
-    int local_Cf;
-    S_0047C703_m8 *local_8f;
-    int local_4i;
+    PointWork *thisKnight;
+    int bentShare;
+    int share;
+    EffectTask *taskNow;
+    int time;
 
-    local_8f = (S_0047C703_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A76A38 & 1)) {
-        D_00A76A38 |= 1;
-        D_00A4A318 = (P_009E5084 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knight2WorkReady & 1)) {
+        knight2WorkReady |= 1;
+        knight2Work = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_14i = local_8f->f14;
-    if (local_8f->f02) {
-        func_0047B75D(local_14i);
+    thisKnight = (PointWork *)taskNow->valueC;
+    if (taskNow->frame) {
+        DrawKnight(thisKnight);
     } else {
-        func_0047AF3A(local_14i, 72, (int)D_007EB7E8);
-        func_0047AF3A(local_14i, 72, (int)D_007EB800);
+        StartKnightTrail(thisKnight, 72, (int)knight2TrailA);
+        StartKnightTrail(thisKnight, 72, (int)knight2TrailB);
     }
-    if (!D_00DB2454) {
-        if (local_8f->f02 == 50) {
-            func_0047BEAA(local_14i);
-            func_005BEBC0((int)func_0047CA1C);
-            func_005BEBC0((int)func_0047BE3B);
-            func_0047BDB3();
+    if (!battlePaused) {
+        if (taskNow->frame == 50) {
+            StartKnightSparks(thisKnight);
+            StartEffectTask((int)StartKnight2Hit);
+            StartEffectTask((int)FlashKnightHit);
+            ShowKnightDamage();
         }
-        local_4i = local_8f->f02;
-        if (local_4i < 56) {
-            if (!local_4i) {
-                local_8f->f04 = 0;
-                local_8f->f06 = 0x1388;
-                local_8f->f08 = 0;
-                local_14i->f22 = 0x480;
-                local_14i->f24 = 0x800;
-                local_14i->f26 = 0x800;
+        time = taskNow->frame;
+        if (time < 56) {
+            if (!time) {
+                taskNow->x = 0;
+                taskNow->y = 0x1388;
+                taskNow->z = 0;
+                thisKnight->originX = 0x480;
+                thisKnight->originY = 0x800;
+                thisKnight->originZ = 0x800;
             }
-            if (local_4i < 40) {
-                local_Cf = (local_4i << 12) / 40;
-                local_10d = func_00477DDF(local_Cf, -976);
-                local_14i->f52 = 0x1000 - local_10d;
+            if (time < 40) {
+                share = (time << 12) / 40;
+                bentShare = EaseKnightsShare(share, -976);
+                thisKnight->lightShare = 0x1000 - bentShare;
             } else {
-                local_14i->f52 = 0;
+                thisKnight->lightShare = 0;
             }
-            local_Cf = (local_4i << 12) / 56;
-            local_10d = func_00477DDF(local_Cf, -976);
-            local_14i->f4E = (local_10d * 0xf00 >> 12) + 256;
-            local_10d = func_00477DDF(local_Cf, -976);
-            local_8f->f06 = (local_10d * -0x2ee0 >> 12) + 0x1388;
+            share = (time << 12) / 56;
+            bentShare = EaseKnightsShare(share, -976);
+            thisKnight->size = (bentShare * 0xf00 >> 12) + 256;
+            bentShare = EaseKnightsShare(share, -976);
+            taskNow->y = (bentShare * -0x2ee0 >> 12) + 0x1388;
         } else {
-            local_4i -= 56;
-            if (local_4i < 16) {
-                local_Cf = (local_4i << 12) / 16;
-                local_14i->f52 = func_00477DDF(local_Cf, 511);
-                local_14i->f4E = (func_00477DDF(local_Cf, 511) * -0x1000 >> 12) + 0x1000;
-                local_8f->f06 = (func_00477DDF(local_Cf, 511) * -0x1f40 >> 12) - 0x1b58;
+            time -= 56;
+            if (time < 16) {
+                share = (time << 12) / 16;
+                thisKnight->lightShare = EaseKnightsShare(share, 511);
+                thisKnight->size = (EaseKnightsShare(share, 511) * -0x1000 >> 12) + 0x1000;
+                taskNow->y = (EaseKnightsShare(share, 511) * -0x1f40 >> 12) - 0x1b58;
             } else {
-                local_8f->f00 = 0xffff;
+                taskNow->state = 0xffff;
                 return;
             }
         }
-        D_00A4A318->f00 = 896;
-        D_00A4A318->f02 = 0x800;
-        D_00A4A318->f04 = 0x800;
-        func_00662598(D_00A4A318, (S_005D2B8F_C *)((int)D_00A4A318 + 8));
-        func_006617FF((S_005D2B8F_C *)((int)D_00A4A318 + 8), (P_009E5084 *)((int)local_8f + 4), (P_00BADF18 *)((int)local_14i + 42));
-        local_14i->f2A = local_14i->f2A;
-        local_14i->f2C += 0xfe0c;
-        local_14i->f2E += 0x2710;
-        func_0047BD9F(local_14i);
-        local_8f->f02++;
+        knight2Work->x = 896;
+        knight2Work->y = 0x800;
+        knight2Work->z = 0x800;
+        PsxRotMatrixYXZ(knight2Work, (PsxMatrix *)((int)knight2Work + 8));
+        PsxApplyMatrixSV((PsxMatrix *)((int)knight2Work + 8), (EffectScratchVector *)((int)taskNow + 4), (PointWork *)((int)thisKnight + 42));
+        thisKnight->placeX = thisKnight->placeX;
+        thisKnight->placeY += 0xfe0c;
+        thisKnight->placeZ += 0x2710;
+        AdvanceKnight(thisKnight);
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x0047CA1C ff7 func_0047CA1C */
-void func_0047CA1C(void)
+/* WHAT IT DOES: Shows the blow of the second knight on every target.
+ * HOW: Remembers the place of the middle part of each target, then starts the model of the blow
+ *      there for each. Runs one frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0047CA1C ff7 StartKnight2Hit */
+void StartKnight2Hit(void)
 {
-    int local_8a;
-    S_0047CA1C_m4 *local_4i;
+    int target;
+    EffectTask *task;
 
-    local_4i = (S_0047CA1C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            for (local_8a = 0; local_8a < 10; local_8a++) {
-                if (D_00A4A3BC & 1 << local_8a) {
-                    func_0047C075(local_8a, D_00BD2828[local_8a].f2B, (P_00BADF18 *)((int)D_00A55848 + local_8a * 8));
+        if (!task->frame) {
+            for (target = 0; target < 10; target++) {
+                if (knightsTargetMask & 1 << target) {
+                    GetKnightsTargetPartPlace(target, battleActorStates[target].centerPart, (PointWork *)((int)knightsHitPlaces + target * 8));
                 }
             }
         }
-        func_005BFCAE(D_00A4A3BC, 0, 0, (int)func_0047CAEC);
-        local_4i->f02++;
-        if (local_4i->f02 >= 1) {
-            local_4i->f00 = 0xffff;
+        ForEachTarget(knightsTargetMask, 0, 0, (int)ShowKnight2Hit);
+        task->frame++;
+        if (task->frame >= 1) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0047CAEC ff7 func_0047CAEC */
-void func_0047CAEC(int arg0)
+/* WHAT IT DOES: Shows the blow of the second knight on one target.
+ * HOW: Puts the model HIT1 in the settings and starts it at the kept place of the target.
+ * Entry: the number of the target.
+ * Exit: nothing; a task is started. */
+/* @implements 0x0047CAEC ff7 ShowKnight2Hit */
+void ShowKnight2Hit(int target)
 {
-    D_007EB7C8 = func_00688905(4, D_00A76A78);
-    func_0047C431((int)&D_007EB7C8, (S_0047C431_C *)((int)D_00A55848 + arg0 * 8));
+    knight2HitSettings = GetDrawingOfSet(4, knightsDrawings);
+    StartKnightHitModel((int)&knight2HitSettings, (PointWork *)((int)knightsHitPlaces + target * 8));
 }
 
-/* @draft 0x0047CB1E ff7 func_0047CB1E */
-void func_0047CB1E(void)
+/* WHAT IT DOES: Leads the third knight: it comes, strikes and goes.
+ * HOW: Drawn straight in the view of the camera. Comes out of the light in 15 frames on a bow
+ *      that gets narrower, stays for 28 and starts its attack at frame 26, then goes on along
+ *      the bow for 25, shrinking and turning into light. It always faces along its way.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047CB1E ff7 RunKnight3 */
+void RunKnight3(void)
 {
-    S_0047B75D_8 *local_14i;
-    int local_10d;
-    int local_Cf;
-    S_0047CB1E_m8 *local_8f;
-    int local_4i;
+    PointWork *thisKnight;
+    int bentShare;
+    int share;
+    EffectTask *taskNow;
+    int time;
 
-    local_8f = (S_0047CB1E_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A558D0 & 1)) {
-        D_00A558D0 |= 1;
-        D_00A4A350 = (P_00BADF18 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knight3WorkReady & 1)) {
+        knight3WorkReady |= 1;
+        knight3Work = (PointWork *)GetScratchpad(0);
     }
-    local_14i = local_8f->f14;
-    if (local_8f->f02) {
-        func_0047B75D(local_14i);
+    thisKnight = (PointWork *)taskNow->valueC;
+    if (taskNow->frame) {
+        DrawKnight(thisKnight);
     } else {
-        func_0047AF3A(local_14i, 68, (int)D_007EB868);
-        func_0047AF3A(local_14i, 68, (int)D_007EB880);
-        local_14i->f00 |= 1;
+        StartKnightTrail(thisKnight, 68, (int)knight3TrailA);
+        StartKnightTrail(thisKnight, 68, (int)knight3TrailB);
+        thisKnight->x |= 1;
     }
-    if (!D_00DB2454) {
-        if (local_8f->f02 == 26) {
-            func_005BEBC0((int)func_0047CEF4);
+    if (!battlePaused) {
+        if (taskNow->frame == 26) {
+            StartEffectTask((int)RunKnight3Attack);
         }
-        local_4i = local_8f->f02;
-        if (local_4i < 15) {
-            if (!local_4i) {
-                local_14i->f50 = 1;
-                local_14i->f22 = 0;
-                local_14i->f24 = 0xfe0c;
-                local_14i->f26 = 0x3a98;
-                local_14i->f42 = 0xfd00;
+        time = taskNow->frame;
+        if (time < 15) {
+            if (!time) {
+                thisKnight->facingMode = 1;
+                thisKnight->originX = 0;
+                thisKnight->originY = 0xfe0c;
+                thisKnight->originZ = 0x3a98;
+                thisKnight->turnY = 0xfd00;
             }
-            local_Cf = (local_4i << 12) / 15;
-            local_Cf = func_00477DDF(local_Cf, 511);
-            D_00A76114 = (local_Cf * -0x7d0 >> 12) + 0x1f40;
-            D_00A4A310 = (local_Cf * 128 >> 12) + 768;
-            local_14i->f4E = local_Cf << 12 >> 12;
-            local_14i->f52 = 0x1000 - local_Cf;
+            share = (time << 12) / 15;
+            share = EaseKnightsShare(share, 511);
+            knight3Radius = (share * -0x7d0 >> 12) + 0x1f40;
+            knight3Angle = (share * 128 >> 12) + 768;
+            thisKnight->size = share << 12 >> 12;
+            thisKnight->lightShare = 0x1000 - share;
         } else {
-            local_4i -= 15;
-            if (local_4i < 28) {
-                if (!local_4i) {
-                    local_14i->f4E = 0x1000;
-                    local_14i->f52 = 0;
+            time -= 15;
+            if (time < 28) {
+                if (!time) {
+                    thisKnight->size = 0x1000;
+                    thisKnight->lightShare = 0;
                 }
-                D_00A4A310 = 896;
-                D_00A76114 = 0x1770;
+                knight3Angle = 896;
+                knight3Radius = 0x1770;
             } else {
-                local_4i -= 28;
-                if (local_4i < 25) {
-                    if (!local_4i) {
-                        local_14i->f50 = 2;
-                        local_14i->f22 = 0 - local_14i->f2A;
-                        local_14i->f24 = -500 - local_14i->f2C;
-                        local_14i->f26 = 0x3a98 - local_14i->f2E;
+                time -= 28;
+                if (time < 25) {
+                    if (!time) {
+                        thisKnight->facingMode = 2;
+                        thisKnight->originX = 0 - thisKnight->placeX;
+                        thisKnight->originY = -500 - thisKnight->placeY;
+                        thisKnight->originZ = 0x3a98 - thisKnight->placeZ;
                     }
-                    local_Cf = (local_4i << 12) / 25;
-                    local_10d = func_00477DDF(local_Cf, -960);
-                    D_00A4A310 = (local_10d * 640 >> 12) + 896;
-                    D_00A76114 = (local_10d * 0xfa0 >> 12) + 0x1770;
-                    local_14i->f42 = (local_10d * 0x400 >> 12) - 0x400;
-                    local_10d = func_00477DDF(local_Cf, -0x4ff);
-                    local_14i->f4E = (local_10d * -0x1000 >> 12) + 0x1000;
-                    local_14i->f52 = local_10d;
+                    share = (time << 12) / 25;
+                    bentShare = EaseKnightsShare(share, -960);
+                    knight3Angle = (bentShare * 640 >> 12) + 896;
+                    knight3Radius = (bentShare * 0xfa0 >> 12) + 0x1770;
+                    thisKnight->turnY = (bentShare * 0x400 >> 12) - 0x400;
+                    bentShare = EaseKnightsShare(share, -0x4ff);
+                    thisKnight->size = (bentShare * -0x1000 >> 12) + 0x1000;
+                    thisKnight->lightShare = bentShare;
                 } else {
-                    local_8f->f00 = 0xffff;
+                    taskNow->state = 0xffff;
                     return;
                 }
             }
         }
-        D_00A4A350->f00 = 0xfc80;
-        D_00A4A350->f02 = 0x400;
-        D_00A4A350->f04 = 0xfc00;
-        func_00662598((P_009E5084 *)D_00A4A350, (S_005D2B8F_C *)((int)D_00A4A350 + 8));
-        D_00A4A350->f00 = func_00661FBD(D_00A4A310) * D_00A76114 >> 12;
-        D_00A4A350->f02 = func_00661FF8(D_00A4A310) * D_00A76114 >> 12;
-        D_00A4A350->f04 = 0;
-        func_006617FF((S_005D2B8F_C *)((int)D_00A4A350 + 8), (P_009E5084 *)D_00A4A350, D_00A4A350);
-        local_14i->f2A = D_00A4A350->f00;
-        local_14i->f2C = D_00A4A350->f02 - 500;
-        local_14i->f2E = D_00A4A350->f04 + 0x3a98;
-        func_0047BD9F(local_14i);
-        local_8f->f02++;
+        knight3Work->x = 0xfc80;
+        knight3Work->y = 0x400;
+        knight3Work->z = 0xfc00;
+        PsxRotMatrixYXZ((EffectScratchVector *)knight3Work, (PsxMatrix *)((int)knight3Work + 8));
+        knight3Work->x = PsxCos(knight3Angle) * knight3Radius >> 12;
+        knight3Work->y = PsxSin(knight3Angle) * knight3Radius >> 12;
+        knight3Work->z = 0;
+        PsxApplyMatrixSV((PsxMatrix *)((int)knight3Work + 8), (EffectScratchVector *)knight3Work, knight3Work);
+        thisKnight->placeX = knight3Work->x;
+        thisKnight->placeY = knight3Work->y - 500;
+        thisKnight->placeZ = knight3Work->z + 0x3a98;
+        AdvanceKnight(thisKnight);
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x0047CEF4 ff7 func_0047CEF4 */
-void func_0047CEF4(void)
+/* WHAT IT DOES: Lets the third knight's attack burst in the scene.
+ * HOW: For five frames five clouds a frame fly from the place of part 30 of the knight to the
+ *      middle, each a little off the line. At frames 15, 18, 21 and 24 an explosion starts at
+ *      the next of four fixed places, and at 15, 20 and 25 a ring of clouds. The damage is
+ *      shown at frame 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0047CEF4 ff7 RunKnight3Attack */
+void RunKnight3Attack(void)
 {
-    int local_2Cl[8];
-    S_0047CEF4_mC *local_Cd;
-    int local_8e;
-    S_0047CEF4_m4 *local_4i;
+    int boneMatrixStore[8];
+    MovingEffectTask *newTask;
+    int index;
+    EffectTask *task;
 
-    local_4i = (S_0047CEF4_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A368 & 1)) {
-        D_00A4A368 |= 1;
-        D_00A55898 = (P_00BADF18 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(knight3AttackWorkReady & 1)) {
+        knight3AttackWorkReady |= 1;
+        knight3AttackWork = (PointWork *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 >= 0 && local_4i->f02 < 5) {
-            func_00429328(3, 30, (S_00663133_8 *)(int)local_2Cl);
-            func_005D29A0((S_005D29A0_8 *)D_00A557D8, (S_00663133_8 *)(int)local_2Cl, (S_00663133_8 *)((int)D_00A55898 + 24));
-            D_00A55898->f02 = 0;
-            D_00A55898->f00 = 0;
-            D_00A55898->f04 = 0;
-            func_006617FF((S_005D2B8F_C *)((int)D_00A55898 + 24), (P_009E5084 *)D_00A55898, D_00A55898);
-            D_00A55898->f00 += D_00A55898->f2A;
-            D_00A55898->f02 += D_00A55898->f2E;
-            D_00A55898->f04 += D_00A55898->f32;
-            D_00A55898->f08 = -D_00A55898->f00 / 16;
-            D_00A55898->f0A = -D_00A55898->f02 / 16;
-            D_00A55898->f0C = -D_00A55898->f04 / 16;
-            for (local_8e = 0; local_8e < 5; local_8e++) {
-                local_Cd = (S_0047CEF4_mC *)(func_005BEBC0((int)func_0047D2EB) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_Cd + 4) = *(Block8 *)D_00A55898;
-                D_00A55898->f10 = rand() % 64 - 32;
-                D_00A55898->f12 = rand() % 64 - 32;
-                D_00A55898->f14 = rand() % 64 - 32;
-                func_00662598((P_009E5084 *)((int)D_00A55898 + 16), (S_005D2B8F_C *)((int)D_00A55898 + 24));
-                func_006617FF((S_005D2B8F_C *)((int)D_00A55898 + 24), (P_009E5084 *)((int)D_00A55898 + 8), (P_00BADF18 *)((int)local_Cd + 12));
+        if (task->frame >= 0 && task->frame < 5) {
+            GetActorBoneMatrix(3, 30, (PsxTurnMatrix *)boneMatrixStore);
+            MakeMatrixRelative((PsxTurnMatrix *)knightsViewMatrix, (PsxTurnMatrix *)boneMatrixStore, (PsxTurnMatrix *)((int)knight3AttackWork + 24));
+            knight3AttackWork->y = 0;
+            knight3AttackWork->x = 0;
+            knight3AttackWork->z = 0;
+            PsxApplyMatrixSV((PsxMatrix *)((int)knight3AttackWork + 24), (EffectScratchVector *)knight3AttackWork, knight3AttackWork);
+            knight3AttackWork->x += knight3AttackWork->placeX;
+            knight3AttackWork->y += knight3AttackWork->placeZ;
+            knight3AttackWork->z += knight3AttackWork->lineZ;
+            knight3AttackWork->secondX = -knight3AttackWork->x / 16;
+            knight3AttackWork->secondY = -knight3AttackWork->y / 16;
+            knight3AttackWork->secondZ = -knight3AttackWork->z / 16;
+            for (index = 0; index < 5; index++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKnight3Cloud)];
+                *(Block8 *)((char *)newTask + 4) = *(Block8 *)knight3AttackWork;
+                knight3AttackWork->thirdX = rand() % 64 - 32;
+                knight3AttackWork->thirdY = rand() % 64 - 32;
+                knight3AttackWork->thirdZ = rand() % 64 - 32;
+                PsxRotMatrixYXZ((EffectScratchVector *)((int)knight3AttackWork + 16), (PsxMatrix *)((int)knight3AttackWork + 24));
+                PsxApplyMatrixSV((PsxMatrix *)((int)knight3AttackWork + 24), (EffectScratchVector *)((int)knight3AttackWork + 8), (PointWork *)((int)newTask + 12));
             }
         }
-        if (local_4i->f02 >= 15 && (local_4i->f02 < 27 && !((local_4i->f02 - 15) % 3))) {
-            local_8e = (local_4i->f02 - 15) / 3;
-            local_Cd = (S_0047CEF4_mC *)(func_005BEBC0((int)func_0047D40D) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cd->f04 = D_007EB848[local_8e].f00;
-            local_Cd->f06 = D_007EB848[local_8e].f02;
-            local_Cd->f08 = D_007EB848[local_8e].f04;
-            local_Cd->f0C = rand() & 0xfff;
-            local_Cd->f0E = rand() & 0xfff;
-            local_Cd->f10 = rand() & 0xfff;
+        if (task->frame >= 15 && (task->frame < 27 && !((task->frame - 15) % 3))) {
+            index = (task->frame - 15) / 3;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKnight3Explosion)];
+            newTask->x = knight3ExplosionPlaces[index].x;
+            newTask->y = knight3ExplosionPlaces[index].y;
+            newTask->z = knight3ExplosionPlaces[index].z;
+            newTask->stepX = rand() & 0xfff;
+            newTask->stepY = rand() & 0xfff;
+            newTask->stepZ = rand() & 0xfff;
         }
-        if (local_4i->f02 == 15 || (local_4i->f02 == 20 || local_4i->f02 == 25)) {
-            local_Cd = (S_0047CEF4_mC *)(func_005BEBC0((int)func_0047D696) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cd->f0C = 512;
-            local_Cd->f0E = 0x400;
-            local_Cd->f10 = rand() % 512 - 256;
+        if (task->frame == 15 || (task->frame == 20 || task->frame == 25)) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKnight3CloudRing)];
+            newTask->stepX = 512;
+            newTask->stepY = 0x400;
+            newTask->stepZ = rand() % 512 - 256;
         }
-        if (local_4i->f02 == 20) {
-            func_0047BDB3();
+        if (task->frame == 20) {
+            ShowKnightDamage();
         }
-        if (local_4i->f02 == 25) {
-            local_4i->f00 = 0xffff;
+        if (task->frame == 25) {
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0047D2EB ff7 func_0047D2EB */
-void func_0047D2EB(void)
+/* WHAT IT DOES: Moves one cloud of the third knight's attack.
+ * HOW: Draws the picture BOMB_A at its place, runs through its frames once and moves on evenly.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0047D2EB ff7 RunKnight3Cloud */
+void RunKnight3Cloud(void)
 {
-    S_0047D2EB_m4 *local_4i;
+    MovingEffectTask *cloud;
 
-    local_4i = (S_0047D2EB_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007EB818 = func_00688985(16, D_00A76A78);
-    D_007EB81C = func_00688945(16, D_00A76A78);
-    func_0047C254((P_009E5084 *)((int)local_4i + 4), 0x1000, 0);
-    D_007EB824 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007EB818, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        if (D_007EB818) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_007EB818->f00->f04) {
-                local_4i->f00 = 0xffff;
+    cloud = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    knight3CloudCuts = GetSecondOfSet(16, knightsDrawings);
+    knight3CloudPicture = GetSpriteOfSet(16, knightsDrawings);
+    SetKnightsSpriteMatrix((EffectScratchVector *)((int)cloud + 4), 0x1000, 0);
+    knight3CloudFrame = cloud->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&knight3CloudCuts, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        if (knight3CloudCuts) {
+            cloud->frame++;
+            if (cloud->frame >= knight3CloudCuts->kind->frameCount) {
+                cloud->state = 0xffff;
                 return;
             }
         } else {
-            local_4i->f00 = 0xffff;
+            cloud->state = 0xffff;
             return;
         }
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
+        cloud->x += cloud->stepX;
+        cloud->y += cloud->stepY;
+        cloud->z += cloud->stepZ;
     }
 }
 
-/* @draft 0x0047D40D ff7 func_0047D40D */
-void func_0047D40D(void)
+/* WHAT IT DOES: Draws one explosion of the third knight's attack.
+ * HOW: The model EXP_1 grows to twice its size in 20 frames, turns, and fades in the last ten.
+ *      The settings are shared by all explosions; the first ten frames do not touch the
+ *      see-through flag of one that fades.
+ * Entry: none; reads the running effect task, whose place and turn are those of the explosion.
+ * Exit: nothing. */
+/* @implements 0x0047D40D ff7 RunKnight3Explosion */
+void RunKnight3Explosion(void)
 {
-    int local_Cb;
-    S_0047D40D_m8 *local_8;
-    int local_4i;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
 
-    local_8 = (S_0047D40D_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A2A0 & 1)) {
-        D_00A4A2A0 |= 1;
-        D_00A558B0 = (P_009E5084 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(knight3ExplosionWorkReady & 1)) {
+        knight3ExplosionWorkReady |= 1;
+        knight3ExplosionWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_4i = local_8->f02;
-    if (local_4i < 10) {
-        D_007EB82C = 128;
-        D_007EB832 = 0;
+    phaseFrame = task->frame;
+    if (phaseFrame < 10) {
+        knight3ExplosionFlags = 128;
+        knight3ExplosionFade = 0;
     } else {
-        local_4i -= 10;
-        if (local_4i < 10) {
-            local_Cb = (local_4i << 12) / 10;
-            D_007EB82C |= 8;
-            D_007EB832 = local_Cb;
+        phaseFrame -= 10;
+        if (phaseFrame < 10) {
+            theShare = (phaseFrame << 12) / 10;
+            knight3ExplosionFlags |= 8;
+            knight3ExplosionFade = theShare;
         } else {
-            local_8->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_Cb = (local_8->f02 << 12) / 20;
-    local_Cb = func_00477DDF(local_Cb, 0x3ff);
-    D_00A558B0->f10 = local_Cb << 13 >> 12;
-    D_00A558B0->f0C = D_00A558B0->f10;
-    D_00A558B0->f08 = D_00A558B0->f0C;
-    func_00662598((P_009E5084 *)((int)local_8 + 12), (S_005D2B8F_C *)((int)D_00A558B0 + 24));
-    D_00A558B0->f00 = 0;
-    D_00A558B0->f02 = local_8->f02 * 32;
-    D_00A558B0->f04 = 0;
-    func_00662598(D_00A558B0, (S_005D2B8F_C *)((int)D_00A558B0 + 54));
-    func_00661AF5((S_005D2B8F_C *)((int)D_00A558B0 + 24), (S_005D2B8F_C *)((int)D_00A558B0 + 54), (S_00663133_8 *)((int)D_00A558B0 + 54));
-    D_00A558B0->f48 = local_8->f04;
-    D_00A558B0->f4C = local_8->f06;
-    D_00A558B0->f50 = local_8->f08;
-    func_00661945((S_005D2B8F_C *)D_00A557D8, (char *)((int)D_00A558B0 + 54), (S_00660E0B_8 *)((int)D_00A558B0 + 54));
-    func_00662E50((S_005D2B8F_C *)((int)D_00A558B0 + 54), (P_00A97BB4 *)((int)D_00A558B0 + 8));
-    func_00663133((S_00663133_8 *)((int)D_00A558B0 + 54));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A558B0 + 54));
-    func_00662E1F(0, 0, 0);
-    D_007EB828 = func_00688905(3, D_00A76A78);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EB828, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    theShare = (task->frame << 12) / 20;
+    theShare = EaseKnightsShare(theShare, 0x3ff);
+    knight3ExplosionWork->scaleZ = theShare << 13 >> 12;
+    knight3ExplosionWork->scaleY = knight3ExplosionWork->scaleZ;
+    knight3ExplosionWork->scaleX = knight3ExplosionWork->scaleY;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)((int)knight3ExplosionWork + 24));
+    knight3ExplosionWork->x = 0;
+    knight3ExplosionWork->y = task->frame * 32;
+    knight3ExplosionWork->z = 0;
+    PsxRotMatrixYXZ(knight3ExplosionWork, (PsxMatrix *)((int)knight3ExplosionWork + 54));
+    PsxMulMatrix0((PsxMatrix *)((int)knight3ExplosionWork + 24), (PsxMatrix *)((int)knight3ExplosionWork + 54), (PsxTurnMatrix *)((int)knight3ExplosionWork + 54));
+    knight3ExplosionWork->thirdMatrixX = task->x;
+    knight3ExplosionWork->thirdMatrixY = task->y;
+    knight3ExplosionWork->thirdMatrixZ = task->z;
+    PsxCompMatrix((PsxMatrix *)knightsViewMatrix, (char *)((int)knight3ExplosionWork + 54), (PsxMatrixNode *)((int)knight3ExplosionWork + 54));
+    PsxScaleMatrix((PsxMatrix *)((int)knight3ExplosionWork + 54), (ScaleWork *)((int)knight3ExplosionWork + 8));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)knight3ExplosionWork + 54));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)knight3ExplosionWork + 54));
+    PsxSetFarColour(0, 0, 0);
+    knight3ExplosionModel = GetDrawingOfSet(3, knightsDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knight3ExplosionModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0047D696 ff7 func_0047D696 */
-void func_0047D696(void)
+/* WHAT IT DOES: Draws a growing ring of clouds of the third knight's attack.
+ * HOW: 16 pictures stand on a tilted circle that grows to 5000 in 15 frames. Their distance
+ *      from the middle along the line of sight is made four times as large; both ways of the
+ *      test there do the same. Clouds behind the camera or too far away are left out.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0047D696 ff7 RunKnight3CloudRing */
+void RunKnight3CloudRing(void)
 {
-    S_00660E0B_8 *local_18;
-    int local_14g;
-    int local_10e;
-    int unused_Ck;
-    S_0047D696_m8 *local_8g;
-    int local_4i;
+    PsxMatrixNode *spriteMatrix;
+    int i;
+    int share;
+    int unused;
+    EffectTask *ringTask;
+    int distance;
 
-    local_8g = (S_0047D696_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A3C4 & 1)) {
-        D_00A4A3C4 |= 1;
-        D_00A55800 = (P_00BADF18 *)func_00660AC0(0);
+    ringTask = &effectTasks[currentEffectTask];
+    if (!(knight3CloudRingWorkReady & 1)) {
+        knight3CloudRingWorkReady |= 1;
+        knight3CloudRingWork = (PointWork *)GetScratchpad(0);
     }
-    D_007EB838 = func_00688985(16, D_00A76A78);
-    D_007EB83C = func_00688945(16, D_00A76A78);
-    local_10e = (local_8g->f02 << 12) / 15;
-    local_10e = func_00477DDF(local_10e, 0x3ff);
-    local_4i = local_10e * 0x1388 >> 12;
-    D_007EB844 = local_8g->f02;
-    func_00662598((P_009E5084 *)((int)local_8g + 12), (S_005D2B8F_C *)((int)D_00A55800 + 24));
-    for (local_14g = 0; local_14g < 16; local_14g++) {
-        D_00A55800->f00 = local_4i * func_00661FF8((local_14g << 12) / 16) >> 12;
-        D_00A55800->f02 = 0;
-        D_00A55800->f04 = local_4i * func_00661FBD((local_14g << 12) / 16) >> 12;
-        func_006617FF((S_005D2B8F_C *)((int)D_00A55800 + 24), (P_009E5084 *)D_00A55800, D_00A55800);
-        local_18 = func_0047C254((P_009E5084 *)D_00A55800, 0x2000, 0);
-        if (local_18->f1A < D_00A557F2) {
-            local_18->f1A = D_00A557F2 + (local_18->f1A - D_00A557F2 << 14 >> 12);
+    knight3CloudRingCuts = GetSecondOfSet(16, knightsDrawings);
+    knight3CloudRingPicture = GetSpriteOfSet(16, knightsDrawings);
+    share = (ringTask->frame << 12) / 15;
+    share = EaseKnightsShare(share, 0x3ff);
+    distance = share * 0x1388 >> 12;
+    knight3CloudRingFrame = ringTask->frame;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)ringTask + 12), (PsxMatrix *)((int)knight3CloudRingWork + 24));
+    for (i = 0; i < 16; i++) {
+        knight3CloudRingWork->x = distance * PsxSin((i << 12) / 16) >> 12;
+        knight3CloudRingWork->y = 0;
+        knight3CloudRingWork->z = distance * PsxCos((i << 12) / 16) >> 12;
+        PsxApplyMatrixSV((PsxMatrix *)((int)knight3CloudRingWork + 24), (EffectScratchVector *)knight3CloudRingWork, knight3CloudRingWork);
+        spriteMatrix = (PsxMatrixNode *)SetKnightsSpriteMatrix((EffectScratchVector *)knight3CloudRingWork, 0x2000, 0);
+        if (spriteMatrix->transZ < knightsViewZ) {
+            spriteMatrix->transZ = knightsViewZ + (spriteMatrix->transZ - knightsViewZ << 14 >> 12);
         } else {
-            local_18->f1A = D_00A557F2 + (local_18->f1A - D_00A557F2 << 14 >> 12);
+            spriteMatrix->transZ = knightsViewZ + (spriteMatrix->transZ - knightsViewZ << 14 >> 12);
         }
-        if (local_18->f1A > 0 && local_18->f1A < 0x8000) {
-            func_006631C7(local_18);
-            D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007EB838, D_00BD27D8 + 112, 12, D_00BEC990);
+        if (spriteMatrix->transZ > 0 && spriteMatrix->transZ < 0x8000) {
+            PsxSetTransMatrix(spriteMatrix);
+            battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&knight3CloudRingCuts, battleOrderingTable + 112, 12, battlePacketPointer);
         }
     }
-    if (!D_00DB2454) {
-        local_8g->f02++;
-        if (local_8g->f02 >= 16) {
-            local_8g->f00 = 0xffff;
+    if (!battlePaused) {
+        ringTask->frame++;
+        if (ringTask->frame >= 16) {
+            ringTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0047D8E6 ff7 func_0047D8E6 */
-void func_0047D8E6(void)
+/* WHAT IT DOES: Leads the fourth knight: it comes, strikes and goes.
+ * HOW: Comes out of the light in 24 frames on a bow of half a turn, always facing along its
+ *      way. Stays for 6. Then it goes in a straight line through the middle for 54 frames,
+ *      slowly at first. Its blow is at frame 52, with sparks, the hit, a dark moment and the
+ *      damage. It does not shrink at the end; a last share is worked out and not used.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047D8E6 ff7 RunKnight4 */
+void RunKnight4(void)
 {
-    S_0047B75D_8 *local_10i;
-    int local_Cd;
-    S_0047D8E6_m8 *local_8e;
-    int local_4i;
+    PointWork *record;
+    int share;
+    EffectTask *taskNow;
+    int time;
 
-    local_8e = (S_0047D8E6_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A760DC & 1)) {
-        D_00A760DC |= 1;
-        D_00A557D4 = (P_00BADF18 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knight4WorkReady & 1)) {
+        knight4WorkReady |= 1;
+        knight4Work = (PointWork *)GetScratchpad(0);
     }
-    local_10i = local_8e->f14;
-    if (local_8e->f02) {
-        func_0047B75D(local_10i);
+    record = (PointWork *)taskNow->valueC;
+    if (taskNow->frame) {
+        DrawKnight(record);
     } else {
-        func_0047AF3A(local_10i, 84, (int)D_007EB8B8);
+        StartKnightTrail(record, 84, (int)knight4Trail);
     }
-    if (!D_00DB2454) {
-        if (local_8e->f02 == 52) {
-            func_0047BEAA(local_10i);
-            func_005BFCAE(D_00A4A3BC, 0, 0, (int)func_0047DC89);
-            func_005BEBC0((int)func_0047BE3B);
-            func_0047BDB3();
+    if (!battlePaused) {
+        if (taskNow->frame == 52) {
+            StartKnightSparks(record);
+            ForEachTarget(knightsTargetMask, 0, 0, (int)ShowKnight4Hit);
+            StartEffectTask((int)FlashKnightHit);
+            ShowKnightDamage();
         }
-        local_4i = local_8e->f02;
-        if (local_4i < 24) {
-            if (!local_4i) {
-                local_10i->f50 = 1;
-                local_10i->f22 = 0;
-                local_10i->f24 = 0xfc18;
-                local_10i->f26 = 0x2710;
+        time = taskNow->frame;
+        if (time < 24) {
+            if (!time) {
+                record->facingMode = 1;
+                record->originX = 0;
+                record->originY = 0xfc18;
+                record->originZ = 0x2710;
             }
-            local_Cd = (local_4i << 12) / 24;
-            local_Cd = func_00477DDF(local_Cd, -976);
-            D_00A76A34 = (0 * local_4i >> 12) + 0xbb8;
-            D_00A4A270 = local_Cd * -0x800 >> 12;
-            local_10i->f4E = local_Cd << 12 >> 12;
-            local_10i->f52 = 0x1000 - local_Cd;
+            share = (time << 12) / 24;
+            share = EaseKnightsShare(share, -976);
+            knight4Radius = (0 * time >> 12) + 0xbb8;
+            knight4Angle = share * -0x800 >> 12;
+            record->size = share << 12 >> 12;
+            record->lightShare = 0x1000 - share;
         } else {
-            local_4i -= 24;
-            if (local_4i < 6) {
-                if (!local_4i) {
-                    local_10i->f4E = 0x1000;
-                    local_10i->f52 = 0;
+            time -= 24;
+            if (time < 6) {
+                if (!time) {
+                    record->size = 0x1000;
+                    record->lightShare = 0;
                 }
-                D_00A4A270 = -0x800;
-                D_00A76A34 = 0xbb8;
+                knight4Angle = -0x800;
+                knight4Radius = 0xbb8;
             } else {
-                local_4i -= 6;
-                if (local_4i < 54) {
-                    if (!local_4i) {
-                        local_10i->f50 = 2;
-                        local_10i->f22 = 0 - local_10i->f2A;
-                        local_10i->f24 = -1000 - local_10i->f2C;
-                        local_10i->f26 = 0x2710 - local_10i->f2E;
+                time -= 6;
+                if (time < 54) {
+                    if (!time) {
+                        record->facingMode = 2;
+                        record->originX = 0 - record->placeX;
+                        record->originY = -1000 - record->placeY;
+                        record->originZ = 0x2710 - record->placeZ;
                     }
-                    local_Cd = (local_4i << 12) / 54;
-                    local_Cd = func_00477DDF(local_Cd, -976);
-                    D_00A4A270 = (0 * local_4i >> 12) - 0x800;
-                    D_00A76A34 = (local_Cd * -0x3a98 >> 12) + 0xbb8;
-                    if (local_4i > 24) {
-                        local_Cd = (local_4i - 24 << 12) / 30;
-                        local_Cd = func_00477DDF(local_Cd, -511);
+                    share = (time << 12) / 54;
+                    share = EaseKnightsShare(share, -976);
+                    knight4Angle = (0 * time >> 12) - 0x800;
+                    knight4Radius = (share * -0x3a98 >> 12) + 0xbb8;
+                    if (time > 24) {
+                        share = (time - 24 << 12) / 30;
+                        share = EaseKnightsShare(share, -511);
                     }
                 } else {
-                    local_8e->f00 = 0xffff;
+                    taskNow->state = 0xffff;
                     return;
                 }
             }
         }
-        D_00A557D4->f00 = 0;
-        D_00A557D4->f02 = 0xfb80;
-        D_00A557D4->f04 = 0;
-        func_00662598((P_009E5084 *)D_00A557D4, (S_005D2B8F_C *)((int)D_00A557D4 + 8));
-        D_00A557D4->f00 = func_00661FBD(D_00A4A270) * D_00A76A34 >> 12;
-        D_00A557D4->f02 = func_00661FF8(D_00A4A270) * D_00A76A34 >> 12;
-        D_00A557D4->f04 = 0;
-        func_006617FF((S_005D2B8F_C *)((int)D_00A557D4 + 8), (P_009E5084 *)D_00A557D4, D_00A557D4);
-        local_10i->f2A = D_00A557D4->f00;
-        local_10i->f2C = D_00A557D4->f02 - 1000;
-        local_10i->f2E = D_00A557D4->f04 + 0x2710;
-        func_0047BD9F(local_10i);
-        local_8e->f02++;
+        knight4Work->x = 0;
+        knight4Work->y = 0xfb80;
+        knight4Work->z = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)knight4Work, (PsxMatrix *)((int)knight4Work + 8));
+        knight4Work->x = PsxCos(knight4Angle) * knight4Radius >> 12;
+        knight4Work->y = PsxSin(knight4Angle) * knight4Radius >> 12;
+        knight4Work->z = 0;
+        PsxApplyMatrixSV((PsxMatrix *)((int)knight4Work + 8), (EffectScratchVector *)knight4Work, knight4Work);
+        record->placeX = knight4Work->x;
+        record->placeY = knight4Work->y - 1000;
+        record->placeZ = knight4Work->z + 0x2710;
+        AdvanceKnight(record);
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x0047DC89 ff7 func_0047DC89 */
-void func_0047DC89(int arg0)
+/* WHAT IT DOES: Shows the blow of the fourth knight on one target.
+ * HOW: Starts the model RING1 at the middle part of the target.
+ * Entry: the number of the target.
+ * Exit: nothing; a task is started. */
+/* @implements 0x0047DC89 ff7 ShowKnight4Hit */
+void ShowKnight4Hit(int target)
 {
-    int local_8i[2];
+    int place[2];
 
-    D_007EB898 = func_00688905(10, D_00A76A78);
-    func_0047C075(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8i);
-    func_0047C431((int)&D_007EB898, (S_0047C431_C *)(int)local_8i);
+    knight4HitSettings = GetDrawingOfSet(10, knightsDrawings);
+    GetKnightsTargetPartPlace(target, battleActorStates[target].centerPart, (PointWork *)place);
+    StartKnightHitModel((int)&knight4HitSettings, (PointWork *)place);
 }
 
-/* @draft 0x0047DCDA ff7 func_0047DCDA */
-void func_0047DCDA(void)
+/* WHAT IT DOES: Leads the fifth knight: it comes, strikes and goes.
+ * HOW: Rises out of the light from 5000 below in 15 frames, then moves away and a little up for
+ *      41, getting faster, and turns into light in the last 15. Its blow is at frame 35, with
+ *      sparks, the hit, a dark moment and the damage. The scratch memory it asks for is not
+ *      used.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047DCDA ff7 RunKnight5 */
+void RunKnight5(void)
 {
-    S_0047B75D_8 *local_1Ck;
-    int local_18g;
-    int local_14e;
-    S_0047DCDA_m10 *local_10;
-    int local_Cj;
-    int unused_8l[2];
+    PointWork *thisKnight;
+    int theEased;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
+    int unused[2];
 
-    local_10 = (S_0047DCDA_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A384 & 1)) {
-        D_00A4A384 |= 1;
-        D_00A4A360 = func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(knight5WorkReady & 1)) {
+        knight5WorkReady |= 1;
+        knight5Work = (EffectScratchWork *)GetScratchpad(0);
     }
-    local_1Ck = local_10->f14;
-    if (local_10->f02) {
-        func_0047B75D(local_1Ck);
+    thisKnight = (PointWork *)task->valueC;
+    if (task->frame) {
+        DrawKnight(thisKnight);
     } else {
-        func_0047AF3A(local_1Ck, 56, (int)D_007EB8F0);
+        StartKnightTrail(thisKnight, 56, (int)knight5Trail);
     }
-    if (!D_00DB2454) {
-        if (local_10->f02 == 35) {
-            func_0047BEAA(local_1Ck);
-            func_005BFCAE(D_00A4A3BC, 0, 0, (int)func_0047DF7D);
-            func_005BEBC0((int)func_0047BE3B);
-            func_0047BDB3();
+    if (!battlePaused) {
+        if (task->frame == 35) {
+            StartKnightSparks(thisKnight);
+            ForEachTarget(knightsTargetMask, 0, 0, (int)ShowKnight5Hit);
+            StartEffectTask((int)FlashKnightHit);
+            ShowKnightDamage();
         }
-        local_Cj = local_10->f02;
-        if (local_Cj < 15) {
-            if (!local_Cj) {
-                local_1Ck->f24 = 0x800;
+        phaseFrame = task->frame;
+        if (phaseFrame < 15) {
+            if (!phaseFrame) {
+                thisKnight->originY = 0x800;
             }
-            local_14e = (local_Cj << 12) / 15;
-            local_18g = func_00477DDF(local_14e, -511);
-            local_1Ck->f4E = local_18g << 12 >> 12;
-            local_1Ck->f52 = 0x1000 - local_14e;
-            local_18g = func_00477DDF(local_14e, 511);
-            local_1Ck->f2A = (0 * local_Cj >> 12) + 0x7d0;
-            local_1Ck->f2C = (local_18g * -0x1388 >> 12) + 0x1388;
-            local_1Ck->f2E = (0 * local_Cj >> 12) + 0x1f40;
+            theShare = (phaseFrame << 12) / 15;
+            theEased = EaseKnightsShare(theShare, -511);
+            thisKnight->size = theEased << 12 >> 12;
+            thisKnight->lightShare = 0x1000 - theShare;
+            theEased = EaseKnightsShare(theShare, 511);
+            thisKnight->placeX = (0 * phaseFrame >> 12) + 0x7d0;
+            thisKnight->placeY = (theEased * -0x1388 >> 12) + 0x1388;
+            thisKnight->placeZ = (0 * phaseFrame >> 12) + 0x1f40;
         } else {
-            local_Cj -= 15;
-            if (local_Cj < 41) {
-                local_14e = (local_Cj << 12) / 41;
-                local_18g = func_00477DDF(local_14e, -511);
-                local_1Ck->f2A = (local_18g * -0xbb8 >> 12) + 0x7d0;
-                local_1Ck->f2C = local_18g * -0x7d0 >> 12;
-                local_1Ck->f2E = (local_18g * 0x2ee0 >> 12) + 0x1f40;
-                if (local_Cj < 26) {
-                    if (!local_Cj) {
-                        local_1Ck->f4E = 0x1000;
-                        local_1Ck->f52 = 0;
+            phaseFrame -= 15;
+            if (phaseFrame < 41) {
+                theShare = (phaseFrame << 12) / 41;
+                theEased = EaseKnightsShare(theShare, -511);
+                thisKnight->placeX = (theEased * -0xbb8 >> 12) + 0x7d0;
+                thisKnight->placeY = theEased * -0x7d0 >> 12;
+                thisKnight->placeZ = (theEased * 0x2ee0 >> 12) + 0x1f40;
+                if (phaseFrame < 26) {
+                    if (!phaseFrame) {
+                        thisKnight->size = 0x1000;
+                        thisKnight->lightShare = 0;
                     }
                 } else {
-                    local_Cj -= 26;
-                    local_14e = (local_Cj << 12) / 15;
-                    local_18g = func_00477DDF(local_14e, -511);
-                    local_1Ck->f4E = (local_18g * -0x1000 >> 12) + 0x1000;
-                    local_1Ck->f52 = local_18g;
+                    phaseFrame -= 26;
+                    theShare = (phaseFrame << 12) / 15;
+                    theEased = EaseKnightsShare(theShare, -511);
+                    thisKnight->size = (theEased * -0x1000 >> 12) + 0x1000;
+                    thisKnight->lightShare = theEased;
                 }
             } else {
-                local_10->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
-        func_0047BD9F(local_1Ck);
-        local_10->f02++;
+        AdvanceKnight(thisKnight);
+        task->frame++;
     }
 }
 
-/* @draft 0x0047DF7D ff7 func_0047DF7D */
-void func_0047DF7D(int arg0)
+/* WHAT IT DOES: Shows the blow of the fifth knight on one target.
+ * HOW: Starts the model HIT2 at the middle part of the target.
+ * Entry: the number of the target.
+ * Exit: nothing; a task is started. */
+/* @implements 0x0047DF7D ff7 ShowKnight5Hit */
+void ShowKnight5Hit(int target)
 {
-    int local_8i[2];
+    int place[2];
 
-    D_007EB8D0 = func_00688905(5, D_00A76A78);
-    func_0047C075(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8i);
-    func_0047C431((int)&D_007EB8D0, (S_0047C431_C *)(int)local_8i);
+    knight5HitSettings = GetDrawingOfSet(5, knightsDrawings);
+    GetKnightsTargetPartPlace(target, battleActorStates[target].centerPart, (PointWork *)place);
+    StartKnightHitModel((int)&knight5HitSettings, (PointWork *)place);
 }
 
-/* @draft 0x0047DFCE ff7 func_0047DFCE */
-void func_0047DFCE(void)
+/* WHAT IT DOES: Leads the sixth knight: it comes, strikes and goes.
+ * HOW: Flies along one tilted straight line for 48 frames. It is there at full size at once;
+ *      only in the last 14 frames it shrinks and turns into light. Its blow is at frame 14,
+ *      with sparks, two rings, a dark moment and the damage.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047DFCE ff7 RunKnight6 */
+void RunKnight6(void)
 {
-    S_0047B75D_8 *local_1Ck;
-    int local_18g;
-    int local_14e;
-    S_0047DFCE_m10 *local_10;
-    int local_Cj;
-    int unused_8l[2];
+    PointWork *thisKnight;
+    int theEased;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
+    int unused[2];
 
-    local_10 = (S_0047DFCE_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A28C & 1)) {
-        D_00A4A28C |= 1;
-        D_00A76A40 = (P_00BADF18 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(knight6WorkReady & 1)) {
+        knight6WorkReady |= 1;
+        knight6Work = (PointWork *)GetScratchpad(0);
     }
-    local_1Ck = local_10->f14;
-    if (local_10->f02) {
-        func_0047B75D(local_1Ck);
+    thisKnight = (PointWork *)task->valueC;
+    if (task->frame) {
+        DrawKnight(thisKnight);
     } else {
-        func_0047AF3A(local_1Ck, 48, (int)D_007EB948);
+        StartKnightTrail(thisKnight, 48, (int)knight6Trail);
     }
-    if (!D_00DB2454) {
-        if (local_10->f02 == 14) {
-            func_0047BEAA(local_1Ck);
-            func_005BFCAE(D_00A4A3BC, 0, 0, (int)func_0047E25F);
-            func_005BEBC0((int)func_0047BE3B);
-            func_0047BDB3();
+    if (!battlePaused) {
+        if (task->frame == 14) {
+            StartKnightSparks(thisKnight);
+            ForEachTarget(knightsTargetMask, 0, 0, (int)ShowKnight6Hit);
+            StartEffectTask((int)FlashKnightHit);
+            ShowKnightDamage();
         }
-        local_Cj = local_10->f02;
-        if (local_Cj < 7) {
-            if (!local_Cj) {
-                local_1Ck->f24 = 0x900;
+        phaseFrame = task->frame;
+        if (phaseFrame < 7) {
+            if (!phaseFrame) {
+                thisKnight->originY = 0x900;
             }
         } else {
-            local_Cj -= 7;
-            if (local_Cj < 27) {
-                if (!local_Cj) {
-                    local_1Ck->f4E = 0x1000;
-                    local_1Ck->f52 = 0;
+            phaseFrame -= 7;
+            if (phaseFrame < 27) {
+                if (!phaseFrame) {
+                    thisKnight->size = 0x1000;
+                    thisKnight->lightShare = 0;
                 }
             } else {
-                local_Cj -= 27;
-                if (local_Cj < 14) {
-                    local_14e = (local_Cj << 12) / 14;
-                    local_18g = func_00477DDF(local_14e, -511);
-                    local_1Ck->f4E = (local_18g * -0xff0 >> 12) + 0x1000;
-                    local_1Ck->f52 = local_18g;
+                phaseFrame -= 27;
+                if (phaseFrame < 14) {
+                    theShare = (phaseFrame << 12) / 14;
+                    theEased = EaseKnightsShare(theShare, -511);
+                    thisKnight->size = (theEased * -0xff0 >> 12) + 0x1000;
+                    thisKnight->lightShare = theEased;
                 } else {
-                    local_10->f00 = 0xffff;
+                    task->state = 0xffff;
                     return;
                 }
             }
         }
-        local_14e = (local_10->f02 << 12) / 48;
-        local_18g = func_00477DDF(local_14e, 448);
-        D_00A76A40->f00 = 256;
-        D_00A76A40->f02 = 256;
-        D_00A76A40->f04 = 0;
-        func_00662598((P_009E5084 *)D_00A76A40, (S_005D2B8F_C *)((int)D_00A76A40 + 8));
-        D_00A76A40->f02 = 0;
-        D_00A76A40->f00 = 0;
-        D_00A76A40->f04 = (local_18g * 0x36b0 >> 12) - 0x7d0;
-        func_006617FF((S_005D2B8F_C *)((int)D_00A76A40 + 8), (P_009E5084 *)D_00A76A40, D_00A76A40);
-        local_1Ck->f2A = D_00A76A40->f00 - 0x5dc;
-        local_1Ck->f2C = D_00A76A40->f02;
-        local_1Ck->f2E = D_00A76A40->f04 + 0x2710;
-        func_0047BD9F(local_1Ck);
-        local_10->f02++;
+        theShare = (task->frame << 12) / 48;
+        theEased = EaseKnightsShare(theShare, 448);
+        knight6Work->x = 256;
+        knight6Work->y = 256;
+        knight6Work->z = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)knight6Work, (PsxMatrix *)((int)knight6Work + 8));
+        knight6Work->y = 0;
+        knight6Work->x = 0;
+        knight6Work->z = (theEased * 0x36b0 >> 12) - 0x7d0;
+        PsxApplyMatrixSV((PsxMatrix *)((int)knight6Work + 8), (EffectScratchVector *)knight6Work, knight6Work);
+        thisKnight->placeX = knight6Work->x - 0x5dc;
+        thisKnight->placeY = knight6Work->y;
+        thisKnight->placeZ = knight6Work->z + 0x2710;
+        AdvanceKnight(thisKnight);
+        task->frame++;
     }
 }
 
-/* @draft 0x0047E25F ff7 func_0047E25F */
-void func_0047E25F(int arg0)
+/* WHAT IT DOES: Shows the blow of the sixth knight on one target.
+ * HOW: Starts the model RING1 twice, a quarter of a turn apart, at the middle part of the
+ *      target.
+ * Entry: the number of the target.
+ * Exit: nothing; two tasks are started. */
+/* @implements 0x0047E25F ff7 ShowKnight6Hit */
+void ShowKnight6Hit(int target)
 {
-    int local_8i[2];
+    int place[2];
 
-    D_007EB908 = func_00688905(10, D_00A76A78);
-    D_007EB928 = func_00688905(10, D_00A76A78);
-    func_0047C075(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8i);
-    func_0047C431((int)&D_007EB908, (S_0047C431_C *)(int)local_8i);
-    func_0047C431((int)&D_007EB928, (S_0047C431_C *)(int)local_8i);
+    knight6HitSettingsA = GetDrawingOfSet(10, knightsDrawings);
+    knight6HitSettingsB = GetDrawingOfSet(10, knightsDrawings);
+    GetKnightsTargetPartPlace(target, battleActorStates[target].centerPart, (PointWork *)place);
+    StartKnightHitModel((int)&knight6HitSettingsA, (PointWork *)place);
+    StartKnightHitModel((int)&knight6HitSettingsB, (PointWork *)place);
 }
 
-/* @draft 0x0047E2D7 ff7 func_0047E2D7 */
-void func_0047E2D7(void)
+/* WHAT IT DOES: Leads the seventh knight: it comes, strikes and goes.
+ * HOW: Comes on a flat bow in 15 frames, rolling upright and growing out of the light. Stays
+ *      for 31, turning over in the second half, and starts its attack of ice at frame 30. Then
+ *      it goes away outwards in 25 frames, shrinking and turning into light.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047E2D7 ff7 RunKnight7 */
+void RunKnight7(void)
 {
-    S_0047B75D_8 *local_1Ck;
-    int local_18f;
-    int local_14d;
-    S_0047E2D7_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    PointWork *thisKnight;
+    int bentShare;
+    int share;
+    EffectTask *taskNow;
+    int time;
+    int distance;
+    int oneAngle;
 
-    local_10c = (S_0047E2D7_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A76A60 & 1)) {
-        D_00A76A60 |= 1;
-        D_00A4A268 = (P_009E5084 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knight7WorkReady & 1)) {
+        knight7WorkReady |= 1;
+        knight7Work = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_1Ck = local_10c->f14;
-    if (local_10c->f02) {
-        func_0047B75D(local_1Ck);
+    thisKnight = (PointWork *)taskNow->valueC;
+    if (taskNow->frame) {
+        DrawKnight(thisKnight);
     } else {
-        func_0047AF3A(local_1Ck, 71, (int)D_007EB988);
-        func_0047AF3A(local_1Ck, 71, (int)D_007EB9A0);
+        StartKnightTrail(thisKnight, 71, (int)knight7TrailA);
+        StartKnightTrail(thisKnight, 71, (int)knight7TrailB);
     }
-    if (!D_00DB2454) {
-        if (local_10c->f02 == 30) {
-            func_005BEBC0((int)func_0047E695);
+    if (!battlePaused) {
+        if (taskNow->frame == 30) {
+            StartEffectTask((int)RunKnight7Attack);
         }
-        local_Ch = local_10c->f02;
-        if (local_Ch < 15) {
-            if (!local_Ch) {
-                local_1Ck->f50 = 1;
-                local_1Ck->f22 = 0;
-                local_1Ck->f24 = 0;
-                local_1Ck->f26 = 0x3a98;
+        time = taskNow->frame;
+        if (time < 15) {
+            if (!time) {
+                thisKnight->facingMode = 1;
+                thisKnight->originX = 0;
+                thisKnight->originY = 0;
+                thisKnight->originZ = 0x3a98;
             }
-            local_14d = (local_Ch << 12) / 15;
-            local_18f = func_00477DDF(local_14d, -511);
-            local_4i = local_18f * 0x600 >> 12;
-            local_8g = (0 * local_4i >> 12) + 0x1388;
-            local_1Ck->f44 = (local_14d * 0x400 >> 12) - 0x400;
-            local_18f = func_00477DDF(local_14d, -511);
-            local_1Ck->f4E = (local_18f * 0xff8 >> 12) + 8;
-            local_1Ck->f52 = 0x1000 - local_18f;
+            share = (time << 12) / 15;
+            bentShare = EaseKnightsShare(share, -511);
+            oneAngle = bentShare * 0x600 >> 12;
+            distance = (0 * oneAngle >> 12) + 0x1388;
+            thisKnight->turnZ = (share * 0x400 >> 12) - 0x400;
+            bentShare = EaseKnightsShare(share, -511);
+            thisKnight->size = (bentShare * 0xff8 >> 12) + 8;
+            thisKnight->lightShare = 0x1000 - bentShare;
         } else {
-            local_Ch -= 15;
-            if (local_Ch < 31) {
-                if (!local_Ch) {
-                    local_1Ck->f4E = 0x1000;
-                    local_1Ck->f52 = 0;
-                    local_1Ck->f44 = 0;
+            time -= 15;
+            if (time < 31) {
+                if (!time) {
+                    thisKnight->size = 0x1000;
+                    thisKnight->lightShare = 0;
+                    thisKnight->turnZ = 0;
                 }
-                if (local_Ch > 15) {
-                    local_14d = (local_Ch - 15 << 12) / 16;
-                    local_1Ck->f42 = local_14d * 0x800 >> 12;
-                    local_1Ck->f40 = local_14d * 768 >> 12;
+                if (time > 15) {
+                    share = (time - 15 << 12) / 16;
+                    thisKnight->turnY = share * 0x800 >> 12;
+                    thisKnight->turnX = share * 768 >> 12;
                 }
-                local_4i = 0x600;
-                local_8g = 0x1388;
+                oneAngle = 0x600;
+                distance = 0x1388;
             } else {
-                local_Ch -= 31;
-                if (local_Ch < 25) {
-                    local_14d = (local_Ch << 12) / 25;
-                    local_18f = func_00477DDF(local_14d, 767);
-                    local_4i = (0 * local_4i >> 12) + 0x600;
-                    local_8g = (local_18f * 0x1388 >> 12) + 0x1388;
-                    local_18f = func_00477DDF(local_14d, -511);
-                    local_1Ck->f4E = (local_18f * -0xff8 >> 12) + 0x1000;
-                    local_1Ck->f52 = local_18f;
+                time -= 31;
+                if (time < 25) {
+                    share = (time << 12) / 25;
+                    bentShare = EaseKnightsShare(share, 767);
+                    oneAngle = (0 * oneAngle >> 12) + 0x600;
+                    distance = (bentShare * 0x1388 >> 12) + 0x1388;
+                    bentShare = EaseKnightsShare(share, -511);
+                    thisKnight->size = (bentShare * -0xff8 >> 12) + 0x1000;
+                    thisKnight->lightShare = bentShare;
                 } else {
-                    local_10c->f00 = 0xffff;
+                    taskNow->state = 0xffff;
                     return;
                 }
             }
         }
-        func_00662598((P_009E5084 *)D_007EB980, (S_005D2B8F_C *)((int)D_00A4A268 + 24));
-        D_00A4A268->f00 = func_00661FBD(local_4i) * local_8g >> 12;
-        D_00A4A268->f02 = func_00661FF8(local_4i) * local_8g >> 12;
-        D_00A4A268->f04 = 0;
-        D_00A4A268->f10 = 0x1000;
-        D_00A4A268->f08 = 0x1000;
-        D_00A4A268->f0C = 0x800;
-        func_00662E50((S_005D2B8F_C *)((int)D_00A4A268 + 24), (P_00A97BB4 *)((int)D_00A4A268 + 8));
-        func_006617FF((S_005D2B8F_C *)((int)D_00A4A268 + 24), D_00A4A268, (P_00BADF18 *)D_00A4A268);
-        local_1Ck->f2A = D_00A4A268->f00;
-        local_1Ck->f2C = D_00A4A268->f02;
-        local_1Ck->f2E = D_00A4A268->f04 + 0x3a98;
-        func_0047BD9F(local_1Ck);
-        local_10c->f02++;
+        PsxRotMatrixYXZ((EffectScratchVector *)knight7BowTurn, (PsxMatrix *)((int)knight7Work + 24));
+        knight7Work->x = PsxCos(oneAngle) * distance >> 12;
+        knight7Work->y = PsxSin(oneAngle) * distance >> 12;
+        knight7Work->z = 0;
+        knight7Work->scaleZ = 0x1000;
+        knight7Work->scaleX = 0x1000;
+        knight7Work->scaleY = 0x800;
+        PsxScaleMatrix((PsxMatrix *)((int)knight7Work + 24), (ScaleWork *)((int)knight7Work + 8));
+        PsxApplyMatrixSV((PsxMatrix *)((int)knight7Work + 24), knight7Work, (PointWork *)knight7Work);
+        thisKnight->placeX = knight7Work->x;
+        thisKnight->placeY = knight7Work->y;
+        thisKnight->placeZ = knight7Work->z + 0x3a98;
+        AdvanceKnight(thisKnight);
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x0047E695 ff7 func_0047E695 */
-void func_0047E695(void)
+/* WHAT IT DOES: Lets the seventh knight's ice grow over the targets.
+ * HOW: Starts a circle of light at once and the ice at frame 10; the damage is shown at frame
+ *      20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0047E695 ff7 RunKnight7Attack */
+void RunKnight7Attack(void)
 {
-    S_0047E695_m8 *local_8a;
-    S_0047E695_m4 *local_4i;
+    MovingEffectTask *newTask;
+    EffectTask *task;
 
-    local_4i = (S_0047E695_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_8a = (S_0047E695_m8 *)(func_005BEBC0((int)func_0047E763) * 32 + (int)&D_00BECDC8[0].f00);
+        if (!task->frame) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKnight7Circle)];
         }
-        if (local_4i->f02 == 10) {
-            local_8a = (S_0047E695_m8 *)(func_005BEBC0((int)func_0047E889) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f10 = 0;
-            local_8a->f0E = 0;
-            local_8a->f0C = 0;
+        if (task->frame == 10) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKnight7Ice)];
+            newTask->stepZ = 0;
+            newTask->stepY = 0;
+            newTask->stepX = 0;
         }
-        if (local_4i->f02 == 20) {
-            func_0047BDB3();
+        if (task->frame == 20) {
+            ShowKnightDamage();
         }
-        if (local_4i->f02 == 20) {
-            local_4i->f00 = 0xffff;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0047E763 ff7 func_0047E763 */
-void func_0047E763(void)
+/* WHAT IT DOES: Draws the circle of light before the seventh knight's ice.
+ * HOW: Shrinks from three times its size to a sixteenth in ten frames and to nothing in ten
+ *      more. It stands 1000 nearer to the camera than its point.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0047E763 ff7 RunKnight7Circle */
+void RunKnight7Circle(void)
 {
-    int local_10i;
-    S_0047E763_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
+    int size;
 
-    local_Cd = (S_0047E763_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8e = local_Cd->f02;
-    if (local_8e < 10) {
-        local_10i = (local_8e << 12) / 10;
-        local_10i = func_00477DDF(local_10i, 511);
-        local_4i = (local_10i * -0x2f00 >> 12) + 0x3000;
+    task = &effectTasks[currentEffectTask];
+    phaseFrame = task->frame;
+    if (phaseFrame < 10) {
+        theShare = (phaseFrame << 12) / 10;
+        theShare = EaseKnightsShare(theShare, 511);
+        size = (theShare * -0x2f00 >> 12) + 0x3000;
     } else {
-        local_8e -= 10;
-        if (local_8e < 10) {
-            local_10i = (local_8e << 12) / 10;
-            local_10i = func_00477DDF(local_10i, 0);
-            local_4i = (local_10i * -256 >> 12) + 256;
+        phaseFrame -= 10;
+        if (phaseFrame < 10) {
+            theShare = (phaseFrame << 12) / 10;
+            theShare = EaseKnightsShare(theShare, 0);
+            size = (theShare * -256 >> 12) + 256;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_0047C254((P_009E5084 *)D_00A76AC0, local_4i, -1000);
-    D_007EB960 = func_00688905(1, D_00A76A78);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EB960, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    SetKnightsSpriteMatrix((EffectScratchVector *)knight7CirclePlace, size, -1000);
+    knight7CircleModel = GetDrawingOfSet(1, knightsDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knight7CircleModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0047E889 ff7 func_0047E889 */
-void func_0047E889(void)
+/* WHAT IT DOES: Draws the seventh knight's ice.
+ * HOW: Grows to one and a quarter of its size in 20 frames. After ten the other copy of the
+ *      model, loaded for being see-through, takes its place and fades. The three angles are
+ *      written back unchanged.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0047E889 ff7 RunKnight7Ice */
+void RunKnight7Ice(void)
 {
-    int local_Cb;
-    S_0047E889_m8 *local_8;
-    int local_4i;
+    int theShare;
+    MovingEffectTask *task;
+    int phaseFrame;
 
-    local_8 = (S_0047E889_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A558A8 & 1)) {
-        D_00A558A8 |= 1;
-        D_00A4A300 = (P_00A97BB4 *)func_00660AC0(0);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(knight7IceWorkReady & 1)) {
+        knight7IceWorkReady |= 1;
+        knight7IceWork = (ScaleWork *)GetScratchpad(0);
     }
-    if (local_8->f02 <= 1) {
-        D_007EB974 &= ~0x8;
-        D_007EB97A = 0;
+    if (task->frame <= 1) {
+        knight7IceFlags &= ~0x8;
+        knight7IceFade = 0;
     }
-    local_4i = local_8->f02;
-    if (local_4i < 10) {
+    phaseFrame = task->frame;
+    if (phaseFrame < 10) {
     } else {
-        local_4i -= 10;
-        if (local_4i < 10) {
-            if (!local_4i) {
-                D_007EB974 |= 8;
+        phaseFrame -= 10;
+        if (phaseFrame < 10) {
+            if (!phaseFrame) {
+                knight7IceFlags |= 8;
             }
-            local_Cb = (local_4i << 12) / 10;
-            D_007EB97A = local_Cb;
+            theShare = (phaseFrame << 12) / 10;
+            knight7IceFade = theShare;
         } else {
-            local_8->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    if (D_007EB974 & 8) {
-        D_007EB970 = func_00688905(8, D_00A76A78);
+    if (knight7IceFlags & 8) {
+        knight7IceModel = GetDrawingOfSet(8, knightsDrawings);
     } else {
-        D_007EB970 = func_00688905(7, D_00A76A78);
+        knight7IceModel = GetDrawingOfSet(7, knightsDrawings);
     }
-    local_Cb = (local_8->f02 << 12) / 20;
-    local_Cb = func_00477DDF(local_Cb, 752);
-    D_00A4A300->f08 = local_Cb * 0x1400 >> 12;
-    D_00A4A300->f04 = D_00A4A300->f08;
-    D_00A4A300->f00 = D_00A4A300->f04;
-    func_00662598((P_009E5084 *)((int)local_8 + 12), (S_005D2B8F_C *)((int)D_00A4A300 + 16));
-    D_00A4A300->f2A = 0;
-    D_00A4A300->f26 = 0;
-    D_00A4A300->f22 = 0;
-    func_00662E50((S_005D2B8F_C *)((int)D_00A4A300 + 16), D_00A4A300);
-    func_00661945((S_005D2B8F_C *)D_00A557D8, (char *)((int)D_00A4A300 + 16), (S_00660E0B_8 *)((int)D_00A4A300 + 16));
-    func_00663133((S_00663133_8 *)((int)D_00A4A300 + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A4A300 + 16));
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EB970, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f0C = local_8->f0C;
-        local_8->f0E = local_8->f0E;
-        local_8->f10 = local_8->f10;
-        local_8->f02++;
+    theShare = (task->frame << 12) / 20;
+    theShare = EaseKnightsShare(theShare, 752);
+    knight7IceWork->scaleZ = theShare * 0x1400 >> 12;
+    knight7IceWork->scaleY = knight7IceWork->scaleZ;
+    knight7IceWork->scaleX = knight7IceWork->scaleY;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)((int)knight7IceWork + 16));
+    knight7IceWork->transZ = 0;
+    knight7IceWork->transY = 0;
+    knight7IceWork->transX = 0;
+    PsxScaleMatrix((PsxMatrix *)((int)knight7IceWork + 16), knight7IceWork);
+    PsxCompMatrix((PsxMatrix *)knightsViewMatrix, (char *)((int)knight7IceWork + 16), (PsxMatrixNode *)((int)knight7IceWork + 16));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)knight7IceWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)knight7IceWork + 16));
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knight7IceModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->stepX = task->stepX;
+        task->stepY = task->stepY;
+        task->stepZ = task->stepZ;
+        task->frame++;
     }
 }
 
-/* @draft 0x0047EB02 ff7 func_0047EB02 */
-void func_0047EB02(void)
+/* WHAT IT DOES: Leads the eighth knight: it comes, strikes and goes.
+ * HOW: Drawn straight in the view of the camera. Flies along one tilted straight line for 37
+ *      frames and comes out of the light in the first 12; its two trails begin at frame 5. Its
+ *      blow is at frame 26, with sparks, the hit, a dark moment and the damage. For 14 frames
+ *      it flies on, shrinks and turns into light.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047EB02 ff7 RunKnight8 */
+void RunKnight8(void)
 {
-    S_0047B75D_8 *local_1Ck;
-    int local_18f;
-    int local_14d;
-    S_0047EB02_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int unused_4m;
+    PointWork *thisKnight;
+    int bentShare;
+    int share;
+    EffectTask *taskNow;
+    int time;
+    int distance;
+    int unusedNow;
 
-    local_10c = (S_0047EB02_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A3C0 & 1)) {
-        D_00A4A3C0 |= 1;
-        D_00A76A30 = (P_00BADF18 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knight8WorkReady & 1)) {
+        knight8WorkReady |= 1;
+        knight8Work = (PointWork *)GetScratchpad(0);
     }
-    local_1Ck = local_10c->f14;
-    if (local_10c->f02) {
-        func_0047B75D(local_1Ck);
+    thisKnight = (PointWork *)taskNow->valueC;
+    if (taskNow->frame) {
+        DrawKnight(thisKnight);
     } else {
-        local_1Ck->f00 |= 1;
+        thisKnight->x |= 1;
     }
-    if (local_10c->f02 == 5) {
-        func_0047AF3A(local_1Ck, 46, (int)D_007EB9D8);
-        func_0047AF3A(local_1Ck, 46, (int)D_007EB9F0);
+    if (taskNow->frame == 5) {
+        StartKnightTrail(thisKnight, 46, (int)knight8TrailA);
+        StartKnightTrail(thisKnight, 46, (int)knight8TrailB);
     }
-    if (!D_00DB2454) {
-        if (local_10c->f02 == 26) {
-            func_0047BEAA(local_1Ck);
-            func_005BEBC0((int)func_0047EE0E);
-            func_005BEBC0((int)func_0047BE3B);
-            func_0047BDB3();
+    if (!battlePaused) {
+        if (taskNow->frame == 26) {
+            StartKnightSparks(thisKnight);
+            StartEffectTask((int)StartKnight8Hit);
+            StartEffectTask((int)FlashKnightHit);
+            ShowKnightDamage();
         }
-        local_Ch = local_10c->f02;
-        if (local_Ch < 37) {
-            local_14d = (local_10c->f02 << 12) / 37;
-            local_18f = func_00477DDF(local_14d, -976);
-            local_8g = (local_18f * -0x3a98 >> 12) + 0x2710;
-            if (local_Ch < 12) {
-                if (!local_Ch) {
-                    local_1Ck->f22 = 512;
+        time = taskNow->frame;
+        if (time < 37) {
+            share = (taskNow->frame << 12) / 37;
+            bentShare = EaseKnightsShare(share, -976);
+            distance = (bentShare * -0x3a98 >> 12) + 0x2710;
+            if (time < 12) {
+                if (!time) {
+                    thisKnight->originX = 512;
                 }
-                local_14d = (local_Ch << 12) / 12;
-                local_18f = func_00477DDF(local_14d, -511);
-                local_1Ck->f4E = local_18f << 12 >> 12;
-                local_1Ck->f52 = 0x1000 - local_18f;
+                share = (time << 12) / 12;
+                bentShare = EaseKnightsShare(share, -511);
+                thisKnight->size = bentShare << 12 >> 12;
+                thisKnight->lightShare = 0x1000 - bentShare;
             } else {
-                local_Ch -= 12;
-                if (local_Ch < 25 && !local_Ch) {
-                    local_1Ck->f4E = 0x1000;
-                    local_1Ck->f52 = 0;
+                time -= 12;
+                if (time < 25 && !time) {
+                    thisKnight->size = 0x1000;
+                    thisKnight->lightShare = 0;
                 }
             }
         } else {
-            local_Ch -= 37;
-            if (local_Ch < 14) {
-                local_14d = (local_Ch << 12) / 14;
-                local_18f = func_00477DDF(local_14d, -511);
-                local_1Ck->f4E = (local_18f * -0x1000 >> 12) + 0x1000;
-                local_1Ck->f52 = local_18f;
-                local_18f = func_00477DDF(local_14d, 0x3ff);
-                local_8g = (local_18f * -0x2710 >> 12) - 0x1388;
+            time -= 37;
+            if (time < 14) {
+                share = (time << 12) / 14;
+                bentShare = EaseKnightsShare(share, -511);
+                thisKnight->size = (bentShare * -0x1000 >> 12) + 0x1000;
+                thisKnight->lightShare = bentShare;
+                bentShare = EaseKnightsShare(share, 0x3ff);
+                distance = (bentShare * -0x2710 >> 12) - 0x1388;
             } else {
-                local_10c->f00 = 0xffff;
+                taskNow->state = 0xffff;
                 return;
             }
         }
-        func_00662598((P_009E5084 *)D_00A76AC8, (S_005D2B8F_C *)((int)D_00A76A30 + 24));
-        D_00A76A30->f00 = 0;
-        D_00A76A30->f02 = 0;
-        D_00A76A30->f04 = local_8g;
-        func_006617FF((S_005D2B8F_C *)((int)D_00A76A30 + 24), (P_009E5084 *)D_00A76A30, D_00A76A30);
-        local_1Ck->f2A = D_00A76A30->f00;
-        local_1Ck->f2C = D_00A76A30->f02 - 500;
-        local_1Ck->f2E = D_00A76A30->f04 + 0x2710;
-        func_0047BD9F(local_1Ck);
-        local_10c->f02++;
+        PsxRotMatrixYXZ((EffectScratchVector *)knight8WayTurn, (PsxMatrix *)((int)knight8Work + 24));
+        knight8Work->x = 0;
+        knight8Work->y = 0;
+        knight8Work->z = distance;
+        PsxApplyMatrixSV((PsxMatrix *)((int)knight8Work + 24), (EffectScratchVector *)knight8Work, knight8Work);
+        thisKnight->placeX = knight8Work->x;
+        thisKnight->placeY = knight8Work->y - 500;
+        thisKnight->placeZ = knight8Work->z + 0x2710;
+        AdvanceKnight(thisKnight);
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x0047EE0E ff7 func_0047EE0E */
-void func_0047EE0E(void)
+/* WHAT IT DOES: Shows the blow of the eighth knight on every target.
+ * HOW: Remembers the place of the middle part of each target, then starts the model of the blow
+ *      there for each. Runs one frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0047EE0E ff7 StartKnight8Hit */
+void StartKnight8Hit(void)
 {
-    int local_8a;
-    S_0047EE0E_m4 *local_4i;
+    int target;
+    EffectTask *task;
 
-    local_4i = (S_0047EE0E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            for (local_8a = 0; local_8a < 10; local_8a++) {
-                if (D_00A4A3BC & 1 << local_8a) {
-                    func_0047C075(local_8a, D_00BD2828[local_8a].f2B, (P_00BADF18 *)((int)D_00A55848 + local_8a * 8));
+        if (!task->frame) {
+            for (target = 0; target < 10; target++) {
+                if (knightsTargetMask & 1 << target) {
+                    GetKnightsTargetPartPlace(target, battleActorStates[target].centerPart, (PointWork *)((int)knightsHitPlaces + target * 8));
                 }
             }
         }
-        func_005BFCAE(D_00A4A3BC, 0, 0, (int)func_0047EEDE);
-        local_4i->f02++;
-        if (local_4i->f02 >= 1) {
-            local_4i->f00 = 0xffff;
+        ForEachTarget(knightsTargetMask, 0, 0, (int)ShowKnight8Hit);
+        task->frame++;
+        if (task->frame >= 1) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0047EEDE ff7 func_0047EEDE */
-void func_0047EEDE(int arg0)
+/* WHAT IT DOES: Shows the blow of the eighth knight on one target.
+ * HOW: Puts the model HIT1 in the settings and starts it at the kept place of the target.
+ * Entry: the number of the target.
+ * Exit: nothing; a task is started. */
+/* @implements 0x0047EEDE ff7 ShowKnight8Hit */
+void ShowKnight8Hit(int target)
 {
-    D_007EB9B8 = func_00688905(4, D_00A76A78);
-    func_0047C431((int)&D_007EB9B8, (S_0047C431_C *)((int)D_00A55848 + arg0 * 8));
+    knight8HitSettings = GetDrawingOfSet(4, knightsDrawings);
+    StartKnightHitModel((int)&knight8HitSettings, (PointWork *)((int)knightsHitPlaces + target * 8));
 }
 
-/* @draft 0x0047EF10 ff7 func_0047EF10 */
-void func_0047EF10(void)
+/* WHAT IT DOES: Leads the ninth knight: it comes, strikes and goes.
+ * HOW: Comes on a wide flat bow in 40 frames, growing out of the light, stays for 40 and starts
+ *      its attack of meteors at frame 71 from the place of part 30. Then it goes away outwards
+ *      for 15 without shrinking. It is turned upside down while it is behind the middle of its
+ *      bow.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047EF10 ff7 RunKnight9 */
+void RunKnight9(void)
 {
-    int local_20k;
-    S_0047B75D_8 *local_1Cl;
-    int local_18g;
-    int local_14e;
-    S_0047EF10_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int attack;
+    PointWork *record;
+    int curEased;
+    int share;
+    EffectTask *taskNow;
+    int time;
+    int distance;
+    int oneAngle;
 
-    local_10c = (S_0047EF10_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A364 & 1)) {
-        D_00A4A364 |= 1;
-        D_00A4A34C = (P_009E5084 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knight9WorkReady & 1)) {
+        knight9WorkReady |= 1;
+        knight9Work = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_1Cl = local_10c->f14;
-    if (local_10c->f02) {
-        func_0047B75D(local_1Cl);
+    record = (PointWork *)taskNow->valueC;
+    if (taskNow->frame) {
+        DrawKnight(record);
     } else {
-        func_0047AF3A(local_1Cl, 95, (int)D_007EBA38);
-        func_0047AF3A(local_1Cl, 95, (int)D_007EBA50);
+        StartKnightTrail(record, 95, (int)knight9TrailA);
+        StartKnightTrail(record, 95, (int)knight9TrailB);
     }
-    if (!D_00DB2454) {
-        if (local_10c->f02 == 71) {
-            local_20k = func_005BEBC0((int)func_0047F280) * 32 + (int)&D_00BECDC8[0].f00;
-            func_00477F31(30, (P_00BADF18 *)(local_20k + 4));
+    if (!battlePaused) {
+        if (taskNow->frame == 71) {
+            attack = StartEffectTask((int)RunKnight9Attack) * 32 + (int)&effectTasks[0].state;
+            GetKnightPartPlace(30, (PointWork *)(attack + 4));
         }
-        local_Ch = local_10c->f02;
-        if (local_Ch < 40) {
-            if (!local_Ch) {
-                local_1Cl->f50 = 1;
-                local_1Cl->f22 = 0;
-                local_1Cl->f24 = 0;
-                local_1Cl->f26 = 0x4e20;
+        time = taskNow->frame;
+        if (time < 40) {
+            if (!time) {
+                record->facingMode = 1;
+                record->originX = 0;
+                record->originY = 0;
+                record->originZ = 0x4e20;
             }
-            local_14e = (local_Ch << 12) / 40;
-            local_18g = func_00477DDF(local_14e, -976);
-            local_4i = (local_18g * 896 >> 12) + 768;
-            local_8g = (local_18g * 0x1b58 >> 12) + 0x1388;
-            local_18g = func_00477DDF(local_14e, -511);
-            local_1Cl->f4E = (local_18g * 0xff8 >> 12) + 8;
-            local_1Cl->f52 = 0x1000 - local_18g;
+            share = (time << 12) / 40;
+            curEased = EaseKnightsShare(share, -976);
+            oneAngle = (curEased * 896 >> 12) + 768;
+            distance = (curEased * 0x1b58 >> 12) + 0x1388;
+            curEased = EaseKnightsShare(share, -511);
+            record->size = (curEased * 0xff8 >> 12) + 8;
+            record->lightShare = 0x1000 - curEased;
         } else {
-            local_Ch -= 40;
-            if (local_Ch < 40) {
-                if (!local_Ch) {
-                    local_1Cl->f4E = 0x1000;
-                    local_1Cl->f52 = 0;
+            time -= 40;
+            if (time < 40) {
+                if (!time) {
+                    record->size = 0x1000;
+                    record->lightShare = 0;
                 }
-                local_4i = 0x680;
-                local_8g = 0x2ee0;
+                oneAngle = 0x680;
+                distance = 0x2ee0;
             } else {
-                local_Ch -= 40;
-                if (local_Ch < 15) {
-                    local_14e = (local_Ch << 12) / 15;
-                    local_18g = func_00477DDF(local_14e, 767);
-                    local_4i = (0 * local_4i >> 12) + 0x680;
-                    local_8g = (local_18g * 0x1f40 >> 12) + 0x2ee0;
+                time -= 40;
+                if (time < 15) {
+                    share = (time << 12) / 15;
+                    curEased = EaseKnightsShare(share, 767);
+                    oneAngle = (0 * oneAngle >> 12) + 0x680;
+                    distance = (curEased * 0x1f40 >> 12) + 0x2ee0;
                 } else {
-                    local_10c->f00 = 0xffff;
+                    taskNow->state = 0xffff;
                     return;
                 }
             }
         }
-        func_00662598((P_009E5084 *)D_007EBA30, (S_005D2B8F_C *)((int)D_00A4A34C + 24));
-        D_00A4A34C->f00 = func_00661FBD(local_4i) * local_8g >> 12;
-        D_00A4A34C->f02 = func_00661FF8(local_4i) * local_8g >> 12;
-        D_00A4A34C->f04 = 0;
-        D_00A4A34C->f10 = 0x1000;
-        D_00A4A34C->f08 = 0x1000;
-        D_00A4A34C->f0C = 0x800;
-        func_00662E50((S_005D2B8F_C *)((int)D_00A4A34C + 24), (P_00A97BB4 *)((int)D_00A4A34C + 8));
-        func_006617FF((S_005D2B8F_C *)((int)D_00A4A34C + 24), D_00A4A34C, (P_00BADF18 *)D_00A4A34C);
-        local_1Cl->f2A = D_00A4A34C->f00;
-        local_1Cl->f2C = D_00A4A34C->f02;
-        local_1Cl->f2E = D_00A4A34C->f04 + 0x4e20;
-        if (local_1Cl->f2E > 0x4e20) {
-            local_1Cl->f44 = 0x800;
+        PsxRotMatrixYXZ((EffectScratchVector *)knight9BowTurn, (PsxMatrix *)((int)knight9Work + 24));
+        knight9Work->x = PsxCos(oneAngle) * distance >> 12;
+        knight9Work->y = PsxSin(oneAngle) * distance >> 12;
+        knight9Work->z = 0;
+        knight9Work->scaleZ = 0x1000;
+        knight9Work->scaleX = 0x1000;
+        knight9Work->scaleY = 0x800;
+        PsxScaleMatrix((PsxMatrix *)((int)knight9Work + 24), (ScaleWork *)((int)knight9Work + 8));
+        PsxApplyMatrixSV((PsxMatrix *)((int)knight9Work + 24), knight9Work, (PointWork *)knight9Work);
+        record->placeX = knight9Work->x;
+        record->placeY = knight9Work->y;
+        record->placeZ = knight9Work->z + 0x4e20;
+        if (record->placeZ > 0x4e20) {
+            record->turnZ = 0x800;
         } else {
-            local_1Cl->f44 = 0;
+            record->turnZ = 0;
         }
-        func_0047BD9F(local_1Cl);
-        local_10c->f02++;
+        AdvanceKnight(record);
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x0047F280 ff7 func_0047F280 */
-void func_0047F280(void)
+/* WHAT IT DOES: Lets the ninth knight's meteors fall on the targets.
+ * HOW: Starts the task that sends the meteors, with a place and a speed it never reads. From
+ *      frame 30 on a flash of random size starts every other frame at a random place within
+ *      3000 of the middle. The damage is shown at frame 30, the end is at 35.
+ * Entry: none; reads the running effect task, whose place is where the attack comes from.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0047F280 ff7 RunKnight9Attack */
+void RunKnight9Attack(void)
 {
-    int local_14i;
-    S_0047F280_m10 *local_10d;
-    int local_Cf;
-    S_0047F280_m8 *local_8f;
-    int local_4i;
+    int sizeRandomVal;
+    MovingEffectTask *newTask;
+    int budget;
+    EffectTask *task;
+    int flashFrame;
 
-    local_8f = (S_0047F280_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (!local_8f->f02) {
-        local_10d = (S_0047F280_m10 *)(func_005BEBC0((int)func_0047F47F) * 32 + (int)&D_00BECDC8[0].f00);
-        local_10d->f04 = local_8f->f04 << 13 >> 12;
-        local_10d->f06 = local_8f->f06 << 13 >> 12;
-        local_10d->f08 = local_8f->f08 << 13 >> 12;
-        local_10d->f0C = -local_10d->f04 / 30;
-        local_10d->f0E = -local_10d->f06 / 30;
-        local_10d->f10 = -local_10d->f08 / 30;
+    if (!task->frame) {
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)SendKnight9Meteors)];
+        newTask->x = task->x << 13 >> 12;
+        newTask->y = task->y << 13 >> 12;
+        newTask->z = task->z << 13 >> 12;
+        newTask->stepX = -newTask->x / 30;
+        newTask->stepY = -newTask->y / 30;
+        newTask->stepZ = -newTask->z / 30;
     }
-    if (local_8f->f02 >= 30 && local_8f->f02 < 40) {
-        local_4i = local_8f->f02 - 30;
-        local_Cf = (local_4i * 128 & 0xff) + 128;
-        while (local_Cf >= 256) {
-            local_10d = (S_0047F280_m10 *)(func_005BEBC0((int)func_0047F9C1) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10d->f04 = rand() % 0x1770 - 0xbb8;
-            local_10d->f06 = 0;
-            local_10d->f08 = rand() % 0x1770 - 0xbb8;
+    if (task->frame >= 30 && task->frame < 40) {
+        flashFrame = task->frame - 30;
+        budget = (flashFrame * 128 & 0xff) + 128;
+        while (budget >= 256) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKnight9Flash)];
+            newTask->x = rand() % 0x1770 - 0xbb8;
+            newTask->y = 0;
+            newTask->z = rand() % 0x1770 - 0xbb8;
             if (0) {
-                local_14i = 0x1000;
+                sizeRandomVal = 0x1000;
             } else {
-                local_14i = rand() % 0x800 + 0x800;
+                sizeRandomVal = rand() % 0x800 + 0x800;
             }
-            local_10d->f1C = local_14i;
-            local_Cf -= 256;
+            newTask->target = sizeRandomVal;
+            budget -= 256;
         }
     }
-    if (local_8f->f02 == 30) {
-        func_0047BDB3();
+    if (task->frame == 30) {
+        ShowKnightDamage();
     }
-    if (local_8f->f02 == 35) {
-        local_8f->f00 = 0xffff;
+    if (task->frame == 35) {
+        task->state = 0xffff;
     }
-    local_8f->f02++;
+    task->frame++;
 }
 
-/* @draft 0x0047F47F ff7 func_0047F47F */
-void func_0047F47F(void)
+/* WHAT IT DOES: Sends the meteors of the ninth knight, one a frame for ten frames.
+ * HOW: Each begins at a random place within 4000 of a fixed point above and gets a way to the
+ *      middle that is a quarter to a half too long. Its angles, their steps and its size are
+ *      random.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0047F47F ff7 SendKnight9Meteors */
+void SendKnight9Meteors(void)
 {
-    int local_18;
-    int local_14g;
-    S_0047F47F_m10 *local_10e;
-    int local_Cg;
-    S_0047F47F_m8 *local_8g;
-    int local_4i;
+    int sizeRandom;
+    int lengthRandomHere;
+    KnightMeteorTask *meteor;
+    int meteorBudget;
+    EffectTask *taskNow;
+    int wayLength;
 
-    local_8g = (S_0047F47F_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A2A8 & 1)) {
-        D_00A4A2A8 |= 1;
-        D_00A4A2D4 = (P_00A4A2D4 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knight9AttackWorkReady & 1)) {
+        knight9AttackWorkReady |= 1;
+        knight9AttackWork = GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    local_Cg = (local_8g->f02 * 256 & 0xff) + 256;
-    while (local_Cg >= 256) {
-        local_10e = (S_0047F47F_m10 *)(func_005BEBC0((int)func_0047F737) * 32 + (int)&D_00BECDC8[0].f00);
-        D_00A4A2D4->f00 = rand() % 0x1f40 - 0xfa0;
-        D_00A4A2D4->f02 = 0;
-        D_00A4A2D4->f04 = rand() % 0x1f40 - 0xfa0;
-        local_10e->f04 = D_007EBA18 + D_00A4A2D4->f00;
-        local_10e->f06 = D_007EBA1A;
-        local_10e->f08 = D_007EBA1C + D_00A4A2D4->f04;
-        D_00A4A2D4->f00 = D_00A76AD0 - D_007EBA18 + (0 * local_4i >> 12);
-        D_00A4A2D4->f02 = D_00A76AD2 - D_007EBA1A;
-        D_00A4A2D4->f04 = D_00A76AD4 - D_007EBA1C + (0 * local_4i >> 12);
+    meteorBudget = (taskNow->frame * 256 & 0xff) + 256;
+    while (meteorBudget >= 256) {
+        meteor = (KnightMeteorTask *)&effectTasks[StartEffectTask((int)RunKnight9Meteor)];
+        knight9AttackWork->corner0X = rand() % 0x1f40 - 0xfa0;
+        knight9AttackWork->corner0Y = 0;
+        knight9AttackWork->corner0Z = rand() % 0x1f40 - 0xfa0;
+        meteor->x = knight9MeteorStartX + knight9AttackWork->corner0X;
+        meteor->y = knight9MeteorStartY;
+        meteor->z = knight9MeteorStartZ + knight9AttackWork->corner0Z;
+        knight9AttackWork->corner0X = knight9MeteorEndX - knight9MeteorStartX + (0 * wayLength >> 12);
+        knight9AttackWork->corner0Y = knight9MeteorEndY - knight9MeteorStartY;
+        knight9AttackWork->corner0Z = knight9MeteorEndZ - knight9MeteorStartZ + (0 * wayLength >> 12);
         if (0) {
-            local_14g = 0x1800;
+            lengthRandomHere = 0x1800;
         } else {
-            local_14g = rand() % 0x400 + 0x1400;
+            lengthRandomHere = rand() % 0x400 + 0x1400;
         }
-        local_4i = local_14g;
-        local_10e->f0C = D_00A4A2D4->f00 * local_4i >> 12;
-        local_10e->f0E = D_00A4A2D4->f02 * local_4i >> 12;
-        local_10e->f10 = D_00A4A2D4->f04 * local_4i >> 12;
-        local_10e->f14 = rand() & 0xffffff;
-        local_10e->f18 = rand() % 4 - 2;
-        local_10e->f19 = rand() % 4 - 2;
-        local_10e->f1A = rand() % 4 - 2;
+        wayLength = lengthRandomHere;
+        meteor->wayX = knight9AttackWork->corner0X * wayLength >> 12;
+        meteor->wayY = knight9AttackWork->corner0Y * wayLength >> 12;
+        meteor->wayZ = knight9AttackWork->corner0Z * wayLength >> 12;
+        meteor->turn = rand() & 0xffffff;
+        meteor->turnStepX = rand() % 4 - 2;
+        meteor->turnStepY = rand() % 4 - 2;
+        meteor->turnStepZ = rand() % 4 - 2;
         if (0) {
-            local_18 = 0x3000;
+            sizeRandom = 0x3000;
         } else {
-            local_18 = rand() % 0x1000 + 0x2000;
+            sizeRandom = rand() % 0x1000 + 0x2000;
         }
-        local_10e->f1C = local_18;
-        local_Cg -= 256;
+        meteor->size = sizeRandom;
+        meteorBudget -= 256;
     }
-    local_8g->f02++;
-    if (local_8g->f02 >= 10) {
-        local_8g->f00 = 0xffff;
+    taskNow->frame++;
+    if (taskNow->frame >= 10) {
+        taskNow->state = 0xffff;
     }
 }
 
-/* @draft 0x0047F737 ff7 func_0047F737 */
-void func_0047F737(void)
+/* WHAT IT DOES: Moves one meteor of the ninth knight.
+ * HOW: Goes its whole way in 30 frames, turns by its steps and shrinks to nothing, slowly at
+ *      first.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0047F737 ff7 RunKnight9Meteor */
+void RunKnight9Meteor(void)
 {
-    int local_Cb;
-    int local_8;
-    S_0047F737_m4 *local_4i;
+    int bentShare;
+    int thisShare;
+    DebrisEffectTask *meteor;
 
-    local_4i = (S_0047F737_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A29C & 1)) {
-        D_00A4A29C |= 1;
-        D_00A76A5C = (P_009E5084 *)func_00660AC0(0);
+    meteor = (DebrisEffectTask *)&effectTasks[currentEffectTask];
+    if (!(knight9MeteorWorkReady & 1)) {
+        knight9MeteorWorkReady |= 1;
+        knight9MeteorWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_8 = (local_4i->f02 << 12) / 30;
-    local_Cb = func_00477DDF(local_8, 480);
-    D_00A76A5C->f00 = local_4i->f14 * 16;
-    D_00A76A5C->f02 = local_4i->f15 * 16;
-    D_00A76A5C->f04 = local_4i->f16 * 16;
-    func_00662598(D_00A76A5C, (S_005D2B8F_C *)((int)D_00A76A5C + 24));
-    D_00A76A5C->f2A = local_4i->f04 + (local_4i->f0C * local_Cb >> 12);
-    D_00A76A5C->f2E = local_4i->f06 + (local_4i->f0E * local_Cb >> 12);
-    D_00A76A5C->f32 = local_4i->f08 + (local_4i->f10 * local_Cb >> 12);
-    local_Cb = func_00477DDF(local_8, -480);
-    D_00A76A5C->f10 = local_4i->f1C * ((local_Cb * -0x1000 >> 12) + 0x1000) >> 12;
-    D_00A76A5C->f0C = D_00A76A5C->f10;
-    D_00A76A5C->f08 = D_00A76A5C->f0C;
-    func_00662E50((S_005D2B8F_C *)((int)D_00A76A5C + 24), (P_00A97BB4 *)((int)D_00A76A5C + 8));
-    func_00661945((S_005D2B8F_C *)D_00A557D8, (char *)((int)D_00A76A5C + 24), (S_00660E0B_8 *)((int)D_00A76A5C + 24));
-    func_00663133((S_00663133_8 *)((int)D_00A76A5C + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A76A5C + 24));
-    D_007EBA08 = func_00688905(9, D_00A76A78);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EBA08, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 30) {
-            local_4i->f00 = 0xffff;
+    thisShare = (meteor->frame << 12) / 30;
+    bentShare = EaseKnightsShare(thisShare, 480);
+    knight9MeteorWork->x = meteor->turnX * 16;
+    knight9MeteorWork->y = meteor->turnY * 16;
+    knight9MeteorWork->z = meteor->turnZ * 16;
+    PsxRotMatrixYXZ(knight9MeteorWork, (PsxMatrix *)((int)knight9MeteorWork + 24));
+    knight9MeteorWork->farMatrixX = meteor->x + (meteor->stepX * bentShare >> 12);
+    knight9MeteorWork->farMatrixY = meteor->y + (meteor->stepY * bentShare >> 12);
+    knight9MeteorWork->farMatrixZ = meteor->z + (meteor->stepZ * bentShare >> 12);
+    bentShare = EaseKnightsShare(thisShare, -480);
+    knight9MeteorWork->scaleZ = meteor->size * ((bentShare * -0x1000 >> 12) + 0x1000) >> 12;
+    knight9MeteorWork->scaleY = knight9MeteorWork->scaleZ;
+    knight9MeteorWork->scaleX = knight9MeteorWork->scaleY;
+    PsxScaleMatrix((PsxMatrix *)((int)knight9MeteorWork + 24), (ScaleWork *)((int)knight9MeteorWork + 8));
+    PsxCompMatrix((PsxMatrix *)knightsViewMatrix, (char *)((int)knight9MeteorWork + 24), (PsxMatrixNode *)((int)knight9MeteorWork + 24));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)knight9MeteorWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)knight9MeteorWork + 24));
+    knight9MeteorModel = GetDrawingOfSet(9, knightsDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knight9MeteorModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        meteor->frame++;
+        if (meteor->frame >= 30) {
+            meteor->state = 0xffff;
         } else {
-            local_4i->f14 += local_4i->f18;
-            local_4i->f15 += local_4i->f19;
-            local_4i->f16 += local_4i->f1A;
+            meteor->turnX += meteor->turnStepX;
+            meteor->turnY += meteor->turnStepY;
+            meteor->turnZ += meteor->turnStepZ;
         }
     }
 }
 
-/* @draft 0x0047F9C1 ff7 func_0047F9C1 */
-void func_0047F9C1(void)
+/* WHAT IT DOES: Draws one flash where the ninth knight's meteors strike.
+ * HOW: The circle grows to its size in five frames and shrinks in five. It stands 500 nearer to
+ *      the camera than its point.
+ * Entry: none; reads the running effect task, which holds the size.
+ * Exit: nothing. */
+/* @implements 0x0047F9C1 ff7 RunKnight9Flash */
+void RunKnight9Flash(void)
 {
-    int local_10i;
-    S_0047F9C1_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
+    int size;
 
-    local_Cd = (S_0047F9C1_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8e = local_Cd->f02;
-    if (local_8e < 5) {
-        local_10i = (local_8e << 12) / 5;
-        local_10i = func_00477DDF(local_10i, 511);
-        local_4i = local_Cd->f1C * local_10i >> 12;
+    task = &effectTasks[currentEffectTask];
+    phaseFrame = task->frame;
+    if (phaseFrame < 5) {
+        theShare = (phaseFrame << 12) / 5;
+        theShare = EaseKnightsShare(theShare, 511);
+        size = task->target * theShare >> 12;
     } else {
-        local_8e -= 5;
-        if (local_8e < 5) {
-            local_10i = (local_8e << 12) / 5;
-            local_10i = func_00477DDF(local_10i, -511);
-            local_4i = local_Cd->f1C * (0x1000 - local_10i) >> 12;
+        phaseFrame -= 5;
+        if (phaseFrame < 5) {
+            theShare = (phaseFrame << 12) / 5;
+            theShare = EaseKnightsShare(theShare, -511);
+            size = task->target * (0x1000 - theShare) >> 12;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_0047C254((P_009E5084 *)((int)local_Cd + 4), local_4i, -500);
-    D_007EBA20 = func_00688905(1, D_00A76A78);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EBA20, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    SetKnightsSpriteMatrix((EffectScratchVector *)((int)task + 4), size, -500);
+    knight9FlashModel = GetDrawingOfSet(1, knightsDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knight9FlashModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0047FAED ff7 func_0047FAED */
-void func_0047FAED(void)
+/* WHAT IT DOES: Leads the tenth knight: it comes, strikes and goes.
+ * HOW: Comes on a tilted bow in 25 frames, growing out of the light, and turns to the targets
+ *      in 10. Then it goes in a straight line through the middle for 41 frames, slowly at
+ *      first, and turns into light in the last 15. Its blow is at frame 51, with sparks, the
+ *      hit, a dark moment and the damage.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047FAED ff7 RunKnight10 */
+void RunKnight10(void)
 {
-    S_0047B75D_8 *local_1Ck;
-    int local_18f;
-    int local_14d;
-    S_0047FAED_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    PointWork *thisKnight;
+    int bentShare;
+    int share;
+    EffectTask *taskNow;
+    int time;
+    int distance;
+    int oneAngle;
 
-    local_10c = (S_0047FAED_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A3C8 & 1)) {
-        D_00A4A3C8 |= 1;
-        D_00A557D0 = (P_009E5084 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knight10WorkReady & 1)) {
+        knight10WorkReady |= 1;
+        knight10Work = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_1Ck = local_10c->f14;
-    if (local_10c->f02) {
-        func_0047B75D(local_1Ck);
+    thisKnight = (PointWork *)taskNow->valueC;
+    if (taskNow->frame) {
+        DrawKnight(thisKnight);
     } else {
-        func_0047AF3A(local_1Ck, 76, (int)D_007EBA90);
-        func_0047AF3A(local_1Ck, 76, (int)D_007EBAA8);
+        StartKnightTrail(thisKnight, 76, (int)knight10TrailA);
+        StartKnightTrail(thisKnight, 76, (int)knight10TrailB);
     }
-    if (!D_00DB2454) {
-        if (local_10c->f02 == 51) {
-            func_0047BEAA(local_1Ck);
-            func_005BFCAE(D_00A4A3BC, 0, 0, (int)func_0047FEE1);
-            func_005BEBC0((int)func_0047BE3B);
-            func_0047BDB3();
+    if (!battlePaused) {
+        if (taskNow->frame == 51) {
+            StartKnightSparks(thisKnight);
+            ForEachTarget(knightsTargetMask, 0, 0, (int)ShowKnight10Hit);
+            StartEffectTask((int)FlashKnightHit);
+            ShowKnightDamage();
         }
-        local_Ch = local_10c->f02;
-        if (local_Ch < 25) {
-            if (!local_Ch) {
-                local_1Ck->f22 = 0xfc00;
-                local_1Ck->f24 = 0;
-                local_1Ck->f26 = 0x800;
+        time = taskNow->frame;
+        if (time < 25) {
+            if (!time) {
+                thisKnight->originX = 0xfc00;
+                thisKnight->originY = 0;
+                thisKnight->originZ = 0x800;
             }
-            local_14d = (local_Ch << 12) / 25;
-            local_18f = func_00477DDF(local_14d, 752);
-            local_4i = (local_18f * 0x600 >> 12) + 512;
-            local_8g = (local_18f * -1000 >> 12) + 0x1388;
-            local_18f = func_00477DDF(local_14d, -511);
-            local_1Ck->f4E = (local_18f * 0xff8 >> 12) + 8;
-            local_1Ck->f52 = 0x1000 - local_18f;
+            share = (time << 12) / 25;
+            bentShare = EaseKnightsShare(share, 752);
+            oneAngle = (bentShare * 0x600 >> 12) + 512;
+            distance = (bentShare * -1000 >> 12) + 0x1388;
+            bentShare = EaseKnightsShare(share, -511);
+            thisKnight->size = (bentShare * 0xff8 >> 12) + 8;
+            thisKnight->lightShare = 0x1000 - bentShare;
         } else {
-            local_Ch -= 25;
-            if (local_Ch < 10) {
-                if (!local_Ch) {
-                    local_1Ck->f4E = 0x1000;
-                    local_1Ck->f52 = 0;
+            time -= 25;
+            if (time < 10) {
+                if (!time) {
+                    thisKnight->size = 0x1000;
+                    thisKnight->lightShare = 0;
                 }
-                local_4i = 0x800;
-                local_8g = 0xfa0;
-                local_14d = (local_Ch << 12) / 10;
-                local_18f = func_00477DDF(local_14d, 767);
-                local_1Ck->f22 = (local_18f * -0x400 >> 12) - 0x400;
+                oneAngle = 0x800;
+                distance = 0xfa0;
+                share = (time << 12) / 10;
+                bentShare = EaseKnightsShare(share, 767);
+                thisKnight->originX = (bentShare * -0x400 >> 12) - 0x400;
             } else {
-                local_Ch -= 10;
-                if (local_Ch < 41) {
-                    if (!local_Ch) {
-                        local_1Ck->f22 = 0xf800;
+                time -= 10;
+                if (time < 41) {
+                    if (!time) {
+                        thisKnight->originX = 0xf800;
                     }
-                    local_14d = (local_Ch << 12) / 41;
-                    local_18f = func_00477DDF(local_14d, -752);
-                    local_4i = (0 * local_4i >> 12) + 0x800;
-                    local_8g = (local_18f * -0x36b0 >> 12) + 0xfa0;
-                    if (local_Ch > 26) {
-                        local_14d = (local_Ch - 26 << 12) / 15;
-                        local_18f = func_00477DDF(local_14d, -511);
-                        local_1Ck->f4E = (local_18f * -0xff8 >> 12) + 0x1000;
-                        local_1Ck->f52 = local_18f;
+                    share = (time << 12) / 41;
+                    bentShare = EaseKnightsShare(share, -752);
+                    oneAngle = (0 * oneAngle >> 12) + 0x800;
+                    distance = (bentShare * -0x36b0 >> 12) + 0xfa0;
+                    if (time > 26) {
+                        share = (time - 26 << 12) / 15;
+                        bentShare = EaseKnightsShare(share, -511);
+                        thisKnight->size = (bentShare * -0xff8 >> 12) + 0x1000;
+                        thisKnight->lightShare = bentShare;
                     }
                 } else {
-                    local_10c->f00 = 0xffff;
+                    taskNow->state = 0xffff;
                     return;
                 }
             }
         }
-        func_00662598((P_009E5084 *)D_007EBA88, (S_005D2B8F_C *)((int)D_00A557D0 + 24));
-        D_00A557D0->f00 = func_00661FBD(local_4i) * local_8g >> 12;
-        D_00A557D0->f02 = func_00661FF8(local_4i) * local_8g >> 12;
-        D_00A557D0->f04 = 0;
-        D_00A557D0->f10 = 0x1000;
-        D_00A557D0->f08 = 0x1000;
-        D_00A557D0->f0C = 0x1000;
-        func_00662E50((S_005D2B8F_C *)((int)D_00A557D0 + 24), (P_00A97BB4 *)((int)D_00A557D0 + 8));
-        func_006617FF((S_005D2B8F_C *)((int)D_00A557D0 + 24), D_00A557D0, (P_00BADF18 *)D_00A557D0);
-        local_1Ck->f2A = D_00A557D0->f00;
-        local_1Ck->f2C = D_00A557D0->f02;
-        local_1Ck->f2E = D_00A557D0->f04 + 0x2710;
-        func_0047BD9F(local_1Ck);
-        local_10c->f02++;
+        PsxRotMatrixYXZ((EffectScratchVector *)knight10BowTurn, (PsxMatrix *)((int)knight10Work + 24));
+        knight10Work->x = PsxCos(oneAngle) * distance >> 12;
+        knight10Work->y = PsxSin(oneAngle) * distance >> 12;
+        knight10Work->z = 0;
+        knight10Work->scaleZ = 0x1000;
+        knight10Work->scaleX = 0x1000;
+        knight10Work->scaleY = 0x1000;
+        PsxScaleMatrix((PsxMatrix *)((int)knight10Work + 24), (ScaleWork *)((int)knight10Work + 8));
+        PsxApplyMatrixSV((PsxMatrix *)((int)knight10Work + 24), knight10Work, (PointWork *)knight10Work);
+        thisKnight->placeX = knight10Work->x;
+        thisKnight->placeY = knight10Work->y;
+        thisKnight->placeZ = knight10Work->z + 0x2710;
+        AdvanceKnight(thisKnight);
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x0047FEE1 ff7 func_0047FEE1 */
-void func_0047FEE1(int arg0)
+/* WHAT IT DOES: Shows the blow of the tenth knight on one target.
+ * HOW: Starts the model HIT2 at the middle part of the target.
+ * Entry: the number of the target.
+ * Exit: nothing; a task is started. */
+/* @implements 0x0047FEE1 ff7 ShowKnight10Hit */
+void ShowKnight10Hit(int target)
 {
-    int local_8i[2];
+    int place[2];
 
-    D_007EBA68 = func_00688905(5, D_00A76A78);
-    func_0047C075(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8i);
-    func_0047C431((int)&D_007EBA68, (S_0047C431_C *)(int)local_8i);
+    knight10HitSettings = GetDrawingOfSet(5, knightsDrawings);
+    GetKnightsTargetPartPlace(target, battleActorStates[target].centerPart, (PointWork *)place);
+    StartKnightHitModel((int)&knight10HitSettings, (PointWork *)place);
 }
 
-/* @draft 0x0047FF32 ff7 func_0047FF32 */
-void func_0047FF32(void)
+/* WHAT IT DOES: Leads the eleventh knight: it comes, strikes and goes.
+ * HOW: Rises out of the light from below in 18 frames, stays for 38 and goes straight up in 16,
+ *      shrinking and turning into light. Its blow is at frame 56, with sparks, the hits, a dark
+ *      moment and the damage.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x0047FF32 ff7 RunKnight11 */
+void RunKnight11(void)
 {
-    S_0047B75D_8 *local_1Ck;
-    int local_18g;
-    int local_14e;
-    S_0047FF32_m10 *local_10;
-    int local_Cj;
-    int unused_8l[2];
+    PointWork *thisKnight;
+    int theEased;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
+    int unused[2];
 
-    local_10 = (S_0047FF32_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A76A48 & 1)) {
-        D_00A76A48 |= 1;
-        D_00A4A35C = (P_00A4A35C *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(knight11WorkReady & 1)) {
+        knight11WorkReady |= 1;
+        knight11Work = GetScratchpad(0);
     }
-    local_1Ck = local_10->f14;
-    if (local_10->f02) {
-        func_0047B75D(local_1Ck);
+    thisKnight = (PointWork *)task->valueC;
+    if (task->frame) {
+        DrawKnight(thisKnight);
     } else {
-        func_0047AF3A(local_1Ck, 72, (int)D_007EBB28);
+        StartKnightTrail(thisKnight, 72, (int)knight11Trail);
     }
-    if (!D_00DB2454) {
-        if (local_10->f02 == 56) {
-            func_0047BEAA(local_1Ck);
-            func_00480201();
-            func_005BEBC0((int)func_0047BE3B);
-            func_0047BDB3();
+    if (!battlePaused) {
+        if (task->frame == 56) {
+            StartKnightSparks(thisKnight);
+            StartKnight11Hit();
+            StartEffectTask((int)FlashKnightHit);
+            ShowKnightDamage();
         }
-        local_Cj = local_10->f02;
-        if (local_Cj < 18) {
-            local_14e = (local_Cj << 12) / 18;
-            local_18g = func_00477DDF(local_14e, 976);
-            D_00A4A35C->f00 = 0 * local_Cj >> 12;
-            D_00A4A35C->f02 = (local_18g * -0x1770 >> 12) + 0x1388;
-            D_00A4A35C->f04 = (0 * local_Cj >> 12) + 0xbb8;
-            local_18g = func_00477DDF(local_14e, 976);
-            local_1Ck->f4E = (local_18g * 0xff8 >> 12) + 8;
-            local_1Ck->f52 = 0x1000 - local_18g;
+        phaseFrame = task->frame;
+        if (phaseFrame < 18) {
+            theShare = (phaseFrame << 12) / 18;
+            theEased = EaseKnightsShare(theShare, 976);
+            knight11Work->corner0X = 0 * phaseFrame >> 12;
+            knight11Work->corner0Y = (theEased * -0x1770 >> 12) + 0x1388;
+            knight11Work->corner0Z = (0 * phaseFrame >> 12) + 0xbb8;
+            theEased = EaseKnightsShare(theShare, 976);
+            thisKnight->size = (theEased * 0xff8 >> 12) + 8;
+            thisKnight->lightShare = 0x1000 - theEased;
         } else {
-            local_Cj -= 18;
-            if (local_Cj < 38) {
-                if (!local_Cj) {
-                    local_1Ck->f4E = 0x1000;
-                    local_1Ck->f52 = 0;
+            phaseFrame -= 18;
+            if (phaseFrame < 38) {
+                if (!phaseFrame) {
+                    thisKnight->size = 0x1000;
+                    thisKnight->lightShare = 0;
                 }
-                D_00A4A35C->f00 = 0;
-                D_00A4A35C->f02 = 0xfc18;
-                D_00A4A35C->f04 = 0xbb8;
+                knight11Work->corner0X = 0;
+                knight11Work->corner0Y = 0xfc18;
+                knight11Work->corner0Z = 0xbb8;
             } else {
-                local_Cj -= 38;
-                if (local_Cj < 16) {
-                    local_14e = (local_Cj << 12) / 16;
-                    local_18g = func_00477DDF(local_14e, -976);
-                    D_00A4A35C->f00 = 0 * local_Cj >> 12;
-                    D_00A4A35C->f02 = (local_18g * -0x2328 >> 12) - 1000;
-                    D_00A4A35C->f04 = (0 * local_Cj >> 12) + 0xbb8;
-                    local_18g = func_00477DDF(local_14e, -976);
-                    local_1Ck->f4E = (local_18g * -0xff8 >> 12) + 0x1000;
-                    local_1Ck->f52 = local_18g;
+                phaseFrame -= 38;
+                if (phaseFrame < 16) {
+                    theShare = (phaseFrame << 12) / 16;
+                    theEased = EaseKnightsShare(theShare, -976);
+                    knight11Work->corner0X = 0 * phaseFrame >> 12;
+                    knight11Work->corner0Y = (theEased * -0x2328 >> 12) - 1000;
+                    knight11Work->corner0Z = (0 * phaseFrame >> 12) + 0xbb8;
+                    theEased = EaseKnightsShare(theShare, -976);
+                    thisKnight->size = (theEased * -0xff8 >> 12) + 0x1000;
+                    thisKnight->lightShare = theEased;
                 } else {
-                    local_10->f00 = 0xffff;
+                    task->state = 0xffff;
                     return;
                 }
             }
         }
-        local_1Ck->f2A = D_00A4A35C->f00;
-        local_1Ck->f2C = D_00A4A35C->f02;
-        local_1Ck->f2E = D_00A4A35C->f04 + 0x2710;
-        func_0047BD9F(local_1Ck);
-        local_10->f02++;
+        thisKnight->placeX = knight11Work->corner0X;
+        thisKnight->placeY = knight11Work->corner0Y;
+        thisKnight->placeZ = knight11Work->corner0Z + 0x2710;
+        AdvanceKnight(thisKnight);
+        task->frame++;
     }
 }
 
-/* @draft 0x00480201 ff7 func_00480201 */
-void func_00480201(void)
+/* WHAT IT DOES: Shows the blow of the eleventh knight.
+ * HOW: Starts one ring at a fixed point near the middle of the scene and the hits on every
+ *      target.
+ * Entry: nothing.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x00480201 ff7 StartKnight11Hit */
+void StartKnight11Hit(void)
 {
-    D_007EBB00 = func_00688905(10, D_00A76A78);
-    func_0047C431((int)&D_007EBB00, (S_0047C431_C *)D_007EBB20);
-    func_005BFCAE(D_00A4A3BC, 0, 0, (int)func_00480246);
+    knight11RingSettings = GetDrawingOfSet(10, knightsDrawings);
+    StartKnightHitModel((int)&knight11RingSettings, (PointWork *)knight11RingPlace);
+    ForEachTarget(knightsTargetMask, 0, 0, (int)ShowKnight11Hit);
 }
 
-/* @draft 0x00480246 ff7 func_00480246 */
-void func_00480246(int arg0)
+/* WHAT IT DOES: Shows the blow of the eleventh knight on one target.
+ * HOW: Starts the model HIT2 twice, a quarter of a turn apart, at the middle part of the
+ *      target.
+ * Entry: the number of the target.
+ * Exit: nothing; two tasks are started. */
+/* @implements 0x00480246 ff7 ShowKnight11Hit */
+void ShowKnight11Hit(int target)
 {
-    int local_8i[2];
+    int place[2];
 
-    D_007EBAC0 = func_00688905(5, D_00A76A78);
-    D_007EBAE0 = func_00688905(5, D_00A76A78);
-    func_0047C075(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8i);
-    func_0047C431((int)&D_007EBAC0, (S_0047C431_C *)(int)local_8i);
-    func_0047C431((int)&D_007EBAE0, (S_0047C431_C *)(int)local_8i);
+    knight11HitSettingsA = GetDrawingOfSet(5, knightsDrawings);
+    knight11HitSettingsB = GetDrawingOfSet(5, knightsDrawings);
+    GetKnightsTargetPartPlace(target, battleActorStates[target].centerPart, (PointWork *)place);
+    StartKnightHitModel((int)&knight11HitSettingsA, (PointWork *)place);
+    StartKnightHitModel((int)&knight11HitSettingsB, (PointWork *)place);
 }
 
-/* @draft 0x004802BE ff7 func_004802BE */
-void func_004802BE(void)
+/* WHAT IT DOES: Leads the twelfth knight: it comes, strikes and goes.
+ * HOW: Comes on a flat tilted bow of half a turn in 30 frames, turning upright and growing out
+ *      of the light. Stays for 11, then goes in a straight line through the middle for 30,
+ *      slowly at first, without shrinking. Its blow is at frame 56, with sparks, the hits, a
+ *      dark moment and the damage.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x004802BE ff7 RunKnight12 */
+void RunKnight12(void)
 {
-    S_0047B75D_8 *local_1Ck;
-    int local_18f;
-    int local_14d;
-    S_004802BE_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    PointWork *thisKnight;
+    int bentShare;
+    int share;
+    EffectTask *taskNow;
+    int time;
+    int distance;
+    int oneAngle;
 
-    local_10c = (S_004802BE_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A760D8 & 1)) {
-        D_00A760D8 |= 1;
-        D_00A76A3C = (P_009E5084 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knight12WorkReady & 1)) {
+        knight12WorkReady |= 1;
+        knight12Work = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_1Ck = local_10c->f14;
-    if (local_10c->f02) {
-        func_0047B75D(local_1Ck);
+    thisKnight = (PointWork *)taskNow->valueC;
+    if (taskNow->frame) {
+        DrawKnight(thisKnight);
     } else {
-        func_0047AF3A(local_1Ck, 71, (int)D_007EBB88);
+        StartKnightTrail(thisKnight, 71, (int)knight12Trail);
     }
-    if (!D_00DB2454) {
-        if (local_10c->f02 == 56) {
-            func_0047BEAA(local_1Ck);
-            func_005BFCAE(D_00A4A3BC, 0, 0, (int)func_0048066E);
-            func_005BEBC0((int)func_0047BE3B);
-            func_0047BDB3();
+    if (!battlePaused) {
+        if (taskNow->frame == 56) {
+            StartKnightSparks(thisKnight);
+            ForEachTarget(knightsTargetMask, 0, 0, (int)ShowKnight12Hit);
+            StartEffectTask((int)FlashKnightHit);
+            ShowKnightDamage();
         }
-        local_Ch = local_10c->f02;
-        if (local_Ch < 30) {
-            if (!local_Ch) {
-                local_1Ck->f50 = 1;
-                local_1Ck->f22 = 0;
-                local_1Ck->f24 = 0;
-                local_1Ck->f26 = 0x3a98;
+        time = taskNow->frame;
+        if (time < 30) {
+            if (!time) {
+                thisKnight->facingMode = 1;
+                thisKnight->originX = 0;
+                thisKnight->originY = 0;
+                thisKnight->originZ = 0x3a98;
             }
-            local_14d = (local_Ch << 12) / 30;
-            local_18f = func_00477DDF(local_14d, -752);
-            local_4i = local_18f * 0x800 >> 12;
-            local_8g = (0 * local_4i >> 12) + 0x1388;
-            local_1Ck->f44 = (local_18f * -0x400 >> 12) + 0x400;
-            local_1Ck->f40 = local_1Ck->f44;
-            local_18f = func_00477DDF(local_14d, -752);
-            local_1Ck->f4E = (local_18f * 0xff8 >> 12) + 8;
-            local_1Ck->f52 = 0x1000 - local_18f;
+            share = (time << 12) / 30;
+            bentShare = EaseKnightsShare(share, -752);
+            oneAngle = bentShare * 0x800 >> 12;
+            distance = (0 * oneAngle >> 12) + 0x1388;
+            thisKnight->turnZ = (bentShare * -0x400 >> 12) + 0x400;
+            thisKnight->turnX = thisKnight->turnZ;
+            bentShare = EaseKnightsShare(share, -752);
+            thisKnight->size = (bentShare * 0xff8 >> 12) + 8;
+            thisKnight->lightShare = 0x1000 - bentShare;
         } else {
-            local_Ch -= 30;
-            if (local_Ch < 11) {
-                if (!local_Ch) {
-                    local_1Ck->f50 = 2;
-                    local_1Ck->f22 = 0 - local_1Ck->f2A;
-                    local_1Ck->f24 = 0 - local_1Ck->f2C;
-                    local_1Ck->f26 = 0x3a98 - local_1Ck->f2E;
-                    local_1Ck->f44 = 0;
-                    local_1Ck->f40 = 0;
-                    local_1Ck->f4E = 0x1000;
-                    local_1Ck->f52 = 0;
+            time -= 30;
+            if (time < 11) {
+                if (!time) {
+                    thisKnight->facingMode = 2;
+                    thisKnight->originX = 0 - thisKnight->placeX;
+                    thisKnight->originY = 0 - thisKnight->placeY;
+                    thisKnight->originZ = 0x3a98 - thisKnight->placeZ;
+                    thisKnight->turnZ = 0;
+                    thisKnight->turnX = 0;
+                    thisKnight->size = 0x1000;
+                    thisKnight->lightShare = 0;
                 }
-                local_4i = 0x800;
-                local_8g = 0x1388;
+                oneAngle = 0x800;
+                distance = 0x1388;
             } else {
-                local_Ch -= 11;
-                if (local_Ch < 30) {
-                    local_14d = (local_Ch << 12) / 30;
-                    local_18f = func_00477DDF(local_14d, -0x3f0);
-                    local_4i = (0 * local_4i >> 12) + 0x800;
-                    local_8g = (local_18f * -0x3a98 >> 12) + 0x1388;
+                time -= 11;
+                if (time < 30) {
+                    share = (time << 12) / 30;
+                    bentShare = EaseKnightsShare(share, -0x3f0);
+                    oneAngle = (0 * oneAngle >> 12) + 0x800;
+                    distance = (bentShare * -0x3a98 >> 12) + 0x1388;
                 } else {
-                    local_10c->f00 = 0xffff;
+                    taskNow->state = 0xffff;
                     return;
                 }
             }
         }
-        func_00662598((P_009E5084 *)D_007EBB80, (S_005D2B8F_C *)((int)D_00A76A3C + 24));
-        D_00A76A3C->f00 = func_00661FBD(local_4i) * local_8g >> 12;
-        D_00A76A3C->f02 = func_00661FF8(local_4i) * local_8g >> 12;
-        D_00A76A3C->f04 = 0;
-        D_00A76A3C->f10 = 0x1000;
-        D_00A76A3C->f08 = 0x1000;
-        D_00A76A3C->f0C = 0x800;
-        func_00662E50((S_005D2B8F_C *)((int)D_00A76A3C + 24), (P_00A97BB4 *)((int)D_00A76A3C + 8));
-        func_006617FF((S_005D2B8F_C *)((int)D_00A76A3C + 24), D_00A76A3C, (P_00BADF18 *)D_00A76A3C);
-        local_1Ck->f2A = D_00A76A3C->f00;
-        local_1Ck->f2C = D_00A76A3C->f02;
-        local_1Ck->f2E = D_00A76A3C->f04 + 0x3a98;
-        func_0047BD9F(local_1Ck);
-        local_10c->f02++;
+        PsxRotMatrixYXZ((EffectScratchVector *)knight12BowTurn, (PsxMatrix *)((int)knight12Work + 24));
+        knight12Work->x = PsxCos(oneAngle) * distance >> 12;
+        knight12Work->y = PsxSin(oneAngle) * distance >> 12;
+        knight12Work->z = 0;
+        knight12Work->scaleZ = 0x1000;
+        knight12Work->scaleX = 0x1000;
+        knight12Work->scaleY = 0x800;
+        PsxScaleMatrix((PsxMatrix *)((int)knight12Work + 24), (ScaleWork *)((int)knight12Work + 8));
+        PsxApplyMatrixSV((PsxMatrix *)((int)knight12Work + 24), knight12Work, (PointWork *)knight12Work);
+        thisKnight->placeX = knight12Work->x;
+        thisKnight->placeY = knight12Work->y;
+        thisKnight->placeZ = knight12Work->z + 0x3a98;
+        AdvanceKnight(thisKnight);
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x0048066E ff7 func_0048066E */
-void func_0048066E(int arg0)
+/* WHAT IT DOES: Shows the blow of the twelfth knight on one target.
+ * HOW: Starts the model HIT2 twice, a quarter of a turn apart, at the middle part of the
+ *      target.
+ * Entry: the number of the target.
+ * Exit: nothing; two tasks are started. */
+/* @implements 0x0048066E ff7 ShowKnight12Hit */
+void ShowKnight12Hit(int target)
 {
-    int local_8i[2];
+    int place[2];
 
-    D_007EBB40 = func_00688905(5, D_00A76A78);
-    D_007EBB60 = func_00688905(5, D_00A76A78);
-    func_0047C075(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8i);
-    func_0047C431((int)&D_007EBB40, (S_0047C431_C *)(int)local_8i);
-    func_0047C431((int)&D_007EBB60, (S_0047C431_C *)(int)local_8i);
+    knight12HitSettingsA = GetDrawingOfSet(5, knightsDrawings);
+    knight12HitSettingsB = GetDrawingOfSet(5, knightsDrawings);
+    GetKnightsTargetPartPlace(target, battleActorStates[target].centerPart, (PointWork *)place);
+    StartKnightHitModel((int)&knight12HitSettingsA, (PointWork *)place);
+    StartKnightHitModel((int)&knight12HitSettingsB, (PointWork *)place);
 }
 
-/* @draft 0x004806E6 ff7 func_004806E6 */
-void func_004806E6(void)
+/* WHAT IT DOES: Leads the thirteenth knight: it comes, strikes and goes.
+ * HOW: Rises out of the light far in front of the targets in 48 frames. Then its animation
+ *      stands still for 18, in which two glints appear, and runs on for 54 with the stroke of
+ *      the sword: a flash of the whole screen at frame 110, and the rings, the sparks and the
+ *      damage at 112.
+ * Entry: none; reads the running effect task, whose valueC holds the record of the knight.
+ * Exit: nothing. */
+/* @implements 0x004806E6 ff7 RunKnight13 */
+void RunKnight13(void)
 {
-    S_0047B75D_8 *local_18i;
-    int local_14d;
-    S_004806E6_m10 *local_10c;
-    int local_Ci;
-    int unused_8l[2];
+    PointWork *thisKnight;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
+    int unused[2];
 
-    local_10c = (S_004806E6_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18i = local_10c->f14;
-    if (local_10c->f02) {
-        func_0047B75D(local_18i);
+    task = &effectTasks[currentEffectTask];
+    thisKnight = (PointWork *)task->valueC;
+    if (task->frame) {
+        DrawKnight(thisKnight);
     } else {
-        func_0047AF3A(local_18i, 120, (int)D_007EBC10);
+        StartKnightTrail(thisKnight, 120, (int)knight13Trail);
     }
-    if (!D_00DB2454) {
-        if (local_10c->f02 == 110) {
-            func_005BEBC0((int)func_004808B6);
+    if (!battlePaused) {
+        if (task->frame == 110) {
+            StartEffectTask((int)RunKnight13Flash);
         }
-        if (local_10c->f02 == 112) {
-            func_005BFCAE(D_00A4A3BC, 0, 0, (int)func_00480A59);
-            func_0047BEAA(local_18i);
-            func_0047BDB3();
+        if (task->frame == 112) {
+            ForEachTarget(knightsTargetMask, 0, 0, (int)ShowKnight13Hit);
+            StartKnightSparks(thisKnight);
+            ShowKnightDamage();
         }
-        local_Ci = local_10c->f02;
-        if (local_Ci < 48) {
-            if (!local_Ci) {
-                local_18i->f2A = 0;
-                local_18i->f2E = 0xec78;
-                local_18i->f24 = 0x800;
+        phaseFrame = task->frame;
+        if (phaseFrame < 48) {
+            if (!phaseFrame) {
+                thisKnight->placeX = 0;
+                thisKnight->placeZ = 0xec78;
+                thisKnight->originY = 0x800;
             }
-            local_14d = (local_Ci << 12) / 48;
-            local_14d = func_00477DDF(local_14d, 384);
-            local_18i->f2C = (local_14d * -0x2ee0 >> 12) + 0x2710;
-            local_18i->f52 = 0x1000 - local_14d;
-            local_18i->f4E = local_14d;
+            theShare = (phaseFrame << 12) / 48;
+            theShare = EaseKnightsShare(theShare, 384);
+            thisKnight->placeY = (theShare * -0x2ee0 >> 12) + 0x2710;
+            thisKnight->lightShare = 0x1000 - theShare;
+            thisKnight->size = theShare;
         } else {
-            local_Ci -= 48;
-            if (local_Ci < 18) {
-                if (!local_Ci) {
-                    local_18i->f2C = 0xf830;
-                    local_18i->f52 = 0;
-                    local_18i->f4E = 0x1000;
+            phaseFrame -= 48;
+            if (phaseFrame < 18) {
+                if (!phaseFrame) {
+                    thisKnight->placeY = 0xf830;
+                    thisKnight->lightShare = 0;
+                    thisKnight->size = 0x1000;
                 }
-                if (local_Ci == 5) {
-                    func_005BEBC0((int)func_00480AAA);
+                if (phaseFrame == 5) {
+                    StartEffectTask((int)RunKnight13Glints);
                 }
             } else {
-                local_Ci -= 18;
-                if (local_Ci < 54) {
+                phaseFrame -= 18;
+                if (phaseFrame < 54) {
                 } else {
-                    local_10c->f00 = 0xffff;
+                    task->state = 0xffff;
                     return;
                 }
             }
         }
-        if (local_10c->f02 < 48 || local_10c->f02 >= 66) {
-            func_0047BD9F(local_18i);
+        if (task->frame < 48 || task->frame >= 66) {
+            AdvanceKnight(thisKnight);
         }
-        local_10c->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004808B6 ff7 func_004808B6 */
-void func_004808B6(void)
+/* WHAT IT DOES: Draws the flash of the last knight's stroke in the middle of the screen.
+ * HOW: The model HIT3 grows for four frames, stays for four and gets twelve times as wide in
+ *      15. The screen gets dark over four frames near the end and light again over five.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004808B6 ff7 RunKnight13Flash */
+void RunKnight13Flash(void)
 {
-    int local_Cb;
-    S_004808B6_m8 *local_8;
-    int local_4i;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
 
-    local_8 = (S_004808B6_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = local_8->f02;
-    if (local_4i < 4) {
-        local_Cb = (local_4i << 12) / 4;
-        D_007EBBC0 = local_Cb * 512 >> 12;
-        D_007EBBB8 = D_007EBBC0;
-        D_007EBBB0 = D_007EBBB8;
+    task = &effectTasks[currentEffectTask];
+    phaseFrame = task->frame;
+    if (phaseFrame < 4) {
+        theShare = (phaseFrame << 12) / 4;
+        knight13FlashDepth = theShare * 512 >> 12;
+        knight13FlashHeight = knight13FlashDepth;
+        knight13FlashWidth = knight13FlashHeight;
     } else {
-        local_4i -= 4;
-        if (local_4i < 4) {
-            D_007EBBC0 = 512;
-            D_007EBBB8 = D_007EBBC0;
-            D_007EBBB0 = D_007EBBB8;
+        phaseFrame -= 4;
+        if (phaseFrame < 4) {
+            knight13FlashDepth = 512;
+            knight13FlashHeight = knight13FlashDepth;
+            knight13FlashWidth = knight13FlashHeight;
         } else {
-            local_4i -= 4;
-            if (local_4i < 15) {
-                local_Cb = (local_4i << 12) / 15;
-                local_Cb = func_00477DDF(local_Cb, 0x3ff);
-                D_007EBBB0 = (local_Cb * 0x1600 >> 12) + 512;
-                D_007EBBC0 = 512;
-                D_007EBBB8 = D_007EBBC0;
-                if (local_4i == 11) {
-                    func_005BFAB7(4);
+            phaseFrame -= 4;
+            if (phaseFrame < 15) {
+                theShare = (phaseFrame << 12) / 15;
+                theShare = EaseKnightsShare(theShare, 0x3ff);
+                knight13FlashWidth = (theShare * 0x1600 >> 12) + 512;
+                knight13FlashDepth = 512;
+                knight13FlashHeight = knight13FlashDepth;
+                if (phaseFrame == 11) {
+                    FadeScreenToWhite(4);
                 }
             } else {
-                func_005BFBAC(5);
-                local_8->f00 = 0xffff;
+                FadeScreenFromWhite(5);
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    func_00663133((S_00663133_8 *)&D_007EBBB0);
-    func_006631C7((S_00660E0B_8 *)&D_007EBBB0);
-    D_007EBBA0 = func_00688905(6, D_00A76A78);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EBBA0, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    PsxSetRotMatrix((PsxTurnMatrix *)&knight13FlashWidth);
+    PsxSetTransMatrix((PsxMatrixNode *)&knight13FlashWidth);
+    knight13FlashModel = GetDrawingOfSet(6, knightsDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knight13FlashModel, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00480A59 ff7 func_00480A59 */
-void func_00480A59(int arg0)
+/* WHAT IT DOES: Shows the blow of the thirteenth knight on one target.
+ * HOW: Starts the model RING1 at the middle part of the target.
+ * Entry: the number of the target.
+ * Exit: nothing; a task is started. */
+/* @implements 0x00480A59 ff7 ShowKnight13Hit */
+void ShowKnight13Hit(int target)
 {
-    int local_8i[2];
+    int place[2];
 
-    D_007EBBD0 = func_00688905(10, D_00A76A78);
-    func_0047C075(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8i);
-    func_0047C431((int)&D_007EBBD0, (S_0047C431_C *)(int)local_8i);
+    knight13HitSettings = GetDrawingOfSet(10, knightsDrawings);
+    GetKnightsTargetPartPlace(target, battleActorStates[target].centerPart, (PointWork *)place);
+    StartKnightHitModel((int)&knight13HitSettings, (PointWork *)place);
 }
 
-/* @draft 0x00480AAA ff7 func_00480AAA */
-void func_00480AAA(void)
+/* WHAT IT DOES: Draws the two glints before the last knight's stroke.
+ * HOW: Two circles at fixed points beside each other grow for five frames to a quarter of their
+ *      size, then get very wide and flat in 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00480AAA ff7 RunKnight13Glints */
+void RunKnight13Glints(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_00480AAA_m8 *local_8e;
-    int local_4i;
+    int bentShare;
+    int share;
+    EffectTask *taskNow;
+    int time;
 
-    local_8e = (S_00480AAA_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A298 & 1)) {
-        D_00A4A298 |= 1;
-        D_00A4A358 = func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(knight13GlintWorkReady & 1)) {
+        knight13GlintWorkReady |= 1;
+        knight13GlintWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    local_4i = local_8e->f02;
-    if (local_4i < 5) {
-        local_Cd = (local_4i << 12) / 5;
-        local_10i = func_00477DDF(local_Cd, 496);
-        D_00A76AE8 = local_10i * 0x400 >> 12;
-        D_00A76AE0 = D_00A76AE8;
-        D_00A76AD8 = D_00A76AE0;
+    time = taskNow->frame;
+    if (time < 5) {
+        share = (time << 12) / 5;
+        bentShare = EaseKnightsShare(share, 496);
+        knight13GlintDepth = bentShare * 0x400 >> 12;
+        knight13GlintHeight = knight13GlintDepth;
+        knight13GlintWidth = knight13GlintHeight;
     } else {
-        local_4i -= 5;
-        if (local_4i < 20) {
-            local_Cd = (local_4i << 12) / 20;
-            local_10i = func_00477DDF(local_Cd, -496);
-            D_00A76AD8 = (local_10i * 0x7c00 >> 12) + 0x400;
-            local_10i = func_00477DDF(local_Cd, 0x4ff);
-            D_00A76AE0 = (local_10i * -0x400 >> 12) + 0x400;
+        time -= 5;
+        if (time < 20) {
+            share = (time << 12) / 20;
+            bentShare = EaseKnightsShare(share, -496);
+            knight13GlintWidth = (bentShare * 0x7c00 >> 12) + 0x400;
+            bentShare = EaseKnightsShare(share, 0x4ff);
+            knight13GlintHeight = (bentShare * -0x400 >> 12) + 0x400;
         } else {
-            local_8e->f00 = 0xffff;
+            taskNow->state = 0xffff;
             return;
         }
     }
-    func_00663133((S_00663133_8 *)D_00A557D8);
-    func_006631C7((S_00660E0B_8 *)D_00A557D8);
-    func_0066298C((P_009E5084 *)D_007EBC00, (P_00A21A58 *)((int)D_00A4A358 + 18), (int *)((int)D_00A4A358 + 60));
-    func_0066298C((P_009E5084 *)D_007EBC08, (P_00A21A58 *)((int)D_00A4A358 + 48), (int *)((int)D_00A4A358 + 60));
-    func_00663133((S_00663133_8 *)&D_00A76AD8);
-    func_006631C7((S_00660E0B_8 *)D_00A4A358);
-    D_007EBBF0 = func_00688905(1, D_00A76A78);
-    func_005D1AB4(2, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EBBF0, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    func_006631C7((S_00660E0B_8 *)((int)D_00A4A358 + 30));
-    func_005D1AB4(2, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EBBF0, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8e->f02++;
+    PsxSetRotMatrix((PsxTurnMatrix *)knightsViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)knightsViewMatrix);
+    PsxRotTrans((EffectScratchVector *)knight13GlintPlaceA, (EffectScratchWork *)((int)knight13GlintWork + 18), (int *)((int)knight13GlintWork + 60));
+    PsxRotTrans((EffectScratchVector *)knight13GlintPlaceB, (EffectScratchWork *)((int)knight13GlintWork + 48), (int *)((int)knight13GlintWork + 60));
+    PsxSetRotMatrix((PsxTurnMatrix *)&knight13GlintWidth);
+    PsxSetTransMatrix((PsxMatrixNode *)knight13GlintWork);
+    knight13GlintModel = GetDrawingOfSet(1, knightsDrawings);
+    SetNextModelMode(2, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knight13GlintModel, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    PsxSetTransMatrix((PsxMatrixNode *)((int)knight13GlintWork + 30));
+    SetNextModelMode(2, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knight13GlintModel, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    if (!battlePaused) {
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x00480D01 ff7 func_00480D01 */
-void func_00480D01(void)
+/* WHAT IT DOES: Starts the first two tunnels of the flight through the backdrop.
+ * HOW: Starts both and ends its own task at once.
+ * Entry: nothing.
+ * Exit: nothing; the task that called it is ended. */
+/* @implements 0x00480D01 ff7 StartKnightsFlight1 */
+void StartKnightsFlight1(void)
 {
-    s16 *local_4i;
+    s16 *taskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00480D3D((int)D_007EBD38);
-    func_00480D3D((int)D_007EBD6C);
-    *local_4i = 0xffff;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    StartKnightsTunnel((int)knightsTunnel1);
+    StartKnightsTunnel((int)knightsTunnel2);
+    *taskState = 0xffff;
 }
 
-/* @draft 0x00480D3D ff7 func_00480D3D */
-void func_00480D3D(int arg0)
+/* WHAT IT DOES: Starts one tunnel the camera flies through.
+ * HOW: The settings are kept in the field for the level of the task.
+ * Entry: the settings of the tunnel.
+ * Exit: nothing; a task is started. */
+/* @implements 0x00480D3D ff7 StartKnightsTunnel */
+void StartKnightsTunnel(int settings)
 {
-    S_00480D3D_m4 *local_4i;
+    FadeEffectTask *task;
 
-    local_4i = (S_00480D3D_m4 *)(func_005BEBC0((int)func_00480D69) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
+    task = (FadeEffectTask *)&effectTasks[StartEffectTask((int)RunKnightsTunnel)];
+    task->level = settings;
 }
 
 /* A colour, copied whole. */
@@ -3927,947 +4408,1084 @@ struct ColorWord {
     u8 code;
 };
 
-/* WHAT IT DOES: Fades a drawn object in, holds it and fades it out while it turns.
- * HOW: The three phases have their lengths in the record of the object. The colour is blended from and to
- *      black, or copied whole while it is held. The angles move on by their speed every frame.
- * Entry: nothing. Exit: nothing; the task is ended or its frame count goes up. */
-/* @implements 0x00480D69 ff7 func_00480D69 */
-void func_00480D69(void)
+/* WHAT IT DOES: Fades a tunnel in, holds it and fades it out while it turns and moves past the
+ *      camera.
+ * HOW: The three phases have their lengths in the record of the tunnel. The colour is blended
+ *      from and to black, or copied whole while it is held, and then set as the far colour that
+ *      the model is painted with. The angles move on by their speed every frame, and the tunnel
+ *      moves on by its own. The middle of the picture is put at 160, 46 while it is drawn.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the task is ended or its frame count goes up. */
+/* @implements 0x00480D69 ff7 RunKnightsTunnel */
+void RunKnightsTunnel(void)
 {
-    int local_10i;
-    S_00480D69_mC *local_Cd;
-    S_00480D69_m8 *local_8e;
-    int local_4i;
+    int share;
+    KnightsTunnel *tunnel;
+    FadeEffectTask *taskNow;
+    int time;
 
-    local_8e = (S_00480D69_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A558C4 & 1)) {
-        D_00A558C4 |= 1;
-        D_00A76A28 = (P_00A76A28 *)func_00660AC0(0);
+    taskNow = (FadeEffectTask *)&effectTasks[currentEffectTask];
+    if (!(knightsTunnelWorkReady & 1)) {
+        knightsTunnelWorkReady |= 1;
+        knightsTunnelWork = (ColourBytes *)GetScratchpad(0);
     }
-    local_Cd = local_8e->f04;
-    func_00662598((P_009E5084 *)((int)local_Cd + 4), (S_005D2B8F_C *)((int)D_00A76A28 + 12));
-    func_00662E50((S_005D2B8F_C *)((int)D_00A76A28 + 12), (P_00A97BB4 *)((int)local_Cd + 20));
-    local_4i = local_8e->f02;
-    if (local_4i < local_Cd->f24) {
-        local_10i = (local_4i << 12) / local_Cd->f24;
-        func_00662E1F(0, 0, 0);
-        func_0066BCF7((S_0066BCF7_8 *)local_Cd, 0x1000 - local_10i, D_00A76A28);
+    tunnel = (KnightsTunnel *)taskNow->level;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)tunnel + 4), (PsxMatrix *)((int)knightsTunnelWork + 12));
+    PsxScaleMatrix((PsxMatrix *)((int)knightsTunnelWork + 12), (ScaleWork *)((int)tunnel + 20));
+    time = taskNow->frame;
+    if (time < tunnel->fadeInFrames) {
+        share = (time << 12) / tunnel->fadeInFrames;
+        PsxSetFarColour(0, 0, 0);
+        PsxDpqColour((ColourBytes *)tunnel, 0x1000 - share, knightsTunnelWork);
     } else {
-        local_4i -= local_Cd->f24;
-        if (local_4i < local_Cd->f26) {
-            *(ColorWord *)D_00A76A28 = *(ColorWord *)local_Cd;
+        time -= tunnel->fadeInFrames;
+        if (time < tunnel->holdFrames) {
+            *(ColorWord *)knightsTunnelWork = *(ColorWord *)tunnel;
         } else {
-            local_4i -= local_Cd->f26;
-            if (local_4i < local_Cd->f28) {
-                local_10i = (local_4i << 12) / local_Cd->f28;
-                func_00662E1F(0, 0, 0);
-                func_0066BCF7((S_0066BCF7_8 *)local_Cd, local_10i, D_00A76A28);
+            time -= tunnel->holdFrames;
+            if (time < tunnel->fadeOutFrames) {
+                share = (time << 12) / tunnel->fadeOutFrames;
+                PsxSetFarColour(0, 0, 0);
+                PsxDpqColour((ColourBytes *)tunnel, share, knightsTunnelWork);
             } else {
-                local_8e->f00 = 0xffff;
+                taskNow->state = 0xffff;
                 return;
             }
         }
     }
-    D_00A76A28->f1E = 0;
-    D_00A76A28->f22 = 0;
-    D_00A76A28->f26 = 256;
-    func_00662E1F(D_00A76A28->f00, D_00A76A28->f01, D_00A76A28->f02);
-    func_006615B1((int *)((int)D_00A76A28 + 44), (int *)((int)D_00A76A28 + 48));
-    func_00661436(160, 46);
-    func_00481006((S_005D2B8F_C *)((int)D_00A76A28 + 12), local_8e->f02 * local_Cd->f2A + local_Cd->f32, local_Cd->f2C, local_Cd->f2E, local_Cd->f30);
-    func_00661436(D_00A76A28->f2C, D_00A76A28->f30);
-    if (!D_00DB2454) {
-        local_Cd->f04 += local_Cd->f0C;
-        local_Cd->f06 += local_Cd->f0E;
-        local_Cd->f08 += local_Cd->f10;
-        local_8e->f02++;
+    knightsTunnelWork->matrixX = 0;
+    knightsTunnelWork->matrixY = 0;
+    knightsTunnelWork->matrixZ = 256;
+    PsxSetFarColour(knightsTunnelWork->red, knightsTunnelWork->green, knightsTunnelWork->blue);
+    PsxReadGeomOffset((int *)((int)knightsTunnelWork + 44), (int *)((int)knightsTunnelWork + 48));
+    PsxSetGeomOffset(160, 46);
+    DrawKnightsTunnel((PsxMatrix *)((int)knightsTunnelWork + 12), taskNow->frame * tunnel->speed + tunnel->startShift, tunnel->startDepth, tunnel->pieceCount, tunnel->kind);
+    PsxSetGeomOffset(knightsTunnelWork->savedCentreX, knightsTunnelWork->savedCentreY);
+    if (!battlePaused) {
+        tunnel->turnX += tunnel->turnStepX;
+        tunnel->turnY += tunnel->turnStepY;
+        tunnel->turnZ += tunnel->turnStepZ;
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x00481006 ff7 func_00481006 */
-void func_00481006(S_005D2B8F_C *arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Draws the pieces of a tunnel one behind the other.
+ * HOW: The shift is taken within two lengths of a piece, 4924. In its second half and for every
+ *      other piece the texture is upside down, so that the pieces fit together. All are drawn
+ *      with the same matrix; a shift of 2462 for each piece is handed to the drawing routine,
+ *      where nothing reads it. The distance of the picture is 256 while it draws. Which packet
+ *      memory is used depends on the kind and on how many pieces were drawn in this frame. The
+ *      shift of the texture is set to 0 before each piece, whatever it was.
+ * Entry: the matrix of the tunnel, how far it has moved, where the first piece begins, how many
+ *        pieces there are, and the kind: 0, 1 or another number.
+ * Exit: nothing; the pieces are drawn. */
+/* @implements 0x00481006 ff7 DrawKnightsTunnel */
+void DrawKnightsTunnel(PsxMatrix *tunnelMatrix, int travel, int startDepth, int pieceCount, int kind)
 {
-    int local_38g;
-    int local_34g[9];
-    int local_10e;
-    S_00481006_mC *local_Cg;
-    int local_8g;
-    S_005D1B14_8 *local_4i;
+    int pieceShift;
+    int theDrawMatrix[9];
+    int i;
+    KnightsTunnelSecondRequest *secondRequest;
+    int theSavedDistance;
+    ModelDrawRequest *request;
 
-    switch (arg4) {
+    switch (kind) {
     case 0:
-        local_4i = (S_005D1B14_8 *)D_007EBC90;
-        local_Cg = (S_00481006_mC *)D_007EBC48;
+        request = (ModelDrawRequest *)knightsTunnelRequest0;
+        secondRequest = (KnightsTunnelSecondRequest *)knightsTunnelSecondRequest0;
         break;
     case 1:
-        local_4i = (S_005D1B14_8 *)D_007EBCA0;
-        local_Cg = (S_00481006_mC *)D_007EBC60;
+        request = (ModelDrawRequest *)knightsTunnelRequest1;
+        secondRequest = (KnightsTunnelSecondRequest *)knightsTunnelSecondRequest1;
         break;
     default:
-        local_4i = (S_005D1B14_8 *)D_007EBCB0;
-        local_Cg = (S_00481006_mC *)D_007EBC78;
+        request = (ModelDrawRequest *)knightsTunnelRequest2;
+        secondRequest = (KnightsTunnelSecondRequest *)knightsTunnelSecondRequest2;
     }
-    local_38g = arg1 % 0x133c;
-    if (local_38g < 0x99e) {
-        local_4i->f04 &= ~0x200;
-        local_4i->f08 = local_4i->f08 & 0xff;
-        local_Cg->f04 &= ~0x200;
-        local_Cg->f08 = local_Cg->f08 & 0xff;
+    pieceShift = travel % 0x133c;
+    if (pieceShift < 0x99e) {
+        request->flags &= ~0x200;
+        request->textureScroll = request->textureScroll & 0xff;
+        secondRequest->flags &= ~0x200;
+        secondRequest->textureScroll = secondRequest->textureScroll & 0xff;
     } else {
-        local_38g -= 0x99e;
-        local_4i->f04 |= 0x200;
-        local_4i->f08 = local_4i->f08 & 0xff | 0x200;
-        local_Cg->f04 |= 0x200;
-        local_Cg->f08 = local_Cg->f08 & 0xff | 0x200;
+        pieceShift -= 0x99e;
+        request->flags |= 0x200;
+        request->textureScroll = request->textureScroll & 0xff | 0x200;
+        secondRequest->flags |= 0x200;
+        secondRequest->textureScroll = secondRequest->textureScroll & 0xff | 0x200;
     }
-    D_007EBC3E = 0;
-    D_007EBC3A = D_007EBC3E;
-    D_007EBC42 = local_38g + arg2;
-    D_00A4A274 = 0.0f;
-    local_8g = func_006615D2();
-    func_006614DC(256);
-    func_00661945(arg0, D_007EBC28, (S_00660E0B_8 *)(int)local_34g);
-    func_00663133((S_00663133_8 *)(int)local_34g);
-    func_006631C7((S_00660E0B_8 *)(int)local_34g);
-    for (local_10e = 0; local_10e < arg3; local_10e++) {
-        local_4i->f00 = func_00688905(2, D_00A76A78);
-        func_005D1A8B(0, 0, *(int *)&D_00A4A274);
-        func_005D1AB4(2, 0x3f7fbe77);
-        if (local_4i->f04 & 0x200) {
-            func_005D1AD4(2, 0x3f7b0000);
+    knightsTunnelPieceY = 0;
+    knightsTunnelPieceX = knightsTunnelPieceY;
+    knightsTunnelPieceZ = pieceShift + startDepth;
+    knightsTunnelPieceShift = 0.0f;
+    theSavedDistance = PsxReadGeomScreen();
+    PsxSetGeomScreen(256);
+    PsxCompMatrix(tunnelMatrix, knightsTunnelPieceMatrix, (PsxMatrixNode *)theDrawMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)theDrawMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)theDrawMatrix);
+    for (i = 0; i < pieceCount; i++) {
+        request->model = GetDrawingOfSet(2, knightsDrawings);
+        SetNextModelVector(0, 0, *(int *)&knightsTunnelPieceShift);
+        SetNextModelMode(2, 0x3f7fbe77);
+        if (request->flags & 0x200) {
+            SetNextModelTextureMirror(2, 0x3f7b0000);
         } else {
-            func_005D1AD4(1, 0);
+            SetNextModelTextureMirror(1, 0);
         }
-        local_4i->f08 = 0;
-        if (arg4 < 2) {
-            if (D_00A4A2D8 >= 2) {
-                D_00BEC990 = func_005D1B14(local_4i, D_00BD27D8 + 0x4068, 0, D_00BEC990);
+        request->textureScroll = 0;
+        if (kind < 2) {
+            if (knightsTunnelPieceCount >= 2) {
+                battlePacketPointer = DrawEffectModel(request, battleOrderingTable + 0x4068, 0, battlePacketPointer);
             } else {
-                D_00BEC990 = func_005D1B14(local_4i, D_00BD27D8 + 0x4068, 0, D_00BEC990);
+                battlePacketPointer = DrawEffectModel(request, battleOrderingTable + 0x4068, 0, battlePacketPointer);
             }
-        } else if (D_00A4A2D8 >= 2) {
-            D_00BEC990 = func_005D1B14(local_4i, D_00BD27D8 + 0x4068, 0, D_00BEC990);
+        } else if (knightsTunnelPieceCount >= 2) {
+            battlePacketPointer = DrawEffectModel(request, battleOrderingTable + 0x4068, 0, battlePacketPointer);
         } else {
-            D_00A4A370 = func_005D1B14(local_4i, D_00BD27D8 + 0x4068, 0, D_00A4A370);
+            knightsPacketPointer = DrawEffectModel(request, battleOrderingTable + 0x4068, 0, knightsPacketPointer);
         }
-        local_4i->f04 ^= 0x200;
-        local_4i->f08 ^= 0x200;
-        local_Cg->f04 ^= 0x200;
-        local_Cg->f08 ^= 0x200;
-        D_00A4A274 += 2462.0f;
-        D_00A4A2D8++;
+        request->flags ^= 0x200;
+        request->textureScroll ^= 0x200;
+        secondRequest->flags ^= 0x200;
+        secondRequest->textureScroll ^= 0x200;
+        knightsTunnelPieceShift += 2462.0f;
+        knightsTunnelPieceCount++;
     }
-    func_006614DC(local_8g);
+    PsxSetGeomScreen(theSavedDistance);
 }
 
-/* @draft 0x0048132F ff7 func_0048132F */
-void func_0048132F(void)
+/* WHAT IT DOES: Starts two more tunnels of the flight, which replace the first ones.
+ * HOW: Starts both and ends its own task at once; the first ones fade out meanwhile.
+ * Entry: nothing.
+ * Exit: nothing; the task that called it is ended. */
+/* @implements 0x0048132F ff7 StartKnightsFlight2 */
+void StartKnightsFlight2(void)
 {
-    s16 *local_4i;
+    s16 *taskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00480D3D((int)D_007EBDA0);
-    func_00480D3D((int)D_007EBDD4);
-    *local_4i = 0xffff;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    StartKnightsTunnel((int)knightsTunnel3);
+    StartKnightsTunnel((int)knightsTunnel4);
+    *taskState = 0xffff;
 }
 
-/* @draft 0x0048136B ff7 func_0048136B */
-void func_0048136B(void)
+/* WHAT IT DOES: Starts the next tunnel of the flight and the rays that run to its middle.
+ * HOW: Starts both and ends its own task at once.
+ * Entry: nothing.
+ * Exit: nothing; the task that called it is ended. */
+/* @implements 0x0048136B ff7 StartKnightsFlight3 */
+void StartKnightsFlight3(void)
 {
-    s16 *local_4i;
+    s16 *taskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00480D3D((int)D_007EBE08);
-    func_005BEBC0((int)func_004813A7);
-    *local_4i = 0xffff;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    StartKnightsTunnel((int)knightsTunnel5);
+    StartEffectTask((int)StartKnightsInwardRays);
+    *taskState = 0xffff;
 }
 
-/* @draft 0x004813A7 ff7 func_004813A7 */
-void func_004813A7(void)
+/* WHAT IT DOES: Sends rays of light to the middle of the screen.
+ * HOW: The number a frame grows to four in 30 frames, stays for 56 and goes back to none in 37;
+ *      parts of a ray are kept for the next frame. Each starts at a random angle, 300 to 499
+ *      from the middle.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x004813A7 ff7 StartKnightsInwardRays */
+void StartKnightsInwardRays(void)
 {
-    int local_18;
-    S_004813A7_m14 *local_14g;
-    int local_10e;
-    int local_Cg;
-    S_004813A7_m8 *local_8g;
-    int local_4i;
+    int distanceRandom;
+    MovingEffectTask *ray;
+    int rate;
+    int share;
+    EffectTask *taskNow;
+    int time;
 
-    local_8g = (S_004813A7_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskNow = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_4i = local_8g->f02;
-    if (local_4i < 30) {
-        local_Cg = (local_4i << 12) / 30;
-        local_10e = local_Cg * 0x400 >> 12;
+    time = taskNow->frame;
+    if (time < 30) {
+        share = (time << 12) / 30;
+        rate = share * 0x400 >> 12;
     } else {
-        local_4i -= 30;
-        if (local_4i < 56) {
-            local_Cg = (local_4i << 12) / 56;
-            local_10e = 0x400;
+        time -= 30;
+        if (time < 56) {
+            share = (time << 12) / 56;
+            rate = 0x400;
         } else {
-            local_4i -= 56;
-            if (local_4i < 37) {
-                local_Cg = (local_4i << 12) / 37;
-                local_10e = (local_Cg * -0x400 >> 12) + 0x400;
+            time -= 56;
+            if (time < 37) {
+                share = (time << 12) / 37;
+                rate = (share * -0x400 >> 12) + 0x400;
             } else {
-                local_8g->f00 = 0xffff;
+                taskNow->state = 0xffff;
                 return;
             }
         }
     }
-    D_00A76AF8 += local_10e;
-    while (D_00A76AF8 >= 256) {
-        local_14g = (S_004813A7_m14 *)(func_005BEBC0((int)func_0048152D) * 32 + (int)&D_00BECDC8[0].f00);
+    knightsInwardRayBudget += rate;
+    while (knightsInwardRayBudget >= 256) {
+        ray = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKnightsInwardRay)];
         if (0) {
-            local_18 = 500;
+            distanceRandom = 500;
         } else {
-            local_18 = rand() % 200 + 300;
+            distanceRandom = rand() % 200 + 300;
         }
-        local_14g->f0C = *(u16 *)&local_18;
-        local_14g->f0E = -local_14g->f0C / 10;
-        local_14g->f10 = rand() & 0xfff;
-        D_00A76AF8 -= 256;
+        ray->stepX = *(u16 *)&distanceRandom;
+        ray->stepY = -ray->stepX / 10;
+        ray->stepZ = rand() & 0xfff;
+        knightsInwardRayBudget -= 256;
     }
-    local_8g->f02++;
+    taskNow->frame++;
 }
 
-/* @draft 0x0048152D ff7 func_0048152D */
-void func_0048152D(void)
+/* WHAT IT DOES: Moves one ray of light to the middle of the screen.
+ * HOW: Goes the whole way in ten frames and gets shorter on it. It lies in the view of the
+ *      camera at the depth 512.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0048152D ff7 RunKnightsInwardRay */
+void RunKnightsInwardRay(void)
 {
-    int local_Cb;
-    int local_8;
-    S_0048152D_m4 *local_4i;
+    int rayDistance;
+    int share;
+    MovingEffectTask *thisRay;
 
-    local_4i = (S_0048152D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4A354 & 1)) {
-        D_00A4A354 |= 1;
-        D_00A558C8 = (P_009E5084 *)func_00660AC0(0);
+    thisRay = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(knightsInwardRayWorkReady & 1)) {
+        knightsInwardRayWorkReady |= 1;
+        knightsInwardRayWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_00A558C8->f00 = 0;
-    D_00A558C8->f02 = 0;
-    D_00A558C8->f04 = local_4i->f10;
-    func_00662598(D_00A558C8, (S_005D2B8F_C *)((int)D_00A558C8 + 24));
-    local_8 = (local_4i->f02 << 12) / 10;
-    local_8 = func_00477DDF(local_8, 0x4e0);
-    local_Cb = local_4i->f0C * (0x1000 - local_8) >> 12;
-    D_00A558C8->f2A = 0 - (local_Cb * func_00661FF8(local_4i->f10) >> 12);
-    D_00A558C8->f2E = local_Cb * func_00661FBD(local_4i->f10) >> 12;
-    D_00A558C8->f32 = 512;
-    D_00A558C8->f08 = 32;
-    D_00A558C8->f0C = (0x1000 - local_8) * 256 >> 12;
-    D_00A558C8->f10 = 0;
-    func_00662E50((S_005D2B8F_C *)((int)D_00A558C8 + 24), (P_00A97BB4 *)((int)D_00A558C8 + 8));
-    func_00663133((S_00663133_8 *)((int)D_00A558C8 + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A558C8 + 24));
-    D_007EBCC0 = func_00688905(0, D_00A76A78);
-    func_005D1AB4(2, 0x3f7f3b64);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EBCC0, D_00BD27D8 + 0x4064, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 10) {
-            local_4i->f00 = 0xffff;
+    knightsInwardRayWork->x = 0;
+    knightsInwardRayWork->y = 0;
+    knightsInwardRayWork->z = thisRay->stepZ;
+    PsxRotMatrixYXZ(knightsInwardRayWork, (PsxMatrix *)((int)knightsInwardRayWork + 24));
+    share = (thisRay->frame << 12) / 10;
+    share = EaseKnightsShare(share, 0x4e0);
+    rayDistance = thisRay->stepX * (0x1000 - share) >> 12;
+    knightsInwardRayWork->farMatrixX = 0 - (rayDistance * PsxSin(thisRay->stepZ) >> 12);
+    knightsInwardRayWork->farMatrixY = rayDistance * PsxCos(thisRay->stepZ) >> 12;
+    knightsInwardRayWork->farMatrixZ = 512;
+    knightsInwardRayWork->scaleX = 32;
+    knightsInwardRayWork->scaleY = (0x1000 - share) * 256 >> 12;
+    knightsInwardRayWork->scaleZ = 0;
+    PsxScaleMatrix((PsxMatrix *)((int)knightsInwardRayWork + 24), (ScaleWork *)((int)knightsInwardRayWork + 8));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)knightsInwardRayWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)knightsInwardRayWork + 24));
+    knightsInwardRayModel = GetDrawingOfSet(0, knightsDrawings);
+    SetNextModelMode(2, 0x3f7f3b64);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knightsInwardRayModel, battleOrderingTable + 0x4064, 0, battlePacketPointer);
+    if (!battlePaused) {
+        thisRay->frame++;
+        if (thisRay->frame >= 10) {
+            thisRay->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00481736 ff7 func_00481736 */
-void func_00481736(void)
+/* WHAT IT DOES: Starts the moving background picture of the flight and 37 frames later a tunnel
+ *      in front of it.
+ * HOW: Gives the picture its three lengths: 37 frames to get light, 115 to stay and 108 to get
+ *      dark.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x00481736 ff7 StartKnightsFlight4 */
+void StartKnightsFlight4(void)
 {
-    S_00481736_m8 *local_8a;
-    S_00481736_m4 *local_4i;
+    EffectTask *backdrop;
+    EffectTask *task;
 
-    local_4i = (S_00481736_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_8a = (S_00481736_m8 *)(func_005BEBC0((int)func_004817D7) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = 37;
-            local_8a->f06 = 115;
-            local_8a->f08 = 108;
-        } else if (local_4i->f02 == 37) {
-            func_00480D3D((int)D_007EBE40);
-            local_4i->f00 = 0xffff;
+        if (!task->frame) {
+            backdrop = &effectTasks[StartEffectTask((int)RunKnightsBackdrop)];
+            backdrop->x = 37;
+            backdrop->y = 115;
+            backdrop->z = 108;
+        } else if (task->frame == 37) {
+            StartKnightsTunnel((int)knightsTunnel6);
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004817D7 ff7 func_004817D7 */
-void func_004817D7(void)
+/* WHAT IT DOES: Draws the background picture of the flight, which moves to the right.
+ * HOW: Its brightness goes up, stays and goes down in the three lengths of the task. Three
+ *      copies 256 apart cover the screen while the picture moves by 4 a frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004817D7 ff7 RunKnightsBackdrop */
+void RunKnightsBackdrop(void)
 {
-    int local_Cb;
-    S_004817D7_m8 *local_8;
-    int local_4i;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
 
-    local_8 = (S_004817D7_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = local_8->f02;
-    if (local_4i < local_8->f04) {
-        local_Cb = (local_4i << 12) / local_8->f04;
-        D_007EBCEE = local_Cb * 128 >> 12;
-        D_007EBCED = D_007EBCEE;
-        D_007EBCEC = D_007EBCED;
+    task = &effectTasks[currentEffectTask];
+    phaseFrame = task->frame;
+    if (phaseFrame < task->x) {
+        theShare = (phaseFrame << 12) / task->x;
+        knightsBackdropBlue = theShare * 128 >> 12;
+        knightsBackdropGreen = knightsBackdropBlue;
+        knightsBackdropRed = knightsBackdropGreen;
     } else {
-        local_4i -= local_8->f04;
-        if (local_4i < local_8->f06) {
-            D_007EBCEE = 128;
-            D_007EBCED = D_007EBCEE;
-            D_007EBCEC = D_007EBCED;
+        phaseFrame -= task->x;
+        if (phaseFrame < task->y) {
+            knightsBackdropBlue = 128;
+            knightsBackdropGreen = knightsBackdropBlue;
+            knightsBackdropRed = knightsBackdropGreen;
         } else {
-            local_4i -= local_8->f06;
-            if (local_4i < local_8->f08) {
-                local_Cb = (local_4i << 12) / local_8->f08;
-                D_007EBCEE = (local_Cb * -128 >> 12) + 128;
-                D_007EBCED = D_007EBCEE;
-                D_007EBCEC = D_007EBCED;
+            phaseFrame -= task->y;
+            if (phaseFrame < task->z) {
+                theShare = (phaseFrame << 12) / task->z;
+                knightsBackdropBlue = (theShare * -128 >> 12) + 128;
+                knightsBackdropGreen = knightsBackdropBlue;
+                knightsBackdropRed = knightsBackdropGreen;
             } else {
-                local_8->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    D_007EBCE0 = D_00A76B00 - 256;
-    D_00BEC990 = func_004819BE((S_004819BE_8 *)&D_007EBCE0, (S_0044246C_m50 *)(D_00BD27D8 + 0x406c), (int)D_00BEC990);
-    D_007EBCE0 += 256;
-    D_00BEC990 = func_004819BE((S_004819BE_8 *)&D_007EBCE0, (S_0044246C_m50 *)(D_00BD27D8 + 0x406c), (int)D_00BEC990);
-    D_007EBCE0 += 256;
-    D_00BEC990 = func_004819BE((S_004819BE_8 *)&D_007EBCE0, (S_0044246C_m50 *)(D_00BD27D8 + 0x406c), (int)D_00BEC990);
-    if (!D_00DB2454) {
-        D_00A76B00 = (u8)(D_00A76B00 + 4);
-        local_8->f02++;
+    knightsBackdropSettings = knightsBackdropShift - 256;
+    battlePacketPointer = DrawKnightsBackdropPiece((KnightsBackdropSettings *)&knightsBackdropSettings, (PsxTexturedPacket *)(battleOrderingTable + 0x406c), (int)battlePacketPointer);
+    knightsBackdropSettings += 256;
+    battlePacketPointer = DrawKnightsBackdropPiece((KnightsBackdropSettings *)&knightsBackdropSettings, (PsxTexturedPacket *)(battleOrderingTable + 0x406c), (int)battlePacketPointer);
+    knightsBackdropSettings += 256;
+    battlePacketPointer = DrawKnightsBackdropPiece((KnightsBackdropSettings *)&knightsBackdropSettings, (PsxTexturedPacket *)(battleOrderingTable + 0x406c), (int)battlePacketPointer);
+    if (!battlePaused) {
+        knightsBackdropShift = (u8)(knightsBackdropShift + 4);
+        task->frame++;
     }
 }
 
-/* @draft 0x004819BE ff7 func_004819BE */
-S_0044246C_m50 *func_004819BE(S_004819BE_8 *arg0, S_0044246C_m50 *arg1, int arg2)
+/* WHAT IT DOES: Draws one copy of the background picture.
+ * HOW: Fills in a packet for a sprite and draws it at once, far behind all else. The same
+ *      packet is then drawn again at the height 256 with 76 lines, which covers the lower part
+ *      of the screen.
+ * Entry: the settings of the picture, the place in the depth table, and the packet memory,
+ *        which is not used.
+ * Exit: the second value, the place in the depth table; the callers put it into the packet
+ *        pointer. */
+/* @implements 0x004819BE ff7 DrawKnightsBackdropPiece */
+PsxTexturedPacket *DrawKnightsBackdropPiece(KnightsBackdropSettings *settings, PsxTexturedPacket *depthEntry, int packetMemory)
 {
-    S_004819BE_m4 *local_4i;
+    PsxSpritePacket *packet;
 
-    local_4i = (S_004819BE_m4 *)func_00666D07();
-    local_4i->f00 = 0x4000000;
-    local_4i->f04 = arg0->f0C;
-    local_4i->f08 = arg0->f00;
-    local_4i->f0C = arg0->f04;
-    local_4i->f0D = arg0->f06;
-    local_4i->f0E = arg0->f12;
-    local_4i->f10 = arg0->f08;
-    *(u8 *)((char *)local_4i + 7) |= 2;
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(18, D_00A76A78));
-    func_006669F7(0.999f, 1.0f);
-    func_00669EEE((S_00669EEE_m64 *)local_4i);
-    *(s16 *)((char *)local_4i + 10) = 256;
-    *(s16 *)((char *)local_4i + 18) = 76;
-    *(u8 *)((char *)local_4i + 7) |= 2;
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(18, D_00A76A78));
-    func_006669F7(0.999f, 1.0f);
-    func_00669EEE((S_00669EEE_m64 *)local_4i);
-    return arg1;
+    packet = (PsxSpritePacket *)GetPrimitiveBuffer();
+    packet->tag = 0x4000000;
+    packet->colour = settings->colour;
+    packet->position = settings->position;
+    packet->u = settings->u;
+    packet->v = settings->v;
+    packet->palette = settings->palette;
+    packet->size = settings->size;
+    *(u8 *)((char *)packet + 7) |= 2;
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(18, knightsDrawings));
+    SetPrimitiveDepth(0.999f, 1.0f);
+    DrawPsxPrimitive((PsxPacket *)packet);
+    *(s16 *)((char *)packet + 10) = 256;
+    *(s16 *)((char *)packet + 18) = 76;
+    *(u8 *)((char *)packet + 7) |= 2;
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(18, knightsDrawings));
+    SetPrimitiveDepth(0.999f, 1.0f);
+    DrawPsxPrimitive((PsxPacket *)packet);
+    return depthEntry;
 }
 
-/* @draft 0x00481ACA ff7 func_00481ACA */
-void func_00481ACA(void)
+/* WHAT IT DOES: Starts the light in the middle, a tunnel and the first glowing ball of the
+ *      flight.
+ * HOW: The ball gets its record and its place, 512 in front of the camera; the light is started
+ *      without values.
+ * Entry: nothing.
+ * Exit: nothing; the task that called it is ended. */
+/* @implements 0x00481ACA ff7 StartKnightsFlight5 */
+void StartKnightsFlight5(void)
 {
-    S_00481ACA_mC *local_Cb;
-    int local_8;
-    s16 *local_4i;
+    EffectTask *ball;
+    int light;
+    s16 *thisTaskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8 = func_005BEBC0((int)func_00481DEC) * 32 + (int)&D_00BECDC8[0].f00;
-    func_00480D3D((int)D_007EBEA8);
-    local_Cb = (S_00481ACA_mC *)(func_005BEBC0((int)func_00481B58) * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb->f14 = (int)D_007EBEE0;
-    local_Cb->f04 = 0;
-    local_Cb->f06 = 0xffb6;
-    local_Cb->f08 = 512;
-    *local_4i = 0xffff;
+    thisTaskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    light = StartEffectTask((int)RunKnightsLight) * 32 + (int)&effectTasks[0].state;
+    StartKnightsTunnel((int)knightsTunnel7);
+    ball = &effectTasks[StartEffectTask((int)RunKnightsBall)];
+    ball->valueC = (int)knightsBall1;
+    ball->x = 0;
+    ball->y = 0xffb6;
+    ball->z = 512;
+    *thisTaskState = 0xffff;
 }
 
-/* @draft 0x00481B58 ff7 func_00481B58 */
-void func_00481B58(void)
+/* WHAT IT DOES: Draws a glowing ball in front of the camera, which fades in, stays, fades out
+ *      and turns.
+ * HOW: The record holds the turn, the turn per frame, the three lengths and which of two models
+ *      is drawn. The size is three sixteenths.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00481B58 ff7 RunKnightsBall */
+void RunKnightsBall(void)
 {
-    int local_10i;
-    S_00481B58_mC *local_Cd;
-    S_00481B58_m8 *local_8e;
-    int local_4i;
+    int theShare;
+    PointWork *ball;
+    EffectTask *ballTask;
+    int phaseFrame;
 
-    local_8e = (S_00481B58_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cd = local_8e->f14;
-    if (!(D_00A55814 & 1)) {
-        D_00A55814 |= 1;
-        D_00A558A4 = (P_00A97BB4 *)func_00660AC0(0);
+    ballTask = &effectTasks[currentEffectTask];
+    ball = (PointWork *)ballTask->valueC;
+    if (!(knightsBallWorkReady & 1)) {
+        knightsBallWorkReady |= 1;
+        knightsBallWork = (ScaleWork *)GetScratchpad(0);
     }
-    if (!local_Cd->f16) {
-        D_007EBD08 = func_00688905(12, D_00A76A78);
-        D_00A558CC = (S_005D1B14_8 *)&D_007EBD08;
+    if (!ball->thirdExtra) {
+        knightsBallModelA = GetDrawingOfSet(12, knightsDrawings);
+        knightsBallRequest = (ModelDrawRequest *)&knightsBallModelA;
     } else {
-        D_007EBD18 = func_00688905(14, D_00A76A78);
-        D_00A558CC = (S_005D1B14_8 *)&D_007EBD18;
+        knightsBallModelB = GetDrawingOfSet(14, knightsDrawings);
+        knightsBallRequest = (ModelDrawRequest *)&knightsBallModelB;
     }
-    local_4i = local_8e->f02;
-    if (local_4i < local_Cd->f10) {
-        local_10i = (local_4i << 12) / local_Cd->f10;
-        D_00A558CC->f0A = 0x1000 - local_10i;
+    phaseFrame = ballTask->frame;
+    if (phaseFrame < ball->thirdX) {
+        theShare = (phaseFrame << 12) / ball->thirdX;
+        knightsBallRequest->fade = 0x1000 - theShare;
     } else {
-        local_4i -= local_Cd->f10;
-        if (local_4i < local_Cd->f12) {
-            D_00A558CC->f0A = 0;
+        phaseFrame -= ball->thirdX;
+        if (phaseFrame < ball->thirdY) {
+            knightsBallRequest->fade = 0;
         } else {
-            local_4i -= local_Cd->f12;
-            if (local_4i < local_Cd->f14) {
-                local_10i = (local_4i << 12) / local_Cd->f14;
-                D_00A558CC->f0A = local_10i;
+            phaseFrame -= ball->thirdY;
+            if (phaseFrame < ball->thirdZ) {
+                theShare = (phaseFrame << 12) / ball->thirdZ;
+                knightsBallRequest->fade = theShare;
             } else {
-                local_8e->f00 = 0xffff;
+                ballTask->state = 0xffff;
                 return;
             }
         }
     }
-    func_00662598((P_009E5084 *)local_Cd, (S_005D2B8F_C *)((int)D_00A558A4 + 16));
-    D_00A558A4->f08 = 768;
-    D_00A558A4->f04 = 768;
-    D_00A558A4->f00 = 768;
-    func_00662E50((S_005D2B8F_C *)((int)D_00A558A4 + 16), D_00A558A4);
-    D_00A558A4->f22 = local_8e->f04;
-    D_00A558A4->f26 = local_8e->f06;
-    D_00A558A4->f2A = local_8e->f08;
-    func_00663133((S_00663133_8 *)((int)D_00A558A4 + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A558A4 + 16));
-    func_00662E1F(0, 0, 0);
-    func_005D1AB4(2, 0x3f7fbe77);
-    D_00BEC990 = func_005D1B14(D_00A558CC, D_00BD27D8 + 0x4068, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cd->f00 += local_Cd->f08;
-        local_Cd->f02 += local_Cd->f0A;
-        local_Cd->f04 += local_Cd->f0C;
-        local_8e->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)ball, (PsxMatrix *)((int)knightsBallWork + 16));
+    knightsBallWork->scaleZ = 768;
+    knightsBallWork->scaleY = 768;
+    knightsBallWork->scaleX = 768;
+    PsxScaleMatrix((PsxMatrix *)((int)knightsBallWork + 16), knightsBallWork);
+    knightsBallWork->transX = ballTask->x;
+    knightsBallWork->transY = ballTask->y;
+    knightsBallWork->transZ = ballTask->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)knightsBallWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)knightsBallWork + 16));
+    PsxSetFarColour(0, 0, 0);
+    SetNextModelMode(2, 0x3f7fbe77);
+    battlePacketPointer = DrawEffectModel(knightsBallRequest, battleOrderingTable + 0x4068, 0, battlePacketPointer);
+    if (!battlePaused) {
+        ball->x += ball->secondX;
+        ball->y += ball->secondY;
+        ball->z += ball->secondZ;
+        ballTask->frame++;
     }
 }
 
-/* @draft 0x00481DEC ff7 func_00481DEC */
-void func_00481DEC(void)
+/* WHAT IT DOES: Draws the beating light in the middle of the flight.
+ * HOW: Fades in over 36 frames, stays for 329 and fades out over 30. It grows a little, and
+ *      swells and shrinks every 15 frames, more and more. The model SENKOU turns about three
+ *      axes; a circle of the same size that does not turn is drawn behind it.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00481DEC ff7 RunKnightsLight */
+void RunKnightsLight(void)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    S_00481DEC_mC *local_Cg;
-    int local_8g;
-    int local_4i;
+    int beatSize;
+    int beat;
+    int share;
+    EffectTask *lightTask;
+    int time;
+    int size;
 
-    local_Cg = (S_00481DEC_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A76A18 & 1)) {
-        D_00A76A18 |= 1;
-        D_00A4A26C = (P_009E5084 *)func_00660AC0(0);
+    lightTask = &effectTasks[currentEffectTask];
+    if (!(knightsLightWorkReady & 1)) {
+        knightsLightWorkReady |= 1;
+        knightsLightWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_8g = local_Cg->f02;
-    if (local_8g < 36) {
-        local_10e = (local_8g << 12) / 36;
-        D_007EBD32 = 0x1000 - local_10e;
-        local_4i = 64;
+    time = lightTask->frame;
+    if (time < 36) {
+        share = (time << 12) / 36;
+        knightsLightFade = 0x1000 - share;
+        size = 64;
     } else {
-        local_8g -= 36;
-        if (local_8g < 359) {
-            local_10e = (local_8g << 12) / 359;
-            local_4i = (local_10e * 16 >> 12) + 64;
-            local_14g = (func_00661FF8((local_8g % 15 << 12) / 15) + 0x1000) / 2;
-            local_18 = (local_14g * 0x1800 >> 12) + 0x800;
-            local_4i = local_4i * (((local_18 - 0x1000) * local_10e >> 12) + 0x1000) >> 12;
-            if (local_8g < 329) {
-                D_007EBD32 = 0;
+        time -= 36;
+        if (time < 359) {
+            share = (time << 12) / 359;
+            size = (share * 16 >> 12) + 64;
+            beat = (PsxSin((time % 15 << 12) / 15) + 0x1000) / 2;
+            beatSize = (beat * 0x1800 >> 12) + 0x800;
+            size = size * (((beatSize - 0x1000) * share >> 12) + 0x1000) >> 12;
+            if (time < 329) {
+                knightsLightFade = 0;
             } else {
-                local_10e = (local_8g - 329 << 12) / 30;
-                D_007EBD32 = local_10e;
+                share = (time - 329 << 12) / 30;
+                knightsLightFade = share;
             }
         } else {
-            local_Cg->f00 = 0xffff;
+            lightTask->state = 0xffff;
             return;
         }
     }
-    D_00A4A26C->f00 = local_Cg->f02 * 128;
-    D_00A4A26C->f02 = local_Cg->f02 * 64;
-    D_00A4A26C->f04 = local_Cg->f02 * 32;
-    func_00662598(D_00A4A26C, (S_005D2B8F_C *)((int)D_00A4A26C + 24));
-    D_00A4A26C->f2A = 0;
-    D_00A4A26C->f2E = 0;
-    D_00A4A26C->f32 = 512;
-    D_00A4A26C->f10 = local_4i;
-    D_00A4A26C->f0C = local_4i;
-    D_00A4A26C->f08 = local_4i;
-    func_00662E50((S_005D2B8F_C *)((int)D_00A4A26C + 24), (P_00A97BB4 *)((int)D_00A4A26C + 8));
-    func_00663133((S_00663133_8 *)((int)D_00A4A26C + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A4A26C + 24));
-    func_00662E1F(0, 0, 0);
-    D_007EBD28 = func_00688905(11, D_00A76A78);
-    func_005D1AB4(2, 0x3f7f3b64);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EBD28, D_00BD27D8 + 0x4064, 0, D_00BEC990);
-    D_00A4A26C->f04 = 0;
-    D_00A4A26C->f02 = 0;
-    D_00A4A26C->f00 = 0;
-    func_00662598(D_00A4A26C, (S_005D2B8F_C *)((int)D_00A4A26C + 24));
-    func_00662E50((S_005D2B8F_C *)((int)D_00A4A26C + 24), (P_00A97BB4 *)((int)D_00A4A26C + 8));
-    func_00663133((S_00663133_8 *)((int)D_00A4A26C + 24));
-    D_007EBD28 = func_00688905(1, D_00A76A78);
-    func_005D1AB4(2, 0x3f7eb852);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EBD28, D_00BD27D8 + 0x4060, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cg->f02++;
+    knightsLightWork->x = lightTask->frame * 128;
+    knightsLightWork->y = lightTask->frame * 64;
+    knightsLightWork->z = lightTask->frame * 32;
+    PsxRotMatrixYXZ(knightsLightWork, (PsxMatrix *)((int)knightsLightWork + 24));
+    knightsLightWork->farMatrixX = 0;
+    knightsLightWork->farMatrixY = 0;
+    knightsLightWork->farMatrixZ = 512;
+    knightsLightWork->scaleZ = size;
+    knightsLightWork->scaleY = size;
+    knightsLightWork->scaleX = size;
+    PsxScaleMatrix((PsxMatrix *)((int)knightsLightWork + 24), (ScaleWork *)((int)knightsLightWork + 8));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)knightsLightWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)knightsLightWork + 24));
+    PsxSetFarColour(0, 0, 0);
+    knightsLightModel = GetDrawingOfSet(11, knightsDrawings);
+    SetNextModelMode(2, 0x3f7f3b64);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knightsLightModel, battleOrderingTable + 0x4064, 0, battlePacketPointer);
+    knightsLightWork->z = 0;
+    knightsLightWork->y = 0;
+    knightsLightWork->x = 0;
+    PsxRotMatrixYXZ(knightsLightWork, (PsxMatrix *)((int)knightsLightWork + 24));
+    PsxScaleMatrix((PsxMatrix *)((int)knightsLightWork + 24), (ScaleWork *)((int)knightsLightWork + 8));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)knightsLightWork + 24));
+    knightsLightModel = GetDrawingOfSet(1, knightsDrawings);
+    SetNextModelMode(2, 0x3f7eb852);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knightsLightModel, battleOrderingTable + 0x4060, 0, battlePacketPointer);
+    if (!battlePaused) {
+        lightTask->frame++;
     }
 }
 
-/* @draft 0x00482150 ff7 func_00482150 */
-void func_00482150(void)
+/* WHAT IT DOES: Starts the second glowing ball of the flight.
+ * HOW: Gives it its record and the same place as the first one.
+ * Entry: nothing.
+ * Exit: nothing; the task that called it is ended. */
+/* @implements 0x00482150 ff7 StartKnightsFlight6 */
+void StartKnightsFlight6(void)
 {
-    S_00482150_mC *local_Cb;
-    int unused_8g;
-    s16 *local_4i;
+    EffectTask *ball;
+    int unused;
+    s16 *thisTaskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = (S_00482150_mC *)(func_005BEBC0((int)func_00481B58) * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb->f14 = (int)D_007EBEF8;
-    local_Cb->f04 = 0;
-    local_Cb->f06 = 0xffb6;
-    local_Cb->f08 = 512;
-    *local_4i = 0xffff;
+    thisTaskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    ball = &effectTasks[StartEffectTask((int)RunKnightsBall)];
+    ball->valueC = (int)knightsBall2;
+    ball->x = 0;
+    ball->y = 0xffb6;
+    ball->z = 512;
+    *thisTaskState = 0xffff;
 }
 
-/* @draft 0x004821B5 ff7 func_004821B5 */
-void func_004821B5(void)
+/* WHAT IT DOES: Starts the rays that run from the middle of the screen outwards.
+ * HOW: Starts the task that sends them and ends its own.
+ * Entry: nothing.
+ * Exit: nothing; the task that called it is ended. */
+/* @implements 0x004821B5 ff7 StartKnightsFlight7 */
+void StartKnightsFlight7(void)
 {
-    int local_8a;
-    s16 *local_4i;
+    int theRays;
+    s16 *taskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a = func_005BEBC0((int)func_004821F5) * 32 + (int)&D_00BECDC8[0].f00;
-    *local_4i = 0xffff;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    theRays = StartEffectTask((int)StartKnightsOutwardRays) * 32 + (int)&effectTasks[0].state;
+    *taskState = 0xffff;
 }
 
-/* @draft 0x004821F5 ff7 func_004821F5 */
-void func_004821F5(void)
+/* WHAT IT DOES: Sends rays of light from the middle of the screen outwards.
+ * HOW: The number a frame grows to three in 57 frames, stays for 132 and goes back to none in
+ *      15; parts of a ray are kept for the next frame. Each gets a random angle and ends 300 to
+ *      499 from the middle.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x004821F5 ff7 StartKnightsOutwardRays */
+void StartKnightsOutwardRays(void)
 {
-    int local_18;
-    S_004821F5_m14 *local_14g;
-    int local_10e;
-    int local_Cg;
-    S_004821F5_m8 *local_8g;
-    int local_4i;
+    int distanceRandom;
+    MovingEffectTask *ray;
+    int rate;
+    int share;
+    EffectTask *taskNow;
+    int time;
 
-    local_8g = (S_004821F5_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskNow = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_4i = local_8g->f02;
-    if (local_4i < 57) {
-        local_Cg = (local_4i << 12) / 57;
-        local_10e = local_Cg * 768 >> 12;
+    time = taskNow->frame;
+    if (time < 57) {
+        share = (time << 12) / 57;
+        rate = share * 768 >> 12;
     } else {
-        local_4i -= 57;
-        if (local_4i < 132) {
-            local_10e = 768;
+        time -= 57;
+        if (time < 132) {
+            rate = 768;
         } else {
-            local_4i -= 132;
-            if (local_4i < 15) {
-                local_Cg = (local_4i << 12) / 15;
-                local_10e = (local_Cg * -768 >> 12) + 768;
+            time -= 132;
+            if (time < 15) {
+                share = (time << 12) / 15;
+                rate = (share * -768 >> 12) + 768;
             } else {
-                local_8g->f00 = 0xffff;
+                taskNow->state = 0xffff;
                 return;
             }
         }
     }
-    D_00A76AFC += local_10e;
-    while (D_00A76AFC >= 256) {
-        local_14g = (S_004821F5_m14 *)(func_005BEBC0((int)func_00482354) * 32 + (int)&D_00BECDC8[0].f00);
+    knightsOutwardRayBudget += rate;
+    while (knightsOutwardRayBudget >= 256) {
+        ray = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKnightsOutwardRay)];
         if (0) {
-            local_18 = 500;
+            distanceRandom = 500;
         } else {
-            local_18 = rand() % 200 + 300;
+            distanceRandom = rand() % 200 + 300;
         }
-        local_14g->f0C = *(u16 *)&local_18;
-        local_14g->f10 = rand() & 0xfff;
-        D_00A76AFC -= 256;
+        ray->stepX = *(u16 *)&distanceRandom;
+        ray->stepZ = rand() & 0xfff;
+        knightsOutwardRayBudget -= 256;
     }
-    local_8g->f02++;
+    taskNow->frame++;
 }
 
-/* @draft 0x00482354 ff7 func_00482354 */
-void func_00482354(void)
+/* WHAT IT DOES: Moves one ray of light from the middle of the screen outwards.
+ * HOW: Goes the whole way in ten frames, faster and faster, and gets longer on it. It lies in
+ *      the view of the camera at the depth 512.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00482354 ff7 RunKnightsOutwardRay */
+void RunKnightsOutwardRay(void)
 {
-    int local_Cb;
-    int local_8;
-    S_00482354_m4 *local_4i;
+    int rayDistance;
+    int share;
+    MovingEffectTask *thisRay;
 
-    local_4i = (S_00482354_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A76A4C & 1)) {
-        D_00A76A4C |= 1;
-        D_00A557F8 = (P_009E5084 *)func_00660AC0(0);
+    thisRay = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(knightsOutwardRayWorkReady & 1)) {
+        knightsOutwardRayWorkReady |= 1;
+        knightsOutwardRayWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_00A557F8->f00 = 0;
-    D_00A557F8->f02 = 0;
-    D_00A557F8->f04 = local_4i->f10;
-    func_00662598(D_00A557F8, (S_005D2B8F_C *)((int)D_00A557F8 + 24));
-    local_8 = (local_4i->f02 << 12) / 10;
-    local_8 = func_00477DDF(local_8, -0x4e0);
-    local_Cb = local_4i->f0C * local_8 >> 12;
-    D_00A557F8->f2A = 0 - (local_Cb * func_00661FF8(local_4i->f10) >> 12);
-    D_00A557F8->f2E = local_Cb * func_00661FBD(local_4i->f10) >> 12;
-    D_00A557F8->f32 = 512;
-    D_00A557F8->f08 = 32;
-    D_00A557F8->f0C = local_8 * 256 >> 12;
-    D_00A557F8->f10 = 0;
-    func_00662E50((S_005D2B8F_C *)((int)D_00A557F8 + 24), (P_00A97BB4 *)((int)D_00A557F8 + 8));
-    func_00663133((S_00663133_8 *)((int)D_00A557F8 + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A557F8 + 24));
-    D_007EBCD0 = func_00688905(0, D_00A76A78);
-    func_005D1AB4(2, 0x3f7f3b64);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007EBCD0, D_00BD27D8 + 0x4064, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 10) {
-            local_4i->f00 = 0xffff;
+    knightsOutwardRayWork->x = 0;
+    knightsOutwardRayWork->y = 0;
+    knightsOutwardRayWork->z = thisRay->stepZ;
+    PsxRotMatrixYXZ(knightsOutwardRayWork, (PsxMatrix *)((int)knightsOutwardRayWork + 24));
+    share = (thisRay->frame << 12) / 10;
+    share = EaseKnightsShare(share, -0x4e0);
+    rayDistance = thisRay->stepX * share >> 12;
+    knightsOutwardRayWork->farMatrixX = 0 - (rayDistance * PsxSin(thisRay->stepZ) >> 12);
+    knightsOutwardRayWork->farMatrixY = rayDistance * PsxCos(thisRay->stepZ) >> 12;
+    knightsOutwardRayWork->farMatrixZ = 512;
+    knightsOutwardRayWork->scaleX = 32;
+    knightsOutwardRayWork->scaleY = share * 256 >> 12;
+    knightsOutwardRayWork->scaleZ = 0;
+    PsxScaleMatrix((PsxMatrix *)((int)knightsOutwardRayWork + 24), (ScaleWork *)((int)knightsOutwardRayWork + 8));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)knightsOutwardRayWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)knightsOutwardRayWork + 24));
+    knightsOutwardRayModel = GetDrawingOfSet(0, knightsDrawings);
+    SetNextModelMode(2, 0x3f7f3b64);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&knightsOutwardRayModel, battleOrderingTable + 0x4064, 0, battlePacketPointer);
+    if (!battlePaused) {
+        thisRay->frame++;
+        if (thisRay->frame >= 10) {
+            thisRay->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00482550 ff7 func_00482550 */
-void func_00482550(void)
+/* WHAT IT DOES: Draws the half ball in front of the stage when it is shown again, and lets it
+ *      break.
+ * HOW: The first frame builds the pieces. For 30 frames they stand and get thinner one after
+ *      the other from the bottom up. Then they fly off for 45 frames, with new random turns,
+ *      while a light over the whole view goes from half to none. The packets and the depth
+ *      table are in a memory of its own with two halves that take turns.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00482550 ff7 RunKnightsShell */
+void RunKnightsShell(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_00482550_m8 *local_8e;
-    int local_4i;
+    int myShare;
+    int actor;
+    EffectTask *task;
+    int phaseFrame;
 
-    local_8e = (S_00482550_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A76A58 & 1)) {
-        D_00A76A58 |= 1;
-        D_00A76A50 = (P_009E5084 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(knightsShellWorkReady & 1)) {
+        knightsShellWorkReady |= 1;
+        knightsShellWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_007EBF38 = D_0099C3FC;
-    D_007EBF24[0].f04 = D_007EBF38;
-    D_007EBF3A = D_0099C400;
-    D_007EBF24[0].f06 = D_007EBF3A;
-    D_007EBF3C = D_0099C40C;
-    D_007EBF24[0].f08 = D_007EBF3C;
-    D_007EBF3E = D_0099C418;
-    D_007EBF24[0].f0A = D_007EBF3E;
-    if (!local_8e->f02) {
-        func_00482C65((int *)D_007E9998);
+    knightsViewLightX = battleViewX;
+    knightsViewLightColours[0].x = knightsViewLightX;
+    knightsViewLightY = battleViewY;
+    knightsViewLightColours[0].y = knightsViewLightY;
+    knightsViewLightWidth = battleViewWidth;
+    knightsViewLightColours[0].width = knightsViewLightWidth;
+    knightsViewLightHeight = battleViewHeight;
+    knightsViewLightColours[0].height = knightsViewLightHeight;
+    if (!task->frame) {
+        BuildKnightsShell((int *)knightsShellModel);
     }
-    for (local_Cd = 0; local_Cd < 10; local_Cd++) {
-        if (D_00A558AC & 1 << local_Cd && (D_00BD2828[local_Cd].f25 & 0x80 && !(D_00A558B8[local_Cd] & 0x46))) {
-            D_00BEC990 = func_00482C5D(local_Cd, D_00A557FC + (D_00A76B04 << 14), 12, D_00BEC990);
+    for (actor = 0; actor < 10; actor++) {
+        if (knightsShownMask & 1 << actor && (battleActorStates[actor].displayFlags & 0x80 && !(knightsSavedFlags[actor] & 0x46))) {
+            battlePacketPointer = KnightsShellTargetHook(actor, knightsShellDepthTables + (knightsShellHalf << 14), 12, battlePacketPointer);
         }
     }
-    D_00A76A50->f00 = 0;
-    D_00A76A50->f02 = 0x400;
-    D_00A76A50->f04 = 0;
-    func_00662598(D_00A76A50, (S_005D2B8F_C *)((int)D_00A76A50 + 24));
-    D_00A76A50->f32 = 0;
-    D_00A76A50->f2A = 0;
-    D_00A76A50->f2E = -0x7d0;
-    func_00661945((S_005D2B8F_C *)D_00A557D8, (char *)((int)D_00A76A50 + 24), (S_00660E0B_8 *)((int)D_00A76A50 + 24));
-    local_4i = local_8e->f02;
-    if (local_4i < 30) {
-        func_00482FD6((S_005D2B8F_C *)((int)D_00A76A50 + 24), local_8e->f02);
-        D_007EBF24[D_00A76B04].f00 = 0x62808080;
+    knightsShellWork->x = 0;
+    knightsShellWork->y = 0x400;
+    knightsShellWork->z = 0;
+    PsxRotMatrixYXZ(knightsShellWork, (PsxMatrix *)((int)knightsShellWork + 24));
+    knightsShellWork->farMatrixZ = 0;
+    knightsShellWork->farMatrixX = 0;
+    knightsShellWork->farMatrixY = -0x7d0;
+    PsxCompMatrix((PsxMatrix *)knightsViewMatrix, (char *)((int)knightsShellWork + 24), (PsxMatrixNode *)((int)knightsShellWork + 24));
+    phaseFrame = task->frame;
+    if (phaseFrame < 30) {
+        ThinKnightsShell((PsxMatrix *)((int)knightsShellWork + 24), task->frame);
+        knightsViewLightColours[knightsShellHalf].colour = 0x62808080;
     } else {
-        local_4i -= 30;
-        if (local_4i < 45) {
-            if (!local_4i) {
-                for (local_Cd = 0; local_Cd < 273; local_Cd++) {
-                    D_00A4A304[local_Cd].f20 = rand() % 512 - 256;
-                    D_00A4A304[local_Cd].f22 = rand() % 512 - 256;
-                    D_00A4A304[local_Cd].f24 = rand() % 512 - 256;
+        phaseFrame -= 30;
+        if (phaseFrame < 45) {
+            if (!phaseFrame) {
+                for (actor = 0; actor < 273; actor++) {
+                    knightsShellPieces[actor].turnStepX = rand() % 512 - 256;
+                    knightsShellPieces[actor].turnStepY = rand() % 512 - 256;
+                    knightsShellPieces[actor].turnStepZ = rand() % 512 - 256;
                 }
             }
-            local_10i = (local_4i << 12) / 45;
-            func_00483173((S_005D2B8F_C *)((int)D_00A76A50 + 24), local_4i, 0x1000);
-            *(u8 *)((char *)D_007EBF24 + D_00A76B04 * 16 + 2) = (0x1000 - local_10i) * 128 >> 12;
-            *(u8 *)((char *)D_007EBF24 + D_00A76B04 * 16 + 1) = *(u8 *)((char *)D_007EBF24 + D_00A76B04 * 16 + 2);
-            *(u8 *)((char *)D_007EBF24 + D_00A76B04 * 16) = *(u8 *)((char *)D_007EBF24 + D_00A76B04 * 16 + 1);
-            if (local_4i == 44) {
-                local_8e->f00 = 0xffff;
+            myShare = (phaseFrame << 12) / 45;
+            ScatterKnightsShell((PsxMatrix *)((int)knightsShellWork + 24), phaseFrame, 0x1000);
+            *(u8 *)((char *)knightsViewLightColours + knightsShellHalf * 16 + 2) = (0x1000 - myShare) * 128 >> 12;
+            *(u8 *)((char *)knightsViewLightColours + knightsShellHalf * 16 + 1) = *(u8 *)((char *)knightsViewLightColours + knightsShellHalf * 16 + 2);
+            *(u8 *)((char *)knightsViewLightColours + knightsShellHalf * 16) = *(u8 *)((char *)knightsViewLightColours + knightsShellHalf * 16 + 1);
+            if (phaseFrame == 44) {
+                task->state = 0xffff;
             }
         }
     }
-    D_007EBF10 = (int)D_007E9998;
-    D_00BEC990 = func_0048293E(&D_007EBF10, D_00A557FC + (D_00A76B04 << 14) + 0x3ff8, 0, (int)D_00BEC990, D_00A55810, D_00A4A158);
-    func_00669EEE((S_00669EEE_m64 *)(D_00A76B04 * 16 + (int)D_007EBF20));
-    D_00A76B04 ^= 1;
-    if (!D_00DB2454) {
-        local_8e->f02++;
+    knightsShellRequest = (int)knightsShellModel;
+    battlePacketPointer = (PsxTexturedPacket *)DrawKnightsShellPieces(&knightsShellRequest, knightsShellDepthTables + (knightsShellHalf << 14) + 0x3ff8, 0, (int)battlePacketPointer, knightsShellMatrices, knightsShellColours);
+    DrawPsxPrimitive((PsxPacket *)(knightsShellHalf * 16 + (int)knightsViewLights));
+    knightsShellHalf ^= 1;
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0048293E ff7 func_0048293E */
-S_0044246C_m50 *func_0048293E(int *arg0, int arg1, int arg2, int arg3, S_00663133_8 *arg4, int *arg5)
+/* WHAT IT DOES: Draws the triangles of the broken half ball, each with a matrix and a colour of
+ *      its own.
+ * HOW: The corners are taken from the middle of the triangle, so that it turns about itself.
+ *      Triangles that lie outside or show their back are left out. The numbers of the corners
+ *      of the next triangle are read before the present one is drawn.
+ * Entry: the request with the model, the place in the depth table, a value and the packet
+ *        memory, which are not used, the matrices and the colours.
+ * Exit: the packet that was filled last. */
+/* @implements 0x0048293E ff7 DrawKnightsShellPieces */
+PsxTexturedQuad *DrawKnightsShellPieces(int *request, int depthEntry, int depthShift, int packetMemory, PsxTurnMatrix *pieceMatrix, int *pieceColour)
 {
-    int local_38j[2];
-    int local_30;
-    S_0048293E_m2C *local_2Cl;
-    int local_28f;
-    int local_24d;
-    int local_20e;
-    S_0048293E_m1C *local_1Ce;
-    int local_18c;
-    int unused_14k;
-    S_00441CD3_m80 *local_10n;
-    S_0048293E_mC *local_Cj;
-    int unused_8k;
-    S_0048293E_m4 *local_4i;
+    int theDepth[2];
+    int i;
+    KnightsShellDrawnFace *thisFace;
+    int ownProjectionFlags;
+    int facing;
+    int count;
+    PsxShortVector *thisCorner2;
+    int modelData;
+    int thisUnused;
+    PsxTexturedQuad *theTriangle;
+    PsxShortVector *corner1Used;
+    int unused;
+    PsxShortVector *corner0;
 
-    if (!(D_00A4A308 & 1)) {
-        D_00A4A308 |= 1;
-        D_00A4A2DC = (P_00A9D7E0 *)func_00660AC0(192);
+    if (!(knightsShellDrawWorkReady & 1)) {
+        knightsShellDrawWorkReady |= 1;
+        knightsShellDrawWork = GetScratchpad(192);
     }
-    local_18c = *arg0 + 4;
-    local_2Cl = (S_0048293E_m2C *)(local_18c + *(int *)*arg0);
-    local_10n = func_00666D07();
-    local_20e = local_2Cl->f00;
-    *(int *)&local_2Cl += 4;
-    local_4i = (S_0048293E_m4 *)(local_18c + local_2Cl->f00);
-    local_Cj = (S_0048293E_mC *)(local_18c + local_2Cl->f02);
-    local_1Ce = (S_0048293E_m1C *)(local_18c + local_2Cl->f04);
-    for (local_30 = 0; local_30 < local_20e; local_30++) {
-        D_00A4A2DC->f20 = (local_4i->f00 + local_Cj->f00 + local_1Ce->f00) / 3;
-        D_00A4A2DC->f22 = (local_4i->f02 + local_Cj->f02 + local_1Ce->f02) / 3;
-        D_00A4A2DC->f24 = (local_4i->f04 + local_Cj->f04 + local_1Ce->f04) / 3;
-        D_00A4A2DC->f00 = local_4i->f00 - D_00A4A2DC->f20;
-        D_00A4A2DC->f02 = local_4i->f02 - D_00A4A2DC->f22;
-        D_00A4A2DC->f04 = local_4i->f04 - D_00A4A2DC->f24;
-        D_00A4A2DC->f08 = local_Cj->f00 - D_00A4A2DC->f20;
-        D_00A4A2DC->f0A = local_Cj->f02 - D_00A4A2DC->f22;
-        D_00A4A2DC->f0C = local_Cj->f04 - D_00A4A2DC->f24;
-        D_00A4A2DC->f10 = local_1Ce->f00 - D_00A4A2DC->f20;
-        D_00A4A2DC->f12 = local_1Ce->f02 - D_00A4A2DC->f22;
-        D_00A4A2DC->f14 = local_1Ce->f04 - D_00A4A2DC->f24;
-        func_00663133(arg4);
-        func_006631C7((S_00660E0B_8 *)arg4);
-        *(int *)&arg4 += 30;
-        func_00666D40();
-        func_0066749B(D_00A4A2DC, (P_00A488B4 *)((int)D_00A4A2DC + 8), (P_00A488B4 *)((int)D_00A4A2DC + 16));
-        func_006674CD();
-        local_4i = (S_0048293E_m4 *)(local_18c + local_2Cl->f10);
-        local_Cj = (S_0048293E_mC *)(local_18c + local_2Cl->f12);
-        local_1Ce = (S_0048293E_m1C *)(local_18c + local_2Cl->f14);
-        func_0066750E((int *)(int)&local_28f);
-        if (!(local_28f & 0x60000)) {
-            func_00667540((int *)(int)&local_24d);
-            if (local_24d > 0) {
-                local_10n->f00 = 0x4000000;
-                func_0066752E((int *)(int)local_38j);
-                local_10n->f04 = *arg5;
-                func_00669EEE((S_00669EEE_m64 *)local_10n);
+    modelData = *request + 4;
+    thisFace = (KnightsShellDrawnFace *)(modelData + *(int *)*request);
+    theTriangle = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    count = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    corner0 = (PsxShortVector *)(modelData + thisFace->corner0);
+    corner1Used = (PsxShortVector *)(modelData + thisFace->corner1);
+    thisCorner2 = (PsxShortVector *)(modelData + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        knightsShellDrawWork->centerX = (corner0->x + corner1Used->x + thisCorner2->x) / 3;
+        knightsShellDrawWork->centerY = (corner0->y + corner1Used->y + thisCorner2->y) / 3;
+        knightsShellDrawWork->centerZ = (corner0->z + corner1Used->z + thisCorner2->z) / 3;
+        knightsShellDrawWork->corner0X = corner0->x - knightsShellDrawWork->centerX;
+        knightsShellDrawWork->corner0Y = corner0->y - knightsShellDrawWork->centerY;
+        knightsShellDrawWork->corner0Z = corner0->z - knightsShellDrawWork->centerZ;
+        knightsShellDrawWork->corner1X = corner1Used->x - knightsShellDrawWork->centerX;
+        knightsShellDrawWork->corner1Y = corner1Used->y - knightsShellDrawWork->centerY;
+        knightsShellDrawWork->corner1Z = corner1Used->z - knightsShellDrawWork->centerZ;
+        knightsShellDrawWork->corner2X = thisCorner2->x - knightsShellDrawWork->centerX;
+        knightsShellDrawWork->corner2Y = thisCorner2->y - knightsShellDrawWork->centerY;
+        knightsShellDrawWork->corner2Z = thisCorner2->z - knightsShellDrawWork->centerZ;
+        PsxSetRotMatrix(pieceMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)pieceMatrix);
+        *(int *)&pieceMatrix += 30;
+        UpdateGteMatrices();
+        GteLoadVertices(knightsShellDrawWork, (TracedPoint *)((int)knightsShellDrawWork + 8), (TracedPoint *)((int)knightsShellDrawWork + 16));
+        GteTransformTriangle();
+        corner0 = (PsxShortVector *)(modelData + thisFace->nextCorner0);
+        corner1Used = (PsxShortVector *)(modelData + thisFace->nextCorner1);
+        thisCorner2 = (PsxShortVector *)(modelData + thisFace->nextCorner2);
+        GteStoreFlag(&ownProjectionFlags);
+        if (!(ownProjectionFlags & 0x60000)) {
+            GteStoreFacing(&facing);
+            if (facing > 0) {
+                theTriangle->tag = 0x4000000;
+                GteStoreAverageDepth(theDepth);
+                theTriangle->colour = *pieceColour;
+                DrawPsxPrimitive((PsxPacket *)theTriangle);
             }
         }
-        arg5++;
-        *(int *)&local_2Cl += 16;
+        pieceColour++;
+        *(int *)&thisFace += 16;
     }
-    return (S_0044246C_m50 *)local_10n;
+    return theTriangle;
 }
 
-/* @draft 0x00482C5D ff7 func_00482C5D */
-S_0044246C_m50 *func_00482C5D(int arg0, int arg1, int arg2, S_0044246C_m50 *arg3)
+/* WHAT IT DOES: Does nothing; it is called for each target that is shown while the half ball is
+ *      there.
+ * HOW: Hands the packet pointer back as it came. The other values are not used.
+ * Entry: the actor, the place in the depth table, a shift and the packet pointer.
+ * Exit: the packet pointer. */
+/* @implements 0x00482C5D ff7 KnightsShellTargetHook */
+PsxTexturedPacket *KnightsShellTargetHook(int actor, int depthEntry, int depthShift, PsxTexturedPacket *packets)
 {
-    return arg3;
+    return packets;
 }
 
-/* @draft 0x00482C65 ff7 func_00482C65 */
-void func_00482C65(int *arg0)
+/* WHAT IT DOES: Prepares the pieces of the half ball that breaks.
+ * HOW: Shares the memory out: the pieces, then their matrices, their colours and the depth
+ *      tables. For each triangle it works out the middle, a speed of 1000 to 1499 away from its
+ *      face, when it begins to move by its height, a random turn and how fast it gets thinner.
+ *      All start white.
+ * Entry: the model, or 0 to share out the memory only.
+ * Exit: nothing; the pieces are ready. */
+/* @implements 0x00482C65 ff7 BuildKnightsShell */
+void BuildKnightsShell(int *model)
 {
-    int local_64i;
-    int local_60j;
-    S_00482C65_m5C *local_5Cm;
-    int unused_58c;
-    int local_54h;
-    S_00482C65_m50 *local_50h;
-    int local_4Ch;
-    int local_48f;
-    int local_44f;
-    int local_40;
-    int local_3Ch;
-    int unused_38n;
-    int local_34b;
-    int local_30c;
-    int local_2Cf;
-    int unused_28k;
-    int local_24a;
-    int local_20a;
-    int local_1Ca;
-    int unused_18i[2];
-    S_00482C65_m10 *local_10o;
-    int local_Ck;
-    S_00482C65_m8 *local_8i;
-    S_00482C65_m4 *local_4i;
+    int theThinRandom;
+    int randomSpeed;
+    KnightsShellPiece *myPiece;
+    int curUnused;
+    int faceIndex;
+    KnightsShellFace *triangle;
+    int curSpeed;
+    int theFaceCount;
+    int normalXUsed;
+    int normalYHere;
+    int normalZ;
+    int theUnused;
+    int sideBX;
+    int secondSideYUsed;
+    int sideBZ;
+    int unused;
+    int myFirstSideX;
+    int sideAY;
+    int theFirstSideZ;
+    int unusedUsed[2];
+    PsxShortVector *corner2;
+    int model_data_kept;
+    PsxShortVector *secondCorner;
+    PsxShortVector *corner0;
 
-    D_00A4A304 = (S_00482C65_m5C *)D_00A678D8;
-    D_00A55810 = (S_00663133_8 *)((int)D_00A4A304 + 0x2aa8);
-    D_00A4A158 = (int *)((int)D_00A55810 + 0x1ffe);
-    D_00A557FC = (int)D_00A4A158 + 0x444;
-    if (arg0) {
-        local_Ck = (int)arg0 + 4;
-        local_50h = (S_00482C65_m50 *)(local_Ck + *arg0);
+    knightsShellPieces = (KnightsShellPiece *)knightsShellMemory;
+    knightsShellMatrices = (PsxTurnMatrix *)((int)knightsShellPieces + 0x2aa8);
+    knightsShellColours = (int *)((int)knightsShellMatrices + 0x1ffe);
+    knightsShellDepthTables = (int)knightsShellColours + 0x444;
+    if (model) {
+        model_data_kept = (int)model + 4;
+        triangle = (KnightsShellFace *)(model_data_kept + *model);
     }
-    local_5Cm = D_00A4A304;
-    if (arg0) {
-        local_48f = local_50h->f00;
-        *(int *)&local_50h += 4;
-        for (local_54h = 0; local_54h < local_48f; local_54h++) {
-            local_4i = (S_00482C65_m4 *)(local_Ck + local_50h->f00);
-            local_8i = (S_00482C65_m8 *)(local_Ck + local_50h->f02);
-            local_10o = (S_00482C65_m10 *)(local_Ck + local_50h->f04);
-            local_5Cm->f08 = (local_4i->f00 + local_8i->f00 + local_10o->f00) / 3;
-            local_5Cm->f0A = (local_4i->f02 + local_8i->f02 + local_10o->f02) / 3;
-            local_5Cm->f0C = (local_4i->f04 + local_8i->f04 + local_10o->f04) / 3;
-            local_24a = local_4i->f00 - local_8i->f00;
-            local_20a = local_4i->f02 - local_8i->f02;
-            local_1Ca = local_4i->f04 - local_8i->f04;
-            local_34b = local_8i->f00 - local_10o->f00;
-            local_30c = local_8i->f02 - local_10o->f02;
-            local_2Cf = local_8i->f04 - local_10o->f04;
-            func_006635F2((P_00A21A58 *)(int)&local_24a, (P_00A21A58 *)(int)&local_34b, (S_00660C64_8 *)(int)&local_44f);
-            while (local_44f < -0x4000 || (local_44f > 0x4000 || (local_40 < -0x4000 || (local_40 > 0x4000 || (local_3Ch < -0x4000 || local_3Ch > 0x4000))))) {
-                local_44f >>= 1;
-                local_40 >>= 1;
-                local_3Ch >>= 1;
+    myPiece = knightsShellPieces;
+    if (model) {
+        theFaceCount = triangle->corner0;
+        *(int *)&triangle += 4;
+        for (faceIndex = 0; faceIndex < theFaceCount; faceIndex++) {
+            corner0 = (PsxShortVector *)(model_data_kept + triangle->corner0);
+            secondCorner = (PsxShortVector *)(model_data_kept + triangle->corner1);
+            corner2 = (PsxShortVector *)(model_data_kept + triangle->corner2);
+            myPiece->x = (corner0->x + secondCorner->x + corner2->x) / 3;
+            myPiece->y = (corner0->y + secondCorner->y + corner2->y) / 3;
+            myPiece->z = (corner0->z + secondCorner->z + corner2->z) / 3;
+            myFirstSideX = corner0->x - secondCorner->x;
+            sideAY = corner0->y - secondCorner->y;
+            theFirstSideZ = corner0->z - secondCorner->z;
+            sideBX = secondCorner->x - corner2->x;
+            secondSideYUsed = secondCorner->y - corner2->y;
+            sideBZ = secondCorner->z - corner2->z;
+            PsxOuterProduct0((EffectScratchWork *)&myFirstSideX, (EffectScratchWork *)&sideBX, (EffectScratchWork *)&normalXUsed);
+            while (normalXUsed < -0x4000 || (normalXUsed > 0x4000 || (normalYHere < -0x4000 || (normalYHere > 0x4000 || (normalZ < -0x4000 || normalZ > 0x4000))))) {
+                normalXUsed >>= 1;
+                normalYHere >>= 1;
+                normalZ >>= 1;
             }
-            func_00663370((P_00A21A58 *)(int)&local_44f, (P_00A21A58 *)(int)&local_44f);
+            PsxVectorNormal((EffectScratchWork *)&normalXUsed, (EffectScratchWork *)&normalXUsed);
             if (0) {
-                local_60j = 0x5dc;
+                randomSpeed = 0x5dc;
             } else {
-                local_60j = rand() % 500 + 1000;
+                randomSpeed = rand() % 500 + 1000;
             }
-            local_4Ch = local_60j;
-            local_5Cm->f10 = local_44f * local_4Ch >> 12;
-            local_5Cm->f12 = local_40 * local_4Ch >> 12;
-            local_5Cm->f14 = local_3Ch * local_4Ch >> 12;
-            local_5Cm->f00 = 25 - (local_5Cm->f0A + 0x300c) * 25 / 0x6018;
-            local_5Cm->f18 = 0;
-            local_5Cm->f1A = 0;
-            local_5Cm->f1C = 0;
-            local_5Cm->f20 = rand() % 16 - 8;
-            local_5Cm->f22 = rand() % 16 - 8;
-            local_5Cm->f24 = rand() % 16 - 8;
-            local_5Cm->f02 = 0x1000;
+            curSpeed = randomSpeed;
+            myPiece->stepX = normalXUsed * curSpeed >> 12;
+            myPiece->stepY = normalYHere * curSpeed >> 12;
+            myPiece->stepZ = normalZ * curSpeed >> 12;
+            myPiece->startFrame = 25 - (myPiece->y + 0x300c) * 25 / 0x6018;
+            myPiece->turnX = 0;
+            myPiece->turnY = 0;
+            myPiece->turnZ = 0;
+            myPiece->turnStepX = rand() % 16 - 8;
+            myPiece->turnStepY = rand() % 16 - 8;
+            myPiece->turnStepZ = rand() % 16 - 8;
+            myPiece->thickness = 0x1000;
             if (0) {
-                local_64i = 24;
+                theThinRandom = 24;
             } else {
-                local_64i = rand() % 20 + 4;
+                theThinRandom = rand() % 20 + 4;
             }
-            local_5Cm->f04 = *(u16 *)&local_64i;
-            local_5Cm++;
-            local_50h += 2;
-            D_00A4A158[local_54h] = 0x22ffffff;
+            myPiece->thinStep = *(u16 *)&theThinRandom;
+            myPiece++;
+            triangle += 2;
+            knightsShellColours[faceIndex] = 0x22ffffff;
         }
     }
 }
 
-/* @draft 0x00482FD6 ff7 func_00482FD6 */
-void func_00482FD6(S_005D2B8F_C *arg0, int arg1)
+/* WHAT IT DOES: Lets the pieces of the half ball turn a little and get thinner, and works out
+ *      their matrices.
+ * HOW: Each piece moves for five frames, beginning at its own frame. Its size along z goes down
+ *      by its own step.
+ * Entry: the matrix of the half ball and the frame.
+ * Exit: nothing; the matrices are filled in. */
+/* @implements 0x00482FD6 ff7 ThinKnightsShell */
+void ThinKnightsShell(PsxMatrix *shellMatrix, int frame)
 {
-    int unused_14c;
-    S_00663133_8 *local_10d;
-    S_00482C65_m5C *local_Cf;
-    int local_8f;
-    int unused_4m;
+    int unused;
+    PsxTurnMatrix *pieceMatrix;
+    KnightsShellPiece *piece;
+    int pieceIndex;
+    int unusedNow;
 
-    if (!(D_00A4A2CC & 1)) {
-        D_00A4A2CC |= 1;
-        D_00A4A2C4 = (P_00A97BB4 *)func_00660AC0(192);
+    if (!(knightsShellThinWorkReady & 1)) {
+        knightsShellThinWorkReady |= 1;
+        knightsShellThinWork = (ScaleWork *)GetScratchpad(192);
     }
-    local_Cf = D_00A4A304;
-    local_10d = D_00A55810;
-    for (local_8f = 0; local_8f < 273; local_8f++) {
-        if (!D_00DB2454 && (local_Cf->f00 >= arg1 && local_Cf->f00 < arg1 + 5)) {
-            local_Cf->f18 += local_Cf->f20;
-            local_Cf->f1A += local_Cf->f22;
-            local_Cf->f1C += local_Cf->f24;
-            local_Cf->f02 -= local_Cf->f04;
+    piece = knightsShellPieces;
+    pieceMatrix = knightsShellMatrices;
+    for (pieceIndex = 0; pieceIndex < 273; pieceIndex++) {
+        if (!battlePaused && (piece->startFrame >= frame && piece->startFrame < frame + 5)) {
+            piece->turnX += piece->turnStepX;
+            piece->turnY += piece->turnStepY;
+            piece->turnZ += piece->turnStepZ;
+            piece->thickness -= piece->thinStep;
         }
-        func_0066239E((P_00B3F1F0 *)((int)local_Cf + 24), (S_00663133_8 *)((int)D_00A4A2C4 + 16));
-        D_00A4A2C4->f22 = local_Cf->f08;
-        D_00A4A2C4->f26 = local_Cf->f0A;
-        D_00A4A2C4->f2A = local_Cf->f0C;
-        D_00A4A2C4->f04 = 0x1000;
-        D_00A4A2C4->f00 = 0x1000;
-        D_00A4A2C4->f08 = local_Cf->f02;
-        func_00662E50((S_005D2B8F_C *)((int)D_00A4A2C4 + 16), D_00A4A2C4);
-        func_00661945(arg0, (char *)((int)D_00A4A2C4 + 16), (S_00660E0B_8 *)local_10d);
-        local_Cf++;
-        *(int *)&local_10d += 30;
+        PsxRotMatrix((EffectScratchVector *)((int)piece + 24), (PsxTurnMatrix *)((int)knightsShellThinWork + 16));
+        knightsShellThinWork->transX = piece->x;
+        knightsShellThinWork->transY = piece->y;
+        knightsShellThinWork->transZ = piece->z;
+        knightsShellThinWork->scaleY = 0x1000;
+        knightsShellThinWork->scaleX = 0x1000;
+        knightsShellThinWork->scaleZ = piece->thickness;
+        PsxScaleMatrix((PsxMatrix *)((int)knightsShellThinWork + 16), knightsShellThinWork);
+        PsxCompMatrix(shellMatrix, (char *)((int)knightsShellThinWork + 16), (PsxMatrixNode *)pieceMatrix);
+        piece++;
+        *(int *)&pieceMatrix += 30;
     }
 }
 
-/* @draft 0x00483173 ff7 func_00483173 */
-void func_00483173(S_005D2B8F_C *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Lets the pieces of the half ball fly off, and works out their matrices.
+ * HOW: The highest pieces begin first. The speed loses a sixteenth a frame and gains a little
+ *      upwards, the piece turns, and its colour goes to black in 30 frames. The size that got
+ *      smaller before along z is used along x here.
+ * Entry: the matrix of the half ball, the frame of this part and the size.
+ * Exit: nothing; matrices and colours are filled in. */
+/* @implements 0x00483173 ff7 ScatterKnightsShell */
+void ScatterKnightsShell(PsxMatrix *shellMatrix, int frame, int size)
 {
-    int local_18;
-    S_00663133_8 *local_14g;
-    S_00482C65_m5C *local_10e;
-    int local_Cg;
-    int local_8g;
-    int unused_4m;
+    int curPieceFrame;
+    PsxTurnMatrix *curPieceMatrix;
+    KnightsShellPiece *shellPiece;
+    int i;
+    int brightness;
+    int unused;
 
-    if (!(D_00A76A24 & 1)) {
-        D_00A76A24 |= 1;
-        D_00A4A3CC = (P_00A97BB4 *)func_00660AC0(192);
+    if (!(knightsShellScatterWorkReady & 1)) {
+        knightsShellScatterWorkReady |= 1;
+        knightsShellScatterWork = (ScaleWork *)GetScratchpad(192);
     }
-    local_10e = D_00A4A304;
-    local_14g = D_00A55810;
-    for (local_Cg = 0; local_Cg < 273; local_Cg++) {
-        if (!D_00DB2454 && 25 - local_10e->f00 < arg1) {
-            local_10e->f08 += local_10e->f10;
-            local_10e->f0A += local_10e->f12;
-            local_10e->f0C += local_10e->f14;
-            local_10e->f10 = local_10e->f10 * 0xf00 >> 12;
-            local_10e->f12 = (local_10e->f12 * 0xf00 >> 12) - 10;
-            local_10e->f14 = local_10e->f14 * 0xf00 >> 12;
-            local_10e->f18 += local_10e->f20;
-            local_10e->f1A += local_10e->f22;
-            local_10e->f1C += local_10e->f24;
-            local_18 = arg1 - (25 - local_10e->f00);
-            if (local_18 < 30) {
-                local_8g = 255 - local_18 * 256 / 30;
-                local_8g = local_8g | 0x22000000 | local_8g * 256 | local_8g << 16;
+    shellPiece = knightsShellPieces;
+    curPieceMatrix = knightsShellMatrices;
+    for (i = 0; i < 273; i++) {
+        if (!battlePaused && 25 - shellPiece->startFrame < frame) {
+            shellPiece->x += shellPiece->stepX;
+            shellPiece->y += shellPiece->stepY;
+            shellPiece->z += shellPiece->stepZ;
+            shellPiece->stepX = shellPiece->stepX * 0xf00 >> 12;
+            shellPiece->stepY = (shellPiece->stepY * 0xf00 >> 12) - 10;
+            shellPiece->stepZ = shellPiece->stepZ * 0xf00 >> 12;
+            shellPiece->turnX += shellPiece->turnStepX;
+            shellPiece->turnY += shellPiece->turnStepY;
+            shellPiece->turnZ += shellPiece->turnStepZ;
+            curPieceFrame = frame - (25 - shellPiece->startFrame);
+            if (curPieceFrame < 30) {
+                brightness = 255 - curPieceFrame * 256 / 30;
+                brightness = brightness | 0x22000000 | brightness * 256 | brightness << 16;
             } else {
-                local_8g = 0x22000000;
+                brightness = 0x22000000;
             }
-            D_00A4A158[local_Cg] = local_8g;
+            knightsShellColours[i] = brightness;
         }
-        func_0066239E((P_00B3F1F0 *)((int)local_10e + 24), (S_00663133_8 *)((int)D_00A4A3CC + 16));
-        D_00A4A3CC->f22 = local_10e->f08;
-        D_00A4A3CC->f26 = local_10e->f0A;
-        D_00A4A3CC->f2A = local_10e->f0C;
-        D_00A4A3CC->f00 = local_10e->f02 * arg2 >> 12;
-        D_00A4A3CC->f04 = arg2;
-        D_00A4A3CC->f08 = arg2;
-        func_00662E50((S_005D2B8F_C *)((int)D_00A4A3CC + 16), D_00A4A3CC);
-        func_00661945(arg0, (char *)((int)D_00A4A3CC + 16), (S_00660E0B_8 *)local_14g);
-        local_10e++;
-        *(int *)&local_14g += 30;
+        PsxRotMatrix((EffectScratchVector *)((int)shellPiece + 24), (PsxTurnMatrix *)((int)knightsShellScatterWork + 16));
+        knightsShellScatterWork->transX = shellPiece->x;
+        knightsShellScatterWork->transY = shellPiece->y;
+        knightsShellScatterWork->transZ = shellPiece->z;
+        knightsShellScatterWork->scaleX = shellPiece->thickness * size >> 12;
+        knightsShellScatterWork->scaleY = size;
+        knightsShellScatterWork->scaleZ = size;
+        PsxScaleMatrix((PsxMatrix *)((int)knightsShellScatterWork + 16), knightsShellScatterWork);
+        PsxCompMatrix(shellMatrix, (char *)((int)knightsShellScatterWork + 16), (PsxMatrixNode *)curPieceMatrix);
+        shellPiece++;
+        *(int *)&curPieceMatrix += 30;
     }
 }
 
-/* @draft 0x004833EC ff7 func_004833EC */
-void func_004833EC(int arg0, s16 arg1, int arg2, int arg3)
+/* WHAT IT DOES: Starts a task that plays a sound of the summon after some frames.
+ * HOW: The last two values are not used.
+ * Entry: the number of frames, the number of the sound and two values.
+ * Exit: nothing; a task is started. */
+/* @implements 0x004833EC ff7 StartKnightsDelayedSound */
+void StartKnightsDelayedSound(int delay, s16 sound, int thirdValue, int fourthValue)
 {
-    S_004833EC_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004833EC_m4 *)(func_005BEBC0((int)func_00483424) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = arg0;
-    local_4i->f04 = arg1;
+    task = &effectTasks[StartEffectTask((int)RunKnightsDelayedSound)];
+    task->state = delay;
+    task->x = sound;
 }
 
-/* @draft 0x00483424 ff7 func_00483424 */
-void func_00483424(void)
+/* WHAT IT DOES: Plays a sound when its frame has come.
+ * HOW: The state of the task holds the frame until then.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the task is ended after the sound. */
+/* @implements 0x00483424 ff7 RunKnightsDelayedSound */
+void RunKnightsDelayedSound(void)
 {
-    S_00483424_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00483424_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 == local_4i->f00) {
-            func_005BFF63(34, 64, local_4i->f04);
-            local_4i->f00 = 0xffff;
+        if (task->frame == task->state) {
+            PlayEffectSound(34, 64, task->x);
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }

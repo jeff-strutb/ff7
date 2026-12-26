@@ -1,661 +1,752 @@
 #include "game.h"
 
-/* @draft 0x00507A60 ff7 func_00507A60 */
-void func_00507A60(void)
+/* WHAT IT DOES: Loads the drawings and the sounds of the summon of the fat chocobo.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      Asks for the 17 drawings of the folder SUMMON/CHOCO2 with keep kind 0: the ring and 16
+ *      pictures of smoke.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; fatChocoboDrawings remembers the set. */
+/* @implements 0x00507A60 ff7 LoadFatChocoboDrawings */
+void LoadFatChocoboDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *drawingFilesRef;
 
-    if (D_0099F688 && !D_00B41000) {
-        local_E4o = 17;
-        local_4i = (S_00428FFC_mC *)D_0088E098;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SUMMON/CHOCO2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B41000, local_18e);
-        func_0073F54D(D_0088E090);
+    if (battleResources && !fatChocoboDrawings) {
+        fileCount = 17;
+        drawingFilesRef = fatChocoboDrawingFiles;
+        drawResources = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("SUMMON/CHOCO2", folderPath);
+        LoadDrawingSet((void *)fileCount, drawingFilesRef, options, (int *)&fatChocoboDrawings, (void *)drawResources);
+        LoadSoundSets(fatChocoboSounds);
     }
 }
 
-/* @draft 0x00507B01 ff7 func_00507B01 */
-int func_00507B01(int arg0, int arg1)
+/* WHAT IT DOES: Starts the summon of the fat chocobo, which may come instead of Choco/Mog.
+ * HOW: Loads the drawings when needed and starts the scene.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x00507B01 ff7 StartFatChocoboSummon */
+int StartFatChocoboSummon(int targetMask, int actor)
 {
-    func_00507A60();
-    func_00507B1D(arg0, arg1);
+    LoadFatChocoboDrawings();
+    StartFatChocoboScene(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x00507B1D ff7 func_00507B1D */
-void func_00507B1D(int arg0, int arg1)
+/* WHAT IT DOES: Puts the scene of the fat chocobo in place and starts its tasks.
+ * HOW: The scene stands at the middle of the targets and is turned round when they have the
+ *      smaller z than the acting actor. The turn is not set back to 0 otherwise, so it stays as
+ *      an earlier cast left it. One of two camera scripts is taken at random. Bit 8 of the
+ *      stage's hide flags is set until the end.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00507B1D ff7 StartFatChocoboScene */
+void StartFatChocoboScene(int targetMask, int actor)
 {
-    int local_8a;
-    s16 local_4i;
+    int targetsCentre;
+    s16 centreZ;
 
-    func_005BFE39(D_00B40FA0 = arg0, (S_005BFE39_C *)(int)&local_8a);
-    if (local_4i < D_00BD2828[arg1].f16A) {
-        D_00B4102A = 0x800;
+    GetTargetsCentre(fatChocoboTargetMask = targetMask, (PointWork *)&targetsCentre);
+    if (centreZ < battleActorStates[actor].z) {
+        fatChocoboSceneTurnY = 0x800;
     }
-    D_00B41022 = local_4i;
-    func_0066239E((P_00B3F1F0 *)D_00B41028, (S_00663133_8 *)D_00B41008);
-    func_005BEBC0((int)func_00508B5D);
+    fatChocoboSceneZ = centreZ;
+    PsxRotMatrix((EffectScratchVector *)fatChocoboSceneTurn, (PsxTurnMatrix *)fatChocoboSceneMatrix);
+    StartEffectTask((int)RunFatChocoboScene);
     if (rand() & 0x100) {
-        func_00507BD4((int)D_0088E1F0, (int)D_00B41008, arg1);
+        StartFatChocoboCamera((int)fatChocoboCameraScriptA, (int)fatChocoboSceneMatrix, actor);
     } else {
-        func_00507BD4((int)D_0088E270, (int)D_00B41008, arg1);
+        StartFatChocoboCamera((int)fatChocoboCameraScriptB, (int)fatChocoboSceneMatrix, actor);
     }
-    D_00BEE214 |= 8;
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x00507BD4 ff7 func_00507BD4 */
-void func_00507BD4(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera of the fat chocobo by a script.
+ * HOW: The number of the acting actor is kept in the texturePage of the task; the script uses
+ *      it where it names actor 0.
+ * Entry: the script, the matrix the places of the script are seen from, and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00507BD4 ff7 StartFatChocoboCamera */
+void StartFatChocoboCamera(int scriptArg, int sceneMatrix, int actor)
 {
-    S_00507BD4_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_00507BD4_m4 *)(func_005BEBC0((int)func_00507C14) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunFatChocoboCamera)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = actor;
 }
 
-/* @draft 0x00507C14 ff7 func_00507C14 */
-void func_00507C14(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of the fat
+ *      chocobo.
+ * HOW: Eye and target each have a record with a command that runs for some frames. While one of
+ *      them has no frames left, words are read from the script; bit 0x40 of a command is for
+ *      the eye. 0 waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance
+ *      to the other point changes evenly, 4 goes there with a steady pull, 5 goes there slower
+ *      and slower by putting a quarter of a sine wave on the way twice, 6 hangs the point on an
+ *      actor and a part of its body, 7 lets go of it, 8 leaves the camera alone for some
+ *      frames; any other word ends the task. Then both points move on by a frame. The places
+ *      are carried through the matrix of the scene; a point that hangs on an actor is only
+ *      turned by it and then added to the actor's place. Without a matrix the places are used
+ *      as they are.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the eye and the target of the camera are set. */
+/* @implements 0x00507C14 ff7 RunFatChocoboCamera */
+void RunFatChocoboCamera(void)
 {
-    s16 local_120o;
-    int unused_11Co[64];
-    S_00507C14_m1C *local_1Cj;
-    P_009E5084 *local_18e;
-    int local_14b;
-    int local_10;
-    S_00507C14_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 word;
+    int curUnusedWords[64];
+    PsxShortVector *otherEnd;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *thisWide;
+    int progress;
 
-    local_Ci = (S_00507C14_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_1Cj = (S_00507C14_m1C *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_1Cj + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00B40FDA = 0;
-            D_00B40F7A = 0;
-            D_00B40FE4 = 0xffff;
-            D_00B40F84 = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)place + 8);
+    thisWide = (EffectScratchWork *)((int)otherEnd + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            fatChocoboCameraEyeFramesLeft = 0;
+            fatChocoboCameraTargetFramesLeft = 0;
+            fatChocoboCameraEyeActor = 0xffff;
+            fatChocoboCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00B40FDA || !D_00B40F7A) {
-            local_120o = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_120o & 0x40) {
-                D_00B40FAC = (P_00B40FAC *)&D_00B40FD8;
-                D_00B40FB0 = (P_00B40FB0 *)&D_00B40F78;
+        while (!fatChocoboCameraEyeFramesLeft || !fatChocoboCameraTargetFramesLeft) {
+            word = *cameraTask->script;
+            cameraTask->script++;
+            if (word & 0x40) {
+                fatChocoboMovingPoint = (FatChocoboCameraPoint *)&fatChocoboCameraEyeCommand;
+                fatChocoboOtherPoint = (FatChocoboCameraPoint *)&fatChocoboCameraTargetCommand;
             } else {
-                D_00B40FAC = (P_00B40FAC *)&D_00B40F78;
-                D_00B40FB0 = (P_00B40FB0 *)&D_00B40FD8;
+                fatChocoboMovingPoint = (FatChocoboCameraPoint *)&fatChocoboCameraTargetCommand;
+                fatChocoboOtherPoint = (FatChocoboCameraPoint *)&fatChocoboCameraEyeCommand;
             }
-            D_00B40FAC->f00 = local_120o & ~0xc0;
-            switch ((u32)D_00B40FAC->f00) {
+            fatChocoboMovingPoint->command = word & ~0xc0;
+            switch ((u32)fatChocoboMovingPoint->command) {
             case 0:
-                D_00B40FAC->f02 = func_00508B23((int *)((int)local_Ci + 12));
+                fatChocoboMovingPoint->framesLeft = ReadFatChocoboCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00B40FAC->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B40FAC->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B40FAC->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                fatChocoboMovingPoint->x = *cameraTask->script;
+                cameraTask->script++;
+                fatChocoboMovingPoint->y = *cameraTask->script;
+                cameraTask->script++;
+                fatChocoboMovingPoint->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00B40FAC->f02 = func_00508B23((int *)((int)local_Ci + 12));
-                D_00B40FAC->f20 = (*local_Ci->f0C - D_00B40FAC->f10) / D_00B40FAC->f02;
-                local_Ci->f0C++;
-                D_00B40FAC->f22 = (*local_Ci->f0C - D_00B40FAC->f12) / D_00B40FAC->f02;
-                local_Ci->f0C++;
-                D_00B40FAC->f24 = (*local_Ci->f0C - D_00B40FAC->f14) / D_00B40FAC->f02;
-                local_Ci->f0C++;
+                fatChocoboMovingPoint->framesLeft = ReadFatChocoboCameraFrames((int *)((int)cameraTask + 12));
+                fatChocoboMovingPoint->stepX = (*cameraTask->script - fatChocoboMovingPoint->x) / fatChocoboMovingPoint->framesLeft;
+                cameraTask->script++;
+                fatChocoboMovingPoint->stepY = (*cameraTask->script - fatChocoboMovingPoint->y) / fatChocoboMovingPoint->framesLeft;
+                cameraTask->script++;
+                fatChocoboMovingPoint->stepZ = (*cameraTask->script - fatChocoboMovingPoint->z) / fatChocoboMovingPoint->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00B40FB0->f10 - D_00B40FAC->f10;
-                local_18e->f02 = D_00B40FB0->f12 - D_00B40FAC->f12;
-                local_18e->f04 = D_00B40FB0->f14 - D_00B40FAC->f14;
-                D_00B40FAC->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00B40FAC + 24) = *(Block8 *)((char *)D_00B40FAC + 16);
-                D_00B40FAC->f02 = func_00508B23((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B40FAC->f20 = (local_18e->f00 - D_00B40FAC->f10) / D_00B40FAC->f02;
-                D_00B40FAC->f22 = (local_18e->f02 - D_00B40FAC->f12) / D_00B40FAC->f02;
-                D_00B40FAC->f24 = (local_18e->f04 - D_00B40FAC->f14) / D_00B40FAC->f02;
-                switch (D_00B40FB0->f00) {
+                place->x = fatChocoboOtherPoint->x - fatChocoboMovingPoint->x;
+                place->y = fatChocoboOtherPoint->y - fatChocoboMovingPoint->y;
+                place->z = fatChocoboOtherPoint->z - fatChocoboMovingPoint->z;
+                fatChocoboMovingPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)fatChocoboMovingPoint + 24) = *(Block8 *)((char *)fatChocoboMovingPoint + 16);
+                fatChocoboMovingPoint->framesLeft = ReadFatChocoboCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script;
+                cameraTask->script++;
+                place->y = *cameraTask->script;
+                cameraTask->script++;
+                place->z = *cameraTask->script;
+                cameraTask->script++;
+                fatChocoboMovingPoint->stepX = (place->x - fatChocoboMovingPoint->x) / fatChocoboMovingPoint->framesLeft;
+                fatChocoboMovingPoint->stepY = (place->y - fatChocoboMovingPoint->y) / fatChocoboMovingPoint->framesLeft;
+                fatChocoboMovingPoint->stepZ = (place->z - fatChocoboMovingPoint->z) / fatChocoboMovingPoint->framesLeft;
+                switch (fatChocoboOtherPoint->command) {
                 case 2:
-                    local_1Cj->f00 = D_00B40FB0->f10 + D_00B40FB0->f20 * D_00B40FB0->f02;
-                    local_1Cj->f02 = D_00B40FB0->f12 + D_00B40FB0->f22 * D_00B40FB0->f02;
-                    local_1Cj->f04 = D_00B40FB0->f14 + D_00B40FB0->f24 * D_00B40FB0->f02;
+                    otherEnd->x = fatChocoboOtherPoint->x + fatChocoboOtherPoint->stepX * fatChocoboOtherPoint->framesLeft;
+                    otherEnd->y = fatChocoboOtherPoint->y + fatChocoboOtherPoint->stepY * fatChocoboOtherPoint->framesLeft;
+                    otherEnd->z = fatChocoboOtherPoint->z + fatChocoboOtherPoint->stepZ * fatChocoboOtherPoint->framesLeft;
                     break;
                 default:
-                    local_1Cj->f00 = D_00B40FB0->f10;
-                    local_1Cj->f02 = D_00B40FB0->f12;
-                    local_1Cj->f04 = D_00B40FB0->f14;
+                    otherEnd->x = fatChocoboOtherPoint->x;
+                    otherEnd->y = fatChocoboOtherPoint->y;
+                    otherEnd->z = fatChocoboOtherPoint->z;
                 }
-                local_18e->f00 -= local_1Cj->f00;
-                local_18e->f02 -= local_1Cj->f02;
-                local_18e->f04 -= local_1Cj->f04;
-                D_00B40FAC->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00B40FAC->f04) / D_00B40FAC->f02;
+                place->x -= otherEnd->x;
+                place->y -= otherEnd->y;
+                place->z -= otherEnd->z;
+                fatChocoboMovingPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - fatChocoboMovingPoint->progress) / fatChocoboMovingPoint->framesLeft;
                 break;
             case 4:
-                D_00B40FAC->f02 = func_00508B23((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00B40FAC->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00B40FAC->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00B40FAC->f14;
-                local_Ci->f0C++;
-                D_00B40FAC->f18 = (local_18e->f00 - D_00B40FAC->f20 * D_00B40FAC->f02) * 2 / (D_00B40FAC->f02 * D_00B40FAC->f02);
-                D_00B40FAC->f1A = (local_18e->f02 - D_00B40FAC->f22 * D_00B40FAC->f02) * 2 / (D_00B40FAC->f02 * D_00B40FAC->f02);
-                D_00B40FAC->f1C = (local_18e->f04 - D_00B40FAC->f24 * D_00B40FAC->f02) * 2 / (D_00B40FAC->f02 * D_00B40FAC->f02);
+                fatChocoboMovingPoint->framesLeft = ReadFatChocoboCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script - fatChocoboMovingPoint->x;
+                cameraTask->script++;
+                place->y = *cameraTask->script - fatChocoboMovingPoint->y;
+                cameraTask->script++;
+                place->z = *cameraTask->script - fatChocoboMovingPoint->z;
+                cameraTask->script++;
+                fatChocoboMovingPoint->baseX = (place->x - fatChocoboMovingPoint->stepX * fatChocoboMovingPoint->framesLeft) * 2 / (fatChocoboMovingPoint->framesLeft * fatChocoboMovingPoint->framesLeft);
+                fatChocoboMovingPoint->baseY = (place->y - fatChocoboMovingPoint->stepY * fatChocoboMovingPoint->framesLeft) * 2 / (fatChocoboMovingPoint->framesLeft * fatChocoboMovingPoint->framesLeft);
+                fatChocoboMovingPoint->baseZ = (place->z - fatChocoboMovingPoint->stepZ * fatChocoboMovingPoint->framesLeft) * 2 / (fatChocoboMovingPoint->framesLeft * fatChocoboMovingPoint->framesLeft);
                 break;
             case 5:
-                D_00B40FAC->f02 = func_00508B23((int *)((int)local_Ci + 12));
-                D_00B40FAC->f04 = 0;
-                D_00B40FAC->f08 = 0x1000 / D_00B40FAC->f02;
-                D_00B40FAC->f18 = D_00B40FAC->f10;
-                D_00B40FAC->f1A = D_00B40FAC->f12;
-                D_00B40FAC->f1C = D_00B40FAC->f14;
-                D_00B40FAC->f20 = *local_Ci->f0C - D_00B40FAC->f10;
-                local_Ci->f0C++;
-                D_00B40FAC->f22 = *local_Ci->f0C - D_00B40FAC->f12;
-                local_Ci->f0C++;
-                D_00B40FAC->f24 = *local_Ci->f0C - D_00B40FAC->f14;
-                local_Ci->f0C++;
+                fatChocoboMovingPoint->framesLeft = ReadFatChocoboCameraFrames((int *)((int)cameraTask + 12));
+                fatChocoboMovingPoint->progress = 0;
+                fatChocoboMovingPoint->progressStep = 0x1000 / fatChocoboMovingPoint->framesLeft;
+                fatChocoboMovingPoint->baseX = fatChocoboMovingPoint->x;
+                fatChocoboMovingPoint->baseY = fatChocoboMovingPoint->y;
+                fatChocoboMovingPoint->baseZ = fatChocoboMovingPoint->z;
+                fatChocoboMovingPoint->stepX = *cameraTask->script - fatChocoboMovingPoint->x;
+                cameraTask->script++;
+                fatChocoboMovingPoint->stepY = *cameraTask->script - fatChocoboMovingPoint->y;
+                cameraTask->script++;
+                fatChocoboMovingPoint->stepZ = *cameraTask->script - fatChocoboMovingPoint->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00B40FAC->f0C = *local_Ci->f0C++)) {
-                    D_00B40FAC->f0C = local_Ci->f14;
+                if (!(fatChocoboMovingPoint->actor = *cameraTask->script++)) {
+                    fatChocoboMovingPoint->actor = cameraTask->actorOrPage;
                 }
-                D_00B40FAC->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                fatChocoboMovingPoint->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00B40FAC->f0C = 0xffff;
+                fatChocoboMovingPoint->actor = 0xffff;
                 break;
             case 8:
-                D_00B40FAC->f02 = func_00508B23((int *)((int)local_Ci + 12));
+                fatChocoboMovingPoint->framesLeft = ReadFatChocoboCameraFrames((int *)((int)cameraTask + 12));
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00B40FAC = (P_00B40FAC *)&D_00B40FD8;
-        D_00B40FB0 = (P_00B40FB0 *)&D_00B40F78;
-        for (local_14b = 0; local_14b < 2; local_14b++) {
-            switch ((u32)D_00B40FAC->f00) {
+        fatChocoboMovingPoint = (FatChocoboCameraPoint *)&fatChocoboCameraEyeCommand;
+        fatChocoboOtherPoint = (FatChocoboCameraPoint *)&fatChocoboCameraTargetCommand;
+        for (side = 0; side < 2; side++) {
+            switch ((u32)fatChocoboMovingPoint->command) {
             case 0:
                 break;
             case 4:
-                D_00B40FAC->f20 += D_00B40FAC->f18;
-                D_00B40FAC->f22 += D_00B40FAC->f1A;
-                D_00B40FAC->f24 += D_00B40FAC->f1C;
+                fatChocoboMovingPoint->stepX += fatChocoboMovingPoint->baseX;
+                fatChocoboMovingPoint->stepY += fatChocoboMovingPoint->baseY;
+                fatChocoboMovingPoint->stepZ += fatChocoboMovingPoint->baseZ;
             case 2:
-                D_00B40FAC->f10 += D_00B40FAC->f20;
-                D_00B40FAC->f12 += D_00B40FAC->f22;
-                D_00B40FAC->f14 += D_00B40FAC->f24;
+                fatChocoboMovingPoint->x += fatChocoboMovingPoint->stepX;
+                fatChocoboMovingPoint->y += fatChocoboMovingPoint->stepY;
+                fatChocoboMovingPoint->z += fatChocoboMovingPoint->stepZ;
                 break;
             case 3:
-                D_00B40FAC->f18 += D_00B40FAC->f20;
-                D_00B40FAC->f1A += D_00B40FAC->f22;
-                D_00B40FAC->f1C += D_00B40FAC->f24;
-                D_00B40FAC->f04 += D_00B40FAC->f08;
-                local_8h->f00 = D_00B40FB0->f10 - D_00B40FAC->f18;
-                local_8h->f04 = D_00B40FB0->f12 - D_00B40FAC->f1A;
-                local_8h->f08 = D_00B40FB0->f14 - D_00B40FAC->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00B40FAC->f10 = D_00B40FB0->f10 - (local_18e->f00 * D_00B40FAC->f04 >> 12);
-                D_00B40FAC->f12 = D_00B40FB0->f12 - (local_18e->f02 * D_00B40FAC->f04 >> 12);
-                D_00B40FAC->f14 = D_00B40FB0->f14 - (local_18e->f04 * D_00B40FAC->f04 >> 12);
+                fatChocoboMovingPoint->baseX += fatChocoboMovingPoint->stepX;
+                fatChocoboMovingPoint->baseY += fatChocoboMovingPoint->stepY;
+                fatChocoboMovingPoint->baseZ += fatChocoboMovingPoint->stepZ;
+                fatChocoboMovingPoint->progress += fatChocoboMovingPoint->progressStep;
+                thisWide->x = fatChocoboOtherPoint->x - fatChocoboMovingPoint->baseX;
+                thisWide->y = fatChocoboOtherPoint->y - fatChocoboMovingPoint->baseY;
+                thisWide->z = fatChocoboOtherPoint->z - fatChocoboMovingPoint->baseZ;
+                PsxVectorNormalS(thisWide, place);
+                fatChocoboMovingPoint->x = fatChocoboOtherPoint->x - (place->x * fatChocoboMovingPoint->progress >> 12);
+                fatChocoboMovingPoint->y = fatChocoboOtherPoint->y - (place->y * fatChocoboMovingPoint->progress >> 12);
+                fatChocoboMovingPoint->z = fatChocoboOtherPoint->z - (place->z * fatChocoboMovingPoint->progress >> 12);
                 break;
             case 5:
-                D_00B40FAC->f04 += D_00B40FAC->f08;
-                local_4i = D_00B40FAC->f04;
-                local_4i = func_00661FF8(func_00661FF8(local_4i / 4) / 4);
-                D_00B40FAC->f10 = D_00B40FAC->f18 + (D_00B40FAC->f20 * local_4i >> 12);
-                D_00B40FAC->f12 = D_00B40FAC->f1A + (D_00B40FAC->f22 * local_4i >> 12);
-                D_00B40FAC->f14 = D_00B40FAC->f1C + (D_00B40FAC->f24 * local_4i >> 12);
+                fatChocoboMovingPoint->progress += fatChocoboMovingPoint->progressStep;
+                progress = fatChocoboMovingPoint->progress;
+                progress = PsxSin(PsxSin(progress / 4) / 4);
+                fatChocoboMovingPoint->x = fatChocoboMovingPoint->baseX + (fatChocoboMovingPoint->stepX * progress >> 12);
+                fatChocoboMovingPoint->y = fatChocoboMovingPoint->baseY + (fatChocoboMovingPoint->stepY * progress >> 12);
+                fatChocoboMovingPoint->z = fatChocoboMovingPoint->baseZ + (fatChocoboMovingPoint->stepZ * progress >> 12);
             }
-            D_00B40FAC->f02--;
-            D_00B40FAC = (P_00B40FAC *)&D_00B40F78;
-            D_00B40FB0 = (P_00B40FB0 *)&D_00B40FD8;
+            fatChocoboMovingPoint->framesLeft--;
+            fatChocoboMovingPoint = (FatChocoboCameraPoint *)&fatChocoboCameraTargetCommand;
+            fatChocoboOtherPoint = (FatChocoboCameraPoint *)&fatChocoboCameraEyeCommand;
         }
     }
-    if (local_Ci->f10) {
-        if (D_00B40FD8 != 8) {
-            func_00663133(local_Ci->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-            if (D_00B40FE4 == -1) {
-                func_0066298C((P_009E5084 *)&D_00B40FE8, local_8h, (int *)(int)&local_10);
-                D_00BE3808 = local_8h->f00;
-                D_00BE380A = local_8h->f04;
-                D_00BE380C = local_8h->f08;
+    if (cameraTask->parentMatrix) {
+        if (fatChocoboCameraEyeCommand != 8) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (fatChocoboCameraEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&fatChocoboCameraEyePlaceXY, thisWide, &projectionFlags);
+                cameraEyeX = thisWide->x;
+                cameraEyeY = thisWide->y;
+                cameraEyeZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00B40FE8, local_8h);
-                if (D_00B40FE6 != -1) {
-                    func_005D2D70(D_00B40FE4, D_00B40FE6, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&fatChocoboCameraEyePlaceXY, thisWide);
+                if (fatChocoboCameraEyeBone != -1) {
+                    GetActorBonePosition(fatChocoboCameraEyeActor, fatChocoboCameraEyeBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00B40FE4].f166;
-                    local_18e->f02 = D_00BD2828[D_00B40FE4].f168;
-                    local_18e->f04 = D_00BD2828[D_00B40FE4].f16A;
+                    place->x = battleActorStates[fatChocoboCameraEyeActor].x;
+                    place->y = battleActorStates[fatChocoboCameraEyeActor].y;
+                    place->z = battleActorStates[fatChocoboCameraEyeActor].z;
                 }
-                D_00BE3808 = local_8h->f00 + local_18e->f00;
-                D_00BE380A = local_8h->f04 + local_18e->f02;
-                D_00BE380C = local_8h->f08 + local_18e->f04;
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                cameraEyeX = thisWide->x + place->x;
+                cameraEyeY = thisWide->y + place->y;
+                cameraEyeZ = thisWide->z + place->z;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
             }
         }
-        if (D_00B40F78 != 8) {
-            if (D_00B40F84 == -1) {
-                func_0066298C((P_009E5084 *)&D_00B40F88, local_8h, (int *)(int)&local_10);
-                D_00BEC850 = local_8h->f00;
-                D_00BEC852 = local_8h->f04;
-                D_00BEC854 = local_8h->f08;
+        if (fatChocoboCameraTargetCommand != 8) {
+            if (fatChocoboCameraTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&fatChocoboCameraTargetPlaceXY, thisWide, &projectionFlags);
+                cameraTargetX = thisWide->x;
+                cameraTargetY = thisWide->y;
+                cameraTargetZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00B40F88, local_8h);
-                if (D_00B40F86 != -1) {
-                    func_005D2D70(D_00B40F84, D_00B40F86, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&fatChocoboCameraTargetPlaceXY, thisWide);
+                if (fatChocoboCameraTargetBone != -1) {
+                    GetActorBonePosition(fatChocoboCameraTargetActor, fatChocoboCameraTargetBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00B40F84].f166;
-                    local_18e->f02 = D_00BD2828[D_00B40F84].f168;
-                    local_18e->f04 = D_00BD2828[D_00B40F84].f16A;
+                    place->x = battleActorStates[fatChocoboCameraTargetActor].x;
+                    place->y = battleActorStates[fatChocoboCameraTargetActor].y;
+                    place->z = battleActorStates[fatChocoboCameraTargetActor].z;
                 }
-                D_00BEC850 = local_8h->f00 + local_18e->f00;
-                D_00BEC852 = local_8h->f04 + local_18e->f02;
-                D_00BEC854 = local_8h->f08 + local_18e->f04;
+                cameraTargetX = thisWide->x + place->x;
+                cameraTargetY = thisWide->y + place->y;
+                cameraTargetZ = thisWide->z + place->z;
             }
         }
     } else {
-        if (D_00B40FD8 != 8) {
-            *(int *)&D_00BE3808 = D_00B40FE8;
-            *(int *)&D_00BE380C = D_00B40FEC;
+        if (fatChocoboCameraEyeCommand != 8) {
+            *(int *)&cameraEyeX = fatChocoboCameraEyePlaceXY;
+            *(int *)&cameraEyeZ = fatChocoboCameraEyePlaceZ;
         }
-        if (D_00B40F78 != 8) {
-            *(int *)&D_00BEC850 = D_00B40F88;
-            *(int *)&D_00BEC854 = D_00B40F8C;
+        if (fatChocoboCameraTargetCommand != 8) {
+            *(int *)&cameraTargetX = fatChocoboCameraTargetPlaceXY;
+            *(int *)&cameraTargetZ = fatChocoboCameraTargetPlaceZ;
         }
     }
 }
 
-/* @draft 0x00508B23 ff7 func_00508B23 */
-s16 func_00508B23(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table, counted from 1, that an effect can
+ *      fill; nothing fills it in this one.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x00508B23 ff7 ReadFatChocoboCameraFrames */
+s16 ReadFatChocoboCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00B40F5E[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = fatChocoboCameraFrameTable[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x00508B5D ff7 func_00508B5D */
-void func_00508B5D(void)
+/* WHAT IT DOES: Leads the summon of the fat chocobo from its shadow to the damage.
+ * HOW: Works out the matrix of the scene as the camera sees it, then starts the parts by the
+ *      frame. 1 is the growing shadow and the sound, 30 asks for the creature 10000 above the
+ *      targets, 31 lets it fall while the picture goes black for a moment, 46 is the landing
+ *      with the ring, smoke and a shaking camera. From 76 the creature becomes transparent in
+ *      15 frames, at 90 it is sent away. 91 hits the targets, gives back the sounds and ends
+ *      it.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00508B5D ff7 RunFatChocoboScene */
+void RunFatChocoboScene(void)
 {
-    int local_14i;
-    int local_10d;
-    S_004FAA1C_m14 *local_Cf;
-    S_00508B5D_m8 *local_8f;
-    int local_4i;
+    int newTask;
+    int i;
+    ImpactRecord *message;
+    EffectTask *sceneTask;
+    int phaseFrame;
 
-    local_8f = (S_00508B5D_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00B41008, (S_00660E0B_8 *)D_00B40FB8);
-    if (D_00DB2454) {
+    sceneTask = &effectTasks[currentEffectTask];
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, fatChocoboSceneMatrix, (PsxMatrixNode *)fatChocoboViewMatrix);
+    if (battlePaused) {
     } else {
-        local_4i = local_8f->f02;
-        if (local_4i < 1) {
+        phaseFrame = sceneTask->frame;
+        if (phaseFrame < 1) {
         } else {
-            local_4i--;
-            if (local_4i < 15) {
-                if (!local_4i) {
-                    local_14i = func_005BEBC0((int)func_00508E24) * 32 + (int)&D_00BECDC8[0].f00;
-                    func_005BFF63(34, 64, 0);
+            phaseFrame--;
+            if (phaseFrame < 15) {
+                if (!phaseFrame) {
+                    newTask = StartEffectTask((int)RunFatChocoboShadow) * 32 + (int)&effectTasks[0].state;
+                    PlayEffectSound(34, 64, 0);
                 }
             } else {
-                local_4i -= 15;
-                if (local_4i < 15) {
-                    if (local_4i == 14) {
-                        local_Cf = func_005BFA10(1);
-                        local_Cf->f04 = 0;
-                        local_Cf->f06 = 0xd8f0;
-                        local_Cf->f08 = D_00B41022;
-                        local_Cf->f10 = D_00B4102A;
+                phaseFrame -= 15;
+                if (phaseFrame < 15) {
+                    if (phaseFrame == 14) {
+                        message = NewEffectMessage(1);
+                        message->x = 0;
+                        message->y = 0xd8f0;
+                        message->z = fatChocoboSceneZ;
+                        message->angle = fatChocoboSceneTurnY;
                     }
                 } else {
-                    local_4i -= 15;
-                    if (local_4i < 12) {
-                        if (!local_4i) {
-                            func_005BEBC0((int)func_00509602);
-                            func_005BEBC0((int)func_00509663);
+                    phaseFrame -= 15;
+                    if (phaseFrame < 12) {
+                        if (!phaseFrame) {
+                            StartEffectTask((int)DropFatChocobo);
+                            StartEffectTask((int)DrawFatChocoboBlackout);
                         }
                     } else {
-                        local_4i -= 12;
-                        if (local_4i < 48) {
-                            if (local_4i < 3) {
+                        phaseFrame -= 12;
+                        if (phaseFrame < 48) {
+                            if (phaseFrame < 3) {
                             } else {
-                                local_4i -= 3;
-                                if (local_4i < 30) {
-                                    if (!local_4i) {
-                                        local_14i = func_005BEBC0((int)func_00508FEE) * 32 + (int)&D_00BECDC8[0].f00;
-                                        local_14i = func_005BEBC0((int)func_0050918E) * 32 + (int)&D_00BECDC8[0].f00;
-                                        local_14i = func_005BEBC0((int)func_00509565) * 32 + (int)&D_00BECDC8[0].f00;
+                                phaseFrame -= 3;
+                                if (phaseFrame < 30) {
+                                    if (!phaseFrame) {
+                                        newTask = StartEffectTask((int)RunFatChocoboRing) * 32 + (int)&effectTasks[0].state;
+                                        newTask = StartEffectTask((int)StartFatChocoboSmoke) * 32 + (int)&effectTasks[0].state;
+                                        newTask = StartEffectTask((int)ShakeFatChocoboCamera) * 32 + (int)&effectTasks[0].state;
                                     }
                                 } else {
-                                    local_4i -= 30;
-                                    if (local_4i < 15) {
-                                        if (!local_4i) {
-                                            D_00BD7916 = 0;
-                                            D_00BD7915 = D_00BD7916;
-                                            D_00BD7914 = D_00BD7915;
-                                            for (local_10d = 0; local_10d < D_00BD78FC; local_10d++) {
-                                                D_00BD792B[local_10d] |= 8;
+                                    phaseFrame -= 30;
+                                    if (phaseFrame < 15) {
+                                        if (!phaseFrame) {
+                                            summonActorBlue = 0;
+                                            summonActorGreen = summonActorBlue;
+                                            summonActorRed = summonActorGreen;
+                                            for (i = 0; i < summonActorPartCount; i++) {
+                                                summonActorRenderFlags[i] |= 8;
                                             }
                                         }
-                                        D_00BD7900 = (local_4i << 12) / 15;
-                                        if (local_4i == 14) {
-                                            func_005BFA10(2);
+                                        summonActorTransparency = (phaseFrame << 12) / 15;
+                                        if (phaseFrame == 14) {
+                                            NewEffectMessage(2);
                                         }
                                     }
                                 }
                             }
                         } else {
-                            for (local_10d = 0; local_10d < 10; local_10d++) {
-                                if (D_00B40FA0 & 1 << local_10d) {
-                                    func_005C00C8(local_10d);
+                            for (i = 0; i < 10; i++) {
+                                if (fatChocoboTargetMask & 1 << i) {
+                                    ShowTargetHit(i);
                                 }
                             }
-                            D_00BEE214 = 0;
-                            local_8f->f00 = 0xffff;
-                            func_0073BF7B(507, 15);
-                            func_0073BF7B(508, 15);
-                            func_0073BF7B(509, 15);
+                            stageHideFlags = 0;
+                            sceneTask->state = 0xffff;
+                            UnloadSoundEffect(507, 15);
+                            UnloadSoundEffect(508, 15);
+                            UnloadSoundEffect(509, 15);
                         }
                     }
                 }
             }
         }
-        local_8f->f02++;
+        sceneTask->frame++;
     }
 }
 
-/* @draft 0x00508E24 ff7 func_00508E24 */
-void func_00508E24(void)
+/* WHAT IT DOES: Draws the shadow on the ground that grows under the falling fat chocobo.
+ * HOW: Uses the round shadow of the battle's own resources. It grows from 1 to 7 times its size
+ *      and gets darker for 45 frames, is 6 times for 30 and fades in 15.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00508E24 ff7 RunFatChocoboShadow */
+void RunFatChocoboShadow(void)
 {
-    int local_Cb;
-    S_00508E24_m8 *local_8;
-    int local_4i;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
 
-    local_8 = (S_00508E24_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B40FA8 & 1)) {
-        D_00B40FA8 |= 1;
-        D_00B40FA4 = func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(fatChocoboShadowWorkReady & 1)) {
+        fatChocoboShadowWorkReady |= 1;
+        fatChocoboShadowWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    if (D_0099F688) {
-        D_0088E2F0 = (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 8);
+    if (battleResources) {
+        fatChocoboShadowModel = *(int *)((char *)battleResources + 8);
     } else {
-        D_0088E2F0 = 0;
+        fatChocoboShadowModel = 0;
     }
-    local_4i = local_8->f02;
-    if (local_4i < 45) {
-        local_Cb = (local_4i << 12) / 45;
-        D_00B41060 = (local_Cb * 0x6000 >> 12) + 0x1000;
-        D_00B41050 = D_00B41060;
-        D_0088E2FA = 0x1000 - local_Cb;
+    phaseFrame = task->frame;
+    if (phaseFrame < 45) {
+        theShare = (phaseFrame << 12) / 45;
+        fatChocoboShadowM22 = (theShare * 0x6000 >> 12) + 0x1000;
+        fatChocoboShadowM00 = fatChocoboShadowM22;
+        fatChocoboShadowFade = 0x1000 - theShare;
     } else {
-        local_4i -= 45;
-        if (local_4i < 30) {
-            D_00B41060 = 0x6000;
-            D_00B41050 = D_00B41060;
-            D_0088E2FA = 0;
+        phaseFrame -= 45;
+        if (phaseFrame < 30) {
+            fatChocoboShadowM22 = 0x6000;
+            fatChocoboShadowM00 = fatChocoboShadowM22;
+            fatChocoboShadowFade = 0;
         } else {
-            local_4i -= 30;
-            if (local_4i < 15) {
-                local_Cb = (local_4i << 12) / 15;
-                D_00B41060 = 0x6000;
-                D_00B41050 = D_00B41060;
-                D_0088E2FA = local_Cb;
+            phaseFrame -= 30;
+            if (phaseFrame < 15) {
+                theShare = (phaseFrame << 12) / 15;
+                fatChocoboShadowM22 = 0x6000;
+                fatChocoboShadowM00 = fatChocoboShadowM22;
+                fatChocoboShadowFade = theShare;
             } else {
-                local_8->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    func_00661945((S_005D2B8F_C *)D_00B40FB8, (char *)&D_00B41050, (S_00660E0B_8 *)D_00B40FA4);
-    func_00663133((S_00663133_8 *)D_00B40FA4);
-    func_006631C7((S_00660E0B_8 *)D_00B40FA4);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_0088E2F0, D_00BD27D8 + 0x4078, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    PsxCompMatrix((PsxMatrix *)fatChocoboViewMatrix, (char *)&fatChocoboShadowM00, (PsxMatrixNode *)fatChocoboShadowWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)fatChocoboShadowWork);
+    PsxSetTransMatrix((PsxMatrixNode *)fatChocoboShadowWork);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&fatChocoboShadowModel, battleOrderingTable + 0x4078, 0, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00508FEE ff7 func_00508FEE */
-void func_00508FEE(void)
+/* WHAT IT DOES: Draws the ring that spreads over the ground when the fat chocobo lands.
+ * HOW: Grows from 1 to 6 times its size in 15 frames and fades in the last five. A loop that
+ *      would bend the growth runs 0 times.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00508FEE ff7 RunFatChocoboRing */
+void RunFatChocoboRing(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_00508FEE_m8 *local_8e;
-    int local_4i;
+    int theShare;
+    int pass;
+    EffectTask *task;
+    int phaseFrame;
 
-    local_8e = (S_00508FEE_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B40F74 & 1)) {
-        D_00B40F74 |= 1;
-        D_00B40F58 = func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(fatChocoboRingWorkReady & 1)) {
+        fatChocoboRingWorkReady |= 1;
+        fatChocoboRingWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_0088E300 = func_00688905(0, D_00B41000);
-    local_4i = local_8e->f02;
-    if (local_4i < 10) {
-        D_0088E30A = 0;
+    fatChocoboRingModel = GetDrawingOfSet(0, fatChocoboDrawings);
+    phaseFrame = task->frame;
+    if (phaseFrame < 10) {
+        fatChocoboRingFade = 0;
     } else {
-        local_4i -= 10;
-        if (local_4i < 5) {
-            D_0088E30A = (local_4i << 12) / 5;
+        phaseFrame -= 10;
+        if (phaseFrame < 5) {
+            fatChocoboRingFade = (phaseFrame << 12) / 5;
         } else {
-            local_8e->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_10i = (local_8e->f02 << 12) / 15;
-    for (local_Cd = 0; local_Cd < 0; local_Cd++) {
-        local_10i = func_00661FF8(local_10i / 4);
+    theShare = (task->frame << 12) / 15;
+    for (pass = 0; pass < 0; pass++) {
+        theShare = PsxSin(theShare / 4);
     }
-    D_00B41080 = (local_10i * 0x5000 >> 12) + 0x1000;
-    D_00B41078 = D_00B41080;
-    D_00B41070 = D_00B41078;
-    func_00661945((S_005D2B8F_C *)D_00B40FB8, (char *)&D_00B41070, (S_00660E0B_8 *)D_00B40F58);
-    func_00663133((S_00663133_8 *)D_00B40F58);
-    func_006631C7((S_00660E0B_8 *)D_00B40F58);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_0088E300, D_00BD27D8 + 0x406c, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8e->f02++;
+    fatChocoboRingM22 = (theShare * 0x5000 >> 12) + 0x1000;
+    fatChocoboRingM11 = fatChocoboRingM22;
+    fatChocoboRingM00 = fatChocoboRingM11;
+    PsxCompMatrix((PsxMatrix *)fatChocoboViewMatrix, (char *)&fatChocoboRingM00, (PsxMatrixNode *)fatChocoboRingWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)fatChocoboRingWork);
+    PsxSetTransMatrix((PsxMatrixNode *)fatChocoboRingWork);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&fatChocoboRingModel, battleOrderingTable + 0x406c, 0, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0050918E ff7 func_0050918E */
-void func_0050918E(void)
+/* WHAT IT DOES: Lets smoke burst out where the fat chocobo lands.
+ * HOW: Starts 15 puffs a frame for six frames on a circle of 3500, flying outwards and up with
+ *      a random speed and size.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0050918E ff7 StartFatChocoboSmoke */
+void StartFatChocoboSmoke(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    S_0050918E_m14 *local_14e;
-    int local_10c;
-    int local_Ch;
-    S_0050918E_m8 *local_8g;
-    int local_4i;
+    int thisSizeRandom;
+    int riseRandom;
+    int speedRandomHere;
+    MovingEffectTask *puffHeld;
+    int index;
+    int outSpeed;
+    EffectTask *task;
+    int angle;
 
-    local_8g = (S_0050918E_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    for (local_10c = 0; local_10c < 15; local_10c++) {
-        local_14e = (S_0050918E_m14 *)(func_005BEBC0((int)func_0050932E) * 32 + (int)&D_00BECDC8[0].f00);
-        local_4i = rand() & 0xfff;
+    for (index = 0; index < 15; index++) {
+        puffHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunFatChocoboSmoke)];
+        angle = rand() & 0xfff;
         if (0) {
-            local_18g = 300;
+            speedRandomHere = 300;
         } else {
-            local_18g = rand() % 200 + 100;
+            speedRandomHere = rand() % 200 + 100;
         }
-        local_Ch = local_18g;
-        local_14e->f04 = func_00661FF8(local_4i) * 0xdac >> 12;
-        local_14e->f06 = 0;
-        local_14e->f08 = func_00661FBD(local_4i) * 0xdac >> 12;
-        local_14e->f0C = local_Ch * func_00661FF8(local_4i) >> 12;
+        outSpeed = speedRandomHere;
+        puffHeld->x = PsxSin(angle) * 0xdac >> 12;
+        puffHeld->y = 0;
+        puffHeld->z = PsxCos(angle) * 0xdac >> 12;
+        puffHeld->stepX = outSpeed * PsxSin(angle) >> 12;
         if (0) {
-            local_1Cl = 150;
+            riseRandom = 150;
         } else {
-            local_1Cl = rand() % 100 + 50;
+            riseRandom = rand() % 100 + 50;
         }
-        local_14e->f0E = -local_1Cl;
-        local_14e->f10 = local_Ch * func_00661FBD(local_4i) >> 12;
+        puffHeld->stepY = -riseRandom;
+        puffHeld->stepZ = outSpeed * PsxCos(angle) >> 12;
         if (0) {
-            local_20k = 0x8000;
+            thisSizeRandom = 0x8000;
         } else {
-            local_20k = rand() % 0x4000 + 0x4000;
+            thisSizeRandom = rand() % 0x4000 + 0x4000;
         }
-        local_14e->f14 = local_20k;
+        puffHeld->valueC = thisSizeRandom;
     }
-    local_8g->f02++;
-    if (local_8g->f02 >= 6) {
-        local_8g->f00 = 0xffff;
+    task->frame++;
+    if (task->frame >= 6) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x0050932E ff7 func_0050932E */
-void func_0050932E(void)
+/* WHAT IT DOES: Moves one puff of smoke of the landing.
+ * HOW: Shows one of 16 pictures a frame. Along the ground it loses a sixteenth of its speed
+ *      each frame, while its rise gets a sixteenth faster.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050932E ff7 RunFatChocoboSmoke */
+void RunFatChocoboSmoke(void)
 {
-    S_0050932E_m4 *local_4i;
+    MovingEffectTask *puff;
 
-    local_4i = (S_0050932E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_0050948A((P_009E5084 *)((int)local_4i + 4), local_4i->f14, 0);
-    D_0088E350 = func_00688985(D_0088E310[local_4i->f02], D_00B41000);
-    D_0088E354 = func_00688945(D_0088E310[local_4i->f02], D_00B41000);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0088E350, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 16) {
-            local_4i->f00 = 0xffff;
+    puff = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    SetFatChocoboSpriteMatrix((EffectScratchVector *)((int)puff + 4), puff->valueC, 0);
+    fatChocoboSmokeCuts = GetSecondOfSet(fatChocoboSmokePictures[puff->frame], fatChocoboDrawings);
+    fatChocoboSmokePicture = GetSpriteOfSet(fatChocoboSmokePictures[puff->frame], fatChocoboDrawings);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&fatChocoboSmokeCuts, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        puff->frame++;
+        if (puff->frame >= 16) {
+            puff->state = 0xffff;
         } else {
-            local_4i->f04 += local_4i->f0C;
-            local_4i->f06 += local_4i->f0E;
-            local_4i->f08 += local_4i->f10;
-            local_4i->f0C = local_4i->f0C * 0xf00 >> 12;
-            local_4i->f0E = local_4i->f0E * 0x1100 >> 12;
-            local_4i->f10 = local_4i->f10 * 0xf00 >> 12;
+            puff->x += puff->stepX;
+            puff->y += puff->stepY;
+            puff->z += puff->stepZ;
+            puff->stepX = puff->stepX * 0xf00 >> 12;
+            puff->stepY = puff->stepY * 0x1100 >> 12;
+            puff->stepZ = puff->stepZ * 0xf00 >> 12;
         }
     }
 }
 
-/* @draft 0x0050948A ff7 func_0050948A */
-int func_0050948A(P_009E5084 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Sets the matrix for a scaled picture of the fat chocobo that faces the camera
+ *      at a point.
+ * HOW: The turn has only the scale on its diagonal. The point goes through the matrix of the
+ *      scene and can be moved along the line of sight. The matrix is then made the present one.
+ * Entry: the point, the scale with 0x1000 for 1, and how far to move the point from the camera,
+ *        below 0 for nearer.
+ * Exit: the matrix, which the next call uses again. */
+/* @implements 0x0050948A ff7 SetFatChocoboSpriteMatrix */
+int SetFatChocoboSpriteMatrix(EffectScratchVector *place, s16 scale, int pushBack)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int oneSightZ;
+    int unused;
+    int flags;
 
-    D_00B41040 = arg1;
-    D_00B41038 = D_00B41040;
-    D_00B41030 = D_00B41038;
-    func_00663133((S_00663133_8 *)D_00B40FB8);
-    func_006631C7((S_00660E0B_8 *)D_00B40FB8);
-    func_0066298C(arg0, (P_00A21A58 *)&D_00B41042, (int *)(int)&local_4i);
-    if (arg2) {
-        func_00663370((P_00A21A58 *)&D_00B41042, (P_00A21A58 *)(int)&local_14i);
-        D_00B41042 += local_14i * arg2 >> 12;
-        D_00B41046 += local_10d * arg2 >> 12;
-        D_00B4104A += local_Cf * arg2 >> 12;
+    fatChocoboSpriteM22 = scale;
+    fatChocoboSpriteM11 = fatChocoboSpriteM22;
+    fatChocoboSpriteM00 = fatChocoboSpriteM11;
+    PsxSetRotMatrix((PsxTurnMatrix *)fatChocoboViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)fatChocoboViewMatrix);
+    PsxRotTrans(place, (EffectScratchWork *)&fatChocoboSpriteX, &flags);
+    if (pushBack) {
+        PsxVectorNormal((EffectScratchWork *)&fatChocoboSpriteX, (EffectScratchWork *)&directionX);
+        fatChocoboSpriteX += directionX * pushBack >> 12;
+        fatChocoboSpriteY += directionY * pushBack >> 12;
+        fatChocoboSpriteZ += oneSightZ * pushBack >> 12;
     }
-    func_00663133((S_00663133_8 *)&D_00B41030);
-    func_006631C7((S_00660E0B_8 *)&D_00B41030);
-    return (int)&D_00B41030;
+    PsxSetRotMatrix((PsxTurnMatrix *)&fatChocoboSpriteM00);
+    PsxSetTransMatrix((PsxMatrixNode *)&fatChocoboSpriteM00);
+    return (int)&fatChocoboSpriteM00;
 }
 
-/* @draft 0x00509565 ff7 func_00509565 */
-void func_00509565(void)
+/* WHAT IT DOES: Shakes the camera when the fat chocobo lands.
+ * HOW: Every other frame eye and target are moved up, by 500 at first and dying away in 30
+ *      frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the eye and the target of the camera are moved. */
+/* @implements 0x00509565 ff7 ShakeFatChocoboCamera */
+void ShakeFatChocoboCamera(void)
 {
-    s16 local_8a;
-    S_00509565_m4 *local_4i;
+    s16 shake;
+    EffectTask *shakeTask;
 
-    local_4i = (S_00509565_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    shakeTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!(local_4i->f02 & 1)) {
-            *(int *)&local_8a = local_4i->f02 * -500 / 30 + 500;
-            D_00BEC852 -= local_8a;
-            D_00BE380A -= local_8a;
+        if (!(shakeTask->frame & 1)) {
+            *(int *)&shake = shakeTask->frame * -500 / 30 + 500;
+            cameraTargetY -= shake;
+            cameraEyeY -= shake;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 30) {
-            local_4i->f00 = 0xffff;
+        shakeTask->frame++;
+        if (shakeTask->frame >= 30) {
+            shakeTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00509602 ff7 func_00509602 */
-void func_00509602(void)
+/* WHAT IT DOES: Lets the fat chocobo fall on the targets.
+ * HOW: Moves it down by 666 a frame for 15 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the place of the summon is changed. */
+/* @implements 0x00509602 ff7 DropFatChocobo */
+void DropFatChocobo(void)
 {
-    S_00509602_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00509602_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        D_00BD7A54 -= 0xfd66;
-        local_4i->f02++;
-        if (local_4i->f02 >= 15) {
-            local_4i->f00 = 0xffff;
+        summonActorY -= 0xfd66;
+        task->frame++;
+        if (task->frame >= 15) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00509663 ff7 func_00509663 */
-void func_00509663(void)
+/* WHAT IT DOES: Covers what is far away with black while the fat chocobo falls.
+ * HOW: Draws one black rectangle over the battle picture at a depth of 0.974, so that near
+ *      things stay to be seen. Lasts 12 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00509663 ff7 DrawFatChocoboBlackout */
+void DrawFatChocoboBlackout(void)
 {
-    int local_14i;
-    u8 local_10d[4];
-    s16 local_Cf[2];
-    s16 local_8f[2];
-    S_00509663_m4 *local_4i;
+    int tag;
+    u8 colour[4];
+    s16 corner[2];
+    s16 size[2];
+    EffectTask *blackTask;
 
-    local_4i = (S_00509663_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i = 0x3000000;
-    local_10d[0] = 0;
-    local_10d[1] = 0;
-    local_10d[2] = 0;
-    local_10d[3] = 96;
-    local_Cf[0] = 0;
-    local_Cf[1] = 0;
-    local_8f[0] = 640;
-    local_8f[1] = 332;
-    local_Cf[0] = D_0099C3FC;
-    local_Cf[1] = D_0099C400;
-    local_8f[0] = D_0099C40C;
-    local_8f[1] = D_0099C418;
-    func_006669F7(0.974f, 1.0f);
-    func_00669EEE((S_00669EEE_m64 *)(int)&local_14i);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 12) {
-            local_4i->f00 = 0xffff;
+    blackTask = &effectTasks[currentEffectTask];
+    tag = 0x3000000;
+    colour[0] = 0;
+    colour[1] = 0;
+    colour[2] = 0;
+    colour[3] = 96;
+    corner[0] = 0;
+    corner[1] = 0;
+    size[0] = 640;
+    size[1] = 332;
+    corner[0] = battleViewX;
+    corner[1] = battleViewY;
+    size[0] = battleViewWidth;
+    size[1] = battleViewHeight;
+    SetPrimitiveDepth(0.974f, 1.0f);
+    DrawPsxPrimitive((PsxPacket *)&tag);
+    if (!battlePaused) {
+        blackTask->frame++;
+        if (blackTask->frame >= 12) {
+            blackTask->state = 0xffff;
         }
     }
 }

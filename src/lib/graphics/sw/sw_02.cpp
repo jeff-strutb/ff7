@@ -1,278 +1,314 @@
 #include "game.h"
 
-/* @draft 0x006A4090 ff7 func_006A4090 */
-void func_006A4090(int arg0, S_00680F57_m8 *arg1, S_006A4090_10 *arg2)
+/* WHAT IT DOES: Chooses the routines that draw a kind of face, by its texture, its shading, its
+ *      blend mode and its flags.
+ * HOW: A face with a texture is kind 4 and is never shaded. Its spans go by three questions: is
+ *      a texel left out, has the texture a palette, is the depth compared. Its clipped corners
+ *      are rounded to the nearest pixel when the flags have 0x8000 or 0x10000; with 0x8000 the
+ *      texture place is worked out before the rounding. Any other face is flat, or smooth when
+ *      the state asks for it; then flag 1 turns it into a flat face with the mean colour, and
+ *      flag 2 into one that changes its colour only from row to row. Blend mode 0 mixes face
+ *      and picture half and half. For textures flag 0x100000 takes the share of a quarter
+ *      instead, and for flat faces flag 0x4000 takes the opacity from the colour. The modes 1,
+ *      2 and 3 all add the face to the picture, so taking light away and adding a quarter look
+ *      like plain adding here. Each table has five places for the depth test and five without;
+ *      blended faces without the depth test meet an empty routine and are not drawn.
+ * Entry: the flags, the drawing state, and the routines to be filled.
+ * Exit: the routines are set. */
+/* @implements 0x006A4090 ff7 ChooseTriangleRoutines */
+void ChooseTriangleRoutines(int drawFlags, SoftwareRenderState *drawingState, TriangleRoutineSet *routines)
 {
-    S_00428FFC_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    SoftwareTexture *texture;
+    int routineIndex;
+    int tableOffset;
 
-    local_Cb = arg1->f28;
-    if (local_Cb) {
-        arg2->f00 = 4;
-        if (arg1->f0F) {
-            local_4i = 0;
-            local_8 = 0;
-            if (arg0 & 0x8000) {
-                arg2->f24 = (int)func_006AE482;
-            } else if (arg0 & 0x10000) {
-                arg2->f24 = (int)func_006AE226;
+    texture = drawingState->texture;
+    if (texture) {
+        routines->faceKind = 4;
+        if (drawingState->depthTestOn) {
+            tableOffset = 0;
+            routineIndex = 0;
+            if (drawFlags & 0x8000) {
+                routines->finishClipCorner = (int)FinishExactDepthClipCorner;
+            } else if (drawFlags & 0x10000) {
+                routines->finishClipCorner = (int)FinishRoundedDepthClipCorner;
             } else {
-                arg2->f24 = (int)func_006AE044;
+                routines->finishClipCorner = (int)FinishTexturedDepthClipCorner;
             }
         } else {
-            local_4i = 5;
-            local_8 = 4;
-            if (arg0 & 0x8000) {
-                arg2->f24 = (int)func_006AE5C4;
-            } else if (arg0 & 0x10000) {
-                arg2->f24 = (int)func_006AE367;
+            tableOffset = 5;
+            routineIndex = 4;
+            if (drawFlags & 0x8000) {
+                routines->finishClipCorner = (int)FinishExactClipCorner;
+            } else if (drawFlags & 0x10000) {
+                routines->finishClipCorner = (int)FinishRoundedClipCorner;
             } else {
-                arg2->f24 = (int)func_006AE148;
+                routines->finishClipCorner = (int)FinishTexturedClipCorner;
             }
         }
-        if (arg1->f08) {
-            arg2->f08 = 1;
+        if (drawingState->colourKey) {
+            routines->keyUsed = 1;
         } else {
-            arg2->f08 = 0;
-            local_8++;
+            routines->keyUsed = 0;
+            routineIndex++;
         }
-        if (*(int *)((char *)local_Cb->f80 + 16)) {
-            arg2->f04 = 1;
+        if (*(int *)((char *)texture->pixelFormat + 16)) {
+            routines->paletteUsed = 1;
         } else {
-            arg2->f04 = 0;
-            local_8 += 2;
+            routines->paletteUsed = 0;
+            routineIndex += 2;
         }
-        arg2->f0C = D_00909170[arg2->f00 + local_4i];
-        arg2->f10 = D_00909198[arg2->f00 + local_4i];
-        arg2->f14 = D_009091C0[arg2->f00 + local_4i];
-        switch ((int)arg1->f20) {
+        routines->startTriangle = triangleStartRoutines[routines->faceKind + tableOffset];
+        routines->startUpperPart = upperPartRoutines[routines->faceKind + tableOffset];
+        routines->startLowerPart = lowerPartRoutines[routines->faceKind + tableOffset];
+        switch (drawingState->blendMode) {
         case 0:
-            if (arg0 & 0x100000) {
-                arg2->f18 = D_00909248[local_8];
+            if (drawFlags & 0x100000) {
+                routines->drawSpans = quarterTextureRoutines[routineIndex];
             } else {
-                arg2->f18 = D_00909228[local_8];
+                routines->drawSpans = meanTextureRoutines[routineIndex];
             }
             break;
         case 1:
-            arg2->f18 = D_00909268[local_8];
+            routines->drawSpans = addedTextureRoutines[routineIndex];
             break;
         case 2:
-            arg2->f18 = D_00909268[local_8];
+            routines->drawSpans = addedTextureRoutines[routineIndex];
             break;
         case 3:
-            arg2->f18 = D_00909268[local_8];
+            routines->drawSpans = addedTextureRoutines[routineIndex];
             break;
         case 4:
-            arg2->f18 = D_009091E8[local_8];
+            routines->drawSpans = solidTextureRoutines[routineIndex];
         }
     } else {
-        arg2->f00 = arg1->f24;
-        if (arg1->f24 == 1) {
-            if (arg0 & 1) {
-                arg2->f00 = 2;
+        routines->faceKind = drawingState->smoothShading;
+        if (drawingState->smoothShading == 1) {
+            if (drawFlags & 1) {
+                routines->faceKind = 2;
             }
-            if (arg0 & 2) {
-                arg2->f00 = 3;
+            if (drawFlags & 2) {
+                routines->faceKind = 3;
             }
         }
-        if (arg1->f0F) {
-            local_4i = 0;
+        if (drawingState->depthTestOn) {
+            tableOffset = 0;
         } else {
-            local_4i = 5;
+            tableOffset = 5;
         }
-        local_8 = arg2->f00;
-        arg2->f0C = D_00909170[arg2->f00 + local_4i];
-        arg2->f10 = D_00909198[arg2->f00 + local_4i];
-        arg2->f14 = D_009091C0[arg2->f00 + local_4i];
-        switch ((int)arg1->f20) {
+        routineIndex = routines->faceKind;
+        routines->startTriangle = triangleStartRoutines[routines->faceKind + tableOffset];
+        routines->startUpperPart = upperPartRoutines[routines->faceKind + tableOffset];
+        routines->startLowerPart = lowerPartRoutines[routines->faceKind + tableOffset];
+        switch (drawingState->blendMode) {
         case 0:
-            if (arg0 & 0x4000) {
-                arg2->f18 = D_009092D8[local_8 + local_4i];
-                if (!arg2->f00) {
-                    arg2->f0C = (int)func_006A6655;
+            if (drawFlags & 0x4000) {
+                routines->drawSpans = opacityFaceRoutines[routineIndex + tableOffset];
+                if (!routines->faceKind) {
+                    routines->startTriangle = (int)StartSeeThroughTriangle;
                 }
             } else {
-                arg2->f18 = D_009092B0[local_8 + local_4i];
+                routines->drawSpans = meanFaceRoutines[routineIndex + tableOffset];
             }
             break;
         case 1:
-            arg2->f18 = D_00909300[local_8 + local_4i];
+            routines->drawSpans = addedFaceRoutines[routineIndex + tableOffset];
             break;
         case 2:
-            arg2->f18 = D_00909300[local_8 + local_4i];
+            routines->drawSpans = addedFaceRoutines[routineIndex + tableOffset];
             break;
         case 3:
-            arg2->f18 = D_00909300[local_8 + local_4i];
+            routines->drawSpans = addedFaceRoutines[routineIndex + tableOffset];
             break;
         case 4:
-            arg2->f18 = D_00909288[local_8 + local_4i];
+            routines->drawSpans = solidFaceRoutines[routineIndex + tableOffset];
         }
-        arg2->f24 = D_00909378[arg2->f00 + local_4i];
+        routines->finishClipCorner = clipCornerRoutines[routines->faceKind + tableOffset];
     }
-    arg2->f1C = D_00909328[arg2->f00 + local_4i];
-    arg2->f20 = D_00909350[arg2->f00 + local_4i];
+    routines->finishVisibleVertex = visibleVertexRoutines[routines->faceKind + tableOffset];
+    routines->finishVertex = outsideVertexRoutines[routines->faceKind + tableOffset];
 }
 
-/* @draft 0x006A4444 ff7 func_006A4444 */
-void func_006A4444(S_006A462F_8 *arg0, S_006A462F_C *arg1, S_006A462F_10 *arg2, S_006A4444_14 *arg3, S_006A5FD0_14 *arg4)
+/* WHAT IT DOES: Fills one triangle whose corners are ready.
+ * HOW: Notes the three corners in the triangle and finds the smallest and the largest x and y;
+ *      the numbers of the corners at the top and at the bottom are kept. A triangle without
+ *      width or without height is left out. Then the chosen routines do the work: one makes
+ *      colour and steps, SortTriangleEdges sorts the edges, one sets both edges at the top and
+ *      the rows are drawn; when one side has a second edge, one more routine sets it at the
+ *      middle corner and the rest is drawn.
+ * Entry: the three corners, the routines for the kind of face, and the drawing data.
+ * Exit: the triangle is in the picture. */
+/* @implements 0x006A4444 ff7 DrawSoftwareTriangle */
+void DrawSoftwareTriangle(EdgeSortCorner *firstCorner, DrawnTriangleCorner *secondCorner, DrawnTriangleCorner *thirdCorner, ModelTriangleRoutines *routines, SoftwareDrawData *drawData)
 {
-    int local_30k;
-    int local_2Ck;
-    int *local_28i;
-    int local_24g;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int ownRasterState;
+    int curTopCorner;
+    int *triangle;
+    int lowestY;
+    int thisLargestX;
+    int partLeft;
+    int triangleWidthHeld;
+    int minimumY;
+    int theRowCount;
+    int smallestX;
+    int bottomCorner;
+    int steps;
 
-    local_4i = (int)arg4 + 244;
-    local_28i = (int *)((int)arg4 + 72);
-    local_30k = arg4->f188;
-    *local_28i = (int)arg0;
-    local_28i[1] = (int)arg1;
-    local_28i[2] = (int)arg2;
-    local_Cj = arg0->f2C;
-    local_14p = arg0->f34;
-    local_20d = arg0->f2C;
-    local_24g = arg0->f34;
-    local_2Ck = 0;
-    local_8h = 0;
-    if (arg1->f2C < local_Cj) {
-        local_Cj = arg1->f2C;
+    steps = (int)drawData + 244;
+    triangle = (int *)((int)drawData + 72);
+    ownRasterState = drawData->raster;
+    *triangle = (int)firstCorner;
+    triangle[1] = (int)secondCorner;
+    triangle[2] = (int)thirdCorner;
+    smallestX = firstCorner->pixelX;
+    minimumY = firstCorner->pixelY;
+    thisLargestX = firstCorner->pixelX;
+    lowestY = firstCorner->pixelY;
+    curTopCorner = 0;
+    bottomCorner = 0;
+    if (secondCorner->pixelX < smallestX) {
+        smallestX = secondCorner->pixelX;
     }
-    if (arg1->f2C > local_20d) {
-        local_20d = arg1->f2C;
+    if (secondCorner->pixelX > thisLargestX) {
+        thisLargestX = secondCorner->pixelX;
     }
-    if (arg2->f2C < local_Cj) {
-        local_Cj = arg2->f2C;
+    if (thirdCorner->pixelX < smallestX) {
+        smallestX = thirdCorner->pixelX;
     }
-    if (arg2->f2C > local_20d) {
-        local_20d = arg2->f2C;
+    if (thirdCorner->pixelX > thisLargestX) {
+        thisLargestX = thirdCorner->pixelX;
     }
-    if (arg1->f34 < local_14p) {
-        local_14p = arg1->f34;
-        local_2Ck = 1;
+    if (secondCorner->pixelY < minimumY) {
+        minimumY = secondCorner->pixelY;
+        curTopCorner = 1;
     }
-    if (arg1->f34 > local_24g) {
-        local_24g = arg1->f34;
-        local_8h = 1;
+    if (secondCorner->pixelY > lowestY) {
+        lowestY = secondCorner->pixelY;
+        bottomCorner = 1;
     }
-    if (arg2->f34 < local_14p) {
-        local_14p = arg2->f34;
-        local_2Ck = 2;
+    if (thirdCorner->pixelY < minimumY) {
+        minimumY = thirdCorner->pixelY;
+        curTopCorner = 2;
     }
-    if (arg2->f34 > local_24g) {
-        local_24g = arg2->f34;
-        local_8h = 2;
+    if (thirdCorner->pixelY > lowestY) {
+        lowestY = thirdCorner->pixelY;
+        bottomCorner = 2;
     }
-    local_18c = local_20d - local_Cj;
-    if (local_18c > 0) {
-        local_10a = local_24g - local_14p;
-        if (local_10a > 0) {
-            local_28i[41] = local_18c;
-            ((int (*)(int, int, int))arg3->f0C)(local_4i, local_30k, (int)local_28i);
-            func_006A5FD0(local_2Ck, local_8h, local_28i, arg4);
-            if (local_28i[3] > 0) {
-                local_1Ch = ((int (*)(int, int, int))arg3->f10)(local_30k, (int)local_28i, local_4i);
-                ((int (*)(int))arg3->f18)(local_30k);
-                if (local_1Ch) {
-                    ((int (*)(int, int, int, int))arg3->f14)(local_1Ch, local_30k, (int)local_28i, local_4i);
-                    ((int (*)(int))arg3->f18)(local_30k);
+    triangleWidthHeld = thisLargestX - smallestX;
+    if (triangleWidthHeld > 0) {
+        theRowCount = lowestY - minimumY;
+        if (theRowCount > 0) {
+            triangle[41] = triangleWidthHeld;
+            ((int (*)(int, int, int))routines->startTriangle)(steps, ownRasterState, (int)triangle);
+            SortTriangleEdges(curTopCorner, bottomCorner, triangle, drawData);
+            if (triangle[3] > 0) {
+                partLeft = ((int (*)(int, int, int))routines->startUpperPart)(ownRasterState, (int)triangle, steps);
+                ((int (*)(int))routines->drawSpans)(ownRasterState);
+                if (partLeft) {
+                    ((int (*)(int, int, int, int))routines->startLowerPart)(partLeft, ownRasterState, (int)triangle, steps);
+                    ((int (*)(int))routines->drawSpans)(ownRasterState);
                 }
             }
         }
     }
 }
 
-/* @draft 0x006A462F ff7 func_006A462F */
-void func_006A462F(S_006A462F_8 *arg0, S_006A462F_C *arg1, S_006A462F_10 *arg2, S_006A462F_14 *arg3, S_006A5FD0_14 *arg4)
+/* WHAT IT DOES: Fills one triangle of a model that is drawn with an effect on its depth.
+ * HOW: When the effect asks for it, all three corners first take one depth, a number between 0
+ *      and 1 times the depth scale. The rest is the same as in DrawSoftwareTriangle. Notes the
+ *      three corners in the triangle and finds the smallest and the largest x and y; the
+ *      numbers of the corners at the top and at the bottom are kept. A triangle without width
+ *      or without height is left out. Then the chosen routines do the work: one makes colour
+ *      and steps, SortTriangleEdges sorts the edges, one sets both edges at the top and the
+ *      rows are drawn; when one side has a second edge, one more routine sets it at the middle
+ *      corner and the rest is drawn.
+ * Entry: the three corners, the routines for the kind of face with the drawing state of the
+ *        model, and the drawing data.
+ * Exit: the triangle is in the picture; the corners keep the new depth. */
+/* @implements 0x006A462F ff7 DrawSoftwareEffectTriangle */
+void DrawSoftwareEffectTriangle(EdgeSortCorner *firstCorner, DrawnTriangleCorner *secondCorner, DrawnTriangleCorner *thirdCorner, EffectTriangleRoutines *routines, SoftwareDrawData *drawData)
 {
-    float local_3Cn;
-    int local_38g;
-    int local_34i;
-    int *local_30f;
-    int local_2Cj;
-    int local_28;
-    S_006A462F_m24 *local_24e;
-    int local_20b;
-    S_006A462F_m1C *local_1Cf;
-    int local_18p;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    float curCommonDepth;
+    int ownRasterState;
+    int curTopCorner;
+    int *triangle;
+    int lowestY;
+    int myLargestX;
+    DepthScaleData *vertexData;
+    int partLeft;
+    TriangleDepthEffect *draw_state_cur;
+    int triangleWidthHeld;
+    int minimumY;
+    int theRowCount;
+    int smallestX;
+    int bottomCorner;
+    int steps;
 
-    local_1Cf = arg3->f30;
-    local_4i = (int)arg4 + 244;
-    local_30f = (int *)((int)arg4 + 72);
-    local_24e = arg4->f18C;
-    local_38g = arg4->f188;
-    *local_30f = (int)arg0;
-    local_30f[1] = (int)arg1;
-    local_30f[2] = (int)arg2;
-    switch (local_1Cf->f07) {
+    draw_state_cur = routines->drawState;
+    steps = (int)drawData + 244;
+    triangle = (int *)((int)drawData + 72);
+    vertexData = drawData->vertexData;
+    ownRasterState = drawData->raster;
+    *triangle = (int)firstCorner;
+    triangle[1] = (int)secondCorner;
+    triangle[2] = (int)thirdCorner;
+    switch (draw_state_cur->depthMode) {
     case 0:
         break;
     case 2:
-        *(int *)&local_3Cn = local_1Cf->f20;
-        local_3Cn *= local_24e->f38;
-        arg0->f08 = *(int *)&local_3Cn;
-        arg1->f08 = *(int *)&local_3Cn;
-        arg2->f08 = *(int *)&local_3Cn;
+        *(int *)&curCommonDepth = draw_state_cur->fixedDepth;
+        curCommonDepth *= vertexData->depthScale;
+        firstCorner->depth = *(int *)&curCommonDepth;
+        secondCorner->depth = *(int *)&curCommonDepth;
+        thirdCorner->depth = *(int *)&curCommonDepth;
     }
-    local_Cj = arg0->f2C;
-    local_14a = arg0->f34;
-    local_28 = arg0->f2C;
-    local_2Cj = arg0->f34;
-    local_34i = 0;
-    local_8h = 0;
-    if (arg1->f2C < local_Cj) {
-        local_Cj = arg1->f2C;
+    smallestX = firstCorner->pixelX;
+    minimumY = firstCorner->pixelY;
+    myLargestX = firstCorner->pixelX;
+    lowestY = firstCorner->pixelY;
+    curTopCorner = 0;
+    bottomCorner = 0;
+    if (secondCorner->pixelX < smallestX) {
+        smallestX = secondCorner->pixelX;
     }
-    if (arg1->f2C > local_28) {
-        local_28 = arg1->f2C;
+    if (secondCorner->pixelX > myLargestX) {
+        myLargestX = secondCorner->pixelX;
     }
-    if (arg2->f2C < local_Cj) {
-        local_Cj = arg2->f2C;
+    if (thirdCorner->pixelX < smallestX) {
+        smallestX = thirdCorner->pixelX;
     }
-    if (arg2->f2C > local_28) {
-        local_28 = arg2->f2C;
+    if (thirdCorner->pixelX > myLargestX) {
+        myLargestX = thirdCorner->pixelX;
     }
-    if (arg1->f34 < local_14a) {
-        local_14a = arg1->f34;
-        local_34i = 1;
+    if (secondCorner->pixelY < minimumY) {
+        minimumY = secondCorner->pixelY;
+        curTopCorner = 1;
     }
-    if (arg1->f34 > local_2Cj) {
-        local_2Cj = arg1->f34;
-        local_8h = 1;
+    if (secondCorner->pixelY > lowestY) {
+        lowestY = secondCorner->pixelY;
+        bottomCorner = 1;
     }
-    if (arg2->f34 < local_14a) {
-        local_14a = arg2->f34;
-        local_34i = 2;
+    if (thirdCorner->pixelY < minimumY) {
+        minimumY = thirdCorner->pixelY;
+        curTopCorner = 2;
     }
-    if (arg2->f34 > local_2Cj) {
-        local_2Cj = arg2->f34;
-        local_8h = 2;
+    if (thirdCorner->pixelY > lowestY) {
+        lowestY = thirdCorner->pixelY;
+        bottomCorner = 2;
     }
-    local_18p = local_28 - local_Cj;
-    if (local_18p > 0) {
-        local_10n = local_2Cj - local_14a;
-        if (local_10n > 0) {
-            local_30f[41] = local_18p;
-            ((int (*)(int, int, int))arg3->f0C)(local_4i, local_38g, (int)local_30f);
-            func_006A5FD0(local_34i, local_8h, local_30f, arg4);
-            if (local_30f[3] > 0) {
-                local_20b = ((int (*)(int, int, int))arg3->f10)(local_38g, (int)local_30f, local_4i);
-                ((int (*)(int))arg3->f18)(local_38g);
-                if (local_20b) {
-                    ((int (*)(int, int, int, int))arg3->f14)(local_20b, local_38g, (int)local_30f, local_4i);
-                    ((int (*)(int))arg3->f18)(local_38g);
+    triangleWidthHeld = myLargestX - smallestX;
+    if (triangleWidthHeld > 0) {
+        theRowCount = lowestY - minimumY;
+        if (theRowCount > 0) {
+            triangle[41] = triangleWidthHeld;
+            ((int (*)(int, int, int))routines->startTriangle)(steps, ownRasterState, (int)triangle);
+            SortTriangleEdges(curTopCorner, bottomCorner, triangle, drawData);
+            if (triangle[3] > 0) {
+                partLeft = ((int (*)(int, int, int))routines->startUpperPart)(ownRasterState, (int)triangle, steps);
+                ((int (*)(int))routines->drawSpans)(ownRasterState);
+                if (partLeft) {
+                    ((int (*)(int, int, int, int))routines->startLowerPart)(partLeft, ownRasterState, (int)triangle, steps);
+                    ((int (*)(int))routines->drawSpans)(ownRasterState);
                 }
             }
         }

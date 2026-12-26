@@ -1,10 +1,14 @@
 #include "game.h"
 
-/* @draft 0x00767810 ff7 func_00767810 */
-P_00E62714_40 *func_00767810(int arg0)
+/* WHAT IT DOES: Gives the models that stand in the race course.
+ * HOW: Each course has a list of its own.
+ * Entry: nonzero for the short course.
+ * Exit: the list. */
+/* @implements 0x00767810 ff7 GetCourseStandingModels */
+CourseModelStep *GetCourseStandingModels(int shortCourse)
 {
-    if (!arg0) {
-        return (P_00E62714_40 *)D_00964138;
+    if (!shortCourse) {
+        return (CourseModelStep *)longCourseStandingModels;
     }
-    return (P_00E62714_40 *)D_00964228;
+    return (CourseModelStep *)shortCourseStandingModels;
 }

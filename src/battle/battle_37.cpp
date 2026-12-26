@@ -1,100 +1,123 @@
 #include "game.h"
 
-/* @draft 0x005D31B0 ff7 func_005D31B0 */
-int func_005D31B0(P_00A97BB4 *arg0, P_00A97BB4 *arg1, P_00A21A58 *arg2)
+/* WHAT IT DOES: Gives the angle between two directions and the axis to turn around.
+ * HOW: The axis is the outer product. Its length and the inner product give the angle by the
+ *      arc tangent. Then the axis is brought to length 1.
+ * Entry: the two directions with 0x1000 for 1, and the axis to fill.
+ * Exit: the angle, 4096 being a full turn; the axis is written. */
+/* @implements 0x005D31B0 ff7 AngleBetweenVectors */
+int AngleBetweenVectors(ScaleWork *from, ScaleWork *to, EffectScratchWork *axis)
 {
-    int local_1Cl;
-    int local_18e;
-    int unused_14k[4];
-    int local_4i;
+    int length;
+    int angle;
+    int unused[4];
+    int curProduct;
 
-    local_4i = arg0->f00 * arg1->f00 + arg0->f04 * arg1->f04 + arg0->f08 * arg1->f08 >> 12;
-    func_0066365F(arg0, arg1, arg2);
-    local_1Cl = arg2->f00 * arg2->f00 + arg2->f04 * arg2->f04 + arg2->f08 * arg2->f08 >> 12;
-    local_1Cl = func_00663208(local_1Cl);
-    local_18e = func_00662033(local_1Cl, local_4i);
-    func_00663370(arg2, arg2);
-    return local_18e;
+    curProduct = from->scaleX * to->scaleX + from->scaleY * to->scaleY + from->scaleZ * to->scaleZ >> 12;
+    PsxOuterProduct12(from, to, axis);
+    length = axis->x * axis->x + axis->y * axis->y + axis->z * axis->z >> 12;
+    length = PsxSquareRoot12(length);
+    angle = PsxArcTan(length, curProduct);
+    PsxVectorNormal(axis, axis);
+    return angle;
 }
 
-/* @draft 0x005D3261 ff7 func_005D3261 */
-void func_005D3261(int arg0, S_005D3261_C *arg1, S_005D3261_10 *arg2)
+/* WHAT IT DOES: Builds the matrix of a turn around an axis.
+ * HOW: The usual formula with sine, cosine and 1 less the cosine, in numbers of 1/4096.
+ * Entry: the angle, the matrix to fill, and the axis with length 1.
+ * Exit: nothing; the turn of the matrix is written. */
+/* @implements 0x005D3261 ff7 BuildAxisAngleMatrix */
+void BuildAxisAngleMatrix(int angle, PsxMatrix *matrix, EffectScratchWork *axis)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int oneRestOfCosine;
+    int squareX;
+    int axisX;
+    int zz;
+    int ownAxisZ;
+    int sinAngle;
+    int cosine;
+    int yy;
+    int theAxisY;
 
-    local_10 = func_00661FF8(arg0);
-    local_Ci = func_00661FBD(arg0);
-    local_24k = 0x1000 - local_Ci;
-    local_1Cj = arg2->f00;
-    local_4i = arg2->f04;
-    local_14b = arg2->f08;
-    local_20i = local_1Cj * local_1Cj >> 12;
-    local_8h = local_4i * local_4i >> 12;
-    local_18e = local_14b * local_14b >> 12;
-    arg1->f00 = local_20i + ((0x1000 - local_20i) * local_Ci >> 12);
-    arg1->f02 = ((local_1Cj * local_4i >> 12) * local_24k >> 12) - (local_14b * local_10 >> 12);
-    arg1->f04 = ((local_1Cj * local_14b >> 12) * local_24k >> 12) + (local_4i * local_10 >> 12);
-    arg1->f06 = ((local_1Cj * local_4i >> 12) * local_24k >> 12) + (local_14b * local_10 >> 12);
-    arg1->f08 = local_8h + ((0x1000 - local_8h) * local_Ci >> 12);
-    arg1->f0A = ((local_4i * local_14b >> 12) * local_24k >> 12) - (local_1Cj * local_10 >> 12);
-    arg1->f0C = ((local_1Cj * local_14b >> 12) * local_24k >> 12) - (local_4i * local_10 >> 12);
-    arg1->f0E = ((local_4i * local_14b >> 12) * local_24k >> 12) + (local_1Cj * local_10 >> 12);
-    arg1->f10 = local_18e + ((0x1000 - local_18e) * local_Ci >> 12);
+    sinAngle = PsxSin(angle);
+    cosine = PsxCos(angle);
+    oneRestOfCosine = 0x1000 - cosine;
+    axisX = axis->x;
+    theAxisY = axis->y;
+    ownAxisZ = axis->z;
+    squareX = axisX * axisX >> 12;
+    yy = theAxisY * theAxisY >> 12;
+    zz = ownAxisZ * ownAxisZ >> 12;
+    matrix->m00 = squareX + ((0x1000 - squareX) * cosine >> 12);
+    matrix->m01 = ((axisX * theAxisY >> 12) * oneRestOfCosine >> 12) - (ownAxisZ * sinAngle >> 12);
+    matrix->m02 = ((axisX * ownAxisZ >> 12) * oneRestOfCosine >> 12) + (theAxisY * sinAngle >> 12);
+    matrix->m10 = ((axisX * theAxisY >> 12) * oneRestOfCosine >> 12) + (ownAxisZ * sinAngle >> 12);
+    matrix->m11 = yy + ((0x1000 - yy) * cosine >> 12);
+    matrix->m12 = ((theAxisY * ownAxisZ >> 12) * oneRestOfCosine >> 12) - (axisX * sinAngle >> 12);
+    matrix->m20 = ((axisX * ownAxisZ >> 12) * oneRestOfCosine >> 12) - (theAxisY * sinAngle >> 12);
+    matrix->m21 = ((theAxisY * ownAxisZ >> 12) * oneRestOfCosine >> 12) + (axisX * sinAngle >> 12);
+    matrix->m22 = zz + ((0x1000 - zz) * cosine >> 12);
 }
 
-/* @draft 0x005D33FD ff7 func_005D33FD */
-void func_005D33FD(S_005D33FD_8 *arg0, S_005D33FD_C *arg1, S_005D33FD_10 *arg2)
+/* WHAT IT DOES: Moves a point square onto a plane.
+ * HOW: Works out how far the point is from the plane along its normal and takes that much of
+ *      the normal off.
+ * Entry: the point, a point of the plane, and the normal of the plane with 0x1000 for 1.
+ * Exit: nothing; the point is changed. */
+/* @implements 0x005D33FD ff7 ProjectPointOntoPlane */
+void ProjectPointOntoPlane(PsxShortVector *point, PsxShortVector *planePoint, ProjectionNormal *normal)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int differenceX;
+    int offsetY;
+    int offsetZ;
+    int unused;
+    int distance;
 
-    local_14i = arg0->f00 - arg1->f00;
-    local_10d = arg0->f02 - arg1->f02;
-    local_Cf = arg0->f04 - arg1->f04;
-    local_4i = arg2->f00 * local_14i + arg2->f04 * local_10d + arg2->f08 * local_Cf >> 12;
-    arg0->f00 -= local_4i * arg2->f00 >> 12;
-    arg0->f02 -= local_4i * arg2->f04 >> 12;
-    arg0->f04 -= local_4i * arg2->f08 >> 12;
+    differenceX = point->x - planePoint->x;
+    offsetY = point->y - planePoint->y;
+    offsetZ = point->z - planePoint->z;
+    distance = normal->x * differenceX + normal->y * offsetY + normal->z * offsetZ >> 12;
+    point->x -= distance * normal->x >> 12;
+    point->y -= distance * normal->y >> 12;
+    point->z -= distance * normal->z >> 12;
 }
 
-/* @draft 0x005D34BC ff7 func_005D34BC */
-s16 func_005D34BC(S_005D34BC_8 *arg0, S_005D34BC_C *arg1, S_005D34BC_10 *arg2)
+/* WHAT IT DOES: Gives how far a point is from a plane measured straight up or down.
+ * HOW: Takes the inner products of both points with the normal and divides their difference by
+ *      that of the vertical. A plane that stands upright would divide by zero.
+ * Entry: the point, a point of the plane, and the normal of the plane.
+ * Exit: the distance. */
+/* @implements 0x005D34BC ff7 DistanceDownToPlane */
+s16 DistanceDownToPlane(PsxShortVector *point, PsxShortVector *planePoint, PlaneNormal *normal)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int unused_14o;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int lineX;
+    int curLineY;
+    int ownLineZ;
+    int unusedHeld;
+    int height;
+    int slope;
+    int planeProduct;
+    int myPointProduct;
 
-    local_20k = 0;
-    local_1Cl = -0x1000;
-    local_18g = 0;
-    local_4i = arg0->f00 * arg2->f00 + arg0->f02 * arg2->f04 + arg0->f04 * arg2->f08;
-    local_8g = arg1->f00 * arg2->f00 + arg1->f02 * arg2->f04 + arg1->f04 * arg2->f08;
-    local_Ch = local_20k * arg2->f00 + local_1Cl * arg2->f04 + local_18g * arg2->f08 >> 12;
-    local_10c = (local_8g - local_4i) / local_Ch;
-    return local_10c;
+    lineX = 0;
+    curLineY = -0x1000;
+    ownLineZ = 0;
+    myPointProduct = point->x * normal->x + point->y * normal->y + point->z * normal->z;
+    planeProduct = planePoint->x * normal->x + planePoint->y * normal->y + planePoint->z * normal->z;
+    slope = lineX * normal->x + curLineY * normal->y + ownLineZ * normal->z >> 12;
+    height = (planeProduct - myPointProduct) / slope;
+    return height;
 }
 
-/* @draft 0x005D3571 ff7 func_005D3571 */
-void func_005D3571(void)
+/* WHAT IT DOES: Changes to the other packet buffer of the effects each frame.
+ * HOW: An effect task runs it. When it is the last task that is left it ends itself.
+ * Entry: none.
+ * Exit: nothing; the packet pointer is set. */
+/* @implements 0x005D3571 ff7 SwapEffectPacketBuffer */
+void SwapEffectPacketBuffer(void)
 {
-    D_00C10118 = (S_0044246C_m50 *)(!D_00BE3EF8 ? D_00BF8118 : D_00C04118);
-    if (D_00BF756C <= 1) {
-        *D_00BF8110 = -1;
+    effectPacketPointer = (PsxTexturedPacket *)(!drawBufferIndex ? effectPacketBufferA : effectPacketBufferB);
+    if (effectTaskCount <= 1) {
+        *effectPacketTask = -1;
     }
 }

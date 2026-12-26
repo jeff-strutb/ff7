@@ -1,390 +1,447 @@
 #include "game.h"
 
-/* @draft 0x004F8A40 ff7 func_004F8A40 */
-void func_004F8A40(void)
+/* WHAT IT DOES: Loads the drawings of the first spade card: one model from the folder
+ *      SPECIAL/SPADE1.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x004F8A40 ff7 LoadSpadeStrikeDrawings */
+void LoadSpadeStrikeDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B3B498) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_0084DC48;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/SPADE1", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B3B498, local_18e);
+    if (battleResources && !spadeStrikeDrawings) {
+        fileCount = 1;
+        files = spadeStrikeFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SPECIAL/SPADE1", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&spadeStrikeDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x004F8AD0 ff7 func_004F8AD0 */
-void func_004F8AD0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the first spade card, an attack of an enemy that throws a playing card:
+ *      after the hit only a hit mark shows on the target.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004F8AD0 ff7 PlaySpadeStrike */
+void PlaySpadeStrike(int targetMask, int attacker)
 {
-    func_004F8AE5(arg0, arg1);
+    StartSpadeStrike(targetMask, attacker);
 }
 
-/* @draft 0x004F8AE5 ff7 func_004F8AE5 */
-void func_004F8AE5(int arg0, int arg1)
+/* WHAT IT DOES: Remembers who throws the card at whom and starts the first task of the first
+ *      spade card.
+ * HOW: Starts the task that changes the packet buffer of the effects each frame and sets the
+ *      packet pointer of the effects. The card is thrown at the lowest slot of the mask only.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004F8AE5 ff7 StartSpadeStrike */
+void StartSpadeStrike(int targetMask, int attacker)
 {
-    int local_8a;
-    int local_4i;
+    int found;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_004F8A40();
-    D_00C10118 = (S_0044246C_m50 *)func_00666D07();
-    D_00B3B490 = arg0;
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B3B460 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    LoadSpadeStrikeDrawings();
+    effectPacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    spadeStrikeTargets = targetMask;
+    slot = 0;
+    for (found = 0; slot < 10; slot++) {
+        if (targetMask & 1 << slot) {
+            found++;
+            if (found == 1) {
+                spadeStrikeTarget = slot;
             }
         }
     }
-    D_00B3B494 = arg1;
-    func_005BEBC0((int)func_004F8B85);
+    spadeStrikeAttacker = attacker;
+    StartEffectTask((int)BeginSpadeStrike);
 }
 
-/* @draft 0x004F8B85 ff7 func_004F8B85 */
-void func_004F8B85(void)
+/* WHAT IT DOES: Starts the task that throws the card and the task that waits for its end.
+ * HOW: Runs once and ends itself. Both tasks get the place of the target; the places at the
+ *      attacker are noted as well.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F8B85 ff7 BeginSpadeStrike */
+void BeginSpadeStrike(void)
 {
-    s16 *local_Cb;
-    int local_8;
-    int local_4i;
+    s16 *newTask;
+    int targetPlace;
+    int targetPlaceZ;
 
-    local_Cb = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    *local_Cb = 0xffff;
-    func_005D2D70(D_00B3B460, D_00BD2828[D_00B3B460].f2B, (P_00BADF18 *)(int)&local_8);
-    local_Cb = (s16 *)(func_005BEBC0((int)func_004F8C29) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)&local_8;
-    func_004F95D6();
-    local_Cb = (s16 *)(func_005BEBC0((int)func_004F9683) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)&local_8;
+    newTask = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    *newTask = 0xffff;
+    GetActorBonePosition(spadeStrikeTarget, battleActorStates[spadeStrikeTarget].centerPart, (PointWork *)&targetPlace);
+    newTask = (s16 *)(StartEffectTask((int)RunSpadeStrikeCard) * 32 + (int)&effectTasks[0].state);
+    *(Block8 *)((char *)newTask + 4) = *(Block8 *)&targetPlace;
+    NoteSpadeStrikePlaces();
+    newTask = (s16 *)(StartEffectTask((int)AwaitSpadeStrikeEnd) * 32 + (int)&effectTasks[0].state);
+    *(Block8 *)((char *)newTask + 4) = *(Block8 *)&targetPlace;
 }
 
-/* @draft 0x004F8C29 ff7 func_004F8C29 */
-void func_004F8C29(void)
+/* WHAT IT DOES: Runs the throw of the card of the first spade card.
+ * HOW: Frame 2 shows the card at the attacker, frame 24 brings it before the camera, frame 72
+ *      sends it from the camera to the target. The way from the camera to the target gives the
+ *      turn of the card and a step of a twelfth of the distance. Each part has its own sound.
+ *      The task ends at 90.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F8C29 ff7 RunSpadeStrikeCard */
+void RunSpadeStrikeCard(void)
 {
-    S_004F8C29_m5C *local_5Cm;
-    int local_58[8];
-    S_004F8C29_m38 *local_38h;
-    int local_34f;
-    int local_30d;
-    int local_2Ch;
-    int unused_28m[2];
-    int local_20c;
-    int local_1Cd;
-    int unused_18j[2];
-    int local_10o;
-    int local_Ck;
-    int unused_8l[2];
+    MovingEffectTask *newTask;
+    int turnMatrix[8];
+    EffectTask *task;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unusedStore[2];
+    int angle;
+    int distance_word;
+    int spare[2];
+    int turnAxis;
+    int oneAxisY;
+    int unused[2];
 
-    local_38h = (S_004F8C29_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_38h->f02 == 2) {
-            local_5Cm = (S_004F8C29_m5C *)(func_005BEBC0((int)func_004F8EFA) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_5Cm + 4) = *(Block8 *)D_00B3B478;
-            local_1Cd = D_00BD2828[D_00B3B494].f168 - D_00B3B47A;
-            if (local_1Cd < 0) {
-                local_1Cd *= -1;
+        if (task->frame == 2) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSpadeStrikeDrawnCard)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)spadeStrikeHandX;
+            distance_word = battleActorStates[spadeStrikeAttacker].y - spadeStrikeHandY;
+            if (distance_word < 0) {
+                distance_word *= -1;
             }
-            local_5Cm->f0A = local_1Cd;
-            local_5Cm->f0E = 0xfed4;
-            local_5Cm->f18 = 0x2000;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)D_00B3B478), 469);
+            newTask->valueA = distance_word;
+            newTask->stepY = 0xfed4;
+            newTask->valueD = 0x2000;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)spadeStrikeHandX), 469);
         }
-        if (local_38h->f02 == 24) {
-            local_5Cm = (S_004F8C29_m5C *)(func_005BEBC0((int)func_004F914F) * 32 + (int)&D_00BECDC8[0].f00);
-            local_5Cm->f06 = 0xfef6;
-            local_5Cm->f0E = 33;
-            local_5Cm->f14 = 0;
-            func_005BFF63(32, 64, 470);
+        if (task->frame == 24) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSpadeStrikeScreenCard)];
+            newTask->y = 0xfef6;
+            newTask->stepY = 33;
+            newTask->valueC = 0;
+            PlayEffectSound(32, 64, 470);
         }
-        if (local_38h->f02 == 72) {
-            func_005D2D70(D_00B3B460, D_00BD2828[D_00B3B460].f2B, (P_00BADF18 *)((int)local_38h + 4));
-            local_34f = local_38h->f04 - D_00BE3808;
-            local_30d = 0;
-            local_2Ch = local_38h->f08 - D_00BE380C;
-            local_1Cd = func_00663370((P_00A21A58 *)(int)&local_34f, (P_00A21A58 *)(int)&local_34f);
-            local_1Cd = func_006631F6(local_1Cd) / 12;
-            local_20c = func_005D31B0((P_00A97BB4 *)D_0084DC60, (P_00A97BB4 *)(int)&local_34f, (P_00A21A58 *)(int)&local_10o);
-            func_005D3261(local_20c, (S_005D3261_C *)(int)local_58, (S_005D3261_10 *)(int)&local_10o);
-            func_00661763((S_005D2B8F_C *)(int)local_58, (P_00A21A58 *)D_0084DC60, (S_00661763_10 *)(int)&local_34f);
-            if (local_Ck < 0) {
-                local_20c *= -1;
+        if (task->frame == 72) {
+            GetActorBonePosition(spadeStrikeTarget, battleActorStates[spadeStrikeTarget].centerPart, (PointWork *)((int)task + 4));
+            directionX = task->x - cameraEyeX;
+            directionY = 0;
+            myDirectionZ = task->z - cameraEyeZ;
+            distance_word = PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+            distance_word = PsxSquareRoot0(distance_word) / 12;
+            angle = AngleBetweenVectors((ScaleWork *)spadeStrikeFrontVector, (ScaleWork *)&directionX, (EffectScratchWork *)&turnAxis);
+            BuildAxisAngleMatrix(angle, (PsxMatrix *)turnMatrix, (EffectScratchWork *)&turnAxis);
+            PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)spadeStrikeFrontVector, (EffectScratchWork *)&directionX);
+            if (oneAxisY < 0) {
+                angle *= -1;
             }
-            local_5Cm = (S_004F8C29_m5C *)(func_005BEBC0((int)func_004F938A) * 32 + (int)&D_00BECDC8[0].f00);
-            local_5Cm->f04 = D_00BE3808;
-            local_5Cm->f06 = local_38h->f06;
-            local_5Cm->f08 = D_00BE380C;
-            local_5Cm->f0C = local_1Cd * local_34f >> 12;
-            local_5Cm->f0E = 0;
-            local_5Cm->f10 = local_1Cd * local_2Ch >> 12;
-            local_5Cm->f14 = local_20c;
-            local_5Cm->f18 = 0x2666;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_38h + 4)), 471);
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSpadeStrikeFlyingCard)];
+            newTask->x = cameraEyeX;
+            newTask->y = task->y;
+            newTask->z = cameraEyeZ;
+            newTask->stepX = distance_word * directionX >> 12;
+            newTask->stepY = 0;
+            newTask->stepZ = distance_word * myDirectionZ >> 12;
+            newTask->valueC = angle;
+            newTask->valueD = 0x2666;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 471);
         }
-        if (local_38h->f02 >= 90) {
-            local_38h->f00 = 0xffff;
+        if (task->frame >= 90) {
+            task->state = 0xffff;
         }
-        local_38h->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F8EFA ff7 func_004F8EFA */
-void func_004F8EFA(void)
+/* WHAT IT DOES: Draws the card that the attacker brings up and throws into the air.
+ * HOW: For 8 frames the card swings up from the ground under the hand of the attacker by a
+ *      quarter turn around the hand. Then it flies up, faster by a sixth each frame. Ends at
+ *      18.
+ * Entry: none; reads the running effect task; valueA is the height of the hand over the ground.
+ * Exit: nothing. */
+/* @implements 0x004F8EFA ff7 DrawSpadeStrikeDrawnCard */
+void DrawSpadeStrikeDrawnCard(void)
 {
-    S_004F8EFA_m78 *local_78h;
-    s16 local_74j[2];
-    s16 local_70;
-    s16 local_6Ck[2];
-    s16 local_68e;
-    int unused_64p;
-    int local_60c;
-    int local_5Cg[8];
-    int local_3Ch[4];
-    int local_2Ce[2];
-    int local_24c[2];
-    s16 local_1Cc[2];
-    s16 local_18a;
-    S_005D1B14_8 *local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    ShownEffectTask *card;
+    s16 rollKept[2];
+    s16 rollZ;
+    s16 offsetNow[2];
+    s16 liftZ;
+    int notUsed;
+    int tipAngle;
+    int swingMatrix[8];
+    int matrixNow[4];
+    int matrixPlace[2];
+    int shiftZ[2];
+    s16 angles[2];
+    s16 oneTurnZ;
+    ModelDrawRequest *modelRequestNow;
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
 
-    local_78h = (S_004F8EFA_m78 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_78h->f02 <= 8) {
-        local_60c = local_78h->f02 * 128;
+    card = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (card->frame <= 8) {
+        tipAngle = card->frame * 128;
     } else {
-        local_60c = 0x400;
+        tipAngle = 0x400;
     }
-    local_1Cc[0] = 0;
-    local_1Cc[1] = D_00B3B47E;
-    local_18a = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Cc, (S_00663133_8 *)(int)local_3Ch);
-    func_005D3261(-local_60c, (S_005D3261_C *)(int)local_5Cg, (S_005D3261_10 *)D_0084DC70);
-    func_00661BF4((S_005D2B8F_C *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_5Cg);
-    local_6Ck[0] = 0;
-    local_6Ck[1] = local_78h->f0A;
-    local_68e = 0;
-    func_006617FF((S_005D2B8F_C *)(int)local_5Cg, (P_009E5084 *)(int)local_6Ck, (P_00BADF18 *)(int)local_6Ck);
-    local_74j[0] = 0;
-    local_74j[1] = 0;
-    local_70 = 0x800;
-    func_0066239E((P_00B3F1F0 *)(int)local_74j, (S_00663133_8 *)(int)local_3Ch);
-    func_00661BF4((S_005D2B8F_C *)(int)local_5Cg, (S_00660E0B_8 *)(int)local_3Ch);
-    *(int *)((char *)local_2Ce + 2) = local_78h->f04 + local_6Ck[0];
-    *(int *)((char *)local_2Ce + 6) = local_78h->f06 + local_6Ck[1];
-    *(int *)((char *)local_24c + 2) = local_78h->f08 + local_68e;
-    local_8i = local_78h->f18;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Ch, (P_00A97BB4 *)(int)&local_10o);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_3Ch);
-    func_00663133((S_00663133_8 *)(int)local_3Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ch);
-    local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14n->f00 = func_00688905(0, D_00B3B498);
-    local_14n->f04 = 0;
-    local_14n->f08 = 0;
-    local_14n->f0A = 128;
-    local_14n->f0C = 32;
-    local_14n->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14n, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_78h->f02 >= 18) {
-        local_78h->f00 = 0xffff;
+    angles[0] = 0;
+    angles[1] = spadeStrikeAttackerTurn;
+    oneTurnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)matrixNow);
+    BuildAxisAngleMatrix(-tipAngle, (PsxMatrix *)swingMatrix, (EffectScratchWork *)spadeStrikeSideVector);
+    PsxMulMatrix2((PsxMatrix *)matrixNow, (PsxMatrixNode *)swingMatrix);
+    offsetNow[0] = 0;
+    offsetNow[1] = card->valueA;
+    liftZ = 0;
+    PsxApplyMatrixSV((PsxMatrix *)swingMatrix, (EffectScratchVector *)offsetNow, (PointWork *)offsetNow);
+    rollKept[0] = 0;
+    rollKept[1] = 0;
+    rollZ = 0x800;
+    PsxRotMatrix((EffectScratchVector *)rollKept, (PsxTurnMatrix *)matrixNow);
+    PsxMulMatrix2((PsxMatrix *)swingMatrix, (PsxMatrixNode *)matrixNow);
+    *(int *)((char *)matrixPlace + 2) = card->x + offsetNow[0];
+    *(int *)((char *)matrixPlace + 6) = card->y + offsetNow[1];
+    *(int *)((char *)shiftZ + 2) = card->z + liftZ;
+    curScaleZ = card->valueD;
+    scaleY = curScaleZ;
+    scale = scaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixNow, (ScaleWork *)&scale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrixNow, (PsxMatrixNode *)matrixNow);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+    modelRequestNow = (ModelDrawRequest *)GetScratchpad(0);
+    modelRequestNow->model = GetDrawingOfSet(0, spadeStrikeDrawings);
+    modelRequestNow->flags = 0;
+    modelRequestNow->textureScroll = 0;
+    modelRequestNow->fade = 128;
+    modelRequestNow->texturePage = 32;
+    modelRequestNow->palette = 0;
+    effectPacketPointer = DrawEffectModel(modelRequestNow, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (card->frame >= 18) {
+        card->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_78h->f02 >= 8) {
-            local_78h->f06 += local_78h->f0E;
-            local_78h->f0E += local_78h->f0E / 6;
+        if (card->frame >= 8) {
+            card->y += card->stepY;
+            card->stepY += card->stepY / 6;
         }
-        local_78h->f02++;
+        card->frame++;
     }
 }
 
-/* @draft 0x004F914F ff7 func_004F914F */
-void func_004F914F(void)
+/* WHAT IT DOES: Draws the card large in front of the camera and turns it over.
+ * HOW: The place is counted from the camera, not from the battle. The card comes down from the
+ *      top in 8 frames, hangs swaying for 32 frames, turns half around in twelve of them, then
+ *      falls out of the picture faster and faster. Ends at 48.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F914F ff7 DrawSpadeStrikeScreenCard */
+void DrawSpadeStrikeScreenCard(void)
 {
-    S_004F914F_m78 *local_78i;
-    s16 local_74g[2];
-    s16 local_70h;
-    int unused_6Cd[3];
-    int local_60c;
-    int local_5Cg[8];
-    int local_3Ce[4];
-    int local_2Cf[2];
-    int local_24a[2];
-    s16 local_1Ca[2];
-    s16 local_18o;
-    S_005D1B14_8 *local_14;
-    int unused_10g[4];
+    ShownEffectTask *card;
+    s16 tilt[2];
+    s16 tiltAngleZ;
+    int oneSpare[3];
+    int swayAngleNow;
+    int turnMatrixHere[8];
+    int cardMatrix[4];
+    int shiftXY[2];
+    int theShiftZ[2];
+    s16 curTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int unused[4];
 
-    local_78i = (S_004F914F_m78 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_74g[0] = 0x400;
-    local_74g[1] = 0;
-    local_70h = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_74g, (S_00663133_8 *)(int)local_3Ce);
-    *(int *)((char *)local_2Cf + 2) = 0;
-    *(int *)((char *)local_2Cf + 6) = local_78i->f06 - 40;
-    *(int *)((char *)local_24a + 2) = 896;
-    local_1Ca[0] = 0;
-    local_1Ca[1] = local_78i->f14;
-    local_18o = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ca, (S_00663133_8 *)(int)local_5Cg);
-    func_00661BF4((S_005D2B8F_C *)(int)local_5Cg, (S_00660E0B_8 *)(int)local_3Ce);
-    func_00663133((S_00663133_8 *)(int)local_3Ce);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ce);
-    local_14 = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14->f00 = func_00688905(0, D_00B3B498);
-    local_14->f04 = 0;
-    local_14->f08 = 0;
-    local_14->f0A = 128;
-    local_14->f0C = 32;
-    local_14->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_78i->f02 >= 48) {
-        local_78i->f00 = 0xffff;
+    card = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    tilt[0] = 0x400;
+    tilt[1] = 0;
+    tiltAngleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)tilt, (PsxTurnMatrix *)cardMatrix);
+    *(int *)((char *)shiftXY + 2) = 0;
+    *(int *)((char *)shiftXY + 6) = card->y - 40;
+    *(int *)((char *)theShiftZ + 2) = 896;
+    curTurn[0] = 0;
+    curTurn[1] = card->valueC;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curTurn, (PsxTurnMatrix *)turnMatrixHere);
+    PsxMulMatrix2((PsxMatrix *)turnMatrixHere, (PsxMatrixNode *)cardMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)cardMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)cardMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, spadeStrikeDrawings);
+    request->flags = 0;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (card->frame >= 48) {
+        card->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_78i->f02 < 8) {
-            local_78i->f06 += local_78i->f0E;
-            local_78i->f0E -= local_78i->f0E >> 5;
-            if (local_78i->f0E < 2) {
-                local_78i->f0E = 1;
+        if (card->frame < 8) {
+            card->y += card->stepY;
+            card->stepY -= card->stepY >> 5;
+            if (card->stepY < 2) {
+                card->stepY = 1;
             }
-        } else if (local_78i->f02 < 40) {
-            local_60c = (local_78i->f02 - 8) * 128;
-            local_78i->f06 = func_00661FF8(local_60c) * 24 >> 12;
-            if (local_78i->f02 >= 22 && local_78i->f02 < 34) {
-                local_78i->f14 -= 170;
+        } else if (card->frame < 40) {
+            swayAngleNow = (card->frame - 8) * 128;
+            card->y = PsxSin(swayAngleNow) * 24 >> 12;
+            if (card->frame >= 22 && card->frame < 34) {
+                card->valueC -= 170;
             }
         } else {
-            local_78i->f06 += local_78i->f0E;
-            local_78i->f0E += local_78i->f0E >> 2;
+            card->y += card->stepY;
+            card->stepY += card->stepY >> 2;
         }
-        local_78i->f02++;
+        card->frame++;
     }
 }
 
-/* @draft 0x004F938A ff7 func_004F938A */
-void func_004F938A(void)
+/* WHAT IT DOES: Draws the card that flies from the camera to the target.
+ * HOW: Its step grows by a sixteenth each frame. In frame 10 the hit mark shows, 280 or 24
+ *      depending on the side of the screen, with its sound. The card fades from frame 12 on,
+ *      drawn as a blended model, and ends at 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F938A ff7 DrawSpadeStrikeFlyingCard */
+void DrawSpadeStrikeFlyingCard(void)
 {
-    S_004F938A_m78 *local_78i;
-    s16 local_74g[2];
-    s16 local_70h;
-    int unused_6Cd[3];
-    int local_60f;
-    int unused_5Cb[8];
-    int local_3Ch[4];
-    int local_2Ce[2];
-    int local_24c[2];
-    int unused_1Co[2];
-    S_005D1B14_8 *local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    MovingEffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
+    int curSpare[3];
+    int soundPan;
+    int thisUnused[8];
+    int matrixSpace[4];
+    int matrixPlace[2];
+    int curShiftZ[2];
+    int unused[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_78i = (S_004F938A_m78 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_74g[0] = 0;
-    local_74g[1] = local_78i->f14;
-    local_70h = 0x800;
-    func_0066239E((P_00B3F1F0 *)(int)local_74g, (S_00663133_8 *)(int)local_3Ch);
-    *(int *)((char *)local_2Ce + 2) = local_78i->f04;
-    *(int *)((char *)local_2Ce + 6) = local_78i->f06;
-    *(int *)((char *)local_24c + 2) = local_78i->f08;
-    local_8h = local_78i->f18;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Ch, (P_00A97BB4 *)(int)&local_10n);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_3Ch);
-    func_00663133((S_00663133_8 *)(int)local_3Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ch);
-    local_14a = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14a->f00 = func_00688905(0, D_00B3B498);
-    local_14a->f04 = 0;
-    local_14a->f08 = 0;
-    local_14a->f0A = 128;
-    local_14a->f0C = 32;
-    local_14a->f0E = 0;
-    if (local_78i->f02 >= 12) {
-        local_14a->f04 = 8;
-        local_14a->f0A = 128 - (local_78i->f02 - 12) * 16;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = 0;
+    thisTurn[1] = task->valueC;
+    turnZ = 0x800;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)matrixSpace);
+    *(int *)((char *)matrixPlace + 2) = task->x;
+    *(int *)((char *)matrixPlace + 6) = task->y;
+    *(int *)((char *)curShiftZ + 2) = task->z;
+    scaleZ = task->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixSpace, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrixSpace, (PsxMatrixNode *)matrixSpace);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixSpace);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixSpace);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, spadeStrikeDrawings);
+    request->flags = 0;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame >= 12) {
+        request->flags = 8;
+        request->fade = 128 - (task->frame - 12) * 16;
     }
-    D_00C10118 = func_005D1B14(local_14a, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_78i->f02 >= 20) {
-        local_78i->f00 = 0xffff;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 20) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_78i->f02 == 10) {
-            local_60f = func_005C0035((P_009E5084 *)((int)local_78i + 4));
-            if (local_60f > 64) {
-                func_00438BA6(D_00B3B460, 280);
+        if (task->frame == 10) {
+            soundPan = GetSoundPan((EffectScratchVector *)((int)task + 4));
+            if (soundPan > 64) {
+                StartHitMark(spadeStrikeTarget, 280);
             } else {
-                func_00438BA6(D_00B3B460, 24);
+                StartHitMark(spadeStrikeTarget, 24);
             }
-            func_005BFF63(32, local_60f, 472);
+            PlayEffectSound(32, soundPan, 472);
         }
-        local_78i->f04 += local_78i->f0C;
-        local_78i->f08 += local_78i->f10;
-        local_78i->f0C += local_78i->f0C >> 4;
-        local_78i->f10 += local_78i->f10 >> 4;
-        local_78i->f02++;
+        task->x += task->stepX;
+        task->z += task->stepZ;
+        task->stepX += task->stepX >> 4;
+        task->stepZ += task->stepZ >> 4;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F95D6 ff7 func_004F95D6 */
-void func_004F95D6(void)
+/* WHAT IT DOES: Notes where the attacker holds the card and which way the attacker faces.
+ * HOW: The place lies 224 over a body part of the attacker. The axes to the front and to the
+ *      side are turned with the attacker; nothing reads those two again.
+ * Entry: none; reads who the attacker is.
+ * Exit: nothing; the places are in globals. */
+/* @implements 0x004F95D6 ff7 NoteSpadeStrikePlaces */
+void NoteSpadeStrikePlaces(void)
 {
-    int local_28g[8];
-    s16 local_8[2];
-    s16 local_4i;
+    int turnMatrix[8];
+    s16 theTurn[2];
+    s16 turnZ;
 
-    func_005D2D70(D_00B3B494, D_00BD2828[D_00B3B494].f35, (P_00BADF18 *)D_00B3B478);
-    D_00B3B47A -= 224;
-    D_00B3B47E = D_00BD2828[D_00B3B494].f160;
-    local_8[0] = 0;
-    local_8[1] = D_00B3B47E;
-    local_4i = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_8, (S_00663133_8 *)(int)local_28g);
-    func_00661763((S_005D2B8F_C *)(int)local_28g, (P_00A21A58 *)D_0084DC60, (S_00661763_10 *)D_00B3B480);
-    func_00661763((S_005D2B8F_C *)(int)local_28g, (P_00A21A58 *)D_0084DC70, (S_00661763_10 *)D_00B3B468);
+    GetActorBonePosition(spadeStrikeAttacker, battleActorStates[spadeStrikeAttacker].attachPart10, (PointWork *)spadeStrikeHandX);
+    spadeStrikeHandY -= 224;
+    spadeStrikeAttackerTurn = battleActorStates[spadeStrikeAttacker].turnY;
+    theTurn[0] = 0;
+    theTurn[1] = spadeStrikeAttackerTurn;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)turnMatrix);
+    PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)spadeStrikeFrontVector, (EffectScratchWork *)spadeStrikeFrontAxis);
+    PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)spadeStrikeSideVector, (EffectScratchWork *)spadeStrikeSideAxis);
 }
 
-/* @draft 0x004F9683 ff7 func_004F9683 */
-void func_004F9683(void)
+/* WHAT IT DOES: Waits until the card has hit and shows the hit of the first spade card.
+ * HOW: Frame 90 shows a hit mark on the target with a sound, 277 when the turn of the attacker
+ *      lies from 0x400 to 0xBFF, else 21. Frame 91 tells the battle of the hit. Ends at 96.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F9683 ff7 AwaitSpadeStrikeEnd */
+void AwaitSpadeStrikeEnd(void)
 {
-    S_004F9683_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004F9683_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 == 90) {
-            if (D_00B3B47E >= 0x400 && D_00B3B47E < 0xc00) {
-                func_00438BA6(D_00B3B460, 277);
+        if (task->frame == 90) {
+            if (spadeStrikeAttackerTurn >= 0x400 && spadeStrikeAttackerTurn < 0xc00) {
+                StartHitMark(spadeStrikeTarget, 277);
             } else {
-                func_00438BA6(D_00B3B460, 21);
+                StartHitMark(spadeStrikeTarget, 21);
             }
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 4)), 227);
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 227);
         }
-        if (local_4i->f02 == 91) {
-            func_005C00C8(D_00B3B460);
+        if (task->frame == 91) {
+            ShowTargetHit(spadeStrikeTarget);
         }
-        if (local_4i->f02 >= 96) {
-            local_4i->f00 = 0xffff;
+        if (task->frame >= 96) {
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }

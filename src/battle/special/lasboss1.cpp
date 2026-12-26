@@ -1,848 +1,968 @@
 #include "game.h"
 
-/* @draft 0x00457A00 ff7 func_00457A00 */
-void func_00457A00(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+ *      LASBOSS1, last boss, unless they are there already.
+ * HOW: Asks for the 10 files of the folder SPECIAL/LASBOSS1 with keep kind 0. Does nothing
+ *      while the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00457A00 ff7 LoadLasboss1Drawings */
+void LoadLasboss1Drawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00A2A208) {
-        local_E4o = 10;
-        local_4i = (S_00428FFC_mC *)D_007D9250;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/LASBOSS1", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A2A208, local_18e);
+    if (battleResources && !lasboss1Set) {
+        fileCount = 10;
+        drawings = lasboss1Files;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/LASBOSS1", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&lasboss1Set, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00457A90 ff7 func_00457A90 */
-void func_00457A90(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that gathers light in a ball and shoots
+ *      a beam at all targets. The game's name for its files is LASBOSS1, last boss.
+ * HOW: Sets the width of the rings and the shaking of the camera, loads the drawings and starts
+ *      the tasks.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00457A90 ff7 StartLasboss1Effect */
+void StartLasboss1Effect(int targets, int attacker)
 {
-    D_007D9318 = 0x3000;
-    D_00A2A1AC = 0;
-    func_00457A00();
-    func_00457ABC(arg0, arg1);
+    lasboss1RingWidth = 0x3000;
+    lasboss1Shake = 0;
+    LoadLasboss1Drawings();
+    StartLasboss1Tasks(targets, attacker);
 }
 
-/* @draft 0x00457ABC ff7 func_00457ABC */
-void func_00457ABC(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of the Lasboss1 attack.
+ * HOW: The main task gets the place of the attacker's sixteenth attach part and the middle of
+ *      the targets. The camera is moved by a script whose places are turned by a matrix without
+ *      a shift. The effect takes the camera for itself.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00457ABC ff7 StartLasboss1Tasks */
+void StartLasboss1Tasks(int targets, int attacker)
 {
-    int local_4i;
+    int started;
 
-    D_00A2A1A8 = arg0;
-    func_005BFE39(arg0, (S_005BFE39_C *)D_00A2A170);
-    local_4i = func_005BEBC0((int)func_00458CF6) * 32 + (int)&D_00BECDC8[0].f00;
-    func_005D2D70(arg1, D_00BD2828[arg1].f3A, (P_00BADF18 *)(local_4i + 4));
-    func_005BFE39(D_00A2A1A8, (S_005BFE39_C *)(local_4i + 12));
-    D_00A2A1FE = 0;
-    D_00A2A1FA = D_00A2A1FE;
-    D_00A2A202 = 0;
-    func_00662598((P_009E5084 *)D_00A2A210, (S_005D2B8F_C *)D_00A2A1E8);
-    func_00457B90((int)D_007D9320, (int)D_00A2A1E8, arg1);
-    func_005BEBC0((int)func_00458C0B);
-    D_00BEC99C = 1;
+    lasboss1Targets = targets;
+    GetTargetsCentre(targets, (PointWork *)lasboss1TargetsCentre);
+    started = StartEffectTask((int)RunLasboss1) * 32 + (int)&effectTasks[0].state;
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart15, (PointWork *)(started + 4));
+    GetTargetsCentre(lasboss1Targets, (PointWork *)(started + 12));
+    lasboss1CameraMatrixY = 0;
+    lasboss1CameraMatrixX = lasboss1CameraMatrixY;
+    lasboss1CameraMatrixZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)lasboss1CameraTurn, (PsxMatrix *)lasboss1CameraMatrix);
+    StartLasboss1Camera((int)lasboss1CameraScript, (int)lasboss1CameraMatrix, attacker);
+    StartEffectTask((int)ShakeLasboss1Camera);
+    cinematicEffectActive = 1;
 }
 
-/* @draft 0x00457B90 ff7 func_00457B90 */
-void func_00457B90(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera by a script.
+ * HOW: The number of the actor is kept in the texturePage of the task; the script uses it where
+ *      it names no actor.
+ * Entry: the script, the matrix the places of the script are seen from, and an actor.
+ * Exit: nothing. */
+/* @implements 0x00457B90 ff7 StartLasboss1Camera */
+void StartLasboss1Camera(int scriptArg, int matrix, int actor)
 {
-    S_00457B90_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_00457B90_m4 *)(func_005BEBC0((int)func_00457BD0) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunLasboss1Camera)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)matrix;
+    task->actorOrPage = actor;
 }
 
-/* @draft 0x00457BD0 ff7 func_00457BD0 */
-void func_00457BD0(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of the
+ *      Lasboss1 attack.
+ * HOW: Eye and target each have a record with a command that runs for some frames. When one has
+ *      no frames left, words are read from the script; bit 0x40 of a command is for the eye. 0
+ *      waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance to the other
+ *      point changes evenly, 4 goes there with a steady pull, 5 goes there along an ease curve,
+ *      6 hangs the point on an actor and a part of its body, 7 lets go of it, 8 sets the
+ *      distance of the projection, 9 leaves the camera alone; any other word ends the task.
+ *      Then both points move on by a frame. The places are carried through the matrix; a point
+ *      that hangs on an actor is only turned by it and then added to the actor's place. Without
+ *      a matrix the places are used as they are. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; cameraEye and cameraTarget are set. */
+/* @implements 0x00457BD0 ff7 RunLasboss1Camera */
+void RunLasboss1Camera(void)
 {
-    s16 local_20k;
-    S_00457BD0_m1C *local_1Cl;
-    P_009E5084 *local_18g;
-    int local_14e;
-    int local_10c;
-    S_00457BD0_mC *local_Ch;
-    P_00A21A58 *local_8g;
-    int local_4i;
+    s16 word;
+    PsxShortVector *otherEnd;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *thisWide;
+    int progress;
 
-    local_Ch = (S_00457BD0_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18g = (P_009E5084 *)func_00660AC0(0);
-    local_1Cl = (S_00457BD0_m1C *)((int)local_18g + 8);
-    local_8g = (P_00A21A58 *)((int)local_1Cl + 8);
-    if (!D_00DB2454) {
-        if (!local_Ch->f02) {
-            D_00A2A1BA = 0;
-            D_00A2A17A = 0;
-            D_00A2A1C4 = 0xffff;
-            D_00A2A184 = 0xffff;
-            local_Ch->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)place + 8);
+    thisWide = (EffectScratchWork *)((int)otherEnd + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            lasboss1EyeCommandFrames = 0;
+            lasboss1TargetCommandFrames = 0;
+            lasboss1CameraEyeActor = 0xffff;
+            lasboss1CameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00A2A1BA || !D_00A2A17A) {
-            local_20k = *local_Ch->f0C;
-            local_Ch->f0C++;
-            if (local_20k & 0x40) {
-                D_00A2A1B0 = (P_00A2A1B0 *)&D_00A2A1B8;
-                D_00A2A1B4 = (P_00A2A1B4 *)&D_00A2A178;
+        while (!lasboss1EyeCommandFrames || !lasboss1TargetCommandFrames) {
+            word = *cameraTask->script;
+            cameraTask->script++;
+            if (word & 0x40) {
+                lasboss1MovingPoint = (Lasboss1CameraPoint *)&lasboss1CameraEye;
+                lasboss1OtherPoint = (Lasboss1CameraPoint *)&lasboss1CameraTarget;
             } else {
-                D_00A2A1B0 = (P_00A2A1B0 *)&D_00A2A178;
-                D_00A2A1B4 = (P_00A2A1B4 *)&D_00A2A1B8;
+                lasboss1MovingPoint = (Lasboss1CameraPoint *)&lasboss1CameraTarget;
+                lasboss1OtherPoint = (Lasboss1CameraPoint *)&lasboss1CameraEye;
             }
-            D_00A2A1B0->f00 = local_20k & ~0xc0;
-            switch ((u32)D_00A2A1B0->f00) {
+            lasboss1MovingPoint->command = word & ~0xc0;
+            switch ((u32)lasboss1MovingPoint->command) {
             case 0:
-                D_00A2A1B0->f02 = func_00458AF2((int *)((int)local_Ch + 12));
+                lasboss1MovingPoint->framesLeft = ReadLasboss1CameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00A2A1B0->f10 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                D_00A2A1B0->f12 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                D_00A2A1B0->f14 = *local_Ch->f0C;
-                local_Ch->f0C++;
+                lasboss1MovingPoint->x = *cameraTask->script;
+                cameraTask->script++;
+                lasboss1MovingPoint->y = *cameraTask->script;
+                cameraTask->script++;
+                lasboss1MovingPoint->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00A2A1B0->f02 = func_00458AF2((int *)((int)local_Ch + 12));
-                D_00A2A1B0->f20 = (*local_Ch->f0C - D_00A2A1B0->f10) / D_00A2A1B0->f02;
-                local_Ch->f0C++;
-                D_00A2A1B0->f22 = (*local_Ch->f0C - D_00A2A1B0->f12) / D_00A2A1B0->f02;
-                local_Ch->f0C++;
-                D_00A2A1B0->f24 = (*local_Ch->f0C - D_00A2A1B0->f14) / D_00A2A1B0->f02;
-                local_Ch->f0C++;
+                lasboss1MovingPoint->framesLeft = ReadLasboss1CameraFrames((int *)((int)cameraTask + 12));
+                lasboss1MovingPoint->stepX = (*cameraTask->script - lasboss1MovingPoint->x) / lasboss1MovingPoint->framesLeft;
+                cameraTask->script++;
+                lasboss1MovingPoint->stepY = (*cameraTask->script - lasboss1MovingPoint->y) / lasboss1MovingPoint->framesLeft;
+                cameraTask->script++;
+                lasboss1MovingPoint->stepZ = (*cameraTask->script - lasboss1MovingPoint->z) / lasboss1MovingPoint->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18g->f00 = D_00A2A1B4->f10 - D_00A2A1B0->f10;
-                local_18g->f02 = D_00A2A1B4->f12 - D_00A2A1B0->f12;
-                local_18g->f04 = D_00A2A1B4->f14 - D_00A2A1B0->f14;
-                D_00A2A1B0->f04 = func_006631F6(local_18g->f00 * local_18g->f00 + local_18g->f02 * local_18g->f02 + local_18g->f04 * local_18g->f04);
-                *(Block8 *)((char *)D_00A2A1B0 + 24) = *(Block8 *)((char *)D_00A2A1B0 + 16);
-                D_00A2A1B0->f02 = func_00458AF2((int *)((int)local_Ch + 12));
-                local_18g->f00 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                local_18g->f02 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                local_18g->f04 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                D_00A2A1B0->f20 = (local_18g->f00 - D_00A2A1B0->f10) / D_00A2A1B0->f02;
-                D_00A2A1B0->f22 = (local_18g->f02 - D_00A2A1B0->f12) / D_00A2A1B0->f02;
-                D_00A2A1B0->f24 = (local_18g->f04 - D_00A2A1B0->f14) / D_00A2A1B0->f02;
-                switch (D_00A2A1B4->f00) {
+                place->x = lasboss1OtherPoint->x - lasboss1MovingPoint->x;
+                place->y = lasboss1OtherPoint->y - lasboss1MovingPoint->y;
+                place->z = lasboss1OtherPoint->z - lasboss1MovingPoint->z;
+                lasboss1MovingPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)lasboss1MovingPoint + 24) = *(Block8 *)((char *)lasboss1MovingPoint + 16);
+                lasboss1MovingPoint->framesLeft = ReadLasboss1CameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script;
+                cameraTask->script++;
+                place->y = *cameraTask->script;
+                cameraTask->script++;
+                place->z = *cameraTask->script;
+                cameraTask->script++;
+                lasboss1MovingPoint->stepX = (place->x - lasboss1MovingPoint->x) / lasboss1MovingPoint->framesLeft;
+                lasboss1MovingPoint->stepY = (place->y - lasboss1MovingPoint->y) / lasboss1MovingPoint->framesLeft;
+                lasboss1MovingPoint->stepZ = (place->z - lasboss1MovingPoint->z) / lasboss1MovingPoint->framesLeft;
+                switch (lasboss1OtherPoint->command) {
                 case 2:
-                    local_1Cl->f00 = D_00A2A1B4->f10 + D_00A2A1B4->f20 * D_00A2A1B4->f02;
-                    local_1Cl->f02 = D_00A2A1B4->f12 + D_00A2A1B4->f22 * D_00A2A1B4->f02;
-                    local_1Cl->f04 = D_00A2A1B4->f14 + D_00A2A1B4->f24 * D_00A2A1B4->f02;
+                    otherEnd->x = lasboss1OtherPoint->x + lasboss1OtherPoint->stepX * lasboss1OtherPoint->framesLeft;
+                    otherEnd->y = lasboss1OtherPoint->y + lasboss1OtherPoint->stepY * lasboss1OtherPoint->framesLeft;
+                    otherEnd->z = lasboss1OtherPoint->z + lasboss1OtherPoint->stepZ * lasboss1OtherPoint->framesLeft;
                     break;
                 default:
-                    local_1Cl->f00 = D_00A2A1B4->f10;
-                    local_1Cl->f02 = D_00A2A1B4->f12;
-                    local_1Cl->f04 = D_00A2A1B4->f14;
+                    otherEnd->x = lasboss1OtherPoint->x;
+                    otherEnd->y = lasboss1OtherPoint->y;
+                    otherEnd->z = lasboss1OtherPoint->z;
                 }
-                local_18g->f00 -= local_1Cl->f00;
-                local_18g->f02 -= local_1Cl->f02;
-                local_18g->f04 -= local_1Cl->f04;
-                D_00A2A1B0->f08 = (func_006631F6(local_18g->f00 * local_18g->f00 + local_18g->f02 * local_18g->f02 + local_18g->f04 * local_18g->f04) - D_00A2A1B0->f04) / D_00A2A1B0->f02;
+                place->x -= otherEnd->x;
+                place->y -= otherEnd->y;
+                place->z -= otherEnd->z;
+                lasboss1MovingPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - lasboss1MovingPoint->progress) / lasboss1MovingPoint->framesLeft;
                 break;
             case 4:
-                D_00A2A1B0->f02 = func_00458AF2((int *)((int)local_Ch + 12));
-                local_18g->f00 = *local_Ch->f0C - D_00A2A1B0->f10;
-                local_Ch->f0C++;
-                local_18g->f02 = *local_Ch->f0C - D_00A2A1B0->f12;
-                local_Ch->f0C++;
-                local_18g->f04 = *local_Ch->f0C - D_00A2A1B0->f14;
-                local_Ch->f0C++;
-                D_00A2A1B0->f18 = (local_18g->f00 - D_00A2A1B0->f20 * D_00A2A1B0->f02) * 2 / (D_00A2A1B0->f02 * D_00A2A1B0->f02);
-                D_00A2A1B0->f1A = (local_18g->f02 - D_00A2A1B0->f22 * D_00A2A1B0->f02) * 2 / (D_00A2A1B0->f02 * D_00A2A1B0->f02);
-                D_00A2A1B0->f1C = (local_18g->f04 - D_00A2A1B0->f24 * D_00A2A1B0->f02) * 2 / (D_00A2A1B0->f02 * D_00A2A1B0->f02);
+                lasboss1MovingPoint->framesLeft = ReadLasboss1CameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script - lasboss1MovingPoint->x;
+                cameraTask->script++;
+                place->y = *cameraTask->script - lasboss1MovingPoint->y;
+                cameraTask->script++;
+                place->z = *cameraTask->script - lasboss1MovingPoint->z;
+                cameraTask->script++;
+                lasboss1MovingPoint->baseX = (place->x - lasboss1MovingPoint->stepX * lasboss1MovingPoint->framesLeft) * 2 / (lasboss1MovingPoint->framesLeft * lasboss1MovingPoint->framesLeft);
+                lasboss1MovingPoint->baseY = (place->y - lasboss1MovingPoint->stepY * lasboss1MovingPoint->framesLeft) * 2 / (lasboss1MovingPoint->framesLeft * lasboss1MovingPoint->framesLeft);
+                lasboss1MovingPoint->baseZ = (place->z - lasboss1MovingPoint->stepZ * lasboss1MovingPoint->framesLeft) * 2 / (lasboss1MovingPoint->framesLeft * lasboss1MovingPoint->framesLeft);
                 break;
             case 5:
-                D_00A2A1B0->f02 = func_00458AF2((int *)((int)local_Ch + 12));
-                D_00A2A1B0->f28 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                D_00A2A1B0->f04 = 0;
-                D_00A2A1B0->f08 = 0x1000 / D_00A2A1B0->f02;
-                D_00A2A1B0->f18 = D_00A2A1B0->f10;
-                D_00A2A1B0->f1A = D_00A2A1B0->f12;
-                D_00A2A1B0->f1C = D_00A2A1B0->f14;
-                D_00A2A1B0->f20 = *local_Ch->f0C - D_00A2A1B0->f10;
-                local_Ch->f0C++;
-                D_00A2A1B0->f22 = *local_Ch->f0C - D_00A2A1B0->f12;
-                local_Ch->f0C++;
-                D_00A2A1B0->f24 = *local_Ch->f0C - D_00A2A1B0->f14;
-                local_Ch->f0C++;
+                lasboss1MovingPoint->framesLeft = ReadLasboss1CameraFrames((int *)((int)cameraTask + 12));
+                lasboss1MovingPoint->easeCurve = *cameraTask->script;
+                cameraTask->script++;
+                lasboss1MovingPoint->progress = 0;
+                lasboss1MovingPoint->progressStep = 0x1000 / lasboss1MovingPoint->framesLeft;
+                lasboss1MovingPoint->baseX = lasboss1MovingPoint->x;
+                lasboss1MovingPoint->baseY = lasboss1MovingPoint->y;
+                lasboss1MovingPoint->baseZ = lasboss1MovingPoint->z;
+                lasboss1MovingPoint->stepX = *cameraTask->script - lasboss1MovingPoint->x;
+                cameraTask->script++;
+                lasboss1MovingPoint->stepY = *cameraTask->script - lasboss1MovingPoint->y;
+                cameraTask->script++;
+                lasboss1MovingPoint->stepZ = *cameraTask->script - lasboss1MovingPoint->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00A2A1B0->f0C = *local_Ch->f0C++)) {
-                    D_00A2A1B0->f0C = local_Ch->f14;
+                if (!(lasboss1MovingPoint->actor = *cameraTask->script++)) {
+                    lasboss1MovingPoint->actor = cameraTask->actorOrPage;
                 }
-                D_00A2A1B0->f0E = *local_Ch->f0C;
-                local_Ch->f0C++;
+                lasboss1MovingPoint->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00A2A1B0->f0C = 0xffff;
+                lasboss1MovingPoint->actor = 0xffff;
                 break;
             case 9:
-                D_00A2A1B0->f02 = func_00458AF2((int *)((int)local_Ch + 12));
+                lasboss1MovingPoint->framesLeft = ReadLasboss1CameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 8:
-                D_00BF762C = *local_Ch->f0C;
-                local_Ch->f0C++;
+                battleViewDistance = *cameraTask->script;
+                cameraTask->script++;
                 break;
             default:
-                local_Ch->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00A2A1B0 = (P_00A2A1B0 *)&D_00A2A1B8;
-        D_00A2A1B4 = (P_00A2A1B4 *)&D_00A2A178;
-        for (local_14e = 0; local_14e < 2; local_14e++) {
-            switch ((u32)D_00A2A1B0->f00) {
+        lasboss1MovingPoint = (Lasboss1CameraPoint *)&lasboss1CameraEye;
+        lasboss1OtherPoint = (Lasboss1CameraPoint *)&lasboss1CameraTarget;
+        for (side = 0; side < 2; side++) {
+            switch ((u32)lasboss1MovingPoint->command) {
             case 0:
                 break;
             case 4:
-                D_00A2A1B0->f20 += D_00A2A1B0->f18;
-                D_00A2A1B0->f22 += D_00A2A1B0->f1A;
-                D_00A2A1B0->f24 += D_00A2A1B0->f1C;
+                lasboss1MovingPoint->stepX += lasboss1MovingPoint->baseX;
+                lasboss1MovingPoint->stepY += lasboss1MovingPoint->baseY;
+                lasboss1MovingPoint->stepZ += lasboss1MovingPoint->baseZ;
             case 2:
-                D_00A2A1B0->f10 += D_00A2A1B0->f20;
-                D_00A2A1B0->f12 += D_00A2A1B0->f22;
-                D_00A2A1B0->f14 += D_00A2A1B0->f24;
+                lasboss1MovingPoint->x += lasboss1MovingPoint->stepX;
+                lasboss1MovingPoint->y += lasboss1MovingPoint->stepY;
+                lasboss1MovingPoint->z += lasboss1MovingPoint->stepZ;
                 break;
             case 3:
-                D_00A2A1B0->f18 += D_00A2A1B0->f20;
-                D_00A2A1B0->f1A += D_00A2A1B0->f22;
-                D_00A2A1B0->f1C += D_00A2A1B0->f24;
-                D_00A2A1B0->f04 += D_00A2A1B0->f08;
-                local_8g->f00 = D_00A2A1B4->f10 - D_00A2A1B0->f18;
-                local_8g->f04 = D_00A2A1B4->f12 - D_00A2A1B0->f1A;
-                local_8g->f08 = D_00A2A1B4->f14 - D_00A2A1B0->f1C;
-                func_00663433(local_8g, local_18g);
-                D_00A2A1B0->f10 = D_00A2A1B4->f10 - (local_18g->f00 * D_00A2A1B0->f04 >> 12);
-                D_00A2A1B0->f12 = D_00A2A1B4->f12 - (local_18g->f02 * D_00A2A1B0->f04 >> 12);
-                D_00A2A1B0->f14 = D_00A2A1B4->f14 - (local_18g->f04 * D_00A2A1B0->f04 >> 12);
+                lasboss1MovingPoint->baseX += lasboss1MovingPoint->stepX;
+                lasboss1MovingPoint->baseY += lasboss1MovingPoint->stepY;
+                lasboss1MovingPoint->baseZ += lasboss1MovingPoint->stepZ;
+                lasboss1MovingPoint->progress += lasboss1MovingPoint->progressStep;
+                thisWide->x = lasboss1OtherPoint->x - lasboss1MovingPoint->baseX;
+                thisWide->y = lasboss1OtherPoint->y - lasboss1MovingPoint->baseY;
+                thisWide->z = lasboss1OtherPoint->z - lasboss1MovingPoint->baseZ;
+                PsxVectorNormalS(thisWide, place);
+                lasboss1MovingPoint->x = lasboss1OtherPoint->x - (place->x * lasboss1MovingPoint->progress >> 12);
+                lasboss1MovingPoint->y = lasboss1OtherPoint->y - (place->y * lasboss1MovingPoint->progress >> 12);
+                lasboss1MovingPoint->z = lasboss1OtherPoint->z - (place->z * lasboss1MovingPoint->progress >> 12);
                 break;
             case 5:
-                D_00A2A1B0->f04 += D_00A2A1B0->f08;
-                local_4i = D_00A2A1B0->f04;
-                local_4i = func_00458B2C(local_4i, D_00A2A1B0->f28);
-                D_00A2A1B0->f10 = D_00A2A1B0->f18 + (D_00A2A1B0->f20 * local_4i >> 12);
-                D_00A2A1B0->f12 = D_00A2A1B0->f1A + (D_00A2A1B0->f22 * local_4i >> 12);
-                D_00A2A1B0->f14 = D_00A2A1B0->f1C + (D_00A2A1B0->f24 * local_4i >> 12);
+                lasboss1MovingPoint->progress += lasboss1MovingPoint->progressStep;
+                progress = lasboss1MovingPoint->progress;
+                progress = EaseLasboss1CameraMove(progress, lasboss1MovingPoint->easeCurve);
+                lasboss1MovingPoint->x = lasboss1MovingPoint->baseX + (lasboss1MovingPoint->stepX * progress >> 12);
+                lasboss1MovingPoint->y = lasboss1MovingPoint->baseY + (lasboss1MovingPoint->stepY * progress >> 12);
+                lasboss1MovingPoint->z = lasboss1MovingPoint->baseZ + (lasboss1MovingPoint->stepZ * progress >> 12);
             }
-            D_00A2A1B0->f02--;
-            D_00A2A1B0 = (P_00A2A1B0 *)&D_00A2A178;
-            D_00A2A1B4 = (P_00A2A1B4 *)&D_00A2A1B8;
+            lasboss1MovingPoint->framesLeft--;
+            lasboss1MovingPoint = (Lasboss1CameraPoint *)&lasboss1CameraTarget;
+            lasboss1OtherPoint = (Lasboss1CameraPoint *)&lasboss1CameraEye;
         }
     }
-    if (local_Ch->f10) {
-        if (D_00A2A1B8 != 9) {
-            func_00663133(local_Ch->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ch->f10);
-            if (D_00A2A1C4 == -1) {
-                func_0066298C((P_009E5084 *)&D_00A2A1C8, local_8g, (int *)(int)&local_10c);
-                D_00BE3808 = local_8g->f00;
-                D_00BE380A = local_8g->f04;
-                D_00BE380C = local_8g->f08;
+    if (cameraTask->parentMatrix) {
+        if (lasboss1CameraEye != 9) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (lasboss1CameraEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&lasboss1CameraEyeX, thisWide, &projectionFlags);
+                cameraEyeX = thisWide->x;
+                cameraEyeY = thisWide->y;
+                cameraEyeZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00A2A1C8, local_8g);
-                if (D_00A2A1C6 != -1) {
-                    func_005D2D70(D_00A2A1C4, D_00A2A1C6, (P_00BADF18 *)local_18g);
+                PsxApplyRotMatrix((EffectScratchVector *)&lasboss1CameraEyeX, thisWide);
+                if (lasboss1CameraEyeBone != -1) {
+                    GetActorBonePosition(lasboss1CameraEyeActor, lasboss1CameraEyeBone, (PointWork *)place);
                 } else {
-                    local_18g->f00 = D_00BD2828[D_00A2A1C4].f166;
-                    local_18g->f02 = D_00BD2828[D_00A2A1C4].f168;
-                    local_18g->f04 = D_00BD2828[D_00A2A1C4].f16A;
+                    place->x = battleActorStates[lasboss1CameraEyeActor].x;
+                    place->y = battleActorStates[lasboss1CameraEyeActor].y;
+                    place->z = battleActorStates[lasboss1CameraEyeActor].z;
                 }
-                D_00BE3808 = local_8g->f00 + local_18g->f00;
-                D_00BE380A = local_8g->f04 + local_18g->f02;
-                D_00BE380C = local_8g->f08 + local_18g->f04;
-                func_00663133(local_Ch->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ch->f10);
+                cameraEyeX = thisWide->x + place->x;
+                cameraEyeY = thisWide->y + place->y;
+                cameraEyeZ = thisWide->z + place->z;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
             }
         }
-        if (D_00A2A178 != 9) {
-            if (D_00A2A184 == -1) {
-                func_0066298C((P_009E5084 *)&D_00A2A188, local_8g, (int *)(int)&local_10c);
-                D_00BEC850 = local_8g->f00;
-                D_00BEC852 = local_8g->f04;
-                D_00BEC854 = local_8g->f08;
+        if (lasboss1CameraTarget != 9) {
+            if (lasboss1CameraTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&lasboss1CameraTargetX, thisWide, &projectionFlags);
+                cameraTargetX = thisWide->x;
+                cameraTargetY = thisWide->y;
+                cameraTargetZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00A2A188, local_8g);
-                if (D_00A2A186 != -1) {
-                    func_005D2D70(D_00A2A184, D_00A2A186, (P_00BADF18 *)local_18g);
+                PsxApplyRotMatrix((EffectScratchVector *)&lasboss1CameraTargetX, thisWide);
+                if (lasboss1CameraTargetBone != -1) {
+                    GetActorBonePosition(lasboss1CameraTargetActor, lasboss1CameraTargetBone, (PointWork *)place);
                 } else {
-                    local_18g->f00 = D_00BD2828[D_00A2A184].f166;
-                    local_18g->f02 = D_00BD2828[D_00A2A184].f168;
-                    local_18g->f04 = D_00BD2828[D_00A2A184].f16A;
+                    place->x = battleActorStates[lasboss1CameraTargetActor].x;
+                    place->y = battleActorStates[lasboss1CameraTargetActor].y;
+                    place->z = battleActorStates[lasboss1CameraTargetActor].z;
                 }
-                D_00BEC850 = local_8g->f00 + local_18g->f00;
-                D_00BEC852 = local_8g->f04 + local_18g->f02;
-                D_00BEC854 = local_8g->f08 + local_18g->f04;
+                cameraTargetX = thisWide->x + place->x;
+                cameraTargetY = thisWide->y + place->y;
+                cameraTargetZ = thisWide->z + place->z;
             }
         }
     } else {
-        if (D_00A2A1B8 != 9) {
-            *(int *)&D_00BE3808 = D_00A2A1C8;
-            *(int *)&D_00BE380C = D_00A2A1CC;
+        if (lasboss1CameraEye != 9) {
+            *(int *)&cameraEyeX = lasboss1CameraEyeX;
+            *(int *)&cameraEyeZ = lasboss1CameraEyeZ;
         }
-        if (D_00A2A178 != 9) {
-            *(int *)&D_00BEC850 = D_00A2A188;
-            *(int *)&D_00BEC854 = D_00A2A18C;
+        if (lasboss1CameraTarget != 9) {
+            *(int *)&cameraTargetX = lasboss1CameraTargetX;
+            *(int *)&cameraTargetZ = lasboss1CameraTargetZ;
         }
     }
 }
 
-/* @draft 0x00458AF2 ff7 func_00458AF2 */
-s16 func_00458AF2(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table the effect can fill; the table is
+ *      not filled in this file.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x00458AF2 ff7 ReadLasboss1CameraFrames */
+s16 ReadLasboss1CameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00A2A156[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = lasboss1CameraTimes[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x00458B2C ff7 func_00458B2C */
-int func_00458B2C(int arg0, int arg1)
+/* WHAT IT DOES: Bends an even progress of 0 to 0x1000 into one that speeds up or slows down.
+ * HOW: The high byte of the curve says how often a quarter of a sine wave is put on it:
+ *      positive slows down at the end, negative is done from the other end and slows down at
+ *      the start. The low byte mixes the bent progress with the even one, in 256ths.
+ * Entry: the progress and the curve.
+ * Exit: the bent progress. */
+/* @implements 0x00458B2C ff7 EaseLasboss1CameraMove */
+int EaseLasboss1CameraMove(int progress, int curve)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int evenProgress;
+    int thePasses;
+    int pass;
 
-    local_Cb = arg0;
-    if (arg1 > 0) {
-        local_8 = arg1 >> 8;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    evenProgress = progress;
+    if (curve > 0) {
+        thePasses = curve >> 8;
+        for (pass = 0; pass < thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
     } else {
-        arg1 = -arg1;
-        local_8 = arg1 >> 8;
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+        curve = -curve;
+        thePasses = curve >> 8;
+        progress = 0x1000 - progress;
+        for (pass = 0; pass < thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
-        arg0 = 0x1000 - arg0;
+        progress = 0x1000 - progress;
     }
-    local_8 = (arg1 & 0xff) + 1;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    thePasses = (curve & 0xff) + 1;
+    progress = progress * thePasses + evenProgress * (256 - thePasses) >> 8;
+    return progress;
 }
 
-/* @draft 0x00458C0B ff7 func_00458C0B */
-void func_00458C0B(void)
+/* WHAT IT DOES: Shakes the camera at the start of the Lasboss1 attack.
+ * HOW: The eye and the point it looks at jump up and down together, one unit more each frame.
+ *      Ends after 70 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00458C0B ff7 ShakeLasboss1Camera */
+void ShakeLasboss1Camera(void)
 {
-    S_00458C0B_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00458C0B_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 70) {
-            D_00A2A1AC++;
+        if (task->frame < 70) {
+            lasboss1Shake++;
         }
-        D_00BEC852 += -D_00A2A1AC / 2 + local_4i->f02 % 2 * D_00A2A1AC;
-        D_00BE380A += -D_00A2A1AC / 2 + local_4i->f02 % 2 * D_00A2A1AC;
-        local_4i->f02++;
-        if (local_4i->f02 == 70) {
-            local_4i->f00 = 0xffff;
+        cameraTargetY += -lasboss1Shake / 2 + task->frame % 2 * lasboss1Shake;
+        cameraEyeY += -lasboss1Shake / 2 + task->frame % 2 * lasboss1Shake;
+        task->frame++;
+        if (task->frame == 70) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00458CF6 ff7 func_00458CF6 */
-void func_00458CF6(void)
+/* WHAT IT DOES: Runs the Lasboss1 attack frame by frame.
+ * HOW: Frame 0 starts the ball with sound 317. Until frame 69 dust rises at the attacker, one
+ *      puff a frame and two from frame 40. Frame 70 lights the screen up and starts the shell
+ *      with sounds 386 and 577, frame 110 the beam. Sound 318 comes on frame 130. From then to
+ *      frame 189 every tenth frame sends two rings, one bolt comes in every second frame by
+ *      chance, and three pieces of debris fly off each frame; from frame 170 new rings get
+ *      narrower. All targets are hit on frame 180. After 200 frames sound 0 is sent, the camera
+ *      is given back and the task ends. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00458CF6 ff7 RunLasboss1 */
+void RunLasboss1(void)
 {
-    S_00458CF6_mC *local_Cb;
-    s16 local_8;
-    S_00458CF6_m4 *local_4i;
+    MovingEffectTask *child;
+    s16 i;
+    EffectTask *effect;
 
-    local_4i = (S_00458CF6_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (!local_4i->f02) {
-        local_Cb = (S_00458CF6_mC *)(func_005BEBC0((int)func_00459537) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cb->f04 = local_4i->f04;
-        local_Cb->f06 = local_4i->f06;
-        local_Cb->f08 = local_4i->f08;
-        local_Cb->f18 = 0;
-        func_00736F40(40, 64, 317, 0, 0, 0, 0, 0, 0);
+    if (!effect->frame) {
+        child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Orb)];
+        child->x = effect->x;
+        child->y = effect->y;
+        child->z = effect->z;
+        child->valueD = 0;
+        RunSoundCommand(40, 64, 317, 0, 0, 0, 0, 0, 0);
     }
-    if (local_4i->f02 < 70) {
-        if (local_4i->f02 < 40) {
-            local_Cb = (S_00458CF6_mC *)(func_005BEBC0((int)func_00459A82) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = local_4i->f04;
-            local_Cb->f06 = 0xfe70;
-            local_Cb->f08 = local_4i->f08;
-            local_Cb->f0E = 0xffce;
-            local_Cb->f14 = rand() % 0x800 - 0x400;
-            local_Cb->f18 = rand() % 1000 + 500;
-            local_Cb->f1A = 0x3000;
+    if (effect->frame < 70) {
+        if (effect->frame < 40) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Dust)];
+            child->x = effect->x;
+            child->y = 0xfe70;
+            child->z = effect->z;
+            child->stepY = 0xffce;
+            child->valueC = rand() % 0x800 - 0x400;
+            child->valueD = rand() % 1000 + 500;
+            child->stepD = 0x3000;
         } else {
-            for (local_8 = 0; local_8 < 2; local_8++) {
-                local_Cb = (S_00458CF6_mC *)(func_005BEBC0((int)func_00459A82) * 32 + (int)&D_00BECDC8[0].f00);
-                local_Cb->f04 = local_4i->f04;
-                local_Cb->f06 = 0xfe70;
-                local_Cb->f08 = local_4i->f08;
-                local_Cb->f0E = 0xffce;
-                local_Cb->f14 = rand() % 0x800 - 0x400;
-                local_Cb->f18 = rand() % 0xbb8 + 1000;
-                local_Cb->f1A = 0x4000;
+            for (i = 0; i < 2; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Dust)];
+                child->x = effect->x;
+                child->y = 0xfe70;
+                child->z = effect->z;
+                child->stepY = 0xffce;
+                child->valueC = rand() % 0x800 - 0x400;
+                child->valueD = rand() % 0xbb8 + 1000;
+                child->stepD = 0x4000;
             }
         }
     }
-    if (local_4i->f02 == 70) {
-        func_005BEBC0((int)func_00459312);
-        local_Cb = (S_00458CF6_mC *)(func_005BEBC0((int)func_00459D6D) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cb->f04 = local_4i->f04;
-        local_Cb->f06 = local_4i->f06;
-        local_Cb->f08 = local_4i->f08;
-        func_00736F40(40, 64, 386, 0, 0, 0, 0, 0, 0);
-        func_00736F40(41, 64, 577, 0, 0, 0, 0, 0, 0);
+    if (effect->frame == 70) {
+        StartEffectTask((int)FlashLasboss1Screen);
+        child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Shell)];
+        child->x = effect->x;
+        child->y = effect->y;
+        child->z = effect->z;
+        RunSoundCommand(40, 64, 386, 0, 0, 0, 0, 0, 0);
+        RunSoundCommand(41, 64, 577, 0, 0, 0, 0, 0, 0);
     }
-    if (local_4i->f02 == 110) {
-        local_Cb = (S_00458CF6_mC *)(func_005BEBC0((int)func_00459E93) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cb->f04 = local_4i->f04;
-        local_Cb->f06 = local_4i->f06;
-        local_Cb->f08 = local_4i->f08;
+    if (effect->frame == 110) {
+        child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Beam)];
+        child->x = effect->x;
+        child->y = effect->y;
+        child->z = effect->z;
     }
-    if (local_4i->f02 == 130) {
-        func_00736F40(42, 64, 318, 0, 0, 0, 0, 0, 0);
+    if (effect->frame == 130) {
+        RunSoundCommand(42, 64, 318, 0, 0, 0, 0, 0, 0);
     }
-    if (local_4i->f02 >= 130 && local_4i->f02 < 190) {
-        if (!(local_4i->f02 % 10)) {
-            local_Cb = (S_00458CF6_mC *)(func_005BEBC0((int)func_0045A0FF) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = local_4i->f04;
-            local_Cb->f06 = local_4i->f06;
-            local_Cb->f08 = local_4i->f08;
-            local_Cb = (S_00458CF6_mC *)(func_005BEBC0((int)func_0045A0FF) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = local_4i->f04;
-            local_Cb->f06 = local_4i->f06;
-            local_Cb->f08 = local_4i->f08;
-            local_Cb->f08 -= 0x1b53;
+    if (effect->frame >= 130 && effect->frame < 190) {
+        if (!(effect->frame % 10)) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Ring)];
+            child->x = effect->x;
+            child->y = effect->y;
+            child->z = effect->z;
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Ring)];
+            child->x = effect->x;
+            child->y = effect->y;
+            child->z = effect->z;
+            child->z -= 0x1b53;
         }
         if (!(rand() % 2)) {
-            local_Cb = (S_00458CF6_mC *)(func_005BEBC0((int)func_004593B6) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = 1000;
-            local_Cb->f06 = local_4i->f06 + rand() % 1000 + (-500);
-            local_Cb->f08 = rand() % 0xfa0 - 0x7d0;
-            local_Cb->f0C = 0;
-            local_Cb->f0E = 0;
-            local_Cb->f10 = rand() % 0x400 - 0x600;
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Bolt)];
+            child->x = 1000;
+            child->y = effect->y + rand() % 1000 + (-500);
+            child->z = rand() % 0xfa0 - 0x7d0;
+            child->stepX = 0;
+            child->stepY = 0;
+            child->stepZ = rand() % 0x400 - 0x600;
         }
-        for (local_8 = 0; local_8 < 3; local_8++) {
-            local_Cb = (S_00458CF6_mC *)(func_005BEBC0((int)func_00459C05) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = rand() % 600 + 0x640;
-            local_Cb->f08 = rand() % 0xfa0 - 1000;
-            local_Cb->f06 = -rand() % 400;
-            local_Cb->f0C = 0;
-            local_Cb->f0E = 0xff38;
-            local_Cb->f10 = rand() % 100 + 400;
+        for (i = 0; i < 3; i++) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Debris)];
+            child->x = rand() % 600 + 0x640;
+            child->z = rand() % 0xfa0 - 1000;
+            child->y = -rand() % 400;
+            child->stepX = 0;
+            child->stepY = 0xff38;
+            child->stepZ = rand() % 100 + 400;
         }
-        if (local_4i->f02 >= 170) {
-            D_007D9318 -= 600;
+        if (effect->frame >= 170) {
+            lasboss1RingWidth -= 600;
         }
     }
-    if (local_4i->f02 == 180) {
-        for (local_8 = 0; local_8 < 10; local_8++) {
-            if (D_00A2A1A8 & 1 << local_8) {
-                func_005C00C8(local_8);
+    if (effect->frame == 180) {
+        for (i = 0; i < 10; i++) {
+            if (lasboss1Targets & 1 << i) {
+                ShowTargetHit(i);
             }
         }
     }
-    local_4i->f02++;
-    if (local_4i->f02 == 200) {
-        func_00736F40(40, 64, 0, 0, 0, 0, 0, 0, 0);
-        D_00BEC99C = 0;
-        local_4i->f00 = 0xffff;
+    effect->frame++;
+    if (effect->frame == 200) {
+        RunSoundCommand(40, 64, 0, 0, 0, 0, 0, 0, 0);
+        cinematicEffectActive = 0;
+        effect->state = 0xffff;
     }
 }
 
-/* @draft 0x00459312 ff7 func_00459312 */
-void func_00459312(void)
+/* WHAT IT DOES: Lights the screen up in the Lasboss1 attack.
+ * HOW: Starts almost white. Red goes by 4 a frame, green and blue three times as fast, so the
+ *      light turns red. Ends after 60 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00459312 ff7 FlashLasboss1Screen */
+void FlashLasboss1Screen(void)
 {
-    s16 local_Cb;
-    s16 local_8;
-    S_00459312_m4 *local_4i;
+    s16 greenBlue;
+    s16 red;
+    EffectTask *current;
 
-    local_4i = (S_00459312_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8 = (60 - local_4i->f02) * 4;
-    local_Cb = (60 - local_4i->f02 * 3) * 4;
-    if (local_Cb < 0) {
-        local_Cb = 0;
+    current = &effectTasks[currentEffectTask];
+    red = (60 - current->frame) * 4;
+    greenBlue = (60 - current->frame * 3) * 4;
+    if (greenBlue < 0) {
+        greenBlue = 0;
     }
-    D_00BEC990 = func_005BD3A6(local_8, local_Cb, local_Cb);
-    if (D_00DB2454) {
+    battlePacketPointer = AddScreenColour(red, greenBlue, greenBlue);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 60) {
-            local_4i->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 60) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004593B6 ff7 func_004593B6 */
-void func_004593B6(void)
+/* WHAT IT DOES: Draws one bolt of light of the Lasboss1 attack.
+ * HOW: The picture is three times its size and turned by the angles in the task. Ends after the
+ *      last frame. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004593B6 ff7 DrawLasboss1Bolt */
+void DrawLasboss1Bolt(void)
 {
-    int local_4Cm[8];
-    s16 local_2Cl;
-    s16 local_28g[2];
-    s16 local_24e;
-    s16 local_20b;
-    s16 local_1Cc[8];
-    s16 local_Ci;
-    int local_8h;
-    S_004593B6_m4 *local_4i;
+    int turnMatrix[8];
+    s16 pictureMatrix;
+    s16 matrixMiddle[2];
+    s16 scaleYValue;
+    s16 lastRow;
+    s16 scaleAndShift[8];
+    s16 column;
+    int projectionFlags;
+    EffectTask *oneTask;
 
-    local_4i = (S_004593B6_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D93B0 = func_00688985(5, D_00A2A208);
-    D_007D93B4 = func_00688945(5, D_00A2A208);
-    for (local_Ci = 0; local_Ci < 3; local_Ci++) {
-        *(s16 *)((char *)&local_20b + local_Ci * 2) = 0;
-        local_28g[local_Ci + 1] = 0;
-        *(s16 *)((char *)&local_2Cl + local_Ci * 2) = 0;
+    oneTask = &effectTasks[currentEffectTask];
+    lasboss1BoltSprite = GetSecondOfSet(5, lasboss1Set);
+    lasboss1BoltTexture = GetSpriteOfSet(5, lasboss1Set);
+    for (column = 0; column < 3; column++) {
+        *(s16 *)((char *)&lastRow + column * 2) = 0;
+        matrixMiddle[column + 1] = 0;
+        *(s16 *)((char *)&pictureMatrix + column * 2) = 0;
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cc + 2), (int *)(int)&local_8h);
-    local_1Cc[0] = 0x3000;
-    local_24e = local_1Cc[0];
-    local_2Cl = local_24e;
-    func_00662598((P_009E5084 *)((int)local_4i + 12), (S_005D2B8F_C *)(int)local_4Cm);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cl, (S_005D2B8F_C *)(int)local_4Cm);
-    func_00663133((S_00663133_8 *)(int)&local_2Cl);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cl);
-    D_007D93BC = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007D93B0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else if (D_007D93B0) {
-        local_4i->f02++;
-        if (local_4i->f02 == D_007D93B0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)oneTask + 4), (EffectScratchWork *)((char *)scaleAndShift + 2), &projectionFlags);
+    scaleAndShift[0] = 0x3000;
+    scaleYValue = scaleAndShift[0];
+    pictureMatrix = scaleYValue;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)oneTask + 12), (PsxMatrix *)turnMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&pictureMatrix, (PsxMatrix *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&pictureMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&pictureMatrix);
+    lasboss1BoltFrame = oneTask->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&lasboss1BoltSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
+    } else if (lasboss1BoltSprite) {
+        oneTask->frame++;
+        if (oneTask->frame == lasboss1BoltSprite->kind->frameCount) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00459537 ff7 func_00459537 */
-void func_00459537(void)
+/* WHAT IT DOES: Draws the ball in which the light gathers in the Lasboss1 attack.
+ * HOW: The model is drawn 400 nearer to the camera. It grows by 80 a frame for 70 frames and
+ *      then shrinks by 40; it ends after 110. For 60 frames two sparks a frame are sent in from
+ *      random directions, and by chance, one frame in four, a bolt with a flash comes out of
+ *      its rim. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00459537 ff7 DrawLasboss1Orb */
+void DrawLasboss1Orb(void)
 {
-    s16 local_48j[2];
-    s16 local_44g;
-    int local_40i;
-    int local_3Ci[4];
-    int local_2Cg[2];
-    int local_24e[2];
-    S_00459537_m1C *local_1Ce;
-    s16 local_18c;
-    s16 local_14a;
-    S_00459537_m10 *local_10n;
-    s16 local_Cj;
-    s16 local_8h[2];
-    s16 local_4i;
+    s16 spin[2];
+    s16 angleZ;
+    int depthFlagsNow;
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    MovingEffectTask *child;
+    s16 i;
+    s16 side;
+    ShownEffectTask *effect;
+    s16 oneReach;
+    s16 place[2];
+    s16 placeZ;
 
-    local_10n = (S_00459537_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D93C0 = func_00688905(2, D_00A2A208);
-    func_005D2AB4((P_009E5084 *)((int)local_10n + 4), local_10n->f18, -400);
-    func_00662E1F(0, 0, 0);
-    D_00A2A1A4 = func_005D1B14((S_005D1B14_8 *)&D_007D93C0, D_00BD27D8 + 112, 12, D_00A2A1A4);
-    if (D_00DB2454) {
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    lasboss1OrbModel = GetDrawingOfSet(2, lasboss1Set);
+    PlaceScaledBillboard((EffectScratchVector *)((int)effect + 4), effect->valueD, -400);
+    PsxSetFarColour(0, 0, 0);
+    lasboss1PacketPointer = DrawEffectModel((ModelDrawRequest *)&lasboss1OrbModel, battleOrderingTable + 112, 12, lasboss1PacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_10n->f02 < 60) {
-            for (local_18c = 0; local_18c < 2; local_18c++) {
-                local_1Ce = (S_00459537_m1C *)(func_005BEBC0((int)func_004598BC) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ce->f04 = local_10n->f04;
-                local_1Ce->f06 = local_10n->f06;
-                local_1Ce->f08 = local_10n->f08;
-                local_48j[0] = rand() % 0x640 - 800;
-                local_48j[1] = rand() % 0x640 - 800;
-                local_44g = 0;
-                func_00662792((S_00662792_8 *)(int)local_48j, (S_00660E0B_8 *)(int)local_3Ci);
-                *(int *)((char *)local_24e + 2) = 0;
-                *(int *)((char *)local_2Cg + 6) = *(int *)((char *)local_24e + 2);
-                *(int *)((char *)local_2Cg + 2) = *(int *)((char *)local_2Cg + 6);
-                func_00663133((S_00663133_8 *)(int)local_3Ci);
-                func_006631C7((S_00660E0B_8 *)(int)local_3Ci);
-                func_00662A63((P_009E5084 *)D_007D93D0, (S_00662A63_C *)((int)local_1Ce + 12), (int *)(int)&local_40i);
-                local_1Ce->f04 += -local_1Ce->f0C * 10;
-                local_1Ce->f06 += -local_1Ce->f0E * 10;
-                local_1Ce->f08 += -local_1Ce->f10 * 10;
+        if (effect->frame < 60) {
+            for (i = 0; i < 2; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Spark)];
+                child->x = effect->x;
+                child->y = effect->y;
+                child->z = effect->z;
+                spin[0] = rand() % 0x640 - 800;
+                spin[1] = rand() % 0x640 - 800;
+                angleZ = 0;
+                PsxRotMatrixZYX((ShownEffectTask *)spin, (PsxMatrixNode *)matrix);
+                *(int *)((char *)shiftDepth + 2) = 0;
+                *(int *)((char *)theShiftXY + 6) = *(int *)((char *)shiftDepth + 2);
+                *(int *)((char *)theShiftXY + 2) = *(int *)((char *)theShiftXY + 6);
+                PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+                PsxSetTransMatrix((PsxMatrixNode *)matrix);
+                PsxRotTransSV((EffectScratchVector *)lasboss1SparkWay, (EffectScratchVector *)((int)child + 12), &depthFlagsNow);
+                child->x += -child->stepX * 10;
+                child->y += -child->stepY * 10;
+                child->z += -child->stepZ * 10;
             }
             if (!(rand() % 4)) {
-                local_14a = rand() % 0x1000;
-                local_Cj = local_10n->f18 / 5 + 200;
-                local_8h[0] = local_10n->f04 + (func_00661FBD(local_14a) * local_Cj >> 12);
-                local_8h[1] = local_10n->f06 + (func_00661FF8(local_14a) * local_Cj >> 12);
-                local_4i = local_10n->f08;
-                local_1Ce = (S_00459537_m1C *)(func_005BEBC0((int)func_004593B6) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ce->f04 = local_8h[0];
-                local_1Ce->f06 = local_8h[1];
-                local_1Ce->f08 = local_4i;
-                local_1Ce->f0C = 0;
-                local_1Ce->f0E = 0;
-                local_1Ce->f10 = rand() % 800 + 0x670;
-                local_1Ce = (S_00459537_m1C *)(func_005BEBC0((int)func_004599AF) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ce->f04 = local_8h[0];
-                local_1Ce->f06 = local_8h[1];
-                local_1Ce->f08 = local_4i;
+                side = rand() % 0x1000;
+                oneReach = effect->valueD / 5 + 200;
+                place[0] = effect->x + (PsxCos(side) * oneReach >> 12);
+                place[1] = effect->y + (PsxSin(side) * oneReach >> 12);
+                placeZ = effect->z;
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Bolt)];
+                child->x = place[0];
+                child->y = place[1];
+                child->z = placeZ;
+                child->stepX = 0;
+                child->stepY = 0;
+                child->stepZ = rand() % 800 + 0x670;
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Flash)];
+                child->x = place[0];
+                child->y = place[1];
+                child->z = placeZ;
             }
         }
-        if (local_10n->f02 < 70) {
-            local_10n->f18 += 80;
+        if (effect->frame < 70) {
+            effect->valueD += 80;
         } else {
-            local_10n->f18 -= 40;
+            effect->valueD -= 40;
         }
-        local_10n->f02++;
-        if (local_10n->f02 == 110) {
-            local_10n->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 110) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004598BC ff7 func_004598BC */
-void func_004598BC(void)
+/* WHAT IT DOES: Draws one spark that flies into the ball of the Lasboss1 attack.
+ * HOW: Always shows the first frame, moves on by its step and ends after 10 frames. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004598BC ff7 DrawLasboss1Spark */
+void DrawLasboss1Spark(void)
 {
-    S_004598BC_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_004598BC_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D9390 = func_00688985(4, D_00A2A208);
-    D_007D9394 = func_00688945(4, D_00A2A208);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1000, 0);
-    D_00A2A1A4 = func_005D1F6B((S_005D1F6B_8 *)&D_007D9390, D_00BD27D8 + 112, 12, D_00A2A1A4);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    lasboss1SparkSprite = GetSecondOfSet(4, lasboss1Set);
+    lasboss1SparkTexture = GetSpriteOfSet(4, lasboss1Set);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1000, 0);
+    lasboss1PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&lasboss1SparkSprite, battleOrderingTable + 112, 12, lasboss1PacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f02++;
-        if (local_4i->f02 == 10) {
-            local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->frame++;
+        if (task->frame == 10) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004599AF ff7 func_004599AF */
-void func_004599AF(void)
+/* WHAT IT DOES: Draws one flash where a bolt leaves the ball of the Lasboss1 attack.
+ * HOW: The picture faces the camera at twice its size and ends after the last frame. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004599AF ff7 DrawLasboss1Flash */
+void DrawLasboss1Flash(void)
 {
-    S_004599AF_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004599AF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D93A0 = func_00688985(6, D_00A2A208);
-    D_007D93A4 = func_00688945(6, D_00A2A208);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_007D93AC = local_4i->f02;
-    D_00A2A1A4 = func_005D1F6B((S_005D1F6B_8 *)&D_007D93A0, D_00BD27D8 + 112, 12, D_00A2A1A4);
-    if (D_00DB2454) {
-    } else if (D_007D93A0) {
-        local_4i->f02++;
-        if (local_4i->f02 == D_007D93A0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    lasboss1FlashSprite = GetSecondOfSet(6, lasboss1Set);
+    lasboss1FlashTexture = GetSpriteOfSet(6, lasboss1Set);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    lasboss1FlashFrame = task->frame;
+    lasboss1PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&lasboss1FlashSprite, battleOrderingTable + 112, 12, lasboss1PacketPointer);
+    if (battlePaused) {
+    } else if (lasboss1FlashSprite) {
+        task->frame++;
+        if (task->frame == lasboss1FlashSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00459A82 ff7 func_00459A82 */
-void func_00459A82(void)
+/* WHAT IT DOES: Draws one puff of dust round the attacker in the Lasboss1 attack.
+ * HOW: Circles in a growing circle, rises faster and faster and ends after the last frame.
+ *      Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00459A82 ff7 DrawLasboss1Dust */
+void DrawLasboss1Dust(void)
 {
-    s16 local_Cb[2];
-    s16 local_8;
-    S_00459A82_m4 *local_4i;
+    s16 place[2];
+    s16 placeZ;
+    ShownEffectTask *theTask;
 
-    local_4i = (S_00459A82_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D93D8 = func_00688985(7, D_00A2A208);
-    D_007D93DC = func_00688945(7, D_00A2A208);
-    local_Cb[0] = local_4i->f04 + (func_00661FF8(local_4i->f14) * local_4i->f18 >> 12);
-    local_8 = local_4i->f08 + (func_00661FBD(local_4i->f14) * local_4i->f18 >> 12);
-    local_Cb[1] = local_4i->f06;
-    func_005D2AB4((P_009E5084 *)(int)local_Cb, local_4i->f1A, 0);
-    D_007D93E4 = local_4i->f02;
-    D_00A2A1A4 = func_005D1F6B((S_005D1F6B_8 *)&D_007D93D8, D_00BD27D8 + 112, 12, D_00A2A1A4);
-    if (D_00DB2454) {
+    theTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    lasboss1DustSprite = GetSecondOfSet(7, lasboss1Set);
+    lasboss1DustTexture = GetSpriteOfSet(7, lasboss1Set);
+    place[0] = theTask->x + (PsxSin(theTask->valueC) * theTask->valueD >> 12);
+    placeZ = theTask->z + (PsxCos(theTask->valueC) * theTask->valueD >> 12);
+    place[1] = theTask->y;
+    PlaceScaledBillboard((EffectScratchVector *)place, theTask->stepD, 0);
+    lasboss1DustFrame = theTask->frame;
+    lasboss1PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&lasboss1DustSprite, battleOrderingTable + 112, 12, lasboss1PacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f14 -= 64;
-        local_4i->f18 += 40;
-        local_4i->f0E -= 40;
-        if (D_007D93D8) {
-            local_4i->f02++;
-            if (local_4i->f02 == D_007D93D8->f00->f04) {
-                local_4i->f00 = 0xffff;
+        theTask->y += theTask->stepY;
+        theTask->valueC -= 64;
+        theTask->valueD += 40;
+        theTask->stepY -= 40;
+        if (lasboss1DustSprite) {
+            theTask->frame++;
+            if (theTask->frame == lasboss1DustSprite->kind->frameCount) {
+                theTask->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x00459C05 ff7 func_00459C05 */
-void func_00459C05(void)
+/* WHAT IT DOES: Draws one piece of debris of the Lasboss1 attack.
+ * HOW: Shows one picture for two frames and another for four, moves on by its step and rises
+ *      faster and faster. Ends after 6 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00459C05 ff7 DrawLasboss1Debris */
+void DrawLasboss1Debris(void)
 {
-    S_00459C05_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00459C05_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_4i->f02 < 2) {
-        D_007D93F4 = local_4i->f02;
-        D_007D93E8 = func_00688985(8, D_00A2A208);
-        D_007D93EC = func_00688945(8, D_00A2A208);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (task->frame < 2) {
+        lasboss1DebrisFrame = task->frame;
+        lasboss1DebrisSprite = GetSecondOfSet(8, lasboss1Set);
+        lasboss1DebrisTexture = GetSpriteOfSet(8, lasboss1Set);
     } else {
-        D_007D93F4 = local_4i->f02 - 2;
-        D_007D93E8 = func_00688985(9, D_00A2A208);
-        D_007D93EC = func_00688945(9, D_00A2A208);
+        lasboss1DebrisFrame = task->frame - 2;
+        lasboss1DebrisSprite = GetSecondOfSet(9, lasboss1Set);
+        lasboss1DebrisTexture = GetSpriteOfSet(9, lasboss1Set);
     }
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_00A2A1A4 = func_005D1F6B((S_005D1F6B_8 *)&D_007D93E8, D_00BD27D8 + 112, 12, D_00A2A1A4);
-    if (D_00DB2454) {
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    lasboss1PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&lasboss1DebrisSprite, battleOrderingTable + 112, 12, lasboss1PacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0E -= 50;
-        if (D_007D93E8) {
-            local_4i->f02++;
-            if (local_4i->f02 == 6) {
-                local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->stepY -= 50;
+        if (lasboss1DebrisSprite) {
+            task->frame++;
+            if (task->frame == 6) {
+                task->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x00459D6D ff7 func_00459D6D */
-void func_00459D6D(void)
+/* WHAT IT DOES: Draws the shell that spins round the ball in the Lasboss1 attack.
+ * HOW: The model turns by a sixteenth a frame about two axes and ends after 60 frames. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00459D6D ff7 DrawLasboss1Shell */
+void DrawLasboss1Shell(void)
 {
-    s16 local_4Cj[2];
-    s16 local_48e;
-    int local_44c[4];
-    int local_34c[2];
-    int local_2Cd[2];
-    S_00459D6D_m24 *local_24o;
-    int local_20m[8];
+    s16 spin[2];
+    s16 angleZ;
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    EffectTask *task;
+    int viewMatrix[8];
 
-    local_24o = (S_00459D6D_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D9408 = func_00688905(3, D_00A2A208);
-    local_4Cj[0] = local_24o->f02 * 256;
-    local_4Cj[1] = local_24o->f02 * 256;
-    local_48e = 0;
-    func_00662598((P_009E5084 *)(int)local_4Cj, (S_005D2B8F_C *)(int)local_44c);
-    func_00662E50((S_005D2B8F_C *)(int)local_44c, (P_00A97BB4 *)D_007D93F8);
-    *(int *)((char *)local_34c + 2) = local_24o->f04;
-    *(int *)((char *)local_34c + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cd + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44c, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    func_00662E1F(0, 0, 0);
-    D_00A2A1A4 = func_005D1B14((S_005D1B14_8 *)&D_007D9408, D_00BD27D8 + 112, 12, D_00A2A1A4);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    lasboss1ShellModel = GetDrawingOfSet(3, lasboss1Set);
+    spin[0] = task->frame * 256;
+    spin[1] = task->frame * 256;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)lasboss1ShellScale);
+    *(int *)((char *)theShiftXY + 2) = task->x;
+    *(int *)((char *)theShiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    lasboss1PacketPointer = DrawEffectModel((ModelDrawRequest *)&lasboss1ShellModel, battleOrderingTable + 112, 12, lasboss1PacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f02++;
-        if (local_24o->f02 == 60) {
-            local_24o->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 60) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00459E93 ff7 func_00459E93 */
-void func_00459E93(void)
+/* WHAT IT DOES: Draws the beam of the Lasboss1 attack.
+ * HOW: The model gets longer by 0x640 a frame. For 15 frames a spray of debris starts beside
+ *      it, 800 further along each time. Ends after 20 frames. Stands still while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00459E93 ff7 DrawLasboss1Beam */
+void DrawLasboss1Beam(void)
 {
-    int local_48g[4];
-    int local_38f[2];
-    int local_30e[2];
-    S_00459E93_m28 *local_28p;
-    S_00459E93_m24 *local_24o;
-    int local_20m[8];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    EffectTask *child;
+    EffectTask *task;
+    int viewMatrix[8];
 
-    local_24o = (S_00459E93_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D9430 = func_00688905(0, D_00A2A208);
-    func_00662598((P_009E5084 *)D_007D9428, (S_005D2B8F_C *)(int)local_48g);
-    D_007D941C = local_24o->f02 * 0x640;
-    func_00662E50((S_005D2B8F_C *)(int)local_48g, (P_00A97BB4 *)D_007D9418);
-    *(int *)((char *)local_38f + 2) = local_24o->f04;
-    *(int *)((char *)local_38f + 6) = local_24o->f06;
-    *(int *)((char *)local_30e + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48g, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    func_00662E1F(0, 0, 0);
-    D_00A2A1A4 = func_005D1B14((S_005D1B14_8 *)&D_007D9430, D_00BD27D8 + 112, 12, D_00A2A1A4);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    lasboss1BeamModel = GetDrawingOfSet(0, lasboss1Set);
+    PsxRotMatrixYXZ((EffectScratchVector *)lasboss1BeamTurn, (PsxMatrix *)turnMatrix);
+    lasboss1BeamLength = task->frame * 0x640;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)lasboss1BeamScale);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    lasboss1PacketPointer = DrawEffectModel((ModelDrawRequest *)&lasboss1BeamModel, battleOrderingTable + 112, 12, lasboss1PacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_24o->f02 < 15) {
-            local_28p = (S_00459E93_m28 *)(func_005BEBC0((int)func_0045A001) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28p->f04 = 0x7d0;
-            local_28p->f08 = local_24o->f08 + local_24o->f02 * 800;
-            local_28p->f06 = 0;
+        if (task->frame < 15) {
+            child = &effectTasks[StartEffectTask((int)RunLasboss1Spray)];
+            child->x = 0x7d0;
+            child->z = task->z + task->frame * 800;
+            child->y = 0;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 20) {
-            local_24o->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0045A001 ff7 func_0045A001 */
-void func_0045A001(void)
+/* WHAT IT DOES: Throws up debris beside the beam of the Lasboss1 attack.
+ * HOW: Every second frame starts one piece that flies up and back. Ends after 10 frames. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0045A001 ff7 RunLasboss1Spray */
+void RunLasboss1Spray(void)
 {
-    S_0045A001_m8 *local_8a;
-    S_0045A001_m4 *local_4i;
+    MovingEffectTask *started;
+    EffectTask *effect;
 
-    local_4i = (S_0045A001_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!(local_4i->f02 % 2)) {
-            local_8a = (S_0045A001_m8 *)(func_005BEBC0((int)func_00459C05) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = local_4i->f04;
-            local_8a->f08 = local_4i->f08 + rand() % 800 + (-400);
-            local_8a->f06 = -rand() % 400;
-            local_8a->f0C = 100;
-            local_8a->f0E = 0xfe70;
-            local_8a->f10 = -400 - rand() % 200;
+        if (!(effect->frame % 2)) {
+            started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLasboss1Debris)];
+            started->x = effect->x;
+            started->z = effect->z + rand() % 800 + (-400);
+            started->y = -rand() % 400;
+            started->stepX = 100;
+            started->stepY = 0xfe70;
+            started->stepZ = -400 - rand() % 200;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 10) {
-            local_4i->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 10) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0045A0FF ff7 func_0045A0FF */
-void func_0045A0FF(void)
+/* WHAT IT DOES: Draws one ring that runs along the beam of the Lasboss1 attack.
+ * HOW: All rings share one width. The ring moves by 698 a frame along z and ends after 10
+ *      frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0045A0FF ff7 DrawLasboss1Ring */
+void DrawLasboss1Ring(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_0045A0FF_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_0045A0FF_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D9448 = func_00688905(1, D_00A2A208);
-    func_00662598((P_009E5084 *)D_007D9440, (S_005D2B8F_C *)(int)local_54j);
-    local_Ci = 0x5000;
-    local_8h = D_007D9318;
-    local_10 = local_8h;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_00A2A1A4 = func_005D1B14((S_005D1B14_8 *)&D_007D9448, D_00BD27D8 + 112, 12, D_00A2A1A4);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    lasboss1RingModel = GetDrawingOfSet(1, lasboss1Set);
+    PsxRotMatrixYXZ((EffectScratchVector *)lasboss1RingTurn, (PsxMatrix *)turnMatrix);
+    curScaleY = 0x5000;
+    scaleZ = lasboss1RingWidth;
+    scaleX = scaleZ;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    lasboss1PacketPointer = DrawEffectModel((ModelDrawRequest *)&lasboss1RingModel, battleOrderingTable + 112, 12, lasboss1PacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f08 += 698;
-        local_34e->f02++;
-        if (local_34e->f02 == 10) {
-            local_34e->f00 = 0xffff;
+        task->z += 698;
+        task->frame++;
+        if (task->frame == 10) {
+            task->state = 0xffff;
         }
     }
 }

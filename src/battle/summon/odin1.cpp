@@ -1,626 +1,702 @@
 #include "game.h"
 
-/* @draft 0x004A09B0 ff7 func_004A09B0 */
-void func_004A09B0(void)
+/* WHAT IT DOES: Loads the drawings of this summon: 12 models and sprites from the folder
+ *      SUMMON/odin1.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0. The sounds of the summon are loaded as well.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x004A09B0 ff7 LoadOdinLanceDrawings */
+void LoadOdinLanceDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00ADEBD0) {
-        local_E4o = 12;
-        local_4i = (S_00428FFC_mC *)D_007F9738;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SUMMON/odin1", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00ADEBD0, local_18e);
-        func_0073F54D(D_007F5DF0);
+    if (battleResources && !odinLanceDrawings) {
+        fileCount = 12;
+        files = odinLanceFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SUMMON/odin1", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&odinLanceDrawings, (void *)drawResources);
+        LoadSoundSets(odinLanceSounds);
     }
 }
 
-/* @draft 0x004A0A51 ff7 func_004A0A51 */
+/* WHAT IT DOES: Starts the pictures and sounds of the summon Odin in the form in which he
+ *      throws his lance.
+ * HOW: Clears the turn and the matrix of the scene, the view matrix and the matrix of the
+ *      lance, gives the lance a half turn about x to begin with, and starts the scene.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x004A0A51 ff7 StartOdinLanceSummon */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_004A0A51(int arg0, int arg1)
+int StartOdinLanceSummon(int targetMask, int actor)
 {
-    D_00ADEBDC = 0;
-    D_00ADEBDA = D_00ADEBDC;
-    D_00ADEBD8 = D_00ADEBDA;
-    memset(D_00ADEBE0, 0, 30);
-    memset(D_00ADC818, 0, 30);
-    memset((char *)&D_00ADC840, 0, 30);
-    D_00ADC840 = 0x1000;
-    D_00ADC850 = 0xf000;
-    D_00ADC848 = D_00ADC850;
-    func_004A0ADD(arg0, arg1);
+    odinLanceSceneTurnZ = 0;
+    odinLanceSceneTurnY = odinLanceSceneTurnZ;
+    odinLanceSceneTurn = odinLanceSceneTurnY;
+    memset(odinLanceSceneMatrix, 0, 30);
+    memset(odinLanceViewMatrix, 0, 30);
+    memset(&odinLanceMatrix, 0, 30);
+    odinLanceMatrix = 0x1000;
+    odinLanceMatrixZ = 0xf000;
+    odinLanceMatrixY = odinLanceMatrixZ;
+    StartOdinLanceScene(targetMask, actor);
     return 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x004A0ADD ff7 func_004A0ADD */
-void func_004A0ADD(int arg0, int arg1)
+/* WHAT IT DOES: Starts the scene and the camera of Odin's lance.
+ * HOW: The attack has one target, the first of the mask. The scene has its middle 3400 units
+ *      from the target on the actor's side, and is turned round when the actor has the larger
+ *      z. The two layers of the sky are set to their closed state. One of two camera scripts is
+ *      taken at random. Bit 8 of the stage's hide flags is set.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing; the tasks run. */
+/* @implements 0x004A0ADD ff7 StartOdinLanceScene */
+void StartOdinLanceScene(int targetMask, int actor)
 {
-    P_00824EA0 *local_14i;
-    int local_10d;
-    int local_Cf;
-    s16 local_8f;
-    s16 local_4i;
+    DrawingList *oneSkyLayer;
+    int newTask;
+    int target;
+    s16 targetX;
+    s16 targetZ;
 
-    D_00BEC990 = (S_0044246C_m50 *)func_00666D07();
-    func_004A09B0();
-    for (local_Cf = 0; local_Cf < 10; local_Cf++) {
-        if (arg0 & 1 << local_Cf) {
-            D_00AB7F38 = local_Cf;
+    battlePacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    LoadOdinLanceDrawings();
+    for (target = 0; target < 10; target++) {
+        if (targetMask & 1 << target) {
+            odinLanceTarget = target;
             break;
         }
     }
-    func_005D2D70(D_00AB7F38, D_00BD2828[D_00AB7F38].f2B, (P_00BADF18 *)(int)&local_8f);
-    if (local_4i > D_00BD2828[arg1].f16A) {
-        D_00ADEBFA = local_4i - 0xd48;
+    GetActorBonePosition(odinLanceTarget, battleActorStates[odinLanceTarget].centerPart, (PointWork *)&targetX);
+    if (targetZ > battleActorStates[actor].z) {
+        odinLanceSceneZ = targetZ - 0xd48;
     } else {
-        D_00ADEBDA = 0x800;
-        D_00ADEBFA = local_4i + 0xd48;
+        odinLanceSceneTurnY = 0x800;
+        odinLanceSceneZ = targetZ + 0xd48;
     }
-    D_00ADEBF2 = local_8f;
-    func_00662598((P_009E5084 *)&D_00ADEBD8, (S_005D2B8F_C *)D_00ADEBE0);
-    func_004A0DE5((int *)D_007F5E08, (S_004A0DE5_C *)D_007F89B8, (S_004A0DE5_10 *)D_00AB8858);
-    func_004A0DE5((int *)D_007F73E0, (S_004A0DE5_C *)D_007F9078, (S_004A0DE5_10 *)D_00ADC880);
-    D_00AB7758 = 0;
-    local_14i = func_00688905(0, D_00ADEBD0);
-    if (local_14i) {
-        func_006735AA((int)func_004A0CB5, local_14i->f04);
+    odinLanceSceneX = targetX;
+    PsxRotMatrixYXZ((EffectScratchVector *)&odinLanceSceneTurn, (PsxMatrix *)odinLanceSceneMatrix);
+    PrepareOdinLanceSkyShifts((int *)odinLanceSkyClosedA, (OdinLanceOpenPoint *)odinLanceSkyOpenA, (OdinLancePointShift *)odinLanceSkyShiftsA);
+    PrepareOdinLanceSkyShifts((int *)odinLanceSkyClosedB, (OdinLanceOpenPoint *)odinLanceSkyOpenB, (OdinLancePointShift *)odinLanceSkyShiftsB);
+    odinLanceSkyOpening = 0;
+    oneSkyLayer = GetDrawingOfSet(0, odinLanceDrawings);
+    if (oneSkyLayer) {
+        ForEachVertexWithNormal((int)PlaceOdinLanceSkyPoint, (DrawnPolygonSet *)oneSkyLayer->contents);
     }
-    local_14i = func_00688905(1, D_00ADEBD0);
-    if (local_14i) {
-        func_006735AA((int)func_004A0D4D, local_14i->f04);
+    oneSkyLayer = GetDrawingOfSet(1, odinLanceDrawings);
+    if (oneSkyLayer) {
+        ForEachVertexWithNormal((int)PlaceOdinLanceSkyPointB, (DrawnPolygonSet *)oneSkyLayer->contents);
     }
-    local_10d = func_005BEBC0((int)func_004A1EFA) * 32 + (int)&D_00BECDC8[0].f00;
-    *(Block8 *)((char *)local_10d + 4) = *(Block8 *)&local_8f;
+    newTask = StartEffectTask((int)RunOdinLanceScene) * 32 + (int)&effectTasks[0].state;
+    *(Block8 *)((char *)newTask + 4) = *(Block8 *)&targetX;
     if (rand() & 0x100) {
-        func_004A0E82((int)D_007F9828, (int)D_00ADEBE0, arg1);
+        StartOdinLanceCamera((int)odinLanceCameraScriptA, (int)odinLanceSceneMatrix, actor);
     } else {
-        func_004A0E82((int)D_007F9978, (int)D_00ADEBE0, arg1);
+        StartOdinLanceCamera((int)odinLanceCameraScriptB, (int)odinLanceSceneMatrix, actor);
     }
-    D_00BEE214 |= 8;
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x004A0CB5 ff7 func_004A0CB5 */
-void func_004A0CB5(int arg0, int arg1, S_004A0CB5_10 *arg2)
+/* WHAT IT DOES: Gives one point of the first layer of the sky its place while the sky opens.
+ * HOW: The place is the open one with a part of the way back to the closed one; the part is
+ *      what is left of the progress.
+ * Entry: the number of the point, a value that is not used, and the place to fill.
+ * Exit: nothing; the three floats are set. */
+/* @implements 0x004A0CB5 ff7 PlaceOdinLanceSkyPoint */
+void PlaceOdinLanceSkyPoint(int pointNumber, int normal, FloatVector *placeOut)
 {
-    int unused_10c;
-    S_004A0CB5_mC *local_Cd;
-    int local_8e;
-    S_004A0CB5_m4 *local_4i;
+    int unused;
+    PsxShortVector *openPoint;
+    int closedShare;
+    PsxShortVector *pointShift;
 
-    local_Cd = (S_004A0CB5_mC *)((int)D_007F89B8 + arg0 * 8);
-    local_4i = (S_004A0CB5_m4 *)((int)D_00AB8858 + arg0 * 8);
-    local_8e = 0x1000 - D_00AB7758;
-    arg2->f00 = (float)(local_Cd->f00 + (local_4i->f00 * local_8e >> 12));
-    arg2->f04 = (float)(local_Cd->f02 + (local_4i->f02 * local_8e >> 12));
-    arg2->f08 = (float)(local_Cd->f04 + (local_4i->f04 * local_8e >> 12));
+    openPoint = (PsxShortVector *)((int)odinLanceSkyOpenA + pointNumber * 8);
+    pointShift = (PsxShortVector *)((int)odinLanceSkyShiftsA + pointNumber * 8);
+    closedShare = 0x1000 - odinLanceSkyOpening;
+    placeOut->x = (float)(openPoint->x + (pointShift->x * closedShare >> 12));
+    placeOut->y = (float)(openPoint->y + (pointShift->y * closedShare >> 12));
+    placeOut->z = (float)(openPoint->z + (pointShift->z * closedShare >> 12));
 }
 
-/* @draft 0x004A0D4D ff7 func_004A0D4D */
-void func_004A0D4D(int arg0, int arg1, S_004A0D4D_10 *arg2)
+/* WHAT IT DOES: Gives one point of the second layer of the sky its place while the sky opens.
+ * HOW: The same as for the first layer, with the points of the second one.
+ * Entry: the number of the point, a value that is not used, and the place to fill.
+ * Exit: nothing; the three floats are set. */
+/* @implements 0x004A0D4D ff7 PlaceOdinLanceSkyPointB */
+void PlaceOdinLanceSkyPointB(int pointNumber, int normal, FloatVector *placeOut)
 {
-    int unused_10c;
-    S_004A0D4D_mC *local_Cd;
-    int local_8e;
-    S_004A0D4D_m4 *local_4i;
+    int unused;
+    PsxShortVector *openPoint;
+    int closedShare;
+    PsxShortVector *pointShift;
 
-    local_Cd = (S_004A0D4D_mC *)((int)D_007F9078 + arg0 * 8);
-    local_4i = (S_004A0D4D_m4 *)((int)D_00ADC880 + arg0 * 8);
-    local_8e = 0x1000 - D_00AB7758;
-    arg2->f00 = (float)(local_Cd->f00 + (local_4i->f00 * local_8e >> 12));
-    arg2->f04 = (float)(local_Cd->f02 + (local_4i->f02 * local_8e >> 12));
-    arg2->f08 = (float)(local_Cd->f04 + (local_4i->f04 * local_8e >> 12));
+    openPoint = (PsxShortVector *)((int)odinLanceSkyOpenB + pointNumber * 8);
+    pointShift = (PsxShortVector *)((int)odinLanceSkyShiftsB + pointNumber * 8);
+    closedShare = 0x1000 - odinLanceSkyOpening;
+    placeOut->x = (float)(openPoint->x + (pointShift->x * closedShare >> 12));
+    placeOut->y = (float)(openPoint->y + (pointShift->y * closedShare >> 12));
+    placeOut->z = (float)(openPoint->z + (pointShift->z * closedShare >> 12));
 }
 
-/* @draft 0x004A0DE5 ff7 func_004A0DE5 */
-void func_004A0DE5(int *arg0, S_004A0DE5_C *arg1, S_004A0DE5_10 *arg2)
+/* WHAT IT DOES: Works out the way of every point of a sky layer from its open to its closed
+ *      place.
+ * HOW: The closed points have their size in bytes before them; a point takes 8 bytes.
+ * Entry: the closed points, the open points and the ways to fill.
+ * Exit: nothing; the ways are set. */
+/* @implements 0x004A0DE5 ff7 PrepareOdinLanceSkyShifts */
+void PrepareOdinLanceSkyShifts(int *closedPoints, OdinLanceOpenPoint *openPoints, OdinLancePointShift *shifts)
 {
-    int local_Cb;
-    int local_8;
-    S_004A0DE5_m4 *local_4i;
+    int index;
+    int pointCount;
+    OdinLanceClosedPoint *closedPointHere;
 
-    local_8 = *arg0 / 8;
-    local_4i = (S_004A0DE5_m4 *)((int)arg0 + 4);
-    for (local_Cb = 0; local_Cb < local_8; local_Cb++) {
-        arg2->f00 = local_4i->f00 - arg1->f00;
-        arg2->f02 = local_4i->f02 - arg1->f02;
-        arg2->f04 = local_4i->f04 - arg1->f04;
-        local_4i++;
-        arg1++;
-        arg2++;
+    pointCount = *closedPoints / 8;
+    closedPointHere = (OdinLanceClosedPoint *)((int)closedPoints + 4);
+    for (index = 0; index < pointCount; index++) {
+        shifts->x = closedPointHere->x - openPoints->x;
+        shifts->y = closedPointHere->y - openPoints->y;
+        shifts->z = closedPointHere->z - openPoints->z;
+        closedPointHere++;
+        openPoints++;
+        shifts++;
     }
 }
 
-/* @draft 0x004A0E82 ff7 func_004A0E82 */
-void func_004A0E82(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera of Odin's lance by a script.
+ * HOW: The number of the acting actor is kept in the texturePage of the task; the script uses
+ *      it where it names no actor.
+ * Entry: the script, the matrix the places of the script are seen from, and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004A0E82 ff7 StartOdinLanceCamera */
+void StartOdinLanceCamera(int scriptArg, int sceneMatrix, int actor)
 {
-    S_004A0E82_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_004A0E82_m4 *)(func_005BEBC0((int)func_004A0EC2) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunOdinLanceCamera)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = actor;
 }
 
-/* @draft 0x004A0EC2 ff7 func_004A0EC2 */
-void func_004A0EC2(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of Odin's
+ *      lance.
+ * HOW: Eye and target each have a record with a command that runs for some frames. When one has
+ *      no frames left, words are read from the script; bit 0x40 of a command is for the eye. 0
+ *      waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance to the other
+ *      point changes evenly, 4 goes there with a steady pull, 5 goes there along an ease curve,
+ *      6 hangs the point on an actor and a part of its body, 7 lets go of it, 8 leaves the
+ *      camera alone for some frames; any other word ends the task. Then both points move on by
+ *      a frame. The places are carried through the matrix of the scene; a point that hangs on
+ *      an actor is only turned by it and then added to the actor's place. Without a matrix the
+ *      places are used as they are.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing; cameraEye and cameraTarget are set. */
+/* @implements 0x004A0EC2 ff7 RunOdinLanceCamera */
+void RunOdinLanceCamera(void)
 {
-    s16 local_12C;
-    int unused_128l[66];
-    S_004A0EC2_m20 *local_20f;
-    int unused_1Cc;
-    P_009E5084 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_004A0EC2_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 word;
+    int curUnused[66];
+    PsxShortVector *otherEnd;
+    int notUsed;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *thisWide;
+    int progress;
 
-    local_Ci = (S_004A0EC2_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_20f = (S_004A0EC2_m20 *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_20f + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00ADEB92 = 0;
-            D_00AD932A = 0;
-            D_00ADEB9C = 0xffff;
-            D_00AD9334 = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)place + 8);
+    thisWide = (EffectScratchWork *)((int)otherEnd + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            odinLanceCameraEyeCommandFrames = 0;
+            odinLanceCameraTargetCommandFrames = 0;
+            odinLanceCameraEyeActor = 0xffff;
+            odinLanceCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00ADEB92 || !D_00AD932A) {
-            local_12C = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_12C & 0x40) {
-                D_00ADC864 = (P_00ADC864 *)&D_00ADEB90;
-                D_00ADC868 = (P_00ADC868 *)&D_00AD9328;
+        while (!odinLanceCameraEyeCommandFrames || !odinLanceCameraTargetCommandFrames) {
+            word = *cameraTask->script;
+            cameraTask->script++;
+            if (word & 0x40) {
+                odinLanceMovingPoint = (OdinLanceCameraPoint *)&odinLanceCameraEye;
+                odinLanceOtherPoint = (OdinLanceCameraPoint *)&odinLanceCameraTarget;
             } else {
-                D_00ADC864 = (P_00ADC864 *)&D_00AD9328;
-                D_00ADC868 = (P_00ADC868 *)&D_00ADEB90;
+                odinLanceMovingPoint = (OdinLanceCameraPoint *)&odinLanceCameraTarget;
+                odinLanceOtherPoint = (OdinLanceCameraPoint *)&odinLanceCameraEye;
             }
-            D_00ADC864->f00 = local_12C & ~0xc0;
-            switch ((u32)D_00ADC864->f00) {
+            odinLanceMovingPoint->command = word & ~0xc0;
+            switch ((u32)odinLanceMovingPoint->command) {
             case 0:
-                D_00ADC864->f02 = func_004A1DF3((int *)((int)local_Ci + 12));
+                odinLanceMovingPoint->framesLeft = ReadOdinLanceCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00ADC864->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00ADC864->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00ADC864->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                odinLanceMovingPoint->x = *cameraTask->script;
+                cameraTask->script++;
+                odinLanceMovingPoint->y = *cameraTask->script;
+                cameraTask->script++;
+                odinLanceMovingPoint->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00ADC864->f02 = func_004A1DF3((int *)((int)local_Ci + 12));
-                D_00ADC864->f20 = (*local_Ci->f0C - D_00ADC864->f10) / D_00ADC864->f02;
-                local_Ci->f0C++;
-                D_00ADC864->f22 = (*local_Ci->f0C - D_00ADC864->f12) / D_00ADC864->f02;
-                local_Ci->f0C++;
-                D_00ADC864->f24 = (*local_Ci->f0C - D_00ADC864->f14) / D_00ADC864->f02;
-                local_Ci->f0C++;
+                odinLanceMovingPoint->framesLeft = ReadOdinLanceCameraFrames((int *)((int)cameraTask + 12));
+                odinLanceMovingPoint->stepX = (*cameraTask->script - odinLanceMovingPoint->x) / odinLanceMovingPoint->framesLeft;
+                cameraTask->script++;
+                odinLanceMovingPoint->stepY = (*cameraTask->script - odinLanceMovingPoint->y) / odinLanceMovingPoint->framesLeft;
+                cameraTask->script++;
+                odinLanceMovingPoint->stepZ = (*cameraTask->script - odinLanceMovingPoint->z) / odinLanceMovingPoint->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00ADC868->f10 - D_00ADC864->f10;
-                local_18e->f02 = D_00ADC868->f12 - D_00ADC864->f12;
-                local_18e->f04 = D_00ADC868->f14 - D_00ADC864->f14;
-                D_00ADC864->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00ADC864 + 24) = *(Block8 *)((char *)D_00ADC864 + 16);
-                D_00ADC864->f02 = func_004A1DF3((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00ADC864->f20 = (local_18e->f00 - D_00ADC864->f10) / D_00ADC864->f02;
-                D_00ADC864->f22 = (local_18e->f02 - D_00ADC864->f12) / D_00ADC864->f02;
-                D_00ADC864->f24 = (local_18e->f04 - D_00ADC864->f14) / D_00ADC864->f02;
-                switch (D_00ADC868->f00) {
+                place->x = odinLanceOtherPoint->x - odinLanceMovingPoint->x;
+                place->y = odinLanceOtherPoint->y - odinLanceMovingPoint->y;
+                place->z = odinLanceOtherPoint->z - odinLanceMovingPoint->z;
+                odinLanceMovingPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)odinLanceMovingPoint + 24) = *(Block8 *)((char *)odinLanceMovingPoint + 16);
+                odinLanceMovingPoint->framesLeft = ReadOdinLanceCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script;
+                cameraTask->script++;
+                place->y = *cameraTask->script;
+                cameraTask->script++;
+                place->z = *cameraTask->script;
+                cameraTask->script++;
+                odinLanceMovingPoint->stepX = (place->x - odinLanceMovingPoint->x) / odinLanceMovingPoint->framesLeft;
+                odinLanceMovingPoint->stepY = (place->y - odinLanceMovingPoint->y) / odinLanceMovingPoint->framesLeft;
+                odinLanceMovingPoint->stepZ = (place->z - odinLanceMovingPoint->z) / odinLanceMovingPoint->framesLeft;
+                switch (odinLanceOtherPoint->command) {
                 case 2:
-                    local_20f->f00 = D_00ADC868->f10 + D_00ADC868->f20 * D_00ADC868->f02;
-                    local_20f->f02 = D_00ADC868->f12 + D_00ADC868->f22 * D_00ADC868->f02;
-                    local_20f->f04 = D_00ADC868->f14 + D_00ADC868->f24 * D_00ADC868->f02;
+                    otherEnd->x = odinLanceOtherPoint->x + odinLanceOtherPoint->stepX * odinLanceOtherPoint->framesLeft;
+                    otherEnd->y = odinLanceOtherPoint->y + odinLanceOtherPoint->stepY * odinLanceOtherPoint->framesLeft;
+                    otherEnd->z = odinLanceOtherPoint->z + odinLanceOtherPoint->stepZ * odinLanceOtherPoint->framesLeft;
                     break;
                 default:
-                    local_20f->f00 = D_00ADC868->f10;
-                    local_20f->f02 = D_00ADC868->f12;
-                    local_20f->f04 = D_00ADC868->f14;
+                    otherEnd->x = odinLanceOtherPoint->x;
+                    otherEnd->y = odinLanceOtherPoint->y;
+                    otherEnd->z = odinLanceOtherPoint->z;
                 }
-                local_18e->f00 -= local_20f->f00;
-                local_18e->f02 -= local_20f->f02;
-                local_18e->f04 -= local_20f->f04;
-                D_00ADC864->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00ADC864->f04) / D_00ADC864->f02;
+                place->x -= otherEnd->x;
+                place->y -= otherEnd->y;
+                place->z -= otherEnd->z;
+                odinLanceMovingPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - odinLanceMovingPoint->progress) / odinLanceMovingPoint->framesLeft;
                 break;
             case 4:
-                D_00ADC864->f02 = func_004A1DF3((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00ADC864->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00ADC864->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00ADC864->f14;
-                local_Ci->f0C++;
-                D_00ADC864->f18 = (local_18e->f00 - D_00ADC864->f20 * D_00ADC864->f02) * 2 / (D_00ADC864->f02 * D_00ADC864->f02);
-                D_00ADC864->f1A = (local_18e->f02 - D_00ADC864->f22 * D_00ADC864->f02) * 2 / (D_00ADC864->f02 * D_00ADC864->f02);
-                D_00ADC864->f1C = (local_18e->f04 - D_00ADC864->f24 * D_00ADC864->f02) * 2 / (D_00ADC864->f02 * D_00ADC864->f02);
+                odinLanceMovingPoint->framesLeft = ReadOdinLanceCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script - odinLanceMovingPoint->x;
+                cameraTask->script++;
+                place->y = *cameraTask->script - odinLanceMovingPoint->y;
+                cameraTask->script++;
+                place->z = *cameraTask->script - odinLanceMovingPoint->z;
+                cameraTask->script++;
+                odinLanceMovingPoint->baseX = (place->x - odinLanceMovingPoint->stepX * odinLanceMovingPoint->framesLeft) * 2 / (odinLanceMovingPoint->framesLeft * odinLanceMovingPoint->framesLeft);
+                odinLanceMovingPoint->baseY = (place->y - odinLanceMovingPoint->stepY * odinLanceMovingPoint->framesLeft) * 2 / (odinLanceMovingPoint->framesLeft * odinLanceMovingPoint->framesLeft);
+                odinLanceMovingPoint->baseZ = (place->z - odinLanceMovingPoint->stepZ * odinLanceMovingPoint->framesLeft) * 2 / (odinLanceMovingPoint->framesLeft * odinLanceMovingPoint->framesLeft);
                 break;
             case 5:
-                D_00ADC864->f02 = func_004A1DF3((int *)((int)local_Ci + 12));
-                D_00ADC864->f28 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00ADC864->f04 = 0;
-                D_00ADC864->f08 = 0x1000 / D_00ADC864->f02;
-                D_00ADC864->f18 = D_00ADC864->f10;
-                D_00ADC864->f1A = D_00ADC864->f12;
-                D_00ADC864->f1C = D_00ADC864->f14;
-                D_00ADC864->f20 = *local_Ci->f0C - D_00ADC864->f10;
-                local_Ci->f0C++;
-                D_00ADC864->f22 = *local_Ci->f0C - D_00ADC864->f12;
-                local_Ci->f0C++;
-                D_00ADC864->f24 = *local_Ci->f0C - D_00ADC864->f14;
-                local_Ci->f0C++;
+                odinLanceMovingPoint->framesLeft = ReadOdinLanceCameraFrames((int *)((int)cameraTask + 12));
+                odinLanceMovingPoint->easeCurve = *cameraTask->script;
+                cameraTask->script++;
+                odinLanceMovingPoint->progress = 0;
+                odinLanceMovingPoint->progressStep = 0x1000 / odinLanceMovingPoint->framesLeft;
+                odinLanceMovingPoint->baseX = odinLanceMovingPoint->x;
+                odinLanceMovingPoint->baseY = odinLanceMovingPoint->y;
+                odinLanceMovingPoint->baseZ = odinLanceMovingPoint->z;
+                odinLanceMovingPoint->stepX = *cameraTask->script - odinLanceMovingPoint->x;
+                cameraTask->script++;
+                odinLanceMovingPoint->stepY = *cameraTask->script - odinLanceMovingPoint->y;
+                cameraTask->script++;
+                odinLanceMovingPoint->stepZ = *cameraTask->script - odinLanceMovingPoint->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00ADC864->f0C = *local_Ci->f0C++)) {
-                    D_00ADC864->f0C = local_Ci->f14;
+                if (!(odinLanceMovingPoint->actor = *cameraTask->script++)) {
+                    odinLanceMovingPoint->actor = cameraTask->actorOrPage;
                 }
-                D_00ADC864->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                odinLanceMovingPoint->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00ADC864->f0C = 0xffff;
+                odinLanceMovingPoint->actor = 0xffff;
                 break;
             case 8:
-                D_00ADC864->f02 = func_004A1DF3((int *)((int)local_Ci + 12));
+                odinLanceMovingPoint->framesLeft = ReadOdinLanceCameraFrames((int *)((int)cameraTask + 12));
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00ADC864 = (P_00ADC864 *)&D_00ADEB90;
-        D_00ADC868 = (P_00ADC868 *)&D_00AD9328;
-        for (local_14c = 0; local_14c < 2; local_14c++) {
-            switch ((u32)D_00ADC864->f00) {
+        odinLanceMovingPoint = (OdinLanceCameraPoint *)&odinLanceCameraEye;
+        odinLanceOtherPoint = (OdinLanceCameraPoint *)&odinLanceCameraTarget;
+        for (side = 0; side < 2; side++) {
+            switch ((u32)odinLanceMovingPoint->command) {
             case 0:
                 break;
             case 4:
-                D_00ADC864->f20 += D_00ADC864->f18;
-                D_00ADC864->f22 += D_00ADC864->f1A;
-                D_00ADC864->f24 += D_00ADC864->f1C;
+                odinLanceMovingPoint->stepX += odinLanceMovingPoint->baseX;
+                odinLanceMovingPoint->stepY += odinLanceMovingPoint->baseY;
+                odinLanceMovingPoint->stepZ += odinLanceMovingPoint->baseZ;
             case 2:
-                D_00ADC864->f10 += D_00ADC864->f20;
-                D_00ADC864->f12 += D_00ADC864->f22;
-                D_00ADC864->f14 += D_00ADC864->f24;
+                odinLanceMovingPoint->x += odinLanceMovingPoint->stepX;
+                odinLanceMovingPoint->y += odinLanceMovingPoint->stepY;
+                odinLanceMovingPoint->z += odinLanceMovingPoint->stepZ;
                 break;
             case 3:
-                D_00ADC864->f18 += D_00ADC864->f20;
-                D_00ADC864->f1A += D_00ADC864->f22;
-                D_00ADC864->f1C += D_00ADC864->f24;
-                D_00ADC864->f04 += D_00ADC864->f08;
-                local_8h->f00 = D_00ADC868->f10 - D_00ADC864->f18;
-                local_8h->f04 = D_00ADC868->f12 - D_00ADC864->f1A;
-                local_8h->f08 = D_00ADC868->f14 - D_00ADC864->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00ADC864->f10 = D_00ADC868->f10 - (local_18e->f00 * D_00ADC864->f04 >> 12);
-                D_00ADC864->f12 = D_00ADC868->f12 - (local_18e->f02 * D_00ADC864->f04 >> 12);
-                D_00ADC864->f14 = D_00ADC868->f14 - (local_18e->f04 * D_00ADC864->f04 >> 12);
+                odinLanceMovingPoint->baseX += odinLanceMovingPoint->stepX;
+                odinLanceMovingPoint->baseY += odinLanceMovingPoint->stepY;
+                odinLanceMovingPoint->baseZ += odinLanceMovingPoint->stepZ;
+                odinLanceMovingPoint->progress += odinLanceMovingPoint->progressStep;
+                thisWide->x = odinLanceOtherPoint->x - odinLanceMovingPoint->baseX;
+                thisWide->y = odinLanceOtherPoint->y - odinLanceMovingPoint->baseY;
+                thisWide->z = odinLanceOtherPoint->z - odinLanceMovingPoint->baseZ;
+                PsxVectorNormalS(thisWide, place);
+                odinLanceMovingPoint->x = odinLanceOtherPoint->x - (place->x * odinLanceMovingPoint->progress >> 12);
+                odinLanceMovingPoint->y = odinLanceOtherPoint->y - (place->y * odinLanceMovingPoint->progress >> 12);
+                odinLanceMovingPoint->z = odinLanceOtherPoint->z - (place->z * odinLanceMovingPoint->progress >> 12);
                 break;
             case 5:
-                D_00ADC864->f04 += D_00ADC864->f08;
-                local_4i = D_00ADC864->f04;
-                local_4i = func_004A1E2D(local_4i, D_00ADC864->f28);
-                D_00ADC864->f10 = D_00ADC864->f18 + (D_00ADC864->f20 * local_4i >> 12);
-                D_00ADC864->f12 = D_00ADC864->f1A + (D_00ADC864->f22 * local_4i >> 12);
-                D_00ADC864->f14 = D_00ADC864->f1C + (D_00ADC864->f24 * local_4i >> 12);
+                odinLanceMovingPoint->progress += odinLanceMovingPoint->progressStep;
+                progress = odinLanceMovingPoint->progress;
+                progress = EaseOdinLanceMove(progress, odinLanceMovingPoint->easeCurve);
+                odinLanceMovingPoint->x = odinLanceMovingPoint->baseX + (odinLanceMovingPoint->stepX * progress >> 12);
+                odinLanceMovingPoint->y = odinLanceMovingPoint->baseY + (odinLanceMovingPoint->stepY * progress >> 12);
+                odinLanceMovingPoint->z = odinLanceMovingPoint->baseZ + (odinLanceMovingPoint->stepZ * progress >> 12);
             }
-            D_00ADC864->f02--;
-            D_00ADC864 = (P_00ADC864 *)&D_00AD9328;
-            D_00ADC868 = (P_00ADC868 *)&D_00ADEB90;
+            odinLanceMovingPoint->framesLeft--;
+            odinLanceMovingPoint = (OdinLanceCameraPoint *)&odinLanceCameraTarget;
+            odinLanceOtherPoint = (OdinLanceCameraPoint *)&odinLanceCameraEye;
         }
     }
-    if (!D_00DB2454) {
-        if (local_Ci->f10) {
-            if (D_00ADEB90 != 8) {
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-                if (D_00ADEB9C == -1) {
-                    func_0066298C((P_009E5084 *)&D_00ADEBA0, local_8h, (int *)(int)&local_10a);
-                    D_00BE3808 = local_8h->f00;
-                    D_00BE380A = local_8h->f04;
-                    D_00BE380C = local_8h->f08;
+    if (!battlePaused) {
+        if (cameraTask->parentMatrix) {
+            if (odinLanceCameraEye != 8) {
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+                if (odinLanceCameraEyeActor == -1) {
+                    PsxRotTrans((EffectScratchVector *)&odinLanceCameraEyeX, thisWide, &projectionFlags);
+                    cameraEyeX = thisWide->x;
+                    cameraEyeY = thisWide->y;
+                    cameraEyeZ = thisWide->z;
                 } else {
-                    func_0066189E((P_009E5084 *)&D_00ADEBA0, local_8h);
-                    if (D_00ADEB9E != -1) {
-                        func_005D2D70(D_00ADEB9C, D_00ADEB9E, (P_00BADF18 *)local_18e);
+                    PsxApplyRotMatrix((EffectScratchVector *)&odinLanceCameraEyeX, thisWide);
+                    if (odinLanceCameraEyeBone != -1) {
+                        GetActorBonePosition(odinLanceCameraEyeActor, odinLanceCameraEyeBone, (PointWork *)place);
                     } else {
-                        local_18e->f00 = D_00BD2828[D_00ADEB9C].f166;
-                        local_18e->f02 = D_00BD2828[D_00ADEB9C].f168;
-                        local_18e->f04 = D_00BD2828[D_00ADEB9C].f16A;
+                        place->x = battleActorStates[odinLanceCameraEyeActor].x;
+                        place->y = battleActorStates[odinLanceCameraEyeActor].y;
+                        place->z = battleActorStates[odinLanceCameraEyeActor].z;
                     }
-                    D_00BE3808 = local_8h->f00 + local_18e->f00;
-                    D_00BE380A = local_8h->f04 + local_18e->f02;
-                    D_00BE380C = local_8h->f08 + local_18e->f04;
-                    func_00663133(local_Ci->f10);
-                    func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                    cameraEyeX = thisWide->x + place->x;
+                    cameraEyeY = thisWide->y + place->y;
+                    cameraEyeZ = thisWide->z + place->z;
+                    PsxSetRotMatrix(cameraTask->parentMatrix);
+                    PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
                 }
             }
-            if (D_00AD9328 != 8) {
-                if (D_00AD9334 == -1) {
-                    func_0066298C((P_009E5084 *)&D_00AD9338, local_8h, (int *)(int)&local_10a);
-                    D_00BEC850 = local_8h->f00;
-                    D_00BEC852 = local_8h->f04;
-                    D_00BEC854 = local_8h->f08;
+            if (odinLanceCameraTarget != 8) {
+                if (odinLanceCameraTargetActor == -1) {
+                    PsxRotTrans((EffectScratchVector *)&odinLanceCameraTargetX, thisWide, &projectionFlags);
+                    cameraTargetX = thisWide->x;
+                    cameraTargetY = thisWide->y;
+                    cameraTargetZ = thisWide->z;
                 } else {
-                    func_0066189E((P_009E5084 *)&D_00AD9338, local_8h);
-                    if (D_00AD9336 != -1) {
-                        func_005D2D70(D_00AD9334, D_00AD9336, (P_00BADF18 *)local_18e);
+                    PsxApplyRotMatrix((EffectScratchVector *)&odinLanceCameraTargetX, thisWide);
+                    if (odinLanceCameraTargetBone != -1) {
+                        GetActorBonePosition(odinLanceCameraTargetActor, odinLanceCameraTargetBone, (PointWork *)place);
                     } else {
-                        local_18e->f00 = D_00BD2828[D_00AD9334].f166;
-                        local_18e->f02 = D_00BD2828[D_00AD9334].f168;
-                        local_18e->f04 = D_00BD2828[D_00AD9334].f16A;
+                        place->x = battleActorStates[odinLanceCameraTargetActor].x;
+                        place->y = battleActorStates[odinLanceCameraTargetActor].y;
+                        place->z = battleActorStates[odinLanceCameraTargetActor].z;
                     }
-                    D_00BEC850 = local_8h->f00 + local_18e->f00;
-                    D_00BEC852 = local_8h->f04 + local_18e->f02;
-                    D_00BEC854 = local_8h->f08 + local_18e->f04;
+                    cameraTargetX = thisWide->x + place->x;
+                    cameraTargetY = thisWide->y + place->y;
+                    cameraTargetZ = thisWide->z + place->z;
                 }
             }
         } else {
-            if (D_00ADEB90 != 8) {
-                *(int *)&D_00BE3808 = D_00ADEBA0;
-                *(int *)&D_00BE380C = D_00ADEBA4;
+            if (odinLanceCameraEye != 8) {
+                *(int *)&cameraEyeX = odinLanceCameraEyeX;
+                *(int *)&cameraEyeZ = odinLanceCameraEyeZ;
             }
-            if (D_00AD9328 != 8) {
-                *(int *)&D_00BEC850 = D_00AD9338;
-                *(int *)&D_00BEC854 = D_00AD933C;
+            if (odinLanceCameraTarget != 8) {
+                *(int *)&cameraTargetX = odinLanceCameraTargetX;
+                *(int *)&cameraTargetZ = odinLanceCameraTargetZ;
             }
         }
     }
 }
 
-/* @draft 0x004A1DF3 ff7 func_004A1DF3 */
-s16 func_004A1DF3(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table the effect can fill; the table is
+ *      not filled here.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x004A1DF3 ff7 ReadOdinLanceCameraFrames */
+s16 ReadOdinLanceCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00AB7F3E[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = odinLanceScriptFrames[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x004A1E2D ff7 func_004A1E2D */
-int func_004A1E2D(int arg0, int arg1)
+/* WHAT IT DOES: Bends an even progress of 0 to 0x1000 into one that speeds up or slows down.
+ * HOW: The high byte of the curve says how often a quarter of a sine wave is put on it:
+ *      positive slows down at the end, negative is done from the other end and slows down at
+ *      the start. The low byte mixes the bent progress with the even one, in 256ths.
+ * Entry: the progress and the curve.
+ * Exit: the bent progress. */
+/* @implements 0x004A1E2D ff7 EaseOdinLanceMove */
+int EaseOdinLanceMove(int progress, int curve)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int evenProgress;
+    int thePasses;
+    int pass;
 
-    local_Cb = arg0;
-    local_8 = arg1 >> 8;
-    if (local_8 > 0) {
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    evenProgress = progress;
+    thePasses = curve >> 8;
+    if (thePasses > 0) {
+        for (pass = 0; pass < thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
     } else {
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < -local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+        progress = 0x1000 - progress;
+        for (pass = 0; pass < -thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
-        arg0 = 0x1000 - arg0;
+        progress = 0x1000 - progress;
     }
-    local_8 = arg1 & 0xff;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    thePasses = curve & 0xff;
+    progress = progress * thePasses + evenProgress * (256 - thePasses) >> 8;
+    return progress;
 }
 
-/* @draft 0x004A1EFA ff7 func_004A1EFA */
-void func_004A1EFA(void)
+/* WHAT IT DOES: Runs the summon Odin with the lance frame by frame: rain and lightning, Odin
+ *      comes riding, throws his lance up into the sky, the sky opens and the lance falls on the
+ *      enemy.
+ * HOW: Frame 5 starts the rain, the lightning, the sound and a model in the middle of the
+ *      scene, frame 20 the whirl of smoke, while the stage gets nearly dark. Frame 99 brings
+ *      Odin, 100 his lance and the vapour round him, 130 the dust below him. From 261 to 279
+ *      the view is wide. Frame 280 shows the sky; from 300 it opens in 15 frames along a bent
+ *      curve, with a ray of light each frame, and from 315 on 25 rays point at the falling
+ *      lance while the stage goes white. From 339 to 354 the view is wide a second time, though
+ *      less. Frame 355 starts four rings of wind, and frame 365 the hit: a ring, a flash, 20
+ *      puffs of smoke, a shake of the camera and the damage. At 395 the stage is whole again
+ *      and the last sounds are freed.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A1EFA ff7 RunOdinLanceScene */
+void RunOdinLanceScene(void)
 {
-    S_004A1EFA_m1C *local_1Ck;
-    int local_18f;
-    int unused_14p;
-    int local_10c;
-    S_004A1EFA_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    MovingEffectTask *newTask;
+    int index;
+    int notUsed;
+    int puffSpeed;
+    EffectTask *theTask;
+    int ownFrames;
+    int angle;
 
-    local_Ch = (S_004A1EFA_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00ADEBE0, (S_00660E0B_8 *)D_00ADC818);
-    if (D_00DB2454) {
+    theTask = &effectTasks[currentEffectTask];
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, odinLanceSceneMatrix, (PsxMatrixNode *)odinLanceViewMatrix);
+    if (battlePaused) {
         return;
     }
-    local_8g = local_Ch->f02;
-    if (local_8g < 5) {
+    ownFrames = theTask->frame;
+    if (ownFrames < 5) {
     } else {
-        local_8g -= 5;
-        if (local_8g < 65) {
-            if (!local_8g) {
-                local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A41CF) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A273C) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A4B56) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ck->f00 = 0;
+        ownFrames -= 5;
+        if (ownFrames < 65) {
+            if (!ownFrames) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawOdinLanceCentreModel)];
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunOdinLanceRain)];
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)FlashOdinLanceLightning)];
+                newTask->state = 0;
             }
-            if (local_8g == 15) {
-                local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A2C7E) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005BFBD5(0xff0, 110);
-                D_00BF7578 = 16;
-                D_00BF7579 = 16;
-                D_00BF757A = 0;
+            if (ownFrames == 15) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunOdinLanceWhirl)];
+                FadeStageBrightness(0xff0, 110);
+                stageColourRed = 16;
+                stageColourGreen = 16;
+                stageColourBlue = 0;
             }
-            if (!local_8g) {
-                func_005BFF63(34, 64, 0);
+            if (!ownFrames) {
+                PlayEffectSound(34, 64, 0);
             }
         } else {
-            local_8g -= 65;
-            if (local_8g < 15) {
+            ownFrames -= 65;
+            if (ownFrames < 15) {
             } else {
-                local_8g -= 15;
-                if (local_8g < 15) {
-                    if (local_8g == 14) {
-                        local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A57BD) * 32 + (int)&D_00BECDC8[0].f00);
+                ownFrames -= 15;
+                if (ownFrames < 15) {
+                    if (ownFrames == 14) {
+                        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)MoveOdinLanceRider)];
                     }
                 } else {
-                    local_8g -= 15;
-                    if (local_8g < 15) {
-                        if (!local_8g) {
-                            func_005BEBC0((int)func_004A4EEB);
-                            func_005BEBC0((int)func_004A32D2);
+                    ownFrames -= 15;
+                    if (ownFrames < 15) {
+                        if (!ownFrames) {
+                            StartEffectTask((int)MoveOdinLance);
+                            StartEffectTask((int)StartOdinLanceVapour);
                         }
                     } else {
-                        local_8g -= 15;
-                        if (local_8g < 15) {
+                        ownFrames -= 15;
+                        if (ownFrames < 15) {
                         } else {
-                            local_8g -= 15;
-                            if (local_8g < 60) {
-                                if (!local_8g) {
-                                    func_005BEBC0((int)func_004A35F9);
+                            ownFrames -= 15;
+                            if (ownFrames < 60) {
+                                if (!ownFrames) {
+                                    StartEffectTask((int)StartOdinLanceDust);
                                 }
-                                if (!local_8g) {
-                                    func_005BFF63(33, 64, 1);
+                                if (!ownFrames) {
+                                    PlayEffectSound(33, 64, 1);
                                 }
                             } else {
-                                local_8g -= 60;
-                                if (local_8g < 15) {
-                                    if (!local_8g) {
-                                        func_005BFF63(34, 64, 2);
-                                        func_0073BF7B(595, 0);
-                                        func_0073BF7B(596, 0);
-                                        func_0073BF7B(597, 0);
+                                ownFrames -= 60;
+                                if (ownFrames < 15) {
+                                    if (!ownFrames) {
+                                        PlayEffectSound(34, 64, 2);
+                                        UnloadSoundEffect(595, 0);
+                                        UnloadSoundEffect(596, 0);
+                                        UnloadSoundEffect(597, 0);
                                     }
                                 } else {
-                                    local_8g -= 15;
-                                    if (local_8g < 25) {
+                                    ownFrames -= 15;
+                                    if (ownFrames < 25) {
                                     } else {
-                                        local_8g -= 25;
-                                        if (local_8g < 20) {
+                                        ownFrames -= 25;
+                                        if (ownFrames < 20) {
                                         } else {
-                                            local_8g -= 20;
-                                            if (local_8g < 12) {
-                                                if (local_8g == 11) {
-                                                    func_004A4E16(128, 128, 18);
+                                            ownFrames -= 20;
+                                            if (ownFrames < 12) {
+                                                if (ownFrames == 11) {
+                                                    StartOdinLanceZoom(128, 128, 18);
                                                 }
                                             } else {
-                                                local_8g -= 12;
-                                                if (local_8g < 18) {
-                                                    if (local_8g == 17) {
-                                                        D_00BF762C = 512;
+                                                ownFrames -= 12;
+                                                if (ownFrames < 18) {
+                                                    if (ownFrames == 17) {
+                                                        battleViewDistance = 512;
                                                     }
                                                 } else {
-                                                    local_8g -= 18;
-                                                    if (local_8g < 20) {
-                                                        if (!local_8g) {
-                                                            local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A399E) * 32 + (int)&D_00BECDC8[0].f00);
-                                                            D_00AB7758 = 0;
+                                                    ownFrames -= 18;
+                                                    if (ownFrames < 20) {
+                                                        if (!ownFrames) {
+                                                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawOdinLanceSky)];
+                                                            odinLanceSkyOpening = 0;
                                                         }
                                                     } else {
-                                                        local_8g -= 20;
-                                                        if (local_8g < 15) {
-                                                            D_00AB7758 = (local_8g << 12) / 15;
-                                                            D_00AB7758 = func_00661FF8(func_00661FF8(func_00661FF8(func_00661FF8(D_00AB7758 / 4) / 4) / 4) / 4);
-                                                            D_00AB775C = (D_00AB7758 * -256 >> 12) + 0x400;
-                                                            local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A4365) * 32 + (int)&D_00BECDC8[0].f00);
-                                                            local_1Ck->f00 = local_8g;
-                                                            local_1Ck->f04 = 0;
-                                                            local_1Ck->f06 = 0xaa10;
-                                                            local_1Ck->f08 = 0;
-                                                            local_1Ck->f0C = 0;
-                                                            D_00ADEC40 = D_00ADEC40 + (rand() & 0x7ff) + 0x400;
-                                                            local_1Ck->f0E = D_00ADEC40;
-                                                            local_1Ck->f10 = 896;
-                                                            local_1Ck->f14 = 0x1000;
-                                                            local_1Ck->f16 = rand() % 200 + 100;
-                                                            if (!local_8g) {
-                                                                func_005BFF63(34, 64, 3);
-                                                                func_0073BF7B(598, 1);
-                                                                func_0073BF7B(599, 1);
+                                                        ownFrames -= 20;
+                                                        if (ownFrames < 15) {
+                                                            odinLanceSkyOpening = (ownFrames << 12) / 15;
+                                                            odinLanceSkyOpening = PsxSin(PsxSin(PsxSin(PsxSin(odinLanceSkyOpening / 4) / 4) / 4) / 4);
+                                                            odinLanceRayTilt = (odinLanceSkyOpening * -256 >> 12) + 0x400;
+                                                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawOdinLanceSkyRay)];
+                                                            newTask->state = ownFrames;
+                                                            newTask->x = 0;
+                                                            newTask->y = 0xaa10;
+                                                            newTask->z = 0;
+                                                            newTask->stepX = 0;
+                                                            odinLanceRayTurn = odinLanceRayTurn + (rand() & 0x7ff) + 0x400;
+                                                            newTask->stepY = odinLanceRayTurn;
+                                                            newTask->stepZ = 896;
+                                                            newTask->valueC = 0x1000;
+                                                            newTask->stepC = rand() % 200 + 100;
+                                                            if (!ownFrames) {
+                                                                PlayEffectSound(34, 64, 3);
+                                                                UnloadSoundEffect(598, 1);
+                                                                UnloadSoundEffect(599, 1);
                                                             }
                                                         } else {
-                                                            local_8g -= 15;
-                                                            if (local_8g < 25) {
-                                                                if (!local_8g) {
-                                                                    func_005BEBC0((int)func_004A4CEC);
+                                                            ownFrames -= 15;
+                                                            if (ownFrames < 25) {
+                                                                if (!ownFrames) {
+                                                                    StartEffectTask((int)LightOdinLanceStage);
                                                                 }
-                                                                local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A4657) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                local_1Ck->f00 = local_8g;
-                                                                local_1Ck->f04 = 0;
-                                                                local_1Ck->f06 = 0xdcd8;
-                                                                local_1Ck->f08 = 0xd48;
-                                                                local_1Ck->f0C = 0;
-                                                                D_00ADEC40 = D_00ADEC40 + (rand() & 0x7ff) + 0x400;
-                                                                local_1Ck->f0E = D_00ADEC40;
-                                                                local_1Ck->f10 = (rand() & 0x7f) + 640;
-                                                                local_1Ck->f14 = 0x4000;
-                                                                local_1Ck->f16 = rand() % 200 + 100;
-                                                                if (local_8g == 24) {
-                                                                    func_004A4E16(256, 256, 15);
+                                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawOdinLanceFallRay)];
+                                                                newTask->state = ownFrames;
+                                                                newTask->x = 0;
+                                                                newTask->y = 0xdcd8;
+                                                                newTask->z = 0xd48;
+                                                                newTask->stepX = 0;
+                                                                odinLanceRayTurn = odinLanceRayTurn + (rand() & 0x7ff) + 0x400;
+                                                                newTask->stepY = odinLanceRayTurn;
+                                                                newTask->stepZ = (rand() & 0x7f) + 640;
+                                                                newTask->valueC = 0x4000;
+                                                                newTask->stepC = rand() % 200 + 100;
+                                                                if (ownFrames == 24) {
+                                                                    StartOdinLanceZoom(256, 256, 15);
                                                                 }
                                                             } else {
-                                                                local_8g -= 25;
-                                                                if (local_8g < 15) {
-                                                                    if (local_8g == 14) {
-                                                                        D_00BF762C = 512;
+                                                                ownFrames -= 25;
+                                                                if (ownFrames < 15) {
+                                                                    if (ownFrames == 14) {
+                                                                        battleViewDistance = 512;
                                                                     }
                                                                 } else {
-                                                                    local_8g -= 15;
-                                                                    if (local_8g < 10) {
-                                                                        if (!local_8g) {
-                                                                            for (local_18f = 0; local_18f < 4; local_18f++) {
-                                                                                local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A3D9B) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                                *(Block8 *)((char *)local_1Ck + 4) = *(Block8 *)((char *)D_007F9D48 + local_18f * 8);
-                                                                                local_1Ck->f0C = 0;
-                                                                                local_1Ck->f0E = rand() & 0xfff;
-                                                                                local_1Ck->f10 = 0;
-                                                                                local_1Ck->f14 = D_007F9D68[local_18f];
+                                                                    ownFrames -= 15;
+                                                                    if (ownFrames < 10) {
+                                                                        if (!ownFrames) {
+                                                                            for (index = 0; index < 4; index++) {
+                                                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawOdinLanceWind)];
+                                                                                *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)odinLanceWindPlaces + index * 8);
+                                                                                newTask->stepX = 0;
+                                                                                newTask->stepY = rand() & 0xfff;
+                                                                                newTask->stepZ = 0;
+                                                                                newTask->valueC = odinLanceWindSizes[index];
                                                                             }
                                                                         }
                                                                     } else {
-                                                                        local_8g -= 10;
-                                                                        if (local_8g < 30) {
-                                                                            if (!local_8g) {
-                                                                                local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A3F8B) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                                local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A40E1) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                                *(Block8 *)((char *)local_1Ck + 4) = *(Block8 *)((char *)local_Ch + 4);
-                                                                                for (local_18f = 0; local_18f < 20; local_18f++) {
-                                                                                    local_1Ck = (S_004A1EFA_m1C *)(func_005BEBC0((int)func_004A490F) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                                    local_1Ck->f04 = 0;
-                                                                                    local_1Ck->f06 = 0;
-                                                                                    local_1Ck->f08 = 0xd48;
-                                                                                    local_4i = (local_18f << 12) / 20 + rand() % 204;
-                                                                                    local_10c = rand() % 200 + 200;
-                                                                                    local_1Ck->f0C = func_00661FF8(local_4i) * local_10c >> 12;
-                                                                                    local_1Ck->f0E = 0;
-                                                                                    local_1Ck->f10 = func_00661FBD(local_4i) * local_10c >> 12;
-                                                                                    local_1Ck->f14 = 0x4000;
+                                                                        ownFrames -= 10;
+                                                                        if (ownFrames < 30) {
+                                                                            if (!ownFrames) {
+                                                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawOdinLanceRing)];
+                                                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawOdinLanceFlash)];
+                                                                                *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)theTask + 4);
+                                                                                for (index = 0; index < 20; index++) {
+                                                                                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawOdinLanceImpactSmoke)];
+                                                                                    newTask->x = 0;
+                                                                                    newTask->y = 0;
+                                                                                    newTask->z = 0xd48;
+                                                                                    angle = (index << 12) / 20 + rand() % 204;
+                                                                                    puffSpeed = rand() % 200 + 200;
+                                                                                    newTask->stepX = PsxSin(angle) * puffSpeed >> 12;
+                                                                                    newTask->stepY = 0;
+                                                                                    newTask->stepZ = PsxCos(angle) * puffSpeed >> 12;
+                                                                                    newTask->valueC = 0x4000;
                                                                                 }
-                                                                                func_004A2B06(200, 0, 0, 10);
-                                                                                func_005C00C8(D_00AB7F38);
+                                                                                StartOdinLanceShake(200, 0, 0, 10);
+                                                                                ShowTargetHit(odinLanceTarget);
                                                                             }
-                                                                            if (!local_8g) {
-                                                                                func_005BFF63(34, 64, 4);
-                                                                                func_0073BF7B(600, 2);
-                                                                                func_0073BF7B(601, 2);
-                                                                                func_0073BF7B(602, 2);
+                                                                            if (!ownFrames) {
+                                                                                PlayEffectSound(34, 64, 4);
+                                                                                UnloadSoundEffect(600, 2);
+                                                                                UnloadSoundEffect(601, 2);
+                                                                                UnloadSoundEffect(602, 2);
                                                                             }
                                                                         } else {
-                                                                            D_00BEE214 = 0;
-                                                                            local_Ch->f00 = 0xffff;
-                                                                            func_0073BF7B(603, 3);
-                                                                            func_0073BF7B(604, 3);
-                                                                            func_0073BF7B(605, 3);
-                                                                            func_0073BF7B(606, 4);
-                                                                            func_0073BF7B(607, 4);
-                                                                            func_0073BF7B(608, 4);
+                                                                            stageHideFlags = 0;
+                                                                            theTask->state = 0xffff;
+                                                                            UnloadSoundEffect(603, 3);
+                                                                            UnloadSoundEffect(604, 3);
+                                                                            UnloadSoundEffect(605, 3);
+                                                                            UnloadSoundEffect(606, 4);
+                                                                            UnloadSoundEffect(607, 4);
+                                                                            UnloadSoundEffect(608, 4);
                                                                         }
                                                                     }
                                                                 }
@@ -639,1269 +715,1440 @@ void func_004A1EFA(void)
             }
         }
     }
-    local_Ch->f02++;
+    theTask->frame++;
 }
 
-/* @draft 0x004A273C ff7 func_004A273C */
-void func_004A273C(void)
+/* WHAT IT DOES: Lets rain fall over the scene.
+ * HOW: There are 360 drops at most; a new one takes the place of the oldest. A new drop begins
+ *      at a random place 9000 units wide, 5000 deep and about 5000 high and falls 500 units per
+ *      frame. The number of drops per frame is held in 256ths: one half at first, up to 15
+ *      after 110 frames in the course of 15 more. After 245 frames the task ends. Two tests of
+ *      a constant 0 keep second, unused places in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A273C ff7 RunOdinLanceRain */
+void RunOdinLanceRain(void)
 {
-    int local_2C;
-    int local_28i;
-    S_004A273C_m24 *local_24f;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    int unused_14k;
-    S_004A273C_m10 *local_10n;
-    int local_Ck;
-    int unused_8l[2];
+    int dropZ;
+    int randomX;
+    OdinLanceRainDrop *drop;
+    int rate;
+    int share;
+    int thisIndex;
+    int unused;
+    EffectTask *thisRain;
+    int frames;
+    int unusedNow[2];
 
-    local_10n = (S_004A273C_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_00DB2454) {
-        if (!local_10n->f02) {
-            for (local_18c = 0; local_18c < 360; local_18c++) {
-                D_00ADCF70[local_18c].f00 = 0xffff;
+    thisRain = &effectTasks[currentEffectTask];
+    if (!battlePaused) {
+        if (!thisRain->frame) {
+            for (thisIndex = 0; thisIndex < 360; thisIndex++) {
+                odinLanceRainDrops[thisIndex].state = 0xffff;
             }
         }
-        local_Ck = local_10n->f02;
-        if (local_Ck < 110) {
-            local_20d = 128;
+        frames = thisRain->frame;
+        if (frames < 110) {
+            rate = 128;
         } else {
-            local_Ck -= 110;
-            if (local_Ck < 15) {
-                local_1Ch = (local_Ck << 12) / 15;
-                local_20d = (local_1Ch * 0xe80 >> 12) + 128;
+            frames -= 110;
+            if (frames < 15) {
+                share = (frames << 12) / 15;
+                rate = (share * 0xe80 >> 12) + 128;
             } else {
-                local_Ck -= 15;
-                if (local_Ck < 120) {
-                    local_20d = 0xf00;
+                frames -= 15;
+                if (frames < 120) {
+                    rate = 0xf00;
                 } else {
-                    local_10n->f00 = 0xffff;
+                    thisRain->state = 0xffff;
                     return;
                 }
             }
         }
-        local_20d = (local_20d * local_10n->f02 & 0xff) + local_20d;
-        while (local_20d >= 256) {
-            local_24f = (S_004A273C_m24 *)(D_00ADEC20 * 20 + (int)&D_00ADCF70[0].f00);
-            D_00ADEC20 = (D_00ADEC20 + 1) % 360;
-            local_24f->f00 = 0;
-            local_24f->f02 = 0;
+        rate = (rate * thisRain->frame & 0xff) + rate;
+        while (rate >= 256) {
+            drop = &odinLanceRainDrops[odinLanceNextDrop];
+            odinLanceNextDrop = (odinLanceNextDrop + 1) % 360;
+            drop->state = 0;
+            drop->frame = 0;
             if (0) {
-                local_28i = 0x1194;
+                randomX = 0x1194;
             } else {
-                local_28i = rand() % 0x2328 - 0x1194;
+                randomX = rand() % 0x2328 - 0x1194;
             }
-            local_24f->f04 = local_28i;
-            local_24f->f06 = rand() % 500 - 0x1388;
+            drop->x = randomX;
+            drop->y = rand() % 500 - 0x1388;
             if (0) {
-                local_2C = 0x1388;
+                dropZ = 0x1388;
             } else {
-                local_2C = rand() % 0x1388;
+                dropZ = rand() % 0x1388;
             }
-            local_24f->f08 = local_2C;
-            local_24f->f0C = 0;
-            local_24f->f0E = 500;
-            local_24f->f10 = 0xffce;
-            local_20d -= 256;
+            drop->z = dropZ;
+            drop->stepX = 0;
+            drop->stepY = 500;
+            drop->stepZ = 0xffce;
+            rate -= 256;
         }
-        local_10n->f02++;
+        thisRain->frame++;
     }
-    for (local_18c = 0; local_18c < 360; local_18c++) {
-        if (D_00ADCF70[local_18c].f00 != -1) {
-            func_004A2969((S_004A2969_8 *)(local_18c * 20 + (int)&D_00ADCF70[0].f00));
+    for (thisIndex = 0; thisIndex < 360; thisIndex++) {
+        if (odinLanceRainDrops[thisIndex].state != -1) {
+            DrawOdinLanceRainDrop(&odinLanceRainDrops[thisIndex]);
         }
     }
 }
 
-/* @draft 0x004A2969 ff7 func_004A2969 */
-void func_004A2969(S_004A2969_8 *arg0)
+/* WHAT IT DOES: Draws one drop of rain as a line and moves it on.
+ * HOW: The line goes from the present place to that of the next frame and gets lighter towards
+ *      it. A drop that would go below the ground ends. The ripple sprite is fetched but not
+ *      drawn.
+ * Entry: the drop.
+ * Exit: nothing; the drop has moved. */
+/* @implements 0x004A2969 ff7 DrawOdinLanceRainDrop */
+void DrawOdinLanceRainDrop(OdinLanceRainDrop *drop)
 {
-    S_004A2969_m4 *local_4i;
+    PsxShadedQuad *line;
 
-    if (!(D_00ADC878 & 1)) {
-        D_00ADC878 |= 1;
-        D_00ADCF4C = (P_00A488B4 *)func_00660AC0(0);
+    if (!(odinLanceDropWorkReady & 1)) {
+        odinLanceDropWorkReady |= 1;
+        odinLanceDropEnd = (TracedPoint *)GetScratchpad(0);
     }
-    D_007F9AC8 = func_00688985(10, D_00ADEBD0);
-    D_007F9ACC = func_00688945(10, D_00ADEBD0);
-    D_00ADCF4C->f00 = arg0->f04 + arg0->f0C;
-    D_00ADCF4C->f02 = arg0->f06 + arg0->f0E;
-    D_00ADCF4C->f04 = arg0->f08 + arg0->f10;
-    if (D_00ADCF4C->f02 > 0) {
-        arg0->f00 = 0xffff;
+    odinLanceRippleAnimation = GetSecondOfSet(10, odinLanceDrawings);
+    odinLanceRippleTexture = GetSpriteOfSet(10, odinLanceDrawings);
+    odinLanceDropEnd->x = drop->x + drop->stepX;
+    odinLanceDropEnd->y = drop->y + drop->stepY;
+    odinLanceDropEnd->z = drop->z + drop->stepZ;
+    if (odinLanceDropEnd->y > 0) {
+        drop->state = 0xffff;
     } else {
-        func_00663133((S_00663133_8 *)D_00ADC818);
-        func_006631C7((S_00660E0B_8 *)D_00ADC818);
-        func_00666D40();
-        local_4i = (S_004A2969_m4 *)func_00666D07();
-        D_00ADCF4C->f28 = func_006678B3((P_00A9D7E0 *)((int)arg0 + 4), D_00ADCF4C, D_00ADCF4C, (int)D_00ADCF4C + 44, (int *)((int)D_00ADCF4C + 48));
-        if (!(D_00ADCF4C->f30 & 0x60000)) {
-            local_4i->f00 = 0x4000000;
-            local_4i->f04 = 0x52000000;
-            local_4i->f0C = (int)D_00808080;
-            func_00669EEE((S_00669EEE_m64 *)local_4i);
+        PsxSetRotMatrix((PsxTurnMatrix *)odinLanceViewMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)odinLanceViewMatrix);
+        UpdateGteMatrices();
+        line = GetPrimitiveBuffer();
+        odinLanceDropEnd->averageDepth = (int)PsxRotAverage3Again((ScratchCorners *)((int)drop + 4), odinLanceDropEnd, odinLanceDropEnd, (int)odinLanceDropEnd + 44, (int *)((int)odinLanceDropEnd + 48));
+        if (!(odinLanceDropEnd->screenPoint & 0x60000)) {
+            line->tag = 0x4000000;
+            line->colour0 = 0x52000000;
+            line->colour1 = 0x808080;
+            DrawPsxPrimitive((PsxPacket *)line);
         }
-        if (!D_00DB2454) {
-            arg0->f06 = D_00ADCF4C->f02;
-            arg0->f04 = D_00ADCF4C->f00;
-            arg0->f08 = D_00ADCF4C->f04;
+        if (!battlePaused) {
+            drop->y = odinLanceDropEnd->y;
+            drop->x = odinLanceDropEnd->x;
+            drop->z = odinLanceDropEnd->z;
         }
     }
 }
 
-/* @draft 0x004A2B06 ff7 func_004A2B06 */
-void func_004A2B06(s16 arg0, s16 arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Starts a shake of the camera.
+ * HOW: The strength and the three lengths are kept in the task.
+ * Entry: the strength and the frames in which it rises, stays and falls.
+ * Exit: nothing. */
+/* @implements 0x004A2B06 ff7 StartOdinLanceShake */
+void StartOdinLanceShake(s16 strength, s16 riseFrames, s16 holdFrames, s16 fallFrames)
 {
-    S_004A2B06_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004A2B06_m4 *)(func_005BEBC0((int)func_004A2B55) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
-    local_4i->f08 = arg2;
-    local_4i->f0A = arg3;
+    task = &effectTasks[StartEffectTask((int)ShakeOdinLanceCamera)];
+    task->x = strength;
+    task->y = riseFrames;
+    task->z = holdFrames;
+    task->valueA = fallFrames;
 }
 
-/* @draft 0x004A2B55 ff7 func_004A2B55 */
-void func_004A2B55(void)
+/* WHAT IT DOES: Shakes the camera along z with a strength that rises, stays and falls.
+ * HOW: The sign changes every frame. At the end the shift of the camera is set to 0.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A2B55 ff7 ShakeOdinLanceCamera */
+void ShakeOdinLanceCamera(void)
 {
-    int local_10i;
-    S_004A2B55_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int theProgress;
+    EffectTask *task;
+    int frames;
+    int theStrength;
 
-    local_Cd = (S_004A2B55_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_8e = local_Cd->f02;
-        if (local_8e < local_Cd->f06) {
-            local_10i = (local_8e << 12) / local_Cd->f06;
-            local_4i = local_Cd->f04 * local_10i >> 12;
+        frames = task->frame;
+        if (frames < task->y) {
+            theProgress = (frames << 12) / task->y;
+            theStrength = task->x * theProgress >> 12;
         } else {
-            local_8e -= local_Cd->f06;
-            if (local_8e < local_Cd->f08) {
-                local_4i = local_Cd->f04;
+            frames -= task->y;
+            if (frames < task->z) {
+                theStrength = task->x;
             } else {
-                local_8e -= local_Cd->f08;
-                if (local_8e < local_Cd->f0A) {
-                    local_10i = (local_8e << 12) / local_Cd->f0A;
-                    local_4i = local_Cd->f04 * (0x1000 - local_10i) >> 12;
+                frames -= task->z;
+                if (frames < task->valueA) {
+                    theProgress = (frames << 12) / task->valueA;
+                    theStrength = task->x * (0x1000 - theProgress) >> 12;
                 } else {
-                    local_Cd->f00 = 0xffff;
-                    D_00BEE20A = 0;
+                    task->state = 0xffff;
+                    cameraShakeZ = 0;
                     return;
                 }
             }
         }
-        D_00BEE20A = local_Cd->f02 & 1 ? local_4i : -local_4i;
-        local_Cd->f02++;
+        cameraShakeZ = task->frame & 1 ? theStrength : -theStrength;
+        task->frame++;
     }
 }
 
-/* @draft 0x004A2C7E ff7 func_004A2C7E */
-void func_004A2C7E(void)
+/* WHAT IT DOES: Lets smoke whirl out from the place where Odin will appear.
+ * HOW: The first call empties the pool of puffs and starts the task that runs it. There are 15
+ *      streams, of which 5 work in each frame. A stream turns by 256 of 4096 units each time,
+ *      and gets a new start, tilt, speed and length after 4 or 5 of its turns. Each stream
+ *      starts a puff near a point 2000 high and 3000 before the middle, which flies off in the
+ *      direction of the stream. The task lasts 80 frames. Three tests of a constant 0 keep
+ *      second, unused values in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A2C7E ff7 RunOdinLanceWhirl */
+void RunOdinLanceWhirl(void)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    S_004A2C7E_m14 *local_14b;
-    int unused_10l;
-    int local_Ci;
-    S_004A2C7E_m8 *local_8h;
-    int local_4i;
+    int theRandomFrames;
+    int randomSpeed;
+    int theRandomTilt;
+    int firstStream;
+    PointWork *newPuff;
+    int unused;
+    int stream;
+    EffectTask *taskNow;
+    int myFrames;
 
-    local_8h = (S_004A2C7E_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00ADEBBC & 1)) {
-        D_00ADEBBC |= 1;
-        D_00ADC860 = (P_009E5084 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(odinLanceStreamReady & 1)) {
+        odinLanceStreamReady |= 1;
+        odinLanceStreamVector = (EffectScratchVector *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    if (!local_8h->f02) {
-        for (local_Ci = 0; local_Ci < 15; local_Ci++) {
-            D_00AD9360[local_Ci].f0A = 0;
+    if (!taskNow->frame) {
+        for (stream = 0; stream < 15; stream++) {
+            odinLanceStreams[stream].framesLeft = 0;
         }
-        func_004A2F8E();
-        func_005BEBC0((int)func_004A3036);
+        ClearOdinLancePuffs();
+        StartEffectTask((int)RunOdinLancePuffs);
     }
-    local_4i = local_8h->f02;
-    if (local_4i < 80) {
-        local_18e = local_8h->f02 % 3 * 5;
-        for (local_Ci = local_18e; local_Ci < local_18e + 5; local_Ci++) {
-            local_14b = func_004A2FC1((int)func_004A30E7);
-            local_14b->f00 = local_8h->f02;
-            local_14b->f04 = rand() % 200 - 100;
-            local_14b->f06 = rand() % 200 - 0x834;
-            local_14b->f08 = rand() % 200 - 0xc1c;
-            if (!D_00AD9360[local_Ci].f0A--) {
-                D_00ADC86C = D_00ADC86C + (rand() & 0x7ff) + 0x400;
-                D_00AD9360[local_Ci].f00 = D_00ADC86C;
-                D_00AD9360[local_Ci].f02 = 0x400;
+    myFrames = taskNow->frame;
+    if (myFrames < 80) {
+        firstStream = taskNow->frame % 3 * 5;
+        for (stream = firstStream; stream < firstStream + 5; stream++) {
+            newPuff = TakeOdinLancePuff((int)DrawOdinLanceWhirlPuff);
+            newPuff->x = taskNow->frame;
+            newPuff->z = rand() % 200 - 100;
+            newPuff->pad = rand() % 200 - 0x834;
+            newPuff->secondX = rand() % 200 - 0xc1c;
+            if (!odinLanceStreams[stream].framesLeft--) {
+                odinLanceStreamTurn = odinLanceStreamTurn + (rand() & 0x7ff) + 0x400;
+                odinLanceStreams[stream].turnX = odinLanceStreamTurn;
+                odinLanceStreams[stream].turnY = 0x400;
                 if (0) {
-                    local_1Cj = 512;
+                    theRandomTilt = 512;
                 } else {
-                    local_1Cj = rand() % 128 + 384;
+                    theRandomTilt = rand() % 128 + 384;
                 }
-                D_00AD9360[local_Ci].f04 = local_1Cj;
+                odinLanceStreams[stream].turnZ = theRandomTilt;
                 if (0) {
-                    local_20i = 150;
+                    randomSpeed = 150;
                 } else {
-                    local_20i = rand() % 50 + 100;
+                    randomSpeed = rand() % 50 + 100;
                 }
-                D_00AD9360[local_Ci].f08 = *(u16 *)&local_20i;
+                odinLanceStreams[stream].speed = *(u16 *)&randomSpeed;
                 if (0) {
-                    local_24k = 5;
+                    theRandomFrames = 5;
                 } else {
-                    local_24k = rand() % 2 + 3;
+                    theRandomFrames = rand() % 2 + 3;
                 }
-                D_00AD9360[local_Ci].f0A = local_24k;
+                odinLanceStreams[stream].framesLeft = theRandomFrames;
             }
-            func_00662598((P_009E5084 *)(local_Ci * 12 + (int)&D_00AD9360[0].f00), (S_005D2B8F_C *)((int)D_00ADC860 + 8));
-            D_00ADC860->f00 = 0;
-            D_00ADC860->f02 = D_00AD9360[local_Ci].f08;
-            D_00ADC860->f04 = 0;
-            func_006617FF((S_005D2B8F_C *)((int)D_00ADC860 + 8), D_00ADC860, (P_00BADF18 *)((int)local_14b + 12));
-            D_00AD9360[local_Ci].f00 += 256;
+            PsxRotMatrixYXZ((EffectScratchVector *)(stream * 12 + (int)&odinLanceStreams[0].turnX), (PsxMatrix *)((int)odinLanceStreamVector + 8));
+            odinLanceStreamVector->x = 0;
+            odinLanceStreamVector->y = odinLanceStreams[stream].speed;
+            odinLanceStreamVector->z = 0;
+            PsxApplyMatrixSV((PsxMatrix *)((int)odinLanceStreamVector + 8), odinLanceStreamVector, (PointWork *)((int)newPuff + 12));
+            odinLanceStreams[stream].turnX += 256;
         }
     } else {
-        local_8h->f00 = 0xffff;
+        taskNow->state = 0xffff;
     }
-    local_8h->f02++;
+    taskNow->frame++;
 }
 
-/* @draft 0x004A2F8E ff7 func_004A2F8E */
-void func_004A2F8E(void)
+/* WHAT IT DOES: Empties the pool of 500 puffs.
+ * HOW: Sets the routine of every place to 0.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x004A2F8E ff7 ClearOdinLancePuffs */
+void ClearOdinLancePuffs(void)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 500; local_4i++) {
-        D_00AB7768[local_4i] = 0;
+    for (index = 0; index < 500; index++) {
+        odinLancePuffRoutines[index] = 0;
     }
 }
 
-/* @draft 0x004A2FC1 ff7 func_004A2FC1 */
-S_004A2C7E_m14 *func_004A2FC1(int arg0)
+/* WHAT IT DOES: Takes a free place in the pool of puffs.
+ * HOW: Looks for the first place without a routine, notes the routine there and sets the two
+ *      counters of the puff to 0.
+ * Entry: the routine that is to draw and move the puff.
+ * Exit: the puff, or 0 when all 500 places are taken; the callers do not test for that. */
+/* @implements 0x004A2FC1 ff7 TakeOdinLancePuff */
+PointWork *TakeOdinLancePuff(int routine)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 500; local_4i++) {
-        if (!D_00AB7768[local_4i]) {
-            D_00AB7768[local_4i] = arg0;
-            D_007F9AC4[local_4i].f00 = 0;
-            D_007F9AC4[local_4i].f02 = 0;
-            return (S_004A2C7E_m14 *)((int)D_007F9AC4 + local_4i * 20);
+    for (index = 0; index < 500; index++) {
+        if (!odinLancePuffRoutines[index]) {
+            odinLancePuffRoutines[index] = routine;
+            odinLancePuffs[index].state = 0;
+            odinLancePuffs[index].frame = 0;
+            return (PointWork *)((int)odinLancePuffs + index * 20);
         }
     }
     return 0;
 }
 
-/* @draft 0x004A3036 ff7 func_004A3036 */
-void func_004A3036(void)
+/* WHAT IT DOES: Runs all puffs of the pool.
+ * HOW: Calls the routine of every place that is taken and frees those whose state is -1. The
+ *      task ends when no puff is left and no other effect task runs.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A3036 ff7 RunOdinLancePuffs */
+void RunOdinLancePuffs(void)
 {
-    int local_Cb;
-    s16 *local_8;
-    int local_4i;
+    int index;
+    s16 *taskState;
+    int theLiveCount;
 
-    local_8 = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_Cb = 0; local_Cb < 500; local_Cb++) {
-        if (D_00AB7768[local_Cb]) {
-            ((int (*)(int))D_00AB7768[local_Cb])((int)D_007F9AC4 + local_Cb * 20);
-            if (D_007F9AC4[local_Cb].f00 == -1) {
-                D_00AB7768[local_Cb] = 0;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    theLiveCount = 0;
+    for (index = 0; index < 500; index++) {
+        if (odinLancePuffRoutines[index]) {
+            ((int (*)(int))odinLancePuffRoutines[index])((int)odinLancePuffs + index * 20);
+            if (odinLancePuffs[index].state == -1) {
+                odinLancePuffRoutines[index] = 0;
             } else {
-                local_4i++;
+                theLiveCount++;
             }
         }
     }
-    if (!local_4i && D_00BF756C <= 1) {
-        *local_8 = 0xffff;
+    if (!theLiveCount && effectTaskCount <= 1) {
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x004A30E7 ff7 func_004A30E7 */
-void func_004A30E7(S_004A30E7_8 *arg0)
+/* WHAT IT DOES: Draws one puff of the whirl of smoke and moves it on.
+ * HOW: The first word holds the frame in which the puff was started. All puffs get dark from
+ *      the 80th frame of the whirl on, in 15 frames, whatever their own age is; a puff also
+ *      ends after 45 frames of its own. It gets slower along x and y and a little faster along
+ *      z. The frame of the sprite is not set, so the picture stays the same.
+ * Entry: the puff.
+ * Exit: nothing; the puff has moved. */
+/* @implements 0x004A30E7 ff7 DrawOdinLanceWhirlPuff */
+void DrawOdinLanceWhirlPuff(OdinLanceWhirlPuff *puff)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int unused_4m;
+    int share;
+    int projectionFlags;
+    int whirlFrame;
+    int unused;
 
-    D_007F9AF8 = func_00688985(6, D_00ADEBD0);
-    D_007F9AFC = func_00688945(6, D_00ADEBD0);
-    func_00663133((S_00663133_8 *)D_00ADC818);
-    func_006631C7((S_00660E0B_8 *)D_00ADC818);
-    func_0066298C((P_009E5084 *)((int)arg0 + 4), (P_00A21A58 *)D_007F9B1A, (int *)(int)&local_Cd);
-    func_00663133((S_00663133_8 *)D_007F9B08);
-    func_006631C7((S_00660E0B_8 *)D_007F9B08);
-    local_8e = arg0->f02 + arg0->f00;
-    if (local_8e >= 80) {
-        local_8e -= 80;
-        local_10i = (local_8e << 12) / 15;
-        D_007F9B02 = (local_10i * -32 >> 12) + 32;
-        D_007F9B01 = D_007F9B02;
-        *(u8 *)&D_007F9B00 = D_007F9B01;
+    odinLanceWhirlAnimation = GetSecondOfSet(6, odinLanceDrawings);
+    odinLanceWhirlTexture = GetSpriteOfSet(6, odinLanceDrawings);
+    PsxSetRotMatrix((PsxTurnMatrix *)odinLanceViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)odinLanceViewMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)puff + 4), (EffectScratchWork *)odinLanceWhirlPlace, &projectionFlags);
+    PsxSetRotMatrix((PsxTurnMatrix *)odinLanceWhirlMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)odinLanceWhirlMatrix);
+    whirlFrame = puff->frame + puff->state;
+    if (whirlFrame >= 80) {
+        whirlFrame -= 80;
+        share = (whirlFrame << 12) / 15;
+        odinLanceWhirlBlue = (share * -32 >> 12) + 32;
+        odinLanceWhirlGreen = odinLanceWhirlBlue;
+        *(u8 *)&odinLanceWhirlRed = odinLanceWhirlGreen;
     } else {
-        D_007F9B00 = 0x2e202020;
+        odinLanceWhirlRed = 0x2e202020;
     }
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007F9AF8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        arg0->f02++;
-        if (arg0->f02 >= 45) {
-            arg0->f00 = 0xffff;
-        } else if (arg0->f02 + arg0->f00 >= 95) {
-            arg0->f00 = 0xffff;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinLanceWhirlAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        puff->frame++;
+        if (puff->frame >= 45) {
+            puff->state = 0xffff;
+        } else if (puff->frame + puff->state >= 95) {
+            puff->state = 0xffff;
         } else {
-            arg0->f04 += arg0->f0C;
-            arg0->f06 += arg0->f0E;
-            arg0->f08 += arg0->f10;
-            arg0->f0C = arg0->f0C * 0xff0 >> 12;
-            arg0->f0E = arg0->f0E * 0xff0 >> 12;
-            arg0->f10 = arg0->f10 * 0x1040 >> 12;
+            puff->x += puff->stepX;
+            puff->y += puff->stepY;
+            puff->z += puff->stepZ;
+            puff->stepX = puff->stepX * 0xff0 >> 12;
+            puff->stepY = puff->stepY * 0xff0 >> 12;
+            puff->stepZ = puff->stepZ * 0x1040 >> 12;
         }
     }
 }
 
-/* @draft 0x004A32D2 ff7 func_004A32D2 */
-void func_004A32D2(void)
+/* WHAT IT DOES: Starts three puffs of vapour per frame at Odin's body for 30 frames.
+ * HOW: Each time a random body part of the summon is taken and its place is carried from the
+ *      camera back into the scene; the puff starts there with a random shift.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A32D2 ff7 StartOdinLanceVapour */
+void StartOdinLanceVapour(void)
 {
-    int local_10i;
-    S_004A2C7E_m14 *local_Cd;
-    int local_8e;
-    S_004A32D2_m4 *local_4i;
+    int partNumber;
+    PointWork *puffHeld;
+    int index;
+    EffectTask *task;
 
-    local_4i = (S_004A32D2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00ADEBC0 & 1)) {
-        D_00ADEBC0 |= 1;
-        D_00AD935C = (P_009E5084 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(odinLanceVapourWorkReady & 1)) {
+        odinLanceVapourWorkReady |= 1;
+        odinLanceVapourWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        func_00663251((int)D_00ADC818, (S_00663133_8 *)((int)D_00AD935C + 24));
-        func_00663133((S_00663133_8 *)((int)D_00AD935C + 24));
-        func_006631C7((S_00660E0B_8 *)((int)D_00AD935C + 24));
-        for (local_8e = 0; local_8e < 3; local_8e++) {
-            local_Cd = func_004A2FC1((int)func_004A34CF);
-            if (D_00BD78FC) {
-                local_10i = rand() % D_00BD78FC;
+        PsxTransposeMatrix((int)odinLanceViewMatrix, (PsxTurnMatrix *)((int)odinLanceVapourWork + 24));
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)odinLanceVapourWork + 24));
+        PsxSetTransMatrix((PsxMatrixNode *)((int)odinLanceVapourWork + 24));
+        for (index = 0; index < 3; index++) {
+            puffHeld = TakeOdinLancePuff((int)DrawOdinLanceVapour);
+            if (summonActorPartCount) {
+                partNumber = rand() % summonActorPartCount;
             } else {
-                local_10i = 0;
+                partNumber = 0;
             }
-            func_00429328(3, local_10i, (S_00663133_8 *)(local_10i * 52 + (int)D_00BD7A60));
-            D_00AD935C->f00 = D_00BD7A72[local_10i].f00 - D_00ADC82A;
-            D_00AD935C->f02 = D_00BD7A72[local_10i].f04 - D_00ADC82E;
-            D_00AD935C->f04 = D_00BD7A72[local_10i].f08 - D_00ADC832;
-            func_0066189E(D_00AD935C, (P_00A21A58 *)((int)D_00AD935C + 8));
-            local_Cd->f04 = D_00AD935C->f08 + rand() % 400 + (-0x4b0);
-            local_Cd->f06 = D_00AD935C->f0C + rand() % 400 + (-200);
-            local_Cd->f08 = D_00AD935C->f10 + rand() % 400 + 300;
+            GetActorBoneMatrix(3, partNumber, (PsxTurnMatrix *)(partNumber * 52 + (int)summonPartMatrices));
+            odinLanceVapourWork->x = summonPartPlaces[partNumber].x - odinLanceViewX;
+            odinLanceVapourWork->y = summonPartPlaces[partNumber].y - odinLanceViewY;
+            odinLanceVapourWork->z = summonPartPlaces[partNumber].z - odinLanceViewZ;
+            PsxApplyRotMatrix(odinLanceVapourWork, (EffectScratchWork *)((int)odinLanceVapourWork + 8));
+            puffHeld->z = odinLanceVapourWork->scaleX + rand() % 400 + (-0x4b0);
+            puffHeld->pad = odinLanceVapourWork->scaleY + rand() % 400 + (-200);
+            puffHeld->secondX = odinLanceVapourWork->scaleZ + rand() % 400 + 300;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 30) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame >= 30) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004A34CF ff7 func_004A34CF */
-void func_004A34CF(S_004A34CF_8 *arg0)
+/* WHAT IT DOES: Draws one puff of vapour from Odin's body and moves it on.
+ * HOW: Plays the sprite frame by frame, facing the camera. The puff goes up by 20 and back by
+ *      40 units per frame and ends after the last frame of the sprite.
+ * Entry: the puff.
+ * Exit: nothing; the puff has moved. */
+/* @implements 0x004A34CF ff7 DrawOdinLanceVapour */
+void DrawOdinLanceVapour(OdinLanceVapourPuff *puff)
 {
-    int unused_10o;
-    int local_Cl[3];
+    int spare;
+    int projectionFlags[3];
 
-    D_007F9B28 = func_00688985(6, D_00ADEBD0);
-    D_007F9B2C = func_00688945(6, D_00ADEBD0);
-    func_00663133((S_00663133_8 *)D_00ADC818);
-    func_006631C7((S_00660E0B_8 *)D_00ADC818);
-    func_0066298C((P_009E5084 *)((int)arg0 + 4), (P_00A21A58 *)D_007F9B4A, (int *)(int)local_Cl);
-    func_00663133((S_00663133_8 *)D_007F9B38);
-    func_006631C7((S_00660E0B_8 *)D_007F9B38);
-    D_007F9B34 = arg0->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007F9B28, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        if (D_007F9B28 && (++arg0->f02) == D_007F9B28->f00->f04) {
-            arg0->f00 = 0xffff;
+    odinLanceVapourAnimation = GetSecondOfSet(6, odinLanceDrawings);
+    odinLanceVapourTexture = GetSpriteOfSet(6, odinLanceDrawings);
+    PsxSetRotMatrix((PsxTurnMatrix *)odinLanceViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)odinLanceViewMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)puff + 4), (EffectScratchWork *)odinLanceVapourPlace, projectionFlags);
+    PsxSetRotMatrix((PsxTurnMatrix *)odinLanceVapourMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)odinLanceVapourMatrix);
+    odinLanceVapourFrame = puff->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinLanceVapourAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        if (odinLanceVapourAnimation && (++puff->frame) == odinLanceVapourAnimation->kind->frameCount) {
+            puff->state = 0xffff;
         } else {
-            arg0->f04 = arg0->f04;
-            arg0->f06 += 0xffec;
-            arg0->f08 += 0xffd8;
+            puff->x = puff->x;
+            puff->y += 0xffec;
+            puff->z += 0xffd8;
         }
     }
 }
 
-/* @draft 0x004A35F9 ff7 func_004A35F9 */
-void func_004A35F9(void)
+/* WHAT IT DOES: Starts five clouds of dust per frame on the ground for 5 frames.
+ * HOW: Each stands 300 to 499 units from the middle of the scene, within 45 degrees of the z
+ *      axis, and flies outwards and up at 200 to 299 units per frame. Four tests of a constant
+ *      0 keep second, unused values in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A35F9 ff7 StartOdinLanceDust */
+void StartOdinLanceDust(void)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    S_004A2C7E_m14 *local_14b;
-    int local_10;
-    S_004A35F9_mC *local_Ci;
-    int local_8h;
-    int unused_4m;
+    int randomSpeed;
+    int randomDistance;
+    int turnY;
+    int turnX;
+    PointWork *puff;
+    int indexKept;
+    EffectTask *oneTask;
+    int ownRadius;
+    int spareVar;
 
-    local_Ci = (S_004A35F9_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AB7750 & 1)) {
-        D_00AB7750 |= 1;
-        D_00AD9354 = (P_009E5084 *)func_00660AC0(0);
+    oneTask = &effectTasks[currentEffectTask];
+    if (!(odinLanceDustWorkReady & 1)) {
+        odinLanceDustWorkReady |= 1;
+        odinLanceDustVector = (EffectScratchVector *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    for (local_10 = 0; local_10 < 5; local_10++) {
-        local_14b = func_004A2FC1((int)func_004A381B);
+    for (indexKept = 0; indexKept < 5; indexKept++) {
+        puff = TakeOdinLancePuff((int)DrawOdinLanceDust);
         if (0) {
-            local_18e = 512;
+            turnX = 512;
         } else {
-            local_18e = rand() % 256 + 256;
+            turnX = rand() % 256 + 256;
         }
-        D_00AD9354->f00 = local_18e;
+        odinLanceDustVector->x = turnX;
         if (0) {
-            local_1Cj = 512;
+            turnY = 512;
         } else {
-            local_1Cj = rand() % 0x400 - 512;
+            turnY = rand() % 0x400 - 512;
         }
-        D_00AD9354->f02 = local_1Cj;
-        D_00AD9354->f04 = 0;
+        odinLanceDustVector->y = turnY;
+        odinLanceDustVector->z = 0;
         if (0) {
-            local_20i = 500;
+            randomDistance = 500;
         } else {
-            local_20i = rand() % 200 + 300;
+            randomDistance = rand() % 200 + 300;
         }
-        local_8h = local_20i;
-        local_14b->f04 = local_8h * func_00661FF8(D_00AD9354->f02) >> 12;
-        local_14b->f06 = 0;
-        local_14b->f08 = local_8h * func_00661FBD(D_00AD9354->f02) >> 12;
-        func_00662598(D_00AD9354, (S_005D2B8F_C *)((int)D_00AD9354 + 24));
-        D_00AD9354->f00 = 0;
-        D_00AD9354->f02 = 0;
+        ownRadius = randomDistance;
+        puff->z = ownRadius * PsxSin(odinLanceDustVector->y) >> 12;
+        puff->pad = 0;
+        puff->secondX = ownRadius * PsxCos(odinLanceDustVector->y) >> 12;
+        PsxRotMatrixYXZ(odinLanceDustVector, (PsxMatrix *)((int)odinLanceDustVector + 24));
+        odinLanceDustVector->x = 0;
+        odinLanceDustVector->y = 0;
         if (0) {
-            local_24k = 300;
+            randomSpeed = 300;
         } else {
-            local_24k = rand() % 100 + 200;
+            randomSpeed = rand() % 100 + 200;
         }
-        D_00AD9354->f04 = local_24k;
-        func_006617FF((S_005D2B8F_C *)((int)D_00AD9354 + 24), D_00AD9354, (P_00BADF18 *)((int)local_14b + 12));
+        odinLanceDustVector->z = randomSpeed;
+        PsxApplyMatrixSV((PsxMatrix *)((int)odinLanceDustVector + 24), odinLanceDustVector, (PointWork *)((int)puff + 12));
     }
-    local_Ci->f02++;
-    if (local_Ci->f02 >= 5) {
-        local_Ci->f00 = 0xffff;
+    oneTask->frame++;
+    if (oneTask->frame >= 5) {
+        oneTask->state = 0xffff;
     }
 }
 
-/* @draft 0x004A381B ff7 func_004A381B */
-void func_004A381B(S_004A381B_8 *arg0)
+/* WHAT IT DOES: Draws one cloud of dust below Odin and moves it on.
+ * HOW: Plays the sprite frame by frame, facing the camera. The cloud gets slower along x and z
+ *      and a little faster along y, and ends after the last frame of the sprite.
+ * Entry: the puff.
+ * Exit: nothing; the puff has moved. */
+/* @implements 0x004A381B ff7 DrawOdinLanceDust */
+void DrawOdinLanceDust(OdinLanceDustPuff *puff)
 {
-    int unused_10o;
-    int local_Cl[3];
+    int spare;
+    int projectionFlags[3];
 
-    D_007F9B58 = func_00688985(6, D_00ADEBD0);
-    D_007F9B5C = func_00688945(6, D_00ADEBD0);
-    func_00663133((S_00663133_8 *)D_00ADC818);
-    func_006631C7((S_00660E0B_8 *)D_00ADC818);
-    func_0066298C((P_009E5084 *)((int)arg0 + 4), (P_00A21A58 *)D_007F9B7A, (int *)(int)local_Cl);
-    func_00663133((S_00663133_8 *)D_007F9B68);
-    func_006631C7((S_00660E0B_8 *)D_007F9B68);
-    D_007F9B64 = arg0->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007F9B58, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        if (D_007F9B58 && (++arg0->f02) == D_007F9B58->f00->f04) {
-            arg0->f00 = 0xffff;
+    odinLanceDustAnimation = GetSecondOfSet(6, odinLanceDrawings);
+    odinLanceDustTexture = GetSpriteOfSet(6, odinLanceDrawings);
+    PsxSetRotMatrix((PsxTurnMatrix *)odinLanceViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)odinLanceViewMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)puff + 4), (EffectScratchWork *)odinLanceDustPlace, projectionFlags);
+    PsxSetRotMatrix((PsxTurnMatrix *)odinLanceDustMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)odinLanceDustMatrix);
+    odinLanceDustFrame = puff->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinLanceDustAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        if (odinLanceDustAnimation && (++puff->frame) == odinLanceDustAnimation->kind->frameCount) {
+            puff->state = 0xffff;
         } else {
-            arg0->f04 += arg0->f0C;
-            arg0->f06 += arg0->f0E;
-            arg0->f08 += arg0->f10;
-            arg0->f0C = arg0->f0C * 0xf00 >> 12;
-            arg0->f0E = arg0->f0E * 0x1080 >> 12;
-            arg0->f10 = arg0->f10 * 0xf00 >> 12;
+            puff->x += puff->stepX;
+            puff->y += puff->stepY;
+            puff->z += puff->stepZ;
+            puff->stepX = puff->stepX * 0xf00 >> 12;
+            puff->stepY = puff->stepY * 0x1080 >> 12;
+            puff->stepZ = puff->stepZ * 0xf00 >> 12;
         }
     }
 }
 
-/* @draft 0x004A399E ff7 func_004A399E */
+/* WHAT IT DOES: Draws the sky into which the lance has gone, with two layers of cloud that
+ *      open.
+ * HOW: The layers lie 20,000 units high. For 20 frames they are mostly faded and the second one
+ *      slides 100 units sideways into place. In the next 5 frames they come out fully, and for
+ *      15 frames they turn against each other and their points go to the open places by the
+ *      progress the scene sets. A blue rectangle fills the view behind everything. The first
+ *      call also fills 64 shaded packets with the same blue; nothing draws them.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A399E ff7 DrawOdinLanceSky */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_004A399E(void)
+void DrawOdinLanceSky(void)
 {
-    int local_38j;
-    P_00A21A58 *local_34h;
-    int local_30i;
-    int local_2Ci;
-    int local_28;
-    int local_24e;
-    int local_20b;
-    int local_1Cf;
-    int local_18a;
-    int unused_14j;
-    S_004A399E_m10 *local_10o;
-    int local_Ck;
-    int unused_8l[2];
+    int spareWork;
+    EffectScratchWork *viewMatrix;
+    int workB;
+    int j;
+    int theFadeProgress;
+    int workA;
+    int i;
+    int share;
+    int work;
+    int unused;
+    EffectTask *sky;
+    int frames;
+    int unusedNow[2];
 
-    local_10o = (S_004A399E_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00ADEBC8 & 1)) {
-        D_00ADEBC8 |= 1;
-        D_007F9BF0 = D_0099C3FC;
-        D_007F9BF2 = D_0099C400;
-        D_007F9BF4 = D_0099C40C;
-        D_007F9BF6 = D_0099C418;
-        memset(D_007F9BF8, 0, 16);
+    sky = &effectTasks[currentEffectTask];
+    if (!(odinLanceBlueReady & 1)) {
+        odinLanceBlueReady |= 1;
+        odinLanceBlueX = battleViewX;
+        odinLanceBlueY = battleViewY;
+        odinLanceBlueWidth = battleViewWidth;
+        odinLanceBlueHeight = battleViewHeight;
+        memset(odinLanceBlueSecond, 0, 16);
     }
-    D_007F9B88 = func_00688905(0, D_00ADEBD0);
-    D_007F9B98 = func_00688905(1, D_00ADEBD0);
-    local_34h = func_00660AC0(0);
-    local_18a = (int)local_34h + 30;
-    local_24e = local_18a + 8;
-    local_30i = local_24e + 8;
-    local_38j = local_30i + 8;
-    if (!D_00DB2454 && !local_10o->f02) {
-        D_007F9BDA = -100;
-        for (local_20b = 0; local_20b < 4; local_20b++) {
-            for (local_2Ci = 0; local_2Ci < 16; local_2Ci++) {
-                *(int *)((char *)D_00AB7F58 + local_20b * 576 + local_2Ci * 36) = 0x8000000;
-                *(int *)((char *)D_00AB7F58 + local_20b * 576 + local_2Ci * 36 + 4) = 0x3affc040;
-                *(int *)((char *)D_00AB7F58 + local_20b * 576 + local_2Ci * 36 + 12) = 0;
-                *(int *)((char *)D_00AB7F58 + local_20b * 576 + local_2Ci * 36 + 20) = 0x3affc040;
-                *(int *)((char *)D_00AB7F58 + local_20b * 576 + local_2Ci * 36 + 28) = 0;
+    odinLanceSkyAModel = GetDrawingOfSet(0, odinLanceDrawings);
+    odinLanceSkyBModel = GetDrawingOfSet(1, odinLanceDrawings);
+    viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+    work = (int)viewMatrix + 30;
+    workA = work + 8;
+    workB = workA + 8;
+    spareWork = workB + 8;
+    if (!battlePaused && !sky->frame) {
+        odinLanceSkySlide = -100;
+        for (i = 0; i < 4; i++) {
+            for (j = 0; j < 16; j++) {
+                *(int *)((char *)odinLanceBluePackets + i * 576 + j * 36) = 0x8000000;
+                *(int *)((char *)odinLanceBluePackets + i * 576 + j * 36 + 4) = 0x3affc040;
+                *(int *)((char *)odinLanceBluePackets + i * 576 + j * 36 + 12) = 0;
+                *(int *)((char *)odinLanceBluePackets + i * 576 + j * 36 + 20) = 0x3affc040;
+                *(int *)((char *)odinLanceBluePackets + i * 576 + j * 36 + 28) = 0;
             }
         }
     }
-    local_Ck = local_10o->f02;
-    if (local_Ck < 20) {
-        D_007F9BDA += 5;
-        D_007F9BA2 = 0xc00;
-        D_007F9B92 = D_007F9BA2;
+    frames = sky->frame;
+    if (frames < 20) {
+        odinLanceSkySlide += 5;
+        odinLanceSkyBFade = 0xc00;
+        odinLanceSkyAFade = odinLanceSkyBFade;
     } else {
-        local_Ck -= 20;
-        if (local_Ck < 15) {
-            local_1Cf = (local_Ck << 12) / 15;
-            if (local_Ck < 5) {
-                local_28 = (local_Ck << 12) / 5;
-                D_007F9BA2 = (local_28 * -0xc00 >> 12) + 0xc00;
-                D_007F9B92 = D_007F9BA2;
+        frames -= 20;
+        if (frames < 15) {
+            share = (frames << 12) / 15;
+            if (frames < 5) {
+                theFadeProgress = (frames << 12) / 5;
+                odinLanceSkyBFade = (theFadeProgress * -0xc00 >> 12) + 0xc00;
+                odinLanceSkyAFade = odinLanceSkyBFade;
             } else {
-                D_007F9B92 = 0;
-                D_007F9BA2 = 0;
+                odinLanceSkyAFade = 0;
+                odinLanceSkyBFade = 0;
             }
-            if (!D_00DB2454) {
-                func_0066217C(8, (S_005D2B8F_C *)D_007F9BA8);
-                func_0066217C(-8, (S_005D2B8F_C *)D_007F9BC8);
-                D_00ADEC24 = 0xff8000;
-                if (D_007F9B88) {
-                    func_006735AA((int)func_004A0CB5, D_007F9B88->f04);
+            if (!battlePaused) {
+                PsxRotMatrixY(8, (PsxMatrix *)odinLanceSkyMatrixA);
+                PsxRotMatrixY(-8, (PsxMatrix *)odinLanceSkyMatrixB);
+                odinLanceBlueColour = 0xff8000;
+                if (odinLanceSkyAModel) {
+                    ForEachVertexWithNormal((int)PlaceOdinLanceSkyPoint, (DrawnPolygonSet *)odinLanceSkyAModel->contents);
                 }
-                if (D_007F9B98) {
-                    func_006735AA((int)func_004A0D4D, D_007F9B98->f04);
+                if (odinLanceSkyBModel) {
+                    ForEachVertexWithNormal((int)PlaceOdinLanceSkyPointB, (DrawnPolygonSet *)odinLanceSkyBModel->contents);
                 }
             }
         } else {
-            local_10o->f00 = 0xffff;
+            sky->state = 0xffff;
             return;
         }
     }
-    func_00662E1F(0, 0, 0);
-    func_00661945((S_005D2B8F_C *)D_00ADC818, D_007F9BA8, (S_00660E0B_8 *)local_34h);
-    func_00663133((S_00663133_8 *)local_34h);
-    func_006631C7((S_00660E0B_8 *)local_34h);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007F9B88, D_00BD27D8 + 112, 12, D_00BEC990);
-    func_00661945((S_005D2B8F_C *)D_00ADC818, D_007F9BC8, (S_00660E0B_8 *)local_34h);
-    func_00663133((S_00663133_8 *)local_34h);
-    func_006631C7((S_00660E0B_8 *)local_34h);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007F9B98, D_00BD27D8 + 112, 12, D_00BEC990);
-    func_006669F7(0.9999f, 1.0f);
-    func_00669EEE((S_00669EEE_m64 *)(D_00ADEC2C * 16 + (int)D_007F9BE8));
-    if (!D_00DB2454) {
-        local_10o->f02++;
+    PsxSetFarColour(0, 0, 0);
+    PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, odinLanceSkyMatrixA, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinLanceSkyAModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, odinLanceSkyMatrixB, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinLanceSkyBModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    SetPrimitiveDepth(0.9999f, 1.0f);
+    DrawPsxPrimitive((PsxPacket *)(odinLanceBlueNumber * 16 + (int)odinLanceBlueRects));
+    if (!battlePaused) {
+        sky->frame++;
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x004A3D9B ff7 func_004A3D9B */
-void func_004A3D9B(void)
+/* WHAT IT DOES: Draws one of the four rings of wind round the place where the lance has come
+ *      down.
+ * HOW: It comes out in 5 frames and fades in 5 more, grows by half in that time, turns by 128
+ *      of 4096 units and rises 50 units per frame.
+ * Entry: the task slot of the running effect (currentEffectTask); valueC is the size.
+ * Exit: nothing. */
+/* @implements 0x004A3D9B ff7 DrawOdinLanceWind */
+void DrawOdinLanceWind(void)
 {
-    S_00663133_8 *local_14i;
-    int local_10d;
-    S_004A3D9B_mC *local_Cf;
-    P_00A97BB4 *local_8f;
-    int local_4i;
+    PsxTurnMatrix *matrix;
+    int growthHere;
+    ShownEffectTask *task;
+    ScaleWork *sizes;
+    int frames;
 
-    local_Cf = (S_004A3D9B_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007F9C08 = func_00688905(2, D_00ADEBD0);
-    local_14i = (S_00663133_8 *)func_00660AC0(0);
-    local_8f = (P_00A97BB4 *)((int)local_14i + 30);
-    local_4i = local_Cf->f02;
-    if (local_4i < 5) {
-        D_007F9C12 = local_4i * -0x1000 / 5 + 0x1000;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    odinLanceWindModel = GetDrawingOfSet(2, odinLanceDrawings);
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    sizes = (ScaleWork *)((int)matrix + 30);
+    frames = task->frame;
+    if (frames < 5) {
+        odinLanceWindFade = frames * -0x1000 / 5 + 0x1000;
     } else {
-        local_4i -= 5;
-        if (local_4i < 0) {
-            D_007F9C12 = 0;
+        frames -= 5;
+        if (frames < 0) {
+            odinLanceWindFade = 0;
         } else {
-            local_4i = local_4i;
-            if (local_4i < 5) {
-                D_007F9C12 = (local_4i << 12) / 5;
+            frames = frames;
+            if (frames < 5) {
+                odinLanceWindFade = (frames << 12) / 5;
             } else {
-                local_Cf->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    local_10d = local_Cf->f02 * 0x800 / 10 + 0x1000;
-    local_10d = local_Cf->f14 * local_10d >> 12;
-    local_8f->f08 = local_10d;
-    local_8f->f04 = local_10d;
-    local_8f->f00 = local_10d;
-    func_0066239E((P_00B3F1F0 *)((int)local_Cf + 12), local_14i);
-    local_14i->f12 = local_Cf->f04;
-    local_14i->f16 = local_Cf->f06;
-    local_14i->f1A = local_Cf->f08;
-    func_00662E50((S_005D2B8F_C *)local_14i, local_8f);
-    func_00661945((S_005D2B8F_C *)D_00ADC818, (char *)local_14i, (S_00660E0B_8 *)local_14i);
-    func_00663133(local_14i);
-    func_006631C7((S_00660E0B_8 *)local_14i);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007F9C08, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cf->f02++;
-        local_Cf->f0E += 128;
-        local_Cf->f06 += -50;
+    growthHere = task->frame * 0x800 / 10 + 0x1000;
+    growthHere = task->valueC * growthHere >> 12;
+    sizes->scaleZ = growthHere;
+    sizes->scaleY = growthHere;
+    sizes->scaleX = growthHere;
+    PsxRotMatrix((EffectScratchVector *)((int)task + 12), matrix);
+    matrix->transX = task->x;
+    matrix->transY = task->y;
+    matrix->transZ = task->z;
+    PsxScaleMatrix((PsxMatrix *)matrix, sizes);
+    PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinLanceWindModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->stepY += 128;
+        task->y += -50;
     }
 }
 
-/* @draft 0x004A3F8B ff7 func_004A3F8B */
-void func_004A3F8B(void)
+/* WHAT IT DOES: Draws the ring that spreads over the ground when the lance hits.
+ * HOW: It grows to three times its size along a quarter of a sine in 15 frames, and fades in
+ *      the last 10.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A3F8B ff7 DrawOdinLanceRing */
+void DrawOdinLanceRing(void)
 {
-    P_00A21A58 *local_10i;
-    S_004A3F8B_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    EffectScratchWork *matrix;
+    EffectTask *task;
+    int frames;
+    int size;
 
-    local_Cd = (S_004A3F8B_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007F9C18 = func_00688905(4, D_00ADEBD0);
-    local_10i = func_00660AC0(0);
-    local_8e = local_Cd->f02;
-    if (local_8e < 5) {
-        D_007F9C22 = 0;
+    task = &effectTasks[currentEffectTask];
+    odinLanceRingModel = GetDrawingOfSet(4, odinLanceDrawings);
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    frames = task->frame;
+    if (frames < 5) {
+        odinLanceRingFade = 0;
     } else {
-        local_8e -= 5;
-        if (local_8e < 10) {
-            D_007F9C22 = (local_8e << 12) / 10;
+        frames -= 5;
+        if (frames < 10) {
+            odinLanceRingFade = (frames << 12) / 10;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_4i = (local_Cd->f02 << 12) / 15;
-    local_4i = func_00661FF8(local_4i / 4);
-    D_007F9C38 = local_4i * 0x3000 >> 12;
-    D_007F9C30 = D_007F9C38;
-    D_007F9C28 = D_007F9C30;
-    func_00661945((S_005D2B8F_C *)D_00ADC818, (char *)&D_007F9C28, (S_00660E0B_8 *)local_10i);
-    func_00663133((S_00663133_8 *)local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007F9C18, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    size = (task->frame << 12) / 15;
+    size = PsxSin(size / 4);
+    odinLanceRingScaleZ = size * 0x3000 >> 12;
+    odinLanceRingScaleY = odinLanceRingScaleZ;
+    odinLanceRingScaleX = odinLanceRingScaleY;
+    PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, (char *)&odinLanceRingScaleX, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinLanceRingModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004A40E1 ff7 func_004A40E1 */
-void func_004A40E1(void)
+/* WHAT IT DOES: Draws the flash on the target when the lance hits.
+ * HOW: It faces the camera, grows to four times its size in 5 frames and fades in 5 more. It is
+ *      drawn in front of everything.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A40E1 ff7 DrawOdinLanceFlash */
+void DrawOdinLanceFlash(void)
 {
-    S_004A40E1_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    EffectTask *task;
+    int frames;
+    int size;
 
-    local_Cb = (S_004A40E1_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007F9C48 = func_00688905(3, D_00ADEBD0);
-    local_8 = local_Cb->f02;
-    if (local_8 < 5) {
-        D_007F9C52 = 0;
-        local_4i = (local_8 << 14) / 5;
+    task = &effectTasks[currentEffectTask];
+    odinLanceFlashModel = GetDrawingOfSet(3, odinLanceDrawings);
+    frames = task->frame;
+    if (frames < 5) {
+        odinLanceFlashFade = 0;
+        size = (frames << 14) / 5;
     } else {
-        local_8 -= 5;
-        if (local_8 < 5) {
-            D_007F9C52 = (local_8 << 12) / 5;
-            local_4i = 0x4000;
+        frames -= 5;
+        if (frames < 5) {
+            odinLanceFlashFade = (frames << 12) / 5;
+            size = 0x4000;
         } else {
-            local_Cb->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_005D2AB4((P_009E5084 *)((int)local_Cb + 4), local_4i, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007F9C48, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cb->f02++;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), size, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinLanceFlashModel, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004A41CF ff7 func_004A41CF */
-void func_004A41CF(void)
+/* WHAT IT DOES: Draws the model that stands in the middle of the scene while Odin arrives. What
+ *      it shows is not known.
+ * HOW: It grows to three quarters of its size in 15 frames, stays for 110 and shrinks to
+ *      nothing in 60.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A41CF ff7 DrawOdinLanceCentreModel */
+void DrawOdinLanceCentreModel(void)
 {
-    int local_10i;
-    S_004A41CF_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int theProgress;
+    EffectTask *task;
+    int frames;
+    int size;
 
-    local_Cd = (S_004A41CF_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AB7760 & 1)) {
-        D_00AB7760 |= 1;
-        D_00AB7764 = func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(odinLanceCentreWorkReady & 1)) {
+        odinLanceCentreWorkReady |= 1;
+        odinLanceCentreWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_007F9C58 = func_00688905(8, D_00ADEBD0);
-    local_8e = local_Cd->f02;
-    if (local_8e < 15) {
-        local_10i = (local_8e << 12) / 15;
-        local_4i = local_10i * 0xc00 >> 12;
+    odinLanceCentreModel = GetDrawingOfSet(8, odinLanceDrawings);
+    frames = task->frame;
+    if (frames < 15) {
+        theProgress = (frames << 12) / 15;
+        size = theProgress * 0xc00 >> 12;
     } else {
-        local_8e -= 15;
-        if (local_8e < 110) {
-            local_4i = 0xc00;
+        frames -= 15;
+        if (frames < 110) {
+            size = 0xc00;
         } else {
-            local_8e -= 110;
-            if (local_8e < 60) {
-                local_10i = (local_8e << 12) / 60;
-                local_4i = (0x1000 - local_10i) * 0xc00 >> 12;
+            frames -= 110;
+            if (frames < 60) {
+                theProgress = (frames << 12) / 60;
+                size = (0x1000 - theProgress) * 0xc00 >> 12;
             } else {
-                local_Cd->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    D_007F9C78 = local_4i;
-    D_007F9C70 = D_007F9C78;
-    D_007F9C68 = D_007F9C70;
-    func_00661945((S_005D2B8F_C *)D_00ADC818, (char *)&D_007F9C68, (S_00660E0B_8 *)D_00AB7764);
-    func_00663133((S_00663133_8 *)D_00AB7764);
-    func_006631C7((S_00660E0B_8 *)D_00AB7764);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007F9C58, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    odinLanceCentreScaleZ = size;
+    odinLanceCentreScaleY = odinLanceCentreScaleZ;
+    odinLanceCentreScaleX = odinLanceCentreScaleY;
+    PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, (char *)&odinLanceCentreScaleX, (PsxMatrixNode *)odinLanceCentreWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)odinLanceCentreWork);
+    PsxSetTransMatrix((PsxMatrixNode *)odinLanceCentreWork);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinLanceCentreModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004A4365 ff7 func_004A4365 */
-void func_004A4365(void)
+/* WHAT IT DOES: Draws one of the rays of light that break through the opening sky.
+ * HOW: The ray is a flat quad that is clear at its thin end and white at the wide one. It gets
+ *      light in 5 frames and dark in 5, tilts with the opening of the sky, and ends with the
+ *      fifteenth frame of the opening.
+ * Entry: the task slot of the running effect (currentEffectTask); state holds the frame of the
+ *        opening in which it was started.
+ * Exit: nothing. */
+/* @implements 0x004A4365 ff7 DrawOdinLanceSkyRay */
+void DrawOdinLanceSkyRay(void)
 {
-    int local_10i;
-    S_004A4365_mC *local_Cd;
-    S_004A4365_m8 *local_8e;
-    int local_4i;
+    int theProgress;
+    OdinLanceRayPacket *packet;
+    ShownEffectTask *task;
+    int frames;
 
-    local_8e = (S_004A4365_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00ADCF44 & 1)) {
-        D_00ADCF44 |= 1;
-        D_00ADCF48 = (S_00660E0B_8 *)func_00660AC0(0);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(odinLanceSkyRayWorkReady & 1)) {
+        odinLanceSkyRayWorkReady |= 1;
+        odinLanceSkyRayMatrix = (PsxMatrixNode *)GetScratchpad(0);
     }
-    local_Cd = (S_004A4365_mC *)func_00666D07();
-    local_4i = local_8e->f02;
-    if (local_4i < 5) {
-        local_10i = (local_4i << 12) / 5;
-        local_Cd->f1C = local_10i * 255 >> 12;
-        local_Cd->f14 = local_Cd->f1C;
-        local_Cd->f1D = local_10i * 255 >> 12;
-        local_Cd->f15 = local_Cd->f1D;
-        local_Cd->f1E = local_10i * 255 >> 12;
-        local_Cd->f16 = local_Cd->f1E;
+    packet = (OdinLanceRayPacket *)GetPrimitiveBuffer();
+    frames = task->frame;
+    if (frames < 5) {
+        theProgress = (frames << 12) / 5;
+        packet->red3 = theProgress * 255 >> 12;
+        packet->red2 = packet->red3;
+        packet->green3 = theProgress * 255 >> 12;
+        packet->green2 = packet->green3;
+        packet->blue3 = theProgress * 255 >> 12;
+        packet->blue2 = packet->blue3;
     } else {
-        local_4i -= 5;
-        if (local_4i < 5) {
-            local_10i = (local_4i << 12) / 5;
-            local_Cd->f1C = (local_10i * -255 >> 12) + 255;
-            local_Cd->f14 = local_Cd->f1C;
-            local_Cd->f1D = (local_10i * -255 >> 12) + 255;
-            local_Cd->f15 = local_Cd->f1D;
-            local_Cd->f1E = (local_10i * -255 >> 12) + 255;
-            local_Cd->f16 = local_Cd->f1E;
+        frames -= 5;
+        if (frames < 5) {
+            theProgress = (frames << 12) / 5;
+            packet->red3 = (theProgress * -255 >> 12) + 255;
+            packet->red2 = packet->red3;
+            packet->green3 = (theProgress * -255 >> 12) + 255;
+            packet->green2 = packet->green3;
+            packet->blue3 = (theProgress * -255 >> 12) + 255;
+            packet->blue2 = packet->blue3;
         } else {
-            local_8e->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_8e->f10 = D_00AB775C;
-    func_00662598((P_009E5084 *)((int)local_8e + 12), (S_005D2B8F_C *)D_00ADCF48);
-    D_00ADCF48->f12 = local_8e->f04;
-    D_00ADCF48->f16 = local_8e->f06;
-    D_00ADCF48->f1A = local_8e->f08;
-    D_00ADCF48->f26 = local_8e->f14;
-    D_00ADCF48->f22 = D_00ADCF48->f26;
-    D_00ADCF48->f1E = D_00ADCF48->f22;
-    func_00662E50((S_005D2B8F_C *)D_00ADCF48, (P_00A97BB4 *)((int)D_00ADCF48 + 30));
-    func_00661945((S_005D2B8F_C *)D_00ADC818, (char *)D_00ADCF48, D_00ADCF48);
-    func_00663133((S_00663133_8 *)D_00ADCF48);
-    func_006631C7(D_00ADCF48);
-    func_00666D40();
-    D_00ADCF48->f30 = func_0066767F((P_00A2AB88 *)D_007F9C88, (S_006672BF_C *)D_007F9C90, (S_006672BF_10 *)D_007F9C98, (S_006672BF_14 *)D_007F9CA0, (int)D_00ADCF48 + 52, (int *)((int)D_00ADCF48 + 56));
-    if (!(D_00ADCF48->f38 & 0x60000)) {
-        local_Cd->f00 = 0x8000000;
-        local_Cd->f0C = 0x3a000000;
-        local_Cd->f04 = 0x3a000000;
-        func_00669EEE((S_00669EEE_m64 *)local_Cd);
+    task->stepZ = odinLanceRayTilt;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)odinLanceSkyRayMatrix);
+    odinLanceSkyRayMatrix->transX = task->x;
+    odinLanceSkyRayMatrix->transY = task->y;
+    odinLanceSkyRayMatrix->transZ = task->z;
+    odinLanceSkyRayMatrix->scaleZ = task->valueC;
+    odinLanceSkyRayMatrix->scaleY = odinLanceSkyRayMatrix->scaleZ;
+    odinLanceSkyRayMatrix->scaleX = odinLanceSkyRayMatrix->scaleY;
+    PsxScaleMatrix((PsxMatrix *)odinLanceSkyRayMatrix, (ScaleWork *)((int)odinLanceSkyRayMatrix + 30));
+    PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, (char *)odinLanceSkyRayMatrix, odinLanceSkyRayMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)odinLanceSkyRayMatrix);
+    PsxSetTransMatrix(odinLanceSkyRayMatrix);
+    UpdateGteMatrices();
+    odinLanceSkyRayMatrix->parent = (int)PsxRotAverage4((QuadCorners *)odinLanceSkyRayCorner0, (SmokeEffectTask *)odinLanceSkyRayCorner1, (TrailEdge *)odinLanceSkyRayCorner2, (SmokeEffectTask *)odinLanceSkyRayCorner3, (int)odinLanceSkyRayMatrix + 52, (int *)((int)odinLanceSkyRayMatrix + 56));
+    if (!(odinLanceSkyRayMatrix->projectionFlags & 0x60000)) {
+        packet->tag = 0x8000000;
+        packet->colour1 = 0x3a000000;
+        packet->colour0 = 0x3a000000;
+        DrawPsxPrimitive((PsxPacket *)packet);
     }
-    if (!D_00DB2454) {
-        local_8e->f02++;
-        if (local_8e->f02 + local_8e->f00 >= 15) {
-            local_8e->f00 = 0xffff;
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame + task->state >= 15) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004A4657 ff7 func_004A4657 */
-void func_004A4657(void)
+/* WHAT IT DOES: Draws one of the rays of light that come together above the target before the
+ *      lance falls.
+ * HOW: The ray is a flat triangle with its point at the light end; its width comes from the
+ *      task. It gets light in 5 frames and dark in 5, and ends 25 frames after the first ray of
+ *      its kind.
+ * Entry: the task slot of the running effect (currentEffectTask); state holds the frame in
+ *        which it was started, stepC the half width.
+ * Exit: nothing. */
+/* @implements 0x004A4657 ff7 DrawOdinLanceFallRay */
+void DrawOdinLanceFallRay(void)
 {
-    int local_10i;
-    S_004A4657_mC *local_Cd;
-    S_004A4657_m8 *local_8e;
-    int local_4i;
+    int theProgress;
+    PsxFaceBytes *packet;
+    ShownEffectTask *task;
+    int frames;
 
-    local_8e = (S_004A4657_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AB7754 & 1)) {
-        D_00AB7754 |= 1;
-        D_00AB8F18 = (S_00660E0B_8 *)func_00660AC0(0);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(odinLanceFallRayWorkReady & 1)) {
+        odinLanceFallRayWorkReady |= 1;
+        odinLanceFallRayMatrix = (PsxMatrixNode *)GetScratchpad(0);
     }
-    local_Cd = (S_004A4657_mC *)func_00666D07();
-    local_4i = local_8e->f02;
-    if (local_4i < 5) {
-        local_10i = (local_4i << 12) / 5;
-        local_Cd->f04 = local_10i * 255 >> 12;
-        local_Cd->f05 = local_10i * 255 >> 12;
-        local_Cd->f06 = local_10i * 255 >> 12;
+    packet = (PsxFaceBytes *)GetPrimitiveBuffer();
+    frames = task->frame;
+    if (frames < 5) {
+        theProgress = (frames << 12) / 5;
+        packet->red = theProgress * 255 >> 12;
+        packet->green = theProgress * 255 >> 12;
+        packet->blue = theProgress * 255 >> 12;
     } else {
-        local_4i -= 5;
-        if (local_4i < 5) {
-            local_10i = (local_4i << 12) / 5;
-            local_Cd->f04 = (local_10i * -255 >> 12) + 255;
-            local_Cd->f05 = (local_10i * -255 >> 12) + 255;
-            local_Cd->f06 = (local_10i * -255 >> 12) + 255;
+        frames -= 5;
+        if (frames < 5) {
+            theProgress = (frames << 12) / 5;
+            packet->red = (theProgress * -255 >> 12) + 255;
+            packet->green = (theProgress * -255 >> 12) + 255;
+            packet->blue = (theProgress * -255 >> 12) + 255;
         } else {
-            local_8e->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_00662598((P_009E5084 *)((int)local_8e + 12), (S_005D2B8F_C *)D_00AB8F18);
-    D_00AB8F18->f12 = local_8e->f04;
-    D_00AB8F18->f16 = local_8e->f06;
-    D_00AB8F18->f1A = local_8e->f08;
-    D_00AB8F18->f26 = local_8e->f14;
-    D_00AB8F18->f22 = D_00AB8F18->f26;
-    D_00AB8F18->f1E = D_00AB8F18->f22;
-    func_00662E50((S_005D2B8F_C *)D_00AB8F18, (P_00A97BB4 *)((int)D_00AB8F18 + 30));
-    func_00661945((S_005D2B8F_C *)D_00ADC818, (char *)D_00AB8F18, D_00AB8F18);
-    func_00663133((S_00663133_8 *)D_00AB8F18);
-    func_006631C7(D_00AB8F18);
-    func_00666D40();
-    D_007F9CB4 = -local_8e->f16;
-    D_007F9CBC = local_8e->f16;
-    D_00AB8F18->f30 = func_006678B3((P_00A9D7E0 *)D_007F9CA8, (P_00A488B4 *)D_007F9CB0, (P_00A488B4 *)D_007F9CB8, (int)D_00AB8F18 + 52, (int *)((int)D_00AB8F18 + 56));
-    if (!(D_00AB8F18->f38 & 0x60000)) {
-        local_Cd->f00 = 0x6000000;
-        local_Cd->f07 = 50;
-        local_Cd->f0C = 0x32000000;
-        local_Cd->f14 = 0x32000000;
-        func_00669EEE((S_00669EEE_m64 *)local_Cd);
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)odinLanceFallRayMatrix);
+    odinLanceFallRayMatrix->transX = task->x;
+    odinLanceFallRayMatrix->transY = task->y;
+    odinLanceFallRayMatrix->transZ = task->z;
+    odinLanceFallRayMatrix->scaleZ = task->valueC;
+    odinLanceFallRayMatrix->scaleY = odinLanceFallRayMatrix->scaleZ;
+    odinLanceFallRayMatrix->scaleX = odinLanceFallRayMatrix->scaleY;
+    PsxScaleMatrix((PsxMatrix *)odinLanceFallRayMatrix, (ScaleWork *)((int)odinLanceFallRayMatrix + 30));
+    PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, (char *)odinLanceFallRayMatrix, odinLanceFallRayMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)odinLanceFallRayMatrix);
+    PsxSetTransMatrix(odinLanceFallRayMatrix);
+    UpdateGteMatrices();
+    odinLanceFallRayWidthA = -task->stepC;
+    odinLanceFallRayWidthB = task->stepC;
+    odinLanceFallRayMatrix->parent = (int)PsxRotAverage3Again((ScratchCorners *)odinLanceFallRayPoint, (TracedPoint *)odinLanceFallRayCornerA, (TracedPoint *)odinLanceFallRayCornerB, (int)odinLanceFallRayMatrix + 52, (int *)((int)odinLanceFallRayMatrix + 56));
+    if (!(odinLanceFallRayMatrix->projectionFlags & 0x60000)) {
+        packet->tag = 0x6000000;
+        packet->code = 50;
+        packet->uv0 = 0x32000000;
+        packet->uv1 = 0x32000000;
+        DrawPsxPrimitive((PsxPacket *)packet);
     }
-    if (!D_00DB2454) {
-        local_8e->f02++;
-        if (local_8e->f02 + local_8e->f00 >= 25) {
-            local_8e->f00 = 0xffff;
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame + task->state >= 25) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004A490F ff7 func_004A490F */
-void func_004A490F(void)
+/* WHAT IT DOES: Draws one puff of the smoke that is thrown out where the lance hits.
+ * HOW: Plays the sprite frame by frame, facing the camera and moved towards it by a 32nd of its
+ *      size. The speed along the ground falls to seven eighths each frame, and the puff rises
+ *      faster and faster.
+ * Entry: the task slot of the running effect (currentEffectTask); valueC is the size.
+ * Exit: nothing; the task ends after the last frame of the sprite. */
+/* @implements 0x004A490F ff7 DrawOdinLanceImpactSmoke */
+void DrawOdinLanceImpactSmoke(void)
 {
-    S_004A490F_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_004A490F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007F9CC0 = func_00688985(7, D_00ADEBD0);
-    D_007F9CC4 = func_00688945(7, D_00ADEBD0);
-    func_004A4A7B((P_009E5084 *)((int)local_4i + 4), local_4i->f14, local_4i->f14 * -16 >> 9);
-    D_007F9CCC = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007F9CC0, D_00BD27D8 + 112, 12, D_00BEC990);
-    D_007F9CCE = 1;
-    if (!D_00DB2454) {
-        if (D_007F9CC0 && (++local_4i->f02) == D_007F9CC0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    odinLanceSmokeAnimation = GetSecondOfSet(7, odinLanceDrawings);
+    odinLanceSmokeTexture = GetSpriteOfSet(7, odinLanceDrawings);
+    PlaceOdinLanceBillboard((EffectScratchVector *)((int)task + 4), task->valueC, task->valueC * -16 >> 9);
+    odinLanceSmokeFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinLanceSmokeAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    odinLanceSmokeOption = 1;
+    if (!battlePaused) {
+        if (odinLanceSmokeAnimation && (++task->frame) == odinLanceSmokeAnimation->kind->frameCount) {
+            task->state = 0xffff;
         } else {
-            local_4i->f04 += local_4i->f0C;
-            local_4i->f06 += local_4i->f0E;
-            local_4i->f08 += local_4i->f10;
-            local_4i->f0C = local_4i->f0C * 0xe00 >> 12;
-            local_4i->f0E += -15;
-            local_4i->f10 = local_4i->f10 * 0xe00 >> 12;
+            task->x += task->stepX;
+            task->y += task->stepY;
+            task->z += task->stepZ;
+            task->stepX = task->stepX * 0xe00 >> 12;
+            task->stepY += -15;
+            task->stepZ = task->stepZ * 0xe00 >> 12;
         }
     }
 }
 
-/* @draft 0x004A4A7B ff7 func_004A4A7B */
-int func_004A4A7B(P_009E5084 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Sets the matrix for a picture that faces the camera at a point of the scene.
+ * HOW: The size goes into the diagonal, the point is carried to the camera, and it is moved
+ *      along the line from the camera when a shift is given.
+ * Entry: the point, the size and the shift along the line of sight.
+ * Exit: the matrix; it is also set for the next points. */
+/* @implements 0x004A4A7B ff7 PlaceOdinLanceBillboard */
+int PlaceOdinLanceBillboard(EffectScratchVector *place, s16 size, int depthShift)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int spare;
+    int projectionFlags;
 
-    D_00ADEC10 = arg1;
-    D_00ADEC08 = D_00ADEC10;
-    D_00ADEC00 = D_00ADEC08;
-    func_00663133((S_00663133_8 *)D_00ADC818);
-    func_006631C7((S_00660E0B_8 *)D_00ADC818);
-    func_0066298C(arg0, (P_00A21A58 *)&D_00ADEC12, (int *)(int)&local_4i);
-    if (arg2) {
-        func_00663370((P_00A21A58 *)&D_00ADEC12, (P_00A21A58 *)(int)&local_14i);
-        D_00ADEC12 += local_14i * arg2 >> 12;
-        D_00ADEC16 += local_10d * arg2 >> 12;
-        D_00ADEC1A += local_Cf * arg2 >> 12;
+    odinLanceBillboardSizeZ = size;
+    odinLanceBillboardSizeY = odinLanceBillboardSizeZ;
+    odinLanceBillboardMatrix = odinLanceBillboardSizeY;
+    PsxSetRotMatrix((PsxTurnMatrix *)odinLanceViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)odinLanceViewMatrix);
+    PsxRotTrans(place, (EffectScratchWork *)&odinLanceBillboardX, &projectionFlags);
+    if (depthShift) {
+        PsxVectorNormal((EffectScratchWork *)&odinLanceBillboardX, (EffectScratchWork *)&directionX);
+        odinLanceBillboardX += directionX * depthShift >> 12;
+        odinLanceBillboardY += directionY * depthShift >> 12;
+        odinLanceBillboardZ += myDirectionZ * depthShift >> 12;
     }
-    func_00663133((S_00663133_8 *)&D_00ADEC00);
-    func_006631C7((S_00660E0B_8 *)&D_00ADEC00);
-    return (int)&D_00ADEC00;
+    PsxSetRotMatrix((PsxTurnMatrix *)&odinLanceBillboardMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&odinLanceBillboardMatrix);
+    return (int)&odinLanceBillboardMatrix;
 }
 
-/* @draft 0x004A4B56 ff7 func_004A4B56 */
-void func_004A4B56(void)
+/* WHAT IT DOES: Lets lightning light up the whole picture seven times before and while Odin
+ *      arrives.
+ * HOW: A list gives the frames of the flashes. A flash is a rectangle over the view that is
+ *      white at first, half as light in the next frame and gone after it.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A4B56 ff7 FlashOdinLanceLightning */
+void FlashOdinLanceLightning(void)
 {
-    S_004A4B56_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004A4B56_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AB8F1C & 1)) {
-        D_00AB8F1C |= 1;
-        D_007F9CE4[0].f04 = D_0099C3FC;
-        D_007F9CE4[0].f06 = D_0099C400;
-        D_007F9CE4[0].f08 = D_0099C40C;
-        D_007F9CE4[0].f0A = D_0099C418;
+    task = &effectTasks[currentEffectTask];
+    if (!(odinLanceLightningReady & 1)) {
+        odinLanceLightningReady |= 1;
+        odinLanceLightningRects[0].x = battleViewX;
+        odinLanceLightningRects[0].y = battleViewY;
+        odinLanceLightningRects[0].width = battleViewWidth;
+        odinLanceLightningRects[0].height = battleViewHeight;
     }
-    if (D_007F9CD0[local_4i->f00] == -1) {
-        if (!D_00ADEC34) {
-            local_4i->f00 = 0xffff;
+    if (odinLanceLightningFrames[task->state] == -1) {
+        if (!odinLanceLightningLevel) {
+            task->state = 0xffff;
             return;
         }
-    } else if (local_4i->f02 == D_007F9CD0[local_4i->f00]) {
-        D_00ADEC34 = 0xffff;
-        local_4i->f00++;
+    } else if (task->frame == odinLanceLightningFrames[task->state]) {
+        odinLanceLightningLevel = 0xffff;
+        task->state++;
     }
-    if (D_00ADEC34) {
-        D_007F9CE4[D_00ADEC30].f02 = D_00ADEC34 >> 8;
-        D_007F9CE4[D_00ADEC30].f01 = D_007F9CE4[D_00ADEC30].f02;
-        D_007F9CE4[D_00ADEC30].f00 = D_007F9CE4[D_00ADEC30].f01;
-        func_006669F7(0.2f, 1.0f);
-        func_00669EEE((S_00669EEE_m64 *)(D_00ADEC30 * 16 + (int)D_007F9CE0));
-        D_00ADEC34 -= 0x8000;
-        if (D_00ADEC34 < 0) {
-            D_00ADEC34 = 0;
+    if (odinLanceLightningLevel) {
+        odinLanceLightningRects[odinLanceLightningNumber].blue = odinLanceLightningLevel >> 8;
+        odinLanceLightningRects[odinLanceLightningNumber].green = odinLanceLightningRects[odinLanceLightningNumber].blue;
+        odinLanceLightningRects[odinLanceLightningNumber].red = odinLanceLightningRects[odinLanceLightningNumber].green;
+        SetPrimitiveDepth(0.2f, 1.0f);
+        DrawPsxPrimitive((PsxPacket *)(odinLanceLightningNumber * 16 + (int)odinLanceLightningPackets));
+        odinLanceLightningLevel -= 0x8000;
+        if (odinLanceLightningLevel < 0) {
+            odinLanceLightningLevel = 0;
         }
     }
-    if (!D_00DB2454) {
-        local_4i->f02++;
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004A4CEC ff7 func_004A4CEC */
-void func_004A4CEC(void)
+/* WHAT IT DOES: Makes the stage go from dark to white and back when the sky has opened.
+ * HOW: One level goes from 0xFF0 to -0x1000 in 15 frames, stays for 10 and comes back to 0 in
+ *      40. Above 0 it is the fade to a dark yellow, below 0 the fade to white.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A4CEC ff7 LightOdinLanceStage */
+void LightOdinLanceStage(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_004A4CEC_m8 *local_8e;
-    int local_4i;
+    int fadeLevel;
+    int progress;
+    EffectTask *thisStageLight;
+    int frames;
 
-    local_8e = (S_004A4CEC_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    thisStageLight = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i = local_8e->f02;
-        if (local_4i < 15) {
-            local_Cd = (local_4i << 12) / 15;
-            local_10i = (local_Cd * -0x1ff0 >> 12) + 0xff0;
+        frames = thisStageLight->frame;
+        if (frames < 15) {
+            progress = (frames << 12) / 15;
+            fadeLevel = (progress * -0x1ff0 >> 12) + 0xff0;
         } else {
-            local_4i -= 15;
-            if (local_4i < 10) {
-                local_10i = -0x1000;
+            frames -= 15;
+            if (frames < 10) {
+                fadeLevel = -0x1000;
             } else {
-                local_4i -= 10;
-                if (local_4i < 40) {
-                    local_Cd = (local_4i << 12) / 40;
-                    local_10i = (local_Cd << 12 >> 12) - 0x1000;
+                frames -= 10;
+                if (frames < 40) {
+                    progress = (frames << 12) / 40;
+                    fadeLevel = (progress << 12 >> 12) - 0x1000;
                 } else {
-                    D_00BF757C = 0;
-                    local_8e->f00 = 0xffff;
+                    stageFadeLevel = 0;
+                    thisStageLight->state = 0xffff;
                     return;
                 }
             }
         }
-        if (local_10i > 0) {
-            D_00BF7578 = 16;
-            D_00BF7579 = 16;
-            D_00BF757A = 0;
-            D_00BF757C = local_10i;
+        if (fadeLevel > 0) {
+            stageColourRed = 16;
+            stageColourGreen = 16;
+            stageColourBlue = 0;
+            stageFadeLevel = fadeLevel;
         } else {
-            D_00BF7578 = 255;
-            D_00BF7579 = 255;
-            D_00BF757A = 255;
-            D_00BF757C = -local_10i;
+            stageColourRed = 255;
+            stageColourGreen = 255;
+            stageColourBlue = 255;
+            stageFadeLevel = -fadeLevel;
         }
-        if (!D_00DB2454) {
-            local_8e->f02++;
-        }
-    }
-}
-
-/* @draft 0x004A4E16 ff7 func_004A4E16 */
-void func_004A4E16(s16 arg0, s16 arg1, s16 arg2)
-{
-    S_004A4E16_m4 *local_4i;
-
-    local_4i = (S_004A4E16_m4 *)(func_005BEBC0((int)func_004A4E5A) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
-    local_4i->f08 = arg2;
-}
-
-/* @draft 0x004A4E5A ff7 func_004A4E5A */
-void func_004A4E5A(void)
-{
-    int local_8a;
-    S_004A4E5A_m4 *local_4i;
-
-    local_4i = (S_004A4E5A_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a = (local_4i->f02 << 12) / local_4i->f08;
-    D_00BF762C = local_4i->f04 + ((local_4i->f06 - local_4i->f04) * local_8a >> 12);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= local_4i->f08) {
-            local_4i->f00 = 0xffff;
+        if (!battlePaused) {
+            thisStageLight->frame++;
         }
     }
 }
 
-/* @draft 0x004A4EEB ff7 func_004A4EEB */
-void func_004A4EEB(void)
+/* WHAT IT DOES: Starts a change of the view distance.
+ * HOW: The two distances and the length are kept in the task. A short distance gives a wide
+ *      view.
+ * Entry: the distance at the start, the distance at the end and the frames.
+ * Exit: nothing. */
+/* @implements 0x004A4E16 ff7 StartOdinLanceZoom */
+void StartOdinLanceZoom(s16 startDistance, s16 endDistance, s16 frames)
 {
-    S_00663133_8 *local_1Ck;
-    int local_18f;
-    int unused_14p;
-    S_004A4EEB_m10 *local_10c;
-    S_004A4EEB_mC *local_Ch;
-    S_00663133_8 *local_8g;
-    int local_4i;
+    EffectTask *task;
 
-    local_Ch = (S_004A4EEB_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8g = (S_00663133_8 *)D_00BD7C00;
-    if (!(D_00ADEBC4 & 1)) {
-        D_00ADEBC4 |= 1;
-        D_00AB8F20 = (P_00AB8F20 *)func_00660AC0(0);
+    task = &effectTasks[StartEffectTask((int)RunOdinLanceZoom)];
+    task->x = startDistance;
+    task->y = endDistance;
+    task->z = frames;
+}
+
+/* WHAT IT DOES: Moves the view distance evenly from one value to another.
+ * HOW: Works out the share of the frames that have passed. Both calls of this scene give the
+ *      same value for start and end, so the distance only jumps.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A4E5A ff7 RunOdinLanceZoom */
+void RunOdinLanceZoom(void)
+{
+    int theProgress;
+    EffectTask *task;
+
+    task = &effectTasks[currentEffectTask];
+    theProgress = (task->frame << 12) / task->z;
+    battleViewDistance = task->x + ((task->y - task->x) * theProgress >> 12);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= task->z) {
+            task->state = 0xffff;
+        }
     }
-    D_00BEC990 = (S_0044246C_m50 *)func_00666D07();
-    D_007F9CE4[0].f0C = (int)func_00688905(9, D_00ADEBD0);
-    D_007F9D00 = func_00688905(11, D_00ADEBD0);
-    func_00429328(3, 8, local_8g);
-    local_4i = local_Ch->f02;
-    if (local_4i < 162) {
-        local_1Ck = local_8g;
+}
+
+/* WHAT IT DOES: Draws Odin's lance with its trail: in his hand, thrown up into the sky, on its
+ *      way over the camera and falling on the target.
+ * HOW: For 162 frames it hangs on body part 8 of the summon. Then it leaves the hand: in 18
+ *      frames it flies 30,000 units up and forwards, faster and faster, and grows to three
+ *      times its size. For 35 frames it flies through the layers of the sky, 20,000 units high,
+ *      slower and slower, while it shrinks from 15 times its size to nearly its own. After 45
+ *      frames without a picture it falls on the target in 5 frames, 3000 units each, and stays
+ *      there until 30 more have passed. The lance is made of two models. Two points of it are
+ *      noted every frame, and a red quad from black to dark red is drawn between the present
+ *      and the last pair, but not in the first frame after a jump.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A4EEB ff7 MoveOdinLance */
+void MoveOdinLance(void)
+{
+    PsxTurnMatrix *theLanceMatrix;
+    int share;
+    int unused;
+    PsxShadedQuad *trailQuad;
+    MovingEffectTask *lance;
+    PsxTurnMatrix *partMatrix;
+    int myFrames;
+
+    lance = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    partMatrix = (PsxTurnMatrix *)odinLanceHandMatrix;
+    if (!(odinLanceWorkReady & 1)) {
+        odinLanceWorkReady |= 1;
+        odinLanceWork = (EffectScratchVector *)GetScratchpad(0);
+    }
+    battlePacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    odinLanceLightningRects[0].lanceModel = (int)GetDrawingOfSet(9, odinLanceDrawings);
+    odinLanceSecondModel = GetDrawingOfSet(11, odinLanceDrawings);
+    GetActorBoneMatrix(3, 8, partMatrix);
+    myFrames = lance->frame;
+    if (myFrames < 162) {
+        theLanceMatrix = partMatrix;
     } else {
-        local_4i -= 162;
-        if (local_4i < 18) {
-            if (!local_4i) {
-                func_005D29A0((S_005D29A0_8 *)D_00ADC818, local_8g, (S_00663133_8 *)&D_00ADC840);
-                local_Ch->f04 = D_00ADC852;
-                local_Ch->f06 = D_00ADC856;
-                local_Ch->f08 = D_00ADC85A;
-                D_00AB8F20->f00 = 0x7cb;
-                D_00AB8F20->f02 = 0;
-                D_00AB8F20->f04 = 0;
-                func_00662598((P_009E5084 *)D_00AB8F20, (S_005D2B8F_C *)&D_00ADC840);
-                local_Ch->f0C = 0;
-                local_Ch->f0E = func_00661FBD(0x7cb) * 0x7530 >> 12;
-                local_Ch->f10 = func_00661FF8(0x7cb) * 0x7530 >> 12;
+        myFrames -= 162;
+        if (myFrames < 18) {
+            if (!myFrames) {
+                MakeMatrixRelative((PsxTurnMatrix *)odinLanceViewMatrix, partMatrix, (PsxTurnMatrix *)&odinLanceMatrix);
+                lance->x = odinLanceX;
+                lance->y = odinLanceY;
+                lance->z = odinLanceZ;
+                odinLanceWork->x = 0x7cb;
+                odinLanceWork->y = 0;
+                odinLanceWork->z = 0;
+                PsxRotMatrixYXZ(odinLanceWork, (PsxMatrix *)&odinLanceMatrix);
+                lance->stepX = 0;
+                lance->stepY = PsxCos(0x7cb) * 0x7530 >> 12;
+                lance->stepZ = PsxSin(0x7cb) * 0x7530 >> 12;
             }
-            if (!D_00DB2454) {
-                local_18f = (local_4i << 12) / 18;
-                local_18f = func_004A1E2D(local_18f, -896);
-                D_00ADC852 = local_Ch->f04 + (local_Ch->f0C * local_18f >> 12);
-                D_00ADC856 = local_Ch->f06 + (local_Ch->f0E * local_18f >> 12);
-                D_00ADC85A = local_Ch->f08 + (local_Ch->f10 * local_18f >> 12);
+            if (!battlePaused) {
+                share = (myFrames << 12) / 18;
+                share = EaseOdinLanceMove(share, -896);
+                odinLanceX = lance->x + (lance->stepX * share >> 12);
+                odinLanceY = lance->y + (lance->stepY * share >> 12);
+                odinLanceZ = lance->z + (lance->stepZ * share >> 12);
             }
-            func_00661945((S_005D2B8F_C *)D_00ADC818, (char *)&D_00ADC840, (S_00660E0B_8 *)((int)D_00AB8F20 + 24));
-            local_18f = (local_4i << 12) / 18;
-            local_18f = func_004A1E2D(local_18f, -640);
-            D_00AB8F20->f10 = (local_18f << 13 >> 12) + 0x1000;
-            D_00AB8F20->f0C = D_00AB8F20->f10;
-            D_00AB8F20->f08 = D_00AB8F20->f0C;
-            func_00662E50((S_005D2B8F_C *)((int)D_00AB8F20 + 24), (P_00A97BB4 *)((int)D_00AB8F20 + 8));
-            local_1Ck = (S_00663133_8 *)((int)D_00AB8F20 + 24);
-            D_00ADEC3C = 0;
+            PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, (char *)&odinLanceMatrix, (PsxMatrixNode *)((int)odinLanceWork + 24));
+            share = (myFrames << 12) / 18;
+            share = EaseOdinLanceMove(share, -640);
+            odinLanceWork->scaleZ = (share << 13 >> 12) + 0x1000;
+            odinLanceWork->scaleY = odinLanceWork->scaleZ;
+            odinLanceWork->scaleX = odinLanceWork->scaleY;
+            PsxScaleMatrix((PsxMatrix *)((int)odinLanceWork + 24), (ScaleWork *)((int)odinLanceWork + 8));
+            theLanceMatrix = (PsxTurnMatrix *)((int)odinLanceWork + 24);
+            odinLanceTrailOn = 0;
         } else {
-            local_4i -= 18;
-            if (local_4i < 35) {
-                if (!local_4i) {
-                    D_00AB8F20->f00 = 0x540;
-                    D_00AB8F20->f02 = 0;
-                    D_00AB8F20->f04 = 0;
-                    func_00662598((P_009E5084 *)D_00AB8F20, (S_005D2B8F_C *)&D_00ADC840);
-                    local_Ch->f0C = 0;
-                    local_Ch->f0E = func_00661FBD(0x540) * 0x1b58 >> 12;
-                    local_Ch->f10 = func_00661FF8(0x540) * 0x1b58 >> 12;
-                    local_Ch->f04 = 0;
-                    local_Ch->f06 = -0x4e20 - local_Ch->f0E;
-                    local_Ch->f08 = 0 - local_Ch->f10;
-                    local_Ch->f0C = 0;
-                    local_Ch->f0E = local_Ch->f0E * 35 / 20;
-                    local_Ch->f10 = local_Ch->f10 * 35 / 20;
-                    D_00ADEC3C = 0;
+            myFrames -= 18;
+            if (myFrames < 35) {
+                if (!myFrames) {
+                    odinLanceWork->x = 0x540;
+                    odinLanceWork->y = 0;
+                    odinLanceWork->z = 0;
+                    PsxRotMatrixYXZ(odinLanceWork, (PsxMatrix *)&odinLanceMatrix);
+                    lance->stepX = 0;
+                    lance->stepY = PsxCos(0x540) * 0x1b58 >> 12;
+                    lance->stepZ = PsxSin(0x540) * 0x1b58 >> 12;
+                    lance->x = 0;
+                    lance->y = -0x4e20 - lance->stepY;
+                    lance->z = 0 - lance->stepZ;
+                    lance->stepX = 0;
+                    lance->stepY = lance->stepY * 35 / 20;
+                    lance->stepZ = lance->stepZ * 35 / 20;
+                    odinLanceTrailOn = 0;
                 }
-                if (!D_00DB2454) {
-                    local_18f = (local_4i << 12) / 35;
-                    local_18f = func_004A1E2D(local_18f, 511);
-                    D_00ADC852 = local_Ch->f04 + (local_Ch->f0C * local_18f >> 12);
-                    D_00ADC856 = local_Ch->f06 + (local_Ch->f0E * local_18f >> 12);
-                    D_00ADC85A = local_Ch->f08 + (local_Ch->f10 * local_18f >> 12);
+                if (!battlePaused) {
+                    share = (myFrames << 12) / 35;
+                    share = EaseOdinLanceMove(share, 511);
+                    odinLanceX = lance->x + (lance->stepX * share >> 12);
+                    odinLanceY = lance->y + (lance->stepY * share >> 12);
+                    odinLanceZ = lance->z + (lance->stepZ * share >> 12);
                 }
-                func_00661945((S_005D2B8F_C *)D_00ADC818, (char *)&D_00ADC840, (S_00660E0B_8 *)((int)D_00AB8F20 + 24));
-                local_18f = (local_4i << 12) / 35;
-                local_18f = func_004A1E2D(local_18f, 0x4ff);
-                D_00AB8F20->f10 = (local_18f * -0xee00 >> 12) + 0xf000;
-                D_00AB8F20->f0C = D_00AB8F20->f10;
-                D_00AB8F20->f08 = D_00AB8F20->f0C;
-                func_00662E50((S_005D2B8F_C *)((int)D_00AB8F20 + 24), (P_00A97BB4 *)((int)D_00AB8F20 + 8));
-                D_007F9D26 = 0xa79 - (D_00AB8F20->f0C * 0xa79 >> 12);
-                func_00661945((S_005D2B8F_C *)((int)D_00AB8F20 + 24), D_007F9D10, (S_00660E0B_8 *)((int)D_00AB8F20 + 24));
-                local_1Ck = (S_00663133_8 *)((int)D_00AB8F20 + 24);
+                PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, (char *)&odinLanceMatrix, (PsxMatrixNode *)((int)odinLanceWork + 24));
+                share = (myFrames << 12) / 35;
+                share = EaseOdinLanceMove(share, 0x4ff);
+                odinLanceWork->scaleZ = (share * -0xee00 >> 12) + 0xf000;
+                odinLanceWork->scaleY = odinLanceWork->scaleZ;
+                odinLanceWork->scaleX = odinLanceWork->scaleY;
+                PsxScaleMatrix((PsxMatrix *)((int)odinLanceWork + 24), (ScaleWork *)((int)odinLanceWork + 8));
+                odinLanceGripShift = 0xa79 - (odinLanceWork->scaleY * 0xa79 >> 12);
+                PsxCompMatrix((PsxMatrix *)((int)odinLanceWork + 24), odinLanceGripMatrix, (PsxMatrixNode *)((int)odinLanceWork + 24));
+                theLanceMatrix = (PsxTurnMatrix *)((int)odinLanceWork + 24);
             } else {
-                local_4i -= 35;
-                if (local_4i < 45) {
-                    if (!D_00DB2454) {
-                        local_Ch->f02++;
+                myFrames -= 35;
+                if (myFrames < 45) {
+                    if (!battlePaused) {
+                        lance->frame++;
                     }
                     return;
                 }
-                local_4i -= 45;
-                if (local_4i < 35) {
-                    if (!local_4i) {
-                        D_00ADC852 = 0;
-                        D_00ADC856 = -0x4524;
-                        D_00ADC85A = 0xd48;
-                        D_00AB8F20->f00 = 0;
-                        D_00AB8F20->f02 = 0;
-                        D_00AB8F20->f04 = 0;
-                        func_00662598((P_009E5084 *)D_00AB8F20, (S_005D2B8F_C *)&D_00ADC840);
-                        D_00ADEC3C = 0;
+                myFrames -= 45;
+                if (myFrames < 35) {
+                    if (!myFrames) {
+                        odinLanceX = 0;
+                        odinLanceY = -0x4524;
+                        odinLanceZ = 0xd48;
+                        odinLanceWork->x = 0;
+                        odinLanceWork->y = 0;
+                        odinLanceWork->z = 0;
+                        PsxRotMatrixYXZ(odinLanceWork, (PsxMatrix *)&odinLanceMatrix);
+                        odinLanceTrailOn = 0;
                     }
-                    if (local_4i < 5 && !D_00DB2454) {
-                        D_00ADC856 += 0xbb8;
+                    if (myFrames < 5 && !battlePaused) {
+                        odinLanceY += 0xbb8;
                     }
-                    func_00661945((S_005D2B8F_C *)D_00ADC818, (char *)&D_00ADC840, (S_00660E0B_8 *)((int)D_00AB8F20 + 24));
-                    local_1Ck = (S_00663133_8 *)((int)D_00AB8F20 + 24);
+                    PsxCompMatrix((PsxMatrix *)odinLanceViewMatrix, (char *)&odinLanceMatrix, (PsxMatrixNode *)((int)odinLanceWork + 24));
+                    theLanceMatrix = (PsxTurnMatrix *)((int)odinLanceWork + 24);
                 } else {
-                    local_Ch->f00 = 0xffff;
+                    lance->state = 0xffff;
                     return;
                 }
             }
         }
     }
-    func_00663133(local_1Ck);
-    func_006631C7((S_00660E0B_8 *)local_1Ck);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007F9CE4[0].f0C, D_00BD27D8 + 112, 12, D_00BEC990);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007F9D00, D_00BD27D8 + 48, 12, D_00BEC990);
-    func_005D29A0((S_005D29A0_8 *)D_00ADC818, local_1Ck, (S_00663133_8 *)((int)D_00AB8F20 + 24));
-    func_00663133((S_00663133_8 *)((int)D_00AB8F20 + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00AB8F20 + 24));
-    func_00666D40();
-    func_0066298C((P_009E5084 *)D_007F9D30, (P_00A21A58 *)((int)D_00AB8F20 + 8), (int *)((int)D_00AB8F20 + 64));
-    D_00ADCF50[D_00ADEC38].f00 = D_00AB8F20->f08;
-    D_00ADCF50[D_00ADEC38].f02 = D_00AB8F20->f0C;
-    D_00ADCF50[D_00ADEC38].f04 = D_00AB8F20->f10;
-    func_0066298C((P_009E5084 *)D_007F9D38, (P_00A21A58 *)((int)D_00AB8F20 + 8), (int *)((int)D_00AB8F20 + 64));
-    D_00ADCF50[D_00ADEC38].f08 = D_00AB8F20->f08;
-    D_00ADCF50[D_00ADEC38].f0A = D_00AB8F20->f0C;
-    D_00ADCF50[D_00ADEC38].f0C = D_00AB8F20->f10;
-    D_00ADEC38 ^= 1;
-    if (D_00ADEC3C) {
-        func_00663133((S_00663133_8 *)D_00ADC818);
-        func_006631C7((S_00660E0B_8 *)D_00ADC818);
-        func_00666D40();
-        local_10c = (S_004A4EEB_m10 *)func_00666D07();
-        D_00AB8F20->f38 = func_0066767F((P_00A2AB88 *)(D_00ADEC38 * 16 + (int)&D_00ADCF50[0].f00), (S_006672BF_C *)(D_00ADEC38 * 16 + (int)&D_00ADCF50[0].f08), (S_006672BF_10 *)((D_00ADEC38 ^ 1) * 16 + (int)&D_00ADCF50[0].f00), (S_006672BF_14 *)((D_00ADEC38 ^ 1) * 16 + (int)&D_00ADCF50[0].f08), (int)D_00AB8F20 + 60, (int *)((int)D_00AB8F20 + 64));
-        if (!(D_00AB8F20->f40 & 0x60000)) {
-            local_10c->f00 = 0x8000000;
-            local_10c->f0C = 0x3a000000;
-            local_10c->f04 = 0x3a000000;
-            local_10c->f1C = 0x3a400080;
-            local_10c->f14 = 0x3a400080;
-            func_00669EEE((S_00669EEE_m64 *)local_10c);
+    PsxSetRotMatrix(theLanceMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)theLanceMatrix);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinLanceLightningRects[0].lanceModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinLanceSecondModel, battleOrderingTable + 48, 12, battlePacketPointer);
+    MakeMatrixRelative((PsxTurnMatrix *)odinLanceViewMatrix, theLanceMatrix, (PsxTurnMatrix *)((int)odinLanceWork + 24));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)odinLanceWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)odinLanceWork + 24));
+    UpdateGteMatrices();
+    PsxRotTrans((EffectScratchVector *)odinLanceTrailPointA, (EffectScratchWork *)((int)odinLanceWork + 8), (int *)((int)odinLanceWork + 64));
+    odinLanceTrailEdges[odinLanceTrailSide].point0X = odinLanceWork->scaleX;
+    odinLanceTrailEdges[odinLanceTrailSide].point0Y = odinLanceWork->scaleY;
+    odinLanceTrailEdges[odinLanceTrailSide].point0Z = odinLanceWork->scaleZ;
+    PsxRotTrans((EffectScratchVector *)odinLanceTrailPointB, (EffectScratchWork *)((int)odinLanceWork + 8), (int *)((int)odinLanceWork + 64));
+    odinLanceTrailEdges[odinLanceTrailSide].point1X = odinLanceWork->scaleX;
+    odinLanceTrailEdges[odinLanceTrailSide].point1Y = odinLanceWork->scaleY;
+    odinLanceTrailEdges[odinLanceTrailSide].point1Z = odinLanceWork->scaleZ;
+    odinLanceTrailSide ^= 1;
+    if (odinLanceTrailOn) {
+        PsxSetRotMatrix((PsxTurnMatrix *)odinLanceViewMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)odinLanceViewMatrix);
+        UpdateGteMatrices();
+        trailQuad = GetPrimitiveBuffer();
+        odinLanceWork->lastValueA = (int)PsxRotAverage4((QuadCorners *)(odinLanceTrailSide * 16 + (int)&odinLanceTrailEdges[0].point0X), (SmokeEffectTask *)(odinLanceTrailSide * 16 + (int)&odinLanceTrailEdges[0].point1X), &odinLanceTrailEdges[odinLanceTrailSide ^ 1], (SmokeEffectTask *)((odinLanceTrailSide ^ 1) * 16 + (int)&odinLanceTrailEdges[0].point1X), (int)odinLanceWork + 60, (int *)((int)odinLanceWork + 64));
+        if (!(odinLanceWork->lastValueC & 0x60000)) {
+            trailQuad->tag = 0x8000000;
+            trailQuad->colour1 = 0x3a000000;
+            trailQuad->colour0 = 0x3a000000;
+            trailQuad->colour3 = 0x3a400080;
+            trailQuad->colour2 = 0x3a400080;
+            DrawPsxPrimitive((PsxPacket *)trailQuad);
         }
     }
-    D_00ADEC3C = 1;
-    if (!D_00DB2454) {
-        local_Ch->f02++;
+    odinLanceTrailOn = 1;
+    if (!battlePaused) {
+        lance->frame++;
     }
 }
 
-/* @draft 0x004A57BD ff7 func_004A57BD */
-void func_004A57BD(void)
+/* WHAT IT DOES: Shows Odin and his horse, moves them forwards and takes them away again.
+ * HOW: The first frame asks the battle for the summon at a point 1000 high and 3000 before the
+ *      middle of the scene. For 30 frames he comes out of nothing, sinks 33 and goes on 100
+ *      units per frame. 150 frames later his animation is held for 35 frames, the time in which
+ *      the lance is in the sky, and 24 frames after that he is taken away. The place is turned
+ *      with the scene each frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A57BD ff7 MoveOdinLanceRider */
+void MoveOdinLanceRider(void)
 {
-    S_004A57BD_m10 *local_10i;
-    S_004FAA1C_m14 *local_Cd;
-    S_004A57BD_m8 *local_8e;
-    int local_4i;
+    ShownActor *rider;
+    ImpactRecord *report;
+    EffectTask *theRiderTask;
+    int frames;
 
-    local_8e = (S_004A57BD_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i = (S_004A57BD_m10 *)D_00BD78EC;
-    if (!(D_00ADC874 & 1)) {
-        D_00ADC874 |= 1;
-        D_00ADC870 = (P_00BADF18 *)func_00660AC0(0);
+    theRiderTask = &effectTasks[currentEffectTask];
+    rider = (ShownActor *)summonActor;
+    if (!(odinLanceRiderWorkReady & 1)) {
+        odinLanceRiderWorkReady |= 1;
+        odinLanceRiderWork = (PointWork *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i = local_8e->f02;
-        if (!local_4i) {
-            D_007F9D42 = 0xfc18;
-            D_007F9D44 = 0xf448;
-            local_Cd = func_005BFA10(1);
-            func_006617FF((S_005D2B8F_C *)D_00ADEBE0, (P_009E5084 *)D_007F9D40, D_00ADC870);
-            local_Cd->f04 = D_00ADEBF2 + D_00ADC870->f00;
-            local_Cd->f06 = D_00ADEBF6 + D_00ADC870->f02;
-            local_Cd->f08 = D_00ADEBFA + D_00ADC870->f04;
-            local_Cd->f10 = D_00ADEBDA + 0x800;
-            local_10i->f2A = 0;
-            local_10i->f29 = 0;
-            local_10i->f28 = 0;
+        frames = theRiderTask->frame;
+        if (!frames) {
+            odinLanceRiderY = 0xfc18;
+            odinLanceRiderZ = 0xf448;
+            report = NewEffectMessage(1);
+            PsxApplyMatrixSV((PsxMatrix *)odinLanceSceneMatrix, (EffectScratchVector *)odinLanceRiderPlace, odinLanceRiderWork);
+            report->x = odinLanceSceneX + odinLanceRiderWork->x;
+            report->y = odinLanceSceneY + odinLanceRiderWork->y;
+            report->z = odinLanceSceneZ + odinLanceRiderWork->z;
+            report->angle = odinLanceSceneTurnY + 0x800;
+            rider->blue = 0;
+            rider->green = 0;
+            rider->red = 0;
         }
-        if (local_4i < 30) {
-            if (local_4i < 30) {
-                local_10i->f14 = ((local_4i + 1 << 12) / 30 * -0x1000 >> 12) + 0x1000;
+        if (frames < 30) {
+            if (frames < 30) {
+                rider->transparency = ((frames + 1 << 12) / 30 * -0x1000 >> 12) + 0x1000;
             }
-            D_007F9D42 += 33;
-            D_007F9D44 += 100;
+            odinLanceRiderY += 33;
+            odinLanceRiderZ += 100;
         } else {
-            local_4i -= 30;
-            if (local_4i < 150) {
+            frames -= 30;
+            if (frames < 150) {
             } else {
-                local_4i -= 150;
-                if (local_4i < 35) {
-                    if (!local_4i) {
-                        local_10i->f25 |= 2;
+                frames -= 150;
+                if (frames < 35) {
+                    if (!frames) {
+                        rider->displayFlags |= 2;
                     }
                 } else {
-                    local_4i -= 35;
-                    if (local_4i < 40) {
-                        if (!local_4i) {
-                            local_10i->f25 &= 0xfd;
+                    frames -= 35;
+                    if (frames < 40) {
+                        if (!frames) {
+                            rider->displayFlags &= 0xfd;
                         }
-                        if (local_4i == 24) {
-                            func_005BFA10(2);
-                            local_8e->f00 = 0xffff;
+                        if (frames == 24) {
+                            NewEffectMessage(2);
+                            theRiderTask->state = 0xffff;
                         }
                     }
                 }
             }
         }
-        func_006617FF((S_005D2B8F_C *)D_00ADEBE0, (P_009E5084 *)D_007F9D40, D_00ADC870);
-        local_10i->f166 = D_00ADEBF2 + D_00ADC870->f00;
-        local_10i->f168 = D_00ADEBF6 + D_00ADC870->f02;
-        local_10i->f16A = D_00ADEBFA + D_00ADC870->f04;
-        local_8e->f02++;
+        PsxApplyMatrixSV((PsxMatrix *)odinLanceSceneMatrix, (EffectScratchVector *)odinLanceRiderPlace, odinLanceRiderWork);
+        rider->x = odinLanceSceneX + odinLanceRiderWork->x;
+        rider->y = odinLanceSceneY + odinLanceRiderWork->y;
+        rider->z = odinLanceSceneZ + odinLanceRiderWork->z;
+        theRiderTask->frame++;
     }
 }

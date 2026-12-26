@@ -1,236 +1,306 @@
 #include "game.h"
 
-/* @draft 0x005F45A0 ff7 func_005F45A0 */
-void func_005F45A0(int arg0, int arg1)
+/* WHAT IT DOES: Takes the driver kind and the size of the screen and works out where the fort
+ *      battle is drawn.
+ * HOW: Size 2 is the double size: everything is doubled and the view is 640 by 440 with a black
+ *      strip of 20 lines above. Size 0 is 320 by 220 with a strip of 10 lines. Any other size
+ *      puts that small picture in the middle of a 640 by 480 screen.
+ * Entry: the driver kind (0 when the picture is drawn through a surface) and the size of the
+ *        screen.
+ * Exit: nothing; the view, the scale and the origin are set. */
+/* @implements 0x005F45A0 ff7 SetCondorScreen */
+void SetCondorScreen(int driverKind, int screenMode)
 {
-    D_00C51FE0 = arg0;
-    D_00C51FE4 = arg1;
-    if (arg1 == 2) {
-        func_005F4689(0, 20, 640, 440);
-        D_00C51FF8 = 2;
-        D_00C52008 = 220.0f;
-        D_00C51FFC = 0;
-        D_00C52000 = 0;
-        D_00C52004 = 20;
+    condorDriverKind = driverKind;
+    condorScreenMode = screenMode;
+    if (screenMode == 2) {
+        SetCondorView(0, 20, 640, 440);
+        condorScale = 2;
+        condorViewSize = 220.0f;
+        condorOriginX = 0;
+        condorOriginY = 0;
+        condorTopMargin = 20;
     } else {
-        D_00C51FF8 = 1;
-        D_00C52008 = 220.0f;
-        D_00C52004 = 10;
-        if (!arg1) {
-            func_005F4689(0, 10, 320, 220);
-            D_00C51FFC = 0;
-            D_00C52000 = 0;
+        condorScale = 1;
+        condorViewSize = 220.0f;
+        condorTopMargin = 10;
+        if (!screenMode) {
+            SetCondorView(0, 10, 320, 220);
+            condorOriginX = 0;
+            condorOriginY = 0;
         } else {
-            func_005F4689(160, 130, 320, 220);
-            D_00C51FFC = 160;
-            D_00C52000 = 120;
+            SetCondorView(160, 130, 320, 220);
+            condorOriginX = 160;
+            condorOriginY = 120;
         }
     }
 }
 
-/* @draft 0x005F4689 ff7 func_005F4689 */
-void func_005F4689(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Sets the drawing area of the fort battle.
+ * HOW: Stores the left and upper edge, the width and the height.
+ * Entry: left edge, upper edge, width and height in points of the screen.
+ * Exit: nothing; the four globals of the view are set. */
+/* @implements 0x005F4689 ff7 SetCondorView */
+void SetCondorView(int left, int top, int width, int height)
 {
-    D_00C51FE8 = arg0;
-    D_00C51FF0 = arg2;
-    D_00C51FEC = arg1;
-    D_00C51FF4 = arg3;
+    condorViewLeft = left;
+    condorViewWidth = width;
+    condorViewTop = top;
+    condorViewHeight = height;
 }
 
-/* @draft 0x005F46B0 ff7 func_005F46B0 */
-void func_005F46B0(S_005F46B0_8 *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Frees a record of the fort battle that holds a model.
+ * HOW: Frees the model first and then the record. Does nothing without a record. Nothing calls
+ *      it.
+ * Entry: the record and the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005F46B0 ff7 FreeCondorModelHolder */
+void FreeCondorModelHolder(CondorModelHolder *holder, GraphicsState *graphics)
 {
-    if (arg0) {
-        func_00673D8D(arg0->f0C, arg1);
-        func_0065F610((int)arg0, "C:\\FF7\\condor\\cd_app.cpp", 119);
+    if (holder) {
+        FreeModel(holder->model, graphics);
+        FreeMemory((int)holder, "C:\\FF7\\condor\\cd_app.cpp", 119);
     }
 }
 
-/* @draft 0x005F46E1 ff7 func_005F46E1 */
-S_00428FFC_mC *func_005F46E1(void)
+/* WHAT IT DOES: Makes a cleared record of 16 bytes and writes three numbers to its start.
+ * HOW: The numbers have the bits of the whole numbers 1, 1 and 4, seen here as very small
+ *      floats. Nothing calls it.
+ * Entry: nothing.
+ * Exit: the record, or 0 when there is no memory. */
+/* @implements 0x005F46E1 ff7 CreateCondorVector */
+FloatVector *CreateCondorVector(void)
 {
-    S_00428FFC_mC *local_4i;
+    FloatVector *vector;
 
-    local_4i = func_0065FA29(1, 16, "C:\\FF7\\condor\\cd_app.cpp", 127);
-    if (local_4i) {
-        local_4i->f00 = 1e-45f;
-        local_4i->f04 = 1e-45f;
-        local_4i->f08 = 6e-45f;
+    vector = (FloatVector *)AllocateClearedMemory(1, 16, "C:\\FF7\\condor\\cd_app.cpp", 127);
+    if (vector) {
+        *(int *)&vector->x = 1;
+        *(int *)&vector->y = 1;
+        *(int *)&vector->z = 4;
     }
-    return local_4i;
+    return vector;
 }
 
-/* @draft 0x005F4725 ff7 func_005F4725 */
-void func_005F4725(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sets up the fort battle when the game goes into it.
+ * HOW: Works out the clock ticks of one frame at 60 frames a second, sets the depths and the
+ *      size of the view, takes over the surfaces of the screen and loads the sounds. Then it
+ *      loads the models of the units and starts the battle. The files come from an archive, as
+ *      the flag for it is always switched on here.
+ * Entry: the graphics record of the program.
+ * Exit: nothing. */
+/* @implements 0x005F4725 ff7 EnterCondor */
+void EnterCondor(GraphicsState *graphics)
 {
-    int local_100m;
-    S_00673C7E_8 *local_FCn;
-    int local_F8j;
-    int local_F4e[32];
-    int local_74l[29];
+    int skeletonFlags;
+    GraphicsLoadOptions *loadOptions;
+    int done;
+    int ownCurrentFolder[32];
+    int optionStore[29];
 
-    local_F8j = 0;
-    local_FCn = (S_00673C7E_8 *)(int)local_74l;
-    D_00CB0490 = arg0->f30 / 60.0;
-    D_008F7A48 = 1;
-    D_008F7A40 = 1;
+    done = 0;
+    loadOptions = (GraphicsLoadOptions *)optionStore;
+    condorTicksPerFrame = graphics->clockFrequency / 60.0;
+    condorKeepsTime = 1;
+    condorUsesArchive = 1;
     if (1) {
-        arg0->f9A0 = 0x42c80000;
-        arg0->f9A4 = 32000.0f;
-        arg0->f984 = 1;
-        ((int (*)(double))func_0066146A)(D_00C52008);
-        func_00682A60((int *)(int)&local_100m);
-        local_100m = 0x4051;
-        func_00682A6E((int *)(int)&local_100m);
-        local_F8j = 1;
-        D_00C52010 = 0;
-        func_00673C71(0x100000);
-        func_00660965(0, arg0);
-        func_005FA5D0(arg0);
-        GetCurrentDirectoryA(256, (int)local_F4e);
-        func_005FB270();
-        func_005FB4DF();
-        func_0073DDA3(127);
-        func_005FB042();
-        func_005FA665(arg0);
-        func_0066014A(D_00C51FE8, D_00C51FEC, D_00C51FF0, D_00C51FF4, arg0);
-        func_00673C7E(local_FCn);
-        local_FCn->f00 |= 0x2000000;
-        func_00673D79(4, local_FCn);
-        func_005FA1F0(local_FCn, arg0);
-        func_00673D06(4, local_FCn);
-        func_005F76C6(arg0, local_FCn);
+        graphics->nearPlane = 0x42c80000;
+        graphics->farPlane = 32000.0f;
+        graphics->useDirect3d2 = 1;
+        ((int (*)(double))PsxSetViewSize)(condorViewSize);
+        GetDefaultSkeletonFlags(&skeletonFlags);
+        skeletonFlags = 0x4051;
+        SetSkeletonFlags(&skeletonFlags);
+        done = 1;
+        condorHasEnded = 0;
+        SetDefaultLoadFlags(0x100000);
+        StartDrawPass(0, graphics);
+        TakeCondorSurfaces(graphics);
+        GetCurrentDirectoryA(256, (int)ownCurrentFolder);
+        InitFortSound();
+        LoadFortSounds();
+        SetAllChannelVolumes(127);
+        InitFortMouse();
+        ReadCondorPixelFormat(graphics);
+        SetViewport(condorViewLeft, condorViewTop, condorViewWidth, condorViewHeight, graphics);
+        InitLoadOptions(loadOptions);
+        loadOptions->flags |= 0x2000000;
+        SetLoadBlendMode(4, loadOptions);
+        LoadFortModels(loadOptions, graphics);
+        InitBlendLoadOptions(4, loadOptions);
+        SetupFortBattle(graphics, loadOptions);
     }
 }
 
-/* @draft 0x005F48E1 ff7 func_005F48E1 */
-void func_005F48E1(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Asks for the main mode so that the game goes back to the field after the fort
+ *      battle.
+ * HOW: Notes module 9 as the one that ran last and field as the game mode. Then it fills a
+ *      record with the five routines of the main mode and hands it over.
+ * Entry: the graphics record of the program.
+ * Exit: nothing. */
+/* @implements 0x005F48E1 ff7 ReturnFromCondor */
+void ReturnFromCondor(GraphicsState *graphics)
 {
-    int local_1Ck[2];
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int modeRoutines[2];
+    int enterRoutine;
+    int leaveRoutine;
+    int theFrameRoutine;
+    int mouseRoutine;
+    int keyRoutineHere;
 
-    D_00CB2434 = 9;
-    D_00CB108C = 1;
-    local_Cg = (int)func_00409026;
-    local_8g = (int)func_00409D31;
-    local_4i = (int)func_00409D79;
-    local_14g = (int)func_00408EE6;
-    local_10e = (int)func_00409007;
-    func_006667B2((int)local_1Ck, arg0);
+    previousModule = 9;
+    currentGameMode = 1;
+    theFrameRoutine = (int)RunMainMode;
+    mouseRoutine = (int)OnMainMouseMove;
+    keyRoutineHere = (int)OnMainKey;
+    enterRoutine = (int)EnterMainMode;
+    leaveRoutine = (int)LeaveMainMode;
+    RequestGameMode((int)modeRoutines, graphics);
 }
 
-/* @draft 0x005F4930 ff7 func_005F4930 */
-void func_005F4930(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Saves the result of the fort battle and frees all it used.
+ * HOW: Writes the result to the saved game, then frees the pictures and files, the help
+ *      picture, the sounds and the models, and forgets the surfaces.
+ * Entry: the graphics record of the program.
+ * Exit: nothing. */
+/* @implements 0x005F4930 ff7 LeaveCondor */
+void LeaveCondor(GraphicsState *graphics)
 {
-    func_005F7788();
-    func_005F3E24();
-    func_005F5BB0();
-    func_005FB526();
-    func_005FA43F(arg0);
-    D_00CB0948 = 0;
-    D_00CB094C = 0;
-    D_00C52010 = 1;
+    SaveFortResult();
+    FreeFortPictures();
+    FreeFortHelpPicture();
+    UnloadFortSounds();
+    FreeFortModels(graphics);
+    condorDirectDraw = 0;
+    condorFrontSurface = 0;
+    condorHasEnded = 1;
 }
 
-/* @draft 0x005F4973 ff7 func_005F4973 */
-void func_005F4973(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Writes a line of text in yellow on blue with the text routines of Windows.
+ * HOW: Sets the two colours and draws the whole text. Nothing calls it.
+ * Entry: the place, the text and the device context.
+ * Exit: nothing. */
+/* @implements 0x005F4973 ff7 DrawCondorText */
+void DrawCondorText(int textX, int textY, int message, int deviceContext)
 {
-    SetBkColor(arg3, 0xff0000);
-    SetTextColor(arg3, 0xffff);
-    TextOutA(arg3, arg0, arg1, arg2, lstrlenA(arg2));
+    SetBkColor(deviceContext, 0xff0000);
+    SetTextColor(deviceContext, 0xffff);
+    TextOutA(deviceContext, textX, textY, message, lstrlenA(message));
 }
 
-/* @draft 0x005F49B7 ff7 func_005F49B7 */
-void func_005F49B7(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Runs one frame of the fort battle, or goes back when it has ended.
+ * HOW: Notes the time at which the frame starts, clears the picture, reads the buttons and
+ *      moves the battle on. When the request has the number 4 (lost) or 5 (won) the game goes
+ *      back to the field, else the frame is drawn.
+ * Entry: the graphics record of the program.
+ * Exit: nothing. */
+/* @implements 0x005F49B7 ff7 RunCondor */
+void RunCondor(GraphicsState *graphics)
 {
-    int local_8a;
-    int local_4i;
+    int theRequest;
+    int isRunning;
 
-    func_0065FE40((int)D_00CB04E0);
-    local_4i = 1;
-    func_0066011A(0, 1, 1, arg0);
-    local_8a = func_005FD8C8((S_00663133_8 *)&D_00C53C60[0].f00, (int)D_00C52130);
-    func_005F7803(local_8a);
-    if (D_00CADEBC >= 4) {
-        func_005F48E1(arg0);
+    ReadClockCounter((int)condorFrameStart);
+    isRunning = 1;
+    ClearScreenParts(0, 1, 1, graphics);
+    theRequest = ControlFortBattle((PsxTurnMatrix *)&fortMapMatrix[0].turn, (int)fortCameraMatrix);
+    RunFortRequest(theRequest);
+    if (fortRequest >= 4) {
+        ReturnFromCondor(graphics);
     } else {
-        func_005F4FB2(arg0);
+        DrawCondorFrame(graphics);
     }
 }
 
-/* @draft 0x005F4A2C ff7 func_005F4A2C */
-void func_005F4A2C(void)
+/* WHAT IT DOES: Takes the mouse movement of the fort battle and does nothing with it.
+ * HOW: The body is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005F4A2C ff7 OnCondorMouseMove */
+void OnCondorMouseMove(void)
 {
 }
 
-/* @draft 0x005F4A31 ff7 func_005F4A31 */
-void func_005F4A31(int arg0, int arg1)
+/* WHAT IT DOES: Takes the key messages of the fort battle: F11 switches a test flag, F12
+ *      switches control by mouse.
+ * HOW: Looks only at messages of the kind 256, a key that goes down. Switching the mouse on
+ *      starts its place and speed anew. Nothing reads the test flag.
+ * Entry: the kind of the message and the code of the key.
+ * Exit: nothing. */
+/* @implements 0x005F4A31 ff7 OnCondorKey */
+void OnCondorKey(int messageKind, int keyCode)
 {
-    int local_4i;
+    int pressedKey;
 
-    switch (arg0) {
+    switch (messageKind) {
     case 256:
-        local_4i = arg1;
-        switch (local_4i) {
+        pressedKey = keyCode;
+        switch (pressedKey) {
         case 16:
             break;
         case 122:
-            if (D_008F7A44) {
-                D_008F7A44 = 0;
+            if (condorTestFlag) {
+                condorTestFlag = 0;
             } else {
-                D_008F7A44 = 1;
+                condorTestFlag = 1;
             }
             break;
         case 123:
-            if (D_00CB0958) {
-                D_00CB0958 = 0;
+            if (fortMouseOn) {
+                fortMouseOn = 0;
             } else {
-                D_00CB0958 = 1;
-                func_005FB0AB();
+                fortMouseOn = 1;
+                RestartFortMouse();
             }
         }
     }
 }
 
-/* @draft 0x005F4AB3 ff7 func_005F4AB3 */
-void func_005F4AB3(int arg0, int arg1)
+/* WHAT IT DOES: Makes the graphics record for a fort battle that runs as a program of its own.
+ * HOW: Asks for the full screen with 16 bits and the hardware, sets the depths, the size of the
+ *      view and the flags for skeletons, then reads the display settings from APP.CFG. The game
+ *      itself does not come here.
+ * Entry: two values that are not used.
+ * Exit: nothing; the record is the one the program uses. */
+/* @implements 0x005F4AB3 ff7 CreateCondorGraphics */
+void CreateCondorGraphics(int unusedFirst, int unusedSecond)
 {
-    S_00428FFC_mC *local_Cb;
-    int local_8;
-    S_0040AA70_m8 *local_4i;
+    void *oneConfigName;
+    int skeletonFlags;
+    GraphicsState *graphics;
 
-    func_0065FD91(0);
-    local_4i = func_00676571();
-    if (local_4i) {
-        local_4i->f95C = 16;
-        local_4i->f964 = 1;
-        local_4i->f968 = 1;
-        local_4i->f96C = 0;
-        local_4i->f988 = 1;
-        if (local_4i->f988) {
-            local_4i->f994 = 1;
+    SetMemoryTracking(0);
+    graphics = NewDefaultGraphicsState();
+    if (graphics) {
+        graphics->screenBits = 16;
+        graphics->fullScreen = 1;
+        graphics->usePrimaryDevice = 1;
+        graphics->useSystemMemory = 0;
+        graphics->useSoftware3d = 1;
+        if (graphics->useSoftware3d) {
+            graphics->useRgbColourModel = 1;
         }
-        local_4i->f948 = 0;
-        local_4i->f974 = 1;
-        local_4i->f9A0 = 0x42c80000;
-        local_4i->f9A4 = 32000.0f;
-        local_4i->f984 = 1;
-        ((int (*)(double))func_0066146A)(D_00C52008);
-        func_00682A60((int *)(int)&local_8);
-        local_8 = 0x4051;
-        func_00682A6E((int *)(int)&local_8);
-        local_Cb = (S_00428FFC_mC *)"APP.CFG";
-        func_00699D60(local_Cb, local_4i);
-        func_00675C7E(local_4i);
+        graphics->logCaps = 0;
+        graphics->showCursor = 1;
+        graphics->nearPlane = 0x42c80000;
+        graphics->farPlane = 32000.0f;
+        graphics->useDirect3d2 = 1;
+        ((int (*)(double))PsxSetViewSize)(condorViewSize);
+        GetDefaultSkeletonFlags(&skeletonFlags);
+        skeletonFlags = 0x4051;
+        SetSkeletonFlags(&skeletonFlags);
+        oneConfigName = (void *)"APP.CFG";
+        LoadDisplayConfigFile(oneConfigName, graphics);
+        SetGraphicsState(graphics);
     }
 }
 
-/* @draft 0x005F4BCA ff7 func_005F4BCA */
-void func_005F4BCA(int arg0)
+/* WHAT IT DOES: Is called with each finished frame of the fort battle and does nothing.
+ * HOW: The body is empty, only its room for locals is left.
+ * Entry: the graphics record of the program.
+ * Exit: nothing. */
+/* @implements 0x005F4BCA ff7 DoNothingWithCondorFrame */
+void DoNothingWithCondorFrame(int graphics)
 {
-    int unused_D4n[53];
+    int unused[53];
 }

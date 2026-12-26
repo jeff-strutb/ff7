@@ -1,707 +1,773 @@
+/* @flags /Od /Ob1 */
 #include "game.h"
 
-/* @flags /Od /Ob1 */
-
-/* @draft 0x00501360 ff7 func_00501360 */
-void func_00501360(void)
+/* WHAT IT DOES: Loads the drawings and the sounds of Alexander's summon.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      Asks for the 15 drawings of the folder SUMMON/ALEXAND with keep kind 0: the flash, the
+ *      blast dome, the smoke and the twelve pictures of the explosion.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; alexanderDrawings remembers the set. */
+/* @implements 0x00501360 ff7 LoadAlexanderDrawings */
+void LoadAlexanderDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *drawingFilesRef;
 
-    if (D_0099F688 && !D_00B40F24) {
-        local_E4o = 15;
-        local_4i = (S_00428FFC_mC *)D_0088D8F0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SUMMON/ALEXAND", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B40F24, local_18e);
-        func_0073F54D(D_00871750);
+    if (battleResources && !alexanderDrawings) {
+        fileCount = 15;
+        drawingFilesRef = alexanderDrawingFiles;
+        drawResources = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("SUMMON/ALEXAND", folderPath);
+        LoadDrawingSet((void *)fileCount, drawingFilesRef, options, (int *)&alexanderDrawings, (void *)drawResources);
+        LoadSoundSets(alexanderSounds);
     }
 }
 
-/* @draft 0x00501401 ff7 func_00501401 */
+/* WHAT IT DOES: Starts the summon of Alexander, Judgment.
+ * HOW: Copies the flat ground into the ground that will be bent, because the last cast left it
+ *      broken. Sets the turn and the place of the scene to 0, loads the drawings when needed
+ *      and starts the scene.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x00501401 ff7 StartAlexanderSummon */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00501401(int arg0, int arg1)
+int StartAlexanderSummon(int targetMask, int actor)
 {
-    int unused_8l[2];
+    int unused[2];
 
-    memcpy(D_00871768, D_00876B00, 0x5394);
-    D_00B3F26A = 0;
-    D_00B3F266 = D_00B3F26A;
-    D_00B3F262 = D_00B3F266;
-    D_00B40F2C = 0;
-    D_00B40F2A = D_00B40F2C;
-    D_00B40F28 = D_00B40F2A;
-    D_00B3F240 = 0;
-    func_00501360();
-    func_00501484(arg0, arg1);
+    memcpy(alexanderGround, (const void *)alexanderFlatGround, 0x5394);
+    alexanderSceneZ = 0;
+    alexanderSceneY = alexanderSceneZ;
+    alexanderSceneX = alexanderSceneY;
+    alexanderSceneTurnZ = 0;
+    alexanderSceneTurnY = alexanderSceneTurnZ;
+    alexanderSceneTurnX = alexanderSceneTurnY;
+    alexanderStartValue = 0;
+    LoadAlexanderDrawings();
+    StartAlexanderScene(targetMask, actor);
     return 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00501484 ff7 func_00501484 */
-void func_00501484(int arg0, int arg1)
+/* WHAT IT DOES: Puts Alexander's scene in place and starts its tasks.
+ * HOW: The scene stands 5000 before the middle of the targets, on the side of the acting actor,
+ *      and is turned round when the targets have the smaller z. One of two camera scripts is
+ *      taken at random. Bit 8 of the stage's hide flags is set until the end.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00501484 ff7 StartAlexanderScene */
+void StartAlexanderScene(int targetMask, int actor)
 {
-    int local_8a;
-    s16 local_4i;
+    int targetsCentre;
+    s16 centreZ;
 
-    func_005BFE39(D_00B3F228 = arg0, (S_005BFE39_C *)(int)&local_8a);
-    if (local_4i < D_00BD2828[arg1].f16A) {
-        D_00B40F2A = 0x800;
-        D_00B3F26A = local_4i + 0x1388;
+    GetTargetsCentre(alexanderTargetMask = targetMask, (PointWork *)&targetsCentre);
+    if (centreZ < battleActorStates[actor].z) {
+        alexanderSceneTurnY = 0x800;
+        alexanderSceneZ = centreZ + 0x1388;
     } else {
-        D_00B3F26A = local_4i - 0x1388;
+        alexanderSceneZ = centreZ - 0x1388;
     }
-    func_00662598((P_009E5084 *)&D_00B40F28, (S_005D2B8F_C *)&D_00B3F250);
-    func_005024F0();
-    func_005BEBC0((int)func_00502523);
+    PsxRotMatrixYXZ((EffectScratchVector *)&alexanderSceneTurnX, (PsxMatrix *)&alexanderSceneMatrix);
+    ClearAlexanderParticles();
+    StartEffectTask((int)RunAlexanderParticles);
     if (rand() & 0x100) {
-        func_00501567((int)D_0088DA30, (int)&D_00B3F250, arg1);
+        StartAlexanderCamera((int)alexanderCameraScriptA, (int)&alexanderSceneMatrix, actor);
     } else {
-        func_00501567((int)D_0088DB50, (int)&D_00B3F250, arg1);
+        StartAlexanderCamera((int)alexanderCameraScriptB, (int)&alexanderSceneMatrix, actor);
     }
-    func_005BEBC0((int)func_005025CE);
-    D_00BEE214 |= 8;
+    StartEffectTask((int)RunAlexanderScene);
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x00501567 ff7 func_00501567 */
-void func_00501567(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera of the summon of Alexander by a script.
+ * HOW: The number of the acting actor is kept in the texturePage of the task; the script uses
+ *      it where it names actor 0.
+ * Entry: the script, the matrix the places of the script are seen from, and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00501567 ff7 StartAlexanderCamera */
+void StartAlexanderCamera(int scriptArg, int sceneMatrix, int actor)
 {
-    S_00501567_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_00501567_m4 *)(func_005BEBC0((int)func_005015A7) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunAlexanderCamera)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = actor;
 }
 
-/* @draft 0x005015A7 ff7 func_005015A7 */
-void func_005015A7(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of the
+ *      summon of Alexander.
+ * HOW: Eye and target each have a record with a command that runs for some frames. While one of
+ *      them has no frames left, words are read from the script; bit 0x40 of a command is for
+ *      the eye. 0 waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance
+ *      to the other point changes evenly, 4 goes there with a steady pull, 5 goes there slower
+ *      and slower by putting a quarter of a sine wave on the way twice, 6 hangs the point on an
+ *      actor and a part of its body, 7 lets go of it, 8 leaves the camera alone for some
+ *      frames; any other word ends the task. Then both points move on by a frame. The places
+ *      are carried through the matrix of the scene; a point that hangs on an actor is only
+ *      turned by it and then added to the actor's place. Without a matrix the places are used
+ *      as they are.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the eye and the target of the camera are set. */
+/* @implements 0x005015A7 ff7 RunAlexanderCamera */
+void RunAlexanderCamera(void)
 {
-    s16 local_120o;
-    int unused_11Co[64];
-    S_005015A7_m1C *local_1Cj;
-    P_009E5084 *local_18e;
-    int local_14b;
-    int local_10;
-    S_005015A7_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 word;
+    int curUnusedWords[64];
+    PsxShortVector *otherEnd;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *thisWide;
+    int progress;
 
-    local_Ci = (S_005015A7_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_1Cj = (S_005015A7_m1C *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_1Cj + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00B40EEA = 0;
-            D_00B3F1FA = 0;
-            D_00B40EF4 = 0xffff;
-            D_00B3F204 = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)place + 8);
+    thisWide = (EffectScratchWork *)((int)otherEnd + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            alexanderCameraEyeFramesLeft = 0;
+            alexanderCameraTargetFramesLeft = 0;
+            alexanderCameraEyeActor = 0xffff;
+            alexanderCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00B40EEA || !D_00B3F1FA) {
-            local_120o = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_120o & 0x40) {
-                D_00B3F270 = (P_00B3F270 *)&D_00B40EE8;
-                D_00B3F278 = (P_00B3F278 *)&D_00B3F1F8;
+        while (!alexanderCameraEyeFramesLeft || !alexanderCameraTargetFramesLeft) {
+            word = *cameraTask->script;
+            cameraTask->script++;
+            if (word & 0x40) {
+                alexanderMovingPoint = (AlexanderCameraPoint *)&alexanderCameraEyeCommand;
+                alexanderOtherPoint = (AlexanderCameraPoint *)&alexanderCameraTargetCommand;
             } else {
-                D_00B3F270 = (P_00B3F270 *)&D_00B3F1F8;
-                D_00B3F278 = (P_00B3F278 *)&D_00B40EE8;
+                alexanderMovingPoint = (AlexanderCameraPoint *)&alexanderCameraTargetCommand;
+                alexanderOtherPoint = (AlexanderCameraPoint *)&alexanderCameraEyeCommand;
             }
-            D_00B3F270->f00 = local_120o & ~0xc0;
-            switch ((u32)D_00B3F270->f00) {
+            alexanderMovingPoint->command = word & ~0xc0;
+            switch ((u32)alexanderMovingPoint->command) {
             case 0:
-                D_00B3F270->f02 = func_005024B6((int *)((int)local_Ci + 12));
+                alexanderMovingPoint->framesLeft = ReadAlexanderCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00B3F270->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B3F270->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B3F270->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                alexanderMovingPoint->x = *cameraTask->script;
+                cameraTask->script++;
+                alexanderMovingPoint->y = *cameraTask->script;
+                cameraTask->script++;
+                alexanderMovingPoint->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00B3F270->f02 = func_005024B6((int *)((int)local_Ci + 12));
-                D_00B3F270->f20 = (*local_Ci->f0C - D_00B3F270->f10) / D_00B3F270->f02;
-                local_Ci->f0C++;
-                D_00B3F270->f22 = (*local_Ci->f0C - D_00B3F270->f12) / D_00B3F270->f02;
-                local_Ci->f0C++;
-                D_00B3F270->f24 = (*local_Ci->f0C - D_00B3F270->f14) / D_00B3F270->f02;
-                local_Ci->f0C++;
+                alexanderMovingPoint->framesLeft = ReadAlexanderCameraFrames((int *)((int)cameraTask + 12));
+                alexanderMovingPoint->stepX = (*cameraTask->script - alexanderMovingPoint->x) / alexanderMovingPoint->framesLeft;
+                cameraTask->script++;
+                alexanderMovingPoint->stepY = (*cameraTask->script - alexanderMovingPoint->y) / alexanderMovingPoint->framesLeft;
+                cameraTask->script++;
+                alexanderMovingPoint->stepZ = (*cameraTask->script - alexanderMovingPoint->z) / alexanderMovingPoint->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00B3F278->f10 - D_00B3F270->f10;
-                local_18e->f02 = D_00B3F278->f12 - D_00B3F270->f12;
-                local_18e->f04 = D_00B3F278->f14 - D_00B3F270->f14;
-                D_00B3F270->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00B3F270 + 24) = *(Block8 *)((char *)D_00B3F270 + 16);
-                D_00B3F270->f02 = func_005024B6((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B3F270->f20 = (local_18e->f00 - D_00B3F270->f10) / D_00B3F270->f02;
-                D_00B3F270->f22 = (local_18e->f02 - D_00B3F270->f12) / D_00B3F270->f02;
-                D_00B3F270->f24 = (local_18e->f04 - D_00B3F270->f14) / D_00B3F270->f02;
-                switch (D_00B3F278->f00) {
+                place->x = alexanderOtherPoint->x - alexanderMovingPoint->x;
+                place->y = alexanderOtherPoint->y - alexanderMovingPoint->y;
+                place->z = alexanderOtherPoint->z - alexanderMovingPoint->z;
+                alexanderMovingPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)alexanderMovingPoint + 24) = *(Block8 *)((char *)alexanderMovingPoint + 16);
+                alexanderMovingPoint->framesLeft = ReadAlexanderCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script;
+                cameraTask->script++;
+                place->y = *cameraTask->script;
+                cameraTask->script++;
+                place->z = *cameraTask->script;
+                cameraTask->script++;
+                alexanderMovingPoint->stepX = (place->x - alexanderMovingPoint->x) / alexanderMovingPoint->framesLeft;
+                alexanderMovingPoint->stepY = (place->y - alexanderMovingPoint->y) / alexanderMovingPoint->framesLeft;
+                alexanderMovingPoint->stepZ = (place->z - alexanderMovingPoint->z) / alexanderMovingPoint->framesLeft;
+                switch (alexanderOtherPoint->command) {
                 case 2:
-                    local_1Cj->f00 = D_00B3F278->f10 + D_00B3F278->f20 * D_00B3F278->f02;
-                    local_1Cj->f02 = D_00B3F278->f12 + D_00B3F278->f22 * D_00B3F278->f02;
-                    local_1Cj->f04 = D_00B3F278->f14 + D_00B3F278->f24 * D_00B3F278->f02;
+                    otherEnd->x = alexanderOtherPoint->x + alexanderOtherPoint->stepX * alexanderOtherPoint->framesLeft;
+                    otherEnd->y = alexanderOtherPoint->y + alexanderOtherPoint->stepY * alexanderOtherPoint->framesLeft;
+                    otherEnd->z = alexanderOtherPoint->z + alexanderOtherPoint->stepZ * alexanderOtherPoint->framesLeft;
                     break;
                 default:
-                    local_1Cj->f00 = D_00B3F278->f10;
-                    local_1Cj->f02 = D_00B3F278->f12;
-                    local_1Cj->f04 = D_00B3F278->f14;
+                    otherEnd->x = alexanderOtherPoint->x;
+                    otherEnd->y = alexanderOtherPoint->y;
+                    otherEnd->z = alexanderOtherPoint->z;
                 }
-                local_18e->f00 -= local_1Cj->f00;
-                local_18e->f02 -= local_1Cj->f02;
-                local_18e->f04 -= local_1Cj->f04;
-                D_00B3F270->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00B3F270->f04) / D_00B3F270->f02;
+                place->x -= otherEnd->x;
+                place->y -= otherEnd->y;
+                place->z -= otherEnd->z;
+                alexanderMovingPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - alexanderMovingPoint->progress) / alexanderMovingPoint->framesLeft;
                 break;
             case 4:
-                D_00B3F270->f02 = func_005024B6((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00B3F270->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00B3F270->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00B3F270->f14;
-                local_Ci->f0C++;
-                D_00B3F270->f18 = (local_18e->f00 - D_00B3F270->f20 * D_00B3F270->f02) * 2 / (D_00B3F270->f02 * D_00B3F270->f02);
-                D_00B3F270->f1A = (local_18e->f02 - D_00B3F270->f22 * D_00B3F270->f02) * 2 / (D_00B3F270->f02 * D_00B3F270->f02);
-                D_00B3F270->f1C = (local_18e->f04 - D_00B3F270->f24 * D_00B3F270->f02) * 2 / (D_00B3F270->f02 * D_00B3F270->f02);
+                alexanderMovingPoint->framesLeft = ReadAlexanderCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script - alexanderMovingPoint->x;
+                cameraTask->script++;
+                place->y = *cameraTask->script - alexanderMovingPoint->y;
+                cameraTask->script++;
+                place->z = *cameraTask->script - alexanderMovingPoint->z;
+                cameraTask->script++;
+                alexanderMovingPoint->baseX = (place->x - alexanderMovingPoint->stepX * alexanderMovingPoint->framesLeft) * 2 / (alexanderMovingPoint->framesLeft * alexanderMovingPoint->framesLeft);
+                alexanderMovingPoint->baseY = (place->y - alexanderMovingPoint->stepY * alexanderMovingPoint->framesLeft) * 2 / (alexanderMovingPoint->framesLeft * alexanderMovingPoint->framesLeft);
+                alexanderMovingPoint->baseZ = (place->z - alexanderMovingPoint->stepZ * alexanderMovingPoint->framesLeft) * 2 / (alexanderMovingPoint->framesLeft * alexanderMovingPoint->framesLeft);
                 break;
             case 5:
-                D_00B3F270->f02 = func_005024B6((int *)((int)local_Ci + 12));
-                D_00B3F270->f04 = 0;
-                D_00B3F270->f08 = 0x1000 / D_00B3F270->f02;
-                D_00B3F270->f18 = D_00B3F270->f10;
-                D_00B3F270->f1A = D_00B3F270->f12;
-                D_00B3F270->f1C = D_00B3F270->f14;
-                D_00B3F270->f20 = *local_Ci->f0C - D_00B3F270->f10;
-                local_Ci->f0C++;
-                D_00B3F270->f22 = *local_Ci->f0C - D_00B3F270->f12;
-                local_Ci->f0C++;
-                D_00B3F270->f24 = *local_Ci->f0C - D_00B3F270->f14;
-                local_Ci->f0C++;
+                alexanderMovingPoint->framesLeft = ReadAlexanderCameraFrames((int *)((int)cameraTask + 12));
+                alexanderMovingPoint->progress = 0;
+                alexanderMovingPoint->progressStep = 0x1000 / alexanderMovingPoint->framesLeft;
+                alexanderMovingPoint->baseX = alexanderMovingPoint->x;
+                alexanderMovingPoint->baseY = alexanderMovingPoint->y;
+                alexanderMovingPoint->baseZ = alexanderMovingPoint->z;
+                alexanderMovingPoint->stepX = *cameraTask->script - alexanderMovingPoint->x;
+                cameraTask->script++;
+                alexanderMovingPoint->stepY = *cameraTask->script - alexanderMovingPoint->y;
+                cameraTask->script++;
+                alexanderMovingPoint->stepZ = *cameraTask->script - alexanderMovingPoint->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00B3F270->f0C = *local_Ci->f0C++)) {
-                    D_00B3F270->f0C = local_Ci->f14;
+                if (!(alexanderMovingPoint->actor = *cameraTask->script++)) {
+                    alexanderMovingPoint->actor = cameraTask->actorOrPage;
                 }
-                D_00B3F270->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                alexanderMovingPoint->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00B3F270->f0C = 0xffff;
+                alexanderMovingPoint->actor = 0xffff;
                 break;
             case 8:
-                D_00B3F270->f02 = func_005024B6((int *)((int)local_Ci + 12));
+                alexanderMovingPoint->framesLeft = ReadAlexanderCameraFrames((int *)((int)cameraTask + 12));
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00B3F270 = (P_00B3F270 *)&D_00B40EE8;
-        D_00B3F278 = (P_00B3F278 *)&D_00B3F1F8;
-        for (local_14b = 0; local_14b < 2; local_14b++) {
-            switch ((u32)D_00B3F270->f00) {
+        alexanderMovingPoint = (AlexanderCameraPoint *)&alexanderCameraEyeCommand;
+        alexanderOtherPoint = (AlexanderCameraPoint *)&alexanderCameraTargetCommand;
+        for (side = 0; side < 2; side++) {
+            switch ((u32)alexanderMovingPoint->command) {
             case 0:
                 break;
             case 4:
-                D_00B3F270->f20 += D_00B3F270->f18;
-                D_00B3F270->f22 += D_00B3F270->f1A;
-                D_00B3F270->f24 += D_00B3F270->f1C;
+                alexanderMovingPoint->stepX += alexanderMovingPoint->baseX;
+                alexanderMovingPoint->stepY += alexanderMovingPoint->baseY;
+                alexanderMovingPoint->stepZ += alexanderMovingPoint->baseZ;
             case 2:
-                D_00B3F270->f10 += D_00B3F270->f20;
-                D_00B3F270->f12 += D_00B3F270->f22;
-                D_00B3F270->f14 += D_00B3F270->f24;
+                alexanderMovingPoint->x += alexanderMovingPoint->stepX;
+                alexanderMovingPoint->y += alexanderMovingPoint->stepY;
+                alexanderMovingPoint->z += alexanderMovingPoint->stepZ;
                 break;
             case 3:
-                D_00B3F270->f18 += D_00B3F270->f20;
-                D_00B3F270->f1A += D_00B3F270->f22;
-                D_00B3F270->f1C += D_00B3F270->f24;
-                D_00B3F270->f04 += D_00B3F270->f08;
-                local_8h->f00 = D_00B3F278->f10 - D_00B3F270->f18;
-                local_8h->f04 = D_00B3F278->f12 - D_00B3F270->f1A;
-                local_8h->f08 = D_00B3F278->f14 - D_00B3F270->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00B3F270->f10 = D_00B3F278->f10 - (local_18e->f00 * D_00B3F270->f04 >> 12);
-                D_00B3F270->f12 = D_00B3F278->f12 - (local_18e->f02 * D_00B3F270->f04 >> 12);
-                D_00B3F270->f14 = D_00B3F278->f14 - (local_18e->f04 * D_00B3F270->f04 >> 12);
+                alexanderMovingPoint->baseX += alexanderMovingPoint->stepX;
+                alexanderMovingPoint->baseY += alexanderMovingPoint->stepY;
+                alexanderMovingPoint->baseZ += alexanderMovingPoint->stepZ;
+                alexanderMovingPoint->progress += alexanderMovingPoint->progressStep;
+                thisWide->x = alexanderOtherPoint->x - alexanderMovingPoint->baseX;
+                thisWide->y = alexanderOtherPoint->y - alexanderMovingPoint->baseY;
+                thisWide->z = alexanderOtherPoint->z - alexanderMovingPoint->baseZ;
+                PsxVectorNormalS(thisWide, place);
+                alexanderMovingPoint->x = alexanderOtherPoint->x - (place->x * alexanderMovingPoint->progress >> 12);
+                alexanderMovingPoint->y = alexanderOtherPoint->y - (place->y * alexanderMovingPoint->progress >> 12);
+                alexanderMovingPoint->z = alexanderOtherPoint->z - (place->z * alexanderMovingPoint->progress >> 12);
                 break;
             case 5:
-                D_00B3F270->f04 += D_00B3F270->f08;
-                local_4i = D_00B3F270->f04;
-                local_4i = func_00661FF8(func_00661FF8(local_4i / 4) / 4);
-                D_00B3F270->f10 = D_00B3F270->f18 + (D_00B3F270->f20 * local_4i >> 12);
-                D_00B3F270->f12 = D_00B3F270->f1A + (D_00B3F270->f22 * local_4i >> 12);
-                D_00B3F270->f14 = D_00B3F270->f1C + (D_00B3F270->f24 * local_4i >> 12);
+                alexanderMovingPoint->progress += alexanderMovingPoint->progressStep;
+                progress = alexanderMovingPoint->progress;
+                progress = PsxSin(PsxSin(progress / 4) / 4);
+                alexanderMovingPoint->x = alexanderMovingPoint->baseX + (alexanderMovingPoint->stepX * progress >> 12);
+                alexanderMovingPoint->y = alexanderMovingPoint->baseY + (alexanderMovingPoint->stepY * progress >> 12);
+                alexanderMovingPoint->z = alexanderMovingPoint->baseZ + (alexanderMovingPoint->stepZ * progress >> 12);
             }
-            D_00B3F270->f02--;
-            D_00B3F270 = (P_00B3F270 *)&D_00B3F1F8;
-            D_00B3F278 = (P_00B3F278 *)&D_00B40EE8;
+            alexanderMovingPoint->framesLeft--;
+            alexanderMovingPoint = (AlexanderCameraPoint *)&alexanderCameraTargetCommand;
+            alexanderOtherPoint = (AlexanderCameraPoint *)&alexanderCameraEyeCommand;
         }
     }
-    if (local_Ci->f10) {
-        if (D_00B40EE8 != 8) {
-            func_00663133(local_Ci->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-            if (D_00B40EF4 == -1) {
-                func_0066298C((P_009E5084 *)&D_00B40EF8, local_8h, (int *)(int)&local_10);
-                D_00BE3808 = local_8h->f00;
-                D_00BE380A = local_8h->f04;
-                D_00BE380C = local_8h->f08;
+    if (cameraTask->parentMatrix) {
+        if (alexanderCameraEyeCommand != 8) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (alexanderCameraEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&alexanderCameraEyePlaceXY, thisWide, &projectionFlags);
+                cameraEyeX = thisWide->x;
+                cameraEyeY = thisWide->y;
+                cameraEyeZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00B40EF8, local_8h);
-                if (D_00B40EF6 != -1) {
-                    func_005D2D70(D_00B40EF4, D_00B40EF6, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&alexanderCameraEyePlaceXY, thisWide);
+                if (alexanderCameraEyeBone != -1) {
+                    GetActorBonePosition(alexanderCameraEyeActor, alexanderCameraEyeBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00B40EF4].f166;
-                    local_18e->f02 = D_00BD2828[D_00B40EF4].f168;
-                    local_18e->f04 = D_00BD2828[D_00B40EF4].f16A;
+                    place->x = battleActorStates[alexanderCameraEyeActor].x;
+                    place->y = battleActorStates[alexanderCameraEyeActor].y;
+                    place->z = battleActorStates[alexanderCameraEyeActor].z;
                 }
-                D_00BE3808 = local_8h->f00 + local_18e->f00;
-                D_00BE380A = local_8h->f04 + local_18e->f02;
-                D_00BE380C = local_8h->f08 + local_18e->f04;
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                cameraEyeX = thisWide->x + place->x;
+                cameraEyeY = thisWide->y + place->y;
+                cameraEyeZ = thisWide->z + place->z;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
             }
         }
-        if (D_00B3F1F8 != 8) {
-            if (D_00B3F204 == -1) {
-                func_0066298C((P_009E5084 *)&D_00B3F208, local_8h, (int *)(int)&local_10);
-                D_00BEC850 = local_8h->f00;
-                D_00BEC852 = local_8h->f04;
-                D_00BEC854 = local_8h->f08;
+        if (alexanderCameraTargetCommand != 8) {
+            if (alexanderCameraTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&alexanderCameraTargetPlaceXY, thisWide, &projectionFlags);
+                cameraTargetX = thisWide->x;
+                cameraTargetY = thisWide->y;
+                cameraTargetZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00B3F208, local_8h);
-                if (D_00B3F206 != -1) {
-                    func_005D2D70(D_00B3F204, D_00B3F206, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&alexanderCameraTargetPlaceXY, thisWide);
+                if (alexanderCameraTargetBone != -1) {
+                    GetActorBonePosition(alexanderCameraTargetActor, alexanderCameraTargetBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00B3F204].f166;
-                    local_18e->f02 = D_00BD2828[D_00B3F204].f168;
-                    local_18e->f04 = D_00BD2828[D_00B3F204].f16A;
+                    place->x = battleActorStates[alexanderCameraTargetActor].x;
+                    place->y = battleActorStates[alexanderCameraTargetActor].y;
+                    place->z = battleActorStates[alexanderCameraTargetActor].z;
                 }
-                D_00BEC850 = local_8h->f00 + local_18e->f00;
-                D_00BEC852 = local_8h->f04 + local_18e->f02;
-                D_00BEC854 = local_8h->f08 + local_18e->f04;
+                cameraTargetX = thisWide->x + place->x;
+                cameraTargetY = thisWide->y + place->y;
+                cameraTargetZ = thisWide->z + place->z;
             }
         }
     } else {
-        if (D_00B40EE8 != 8) {
-            *(int *)&D_00BE3808 = D_00B40EF8;
-            *(int *)&D_00BE380C = D_00B40EFC;
+        if (alexanderCameraEyeCommand != 8) {
+            *(int *)&cameraEyeX = alexanderCameraEyePlaceXY;
+            *(int *)&cameraEyeZ = alexanderCameraEyePlaceZ;
         }
-        if (D_00B3F1F8 != 8) {
-            *(int *)&D_00BEC850 = D_00B3F208;
-            *(int *)&D_00BEC854 = D_00B3F20C;
+        if (alexanderCameraTargetCommand != 8) {
+            *(int *)&cameraTargetX = alexanderCameraTargetPlaceXY;
+            *(int *)&cameraTargetZ = alexanderCameraTargetPlaceZ;
         }
     }
 }
 
-/* @draft 0x005024B6 ff7 func_005024B6 */
-s16 func_005024B6(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table, counted from 1, that an effect can
+ *      fill; nothing fills it in this one.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x005024B6 ff7 ReadAlexanderCameraFrames */
+s16 ReadAlexanderCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00B3E906[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = alexanderCameraFrameTable[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x005024F0 ff7 func_005024F0 */
-void func_005024F0(void)
+/* WHAT IT DOES: Empties the list of the 200 particles of Alexander's summon.
+ * HOW: Sets the routine of every place to 0.
+ * Entry: nothing.
+ * Exit: nothing; the list is empty. */
+/* @implements 0x005024F0 ff7 ClearAlexanderParticles */
+void ClearAlexanderParticles(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        D_00B3CA20[local_4i] = 0;
+    for (i = 0; i < 200; i++) {
+        alexanderParticleRoutines[i] = 0;
     }
 }
 
-/* @draft 0x00502523 ff7 func_00502523 */
-void func_00502523(void)
+/* WHAT IT DOES: Runs the smoke and spark particles of Alexander's summon.
+ * HOW: Calls the routine of every place in use with its record. A place whose state is -1
+ *      becomes free. The task ends when no particle is left and it is the last effect task that
+ *      runs.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00502523 ff7 RunAlexanderParticles */
+void RunAlexanderParticles(void)
 {
-    int local_Cb;
-    s16 *local_8;
-    int local_4i;
+    int index;
+    s16 *taskState;
+    int aliveCount;
 
-    local_8 = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_Cb = 0; local_Cb < 200; local_Cb++) {
-        if (D_00B3CA20[local_Cb]) {
-            ((int (*)(int))D_00B3CA20[local_Cb])(local_Cb * 24 + (int)&D_00B3FC20[0].f00);
-            if (D_00B3FC20[local_Cb].f00 == -1) {
-                D_00B3CA20[local_Cb] = 0;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    aliveCount = 0;
+    for (index = 0; index < 200; index++) {
+        if (alexanderParticleRoutines[index]) {
+            ((int (*)(int))alexanderParticleRoutines[index])(index * 24 + (int)&alexanderParticles[0].state);
+            if (alexanderParticles[index].state == -1) {
+                alexanderParticleRoutines[index] = 0;
             } else {
-                local_4i++;
+                aliveCount++;
             }
         }
     }
-    if (!local_4i && D_00BF756C <= 1) {
-        *local_8 = 0xffff;
+    if (!aliveCount && effectTaskCount <= 1) {
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x005025CE ff7 func_005025CE */
-void func_005025CE(void)
+/* WHAT IT DOES: Leads the whole summon of Alexander from the breaking ground to the damage.
+ * HOW: Works out the matrix of the scene as the camera sees it, then starts the parts by the
+ *      frame. 0 takes the pictures of the ground. 5 bends the ground, with smoke, a shaking
+ *      camera and sound. 43 asks for the creature, 44 raises it out of the ground, 75 lets
+ *      pieces fall off it, 105 fades the stage and lets smoke stream, 155 plays the sound of
+ *      its step, 179 shakes the camera and blows 40 puffs from two places beside it. 190 sprays
+ *      sparks before its head, 215 draws two rays over the ground at random, 245 is the flash
+ *      with beams, 250 the blast with 40 flying pieces and 100 dark triangles on the ground,
+ *      270 the pictures of the explosion. 272 darkens the screen and 289 sends the creature
+ *      away. At 291 the light comes back, the targets are hit, and the pictures of the ground
+ *      and the sounds are given back. The random values have a fixed value beside them behind a
+ *      test for 0 that never holds; the same is true of the first part, which would slide the
+ *      pictures of the ground over the screen.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005025CE ff7 RunAlexanderScene */
+void RunAlexanderScene(void)
 {
-    int local_7Cl;
-    int local_78i;
-    int local_74j;
-    int local_70;
-    int local_6Cj;
-    int local_68h;
-    int local_64h;
-    int local_60e;
-    int local_5Ch;
-    int local_58f;
-    int local_54f;
-    int local_50c;
-    int local_4Cf;
-    int local_48d;
-    int local_44d;
-    int local_40b;
-    int local_3Ce;
-    int local_38b;
-    int local_34c;
-    int local_30p;
-    int local_2Cc;
-    int local_28a;
-    int local_24a;
-    S_005025CE_m20 *local_20n;
-    int local_1Ca;
-    int local_18o;
-    S_004FAA1C_m14 *local_14o;
-    S_005025CE_m10 *local_10l;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int cornerTurnKept;
+    int distanceRandom;
+    int thisPieceSize;
+    int onePieceAmount;
+    int pieceRise;
+    int piece_distance_here;
+    int thisSecondSwing;
+    int tiltRandomWord;
+    int secondWave;
+    int firstSwing;
+    int firstTiltWord;
+    int wave_random_kept;
+    int myPuffSize;
+    int puffRise;
+    int myPuffSpeed;
+    int height;
+    int paletteKept;
+    int top;
+    int testLeft;
+    int testRow;
+    int textureColumn;
+    int testColour;
+    int widthKept;
+    ShardEffectTask *part;
+    int ownSide;
+    int count;
+    ImpactRecord *creatureMessage;
+    EffectTask *taskNow;
+    int time;
+    int distance;
+    int oneAngle;
 
-    local_10l = (S_005025CE_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3FC08 & 1)) {
-        D_00B3FC08 |= 1;
-        D_00B3FC14 = (P_00B3FC14 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(alexanderSceneWorkReady & 1)) {
+        alexanderSceneWorkReady |= 1;
+        alexanderSceneWork = GetScratchpad(0);
     }
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00B3F250, (S_00660E0B_8 *)D_00B3F280);
-    if (D_00DB2454) {
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&alexanderSceneMatrix, (PsxMatrixNode *)alexanderViewMatrix);
+    if (battlePaused) {
         return;
     }
     if (0) {
-        local_34c = D_00B40F50 % 512;
-        D_00B40F50++;
-        local_38b = 100;
-        local_24a = 256;
-        local_40b = 256;
-        local_2Cc = 0;
-        local_30p = 0;
-        local_3Ce = 0;
-        local_28a = -1;
-        if (func_00429924(D_0088DA1C)) {
-            func_00669D29(local_34c, local_38b, local_24a, local_40b, local_2Cc, local_30p, local_3Ce, 0x3f800000, local_28a, 0, func_00429924(D_0088DA1C));
+        testLeft = alexanderTestScroll % 512;
+        alexanderTestScroll++;
+        top = 100;
+        widthKept = 256;
+        height = 256;
+        textureColumn = 0;
+        testRow = 0;
+        paletteKept = 0;
+        testColour = -1;
+        if (GetEffectTexture(alexanderTrianglePicture)) {
+            AddFlatTexturedRect(testLeft, top, widthKept, height, textureColumn, testRow, paletteKept, 0x3f800000, testColour, 0, GetEffectTexture(alexanderTrianglePicture));
         }
-        local_34c = (D_00B40F50 + 256) % 512;
-        if (func_00429924(D_0088DA20)) {
-            func_00669D29(local_34c, local_38b, local_24a, local_40b, local_2Cc, local_30p, local_3Ce, 0x3f800000, local_28a, 0, func_00429924(D_0088DA20));
+        testLeft = (alexanderTestScroll + 256) % 512;
+        if (GetEffectTexture(alexanderQuadPicture)) {
+            AddFlatTexturedRect(testLeft, top, widthKept, height, textureColumn, testRow, paletteKept, 0x3f800000, testColour, 0, GetEffectTexture(alexanderQuadPicture));
         }
     }
-    if (local_10l->f02 == 105) {
-        D_00BF7578 = 0;
-        D_00BF7579 = 0;
-        D_00BF757A = 0;
-        func_005BFBD5(0x400, 50);
+    if (taskNow->frame == 105) {
+        stageColourRed = 0;
+        stageColourGreen = 0;
+        stageColourBlue = 0;
+        FadeStageBrightness(0x400, 50);
     }
-    local_Ck = local_10l->f02;
-    if (local_Ck < 5) {
-        if (!local_Ck) {
-            func_005034E6();
+    time = taskNow->frame;
+    if (time < 5) {
+        if (!time) {
+            PhotographAlexanderGround();
         }
     } else {
-        local_Ck -= 5;
-        if (local_Ck < 10) {
-            if (!local_Ck) {
-                local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_00503955) * 32 + (int)&D_00BECDC8[0].f00);
-                local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_0050473A) * 32 + (int)&D_00BECDC8[0].f00);
-                local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_00503365) * 32 + (int)&D_00BECDC8[0].f00);
+        time -= 5;
+        if (time < 10) {
+            if (!time) {
+                part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)RunAlexanderGround)];
+                part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)StartAlexanderSmoke)];
+                part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)ShakeAlexanderCamera)];
             }
-            if (!local_Ck) {
-                func_005BFF63(34, 64, 0);
+            if (!time) {
+                PlayEffectSound(34, 64, 0);
             }
         } else {
-            local_Ck -= 10;
-            if (local_Ck < 30) {
-                if (local_Ck == 28) {
-                    local_14o = func_005BFA10(1);
-                    local_14o->f04 = 0;
-                    local_14o->f06 = 0x4e20;
-                    local_14o->f08 = D_00B3F26A;
-                    local_14o->f10 = D_00B40F2A + 0x800;
+            time -= 10;
+            if (time < 30) {
+                if (time == 28) {
+                    creatureMessage = NewEffectMessage(1);
+                    creatureMessage->x = 0;
+                    creatureMessage->y = 0x4e20;
+                    creatureMessage->z = alexanderSceneZ;
+                    creatureMessage->angle = alexanderSceneTurnY + 0x800;
                 }
-                if (local_Ck == 29) {
-                    D_00BD7916 = 0;
-                    D_00BD7915 = D_00BD7916;
-                    D_00BD7914 = D_00BD7915;
-                    D_00BD7900 = 0x1000;
-                    func_005BEBC0((int)func_00507848);
+                if (time == 29) {
+                    summonActorBlue = 0;
+                    summonActorGreen = summonActorBlue;
+                    summonActorRed = summonActorGreen;
+                    summonActorTransparency = 0x1000;
+                    StartEffectTask((int)RaiseAlexander);
                 }
             } else {
-                local_Ck -= 30;
-                if (local_Ck < 30) {
+                time -= 30;
+                if (time < 30) {
                 } else {
-                    local_Ck -= 30;
-                    if (local_Ck < 30) {
-                        if (!local_Ck) {
-                            local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_00504CE2) * 32 + (int)&D_00BECDC8[0].f00);
+                    time -= 30;
+                    if (time < 30) {
+                        if (!time) {
+                            part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)StartAlexanderFallingPieces)];
                         }
-                        if (local_Ck == 10) {
-                            func_005BFF63(34, 64, 1);
+                        if (time == 10) {
+                            PlayEffectSound(34, 64, 1);
                         }
                     } else {
-                        local_Ck -= 30;
-                        if (local_Ck < 40) {
-                            if (!local_Ck) {
-                                local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_00505B33) * 32 + (int)&D_00BECDC8[0].f00);
+                        time -= 30;
+                        if (time < 40) {
+                            if (!time) {
+                                part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)StartAlexanderBodySmoke)];
                             }
                         } else {
-                            local_Ck -= 40;
-                            if (local_Ck < 10) {
+                            time -= 40;
+                            if (time < 10) {
                             } else {
-                                local_Ck -= 10;
-                                if (local_Ck < 35) {
-                                    if (local_Ck == 24) {
-                                        local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_00505CCF) * 32 + (int)&D_00BECDC8[0].f00);
+                                time -= 10;
+                                if (time < 35) {
+                                    if (time == 24) {
+                                        part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)ShakeAlexanderCameraStep)];
                                     }
-                                    if (local_Ck == 24) {
-                                        for (local_18o = 0; local_18o < 20; local_18o++) {
-                                            for (local_1Ca = 0; local_1Ca < 2; local_1Ca++) {
-                                                local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_00505D9E) * 32 + (int)&D_00BECDC8[0].f00);
-                                                local_4i = (local_18o << 12) / 20 + rand() % 204;
-                                                local_20n->f04 = D_0088DEE0[local_1Ca].f00 + (func_00661FF8(local_4i) * 800 >> 12);
-                                                local_20n->f06 = 0;
-                                                local_20n->f08 = D_0088DEE0[local_1Ca].f04 + (func_00661FBD(local_4i) * 800 >> 12);
+                                    if (time == 24) {
+                                        for (count = 0; count < 20; count++) {
+                                            for (ownSide = 0; ownSide < 2; ownSide++) {
+                                                part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)RunAlexanderBlownSmoke)];
+                                                oneAngle = (count << 12) / 20 + rand() % 204;
+                                                part->x = alexanderSmokePlaces[ownSide].x + (PsxSin(oneAngle) * 800 >> 12);
+                                                part->y = 0;
+                                                part->z = alexanderSmokePlaces[ownSide].z + (PsxCos(oneAngle) * 800 >> 12);
                                                 if (0) {
-                                                    local_44d = 100;
+                                                    myPuffSpeed = 100;
                                                 } else {
-                                                    local_44d = rand() % 50 + 50;
+                                                    myPuffSpeed = rand() % 50 + 50;
                                                 }
-                                                local_8i = local_44d;
-                                                local_20n->f0C = local_8i * func_00661FF8(local_4i) >> 12;
+                                                distance = myPuffSpeed;
+                                                part->stepX = distance * PsxSin(oneAngle) >> 12;
                                                 if (0) {
-                                                    local_48d = 50;
+                                                    puffRise = 50;
                                                 } else {
-                                                    local_48d = rand() % 20 + 30;
+                                                    puffRise = rand() % 20 + 30;
                                                 }
-                                                local_20n->f0E = -local_48d;
-                                                local_20n->f10 = local_8i * func_00661FBD(local_4i) >> 12;
+                                                part->stepY = -puffRise;
+                                                part->stepZ = distance * PsxCos(oneAngle) >> 12;
                                                 if (0) {
-                                                    local_4Cf = 0x4000;
+                                                    myPuffSize = 0x4000;
                                                 } else {
-                                                    local_4Cf = rand() % 0x2000 + 0x2000;
+                                                    myPuffSize = rand() % 0x2000 + 0x2000;
                                                 }
-                                                local_20n->f18 = local_4Cf;
+                                                part->valueA = myPuffSize;
                                             }
                                         }
                                     }
-                                    if (!local_Ck) {
-                                        func_005BFF63(34, 64, 2);
-                                        func_0073BF7B(525, 0);
-                                        func_0073BF7B(526, 0);
-                                        func_0073BF7B(527, 0);
+                                    if (!time) {
+                                        PlayEffectSound(34, 64, 2);
+                                        UnloadSoundEffect(525, 0);
+                                        UnloadSoundEffect(526, 0);
+                                        UnloadSoundEffect(527, 0);
                                     }
                                 } else {
-                                    local_Ck -= 35;
-                                    if (local_Ck < 25) {
-                                        if (!local_Ck) {
-                                            local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_00505E7E) * 32 + (int)&D_00BECDC8[0].f00);
+                                    time -= 35;
+                                    if (time < 25) {
+                                        if (!time) {
+                                            part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)StartAlexanderSparks)];
                                         }
                                     } else {
-                                        local_Ck -= 25;
-                                        if (local_Ck < 30) {
-                                            if (!local_Ck) {
-                                                local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_005062C0) * 32 + (int)&D_00BECDC8[0].f00);
-                                                local_20n->f00 = 0;
-                                                local_20n->f04 = rand() & 0xfff;
-                                                local_4i = local_20n->f04;
-                                                local_20n->f0C = 119;
-                                                local_20n->f06 = rand() % 0x800 - 0x400;
+                                        time -= 25;
+                                        if (time < 30) {
+                                            if (!time) {
+                                                part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)RunAlexanderRay)];
+                                                part->state = 0;
+                                                part->x = rand() & 0xfff;
+                                                oneAngle = part->x;
+                                                part->stepX = 119;
+                                                part->y = rand() % 0x800 - 0x400;
                                                 if (0) {
-                                                    local_50c = 0x3000;
+                                                    wave_random_kept = 0x3000;
                                                 } else {
-                                                    local_50c = rand() % 0x2000 + 0x1000;
+                                                    wave_random_kept = rand() % 0x2000 + 0x1000;
                                                 }
-                                                local_20n->f0E = -local_50c / 30;
+                                                part->stepY = -wave_random_kept / 30;
                                                 if (0) {
-                                                    local_54f = 640;
+                                                    firstTiltWord = 640;
                                                 } else {
-                                                    local_54f = rand() % 256 + 384;
+                                                    firstTiltWord = rand() % 256 + 384;
                                                 }
-                                                local_20n->f08 = local_54f;
+                                                part->z = firstTiltWord;
                                                 if (0) {
-                                                    local_58f = 0x7d0;
+                                                    firstSwing = 0x7d0;
                                                 } else {
-                                                    local_58f = rand() % 1000 + 1000;
+                                                    firstSwing = rand() % 1000 + 1000;
                                                 }
-                                                local_20n->f18 = *(u16 *)&local_58f;
-                                                local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_005062C0) * 32 + (int)&D_00BECDC8[0].f00);
-                                                local_20n->f00 = 1;
-                                                local_20n->f04 = local_4i + (rand() & 0x7ff) + 0x400;
-                                                local_20n->f0C = 119;
-                                                local_20n->f06 = rand() % 0x800 - 0x400;
+                                                part->valueA = *(u16 *)&firstSwing;
+                                                part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)RunAlexanderRay)];
+                                                part->state = 1;
+                                                part->x = oneAngle + (rand() & 0x7ff) + 0x400;
+                                                part->stepX = 119;
+                                                part->y = rand() % 0x800 - 0x400;
                                                 if (0) {
-                                                    local_5Ch = 0x3000;
+                                                    secondWave = 0x3000;
                                                 } else {
-                                                    local_5Ch = rand() % 0x2000 + 0x1000;
+                                                    secondWave = rand() % 0x2000 + 0x1000;
                                                 }
-                                                local_20n->f0E = local_5Ch / 30;
+                                                part->stepY = secondWave / 30;
                                                 if (0) {
-                                                    local_60e = 640;
+                                                    tiltRandomWord = 640;
                                                 } else {
-                                                    local_60e = rand() % 256 + 384;
+                                                    tiltRandomWord = rand() % 256 + 384;
                                                 }
-                                                local_20n->f08 = -local_60e;
+                                                part->z = -tiltRandomWord;
                                                 if (0) {
-                                                    local_64h = 0x7d0;
+                                                    thisSecondSwing = 0x7d0;
                                                 } else {
-                                                    local_64h = rand() % 1000 + 1000;
+                                                    thisSecondSwing = rand() % 1000 + 1000;
                                                 }
-                                                local_20n->f18 = *(u16 *)&local_64h;
-                                                func_005BFF63(34, 64, 3);
-                                                func_0073BF7B(528, 1);
-                                                func_0073BF7B(529, 1);
-                                                func_0073BF7B(530, 1);
+                                                part->valueA = *(u16 *)&thisSecondSwing;
+                                                PlayEffectSound(34, 64, 3);
+                                                UnloadSoundEffect(528, 1);
+                                                UnloadSoundEffect(529, 1);
+                                                UnloadSoundEffect(530, 1);
                                             }
                                         } else {
-                                            local_Ck -= 30;
-                                            if (local_Ck < 5) {
-                                                if (!local_Ck) {
-                                                    local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_00506CF7) * 32 + (int)&D_00BECDC8[0].f00);
-                                                    local_20n->f04 = 0;
-                                                    local_20n->f06 = 0;
-                                                    local_20n->f08 = 0x1388;
-                                                    local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_00506E0D) * 32 + (int)&D_00BECDC8[0].f00);
+                                            time -= 30;
+                                            if (time < 5) {
+                                                if (!time) {
+                                                    part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)RunAlexanderFlash)];
+                                                    part->x = 0;
+                                                    part->y = 0;
+                                                    part->z = 0x1388;
+                                                    part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)StartAlexanderBeams)];
                                                 }
                                             } else {
-                                                local_Ck -= 5;
-                                                if (local_Ck < 20) {
-                                                    if (!local_Ck) {
-                                                        local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_00507167) * 32 + (int)&D_00BECDC8[0].f00);
-                                                        for (local_18o = 0; local_18o < 40; local_18o++) {
-                                                            local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_0050740F) * 32 + (int)&D_00BECDC8[0].f00);
-                                                            local_20n->f00 = rand() % 3;
-                                                            local_4i = rand() & 0xfff;
+                                                time -= 5;
+                                                if (time < 20) {
+                                                    if (!time) {
+                                                        part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)RunAlexanderBlast)];
+                                                        for (count = 0; count < 40; count++) {
+                                                            part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)RunAlexanderBlastPiece)];
+                                                            part->state = rand() % 3;
+                                                            oneAngle = rand() & 0xfff;
                                                             if (0) {
-                                                                local_68h = 0x1388;
+                                                                piece_distance_here = 0x1388;
                                                             } else {
-                                                                local_68h = rand() % 0x1194 + 500;
+                                                                piece_distance_here = rand() % 0x1194 + 500;
                                                             }
-                                                            local_8i = local_68h;
-                                                            local_20n->f04 = local_8i * func_00661FF8(local_4i) >> 12;
-                                                            local_20n->f06 = 0;
-                                                            local_20n->f08 = (local_8i * func_00661FBD(local_4i) >> 12) + 0x1388;
+                                                            distance = piece_distance_here;
+                                                            part->x = distance * PsxSin(oneAngle) >> 12;
+                                                            part->y = 0;
+                                                            part->z = (distance * PsxCos(oneAngle) >> 12) + 0x1388;
                                                             if (0) {
-                                                                local_6Cj = 700;
+                                                                pieceRise = 700;
                                                             } else {
-                                                                local_6Cj = rand() % 600 + 100;
+                                                                pieceRise = rand() % 600 + 100;
                                                             }
-                                                            local_20n->f0E = -local_6Cj;
+                                                            part->stepY = -pieceRise;
                                                             if (0) {
-                                                                local_70 = 800;
+                                                                onePieceAmount = 800;
                                                             } else {
-                                                                local_70 = rand() % 600 + 200;
+                                                                onePieceAmount = rand() % 600 + 200;
                                                             }
-                                                            local_20n->f1A = -local_70;
+                                                            part->amount = -onePieceAmount;
                                                             if (0) {
-                                                                local_74j = 592;
+                                                                thisPieceSize = 592;
                                                             } else {
-                                                                local_74j = rand() % 512 + 80;
+                                                                thisPieceSize = rand() % 512 + 80;
                                                             }
-                                                            local_20n->f18 = local_74j;
-                                                            local_20n->f14 = rand() & 0xffffff;
+                                                            part->valueA = thisPieceSize;
+                                                            part->matrix = (PsxMatrix *)(rand() & 0xffffff);
                                                         }
-                                                        for (local_18o = 0; local_18o < 100; local_18o++) {
-                                                            local_4i = rand() & 0xfff;
+                                                        for (count = 0; count < 100; count++) {
+                                                            oneAngle = rand() & 0xfff;
                                                             if (0) {
-                                                                local_78i = 0x1388;
+                                                                distanceRandom = 0x1388;
                                                             } else {
-                                                                local_78i = rand() % 0x1194 + 500;
+                                                                distanceRandom = rand() % 0x1194 + 500;
                                                             }
-                                                            local_8i = local_78i;
-                                                            D_00B3FC14->f00 = local_8i * func_00661FF8(local_4i) >> 12;
-                                                            D_00B3FC14->f04 = (local_8i * func_00661FBD(local_4i) >> 12) + 0x1388;
-                                                            for (local_1Ca = 0; local_1Ca < 3; local_1Ca++) {
+                                                            distance = distanceRandom;
+                                                            alexanderSceneWork->corner0X = distance * PsxSin(oneAngle) >> 12;
+                                                            alexanderSceneWork->corner0Z = (distance * PsxCos(oneAngle) >> 12) + 0x1388;
+                                                            for (ownSide = 0; ownSide < 3; ownSide++) {
                                                                 if (0) {
-                                                                    local_7Cl = 0x700;
+                                                                    cornerTurnKept = 0x700;
                                                                 } else {
-                                                                    local_7Cl = rand() % 0x500 + 512;
+                                                                    cornerTurnKept = rand() % 0x500 + 512;
                                                                 }
-                                                                local_4i += local_7Cl;
-                                                                *(s16 *)((char *)D_00B3F2A8 + local_18o * 24 + local_1Ca * 8) = D_00B3FC14->f00 + (func_00661FF8(local_4i) * 1000 >> 12);
-                                                                *(s16 *)((char *)D_00B3F2A8 + local_18o * 24 + local_1Ca * 8 + 2) = 0;
-                                                                *(s16 *)((char *)D_00B3F2A8 + local_18o * 24 + local_1Ca * 8 + 4) = D_00B3FC14->f04 + (func_00661FBD(local_4i) * 1000 >> 12);
+                                                                oneAngle += cornerTurnKept;
+                                                                *(s16 *)((char *)alexanderDarkTriangles + count * 24 + ownSide * 8) = alexanderSceneWork->corner0X + (PsxSin(oneAngle) * 1000 >> 12);
+                                                                *(s16 *)((char *)alexanderDarkTriangles + count * 24 + ownSide * 8 + 2) = 0;
+                                                                *(s16 *)((char *)alexanderDarkTriangles + count * 24 + ownSide * 8 + 4) = alexanderSceneWork->corner0Z + (PsxCos(oneAngle) * 1000 >> 12);
                                                             }
                                                         }
-                                                        func_005BEBC0((int)func_00507702);
+                                                        StartEffectTask((int)DrawAlexanderDarkTriangles);
                                                     }
                                                 } else {
-                                                    local_Ck -= 20;
-                                                    if (local_Ck < 21) {
-                                                        if (!local_Ck) {
-                                                            local_20n = (S_005025CE_m20 *)(func_005BEBC0((int)func_00507333) * 32 + (int)&D_00BECDC8[0].f00);
+                                                    time -= 20;
+                                                    if (time < 21) {
+                                                        if (!time) {
+                                                            part = (ShardEffectTask *)&effectTasks[StartEffectTask((int)RunAlexanderExplosionPicture)];
                                                         }
-                                                        if (local_Ck == 2) {
-                                                            func_005BFAB7(10);
+                                                        if (time == 2) {
+                                                            FadeScreenToWhite(10);
                                                         }
-                                                        if (local_Ck == 19) {
-                                                            func_005BFBD5(0, 1);
-                                                            func_005BFA10(2);
+                                                        if (time == 19) {
+                                                            FadeStageBrightness(0, 1);
+                                                            NewEffectMessage(2);
                                                         }
                                                     } else {
-                                                        D_00BEE214 = 0;
-                                                        func_005BFBAC(8);
-                                                        for (local_18o = 0; local_18o < 10; local_18o++) {
-                                                            if (D_00B3F228 & 1 << local_18o) {
-                                                                func_005C00C8(local_18o);
+                                                        stageHideFlags = 0;
+                                                        FadeScreenFromWhite(8);
+                                                        for (count = 0; count < 10; count++) {
+                                                            if (alexanderTargetMask & 1 << count) {
+                                                                ShowTargetHit(count);
                                                             }
                                                         }
-                                                        local_10l->f00 = 0xffff;
-                                                        if (D_0088DA1C >= 0) {
-                                                            func_00429868(D_0088DA1C);
-                                                            D_0088DA1C = -1;
+                                                        taskNow->state = 0xffff;
+                                                        if (alexanderTrianglePicture >= 0) {
+                                                            ReleaseEffectTexture(alexanderTrianglePicture);
+                                                            alexanderTrianglePicture = -1;
                                                         }
-                                                        if (D_0088DA24 >= 0) {
-                                                            func_00429868(D_0088DA24);
-                                                            D_0088DA24 = -1;
+                                                        if (alexanderTrianglePictureAdded >= 0) {
+                                                            ReleaseEffectTexture(alexanderTrianglePictureAdded);
+                                                            alexanderTrianglePictureAdded = -1;
                                                         }
-                                                        if (D_0088DA20 >= 0) {
-                                                            func_00429868(D_0088DA20);
-                                                            D_0088DA20 = -1;
+                                                        if (alexanderQuadPicture >= 0) {
+                                                            ReleaseEffectTexture(alexanderQuadPicture);
+                                                            alexanderQuadPicture = -1;
                                                         }
-                                                        if (D_0088DA28 >= 0) {
-                                                            func_00429868(D_0088DA28);
-                                                            D_0088DA28 = -1;
+                                                        if (alexanderQuadPictureAdded >= 0) {
+                                                            ReleaseEffectTexture(alexanderQuadPictureAdded);
+                                                            alexanderQuadPictureAdded = -1;
                                                         }
-                                                        func_0073BF7B(531, 2);
-                                                        func_0073BF7B(532, 2);
-                                                        func_0073BF7B(533, 2);
-                                                        func_0073BF7B(534, 3);
-                                                        func_0073BF7B(535, 3);
-                                                        func_0073BF7B(536, 3);
+                                                        UnloadSoundEffect(531, 2);
+                                                        UnloadSoundEffect(532, 2);
+                                                        UnloadSoundEffect(533, 2);
+                                                        UnloadSoundEffect(534, 3);
+                                                        UnloadSoundEffect(535, 3);
+                                                        UnloadSoundEffect(536, 3);
                                                     }
                                                 }
                                             }
@@ -715,498 +781,543 @@ void func_005025CE(void)
             }
         }
     }
-    local_10l->f02++;
+    taskNow->frame++;
 }
 
-/* @draft 0x00503365 ff7 func_00503365 */
-void func_00503365(void)
+/* WHAT IT DOES: Shakes the camera while the ground breaks and Alexander rises.
+ * HOW: For 40 frames up and down by 50, for 30 frames along z by 50, then up and down again and
+ *      dying away in 10. Eye and target move together, one way on odd frames and back on even
+ *      ones.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the eye and the target of the camera are moved. */
+/* @implements 0x00503365 ff7 ShakeAlexanderCamera */
+void ShakeAlexanderCamera(void)
 {
-    int local_Cb;
-    S_00503365_m8 *local_8;
-    int local_4i;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
 
-    local_8 = (S_00503365_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        *(int *)&D_00B3CD44 = 0;
-        *(int *)&D_00B3FC0C = *(int *)&D_00B3CD44;
-        local_4i = local_8->f02;
-        if (local_4i < 40) {
-            *(int *)&D_00B3FC0C = 50;
+        *(int *)&alexanderShakeZ = 0;
+        *(int *)&alexanderShakeY = *(int *)&alexanderShakeZ;
+        phaseFrame = task->frame;
+        if (phaseFrame < 40) {
+            *(int *)&alexanderShakeY = 50;
         } else {
-            local_4i -= 40;
-            if (local_4i < 30) {
-                *(int *)&D_00B3CD44 = 50;
+            phaseFrame -= 40;
+            if (phaseFrame < 30) {
+                *(int *)&alexanderShakeZ = 50;
             } else {
-                local_4i -= 30;
-                if (local_4i < 10) {
-                    local_Cb = (local_4i << 12) / 10;
-                    *(int *)&D_00B3FC0C = (0x1000 - local_Cb) * 50 >> 12;
+                phaseFrame -= 30;
+                if (phaseFrame < 10) {
+                    theShare = (phaseFrame << 12) / 10;
+                    *(int *)&alexanderShakeY = (0x1000 - theShare) * 50 >> 12;
                 } else {
-                    local_8->f00 = 0xffff;
+                    task->state = 0xffff;
                     return;
                 }
             }
         }
-        if (local_8->f02 & 1) {
-            D_00BE380A += D_00B3FC0C;
-            D_00BEC852 += D_00B3FC0C;
-            D_00BE380C += D_00B3CD44;
-            D_00BEC854 += D_00B3CD44;
+        if (task->frame & 1) {
+            cameraEyeY += alexanderShakeY;
+            cameraTargetY += alexanderShakeY;
+            cameraEyeZ += alexanderShakeZ;
+            cameraTargetZ += alexanderShakeZ;
         } else {
-            D_00BE380A -= D_00B3FC0C;
-            D_00BEC852 -= D_00B3FC0C;
-            D_00BE380C -= D_00B3CD44;
-            D_00BEC854 -= D_00B3CD44;
+            cameraEyeY -= alexanderShakeY;
+            cameraTargetY -= alexanderShakeY;
+            cameraEyeZ -= alexanderShakeZ;
+            cameraTargetZ -= alexanderShakeZ;
         }
-        local_8->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005034E6 ff7 func_005034E6 */
-void func_005034E6(void)
+/* WHAT IT DOES: Takes the pictures of the stage's ground that Alexander's broken ground is
+ *      covered with.
+ * HOW: Fills in the part of the screen, 192 by 256 or half of that in the low screen modes, and
+ *      a matrix that looks at the place of the scene from 12288 away.
+ * Entry: nothing.
+ * Exit: nothing; four pictures of the ground are asked for. */
+/* @implements 0x005034E6 ff7 PhotographAlexanderGround */
+void PhotographAlexanderGround(void)
 {
-    int local_20m[8];
+    int viewMatrix[8];
 
-    if (D_0099E20C == 2) {
-        D_0088DCC0 = D_0099C3FC;
-        D_0088DCC2 = D_0099C400;
-        D_0088DCC4 = 192;
-        D_0088DCC6 = 256;
+    if (battleResolutionMode == 2) {
+        alexanderPictureLeft = battleViewX;
+        alexanderPictureTop = battleViewY;
+        alexanderPictureWidth = 192;
+        alexanderPictureHeight = 256;
     } else {
-        D_0088DCC0 = D_0099C3FC;
-        D_0088DCC2 = D_0099C400;
-        D_0088DCC4 = 96;
-        D_0088DCC6 = 128;
+        alexanderPictureLeft = battleViewX;
+        alexanderPictureTop = battleViewY;
+        alexanderPictureWidth = 96;
+        alexanderPictureHeight = 128;
     }
-    D_0088DCB0 = D_00B3F250;
-    D_0088DCA0 = D_0088DCB0;
-    if (D_00B40F2A) {
-        D_0088DCBA = D_00B3F26A;
+    alexanderGroundTurnM22 = alexanderSceneMatrix;
+    alexanderGroundTurnM00 = alexanderGroundTurnM22;
+    if (alexanderSceneTurnY) {
+        alexanderGroundTurnZ = alexanderSceneZ;
     } else {
-        D_0088DCBA = -D_00B3F26A;
+        alexanderGroundTurnZ = -alexanderSceneZ;
     }
-    func_00661945((S_005D2B8F_C *)D_0088DC80, (char *)&D_0088DCA0, (S_00660E0B_8 *)(int)local_20m);
-    func_005035BD((S_00663133_8 *)(int)local_20m, (S_005035BD_C *)&D_0088DCC0);
+    PsxCompMatrix((PsxMatrix *)alexanderGroundCamera, (char *)&alexanderGroundTurnM00, (PsxMatrixNode *)viewMatrix);
+    TakeAlexanderGroundPictures((PsxTurnMatrix *)viewMatrix, (PsxShortVector *)&alexanderPictureLeft);
 }
 
-/* @draft 0x005035BD ff7 func_005035BD */
-void func_005035BD(S_00663133_8 *arg0, S_005035BD_C *arg1)
+/* WHAT IT DOES: Has the ground of the stage drawn into four textures.
+ * HOW: Asks four times for part 1 of the stage: with texture kind 12 and 4, each with keep kind
+ *      4 for solid faces and 1 for faces that are added. A picture that gets no place is left
+ *      out. Nothing happens when the stage is not loaded.
+ * Entry: the matrix to look with and the part of the screen: left, top, width and height.
+ * Exit: nothing; the numbers of the textures are remembered. */
+/* @implements 0x005035BD ff7 TakeAlexanderGroundPictures */
+void TakeAlexanderGroundPictures(PsxTurnMatrix *viewMatrix, PsxShortVector *screenPart)
 {
-    S_00428FFC_mC *local_8a;
-    S_004A9F41_m10 *local_4i;
+    int stageModel;
+    PictureCopyRequest *copy;
 
-    func_00663133(arg0);
-    func_006631C7((S_00660E0B_8 *)arg0);
-    if (D_0099F688 && *(int *)D_0099F688) {
-        local_8a = (S_00428FFC_mC *)*(int *)D_0099F688;
-        local_4i = func_0042989E();
-        if (local_4i) {
-            local_4i->f00 = 1;
-            local_4i->f04 = func_005E37AE(1, local_8a);
-            func_006612A9(arg0, (S_006612A9_C *)((int)local_4i + 136));
-            local_4i->fC8 = 0;
-            local_4i->fCC = 12;
-            local_4i->fD0 = 4;
-            local_4i->fDC = arg1->f00;
-            local_4i->fE0 = arg1->f02;
-            local_4i->fE4 = arg1->f04;
-            local_4i->fE8 = arg1->f06;
-            local_4i->f10C = 1;
-            local_4i->f110 = 1;
-            D_0088DA20 = local_4i->f114;
+    PsxSetRotMatrix(viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    if (battleResources && *(int *)battleResources) {
+        stageModel = *(int *)battleResources;
+        copy = TakeEffectTexture();
+        if (copy) {
+            copy->source = 1;
+            copy->model = GetStagePart(1, stageModel);
+            PsxMatrixToTransposedFloat(viewMatrix, (Matrix4 *)((int)copy + 136));
+            copy->colourKeyOn = 0;
+            copy->textureKind = 12;
+            copy->blendKind = 4;
+            copy->left = screenPart->x;
+            copy->top = screenPart->y;
+            copy->width = screenPart->z;
+            copy->height = screenPart->height;
+            copy->stepX = 1;
+            copy->stepY = 1;
+            alexanderQuadPicture = copy->slot;
         }
-        local_4i = func_0042989E();
-        if (local_4i) {
-            local_4i->f00 = 1;
-            local_4i->f04 = func_005E37AE(1, local_8a);
-            func_006612A9(arg0, (S_006612A9_C *)((int)local_4i + 136));
-            local_4i->fC8 = 0;
-            local_4i->fCC = 12;
-            local_4i->fD0 = 1;
-            local_4i->fDC = arg1->f00;
-            local_4i->fE0 = arg1->f02;
-            local_4i->fE4 = arg1->f04;
-            local_4i->fE8 = arg1->f06;
-            local_4i->f10C = 1;
-            local_4i->f110 = 1;
-            D_0088DA28 = local_4i->f114;
+        copy = TakeEffectTexture();
+        if (copy) {
+            copy->source = 1;
+            copy->model = GetStagePart(1, stageModel);
+            PsxMatrixToTransposedFloat(viewMatrix, (Matrix4 *)((int)copy + 136));
+            copy->colourKeyOn = 0;
+            copy->textureKind = 12;
+            copy->blendKind = 1;
+            copy->left = screenPart->x;
+            copy->top = screenPart->y;
+            copy->width = screenPart->z;
+            copy->height = screenPart->height;
+            copy->stepX = 1;
+            copy->stepY = 1;
+            alexanderQuadPictureAdded = copy->slot;
         }
-        local_4i = func_0042989E();
-        if (local_4i) {
-            local_4i->f00 = 1;
-            local_4i->f04 = func_005E37AE(1, local_8a);
-            func_006612A9(arg0, (S_006612A9_C *)((int)local_4i + 136));
-            local_4i->fC8 = 0;
-            local_4i->fCC = 4;
-            local_4i->fD0 = 4;
-            local_4i->fDC = arg1->f00;
-            local_4i->fE0 = arg1->f02;
-            local_4i->fE4 = arg1->f04;
-            local_4i->fE8 = arg1->f06;
-            local_4i->f10C = 1;
-            local_4i->f110 = 1;
-            D_0088DA1C = local_4i->f114;
+        copy = TakeEffectTexture();
+        if (copy) {
+            copy->source = 1;
+            copy->model = GetStagePart(1, stageModel);
+            PsxMatrixToTransposedFloat(viewMatrix, (Matrix4 *)((int)copy + 136));
+            copy->colourKeyOn = 0;
+            copy->textureKind = 4;
+            copy->blendKind = 4;
+            copy->left = screenPart->x;
+            copy->top = screenPart->y;
+            copy->width = screenPart->z;
+            copy->height = screenPart->height;
+            copy->stepX = 1;
+            copy->stepY = 1;
+            alexanderTrianglePicture = copy->slot;
         }
-        local_4i = func_0042989E();
-        if (local_4i) {
-            local_4i->f00 = 1;
-            local_4i->f04 = func_005E37AE(1, local_8a);
-            func_006612A9(arg0, (S_006612A9_C *)((int)local_4i + 136));
-            local_4i->fC8 = 0;
-            local_4i->fCC = 4;
-            local_4i->fD0 = 1;
-            local_4i->fDC = arg1->f00;
-            local_4i->fE0 = arg1->f02;
-            local_4i->fE4 = arg1->f04;
-            local_4i->fE8 = arg1->f06;
-            local_4i->f10C = 1;
-            local_4i->f110 = 1;
-            D_0088DA24 = local_4i->f114;
+        copy = TakeEffectTexture();
+        if (copy) {
+            copy->source = 1;
+            copy->model = GetStagePart(1, stageModel);
+            PsxMatrixToTransposedFloat(viewMatrix, (Matrix4 *)((int)copy + 136));
+            copy->colourKeyOn = 0;
+            copy->textureKind = 4;
+            copy->blendKind = 1;
+            copy->left = screenPart->x;
+            copy->top = screenPart->y;
+            copy->width = screenPart->z;
+            copy->height = screenPart->height;
+            copy->stepX = 1;
+            copy->stepY = 1;
+            alexanderTrianglePictureAdded = copy->slot;
         }
     }
 }
 
-/* @draft 0x00503955 ff7 func_00503955 */
-void func_00503955(void)
+/* WHAT IT DOES: Bends the ground open where Alexander comes up and draws it.
+ * HOW: Goes through ten shapes of the ground, four frames each, moving every point evenly from
+ *      one to the next; then the last one stays for 60 frames. The faces carry the pictures
+ *      taken of the stage. The corners worked out after the drawing are not used.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00503955 ff7 RunAlexanderGround */
+void RunAlexanderGround(void)
 {
-    int local_28k;
-    int local_24i;
-    int unused_20b;
-    int local_1Cg;
-    int unused_18o;
-    int local_14c;
-    int local_10a;
-    S_00503955_mC *local_Ci;
-    int local_8h;
-    int unused_4m;
+    int tableNumber;
+    int rowShare;
+    int thisUnused;
+    int unusedZero;
+    int unused;
+    int progress;
+    int row;
+    EffectTask *taskNow;
+    int time;
+    int unusedNow;
 
-    local_Ci = (S_00503955_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_28k = 0;
-    if (!(D_00B3CA1C & 1)) {
-        D_00B3CA1C |= 1;
-        D_00B3F1E0 = (P_00B3F1E0 *)func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    tableNumber = 0;
+    if (!(alexanderGroundWorkReady & 1)) {
+        alexanderGroundWorkReady |= 1;
+        alexanderGroundWork = GetScratchpad(0);
     }
-    local_8h = local_Ci->f02;
-    if (!local_8h) {
+    time = taskNow->frame;
+    if (!time) {
     } else {
-        local_8h--;
-        if (local_8h < 40) {
-            if (!(local_8h % 4)) {
-                func_00503C4A((int *)D_00871768, (S_00503CE7_C *)D_0088DCF8[local_8h / 4], (S_00503C4A_10 *)D_00B3CD48);
+        time--;
+        if (time < 40) {
+            if (!(time % 4)) {
+                GetAlexanderGroundOffsets((int *)alexanderGround, (AlexanderShapePoint *)alexanderGroundShapes[time / 4], (AlexanderPointOffset *)alexanderGroundOffsets);
             }
-            local_14c = (local_8h % 4 + 1 << 12) / 4;
-            func_00503CE7((int *)D_00871768, (S_00503CE7_C *)D_0088DCF8[local_8h / 4], (S_00503CE7_10 *)D_00B3CD48, local_14c);
+            progress = (time % 4 + 1 << 12) / 4;
+            MoveAlexanderGround((int *)alexanderGround, (AlexanderShapePoint *)alexanderGroundShapes[time / 4], (AlexanderPointOffset *)alexanderGroundOffsets, progress);
         } else {
-            local_8h -= 40;
-            if (local_8h < 60) {
+            time -= 40;
+            if (time < 60) {
             } else {
-                local_Ci->f00 = 0xffff;
+                taskNow->state = 0xffff;
                 return;
             }
         }
-        func_00661945((S_005D2B8F_C *)D_00B3F280, D_0088DCD8, (S_00660E0B_8 *)((int)D_00B3F1E0 + 32));
-        func_00663133((S_00663133_8 *)((int)D_00B3F1E0 + 32));
-        func_006631C7((S_00660E0B_8 *)((int)D_00B3F1E0 + 32));
-        func_00666D40();
-        func_00666D6A(9, 4, func_00429924(D_0088DA1C));
-        func_00666D6A(9, 1, func_00429924(D_0088DA1C));
-        func_00666D6A(11, 4, func_00429924(D_0088DA20));
-        func_00666D6A(11, 1, func_00429924(D_0088DA20));
-        func_00662E1F(0, 0, 0);
-        D_00BEC990 = func_00503DA7((S_00503DA7_8 *)D_0088DCC8, local_28k * 0x400 + (int)D_00B3E9E0, 8, (int)D_00BEC990);
-        D_00B3F1E0->f1A = 0;
-        D_00B3F1E0->f12 = 0;
-        D_00B3F1E0->f0A = 0;
-        D_00B3F1E0->f02 = 0;
-        local_1Cg = 0;
-        for (local_10a = 0; local_10a < 2; local_10a++) {
-            local_24i = (local_10a << 12) / 2;
-            D_00B3F1E0->f0C = (local_24i * 0x2e88 >> 12) - 0x16e4;
-            D_00B3F1E0->f04 = D_00B3F1E0->f0C;
-            local_24i = (local_10a + 1 << 12) / 2;
-            D_00B3F1E0->f1C = (local_24i * 0x2e88 >> 12) - 0x16e4;
-            D_00B3F1E0->f14 = D_00B3F1E0->f1C;
+        PsxCompMatrix((PsxMatrix *)alexanderViewMatrix, alexanderGroundMatrix, (PsxMatrixNode *)((int)alexanderGroundWork + 32));
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)alexanderGroundWork + 32));
+        PsxSetTransMatrix((PsxMatrixNode *)((int)alexanderGroundWork + 32));
+        UpdateGteMatrices();
+        SetPrimitiveSprite(9, 4, (int)GetEffectTexture(alexanderTrianglePicture));
+        SetPrimitiveSprite(9, 1, (int)GetEffectTexture(alexanderTrianglePicture));
+        SetPrimitiveSprite(11, 4, (int)GetEffectTexture(alexanderQuadPicture));
+        SetPrimitiveSprite(11, 1, (int)GetEffectTexture(alexanderQuadPicture));
+        PsxSetFarColour(0, 0, 0);
+        battlePacketPointer = (PsxTexturedPacket *)DrawAlexanderGround((AlexanderGroundRequest *)alexanderGroundRequest, tableNumber * 0x400 + (int)alexanderGroundDepthTable, 8, (int)battlePacketPointer);
+        alexanderGroundWork->corner3Y = 0;
+        alexanderGroundWork->corner2Y = 0;
+        alexanderGroundWork->corner1Y = 0;
+        alexanderGroundWork->corner0Y = 0;
+        unusedZero = 0;
+        for (row = 0; row < 2; row++) {
+            rowShare = (row << 12) / 2;
+            alexanderGroundWork->corner1Z = (rowShare * 0x2e88 >> 12) - 0x16e4;
+            alexanderGroundWork->corner0Z = alexanderGroundWork->corner1Z;
+            rowShare = (row + 1 << 12) / 2;
+            alexanderGroundWork->corner3Z = (rowShare * 0x2e88 >> 12) - 0x16e4;
+            alexanderGroundWork->corner2Z = alexanderGroundWork->corner3Z;
         }
     }
-    if (!D_00DB2454) {
-        local_Ci->f02++;
+    if (!battlePaused) {
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x00503C4A ff7 func_00503C4A */
-void func_00503C4A(int *arg0, S_00503CE7_C *arg1, S_00503C4A_10 *arg2)
+/* WHAT IT DOES: Works out how far each point of the ground is from its place in the next shape.
+ * HOW: The first number of the ground is the length of its points in bytes, 8 for each. The
+ *      next shape is taken from the present one.
+ * Entry: the ground, the next shape and the list to fill.
+ * Exit: nothing; the list holds the distances. */
+/* @implements 0x00503C4A ff7 GetAlexanderGroundOffsets */
+void GetAlexanderGroundOffsets(int *ground, AlexanderShapePoint *nextShape, AlexanderPointOffset *offsets)
 {
-    int local_Cb;
-    int local_8;
-    S_00503C4A_m4 *local_4i;
+    int i;
+    int pointCount;
+    AlexanderStartPoint *thePoint;
 
-    local_8 = *arg0 / 8;
-    local_4i = (S_00503C4A_m4 *)((int)arg0 + 4);
-    for (local_Cb = 0; local_Cb < local_8; local_Cb++) {
-        arg2->f00 = local_4i->f00 - arg1->f00;
-        arg2->f02 = local_4i->f02 - arg1->f02;
-        arg2->f04 = local_4i->f04 - arg1->f04;
-        local_4i++;
-        arg1++;
-        arg2++;
+    pointCount = *ground / 8;
+    thePoint = (AlexanderStartPoint *)((int)ground + 4);
+    for (i = 0; i < pointCount; i++) {
+        offsets->x = thePoint->x - nextShape->x;
+        offsets->y = thePoint->y - nextShape->y;
+        offsets->z = thePoint->z - nextShape->z;
+        thePoint++;
+        nextShape++;
+        offsets++;
     }
 }
 
-/* @draft 0x00503CE7 ff7 func_00503CE7 */
-void func_00503CE7(int *arg0, S_00503CE7_C *arg1, S_00503CE7_10 *arg2, int arg3)
+/* WHAT IT DOES: Puts the points of the ground a part of the way to the next shape.
+ * HOW: Each point is the point of the next shape with the rest of the distance added.
+ * Entry: the ground, the next shape, the distances, and the share of the way, 0x1000 for all of
+ *        it.
+ * Exit: nothing; the points of the ground are set. */
+/* @implements 0x00503CE7 ff7 MoveAlexanderGround */
+void MoveAlexanderGround(int *ground, AlexanderShapePoint *nextShape, AlexanderPointOffset *offsets, int share)
 {
-    int local_Cb;
-    int local_8;
-    S_00503CE7_m4 *local_4i;
+    int i;
+    int pointCount;
+    AlexanderGroundPoint *thePoint;
 
-    local_8 = *arg0 / 8;
-    local_4i = (S_00503CE7_m4 *)((int)arg0 + 4);
-    arg3 = 0x1000 - arg3;
-    for (local_Cb = 0; local_Cb < local_8; local_Cb++) {
-        local_4i->f00 = arg1->f00 + (arg2->f00 * arg3 >> 12);
-        local_4i->f02 = arg1->f02 + (arg2->f02 * arg3 >> 12);
-        local_4i->f04 = arg1->f04 + (arg2->f04 * arg3 >> 12);
-        local_4i++;
-        arg1++;
-        arg2++;
+    pointCount = *ground / 8;
+    thePoint = (AlexanderGroundPoint *)((int)ground + 4);
+    share = 0x1000 - share;
+    for (i = 0; i < pointCount; i++) {
+        thePoint->x = nextShape->x + (offsets->x * share >> 12);
+        thePoint->y = nextShape->y + (offsets->y * share >> 12);
+        thePoint->z = nextShape->z + (offsets->z * share >> 12);
+        thePoint++;
+        nextShape++;
+        offsets++;
     }
 }
 
-/* @draft 0x00503DA7 ff7 func_00503DA7 */
-S_0044246C_m50 *func_00503DA7(S_00503DA7_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws the broken ground of Alexander's summon.
+ * HOW: Behind the points stand four lists of faces: textured triangles, textured quads, and
+ *      triangles and quads with a colour for each corner. The textured faces get darker the
+ *      deeper their highest corner lies. Flag 0x20 draws both sides, 0x80 takes the brightness
+ *      from the face, 8 makes faces see-through; texture places are halved in the low screen
+ *      modes. Two mistakes: without flag 0x80 a textured triangle takes its brightness from a
+ *      value that was never set, and the fourth colour of a faded quad is read 40 bytes in,
+ *      which is in the next face.
+ * Entry: what to draw and how. The place in the depth table, the shift of the depth and the
+ *        packet pointer are not used.
+ * Exit: the place for the next packet. */
+/* @implements 0x00503DA7 ff7 DrawAlexanderGround */
+PsxShadedQuad *DrawAlexanderGround(AlexanderGroundRequest *request, int orderingTable, int depthShift, int packets)
 {
-    int local_50i;
-    S_00503DA7_m4C *local_4Cm;
-    int unused_48c;
-    S_00503DA7_m44 *local_44h;
-    int local_40f;
-    s16 local_3C;
-    S_00503DA7_m38 *local_38f;
-    S_00503DA7_m34 *local_34;
-    int local_30e;
-    int local_2Ce;
-    S_00503DA7_m28 *local_28c;
-    int local_24p[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth;
+    PsxTexturedQuad *texturedQuad;
+    int notUsed;
+    PsxTexturedQuad *texturedTriangle;
+    int i;
+    s16 topYLocal;
+    AlexanderGroundFace *entry;
+    PsxShadedQuad *myColourQuad;
+    int curFlags;
+    int facing;
+    PsxShadedQuad *shadedTriangle;
+    int brightness[2];
+    int count;
+    TracedPoint *corner2;
+    int thisPointList;
+    s16 thePageBits;
+    TracedPoint *secondCorner;
+    int unusedNow;
+    ScratchCorners *corner0;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_00503DA7_m38 *)(local_14n + *arg0->f00);
-    local_44h = (S_00503DA7_m44 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_40f = 0; local_40f < local_1Cc; local_40f++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        if (local_4i->f02 < local_Ck->f02 && local_4i->f02 < local_18a->f02) {
-            local_3C = local_4i->f02;
-        } else if (local_Ck->f02 < local_18a->f02) {
-            local_3C = local_Ck->f02;
+    thisPointList = (int)request->model + 4;
+    entry = (AlexanderGroundFace *)(thisPointList + *request->model);
+    texturedTriangle = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    count = entry->corner0;
+    *(int *)&entry += 2;
+    thePageBits = entry->corner0 & 0x19f | request->texturePage;
+    *(int *)&entry += 2;
+    corner0 = (ScratchCorners *)(thisPointList + entry->corner0);
+    secondCorner = (TracedPoint *)(thisPointList + entry->corner1);
+    corner2 = (TracedPoint *)(thisPointList + entry->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        if (corner0->corner0Y < secondCorner->y && corner0->corner0Y < corner2->y) {
+            topYLocal = corner0->corner0Y;
+        } else if (secondCorner->y < corner2->y) {
+            topYLocal = secondCorner->y;
         } else {
-            local_3C = local_18a->f02;
+            topYLocal = corner2->y;
         }
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ce = 1;
+        corner0 = (ScratchCorners *)(thisPointList + *(s16 *)((char *)entry + 16));
+        secondCorner = (TracedPoint *)(thisPointList + *(s16 *)((char *)entry + 18));
+        corner2 = (TracedPoint *)(thisPointList + entry->nextCornerA);
+        GteStoreFlag(&curFlags);
+        if (!(curFlags & 0x60000)) {
+            if (request->drawFlags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ce);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ce > 0) {
-                local_44h->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_50i);
-                *(int *)((char *)local_44h + 12) = local_38f->f08;
-                *(s16 *)((char *)local_44h + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_44h + 28) = *(s16 *)((char *)local_38f + 14);
-                local_44h->f16 = local_10o;
-                if (D_0099E20C != 2) {
-                    local_44h->f0C >>= 1;
-                    local_44h->f0D >>= 1;
-                    local_44h->f14 >>= 1;
-                    local_44h->f15 >>= 1;
-                    local_44h->f1C >>= 1;
-                    local_44h->f1D >>= 1;
+            if (facing > 0) {
+                texturedTriangle->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                *(int *)((char *)texturedTriangle + 12) = entry->colour0;
+                *(s16 *)((char *)texturedTriangle + 20) = entry->colour1;
+                *(s16 *)((char *)texturedTriangle + 28) = *(s16 *)((char *)entry + 14);
+                texturedTriangle->texturePage = thePageBits;
+                if (battleResolutionMode != 2) {
+                    texturedTriangle->u0 >>= 1;
+                    texturedTriangle->v0 >>= 1;
+                    texturedTriangle->u1 >>= 1;
+                    texturedTriangle->v1 >>= 1;
+                    texturedTriangle->u2 >>= 1;
+                    texturedTriangle->v2 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24p[0] = local_38f->f06 & 0xff;
-                    local_24p[0] = local_24p[0] << 16 | 0x24000000 | local_24p[0] * 256 | local_24p[0];
-                    if (local_3C) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24p, local_3C >> 2, (P_00A76A28 *)((int)local_44h + 4));
-                        *(u8 *)((char *)local_44h + 7) = 36;
+                if (request->drawFlags & 0x80) {
+                    brightness[0] = entry->corner3 & 0xff;
+                    brightness[0] = brightness[0] << 16 | 0x24000000 | brightness[0] * 256 | brightness[0];
+                    if (topYLocal) {
+                        PsxDpqColour((ColourBytes *)brightness, topYLocal >> 2, (ColourBytes *)((int)texturedTriangle + 4));
+                        *(u8 *)((char *)texturedTriangle + 7) = 36;
                     } else {
-                        local_44h->f04 = local_24p[0];
+                        texturedTriangle->colour = brightness[0];
                     }
                 } else {
-                    local_44h->f04 = local_24p[0] << 16 | 0x24000000 | local_24p[0] * 256 | local_24p[0];
+                    texturedTriangle->colour = brightness[0] << 16 | 0x24000000 | brightness[0] * 256 | brightness[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_44h + 7) |= 2;
+                if (request->drawFlags & 8) {
+                    *(u8 *)((char *)texturedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_44h);
+                DrawPsxPrimitive((PsxPacket *)texturedTriangle);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&entry += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_4Cm = (S_00503DA7_m4C *)local_44h;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_40f = 0; local_40f < local_1Cc; local_40f++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        if (local_4i->f02 < local_Ck->f02 && local_4i->f02 < local_18a->f02) {
-            local_3C = local_4i->f02;
-        } else if (local_Ck->f02 < local_18a->f02) {
-            local_3C = local_Ck->f02;
+    count = entry->corner0;
+    *(int *)&entry += 4;
+    texturedQuad = texturedTriangle;
+    corner0 = (ScratchCorners *)(thisPointList + entry->corner0);
+    secondCorner = (TracedPoint *)(thisPointList + entry->corner1);
+    corner2 = (TracedPoint *)(thisPointList + entry->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        if (corner0->corner0Y < secondCorner->y && corner0->corner0Y < corner2->y) {
+            topYLocal = corner0->corner0Y;
+        } else if (secondCorner->y < corner2->y) {
+            topYLocal = secondCorner->y;
         } else {
-            local_3C = local_18a->f02;
+            topYLocal = corner2->y;
         }
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ce = 1;
+        corner0 = (ScratchCorners *)(thisPointList + entry->nextCornerA);
+        secondCorner = (TracedPoint *)(thisPointList + entry->nextCornerB);
+        corner2 = (TracedPoint *)(thisPointList + entry->nextCornerC);
+        GteStoreFlag(&curFlags);
+        if (!(curFlags & 0x60000)) {
+            if (request->drawFlags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ce);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ce >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_50i);
-                local_4Cm->f00 = 0x9000000;
-                *(int *)((char *)local_4Cm + 12) = local_38f->f08;
-                *(s16 *)((char *)local_4Cm + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_4Cm + 28) = *(s16 *)((char *)local_38f + 14);
-                *(s16 *)((char *)local_4Cm + 36) = local_38f->f10;
-                local_4Cm->f16 = local_10o;
-                if (D_0099E20C != 2) {
-                    local_4Cm->f0C >>= 1;
-                    local_4Cm->f0D >>= 1;
-                    local_4Cm->f14 >>= 1;
-                    local_4Cm->f15 >>= 1;
-                    local_4Cm->f1C >>= 1;
-                    local_4Cm->f1D >>= 1;
-                    local_4Cm->f24 >>= 1;
-                    local_4Cm->f25 >>= 1;
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(thisPointList + entry->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                texturedQuad->tag = 0x9000000;
+                *(int *)((char *)texturedQuad + 12) = entry->colour0;
+                *(s16 *)((char *)texturedQuad + 20) = entry->colour1;
+                *(s16 *)((char *)texturedQuad + 28) = *(s16 *)((char *)entry + 14);
+                *(s16 *)((char *)texturedQuad + 36) = entry->colour2;
+                texturedQuad->texturePage = thePageBits;
+                if (battleResolutionMode != 2) {
+                    texturedQuad->u0 >>= 1;
+                    texturedQuad->v0 >>= 1;
+                    texturedQuad->u1 >>= 1;
+                    texturedQuad->v1 >>= 1;
+                    texturedQuad->u2 >>= 1;
+                    texturedQuad->v2 >>= 1;
+                    texturedQuad->u3 >>= 1;
+                    texturedQuad->v3 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24p[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24p[0] = local_24p[0] << 16 | 0x2c000000 | local_24p[0] * 256 | local_24p[0];
-                    if (local_3C) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24p, local_3C >> 2, (P_00A76A28 *)((int)local_4Cm + 4));
-                        *(u8 *)((char *)local_4Cm + 7) = 44;
+                if (request->drawFlags & 0x80) {
+                    brightness[0] = *(s16 *)((char *)entry + 18) & 0xff;
+                    brightness[0] = brightness[0] << 16 | 0x2c000000 | brightness[0] * 256 | brightness[0];
+                    if (topYLocal) {
+                        PsxDpqColour((ColourBytes *)brightness, topYLocal >> 2, (ColourBytes *)((int)texturedQuad + 4));
+                        *(u8 *)((char *)texturedQuad + 7) = 44;
                     } else {
-                        local_4Cm->f04 = local_24p[0];
+                        texturedQuad->colour = brightness[0];
                     }
                 } else {
-                    local_24p[0] = arg0->f0A & 0xff;
-                    local_4Cm->f04 = local_24p[0] << 16 | 0x2c000000 | local_24p[0] * 256 | local_24p[0];
+                    brightness[0] = request->fade & 0xff;
+                    texturedQuad->colour = brightness[0] << 16 | 0x2c000000 | brightness[0] * 256 | brightness[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_4Cm + 7) |= 2;
+                if (request->drawFlags & 8) {
+                    *(u8 *)((char *)texturedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_4Cm);
+                DrawPsxPrimitive((PsxPacket *)texturedQuad);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&entry += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28c = (S_00503DA7_m28 *)local_4Cm;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_40f = 0; local_40f < local_1Cc; local_40f++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ce = 1;
+    count = entry->corner0;
+    *(int *)&entry += 4;
+    shadedTriangle = (PsxShadedQuad *)texturedQuad;
+    corner0 = (ScratchCorners *)(thisPointList + entry->corner0);
+    secondCorner = (TracedPoint *)(thisPointList + entry->corner1);
+    corner2 = (TracedPoint *)(thisPointList + entry->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(thisPointList + entry->nextCornerA);
+        secondCorner = (TracedPoint *)(thisPointList + entry->nextCornerB);
+        corner2 = (TracedPoint *)(thisPointList + entry->nextCornerC);
+        GteStoreFlag(&curFlags);
+        if (!(curFlags & 0x60000)) {
+            if (request->drawFlags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ce);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ce >= 0) {
-                local_28c->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_50i);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28c + 4), (P_00A76A28 *)((int)local_28c + 12), (P_00A76A28 *)((int)local_28c + 20));
+            if (facing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)entry + 8), (ColourBytes *)((int)entry + 12), (ColourBytes *)((int)entry + 16), request->fade, (ColourBytes *)((int)shadedTriangle + 4), (ColourBytes *)((int)shadedTriangle + 12), (ColourBytes *)((int)shadedTriangle + 20));
                 } else {
-                    local_28c->f04 = local_38f->f08;
-                    local_28c->f0C = local_38f->f0C;
-                    local_28c->f14 = local_38f->f10;
+                    shadedTriangle->colour0 = entry->colour0;
+                    shadedTriangle->colour1 = entry->colour1;
+                    shadedTriangle->colour2 = entry->colour2;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28c + 7) |= 2;
+                if (request->drawFlags & 8) {
+                    *(u8 *)((char *)shadedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28c);
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&entry += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_00503DA7_m34 *)local_28c;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_40f = 0; local_40f < local_1Cc; local_40f++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ce = 1;
+    count = entry->corner0;
+    *(int *)&entry += 4;
+    myColourQuad = shadedTriangle;
+    corner0 = (ScratchCorners *)(thisPointList + entry->corner0);
+    secondCorner = (TracedPoint *)(thisPointList + entry->corner1);
+    corner2 = (TracedPoint *)(thisPointList + entry->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(thisPointList + entry->nextCornerC);
+        secondCorner = (TracedPoint *)(thisPointList + entry->nextCornerD);
+        corner2 = (TracedPoint *)(thisPointList + entry->nextCornerE);
+        GteStoreFlag(&curFlags);
+        if (!(curFlags & 0x60000)) {
+            if (request->drawFlags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ce);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ce >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_50i);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 40), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(thisPointList + entry->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                myColourQuad->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)entry + 8), (ColourBytes *)((int)entry + 12), (ColourBytes *)((int)entry + 16), request->fade, (ColourBytes *)((int)myColourQuad + 4), (ColourBytes *)((int)myColourQuad + 12), (ColourBytes *)((int)myColourQuad + 20));
+                    PsxDpqColour((ColourBytes *)((int)entry + 40), request->fade, (ColourBytes *)((int)myColourQuad + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    myColourQuad->colour0 = entry->colour0;
+                    myColourQuad->colour1 = entry->colour1;
+                    myColourQuad->colour2 = entry->colour2;
+                    myColourQuad->colour3 = *(int *)((char *)entry + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->drawFlags & 8) {
+                    *(u8 *)((char *)myColourQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)myColourQuad);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&entry += 24;
     }
-    return (S_0044246C_m50 *)local_34;
+    return myColourQuad;
 }
 
 /* A random number from low up to low + range, or the fixed value. */
@@ -1215,1232 +1326,1374 @@ inline int RandomRange(int fixed, int value, int range, int low)
     return fixed ? value : rand() % range + low;
 }
 
-/* WHAT IT DOES: Starts the particles of an effect of Alexander.
- * HOW: The number started each frame goes from 1 over 2 and 4 to 6 as the effect goes on. Each particle
- *      gets a random place near one of the edges and three more random values. The random numbers come from
- *      an inline helper, which can also give a fixed value. The task ends after 140 frames.
- * Entry: nothing. Exit: nothing; tasks are started. */
-/* @implements 0x0050473A ff7 func_0050473A */
-void func_0050473A(void)
+/* WHAT IT DOES: Lets smoke rise around the place where the ground breaks.
+ * HOW: Starts 1 puff a frame at first, then 2, 4 and 6. Each gets a random place near one of
+ *      three edges, 2000 to 6000 away, and a random turn round the middle, rise and size. The
+ *      random numbers come from an inline helper, which can also give a fixed value. The task
+ *      ends after 140 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; particles are started. */
+/* @implements 0x0050473A ff7 StartAlexanderSmoke */
+void StartAlexanderSmoke(void)
 {
-    S_0050473A_m1C *local_1Cc;
-    int local_18a;
-    int local_14n;
-    int unused_10i;
-    S_0050473A_mC *local_Ck;
-    int local_8i;
-    int unused_4m;
+    AlexanderParticle *puffRef;
+    int count_used;
+    int i_kept;
+    int unusedNow;
+    EffectTask *task_here;
+    int curFrame;
+    int spareVar;
 
-    local_Ck = (S_0050473A_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3E91C & 1)) {
-        D_00B3E91C |= 1;
-        D_00B3F1F4 = func_00660AC0(0);
+    task_here = &effectTasks[currentEffectTask];
+    if (!(alexanderSmokeWorkReady & 1)) {
+        alexanderSmokeWorkReady |= 1;
+        alexanderSmokeWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    local_8i = local_Ck->f02;
-    if (local_8i < 10) {
-        local_18a = 1;
+    curFrame = task_here->frame;
+    if (curFrame < 10) {
+        count_used = 1;
     } else {
-        local_8i -= 10;
-        if (local_8i < 30) {
-            local_18a = 2;
+        curFrame -= 10;
+        if (curFrame < 30) {
+            count_used = 2;
         } else {
-            local_8i -= 30;
-            if (local_8i < 30) {
-                local_18a = 4;
+            curFrame -= 30;
+            if (curFrame < 30) {
+                count_used = 4;
             } else {
-                local_18a = 6;
+                count_used = 6;
             }
         }
     }
-    for (local_14n = 0; local_14n < local_18a; local_14n++) {
-        local_1Cc = func_00504A28((int)func_00504A94);
-        local_1Cc->f06 = 0;
+    for (i_kept = 0; i_kept < count_used; i_kept++) {
+        puffRef = StartAlexanderParticle((int)RunAlexanderSmoke);
+        puffRef->y = 0;
         switch (rand() % 3) {
         case 0:
-            local_1Cc->f04 = RandomRange(0, 0x1770, 0xfa0, 0x7d0);
-            local_1Cc->f08 = RandomRange(0, 0x1770, 0x2ee0, -0x1770);
+            puffRef->x = RandomRange(0, 0x1770, 0xfa0, 0x7d0);
+            puffRef->z = RandomRange(0, 0x1770, 0x2ee0, -0x1770);
             break;
         case 1:
-            local_1Cc->f04 = -RandomRange(0, 0x1770, 0xfa0, 0x7d0);
-            local_1Cc->f08 = RandomRange(0, 0x1770, 0x2ee0, -0x1770);
+            puffRef->x = -RandomRange(0, 0x1770, 0xfa0, 0x7d0);
+            puffRef->z = RandomRange(0, 0x1770, 0x2ee0, -0x1770);
             break;
         case 2:
-            local_1Cc->f04 = RandomRange(0, 0x1770, 0x2ee0, -0x1770);
-            local_1Cc->f08 = RandomRange(0, 0x1770, 0xfa0, 0x7d0);
+            puffRef->x = RandomRange(0, 0x1770, 0x2ee0, -0x1770);
+            puffRef->z = RandomRange(0, 0x1770, 0xfa0, 0x7d0);
         }
-        local_1Cc->f0E = -RandomRange(0, 100, 80, 20);
-        local_1Cc->f0C = -RandomRange(0, 64, 64, 0);
-        local_1Cc->f14 = RandomRange(0, 0x5000, 0x3800, 0x1800);
+        puffRef->stepY = -RandomRange(0, 100, 80, 20);
+        puffRef->turnStep = -RandomRange(0, 64, 64, 0);
+        puffRef->size = RandomRange(0, 0x5000, 0x3800, 0x1800);
     }
-    local_Ck->f02++;
-    if (local_Ck->f02 >= 140) {
-        local_Ck->f00 = 0xffff;
+    task_here->frame++;
+    if (task_here->frame >= 140) {
+        task_here->state = 0xffff;
     }
 }
 
-/* @draft 0x00504A28 ff7 func_00504A28 */
-S_0050473A_m1C *func_00504A28(int arg0)
+/* WHAT IT DOES: Takes a free place in the list of Alexander's particles.
+ * HOW: The first place without a routine gets the given one; state and frame are set to 0. The
+ *      callers do not check for a full list.
+ * Entry: the routine that runs the particle.
+ * Exit: the record of the particle, or 0 when all 200 are in use. */
+/* @implements 0x00504A28 ff7 StartAlexanderParticle */
+AlexanderParticle *StartAlexanderParticle(int routine)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (!D_00B3CA20[local_4i]) {
-            D_00B3CA20[local_4i] = arg0;
-            D_00B3FC20[local_4i].f00 = 0;
-            D_00B3FC20[local_4i].f02 = 0;
-            return (S_0050473A_m1C *)(local_4i * 24 + (int)&D_00B3FC20[0].f00);
+    for (i = 0; i < 200; i++) {
+        if (!alexanderParticleRoutines[i]) {
+            alexanderParticleRoutines[i] = routine;
+            alexanderParticles[i].state = 0;
+            alexanderParticles[i].frame = 0;
+            return &alexanderParticles[i];
         }
     }
     return 0;
 }
 
-/* @draft 0x00504A94 ff7 func_00504A94 */
-void func_00504A94(S_00504A94_8 *arg0)
+/* WHAT IT DOES: Lets one puff of smoke rise and circle round the middle of the scene.
+ * HOW: Draws it, then moves it up and turns its place by its own angle. The new x is used
+ *      already when z is worked out, so the circle is not true. Ends after the last frame of
+ *      the picture.
+ * Entry: the record of the particle.
+ * Exit: nothing. */
+/* @implements 0x00504A94 ff7 RunAlexanderSmoke */
+void RunAlexanderSmoke(AlexanderSmokePuff *puff)
 {
-    int local_8a;
-    int local_4i;
+    int turnSine;
+    int cosine;
 
-    func_00504B84((P_009E5084 *)((int)arg0 + 4), arg0->f02, arg0->f14);
-    if (!D_00DB2454) {
-        arg0->f02++;
-        if (arg0->f02 > D_00B3F23C) {
-            arg0->f00 = 0xffff;
+    DrawAlexanderSmoke((EffectScratchVector *)((int)puff + 4), puff->frame, puff->size);
+    if (!battlePaused) {
+        puff->frame++;
+        if (puff->frame > alexanderSmokeFrameCount) {
+            puff->state = 0xffff;
         } else {
-            arg0->f06 += arg0->f0E;
-            local_8a = func_00661FF8(arg0->f0C);
-            local_4i = func_00661FBD(arg0->f0C);
-            arg0->f04 = local_4i * arg0->f04 + local_8a * arg0->f08 >> 12;
-            arg0->f08 = -local_8a * arg0->f04 + local_4i * arg0->f08 >> 12;
+            puff->y += puff->stepY;
+            turnSine = PsxSin(puff->turnStep);
+            cosine = PsxCos(puff->turnStep);
+            puff->x = cosine * puff->x + turnSine * puff->z >> 12;
+            puff->z = -turnSine * puff->x + cosine * puff->z >> 12;
         }
     }
 }
 
-/* @draft 0x00504B84 ff7 func_00504B84 */
-void func_00504B84(P_009E5084 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws one frame of the smoke at a place of Alexander's scene.
+ * HOW: Fetches the smoke picture and its number of frames, sets a matrix that faces the camera
+ *      and draws.
+ * Entry: the place, the frame and the size, 0x1000 for 1.
+ * Exit: nothing; the number of frames is remembered for the callers. */
+/* @implements 0x00504B84 ff7 DrawAlexanderSmoke */
+void DrawAlexanderSmoke(EffectScratchVector *place, int frame, int size)
 {
-    D_0088DD20 = func_00688985(2, D_00B40F24);
-    D_0088DD24 = func_00688945(2, D_00B40F24);
-    D_00B3F23C = D_0088DD20->f00->f04;
-    func_00504C07(arg0, arg2, 0);
-    D_0088DD2C = arg1;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0088DD20, D_00BD27D8 + 112, 12, D_00BEC990);
+    alexanderSmokeCuts = GetSecondOfSet(2, alexanderDrawings);
+    alexanderSmokePicture = GetSpriteOfSet(2, alexanderDrawings);
+    alexanderSmokeFrameCount = alexanderSmokeCuts->kind->frameCount;
+    SetAlexanderSpriteMatrix(place, size, 0);
+    alexanderSmokeFrame = frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&alexanderSmokeCuts, battleOrderingTable + 112, 12, battlePacketPointer);
 }
 
-/* @draft 0x00504C07 ff7 func_00504C07 */
-int func_00504C07(P_009E5084 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Sets the matrix for a scaled picture of Alexander's summon that faces the
+ *      camera at a point.
+ * HOW: The turn has only the scale on its diagonal. The point goes through the matrix of the
+ *      scene and can be moved along the line of sight. The matrix is then made the present one.
+ * Entry: the point, the scale with 0x1000 for 1, and how far to move the point from the camera,
+ *        below 0 for nearer.
+ * Exit: the matrix, which the next call uses again. */
+/* @implements 0x00504C07 ff7 SetAlexanderSpriteMatrix */
+int SetAlexanderSpriteMatrix(EffectScratchVector *place, s16 scale, int pushBack)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int oneSightZ;
+    int unused;
+    int flags;
 
-    D_00B40F40 = arg1;
-    D_00B40F38 = D_00B40F40;
-    D_00B40F30 = D_00B40F38;
-    func_00663133((S_00663133_8 *)D_00B3F280);
-    func_006631C7((S_00660E0B_8 *)D_00B3F280);
-    func_0066298C(arg0, (P_00A21A58 *)&D_00B40F42, (int *)(int)&local_4i);
-    if (arg2) {
-        func_00663370((P_00A21A58 *)&D_00B40F42, (P_00A21A58 *)(int)&local_14i);
-        D_00B40F42 += local_14i * arg2 >> 12;
-        D_00B40F46 += local_10d * arg2 >> 12;
-        D_00B40F4A += local_Cf * arg2 >> 12;
+    alexanderSpriteM22 = scale;
+    alexanderSpriteM11 = alexanderSpriteM22;
+    alexanderSpriteM00 = alexanderSpriteM11;
+    PsxSetRotMatrix((PsxTurnMatrix *)alexanderViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)alexanderViewMatrix);
+    PsxRotTrans(place, (EffectScratchWork *)&alexanderSpriteX, &flags);
+    if (pushBack) {
+        PsxVectorNormal((EffectScratchWork *)&alexanderSpriteX, (EffectScratchWork *)&directionX);
+        alexanderSpriteX += directionX * pushBack >> 12;
+        alexanderSpriteY += directionY * pushBack >> 12;
+        alexanderSpriteZ += oneSightZ * pushBack >> 12;
     }
-    func_00663133((S_00663133_8 *)&D_00B40F30);
-    func_006631C7((S_00660E0B_8 *)&D_00B40F30);
-    return (int)&D_00B40F30;
+    PsxSetRotMatrix((PsxTurnMatrix *)&alexanderSpriteM00);
+    PsxSetTransMatrix((PsxMatrixNode *)&alexanderSpriteM00);
+    return (int)&alexanderSpriteM00;
 }
 
-/* @draft 0x00504CE2 ff7 func_00504CE2 */
-void func_00504CE2(void)
+/* WHAT IT DOES: Lets pieces of ground fall off the rising Alexander.
+ * HOW: Starts three a frame for 50 frames. Each gets one of three models, a random place on an
+ *      oval round the body, a height, a speed away from it and a size.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x00504CE2 ff7 StartAlexanderFallingPieces */
+void StartAlexanderFallingPieces(void)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    S_00504CE2_m14 *local_14b;
-    int local_10;
-    int local_Ci;
-    S_00504CE2_m8 *local_8h;
-    int local_4i;
+    int thisPieceSize;
+    int pieceSpeed;
+    int ownHeightRandom;
+    int angleRandom;
+    MovingEffectTask *thePiece;
+    int index;
+    int outSpeed;
+    EffectTask *task;
+    int angle;
 
-    local_8h = (S_00504CE2_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3CA18 & 1)) {
-        D_00B3CA18 |= 1;
-        D_00B3F1E4 = func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(alexanderFallingWorkReady & 1)) {
+        alexanderFallingWorkReady |= 1;
+        alexanderFallingWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    for (local_10 = 0; local_10 < 3; local_10++) {
-        local_14b = (S_00504CE2_m14 *)(func_005BEBC0((int)func_00504EED) * 32 + (int)&D_00BECDC8[0].f00);
-        local_14b->f00 = rand() % 3;
+    for (index = 0; index < 3; index++) {
+        thePiece = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunAlexanderFallingPiece)];
+        thePiece->state = rand() % 3;
         if (0) {
-            local_18e = 0xb00;
+            angleRandom = 0xb00;
         } else {
-            local_18e = rand() % 0xe00 - 768;
+            angleRandom = rand() % 0xe00 - 768;
         }
-        local_4i = local_18e;
-        local_14b->f04 = func_00661FBD(local_4i) * 0xbb8 >> 12;
+        angle = angleRandom;
+        thePiece->x = PsxCos(angle) * 0xbb8 >> 12;
         if (0) {
-            local_1Cj = -0xbb8;
+            ownHeightRandom = -0xbb8;
         } else {
-            local_1Cj = rand() % 0xfa0 - 0x1b58;
+            ownHeightRandom = rand() % 0xfa0 - 0x1b58;
         }
-        local_14b->f06 = local_1Cj + D_00BD7A54;
-        local_14b->f08 = (func_00661FF8(local_4i) * 0x5dc >> 12) - 500;
+        thePiece->y = ownHeightRandom + summonActorY;
+        thePiece->z = (PsxSin(angle) * 0x5dc >> 12) - 500;
         if (0) {
-            local_20i = 150;
+            pieceSpeed = 150;
         } else {
-            local_20i = rand() % 70 + 80;
+            pieceSpeed = rand() % 70 + 80;
         }
-        local_Ci = local_20i;
-        local_14b->f0C = local_Ci * func_00661FBD(local_4i) >> 12;
-        local_14b->f0E = 0;
-        local_14b->f10 = local_Ci * func_00661FF8(local_4i) >> 12;
+        outSpeed = pieceSpeed;
+        thePiece->stepX = outSpeed * PsxCos(angle) >> 12;
+        thePiece->stepY = 0;
+        thePiece->stepZ = outSpeed * PsxSin(angle) >> 12;
         if (0) {
-            local_24k = 336;
+            thisPieceSize = 336;
         } else {
-            local_24k = rand() % 256 + 80;
+            thisPieceSize = rand() % 256 + 80;
         }
-        local_14b->f18 = local_24k;
+        thePiece->valueD = thisPieceSize;
     }
-    local_8h->f02++;
-    if (local_8h->f02 >= 50) {
-        local_8h->f00 = 0xffff;
+    task->frame++;
+    if (task->frame >= 50) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x00504EED ff7 func_00504EED */
-void func_00504EED(void)
+/* WHAT IT DOES: Lets one piece of ground fall and tumble.
+ * HOW: The state of the task is the number of the model. Solid for ten frames, then five frames
+ *      of fading to black with the added pictures. Gravity is 50 a frame, all speeds lose a
+ *      sixteenth. Ends early when it goes below the ground.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00504EED ff7 RunAlexanderFallingPiece */
+void RunAlexanderFallingPiece(void)
 {
-    S_00504EED_m8 *local_8a;
-    int local_4i;
+    TumblingEffectTask *task;
+    int phaseFrame;
 
-    local_8a = (S_00504EED_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3F1EC & 1)) {
-        D_00B3F1EC |= 1;
-        D_00B3F27C = (P_00B3F1F0 *)func_00660AC0(0);
+    task = (TumblingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(alexanderFallingPieceWorkReady & 1)) {
+        alexanderFallingPieceWorkReady |= 1;
+        alexanderFallingPieceWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_4i = local_8a->f02;
-    if (local_4i < 10) {
-        D_0088DD34 = 128;
-        D_0088DD3A = 0;
-        func_00666D6A(9, 4, func_00429924(D_0088DA1C));
-        func_00666D6A(11, 4, func_00429924(D_0088DA20));
+    phaseFrame = task->frame;
+    if (phaseFrame < 10) {
+        alexanderFallingPieceFlags = 128;
+        alexanderFallingPieceFade = 0;
+        SetPrimitiveSprite(9, 4, (int)GetEffectTexture(alexanderTrianglePicture));
+        SetPrimitiveSprite(11, 4, (int)GetEffectTexture(alexanderQuadPicture));
     } else {
-        local_4i -= 10;
-        if (local_4i < 5) {
-            D_0088DD34 = 136;
-            D_0088DD3A = (local_4i << 12) / 5;
-            func_00666D6A(9, 1, func_00429924(D_0088DA24));
-            func_00666D6A(11, 1, func_00429924(D_0088DA28));
+        phaseFrame -= 10;
+        if (phaseFrame < 5) {
+            alexanderFallingPieceFlags = 136;
+            alexanderFallingPieceFade = (phaseFrame << 12) / 5;
+            SetPrimitiveSprite(9, 1, (int)GetEffectTexture(alexanderTrianglePictureAdded));
+            SetPrimitiveSprite(11, 1, (int)GetEffectTexture(alexanderQuadPictureAdded));
         } else {
-            local_8a->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    D_00B3F27C->f00 = local_8a->f14 * 16;
-    D_00B3F27C->f02 = local_8a->f15 * 16;
-    D_00B3F27C->f04 = local_8a->f16 * 16;
-    func_0066239E(D_00B3F27C, (S_00663133_8 *)((int)D_00B3F27C + 24));
-    D_00B3F27C->f2A = local_8a->f04;
-    D_00B3F27C->f2E = local_8a->f06;
-    D_00B3F27C->f32 = local_8a->f08;
-    D_00B3F27C->f10 = local_8a->f18;
-    D_00B3F27C->f0C = D_00B3F27C->f10;
-    D_00B3F27C->f08 = D_00B3F27C->f0C;
-    func_00662E50((S_005D2B8F_C *)((int)D_00B3F27C + 24), (P_00A97BB4 *)((int)D_00B3F27C + 8));
-    func_00661945((S_005D2B8F_C *)D_00B3F280, (char *)((int)D_00B3F27C + 24), (S_00660E0B_8 *)((int)D_00B3F27C + 24));
-    func_00663133((S_00663133_8 *)((int)D_00B3F27C + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B3F27C + 24));
-    D_0088DD30 = D_0088DD40[local_8a->f00];
-    func_00662E1F(0, 0, 0);
-    func_00666D40();
-    D_00BEC990 = func_00505251((S_00505251_8 *)&D_0088DD30, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        local_8a->f04 += local_8a->f0C;
-        local_8a->f06 += local_8a->f0E;
-        if (local_8a->f06 > 0) {
-            local_8a->f00 = 0xffff;
+    alexanderFallingPieceWork->x = task->turnX * 16;
+    alexanderFallingPieceWork->y = task->turnY * 16;
+    alexanderFallingPieceWork->z = task->turnZ * 16;
+    PsxRotMatrix(alexanderFallingPieceWork, (PsxTurnMatrix *)((int)alexanderFallingPieceWork + 24));
+    alexanderFallingPieceWork->farMatrixX = task->x;
+    alexanderFallingPieceWork->farMatrixY = task->y;
+    alexanderFallingPieceWork->farMatrixZ = task->z;
+    alexanderFallingPieceWork->scaleZ = task->size;
+    alexanderFallingPieceWork->scaleY = alexanderFallingPieceWork->scaleZ;
+    alexanderFallingPieceWork->scaleX = alexanderFallingPieceWork->scaleY;
+    PsxScaleMatrix((PsxMatrix *)((int)alexanderFallingPieceWork + 24), (ScaleWork *)((int)alexanderFallingPieceWork + 8));
+    PsxCompMatrix((PsxMatrix *)alexanderViewMatrix, (char *)((int)alexanderFallingPieceWork + 24), (PsxMatrixNode *)((int)alexanderFallingPieceWork + 24));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)alexanderFallingPieceWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)alexanderFallingPieceWork + 24));
+    alexanderFallingPieceModel = alexanderFallingPieceModels[task->state];
+    PsxSetFarColour(0, 0, 0);
+    UpdateGteMatrices();
+    battlePacketPointer = (PsxTexturedPacket *)DrawAlexanderPiece((AlexanderPieceRequest *)&alexanderFallingPieceModel, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        if (task->y > 0) {
+            task->state = 0xffff;
         } else {
-            local_8a->f08 += local_8a->f10;
-            local_8a->f0C = local_8a->f0C * 0xf00 >> 12;
-            local_8a->f0E = (local_8a->f0E * 0xf00 >> 12) + 50;
-            local_8a->f10 = local_8a->f10 * 0xf00 >> 12;
-            local_8a->f14 += 8;
-            local_8a->f15 += 16;
-            local_8a->f16 += 32;
+            task->z += task->stepZ;
+            task->stepX = task->stepX * 0xf00 >> 12;
+            task->stepY = (task->stepY * 0xf00 >> 12) + 50;
+            task->stepZ = task->stepZ * 0xf00 >> 12;
+            task->turnX += 8;
+            task->turnY += 16;
+            task->turnZ += 32;
         }
     }
 }
 
-/* @draft 0x00505251 ff7 func_00505251 */
-S_0044246C_m50 *func_00505251(S_00505251_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a small model with the pictures of the ground, or a beam, in Alexander's
+ *      summon.
+ * HOW: Behind the points stand four lists of faces: textured triangles, textured quads, and
+ *      triangles and quads with a colour for each corner. All fade to the far colour by the
+ *      fade of the request. Flag 0x20 draws both sides, 0x80 takes the brightness from the
+ *      face, 8 makes faces see-through; texture places are halved in the low screen modes.
+ *      Without flag 0x80 a textured triangle takes its brightness from a value that was never
+ *      set.
+ * Entry: what to draw and how. The place in the depth table, the shift of the depth and the
+ *        packet pointer are not used.
+ * Exit: the place for the next packet. */
+/* @implements 0x00505251 ff7 DrawAlexanderPiece */
+PsxShadedQuad *DrawAlexanderPiece(AlexanderPieceRequest *request, int orderingTable, int depthShift, int packets)
 {
-    int local_4Cl;
-    S_00505251_m48 *local_48j;
-    int unused_44c;
-    S_00505251_m40 *local_40i;
-    int local_3Ci;
-    S_00505251_m38 *local_38f;
-    S_00505251_m34 *local_34;
-    int local_30e;
-    int local_2Ch;
-    S_00505251_m28 *local_28b;
-    int local_24c[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth;
+    PsxTexturedQuad *texturedQuad;
+    int notUsed;
+    PsxTexturedQuad *texturedTriangle;
+    int i;
+    AlexanderPieceFace *entry;
+    PsxShadedQuad *myColourQuad;
+    int curFlags;
+    int facing;
+    PsxShadedQuad *shadedTriangle;
+    int brightness[2];
+    int count;
+    TracedPoint *corner2;
+    int thisPointList;
+    s16 thePageBits;
+    TracedPoint *secondCorner;
+    int unusedNow;
+    ScratchCorners *corner0;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_00505251_m38 *)(local_14n + *arg0->f00);
-    local_40i = (S_00505251_m40 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    thisPointList = (int)request->model + 4;
+    entry = (AlexanderPieceFace *)(thisPointList + *request->model);
+    texturedTriangle = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    count = entry->corner0;
+    *(int *)&entry += 2;
+    thePageBits = entry->corner0 & 0x19f | request->texturePage;
+    *(int *)&entry += 2;
+    corner0 = (ScratchCorners *)(thisPointList + entry->corner0);
+    secondCorner = (TracedPoint *)(thisPointList + entry->corner1);
+    corner2 = (TracedPoint *)(thisPointList + entry->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(thisPointList + *(s16 *)((char *)entry + 16));
+        secondCorner = (TracedPoint *)(thisPointList + *(s16 *)((char *)entry + 18));
+        corner2 = (TracedPoint *)(thisPointList + entry->nextCornerA);
+        GteStoreFlag(&curFlags);
+        if (!(curFlags & 0x60000)) {
+            if (request->drawFlags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                *(int *)((char *)local_40i + 12) = local_38f->f08;
-                *(s16 *)((char *)local_40i + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_40i + 28) = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                if (D_0099E20C != 2) {
-                    local_40i->f0C >>= 1;
-                    local_40i->f0D >>= 1;
-                    local_40i->f14 >>= 1;
-                    local_40i->f15 >>= 1;
-                    local_40i->f1C >>= 1;
-                    local_40i->f1D >>= 1;
+            if (facing > 0) {
+                texturedTriangle->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                *(int *)((char *)texturedTriangle + 12) = entry->colour0;
+                *(s16 *)((char *)texturedTriangle + 20) = entry->colour1;
+                *(s16 *)((char *)texturedTriangle + 28) = *(s16 *)((char *)entry + 14);
+                texturedTriangle->texturePage = thePageBits;
+                if (battleResolutionMode != 2) {
+                    texturedTriangle->u0 >>= 1;
+                    texturedTriangle->v0 >>= 1;
+                    texturedTriangle->u1 >>= 1;
+                    texturedTriangle->v1 >>= 1;
+                    texturedTriangle->u2 >>= 1;
+                    texturedTriangle->v2 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = local_38f->f06 & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_40i + 4));
-                        *(u8 *)((char *)local_40i + 7) = 36;
+                if (request->drawFlags & 0x80) {
+                    brightness[0] = entry->corner3 & 0xff;
+                    brightness[0] = brightness[0] << 16 | 0x24000000 | brightness[0] * 256 | brightness[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)brightness, request->fade, (ColourBytes *)((int)texturedTriangle + 4));
+                        *(u8 *)((char *)texturedTriangle + 7) = 36;
                     } else {
-                        local_40i->f04 = local_24c[0];
+                        texturedTriangle->colour = brightness[0];
                     }
                 } else {
-                    local_40i->f04 = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
+                    texturedTriangle->colour = brightness[0] << 16 | 0x24000000 | brightness[0] * 256 | brightness[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_40i + 7) |= 2;
+                if (request->drawFlags & 8) {
+                    *(u8 *)((char *)texturedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)texturedTriangle);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&entry += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = (S_00505251_m48 *)local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = entry->corner0;
+    *(int *)&entry += 4;
+    texturedQuad = texturedTriangle;
+    corner0 = (ScratchCorners *)(thisPointList + entry->corner0);
+    secondCorner = (TracedPoint *)(thisPointList + entry->corner1);
+    corner2 = (TracedPoint *)(thisPointList + entry->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(thisPointList + entry->nextCornerA);
+        secondCorner = (TracedPoint *)(thisPointList + entry->nextCornerB);
+        corner2 = (TracedPoint *)(thisPointList + entry->nextCornerC);
+        GteStoreFlag(&curFlags);
+        if (!(curFlags & 0x60000)) {
+            if (request->drawFlags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                *(int *)((char *)local_48j + 12) = local_38f->f08;
-                *(s16 *)((char *)local_48j + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_48j + 28) = *(s16 *)((char *)local_38f + 14);
-                *(s16 *)((char *)local_48j + 36) = local_38f->f10;
-                local_48j->f16 = local_10o;
-                if (D_0099E20C != 2) {
-                    local_48j->f0C >>= 1;
-                    local_48j->f0D >>= 1;
-                    local_48j->f14 >>= 1;
-                    local_48j->f15 >>= 1;
-                    local_48j->f1C >>= 1;
-                    local_48j->f1D >>= 1;
-                    local_48j->f24 >>= 1;
-                    local_48j->f25 >>= 1;
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(thisPointList + entry->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                texturedQuad->tag = 0x9000000;
+                *(int *)((char *)texturedQuad + 12) = entry->colour0;
+                *(s16 *)((char *)texturedQuad + 20) = entry->colour1;
+                *(s16 *)((char *)texturedQuad + 28) = *(s16 *)((char *)entry + 14);
+                *(s16 *)((char *)texturedQuad + 36) = entry->colour2;
+                texturedQuad->texturePage = thePageBits;
+                if (battleResolutionMode != 2) {
+                    texturedQuad->u0 >>= 1;
+                    texturedQuad->v0 >>= 1;
+                    texturedQuad->u1 >>= 1;
+                    texturedQuad->v1 >>= 1;
+                    texturedQuad->u2 >>= 1;
+                    texturedQuad->v2 >>= 1;
+                    texturedQuad->u3 >>= 1;
+                    texturedQuad->v3 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_48j + 4));
-                        *(u8 *)((char *)local_48j + 7) = 44;
+                if (request->drawFlags & 0x80) {
+                    brightness[0] = *(s16 *)((char *)entry + 18) & 0xff;
+                    brightness[0] = brightness[0] << 16 | 0x2c000000 | brightness[0] * 256 | brightness[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)brightness, request->fade, (ColourBytes *)((int)texturedQuad + 4));
+                        *(u8 *)((char *)texturedQuad + 7) = 44;
                     } else {
-                        local_48j->f04 = local_24c[0];
+                        texturedQuad->colour = brightness[0];
                     }
                 } else {
-                    local_24c[0] = arg0->f0A & 0xff;
-                    local_48j->f04 = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
+                    brightness[0] = request->fade & 0xff;
+                    texturedQuad->colour = brightness[0] << 16 | 0x2c000000 | brightness[0] * 256 | brightness[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_48j + 7) |= 2;
+                if (request->drawFlags & 8) {
+                    *(u8 *)((char *)texturedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)texturedQuad);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&entry += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_00505251_m28 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = entry->corner0;
+    *(int *)&entry += 4;
+    shadedTriangle = (PsxShadedQuad *)texturedQuad;
+    corner0 = (ScratchCorners *)(thisPointList + entry->corner0);
+    secondCorner = (TracedPoint *)(thisPointList + entry->corner1);
+    corner2 = (TracedPoint *)(thisPointList + entry->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(thisPointList + entry->nextCornerA);
+        secondCorner = (TracedPoint *)(thisPointList + entry->nextCornerB);
+        corner2 = (TracedPoint *)(thisPointList + entry->nextCornerC);
+        GteStoreFlag(&curFlags);
+        if (!(curFlags & 0x60000)) {
+            if (request->drawFlags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28b + 4), (P_00A76A28 *)((int)local_28b + 12), (P_00A76A28 *)((int)local_28b + 20));
+            if (facing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)entry + 8), (ColourBytes *)((int)entry + 12), (ColourBytes *)((int)entry + 16), request->fade, (ColourBytes *)((int)shadedTriangle + 4), (ColourBytes *)((int)shadedTriangle + 12), (ColourBytes *)((int)shadedTriangle + 20));
                 } else {
-                    local_28b->f04 = local_38f->f08;
-                    local_28b->f0C = local_38f->f0C;
-                    local_28b->f14 = local_38f->f10;
+                    shadedTriangle->colour0 = entry->colour0;
+                    shadedTriangle->colour1 = entry->colour1;
+                    shadedTriangle->colour2 = entry->colour2;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28b + 7) |= 2;
+                if (request->drawFlags & 8) {
+                    *(u8 *)((char *)shadedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&entry += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_00505251_m34 *)local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = entry->corner0;
+    *(int *)&entry += 4;
+    myColourQuad = shadedTriangle;
+    corner0 = (ScratchCorners *)(thisPointList + entry->corner0);
+    secondCorner = (TracedPoint *)(thisPointList + entry->corner1);
+    corner2 = (TracedPoint *)(thisPointList + entry->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(thisPointList + entry->nextCornerC);
+        secondCorner = (TracedPoint *)(thisPointList + entry->nextCornerD);
+        corner2 = (TracedPoint *)(thisPointList + entry->nextCornerE);
+        GteStoreFlag(&curFlags);
+        if (!(curFlags & 0x60000)) {
+            if (request->drawFlags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 20), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(thisPointList + entry->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                myColourQuad->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)entry + 8), (ColourBytes *)((int)entry + 12), (ColourBytes *)((int)entry + 16), request->fade, (ColourBytes *)((int)myColourQuad + 4), (ColourBytes *)((int)myColourQuad + 12), (ColourBytes *)((int)myColourQuad + 20));
+                    PsxDpqColour((ColourBytes *)((int)entry + 20), request->fade, (ColourBytes *)((int)myColourQuad + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    myColourQuad->colour0 = entry->colour0;
+                    myColourQuad->colour1 = entry->colour1;
+                    myColourQuad->colour2 = entry->colour2;
+                    myColourQuad->colour3 = *(int *)((char *)entry + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->drawFlags & 8) {
+                    *(u8 *)((char *)myColourQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)myColourQuad);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&entry += 24;
     }
-    return (S_0044246C_m50 *)local_34;
+    return myColourQuad;
 }
 
-/* @draft 0x00505B33 ff7 func_00505B33 */
-void func_00505B33(void)
+/* WHAT IT DOES: Lets smoke stream down from Alexander.
+ * HOW: Starts four puffs a frame for 45 frames at random places on the front of the body,
+ *      between 1000 and 6000 high.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; particles are started. */
+/* @implements 0x00505B33 ff7 StartAlexanderBodySmoke */
+void StartAlexanderBodySmoke(void)
 {
-    int local_18;
-    int local_14g;
-    S_0050473A_m1C *local_10e;
-    int local_Cg;
-    S_00505B33_m8 *local_8g;
-    int local_4i;
+    int thisSizeRandom;
+    int puffHeight;
+    AlexanderParticle *particle;
+    int i;
+    EffectTask *smokeTask;
+    int angle;
 
-    local_8g = (S_00505B33_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    smokeTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    for (local_Cg = 0; local_Cg < 4; local_Cg++) {
-        local_10e = func_00504A28((int)func_00505C61);
-        local_4i = rand() & 0x7ff;
-        local_10e->f04 = func_00661FBD(local_4i) * 0xbb8 >> 12;
+    for (i = 0; i < 4; i++) {
+        particle = StartAlexanderParticle((int)RunAlexanderBodySmoke);
+        angle = rand() & 0x7ff;
+        particle->x = PsxCos(angle) * 0xbb8 >> 12;
         if (0) {
-            local_14g = -1000;
+            puffHeight = -1000;
         } else {
-            local_14g = rand() % 0x1388 - 0x1770;
+            puffHeight = rand() % 0x1388 - 0x1770;
         }
-        local_10e->f06 = local_14g;
-        local_10e->f08 = (func_00661FF8(local_4i) * 0x5dc >> 12) - 500;
+        particle->y = puffHeight;
+        particle->z = (PsxSin(angle) * 0x5dc >> 12) - 500;
         if (0) {
-            local_18 = 0x4000;
+            thisSizeRandom = 0x4000;
         } else {
-            local_18 = rand() % 0x3000 + 0x1000;
+            thisSizeRandom = rand() % 0x3000 + 0x1000;
         }
-        local_10e->f14 = *(u16 *)&local_18;
+        particle->size = *(u16 *)&thisSizeRandom;
     }
-    local_8g->f02++;
-    if (local_8g->f02 >= 45) {
-        local_8g->f00 = 0xffff;
+    smokeTask->frame++;
+    if (smokeTask->frame >= 45) {
+        smokeTask->state = 0xffff;
     }
 }
 
-/* @draft 0x00505C61 ff7 func_00505C61 */
-void func_00505C61(S_00505C61_8 *arg0)
+/* WHAT IT DOES: Lets one puff of smoke sink from Alexander's body.
+ * HOW: Draws it and moves it down by 130 a frame until its last frame.
+ * Entry: the record of the particle.
+ * Exit: nothing. */
+/* @implements 0x00505C61 ff7 RunAlexanderBodySmoke */
+void RunAlexanderBodySmoke(AlexanderBodyPuff *puff)
 {
-    func_00504B84((P_009E5084 *)((int)arg0 + 4), arg0->f02, arg0->f14);
-    if (!D_00DB2454) {
-        arg0->f02++;
-        if (arg0->f02 >= D_00B3F23C) {
-            arg0->f00 = 0xffff;
+    DrawAlexanderSmoke((EffectScratchVector *)((int)puff + 4), puff->frame, puff->size);
+    if (!battlePaused) {
+        puff->frame++;
+        if (puff->frame >= alexanderSmokeFrameCount) {
+            puff->state = 0xffff;
         } else {
-            arg0->f06 += 130;
+            puff->y += 130;
         }
     }
 }
 
-/* @draft 0x00505CCF ff7 func_00505CCF */
-void func_00505CCF(void)
+/* WHAT IT DOES: Shakes the camera when Alexander comes to a stand.
+ * HOW: Moves eye and target up and down together, by 40 at first and dying away in ten frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the eye and the target of the camera are moved. */
+/* @implements 0x00505CCF ff7 ShakeAlexanderCameraStep */
+void ShakeAlexanderCameraStep(void)
 {
-    s16 local_8a;
-    S_00505CCF_m4 *local_4i;
+    s16 shake;
+    EffectTask *shakeTask;
 
-    local_4i = (S_00505CCF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    shakeTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        *(int *)&local_8a = (local_4i->f02 << 12) / 10;
-        *(int *)&local_8a = (0x1000 - *(int *)&local_8a) * 40 >> 12;
-        if (local_4i->f02 & 1) {
-            D_00BE380A += local_8a;
-            D_00BEC852 += local_8a;
+        *(int *)&shake = (shakeTask->frame << 12) / 10;
+        *(int *)&shake = (0x1000 - *(int *)&shake) * 40 >> 12;
+        if (shakeTask->frame & 1) {
+            cameraEyeY += shake;
+            cameraTargetY += shake;
         } else {
-            D_00BE380A -= local_8a;
-            D_00BEC852 -= local_8a;
+            cameraEyeY -= shake;
+            cameraTargetY -= shake;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 10) {
-            local_4i->f00 = 0xffff;
+        shakeTask->frame++;
+        if (shakeTask->frame >= 10) {
+            shakeTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00505D9E ff7 func_00505D9E */
-void func_00505D9E(void)
+/* WHAT IT DOES: Moves one puff of smoke that is blown away beside Alexander.
+ * HOW: Draws it and moves it by its speed; along the ground it loses a sixteenth of the speed
+ *      each frame. Ends with the last frame of the picture.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00505D9E ff7 RunAlexanderBlownSmoke */
+void RunAlexanderBlownSmoke(void)
 {
-    S_00505D9E_m4 *local_4i;
+    MovingEffectTask *puff;
 
-    local_4i = (S_00505D9E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00504B84((P_009E5084 *)((int)local_4i + 4), local_4i->f02, local_4i->f18);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_00B3F23C) {
-            local_4i->f00 = 0xffff;
+    puff = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    DrawAlexanderSmoke((EffectScratchVector *)((int)puff + 4), puff->frame, puff->valueD);
+    if (!battlePaused) {
+        puff->frame++;
+        if (puff->frame >= alexanderSmokeFrameCount) {
+            puff->state = 0xffff;
         } else {
-            local_4i->f04 += local_4i->f0C;
-            local_4i->f06 += local_4i->f0E;
-            local_4i->f08 += local_4i->f10;
-            local_4i->f0C = local_4i->f0C * 0xf00 >> 12;
-            local_4i->f10 = local_4i->f10 * 0xf00 >> 12;
+            puff->x += puff->stepX;
+            puff->y += puff->stepY;
+            puff->z += puff->stepZ;
+            puff->stepX = puff->stepX * 0xf00 >> 12;
+            puff->stepZ = puff->stepZ * 0xf00 >> 12;
         }
     }
 }
 
-/* @draft 0x00505E7E ff7 func_00505E7E */
-void func_00505E7E(void)
+/* WHAT IT DOES: Sprays puffs from a point before Alexander's head just before the rays.
+ * HOW: Works for five frames with three streams. Each stream keeps its angle and speed for two
+ *      to four frames, then takes new random ones. A puff starts 300 beside the point and moves
+ *      on that way.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; particles are started. */
+/* @implements 0x00505E7E ff7 StartAlexanderSparks */
+void StartAlexanderSparks(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    S_0050473A_m1C *local_10c;
-    int local_Ch;
-    S_00505E7E_m8 *local_8g;
-    int unused_4m;
+    int sparkSizeNow;
+    int streamSpeedHere;
+    int framesRandom;
+    int angleRandom;
+    AlexanderParticle *spark;
+    int streamNow;
+    EffectTask *task;
+    int unused;
 
-    local_8g = (S_00505E7E_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3CD40 & 1)) {
-        D_00B3CD40 |= 1;
-        D_00B3F274 = (P_00BADF18 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(alexanderSparkWorkReady & 1)) {
+        alexanderSparkWorkReady |= 1;
+        alexanderSparkWork = (PointWork *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    if (!local_8g->f02) {
-        for (local_Ch = 0; local_Ch < 3; local_Ch++) {
-            D_00B40F10[local_Ch] = 0;
+    if (!task->frame) {
+        for (streamNow = 0; streamNow < 3; streamNow++) {
+            alexanderStreamFrames[streamNow] = 0;
         }
     }
-    for (local_Ch = 0; local_Ch < 3; local_Ch++) {
-        if (!D_00B40F10[local_Ch]--) {
+    for (streamNow = 0; streamNow < 3; streamNow++) {
+        if (!alexanderStreamFrames[streamNow]--) {
             if (0) {
-                local_14e = 0x700;
+                angleRandom = 0x700;
             } else {
-                local_14e = rand() % 0x600 + 256;
+                angleRandom = rand() % 0x600 + 256;
             }
-            D_00B3F248[local_Ch] = *(u16 *)&local_14e;
+            alexanderStreamAngles[streamNow] = *(u16 *)&angleRandom;
             if (0) {
-                local_18g = 5;
+                framesRandom = 5;
             } else {
-                local_18g = rand() % 3 + 2;
+                framesRandom = rand() % 3 + 2;
             }
-            D_00B40F10[local_Ch] = local_18g;
+            alexanderStreamFrames[streamNow] = framesRandom;
             if (0) {
-                local_1Cl = 400;
+                streamSpeedHere = 400;
             } else {
-                local_1Cl = rand() % 300 + 100;
+                streamSpeedHere = rand() % 300 + 100;
             }
-            D_00B3F230[local_Ch] = local_1Cl;
+            alexanderStreamSpeeds[streamNow] = streamSpeedHere;
         }
-        D_00B3F274->f00 = 0;
-        D_00B3F274->f02 = D_00B3F248[local_Ch];
-        D_00B3F274->f04 = 0xfee0;
-        func_00662598((P_009E5084 *)D_00B3F274, (S_005D2B8F_C *)((int)D_00B3F274 + 8));
-        local_10c = func_00504A28((int)func_00506175);
-        D_00B3F274->f00 = 0xfed4;
-        D_00B3F274->f02 = 0;
-        D_00B3F274->f04 = 0;
-        func_006617FF((S_005D2B8F_C *)((int)D_00B3F274 + 8), (P_009E5084 *)D_00B3F274, D_00B3F274);
-        local_10c->f04 = D_00B3F274->f00 + D_0088DD60;
-        local_10c->f06 = D_00B3F274->f02 + D_0088DD62;
-        local_10c->f08 = D_00B3F274->f04 + D_0088DD64;
-        D_00B3F274->f00 = -D_00B3F230[local_Ch];
-        D_00B3F274->f02 = 0;
-        D_00B3F274->f04 = 0;
-        func_006617FF((S_005D2B8F_C *)((int)D_00B3F274 + 8), (P_009E5084 *)D_00B3F274, (P_00BADF18 *)((int)local_10c + 12));
+        alexanderSparkWork->x = 0;
+        alexanderSparkWork->y = alexanderStreamAngles[streamNow];
+        alexanderSparkWork->z = 0xfee0;
+        PsxRotMatrixYXZ((EffectScratchVector *)alexanderSparkWork, (PsxMatrix *)((int)alexanderSparkWork + 8));
+        spark = StartAlexanderParticle((int)RunAlexanderSpark);
+        alexanderSparkWork->x = 0xfed4;
+        alexanderSparkWork->y = 0;
+        alexanderSparkWork->z = 0;
+        PsxApplyMatrixSV((PsxMatrix *)((int)alexanderSparkWork + 8), (EffectScratchVector *)alexanderSparkWork, alexanderSparkWork);
+        spark->x = alexanderSparkWork->x + alexanderSparkPointX;
+        spark->y = alexanderSparkWork->y + alexanderSparkPointY;
+        spark->z = alexanderSparkWork->z + alexanderSparkPointZ;
+        alexanderSparkWork->x = -alexanderStreamSpeeds[streamNow];
+        alexanderSparkWork->y = 0;
+        alexanderSparkWork->z = 0;
+        PsxApplyMatrixSV((PsxMatrix *)((int)alexanderSparkWork + 8), (EffectScratchVector *)alexanderSparkWork, (PointWork *)((int)spark + 12));
         if (0) {
-            local_20k = 0x1800;
+            sparkSizeNow = 0x1800;
         } else {
-            local_20k = rand() % 0x800 + 0x1000;
+            sparkSizeNow = rand() % 0x800 + 0x1000;
         }
-        local_10c->f14 = local_20k;
+        spark->size = sparkSizeNow;
     }
-    local_8g->f02++;
-    if (local_8g->f02 >= 5) {
-        local_8g->f00 = 0xffff;
+    task->frame++;
+    if (task->frame >= 5) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x00506175 ff7 func_00506175 */
-void func_00506175(S_00506175_8 *arg0)
+/* WHAT IT DOES: Moves one puff that is sprayed before Alexander's head.
+ * HOW: Runs through the whole smoke picture in ten frames, with bit 0x8000 of the frame number
+ *      set. It loses an eighth of its speed each frame.
+ * Entry: the record of the particle.
+ * Exit: nothing. */
+/* @implements 0x00506175 ff7 RunAlexanderSpark */
+void RunAlexanderSpark(AlexanderSparkPuff *spark)
 {
-    D_0088DD50 = func_00688985(2, D_00B40F24);
-    D_0088DD54 = func_00688945(2, D_00B40F24);
-    func_00504C07((P_009E5084 *)((int)arg0 + 4), arg0->f14, 0);
-    D_0088DD5C = arg0->f02 * D_00B3F23C / 10 | 0x8000;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0088DD50, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        arg0->f02++;
-        if (arg0->f02 >= 10) {
-            arg0->f00 = 0xffff;
+    alexanderSparkCuts = GetSecondOfSet(2, alexanderDrawings);
+    alexanderSparkPicture = GetSpriteOfSet(2, alexanderDrawings);
+    SetAlexanderSpriteMatrix((EffectScratchVector *)((int)spark + 4), spark->size, 0);
+    alexanderSparkFrame = spark->frame * alexanderSmokeFrameCount / 10 | 0x8000;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&alexanderSparkCuts, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        spark->frame++;
+        if (spark->frame >= 10) {
+            spark->state = 0xffff;
         } else {
-            arg0->f04 += arg0->f0C;
-            arg0->f06 += arg0->f0E;
-            arg0->f08 += arg0->f10;
-            arg0->f0C = arg0->f0C * 0xe00 >> 12;
-            arg0->f0E = arg0->f0E * 0xe00 >> 12;
-            arg0->f10 = arg0->f10 * 0xe00 >> 12;
+            spark->x += spark->stepX;
+            spark->y += spark->stepY;
+            spark->z += spark->stepZ;
+            spark->stepX = spark->stepX * 0xe00 >> 12;
+            spark->stepY = spark->stepY * 0xe00 >> 12;
+            spark->stepZ = spark->stepZ * 0xe00 >> 12;
         }
     }
 }
 
-/* @draft 0x005062C0 ff7 func_005062C0 */
-void func_005062C0(void)
+/* WHAT IT DOES: Leads one of the two rays of Alexander over the ground.
+ * HOW: For 15 frames the end of the ray runs along a flat oval, with a sine added across it,
+ *      turned by the tilt of the ray. In the record x is the angle on the oval, y the angle of
+ *      the sine, z the tilt and valueD the size of the sine. Each frame is done in two steps.
+ *      Each step starts a piece of the ray and a piece of the burning line on the ground
+ *      between the last place and the new one. The pieces made after frame 10 start out faded.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x005062C0 ff7 RunAlexanderRay */
+void RunAlexanderRay(void)
 {
-    S_005062C0_m14 *local_14i;
-    int local_10d;
-    S_005062C0_mC *local_Cf;
-    int unused_8m;
-    int local_4i;
+    EffectTask *onePiece;
+    int step;
+    MovingEffectTask *ray;
+    int unused;
+    int fadeStep;
 
-    local_Cf = (S_005062C0_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B40EE0 & 1)) {
-        D_00B40EE0 |= 1;
-        D_00B40F18 = (P_00BADF18 *)func_00660AC0(0);
+    ray = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(alexanderSweepWorkReady & 1)) {
+        alexanderSweepWorkReady |= 1;
+        alexanderSweepWork = (PointWork *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        D_00B40F18->f00 = 0;
-        D_00B40F18->f02 = local_Cf->f08;
-        D_00B40F18->f04 = 0;
-        func_00662598((P_009E5084 *)D_00B40F18, (S_005D2B8F_C *)((int)D_00B40F18 + 16));
-        for (local_10d = 0; local_10d < 2; local_10d++) {
-            D_00B40F18->f08 = func_00661FBD(local_Cf->f04) * 0xbb8 >> 12;
-            D_00B40F18->f0A = 0;
-            D_00B40F18->f0C = (func_00661FF8(local_Cf->f04) * 1000 >> 12) + (local_Cf->f18 * func_00661FF8(local_Cf->f06) >> 12);
-            func_006617FF((S_005D2B8F_C *)((int)D_00B40F18 + 16), (P_009E5084 *)((int)D_00B40F18 + 8), (P_00BADF18 *)((int)D_00B40F18 + 8));
-            D_00B40F18->f0C += 0x1388;
-            local_Cf->f04 += local_Cf->f0C;
-            local_Cf->f06 += local_Cf->f0E;
-            D_00B40F18->f00 = func_00661FBD(local_Cf->f04) * 0xbb8 >> 12;
-            D_00B40F18->f02 = 0;
-            D_00B40F18->f04 = (func_00661FF8(local_Cf->f04) * 1000 >> 12) + (local_Cf->f18 * func_00661FF8(local_Cf->f06) >> 12);
-            func_006617FF((S_005D2B8F_C *)((int)D_00B40F18 + 16), (P_009E5084 *)D_00B40F18, D_00B40F18);
-            D_00B40F18->f04 += 0x1388;
-            local_14i = (S_005062C0_m14 *)(func_005BEBC0((int)func_00506637) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14i->f00 = local_Cf->f00;
-            local_14i->f02 = 1 - local_10d;
-            if (local_Cf->f02 < 10) {
-                local_14i->f1C = 0;
-                local_14i->f1E = 0;
+        alexanderSweepWork->x = 0;
+        alexanderSweepWork->y = ray->z;
+        alexanderSweepWork->z = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)alexanderSweepWork, (PsxMatrix *)((int)alexanderSweepWork + 16));
+        for (step = 0; step < 2; step++) {
+            alexanderSweepWork->secondX = PsxCos(ray->x) * 0xbb8 >> 12;
+            alexanderSweepWork->secondY = 0;
+            alexanderSweepWork->secondZ = (PsxSin(ray->x) * 1000 >> 12) + (ray->valueD * PsxSin(ray->y) >> 12);
+            PsxApplyMatrixSV((PsxMatrix *)((int)alexanderSweepWork + 16), (EffectScratchVector *)((int)alexanderSweepWork + 8), (PointWork *)((int)alexanderSweepWork + 8));
+            alexanderSweepWork->secondZ += 0x1388;
+            ray->x += ray->stepX;
+            ray->y += ray->stepY;
+            alexanderSweepWork->x = PsxCos(ray->x) * 0xbb8 >> 12;
+            alexanderSweepWork->y = 0;
+            alexanderSweepWork->z = (PsxSin(ray->x) * 1000 >> 12) + (ray->valueD * PsxSin(ray->y) >> 12);
+            PsxApplyMatrixSV((PsxMatrix *)((int)alexanderSweepWork + 16), (EffectScratchVector *)alexanderSweepWork, alexanderSweepWork);
+            alexanderSweepWork->z += 0x1388;
+            onePiece = &effectTasks[StartEffectTask((int)DrawAlexanderRayPiece)];
+            onePiece->state = ray->state;
+            onePiece->frame = 1 - step;
+            if (ray->frame < 10) {
+                onePiece->target = 0;
+                onePiece->otherActor = 0;
             } else {
-                local_4i = local_10d + local_Cf->f02 * 2 + (-20);
-                local_14i->f1E = (local_4i << 12) / 10;
-                local_4i++;
-                local_14i->f1C = (local_4i << 12) / 10;
+                fadeStep = step + ray->frame * 2 + (-20);
+                onePiece->otherActor = (fadeStep << 12) / 10;
+                fadeStep++;
+                onePiece->target = (fadeStep << 12) / 10;
             }
-            *(Block8 *)((char *)local_14i + 4) = *(Block8 *)D_00B40F18;
-            *(Block8 *)((char *)local_14i + 12) = *(Block8 *)((char *)D_00B40F18 + 8);
-            local_14i = (S_005062C0_m14 *)(func_005BEBC0((int)func_0050692A) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14i->f00 = local_Cf->f02;
-            *(Block8 *)((char *)local_14i + 4) = *(Block8 *)D_00B40F18;
-            *(Block8 *)((char *)local_14i + 12) = *(Block8 *)((char *)D_00B40F18 + 8);
+            *(Block8 *)((char *)onePiece + 4) = *(Block8 *)alexanderSweepWork;
+            *(Block8 *)((char *)onePiece + 12) = *(Block8 *)((char *)alexanderSweepWork + 8);
+            onePiece = &effectTasks[StartEffectTask((int)DrawAlexanderBurningLine)];
+            onePiece->state = ray->frame;
+            *(Block8 *)((char *)onePiece + 4) = *(Block8 *)alexanderSweepWork;
+            *(Block8 *)((char *)onePiece + 12) = *(Block8 *)((char *)alexanderSweepWork + 8);
         }
-        local_Cf->f02++;
-        if (local_Cf->f02 >= 15) {
-            local_Cf->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x00506637 ff7 func_00506637 */
-void func_00506637(void)
-{
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    S_00506637_m10 *local_10c;
-    int unused_Cl;
-    int local_8g;
-    int local_4i;
-
-    local_10c = (S_00506637_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3F224 & 1)) {
-        D_00B3F224 |= 1;
-        D_00B3FC18 = func_00660AC0(0);
-    }
-    D_00B3FC10 = (P_00B3FC10 *)func_00666D07();
-    *(u8 *)((char *)D_00B3FC10 + 7) |= 2;
-    func_00663133((S_00663133_8 *)D_00B3F280);
-    func_006631C7((S_00660E0B_8 *)D_00B3F280);
-    func_00666D40();
-    func_00667651((P_00A9D7E0 *)((int)D_0088DD68 + local_10c->f00 * 8), (P_00A488B4 *)((int)local_10c + 4), (P_00A488B4 *)((int)local_10c + 12), (int)D_00B3FC18 + 4, (int *)((int)D_00B3FC18 + 8));
-    if (!(D_00B3FC18->f08 & 0x60000)) {
-        local_14e = (local_10c->f02 << 12) / 6;
-        local_4i = local_10c->f1C + ((0x1000 - local_10c->f1C) * local_14e >> 12);
-        local_14e = (local_10c->f02 + 1 << 12) / 6;
-        local_8g = local_10c->f1E + ((0x1000 - local_10c->f1E) * local_14e >> 12);
-        local_20k = func_0050681E(local_4i);
-        local_1Cl = local_20k;
-        local_18g = func_0050681E(local_8g);
-        D_00B3FC10->f04 = local_1Cl | 0x32000000;
-        D_00B3FC10->f0C = local_20k;
-        D_00B3FC10->f14 = local_18g;
-        D_00B3FC10->f00 = 0x6000000;
-        func_00669EEE((S_00669EEE_m64 *)D_00B3FC10);
-        D_00BEC990 = (S_0044246C_m50 *)D_00B3FC10;
-    }
-    if (!D_00DB2454) {
-        local_10c->f02 += 2;
-        if (local_10c->f02 >= 6) {
-            local_10c->f00 = 0xffff;
+        ray->frame++;
+        if (ray->frame >= 15) {
+            ray->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0050681E ff7 func_0050681E */
-int func_0050681E(int arg0)
+/* WHAT IT DOES: Draws one piece of a ray: a triangle from Alexander to the ground.
+ * HOW: The point is one of two places at the head. The colours of both ends come from the age
+ *      of the piece and go from grey through blue and purple to black. Added to the picture,
+ *      for three frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00506637 ff7 DrawAlexanderRayPiece */
+void DrawAlexanderRayPiece(void)
 {
-    u8 local_Cb;
-    u8 local_8;
-    u8 local_4i;
+    int theNewerColour;
+    int tipColour;
+    int olderColour;
+    int ageShare;
+    EffectTask *task;
+    int unused;
+    int laterShare;
+    int myNewerShare;
 
-    if (arg0 < 0x555) {
-        arg0 *= 3;
-        local_8 = (arg0 * -128 >> 12) + 128;
-        local_Cb = (arg0 * -64 >> 12) + 128;
-        local_4i = (0 * D_00BE3A68 >> 12) + 128;
+    task = &effectTasks[currentEffectTask];
+    if (!(alexanderRayPieceWorkReady & 1)) {
+        alexanderRayPieceWorkReady |= 1;
+        alexanderRayWork = (EffectScratchWork *)GetScratchpad(0);
+    }
+    alexanderRayPacket = GetPrimitiveBuffer();
+    *(u8 *)((char *)alexanderRayPacket + 7) |= 2;
+    PsxSetRotMatrix((PsxTurnMatrix *)alexanderViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)alexanderViewMatrix);
+    UpdateGteMatrices();
+    PsxRotAverage3((ScratchCorners *)((int)alexanderRayPoints + task->state * 8), (TracedPoint *)((int)task + 4), (TracedPoint *)((int)task + 12), (int)alexanderRayWork + 4, (int *)((int)alexanderRayWork + 8));
+    if (!(alexanderRayWork->z & 0x60000)) {
+        ageShare = (task->frame << 12) / 6;
+        myNewerShare = task->target + ((0x1000 - task->target) * ageShare >> 12);
+        ageShare = (task->frame + 1 << 12) / 6;
+        laterShare = task->otherActor + ((0x1000 - task->otherActor) * ageShare >> 12);
+        theNewerColour = GetAlexanderRayColour(myNewerShare);
+        tipColour = theNewerColour;
+        olderColour = GetAlexanderRayColour(laterShare);
+        alexanderRayPacket->colour0 = tipColour | 0x32000000;
+        alexanderRayPacket->colour1 = theNewerColour;
+        alexanderRayPacket->colour2 = olderColour;
+        alexanderRayPacket->tag = 0x6000000;
+        DrawPsxPrimitive((PsxPacket *)alexanderRayPacket);
+        battlePacketPointer = (PsxTexturedPacket *)alexanderRayPacket;
+    }
+    if (!battlePaused) {
+        task->frame += 2;
+        if (task->frame >= 6) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Gives the colour of a ray for its age.
+ * HOW: Three equal parts: grey to blue, blue to purple, purple to black. Two of the steps
+ *      multiply the task number by 0, which changes nothing.
+ * Entry: the age, 0 to 0x1000.
+ * Exit: the colour, red in the low byte; 0 at the end. */
+/* @implements 0x0050681E ff7 GetAlexanderRayColour */
+int GetAlexanderRayColour(int age)
+{
+    u8 green;
+    u8 red;
+    u8 theBlue;
+
+    if (age < 0x555) {
+        age *= 3;
+        red = (age * -128 >> 12) + 128;
+        green = (age * -64 >> 12) + 128;
+        theBlue = (0 * currentEffectTask >> 12) + 128;
     } else {
-        arg0 -= 0x555;
-        if (arg0 < 0x555) {
-            arg0 *= 3;
-            local_8 = arg0 * 32 >> 12;
-            local_Cb = (arg0 * -64 >> 12) + 64;
-            local_4i = (arg0 * -64 >> 12) + 128;
+        age -= 0x555;
+        if (age < 0x555) {
+            age *= 3;
+            red = age * 32 >> 12;
+            green = (age * -64 >> 12) + 64;
+            theBlue = (age * -64 >> 12) + 128;
         } else {
-            arg0 -= 0x555;
-            if (arg0 < 0x555) {
-                arg0 *= 3;
-                local_8 = (arg0 * -32 >> 12) + 32;
-                local_Cb = 0 * D_00BE3A68 >> 12;
-                local_4i = (arg0 * -64 >> 12) + 64;
+            age -= 0x555;
+            if (age < 0x555) {
+                age *= 3;
+                red = (age * -32 >> 12) + 32;
+                green = 0 * currentEffectTask >> 12;
+                theBlue = (age * -64 >> 12) + 64;
             } else {
                 return 0;
             }
         }
     }
-    return local_8 | local_Cb * 256 | local_4i << 16;
+    return red | green * 256 | theBlue << 16;
 }
 
-/* @draft 0x0050692A ff7 func_0050692A */
-void func_0050692A(void)
+/* WHAT IT DOES: Draws one piece of the line that a ray burns into the ground.
+ * HOW: Two strips that lie on the ground on both sides of the line, bright at the line and
+ *      black at the outer edge. 100 wide for 15 frames, then it grows to 1000 while grey turns
+ *      to red. Pieces that were made late begin later in this course.
+ * Entry: none; reads the running effect task. Its state holds the frames it is ahead.
+ * Exit: nothing. */
+/* @implements 0x0050692A ff7 DrawAlexanderBurningLine */
+void DrawAlexanderBurningLine(void)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    S_0050692A_m8 *local_8f;
-    int local_4i;
+    int growShare;
+    int stripWidth;
+    int colour;
+    MovingEffectTask *piece;
+    int theAge;
 
-    local_8f = (S_0050692A_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3F22C & 1)) {
-        D_00B3F22C |= 1;
-        D_00B3F2A0 = (P_00A2AB88 *)func_00660AC0(0);
+    piece = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(alexanderLineWorkReady & 1)) {
+        alexanderLineWorkReady |= 1;
+        alexanderLineWork = (QuadCorners *)GetScratchpad(0);
     }
-    D_00B3F238 = (P_00B3F238 *)func_00666D07();
-    *(u8 *)((char *)D_00B3F238 + 7) |= 2;
-    func_00663133((S_00663133_8 *)D_00B3F280);
-    func_006631C7((S_00660E0B_8 *)D_00B3F280);
-    func_00666D40();
-    local_4i = local_8f->f02 + local_8f->f00;
-    if (local_4i < 15) {
-        local_10d = 100;
-        local_Cf = (int)D_00808080;
+    alexanderLinePacket = GetPrimitiveBuffer();
+    *(u8 *)((char *)alexanderLinePacket + 7) |= 2;
+    PsxSetRotMatrix((PsxTurnMatrix *)alexanderViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)alexanderViewMatrix);
+    UpdateGteMatrices();
+    theAge = piece->frame + piece->state;
+    if (theAge < 15) {
+        stripWidth = 100;
+        colour = 0x808080;
     } else {
-        local_4i -= 15;
-        if (local_4i < 15) {
-            local_14i = (local_4i << 12) / 15;
-            local_10d = (local_14i * 900 >> 12) + 100;
-            local_Cf = (0 * local_4i >> 12) + 128 | ((local_14i * -128 >> 12) + 128) * 256 | (local_14i * -128 >> 12) + 128 << 16;
+        theAge -= 15;
+        if (theAge < 15) {
+            growShare = (theAge << 12) / 15;
+            stripWidth = (growShare * 900 >> 12) + 100;
+            colour = (0 * theAge >> 12) + 128 | ((growShare * -128 >> 12) + 128) * 256 | (growShare * -128 >> 12) + 128 << 16;
         } else {
-            local_10d = 1000;
-            local_Cf = 128;
+            stripWidth = 1000;
+            colour = 128;
         }
     }
-    D_00B3F2A0->f10 = local_8f->f04;
-    D_00B3F2A0->f00 = D_00B3F2A0->f10;
-    D_00B3F2A0->f04 = local_8f->f08 - local_10d;
-    D_00B3F2A0->f14 = local_8f->f08;
-    D_00B3F2A0->f12 = 0;
-    D_00B3F2A0->f02 = 0;
-    D_00B3F2A0->f18 = local_8f->f0C;
-    D_00B3F2A0->f08 = D_00B3F2A0->f18;
-    D_00B3F2A0->f0C = local_8f->f10 - local_10d;
-    D_00B3F2A0->f1C = local_8f->f10;
-    D_00B3F2A0->f1A = 0;
-    D_00B3F2A0->f0A = 0;
-    func_006679A5(D_00B3F2A0, (S_006672BF_C *)((int)D_00B3F2A0 + 8), (S_006672BF_10 *)((int)D_00B3F2A0 + 16), (S_006672BF_14 *)((int)D_00B3F2A0 + 24), (int)D_00B3F2A0 + 32, (int *)((int)D_00B3F2A0 + 36));
-    if (!(D_00B3F2A0->f24 & 0x60000)) {
-        D_00B3F238->f00 = 0x8000000;
-        D_00B3F238->f0C = 0x3a000000;
-        D_00B3F238->f04 = 0x3a000000;
-        D_00B3F238->f1C = local_Cf;
-        D_00B3F238->f14 = local_Cf;
-        func_00669EEE((S_00669EEE_m64 *)D_00B3F238);
+    alexanderLineWork->corner2X = piece->x;
+    alexanderLineWork->corner0X = alexanderLineWork->corner2X;
+    alexanderLineWork->corner0Z = piece->z - stripWidth;
+    alexanderLineWork->corner2Z = piece->z;
+    alexanderLineWork->corner2Y = 0;
+    alexanderLineWork->corner0Y = 0;
+    alexanderLineWork->corner3X = piece->stepX;
+    alexanderLineWork->corner1X = alexanderLineWork->corner3X;
+    alexanderLineWork->corner1Z = piece->stepZ - stripWidth;
+    alexanderLineWork->corner3Z = piece->stepZ;
+    alexanderLineWork->corner3Y = 0;
+    alexanderLineWork->corner1Y = 0;
+    PsxRotAverage4Again(alexanderLineWork, (SmokeEffectTask *)((int)alexanderLineWork + 8), (TrailEdge *)((int)alexanderLineWork + 16), (SmokeEffectTask *)((int)alexanderLineWork + 24), (int)alexanderLineWork + 32, (int *)((int)alexanderLineWork + 36));
+    if (!(alexanderLineWork->projectionFlags & 0x60000)) {
+        alexanderLinePacket->tag = 0x8000000;
+        alexanderLinePacket->colour1 = 0x3a000000;
+        alexanderLinePacket->colour0 = 0x3a000000;
+        alexanderLinePacket->colour3 = colour;
+        alexanderLinePacket->colour2 = colour;
+        DrawPsxPrimitive((PsxPacket *)alexanderLinePacket);
     }
-    D_00B3F2A0->f04 += local_10d;
-    D_00B3F2A0->f14 += local_10d;
-    D_00B3F2A0->f0C += local_10d;
-    D_00B3F2A0->f1C += local_10d;
-    func_006679A5(D_00B3F2A0, (S_006672BF_C *)((int)D_00B3F2A0 + 8), (S_006672BF_10 *)((int)D_00B3F2A0 + 16), (S_006672BF_14 *)((int)D_00B3F2A0 + 24), (int)D_00B3F2A0 + 32, (int *)((int)D_00B3F2A0 + 36));
-    if (!(D_00B3F2A0->f24 & 0x60000)) {
-        D_00B3F238->f00 = 0x8000000;
-        D_00B3F238->f0C = local_Cf | 0x3a000000;
-        D_00B3F238->f04 = D_00B3F238->f0C;
-        D_00B3F238->f1C = 0x3a000000;
-        D_00B3F238->f14 = 0x3a000000;
-        func_00669EEE((S_00669EEE_m64 *)D_00B3F238);
+    alexanderLineWork->corner0Z += stripWidth;
+    alexanderLineWork->corner2Z += stripWidth;
+    alexanderLineWork->corner1Z += stripWidth;
+    alexanderLineWork->corner3Z += stripWidth;
+    PsxRotAverage4Again(alexanderLineWork, (SmokeEffectTask *)((int)alexanderLineWork + 8), (TrailEdge *)((int)alexanderLineWork + 16), (SmokeEffectTask *)((int)alexanderLineWork + 24), (int)alexanderLineWork + 32, (int *)((int)alexanderLineWork + 36));
+    if (!(alexanderLineWork->projectionFlags & 0x60000)) {
+        alexanderLinePacket->tag = 0x8000000;
+        alexanderLinePacket->colour1 = colour | 0x3a000000;
+        alexanderLinePacket->colour0 = alexanderLinePacket->colour1;
+        alexanderLinePacket->colour3 = 0x3a000000;
+        alexanderLinePacket->colour2 = 0x3a000000;
+        DrawPsxPrimitive((PsxPacket *)alexanderLinePacket);
     }
-    D_00BEC990 = (S_0044246C_m50 *)D_00B3F238;
-    if (!D_00DB2454) {
-        local_8f->f02++;
-        if (local_8f->f02 + local_8f->f00 >= 35) {
-            local_8f->f00 = 0xffff;
+    battlePacketPointer = (PsxTexturedPacket *)alexanderLinePacket;
+    if (!battlePaused) {
+        piece->frame++;
+        if (piece->frame + piece->state >= 35) {
+            piece->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00506CF7 ff7 func_00506CF7 */
-void func_00506CF7(void)
+/* WHAT IT DOES: Draws the flash where the rays struck.
+ * HOW: The flash model faces the camera and grows for five frames. A second part, meant to fade
+ *      it, has a length of 0 and never runs.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00506CF7 ff7 RunAlexanderFlash */
+void RunAlexanderFlash(void)
 {
-    int local_10i;
-    S_00506CF7_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int theShare;
+    EffectTask *task;
+    int phaseFrame;
+    int size;
 
-    local_Cd = (S_00506CF7_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0088DD78 = func_00688905(0, D_00B40F24);
-    local_8e = local_Cd->f02;
-    if (local_8e < 5) {
-        D_0088DD82 = 0;
+    task = &effectTasks[currentEffectTask];
+    alexanderFlashModel = GetDrawingOfSet(0, alexanderDrawings);
+    phaseFrame = task->frame;
+    if (phaseFrame < 5) {
+        alexanderFlashFade = 0;
     } else {
-        local_8e -= 5;
-        if (local_8e < 0) {
-            local_10i = (local_8e << 12) / 0;
-            D_0088DD82 = local_10i;
+        phaseFrame -= 5;
+        if (phaseFrame < 0) {
+            theShare = (phaseFrame << 12) / 0;
+            alexanderFlashFade = theShare;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_10i = (local_Cd->f02 << 12) / 5;
-    local_4i = (local_10i * 0x5b00 >> 12) + 0x500;
-    func_00504C07((P_009E5084 *)((int)local_Cd + 4), local_4i, 0);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_0088DD78, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    theShare = (task->frame << 12) / 5;
+    size = (theShare * 0x5b00 >> 12) + 0x500;
+    SetAlexanderSpriteMatrix((EffectScratchVector *)((int)task + 4), size, 0);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&alexanderFlashModel, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00506E0D ff7 func_00506E0D */
-void func_00506E0D(void)
+/* WHAT IT DOES: Lets beams of light break out of the place that was struck.
+ * HOW: Starts three a frame for three frames, spread over a circle of 1000, leaning outwards by
+ *      a random angle.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x00506E0D ff7 StartAlexanderBeams */
+void StartAlexanderBeams(void)
 {
-    int local_18;
-    int local_14g;
-    S_00506E0D_m10 *local_10e;
-    int local_Cg;
-    S_00506E0D_m8 *local_8g;
-    int local_4i;
+    int thisLengthRandom;
+    int leanRandom;
+    MovingEffectTask *theBeam;
+    int i;
+    EffectTask *beamTask;
+    int angle;
 
-    local_8g = (S_00506E0D_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    beamTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    for (local_Cg = 0; local_Cg < 3; local_Cg++) {
-        local_10e = (S_00506E0D_m10 *)(func_005BEBC0((int)func_00506F8D) * 32 + (int)&D_00BECDC8[0].f00);
-        local_4i = local_Cg * 0xe00 / 3 + rand() % 0x4aa + (-256);
-        local_10e->f04 = func_00661FF8(local_4i) * 1000 >> 12;
-        local_10e->f06 = 0;
-        local_10e->f08 = (func_00661FBD(local_4i) * 1000 >> 12) + 0x1388;
+    for (i = 0; i < 3; i++) {
+        theBeam = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunAlexanderBeam)];
+        angle = i * 0xe00 / 3 + rand() % 0x4aa + (-256);
+        theBeam->x = PsxSin(angle) * 1000 >> 12;
+        theBeam->y = 0;
+        theBeam->z = (PsxCos(angle) * 1000 >> 12) + 0x1388;
         if (0) {
-            local_14g = 768;
+            leanRandom = 768;
         } else {
-            local_14g = rand() % 256 + 512;
+            leanRandom = rand() % 256 + 512;
         }
-        local_10e->f0C = -local_14g;
-        local_10e->f0E = local_4i;
-        local_10e->f10 = 0;
+        theBeam->stepX = -leanRandom;
+        theBeam->stepY = angle;
+        theBeam->stepZ = 0;
         if (0) {
-            local_18 = 0x2000;
+            thisLengthRandom = 0x2000;
         } else {
-            local_18 = rand() % 0x1000 + 0x1000;
+            thisLengthRandom = rand() % 0x1000 + 0x1000;
         }
-        local_10e->f18 = local_18;
+        theBeam->valueD = thisLengthRandom;
     }
-    local_8g->f02++;
-    if (local_8g->f02 >= 3) {
-        local_8g->f00 = 0xffff;
+    beamTask->frame++;
+    if (beamTask->frame >= 3) {
+        beamTask->state = 0xffff;
     }
 }
 
-/* @draft 0x00506F8D ff7 func_00506F8D */
-void func_00506F8D(void)
+/* WHAT IT DOES: Draws one beam of light that breaks out of the ground.
+ * HOW: Its size along x grows for five frames, then the beam fades to black in five.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00506F8D ff7 RunAlexanderBeam */
+void RunAlexanderBeam(void)
 {
-    int local_Cb;
-    S_00506F8D_m8 *local_8;
-    int local_4i;
+    int share;
+    ShownEffectTask *beam;
+    int ownPhaseFrame;
 
-    local_8 = (S_00506F8D_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B40F20 & 1)) {
-        D_00B40F20 |= 1;
-        D_00B3E900 = (S_00663133_8 *)func_00660AC0(0);
+    beam = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(alexanderBeamWorkReady & 1)) {
+        alexanderBeamWorkReady |= 1;
+        alexanderBeamWork = (PsxTurnMatrix *)GetScratchpad(0);
     }
-    D_00B3E900->f32 = 0x1000;
-    D_00B3E900->f2E = 0x1000;
-    local_4i = local_8->f02;
-    if (local_4i < 5) {
-        local_Cb = (local_4i << 12) / 5;
-        D_00B3E900->f2A = local_8->f18 * local_Cb >> 12;
-        D_0088DE2A = 0;
+    alexanderBeamWork->scaleZ = 0x1000;
+    alexanderBeamWork->scaleY = 0x1000;
+    ownPhaseFrame = beam->frame;
+    if (ownPhaseFrame < 5) {
+        share = (ownPhaseFrame << 12) / 5;
+        alexanderBeamWork->scaleX = beam->valueD * share >> 12;
+        alexanderBeamFade = 0;
     } else {
-        local_4i -= 5;
-        if (local_4i < 5) {
-            local_Cb = (local_4i << 12) / 5;
-            D_00B3E900->f2A = local_8->f18;
-            D_0088DE2A = local_Cb << 12 >> 12;
+        ownPhaseFrame -= 5;
+        if (ownPhaseFrame < 5) {
+            share = (ownPhaseFrame << 12) / 5;
+            alexanderBeamWork->scaleX = beam->valueD;
+            alexanderBeamFade = share << 12 >> 12;
         } else {
-            local_8->f00 = 0xffff;
+            beam->state = 0xffff;
             return;
         }
     }
-    func_00662598((P_009E5084 *)((int)local_8 + 12), (S_005D2B8F_C *)D_00B3E900);
-    D_00B3E900->f12 = local_8->f04;
-    D_00B3E900->f16 = local_8->f06;
-    D_00B3E900->f1A = local_8->f08;
-    func_00662E50((S_005D2B8F_C *)D_00B3E900, (P_00A97BB4 *)((int)D_00B3E900 + 42));
-    func_00661945((S_005D2B8F_C *)D_00B3F280, (char *)D_00B3E900, (S_00660E0B_8 *)D_00B3E900);
-    func_00663133(D_00B3E900);
-    func_006631C7((S_00660E0B_8 *)D_00B3E900);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_00505251((S_00505251_8 *)D_0088DE20, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)beam + 12), (PsxMatrix *)alexanderBeamWork);
+    alexanderBeamWork->transX = beam->x;
+    alexanderBeamWork->transY = beam->y;
+    alexanderBeamWork->transZ = beam->z;
+    PsxScaleMatrix((PsxMatrix *)alexanderBeamWork, (ScaleWork *)((int)alexanderBeamWork + 42));
+    PsxCompMatrix((PsxMatrix *)alexanderViewMatrix, (char *)alexanderBeamWork, (PsxMatrixNode *)alexanderBeamWork);
+    PsxSetRotMatrix(alexanderBeamWork);
+    PsxSetTransMatrix((PsxMatrixNode *)alexanderBeamWork);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = (PsxTexturedPacket *)DrawAlexanderPiece((AlexanderPieceRequest *)alexanderBeamRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    if (!battlePaused) {
+        beam->frame++;
     }
 }
 
-/* @draft 0x00507167 ff7 func_00507167 */
-void func_00507167(void)
+/* WHAT IT DOES: Draws the dome of the explosion.
+ * HOW: The model EXP_1 keeps its width and grows in height for 25 frames, fast at first; the
+ *      way is a mix of an even share and one put through a sine four times. It fades in the
+ *      last ten frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00507167 ff7 RunAlexanderBlast */
+void RunAlexanderBlast(void)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    S_00507167_m8 *local_8f;
-    int local_4i;
+    int thisEasedShare;
+    int theShare;
+    int pass;
+    EffectTask *task;
+    int phaseFrame;
 
-    local_8f = (S_00507167_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3F220 & 1)) {
-        D_00B3F220 |= 1;
-        D_00B3F244 = func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(alexanderBlastWorkReady & 1)) {
+        alexanderBlastWorkReady |= 1;
+        alexanderBlastWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_0088DE30 = func_00688905(1, D_00B40F24);
-    local_4i = local_8f->f02;
-    if (local_4i < 15) {
-        D_0088DE3A = 0;
+    alexanderBlastModel = GetDrawingOfSet(1, alexanderDrawings);
+    phaseFrame = task->frame;
+    if (phaseFrame < 15) {
+        alexanderBlastFade = 0;
     } else {
-        local_4i -= 15;
-        if (local_4i < 10) {
-            D_0088DE3A = (local_4i << 12) / 10;
+        phaseFrame -= 15;
+        if (phaseFrame < 10) {
+            alexanderBlastFade = (phaseFrame << 12) / 10;
         } else {
-            local_8f->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_10d = (local_8f->f02 << 12) / 25;
-    local_14i = local_10d;
-    for (local_Cf = 0; local_Cf < 4; local_Cf++) {
-        local_14i = func_00661FF8(local_14i / 4);
+    theShare = (task->frame << 12) / 25;
+    thisEasedShare = theShare;
+    for (pass = 0; pass < 4; pass++) {
+        thisEasedShare = PsxSin(thisEasedShare / 4);
     }
-    local_10d = (local_14i * 0x600 >> 12) + (local_10d * 0xa00 >> 12);
-    D_0088DE50 = (0 * local_4i >> 12) + 0x2500;
-    D_0088DE40 = D_0088DE50;
-    D_0088DE48 = local_10d * 0x3500 >> 12;
-    func_00661945((S_005D2B8F_C *)D_00B3F280, (char *)&D_0088DE40, (S_00660E0B_8 *)D_00B3F244);
-    func_00663133((S_00663133_8 *)D_00B3F244);
-    func_006631C7((S_00660E0B_8 *)D_00B3F244);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_0088DE30, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8f->f02++;
+    theShare = (thisEasedShare * 0x600 >> 12) + (theShare * 0xa00 >> 12);
+    alexanderBlastM22 = (0 * phaseFrame >> 12) + 0x2500;
+    alexanderBlastM00 = alexanderBlastM22;
+    alexanderBlastM11 = theShare * 0x3500 >> 12;
+    PsxCompMatrix((PsxMatrix *)alexanderViewMatrix, (char *)&alexanderBlastM00, (PsxMatrixNode *)alexanderBlastWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)alexanderBlastWork);
+    PsxSetTransMatrix((PsxMatrixNode *)alexanderBlastWork);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&alexanderBlastModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00507333 ff7 func_00507333 */
-void func_00507333(void)
+/* WHAT IT DOES: Shows the twelve pictures of the explosion over the whole screen.
+ * HOW: One picture a frame, at a fixed place before the camera.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00507333 ff7 RunAlexanderExplosionPicture */
+void RunAlexanderExplosionPicture(void)
 {
-    int local_8a;
-    S_00507333_m4 *local_4i;
+    int pictureNumber;
+    EffectTask *task;
 
-    local_4i = (S_00507333_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a = local_4i->f02 * 256 >> 8;
-    if (local_8a >= 12) {
-        local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    pictureNumber = task->frame * 256 >> 8;
+    if (pictureNumber >= 12) {
+        task->state = 0xffff;
     } else {
-        func_00663133((S_00663133_8 *)D_0088DEA0);
-        func_006631C7((S_00660E0B_8 *)D_0088DEA0);
-        D_0088DE90 = func_00688985(D_0088DE60[local_8a], D_00B40F24);
-        D_0088DE94 = func_00688945(D_0088DE60[local_8a], D_00B40F24);
-        D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0088DE90, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-        if (!D_00DB2454) {
-            local_4i->f02++;
+        PsxSetRotMatrix((PsxTurnMatrix *)alexanderExplosionMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)alexanderExplosionMatrix);
+        alexanderExplosionCuts = GetSecondOfSet(alexanderExplosionPictures[pictureNumber], alexanderDrawings);
+        alexanderExplosionPicture = GetSpriteOfSet(alexanderExplosionPictures[pictureNumber], alexanderDrawings);
+        battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&alexanderExplosionCuts, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+        if (!battlePaused) {
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x0050740F ff7 func_0050740F */
-void func_0050740F(void)
+/* WHAT IT DOES: Lets one piece of ground fly up in the explosion.
+ * HOW: The state of the task is the number of one of three models. valueA is the fall speed,
+ *      negative at first, which loses three sixteenths a frame while 30 a frame lift the piece.
+ *      Solid for eight frames, then six of fading with the added pictures.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050740F ff7 RunAlexanderBlastPiece */
+void RunAlexanderBlastPiece(void)
 {
-    S_0050740F_m8 *local_8a;
-    int local_4i;
+    TumblingEffectTask *task;
+    int phaseFrame;
 
-    local_8a = (S_0050740F_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3E904 & 1)) {
-        D_00B3E904 |= 1;
-        D_00B3F1F0 = (P_00B3F1F0 *)func_00660AC0(0);
+    task = (TumblingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(alexanderBlastPieceWorkReady & 1)) {
+        alexanderBlastPieceWorkReady |= 1;
+        alexanderBlastPieceWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_4i = local_8a->f02;
-    if (local_4i < 8) {
-        D_0088DEC4 = 128;
-        D_0088DECA = 0;
-        func_00666D6A(9, 4, func_00429924(D_0088DA1C));
-        func_00666D6A(11, 4, func_00429924(D_0088DA20));
+    phaseFrame = task->frame;
+    if (phaseFrame < 8) {
+        alexanderBlastPieceFlags = 128;
+        alexanderBlastPieceFade = 0;
+        SetPrimitiveSprite(9, 4, (int)GetEffectTexture(alexanderTrianglePicture));
+        SetPrimitiveSprite(11, 4, (int)GetEffectTexture(alexanderQuadPicture));
     } else {
-        local_4i -= 8;
-        if (local_4i < 6) {
-            D_0088DEC4 = 136;
-            D_0088DECA = (local_4i << 12) / 6;
-            func_00666D6A(9, 1, func_00429924(D_0088DA24));
-            func_00666D6A(11, 1, func_00429924(D_0088DA28));
+        phaseFrame -= 8;
+        if (phaseFrame < 6) {
+            alexanderBlastPieceFlags = 136;
+            alexanderBlastPieceFade = (phaseFrame << 12) / 6;
+            SetPrimitiveSprite(9, 1, (int)GetEffectTexture(alexanderTrianglePictureAdded));
+            SetPrimitiveSprite(11, 1, (int)GetEffectTexture(alexanderQuadPictureAdded));
         } else {
-            local_8a->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    D_00B3F1F0->f00 = local_8a->f14 * 16;
-    D_00B3F1F0->f02 = local_8a->f15 * 16;
-    D_00B3F1F0->f04 = local_8a->f16 * 16;
-    func_0066239E(D_00B3F1F0, (S_00663133_8 *)((int)D_00B3F1F0 + 24));
-    D_00B3F1F0->f2A = local_8a->f04;
-    D_00B3F1F0->f2E = local_8a->f06;
-    D_00B3F1F0->f32 = local_8a->f08;
-    D_00B3F1F0->f10 = local_8a->f18;
-    D_00B3F1F0->f0C = D_00B3F1F0->f10;
-    D_00B3F1F0->f08 = D_00B3F1F0->f0C;
-    func_00662E50((S_005D2B8F_C *)((int)D_00B3F1F0 + 24), (P_00A97BB4 *)((int)D_00B3F1F0 + 8));
-    func_00661945((S_005D2B8F_C *)D_00B3F280, (char *)((int)D_00B3F1F0 + 24), (S_00660E0B_8 *)((int)D_00B3F1F0 + 24));
-    func_00663133((S_00663133_8 *)((int)D_00B3F1F0 + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B3F1F0 + 24));
-    D_0088DEC0 = D_0088DED0[local_8a->f00];
-    func_00662E1F(0, 0, 0);
-    func_00666D40();
-    D_00BEC990 = func_00505251((S_00505251_8 *)&D_0088DEC0, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        local_8a->f06 += local_8a->f1A - 30;
-        local_8a->f1A = local_8a->f1A * 0xd00 >> 12;
-        local_8a->f14 += 4;
-        local_8a->f15 += 8;
-        local_8a->f16 += 21;
+    alexanderBlastPieceWork->x = task->turnX * 16;
+    alexanderBlastPieceWork->y = task->turnY * 16;
+    alexanderBlastPieceWork->z = task->turnZ * 16;
+    PsxRotMatrix(alexanderBlastPieceWork, (PsxTurnMatrix *)((int)alexanderBlastPieceWork + 24));
+    alexanderBlastPieceWork->farMatrixX = task->x;
+    alexanderBlastPieceWork->farMatrixY = task->y;
+    alexanderBlastPieceWork->farMatrixZ = task->z;
+    alexanderBlastPieceWork->scaleZ = task->size;
+    alexanderBlastPieceWork->scaleY = alexanderBlastPieceWork->scaleZ;
+    alexanderBlastPieceWork->scaleX = alexanderBlastPieceWork->scaleY;
+    PsxScaleMatrix((PsxMatrix *)((int)alexanderBlastPieceWork + 24), (ScaleWork *)((int)alexanderBlastPieceWork + 8));
+    PsxCompMatrix((PsxMatrix *)alexanderViewMatrix, (char *)((int)alexanderBlastPieceWork + 24), (PsxMatrixNode *)((int)alexanderBlastPieceWork + 24));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)alexanderBlastPieceWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)alexanderBlastPieceWork + 24));
+    alexanderBlastPieceModel = alexanderBlastPieceModels[task->state];
+    PsxSetFarColour(0, 0, 0);
+    UpdateGteMatrices();
+    battlePacketPointer = (PsxTexturedPacket *)DrawAlexanderPiece((AlexanderPieceRequest *)&alexanderBlastPieceModel, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->y += task->valueA - 30;
+        task->valueA = task->valueA * 0xd00 >> 12;
+        task->turnX += 4;
+        task->turnY += 8;
+        task->turnZ += 21;
     }
 }
 
-/* @draft 0x00507702 ff7 func_00507702 */
-void func_00507702(void)
+/* WHAT IT DOES: Draws 100 dark triangles on the ground under the explosion.
+ * HOW: The corners were chosen at random when the blast began. The triangles are black and
+ *      see-through, so they darken the ground. Ends after 41 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00507702 ff7 DrawAlexanderDarkTriangles */
+void DrawAlexanderDarkTriangles(void)
 {
-    S_00507702_mC *local_Cb;
-    int local_8;
-    S_00507702_m4 *local_4i;
+    PsxShadedQuad *packet;
+    int i;
+    EffectTask *triangleTask;
 
-    local_4i = (S_00507702_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B40F1C & 1)) {
-        D_00B40F1C |= 1;
-        D_00B3F1E8 = func_00660AC0(0);
+    triangleTask = &effectTasks[currentEffectTask];
+    if (!(alexanderDarkTriangleWorkReady & 1)) {
+        alexanderDarkTriangleWorkReady |= 1;
+        alexanderDarkTriangleWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    local_Cb = (S_00507702_mC *)func_00666D07();
-    *(u8 *)((char *)local_Cb + 7) |= 2;
-    func_00663133((S_00663133_8 *)D_00B3F280);
-    func_006631C7((S_00660E0B_8 *)D_00B3F280);
-    func_00666D40();
-    for (local_8 = 0; local_8 < 100; local_8++) {
-        func_006678B3((P_00A9D7E0 *)(local_8 * 24 + (int)&D_00B3F2A8[0].f00), (P_00A488B4 *)(local_8 * 24 + (int)D_00B3F2B0), (P_00A488B4 *)(local_8 * 24 + (int)D_00B3F2B8), (int)D_00B3F1E8, (int *)((int)D_00B3F1E8 + 4));
-        if (!(D_00B3F1E8->f04 & 0x60000)) {
-            local_Cb->f00 = 0x4000000;
-            local_Cb->f04 = 0x20000000;
-            func_00669EEE((S_00669EEE_m64 *)local_Cb);
+    packet = GetPrimitiveBuffer();
+    *(u8 *)((char *)packet + 7) |= 2;
+    PsxSetRotMatrix((PsxTurnMatrix *)alexanderViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)alexanderViewMatrix);
+    UpdateGteMatrices();
+    for (i = 0; i < 100; i++) {
+        PsxRotAverage3Again((ScratchCorners *)(i * 24 + (int)&alexanderDarkTriangles[0].corner0X), (TracedPoint *)(i * 24 + (int)alexanderDarkTriangleSecond), (TracedPoint *)(i * 24 + (int)alexanderDarkTriangleThird), (int)alexanderDarkTriangleWork, (int *)((int)alexanderDarkTriangleWork + 4));
+        if (!(alexanderDarkTriangleWork->y & 0x60000)) {
+            packet->tag = 0x4000000;
+            packet->colour0 = 0x20000000;
+            DrawPsxPrimitive((PsxPacket *)packet);
         }
     }
-    D_00BEC990 = (S_0044246C_m50 *)local_Cb;
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 41) {
-            local_4i->f00 = 0xffff;
+    battlePacketPointer = (PsxTexturedPacket *)packet;
+    if (!battlePaused) {
+        triangleTask->frame++;
+        if (triangleTask->frame >= 41) {
+            triangleTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00507848 ff7 func_00507848 */
-void func_00507848(void)
+/* WHAT IT DOES: Lets Alexander rise out of the ground.
+ * HOW: In 30 frames it grows from half to full size and goes from invisible to solid; in 40 it
+ *      comes up from 20000 below the ground, slower and slower. From frame 30 to 40 it shakes
+ *      along z, stronger and stronger, then it sinks 200 a frame for five frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; place, size and transparency of the summon are set. */
+/* @implements 0x00507848 ff7 RaiseAlexander */
+void RaiseAlexander(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_00507848_m8 *local_8e;
-    int local_4i;
+    int theShare;
+    int pass;
+    EffectTask *task;
+    int phaseFrame;
 
-    local_8e = (S_00507848_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_8e->f02 >= 30 && local_8e->f02 < 40) {
-            local_4i = local_8e->f02 - 30;
-            local_10i = (local_4i << 12) / 10;
-            if (local_8e->f02 & 1) {
-                D_00BD7A56 = D_00B3F26A + (local_10i * 1000 >> 12);
+        if (task->frame >= 30 && task->frame < 40) {
+            phaseFrame = task->frame - 30;
+            theShare = (phaseFrame << 12) / 10;
+            if (task->frame & 1) {
+                summonActorZ = alexanderSceneZ + (theShare * 1000 >> 12);
             } else {
-                D_00BD7A56 = D_00B3F26A - (local_10i * 1000 >> 12);
+                summonActorZ = alexanderSceneZ - (theShare * 1000 >> 12);
             }
         } else {
-            D_00BD7A56 = D_00B3F26A;
+            summonActorZ = alexanderSceneZ;
         }
-        if (local_8e->f02 < 30) {
-            local_10i = (local_8e->f02 + 1 << 12) / 30;
-            local_10i = 0x1000 - local_10i;
-            for (local_Cd = 0; local_Cd < 2; local_Cd++) {
-                local_10i = func_00661FF8(local_10i / 4);
+        if (task->frame < 30) {
+            theShare = (task->frame + 1 << 12) / 30;
+            theShare = 0x1000 - theShare;
+            for (pass = 0; pass < 2; pass++) {
+                theShare = PsxSin(theShare / 4);
             }
-            local_10i = 0x1000 - local_10i;
-            D_00BD78F2 = (local_10i * 0x800 >> 12) + 0x800;
-            D_00BD7900 = 0x1000 - local_10i;
+            theShare = 0x1000 - theShare;
+            summonActorScale = (theShare * 0x800 >> 12) + 0x800;
+            summonActorTransparency = 0x1000 - theShare;
         }
-        local_4i = local_8e->f02;
-        if (local_4i < 40) {
-            local_10i = (local_4i + 1 << 12) / 40;
-            local_10i = 0x1000 - local_10i;
-            for (local_Cd = 0; local_Cd < 2; local_Cd++) {
-                local_10i = func_00661FF8(local_10i / 4);
+        phaseFrame = task->frame;
+        if (phaseFrame < 40) {
+            theShare = (phaseFrame + 1 << 12) / 40;
+            theShare = 0x1000 - theShare;
+            for (pass = 0; pass < 2; pass++) {
+                theShare = PsxSin(theShare / 4);
             }
-            local_10i = 0x1000 - local_10i;
-            D_00BD7A54 = (local_10i * -0x5208 >> 12) + 0x4e20;
+            theShare = 0x1000 - theShare;
+            summonActorY = (theShare * -0x5208 >> 12) + 0x4e20;
         } else {
-            local_4i -= 40;
-            if (local_4i < 5) {
-                D_00BD7A54 += 200;
+            phaseFrame -= 40;
+            if (phaseFrame < 5) {
+                summonActorY += 200;
             } else {
-                local_8e->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
-        local_8e->f02++;
+        task->frame++;
     }
 }

@@ -1,2007 +1,2266 @@
 #include "game.h"
 
-/* The model file: its length, then its data at +4 (D_007DC254). */
-extern int D_007DC250[];
+/* The model file: its length, then its data at +4 (satanSlamSecondPoints). */
+extern int satanSlamSecondModel[];
 
-/* @draft 0x0045BFA0 ff7 func_0045BFA0 */
-void func_0045BFA0(void)
+/* WHAT IT DOES: Loads the models and pictures of Satan Slam into the battle's drawings, unless
+ *      they are there already.
+ * HOW: Fills a load request with the attack's own folder and hands it over with the table of
+ *      file names and the place that keeps the finished set. Does nothing while the battle has
+ *      no resources.
+ * Entry: none; reads the battle's resources.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x0045BFA0 ff7 LoadSatanSlamDrawings */
+void LoadSatanSlamDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int setSize;
+    int pathText[50];
+    int owner;
+    int requestRoom[3];
+    TextureSetOptions *request;
+    void *fileTable;
 
-    if (D_0099F688 && !D_00A326BC) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_007E2198;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("limit2/satan", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A326BC, local_18e);
+    if (battleResources && !satanSlamDrawings) {
+        setSize = 3;
+        fileTable = satanSlamFiles;
+        owner = battleResources->drawingPool;
+        request = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(request);
+        request->keepKind = 0;
+        request->folder = MakeBattleDataPath("limit2/satan", pathText);
+        LoadDrawingSet((void *)setSize, fileTable, request, (int *)&satanSlamDrawings, (void *)owner);
     }
 }
 
-/* @draft 0x0045C030 ff7 func_0045C030 */
+/* WHAT IT DOES: Starts the effect of Satan Slam, the attack in which the ground rises as a huge
+ *      shape and ghosts fly out over the enemies.
+ * HOW: Copies the untouched ground model over the one that is bent, clears the flags, sets the
+ *      frames on which the ghosts start (0, 1, 5, 7 and 9; the last three do not come), loads
+ *      the drawings and starts the tasks.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: 0. */
+/* @implements 0x0045C030 ff7 StartSatanSlam */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0045C030(int arg0, int arg1)
+int StartSatanSlam(int targetMask, int actor)
 {
-    memcpy(D_007D96C0, D_007DF608, 0x2b90);
-    D_00A326A8 = 0;
-    D_007E21D8[0].f00 = 0;
-    D_007E2210 = 1;
-    D_007E2248 = 5;
-    D_007E2280 = 7;
-    D_007E22B8 = 9;
-    D_007E22F0 = -1;
-    D_007E2328 = -1;
-    D_007E2360 = -1;
-    D_00C10118 = (S_0044246C_m50 *)func_00666D07();
-    func_0045BFA0();
-    func_0045C15A(arg0, arg1);
+    memcpy(satanSlamGroundModel, (const void *)satanSlamFirstModel, 0x2b90);
+    satanSlamFlags = 0;
+    satanSlamGhostPaths[0].startFrame = 0;
+    satanSlamStartFrame2 = 1;
+    satanSlamStartFrame3 = 5;
+    satanSlamStartFrame4 = 7;
+    satanSlamStartFrame5 = 9;
+    satanSlamStartFrame6 = -1;
+    satanSlamStartFrame7 = -1;
+    satanSlamStartFrame8 = -1;
+    effectPacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    LoadSatanSlamDrawings();
+    StartSatanSlamTasks(targetMask, actor);
     return 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0045C0C5 ff7 func_0045C0C5 */
+/* WHAT IT DOES: Starts the second part of Satan Slam, after the first part has shown its hit.
+ * HOW: Copies the untouched ground model over the one that is bent, clears the flags, sets the
+ *      frames on which the ghosts start (0, 1, 5, 7 and 9; the last three do not come), loads
+ *      the drawings and lets the attack go on. It is the same as the start but for the last
+ *      call.
+ * Entry: the mask of the targets that are left and the actor that attacks.
+ * Exit: 0. */
+/* @implements 0x0045C0C5 ff7 ContinueSatanSlam */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0045C0C5(int arg0, int arg1)
+int ContinueSatanSlam(int targetMask, int actor)
 {
-    memcpy(D_007D96C0, D_007DF608, 0x2b90);
-    D_00A326A8 = 0;
-    D_007E21D8[0].f00 = 0;
-    D_007E2210 = 1;
-    D_007E2248 = 5;
-    D_007E2280 = 7;
-    D_007E22B8 = 9;
-    D_007E22F0 = -1;
-    D_007E2328 = -1;
-    D_007E2360 = -1;
-    D_00C10118 = (S_0044246C_m50 *)func_00666D07();
-    func_0045BFA0();
-    func_0046155E(arg0, arg1);
+    memcpy(satanSlamGroundModel, (const void *)satanSlamFirstModel, 0x2b90);
+    satanSlamFlags = 0;
+    satanSlamGhostPaths[0].startFrame = 0;
+    satanSlamStartFrame2 = 1;
+    satanSlamStartFrame3 = 5;
+    satanSlamStartFrame4 = 7;
+    satanSlamStartFrame5 = 9;
+    satanSlamStartFrame6 = -1;
+    satanSlamStartFrame7 = -1;
+    satanSlamStartFrame8 = -1;
+    effectPacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    LoadSatanSlamDrawings();
+    ResumeSatanSlam(targetMask, actor);
     return 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0045C15A ff7 func_0045C15A */
-void func_0045C15A(int arg0, int arg1)
-{
-    S_0045C15A_m4 *local_4i;
-
-    D_00BF8110 = (int *)(func_005BED02((int)func_00461545) * 32 + (int)&D_00BEDA50[0].f00);
-    local_4i = (S_0045C15A_m4 *)(func_005BEBC0((int)func_00461511) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f14 = 64;
-    func_005BEBC0((int)func_0045C1D3);
-    D_00A31BE0 = arg0;
-    D_00A32590 = arg1;
-    D_00A326A8 = 0;
-    D_00BEC99C = 1;
-}
-
-/* WHAT IT DOES: Sets up the model of the effect and draws its first pose.
- * HOW: Copies the screen rectangle for the screen mode, starts the task that follows, and
- *      places that task in the middle of the units in D_00A31BE0, turned to the side the actor
- *      looks from. It saves the places and states of the ten units, works out the difference
- *      between the two point tables of the model, and draws the first of them.
- * Entry: the task slot of the running effect (D_00BE3A68).
+/* WHAT IT DOES: Starts the tasks of Satan Slam and notes who attacks whom.
+ * HOW: One draw task ends itself when the attack is over. One effect task lives until flag 0x40
+ *      is set, so that the battle waits for the first part. The third sets the attack up. The
+ *      menu text is hidden while the effect has the camera.
+ * Entry: the mask of the targets and the actor that attacks.
  * Exit: nothing. */
-/* @implements 0x0045C1D3 ff7 func_0045C1D3 */
-void func_0045C1D3(void)
+/* @implements 0x0045C15A ff7 StartSatanSlamTasks */
+void StartSatanSlamTasks(int targetMask, int actor)
 {
-    S_0045C1D3_m14 *local_14i;
-    P_00A21A58 *local_10d;
-    int local_Cf;
-    s16 local_8f[2];
-    s16 local_4i;
+    ShownEffectTask *waiter;
 
-    if (D_0099E20C != 2) {
-        D_007E2430 = D_0099C3FC;
-        D_007E2432 = D_0099C400;
-        D_007E2434 = 96;
-        D_007E2436 = 128;
-    } else {
-        D_007E2430 = D_0099C3FC;
-        D_007E2432 = D_0099C400;
-        D_007E2434 = 192;
-        D_007E2436 = 256;
-    }
-    local_14i = (S_0045C1D3_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i->f00 = 0xffff;
-    local_14i = (S_0045C1D3_m14 *)(func_005BED02((int)func_0045E33E) * 32 + (int)&D_00BEDA50[0].f00);
-    func_005BFE39(D_00A31BE0, (S_005BFE39_C *)((int)local_14i + 4));
-    local_14i->f06 = 0;
-    local_14i->f14 = 0;
-    local_14i->f16 = 362;
-    local_Cf = D_00BD2828[D_00A32590].f160;
-    if (local_Cf >= 0x400 && local_Cf < 0xc00) {
-        D_00A32594 = 0;
-    } else {
-        D_00A32594 = 1;
-    }
-    local_8f[0] = 0;
-    local_8f[1] = D_00A32594 * 0x800;
-    local_4i = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_8f, (S_00663133_8 *)D_00A32608);
-    D_00A3261A = local_14i->f04;
-    D_00A3261E = 0;
-    D_00A32622 = local_14i->f08;
-    func_0045DFE7((S_0045DFE7_8 *)&D_007E2430);
-    for (local_Cf = 0; local_Cf < 10; local_Cf++) {
-        *(Block8 *)((char *)D_00A32658 + local_Cf * 8) = *(Block8 *)((char *)D_00BD2828 + local_Cf * 6892 + 358);
-        D_00A326B0[local_Cf] = D_00BD2828[local_Cf].f25;
-    }
-    local_10d = func_00660AC0(0);
-    local_10d->f00 = (int)D_007D96C0;
-    func_0045C9D7(local_10d);
-    func_0045E2B3((S_0045E2B3_8 *)D_007D96C4, (S_0045E2B3_C *)D_007DC254, (S_0045E2B3_10 *)D_00A31BE8);
-    func_0045DFA6();
-    func_0045DF24();
-    local_10d->f04 = (int)&D_007DC250[1];
-    func_0045C407(local_10d);
-    func_0045CE5A((int)D_007E23B0, (int)D_00A32608, D_00A32590);
+    effectPacketTask = (int *)(StartDrawTask((int)EndSatanSlamPacketTask) * 32 + (int)&drawTasks[0].state);
+    waiter = (ShownEffectTask *)&effectTasks[StartEffectTask((int)WaitForSatanSlam)];
+    waiter->valueC = 64;
+    StartEffectTask((int)SetUpSatanSlam);
+    satanSlamTargets = targetMask;
+    satanSlamActor = actor;
+    satanSlamFlags = 0;
+    cinematicEffectActive = 1;
 }
 
-/* WHAT IT DOES: Draws a model file: its two kinds of faces, one after the other.
+/* WHAT IT DOES: Sets up the ground model of Satan Slam and all that belongs to it.
+ * HOW: Sets the screen rectangle for the screen mode, starts the task that follows, and places
+ *      that task in the middle of the units in the target mask, turned to the side the actor
+ *      looks from. It saves the places and states of the ten units, sorts the faces of the
+ *      ground into a grid, works out the difference between the two point tables of the model,
+ *      prepares the pieces the second shape breaks into, and starts the camera script.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0045C1D3 ff7 SetUpSatanSlam */
+void SetUpSatanSlam(void)
+{
+    ShownEffectTask *task;
+    EffectScratchWork *work;
+    int slot;
+    s16 turn[2];
+    s16 oneTurnZ;
+
+    if (battleResolutionMode != 2) {
+        satanSlamCopyLeft = battleViewX;
+        satanSlamCopyTop = battleViewY;
+        satanSlamCopyWidth = 96;
+        satanSlamCopyHeight = 128;
+    } else {
+        satanSlamCopyLeft = battleViewX;
+        satanSlamCopyTop = battleViewY;
+        satanSlamCopyWidth = 192;
+        satanSlamCopyHeight = 256;
+    }
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    task = (ShownEffectTask *)&drawTasks[StartDrawTask((int)RunSatanSlam)];
+    GetTargetsCentre(satanSlamTargets, (PointWork *)((int)task + 4));
+    task->y = 0;
+    task->valueC = 0;
+    task->stepC = 362;
+    slot = battleActorStates[satanSlamActor].turnY;
+    if (slot >= 0x400 && slot < 0xc00) {
+        satanSlamGroundReversed = 0;
+    } else {
+        satanSlamGroundReversed = 1;
+    }
+    turn[0] = 0;
+    turn[1] = satanSlamGroundReversed * 0x800;
+    oneTurnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)satanSlamGroundMatrix);
+    satanSlamGroundX = task->x;
+    satanSlamGroundY = 0;
+    satanSlamGroundZ = task->z;
+    CopyStageForSatanSlam((PsxShortVector *)&satanSlamCopyLeft);
+    for (slot = 0; slot < 10; slot++) {
+        *(Block8 *)((char *)satanSlamActorPlaces + slot * 8) = *(Block8 *)((char *)battleActorStates + slot * 6892 + 358);
+        satanSlamActorFlags[slot] = battleActorStates[slot].displayFlags;
+    }
+    work = (EffectScratchWork *)GetScratchpad(0);
+    work->x = (int)satanSlamGroundModel;
+    BuildSatanSlamGrid(work);
+    FindSatanSlamPointMoves((SatanSlamGroundPoint *)satanSlamGroundPoints, (SatanSlamSecondPoint *)satanSlamSecondPoints, (SatanSlamPointMove *)satanSlamPointMoves);
+    ClearSatanSlamGhosts();
+    ClearSatanSlamTrails();
+    work->y = (int)&satanSlamSecondModel[1];
+    PrepareSatanSlamPieces(work);
+    StartSatanSlamCamera((int)satanSlamCameraScript, (int)satanSlamGroundMatrix, satanSlamActor);
+}
+
+/* WHAT IT DOES: Prepares how the ground of Satan Slam breaks up: its two kinds of faces, one
+ *      after the other.
  * HOW: The faces stand after the points: their offset is the length word of the point table,
- *      plus 4. Each kind is drawn by its own function, which returns where the next one starts.
- * Entry: the drawing record: f00 the point table, f04 the second table.
- * Exit: nothing; f2C of the record is cleared. */
-/* @implements 0x0045C407 ff7 func_0045C407 */
-void func_0045C407(P_00A21A58 *arg0)
+ *      plus 4. Each kind is done by its own function, which returns where the next one starts.
+ * Entry: the drawing record: the point table first, then the second table.
+ * Exit: nothing; the piece number of the record is cleared first and then counts the pieces. */
+/* @implements 0x0045C407 ff7 PrepareSatanSlamPieces */
+void PrepareSatanSlamPieces(EffectScratchWork *work)
 {
-    P_00824EA0 *local_8a;
-    S_0045C702_m4 *local_4i;
+    DrawingList *points;
+    SatanSlamPieceFace *faces;
 
-    local_8a = (P_00824EA0 *)arg0->f04;
-    local_4i = (S_0045C702_m4 *)(4 + arg0->f00 + *(int *)arg0->f00);
-    arg0->f2C = 0;
-    local_4i = func_0045C465(arg0, local_8a, (int *)local_4i);
-    local_4i = func_0045C702(arg0, local_8a, (int *)local_4i);
+    points = (DrawingList *)work->y;
+    faces = (SatanSlamPieceFace *)(4 + work->x + *(int *)work->x);
+    work->pieceRecords = 0;
+    faces = PrepareSatanSlamTrianglePieces(work, points, (int *)faces);
+    faces = PrepareSatanSlamQuadPieces(work, points, (int *)faces);
 }
 
-/* @draft 0x0045C465 ff7 func_0045C465 */
-S_0045C702_m4 *func_0045C465(P_00A21A58 *arg0, P_00824EA0 *arg1, int *arg2)
+/* WHAT IT DOES: Prepares how the triangles of the ground of Satan Slam fly off when it breaks
+ *      up.
+ * HOW: Notes the middle of each face. The delay is the square of its distance below a height of
+ *      2254, over 317532, so the highest pieces start first. The spins about x and z are chance
+ *      numbers up to 84 a frame either way. A lower piece rises faster, times a chance number
+ *      from 2 to 9.
+ * Entry: the drawing record with the number of the next piece, the points and the list of faces
+ *        with their number first.
+ * Exit: where the list ends; the number of the next piece goes on. */
+/* @implements 0x0045C465 ff7 PrepareSatanSlamTrianglePieces */
+SatanSlamPieceFace *PrepareSatanSlamTrianglePieces(EffectScratchWork *work, DrawingList *points, int *faces)
 {
-    int local_2C;
-    int unused_28;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    S_0045C465_m14 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    S_0045C702_m4 *local_4i;
+    int myFaceCount;
+    int unusedHeld;
+    int divisorHere;
+    int randomNow;
+    int pieceNumber;
+    int indexCur;
+    PsxShortVector *point;
+    int middleZ;
+    int middleY;
+    int sumX;
+    SatanSlamPieceFace *face;
 
-    local_2C = *arg2 & 0xffff;
-    local_1Ch = (int)arg0->f2C;
-    local_4i = (S_0045C702_m4 *)((int)arg2 + 4);
-    local_24f = 0x4d85c;
-    for (local_18b = 0; local_18b < local_2C; local_18b++) {
-        local_14p = (S_0045C465_m14 *)((int)arg1 + local_4i->f00);
-        local_8h = local_14p->f00;
-        local_Cj = local_14p->f02;
-        local_10a = local_14p->f04;
-        local_14p = (S_0045C465_m14 *)((int)arg1 + local_4i->f02);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_14p = (S_0045C465_m14 *)((int)arg1 + local_4i->f04);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_8h /= 3;
-        local_Cj /= 3;
-        local_10a /= 3;
-        D_00A2E7A8[local_1Ch].f00 = local_8h;
-        D_00A2E7A8[local_1Ch].f02 = local_Cj;
-        D_00A2E7A8[local_1Ch].f04 = local_10a;
-        local_Cj += 0x8ce;
-        local_Cj = local_Cj * local_Cj / local_24f;
-        D_00A2E7A8[local_1Ch].f06 = local_Cj;
-        local_Cj >>= 1;
-        D_00A2E7A8[local_1Ch].f0E = 0;
-        D_00A2E7A8[local_1Ch].f0C = 0;
-        D_00A2E7A8[local_1Ch].f0A = 0;
-        D_00A2E7A8[local_1Ch].f08 = 0;
-        local_20g = rand();
-        if (local_20g & 0x800) {
-            D_00A2E7A8[local_1Ch].f10 = (local_20g & 7) * 12;
+    myFaceCount = *faces & 0xffff;
+    pieceNumber = work->pieceRecords;
+    face = (SatanSlamPieceFace *)((int)faces + 4);
+    divisorHere = 0x4d85c;
+    for (indexCur = 0; indexCur < myFaceCount; indexCur++) {
+        point = (PsxShortVector *)((int)points + face->corner0);
+        sumX = point->x;
+        middleY = point->y;
+        middleZ = point->z;
+        point = (PsxShortVector *)((int)points + face->corner1);
+        sumX += point->x;
+        middleY += point->y;
+        middleZ += point->z;
+        point = (PsxShortVector *)((int)points + face->corner2);
+        sumX += point->x;
+        middleY += point->y;
+        middleZ += point->z;
+        sumX /= 3;
+        middleY /= 3;
+        middleZ /= 3;
+        satanSlamPieces[pieceNumber].middleX = sumX;
+        satanSlamPieces[pieceNumber].middleY = middleY;
+        satanSlamPieces[pieceNumber].middleZ = middleZ;
+        middleY += 0x8ce;
+        middleY = middleY * middleY / divisorHere;
+        satanSlamPieces[pieceNumber].delay = middleY;
+        middleY >>= 1;
+        satanSlamPieces[pieceNumber].age = 0;
+        satanSlamPieces[pieceNumber].turnZ = 0;
+        satanSlamPieces[pieceNumber].turnY = 0;
+        satanSlamPieces[pieceNumber].turnX = 0;
+        randomNow = rand();
+        if (randomNow & 0x800) {
+            satanSlamPieces[pieceNumber].spinX = (randomNow & 7) * 12;
         } else {
-            D_00A2E7A8[local_1Ch].f10 = -((local_20g & 7) * 12);
+            satanSlamPieces[pieceNumber].spinX = -((randomNow & 7) * 12);
         }
-        D_00A2E7A8[local_1Ch].f12 = 0;
-        if (local_20g & 0x204080) {
-            D_00A2E7A8[local_1Ch].f14 = (local_20g >> 3 & 7) * 12;
+        satanSlamPieces[pieceNumber].risenY = 0;
+        if (randomNow & 0x204080) {
+            satanSlamPieces[pieceNumber].spinZ = (randomNow >> 3 & 7) * 12;
         } else {
-            D_00A2E7A8[local_1Ch].f14 = -((local_20g >> 3 & 7) * 12);
+            satanSlamPieces[pieceNumber].spinZ = -((randomNow >> 3 & 7) * 12);
         }
-        D_00A2E7A8[local_1Ch].f16 = -((local_Cj + 28) * ((local_20g & 7) + 2));
-        local_1Ch++;
-        local_4i += 2;
+        satanSlamPieces[pieceNumber].riseStep = -((middleY + 28) * ((randomNow & 7) + 2));
+        pieceNumber++;
+        face += 2;
     }
-    arg0->f2C = (S_0049B6C8_m4 *)local_1Ch;
-    return local_4i;
+    work->pieceRecords = pieceNumber;
+    return face;
 }
 
-/* @draft 0x0045C702 ff7 func_0045C702 */
-S_0045C702_m4 *func_0045C702(P_00A21A58 *arg0, P_00824EA0 *arg1, int *arg2)
+/* WHAT IT DOES: Prepares how the faces with four corners of the ground of Satan Slam fly off
+ *      when it breaks up.
+ * HOW: Notes the middle of each face. The delay is the square of its distance below a height of
+ *      2254, over 317532, so the highest pieces start first. The spins about x and z are chance
+ *      numbers up to 84 a frame either way. A lower piece rises faster, times a chance number
+ *      from 2 to 9.
+ * Entry: the drawing record with the number of the next piece, the points and the list of faces
+ *        with their number first.
+ * Exit: where the list ends; the number of the next piece goes on. */
+/* @implements 0x0045C702 ff7 PrepareSatanSlamQuadPieces */
+SatanSlamPieceFace *PrepareSatanSlamQuadPieces(EffectScratchWork *work, DrawingList *points, int *faces)
 {
-    int local_2C;
-    int unused_28;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    S_0045C702_m14 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    S_0045C702_m4 *local_4i;
+    int myFaceCount;
+    int unusedHeld;
+    int divisorHere;
+    int randomNow;
+    int pieceNumber;
+    int indexCur;
+    PsxShortVector *point;
+    int middleZ;
+    int middleY;
+    int sumX;
+    SatanSlamPieceFace *face;
 
-    local_2C = *arg2;
-    local_1Ch = (int)arg0->f2C;
-    local_4i = (S_0045C702_m4 *)((int)arg2 + 4);
-    local_24f = 0x4d85c;
-    for (local_18b = 0; local_18b < local_2C; local_18b++) {
-        local_14p = (S_0045C702_m14 *)((int)arg1 + local_4i->f00);
-        local_8h = local_14p->f00;
-        local_Cj = local_14p->f02;
-        local_10a = local_14p->f04;
-        local_14p = (S_0045C702_m14 *)((int)arg1 + local_4i->f02);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_14p = (S_0045C702_m14 *)((int)arg1 + local_4i->f04);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_14p = (S_0045C702_m14 *)((int)arg1 + local_4i->f06);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_8h /= 4;
-        local_Cj /= 4;
-        local_10a /= 4;
-        D_00A2E7A8[local_1Ch].f00 = local_8h;
-        D_00A2E7A8[local_1Ch].f02 = local_Cj;
-        D_00A2E7A8[local_1Ch].f04 = local_10a;
-        local_Cj += 0x8ce;
-        local_Cj = local_Cj * local_Cj / local_24f;
-        D_00A2E7A8[local_1Ch].f06 = local_Cj;
-        local_Cj >>= 1;
-        D_00A2E7A8[local_1Ch].f0E = 0;
-        D_00A2E7A8[local_1Ch].f0C = 0;
-        D_00A2E7A8[local_1Ch].f0A = 0;
-        D_00A2E7A8[local_1Ch].f08 = 0;
-        local_20g = rand();
-        if (local_20g & 0x800) {
-            D_00A2E7A8[local_1Ch].f10 = (local_20g & 7) * 12;
+    myFaceCount = *faces;
+    pieceNumber = work->pieceRecords;
+    face = (SatanSlamPieceFace *)((int)faces + 4);
+    divisorHere = 0x4d85c;
+    for (indexCur = 0; indexCur < myFaceCount; indexCur++) {
+        point = (PsxShortVector *)((int)points + face->corner0);
+        sumX = point->x;
+        middleY = point->y;
+        middleZ = point->z;
+        point = (PsxShortVector *)((int)points + face->corner1);
+        sumX += point->x;
+        middleY += point->y;
+        middleZ += point->z;
+        point = (PsxShortVector *)((int)points + face->corner2);
+        sumX += point->x;
+        middleY += point->y;
+        middleZ += point->z;
+        point = (PsxShortVector *)((int)points + face->corner3);
+        sumX += point->x;
+        middleY += point->y;
+        middleZ += point->z;
+        sumX /= 4;
+        middleY /= 4;
+        middleZ /= 4;
+        satanSlamPieces[pieceNumber].middleX = sumX;
+        satanSlamPieces[pieceNumber].middleY = middleY;
+        satanSlamPieces[pieceNumber].middleZ = middleZ;
+        middleY += 0x8ce;
+        middleY = middleY * middleY / divisorHere;
+        satanSlamPieces[pieceNumber].delay = middleY;
+        middleY >>= 1;
+        satanSlamPieces[pieceNumber].age = 0;
+        satanSlamPieces[pieceNumber].turnZ = 0;
+        satanSlamPieces[pieceNumber].turnY = 0;
+        satanSlamPieces[pieceNumber].turnX = 0;
+        randomNow = rand();
+        if (randomNow & 0x800) {
+            satanSlamPieces[pieceNumber].spinX = (randomNow & 7) * 12;
         } else {
-            D_00A2E7A8[local_1Ch].f10 = -((local_20g & 7) * 12);
+            satanSlamPieces[pieceNumber].spinX = -((randomNow & 7) * 12);
         }
-        D_00A2E7A8[local_1Ch].f12 = 0;
-        if (local_20g & 0x204080) {
-            D_00A2E7A8[local_1Ch].f14 = (local_20g >> 3 & 7) * 12;
+        satanSlamPieces[pieceNumber].risenY = 0;
+        if (randomNow & 0x204080) {
+            satanSlamPieces[pieceNumber].spinZ = (randomNow >> 3 & 7) * 12;
         } else {
-            D_00A2E7A8[local_1Ch].f14 = -((local_20g >> 3 & 7) * 12);
+            satanSlamPieces[pieceNumber].spinZ = -((randomNow >> 3 & 7) * 12);
         }
-        D_00A2E7A8[local_1Ch].f16 = -((local_Cj + 28) * ((local_20g & 7) + 2));
-        local_1Ch++;
-        *(int *)&local_4i += 20;
+        satanSlamPieces[pieceNumber].riseStep = -((middleY + 28) * ((randomNow & 7) + 2));
+        pieceNumber++;
+        *(int *)&face += 20;
     }
-    arg0->f2C = (S_0049B6C8_m4 *)local_1Ch;
-    return local_4i;
+    work->pieceRecords = pieceNumber;
+    return face;
 }
 
-/* @draft 0x0045C9D7 ff7 func_0045C9D7 */
-void func_0045C9D7(P_00A21A58 *arg0)
+/* WHAT IT DOES: Sorts all faces of the ground of Satan Slam into a grid, so that the face under
+ *      an actor is found quickly.
+ * HOW: Empties the grid of 14 rows with 9 squares and the 1042 nodes, 1 being the end of a
+ *      list, and then sorts the triangles and the faces with four corners.
+ * Entry: the drawing record with the model.
+ * Exit: nothing; the grid is filled. */
+/* @implements 0x0045C9D7 ff7 BuildSatanSlamGrid */
+void BuildSatanSlamGrid(EffectScratchWork *work)
 {
-    int local_14i;
-    int unused_10;
-    int local_Cf;
-    int local_8f;
-    S_0045CC62_m4 *local_4i;
+    int points;
+    int spare;
+    int column;
+    int row;
+    SatanSlamGridFace *faces;
 
-    D_00A2B1C0 = 0;
-    for (local_8f = 0; local_8f < 14; local_8f++) {
-        for (local_Cf = 0; local_Cf < 9; local_Cf++) {
-            *(int *)((char *)D_00A2AFC8 + local_8f * 36 + local_Cf * 4) = 1;
+    satanSlamNodeCount = 0;
+    for (row = 0; row < 14; row++) {
+        for (column = 0; column < 9; column++) {
+            *(int *)((char *)satanSlamGrid + row * 36 + column * 4) = 1;
         }
     }
-    for (local_8f = 0; local_8f < 0x412; local_8f++) {
-        D_00A2B1C8[local_8f].f00 = 1;
+    for (row = 0; row < 0x412; row++) {
+        satanSlamNodes[row].next = 1;
     }
-    local_14i = arg0->f00 + 4;
-    local_4i = (S_0045CC62_m4 *)(local_14i + *(int *)arg0->f00);
-    local_4i = func_0045CAA6((S_0045CAA6_8 *)arg0, local_14i, (int *)local_4i);
-    local_4i = func_0045CC62((S_0045CC62_8 *)arg0, local_14i, (int *)local_4i);
+    points = work->x + 4;
+    faces = (SatanSlamGridFace *)(points + *(int *)work->x);
+    faces = SortSatanSlamTriangles((SatanSlamTriangleWork *)work, points, (int *)faces);
+    faces = SortSatanSlamQuads((SatanSlamQuadWork *)work, points, (int *)faces);
 }
 
-/* @draft 0x0045CAA6 ff7 func_0045CAA6 */
-S_0045CC62_m4 *func_0045CAA6(S_0045CAA6_8 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Sorts the triangles of the ground of Satan Slam into the squares of a grid.
+ * HOW: A square is 512 wide; the grid begins at -2184 along x and at -3696 along z. Each face
+ *      is put at the head of the list of the square its middle lies in.
+ * Entry: the drawing record, the points and the list of faces with their number first.
+ * Exit: where the list ends; the nodes and the grid are changed. */
+/* @implements 0x0045CAA6 ff7 SortSatanSlamTriangles */
+SatanSlamGridFace *SortSatanSlamTriangles(SatanSlamTriangleWork *work, int points, int *faces)
 {
-    int local_1Ck;
-    int unused_18a[2];
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    S_0045CC62_m4 *local_4i;
+    int count;
+    int spare[2];
+    int thisIndex;
+    int theMiddleZ;
+    int column;
+    SatanSlamGridFace *face;
 
-    local_1Ck = *arg2 & 0xffff;
-    local_4i = (S_0045CC62_m4 *)((int)arg2 + 4);
-    for (local_10e = 0; local_10e < local_1Ck; local_10e++, local_4i += 2) {
-        *(Block8 *)((char *)arg0 + 108) = *(Block8 *)((char *)arg1 + local_4i->f00);
-        *(Block8 *)((char *)arg0 + 116) = *(Block8 *)((char *)arg1 + local_4i->f02);
-        *(Block8 *)((char *)arg0 + 124) = *(Block8 *)((char *)arg1 + local_4i->f04);
-        local_8g = arg0->f6C + arg0->f74 + arg0->f7C;
-        local_8g /= 3;
-        local_Cg = arg0->f70 + arg0->f78 + arg0->f80;
-        local_Cg /= 3;
-        local_8g += 0x888;
-        local_Cg += 0xe70;
-        local_8g /= 512;
-        local_Cg /= 512;
-        if (*(int *)((char *)D_00A2AFC8 + local_Cg * 36 + local_8g * 4) != 1) {
-            D_00A2B1C8[D_00A2B1C0].f00 = *(int *)((char *)D_00A2AFC8 + local_Cg * 36 + local_8g * 4);
+    count = *faces & 0xffff;
+    face = (SatanSlamGridFace *)((int)faces + 4);
+    for (thisIndex = 0; thisIndex < count; thisIndex++, face += 2) {
+        *(Block8 *)((char *)work + 108) = *(Block8 *)((char *)points + face->corner0);
+        *(Block8 *)((char *)work + 116) = *(Block8 *)((char *)points + face->corner1);
+        *(Block8 *)((char *)work + 124) = *(Block8 *)((char *)points + face->corner2);
+        column = work->corner0X + work->corner1X + work->corner2X;
+        column /= 3;
+        theMiddleZ = work->corner0Z + work->corner1Z + work->corner2Z;
+        theMiddleZ /= 3;
+        column += 0x888;
+        theMiddleZ += 0xe70;
+        column /= 512;
+        theMiddleZ /= 512;
+        if (*(int *)((char *)satanSlamGrid + theMiddleZ * 36 + column * 4) != 1) {
+            satanSlamNodes[satanSlamNodeCount].next = *(int *)((char *)satanSlamGrid + theMiddleZ * 36 + column * 4);
         }
-        *(int *)((char *)D_00A2AFC8 + local_Cg * 36 + local_8g * 4) = D_00A2B1C0 * 12 + (int)&D_00A2B1C8[0].f00;
-        D_00A2B1C8[D_00A2B1C0].f04 = (int)local_4i;
-        D_00A2B1C8[D_00A2B1C0].f08 = 0;
-        D_00A2B1C0++;
+        *(int *)((char *)satanSlamGrid + theMiddleZ * 36 + column * 4) = satanSlamNodeCount * 12 + (int)&satanSlamNodes[0].next;
+        satanSlamNodes[satanSlamNodeCount].corners = face;
+        satanSlamNodes[satanSlamNodeCount].hasFourCorners = 0;
+        satanSlamNodeCount++;
     }
-    return local_4i;
+    return face;
 }
 
-/* @draft 0x0045CC62 ff7 func_0045CC62 */
-S_0045CC62_m4 *func_0045CC62(S_0045CC62_8 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Sorts the faces with four corners of the ground of Satan Slam into the squares
+ *      of a grid.
+ * HOW: A square is 512 wide; the grid begins at -2184 along x and at -3696 along z. Each face
+ *      is put at the head of the list of the square its middle lies in.
+ * Entry: the drawing record, the points and the list of faces with their number first.
+ * Exit: where the list ends; the nodes and the grid are changed. */
+/* @implements 0x0045CC62 ff7 SortSatanSlamQuads */
+SatanSlamGridFace *SortSatanSlamQuads(SatanSlamQuadWork *work, int points, int *faces)
 {
-    int local_1Ck;
-    int unused_18a[2];
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    S_0045CC62_m4 *local_4i;
+    int count;
+    int spare[2];
+    int thisIndex;
+    int theMiddleZ;
+    int column;
+    SatanSlamGridFace *face;
 
-    local_1Ck = *arg2 & 0xffff;
-    local_4i = (S_0045CC62_m4 *)((int)arg2 + 4);
-    for (local_10e = 0; local_10e < local_1Ck; local_10e++, *(int *)&local_4i += 20) {
-        *(Block8 *)((char *)arg0 + 108) = *(Block8 *)((char *)arg1 + local_4i->f00);
-        *(Block8 *)((char *)arg0 + 116) = *(Block8 *)((char *)arg1 + local_4i->f02);
-        *(Block8 *)((char *)arg0 + 124) = *(Block8 *)((char *)arg1 + local_4i->f04);
-        *(Block8 *)((char *)arg0 + 132) = *(Block8 *)((char *)arg1 + local_4i->f06);
-        local_8g = arg0->f6C + arg0->f74 + arg0->f7C + arg0->f84;
-        local_8g /= 4;
-        local_Cg = arg0->f70 + arg0->f78 + arg0->f80 + arg0->f88;
-        local_Cg /= 4;
-        local_8g += 0x888;
-        local_Cg += 0xe70;
-        local_8g /= 512;
-        local_Cg /= 512;
-        if (*(int *)((char *)D_00A2AFC8 + local_Cg * 36 + local_8g * 4) != 1) {
-            D_00A2B1C8[D_00A2B1C0].f00 = *(int *)((char *)D_00A2AFC8 + local_Cg * 36 + local_8g * 4);
+    count = *faces & 0xffff;
+    face = (SatanSlamGridFace *)((int)faces + 4);
+    for (thisIndex = 0; thisIndex < count; thisIndex++, *(int *)&face += 20) {
+        *(Block8 *)((char *)work + 108) = *(Block8 *)((char *)points + face->corner0);
+        *(Block8 *)((char *)work + 116) = *(Block8 *)((char *)points + face->corner1);
+        *(Block8 *)((char *)work + 124) = *(Block8 *)((char *)points + face->corner2);
+        *(Block8 *)((char *)work + 132) = *(Block8 *)((char *)points + face->corner3);
+        column = work->corner0X + work->corner1X + work->corner2X + work->corner3X;
+        column /= 4;
+        theMiddleZ = work->corner0Z + work->corner1Z + work->corner2Z + work->corner3Z;
+        theMiddleZ /= 4;
+        column += 0x888;
+        theMiddleZ += 0xe70;
+        column /= 512;
+        theMiddleZ /= 512;
+        if (*(int *)((char *)satanSlamGrid + theMiddleZ * 36 + column * 4) != 1) {
+            satanSlamNodes[satanSlamNodeCount].next = *(int *)((char *)satanSlamGrid + theMiddleZ * 36 + column * 4);
         }
-        *(int *)((char *)D_00A2AFC8 + local_Cg * 36 + local_8g * 4) = D_00A2B1C0 * 12 + (int)&D_00A2B1C8[0].f00;
-        D_00A2B1C8[D_00A2B1C0].f04 = (int)local_4i;
-        D_00A2B1C8[D_00A2B1C0].f08 = 1;
-        D_00A2B1C0++;
+        *(int *)((char *)satanSlamGrid + theMiddleZ * 36 + column * 4) = satanSlamNodeCount * 12 + (int)&satanSlamNodes[0].next;
+        satanSlamNodes[satanSlamNodeCount].corners = face;
+        satanSlamNodes[satanSlamNodeCount].hasFourCorners = 1;
+        satanSlamNodeCount++;
     }
-    return local_4i;
+    return face;
 }
 
-/* @draft 0x0045CE5A ff7 func_0045CE5A */
-void func_0045CE5A(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera for Satan Slam.
+ * HOW: The task keeps the script, the matrix that turns its places into the battle, and the
+ *      actor the script means by 0.
+ * Entry: the script, the matrix and the actor.
+ * Exit: nothing. */
+/* @implements 0x0045CE5A ff7 StartSatanSlamCamera */
+void StartSatanSlamCamera(int scriptStart, int matrix, int actor)
 {
-    S_0045CE5A_m4 *local_4i;
+    ActorPairTask *task;
 
-    local_4i = (S_0045CE5A_m4 *)(func_005BED02((int)func_0045CE9A) * 32 + (int)&D_00BEDA50[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ActorPairTask *)&drawTasks[StartDrawTask((int)RunSatanSlamCamera)];
+    task->script = (s16 *)scriptStart;
+    task->placeMatrix = (PsxTurnMatrix *)matrix;
+    task->scriptActor = actor;
 }
 
-/* @draft 0x0045CE9A ff7 func_0045CE9A */
-void func_0045CE9A(void)
+/* WHAT IT DOES: Task that moves the camera of Satan Slam by its script: the eye and the point
+ *      it looks at, each by itself.
+ * HOW: Commands are read until both points have frames left; bit 0x40 of a command means the
+ *      eye. A command waits, sets a place, moves evenly, moves while the distance to the other
+ *      point changes evenly, moves with even speeding up, moves eased, follows a body part,
+ *      stops following, sets the view distance, or leaves the camera's own point alone. Any
+ *      other number ends the task, and so does flag 0x80 of the attack. After the moves both
+ *      points go through the matrix, or come relative to the actor they follow, and into the
+ *      camera.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0045CE9A ff7 RunSatanSlamCamera */
+void RunSatanSlamCamera(void)
 {
-    s16 local_12C;
-    int unused_128l[66];
-    S_0045CE9A_m20 *local_20f;
-    int unused_1Cc;
-    P_009E5084 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_0045CE9A_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 command;
+    int thisUnused[66];
+    PsxShortVector *theOtherPoint;
+    int unused;
+    EffectScratchVector *difference;
+    int indexKept;
+    int projection;
+    ActorPairTask *oneTask;
+    EffectScratchWork *result;
+    int own_progress;
 
-    local_Ci = (S_0045CE9A_mC *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    if (D_00A326A8 & 0x80) {
-        local_Ci->f00 = 0xffff;
+    oneTask = (ActorPairTask *)&drawTasks[currentDrawTask];
+    if (satanSlamFlags & 0x80) {
+        oneTask->state = 0xffff;
     } else {
-        local_18e = (P_009E5084 *)func_00660AC0(0);
-        local_20f = (S_0045CE9A_m20 *)((int)local_18e + 8);
-        local_8h = (P_00A21A58 *)((int)local_20f + 8);
-        if (!D_00DB2454) {
-            if (!local_Ci->f02) {
-                D_00A3262A = 0;
-                D_00A2E77A = 0;
-                D_00A32634 = 0xffff;
-                D_00A2E784 = 0xffff;
-                local_Ci->f02 = 1;
+        difference = (EffectScratchVector *)GetScratchpad(0);
+        theOtherPoint = (PsxShortVector *)((int)difference + 8);
+        result = (EffectScratchWork *)((int)theOtherPoint + 8);
+        if (!battlePaused) {
+            if (!oneTask->frame) {
+                satanSlamEyeFrames = 0;
+                satanSlamAimFrames = 0;
+                satanSlamEyeActor = 0xffff;
+                satanSlamAimActor = 0xffff;
+                oneTask->frame = 1;
             }
-            while (!D_00A3262A || !D_00A2E77A) {
-                local_12C = *local_Ci->f0C;
-                local_Ci->f0C++;
-                if (local_12C & 0x40) {
-                    D_00A325A0 = (P_00A325A0 *)&D_00A32628;
-                    D_00A32600 = (P_00A32600 *)&D_00A2E778;
+            while (!satanSlamEyeFrames || !satanSlamAimFrames) {
+                command = *oneTask->script;
+                oneTask->script++;
+                if (command & 0x40) {
+                    satanSlamCameraPoint = (SatanSlamCameraPoint *)&satanSlamCameraEye;
+                    satanSlamOtherCameraPoint = (SatanSlamCameraPoint *)&satanSlamCameraAim;
                 } else {
-                    D_00A325A0 = (P_00A325A0 *)&D_00A2E778;
-                    D_00A32600 = (P_00A32600 *)&D_00A32628;
+                    satanSlamCameraPoint = (SatanSlamCameraPoint *)&satanSlamCameraAim;
+                    satanSlamOtherCameraPoint = (SatanSlamCameraPoint *)&satanSlamCameraEye;
                 }
-                D_00A325A0->f00 = local_12C & ~0xc0;
-                switch ((u32)D_00A325A0->f00) {
+                satanSlamCameraPoint->moveKind = command & ~0xc0;
+                switch ((u32)satanSlamCameraPoint->moveKind) {
                 case 0:
-                    D_00A325A0->f02 = func_0045DDFE((int *)((int)local_Ci + 12));
+                    satanSlamCameraPoint->framesLeft = ReadSatanSlamCameraFrames((int *)((int)oneTask + 12));
                     break;
                 case 1:
-                    D_00A325A0->f10 = *local_Ci->f0C;
-                    local_Ci->f0C++;
-                    D_00A325A0->f12 = *local_Ci->f0C;
-                    local_Ci->f0C++;
-                    D_00A325A0->f14 = *local_Ci->f0C;
-                    local_Ci->f0C++;
+                    satanSlamCameraPoint->x = *oneTask->script;
+                    oneTask->script++;
+                    satanSlamCameraPoint->y = *oneTask->script;
+                    oneTask->script++;
+                    satanSlamCameraPoint->z = *oneTask->script;
+                    oneTask->script++;
                     break;
                 case 2:
-                    D_00A325A0->f02 = func_0045DDFE((int *)((int)local_Ci + 12));
-                    D_00A325A0->f20 = (*local_Ci->f0C - D_00A325A0->f10) / D_00A325A0->f02;
-                    local_Ci->f0C++;
-                    D_00A325A0->f22 = (*local_Ci->f0C - D_00A325A0->f12) / D_00A325A0->f02;
-                    local_Ci->f0C++;
-                    D_00A325A0->f24 = (*local_Ci->f0C - D_00A325A0->f14) / D_00A325A0->f02;
-                    local_Ci->f0C++;
+                    satanSlamCameraPoint->framesLeft = ReadSatanSlamCameraFrames((int *)((int)oneTask + 12));
+                    satanSlamCameraPoint->stepX = (*oneTask->script - satanSlamCameraPoint->x) / satanSlamCameraPoint->framesLeft;
+                    oneTask->script++;
+                    satanSlamCameraPoint->stepY = (*oneTask->script - satanSlamCameraPoint->y) / satanSlamCameraPoint->framesLeft;
+                    oneTask->script++;
+                    satanSlamCameraPoint->stepZ = (*oneTask->script - satanSlamCameraPoint->z) / satanSlamCameraPoint->framesLeft;
+                    oneTask->script++;
                     break;
                 case 3:
-                    local_18e->f00 = D_00A32600->f10 - D_00A325A0->f10;
-                    local_18e->f02 = D_00A32600->f12 - D_00A325A0->f12;
-                    local_18e->f04 = D_00A32600->f14 - D_00A325A0->f14;
-                    D_00A325A0->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                    *(Block8 *)((char *)D_00A325A0 + 24) = *(Block8 *)((char *)D_00A325A0 + 16);
-                    D_00A325A0->f02 = func_0045DDFE((int *)((int)local_Ci + 12));
-                    local_18e->f00 = *local_Ci->f0C;
-                    local_Ci->f0C++;
-                    local_18e->f02 = *local_Ci->f0C;
-                    local_Ci->f0C++;
-                    local_18e->f04 = *local_Ci->f0C;
-                    local_Ci->f0C++;
-                    D_00A325A0->f20 = (local_18e->f00 - D_00A325A0->f10) / D_00A325A0->f02;
-                    D_00A325A0->f22 = (local_18e->f02 - D_00A325A0->f12) / D_00A325A0->f02;
-                    D_00A325A0->f24 = (local_18e->f04 - D_00A325A0->f14) / D_00A325A0->f02;
-                    switch (D_00A32600->f00) {
+                    difference->x = satanSlamOtherCameraPoint->x - satanSlamCameraPoint->x;
+                    difference->y = satanSlamOtherCameraPoint->y - satanSlamCameraPoint->y;
+                    difference->z = satanSlamOtherCameraPoint->z - satanSlamCameraPoint->z;
+                    satanSlamCameraPoint->distance = PsxSquareRoot0(difference->x * difference->x + difference->y * difference->y + difference->z * difference->z);
+                    *(Block8 *)((char *)satanSlamCameraPoint + 24) = *(Block8 *)((char *)satanSlamCameraPoint + 16);
+                    satanSlamCameraPoint->framesLeft = ReadSatanSlamCameraFrames((int *)((int)oneTask + 12));
+                    difference->x = *oneTask->script;
+                    oneTask->script++;
+                    difference->y = *oneTask->script;
+                    oneTask->script++;
+                    difference->z = *oneTask->script;
+                    oneTask->script++;
+                    satanSlamCameraPoint->stepX = (difference->x - satanSlamCameraPoint->x) / satanSlamCameraPoint->framesLeft;
+                    satanSlamCameraPoint->stepY = (difference->y - satanSlamCameraPoint->y) / satanSlamCameraPoint->framesLeft;
+                    satanSlamCameraPoint->stepZ = (difference->z - satanSlamCameraPoint->z) / satanSlamCameraPoint->framesLeft;
+                    switch (satanSlamOtherCameraPoint->moveKind) {
                     case 2:
-                        local_20f->f00 = D_00A32600->f10 + D_00A32600->f20 * D_00A325A0->f02;
-                        local_20f->f02 = D_00A32600->f12 + D_00A32600->f22 * D_00A325A0->f02;
-                        local_20f->f04 = D_00A32600->f14 + D_00A32600->f24 * D_00A325A0->f02;
+                        theOtherPoint->x = satanSlamOtherCameraPoint->x + satanSlamOtherCameraPoint->stepX * satanSlamCameraPoint->framesLeft;
+                        theOtherPoint->y = satanSlamOtherCameraPoint->y + satanSlamOtherCameraPoint->stepY * satanSlamCameraPoint->framesLeft;
+                        theOtherPoint->z = satanSlamOtherCameraPoint->z + satanSlamOtherCameraPoint->stepZ * satanSlamCameraPoint->framesLeft;
                         break;
                     default:
-                        local_20f->f00 = D_00A32600->f10;
-                        local_20f->f02 = D_00A32600->f12;
-                        local_20f->f04 = D_00A32600->f14;
+                        theOtherPoint->x = satanSlamOtherCameraPoint->x;
+                        theOtherPoint->y = satanSlamOtherCameraPoint->y;
+                        theOtherPoint->z = satanSlamOtherCameraPoint->z;
                     }
-                    local_18e->f00 -= local_20f->f00;
-                    local_18e->f02 -= local_20f->f02;
-                    local_18e->f04 -= local_20f->f04;
-                    D_00A325A0->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00A325A0->f04) / D_00A325A0->f02;
+                    difference->x -= theOtherPoint->x;
+                    difference->y -= theOtherPoint->y;
+                    difference->z -= theOtherPoint->z;
+                    satanSlamCameraPoint->distanceStep = (PsxSquareRoot0(difference->x * difference->x + difference->y * difference->y + difference->z * difference->z) - satanSlamCameraPoint->distance) / satanSlamCameraPoint->framesLeft;
                     break;
                 case 4:
-                    D_00A325A0->f02 = func_0045DDFE((int *)((int)local_Ci + 12));
-                    local_18e->f00 = *local_Ci->f0C - D_00A325A0->f10;
-                    local_Ci->f0C++;
-                    local_18e->f02 = *local_Ci->f0C - D_00A325A0->f12;
-                    local_Ci->f0C++;
-                    local_18e->f04 = *local_Ci->f0C - D_00A325A0->f14;
-                    local_Ci->f0C++;
-                    D_00A325A0->f18 = (local_18e->f00 - D_00A325A0->f20 * D_00A325A0->f02) * 2 / (D_00A325A0->f02 * D_00A325A0->f02);
-                    D_00A325A0->f1A = (local_18e->f02 - D_00A325A0->f22 * D_00A325A0->f02) * 2 / (D_00A325A0->f02 * D_00A325A0->f02);
-                    D_00A325A0->f1C = (local_18e->f04 - D_00A325A0->f24 * D_00A325A0->f02) * 2 / (D_00A325A0->f02 * D_00A325A0->f02);
+                    satanSlamCameraPoint->framesLeft = ReadSatanSlamCameraFrames((int *)((int)oneTask + 12));
+                    difference->x = *oneTask->script - satanSlamCameraPoint->x;
+                    oneTask->script++;
+                    difference->y = *oneTask->script - satanSlamCameraPoint->y;
+                    oneTask->script++;
+                    difference->z = *oneTask->script - satanSlamCameraPoint->z;
+                    oneTask->script++;
+                    satanSlamCameraPoint->startX = (difference->x - satanSlamCameraPoint->stepX * satanSlamCameraPoint->framesLeft) * 2 / (satanSlamCameraPoint->framesLeft * satanSlamCameraPoint->framesLeft);
+                    satanSlamCameraPoint->startY = (difference->y - satanSlamCameraPoint->stepY * satanSlamCameraPoint->framesLeft) * 2 / (satanSlamCameraPoint->framesLeft * satanSlamCameraPoint->framesLeft);
+                    satanSlamCameraPoint->startZ = (difference->z - satanSlamCameraPoint->stepZ * satanSlamCameraPoint->framesLeft) * 2 / (satanSlamCameraPoint->framesLeft * satanSlamCameraPoint->framesLeft);
                     break;
                 case 5:
-                    D_00A325A0->f02 = func_0045DDFE((int *)((int)local_Ci + 12));
-                    D_00A325A0->f28 = *local_Ci->f0C;
-                    local_Ci->f0C++;
-                    D_00A325A0->f04 = 0;
-                    D_00A325A0->f08 = 0x1000 / D_00A325A0->f02;
-                    D_00A325A0->f18 = D_00A325A0->f10;
-                    D_00A325A0->f1A = D_00A325A0->f12;
-                    D_00A325A0->f1C = D_00A325A0->f14;
-                    D_00A325A0->f20 = *local_Ci->f0C - D_00A325A0->f10;
-                    local_Ci->f0C++;
-                    D_00A325A0->f22 = *local_Ci->f0C - D_00A325A0->f12;
-                    local_Ci->f0C++;
-                    D_00A325A0->f24 = *local_Ci->f0C - D_00A325A0->f14;
-                    local_Ci->f0C++;
+                    satanSlamCameraPoint->framesLeft = ReadSatanSlamCameraFrames((int *)((int)oneTask + 12));
+                    satanSlamCameraPoint->easing = *oneTask->script;
+                    oneTask->script++;
+                    satanSlamCameraPoint->distance = 0;
+                    satanSlamCameraPoint->distanceStep = 0x1000 / satanSlamCameraPoint->framesLeft;
+                    satanSlamCameraPoint->startX = satanSlamCameraPoint->x;
+                    satanSlamCameraPoint->startY = satanSlamCameraPoint->y;
+                    satanSlamCameraPoint->startZ = satanSlamCameraPoint->z;
+                    satanSlamCameraPoint->stepX = *oneTask->script - satanSlamCameraPoint->x;
+                    oneTask->script++;
+                    satanSlamCameraPoint->stepY = *oneTask->script - satanSlamCameraPoint->y;
+                    oneTask->script++;
+                    satanSlamCameraPoint->stepZ = *oneTask->script - satanSlamCameraPoint->z;
+                    oneTask->script++;
                     break;
                 case 6:
-                    if (!(D_00A325A0->f0C = *local_Ci->f0C++)) {
-                        D_00A325A0->f0C = local_Ci->f14;
+                    if (!(satanSlamCameraPoint->followedActor = *oneTask->script++)) {
+                        satanSlamCameraPoint->followedActor = oneTask->scriptActor;
                     }
-                    D_00A325A0->f0E = *local_Ci->f0C;
-                    local_Ci->f0C++;
+                    satanSlamCameraPoint->followedPart = *oneTask->script;
+                    oneTask->script++;
                     break;
                 case 7:
-                    D_00A325A0->f0C = 0xffff;
+                    satanSlamCameraPoint->followedActor = 0xffff;
                     break;
                 case 9:
-                    D_00A325A0->f02 = func_0045DDFE((int *)((int)local_Ci + 12));
+                    satanSlamCameraPoint->framesLeft = ReadSatanSlamCameraFrames((int *)((int)oneTask + 12));
                     break;
                 case 8:
-                    D_00BF762C = *local_Ci->f0C;
-                    local_Ci->f0C++;
+                    battleViewDistance = *oneTask->script;
+                    oneTask->script++;
                     break;
                 default:
-                    local_Ci->f00 = 0xffff;
+                    oneTask->state = 0xffff;
                     return;
                 }
             }
-            D_00A325A0 = (P_00A325A0 *)&D_00A32628;
-            D_00A32600 = (P_00A32600 *)&D_00A2E778;
-            for (local_14c = 0; local_14c < 2; local_14c++) {
-                switch ((u32)D_00A325A0->f00) {
+            satanSlamCameraPoint = (SatanSlamCameraPoint *)&satanSlamCameraEye;
+            satanSlamOtherCameraPoint = (SatanSlamCameraPoint *)&satanSlamCameraAim;
+            for (indexKept = 0; indexKept < 2; indexKept++) {
+                switch ((u32)satanSlamCameraPoint->moveKind) {
                 case 0:
                     break;
                 case 4:
-                    D_00A325A0->f20 += D_00A325A0->f18;
-                    D_00A325A0->f22 += D_00A325A0->f1A;
-                    D_00A325A0->f24 += D_00A325A0->f1C;
+                    satanSlamCameraPoint->stepX += satanSlamCameraPoint->startX;
+                    satanSlamCameraPoint->stepY += satanSlamCameraPoint->startY;
+                    satanSlamCameraPoint->stepZ += satanSlamCameraPoint->startZ;
                 case 2:
-                    D_00A325A0->f10 += D_00A325A0->f20;
-                    D_00A325A0->f12 += D_00A325A0->f22;
-                    D_00A325A0->f14 += D_00A325A0->f24;
+                    satanSlamCameraPoint->x += satanSlamCameraPoint->stepX;
+                    satanSlamCameraPoint->y += satanSlamCameraPoint->stepY;
+                    satanSlamCameraPoint->z += satanSlamCameraPoint->stepZ;
                     break;
                 case 3:
-                    D_00A325A0->f18 += D_00A325A0->f20;
-                    D_00A325A0->f1A += D_00A325A0->f22;
-                    D_00A325A0->f1C += D_00A325A0->f24;
-                    D_00A325A0->f04 += D_00A325A0->f08;
-                    local_8h->f00 = D_00A32600->f10 - D_00A325A0->f18;
-                    local_8h->f04 = D_00A32600->f12 - D_00A325A0->f1A;
-                    local_8h->f08 = D_00A32600->f14 - D_00A325A0->f1C;
-                    func_00663433(local_8h, local_18e);
-                    D_00A325A0->f10 = D_00A32600->f10 - (local_18e->f00 * D_00A325A0->f04 >> 12);
-                    D_00A325A0->f12 = D_00A32600->f12 - (local_18e->f02 * D_00A325A0->f04 >> 12);
-                    D_00A325A0->f14 = D_00A32600->f14 - (local_18e->f04 * D_00A325A0->f04 >> 12);
+                    satanSlamCameraPoint->startX += satanSlamCameraPoint->stepX;
+                    satanSlamCameraPoint->startY += satanSlamCameraPoint->stepY;
+                    satanSlamCameraPoint->startZ += satanSlamCameraPoint->stepZ;
+                    satanSlamCameraPoint->distance += satanSlamCameraPoint->distanceStep;
+                    result->x = satanSlamOtherCameraPoint->x - satanSlamCameraPoint->startX;
+                    result->y = satanSlamOtherCameraPoint->y - satanSlamCameraPoint->startY;
+                    result->z = satanSlamOtherCameraPoint->z - satanSlamCameraPoint->startZ;
+                    PsxVectorNormalS(result, difference);
+                    satanSlamCameraPoint->x = satanSlamOtherCameraPoint->x - (difference->x * satanSlamCameraPoint->distance >> 12);
+                    satanSlamCameraPoint->y = satanSlamOtherCameraPoint->y - (difference->y * satanSlamCameraPoint->distance >> 12);
+                    satanSlamCameraPoint->z = satanSlamOtherCameraPoint->z - (difference->z * satanSlamCameraPoint->distance >> 12);
                     break;
                 case 5:
-                    D_00A325A0->f04 += D_00A325A0->f08;
-                    local_4i = D_00A325A0->f04;
-                    local_4i = func_0045DE38(local_4i, D_00A325A0->f28);
-                    D_00A325A0->f10 = D_00A325A0->f18 + (D_00A325A0->f20 * local_4i >> 12);
-                    D_00A325A0->f12 = D_00A325A0->f1A + (D_00A325A0->f22 * local_4i >> 12);
-                    D_00A325A0->f14 = D_00A325A0->f1C + (D_00A325A0->f24 * local_4i >> 12);
+                    satanSlamCameraPoint->distance += satanSlamCameraPoint->distanceStep;
+                    own_progress = satanSlamCameraPoint->distance;
+                    own_progress = EaseSatanSlamCamera(own_progress, satanSlamCameraPoint->easing);
+                    satanSlamCameraPoint->x = satanSlamCameraPoint->startX + (satanSlamCameraPoint->stepX * own_progress >> 12);
+                    satanSlamCameraPoint->y = satanSlamCameraPoint->startY + (satanSlamCameraPoint->stepY * own_progress >> 12);
+                    satanSlamCameraPoint->z = satanSlamCameraPoint->startZ + (satanSlamCameraPoint->stepZ * own_progress >> 12);
                 }
-                D_00A325A0->f02--;
-                D_00A325A0 = (P_00A325A0 *)&D_00A2E778;
-                D_00A32600 = (P_00A32600 *)&D_00A32628;
+                satanSlamCameraPoint->framesLeft--;
+                satanSlamCameraPoint = (SatanSlamCameraPoint *)&satanSlamCameraAim;
+                satanSlamOtherCameraPoint = (SatanSlamCameraPoint *)&satanSlamCameraEye;
             }
         }
-        if (local_Ci->f10) {
-            if (D_00A32628 != 9) {
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-                if (D_00A32634 == -1) {
-                    func_0066298C((P_009E5084 *)&D_00A32638, local_8h, (int *)(int)&local_10a);
-                    D_00BE3808 = local_8h->f00;
-                    D_00BE380A = local_8h->f04;
-                    D_00BE380C = local_8h->f08;
+        if (oneTask->placeMatrix) {
+            if (satanSlamCameraEye != 9) {
+                PsxSetRotMatrix(oneTask->placeMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)oneTask->placeMatrix);
+                if (satanSlamEyeActor == -1) {
+                    PsxRotTrans((EffectScratchVector *)&satanSlamEyeXY, result, &projection);
+                    cameraEyeX = result->x;
+                    cameraEyeY = result->y;
+                    cameraEyeZ = result->z;
                 } else {
-                    func_0066189E((P_009E5084 *)&D_00A32638, local_8h);
-                    if (D_00A32636 != -1) {
-                        func_005D2D70(D_00A32634, D_00A32636, (P_00BADF18 *)local_18e);
+                    PsxApplyRotMatrix((EffectScratchVector *)&satanSlamEyeXY, result);
+                    if (satanSlamEyePart != -1) {
+                        GetActorBonePosition(satanSlamEyeActor, satanSlamEyePart, (PointWork *)difference);
                     } else {
-                        local_18e->f00 = D_00BD2828[D_00A32634].f166;
-                        local_18e->f02 = D_00BD2828[D_00A32634].f168;
-                        local_18e->f04 = D_00BD2828[D_00A32634].f16A;
+                        difference->x = battleActorStates[satanSlamEyeActor].x;
+                        difference->y = battleActorStates[satanSlamEyeActor].y;
+                        difference->z = battleActorStates[satanSlamEyeActor].z;
                     }
-                    D_00BE3808 = local_8h->f00 + local_18e->f00;
-                    D_00BE380A = local_8h->f04 + local_18e->f02;
-                    D_00BE380C = local_8h->f08 + local_18e->f04;
-                    func_00663133(local_Ci->f10);
-                    func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                    cameraEyeX = result->x + difference->x;
+                    cameraEyeY = result->y + difference->y;
+                    cameraEyeZ = result->z + difference->z;
+                    PsxSetRotMatrix(oneTask->placeMatrix);
+                    PsxSetTransMatrix((PsxMatrixNode *)oneTask->placeMatrix);
                 }
             }
-            if (D_00A2E778 != 9) {
-                if (D_00A2E784 == -1) {
-                    func_0066298C((P_009E5084 *)&D_00A2E788, local_8h, (int *)(int)&local_10a);
-                    D_00BEC850 = local_8h->f00;
-                    D_00BEC852 = local_8h->f04;
-                    D_00BEC854 = local_8h->f08;
+            if (satanSlamCameraAim != 9) {
+                if (satanSlamAimActor == -1) {
+                    PsxRotTrans((EffectScratchVector *)&satanSlamAimXY, result, &projection);
+                    cameraTargetX = result->x;
+                    cameraTargetY = result->y;
+                    cameraTargetZ = result->z;
                 } else {
-                    func_0066189E((P_009E5084 *)&D_00A2E788, local_8h);
-                    if (D_00A2E786 != -1) {
-                        func_005D2D70(D_00A2E784, D_00A2E786, (P_00BADF18 *)local_18e);
+                    PsxApplyRotMatrix((EffectScratchVector *)&satanSlamAimXY, result);
+                    if (satanSlamAimPart != -1) {
+                        GetActorBonePosition(satanSlamAimActor, satanSlamAimPart, (PointWork *)difference);
                     } else {
-                        local_18e->f00 = D_00BD2828[D_00A2E784].f166;
-                        local_18e->f02 = D_00BD2828[D_00A2E784].f168;
-                        local_18e->f04 = D_00BD2828[D_00A2E784].f16A;
+                        difference->x = battleActorStates[satanSlamAimActor].x;
+                        difference->y = battleActorStates[satanSlamAimActor].y;
+                        difference->z = battleActorStates[satanSlamAimActor].z;
                     }
-                    D_00BEC850 = local_8h->f00 + local_18e->f00;
-                    D_00BEC852 = local_8h->f04 + local_18e->f02;
-                    D_00BEC854 = local_8h->f08 + local_18e->f04;
+                    cameraTargetX = result->x + difference->x;
+                    cameraTargetY = result->y + difference->y;
+                    cameraTargetZ = result->z + difference->z;
                 }
             }
         } else {
-            if (D_00A32628 != 9) {
-                *(int *)&D_00BE3808 = D_00A32638;
-                *(int *)&D_00BE380C = D_00A3263C;
+            if (satanSlamCameraEye != 9) {
+                *(int *)&cameraEyeX = satanSlamEyeXY;
+                *(int *)&cameraEyeZ = satanSlamEyeZ;
             }
-            if (D_00A2E778 != 9) {
-                *(int *)&D_00BEC850 = D_00A2E788;
-                *(int *)&D_00BEC854 = D_00A2E78C;
+            if (satanSlamCameraAim != 9) {
+                *(int *)&cameraTargetX = satanSlamAimXY;
+                *(int *)&cameraTargetZ = satanSlamAimZ;
             }
         }
     }
 }
 
-/* @draft 0x0045DDFE ff7 func_0045DDFE */
-s16 func_0045DDFE(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script of Satan Slam and steps over
+ *      it.
+ * HOW: A number below 0 stands for an entry of a table of frame numbers.
+ * Entry: the place of the script pointer.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x0045DDFE ff7 ReadSatanSlamCameraFrames */
+s16 ReadSatanSlamCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00A2E29E[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = satanSlamCameraTimes[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x0045DE38 ff7 func_0045DE38 */
-int func_0045DE38(int arg0, int arg1)
+/* WHAT IT DOES: Bends an even move of the camera of Satan Slam into one that slows down or
+ *      starts slowly.
+ * HOW: The upper byte of the curve is how often the first quarter of a sine is laid over the
+ *      progress; the lower byte mixes the result with the even move. Below 0 the curve is
+ *      turned round, so that the move starts slowly. 0 changes nothing.
+ * Entry: how far the move is, 0x1000 being the end, and the curve.
+ * Exit: how far the eased move is. */
+/* @implements 0x0045DE38 ff7 EaseSatanSlamCamera */
+int EaseSatanSlamCamera(int progress, int curve)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int evenProgress;
+    int thePasses;
+    int pass;
 
-    local_Cb = arg0;
-    if (arg1 > 0) {
-        local_8 = arg1 >> 8;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    evenProgress = progress;
+    if (curve > 0) {
+        thePasses = curve >> 8;
+        for (pass = 0; pass < thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
-    } else if (arg1 < 0) {
-        arg1 = -arg1;
-        local_8 = arg1 >> 8;
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    } else if (curve < 0) {
+        curve = -curve;
+        thePasses = curve >> 8;
+        progress = 0x1000 - progress;
+        for (pass = 0; pass < thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
-        arg0 = 0x1000 - arg0;
+        progress = 0x1000 - progress;
     } else {
-        return arg0;
+        return progress;
     }
-    local_8 = (arg1 & 0xff) + 1;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    thePasses = (curve & 0xff) + 1;
+    progress = progress * thePasses + evenProgress * (256 - thePasses) >> 8;
+    return progress;
 }
 
-/* @draft 0x0045DF24 ff7 func_0045DF24 */
-void func_0045DF24(void)
+/* WHAT IT DOES: Empties the eight rings that keep the last places of the ghosts of Satan Slam.
+ * HOW: Sets the numbers and the eight pointers of each ring to 0.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x0045DF24 ff7 ClearSatanSlamTrails */
+void ClearSatanSlamTrails(void)
 {
-    int unused_Cj;
-    int local_8;
-    int local_4i;
+    int unused;
+    int slot;
+    int trail;
 
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        D_00A31880[local_4i].f08 = 0;
-        D_00A31880[local_4i].f04 = 0;
-        D_00A31880[local_4i].f00 = 0;
-        for (local_8 = 0; local_8 < 8; local_8++) {
-            *(int *)((char *)D_00A31880 + local_4i * 44 + local_8 * 4 + 12) = 0;
+    for (trail = 0; trail < 8; trail++) {
+        satanSlamTrails[trail].placeCount = 0;
+        satanSlamTrails[trail].oldestPlace = 0;
+        satanSlamTrails[trail].nextPlace = 0;
+        for (slot = 0; slot < 8; slot++) {
+            *(int *)((char *)satanSlamTrails + trail * 44 + slot * 4 + 12) = 0;
         }
     }
 }
 
-/* @draft 0x0045DFA6 ff7 func_0045DFA6 */
-void func_0045DFA6(void)
+/* WHAT IT DOES: Frees the eight ghosts of Satan Slam.
+ * HOW: Sets the number of ghosts and the flags of each one to 0.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x0045DFA6 ff7 ClearSatanSlamGhosts */
+void ClearSatanSlamGhosts(void)
 {
-    int unused_Ch[2];
-    int local_4i;
+    int notUsed[2];
+    int ghost;
 
-    D_00A2E2B4 = 0;
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        D_00A2E2B8[local_4i].f00 = 0;
+    satanSlamGhostCount = 0;
+    for (ghost = 0; ghost < 8; ghost++) {
+        satanSlamGhosts[ghost].flags = 0;
     }
 }
 
-/* @draft 0x0045DFE7 ff7 func_0045DFE7 */
-void func_0045DFE7(S_0045DFE7_8 *arg0)
+/* WHAT IT DOES: Asks for two textures with the ground of the stage as seen from above, to be
+ *      put on the rising ground of Satan Slam.
+ * HOW: Makes a matrix that looks down on the place of the ground model, turned to the side of
+ *      the attacker, with 23 units for a pixel across and 28 along, and asks for part 1 of the
+ *      stage to be drawn with it twice, with two kinds of texture. The first keep kind that is
+ *      set is overwritten at once. When no texture place is free, that copy is left out.
+ * Entry: the rectangle of the picture that is used.
+ * Exit: nothing; the numbers of the two textures are set. */
+/* @implements 0x0045DFE7 ff7 CopyStageForSatanSlam */
+void CopyStageForSatanSlam(PsxShortVector *area)
 {
-    S_00428FFC_mC *local_4Cm;
-    S_004A9F41_m10 *local_48g;
-    int local_44h[4];
-    int local_34f[2];
-    int local_2Cj[2];
-    int local_24d;
-    int local_20e;
-    s16 local_1Cf[2];
-    s16 local_18p;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int unused_8k;
-    int local_4i;
+    int stageHeld;
+    PictureCopyRequest *thisCopyRequest;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    int unitsAlong;
+    int unitsAcrossNow;
+    s16 curTurn[2];
+    s16 turnZ;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+    int ownEdgeOffset;
 
-    local_20e = 23;
-    local_24d = 28;
-    local_4i = 5;
-    if (D_00A32594) {
-        local_1Cf[0] = 0x400;
-        local_1Cf[1] = 0x800;
-        local_18p = 0;
-        *(int *)((char *)local_34f + 2) = D_00A3261A / local_20e;
-        *(int *)((char *)local_34f + 6) = -(D_00A32622 / local_24d) - local_4i;
+    unitsAcrossNow = 23;
+    unitsAlong = 28;
+    ownEdgeOffset = 5;
+    if (satanSlamGroundReversed) {
+        curTurn[0] = 0x400;
+        curTurn[1] = 0x800;
+        turnZ = 0;
+        *(int *)((char *)shiftXY + 2) = satanSlamGroundX / unitsAcrossNow;
+        *(int *)((char *)shiftXY + 6) = -(satanSlamGroundZ / unitsAlong) - ownEdgeOffset;
     } else {
-        local_1Cf[0] = 0x400;
-        local_1Cf[1] = 0;
-        local_18p = 0;
-        *(int *)((char *)local_34f + 2) = -(D_00A3261A / local_20e);
-        *(int *)((char *)local_34f + 6) = D_00A32622 / local_24d - local_4i;
+        curTurn[0] = 0x400;
+        curTurn[1] = 0;
+        turnZ = 0;
+        *(int *)((char *)shiftXY + 2) = -(satanSlamGroundX / unitsAcrossNow);
+        *(int *)((char *)shiftXY + 6) = satanSlamGroundZ / unitsAlong - ownEdgeOffset;
     }
-    *(int *)((char *)local_2Cj + 2) = 512;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Cf, (S_00663133_8 *)(int)local_44h);
-    local_14a = 0x1000 / local_20e;
-    local_Cj = 0x1000 / local_24d;
-    local_10n = 1;
-    func_00662E50((S_005D2B8F_C *)(int)local_44h, (P_00A97BB4 *)(int)&local_14a);
-    func_00663133((S_00663133_8 *)(int)local_44h);
-    func_006631C7((S_00660E0B_8 *)(int)local_44h);
-    if (D_0099F688 && *(int *)D_0099F688) {
-        local_4Cm = (S_00428FFC_mC *)*(int *)D_0099F688;
-        local_48g = func_0042989E();
-        if (local_48g) {
-            local_48g->f00 = 1;
-            local_48g->f04 = func_005E37AE(1, local_4Cm);
-            func_006612A9((S_00663133_8 *)(int)local_44h, (S_006612A9_C *)((int)local_48g + 136));
-            local_48g->fC8 = 0;
-            local_48g->fCC = 12;
-            local_48g->fD0 = 1;
-            local_48g->fD0 = 4;
-            local_48g->fDC = arg0->f00;
-            local_48g->fE0 = arg0->f02;
-            local_48g->fE4 = arg0->f04;
-            local_48g->fE8 = arg0->f06;
-            local_48g->f10C = 1;
-            local_48g->f110 = 1;
-            D_007E23A8 = local_48g->f114;
+    *(int *)((char *)shiftDepth + 2) = 512;
+    PsxRotMatrix((EffectScratchVector *)curTurn, (PsxTurnMatrix *)turnMatrix);
+    scaleX = 0x1000 / unitsAcrossNow;
+    scaleZ = 0x1000 / unitsAlong;
+    curScaleY = 1;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    if (battleResources && *(int *)battleResources) {
+        stageHeld = *(int *)battleResources;
+        thisCopyRequest = TakeEffectTexture();
+        if (thisCopyRequest) {
+            thisCopyRequest->source = 1;
+            thisCopyRequest->model = GetStagePart(1, stageHeld);
+            PsxMatrixToTransposedFloat((PsxTurnMatrix *)turnMatrix, (Matrix4 *)((int)thisCopyRequest + 136));
+            thisCopyRequest->colourKeyOn = 0;
+            thisCopyRequest->textureKind = 12;
+            thisCopyRequest->blendKind = 1;
+            thisCopyRequest->blendKind = 4;
+            thisCopyRequest->left = area->x;
+            thisCopyRequest->top = area->y;
+            thisCopyRequest->width = area->z;
+            thisCopyRequest->height = area->height;
+            thisCopyRequest->stepX = 1;
+            thisCopyRequest->stepY = 1;
+            satanSlamQuadTexture = thisCopyRequest->slot;
         }
-        local_48g = func_0042989E();
-        if (local_48g) {
-            local_48g->f00 = 1;
-            local_48g->f04 = func_005E37AE(1, local_4Cm);
-            func_006612A9((S_00663133_8 *)(int)local_44h, (S_006612A9_C *)((int)local_48g + 136));
-            local_48g->fC8 = 0;
-            local_48g->fCC = 4;
-            local_48g->fD0 = 1;
-            local_48g->fD0 = 4;
-            local_48g->fDC = arg0->f00;
-            local_48g->fE0 = arg0->f02;
-            local_48g->fE4 = arg0->f04;
-            local_48g->fE8 = arg0->f06;
-            local_48g->f10C = 1;
-            local_48g->f110 = 1;
-            D_007E23AC = local_48g->f114;
+        thisCopyRequest = TakeEffectTexture();
+        if (thisCopyRequest) {
+            thisCopyRequest->source = 1;
+            thisCopyRequest->model = GetStagePart(1, stageHeld);
+            PsxMatrixToTransposedFloat((PsxTurnMatrix *)turnMatrix, (Matrix4 *)((int)thisCopyRequest + 136));
+            thisCopyRequest->colourKeyOn = 0;
+            thisCopyRequest->textureKind = 4;
+            thisCopyRequest->blendKind = 1;
+            thisCopyRequest->blendKind = 4;
+            thisCopyRequest->left = area->x;
+            thisCopyRequest->top = area->y;
+            thisCopyRequest->width = area->z;
+            thisCopyRequest->height = area->height;
+            thisCopyRequest->stepX = 1;
+            thisCopyRequest->stepY = 1;
+            satanSlamTriangleTexture = thisCopyRequest->slot;
         }
     }
 }
 
-/* @draft 0x0045E2B3 ff7 func_0045E2B3 */
-void func_0045E2B3(S_0045E2B3_8 *arg0, S_0045E2B3_C *arg1, S_0045E2B3_10 *arg2)
+/* WHAT IT DOES: Works out how far each point of the ground of Satan Slam goes from the first
+ *      shape to the second.
+ * HOW: Takes the 309 points of the first shape from those of the second.
+ * Entry: the points of the first shape, those of the second, and the place for the differences.
+ * Exit: nothing; the differences are set. */
+/* @implements 0x0045E2B3 ff7 FindSatanSlamPointMoves */
+void FindSatanSlamPointMoves(SatanSlamGroundPoint *firstPoints, SatanSlamSecondPoint *secondPoints, SatanSlamPointMove *moves)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 309; local_4i++) {
-        arg2[local_4i].f00 = arg1[local_4i].f00 - arg0[local_4i].f00;
-        arg2[local_4i].f02 = arg1[local_4i].f02 - arg0[local_4i].f02;
-        arg2[local_4i].f04 = arg1[local_4i].f04 - arg0[local_4i].f04;
+    for (index = 0; index < 309; index++) {
+        moves[index].moveX = secondPoints[index].x - firstPoints[index].x;
+        moves[index].moveY = secondPoints[index].y - firstPoints[index].y;
+        moves[index].moveZ = secondPoints[index].z - firstPoints[index].z;
     }
 }
 
-/* @draft 0x0045E33E ff7 func_0045E33E */
-void func_0045E33E(void)
+/* WHAT IT DOES: Task that runs Satan Slam: the light of the stage, the ground and the hits.
+ * HOW: Frame 15 starts the task of the ground. The stage goes black from frame 16 to 32 and
+ *      gets its light back when the ground is gone. The targets show the hit on frame 41 and,
+ *      for the second part, on frame 97. 8 frames after the ground is gone the heights and the
+ *      shadows of the actors are put back, unless the attack was stopped, the textures are
+ *      freed, the menu text comes back and the flags say that all is over. The block under if
+ *      (0) never runs; it would slide the copied texture over the screen as a rectangle.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0045E33E ff7 RunSatanSlam */
+void RunSatanSlam(void)
 {
-    int local_30k;
-    int local_2Ck;
-    int local_28i;
-    int local_24g;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    int local_14p;
-    S_0045E33E_m10 *local_10a;
-    S_0045E33E_mC *local_Cj;
-    int local_8h;
-    s16 local_4i;
+    int testHeight;
+    int rectDepth;
+    int testY;
+    int testX;
+    int testVHere;
+    int textureLeft;
+    int myTestColour;
+    int rectWidth;
+    PictureEffectTask *effect;
+    PictureEffectTask *started;
+    int slot;
+    s16 fadeLevel;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
         if (0) {
-            local_24g = D_00A326C0 % 512;
-            D_00A326C0++;
-            local_28i = 0;
-            local_14p = 256;
-            local_30k = 256;
-            local_1Ch = 0;
-            local_20d = 0;
-            local_2Ck = 0;
-            local_18c = -1;
-            if (func_00429924(D_007E23A8)) {
-                func_00669D29(local_24g, local_28i, local_14p, local_30k, local_1Ch, local_20d, local_2Ck, 0x3f800000, local_18c, 0, func_00429924(D_007E23A8));
+            testX = satanSlamTestStep % 512;
+            satanSlamTestStep++;
+            testY = 0;
+            rectWidth = 256;
+            testHeight = 256;
+            textureLeft = 0;
+            testVHere = 0;
+            rectDepth = 0;
+            myTestColour = -1;
+            if (GetEffectTexture(satanSlamQuadTexture)) {
+                AddFlatTexturedRect(testX, testY, rectWidth, testHeight, textureLeft, testVHere, rectDepth, 0x3f800000, myTestColour, 0, GetEffectTexture(satanSlamQuadTexture));
             }
         }
-        local_10a = (S_0045E33E_m10 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-        switch (local_10a->f14) {
+        effect = (PictureEffectTask *)&drawTasks[currentDrawTask];
+        switch (effect->valueB) {
         case 0:
-            if (local_10a->f02 < 15) {
+            if (effect->frame < 15) {
                 break;
             }
-            local_10a->f14 = 1;
+            effect->valueB = 1;
         case 1:
-            local_Cj = (S_0045E33E_mC *)(func_005BED02((int)func_0045E70C) * 32 + (int)&D_00BEDA50[0].f00);
-            *(Block8 *)((char *)local_Cj + 4) = *(Block8 *)((char *)local_10a + 4);
-            local_Cj->f16 = 0;
-            local_Cj->f14 = 0;
-            local_10a->f14 = 2;
+            started = (PictureEffectTask *)&drawTasks[StartDrawTask((int)UpdateSatanSlamGround)];
+            *(Block8 *)((char *)started + 4) = *(Block8 *)((char *)effect + 4);
+            started->pictureIndex = 0;
+            started->valueB = 0;
+            effect->valueB = 2;
         }
-        if (D_00A326A8 & 0x10000000) {
-            D_00A326A8 &= ~0x10000000;
-            local_10a->f16 = local_10a->f02;
+        if (satanSlamFlags & 0x10000000) {
+            satanSlamFlags &= ~0x10000000;
+            effect->pictureIndex = effect->frame;
         }
-        if (local_10a->f02 < 16) {
-            local_4i = 0;
-        } else if (local_10a->f02 >= 16 && local_10a->f02 < 32) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            local_4i = (local_10a->f02 - 16) * 128;
-        } else if (local_10a->f02 >= local_10a->f16) {
-            local_4i = 0x800 - (local_10a->f02 - local_10a->f16) * 256;
+        if (effect->frame < 16) {
+            fadeLevel = 0;
+        } else if (effect->frame >= 16 && effect->frame < 32) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            fadeLevel = (effect->frame - 16) * 128;
+        } else if (effect->frame >= effect->pictureIndex) {
+            fadeLevel = 0x800 - (effect->frame - effect->pictureIndex) * 256;
         } else {
-            local_4i = 0x800;
+            fadeLevel = 0x800;
         }
-        if (local_10a->f02 == 41) {
-            for (local_8h = 0; local_8h < 10; local_8h++) {
-                if (D_00A31BE0 & 1 << local_8h) {
-                    func_005C00C8(local_8h);
+        if (effect->frame == 41) {
+            for (slot = 0; slot < 10; slot++) {
+                if (satanSlamTargets & 1 << slot) {
+                    ShowTargetHit(slot);
                 }
             }
         }
-        if (local_10a->f02 == 97 && !(D_00A326A8 & 0x20000000)) {
-            for (local_8h = 0; local_8h < 10; local_8h++) {
-                if (D_00A31BE0 & 1 << local_8h) {
-                    func_005C00C8(local_8h);
+        if (effect->frame == 97 && !(satanSlamFlags & 0x20000000)) {
+            for (slot = 0; slot < 10; slot++) {
+                if (satanSlamTargets & 1 << slot) {
+                    ShowTargetHit(slot);
                 }
             }
         }
-        if (local_10a->f02 >= local_10a->f16 + 8) {
-            if (!(D_00A326A8 & 0x20000000)) {
-                for (local_8h = 0; local_8h < 10; local_8h++) {
-                    D_00BD2828[local_8h].f168 = D_00A3265A[local_8h].f00;
-                    if (!(D_00A326B0[local_8h] & 0x10)) {
-                        D_00BD2828[local_8h].f25 &= 0xef;
+        if (effect->frame >= effect->pictureIndex + 8) {
+            if (!(satanSlamFlags & 0x20000000)) {
+                for (slot = 0; slot < 10; slot++) {
+                    battleActorStates[slot].y = satanSlamActorYs[slot].y;
+                    if (!(satanSlamActorFlags[slot] & 0x10)) {
+                        battleActorStates[slot].displayFlags &= 0xef;
                     }
                 }
             }
-            local_4i = 0;
-            local_10a->f00 = 0xffff;
-            D_00A326A8 |= ~0x7fffff3f;
-            D_00BEC99C = 0;
-            if (D_007E23A8 >= 0) {
-                func_00429868(D_007E23A8);
-                D_007E23A8 = -1;
+            fadeLevel = 0;
+            effect->state = 0xffff;
+            satanSlamFlags |= ~0x7fffff3f;
+            cinematicEffectActive = 0;
+            if (satanSlamQuadTexture >= 0) {
+                ReleaseEffectTexture(satanSlamQuadTexture);
+                satanSlamQuadTexture = -1;
             }
-            if (D_007E23AC >= 0) {
-                func_00429868(D_007E23AC);
-                D_007E23AC = -1;
+            if (satanSlamTriangleTexture >= 0) {
+                ReleaseEffectTexture(satanSlamTriangleTexture);
+                satanSlamTriangleTexture = -1;
             }
         }
-        D_00BF757C = local_4i;
-        local_10a->f02++;
+        stageFadeLevel = fadeLevel;
+        effect->frame++;
     }
 }
 
-/* @draft 0x0045E70C ff7 func_0045E70C */
-void func_0045E70C(void)
+/* WHAT IT DOES: Task of the ground of Satan Slam: it rises, changes its shape, lets the ghosts
+ *      out and breaks up.
+ * HOW: Step 0: for 16 frames the ground grows to its height and takes its own colours. Step 1:
+ *      it stands for 32 frames; two flashes come on frame 4, and on frame 21 the first part is
+ *      over. Step 2: for 16 frames its points go to the second shape, each time from the start.
+ *      Step 3: it stands for 70 frames, and the ghosts start on frame 6. Step 4: it breaks up
+ *      for 33 frames while the actors on it sink back. Steps 5 and 6: nothing is drawn any more
+ *      and the end is noted. When the attack is stopped, step 1 goes straight to step 4. The
+ *      actors on the ground are lifted with it all the time.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0045E70C ff7 UpdateSatanSlamGround */
+void UpdateSatanSlamGround(void)
 {
-    int local_5Cm[8];
-    S_0045E70C_m3C *local_3Ck;
-    S_0045E70C_m38 *local_38h;
-    int local_34f;
-    int unused_30a;
-    int local_2Cg;
-    S_00460F36_8 *local_28e;
-    int unused_24n;
-    int local_20c;
-    int unused_1Co[2];
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int matrix[8];
+    PictureEffectTask *task;
+    EffectTask *started;
+    int liftShare;
+    int unusedValue;
+    int theFadeShare;
+    SatanSlamDrawWork *work;
+    int thisUnused;
+    int oneShapeShare;
+    int unused[2];
+    int thisHeight;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_3Ck = (S_0045E70C_m3C *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    local_28e = (S_00460F36_8 *)func_00660AC0(0);
-    switch (local_3Ck->f14) {
+    task = (PictureEffectTask *)&drawTasks[currentDrawTask];
+    work = (SatanSlamDrawWork *)GetScratchpad(0);
+    switch (task->valueB) {
     case 0:
-        local_14a = local_3Ck->f16 * 219;
-        local_34f = (local_3Ck->f16 + 1) * 219;
-        local_2Cg = local_3Ck->f16 * 256;
-        if (D_00DB2454) {
+        thisHeight = task->pictureIndex * 219;
+        liftShare = (task->pictureIndex + 1) * 219;
+        theFadeShare = task->pictureIndex * 256;
+        if (battlePaused) {
             break;
         }
-        if (!local_3Ck->f16) {
-            func_005BFF63(32, func_005C00A2(D_00A31BE0), 332);
+        if (!task->pictureIndex) {
+            PlayEffectSound(32, GetTargetsSoundPan(satanSlamTargets), 332);
         }
-        if (local_3Ck->f16 < 16) {
+        if (task->pictureIndex < 16) {
             break;
         }
-        local_3Ck->f14 = 1;
-        local_3Ck->f16 = 0;
+        task->valueB = 1;
+        task->pictureIndex = 0;
     case 1:
-        local_34f = 0xdb6;
-        local_14a = local_34f;
-        local_2Cg = 0x1000;
-        if (D_00DB2454) {
+        liftShare = 0xdb6;
+        thisHeight = liftShare;
+        theFadeShare = 0x1000;
+        if (battlePaused) {
             break;
         }
-        if (local_3Ck->f16 == 4) {
-            local_38h = (S_0045E70C_m38 *)(func_005BEBC0((int)func_0046098D) * 32 + (int)&D_00BECDC8[0].f00);
-            local_38h->f0C = 0;
-            local_38h->f0E = 0xe49;
-            func_005BFF63(32, func_005C00A2(D_00A31BE0), 393);
+        if (task->pictureIndex == 4) {
+            started = &effectTasks[StartEffectTask((int)UpdateSatanSlamFlashes)];
+            started->stepX = 0;
+            started->stepY = 0xe49;
+            PlayEffectSound(32, GetTargetsSoundPan(satanSlamTargets), 393);
         }
-        if (local_3Ck->f16 == 21) {
-            D_00A326A8 |= 0x40000040;
-            local_3Ck->f16++;
+        if (task->pictureIndex == 21) {
+            satanSlamFlags |= 0x40000040;
+            task->pictureIndex++;
         }
-        if (local_3Ck->f16 < 32) {
+        if (task->pictureIndex < 32) {
             break;
         }
-        if (D_00A326A8 & 0x20000000) {
-            local_3Ck->f14 = 4;
+        if (satanSlamFlags & 0x20000000) {
+            task->valueB = 4;
         } else {
-            local_3Ck->f14 = 2;
+            task->valueB = 2;
         }
-        local_3Ck->f16 = 0;
+        task->pictureIndex = 0;
         break;
     case 2:
-        local_34f = 0xdb6;
-        local_14a = local_34f;
-        local_2Cg = 0x1000;
-        if (D_00DB2454) {
+        liftShare = 0xdb6;
+        thisHeight = liftShare;
+        theFadeShare = 0x1000;
+        if (battlePaused) {
             break;
         }
-        if (local_3Ck->f16 == 1) {
-            func_005BFF63(32, func_005C00A2(D_00A31BE0), 331);
+        if (task->pictureIndex == 1) {
+            PlayEffectSound(32, GetTargetsSoundPan(satanSlamTargets), 331);
         }
-        local_20c = local_3Ck->f16 * 256;
-        func_00460CFA((int)D_007DF60C);
-        func_0045ED5F((S_0045ED5F_8 *)D_007D96C4, (S_0045ED5F_C *)D_00A31BE8, 309, local_20c);
-        if (local_3Ck->f16 < 16) {
+        oneShapeShare = task->pictureIndex * 256;
+        ResetSatanSlamPoints((int)satanSlamFirstPoints);
+        MoveSatanSlamPoints((SatanSlamGroundPoint *)satanSlamGroundPoints, (SatanSlamPointMove *)satanSlamPointMoves, 309, oneShapeShare);
+        if (task->pictureIndex < 16) {
             break;
         }
-        local_3Ck->f14 = 3;
-        local_3Ck->f16 = 0;
+        task->valueB = 3;
+        task->pictureIndex = 0;
     case 3:
-        local_34f = 0xdb6;
-        local_14a = local_34f;
-        local_2Cg = 0x1000;
-        if (D_00DB2454) {
+        liftShare = 0xdb6;
+        thisHeight = liftShare;
+        theFadeShare = 0x1000;
+        if (battlePaused) {
             break;
         }
-        if (!local_3Ck->f16) {
-            func_005BFF63(32, func_005C00A2(D_00A31BE0), 421);
+        if (!task->pictureIndex) {
+            PlayEffectSound(32, GetTargetsSoundPan(satanSlamTargets), 421);
         }
-        if (local_3Ck->f16 == 6) {
-            local_38h = (S_0045E70C_m38 *)(func_005BEBC0((int)func_0045FECC) * 32 + (int)&D_00BECDC8[0].f00);
+        if (task->pictureIndex == 6) {
+            started = &effectTasks[StartEffectTask((int)StartSatanSlamGhosts)];
         }
-        if (local_3Ck->f16 < 70) {
+        if (task->pictureIndex < 70) {
             break;
         }
-        local_3Ck->f14 = 4;
-        local_3Ck->f16 = 0;
+        task->valueB = 4;
+        task->pictureIndex = 0;
         break;
     case 4:
-        local_14a = 0xdb6;
-        local_34f = 0xdb6 - (local_3Ck->f16 + 1) * 109;
-        if (local_34f < 0) {
-            local_34f = 0;
+        thisHeight = 0xdb6;
+        liftShare = 0xdb6 - (task->pictureIndex + 1) * 109;
+        if (liftShare < 0) {
+            liftShare = 0;
         }
-        if (D_00DB2454) {
+        if (battlePaused) {
             break;
         }
-        if (local_3Ck->f16 == 1) {
-            func_005BFF63(32, func_005C00A2(D_00A31BE0), 338);
+        if (task->pictureIndex == 1) {
+            PlayEffectSound(32, GetTargetsSoundPan(satanSlamTargets), 338);
         }
-        if (local_3Ck->f16 <= 32) {
+        if (task->pictureIndex <= 32) {
             break;
         }
-        local_3Ck->f14 = 5;
-        local_3Ck->f16 = 0;
+        task->valueB = 5;
+        task->pictureIndex = 0;
         break;
     case 5:
-        local_2Cg = 0;
-        local_34f = local_2Cg;
-        local_14a = local_34f;
-        if (D_00DB2454) {
+        theFadeShare = 0;
+        liftShare = theFadeShare;
+        thisHeight = liftShare;
+        if (battlePaused) {
             break;
         }
-        if (local_3Ck->f16 < 2) {
+        if (task->pictureIndex < 2) {
             break;
         }
-        local_3Ck->f14 = 6;
-        local_3Ck->f16 = 0;
+        task->valueB = 6;
+        task->pictureIndex = 0;
     case 6:
-        local_2Cg = 0;
-        local_34f = local_2Cg;
-        local_14a = local_34f;
-        local_3Ck->f00 = 0xffff;
-        D_00A326A8 |= 0x10000000;
+        theFadeShare = 0;
+        liftShare = theFadeShare;
+        thisHeight = liftShare;
+        task->state = 0xffff;
+        satanSlamFlags |= 0x10000000;
     }
-    *(Block30 *)local_5Cm = *(Block30 *)D_00A32608;
-    local_8h = 0x1000;
-    local_10n = local_8h;
-    local_Cj = local_14a;
-    func_00662E50((S_005D2B8F_C *)(int)local_5Cm, (P_00A97BB4 *)(int)&local_10n);
-    local_28e->f00 = (int *)D_007D96C0;
-    local_28e->f04 = D_00BD27D8 + 112;
-    local_28e->f08 = 12;
-    local_28e->f0C = D_00C10118;
-    if (local_3Ck->f14 < 4) {
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_5Cm, (S_00660E0B_8 *)(int)local_5Cm);
-        func_00663133((S_00663133_8 *)(int)local_5Cm);
-        func_006631C7((S_00660E0B_8 *)(int)local_5Cm);
-        func_00666D40();
-        local_28e->f10 = 2;
-        local_28e->f28 = -0x7f7f7f80;
-        func_00666D6A(9, 4, func_00429924(D_007E23AC));
-        func_00666D6A(9, 1, func_00429924(D_007E23AC));
-        func_00666D6A(11, 4, func_00429924(D_007E23A8));
-        func_00666D6A(11, 1, func_00429924(D_007E23A8));
-        D_00C10118 = func_0045EE08(local_28e, local_2Cg);
+    *(Block30 *)matrix = *(Block30 *)satanSlamGroundMatrix;
+    scaleZ = 0x1000;
+    scaleX = scaleZ;
+    curScaleY = thisHeight;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    work->model = (DrawingList *)satanSlamGroundModel;
+    work->orderingTable = battleOrderingTable + 112;
+    work->depthShift = 12;
+    work->packet = effectPacketPointer;
+    if (task->valueB < 4) {
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        UpdateGteMatrices();
+        work->drawOptions = 2;
+        work->baseColour = -0x7f7f7f80;
+        SetPrimitiveSprite(9, 4, (int)GetEffectTexture(satanSlamTriangleTexture));
+        SetPrimitiveSprite(9, 1, (int)GetEffectTexture(satanSlamTriangleTexture));
+        SetPrimitiveSprite(11, 4, (int)GetEffectTexture(satanSlamQuadTexture));
+        SetPrimitiveSprite(11, 1, (int)GetEffectTexture(satanSlamQuadTexture));
+        effectPacketPointer = DrawSatanSlamGround(work, theFadeShare);
     } else {
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_5Cm, (S_00660E0B_8 *)((int)local_28e + 48));
-        func_00662E1F(0, 0, 0);
-        func_00666D6A(9, 4, func_00429924(D_007E23AC));
-        func_00666D6A(9, 1, func_00429924(D_007E23AC));
-        func_00666D6A(11, 4, func_00429924(D_007E23A8));
-        func_00666D6A(11, 1, func_00429924(D_007E23A8));
-        D_00C10118 = func_0045F3A1(local_28e, local_3Ck->f16 + 4);
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)((int)work + 48));
+        PsxSetFarColour(0, 0, 0);
+        SetPrimitiveSprite(9, 4, (int)GetEffectTexture(satanSlamTriangleTexture));
+        SetPrimitiveSprite(9, 1, (int)GetEffectTexture(satanSlamTriangleTexture));
+        SetPrimitiveSprite(11, 4, (int)GetEffectTexture(satanSlamQuadTexture));
+        SetPrimitiveSprite(11, 1, (int)GetEffectTexture(satanSlamQuadTexture));
+        effectPacketPointer = DrawSatanSlamPieces(work, task->pictureIndex + 4);
     }
-    func_00460D44(local_28e, local_34f);
-    if (D_00DB2454) {
+    LiftActorsOnSatanSlamGround(work, liftShare);
+    if (battlePaused) {
     } else {
-        local_3Ck->f02++;
-        local_3Ck->f16++;
+        task->frame++;
+        task->pictureIndex++;
     }
 }
 
-/* @draft 0x0045ED5F ff7 func_0045ED5F */
-void func_0045ED5F(S_0045ED5F_8 *arg0, S_0045ED5F_C *arg1, int arg2, int arg3)
+/* WHAT IT DOES: Moves the points of the ground of Satan Slam part of the way to the second
+ *      shape.
+ * HOW: Adds the share of each difference to each point, 0x1000 being the whole way.
+ * Entry: the points, the differences, their number and the share.
+ * Exit: nothing; the points are changed. */
+/* @implements 0x0045ED5F ff7 MoveSatanSlamPoints */
+void MoveSatanSlamPoints(SatanSlamGroundPoint *points, SatanSlamPointMove *moves, int count, int share)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < arg2; local_4i++) {
-        arg0[local_4i].f00 += arg1[local_4i].f00 * arg3 >> 12;
-        arg0[local_4i].f02 += arg1[local_4i].f02 * arg3 >> 12;
-        arg0[local_4i].f04 += arg1[local_4i].f04 * arg3 >> 12;
+    for (index = 0; index < count; index++) {
+        points[index].x += moves[index].moveX * share >> 12;
+        points[index].y += moves[index].moveY * share >> 12;
+        points[index].z += moves[index].moveZ * share >> 12;
     }
 }
 
-/* @draft 0x0045EE08 ff7 func_0045EE08 */
-S_0044246C_m50 *func_0045EE08(S_00460F36_8 *arg0, int arg1)
+/* WHAT IT DOES: Draws the whole ground of Satan Slam.
+ * HOW: The faces stand after the points; the length word at the start of the model tells where.
+ *      The triangles come first, then the faces with four corners.
+ * Entry: the drawing record and the fade.
+ * Exit: the next free packet. */
+/* @implements 0x0045EE08 ff7 DrawSatanSlamGround */
+PsxTexturedPacket *DrawSatanSlamGround(SatanSlamDrawWork *work, int fadeShare)
 {
-    int local_8a;
-    int *local_4i;
+    int points;
+    int *faces;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f14 = *local_4i & ~0xffff;
-    local_4i = func_0045EE76(arg0, local_8a, local_4i, arg1);
-    local_4i = func_0045F0D7(arg0, local_8a, local_4i, arg1);
-    return arg0->f0C;
+    points = (int)work->model + 4;
+    faces = (int *)(points + *(int *)work->model);
+    work->textureBits = *faces & ~0xffff;
+    faces = DrawSatanSlamTriangles(work, points, faces, fadeShare);
+    faces = DrawSatanSlamQuads(work, points, faces, fadeShare);
+    return work->packet;
 }
 
-/* @draft 0x0045EE76 ff7 func_0045EE76 */
-int *func_0045EE76(S_00460F36_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Draws the textured triangles of the ground of Satan Slam while it is whole.
+ * HOW: Leaves out faces that cannot be projected or look away, unless option 1 shows both
+ *      sides. The brightness is in the face: with option 2 the fade goes from the base colour
+ *      to it, otherwise it is the colour that is faded. In low screen modes the texture places
+ *      are halved. Every face is built in the same packet, as it is handed on at once.
+ * Entry: the drawing record, the points, the list of faces with their number first, and the
+ *        fade.
+ * Exit: where the list ends. */
+/* @implements 0x0045EE76 ff7 DrawSatanSlamTriangles */
+int *DrawSatanSlamTriangles(SatanSlamDrawWork *work, int points, int *faces, int fadeShare)
 {
-    int local_20k;
-    int unused_1Cf;
-    int local_18g;
-    int local_14e;
-    S_0045EE76_m10 *local_10c;
-    S_0045EE76_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    int myFaceCount;
+    int unusedHeld;
+    int optionsUsed;
+    int index;
+    PsxTexturedQuadBytes *facePacket;
+    SatanSlamTriangle *face;
+    int depthDifference;
+    int theShade;
 
-    local_20k = *arg2 & 0xffff;
-    local_18g = arg0->f10;
-    local_8g = 14 - arg0->f08;
-    local_Ch = (S_0045EE76_mC *)((int)arg2 + 4);
-    local_10c = (S_0045EE76_m10 *)func_00666D07();
-    for (local_14e = 0; local_14e < local_20k; local_14e++, local_Ch++) {
-        *(Block8 *)((char *)arg0 + 108) = *(Block8 *)((char *)arg1 + local_Ch->f00);
-        *(Block8 *)((char *)arg0 + 116) = *(Block8 *)((char *)arg1 + local_Ch->f02);
-        *(Block8 *)((char *)arg0 + 124) = *(Block8 *)((char *)arg1 + local_Ch->f04);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 108), (P_00A488B4 *)((int)arg0 + 116), (P_00A488B4 *)((int)arg0 + 124));
-        func_006674CD();
-        local_10c->f00 = local_10c->f00 & 0xffffff | 0x7000000;
-        *(int *)((char *)local_10c + 20) = local_Ch->f0C | arg0->f14;
-        *(int *)((char *)local_10c + 12) = local_Ch->f08;
-        func_0066750E((int *)((int)arg0 + 36));
-        if (arg0->f24 & 0x60000) {
+    myFaceCount = *faces & 0xffff;
+    optionsUsed = work->drawOptions;
+    depthDifference = 14 - work->depthShift;
+    face = (SatanSlamTriangle *)((int)faces + 4);
+    facePacket = (PsxTexturedQuadBytes *)GetPrimitiveBuffer();
+    for (index = 0; index < myFaceCount; index++, face++) {
+        *(Block8 *)((char *)work + 108) = *(Block8 *)((char *)points + face->corner0);
+        *(Block8 *)((char *)work + 116) = *(Block8 *)((char *)points + face->corner1);
+        *(Block8 *)((char *)work + 124) = *(Block8 *)((char *)points + face->corner2);
+        GteLoadVertices((ScratchCorners *)((int)work + 108), (TracedPoint *)((int)work + 116), (TracedPoint *)((int)work + 124));
+        GteTransformTriangle();
+        facePacket->tag = facePacket->tag & 0xffffff | 0x7000000;
+        *(int *)((char *)facePacket + 20) = face->uv1 | work->textureBits;
+        *(int *)((char *)facePacket + 12) = face->uv0;
+        GteStoreFlag((int *)((int)work + 36));
+        if (work->projectionFlags & 0x60000) {
             continue;
         }
-        *(s16 *)((char *)local_10c + 28) = local_Ch->f0E;
-        func_00667540((int *)((int)arg0 + 24));
-        if (arg0->f18 > 0 || local_18g & 1) {
-            func_0066752E((int *)((int)arg0 + 32));
-            local_4i = local_Ch->f06 & 0xff;
-            if (local_18g & 2) {
-                func_00662E1F(local_4i, local_4i, local_4i);
+        *(s16 *)((char *)facePacket + 28) = face->uv2;
+        GteStoreFacing((int *)((int)work + 24));
+        if (work->facing > 0 || optionsUsed & 1) {
+            GteStoreAverageDepth((int *)((int)work + 32));
+            theShade = face->shade & 0xff;
+            if (optionsUsed & 2) {
+                PsxSetFarColour(theShade, theShade, theShade);
             } else {
-                arg0->f28 = local_4i << 16 | local_4i * 256 | local_4i;
+                work->baseColour = theShade << 16 | theShade * 256 | theShade;
             }
-            func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 40), arg3, (P_00A76A28 *)((int)local_10c + 4));
-            local_10c->f07 = 36;
-            if (D_0099E20C != 2) {
-                local_10c->f0C >>= 1;
-                local_10c->f0D >>= 1;
-                local_10c->f14 >>= 1;
-                local_10c->f15 >>= 1;
-                local_10c->f1C >>= 1;
-                local_10c->f1D >>= 1;
+            PsxDpqColour((ColourBytes *)((int)work + 40), fadeShare, (ColourBytes *)((int)facePacket + 4));
+            facePacket->code = 36;
+            if (battleResolutionMode != 2) {
+                facePacket->u0 >>= 1;
+                facePacket->v0 >>= 1;
+                facePacket->u1 >>= 1;
+                facePacket->v1 >>= 1;
+                facePacket->u2 >>= 1;
+                facePacket->v2 >>= 1;
             }
-            func_00669EEE((S_00669EEE_m64 *)local_10c);
+            DrawPsxPrimitive((PsxPacket *)facePacket);
         }
     }
-    arg0->f0C = (S_0044246C_m50 *)local_10c;
-    return (int *)local_Ch;
+    work->packet = (PsxTexturedPacket *)facePacket;
+    return (int *)face;
 }
 
-/* @draft 0x0045F0D7 ff7 func_0045F0D7 */
-int *func_0045F0D7(S_00460F36_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Draws the textured faces with four corners of the ground of Satan Slam while it
+ *      is whole.
+ * HOW: Leaves out faces that cannot be projected or look away, unless option 1 shows both
+ *      sides. A face whose depth is not above 0 is left out too. The brightness is in the face:
+ *      with option 2 the fade goes from the base colour to it, otherwise it is the colour that
+ *      is faded. In low screen modes the texture places are halved. Every face is built in the
+ *      same packet, as it is handed on at once.
+ * Entry: the drawing record, the points, the list of faces with their number first, and the
+ *        fade.
+ * Exit: where the list ends. */
+/* @implements 0x0045F0D7 ff7 DrawSatanSlamQuads */
+int *DrawSatanSlamQuads(SatanSlamDrawWork *work, int points, int *faces, int fadeShare)
 {
-    int local_20k;
-    int unused_1Cf;
-    int local_18g;
-    int local_14e;
-    S_0045F0D7_m10 *local_10c;
-    S_0045F0D7_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    int myFaceCount;
+    int unusedHeld;
+    int optionsUsed;
+    int index;
+    PsxTexturedQuadBytes *facePacket;
+    SatanSlamQuad *face;
+    int depthDifference;
+    int theShade;
 
-    local_20k = *arg2;
-    local_18g = arg0->f10;
-    local_8g = 14 - arg0->f08;
-    local_Ch = (S_0045F0D7_mC *)((int)arg2 + 4);
-    local_10c = (S_0045F0D7_m10 *)func_00666D07();
-    for (local_14e = 0; local_14e < local_20k; local_14e++, local_Ch++) {
-        *(Block8 *)((char *)arg0 + 108) = *(Block8 *)((char *)arg1 + local_Ch->f00);
-        *(Block8 *)((char *)arg0 + 116) = *(Block8 *)((char *)arg1 + local_Ch->f02);
-        *(Block8 *)((char *)arg0 + 124) = *(Block8 *)((char *)arg1 + local_Ch->f04);
-        *(Block8 *)((char *)arg0 + 132) = *(Block8 *)((char *)arg1 + local_Ch->f06);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 108), (P_00A488B4 *)((int)arg0 + 116), (P_00A488B4 *)((int)arg0 + 124));
-        func_006674CD();
-        local_10c->f00 = local_10c->f00 & 0xffffff | 0x9000000;
-        *(int *)((char *)local_10c + 20) = local_Ch->f0C | arg0->f14;
-        *(int *)((char *)local_10c + 12) = local_Ch->f08;
-        func_0066750E((int *)((int)arg0 + 36));
-        if (arg0->f24 & 0x60000) {
+    myFaceCount = *faces;
+    optionsUsed = work->drawOptions;
+    depthDifference = 14 - work->depthShift;
+    face = (SatanSlamQuad *)((int)faces + 4);
+    facePacket = (PsxTexturedQuadBytes *)GetPrimitiveBuffer();
+    for (index = 0; index < myFaceCount; index++, face++) {
+        *(Block8 *)((char *)work + 108) = *(Block8 *)((char *)points + face->corner0);
+        *(Block8 *)((char *)work + 116) = *(Block8 *)((char *)points + face->corner1);
+        *(Block8 *)((char *)work + 124) = *(Block8 *)((char *)points + face->corner2);
+        *(Block8 *)((char *)work + 132) = *(Block8 *)((char *)points + face->corner3);
+        GteLoadVertices((ScratchCorners *)((int)work + 108), (TracedPoint *)((int)work + 116), (TracedPoint *)((int)work + 124));
+        GteTransformTriangle();
+        facePacket->tag = facePacket->tag & 0xffffff | 0x9000000;
+        *(int *)((char *)facePacket + 20) = face->uv1 | work->textureBits;
+        *(int *)((char *)facePacket + 12) = face->uv0;
+        GteStoreFlag((int *)((int)work + 36));
+        if (work->projectionFlags & 0x60000) {
             continue;
         }
-        *(s16 *)((char *)local_10c + 28) = local_Ch->f0E;
-        *(s16 *)((char *)local_10c + 36) = local_Ch->f10;
-        func_00667540((int *)((int)arg0 + 24));
-        if (arg0->f18 > 0 || local_18g & 1) {
-            func_006674EE((S_006670D7_8 *)((int)arg0 + 132));
-            func_006674FB();
-            func_0066752E((int *)((int)arg0 + 32));
-            if (arg0->f20 > 0) {
-                local_4i = local_Ch->f12 & 0xff;
-                if (local_18g & 2) {
-                    func_00662E1F(local_4i, local_4i, local_4i);
+        *(s16 *)((char *)facePacket + 28) = face->uv2;
+        *(s16 *)((char *)facePacket + 36) = face->uv3;
+        GteStoreFacing((int *)((int)work + 24));
+        if (work->facing > 0 || optionsUsed & 1) {
+            GteLoadVertex3((ScratchCorners *)((int)work + 132));
+            GteTransformVertex3();
+            GteStoreAverageDepth((int *)((int)work + 32));
+            if (work->averageDepth > 0) {
+                theShade = face->shade & 0xff;
+                if (optionsUsed & 2) {
+                    PsxSetFarColour(theShade, theShade, theShade);
                 } else {
-                    arg0->f28 = local_4i << 16 | local_4i * 256 | local_4i;
+                    work->baseColour = theShade << 16 | theShade * 256 | theShade;
                 }
-                func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 40), arg3, (P_00A76A28 *)((int)local_10c + 4));
-                local_10c->f07 = 44;
-                if (D_0099E20C != 2) {
-                    local_10c->f0C >>= 1;
-                    local_10c->f0D >>= 1;
-                    local_10c->f14 >>= 1;
-                    local_10c->f15 >>= 1;
-                    local_10c->f1C >>= 1;
-                    local_10c->f1D >>= 1;
-                    local_10c->f24 >>= 1;
-                    local_10c->f25 >>= 1;
+                PsxDpqColour((ColourBytes *)((int)work + 40), fadeShare, (ColourBytes *)((int)facePacket + 4));
+                facePacket->code = 44;
+                if (battleResolutionMode != 2) {
+                    facePacket->u0 >>= 1;
+                    facePacket->v0 >>= 1;
+                    facePacket->u1 >>= 1;
+                    facePacket->v1 >>= 1;
+                    facePacket->u2 >>= 1;
+                    facePacket->v2 >>= 1;
+                    facePacket->u3 >>= 1;
+                    facePacket->v3 >>= 1;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_10c);
+                DrawPsxPrimitive((PsxPacket *)facePacket);
             }
         }
     }
-    arg0->f0C = (S_0044246C_m50 *)local_10c;
-    return (int *)local_Ch;
+    work->packet = (PsxTexturedPacket *)facePacket;
+    return (int *)face;
 }
 
-/* @draft 0x0045F3A1 ff7 func_0045F3A1 */
-S_0044246C_m50 *func_0045F3A1(S_00460F36_8 *arg0, int arg1)
+/* WHAT IT DOES: Draws the ground of Satan Slam while it breaks up.
+ * HOW: The same as for the whole ground, but the pieces are counted from 0 through both kinds
+ *      of faces.
+ * Entry: the drawing record and the frames since the ground began to break up.
+ * Exit: the next free packet. */
+/* @implements 0x0045F3A1 ff7 DrawSatanSlamPieces */
+PsxTexturedPacket *DrawSatanSlamPieces(SatanSlamDrawWork *work, int time)
 {
-    int local_8a;
-    int *local_4i;
+    int points;
+    int *faces;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f14 = *local_4i & ~0xffff;
-    arg0->f2C = 0;
-    local_4i = func_0045F419(arg0, local_8a, local_4i, arg1);
-    local_4i = func_0045F917(arg0, local_8a, local_4i, arg1);
-    return arg0->f0C;
+    points = (int)work->model + 4;
+    faces = (int *)(points + *(int *)work->model);
+    work->textureBits = *faces & ~0xffff;
+    work->pieceNumber = 0;
+    faces = DrawSatanSlamTrianglePieces(work, points, faces, time);
+    faces = DrawSatanSlamQuadPieces(work, points, faces, time);
+    return work->packet;
 }
 
-/* @draft 0x0045F419 ff7 func_0045F419 */
-int *func_0045F419(S_00460F36_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Draws the triangles of the ground of Satan Slam while it breaks up, each one
+ *      flying off by itself.
+ * HOW: A piece whose delay is over turns about its own middle and rises for 12 frames, then it
+ *      is gone. From its fifth frame it is drawn blended and fades. A piece that cannot be
+ *      projected is gone at once. Both sides are seen. In low screen modes the texture places
+ *      are halved.
+ * Entry: the drawing record with the number of the next piece, the points, the list of faces
+ *        with their number first, and the frames since the ground began to break up.
+ * Exit: where the list ends; the number of the next piece goes on. */
+/* @implements 0x0045F419 ff7 DrawSatanSlamTrianglePieces */
+int *DrawSatanSlamTrianglePieces(SatanSlamDrawWork *work, int points, int *faces, int time)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    S_0045F419_m14 *local_14b;
-    int local_10;
-    S_0045F419_mC *local_Ci;
-    int local_8h;
-    int local_4i;
+    int myFaceCount;
+    int fadeShare;
+    int pieceNumber;
+    int index;
+    PsxTexturedQuadBytes *thePacket;
+    int packetCode;
+    SatanSlamTrianglePiece *face;
+    int depthDifference;
+    int theShade;
 
-    local_24k = *arg2 & 0xffff;
-    local_1Cj = arg0->f2C;
-    local_8h = 14 - arg0->f08;
-    local_Ci = (S_0045F419_mC *)((int)arg2 + 4);
-    local_14b = (S_0045F419_m14 *)func_00666D07();
-    for (local_18e = 0; local_18e < local_24k; local_18e++, local_1Cj++, local_Ci++) {
-        if (D_00A2E7A8[local_1Cj].f0E >= 12) {
+    myFaceCount = *faces & 0xffff;
+    pieceNumber = work->pieceNumber;
+    depthDifference = 14 - work->depthShift;
+    face = (SatanSlamTrianglePiece *)((int)faces + 4);
+    thePacket = (PsxTexturedQuadBytes *)GetPrimitiveBuffer();
+    for (index = 0; index < myFaceCount; index++, pieceNumber++, face++) {
+        if (satanSlamPieces[pieceNumber].age >= 12) {
             continue;
         }
-        *(Block8 *)((char *)arg0 + 140) = *(Block8 *)((char *)D_00A2E7A8 + local_1Cj * 24);
-        *(Block8 *)((char *)arg0 + 108) = *(Block8 *)((char *)arg1 + local_Ci->f00);
-        arg0->f6C -= arg0->f8C;
-        arg0->f6E -= arg0->f8E;
-        arg0->f70 -= arg0->f90;
-        *(Block8 *)((char *)arg0 + 116) = *(Block8 *)((char *)arg1 + local_Ci->f02);
-        arg0->f74 -= arg0->f8C;
-        arg0->f76 -= arg0->f8E;
-        arg0->f78 -= arg0->f90;
-        *(Block8 *)((char *)arg0 + 124) = *(Block8 *)((char *)arg1 + local_Ci->f04);
-        arg0->f7C -= arg0->f8C;
-        arg0->f7E -= arg0->f8E;
-        arg0->f80 -= arg0->f90;
-        arg0->f60 = arg0->f8C;
-        arg0->f64 = arg0->f8E + D_00A2E7A8[local_1Cj].f12;
-        arg0->f68 = arg0->f90;
-        if (D_00A2E7A8[local_1Cj].f06 < arg3 && !D_00DB2454) {
-            D_00A2E7A8[local_1Cj].f08 += D_00A2E7A8[local_1Cj].f10;
-            D_00A2E7A8[local_1Cj].f0C += D_00A2E7A8[local_1Cj].f14;
-            D_00A2E7A8[local_1Cj].f12 += D_00A2E7A8[local_1Cj].f16;
-            D_00A2E7A8[local_1Cj].f0E++;
+        *(Block8 *)((char *)work + 140) = *(Block8 *)((char *)satanSlamPieces + pieceNumber * 24);
+        *(Block8 *)((char *)work + 108) = *(Block8 *)((char *)points + face->corner0);
+        work->corner0X -= work->middleX;
+        work->corner0Y -= work->middleY;
+        work->corner0Z -= work->middleZ;
+        *(Block8 *)((char *)work + 116) = *(Block8 *)((char *)points + face->corner1);
+        work->corner1X -= work->middleX;
+        work->corner1Y -= work->middleY;
+        work->corner1Z -= work->middleZ;
+        *(Block8 *)((char *)work + 124) = *(Block8 *)((char *)points + face->corner2);
+        work->corner2X -= work->middleX;
+        work->corner2Y -= work->middleY;
+        work->corner2Z -= work->middleZ;
+        work->pieceShiftX = work->middleX;
+        work->pieceShiftY = work->middleY + satanSlamPieces[pieceNumber].risenY;
+        work->pieceShiftZ = work->middleZ;
+        if (satanSlamPieces[pieceNumber].delay < time && !battlePaused) {
+            satanSlamPieces[pieceNumber].turnX += satanSlamPieces[pieceNumber].spinX;
+            satanSlamPieces[pieceNumber].turnZ += satanSlamPieces[pieceNumber].spinZ;
+            satanSlamPieces[pieceNumber].risenY += satanSlamPieces[pieceNumber].riseStep;
+            satanSlamPieces[pieceNumber].age++;
         }
-        func_0066239E((P_00B3F1F0 *)(local_1Cj * 24 + (int)&D_00A2E7A8[0].f08), (S_00663133_8 *)((int)arg0 + 78));
-        func_00661945((S_005D2B8F_C *)((int)arg0 + 48), (char *)((int)arg0 + 78), (S_00660E0B_8 *)((int)arg0 + 78));
-        func_00663133((S_00663133_8 *)((int)arg0 + 78));
-        func_006631C7((S_00660E0B_8 *)((int)arg0 + 78));
-        func_00666D40();
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 108), (P_00A488B4 *)((int)arg0 + 116), (P_00A488B4 *)((int)arg0 + 124));
-        func_006674CD();
-        local_14b->f00 = local_14b->f00 & 0xffffff | 0x7000000;
-        *(int *)((char *)local_14b + 20) = local_Ci->f0C | arg0->f14;
-        *(int *)((char *)local_14b + 12) = local_Ci->f08;
-        if (D_00A2E7A8[local_1Cj].f0E <= 4) {
-            local_20i = 0;
-            local_10 = 36;
+        PsxRotMatrix((EffectScratchVector *)(pieceNumber * 24 + (int)&satanSlamPieces[0].turnX), (PsxTurnMatrix *)((int)work + 78));
+        PsxCompMatrix((PsxMatrix *)((int)work + 48), (char *)((int)work + 78), (PsxMatrixNode *)((int)work + 78));
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 78));
+        PsxSetTransMatrix((PsxMatrixNode *)((int)work + 78));
+        UpdateGteMatrices();
+        GteLoadVertices((ScratchCorners *)((int)work + 108), (TracedPoint *)((int)work + 116), (TracedPoint *)((int)work + 124));
+        GteTransformTriangle();
+        thePacket->tag = thePacket->tag & 0xffffff | 0x7000000;
+        *(int *)((char *)thePacket + 20) = face->uv1 | work->textureBits;
+        *(int *)((char *)thePacket + 12) = face->uv0;
+        if (satanSlamPieces[pieceNumber].age <= 4) {
+            fadeShare = 0;
+            packetCode = 36;
         } else {
-            local_20i = (D_00A2E7A8[local_1Cj].f0E - 4) * 512;
-            local_10 = 38;
+            fadeShare = (satanSlamPieces[pieceNumber].age - 4) * 512;
+            packetCode = 38;
         }
-        func_0066750E((int *)((int)arg0 + 36));
-        if (arg0->f24 & 0x60000) {
-            D_00A2E7A8[local_1Cj].f0E = 12;
+        GteStoreFlag((int *)((int)work + 36));
+        if (work->projectionFlags & 0x60000) {
+            satanSlamPieces[pieceNumber].age = 12;
             continue;
         }
-        *(s16 *)((char *)local_14b + 28) = local_Ci->f0E;
-        func_00667540((int *)((int)arg0 + 24));
-        if (arg0->f18) {
-            func_0066752E((int *)((int)arg0 + 32));
-            local_4i = local_Ci->f06 & 0xff;
-            arg0->f28 = local_4i << 16 | local_4i * 256 | local_4i;
-            func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 40), local_20i, (P_00A76A28 *)((int)local_14b + 4));
-            local_14b->f07 = local_10;
-            if (D_0099E20C != 2) {
-                local_14b->f0C >>= 1;
-                local_14b->f0D >>= 1;
-                local_14b->f14 >>= 1;
-                local_14b->f15 >>= 1;
-                local_14b->f1C >>= 1;
-                local_14b->f1D >>= 1;
+        *(s16 *)((char *)thePacket + 28) = face->uv2;
+        GteStoreFacing((int *)((int)work + 24));
+        if (work->facing) {
+            GteStoreAverageDepth((int *)((int)work + 32));
+            theShade = face->shade & 0xff;
+            work->baseColour = theShade << 16 | theShade * 256 | theShade;
+            PsxDpqColour((ColourBytes *)((int)work + 40), fadeShare, (ColourBytes *)((int)thePacket + 4));
+            thePacket->code = packetCode;
+            if (battleResolutionMode != 2) {
+                thePacket->u0 >>= 1;
+                thePacket->v0 >>= 1;
+                thePacket->u1 >>= 1;
+                thePacket->v1 >>= 1;
+                thePacket->u2 >>= 1;
+                thePacket->v2 >>= 1;
             }
-            func_00669EEE((S_00669EEE_m64 *)local_14b);
+            DrawPsxPrimitive((PsxPacket *)thePacket);
         }
     }
-    arg0->f2C = local_1Cj;
-    arg0->f0C = (S_0044246C_m50 *)local_14b;
-    return (int *)local_Ci;
+    work->pieceNumber = pieceNumber;
+    work->packet = (PsxTexturedPacket *)thePacket;
+    return (int *)face;
 }
 
-/* @draft 0x0045F917 ff7 func_0045F917 */
-int *func_0045F917(S_00460F36_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Draws the faces with four corners of the ground of Satan Slam while it breaks
+ *      up, each one flying off by itself.
+ * HOW: A piece whose delay is over turns about its own middle and rises for 12 frames, then it
+ *      is gone. From its fifth frame it is drawn blended and fades. A piece that cannot be
+ *      projected is gone at once. Both sides are seen. In low screen modes the texture places
+ *      are halved.
+ * Entry: the drawing record with the number of the next piece, the points, the list of faces
+ *        with their number first, and the frames since the ground began to break up.
+ * Exit: where the list ends; the number of the next piece goes on. */
+/* @implements 0x0045F917 ff7 DrawSatanSlamQuadPieces */
+int *DrawSatanSlamQuadPieces(SatanSlamDrawWork *work, int points, int *faces, int time)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    S_0045F917_m14 *local_14b;
-    int local_10;
-    S_0045F917_mC *local_Ci;
-    int local_8h;
-    int local_4i;
+    int myFaceCount;
+    int fadeShare;
+    int pieceNumber;
+    int index;
+    PsxTexturedQuadBytes *thePacket;
+    int packetCode;
+    SatanSlamQuadPiece *face;
+    int depthDifference;
+    int theShade;
 
-    local_24k = *arg2;
-    local_1Cj = arg0->f2C;
-    local_8h = 14 - arg0->f08;
-    local_Ci = (S_0045F917_mC *)((int)arg2 + 4);
-    local_14b = (S_0045F917_m14 *)func_00666D07();
-    for (local_18e = 0; local_18e < local_24k; local_18e++, local_1Cj++, local_Ci++) {
-        if (D_00A2E7A8[local_1Cj].f0E >= 12) {
+    myFaceCount = *faces;
+    pieceNumber = work->pieceNumber;
+    depthDifference = 14 - work->depthShift;
+    face = (SatanSlamQuadPiece *)((int)faces + 4);
+    thePacket = (PsxTexturedQuadBytes *)GetPrimitiveBuffer();
+    for (index = 0; index < myFaceCount; index++, pieceNumber++, face++) {
+        if (satanSlamPieces[pieceNumber].age >= 12) {
             continue;
         }
-        *(Block8 *)((char *)arg0 + 140) = *(Block8 *)((char *)D_00A2E7A8 + local_1Cj * 24);
-        *(Block8 *)((char *)arg0 + 108) = *(Block8 *)((char *)arg1 + local_Ci->f00);
-        arg0->f6C -= arg0->f8C;
-        arg0->f6E -= arg0->f8E;
-        arg0->f70 -= arg0->f90;
-        *(Block8 *)((char *)arg0 + 116) = *(Block8 *)((char *)arg1 + local_Ci->f02);
-        arg0->f74 -= arg0->f8C;
-        arg0->f76 -= arg0->f8E;
-        arg0->f78 -= arg0->f90;
-        *(Block8 *)((char *)arg0 + 124) = *(Block8 *)((char *)arg1 + local_Ci->f04);
-        arg0->f7C -= arg0->f8C;
-        arg0->f7E -= arg0->f8E;
-        arg0->f80 -= arg0->f90;
-        *(Block8 *)((char *)arg0 + 132) = *(Block8 *)((char *)arg1 + local_Ci->f06);
-        arg0->f84 -= arg0->f8C;
-        arg0->f86 -= arg0->f8E;
-        arg0->f88 -= arg0->f90;
-        arg0->f60 = arg0->f8C;
-        arg0->f64 = arg0->f8E + D_00A2E7A8[local_1Cj].f12;
-        arg0->f68 = arg0->f90;
-        if (D_00A2E7A8[local_1Cj].f06 < arg3 && !D_00DB2454) {
-            D_00A2E7A8[local_1Cj].f08 += D_00A2E7A8[local_1Cj].f10;
-            D_00A2E7A8[local_1Cj].f0C += D_00A2E7A8[local_1Cj].f14;
-            D_00A2E7A8[local_1Cj].f12 += D_00A2E7A8[local_1Cj].f16;
-            D_00A2E7A8[local_1Cj].f0E++;
+        *(Block8 *)((char *)work + 140) = *(Block8 *)((char *)satanSlamPieces + pieceNumber * 24);
+        *(Block8 *)((char *)work + 108) = *(Block8 *)((char *)points + face->corner0);
+        work->corner0X -= work->middleX;
+        work->corner0Y -= work->middleY;
+        work->corner0Z -= work->middleZ;
+        *(Block8 *)((char *)work + 116) = *(Block8 *)((char *)points + face->corner1);
+        work->corner1X -= work->middleX;
+        work->corner1Y -= work->middleY;
+        work->corner1Z -= work->middleZ;
+        *(Block8 *)((char *)work + 124) = *(Block8 *)((char *)points + face->corner2);
+        work->corner2X -= work->middleX;
+        work->corner2Y -= work->middleY;
+        work->corner2Z -= work->middleZ;
+        *(Block8 *)((char *)work + 132) = *(Block8 *)((char *)points + face->corner3);
+        work->corner3X -= work->middleX;
+        work->corner3Y -= work->middleY;
+        work->corner3Z -= work->middleZ;
+        work->pieceShiftX = work->middleX;
+        work->pieceShiftY = work->middleY + satanSlamPieces[pieceNumber].risenY;
+        work->pieceShiftZ = work->middleZ;
+        if (satanSlamPieces[pieceNumber].delay < time && !battlePaused) {
+            satanSlamPieces[pieceNumber].turnX += satanSlamPieces[pieceNumber].spinX;
+            satanSlamPieces[pieceNumber].turnZ += satanSlamPieces[pieceNumber].spinZ;
+            satanSlamPieces[pieceNumber].risenY += satanSlamPieces[pieceNumber].riseStep;
+            satanSlamPieces[pieceNumber].age++;
         }
-        func_0066239E((P_00B3F1F0 *)(local_1Cj * 24 + (int)&D_00A2E7A8[0].f08), (S_00663133_8 *)((int)arg0 + 78));
-        func_00661945((S_005D2B8F_C *)((int)arg0 + 48), (char *)((int)arg0 + 78), (S_00660E0B_8 *)((int)arg0 + 78));
-        func_00663133((S_00663133_8 *)((int)arg0 + 78));
-        func_006631C7((S_00660E0B_8 *)((int)arg0 + 78));
-        func_00666D40();
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 108), (P_00A488B4 *)((int)arg0 + 116), (P_00A488B4 *)((int)arg0 + 124));
-        func_006674CD();
-        local_14b->f00 = local_14b->f00 & 0xffffff | 0x9000000;
-        *(int *)((char *)local_14b + 20) = local_Ci->f0C | arg0->f14;
-        *(int *)((char *)local_14b + 12) = local_Ci->f08;
-        if (D_00A2E7A8[local_1Cj].f0E <= 4) {
-            local_20i = 0;
-            local_10 = 44;
+        PsxRotMatrix((EffectScratchVector *)(pieceNumber * 24 + (int)&satanSlamPieces[0].turnX), (PsxTurnMatrix *)((int)work + 78));
+        PsxCompMatrix((PsxMatrix *)((int)work + 48), (char *)((int)work + 78), (PsxMatrixNode *)((int)work + 78));
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 78));
+        PsxSetTransMatrix((PsxMatrixNode *)((int)work + 78));
+        UpdateGteMatrices();
+        GteLoadVertices((ScratchCorners *)((int)work + 108), (TracedPoint *)((int)work + 116), (TracedPoint *)((int)work + 124));
+        GteTransformTriangle();
+        thePacket->tag = thePacket->tag & 0xffffff | 0x9000000;
+        *(int *)((char *)thePacket + 20) = face->uv1 | work->textureBits;
+        *(int *)((char *)thePacket + 12) = face->uv0;
+        if (satanSlamPieces[pieceNumber].age <= 4) {
+            fadeShare = 0;
+            packetCode = 44;
         } else {
-            local_20i = (D_00A2E7A8[local_1Cj].f0E - 4) * 512;
-            local_10 = 46;
+            fadeShare = (satanSlamPieces[pieceNumber].age - 4) * 512;
+            packetCode = 46;
         }
-        func_0066750E((int *)((int)arg0 + 36));
-        if (arg0->f24 & 0x60000) {
-            D_00A2E7A8[local_1Cj].f0E = 12;
+        GteStoreFlag((int *)((int)work + 36));
+        if (work->projectionFlags & 0x60000) {
+            satanSlamPieces[pieceNumber].age = 12;
             continue;
         }
-        *(s16 *)((char *)local_14b + 28) = local_Ci->f0E;
-        *(s16 *)((char *)local_14b + 36) = local_Ci->f10;
-        func_00667540((int *)((int)arg0 + 24));
-        if (arg0->f18) {
-            func_006674EE((S_006670D7_8 *)((int)arg0 + 132));
-            func_006674FB();
-            func_0066752E((int *)((int)arg0 + 32));
-            local_4i = local_Ci->f12 & 0xff;
-            arg0->f28 = local_4i << 16 | local_4i * 256 | local_4i;
-            func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 40), local_20i, (P_00A76A28 *)((int)local_14b + 4));
-            local_14b->f07 = local_10;
-            if (D_0099E20C != 2) {
-                local_14b->f0C >>= 1;
-                local_14b->f0D >>= 1;
-                local_14b->f14 >>= 1;
-                local_14b->f15 >>= 1;
-                local_14b->f1C >>= 1;
-                local_14b->f1D >>= 1;
-                local_14b->f24 >>= 1;
-                local_14b->f25 >>= 1;
+        *(s16 *)((char *)thePacket + 28) = face->uv2;
+        *(s16 *)((char *)thePacket + 36) = face->uv3;
+        GteStoreFacing((int *)((int)work + 24));
+        if (work->facing) {
+            GteLoadVertex3((ScratchCorners *)((int)work + 132));
+            GteTransformVertex3();
+            GteStoreAverageDepth((int *)((int)work + 32));
+            theShade = face->shade & 0xff;
+            work->baseColour = theShade << 16 | theShade * 256 | theShade;
+            PsxDpqColour((ColourBytes *)((int)work + 40), fadeShare, (ColourBytes *)((int)thePacket + 4));
+            thePacket->code = packetCode;
+            if (battleResolutionMode != 2) {
+                thePacket->u0 >>= 1;
+                thePacket->v0 >>= 1;
+                thePacket->u1 >>= 1;
+                thePacket->v1 >>= 1;
+                thePacket->u2 >>= 1;
+                thePacket->v2 >>= 1;
+                thePacket->u3 >>= 1;
+                thePacket->v3 >>= 1;
             }
-            func_00669EEE((S_00669EEE_m64 *)local_14b);
+            DrawPsxPrimitive((PsxPacket *)thePacket);
         }
     }
-    arg0->f2C = local_1Cj;
-    arg0->f0C = (S_0044246C_m50 *)local_14b;
-    return (int *)local_Ci;
+    work->pieceNumber = pieceNumber;
+    work->packet = (PsxTexturedPacket *)thePacket;
+    return (int *)face;
 }
 
-/* @draft 0x0045FECC ff7 func_0045FECC */
-void func_0045FECC(void)
+/* WHAT IT DOES: Task that starts the ghosts of Satan Slam, each on its own frame.
+ * HOW: A table gives the start frame, the start place, two goals, the first direction, the
+ *      speed and the largest turn for each ghost. Places and directions are turned with the
+ *      ground. The start place is the first entry of the trail. The task ends at frame 12.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0045FECC ff7 StartSatanSlamGhosts */
+void StartSatanSlamGhosts(void)
 {
-    S_0045FECC_m2C *local_2Ck;
-    S_0045FECC_m28 *local_28f;
-    int local_24d[5];
-    int local_10c;
-    int local_Ch;
-    s16 local_8g[2];
-    s16 local_4i;
+    EffectTask *task;
+    MovingEffectTask *started;
+    int direction[5];
+    int curGhost;
+    int path;
+    s16 thePoint[2];
+    s16 pointZ;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_2Ck = (S_0045FECC_m2C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_2Ck->f02 >= 0 && local_2Ck->f02 < 10) {
-            local_10c = D_00A2E2B4;
-            for (local_Ch = 0; local_Ch < 8; local_Ch++) {
-                if (D_007E21D8[local_Ch].f00 != local_2Ck->f02) {
+        task = &effectTasks[currentEffectTask];
+        if (task->frame >= 0 && task->frame < 10) {
+            curGhost = satanSlamGhostCount;
+            for (path = 0; path < 8; path++) {
+                if (satanSlamGhostPaths[path].startFrame != task->frame) {
                     continue;
                 }
-                D_007E21D8[local_Ch].f00 = -1;
-                local_28f = (S_0045FECC_m28 *)(func_005BEBC0((int)func_00460273) * 32 + (int)&D_00BECDC8[0].f00);
-                local_28f->f0C = 0x1b85;
-                local_28f->f0E = local_Ch;
-                local_28f->f14 = 0;
-                local_28f->f16 = local_10c;
-                D_00A2E2B8[local_10c].f00 |= 0x4000000;
-                func_006617FF((S_005D2B8F_C *)D_00A32608, (P_009E5084 *)(local_Ch * 56 + (int)D_007E21DC), (P_00BADF18 *)(int)local_8g);
-                D_00A2E2B8[local_10c].f04 = local_8g[0] + D_00A3261A;
-                D_00A2E2B8[local_10c].f06 = local_8g[1] + D_00A3261E;
-                D_00A2E2B8[local_10c].f08 = local_4i + D_00A32622;
-                func_006617FF((S_005D2B8F_C *)D_00A32608, (P_009E5084 *)(local_Ch * 56 + (int)D_007E21E4), (P_00BADF18 *)(int)local_8g);
-                D_00A2E2B8[local_10c].f34 = local_8g[0] + D_00A3261A;
-                D_00A2E2B8[local_10c].f36 = local_8g[1] + D_00A3261E;
-                D_00A2E2B8[local_10c].f38 = local_4i + D_00A32622;
-                func_00663370((P_00A21A58 *)(local_Ch * 56 + (int)D_007E21F4), (P_00A21A58 *)(int)local_24d);
-                func_00661763((S_005D2B8F_C *)D_00A32608, (P_00A21A58 *)(int)local_24d, (S_00661763_10 *)(local_10c * 152 + (int)D_00A2E2CC));
-                D_00A2E2B8[local_10c].f4C = D_007E21D8[local_Ch].f2C;
-                D_00A2E2B8[local_10c].f58 = D_007E21D8[local_Ch].f30;
-                D_00A2E2B8[local_10c].f64 = 0x4b0;
-                func_00661763((S_005D2B8F_C *)D_00A32608, (P_00A21A58 *)D_007E2398, (S_00661763_10 *)(local_10c * 152 + (int)D_00A2E320));
-                *(Block8 *)((char *)D_00A319E0 + local_10c * 64) = *(Block8 *)((char *)D_00A2E2B8 + local_10c * 152 + 4);
-                func_004601C8((int *)(local_10c * 44 + (int)&D_00A31880[0].f00), (P_009E5084 *)(local_10c * 64 + (int)D_00A319E0));
-                local_10c++;
+                satanSlamGhostPaths[path].startFrame = -1;
+                started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateSatanSlamGhost)];
+                started->stepX = 0x1b85;
+                started->stepY = path;
+                started->valueC = 0;
+                started->stepC = curGhost;
+                satanSlamGhosts[curGhost].flags |= 0x4000000;
+                PsxApplyMatrixSV((PsxMatrix *)satanSlamGroundMatrix, (EffectScratchVector *)(path * 56 + (int)satanSlamGhostStarts), (PointWork *)thePoint);
+                satanSlamGhosts[curGhost].x = thePoint[0] + satanSlamGroundX;
+                satanSlamGhosts[curGhost].y = thePoint[1] + satanSlamGroundY;
+                satanSlamGhosts[curGhost].z = pointZ + satanSlamGroundZ;
+                PsxApplyMatrixSV((PsxMatrix *)satanSlamGroundMatrix, (EffectScratchVector *)(path * 56 + (int)satanSlamGhostFirstGoals), (PointWork *)thePoint);
+                satanSlamGhosts[curGhost].goalX = thePoint[0] + satanSlamGroundX;
+                satanSlamGhosts[curGhost].goalY = thePoint[1] + satanSlamGroundY;
+                satanSlamGhosts[curGhost].goalZ = pointZ + satanSlamGroundZ;
+                PsxVectorNormal((EffectScratchWork *)(path * 56 + (int)satanSlamGhostDirections), (EffectScratchWork *)direction);
+                PsxApplyMatrixLV((PsxMatrix *)satanSlamGroundMatrix, (EffectScratchWork *)direction, (EffectScratchWork *)(curGhost * 152 + (int)satanSlamGhostFlight));
+                satanSlamGhosts[curGhost].turnLimit = satanSlamGhostPaths[path].firstTurnLimit;
+                satanSlamGhosts[curGhost].speed = satanSlamGhostPaths[path].speed;
+                satanSlamGhosts[curGhost].goalReach = 0x4b0;
+                PsxApplyMatrixLV((PsxMatrix *)satanSlamGroundMatrix, (EffectScratchWork *)satanSlamGhostForward, (EffectScratchWork *)(curGhost * 152 + (int)satanSlamGhostModelAxis));
+                *(Block8 *)((char *)satanSlamTrailPlaces + curGhost * 64) = *(Block8 *)((char *)satanSlamGhosts + curGhost * 152 + 4);
+                AddSatanSlamTrailPlace((int *)(curGhost * 44 + (int)&satanSlamTrails[0].nextPlace), (EffectScratchVector *)(curGhost * 64 + (int)satanSlamTrailPlaces));
+                curGhost++;
             }
-            D_00A2E2B4 = local_10c;
+            satanSlamGhostCount = curGhost;
         }
-        if (local_2Ck->f02 >= 12) {
-            local_2Ck->f00 = 0xffff;
+        if (task->frame >= 12) {
+            task->state = 0xffff;
         }
-        local_2Ck->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004601C8 ff7 func_004601C8 */
-void func_004601C8(int *arg0, P_009E5084 *arg1)
+/* WHAT IT DOES: Adds a place to the ring of the last places of a ghost of Satan Slam.
+ * HOW: The ring has eight entries. When it is full, the oldest one is dropped, so that seven
+ *      are kept.
+ * Entry: the ring and the place.
+ * Exit: nothing; the ring is changed. */
+/* @implements 0x004601C8 ff7 AddSatanSlamTrailPlace */
+void AddSatanSlamTrailPlace(int *trail, EffectScratchVector *place)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int theCount;
+    int oldest;
+    int slot;
 
-    local_4i = *arg0;
-    local_8 = arg0[1];
-    local_Cb = arg0[2];
-    arg0[local_4i + 3] = (int)arg1;
-    local_4i++;
-    local_Cb++;
-    if (local_Cb >= 8) {
-        local_Cb = 8;
+    slot = *trail;
+    oldest = trail[1];
+    theCount = trail[2];
+    trail[slot + 3] = (int)place;
+    slot++;
+    theCount++;
+    if (theCount >= 8) {
+        theCount = 8;
     }
-    if (local_4i >= 8) {
-        local_4i = 0;
+    if (slot >= 8) {
+        slot = 0;
     }
-    if (local_4i == local_8) {
-        local_8++;
-        local_Cb--;
-        if (local_Cb < 0) {
-            local_Cb = 0;
+    if (slot == oldest) {
+        oldest++;
+        theCount--;
+        if (theCount < 0) {
+            theCount = 0;
         }
-        if (local_8 >= 8) {
-            local_8 = 0;
+        if (oldest >= 8) {
+            oldest = 0;
         }
     }
-    *arg0 = local_4i;
-    arg0[1] = local_8;
-    arg0[2] = local_Cb;
+    *trail = slot;
+    trail[1] = oldest;
+    trail[2] = theCount;
 }
 
-/* @draft 0x00460273 ff7 func_00460273 */
-void func_00460273(void)
+/* WHAT IT DOES: Task of a ghost of Satan Slam: it flies to its first goal, then away past the
+ *      second, with smoke behind it.
+ * HOW: When the first goal is reached, the next one is put 1200 ahead in the flat direction of
+ *      the second goal and gets 5 higher each frame, and the ghost may turn by another amount.
+ *      The model is drawn at the place with the turn of the flight, and one picture of smoke
+ *      for each place of the trail. From frame 43 it fades; the task ends at 55.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00460273 ff7 UpdateSatanSlamGhost */
+void UpdateSatanSlamGhost(void)
 {
-    int local_80i[4];
-    int local_70j[2];
-    int local_68g[2];
-    S_00460273_m60 *local_60g;
-    int *local_5Ck;
-    int local_58e;
-    int local_54f;
-    int local_50f;
-    int unused_4Cb;
-    int local_48d;
-    int local_44d;
-    int local_40b;
-    S_004606D0_8 *local_3Cf;
-    s16 local_38[2];
-    s16 local_34p;
-    int unused_30k[6];
-    S_005D1B14_8 *local_18n;
-    int local_14o;
-    int local_10o;
-    int local_Ck;
-    int unused_8l;
-    u8 local_4i;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    MovingEffectTask *task;
+    int *trailHere;
+    int theHeadingX;
+    int headingY;
+    int aheadZ;
+    int notUsed;
+    int indexHeld;
+    int puffSizeValue;
+    int fadeFramesLocal;
+    SatanSlamGhost *ghost;
+    s16 goalPoint[2];
+    s16 goalDepth;
+    int unused[6];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+    u8 oneLight;
 
-    D_007E2420 = func_00688985(0, D_00A326BC);
-    D_007E2424 = func_00688945(0, D_00A326BC);
-    local_60g = (S_00460273_m60 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_3Cf = (S_004606D0_8 *)(local_60g->f16 * 152 + (int)&D_00A2E2B8[0].f00);
-    local_5Ck = (int *)(local_60g->f16 * 44 + (int)&D_00A31880[0].f00);
-    if (!D_00DB2454) {
-        func_004606D0(local_3Cf);
-        *(Block8 *)((char *)D_00A319E0 + local_60g->f16 * 64 + *local_5Ck * 8) = *(Block8 *)((char *)local_3Cf + 4);
-        func_004601C8(local_5Ck, (P_009E5084 *)((int)D_00A319E0 + local_60g->f16 * 64 + *local_5Ck * 8));
+    satanSlamSmokeSprite = GetSecondOfSet(0, satanSlamDrawings);
+    satanSlamSmokeTexture = GetSpriteOfSet(0, satanSlamDrawings);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    ghost = &satanSlamGhosts[task->stepC];
+    trailHere = (int *)(task->stepC * 44 + (int)&satanSlamTrails[0].nextPlace);
+    if (!battlePaused) {
+        MoveSatanSlamGhost(ghost);
+        *(Block8 *)((char *)satanSlamTrailPlaces + task->stepC * 64 + *trailHere * 8) = *(Block8 *)((char *)ghost + 4);
+        AddSatanSlamTrailPlace(trailHere, (EffectScratchVector *)((int)satanSlamTrailPlaces + task->stepC * 64 + *trailHere * 8));
     }
-    switch (local_60g->f14) {
+    switch (task->valueC) {
     case 0:
-        if (local_3Cf->f00 < 0) {
-            func_006617FF((S_005D2B8F_C *)D_00A32608, (P_009E5084 *)(local_60g->f0E * 56 + (int)D_007E21EC), (P_00BADF18 *)(int)local_38);
-            local_38[0] += D_00A3261A;
-            local_38[1] += D_00A3261E;
-            local_34p += D_00A32622;
-            local_58e = local_38[0] - local_3Cf->f04;
-            local_54f = 0;
-            local_50f = local_34p - local_3Cf->f08;
-            func_00663370((P_00A21A58 *)(int)&local_58e, (P_00A21A58 *)(int)&local_58e);
-            local_48d = 0x4b0;
-            local_3Cf->f34 = local_3Cf->f04 + (local_48d * local_58e >> 12);
-            local_3Cf->f36 = local_3Cf->f06;
-            local_3Cf->f38 = local_3Cf->f08 + (local_48d * local_50f >> 12);
-            local_3Cf->f4C = D_007E21D8[local_60g->f0E].f34;
-            local_3Cf->f00 |= 0x40000000;
-            local_60g->f14 = 1;
+        if (ghost->flags < 0) {
+            PsxApplyMatrixSV((PsxMatrix *)satanSlamGroundMatrix, (EffectScratchVector *)(task->stepY * 56 + (int)satanSlamGhostSecondGoals), (PointWork *)goalPoint);
+            goalPoint[0] += satanSlamGroundX;
+            goalPoint[1] += satanSlamGroundY;
+            goalDepth += satanSlamGroundZ;
+            theHeadingX = goalPoint[0] - ghost->x;
+            headingY = 0;
+            aheadZ = goalDepth - ghost->z;
+            PsxVectorNormal((EffectScratchWork *)&theHeadingX, (EffectScratchWork *)&theHeadingX);
+            indexHeld = 0x4b0;
+            ghost->goalX = ghost->x + (indexHeld * theHeadingX >> 12);
+            ghost->goalY = ghost->y;
+            ghost->goalZ = ghost->z + (indexHeld * aheadZ >> 12);
+            ghost->turnLimit = satanSlamGhostPaths[task->stepY].secondTurnLimit;
+            ghost->flags |= 0x40000000;
+            task->valueC = 1;
         }
         break;
     case 1:
-        local_3Cf->f36 -= 5;
+        ghost->goalY -= 5;
     }
-    *(Block30 *)local_80i = *(Block30 *)D_00A32608;
-    func_00661BF4((S_005D2B8F_C *)((int)local_3Cf + 120), (S_00660E0B_8 *)(int)local_80i);
-    *(int *)((char *)local_70j + 2) = local_3Cf->f04;
-    *(int *)((char *)local_70j + 6) = local_3Cf->f06;
-    *(int *)((char *)local_68g + 2) = local_3Cf->f08;
-    local_Ck = local_60g->f0C;
-    local_10o = local_Ck;
-    local_14o = local_10o;
-    func_00662E50((S_005D2B8F_C *)(int)local_80i, (P_00A97BB4 *)(int)&local_14o);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_80i, (S_00660E0B_8 *)(int)local_80i);
-    func_00663133((S_00663133_8 *)(int)local_80i);
-    func_006631C7((S_00660E0B_8 *)(int)local_80i);
-    local_18n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_18n->f00 = func_00688905(2, D_00A326BC);
-    local_18n->f04 = 136;
-    local_18n->f08 = 0;
-    local_18n->f0C = 0;
-    local_18n->f0E = 0;
-    if (local_60g->f02 >= 43) {
-        local_40b = local_60g->f02 - 43;
-        local_18n->f0A = local_40b * 341;
-        local_4i = 64 - local_40b * 5;
+    *(Block30 *)turnMatrix = *(Block30 *)satanSlamGroundMatrix;
+    PsxMulMatrix2((PsxMatrix *)((int)ghost + 120), (PsxMatrixNode *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = ghost->x;
+    *(int *)((char *)shiftXY + 6) = ghost->y;
+    *(int *)((char *)shiftDepth + 2) = ghost->z;
+    scaleZ = task->stepX;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(2, satanSlamDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (task->frame >= 43) {
+        fadeFramesLocal = task->frame - 43;
+        request->fade = fadeFramesLocal * 341;
+        oneLight = 64 - fadeFramesLocal * 5;
     } else {
-        local_18n->f0A = 0;
-        local_4i = 64;
+        request->fade = 0;
+        oneLight = 64;
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_18n, D_00BD27D8 + 112, 12, D_00C10118);
-    D_007E242A = local_4i;
-    D_007E2429 = D_007E242A;
-    D_007E2428 = D_007E2429;
-    local_44d = 0x1f40;
-    local_40b = local_5Ck[1];
-    for (local_48d = 0; local_48d < local_5Ck[2]; local_40b++, local_48d++) {
-        if (local_40b >= 8) {
-            local_40b = 0;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    satanSlamSmokeBlue = oneLight;
+    satanSlamSmokeGreen = satanSlamSmokeBlue;
+    satanSlamSmokeRed = satanSlamSmokeGreen;
+    puffSizeValue = 0x1f40;
+    fadeFramesLocal = trailHere[1];
+    for (indexHeld = 0; indexHeld < trailHere[2]; fadeFramesLocal++, indexHeld++) {
+        if (fadeFramesLocal >= 8) {
+            fadeFramesLocal = 0;
         }
-        D_007E242C = local_48d * 2;
-        func_005D2AB4((P_009E5084 *)local_5Ck[local_40b + 3], local_44d, -(local_44d >> 4));
-        D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_007E2420, D_00BD27D8 + 112, 12, D_00C10118);
+        satanSlamSmokeFrame = indexHeld * 2;
+        PlaceScaledBillboard((EffectScratchVector *)trailHere[fadeFramesLocal + 3], puffSizeValue, -(puffSizeValue >> 4));
+        effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&satanSlamSmokeSprite, battleOrderingTable + 112, 12, effectPacketPointer);
     }
-    if (local_60g->f02 >= 55) {
-        local_60g->f00 = 0xffff;
+    if (task->frame >= 55) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_60g->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004606D0 ff7 func_004606D0 */
-void func_004606D0(S_004606D0_8 *arg0)
+/* WHAT IT DOES: Moves a ghost of Satan Slam by one frame: it turns towards its goal and flies
+ *      on.
+ * HOW: Works out the direction and the distance to the goal and notes when it is near enough.
+ *      The direction of flight turns towards the goal, by no more than the limit when flag
+ *      0x4000000 is set. The speed is always the whole step; the limit by the distance is
+ *      worked out but overwritten. The turn of the model is made in one step, or as a flat turn
+ *      and a tilt, so that it does not roll.
+ * Entry: the ghost.
+ * Exit: nothing; its place, direction and matrix are changed. */
+/* @implements 0x004606D0 ff7 MoveSatanSlamGhost */
+void MoveSatanSlamGhost(SatanSlamGhost *ghost)
 {
-    int local_6C[8];
-    int local_4Ck;
-    int local_48e;
-    int local_44c;
-    int unused_40n;
-    int local_3Cf;
-    int local_38p;
-    int local_34n;
-    int local_30l[8];
-    int local_10m[4];
+    int turnMatrix[8];
+    int axisX;
+    int curAxisY;
+    int flatZ;
+    int notUsed;
+    int oneDistance;
+    int angle;
+    int turnAngle;
+    int tiltMatrix[8];
+    int secondAxisHeld[4];
 
-    arg0->f3C = arg0->f34 - arg0->f04;
-    arg0->f40 = arg0->f36 - arg0->f06;
-    arg0->f44 = arg0->f38 - arg0->f08;
-    local_3Cf = func_00663370((P_00A21A58 *)((int)arg0 + 60), (P_00A21A58 *)((int)arg0 + 60));
-    local_3Cf = func_006631F6(local_3Cf);
-    if (local_3Cf <= arg0->f64) {
-        if (!(arg0->f00 & 0x40000000)) {
-            arg0->f00 |= ~0x7fffffff;
+    ghost->towardsX = ghost->goalX - ghost->x;
+    ghost->towardsY = ghost->goalY - ghost->y;
+    ghost->towardsZ = ghost->goalZ - ghost->z;
+    oneDistance = PsxVectorNormal((EffectScratchWork *)((int)ghost + 60), (EffectScratchWork *)((int)ghost + 60));
+    oneDistance = PsxSquareRoot0(oneDistance);
+    if (oneDistance <= ghost->goalReach) {
+        if (!(ghost->flags & 0x40000000)) {
+            ghost->flags |= ~0x7fffffff;
         }
     } else {
-        arg0->f00 &= 0x3fffffff;
+        ghost->flags &= 0x3fffffff;
     }
-    arg0->f60 = local_3Cf;
-    if (arg0->f00 & 0x8000000 && local_3Cf > arg0->f58) {
-        local_3Cf = arg0->f58;
+    ghost->goalDistance = oneDistance;
+    if (ghost->flags & 0x8000000 && oneDistance > ghost->speed) {
+        oneDistance = ghost->speed;
     }
-    local_3Cf = arg0->f58;
-    arg0->f5C = local_3Cf;
-    local_34n = func_005D31B0((P_00A97BB4 *)((int)arg0 + 20), (P_00A97BB4 *)((int)arg0 + 60), (P_00A21A58 *)(int)&local_4Ck);
-    arg0->f54 = local_34n;
-    if (arg0->f00 & 0x4000000 && arg0->f4C < local_34n) {
-        local_34n = arg0->f4C;
+    oneDistance = ghost->speed;
+    ghost->distanceMoved = oneDistance;
+    turnAngle = AngleBetweenVectors((ScaleWork *)((int)ghost + 20), (ScaleWork *)((int)ghost + 60), (EffectScratchWork *)&axisX);
+    ghost->turnNeeded = turnAngle;
+    if (ghost->flags & 0x4000000 && ghost->turnLimit < turnAngle) {
+        turnAngle = ghost->turnLimit;
     }
-    arg0->f50 = local_34n;
-    func_005D3261(local_34n, (S_005D3261_C *)(int)local_6C, (S_005D3261_10 *)(int)&local_4Ck);
-    func_00661763((S_005D2B8F_C *)(int)local_6C, (P_00A21A58 *)((int)arg0 + 20), (S_00661763_10 *)((int)arg0 + 20));
-    *(Block8 *)((char *)arg0 + 12) = *(Block8 *)((char *)arg0 + 4);
-    arg0->f04 += local_3Cf * arg0->f14 >> 12;
-    arg0->f06 += local_3Cf * arg0->f18 >> 12;
-    arg0->f08 += local_3Cf * arg0->f1C >> 12;
-    if (arg0->f00 & 0x10000000) {
-        local_38p = func_005D31B0((P_00A97BB4 *)((int)arg0 + 104), (P_00A97BB4 *)((int)arg0 + 20), (P_00A21A58 *)(int)&local_4Ck);
-        func_005D3261(local_38p, (S_005D3261_C *)((int)arg0 + 120), (S_005D3261_10 *)(int)&local_4Ck);
+    ghost->turnTaken = turnAngle;
+    BuildAxisAngleMatrix(turnAngle, (PsxMatrix *)turnMatrix, (EffectScratchWork *)&axisX);
+    PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)((int)ghost + 20), (EffectScratchWork *)((int)ghost + 20));
+    *(Block8 *)((char *)ghost + 12) = *(Block8 *)((char *)ghost + 4);
+    ghost->x += oneDistance * ghost->directionX >> 12;
+    ghost->y += oneDistance * ghost->directionY >> 12;
+    ghost->z += oneDistance * ghost->directionZ >> 12;
+    if (ghost->flags & 0x10000000) {
+        angle = AngleBetweenVectors((ScaleWork *)((int)ghost + 104), (ScaleWork *)((int)ghost + 20), (EffectScratchWork *)&axisX);
+        BuildAxisAngleMatrix(angle, (PsxMatrix *)((int)ghost + 120), (EffectScratchWork *)&axisX);
     } else {
-        local_4Ck = arg0->f14;
-        local_48e = 0;
-        local_44c = arg0->f1C;
-        func_00663370((P_00A21A58 *)(int)&local_4Ck, (P_00A21A58 *)(int)&local_4Ck);
-        local_38p = func_005D31B0((P_00A97BB4 *)((int)arg0 + 104), (P_00A97BB4 *)(int)&local_4Ck, (P_00A21A58 *)(int)local_10m);
-        func_005D3261(local_38p, (S_005D3261_C *)(int)local_6C, (S_005D3261_10 *)(int)local_10m);
-        local_38p = func_005D31B0((P_00A97BB4 *)(int)&local_4Ck, (P_00A97BB4 *)((int)arg0 + 20), (P_00A21A58 *)(int)local_10m);
-        func_005D3261(local_38p, (S_005D3261_C *)(int)local_30l, (S_005D3261_10 *)(int)local_10m);
-        func_00661AF5((S_005D2B8F_C *)(int)local_30l, (S_005D2B8F_C *)(int)local_6C, (S_00663133_8 *)((int)arg0 + 120));
+        axisX = ghost->directionX;
+        curAxisY = 0;
+        flatZ = ghost->directionZ;
+        PsxVectorNormal((EffectScratchWork *)&axisX, (EffectScratchWork *)&axisX);
+        angle = AngleBetweenVectors((ScaleWork *)((int)ghost + 104), (ScaleWork *)&axisX, (EffectScratchWork *)secondAxisHeld);
+        BuildAxisAngleMatrix(angle, (PsxMatrix *)turnMatrix, (EffectScratchWork *)secondAxisHeld);
+        angle = AngleBetweenVectors((ScaleWork *)&axisX, (ScaleWork *)((int)ghost + 20), (EffectScratchWork *)secondAxisHeld);
+        BuildAxisAngleMatrix(angle, (PsxMatrix *)tiltMatrix, (EffectScratchWork *)secondAxisHeld);
+        PsxMulMatrix0((PsxMatrix *)tiltMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)((int)ghost + 120));
     }
 }
 
-/* @draft 0x0046098D ff7 func_0046098D */
-void func_0046098D(void)
+/* WHAT IT DOES: Task of the two flashes side by side on the raised ground of Satan Slam.
+ * HOW: The two points lie 870 to the left and the right, 1370 high and 970 in front of the
+ *      middle of the ground. They are taken into the camera's space and moved nearer to the
+ *      camera by an eighth of the size. The model grows for 4 frames and then halves its size
+ *      each frame; the task ends at 12.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0046098D ff7 UpdateSatanSlamFlashes */
+void UpdateSatanSlamFlashes(void)
 {
-    int local_74i[4];
-    int local_64j[2];
-    int local_5Cm[2];
-    int local_54g;
-    S_0046098D_m50 *local_50h;
-    int local_4Ck;
-    int local_48e;
-    int local_44f;
-    int local_40g;
-    int local_3Cg;
-    int local_38d;
-    int local_34e;
-    int unused_30n;
-    s16 local_2Cf[2];
-    s16 local_28c;
-    int local_24p;
-    int local_20a;
-    int local_1Cd;
-    int local_18n;
-    S_005D1B14_8 *local_14o;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    int nearerUsed;
+    EffectTask *flashesUsed;
+    int myLeftX;
+    int curLeftY;
+    int thisLeftZ;
+    int leftPadValue;
+    int thisSightX;
+    int sightYHeld;
+    int sightZ;
+    int notUsed;
+    s16 thisTurn[2];
+    s16 leanZ;
+    int rightX;
+    int secondY;
+    int oneRightZ;
+    int secondPadVar;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_50h = (S_0046098D_m50 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_2Cf[0] = 0;
-    local_2Cf[1] = 0;
-    local_28c = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_2Cf, (S_00663133_8 *)(int)local_74i);
-    local_4Ck = -870;
-    local_48e = -0x55a;
-    local_44f = -970;
-    local_24p = 870;
-    local_20a = -0x55a;
-    local_1Cd = -970;
-    local_8i = local_50h->f0C;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_74i, (P_00A97BB4 *)(int)&local_10o);
-    func_00661763((S_005D2B8F_C *)D_00A32608, (P_00A21A58 *)(int)&local_4Ck, (S_00661763_10 *)(int)&local_4Ck);
-    func_00661763((S_005D2B8F_C *)D_00A32608, (P_00A21A58 *)(int)&local_24p, (S_00661763_10 *)(int)&local_24p);
-    local_4Ck += D_00A3261A;
-    local_48e += D_00A3261E;
-    local_44f += D_00A32622;
-    local_24p += D_00A3261A;
-    local_20a += D_00A3261E;
-    local_1Cd += D_00A32622;
-    func_00661763((S_005D2B8F_C *)D_00BEE1E0, (P_00A21A58 *)(int)&local_4Ck, (S_00661763_10 *)(int)&local_4Ck);
-    func_00661763((S_005D2B8F_C *)D_00BEE1E0, (P_00A21A58 *)(int)&local_24p, (S_00661763_10 *)(int)&local_24p);
-    local_4Ck += D_00BEE1F2;
-    local_48e += D_00BEE1F6;
-    local_44f += D_00BEE1FA;
-    local_24p += D_00BEE1F2;
-    local_20a += D_00BEE1F6;
-    local_1Cd += D_00BEE1FA;
-    local_54g = -(local_50h->f0C >> 3);
-    func_00663370((P_00A21A58 *)(int)&local_4Ck, (P_00A21A58 *)(int)&local_3Cg);
-    local_4Ck += local_54g * local_3Cg >> 12;
-    local_48e += local_54g * local_38d >> 12;
-    local_44f += local_54g * local_34e >> 12;
-    func_00663370((P_00A21A58 *)(int)&local_24p, (P_00A21A58 *)(int)&local_3Cg);
-    local_24p += local_54g * local_3Cg >> 12;
-    local_20a += local_54g * local_38d >> 12;
-    local_1Cd += local_54g * local_34e >> 12;
-    func_00663133((S_00663133_8 *)(int)local_74i);
-    local_14o = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14o->f00 = func_00688905(1, D_00A326BC);
-    local_14o->f04 = 136;
-    local_14o->f08 = 0;
-    local_14o->f0A = 0;
-    local_14o->f0C = 0;
-    local_14o->f0E = 0;
-    func_00662E1F(0, 0, 0);
-    *(int *)((char *)local_64j + 2) = local_4Ck;
-    *(int *)((char *)local_64j + 6) = local_48e;
-    *(int *)((char *)local_5Cm + 2) = local_44f;
-    *(int *)((char *)local_5Cm + 6) = local_40g;
-    func_006631C7((S_00660E0B_8 *)(int)local_74i);
-    D_00C10118 = func_005D1B14(local_14o, D_00BD27D8 + 112, 12, D_00C10118);
-    *(int *)((char *)local_64j + 2) = local_24p;
-    *(int *)((char *)local_64j + 6) = local_20a;
-    *(int *)((char *)local_5Cm + 2) = local_1Cd;
-    *(int *)((char *)local_5Cm + 6) = local_18n;
-    func_006631C7((S_00660E0B_8 *)(int)local_74i);
-    D_00C10118 = func_005D1B14(local_14o, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_50h->f02 >= 12) {
-        local_50h->f00 = 0xffff;
+    flashesUsed = &effectTasks[currentEffectTask];
+    thisTurn[0] = 0;
+    thisTurn[1] = 0;
+    leanZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)turnMatrix);
+    myLeftX = -870;
+    curLeftY = -0x55a;
+    thisLeftZ = -970;
+    rightX = 870;
+    secondY = -0x55a;
+    oneRightZ = -970;
+    scaleZ = flashesUsed->stepX;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxApplyMatrixLV((PsxMatrix *)satanSlamGroundMatrix, (EffectScratchWork *)&myLeftX, (EffectScratchWork *)&myLeftX);
+    PsxApplyMatrixLV((PsxMatrix *)satanSlamGroundMatrix, (EffectScratchWork *)&rightX, (EffectScratchWork *)&rightX);
+    myLeftX += satanSlamGroundX;
+    curLeftY += satanSlamGroundY;
+    thisLeftZ += satanSlamGroundZ;
+    rightX += satanSlamGroundX;
+    secondY += satanSlamGroundY;
+    oneRightZ += satanSlamGroundZ;
+    PsxApplyMatrixLV((PsxMatrix *)battleCameraMatrix, (EffectScratchWork *)&myLeftX, (EffectScratchWork *)&myLeftX);
+    PsxApplyMatrixLV((PsxMatrix *)battleCameraMatrix, (EffectScratchWork *)&rightX, (EffectScratchWork *)&rightX);
+    myLeftX += battleCameraTransX;
+    curLeftY += battleCameraTransY;
+    thisLeftZ += battleCameraTransZ;
+    rightX += battleCameraTransX;
+    secondY += battleCameraTransY;
+    oneRightZ += battleCameraTransZ;
+    nearerUsed = -(flashesUsed->stepX >> 3);
+    PsxVectorNormal((EffectScratchWork *)&myLeftX, (EffectScratchWork *)&thisSightX);
+    myLeftX += nearerUsed * thisSightX >> 12;
+    curLeftY += nearerUsed * sightYHeld >> 12;
+    thisLeftZ += nearerUsed * sightZ >> 12;
+    PsxVectorNormal((EffectScratchWork *)&rightX, (EffectScratchWork *)&thisSightX);
+    rightX += nearerUsed * thisSightX >> 12;
+    secondY += nearerUsed * sightYHeld >> 12;
+    oneRightZ += nearerUsed * sightZ >> 12;
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(1, satanSlamDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    PsxSetFarColour(0, 0, 0);
+    *(int *)((char *)shiftXY + 2) = myLeftX;
+    *(int *)((char *)shiftXY + 6) = curLeftY;
+    *(int *)((char *)shiftDepth + 2) = thisLeftZ;
+    *(int *)((char *)shiftDepth + 6) = leftPadValue;
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    *(int *)((char *)shiftXY + 2) = rightX;
+    *(int *)((char *)shiftXY + 6) = secondY;
+    *(int *)((char *)shiftDepth + 2) = oneRightZ;
+    *(int *)((char *)shiftDepth + 6) = secondPadVar;
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (flashesUsed->frame >= 12) {
+        flashesUsed->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_50h->f02 < 4) {
-            local_50h->f0C += local_50h->f0E;
+        if (flashesUsed->frame < 4) {
+            flashesUsed->stepX += flashesUsed->stepY;
         } else {
-            local_50h->f0C >>= 1;
+            flashesUsed->stepX >>= 1;
         }
-        local_50h->f02++;
+        flashesUsed->frame++;
     }
 }
 
-/* @draft 0x00460CFA ff7 func_00460CFA */
-void func_00460CFA(int arg0)
+/* WHAT IT DOES: Puts the points of the ground of Satan Slam back to the first shape.
+ * HOW: Copies 309 points of 8 bytes.
+ * Entry: the untouched points.
+ * Exit: nothing. */
+/* @implements 0x00460CFA ff7 ResetSatanSlamPoints */
+void ResetSatanSlamPoints(int source)
 {
-    int local_8a;
-    int local_4i;
+    int groundPoints;
+    int index;
 
-    local_8a = (int)D_007D96C4;
-    for (local_4i = 0; local_4i < 309; local_4i++) {
-        ((Block8 *)local_8a)[local_4i] = ((Block8 *)arg0)[local_4i];
+    groundPoints = (int)satanSlamGroundPoints;
+    for (index = 0; index < 309; index++) {
+        ((Block8 *)groundPoints)[index] = ((Block8 *)source)[index];
     }
 }
 
-/* @draft 0x00460D44 ff7 func_00460D44 */
-void func_00460D44(S_00460F36_8 *arg0, int arg1)
+/* WHAT IT DOES: Puts every actor that stands on the ground of Satan Slam on top of it.
+ * HOW: An actor inside the rectangle of the ground is looked up in the grid. When a face is
+ *      found, the height of the actor over it, times the height the ground has grown to, is
+ *      taken off its old height. A lifted actor has no shadow; when it is down again it gets it
+ *      back if it had one.
+ * Entry: the drawing record and the height the ground has grown to, 0x1000 being the height in
+ *        the model.
+ * Exit: nothing; the heights and the shadow flags of the actors are changed. */
+/* @implements 0x00460D44 ff7 LiftActorsOnSatanSlamGround */
+void LiftActorsOnSatanSlamGround(SatanSlamDrawWork *work, int heightShare)
 {
-    int local_20k;
-    int unused_1Cf;
-    int local_18g;
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    S_00460F36_C *local_8g;
-    int local_4i;
+    int nearEdge;
+    int curUnused;
+    int lowestX;
+    int theLift;
+    int thisSlot;
+    int farEdge;
+    PsxShortVector *actorPlace;
+    int ownRightEdge;
 
-    arg0->f00 = (int *)D_007D96C0;
-    arg0->f10 = D_00A32594;
-    if (D_00A32594) {
-        local_18g = D_00A3261A - 0x888;
-        local_4i = D_00A3261A + 0x888;
-        local_20k = D_00A32622 - 0xd58;
-        local_Ch = D_00A32622 + 0xe70;
+    work->model = (DrawingList *)satanSlamGroundModel;
+    work->drawOptions = satanSlamGroundReversed;
+    if (satanSlamGroundReversed) {
+        lowestX = satanSlamGroundX - 0x888;
+        ownRightEdge = satanSlamGroundX + 0x888;
+        nearEdge = satanSlamGroundZ - 0xd58;
+        farEdge = satanSlamGroundZ + 0xe70;
     } else {
-        local_18g = D_00A3261A - 0x888;
-        local_4i = D_00A3261A + 0x888;
-        local_20k = D_00A32622 - 0xe70;
-        local_Ch = D_00A32622 + 0xd58;
+        lowestX = satanSlamGroundX - 0x888;
+        ownRightEdge = satanSlamGroundX + 0x888;
+        nearEdge = satanSlamGroundZ - 0xe70;
+        farEdge = satanSlamGroundZ + 0xd58;
     }
-    for (local_10c = 0; local_10c < 10; local_10c++) {
-        local_8g = (S_00460F36_C *)(local_10c * 0x1aec + (int)&D_00BD2828[0].f166);
-        if (local_8g->f00 >= local_18g && (local_8g->f00 <= local_4i && (local_8g->f04 >= local_20k && local_8g->f04 <= local_Ch))) {
-            func_00460F36(arg0, local_8g);
-            if (arg0->fD4) {
-                arg0->f96 = D_00A3265A[local_10c].f00;
-                local_14e = func_005D34BC((S_005D34BC_8 *)((int)arg0 + 148), (S_005D34BC_C *)((int)arg0 + 156), (S_005D34BC_10 *)((int)arg0 + 164));
-                local_14e = local_14e * arg1 >> 12;
-                D_00BD2828[local_10c].f168 = D_00A3265A[local_10c].f00 - local_14e;
-                if (local_14e) {
-                    D_00BD2828[local_10c].f25 |= 0x10;
-                } else if (!(D_00A326B0[local_10c] & 0x10)) {
-                    D_00BD2828[local_10c].f25 &= 0xef;
+    for (thisSlot = 0; thisSlot < 10; thisSlot++) {
+        actorPlace = (PsxShortVector *)(thisSlot * 0x1aec + (int)&battleActorStates[0].x);
+        if (actorPlace->x >= lowestX && (actorPlace->x <= ownRightEdge && (actorPlace->z >= nearEdge && actorPlace->z <= farEdge))) {
+            FindSatanSlamGroundUnder(work, actorPlace);
+            if (work->facesFound) {
+                work->actorY = satanSlamActorYs[thisSlot].y;
+                theLift = DistanceDownToPlane((PsxShortVector *)((int)work + 148), (PsxShortVector *)((int)work + 156), (PlaneNormal *)((int)work + 164));
+                theLift = theLift * heightShare >> 12;
+                battleActorStates[thisSlot].y = satanSlamActorYs[thisSlot].y - theLift;
+                if (theLift) {
+                    battleActorStates[thisSlot].displayFlags |= 0x10;
+                } else if (!(satanSlamActorFlags[thisSlot] & 0x10)) {
+                    battleActorStates[thisSlot].displayFlags &= 0xef;
                 }
             }
         }
     }
 }
 
-/* @draft 0x00460F36 ff7 func_00460F36 */
-void func_00460F36(S_00460F36_8 *arg0, S_00460F36_C *arg1)
+/* WHAT IT DOES: Finds the highest face of the ground of Satan Slam under an actor.
+ * HOW: Takes the place of the actor from the middle of the ground, turned round when the ground
+ *      is, and looks through the squares of the grid round it, one further on each side. A face
+ *      counts when the actor is inside one of its triangles as seen from above, when its middle
+ *      is higher than that of the last one found, and when it looks up. Its first corner and
+ *      its direction are kept.
+ * Entry: the drawing record and the place of the actor.
+ * Exit: nothing; the record holds the number of faces found, a point of the best one and its
+ *        direction. */
+/* @implements 0x00460F36 ff7 FindSatanSlamGroundUnder */
+void FindSatanSlamGroundUnder(SatanSlamDrawWork *work, PsxShortVector *place)
 {
-    int local_38j;
-    int local_34h;
-    int local_30i;
-    int local_2Ci;
-    int local_28g;
-    int local_24d;
-    int local_20e;
-    int local_1Cf;
-    S_00460F36_m18 *local_18p;
-    int local_14a;
-    int local_10n;
-    S_00460F36_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    int points;
+    int cornerHeights;
+    int theInside;
+    int column;
+    int row;
+    int thePlaceZ;
+    int bestHeight;
+    int placeXNow;
+    PsxShortVector *faceCorners;
+    int rowEndWord;
+    int first_row_here;
+    SatanSlamGridNode *nodeHeld;
+    int curLastColumn;
+    int columnStart;
 
-    local_38j = (int)arg0->f00 + 4;
-    local_1Cf = arg1->f00 - D_00A3261A;
-    local_20e = 1;
-    local_24d = arg1->f04 - D_00A32622;
-    if (arg0->f10) {
-        local_1Cf *= -1;
-        local_24d *= -1;
+    points = (int)work->model + 4;
+    placeXNow = place->x - satanSlamGroundX;
+    bestHeight = 1;
+    thePlaceZ = place->z - satanSlamGroundZ;
+    if (work->drawOptions) {
+        placeXNow *= -1;
+        thePlaceZ *= -1;
     }
-    arg0->f94 = local_1Cf;
-    arg0->f96 = arg1->f02;
-    arg0->f98 = local_24d;
-    local_1Cf += 0x888;
-    local_24d += 0xe70;
-    local_1Cf /= 512;
-    local_24d /= 512;
-    local_4i = local_1Cf - 1;
-    local_8h = local_1Cf + 2;
-    local_10n = local_24d - 1;
-    local_14a = local_24d + 2;
-    local_4i = local_4i < 0 ? 0 : local_4i > 8 ? 8 : local_4i;
-    local_8h = local_8h < 0 ? 0 : local_8h > 8 ? 8 : local_8h;
-    local_10n = local_10n < 0 ? 0 : local_10n > 13 ? 13 : local_10n;
-    local_14a = local_14a < 0 ? 0 : local_14a > 13 ? 13 : local_14a;
-    arg0->fD8 = 0;
-    arg0->fD4 = 0;
-    for (local_28g = local_10n; local_28g < local_14a; local_28g++) {
-        for (local_2Ci = local_4i; local_2Ci < local_8h; local_2Ci++) {
-            if (*(int *)((char *)D_00A2AFC8 + local_28g * 36 + local_2Ci * 4) == 1) {
+    work->actorX = placeXNow;
+    work->actorY = place->y;
+    work->actorZ = thePlaceZ;
+    placeXNow += 0x888;
+    thePlaceZ += 0xe70;
+    placeXNow /= 512;
+    thePlaceZ /= 512;
+    columnStart = placeXNow - 1;
+    curLastColumn = placeXNow + 2;
+    first_row_here = thePlaceZ - 1;
+    rowEndWord = thePlaceZ + 2;
+    columnStart = columnStart < 0 ? 0 : columnStart > 8 ? 8 : columnStart;
+    curLastColumn = curLastColumn < 0 ? 0 : curLastColumn > 8 ? 8 : curLastColumn;
+    first_row_here = first_row_here < 0 ? 0 : first_row_here > 13 ? 13 : first_row_here;
+    rowEndWord = rowEndWord < 0 ? 0 : rowEndWord > 13 ? 13 : rowEndWord;
+    work->squaresSearched = 0;
+    work->facesFound = 0;
+    for (row = first_row_here; row < rowEndWord; row++) {
+        for (column = columnStart; column < curLastColumn; column++) {
+            if (*(int *)((char *)satanSlamGrid + row * 36 + column * 4) == 1) {
                 continue;
             }
-            arg0->fD8++;
-            local_Cj = (S_00460F36_mC *)*(int *)((char *)D_00A2AFC8 + local_28g * 36 + local_2Ci * 4);
+            work->squaresSearched++;
+            nodeHeld = (SatanSlamGridNode *)*(int *)((char *)satanSlamGrid + row * 36 + column * 4);
             for (;;) {
-                local_18p = local_Cj->f04;
-                *(Block8 *)((char *)arg0 + 108) = *(Block8 *)((char *)local_38j + local_18p->f00);
-                *(Block8 *)((char *)arg0 + 116) = *(Block8 *)((char *)local_38j + local_18p->f02);
-                *(Block8 *)((char *)arg0 + 124) = *(Block8 *)((char *)local_38j + local_18p->f04);
-                *(Block8 *)((char *)arg0 + 132) = *(Block8 *)((char *)local_38j + local_18p->f06);
-                local_30i = func_004613EE((S_004613EE_8 *)((int)arg0 + 148), (S_004613EE_C *)((int)arg0 + 108), (S_004613EE_10 *)((int)arg0 + 116), (S_004613EE_14 *)((int)arg0 + 124));
-                local_34h = arg0->f6E + arg0->f76 + arg0->f7E;
-                if (local_Cj->f08) {
-                    if (!local_30i) {
-                        local_30i = func_004613EE((S_004613EE_8 *)((int)arg0 + 148), (S_004613EE_C *)((int)arg0 + 116), (S_004613EE_10 *)((int)arg0 + 132), (S_004613EE_14 *)((int)arg0 + 124));
+                faceCorners = nodeHeld->corners;
+                *(Block8 *)((char *)work + 108) = *(Block8 *)((char *)points + *(u16 *)&faceCorners->x);
+                *(Block8 *)((char *)work + 116) = *(Block8 *)((char *)points + *(u16 *)&faceCorners->y);
+                *(Block8 *)((char *)work + 124) = *(Block8 *)((char *)points + *(u16 *)&faceCorners->z);
+                *(Block8 *)((char *)work + 132) = *(Block8 *)((char *)points + *(u16 *)&faceCorners->height);
+                theInside = IsInSatanSlamTriangle((SatanSlamTestPoint *)((int)work + 148), (SatanSlamTestCornerA *)((int)work + 108), (SatanSlamTestCornerB *)((int)work + 116), (SatanSlamTestCornerC *)((int)work + 124));
+                cornerHeights = work->corner0Y + work->corner1Y + work->corner2Y;
+                if (nodeHeld->hasFourCorners) {
+                    if (!theInside) {
+                        theInside = IsInSatanSlamTriangle((SatanSlamTestPoint *)((int)work + 148), (SatanSlamTestCornerA *)((int)work + 116), (SatanSlamTestCornerB *)((int)work + 132), (SatanSlamTestCornerC *)((int)work + 124));
                     }
-                    local_34h += arg0->f86;
-                    local_34h /= 4;
+                    cornerHeights += work->corner3Y;
+                    cornerHeights /= 4;
                 } else {
-                    local_34h /= 3;
+                    cornerHeights /= 3;
                 }
-                if (local_30i == 1 && local_34h < local_20e) {
-                    arg0->fB4 = arg0->f74 - arg0->f7C;
-                    arg0->fB8 = arg0->f76 - arg0->f7E;
-                    arg0->fBC = arg0->f78 - arg0->f80;
-                    arg0->fC4 = arg0->f6C - arg0->f74;
-                    arg0->fC8 = arg0->f6E - arg0->f76;
-                    arg0->fCC = arg0->f70 - arg0->f78;
-                    func_0066365F((P_00A97BB4 *)((int)arg0 + 180), (P_00A97BB4 *)((int)arg0 + 196), (P_00A21A58 *)((int)arg0 + 164));
-                    if (arg0->fA8 <= 0) {
-                        func_00663370((P_00A21A58 *)((int)arg0 + 164), (P_00A21A58 *)((int)arg0 + 164));
-                        local_20e = local_34h;
-                        *(Block8 *)((char *)arg0 + 156) = *(Block8 *)((char *)arg0 + 108);
-                        arg0->fD4++;
+                if (theInside == 1 && cornerHeights < bestHeight) {
+                    work->edgeAX = work->corner1X - work->corner2X;
+                    work->edgeAY = work->corner1Y - work->corner2Y;
+                    work->edgeAZ = work->corner1Z - work->corner2Z;
+                    work->edgeBX = work->corner0X - work->corner1X;
+                    work->edgeBY = work->corner0Y - work->corner1Y;
+                    work->edgeBZ = work->corner0Z - work->corner1Z;
+                    PsxOuterProduct12((ScaleWork *)((int)work + 180), (ScaleWork *)((int)work + 196), (EffectScratchWork *)((int)work + 164));
+                    if (work->normalY <= 0) {
+                        PsxVectorNormal((EffectScratchWork *)((int)work + 164), (EffectScratchWork *)((int)work + 164));
+                        bestHeight = cornerHeights;
+                        *(Block8 *)((char *)work + 156) = *(Block8 *)((char *)work + 108);
+                        work->facesFound++;
                     }
                 }
-                if ((int)local_Cj->f00 == 1) {
+                if ((int)nodeHeld->next == 1) {
                     break;
                 }
-                local_Cj = local_Cj->f00;
+                nodeHeld = nodeHeld->next;
             }
         }
     }
 }
 
-/* @draft 0x004613EE ff7 func_004613EE */
-int func_004613EE(S_004613EE_8 *arg0, S_004613EE_C *arg1, S_004613EE_10 *arg2, S_004613EE_14 *arg3)
+/* WHAT IT DOES: Tells whether a point lies in a triangle of the ground of Satan Slam as seen
+ *      from above.
+ * HOW: Works out on which side of each edge the point lies and asks whether all three are below
+ *      0. A point on an edge counts as below 0.
+ * Entry: the point and the three corners.
+ * Exit: 1 when it is inside, otherwise 0. */
+/* @implements 0x004613EE ff7 IsInSatanSlamTriangle */
+int IsInSatanSlamTriangle(SatanSlamTestPoint *point, SatanSlamTestCornerA *cornerA, SatanSlamTestCornerB *cornerB, SatanSlamTestCornerC *cornerC)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int theThirdSide;
+    int secondSide;
+    int firstSide;
 
-    local_4i = (arg0->f00 - arg1->f00) * -(arg2->f04 - arg1->f04) + (arg0->f04 - arg1->f04) * (arg2->f00 - arg1->f00);
-    local_8 = (arg0->f00 - arg2->f00) * -(arg3->f04 - arg2->f04) + (arg0->f04 - arg2->f04) * (arg3->f00 - arg2->f00);
-    local_Cb = (arg0->f00 - arg3->f00) * -(arg1->f04 - arg3->f04) + (arg0->f04 - arg3->f04) * (arg1->f00 - arg3->f00);
-    if (!local_4i) {
-        local_4i = -1;
+    firstSide = (point->x - cornerA->x) * -(cornerB->z - cornerA->z) + (point->z - cornerA->z) * (cornerB->x - cornerA->x);
+    secondSide = (point->x - cornerB->x) * -(cornerC->z - cornerB->z) + (point->z - cornerB->z) * (cornerC->x - cornerB->x);
+    theThirdSide = (point->x - cornerC->x) * -(cornerA->z - cornerC->z) + (point->z - cornerC->z) * (cornerA->x - cornerC->x);
+    if (!firstSide) {
+        firstSide = -1;
     }
-    if (!local_8) {
-        local_8 = -1;
+    if (!secondSide) {
+        secondSide = -1;
     }
-    if (!local_Cb) {
-        local_Cb = -1;
+    if (!theThirdSide) {
+        theThirdSide = -1;
     }
-    local_4i = local_4i & local_8 & local_Cb;
-    return local_4i < 0;
+    firstSide = firstSide & secondSide & theThirdSide;
+    return firstSide < 0;
 }
 
-/* @draft 0x00461511 ff7 func_00461511 */
-void func_00461511(void)
+/* WHAT IT DOES: Task that keeps the battle waiting until a part of Satan Slam is over.
+ * HOW: Does nothing until the flag it was given is set, and then ends.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00461511 ff7 WaitForSatanSlam */
+void WaitForSatanSlam(void)
 {
-    S_00461511_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_00461511_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00A326A8 & local_4i->f14) {
-        local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (satanSlamFlags & task->valueC) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x00461545 ff7 func_00461545 */
-void func_00461545(void)
+/* WHAT IT DOES: Draw task that ends itself when Satan Slam is over.
+ * HOW: The sign bit of the flags means that all is over.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x00461545 ff7 EndSatanSlamPacketTask */
+void EndSatanSlamPacketTask(void)
 {
-    if (D_00A326A8 < 0) {
-        *D_00BF8110 = -1;
+    if (satanSlamFlags < 0) {
+        *effectPacketTask = -1;
     }
 }
 
-/* @draft 0x0046155E ff7 func_0046155E */
-void func_0046155E(int arg0, int arg1)
+/* WHAT IT DOES: Lets Satan Slam go on with its second part.
+ * HOW: Starts a task that waits for flag 0x80. If the only target left is the attacker, the
+ *      stop flag is set.
+ * Entry: the mask of the targets that are left and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0046155E ff7 ResumeSatanSlam */
+void ResumeSatanSlam(int targetMask, int actor)
 {
-    S_0046155E_m4 *local_4i;
+    ShownEffectTask *waiter;
 
-    local_4i = (S_0046155E_m4 *)(func_005BEBC0((int)func_00461511) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f14 = 128;
-    D_00A326A8 &= ~0x40000000;
-    if (arg0 == 1 << arg1) {
-        D_00A326A8 |= 0x20000000;
+    waiter = (ShownEffectTask *)&effectTasks[StartEffectTask((int)WaitForSatanSlam)];
+    waiter->valueC = 128;
+    satanSlamFlags &= ~0x40000000;
+    if (targetMask == (1 << actor)) {
+        satanSlamFlags |= 0x20000000;
     }
-    D_00A31BE0 = arg0;
-    D_00A32590 = arg1;
+    satanSlamTargets = targetMask;
+    satanSlamActor = actor;
 }

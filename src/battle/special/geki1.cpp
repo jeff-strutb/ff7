@@ -1,298 +1,351 @@
 #include "game.h"
 
-/* @draft 0x0053B220 ff7 func_0053B220 */
-void func_0053B220(void)
+/* WHAT IT DOES: Loads the drawings of the ground shock: one model and 4 sprites from the folder
+ *      SPECIAL/GEKI1.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x0053B220 ff7 LoadGroundShockDrawings */
+void LoadGroundShockDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B56784) {
-        local_E4o = 5;
-        local_4i = (S_00428FFC_mC *)D_008996C8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/GEKI1", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B56784, local_18e);
+    if (battleResources && !groundShockDrawings) {
+        fileCount = 5;
+        files = groundShockFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SPECIAL/GEKI1", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&groundShockDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x0053B2B0 ff7 func_0053B2B0 */
-void func_0053B2B0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the ground shock, an attack of an enemy: a shock runs along the ground
+ *      from the attacker to the target and bursts under it.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0053B2B0 ff7 PlayGroundShock */
+void PlayGroundShock(int targetMask, int attacker)
 {
-    func_0053B220();
-    func_0053B2CA(arg0, arg1);
+    LoadGroundShockDrawings();
+    StartGroundShock(targetMask, attacker);
 }
 
-/* @draft 0x0053B2CA ff7 func_0053B2CA */
-void func_0053B2CA(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of every target and the sound of the ground shock.
+ * HOW: The targets follow each other with a pause of 4.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0053B2CA ff7 StartGroundShock */
+void StartGroundShock(int targetMask, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_0053B303);
-    func_00736F40(40, 64, 371, 0, 0, 0, 0, 0, 0);
+    ForEachTarget(targetMask, attacker, 4, (int)StartGroundShockOnTarget);
+    RunSoundCommand(40, 64, 371, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x0053B303 ff7 func_0053B303 */
-void func_0053B303(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of the ground shock for one target.
+ * HOW: The task keeps the middle of the target where other tasks hold their movement. The place
+ *      of the attacker goes to a global that all targets share.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0053B303 ff7 StartGroundShockOnTarget */
+void StartGroundShockOnTarget(int targetArg, int attacker)
 {
-    S_0053B303_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0053B303_m4 *)(func_005BEBC0((int)func_0053B377) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f2B, (P_00BADF18 *)&D_00B56778);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
+    task = &effectTasks[StartEffectTask((int)RunGroundShock)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].centerPart, (PointWork *)&groundShockStartX);
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)task + 12));
+    task->target = targetArg;
 }
 
-/* @draft 0x0053B377 ff7 func_0053B377 */
-void func_0053B377(void)
+/* WHAT IT DOES: Runs the ground shock on one target frame by frame.
+ * HOW: Frame 0 starts the shock that runs along the ground, with a tenth of the way as its
+ *      step. In frames 7 to 13 two explosions a frame show at the target and the camera jumps
+ *      up and down. Frame 10 throws up eight fragments with a sound. Frame 12 tells the battle
+ *      of the hit; the task ends at 35.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053B377 ff7 RunGroundShock */
+void RunGroundShock(void)
 {
-    int unused_48c[13];
-    S_0053B377_m14 *local_14g;
-    int unused_10o;
-    s16 local_Cg;
-    s16 local_8g;
-    S_0053B377_m4 *local_4i;
+    int ownUnused[13];
+    MovingEffectTask *newTask;
+    int spare;
+    s16 count;
+    s16 angle;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_0053B377_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_14g = (S_0053B377_m14 *)(func_005BEBC0((int)func_0053BABE) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f04 = D_00B56778;
-            local_14g->f06 = 0;
-            local_14g->f08 = D_00B5677C;
-            local_14g->f0C = (local_4i->f0C - D_00B56778) / 10;
-            local_14g->f10 = (local_4i->f10 - D_00B5677C) / 10;
-            local_14g->f0E = 0;
+        if (!oneTask->frame) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunGroundShockWave)];
+            newTask->x = groundShockStartX;
+            newTask->y = 0;
+            newTask->z = groundShockStartZ;
+            newTask->stepX = (oneTask->stepX - groundShockStartX) / 10;
+            newTask->stepZ = (oneTask->stepZ - groundShockStartZ) / 10;
+            newTask->stepY = 0;
         }
-        if (local_4i->f02 == 10) {
-            for (local_Cg = 0; local_Cg < 8; local_Cg++) {
-                local_14g = (S_0053B377_m14 *)(func_005BEBC0((int)func_0053B82A) * 32 + (int)&D_00BECDC8[0].f00);
-                local_14g->f04 = local_4i->f0C + rand() % 400 + (-200);
-                local_14g->f08 = local_4i->f10 + rand() % 400 + (-200);
-                local_14g->f06 = 0;
-                local_8g = rand() % 0x1000;
-                local_14g->f0C = func_00661FBD(local_8g) * 100 >> 12;
-                local_14g->f10 = func_00661FF8(local_8g) * 100 >> 12;
-                local_14g->f0E = -rand() % 200 - 100;
-                local_14g->f16 = rand() % 20;
+        if (oneTask->frame == 10) {
+            for (count = 0; count < 8; count++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGroundShockFragment)];
+                newTask->x = oneTask->stepX + rand() % 400 + (-200);
+                newTask->z = oneTask->stepZ + rand() % 400 + (-200);
+                newTask->y = 0;
+                angle = rand() % 0x1000;
+                newTask->stepX = PsxCos(angle) * 100 >> 12;
+                newTask->stepZ = PsxSin(angle) * 100 >> 12;
+                newTask->stepY = -rand() % 200 - 100;
+                newTask->stepC = rand() % 20;
             }
-            func_00736F40(41, 64, 20, 0, 0, 0, 0, 0, 0);
+            RunSoundCommand(41, 64, 20, 0, 0, 0, 0, 0, 0);
         }
-        if (local_4i->f02 > 6 && local_4i->f02 < 14) {
-            local_14g = (S_0053B377_m14 *)(func_005BED02((int)func_0053B712) * 32 + (int)&D_00BEDA50[0].f00);
-            local_14g->f04 = local_4i->f0C + rand() % 0x4b0 + (-600);
-            local_14g->f06 = local_4i->f0E + rand() % 0x4b0 + (-600);
-            local_14g->f08 = local_4i->f10 + rand() % 0x4b0 + (-600);
-            local_14g->f16 = 0;
-            local_14g = (S_0053B377_m14 *)(func_005BED02((int)func_0053B712) * 32 + (int)&D_00BEDA50[0].f00);
-            local_14g->f04 = local_4i->f0C + rand() % 0x640 + (-800);
-            local_14g->f06 = local_4i->f0E + rand() % 0x640 + (-800);
-            local_14g->f08 = local_4i->f10 + rand() % 0x640 + (-800);
-            local_14g->f16 = 1;
-            D_00BEC852 += 32 - local_4i->f02 % 2 * 64;
+        if (oneTask->frame > 6 && oneTask->frame < 14) {
+            newTask = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawGroundShockExplosion)];
+            newTask->x = oneTask->stepX + rand() % 0x4b0 + (-600);
+            newTask->y = oneTask->stepY + rand() % 0x4b0 + (-600);
+            newTask->z = oneTask->stepZ + rand() % 0x4b0 + (-600);
+            newTask->stepC = 0;
+            newTask = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawGroundShockExplosion)];
+            newTask->x = oneTask->stepX + rand() % 0x640 + (-800);
+            newTask->y = oneTask->stepY + rand() % 0x640 + (-800);
+            newTask->z = oneTask->stepZ + rand() % 0x640 + (-800);
+            newTask->stepC = 1;
+            cameraTargetY += 32 - oneTask->frame % 2 * 64;
         }
-        if (local_4i->f02 == 12) {
-            func_005C00C8(local_4i->f1C);
+        if (oneTask->frame == 12) {
+            ShowTargetHit(oneTask->target);
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 35) {
-            local_4i->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 35) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053B712 ff7 func_0053B712 */
-void func_0053B712(void)
+/* WHAT IT DOES: Draws an explosion of the ground shock at the target.
+ * HOW: Picture 0 is one of its own, picture 1 uses the third of the battle's effect sheets.
+ *      Runs as a draw task and ends after the last frame of the sprite.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x0053B712 ff7 DrawGroundShockExplosion */
+void DrawGroundShockExplosion(void)
 {
-    int local_Cb;
-    int local_8;
-    S_0053B712_m4 *local_4i;
+    int pictures;
+    int secondPicture;
+    PictureEffectTask *theTask;
 
-    local_4i = (S_0053B712_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    local_Cb = 1;
-    local_8 = 2;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_00899730 = func_00688985(*(int *)((char *)&local_Cb + local_4i->f16 * 4), D_00B56784);
-    if (local_4i->f16 != 1) {
-        D_00899734 = func_00688945(*(int *)((char *)&local_Cb + local_4i->f16 * 4), D_00B56784);
+    theTask = (PictureEffectTask *)&drawTasks[currentDrawTask];
+    pictures = 1;
+    secondPicture = 2;
+    PlaceScaledBillboard((EffectScratchVector *)((int)theTask + 4), 0x2000, 0);
+    groundShockExplosionAnimation = GetSecondOfSet(*(int *)((char *)&pictures + theTask->pictureIndex * 4), groundShockDrawings);
+    if (theTask->pictureIndex != 1) {
+        groundShockExplosionTexture = GetSpriteOfSet(*(int *)((char *)&pictures + theTask->pictureIndex * 4), groundShockDrawings);
     } else {
-        D_00899734 = func_00428470(3, D_0099F688);
+        groundShockExplosionTexture = GetBattleTexture(3, battleResources);
     }
-    D_0089973C = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00899730, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_00899730) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_00899730->f00->f04) {
-            local_4i->f00 = 0xffff;
+    groundShockExplosionFrame = theTask->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&groundShockExplosionAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && groundShockExplosionAnimation) {
+        theTask->frame++;
+        if (theTask->frame >= groundShockExplosionAnimation->kind->frameCount) {
+            theTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053B82A ff7 func_0053B82A */
-void func_0053B82A(void)
+/* WHAT IT DOES: Moves and draws one fragment that the ground shock throws up.
+ * HOW: It faces the camera, spins by 512 a frame, is pulled down by 20 a frame and jumps up
+ *      again from the ground. stepC picks its picture; the first four are smaller. Fades from
+ *      frame 8 on and ends at 15.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053B82A ff7 DrawGroundShockFragment */
+void DrawGroundShockFragment(void)
 {
-    s16 local_58j[2];
-    s16 local_54g;
-    int local_50h[8];
-    s16 local_30g;
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c;
-    s16 local_20p;
-    s16 local_1Cd[8];
-    s16 local_Cj;
-    int local_8h;
-    S_0053B82A_m4 *local_4i;
+    s16 theTurn[2];
+    s16 spinUsed;
+    int turnMatrix[8];
+    s16 ownLevel;
+    s16 thisMatrix;
+    s16 myMatrixRowA[2];
+    s16 matrixMiddle;
+    s16 matrixRowC;
+    s16 scaleTail[8];
+    s16 index;
+    int projectionFlags;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_0053B82A_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00899750 = func_00688985(3, D_00B56784);
-    D_00899754 = func_00688945(3, D_00B56784);
-    for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-        *(s16 *)((char *)&local_20p + local_Cj * 2) = 0;
-        local_28e[local_Cj + 1] = 0;
-        *(s16 *)((char *)&local_2Cg + local_Cj * 2) = 0;
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    groundShockFragmentAnimation = GetSecondOfSet(3, groundShockDrawings);
+    groundShockFragmentTexture = GetSpriteOfSet(3, groundShockDrawings);
+    for (index = 0; index < 3; index++) {
+        *(s16 *)((char *)&matrixRowC + index * 2) = 0;
+        myMatrixRowA[index + 1] = 0;
+        *(s16 *)((char *)&thisMatrix + index * 2) = 0;
     }
-    local_30g = local_4i->f02 < 7 ? 8 : 15 - local_4i->f02;
-    local_58j[1] = 0;
-    local_58j[0] = local_58j[1];
-    local_54g = local_4i->f14;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cd + 2), (int *)(int)&local_8h);
-    local_1Cd[0] = local_4i->f16 < 4 ? 0x1400 : 0x2000;
-    local_24c = local_1Cd[0];
-    local_2Cg = local_24c;
-    func_00662598((P_009E5084 *)(int)local_58j, (S_005D2B8F_C *)(int)local_50h);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cg, (S_005D2B8F_C *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)&local_2Cg);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cg);
-    D_0089975C = local_4i->f16;
-    D_0089975B = local_30g - 8 ? 46 : 44;
-    D_0089975A = local_30g * 16;
-    D_00899759 = D_0089975A;
-    D_00899758 = D_00899759;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00899750, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    ownLevel = oneTask->frame < 7 ? 8 : 15 - oneTask->frame;
+    theTurn[1] = 0;
+    theTurn[0] = theTurn[1];
+    spinUsed = oneTask->valueC;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)oneTask + 4), (EffectScratchWork *)((char *)scaleTail + 2), &projectionFlags);
+    scaleTail[0] = oneTask->stepC < 4 ? 0x1400 : 0x2000;
+    matrixMiddle = scaleTail[0];
+    thisMatrix = matrixMiddle;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&thisMatrix, (PsxMatrix *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&thisMatrix);
+    groundShockFragmentFrame = oneTask->stepC;
+    groundShockFragmentCode = ownLevel - 8 ? 46 : 44;
+    groundShockFragmentBlue = ownLevel * 16;
+    groundShockFragmentGreen = groundShockFragmentBlue;
+    groundShockFragmentRed = groundShockFragmentGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&groundShockFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0) {
-            local_4i->f06 = 0;
-            local_4i->f0E *= -1;
+        oneTask->x += oneTask->stepX;
+        oneTask->y += oneTask->stepY;
+        oneTask->z += oneTask->stepZ;
+        if (oneTask->y > 0) {
+            oneTask->y = 0;
+            oneTask->stepY *= -1;
         }
-        local_4i->f0E += 20;
-        local_4i->f14 += 512;
-        local_4i->f02++;
-        if (local_4i->f02 == 15) {
-            local_4i->f00 = 0xffff;
+        oneTask->stepY += 20;
+        oneTask->valueC += 512;
+        oneTask->frame++;
+        if (oneTask->frame == 15) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053BABE ff7 func_0053BABE */
-void func_0053BABE(void)
+/* WHAT IT DOES: Runs the shock along the ground from the attacker to the target.
+ * HOW: Leaves a flare, a fragment and a cloud of smoke behind at every step. Goes on for 12
+ *      frames, so that it runs a little past the target.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053BABE ff7 RunGroundShockWave */
+void RunGroundShockWave(void)
 {
-    S_0053BABE_mC *local_Cb;
-    s16 local_8;
-    S_0053BABE_m4 *local_4i;
+    MovingEffectTask *newTask;
+    s16 direction;
+    MovingEffectTask *wave;
 
-    local_4i = (S_0053BABE_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    wave = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_Cb = (S_0053BABE_mC *)(func_005BEBC0((int)func_0053BD87) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cb->f0C = local_4i->f04;
-        local_Cb->f10 = local_4i->f08;
-        local_Cb->f0E = 0;
-        local_Cb->f16 = local_4i->f02;
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f08 += local_4i->f10;
-        local_Cb = (S_0053BABE_mC *)(func_005BEBC0((int)func_0053B82A) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cb->f04 = local_4i->f04;
-        local_Cb->f08 = local_4i->f08;
-        local_Cb->f06 = 0;
-        local_8 = rand() % 0x1000;
-        local_Cb->f0C = func_00661FBD(local_8) * 100 >> 12;
-        local_Cb->f10 = func_00661FF8(local_8) * 100 >> 12;
-        local_Cb->f0E = -rand() % 200 - 100;
-        local_Cb->f16 = rand() % 16 + 4;
-        local_Cb = (S_0053BABE_mC *)(func_005BEBC0((int)func_0053BCB4) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cb->f04 = local_4i->f04 + rand() % 600 + (-300);
-        local_Cb->f08 = local_4i->f08 + rand() % 600 + (-300);
-        local_Cb->f06 = 0;
-        local_4i->f02++;
-        if (local_4i->f02 == 12) {
-            local_4i->f00 = 0xffff;
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGroundShockFlare)];
+        newTask->stepX = wave->x;
+        newTask->stepZ = wave->z;
+        newTask->stepY = 0;
+        newTask->stepC = wave->frame;
+        wave->x += wave->stepX;
+        wave->z += wave->stepZ;
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGroundShockFragment)];
+        newTask->x = wave->x;
+        newTask->z = wave->z;
+        newTask->y = 0;
+        direction = rand() % 0x1000;
+        newTask->stepX = PsxCos(direction) * 100 >> 12;
+        newTask->stepZ = PsxSin(direction) * 100 >> 12;
+        newTask->stepY = -rand() % 200 - 100;
+        newTask->stepC = rand() % 16 + 4;
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGroundShockSmoke)];
+        newTask->x = wave->x + rand() % 600 + (-300);
+        newTask->z = wave->z + rand() % 600 + (-300);
+        newTask->y = 0;
+        wave->frame++;
+        if (wave->frame == 12) {
+            wave->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053BCB4 ff7 func_0053BCB4 */
-void func_0053BCB4(void)
+/* WHAT IT DOES: Draws a cloud of smoke behind the shock.
+ * HOW: Plays the sprite frame by frame and ends after its last frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053BCB4 ff7 DrawGroundShockSmoke */
+void DrawGroundShockSmoke(void)
 {
-    int unused_8d;
-    S_0053BCB4_m4 *local_4i;
+    int curUnused;
+    EffectTask *task;
 
-    local_4i = (S_0053BCB4_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00899740 = func_00688985(4, D_00B56784);
-    D_00899744 = func_00688945(4, D_00B56784);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_0089974C = local_4i->f02;
-    D_00B56780 = func_005D1F6B((S_005D1F6B_8 *)&D_00899740, D_00BD27D8 + 112, 12, D_00B56780);
-    if (!D_00DB2454 && D_00899740) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_00899740->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    groundShockSmokeAnimation = GetSecondOfSet(4, groundShockDrawings);
+    groundShockSmokeTexture = GetSpriteOfSet(4, groundShockDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    groundShockSmokeFrame = task->frame;
+    groundShockPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&groundShockSmokeAnimation, battleOrderingTable + 112, 12, groundShockPacketPointer);
+    if (!battlePaused && groundShockSmokeAnimation) {
+        task->frame++;
+        if (task->frame >= groundShockSmokeAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053BD87 ff7 func_0053BD87 */
-void func_0053BD87(void)
+/* WHAT IT DOES: Draws the flare on the ground where the shock has just been.
+ * HOW: Turned along the way from the attacker. A flare is larger the later it starts. Fades by
+ *      24 a frame and ends at 4.
+ * Entry: none; reads the running effect task; stepX and stepZ hold the place, stepC the frame
+ *        it started in.
+ * Exit: nothing. */
+/* @implements 0x0053BD87 ff7 DrawGroundShockFlare */
+void DrawGroundShockFlare(void)
 {
-    int local_80j[4];
-    int local_70[2];
-    int local_68h[2];
-    s16 local_60f[2];
-    s16 local_5Cf;
-    S_0053BD87_m58 *local_58d;
-    int local_54b[8];
-    int local_34p[9];
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    s16 myDirection[2];
+    s16 offsetZ;
+    MovingEffectTask *task;
+    int oneAimMatrix[8];
+    int viewMatrix[9];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_58d = (S_0053BD87_m58 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00899768 = func_00688905(0, D_00B56784);
-    local_60f[0] = local_58d->f0C - D_00B56778;
-    local_60f[1] = 0;
-    local_5Cf = local_58d->f10 - D_00B5677C;
-    func_005D2B8F((P_00A76A1C *)(int)local_60f, (S_005D2B8F_C *)(int)local_54b);
-    func_00662598((P_009E5084 *)D_00899760, (S_005D2B8F_C *)(int)local_80j);
-    func_00661AF5((S_005D2B8F_C *)(int)local_54b, (S_005D2B8F_C *)(int)local_80j, (S_00663133_8 *)(int)local_80j);
-    local_8h = local_58d->f16 * 384 + 0xe00;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_80j, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_70 + 2) = local_58d->f0C;
-    *(int *)((char *)local_70 + 6) = 0;
-    *(int *)((char *)local_68h + 2) = local_58d->f10;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_80j, (S_00660E0B_8 *)(int)local_34p);
-    func_00663133((S_00663133_8 *)(int)local_34p);
-    func_006631C7((S_00660E0B_8 *)(int)local_34p);
-    D_00899772 = 96 - local_58d->f02 * 24;
-    D_00B56780 = func_005D1B14((S_005D1B14_8 *)&D_00899768, D_00BD27D8 + 112, 12, D_00B56780);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    groundShockFlareModel = GetDrawingOfSet(0, groundShockDrawings);
+    myDirection[0] = task->stepX - groundShockStartX;
+    myDirection[1] = 0;
+    offsetZ = task->stepZ - groundShockStartZ;
+    BuildDirectionMatrix((PsxMatrix *)myDirection, (PsxMatrix *)oneAimMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)groundShockFlareTurn, (PsxMatrix *)thisMatrix);
+    PsxMulMatrix0((PsxMatrix *)oneAimMatrix, (PsxMatrix *)thisMatrix, (PsxTurnMatrix *)thisMatrix);
+    scaleZ = task->stepC * 384 + 0xe00;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->stepX;
+    *(int *)((char *)shiftXY + 6) = 0;
+    *(int *)((char *)shiftZBuffer + 2) = task->stepZ;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    groundShockFlareFade = 96 - task->frame * 24;
+    groundShockPacketPointer = DrawEffectModel((ModelDrawRequest *)&groundShockFlareModel, battleOrderingTable + 112, 12, groundShockPacketPointer);
+    if (battlePaused) {
     } else {
-        local_58d->f02++;
-        if (local_58d->f02 == 4) {
-            local_58d->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 4) {
+            task->state = 0xffff;
         }
     }
 }

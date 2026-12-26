@@ -1,493 +1,558 @@
 #include "game.h"
 
-/* @draft 0x005A2DD0 ff7 func_005A2DD0 */
-void func_005A2DD0(void)
+/* WHAT IT DOES: Loads the model, the sprite and the pictures of the blobs of the spell Bio3 on
+ *      single targets.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for ten drawings of the folder MAGIC/BIO3 with keep kind 0: the model of the poison
+ *      mass, a sprite, then for each of the four blobs its picture twice, for faces that are
+ *      not blended and for faces that are.
+ * Entry: nothing.
+ * Exit: the set of Bio3 is loaded. */
+/* @implements 0x005A2DD0 ff7 LoadBio3Effect */
+void LoadBio3Effect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BC71BC) {
-        local_E4o = 10;
-        local_4i = (S_00428FFC_mC *)D_008E3980;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/BIO3", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BC71BC, local_18e);
+    if (battleResources && !bio3Set) {
+        myDrawingCount = 10;
+        drawings = bio3Files;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/BIO3", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&bio3Set, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005A2E60 ff7 func_005A2E60 */
-void func_005A2E60(int arg0, int arg1)
-{
-    P_00824EA0 *local_4i;
-
-    func_005A2DD0();
-    local_4i = func_00688905(0, D_00BC71BC);
-    if (local_4i) {
-        D_00BC71B8 = 0;
-        func_006735AA((int)func_005A2EB4, local_4i->f04);
-    }
-    func_005A2F10(arg0, arg1);
-}
-
-/* @draft 0x005A2EB4 ff7 func_005A2EB4 */
-void func_005A2EB4(int arg0, int arg1, S_005A2EB4_10 *arg2)
-{
-    S_005A2EB4_m8 *local_8a;
-    int local_4i;
-
-    local_4i = D_008DFB40[D_00BC71B8];
-    local_8a = (S_005A2EB4_m8 *)(local_4i + arg0 * 8);
-    arg2->f00 = (float)local_8a->f00;
-    arg2->f04 = (float)local_8a->f02;
-    arg2->f08 = (float)local_8a->f04;
-}
-
-/* @draft 0x005A2F10 ff7 func_005A2F10 */
-void func_005A2F10(int arg0, int arg1)
-{
-    int unused_Cp[3];
-
-    func_005BFCAE(arg0, arg1, 0, (int)func_005A2F4A);
-    func_005BFF63(32, func_005C00A2(arg0), 90);
-}
-
-/* @draft 0x005A2F4A ff7 func_005A2F4A */
-void func_005A2F4A(int arg0)
-{
-    S_005A2F4A_m4 *local_4i;
-
-    local_4i = (S_005A2F4A_m4 *)(func_005BEBC0((int)func_005A2FAF) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 8));
-    local_4i->f10 = func_005BFF24(arg0);
-}
-
-/* @draft 0x005A2FAF ff7 func_005A2FAF */
-void func_005A2FAF(void)
-{
-    S_005A2FAF_mC *local_Cb;
-    int unused_8g;
-    S_005A2FAF_m4 *local_4i;
-
-    local_4i = (S_005A2FAF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
-    } else {
-        if (!local_4i->f02) {
-            local_Cb = (S_005A2FAF_mC *)(func_005BEBC0((int)func_005A3CFA) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cb + 8) = *(Block8 *)((char *)local_4i + 8);
-            local_Cb->f10 = local_4i->f10;
-        }
-        if (local_4i->f02 >= 0 && (local_4i->f02 < 8 && !(local_4i->f02 % 2))) {
-            local_Cb = (S_005A2FAF_mC *)(func_005BEBC0((int)func_005A319C) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f00 = local_4i->f02 / 2;
-            local_Cb->f08 = local_4i->f08 + rand() % 0x800 + (-0x400);
-            local_Cb->f0A = local_4i->f0A + rand() % 0x800 + (-0x400);
-            local_Cb->f0C = local_4i->f0C + rand() % 0x800 + (-0x400);
-            local_Cb->f10 = local_4i->f10;
-        }
-        if (!local_4i->f02) {
-            local_Cb = (S_005A2FAF_mC *)(func_005BEBC0((int)func_005A3EFC) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cb + 8) = *(Block8 *)((char *)local_4i + 8);
-            local_Cb->f10 = local_4i->f10;
-        }
-        if (local_4i->f02 == 30) {
-            func_005C00C8(local_4i->f04);
-        }
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
-        }
-        local_4i->f02++;
-    }
-}
-
-/* WHAT IT DOES: Draws one mesh of the bio3 effect with a surface that ripples.
- * HOW: As in bio2, with a larger swing, 10 frames to close, and the size multiplied by f10 of
- *      the slot and held to 0x7FFF. The second axis has a height of 0: the function is still
- *      called and its result multiplied by 0.
- * Entry: the task slot of the running effect (D_00BE3A68).
+/* WHAT IT DOES: Starts the effect of the spell Bio3 on a single target.
+ * HOW: Loads the drawings if needed and gives the poison mass its first shape before the tasks
+ *      start.
+ * Entry: the mask of the targets and the actor that casts.
  * Exit: nothing. */
-/* @implements 0x005A319C ff7 func_005A319C */
-void func_005A319C(void)
+/* @implements 0x005A2E60 ff7 StartBio3Effect */
+void StartBio3Effect(int targets, int caster)
 {
-    S_005A319C_m1C *local_1Ck;
-    int local_18f;
-    S_005A319C_m14 *local_14d;
-    int local_10c;
-    int local_Ch;
-    S_005A319C_m8 *local_8g;
-    int local_4i;
+    DrawingList *massModel;
 
-    local_8g = (S_005A319C_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E3A98 = (func_00661FF8((local_8g->f02 + local_8g->f00 * 3) * 273) * 512 >> 12) + 0x1200;
-    D_008E3AA0 = (func_00661FF8((local_8g->f02 + local_8g->f00 * 3) * 409) * 512 >> 12) + 0x1200;
-    local_4i = local_8g->f02;
-    if (local_4i < 5) {
-        D_008E3A98 = D_008E3A98 * local_8g->f02 / 5;
-        D_008E3AA0 = D_008E3AA0 * local_8g->f02 / 5;
+    LoadBio3Effect();
+    massModel = GetDrawingOfSet(0, bio3Set);
+    if (massModel) {
+        bio3MassShapeNumber = 0;
+        ForEachVertexWithNormal((int)SetBio3MassVertex, (DrawnPolygonSet *)massModel->contents);
+    }
+    StartBio3OnTargets(targets, caster);
+}
+
+/* WHAT IT DOES: Moves one vertex of the poison mass of Bio3 to its place in the present shape.
+ * HOW: Called for every vertex of the model. The shape is a list of points of 8 bytes each. The
+ *      normal stays as it is.
+ * Entry: the number of the vertex, its normal and its place.
+ * Exit: the place is set. */
+/* @implements 0x005A2EB4 ff7 SetBio3MassVertex */
+void SetBio3MassVertex(int vertex, int normal, FloatVector *place)
+{
+    PsxShortVector *point;
+    int shape;
+
+    shape = bio3MassShapes[bio3MassShapeNumber];
+    point = (PsxShortVector *)(shape + vertex * 8);
+    place->x = (float)point->x;
+    place->y = (float)point->y;
+    place->z = (float)point->z;
+}
+
+/* WHAT IT DOES: Starts Bio3 for each target and plays the sound.
+ * HOW: All targets begin on the same frame. The sound comes from the side of the targets.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing. */
+/* @implements 0x005A2F10 ff7 StartBio3OnTargets */
+void StartBio3OnTargets(int targets, int caster)
+{
+    int unused[3];
+
+    ForEachTarget(targets, caster, 0, (int)StartBio3OnTarget);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 90);
+}
+
+/* WHAT IT DOES: Starts the effect of Bio3 on one target.
+ * HOW: The effect stands at the middle of the body and takes its size from the radius of the
+ *      target.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x005A2F4A ff7 StartBio3OnTarget */
+void StartBio3OnTarget(int target)
+{
+    ShownEffectTask *task;
+
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunBio3Effect)];
+    task->x = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 8));
+    task->stepZ = GetActorScaledRadius(target);
+}
+
+/* WHAT IT DOES: Task that starts the poison mass, the blobs and the fumes of Bio3 on one
+ *      target.
+ * HOW: On frame 0 it starts the mass and the task that makes the fumes, on frames 0, 2, 4 and 6
+ *      one of the four blobs up to 1024 units from the middle. All get the size of the target.
+ *      On frame 30 the target is hit and the task ends. It stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A2FAF ff7 RunBio3Effect */
+void RunBio3Effect(void)
+{
+    MovingEffectTask *part;
+    int unused;
+    MovingEffectTask *oneTask;
+
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i -= 5;
-        if (local_4i < 20) {
+        if (!oneTask->frame) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBio3Mass)];
+            *(Block8 *)((char *)part + 8) = *(Block8 *)((char *)oneTask + 8);
+            part->stepZ = oneTask->stepZ;
+        }
+        if (oneTask->frame >= 0 && (oneTask->frame < 8 && !(oneTask->frame % 2))) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBio3Blob)];
+            part->state = oneTask->frame / 2;
+            part->z = oneTask->z + rand() % 0x800 + (-0x400);
+            part->valueA = oneTask->valueA + rand() % 0x800 + (-0x400);
+            part->stepX = oneTask->stepX + rand() % 0x800 + (-0x400);
+            part->stepZ = oneTask->stepZ;
+        }
+        if (!oneTask->frame) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBio3FumeSource)];
+            *(Block8 *)((char *)part + 8) = *(Block8 *)((char *)oneTask + 8);
+            part->stepZ = oneTask->stepZ;
+        }
+        if (oneTask->frame == 30) {
+            ShowTargetHit(oneTask->x);
+        }
+        if (oneTask->frame == 30) {
+            oneTask->state = 0xffff;
+        }
+        oneTask->frame++;
+    }
+}
+
+/* WHAT IT DOES: Task that draws one blob of the spell Bio3, a mesh with a surface that ripples.
+ * HOW: As in Bio2, with a larger swing, 10 frames to close, and the size multiplied by the size
+ *      of the target, which is kept in the slot, and held to 0x7FFF. The second axis has a
+ *      height of 0: the function is still called and its result multiplied by 0.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x005A319C ff7 RunBio3Blob */
+void RunBio3Blob(void)
+{
+    Bio3BlobRestPoint *restPoints;
+    int onePointCount;
+    Bio3BlobPoint *points;
+    int i;
+    int size;
+    ShownEffectTask *blob;
+    int ownPhaseFrame;
+
+    blob = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    bio3BlobMatrix = (PsxSin((blob->frame + blob->state * 3) * 273) * 512 >> 12) + 0x1200;
+    bio3BlobScaleY = (PsxSin((blob->frame + blob->state * 3) * 409) * 512 >> 12) + 0x1200;
+    ownPhaseFrame = blob->frame;
+    if (ownPhaseFrame < 5) {
+        bio3BlobMatrix = bio3BlobMatrix * blob->frame / 5;
+        bio3BlobScaleY = bio3BlobScaleY * blob->frame / 5;
+    } else {
+        ownPhaseFrame -= 5;
+        if (ownPhaseFrame < 20) {
         } else {
-            local_4i -= 20;
-            if (local_4i < 10) {
-                D_008E3A98 = D_008E3A98 * (10 - local_4i) / 10;
-                D_008E3AA0 = D_008E3AA0 * (10 - local_4i) / 10;
+            ownPhaseFrame -= 20;
+            if (ownPhaseFrame < 10) {
+                bio3BlobMatrix = bio3BlobMatrix * (10 - ownPhaseFrame) / 10;
+                bio3BlobScaleY = bio3BlobScaleY * (10 - ownPhaseFrame) / 10;
             } else {
-                local_8g->f00 = 0xffff;
+                blob->state = 0xffff;
                 return;
             }
         }
     }
-    local_Ch = D_008E3A98 * local_8g->f10 >> 12;
-    D_008E3A98 = local_Ch <= 0x7fff ? local_Ch : 0x7fff;
-    local_Ch = D_008E3AA0 * local_8g->f10 >> 12;
-    D_008E3AA0 = local_Ch <= 0x7fff ? local_Ch : 0x7fff;
-    local_14d = (S_005A319C_m14 *)(D_008E3A58[local_8g->f00] + 4);
-    local_1Ck = (S_005A319C_m1C *)(D_008E3A68[local_8g->f00] + 4);
-    local_18f = *(int *)D_008E3A58[local_8g->f00] / 8;
-    for (local_10c = 0; local_10c < local_18f; local_10c++) {
-        local_14d[local_10c].f00 = local_1Ck[local_10c].f00 + (func_00661FF8(local_10c * 500 + local_8g->f02 * 300) * 50 >> 12);
-        local_14d[local_10c].f02 = local_1Ck[local_10c].f02 + (func_00661FBD(0) * 0 >> 12);
+    size = bio3BlobMatrix * blob->stepZ >> 12;
+    bio3BlobMatrix = size <= 0x7fff ? size : 0x7fff;
+    size = bio3BlobScaleY * blob->stepZ >> 12;
+    bio3BlobScaleY = size <= 0x7fff ? size : 0x7fff;
+    points = (Bio3BlobPoint *)(bio3BlobModels[blob->state] + 4);
+    restPoints = (Bio3BlobRestPoint *)(bio3BlobRestModels[blob->state] + 4);
+    onePointCount = *(int *)bio3BlobModels[blob->state] / 8;
+    for (i = 0; i < onePointCount; i++) {
+        points[i].x = restPoints[i].x + (PsxSin(i * 500 + blob->frame * 300) * 50 >> 12);
+        points[i].y = restPoints[i].y + (PsxCos(0) * 0 >> 12);
     }
-    func_005D2A15((P_009E5084 *)((int)local_8g + 8), 0, (S_005D2B8F_C *)&D_008E3A98);
-    func_00663133((S_00663133_8 *)&D_008E3A98);
-    func_006631C7((S_00660E0B_8 *)&D_008E3A98);
-    D_008E3A48 = (int *)D_008E3A58[local_8g->f00];
-    func_00666D40();
-    func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(D_008E3A78[local_8g->f00], D_00BC71BC));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(D_008E3A88[local_8g->f00], D_00BC71BC));
-    D_00BC71B4 = func_005A34EE((S_005A34EE_8 *)&D_008E3A48, D_00BD27D8 + 112, 12, (int)D_00BC71B4);
-    if (!D_00DB2454) {
-        local_8g->f02++;
+    PlaceBillboard((EffectScratchVector *)((int)blob + 8), 0, (PsxMatrix *)&bio3BlobMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&bio3BlobMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&bio3BlobMatrix);
+    bio3BlobRequest = (int *)bio3BlobModels[blob->state];
+    UpdateGteMatrices();
+    SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(bio3BlobSolidPictures[blob->state], bio3Set));
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(bio3BlobBlendedPictures[blob->state], bio3Set));
+    bio3PacketPointer = DrawBio3Blob((Bio3BlobRequest *)&bio3BlobRequest, battleOrderingTable + 112, 12, (int)bio3PacketPointer);
+    if (!battlePaused) {
+        blob->frame++;
     }
 }
 
-/* @draft 0x005A34EE ff7 func_005A34EE */
-S_005A34EE_m34 *func_005A34EE(S_005A34EE_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws the faces of one poison blob of Bio3.
+ * HOW: The model holds the points, then four lists of faces: textured triangles, textured
+ *      quads, shaded triangles and shaded quads, of 16, 20, 20 and 24 bytes each. The corners
+ *      of the next face are read before the present one is drawn. A texture page stands before
+ *      the first list and is joined with the one of the request. With flag 0x20 no test is made
+ *      which side of a face is seen, with flag 8 the faces are blended, with flag 0x80 textured
+ *      faces take their grey from the model, and a fade level takes the colours to the far
+ *      colour. Without flag 0x80 the quads take the fade level as their grey, and the triangles
+ *      use a grey that is not set yet. The depth is read but not used, and all faces are built
+ *      in the same packet. The last three values that come in are not used.
+ * Entry: the request, a depth table, a shift and a packet.
+ * Exit: the packet. */
+/* @implements 0x005A34EE ff7 DrawBio3Blob */
+PsxShadedQuad *DrawBio3Blob(Bio3BlobRequest *request, int depthTable, int depthShift, int packetIn)
 {
-    int local_4Cl;
-    S_005A34EE_m48 *local_48j;
-    int unused_44c;
-    S_005A34EE_m40 *local_40i;
-    int local_3Ci;
-    S_005A34EE_m38 *local_38f;
-    S_005A34EE_m34 *local_34;
-    int local_30e;
-    int local_2Ch;
-    S_005A34EE_m28 *local_28b;
-    int local_24c[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth;
+    PsxTexturedPacket *texturedQuad;
+    int notUsed;
+    PsxTexturedPacket *texturedTriangle;
+    int i;
+    Bio3BlobFace *faceWords;
+    PsxShadedQuad *myShadedQuad;
+    int pointFlags;
+    int ownFacing;
+    PsxShadedQuad *shadedTriangle;
+    int theGrey[2];
+    int count;
+    TracedPoint *thisCornerC;
+    int modelBaseWord;
+    s16 thePageBits;
+    TracedPoint *cornerB;
+    int unusedNow;
+    ScratchCorners *cornerA;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_005A34EE_m38 *)(local_14n + *arg0->f00);
-    local_40i = (S_005A34EE_m40 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    modelBaseWord = (int)request->model + 4;
+    faceWords = (Bio3BlobFace *)(modelBaseWord + *request->model);
+    texturedTriangle = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 2;
+    thePageBits = faceWords->cornerA & 0x19f | request->texturePage;
+    *(int *)&faceWords += 2;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + *(s16 *)((char *)faceWords + 16));
+        cornerB = (TracedPoint *)(modelBaseWord + *(s16 *)((char *)faceWords + 18));
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerA);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                local_40i->f0C = local_38f->f08;
-                local_40i->f14 = local_38f->f0C;
-                local_40i->f1C = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = local_38f->f06 & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_40i + 4));
-                        *(u8 *)((char *)local_40i + 7) = 36;
+            if (ownFacing > 0) {
+                texturedTriangle->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                texturedTriangle->uv0 = faceWords->colourA;
+                texturedTriangle->uv1 = faceWords->colourB;
+                texturedTriangle->uv2 = *(s16 *)((char *)faceWords + 14);
+                texturedTriangle->texturePage = thePageBits;
+                if (request->flags & 0x80) {
+                    theGrey[0] = faceWords->cornerD & 0xff;
+                    theGrey[0] = theGrey[0] << 16 | 0x24000000 | theGrey[0] * 256 | theGrey[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)theGrey, request->fade, (ColourBytes *)((int)texturedTriangle + 4));
+                        *(u8 *)((char *)texturedTriangle + 7) = 36;
                     } else {
-                        local_40i->f04 = local_24c[0];
+                        texturedTriangle->colour = theGrey[0];
                     }
                 } else {
-                    local_40i->f04 = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
+                    texturedTriangle->colour = theGrey[0] << 16 | 0x24000000 | theGrey[0] * 256 | theGrey[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_40i + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)texturedTriangle);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&faceWords += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = (S_005A34EE_m48 *)local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    texturedQuad = texturedTriangle;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerA);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerB);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerC);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                local_48j->f0C = local_38f->f08;
-                local_48j->f14 = local_38f->f0C;
-                local_48j->f1C = *(s16 *)((char *)local_38f + 14);
-                local_48j->f24 = local_38f->f10;
-                local_48j->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_48j + 4));
-                        *(u8 *)((char *)local_48j + 7) = 44;
+            if (ownFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(modelBaseWord + faceWords->cornerD));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                texturedQuad->tag = 0x9000000;
+                texturedQuad->uv0 = faceWords->colourA;
+                texturedQuad->uv1 = faceWords->colourB;
+                texturedQuad->uv2 = *(s16 *)((char *)faceWords + 14);
+                texturedQuad->uv3 = faceWords->colourC;
+                texturedQuad->texturePage = thePageBits;
+                if (request->flags & 0x80) {
+                    theGrey[0] = *(s16 *)((char *)faceWords + 18) & 0xff;
+                    theGrey[0] = theGrey[0] << 16 | 0x2c000000 | theGrey[0] * 256 | theGrey[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)theGrey, request->fade, (ColourBytes *)((int)texturedQuad + 4));
+                        *(u8 *)((char *)texturedQuad + 7) = 44;
                     } else {
-                        local_48j->f04 = local_24c[0];
+                        texturedQuad->colour = theGrey[0];
                     }
                 } else {
-                    local_24c[0] = arg0->f0A & 0xff;
-                    local_48j->f04 = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
+                    theGrey[0] = request->fade & 0xff;
+                    texturedQuad->colour = theGrey[0] << 16 | 0x2c000000 | theGrey[0] * 256 | theGrey[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_48j + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)texturedQuad);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&faceWords += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_005A34EE_m28 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    shadedTriangle = (PsxShadedQuad *)texturedQuad;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerA);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerB);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerC);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28b + 4), (P_00A76A28 *)((int)local_28b + 12), (P_00A76A28 *)((int)local_28b + 20));
+            if (ownFacing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)faceWords + 8), (ColourBytes *)((int)faceWords + 12), (ColourBytes *)((int)faceWords + 16), request->fade, (ColourBytes *)((int)shadedTriangle + 4), (ColourBytes *)((int)shadedTriangle + 12), (ColourBytes *)((int)shadedTriangle + 20));
                 } else {
-                    local_28b->f04 = local_38f->f08;
-                    local_28b->f0C = local_38f->f0C;
-                    local_28b->f14 = local_38f->f10;
+                    shadedTriangle->colour0 = faceWords->colourA;
+                    shadedTriangle->colour1 = faceWords->colourB;
+                    shadedTriangle->colour2 = faceWords->colourC;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28b + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)shadedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&faceWords += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_005A34EE_m34 *)local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    myShadedQuad = shadedTriangle;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerC);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerD);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerE);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 20), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (ownFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(modelBaseWord + faceWords->cornerD));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                myShadedQuad->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)faceWords + 8), (ColourBytes *)((int)faceWords + 12), (ColourBytes *)((int)faceWords + 16), request->fade, (ColourBytes *)((int)myShadedQuad + 4), (ColourBytes *)((int)myShadedQuad + 12), (ColourBytes *)((int)myShadedQuad + 20));
+                    PsxDpqColour((ColourBytes *)((int)faceWords + 20), request->fade, (ColourBytes *)((int)myShadedQuad + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    myShadedQuad->colour0 = faceWords->colourA;
+                    myShadedQuad->colour1 = faceWords->colourB;
+                    myShadedQuad->colour2 = faceWords->colourC;
+                    myShadedQuad->colour3 = *(int *)((char *)faceWords + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)myShadedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)myShadedQuad);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&faceWords += 24;
     }
-    return local_34;
+    return myShadedQuad;
 }
 
-/* @draft 0x005A3CFA ff7 func_005A3CFA */
-void func_005A3CFA(void)
+/* WHAT IT DOES: Task that draws the mass of poison around the target of Bio3, a model that
+ *      changes its shape each frame.
+ * HOW: It goes round through 16 shapes. The size swings a little with a sine, grows in 10
+ *      frames, stays 20, and shrinks in 10; then the task ends. It is multiplied by the size of
+ *      the target and held to 0x7FFF.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A3CFA ff7 RunBio3Mass */
+void RunBio3Mass(void)
 {
-    int local_28k;
-    int unused_24c;
-    P_00A21A58 *local_20g;
-    int unused_1Cb[2];
-    S_005A3CFA_m14 *local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    P_00A97BB4 *local_4i;
+    int heldSize;
+    int oneUnused;
+    EffectScratchWork *matrix;
+    int curUnused[2];
+    MovingEffectTask *task;
+    int growth;
+    int size;
+    int ownPhaseFrame;
+    ScaleWork *scale;
 
-    local_14b = (S_005A3CFA_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E3AB8 = func_00688905(0, D_00BC71BC);
-    local_20g = func_00660AC0(0);
-    local_4i = (P_00A97BB4 *)((int)local_20g + 30);
-    local_Ci = (func_00661FF8(local_14b->f02 * 273) * 256 >> 13) + 0xe80;
-    local_8h = local_14b->f02;
-    if (local_8h < 10) {
-        local_10 = (local_8h << 12) / 10;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    bio3MassRequest = GetDrawingOfSet(0, bio3Set);
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    scale = (ScaleWork *)((int)matrix + 30);
+    size = (PsxSin(task->frame * 273) * 256 >> 13) + 0xe80;
+    ownPhaseFrame = task->frame;
+    if (ownPhaseFrame < 10) {
+        growth = (ownPhaseFrame << 12) / 10;
     } else {
-        local_8h -= 10;
-        if (local_8h < 20) {
-            local_10 = 0x1000;
+        ownPhaseFrame -= 10;
+        if (ownPhaseFrame < 20) {
+            growth = 0x1000;
         } else {
-            local_8h -= 20;
-            if (local_8h < 10) {
-                local_10 = local_8h * -0x1000 / 10 + 0x1000;
+            ownPhaseFrame -= 20;
+            if (ownPhaseFrame < 10) {
+                growth = ownPhaseFrame * -0x1000 / 10 + 0x1000;
             } else {
-                local_14b->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    local_Ci = (local_Ci * local_10 >> 12) * local_14b->f10 >> 12;
-    if (local_Ci < 0x7fff) {
-        local_28k = local_Ci;
+    size = (size * growth >> 12) * task->stepZ >> 12;
+    if (size < 0x7fff) {
+        heldSize = size;
     } else {
-        local_28k = 0x7fff;
+        heldSize = 0x7fff;
     }
-    local_4i->f08 = local_28k;
-    local_4i->f04 = local_28k;
-    local_4i->f00 = local_28k;
-    if (!D_00DB2454) {
-        D_00BC71B8 = local_14b->f02 & 0xf;
-        func_006735AA((int)func_005A2EB4, D_008E3AB8->f04);
+    scale->scaleZ = heldSize;
+    scale->scaleY = heldSize;
+    scale->scaleX = heldSize;
+    if (!battlePaused) {
+        bio3MassShapeNumber = task->frame & 0xf;
+        ForEachVertexWithNormal((int)SetBio3MassVertex, (DrawnPolygonSet *)bio3MassRequest->contents);
     }
-    D_008E3ADA = local_14b->f08;
-    D_008E3ADE = local_14b->f0A;
-    D_008E3AE2 = local_14b->f0C;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_008E3AC8, (S_00660E0B_8 *)local_20g);
-    func_00662E50((S_005D2B8F_C *)local_20g, local_4i);
-    func_00663133((S_00663133_8 *)local_20g);
-    func_006631C7((S_00660E0B_8 *)local_20g);
-    D_00BC71B4 = (S_005A34EE_m34 *)func_005D1B14((S_005D1B14_8 *)&D_008E3AB8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00BC71B4);
-    if (!D_00DB2454) {
-        local_14b->f02++;
+    bio3MassX = task->z;
+    bio3MassY = task->valueA;
+    bio3MassZ = task->stepX;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, bio3MassMatrix, (PsxMatrixNode *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, scale);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    bio3PacketPointer = (PsxShadedQuad *)DrawEffectModel((ModelDrawRequest *)&bio3MassRequest, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bio3PacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x005A3EFC ff7 func_005A3EFC */
-void func_005A3EFC(void)
+/* WHAT IT DOES: Task that lets fumes rise from the ground around the target of Bio3.
+ * HOW: Starts a fume in every frame: the test is the frame divided by 1, which never leaves a
+ *      rest. The place, up to 1000 units to the side, and the size go with the size of the
+ *      target; the size is held to 0x7FFF. It rises at 10 to 149 a frame. The task ends after
+ *      30 frames and stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A3EFC ff7 RunBio3FumeSource */
+void RunBio3FumeSource(void)
 {
-    S_005A3EFC_mC *local_Cb;
-    int local_8;
-    S_005A3EFC_m4 *local_4i;
+    MovingEffectTask *fume;
+    int fumeSize;
+    MovingEffectTask *source;
 
-    local_4i = (S_005A3EFC_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    source = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!(local_4i->f02 % 1)) {
-            local_Cb = (S_005A3EFC_mC *)(func_005BEBC0((int)func_005A404D) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f08 = local_4i->f08 + ((rand() % 0x7d0 - 1000) * local_4i->f10 >> 12);
-            local_Cb->f0A = 0;
-            local_Cb->f0C = local_4i->f0C + ((rand() % 0x7d0 - 1000) * local_4i->f10 >> 12);
-            local_8 = (rand() % 0xa00 + 0x1000) * local_4i->f10 >> 12;
-            local_Cb->f10 = local_8 < 0x8000 ? local_8 : 0x7fff;
-            local_Cb->f12 = rand() % 140 + 10;
+        if (!(source->frame % 1)) {
+            fume = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBio3Fume)];
+            fume->z = source->z + ((rand() % 0x7d0 - 1000) * source->stepZ >> 12);
+            fume->valueA = 0;
+            fume->stepX = source->stepX + ((rand() % 0x7d0 - 1000) * source->stepZ >> 12);
+            fumeSize = (rand() % 0xa00 + 0x1000) * source->stepZ >> 12;
+            fume->stepZ = fumeSize < 0x8000 ? fumeSize : 0x7fff;
+            fume->valueB = rand() % 140 + 10;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 30) {
-            local_4i->f00 = 0xffff;
+        source->frame++;
+        if (source->frame >= 30) {
+            source->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005A404D ff7 func_005A404D */
-void func_005A404D(void)
+/* WHAT IT DOES: Task of one fume of Bio3 that rises.
+ * HOW: A sprite that faces the camera goes round through seven pictures. It has full brightness
+ *      for 10 frames, then gets dark in 10 frames and ends.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A404D ff7 RunBio3Fume */
+void RunBio3Fume(void)
 {
-    S_005A404D_m8 *local_8a;
-    int local_4i;
+    ShownEffectTask *task;
+    int phaseFrame;
 
-    local_8a = (S_005A404D_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E3AF8 = func_00688985(1, D_00BC71BC);
-    D_008E3AFC = func_00688945(1, D_00BC71BC);
-    local_4i = local_8a->f02;
-    if (local_4i < 10) {
-        D_008E3B00 = 0x2c808080;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    bio3FumeAnimation = GetSecondOfSet(1, bio3Set);
+    bio3FumeTexture = GetSpriteOfSet(1, bio3Set);
+    phaseFrame = task->frame;
+    if (phaseFrame < 10) {
+        bio3FumeColour = 0x2c808080;
     } else {
-        local_4i -= 10;
-        if (local_4i < 10) {
-            D_008E3B03 = 46;
-            D_008E3B02 = local_4i * -128 / 10 + 128;
-            D_008E3B01 = D_008E3B02;
-            *(u8 *)&D_008E3B00 = D_008E3B01;
+        phaseFrame -= 10;
+        if (phaseFrame < 10) {
+            bio3FumeCode = 46;
+            bio3FumeBlue = phaseFrame * -128 / 10 + 128;
+            bio3FumeGreen = bio3FumeBlue;
+            *(u8 *)&bio3FumeColour = bio3FumeGreen;
         } else {
-            local_8a->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    D_008E3B04 = local_8a->f02 % 7;
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 8), local_8a->f10, 0);
-    D_00BC71B4 = (S_005A34EE_m34 *)func_005D1F6B((S_005D1F6B_8 *)&D_008E3AF8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00BC71B4);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        local_8a->f0A -= local_8a->f12;
+    bio3FumeFrame = task->frame % 7;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), task->stepZ, 0);
+    bio3PacketPointer = (PsxShadedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)&bio3FumeAnimation, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bio3PacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->valueA -= task->valueB;
     }
 }

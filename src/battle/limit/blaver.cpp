@@ -1,207 +1,253 @@
 #include "game.h"
 
-/* @draft 0x005AEBB0 ff7 func_005AEBB0 */
-void func_005AEBB0(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 3 models and sprites from the folder
+ *      LIMIT/BLAVER.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x005AEBB0 ff7 LoadBraverDrawings */
+void LoadBraverDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00BCBC24) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_008E94B8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT/BLAVER", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BCBC24, local_18e);
+    if (battleResources && !braverDrawings) {
+        fileCount = 3;
+        files = braverFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("LIMIT/BLAVER", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&braverDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x005AEC40 ff7 func_005AEC40 */
-int func_005AEC40(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and sounds of Cloud's limit break Braver.
+ * HOW: Empties the trail of the sword, sets the packet memory back to its beginning, loads the
+ *      drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x005AEC40 ff7 PlayBraver */
+int PlayBraver(int targetMask, int actor)
 {
-    D_00BCBC20 = 0;
-    D_00BCBB18 = (S_0044246C_m50 *)D_00D7FB00;
-    func_005AEBB0();
-    func_005AEC70(arg0, arg1);
+    braverTrailIndex = 0;
+    braverPacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    LoadBraverDrawings();
+    StartBraver(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x005AEC70 ff7 func_005AEC70 */
-void func_005AEC70(int arg0, int arg1)
+/* WHAT IT DOES: Starts Braver for every target.
+ * HOW: Goes through the targets without a pause between them.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x005AEC70 ff7 StartBraver */
+void StartBraver(int targetMask, int actor)
 {
-    func_005BFCAE(arg0, arg1, 0, (int)func_005AEC8C);
+    ForEachTarget(targetMask, actor, 0, (int)StartBraverOnTarget);
 }
 
-/* @draft 0x005AEC8C ff7 func_005AEC8C */
-void func_005AEC8C(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Starts the task that runs Braver against one target.
+ * HOW: The task keeps the target in x and the acting actor in y.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x005AEC8C ff7 StartBraverOnTarget */
+void StartBraverOnTarget(s16 target, s16 actor)
 {
-    S_005AEC8C_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005AEC8C_m4 *)(func_005BEBC0((int)func_005AECC5) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
+    task = &effectTasks[StartEffectTask((int)RunBraver)];
+    task->x = target;
+    task->y = actor;
 }
 
-/* @draft 0x005AECC5 ff7 func_005AECC5 */
-void func_005AECC5(void)
+/* WHAT IT DOES: Runs Braver frame by frame: the shine on the sword, the trail of the stroke and
+ *      the blow.
+ * HOW: Loads its sound in frame 0, starts the shine on the sword in frame 10 and the trail in
+ *      frame 17. In frame 26 the flash of the blow is started on the target, the sound is
+ *      played, the battle is told of the hit and the screen turns dark; in frame 27 it gets
+ *      light again and the task ends.
+ * Entry: the task slot of the running effect (currentEffectTask); x is the target, y the actor.
+ * Exit: nothing. */
+/* @implements 0x005AECC5 ff7 RunBraver */
+void RunBraver(void)
 {
-    S_005AECC5_mC *local_Cb;
-    int unused_8g;
-    S_005AECC5_m4 *local_4i;
+    ShownEffectTask *part;
+    int unused;
+    EffectTask *oneTask;
 
-    local_4i = (S_005AECC5_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_0073BEB3(27, 0);
+        if (!oneTask->frame) {
+            LoadSoundEffect(27, 0);
         }
-        if (local_4i->f02 == 10) {
-            local_Cb = (S_005AECC5_mC *)(func_005BEBC0((int)func_005AEE65) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f06 = local_4i->f06;
+        if (oneTask->frame == 10) {
+            part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawBraverSwordShine)];
+            part->y = oneTask->y;
         }
-        if (local_4i->f02 == 17) {
-            local_Cb = (S_005AECC5_mC *)(func_005BEBC0((int)func_005AEF9D) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f06 = local_4i->f06;
+        if (oneTask->frame == 17) {
+            part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawBraverSwordTrail)];
+            part->y = oneTask->y;
         }
-        if (local_4i->f02 == 26) {
-            local_Cb = (S_005AECC5_mC *)(func_005BEBC0((int)func_005AF1DC) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_4i->f04, D_00BD2828[local_4i->f04].f2B, (P_00BADF18 *)((int)local_Cb + 8));
-            local_Cb->f10 = -D_00BD2828[local_4i->f04].f12;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_Cb + 8)), 27);
-            func_005C00C8(local_4i->f04);
-            func_005BFAB7(1);
+        if (oneTask->frame == 26) {
+            part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawBraverImpact)];
+            GetActorBonePosition(oneTask->x, battleActorStates[oneTask->x].centerPart, (PointWork *)((int)part + 8));
+            part->stepZ = -battleActorStates[oneTask->x].bodyRadius;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)part + 8)), 27);
+            ShowTargetHit(oneTask->x);
+            FadeScreenToWhite(1);
         }
-        if (local_4i->f02 == 27) {
-            func_005BFBAC(1);
+        if (oneTask->frame == 27) {
+            FadeScreenFromWhite(1);
         }
-        if (local_4i->f02 == 27) {
-            local_4i->f00 = 0xffff;
-            func_0073BF7B(27, 15);
+        if (oneTask->frame == 27) {
+            oneTask->state = 0xffff;
+            UnloadSoundEffect(27, 15);
         }
-        local_4i->f02++;
+        oneTask->frame++;
     }
 }
 
-/* @draft 0x005AEE65 ff7 func_005AEE65 */
-void func_005AEE65(void)
+/* WHAT IT DOES: Draws the shine that runs over the sword before the stroke.
+ * HOW: The frame is counted in 256ths. A fixed point of the weapon is carried to the camera and
+ *      becomes the place of the sprite, which is not turned. The task ends after the last
+ *      frame, or at once when the sprite is not there.
+ * Entry: the task slot of the running effect (currentEffectTask); y is the actor.
+ * Exit: nothing. */
+/* @implements 0x005AEE65 ff7 DrawBraverSwordShine */
+void DrawBraverSwordShine(void)
 {
-    int local_8a;
-    S_005AEE65_m4 *local_4i;
+    int projectionFlags;
+    EffectTask *oneTask;
 
-    local_4i = (S_005AEE65_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E94FC = func_00688945(1, D_00BCBC24);
-    D_008E94F8 = func_00688985(1, D_00BCBC24);
-    if (D_008E94F8) {
-        D_008E9504 = local_4i->f02 >> 8;
-        if (D_008E9504 >= D_008E94F8->f00->f04) {
-            local_4i->f00 = 0xffff;
+    oneTask = &effectTasks[currentEffectTask];
+    braverShineTexture = GetSpriteOfSet(1, braverDrawings);
+    braverShineAnimation = GetSecondOfSet(1, braverDrawings);
+    if (braverShineAnimation) {
+        braverShineFrame = oneTask->frame >> 8;
+        if (braverShineFrame >= braverShineAnimation->kind->frameCount) {
+            oneTask->state = 0xffff;
             return;
         }
     } else {
-        local_4i->f00 = 0xffff;
+        oneTask->state = 0xffff;
         return;
     }
-    func_00663133((S_00663133_8 *)(local_4i->f06 * 64 + (int)D_00BD24E0));
-    func_006631C7((S_00660E0B_8 *)(local_4i->f06 * 64 + (int)D_00BD24E0));
-    func_0066298C((P_009E5084 *)D_008E9508, (P_00A21A58 *)D_008E9522, (int *)(int)&local_8a);
-    func_00663133((S_00663133_8 *)D_008E9510);
-    func_006631C7((S_00660E0B_8 *)D_008E9510);
-    D_00BCBB18 = func_005D1F6B((S_005D1F6B_8 *)&D_008E94F8, D_00BD27D8 + 112, 12, D_00BCBB18);
-    if (!D_00DB2454) {
-        local_4i->f02 += 256;
+    PsxSetRotMatrix((PsxTurnMatrix *)(oneTask->y * 64 + (int)actorWeaponMatrices));
+    PsxSetTransMatrix((PsxMatrixNode *)(oneTask->y * 64 + (int)actorWeaponMatrices));
+    PsxRotTrans((EffectScratchVector *)braverShinePoint, (EffectScratchWork *)braverShineShift, &projectionFlags);
+    PsxSetRotMatrix((PsxTurnMatrix *)braverShineMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)braverShineMatrix);
+    braverPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&braverShineAnimation, battleOrderingTable + 112, 12, braverPacketPointer);
+    if (!battlePaused) {
+        oneTask->frame += 256;
     }
 }
 
-/* @draft 0x005AEF9D ff7 func_005AEF9D */
-void func_005AEF9D(void)
+/* WHAT IT DOES: Draws the trail that the sword leaves behind in the stroke.
+ * HOW: Works out where the hand and the tip of the weapon are now, and puts the two points in a
+ *      ring of 16. The face between the newest two entries is drawn with its texture, so only
+ *      the last piece of the trail is seen. It is left out when the projection fails. The task
+ *      ends after 20 frames.
+ * Entry: the task slot of the running effect (currentEffectTask); y is the actor.
+ * Exit: nothing; the ring goes on by one when the battle is not paused. */
+/* @implements 0x005AEF9D ff7 DrawBraverSwordTrail */
+void DrawBraverSwordTrail(void)
 {
-    S_005AEF9D_m5C *local_5Cl;
-    P_00824EA0 *local_58j;
-    int unused_54c;
-    int local_50h[4];
-    s16 local_40f[2];
-    s16 local_3C[2];
-    s16 local_38f[2];
-    int unused_34o;
-    int local_30e;
-    int unused_2Ca;
-    int local_28c;
-    s16 local_24p;
-    s16 local_20p;
-    s16 local_1Cd;
-    int unused_18j[2];
-    int local_10o;
-    S_005AEF9D_mC *local_Ck;
-    int unused_8l;
-    int local_4i;
+    PsxQuadShorts *packet;
+    DrawingList *oneDepth;
+    int unusedHeld;
+    int weaponMatrix[4];
+    s16 matrixX[2];
+    s16 matrixY[2];
+    s16 theShiftZ[2];
+    int unusedValue;
+    int thisPrevious;
+    int thisUnused;
+    int edge;
+    s16 tipXHere;
+    s16 oneTipY;
+    s16 endZ;
+    int unused[2];
+    int theProjectionFlags;
+    EffectTask *trail;
+    int unusedNow;
+    int interpolation;
 
-    local_Ck = (S_005AEF9D_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D29A0((S_005D29A0_8 *)D_00BEE1E0, (S_00663133_8 *)(local_Ck->f06 * 64 + (int)D_00BD24E0), (S_00663133_8 *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)local_50h);
-    func_006631C7((S_00660E0B_8 *)(int)local_50h);
-    D_00BCBB20[D_00BCBC20].f00 = local_40f[1];
-    D_00BCBB20[D_00BCBC20].f02 = local_3C[1];
-    D_00BCBB20[D_00BCBC20].f04 = local_38f[1];
-    func_0066298C((P_009E5084 *)D_008E9538, (P_00A21A58 *)(int)&local_24p, (int *)(int)&local_10o);
-    D_00BCBB20[D_00BCBC20].f08 = local_24p;
-    D_00BCBB20[D_00BCBC20].f0A = local_20p;
-    D_00BCBB20[D_00BCBC20].f0C = local_1Cd;
-    if (local_Ck->f02 < 20) {
-        if (local_Ck->f02 >= 1) {
-            local_28c = D_00BCBC20 & 0xf;
-            local_30e = D_00BCBC20 - 1 & 0xf;
-            local_5Cl = (S_005AEF9D_m5C *)D_00BCBB18;
-            func_00663133((S_00663133_8 *)D_00BEE1E0);
-            func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-            func_00666D40();
-            func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(2, D_00BCBC24));
-            local_58j = func_0066767F((P_00A2AB88 *)(local_28c * 16 + (int)&D_00BCBB20[0].f00), (S_006672BF_C *)(local_28c * 16 + (int)&D_00BCBB20[0].f08), (S_006672BF_10 *)(local_30e * 16 + (int)&D_00BCBB20[0].f00), (S_006672BF_14 *)(local_30e * 16 + (int)&D_00BCBB20[0].f08), (int)&local_4i, (int *)(int)&local_10o);
-            if (!(local_10o & 0x60000)) {
-                local_5Cl->f00 = 0x9000000;
-                local_5Cl->f04 = 0x2e808080;
-                local_5Cl->f0C = 0x5080;
-                local_5Cl->f14 = 0x50c0;
-                local_5Cl->f1C = 128;
-                local_5Cl->f24 = 192;
-                local_5Cl->f0E = 0x7888;
-                local_5Cl->f16 = 45;
-                func_00669EEE((S_00669EEE_m64 *)local_5Cl);
+    trail = &effectTasks[currentEffectTask];
+    MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)(trail->y * 64 + (int)actorWeaponMatrices), (PsxTurnMatrix *)weaponMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)weaponMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)weaponMatrix);
+    braverTrail[braverTrailIndex].point0X = matrixX[1];
+    braverTrail[braverTrailIndex].point0Y = matrixY[1];
+    braverTrail[braverTrailIndex].point0Z = theShiftZ[1];
+    PsxRotTrans((EffectScratchVector *)braverSwordTip, (EffectScratchWork *)&tipXHere, &theProjectionFlags);
+    braverTrail[braverTrailIndex].point1X = tipXHere;
+    braverTrail[braverTrailIndex].point1Y = oneTipY;
+    braverTrail[braverTrailIndex].point1Z = endZ;
+    if (trail->frame < 20) {
+        if (trail->frame >= 1) {
+            edge = braverTrailIndex & 0xf;
+            thisPrevious = braverTrailIndex - 1 & 0xf;
+            packet = (PsxQuadShorts *)braverPacketPointer;
+            PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+            UpdateGteMatrices();
+            SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(2, braverDrawings));
+            oneDepth = PsxRotAverage4((QuadCorners *)(edge * 16 + (int)&braverTrail[0].point0X), (SmokeEffectTask *)(edge * 16 + (int)&braverTrail[0].point1X), &braverTrail[thisPrevious], (SmokeEffectTask *)(thisPrevious * 16 + (int)&braverTrail[0].point1X), (int)&interpolation, &theProjectionFlags);
+            if (!(theProjectionFlags & 0x60000)) {
+                packet->tag = 0x9000000;
+                packet->colour = 0x2e808080;
+                packet->uv0 = 0x5080;
+                packet->uv1 = 0x50c0;
+                packet->uv2 = 128;
+                packet->uv3 = 192;
+                packet->palette = 0x7888;
+                packet->texturePage = 45;
+                DrawPsxPrimitive((PsxPacket *)packet);
             }
         }
     } else {
-        local_Ck->f00 = 0xffff;
+        trail->state = 0xffff;
     }
-    if (!D_00DB2454) {
-        D_00BCBC20 = D_00BCBC20 + 1 & 0xf;
-        local_Ck->f02++;
+    if (!battlePaused) {
+        braverTrailIndex = braverTrailIndex + 1 & 0xf;
+        trail->frame++;
     }
 }
 
-/* @draft 0x005AF1DC ff7 func_005AF1DC */
-void func_005AF1DC(void)
+/* WHAT IT DOES: Draws the flash of the blow on the target.
+ * HOW: Plays the sprite frame by frame, facing the camera at the target and drawn nearer by the
+ *      radius of its body. The task ends after the last frame, or at once when the sprite is
+ *      not there.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x005AF1DC ff7 DrawBraverImpact */
+void DrawBraverImpact(void)
 {
-    int local_8a;
-    S_005AF1DC_m4 *local_4i;
+    int curPicture;
+    ShownEffectTask *task;
 
-    local_4i = (S_005AF1DC_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E9554 = func_00688945(0, D_00BCBC24);
-    D_008E9550 = func_00688985(0, D_00BCBC24);
-    local_8a = local_4i->f02 >> 8;
-    if (D_008E9550 && local_8a < D_008E9550->f00->f04) {
-        D_008E955C = local_8a;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    braverImpactTexture = GetSpriteOfSet(0, braverDrawings);
+    braverImpactAnimation = GetSecondOfSet(0, braverDrawings);
+    curPicture = task->frame >> 8;
+    if (braverImpactAnimation && curPicture < braverImpactAnimation->kind->frameCount) {
+        braverImpactFrame = curPicture;
     } else {
-        local_4i->f00 = 0xffff;
+        task->state = 0xffff;
         return;
     }
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 8), 0x1000, local_4i->f10);
-    D_00BCBB18 = func_005D1F6B((S_005D1F6B_8 *)&D_008E9550, D_00BD27D8 + 112, 12, D_00BCBB18);
-    if (!D_00DB2454) {
-        local_4i->f02 += 256;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), 0x1000, task->stepZ);
+    braverPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&braverImpactAnimation, battleOrderingTable + 112, 12, braverPacketPointer);
+    if (!battlePaused) {
+        task->frame += 256;
     }
 }

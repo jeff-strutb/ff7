@@ -1,586 +1,668 @@
 #include "game.h"
 
-/* @draft 0x005560A0 ff7 func_005560A0 */
-void func_005560A0(void)
+/* WHAT IT DOES: Loads the drawings of the blaster: 23 models and sprites from the folder
+ *      SPECIAL/B_2.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x005560A0 ff7 LoadBlasterDrawings */
+void LoadBlasterDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B607E8) {
-        local_E4o = 23;
-        local_4i = (S_00428FFC_mC *)D_0089D920;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/B_2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B607E8, local_18e);
+    if (battleResources && !blasterDrawings) {
+        fileCount = 23;
+        files = blasterFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SPECIAL/B_2", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&blasterDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x00556130 ff7 func_00556130 */
-void func_00556130(int arg0, int arg1)
+/* WHAT IT DOES: Starts the blaster, an attack of an enemy: power gathers at the attacker, a
+ *      shot with a beam of fire flies to the target and explodes there.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00556130 ff7 PlayBlaster */
+void PlayBlaster(int targetMask, int attacker)
 {
-    func_005560A0();
-    func_0055614A(arg0, arg1);
+    LoadBlasterDrawings();
+    StartBlaster(targetMask, attacker);
 }
 
-/* @draft 0x0055614A ff7 func_0055614A */
-void func_0055614A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of every target and the sound of the blaster.
+ * HOW: The targets follow each other with a pause of 4.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0055614A ff7 StartBlaster */
+void StartBlaster(int targetMask, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_00556177);
-    func_00430CA2(120, arg1, 64);
+    ForEachTarget(targetMask, attacker, 4, (int)StartBlasterOnTarget);
+    PlayBattleSoundAtActor(120, attacker, 64);
 }
 
-/* @draft 0x00556177 ff7 func_00556177 */
-void func_00556177(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of the blaster for one target and aims it.
+ * HOW: The task keeps the place where the shot leaves the attacker and, where other tasks hold
+ *      their movement, the middle of the target. The turn from one to the other goes to the
+ *      aiming matrix, which all targets share.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00556177 ff7 StartBlasterOnTarget */
+void StartBlasterOnTarget(int targetArg, int attacker)
 {
-    s16 local_10i[2];
-    s16 local_Cd;
-    S_00556177_m8 *local_8e;
-    int unused_4m;
+    s16 thisDirection[2];
+    s16 offsetZ;
+    MovingEffectTask *task;
+    int unused;
 
-    local_8e = (S_00556177_m8 *)(func_005BEBC0((int)func_0055623C) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_8e + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_8e + 12));
-    local_10i[0] = local_8e->f0C - local_8e->f04;
-    local_10i[1] = local_8e->f0E - local_8e->f06;
-    local_Cd = local_8e->f10 - local_8e->f08;
-    func_005D2B8F((P_00A76A1C *)(int)local_10i, (S_005D2B8F_C *)D_00B607B0);
-    local_8e->f1C = arg0;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBlaster)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)task + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)task + 12));
+    thisDirection[0] = task->stepX - task->x;
+    thisDirection[1] = task->stepY - task->y;
+    offsetZ = task->stepZ - task->z;
+    BuildDirectionMatrix((PsxMatrix *)thisDirection, (PsxMatrix *)blasterAimMatrix);
+    task->target = targetArg;
 }
 
-/* @draft 0x0055623C ff7 func_0055623C */
-void func_0055623C(void)
+/* WHAT IT DOES: Runs the blaster on one target frame by frame.
+ * HOW: Frame 0 starts the ball of gathering power, frames 0, 4 and 8 a ring that closes in on
+ *      it. Frame 30 fires: beam, shot, a flash at the attacker and a white screen. Frame 36
+ *      starts the fireball at the target and turns the stage dark red. Flames circle outwards
+ *      in frames 51 to 65, frame 67 shows a flash of light. In frame 72 the battle is told of
+ *      the hit and four large explosions follow. The task ends at 80 and the stage gets light
+ *      again.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055623C ff7 RunBlaster */
+void RunBlaster(void)
 {
-    int unused_30e;
-    s16 local_2Ck;
-    s16 local_28f;
-    S_0055623C_m24 *local_24g;
-    int unused_20o;
-    s16 local_1Ce;
-    s16 local_18p;
-    S_0055623C_m14 *local_14a;
-    s16 local_10o[2];
-    s16 local_Ck;
-    int unused_8l[2];
+    int notUsed;
+    s16 offsetX;
+    s16 circleZ;
+    MovingEffectTask *piece;
+    int unusedNow;
+    s16 ownCount;
+    s16 distance;
+    MovingEffectTask *taskNow;
+    s16 aimOffset[2];
+    s16 toTargetZ;
+    int unusedKept[2];
 
-    local_14a = (S_0055623C_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (local_14a->f02 >= 0 && (local_14a->f02 <= 10 && !(local_14a->f02 % 4))) {
-        local_24g = (S_0055623C_m24 *)(func_005BEBC0((int)func_00556953) * 32 + (int)&D_00BECDC8[0].f00);
-        local_24g->f04 = local_14a->f04;
-        local_24g->f06 = local_14a->f06;
-        local_24g->f08 = local_14a->f08;
+    if (taskNow->frame >= 0 && (taskNow->frame <= 10 && !(taskNow->frame % 4))) {
+        piece = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlasterRing)];
+        piece->x = taskNow->x;
+        piece->y = taskNow->y;
+        piece->z = taskNow->z;
     }
-    if (!local_14a->f02) {
-        local_24g = (S_0055623C_m24 *)(func_005BEBC0((int)func_00556A8B) * 32 + (int)&D_00BECDC8[0].f00);
-        local_24g->f04 = local_14a->f04;
-        local_24g->f06 = local_14a->f06;
-        local_24g->f08 = local_14a->f08;
-        local_24g->f18 = 0;
+    if (!taskNow->frame) {
+        piece = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlasterCharge)];
+        piece->x = taskNow->x;
+        piece->y = taskNow->y;
+        piece->z = taskNow->z;
+        piece->valueD = 0;
     }
-    if (local_14a->f02 == 30) {
-        local_24g = (S_0055623C_m24 *)(func_005BEBC0((int)func_00556EBA) * 32 + (int)&D_00BECDC8[0].f00);
-        local_24g->f04 = local_14a->f04;
-        local_24g->f06 = local_14a->f06;
-        local_24g->f08 = local_14a->f08;
-        local_10o[0] = local_14a->f0C - local_24g->f04;
-        local_10o[1] = local_14a->f0E - local_24g->f06;
-        local_Ck = local_14a->f10 - local_24g->f08;
-        local_18p = func_006631F6(local_10o[0] * local_10o[0] + local_10o[1] * local_10o[1] + local_Ck * local_Ck);
-        local_24g->f18 = local_18p * 0x1200 / 0xbb8;
-        local_24g->f1A = 0;
-        local_24g = (S_0055623C_m24 *)(func_005BEBC0((int)func_00557135) * 32 + (int)&D_00BECDC8[0].f00);
-        local_24g->f04 = local_14a->f04;
-        local_24g->f06 = local_14a->f06;
-        local_24g->f08 = local_14a->f08;
-        local_24g->f18 = local_18p;
-        local_24g->f1A = 0;
-        local_24g = (S_0055623C_m24 *)(func_005BEBC0((int)func_005577FB) * 32 + (int)&D_00BECDC8[0].f00);
-        local_24g->f04 = local_14a->f04;
-        local_24g->f06 = local_14a->f06;
-        local_24g->f08 = local_14a->f08;
-        D_00BEC990 = func_005BD3A6(128, 128, 128);
+    if (taskNow->frame == 30) {
+        piece = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlasterBeam)];
+        piece->x = taskNow->x;
+        piece->y = taskNow->y;
+        piece->z = taskNow->z;
+        aimOffset[0] = taskNow->stepX - piece->x;
+        aimOffset[1] = taskNow->stepY - piece->y;
+        toTargetZ = taskNow->stepZ - piece->z;
+        distance = PsxSquareRoot0(aimOffset[0] * aimOffset[0] + aimOffset[1] * aimOffset[1] + toTargetZ * toTargetZ);
+        piece->valueD = distance * 0x1200 / 0xbb8;
+        piece->stepD = 0;
+        piece = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlasterShot)];
+        piece->x = taskNow->x;
+        piece->y = taskNow->y;
+        piece->z = taskNow->z;
+        piece->valueD = distance;
+        piece->stepD = 0;
+        piece = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlasterMuzzleFlash)];
+        piece->x = taskNow->x;
+        piece->y = taskNow->y;
+        piece->z = taskNow->z;
+        battlePacketPointer = AddScreenColour(128, 128, 128);
     }
-    if (local_14a->f02 == 36) {
-        local_24g = (S_0055623C_m24 *)(func_005BEBC0((int)func_005575CE) * 32 + (int)&D_00BECDC8[0].f00);
-        local_24g->f04 = local_14a->f0C;
-        local_24g->f06 = local_14a->f0E;
-        local_24g->f08 = local_14a->f10;
-        D_00BF7579 = 0;
-        D_00BF757A = D_00BF7579;
-        D_00BF7578 = 32;
-        func_005BFBD5(0x1000, 10);
+    if (taskNow->frame == 36) {
+        piece = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlasterFireball)];
+        piece->x = taskNow->stepX;
+        piece->y = taskNow->stepY;
+        piece->z = taskNow->stepZ;
+        stageColourGreen = 0;
+        stageColourBlue = stageColourGreen;
+        stageColourRed = 32;
+        FadeStageBrightness(0x1000, 10);
     }
-    if (local_14a->f02 > 50 && local_14a->f02 < 66) {
-        for (local_1Ce = 0; local_1Ce < 2; local_1Ce++) {
-            local_24g = (S_0055623C_m24 *)(func_005BEBC0((int)func_00556805) * 32 + (int)&D_00BECDC8[0].f00);
-            D_00B607D0 = local_14a->f02 * 512;
-            local_2Ck = func_00661FF8(D_00B607D0) * 800 >> 12;
-            local_28f = func_00661FBD(D_00B607D0) * 800 >> 12;
-            local_24g->f04 = local_14a->f0C + local_2Ck;
-            local_24g->f06 = local_14a->f0E + rand() % 800;
-            local_24g->f08 = local_14a->f10 + local_28f;
-            local_24g->f0C = local_2Ck >> 2;
-            local_24g->f10 = local_28f >> 2;
-            local_24g->f16 = 0;
+    if (taskNow->frame > 50 && taskNow->frame < 66) {
+        for (ownCount = 0; ownCount < 2; ownCount++) {
+            piece = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlasterExplosion)];
+            blasterFlameAngle = taskNow->frame * 512;
+            offsetX = PsxSin(blasterFlameAngle) * 800 >> 12;
+            circleZ = PsxCos(blasterFlameAngle) * 800 >> 12;
+            piece->x = taskNow->stepX + offsetX;
+            piece->y = taskNow->stepY + rand() % 800;
+            piece->z = taskNow->stepZ + circleZ;
+            piece->stepX = offsetX >> 2;
+            piece->stepZ = circleZ >> 2;
+            piece->stepC = 0;
         }
     }
-    if (local_14a->f02 == 67) {
-        local_24g = (S_0055623C_m24 *)(func_005BEBC0((int)func_00556DA5) * 32 + (int)&D_00BECDC8[0].f00);
-        local_24g->f04 = local_14a->f0C;
-        local_24g->f06 = local_14a->f0E;
-        local_24g->f08 = local_14a->f10;
+    if (taskNow->frame == 67) {
+        piece = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlasterFlash)];
+        piece->x = taskNow->stepX;
+        piece->y = taskNow->stepY;
+        piece->z = taskNow->stepZ;
     }
-    if (local_14a->f02 == 72) {
-        func_005C00C8(local_14a->f1C);
-        for (local_1Ce = 0; local_1Ce < 4; local_1Ce++) {
-            local_24g = (S_0055623C_m24 *)(func_005BEBC0((int)func_00556805) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24g->f04 = local_14a->f0C;
-            local_24g->f06 = local_14a->f0E;
-            local_24g->f08 = local_14a->f10;
-            local_24g->f04 += rand() % 0x4b0 - 600;
-            local_24g->f06 += rand() % 0x4b0 - 600;
-            local_24g->f08 += rand() % 0x4b0 - 600;
-            local_24g->f16 = 1;
+    if (taskNow->frame == 72) {
+        ShowTargetHit(taskNow->target);
+        for (ownCount = 0; ownCount < 4; ownCount++) {
+            piece = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlasterExplosion)];
+            piece->x = taskNow->stepX;
+            piece->y = taskNow->stepY;
+            piece->z = taskNow->stepZ;
+            piece->x += rand() % 0x4b0 - 600;
+            piece->y += rand() % 0x4b0 - 600;
+            piece->z += rand() % 0x4b0 - 600;
+            piece->stepC = 1;
         }
-        func_00430CA2(250, local_14a->f1C, 64);
+        PlayBattleSoundAtActor(250, taskNow->target, 64);
     }
-    local_14a->f02++;
-    if (local_14a->f02 == 80) {
-        func_005BFBD5(0, 10);
-        local_14a->f00 = 0xffff;
+    taskNow->frame++;
+    if (taskNow->frame == 80) {
+        FadeStageBrightness(0, 10);
+        taskNow->state = 0xffff;
     }
 }
 
-/* @draft 0x00556805 ff7 func_00556805 */
-void func_00556805(void)
+/* WHAT IT DOES: Draws a flame or an explosion at the target.
+ * HOW: stepC 0 is a flame that moves outwards and up by 100 a frame, 1 the larger explosion
+ *      that stays. Plays the sprite frame by frame and ends after its last frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00556805 ff7 DrawBlasterExplosion */
+void DrawBlasterExplosion(void)
 {
-    int local_Cb;
-    int local_8;
-    S_00556805_m4 *local_4i;
+    int drawings;
+    int explosionPicture;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_00556805_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = 21;
-    local_8 = 22;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f16 ? 0x5000 : 0x4000, 0);
-    D_0089DAFC = local_4i->f02;
-    D_0089DAF0 = func_00688985(*(int *)((char *)&local_Cb + local_4i->f16 * 4), D_00B607E8);
-    D_0089DAF4 = func_00688945(*(int *)((char *)&local_Cb + local_4i->f16 * 4), D_00B607E8);
-    D_00B607D4 = func_005D1F6B((S_005D1F6B_8 *)&D_0089DAF0, D_00BD27D8 + 112, 12, D_00B607D4);
-    if (!D_00DB2454) {
-        if (!local_4i->f16) {
-            local_4i->f04 += local_4i->f0C;
-            local_4i->f08 += local_4i->f10;
-            local_4i->f06 -= 100;
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    drawings = 21;
+    explosionPicture = 22;
+    PlaceScaledBillboard((EffectScratchVector *)((int)oneTask + 4), oneTask->stepC ? 0x5000 : 0x4000, 0);
+    blasterExplosionFrame = oneTask->frame;
+    blasterExplosionAnimation = GetSecondOfSet(*(int *)((char *)&drawings + oneTask->stepC * 4), blasterDrawings);
+    blasterExplosionTexture = GetSpriteOfSet(*(int *)((char *)&drawings + oneTask->stepC * 4), blasterDrawings);
+    blasterPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&blasterExplosionAnimation, battleOrderingTable + 112, 12, blasterPacketPointer);
+    if (!battlePaused) {
+        if (!oneTask->stepC) {
+            oneTask->x += oneTask->stepX;
+            oneTask->z += oneTask->stepZ;
+            oneTask->y -= 100;
         }
-        if (D_0089DAF0) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_0089DAF0->f00->f04) {
-                local_4i->f00 = 0xffff;
+        if (blasterExplosionAnimation) {
+            oneTask->frame++;
+            if (oneTask->frame >= blasterExplosionAnimation->kind->frameCount) {
+                oneTask->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x00556953 ff7 func_00556953 */
-void func_00556953(void)
+/* WHAT IT DOES: Draws a ring that closes in on the gathering power.
+ * HOW: Shrinks from four times its size by 800 a frame and gets brighter by 6. Ends after 20
+ *      frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00556953 ff7 DrawBlasterRing */
+void DrawBlasterRing(void)
 {
-    int local_54g[4];
-    int local_44f[2];
-    int local_3Ch[2];
-    int unused_34k[4];
-    S_00556953_m24 *local_24o;
-    int local_20m[8];
+    int ringMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    int curUnused[4];
+    EffectTask *task;
+    int viewMatrix[8];
 
-    local_24o = (S_00556953_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089DB00 = func_00688905(0, D_00B607E8);
-    func_00662598((P_009E5084 *)D_00B607F0, (S_005D2B8F_C *)(int)local_54g);
-    D_00B607A0 = 0x4000 - local_24o->f02 * 800;
-    D_00B6079C = D_00B607A0;
-    D_00B60798 = D_00B6079C;
-    func_00662E50((S_005D2B8F_C *)(int)local_54g, (P_00A97BB4 *)&D_00B60798);
-    *(int *)((char *)local_44f + 2) = local_24o->f04;
-    *(int *)((char *)local_44f + 6) = local_24o->f06;
-    *(int *)((char *)local_3Ch + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54g, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089DB0A = local_24o->f02 * 6;
-    D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DB00, D_00BD27D8 + 112, 12, D_00B607D4);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    blasterRingModel = GetDrawingOfSet(0, blasterDrawings);
+    PsxRotMatrixYXZ((EffectScratchVector *)blasterRingTurn, (PsxMatrix *)ringMatrix);
+    blasterRingScaleZ = 0x4000 - task->frame * 800;
+    blasterRingScaleY = blasterRingScaleZ;
+    blasterRingScaleX = blasterRingScaleY;
+    PsxScaleMatrix((PsxMatrix *)ringMatrix, (ScaleWork *)&blasterRingScaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftZBuffer + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)ringMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    blasterRingFade = task->frame * 6;
+    blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterRingModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f02++;
-        if (local_24o->f02 == 20) {
-            local_24o->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00556A8B ff7 func_00556A8B */
-void func_00556A8B(void)
+/* WHAT IT DOES: Draws the ball of power that gathers at the attacker before the shot.
+ * HOW: A still inner model and an outer one that tumbles, both of the size in valueD, which
+ *      grows by 500 a frame until frame 22 and then shrinks. A light over it is asked for as
+ *      well, but nothing gives its request the frames of the sprite, so it is not seen. The
+ *      brightness goes up nine steps and down seven and is never set back, so later uses start
+ *      brighter. Ends at 30.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00556A8B ff7 DrawBlasterCharge */
+void DrawBlasterCharge(void)
 {
-    s16 local_5Cm[2];
-    s16 local_58h;
-    int local_54f[4];
-    int local_44d[2];
-    int local_3Cf[2];
-    int unused_34j[4];
-    S_00556A8B_m24 *local_24o;
-    int local_20m[8];
+    s16 theTurn[2];
+    s16 angleZ;
+    int matrix[4];
+    int matrixPlace[2];
+    int curShiftZ[2];
+    int unused[4];
+    ShownEffectTask *taskNow;
+    int curViewMatrix[8];
 
-    local_24o = (S_00556A8B_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_5Cm[0] = 0;
-    local_5Cm[1] = 0;
-    local_58h = 0;
-    func_00662598((P_009E5084 *)(int)local_5Cm, (S_005D2B8F_C *)(int)local_54f);
-    D_00B607E0 = local_24o->f18;
-    D_00B607DC = D_00B607E0;
-    D_00B607D8 = D_00B607DC;
-    func_00662E50((S_005D2B8F_C *)(int)local_54f, (P_00A97BB4 *)&D_00B607D8);
-    *(int *)((char *)local_44d + 2) = local_24o->f04;
-    *(int *)((char *)local_44d + 6) = local_24o->f06;
-    *(int *)((char *)local_3Cf + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54f, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089DB1A = 0x1000 - D_00B607F8 * 512;
-    D_0089DB10 = func_00688905(2, D_00B607E8);
-    func_00662E1F(0, 0, 0);
-    D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DB10, D_00BD27D8 + 112, 12, D_00B607D4);
-    local_5Cm[0] = local_24o->f02 * 256;
-    local_5Cm[1] = local_24o->f02 * 512;
-    local_58h = 0;
-    func_00662598((P_009E5084 *)(int)local_5Cm, (S_005D2B8F_C *)(int)local_54f);
-    D_00B607E0 = local_24o->f18;
-    D_00B607DC = D_00B607E0;
-    D_00B607D8 = D_00B607DC;
-    func_00662E50((S_005D2B8F_C *)(int)local_54f, (P_00A97BB4 *)&D_00B607D8);
-    *(int *)((char *)local_44d + 2) = local_24o->f04;
-    *(int *)((char *)local_44d + 6) = local_24o->f06;
-    *(int *)((char *)local_3Cf + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54f, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089DB10 = func_00688905(3, D_00B607E8);
-    D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DB10, D_00BD27D8 + 112, 12, D_00B607D4);
-    func_005D2AB4((P_009E5084 *)((int)local_24o + 4), 0x2000, 0);
-    D_0089DB2A = D_00B607F8 * 16;
-    D_0089DB29 = D_0089DB2A;
-    D_0089DB28 = D_0089DB29;
-    D_0089DB2C = local_24o->f02 % 2;
-    D_00B607D4 = func_005D1F6B((S_005D1F6B_8 *)D_0089DB20, D_00BD27D8 + 112, 12, D_00B607D4);
-    if (D_00DB2454) {
+    taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    theTurn[0] = 0;
+    theTurn[1] = 0;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)matrix);
+    blasterChargeScaleZ = taskNow->valueD;
+    blasterChargeScaleY = blasterChargeScaleZ;
+    blasterChargeScaleX = blasterChargeScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&blasterChargeScaleX);
+    *(int *)((char *)matrixPlace + 2) = taskNow->x;
+    *(int *)((char *)matrixPlace + 6) = taskNow->y;
+    *(int *)((char *)curShiftZ + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)curViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curViewMatrix);
+    blasterChargeFade = 0x1000 - blasterChargeBrightness * 512;
+    blasterChargeModel = GetDrawingOfSet(2, blasterDrawings);
+    PsxSetFarColour(0, 0, 0);
+    blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterChargeModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    theTurn[0] = taskNow->frame * 256;
+    theTurn[1] = taskNow->frame * 512;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)matrix);
+    blasterChargeScaleZ = taskNow->valueD;
+    blasterChargeScaleY = blasterChargeScaleZ;
+    blasterChargeScaleX = blasterChargeScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&blasterChargeScaleX);
+    *(int *)((char *)matrixPlace + 2) = taskNow->x;
+    *(int *)((char *)matrixPlace + 6) = taskNow->y;
+    *(int *)((char *)curShiftZ + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)curViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curViewMatrix);
+    blasterChargeModel = GetDrawingOfSet(3, blasterDrawings);
+    blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterChargeModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)((int)taskNow + 4), 0x2000, 0);
+    blasterChargeLightBlue = blasterChargeBrightness * 16;
+    blasterChargeLightGreen = blasterChargeLightBlue;
+    blasterChargeLightRed = blasterChargeLightGreen;
+    blasterChargeLightFrame = taskNow->frame % 2;
+    blasterPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)blasterChargeLightAnimation, battleOrderingTable + 112, 12, blasterPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_24o->f02 <= 8) {
-            D_00B607F8++;
+        if (taskNow->frame <= 8) {
+            blasterChargeBrightness++;
         }
-        if (local_24o->f02 > 22) {
-            D_00B607F8--;
-            local_24o->f18 -= 0x514;
+        if (taskNow->frame > 22) {
+            blasterChargeBrightness--;
+            taskNow->valueD -= 0x514;
         } else {
-            local_24o->f18 += 500;
+            taskNow->valueD += 500;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 30) {
-            local_24o->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x00556DA5 ff7 func_00556DA5 */
-void func_00556DA5(void)
-{
-    S_00556DA5_m4 *local_4i;
-
-    local_4i = (S_00556DA5_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
-    } else {
-        if (local_4i->f02 == 2) {
-            func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-            func_00662E1F(0, 0, 0);
-            D_0089DB30 = func_00688905(18, D_00B607E8);
-            D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DB30, D_00BD27D8 + 112, 12, D_00B607D4);
-            D_0089DB30 = func_00688905(19, D_00B607E8);
-            D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DB30, D_00BD27D8 + 112, 12, D_00B607D4);
-        }
-        if (local_4i->f02 == 3) {
-            D_00BEC990 = func_005BD3A6(128, 128, 128);
-            local_4i->f00 = 0xffff;
-        }
-        local_4i->f02++;
-    }
-}
-
-/* @draft 0x00556EBA ff7 func_00556EBA */
-void func_00556EBA(void)
-{
-    s16 local_58j;
-    int local_54h[4];
-    int local_44e[2];
-    int local_3Cg[2];
-    S_00556EBA_m34 *local_34e;
-    int local_30c[8];
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
-
-    local_34e = (S_00556EBA_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089DB60 = func_00688905(9, D_00B607E8);
-    local_58j = local_34e->f02 < 6 ? local_34e->f02 : 6;
-    func_00662598((P_009E5084 *)D_0089DB70, (S_005D2B8F_C *)(int)local_54h);
-    func_00661AF5((S_005D2B8F_C *)D_00B607B0, (S_005D2B8F_C *)(int)local_54h, (S_00663133_8 *)(int)local_54h);
-    local_8h = 0x4000 - local_58j * 0x400;
-    local_10a = local_8h;
-    local_Ci = local_34e->f18 * local_58j / 6;
-    func_00662E50((S_005D2B8F_C *)(int)local_54h, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_44e + 2) = local_34e->f04;
-    *(int *)((char *)local_44e + 6) = local_34e->f06;
-    *(int *)((char *)local_3Cg + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54h, (S_00660E0B_8 *)(int)local_30c);
-    func_00663133((S_00663133_8 *)(int)local_30c);
-    func_006631C7((S_00660E0B_8 *)(int)local_30c);
-    func_00662E1F(0, 0, 0);
-    D_0089DB6A = 0x1000 - D_0089DB58 * 128;
-    D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DB60, D_00BD27D8 + 112, 12, D_00B607D4);
-    func_00662598((P_009E5084 *)D_0089DB70, (S_005D2B8F_C *)(int)local_54h);
-    func_00661AF5((S_005D2B8F_C *)D_00B607B0, (S_005D2B8F_C *)(int)local_54h, (S_00663133_8 *)(int)local_54h);
-    local_8h = 0x2000 - local_58j * 512;
-    local_10a = local_8h;
-    local_Ci = local_34e->f18 * local_58j / 6;
-    func_00662E50((S_005D2B8F_C *)(int)local_54h, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_44e + 2) = local_34e->f04;
-    *(int *)((char *)local_44e + 6) = local_34e->f06;
-    *(int *)((char *)local_3Cg + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54h, (S_00660E0B_8 *)(int)local_30c);
-    func_00663133((S_00663133_8 *)(int)local_30c);
-    func_006631C7((S_00660E0B_8 *)(int)local_30c);
-    D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DB60, D_00BD27D8 + 112, 12, D_00B607D4);
-    if (D_00DB2454) {
-    } else {
-        if (local_34e->f02 > 6) {
-            D_0089DB58 -= 2;
-        }
-        local_34e->f02++;
-        if (local_34e->f02 == 10) {
-            local_34e->f00 = 0xffff;
+        taskNow->frame++;
+        if (taskNow->frame == 30) {
+            taskNow->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00557135 ff7 func_00557135 */
-void func_00557135(void)
+/* WHAT IT DOES: Shows one flash of light at the target.
+ * HOW: Two models of light are drawn in frame 2 only; frame 3 brightens the whole screen and
+ *      ends the task.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00556DA5 ff7 DrawBlasterFlash */
+void DrawBlasterFlash(void)
 {
-    int local_50j;
-    s16 local_4Ck;
-    int local_48f[4];
-    int local_38d[2];
-    int local_30c[2];
-    S_00557135_m28 *local_28a;
-    S_00557135_m24 *local_24o;
-    int local_20m[8];
+    EffectTask *task;
 
-    local_24o = (S_00557135_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4Ck = local_24o->f02 < 6 ? local_24o->f02 : 6;
-    D_00B607A8 = 0;
-    D_00B607AA = 0;
-    D_00B607AC = local_24o->f18 * local_4Ck / 6;
-    D_00B607C2 = local_24o->f04;
-    D_00B607C6 = local_24o->f06;
-    D_00B607CA = local_24o->f08;
-    func_00663133((S_00663133_8 *)D_00B607B0);
-    func_006631C7((S_00660E0B_8 *)D_00B607B0);
-    func_00662A63((P_009E5084 *)&D_00B607A8, (S_00662A63_C *)&D_00B607A8, (int *)(int)&local_50j);
-    func_00662598((P_009E5084 *)D_0089DBB0, (S_005D2B8F_C *)(int)local_48f);
-    func_00661AF5((S_005D2B8F_C *)D_00B607B0, (S_005D2B8F_C *)(int)local_48f, (S_00663133_8 *)(int)local_48f);
-    func_00662E50((S_005D2B8F_C *)(int)local_48f, (P_00A97BB4 *)D_0089DB80);
-    *(int *)((char *)local_38d + 2) = D_00B607A8;
-    *(int *)((char *)local_38d + 6) = D_00B607AA;
-    *(int *)((char *)local_30c + 2) = D_00B607AC;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48f, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089DB9A = 0x1000 - D_0089DB78 * 512;
-    func_00662E1F(0, 0, 0);
-    D_0089DB90 = func_00688905(4, D_00B607E8);
-    D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DB90, D_00BD27D8 + 112, 12, D_00B607D4);
-    D_0089DB90 = func_00688905(5, D_00B607E8);
-    D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DB90, D_00BD27D8 + 112, 12, D_00B607D4);
-    D_0089DB90 = func_00688905(6, D_00B607E8);
-    D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DB90, D_00BD27D8 + 112, 12, D_00B607D4);
-    func_005D2AB4((P_009E5084 *)&D_00B607A8, 0x3000, 0);
-    D_0089DBAA = D_0089DB78 * 20;
-    D_0089DBA9 = D_0089DBAA;
-    D_0089DBA8 = D_0089DBA9;
-    D_0089DBAC = local_24o->f02 % 2;
-    D_00B607D4 = func_005D1F6B((S_005D1F6B_8 *)D_0089DBA0, D_00BD27D8 + 112, 12, D_00B607D4);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_24o->f02 < 5) {
-            local_28a = (S_00557135_m28 *)(func_005BEBC0((int)func_0055746E) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28a->f04 = D_00B607A8;
-            local_28a->f06 = D_00B607AA;
-            local_28a->f08 = D_00B607AC;
+        if (task->frame == 2) {
+            PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+            PsxSetFarColour(0, 0, 0);
+            blasterFlashModel = GetDrawingOfSet(18, blasterDrawings);
+            blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterFlashModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+            blasterFlashModel = GetDrawingOfSet(19, blasterDrawings);
+            blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterFlashModel, battleOrderingTable + 112, 12, blasterPacketPointer);
         }
-        if (local_24o->f02 > 6) {
-            D_0089DB78 -= 2;
+        if (task->frame == 3) {
+            battlePacketPointer = AddScreenColour(128, 128, 128);
+            task->state = 0xffff;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 10) {
-            local_24o->f00 = 0xffff;
+        task->frame++;
+    }
+}
+
+/* WHAT IT DOES: Draws the beam of fire from the attacker to the target.
+ * HOW: Turned with the aiming matrix. It gets its full length in 6 frames and gets thinner
+ *      meanwhile. The same model is drawn twice, once wide and once narrow. Fades from frame 7
+ *      on and ends at 10. The brightness is never set back, so later uses are darker.
+ * Entry: none; reads the running effect task; valueD is the length.
+ * Exit: nothing. */
+/* @implements 0x00556EBA ff7 DrawBlasterBeam */
+void DrawBlasterBeam(void)
+{
+    s16 reach;
+    int matrix[4];
+    int matrixPlace[2];
+    int shiftZ[2];
+    ShownEffectTask *beam;
+    int ownViewMatrix[8];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
+
+    beam = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    blasterBeamModel = GetDrawingOfSet(9, blasterDrawings);
+    reach = beam->frame < 6 ? beam->frame : 6;
+    PsxRotMatrixYXZ((EffectScratchVector *)blasterBeamTurn, (PsxMatrix *)matrix);
+    PsxMulMatrix0((PsxMatrix *)blasterAimMatrix, (PsxMatrix *)matrix, (PsxTurnMatrix *)matrix);
+    curScaleZ = 0x4000 - reach * 0x400;
+    scale = curScaleZ;
+    scaleY = beam->valueD * reach / 6;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scale);
+    *(int *)((char *)matrixPlace + 2) = beam->x;
+    *(int *)((char *)matrixPlace + 6) = beam->y;
+    *(int *)((char *)shiftZ + 2) = beam->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)ownViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)ownViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)ownViewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    blasterBeamFade = 0x1000 - blasterBeamBrightness * 128;
+    blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterBeamModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    PsxRotMatrixYXZ((EffectScratchVector *)blasterBeamTurn, (PsxMatrix *)matrix);
+    PsxMulMatrix0((PsxMatrix *)blasterAimMatrix, (PsxMatrix *)matrix, (PsxTurnMatrix *)matrix);
+    curScaleZ = 0x2000 - reach * 512;
+    scale = curScaleZ;
+    scaleY = beam->valueD * reach / 6;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scale);
+    *(int *)((char *)matrixPlace + 2) = beam->x;
+    *(int *)((char *)matrixPlace + 6) = beam->y;
+    *(int *)((char *)shiftZ + 2) = beam->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)ownViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)ownViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)ownViewMatrix);
+    blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterBeamModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    if (battlePaused) {
+    } else {
+        if (beam->frame > 6) {
+            blasterBeamBrightness -= 2;
+        }
+        beam->frame++;
+        if (beam->frame == 10) {
+            beam->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055746E ff7 func_0055746E */
-void func_0055746E(void)
+/* WHAT IT DOES: Moves and draws the shot of the blaster.
+ * HOW: The shot goes the distance to the target in 6 frames along the aiming matrix. It is made
+ *      of three models; a light over it is asked for as well, but nothing gives its request the
+ *      frames of the sprite, so it is not seen. It leaves a ring behind in each of the first
+ *      five frames. Fades from frame 7 on and ends at 10. The brightness is never set back, so
+ *      later uses are darker.
+ * Entry: none; reads the running effect task; valueD is the distance.
+ * Exit: nothing. */
+/* @implements 0x00557135 ff7 DrawBlasterShot */
+void DrawBlasterShot(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_0055746E_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int projectionFlagsKept;
+    s16 step;
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    EffectTask *ringHeld;
+    ShownEffectTask *task;
+    int viewMatrix[8];
 
-    local_34e = (S_0055746E_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089DB48 = func_00688905(7, D_00B607E8);
-    if (local_34e->f02 > 1) {
-        func_00662598((P_009E5084 *)D_0089DB40, (S_005D2B8F_C *)(int)local_54j);
-        func_00661AF5((S_005D2B8F_C *)D_00B607B0, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-        local_8h = 0x2000 - local_34e->f02 * 800;
-        local_Ci = local_8h;
-        local_10 = local_Ci;
-        func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-        *(int *)((char *)local_44h + 2) = local_34e->f04;
-        *(int *)((char *)local_44h + 6) = local_34e->f06;
-        *(int *)((char *)local_3C + 2) = local_34e->f08;
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-        func_00663133((S_00663133_8 *)(int)local_30b);
-        func_006631C7((S_00660E0B_8 *)(int)local_30b);
-        func_00662E1F(0, 0, 0);
-        D_0089DB52 = local_34e->f02 * 400;
-        D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DB48, D_00BD27D8 + 112, 12, D_00B607D4);
-    }
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    step = task->frame < 6 ? task->frame : 6;
+    blasterShotX = 0;
+    blasterShotY = 0;
+    blasterShotZ = task->valueD * step / 6;
+    blasterAimPlaceX = task->x;
+    blasterAimPlaceY = task->y;
+    blasterAimPlaceZ = task->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)blasterAimMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)blasterAimMatrix);
+    PsxRotTransSV((EffectScratchVector *)&blasterShotX, (EffectScratchVector *)&blasterShotX, &projectionFlagsKept);
+    PsxRotMatrixYXZ((EffectScratchVector *)blasterShotTurn, (PsxMatrix *)thisMatrix);
+    PsxMulMatrix0((PsxMatrix *)blasterAimMatrix, (PsxMatrix *)thisMatrix, (PsxTurnMatrix *)thisMatrix);
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)blasterShotScale);
+    *(int *)((char *)shiftXY + 2) = blasterShotX;
+    *(int *)((char *)shiftXY + 6) = blasterShotY;
+    *(int *)((char *)shiftZBuffer + 2) = blasterShotZ;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    blasterShotFade = 0x1000 - blasterShotBrightness * 512;
+    PsxSetFarColour(0, 0, 0);
+    blasterShotModel = GetDrawingOfSet(4, blasterDrawings);
+    blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterShotModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    blasterShotModel = GetDrawingOfSet(5, blasterDrawings);
+    blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterShotModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    blasterShotModel = GetDrawingOfSet(6, blasterDrawings);
+    blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterShotModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)&blasterShotX, 0x3000, 0);
+    blasterShotLightBlue = blasterShotBrightness * 20;
+    blasterShotLightGreen = blasterShotLightBlue;
+    blasterShotLightRed = blasterShotLightGreen;
+    blasterShotLightFrame = task->frame % 2;
+    blasterPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)blasterShotLightAnimation, battleOrderingTable + 112, 12, blasterPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 10) {
-            local_34e->f00 = 0xffff;
+        if (task->frame < 5) {
+            ringHeld = &effectTasks[StartEffectTask((int)DrawBlasterTrailRing)];
+            ringHeld->x = blasterShotX;
+            ringHeld->y = blasterShotY;
+            ringHeld->z = blasterShotZ;
+        }
+        if (task->frame > 6) {
+            blasterShotBrightness -= 2;
+        }
+        task->frame++;
+        if (task->frame == 10) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005575CE ff7 func_005575CE */
-void func_005575CE(void)
+/* WHAT IT DOES: Draws a ring that the shot leaves behind.
+ * HOW: Shows from frame 2 on, turned with the aiming matrix. Shrinks by 800 a frame and fades;
+ *      ends at 10.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055746E ff7 DrawBlasterTrailRing */
+void DrawBlasterTrailRing(void)
 {
-    int unused_88p;
-    s16 local_84i[2];
-    s16 local_80g;
-    int local_7Ck[4];
-    int local_6Ck[2];
-    int local_64e[2];
-    int local_5Ci;
-    int local_58c;
-    int local_54c;
-    int local_50d;
-    int local_4Cd;
-    int local_48b;
-    int local_44b;
-    int local_40p;
-    int unused_3Cn[2];
-    S_005575CE_m34 *local_34n;
-    int local_30n[8];
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int ringMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34n = (S_005575CE_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_5Ci = 10;
-    local_58c = 11;
-    local_54c = 12;
-    local_50d = 13;
-    local_4Cd = 14;
-    local_48b = 15;
-    local_44b = 16;
-    local_40p = 17;
-    local_80g = 0;
-    local_84i[1] = local_80g;
-    local_84i[0] = local_84i[1];
-    func_00662598((P_009E5084 *)(int)local_84i, (S_005D2B8F_C *)(int)local_7Ck);
-    local_8i = func_00661FF8(local_34n->f02 * 51) * 0x3000 >> 12;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_7Ck, (P_00A97BB4 *)(int)&local_10o);
-    *(int *)((char *)local_6Ck + 2) = local_34n->f04;
-    *(int *)((char *)local_6Ck + 6) = local_34n->f06;
-    *(int *)((char *)local_64e + 2) = local_34n->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_7Ck, (S_00660E0B_8 *)(int)local_30n);
-    func_00663133((S_00663133_8 *)(int)local_30n);
-    func_006631C7((S_00660E0B_8 *)(int)local_30n);
-    func_00662E1F(0, 0, 0);
-    D_0089DBB8 = func_00688905(8, D_00B607E8);
-    D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DBB8, D_00BD27D8 + 112, 12, D_00B607D4);
-    D_0089DBB8 = func_00688905(*(int *)((char *)&local_5Ci + (local_34n->f02 % 8) * 4), D_00B607E8);
-    D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DBB8, D_00BD27D8 + 112, 12, D_00B607D4);
-    func_005D2AB4((P_009E5084 *)((int)local_34n + 4), 0x3000, 0);
-    D_0089DBD4 = local_34n->f02 % 2;
-    D_00B607D4 = func_005D1F6B((S_005D1F6B_8 *)D_0089DBC8, D_00BD27D8 + 112, 12, D_00B607D4);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    blasterTrailRingModel = GetDrawingOfSet(7, blasterDrawings);
+    if (task->frame > 1) {
+        PsxRotMatrixYXZ((EffectScratchVector *)blasterTrailRingTurn, (PsxMatrix *)ringMatrix);
+        PsxMulMatrix0((PsxMatrix *)blasterAimMatrix, (PsxMatrix *)ringMatrix, (PsxTurnMatrix *)ringMatrix);
+        scaleZ = 0x2000 - task->frame * 800;
+        curScaleY = scaleZ;
+        scaleX = curScaleY;
+        PsxScaleMatrix((PsxMatrix *)ringMatrix, (ScaleWork *)&scaleX);
+        *(int *)((char *)shiftXY + 2) = task->x;
+        *(int *)((char *)shiftXY + 6) = task->y;
+        *(int *)((char *)shiftZBuffer + 2) = task->z;
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)ringMatrix, (PsxMatrixNode *)viewMatrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+        PsxSetFarColour(0, 0, 0);
+        blasterTrailRingFade = task->frame * 400;
+        blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterTrailRingModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    }
+    if (battlePaused) {
     } else {
-        local_34n->f02++;
-        if (local_34n->f02 == 40) {
-            local_34n->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 10) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005577FB ff7 func_005577FB */
-void func_005577FB(void)
+/* WHAT IT DOES: Draws the fireball around the target.
+ * HOW: Its size follows half a sine wave over 40 frames, up to three times. A shell stays the
+ *      same while the eight models of the inside follow each other. A light over it is asked
+ *      for as well, but nothing gives its request the frames of the sprite, so it is not seen.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005575CE ff7 DrawBlasterFireball */
+void DrawBlasterFireball(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_005577FB_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int ownUnused;
+    s16 theTurn[2];
+    s16 angleZ;
+    int matrix[4];
+    int theShiftXY[2];
+    int myShiftZ[2];
+    int insideDrawings;
+    int oneSecondInside;
+    int thirdInside;
+    int myInsideD;
+    int fifthInsideValue;
+    int insideF;
+    int insideG;
+    int eighthInside;
+    int unused[2];
+    EffectTask *fireballAt;
+    int viewMatrixSpace[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_005577FB_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089DBE0 = func_00688905(1, D_00B607E8);
-    func_00662598((P_009E5084 *)D_0089DBD8, (S_005D2B8F_C *)(int)local_54j);
-    func_00661AF5((S_005D2B8F_C *)D_00B607B0, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-    local_8h = local_34e->f02 * 0x5dc;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_0089DBEA = local_34e->f02 * 256;
-    D_00B607D4 = func_005D1B14((S_005D1B14_8 *)&D_0089DBE0, D_00BD27D8 + 112, 12, D_00B607D4);
-    if (D_00DB2454) {
+    fireballAt = &effectTasks[currentEffectTask];
+    insideDrawings = 10;
+    oneSecondInside = 11;
+    thirdInside = 12;
+    myInsideD = 13;
+    fifthInsideValue = 14;
+    insideF = 15;
+    insideG = 16;
+    eighthInside = 17;
+    angleZ = 0;
+    theTurn[1] = angleZ;
+    theTurn[0] = theTurn[1];
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)matrix);
+    scaleZ = PsxSin(fireballAt->frame * 51) * 0x3000 >> 12;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)theShiftXY + 2) = fireballAt->x;
+    *(int *)((char *)theShiftXY + 6) = fireballAt->y;
+    *(int *)((char *)myShiftZ + 2) = fireballAt->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)viewMatrixSpace);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrixSpace);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrixSpace);
+    PsxSetFarColour(0, 0, 0);
+    blasterFireballModel = GetDrawingOfSet(8, blasterDrawings);
+    blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterFireballModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    blasterFireballModel = GetDrawingOfSet(*(int *)((char *)&insideDrawings + (fireballAt->frame % 8) * 4), blasterDrawings);
+    blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterFireballModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)((int)fireballAt + 4), 0x3000, 0);
+    blasterFireballLightFrame = fireballAt->frame % 2;
+    blasterPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)blasterFireballLightAnimation, battleOrderingTable + 112, 12, blasterPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        fireballAt->frame++;
+        if (fireballAt->frame == 40) {
+            fireballAt->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the flash at the attacker when the blaster fires.
+ * HOW: Turned with the aiming matrix. Grows by 1500 a frame and fades over its 20 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005577FB ff7 DrawBlasterMuzzleFlash */
+void DrawBlasterMuzzleFlash(void)
+{
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+
+    task = &effectTasks[currentEffectTask];
+    blasterMuzzleFlashModel = GetDrawingOfSet(1, blasterDrawings);
+    PsxRotMatrixYXZ((EffectScratchVector *)blasterMuzzleFlashTurn, (PsxMatrix *)thisMatrix);
+    PsxMulMatrix0((PsxMatrix *)blasterAimMatrix, (PsxMatrix *)thisMatrix, (PsxTurnMatrix *)thisMatrix);
+    scaleZ = task->frame * 0x5dc;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftZBuffer + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    blasterMuzzleFlashFade = task->frame * 256;
+    blasterPacketPointer = DrawEffectModel((ModelDrawRequest *)&blasterMuzzleFlashModel, battleOrderingTable + 112, 12, blasterPacketPointer);
+    if (battlePaused) {
+    } else {
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }

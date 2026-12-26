@@ -1,1400 +1,1550 @@
 #include "game.h"
 
-/* @draft 0x00652810 ff7 func_00652810 */
-void func_00652810(void)
+/* WHAT IT DOES: Would set up the data of the bikes and the truck before the program starts.
+ * HOW: Calls a routine that is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00652810 ff7 InitHighwayActorFile */
+void InitHighwayActorFile(void)
 {
-    func_0065281A();
+    InitHighwayActorData();
 }
 
-/* @draft 0x0065281A ff7 func_0065281A */
-void func_0065281A(void)
+/* WHAT IT DOES: Would set up the data of the bikes and the truck.
+ * HOW: Does nothing.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065281A ff7 InitHighwayActorData */
+void InitHighwayActorData(void)
 {
 }
 
-/* @draft 0x0065281F ff7 func_0065281F */
-void func_0065281F(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes Cloud, the truck and the boss of the chase.
+ * HOW: Sets the first wait for enemies to 120 frames and the numbers of the models for the
+ *      bursts, clears all six places for actors, and loads the models.
+ * Entry: the graphics record.
+ * Exit: the answer of the loading is still in the register the caller reads. */
+/* @implements 0x0065281F ff7 StartHighwayActors */
+void StartHighwayActors(GraphicsState *graphics)
 {
-    D_00D7C97C = arg0;
-    D_00D7C7E0 = 0;
-    D_00D7C978 = 120;
-    D_00D7C7E8 = 142;
-    D_00D7C7EC = 149;
-    D_00D7C7F0 = 148;
-    D_00D7C7F4 = 177;
-    func_006528E8(0);
-    func_006528E8(1);
-    func_006528E8(2);
-    func_006528E8(3);
-    func_006528E8(4);
-    func_006528E8(5);
-    func_00652B46(arg0);
+    highwayActorGraphics = graphics;
+    highwayEnemyCount = 0;
+    highwayEnemyDelay = 120;
+    burstLastModel = 142;
+    flickerFirstModel = 149;
+    enemyPartModel = 148;
+    bossBurstLastModel = 177;
+    ClearHighwayActor(0);
+    ClearHighwayActor(1);
+    ClearHighwayActor(2);
+    ClearHighwayActor(3);
+    ClearHighwayActor(4);
+    ClearHighwayActor(5);
+    MakeHighwayActors(graphics);
 }
 
-/* @draft 0x006528AA ff7 func_006528AA */
-void func_006528AA(int arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Moves and draws Cloud, the truck, the enemies and the boss.
+ * HOW: In this order: new enemies, moves, places and poses, limits of the road, models, bursts,
+ *      skeletons, collisions. The limits come after the places, so they show one frame later.
+ * Entry: the place on the road the actors are counted from; the graphics record.
+ * Exit: nothing. */
+/* @implements 0x006528AA ff7 RunHighwayActors */
+void RunHighwayActors(int viewDistance, GraphicsState *graphics)
 {
-    D_00D7C7E4 = arg0;
-    func_00653630();
-    func_00653926();
-    func_006544F6();
-    func_0065341D();
-    func_00655137();
-    func_0065566E();
-    ((Object *)&D_00D7C980)->func_0065C370(arg1);
-    func_00655A0E();
+    highwayActorDistance = viewDistance;
+    SpawnHighwayEnemies();
+    MoveHighwayActors();
+    PoseHighwayActors();
+    LimitHighwayActors();
+    DrawHighwayActors();
+    DrawHighwayBursts();
+    ((Object *)&highwayActorModels)->DrawHighwayActorModels(graphics);
+    CollideHighwayActors();
 }
 
-/* @draft 0x006528E8 ff7 func_006528E8 */
-void func_006528E8(int arg0)
+/* WHAT IT DOES: Clears one actor of the chase.
+ * HOW: Sets its place, its angles and 80 words of its state to 0 and its mode to 5, not there.
+ * Entry: the number of the actor.
+ * Exit: nothing. */
+/* @implements 0x006528E8 ff7 ClearHighwayActor */
+void ClearHighwayActor(int actorNumber)
 {
-    int *local_8a;
-    int local_4i;
+    int *words;
+    int i;
 
-    local_8a = (int *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    D_00D7C9B8[arg0].f00 = 0;
-    D_00D7C9B8[arg0].f04 = 0;
-    D_00D7C9B8[arg0].f08 = 0;
-    D_00D7C9B8[arg0].f10 = 0;
-    D_00D7C9B8[arg0].f12 = 0;
-    D_00D7C9B8[arg0].f14 = 0;
-    for (local_4i = 0; local_4i < 80; local_4i++) {
-        local_8a[local_4i] = 0;
+    words = (int *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    highwayActors[actorNumber].placeX = 0;
+    highwayActors[actorNumber].placeY = 0;
+    highwayActors[actorNumber].placeZ = 0;
+    highwayActors[actorNumber].angleX = 0;
+    highwayActors[actorNumber].angleY = 0;
+    highwayActors[actorNumber].angleZ = 0;
+    for (i = 0; i < 80; i++) {
+        words[i] = 0;
     }
-    *local_8a = 5;
+    *words = 5;
 }
 
-/* @draft 0x006529A2 ff7 func_006529A2 */
-int func_006529A2(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Loads the models of the bikes, the riders and the truck.
+ * HOW: Loads them all with blend mode 4 and scale 1, from the archive when it is used. Then
+ *      gives each its first animation, hides it, and sets its scale to 2.3.
+ * Entry: the graphics record.
+ * Exit: returns 1, or 0 when a file is missing; that is written to the log. */
+/* @implements 0x006529A2 ff7 LoadHighwayActorModels */
+int LoadHighwayActorModels(GraphicsState *graphics)
 {
-    S_006949A7_C *local_90i;
-    int local_8Cj;
-    int local_88e;
-    S_006529A2_m84 *local_84c;
-    int local_80b;
-    S_00673C7E_8 *local_7Cc;
-    int local_78m;
-    int local_74l[29];
+    AnimatedModel *theAnimated;
+    int modelNumber;
+    int animationNumber;
+    HighwayModelStart *entry;
+    int number;
+    GraphicsLoadOptions *setOptions;
+    int theI;
+    int optionRoom[29];
 
-    local_7Cc = (S_00673C7E_8 *)(int)local_74l;
-    func_00673C7E(local_7Cc);
-    local_7Cc->f00 |= 0x100000;
-    local_7Cc->f00 |= 0x800;
-    local_7Cc->f00 |= 0x2000000;
-    func_00673D79(4, local_7Cc);
-    local_7Cc->f38 = 1.0f;
-    if (D_008FF2B8) {
-        local_7Cc->f44 = 1;
-        local_7Cc->f48 = 8;
-        local_7Cc->f4C = 0;
+    setOptions = (GraphicsLoadOptions *)optionRoom;
+    InitLoadOptions(setOptions);
+    setOptions->flags |= 0x100000;
+    setOptions->flags |= 0x800;
+    setOptions->flags |= 0x2000000;
+    SetLoadBlendMode(4, setOptions);
+    setOptions->scale = 1.0f;
+    if (highwayUsesArchive) {
+        setOptions->fromArchive = 1;
+        setOptions->archiveNumber = 8;
+        setOptions->nameRoutine = 0;
     }
-    if (!((Object *)&D_00D7C980)->func_0065BF4B(local_7Cc, arg0)) {
-        func_006648F0("ERROR: Couldn't initialize animations!!!\n");
+    if (!((Object *)&highwayActorModels)->LoadHighwayActorModelList(setOptions, graphics)) {
+        LogText("ERROR: Couldn't initialize animations!!!\n");
         return 0;
     }
-    for (local_78m = 0; local_78m < D_00D7C980; local_78m++) {
-        local_80b = local_78m;
-        if (local_80b < 0 || local_80b >= D_00D7C980) {
-            local_80b = 0;
+    for (theI = 0; theI < highwayActorModels; theI++) {
+        number = theI;
+        if (number < 0 || number >= highwayActorModels) {
+            number = 0;
         }
-        local_84c = (S_006529A2_m84 *)((int)D_00D7C988 + local_80b * 24);
-        local_88e = D_008FF4C8[local_78m];
-        local_84c->f04 = local_88e;
-        ((Object *)local_84c)->func_0065BCEC(0);
-        local_8Cj = local_78m;
-        if (local_8Cj < 0 || local_8Cj >= D_00D7C980) {
-            local_8Cj = 0;
+        entry = (HighwayModelStart *)((int)highwayActorModelList + number * 24);
+        animationNumber = highwayFirstAnimations[theI];
+        entry->animationNumber = animationNumber;
+        ((Object *)entry)->ShowHighwayActorModel(0);
+        modelNumber = theI;
+        if (modelNumber < 0 || modelNumber >= highwayActorModels) {
+            modelNumber = 0;
         }
-        local_90i = D_00D7C988[local_8Cj].f14;
-        func_006949A7(0x40133333, local_90i);
+        theAnimated = (AnimatedModel *)highwayActorModelList[modelNumber].animated;
+        SetModelScale(0x40133333, theAnimated);
     }
     return 1;
 }
 
-/* @draft 0x00652B37 ff7 func_00652B37 */
-void func_00652B37(void)
+/* WHAT IT DOES: Frees the models of the bikes, the riders and the truck.
+ * HOW: Hands on to the list of the models.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00652B37 ff7 FreeHighwayActors */
+void FreeHighwayActors(void)
 {
-    ((Object *)&D_00D7C980)->func_0065C054();
+    ((Object *)&highwayActorModels)->FreeHighwayActorModelList();
 }
 
-/* @draft 0x00652B46 ff7 func_00652B46 */
-int func_00652B46(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Loads the models and sets up Cloud, the truck and the boss.
+ * HOW: Actor 0 is Cloud, actor 1 the truck, actor 5 the boss. Each gets its kind, its place,
+ *      the limits it stays in, its collision circles, its way of moving and its objects on the
+ *      road. In the minigame the truck has another model and nobody riding on it. The boss
+ *      starts with mode 5, so it is not there until its event, and gets 9999 hit points.
+ *      Numbers of models outside the list are read as 0.
+ * Entry: the graphics record.
+ * Exit: returns 1, or 0 when the models could not be loaded. */
+/* @implements 0x00652B46 ff7 MakeHighwayActors */
+int MakeHighwayActors(GraphicsState *graphics)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    int local_10c;
-    S_00652B46_mC *local_Ch;
-    int local_8g;
-    S_00652B46_m4 *local_4i;
+    int bossModel;
+    int theTruckRiderModel;
+    int truckModel;
+    int bikeNumber;
+    int cloudModel;
+    HighwayActorState *state;
+    int skeletonFlagsHeld;
+    HighwayActorDrawing *drawing;
 
-    if (!func_006529A2(arg0)) {
+    if (!LoadHighwayActorModels(graphics)) {
         return 0;
     }
-    local_8g = 0x407b;
-    func_00682A6E((int *)(int)&local_8g);
-    func_006528E8(0);
-    local_4i = (S_00652B46_m4 *)D_00D7C990;
-    local_Ch = (S_00652B46_mC *)&D_00D7C9B8[0].f40;
-    local_Ch->f00 = 0;
-    local_Ch->f04 = 0;
-    local_Ch->f14 = 4;
-    local_Ch->f10 = 2;
-    local_Ch->f08 = 1;
-    local_Ch->f0C = 0;
-    local_Ch->f18 = 0;
-    local_Ch->f20 = 0x3e800;
-    local_Ch->f2C = 0xdac00;
-    local_Ch->f38 = 0x1f400;
-    local_Ch->f48 = 0;
-    local_Ch->fA0 = 1;
-    local_Ch->f60 = 20;
-    local_Ch->f64 = 100;
-    local_Ch->f68 = 36;
-    local_Ch->f6C = 36;
-    local_Ch->f7C = 48;
-    local_Ch->f80 = 48;
-    local_4i->f40 = ((Object *)D_00D7EABC)->func_006598CE(97, D_00D7EABC, 0, 0, 0, 0, 0, 0);
-    local_4i->f44 = ((Object *)D_00D7EABC)->func_006598CE(155, local_4i->f40, 0, -10, 85, 0, 0, 0);
-    local_4i->f48 = ((Object *)D_00D7EABC)->func_006598CE(149, local_4i->f40, -80, 0, -40, 0, 0, 0);
-    local_4i->f4C = ((Object *)D_00D7EABC)->func_006598CE(97, local_4i->f40, 0, 0, 0, 0, 0, 0);
-    local_4i->f1C = 0;
-    local_4i->f18 = 0;
-    local_4i->f24 = 0;
-    local_4i->f20 = 0;
-    local_4i->f10 = -1;
-    local_4i->f14 = -1;
-    local_4i->f00 = 0;
-    local_4i->f04 = 1;
-    local_10c = local_4i->f00;
-    if (local_10c < 0 || local_10c >= D_00D7C980) {
-        local_10c = 0;
+    skeletonFlagsHeld = 0x407b;
+    SetSkeletonFlags(&skeletonFlagsHeld);
+    ClearHighwayActor(0);
+    drawing = (HighwayActorDrawing *)highwayActorDrawing;
+    state = (HighwayActorState *)&highwayActors[0].mode;
+    state->mode = 0;
+    state->kind = 0;
+    state->partCount = 4;
+    state->partLimit = 2;
+    state->vehicleKind = 1;
+    state->riderKind = 0;
+    state->sideways = 0;
+    state->forward = 0x3e800;
+    state->frontLimit = 0xdac00;
+    state->rearLimit = 0x1f400;
+    state->spareZero = 0;
+    state->spareOne = 1;
+    state->frontCirclePlace = 20;
+    state->rearCirclePlace = 100;
+    state->frontRadius = 36;
+    state->rearRadius = 36;
+    state->moveForce = 48;
+    state->aimChance = 48;
+    drawing->rootPart = ((Object *)highwayNodes)->AddHighwayNode(97, highwayNodes, 0, 0, 0, 0, 0, 0);
+    drawing->firstPart = (int)((Object *)highwayNodes)->AddHighwayNode(155, drawing->rootPart, 0, -10, 85, 0, 0, 0);
+    drawing->secondPart = (int)((Object *)highwayNodes)->AddHighwayNode(149, drawing->rootPart, -80, 0, -40, 0, 0, 0);
+    drawing->thirdPart = (int)((Object *)highwayNodes)->AddHighwayNode(97, drawing->rootPart, 0, 0, 0, 0, 0, 0);
+    drawing->flashVehicle = 0;
+    drawing->vehicleIsBright = 0;
+    drawing->flashRider = 0;
+    drawing->riderIsBright = 0;
+    drawing->spareA = -1;
+    drawing->spareB = -1;
+    drawing->riderNumber = 0;
+    drawing->vehicleNumber = 1;
+    cloudModel = drawing->riderNumber;
+    if (cloudModel < 0 || cloudModel >= highwayActorModels) {
+        cloudModel = 0;
     }
-    local_4i->f08 = (int)D_00D7C988 + local_10c * 24;
-    local_14e = local_4i->f04;
-    if (local_14e < 0 || local_14e >= D_00D7C980) {
-        local_14e = 0;
+    drawing->riderModel = (int)highwayActorModelList + cloudModel * 24;
+    bikeNumber = drawing->vehicleNumber;
+    if (bikeNumber < 0 || bikeNumber >= highwayActorModels) {
+        bikeNumber = 0;
     }
-    local_4i->f0C = (int)D_00D7C988 + local_14e * 24;
-    ((Object *)local_4i->f08)->func_0065BCEC(1);
-    ((Object *)local_4i->f0C)->func_0065BCEC(1);
-    func_006528E8(1);
-    local_4i = (S_00652B46_m4 *)D_00D7CB38;
-    local_Ch = (S_00652B46_mC *)&D_00D7CBA0;
-    local_Ch->f00 = 0;
-    local_Ch->f04 = 1;
-    local_Ch->f14 = 3;
-    local_Ch->f10 = 3;
-    if (!D_00D76FDC) {
-        local_Ch->f08 = 2;
-        local_Ch->f0C = 13;
-        local_4i->f04 = 2;
-        local_4i->f00 = 17;
+    drawing->vehicleModel = (int)highwayActorModelList + bikeNumber * 24;
+    ((Object *)drawing->riderModel)->ShowHighwayActorModel(1);
+    ((Object *)drawing->vehicleModel)->ShowHighwayActorModel(1);
+    ClearHighwayActor(1);
+    drawing = (HighwayActorDrawing *)truckDrawing;
+    state = (HighwayActorState *)&truckState;
+    state->mode = 0;
+    state->kind = 1;
+    state->partCount = 3;
+    state->partLimit = 3;
+    if (!isHighwayMinigame) {
+        state->vehicleKind = 2;
+        state->riderKind = 13;
+        drawing->vehicleNumber = 2;
+        drawing->riderNumber = 17;
     } else {
-        local_Ch->f08 = 17;
-        local_Ch->f0C = 19;
-        local_4i->f04 = 3;
-        local_4i->f00 = -1;
+        state->vehicleKind = 17;
+        state->riderKind = 19;
+        drawing->vehicleNumber = 3;
+        drawing->riderNumber = -1;
     }
-    local_Ch->f18 = 0;
-    local_Ch->f20 = 0x9c400;
-    local_Ch->f2C = 0x9c400;
-    local_Ch->f38 = 0x5dc00;
-    local_Ch->fA0 = 1;
-    local_Ch->f78 = 0x800;
-    local_Ch->f7C = 500;
-    local_Ch->f60 = -30;
-    local_Ch->f64 = 100;
-    local_Ch->f68 = 75;
-    local_Ch->f6C = 75;
-    local_4i->f40 = ((Object *)D_00D7EABC)->func_006598CE(97, D_00D7EABC, 0, 0, 0, 0, 0, 0);
-    local_4i->f44 = ((Object *)D_00D7EABC)->func_006598CE(153, local_4i->f40, 0, 0, 0, 0, 0, 0);
-    local_4i->f48 = ((Object *)D_00D7EABC)->func_006598CE(154, local_4i->f40, 0, 3, -6, 0, 0, 0);
-    local_4i->f1C = 0;
-    local_4i->f18 = 0;
-    local_4i->f24 = 0;
-    local_4i->f20 = 0;
-    local_4i->f10 = -1;
-    local_4i->f14 = -1;
-    local_18g = local_4i->f04;
-    if (local_18g < 0 || local_18g >= D_00D7C980) {
-        local_18g = 0;
+    state->sideways = 0;
+    state->forward = 0x9c400;
+    state->frontLimit = 0x9c400;
+    state->rearLimit = 0x5dc00;
+    state->spareOne = 1;
+    state->moveChance = 0x800;
+    state->moveForce = 500;
+    state->frontCirclePlace = -30;
+    state->rearCirclePlace = 100;
+    state->frontRadius = 75;
+    state->rearRadius = 75;
+    drawing->rootPart = ((Object *)highwayNodes)->AddHighwayNode(97, highwayNodes, 0, 0, 0, 0, 0, 0);
+    drawing->firstPart = (int)((Object *)highwayNodes)->AddHighwayNode(153, drawing->rootPart, 0, 0, 0, 0, 0, 0);
+    drawing->secondPart = (int)((Object *)highwayNodes)->AddHighwayNode(154, drawing->rootPart, 0, 3, -6, 0, 0, 0);
+    drawing->flashVehicle = 0;
+    drawing->vehicleIsBright = 0;
+    drawing->flashRider = 0;
+    drawing->riderIsBright = 0;
+    drawing->spareA = -1;
+    drawing->spareB = -1;
+    truckModel = drawing->vehicleNumber;
+    if (truckModel < 0 || truckModel >= highwayActorModels) {
+        truckModel = 0;
     }
-    local_4i->f0C = (int)D_00D7C988 + local_18g * 24;
-    if (local_4i->f00 != -1) {
-        local_1Cl = local_4i->f00;
-        if (local_1Cl < 0 || local_1Cl >= D_00D7C980) {
-            local_1Cl = 0;
+    drawing->vehicleModel = (int)highwayActorModelList + truckModel * 24;
+    if (drawing->riderNumber != -1) {
+        theTruckRiderModel = drawing->riderNumber;
+        if (theTruckRiderModel < 0 || theTruckRiderModel >= highwayActorModels) {
+            theTruckRiderModel = 0;
         }
-        local_4i->f08 = (int)D_00D7C988 + local_1Cl * 24;
+        drawing->riderModel = (int)highwayActorModelList + theTruckRiderModel * 24;
     } else {
-        local_4i->f08 = 0;
+        drawing->riderModel = 0;
     }
-    ((Object *)local_4i->f0C)->func_0065BCEC(1);
-    if (local_4i->f00 != -1) {
-        ((Object *)local_4i->f08)->func_0065BCEC(1);
+    ((Object *)drawing->vehicleModel)->ShowHighwayActorModel(1);
+    if (drawing->riderNumber != -1) {
+        ((Object *)drawing->riderModel)->ShowHighwayActorModel(1);
     }
-    func_006528E8(5);
-    local_4i = (S_00652B46_m4 *)D_00D7D1D8;
-    local_Ch = (S_00652B46_mC *)&D_00D7D240;
-    local_Ch->f00 = 0;
-    local_Ch->f00 = 5;
-    local_Ch->f04 = 10;
-    local_Ch->f14 = 2;
-    local_Ch->f10 = 1;
-    local_Ch->f08 = 12;
-    local_Ch->f0C = 19;
-    local_Ch->f18 = 0x3e800;
-    local_Ch->f20 = -0x1b58;
-    local_Ch->f2C = 0x5dc00;
-    local_Ch->f38 = 0x1f400;
-    local_Ch->fA0 = 1;
-    local_Ch->f60 = -80;
-    local_Ch->f64 = 75;
-    local_Ch->f68 = 132;
-    local_Ch->f6C = 240;
-    local_Ch->f78 = 256;
-    local_Ch->f80 = 0x1000;
-    local_Ch->f7C = 250;
-    local_Ch->f84 = 30;
-    local_Ch->f88 = 0x270f;
-    local_Ch->f8C = local_Ch->f88;
-    local_4i->f40 = ((Object *)D_00D7EABC)->func_006598CE(97, D_00D7EABC, 0, 0, 0, 0, 0, 0);
-    local_4i->f44 = ((Object *)D_00D7EABC)->func_006598CE(97, local_4i->f40, 0, 0, 0, 0, 0, 0);
-    local_4i->f04 = 4;
-    local_4i->f00 = -1;
-    local_4i->f1C = 0;
-    local_4i->f18 = 0;
-    local_4i->f24 = 0;
-    local_4i->f20 = 0;
-    local_4i->f10 = -1;
-    local_4i->f14 = -1;
-    local_20k = local_4i->f04;
-    if (local_20k < 0 || local_20k >= D_00D7C980) {
-        local_20k = 0;
+    ClearHighwayActor(5);
+    drawing = (HighwayActorDrawing *)bossDrawing;
+    state = (HighwayActorState *)&bossState;
+    state->mode = 0;
+    state->mode = 5;
+    state->kind = 10;
+    state->partCount = 2;
+    state->partLimit = 1;
+    state->vehicleKind = 12;
+    state->riderKind = 19;
+    state->sideways = 0x3e800;
+    state->forward = -0x1b58;
+    state->frontLimit = 0x5dc00;
+    state->rearLimit = 0x1f400;
+    state->spareOne = 1;
+    state->frontCirclePlace = -80;
+    state->rearCirclePlace = 75;
+    state->frontRadius = 132;
+    state->rearRadius = 240;
+    state->moveChance = 256;
+    state->aimChance = 0x1000;
+    state->moveForce = 250;
+    state->longestMove = 30;
+    state->hitPoints = 0x270f;
+    state->fullHitPoints = state->hitPoints;
+    drawing->rootPart = ((Object *)highwayNodes)->AddHighwayNode(97, highwayNodes, 0, 0, 0, 0, 0, 0);
+    drawing->firstPart = (int)((Object *)highwayNodes)->AddHighwayNode(97, drawing->rootPart, 0, 0, 0, 0, 0, 0);
+    drawing->vehicleNumber = 4;
+    drawing->riderNumber = -1;
+    drawing->flashVehicle = 0;
+    drawing->vehicleIsBright = 0;
+    drawing->flashRider = 0;
+    drawing->riderIsBright = 0;
+    drawing->spareA = -1;
+    drawing->spareB = -1;
+    bossModel = drawing->vehicleNumber;
+    if (bossModel < 0 || bossModel >= highwayActorModels) {
+        bossModel = 0;
     }
-    local_4i->f0C = (int)D_00D7C988 + local_20k * 24;
-    local_4i->f08 = 0;
+    drawing->vehicleModel = (int)highwayActorModelList + bossModel * 24;
+    drawing->riderModel = 0;
     return 1;
 }
 
-/* @draft 0x006531FA ff7 func_006531FA */
-void func_006531FA(int arg0)
+/* WHAT IT DOES: Sets up an enemy on a motorcycle.
+ * HOW: Gives it the values all enemies share and three objects on the road. The three enemies
+ *      come from behind: on the left, in the middle and on the right. Its rider has the model
+ *      of its number plus 3; the motorcycle is chosen later.
+ * Entry: the number of the actor, 2 to 4.
+ * Exit: the number of enemies has grown by one. */
+/* @implements 0x006531FA ff7 MakeHighwayEnemy */
+void MakeHighwayEnemy(int actorNumber)
 {
-    int local_Cb;
-    S_006531FA_m8 *local_8;
-    S_006531FA_m4 *local_4i;
+    int riderNumber;
+    HighwayEnemySetup *state;
+    HighwayEnemyDrawing *drawing;
 
-    D_00D7C7E0++;
-    local_4i = (S_006531FA_m4 *)(arg0 * 424 + (int)D_00D7C990);
-    local_8 = (S_006531FA_m8 *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    local_8->f00 = 5;
-    local_8->f04 = 2;
-    local_8->f14 = 3;
-    local_8->f10 = 2;
-    local_8->f2C = 0xbb800;
-    local_8->f38 = 0x1f400;
-    local_8->fA0 = 1;
-    local_8->f60 = 20;
-    local_8->f64 = 100;
-    local_8->f68 = 36;
-    local_8->f6C = 36;
-    local_8->f78 = 0x400;
-    local_8->f80 = 0x400;
-    local_8->f7C = 450;
-    local_8->f84 = 20;
-    local_4i->f40 = ((Object *)D_00D7EABC)->func_006598CE(97, D_00D7EABC, 0, 0, 0, 0, 0, 0);
-    local_4i->f44 = ((Object *)D_00D7EABC)->func_006598CE(155, local_4i->f40, 0, 0, 120, 0, 0, 0);
-    local_4i->f48 = ((Object *)D_00D7EABC)->func_006598CE(148, local_4i->f40, 0, 0, 0, 0, 0, 0);
-    switch (arg0) {
+    highwayEnemyCount++;
+    drawing = (HighwayEnemyDrawing *)(actorNumber * 424 + (int)highwayActorDrawing);
+    state = (HighwayEnemySetup *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    state->mode = 5;
+    state->kind = 2;
+    state->partCount = 3;
+    state->partLimit = 2;
+    state->frontLimit = 0xbb800;
+    state->rearLimit = 0x1f400;
+    state->spareOne = 1;
+    state->frontCirclePlace = 20;
+    state->rearCirclePlace = 100;
+    state->frontRadius = 36;
+    state->rearRadius = 36;
+    state->moveChance = 0x400;
+    state->aimChance = 0x400;
+    state->moveForce = 450;
+    state->longestMove = 20;
+    drawing->rootPart = (int)((Object *)highwayNodes)->AddHighwayNode(97, highwayNodes, 0, 0, 0, 0, 0, 0);
+    drawing->firstPart = (int)((Object *)highwayNodes)->AddHighwayNode(155, (PsxTurnMatrix *)drawing->rootPart, 0, 0, 120, 0, 0, 0);
+    drawing->secondPart = (int)((Object *)highwayNodes)->AddHighwayNode(148, (PsxTurnMatrix *)drawing->rootPart, 0, 0, 0, 0, 0, 0);
+    switch (actorNumber) {
     case 2:
-        local_8->f18 = -0xc800;
-        local_8->f20 = -0xbb800;
+        state->sideways = -0xc800;
+        state->forward = -0xbb800;
         break;
     case 3:
-        local_8->f18 = 0;
-        local_8->f20 = -0xbb800;
+        state->sideways = 0;
+        state->forward = -0xbb800;
         break;
     case 4:
-        local_8->f18 = 0xc800;
-        local_8->f20 = -0xbb800;
+        state->sideways = 0xc800;
+        state->forward = -0xbb800;
     }
-    local_4i->f00 = arg0 + 3;
-    local_4i->f1C = 0;
-    local_4i->f18 = 0;
-    local_4i->f24 = 0;
-    local_4i->f20 = 0;
-    local_4i->f10 = -1;
-    local_4i->f14 = -1;
-    local_Cb = local_4i->f00;
-    if (local_Cb < 0 || local_Cb >= D_00D7C980) {
-        local_Cb = 0;
+    drawing->riderNumber = actorNumber + 3;
+    drawing->flashVehicle = 0;
+    drawing->vehicleIsBright = 0;
+    drawing->flashRider = 0;
+    drawing->riderIsBright = 0;
+    drawing->spareA = -1;
+    drawing->spareB = -1;
+    riderNumber = drawing->riderNumber;
+    if (riderNumber < 0 || riderNumber >= highwayActorModels) {
+        riderNumber = 0;
     }
-    local_4i->f08 = (int)D_00D7C988 + local_Cb * 24;
+    drawing->riderModel = (int)highwayActorModelList + riderNumber * 24;
 }
 
-/* @draft 0x0065341D ff7 func_0065341D */
-void func_0065341D(void)
+/* WHAT IT DOES: Keeps all actors within the road.
+ * HOW: Cloud and the truck are always there; the others only when their mode is not 5.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065341D ff7 LimitHighwayActors */
+void LimitHighwayActors(void)
 {
-    func_00653482(0);
-    func_00653482(1);
-    if (D_00D7CD48 != 5) {
-        func_00653482(2);
+    LimitHighwayActor(0);
+    LimitHighwayActor(1);
+    if (firstEnemyMode != 5) {
+        LimitHighwayActor(2);
     }
-    if (D_00D7CEF0 != 5) {
-        func_00653482(3);
+    if (secondEnemyMode != 5) {
+        LimitHighwayActor(3);
     }
-    if (D_00D7D098 != 5) {
-        func_00653482(4);
+    if (thirdEnemyMode != 5) {
+        LimitHighwayActor(4);
     }
-    if (D_00D7D240 != 5) {
-        func_00653482(5);
+    if (bossState != 5) {
+        LimitHighwayActor(5);
     }
 }
 
-/* @draft 0x00653482 ff7 func_00653482 */
-void func_00653482(int arg0)
+/* WHAT IT DOES: Keeps one actor within the road.
+ * HOW: Takes the width of the road piece the actor is on, halves it and leaves 96 free at each
+ *      side; the boss stays another 120 away. Cloud is also held between his nearest and
+ *      farthest place along the road. The closer Cloud comes to a wall, the less he can lean:
+ *      from 512 down to 200 on one side and down to 40 on the other.
+ * Entry: the number of the actor.
+ * Exit: its place is held within the limits; for Cloud the limits of the lean are set. */
+/* @implements 0x00653482 ff7 LimitHighwayActor */
+void LimitHighwayActor(int actorNumber)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    S_00653482_m8 *local_8f;
-    int local_4i;
+    int leftRoom;
+    int rightRoom;
+    int piece;
+    HighwayLimitedActor *actorNow;
+    int sideLimitHeld;
 
-    local_8f = (S_00653482_m8 *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    local_Cf = (D_00D76FE8 + (local_8f->f20 >> 8) >> 8) % 80;
-    local_4i = ((*(s16 *)((char *)D_00D7EAB0->f0C + local_Cf * 176 + 68) >> 1) - 96) * 256;
-    if (arg0 == 5) {
-        if (local_8f->f18 > local_4i - 0x7800) {
-            local_8f->f18 = local_4i - 0x7800;
+    actorNow = (HighwayLimitedActor *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    piece = (highwayViewDistance + (actorNow->forward >> 8) >> 8) % 80;
+    sideLimitHeld = ((*(s16 *)((char *)highwayRoad->pieces + piece * 176 + 68) >> 1) - 96) * 256;
+    if (actorNumber == 5) {
+        if (actorNow->sideways > sideLimitHeld - 0x7800) {
+            actorNow->sideways = sideLimitHeld - 0x7800;
         }
-        if (local_8f->f18 < -local_4i + 0x7800) {
-            local_8f->f18 = -local_4i + 0x7800;
+        if (actorNow->sideways < -sideLimitHeld + 0x7800) {
+            actorNow->sideways = -sideLimitHeld + 0x7800;
         }
     } else {
-        if (local_8f->f18 > local_4i) {
-            local_8f->f18 = local_4i;
+        if (actorNow->sideways > sideLimitHeld) {
+            actorNow->sideways = sideLimitHeld;
         }
-        if (local_8f->f18 < -local_4i) {
-            local_8f->f18 = -local_4i;
+        if (actorNow->sideways < -sideLimitHeld) {
+            actorNow->sideways = -sideLimitHeld;
         }
     }
-    if (!arg0) {
-        if (local_8f->f20 > local_8f->f2C) {
-            local_8f->f20 = local_8f->f2C;
+    if (!actorNumber) {
+        if (actorNow->forward > actorNow->frontLimit) {
+            actorNow->forward = actorNow->frontLimit;
         }
-        if (local_8f->f20 < local_8f->f38) {
-            local_8f->f20 = local_8f->f38;
+        if (actorNow->forward < actorNow->rearLimit) {
+            actorNow->forward = actorNow->rearLimit;
         }
-        D_008FF510 = 1;
-        D_008FF514 = 36;
-        if (local_4i - local_8f->f18 < 0x8000) {
-            local_10d = local_4i - local_8f->f18;
-            D_008FF518 = (local_10d * 312 / 128 >> 8) + 200;
-        } else if (local_8f->f18 - -local_4i < 0x8000) {
-            local_14i = local_8f->f18 - -local_4i;
-            D_008FF518 = (local_14i * 472 / 128 >> 8) + 40;
+        leanFrameLeast = 1;
+        leanFrameMost = 36;
+        if (sideLimitHeld - actorNow->sideways < 0x8000) {
+            rightRoom = sideLimitHeld - actorNow->sideways;
+            cloudLeanLimit = (rightRoom * 312 / 128 >> 8) + 200;
+        } else if (actorNow->sideways - -sideLimitHeld < 0x8000) {
+            leftRoom = actorNow->sideways - -sideLimitHeld;
+            cloudLeanLimit = (leftRoom * 472 / 128 >> 8) + 40;
         } else {
-            D_008FF518 = 512;
+            cloudLeanLimit = 512;
         }
     }
 }
 
-/* @draft 0x00653630 ff7 func_00653630 */
-void func_00653630(void)
+/* WHAT IT DOES: Lets new enemies come.
+ * HOW: Once the first wait of 120 frames is over, and as long as enemies may still come, each
+ *      of the three that is not there comes back with a chance of 1 in 60 a frame.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00653630 ff7 SpawnHighwayEnemies */
+void SpawnHighwayEnemies(void)
 {
-    if (!D_00D77018 && !D_00D7C978) {
-        if (!(rand() % 60) && D_00D7CD48 == 5) {
-            func_006536CE(2);
+    if (!highwayEnemiesLeave && !highwayEnemyDelay) {
+        if (!(rand() % 60) && firstEnemyMode == 5) {
+            StartHighwayEnemy(2);
         }
-        if (!(rand() % 60) && D_00D7CEF0 == 5) {
-            func_006536CE(3);
+        if (!(rand() % 60) && secondEnemyMode == 5) {
+            StartHighwayEnemy(3);
         }
-        if (!(rand() % 60) && D_00D7D098 == 5) {
-            func_006536CE(4);
+        if (!(rand() % 60) && thirdEnemyMode == 5) {
+            StartHighwayEnemy(4);
         }
     }
-    if (D_00D7C978 > 0) {
-        D_00D7C978--;
+    if (highwayEnemyDelay > 0) {
+        highwayEnemyDelay--;
     }
 }
 
-/* @draft 0x006536CE ff7 func_006536CE */
-void func_006536CE(int arg0)
+/* WHAT IT DOES: Brings an enemy into the chase.
+ * HOW: Clears it and sets it up, then draws one of three kinds, each with a motorcycle of its
+ *      own: kind 10 has 5 hit points, kind 11 has 60, kind 12 has 30. Then shows the rider and
+ *      the motorcycle.
+ * Entry: the number of the actor, 2 to 4.
+ * Exit: nothing. */
+/* @implements 0x006536CE ff7 StartHighwayEnemy */
+void StartHighwayEnemy(int actorNumber)
 {
-    int local_18;
-    int local_14g;
-    S_006536CE_m10 *local_10e;
-    int local_Cg;
-    int local_8g;
-    S_006536CE_m4 *local_4i;
+    int bikeNumber;
+    int theRiderKind;
+    HighwayNewEnemy *state;
+    int vehicleKind;
+    int thisKind;
+    HighwayNewEnemyModels *look;
 
-    func_006528E8(arg0);
-    func_006531FA(arg0);
-    local_10e = (S_006536CE_m10 *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    local_4i = (S_006536CE_m4 *)(arg0 * 424 + (int)D_00D7C990);
-    local_8g = rand() % 3;
-    switch (local_8g) {
+    ClearHighwayActor(actorNumber);
+    MakeHighwayEnemy(actorNumber);
+    state = (HighwayNewEnemy *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    look = (HighwayNewEnemyModels *)(actorNumber * 424 + (int)highwayActorDrawing);
+    thisKind = rand() % 3;
+    switch (thisKind) {
     case 0:
-        local_Cg = arg0 + 1;
-        local_10e->f88 = 5;
-        local_10e->f8C = local_10e->f88;
-        local_4i->f04 = arg0 + 6;
+        vehicleKind = actorNumber + 1;
+        state->hitPoints = 5;
+        state->fullHitPoints = state->hitPoints;
+        look->vehicleNumber = actorNumber + 6;
         break;
     case 1:
-        local_Cg = arg0 + 7;
-        local_10e->f88 = 60;
-        local_10e->f8C = local_10e->f88;
-        local_4i->f04 = arg0 + 9;
+        vehicleKind = actorNumber + 7;
+        state->hitPoints = 60;
+        state->fullHitPoints = state->hitPoints;
+        look->vehicleNumber = actorNumber + 9;
         break;
     case 2:
-        local_Cg = arg0 + 12;
-        local_10e->f88 = 30;
-        local_10e->f8C = local_10e->f88;
-        local_4i->f04 = arg0 + 12;
+        vehicleKind = actorNumber + 12;
+        state->hitPoints = 30;
+        state->fullHitPoints = state->hitPoints;
+        look->vehicleNumber = actorNumber + 12;
         break;
     default:
-        local_Cg = arg0 + 1;
-        local_10e->f88 = 40;
-        local_10e->f8C = local_10e->f88;
+        vehicleKind = actorNumber + 1;
+        state->hitPoints = 40;
+        state->fullHitPoints = state->hitPoints;
     }
-    local_14g = arg0 + 4;
-    local_10e = (S_006536CE_m10 *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    local_10e->f00 = 0;
-    local_10e->f08 = local_Cg;
-    local_10e->f0C = local_14g;
-    local_10e->f90 = local_8g + 10;
-    local_18 = local_4i->f04;
-    if (local_18 < 0 || local_18 >= D_00D7C980) {
-        local_18 = 0;
+    theRiderKind = actorNumber + 4;
+    state = (HighwayNewEnemy *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    state->mode = 0;
+    state->vehicleKind = vehicleKind;
+    state->riderKind = theRiderKind;
+    state->behaviour = thisKind + 10;
+    bikeNumber = look->vehicleNumber;
+    if (bikeNumber < 0 || bikeNumber >= highwayActorModels) {
+        bikeNumber = 0;
     }
-    local_4i->f0C = (int)D_00D7C988 + local_18 * 24;
-    ((Object *)local_4i->f08)->func_0065BCEC(1);
-    ((Object *)local_4i->f0C)->func_0065BCEC(1);
+    look->vehicleModel = (int)highwayActorModelList + bikeNumber * 24;
+    ((Object *)look->riderModel)->ShowHighwayActorModel(1);
+    ((Object *)look->vehicleModel)->ShowHighwayActorModel(1);
 }
 
-/* @draft 0x0065389F ff7 func_0065389F */
-void func_0065389F(int arg0)
+/* WHAT IT DOES: Takes an actor out of the chase.
+ * HOW: Hides its rider and its vehicle, sets its mode to 5 and frees its objects on the road.
+ * Entry: the number of the actor.
+ * Exit: nothing. */
+/* @implements 0x0065389F ff7 RemoveHighwayActor */
+void RemoveHighwayActor(int actorNumber)
 {
-    S_0065389F_mC *local_Cb;
-    int *local_8;
-    int local_4i;
+    HighwayRemovedActor *state;
+    int *drawing;
+    int theI;
 
-    local_Cb = (S_0065389F_mC *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    local_8 = (int *)(arg0 * 424 + (int)D_00D7C990);
-    if (local_8[2]) {
-        ((Object *)local_8[2])->func_0065BCEC(0);
+    state = (HighwayRemovedActor *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    drawing = (int *)(actorNumber * 424 + (int)highwayActorDrawing);
+    if (drawing[2]) {
+        ((Object *)drawing[2])->ShowHighwayActorModel(0);
     }
-    ((Object *)local_8[3])->func_0065BCEC(0);
-    local_Cb->f00 = 5;
-    for (local_4i = 0; local_4i < local_Cb->f14; local_4i++) {
-        ((Object *)local_8[local_4i + 16])->func_0065933B();
+    ((Object *)drawing[3])->ShowHighwayActorModel(0);
+    state->mode = 5;
+    for (theI = 0; theI < state->partCount; theI++) {
+        ((Object *)drawing[theI + 16])->FreeHighwayNode();
     }
 }
 
-/* @draft 0x00653926 ff7 func_00653926 */
-void func_00653926(void)
+/* WHAT IT DOES: Moves all actors that are there.
+ * HOW: Cloud, the truck and the boss go first, then the three enemies.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00653926 ff7 MoveHighwayActors */
+void MoveHighwayActors(void)
 {
-    if (D_00D7C9B8[0].f40 != 5) {
-        func_0065399D(0);
+    if (highwayActors[0].mode != 5) {
+        MoveHighwayActor(0);
     }
-    if (D_00D7CBA0 != 5) {
-        func_0065399D(1);
+    if (truckState != 5) {
+        MoveHighwayActor(1);
     }
-    if (D_00D7D240 != 5) {
-        func_0065399D(5);
+    if (bossState != 5) {
+        MoveHighwayActor(5);
     }
-    if (D_00D7CD48 != 5) {
-        func_006544A2(2);
+    if (firstEnemyMode != 5) {
+        MoveHighwayEnemy(2);
     }
-    if (D_00D7CEF0 != 5) {
-        func_006544A2(3);
+    if (secondEnemyMode != 5) {
+        MoveHighwayEnemy(3);
     }
-    if (D_00D7D098 != 5) {
-        func_006544A2(4);
+    if (thirdEnemyMode != 5) {
+        MoveHighwayEnemy(4);
     }
 }
 
-/* @draft 0x0065399D ff7 func_0065399D */
+/* WHAT IT DOES: Moves Cloud, the truck or the boss across and along the road.
+ * HOW: Cloud is moved by the direction that is held: it is turned into an angle, its push is
+ *      added to the speed, and the speed falls to 8/10 each frame. In mode 6 the program steers
+ *      him to a line about 170 to the right of the middle. In the story he drifts ahead and to
+ *      the left while his bike makes its last turn. On a path he goes along it, leans into its
+ *      turns, and begins his last turn at its end, together with the truck. The truck and the
+ *      boss go in a random direction for some frames, or back when they come too far to the
+ *      front or the rear; the boss often aims at the truck. On a path their place is the point
+ *      of the path added to the place they had before. The boss plays its last animation from
+ *      the counter of the ending.
+ * Entry: the number of the actor: 0, 1 or 5.
+ * Exit: nothing. */
+/* @implements 0x0065399D ff7 MoveHighwayActor */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0065399D(int arg0)
+void MoveHighwayActor(int actorNumber)
 {
-    S_0065B556_C *local_50i;
-    int local_4Cm;
-    S_0065B556_C *local_48g;
-    int local_44h;
-    S_0065B556_C *local_40f;
-    int local_3C;
-    S_0065B556_C *local_38c;
-    int local_34e;
-    int local_30b;
-    S_0065399D_m2C *local_2Cf;
-    int local_28p;
-    int local_24a[4];
-    S_0065399D_m14 *local_14n;
-    int local_10o[2];
-    int local_8h;
-    int unused_4m;
+    void *theBossPath;
+    int bossPositionNow;
+    void *truckPath;
+    int truckPositionHeld;
+    void *pathAheadAt;
+    int curPosition;
+    void *path;
+    int position;
+    int directionHere;
+    HighwayMovedActor *actorNow;
+    int riderModel;
+    int pointAheadNow[4];
+    HighwayMovedDrawing *look;
+    int pathPointSpace[2];
+    int pointForwardKept;
+    int unusedKept;
 
-    local_2Cf = (S_0065399D_m2C *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    local_14n = (S_0065399D_m14 *)(arg0 * 424 + (int)D_00D7C990);
-    switch (local_2Cf->f04) {
+    actorNow = (HighwayMovedActor *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    look = (HighwayMovedDrawing *)(actorNumber * 424 + (int)highwayActorDrawing);
+    switch (actorNow->kind) {
     case 0:
-        if (!local_2Cf->fCC) {
-            local_28p = local_14n->f08->f14;
-            if (!local_2Cf->f104) {
-                if (D_00D77030 == 1) {
-                    local_2Cf->f104 = 29;
+        if (!actorNow->pathState) {
+            riderModel = look->riderModel->animated;
+            if (!actorNow->swingTimer) {
+                if (highwaySwing == 1) {
+                    actorNow->swingTimer = 29;
                 }
-                if (D_00D77030 == 2) {
-                    local_2Cf->f104 = -29;
-                }
-            }
-            if (D_00D77034 == 1) {
-                local_30b = 0xa00;
-            }
-            if (D_00D77034 == 2) {
-                local_30b = 0xc00;
-            }
-            if (D_00D77034 == 3) {
-                local_30b = 0xe00;
-            }
-            if (D_00D77034 == 4) {
-                local_30b = 0x800;
-            }
-            if (D_00D77034 == 6) {
-                local_30b = 0;
-            }
-            if (D_00D77034 == 7) {
-                local_30b = 0x600;
-            }
-            if (D_00D77034 == 8) {
-                local_30b = 0x400;
-            }
-            if (D_00D77034 == 9) {
-                local_30b = 512;
-            }
-            if (local_2Cf->f00 == 6) {
-                D_00D7703C = 1;
-                if (local_2Cf->f18 > 0xb400) {
-                    D_00D77034 = 4;
-                    local_30b = 0x800;
-                }
-                if (local_2Cf->f18 < 0xa500) {
-                    D_00D77034 = 6;
-                    local_30b = 0;
+                if (highwaySwing == 2) {
+                    actorNow->swingTimer = -29;
                 }
             }
-            if (!D_00D76FDC && local_2Cf->f108 > 1) {
-                local_2Cf->f18 -= 0x600;
-                local_2Cf->f20 += 0x800;
+            if (highwayDirection == 1) {
+                directionHere = 0xa00;
             }
-            if (D_00D77034) {
-                local_2Cf->fA4 += func_00661FBD(local_30b) * 0x658 >> 12;
-                local_2Cf->fAC += func_00661FF8(local_30b) * 0x658 >> 11;
+            if (highwayDirection == 2) {
+                directionHere = 0xc00;
             }
-            local_2Cf->fA4 = local_2Cf->fA4 * 8 / 10;
-            local_2Cf->fAC = local_2Cf->fAC * 8 / 10;
-            local_2Cf->f18 += local_2Cf->fA4;
-            local_2Cf->f20 += local_2Cf->fAC;
-            if (!D_00D77034) {
-                if (local_2Cf->f10C > 0x3ff) {
-                    local_2Cf->f10C -= 0xc00;
+            if (highwayDirection == 3) {
+                directionHere = 0xe00;
+            }
+            if (highwayDirection == 4) {
+                directionHere = 0x800;
+            }
+            if (highwayDirection == 6) {
+                directionHere = 0;
+            }
+            if (highwayDirection == 7) {
+                directionHere = 0x600;
+            }
+            if (highwayDirection == 8) {
+                directionHere = 0x400;
+            }
+            if (highwayDirection == 9) {
+                directionHere = 512;
+            }
+            if (actorNow->mode == 6) {
+                highwayInputLocked = 1;
+                if (actorNow->sideways > 0xb400) {
+                    highwayDirection = 4;
+                    directionHere = 0x800;
                 }
-                if (local_2Cf->f10C < -0x3ff) {
-                    local_2Cf->f10C += 0xc00;
+                if (actorNow->sideways < 0xa500) {
+                    highwayDirection = 6;
+                    directionHere = 0;
                 }
-                if (local_2Cf->f10C > -0x400 && local_2Cf->f10C < 0x400) {
-                    local_2Cf->f10C = 0;
+            }
+            if (!isHighwayMinigame && actorNow->spinTimer > 1) {
+                actorNow->sideways -= 0x600;
+                actorNow->forward += 0x800;
+            }
+            if (highwayDirection) {
+                actorNow->sideSpeed += PsxCos(directionHere) * 0x658 >> 12;
+                actorNow->forwardSpeed += PsxSin(directionHere) * 0x658 >> 11;
+            }
+            actorNow->sideSpeed = actorNow->sideSpeed * 8 / 10;
+            actorNow->forwardSpeed = actorNow->forwardSpeed * 8 / 10;
+            actorNow->sideways += actorNow->sideSpeed;
+            actorNow->forward += actorNow->forwardSpeed;
+            if (!highwayDirection) {
+                if (actorNow->steerOrBurst > 0x3ff) {
+                    actorNow->steerOrBurst -= 0xc00;
+                }
+                if (actorNow->steerOrBurst < -0x3ff) {
+                    actorNow->steerOrBurst += 0xc00;
+                }
+                if (actorNow->steerOrBurst > -0x400 && actorNow->steerOrBurst < 0x400) {
+                    actorNow->steerOrBurst = 0;
                 }
             } else {
-                local_2Cf->f10C += func_00661FBD(local_30b) >> 1;
-                if (local_2Cf->f10C > 0x4400) {
-                    local_2Cf->f10C = 0x4400;
+                actorNow->steerOrBurst += PsxCos(directionHere) >> 1;
+                if (actorNow->steerOrBurst > 0x4400) {
+                    actorNow->steerOrBurst = 0x4400;
                 }
-                if (local_2Cf->f10C < -0x4400) {
-                    local_2Cf->f10C = -0x4400;
+                if (actorNow->steerOrBurst < -0x4400) {
+                    actorNow->steerOrBurst = -0x4400;
                 }
-                local_2Cf->fC8 = abs(local_2Cf->f10C >> 9);
+                actorNow->steerReach = abs(actorNow->steerOrBurst >> 9);
             }
         } else {
-            local_38c = local_2Cf->fD0;
-            local_34e = local_2Cf->fD8;
-            ((Object *)D_00D7EAC8)->func_0065B556(local_34e, local_38c, (S_0065B556_10 *)(int)local_10o, 1);
-            local_40f = local_2Cf->fD0;
-            local_3C = local_2Cf->fD8 + 0x80000;
-            ((Object *)D_00D7EAC8)->func_0065B556(local_3C, local_40f, (S_0065B556_10 *)(int)local_24a, 1);
-            local_2Cf->f110 += local_24a[0] - local_10o[0] >> 1;
-            local_2Cf->f110 -= (local_2Cf->f44 - local_10o[0]) * 4;
-            if (local_2Cf->f44 < local_10o[0]) {
-                local_2Cf->f110 += local_2Cf->f7C * 2;
+            path = (void *)actorNow->path;
+            position = actorNow->pathPosition;
+            ((Object *)highwayCamera)->HighwayPathPoint(position, path, (HighwayPathPlace *)pathPointSpace, 1);
+            pathAheadAt = (void *)actorNow->path;
+            curPosition = actorNow->pathPosition + 0x80000;
+            ((Object *)highwayCamera)->HighwayPathPoint(curPosition, pathAheadAt, (HighwayPathPlace *)pointAheadNow, 1);
+            actorNow->lean += pointAheadNow[0] - pathPointSpace[0] >> 1;
+            actorNow->lean -= (actorNow->lastPathSide - pathPointSpace[0]) * 4;
+            if (actorNow->lastPathSide < pathPointSpace[0]) {
+                actorNow->lean += actorNow->moveForce * 2;
             }
-            if (local_2Cf->f44 > local_10o[0]) {
-                local_2Cf->f110 -= local_2Cf->f7C * 2;
+            if (actorNow->lastPathSide > pathPointSpace[0]) {
+                actorNow->lean -= actorNow->moveForce * 2;
             }
-            if (local_2Cf->f110 > D_008FF518) {
-                local_2Cf->f110 = D_008FF518;
+            if (actorNow->lean > cloudLeanLimit) {
+                actorNow->lean = cloudLeanLimit;
             }
-            if (local_2Cf->f110 < -D_008FF518) {
-                local_2Cf->f110 = -D_008FF518;
+            if (actorNow->lean < -cloudLeanLimit) {
+                actorNow->lean = -cloudLeanLimit;
             }
-            local_2Cf->f18 = local_10o[0] * 128 + local_2Cf->f3C;
-            local_2Cf->f20 = local_8h * 128 + local_2Cf->f40;
-            local_2Cf->f44 = local_10o[0];
-            local_2Cf->fD8 += 0x10000;
-            if (local_2Cf->fD8 > local_2Cf->fD4) {
-                local_2Cf->fCC = 0;
-                local_2Cf->f00 = 0;
-                D_00D7C9B8[0].f50--;
-                D_00D7C9B8[0].f148 = 73;
-                D_00D7CC9C = 49;
+            actorNow->sideways = pathPointSpace[0] * 128 + actorNow->pathBaseSide;
+            actorNow->forward = pointForwardKept * 128 + actorNow->pathBaseForward;
+            actorNow->lastPathSide = pathPointSpace[0];
+            actorNow->pathPosition += 0x10000;
+            if (actorNow->pathPosition > actorNow->pathEnd) {
+                actorNow->pathState = 0;
+                actorNow->mode = 0;
+                highwayActors[0].partLimit--;
+                highwayActors[0].spinTimer = 73;
+                truckSwayTimer = 49;
             }
         }
         break;
     case 1:
-        if (!local_2Cf->fCC) {
-            if (local_2Cf->fFC) {
-                local_2Cf->f7C = 0;
+        if (!actorNow->pathState) {
+            if (actorNow->truckSwayOrBossAngle) {
+                actorNow->moveForce = 0;
             }
-            if (local_2Cf->f20 > local_2Cf->f2C) {
-                local_2Cf->fF4 = 1;
-                local_2Cf->fF8 = 0xc00;
+            if (actorNow->forward > actorNow->frontLimit) {
+                actorNow->truckMoveFrames = 1;
+                actorNow->truckAngleOrBossFrames = 0xc00;
             }
-            if (local_2Cf->f20 < local_2Cf->f38) {
-                local_2Cf->fF4 = 1;
-                local_2Cf->fF8 = 0x400;
+            if (actorNow->forward < actorNow->rearLimit) {
+                actorNow->truckMoveFrames = 1;
+                actorNow->truckAngleOrBossFrames = 0x400;
             }
-            if (!local_2Cf->fF4) {
-                if (rand() % 0x1000 < local_2Cf->f78) {
-                    local_2Cf->fF4 = 10;
-                    local_2Cf->fF8 = rand() % 0x1000;
-                    local_2Cf->fA4 = local_2Cf->fA4 * 8 / 10;
-                    local_2Cf->fAC = local_2Cf->fAC * 8 / 10;
+            if (!actorNow->truckMoveFrames) {
+                if (rand() % 0x1000 < actorNow->moveChance) {
+                    actorNow->truckMoveFrames = 10;
+                    actorNow->truckAngleOrBossFrames = rand() % 0x1000;
+                    actorNow->sideSpeed = actorNow->sideSpeed * 8 / 10;
+                    actorNow->forwardSpeed = actorNow->forwardSpeed * 8 / 10;
                 }
             } else {
-                local_2Cf->fF4--;
-                local_2Cf->fA4 += func_00661FBD(local_2Cf->fF8) * local_2Cf->f7C >> 12;
-                local_2Cf->fAC += func_00661FF8(local_2Cf->fF8) * local_2Cf->f7C >> 11;
-                local_2Cf->f18 += local_2Cf->fA4;
-                local_2Cf->f20 += local_2Cf->fAC;
-                local_2Cf->fA4 = local_2Cf->fA4 * 8 / 10;
-                local_2Cf->fAC = local_2Cf->fAC * 8 / 10;
-                local_2Cf->f3C = local_2Cf->f18;
-                local_2Cf->f40 = local_2Cf->f20;
+                actorNow->truckMoveFrames--;
+                actorNow->sideSpeed += PsxCos(actorNow->truckAngleOrBossFrames) * actorNow->moveForce >> 12;
+                actorNow->forwardSpeed += PsxSin(actorNow->truckAngleOrBossFrames) * actorNow->moveForce >> 11;
+                actorNow->sideways += actorNow->sideSpeed;
+                actorNow->forward += actorNow->forwardSpeed;
+                actorNow->sideSpeed = actorNow->sideSpeed * 8 / 10;
+                actorNow->forwardSpeed = actorNow->forwardSpeed * 8 / 10;
+                actorNow->pathBaseSide = actorNow->sideways;
+                actorNow->pathBaseForward = actorNow->forward;
             }
-        } else if (local_2Cf->fCC == 1) {
-            local_48g = local_2Cf->fD0;
-            local_44h = local_2Cf->fD8;
-            ((Object *)D_00D7EAC8)->func_0065B556(local_44h, local_48g, (S_0065B556_10 *)(int)local_10o, 1);
-            local_2Cf->f18 = local_10o[0] * 128 + local_2Cf->f3C;
-            local_2Cf->f20 = local_8h * 128 + local_2Cf->f40;
-            local_2Cf->fD8 += 0x10000;
-            if (local_2Cf->fD8 > local_2Cf->fD4) {
-                local_2Cf->fCC = 2;
+        } else if (actorNow->pathState == 1) {
+            truckPath = (void *)actorNow->path;
+            truckPositionHeld = actorNow->pathPosition;
+            ((Object *)highwayCamera)->HighwayPathPoint(truckPositionHeld, truckPath, (HighwayPathPlace *)pathPointSpace, 1);
+            actorNow->sideways = pathPointSpace[0] * 128 + actorNow->pathBaseSide;
+            actorNow->forward = pointForwardKept * 128 + actorNow->pathBaseForward;
+            actorNow->pathPosition += 0x10000;
+            if (actorNow->pathPosition > actorNow->pathEnd) {
+                actorNow->pathState = 2;
             }
         }
         break;
     case 10:
-        if (!local_2Cf->fCC) {
+        if (!actorNow->pathState) {
             if (!(rand() % 30)) {
-                if (!local_2Cf->f10C) {
-                    func_006516CC(301, 2, 0);
+                if (!actorNow->steerOrBurst) {
+                    PlayHighwaySound(301, 2, 0);
                 }
-                local_2Cf->f10C = 3;
+                actorNow->steerOrBurst = 3;
             }
-            if (local_2Cf->f20 > local_2Cf->f2C) {
-                local_2Cf->fF8 = 1;
-                local_2Cf->fFC = 0xc00;
+            if (actorNow->forward > actorNow->frontLimit) {
+                actorNow->truckAngleOrBossFrames = 1;
+                actorNow->truckSwayOrBossAngle = 0xc00;
             }
-            if (local_2Cf->f20 < local_2Cf->f38) {
-                local_2Cf->fF8 = 1;
-                local_2Cf->fFC = 0x400;
+            if (actorNow->forward < actorNow->rearLimit) {
+                actorNow->truckAngleOrBossFrames = 1;
+                actorNow->truckSwayOrBossAngle = 0x400;
             }
-            if (!local_2Cf->fF8) {
-                if (rand() % 0x1000 < local_2Cf->f78) {
-                    if (rand() % 0x1000 < local_2Cf->f80) {
-                        local_2Cf->fFC = func_00655833((S_00655833_8 *)(arg0 * 424 + (int)D_00D7C990), (S_00655833_C *)D_00D7CB38);
+            if (!actorNow->truckAngleOrBossFrames) {
+                if (rand() % 0x1000 < actorNow->moveChance) {
+                    if (rand() % 0x1000 < actorNow->aimChance) {
+                        actorNow->truckSwayOrBossAngle = AngleToHighwayActor((HighwayActorDrawing *)(actorNumber * 424 + (int)highwayActorDrawing), (HighwayActorDrawing *)truckDrawing);
                     } else {
-                        local_2Cf->fFC = rand() % 0x1000;
+                        actorNow->truckSwayOrBossAngle = rand() % 0x1000;
                     }
-                    local_2Cf->fF8 = rand() % (local_2Cf->f84 + 1);
+                    actorNow->truckAngleOrBossFrames = rand() % (actorNow->longestMove + 1);
                 }
             } else {
-                local_2Cf->fF8--;
-                local_2Cf->fA4 += func_00661FBD(local_2Cf->fFC) * local_2Cf->f7C >> 12;
-                local_2Cf->fAC += func_00661FF8(local_2Cf->fFC) * local_2Cf->f7C >> 11;
+                actorNow->truckAngleOrBossFrames--;
+                actorNow->sideSpeed += PsxCos(actorNow->truckSwayOrBossAngle) * actorNow->moveForce >> 12;
+                actorNow->forwardSpeed += PsxSin(actorNow->truckSwayOrBossAngle) * actorNow->moveForce >> 11;
             }
-            local_2Cf->fA4 = local_2Cf->fA4 * 8 / 10;
-            local_2Cf->fAC = local_2Cf->fAC * 8 / 10;
-            local_2Cf->f18 += local_2Cf->fA4;
-            local_2Cf->f20 += local_2Cf->fAC;
-            local_2Cf->f3C = local_2Cf->f18;
-            local_2Cf->f40 = local_2Cf->f20;
+            actorNow->sideSpeed = actorNow->sideSpeed * 8 / 10;
+            actorNow->forwardSpeed = actorNow->forwardSpeed * 8 / 10;
+            actorNow->sideways += actorNow->sideSpeed;
+            actorNow->forward += actorNow->forwardSpeed;
+            actorNow->pathBaseSide = actorNow->sideways;
+            actorNow->pathBaseForward = actorNow->forward;
         } else {
-            if (local_2Cf->fCC == 1) {
-                local_50i = local_2Cf->fD0;
-                local_4Cm = local_2Cf->fD8;
-                ((Object *)D_00D7EAC8)->func_0065B556(local_4Cm, local_50i, (S_0065B556_10 *)(int)local_10o, 1);
-                local_2Cf->f18 = local_10o[0] * 128 + local_2Cf->f3C;
-                local_2Cf->f20 = local_8h * 128 + local_2Cf->f40;
-                local_2Cf->fD8 += 0x10000;
-                if (local_2Cf->fD8 > local_2Cf->fD4) {
-                    local_2Cf->fCC = 2;
+            if (actorNow->pathState == 1) {
+                theBossPath = (void *)actorNow->path;
+                bossPositionNow = actorNow->pathPosition;
+                ((Object *)highwayCamera)->HighwayPathPoint(bossPositionNow, theBossPath, (HighwayPathPlace *)pathPointSpace, 1);
+                actorNow->sideways = pathPointSpace[0] * 128 + actorNow->pathBaseSide;
+                actorNow->forward = pointForwardKept * 128 + actorNow->pathBaseForward;
+                actorNow->pathPosition += 0x10000;
+                if (actorNow->pathPosition > actorNow->pathEnd) {
+                    actorNow->pathState = 2;
                 }
             }
-            if (local_2Cf->f12C) {
-                local_2Cf->fBC = 1;
-                local_2Cf->fC0 = 0;
-                local_2Cf->fC4 = local_2Cf->f12C >> 2;
-                local_2Cf->fC4 %= 11;
+            if (actorNow->endingFrame) {
+                actorNow->posesVehicle = 1;
+                actorNow->vehiclePose = 0;
+                actorNow->vehicleFrame = actorNow->endingFrame >> 2;
+                actorNow->vehicleFrame %= 11;
             }
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006544A2 ff7 func_006544A2 */
-void func_006544A2(int arg0)
+/* WHAT IT DOES: Moves an enemy that is there.
+ * HOW: Lets it choose its way and holds it to its farthest place in front.
+ * Entry: the number of the actor.
+ * Exit: nothing. */
+/* @implements 0x006544A2 ff7 MoveHighwayEnemy */
+void MoveHighwayEnemy(int actorNumber)
 {
-    S_006544A2_m8 *local_8a;
-    int local_4i;
+    HighwayHeldEnemy *actor;
+    int unusedZero;
 
-    local_4i = 0;
-    local_8a = (S_006544A2_m8 *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    if (local_8a->f00 != 5) {
-        func_00656350(arg0, local_4i);
-        if (local_8a->f20 > local_8a->f2C) {
-            local_8a->f20 = local_8a->f2C;
+    unusedZero = 0;
+    actor = (HighwayHeldEnemy *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    if (actor->mode != 5) {
+        SteerHighwayEnemy(actorNumber, unusedZero);
+        if (actor->forward > actor->frontLimit) {
+            actor->forward = actor->frontLimit;
         }
     }
 }
 
-/* @draft 0x006544F6 ff7 func_006544F6 */
-void func_006544F6(void)
+/* WHAT IT DOES: Places all actors that are there on the road and chooses their poses.
+ * HOW: Goes through the six actors.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006544F6 ff7 PoseHighwayActors */
+void PoseHighwayActors(void)
 {
-    if (D_00D7C9B8[0].f40 != 5) {
-        func_0065456D(0);
+    if (highwayActors[0].mode != 5) {
+        PoseHighwayActor(0);
     }
-    if (D_00D7CBA0 != 5) {
-        func_0065456D(1);
+    if (truckState != 5) {
+        PoseHighwayActor(1);
     }
-    if (D_00D7CD48 != 5) {
-        func_0065456D(2);
+    if (firstEnemyMode != 5) {
+        PoseHighwayActor(2);
     }
-    if (D_00D7CEF0 != 5) {
-        func_0065456D(3);
+    if (secondEnemyMode != 5) {
+        PoseHighwayActor(3);
     }
-    if (D_00D7D098 != 5) {
-        func_0065456D(4);
+    if (thirdEnemyMode != 5) {
+        PoseHighwayActor(4);
     }
-    if (D_00D7D240 != 5) {
-        func_0065456D(5);
+    if (bossState != 5) {
+        PoseHighwayActor(5);
     }
 }
 
-/* @draft 0x0065456D ff7 func_0065456D */
-void func_0065456D(int arg0)
+/* WHAT IT DOES: Places an actor on the road, turns it and chooses the frame of its animation;
+ *      also lets Cloud's sword strike.
+ * HOW: The place on the road gives a point and angles. Cloud leans by the held direction and
+ *      comes upright without one. A swing lasts 29 frames; in its middle everyone within 160 on
+ *      the side of the sword is hit, and an enemy that is hit loses 50 hit points in each of
+ *      these frames. The boss only makes the sound of a hit. The mark for actor 5 is never
+ *      cleared. The last turn of Cloud's bike lasts 73 frames. The truck and the enemies lean
+ *      by the way the road turns 4000 further on. An enemy that was hit rides on after 28
+ *      frames; one that is wrecked falls back faster and faster, smokes, and is taken away
+ *      after 59 frames.
+ * Entry: the number of the actor.
+ * Exit: the matrix of its root object, its poses and its counters are set. */
+/* @implements 0x0065456D ff7 PoseHighwayActor */
+void PoseHighwayActor(int actorNumber)
 {
-    int local_74i;
-    S_0065456D_m70 *local_70j;
-    int local_6Cj[4];
-    int local_5Cj;
-    S_0065456D_m58 *local_58h;
-    int local_54e;
-    S_005D2B8F_C *local_50e;
-    s8 local_4Ci;
-    s8 local_48c;
-    s8 local_44c;
-    s16 local_40e;
-    int local_3Ce;
-    int local_38b;
-    int local_34c;
-    int unused_30l;
-    int local_2Cd;
-    int local_28a;
-    s16 local_24n[4];
-    s16 local_1C[2];
-    s16 local_18o;
-    u8 local_14[4];
-    u8 local_10m;
-    int unused_Cp[3];
+    int theDistance;
+    HighwaySmokePuff *smoke;
+    int ahead[4];
+    int direction;
+    HighwayPosedActor *state;
+    int theLeanFrame;
+    PsxMatrix *root;
+    s8 isHit;
+    s8 thisIsStriking;
+    s8 anyHitHere;
+    s16 turn;
+    int placeXNow;
+    int placeY;
+    int placeZValue;
+    int unusedKept;
+    int look;
+    int enemyValue;
+    s16 anglesAhead[4];
+    s16 angles[2];
+    s16 roll;
+    u8 curHitMarks[4];
+    u8 oneFourthMark;
+    int unused_kept[3];
 
-    local_58h = (S_0065456D_m58 *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    local_50e = (S_005D2B8F_C *)D_00D7C9B8[arg0].f18;
-    local_2Cd = arg0 * 424 + (int)D_00D7C990;
-    switch (local_58h->f04) {
+    state = (HighwayPosedActor *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    root = highwayActors[actorNumber].rootPart;
+    look = actorNumber * 424 + (int)highwayActorDrawing;
+    switch (state->kind) {
     case 0:
-        local_58h->fB0 = 0;
-        ((Object *)D_00D7EAB0)->func_00657ABB(D_00D7C7E4 + (local_58h->f20 >> 8), local_58h->f18 >> 8, (S_006523B4_m20 *)(int)&local_3Ce, (S_00657ABB_14 *)(int)local_1C);
-        if (D_00D77038 & 0x20 && local_58h->f110 < D_008FF518) {
-            local_58h->f110 += local_58h->f7C;
+        state->posesRider = 0;
+        ((Object *)highwayRoad)->HighwayPlaceAt(highwayActorDistance + (state->forward >> 8), state->sideways >> 8, (HighwayEffect *)&placeXNow, (EffectScratchVector *)angles);
+        if (highwayButtons & 0x20 && state->leanOrFallBack < cloudLeanLimit) {
+            state->leanOrFallBack += state->leanSpeed;
         }
-        if (D_00D77038 & 0x10 && local_58h->f110 > -D_008FF518) {
-            local_58h->f110 -= local_58h->f7C;
+        if (highwayButtons & 0x10 && state->leanOrFallBack > -cloudLeanLimit) {
+            state->leanOrFallBack -= state->leanSpeed;
         }
-        if (!D_00D77034) {
-            if (local_58h->f110 > local_58h->f80) {
-                local_58h->f110 -= local_58h->f80;
+        if (!highwayDirection) {
+            if (state->leanOrFallBack > state->uprightSpeed) {
+                state->leanOrFallBack -= state->uprightSpeed;
             }
-            if (local_58h->f110 < -local_58h->f80) {
-                local_58h->f110 += local_58h->f80;
+            if (state->leanOrFallBack < -state->uprightSpeed) {
+                state->leanOrFallBack += state->uprightSpeed;
             }
-            if (local_58h->f110 > -local_58h->f80 && local_58h->f110 < local_58h->f80) {
-                local_58h->f110 = 0;
+            if (state->leanOrFallBack > -state->uprightSpeed && state->leanOrFallBack < state->uprightSpeed) {
+                state->leanOrFallBack = 0;
             }
         }
-        if (local_58h->f104) {
-            local_58h->fB0 = 1;
-            if (local_58h->f104 > 0) {
-                local_58h->f104--;
-                local_58h->fB4 = 2;
-                local_58h->fB8 = 29 - local_58h->f104;
+        if (state->swingOrHitTimer) {
+            state->posesRider = 1;
+            if (state->swingOrHitTimer > 0) {
+                state->swingOrHitTimer--;
+                state->riderPose = 2;
+                state->riderFrame = 29 - state->swingOrHitTimer;
             }
-            if (local_58h->f104 < 0) {
-                local_58h->f104++;
-                local_58h->fB4 = 3;
-                local_58h->fB8 = local_58h->f104 + 29;
+            if (state->swingOrHitTimer < 0) {
+                state->swingOrHitTimer++;
+                state->riderPose = 3;
+                state->riderFrame = state->swingOrHitTimer + 29;
             }
-            local_48c = 0;
-            if (local_58h->f104 < -10 && local_58h->f104 > -23) {
-                local_48c = 1;
+            thisIsStriking = 0;
+            if (state->swingOrHitTimer < -10 && state->swingOrHitTimer > -23) {
+                thisIsStriking = 1;
             }
-            if (local_58h->f104 > 10 && local_58h->f104 < 20) {
-                local_48c = 1;
+            if (state->swingOrHitTimer > 10 && state->swingOrHitTimer < 20) {
+                thisIsStriking = 1;
             }
-            if (local_48c) {
-                local_48c = 0;
-                local_44c = 0;
-                local_14[2] = 0;
-                local_14[3] = 0;
-                local_10m = 0;
-                func_0065193D(D_00D76F80, 2);
-                func_006516CC(5, 2, 14);
-                func_006518C1(0, 2);
-                for (local_28a = 2; local_28a <= 5; local_28a++) {
-                    if (!D_00D7C9B8[local_28a].f40 || D_00D7C9B8[local_28a].f40 == 1) {
-                        local_74i = func_00655877((S_00655877_8 *)D_00D7C990, (S_00655877_C *)(local_28a * 424 + (int)D_00D7C990));
-                        if (local_74i < 160) {
-                            local_5Cj = func_00655833((S_00655833_8 *)D_00D7C990, (S_00655833_C *)(local_28a * 424 + (int)D_00D7C990));
-                            if (local_5Cj < 0) {
-                                local_5Cj += 0x1000;
+            if (thisIsStriking) {
+                thisIsStriking = 0;
+                anyHitHere = 0;
+                curHitMarks[2] = 0;
+                curHitMarks[3] = 0;
+                oneFourthMark = 0;
+                SetHighwaySoundVolume(cloudLoudness, 2);
+                PlayHighwaySound(5, 2, 14);
+                SetHighwaySoundPitch(0, 2);
+                for (enemyValue = 2; enemyValue <= 5; enemyValue++) {
+                    if (!highwayActors[enemyValue].mode || highwayActors[enemyValue].mode == 1) {
+                        theDistance = DistanceToHighwayActor((HighwayActorDrawing *)highwayActorDrawing, (HighwayActorDrawing *)(enemyValue * 424 + (int)highwayActorDrawing));
+                        if (theDistance < 160) {
+                            direction = AngleToHighwayActor((HighwayActorDrawing *)highwayActorDrawing, (HighwayActorDrawing *)(enemyValue * 424 + (int)highwayActorDrawing));
+                            if (direction < 0) {
+                                direction += 0x1000;
                             }
-                            local_4Ci = 0;
-                            if (local_58h->f104 < 0) {
-                                if (local_5Cj > 0 && local_5Cj < 900) {
-                                    local_4Ci = 1;
+                            isHit = 0;
+                            if (state->swingOrHitTimer < 0) {
+                                if (direction > 0 && direction < 900) {
+                                    isHit = 1;
                                 }
-                                if (local_5Cj > 0xe70 && local_5Cj < 0x1000) {
-                                    local_4Ci = 1;
+                                if (direction > 0xe70 && direction < 0x1000) {
+                                    isHit = 1;
                                 }
                             }
-                            if (local_58h->f104 > 0 && (local_5Cj > 0x47c && local_5Cj < 0x990)) {
-                                local_4Ci = 1;
+                            if (state->swingOrHitTimer > 0 && (direction > 0x47c && direction < 0x990)) {
+                                isHit = 1;
                             }
-                            if (local_4Ci == 1) {
-                                local_14[local_28a] = 1;
-                                local_44c = 1;
+                            if (isHit == 1) {
+                                curHitMarks[enemyValue] = 1;
+                                anyHitHere = 1;
                             }
                         }
                     }
                 }
-                if (local_44c == 1) {
-                    func_0065193D(D_00D76F80, 2);
-                    func_006516CC(18, 2, -30);
-                    func_006518C1(0, 2);
-                    for (local_28a = 2; local_28a <= 4; local_28a++) {
-                        if (*(s8 *)((char *)local_14 + local_28a) == 1) {
-                            func_006560F0(local_28a, 50);
+                if (anyHitHere == 1) {
+                    SetHighwaySoundVolume(cloudLoudness, 2);
+                    PlayHighwaySound(18, 2, -30);
+                    SetHighwaySoundPitch(0, 2);
+                    for (enemyValue = 2; enemyValue <= 4; enemyValue++) {
+                        if (*(s8 *)((char *)curHitMarks + enemyValue) == 1) {
+                            HitHighwayActor(enemyValue, 50);
                         }
                     }
                 }
             }
         }
-        if (!local_58h->f108) {
-            if (local_58h->f110 > D_008FF518) {
-                local_58h->f110 = D_008FF518;
+        if (!state->spinOrWreckTimer) {
+            if (state->leanOrFallBack > cloudLeanLimit) {
+                state->leanOrFallBack = cloudLeanLimit;
             }
-            if (local_58h->f110 < -D_008FF518) {
-                local_58h->f110 = -D_008FF518;
+            if (state->leanOrFallBack < -cloudLeanLimit) {
+                state->leanOrFallBack = -cloudLeanLimit;
             }
-            local_40e = local_58h->f110;
+            turn = state->leanOrFallBack;
             if (!(rand() % 10)) {
-                local_58h->fF4 = 1;
+                state->flickers = 1;
             }
             if (!(rand() % 30)) {
-                if (!local_58h->fF0) {
-                    func_006516CC(301, 2, 0);
+                if (!state->burstTimer) {
+                    PlayHighwaySound(301, 2, 0);
                 }
-                local_58h->fF0 = 3;
+                state->burstTimer = 3;
             }
         } else {
-            local_40e = 0;
-            if (local_58h->f108 > 1) {
-                local_58h->f108--;
+            turn = 0;
+            if (state->spinOrWreckTimer > 1) {
+                state->spinOrWreckTimer--;
             }
-            local_58h->fB0 = 1;
-            local_58h->fBC = 1;
-            local_58h->fB4 = 6;
-            local_58h->fB8 = 73 - local_58h->f108;
-            local_58h->fC0 = 1;
-            local_58h->fC4 = 73 - local_58h->f108;
+            state->posesRider = 1;
+            state->posesVehicle = 1;
+            state->riderPose = 6;
+            state->riderFrame = 73 - state->spinOrWreckTimer;
+            state->vehiclePose = 1;
+            state->vehicleFrame = 73 - state->spinOrWreckTimer;
         }
-        local_18o += local_40e;
-        if (local_40e > -50 && local_40e < 50) {
-            local_40e = 0;
+        roll += turn;
+        if (turn > -50 && turn < 50) {
+            turn = 0;
         }
-        local_54e = (local_40e >> 4) + (local_58h->f10C >> 10) + 18;
-        if (local_54e < D_008FF510) {
-            local_54e = D_008FF510;
-        } else if (local_54e > D_008FF514) {
-            local_54e = D_008FF514;
+        theLeanFrame = (turn >> 4) + (state->steer >> 10) + 18;
+        if (theLeanFrame < leanFrameLeast) {
+            theLeanFrame = leanFrameLeast;
+        } else if (theLeanFrame > leanFrameMost) {
+            theLeanFrame = leanFrameMost;
         }
-        if (local_40e && (!local_58h->fBC && !local_58h->f104)) {
-            local_58h->fB0 = 1;
-            local_58h->fB4 = 1;
-            local_58h->fB8 = local_54e;
+        if (turn && (!state->posesVehicle && !state->swingOrHitTimer)) {
+            state->posesRider = 1;
+            state->riderPose = 1;
+            state->riderFrame = theLeanFrame;
         }
-        func_00662598((P_009E5084 *)(int)local_1C, local_50e);
-        local_50e->f12 = local_3Ce;
-        local_50e->f16 = local_38b;
-        local_50e->f1A = local_34c;
+        PsxRotMatrixYXZ((EffectScratchVector *)angles, root);
+        root->transX = placeXNow;
+        root->transY = placeY;
+        root->transZ = placeZValue;
         break;
     case 1:
-        ((Object *)D_00D7EAB0)->func_00657ABB(D_00D7C7E4 + (local_58h->f20 >> 8), local_58h->f18 >> 8, (S_006523B4_m20 *)(int)&local_3Ce, (S_00657ABB_14 *)(int)local_1C);
-        ((Object *)D_00D7EAB0)->func_00657ABB(D_00D7C7E4 + (local_58h->f20 >> 8) + 0xfa0, local_58h->f18 >> 8, (S_006523B4_m20 *)(int)local_6Cj, (S_00657ABB_14 *)(int)local_24n);
-        if (local_58h->f00 == 1) {
-            if (!local_58h->f100--) {
-                local_58h->f00 = 0;
+        ((Object *)highwayRoad)->HighwayPlaceAt(highwayActorDistance + (state->forward >> 8), state->sideways >> 8, (HighwayEffect *)&placeXNow, (EffectScratchVector *)angles);
+        ((Object *)highwayRoad)->HighwayPlaceAt(highwayActorDistance + (state->forward >> 8) + 0xfa0, state->sideways >> 8, (HighwayEffect *)ahead, (EffectScratchVector *)anglesAhead);
+        if (state->mode == 1) {
+            if (!state->shakeTimer--) {
+                state->mode = 0;
             }
-            local_58h->fBC = 1;
-            local_58h->fC0 = 3;
-            local_58h->fC4 = 18 - local_58h->f100;
+            state->posesVehicle = 1;
+            state->vehiclePose = 3;
+            state->vehicleFrame = 18 - state->shakeTimer;
         }
-        if (local_58h->fFC > 1) {
-            if (local_58h->fFC > 2) {
-                local_58h->fFC--;
+        if (state->swayTimer > 1) {
+            if (state->swayTimer > 2) {
+                state->swayTimer--;
             }
-            local_58h->fBC = 1;
-            local_58h->fB0 = 1;
-            local_58h->fC0 = 2;
-            local_58h->fB4 = 1;
-            local_58h->fC4 = 49 - local_58h->fFC;
-            local_58h->fB8 = 49 - local_58h->fFC;
+            state->posesVehicle = 1;
+            state->posesRider = 1;
+            state->vehiclePose = 2;
+            state->riderPose = 1;
+            state->vehicleFrame = 49 - state->swayTimer;
+            state->riderFrame = 49 - state->swayTimer;
         }
-        local_40e = local_24n[1] - local_1C[1];
-        if (local_40e > 0x800) {
-            local_40e -= 0x1000;
+        turn = anglesAhead[1] - angles[1];
+        if (turn > 0x800) {
+            turn -= 0x1000;
         }
-        if (local_40e < -0x800) {
-            local_40e += 0x1000;
+        if (turn < -0x800) {
+            turn += 0x1000;
         }
-        local_18o += -local_40e >> 1;
-        func_00662598((P_009E5084 *)(int)local_1C, local_50e);
-        local_50e->f12 = local_3Ce;
-        local_50e->f16 = local_38b;
-        local_50e->f1A = local_34c;
+        roll += -turn >> 1;
+        PsxRotMatrixYXZ((EffectScratchVector *)angles, root);
+        root->transX = placeXNow;
+        root->transY = placeY;
+        root->transZ = placeZValue;
         break;
     case 10:
-        ((Object *)D_00D7EAB0)->func_00657ABB(D_00D7C7E4 + (local_58h->f20 >> 8), local_58h->f18 >> 8, (S_006523B4_m20 *)(int)&local_3Ce, (S_00657ABB_14 *)(int)local_1C);
-        func_00662598((P_009E5084 *)(int)local_1C, local_50e);
-        local_50e->f12 = local_3Ce;
-        local_50e->f16 = local_38b;
-        local_50e->f1A = local_34c;
+        ((Object *)highwayRoad)->HighwayPlaceAt(highwayActorDistance + (state->forward >> 8), state->sideways >> 8, (HighwayEffect *)&placeXNow, (EffectScratchVector *)angles);
+        PsxRotMatrixYXZ((EffectScratchVector *)angles, root);
+        root->transX = placeXNow;
+        root->transY = placeY;
+        root->transZ = placeZValue;
         break;
     case 2:
-        ((Object *)D_00D7EAB0)->func_00657ABB(D_00D7C7E4 + (local_58h->f20 >> 8), local_58h->f18 >> 8, (S_006523B4_m20 *)(int)&local_3Ce, (S_00657ABB_14 *)(int)local_1C);
-        ((Object *)D_00D7EAB0)->func_00657ABB(D_00D7C7E4 + (local_58h->f20 >> 8) + 0xfa0, local_58h->f18 >> 8, (S_006523B4_m20 *)(int)local_6Cj, (S_00657ABB_14 *)(int)local_24n);
-        local_40e = local_24n[1] - local_1C[1] >> 1;
-        if (local_40e > 0x800) {
-            local_40e -= 0x1000;
+        ((Object *)highwayRoad)->HighwayPlaceAt(highwayActorDistance + (state->forward >> 8), state->sideways >> 8, (HighwayEffect *)&placeXNow, (EffectScratchVector *)angles);
+        ((Object *)highwayRoad)->HighwayPlaceAt(highwayActorDistance + (state->forward >> 8) + 0xfa0, state->sideways >> 8, (HighwayEffect *)ahead, (EffectScratchVector *)anglesAhead);
+        turn = anglesAhead[1] - angles[1] >> 1;
+        if (turn > 0x800) {
+            turn -= 0x1000;
         }
-        if (local_40e < -0x800) {
-            local_40e += 0x1000;
+        if (turn < -0x800) {
+            turn += 0x1000;
         }
-        local_18o += local_40e * 2;
-        local_54e = (local_40e >> 4) + 9;
-        if (local_54e < 1) {
-            local_54e = 1;
+        roll += turn * 2;
+        theLeanFrame = (turn >> 4) + 9;
+        if (theLeanFrame < 1) {
+            theLeanFrame = 1;
         }
-        if (local_54e > 17) {
-            local_54e = 17;
+        if (theLeanFrame > 17) {
+            theLeanFrame = 17;
         }
-        if (local_40e && !local_58h->fB0) {
-            local_58h->fB0 = 1;
-            local_58h->fB4 = 1;
-            local_58h->fB8 = local_54e;
+        if (turn && !state->posesRider) {
+            state->posesRider = 1;
+            state->riderPose = 1;
+            state->riderFrame = theLeanFrame;
         }
-        if (local_58h->f00 == 1) {
-            if (!local_58h->f104--) {
-                local_58h->f00 = 0;
+        if (state->mode == 1) {
+            if (!state->swingOrHitTimer--) {
+                state->mode = 0;
             }
-            local_58h->fB0 = 1;
-            local_58h->fB4 = 2;
-            local_58h->fB8 = 28 - local_58h->f104;
-            local_58h->fBC = 1;
-            local_58h->fC0 = 1;
-            local_58h->fC4 = 28 - local_58h->f104;
+            state->posesRider = 1;
+            state->riderPose = 2;
+            state->riderFrame = 28 - state->swingOrHitTimer;
+            state->posesVehicle = 1;
+            state->vehiclePose = 1;
+            state->vehicleFrame = 28 - state->swingOrHitTimer;
         }
-        if (local_58h->f00 == 2) {
-            if (!local_58h->f108--) {
-                func_0065389F(arg0);
+        if (state->mode == 2) {
+            if (!state->spinOrWreckTimer--) {
+                RemoveHighwayActor(actorNumber);
             }
-            local_58h->fB0 = 1;
-            local_58h->fB4 = local_58h->f118 + 3;
-            local_58h->fB8 = 59 - local_58h->f108;
-            local_58h->fBC = 1;
-            local_58h->fC0 = local_58h->f118 + 2;
-            local_58h->fC4 = 59 - local_58h->f108;
-            local_58h->f110 += 512;
-            local_58h->f20 -= local_58h->f110;
-            local_70j = func_00652794(local_3Ce, local_38b, local_34c, 2, 170);
-            local_70j->f18 = local_1C[0];
-            local_70j->f1A = local_1C[1];
-            local_70j->f1C = local_18o;
+            state->posesRider = 1;
+            state->riderPose = state->wreckKind + 3;
+            state->riderFrame = 59 - state->spinOrWreckTimer;
+            state->posesVehicle = 1;
+            state->vehiclePose = state->wreckKind + 2;
+            state->vehicleFrame = 59 - state->spinOrWreckTimer;
+            state->leanOrFallBack += 512;
+            state->forward -= state->leanOrFallBack;
+            smoke = StartHighwayEffect(placeXNow, placeY, placeZValue, 2, 170);
+            smoke->angleX = angles[0];
+            smoke->angleY = angles[1];
+            smoke->angleZ = roll;
         }
-        func_00662598((P_009E5084 *)(int)local_1C, local_50e);
-        local_50e->f12 = local_3Ce;
-        local_50e->f16 = local_38b;
-        local_50e->f1A = local_34c;
+        PsxRotMatrixYXZ((EffectScratchVector *)angles, root);
+        root->transX = placeXNow;
+        root->transY = placeY;
+        root->transZ = placeZValue;
     }
 }
 
-/* @draft 0x00655137 ff7 func_00655137 */
-void func_00655137(void)
+/* WHAT IT DOES: Prepares the models of all actors that are there.
+ * HOW: Goes through the six actors.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00655137 ff7 DrawHighwayActors */
+void DrawHighwayActors(void)
 {
-    if (D_00D7C9B8[0].f40 != 5) {
-        func_006551AE(0);
+    if (highwayActors[0].mode != 5) {
+        DrawHighwayActor(0);
     }
-    if (D_00D7CBA0 != 5) {
-        func_006551AE(1);
+    if (truckState != 5) {
+        DrawHighwayActor(1);
     }
-    if (D_00D7CD48 != 5) {
-        func_006551AE(2);
+    if (firstEnemyMode != 5) {
+        DrawHighwayActor(2);
     }
-    if (D_00D7CEF0 != 5) {
-        func_006551AE(3);
+    if (secondEnemyMode != 5) {
+        DrawHighwayActor(3);
     }
-    if (D_00D7D098 != 5) {
-        func_006551AE(4);
+    if (thirdEnemyMode != 5) {
+        DrawHighwayActor(4);
     }
-    if (D_00D7D240 != 5) {
-        func_006551AE(5);
+    if (bossState != 5) {
+        DrawHighwayActor(5);
     }
 }
 
-/* @draft 0x006551AE ff7 func_006551AE */
-void func_006551AE(int arg0)
+/* WHAT IT DOES: Prepares the vehicle and the rider of an actor for drawing, and draws its other
+ *      objects.
+ * HOW: Takes the matrix of the actor against the camera, draws the objects from number 1 up to
+ *      its limit, and turns the matrix half round, since the models look the other way. A model
+ *      that was hit is made brighter by 0.3 for one frame and gets its colours back in the
+ *      next. Without a wished pose the next frame of the usual animation is shown, otherwise
+ *      the wished frame once. Look number 19 means there is no model.
+ * Entry: the number of the actor.
+ * Exit: animation, frame and matrix of both models are set; they are drawn later. */
+/* @implements 0x006551AE ff7 DrawHighwayActor */
+void DrawHighwayActor(int actorNumber)
 {
-    int local_16Cp;
-    int local_168l;
-    S_006551AE_m158 *local_164m;
-    int local_160n;
-    S_006551AE_m158 *local_15Cn;
-    S_006551AE_m158 *local_158j;
-    int local_154;
-    S_006551AE_m158 *local_150l;
-    S_00428FFC_mC *local_14Co;
-    S_00428FFC_mC *local_148i;
-    int local_144i;
-    int local_140i;
-    S_006551AE_m130 *local_13Cm;
-    int local_138j;
-    S_006551AE_m130 *local_134g;
-    S_006551AE_m130 *local_130g;
-    int local_12Ck;
-    int local_128h;
-    S_006551AE_m130 *local_124h;
-    S_00428FFC_mC *local_120f;
-    S_00428FFC_mC *local_11Ci;
-    int local_118f;
-    int local_114g;
-    int local_110g;
-    int local_10Cg;
-    int local_108d;
-    int local_104e;
-    int local_100e;
-    int local_FCk;
-    int local_F8e[16];
-    S_006551AE_mB8 *local_B8f;
-    int local_B4g[8];
-    int local_94m;
-    int local_90m[16];
-    S_00663133_8 *local_50k;
-    int *local_4Cn;
-    int local_48l;
-    int local_44l[16];
-    int local_4i;
+    int riderAnimated;
+    int riderFrame;
+    HighwayShownModel *myPosedRider;
+    int myRiderAnimation;
+    HighwayShownModel *riderEntry;
+    HighwayShownModel *ridingRider;
+    int frameCount;
+    HighwayShownModel *restingRiderNow;
+    int riderBonesKept;
+    int skeleton;
+    int animatedVehicle;
+    int vehicleFrameHere;
+    HighwayShownModel *posedVehicleHeld;
+    int vehicleAnimationNow;
+    HighwayShownModel *vehicleEntryHere;
+    HighwayShownModel *ownVehicle;
+    int ownVehicleFrames;
+    int ownUsualAnimation;
+    HighwayShownModel *vehicle;
+    int myVehicleBones;
+    int brightVehicleWord;
+    int flash;
+    int flashGreenLocal;
+    int thisRiderFlashBlue;
+    int thisRiderFlashAlpha;
+    int vehicleFlash;
+    int flashGreen;
+    int oneVehicleFlashBlue;
+    int curVehicleFlashAlpha;
+    int thisTurnedMatrix[16];
+    HighwayShownActor *state;
+    int psxMatrixHere[8];
+    int riderKindHeld;
+    int floatMatrixStore[16];
+    PsxTurnMatrix *thisMatrixPointer;
+    int *drawing;
+    int iHeld;
+    int halfTurn[16];
+    int vehicleKind;
 
-    local_50k = (S_00663133_8 *)(int)local_B4g;
-    local_B8f = (S_006551AE_mB8 *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    local_4Cn = (int *)(arg0 * 424 + (int)D_00D7C990);
-    local_4i = local_B8f->f08;
-    local_94m = local_B8f->f0C;
-    ((Object *)D_00D7C9B8[arg0].f18)->func_006593C8((S_005D2B8F_C *)(int)local_B4g);
-    local_50k = (S_00663133_8 *)(int)local_B4g;
-    for (local_48l = 1; local_48l < local_B8f->f10; local_48l++) {
-        ((Object *)local_4Cn[local_48l + 16])->func_006594E3(0);
+    thisMatrixPointer = (PsxTurnMatrix *)psxMatrixHere;
+    state = (HighwayShownActor *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    drawing = (int *)(actorNumber * 424 + (int)highwayActorDrawing);
+    vehicleKind = state->vehicleKind;
+    riderKindHeld = state->riderKind;
+    ((Object *)highwayActors[actorNumber].rootPart)->GetHighwayNodeMatrix((PsxMatrix *)psxMatrixHere);
+    thisMatrixPointer = (PsxTurnMatrix *)psxMatrixHere;
+    for (iHeld = 1; iHeld < state->partLimit; iHeld++) {
+        ((Object *)drawing[iHeld + 16])->DrawHighwayNode(0);
     }
-    func_006612A9(local_50k, (S_006612A9_C *)(int)local_90m);
-    func_0067B511(180.0f, (S_005EF440_m4 *)(int)local_44l);
-    func_0066C3F4((int)local_44l, (int)local_90m, (int)local_F8e);
-    if (local_4i != 19) {
-        if (local_4Cn[6]) {
-            local_11Ci = (S_00428FFC_mC *)*(int *)local_4Cn[3];
-            func_0068455D(local_11Ci, (int)D_00D7C97C);
-            local_4Cn[6] = 0;
-        } else if (local_4Cn[7]) {
-            local_108d = 0x3e99999a;
-            local_104e = 0x3e99999a;
-            local_100e = 0x3e99999a;
-            local_FCk = 0x3f800000;
-            local_120f = (S_00428FFC_mC *)*(int *)local_4Cn[3];
-            func_006844B0((int)&local_108d, local_120f, (int)D_00D7C97C);
-            local_4Cn[6] = 1;
-            local_4Cn[7] = 0;
+    PsxMatrixToTransposedFloat(thisMatrixPointer, (Matrix4 *)floatMatrixStore);
+    MakeRotationMatrixY(180.0f, (Matrix4 *)halfTurn);
+    MultiplyMatrix((int)halfTurn, (int)floatMatrixStore, (int)thisTurnedMatrix);
+    if (vehicleKind != 19) {
+        if (drawing[6]) {
+            brightVehicleWord = *(int *)drawing[3];
+            RestoreSkeletonColours(brightVehicleWord, (int)highwayActorGraphics);
+            drawing[6] = 0;
+        } else if (drawing[7]) {
+            vehicleFlash = 0x3e99999a;
+            flashGreen = 0x3e99999a;
+            oneVehicleFlashBlue = 0x3e99999a;
+            curVehicleFlashAlpha = 0x3f800000;
+            myVehicleBones = *(int *)drawing[3];
+            AddSkeletonColour((int)&vehicleFlash, myVehicleBones, (int)highwayActorGraphics);
+            drawing[6] = 1;
+            drawing[7] = 0;
         }
-        if (!local_B8f->fBC) {
-            local_128h = D_008FF378[arg0].f1C;
-            local_124h = (S_006551AE_m130 *)local_4Cn[3];
-            local_124h->f04 = local_128h;
-            local_130g = (S_006551AE_m130 *)local_4Cn[3];
-            local_130g->f08++;
-            local_12Ck = *(int *)((char *)local_130g->f10[local_130g->f04] + 4);
-            local_130g->f08 %= local_12Ck;
+        if (!state->posesVehicle) {
+            ownUsualAnimation = highwayPoses[actorNumber].usualVehicleAnimation;
+            vehicle = (HighwayShownModel *)drawing[3];
+            vehicle->animationNumber = ownUsualAnimation;
+            ownVehicle = (HighwayShownModel *)drawing[3];
+            ownVehicle->frame++;
+            ownVehicleFrames = *(int *)((char *)ownVehicle->animations[ownVehicle->animationNumber] + 4);
+            ownVehicle->frame %= ownVehicleFrames;
         } else {
-            local_138j = *(int *)((char *)D_008FF378 + arg0 * 56 + local_B8f->fC0 * 4 + 28);
-            local_134g = (S_006551AE_m130 *)local_4Cn[3];
-            local_134g->f04 = local_138j;
-            local_140i = local_B8f->fC4;
-            local_13Cm = (S_006551AE_m130 *)local_4Cn[3];
-            local_13Cm->f08 = local_140i;
-            local_B8f->fBC = 0;
+            vehicleAnimationNow = *(int *)((char *)highwayPoses + actorNumber * 56 + state->vehiclePose * 4 + 28);
+            vehicleEntryHere = (HighwayShownModel *)drawing[3];
+            vehicleEntryHere->animationNumber = vehicleAnimationNow;
+            vehicleFrameHere = state->vehicleFrame;
+            posedVehicleHeld = (HighwayShownModel *)drawing[3];
+            posedVehicleHeld->frame = vehicleFrameHere;
+            state->posesVehicle = 0;
         }
-        local_144i = *(int *)((char *)local_4Cn[3] + 20);
-        func_0066C3F4((int)local_F8e, (int)D_00D76F50->f00, local_144i + 100);
+        animatedVehicle = *(int *)((char *)drawing[3] + 20);
+        MultiplyMatrix((int)thisTurnedMatrix, (int)highwayMatrices->cameraMatrix, animatedVehicle + 100);
     }
-    if (local_94m != 19) {
-        if (local_4Cn[8]) {
-            local_148i = (S_00428FFC_mC *)*(int *)local_4Cn[2];
-            func_0068455D(local_148i, (int)D_00D7C97C);
-            local_4Cn[8] = 0;
-        } else if (local_4Cn[9]) {
-            local_118f = 0x3e99999a;
-            local_114g = 0x3e99999a;
-            local_110g = 0x3e99999a;
-            local_10Cg = 0x3f800000;
-            local_14Co = (S_00428FFC_mC *)*(int *)local_4Cn[2];
-            func_006844B0((int)&local_118f, local_14Co, (int)D_00D7C97C);
-            local_4Cn[8] = 1;
-            local_4Cn[9] = 0;
+    if (riderKindHeld != 19) {
+        if (drawing[8]) {
+            skeleton = *(int *)drawing[2];
+            RestoreSkeletonColours(skeleton, (int)highwayActorGraphics);
+            drawing[8] = 0;
+        } else if (drawing[9]) {
+            flash = 0x3e99999a;
+            flashGreenLocal = 0x3e99999a;
+            thisRiderFlashBlue = 0x3e99999a;
+            thisRiderFlashAlpha = 0x3f800000;
+            riderBonesKept = *(int *)drawing[2];
+            AddSkeletonColour((int)&flash, riderBonesKept, (int)highwayActorGraphics);
+            drawing[8] = 1;
+            drawing[9] = 0;
         }
-        if (!local_B8f->fB0) {
-            local_150l = (S_006551AE_m158 *)local_4Cn[2];
-            local_150l->f04 = 0;
-            local_158j = (S_006551AE_m158 *)local_4Cn[2];
-            local_158j->f08++;
-            local_154 = *(int *)((char *)local_158j->f10[local_158j->f04] + 4);
-            local_158j->f08 %= local_154;
+        if (!state->posesRider) {
+            restingRiderNow = (HighwayShownModel *)drawing[2];
+            restingRiderNow->animationNumber = 0;
+            ridingRider = (HighwayShownModel *)drawing[2];
+            ridingRider->frame++;
+            frameCount = *(int *)((char *)ridingRider->animations[ridingRider->animationNumber] + 4);
+            ridingRider->frame %= frameCount;
         } else {
-            local_160n = *(int *)((char *)D_008FF378 + arg0 * 56 + local_B8f->fB4 * 4);
-            local_15Cn = (S_006551AE_m158 *)local_4Cn[2];
-            local_15Cn->f04 = local_160n;
-            local_168l = local_B8f->fB8;
-            local_164m = (S_006551AE_m158 *)local_4Cn[2];
-            local_164m->f08 = local_168l;
-            local_B8f->fB0 = 0;
+            myRiderAnimation = *(int *)((char *)highwayPoses + actorNumber * 56 + state->riderPose * 4);
+            riderEntry = (HighwayShownModel *)drawing[2];
+            riderEntry->animationNumber = myRiderAnimation;
+            riderFrame = state->riderFrame;
+            myPosedRider = (HighwayShownModel *)drawing[2];
+            myPosedRider->frame = riderFrame;
+            state->posesRider = 0;
         }
-        local_16Cp = *(int *)((char *)local_4Cn[2] + 20);
-        func_0066C3F4((int)local_F8e, (int)D_00D76F50->f00, local_16Cp + 100);
+        riderAnimated = *(int *)((char *)drawing[2] + 20);
+        MultiplyMatrix((int)thisTurnedMatrix, (int)highwayMatrices->cameraMatrix, riderAnimated + 100);
     }
 }
 
-/* @draft 0x0065566E ff7 func_0065566E */
-void func_0065566E(void)
+/* WHAT IT DOES: Draws the short bursts at all vehicles that are there.
+ * HOW: Goes through the six actors.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065566E ff7 DrawHighwayBursts */
+void DrawHighwayBursts(void)
 {
-    if (D_00D7C9B8[0].f40 != 5) {
-        func_006556E5(0);
+    if (highwayActors[0].mode != 5) {
+        DrawHighwayActorBursts(0);
     }
-    if (D_00D7CBA0 != 5) {
-        func_006556E5(1);
+    if (truckState != 5) {
+        DrawHighwayActorBursts(1);
     }
-    if (D_00D7CD48 != 5) {
-        func_006556E5(2);
+    if (firstEnemyMode != 5) {
+        DrawHighwayActorBursts(2);
     }
-    if (D_00D7CEF0 != 5) {
-        func_006556E5(3);
+    if (secondEnemyMode != 5) {
+        DrawHighwayActorBursts(3);
     }
-    if (D_00D7D098 != 5) {
-        func_006556E5(4);
+    if (thirdEnemyMode != 5) {
+        DrawHighwayActorBursts(4);
     }
-    if (D_00D7D240 != 5) {
-        func_006556E5(5);
+    if (bossState != 5) {
+        DrawHighwayActorBursts(5);
     }
 }
 
-/* @draft 0x006556E5 ff7 func_006556E5 */
-void func_006556E5(int arg0)
+/* WHAT IT DOES: Draws the short bursts at Cloud's bike or at the boss.
+ * HOW: Cloud's bike has one burst of three pictures that runs once, with sound 301, and one
+ *      that shows one of three other pictures now and then. What the pictures show is not known
+ *      from the code. The boss has only the first kind. The other actors have none.
+ * Entry: the number of the actor.
+ * Exit: nothing. */
+/* @implements 0x006556E5 ff7 DrawHighwayActorBursts */
+void DrawHighwayActorBursts(int actorNumber)
 {
-    S_006556E5_m8 *local_8a;
-    S_006556E5_m4 *local_4i;
+    HighwayBurstActor *actor;
+    HighwayBurstParts *drawing;
 
-    local_8a = (S_006556E5_m8 *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    local_4i = (S_006556E5_m4 *)(arg0 * 424 + (int)D_00D7C990);
-    switch (local_8a->f04) {
+    actor = (HighwayBurstActor *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    drawing = (HighwayBurstParts *)(actorNumber * 424 + (int)highwayActorDrawing);
+    switch (actor->kind) {
     case 0:
-        if (local_8a->fF0) {
-            local_8a->fF0--;
-            ((Object *)local_4i->f4C)->func_0065939A(D_00D7C7E8 - local_8a->fF0);
-            ((Object *)local_4i->f4C)->func_006594E3(0);
+        if (actor->burstTimer) {
+            actor->burstTimer--;
+            ((Object *)drawing->burstPart)->ChangeHighwayNodeModel(burstLastModel - actor->burstTimer);
+            ((Object *)drawing->burstPart)->DrawHighwayNode(0);
         }
-        if (local_8a->fF4) {
-            local_8a->fF4 = 0;
-            local_8a->fF8++;
-            local_8a->fF8 %= 3;
-            ((Object *)local_4i->f48)->func_0065939A(D_00D7C7EC + local_8a->fF8);
-            ((Object *)local_4i->f48)->func_006594E3(0);
+        if (actor->flickers) {
+            actor->flickers = 0;
+            actor->flickerStep++;
+            actor->flickerStep %= 3;
+            ((Object *)drawing->flickerPart)->ChangeHighwayNodeModel(flickerFirstModel + actor->flickerStep);
+            ((Object *)drawing->flickerPart)->DrawHighwayNode(0);
         }
         break;
     case 10:
-        if (local_8a->f10C) {
-            local_8a->f10C--;
-            ((Object *)local_4i->f44)->func_0065939A(D_00D7C7F4 - local_8a->f10C);
-            ((Object *)local_4i->f44)->func_006594E3(0);
+        if (actor->bossBurstTimer) {
+            actor->bossBurstTimer--;
+            ((Object *)drawing->bossBurst)->ChangeHighwayNodeModel(bossBurstLastModel - actor->bossBurstTimer);
+            ((Object *)drawing->bossBurst)->DrawHighwayNode(0);
         }
     }
 }
 
-/* @draft 0x00655833 ff7 func_00655833 */
-int func_00655833(S_00655833_8 *arg0, S_00655833_C *arg1)
+/* WHAT IT DOES: Gives the direction from one actor to another on the road.
+ * HOW: Counts with the places across and along the road, not with points in space; 0 is to the
+ *      right, 0x400 ahead.
+ * Entry: the two actors.
+ * Exit: returns the angle, 0x1000 being a full turn. */
+/* @implements 0x00655833 ff7 AngleToHighwayActor */
+int AngleToHighwayActor(HighwayActorDrawing *fromActor, HighwayActorDrawing *toActor)
 {
-    int local_8a;
-    int local_4i;
+    int sideDistance;
+    int forwardDistance;
 
-    local_8a = arg1->f80 - arg0->f80;
-    local_4i = arg1->f88 - arg0->f88;
-    return func_00662033(local_4i, local_8a);
+    sideDistance = toActor->sideways - fromActor->sideways;
+    forwardDistance = toActor->forward - fromActor->forward;
+    return PsxArcTan(forwardDistance, sideDistance);
 }
 
-/* @draft 0x00655877 ff7 func_00655877 */
-int func_00655877(S_00655877_8 *arg0, S_00655877_C *arg1)
+/* WHAT IT DOES: Gives the distance between two actors.
+ * HOW: Takes the places of their root objects in space.
+ * Entry: the two actors.
+ * Exit: returns the distance. */
+/* @implements 0x00655877 ff7 DistanceToHighwayActor */
+int DistanceToHighwayActor(HighwayActorDrawing *fromActor, HighwayActorDrawing *toActor)
 {
-    S_00655877_mC *local_Cb;
-    int local_8;
-    S_00655877_m4 *local_4i;
+    PsxTurnMatrix *secondRoot;
+    int distance;
+    PsxTurnMatrix *theFirstRoot;
 
-    local_4i = arg0->f40;
-    local_Cb = arg1->f40;
-    local_8 = func_006631F6((local_Cb->f12 - local_4i->f12) * (local_Cb->f12 - local_4i->f12) + (local_Cb->f16 - local_4i->f16) * (local_Cb->f16 - local_4i->f16) + (local_Cb->f1A - local_4i->f1A) * (local_Cb->f1A - local_4i->f1A));
-    return local_8;
+    theFirstRoot = fromActor->rootPart;
+    secondRoot = toActor->rootPart;
+    distance = PsxSquareRoot0((secondRoot->transX - theFirstRoot->transX) * (secondRoot->transX - theFirstRoot->transX) + (secondRoot->transY - theFirstRoot->transY) * (secondRoot->transY - theFirstRoot->transY) + (secondRoot->transZ - theFirstRoot->transZ) * (secondRoot->transZ - theFirstRoot->transZ));
+    return distance;
 }
 
-/* @draft 0x006558F9 ff7 func_006558F9 */
-void func_006558F9(s16 arg0, P_00BADF18 *arg1, P_00BADF18 *arg2, s16 *arg3)
+/* WHAT IT DOES: Works out where the two collision circles of an actor are.
+ * HOW: Both lie on the middle line of the vehicle; they are turned and moved with it.
+ * Entry: the number of the actor; the places for the two centres; a place that gets 0.
+ * Exit: the two centres are set as short numbers. */
+/* @implements 0x006558F9 ff7 PlaceHighwayCircles */
+void PlaceHighwayCircles(s16 actorNumber, PointWork *frontCentre, PointWork *rearCentre, s16 *unusedResult)
 {
-    s16 local_1Ck[2];
-    s16 local_18f;
-    s16 local_14d[2];
-    s16 local_10c;
-    int local_Ch;
-    S_006558F9_m8 *local_8g;
-    int local_4i;
+    s16 myRearPoint[2];
+    s16 secondZ;
+    s16 frontPoint[2];
+    s16 frontPointZ;
+    int oneFrontPlace;
+    HighwayRootShift *root;
+    int thisRearPlace;
 
-    local_Ch = D_00D7C9B8[arg0].fA0;
-    local_4i = D_00D7C9B8[arg0].fA4;
-    local_14d[0] = 0;
-    local_14d[1] = 0;
-    local_10c = local_Ch;
-    local_1Ck[0] = 0;
-    local_1Ck[1] = 0;
-    local_18f = local_4i;
-    *arg3 = 0;
-    local_8g = (S_006558F9_m8 *)D_00D7C9B8[arg0].f18;
-    func_006617FF((S_005D2B8F_C *)local_8g, (P_009E5084 *)(int)local_14d, arg1);
-    func_006617FF((S_005D2B8F_C *)local_8g, (P_009E5084 *)(int)local_1Ck, arg2);
-    arg1->f00 += local_8g->f12;
-    arg1->f02 += local_8g->f16;
-    arg1->f04 += local_8g->f1A;
-    arg2->f00 += local_8g->f12;
-    arg2->f02 += local_8g->f16;
-    arg2->f04 += local_8g->f1A;
+    oneFrontPlace = highwayActors[actorNumber].frontCirclePlace;
+    thisRearPlace = highwayActors[actorNumber].rearCirclePlace;
+    frontPoint[0] = 0;
+    frontPoint[1] = 0;
+    frontPointZ = oneFrontPlace;
+    myRearPoint[0] = 0;
+    myRearPoint[1] = 0;
+    secondZ = thisRearPlace;
+    *unusedResult = 0;
+    root = (HighwayRootShift *)highwayActors[actorNumber].rootPart;
+    PsxApplyMatrixSV((PsxMatrix *)root, (EffectScratchVector *)frontPoint, frontCentre);
+    PsxApplyMatrixSV((PsxMatrix *)root, (EffectScratchVector *)myRearPoint, rearCentre);
+    frontCentre->x += root->shiftX;
+    frontCentre->y += root->shiftY;
+    frontCentre->z += root->shiftZ;
+    rearCentre->x += root->shiftX;
+    rearCentre->y += root->shiftY;
+    rearCentre->z += root->shiftZ;
 }
 
-/* @draft 0x00655A0E ff7 func_00655A0E */
-void func_00655A0E(void)
+/* WHAT IT DOES: Looks which actors touch each other.
+ * HOW: Compares every pair of actors, each with two circles, so there are four tests; the first
+ *      circles that touch count. The radius grows when a bike steers. From the two centres and
+ *      the turn of the road there it works out the direction of the push. The turn of the road
+ *      is looked up with the place in its raw form, not divided by 256.
+ * Entry: nothing.
+ * Exit: each touch is handed on with the numbers of both and the angle. */
+/* @implements 0x00655A0E ff7 CollideHighwayActors */
+void CollideHighwayActors(void)
 {
-    s16 local_64i;
-    int local_60j;
-    int local_5Cj;
-    int local_58h;
-    s16 local_54h;
-    s16 local_50e[4];
-    s16 local_48f;
-    int local_44c;
-    int local_40[4];
-    S_00655A0E_m30 *local_30e;
-    S_00655A0E_m2C *local_2Ce;
-    s16 local_28c[2];
-    s16 local_24c;
-    int local_20p;
-    int local_1Cd;
-    s16 local_18n[2];
-    s16 local_14n;
-    s16 local_10o[2];
-    s16 local_Ck;
-    s16 local_8i[2];
-    s16 local_4i;
+    s16 oneSecond;
+    int oneFirstSpare;
+    int secondSpare;
+    int myDistance;
+    s16 actorNumber;
+    s16 theRoadAngles[4];
+    s16 actorCountHere;
+    int thisSquareSum;
+    int roadPlace[4];
+    HighwaySecondCollider *secondActor;
+    HighwayFirstCollider *firstActor;
+    s16 ownSecondRear[2];
+    s16 secondRearZ;
+    int angleKept;
+    int radiusSum;
+    s16 firstRear[2];
+    s16 firstRearZValue;
+    s16 thisSecondFront[2];
+    s16 otherFrontZ;
+    s16 firstFront[2];
+    s16 thisFirstFrontZ;
 
-    local_48f = 6;
-    for (local_54h = 0; local_54h < local_48f; local_54h++) {
-        local_2Ce = (S_00655A0E_m2C *)(local_54h * 424 + (int)&D_00D7C9B8[0].f40);
-        if (local_2Ce->f00 != 5) {
-            func_006558F9(local_54h, (P_00BADF18 *)(int)local_8i, (P_00BADF18 *)(int)local_18n, (s16 *)(int)&local_60j);
-            for (local_64i = local_54h + 1; local_64i < local_48f; local_64i++) {
-                local_30e = (S_00655A0E_m30 *)(local_64i * 424 + (int)&D_00D7C9B8[0].f40);
-                if (local_30e->f00 != 5) {
-                    func_006558F9(local_64i, (P_00BADF18 *)(int)local_10o, (P_00BADF18 *)(int)local_28c, (s16 *)(int)&local_5Cj);
-                    ((Object *)D_00D7EAB0)->func_00657ABB(D_00D7C7E4 + local_30e->f20, local_30e->f18, (S_006523B4_m20 *)(int)local_40, (S_00657ABB_14 *)(int)local_50e);
-                    local_20p = 0xffff;
-                    local_1Cd = local_2Ce->f68 + local_30e->f68 + local_2Ce->fC8 + local_30e->fC8;
-                    local_44c = (local_10o[0] - local_8i[0]) * (local_10o[0] - local_8i[0]) + (local_10o[1] - local_8i[1]) * (local_10o[1] - local_8i[1]) + (local_Ck - local_4i) * (local_Ck - local_4i);
-                    if (local_44c >= 0) {
-                        local_58h = func_006631F6(local_44c);
-                        if (local_58h < local_1Cd) {
-                            local_20p = func_00662033(local_Ck - local_4i, local_10o[0] - local_8i[0]) + local_50e[1] + (-0x800);
+    actorCountHere = 6;
+    for (actorNumber = 0; actorNumber < actorCountHere; actorNumber++) {
+        firstActor = (HighwayFirstCollider *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+        if (firstActor->mode != 5) {
+            PlaceHighwayCircles(actorNumber, (PointWork *)firstFront, (PointWork *)firstRear, (s16 *)&oneFirstSpare);
+            for (oneSecond = actorNumber + 1; oneSecond < actorCountHere; oneSecond++) {
+                secondActor = (HighwaySecondCollider *)(oneSecond * 424 + (int)&highwayActors[0].mode);
+                if (secondActor->mode != 5) {
+                    PlaceHighwayCircles(oneSecond, (PointWork *)thisSecondFront, (PointWork *)ownSecondRear, (s16 *)&secondSpare);
+                    ((Object *)highwayRoad)->HighwayPlaceAt(highwayActorDistance + secondActor->forward, secondActor->sideways, (HighwayEffect *)roadPlace, (EffectScratchVector *)theRoadAngles);
+                    angleKept = 0xffff;
+                    radiusSum = firstActor->frontRadius + secondActor->frontRadius + firstActor->steerReach + secondActor->steerReach;
+                    thisSquareSum = (thisSecondFront[0] - firstFront[0]) * (thisSecondFront[0] - firstFront[0]) + (thisSecondFront[1] - firstFront[1]) * (thisSecondFront[1] - firstFront[1]) + (otherFrontZ - thisFirstFrontZ) * (otherFrontZ - thisFirstFrontZ);
+                    if (thisSquareSum >= 0) {
+                        myDistance = PsxSquareRoot0(thisSquareSum);
+                        if (myDistance < radiusSum) {
+                            angleKept = PsxArcTan(otherFrontZ - thisFirstFrontZ, thisSecondFront[0] - firstFront[0]) + theRoadAngles[1] + (-0x800);
                         }
                     }
-                    if (local_20p == 0xffff) {
-                        local_1Cd = local_2Ce->f6C + local_30e->f68 + local_2Ce->fC8 + local_30e->fC8;
-                        local_44c = (local_10o[0] - local_18n[0]) * (local_10o[0] - local_18n[0]) + (local_10o[1] - local_18n[1]) * (local_10o[1] - local_18n[1]) + (local_Ck - local_14n) * (local_Ck - local_14n);
-                        if (local_44c >= 0) {
-                            local_58h = func_006631F6(local_44c);
-                            if (local_58h < local_1Cd) {
-                                local_20p = func_00662033(local_Ck - local_14n, local_10o[0] - local_18n[0]) + local_50e[1] + (-0x800);
+                    if (angleKept == 0xffff) {
+                        radiusSum = firstActor->rearRadius + secondActor->frontRadius + firstActor->steerReach + secondActor->steerReach;
+                        thisSquareSum = (thisSecondFront[0] - firstRear[0]) * (thisSecondFront[0] - firstRear[0]) + (thisSecondFront[1] - firstRear[1]) * (thisSecondFront[1] - firstRear[1]) + (otherFrontZ - firstRearZValue) * (otherFrontZ - firstRearZValue);
+                        if (thisSquareSum >= 0) {
+                            myDistance = PsxSquareRoot0(thisSquareSum);
+                            if (myDistance < radiusSum) {
+                                angleKept = PsxArcTan(otherFrontZ - firstRearZValue, thisSecondFront[0] - firstRear[0]) + theRoadAngles[1] + (-0x800);
                             }
                         }
                     }
-                    if (local_20p == 0xffff) {
-                        local_1Cd = local_2Ce->f68 + local_30e->f6C + local_2Ce->fC8 + local_30e->fC8;
-                        local_44c = (local_28c[0] - local_8i[0]) * (local_28c[0] - local_8i[0]) + (local_28c[1] - local_8i[1]) * (local_28c[1] - local_8i[1]) + (local_24c - local_4i) * (local_24c - local_4i);
-                        if (local_44c >= 0) {
-                            local_58h = func_006631F6(local_44c);
-                            if (local_58h < local_1Cd) {
-                                local_20p = func_00662033(local_24c - local_4i, local_28c[0] - local_8i[0]) + local_50e[1] + (-0x800);
+                    if (angleKept == 0xffff) {
+                        radiusSum = firstActor->frontRadius + secondActor->rearRadius + firstActor->steerReach + secondActor->steerReach;
+                        thisSquareSum = (ownSecondRear[0] - firstFront[0]) * (ownSecondRear[0] - firstFront[0]) + (ownSecondRear[1] - firstFront[1]) * (ownSecondRear[1] - firstFront[1]) + (secondRearZ - thisFirstFrontZ) * (secondRearZ - thisFirstFrontZ);
+                        if (thisSquareSum >= 0) {
+                            myDistance = PsxSquareRoot0(thisSquareSum);
+                            if (myDistance < radiusSum) {
+                                angleKept = PsxArcTan(secondRearZ - thisFirstFrontZ, ownSecondRear[0] - firstFront[0]) + theRoadAngles[1] + (-0x800);
                             }
                         }
                     }
-                    if (local_20p == 0xffff) {
-                        local_1Cd = local_2Ce->f6C + local_30e->f6C + local_2Ce->fC8 + local_30e->fC8;
-                        local_44c = (local_28c[0] - local_18n[0]) * (local_28c[0] - local_18n[0]) + (local_28c[1] - local_18n[1]) * (local_28c[1] - local_18n[1]) + (local_24c - local_14n) * (local_24c - local_14n);
-                        if (local_44c >= 0) {
-                            local_58h = func_006631F6(local_44c);
-                            if (local_58h < local_1Cd) {
-                                local_20p = func_00662033(local_24c - local_14n, local_28c[0] - local_18n[0]) + local_50e[1] + (-0x800);
+                    if (angleKept == 0xffff) {
+                        radiusSum = firstActor->rearRadius + secondActor->rearRadius + firstActor->steerReach + secondActor->steerReach;
+                        thisSquareSum = (ownSecondRear[0] - firstRear[0]) * (ownSecondRear[0] - firstRear[0]) + (ownSecondRear[1] - firstRear[1]) * (ownSecondRear[1] - firstRear[1]) + (secondRearZ - firstRearZValue) * (secondRearZ - firstRearZValue);
+                        if (thisSquareSum >= 0) {
+                            myDistance = PsxSquareRoot0(thisSquareSum);
+                            if (myDistance < radiusSum) {
+                                angleKept = PsxArcTan(secondRearZ - firstRearZValue, ownSecondRear[0] - firstRear[0]) + theRoadAngles[1] + (-0x800);
                             }
                         }
                     }
-                    if (local_20p != 0xffff) {
-                        func_00655E31(local_54h, local_64i, local_20p);
+                    if (angleKept != 0xffff) {
+                        BumpHighwayActors(actorNumber, oneSecond, angleKept);
                     }
                 }
             }
@@ -1402,245 +1552,277 @@ void func_00655A0E(void)
     }
 }
 
-/* @draft 0x00655E31 ff7 func_00655E31 */
-void func_00655E31(s16 arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Pushes two actors apart that touch, and deals out the harm.
+ * HOW: Both get a speed of 5000 away from each other; Cloud only half of it. An enemy that
+ *      touches the boss is pushed twice as hard and the boss not at all. Any touch but the one
+ *      of Cloud and the truck makes sound 145. An enemy that runs into a wrecked one loses 15
+ *      hit points. Whoever touches the truck hurts those on it. Cloud loses 64 against anyone
+ *      but the truck, and an enemy he touches loses 1. Whoever touches the boss loses 20; that
+ *      does nothing to Cloud.
+ * Entry: the numbers of the two actors, the lower one first; the angle of the push.
+ * Exit: nothing. */
+/* @implements 0x00655E31 ff7 BumpHighwayActors */
+void BumpHighwayActors(s16 first, s16 second, int angle)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int sidePush;
+    int forwardPush;
+    int makesSound;
 
-    local_4i = 0;
-    if (!arg0 && arg1 != 1) {
-        local_4i = 1;
+    makesSound = 0;
+    if (!first && second != 1) {
+        makesSound = 1;
     }
-    if (arg0 == 1 && arg1 != 1) {
-        local_4i = 1;
+    if (first == 1 && second != 1) {
+        makesSound = 1;
     }
-    if (local_4i == 1) {
-        func_006516CC(145, 2, 5);
-        func_0065193D(111, 2);
-        func_006518C1(0, 2);
+    if (makesSound == 1) {
+        PlayHighwaySound(145, 2, 5);
+        SetHighwaySoundVolume(111, 2);
+        SetHighwaySoundPitch(0, 2);
     }
-    arg2 %= 0x1000;
-    if (arg2 < 0) {
-        arg2 += 0x1000;
+    angle %= 0x1000;
+    if (angle < 0) {
+        angle += 0x1000;
     }
-    local_8 = func_00661FF8(arg2) * 0x1388 >> 11;
-    local_Cb = func_00661FBD(arg2) * 0x1388 >> 12;
-    if (arg0) {
-        D_00D7C9B8[arg0].fE4 = local_Cb;
-        D_00D7C9B8[arg0].fEC = local_8;
+    forwardPush = PsxSin(angle) * 0x1388 >> 11;
+    sidePush = PsxCos(angle) * 0x1388 >> 12;
+    if (first) {
+        highwayActors[first].sideSpeed = sidePush;
+        highwayActors[first].forwardSpeed = forwardPush;
     } else {
-        D_00D7C9B8[arg0].fE4 = local_Cb >> 1;
-        D_00D7C9B8[arg0].fEC = local_8 >> 1;
+        highwayActors[first].sideSpeed = sidePush >> 1;
+        highwayActors[first].forwardSpeed = forwardPush >> 1;
     }
-    D_00D7C9B8[arg1].fE4 = -local_Cb;
-    D_00D7C9B8[arg1].fEC = -local_8;
-    if (arg0 > 1 && arg1 == 5) {
-        D_00D7C9B8[arg0].fE4 = local_Cb * 2;
-        D_00D7C9B8[arg0].fEC = local_8 * 2;
-        D_00D7C9B8[arg1].fE4 = 0;
-        D_00D7C9B8[arg1].fEC = 0;
+    highwayActors[second].sideSpeed = -sidePush;
+    highwayActors[second].forwardSpeed = -forwardPush;
+    if (first > 1 && second == 5) {
+        highwayActors[first].sideSpeed = sidePush * 2;
+        highwayActors[first].forwardSpeed = forwardPush * 2;
+        highwayActors[second].sideSpeed = 0;
+        highwayActors[second].forwardSpeed = 0;
     }
-    if (D_00D7C9B8[arg1].f40 == 2 && (D_00D7C9B8[arg0].f40 != 2 && (arg0 > 1 && arg1 > 1))) {
-        func_006560F0(arg0, 15);
+    if (highwayActors[second].mode == 2 && (highwayActors[first].mode != 2 && (first > 1 && second > 1))) {
+        HitHighwayActor(first, 15);
     }
-    if (D_00D7C9B8[arg0].f40 == 2 && (D_00D7C9B8[arg1].f40 != 2 && (arg0 > 1 && arg1 > 1))) {
-        func_006560F0(arg1, 15);
+    if (highwayActors[first].mode == 2 && (highwayActors[second].mode != 2 && (first > 1 && second > 1))) {
+        HitHighwayActor(second, 15);
     }
-    if (arg0 == 1 && arg1) {
-        func_00656280(arg1, arg2);
+    if (first == 1 && second) {
+        HitHighwayTruck(second, angle);
     }
-    if (!arg0) {
-        if (arg1 != 1) {
-            func_00651314(0, 64);
+    if (!first) {
+        if (second != 1) {
+            HurtHighwayParty(0, 64);
         }
-        if (D_00D7C9B8[arg1].f40 != 2 && arg1 != 1) {
-            func_006560F0(arg1, 1);
+        if (highwayActors[second].mode != 2 && second != 1) {
+            HitHighwayActor(second, 1);
         }
     }
-    if (arg1 == 5) {
-        func_006560F0(arg0, 20);
+    if (second == 5) {
+        HitHighwayActor(first, 20);
     }
 }
 
-/* @draft 0x006560F0 ff7 func_006560F0 */
-void func_006560F0(int arg0, int arg1)
+/* WHAT IT DOES: Takes hit points from an enemy, or shakes the truck.
+ * HOW: Nothing happens to Cloud here. The truck is shaken for 18 frames; the angle it works out
+ *      is not used. An enemy that still has hit points loses some and flashes; one that has
+ *      none left is wrecked: 500 points, sound 312, one of three wreck animations over 59
+ *      frames. If other enemies are there and the camera is behind Cloud, the camera flies
+ *      along path 3 or 4 for a moment.
+ * Entry: the number of the actor; the hit points to take.
+ * Exit: nothing. */
+/* @implements 0x006560F0 ff7 HitHighwayActor */
+void HitHighwayActor(int actorNumber, int damage)
 {
-    int local_10i;
-    int local_Cd;
-    S_006560F0_m8 *local_8e;
-    S_006560F0_m4 *local_4i;
+    int cameraKind;
+    int unusedAngle;
+    HighwayHitActor *actorPtr;
+    HighwayHitDrawing *look;
 
-    local_8e = (S_006560F0_m8 *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    local_4i = (S_006560F0_m4 *)(arg0 * 424 + (int)D_00D7C990);
-    switch (local_8e->f04) {
+    actorPtr = (HighwayHitActor *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    look = (HighwayHitDrawing *)(actorNumber * 424 + (int)highwayActorDrawing);
+    switch (actorPtr->kind) {
     case 0:
         break;
     case 1:
-        local_Cd = func_00655833((S_00655833_8 *)(arg0 * 424 + (int)D_00D7C990), (S_00655833_C *)D_00D7CB38);
-        local_8e->f00 = 1;
-        local_8e->f100 = 18;
+        unusedAngle = AngleToHighwayActor((HighwayActorDrawing *)(actorNumber * 424 + (int)highwayActorDrawing), (HighwayActorDrawing *)truckDrawing);
+        actorPtr->mode = 1;
+        actorPtr->shakeTimer = 18;
         break;
     case 2:
-        if (local_8e->f88 < 1) {
-            D_00D77000 += 500;
-            func_006516CC(312, 1, 10);
-            local_8e->f00 = 2;
-            local_8e->f118 = rand() % 3;
-            local_8e->f108 = 59;
-            local_8e->f110 = 0;
-            local_8e->f10--;
-            if (D_00D7C7E0 != 1) {
-                local_10i = D_00D7EAC8->f04;
-                if (local_10i == 1) {
-                    ((Object *)D_00D7EAC8)->func_0065B42D(rand() % 2 + 3, 4, 0x9c40);
+        if (actorPtr->hitPoints < 1) {
+            highwayScore += 500;
+            PlayHighwaySound(312, 1, 10);
+            actorPtr->mode = 2;
+            actorPtr->wreckKind = rand() % 3;
+            actorPtr->wreckTimer = 59;
+            actorPtr->fallBackSpeed = 0;
+            actorPtr->partLimit--;
+            if (highwayEnemyCount != 1) {
+                cameraKind = highwayCamera->kind;
+                if (cameraKind == 1) {
+                    ((Object *)highwayCamera)->StartHighwayCameraPath(rand() % 2 + 3, 4, 0x9c40);
                 }
             }
-            D_00D7C7E0--;
+            highwayEnemyCount--;
         } else {
-            local_8e->f88 -= arg1;
-            local_8e->f00 = 1;
-            local_8e->f104 = 28;
-            local_4i->f24 = 1;
+            actorPtr->hitPoints -= damage;
+            actorPtr->mode = 1;
+            actorPtr->hitTimer = 28;
+            look->flashRider = 1;
         }
     }
 }
 
-/* @draft 0x00656280 ff7 func_00656280 */
-void func_00656280(int arg0, int arg1)
+/* WHAT IT DOES: Hurts one of those on the truck when something runs into it.
+ * HOW: Takes 50 points off the score when there are any. The angle of the push says which of
+ *      the four quarters was hit: Aerith, Tifa, Barret or Red XIII loses 400 hit points. The
+ *      truck flashes.
+ * Entry: the number of the actor that hit it, which is not used; the angle of the push.
+ * Exit: nothing. */
+/* @implements 0x00656280 ff7 HitHighwayTruck */
+void HitHighwayTruck(int attacker, int angle)
 {
-    S_00656280_m4 *local_4i;
+    HighwayActorDrawing *truck;
 
-    local_4i = (S_00656280_m4 *)D_00D7CB38;
-    if (D_00D77000 > 0) {
-        D_00D77000 -= 50;
+    truck = (HighwayActorDrawing *)truckDrawing;
+    if (highwayScore > 0) {
+        highwayScore -= 50;
     }
-    arg1 += 0x800;
-    arg1 %= 0x1000;
-    if (arg1 >= 0 && arg1 < 0x400) {
-        func_00651314(2, 400);
+    angle += 0x800;
+    angle %= 0x1000;
+    if (angle >= 0 && angle < 0x400) {
+        HurtHighwayParty(2, 400);
     }
-    if (arg1 >= 0x400 && arg1 < 0x800) {
-        func_00651314(3, 400);
+    if (angle >= 0x400 && angle < 0x800) {
+        HurtHighwayParty(3, 400);
     }
-    if (arg1 >= 0x800 && arg1 < 0xc00) {
-        func_00651314(1, 400);
+    if (angle >= 0x800 && angle < 0xc00) {
+        HurtHighwayParty(1, 400);
     }
-    if (arg1 >= 0xc00 && arg1 < 0x1000) {
-        func_00651314(4, 400);
+    if (angle >= 0xc00 && angle < 0x1000) {
+        HurtHighwayParty(4, 400);
     }
-    local_4i->f1C = 1;
+    truck->flashVehicle = 1;
 }
 
-/* @draft 0x00656350 ff7 func_00656350 */
-void func_00656350(int arg0, int arg1)
+/* WHAT IT DOES: Lets an enemy choose its way and moves it.
+ * HOW: An enemy that leaves falls back and is taken away far behind. Kind 10 rides at the
+ *      truck, and away from Cloud when he is close and swings his sword. Kind 11 rides straight
+ *      at the truck. Kind 12 rides at the truck too, but with a chance of 1 in 100 a frame it
+ *      goes for Cloud for up to 90 frames, aiming a little beside him. An enemy that was hit
+ *      has no push of its own, but for kind 10 the push is set again by the number of enemies.
+ *      Behind its rearmost place every enemy rides ahead. The speed falls to 8/10 each frame.
+ * Entry: the number of the actor; a value that is not used.
+ * Exit: nothing. */
+/* @implements 0x00656350 ff7 SteerHighwayEnemy */
+void SteerHighwayEnemy(int actorNumber, int unusedValue)
 {
-    S_00656350_m1C *local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    HighwaySteeredEnemy *actor;
+    int cloudAngle;
+    int cloudDistance;
+    int curTruckDistance;
+    int unusedZero;
+    int force;
+    int truckAngleHere;
 
-    local_Ch = 0;
-    local_1Ck = (S_00656350_m1C *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    if (local_1Ck->f114) {
-        local_8g = 0xfa0;
-        local_1Ck->fFC = 0xc00;
-        local_1Ck->fA4 += func_00661FBD(local_1Ck->fFC) * local_8g >> 12;
-        local_1Ck->fAC += func_00661FF8(local_1Ck->fFC) * local_8g >> 11;
-        local_1Ck->fA4 = local_1Ck->fA4 * 8 / 10;
-        local_1Ck->fAC = local_1Ck->fAC * 8 / 10;
-        local_1Ck->f18 += local_1Ck->fA4;
-        local_1Ck->f20 += local_1Ck->fAC;
-        if (local_1Ck->f20 < -0x1388) {
-            func_0065389F(arg0);
+    unusedZero = 0;
+    actor = (HighwaySteeredEnemy *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    if (actor->leaves) {
+        force = 0xfa0;
+        actor->moveAngle = 0xc00;
+        actor->sideSpeed += PsxCos(actor->moveAngle) * force >> 12;
+        actor->forwardSpeed += PsxSin(actor->moveAngle) * force >> 11;
+        actor->sideSpeed = actor->sideSpeed * 8 / 10;
+        actor->forwardSpeed = actor->forwardSpeed * 8 / 10;
+        actor->sideways += actor->sideSpeed;
+        actor->forward += actor->forwardSpeed;
+        if (actor->forward < -0x1388) {
+            RemoveHighwayActor(actorNumber);
         }
     } else {
-        switch (local_1Ck->f90) {
+        switch (actor->behaviour) {
         case 10:
-            local_8g = 1000;
-            if (local_1Ck->f00 == 1) {
-                local_8g = 0;
+            force = 1000;
+            if (actor->mode == 1) {
+                force = 0;
             }
-            local_4i = func_00655833((S_00655833_8 *)(arg0 * 424 + (int)D_00D7C990), (S_00655833_C *)D_00D7CB38);
-            local_18f = func_00655833((S_00655833_8 *)(arg0 * 424 + (int)D_00D7C990), (S_00655833_C *)D_00D7C990);
-            local_10c = func_00655877((S_00655877_8 *)(arg0 * 424 + (int)D_00D7C990), (S_00655877_C *)D_00D7CB38);
-            local_14d = func_00655877((S_00655877_8 *)(arg0 * 424 + (int)D_00D7C990), (S_00655877_C *)D_00D7C990);
-            switch (D_00D7C7E0) {
+            truckAngleHere = AngleToHighwayActor((HighwayActorDrawing *)(actorNumber * 424 + (int)highwayActorDrawing), (HighwayActorDrawing *)truckDrawing);
+            cloudAngle = AngleToHighwayActor((HighwayActorDrawing *)(actorNumber * 424 + (int)highwayActorDrawing), (HighwayActorDrawing *)highwayActorDrawing);
+            curTruckDistance = DistanceToHighwayActor((HighwayActorDrawing *)(actorNumber * 424 + (int)highwayActorDrawing), (HighwayActorDrawing *)truckDrawing);
+            cloudDistance = DistanceToHighwayActor((HighwayActorDrawing *)(actorNumber * 424 + (int)highwayActorDrawing), (HighwayActorDrawing *)highwayActorDrawing);
+            switch (highwayEnemyCount) {
             case 1:
-                local_8g = 1000;
-                local_1Ck->fFC = local_4i;
+                force = 1000;
+                actor->moveAngle = truckAngleHere;
             case 2:
-                local_8g = 1000;
-                local_1Ck->fFC = local_4i;
+                force = 1000;
+                actor->moveAngle = truckAngleHere;
             case 3:
-                local_8g = 1000;
-                local_1Ck->fFC = local_4i;
+                force = 1000;
+                actor->moveAngle = truckAngleHere;
             }
-            if (local_14d < 500 && D_00D7C9B8[0].f144) {
-                local_8g = 0x514;
-                local_1Ck->fFC = local_18f + 0x800;
+            if (cloudDistance < 500 && highwayActors[0].swingTimer) {
+                force = 0x514;
+                actor->moveAngle = cloudAngle + 0x800;
             }
-            if (local_1Ck->f38 > local_1Ck->f20) {
-                local_8g = 0x7d0;
-                local_1Ck->fFC = 0x400;
+            if (actor->rearLimit > actor->forward) {
+                force = 0x7d0;
+                actor->moveAngle = 0x400;
             }
-            local_1Ck->fA4 += func_00661FBD(local_1Ck->fFC) * local_8g >> 12;
-            local_1Ck->fAC += func_00661FF8(local_1Ck->fFC) * local_8g >> 11;
-            local_1Ck->fA4 = local_1Ck->fA4 * 8 / 10;
-            local_1Ck->fAC = local_1Ck->fAC * 8 / 10;
-            local_1Ck->f18 += local_1Ck->fA4;
-            local_1Ck->f20 += local_1Ck->fAC;
+            actor->sideSpeed += PsxCos(actor->moveAngle) * force >> 12;
+            actor->forwardSpeed += PsxSin(actor->moveAngle) * force >> 11;
+            actor->sideSpeed = actor->sideSpeed * 8 / 10;
+            actor->forwardSpeed = actor->forwardSpeed * 8 / 10;
+            actor->sideways += actor->sideSpeed;
+            actor->forward += actor->forwardSpeed;
             break;
         case 11:
-            local_8g = 800;
-            if (local_1Ck->f00 == 1) {
-                local_8g = 0;
+            force = 800;
+            if (actor->mode == 1) {
+                force = 0;
             }
-            local_1Ck->fFC = func_00655833((S_00655833_8 *)(arg0 * 424 + (int)D_00D7C990), (S_00655833_C *)D_00D7CB38);
-            if (local_1Ck->f38 > local_1Ck->f20) {
-                local_8g = 0x7d0;
-                local_1Ck->fFC = 0x400;
+            actor->moveAngle = AngleToHighwayActor((HighwayActorDrawing *)(actorNumber * 424 + (int)highwayActorDrawing), (HighwayActorDrawing *)truckDrawing);
+            if (actor->rearLimit > actor->forward) {
+                force = 0x7d0;
+                actor->moveAngle = 0x400;
             }
-            local_1Ck->fA4 += func_00661FBD(local_1Ck->fFC) * local_8g >> 12;
-            local_1Ck->fAC += func_00661FF8(local_1Ck->fFC) * local_8g >> 11;
-            local_1Ck->fA4 = local_1Ck->fA4 * 8 / 10;
-            local_1Ck->fAC = local_1Ck->fAC * 8 / 10;
-            local_1Ck->f18 += local_1Ck->fA4;
-            local_1Ck->f20 += local_1Ck->fAC;
+            actor->sideSpeed += PsxCos(actor->moveAngle) * force >> 12;
+            actor->forwardSpeed += PsxSin(actor->moveAngle) * force >> 11;
+            actor->sideSpeed = actor->sideSpeed * 8 / 10;
+            actor->forwardSpeed = actor->forwardSpeed * 8 / 10;
+            actor->sideways += actor->sideSpeed;
+            actor->forward += actor->forwardSpeed;
             break;
         case 12:
-            local_8g = 800;
-            if (local_1Ck->f00 == 1) {
-                local_8g = 0;
+            force = 800;
+            if (actor->mode == 1) {
+                force = 0;
             }
-            local_4i = func_00655833((S_00655833_8 *)(arg0 * 424 + (int)D_00D7C990), (S_00655833_C *)D_00D7CB38);
-            local_18f = func_00655833((S_00655833_8 *)(arg0 * 424 + (int)D_00D7C990), (S_00655833_C *)D_00D7C990);
-            if (!local_1Ck->f11C && !(rand() % 100)) {
-                local_1Ck->f11C = rand() % 90;
+            truckAngleHere = AngleToHighwayActor((HighwayActorDrawing *)(actorNumber * 424 + (int)highwayActorDrawing), (HighwayActorDrawing *)truckDrawing);
+            cloudAngle = AngleToHighwayActor((HighwayActorDrawing *)(actorNumber * 424 + (int)highwayActorDrawing), (HighwayActorDrawing *)highwayActorDrawing);
+            if (!actor->chaseTimer && !(rand() % 100)) {
+                actor->chaseTimer = rand() % 90;
             }
-            if (!local_1Ck->f11C) {
-                local_1Ck->fFC = local_4i;
+            if (!actor->chaseTimer) {
+                actor->moveAngle = truckAngleHere;
             } else {
-                local_1Ck->fFC = local_18f + 512;
-                local_1Ck->f11C--;
+                actor->moveAngle = cloudAngle + 512;
+                actor->chaseTimer--;
             }
-            if (local_1Ck->f38 > local_1Ck->f20) {
-                local_8g = 0x7d0;
-                local_1Ck->fFC = 0x400;
+            if (actor->rearLimit > actor->forward) {
+                force = 0x7d0;
+                actor->moveAngle = 0x400;
             }
-            local_1Ck->fA4 += func_00661FBD(local_1Ck->fFC) * local_8g >> 12;
-            local_1Ck->fAC += func_00661FF8(local_1Ck->fFC) * local_8g >> 11;
-            local_1Ck->fA4 = local_1Ck->fA4 * 8 / 10;
-            local_1Ck->fAC = local_1Ck->fAC * 8 / 10;
-            local_1Ck->f18 += local_1Ck->fA4;
-            local_1Ck->f20 += local_1Ck->fAC;
+            actor->sideSpeed += PsxCos(actor->moveAngle) * force >> 12;
+            actor->forwardSpeed += PsxSin(actor->moveAngle) * force >> 11;
+            actor->sideSpeed = actor->sideSpeed * 8 / 10;
+            actor->forwardSpeed = actor->forwardSpeed * 8 / 10;
+            actor->sideways += actor->sideSpeed;
+            actor->forward += actor->forwardSpeed;
         }
-        if (local_1Ck->f20 > local_1Ck->f2C) {
-            local_1Ck->f20 = local_1Ck->f2C;
+        if (actor->forward > actor->frontLimit) {
+            actor->forward = actor->frontLimit;
         }
     }
 }

@@ -1,1376 +1,1611 @@
 #include "game.h"
 
-/* @draft 0x0076FE40 ff7 func_0076FE40 */
-void func_0076FE40(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sets the graphics record that the program uses.
+ * HOW: Hands the record on.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0076FE40 ff7 SetRaceGraphicsState */
+void SetRaceGraphicsState(GraphicsState *graphics)
 {
-    func_00675C7E(arg0);
+    SetGraphicsState(graphics);
 }
 
-/* @draft 0x0076FE51 ff7 func_0076FE51 */
-void func_0076FE51(void)
+/* WHAT IT DOES: Asks for the graphics record.
+ * HOW: Hands the answer on in the register, though the routine is written as one that returns
+ *      nothing.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0076FE51 ff7 FetchRaceGraphicsState */
+void FetchRaceGraphicsState(void)
 {
-    func_00675C8B();
+    GetGraphicsState();
 }
 
-/* @draft 0x0076FE5B ff7 func_0076FE5B */
-void func_0076FE5B(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Asks the program to end.
+ * HOW: Hands the request on.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0076FE5B ff7 EndRaceProgram */
+void EndRaceProgram(GraphicsState *graphics)
 {
-    func_00675D18(arg0);
+    RequestProgramEnd(graphics);
 }
 
-/* @draft 0x0076FE6C ff7 func_0076FE6C */
-void func_0076FE6C(void)
+/* WHAT IT DOES: Frees the graphics record.
+ * HOW: Hands the work on.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0076FE6C ff7 FreeRaceGraphicsState */
+void FreeRaceGraphicsState(void)
 {
-    func_00675CD0();
+    FreeGraphicsState();
 }
 
-/* @draft 0x0076FE76 ff7 func_0076FE76 */
-void func_0076FE76(int arg0)
+/* WHAT IT DOES: Holds the race at thirty frames a second.
+ * HOW: Measures the time since the start of the frame. When it is short of a thirtieth of a
+ *      second it waits for the rest. When it is over, it keeps the lag and marks the frame as
+ *      late; the next frame is then run without a picture and waits only until the lag is made
+ *      up.
+ * Entry: the graphics record, which is not used.
+ * Exit: nothing; the mark for a late frame and the lag are set. */
+/* @implements 0x0076FE76 ff7 WaitForRaceFrame */
+void WaitForRaceFrame(int graphics)
 {
-    int local_10e[2];
-    double local_8i[1];
+    int elapsed[2];
+    double ticks[1];
 
-    *(int *)local_8i = 0;
-    *(int *)((char *)local_8i + 4) = 0;
-    func_0065FE40((int)D_00E2D018);
-    func_0065FE70((int)D_00E2D018, (int)&D_00E2D020, (int)local_10e);
-    local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
-    if (!D_00E2D0B0) {
-        if (local_8i[0] <= D_00E2D0A8) {
-            while (local_8i[0] < D_00E2D0A8) {
-                func_0065FE40((int)D_00E2D018);
-                func_0065FE70((int)D_00E2D018, (int)&D_00E2D020, (int)local_10e);
-                local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+    *(int *)ticks = 0;
+    *(int *)((char *)ticks + 4) = 0;
+    ReadClockCounter((int)raceClockNow);
+    SubtractClockTime((int)raceClockNow, (int)&raceFrameStart, (int)elapsed);
+    ticks[0] = ClockTimeToDouble((ClockReading *)elapsed);
+    if (!raceFrameLate) {
+        if (ticks[0] <= raceTicksPerFrame) {
+            while (ticks[0] < raceTicksPerFrame) {
+                ReadClockCounter((int)raceClockNow);
+                SubtractClockTime((int)raceClockNow, (int)&raceFrameStart, (int)elapsed);
+                ticks[0] = ClockTimeToDouble((ClockReading *)elapsed);
             }
-            D_00E2D0B0 = 0;
-            *(int *)&D_00E654C8 = 0;
-            D_00E654CC = 0;
+            raceFrameLate = 0;
+            *(int *)&raceLag = 0;
+            raceLagHigh = 0;
         } else {
-            D_00E654C8 = local_8i[0] - D_00E2D0A8;
-            D_00E2D0B0 = 1;
+            raceLag = ticks[0] - raceTicksPerFrame;
+            raceFrameLate = 1;
         }
     } else {
-        while (D_00E2D0A8 - D_00E654C8 > local_8i[0]) {
-            func_0065FE40((int)D_00E2D018);
-            func_0065FE70((int)D_00E2D018, (int)&D_00E2D020, (int)local_10e);
-            local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+        while (raceTicksPerFrame - raceLag > ticks[0]) {
+            ReadClockCounter((int)raceClockNow);
+            SubtractClockTime((int)raceClockNow, (int)&raceFrameStart, (int)elapsed);
+            ticks[0] = ClockTimeToDouble((ClockReading *)elapsed);
         }
-        D_00E2D0B0 = 0;
-        *(int *)&D_00E654C8 = 0;
-        D_00E654CC = 0;
+        raceFrameLate = 0;
+        *(int *)&raceLag = 0;
+        raceLagHigh = 0;
     }
 }
 
-/* @draft 0x0076FFC4 ff7 func_0076FFC4 */
-void func_0076FFC4(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Ends a frame of the race and makes everything ready for the next.
+ * HOW: Waits for the end of the frame, clears the lists of drawings, the marks of the shown
+ *      models and the buttons. When the frame before was late, one more frame is run without a
+ *      picture first and counted.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0076FFC4 ff7 FinishRaceFrame */
+void FinishRaceFrame(GraphicsState *graphics)
 {
-    int local_4i;
+    int model;
 
-    D_00E653B8 = 0;
-    if (!D_00E2D0BC) {
-        func_00763F86((int)arg0);
+    raceClearedByte = 0;
+    if (!raceKeepsPace) {
+        DrawRaceDebugInfo((int)graphics);
     } else {
-        if (!D_00E2D0B0) {
-            func_00763F86((int)arg0);
-            D_00E2D0B0 = 0;
+        if (!raceFrameLate) {
+            DrawRaceDebugInfo((int)graphics);
+            raceFrameLate = 0;
         } else {
-            func_0076FE76((int)arg0);
-            D_00E2D0B0 = 0;
-            func_0077144E(arg0);
-            for (local_4i = 0; local_4i < D_00E62FD4; local_4i++) {
-                D_00E62FD0[local_4i].f20 = 0;
+            WaitForRaceFrame((int)graphics);
+            raceFrameLate = 0;
+            ClearRaceDrawings(graphics);
+            for (model = 0; model < raceModelCount; model++) {
+                raceModels[model].shown = 0;
             }
-            func_00763FA0();
-            arg0->f40 += 1.0;
-            D_00E2D020 = 0;
-            func_00763E0B(arg0);
-            if (D_00E2D0B8) {
+            ClearRaceButtons();
+            graphics->framesCounted += 1.0;
+            raceFrameStart = 0;
+            RunLateRaceFrame(graphics);
+            if (raceLeaves) {
                 return;
             }
-            func_00763F86((int)arg0);
+            DrawRaceDebugInfo((int)graphics);
         }
-        func_0076FE76((int)arg0);
+        WaitForRaceFrame((int)graphics);
     }
-    func_0077144E(arg0);
-    for (local_4i = 0; local_4i < D_00E62FD4; local_4i++) {
-        D_00E62FD0[local_4i].f20 = 0;
+    ClearRaceDrawings(graphics);
+    for (model = 0; model < raceModelCount; model++) {
+        raceModels[model].shown = 0;
     }
-    func_00763FA0();
-    D_00E2D020 = 0;
+    ClearRaceButtons();
+    raceFrameStart = 0;
 }
 
-/* @draft 0x00770109 ff7 func_00770109 */
-void func_00770109(S_00770109_8 *arg0)
+/* WHAT IT DOES: Starts the random numbers.
+ * HOW: Takes the start value from the graphics record, or the time when it is 0.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00770109 ff7 SeedRaceRandom */
+void SeedRaceRandom(RandomSeedOwner *graphics)
 {
-    int local_4i;
+    int now;
 
-    if (arg0->f9B0) {
-        srand(arg0->f9B0);
+    if (graphics->randomSeed) {
+        srand(graphics->randomSeed);
     } else {
-        time((int)&local_4i);
-        srand(local_4i);
+        time((int)&now);
+        srand(now);
     }
 }
 
-/* @draft 0x00770149 ff7 func_00770149 */
-void func_00770149(void)
+/* WHAT IT DOES: Makes a graphics record with the default settings.
+ * HOW: Hands the work on; the record is not kept.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00770149 ff7 CreateRaceGraphicsState */
+void CreateRaceGraphicsState(void)
 {
-    func_00676571();
+    NewDefaultGraphicsState();
 }
 
-/* @draft 0x00770153 ff7 func_00770153 */
-void func_00770153(int arg0, int arg1)
+/* WHAT IT DOES: Prepares the graphics for a race that runs as a program of its own.
+ * HOW: Hands both values on.
+ * Entry: two values that are not used.
+ * Exit: nothing. */
+/* @implements 0x00770153 ff7 StartStandaloneRace */
+void StartStandaloneRace(int unusedFirst, int unusedSecond)
 {
-    func_00763E6F(arg0, arg1);
+    SetUpStandaloneRace(unusedFirst, unusedSecond);
 }
 
-/* @draft 0x00770168 ff7 func_00770168 */
-void func_00770168(S_00770168_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Sets three values that lie one after the other in a record.
+ * HOW: Does nothing when there is no record; what the values mean there is not known.
+ * Entry: the record and the three values.
+ * Exit: nothing. */
+/* @implements 0x00770168 ff7 SetPlacedDrawing */
+void SetPlacedDrawing(PlacedDrawing *drawing, int firstValue, int secondValue, int thirdValue)
 {
-    if (arg0) {
-        arg0->f3C = arg1;
-        arg0->f40 = arg2;
-        arg0->f44 = arg3;
+    if (drawing) {
+        drawing->x = firstValue;
+        drawing->y = secondValue;
+        drawing->z = thirdValue;
     }
 }
 
-/* @draft 0x0077018E ff7 func_0077018E */
-int func_0077018E(S_0040AA70_m8 *arg0, int arg1)
+/* WHAT IT DOES: Sets the camera matrix of the graphics record.
+ * HOW: Takes the matrix straight from the stack, where the caller has put it as a value.
+ * Entry: the graphics record and the matrix.
+ * Exit: always 1. */
+/* @implements 0x0077018E ff7 SetRaceCameraMatrix */
+int SetRaceCameraMatrix(GraphicsState *graphics, int matrix)
 {
-    func_0067C291((int)&arg1, arg0);
+    SetCameraMatrix((int)&matrix, graphics);
     return 1;
 }
 
-/* @draft 0x007701A8 ff7 func_007701A8 */
-int func_007701A8(S_0040AA70_m8 *arg0, S_006945BB_m4 *arg1, int arg2)
+/* WHAT IT DOES: Loads the animated model of a list of files, unless it is there already.
+ * HOW: Fills the options with the blend kind and loads the model with the frame rate of the
+ *      list.
+ * Entry: the graphics record, the list of files and the blend kind.
+ * Exit: 1, or 0 when there is no list. */
+/* @implements 0x007701A8 ff7 LoadRaceAnimatedModel */
+int LoadRaceAnimatedModel(GraphicsState *graphics, ModelAnimationList *files, int blendMode)
 {
-    S_00673C7E_8 *local_84g;
-    int local_80;
-    int local_7Ce;
-    S_0069412E_m4 *local_78l;
-    int local_74l[29];
+    GraphicsLoadOptions *loadOptions;
+    int curFrameRate;
+    int firstFlags;
+    AnimatedModel *model;
+    int optionsMemory[29];
 
-    if (!arg1) {
+    if (!files) {
         return 0;
     }
-    local_78l = arg1->f20;
-    if (!local_78l) {
-        local_84g = (S_00673C7E_8 *)(int)local_74l;
-        func_00673C7E(local_84g);
-        func_00673D79(arg2, local_84g);
-        local_7Ce = 0;
-        local_80 = arg1->f10;
-        local_78l = func_00694FC7(local_80, local_7Ce, arg1, local_84g, arg0);
-        if (local_78l) {
-            arg1->f20 = local_78l;
+    model = (AnimatedModel *)files->animatedModel;
+    if (!model) {
+        loadOptions = (GraphicsLoadOptions *)optionsMemory;
+        InitLoadOptions(loadOptions);
+        SetLoadBlendMode(blendMode, loadOptions);
+        firstFlags = 0;
+        curFrameRate = files->frameRate;
+        model = LoadAnimatedModel(curFrameRate, firstFlags, files, loadOptions, graphics);
+        if (model) {
+            files->animatedModel = (int)model;
         }
     }
     return 1;
 }
 
-/* @draft 0x00770242 ff7 func_00770242 */
-S_00428FFC_mC *func_00770242(int arg0, int arg1, S_00673C7E_8 *arg2, S_0040AA70_m8 *arg3)
+/* WHAT IT DOES: Loads a skeleton with the parts of its bones.
+ * HOW: Reads it as a single file or from the archive, then prepares its bones and switches all
+ *      parts on.
+ * Entry: the name of the file, the folder of the parts, the options and the graphics record.
+ * Exit: the skeleton, or 0. */
+/* @implements 0x00770242 ff7 LoadRaceSkeleton */
+int LoadRaceSkeleton(int skeletonName, int folder, GraphicsLoadOptions *options, GraphicsState *graphics)
 {
-    int local_8a;
-    S_00428FFC_mC *local_4i;
+    int skeletonFlags;
+    Skeleton *skeleton;
 
-    local_8a = 0;
-    if (!D_00963834) {
-        local_4i = func_00691BF5(local_8a, arg0);
+    skeletonFlags = 0;
+    if (!raceUsesArchive) {
+        skeleton = (Skeleton *)LoadSkeletonByName(skeletonFlags, skeletonName);
     } else {
-        local_4i = (S_00428FFC_mC *)func_006915E1((int)arg2 + 64, local_8a, arg0);
+        skeleton = (Skeleton *)LoadSkeletonText((int)options + 64, skeletonFlags, skeletonName);
     }
-    if (local_4i) {
-        func_00692002(arg1, (int)local_4i, (int)arg2, (int)arg3);
-        func_0069250D(1, local_4i);
+    if (skeleton) {
+        PrepareSkeleton(folder, (int)skeleton, (int)options, (int)graphics);
+        ShowSkeleton(1, (int)skeleton);
     }
-    return local_4i;
+    return (int)skeleton;
 }
 
-/* @draft 0x007702BA ff7 func_007702BA */
-S_0069412E_m4 *func_007702BA(int arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2, S_006908CE_m8 *arg3)
+/* WHAT IT DOES: Makes an animated model of a skeleton and gives it an animation.
+ * HOW: The race sets the frame itself, so the model is told not to go on by itself.
+ * Entry: the frame rate, the skeleton, the graphics record and the animation.
+ * Exit: the animated model, or 0. */
+/* @implements 0x007702BA ff7 CreateRaceAnimatedModel */
+AnimatedModel *CreateRaceAnimatedModel(int frameRate, int skeleton, GraphicsState *graphics, SkeletonAnimation *animation)
 {
-    S_0069412E_m4 *local_4i;
+    AnimatedModel *model;
 
-    local_4i = func_0069412E(arg0, 0, arg1, arg2);
-    if (local_4i) {
-        func_00770482(0, arg3, local_4i);
-        local_4i->f28 = 0;
+    model = CreateAnimatedModel(frameRate, 0, skeleton, graphics);
+    if (model) {
+        GiveModelAnimation(0, animation, model);
+        model->catchesUpFrames = 0;
     }
-    return local_4i;
+    return model;
 }
 
-/* @draft 0x00770300 ff7 func_00770300 */
+/* WHAT IT DOES: Loads an animation of a model of the race.
+ * HOW: Changes the ending of the name to .a, has the text file turned into the binary one, and
+ *      reads that as a single file or from the archive.
+ * Entry: the options for loading and the name of the file.
+ * Exit: the animation, or 0. */
+/* @implements 0x00770300 ff7 LoadRaceAnimation */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_006908CE_m8 *func_00770300(S_00673C7E_8 *arg0, S_00428FFC_mC *arg1)
+SkeletonAnimation *LoadRaceAnimation(GraphicsLoadOptions *options, PathBuffer *fileName)
 {
-    int local_408;
-    int local_404h[64];
-    int local_304g[64];
-    int local_204c[64];
-    int local_104c[64];
-    S_006908CE_m8 *local_4i;
+    int drive;
+    int namePart[64];
+    int folderPart[64];
+    int ending[64];
+    int curBinaryPath[64];
+    SkeletonAnimation *animation;
 
-    local_4i = 0;
-    _splitpath((int)arg1, (int)&local_408, (int)local_304g, (int)local_404h, (int)local_204c);
-    strcpy((char *)(int)local_204c, ".a");
-    strcpy((char *)(int)local_104c, (char *)(int)&local_408);
-    strcat((char *)(int)local_104c, (char *)(int)local_304g);
-    strcat((char *)(int)local_104c, (char *)(int)local_404h);
-    strcat((char *)(int)local_104c, (char *)(int)local_204c);
-    if (func_00690C4C(arg1, (S_00428FFC_mC *)(int)local_104c)) {
-        if (!D_00963834) {
-            local_4i = func_00690A46((S_00428FFC_mC *)(int)local_104c);
+    animation = 0;
+    _splitpath((int)fileName, (int)&drive, (int)folderPart, (int)namePart, (int)ending);
+    strcpy((char *)ending, (const char *)".a");
+    strcpy((char *)curBinaryPath, (const char *)&drive);
+    strcat((char *)curBinaryPath, (const char *)folderPart);
+    strcat((char *)curBinaryPath, (const char *)namePart);
+    strcat((char *)curBinaryPath, (const char *)ending);
+    if (ConvertAnimationText(fileName, curBinaryPath)) {
+        if (!raceUsesArchive) {
+            animation = LoadAnimationByName(curBinaryPath);
         } else {
-            local_4i = func_006908CE((S_0067D642_8 *)((int)arg0 + 64), (S_00428FFC_mC *)(int)local_104c);
+            animation = LoadAnimation((GraphicsLoadOptions *)((int)options + 64), curBinaryPath);
         }
     }
-    return local_4i;
+    return animation;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00770482 ff7 func_00770482 */
-void func_00770482(int arg0, S_006908CE_m8 *arg1, S_0069412E_m4 *arg2)
+/* WHAT IT DOES: Gives an animated model an animation.
+ * HOW: Starts it from the first frame; the first value is not used.
+ * Entry: a value that is not used, the animation and the animated model.
+ * Exit: nothing. */
+/* @implements 0x00770482 ff7 GiveModelAnimation */
+void GiveModelAnimation(int unusedValue, SkeletonAnimation *animation, AnimatedModel *model)
 {
-    func_0069456D(1, arg1, arg2);
+    SetModelAnimation(1, animation, model);
 }
 
-/* @draft 0x00770499 ff7 func_00770499 */
-S_0069412E_m4 *func_00770499(int arg0, S_006908CE_m8 *arg1, S_00673C7E_8 *arg2, S_0040AA70_m8 *arg3, int arg4, int arg5)
+/* WHAT IT DOES: Loads a skeleton and makes an animated model of it.
+ * HOW: Does both steps one after the other.
+ * Entry: the frame rate, the first animation, the options, the graphics record, the name of the
+ *        skeleton and the folder of the parts.
+ * Exit: the animated model, or 0. */
+/* @implements 0x00770499 ff7 LoadRaceModel */
+AnimatedModel *LoadRaceModel(int frameRate, SkeletonAnimation *animation, GraphicsLoadOptions *options, GraphicsState *graphics, int skeletonName, int folder)
 {
-    S_00428FFC_mC *local_8a;
-    S_0069412E_m4 *local_4i;
+    int skeleton;
+    AnimatedModel *model;
 
-    local_4i = 0;
-    local_8a = func_00770242(arg4, arg5, arg2, arg3);
-    if (local_8a) {
-        local_4i = func_007702BA(arg0, local_8a, arg3, arg1);
+    model = 0;
+    skeleton = LoadRaceSkeleton(skeletonName, folder, options, graphics);
+    if (skeleton) {
+        model = CreateRaceAnimatedModel(frameRate, skeleton, graphics, animation);
     }
-    return local_4i;
+    return model;
 }
 
-/* @draft 0x007704E9 ff7 func_007704E9 */
-int func_007704E9(S_00765360_m208 *arg0, int arg1)
+/* WHAT IT DOES: Lets a model of the race play one of its animations.
+ * HOW: Does nothing when there is no such animation. Notes the number twice and the length of
+ *      the animation.
+ * Entry: the model and the number of the animation.
+ * Exit: 1, or 0 when it was not possible. */
+/* @implements 0x007704E9 ff7 SelectRaceModelAnimation */
+int SelectRaceModelAnimation(RaceModel *raceModel, int animation)
 {
-    if (!arg0) {
+    if (!raceModel) {
         return 0;
     }
-    if (arg1 >= arg0->f12) {
+    if (animation >= raceModel->animationCount) {
         return 0;
     }
-    func_00770482(0, (S_006908CE_m8 *)arg0->f38[arg1], arg0->f34);
-    arg0->f32 = arg1;
-    arg0->f30 = arg1;
-    arg0->f14 = arg0->f34->f08;
+    GiveModelAnimation(0, (SkeletonAnimation *)raceModel->animations[animation], raceModel->animatedModel);
+    raceModel->lastAnimation = animation;
+    raceModel->animation = animation;
+    raceModel->frameCount = raceModel->animatedModel->frameCount;
     return 1;
 }
 
-/* @draft 0x00770552 ff7 func_00770552 */
-void func_00770552(S_00770552_8 *arg0)
+/* WHAT IT DOES: Puts a picture as a plain rectangle into its sprite.
+ * HOW: Brings the place from the 320 by 240 layout to the screen and marks the sprite as used
+ *      and made of rectangles.
+ * Entry: the picture.
+ * Exit: nothing. */
+/* @implements 0x00770552 ff7 DrawTexturedRacePicture */
+void DrawTexturedRacePicture(RaceTexturedPicture *picture)
 {
-    func_006719FA(D_00E2D06C + arg0->f14 * D_00E2D068, D_00E2D070 + arg0->f16 * D_00E2D068 + D_00E2D074, arg0->f28 * D_00E2D068, arg0->f2C * D_00E2D068, arg0->f08, arg0->f0A, arg0->f28, arg0->f2C, arg0->f30, arg0->f24, 0x3f800000, (S_00428FFC_mC *)D_00E63F78[arg0->f00].f00);
-    D_00E63F78[arg0->f00].f14 = 1;
-    D_00E63F78[arg0->f00].f0C = 1;
+    AddTexturedRect(raceScreenLeft + picture->x0 * raceScreenScale, raceScreenTop + picture->y0 * raceScreenScale + raceScreenMargin, picture->width * raceScreenScale, picture->height * raceScreenScale, picture->sourceX, picture->sourceY, picture->width, picture->height, picture->palette, picture->depth, 0x3f800000, (DrawingList *)raceSprites[picture->sprite].drawings);
+    raceSprites[picture->sprite].used = 1;
+    raceSprites[picture->sprite].holdsRects = 1;
 }
 
-/* @draft 0x00770619 ff7 func_00770619 */
-void func_00770619(S_00770619_8 *arg0)
+/* WHAT IT DOES: Puts a picture into its sprite with its own place in the texture.
+ * HOW: Fills the four corners by hand: place on the screen, depth, half bright white and the
+ *      place in the texture. Marks the sprite as used and made of free corners.
+ * Entry: the picture.
+ * Exit: nothing. */
+/* @implements 0x00770619 ff7 DrawRacePicture */
+void DrawRacePicture(RacePicture *picture)
 {
-    S_00770619_m10 *local_10i;
-    S_00770619_mC *local_Cd;
-    S_00770619_m8 *local_8e;
-    S_00770A4F_m14 *local_4i;
+    ScreenVertex *lowerRight;
+    ScreenVertex *curUpperRight;
+    ScreenVertex *cornerB;
+    ScreenVertex *upperLeft;
 
-    if (func_0066DC3B(1, (S_00428FFC_mC *)D_00E63F78[arg0->f00].f00)) {
-        *(u8 *)*(int *)((char *)D_00E63F78[arg0->f00].f00 + 120) = arg0->f30;
-        *(int *)((char *)D_00E63F78[arg0->f00].f00 + 124) = arg0->f30;
-        local_4i = (S_00770A4F_m14 *)*(int *)((char *)D_00E63F78[arg0->f00].f00 + 112);
-        local_4i->f00 = (float)(D_00E2D06C + arg0->f14 * D_00E2D068);
-        local_4i->f04 = (float)(D_00E2D070 + arg0->f16 * D_00E2D068 + D_00E2D074);
-        local_4i->f08 = arg0->f24;
-        local_4i->f0C = 0x3f800000;
-        local_4i->f10 = -0x7f000001;
-        local_4i->f14 = -0x1000000;
-        local_4i->f18 = *(int *)((char *)arg0 + 12);
-        local_4i->f1C = *(int *)((char *)arg0 + 16);
-        local_8e = (S_00770619_m8 *)(*(int *)((char *)D_00E63F78[arg0->f00].f00 + 112) + 32);
-        local_8e->f00 = (float)(D_00E2D06C + arg0->f14 * D_00E2D068);
-        local_8e->f04 = (float)(D_00E2D070 + arg0->f16 * D_00E2D068 + arg0->f2C * D_00E2D068 + D_00E2D074);
-        local_8e->f08 = arg0->f24;
-        local_8e->f0C = 0x3f800000;
-        local_8e->f10 = -0x7f000001;
-        local_8e->f14 = -0x1000000;
-        local_8e->f18 = *(int *)((char *)arg0 + 12);
-        local_8e->f1C = arg0->f10 + arg0->f38;
-        local_Cd = (S_00770619_mC *)(*(int *)((char *)D_00E63F78[arg0->f00].f00 + 112) + 64);
-        local_Cd->f00 = (float)(D_00E2D06C + arg0->f14 * D_00E2D068 + arg0->f28 * D_00E2D068);
-        local_Cd->f04 = (float)(D_00E2D070 + arg0->f16 * D_00E2D068 + D_00E2D074);
-        local_Cd->f08 = arg0->f24;
-        local_Cd->f0C = 0x3f800000;
-        local_Cd->f10 = -0x7f000001;
-        local_Cd->f14 = -0x1000000;
-        local_Cd->f18 = arg0->f0C + arg0->f34;
-        local_Cd->f1C = *(int *)((char *)arg0 + 16);
-        local_10i = (S_00770619_m10 *)(*(int *)((char *)D_00E63F78[arg0->f00].f00 + 112) + 96);
-        local_10i->f00 = (float)(D_00E2D06C + arg0->f14 * D_00E2D068 + arg0->f28 * D_00E2D068);
-        local_10i->f04 = (float)(D_00E2D070 + arg0->f16 * D_00E2D068 + arg0->f2C * D_00E2D068 + D_00E2D074);
-        local_10i->f08 = arg0->f24;
-        local_10i->f0C = 0x3f800000;
-        local_10i->f10 = -0x7f000001;
-        local_10i->f14 = -0x1000000;
-        local_10i->f18 = arg0->f0C + arg0->f34;
-        local_10i->f1C = arg0->f10 + arg0->f38;
-        D_00E63F78[arg0->f00].f14 = 1;
+    if (ReserveSpritePrimitives(1, (DrawingList *)raceSprites[picture->sprite].drawings)) {
+        *(u8 *)*(int *)((char *)raceSprites[picture->sprite].drawings + 120) = picture->palette;
+        *(int *)((char *)raceSprites[picture->sprite].drawings + 124) = picture->palette;
+        upperLeft = (ScreenVertex *)*(int *)((char *)raceSprites[picture->sprite].drawings + 112);
+        upperLeft->x = (float)(raceScreenLeft + picture->x0 * raceScreenScale);
+        upperLeft->y = (float)(raceScreenTop + picture->y0 * raceScreenScale + raceScreenMargin);
+        upperLeft->z = picture->depth;
+        upperLeft->rhw = 0x3f800000;
+        upperLeft->colour = -0x7f000001;
+        upperLeft->specular = -0x1000000;
+        upperLeft->u = *(int *)((char *)picture + 12);
+        upperLeft->v = *(int *)((char *)picture + 16);
+        cornerB = (ScreenVertex *)(*(int *)((char *)raceSprites[picture->sprite].drawings + 112) + 32);
+        cornerB->x = (float)(raceScreenLeft + picture->x0 * raceScreenScale);
+        cornerB->y = (float)(raceScreenTop + picture->y0 * raceScreenScale + picture->height * raceScreenScale + raceScreenMargin);
+        cornerB->z = picture->depth;
+        cornerB->rhw = 0x3f800000;
+        cornerB->colour = -0x7f000001;
+        cornerB->specular = -0x1000000;
+        cornerB->u = *(int *)((char *)picture + 12);
+        *(float *)&cornerB->v = *(float *)&picture->sourceV + *(float *)&picture->sourceHeight;
+        curUpperRight = (ScreenVertex *)(*(int *)((char *)raceSprites[picture->sprite].drawings + 112) + 64);
+        curUpperRight->x = (float)(raceScreenLeft + picture->x0 * raceScreenScale + picture->width * raceScreenScale);
+        curUpperRight->y = (float)(raceScreenTop + picture->y0 * raceScreenScale + raceScreenMargin);
+        curUpperRight->z = picture->depth;
+        curUpperRight->rhw = 0x3f800000;
+        curUpperRight->colour = -0x7f000001;
+        curUpperRight->specular = -0x1000000;
+        *(float *)&curUpperRight->u = *(float *)&picture->sourceU + *(float *)&picture->sourceWidth;
+        curUpperRight->v = *(int *)((char *)picture + 16);
+        lowerRight = (ScreenVertex *)(*(int *)((char *)raceSprites[picture->sprite].drawings + 112) + 96);
+        lowerRight->x = (float)(raceScreenLeft + picture->x0 * raceScreenScale + picture->width * raceScreenScale);
+        lowerRight->y = (float)(raceScreenTop + picture->y0 * raceScreenScale + picture->height * raceScreenScale + raceScreenMargin);
+        lowerRight->z = picture->depth;
+        lowerRight->rhw = 0x3f800000;
+        lowerRight->colour = -0x7f000001;
+        lowerRight->specular = -0x1000000;
+        *(float *)&lowerRight->u = *(float *)&picture->sourceU + *(float *)&picture->sourceWidth;
+        *(float *)&lowerRight->v = *(float *)&picture->sourceV + *(float *)&picture->sourceHeight;
+        raceSprites[picture->sprite].used = 1;
     }
-    D_00E63F78[arg0->f00].f0C = 0;
+    raceSprites[picture->sprite].holdsRects = 0;
 }
 
-/* @draft 0x00770980 ff7 func_00770980 */
-void func_00770980(S_00770980_8 *arg0)
+/* WHAT IT DOES: Puts a rectangle in one colour into its sprite.
+ * HOW: Joins the three parts of the colour with a transparency of 128, brings the place to the
+ *      screen, and marks the sprite as used and made of rectangles.
+ * Entry: the picture.
+ * Exit: nothing. */
+/* @implements 0x00770980 ff7 DrawPlainRacePicture */
+void DrawPlainRacePicture(RaceRectPicture *picture)
 {
-    int local_4i;
+    int colour;
 
-    local_4i = arg0->f04 << 16 | ~0x7fffffff | arg0->f05 * 256 | arg0->f06;
-    func_006716A4(D_00E2D06C + arg0->f14 * D_00E2D068, D_00E2D070 + arg0->f16 * D_00E2D068 + D_00E2D074, arg0->f28 * D_00E2D068, arg0->f2C * D_00E2D068, local_4i, 0, arg0->f24, (S_00428FFC_mC *)D_00E63F78[arg0->f00].f00);
-    D_00E63F78[arg0->f00].f14 = 1;
-    D_00E63F78[arg0->f00].f0C = 1;
+    colour = picture->red << 16 | ~0x7fffffff | picture->green * 256 | picture->blue;
+    AddPlainRect(raceScreenLeft + *(u16 *)&picture->x0 * raceScreenScale, raceScreenTop + picture->y0 * raceScreenScale + raceScreenMargin, picture->width * raceScreenScale, picture->height * raceScreenScale, colour, 0, picture->depth, (DrawingList *)raceSprites[picture->sprite].drawings);
+    raceSprites[picture->sprite].used = 1;
+    raceSprites[picture->sprite].holdsRects = 1;
 }
 
-/* @draft 0x00770A4F ff7 func_00770A4F */
-void func_00770A4F(S_00770A4F_8 *arg0)
+/* WHAT IT DOES: Puts a picture with four free corners into its sprite; the turning betting
+ *      cards are drawn so.
+ * HOW: Doubles the three parts of the colour up to 255, then fills the four corners with place,
+ *      depth, colour and place in the texture.
+ * Entry: the picture.
+ * Exit: nothing. */
+/* @implements 0x00770A4F ff7 DrawCornerRacePicture */
+void DrawCornerRacePicture(RaceCornerPicture *picture)
 {
-    S_00770A4F_m20 *local_20k;
-    S_00770A4F_m1C *local_1Cl;
-    S_00770A4F_m18 *local_18g;
-    S_00770A4F_m14 *local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    ScreenVertex *cornerFour;
+    ScreenVertex *cornerTwo;
+    ScreenVertex *cornerB;
+    ScreenVertex *cornerA;
+    int greenPart;
+    int colourVar;
+    int oneRedPart;
+    int blueHeld;
 
-    if (func_0066DC3B(1, (S_00428FFC_mC *)D_00E63F78[arg0->f00].f00)) {
-        local_8g = arg0->f04 * 2;
-        if (local_8g > 255) {
-            local_8g = 255;
+    if (ReserveSpritePrimitives(1, (DrawingList *)raceSprites[picture->sprite].drawings)) {
+        oneRedPart = picture->red * 2;
+        if (oneRedPart > 255) {
+            oneRedPart = 255;
         }
-        local_10c = arg0->f05 * 2;
-        if (local_10c > 255) {
-            local_10c = 255;
+        greenPart = picture->green * 2;
+        if (greenPart > 255) {
+            greenPart = 255;
         }
-        local_4i = arg0->f06 * 2;
-        if (local_4i > 255) {
-            local_4i = 255;
+        blueHeld = picture->blue * 2;
+        if (blueHeld > 255) {
+            blueHeld = 255;
         }
-        local_Ch = local_8g << 16 | ~0x7fffffff | local_10c * 256 | local_4i;
-        *(u8 *)*(int *)((char *)D_00E63F78[arg0->f00].f00 + 120) = arg0->f30;
-        *(int *)((char *)D_00E63F78[arg0->f00].f00 + 124) = arg0->f30;
-        local_14e = (S_00770A4F_m14 *)*(int *)((char *)D_00E63F78[arg0->f00].f00 + 112);
-        local_14e->f00 = (float)(D_00E2D06C + arg0->f14 * D_00E2D068);
-        local_14e->f04 = (float)(D_00E2D070 + arg0->f16 * D_00E2D068) + (float)D_00E2D074;
-        local_14e->f08 = arg0->f24;
-        local_14e->f0C = 0x3f800000;
-        local_14e->f10 = local_Ch;
-        local_14e->f14 = -0x1000000;
-        local_14e->f18 = *(int *)((char *)arg0 + 12);
-        local_14e->f1C = *(int *)((char *)arg0 + 16);
-        local_18g = (S_00770A4F_m18 *)(*(int *)((char *)D_00E63F78[arg0->f00].f00 + 112) + 32);
-        local_18g->f00 = (float)(D_00E2D06C + arg0->f1C * D_00E2D068);
-        local_18g->f04 = (float)(D_00E2D070 + arg0->f1E * D_00E2D068) + (float)D_00E2D074;
-        local_18g->f08 = arg0->f24;
-        local_18g->f0C = 0x3f800000;
-        local_18g->f10 = local_Ch;
-        local_18g->f14 = -0x1000000;
-        local_18g->f18 = *(int *)((char *)arg0 + 12);
-        local_18g->f1C = arg0->f10 + arg0->f38;
-        local_1Cl = (S_00770A4F_m1C *)(*(int *)((char *)D_00E63F78[arg0->f00].f00 + 112) + 64);
-        local_1Cl->f00 = (float)(D_00E2D06C + arg0->f18 * D_00E2D068);
-        local_1Cl->f04 = (float)(D_00E2D070 + arg0->f1A * D_00E2D068) + (float)D_00E2D074;
-        local_1Cl->f08 = arg0->f24;
-        local_1Cl->f0C = 0x3f800000;
-        local_1Cl->f10 = local_Ch;
-        local_1Cl->f14 = -0x1000000;
-        local_1Cl->f18 = arg0->f0C + arg0->f34;
-        local_1Cl->f1C = *(int *)((char *)arg0 + 16);
-        local_20k = (S_00770A4F_m20 *)(*(int *)((char *)D_00E63F78[arg0->f00].f00 + 112) + 96);
-        local_20k->f00 = (float)(D_00E2D06C + arg0->f20 * D_00E2D068);
-        local_20k->f04 = (float)(D_00E2D070 + arg0->f22 * D_00E2D068) + (float)D_00E2D074;
-        local_20k->f08 = arg0->f24;
-        local_20k->f0C = 0x3f800000;
-        local_20k->f10 = local_Ch;
-        local_20k->f14 = -0x1000000;
-        local_20k->f18 = arg0->f0C + arg0->f34;
-        local_20k->f1C = arg0->f10 + arg0->f38;
-        D_00E63F78[arg0->f00].f14 = 1;
-        D_00E63F78[arg0->f00].f0C = 0;
+        colourVar = oneRedPart << 16 | ~0x7fffffff | greenPart * 256 | blueHeld;
+        *(u8 *)*(int *)((char *)raceSprites[picture->sprite].drawings + 120) = picture->palette;
+        *(int *)((char *)raceSprites[picture->sprite].drawings + 124) = picture->palette;
+        cornerA = (ScreenVertex *)*(int *)((char *)raceSprites[picture->sprite].drawings + 112);
+        cornerA->x = (float)(raceScreenLeft + picture->x0 * raceScreenScale);
+        cornerA->y = (float)(raceScreenTop + picture->y0 * raceScreenScale) + (float)raceScreenMargin;
+        cornerA->z = picture->depth;
+        cornerA->rhw = 0x3f800000;
+        cornerA->colour = colourVar;
+        cornerA->specular = -0x1000000;
+        cornerA->u = *(int *)((char *)picture + 12);
+        cornerA->v = *(int *)((char *)picture + 16);
+        cornerB = (ScreenVertex *)(*(int *)((char *)raceSprites[picture->sprite].drawings + 112) + 32);
+        cornerB->x = (float)(raceScreenLeft + picture->x2 * raceScreenScale);
+        cornerB->y = (float)(raceScreenTop + picture->y2 * raceScreenScale) + (float)raceScreenMargin;
+        cornerB->z = picture->depth;
+        cornerB->rhw = 0x3f800000;
+        cornerB->colour = colourVar;
+        cornerB->specular = -0x1000000;
+        cornerB->u = *(int *)((char *)picture + 12);
+        *(float *)&cornerB->v = picture->sourceV + picture->sourceHeight;
+        cornerTwo = (ScreenVertex *)(*(int *)((char *)raceSprites[picture->sprite].drawings + 112) + 64);
+        cornerTwo->x = (float)(raceScreenLeft + picture->x1 * raceScreenScale);
+        cornerTwo->y = (float)(raceScreenTop + picture->y1 * raceScreenScale) + (float)raceScreenMargin;
+        cornerTwo->z = picture->depth;
+        cornerTwo->rhw = 0x3f800000;
+        cornerTwo->colour = colourVar;
+        cornerTwo->specular = -0x1000000;
+        *(float *)&cornerTwo->u = picture->sourceU + picture->sourceWidth;
+        cornerTwo->v = *(int *)((char *)picture + 16);
+        cornerFour = (ScreenVertex *)(*(int *)((char *)raceSprites[picture->sprite].drawings + 112) + 96);
+        cornerFour->x = (float)(raceScreenLeft + picture->x3 * raceScreenScale);
+        cornerFour->y = (float)(raceScreenTop + picture->y3 * raceScreenScale) + (float)raceScreenMargin;
+        cornerFour->z = picture->depth;
+        cornerFour->rhw = 0x3f800000;
+        cornerFour->colour = colourVar;
+        cornerFour->specular = -0x1000000;
+        *(float *)&cornerFour->u = picture->sourceU + picture->sourceWidth;
+        *(float *)&cornerFour->v = picture->sourceV + picture->sourceHeight;
+        raceSprites[picture->sprite].used = 1;
+        raceSprites[picture->sprite].holdsRects = 0;
     }
 }
 
-/* @draft 0x00770DE5 ff7 func_00770DE5 */
-void func_00770DE5(S_00770DE5_8 *arg0)
+/* WHAT IT DOES: Lays a half transparent grey over a betting card that is not bright.
+ * HOW: Only for a card that is not at its full brightness and has its full width, less two
+ *      points. The shade is smaller than the card by a few points. Used with the software
+ *      driver, which does not tint the card.
+ * Entry: the picture of the card.
+ * Exit: nothing. */
+/* @implements 0x00770DE5 ff7 DrawCardShade */
+void DrawCardShade(RaceCardShadePicture *picture)
 {
-    int local_10i;
-    u8 local_Cd[4];
-    int local_8e;
-    int local_4i;
+    int greenNow;
+    u8 shade[4];
+    int redPart;
+    int bluePart;
 
-    local_8e = arg0->f04 * 2;
-    if (local_8e > 255) {
-        local_8e = 255;
+    redPart = picture->red * 2;
+    if (redPart > 255) {
+        redPart = 255;
     }
-    local_10i = arg0->f05 * 2;
-    if (local_10i > 255) {
-        local_10i = 255;
+    greenNow = picture->green * 2;
+    if (greenNow > 255) {
+        greenNow = 255;
     }
-    local_4i = arg0->f06 * 2;
-    if (local_4i > 255) {
-        local_4i = 255;
+    bluePart = picture->blue * 2;
+    if (bluePart > 255) {
+        bluePart = 255;
     }
-    if (local_8e == 255 && (local_10i == 255 && local_4i == 255)) {
+    if (redPart == 255 && (greenNow == 255 && bluePart == 255)) {
         return;
     }
-    if (arg0->f18 - arg0->f14 != arg0->f28 - 2) {
+    if (picture->x1 - picture->x0 != picture->width - 2) {
         return;
     }
-    if (func_0066DC3B(1, D_00E643D8)) {
-        local_Cd[0] = 64;
-        local_Cd[1] = 64;
-        local_Cd[2] = 64;
-        local_Cd[3] = 128;
-        func_006716A4(D_00E2D06C + (arg0->f14 + 2) * D_00E2D068, D_00E2D070 + (arg0->f16 + 2) * D_00E2D068 + D_00E2D074, (arg0->f28 - 7) * D_00E2D068, (arg0->f2C - 7) * D_00E2D068, *(int *)local_Cd, 0, 0x3b83126f, D_00E643D8);
-        D_00E643EC = 1;
+    if (ReserveSpritePrimitives(1, (DrawingList *)cardShadeSprite)) {
+        shade[0] = 64;
+        shade[1] = 64;
+        shade[2] = 64;
+        shade[3] = 128;
+        AddPlainRect(raceScreenLeft + (picture->x0 + 2) * raceScreenScale, raceScreenTop + (picture->y0 + 2) * raceScreenScale + raceScreenMargin, (picture->width - 7) * raceScreenScale, (picture->height - 7) * raceScreenScale, *(int *)shade, 0, 0x3b83126f, (DrawingList *)cardShadeSprite);
+        cardShadeUsed = 1;
     }
 }
 
-/* @draft 0x00770F39 ff7 func_00770F39 */
-void func_00770F39(S_00770F39_8 *arg0)
+/* WHAT IT DOES: Puts a picture that stands in the course into its sprite.
+ * HOW: Fills the four corners from the places that were worked out on the screen, with one
+ *      depth, and marks the picture as used.
+ * Entry: the picture.
+ * Exit: nothing. */
+/* @implements 0x00770F39 ff7 DrawSceneryPicture */
+void DrawSceneryPicture(ScenerySprite *picture)
 {
-    S_00770F39_m20 *local_20i;
-    S_00770F39_m1C *local_1Cg;
-    S_00770F39_m18 *local_18c;
-    S_00770F39_m14 *local_14n;
-    int unused_10g[4];
+    ScreenVertex *lowerRight;
+    ScreenVertex *curUpperRight;
+    ScreenVertex *cornerB;
+    ScreenVertex *upperLeft;
+    int unusedNow[4];
 
-    if (func_0066DC3B(1, arg0->f48)) {
-        *arg0->f48->f78 = arg0->f40;
-        arg0->f48->f7C = (S_00428FFC_mC *)arg0->f40;
-        local_14n = (S_00770F39_m14 *)arg0->f48->f70;
-        local_14n->f00 = (float)(D_00E2D06C + arg0->f04 * D_00E2D068);
-        local_14n->f04 = (float)arg0->f06 * (float)D_00E2D068 + (float)D_00E2D070 + (float)D_00E2D074;
-        local_14n->f08 = *(int *)((char *)arg0 + 52);
-        local_14n->f0C = 0x3f800000;
-        local_14n->f10 = -0x5f000001;
-        local_14n->f14 = -0x1000000;
-        local_14n->f18 = arg0->f14;
-        local_14n->f1C = arg0->f18;
-        local_18c = (S_00770F39_m18 *)((int)arg0->f48->f70 + 32);
-        local_18c->f00 = (float)(D_00E2D06C + arg0->f0C * D_00E2D068);
-        local_18c->f04 = (float)arg0->f0E * (float)D_00E2D068 + (float)D_00E2D070 + (float)D_00E2D074;
-        local_18c->f08 = *(int *)((char *)arg0 + 52);
-        local_18c->f0C = 0x3f800000;
-        local_18c->f10 = -0x5f000001;
-        local_18c->f14 = -0x1000000;
-        local_18c->f18 = arg0->f24;
-        local_18c->f1C = arg0->f28;
-        local_1Cg = (S_00770F39_m1C *)((int)arg0->f48->f70 + 64);
-        local_1Cg->f00 = (float)(D_00E2D06C + arg0->f08 * D_00E2D068);
-        local_1Cg->f04 = (float)arg0->f0A * (float)D_00E2D068 + (float)D_00E2D070 + (float)D_00E2D074;
-        local_1Cg->f08 = *(int *)((char *)arg0 + 52);
-        local_1Cg->f0C = 0x3f800000;
-        local_1Cg->f10 = -0x5f000001;
-        local_1Cg->f14 = -0x1000000;
-        local_1Cg->f18 = arg0->f1C;
-        local_1Cg->f1C = arg0->f20;
-        local_20i = (S_00770F39_m20 *)((int)arg0->f48->f70 + 96);
-        local_20i->f00 = (float)(D_00E2D06C + arg0->f10 * D_00E2D068);
-        local_20i->f04 = (float)arg0->f12 * (float)D_00E2D068 + (float)D_00E2D070 + (float)D_00E2D074;
-        local_20i->f08 = *(int *)((char *)arg0 + 52);
-        local_20i->f0C = 0x3f800000;
-        local_20i->f10 = -0x5f000001;
-        local_20i->f14 = -0x1000000;
-        local_20i->f18 = arg0->f2C;
-        local_20i->f1C = arg0->f30;
-        arg0->f50 = 1;
+    if (ReserveSpritePrimitives(1, picture->drawings)) {
+        *picture->drawings->currentPalette = picture->palette;
+        picture->drawings->lastPalette = picture->palette;
+        upperLeft = picture->drawings->currentVertices;
+        upperLeft->x = (float)(raceScreenLeft + picture->x0 * raceScreenScale);
+        upperLeft->y = (float)picture->y0 * (float)raceScreenScale + (float)raceScreenTop + (float)raceScreenMargin;
+        upperLeft->z = *(int *)((char *)picture + 52);
+        upperLeft->rhw = 0x3f800000;
+        upperLeft->colour = -0x5f000001;
+        upperLeft->specular = -0x1000000;
+        upperLeft->u = picture->u0;
+        upperLeft->v = picture->v0;
+        cornerB = picture->drawings->currentVertices + 1;
+        cornerB->x = (float)(raceScreenLeft + picture->x2 * raceScreenScale);
+        cornerB->y = (float)picture->y2 * (float)raceScreenScale + (float)raceScreenTop + (float)raceScreenMargin;
+        cornerB->z = *(int *)((char *)picture + 52);
+        cornerB->rhw = 0x3f800000;
+        cornerB->colour = -0x5f000001;
+        cornerB->specular = -0x1000000;
+        cornerB->u = picture->u2;
+        cornerB->v = picture->v2;
+        curUpperRight = picture->drawings->currentVertices + 2;
+        curUpperRight->x = (float)(raceScreenLeft + picture->x1 * raceScreenScale);
+        curUpperRight->y = (float)picture->y1 * (float)raceScreenScale + (float)raceScreenTop + (float)raceScreenMargin;
+        curUpperRight->z = *(int *)((char *)picture + 52);
+        curUpperRight->rhw = 0x3f800000;
+        curUpperRight->colour = -0x5f000001;
+        curUpperRight->specular = -0x1000000;
+        curUpperRight->u = picture->u1;
+        curUpperRight->v = picture->v1;
+        lowerRight = picture->drawings->currentVertices + 3;
+        lowerRight->x = (float)(raceScreenLeft + picture->x3 * raceScreenScale);
+        lowerRight->y = (float)picture->y3 * (float)raceScreenScale + (float)raceScreenTop + (float)raceScreenMargin;
+        lowerRight->z = *(int *)((char *)picture + 52);
+        lowerRight->rhw = 0x3f800000;
+        lowerRight->colour = -0x5f000001;
+        lowerRight->specular = -0x1000000;
+        lowerRight->u = picture->u3;
+        lowerRight->v = picture->v3;
+        picture->used = 1;
     }
 }
 
-/* @draft 0x007711EE ff7 func_007711EE */
-void func_007711EE(S_007711EE_8 *arg0)
+/* WHAT IT DOES: Puts a picture as a rectangle into its sprite and tints it.
+ * HOW: Doubles the three parts of the colour up to 255 and writes them over the colours of the
+ *      four corners.
+ * Entry: the picture.
+ * Exit: nothing. */
+/* @implements 0x007711EE ff7 DrawTintedRacePicture */
+void DrawTintedRacePicture(RaceTintedPicture *picture)
 {
-    u16 local_14i;
-    int local_10d;
-    S_007711EE_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    u16 index;
+    int own_green;
+    SpritePaletteChoice *rectangle;
+    int redPart;
+    int bluePart;
 
-    local_8f = arg0->f04 * 2;
-    if (local_8f > 255) {
-        local_8f = 255;
+    redPart = picture->red * 2;
+    if (redPart > 255) {
+        redPart = 255;
     }
-    local_10d = arg0->f05 * 2;
-    if (local_10d > 255) {
-        local_10d = 255;
+    own_green = picture->green * 2;
+    if (own_green > 255) {
+        own_green = 255;
     }
-    local_4i = arg0->f06 * 2;
-    if (local_4i > 255) {
-        local_4i = 255;
+    bluePart = picture->blue * 2;
+    if (bluePart > 255) {
+        bluePart = 255;
     }
-    local_Cf = func_006719FA(D_00E2D06C + arg0->f14 * D_00E2D068, D_00E2D070 + arg0->f16 * D_00E2D068 + D_00E2D074, arg0->f28 * D_00E2D068, arg0->f2C * D_00E2D068, arg0->f08, arg0->f0A, arg0->f28, arg0->f2C, arg0->f30, arg0->f24, 0x3f800000, (S_00428FFC_mC *)D_00E63F78[arg0->f00].f00);
-    for (local_14i = 0; local_14i < 4; local_14i++) {
-        *(u8 *)((char *)local_Cf + local_14i * 4 + 94) = local_8f;
-        *(u8 *)((char *)local_Cf + local_14i * 4 + 93) = local_10d;
-        *(u8 *)((char *)local_Cf + local_14i * 4 + 92) = local_4i;
-        *(u8 *)((char *)local_Cf + local_14i * 4 + 95) = 255;
+    rectangle = AddTexturedRect(raceScreenLeft + picture->x0 * raceScreenScale, raceScreenTop + picture->y0 * raceScreenScale + raceScreenMargin, picture->width * raceScreenScale, picture->height * raceScreenScale, picture->sourceX, picture->sourceY, picture->width, picture->height, picture->palette, picture->depth, 0x3f800000, (DrawingList *)raceSprites[picture->sprite].drawings);
+    for (index = 0; index < 4; index++) {
+        *(u8 *)((char *)rectangle + index * 4 + 94) = redPart;
+        *(u8 *)((char *)rectangle + index * 4 + 93) = own_green;
+        *(u8 *)((char *)rectangle + index * 4 + 92) = bluePart;
+        *(u8 *)((char *)rectangle + index * 4 + 95) = 255;
     }
-    D_00E63F78[arg0->f00].f14 = 1;
-    D_00E63F78[arg0->f00].f0C = 1;
+    raceSprites[picture->sprite].used = 1;
+    raceSprites[picture->sprite].holdsRects = 1;
 }
 
-/* @draft 0x0077137E ff7 func_0077137E */
-void func_0077137E(S_0077137E_8 *arg0)
+/* WHAT IT DOES: Lays black over the screen to fade it in and out.
+ * HOW: Uses the darkness as the transparency of a black rectangle. The test for more than 255
+ *      never holds, as the value is one byte.
+ * Entry: the rectangle with its darkness.
+ * Exit: nothing. */
+/* @implements 0x0077137E ff7 DrawRaceFade */
+void DrawRaceFade(RaceFadePicture *picture)
 {
-    u8 local_4i[4];
+    u8 colour[4];
 
-    local_4i[0] = 0;
-    local_4i[1] = 0;
-    local_4i[2] = 0;
-    if (arg0->f04 > 255) {
-        arg0->f04 = 255;
+    colour[0] = 0;
+    colour[1] = 0;
+    colour[2] = 0;
+    if (picture->darkness > 255) {
+        picture->darkness = 255;
     }
-    local_4i[3] = arg0->f04;
-    func_006716A4(D_00E2D06C + arg0->f14 * D_00E2D068, D_00E2D070 + arg0->f16 * D_00E2D068 + D_00E2D074, arg0->f28 * D_00E2D068, arg0->f2C * D_00E2D068, *(int *)local_4i, 0, arg0->f24, (S_00428FFC_mC *)D_00E63F78[arg0->f00].f00);
-    D_00E63F78[arg0->f00].f14 = 1;
-    D_00E63F78[arg0->f00].f0C = 1;
+    colour[3] = picture->darkness;
+    AddPlainRect(raceScreenLeft + picture->x0 * raceScreenScale, raceScreenTop + picture->y0 * raceScreenScale + raceScreenMargin, picture->width * raceScreenScale, picture->height * raceScreenScale, *(int *)colour, 0, picture->depth, (DrawingList *)raceSprites[picture->sprite].drawings);
+    raceSprites[picture->sprite].used = 1;
+    raceSprites[picture->sprite].holdsRects = 1;
 }
 
-/* @draft 0x0077144E ff7 func_0077144E */
-void func_0077144E(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Empties all lists of drawings for the next frame.
+ * HOW: Clears the sprites of the screens, the shapes and the scenery of the course, then the
+ *      pools of the graphics record.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0077144E ff7 ClearRaceDrawings */
+void ClearRaceDrawings(GraphicsState *graphics)
 {
-    func_00767754();
-    func_00766309();
-    func_00765F83();
-    func_00666863(arg0);
-    func_00666880(arg0);
+    ClearRaceSprites();
+    ClearCourseLists();
+    ClearScenerySpriteUse();
+    ResetInstancePool(graphics);
+    ResetSpritePools(graphics);
 }
 
-/* @draft 0x0077147A ff7 func_0077147A */
-void func_0077147A(void)
+/* WHAT IT DOES: Draws everything that was collected in the frame.
+ * HOW: Leaves the picture out when the race is late. The first pass draws the sprites of the
+ *      screens, the texts, the backdrop, the solid shapes, the scenery and the solid models.
+ *      The second pass draws the shapes that shine through, the shades of the cards, fire and
+ *      the like, the sprites that lie over everything, and the models that shine through.
+ *      Measures the time when the drawing times are kept.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0077147A ff7 DrawRaceScene */
+void DrawRaceScene(void)
 {
-    u16 local_18i;
-    int local_14e[2];
-    int local_Ch[2];
-    S_0040AA70_m8 *local_4i;
+    u16 indexNow;
+    int startTime[2];
+    int thisEndTime[2];
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    func_0065FE40((int)local_14e);
-    if (D_00E2D0B0) {
+    graphics = GetGraphicsState();
+    ReadClockCounter((int)startTime);
+    if (raceFrameLate) {
     } else {
-        func_00660990(0, local_4i);
-        func_00660965(0, local_4i);
-        func_0066070A(2, 0, local_4i);
-        for (local_18i = 0; local_18i < 40; local_18i++) {
-            if (D_00E63F78[local_18i].f10 && (D_00E63F78[local_18i].f14 && !D_00E63F78[local_18i].f18)) {
-                if (D_00E63F78[local_18i].f0C) {
-                    func_0066093A(D_00E63F78[local_18i].f00, local_4i);
+        BeginScene(0, graphics);
+        StartDrawPass(0, graphics);
+        SetRenderFeature(2, 0, graphics);
+        for (indexNow = 0; indexNow < 40; indexNow++) {
+            if (raceSprites[indexNow].loaded && (raceSprites[indexNow].used && !raceSprites[indexNow].drawnLate)) {
+                if (raceSprites[indexNow].holdsRects) {
+                    DrawSprite(raceSprites[indexNow].drawings, graphics);
                 } else {
-                    func_0066E00A((S_00428FFC_mC *)D_00E63F78[local_18i].f00, local_4i);
+                    DrawSpriteBlocks((DrawingList *)raceSprites[indexNow].drawings, graphics);
                 }
             }
         }
-        func_006F3DE1(local_4i);
-        if (D_00E631D0) {
-            func_0066E00A(D_00E631BC, local_4i);
+        FlushMenuFont(graphics);
+        if (backdropUsed) {
+            DrawSpriteBlocks((DrawingList *)backdropSprite, graphics);
         }
-        if (D_00E63224) {
-            func_0066E00A(D_00E63210, local_4i);
+        if (solidTriangleUsed) {
+            DrawSpriteBlocks((DrawingList *)solidTriangleSprite, graphics);
         }
-        if (D_00E631EC) {
-            func_0066E00A(D_00E631D8, local_4i);
+        if (solidQuadUsed) {
+            DrawSpriteBlocks((DrawingList *)solidQuadSprite, graphics);
         }
-        func_00765FF1(local_4i);
-        func_0066070A(2, 1, local_4i);
-        for (local_18i = 0; local_18i < D_00E62FD4; local_18i++) {
-            if (D_00E62FD0[local_18i].f20 && !D_00E62FD0[local_18i].f1C) {
-                func_0068376A(D_00E62FD0[local_18i].f34->f20, D_00E62FD0[local_18i].f34->f34, (S_0068376A_10 *)((int)D_00E62FD0[local_18i].f34 + 56), D_00E62FD0[local_18i].f34->fB4, D_00E62FD0[local_18i].f34->fB8);
+        DrawSolidScenery(graphics);
+        SetRenderFeature(2, 1, graphics);
+        for (indexNow = 0; indexNow < raceModelCount; indexNow++) {
+            if (raceModels[indexNow].shown && !raceModels[indexNow].blended) {
+                DrawSkeletonFrame(raceModels[indexNow].animatedModel->nextFrame, raceModels[indexNow].animatedModel->animation, (ModelStance *)((int)raceModels[indexNow].animatedModel + 56), raceModels[indexNow].animatedModel->skeleton, raceModels[indexNow].animatedModel->graphics);
             }
         }
-        func_00660965(1, local_4i);
-        func_0066070A(2, 0, local_4i);
-        if (D_00E63240) {
-            func_0066E00A(D_00E6322C, local_4i);
+        StartDrawPass(1, graphics);
+        SetRenderFeature(2, 0, graphics);
+        if (blendedTriangleUsed) {
+            DrawSpriteBlocks((DrawingList *)blendedTriangleSprite, graphics);
         }
-        if (D_00E63208) {
-            func_0066E00A(D_00E631F4, local_4i);
+        if (blendedQuadUsed) {
+            DrawSpriteBlocks((DrawingList *)blendedQuadSprite, graphics);
         }
-        if (D_00E2D050 && D_00E643EC) {
-            func_0066093A((int)D_00E643D8, local_4i);
+        if (raceSoftwareCards && cardShadeUsed) {
+            DrawSprite(cardShadeSprite, graphics);
         }
-        func_0076607C(local_4i);
-        for (local_18i = 0; local_18i < 40; local_18i++) {
-            if (D_00E63F78[local_18i].f10 && (D_00E63F78[local_18i].f14 && D_00E63F78[local_18i].f18)) {
-                if (D_00E63F78[local_18i].f0C) {
-                    func_0066093A(D_00E63F78[local_18i].f00, local_4i);
+        DrawBlendedScenery(graphics);
+        for (indexNow = 0; indexNow < 40; indexNow++) {
+            if (raceSprites[indexNow].loaded && (raceSprites[indexNow].used && raceSprites[indexNow].drawnLate)) {
+                if (raceSprites[indexNow].holdsRects) {
+                    DrawSprite(raceSprites[indexNow].drawings, graphics);
                 } else {
-                    func_0066E00A((S_00428FFC_mC *)D_00E63F78[local_18i].f00, local_4i);
+                    DrawSpriteBlocks((DrawingList *)raceSprites[indexNow].drawings, graphics);
                 }
             }
         }
-        func_0066070A(2, 1, local_4i);
-        for (local_18i = 0; local_18i < D_00E62FD4; local_18i++) {
-            if (D_00E62FD0[local_18i].f20 && D_00E62FD0[local_18i].f1C) {
-                func_0068376A(D_00E62FD0[local_18i].f34->f20, D_00E62FD0[local_18i].f34->f34, (S_0068376A_10 *)((int)D_00E62FD0[local_18i].f34 + 56), D_00E62FD0[local_18i].f34->fB4, D_00E62FD0[local_18i].f34->fB8);
+        SetRenderFeature(2, 1, graphics);
+        for (indexNow = 0; indexNow < raceModelCount; indexNow++) {
+            if (raceModels[indexNow].shown && raceModels[indexNow].blended) {
+                DrawSkeletonFrame(raceModels[indexNow].animatedModel->nextFrame, raceModels[indexNow].animatedModel->animation, (ModelStance *)((int)raceModels[indexNow].animatedModel + 56), raceModels[indexNow].animatedModel->skeleton, raceModels[indexNow].animatedModel->graphics);
             }
         }
-        func_006609BB(local_4i);
-        func_0065FE40((int)local_Ch);
-        if (local_4i->f794) {
-            func_0065FE70((int)local_Ch, (int)local_14e, (int)local_4i->f794 + 160);
+        EndScene(graphics);
+        ReadClockCounter((int)thisEndTime);
+        if (graphics->drawStats) {
+            SubtractClockTime((int)thisEndTime, (int)startTime, (int)graphics->drawStats + 160);
         }
     }
 }
 
-/* @draft 0x00771992 ff7 func_00771992 */
-void func_00771992(S_00765360_m208 *arg0)
+/* WHAT IT DOES: Marks a model of the race to be drawn and sets its place, turn and frame.
+ * HOW: Chooses the animation and holds the frame within its length. The turn is given in parts
+ *      of 250; it is turned about, and a further half turn is added for some models. The model
+ *      is turned upside down against the PSX by -180 degrees, and 10 is taken off the height of
+ *      the riders.
+ * Entry: the model.
+ * Exit: nothing. */
+/* @implements 0x00771992 ff7 PrepareRaceModel */
+void PrepareRaceModel(RaceModel *raceModel)
 {
-    int unused_194l[84];
-    float local_44;
-    int unused_40f[16];
+    int unused[84];
+    float turnDegrees;
+    int unusedKept[16];
 
-    if (arg0->f28) {
-        arg0->f20 = 1;
-        func_007704E9(arg0, arg0->f30);
-        arg0->f34->f00 = 1;
-        arg0->f34->f24 = 1;
-        arg0->f34->f18 = 1;
-        if (arg0->f18 >= (int)arg0->f14) {
-            arg0->f34->f20 = (int)arg0->f14 - 1;
+    if (raceModel->active) {
+        raceModel->shown = 1;
+        SelectRaceModelAnimation(raceModel, raceModel->animation);
+        raceModel->animatedModel->isPlaying = 1;
+        raceModel->animatedModel->isPaused = 1;
+        raceModel->animatedModel->holdsLastFrame = 1;
+        if (raceModel->frame >= raceModel->frameCount) {
+            raceModel->animatedModel->nextFrame = raceModel->frameCount - 1;
         } else {
-            arg0->f34->f20 = arg0->f18;
+            raceModel->animatedModel->nextFrame = raceModel->frame;
         }
-        local_44 = (float)arg0->f0A * 360.0f / 250.0f;
-        arg0->f34->f48 = 0;
-        if (!arg0->f24) {
-            arg0->f34->f4C = -local_44;
+        turnDegrees = (float)raceModel->angleY * 360.0f / 250.0f;
+        raceModel->animatedModel->angleX = 0;
+        if (!raceModel->turnedAround) {
+            *(float *)&raceModel->animatedModel->angleY = -turnDegrees;
         } else {
-            arg0->f34->f4C = -local_44 + 180.0f;
+            *(float *)&raceModel->animatedModel->angleY = -turnDegrees + 180.0f;
         }
-        arg0->f34->f50 = -0x3ccc0000;
-        arg0->f34->f3C = (float)arg0->f00;
-        if (arg0->f2C) {
-            arg0->f34->f40 = (float)arg0->f02;
+        raceModel->animatedModel->angleZ = -0x3ccc0000;
+        raceModel->animatedModel->x = (float)raceModel->x;
+        if (raceModel->atOwnHeight) {
+            raceModel->animatedModel->y = (float)raceModel->y;
         } else {
-            arg0->f34->f40 = (float)(arg0->f02 - 10);
+            raceModel->animatedModel->y = (float)(raceModel->y - 10);
         }
-        arg0->f34->f44 = (float)arg0->f04;
-        arg0->f20 = 1;
+        raceModel->animatedModel->z = (float)raceModel->z;
+        raceModel->shown = 1;
     }
 }
 
-/* @draft 0x00771B14 ff7 func_00771B14 */
-void func_00771B14(S_005D2B8F_C *arg0, S_00660CBB_C *arg1)
+/* WHAT IT DOES: Turns a PSX matrix into one of floating point numbers.
+ * HOW: Hands the work on.
+ * Entry: the PSX matrix and the place for the other.
+ * Exit: nothing. */
+/* @implements 0x00771B14 ff7 ConvertRaceMatrix */
+void ConvertRaceMatrix(PsxMatrix *psxMatrix, Matrix4 *floatMatrix)
 {
-    func_00660CBB(arg0, arg1);
+    PsxMatrixToFloat(psxMatrix, floatMatrix);
 }
 
-/* @draft 0x00771B29 ff7 func_00771B29 */
-void func_00771B29(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Brings a point through a matrix.
+ * HOW: Puts the three coordinates one after the other and hands them on.
+ * Entry: the matrix, the three coordinates and the place for the four results.
+ * Exit: nothing. */
+/* @implements 0x00771B29 ff7 TransformRacePoint */
+void TransformRacePoint(int matrix, int xIn, int yIn, int zIn, int result)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int pointX;
+    int y;
+    int pointZ;
 
-    local_Cb = arg1;
-    local_8 = arg2;
-    local_4i = arg3;
-    func_0066C8B0(arg0, (int)&local_Cb, arg4);
+    pointX = xIn;
+    y = yIn;
+    pointZ = zIn;
+    TransformPointToClip(matrix, (int)&pointX, result);
 }
 
-/* @draft 0x00771B59 ff7 func_00771B59 */
-void func_00771B59(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Gives the camera of the race to the graphics record.
+ * HOW: Keeps a copy of the camera matrix and hands that over.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00771B59 ff7 UseRaceCamera */
+void UseRaceCamera(GraphicsState *graphics)
 {
-    *(Block64 *)D_00E65448 = *(Block64 *)D_00E64400;
-    func_0067C291((int)D_00E65448, arg0);
+    *(Block64 *)raceCameraKept = *(Block64 *)raceCameraFloat;
+    SetCameraMatrix((int)raceCameraKept, graphics);
 }
 
-/* @draft 0x00771B84 ff7 func_00771B84 */
-void func_00771B84(int arg0, int arg1, int arg2, S_00771D00_10 *arg3, int arg4, int arg5, int arg6, S_00428FFC_mC *arg7)
+/* WHAT IT DOES: Puts a triangle of the course into a list.
+ * HOW: Brings the three points to the screen. The triangle is left out when one of them lies
+ *      behind the camera. Each corner is divided by its depth and gets its own colour.
+ * Entry: the three colours, the three points, the matrix to the screen and the list.
+ * Exit: nothing. */
+/* @implements 0x00771B84 ff7 DrawCourseTriangle */
+void DrawCourseTriangle(int colourOne, int colourTwo, int colourThree, CourseTriangle *pointOne, int pointTwo, int pointThree, int matrix, DrawingList *list)
 {
-    S_00771B84_m48 *local_48i;
-    float local_44j;
-    S_00771B84_m40 *local_40h;
-    float local_3Cl;
-    S_00771B84_m38 *local_38e;
-    float local_34g;
-    float local_30d;
-    float local_2Ch;
-    float local_28e;
-    float local_24b;
-    float local_20c;
-    float local_1Cc;
-    float local_18a;
-    float local_14n;
-    float local_10o;
-    float local_Ck;
-    float local_8i;
-    float local_4i;
+    ScreenVertex *vertexC;
+    float myInvertedThree;
+    ScreenVertex *vertexB;
+    float invertedTwo;
+    ScreenVertex *cornerOnePtr;
+    float invertedOneNow;
+    float myThirdX;
+    float y2;
+    float thirdZ;
+    float curThirdW;
+    float theFirstX;
+    float y0;
+    float ownFirstZ;
+    float firstW;
+    float x1;
+    float secondY;
+    float ownSecondZ;
+    float w1;
 
-    func_0066C8B0(arg6, (int)arg3, (int)&local_20c);
-    if (local_14n > 0.0) {
-        func_0066C8B0(arg6, arg4, (int)&local_10o);
-        if (local_4i > 0.0) {
-            func_0066C8B0(arg6, arg5, (int)&local_30d);
-            if (local_24b > 0.0 && func_0066DC3B(1, arg7)) {
-                local_34g = 1.0f / local_14n;
-                local_38e = (S_00771B84_m38 *)arg7->f70;
-                local_38e->f00 = local_20c * local_34g;
-                local_38e->f04 = local_1Cc * local_34g;
-                local_38e->f08 = local_18a * local_34g;
-                local_38e->f0C = *(int *)&local_34g;
-                local_38e->f10 = arg0;
-                local_3Cl = 1.0f / local_4i;
-                local_40h = (S_00771B84_m40 *)((int)arg7->f70 + 32);
-                local_40h->f00 = local_10o * local_3Cl;
-                local_40h->f04 = local_Ck * local_3Cl;
-                local_40h->f08 = local_8i * local_3Cl;
-                local_40h->f0C = *(int *)&local_3Cl;
-                local_40h->f10 = arg1;
-                local_44j = 1.0f / local_24b;
-                local_48i = (S_00771B84_m48 *)((int)arg7->f70 + 64);
-                local_48i->f00 = local_30d * local_44j;
-                local_48i->f04 = local_2Ch * local_44j;
-                local_48i->f08 = local_28e * local_44j;
-                local_48i->f0C = *(int *)&local_44j;
-                local_48i->f10 = arg2;
-            }
-        }
-    }
-}
-
-/* @draft 0x00771D00 ff7 func_00771D00 */
-void func_00771D00(int arg0, S_00428FFC_mC *arg1, S_00771D00_10 *arg2)
-{
-    func_00771B84(arg2->f24, arg2->f28, arg2->f2C, arg2, (int)arg2 + 12, (int)arg2 + 24, arg0, arg1);
-}
-
-/* @draft 0x00771D3C ff7 func_00771D3C */
-void func_00771D3C(int arg0, S_00428FFC_mC *arg1, S_00771D3C_10 *arg2, S_00771D3C_14 *arg3, S_00771D3C_18 *arg4, int arg5, int arg6, int arg7)
-{
-    float local_34k;
-    float local_30;
-    float local_2Cl;
-    float local_28f;
-    float local_24d;
-    float local_20e;
-    int local_1Ce[1];
-    float local_18c;
-    float local_14a;
-    float local_10n;
-    int local_Cj[1];
-    int local_8h[1];
-    u8 local_4i;
-
-    local_Cj[0] = arg5 | ~0xffffff;
-    local_4i = local_Cj[0];
-    *(u8 *)local_Cj = *(u8 *)((char *)local_Cj + 2);
-    *(u8 *)((char *)local_Cj + 2) = local_4i;
-    local_8h[0] = arg6 | ~0xffffff;
-    local_4i = local_8h[0];
-    *(u8 *)local_8h = *(u8 *)((char *)local_8h + 2);
-    *(u8 *)((char *)local_8h + 2) = local_4i;
-    local_1Ce[0] = arg7 | ~0xffffff;
-    local_4i = local_1Ce[0];
-    *(u8 *)local_1Ce = *(u8 *)((char *)local_1Ce + 2);
-    *(u8 *)((char *)local_1Ce + 2) = local_4i;
-    local_34k = (float)arg2->f00;
-    local_30 = (float)arg2->f02;
-    local_2Cl = (float)arg2->f04;
-    local_18c = (float)arg3->f00;
-    local_14a = (float)arg3->f02;
-    local_10n = (float)arg3->f04;
-    local_28f = (float)arg4->f00;
-    local_24d = (float)arg4->f02;
-    local_20e = (float)arg4->f04;
-    func_00771B84(local_Cj[0], local_8h[0], local_1Ce[0], (S_00771D00_10 *)(int)&local_34k, (int)&local_18c, (int)&local_28f, arg0, arg1);
-}
-
-/* @draft 0x00771E54 ff7 func_00771E54 */
-void func_00771E54(int arg0, int arg1, int arg2, int arg3, S_00772045_10 *arg4, int arg5, int arg6, int arg7, int arg8, S_00428FFC_mC *arg9)
-{
-    S_00771E54_m60 *local_60i;
-    float local_5Cm;
-    S_00771E54_m58 *local_58j;
-    float local_54g;
-    S_00771E54_m50 *local_50h;
-    float local_4Ck;
-    S_00771E54_m48 *local_48e;
-    float local_44f;
-    float local_40g;
-    float local_3Cg;
-    float local_38d;
-    float local_34e;
-    float local_30b;
-    float local_2Cf;
-    float local_28c;
-    float local_24p;
-    float local_20a;
-    float local_1Cd;
-    float local_18n;
-    float local_14o;
-    float local_10o;
-    float local_Ck;
-    float local_8i;
-    float local_4i;
-
-    func_0066C8B0(arg8, (int)arg4, (int)&local_20a);
-    if (local_14o > 0.0) {
-        func_0066C8B0(arg8, arg5, (int)&local_10o);
-        if (local_4i > 0.0) {
-            func_0066C8B0(arg8, arg6, (int)&local_40g);
-            if (local_34e > 0.0) {
-                func_0066C8B0(arg8, arg7, (int)&local_30b);
-                if (local_24p > 0.0 && func_0066DC3B(1, arg9)) {
-                    local_44f = 1.0f / local_14o;
-                    local_48e = (S_00771E54_m48 *)arg9->f70;
-                    local_48e->f00 = local_20a * local_44f;
-                    local_48e->f04 = local_1Cd * local_44f;
-                    local_48e->f08 = local_18n * local_44f;
-                    local_48e->f0C = *(int *)&local_44f;
-                    local_48e->f10 = arg0;
-                    local_4Ck = 1.0f / local_4i;
-                    local_50h = (S_00771E54_m50 *)((int)arg9->f70 + 32);
-                    local_50h->f00 = local_10o * local_4Ck;
-                    local_50h->f04 = local_Ck * local_4Ck;
-                    local_50h->f08 = local_8i * local_4Ck;
-                    local_50h->f0C = *(int *)&local_4Ck;
-                    local_50h->f10 = arg1;
-                    local_54g = 1.0f / local_34e;
-                    local_58j = (S_00771E54_m58 *)((int)arg9->f70 + 64);
-                    local_58j->f00 = local_40g * local_54g;
-                    local_58j->f04 = local_3Cg * local_54g;
-                    local_58j->f08 = local_38d * local_54g;
-                    local_58j->f0C = *(int *)&local_54g;
-                    local_58j->f10 = arg2;
-                    local_5Cm = 1.0f / local_24p;
-                    local_60i = (S_00771E54_m60 *)((int)arg9->f70 + 96);
-                    local_60i->f00 = local_30b * local_5Cm;
-                    local_60i->f04 = local_2Cf * local_5Cm;
-                    local_60i->f08 = local_28c * local_5Cm;
-                    local_60i->f0C = *(int *)&local_5Cm;
-                    local_60i->f10 = arg3;
-                }
+    TransformPointToClip(matrix, (int)pointOne, (int)&theFirstX);
+    if (firstW > 0.0) {
+        TransformPointToClip(matrix, pointTwo, (int)&x1);
+        if (w1 > 0.0) {
+            TransformPointToClip(matrix, pointThree, (int)&myThirdX);
+            if (curThirdW > 0.0 && ReserveSpritePrimitives(1, list)) {
+                invertedOneNow = 1.0f / firstW;
+                cornerOnePtr = list->currentVertices;
+                cornerOnePtr->x = theFirstX * invertedOneNow;
+                cornerOnePtr->y = y0 * invertedOneNow;
+                *(float *)&cornerOnePtr->z = ownFirstZ * invertedOneNow;
+                cornerOnePtr->rhw = *(int *)&invertedOneNow;
+                cornerOnePtr->colour = colourOne;
+                invertedTwo = 1.0f / w1;
+                vertexB = list->currentVertices + 1;
+                vertexB->x = x1 * invertedTwo;
+                vertexB->y = secondY * invertedTwo;
+                *(float *)&vertexB->z = ownSecondZ * invertedTwo;
+                vertexB->rhw = *(int *)&invertedTwo;
+                vertexB->colour = colourTwo;
+                myInvertedThree = 1.0f / curThirdW;
+                vertexC = list->currentVertices + 2;
+                vertexC->x = myThirdX * myInvertedThree;
+                vertexC->y = y2 * myInvertedThree;
+                *(float *)&vertexC->z = thirdZ * myInvertedThree;
+                vertexC->rhw = *(int *)&myInvertedThree;
+                vertexC->colour = colourThree;
             }
         }
     }
 }
 
-/* @draft 0x00772045 ff7 func_00772045 */
-void func_00772045(int arg0, S_00428FFC_mC *arg1, S_00772045_10 *arg2)
+/* WHAT IT DOES: Puts a triangle of the course that is ready to draw into a list.
+ * HOW: The three points and their colours lie one after the other in the record.
+ * Entry: the matrix to the screen, the list and the triangle.
+ * Exit: nothing. */
+/* @implements 0x00771D00 ff7 DrawReadyCourseTriangle */
+void DrawReadyCourseTriangle(int matrix, DrawingList *list, CourseTriangle *triangle)
 {
-    func_00771E54(arg2->f30, arg2->f34, arg2->f38, arg2->f3C, arg2, (int)arg2 + 12, (int)arg2 + 24, (int)arg2 + 36, arg0, arg1);
+    DrawCourseTriangle(triangle->colour0, triangle->colour1, triangle->colour2, triangle, (int)triangle + 12, (int)triangle + 24, matrix, list);
 }
 
-/* @draft 0x0077208F ff7 func_0077208F */
-void func_0077208F(int arg0, S_00428FFC_mC *arg1, S_0077208F_10 *arg2, S_0077208F_14 *arg3, S_0077208F_18 *arg4, S_0077208F_1C *arg5, int arg6, int arg7, int arg8, int arg9)
+/* WHAT IT DOES: Puts a triangle given in PSX form into a list.
+ * HOW: Swaps red and blue in the three colours and makes them solid, turns the points into
+ *      floating point numbers and hands them on.
+ * Entry: the matrix to the screen, the list, the three points and their colours.
+ * Exit: nothing. */
+/* @implements 0x00771D3C ff7 DrawShortCourseTriangle */
+void DrawShortCourseTriangle(int matrix, DrawingList *list, PsxShortVector *pointOne, PsxShortVector *pointTwo, PsxShortVector *pointThree, int colourOne, int colourTwo, int colourThree)
 {
-    float local_44i;
-    float local_40k;
-    float local_3Ck;
-    float local_38h;
-    float local_34f;
-    float local_30g;
-    int local_2Cg[1];
-    float local_28e;
-    float local_24b;
-    float local_20c;
-    int local_1Cc[1];
-    int local_18a[1];
-    int local_14n[1];
-    u8 local_10o;
-    float local_Ck;
-    float local_8i;
-    float local_4i;
+    float firstXValue;
+    float firstY;
+    float z0;
+    float myThirdX;
+    float y2;
+    float thirdZ;
+    int colourC[1];
+    float secondXUsed;
+    float y1Held;
+    float secondZ;
+    int firstColour[1];
+    int secondColour[1];
+    u8 swapByte;
 
-    local_18a[0] = arg6 | ~0xffffff;
-    local_10o = local_18a[0];
-    *(u8 *)local_18a = *(u8 *)((char *)local_18a + 2);
-    *(u8 *)((char *)local_18a + 2) = local_10o;
-    local_14n[0] = arg7 | ~0xffffff;
-    local_10o = local_14n[0];
-    *(u8 *)local_14n = *(u8 *)((char *)local_14n + 2);
-    *(u8 *)((char *)local_14n + 2) = local_10o;
-    local_2Cg[0] = arg8 | ~0xffffff;
-    local_10o = local_2Cg[0];
-    *(u8 *)local_2Cg = *(u8 *)((char *)local_2Cg + 2);
-    *(u8 *)((char *)local_2Cg + 2) = local_10o;
-    local_1Cc[0] = arg9 | ~0xffffff;
-    local_10o = local_1Cc[0];
-    *(u8 *)local_1Cc = *(u8 *)((char *)local_1Cc + 2);
-    *(u8 *)((char *)local_1Cc + 2) = local_10o;
-    local_44i = (float)arg2->f00;
-    local_40k = (float)arg2->f02;
-    local_3Ck = (float)arg2->f04;
-    local_28e = (float)arg3->f00;
-    local_24b = (float)arg3->f02;
-    local_20c = (float)arg3->f04;
-    local_38h = (float)arg4->f00;
-    local_34f = (float)arg4->f02;
-    local_30g = (float)arg4->f04;
-    local_Ck = (float)arg5->f00;
-    local_8i = (float)arg5->f02;
-    local_4i = (float)arg5->f04;
-    func_00771E54(local_18a[0], local_14n[0], local_2Cg[0], local_1Cc[0], (S_00772045_10 *)(int)&local_44i, (int)&local_28e, (int)&local_38h, (int)&local_Ck, arg0, arg1);
+    firstColour[0] = colourOne | ~0xffffff;
+    swapByte = firstColour[0];
+    *(u8 *)firstColour = *(u8 *)((char *)firstColour + 2);
+    *(u8 *)((char *)firstColour + 2) = swapByte;
+    secondColour[0] = colourTwo | ~0xffffff;
+    swapByte = secondColour[0];
+    *(u8 *)secondColour = *(u8 *)((char *)secondColour + 2);
+    *(u8 *)((char *)secondColour + 2) = swapByte;
+    colourC[0] = colourThree | ~0xffffff;
+    swapByte = colourC[0];
+    *(u8 *)colourC = *(u8 *)((char *)colourC + 2);
+    *(u8 *)((char *)colourC + 2) = swapByte;
+    firstXValue = (float)pointOne->x;
+    firstY = (float)pointOne->y;
+    z0 = (float)pointOne->z;
+    secondXUsed = (float)pointTwo->x;
+    y1Held = (float)pointTwo->y;
+    secondZ = (float)pointTwo->z;
+    myThirdX = (float)pointThree->x;
+    y2 = (float)pointThree->y;
+    thirdZ = (float)pointThree->z;
+    DrawCourseTriangle(firstColour[0], secondColour[0], colourC[0], (CourseTriangle *)&firstXValue, (int)&secondXUsed, (int)&myThirdX, matrix, list);
 }
 
-/* @draft 0x007721FB ff7 func_007721FB */
-void func_007721FB(S_007721FB_8 *arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Puts a shape with four corners of the course into a list.
+ * HOW: Brings the four points to the screen. The shape is left out when one of them lies behind
+ *      the camera. Each corner is divided by its depth and gets its own colour.
+ * Entry: the four colours, the four points, the matrix to the screen and the list.
+ * Exit: nothing. */
+/* @implements 0x00771E54 ff7 DrawCourseQuad */
+void DrawCourseQuad(int colourOne, int colourTwo, int colourThree, int colourFour, CourseQuad *pointOne, int pointTwo, int pointThree, int pointFour, int matrix, DrawingList *list)
 {
-    S_007721FB_m64 *local_64i;
-    float local_60j;
-    S_007721FB_m5C *local_5Cm;
-    float local_58;
-    S_007721FB_m54 *local_54h;
-    float local_50h;
-    S_007721FB_m4C *local_4Ch;
-    float local_48f;
-    float local_44f;
-    float local_40;
-    float local_3Ch;
-    float local_38d;
-    float local_34b;
-    float local_30b;
-    float local_2Cf;
-    float local_28p;
-    float local_24p;
-    float local_20a;
-    float local_1Ca;
-    float local_18n;
-    float local_14o;
-    float local_10l;
-    float local_Ck;
-    float local_8i;
-    int local_4i;
+    ScreenVertex *vertexDPtr;
+    float myRhwD;
+    ScreenVertex *vertexC;
+    float myInvertedThree;
+    ScreenVertex *vertexB;
+    float invertedTwo;
+    ScreenVertex *cornerOnePtr;
+    float invertedOneNow;
+    float myThirdX;
+    float y2;
+    float thirdZ;
+    float curThirdW;
+    float x3;
+    float fourthY;
+    float fourthZ;
+    float fourthW;
+    float firstXHere;
+    float curY0;
+    float firstZHere;
+    float ownW0;
+    float secondX;
+    float curSecondY;
+    float secondZLocal;
+    float w1;
 
-    local_4i = -1;
-    func_0066C8B0(arg1, (int)arg0, (int)&local_24p);
-    if (local_18n > 0.0) {
-        func_0066C8B0(arg1, (int)arg0 + 12, (int)&local_14o);
-        if (local_8i > 0.0) {
-            func_0066C8B0(arg1, (int)arg0 + 24, (int)&local_44f);
-            if (local_38d > 0.0) {
-                func_0066C8B0(arg1, (int)arg0 + 36, (int)&local_34b);
-                if (local_28p > 0.0 && func_0066DC3B(1, arg2)) {
-                    local_48f = 1.0f / local_18n;
-                    local_4Ch = (S_007721FB_m4C *)arg2->f70;
-                    local_4Ch->f00 = local_24p * local_48f;
-                    local_4Ch->f04 = local_20a * local_48f;
-                    local_4Ch->f08 = local_1Ca * local_48f;
-                    local_4Ch->f0C = *(int *)&local_48f;
-                    local_4Ch->f10 = local_4i;
-                    local_4Ch->f18 = arg0->f30;
-                    local_4Ch->f1C = arg0->f34;
-                    local_50h = 1.0f / local_8i;
-                    local_54h = (S_007721FB_m54 *)((int)arg2->f70 + 32);
-                    local_54h->f00 = local_14o * local_50h;
-                    local_54h->f04 = local_10l * local_50h;
-                    local_54h->f08 = local_Ck * local_50h;
-                    local_54h->f0C = *(int *)&local_50h;
-                    local_54h->f10 = local_4i;
-                    local_54h->f18 = arg0->f38;
-                    local_54h->f1C = arg0->f3C;
-                    local_58 = 1.0f / local_38d;
-                    local_5Cm = (S_007721FB_m5C *)((int)arg2->f70 + 64);
-                    local_5Cm->f00 = local_44f * local_58;
-                    local_5Cm->f04 = local_40 * local_58;
-                    local_5Cm->f08 = local_3Ch * local_58;
-                    local_5Cm->f0C = *(int *)&local_58;
-                    local_5Cm->f10 = local_4i;
-                    local_5Cm->f18 = arg0->f40;
-                    local_5Cm->f1C = arg0->f44;
-                    local_60j = 1.0f / local_28p;
-                    local_64i = (S_007721FB_m64 *)((int)arg2->f70 + 96);
-                    local_64i->f00 = local_34b * local_60j;
-                    local_64i->f04 = local_30b * local_60j;
-                    local_64i->f08 = local_2Cf * local_60j;
-                    local_64i->f0C = *(int *)&local_60j;
-                    local_64i->f10 = local_4i;
-                    local_64i->f18 = arg0->f48;
-                    local_64i->f1C = arg0->f4C;
+    TransformPointToClip(matrix, (int)pointOne, (int)&firstXHere);
+    if (ownW0 > 0.0) {
+        TransformPointToClip(matrix, pointTwo, (int)&secondX);
+        if (w1 > 0.0) {
+            TransformPointToClip(matrix, pointThree, (int)&myThirdX);
+            if (curThirdW > 0.0) {
+                TransformPointToClip(matrix, pointFour, (int)&x3);
+                if (fourthW > 0.0 && ReserveSpritePrimitives(1, list)) {
+                    invertedOneNow = 1.0f / ownW0;
+                    cornerOnePtr = list->currentVertices;
+                    cornerOnePtr->x = firstXHere * invertedOneNow;
+                    cornerOnePtr->y = curY0 * invertedOneNow;
+                    *(float *)&cornerOnePtr->z = firstZHere * invertedOneNow;
+                    cornerOnePtr->rhw = *(int *)&invertedOneNow;
+                    cornerOnePtr->colour = colourOne;
+                    invertedTwo = 1.0f / w1;
+                    vertexB = list->currentVertices + 1;
+                    vertexB->x = secondX * invertedTwo;
+                    vertexB->y = curSecondY * invertedTwo;
+                    *(float *)&vertexB->z = secondZLocal * invertedTwo;
+                    vertexB->rhw = *(int *)&invertedTwo;
+                    vertexB->colour = colourTwo;
+                    myInvertedThree = 1.0f / curThirdW;
+                    vertexC = list->currentVertices + 2;
+                    vertexC->x = myThirdX * myInvertedThree;
+                    vertexC->y = y2 * myInvertedThree;
+                    *(float *)&vertexC->z = thirdZ * myInvertedThree;
+                    vertexC->rhw = *(int *)&myInvertedThree;
+                    vertexC->colour = colourThree;
+                    myRhwD = 1.0f / fourthW;
+                    vertexDPtr = list->currentVertices + 3;
+                    vertexDPtr->x = x3 * myRhwD;
+                    vertexDPtr->y = fourthY * myRhwD;
+                    *(float *)&vertexDPtr->z = fourthZ * myRhwD;
+                    vertexDPtr->rhw = *(int *)&myRhwD;
+                    vertexDPtr->colour = colourFour;
                 }
             }
         }
     }
 }
 
-/* @draft 0x0077245C ff7 func_0077245C */
-float func_0077245C(S_0077245C_8 *arg0, int arg1)
+/* WHAT IT DOES: Puts a shape with four corners that is ready to draw into a list.
+ * HOW: The four points and their colours lie one after the other in the record.
+ * Entry: the matrix to the screen, the list and the shape.
+ * Exit: nothing. */
+/* @implements 0x00772045 ff7 DrawReadyCourseQuad */
+void DrawReadyCourseQuad(int matrix, DrawingList *list, CourseQuad *quad)
 {
-    float local_20h;
-    float local_1Ci;
-    float local_18d;
-    int local_14c[2];
-    float local_Ch;
-    float local_8g;
-    float local_4i;
+    DrawCourseQuad(quad->colour0, quad->colour1, quad->colour2, quad->colour3, quad, (int)quad + 12, (int)quad + 24, (int)quad + 36, matrix, list);
+}
 
-    local_20h = (float)arg0->f00;
-    local_1Ci = (float)arg0->f02;
-    local_18d = (float)arg0->f04;
-    func_0066C8B0(arg1, (int)&local_20h, (int)local_14c);
-    if (local_8g > 0.0) {
-        local_4i = 1.0f / local_8g;
-        return local_Ch * local_4i;
+/* WHAT IT DOES: Puts a shape with four corners given in PSX form into a list.
+ * HOW: Swaps red and blue in the four colours and makes them solid, turns the points into
+ *      floating point numbers and hands them on.
+ * Entry: the matrix to the screen, the list, the four points and their colours.
+ * Exit: nothing. */
+/* @implements 0x0077208F ff7 DrawShortCourseQuad */
+void DrawShortCourseQuad(int matrix, DrawingList *list, PsxShortVector *pointOne, PsxShortVector *pointTwo, PsxShortVector *pointThree, PsxShortVector *pointFour, int colourOne, int colourTwo, int colourThree, int colourFour)
+{
+    float firstXValue;
+    float firstY;
+    float z0;
+    float myThirdX;
+    float y2;
+    float thirdZ;
+    int colourC[1];
+    float secondXUsed;
+    float y1Held;
+    float secondZ;
+    int thisFourthColour[1];
+    int firstColour[1];
+    int secondColour[1];
+    u8 swapByte;
+    float fourthX;
+    float curFourthY;
+    float z3;
+
+    firstColour[0] = colourOne | ~0xffffff;
+    swapByte = firstColour[0];
+    *(u8 *)firstColour = *(u8 *)((char *)firstColour + 2);
+    *(u8 *)((char *)firstColour + 2) = swapByte;
+    secondColour[0] = colourTwo | ~0xffffff;
+    swapByte = secondColour[0];
+    *(u8 *)secondColour = *(u8 *)((char *)secondColour + 2);
+    *(u8 *)((char *)secondColour + 2) = swapByte;
+    colourC[0] = colourThree | ~0xffffff;
+    swapByte = colourC[0];
+    *(u8 *)colourC = *(u8 *)((char *)colourC + 2);
+    *(u8 *)((char *)colourC + 2) = swapByte;
+    thisFourthColour[0] = colourFour | ~0xffffff;
+    swapByte = thisFourthColour[0];
+    *(u8 *)thisFourthColour = *(u8 *)((char *)thisFourthColour + 2);
+    *(u8 *)((char *)thisFourthColour + 2) = swapByte;
+    firstXValue = (float)pointOne->x;
+    firstY = (float)pointOne->y;
+    z0 = (float)pointOne->z;
+    secondXUsed = (float)pointTwo->x;
+    y1Held = (float)pointTwo->y;
+    secondZ = (float)pointTwo->z;
+    myThirdX = (float)pointThree->x;
+    y2 = (float)pointThree->y;
+    thirdZ = (float)pointThree->z;
+    fourthX = (float)pointFour->x;
+    curFourthY = (float)pointFour->y;
+    z3 = (float)pointFour->z;
+    DrawCourseQuad(firstColour[0], secondColour[0], colourC[0], thisFourthColour[0], (CourseQuad *)&firstXValue, (int)&secondXUsed, (int)&myThirdX, (int)&fourthX, matrix, list);
+}
+
+/* WHAT IT DOES: Puts a textured shape with four corners into a list.
+ * HOW: Brings the four points to the screen. The shape is left out when one of them lies behind
+ *      the camera. All corners are white and get their place in the picture.
+ * Entry: the shape, the matrix to the screen and the list.
+ * Exit: nothing. */
+/* @implements 0x007721FB ff7 DrawTexturedCourseQuad */
+void DrawTexturedCourseQuad(TexturedCourseQuad *quad, int matrix, DrawingList *list)
+{
+    ScreenVertex *vertexDPtr;
+    float myRhwD;
+    ScreenVertex *vertexC;
+    float myInvertedThree;
+    ScreenVertex *vertexB;
+    float invertedTwo;
+    ScreenVertex *cornerOnePtr;
+    float invertedOneNow;
+    float myThirdX;
+    float y2;
+    float thirdZ;
+    float curThirdW;
+    float x3;
+    float fourthY;
+    float fourthZ;
+    float fourthW;
+    float firstXHere;
+    float curY0;
+    float firstZHere;
+    float ownW0;
+    float secondX;
+    float curSecondY;
+    float secondZLocal;
+    float w1;
+    int white;
+
+    white = -1;
+    TransformPointToClip(matrix, (int)quad, (int)&firstXHere);
+    if (ownW0 > 0.0) {
+        TransformPointToClip(matrix, (int)quad + 12, (int)&secondX);
+        if (w1 > 0.0) {
+            TransformPointToClip(matrix, (int)quad + 24, (int)&myThirdX);
+            if (curThirdW > 0.0) {
+                TransformPointToClip(matrix, (int)quad + 36, (int)&x3);
+                if (fourthW > 0.0 && ReserveSpritePrimitives(1, list)) {
+                    invertedOneNow = 1.0f / ownW0;
+                    cornerOnePtr = list->currentVertices;
+                    cornerOnePtr->x = firstXHere * invertedOneNow;
+                    cornerOnePtr->y = curY0 * invertedOneNow;
+                    *(float *)&cornerOnePtr->z = firstZHere * invertedOneNow;
+                    cornerOnePtr->rhw = *(int *)&invertedOneNow;
+                    cornerOnePtr->colour = white;
+                    cornerOnePtr->u = quad->u0;
+                    cornerOnePtr->v = quad->v0;
+                    invertedTwo = 1.0f / w1;
+                    vertexB = list->currentVertices + 1;
+                    vertexB->x = secondX * invertedTwo;
+                    vertexB->y = curSecondY * invertedTwo;
+                    *(float *)&vertexB->z = secondZLocal * invertedTwo;
+                    vertexB->rhw = *(int *)&invertedTwo;
+                    vertexB->colour = white;
+                    vertexB->u = quad->u1;
+                    vertexB->v = quad->v1;
+                    myInvertedThree = 1.0f / curThirdW;
+                    vertexC = list->currentVertices + 2;
+                    vertexC->x = myThirdX * myInvertedThree;
+                    vertexC->y = y2 * myInvertedThree;
+                    *(float *)&vertexC->z = thirdZ * myInvertedThree;
+                    vertexC->rhw = *(int *)&myInvertedThree;
+                    vertexC->colour = white;
+                    vertexC->u = quad->u2;
+                    vertexC->v = quad->v2;
+                    myRhwD = 1.0f / fourthW;
+                    vertexDPtr = list->currentVertices + 3;
+                    vertexDPtr->x = x3 * myRhwD;
+                    vertexDPtr->y = fourthY * myRhwD;
+                    *(float *)&vertexDPtr->z = fourthZ * myRhwD;
+                    vertexDPtr->rhw = *(int *)&myRhwD;
+                    vertexDPtr->colour = white;
+                    vertexDPtr->u = quad->u3;
+                    vertexDPtr->v = quad->v3;
+                }
+            }
+        }
+    }
+}
+
+/* WHAT IT DOES: Works out the depth of a point of the course on the screen.
+ * HOW: Brings the point through the matrix and divides by its distance; a point behind the
+ *      camera gets 0.999.
+ * Entry: the point and the matrix to the screen.
+ * Exit: the depth, 0 in front to 1. */
+/* @implements 0x0077245C ff7 GetCoursePointDepth */
+float GetCoursePointDepth(EffectScratchVector *point, int matrix)
+{
+    float ownPointX;
+    float pointY;
+    float pointZUsed;
+    int clipPoint[2];
+    float clipZ;
+    float clipW;
+    float inverted;
+
+    ownPointX = (float)point->x;
+    pointY = (float)point->y;
+    pointZUsed = (float)point->z;
+    TransformPointToClip(matrix, (int)&ownPointX, (int)clipPoint);
+    if (clipW > 0.0) {
+        inverted = 1.0f / clipW;
+        return clipZ * inverted;
     }
     return 0.999f;
 }
 
-/* @draft 0x007724D3 ff7 func_007724D3 */
-void func_007724D3(int arg0, S_00428FFC_mC *arg1, S_007724D3_10 *arg2, S_007724D3_14 *arg3, S_007724D3_18 *arg4, S_007724D3_1C *arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11, int arg12, int arg13)
+/* WHAT IT DOES: Puts a textured shape with four corners given in PSX form into a list.
+ * HOW: Turns the points into floating point numbers, lays the places in the picture behind them
+ *      and hands the record on.
+ * Entry: the matrix to the screen, the list, the four points, and the place in the picture for
+ *        each of them.
+ * Exit: nothing. */
+/* @implements 0x007724D3 ff7 DrawShortTexturedQuad */
+void DrawShortTexturedQuad(int matrix, DrawingList *list, PsxShortVector *pointOne, PsxShortVector *pointTwo, PsxShortVector *pointThree, PsxShortVector *pointFour, int uOne, int vOne, int uTwo, int vTwo, int uThree, int vThree, int uFour, int vFour)
 {
-    float local_50i;
-    float local_4Cm;
-    float local_48g;
-    float local_44h;
-    float local_40i;
-    float local_3Ci;
-    float local_38f;
-    float local_34;
-    float local_30e;
-    float local_2Ch;
-    float local_28b;
-    float local_24c;
-    int local_20p;
-    int local_1Cd;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    float firstX;
+    float theFirstY;
+    float firstZ;
+    float oneSecondX;
+    float y1;
+    float secondZ;
+    float thirdXKept;
+    float thirdY;
+    float ownThirdZ;
+    float x3;
+    float fourthY;
+    float fourthZ;
+    int thisFirstU;
+    int v0_kept;
+    int thisU1;
+    int secondV;
+    int thirdU;
+    int ownThirdV;
+    int fourthU;
+    int fourthV;
 
-    local_50i = (float)arg2->f00;
-    local_4Cm = (float)arg2->f02;
-    local_48g = (float)arg2->f04;
-    local_44h = (float)arg3->f00;
-    local_40i = (float)arg3->f02;
-    local_3Ci = (float)arg3->f04;
-    local_38f = (float)arg4->f00;
-    local_34 = (float)arg4->f02;
-    local_30e = (float)arg4->f04;
-    local_2Ch = (float)arg5->f00;
-    local_28b = (float)arg5->f02;
-    local_24c = (float)arg5->f04;
-    local_20p = arg6;
-    local_1Cd = arg7;
-    local_18a = arg8;
-    local_14n = arg9;
-    local_10o = arg10;
-    local_Ck = arg11;
-    local_8i = arg12;
-    local_4i = arg13;
-    func_007721FB((S_007721FB_8 *)(int)&local_50i, arg0, arg1);
+    firstX = (float)pointOne->x;
+    theFirstY = (float)pointOne->y;
+    firstZ = (float)pointOne->z;
+    oneSecondX = (float)pointTwo->x;
+    y1 = (float)pointTwo->y;
+    secondZ = (float)pointTwo->z;
+    thirdXKept = (float)pointThree->x;
+    thirdY = (float)pointThree->y;
+    ownThirdZ = (float)pointThree->z;
+    x3 = (float)pointFour->x;
+    fourthY = (float)pointFour->y;
+    fourthZ = (float)pointFour->z;
+    thisFirstU = uOne;
+    v0_kept = vOne;
+    thisU1 = uTwo;
+    secondV = vTwo;
+    thirdU = uThree;
+    ownThirdV = vThree;
+    fourthU = uFour;
+    fourthV = vFour;
+    DrawTexturedCourseQuad((TexturedCourseQuad *)&firstX, matrix, list);
 }
 
-/* @draft 0x007725E0 ff7 func_007725E0 */
-void func_007725E0(S_0040AA70_m8 *arg0, S_00673C7E_8 *arg1)
+/* WHAT IT DOES: Prepares a race from the beginning.
+ * HOW: Reads the saved variables, loads everything, draws up the racers, puts the camera's
+ *      racer on the starting line and stops the sound.
+ * Entry: the graphics record and options for loading.
+ * Exit: nothing. */
+/* @implements 0x007725E0 ff7 StartRace */
+void StartRace(GraphicsState *graphics, GraphicsLoadOptions *options)
 {
-    func_00761A2E();
-    func_00761CAD(arg0, arg1);
-    func_00768507();
-    func_0076B97E(0, 0, 0);
-    func_00761C16();
+    ReadRaceSettings();
+    LoadRace(graphics, options);
+    SetUpRacers();
+    PlaceCameraRacer(0, 0, 0);
+    StopRaceSounds();
 }
 
-/* @draft 0x00772612 ff7 func_00772612 */
-void func_00772612(void)
+/* WHAT IT DOES: Runs the present part of the race: betting, the race itself, the result.
+ * HOW: Goes from part to part until one of them has made a frame. Part 0 goes to the betting
+ *      screen, or straight on when the race has no betting. Part 2 starts the music and doubles
+ *      the stamina of the racers that the game rides. Part 3 is the race: it draws course and
+ *      racers (on the short course the backdrop always shows from segment 54 to 154), lets them
+ *      run after 60 frames, and takes the buttons. Select gives the player's chocobo over to
+ *      the game and back. The two right shoulder buttons pressed in turn, more than ten times,
+ *      bring back a 150th of the stamina. Once two racers are in, start ends the race; it also
+ *      ends when all stand still for long. Part 4 gives places to those still running, by the
+ *      segment they reached. Part 5 is the result screen. Part 6 stores the place of the first
+ *      racer and leaves.
+ * Entry: nothing.
+ * Exit: nothing; the part of the race may change. */
+/* @implements 0x00772612 ff7 RunRaceStage */
+void RunRaceStage(void)
 {
-    int local_70i;
-    int local_6C;
-    int local_68g;
-    int local_64h;
-    int local_60e[6];
-    int local_48f[6];
-    S_00765360_m208 *local_30d;
-    int unused_2Cb;
-    S_00765360_m208 *local_28e;
-    int local_24b;
-    int local_20c;
-    int local_1Cc;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    S_00772612_mC *local_Ck;
-    int local_8i;
-    s16 local_4i;
+    int inner;
+    int runningCount;
+    int place;
+    int ownSwap;
+    int reached[6];
+    int ownUnplaced[6];
+    RaceModel *rider;
+    int theUnused;
+    RaceModel *theChocobo;
+    int racer;
+    int animationFrameHeld;
+    int theSetToZero;
+    int setToWidthNow;
+    int setToHeight;
+    int setToNone;
+    ChocoboRacer *current;
+    int frameDoneCur;
+    s16 animation;
 
-    local_1Cc = 0;
-    local_18a = 400;
-    local_14n = 488;
-    local_10o = 0;
-    local_8i = 0;
-    while (!local_8i) {
-        switch (D_00E2CD28) {
+    theSetToZero = 0;
+    setToWidthNow = 400;
+    setToHeight = 488;
+    setToNone = 0;
+    frameDoneCur = 0;
+    while (!frameDoneCur) {
+        switch (raceStage) {
         case 0:
-            if (!D_00DB20CC) {
-                func_0076C525();
-                D_00E2CD28 = 1;
+            if (!raceSkipsBetting) {
+                StartBettingScreen();
+                raceStage = 1;
             } else {
-                D_00E2CD28 = 2;
+                raceStage = 2;
             }
-            local_8i = 0;
-            D_00E654E4 = 0;
+            frameDoneCur = 0;
+            raceMusicFades = 0;
             break;
         case 1:
-            local_8i = 1;
-            func_0076C602();
+            frameDoneCur = 1;
+            RunBettingScreen();
             break;
         case 2:
-            local_8i = 0;
-            func_00773059();
-            D_00E62C0C = 0;
-            D_00E626D4 = 255;
-            D_00E62BBC = -16;
-            for (local_24b = 0; local_24b < 6; local_24b++) {
-                if (D_00E62710 && !D_00E62740[local_24b].f92) {
+            frameDoneCur = 0;
+            ResetRacerModelAngles();
+            watchedRacer = 0;
+            raceFadeLevel = 255;
+            raceFadeStep = -16;
+            for (racer = 0; racer < 6; racer++) {
+                if (playerInRace && !chocoboRacers[racer].chocoboModel) {
                     continue;
                 }
-                D_00E62740[local_24b].f68 *= 2;
-                D_00E62740[local_24b].f6C *= 2;
+                chocoboRacers[racer].stamina *= 2;
+                chocoboRacers[racer].maxStamina *= 2;
             }
-            D_00E62C4C->f00 = 16;
-            D_00E62C4C->f04 = 8;
-            func_00736F40(D_00E62C4C->f00, D_00E62C4C->f04, 0, 0, 0, 0, 0, 0, 0);
-            D_00E654D4 = 0;
-            D_00E654D0 = D_00E654D4;
-            D_00E62600 = 0;
-            D_00E2CD28 = 3;
-            D_00E654E4 = 0;
+            raceSound->command = 16;
+            raceSound->value1 = 8;
+            RunSoundCommand(raceSound->command, raceSound->value1, 0, 0, 0, 0, 0, 0, 0);
+            raceClearedStartToo = 0;
+            raceClearedStart = raceClearedStartToo;
+            raceFrameCount = 0;
+            raceStage = 3;
+            raceMusicFades = 0;
             break;
         case 3:
-            local_8i = 1;
-            if (D_00E626C8 > 0xbb8) {
-                D_00E62BBC = 16;
-                if (!D_00E654E4) {
-                    D_00E62C4C->f00 = 193;
-                    D_00E62C4C->f04 = 60;
-                    D_00E62C4C->f08 = 0;
-                    func_00736F40(D_00E62C4C->f00, D_00E62C4C->f04, D_00E62C4C->f08, 0, 0, 0, 0, 0, 0);
-                    D_00E654E4 = 1;
+            frameDoneCur = 1;
+            if (raceStillCount > 0xbb8) {
+                raceFadeStep = 16;
+                if (!raceMusicFades) {
+                    raceSound->command = 193;
+                    raceSound->value1 = 60;
+                    raceSound->value2 = 0;
+                    RunSoundCommand(raceSound->command, raceSound->value1, raceSound->value2, 0, 0, 0, 0, 0, 0);
+                    raceMusicFades = 1;
                 }
             }
-            D_00E626EC = 0;
-            func_00767A60();
-            D_00E654D8 = (P_00E654D8 *)((int)D_00E62BE4 + D_00E62740[D_00E62C0C].f00 * 24);
-            if (D_00E2CD34 == 1 && (D_00E62740[D_00E62C0C].f00 > 53 && D_00E62740[D_00E62C0C].f00 < 155)) {
-                D_00E654D8->f17 = 1;
+            raceClearedDraw = 0;
+            UpdateRaceCamera();
+            watchedSegment = (CourseSegmentBackdrop *)((int)courseSegments + chocoboRacers[watchedRacer].segment * 24);
+            if (raceOnShortCourse == 1 && (chocoboRacers[watchedRacer].segment > 53 && chocoboRacers[watchedRacer].segment < 155)) {
+                watchedSegment->flags = 1;
             }
-            if (D_00E654D8->f17 & 1) {
-                func_007663B6();
+            if (watchedSegment->flags & 1) {
+                DrawBackdrop();
             }
-            if (D_00E654D8->f17 & 2) {
-                D_00E2CEF4 = D_00E654D8->f14;
-                D_00E2CEF5 = D_00E654D8->f15;
-                D_00E2CEF6 = D_00E654D8->f16;
-                func_00770980((S_00770980_8 *)&D_00E2CEF0);
+            if (watchedSegment->flags & 2) {
+                raceBackgroundRed = watchedSegment->red;
+                raceBackgroundGreen = watchedSegment->green;
+                raceBackgroundBlue = watchedSegment->blue;
+                DrawPlainRacePicture((RaceRectPicture *)&raceBackgroundPicture);
             }
-            func_00769818();
-            func_00766441();
-            func_00772EAF();
-            for (local_24b = 0; local_24b < 6; local_24b++) {
-                if (D_00E62608[local_24b]) {
-                    local_Ck = (S_00772612_mC *)(local_24b * 164 + (int)&D_00E62740[0].f00);
-                    *(int *)&local_4i = local_Ck->f80;
-                    local_20c = local_Ck->f72 >> 8;
-                    local_28e = (S_00765360_m208 *)((int)D_00E62FD0 + local_Ck->f92 * 60);
-                    local_30d = (S_00765360_m208 *)((int)D_00E62FD0 + local_Ck->f90 * 60);
-                    local_28e->f32 = local_28e->f30;
-                    local_28e->f30 = local_4i;
-                    local_28e->f18 = local_20c;
-                    local_30d->f32 = local_30d->f32;
-                    local_30d->f30 = local_4i;
-                    local_30d->f18 = local_20c;
-                    func_00771992(local_28e);
-                    func_00771992(local_30d);
+            MoveRacers();
+            DrawCourseInView();
+            DrawCourseModelsInView();
+            for (racer = 0; racer < 6; racer++) {
+                if (racersInView[racer]) {
+                    current = &chocoboRacers[racer];
+                    *(int *)&animation = current->animation;
+                    animationFrameHeld = current->animationTime >> 8;
+                    theChocobo = (RaceModel *)((int)raceModels + current->chocoboModel * 60);
+                    rider = (RaceModel *)((int)raceModels + current->riderModel * 60);
+                    theChocobo->lastAnimation = theChocobo->animation;
+                    theChocobo->animation = animation;
+                    theChocobo->frame = animationFrameHeld;
+                    rider->lastAnimation = rider->lastAnimation;
+                    rider->animation = animation;
+                    rider->frame = animationFrameHeld;
+                    PrepareRaceModel(theChocobo);
+                    PrepareRaceModel(rider);
                 }
             }
-            D_00E62BC0++;
-            if (D_00E62BC0 == 60) {
-                D_00E626E0 = -1;
-                for (local_24b = 0; local_24b < 6; local_24b++) {
-                    if (D_00E62740[local_24b].fA0) {
-                        D_00E62740[local_24b].f48 = 60;
+            raceRunFrames++;
+            if (raceRunFrames == 60) {
+                raceStarted = -1;
+                for (racer = 0; racer < 6; racer++) {
+                    if (chocoboRacers[racer].quickStart) {
+                        chocoboRacers[racer].sprintTime = 60;
                     } else {
-                        D_00E62740[local_24b].f48 = 10;
+                        chocoboRacers[racer].sprintTime = 10;
                     }
                 }
             }
-            D_00E626E8 = D_00E62C08;
-            if (D_00E62C08 & 0x800 && D_00E62620) {
-                D_00E62BBC = 16;
-                D_00E62C4C->f00 = 193;
-                D_00E62C4C->f04 = 60;
-                D_00E62C4C->f08 = 0;
-                func_00736F40(D_00E62C4C->f00, D_00E62C4C->f04, D_00E62C4C->f08, 0, 0, 0, 0, 0, 0);
+            lastRaceButtons = raceButtons;
+            if (raceButtons & 0x800 && raceDecided) {
+                raceFadeStep = 16;
+                raceSound->command = 193;
+                raceSound->value1 = 60;
+                raceSound->value2 = 0;
+                RunSoundCommand(raceSound->command, raceSound->value1, raceSound->value2, 0, 0, 0, 0, 0, 0);
             }
-            func_007642F9();
-            if (D_00E626E8 != D_00E62C08 && (D_00E62710 && D_00E62C08 & 0x100)) {
-                D_00E62740[0].f60 = !D_00E62740[0].f60;
+            JoinRaceButtons();
+            if (lastRaceButtons != raceButtons && (playerInRace && raceButtons & 0x100)) {
+                chocoboRacers[0].ridesItself = !chocoboRacers[0].ridesItself;
             }
-            if (D_00E654DC) {
-                if (D_00E62C08 & 8) {
-                    D_00E654DC = !D_00E654DC;
-                    D_00E654E0++;
+            if (staminaTrickSide) {
+                if (raceButtons & 8) {
+                    staminaTrickSide = !staminaTrickSide;
+                    staminaTrickCount++;
                 }
-            } else if (D_00E62C08 & 2) {
-                D_00E654DC = !D_00E654DC;
-                D_00E654E0++;
+            } else if (raceButtons & 2) {
+                staminaTrickSide = !staminaTrickSide;
+                staminaTrickCount++;
             }
-            if (D_00E62710 && D_00E654E0 > 10) {
-                D_00E62740[0].f68 += D_00E62740[0].f6C / 150;
-                if (D_00E62740[0].f68 > D_00E62740[0].f6C) {
-                    D_00E62740[0].f68 = D_00E62740[0].f6C;
+            if (playerInRace && staminaTrickCount > 10) {
+                chocoboRacers[0].stamina += chocoboRacers[0].maxStamina / 150;
+                if (chocoboRacers[0].stamina > chocoboRacers[0].maxStamina) {
+                    chocoboRacers[0].stamina = chocoboRacers[0].maxStamina;
                 }
-                D_00E654E0 = 0;
+                staminaTrickCount = 0;
             }
-            if (D_00E626D4 > 255 && D_00E62BBC > 0) {
-                D_00E62BBC = 0;
-                D_00E2CD28 = 4;
+            if (raceFadeLevel > 255 && raceFadeStep > 0) {
+                raceFadeStep = 0;
+                raceStage = 4;
             }
-            if (D_00E2CD28 == 3) {
-                D_00E62740[0].f94--;
-                D_00E62600++;
-                func_00764460();
-                func_0076F61A();
+            if (raceStage == 3) {
+                chocoboRacers[0].bumpWait--;
+                raceFrameCount++;
+                DrawRaceStandings();
+                FadeRaceScreen();
             }
-            func_0077147A();
+            DrawRaceScene();
             break;
         case 4:
-            local_68g = 0;
-            local_6C = 0;
-            local_8i = 0;
-            for (local_24b = 0; local_24b < 6; local_24b++) {
-                if (D_00E62740[local_24b].f70 > local_68g) {
-                    local_68g = D_00E62740[local_24b].f70;
+            place = 0;
+            runningCount = 0;
+            frameDoneCur = 0;
+            for (racer = 0; racer < 6; racer++) {
+                if (chocoboRacers[racer].place > place) {
+                    place = chocoboRacers[racer].place;
                 }
             }
-            local_68g++;
-            for (local_24b = 0; local_24b < 6; local_24b++) {
-                if (!D_00E62740[local_24b].f70) {
-                    local_48f[local_6C] = local_24b;
-                    local_60e[local_6C] = D_00E62740[local_24b].f00;
-                    local_6C++;
+            place++;
+            for (racer = 0; racer < 6; racer++) {
+                if (!chocoboRacers[racer].place) {
+                    ownUnplaced[runningCount] = racer;
+                    reached[runningCount] = chocoboRacers[racer].segment;
+                    runningCount++;
                 }
             }
-            for (local_24b = 0; local_24b < local_6C; local_24b++) {
-                for (local_70i = 0; local_70i < local_6C - 1; local_70i++) {
-                    if (local_60e[local_70i] < local_60e[local_24b]) {
-                        local_64h = local_60e[local_70i];
-                        local_60e[local_70i] = local_60e[local_24b];
-                        local_60e[local_24b] = local_64h;
-                        local_64h = local_48f[local_70i];
-                        local_48f[local_70i] = local_48f[local_24b];
-                        local_48f[local_24b] = local_64h;
+            for (racer = 0; racer < runningCount; racer++) {
+                for (inner = 0; inner < runningCount - 1; inner++) {
+                    if (reached[inner] < reached[racer]) {
+                        ownSwap = reached[inner];
+                        reached[inner] = reached[racer];
+                        reached[racer] = ownSwap;
+                        ownSwap = ownUnplaced[inner];
+                        ownUnplaced[inner] = ownUnplaced[racer];
+                        ownUnplaced[racer] = ownSwap;
                     }
                 }
             }
-            for (local_24b = 0; local_24b < local_6C; local_24b++) {
-                D_00E62740[local_48f[local_24b]].f70 = local_68g;
-                local_68g++;
+            for (racer = 0; racer < runningCount; racer++) {
+                chocoboRacers[ownUnplaced[racer]].place = place;
+                place++;
             }
-            D_00E62C4C->f00 = 228;
-            D_00E62C4C->f04 = 64;
-            func_00736F40(D_00E62C4C->f00, D_00E62C4C->f04, 0, 0, 0, 0, 0, 0, 0);
-            if (!D_00DB20CC) {
-                func_0076EBEC();
-                D_00E2CD28 = 5;
+            raceSound->command = 228;
+            raceSound->value1 = 64;
+            RunSoundCommand(raceSound->command, raceSound->value1, 0, 0, 0, 0, 0, 0, 0);
+            if (!raceSkipsBetting) {
+                StartResultScreen();
+                raceStage = 5;
             } else {
-                D_00E2CD28 = 6;
+                raceStage = 6;
             }
             break;
         case 5:
-            func_0076EE0D();
-            local_8i = 1;
+            RunResultScreen();
+            frameDoneCur = 1;
             break;
         case 6:
-            D_00DB20DD = D_00E62740[0].f70 - 1;
-            D_00E2D0B8 = 1;
-            local_8i = 1;
+            racePlaceResult = chocoboRacers[0].place - 1;
+            raceLeaves = 1;
+            frameDoneCur = 1;
         }
     }
 }
 
-/* @draft 0x00772EAF ff7 func_00772EAF */
-void func_00772EAF(void)
+/* WHAT IT DOES: Draws the models that stand in the part of the course that is seen.
+ * HOW: Takes the first and the last segment that are drawn. When the view goes over the end of
+ *      the course, it draws two pieces.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00772EAF ff7 DrawCourseModelsInView */
+void DrawCourseModelsInView(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int firstSegment;
+    int lastSegment;
+    int segmentCount;
 
-    local_4i = D_00E62714->f00;
-    local_Cb = (D_00E6270C + local_4i) % local_4i;
-    local_8 = (D_00E625D0 + local_4i) % local_4i;
-    if (local_Cb > local_8) {
-        func_00772F19(0, local_8);
-        func_00772F19(local_Cb, local_4i);
+    segmentCount = raceCourse->segmentCount;
+    firstSegment = (courseViewStart + segmentCount) % segmentCount;
+    lastSegment = (courseViewEnd + segmentCount) % segmentCount;
+    if (firstSegment > lastSegment) {
+        DrawCourseModels(0, lastSegment);
+        DrawCourseModels(firstSegment, segmentCount);
     } else {
-        func_00772F19(local_Cb, local_8);
+        DrawCourseModels(firstSegment, lastSegment);
     }
 }
 
-/* @draft 0x00772F19 ff7 func_00772F19 */
-void func_00772F19(int arg0, int arg1)
+/* WHAT IT DOES: Draws the models that stand in a range of segments and moves their animation
+ *      on.
+ * HOW: Each segment may name one model. Its place, turn and frame go to the model of the race.
+ *      The frame goes on by the step of the course model; at the end it starts over when flag 2
+ *      is set, else it stays. A frame below 0 is held at 0, for doors that close again.
+ * Entry: the first segment and the one behind the last.
+ * Exit: nothing. */
+/* @implements 0x00772F19 ff7 DrawCourseModels */
+void DrawCourseModels(int firstSegment, int endSegment)
 {
-    int local_1Ck;
-    S_00772F19_m18 *local_18g;
-    S_00772F19_m14 *local_14e;
-    int unused_10l[2];
-    int local_8g;
-    int local_4i;
+    int modelNumber;
+    RaceModel *drawn;
+    CourseModel *courseModel;
+    int unused[2];
+    int segment;
+    int model;
 
-    for (local_8g = arg0; local_8g < arg1; local_8g++) {
-        local_1Ck = D_00E62BE4[local_8g].f11;
-        if (local_1Ck) {
-            local_14e = (S_00772F19_m14 *)((int)D_00E62714->f40 + (local_1Ck - 1) * 16);
-            local_4i = local_14e->f0F;
-            local_18g = (S_00772F19_m18 *)((int)D_00E62FD0 + local_4i * 60);
-            local_18g->f00 = local_14e->f00;
-            local_18g->f02 = local_14e->f02;
-            local_18g->f04 = local_14e->f04;
-            local_18g->f09 = local_14e->f0C;
-            local_18g->f0A = local_14e->f0D;
-            local_18g->f0B = local_14e->f0E;
-            local_18g->f18 = local_14e->f0A;
-            func_00771992((S_00765360_m208 *)local_18g);
-            local_14e->f0A += local_14e->f08;
-            if (local_14e->f0A >= local_18g->f14) {
-                if (local_14e->f06 & 2) {
-                    local_14e->f0A = 0;
+    for (segment = firstSegment; segment < endSegment; segment++) {
+        modelNumber = courseSegments[segment].modelNumber;
+        if (modelNumber) {
+            courseModel = (CourseModel *)(raceCourse->models + (modelNumber - 1) * 16);
+            model = courseModel->model;
+            drawn = (RaceModel *)((int)raceModels + model * 60);
+            drawn->x = courseModel->x;
+            drawn->y = courseModel->y;
+            drawn->z = courseModel->z;
+            drawn->angleX = courseModel->angleX;
+            drawn->angleY = courseModel->angleY;
+            drawn->angleZ = courseModel->angleZ;
+            drawn->frame = courseModel->frame;
+            PrepareRaceModel(drawn);
+            courseModel->frame += courseModel->frameStep;
+            if (courseModel->frame >= drawn->frameCount) {
+                if (courseModel->flags & 2) {
+                    courseModel->frame = 0;
                 } else {
-                    local_14e->f0A = local_18g->f14;
+                    courseModel->frame = drawn->frameCount;
                 }
             }
-            if (local_14e->f0A < 0) {
-                local_14e->f0A = 0;
+            if (courseModel->frame < 0) {
+                courseModel->frame = 0;
             }
         }
     }
 }
 
-/* @draft 0x00773059 ff7 func_00773059 */
-void func_00773059(void)
+/* WHAT IT DOES: Gives the models of the six racers their angles for the race.
+ * HOW: Sets chocobo and rider to 192, 0 and 128.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00773059 ff7 ResetRacerModelAngles */
+void ResetRacerModelAngles(void)
 {
-    S_00773059_m10 *local_10i;
-    S_00773059_mC *local_Cd;
-    int local_8e;
-    S_00773059_m4 *local_4i;
+    RiderModelAngles *riderAngles;
+    ChocoboModelAngles *chocoboAngles;
+    int racer;
+    ChocoboRacer *current;
 
-    for (local_8e = 0; local_8e < 6; local_8e++) {
-        local_4i = (S_00773059_m4 *)(local_8e * 164 + (int)&D_00E62740[0].f00);
-        local_Cd = (S_00773059_mC *)((int)D_00E62FD0 + local_4i->f92 * 60);
-        local_10i = (S_00773059_m10 *)((int)D_00E62FD0 + local_4i->f90 * 60);
-        local_Cd->f09 = 192;
-        local_10i->f09 = 192;
-        local_Cd->f0A = 0;
-        local_10i->f0A = 0;
-        local_Cd->f0B = 128;
-        local_10i->f0B = 128;
+    for (racer = 0; racer < 6; racer++) {
+        current = &chocoboRacers[racer];
+        chocoboAngles = (ChocoboModelAngles *)((int)raceModels + current->chocoboModel * 60);
+        riderAngles = (RiderModelAngles *)((int)raceModels + current->riderModel * 60);
+        chocoboAngles->angleX = 192;
+        riderAngles->angleX = 192;
+        chocoboAngles->angleY = 0;
+        riderAngles->angleY = 0;
+        chocoboAngles->angleZ = 128;
+        riderAngles->angleZ = 128;
     }
 }

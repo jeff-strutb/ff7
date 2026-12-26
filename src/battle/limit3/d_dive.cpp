@@ -1,275 +1,320 @@
 #include "game.h"
 
-/* @draft 0x004AF150 ff7 func_004AF150 */
-void func_004AF150(void)
+/* WHAT IT DOES: Loads the pictures and the model of Dragon Dive, one of Cid's limit breaks.
+ * HOW: Does nothing before the battle has its resources or when the set is there already. It
+ *      asks for 2 entries from the folder `limit3/d_dive` of the battle data, with keep kind 0.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the effect is set. */
+/* @implements 0x004AF150 ff7 LoadDragonDiveDrawings */
+void LoadDragonDiveDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int loader;
+    int optionWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00AE0EDC) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_007FCDE8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT3/D_DIVE", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE0EDC, local_18e);
+    if (battleResources && !dragonDiveDrawings) {
+        fileCount = 2;
+        theFileList = dragonDiveFiles;
+        loader = battleResources->drawingPool;
+        options = (TextureSetOptions *)optionWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("LIMIT3/D_DIVE", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&dragonDiveDrawings, (void *)loader);
     }
 }
 
-/* @draft 0x004AF1E0 ff7 func_004AF1E0 */
-int func_004AF1E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts Dragon Dive; it stands in the table of limit break effects.
+ * HOW: Loads the drawings, sets the counts to 0, brings the model of the blast to its first
+ *      shape and starts the effect.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x004AF1E0 ff7 StartDragonDiveAction */
+int StartDragonDiveAction(int targets, int attacker)
 {
-    P_00824EA0 *local_4i;
+    DrawingList *blastModel;
 
-    func_004AF150();
-    D_00AE0ED4 = 0;
-    D_00AE0ED8 = 0;
-    D_00AE0ED0 = 0;
-    local_4i = func_00688905(0, D_00AE0EDC);
-    if (local_4i) {
-        D_00AE0EC8 = 0;
-        func_006735AA((int)func_004AF251, local_4i->f04);
+    LoadDragonDiveDrawings();
+    dragonDiveCount = 0;
+    dragonDiveScreenRed = 0;
+    dragonDiveScreenBlue = 0;
+    blastModel = GetDrawingOfSet(0, dragonDiveDrawings);
+    if (blastModel) {
+        dragonDiveShapeStep = 0;
+        ForEachVertexWithNormal((int)ShapeDragonDiveBlast, (DrawnPolygonSet *)blastModel->contents);
     }
-    func_004AF30A(arg0, arg1);
+    StartDragonDive(targets, attacker);
     return 0;
 }
 
-/* @draft 0x004AF251 ff7 func_004AF251 */
-void func_004AF251(int arg0, int arg1, S_004AF251_10 *arg2)
+/* WHAT IT DOES: Works out one point of the blast's model between its flat and its risen shape.
+ * HOW: Goes a number of fifths from the one list of points to the other.
+ * Entry: the number of the point; its normal, which is not used; where the point goes.
+ * Exit: nothing; the point is set. */
+/* @implements 0x004AF251 ff7 ShapeDragonDiveBlast */
+void ShapeDragonDiveBlast(int index, int normal, FloatVector *point)
 {
-    float local_Cb;
-    S_004AF251_m8 *local_8;
-    S_004AF251_m4 *local_4i;
+    float share;
+    PsxShortVector *highPoint;
+    PsxShortVector *flat;
 
-    local_Cb = (float)D_00AE0EC8 / 5.0f;
-    local_4i = (S_004AF251_m4 *)((int)D_007FC648 + arg0 * 8);
-    local_8 = (S_004AF251_m8 *)((int)D_007FCA18 + arg0 * 8);
-    arg2->f00 = (float)local_4i->f00 + (float)(local_8->f00 - local_4i->f00) * local_Cb;
-    arg2->f04 = (float)local_4i->f02 + (float)(local_8->f02 - local_4i->f02) * local_Cb;
-    arg2->f08 = (float)local_4i->f04 + (float)(local_8->f04 - local_4i->f04) * local_Cb;
+    share = (float)dragonDiveShapeStep / 5.0f;
+    flat = (PsxShortVector *)((int)dragonDiveFlatPoints + index * 8);
+    highPoint = (PsxShortVector *)((int)dragonDiveRisenPoints + index * 8);
+    point->x = (float)flat->x + (float)(highPoint->x - flat->x) * share;
+    point->y = (float)flat->y + (float)(highPoint->y - flat->y) * share;
+    point->z = (float)flat->z + (float)(highPoint->z - flat->z) * share;
 }
 
-/* @draft 0x004AF30A ff7 func_004AF30A */
-void func_004AF30A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Dragon Dive.
+ * HOW: The task notes the attacker, his place and his turn.
+ * Entry: the targets, which are not used; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004AF30A ff7 StartDragonDive */
+void StartDragonDive(int targets, int attacker)
 {
-    S_004AF30A_m4 *local_4i;
+    ShownEffectTask *newTask;
 
-    local_4i = (S_004AF30A_m4 *)(func_005BEBC0((int)func_004AF394) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f1E = arg1;
-    local_4i->f14 = D_00BD2828[arg1].f160;
-    local_4i->f04 = D_00BD2828[arg1].f166;
-    local_4i->f06 = D_00BD2828[arg1].f168;
-    local_4i->f08 = D_00BD2828[arg1].f16A;
+    newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DirectDragonDiveTask)];
+    newTask->valueF = attacker;
+    newTask->valueC = battleActorStates[attacker].turnY;
+    newTask->x = battleActorStates[attacker].x;
+    newTask->y = battleActorStates[attacker].y;
+    newTask->z = battleActorStates[attacker].z;
 }
 
-/* @draft 0x004AF394 ff7 func_004AF394 */
-void func_004AF394(void)
+/* WHAT IT DOES: Directs Dragon Dive: six dives, each on a target of the list, and the way back.
+ * HOW: The jump sounds at frame 54. At the six frames of a table a dive starts on the next
+ *      target of the list. The attacker is to stand 3500 and the target's radius away from it,
+ *      on the line from where he stood. At frame 240 he is put back and the sounds are freed.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004AF394 ff7 DirectDragonDiveTask */
+void DirectDragonDiveTask(void)
 {
-    s16 local_20k;
-    s16 local_1Cl[2];
-    s16 local_18g;
-    S_004AF394_m14 *local_14e;
-    int unused_10m;
-    s16 local_Ch;
-    S_004AF394_m8 *local_8g;
-    s16 local_4i;
+    s16 target;
+    s16 place[2];
+    s16 targetPlaceZ;
+    ShownEffectTask *part;
+    int spare;
+    s16 away;
+    ShownEffectTask *current;
+    s16 angle;
 
-    local_8g = (S_004AF394_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_8g->f02) {
-            func_0073BEB3(48, 0);
-            func_0073BEB3(346, 0);
-            func_0073BEB3(250, 0);
+        if (!current->frame) {
+            LoadSoundEffect(48, 0);
+            LoadSoundEffect(346, 0);
+            LoadSoundEffect(250, 0);
         }
-        if (local_8g->f02 == 54) {
-            func_00430CA2(48, local_8g->f1E, 0);
+        if (current->frame == 54) {
+            PlayBattleSoundAtActor(48, current->valueF, 0);
         }
-        if (D_00AE0ED4 < 6 && local_8g->f02 == D_007FCE30[D_00AE0ED4]) {
-            local_14e = (S_004AF394_m14 *)(func_005BEBC0((int)func_004AF664) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14e->f1E = local_8g->f1E;
-            local_20k = D_00BF7518[D_00AE0ED4];
-            local_14e->f1C = local_20k;
-            local_14e->f1A = D_00AE0ED4;
-            local_1Cl[0] = D_00BD2828[local_20k].f166;
-            local_1Cl[1] = D_00BD2828[local_20k].f168;
-            local_18g = D_00BD2828[local_20k].f16A;
-            local_4i = func_00662033(local_1Cl[0] - local_8g->f04, local_18g - local_8g->f08) + 0x800;
-            local_14e->f14 = local_4i;
-            local_Ch = D_00BD2828[local_20k].f12 + 0xdac;
-            local_1Cl[0] += func_00661FF8(local_4i) * local_Ch >> 12;
-            local_14e->f04 = local_1Cl[0];
-            local_14e->f06 = 0;
-            local_18g += func_00661FBD(local_4i) * local_Ch >> 12;
-            local_14e->f08 = local_18g;
-            D_00AE0ED4++;
+        if (dragonDiveCount < 6 && current->frame == dragonDiveFrames[dragonDiveCount]) {
+            part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DragonDiveStrikeTask)];
+            part->valueF = current->valueF;
+            target = effectTargetList[dragonDiveCount];
+            part->valueE = target;
+            part->stepD = dragonDiveCount;
+            place[0] = battleActorStates[target].x;
+            place[1] = battleActorStates[target].y;
+            targetPlaceZ = battleActorStates[target].z;
+            angle = PsxArcTan(place[0] - current->x, targetPlaceZ - current->z) + 0x800;
+            part->valueC = angle;
+            away = battleActorStates[target].bodyRadius + 0xdac;
+            place[0] += PsxSin(angle) * away >> 12;
+            part->x = place[0];
+            part->y = 0;
+            targetPlaceZ += PsxCos(angle) * away >> 12;
+            part->z = targetPlaceZ;
+            dragonDiveCount++;
         }
-        local_8g->f02++;
-        if (local_8g->f02 == 240) {
-            D_00BD2828[local_8g->f1E].f166 = local_8g->f04;
-            D_00BD2828[local_8g->f1E].f168 = local_8g->f06;
-            D_00BD2828[local_8g->f1E].f16A = local_8g->f08;
-            D_00BD2828[local_8g->f1E].f160 = local_8g->f14;
-            local_8g->f00 = 0xffff;
-            func_0073BF7B(48, 15);
-            func_0073BF7B(346, 15);
-            func_0073BF7B(250, 15);
+        current->frame++;
+        if (current->frame == 240) {
+            battleActorStates[current->valueF].x = current->x;
+            battleActorStates[current->valueF].y = current->y;
+            battleActorStates[current->valueF].z = current->z;
+            battleActorStates[current->valueF].turnY = current->valueC;
+            current->state = 0xffff;
+            UnloadSoundEffect(48, 15);
+            UnloadSoundEffect(346, 15);
+            UnloadSoundEffect(250, 15);
         }
     }
 }
 
-/* @draft 0x004AF664 ff7 func_004AF664 */
-void func_004AF664(void)
+/* WHAT IT DOES: Runs one dive of Dragon Dive: keeps the attacker at his place and starts the
+ *      hit, the blast and the flash.
+ * HOW: At frame 10 the hit is shown with its number, a mark and a sound. At frame 15 the blast
+ *      and the flash of the screen start. The task ends at frame 28.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004AF664 ff7 DragonDiveStrikeTask */
+void DragonDiveStrikeTask(void)
 {
-    S_004AF664_mC *local_Cb;
-    S_004FAA1C_m14 *local_8;
-    S_004AF664_m4 *local_4i;
+    MovingEffectTask *newTask;
+    ImpactRecord *message;
+    ShownEffectTask *effect;
 
-    local_4i = (S_004AF664_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 == 10) {
-            local_8 = func_005BFA10(10);
-            local_8->f00 = local_4i->f1C;
-            local_8->f10 = local_4i->f1A;
-            local_4i->f0E = 0xff2e;
-            func_00438B54(local_4i->f1C, 35, 0x1000);
-            func_00430CA2(346, local_4i->f1E, 0);
+        if (effect->frame == 10) {
+            message = NewEffectMessage(10);
+            message->target = effect->valueE;
+            message->angle = effect->stepD;
+            effect->stepY = 0xff2e;
+            StartHitMarkScaled(effect->valueE, 35, 0x1000);
+            PlayBattleSoundAtActor(346, effect->valueF, 0);
         }
-        if (local_4i->f02 == 15) {
-            local_Cb = (S_004AF664_mC *)(func_005BEBC0((int)func_004AF937) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = D_00BD2828[local_4i->f1C].f166;
-            local_Cb->f06 = D_00BD2828[local_4i->f1C].f168;
-            local_Cb->f08 = D_00BD2828[local_4i->f1C].f16A;
-            local_Cb->f0C = 0x7d0;
-            local_Cb->f0E = 0x7d0;
-            local_Cb->f10 = 0x7d0;
-            local_Cb = (S_004AF664_mC *)(func_005BEBC0((int)func_004AF858) * 32 + (int)&D_00BECDC8[0].f00);
-            func_00430CA2(250, local_4i->f1E, 0);
+        if (effect->frame == 15) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDragonDiveBlastTask)];
+            newTask->x = battleActorStates[effect->valueE].x;
+            newTask->y = battleActorStates[effect->valueE].y;
+            newTask->z = battleActorStates[effect->valueE].z;
+            newTask->stepX = 0x7d0;
+            newTask->stepY = 0x7d0;
+            newTask->stepZ = 0x7d0;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)FlashDragonDiveScreenTask)];
+            PlayBattleSoundAtActor(250, effect->valueF, 0);
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 28) {
-            local_4i->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 28) {
+            effect->state = 0xffff;
         }
-        D_00BD2828[local_4i->f1E].f166 = local_4i->f04;
-        D_00BD2828[local_4i->f1E].f168 = local_4i->f06;
-        D_00BD2828[local_4i->f1E].f16A = local_4i->f08;
-        D_00BD2828[local_4i->f1E].f160 = local_4i->f14;
+        battleActorStates[effect->valueF].x = effect->x;
+        battleActorStates[effect->valueF].y = effect->y;
+        battleActorStates[effect->valueF].z = effect->z;
+        battleActorStates[effect->valueF].turnY = effect->valueC;
     }
 }
 
-/* @draft 0x004AF858 ff7 func_004AF858 */
-void func_004AF858(void)
+/* WHAT IT DOES: Lets the whole screen flash purple at a dive.
+ * HOW: Red and blue rise by 24 for five frames; then red goes back first and blue follows.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004AF858 ff7 FlashDragonDiveScreenTask */
+void FlashDragonDiveScreenTask(void)
 {
-    S_004AF858_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004AF858_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BEC990 = func_005BD3A6(D_00AE0ED8, 0, D_00AE0ED0);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    battlePacketPointer = AddScreenColour(dragonDiveScreenRed, 0, dragonDiveScreenBlue);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 5) {
-            D_00AE0ED8 += 24;
-            D_00AE0ED0 += 24;
+        if (task->frame < 5) {
+            dragonDiveScreenRed += 24;
+            dragonDiveScreenBlue += 24;
         }
-        if (local_4i->f02 >= 5 && local_4i->f02 < 10) {
-            D_00AE0ED8 -= 24;
+        if (task->frame >= 5 && task->frame < 10) {
+            dragonDiveScreenRed -= 24;
         }
-        if (local_4i->f02 >= 10) {
-            D_00AE0ED0 -= 24;
+        if (task->frame >= 10) {
+            dragonDiveScreenBlue -= 24;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 15) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 15) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004AF937 ff7 func_004AF937 */
-void func_004AF937(void)
+/* WHAT IT DOES: Draws the blast of a dive and starts the smoke round it.
+ * HOW: The model rises from flat to high in five frames, then gets higher; from frame 10 on it
+ *      gets narrower and still higher. Each of the first ten frames starts a puff of smoke 1500
+ *      from the middle.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004AF937 ff7 DrawDragonDiveBlastTask */
+void DrawDragonDiveBlastTask(void)
 {
-    int unused_84o[2];
-    int local_7Cj[4];
-    int local_6Ck[2];
-    int local_64e[2];
-    S_004AF937_m5C *local_5Cf;
-    int unused_58n;
-    s16 local_54a;
-    S_004AF937_m50 *local_50b;
-    int local_4Cc[13];
-    int local_18n;
-    int local_14o;
-    int local_10l;
-    int unused_Cp[3];
+    int ownUnused[2];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    EffectTask *part;
+    int spare;
+    s16 angle;
+    MovingEffectTask *current;
+    int viewMatrixRoom[13];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept[3];
 
-    local_50b = (S_004AF937_m50 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FCE20 = func_00688905(0, D_00AE0EDC);
-    func_00662598((P_009E5084 *)D_00AE0EE0, (S_005D2B8F_C *)(int)local_7Cj);
-    local_18n = local_50b->f0C;
-    local_14o = local_50b->f0E;
-    local_10l = local_50b->f10;
-    func_00662E50((S_005D2B8F_C *)(int)local_7Cj, (P_00A97BB4 *)(int)&local_18n);
-    *(int *)((char *)local_6Ck + 2) = local_50b->f04;
-    *(int *)((char *)local_6Ck + 6) = 0;
-    *(int *)((char *)local_64e + 2) = local_50b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_7Cj, (S_00660E0B_8 *)(int)local_4Cc);
-    func_00663133((S_00663133_8 *)(int)local_4Cc);
-    func_006631C7((S_00660E0B_8 *)(int)local_4Cc);
-    func_00662E1F(0, 0, 0);
-    D_00AE0ECC = func_005D1B14((S_005D1B14_8 *)&D_007FCE20, D_00BD27D8 + 112, 12, D_00AE0ECC);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    dragonDiveBlastModel = GetDrawingOfSet(0, dragonDiveDrawings);
+    PsxRotMatrixYXZ((EffectScratchVector *)dragonDiveBlastAngles, (PsxMatrix *)turnMatrix);
+    scaleX = current->stepX;
+    curScaleY = current->stepY;
+    scaleZ = current->stepZ;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = current->x;
+    *(int *)((char *)shiftXY + 6) = 0;
+    *(int *)((char *)moveZ + 2) = current->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrixRoom);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrixRoom);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrixRoom);
+    PsxSetFarColour(0, 0, 0);
+    dragonDivePacketPointer = DrawEffectModel((ModelDrawRequest *)&dragonDiveBlastModel, battleOrderingTable + 112, 12, dragonDivePacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_50b->f02 < 10) {
-            if (local_50b->f02 < 5) {
-                D_00AE0EC8 = local_50b->f02 + 1;
-                if (D_007FCE20) {
-                    func_006735AA((int)func_004AF251, D_007FCE20->f04);
+        if (current->frame < 10) {
+            if (current->frame < 5) {
+                dragonDiveShapeStep = current->frame + 1;
+                if (dragonDiveBlastModel) {
+                    ForEachVertexWithNormal((int)ShapeDragonDiveBlast, (DrawnPolygonSet *)dragonDiveBlastModel->contents);
                 }
             } else {
-                local_50b->f0E += 400;
+                current->stepY += 400;
             }
         }
-        if (local_50b->f02 >= 10) {
-            local_50b->f0C -= 400;
-            local_50b->f10 -= 400;
-            local_50b->f0E += 200;
+        if (current->frame >= 10) {
+            current->stepX -= 400;
+            current->stepZ -= 400;
+            current->stepY += 200;
         } else {
-            local_5Cf = (S_004AF937_m5C *)(func_005BEBC0((int)func_004AFB9F) * 32 + (int)&D_00BECDC8[0].f00);
-            local_54a = rand() % 0x1000;
-            local_5Cf->f04 = local_50b->f04 + (func_00661FF8(local_54a) * 0x5dc >> 12);
-            local_5Cf->f08 = local_50b->f08 + (func_00661FBD(local_54a) * 0x5dc >> 12);
-            local_5Cf->f06 = -rand() % 1000;
-            local_5Cf->f0E = 0xfe70;
+            part = &effectTasks[StartEffectTask((int)DrawDragonDiveSmokeTask)];
+            angle = rand() % 0x1000;
+            part->x = current->x + (PsxSin(angle) * 0x5dc >> 12);
+            part->z = current->z + (PsxCos(angle) * 0x5dc >> 12);
+            part->y = -rand() % 1000;
+            part->stepY = 0xfe70;
         }
-        local_50b->f02++;
-        if (local_50b->f02 == 15) {
-            local_50b->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 15) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004AFB9F ff7 func_004AFB9F */
-void func_004AFB9F(void)
+/* WHAT IT DOES: Draws a puff of smoke that rises from the blast.
+ * HOW: The picture comes from the shared effect sheet. It rises by 400 a frame and runs until
+ *      its animation is over.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004AFB9F ff7 DrawDragonDiveSmokeTask */
+void DrawDragonDiveSmokeTask(void)
 {
-    S_004AFB9F_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004AFB9F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FCE10 = func_00688985(1, D_00AE0EDC);
-    D_007FCE14 = func_00428470(1, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x4000, 0);
-    D_007FCE1C = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FCE10, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f06 += local_4i->f0E;
-        if (D_007FCE10) {
-            local_4i->f02++;
-            if (local_4i->f02 == D_007FCE10->f00->f04) {
-                local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    dragonDiveSmokeAnimation = GetSecondOfSet(1, dragonDiveDrawings);
+    dragonDiveSmokeTexture = GetBattleTexture(1, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x4000, 0);
+    dragonDiveSmokeFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&dragonDiveSmokeAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->y += task->stepY;
+        if (dragonDiveSmokeAnimation) {
+            task->frame++;
+            if (task->frame == dragonDiveSmokeAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }

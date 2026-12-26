@@ -1,98 +1,131 @@
 #include "game.h"
 
-/* @draft 0x00718A80 ff7 func_00718A80 */
-void func_00718A80(u8 *arg0, u8 *arg1)
+/* WHAT IT DOES: Copies a text to the preview of a saved game.
+ * HOW: Stops behind 255, which it copies too, or at the limit that was set.
+ * Entry: place for the text, the text.
+ * Exit: nothing. */
+/* @implements 0x00718A80 ff7 CopySavedText */
+void CopySavedText(u8 *target, u8 *source)
 {
-    int local_4i;
+    int letter;
 
-    for (local_4i = 0; local_4i < D_00DC9214; local_4i++) {
-        *arg0 = *arg1;
-        if (*arg1 == 255) {
+    for (letter = 0; letter < savedTextLimit; letter++) {
+        *target = *source;
+        if (*source == 255) {
             break;
         }
-        arg0++;
-        arg1++;
+        target++;
+        source++;
     }
 }
 
-/* @draft 0x00718AD3 ff7 func_00718AD3 */
-void func_00718AD3(void)
+/* WHAT IT DOES: Writes the preview of a saved game: party, level, money, time, place and window
+ *      colours.
+ * HOW: Name, level and points come from the first place of the party that is not empty. The
+ *      number of the character is used as that of the record without looking it up. The colours
+ *      of the four corners are written out one after the other.
+ * Entry: nothing.
+ * Exit: nothing; the preview at the start of the saved game is set. */
+/* @implements 0x00718AD3 ff7 FillSavePreview */
+void FillSavePreview(void)
 {
-    int local_8a;
-    int local_4i;
+    int theCharacter;
+    int member;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        D_00DB1325[local_4i] = D_00DB1818[local_4i];
+    for (member = 0; member < 3; member++) {
+        previewParty[member] = partyMembers[member];
     }
-    func_00718C7D(16);
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        local_8a = D_00DB1818[local_4i];
-        if (local_8a != 255) {
-            func_00718A80((u8 *)D_00DB1328, (u8 *)(local_8a * 132 + (int)&D_00DB1374[0].f10));
-            D_00DB1324 = D_00DB1374[local_8a].f01;
-            D_00DB1338 = D_00DABA81[local_4i].f0F;
-            D_00DB133A = D_00DABA81[local_4i].f11;
-            D_00DB133C = D_00DABA81[local_4i].f13;
-            D_00DB133E = D_00DABA81[local_4i].f15;
+    SetSavedTextLimit(16);
+    for (member = 0; member < 3; member++) {
+        theCharacter = partyMembers[member];
+        if (theCharacter != 255) {
+            CopySavedText((u8 *)previewName, (u8 *)(theCharacter * 132 + (int)&characterRecords[0].name));
+            previewLevel = characterRecords[theCharacter].level;
+            previewHp = memberStats[member].hp;
+            previewMaxHp = memberStats[member].maxHp;
+            previewMp = memberStats[member].mp;
+            previewMaxMp = memberStats[member].maxMp;
             break;
         }
     }
-    for (local_4i = 0; local_4i < 12; local_4i++) {
-        if (local_4i > 2 && local_4i < 6) {
-            D_00DB136B[local_4i] = D_00910698[local_4i];
-        } else if (local_4i > 5 && local_4i < 9) {
-            D_00DB1365[local_4i] = D_00910698[local_4i];
+    for (member = 0; member < 12; member++) {
+        if (member > 2 && member < 6) {
+            previewColourLowerLeft[member] = chosenWindowRed[member];
+        } else if (member > 5 && member < 9) {
+            previewColourUpperRight[member] = chosenWindowRed[member];
         } else {
-            D_00DB1368[local_4i] = D_00910698[local_4i];
+            previewWindowColours[member] = chosenWindowRed[member];
         }
     }
-    D_00DB1340 = D_00DB1E9C;
-    D_00DB1344 = D_00DB1EA0;
-    func_00718C7D(24);
-    func_00718A80((u8 *)D_00DB1348, &D_00DB222C[0]);
+    previewGil = partyGil;
+    previewSeconds = playSeconds;
+    SetSavedTextLimit(24);
+    CopySavedText((u8 *)previewPlaceName, &mapName[0]);
 }
 
-/* @draft 0x00718C7D ff7 func_00718C7D */
-void func_00718C7D(int arg0)
+/* WHAT IT DOES: Sets how many letters are copied to the preview at most.
+ * HOW: Stores the number: 16 for the name, 24 for the place.
+ * Entry: number of letters.
+ * Exit: nothing. */
+/* @implements 0x00718C7D ff7 SetSavedTextLimit */
+void SetSavedTextLimit(int letterCount)
 {
-    D_00DC9214 = arg0;
+    savedTextLimit = letterCount;
 }
 
-/* @draft 0x00718C8A ff7 func_00718C8A */
-u16 func_00718C8A(u16 arg0, u8 *arg1)
+/* WHAT IT DOES: Works out the 16 bit checksum of a saved game.
+ * HOW: A checksum by division with the number 0x1021, starting with 0xFFFF; all bits are turned
+ *      over at the end.
+ * Entry: number of bytes, the bytes.
+ * Exit: the checksum. */
+/* @implements 0x00718C8A ff7 ComputeSaveChecksum */
+u16 ComputeSaveChecksum(u16 size, u8 *bytes)
 {
-    u16 local_Cb;
-    u16 local_8;
-    u16 local_4i;
+    u16 bit;
+    u16 at;
+    u16 checksum;
 
-    local_4i = 0xffff;
-    for (local_8 = 0; local_8 < arg0; local_8++) {
-        local_4i ^= arg1[local_8] * 256;
-        for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-            if (local_4i & 0x8000) {
-                local_4i = local_4i * 2 ^ 0x1021;
+    checksum = 0xffff;
+    for (at = 0; at < size; at++) {
+        checksum ^= bytes[at] * 256;
+        for (bit = 0; bit < 8; bit++) {
+            if (checksum & 0x8000) {
+                checksum = checksum * 2 ^ 0x1021;
             } else {
-                local_4i <<= 1;
+                checksum <<= 1;
             }
         }
     }
-    return ~local_4i & 0xffff;
+    return ~checksum & 0xffff;
 }
 
-/* @draft 0x00718D4D ff7 func_00718D4D */
-s16 func_00718D4D(void)
+/* WHAT IT DOES: Does nothing and gives 0. It stands behind the checksum; purpose not known.
+ * HOW: It is empty. Nothing calls it.
+ * Entry: none.
+ * Exit: always 0. */
+/* @implements 0x00718D4D ff7 IdleSaveCheck */
+s16 IdleSaveCheck(void)
 {
     return 0;
 }
 
-/* @draft 0x00718D55 ff7 func_00718D55 */
-int func_00718D55(int arg0)
+/* WHAT IT DOES: Gives the place of one record of 84 bytes in a table of previews.
+ * HOW: Nothing calls it.
+ * Entry: number of the record.
+ * Exit: its address. */
+/* @implements 0x00718D55 ff7 GetSavePreviewRecord */
+int GetSavePreviewRecord(int recordNumber)
 {
-    return arg0 * 84 + (int)D_00DC8D28;
+    return recordNumber * 84 + (int)savePreviewTable;
 }
 
-/* @draft 0x00718D65 ff7 func_00718D65 */
-s16 func_00718D65(void)
+/* WHAT IT DOES: Does nothing and gives 0. It stands behind the preview of the saved games;
+ *      purpose not known.
+ * HOW: It is empty. Nothing calls it.
+ * Entry: none.
+ * Exit: always 0. */
+/* @implements 0x00718D65 ff7 IdleSavePreview */
+s16 IdleSavePreview(void)
 {
     return 0;
 }

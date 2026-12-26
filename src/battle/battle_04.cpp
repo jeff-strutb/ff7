@@ -1,97 +1,107 @@
 #include "game.h"
 
-/* @draft 0x00432BD0 ff7 func_00432BD0 */
-void func_00432BD0(void)
+/* WHAT IT DOES: Works out which actors are active, dead, turned to stone, covered or can be
+ *      aimed at.
+ * HOW: Reads flags and statuses of all ten actors. The highest status bit counts as dead in two
+ *      of its modes. An enemy is covered when a target in a row further in front has a cover
+ *      flag in common with it. Every enemy that is not in the foremost row that is left counts
+ *      as standing in the back row. An actor is active when it is a living party member, or an
+ *      enemy that can be aimed at or acts by its script. In an attack from both sides it also
+ *      notes the first side that has no enemy left.
+ * Entry: nothing.
+ * Exit: nothing; the masks of the battle and the row and cover flags of the enemies are set. */
+/* @implements 0x00432BD0 ff7 UpdateTargetMasks */
+void UpdateTargetMasks(void)
 {
-    int local_44i;
-    u16 local_40k;
-    u16 local_3Ck;
-    u16 local_38h;
-    s16 local_34f;
-    int local_30g;
-    int local_2Cg;
-    u16 local_28e;
-    s16 local_24b;
-    int local_20c;
-    int local_1Cc;
-    int local_18a;
-    int local_14n;
-    u16 local_10o;
-    u16 local_Ck;
-    u16 local_8i;
-    int local_4i;
+    int activeEnemies;
+    u16 theEnemyRow;
+    u16 thisCoverBefore;
+    u16 enemy_bit_held;
+    s16 bit;
+    int actorFlags;
+    int curStatuses;
+    u16 theCoveredEnemies;
+    s16 curPetrified;
+    int foremostRow;
+    int j;
+    int activeSide;
+    int i;
+    u16 scripted;
+    u16 targets;
+    u16 theDead;
+    int livingMembers;
 
-    local_Ck = 0;
-    local_28e = 0;
-    local_10o = 0;
-    local_24b = 0;
-    local_8i = 0;
-    for (local_14n = 0; local_14n < 10; local_14n++) {
-        local_34f = 1 << local_14n;
-        local_30g = D_0099C78C[local_14n].f04;
-        local_2Cg = D_0099C78C[local_14n].f00;
-        if (local_30g & 8) {
-            local_Ck |= local_34f;
+    targets = 0;
+    theCoveredEnemies = 0;
+    scripted = 0;
+    curPetrified = 0;
+    theDead = 0;
+    for (i = 0; i < 10; i++) {
+        bit = 1 << i;
+        actorFlags = battleActors[i].flags;
+        curStatuses = battleActors[i].statuses;
+        if (actorFlags & 8) {
+            targets |= bit;
         }
-        if (local_30g & 0x10) {
-            local_10o |= local_34f;
+        if (actorFlags & 0x10) {
+            scripted |= bit;
         }
-        if (local_2Cg & 0x4000) {
-            local_24b |= local_34f;
+        if (curStatuses & 0x4000) {
+            curPetrified |= bit;
         }
-        if (local_2Cg & 1) {
-            local_8i |= local_34f;
+        if (curStatuses & 1) {
+            theDead |= bit;
         }
-        if (local_2Cg & ~0x7fffffff) {
-            switch (D_0099C3CE) {
+        if (curStatuses & ~0x7fffffff) {
+            switch (specialStatusMode) {
             case 0:
             case 3:
-                local_8i |= local_34f;
+                theDead |= bit;
             }
         }
     }
-    D_0099C3D6 = local_24b;
-    D_00999F44 = local_Ck;
-    D_00999F54 = local_10o;
-    D_00999F52 = local_8i;
-    local_20c = 0xffff;
-    for (local_14n = 0; local_14n < 6; local_14n++) {
-        local_38h = 1 << local_14n + 4;
-        if (local_Ck & local_38h) {
-            local_3Ck = 0;
-            local_40k = D_0099C78C[local_14n + 4].f4E;
-            D_0099C78C[local_14n + 4].f04 &= ~0x840;
-            for (local_1Cc = 0; local_1Cc < 6; local_1Cc++) {
-                if (local_Ck & 1 << local_1Cc + 4 && D_0099C78C[local_1Cc + 4].f4E < local_40k) {
-                    local_3Ck |= D_00999E44[local_1Cc].f0A;
+    petrifiedActors = curPetrified;
+    targetableActors = targets;
+    scriptedActors = scripted;
+    deadActors = theDead;
+    foremostRow = 0xffff;
+    for (i = 0; i < 6; i++) {
+        enemy_bit_held = 1 << i + 4;
+        if (targets & enemy_bit_held) {
+            thisCoverBefore = 0;
+            theEnemyRow = battleActors[i + 4].row;
+            battleActors[i + 4].flags &= ~0x840;
+            for (j = 0; j < 6; j++) {
+                if (targets & 1 << j + 4 && battleActors[j + 4].row < theEnemyRow) {
+                    thisCoverBefore |= formationEnemies[j].coverFlags;
                 }
             }
-            if (local_3Ck & D_00999E44[local_14n].f0A) {
-                local_28e |= local_38h;
-                D_0099C78C[local_14n + 4].f04 |= 0x800;
+            if (thisCoverBefore & formationEnemies[i].coverFlags) {
+                theCoveredEnemies |= enemy_bit_held;
+                battleActors[i + 4].flags |= 0x800;
             }
-            if (local_20c > local_40k) {
-                local_20c = local_40k;
+            if (foremostRow > theEnemyRow) {
+                foremostRow = theEnemyRow;
             }
         }
     }
-    for (local_14n = 0; local_14n < 6; local_14n++) {
-        if (local_Ck & 1 << local_14n + 4 && D_0099C78C[local_14n + 4].f4E != local_20c) {
-            D_0099C78C[local_14n + 4].f04 |= 0x40;
+    for (i = 0; i < 6; i++) {
+        if (targets & 1 << i + 4 && battleActors[i + 4].row != foremostRow) {
+            battleActors[i + 4].flags |= 0x40;
         }
     }
-    D_00999F48 = local_Ck ^ local_28e;
-    D_00999F4A = local_Ck;
-    local_4i = ~local_8i & 0xf;
-    local_18a = (local_10o | local_Ck) & 0x3f0;
-    D_00999F46 = D_0099C75A & (local_4i | local_18a);
-    if (D_0099C3D0 == 4) {
-        local_44i = D_00999F46 & 0x3f0;
-        for (local_14n = 0; local_14n < 2; local_14n++) {
-            if (!(local_44i & D_00999F5A[local_14n * 2])) {
+    uncoveredTargets = targets ^ theCoveredEnemies;
+    livingEnemies = targets;
+    livingMembers = ~theDead & 0xf;
+    activeSide = (scripted | targets) & 0x3f0;
+    activeActors = presentActors & (livingMembers | activeSide);
+    if (battleAttackType == 4) {
+        activeEnemies = activeActors & 0x3f0;
+        for (i = 0; i < 2; i++) {
+            if (!(activeEnemies & targetGroups[i * 2])) {
                 break;
             }
         }
-        D_00999F6C = local_14n;
+        emptiedSide = i;
     }
 }

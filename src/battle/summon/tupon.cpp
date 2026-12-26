@@ -1,544 +1,611 @@
 #include "game.h"
 
-/* @draft 0x004D5620 ff7 func_004D5620 */
-void func_004D5620(void)
+/* WHAT IT DOES: Loads the drawings of this summon: 25 drawings (eyes, sky, wind, smoke and the
+ *      pictures of the funnel) from the folder SUMMON/tupon.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0. The sounds of the summon are loaded as well.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x004D5620 ff7 LoadTyphonDrawings */
+void LoadTyphonDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B364B8) {
-        local_E4o = 25;
-        local_4i = (S_00428FFC_mC *)D_00825570;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SUMMON/tupon", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B364B8, local_18e);
-        func_0073F54D(D_00825030);
+    if (battleResources && !typhonDrawings) {
+        fileCount = 25;
+        files = typhonDrawingFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SUMMON/tupon", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&typhonDrawings, (void *)drawResources);
+        LoadSoundSets(typhonSounds);
     }
 }
 
-/* @draft 0x004D56C1 ff7 func_004D56C1 */
+/* WHAT IT DOES: Starts the pictures and sounds of the summon Typhon.
+ * HOW: Clears the matrix and the turn of the scene, the sway of the lowest ring of the funnel
+ *      and the number of holes in the ground, then starts the scene.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x004D56C1 ff7 StartTyphonSummon */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_004D56C1(int arg0, int arg1)
+int StartTyphonSummon(int targetMask, int actor)
 {
-    memset((char *)&D_00B364C0, 0, 30);
-    D_00B364E4 = 0;
-    D_00B364E2 = D_00B364E4;
-    D_00B364E0 = D_00B364E2;
-    D_00B2C7EC = 0;
-    D_00B2C7EA = D_00B2C7EC;
-    D_00B2C7E8 = D_00B2C7EA;
-    D_00B2C7F4 = 0;
-    D_00B2C7F2 = D_00B2C7F4;
-    D_00B2C7F0 = D_00B2C7F2;
-    D_00B2C7D0 = 0;
-    func_004D575F(arg0, arg1);
+    memset(&typhonSceneMatrix, 0, 30);
+    typhonSceneTurnZ = 0;
+    typhonSceneTurnY = typhonSceneTurnZ;
+    typhonSceneTurnX = typhonSceneTurnY;
+    typhonTiltPhaseZ = 0;
+    typhonTiltPhaseY = typhonTiltPhaseZ;
+    typhonTiltPhaseX = typhonTiltPhaseY;
+    typhonTiltSpeedPhaseZ = 0;
+    typhonTiltSpeedPhaseY = typhonTiltSpeedPhaseZ;
+    typhonTiltSpeedPhaseX = typhonTiltSpeedPhaseY;
+    typhonHoleCount = 0;
+    StartTyphonScene(targetMask, actor);
     return 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x004D575F ff7 func_004D575F */
-void func_004D575F(int arg0, int arg1)
+/* WHAT IT DOES: Starts the scene, the ground pieces and the camera of Typhon.
+ * HOW: The scene has its middle on the line x = 0, 7000 units from the middle of the targets on
+ *      the actor's side, and is turned round when the actor has the larger z. The heights of
+ *      all ten actors are saved, because the targets fall to the sky later. When a target is
+ *      not hit, 15 frames are put in the table of the camera script, otherwise 0. Bit 8 of the
+ *      stage's hide flags is set.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing; the tasks run. */
+/* @implements 0x004D575F ff7 StartTyphonScene */
+void StartTyphonScene(int targetMask, int actor)
 {
-    int local_Cb;
-    int local_8;
-    s16 local_4i;
+    int actorIndex;
+    int thisCentre;
+    s16 centreZ;
 
-    func_004D5620();
-    func_005BFE39(D_00B2C834 = arg0, (S_005BFE39_C *)(int)&local_8);
-    if (local_4i < D_00BD2828[arg1].f16A) {
-        D_00B364E2 = 0x800;
-        D_00B364DA = local_4i + 0x1b58;
+    LoadTyphonDrawings();
+    GetTargetsCentre(typhonTargetMask = targetMask, (PointWork *)&thisCentre);
+    if (centreZ < battleActorStates[actor].z) {
+        typhonSceneTurnY = 0x800;
+        typhonSceneZ = centreZ + 0x1b58;
     } else {
-        D_00B364DA = local_4i - 0x1b58;
+        typhonSceneZ = centreZ - 0x1b58;
     }
-    func_00662598((P_009E5084 *)&D_00B364E0, (S_005D2B8F_C *)&D_00B364C0);
-    for (local_Cb = 0; local_Cb < 10; local_Cb++) {
-        D_00B2C860[local_Cb] = D_00BD2828[local_Cb].f168;
+    PsxRotMatrixYXZ((EffectScratchVector *)&typhonSceneTurnX, (PsxMatrix *)&typhonSceneMatrix);
+    for (actorIndex = 0; actorIndex < 10; actorIndex++) {
+        typhonActorHeights[actorIndex] = battleActorStates[actorIndex].y;
     }
-    func_004D6838();
-    func_005BEBC0((int)func_004D686B);
-    if (D_00B2C834 & ~D_00BEE73C) {
-        D_00B2C7B8 = 15;
+    ClearTyphonPieces();
+    StartEffectTask((int)RunTyphonPieces);
+    if (typhonTargetMask & ~hitTargetMask) {
+        typhonMissFrames = 15;
     } else {
-        D_00B2C7B8 = 0;
+        typhonMissFrames = 0;
     }
-    func_004D587C((int)D_00825770, (int)&D_00B364C0, arg1);
-    func_005BEBC0((int)func_004D6916);
-    D_00BEE214 |= 8;
+    StartTyphonCamera((int)typhonCameraScript, (int)&typhonSceneMatrix, actor);
+    StartEffectTask((int)RunTyphonScene);
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x004D587C ff7 func_004D587C */
-void func_004D587C(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera of Typhon by a script.
+ * HOW: The number of the acting actor is kept in the texturePage of the task; the script uses
+ *      it where it names no actor.
+ * Entry: the script, the matrix the places of the script are seen from, and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004D587C ff7 StartTyphonCamera */
+void StartTyphonCamera(int scriptArg, int sceneMatrix, int actor)
 {
-    S_004D587C_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_004D587C_m4 *)(func_005BEBC0((int)func_004D58BC) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunTyphonCamera)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = actor;
 }
 
-/* @draft 0x004D58BC ff7 func_004D58BC */
-void func_004D58BC(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of Typhon.
+ * HOW: Eye and target each have a record with a command that runs for some frames. When one has
+ *      no frames left, words are read from the script; bit 0x40 of a command is for the eye. 0
+ *      waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance to the other
+ *      point changes evenly, 4 goes there with a steady pull, 5 goes there along a sine curve
+ *      that slows down at the end, bent once more for each pass the script asks for, 6 hangs
+ *      the point on an actor and a part of its body, 7 lets go of it, 8 leaves the camera alone
+ *      for some frames; any other word ends the task. Then both points move on by a frame. The
+ *      places are carried through the matrix of the scene; a point that hangs on an actor is
+ *      only turned by it and then added to the actor's place. Without a matrix the places are
+ *      used as they are.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing; cameraEye and cameraTarget are set. */
+/* @implements 0x004D58BC ff7 RunTyphonCamera */
+void RunTyphonCamera(void)
 {
-    s16 local_124n;
-    int unused_120l[64];
-    S_004D58BC_m20 *local_20f;
-    int local_1Cg;
-    P_009E5084 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_004D58BC_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 word;
+    int curUnused[64];
+    PsxShortVector *otherEnd;
+    int pass;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *thisWide;
+    int progress;
 
-    local_Ci = (S_004D58BC_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_20f = (S_004D58BC_m20 *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_20f + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00B36342 = 0;
-            D_00B2C802 = 0;
-            D_00B3634C = 0xffff;
-            D_00B2C80C = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)place + 8);
+    thisWide = (EffectScratchWork *)((int)otherEnd + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            typhonCameraEyeCommandFrames = 0;
+            typhonCameraTargetCommandFrames = 0;
+            typhonCameraEyeActor = 0xffff;
+            typhonCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00B36342 || !D_00B2C802) {
-            local_124n = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_124n & 0x40) {
-                D_00B2C854 = (P_00B2C854 *)&D_00B36340;
-                D_00B2C858 = (P_00B2C858 *)&D_00B2C800;
+        while (!typhonCameraEyeCommandFrames || !typhonCameraTargetCommandFrames) {
+            word = *cameraTask->script;
+            cameraTask->script++;
+            if (word & 0x40) {
+                typhonMovingPoint = (TyphonCameraPoint *)&typhonCameraEye;
+                typhonOtherPoint = (TyphonCameraPoint *)&typhonCameraTarget;
             } else {
-                D_00B2C854 = (P_00B2C854 *)&D_00B2C800;
-                D_00B2C858 = (P_00B2C858 *)&D_00B36340;
+                typhonMovingPoint = (TyphonCameraPoint *)&typhonCameraTarget;
+                typhonOtherPoint = (TyphonCameraPoint *)&typhonCameraEye;
             }
-            D_00B2C854->f00 = local_124n & ~0xc0;
-            switch ((u32)D_00B2C854->f00) {
+            typhonMovingPoint->command = word & ~0xc0;
+            switch ((u32)typhonMovingPoint->command) {
             case 0:
-                D_00B2C854->f02 = func_004D67FE((int *)((int)local_Ci + 12));
+                typhonMovingPoint->framesLeft = ReadTyphonCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00B2C854->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B2C854->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B2C854->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                typhonMovingPoint->x = *cameraTask->script;
+                cameraTask->script++;
+                typhonMovingPoint->y = *cameraTask->script;
+                cameraTask->script++;
+                typhonMovingPoint->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00B2C854->f02 = func_004D67FE((int *)((int)local_Ci + 12));
-                D_00B2C854->f20 = (*local_Ci->f0C - D_00B2C854->f10) / D_00B2C854->f02;
-                local_Ci->f0C++;
-                D_00B2C854->f22 = (*local_Ci->f0C - D_00B2C854->f12) / D_00B2C854->f02;
-                local_Ci->f0C++;
-                D_00B2C854->f24 = (*local_Ci->f0C - D_00B2C854->f14) / D_00B2C854->f02;
-                local_Ci->f0C++;
+                typhonMovingPoint->framesLeft = ReadTyphonCameraFrames((int *)((int)cameraTask + 12));
+                typhonMovingPoint->stepX = (*cameraTask->script - typhonMovingPoint->x) / typhonMovingPoint->framesLeft;
+                cameraTask->script++;
+                typhonMovingPoint->stepY = (*cameraTask->script - typhonMovingPoint->y) / typhonMovingPoint->framesLeft;
+                cameraTask->script++;
+                typhonMovingPoint->stepZ = (*cameraTask->script - typhonMovingPoint->z) / typhonMovingPoint->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00B2C858->f10 - D_00B2C854->f10;
-                local_18e->f02 = D_00B2C858->f12 - D_00B2C854->f12;
-                local_18e->f04 = D_00B2C858->f14 - D_00B2C854->f14;
-                D_00B2C854->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00B2C854 + 24) = *(Block8 *)((char *)D_00B2C854 + 16);
-                D_00B2C854->f02 = func_004D67FE((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B2C854->f20 = (local_18e->f00 - D_00B2C854->f10) / D_00B2C854->f02;
-                D_00B2C854->f22 = (local_18e->f02 - D_00B2C854->f12) / D_00B2C854->f02;
-                D_00B2C854->f24 = (local_18e->f04 - D_00B2C854->f14) / D_00B2C854->f02;
-                switch (D_00B2C858->f00) {
+                place->x = typhonOtherPoint->x - typhonMovingPoint->x;
+                place->y = typhonOtherPoint->y - typhonMovingPoint->y;
+                place->z = typhonOtherPoint->z - typhonMovingPoint->z;
+                typhonMovingPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)typhonMovingPoint + 24) = *(Block8 *)((char *)typhonMovingPoint + 16);
+                typhonMovingPoint->framesLeft = ReadTyphonCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script;
+                cameraTask->script++;
+                place->y = *cameraTask->script;
+                cameraTask->script++;
+                place->z = *cameraTask->script;
+                cameraTask->script++;
+                typhonMovingPoint->stepX = (place->x - typhonMovingPoint->x) / typhonMovingPoint->framesLeft;
+                typhonMovingPoint->stepY = (place->y - typhonMovingPoint->y) / typhonMovingPoint->framesLeft;
+                typhonMovingPoint->stepZ = (place->z - typhonMovingPoint->z) / typhonMovingPoint->framesLeft;
+                switch (typhonOtherPoint->command) {
                 case 2:
-                    local_20f->f00 = D_00B2C858->f10 + D_00B2C858->f20 * D_00B2C858->f02;
-                    local_20f->f02 = D_00B2C858->f12 + D_00B2C858->f22 * D_00B2C858->f02;
-                    local_20f->f04 = D_00B2C858->f14 + D_00B2C858->f24 * D_00B2C858->f02;
+                    otherEnd->x = typhonOtherPoint->x + typhonOtherPoint->stepX * typhonOtherPoint->framesLeft;
+                    otherEnd->y = typhonOtherPoint->y + typhonOtherPoint->stepY * typhonOtherPoint->framesLeft;
+                    otherEnd->z = typhonOtherPoint->z + typhonOtherPoint->stepZ * typhonOtherPoint->framesLeft;
                     break;
                 default:
-                    local_20f->f00 = D_00B2C858->f10;
-                    local_20f->f02 = D_00B2C858->f12;
-                    local_20f->f04 = D_00B2C858->f14;
+                    otherEnd->x = typhonOtherPoint->x;
+                    otherEnd->y = typhonOtherPoint->y;
+                    otherEnd->z = typhonOtherPoint->z;
                 }
-                local_18e->f00 -= local_20f->f00;
-                local_18e->f02 -= local_20f->f02;
-                local_18e->f04 -= local_20f->f04;
-                D_00B2C854->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00B2C854->f04) / D_00B2C854->f02;
+                place->x -= otherEnd->x;
+                place->y -= otherEnd->y;
+                place->z -= otherEnd->z;
+                typhonMovingPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - typhonMovingPoint->progress) / typhonMovingPoint->framesLeft;
                 break;
             case 4:
-                D_00B2C854->f02 = func_004D67FE((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00B2C854->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00B2C854->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00B2C854->f14;
-                local_Ci->f0C++;
-                D_00B2C854->f18 = (local_18e->f00 - D_00B2C854->f20 * D_00B2C854->f02) * 2 / (D_00B2C854->f02 * D_00B2C854->f02);
-                D_00B2C854->f1A = (local_18e->f02 - D_00B2C854->f22 * D_00B2C854->f02) * 2 / (D_00B2C854->f02 * D_00B2C854->f02);
-                D_00B2C854->f1C = (local_18e->f04 - D_00B2C854->f24 * D_00B2C854->f02) * 2 / (D_00B2C854->f02 * D_00B2C854->f02);
+                typhonMovingPoint->framesLeft = ReadTyphonCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script - typhonMovingPoint->x;
+                cameraTask->script++;
+                place->y = *cameraTask->script - typhonMovingPoint->y;
+                cameraTask->script++;
+                place->z = *cameraTask->script - typhonMovingPoint->z;
+                cameraTask->script++;
+                typhonMovingPoint->baseX = (place->x - typhonMovingPoint->stepX * typhonMovingPoint->framesLeft) * 2 / (typhonMovingPoint->framesLeft * typhonMovingPoint->framesLeft);
+                typhonMovingPoint->baseY = (place->y - typhonMovingPoint->stepY * typhonMovingPoint->framesLeft) * 2 / (typhonMovingPoint->framesLeft * typhonMovingPoint->framesLeft);
+                typhonMovingPoint->baseZ = (place->z - typhonMovingPoint->stepZ * typhonMovingPoint->framesLeft) * 2 / (typhonMovingPoint->framesLeft * typhonMovingPoint->framesLeft);
                 break;
             case 5:
-                D_00B2C854->f02 = func_004D67FE((int *)((int)local_Ci + 12));
-                D_00B2C854->f28 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B2C854->f04 = 0;
-                D_00B2C854->f08 = 0x1000 / D_00B2C854->f02;
-                D_00B2C854->f18 = D_00B2C854->f10;
-                D_00B2C854->f1A = D_00B2C854->f12;
-                D_00B2C854->f1C = D_00B2C854->f14;
-                D_00B2C854->f20 = *local_Ci->f0C - D_00B2C854->f10;
-                local_Ci->f0C++;
-                D_00B2C854->f22 = *local_Ci->f0C - D_00B2C854->f12;
-                local_Ci->f0C++;
-                D_00B2C854->f24 = *local_Ci->f0C - D_00B2C854->f14;
-                local_Ci->f0C++;
+                typhonMovingPoint->framesLeft = ReadTyphonCameraFrames((int *)((int)cameraTask + 12));
+                typhonMovingPoint->easePasses = *cameraTask->script;
+                cameraTask->script++;
+                typhonMovingPoint->progress = 0;
+                typhonMovingPoint->progressStep = 0x1000 / typhonMovingPoint->framesLeft;
+                typhonMovingPoint->baseX = typhonMovingPoint->x;
+                typhonMovingPoint->baseY = typhonMovingPoint->y;
+                typhonMovingPoint->baseZ = typhonMovingPoint->z;
+                typhonMovingPoint->stepX = *cameraTask->script - typhonMovingPoint->x;
+                cameraTask->script++;
+                typhonMovingPoint->stepY = *cameraTask->script - typhonMovingPoint->y;
+                cameraTask->script++;
+                typhonMovingPoint->stepZ = *cameraTask->script - typhonMovingPoint->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00B2C854->f0C = *local_Ci->f0C++)) {
-                    D_00B2C854->f0C = local_Ci->f14;
+                if (!(typhonMovingPoint->actor = *cameraTask->script++)) {
+                    typhonMovingPoint->actor = cameraTask->actorOrPage;
                 }
-                D_00B2C854->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                typhonMovingPoint->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00B2C854->f0C = 0xffff;
+                typhonMovingPoint->actor = 0xffff;
                 break;
             case 8:
-                D_00B2C854->f02 = func_004D67FE((int *)((int)local_Ci + 12));
+                typhonMovingPoint->framesLeft = ReadTyphonCameraFrames((int *)((int)cameraTask + 12));
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00B2C854 = (P_00B2C854 *)&D_00B36340;
-        D_00B2C858 = (P_00B2C858 *)&D_00B2C800;
-        for (local_14c = 0; local_14c < 2; local_14c++) {
-            switch ((u32)D_00B2C854->f00) {
+        typhonMovingPoint = (TyphonCameraPoint *)&typhonCameraEye;
+        typhonOtherPoint = (TyphonCameraPoint *)&typhonCameraTarget;
+        for (side = 0; side < 2; side++) {
+            switch ((u32)typhonMovingPoint->command) {
             case 0:
                 break;
             case 4:
-                D_00B2C854->f20 += D_00B2C854->f18;
-                D_00B2C854->f22 += D_00B2C854->f1A;
-                D_00B2C854->f24 += D_00B2C854->f1C;
+                typhonMovingPoint->stepX += typhonMovingPoint->baseX;
+                typhonMovingPoint->stepY += typhonMovingPoint->baseY;
+                typhonMovingPoint->stepZ += typhonMovingPoint->baseZ;
             case 2:
-                D_00B2C854->f10 += D_00B2C854->f20;
-                D_00B2C854->f12 += D_00B2C854->f22;
-                D_00B2C854->f14 += D_00B2C854->f24;
+                typhonMovingPoint->x += typhonMovingPoint->stepX;
+                typhonMovingPoint->y += typhonMovingPoint->stepY;
+                typhonMovingPoint->z += typhonMovingPoint->stepZ;
                 break;
             case 3:
-                D_00B2C854->f18 += D_00B2C854->f20;
-                D_00B2C854->f1A += D_00B2C854->f22;
-                D_00B2C854->f1C += D_00B2C854->f24;
-                D_00B2C854->f04 += D_00B2C854->f08;
-                local_8h->f00 = D_00B2C858->f10 - D_00B2C854->f18;
-                local_8h->f04 = D_00B2C858->f12 - D_00B2C854->f1A;
-                local_8h->f08 = D_00B2C858->f14 - D_00B2C854->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00B2C854->f10 = D_00B2C858->f10 - (local_18e->f00 * D_00B2C854->f04 >> 12);
-                D_00B2C854->f12 = D_00B2C858->f12 - (local_18e->f02 * D_00B2C854->f04 >> 12);
-                D_00B2C854->f14 = D_00B2C858->f14 - (local_18e->f04 * D_00B2C854->f04 >> 12);
+                typhonMovingPoint->baseX += typhonMovingPoint->stepX;
+                typhonMovingPoint->baseY += typhonMovingPoint->stepY;
+                typhonMovingPoint->baseZ += typhonMovingPoint->stepZ;
+                typhonMovingPoint->progress += typhonMovingPoint->progressStep;
+                thisWide->x = typhonOtherPoint->x - typhonMovingPoint->baseX;
+                thisWide->y = typhonOtherPoint->y - typhonMovingPoint->baseY;
+                thisWide->z = typhonOtherPoint->z - typhonMovingPoint->baseZ;
+                PsxVectorNormalS(thisWide, place);
+                typhonMovingPoint->x = typhonOtherPoint->x - (place->x * typhonMovingPoint->progress >> 12);
+                typhonMovingPoint->y = typhonOtherPoint->y - (place->y * typhonMovingPoint->progress >> 12);
+                typhonMovingPoint->z = typhonOtherPoint->z - (place->z * typhonMovingPoint->progress >> 12);
                 break;
             case 5:
-                D_00B2C854->f04 += D_00B2C854->f08;
-                local_4i = D_00B2C854->f04;
-                for (local_1Cg = 0; local_1Cg < D_00B2C854->f28; local_1Cg++) {
-                    local_4i = func_00661FF8(local_4i / 4);
+                typhonMovingPoint->progress += typhonMovingPoint->progressStep;
+                progress = typhonMovingPoint->progress;
+                for (pass = 0; pass < typhonMovingPoint->easePasses; pass++) {
+                    progress = PsxSin(progress / 4);
                 }
-                D_00B2C854->f10 = D_00B2C854->f18 + (D_00B2C854->f20 * local_4i >> 12);
-                D_00B2C854->f12 = D_00B2C854->f1A + (D_00B2C854->f22 * local_4i >> 12);
-                D_00B2C854->f14 = D_00B2C854->f1C + (D_00B2C854->f24 * local_4i >> 12);
+                typhonMovingPoint->x = typhonMovingPoint->baseX + (typhonMovingPoint->stepX * progress >> 12);
+                typhonMovingPoint->y = typhonMovingPoint->baseY + (typhonMovingPoint->stepY * progress >> 12);
+                typhonMovingPoint->z = typhonMovingPoint->baseZ + (typhonMovingPoint->stepZ * progress >> 12);
             }
-            D_00B2C854->f02--;
-            D_00B2C854 = (P_00B2C854 *)&D_00B2C800;
-            D_00B2C858 = (P_00B2C858 *)&D_00B36340;
+            typhonMovingPoint->framesLeft--;
+            typhonMovingPoint = (TyphonCameraPoint *)&typhonCameraTarget;
+            typhonOtherPoint = (TyphonCameraPoint *)&typhonCameraEye;
         }
     }
-    if (local_Ci->f10) {
-        if (D_00B36340 != 8) {
-            func_00663133(local_Ci->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-            if (D_00B3634C == -1) {
-                func_0066298C((P_009E5084 *)&D_00B36350, local_8h, (int *)(int)&local_10a);
-                D_00BE3808 = local_8h->f00;
-                D_00BE380A = local_8h->f04;
-                D_00BE380C = local_8h->f08;
+    if (cameraTask->parentMatrix) {
+        if (typhonCameraEye != 8) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (typhonCameraEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&typhonCameraEyeX, thisWide, &projectionFlags);
+                cameraEyeX = thisWide->x;
+                cameraEyeY = thisWide->y;
+                cameraEyeZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00B36350, local_8h);
-                if (D_00B3634E != -1) {
-                    func_005D2D70(D_00B3634C, D_00B3634E, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&typhonCameraEyeX, thisWide);
+                if (typhonCameraEyeBone != -1) {
+                    GetActorBonePosition(typhonCameraEyeActor, typhonCameraEyeBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00B3634C].f166;
-                    local_18e->f02 = D_00BD2828[D_00B3634C].f168;
-                    local_18e->f04 = D_00BD2828[D_00B3634C].f16A;
+                    place->x = battleActorStates[typhonCameraEyeActor].x;
+                    place->y = battleActorStates[typhonCameraEyeActor].y;
+                    place->z = battleActorStates[typhonCameraEyeActor].z;
                 }
-                D_00BE3808 = local_8h->f00 + local_18e->f00;
-                D_00BE380A = local_8h->f04 + local_18e->f02;
-                D_00BE380C = local_8h->f08 + local_18e->f04;
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                cameraEyeX = thisWide->x + place->x;
+                cameraEyeY = thisWide->y + place->y;
+                cameraEyeZ = thisWide->z + place->z;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
             }
         }
-        if (D_00B2C800 != 8) {
-            if (D_00B2C80C == -1) {
-                func_0066298C((P_009E5084 *)&D_00B2C810, local_8h, (int *)(int)&local_10a);
-                D_00BEC850 = local_8h->f00;
-                D_00BEC852 = local_8h->f04;
-                D_00BEC854 = local_8h->f08;
+        if (typhonCameraTarget != 8) {
+            if (typhonCameraTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&typhonCameraTargetX, thisWide, &projectionFlags);
+                cameraTargetX = thisWide->x;
+                cameraTargetY = thisWide->y;
+                cameraTargetZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00B2C810, local_8h);
-                if (D_00B2C80E != -1) {
-                    func_005D2D70(D_00B2C80C, D_00B2C80E, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&typhonCameraTargetX, thisWide);
+                if (typhonCameraTargetBone != -1) {
+                    GetActorBonePosition(typhonCameraTargetActor, typhonCameraTargetBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00B2C80C].f166;
-                    local_18e->f02 = D_00BD2828[D_00B2C80C].f168;
-                    local_18e->f04 = D_00BD2828[D_00B2C80C].f16A;
+                    place->x = battleActorStates[typhonCameraTargetActor].x;
+                    place->y = battleActorStates[typhonCameraTargetActor].y;
+                    place->z = battleActorStates[typhonCameraTargetActor].z;
                 }
-                D_00BEC850 = local_8h->f00 + local_18e->f00;
-                D_00BEC852 = local_8h->f04 + local_18e->f02;
-                D_00BEC854 = local_8h->f08 + local_18e->f04;
+                cameraTargetX = thisWide->x + place->x;
+                cameraTargetY = thisWide->y + place->y;
+                cameraTargetZ = thisWide->z + place->z;
             }
         }
     } else {
-        if (D_00B36340 != 8) {
-            *(int *)&D_00BE3808 = D_00B36350;
-            *(int *)&D_00BE380C = D_00B36354;
+        if (typhonCameraEye != 8) {
+            *(int *)&cameraEyeX = typhonCameraEyeX;
+            *(int *)&cameraEyeZ = typhonCameraEyeZ;
         }
-        if (D_00B2C800 != 8) {
-            *(int *)&D_00BEC850 = D_00B2C810;
-            *(int *)&D_00BEC854 = D_00B2C814;
+        if (typhonCameraTarget != 8) {
+            *(int *)&cameraTargetX = typhonCameraTargetX;
+            *(int *)&cameraTargetZ = typhonCameraTargetZ;
         }
     }
 }
 
-/* @draft 0x004D67FE ff7 func_004D67FE */
-s16 func_004D67FE(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table the effect can fill; here its first
+ *      entry is 15 when a target is not hit, otherwise 0.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x004D67FE ff7 ReadTyphonCameraFrames */
+s16 ReadTyphonCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00B2C7B6[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = typhonCameraFrames[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x004D6838 ff7 func_004D6838 */
-void func_004D6838(void)
+/* WHAT IT DOES: Frees all 300 places for the pieces of the ground and their smoke.
+ * HOW: Sets the routine of each place to 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004D6838 ff7 ClearTyphonPieces */
+void ClearTyphonPieces(void)
 {
-    int local_4i;
+    int piece;
 
-    for (local_4i = 0; local_4i < 300; local_4i++) {
-        D_00B2C2D8[local_4i] = 0;
+    for (piece = 0; piece < 300; piece++) {
+        typhonPieceRoutines[piece] = 0;
     }
 }
 
-/* @draft 0x004D686B ff7 func_004D686B */
-void func_004D686B(void)
+/* WHAT IT DOES: Runs the pieces of the ground and the puffs of smoke of Typhon, which are too
+ *      many for the effect tasks.
+ * HOW: Calls the routine of every place that has one and frees the place when the state of its
+ *      record is -1. The task ends when no piece is left and no other effect runs.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D686B ff7 RunTyphonPieces */
+void RunTyphonPieces(void)
 {
-    int local_Cb;
-    s16 *local_8;
-    int local_4i;
+    int index;
+    s16 *taskState;
+    int pieceCount;
 
-    local_8 = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_Cb = 0; local_Cb < 300; local_Cb++) {
-        if (D_00B2C2D8[local_Cb]) {
-            ((int (*)(int))D_00B2C2D8[local_Cb])(local_Cb * 28 + (int)&D_00B34268[0].f00);
-            if (D_00B34268[local_Cb].f00 == -1) {
-                D_00B2C2D8[local_Cb] = 0;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    pieceCount = 0;
+    for (index = 0; index < 300; index++) {
+        if (typhonPieceRoutines[index]) {
+            ((int (*)(int))typhonPieceRoutines[index])(index * 28 + (int)&typhonPieces[0].state);
+            if (typhonPieces[index].state == -1) {
+                typhonPieceRoutines[index] = 0;
             } else {
-                local_4i++;
+                pieceCount++;
             }
         }
     }
-    if (!local_4i && D_00BF756C <= 1) {
-        *local_8 = 0xffff;
+    if (!pieceCount && effectTaskCount <= 1) {
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x004D6916 ff7 func_004D6916 */
-void func_004D6916(void)
+/* WHAT IT DOES: Runs the summon Typhon frame by frame: wind brings him, his breath makes a
+ *      whirling funnel, the world is turned upside down and the enemies fall to the sky.
+ * HOW: The stage begins to change its colour at frame 0 and gets dark in 5 frames. At 5 the
+ *      wind column and its rings start, at 74 the battle is asked for the summon 20000 units
+ *      up, at 75 his two eyes flash, at 154 the picture of the ground is copied, at 155 he
+ *      breathes, and at 170 the funnel and the shards of the ground start. At 280 the screen
+ *      flashes white, at 284 the world begins to turn over, at 285 the sky appears, and at 308
+ *      Typhon is taken away. At 310 pieces break out of the ground and leave holes before a
+ *      backdrop that gets white, and from 320 on the targets that are hit fall one after the
+ *      other, 2 frames apart. The screen gets white from 380 on. At 404 the targets are put
+ *      back to their old heights and the stage is shown again; at 405 the white goes away, the
+ *      targets that are not hit are reported to the battle too, the pictures of the ground are
+ *      released and the last sounds are freed.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D6916 ff7 RunTyphonScene */
+void RunTyphonScene(void)
 {
-    S_004D6916_m14 *local_14i;
-    int local_10d;
-    S_004FAA1C_m14 *local_Cf;
-    S_004D6916_m8 *local_8f;
-    int local_4i;
+    MovingEffectTask *newTask;
+    int target;
+    ImpactRecord *message;
+    EffectTask *theTask;
+    int frames;
 
-    local_8f = (S_004D6916_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00B364C0, (S_00660E0B_8 *)D_00B2C790);
-    if (D_00DB2454) {
+    theTask = &effectTasks[currentEffectTask];
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&typhonSceneMatrix, (PsxMatrixNode *)typhonViewMatrix);
+    if (battlePaused) {
     } else {
-        local_4i = local_8f->f02;
-        if (local_4i < 5) {
-            if (!local_4i) {
-                func_005BEBC0((int)func_004D70E4);
-                func_005BFBD5(0x1000, 5);
+        frames = theTask->frame;
+        if (frames < 5) {
+            if (!frames) {
+                StartEffectTask((int)CycleTyphonStageColour);
+                FadeStageBrightness(0x1000, 5);
             }
         } else {
-            local_4i -= 5;
-            if (local_4i < 50) {
-                if (!local_4i) {
-                    local_14i = (S_004D6916_m14 *)(func_005BEBC0((int)func_004D7240) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_14i = (S_004D6916_m14 *)(func_005BEBC0((int)func_004D7829) * 32 + (int)&D_00BECDC8[0].f00);
+            frames -= 5;
+            if (frames < 50) {
+                if (!frames) {
+                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartTyphonWind)];
+                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartTyphonWindRings)];
                 }
-                if (!local_4i) {
-                    func_005BFF63(34, 64, 0);
+                if (!frames) {
+                    PlayEffectSound(34, 64, 0);
                 }
             } else {
-                local_4i -= 50;
-                if (local_4i < 10) {
+                frames -= 50;
+                if (frames < 10) {
                 } else {
-                    local_4i -= 10;
-                    if (local_4i < 10) {
-                        if (local_4i == 9) {
-                            local_Cf = func_005BFA10(1);
-                            local_Cf->f04 = 0;
-                            local_Cf->f06 = 0xb1e0;
-                            local_Cf->f08 = D_00B364DA;
-                            local_Cf->f10 = D_00B364E2 + 0x800;
-                            func_005BEBC0((int)func_004DAF7F);
+                    frames -= 10;
+                    if (frames < 10) {
+                        if (frames == 9) {
+                            message = NewEffectMessage(1);
+                            message->x = 0;
+                            message->y = 0xb1e0;
+                            message->z = typhonSceneZ;
+                            message->angle = typhonSceneTurnY + 0x800;
+                            StartEffectTask((int)ShowTyphon);
                         }
                     } else {
-                        local_4i -= 10;
-                        if (local_4i < 15) {
-                            if (!local_4i) {
-                                local_14i = (S_004D6916_m14 *)(func_005BEBC0((int)func_004D7D1A) * 32 + (int)&D_00BECDC8[0].f00);
-                                *(Block8 *)((char *)local_14i + 4) = *(Block8 *)D_00825A40;
-                                *(Block8 *)((char *)local_14i + 12) = *(Block8 *)D_00825A48;
+                        frames -= 10;
+                        if (frames < 15) {
+                            if (!frames) {
+                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTyphonEyes)];
+                                *(Block8 *)((char *)newTask + 4) = *(Block8 *)typhonFirstEye;
+                                *(Block8 *)((char *)newTask + 12) = *(Block8 *)typhonSecondEye;
                             }
                         } else {
-                            local_4i -= 15;
-                            if (local_4i < 30) {
+                            frames -= 15;
+                            if (frames < 30) {
                             } else {
-                                local_4i -= 30;
-                                if (local_4i < 35) {
-                                    if (!local_4i) {
-                                        func_005BFF63(34, 64, 1);
+                                frames -= 30;
+                                if (frames < 35) {
+                                    if (!frames) {
+                                        PlayEffectSound(34, 64, 1);
                                     }
-                                    if (local_4i == 34) {
-                                        func_004D8F9F();
+                                    if (frames == 34) {
+                                        PrepareTyphonGroundPicture();
                                     }
                                 } else {
-                                    local_4i -= 35;
-                                    if (local_4i < 15) {
-                                        if (!local_4i) {
-                                            local_14i = (S_004D6916_m14 *)(func_005BEBC0((int)func_004D7F4F) * 32 + (int)&D_00BECDC8[0].f00);
+                                    frames -= 35;
+                                    if (frames < 15) {
+                                        if (!frames) {
+                                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartTyphonBreath)];
                                         }
                                     } else {
-                                        local_4i -= 15;
-                                        if (local_4i < 30) {
-                                            if (!local_4i) {
-                                                local_14i = (S_004D6916_m14 *)(func_005BEBC0((int)func_004D82E6) * 32 + (int)&D_00BECDC8[0].f00);
-                                                local_14i->f04 = rand() & 0xfff;
-                                                local_14i->f06 = rand() & 0xfff;
-                                                local_14i->f08 = rand() & 0xfff;
-                                                local_14i->f10 = 0;
-                                                local_14i->f0E = 0;
-                                                local_14i->f0C = 0;
+                                        frames -= 15;
+                                        if (frames < 30) {
+                                            if (!frames) {
+                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunTyphonFunnel)];
+                                                newTask->x = rand() & 0xfff;
+                                                newTask->y = rand() & 0xfff;
+                                                newTask->z = rand() & 0xfff;
+                                                newTask->stepZ = 0;
+                                                newTask->stepY = 0;
+                                                newTask->stepX = 0;
                                             }
-                                            if (!local_4i) {
-                                                local_14i = (S_004D6916_m14 *)(func_005BEBC0((int)func_004D9284) * 32 + (int)&D_00BECDC8[0].f00);
+                                            if (!frames) {
+                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartTyphonShards)];
                                             }
                                         } else {
-                                            local_4i -= 30;
-                                            if (local_4i < 20) {
+                                            frames -= 30;
+                                            if (frames < 20) {
                                             } else {
-                                                local_4i -= 20;
-                                                if (local_4i < 30) {
+                                                frames -= 20;
+                                                if (frames < 30) {
                                                 } else {
-                                                    local_4i -= 30;
-                                                    if (local_4i < 35) {
-                                                        if (local_4i == 34) {
-                                                            func_005BEBC0((int)func_004DA0F2);
+                                                    frames -= 30;
+                                                    if (frames < 35) {
+                                                        if (frames == 34) {
+                                                            StartEffectTask((int)TurnTyphonWorldOver);
                                                         }
-                                                        if (local_4i == 30) {
-                                                            func_005BEBC0((int)func_004DB1DE);
+                                                        if (frames == 30) {
+                                                            StartEffectTask((int)FlashTyphonWhite);
                                                         }
-                                                        if (local_4i == 30) {
-                                                            func_005BFF63(34, 64, 2);
-                                                            func_0073BF7B(538, 0);
-                                                            func_0073BF7B(539, 0);
-                                                            func_0073BF7B(540, 0);
+                                                        if (frames == 30) {
+                                                            PlayEffectSound(34, 64, 2);
+                                                            UnloadSoundEffect(538, 0);
+                                                            UnloadSoundEffect(539, 0);
+                                                            UnloadSoundEffect(540, 0);
                                                         }
                                                     } else {
-                                                        local_4i -= 35;
-                                                        if (local_4i < 25) {
-                                                            if (!local_4i) {
-                                                                local_14i = (S_004D6916_m14 *)(func_005BEBC0((int)func_004D9FF6) * 32 + (int)&D_00BECDC8[0].f00);
+                                                        frames -= 35;
+                                                        if (frames < 25) {
+                                                            if (!frames) {
+                                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTyphonSky)];
                                                             }
-                                                            if (local_4i == 23) {
-                                                                func_005BFA10(2);
+                                                            if (frames == 23) {
+                                                                NewEffectMessage(2);
                                                             }
                                                         } else {
-                                                            local_4i -= 25;
-                                                            if (local_4i < 45) {
-                                                                if (!local_4i) {
-                                                                    local_14i = (S_004D6916_m14 *)(func_005BEBC0((int)func_004DA64F) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                    local_14i = (S_004D6916_m14 *)(func_005BEBC0((int)func_004DA486) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                    local_14i = (S_004D6916_m14 *)(func_005BEBC0((int)func_004DB0CF) * 32 + (int)&D_00BECDC8[0].f00);
+                                                            frames -= 25;
+                                                            if (frames < 45) {
+                                                                if (!frames) {
+                                                                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartTyphonGroundPieces)];
+                                                                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTyphonHoles)];
+                                                                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTyphonBackdrop)];
                                                                 }
-                                                                if (!local_4i) {
-                                                                    func_005BFF63(34, 64, 3);
-                                                                    func_0073BF7B(541, 1);
-                                                                    func_0073BF7B(542, 1);
-                                                                    func_0073BF7B(543, 1);
+                                                                if (!frames) {
+                                                                    PlayEffectSound(34, 64, 3);
+                                                                    UnloadSoundEffect(541, 1);
+                                                                    UnloadSoundEffect(542, 1);
+                                                                    UnloadSoundEffect(543, 1);
                                                                 }
-                                                                if (local_4i == 10 && D_00BEE73C) {
-                                                                    func_005BFCAE(D_00BEE73C, 0, 2, (int)func_004DAC96);
+                                                                if (frames == 10 && hitTargetMask) {
+                                                                    ForEachTarget(hitTargetMask, 0, 2, (int)StartTyphonTargetFall);
                                                                 }
                                                             } else {
-                                                                local_4i -= 45;
-                                                                if (local_4i < 50) {
-                                                                    if (local_4i == 25) {
-                                                                        func_004D6F68(15);
+                                                                frames -= 45;
+                                                                if (frames < 50) {
+                                                                    if (frames == 25) {
+                                                                        StartTyphonWhite(15);
                                                                     }
-                                                                    if (local_4i == 49) {
-                                                                        for (local_10d = 0; local_10d < 10; local_10d++) {
-                                                                            if (D_00B2C834 & 1 << local_10d) {
-                                                                                D_00BD2828[local_10d].f168 = D_00B2C860[local_10d];
+                                                                    if (frames == 49) {
+                                                                        for (target = 0; target < 10; target++) {
+                                                                            if (typhonTargetMask & 1 << target) {
+                                                                                battleActorStates[target].y = typhonActorHeights[target];
                                                                             }
                                                                         }
-                                                                        D_00BF757C = 0;
-                                                                        D_00BEE214 &= 0xfb;
+                                                                        stageFadeLevel = 0;
+                                                                        stageHideFlags &= 0xfb;
                                                                     }
                                                                 } else {
-                                                                    func_004D70BB(5);
-                                                                    if (D_00B2C834 & ~D_00BEE73C) {
-                                                                        for (local_10d = 0; local_10d < 10; local_10d++) {
-                                                                            if (D_00B2C834 & ~D_00BEE73C & 1 << local_10d) {
-                                                                                func_005C00C8(local_10d);
+                                                                    EndTyphonWhite(5);
+                                                                    if (typhonTargetMask & ~hitTargetMask) {
+                                                                        for (target = 0; target < 10; target++) {
+                                                                            if (typhonTargetMask & ~hitTargetMask & 1 << target) {
+                                                                                ShowTargetHit(target);
                                                                             }
                                                                         }
                                                                     }
-                                                                    D_00BEE214 = 0;
-                                                                    local_8f->f00 = 0xffff;
-                                                                    if (D_00825764 >= 0) {
-                                                                        func_00429868(D_00825764);
-                                                                        D_00825764 = -1;
+                                                                    stageHideFlags = 0;
+                                                                    theTask->state = 0xffff;
+                                                                    if (typhonPlainGroundPicture >= 0) {
+                                                                        ReleaseEffectTexture(typhonPlainGroundPicture);
+                                                                        typhonPlainGroundPicture = -1;
                                                                     }
-                                                                    if (D_00825768 >= 0) {
-                                                                        func_00429868(D_00825768);
-                                                                        D_00825768 = -1;
+                                                                    if (typhonGroundPicture >= 0) {
+                                                                        ReleaseEffectTexture(typhonGroundPicture);
+                                                                        typhonGroundPicture = -1;
                                                                     }
-                                                                    func_0073BF7B(544, 2);
-                                                                    func_0073BF7B(545, 2);
-                                                                    func_0073BF7B(546, 2);
-                                                                    func_0073BF7B(547, 3);
-                                                                    func_0073BF7B(548, 3);
-                                                                    func_0073BF7B(549, 3);
+                                                                    UnloadSoundEffect(544, 2);
+                                                                    UnloadSoundEffect(545, 2);
+                                                                    UnloadSoundEffect(546, 2);
+                                                                    UnloadSoundEffect(547, 3);
+                                                                    UnloadSoundEffect(548, 3);
+                                                                    UnloadSoundEffect(549, 3);
                                                                 }
                                                             }
                                                         }
@@ -554,1630 +621,1837 @@ void func_004D6916(void)
                 }
             }
         }
-        local_8f->f02++;
+        theTask->frame++;
     }
 }
 
-/* @draft 0x004D6F68 ff7 func_004D6F68 */
-void func_004D6F68(int arg0)
+/* WHAT IT DOES: Starts to cover the screen with white.
+ * HOW: The level goes up from 0 by the same amount each frame until it is full, and then stays.
+ *      Does nothing when the white is there already.
+ * Entry: the number of frames.
+ * Exit: nothing. */
+/* @implements 0x004D6F68 ff7 StartTyphonWhite */
+void StartTyphonWhite(int frameCount)
 {
-    if (D_00B36508) {
+    if (typhonWhiteTask) {
     } else {
-        D_00B36508 = (P_00B36508 *)(func_005BEBC0((int)func_004D6FB4) * 32 + (int)&D_00BECDC8[0].f00);
-        D_00B36508->f04 = 0;
-        D_00B36508->f0C = 0x10000 / arg0;
+        typhonWhiteTask = (FadeEffectTask *)&effectTasks[StartEffectTask((int)DrawTyphonWhite)];
+        typhonWhiteTask->level = 0;
+        typhonWhiteTask->script = 0x10000 / frameCount;
     }
 }
 
-/* @draft 0x004D6FB4 ff7 func_004D6FB4 */
-void func_004D6FB4(void)
+/* WHAT IT DOES: Draws the white over the whole view and changes its level.
+ * HOW: The level is held at 0xFFFF; its high byte is the brightness. When it falls to 0 the
+ *      task ends and is forgotten. The rectangle lies in front of everything.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D6FB4 ff7 DrawTyphonWhite */
+void DrawTyphonWhite(void)
 {
-    int local_8a;
-    S_004D6FB4_m4 *local_4i;
+    int brightness;
+    FadeEffectTask *white;
 
-    local_4i = (S_004D6FB4_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008258C0 = D_0099C3FC;
-    D_008258C2 = D_0099C400;
-    D_008258C4 = D_0099C40C;
-    D_008258C6 = D_0099C418;
-    if (!D_00DB2454 && local_4i->f0C) {
-        local_4i->f04 += local_4i->f0C;
-        if (local_4i->f04 <= 0) {
-            local_4i->f00 = 0xffff;
-            D_00B36508 = 0;
+    white = (FadeEffectTask *)&effectTasks[currentEffectTask];
+    typhonWhiteX = battleViewX;
+    typhonWhiteY = battleViewY;
+    typhonWhiteWidth = battleViewWidth;
+    typhonWhiteHeight = battleViewHeight;
+    if (!battlePaused && white->script) {
+        white->level += white->script;
+        if (white->level <= 0) {
+            white->state = 0xffff;
+            typhonWhiteTask = 0;
             return;
         }
-        if (local_4i->f04 > 0xffff) {
-            local_4i->f04 = 0xffff;
-            local_4i->f0C = 0;
+        if (white->level > 0xffff) {
+            white->level = 0xffff;
+            white->script = 0;
         }
     }
-    local_8a = (u8)(local_4i->f04 >> 8);
-    D_008258BE = local_8a;
-    D_008258BD = D_008258BE;
-    D_008258BC = D_008258BD;
-    func_006669F7(0.1f, 1.0f);
-    func_00669EEE((S_00669EEE_m64 *)D_008258B8);
+    brightness = (u8)(white->level >> 8);
+    typhonWhiteBlue = brightness;
+    typhonWhiteGreen = typhonWhiteBlue;
+    typhonWhiteRed = typhonWhiteGreen;
+    SetPrimitiveDepth(0.1f, 1.0f);
+    DrawPsxPrimitive((PsxPacket *)typhonWhitePacket);
 }
 
-/* @draft 0x004D70BB ff7 func_004D70BB */
-void func_004D70BB(int arg0)
+/* WHAT IT DOES: Makes the white on the screen go away.
+ * HOW: Sets the step so that the level falls to 0. Does nothing when there is no white.
+ * Entry: the number of frames.
+ * Exit: nothing. */
+/* @implements 0x004D70BB ff7 EndTyphonWhite */
+void EndTyphonWhite(int frameCount)
 {
-    if (!D_00B36508) {
+    if (!typhonWhiteTask) {
     } else {
-        D_00B36508->f0C = (0 - D_00B36508->f04) / arg0;
+        typhonWhiteTask->script = (0 - typhonWhiteTask->level) / frameCount;
     }
 }
 
-/* @draft 0x004D70E4 ff7 func_004D70E4 */
-void func_004D70E4(void)
+/* WHAT IT DOES: Changes the colour of the stage all the time while Typhon is there.
+ * HOW: Goes round six colours, 16 frames from one to the next. After 405 frames the colour is 0
+ *      again and the task ends.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D70E4 ff7 CycleTyphonStageColour */
+void CycleTyphonStageColour(void)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    S_004D70E4_m8 *local_8f;
-    int local_4i;
+    int theProgress;
+    int next;
+    int thisColourIndex;
+    EffectTask *task;
+    int frames;
 
-    local_8f = (S_004D70E4_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i = local_8f->f02 % 16;
-        local_14i = (local_4i << 12) / 16;
-        local_Cf = local_8f->f02 / 16 % 6;
-        local_10d = (local_Cf + 1) % 6;
-        D_00BF7578 = D_008258C8[local_Cf].f00 + ((D_008258C8[local_10d].f00 - D_008258C8[local_Cf].f00) * local_14i >> 12);
-        D_00BF7579 = D_008258C8[local_Cf].f01 + ((D_008258C8[local_10d].f01 - D_008258C8[local_Cf].f01) * local_14i >> 12);
-        D_00BF757A = D_008258C8[local_Cf].f02 + ((D_008258C8[local_10d].f02 - D_008258C8[local_Cf].f02) * local_14i >> 12);
-        local_8f->f02++;
-        if (local_8f->f02 >= 405) {
-            D_00BF7578 = 0;
-            D_00BF7579 = 0;
-            D_00BF757A = 0;
-            local_8f->f00 = 0xffff;
+        frames = task->frame % 16;
+        theProgress = (frames << 12) / 16;
+        thisColourIndex = task->frame / 16 % 6;
+        next = (thisColourIndex + 1) % 6;
+        stageColourRed = typhonStageColours[thisColourIndex].red + ((typhonStageColours[next].red - typhonStageColours[thisColourIndex].red) * theProgress >> 12);
+        stageColourGreen = typhonStageColours[thisColourIndex].green + ((typhonStageColours[next].green - typhonStageColours[thisColourIndex].green) * theProgress >> 12);
+        stageColourBlue = typhonStageColours[thisColourIndex].blue + ((typhonStageColours[next].blue - typhonStageColours[thisColourIndex].blue) * theProgress >> 12);
+        task->frame++;
+        if (task->frame >= 405) {
+            stageColourRed = 0;
+            stageColourGreen = 0;
+            stageColourBlue = 0;
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004D7240 ff7 func_004D7240 */
-void func_004D7240(void)
+/* WHAT IT DOES: Makes the parts of the whirling wind column.
+ * HOW: The number per frame is kept in 256ths. It grows over the first 60 frames from a half to
+ *      one, as do the heights and the sizes, and stays for 25 more. A part starts at a random
+ *      place within 300 units of the axis, up to 8000 units high, and moves down by 30 to 49
+ *      units per frame when the wind is full. Four tests of a constant 0 keep second, unused
+ *      values in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D7240 ff7 StartTyphonWind */
+void StartTyphonWind(void)
 {
-    int local_38j;
-    int local_34h;
-    int local_30i;
-    int local_2Ci;
-    int local_28g;
-    S_004D7240_m24 *local_24d;
-    int local_20e;
-    int unused_1Cp;
-    int local_18p;
-    int local_14a;
-    S_004D7240_m10 *local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int randomSize;
+    int randomSpeed;
+    int partHeight;
+    int curRandomRadius;
+    int growth;
+    TumblingEffectTask *part;
+    int partCount;
+    int unused;
+    int progress;
+    int sizeScaleHeld;
+    EffectTask *taskNow;
+    int distance;
+    int framesUsed;
+    int turn;
 
-    local_10n = (S_004D7240_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskNow = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_8h = local_10n->f02;
-    if (local_8h < 60) {
-        local_18p = (local_8h << 12) / 60;
-        local_20e = (local_18p * 128 >> 12) + 128;
-        local_28g = local_18p;
-        local_14a = (local_18p * 0xc00 >> 12) + 0x400;
+    framesUsed = taskNow->frame;
+    if (framesUsed < 60) {
+        progress = (framesUsed << 12) / 60;
+        partCount = (progress * 128 >> 12) + 128;
+        growth = progress;
+        sizeScaleHeld = (progress * 0xc00 >> 12) + 0x400;
     } else {
-        local_8h -= 60;
-        if (local_8h < 25) {
-            local_20e = 256;
-            local_28g = 0x1000;
-            local_14a = 0x1000;
+        framesUsed -= 60;
+        if (framesUsed < 25) {
+            partCount = 256;
+            growth = 0x1000;
+            sizeScaleHeld = 0x1000;
         } else {
-            local_10n->f00 = 0xffff;
+            taskNow->state = 0xffff;
             return;
         }
     }
-    local_20e = (local_20e * local_10n->f02 & 0xff) + local_20e;
-    while (local_20e >= 256) {
-        local_24d = (S_004D7240_m24 *)(func_005BEBC0((int)func_004D74B9) * 32 + (int)&D_00BECDC8[0].f00);
-        local_24d->f00 = local_10n->f02;
-        local_4i = rand() & 0xfff;
+    partCount = (partCount * taskNow->frame & 0xff) + partCount;
+    while (partCount >= 256) {
+        part = (TumblingEffectTask *)&effectTasks[StartEffectTask((int)DrawTyphonWind)];
+        part->state = taskNow->frame;
+        turn = rand() & 0xfff;
         if (0) {
-            local_2Ci = 300;
+            curRandomRadius = 300;
         } else {
-            local_2Ci = rand() % 300;
+            curRandomRadius = rand() % 300;
         }
-        local_Cj = local_2Ci;
-        local_24d->f04 = local_Cj * func_00661FF8(local_4i) >> 12;
+        distance = curRandomRadius;
+        part->x = distance * PsxSin(turn) >> 12;
         if (0) {
-            local_30i = -0xfa0;
+            partHeight = -0xfa0;
         } else {
-            local_30i = rand() % 0xfa0 - 0x1f40;
+            partHeight = rand() % 0xfa0 - 0x1f40;
         }
-        local_24d->f06 = local_30i * local_28g >> 12;
-        local_24d->f08 = local_Cj * func_00661FBD(local_4i) >> 12;
+        part->y = partHeight * growth >> 12;
+        part->z = distance * PsxCos(turn) >> 12;
         if (0) {
-            local_34h = 50;
+            randomSpeed = 50;
         } else {
-            local_34h = rand() % 20 + 30;
+            randomSpeed = rand() % 20 + 30;
         }
-        local_24d->f0E = local_34h * local_28g >> 12;
-        local_24d->f14 = rand() % 64 - 32 >> 4;
-        local_24d->f15 = rand() & 0xff;
-        local_24d->f16 = rand() % 64 - 32 >> 4;
+        part->stepY = randomSpeed * growth >> 12;
+        part->turnX = rand() % 64 - 32 >> 4;
+        part->turnY = rand() & 0xff;
+        part->turnZ = rand() % 64 - 32 >> 4;
         if (0) {
-            local_38j = 0x900;
+            randomSize = 0x900;
         } else {
-            local_38j = rand() % 512 + 0x700;
+            randomSize = rand() % 512 + 0x700;
         }
-        local_24d->f18 = local_38j * local_14a >> 12;
-        local_20e -= 256;
+        part->size = randomSize * sizeScaleHeld >> 12;
+        partCount -= 256;
     }
-    local_10n->f02++;
+    taskNow->frame++;
 }
 
-/* @draft 0x004D74B9 ff7 func_004D74B9 */
-void func_004D74B9(void)
+/* WHAT IT DOES: Draws one part of the wind column.
+ * HOW: The state of the task holds the frame of the storm in which the part began. Before frame
+ *      90 of the storm the part comes in over 5 frames, stays 5 and goes in 5, while it shrinks
+ *      to half its size. From frame 90 on it gets up to twice as wide along a steep sine curve
+ *      and fades away in 10 frames. It turns about y all the time.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D74B9 ff7 DrawTyphonWind */
+void DrawTyphonWind(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_004D74B9_m8 *local_8e;
-    int local_4i;
+    int theProgress;
+    int pass;
+    TumblingEffectTask *task;
+    int frames;
 
-    local_8e = (S_004D74B9_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B2C850 & 1)) {
-        D_00B2C850 |= 1;
-        D_00B2C7F8 = (P_009E5084 *)func_00660AC0(0);
+    task = (TumblingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(typhonWindWorkReady & 1)) {
+        typhonWindWorkReady |= 1;
+        typhonWindWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_008258E0 = func_00688905(2, D_00B364B8);
-    if (local_8e->f02 + local_8e->f00 >= 90) {
-        local_4i = local_8e->f02 + local_8e->f00 + (-90);
-        if (local_4i >= 10) {
-            local_8e->f00 = 0xffff;
+    typhonWindModel = GetDrawingOfSet(2, typhonDrawings);
+    if (task->frame + task->state >= 90) {
+        frames = task->frame + task->state + (-90);
+        if (frames >= 10) {
+            task->state = 0xffff;
             return;
         }
-        local_10i = (local_4i << 12) / 10;
-        D_008258EA = local_10i;
-        for (local_Cd = 0; local_Cd < 3; local_Cd++) {
-            local_10i = func_00661FF8(local_10i / 4);
+        theProgress = (frames << 12) / 10;
+        typhonWindFade = theProgress;
+        for (pass = 0; pass < 3; pass++) {
+            theProgress = PsxSin(theProgress / 4);
         }
-        D_00B2C7F8->f10 = local_8e->f18 * ((local_10i << 12 >> 12) + 0x1000) >> 12;
-        D_00B2C7F8->f08 = D_00B2C7F8->f10;
-        D_00B2C7F8->f0C = local_8e->f18;
+        typhonWindWork->scaleZ = task->size * ((theProgress << 12 >> 12) + 0x1000) >> 12;
+        typhonWindWork->scaleX = typhonWindWork->scaleZ;
+        typhonWindWork->scaleY = task->size;
     } else {
-        local_4i = local_8e->f02;
-        if (local_4i < 5) {
-            local_10i = (local_4i << 12) / 5;
-            D_008258EA = 0x1000 - local_10i;
+        frames = task->frame;
+        if (frames < 5) {
+            theProgress = (frames << 12) / 5;
+            typhonWindFade = 0x1000 - theProgress;
         } else {
-            local_4i -= 5;
-            if (local_4i < 5) {
-                D_008258EA = 0;
+            frames -= 5;
+            if (frames < 5) {
+                typhonWindFade = 0;
             } else {
-                local_4i -= 5;
-                if (local_4i < 5) {
-                    local_10i = (local_4i << 12) / 5;
-                    D_008258EA = local_10i;
+                frames -= 5;
+                if (frames < 5) {
+                    theProgress = (frames << 12) / 5;
+                    typhonWindFade = theProgress;
                 } else {
-                    local_8e->f00 = 0xffff;
+                    task->state = 0xffff;
                     return;
                 }
             }
         }
-        local_10i = (local_8e->f02 << 12) / 15;
-        D_00B2C7F8->f10 = local_8e->f18 * ((local_10i * -0x800 >> 12) + 0x1000) >> 12;
-        D_00B2C7F8->f0C = D_00B2C7F8->f10;
-        D_00B2C7F8->f08 = D_00B2C7F8->f0C;
+        theProgress = (task->frame << 12) / 15;
+        typhonWindWork->scaleZ = task->size * ((theProgress * -0x800 >> 12) + 0x1000) >> 12;
+        typhonWindWork->scaleY = typhonWindWork->scaleZ;
+        typhonWindWork->scaleX = typhonWindWork->scaleY;
     }
-    D_00B2C7F8->f00 = local_8e->f14 * 16;
-    D_00B2C7F8->f02 = local_8e->f15 * 16;
-    D_00B2C7F8->f04 = local_8e->f16 * 16;
-    func_00662598(D_00B2C7F8, (S_005D2B8F_C *)((int)D_00B2C7F8 + 24));
-    func_00662E50((S_005D2B8F_C *)((int)D_00B2C7F8 + 24), (P_00A97BB4 *)((int)D_00B2C7F8 + 8));
-    D_00B2C7F8->f2A = local_8e->f04;
-    D_00B2C7F8->f2E = local_8e->f06;
-    D_00B2C7F8->f32 = local_8e->f08;
-    func_00661945((S_005D2B8F_C *)D_00B2C790, (char *)((int)D_00B2C7F8 + 24), (S_00660E0B_8 *)((int)D_00B2C7F8 + 24));
-    func_00663133((S_00663133_8 *)((int)D_00B2C7F8 + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B2C7F8 + 24));
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008258E0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8e->f02++;
-        local_8e->f06 += local_8e->f0E;
-        local_8e->f15 += 16;
+    typhonWindWork->x = task->turnX * 16;
+    typhonWindWork->y = task->turnY * 16;
+    typhonWindWork->z = task->turnZ * 16;
+    PsxRotMatrixYXZ(typhonWindWork, (PsxMatrix *)((int)typhonWindWork + 24));
+    PsxScaleMatrix((PsxMatrix *)((int)typhonWindWork + 24), (ScaleWork *)((int)typhonWindWork + 8));
+    typhonWindWork->farMatrixX = task->x;
+    typhonWindWork->farMatrixY = task->y;
+    typhonWindWork->farMatrixZ = task->z;
+    PsxCompMatrix((PsxMatrix *)typhonViewMatrix, (char *)((int)typhonWindWork + 24), (PsxMatrixNode *)((int)typhonWindWork + 24));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)typhonWindWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)typhonWindWork + 24));
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&typhonWindModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->y += task->stepY;
+        task->turnY += 16;
     }
 }
 
-/* @draft 0x004D7829 ff7 func_004D7829 */
-void func_004D7829(void)
+/* WHAT IT DOES: Makes the rings of wind round the wind column.
+ * HOW: The number per frame is kept in 256ths. It grows over the first 60 frames from a
+ *      sixteenth to a quarter, as do the heights and the sizes, and stays for 25 more. A ring
+ *      starts within 200 units of the axis, up to 8000 units high, with a random turn. Three
+ *      tests of a constant 0 keep second, unused values in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D7829 ff7 StartTyphonWindRings */
+void StartTyphonWindRings(void)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28f;
-    S_004D7829_m24 *local_24d;
-    int local_20e;
-    int unused_1Ca;
-    int local_18c;
-    int local_14a;
-    S_004D7829_m10 *local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int ringSize;
+    int randomHeight;
+    int ringRadius;
+    int growth;
+    MovingEffectTask *thisRing;
+    int count;
+    int unused;
+    int progress;
+    int sizeScaleHeld;
+    EffectTask *taskNow;
+    int distance;
+    int framesUsed;
+    int turn;
 
-    local_10n = (S_004D7829_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskNow = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_8h = local_10n->f02;
-    if (local_8h < 60) {
-        local_18c = (local_8h << 12) / 60;
-        local_20e = (local_18c * 48 >> 12) + 16;
-        local_28f = local_18c;
-        local_14a = (local_18c * 0xc00 >> 12) + 0x400;
+    framesUsed = taskNow->frame;
+    if (framesUsed < 60) {
+        progress = (framesUsed << 12) / 60;
+        count = (progress * 48 >> 12) + 16;
+        growth = progress;
+        sizeScaleHeld = (progress * 0xc00 >> 12) + 0x400;
     } else {
-        local_8h -= 60;
-        if (local_8h < 25) {
-            local_20e = 64;
-            local_28f = 0x1000;
-            local_14a = 0x1000;
+        framesUsed -= 60;
+        if (framesUsed < 25) {
+            count = 64;
+            growth = 0x1000;
+            sizeScaleHeld = 0x1000;
         } else {
-            local_10n->f00 = 0xffff;
+            taskNow->state = 0xffff;
             return;
         }
     }
-    local_20e = (local_20e * local_10n->f02 & 0xff) + local_20e;
-    while (local_20e >= 256) {
-        local_24d = (S_004D7829_m24 *)(func_005BEBC0((int)func_004D7A40) * 32 + (int)&D_00BECDC8[0].f00);
-        local_24d->f00 = local_10n->f02;
-        local_4i = rand() & 0xfff;
+    count = (count * taskNow->frame & 0xff) + count;
+    while (count >= 256) {
+        thisRing = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTyphonWindRing)];
+        thisRing->state = taskNow->frame;
+        turn = rand() & 0xfff;
         if (0) {
-            local_2Cl = 200;
+            ringRadius = 200;
         } else {
-            local_2Cl = rand() % 200;
+            ringRadius = rand() % 200;
         }
-        local_Cj = local_2Cl;
-        local_24d->f04 = local_Cj * func_00661FF8(local_4i) >> 12;
+        distance = ringRadius;
+        thisRing->x = distance * PsxSin(turn) >> 12;
         if (0) {
-            local_30 = -0xfa0;
+            randomHeight = -0xfa0;
         } else {
-            local_30 = rand() % 0xfa0 - 0x1f40;
+            randomHeight = rand() % 0xfa0 - 0x1f40;
         }
-        local_24d->f06 = local_30 * local_28f >> 12;
-        local_24d->f08 = local_Cj * func_00661FBD(local_4i) >> 12;
-        local_24d->f0C = 0;
-        local_24d->f0E = rand() & 0xfff;
-        local_24d->f10 = 0;
+        thisRing->y = randomHeight * growth >> 12;
+        thisRing->z = distance * PsxCos(turn) >> 12;
+        thisRing->stepX = 0;
+        thisRing->stepY = rand() & 0xfff;
+        thisRing->stepZ = 0;
         if (0) {
-            local_34k = 0x850;
+            ringSize = 0x850;
         } else {
-            local_34k = rand() % 592 + 0x600;
+            ringSize = rand() % 592 + 0x600;
         }
-        local_24d->f18 = local_34k * local_14a >> 12;
-        local_20e -= 256;
+        thisRing->valueD = ringSize * sizeScaleHeld >> 12;
+        count -= 256;
     }
-    local_10n->f02++;
+    taskNow->frame++;
 }
 
-/* @draft 0x004D7A40 ff7 func_004D7A40 */
-void func_004D7A40(void)
+/* WHAT IT DOES: Draws one ring of the wind.
+ * HOW: The state of the task holds the frame of the storm in which the ring began. Before frame
+ *      90 of the storm the ring comes in over 10 frames, stays 10 and goes in 10. From frame 90
+ *      on it gets up to twice as wide along a steep sine curve and fades away in 10 frames. Its
+ *      height is always a quarter, and it turns about y.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D7A40 ff7 DrawTyphonWindRing */
+void DrawTyphonWindRing(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_004D7A40_m8 *local_8e;
-    int local_4i;
+    int theProgress;
+    int pass;
+    ShownEffectTask *task;
+    int frames;
 
-    local_8e = (S_004D7A40_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B2C7B0 & 1)) {
-        D_00B2C7B0 |= 1;
-        D_00B2C7D8 = (P_00A97BB4 *)func_00660AC0(0);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(typhonWindRingWorkReady & 1)) {
+        typhonWindRingWorkReady |= 1;
+        typhonWindRingWork = (ScaleWork *)GetScratchpad(0);
     }
-    D_008258F0 = func_00688905(3, D_00B364B8);
-    if (local_8e->f02 + local_8e->f00 >= 90) {
-        local_4i = local_8e->f02 + local_8e->f00 + (-90);
-        if (local_4i >= 10) {
-            local_8e->f00 = 0xffff;
+    typhonWindRingModel = GetDrawingOfSet(3, typhonDrawings);
+    if (task->frame + task->state >= 90) {
+        frames = task->frame + task->state + (-90);
+        if (frames >= 10) {
+            task->state = 0xffff;
             return;
         }
-        local_10i = (local_4i << 12) / 10;
-        D_008258FA = local_10i;
-        for (local_Cd = 0; local_Cd < 3; local_Cd++) {
-            local_10i = func_00661FF8(local_10i / 4);
+        theProgress = (frames << 12) / 10;
+        typhonWindRingFade = theProgress;
+        for (pass = 0; pass < 3; pass++) {
+            theProgress = PsxSin(theProgress / 4);
         }
-        D_00B2C7D8->f08 = local_8e->f18 * ((local_10i << 12 >> 12) + 0x1000) >> 12;
-        D_00B2C7D8->f00 = D_00B2C7D8->f08;
-        D_00B2C7D8->f04 = 0x400;
+        typhonWindRingWork->scaleZ = task->valueD * ((theProgress << 12 >> 12) + 0x1000) >> 12;
+        typhonWindRingWork->scaleX = typhonWindRingWork->scaleZ;
+        typhonWindRingWork->scaleY = 0x400;
     } else {
-        local_4i = local_8e->f02;
-        if (local_4i < 10) {
-            local_10i = (local_4i << 12) / 10;
-            D_008258FA = 0x1000 - local_10i;
+        frames = task->frame;
+        if (frames < 10) {
+            theProgress = (frames << 12) / 10;
+            typhonWindRingFade = 0x1000 - theProgress;
         } else {
-            local_4i -= 10;
-            if (local_4i < 10) {
-                D_008258FA = 0;
+            frames -= 10;
+            if (frames < 10) {
+                typhonWindRingFade = 0;
             } else {
-                local_4i -= 10;
-                if (local_4i < 10) {
-                    local_10i = (local_4i << 12) / 10;
-                    D_008258FA = local_10i;
+                frames -= 10;
+                if (frames < 10) {
+                    theProgress = (frames << 12) / 10;
+                    typhonWindRingFade = theProgress;
                 } else {
-                    local_8e->f00 = 0xffff;
+                    task->state = 0xffff;
                     return;
                 }
             }
         }
-        D_00B2C7D8->f08 = local_8e->f18;
-        D_00B2C7D8->f00 = D_00B2C7D8->f08;
-        D_00B2C7D8->f04 = 0x400;
+        typhonWindRingWork->scaleZ = task->valueD;
+        typhonWindRingWork->scaleX = typhonWindRingWork->scaleZ;
+        typhonWindRingWork->scaleY = 0x400;
     }
-    func_00662598((P_009E5084 *)((int)local_8e + 12), (S_005D2B8F_C *)((int)D_00B2C7D8 + 16));
-    D_00B2C7D8->f22 = local_8e->f04;
-    D_00B2C7D8->f26 = local_8e->f06;
-    D_00B2C7D8->f2A = local_8e->f08;
-    func_00662E50((S_005D2B8F_C *)((int)D_00B2C7D8 + 16), D_00B2C7D8);
-    func_00661945((S_005D2B8F_C *)D_00B2C790, (char *)((int)D_00B2C7D8 + 16), (S_00660E0B_8 *)((int)D_00B2C7D8 + 16));
-    func_00663133((S_00663133_8 *)((int)D_00B2C7D8 + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B2C7D8 + 16));
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008258F0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8e->f02++;
-        local_8e->f0E += 64;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)((int)typhonWindRingWork + 16));
+    typhonWindRingWork->transX = task->x;
+    typhonWindRingWork->transY = task->y;
+    typhonWindRingWork->transZ = task->z;
+    PsxScaleMatrix((PsxMatrix *)((int)typhonWindRingWork + 16), typhonWindRingWork);
+    PsxCompMatrix((PsxMatrix *)typhonViewMatrix, (char *)((int)typhonWindRingWork + 16), (PsxMatrixNode *)((int)typhonWindRingWork + 16));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)typhonWindRingWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)typhonWindRingWork + 16));
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&typhonWindRingModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->stepY += 64;
     }
 }
 
-/* @draft 0x004D7D1A ff7 func_004D7D1A */
-void func_004D7D1A(void)
+/* WHAT IT DOES: Draws the flash of Typhon's two eyes.
+ * HOW: The two lights grow in 3 frames to half the size of the model, then shrink and fade away
+ *      in 12. Their places stand in the task, one after the other.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D7D1A ff7 DrawTyphonEyes */
+void DrawTyphonEyes(void)
 {
-    int local_10i;
-    S_004D7D1A_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int theProgress;
+    EffectTask *task;
+    int frames;
+    int size;
 
-    local_Cd = (S_004D7D1A_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00825900 = func_00688905(0, D_00B364B8);
-    local_8e = local_Cd->f02;
-    if (local_8e < 3) {
-        local_10i = (local_8e << 12) / 3;
-        local_4i = local_10i * 0x800 >> 12;
-        D_0082590A = 0;
+    task = &effectTasks[currentEffectTask];
+    typhonEyeModel = GetDrawingOfSet(0, typhonDrawings);
+    frames = task->frame;
+    if (frames < 3) {
+        theProgress = (frames << 12) / 3;
+        size = theProgress * 0x800 >> 12;
+        typhonEyeFade = 0;
     } else {
-        local_8e -= 3;
-        if (local_8e < 12) {
-            local_10i = (local_8e << 12) / 12;
-            local_4i = (0x1000 - local_10i) * 0x800 >> 12;
-            D_0082590A = local_10i;
+        frames -= 3;
+        if (frames < 12) {
+            theProgress = (frames << 12) / 12;
+            size = (0x1000 - theProgress) * 0x800 >> 12;
+            typhonEyeFade = theProgress;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_00662E1F(0, 0, 0);
-    func_004D7E74((P_009E5084 *)((int)local_Cd + 4), local_4i, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_00825900, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    func_004D7E74((P_009E5084 *)((int)local_Cd + 12), local_4i, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_00825900, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    PsxSetFarColour(0, 0, 0);
+    PlaceTyphonBillboard((EffectScratchVector *)((int)task + 4), size, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&typhonEyeModel, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    PlaceTyphonBillboard((EffectScratchVector *)((int)task + 12), size, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&typhonEyeModel, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004D7E74 ff7 func_004D7E74 */
-int func_004D7E74(P_009E5084 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Sets the matrix for a picture that faces the camera at a point of the scene.
+ * HOW: The size goes into the diagonal, the point is carried to the camera, and it is moved
+ *      along the line from the camera when a shift is given.
+ * Entry: the point, the size and the shift along the line of sight.
+ * Exit: the matrix; it is also set for the next points. */
+/* @implements 0x004D7E74 ff7 PlaceTyphonBillboard */
+int PlaceTyphonBillboard(EffectScratchVector *place, s16 size, int depthShift)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int spare;
+    int projectionFlags;
 
-    D_00B364F8 = arg1;
-    D_00B364F0 = D_00B364F8;
-    D_00B364E8 = D_00B364F0;
-    func_00663133((S_00663133_8 *)D_00B2C790);
-    func_006631C7((S_00660E0B_8 *)D_00B2C790);
-    func_0066298C(arg0, (P_00A21A58 *)&D_00B364FA, (int *)(int)&local_4i);
-    if (arg2) {
-        func_00663370((P_00A21A58 *)&D_00B364FA, (P_00A21A58 *)(int)&local_14i);
-        D_00B364FA += local_14i * arg2 >> 12;
-        D_00B364FE += local_10d * arg2 >> 12;
-        D_00B36502 += local_Cf * arg2 >> 12;
+    typhonBillboardSizeZ = size;
+    typhonBillboardSizeY = typhonBillboardSizeZ;
+    typhonBillboardMatrix = typhonBillboardSizeY;
+    PsxSetRotMatrix((PsxTurnMatrix *)typhonViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)typhonViewMatrix);
+    PsxRotTrans(place, (EffectScratchWork *)&typhonBillboardX, &projectionFlags);
+    if (depthShift) {
+        PsxVectorNormal((EffectScratchWork *)&typhonBillboardX, (EffectScratchWork *)&directionX);
+        typhonBillboardX += directionX * depthShift >> 12;
+        typhonBillboardY += directionY * depthShift >> 12;
+        typhonBillboardZ += myDirectionZ * depthShift >> 12;
     }
-    func_00663133((S_00663133_8 *)&D_00B364E8);
-    func_006631C7((S_00660E0B_8 *)&D_00B364E8);
-    return (int)&D_00B364E8;
+    PsxSetRotMatrix((PsxTurnMatrix *)&typhonBillboardMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&typhonBillboardMatrix);
+    return (int)&typhonBillboardMatrix;
 }
 
-/* @draft 0x004D7F4F ff7 func_004D7F4F */
-void func_004D7F4F(void)
+/* WHAT IT DOES: Makes the smoke of Typhon's breath.
+ * HOW: Two puffs per frame for 40 frames. Each goes from one place high up to a random point of
+ *      the ground within 2000 units of the place of the funnel. Two tests of a constant 0 keep
+ *      second, unused values in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D7F4F ff7 StartTyphonBreath */
+void StartTyphonBreath(void)
 {
-    int local_1Ck;
-    int local_18f;
-    S_004D7F4F_m14 *local_14d;
-    int local_10c;
-    S_004D7F4F_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    int randomSize;
+    int randomRadius;
+    MovingEffectTask *myNewTask;
+    int puffIndex;
+    EffectTask *taskNow;
+    int distance;
+    int turn;
 
-    local_Ch = (S_004D7F4F_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B2C838 & 1)) {
-        D_00B2C838 |= 1;
-        D_00B2C7E0 = func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(typhonBreathSpareWorkReady & 1)) {
+        typhonBreathSpareWorkReady |= 1;
+        typhonBreathSpareWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    for (local_10c = 0; local_10c < 2; local_10c++) {
-        local_14d = (S_004D7F4F_m14 *)(func_005BEBC0((int)func_004D80E7) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_14d + 4) = *(Block8 *)&D_00825960;
-        local_4i = rand() & 0xfff;
+    for (puffIndex = 0; puffIndex < 2; puffIndex++) {
+        myNewTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTyphonBreath)];
+        *(Block8 *)((char *)myNewTask + 4) = *(Block8 *)&typhonMouthX;
+        turn = rand() & 0xfff;
         if (0) {
-            local_18f = 0x7d0;
+            randomRadius = 0x7d0;
         } else {
-            local_18f = rand() % 0x7d0;
+            randomRadius = rand() % 0x7d0;
         }
-        local_8g = local_18f;
-        local_14d->f0C = (local_8g * func_00661FF8(local_4i) >> 12) - D_00825960;
-        local_14d->f0E = -D_00825962;
-        local_14d->f10 = (local_8g * func_00661FBD(local_4i) >> 12) + 0x1b58 - D_00825964;
+        distance = randomRadius;
+        myNewTask->stepX = (distance * PsxSin(turn) >> 12) - typhonMouthX;
+        myNewTask->stepY = -typhonMouthY;
+        myNewTask->stepZ = (distance * PsxCos(turn) >> 12) + 0x1b58 - typhonMouthZ;
         if (0) {
-            local_1Ck = 0x3000;
+            randomSize = 0x3000;
         } else {
-            local_1Ck = rand() % 0x1000 + 0x2000;
+            randomSize = rand() % 0x1000 + 0x2000;
         }
-        local_14d->f18 = local_1Ck;
+        myNewTask->valueD = randomSize;
     }
-    local_Ch->f02++;
-    if (local_Ch->f02 >= 40) {
-        local_Ch->f00 = 0xffff;
+    taskNow->frame++;
+    if (taskNow->frame >= 40) {
+        taskNow->state = 0xffff;
     }
 }
 
-/* @draft 0x004D80E7 ff7 func_004D80E7 */
-void func_004D80E7(void)
+/* WHAT IT DOES: Draws one puff of Typhon's breath.
+ * HOW: It goes its way in 16 frames. Half a sine wave bends the way sideways by up to 640
+ *      4096ths of its length. Each of the 16 frames has a picture of its own.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D80E7 ff7 DrawTyphonBreath */
+void DrawTyphonBreath(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_004D80E7_m8 *local_8e;
-    int local_4i;
+    int picture;
+    int progress;
+    MovingEffectTask *puff;
+    int myFrames;
 
-    local_8e = (S_004D80E7_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B2C82C & 1)) {
-        D_00B2C82C |= 1;
-        D_00B2C84C = (P_009E5084 *)func_00660AC0(0);
+    puff = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(typhonBreathPlaceWorkReady & 1)) {
+        typhonBreathPlaceWorkReady |= 1;
+        typhonBreathPlaceWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_4i = local_8e->f02;
-    if (local_4i < 16) {
-        local_Cd = (local_4i << 12) / 16;
-        D_00B2C84C->f00 = local_8e->f04 + (local_8e->f0C * local_Cd >> 12);
-        D_00B2C84C->f02 = local_8e->f06 + (local_8e->f0E * local_Cd >> 12);
-        D_00B2C84C->f04 = local_8e->f08 + (local_8e->f10 * local_Cd >> 12);
-        D_00B2C84C->f02 += (local_8e->f10 * func_00661FF8(local_Cd / 2) >> 12) * 640 >> 12;
-        D_00B2C84C->f04 -= (local_8e->f0E * func_00661FF8(local_Cd / 2) >> 12) * 640 >> 12;
-        local_10i = local_Cd * 16 >> 12;
+    myFrames = puff->frame;
+    if (myFrames < 16) {
+        progress = (myFrames << 12) / 16;
+        typhonBreathPlaceWork->x = puff->x + (puff->stepX * progress >> 12);
+        typhonBreathPlaceWork->y = puff->y + (puff->stepY * progress >> 12);
+        typhonBreathPlaceWork->z = puff->z + (puff->stepZ * progress >> 12);
+        typhonBreathPlaceWork->y += (puff->stepZ * PsxSin(progress / 2) >> 12) * 640 >> 12;
+        typhonBreathPlaceWork->z -= (puff->stepY * PsxSin(progress / 2) >> 12) * 640 >> 12;
+        picture = progress * 16 >> 12;
     } else {
-        local_8e->f00 = 0xffff;
+        puff->state = 0xffff;
         return;
     }
-    func_004D7E74(D_00B2C84C, local_8e->f18, 0);
-    D_00825950 = func_00688985(D_00825910[local_10i], D_00B364B8);
-    D_00825954 = func_00688945(D_00825910[local_10i], D_00B364B8);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00825950, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8e->f02++;
+    PlaceTyphonBillboard(typhonBreathPlaceWork, puff->valueD, 0);
+    typhonBreathAnimation = GetSecondOfSet(typhonBreathPictures[picture], typhonDrawings);
+    typhonBreathTexture = GetSpriteOfSet(typhonBreathPictures[picture], typhonDrawings);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&typhonBreathAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        puff->frame++;
     }
 }
 
-/* @draft 0x004D82E6 ff7 func_004D82E6 */
-void func_004D82E6(void)
+/* WHAT IT DOES: Runs the funnel that whirls over the ground.
+ * HOW: The packets are made in the first frame. The funnel grows in 50 frames from 1000 to
+ *      20000 units high while it gets wider and sways more, stays for 120 and goes dark in 15.
+ *      It gets bright in the first 10 frames. The height grows evenly, the wave along the
+ *      funnel by a sine curve that starts slowly. The funnel turns by 128 per frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D82E6 ff7 RunTyphonFunnel */
+void RunTyphonFunnel(void)
 {
-    int local_28k;
-    int local_24i;
-    int local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    S_004D82E6_mC *local_Ci;
-    int local_8h;
-    int local_4i;
+    int height;
+    int curSway;
+    int easedProgress;
+    int pass;
+    int thisProgress;
+    int wavePhase;
+    int brightness;
+    EffectTask *theTask;
+    int frames;
+    int funnelRadius;
 
-    local_Ci = (S_004D82E6_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B2C78C & 1)) {
-        D_00B2C78C |= 1;
-        D_00B2C7CC = func_00660AC0(0);
+    theTask = &effectTasks[currentEffectTask];
+    if (!(typhonFunnelSpareWorkReady & 1)) {
+        typhonFunnelSpareWorkReady |= 1;
+        typhonFunnelSpareWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    if (!local_Ci->f02 && !D_00DB2454) {
-        func_004D8526();
+    if (!theTask->frame && !battlePaused) {
+        InitTyphonFunnelPackets();
     }
-    if (local_Ci->f02 < 10) {
-        local_10a = local_Ci->f02 * 128 / 10;
+    if (theTask->frame < 10) {
+        brightness = theTask->frame * 128 / 10;
     } else {
-        local_10a = 128;
+        brightness = 128;
     }
-    if (!D_00DB2454) {
-        local_8h = local_Ci->f02;
-        if (local_8h < 50) {
-            local_18e = (local_8h << 12) / 50;
-            local_28k = (local_18e * 0x4a38 >> 12) + 1000;
-            local_4i = (local_18e * 0xbb8 >> 12) + 1000;
-            local_24i = (local_18e * 900 >> 12) + 100;
-            local_20f = 0x1000 - local_18e;
-            for (local_1Cg = 0; local_1Cg < 1; local_1Cg++) {
-                local_20f = func_00661FF8(local_20f / 4);
+    if (!battlePaused) {
+        frames = theTask->frame;
+        if (frames < 50) {
+            thisProgress = (frames << 12) / 50;
+            height = (thisProgress * 0x4a38 >> 12) + 1000;
+            funnelRadius = (thisProgress * 0xbb8 >> 12) + 1000;
+            curSway = (thisProgress * 900 >> 12) + 100;
+            easedProgress = 0x1000 - thisProgress;
+            for (pass = 0; pass < 1; pass++) {
+                easedProgress = PsxSin(easedProgress / 4);
             }
-            local_20f = 0x1000 - local_20f;
-            local_18e = local_20f << 12 >> 12;
-            local_14c = (local_18e * -0x800 >> 12) + 0x800;
+            easedProgress = 0x1000 - easedProgress;
+            thisProgress = easedProgress << 12 >> 12;
+            wavePhase = (thisProgress * -0x800 >> 12) + 0x800;
         } else {
-            local_8h -= 50;
-            if (local_8h < 120) {
-                local_28k = 0x4e20;
-                local_4i = 0xfa0;
-                local_24i = 1000;
-                local_14c = 0;
+            frames -= 50;
+            if (frames < 120) {
+                height = 0x4e20;
+                funnelRadius = 0xfa0;
+                curSway = 1000;
+                wavePhase = 0;
             } else {
-                local_8h -= 120;
-                if (local_8h < 15) {
-                    local_18e = (local_8h << 12) / 15;
-                    local_10a = (local_18e * -128 >> 12) + 128;
-                    local_28k = 0x4e20;
-                    local_4i = 0xfa0;
-                    local_24i = 1000;
-                    local_14c = 0;
+                frames -= 120;
+                if (frames < 15) {
+                    thisProgress = (frames << 12) / 15;
+                    brightness = (thisProgress * -128 >> 12) + 128;
+                    height = 0x4e20;
+                    funnelRadius = 0xfa0;
+                    curSway = 1000;
+                    wavePhase = 0;
                 } else {
-                    local_Ci->f00 = 0xffff;
+                    theTask->state = 0xffff;
                     return;
                 }
             }
         }
-        func_004D8BB9(local_28k, local_4i, local_24i, local_14c);
+        MoveTyphonFunnel(height, funnelRadius, curSway, wavePhase);
     }
-    func_004D8769(local_Ci->f02 * 128, local_10a);
-    if (!D_00DB2454) {
-        local_Ci->f02++;
+    DrawTyphonFunnel(theTask->frame * 128, brightness);
+    if (!battlePaused) {
+        theTask->frame++;
     }
 }
 
-/* @draft 0x004D8526 ff7 func_004D8526 */
-void func_004D8526(void)
+/* WHAT IT DOES: Fills in the packets of the funnel and puts its rings in their first places.
+ * HOW: There are places for 16 bands of 16 quads, each twice, because two sets of packets take
+ *      turns. The texture runs up through eight bands and starts again in the second eight;
+ *      round the funnel it goes forwards for four quads and backwards for four. The rings lie
+ *      one above the other up to 1000 units high with a radius of 1000.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004D8526 ff7 InitTyphonFunnelPackets */
+void InitTyphonFunnelPackets(void)
 {
-    S_004D8526_m30 *local_30k;
-    int local_2Ck;
-    u8 local_28i;
-    u8 local_24g;
-    s16 local_20d;
-    int local_1Ch;
-    int local_18c;
-    int local_14p;
-    u8 local_10a;
-    int local_Cj;
-    u8 local_8h;
-    u8 local_4i;
+    TyphonFunnelPacket *packet;
+    int step;
+    u8 theFarU;
+    u8 leftU;
+    s16 paletteBits;
+    int packetSet;
+    int side;
+    int band;
+    u8 theFirstU;
+    int progress;
+    u8 topV;
+    u8 lower_v_kept;
 
-    for (local_14p = 0; local_14p < 16; local_14p++) {
-        if (local_14p < 8) {
-            local_2Ck = local_14p;
-            local_10a = 0;
-            local_20d = 0x3fb0;
+    for (band = 0; band < 16; band++) {
+        if (band < 8) {
+            step = band;
+            theFirstU = 0;
+            paletteBits = 0x3fb0;
         } else {
-            local_2Ck = local_14p - 8;
-            local_10a = 0;
-            local_20d = 0x3f70;
+            step = band - 8;
+            theFirstU = 0;
+            paletteBits = 0x3f70;
         }
-        local_Cj = (local_2Ck << 12) / 8;
-        local_4i = 127 - local_2Ck * 16;
-        local_Cj = (local_2Ck + 1 << 12) / 8;
-        local_8h = 128 - (local_2Ck + 1) * 16;
-        for (local_18c = 0; local_18c < 16; local_18c++) {
-            local_2Ck = local_18c % 8;
-            if (local_2Ck < 4) {
-                local_24g = local_2Ck * 16 + local_10a;
-                local_28i = local_24g + 15;
+        progress = (step << 12) / 8;
+        lower_v_kept = 127 - step * 16;
+        progress = (step + 1 << 12) / 8;
+        topV = 128 - (step + 1) * 16;
+        for (side = 0; side < 16; side++) {
+            step = side % 8;
+            if (step < 4) {
+                leftU = step * 16 + theFirstU;
+                theFarU = leftU + 15;
             } else {
-                local_2Ck = 8 - local_2Ck;
-                local_24g = local_2Ck * 16 + local_10a + (-1);
-                local_28i = local_24g - 15;
+                step = 8 - step;
+                leftU = step * 16 + theFirstU + (-1);
+                theFarU = leftU - 15;
             }
-            for (local_1Ch = 0; local_1Ch < 2; local_1Ch++) {
-                local_30k = (S_004D8526_m30 *)((int)D_00B2F768 + local_14p * 0x500 + local_18c * 80 + local_1Ch * 40);
-                local_30k->f00 = 0x9000000;
-                local_30k->f04 = 0x2e808080;
-                local_30k->f1C = local_24g;
-                local_30k->f0C = local_24g;
-                local_30k->f24 = local_28i;
-                local_30k->f14 = local_28i;
-                local_30k->f15 = local_8h;
-                local_30k->f0D = local_8h;
-                local_30k->f25 = local_4i;
-                local_30k->f1D = local_4i;
-                local_30k->f0E = local_20d;
-                local_30k->f16 = 175;
+            for (packetSet = 0; packetSet < 2; packetSet++) {
+                packet = (TyphonFunnelPacket *)((int)typhonFunnelPackets + band * 0x500 + side * 80 + packetSet * 40);
+                packet->tag = 0x9000000;
+                packet->colour = 0x2e808080;
+                packet->u2 = leftU;
+                packet->u0 = leftU;
+                packet->u3 = theFarU;
+                packet->u1 = theFarU;
+                packet->v1 = topV;
+                packet->v0 = topV;
+                packet->v3 = lower_v_kept;
+                packet->v2 = lower_v_kept;
+                packet->palette = paletteBits;
+                packet->texturePage = 175;
             }
         }
     }
-    for (local_14p = 0; local_14p < 16; local_14p++) {
-        D_00B36370[local_14p].f00 = 0;
-        D_00B36370[local_14p].f02 = local_14p * 1000 / 15;
-        D_00B36370[local_14p].f04 = 0x1b58;
-        D_00B36370[local_14p].f10 = 1000;
+    for (band = 0; band < 16; band++) {
+        typhonFunnelRings[band].x = 0;
+        typhonFunnelRings[band].y = band * 1000 / 15;
+        typhonFunnelRings[band].z = 0x1b58;
+        typhonFunnelRings[band].radius = 1000;
     }
 }
 
-/* The scratch record at D_00B2F75C: the centre of a ring and the points of the last two rings. */
+/* The scratch record at typhonFunnelRingWork: the centre of a ring and the points of the last two rings. */
 struct FunnelWork {
     /* 0x000 */ s16 centre[4];
-    /* 0x008 */ s16 unk08[4];
+    /* 0x008 */ s16 _08[4];
     /* 0x010 */ s16 ring[2][16][4];
 };
 
-/* WHAT IT DOES: Draws a tube of 15 bands of 16 quads around a line of centres.
- * HOW: Two rings of points are kept in the scratch record. Each step works out the next ring from a list of
- *      centres and radii, turned by a small angle, and draws the band between it and the one before. The
- *      first seven bands have other textures than the rest.
- * Entry: the angle, the brightness. Exit: nothing; the set of packets is swapped. */
-/* @implements 0x004D8769 ff7 func_004D8769 */
-void func_004D8769(int arg0, int arg1)
+/* WHAT IT DOES: Draws the funnel: a tube of 15 bands of 16 quads around a line of centres.
+ * HOW: Two rings of points are kept in the scratch record. Each step works out the next ring
+ *      from a list of centres and radii, turned by a small angle, and draws the band between it
+ *      and the one before. The first seven bands have other textures than the rest.
+ * Entry: the angle and the brightness.
+ * Exit: nothing; the set of packets is swapped. */
+/* @implements 0x004D8769 ff7 DrawTyphonFunnel */
+void DrawTyphonFunnel(int turn, int brightness)
 {
-    int local_18;
-    S_004D8769_m14 *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int presentRing;
+    PsxShadedQuad *ownQuad;
+    int colour;
+    int side;
+    int band;
+    int thisRadius;
 
-    if (!(D_00B2C830 & 1)) {
-        D_00B2C830 |= 1;
-        D_00B2F75C = (P_00B2F75C *)func_00660AC0(0);
+    if (!(typhonFunnelRingWorkReady & 1)) {
+        typhonFunnelRingWorkReady |= 1;
+        typhonFunnelRingWork = GetScratchpad(0);
     }
-    func_00663133((S_00663133_8 *)D_00B2C790);
-    func_006631C7((S_00660E0B_8 *)D_00B2C790);
-    func_00666D40();
-    local_10e = arg1 | arg1 * 256 | arg1 << 16 | 0x2e000000;
-    *(Block8 *)D_00B2F75C = *(Block8 *)D_00B36370;
-    local_4i = D_00B36370[0].f10;
-    local_18 = 0;
-    for (local_8g = 0; local_8g < 16; local_8g++) {
-        ((FunnelWork *)D_00B2F75C)->ring[local_18][local_8g][0] = D_00B2F75C->f00 + (local_4i * func_00661FF8((local_8g << 12) / 16 + arg0) >> 12);
-        ((FunnelWork *)D_00B2F75C)->ring[local_18][local_8g][1] = D_00B2F75C->f02;
-        ((FunnelWork *)D_00B2F75C)->ring[local_18][local_8g][2] = D_00B2F75C->f04 + (local_4i * func_00661FBD((local_8g << 12) / 16 + arg0) >> 12);
+    PsxSetRotMatrix((PsxTurnMatrix *)typhonViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)typhonViewMatrix);
+    UpdateGteMatrices();
+    colour = brightness | brightness * 256 | brightness << 16 | 0x2e000000;
+    *(Block8 *)typhonFunnelRingWork = *(Block8 *)typhonFunnelRings;
+    thisRadius = typhonFunnelRings[0].radius;
+    presentRing = 0;
+    for (band = 0; band < 16; band++) {
+        ((FunnelWork *)typhonFunnelRingWork)->ring[presentRing][band][0] = typhonFunnelRingWork->corner0X + (thisRadius * PsxSin((band << 12) / 16 + turn) >> 12);
+        ((FunnelWork *)typhonFunnelRingWork)->ring[presentRing][band][1] = typhonFunnelRingWork->corner0Y;
+        ((FunnelWork *)typhonFunnelRingWork)->ring[presentRing][band][2] = typhonFunnelRingWork->corner0Z + (thisRadius * PsxCos((band << 12) / 16 + turn) >> 12);
     }
-    for (local_8g = 1; local_8g < 16; local_8g++) {
-        *(Block8 *)D_00B2F75C = *(Block8 *)((char *)D_00B36370 + local_8g * 20);
-        local_4i = D_00B36370[local_8g].f10;
-        local_18 ^= 1;
-        arg0 -= 64;
-        for (local_Cg = 0; local_Cg < 16; local_Cg++) {
-            ((FunnelWork *)D_00B2F75C)->ring[local_18][local_Cg][0] = D_00B2F75C->f00 + (local_4i * func_00661FF8((local_Cg << 12) / 16 + arg0) >> 12);
-            ((FunnelWork *)D_00B2F75C)->ring[local_18][local_Cg][1] = D_00B2F75C->f02;
-            ((FunnelWork *)D_00B2F75C)->ring[local_18][local_Cg][2] = D_00B2F75C->f04 + (local_4i * func_00661FBD((local_Cg << 12) / 16 + arg0) >> 12);
+    for (band = 1; band < 16; band++) {
+        *(Block8 *)typhonFunnelRingWork = *(Block8 *)((char *)typhonFunnelRings + band * 20);
+        thisRadius = typhonFunnelRings[band].radius;
+        presentRing ^= 1;
+        turn -= 64;
+        for (side = 0; side < 16; side++) {
+            ((FunnelWork *)typhonFunnelRingWork)->ring[presentRing][side][0] = typhonFunnelRingWork->corner0X + (thisRadius * PsxSin((side << 12) / 16 + turn) >> 12);
+            ((FunnelWork *)typhonFunnelRingWork)->ring[presentRing][side][1] = typhonFunnelRingWork->corner0Y;
+            ((FunnelWork *)typhonFunnelRingWork)->ring[presentRing][side][2] = typhonFunnelRingWork->corner0Z + (thisRadius * PsxCos((side << 12) / 16 + turn) >> 12);
         }
-        for (local_Cg = 0; local_Cg < 16; local_Cg++) {
-            local_14g = (S_004D8769_m14 *)((int)D_00B2F768 + (local_8g - 1) * 0x500 + local_Cg * 80 + D_00B3650C * 40);
-            D_00B2F75C->f110 = func_0066767F((P_00A2AB88 *)((FunnelWork *)D_00B2F75C)->ring[local_18][local_Cg], (S_006672BF_C *)((FunnelWork *)D_00B2F75C)->ring[local_18][(local_Cg + 1) % 16], (S_006672BF_10 *)((FunnelWork *)D_00B2F75C)->ring[local_18 ^ 1][local_Cg], (S_006672BF_14 *)((FunnelWork *)D_00B2F75C)->ring[local_18 ^ 1][(local_Cg + 1) % 16], (int)D_00B2F75C + 276, (int *)((int)D_00B2F75C + 280));
-            if (!(D_00B2F75C->f118 & 0x60000)) {
-                local_14g->f04 = local_10e;
-                if (local_8g < 8) {
-                    func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(23, D_00B364B8));
-                    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(24, D_00B364B8));
-                    func_00669EEE((S_00669EEE_m64 *)local_14g);
+        for (side = 0; side < 16; side++) {
+            ownQuad = (PsxShadedQuad *)((int)typhonFunnelPackets + (band - 1) * 0x500 + side * 80 + typhonFunnelSet * 40);
+            typhonFunnelRingWork->ringDepth = (int)PsxRotAverage4((QuadCorners *)((FunnelWork *)typhonFunnelRingWork)->ring[presentRing][side], (SmokeEffectTask *)((FunnelWork *)typhonFunnelRingWork)->ring[presentRing][(side + 1) % 16], (TrailEdge *)((FunnelWork *)typhonFunnelRingWork)->ring[presentRing ^ 1][side], (SmokeEffectTask *)((FunnelWork *)typhonFunnelRingWork)->ring[presentRing ^ 1][(side + 1) % 16], (int)typhonFunnelRingWork + 276, (int *)((int)typhonFunnelRingWork + 280));
+            if (!(typhonFunnelRingWork->ringFlags & 0x60000)) {
+                ownQuad->colour0 = colour;
+                if (band < 8) {
+                    SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(23, typhonDrawings));
+                    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(24, typhonDrawings));
+                    DrawPsxPrimitive((PsxPacket *)ownQuad);
                 } else {
-                    func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(21, D_00B364B8));
-                    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(22, D_00B364B8));
-                    func_00669EEE((S_00669EEE_m64 *)local_14g);
+                    SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(21, typhonDrawings));
+                    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(22, typhonDrawings));
+                    DrawPsxPrimitive((PsxPacket *)ownQuad);
                 }
             }
         }
     }
-    D_00B3650C ^= 1;
+    typhonFunnelSet ^= 1;
 }
 
-/* @draft 0x004D8BB9 ff7 func_004D8BB9 */
-void func_004D8BB9(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Works out the centres and the radii of the 16 rings of the funnel.
+ * HOW: Goes from the highest ring to the lowest. Each ring takes over the tilt of the one below
+ *      it, changed by a small random amount, so that a movement runs up the funnel; the lowest
+ *      one gets a new tilt whose speed changes at random. The tilt moves the centre sideways,
+ *      more the higher the ring lies. The radius gets up to half as large along half a sine
+ *      wave.
+ * Entry: the height of the funnel, its radius, how far it sways, and where the wave along it
+ *        begins.
+ * Exit: nothing. */
+/* @implements 0x004D8BB9 ff7 MoveTyphonFunnel */
+void MoveTyphonFunnel(int height, int radius, int sway, int wavePhase)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int theHeightShare;
+    int pass;
+    int ringHeld;
+    int narrowing;
 
-    if (!(D_00B3636C & 1)) {
-        D_00B3636C |= 1;
-        D_00B2C788 = (P_00BADF18 *)func_00660AC0(0);
+    if (!(typhonFunnelTiltWorkReady & 1)) {
+        typhonFunnelTiltWorkReady |= 1;
+        typhonFunnelTiltWork = (PointWork *)GetScratchpad(0);
     }
-    for (local_8e = 15; local_8e >= 0; local_8e--) {
-        local_10i = (local_8e << 12) / 15;
-        if (local_8e > 0) {
-            D_00B36370[local_8e].f08 = D_00B36370[local_8e - 1].f08 + rand() % 32 + (-16);
-            D_00B36370[local_8e].f0A = D_00B36370[local_8e - 1].f0A + rand() % 32 + (-16);
-            D_00B36370[local_8e].f0C = D_00B36370[local_8e - 1].f0C + rand() % 32 + (-16);
+    for (ringHeld = 15; ringHeld >= 0; ringHeld--) {
+        theHeightShare = (ringHeld << 12) / 15;
+        if (ringHeld > 0) {
+            typhonFunnelRings[ringHeld].tiltPhaseX = typhonFunnelRings[ringHeld - 1].tiltPhaseX + rand() % 32 + (-16);
+            typhonFunnelRings[ringHeld].tiltPhaseY = typhonFunnelRings[ringHeld - 1].tiltPhaseY + rand() % 32 + (-16);
+            typhonFunnelRings[ringHeld].tiltPhaseZ = typhonFunnelRings[ringHeld - 1].tiltPhaseZ + rand() % 32 + (-16);
         } else {
-            D_00B36370[local_8e].f08 = D_00B2C7E8;
-            D_00B36370[local_8e].f0A = D_00B2C7EA;
-            D_00B36370[local_8e].f0C = D_00B2C7EC;
-            D_00B2C7F0 += rand() % 256 - 128;
-            D_00B2C7F2 += rand() % 256 - 128;
-            D_00B2C7F4 += rand() % 256 - 128;
-            D_00B2C7E8 += func_00661FF8(D_00B2C7F0) * 512 >> 12;
-            D_00B2C7EA += func_00661FF8(D_00B2C7F2) * 512 >> 12;
-            D_00B2C7EC += func_00661FF8(D_00B2C7F4) * 512 >> 12;
+            typhonFunnelRings[ringHeld].tiltPhaseX = typhonTiltPhaseX;
+            typhonFunnelRings[ringHeld].tiltPhaseY = typhonTiltPhaseY;
+            typhonFunnelRings[ringHeld].tiltPhaseZ = typhonTiltPhaseZ;
+            typhonTiltSpeedPhaseX += rand() % 256 - 128;
+            typhonTiltSpeedPhaseY += rand() % 256 - 128;
+            typhonTiltSpeedPhaseZ += rand() % 256 - 128;
+            typhonTiltPhaseX += PsxSin(typhonTiltSpeedPhaseX) * 512 >> 12;
+            typhonTiltPhaseY += PsxSin(typhonTiltSpeedPhaseY) * 512 >> 12;
+            typhonTiltPhaseZ += PsxSin(typhonTiltSpeedPhaseZ) * 512 >> 12;
         }
-        D_00B2C788->f00 = func_00661FF8(D_00B36370[local_8e].f08) * 512 >> 12;
-        D_00B2C788->f02 = func_00661FF8(D_00B36370[local_8e].f0A) * 512 >> 12;
-        D_00B2C788->f04 = func_00661FF8(D_00B36370[local_8e].f0C) * 512 >> 12;
-        func_00662598((P_009E5084 *)D_00B2C788, (S_005D2B8F_C *)((int)D_00B2C788 + 24));
-        D_00B2C788->f00 = arg2 * ((local_10i * 0xe00 >> 12) + 512) >> 12;
-        D_00B2C788->f02 = 0;
-        D_00B2C788->f04 = 0;
-        func_006617FF((S_005D2B8F_C *)((int)D_00B2C788 + 24), (P_009E5084 *)D_00B2C788, D_00B2C788);
-        D_00B36370[local_8e].f00 = D_00B2C788->f00;
-        D_00B36370[local_8e].f02 = -(arg0 * local_10i >> 12) + (D_00B2C788->f02 >> 4);
-        D_00B36370[local_8e].f04 = D_00B2C788->f04 + 0x1b58;
-        local_4i = func_00661FF8((local_10i * 0x800 >> 12) + arg3);
-        for (local_Cd = 0; local_Cd < 1; local_Cd++) {
-            local_4i = func_00661FF8(local_4i / 4);
+        typhonFunnelTiltWork->x = PsxSin(typhonFunnelRings[ringHeld].tiltPhaseX) * 512 >> 12;
+        typhonFunnelTiltWork->y = PsxSin(typhonFunnelRings[ringHeld].tiltPhaseY) * 512 >> 12;
+        typhonFunnelTiltWork->z = PsxSin(typhonFunnelRings[ringHeld].tiltPhaseZ) * 512 >> 12;
+        PsxRotMatrixYXZ((EffectScratchVector *)typhonFunnelTiltWork, (PsxMatrix *)((int)typhonFunnelTiltWork + 24));
+        typhonFunnelTiltWork->x = sway * ((theHeightShare * 0xe00 >> 12) + 512) >> 12;
+        typhonFunnelTiltWork->y = 0;
+        typhonFunnelTiltWork->z = 0;
+        PsxApplyMatrixSV((PsxMatrix *)((int)typhonFunnelTiltWork + 24), (EffectScratchVector *)typhonFunnelTiltWork, typhonFunnelTiltWork);
+        typhonFunnelRings[ringHeld].x = typhonFunnelTiltWork->x;
+        typhonFunnelRings[ringHeld].y = -(height * theHeightShare >> 12) + (typhonFunnelTiltWork->y >> 4);
+        typhonFunnelRings[ringHeld].z = typhonFunnelTiltWork->z + 0x1b58;
+        narrowing = PsxSin((theHeightShare * 0x800 >> 12) + wavePhase);
+        for (pass = 0; pass < 1; pass++) {
+            narrowing = PsxSin(narrowing / 4);
         }
-        D_00B36370[local_8e].f10 = arg1 * (0x1000 - (local_4i * 0x800 >> 12)) >> 12;
+        typhonFunnelRings[ringHeld].radius = radius * (0x1000 - (narrowing * 0x800 >> 12)) >> 12;
     }
 }
 
-/* @draft 0x004D8F9F ff7 func_004D8F9F */
-void func_004D8F9F(void)
+/* WHAT IT DOES: Takes a picture of the ground of the stage for the pieces that fly up.
+ * HOW: The picture is square, 128 points wide, or 256 in resolution mode 2. The ground is
+ *      looked at straight from above, over the middle of the scene and with its turn.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004D8F9F ff7 PrepareTyphonGroundPicture */
+void PrepareTyphonGroundPicture(void)
 {
-    int local_20m[8];
+    int pictureMatrix[8];
 
-    if (D_0099E20C != 2) {
-        D_008259A8 = D_0099C3FC;
-        D_008259AA = D_0099C400;
-        D_008259AE = 128;
-        D_008259AC = D_008259AE;
+    if (battleResolutionMode != 2) {
+        typhonPictureX = battleViewX;
+        typhonPictureY = battleViewY;
+        typhonPictureHeight = 128;
+        typhonPictureWidth = typhonPictureHeight;
     } else {
-        D_008259A8 = D_0099C3FC;
-        D_008259AA = D_0099C400;
-        D_008259AE = 256;
-        D_008259AC = D_008259AE;
+        typhonPictureX = battleViewX;
+        typhonPictureY = battleViewY;
+        typhonPictureHeight = 256;
+        typhonPictureWidth = typhonPictureHeight;
     }
-    D_00825998 = D_00B364C0;
-    D_00825988 = D_00825998;
-    if (D_00B364E2) {
-        D_008259A2 = D_00B364DA;
+    typhonGroundTurn = typhonSceneMatrix;
+    typhonGroundMatrix = typhonGroundTurn;
+    if (typhonSceneTurnY) {
+        typhonGroundZ = typhonSceneZ;
     } else {
-        D_008259A2 = -D_00B364DA;
+        typhonGroundZ = -typhonSceneZ;
     }
-    func_00661945((S_005D2B8F_C *)D_00825968, (char *)&D_00825988, (S_00660E0B_8 *)(int)local_20m);
-    func_004D907C((S_00663133_8 *)(int)local_20m, (S_004D907C_C *)&D_008259A8);
+    PsxCompMatrix((PsxMatrix *)typhonAboveMatrix, (char *)&typhonGroundMatrix, (PsxMatrixNode *)pictureMatrix);
+    CopyTyphonGround((PsxTurnMatrix *)pictureMatrix, (PsxShortVector *)&typhonPictureX);
 }
 
-/* @draft 0x004D907C ff7 func_004D907C */
-void func_004D907C(S_00663133_8 *arg0, S_004D907C_C *arg1)
+/* WHAT IT DOES: Asks for two pictures of the ground, one for faces with blending and one for
+ *      faces without.
+ * HOW: Both are made from part 1 of the stage. They differ only in the kind of texture. The
+ *      keep kind is set twice; the second value stays.
+ * Entry: the matrix the ground is seen with, and the place and size of the picture.
+ * Exit: nothing; the slots of the two pictures are remembered. */
+/* @implements 0x004D907C ff7 CopyTyphonGround */
+void CopyTyphonGround(PsxTurnMatrix *viewMatrix, PsxShortVector *pictureArea)
 {
-    S_00428FFC_mC *local_8a;
-    S_004A9F41_m10 *local_4i;
+    int stageModel;
+    PictureCopyRequest *picture;
 
-    func_00663133(arg0);
-    func_006631C7((S_00660E0B_8 *)arg0);
-    if (D_0099F688 && *(int *)D_0099F688) {
-        local_8a = (S_00428FFC_mC *)*(int *)D_0099F688;
-        local_4i = func_0042989E();
-        if (local_4i) {
-            local_4i->f00 = 1;
-            local_4i->f04 = func_005E37AE(1, local_8a);
-            func_006612A9(arg0, (S_006612A9_C *)((int)local_4i + 136));
-            local_4i->fC8 = 1;
-            local_4i->fCC = 12;
-            local_4i->fD0 = 1;
-            local_4i->fD0 = 4;
-            local_4i->fDC = arg1->f00;
-            local_4i->fE0 = arg1->f02;
-            local_4i->fE4 = arg1->f04;
-            local_4i->fE8 = arg1->f06;
-            local_4i->f10C = 1;
-            local_4i->f110 = 1;
-            D_00825768 = local_4i->f114;
+    PsxSetRotMatrix(viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    if (battleResources && *(int *)battleResources) {
+        stageModel = *(int *)battleResources;
+        picture = TakeEffectTexture();
+        if (picture) {
+            picture->source = 1;
+            picture->model = GetStagePart(1, stageModel);
+            PsxMatrixToTransposedFloat(viewMatrix, (Matrix4 *)((int)picture + 136));
+            picture->colourKeyOn = 1;
+            picture->textureKind = 12;
+            picture->blendKind = 1;
+            picture->blendKind = 4;
+            picture->left = pictureArea->x;
+            picture->top = pictureArea->y;
+            picture->width = pictureArea->z;
+            picture->height = pictureArea->height;
+            picture->stepX = 1;
+            picture->stepY = 1;
+            typhonGroundPicture = picture->slot;
         }
-        local_4i = func_0042989E();
-        if (local_4i) {
-            local_4i->f00 = 1;
-            local_4i->f04 = func_005E37AE(1, local_8a);
-            func_006612A9(arg0, (S_006612A9_C *)((int)local_4i + 136));
-            local_4i->fC8 = 1;
-            local_4i->fCC = 4;
-            local_4i->fD0 = 1;
-            local_4i->fD0 = 4;
-            local_4i->fDC = arg1->f00;
-            local_4i->fE0 = arg1->f02;
-            local_4i->fE4 = arg1->f04;
-            local_4i->fE8 = arg1->f06;
-            local_4i->f10C = 1;
-            local_4i->f110 = 1;
-            D_00825764 = local_4i->f114;
+        picture = TakeEffectTexture();
+        if (picture) {
+            picture->source = 1;
+            picture->model = GetStagePart(1, stageModel);
+            PsxMatrixToTransposedFloat(viewMatrix, (Matrix4 *)((int)picture + 136));
+            picture->colourKeyOn = 1;
+            picture->textureKind = 4;
+            picture->blendKind = 1;
+            picture->blendKind = 4;
+            picture->left = pictureArea->x;
+            picture->top = pictureArea->y;
+            picture->width = pictureArea->z;
+            picture->height = pictureArea->height;
+            picture->stepX = 1;
+            picture->stepY = 1;
+            typhonPlainGroundPicture = picture->slot;
         }
     }
 }
 
-/* @draft 0x004D9284 ff7 func_004D9284 */
-void func_004D9284(void)
+/* WHAT IT DOES: Lets shards of the ground fly up round the funnel.
+ * HOW: Two per frame for 50 frames, each one of three models, 1000 to 4999 units from the
+ *      funnel, with a random speed upwards, turn and size. The place in the picture of the
+ *      ground is worked out from its place. Three tests of a constant 0 keep second, unused
+ *      values in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D9284 ff7 StartTyphonShards */
+void StartTyphonShards(void)
 {
-    int local_30k;
-    int local_2Ck;
-    int local_28i;
-    S_004D9284_m24 *local_24g;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    u8 local_14p;
-    u8 local_10a;
-    S_004D9284_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    int randomSize;
+    int randomSpeed;
+    int curRandomRadius;
+    ShardEffectTask *newTaskRef;
+    int shardIndex;
+    int ownOffsetZ;
+    int offsetX;
+    u8 textureV;
+    u8 columnU;
+    EffectTask *taskNow;
+    int distance;
+    int turn;
 
-    local_Cj = (S_004D9284_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskNow = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    for (local_20d = 0; local_20d < 2; local_20d++) {
-        local_24g = (S_004D9284_m24 *)(func_005BEBC0((int)func_004D9472) * 32 + (int)&D_00BECDC8[0].f00);
-        local_24g->f00 = rand() % 3;
-        local_4i = rand() & 0xfff;
+    for (shardIndex = 0; shardIndex < 2; shardIndex++) {
+        newTaskRef = (ShardEffectTask *)&effectTasks[StartEffectTask((int)DrawTyphonShard)];
+        newTaskRef->state = rand() % 3;
+        turn = rand() & 0xfff;
         if (0) {
-            local_28i = 0x1388;
+            curRandomRadius = 0x1388;
         } else {
-            local_28i = rand() % 0xfa0 + 1000;
+            curRandomRadius = rand() % 0xfa0 + 1000;
         }
-        local_8h = local_28i;
-        local_18c = local_8h * func_00661FF8(local_4i) >> 12;
-        local_1Ch = local_8h * func_00661FBD(local_4i) >> 12;
-        local_24g->f04 = local_18c;
-        local_24g->f06 = 0;
-        local_24g->f08 = local_1Ch + 0x1b58;
+        distance = curRandomRadius;
+        offsetX = distance * PsxSin(turn) >> 12;
+        ownOffsetZ = distance * PsxCos(turn) >> 12;
+        newTaskRef->x = offsetX;
+        newTaskRef->y = 0;
+        newTaskRef->z = ownOffsetZ + 0x1b58;
         if (0) {
-            local_2Ck = 600;
+            randomSpeed = 600;
         } else {
-            local_2Ck = rand() % 200 + 400;
+            randomSpeed = rand() % 200 + 400;
         }
-        local_24g->f0E = -local_2Ck;
-        local_24g->f14 = rand() & 0xffffff;
+        newTaskRef->stepY = -randomSpeed;
+        newTaskRef->matrix = (PsxMatrix *)(rand() & 0xffffff);
         if (0) {
-            local_30k = 512;
+            randomSize = 512;
         } else {
-            local_30k = rand() % 384 + 128;
+            randomSize = rand() % 384 + 128;
         }
-        local_24g->f18 = local_30k;
-        local_10a = (local_18c + 0x1388) * 40 / 0x2710 + 20;
-        local_14p = (local_1Ch + 0x1388) * 40 / 0x2710 + 20;
-        local_24g->f1A = local_14p * 256 | local_10a;
+        newTaskRef->valueA = randomSize;
+        columnU = (offsetX + 0x1388) * 40 / 0x2710 + 20;
+        textureV = (ownOffsetZ + 0x1388) * 40 / 0x2710 + 20;
+        newTaskRef->amount = textureV * 256 | columnU;
     }
-    local_Cj->f02++;
-    if (local_Cj->f02 >= 50) {
-        local_Cj->f00 = 0xffff;
+    taskNow->frame++;
+    if (taskNow->frame >= 50) {
+        taskNow->state = 0xffff;
     }
 }
 
-/* @draft 0x004D9472 ff7 func_004D9472 */
-void func_004D9472(void)
+/* WHAT IT DOES: Draws one shard of the ground that is sucked up.
+ * HOW: It lives 15 frames, rises evenly and turns about all three axes.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D9472 ff7 DrawTyphonShard */
+void DrawTyphonShard(void)
 {
-    S_004D9472_m4 *local_4i;
+    TumblingEffectTask *task;
 
-    local_4i = (S_004D9472_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B2C848 & 1)) {
-        D_00B2C848 |= 1;
-        D_00B2C2D4 = (P_009E5084 *)func_00660AC0(0);
+    task = (TumblingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(typhonShardWorkReady & 1)) {
+        typhonShardWorkReady |= 1;
+        typhonShardWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_00B2C2D4->f00 = local_4i->f14 * 16;
-    D_00B2C2D4->f02 = local_4i->f15 * 16;
-    D_00B2C2D4->f04 = local_4i->f16 * 16;
-    func_00662598(D_00B2C2D4, (S_005D2B8F_C *)((int)D_00B2C2D4 + 24));
-    D_00B2C2D4->f2A = local_4i->f04;
-    D_00B2C2D4->f2E = local_4i->f06;
-    D_00B2C2D4->f32 = local_4i->f08;
-    D_00B2C2D4->f10 = local_4i->f18;
-    D_00B2C2D4->f0C = D_00B2C2D4->f10;
-    D_00B2C2D4->f08 = D_00B2C2D4->f0C;
-    func_00662E50((S_005D2B8F_C *)((int)D_00B2C2D4 + 24), (P_00A97BB4 *)((int)D_00B2C2D4 + 8));
-    func_00661945((S_005D2B8F_C *)D_00B2C790, (char *)((int)D_00B2C2D4 + 24), (S_00660E0B_8 *)((int)D_00B2C2D4 + 24));
-    func_004D9644((S_00663133_8 *)((int)D_00B2C2D4 + 24), local_4i->f00, local_4i->f1A);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 15) {
-            local_4i->f00 = 0xffff;
+    typhonShardWork->x = task->turnX * 16;
+    typhonShardWork->y = task->turnY * 16;
+    typhonShardWork->z = task->turnZ * 16;
+    PsxRotMatrixYXZ(typhonShardWork, (PsxMatrix *)((int)typhonShardWork + 24));
+    typhonShardWork->farMatrixX = task->x;
+    typhonShardWork->farMatrixY = task->y;
+    typhonShardWork->farMatrixZ = task->z;
+    typhonShardWork->scaleZ = task->size;
+    typhonShardWork->scaleY = typhonShardWork->scaleZ;
+    typhonShardWork->scaleX = typhonShardWork->scaleY;
+    PsxScaleMatrix((PsxMatrix *)((int)typhonShardWork + 24), (ScaleWork *)((int)typhonShardWork + 8));
+    PsxCompMatrix((PsxMatrix *)typhonViewMatrix, (char *)((int)typhonShardWork + 24), (PsxMatrixNode *)((int)typhonShardWork + 24));
+    DrawTyphonGroundPiece((PsxTurnMatrix *)((int)typhonShardWork + 24), task->state, task->valueA);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 15) {
+            task->state = 0xffff;
         } else {
-            local_4i->f06 += local_4i->f0E;
-            local_4i->f14++;
-            local_4i->f15 += 16;
-            local_4i->f16 += 32;
+            task->y += task->stepY;
+            task->turnX++;
+            task->turnY += 16;
+            task->turnZ += 32;
         }
     }
 }
 
-/* @draft 0x004D9644 ff7 func_004D9644 */
-void func_004D9644(S_00663133_8 *arg0, int arg1, s16 arg2)
+/* WHAT IT DOES: Draws a piece of the ground with the picture of the ground on it.
+ * HOW: The two pictures of the ground are put on for the faces with and without blending. The
+ *      place in the picture is put in the drawing request, but the drawing routine does not
+ *      read it.
+ * Entry: the matrix, the number of the model and the place in the picture.
+ * Exit: nothing. */
+/* @implements 0x004D9644 ff7 DrawTyphonGroundPiece */
+void DrawTyphonGroundPiece(PsxTurnMatrix *matrix, int modelNumber, s16 texturePlace)
 {
-    D_008259B0 = D_008259C0[arg1];
-    D_008259B8 = arg2;
-    func_00663133(arg0);
-    func_006631C7((S_00660E0B_8 *)arg0);
-    func_00666D40();
-    func_00666D6A(9, 4, func_00429924(D_00825764));
-    func_00666D6A(9, 1, func_00429924(D_00825764));
-    func_00666D6A(11, 4, func_00429924(D_00825768));
-    func_00666D6A(11, 1, func_00429924(D_00825768));
-    D_00BEC990 = func_004D9714((S_004D9714_8 *)&D_008259B0, D_00BD27D8 + 112, 12, (int)D_00BEC990);
+    typhonPieceModel = typhonPieceModels[modelNumber];
+    typhonPieceTexturePlace = texturePlace;
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    UpdateGteMatrices();
+    SetPrimitiveSprite(9, 4, (int)GetEffectTexture(typhonPlainGroundPicture));
+    SetPrimitiveSprite(9, 1, (int)GetEffectTexture(typhonPlainGroundPicture));
+    SetPrimitiveSprite(11, 4, (int)GetEffectTexture(typhonGroundPicture));
+    SetPrimitiveSprite(11, 1, (int)GetEffectTexture(typhonGroundPicture));
+    battlePacketPointer = (PsxTexturedPacket *)DrawTyphonPieceModel((TyphonPieceRequest *)&typhonPieceModel, battleOrderingTable + 112, 12, (int)battlePacketPointer);
 }
 
-/* @draft 0x004D9714 ff7 func_004D9714 */
-S_0044246C_m50 *func_004D9714(S_004D9714_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws the faces of a piece of the ground.
+ * HOW: The model holds the points, then four lists of faces: textured triangles, textured
+ *      quads, shaded triangles and shaded quads, of 16, 20, 20 and 24 bytes each. The corners
+ *      of the next face are read before the present one is drawn. A texture page stands before
+ *      the first list and is joined with the one of the request. With flag 0x20 no test is made
+ *      which side of a face is seen, with flag 8 the faces are blended, with flag 0x80 textured
+ *      faces take their grey from the model, and a fade level takes the colours to the far
+ *      colour. Without flag 0x80 the quads take the fade level as their grey, and the triangles
+ *      use a grey that is not set yet. The depth is read but not used, and all faces are built
+ *      in the same packet. The texture places are halved outside resolution mode 2, because the
+ *      picture of the ground is half as large then. The last three values that come in are not
+ *      used.
+ * Entry: the request, a depth table, a shift and a packet.
+ * Exit: the packet. */
+/* @implements 0x004D9714 ff7 DrawTyphonPieceModel */
+PsxShadedQuad *DrawTyphonPieceModel(TyphonPieceRequest *request, int depthTable, int depthShift, int packetIn)
 {
-    int local_4Cl;
-    S_004D9714_m48 *local_48j;
-    int unused_44c;
-    S_004D9714_m40 *local_40i;
-    int local_3Ci;
-    S_004D9714_m38 *local_38f;
-    S_004D9714_m34 *local_34;
-    int local_30e;
-    int local_2Ch;
-    S_004D9714_m28 *local_28b;
-    int local_24c[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth;
+    PsxTexturedQuad *texturedQuad;
+    int notUsed;
+    PsxTexturedQuad *texturedTriangle;
+    int i;
+    TyphonPieceFace *faceWords;
+    PsxShadedQuad *myShadedQuad;
+    int pointFlags;
+    int ownFacing;
+    PsxShadedQuad *shadedTriangle;
+    int theGrey[2];
+    int count;
+    TracedPoint *thisCornerC;
+    int modelBaseWord;
+    s16 thePageBits;
+    TracedPoint *cornerB;
+    int unusedNow;
+    ScratchCorners *cornerA;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_004D9714_m38 *)(local_14n + *arg0->f00);
-    local_40i = (S_004D9714_m40 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    modelBaseWord = (int)request->model + 4;
+    faceWords = (TyphonPieceFace *)(modelBaseWord + *request->model);
+    texturedTriangle = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 2;
+    thePageBits = faceWords->cornerA & 0x19f | request->texturePage;
+    *(int *)&faceWords += 2;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + *(s16 *)((char *)faceWords + 16));
+        cornerB = (TracedPoint *)(modelBaseWord + *(s16 *)((char *)faceWords + 18));
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerA);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                *(int *)((char *)local_40i + 12) = local_38f->f08;
-                *(s16 *)((char *)local_40i + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_40i + 28) = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                if (D_0099E20C != 2) {
-                    local_40i->f0C >>= 1;
-                    local_40i->f0D >>= 1;
-                    local_40i->f14 >>= 1;
-                    local_40i->f15 >>= 1;
-                    local_40i->f1C >>= 1;
-                    local_40i->f1D >>= 1;
+            if (ownFacing > 0) {
+                texturedTriangle->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                *(int *)((char *)texturedTriangle + 12) = faceWords->colourA;
+                *(s16 *)((char *)texturedTriangle + 20) = faceWords->colourB;
+                *(s16 *)((char *)texturedTriangle + 28) = *(s16 *)((char *)faceWords + 14);
+                texturedTriangle->texturePage = thePageBits;
+                if (battleResolutionMode != 2) {
+                    texturedTriangle->u0 >>= 1;
+                    texturedTriangle->v0 >>= 1;
+                    texturedTriangle->u1 >>= 1;
+                    texturedTriangle->v1 >>= 1;
+                    texturedTriangle->u2 >>= 1;
+                    texturedTriangle->v2 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = local_38f->f06 & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_40i + 4));
-                        *(u8 *)((char *)local_40i + 7) = 36;
+                if (request->flags & 0x80) {
+                    theGrey[0] = faceWords->cornerD & 0xff;
+                    theGrey[0] = theGrey[0] << 16 | 0x24000000 | theGrey[0] * 256 | theGrey[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)theGrey, request->fade, (ColourBytes *)((int)texturedTriangle + 4));
+                        *(u8 *)((char *)texturedTriangle + 7) = 36;
                     } else {
-                        local_40i->f04 = local_24c[0];
+                        texturedTriangle->colour = theGrey[0];
                     }
                 } else {
-                    local_40i->f04 = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
+                    texturedTriangle->colour = theGrey[0] << 16 | 0x24000000 | theGrey[0] * 256 | theGrey[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_40i + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)texturedTriangle);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&faceWords += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = (S_004D9714_m48 *)local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    texturedQuad = texturedTriangle;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerA);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerB);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerC);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                *(int *)((char *)local_48j + 12) = local_38f->f08;
-                *(s16 *)((char *)local_48j + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_48j + 28) = *(s16 *)((char *)local_38f + 14);
-                *(s16 *)((char *)local_48j + 36) = local_38f->f10;
-                local_48j->f16 = local_10o;
-                if (D_0099E20C != 2) {
-                    local_48j->f0C >>= 1;
-                    local_48j->f0D >>= 1;
-                    local_48j->f14 >>= 1;
-                    local_48j->f15 >>= 1;
-                    local_48j->f1C >>= 1;
-                    local_48j->f1D >>= 1;
-                    local_48j->f24 >>= 1;
-                    local_48j->f25 >>= 1;
+            if (ownFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(modelBaseWord + faceWords->cornerD));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                texturedQuad->tag = 0x9000000;
+                *(int *)((char *)texturedQuad + 12) = faceWords->colourA;
+                *(s16 *)((char *)texturedQuad + 20) = faceWords->colourB;
+                *(s16 *)((char *)texturedQuad + 28) = *(s16 *)((char *)faceWords + 14);
+                *(s16 *)((char *)texturedQuad + 36) = faceWords->colourC;
+                texturedQuad->texturePage = thePageBits;
+                if (battleResolutionMode != 2) {
+                    texturedQuad->u0 >>= 1;
+                    texturedQuad->v0 >>= 1;
+                    texturedQuad->u1 >>= 1;
+                    texturedQuad->v1 >>= 1;
+                    texturedQuad->u2 >>= 1;
+                    texturedQuad->v2 >>= 1;
+                    texturedQuad->u3 >>= 1;
+                    texturedQuad->v3 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_48j + 4));
-                        *(u8 *)((char *)local_48j + 7) = 44;
+                if (request->flags & 0x80) {
+                    theGrey[0] = *(s16 *)((char *)faceWords + 18) & 0xff;
+                    theGrey[0] = theGrey[0] << 16 | 0x2c000000 | theGrey[0] * 256 | theGrey[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)theGrey, request->fade, (ColourBytes *)((int)texturedQuad + 4));
+                        *(u8 *)((char *)texturedQuad + 7) = 44;
                     } else {
-                        local_48j->f04 = local_24c[0];
+                        texturedQuad->colour = theGrey[0];
                     }
                 } else {
-                    local_24c[0] = arg0->f0A & 0xff;
-                    local_48j->f04 = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
+                    theGrey[0] = request->fade & 0xff;
+                    texturedQuad->colour = theGrey[0] << 16 | 0x2c000000 | theGrey[0] * 256 | theGrey[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_48j + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)texturedQuad);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&faceWords += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_004D9714_m28 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    shadedTriangle = (PsxShadedQuad *)texturedQuad;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerA);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerB);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerC);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28b + 4), (P_00A76A28 *)((int)local_28b + 12), (P_00A76A28 *)((int)local_28b + 20));
+            if (ownFacing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)faceWords + 8), (ColourBytes *)((int)faceWords + 12), (ColourBytes *)((int)faceWords + 16), request->fade, (ColourBytes *)((int)shadedTriangle + 4), (ColourBytes *)((int)shadedTriangle + 12), (ColourBytes *)((int)shadedTriangle + 20));
                 } else {
-                    local_28b->f04 = local_38f->f08;
-                    local_28b->f0C = local_38f->f0C;
-                    local_28b->f14 = local_38f->f10;
+                    shadedTriangle->colour0 = faceWords->colourA;
+                    shadedTriangle->colour1 = faceWords->colourB;
+                    shadedTriangle->colour2 = faceWords->colourC;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28b + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)shadedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&faceWords += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_004D9714_m34 *)local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    myShadedQuad = shadedTriangle;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerC);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerD);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerE);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 20), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (ownFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(modelBaseWord + faceWords->cornerD));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                myShadedQuad->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)faceWords + 8), (ColourBytes *)((int)faceWords + 12), (ColourBytes *)((int)faceWords + 16), request->fade, (ColourBytes *)((int)myShadedQuad + 4), (ColourBytes *)((int)myShadedQuad + 12), (ColourBytes *)((int)myShadedQuad + 20));
+                    PsxDpqColour((ColourBytes *)((int)faceWords + 20), request->fade, (ColourBytes *)((int)myShadedQuad + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    myShadedQuad->colour0 = faceWords->colourA;
+                    myShadedQuad->colour1 = faceWords->colourB;
+                    myShadedQuad->colour2 = faceWords->colourC;
+                    myShadedQuad->colour3 = *(int *)((char *)faceWords + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)myShadedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)myShadedQuad);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&faceWords += 24;
     }
-    return (S_0044246C_m50 *)local_34;
+    return myShadedQuad;
 }
 
-/* @draft 0x004D9FF6 ff7 func_004D9FF6 */
-void func_004D9FF6(void)
+/* WHAT IT DOES: Draws the sky the enemies fall into.
+ * HOW: It is there for 120 frames and turns slowly about y.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004D9FF6 ff7 DrawTyphonSky */
+void DrawTyphonSky(void)
 {
-    S_004D9FF6_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004D9FF6_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B2F760 & 1)) {
-        D_00B2F760 |= 1;
-        D_00B36338 = func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(typhonSkyMatrixWorkReady & 1)) {
+        typhonSkyMatrixWorkReady |= 1;
+        typhonSkyMatrixWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_008259D0 = func_00688905(1, D_00B364B8);
-    func_00661945((S_005D2B8F_C *)D_00B2C790, D_008259E0, (S_00660E0B_8 *)D_00B36338);
-    func_00663133((S_00663133_8 *)D_00B36338);
-    func_006631C7((S_00660E0B_8 *)D_00B36338);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008259D0, D_00BD27D8 + 0x406c, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 120) {
-            local_4i->f00 = 0xffff;
+    typhonSkyModel = GetDrawingOfSet(1, typhonDrawings);
+    PsxCompMatrix((PsxMatrix *)typhonViewMatrix, typhonSkyMatrix, (PsxMatrixNode *)typhonSkyMatrixWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)typhonSkyMatrixWork);
+    PsxSetTransMatrix((PsxMatrixNode *)typhonSkyMatrixWork);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&typhonSkyModel, battleOrderingTable + 0x406c, 0, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 120) {
+            task->state = 0xffff;
         } else {
-            func_0066217C(16, (S_005D2B8F_C *)D_008259E0);
+            PsxRotMatrixY(16, (PsxMatrix *)typhonSkyMatrix);
         }
     }
 }
 
-/* @draft 0x004DA0F2 ff7 func_004DA0F2 */
-void func_004DA0F2(void)
+/* WHAT IT DOES: Turns the world upside down and back again.
+ * HOW: The eye and the target of the camera are turned about x round the origin. In 10 frames
+ *      the turn goes to a half circle, mostly along a curve that starts slowly; then it shakes
+ *      for 10 frames, stays for 100 and is taken back at once. When the summon hangs on the
+ *      matrix of the camera, his place and turn are turned the other way, so that he seems to
+ *      stand still.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004DA0F2 ff7 TurnTyphonWorldOver */
+void TurnTyphonWorldOver(void)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    S_004DA0F2_m8 *local_8g;
-    int local_4i;
+    int easedProgress;
+    int curProgress;
+    int pass;
+    int shake;
+    EffectTask *theTask;
+    int frames;
 
-    local_8g = (S_004DA0F2_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B2F758 & 1)) {
-        D_00B2F758 |= 1;
-        D_00B2C7D4 = (P_00B2C7D4 *)func_00660AC0(0);
+    theTask = &effectTasks[currentEffectTask];
+    if (!(typhonTurnOverWorkReady & 1)) {
+        typhonTurnOverWorkReady |= 1;
+        typhonTurnOverWork = GetScratchpad(0);
     }
-    if (!D_00DB2454) {
-        if (!local_8g->f02) {
-            D_00B2C840 = *(int *)&D_00BD7A52;
-            D_00B2C844 = *(int *)&D_00BD7A56;
+    if (!battlePaused) {
+        if (!theTask->frame) {
+            typhonSavedPlaceX = *(int *)&summonActorX;
+            typhonSavedPlaceZ = *(int *)&summonActorZ;
         }
-        local_4i = local_8g->f02;
-        if (local_4i < 10) {
-            local_14g = (local_8g->f02 + 1 << 12) / 10;
-            local_18 = 0x1000 - local_14g;
-            for (local_10e = 0; local_10e < 2; local_10e++) {
-                local_18 = func_00661FF8(local_18 / 4);
+        frames = theTask->frame;
+        if (frames < 10) {
+            curProgress = (theTask->frame + 1 << 12) / 10;
+            easedProgress = 0x1000 - curProgress;
+            for (pass = 0; pass < 2; pass++) {
+                easedProgress = PsxSin(easedProgress / 4);
             }
-            local_18 = 0x1000 - local_18;
-            local_14g = local_18 * 0xa00 + local_14g * 0x600 >> 12;
-            D_00BEE1FE = local_14g * 0x800 >> 12;
+            easedProgress = 0x1000 - easedProgress;
+            curProgress = easedProgress * 0xa00 + curProgress * 0x600 >> 12;
+            battleWorldTurnX = curProgress * 0x800 >> 12;
         } else {
-            local_4i -= 10;
-            if (local_4i < 10) {
-                local_14g = 0x1000 - (local_4i << 12) / 15 - 5;
-                local_Cg = local_14g * 32 >> 12;
-                D_00BEE1FE = (local_4i & 1 ? local_Cg : -local_Cg) + 0x800;
+            frames -= 10;
+            if (frames < 10) {
+                curProgress = 0x1000 - (frames << 12) / 15 - 5;
+                shake = curProgress * 32 >> 12;
+                battleWorldTurnX = (frames & 1 ? shake : -shake) + 0x800;
             } else {
-                local_4i -= 10;
-                if (local_4i < 100) {
-                    D_00BEE1FE = 0x800;
+                frames -= 10;
+                if (frames < 100) {
+                    battleWorldTurnX = 0x800;
                 } else {
-                    D_00BEE1FE = 0;
-                    local_8g->f00 = 0xffff;
+                    battleWorldTurnX = 0;
+                    theTask->state = 0xffff;
                 }
             }
         }
     }
-    if (D_00BD7A5C == (int)D_00BEE1E0) {
-        D_00B2C7D4->f00 = -D_00BEE1FE;
-        D_00BD7A4A = D_00B2C7D4->f00;
-        D_00B2C7D4->f04 = 0;
-        D_00B2C7D4->f02 = 0;
-        func_00662598((P_009E5084 *)D_00B2C7D4, (S_005D2B8F_C *)((int)D_00B2C7D4 + 24));
-        func_00663133((S_00663133_8 *)((int)D_00B2C7D4 + 24));
-        D_00B2C7D4->f00 = *(s16 *)&D_00B2C840 - D_00BEC850;
-        D_00B2C7D4->f02 = D_00B2C842 - D_00BEC852;
-        D_00B2C7D4->f04 = *(s16 *)&D_00B2C844 - D_00BEC854;
-        func_0066189E((P_009E5084 *)&D_00B2C840, (P_00A21A58 *)((int)D_00B2C7D4 + 8));
-        D_00BD7A52 = D_00BEC850 + *(int *)((char *)D_00B2C7D4 + 8);
-        D_00BD7A54 = D_00BEC852 + *(int *)((char *)D_00B2C7D4 + 12);
-        D_00BD7A56 = D_00BEC854 + *(int *)((char *)D_00B2C7D4 + 16);
+    if (summonParentMatrix == (int)battleCameraMatrix) {
+        typhonTurnOverWork->corner0X = -battleWorldTurnX;
+        summonActorTurnX = typhonTurnOverWork->corner0X;
+        typhonTurnOverWork->corner0Z = 0;
+        typhonTurnOverWork->corner0Y = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)typhonTurnOverWork, (PsxMatrix *)((int)typhonTurnOverWork + 24));
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)typhonTurnOverWork + 24));
+        typhonTurnOverWork->corner0X = *(s16 *)&typhonSavedPlaceX - cameraTargetX;
+        typhonTurnOverWork->corner0Y = typhonSavedPlaceY - cameraTargetY;
+        typhonTurnOverWork->corner0Z = *(s16 *)&typhonSavedPlaceZ - cameraTargetZ;
+        PsxApplyRotMatrix((EffectScratchVector *)&typhonSavedPlaceX, (EffectScratchWork *)((int)typhonTurnOverWork + 8));
+        summonActorX = cameraTargetX + *(int *)((char *)typhonTurnOverWork + 8);
+        summonActorY = cameraTargetY + *(int *)((char *)typhonTurnOverWork + 12);
+        summonActorZ = cameraTargetZ + *(int *)((char *)typhonTurnOverWork + 16);
     }
-    func_00662598((P_009E5084 *)&D_00BEE1FE, (S_005D2B8F_C *)((int)D_00B2C7D4 + 24));
-    func_00663133((S_00663133_8 *)((int)D_00B2C7D4 + 24));
-    func_0066189E((P_009E5084 *)&D_00BEC850, (P_00A21A58 *)((int)D_00B2C7D4 + 8));
-    D_00BEC850 = D_00B2C7D4->f08;
-    D_00BEC852 = D_00B2C7D4->f0C;
-    D_00BEC854 = D_00B2C7D4->f10;
-    func_0066189E((P_009E5084 *)&D_00BE3808, (P_00A21A58 *)((int)D_00B2C7D4 + 8));
-    D_00BE3808 = D_00B2C7D4->f08;
-    D_00BE380A = D_00B2C7D4->f0C;
-    D_00BE380C = D_00B2C7D4->f10;
-    if (!D_00DB2454) {
-        local_8g->f02++;
-    }
-}
-
-/* @draft 0x004DA486 ff7 func_004DA486 */
-void func_004DA486(void)
-{
-    S_00441CD3_m80 *local_Cb;
-    int local_8;
-    S_004DA486_m4 *local_4i;
-
-    local_4i = (S_004DA486_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B364B0 & 1)) {
-        D_00B364B0 |= 1;
-        D_00B2C7DC = func_00660AC0(0);
-    }
-    local_Cb = func_00666D07();
-    func_00663133((S_00663133_8 *)D_00B2C790);
-    func_006631C7((S_00660E0B_8 *)D_00B2C790);
-    func_00666D40();
-    for (local_8 = 0; local_8 < D_00B2C7D0; local_8++) {
-        func_006679A5((P_00A2AB88 *)(local_8 * 48 + (int)D_00B2C880), (S_006672BF_C *)(local_8 * 48 + (int)D_00B2C888), (S_006672BF_10 *)(local_8 * 48 + (int)&D_00B2C878[0].f00), (S_006672BF_14 *)(local_8 * 48 + (int)D_00B2C890), (int)D_00B2C7DC, (int *)((int)D_00B2C7DC + 4));
-        if (!(D_00B2C7DC->f04 & 0x60000)) {
-            local_Cb->f00 = 0x5000000;
-            local_Cb->f04 = 0x28000000;
-            func_00669EEE((S_00669EEE_m64 *)local_Cb);
-        }
-        func_006679A5((P_00A2AB88 *)(local_8 * 48 + (int)&D_00B2C878[0].f00), (S_006672BF_C *)(local_8 * 48 + (int)D_00B2C890), (S_006672BF_10 *)(local_8 * 48 + (int)D_00B2C8A0), (S_006672BF_14 *)(local_8 * 48 + (int)D_00B2C898), (int)D_00B2C7DC, (int *)((int)D_00B2C7DC + 4));
-        if (!(D_00B2C7DC->f04 & 0x60000)) {
-            local_Cb->f00 = 0x5000000;
-            local_Cb->f04 = 0x28000000;
-            func_00669EEE((S_00669EEE_m64 *)local_Cb);
-        }
-    }
-    D_00BEC990 = (S_0044246C_m50 *)local_Cb;
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 45) {
-            local_4i->f00 = 0xffff;
-        }
+    PsxRotMatrixYXZ((EffectScratchVector *)&battleWorldTurnX, (PsxMatrix *)((int)typhonTurnOverWork + 24));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)typhonTurnOverWork + 24));
+    PsxApplyRotMatrix((EffectScratchVector *)&cameraTargetX, (EffectScratchWork *)((int)typhonTurnOverWork + 8));
+    cameraTargetX = typhonTurnOverWork->corner1X;
+    cameraTargetY = typhonTurnOverWork->corner1Z;
+    cameraTargetZ = typhonTurnOverWork->corner2X;
+    PsxApplyRotMatrix((EffectScratchVector *)&cameraEyeX, (EffectScratchWork *)((int)typhonTurnOverWork + 8));
+    cameraEyeX = typhonTurnOverWork->corner1X;
+    cameraEyeY = typhonTurnOverWork->corner1Z;
+    cameraEyeZ = typhonTurnOverWork->corner2X;
+    if (!battlePaused) {
+        theTask->frame++;
     }
 }
 
-/* @draft 0x004DA64F ff7 func_004DA64F */
-void func_004DA64F(void)
+/* WHAT IT DOES: Draws the holes the pieces leave in the ground.
+ * HOW: Each hole is a black hexagon of two quads. All of them are drawn for 45 frames. Both
+ *      quads are built in the same packet.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004DA486 ff7 DrawTyphonHoles */
+void DrawTyphonHoles(void)
 {
-    int local_30k;
-    int local_2Ck;
-    S_004DA64F_m28 *local_28i;
-    int local_24g;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    u8 local_14p;
-    u8 local_10a;
-    S_004DA64F_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    PsxTexturedQuad *packet;
+    int hole;
+    EffectTask *holes;
 
-    local_Cj = (S_004DA64F_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    holes = &effectTasks[currentEffectTask];
+    if (!(typhonHoleWorkReady & 1)) {
+        typhonHoleWorkReady |= 1;
+        typhonHoleWork = (EffectScratchWork *)GetScratchpad(0);
+    }
+    packet = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    PsxSetRotMatrix((PsxTurnMatrix *)typhonViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)typhonViewMatrix);
+    UpdateGteMatrices();
+    for (hole = 0; hole < typhonHoleCount; hole++) {
+        PsxRotAverage4Again((QuadCorners *)(hole * 48 + (int)typhonHoleSecondPoints), (SmokeEffectTask *)(hole * 48 + (int)typhonHoleThirdPoints), (TrailEdge *)(hole * 48 + (int)&typhonHoles[0].firstX), (SmokeEffectTask *)(hole * 48 + (int)typhonHoleFourthPoints), (int)typhonHoleWork, (int *)((int)typhonHoleWork + 4));
+        if (!(typhonHoleWork->y & 0x60000)) {
+            packet->tag = 0x5000000;
+            packet->colour = 0x28000000;
+            DrawPsxPrimitive((PsxPacket *)packet);
+        }
+        PsxRotAverage4Again((QuadCorners *)(hole * 48 + (int)&typhonHoles[0].firstX), (SmokeEffectTask *)(hole * 48 + (int)typhonHoleFourthPoints), (TrailEdge *)(hole * 48 + (int)typhonHoleSixthPoints), (SmokeEffectTask *)(hole * 48 + (int)typhonHoleFifthPoints), (int)typhonHoleWork, (int *)((int)typhonHoleWork + 4));
+        if (!(typhonHoleWork->y & 0x60000)) {
+            packet->tag = 0x5000000;
+            packet->colour = 0x28000000;
+            DrawPsxPrimitive((PsxPacket *)packet);
+        }
+    }
+    battlePacketPointer = (PsxTexturedPacket *)packet;
+    if (!battlePaused) {
+        holes->frame++;
+        if (holes->frame >= 45) {
+            holes->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Breaks pieces out of the ground, which then fall to the sky.
+ * HOW: Five per frame for 50 frames, 3000 to 9999 units from the middle, each one of three
+ *      models with a random turn and size. Each piece leaves a hole with six points round its
+ *      place, whose size goes with that of the piece. The place that is found for a piece is
+ *      not tested. Two tests of a constant 0 keep second, unused values in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004DA64F ff7 StartTyphonGroundPieces */
+void StartTyphonGroundPieces(void)
+{
+    int randomSize;
+    int pieceRadius;
+    TyphonPiece *curPiece;
+    int j;
+    int thisPieceIndex;
+    int offsetZ;
+    int offsetX;
+    u8 textureV;
+    u8 columnU;
+    EffectTask *taskNow;
+    int distance;
+    int turn;
+
+    taskNow = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    for (local_20d = 0; local_20d < 5; local_20d++) {
-        local_28i = func_004DA8DD((int)func_004DA949);
-        local_28i->f00 = rand() % 3;
-        local_4i = rand() & 0xfff;
+    for (thisPieceIndex = 0; thisPieceIndex < 5; thisPieceIndex++) {
+        curPiece = TakeTyphonPiece((int)DrawTyphonFallingPiece);
+        curPiece->state = rand() % 3;
+        turn = rand() & 0xfff;
         if (0) {
-            local_2Ck = 0x2710;
+            pieceRadius = 0x2710;
         } else {
-            local_2Ck = rand() % 0x1b58 + 0xbb8;
+            pieceRadius = rand() % 0x1b58 + 0xbb8;
         }
-        local_8h = local_2Ck;
-        local_18c = local_8h * func_00661FF8(local_4i) >> 12;
-        local_1Ch = local_8h * func_00661FBD(local_4i) >> 12;
-        local_28i->f04 = local_18c;
-        local_28i->f06 = 0;
-        local_28i->f08 = local_1Ch + 0x1b58;
-        local_28i->f0E = 0;
-        local_28i->f14 = rand() & 0xffffff;
+        distance = pieceRadius;
+        offsetX = distance * PsxSin(turn) >> 12;
+        offsetZ = distance * PsxCos(turn) >> 12;
+        curPiece->x = offsetX;
+        curPiece->y = 0;
+        curPiece->z = offsetZ + 0x1b58;
+        curPiece->stepY = 0;
+        curPiece->turns = rand() & 0xffffff;
         if (0) {
-            local_30k = 0x700;
+            randomSize = 0x700;
         } else {
-            local_30k = rand() % 0x600 + 256;
+            randomSize = rand() % 0x600 + 256;
         }
-        local_28i->f18 = *(u16 *)&local_30k;
-        local_10a = (local_18c + 0x2710) * 80 / 0x4e20;
-        local_14p = (local_1Ch + 0x2710) * 80 / 0x4e20;
-        local_28i->f1A = local_14p * 256 | local_10a;
-        local_8h = local_28i->f18 * 0x1388 >> 12;
-        for (local_24g = 0; local_24g < 6; local_24g++) {
-            local_4i = local_24g * 682 + rand() % 512;
-            *(s16 *)((char *)D_00B2C878 + D_00B2C7D0 * 48 + local_24g * 8) = (local_8h * func_00661FF8(local_4i) >> 12) + local_18c;
-            *(s16 *)((char *)D_00B2C878 + D_00B2C7D0 * 48 + local_24g * 8 + 2) = 0;
-            *(s16 *)((char *)D_00B2C878 + D_00B2C7D0 * 48 + local_24g * 8 + 4) = (local_8h * func_00661FBD(local_4i) >> 12) + local_1Ch + 0x1b58;
+        curPiece->size = *(u16 *)&randomSize;
+        columnU = (offsetX + 0x2710) * 80 / 0x4e20;
+        textureV = (offsetZ + 0x2710) * 80 / 0x4e20;
+        curPiece->texturePlace = textureV * 256 | columnU;
+        distance = curPiece->size * 0x1388 >> 12;
+        for (j = 0; j < 6; j++) {
+            turn = j * 682 + rand() % 512;
+            *(s16 *)((char *)typhonHoles + typhonHoleCount * 48 + j * 8) = (distance * PsxSin(turn) >> 12) + offsetX;
+            *(s16 *)((char *)typhonHoles + typhonHoleCount * 48 + j * 8 + 2) = 0;
+            *(s16 *)((char *)typhonHoles + typhonHoleCount * 48 + j * 8 + 4) = (distance * PsxCos(turn) >> 12) + offsetZ + 0x1b58;
         }
-        D_00B2C7D0++;
+        typhonHoleCount++;
     }
-    local_Cj->f02++;
-    if (local_Cj->f02 >= 50) {
-        local_Cj->f00 = 0xffff;
+    taskNow->frame++;
+    if (taskNow->frame >= 50) {
+        taskNow->state = 0xffff;
     }
 }
 
-/* @draft 0x004DA8DD ff7 func_004DA8DD */
-S_004DA64F_m28 *func_004DA8DD(int arg0)
+/* WHAT IT DOES: Finds a free place among the 300 pieces.
+ * HOW: The first place without a routine gets the given one; state and frame of its record are
+ *      set to 0.
+ * Entry: the routine that draws the piece.
+ * Exit: the record of the piece, or 0 when all places are taken. */
+/* @implements 0x004DA8DD ff7 TakeTyphonPiece */
+TyphonPiece *TakeTyphonPiece(int routine)
 {
-    int local_4i;
+    int piece;
 
-    for (local_4i = 0; local_4i < 300; local_4i++) {
-        if (!D_00B2C2D8[local_4i]) {
-            D_00B2C2D8[local_4i] = arg0;
-            D_00B34268[local_4i].f00 = 0;
-            D_00B34268[local_4i].f02 = 0;
-            return (S_004DA64F_m28 *)(local_4i * 28 + (int)&D_00B34268[0].f00);
+    for (piece = 0; piece < 300; piece++) {
+        if (!typhonPieceRoutines[piece]) {
+            typhonPieceRoutines[piece] = routine;
+            typhonPieces[piece].state = 0;
+            typhonPieces[piece].frame = 0;
+            return &typhonPieces[piece];
         }
     }
     return 0;
 }
 
-/* @draft 0x004DA949 ff7 func_004DA949 */
-void func_004DA949(S_004DA949_8 *arg0)
+/* WHAT IT DOES: Draws a piece of the ground that falls to the sky and moves it on.
+ * HOW: Its speed gets larger towards the sky by 50 per frame and loses a 32nd each time. When
+ *      it is 20000 units up it makes a puff of smoke; the first time it springs back, the
+ *      second time it ends. The model number and the state are the same word. Two tests of a
+ *      constant 0 keep second, unused values in the code.
+ * Entry: the record of the piece.
+ * Exit: nothing; the record is changed. */
+/* @implements 0x004DA949 ff7 DrawTyphonFallingPiece */
+void DrawTyphonFallingPiece(TyphonFallingPiece *piece)
 {
-    int local_Cb;
-    int local_8;
-    S_004DA64F_m28 *local_4i;
+    int randomSpeed;
+    int randomSize;
+    TyphonPiece *smoke;
 
-    if (!(D_00B2C7FC & 1)) {
-        D_00B2C7FC |= 1;
-        D_00B2C83C = (P_009E5084 *)func_00660AC0(0);
+    if (!(typhonPieceWorkReady & 1)) {
+        typhonPieceWorkReady |= 1;
+        typhonPieceWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_00B2C83C->f00 = arg0->f14 * 16;
-    D_00B2C83C->f02 = arg0->f15 * 16;
-    D_00B2C83C->f04 = arg0->f16 * 16;
-    func_00662598(D_00B2C83C, (S_005D2B8F_C *)((int)D_00B2C83C + 24));
-    D_00B2C83C->f2A = arg0->f04;
-    D_00B2C83C->f2E = arg0->f06;
-    D_00B2C83C->f32 = arg0->f08;
-    D_00B2C83C->f10 = arg0->f18;
-    D_00B2C83C->f0C = D_00B2C83C->f10;
-    D_00B2C83C->f08 = D_00B2C83C->f0C;
-    func_00662E50((S_005D2B8F_C *)((int)D_00B2C83C + 24), (P_00A97BB4 *)((int)D_00B2C83C + 8));
-    func_00661945((S_005D2B8F_C *)D_00B2C790, (char *)((int)D_00B2C83C + 24), (S_00660E0B_8 *)((int)D_00B2C83C + 24));
-    func_004D9644((S_00663133_8 *)((int)D_00B2C83C + 24), arg0->f00, arg0->f1A);
-    if (!D_00DB2454) {
-        arg0->f06 += arg0->f0E;
-        if (arg0->f06 <= -0x4e20) {
-            local_4i = func_004DA8DD((int)func_004DABD7);
-            if (local_4i) {
-                local_4i->f04 = arg0->f04;
-                local_4i->f06 = 0xb1e0;
-                local_4i->f08 = arg0->f08;
+    typhonPieceWork->x = piece->turnX * 16;
+    typhonPieceWork->y = piece->turnY * 16;
+    typhonPieceWork->z = piece->turnZ * 16;
+    PsxRotMatrixYXZ(typhonPieceWork, (PsxMatrix *)((int)typhonPieceWork + 24));
+    typhonPieceWork->farMatrixX = piece->x;
+    typhonPieceWork->farMatrixY = piece->y;
+    typhonPieceWork->farMatrixZ = piece->z;
+    typhonPieceWork->scaleZ = piece->size;
+    typhonPieceWork->scaleY = typhonPieceWork->scaleZ;
+    typhonPieceWork->scaleX = typhonPieceWork->scaleY;
+    PsxScaleMatrix((PsxMatrix *)((int)typhonPieceWork + 24), (ScaleWork *)((int)typhonPieceWork + 8));
+    PsxCompMatrix((PsxMatrix *)typhonViewMatrix, (char *)((int)typhonPieceWork + 24), (PsxMatrixNode *)((int)typhonPieceWork + 24));
+    DrawTyphonGroundPiece((PsxTurnMatrix *)((int)typhonPieceWork + 24), piece->state, piece->texturePlace);
+    if (!battlePaused) {
+        piece->y += piece->stepY;
+        if (piece->y <= -0x4e20) {
+            smoke = TakeTyphonPiece((int)DrawTyphonImpactSmoke);
+            if (smoke) {
+                smoke->x = piece->x;
+                smoke->y = 0xb1e0;
+                smoke->z = piece->z;
                 if (0) {
-                    local_8 = 0x8000;
+                    randomSize = 0x8000;
                 } else {
-                    local_8 = rand() % 0x5000 + 0x3000;
+                    randomSize = rand() % 0x5000 + 0x3000;
                 }
-                local_4i->f18 = *(u16 *)&local_8;
+                smoke->size = *(u16 *)&randomSize;
             }
-            if (!arg0->f02++) {
-                arg0->f06 = 0xb1e0;
+            if (!piece->bounceCount++) {
+                piece->y = 0xb1e0;
                 if (0) {
-                    local_Cb = 300;
+                    randomSpeed = 300;
                 } else {
-                    local_Cb = rand() % 200 + 100;
+                    randomSpeed = rand() % 200 + 100;
                 }
-                arg0->f0E = local_Cb;
+                piece->stepY = randomSpeed;
             } else {
-                arg0->f00 = 0xffff;
+                piece->state = 0xffff;
             }
         } else {
-            arg0->f0E = (arg0->f0E * 0xf80 >> 12) - 50;
-            arg0->f14++;
-            arg0->f15 += 8;
-            arg0->f16 += 16;
+            piece->stepY = (piece->stepY * 0xf80 >> 12) - 50;
+            piece->turnX++;
+            piece->turnY += 8;
+            piece->turnZ += 16;
         }
     }
 }
 
-/* @draft 0x004DABD7 ff7 func_004DABD7 */
-void func_004DABD7(S_004DABD7_8 *arg0)
+/* WHAT IT DOES: Draws the smoke where a piece of the ground hits the sky.
+ * HOW: The picture faces the camera and is moved 1000 units towards it. It ends with the last
+ *      frame of the sprite.
+ * Entry: the record of the smoke.
+ * Exit: nothing; the record is changed. */
+/* @implements 0x004DABD7 ff7 DrawTyphonImpactSmoke */
+void DrawTyphonImpactSmoke(TyphonImpactSmoke *smoke)
 {
-    D_00825A00 = func_00688985(20, D_00B364B8);
-    D_00825A04 = func_00688945(20, D_00B364B8);
-    func_004D7E74((P_009E5084 *)((int)arg0 + 4), arg0->f18, -1000);
-    D_00825A0C = arg0->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00825A00, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_00825A00) {
-        arg0->f02++;
-        if (arg0->f02 == D_00825A00->f00->f04) {
-            arg0->f00 = 0xffff;
+    typhonImpactSmokeAnimation = GetSecondOfSet(20, typhonDrawings);
+    typhonImpactSmokeTexture = GetSpriteOfSet(20, typhonDrawings);
+    PlaceTyphonBillboard((EffectScratchVector *)((int)smoke + 4), smoke->size, -1000);
+    typhonImpactSmokeFrame = smoke->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&typhonImpactSmokeAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && typhonImpactSmokeAnimation) {
+        smoke->frame++;
+        if (smoke->frame == typhonImpactSmokeAnimation->kind->frameCount) {
+            smoke->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DAC96 ff7 func_004DAC96 */
-void func_004DAC96(s16 arg0)
+/* WHAT IT DOES: Lets one target fall to the sky.
+ * HOW: Starts the task that moves it; the state of the task holds the number of the target.
+ * Entry: the number of the target.
+ * Exit: nothing. */
+/* @implements 0x004DAC96 ff7 StartTyphonTargetFall */
+void StartTyphonTargetFall(s16 target)
 {
-    S_004DAC96_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004DAC96_m4 *)(func_005BEBC0((int)func_004DACCC) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = arg0;
-    local_4i->f0E = 0;
+    task = &effectTasks[StartEffectTask((int)DropTyphonTarget)];
+    task->state = target;
+    task->stepY = 0;
 }
 
-/* @draft 0x004DACCC ff7 func_004DACCC */
-void func_004DACCC(void)
+/* WHAT IT DOES: Moves a target that falls to the sky and hits it.
+ * HOW: The speed gets larger by 50 per frame. When the target is 20000 units up, less its
+ *      radius, five puffs of smoke start round it. The first time it springs back; the second
+ *      time the battle is told to show the hit and the task ends. Two tests of a constant 0
+ *      keep second, unused values in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004DACCC ff7 DropTyphonTarget */
+void DropTyphonTarget(void)
 {
-    int local_1Ck;
-    int local_18f;
-    S_004DACCC_m14 *local_14d;
-    S_004DA64F_m28 *local_10c;
-    int local_Ch;
-    S_004DACCC_m8 *local_8g;
-    int local_4i;
+    int randomSpeed;
+    int randomSize;
+    ActorState *fallingTarget;
+    TyphonPiece *newPiece;
+    int puff;
+    EffectTask *fall;
+    int angle_kept;
 
-    local_8g = (S_004DACCC_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    fall = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_14d = (S_004DACCC_m14 *)(local_8g->f00 * 0x1aec + (int)&D_00BD2828[0].f00);
-    local_8g->f0E -= 50;
-    local_14d->f168 += local_8g->f0E;
-    if (local_14d->f168 - local_14d->f12 <= -0x4e20) {
-        local_14d->f168 = local_14d->f12 - 0x4e20;
-        for (local_Ch = 0; local_Ch < 5; local_Ch++) {
-            local_10c = func_004DA8DD((int)func_004DAEC0);
-            if (local_10c) {
-                local_4i = local_Ch * 819 + rand() % 819;
-                local_10c->f04 = local_14d->f166 + (local_14d->f12 * func_00661FF8(local_4i) >> 12);
-                local_10c->f06 = 0xb1e0;
-                local_10c->f08 = local_14d->f16A + (local_14d->f12 * func_00661FBD(local_4i) >> 12);
+    fallingTarget = &battleActorStates[fall->state];
+    fall->stepY -= 50;
+    fallingTarget->y += fall->stepY;
+    if (fallingTarget->y - fallingTarget->bodyRadius <= -0x4e20) {
+        fallingTarget->y = fallingTarget->bodyRadius - 0x4e20;
+        for (puff = 0; puff < 5; puff++) {
+            newPiece = TakeTyphonPiece((int)DrawTyphonTargetSmoke);
+            if (newPiece) {
+                angle_kept = puff * 819 + rand() % 819;
+                newPiece->x = fallingTarget->x + (fallingTarget->bodyRadius * PsxSin(angle_kept) >> 12);
+                newPiece->y = 0xb1e0;
+                newPiece->z = fallingTarget->z + (fallingTarget->bodyRadius * PsxCos(angle_kept) >> 12);
                 if (0) {
-                    local_18f = 0x8000;
+                    randomSize = 0x8000;
                 } else {
-                    local_18f = rand() % 0x5000 + 0x3000;
+                    randomSize = rand() % 0x5000 + 0x3000;
                 }
-                local_10c->f18 = local_18f;
+                newPiece->size = randomSize;
             }
         }
-        if (!local_8g->f02) {
+        if (!fall->frame) {
             if (0) {
-                local_1Ck = 400;
+                randomSpeed = 400;
             } else {
-                local_1Ck = rand() % 200 + 200;
+                randomSpeed = rand() % 200 + 200;
             }
-            local_8g->f0E = *(u16 *)&local_1Ck;
-            local_8g->f02++;
+            fall->stepY = *(u16 *)&randomSpeed;
+            fall->frame++;
         } else {
-            func_005C00C8(local_8g->f00);
-            local_8g->f00 = 0xffff;
+            ShowTargetHit(fall->state);
+            fall->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DAEC0 ff7 func_004DAEC0 */
-void func_004DAEC0(S_004DAEC0_8 *arg0)
+/* WHAT IT DOES: Draws the smoke where a target hits the sky.
+ * HOW: The picture faces the camera and is moved 1000 units towards it. The place is taken as
+ *      one of the battle, not of the scene. It ends with the last frame of the sprite.
+ * Entry: the record of the smoke.
+ * Exit: nothing; the record is changed. */
+/* @implements 0x004DAEC0 ff7 DrawTyphonTargetSmoke */
+void DrawTyphonTargetSmoke(TyphonTargetSmoke *smoke)
 {
-    D_00825A10 = func_00688985(20, D_00B364B8);
-    D_00825A14 = func_00688945(20, D_00B364B8);
-    func_005D2AB4((P_009E5084 *)((int)arg0 + 4), arg0->f18, -1000);
-    D_00825A1C = arg0->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00825A10, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_00825A10) {
-        arg0->f02++;
-        if (arg0->f02 == D_00825A10->f00->f04) {
-            arg0->f00 = 0xffff;
+    typhonTargetSmokeAnimation = GetSecondOfSet(20, typhonDrawings);
+    typhonTargetSmokeTexture = GetSpriteOfSet(20, typhonDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)smoke + 4), smoke->size, -1000);
+    typhonTargetSmokeFrame = smoke->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&typhonTargetSmokeAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && typhonTargetSmokeAnimation) {
+        smoke->frame++;
+        if (smoke->frame == typhonTargetSmokeAnimation->kind->frameCount) {
+            smoke->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DAF7F ff7 func_004DAF7F */
-void func_004DAF7F(void)
+/* WHAT IT DOES: Lets Typhon appear.
+ * HOW: He is put 3000 units up at three quarters of his size, without colour and invisible,
+ *      with a render flag of 8 for every body part. From frame 5 on he gets solid; at frame 15
+ *      the flags are taken back.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004DAF7F ff7 ShowTyphon */
+void ShowTyphon(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_004DAF7F_m8 *local_8e;
-    int local_4i;
+    int theProgress;
+    int index;
+    EffectTask *task;
+    int frames;
 
-    local_8e = (S_004DAF7F_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
-    } else if (!local_8e->f02) {
-        local_8e->f02++;
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
+    } else if (!task->frame) {
+        task->frame++;
     } else {
-        local_4i = local_8e->f02;
-        if (local_4i == 1) {
-            D_00BD7A54 = 0xf448;
-            D_00BD7916 = 0;
-            D_00BD7915 = D_00BD7916;
-            D_00BD7914 = D_00BD7915;
-            D_00BD7900 = 0x1000;
-            D_00BD78F2 = 0xc00;
-            for (local_Cd = 0; local_Cd < D_00BD78FC; local_Cd++) {
-                D_00BD792B[local_Cd] |= 8;
+        frames = task->frame;
+        if (frames == 1) {
+            summonActorY = 0xf448;
+            summonActorBlue = 0;
+            summonActorGreen = summonActorBlue;
+            summonActorRed = summonActorGreen;
+            summonActorTransparency = 0x1000;
+            summonActorScale = 0xc00;
+            for (index = 0; index < summonActorPartCount; index++) {
+                summonActorRenderFlags[index] |= 8;
             }
         }
-        if (local_4i >= 5) {
-            local_10i = (local_4i - 5 << 12) / 10;
-            D_00BD7900 = 0x1000 - local_10i;
+        if (frames >= 5) {
+            theProgress = (frames - 5 << 12) / 10;
+            summonActorTransparency = 0x1000 - theProgress;
         }
-        local_8e->f02++;
-        if (local_8e->f02 >= 15) {
-            for (local_Cd = 0; local_Cd < D_00BD78FC; local_Cd++) {
-                D_00BD792B[local_Cd] &= 0xf7;
+        task->frame++;
+        if (task->frame >= 15) {
+            for (index = 0; index < summonActorPartCount; index++) {
+                summonActorRenderFlags[index] &= 0xf7;
             }
-            local_8e->f00 = 0xffff;
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DB0CF ff7 func_004DB0CF */
-void func_004DB0CF(void)
+/* WHAT IT DOES: Draws a flat colour behind everything, which gets white in 20 frames.
+ * HOW: After that the stage gets its hide flag 4 and the task ends. Of the two packets only the
+ *      first is used, because the number of the set stays 0.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004DB0CF ff7 DrawTyphonBackdrop */
+void DrawTyphonBackdrop(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_004DB0CF_m8 *local_8e;
-    int local_4i;
+    int packetSet;
+    int curProgress;
+    EffectTask *task;
+    int frames;
 
-    local_8e = (S_004DB0CF_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i = 0;
-    D_00825A30 = D_0099C3FC;
-    D_00825A32 = D_0099C400;
-    D_00825A34 = D_0099C40C;
-    D_00825A36 = D_0099C418;
-    local_4i = local_8e->f02;
-    if (local_4i < 20) {
-        local_Cd = (local_4i << 12) / 20;
-        func_00662E1F(255, 255, 255);
-        func_0066BCF7((S_0066BCF7_8 *)D_00825A38, local_Cd, (P_00A76A28 *)(local_10i * 16 + (int)D_00825A2C));
-        func_006669F7(0.9999f, 1.0f);
-        func_00669EEE((S_00669EEE_m64 *)(local_10i * 16 + (int)D_00825A28));
+    task = &effectTasks[currentEffectTask];
+    packetSet = 0;
+    typhonBackdropX = battleViewX;
+    typhonBackdropY = battleViewY;
+    typhonBackdropWidth = battleViewWidth;
+    typhonBackdropHeight = battleViewHeight;
+    frames = task->frame;
+    if (frames < 20) {
+        curProgress = (frames << 12) / 20;
+        PsxSetFarColour(255, 255, 255);
+        PsxDpqColour((ColourBytes *)typhonBackdropFirstColour, curProgress, (ColourBytes *)(packetSet * 16 + (int)typhonBackdropColour));
+        SetPrimitiveDepth(0.9999f, 1.0f);
+        DrawPsxPrimitive((PsxPacket *)(packetSet * 16 + (int)typhonBackdropPackets));
     } else {
-        D_00BEE214 |= 4;
-        local_8e->f00 = 0xffff;
+        stageHideFlags |= 4;
+        task->state = 0xffff;
         return;
     }
-    if (!D_00DB2454) {
-        local_8e->f02++;
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004DB1DE ff7 func_004DB1DE */
-void func_004DB1DE(void)
+/* WHAT IT DOES: Flashes the screen white.
+ * HOW: The white comes in 4 frames and goes in 4.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004DB1DE ff7 FlashTyphonWhite */
+void FlashTyphonWhite(void)
 {
-    S_004DB1DE_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004DB1DE_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_004D6F68(4);
-        } else if (local_4i->f02 == 4) {
-            func_004D70BB(4);
-            local_4i->f00 = 0xffff;
+        if (!task->frame) {
+            StartTyphonWhite(4);
+        } else if (task->frame == 4) {
+            EndTyphonWhite(4);
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }

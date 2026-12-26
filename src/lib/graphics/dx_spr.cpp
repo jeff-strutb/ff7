@@ -5,1527 +5,1698 @@ struct ListPlace {
     int address;
 };
 
-/* @draft 0x0066CAD0 ff7 func_0066CAD0 */
-void func_0066CAD0(S_0066CAD0_8 *arg0, int arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Applies the render state of a sprite without a texture.
+ * HOW: Hands the state of the polygon set to UsePlainRenderState. It is an entry of the
+ *      driver's table.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: nothing happens when the polygon set does not use its render states. */
+/* @implements 0x0066CAD0 ff7 StartFlatSprites */
+void StartFlatSprites(FlatSpriteSet *polygonSet, int block, GraphicsState *state)
 {
-    S_00428FFC_mC *local_4i;
+    int renderState;
 
-    if (arg0->f2C) {
-        local_4i = arg0->f34;
-        func_0066079E(local_4i, arg2);
+    if (polygonSet->usesStates) {
+        renderState = polygonSet->renderState;
+        UsePlainRenderState(renderState, state);
     }
 }
 
-/* @draft 0x0066CAFA ff7 func_0066CAFA */
-void func_0066CAFA(S_0066CAFA_8 *arg0, int arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Applies the render state of a sprite with a texture.
+ * HOW: Hands the state of the polygon set to UseTexturedRenderState.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: nothing happens when the polygon set does not use its render states. */
+/* @implements 0x0066CAFA ff7 StartTexturedSprites */
+void StartTexturedSprites(TexturedSpriteSet *polygonSet, int block, GraphicsState *state)
 {
-    S_00428FFC_mC *local_4i;
+    int renderState;
 
-    if (arg0->f2C) {
-        local_4i = arg0->f34;
-        func_006607C6(local_4i, arg2);
+    if (polygonSet->usesStates) {
+        renderState = polygonSet->renderState;
+        UseTexturedRenderState(renderState, state);
     }
 }
 
-/* @draft 0x0066CB24 ff7 func_0066CB24 */
-void func_0066CB24(S_0066CB24_8 *arg0, S_0066CB24_C *arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Applies the render state of a sprite and shows the palette the sprite uses.
+ * HOW: Hands the state of the polygon set to UseTexturedRenderState; a palette number of -1
+ *      leaves the palette alone.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: nothing happens when the polygon set does not use its render states. */
+/* @implements 0x0066CB24 ff7 StartOnePaletteSprites */
+void StartOnePaletteSprites(OnePaletteSpriteSet *polygonSet, OnePaletteBlock *block, GraphicsState *state)
 {
-    S_00428FFC_mC *local_4i;
+    RenderStateForm *renderState;
 
-    if (arg0->f2C) {
-        local_4i = arg0->f34;
-        func_006607C6(local_4i, arg2);
-        if ((int)arg1->f30->f7C != -1) {
-            func_00689A29(arg1->f30->f7C, local_4i);
+    if (polygonSet->usesStates) {
+        renderState = (RenderStateForm *)polygonSet->renderState;
+        UseTexturedRenderState((int)renderState, state);
+        if (block->drawingList->shownPalette != -1) {
+            SelectTexturePalette(block->drawingList->shownPalette, renderState);
         }
     }
 }
 
-/* @draft 0x0066CB70 ff7 func_0066CB70 */
-void func_0066CB70(S_0066CB70_8 *arg0, int arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Applies the render state of a sprite whose primitives have palettes of their
+ *      own.
+ * HOW: Hands the state of the polygon set to UseTexturedRenderState. The palettes are chosen
+ *      while the block is drawn.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: nothing happens when the polygon set does not use its render states. */
+/* @implements 0x0066CB70 ff7 StartManyPaletteSprites */
+void StartManyPaletteSprites(ManyPaletteSpriteSet *polygonSet, int block, GraphicsState *state)
 {
-    S_00428FFC_mC *local_4i;
+    int renderState;
 
-    if (arg0->f2C) {
-        local_4i = arg0->f34;
-        func_006607C6(local_4i, arg2);
+    if (polygonSet->usesStates) {
+        renderState = polygonSet->renderState;
+        UseTexturedRenderState(renderState, state);
     }
 }
 
-/* @draft 0x0066CB9A ff7 func_0066CB9A */
-void func_0066CB9A(S_0066CB9A_8 *arg0, S_0066CB9A_C *arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Applies the render state of a sprite without a texture and sets its matrix.
+ * HOW: Hands the state of the polygon set to UsePlainRenderState. The world matrix is the one
+ *      the drawing list points to, or else its own copy.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: nothing happens when the polygon set does not use its render states. */
+/* @implements 0x0066CB9A ff7 StartFlatSprites3d */
+void StartFlatSprites3d(FlatSpaceSpriteSet *polygonSet, FlatSpaceBlock *block, GraphicsState *state)
 {
-    S_00428FFC_mC *local_4i;
+    int renderState;
 
-    if (arg0->f2C) {
-        local_4i = arg0->f34;
-        func_0066079E(local_4i, arg2);
-        if (arg1->f30->f98) {
-            ((Com26_2 *)arg2->f2E0)->m26(1, arg1->f30->f9C);
+    if (polygonSet->usesStates) {
+        renderState = polygonSet->renderState;
+        UsePlainRenderState(renderState, state);
+        if (block->drawingList->usesOtherMatrix) {
+            ((Com26_2 *)state->d3dDevice2)->m26(1, block->drawingList->otherMatrix);
         } else {
-            ((Com26_2 *)arg2->f2E0)->m26(1, (int)arg1->f30 + 160);
+            ((Com26_2 *)state->d3dDevice2)->m26(1, (int)block->drawingList + 160);
         }
     }
 }
 
-/* @draft 0x0066CC23 ff7 func_0066CC23 */
-void func_0066CC23(S_0066CC23_8 *arg0, S_0066CC23_C *arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Applies the render state of a sprite with a texture and sets its matrix.
+ * HOW: Hands the state of the polygon set to UseTexturedRenderState. The world matrix is the
+ *      one the drawing list points to, or else its own copy.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: nothing happens when the polygon set does not use its render states. */
+/* @implements 0x0066CC23 ff7 StartTexturedSprites3d */
+void StartTexturedSprites3d(TexturedSpaceSpriteSet *polygonSet, TexturedSpaceBlock *block, GraphicsState *state)
 {
-    S_00428FFC_mC *local_4i;
+    int renderState;
 
-    if (arg0->f2C) {
-        local_4i = arg0->f34;
-        func_006607C6(local_4i, arg2);
-        if (arg1->f30->f98) {
-            ((Com26_2 *)arg2->f2E0)->m26(1, arg1->f30->f9C);
+    if (polygonSet->usesStates) {
+        renderState = polygonSet->renderState;
+        UseTexturedRenderState(renderState, state);
+        if (block->drawingList->usesOtherMatrix) {
+            ((Com26_2 *)state->d3dDevice2)->m26(1, block->drawingList->otherMatrix);
         } else {
-            ((Com26_2 *)arg2->f2E0)->m26(1, (int)arg1->f30 + 160);
+            ((Com26_2 *)state->d3dDevice2)->m26(1, (int)block->drawingList + 160);
         }
     }
 }
 
-/* @draft 0x0066CCAC ff7 func_0066CCAC */
-void func_0066CCAC(S_0066CCAC_8 *arg0, S_0066CCAC_C *arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Applies the render state of a sprite, shows its palette and sets its matrix.
+ * HOW: Hands the state of the polygon set to UseTexturedRenderState; a palette number of -1
+ *      leaves the palette alone. The world matrix is the one the drawing list points to, or
+ *      else its own copy.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: nothing happens when the polygon set does not use its render states. */
+/* @implements 0x0066CCAC ff7 StartOnePaletteSprites3d */
+void StartOnePaletteSprites3d(OnePaletteSpaceSpriteSet *polygonSet, OnePaletteSpaceBlock *block, GraphicsState *state)
 {
-    S_00428FFC_mC *local_4i;
+    RenderStateForm *renderState;
 
-    if (arg0->f2C) {
-        local_4i = arg0->f34;
-        func_006607C6(local_4i, arg2);
-        if ((int)arg1->f30->f7C != -1) {
-            func_00689A29(arg1->f30->f7C, local_4i);
+    if (polygonSet->usesStates) {
+        renderState = (RenderStateForm *)polygonSet->renderState;
+        UseTexturedRenderState((int)renderState, state);
+        if (block->drawingList->shownPalette != -1) {
+            SelectTexturePalette(block->drawingList->shownPalette, renderState);
         }
-        if (arg1->f30->f98) {
-            ((Com26_2 *)arg2->f2E0)->m26(1, arg1->f30->f9C);
+        if (block->drawingList->usesOtherMatrix) {
+            ((Com26_2 *)state->d3dDevice2)->m26(1, block->drawingList->otherMatrix);
         } else {
-            ((Com26_2 *)arg2->f2E0)->m26(1, (int)arg1->f30 + 160);
+            ((Com26_2 *)state->d3dDevice2)->m26(1, (int)block->drawingList + 160);
         }
     }
 }
 
-/* @draft 0x0066CD5B ff7 func_0066CD5B */
-void func_0066CD5B(S_0066CD5B_8 *arg0, S_0066CD5B_C *arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Applies the render state of a sprite with several palettes and sets its matrix.
+ * HOW: Hands the state of the polygon set to UseTexturedRenderState. The palettes are chosen
+ *      while the block is drawn. The world matrix is the one the drawing list points to, or
+ *      else its own copy.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: nothing happens when the polygon set does not use its render states. */
+/* @implements 0x0066CD5B ff7 StartManyPaletteSprites3d */
+void StartManyPaletteSprites3d(ManyPaletteSpaceSpriteSet *polygonSet, ManyPaletteSpaceBlock *block, GraphicsState *state)
 {
-    S_00428FFC_mC *local_4i;
+    int renderState;
 
-    if (arg0->f2C) {
-        local_4i = arg0->f34;
-        func_006607C6(local_4i, arg2);
-        if (arg1->f30->f98) {
-            ((Com26_2 *)arg2->f2E0)->m26(1, arg1->f30->f9C);
+    if (polygonSet->usesStates) {
+        renderState = polygonSet->renderState;
+        UseTexturedRenderState(renderState, state);
+        if (block->drawingList->usesOtherMatrix) {
+            ((Com26_2 *)state->d3dDevice2)->m26(1, block->drawingList->otherMatrix);
         } else {
-            ((Com26_2 *)arg2->f2E0)->m26(1, (int)arg1->f30 + 160);
+            ((Com26_2 *)state->d3dDevice2)->m26(1, (int)block->drawingList + 160);
         }
     }
 }
 
-/* @draft 0x0066CDE4 ff7 func_0066CDE4 */
-void func_0066CDE4(S_0066CDE4_8 *arg0, int arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Applies the render state of a sprite that is made of lines.
+ * HOW: Hands the state of the polygon set to UsePlainRenderState.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: nothing happens when the polygon set does not use its render states. */
+/* @implements 0x0066CDE4 ff7 StartLines */
+void StartLines(LineSpriteSet *polygonSet, int block, GraphicsState *state)
 {
-    S_00428FFC_mC *local_4i;
+    int renderState;
 
-    if (arg0->f2C) {
-        local_4i = arg0->f34;
-        func_0066079E(local_4i, arg2);
+    if (polygonSet->usesStates) {
+        renderState = polygonSet->renderState;
+        UsePlainRenderState(renderState, state);
     }
 }
 
-/* @draft 0x0066CE0E ff7 func_0066CE0E */
-void func_0066CE0E(S_0066CE0E_8 *arg0, S_0066CE0E_C *arg1, S_0066CE0E_10 *arg2)
+/* WHAT IT DOES: Draws a block of triangles whose vertices are places on the screen.
+ * HOW: The device draws all corners with the indices of the block in one go. The clipping of
+ *      the device is left out when the polygon set does not ask for it. A draw answered with
+ *      0x8876021C is counted and tried again; any other error is reported and ends the loop.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: the block is drawn. */
+/* @implements 0x0066CE0E ff7 DrawScreenBlock */
+void DrawScreenBlock(ScreenBlockSet *polygonSet, ScreenBlock *block, GraphicsState *state)
 {
-    int local_Cb;
-    int *local_8;
-    int local_4i;
+    int drawResult;
+    int *device;
+    int flags;
 
-    if (arg0->f04) {
-        local_4i = 8;
+    if (polygonSet->clipOn) {
+        flags = 8;
     } else {
-        local_4i = 12;
+        flags = 12;
     }
-    local_8 = arg2->f2E0;
+    device = state->d3dDevice2;
     do {
-        local_Cb = ((Com30_7 *)local_8)->m30(4, 3, arg1->f14, arg1->f0C, arg1->f20, arg1->f18, local_4i);
-        if (!local_Cb) {
+        drawResult = ((Com30_7 *)device)->m30(4, 3, block->vertices, block->vertexCount, block->indices, block->indexCount, flags);
+        if (!drawResult) {
             break;
         }
-        if (local_Cb == -0x7789fde4) {
-            func_006A00DC(1, (int)arg2);
+        if (drawResult == -0x7789fde4) {
+            CountBusyDraw(1, (int)state);
         } else {
-            func_006646C9(local_Cb, "C:\\lib\\src\\graphics\\dx_spr.cpp", 238);
-            local_Cb = 0;
+            CheckDirectXResult(drawResult, "C:\\lib\\src\\graphics\\dx_spr.cpp", 238);
+            drawResult = 0;
         }
-    } while (local_Cb);
+    } while (drawResult);
 }
 
-/* @draft 0x0066CEB4 ff7 func_0066CEB4 */
-void func_0066CEB4(S_0066CEB4_8 *arg0, S_0066CEB4_C *arg1, S_0066CEB4_10 *arg2)
+/* WHAT IT DOES: Draws a block of screen triangles, one draw for each run of the same palette.
+ * HOW: Counts how many primitives in a row have the same palette number, shows that palette and
+ *      draws them together. Every run starts again at the first index, as its corners are
+ *      counted from its own first one. The clipping of the device is left out when the polygon
+ *      set does not ask for it. A draw answered with 0x8876021C is counted and tried again; any
+ *      other error is reported and ends the loop.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: the block is drawn; nothing happens when the polygon set does not use its render
+ *        states. */
+/* @implements 0x0066CEB4 ff7 DrawScreenBlockByPalette */
+void DrawScreenBlockByPalette(PalettedScreenBlockSet *polygonSet, PalettedScreenBlock *block, GraphicsState *state)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28f;
-    S_0066CEB4_m24 *local_24d;
-    S_00428FFC_mC *local_20e;
-    int local_1Ce;
-    S_00428FFC_mC *local_18c;
-    int local_14a;
-    u8 *local_10n;
-    int local_Cj;
-    int *local_8h;
-    int local_4i;
+    int drawResultNow;
+    int thisRunVertices;
+    int thisVertexCount;
+    int runLength;
+    PalettedScreenList *drawingList;
+    int paletteNumber;
+    int runIndexCount;
+    RenderStateForm *renderState;
+    int vertices;
+    u8 *thePalettes;
+    int itemsLeft;
+    int *device;
+    int flags;
 
-    if (arg0->f04) {
-        local_4i = 8;
+    if (polygonSet->clipOn) {
+        flags = 8;
     } else {
-        local_4i = 12;
+        flags = 12;
     }
-    local_8h = arg2->f2E0;
-    local_24d = arg1->f30;
-    if (arg0->f2C) {
-        local_18c = arg0->f34;
-        local_10n = arg1->f28;
-        local_14a = arg1->f14;
-        local_Cj = arg1->f08;
-        while (local_Cj > 0) {
-            local_28f = 0;
-            local_30 = local_14a;
-            local_2Cl = local_24d->f38;
-            local_1Ce = local_24d->f3C;
-            local_20e = (S_00428FFC_mC *)*local_10n;
-            func_00689A29(local_20e, local_18c);
-            local_10n++;
-            local_28f++;
-            while (local_28f < local_Cj) {
-                if ((int)local_20e == *local_10n) {
-                    local_2Cl += local_24d->f38;
-                    local_1Ce += local_24d->f3C;
-                    local_10n++;
-                    local_28f++;
+    device = state->d3dDevice2;
+    drawingList = block->drawingList;
+    if (polygonSet->usesStates) {
+        renderState = (RenderStateForm *)polygonSet->renderState;
+        thePalettes = block->palettes;
+        vertices = block->vertices;
+        itemsLeft = block->itemCount;
+        while (itemsLeft > 0) {
+            runLength = 0;
+            thisRunVertices = vertices;
+            thisVertexCount = drawingList->verticesPerItem;
+            runIndexCount = drawingList->indicesPerItem;
+            paletteNumber = (int)((void *)*thePalettes);
+            SelectTexturePalette(paletteNumber, renderState);
+            thePalettes++;
+            runLength++;
+            while (runLength < itemsLeft) {
+                if (paletteNumber == *thePalettes) {
+                    thisVertexCount += drawingList->verticesPerItem;
+                    runIndexCount += drawingList->indicesPerItem;
+                    thePalettes++;
+                    runLength++;
                 } else {
                     break;
                 }
             }
-            local_14a += local_24d->f38 * local_28f * 32;
-            local_Cj -= local_28f;
+            vertices += drawingList->verticesPerItem * runLength * 32;
+            itemsLeft -= runLength;
             do {
-                local_34k = ((Com30_7 *)local_8h)->m30(4, 3, local_30, local_2Cl, arg1->f20, local_1Ce, local_4i);
-                if (!local_34k) {
+                drawResultNow = ((Com30_7 *)device)->m30(4, 3, thisRunVertices, thisVertexCount, block->indices, runIndexCount, flags);
+                if (!drawResultNow) {
                     break;
                 }
-                if (local_34k == -0x7789fde4) {
-                    func_006A00DC(1, (int)arg2);
+                if (drawResultNow == -0x7789fde4) {
+                    CountBusyDraw(1, (int)state);
                 } else {
-                    func_006646C9(local_34k, "C:\\lib\\src\\graphics\\dx_spr.cpp", 354);
-                    local_34k = 0;
+                    CheckDirectXResult(drawResultNow, "C:\\lib\\src\\graphics\\dx_spr.cpp", 354);
+                    drawResultNow = 0;
                 }
-            } while (local_34k);
+            } while (drawResultNow);
         }
     }
 }
 
-/* @draft 0x0066D047 ff7 func_0066D047 */
-void func_0066D047(S_0066D047_8 *arg0, S_0066D047_C *arg1, S_0066D047_10 *arg2)
+/* WHAT IT DOES: Draws a block of lines.
+ * HOW: The device draws all ends with the indices of the block in one go, as places on the
+ *      screen. The clipping of the device is left out when the polygon set does not ask for it.
+ *      A draw answered with 0x8876021C is counted and tried again; any other error is reported
+ *      and ends the loop.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: the block is drawn. */
+/* @implements 0x0066D047 ff7 DrawLineBlock */
+void DrawLineBlock(LineBlockSet *polygonSet, LineBlock *block, GraphicsState *state)
 {
-    int local_Cb;
-    int *local_8;
-    int local_4i;
+    int drawResult;
+    int *device;
+    int flags;
 
-    if (arg0->f04) {
-        local_4i = 8;
+    if (polygonSet->clipOn) {
+        flags = 8;
     } else {
-        local_4i = 12;
+        flags = 12;
     }
-    local_8 = arg2->f2E0;
+    device = state->d3dDevice2;
     do {
-        local_Cb = ((Com30_7 *)local_8)->m30(2, 3, arg1->f14, arg1->f0C, arg1->f20, arg1->f18, local_4i);
-        if (!local_Cb) {
+        drawResult = ((Com30_7 *)device)->m30(2, 3, block->vertices, block->vertexCount, block->indices, block->indexCount, flags);
+        if (!drawResult) {
             break;
         }
-        if (local_Cb == -0x7789fde4) {
-            func_006A00DC(1, (int)arg2);
+        if (drawResult == -0x7789fde4) {
+            CountBusyDraw(1, (int)state);
         } else {
-            func_006646C9(local_Cb, "C:\\lib\\src\\graphics\\dx_spr.cpp", 415);
-            local_Cb = 0;
+            CheckDirectXResult(drawResult, "C:\\lib\\src\\graphics\\dx_spr.cpp", 415);
+            drawResult = 0;
         }
-    } while (local_Cb);
+    } while (drawResult);
 }
 
-/* @draft 0x0066D0ED ff7 func_0066D0ED */
-void func_0066D0ED(S_0066D0ED_8 *arg0, S_0066D0ED_C *arg1, S_0066D0ED_10 *arg2)
+/* WHAT IT DOES: Draws a block of triangles whose vertices are points in space.
+ * HOW: The device draws all corners with the indices of the block in one go. The colours are
+ *      finished, only the places go through the matrices. The clipping of the device is left
+ *      out when the polygon set does not ask for it. A draw answered with 0x8876021C is counted
+ *      and tried again; any other error is reported and ends the loop.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: the block is drawn. */
+/* @implements 0x0066D0ED ff7 DrawSpaceBlock */
+void DrawSpaceBlock(SpaceBlockSet *polygonSet, SpaceBlock *block, GraphicsState *state)
 {
-    int local_Cb;
-    int *local_8;
-    int local_4i;
+    int drawResult;
+    int *device;
+    int flags;
 
-    if (arg0->f04) {
-        local_4i = 8;
+    if (polygonSet->clipOn) {
+        flags = 8;
     } else {
-        local_4i = 12;
+        flags = 12;
     }
-    local_8 = arg2->f2E0;
+    device = state->d3dDevice2;
     do {
-        local_Cb = ((Com30_7 *)local_8)->m30(4, 2, arg1->f14, arg1->f0C, arg1->f20, arg1->f18, local_4i);
-        if (!local_Cb) {
+        drawResult = ((Com30_7 *)device)->m30(4, 2, block->vertices, block->vertexCount, block->indices, block->indexCount, flags);
+        if (!drawResult) {
             break;
         }
-        if (local_Cb == -0x7789fde4) {
-            func_006A00DC(1, (int)arg2);
+        if (drawResult == -0x7789fde4) {
+            CountBusyDraw(1, (int)state);
         } else {
-            func_006646C9(local_Cb, "C:\\lib\\src\\graphics\\dx_spr.cpp", 477);
-            local_Cb = 0;
+            CheckDirectXResult(drawResult, "C:\\lib\\src\\graphics\\dx_spr.cpp", 477);
+            drawResult = 0;
         }
-    } while (local_Cb);
+    } while (drawResult);
 }
 
-/* @draft 0x0066D193 ff7 func_0066D193 */
-void func_0066D193(S_0066D193_8 *arg0, S_0066D193_C *arg1, S_0066D193_10 *arg2)
+/* WHAT IT DOES: Draws a block of triangles in space, one draw for each run of the same palette.
+ * HOW: Counts how many primitives in a row have the same palette number, shows that palette and
+ *      draws them together. Every run starts again at the first index, as its corners are
+ *      counted from its own first one. The clipping of the device is left out when the polygon
+ *      set does not ask for it. A draw answered with 0x8876021C is counted and tried again; any
+ *      other error is reported and ends the loop.
+ * Entry: the polygon set, the block and the graphics record.
+ * Exit: the block is drawn; nothing happens when the polygon set does not use its render
+ *        states. */
+/* @implements 0x0066D193 ff7 DrawSpaceBlockByPalette */
+void DrawSpaceBlockByPalette(PalettedSpaceBlockSet *polygonSet, PalettedSpaceBlock *block, GraphicsState *state)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28f;
-    S_0066D193_m24 *local_24d;
-    S_00428FFC_mC *local_20e;
-    int local_1Ce;
-    S_00428FFC_mC *local_18c;
-    int local_14a;
-    u8 *local_10n;
-    int local_Cj;
-    int *local_8h;
-    int local_4i;
+    int drawResultNow;
+    int thisRunVertices;
+    int thisVertexCount;
+    int runLength;
+    PalettedSpaceList *drawingList;
+    int paletteNumber;
+    int runIndexCount;
+    RenderStateForm *renderState;
+    int vertices;
+    u8 *thePalettes;
+    int itemsLeft;
+    int *device;
+    int flags;
 
-    if (arg0->f04) {
-        local_4i = 8;
+    if (polygonSet->clipOn) {
+        flags = 8;
     } else {
-        local_4i = 12;
+        flags = 12;
     }
-    local_8h = arg2->f2E0;
-    local_24d = arg1->f30;
-    if (arg0->f2C) {
-        local_18c = arg0->f34;
-        local_10n = arg1->f28;
-        local_14a = arg1->f14;
-        local_Cj = arg1->f08;
-        while (local_Cj > 0) {
-            local_28f = 0;
-            local_30 = local_14a;
-            local_2Cl = local_24d->f38;
-            local_1Ce = local_24d->f3C;
-            local_20e = (S_00428FFC_mC *)*local_10n;
-            func_00689A29(local_20e, local_18c);
-            local_10n++;
-            local_28f++;
-            while (local_28f < local_Cj) {
-                if ((int)local_20e == *local_10n) {
-                    local_2Cl += local_24d->f38;
-                    local_1Ce += local_24d->f3C;
-                    local_10n++;
-                    local_28f++;
+    device = state->d3dDevice2;
+    drawingList = block->drawingList;
+    if (polygonSet->usesStates) {
+        renderState = (RenderStateForm *)polygonSet->renderState;
+        thePalettes = block->palettes;
+        vertices = block->vertices;
+        itemsLeft = block->itemCount;
+        while (itemsLeft > 0) {
+            runLength = 0;
+            thisRunVertices = vertices;
+            thisVertexCount = drawingList->verticesPerItem;
+            runIndexCount = drawingList->indicesPerItem;
+            paletteNumber = (int)((void *)*thePalettes);
+            SelectTexturePalette(paletteNumber, renderState);
+            thePalettes++;
+            runLength++;
+            while (runLength < itemsLeft) {
+                if (paletteNumber == *thePalettes) {
+                    thisVertexCount += drawingList->verticesPerItem;
+                    runIndexCount += drawingList->indicesPerItem;
+                    thePalettes++;
+                    runLength++;
                 } else {
                     break;
                 }
             }
-            local_14a += local_24d->f38 * local_28f * 32;
-            local_Cj -= local_28f;
+            vertices += drawingList->verticesPerItem * runLength * 32;
+            itemsLeft -= runLength;
             do {
-                local_34k = ((Com30_7 *)local_8h)->m30(4, 2, local_30, local_2Cl, arg1->f20, local_1Ce, local_4i);
-                if (!local_34k) {
+                drawResultNow = ((Com30_7 *)device)->m30(4, 2, thisRunVertices, thisVertexCount, block->indices, runIndexCount, flags);
+                if (!drawResultNow) {
                     break;
                 }
-                if (local_34k == -0x7789fde4) {
-                    func_006A00DC(1, (int)arg2);
+                if (drawResultNow == -0x7789fde4) {
+                    CountBusyDraw(1, (int)state);
                 } else {
-                    func_006646C9(local_34k, "C:\\lib\\src\\graphics\\dx_spr.cpp", 593);
-                    local_34k = 0;
+                    CheckDirectXResult(drawResultNow, "C:\\lib\\src\\graphics\\dx_spr.cpp", 593);
+                    drawResultNow = 0;
                 }
-            } while (local_34k);
+            } while (drawResultNow);
         }
     }
 }
 
-/* @draft 0x0066D326 ff7 func_0066D326 */
-void func_0066D326(int arg0, S_0066D326_C *arg1)
+/* WHAT IT DOES: Chooses the sizes, the index table and the driver functions for the shape of a
+ *      sprite.
+ * HOW: Kinds up to 7 are triangles, 8 to 17 quads, 18 and 19 lines. Odd kinds below 16 lie in
+ *      space, the others on the screen. In each group come one colour, a colour for each
+ *      corner, and texture in turn. With a texture that has a palette the sprite uses one
+ *      palette when there is only one or bit 0x8000 asks for it, and one for each primitive
+ *      otherwise; bit 0x10000 always asks for the second way. Bit 2 chooses the index table
+ *      with the corners in the other order.
+ * Entry: the settings bits and the drawing list, which may be 0.
+ * Exit: the list knows the routine that starts its drawing and the one that draws a block; both
+ *        are 0 when a texture is missing. */
+/* @implements 0x0066D326 ff7 SetSpriteDrawMode */
+void SetSpriteDrawMode(int stateFlagsArg, DrawingList *drawingList)
 {
-    S_0066D326_m28 *local_28k;
-    S_0066D326_m24 *local_24i;
-    S_0066D326_m20 *local_20f;
-    S_0066D326_m28 *local_1Cg;
-    S_0066D326_m24 *local_18e;
-    S_0066D326_m20 *local_14c;
-    int local_10a;
-    S_0066D326_mC *local_Ci;
-    S_0066003E_m8 *local_8h;
-    S_0040AA70_m8 *local_4i;
+    SpriteTexture *spaceTexture;
+    SpriteRenderState *spaceState;
+    SpriteTexturePalette *paletteInSpace;
+    SpriteTexture *textureOnScreen;
+    SpriteRenderState *screenState;
+    SpriteTexturePalette *screenPalette;
+    int curIndexTable;
+    SpritePolygonSet *polygonSetUsed;
+    DriverTable *driver;
+    GraphicsState *ownState;
 
-    local_4i = func_00675C8B();
-    local_8h = func_0066667E(local_4i);
-    if (arg1) {
-        arg1->f34 = arg0;
-        arg1->f90 = 0;
-        arg1->f94 = 0;
-        if (arg1->f00 >= 18 && arg1->f00 < 20) {
-            arg1->f5C = 2;
-            arg1->f60 = 2;
-            arg1->f64 = 64;
-            arg1->f68 = 4;
-            arg1->f6C = arg1->f2C->f68;
+    ownState = GetGraphicsState();
+    driver = GetDriverTable(ownState);
+    if (drawingList) {
+        drawingList->stateFlags = stateFlagsArg;
+        drawingList->beginDraw = 0;
+        drawingList->drawBlock = 0;
+        if ((int)drawingList->kind >= 18 && (int)drawingList->kind < 20) {
+            drawingList->lineVertices = 2;
+            drawingList->lineIndices = 2;
+            drawingList->lineVertexBytes = 64;
+            drawingList->lineIndexBytes = 4;
+            drawingList->lineIndexTable = drawingList->pools->lineIndices;
         } else {
-            if (arg1->f00 <= 7) {
-                if (arg1->f34 & 2) {
-                    local_10a = arg1->f2C->f58;
+            if ((int)drawingList->kind <= 7) {
+                if (drawingList->stateFlags & 2) {
+                    curIndexTable = drawingList->pools->triangleIndices;
                 } else {
-                    local_10a = arg1->f2C->f60;
+                    curIndexTable = drawingList->pools->turnedTriangleIndices;
                 }
-            } else if (arg1->f34 & 2) {
-                local_10a = arg1->f2C->f5C;
+            } else if (drawingList->stateFlags & 2) {
+                curIndexTable = drawingList->pools->quadIndices;
             } else {
-                local_10a = arg1->f2C->f64;
+                curIndexTable = drawingList->pools->turnedQuadIndices;
             }
-            arg1->f58 = local_10a;
-            if (arg1->f00 <= 7) {
-                arg1->f38 = 3;
-                arg1->f3C = 3;
+            drawingList->indexTable = curIndexTable;
+            if ((int)drawingList->kind <= 7) {
+                drawingList->verticesPerItem = 3;
+                drawingList->indicesPerItem = 3;
             } else {
-                arg1->f38 = 4;
-                arg1->f3C = 6;
+                drawingList->verticesPerItem = 4;
+                drawingList->indicesPerItem = 6;
             }
-            arg1->f40 = arg1->f38 * 32;
-            arg1->f44 = arg1->f3C * 2;
+            drawingList->vertexBytes = drawingList->verticesPerItem * 32;
+            drawingList->indexBytes = drawingList->indicesPerItem * 2;
         }
-        arg1->f48 = 0;
-        switch (arg1->f00) {
+        drawingList->paletteUse = 0;
+        switch ((int)drawingList->kind) {
         case 8:
-            arg1->f90 = local_8h->f94;
-            arg1->f94 = local_8h->fA8;
+            drawingList->beginDraw = driver->startFlat2d;
+            drawingList->drawBlock = driver->drawFlat2d;
             break;
         case 10:
-            arg1->f90 = local_8h->f98;
-            arg1->f94 = local_8h->fAC;
+            drawingList->beginDraw = driver->startSmooth2d;
+            drawingList->drawBlock = driver->drawSmooth2d;
             break;
         case 0:
-            arg1->f90 = local_8h->f94;
-            arg1->f94 = local_8h->fA8;
+            drawingList->beginDraw = driver->startFlat2d;
+            drawingList->drawBlock = driver->drawFlat2d;
             break;
         case 2:
-            arg1->f90 = local_8h->f98;
-            arg1->f94 = local_8h->fAC;
+            drawingList->beginDraw = driver->startSmooth2d;
+            drawingList->drawBlock = driver->drawSmooth2d;
             break;
         case 4:
         case 6:
         case 12:
         case 14:
         case 17:
-            local_Ci = arg1->f14;
-            if (local_Ci && local_Ci->f34) {
-                local_18e = local_Ci->f34;
-                local_1Cg = local_18e->f14;
-                if (local_1Cg) {
-                    local_14c = local_1Cg->f8C;
-                    if (local_14c) {
-                        if ((local_14c->f0C == 1 || arg1->f34 & 0x8000) && !(arg1->f34 & 0x10000)) {
-                            arg1->f90 = local_8h->fA0;
-                            arg1->f94 = local_8h->fB4;
-                            arg1->f48 = 1;
+            polygonSetUsed = drawingList->polygonSet;
+            if (polygonSetUsed && polygonSetUsed->renderState) {
+                screenState = polygonSetUsed->renderState;
+                textureOnScreen = screenState->texture;
+                if (textureOnScreen) {
+                    screenPalette = textureOnScreen->palette;
+                    if (screenPalette) {
+                        if ((screenPalette->paletteCount == 1 || drawingList->stateFlags & 0x8000) && !(drawingList->stateFlags & 0x10000)) {
+                            drawingList->beginDraw = driver->startPaletted2d;
+                            drawingList->drawBlock = driver->drawPaletted2d;
+                            drawingList->paletteUse = 1;
                         } else {
-                            arg1->f90 = local_8h->fA4;
-                            arg1->f94 = local_8h->fB4;
-                            arg1->f48 = 2;
+                            drawingList->beginDraw = driver->startManyPalettes2d;
+                            drawingList->drawBlock = driver->drawPaletted2d;
+                            drawingList->paletteUse = 2;
                         }
                     } else {
-                        arg1->f90 = local_8h->f9C;
-                        arg1->f94 = local_8h->fB0;
+                        drawingList->beginDraw = driver->startTextured2d;
+                        drawingList->drawBlock = driver->drawTextured2d;
                     }
                 }
             }
             break;
         case 9:
-            arg1->f90 = local_8h->fB8;
-            arg1->f94 = local_8h->fCC;
+            drawingList->beginDraw = driver->startFlat3d;
+            drawingList->drawBlock = driver->drawFlat3d;
             break;
         case 11:
-            arg1->f90 = local_8h->fBC;
-            arg1->f94 = local_8h->fD0;
+            drawingList->beginDraw = driver->startSmooth3d;
+            drawingList->drawBlock = driver->drawSmooth3d;
             break;
         case 1:
-            arg1->f90 = local_8h->fB8;
-            arg1->f94 = local_8h->fCC;
+            drawingList->beginDraw = driver->startFlat3d;
+            drawingList->drawBlock = driver->drawFlat3d;
             break;
         case 3:
-            arg1->f90 = local_8h->fBC;
-            arg1->f94 = local_8h->fD0;
+            drawingList->beginDraw = driver->startSmooth3d;
+            drawingList->drawBlock = driver->drawSmooth3d;
             break;
         case 5:
         case 7:
         case 13:
         case 15:
-            local_Ci = arg1->f14;
-            if (local_Ci && local_Ci->f34) {
-                local_24i = local_Ci->f34;
-                local_28k = local_24i->f14;
-                if (local_28k) {
-                    local_20f = local_28k->f8C;
-                    if (local_20f) {
-                        if ((local_20f->f0C == 1 || arg1->f34 & 0x8000) && !(arg1->f34 & 0x10000)) {
-                            arg1->f90 = local_8h->fC4;
-                            arg1->f94 = local_8h->fD8;
-                            arg1->f48 = 1;
+            polygonSetUsed = drawingList->polygonSet;
+            if (polygonSetUsed && polygonSetUsed->renderState) {
+                spaceState = polygonSetUsed->renderState;
+                spaceTexture = spaceState->texture;
+                if (spaceTexture) {
+                    paletteInSpace = spaceTexture->palette;
+                    if (paletteInSpace) {
+                        if ((paletteInSpace->paletteCount == 1 || drawingList->stateFlags & 0x8000) && !(drawingList->stateFlags & 0x10000)) {
+                            drawingList->beginDraw = driver->startPaletted3d;
+                            drawingList->drawBlock = driver->drawPaletted3d;
+                            drawingList->paletteUse = 1;
                         } else {
-                            arg1->f90 = local_8h->fC8;
-                            arg1->f94 = local_8h->fD8;
-                            arg1->f48 = 2;
+                            drawingList->beginDraw = driver->startManyPalettes3d;
+                            drawingList->drawBlock = driver->drawPaletted3d;
+                            drawingList->paletteUse = 2;
                         }
                     } else {
-                        arg1->f90 = local_8h->fC0;
-                        arg1->f94 = local_8h->fD4;
+                        drawingList->beginDraw = driver->startTextured3d;
+                        drawingList->drawBlock = driver->drawTextured3d;
                     }
                 }
             }
             break;
         case 18:
-            arg1->f90 = local_8h->fDC;
-            arg1->f94 = local_8h->fE4;
+            drawingList->beginDraw = driver->startFlatLines;
+            drawingList->drawBlock = driver->drawFlatLines;
             break;
         case 19:
-            arg1->f90 = local_8h->fE0;
-            arg1->f94 = local_8h->fE8;
+            drawingList->beginDraw = driver->startSmoothLines;
+            drawingList->drawBlock = driver->drawSmoothLines;
         }
     }
 }
 
-/* @draft 0x0066D87B ff7 func_0066D87B */
-void func_0066D87B(int arg0, int arg1, int arg2, int arg3, int arg4, S_0066D87B_1C *arg5)
+/* WHAT IT DOES: Writes the corner numbers of triangles or quads one after the other.
+ * HOW: A quad becomes two triangles that share the edge from its second to its third corner.
+ *      The other order turns every triangle round, so that it is seen from the other side.
+ * Entry: 1 for the order 0, 1, 2, or 0 for 2, 1, 0; the corners of a shape, 3 or 4; the indices
+ *        of a shape; the number of shapes; the number of the first corner; and the place to
+ *        write to.
+ * Exit: the indices are written. */
+/* @implements 0x0066D87B ff7 FillShapeIndices */
+void FillShapeIndices(int forwards, int cornersPerShape, int indicesPerShape, int shapeCount, int firstCorner, ShapeIndices *indices)
 {
-    int local_4i;
+    int shapesLeft;
 
-    if (arg1 == 3) {
-        if (arg0) {
-            for (local_4i = arg3; local_4i > 0; local_4i--) {
-                arg5->f00 = arg4;
-                arg5->f02 = arg4 + 1;
-                arg5->f04 = arg4 + 2;
-                *(int *)&arg5 += arg2 * 2;
-                arg4 += arg1;
+    if (cornersPerShape == 3) {
+        if (forwards) {
+            for (shapesLeft = shapeCount; shapesLeft > 0; shapesLeft--) {
+                indices->firstTriangleOneCorner = firstCorner;
+                indices->firstTriangleTwoCorner = firstCorner + 1;
+                indices->firstTriangleThreeCorner = firstCorner + 2;
+                *(int *)&indices += indicesPerShape * 2;
+                firstCorner += cornersPerShape;
             }
         } else {
-            for (local_4i = arg3; local_4i > 0; local_4i--) {
-                arg5->f00 = arg4 + 2;
-                arg5->f02 = arg4 + 1;
-                arg5->f04 = arg4;
-                *(int *)&arg5 += arg2 * 2;
-                arg4 += arg1;
+            for (shapesLeft = shapeCount; shapesLeft > 0; shapesLeft--) {
+                indices->firstTriangleOneCorner = firstCorner + 2;
+                indices->firstTriangleTwoCorner = firstCorner + 1;
+                indices->firstTriangleThreeCorner = firstCorner;
+                *(int *)&indices += indicesPerShape * 2;
+                firstCorner += cornersPerShape;
             }
         }
-    } else if (arg0) {
-        for (local_4i = arg3; local_4i > 0; local_4i--) {
-            arg5->f00 = arg4;
-            arg5->f02 = arg4 + 1;
-            arg5->f04 = arg4 + 2;
-            arg5->f06 = arg4 + 3;
-            arg5->f08 = arg4 + 2;
-            arg5->f0A = arg4 + 1;
-            *(int *)&arg5 += arg2 * 2;
-            arg4 += arg1;
+    } else if (forwards) {
+        for (shapesLeft = shapeCount; shapesLeft > 0; shapesLeft--) {
+            indices->firstTriangleOneCorner = firstCorner;
+            indices->firstTriangleTwoCorner = firstCorner + 1;
+            indices->firstTriangleThreeCorner = firstCorner + 2;
+            indices->secondTriangleOneCorner = firstCorner + 3;
+            indices->secondTriangleTwoCorner = firstCorner + 2;
+            indices->secondTriangleThreeCorner = firstCorner + 1;
+            *(int *)&indices += indicesPerShape * 2;
+            firstCorner += cornersPerShape;
         }
     } else {
-        for (local_4i = arg3; local_4i > 0; local_4i--) {
-            arg5->f00 = arg4 + 2;
-            arg5->f02 = arg4 + 1;
-            arg5->f04 = arg4;
-            arg5->f06 = arg4 + 3;
-            arg5->f08 = arg4 + 1;
-            arg5->f0A = arg4 + 2;
-            *(int *)&arg5 += arg2 * 2;
-            arg4 += arg1;
+        for (shapesLeft = shapeCount; shapesLeft > 0; shapesLeft--) {
+            indices->firstTriangleOneCorner = firstCorner + 2;
+            indices->firstTriangleTwoCorner = firstCorner + 1;
+            indices->firstTriangleThreeCorner = firstCorner;
+            indices->secondTriangleOneCorner = firstCorner + 3;
+            indices->secondTriangleTwoCorner = firstCorner + 1;
+            indices->secondTriangleThreeCorner = firstCorner + 2;
+            *(int *)&indices += indicesPerShape * 2;
+            firstCorner += cornersPerShape;
         }
     }
 }
 
-/* @draft 0x0066DA38 ff7 func_0066DA38 */
-void func_0066DA38(int arg0, S_0066D87B_1C *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Writes the corner numbers for a block of a drawing list that is too large for
+ *      the shared table.
+ * HOW: Takes the order and the sizes from the list. The first corner is taken from the number
+ *      of indices of the block, which is 0 for a new one.
+ * Entry: the number of shapes, the place to write to and the drawing list, which may be 0.
+ * Exit: the indices are written. */
+/* @implements 0x0066DA38 ff7 FillBlockIndices */
+void FillBlockIndices(int shapeCount, ShapeIndices *indices, DrawingList *drawingList)
 {
-    S_00428FFC_mC *local_4i;
+    int firstCorner;
 
-    if (arg2) {
-        local_4i = (S_00428FFC_mC *)*(int *)((char *)arg2->f8C + 24);
-        func_0066D87B((int)arg2->f34 & 2 ? 1 : 0, (int)arg2->f38, (int)arg2->f3C, arg0, (int)local_4i, arg1);
+    if (drawingList) {
+        firstCorner = *(int *)((char *)drawingList->blocks + 24);
+        FillShapeIndices(drawingList->stateFlags & 2 ? 1 : 0, drawingList->verticesPerItem, drawingList->indicesPerItem, shapeCount, firstCorner, indices);
     }
 }
 
-/* @draft 0x0066DA87 ff7 func_0066DA87 */
-void func_0066DA87(int arg0, S_0066DA87_C *arg1)
+/* WHAT IT DOES: Writes the corner numbers of lines one after the other.
+ * HOW: Every line takes the next two numbers.
+ * Entry: the number of lines and the place to write to.
+ * Exit: the indices are written. */
+/* @implements 0x0066DA87 ff7 FillLineIndices */
+void FillLineIndices(int lineCount, LineIndices *indices)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < arg0; local_4i++) {
-        arg1->f00 = local_4i * 2;
-        arg1->f02 = local_4i * 2 + 1;
-        arg1++;
+    for (index = 0; index < lineCount; index++) {
+        indices->startCorner = index * 2;
+        indices->endCorner = index * 2 + 1;
+        indices++;
     }
 }
 
-/* @draft 0x0066DACD ff7 func_0066DACD */
-void func_0066DACD(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Makes the index tables that all sprites of a kit share.
+ * HOW: Makes one table for triangles and one for quads, both in either order, and one for
+ *      lines.
+ * Entry: the number of shapes a table is made for, and the sprite kit, which may be 0.
+ * Exit: the kit holds the five tables. */
+/* @implements 0x0066DACD ff7 CreateSpriteIndexTables */
+void CreateSpriteIndexTables(int shapeCount, SoftwareRenderer *spriteKit)
 {
-    S_00428FFC_mC *local_8a;
-    int local_4i;
+    ShapeIndices *theTable;
+    int indicesPerShape;
 
-    if (arg1) {
-        local_4i = 3;
-        local_8a = func_0065FA29(arg0 * local_4i, 2, "C:\\lib\\src\\graphics\\dx_spr.cpp", 933);
-        arg1->f58 = local_8a;
-        func_0066D87B(1, 3, local_4i, arg0, 0, (S_0066D87B_1C *)local_8a);
-        local_4i = 6;
-        local_8a = func_0065FA29(arg0 * local_4i, 2, "C:\\lib\\src\\graphics\\dx_spr.cpp", 938);
-        arg1->f5C = local_8a;
-        func_0066D87B(1, 4, local_4i, arg0, 0, (S_0066D87B_1C *)local_8a);
-        local_4i = 3;
-        local_8a = func_0065FA29(arg0 * local_4i, 2, "C:\\lib\\src\\graphics\\dx_spr.cpp", 943);
-        arg1->f60 = (S_005F42BB_m4 *)local_8a;
-        func_0066D87B(0, 3, local_4i, arg0, 0, (S_0066D87B_1C *)local_8a);
-        local_4i = 6;
-        local_8a = func_0065FA29(arg0 * local_4i, 2, "C:\\lib\\src\\graphics\\dx_spr.cpp", 948);
-        arg1->f64 = (S_0066641C_8 *)local_8a;
-        func_0066D87B(0, 4, local_4i, arg0, 0, (S_0066D87B_1C *)local_8a);
-        local_8a = func_0065FA29(arg0 * 2, 2, "C:\\lib\\src\\graphics\\dx_spr.cpp", 952);
-        arg1->f68 = local_8a;
-        func_0066DA87(arg0, (S_0066DA87_C *)local_8a);
+    if (spriteKit) {
+        indicesPerShape = 3;
+        theTable = (ShapeIndices *)AllocateClearedMemory(shapeCount * indicesPerShape, 2, "C:\\lib\\src\\graphics\\dx_spr.cpp", 933);
+        spriteKit->triangleIndices = theTable;
+        FillShapeIndices(1, 3, indicesPerShape, shapeCount, 0, theTable);
+        indicesPerShape = 6;
+        theTable = (ShapeIndices *)AllocateClearedMemory(shapeCount * indicesPerShape, 2, "C:\\lib\\src\\graphics\\dx_spr.cpp", 938);
+        spriteKit->quadIndices = theTable;
+        FillShapeIndices(1, 4, indicesPerShape, shapeCount, 0, theTable);
+        indicesPerShape = 3;
+        theTable = (ShapeIndices *)AllocateClearedMemory(shapeCount * indicesPerShape, 2, "C:\\lib\\src\\graphics\\dx_spr.cpp", 943);
+        spriteKit->turnedTriangleIndices = (int)theTable;
+        FillShapeIndices(0, 3, indicesPerShape, shapeCount, 0, theTable);
+        indicesPerShape = 6;
+        theTable = (ShapeIndices *)AllocateClearedMemory(shapeCount * indicesPerShape, 2, "C:\\lib\\src\\graphics\\dx_spr.cpp", 948);
+        spriteKit->turnedQuadIndices = (int)theTable;
+        FillShapeIndices(0, 4, indicesPerShape, shapeCount, 0, theTable);
+        theTable = (ShapeIndices *)AllocateClearedMemory(shapeCount * 2, 2, "C:\\lib\\src\\graphics\\dx_spr.cpp", 952);
+        spriteKit->lineIndices = theTable;
+        FillLineIndices(shapeCount, (LineIndices *)theTable);
     }
 }
 
-/* WHAT IT DOES: makes room for arg0 primitives in a drawing list that shares its index table.
- * HOW: When the frame of the list is not the present one the list starts anew. When fewer than
- *      arg0 places are left, a block for at least 32 is taken from the pools and put in front of
- *      the chain in f8C. Its indices are the common table in f58 up to 512 primitives and are
- *      written by func_0066DA38 above that. The write positions for vertices, indices and palette
- *      numbers are then handed out and moved on by the sizes for one primitive.
- * Entry: arg0 the number of primitives. arg1 the list, it may be 0.
- * Exit: 1 with f70, f74 and f78 of the list at the places to write to, 0 when there is no list. */
-/* @implements 0x0066DC3B ff7 func_0066DC3B */
-int func_0066DC3B(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Makes room for primitives in a drawing list that shares its index table.
+ * HOW: When the frame of the list is not the present one the list starts anew. When fewer
+ *      places are left than asked for, a block for at least 32 is taken from the pools and put
+ *      in front of the chain of blocks. Its indices are the shared table up to 512 primitives
+ *      and are written by FillBlockIndices above that. The write positions for vertices,
+ *      indices and palette numbers are then handed out and moved on by the sizes for one
+ *      primitive.
+ * Entry: the number of primitives and the list, which may be 0.
+ * Exit: 1 with the places to write to in the list, 0 when there is no list. */
+/* @implements 0x0066DC3B ff7 ReserveSpritePrimitives */
+int ReserveSpritePrimitives(int count, DrawingList *drawingList)
 {
-    S_00428FFC_mC *local_24k;
-    S_00428FFC_mC *local_20i;
-    S_00428FFC_mC *local_1Cj;
-    S_00428FFC_mC *local_18e;
-    S_00428FFC_mC *local_14b;
-    int local_10;
-    S_00428FFC_mC *local_Ci;
-    S_00428FFC_mC *local_8h;
-    int local_4i;
+    int smallMemoryNow;
+    int thisLargeMemory;
+    DrawingBlock *newBlockPointer;
+    int ownIndicesHeld;
+    int blockMemory;
+    int capacity;
+    int frameCounter;
+    DrawingBlock *thisBlock;
+    int reserved;
 
-    local_4i = 0;
-    if (arg1) {
-        local_Ci = arg1->f30;
-        if ((u32)(int)arg1->f54 < *(int *)local_Ci) {
-            arg1->f4C = 0;
-            arg1->f50 = 0;
-            arg1->f8C = 0;
-            arg1->f7C = (S_00428FFC_mC *)-1;
-            arg1->f54 = (S_00428FFC_mC *)*(int *)local_Ci;
+    reserved = 0;
+    if (drawingList) {
+        frameCounter = drawingList->frameNumber;
+        if ((u32)drawingList->lastFrame < *(int *)frameCounter) {
+            drawingList->usedCount = 0;
+            drawingList->freeCount = 0;
+            drawingList->blocks = 0;
+            drawingList->lastPalette = -1;
+            drawingList->lastFrame = *(int *)frameCounter;
         }
-        if (arg0 > (int)arg1->f50) {
-            local_1Cj = func_006A1035((S_006A118A_C *)*(int *)((char *)*(int *)((char *)arg1 + 44) + 8));
-            local_8h = local_1Cj;
-            local_8h->f30 = arg1;
-            *(int *)local_8h = (int)arg1->f8C;
-            arg1->f8C = local_8h;
-            local_8h->f08 = 0.0f;
-            local_8h->f0C = 0.0f;
-            local_8h->f18 = 0.0f;
-            if (arg0 > 32) {
-                local_10 = arg0;
-                local_20i = func_006A128D(local_10, (S_006A118A_C *)*(int *)((char *)*(int *)((char *)arg1 + 44) + 12));
-                local_14b = local_20i;
-                *(int *)((char *)local_8h + 20) = (int)local_14b;
-                local_8h->f20 = (S_00428FFC_mC *)((int)local_14b + local_10 * 128);
-                *(int *)((char *)local_8h + 40) = (int)local_8h->f20 + local_10 * 16;
+        if (count > (int)drawingList->freeCount) {
+            newBlockPointer = (DrawingBlock *)TakePoolBlock((BlockPool *)*(int *)((char *)*(int *)((char *)drawingList + 44) + 8));
+            thisBlock = newBlockPointer;
+            thisBlock->drawingList = drawingList;
+            *(int *)thisBlock = drawingList->blocks;
+            drawingList->blocks = (int)thisBlock;
+            thisBlock->itemCount = 0.0f;
+            thisBlock->vertexCount = 0.0f;
+            thisBlock->indexCount = 0.0f;
+            if (count > 32) {
+                capacity = count;
+                thisLargeMemory = (int)TakePoolBlocks(capacity, (BlockPool *)*(int *)((char *)*(int *)((char *)drawingList + 44) + 12));
+                blockMemory = thisLargeMemory;
+                *(int *)((char *)thisBlock + 20) = blockMemory;
+                thisBlock->indices = blockMemory + capacity * 128;
+                *(int *)((char *)thisBlock + 40) = thisBlock->indices + capacity * 16;
             } else {
-                local_10 = 32;
-                local_24k = func_006A128D(local_10, (S_006A118A_C *)*(int *)((char *)*(int *)((char *)arg1 + 44) + 12));
-                local_14b = local_24k;
-                *(int *)((char *)local_8h + 20) = (int)local_14b;
-                local_8h->f20 = (S_00428FFC_mC *)((int)local_14b + 0x1000);
-                *(int *)((char *)local_8h + 40) = (int)local_8h->f20 + 512;
+                capacity = 32;
+                smallMemoryNow = (int)TakePoolBlocks(capacity, (BlockPool *)*(int *)((char *)*(int *)((char *)drawingList + 44) + 12));
+                blockMemory = smallMemoryNow;
+                *(int *)((char *)thisBlock + 20) = blockMemory;
+                thisBlock->indices = blockMemory + 0x1000;
+                *(int *)((char *)thisBlock + 40) = thisBlock->indices + 512;
             }
-            if (arg0 > 512) {
-                local_18e = local_8h->f20;
-                func_0066DA38(local_10, (S_0066D87B_1C *)local_18e, arg1);
+            if (count > 512) {
+                ownIndicesHeld = thisBlock->indices;
+                FillBlockIndices(capacity, (ShapeIndices *)ownIndicesHeld, drawingList);
             } else {
-                local_8h->f20 = arg1->f58;
+                thisBlock->indices = drawingList->indexTable;
             }
-            *(ListPlace *)((char *)local_8h + 16) = *(ListPlace *)((char *)local_8h + 20);
-            *(ListPlace *)((char *)local_8h + 28) = *(ListPlace *)((char *)local_8h + 32);
-            local_8h->f24 = local_8h->f28;
-            *(ListPlace *)((char *)arg1 + 128) = *(ListPlace *)((char *)local_8h + 16);
-            *(ListPlace *)((char *)arg1 + 132) = *(ListPlace *)((char *)local_8h + 28);
-            arg1->f88 = (S_00428FFC_mC *)*(int *)((char *)local_8h + 36);
-            arg1->f50 = (int *)local_10;
+            *(ListPlace *)((char *)thisBlock + 16) = *(ListPlace *)((char *)thisBlock + 20);
+            *(ListPlace *)((char *)thisBlock + 28) = *(ListPlace *)((char *)thisBlock + 32);
+            thisBlock->palettes = thisBlock->paletteMemory;
+            *(ListPlace *)((char *)drawingList + 128) = *(ListPlace *)((char *)thisBlock + 16);
+            *(ListPlace *)((char *)drawingList + 132) = *(ListPlace *)((char *)thisBlock + 28);
+            drawingList->nextPalette = *(int *)((char *)thisBlock + 36);
+            drawingList->freeCount = (int *)capacity;
         }
-        local_8h = arg1->f8C;
-        *(int *)((char *)local_8h + 8) += arg0;
-        *(int *)((char *)arg1 + 76) += arg0;
-        *(int *)((char *)arg1 + 80) -= arg0;
-        *(ListPlace *)((char *)arg1 + 112) = *(ListPlace *)((char *)arg1 + 128);
-        *(ListPlace *)((char *)arg1 + 116) = *(ListPlace *)((char *)arg1 + 132);
-        arg1->f78 = (u8 *)arg1->f88;
-        if (arg0 > 1) {
-            *(int *)((char *)arg1 + 128) += (int)arg1->f40 * arg0;
-            *(int *)((char *)arg1 + 132) += (int)arg1->f44 * arg0;
-            *(int *)((char *)arg1 + 136) += arg0;
-            *(int *)((char *)local_8h + 12) += (int)arg1->f38 * arg0;
-            *(int *)((char *)local_8h + 24) += (int)arg1->f3C * arg0;
+        thisBlock = (DrawingBlock *)drawingList->blocks;
+        *(int *)((char *)thisBlock + 8) += count;
+        *(int *)((char *)drawingList + 76) += count;
+        *(int *)((char *)drawingList + 80) -= count;
+        *(ListPlace *)((char *)drawingList + 112) = *(ListPlace *)((char *)drawingList + 128);
+        *(ListPlace *)((char *)drawingList + 116) = *(ListPlace *)((char *)drawingList + 132);
+        drawingList->currentPalette = (u8 *)drawingList->nextPalette;
+        if (count > 1) {
+            *(int *)((char *)drawingList + 128) += drawingList->vertexBytes * count;
+            *(int *)((char *)drawingList + 132) += drawingList->indexBytes * count;
+            *(int *)((char *)drawingList + 136) += count;
+            *(int *)((char *)thisBlock + 12) += drawingList->verticesPerItem * count;
+            *(int *)((char *)thisBlock + 24) += drawingList->indicesPerItem * count;
         } else {
-            *(int *)((char *)arg1 + 128) += (int)arg1->f40;
-            *(int *)((char *)arg1 + 132) += (int)arg1->f44;
-            (*(int *)((char *)arg1 + 136))++;
-            *(int *)((char *)local_8h + 12) += (int)arg1->f38;
-            *(int *)((char *)local_8h + 24) += (int)arg1->f3C;
+            *(int *)((char *)drawingList + 128) += drawingList->vertexBytes;
+            *(int *)((char *)drawingList + 132) += drawingList->indexBytes;
+            (*(int *)((char *)drawingList + 136))++;
+            *(int *)((char *)thisBlock + 12) += drawingList->verticesPerItem;
+            *(int *)((char *)thisBlock + 24) += drawingList->indicesPerItem;
         }
-        local_4i = 1;
+        reserved = 1;
     }
-    return local_4i;
+    return reserved;
 }
 
-/* @draft 0x0066DFAC ff7 func_0066DFAC */
-void func_0066DFAC(S_0066DFAC_8 *arg0)
+/* WHAT IT DOES: Moves the place where corners are written to the next primitive. Nothing calls
+ *      it.
+ * HOW: Adds the bytes of the corners of one primitive.
+ * Entry: the drawing list; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0066DFAC ff7 NextSpritePrimitive */
+void NextSpritePrimitive(SteppedSpriteList *drawingList)
 {
-    if (arg0) {
-        arg0->f70 += arg0->f40;
-    }
-}
-
-/* @draft 0x0066DFC9 ff7 func_0066DFC9 */
-void func_0066DFC9(S_0066DFC9_8 *arg0)
-{
-    if (arg0) {
-        arg0->f70 += arg0->f40;
-        arg0->f78++;
+    if (drawingList) {
+        drawingList->currentVertices += drawingList->vertexBytes;
     }
 }
 
-/* @draft 0x0066DFF5 ff7 func_0066DFF5 */
-void func_0066DFF5(S_0066EFC8_8 *arg0)
+/* WHAT IT DOES: Moves the places where corners and palette numbers are written to the next
+ *      primitive. Nothing calls it.
+ * HOW: Adds the bytes of the corners of one primitive, and one to the place of the palette
+ *      number.
+ * Entry: the drawing list; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0066DFC9 ff7 NextPalettedPrimitive */
+void NextPalettedPrimitive(SteppedPaletteList *drawingList)
 {
-    if (arg0) {
-        arg0->f54 = 0;
+    if (drawingList) {
+        drawingList->currentVertices += drawingList->vertexBytes;
+        drawingList->currentPalette++;
     }
 }
 
-/* @draft 0x0066E00A ff7 func_0066E00A */
-void func_0066E00A(S_00428FFC_mC *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Marks the blocks of a sprite as old so that they are started anew.
+ * HOW: Sets the frame of the list to 0.
+ * Entry: the drawing list; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0066DFF5 ff7 ForgetSpriteBlocks */
+void ForgetSpriteBlocks(DrawingList *drawingList)
 {
-    S_00428FFC_mC *local_10i;
-    int *local_Cd;
-    int *local_8e;
-    S_00428FFC_mC *local_4i;
+    if (drawingList) {
+        drawingList->lastFrame = 0;
+    }
+}
 
-    if (arg0) {
-        local_Cd = (int *)arg0->f30;
-        if ((int)arg0->f54 == *local_Cd) {
-            local_4i = (S_00428FFC_mC *)*(int *)((char *)arg0 + 20);
-            local_10i = local_4i->f34;
-            if (arg1->f91C && (local_10i && local_10i->f48)) {
-                func_0066641C((S_0066641C_8 *)arg0, arg1);
+/* WHAT IT DOES: Draws the blocks of a sprite that were filled in this round.
+ * HOW: When triangles are sorted by depth and the render state asks for it, the primitives go
+ *      to AddFacesToDepthList. Otherwise the routine of the list starts the drawing and the
+ *      other one draws each block, the newest first.
+ * Entry: the drawing list, which may be 0, and the graphics record.
+ * Exit: nothing is drawn when the list was not filled in this frame. */
+/* @implements 0x0066E00A ff7 DrawSpriteBlocks */
+void DrawSpriteBlocks(DrawingList *drawingList, GraphicsState *state)
+{
+    DrawnSpriteState *thisRenderState;
+    int *frameCounter;
+    int *drawingBlock;
+    DrawnSpriteSet *polygonSet;
+
+    if (drawingList) {
+        frameCounter = (int *)drawingList->frameNumber;
+        if (drawingList->lastFrame == *frameCounter) {
+            polygonSet = (DrawnSpriteSet *)*(int *)((char *)drawingList + 20);
+            thisRenderState = polygonSet->renderState;
+            if (state->depthSortOn && (thisRenderState && thisRenderState->sortsByDepth)) {
+                AddFacesToDepthList(drawingList, state);
             } else {
-                local_8e = (int *)arg0->f8C;
-                if (local_8e && arg0->f90) {
-                    ((int (*)(int, int, int))arg0->f90)((int)local_4i, (int)local_8e, (int)arg1);
+                drawingBlock = (int *)drawingList->blocks;
+                if (drawingBlock && drawingList->beginDraw) {
+                    ((int (*)(int, int, int))drawingList->beginDraw)((int)polygonSet, (int)drawingBlock, (int)state);
                     do {
-                        ((int (*)(int, int, int))arg0->f94)((int)local_4i, (int)local_8e, (int)arg1);
-                        local_8e = (int *)*local_8e;
-                    } while (local_8e);
+                        ((int (*)(int, int, int))drawingList->drawBlock)((int)polygonSet, (int)drawingBlock, (int)state);
+                        drawingBlock = (int *)*drawingBlock;
+                    } while (drawingBlock);
                 }
             }
         }
     }
 }
 
-/* @draft 0x0066E0D3 ff7 func_0066E0D3 */
-void func_0066E0D3(int *arg0, S_0042F358_m48 *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Copies a matrix into a sprite, or makes the sprite use the given one.
+ * HOW: Notes the address of the matrix when that is asked for; otherwise copies its 64 bytes.
+ * Entry: not 0 to note the address, 0 to copy; the matrix; and the drawing list, which may be
+ *        0.
+ * Exit: nothing. */
+/* @implements 0x0066E0D3 ff7 SetSpriteMatrix */
+void SetSpriteMatrix(int *byAddress, ModelDrawState *matrixArg, DrawingList *drawingList)
 {
-    if (arg2) {
-        arg2->f98 = arg0;
-        if (arg0) {
-            arg2->f9C = arg1;
+    if (drawingList) {
+        drawingList->usesOtherMatrix = byAddress;
+        if (byAddress) {
+            drawingList->matrix = (int)matrixArg;
         } else {
-            *(Block64 *)((char *)arg2 + 160) = *(Block64 *)arg1;
+            *(Block64 *)((char *)drawingList + 160) = *(Block64 *)matrixArg;
         }
     }
 }
 
-/* WHAT IT DOES: makes room for arg0 elements in a drawing list without palette numbers.
- * HOW: It is func_0066DC3B with the sizes in f5C to f68 and the index table in f6C, and without
- *      palette numbers in the block. Above 512 the indices are written by func_0066DA87, two for
- *      each element.
- * Entry: arg0 the number of elements. arg1 the list, it may be 0.
- * Exit: 1 with f70 and f74 of the list at the places to write to, 0 when there is no list. */
-/* @implements 0x0066E115 ff7 func_0066E115 */
-int func_0066E115(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Makes room for lines in a drawing list.
+ * HOW: It is ReserveSpritePrimitives with the sizes and the index table for lines, and without
+ *      palette numbers in the block. Above 512 lines the indices are written by
+ *      FillLineIndices, two for each line.
+ * Entry: the number of lines and the list, which may be 0.
+ * Exit: 1 with the places to write to in the list, 0 when there is no list. */
+/* @implements 0x0066E115 ff7 ReserveSpriteLines */
+int ReserveSpriteLines(int count, DrawingList *drawingList)
 {
-    S_00428FFC_mC *local_24k;
-    S_00428FFC_mC *local_20i;
-    S_00428FFC_mC *local_1Cj;
-    S_00428FFC_mC *local_18e;
-    S_00428FFC_mC *local_14b;
-    int local_10;
-    S_00428FFC_mC *local_Ci;
-    S_00428FFC_mC *local_8h;
-    int local_4i;
+    int smallMemoryNow;
+    int thisLargeMemory;
+    DrawingBlock *newBlockPointer;
+    LineIndices *indicesPtr;
+    int blockMemory;
+    int capacity;
+    int frameCounter;
+    DrawingBlock *thisBlock;
+    int reserved;
 
-    local_4i = 0;
-    if (arg1) {
-        local_Ci = arg1->f30;
-        if ((u32)(int)arg1->f54 < *(int *)local_Ci) {
-            arg1->f4C = 0;
-            arg1->f50 = 0;
-            arg1->f8C = 0;
-            arg1->f54 = (S_00428FFC_mC *)*(int *)local_Ci;
+    reserved = 0;
+    if (drawingList) {
+        frameCounter = drawingList->frameNumber;
+        if ((u32)drawingList->lastFrame < *(int *)frameCounter) {
+            drawingList->usedCount = 0;
+            drawingList->freeCount = 0;
+            drawingList->blocks = 0;
+            drawingList->lastFrame = *(int *)frameCounter;
         }
-        if (arg0 > (int)arg1->f50) {
-            local_1Cj = func_006A1035((S_006A118A_C *)*(int *)((char *)*(int *)((char *)arg1 + 44) + 8));
-            local_8h = local_1Cj;
-            local_8h->f30 = arg1;
-            *(int *)local_8h = (int)arg1->f8C;
-            arg1->f8C = local_8h;
-            local_8h->f08 = 0.0f;
-            local_8h->f0C = 0.0f;
-            local_8h->f18 = 0.0f;
-            if (arg0 > 32) {
-                local_10 = arg0;
-                local_20i = func_006A128D(local_10, (S_006A118A_C *)*(int *)((char *)*(int *)((char *)arg1 + 44) + 12));
-                local_14b = local_20i;
-                *(int *)((char *)local_8h + 20) = (int)local_14b;
-                local_8h->f20 = (S_00428FFC_mC *)((int)local_14b + local_10 * 128);
+        if (count > (int)drawingList->freeCount) {
+            newBlockPointer = (DrawingBlock *)TakePoolBlock((BlockPool *)*(int *)((char *)*(int *)((char *)drawingList + 44) + 8));
+            thisBlock = newBlockPointer;
+            thisBlock->drawingList = drawingList;
+            *(int *)thisBlock = drawingList->blocks;
+            drawingList->blocks = (int)thisBlock;
+            thisBlock->itemCount = 0.0f;
+            thisBlock->vertexCount = 0.0f;
+            thisBlock->indexCount = 0.0f;
+            if (count > 32) {
+                capacity = count;
+                thisLargeMemory = (int)TakePoolBlocks(capacity, (BlockPool *)*(int *)((char *)*(int *)((char *)drawingList + 44) + 12));
+                blockMemory = thisLargeMemory;
+                *(int *)((char *)thisBlock + 20) = blockMemory;
+                thisBlock->indices = blockMemory + capacity * 128;
             } else {
-                local_10 = 32;
-                local_24k = func_006A128D(local_10, (S_006A118A_C *)*(int *)((char *)*(int *)((char *)arg1 + 44) + 12));
-                local_14b = local_24k;
-                *(int *)((char *)local_8h + 20) = (int)local_14b;
-                local_8h->f20 = (S_00428FFC_mC *)((int)local_14b + 0x1000);
+                capacity = 32;
+                smallMemoryNow = (int)TakePoolBlocks(capacity, (BlockPool *)*(int *)((char *)*(int *)((char *)drawingList + 44) + 12));
+                blockMemory = smallMemoryNow;
+                *(int *)((char *)thisBlock + 20) = blockMemory;
+                thisBlock->indices = blockMemory + 0x1000;
             }
-            if (arg0 > 512) {
-                local_18e = local_8h->f20;
-                func_0066DA87(local_10, (S_0066DA87_C *)local_18e);
+            if (count > 512) {
+                indicesPtr = (LineIndices *)thisBlock->indices;
+                FillLineIndices(capacity, indicesPtr);
             } else {
-                local_8h->f20 = arg1->f6C;
+                thisBlock->indices = drawingList->lineIndexTable;
             }
-            *(ListPlace *)((char *)local_8h + 16) = *(ListPlace *)((char *)local_8h + 20);
-            *(ListPlace *)((char *)local_8h + 28) = *(ListPlace *)((char *)local_8h + 32);
-            *(ListPlace *)((char *)arg1 + 128) = *(ListPlace *)((char *)local_8h + 16);
-            *(ListPlace *)((char *)arg1 + 132) = *(ListPlace *)((char *)local_8h + 28);
-            arg1->f50 = (int *)local_10;
+            *(ListPlace *)((char *)thisBlock + 16) = *(ListPlace *)((char *)thisBlock + 20);
+            *(ListPlace *)((char *)thisBlock + 28) = *(ListPlace *)((char *)thisBlock + 32);
+            *(ListPlace *)((char *)drawingList + 128) = *(ListPlace *)((char *)thisBlock + 16);
+            *(ListPlace *)((char *)drawingList + 132) = *(ListPlace *)((char *)thisBlock + 28);
+            drawingList->freeCount = (int *)capacity;
         }
-        local_8h = arg1->f8C;
-        *(int *)((char *)local_8h + 8) += arg0;
-        *(int *)((char *)arg1 + 76) += arg0;
-        *(int *)((char *)arg1 + 80) -= arg0;
-        *(ListPlace *)((char *)arg1 + 112) = *(ListPlace *)((char *)arg1 + 128);
-        *(ListPlace *)((char *)arg1 + 116) = *(ListPlace *)((char *)arg1 + 132);
-        arg1->f78 = (u8 *)arg1->f88;
-        if (arg0 > 1) {
-            *(int *)((char *)arg1 + 128) += (int)arg1->f64 * arg0;
-            *(int *)((char *)arg1 + 132) += (int)arg1->f68 * arg0;
-            *(int *)((char *)local_8h + 12) += (int)arg1->f5C * arg0;
-            *(int *)((char *)local_8h + 24) += (int)arg1->f60 * arg0;
+        thisBlock = (DrawingBlock *)drawingList->blocks;
+        *(int *)((char *)thisBlock + 8) += count;
+        *(int *)((char *)drawingList + 76) += count;
+        *(int *)((char *)drawingList + 80) -= count;
+        *(ListPlace *)((char *)drawingList + 112) = *(ListPlace *)((char *)drawingList + 128);
+        *(ListPlace *)((char *)drawingList + 116) = *(ListPlace *)((char *)drawingList + 132);
+        drawingList->currentPalette = (u8 *)drawingList->nextPalette;
+        if (count > 1) {
+            *(int *)((char *)drawingList + 128) += drawingList->lineVertexBytes * count;
+            *(int *)((char *)drawingList + 132) += drawingList->lineIndexBytes * count;
+            *(int *)((char *)thisBlock + 12) += drawingList->lineVertices * count;
+            *(int *)((char *)thisBlock + 24) += drawingList->lineIndices * count;
         } else {
-            *(int *)((char *)arg1 + 128) += (int)arg1->f64;
-            *(int *)((char *)arg1 + 132) += (int)arg1->f68;
-            *(int *)((char *)local_8h + 12) += (int)arg1->f5C;
-            *(int *)((char *)local_8h + 24) += (int)arg1->f60;
+            *(int *)((char *)drawingList + 128) += drawingList->lineVertexBytes;
+            *(int *)((char *)drawingList + 132) += drawingList->lineIndexBytes;
+            *(int *)((char *)thisBlock + 12) += drawingList->lineVertices;
+            *(int *)((char *)thisBlock + 24) += drawingList->lineIndices;
         }
-        local_4i = 1;
+        reserved = 1;
     }
-    return local_4i;
+    return reserved;
 }
 
-/* @draft 0x0066E408 ff7 func_0066E408 */
-void func_0066E408(S_0066E408_8 *arg0)
+/* WHAT IT DOES: Moves the place where corners are written to the next line. Nothing calls it.
+ * HOW: Adds the bytes of the two ends of a line.
+ * Entry: the drawing list; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0066E408 ff7 NextSpriteLine */
+void NextSpriteLine(SteppedLineList *drawingList)
 {
-    if (arg0) {
-        arg0->f70 += arg0->f64;
-    }
-}
-
-/* @draft 0x0066E425 ff7 func_0066E425 */
-void func_0066E425(S_00428FFC_mC *arg0)
-{
-    S_0066E425_m3C *local_3Cn;
-    S_0066E425_m38 *local_38g;
-    S_0066E425_m34 *local_34i;
-    S_0066E425_m30 *local_30f;
-    S_0066E425_m2C *local_2Cj;
-    S_0066E425_m28 *local_28;
-    S_0066E425_m24 *local_24e;
-    S_0066E425_m30 *local_20b;
-    int local_1Cf;
-    float local_18p;
-    float local_14a;
-    float local_10n;
-    float local_Cj;
-    int local_8h;
-    int local_4i;
-
-    local_4i = 2;
-    if (func_0066DC3B(local_4i, arg0)) {
-        local_14a = 300.0f;
-        local_18p = 300.0f;
-        local_1Cf = 0x3e4ccccd;
-        local_Cj = 100.0f;
-        local_10n = 100.0f;
-        local_8h = -0xffff80;
-        local_20b = (S_0066E425_m30 *)arg0->f70;
-        local_20b->f00 = *(int *)&local_14a;
-        local_20b->f04 = *(int *)&local_18p;
-        local_20b->f08 = local_1Cf;
-        local_20b->f0C = 0x3f800000;
-        local_20b->f10 = local_8h;
-        local_20b->f14 = -0x1000000;
-        local_8h = -0xff8000;
-        local_24e = (S_0066E425_m24 *)((int)arg0->f70 + 32);
-        local_24e->f00 = *(int *)&local_14a;
-        local_24e->f04 = local_18p + local_10n;
-        local_24e->f08 = local_1Cf;
-        local_24e->f0C = 0x3f800000;
-        local_24e->f10 = local_8h;
-        local_24e->f14 = -0x1000000;
-        local_8h = -0x800000;
-        local_28 = (S_0066E425_m28 *)((int)arg0->f70 + 64);
-        local_28->f00 = local_14a + local_Cj;
-        local_28->f04 = *(int *)&local_18p;
-        local_28->f08 = local_1Cf;
-        local_28->f0C = 0x3f800000;
-        local_28->f10 = local_8h;
-        local_28->f14 = -0x1000000;
-        local_8h = -0x7f7f80;
-        local_2Cj = (S_0066E425_m2C *)((int)arg0->f70 + 96);
-        local_2Cj->f00 = local_14a + local_Cj;
-        local_2Cj->f04 = local_18p + local_10n;
-        local_2Cj->f08 = local_1Cf;
-        local_2Cj->f0C = 0x3f800000;
-        local_2Cj->f10 = local_8h;
-        local_2Cj->f14 = -0x1000000;
-        *(int *)((char *)arg0 + 112) += (int)arg0->f40;
-        local_14a += 50.0f;
-        local_18p += 50.0f;
-        local_8h = -0xff0100;
-        local_30f = (S_0066E425_m30 *)arg0->f70;
-        local_30f->f00 = *(int *)&local_14a;
-        local_30f->f04 = *(int *)&local_18p;
-        local_30f->f08 = local_1Cf;
-        local_30f->f0C = 0x3f800000;
-        local_30f->f10 = local_8h;
-        local_30f->f14 = -0x1000000;
-        local_34i = (S_0066E425_m34 *)((int)arg0->f70 + 32);
-        local_34i->f00 = *(int *)&local_14a;
-        local_34i->f04 = local_18p + local_10n;
-        local_34i->f08 = local_1Cf;
-        local_34i->f0C = 0x3f800000;
-        local_34i->f10 = local_8h;
-        local_34i->f14 = -0x1000000;
-        local_38g = (S_0066E425_m38 *)((int)arg0->f70 + 64);
-        local_38g->f00 = local_14a + local_Cj;
-        local_38g->f04 = *(int *)&local_18p;
-        local_38g->f08 = local_1Cf;
-        local_38g->f0C = 0x3f800000;
-        local_38g->f10 = local_8h;
-        local_38g->f14 = -0x1000000;
-        local_3Cn = (S_0066E425_m3C *)((int)arg0->f70 + 96);
-        local_3Cn->f00 = local_14a + local_Cj;
-        local_3Cn->f04 = local_18p + local_10n;
-        local_3Cn->f08 = local_1Cf;
-        local_3Cn->f0C = 0x3f800000;
-        local_3Cn->f10 = local_8h;
-        local_3Cn->f14 = -0x1000000;
-        func_0066E00A(arg0, func_00675C8B());
-        func_0066DFF5((S_0066EFC8_8 *)arg0);
+    if (drawingList) {
+        drawingList->currentVertices += drawingList->lineVertexBytes;
     }
 }
 
-/* @draft 0x0066E706 ff7 func_0066E706 */
-void func_0066E706(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Draws two coloured squares as a test of a drawing list. Nothing calls it.
+ * HOW: Writes the corners of a square of 100 pixels with four colours and of a green one 50
+ *      pixels further on, draws them at once and forgets them.
+ * Entry: a drawing list for quads.
+ * Exit: nothing. */
+/* @implements 0x0066E425 ff7 DrawTestColourQuads */
+void DrawTestColourQuads(DrawingList *drawingList)
 {
-    S_0066E706_m7C *local_7Cl;
-    S_0066E706_m78 *local_78i;
-    S_0066E706_m74 *local_74j;
-    S_0066E706_m70 *local_70;
-    S_0066E706_m6C *local_6Cj;
-    S_0066E706_m68 *local_68h;
-    S_0066E706_m64 *local_64h;
-    S_0066E706_m70 *local_60e;
-    S_0066E706_m5C *local_5Ch;
-    S_0066E706_m58 *local_58f;
-    S_0066E706_m54 *local_54f;
-    S_0066E706_m70 *local_50c;
-    S_0066E706_m4C *local_4Cf;
-    S_0066E706_m48 *local_48d;
-    S_0066E706_m44 *local_44d;
-    S_0066E706_m70 *local_40b;
-    float local_3Ce;
-    int local_38b;
-    float local_34c;
-    int local_30p;
-    float local_2Cc;
-    float local_28a;
-    float local_24a;
-    float local_20n;
-    u8 local_1Ca;
-    float local_18o;
-    float local_14o;
-    int local_10l;
-    u8 local_Ck;
-    u8 local_8i;
-    int local_4i;
+    ScreenVertex *secondBottomRight;
+    ScreenVertex *secondTopRight;
+    ScreenVertex *secondBottomLeft;
+    ScreenVertex *secondTopLeftNow;
+    ScreenVertex *oneBottomRight;
+    ScreenVertex *oneTopRight;
+    ScreenVertex *oneBottomLeft;
+    ScreenVertex *firstTopLeft;
+    int depth;
+    float positionY;
+    float thisLeft;
+    float quadHeight;
+    float width;
+    int colourHere;
+    int quadCount;
 
-    local_4i = 4;
-    if (func_0066DC3B(local_4i, arg0)) {
-        local_28a = 100.0f;
-        local_2Cc = 200.0f;
-        local_30p = 0x3e4ccccd;
-        local_38b = 0x3f800000;
-        local_20n = 100.0f;
-        local_24a = 100.0f;
-        local_14o = 0.0f;
-        local_18o = 0.0f;
-        local_34c = 1.0f;
-        local_3Ce = 1.0f;
-        local_10l = -0xffff01;
-        local_40b = (S_0066E706_m70 *)arg0->f70;
-        local_40b->f00 = *(int *)&local_28a;
-        local_40b->f04 = *(int *)&local_2Cc;
-        local_40b->f08 = local_30p;
-        local_40b->f0C = 0x3f800000;
-        local_40b->f10 = local_10l;
-        local_40b->f14 = -0x1000000;
-        local_40b->f18 = *(int *)&local_14o;
-        local_40b->f1C = *(int *)&local_18o;
-        local_10l = -0xff0100;
-        local_44d = (S_0066E706_m44 *)((int)arg0->f70 + 32);
-        local_44d->f00 = *(int *)&local_28a;
-        local_44d->f04 = local_2Cc + local_24a;
-        local_44d->f08 = local_30p;
-        local_44d->f0C = 0x3f800000;
-        local_44d->f10 = local_10l;
-        local_44d->f14 = -0x1000000;
-        local_44d->f18 = *(int *)&local_14o;
-        local_44d->f1C = local_18o + local_3Ce;
-        local_10l = -0x10000;
-        local_48d = (S_0066E706_m48 *)((int)arg0->f70 + 64);
-        local_48d->f00 = local_28a + local_20n;
-        local_48d->f04 = *(int *)&local_2Cc;
-        local_48d->f08 = local_30p;
-        local_48d->f0C = 0x3f800000;
-        local_48d->f10 = local_10l;
-        local_48d->f14 = -0x1000000;
-        local_48d->f18 = local_14o + local_34c;
-        local_48d->f1C = *(int *)&local_18o;
-        local_10l = -1;
-        local_4Cf = (S_0066E706_m4C *)((int)arg0->f70 + 96);
-        local_4Cf->f00 = local_28a + local_20n;
-        local_4Cf->f04 = local_2Cc + local_24a;
-        local_4Cf->f08 = local_30p;
-        local_4Cf->f0C = 0x3f800000;
-        local_4Cf->f10 = local_10l;
-        local_4Cf->f14 = -0x1000000;
-        local_4Cf->f18 = local_14o + local_34c;
-        local_4Cf->f1C = local_18o + local_3Ce;
-        *(int *)((char *)arg0 + 112) += (int)arg0->f40;
-        local_28a += 50.0f;
-        local_2Cc += 50.0f;
-        local_10l = -0xff0100;
-        local_50c = (S_0066E706_m70 *)arg0->f70;
-        local_50c->f00 = *(int *)&local_28a;
-        local_50c->f04 = *(int *)&local_2Cc;
-        local_50c->f08 = local_30p;
-        local_50c->f0C = 0x3f800000;
-        local_50c->f10 = local_10l;
-        local_50c->f14 = -0x1000000;
-        local_50c->f18 = *(int *)&local_14o;
-        local_50c->f1C = *(int *)&local_18o;
-        local_54f = (S_0066E706_m54 *)((int)arg0->f70 + 32);
-        local_54f->f00 = *(int *)&local_28a;
-        local_54f->f04 = local_2Cc + local_24a;
-        local_54f->f08 = local_30p;
-        local_54f->f0C = 0x3f800000;
-        local_54f->f10 = local_10l;
-        local_54f->f14 = -0x1000000;
-        local_54f->f18 = *(int *)&local_14o;
-        local_54f->f1C = local_18o + local_3Ce;
-        local_58f = (S_0066E706_m58 *)((int)arg0->f70 + 64);
-        local_58f->f00 = local_28a + local_20n;
-        local_58f->f04 = *(int *)&local_2Cc;
-        local_58f->f08 = local_30p;
-        local_58f->f0C = 0x3f800000;
-        local_58f->f10 = -0xffff01;
-        local_58f->f14 = -0x1000000;
-        local_58f->f18 = local_14o + local_34c;
-        local_58f->f1C = *(int *)&local_18o;
-        local_5Ch = (S_0066E706_m5C *)((int)arg0->f70 + 96);
-        local_5Ch->f00 = local_28a + local_20n;
-        local_5Ch->f04 = local_2Cc + local_24a;
-        local_5Ch->f08 = local_30p;
-        local_5Ch->f0C = 0x3f800000;
-        local_5Ch->f10 = -0xffff01;
-        local_5Ch->f14 = -0x1000000;
-        local_5Ch->f18 = local_14o + local_34c;
-        local_5Ch->f1C = local_18o + local_3Ce;
-        *(int *)((char *)arg0 + 112) += (int)arg0->f40;
-        local_28a += 50.0f;
-        local_2Cc += 50.0f;
-        local_Ck = 128;
-        local_1Ca = 0;
-        local_8i = 0;
-        local_10l = -0xffff01;
-        local_60e = (S_0066E706_m70 *)arg0->f70;
-        local_60e->f00 = *(int *)&local_28a;
-        local_60e->f04 = *(int *)&local_2Cc;
-        local_60e->f08 = local_30p;
-        local_60e->f0C = 0x3f800000;
-        local_60e->f10 = local_10l;
-        local_60e->f14 = -0x1000000;
-        local_60e->f18 = *(int *)&local_14o;
-        local_60e->f1C = *(int *)&local_18o;
-        local_10l = -0xff0100;
-        local_64h = (S_0066E706_m64 *)((int)arg0->f70 + 32);
-        local_64h->f00 = *(int *)&local_28a;
-        local_64h->f04 = local_2Cc + local_24a;
-        local_64h->f08 = local_30p;
-        local_64h->f0C = 0x3f800000;
-        local_64h->f10 = local_10l;
-        local_64h->f14 = -0x1000000;
-        local_64h->f18 = *(int *)&local_14o;
-        local_64h->f1C = local_18o + local_3Ce;
-        local_10l = -0x10000;
-        local_68h = (S_0066E706_m68 *)((int)arg0->f70 + 64);
-        local_68h->f00 = local_28a + local_20n;
-        local_68h->f04 = *(int *)&local_2Cc;
-        local_68h->f08 = local_30p;
-        local_68h->f0C = 0x3f800000;
-        local_68h->f10 = local_10l;
-        local_68h->f14 = -0x1000000;
-        local_68h->f18 = local_14o + local_34c;
-        local_68h->f1C = *(int *)&local_18o;
-        local_10l = -1;
-        local_6Cj = (S_0066E706_m6C *)((int)arg0->f70 + 96);
-        local_6Cj->f00 = local_28a + local_20n;
-        local_6Cj->f04 = local_2Cc + local_24a;
-        local_6Cj->f08 = local_30p;
-        local_6Cj->f0C = 0x3f800000;
-        local_6Cj->f10 = local_10l;
-        local_6Cj->f14 = -0x1000000;
-        local_6Cj->f18 = local_14o + local_34c;
-        local_6Cj->f1C = local_18o + local_3Ce;
-        *(int *)((char *)arg0 + 112) += (int)arg0->f40;
-        local_28a += 50.0f;
-        local_2Cc += 50.0f;
-        local_10l = -0xffff01;
-        local_70 = (S_0066E706_m70 *)arg0->f70;
-        local_70->f00 = *(int *)&local_28a;
-        local_70->f04 = *(int *)&local_2Cc;
-        local_70->f08 = local_30p;
-        local_70->f0C = 0x3f800000;
-        local_70->f10 = local_10l;
-        local_70->f14 = -0x1000000;
-        local_70->f18 = *(int *)&local_14o;
-        local_70->f1C = *(int *)&local_18o;
-        local_10l = -0xff0100;
-        local_74j = (S_0066E706_m74 *)((int)arg0->f70 + 32);
-        local_74j->f00 = *(int *)&local_28a;
-        local_74j->f04 = local_2Cc + local_24a;
-        local_74j->f08 = local_30p;
-        local_74j->f0C = 0x3f800000;
-        local_74j->f10 = local_10l;
-        local_74j->f14 = -0x1000000;
-        local_74j->f18 = *(int *)&local_14o;
-        local_74j->f1C = local_18o + local_3Ce;
-        local_10l = -0x10000;
-        local_78i = (S_0066E706_m78 *)((int)arg0->f70 + 64);
-        local_78i->f00 = local_28a + local_20n;
-        local_78i->f04 = *(int *)&local_2Cc;
-        local_78i->f08 = local_30p;
-        local_78i->f0C = 0x3f800000;
-        local_78i->f10 = local_10l;
-        local_78i->f14 = -0x1000000;
-        local_78i->f18 = local_14o + local_34c;
-        local_78i->f1C = *(int *)&local_18o;
-        local_10l = -1;
-        local_7Cl = (S_0066E706_m7C *)((int)arg0->f70 + 96);
-        local_7Cl->f00 = local_28a + local_20n;
-        local_7Cl->f04 = local_2Cc + local_24a;
-        local_7Cl->f08 = local_30p;
-        local_7Cl->f0C = 0x3f800000;
-        local_7Cl->f10 = local_10l;
-        local_7Cl->f14 = -0x1000000;
-        local_7Cl->f18 = local_14o + local_34c;
-        local_7Cl->f1C = local_18o + local_3Ce;
-        func_0066E00A(arg0, func_00675C8B());
-        func_0066DFF5((S_0066EFC8_8 *)arg0);
+    quadCount = 2;
+    if (ReserveSpritePrimitives(quadCount, drawingList)) {
+        thisLeft = 300.0f;
+        positionY = 300.0f;
+        depth = 0x3e4ccccd;
+        width = 100.0f;
+        quadHeight = 100.0f;
+        colourHere = -0xffff80;
+        firstTopLeft = drawingList->currentVertices;
+        *(int *)&firstTopLeft->x = *(int *)&thisLeft;
+        *(int *)&firstTopLeft->y = *(int *)&positionY;
+        firstTopLeft->z = depth;
+        firstTopLeft->rhw = 0x3f800000;
+        firstTopLeft->colour = colourHere;
+        firstTopLeft->specular = -0x1000000;
+        colourHere = -0xff8000;
+        oneBottomLeft = drawingList->currentVertices + 1;
+        *(int *)&oneBottomLeft->x = *(int *)&thisLeft;
+        oneBottomLeft->y = positionY + quadHeight;
+        oneBottomLeft->z = depth;
+        oneBottomLeft->rhw = 0x3f800000;
+        oneBottomLeft->colour = colourHere;
+        oneBottomLeft->specular = -0x1000000;
+        colourHere = -0x800000;
+        oneTopRight = drawingList->currentVertices + 2;
+        oneTopRight->x = thisLeft + width;
+        *(int *)&oneTopRight->y = *(int *)&positionY;
+        oneTopRight->z = depth;
+        oneTopRight->rhw = 0x3f800000;
+        oneTopRight->colour = colourHere;
+        oneTopRight->specular = -0x1000000;
+        colourHere = -0x7f7f80;
+        oneBottomRight = drawingList->currentVertices + 3;
+        oneBottomRight->x = thisLeft + width;
+        oneBottomRight->y = positionY + quadHeight;
+        oneBottomRight->z = depth;
+        oneBottomRight->rhw = 0x3f800000;
+        oneBottomRight->colour = colourHere;
+        oneBottomRight->specular = -0x1000000;
+        *(int *)((char *)drawingList + 112) += drawingList->vertexBytes;
+        thisLeft += 50.0f;
+        positionY += 50.0f;
+        colourHere = -0xff0100;
+        secondTopLeftNow = drawingList->currentVertices;
+        *(int *)&secondTopLeftNow->x = *(int *)&thisLeft;
+        *(int *)&secondTopLeftNow->y = *(int *)&positionY;
+        secondTopLeftNow->z = depth;
+        secondTopLeftNow->rhw = 0x3f800000;
+        secondTopLeftNow->colour = colourHere;
+        secondTopLeftNow->specular = -0x1000000;
+        secondBottomLeft = drawingList->currentVertices + 1;
+        *(int *)&secondBottomLeft->x = *(int *)&thisLeft;
+        secondBottomLeft->y = positionY + quadHeight;
+        secondBottomLeft->z = depth;
+        secondBottomLeft->rhw = 0x3f800000;
+        secondBottomLeft->colour = colourHere;
+        secondBottomLeft->specular = -0x1000000;
+        secondTopRight = drawingList->currentVertices + 2;
+        secondTopRight->x = thisLeft + width;
+        *(int *)&secondTopRight->y = *(int *)&positionY;
+        secondTopRight->z = depth;
+        secondTopRight->rhw = 0x3f800000;
+        secondTopRight->colour = colourHere;
+        secondTopRight->specular = -0x1000000;
+        secondBottomRight = drawingList->currentVertices + 3;
+        secondBottomRight->x = thisLeft + width;
+        secondBottomRight->y = positionY + quadHeight;
+        secondBottomRight->z = depth;
+        secondBottomRight->rhw = 0x3f800000;
+        secondBottomRight->colour = colourHere;
+        secondBottomRight->specular = -0x1000000;
+        DrawSpriteBlocks(drawingList, GetGraphicsState());
+        ForgetSpriteBlocks(drawingList);
     }
 }
 
-/* @draft 0x0066EE1E ff7 func_0066EE1E */
-void func_0066EE1E(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Draws four textured squares as a test of a drawing list. Nothing calls it.
+ * HOW: Writes the corners of four squares of 100 pixels, each 50 pixels further on, with the
+ *      whole texture and different colours, draws them at once and forgets them.
+ * Entry: a drawing list for quads with a texture.
+ * Exit: nothing. */
+/* @implements 0x0066E706 ff7 DrawTestTextureQuads */
+void DrawTestTextureQuads(DrawingList *drawingList)
 {
-    S_0066EE1E_m3C *local_3Cn;
-    S_0066EE1E_m38 *local_38g;
-    S_0066EE1E_m34 *local_34i;
-    float local_30f;
-    int local_2Cj;
-    float local_28;
-    int local_24e;
-    float local_20b;
-    float local_1Cf;
-    float local_18p;
-    float local_14a;
-    float local_10n;
-    float local_Cj;
-    int local_8h;
-    int local_4i;
+    ScreenVertex *curFourthBottomRight;
+    ScreenVertex *fourTopRightKept;
+    ScreenVertex *fourthBottomLeftAt;
+    ScreenVertex *fourthTopLeftPointer;
+    ScreenVertex *threeBottomRight;
+    ScreenVertex *thirdTopRight;
+    ScreenVertex *theThirdBottomLeft;
+    ScreenVertex *theThirdTopLeft;
+    ScreenVertex *secondBottomRightHere;
+    ScreenVertex *secondTopRight;
+    ScreenVertex *secondBottomLeft;
+    ScreenVertex *secondTopLeftNow;
+    ScreenVertex *oneBottomRight;
+    ScreenVertex *oneTopRight;
+    ScreenVertex *oneBottomLeft;
+    ScreenVertex *oneTopLeft;
+    float spanV;
+    int inverseWNow;
+    float spanU;
+    int depth;
+    float positionY;
+    float thisLeft;
+    float quadHeight;
+    float width;
+    u8 curUnusedGreen;
+    float the_texture_top;
+    float startUWord;
+    int colourWord;
+    u8 mySpareRed;
+    u8 ownUnusedBlue;
+    int quadCount;
 
-    local_4i = 1;
-    if (func_0066DC3B(local_4i, arg0)) {
-        local_1Cf = 200.0f;
-        local_20b = 100.0f;
-        local_24e = 0x3e4ccccd;
-        local_2Cj = 0x3f800000;
-        local_14a = 100.0f;
-        local_18p = 100.0f;
-        local_Cj = 0.0f;
-        local_10n = 0.0f;
-        local_28 = 1.0f;
-        local_30f = 1.0f;
-        local_8h = -0xffff01;
-        local_34i = (S_0066EE1E_m34 *)arg0->f70;
-        local_34i->f00 = *(int *)&local_1Cf;
-        local_34i->f04 = *(int *)&local_20b;
-        local_34i->f08 = local_24e;
-        local_34i->f0C = 0x3f800000;
-        local_34i->f10 = local_8h;
-        local_34i->f14 = -0x1000000;
-        local_34i->f18 = *(int *)&local_Cj;
-        local_34i->f1C = *(int *)&local_10n;
-        local_8h = -0xff0100;
-        local_38g = (S_0066EE1E_m38 *)((int)arg0->f70 + 32);
-        local_38g->f00 = *(int *)&local_1Cf;
-        local_38g->f04 = local_20b + local_18p;
-        local_38g->f08 = local_24e;
-        local_38g->f0C = 0x3f800000;
-        local_38g->f10 = local_8h;
-        local_38g->f14 = -0x1000000;
-        local_38g->f18 = *(int *)&local_Cj;
-        local_38g->f1C = local_10n + local_30f;
-        local_8h = -0x10000;
-        local_3Cn = (S_0066EE1E_m3C *)((int)arg0->f70 + 64);
-        local_3Cn->f00 = local_1Cf + local_14a;
-        local_3Cn->f04 = *(int *)&local_20b;
-        local_3Cn->f08 = local_24e;
-        local_3Cn->f0C = 0x3f800000;
-        local_3Cn->f10 = local_8h;
-        local_3Cn->f14 = -0x1000000;
-        local_3Cn->f18 = local_Cj + local_28;
-        local_3Cn->f1C = *(int *)&local_10n;
-        func_0066E00A(arg0, func_00675C8B());
-        func_0066DFF5((S_0066EFC8_8 *)arg0);
+    quadCount = 4;
+    if (ReserveSpritePrimitives(quadCount, drawingList)) {
+        thisLeft = 100.0f;
+        positionY = 200.0f;
+        depth = 0x3e4ccccd;
+        inverseWNow = 0x3f800000;
+        width = 100.0f;
+        quadHeight = 100.0f;
+        startUWord = 0.0f;
+        the_texture_top = 0.0f;
+        spanU = 1.0f;
+        spanV = 1.0f;
+        colourWord = -0xffff01;
+        oneTopLeft = drawingList->currentVertices;
+        *(int *)&oneTopLeft->x = *(int *)&thisLeft;
+        *(int *)&oneTopLeft->y = *(int *)&positionY;
+        oneTopLeft->z = depth;
+        oneTopLeft->rhw = 0x3f800000;
+        oneTopLeft->colour = colourWord;
+        oneTopLeft->specular = -0x1000000;
+        oneTopLeft->u = *(int *)&startUWord;
+        oneTopLeft->v = *(int *)&the_texture_top;
+        colourWord = -0xff0100;
+        oneBottomLeft = drawingList->currentVertices + 1;
+        *(int *)&oneBottomLeft->x = *(int *)&thisLeft;
+        oneBottomLeft->y = positionY + quadHeight;
+        oneBottomLeft->z = depth;
+        oneBottomLeft->rhw = 0x3f800000;
+        oneBottomLeft->colour = colourWord;
+        oneBottomLeft->specular = -0x1000000;
+        oneBottomLeft->u = *(int *)&startUWord;
+        *(float *)&oneBottomLeft->v = the_texture_top + spanV;
+        colourWord = -0x10000;
+        oneTopRight = drawingList->currentVertices + 2;
+        oneTopRight->x = thisLeft + width;
+        *(int *)&oneTopRight->y = *(int *)&positionY;
+        oneTopRight->z = depth;
+        oneTopRight->rhw = 0x3f800000;
+        oneTopRight->colour = colourWord;
+        oneTopRight->specular = -0x1000000;
+        *(float *)&oneTopRight->u = startUWord + spanU;
+        oneTopRight->v = *(int *)&the_texture_top;
+        colourWord = -1;
+        oneBottomRight = drawingList->currentVertices + 3;
+        oneBottomRight->x = thisLeft + width;
+        oneBottomRight->y = positionY + quadHeight;
+        oneBottomRight->z = depth;
+        oneBottomRight->rhw = 0x3f800000;
+        oneBottomRight->colour = colourWord;
+        oneBottomRight->specular = -0x1000000;
+        *(float *)&oneBottomRight->u = startUWord + spanU;
+        *(float *)&oneBottomRight->v = the_texture_top + spanV;
+        *(int *)((char *)drawingList + 112) += drawingList->vertexBytes;
+        thisLeft += 50.0f;
+        positionY += 50.0f;
+        colourWord = -0xff0100;
+        secondTopLeftNow = drawingList->currentVertices;
+        *(int *)&secondTopLeftNow->x = *(int *)&thisLeft;
+        *(int *)&secondTopLeftNow->y = *(int *)&positionY;
+        secondTopLeftNow->z = depth;
+        secondTopLeftNow->rhw = 0x3f800000;
+        secondTopLeftNow->colour = colourWord;
+        secondTopLeftNow->specular = -0x1000000;
+        secondTopLeftNow->u = *(int *)&startUWord;
+        secondTopLeftNow->v = *(int *)&the_texture_top;
+        secondBottomLeft = drawingList->currentVertices + 1;
+        *(int *)&secondBottomLeft->x = *(int *)&thisLeft;
+        secondBottomLeft->y = positionY + quadHeight;
+        secondBottomLeft->z = depth;
+        secondBottomLeft->rhw = 0x3f800000;
+        secondBottomLeft->colour = colourWord;
+        secondBottomLeft->specular = -0x1000000;
+        secondBottomLeft->u = *(int *)&startUWord;
+        *(float *)&secondBottomLeft->v = the_texture_top + spanV;
+        secondTopRight = drawingList->currentVertices + 2;
+        secondTopRight->x = thisLeft + width;
+        *(int *)&secondTopRight->y = *(int *)&positionY;
+        secondTopRight->z = depth;
+        secondTopRight->rhw = 0x3f800000;
+        secondTopRight->colour = -0xffff01;
+        secondTopRight->specular = -0x1000000;
+        *(float *)&secondTopRight->u = startUWord + spanU;
+        secondTopRight->v = *(int *)&the_texture_top;
+        secondBottomRightHere = drawingList->currentVertices + 3;
+        secondBottomRightHere->x = thisLeft + width;
+        secondBottomRightHere->y = positionY + quadHeight;
+        secondBottomRightHere->z = depth;
+        secondBottomRightHere->rhw = 0x3f800000;
+        secondBottomRightHere->colour = -0xffff01;
+        secondBottomRightHere->specular = -0x1000000;
+        *(float *)&secondBottomRightHere->u = startUWord + spanU;
+        *(float *)&secondBottomRightHere->v = the_texture_top + spanV;
+        *(int *)((char *)drawingList + 112) += drawingList->vertexBytes;
+        thisLeft += 50.0f;
+        positionY += 50.0f;
+        mySpareRed = 128;
+        curUnusedGreen = 0;
+        ownUnusedBlue = 0;
+        colourWord = -0xffff01;
+        theThirdTopLeft = drawingList->currentVertices;
+        *(int *)&theThirdTopLeft->x = *(int *)&thisLeft;
+        *(int *)&theThirdTopLeft->y = *(int *)&positionY;
+        theThirdTopLeft->z = depth;
+        theThirdTopLeft->rhw = 0x3f800000;
+        theThirdTopLeft->colour = colourWord;
+        theThirdTopLeft->specular = -0x1000000;
+        theThirdTopLeft->u = *(int *)&startUWord;
+        theThirdTopLeft->v = *(int *)&the_texture_top;
+        colourWord = -0xff0100;
+        theThirdBottomLeft = drawingList->currentVertices + 1;
+        *(int *)&theThirdBottomLeft->x = *(int *)&thisLeft;
+        theThirdBottomLeft->y = positionY + quadHeight;
+        theThirdBottomLeft->z = depth;
+        theThirdBottomLeft->rhw = 0x3f800000;
+        theThirdBottomLeft->colour = colourWord;
+        theThirdBottomLeft->specular = -0x1000000;
+        theThirdBottomLeft->u = *(int *)&startUWord;
+        *(float *)&theThirdBottomLeft->v = the_texture_top + spanV;
+        colourWord = -0x10000;
+        thirdTopRight = drawingList->currentVertices + 2;
+        thirdTopRight->x = thisLeft + width;
+        *(int *)&thirdTopRight->y = *(int *)&positionY;
+        thirdTopRight->z = depth;
+        thirdTopRight->rhw = 0x3f800000;
+        thirdTopRight->colour = colourWord;
+        thirdTopRight->specular = -0x1000000;
+        *(float *)&thirdTopRight->u = startUWord + spanU;
+        thirdTopRight->v = *(int *)&the_texture_top;
+        colourWord = -1;
+        threeBottomRight = drawingList->currentVertices + 3;
+        threeBottomRight->x = thisLeft + width;
+        threeBottomRight->y = positionY + quadHeight;
+        threeBottomRight->z = depth;
+        threeBottomRight->rhw = 0x3f800000;
+        threeBottomRight->colour = colourWord;
+        threeBottomRight->specular = -0x1000000;
+        *(float *)&threeBottomRight->u = startUWord + spanU;
+        *(float *)&threeBottomRight->v = the_texture_top + spanV;
+        *(int *)((char *)drawingList + 112) += drawingList->vertexBytes;
+        thisLeft += 50.0f;
+        positionY += 50.0f;
+        colourWord = -0xffff01;
+        fourthTopLeftPointer = drawingList->currentVertices;
+        *(int *)&fourthTopLeftPointer->x = *(int *)&thisLeft;
+        *(int *)&fourthTopLeftPointer->y = *(int *)&positionY;
+        fourthTopLeftPointer->z = depth;
+        fourthTopLeftPointer->rhw = 0x3f800000;
+        fourthTopLeftPointer->colour = colourWord;
+        fourthTopLeftPointer->specular = -0x1000000;
+        fourthTopLeftPointer->u = *(int *)&startUWord;
+        fourthTopLeftPointer->v = *(int *)&the_texture_top;
+        colourWord = -0xff0100;
+        fourthBottomLeftAt = drawingList->currentVertices + 1;
+        *(int *)&fourthBottomLeftAt->x = *(int *)&thisLeft;
+        fourthBottomLeftAt->y = positionY + quadHeight;
+        fourthBottomLeftAt->z = depth;
+        fourthBottomLeftAt->rhw = 0x3f800000;
+        fourthBottomLeftAt->colour = colourWord;
+        fourthBottomLeftAt->specular = -0x1000000;
+        fourthBottomLeftAt->u = *(int *)&startUWord;
+        *(float *)&fourthBottomLeftAt->v = the_texture_top + spanV;
+        colourWord = -0x10000;
+        fourTopRightKept = drawingList->currentVertices + 2;
+        fourTopRightKept->x = thisLeft + width;
+        *(int *)&fourTopRightKept->y = *(int *)&positionY;
+        fourTopRightKept->z = depth;
+        fourTopRightKept->rhw = 0x3f800000;
+        fourTopRightKept->colour = colourWord;
+        fourTopRightKept->specular = -0x1000000;
+        *(float *)&fourTopRightKept->u = startUWord + spanU;
+        fourTopRightKept->v = *(int *)&the_texture_top;
+        colourWord = -1;
+        curFourthBottomRight = drawingList->currentVertices + 3;
+        curFourthBottomRight->x = thisLeft + width;
+        curFourthBottomRight->y = positionY + quadHeight;
+        curFourthBottomRight->z = depth;
+        curFourthBottomRight->rhw = 0x3f800000;
+        curFourthBottomRight->colour = colourWord;
+        curFourthBottomRight->specular = -0x1000000;
+        *(float *)&curFourthBottomRight->u = startUWord + spanU;
+        *(float *)&curFourthBottomRight->v = the_texture_top + spanV;
+        DrawSpriteBlocks(drawingList, GetGraphicsState());
+        ForgetSpriteBlocks(drawingList);
     }
 }
 
-/* @draft 0x0066EFC8 ff7 func_0066EFC8 */
-void func_0066EFC8(S_0066EFC8_8 *arg0)
+/* WHAT IT DOES: Draws one textured triangle as a test of a drawing list. Nothing calls it.
+ * HOW: Writes three corners with different colours and the whole texture, draws them at once
+ *      and forgets them.
+ * Entry: a drawing list for triangles with a texture.
+ * Exit: nothing. */
+/* @implements 0x0066EE1E ff7 DrawTestTriangle */
+void DrawTestTriangle(DrawingList *drawingList)
 {
-    int local_88h;
-    int local_84h;
-    int local_80j;
-    int local_7Cm;
-    S_0066EFC8_m78 *local_78f;
-    S_0066EFC8_m74 *local_74g;
-    S_0066EFC8_m70 *local_70h;
-    S_0066EFC8_m6C *local_6Ck;
-    S_0066EFC8_m68 *local_68e;
-    S_0066EFC8_m64 *local_64e;
-    S_0066EFC8_m60 *local_60f;
-    S_0066EFC8_m6C *local_5Ci;
-    S_0066EFC8_m58 *local_58c;
-    S_0066EFC8_m54 *local_54c;
-    S_0066EFC8_m50 *local_50d;
-    S_0066EFC8_m6C *local_4Cg;
-    S_0066EFC8_m48 *local_48d;
-    S_0066EFC8_m44 *local_44a;
-    S_0066EFC8_m40 *local_40b;
-    S_0066EFC8_m6C *local_3Cf;
-    int local_38b;
-    float local_34p;
-    int local_30p;
-    float local_2Cd;
-    int local_28a;
-    int local_24n;
-    float local_20n;
-    float local_1C;
-    float local_18o;
-    float local_14;
-    float local_10l;
-    float local_Cl;
-    int local_8i;
-    int local_4i;
+    ScreenVertex *oneTopRightCorner;
+    ScreenVertex *bottomLeftCorner;
+    ScreenVertex *topLeftCorner;
+    float thisTextureHeight;
+    int cornerRhw;
+    float textureWidth;
+    int depth;
+    float positionY;
+    float thisLeft;
+    float heightNow;
+    float width;
+    float startVHeld;
+    float startUVar;
+    int colourHere;
+    int triangleCount;
 
-    if (arg0->f00 != 17) {
+    triangleCount = 1;
+    if (ReserveSpritePrimitives(triangleCount, drawingList)) {
+        thisLeft = 200.0f;
+        positionY = 100.0f;
+        depth = 0x3e4ccccd;
+        cornerRhw = 0x3f800000;
+        width = 100.0f;
+        heightNow = 100.0f;
+        startUVar = 0.0f;
+        startVHeld = 0.0f;
+        textureWidth = 1.0f;
+        thisTextureHeight = 1.0f;
+        colourHere = -0xffff01;
+        topLeftCorner = drawingList->currentVertices;
+        *(int *)&topLeftCorner->x = *(int *)&thisLeft;
+        *(int *)&topLeftCorner->y = *(int *)&positionY;
+        topLeftCorner->z = depth;
+        topLeftCorner->rhw = 0x3f800000;
+        topLeftCorner->colour = colourHere;
+        topLeftCorner->specular = -0x1000000;
+        topLeftCorner->u = *(int *)&startUVar;
+        topLeftCorner->v = *(int *)&startVHeld;
+        colourHere = -0xff0100;
+        bottomLeftCorner = drawingList->currentVertices + 1;
+        *(int *)&bottomLeftCorner->x = *(int *)&thisLeft;
+        bottomLeftCorner->y = positionY + heightNow;
+        bottomLeftCorner->z = depth;
+        bottomLeftCorner->rhw = 0x3f800000;
+        bottomLeftCorner->colour = colourHere;
+        bottomLeftCorner->specular = -0x1000000;
+        bottomLeftCorner->u = *(int *)&startUVar;
+        *(float *)&bottomLeftCorner->v = startVHeld + thisTextureHeight;
+        colourHere = -0x10000;
+        oneTopRightCorner = drawingList->currentVertices + 2;
+        oneTopRightCorner->x = thisLeft + width;
+        *(int *)&oneTopRightCorner->y = *(int *)&positionY;
+        oneTopRightCorner->z = depth;
+        oneTopRightCorner->rhw = 0x3f800000;
+        oneTopRightCorner->colour = colourHere;
+        oneTopRightCorner->specular = -0x1000000;
+        *(float *)&oneTopRightCorner->u = startUVar + textureWidth;
+        oneTopRightCorner->v = *(int *)&startVHeld;
+        DrawSpriteBlocks(drawingList, GetGraphicsState());
+        ForgetSpriteBlocks(drawingList);
+    }
+}
+
+/* WHAT IT DOES: Covers the screen twice with textured squares as a test of a drawing list.
+ *      Nothing calls it.
+ * HOW: Fills 14 rows of 20 squares of 32 pixels, draws them, forgets them and does the same
+ *      once more. A list of the picture kind gets the squares as pictures through
+ *      AddPictureQuad. For other lists all 280 squares are reserved at once; the way that
+ *      reserves them one by one is switched off.
+ * Entry: a drawing list for quads with a texture.
+ * Exit: nothing. */
+/* @implements 0x0066EFC8 ff7 DrawTestScreen */
+void DrawTestScreen(DrawingList *drawingList)
+{
+    int pictureColumn;
+    int one_picture_y;
+    int pictureXNow;
+    int pictureRow;
+    ScreenVertex *secondBottomRightHere;
+    ScreenVertex *secondTopRight;
+    ScreenVertex *secondBottomLeft;
+    ScreenVertex *secondTopLeftNow;
+    ScreenVertex *oneBottomRight;
+    ScreenVertex *oneTopRight;
+    ScreenVertex *oneBottomLeft;
+    ScreenVertex *oneTopLeft;
+    ScreenVertex *offSecondBottomRight;
+    ScreenVertex *ownSingleSecondTopRight;
+    ScreenVertex *theOffSecondBottomLeft;
+    ScreenVertex *singleSecondTopLeft;
+    ScreenVertex *singleFirstBottomRight;
+    ScreenVertex *singleFirstTopRightNow;
+    ScreenVertex *thisOffFirstBottomLeft;
+    ScreenVertex *ownSingleFirstTopLeft;
+    int column;
+    float curSpanV;
+    int inverseWNow;
+    float spanU;
+    int count;
+    int depth;
+    float positionY;
+    float thisLeft;
+    float squareHeight;
+    float width;
+    float startVHeld;
+    float startUVar;
+    int colourHere;
+    int line;
+
+    if ((int)drawingList->kind != 17) {
         if (0) {
-            local_28a = 280;
-            local_24n = 0x3f666666;
-            local_30p = 0x3f800000;
-            local_14 = 32.0f;
-            local_18o = 32.0f;
-            local_Cl = 0.0f;
-            local_10l = 0.0f;
-            local_2Cd = 0.25f;
-            local_34p = 0.5f;
-            local_20n = 0.0f;
-            for (local_4i = 0; local_4i < 14; local_4i++) {
-                local_1C = 0.0f;
-                for (local_38b = 0; local_38b < 20; local_38b++) {
-                    if (func_0066DC3B(1, (S_00428FFC_mC *)arg0)) {
-                        local_8i = -0xffff01;
-                        local_3Cf = arg0->f70;
-                        local_3Cf->f00 = *(int *)&local_1C;
-                        local_3Cf->f04 = *(int *)&local_20n;
-                        local_3Cf->f08 = local_24n;
-                        local_3Cf->f0C = 0x3f800000;
-                        local_3Cf->f10 = local_8i;
-                        local_3Cf->f14 = -0x1000000;
-                        local_3Cf->f18 = *(int *)&local_Cl;
-                        local_3Cf->f1C = *(int *)&local_10l;
-                        local_8i = -0xff0100;
-                        local_40b = (S_0066EFC8_m40 *)((int)arg0->f70 + 32);
-                        local_40b->f00 = *(int *)&local_1C;
-                        local_40b->f04 = local_20n + local_18o;
-                        local_40b->f08 = local_24n;
-                        local_40b->f0C = 0x3f800000;
-                        local_40b->f10 = local_8i;
-                        local_40b->f14 = -0x1000000;
-                        local_40b->f18 = *(int *)&local_Cl;
-                        local_40b->f1C = local_10l + local_34p;
-                        local_8i = -0x10000;
-                        local_44a = (S_0066EFC8_m44 *)((int)arg0->f70 + 64);
-                        local_44a->f00 = local_1C + local_14;
-                        local_44a->f04 = *(int *)&local_20n;
-                        local_44a->f08 = local_24n;
-                        local_44a->f0C = 0x3f800000;
-                        local_44a->f10 = local_8i;
-                        local_44a->f14 = -0x1000000;
-                        local_44a->f18 = local_Cl + local_2Cd;
-                        local_44a->f1C = *(int *)&local_10l;
-                        local_8i = -1;
-                        local_48d = (S_0066EFC8_m48 *)((int)arg0->f70 + 96);
-                        local_48d->f00 = local_1C + local_14;
-                        local_48d->f04 = local_20n + local_18o;
-                        local_48d->f08 = local_24n;
-                        local_48d->f0C = 0x3f800000;
-                        local_48d->f10 = local_8i;
-                        local_48d->f14 = -0x1000000;
-                        local_48d->f18 = local_Cl + local_2Cd;
-                        local_48d->f1C = local_10l + local_34p;
+            count = 280;
+            depth = 0x3f666666;
+            inverseWNow = 0x3f800000;
+            width = 32.0f;
+            squareHeight = 32.0f;
+            startUVar = 0.0f;
+            startVHeld = 0.0f;
+            spanU = 0.25f;
+            curSpanV = 0.5f;
+            positionY = 0.0f;
+            for (line = 0; line < 14; line++) {
+                thisLeft = 0.0f;
+                for (column = 0; column < 20; column++) {
+                    if (ReserveSpritePrimitives(1, drawingList)) {
+                        colourHere = -0xffff01;
+                        ownSingleFirstTopLeft = drawingList->currentVertices;
+                        *(int *)&ownSingleFirstTopLeft->x = *(int *)&thisLeft;
+                        *(int *)&ownSingleFirstTopLeft->y = *(int *)&positionY;
+                        ownSingleFirstTopLeft->z = depth;
+                        ownSingleFirstTopLeft->rhw = 0x3f800000;
+                        ownSingleFirstTopLeft->colour = colourHere;
+                        ownSingleFirstTopLeft->specular = -0x1000000;
+                        ownSingleFirstTopLeft->u = *(int *)&startUVar;
+                        ownSingleFirstTopLeft->v = *(int *)&startVHeld;
+                        colourHere = -0xff0100;
+                        thisOffFirstBottomLeft = drawingList->currentVertices + 1;
+                        *(int *)&thisOffFirstBottomLeft->x = *(int *)&thisLeft;
+                        thisOffFirstBottomLeft->y = positionY + squareHeight;
+                        thisOffFirstBottomLeft->z = depth;
+                        thisOffFirstBottomLeft->rhw = 0x3f800000;
+                        thisOffFirstBottomLeft->colour = colourHere;
+                        thisOffFirstBottomLeft->specular = -0x1000000;
+                        thisOffFirstBottomLeft->u = *(int *)&startUVar;
+                        *(float *)&thisOffFirstBottomLeft->v = startVHeld + curSpanV;
+                        colourHere = -0x10000;
+                        singleFirstTopRightNow = drawingList->currentVertices + 2;
+                        singleFirstTopRightNow->x = thisLeft + width;
+                        *(int *)&singleFirstTopRightNow->y = *(int *)&positionY;
+                        singleFirstTopRightNow->z = depth;
+                        singleFirstTopRightNow->rhw = 0x3f800000;
+                        singleFirstTopRightNow->colour = colourHere;
+                        singleFirstTopRightNow->specular = -0x1000000;
+                        *(float *)&singleFirstTopRightNow->u = startUVar + spanU;
+                        singleFirstTopRightNow->v = *(int *)&startVHeld;
+                        colourHere = -1;
+                        singleFirstBottomRight = drawingList->currentVertices + 3;
+                        singleFirstBottomRight->x = thisLeft + width;
+                        singleFirstBottomRight->y = positionY + squareHeight;
+                        singleFirstBottomRight->z = depth;
+                        singleFirstBottomRight->rhw = 0x3f800000;
+                        singleFirstBottomRight->colour = colourHere;
+                        singleFirstBottomRight->specular = -0x1000000;
+                        *(float *)&singleFirstBottomRight->u = startUVar + spanU;
+                        *(float *)&singleFirstBottomRight->v = startVHeld + curSpanV;
                     }
-                    local_1C += 32.0f;
+                    thisLeft += 32.0f;
                 }
-                local_20n += 32.0f;
+                positionY += 32.0f;
             }
-            func_0066E00A((S_00428FFC_mC *)arg0, func_00675C8B());
-            func_0066DFF5(arg0);
-            local_28a = 280;
-            local_20n = 0.0f;
-            for (local_4i = 0; local_4i < 14; local_4i++) {
-                local_1C = 0.0f;
-                for (local_38b = 0; local_38b < 20; local_38b++) {
-                    if (func_0066DC3B(1, (S_00428FFC_mC *)arg0)) {
-                        local_8i = -0xffff01;
-                        local_4Cg = arg0->f70;
-                        local_4Cg->f00 = *(int *)&local_1C;
-                        local_4Cg->f04 = *(int *)&local_20n;
-                        local_4Cg->f08 = local_24n;
-                        local_4Cg->f0C = 0x3f800000;
-                        local_4Cg->f10 = local_8i;
-                        local_4Cg->f14 = -0x1000000;
-                        local_4Cg->f18 = *(int *)&local_Cl;
-                        local_4Cg->f1C = *(int *)&local_10l;
-                        local_8i = -0xff0100;
-                        local_50d = (S_0066EFC8_m50 *)((int)arg0->f70 + 32);
-                        local_50d->f00 = *(int *)&local_1C;
-                        local_50d->f04 = local_20n + local_18o;
-                        local_50d->f08 = local_24n;
-                        local_50d->f0C = 0x3f800000;
-                        local_50d->f10 = local_8i;
-                        local_50d->f14 = -0x1000000;
-                        local_50d->f18 = *(int *)&local_Cl;
-                        local_50d->f1C = local_10l + local_34p;
-                        local_8i = -0x10000;
-                        local_54c = (S_0066EFC8_m54 *)((int)arg0->f70 + 64);
-                        local_54c->f00 = local_1C + local_14;
-                        local_54c->f04 = *(int *)&local_20n;
-                        local_54c->f08 = local_24n;
-                        local_54c->f0C = 0x3f800000;
-                        local_54c->f10 = local_8i;
-                        local_54c->f14 = -0x1000000;
-                        local_54c->f18 = local_Cl + local_2Cd;
-                        local_54c->f1C = *(int *)&local_10l;
-                        local_8i = -1;
-                        local_58c = (S_0066EFC8_m58 *)((int)arg0->f70 + 96);
-                        local_58c->f00 = local_1C + local_14;
-                        local_58c->f04 = local_20n + local_18o;
-                        local_58c->f08 = local_24n;
-                        local_58c->f0C = 0x3f800000;
-                        local_58c->f10 = local_8i;
-                        local_58c->f14 = -0x1000000;
-                        local_58c->f18 = local_Cl + local_2Cd;
-                        local_58c->f1C = local_10l + local_34p;
+            DrawSpriteBlocks(drawingList, GetGraphicsState());
+            ForgetSpriteBlocks(drawingList);
+            count = 280;
+            positionY = 0.0f;
+            for (line = 0; line < 14; line++) {
+                thisLeft = 0.0f;
+                for (column = 0; column < 20; column++) {
+                    if (ReserveSpritePrimitives(1, drawingList)) {
+                        colourHere = -0xffff01;
+                        singleSecondTopLeft = drawingList->currentVertices;
+                        *(int *)&singleSecondTopLeft->x = *(int *)&thisLeft;
+                        *(int *)&singleSecondTopLeft->y = *(int *)&positionY;
+                        singleSecondTopLeft->z = depth;
+                        singleSecondTopLeft->rhw = 0x3f800000;
+                        singleSecondTopLeft->colour = colourHere;
+                        singleSecondTopLeft->specular = -0x1000000;
+                        singleSecondTopLeft->u = *(int *)&startUVar;
+                        singleSecondTopLeft->v = *(int *)&startVHeld;
+                        colourHere = -0xff0100;
+                        theOffSecondBottomLeft = drawingList->currentVertices + 1;
+                        *(int *)&theOffSecondBottomLeft->x = *(int *)&thisLeft;
+                        theOffSecondBottomLeft->y = positionY + squareHeight;
+                        theOffSecondBottomLeft->z = depth;
+                        theOffSecondBottomLeft->rhw = 0x3f800000;
+                        theOffSecondBottomLeft->colour = colourHere;
+                        theOffSecondBottomLeft->specular = -0x1000000;
+                        theOffSecondBottomLeft->u = *(int *)&startUVar;
+                        *(float *)&theOffSecondBottomLeft->v = startVHeld + curSpanV;
+                        colourHere = -0x10000;
+                        ownSingleSecondTopRight = drawingList->currentVertices + 2;
+                        ownSingleSecondTopRight->x = thisLeft + width;
+                        *(int *)&ownSingleSecondTopRight->y = *(int *)&positionY;
+                        ownSingleSecondTopRight->z = depth;
+                        ownSingleSecondTopRight->rhw = 0x3f800000;
+                        ownSingleSecondTopRight->colour = colourHere;
+                        ownSingleSecondTopRight->specular = -0x1000000;
+                        *(float *)&ownSingleSecondTopRight->u = startUVar + spanU;
+                        ownSingleSecondTopRight->v = *(int *)&startVHeld;
+                        colourHere = -1;
+                        offSecondBottomRight = drawingList->currentVertices + 3;
+                        offSecondBottomRight->x = thisLeft + width;
+                        offSecondBottomRight->y = positionY + squareHeight;
+                        offSecondBottomRight->z = depth;
+                        offSecondBottomRight->rhw = 0x3f800000;
+                        offSecondBottomRight->colour = colourHere;
+                        offSecondBottomRight->specular = -0x1000000;
+                        *(float *)&offSecondBottomRight->u = startUVar + spanU;
+                        *(float *)&offSecondBottomRight->v = startVHeld + curSpanV;
                     }
-                    local_1C += 32.0f;
+                    thisLeft += 32.0f;
                 }
-                local_20n += 32.0f;
+                positionY += 32.0f;
             }
-            func_0066E00A((S_00428FFC_mC *)arg0, func_00675C8B());
-            func_0066DFF5(arg0);
+            DrawSpriteBlocks(drawingList, GetGraphicsState());
+            ForgetSpriteBlocks(drawingList);
         } else {
-            local_28a = 280;
-            if (func_0066DC3B(local_28a, (S_00428FFC_mC *)arg0)) {
-                *arg0->f78 = 0;
-                arg0->f7C = 0;
-                local_24n = 0x3f666666;
-                local_30p = 0x3f800000;
-                local_14 = 32.0f;
-                local_18o = 32.0f;
-                local_Cl = 0.0f;
-                local_10l = 0.0f;
-                local_2Cd = 0.25f;
-                local_34p = 0.5f;
-                local_20n = 0.0f;
-                for (local_4i = 0; local_4i < 14; local_4i++) {
-                    local_1C = 0.0f;
-                    for (local_38b = 0; local_38b < 20; local_38b++) {
-                        local_8i = -0x10000;
-                        local_8i = -0xff0100;
-                        local_8i = -0xffff01;
-                        local_8i = -1;
-                        local_5Ci = arg0->f70;
-                        local_5Ci->f00 = *(int *)&local_1C;
-                        local_5Ci->f04 = *(int *)&local_20n;
-                        local_5Ci->f08 = local_24n;
-                        local_5Ci->f0C = 0x3f800000;
-                        local_5Ci->f10 = local_8i;
-                        local_5Ci->f14 = -0x1000000;
-                        local_5Ci->f18 = *(int *)&local_Cl;
-                        local_5Ci->f1C = *(int *)&local_10l;
-                        local_60f = (S_0066EFC8_m60 *)((int)arg0->f70 + 32);
-                        local_60f->f00 = *(int *)&local_1C;
-                        local_60f->f04 = local_20n + local_18o;
-                        local_60f->f08 = local_24n;
-                        local_60f->f0C = 0x3f800000;
-                        local_60f->f10 = local_8i;
-                        local_60f->f14 = -0x1000000;
-                        local_60f->f18 = *(int *)&local_Cl;
-                        local_60f->f1C = local_10l + local_34p;
-                        local_64e = (S_0066EFC8_m64 *)((int)arg0->f70 + 64);
-                        local_64e->f00 = local_1C + local_14;
-                        local_64e->f04 = *(int *)&local_20n;
-                        local_64e->f08 = local_24n;
-                        local_64e->f0C = 0x3f800000;
-                        local_64e->f10 = local_8i;
-                        local_64e->f14 = -0x1000000;
-                        local_64e->f18 = local_Cl + local_2Cd;
-                        local_64e->f1C = *(int *)&local_10l;
-                        local_68e = (S_0066EFC8_m68 *)((int)arg0->f70 + 96);
-                        local_68e->f00 = local_1C + local_14;
-                        local_68e->f04 = local_20n + local_18o;
-                        local_68e->f08 = local_24n;
-                        local_68e->f0C = 0x3f800000;
-                        local_68e->f10 = local_8i;
-                        local_68e->f14 = -0x1000000;
-                        local_68e->f18 = local_Cl + local_2Cd;
-                        local_68e->f1C = local_10l + local_34p;
-                        *(int *)((char *)arg0 + 112) += arg0->f40;
-                        local_1C += 32.0f;
+            count = 280;
+            if (ReserveSpritePrimitives(count, drawingList)) {
+                *drawingList->currentPalette = 0;
+                drawingList->lastPalette = 0;
+                depth = 0x3f666666;
+                inverseWNow = 0x3f800000;
+                width = 32.0f;
+                squareHeight = 32.0f;
+                startUVar = 0.0f;
+                startVHeld = 0.0f;
+                spanU = 0.25f;
+                curSpanV = 0.5f;
+                positionY = 0.0f;
+                for (line = 0; line < 14; line++) {
+                    thisLeft = 0.0f;
+                    for (column = 0; column < 20; column++) {
+                        colourHere = -0x10000;
+                        colourHere = -0xff0100;
+                        colourHere = -0xffff01;
+                        colourHere = -1;
+                        oneTopLeft = drawingList->currentVertices;
+                        *(int *)&oneTopLeft->x = *(int *)&thisLeft;
+                        *(int *)&oneTopLeft->y = *(int *)&positionY;
+                        oneTopLeft->z = depth;
+                        oneTopLeft->rhw = 0x3f800000;
+                        oneTopLeft->colour = colourHere;
+                        oneTopLeft->specular = -0x1000000;
+                        oneTopLeft->u = *(int *)&startUVar;
+                        oneTopLeft->v = *(int *)&startVHeld;
+                        oneBottomLeft = drawingList->currentVertices + 1;
+                        *(int *)&oneBottomLeft->x = *(int *)&thisLeft;
+                        oneBottomLeft->y = positionY + squareHeight;
+                        oneBottomLeft->z = depth;
+                        oneBottomLeft->rhw = 0x3f800000;
+                        oneBottomLeft->colour = colourHere;
+                        oneBottomLeft->specular = -0x1000000;
+                        oneBottomLeft->u = *(int *)&startUVar;
+                        *(float *)&oneBottomLeft->v = startVHeld + curSpanV;
+                        oneTopRight = drawingList->currentVertices + 2;
+                        oneTopRight->x = thisLeft + width;
+                        *(int *)&oneTopRight->y = *(int *)&positionY;
+                        oneTopRight->z = depth;
+                        oneTopRight->rhw = 0x3f800000;
+                        oneTopRight->colour = colourHere;
+                        oneTopRight->specular = -0x1000000;
+                        *(float *)&oneTopRight->u = startUVar + spanU;
+                        oneTopRight->v = *(int *)&startVHeld;
+                        oneBottomRight = drawingList->currentVertices + 3;
+                        oneBottomRight->x = thisLeft + width;
+                        oneBottomRight->y = positionY + squareHeight;
+                        oneBottomRight->z = depth;
+                        oneBottomRight->rhw = 0x3f800000;
+                        oneBottomRight->colour = colourHere;
+                        oneBottomRight->specular = -0x1000000;
+                        *(float *)&oneBottomRight->u = startUVar + spanU;
+                        *(float *)&oneBottomRight->v = startVHeld + curSpanV;
+                        *(int *)((char *)drawingList + 112) += drawingList->vertexBytes;
+                        thisLeft += 32.0f;
                     }
-                    local_20n += 32.0f;
+                    positionY += 32.0f;
                 }
-                func_0066E00A((S_00428FFC_mC *)arg0, func_00675C8B());
-                func_0066DFF5(arg0);
+                DrawSpriteBlocks(drawingList, GetGraphicsState());
+                ForgetSpriteBlocks(drawingList);
             }
-            local_28a = 280;
-            if (func_0066DC3B(local_28a, (S_00428FFC_mC *)arg0)) {
-                local_20n = 0.0f;
-                for (local_4i = 0; local_4i < 14; local_4i++) {
-                    local_1C = 0.0f;
-                    for (local_38b = 0; local_38b < 20; local_38b++) {
-                        local_8i = -0x10000;
-                        local_8i = -0xff0100;
-                        local_8i = -0xffff01;
-                        local_8i = -1;
-                        local_6Ck = arg0->f70;
-                        local_6Ck->f00 = *(int *)&local_1C;
-                        local_6Ck->f04 = *(int *)&local_20n;
-                        local_6Ck->f08 = local_24n;
-                        local_6Ck->f0C = 0x3f800000;
-                        local_6Ck->f10 = local_8i;
-                        local_6Ck->f14 = -0x1000000;
-                        local_6Ck->f18 = *(int *)&local_Cl;
-                        local_6Ck->f1C = *(int *)&local_10l;
-                        local_70h = (S_0066EFC8_m70 *)((int)arg0->f70 + 32);
-                        local_70h->f00 = *(int *)&local_1C;
-                        local_70h->f04 = local_20n + local_18o;
-                        local_70h->f08 = local_24n;
-                        local_70h->f0C = 0x3f800000;
-                        local_70h->f10 = local_8i;
-                        local_70h->f14 = -0x1000000;
-                        local_70h->f18 = *(int *)&local_Cl;
-                        local_70h->f1C = local_10l + local_34p;
-                        local_74g = (S_0066EFC8_m74 *)((int)arg0->f70 + 64);
-                        local_74g->f00 = local_1C + local_14;
-                        local_74g->f04 = *(int *)&local_20n;
-                        local_74g->f08 = local_24n;
-                        local_74g->f0C = 0x3f800000;
-                        local_74g->f10 = local_8i;
-                        local_74g->f14 = -0x1000000;
-                        local_74g->f18 = local_Cl + local_2Cd;
-                        local_74g->f1C = *(int *)&local_10l;
-                        local_78f = (S_0066EFC8_m78 *)((int)arg0->f70 + 96);
-                        local_78f->f00 = local_1C + local_14;
-                        local_78f->f04 = local_20n + local_18o;
-                        local_78f->f08 = local_24n;
-                        local_78f->f0C = 0x3f800000;
-                        local_78f->f10 = local_8i;
-                        local_78f->f14 = -0x1000000;
-                        local_78f->f18 = local_Cl + local_2Cd;
-                        local_78f->f1C = local_10l + local_34p;
-                        *(int *)((char *)arg0 + 112) += arg0->f40;
-                        local_1C += 32.0f;
+            count = 280;
+            if (ReserveSpritePrimitives(count, drawingList)) {
+                positionY = 0.0f;
+                for (line = 0; line < 14; line++) {
+                    thisLeft = 0.0f;
+                    for (column = 0; column < 20; column++) {
+                        colourHere = -0x10000;
+                        colourHere = -0xff0100;
+                        colourHere = -0xffff01;
+                        colourHere = -1;
+                        secondTopLeftNow = drawingList->currentVertices;
+                        *(int *)&secondTopLeftNow->x = *(int *)&thisLeft;
+                        *(int *)&secondTopLeftNow->y = *(int *)&positionY;
+                        secondTopLeftNow->z = depth;
+                        secondTopLeftNow->rhw = 0x3f800000;
+                        secondTopLeftNow->colour = colourHere;
+                        secondTopLeftNow->specular = -0x1000000;
+                        secondTopLeftNow->u = *(int *)&startUVar;
+                        secondTopLeftNow->v = *(int *)&startVHeld;
+                        secondBottomLeft = drawingList->currentVertices + 1;
+                        *(int *)&secondBottomLeft->x = *(int *)&thisLeft;
+                        secondBottomLeft->y = positionY + squareHeight;
+                        secondBottomLeft->z = depth;
+                        secondBottomLeft->rhw = 0x3f800000;
+                        secondBottomLeft->colour = colourHere;
+                        secondBottomLeft->specular = -0x1000000;
+                        secondBottomLeft->u = *(int *)&startUVar;
+                        *(float *)&secondBottomLeft->v = startVHeld + curSpanV;
+                        secondTopRight = drawingList->currentVertices + 2;
+                        secondTopRight->x = thisLeft + width;
+                        *(int *)&secondTopRight->y = *(int *)&positionY;
+                        secondTopRight->z = depth;
+                        secondTopRight->rhw = 0x3f800000;
+                        secondTopRight->colour = colourHere;
+                        secondTopRight->specular = -0x1000000;
+                        *(float *)&secondTopRight->u = startUVar + spanU;
+                        secondTopRight->v = *(int *)&startVHeld;
+                        secondBottomRightHere = drawingList->currentVertices + 3;
+                        secondBottomRightHere->x = thisLeft + width;
+                        secondBottomRightHere->y = positionY + squareHeight;
+                        secondBottomRightHere->z = depth;
+                        secondBottomRightHere->rhw = 0x3f800000;
+                        secondBottomRightHere->colour = colourHere;
+                        secondBottomRightHere->specular = -0x1000000;
+                        *(float *)&secondBottomRightHere->u = startUVar + spanU;
+                        *(float *)&secondBottomRightHere->v = startVHeld + curSpanV;
+                        *(int *)((char *)drawingList + 112) += drawingList->vertexBytes;
+                        thisLeft += 32.0f;
                     }
-                    local_20n += 32.0f;
+                    positionY += 32.0f;
                 }
-                func_0066E00A((S_00428FFC_mC *)arg0, func_00675C8B());
-                func_0066DFF5(arg0);
+                DrawSpriteBlocks(drawingList, GetGraphicsState());
+                ForgetSpriteBlocks(drawingList);
             }
         }
     } else {
-        local_84h = 0;
-        for (local_7Cm = 0; local_7Cm < 14; local_7Cm++) {
-            local_80j = 0;
-            for (local_88h = 0; local_88h < 20; local_88h++) {
-                func_00672936(local_80j, local_84h, 0, 0, (S_00428FFC_mC *)arg0);
-                local_80j += 32;
+        one_picture_y = 0;
+        for (pictureRow = 0; pictureRow < 14; pictureRow++) {
+            pictureXNow = 0;
+            for (pictureColumn = 0; pictureColumn < 20; pictureColumn++) {
+                AddPictureQuad(pictureXNow, one_picture_y, 0, 0, drawingList);
+                pictureXNow += 32;
             }
-            local_84h += 32;
+            one_picture_y += 32;
         }
-        func_0066093A((int)arg0, func_00675C8B());
-        func_00671090(arg0);
-        func_006710B8((S_00428FFC_mC *)arg0);
-        local_84h = 0;
-        for (local_7Cm = 0; local_7Cm < 14; local_7Cm++) {
-            local_80j = 0;
-            for (local_88h = 0; local_88h < 20; local_88h++) {
-                func_00672936(local_80j, local_84h, 0, 0, (S_00428FFC_mC *)arg0);
-                local_80j += 32;
+        DrawSprite((int)drawingList, GetGraphicsState());
+        ResetSpriteQuads(drawingList);
+        ResetSprite(drawingList);
+        one_picture_y = 0;
+        for (pictureRow = 0; pictureRow < 14; pictureRow++) {
+            pictureXNow = 0;
+            for (pictureColumn = 0; pictureColumn < 20; pictureColumn++) {
+                AddPictureQuad(pictureXNow, one_picture_y, 0, 0, drawingList);
+                pictureXNow += 32;
             }
-            local_84h += 32;
+            one_picture_y += 32;
         }
-        func_0066093A((int)arg0, func_00675C8B());
-        func_00671090(arg0);
-        func_006710B8((S_00428FFC_mC *)arg0);
+        DrawSprite((int)drawingList, GetGraphicsState());
+        ResetSpriteQuads(drawingList);
+        ResetSprite(drawingList);
     }
 }

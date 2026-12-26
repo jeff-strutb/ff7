@@ -1,90 +1,110 @@
 #include "game.h"
 
-/* @draft 0x005DF060 ff7 func_005DF060 */
-void func_005DF060(void)
+/* WHAT IT DOES: Takes the points of an attack from its target, or gives them, and fills the
+ *      limit gauge of a party member that was hit.
+ * HOW: Changes MP or HP within their limits. A target that falls to 0 HP gets the death status,
+ *      and may turn into an item when the action was Morph. When an enemy hurts a party member
+ *      that has a limit level and has not changed its form, the gauge grows by 300 times the
+ *      damage over the most HP, times 256, divided by the value of the limit level. Fury
+ *      doubles the growth and sadness halves it. The gauge stops at 255.
+ * Entry: none; reads the attack being worked out.
+ * Exit: nothing; HP, MP, death and the limit gauge of the target are changed. */
+/* @implements 0x005DF060 ff7 ApplyAttackDamage */
+void ApplyAttackDamage(void)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    S_005DF060_m8 *local_8g;
-    int local_4i;
+    int hurtShare;
+    int gaugeRate;
+    int filled;
+    int oldPoints;
+    BattleActor *victim;
+    int theHeals;
 
-    local_8g = (S_005DF060_m8 *)(D_0098E4BC->f208 * 104 + (int)&D_0099C78C[0].f00);
-    local_4i = D_0098E4BC->f220 & 1;
-    if (D_0098E4BC->f214) {
-        if (D_0098E4BC->f220 & 4) {
-            local_Cg = local_8g->f28;
-            local_8g->f28 = func_005C8096(local_Cg, D_0098E4BC->f214, local_8g->f2A, local_4i);
+    victim = &battleActors[currentAttack->target];
+    theHeals = currentAttack->damageFlags & 1;
+    if (currentAttack->damage) {
+        if (currentAttack->damageFlags & 4) {
+            oldPoints = victim->mp;
+            victim->mp = AddOrSubtractClamped(oldPoints, currentAttack->damage, victim->maxMp, theHeals);
         } else {
-            local_Cg = local_8g->f2C;
-            local_8g->f2C = func_005C8096(local_Cg, D_0098E4BC->f214, local_8g->f30, local_4i);
-            if (!local_8g->f2C && local_Cg) {
-                local_8g->f00 |= 1;
-                if (D_0098E4BC->f90 & 0x2000) {
-                    func_005CABC5();
+            oldPoints = victim->hp;
+            victim->hp = AddOrSubtractClamped(oldPoints, currentAttack->damage, victim->maxHp, theHeals);
+            if (!victim->hp && oldPoints) {
+                victim->statuses |= 1;
+                if (currentAttack->actionFlags & 0x2000) {
+                    MorphTargetIntoItem();
                 }
             }
-            if (D_0098E4BC->f208 < 3 && (D_0098E4BC->f00 >= 4 && (!local_4i && (D_0098E4BC->f204->f05 < 4 && !(D_0099A1C0[D_0098E4BC->f208].f29 & 8))))) {
-                local_10e = D_0098E4BC->f204->f08;
-                local_14g = 256;
-                local_18 = (u32)(D_0098E4BC->f214 * 300) / local_8g->f30;
-                if (D_0098E4BC->f228 & 0x20) {
-                    local_14g *= 2;
-                } else if (D_0098E4BC->f228 & 0x10) {
-                    local_14g >>= 1;
+            if (currentAttack->target < 3 && (currentAttack->attacker >= 4 && (!theHeals && (currentAttack->targetPartyData->limitLevel < 4 && !(actorTimers[currentAttack->target].flags & 8))))) {
+                filled = currentAttack->targetPartyData->limitGauge;
+                gaugeRate = 256;
+                hurtShare = (u32)(currentAttack->damage * 300) / victim->maxHp;
+                if (currentAttack->targetStatus & 0x20) {
+                    gaugeRate *= 2;
+                } else if (currentAttack->targetStatus & 0x10) {
+                    gaugeRate >>= 1;
                 }
-                local_10e += (u32)(local_18 * local_14g) / D_0098E4BC->f204->f1C;
-                if (local_10e > 255) {
-                    local_10e = 255;
+                filled += (u32)(hurtShare * gaugeRate) / currentAttack->targetPartyData->limitDivisor;
+                if (filled > 255) {
+                    filled = 255;
                 }
-                D_0098E4BC->f204->f08 = local_10e;
+                currentAttack->targetPartyData->limitGauge = filled;
             }
         }
     }
 }
 
-/* @draft 0x005DF27B ff7 func_005DF27B */
-void func_005DF27B(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Notes HP or MP that an actor is to lose or gain when the action is over.
+ * HOW: When the points come from the target of the attack, no more is taken than the target
+ *      had. When the attack heals, the sign is turned round.
+ * Entry: the actor, the actor the points come from, the points, and which of the two to change:
+ *        1 for MP, 2 for HP.
+ * Exit: nothing; the pending changes of the actor are set. */
+/* @implements 0x005DF27B ff7 AddPendingHpMpLoss */
+void AddPendingHpMpLoss(int actor, int source, int points, int which)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int hpLeft;
+    int mpThere;
+    int heals;
 
-    local_4i = D_0098E4BC->f220 & 1 ? 1 : 0;
-    if (arg3 & 1) {
-        if (arg1 == D_0098E4BC->f208) {
-            local_8 = D_0098E4BC->f25C;
-            if (local_8 < arg2) {
-                arg2 = local_8;
+    heals = currentAttack->damageFlags & 1 ? 1 : 0;
+    if (which & 1) {
+        if (source == currentAttack->target) {
+            mpThere = currentAttack->targetMp;
+            if (mpThere < points) {
+                points = mpThere;
             }
         }
-        if (local_4i) {
-            arg2 = -arg2;
+        if (heals) {
+            points = -points;
         }
-        D_0099A1C0[arg0].f30 -= arg2;
+        actorTimers[actor].pendingMp -= points;
     }
-    if (arg3 & 2) {
-        if (arg1 == D_0098E4BC->f208) {
-            local_Cb = D_0098E4BC->f258;
-            if (local_Cb < arg2) {
-                arg2 = local_Cb;
+    if (which & 2) {
+        if (source == currentAttack->target) {
+            hpLeft = currentAttack->targetHp;
+            if (hpLeft < points) {
+                points = hpLeft;
             }
         }
-        if (local_4i) {
-            arg2 = -arg2;
+        if (heals) {
+            points = -points;
         }
-        D_0099A1C0[arg0].f2C -= arg2;
+        actorTimers[actor].pendingHp -= points;
     }
 }
 
-/* @draft 0x005DF35D ff7 func_005DF35D */
-void func_005DF35D(void)
+/* WHAT IT DOES: Gives the attacker the points an absorbing attack takes.
+ * HOW: Asks for the MP when the attack works on MP and for the HP otherwise. Without attack
+ *      flag 0x20 both are asked for.
+ * Entry: none; reads the attack being worked out.
+ * Exit: nothing; the pending HP and MP of the actor of this round are changed. */
+/* @implements 0x005DF35D ff7 AbsorbAttackDamage */
+void AbsorbAttackDamage(void)
 {
-    int local_8a;
-    int local_4i;
+    int bothPoints;
+    int pointKind;
 
-    local_4i = D_0098E4BC->f220 & 4 ? 1 : 2;
-    local_8a = D_0098E4BC->f6C & 0x20 ? 0 : 3;
-    func_005DF27B(D_0098E4BC->fF4, D_0098E4BC->f208, D_0098E4BC->f214, local_4i | local_8a);
+    pointKind = currentAttack->damageFlags & 4 ? 1 : 2;
+    bothPoints = currentAttack->attackFlags & 0x20 ? 0 : 3;
+    AddPendingHpMpLoss(currentAttack->roundActor, currentAttack->target, currentAttack->damage, pointKind | bothPoints);
 }

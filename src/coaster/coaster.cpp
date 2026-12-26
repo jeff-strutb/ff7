@@ -1,245 +1,311 @@
 #include "game.h"
 
-/* @draft 0x005E89E0 ff7 func_005E89E0 */
-void func_005E89E0(int arg0, int arg1, int arg2, S_005E89E0_14 *arg3)
+/* WHAT IT DOES: Writes a text straight onto the picture of the coaster; the game never does it.
+ * HOW: Asks the surface for a device context, writes in yellow on black with the text routine
+ *      of Windows, and gives the context back.
+ * Entry: the place on the screen, the text, and the record that holds the surface.
+ * Exit: nothing. */
+/* @implements 0x005E89E0 ff7 WriteCoasterText */
+void WriteCoasterText(int left, int top, int text, CoasterTextScreen *screen)
 {
-    int local_4i;
+    int deviceContext;
 
-    ((Com17_1 *)arg3->f80)->m17((int)&local_4i);
-    SetBkColor(local_4i, 0);
-    SetTextColor(local_4i, 0xffff);
-    TextOutA(local_4i, arg0, arg1, arg2, lstrlenA(arg2));
-    ((Com26_1 *)arg3->f80)->m26(local_4i);
+    ((Com17_1 *)screen->surface)->m17((int)&deviceContext);
+    SetBkColor(deviceContext, 0);
+    SetTextColor(deviceContext, 0xffff);
+    TextOutA(deviceContext, left, top, text, lstrlenA(text));
+    ((Com26_1 *)screen->surface)->m26(deviceContext);
 }
 
-/* @draft 0x005E8A5C ff7 func_005E8A5C */
-void func_005E8A5C(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sets the camera and the projection of the coaster.
+ * HOW: The view angle is 45 degrees and the depth goes from 10 to 14300. The middle of the
+ *      picture is moved by 40 points, times the scale of the screen. Camera and view matrix
+ *      become the identity, as the coaster turns its own models.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005E8A5C ff7 SetUpCoasterView */
+void SetUpCoasterView(GraphicsState *graphics)
 {
-    int local_80d[16];
-    int local_40m[16];
+    int camera[16];
+    int view[16];
 
-    arg0->f99C = 45.0f;
-    arg0->f9A0 = 0x41200000;
-    arg0->f9A4 = 14300.0f;
-    arg0->f9A8 = 0.0f;
-    func_005E8B4E(arg0);
-    arg0->f9AC = (float)D_008F7480 * 40.0f;
-    func_0066BF60((S_005EF440_m4 *)(int)local_80d);
-    func_0067C291((int)local_80d, arg0);
-    func_0066BF60((S_005EF440_m4 *)(int)local_40m);
-    func_0067C30C((int)local_40m, arg0);
-    func_0067C37E(*(int *)((char *)arg0 + 0x99c), arg0->f9A0, *(int *)((char *)arg0 + 0x9a4), *(int *)((char *)arg0 + 0x9a8), *(int *)((char *)arg0 + 0x9ac), (float)(int)arg0->f850, (float)(int)arg0->f854, arg0);
+    graphics->viewAngle = 45.0f;
+    graphics->nearPlane = 0x41200000;
+    graphics->farPlane = 14300.0f;
+    graphics->viewCenterX = 0.0f;
+    SetUpCoasterScreenSize(graphics);
+    graphics->viewCenterY = (float)coasterScaleY * 40.0f;
+    MakeIdentityMatrix((Matrix4 *)camera);
+    SetCameraMatrix((int)camera, graphics);
+    MakeIdentityMatrix((Matrix4 *)view);
+    SetViewMatrix((int)view, graphics);
+    SetProjection(*(int *)((char *)graphics + 0x99c), graphics->nearPlane, *(int *)((char *)graphics + 0x9a4), *(int *)((char *)graphics + 0x9a8), *(int *)((char *)graphics + 0x9ac), (float)graphics->viewportWidth, (float)graphics->viewportHeight, graphics);
 }
 
-/* @draft 0x005E8B4E ff7 func_005E8B4E */
-void func_005E8B4E(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sets the viewport of the coaster and the scale of its flat pictures.
+ * HOW: The pictures are laid out for 320 by 240 points and are doubled for the full 640 by 480.
+ *      The size of the sight follows from the scale.
+ * Entry: the graphics record.
+ * Exit: nothing; the scales, the corner of the viewport and the size of the sight are set. */
+/* @implements 0x005E8B4E ff7 SetUpCoasterScreenSize */
+void SetUpCoasterScreenSize(GraphicsState *graphics)
 {
-    int local_4i;
+    int sizeMode;
 
-    local_4i = func_00404D80();
-    switch (local_4i) {
+    sizeMode = ReadScreenSizeMode();
+    switch (sizeMode) {
     case 0:
-        func_0066014A(0, 0, 320, 240, arg0);
-        D_008F7480 = 1;
-        D_008F747C = D_008F7480;
+        SetViewport(0, 0, 320, 240, graphics);
+        coasterScaleY = 1;
+        coasterScaleX = coasterScaleY;
         break;
     case 1:
-        func_0066014A(160, 120, 320, 240, arg0);
-        D_008F7480 = 1;
-        D_008F747C = D_008F7480;
+        SetViewport(160, 120, 320, 240, graphics);
+        coasterScaleY = 1;
+        coasterScaleX = coasterScaleY;
         break;
     case 2:
-        func_0066014A(0, 0, 640, 480, arg0);
-        D_008F7480 = 2;
-        D_008F747C = D_008F7480;
+        SetViewport(0, 0, 640, 480, graphics);
+        coasterScaleY = 2;
+        coasterScaleX = coasterScaleY;
         break;
     default:
-        func_0066014A(0, 0, 320, 240, arg0);
-        D_008F7480 = 1;
-        D_008F747C = D_008F7480;
+        SetViewport(0, 0, 320, 240, graphics);
+        coasterScaleY = 1;
+        coasterScaleX = coasterScaleY;
     }
-    D_00C30E34 = (int)arg0->f848;
-    D_00C30E38 = (int)arg0->f84C;
-    D_00C30DA8 = D_008F747C * 32;
+    coasterViewLeft = graphics->viewportX;
+    coasterViewTop = graphics->viewportY;
+    sightSize = coasterScaleX * 32;
 }
 
-/* @draft 0x005E8C73 ff7 func_005E8C73 */
-void func_005E8C73(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Clears the picture of the coaster in one colour.
+ * HOW: Puts the four parts in the order the driver wants, sets them as the background and
+ *      clears.
+ * Entry: the four parts of the colour as floating point numbers; the third is taken first.
+ * Exit: nothing. */
+/* @implements 0x005E8C73 ff7 ClearCoasterScreen */
+void ClearCoasterScreen(int partOne, int partTwo, int partThree, int partFour)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    S_0040AA70_m8 *local_4i;
+    int colour;
+    int middlePart;
+    int thirdPart;
+    int alpha;
+    GraphicsState *graphics_held;
 
-    local_4i = func_00675C8B();
-    local_Cf = arg0;
-    local_10d = arg1;
-    local_14i = arg2;
-    local_8f = arg3;
-    func_0066022C((int)&local_14i, local_4i);
-    func_006600F6(local_4i);
+    graphics_held = GetGraphicsState();
+    thirdPart = partOne;
+    middlePart = partTwo;
+    colour = partThree;
+    alpha = partFour;
+    SetBackgroundColour((int)&colour, graphics_held);
+    ClearScreen(graphics_held);
 }
 
-/* @draft 0x005E8CB9 ff7 func_005E8CB9 */
-void func_005E8CB9(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sets up the roller coaster when the game goes into it.
+ * HOW: Sets the view, switches all 22 settings of the renderer off and four of them on again,
+ *      and loads the game.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005E8CB9 ff7 EnterCoaster */
+void EnterCoaster(GraphicsState *graphics)
 {
-    int local_4i;
+    int feature;
 
-    func_00661426(0);
-    func_005E8A5C(arg0);
-    for (local_4i = 0; local_4i < 22; local_4i++) {
-        func_0066070A(local_4i, 0, arg0);
+    PsxSetColumnOrder(0);
+    SetUpCoasterView(graphics);
+    for (feature = 0; feature < 22; feature++) {
+        SetRenderFeature(feature, 0, graphics);
     }
-    func_0066070A(15, 1, arg0);
-    func_0066070A(16, 1, arg0);
-    func_0066070A(9, 1, arg0);
-    func_0066070A(3, 1, arg0);
-    func_005E9850();
+    SetRenderFeature(15, 1, graphics);
+    SetRenderFeature(16, 1, graphics);
+    SetRenderFeature(9, 1, graphics);
+    SetRenderFeature(3, 1, graphics);
+    StartCoaster();
 }
 
-/* @draft 0x005E8D48 ff7 func_005E8D48 */
-void func_005E8D48(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Ends the roller coaster and frees it.
+ * HOW: Clears both pictures of the screen first.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005E8D48 ff7 LeaveCoaster */
+void LeaveCoaster(GraphicsState *graphics)
 {
-    func_006600F6(arg0);
-    func_0066006C(arg0);
-    func_006600F6(arg0);
-    func_005EA7B7();
+    ClearScreen(graphics);
+    FlipScreen(graphics);
+    ClearScreen(graphics);
+    CloseCoaster();
 }
 
-/* @draft 0x005E8D76 ff7 func_005E8D76 */
-void func_005E8D76(void)
+/* WHAT IT DOES: Does nothing at the end of a frame of the coaster.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005E8D76 ff7 FinishCoasterFrame */
+void FinishCoasterFrame(void)
 {
 }
 
-/* @draft 0x005E8D7B ff7 func_005E8D7B */
-void func_005E8D7B(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Hands the points to the field script and asks for the change back to the field.
+ * HOW: Writes the points as two bytes, the lower first, into the saved variables. Notes 11 as
+ *      the module that ran last and asks for the handlers of the main mode.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005E8D7B ff7 ReturnFromCoaster */
+void ReturnFromCoaster(GraphicsState *graphics)
 {
-    int local_1Ck[2];
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int handlers[2];
+    int enterHandler;
+    int leaveRoutine;
+    int thisFrameHandler;
+    int mouseRoutine;
+    int keyHandlerHeld;
 
-    D_00DB2026 = D_00C30DFC & 0xff;
-    D_00DB2027 = D_00C30DFC >> 8 & 0xff;
-    D_00CB2434 = 11;
-    D_00CB108C = 1;
-    local_Cg = (int)func_00409026;
-    local_8g = (int)func_00409D31;
-    local_4i = (int)func_00409D79;
-    local_14g = (int)func_00408EE6;
-    local_10e = (int)func_00409007;
-    func_006667B2((int)local_1Ck, arg0);
+    savedCoasterPoints = coasterPoints & 0xff;
+    savedCoasterPointsHigh = coasterPoints >> 8 & 0xff;
+    previousModule = 11;
+    currentGameMode = 1;
+    thisFrameHandler = (int)RunMainMode;
+    mouseRoutine = (int)OnMainMouseMove;
+    keyHandlerHeld = (int)OnMainKey;
+    enterHandler = (int)EnterMainMode;
+    leaveRoutine = (int)LeaveMainMode;
+    RequestGameMode((int)handlers, graphics);
 }
 
-/* @draft 0x005E8DEE ff7 func_005E8DEE */
-void func_005E8DEE(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Runs one frame of the roller coaster.
+ * HOW: The ride ends when the last sixteen points of the track are reached or the fade out is
+ *      done. Else the game is moved on once for every sixtieth of a second that has passed, and
+ *      only the last of these steps is drawn.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005E8DEE ff7 RunCoaster */
+void RunCoaster(GraphicsState *graphics)
 {
-    func_005E8C73(0, 0, 0, 0x3f800000);
-    if (D_00C30E0C * 4 > D_00C30F44 - 16 || D_00C30E24 == 1) {
-        func_005E97FB();
-        func_005E8D7B(arg0);
+    ClearCoasterScreen(0, 0, 0, 0x3f800000);
+    if (rideStep * 4 > trackLength - 16 || coasterIsOver == 1) {
+        StopCoasterSounds();
+        ReturnFromCoaster(graphics);
     } else {
-        func_005E8F0B(arg0);
-        func_0041A18E(arg0);
-        if (func_00660990(0, arg0)) {
-            func_00666863(arg0);
-            func_00666880(arg0);
-            func_0066689D(arg0);
-            while (D_00C30D9C + 1.0f < D_00C30D98) {
-                D_008F74A8 = 0;
-                func_005E8FC1((int)arg0);
-                D_00C30D9C += 1.0f;
+        MeasureCoasterTime(graphics);
+        ReadInputDevices(graphics);
+        if (BeginScene(0, graphics)) {
+            ResetInstancePool(graphics);
+            ResetSpritePools(graphics);
+            ResetDeferredDrawings(graphics);
+            while (coasterStepsDone + 1.0f < coasterStepsDue) {
+                coasterStepIsDrawn = 0;
+                UpdateCoaster((int)graphics);
+                coasterStepsDone += 1.0f;
             }
-            D_008F74A8 = 1;
-            func_005E8FC1((int)arg0);
-            D_00C30D9C += 1.0f;
-            func_006609BB(arg0);
+            coasterStepIsDrawn = 1;
+            UpdateCoaster((int)graphics);
+            coasterStepsDone += 1.0f;
+            EndScene(graphics);
         }
-        func_005E8D76();
+        FinishCoasterFrame();
     }
 }
 
-/* @draft 0x005E8F0B ff7 func_005E8F0B */
-void func_005E8F0B(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Works out how many steps of a sixtieth of a second the coaster has to make.
+ * HOW: Takes the time since the last frame and adds it to the steps that are due, at most 32 at
+ *      once. The first frame only starts the clock.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005E8F0B ff7 MeasureCoasterTime */
+void MeasureCoasterTime(GraphicsState *graphics)
 {
-    float local_1Cl;
-    double local_18d;
-    int local_10c[2];
-    int local_8f;
-    int local_4i;
+    float steps;
+    double seconds;
+    int difference[2];
+    int clockLow;
+    int curNowHigh;
 
-    if (D_008F740C) {
-        func_0065FE40((int)&D_00C30D90);
-        D_00C30D98 = 0.0f;
-        D_00C30D9C = 0.0f;
-        D_008F740C = 0;
+    if (coasterClockUnset) {
+        ReadClockCounter((int)&coasterLastClock);
+        coasterStepsDue = 0.0f;
+        coasterStepsDone = 0.0f;
+        coasterClockUnset = 0;
     } else {
-        func_0065FE40((int)&local_8f);
-        func_0065FE70((int)&local_8f, (int)&D_00C30D90, (int)local_10c);
-        local_18d = func_0065FEFD((S_0065FEFD_8 *)(int)local_10c) / arg0->f30;
-        local_1Cl = local_18d * 60.0;
-        if (local_1Cl >= 32.0f) {
-            local_1Cl = 32.0f;
+        ReadClockCounter((int)&clockLow);
+        SubtractClockTime((int)&clockLow, (int)&coasterLastClock, (int)difference);
+        seconds = ClockTimeToDouble((ClockReading *)difference) / graphics->clockFrequency;
+        steps = seconds * 60.0;
+        if (steps >= 32.0f) {
+            steps = 32.0f;
         }
-        D_00C30D98 += local_1Cl;
-        D_00C30D90 = local_8f;
-        D_00C30D94 = local_4i;
+        coasterStepsDue += steps;
+        coasterLastClock = clockLow;
+        coasterLastClockHigh = curNowHigh;
     }
 }
 
-/* @draft 0x005E8FC1 ff7 func_005E8FC1 */
-void func_005E8FC1(int arg0)
+/* WHAT IT DOES: Moves the coaster on by one step and draws it when it is the last step of the
+ *      frame.
+ * HOW: Reads the buttons first. Then come the camera, the pieces of track and scenery that come
+ *      into view, the drawing of both, the model that was hit last, the pieces that go out of
+ *      view, the targets, and the display. While the ride is slower than 0x4000 its noise is
+ *      silent. In a pause only the pause sign is drawn and both noises are silent.
+ * Entry: the graphics record, which is not used.
+ * Exit: nothing. */
+/* @implements 0x005E8FC1 ff7 UpdateCoaster */
+void UpdateCoaster(int graphics)
 {
-    func_005EE0C0();
-    if (!D_00C30E10) {
-        func_005E9F23((S_006613F9_8 *)D_00C30F50);
-        func_005EA8E3();
-        func_005EDBC9(D_00C30E18);
-        func_005E9EA3();
-        func_005E9DEE();
-        func_005EA56D(D_00C30E1C, 5, 40, 0);
-        func_005EDCF2();
-        func_005EB53F();
-        func_005EA740();
-        if (D_00C30E18 < 0x4000) {
-            D_00C30E2C = 0;
+    ReadCoasterButtons();
+    if (!coasterIsPaused) {
+        SetCoasterViewShift((PsxTurnMatrix *)coasterViewMatrix);
+        MoveCoasterCamera();
+        AddCoasterScenery(rideSpeed);
+        DrawCoasterTrack();
+        DrawCoasterScenery();
+        ShowCoasterHit(shownHitModel, 5, 40, 0);
+        RemoveCoasterScenery();
+        RunCoasterTargets();
+        ShowCoasterDisplay();
+        if (rideSpeed < 0x4000) {
+            rideNoiseVolume = 0;
         } else {
-            D_00C30E2C = 127;
+            rideNoiseVolume = 127;
         }
     } else {
-        func_005EA77A();
-        D_00C30E2C = 0;
-        D_00C30E30 = 0;
+        ShowCoasterPause();
+        rideNoiseVolume = 0;
+        beamNoiseVolume = 0;
     }
-    func_005E9772();
-    if (D_00C30E14) {
-        func_005EA79E();
+    SetCoasterVolumes();
+    if (coasterIsShown) {
+        ShowCoasterPicture();
     }
 }
 
-/* @draft 0x005E9078 ff7 func_005E9078 */
-void func_005E9078(void)
+/* WHAT IT DOES: Does nothing with the mouse.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005E9078 ff7 OnCoasterMouse */
+void OnCoasterMouse(void)
 {
 }
 
-/* @draft 0x005E907D ff7 func_005E907D */
-void func_005E907D(int arg0, int arg1)
+/* WHAT IT DOES: Looks at two kinds of key messages and does nothing with them.
+ * HOW: Only copies the key, for a key that goes down and for a letter.
+ * Entry: the number of the message and the key.
+ * Exit: nothing. */
+/* @implements 0x005E907D ff7 OnCoasterKey */
+void OnCoasterKey(int message, int keyCode)
 {
-    u8 local_8a;
-    int local_4i;
+    u8 letter;
+    int theKey;
 
-    switch (arg0) {
+    switch (message) {
     case 256:
-        local_4i = arg1;
-        switch (local_4i) {
+        theKey = keyCode;
+        switch (theKey) {
     default:
         break;
     };
         break;
     case 258:
-        local_8a = arg1;
+        letter = keyCode;
     }
 }

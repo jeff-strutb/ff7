@@ -1,396 +1,447 @@
 #include "game.h"
 
-/* @draft 0x00587C00 ff7 func_00587C00 */
-void func_00587C00(void)
+/* WHAT IT DOES: Loads the two models for the spell Haste.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the hand and the clock from the folder magic/heist with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x00587C00 ff7 LoadHasteEffect */
+void LoadHasteEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BA3838) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_008A92B0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("magic/heist", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BA3838, local_18e);
+    if (battleResources && !hasteSet) {
+        myDrawingCount = 2;
+        drawings = hasteFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("magic/heist", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&hasteSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00587C90 ff7 func_00587C90 */
+/* WHAT IT DOES: Starts the effect of the spell Haste.
+ * HOW: Clears the steps between the shapes of the clock, loads the set if needed, gives the
+ *      clock its first shape and starts the tasks.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x00587C90 ff7 StartHasteEffect */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00587C90(int arg0, int arg1)
+void StartHasteEffect(int targets, int user)
 {
-    P_00824EA0 *local_4i;
+    DrawingList *clock;
 
-    memset(D_00BA3420, 0, 0x410);
-    D_00C10118 = (S_0044246C_m50 *)func_00666D07();
-    func_00587C00();
-    local_4i = func_00688905(1, D_00BA3838);
-    if (local_4i) {
-        D_00BA3834 = 0.0f;
-        D_00BA3830 = 1.0f;
-        D_00BA3418 = (int)D_008A92D8;
-        func_006735AA((int)func_00587D12, local_4i->f04);
+    memset(hasteShapeSteps, 0, 0x410);
+    effectPacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    LoadHasteEffect();
+    clock = GetDrawingOfSet(1, hasteSet);
+    if (clock) {
+        hasteKeepWeight = 0.0f;
+        hasteSourceWeight = 1.0f;
+        hastePointSource = (int)hasteFirstShape;
+        ForEachVertexWithNormal((int)BlendHasteClockPoint, (DrawnPolygonSet *)clock->contents);
     }
-    func_00587D9D(arg0, arg1);
+    StartHasteTasks(targets, user);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00587D12 ff7 func_00587D12 */
-void func_00587D12(int arg0, int arg1, S_00587D12_10 *arg2)
+/* WHAT IT DOES: Moves one point of the clock of Haste towards another shape.
+ * HOW: The new place is the old one times one weight plus the point of the chosen shape times
+ *      the other. It is called for every point of the model.
+ * Entry: the number of the point, a value that is not used, and the point.
+ * Exit: the point is changed. */
+/* @implements 0x00587D12 ff7 BlendHasteClockPoint */
+void BlendHasteClockPoint(int pointIndex, int normal, FloatVector *point)
 {
-    S_00587D12_m4 *local_4i;
+    PsxShortVector *shapePoint;
 
-    local_4i = (S_00587D12_m4 *)(D_00BA3418 + arg0 * 8);
-    arg2->f00 = arg2->f00 * D_00BA3834 + (float)local_4i->f00 * D_00BA3830;
-    arg2->f04 = arg2->f04 * D_00BA3834 + (float)local_4i->f02 * D_00BA3830;
-    arg2->f08 = arg2->f08 * D_00BA3834 + (float)local_4i->f04 * D_00BA3830;
+    shapePoint = (PsxShortVector *)(hastePointSource + pointIndex * 8);
+    point->x = point->x * hasteKeepWeight + (float)shapePoint->x * hasteSourceWeight;
+    point->y = point->y * hasteKeepWeight + (float)shapePoint->y * hasteSourceWeight;
+    point->z = point->z * hasteKeepWeight + (float)shapePoint->z * hasteSourceWeight;
 }
 
-/* @draft 0x00587D9D ff7 func_00587D9D */
-void func_00587D9D(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task that sets Haste up, keeps the targets and plays the sound.
+ * HOW: One more task changes the packet buffer of the effects each frame.
+ * Entry: the mask of the targets and the actor that casts the spell, which is not used.
+ * Exit: nothing. */
+/* @implements 0x00587D9D ff7 StartHasteTasks */
+void StartHasteTasks(int targets, int user)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_00587DEE);
-    D_00BA341C = arg0;
-    func_005BFF63(32, func_005C00A2(arg0), 83);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)SetUpHaste);
+    hasteTargets = targets;
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 83);
 }
 
-/* @draft 0x00587DEE ff7 func_00587DEE */
-void func_00587DEE(void)
+/* WHAT IT DOES: Starts the four clocks of Haste round the targets.
+ * HOW: Counts the targets. For one target the clocks circle its middle, 224 outside its body
+ *      and 1900 away at most. For several they circle the middle of all at a fixed height with
+ *      a radius of 1344. The clocks stand a quarter of a circle apart and grow by 256 a frame.
+ *      The clock gets its first shape again, a second task changes the shape later, and this
+ *      task ends.
+ * Entry: none; reads the running effect task and the targets that are kept.
+ * Exit: nothing. */
+/* @implements 0x00587DEE ff7 SetUpHaste */
+void SetUpHaste(void)
 {
-    P_00824EA0 *local_1Ck;
-    S_00587DEE_m18 *local_18f;
-    S_00587DEE_m14 *local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    DrawingList *theClock;
+    MovingEffectTask *firstClock;
+    MovingEffectTask *nextClock;
+    int onlyTarget;
+    int targetCount;
+    int actorNow;
+    int sizeStep;
 
-    local_8g = 0;
-    for (local_Ch = 0; local_8g < 10; local_8g++) {
-        if (D_00BA341C & 1 << local_8g) {
-            local_Ch++;
-            if (local_Ch == 1) {
-                local_10c = local_8g;
+    actorNow = 0;
+    for (targetCount = 0; actorNow < 10; actorNow++) {
+        if (hasteTargets & 1 << actorNow) {
+            targetCount++;
+            if (targetCount == 1) {
+                onlyTarget = actorNow;
             }
         }
     }
-    local_18f = (S_00587DEE_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18f->f00 = 0xffff;
-    local_18f = (S_00587DEE_m18 *)(func_005BEBC0((int)func_005889C4) * 32 + (int)&D_00BECDC8[0].f00);
-    local_18f = (S_00587DEE_m18 *)(func_005BEBC0((int)func_00588175) * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_Ch == 1) {
-        func_005D2D70(local_10c, D_00BD2828[local_10c].f2B, (P_00BADF18 *)((int)local_18f + 4));
-        local_18f->f16 = D_00BD2828[local_10c].f12 + 224;
-        if (local_18f->f16 > 0x76c) {
-            local_18f->f16 = 0x76c;
+    firstClock = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    firstClock->state = 0xffff;
+    firstClock = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunHasteShapes)];
+    firstClock = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHasteClock)];
+    if (targetCount == 1) {
+        GetActorBonePosition(onlyTarget, battleActorStates[onlyTarget].centerPart, (PointWork *)((int)firstClock + 4));
+        firstClock->stepC = battleActorStates[onlyTarget].bodyRadius + 224;
+        if (firstClock->stepC > 0x76c) {
+            firstClock->stepC = 0x76c;
         }
     } else {
-        func_005BFE39(D_00BA341C, (S_005BFE39_C *)((int)local_18f + 4));
-        local_18f->f06 = 0xfc80;
-        local_18f->f16 = 0x540;
+        GetTargetsCentre(hasteTargets, (PointWork *)((int)firstClock + 4));
+        firstClock->y = 0xfc80;
+        firstClock->stepC = 0x540;
     }
-    local_18f->f14 = 0;
-    local_18f->f12 = 0;
-    local_18f->f0E = 0;
-    local_18f->f0C = 0;
-    local_18f->f10 = 0;
-    local_18f->f18 = 0x400;
-    local_4i = 256;
-    local_18f->f1A = local_4i < 32 ? 32 : local_4i;
-    local_18f->f1C = 0;
-    local_14d = (S_00587DEE_m14 *)(func_005BEBC0((int)func_00588175) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_14d + 4) = *(Block8 *)((char *)local_18f + 4);
-    local_14d->f14 = 0;
-    local_14d->f12 = 0;
-    local_14d->f0E = 0;
-    local_14d->f0C = 0;
-    local_14d->f10 = 0x400;
-    local_14d->f16 = local_18f->f16;
-    local_14d->f18 = local_18f->f18;
-    local_14d->f1A = local_18f->f1A;
-    local_14d->f1C = 0;
-    local_14d = (S_00587DEE_m14 *)(func_005BEBC0((int)func_00588175) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_14d + 4) = *(Block8 *)((char *)local_18f + 4);
-    local_14d->f14 = 0;
-    local_14d->f12 = 0;
-    local_14d->f0E = 0;
-    local_14d->f0C = 0;
-    local_14d->f10 = 0x800;
-    local_14d->f16 = local_18f->f16;
-    local_14d->f18 = local_18f->f18;
-    local_14d->f1A = local_18f->f1A;
-    local_14d->f1C = 0;
-    local_14d = (S_00587DEE_m14 *)(func_005BEBC0((int)func_00588175) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_14d + 4) = *(Block8 *)((char *)local_18f + 4);
-    local_14d->f14 = 0;
-    local_14d->f12 = 0;
-    local_14d->f0E = 0;
-    local_14d->f0C = 0;
-    local_14d->f10 = 0xc00;
-    local_14d->f16 = local_18f->f16;
-    local_14d->f18 = local_18f->f18;
-    local_14d->f1A = local_18f->f1A;
-    local_14d->f1C = 0;
-    local_1Ck = func_00688905(1, D_00BA3838);
-    if (local_1Ck) {
-        D_00BA3834 = 0.0f;
-        D_00BA3830 = 1.0f;
-        D_00BA3418 = (int)D_008A92D8;
-        func_006735AA((int)func_00587D12, local_1Ck->f04);
+    firstClock->valueC = 0;
+    firstClock->valueB = 0;
+    firstClock->stepY = 0;
+    firstClock->stepX = 0;
+    firstClock->stepZ = 0;
+    firstClock->valueD = 0x400;
+    sizeStep = 256;
+    firstClock->stepD = sizeStep < 32 ? 32 : sizeStep;
+    firstClock->target = 0;
+    nextClock = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHasteClock)];
+    *(Block8 *)((char *)nextClock + 4) = *(Block8 *)((char *)firstClock + 4);
+    nextClock->valueC = 0;
+    nextClock->valueB = 0;
+    nextClock->stepY = 0;
+    nextClock->stepX = 0;
+    nextClock->stepZ = 0x400;
+    nextClock->stepC = firstClock->stepC;
+    nextClock->valueD = firstClock->valueD;
+    nextClock->stepD = firstClock->stepD;
+    nextClock->target = 0;
+    nextClock = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHasteClock)];
+    *(Block8 *)((char *)nextClock + 4) = *(Block8 *)((char *)firstClock + 4);
+    nextClock->valueC = 0;
+    nextClock->valueB = 0;
+    nextClock->stepY = 0;
+    nextClock->stepX = 0;
+    nextClock->stepZ = 0x800;
+    nextClock->stepC = firstClock->stepC;
+    nextClock->valueD = firstClock->valueD;
+    nextClock->stepD = firstClock->stepD;
+    nextClock->target = 0;
+    nextClock = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHasteClock)];
+    *(Block8 *)((char *)nextClock + 4) = *(Block8 *)((char *)firstClock + 4);
+    nextClock->valueC = 0;
+    nextClock->valueB = 0;
+    nextClock->stepY = 0;
+    nextClock->stepX = 0;
+    nextClock->stepZ = 0xc00;
+    nextClock->stepC = firstClock->stepC;
+    nextClock->valueD = firstClock->valueD;
+    nextClock->stepD = firstClock->stepD;
+    nextClock->target = 0;
+    theClock = GetDrawingOfSet(1, hasteSet);
+    if (theClock) {
+        hasteKeepWeight = 0.0f;
+        hasteSourceWeight = 1.0f;
+        hastePointSource = (int)hasteFirstShape;
+        ForEachVertexWithNormal((int)BlendHasteClockPoint, (DrawnPolygonSet *)theClock->contents);
     }
 }
 
-/* @draft 0x00588175 ff7 func_00588175 */
-void func_00588175(void)
+/* WHAT IT DOES: Moves and draws one clock of Haste and its hand.
+ * HOW: For 20 frames the clock grows while it circles the targets and turns; the hand turns on
+ *      its own, a little in front of the face, and moves outwards a little. From frame 20 on it
+ *      waits until it comes to one of four places of its circle: nearest to the camera,
+ *      farthest from it, or to a side. The angle to the view and its sign tell which. From
+ *      there it flies off past the camera, each of the four on its own way and in its own
+ *      number of frames, and tumbles. The frame does not go on while it waits. The task ends
+ *      after frame 41. While the battle is paused it only draws.
+ * Entry: none; reads the running effect task: its place is the middle of the circle, its target
+ *        field holds which way the clock leaves.
+ * Exit: nothing. */
+/* @implements 0x00588175 ff7 DrawHasteClock */
+void DrawHasteClock(void)
 {
-    s16 local_C8a[2];
-    s16 local_C4b;
-    S_00588175_mC0 *local_C0c;
-    s16 local_BCf[2];
-    s16 local_B8p;
-    int local_B4p;
-    int local_B0a;
-    int local_ACd;
-    int local_A8n;
-    int unused_A4j;
-    int local_A0o;
-    int local_9Ch[4];
-    int local_8Ch[1];
-    int local_88b[2];
-    int unused_80j;
-    int local_7Cg[6];
-    int local_64d[2];
-    int local_5Cd[4];
-    int local_4Cd[1];
-    int local_48b[2];
-    int unused_40l;
-    int local_3Cc;
-    int local_38;
-    int local_34p;
-    int unused_30k;
-    int local_2Cd;
-    int local_28n;
-    int unused_24j[2];
-    s16 local_1C[2];
-    s16 local_18o;
-    S_005D1B14_8 *local_14;
-    int local_10l;
-    int local_Cl;
-    int local_8i;
-    int unused_4m;
+    s16 clockTurn[2];
+    s16 handSpin;
+    MovingEffectTask *theClock;
+    s16 vector[2];
+    s16 offsetZ;
+    int flightFrames;
+    int toMiddleXHeld;
+    int ownMiddleY;
+    int myToMiddleZ;
+    int unusedWord;
+    int curAge;
+    int handMatrixHere[4];
+    int handX[1];
+    int hand_yZ_now[2];
+    int notUsed;
+    int viewMatrixNow[6];
+    int viewShiftZUsed[2];
+    int faceMatrix[4];
+    int faceShiftXHeld[1];
+    int faceShiftYZNow[2];
+    int myUnused;
+    int viewX;
+    int curLookY;
+    int lookZ;
+    int theUnused;
+    int theCrossX;
+    int normalY;
+    int unused[2];
+    s16 thisOrbitTurn[2];
+    s16 orbitTurnZHeld;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_C0c = (S_00588175_mC0 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_C8a[0] = local_C0c->f14;
-    local_C8a[1] = local_C0c->f0C + local_C0c->f10 + (-0x400);
-    local_C4b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_C8a, (S_00663133_8 *)(int)local_5Cd);
-    local_C4b = local_C0c->f12;
-    func_0066239E((P_00B3F1F0 *)(int)local_C8a, (S_00663133_8 *)(int)local_9Ch);
-    local_1C[0] = 0;
-    local_1C[1] = local_C0c->f0E + local_C0c->f10;
-    local_18o = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1C, (S_00663133_8 *)(int)local_7Cg);
-    local_BCf[0] = local_C0c->f16;
-    local_BCf[1] = 0;
-    local_B8p = 0;
-    func_006616C7((S_005D2B8F_C *)(int)local_7Cg, (P_009E5084 *)(int)local_BCf, (S_006616C7_10 *)(int)(char *)((char *)local_4Cd + 2));
-    local_A0o = local_C0c->f02 * 3;
-    local_BCf[0] += local_A0o > 60 ? 60 : local_A0o;
-    func_006616C7((S_005D2B8F_C *)(int)local_7Cg, (P_009E5084 *)(int)local_BCf, (S_006616C7_10 *)(int)(char *)((char *)local_8Ch + 2));
-    *(int *)((char *)local_4Cd + 2) += local_C0c->f04;
-    *(int *)((char *)local_48b + 2) += local_C0c->f06;
-    *(int *)((char *)local_48b + 6) += local_C0c->f08;
-    *(int *)((char *)local_8Ch + 2) += local_C0c->f04;
-    *(int *)((char *)local_88b + 2) += local_C0c->f06;
-    *(int *)((char *)local_88b + 6) += local_C0c->f08;
-    if (!local_C0c->f1C && local_C0c->f02 >= 20) {
-        local_B0a = local_C0c->f04 - *(int *)((char *)local_4Cd + 2);
-        local_ACd = 0;
-        local_A8n = local_C0c->f08 - *(int *)((char *)local_48b + 6);
-        local_3Cc = D_00BEC850 - D_00BE3808;
-        local_38 = 0;
-        local_34p = D_00BEC854 - D_00BE380C;
-        func_00663370((P_00A21A58 *)(int)&local_B0a, (P_00A21A58 *)(int)&local_B0a);
-        func_00663370((P_00A21A58 *)(int)&local_3Cc, (P_00A21A58 *)(int)&local_3Cc);
-        local_A0o = func_005D31B0((P_00A97BB4 *)(int)&local_3Cc, (P_00A97BB4 *)(int)&local_B0a, (P_00A21A58 *)(int)&local_2Cd);
-        if (local_A0o <= 128) {
-            local_C0c->f1C = 4;
+    theClock = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    clockTurn[0] = theClock->valueC;
+    clockTurn[1] = theClock->stepX + theClock->stepZ + (-0x400);
+    handSpin = 0;
+    PsxRotMatrix((EffectScratchVector *)clockTurn, (PsxTurnMatrix *)faceMatrix);
+    handSpin = theClock->valueB;
+    PsxRotMatrix((EffectScratchVector *)clockTurn, (PsxTurnMatrix *)handMatrixHere);
+    thisOrbitTurn[0] = 0;
+    thisOrbitTurn[1] = theClock->stepY + theClock->stepZ;
+    orbitTurnZHeld = 0;
+    PsxRotMatrix((EffectScratchVector *)thisOrbitTurn, (PsxTurnMatrix *)viewMatrixNow);
+    vector[0] = theClock->stepC;
+    vector[1] = 0;
+    offsetZ = 0;
+    PsxApplyMatrix((PsxMatrix *)viewMatrixNow, (EffectScratchVector *)vector, (PsxVectorResult *)((char *)faceShiftXHeld + 2));
+    curAge = theClock->frame * 3;
+    vector[0] += curAge > 60 ? 60 : curAge;
+    PsxApplyMatrix((PsxMatrix *)viewMatrixNow, (EffectScratchVector *)vector, (PsxVectorResult *)((char *)handX + 2));
+    *(int *)((char *)faceShiftXHeld + 2) += theClock->x;
+    *(int *)((char *)faceShiftYZNow + 2) += theClock->y;
+    *(int *)((char *)faceShiftYZNow + 6) += theClock->z;
+    *(int *)((char *)handX + 2) += theClock->x;
+    *(int *)((char *)hand_yZ_now + 2) += theClock->y;
+    *(int *)((char *)hand_yZ_now + 6) += theClock->z;
+    if (!theClock->target && theClock->frame >= 20) {
+        toMiddleXHeld = theClock->x - *(int *)((char *)faceShiftXHeld + 2);
+        ownMiddleY = 0;
+        myToMiddleZ = theClock->z - *(int *)((char *)faceShiftYZNow + 6);
+        viewX = cameraTargetX - cameraEyeX;
+        curLookY = 0;
+        lookZ = cameraTargetZ - cameraEyeZ;
+        PsxVectorNormal((EffectScratchWork *)&toMiddleXHeld, (EffectScratchWork *)&toMiddleXHeld);
+        PsxVectorNormal((EffectScratchWork *)&viewX, (EffectScratchWork *)&viewX);
+        curAge = AngleBetweenVectors((ScaleWork *)&viewX, (ScaleWork *)&toMiddleXHeld, (EffectScratchWork *)&theCrossX);
+        if (curAge <= 128) {
+            theClock->target = 4;
         }
-        if (local_A0o >= 0x780 && local_A0o <= 0x880) {
-            local_C0c->f1C = 2;
+        if (curAge >= 0x780 && curAge <= 0x880) {
+            theClock->target = 2;
         }
-        if (local_A0o >= 896 && local_A0o <= 0x480) {
-            if (local_28n > 0) {
-                local_C0c->f1C = 3;
+        if (curAge >= 896 && curAge <= 0x480) {
+            if (normalY > 0) {
+                theClock->target = 3;
             } else {
-                local_C0c->f1C = 1;
+                theClock->target = 1;
             }
         }
     }
-    if (local_C0c->f1C) {
-        switch (local_C0c->f1C) {
+    if (theClock->target) {
+        switch (theClock->target) {
         case 2:
-            local_1C[0] = 64;
-            local_1C[1] = 0xffb0;
-            local_18o = 0;
-            local_B4p = 16;
+            thisOrbitTurn[0] = 64;
+            thisOrbitTurn[1] = 0xffb0;
+            orbitTurnZHeld = 0;
+            flightFrames = 16;
             break;
         case 3:
-            local_1C[0] = 32;
-            local_1C[1] = 64;
-            local_18o = 0;
-            local_B4p = 12;
+            thisOrbitTurn[0] = 32;
+            thisOrbitTurn[1] = 64;
+            orbitTurnZHeld = 0;
+            flightFrames = 12;
             break;
         case 4:
-            local_1C[0] = 0xffc0;
-            local_1C[1] = 0xffa0;
-            local_18o = 0;
-            local_B4p = 10;
+            thisOrbitTurn[0] = 0xffc0;
+            thisOrbitTurn[1] = 0xffa0;
+            orbitTurnZHeld = 0;
+            flightFrames = 10;
             break;
         case 1:
-            local_1C[0] = 0xffb0;
-            local_1C[1] = 96;
-            local_18o = 0;
-            local_B4p = 21;
+            thisOrbitTurn[0] = 0xffb0;
+            thisOrbitTurn[1] = 96;
+            orbitTurnZHeld = 0;
+            flightFrames = 21;
         }
-        func_0066239E((P_00B3F1F0 *)(int)local_1C, (S_00663133_8 *)(int)local_7Cg);
-        local_BCf[0] = D_00BE3808 - D_00BEC850;
-        local_BCf[1] = D_00BE380A - D_00BEC852;
-        local_B8p = D_00BE380C - D_00BEC854;
-        func_006617FF((S_005D2B8F_C *)D_00BEE1E0, (P_009E5084 *)(int)local_BCf, (P_00BADF18 *)(int)local_BCf);
-        func_006617FF((S_005D2B8F_C *)(int)local_7Cg, (P_009E5084 *)(int)local_BCf, (P_00BADF18 *)(int)local_BCf);
-        func_00663251((int)D_00BEE1E0, (S_00663133_8 *)(int)local_7Cg);
-        func_006617FF((S_005D2B8F_C *)(int)local_7Cg, (P_009E5084 *)(int)local_BCf, (P_00BADF18 *)(int)local_BCf);
-        local_BCf[0] += D_00BEC850;
-        local_BCf[1] += D_00BEC852;
-        local_B8p += D_00BEC854;
-        local_A0o = local_C0c->f02 - 20;
-        *(int *)((char *)local_4Cd + 2) += (local_BCf[0] - *(int *)((char *)local_4Cd + 2)) / local_B4p * local_A0o;
-        *(int *)((char *)local_48b + 2) += (local_BCf[1] - *(int *)((char *)local_48b + 2)) / local_B4p * local_A0o;
-        *(int *)((char *)local_48b + 6) += (local_B8p - *(int *)((char *)local_48b + 6)) / local_B4p * local_A0o;
-        *(int *)((char *)local_8Ch + 2) += (local_BCf[0] - *(int *)((char *)local_8Ch + 2)) / local_B4p * local_A0o;
-        *(int *)((char *)local_88b + 2) += (local_BCf[1] - *(int *)((char *)local_88b + 2)) / local_B4p * local_A0o;
-        *(int *)((char *)local_88b + 6) += (local_B8p - *(int *)((char *)local_88b + 6)) / local_B4p * local_A0o;
+        PsxRotMatrix((EffectScratchVector *)thisOrbitTurn, (PsxTurnMatrix *)viewMatrixNow);
+        vector[0] = cameraEyeX - cameraTargetX;
+        vector[1] = cameraEyeY - cameraTargetY;
+        offsetZ = cameraEyeZ - cameraTargetZ;
+        PsxApplyMatrixSV((PsxMatrix *)battleCameraMatrix, (EffectScratchVector *)vector, (PointWork *)vector);
+        PsxApplyMatrixSV((PsxMatrix *)viewMatrixNow, (EffectScratchVector *)vector, (PointWork *)vector);
+        PsxTransposeMatrix((int)battleCameraMatrix, (PsxTurnMatrix *)viewMatrixNow);
+        PsxApplyMatrixSV((PsxMatrix *)viewMatrixNow, (EffectScratchVector *)vector, (PointWork *)vector);
+        vector[0] += cameraTargetX;
+        vector[1] += cameraTargetY;
+        offsetZ += cameraTargetZ;
+        curAge = theClock->frame - 20;
+        *(int *)((char *)faceShiftXHeld + 2) += (vector[0] - *(int *)((char *)faceShiftXHeld + 2)) / flightFrames * curAge;
+        *(int *)((char *)faceShiftYZNow + 2) += (vector[1] - *(int *)((char *)faceShiftYZNow + 2)) / flightFrames * curAge;
+        *(int *)((char *)faceShiftYZNow + 6) += (offsetZ - *(int *)((char *)faceShiftYZNow + 6)) / flightFrames * curAge;
+        *(int *)((char *)handX + 2) += (vector[0] - *(int *)((char *)handX + 2)) / flightFrames * curAge;
+        *(int *)((char *)hand_yZ_now + 2) += (vector[1] - *(int *)((char *)hand_yZ_now + 2)) / flightFrames * curAge;
+        *(int *)((char *)hand_yZ_now + 6) += (offsetZ - *(int *)((char *)hand_yZ_now + 6)) / flightFrames * curAge;
     }
-    local_8i = local_C0c->f18;
-    local_Cl = local_8i;
-    local_10l = local_Cl;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_5Cd, (S_00660E0B_8 *)(int)local_7Cg);
-    func_00662E50((S_005D2B8F_C *)(int)local_7Cg, (P_00A97BB4 *)(int)&local_10l);
-    func_00663133((S_00663133_8 *)(int)local_7Cg);
-    func_006631C7((S_00660E0B_8 *)(int)local_7Cg);
-    local_14 = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14->f00 = func_00688905(1, D_00BA3838);
-    local_14->f04 = 128;
-    local_14->f08 = 0;
-    local_14->f0A = 0;
-    local_14->f0C = 0;
-    local_14->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14, D_00BD27D8 + 112, 12, D_00C10118);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_9Ch, (S_00660E0B_8 *)(int)local_7Cg);
-    *(int *)((char *)local_64d + 2) -= local_C0c->f02 * 2;
-    func_00662E50((S_005D2B8F_C *)(int)local_7Cg, (P_00A97BB4 *)(int)&local_10l);
-    func_00663133((S_00663133_8 *)(int)local_7Cg);
-    func_006631C7((S_00660E0B_8 *)(int)local_7Cg);
-    local_14->f00 = func_00688905(0, D_00BA3838);
-    D_00C10118 = func_005D1B14(local_14, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_C0c->f02 >= 41) {
-        local_C0c->f00 = 0xffff;
+    scaleZ = theClock->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)faceMatrix, (PsxMatrixNode *)viewMatrixNow);
+    PsxScaleMatrix((PsxMatrix *)viewMatrixNow, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrixNow);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(1, hasteSet);
+    request->flags = 128;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)handMatrixHere, (PsxMatrixNode *)viewMatrixNow);
+    *(int *)((char *)viewShiftZUsed + 2) -= theClock->frame * 2;
+    PsxScaleMatrix((PsxMatrix *)viewMatrixNow, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrixNow);
+    request->model = GetDrawingOfSet(0, hasteSet);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (theClock->frame >= 41) {
+        theClock->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_C0c->f0C -= 256;
-        local_C0c->f12 += 384;
-        if (local_C0c->f1C) {
-            local_C0c->f0C += 384;
-            local_C0c->f14 += 64;
+        theClock->stepX -= 256;
+        theClock->valueB += 384;
+        if (theClock->target) {
+            theClock->stepX += 384;
+            theClock->valueC += 64;
         }
-        if (!local_C0c->f1C) {
-            local_C0c->f0E -= 256;
+        if (!theClock->target) {
+            theClock->stepY -= 256;
         }
-        if (local_C0c->f02 < 20) {
-            local_C0c->f18 += local_C0c->f1A;
+        if (theClock->frame < 20) {
+            theClock->valueD += theClock->stepD;
         }
-        if (local_C0c->f02 < 20 || local_C0c->f1C) {
-            local_C0c->f02++;
+        if (theClock->frame < 20 || theClock->target) {
+            theClock->frame++;
         }
     }
 }
 
-/* @draft 0x005889C4 ff7 func_005889C4 */
-void func_005889C4(void)
+/* WHAT IT DOES: Changes the shape of the clocks of Haste and shows the hits.
+ * HOW: All four clocks use one model. On frame 1 the steps from the first to the second shape
+ *      are worked out, on frame 7 those from the second to the third. The share of the step is
+ *      cut to a whole number, so the clock does not bend slowly: it jumps to the second shape
+ *      on frame 7 and to the third when the share is full. On frame 20 the hit shows on every
+ *      target and the task ends. It halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005889C4 ff7 RunHasteShapes */
+void RunHasteShapes(void)
 {
-    P_00824EA0 *local_10i;
-    P_00824EA0 *local_Cd;
-    S_005889C4_m8 *local_8e;
-    int local_4i;
+    DrawingList *lateClock;
+    DrawingList *clockUsed;
+    ShownEffectTask *task;
+    int i;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_8e = (S_005889C4_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_8e->f02 < 7) {
-            if (local_8e->f02 == 1) {
-                local_8e->f18 = 0;
-                local_8e->f1A = 682;
-                func_00588BF2((S_00588BF2_8 *)D_008A92D8, (S_00588BF2_C *)D_008A96E8, (S_00588BF2_10 *)D_00BA3420);
+        task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        if (task->frame < 7) {
+            if (task->frame == 1) {
+                task->valueD = 0;
+                task->stepD = 682;
+                MakeHasteShapeSteps((HasteShapePoint *)hasteFirstShape, (HasteShapePoint *)hasteSecondShape, (HasteShapePoint *)hasteShapeSteps);
             }
-            local_Cd = func_00688905(1, D_00BA3838);
-            if (local_Cd) {
-                D_00BA3834 = 1.0f;
-                D_00BA3830 = (float)(local_8e->f18 / 0x1000);
-                D_00BA3418 = (int)D_00BA3420;
-                func_006735AA((int)func_00587D12, local_Cd->f04);
+            clockUsed = GetDrawingOfSet(1, hasteSet);
+            if (clockUsed) {
+                hasteKeepWeight = 1.0f;
+                hasteSourceWeight = (float)(task->valueD / 0x1000);
+                hastePointSource = (int)hasteShapeSteps;
+                ForEachVertexWithNormal((int)BlendHasteClockPoint, (DrawnPolygonSet *)clockUsed->contents);
             }
         } else {
-            if (local_8e->f02 == 7) {
-                local_8e->f18 = 0;
-                local_8e->f1A = 819;
-                func_00588BF2((S_00588BF2_8 *)D_008A96E8, (S_00588BF2_C *)D_008A9AF8, (S_00588BF2_10 *)D_00BA3420);
+            if (task->frame == 7) {
+                task->valueD = 0;
+                task->stepD = 819;
+                MakeHasteShapeSteps((HasteShapePoint *)hasteSecondShape, (HasteShapePoint *)hasteThirdShape, (HasteShapePoint *)hasteShapeSteps);
             }
-            local_10i = func_00688905(1, D_00BA3838);
-            if (local_10i) {
-                D_00BA3834 = 0.0f;
-                D_00BA3830 = 1.0f;
-                D_00BA3418 = (int)D_008A96E8;
-                func_006735AA((int)func_00587D12, local_10i->f04);
-                D_00BA3834 = 1.0f;
-                D_00BA3830 = (float)(local_8e->f18 / 0x1000);
-                D_00BA3418 = (int)D_00BA3420;
-                func_006735AA((int)func_00587D12, local_10i->f04);
+            lateClock = GetDrawingOfSet(1, hasteSet);
+            if (lateClock) {
+                hasteKeepWeight = 0.0f;
+                hasteSourceWeight = 1.0f;
+                hastePointSource = (int)hasteSecondShape;
+                ForEachVertexWithNormal((int)BlendHasteClockPoint, (DrawnPolygonSet *)lateClock->contents);
+                hasteKeepWeight = 1.0f;
+                hasteSourceWeight = (float)(task->valueD / 0x1000);
+                hastePointSource = (int)hasteShapeSteps;
+                ForEachVertexWithNormal((int)BlendHasteClockPoint, (DrawnPolygonSet *)lateClock->contents);
             }
         }
-        if (local_8e->f02 == 20) {
-            for (local_4i = 0; local_4i < 10; local_4i++) {
-                if (D_00BA341C & 1 << local_4i) {
-                    func_005C00C8(local_4i);
+        if (task->frame == 20) {
+            for (i = 0; i < 10; i++) {
+                if (hasteTargets & 1 << i) {
+                    ShowTargetHit(i);
                 }
             }
-            local_8e->f00 = 0xffff;
+            task->state = 0xffff;
         }
-        local_8e->f18 += local_8e->f1A;
-        if (local_8e->f18 > 0x1000) {
-            local_8e->f18 = 0x1000;
+        task->valueD += task->stepD;
+        if (task->valueD > 0x1000) {
+            task->valueD = 0x1000;
         }
-        local_8e->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00588BF2 ff7 func_00588BF2 */
-void func_00588BF2(S_00588BF2_8 *arg0, S_00588BF2_C *arg1, S_00588BF2_10 *arg2)
+/* WHAT IT DOES: Works out the way of every point from one shape of the clock of Haste to
+ *      another.
+ * HOW: Takes the difference of the 130 points.
+ * Entry: the first shape, the second shape and the room for the differences.
+ * Exit: the differences are filled in. */
+/* @implements 0x00588BF2 ff7 MakeHasteShapeSteps */
+void MakeHasteShapeSteps(HasteShapePoint *fromShape, HasteShapePoint *toShape, HasteShapePoint *steps)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 130; local_4i++) {
-        arg2[local_4i].f00 = arg1[local_4i].f00 - arg0[local_4i].f00;
-        arg2[local_4i].f02 = arg1[local_4i].f02 - arg0[local_4i].f02;
-        arg2[local_4i].f04 = arg1[local_4i].f04 - arg0[local_4i].f04;
+    for (i = 0; i < 130; i++) {
+        steps[i].x = toShape[i].x - fromShape[i].x;
+        steps[i].y = toShape[i].y - fromShape[i].y;
+        steps[i].z = toShape[i].z - fromShape[i].z;
     }
 }

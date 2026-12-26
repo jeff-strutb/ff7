@@ -1,196 +1,215 @@
 #include "game.h"
 
-/* @draft 0x0064D140 ff7 func_0064D140 */
-void func_0064D140(void)
+/* WHAT IT DOES: Prepares the marks that show the exits of a field.
+ * HOW: Only calls the routine that fills their rectangles.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0064D140 ff7 InitExitMarkers */
+void InitExitMarkers(void)
 {
-    func_0064D14A();
+    SetExitMarkerQuads();
 }
 
-/* @draft 0x0064D14A ff7 func_0064D14A */
-void func_0064D14A(void)
+/* WHAT IT DOES: Fills the five rectangles that the marks over exits and ladders are drawn with.
+ * HOW: All take the picture of the pointing hand's drawing list and palette 9. Each uses a
+ *      strip of that picture an eighth of its width further on, from one eighth to five; the
+ *      places on the screen are left 0 until a mark is drawn. The depth of the first is twice
+ *      that of the others.
+ * Entry: nothing.
+ * Exit: nothing; the rectangles are set. */
+/* @implements 0x0064D14A ff7 SetExitMarkerQuads */
+void SetExitMarkerQuads(void)
 {
-    D_00D76620[0].f00 = (int)D_00CF0B40;
-    D_00D76620[0].f04 = 0.0f;
-    D_00D76620[0].f08 = 0.0f;
-    D_00D76620[0].f0C = 0;
-    D_00D76620[0].f10 = 0.0f;
-    D_00D76620[0].f14 = 0.0f;
-    D_00D76620[0].f18 = 0;
-    D_00D76620[0].f1C = 0;
-    D_00D76620[0].f20 = 0;
-    D_00D76620[0].f24 = 0x3e000000;
-    D_00D76620[0].f28 = 0;
-    D_00D76620[0].f2C = 0x3e000000;
-    D_00D76620[0].f30 = 0x3f781062;
-    D_00D76620[0].f34 = 0x3e7be76d;
-    D_00D76620[0].f38 = 0;
-    D_00D76620[0].f3C = 0x3e7be76d;
-    D_00D76620[0].f40 = 0x3f781062;
-    D_00D76620[0].f44 = 0x37a7c5ac;
-    D_00D76620[0].f48 = 9;
-    D_00D7666C = D_00CF0B40;
-    D_00D76670 = 0;
-    D_00D76674 = 0;
-    D_00D76678 = 0;
-    D_00D7667C = 0;
-    D_00D76680 = 0;
-    D_00D76684 = 0;
-    D_00D76688 = 0;
-    D_00D7668C = 0;
-    D_00D76690 = 0x3e800000;
-    D_00D76694 = 0;
-    D_00D76698 = 0x3e800000;
-    D_00D7669C = 0x3f781062;
-    D_00D766A0 = 0x3ebdf3b6;
-    D_00D766A4 = 0;
-    D_00D766A8 = 0x3ebdf3b6;
-    D_00D766AC = 0x3f781062;
-    D_00D766B0 = 0x3727c5ac;
-    D_00D766B4 = 9;
-    D_00D766B8 = D_00CF0B40;
-    D_00D766BC = 0;
-    D_00D766C0 = 0;
-    D_00D766C4 = 0;
-    D_00D766C8 = 0;
-    D_00D766CC = 0;
-    D_00D766D0 = 0;
-    D_00D766D4 = 0;
-    D_00D766D8 = 0;
-    D_00D766DC = 0x3ec00000;
-    D_00D766E0 = 0;
-    D_00D766E4 = 0x3ec00000;
-    D_00D766E8 = 0x3f781062;
-    D_00D766EC = 0x3efdf3b6;
-    D_00D766F0 = 0;
-    D_00D766F4 = 0x3efdf3b6;
-    D_00D766F8 = 0x3f781062;
-    D_00D766FC = 0x3727c5ac;
-    D_00D76700 = 9;
-    D_00D76704 = D_00CF0B40;
-    D_00D76708 = 0;
-    D_00D7670C = 0;
-    D_00D76710 = 0;
-    D_00D76714 = 0;
-    D_00D76718 = 0;
-    D_00D7671C = 0;
-    D_00D76720 = 0;
-    D_00D76724 = 0;
-    D_00D76728 = 0x3f000000;
-    D_00D7672C = 0;
-    D_00D76730 = 0x3f000000;
-    D_00D76734 = 0x3f781062;
-    D_00D76738 = 0x3f1ef9db;
-    D_00D7673C = 0;
-    D_00D76740 = 0x3f1ef9db;
-    D_00D76744 = 0x3f781062;
-    D_00D76748 = 0x3727c5ac;
-    D_00D7674C = 9;
-    D_00D76750 = D_00CF0B40;
-    D_00D76754 = 0;
-    D_00D76758 = 0;
-    D_00D7675C = 0;
-    D_00D76760 = 0;
-    D_00D76764 = 0;
-    D_00D76768 = 0;
-    D_00D7676C = 0;
-    D_00D76770 = 0;
-    D_00D76774 = 0x3f200000;
-    D_00D76778 = 0;
-    D_00D7677C = 0x3f200000;
-    D_00D76780 = 0x3f781062;
-    D_00D76784 = 0x3f3ef9db;
-    D_00D76788 = 0;
-    D_00D7678C = 0x3f3ef9db;
-    D_00D76790 = 0x3f781062;
-    D_00D76794 = 0x3727c5ac;
-    D_00D76798 = 9;
+    exitMarkerQuads[0].drawingList = (DrawingList *)pointerQuad;
+    exitMarkerQuads[0].upperLeftX = 0.0f;
+    exitMarkerQuads[0].upperLeftY = 0.0f;
+    exitMarkerQuads[0].lowerLeftX = 0;
+    exitMarkerQuads[0].lowerLeftY = 0.0f;
+    exitMarkerQuads[0].upperRightX = 0.0f;
+    exitMarkerQuads[0].upperRightY = 0;
+    exitMarkerQuads[0].lowerRightX = 0;
+    exitMarkerQuads[0].lowerRightY = 0;
+    exitMarkerQuads[0].upperLeftU = 0x3e000000;
+    exitMarkerQuads[0].upperLeftV = 0;
+    exitMarkerQuads[0].lowerLeftU = 0x3e000000;
+    exitMarkerQuads[0].lowerLeftV = 0x3f781062;
+    exitMarkerQuads[0].upperRightU = 0x3e7be76d;
+    exitMarkerQuads[0].upperRightV = 0;
+    exitMarkerQuads[0].lowerRightU = 0x3e7be76d;
+    exitMarkerQuads[0].lowerRightV = 0x3f781062;
+    exitMarkerQuads[0].depth = 0x37a7c5ac;
+    exitMarkerQuads[0].palette = 9;
+    exitMarkerSecondList = pointerQuad;
+    exitMarkerSecondUpperLeftX = 0;
+    exitMarkerSecondUpperLeftY = 0;
+    exitMarkerSecondLowerLeftX = 0;
+    exitMarkerSecondLowerLeftY = 0;
+    exitMarkerSecondUpperRightX = 0;
+    exitMarkerSecondUpperRightY = 0;
+    exitMarkerSecondLowerRightX = 0;
+    exitMarkerSecondLowerRightY = 0;
+    exitMarkerSecondUpperLeftU = 0x3e800000;
+    exitMarkerSecondUpperLeftV = 0;
+    exitMarkerSecondLowerLeftU = 0x3e800000;
+    exitMarkerSecondLowerLeftV = 0x3f781062;
+    exitMarkerSecondUpperRightU = 0x3ebdf3b6;
+    exitMarkerSecondUpperRightV = 0;
+    exitMarkerSecondLowerRightU = 0x3ebdf3b6;
+    exitMarkerSecondLowerRightV = 0x3f781062;
+    exitMarkerSecondDepth = 0x3727c5ac;
+    exitMarkerSecondPalette = 9;
+    exitMarkerThirdList = pointerQuad;
+    exitMarkerThirdUpperLeftX = 0;
+    exitMarkerThirdUpperLeftY = 0;
+    exitMarkerThirdLowerLeftX = 0;
+    exitMarkerThirdLowerLeftY = 0;
+    exitMarkerThirdUpperRightX = 0;
+    exitMarkerThirdUpperRightY = 0;
+    exitMarkerThirdLowerRightX = 0;
+    exitMarkerThirdLowerRightY = 0;
+    exitMarkerThirdUpperLeftU = 0x3ec00000;
+    exitMarkerThirdUpperLeftV = 0;
+    exitMarkerThirdLowerLeftU = 0x3ec00000;
+    exitMarkerThirdLowerLeftV = 0x3f781062;
+    exitMarkerThirdUpperRightU = 0x3efdf3b6;
+    exitMarkerThirdUpperRightV = 0;
+    exitMarkerThirdLowerRightU = 0x3efdf3b6;
+    exitMarkerThirdLowerRightV = 0x3f781062;
+    exitMarkerThirdDepth = 0x3727c5ac;
+    exitMarkerThirdPalette = 9;
+    exitMarkerFourthList = pointerQuad;
+    exitMarkerFourthUpperLeftX = 0;
+    exitMarkerFourthUpperLeftY = 0;
+    exitMarkerFourthLowerLeftX = 0;
+    exitMarkerFourthLowerLeftY = 0;
+    exitMarkerFourthUpperRightX = 0;
+    exitMarkerFourthUpperRightY = 0;
+    exitMarkerFourthLowerRightX = 0;
+    exitMarkerFourthLowerRightY = 0;
+    exitMarkerFourthUpperLeftU = 0x3f000000;
+    exitMarkerFourthUpperLeftV = 0;
+    exitMarkerFourthLowerLeftU = 0x3f000000;
+    exitMarkerFourthLowerLeftV = 0x3f781062;
+    exitMarkerFourthUpperRightU = 0x3f1ef9db;
+    exitMarkerFourthUpperRightV = 0;
+    exitMarkerFourthLowerRightU = 0x3f1ef9db;
+    exitMarkerFourthLowerRightV = 0x3f781062;
+    exitMarkerFourthDepth = 0x3727c5ac;
+    exitMarkerFourthPalette = 9;
+    exitMarkerFifthList = pointerQuad;
+    exitMarkerFifthUpperLeftX = 0;
+    exitMarkerFifthUpperLeftY = 0;
+    exitMarkerFifthLowerLeftX = 0;
+    exitMarkerFifthLowerLeftY = 0;
+    exitMarkerFifthUpperRightX = 0;
+    exitMarkerFifthUpperRightY = 0;
+    exitMarkerFifthLowerRightX = 0;
+    exitMarkerFifthLowerRightY = 0;
+    exitMarkerFifthUpperLeftU = 0x3f200000;
+    exitMarkerFifthUpperLeftV = 0;
+    exitMarkerFifthLowerLeftU = 0x3f200000;
+    exitMarkerFifthLowerLeftV = 0x3f781062;
+    exitMarkerFifthUpperRightU = 0x3f3ef9db;
+    exitMarkerFifthUpperRightV = 0;
+    exitMarkerFifthLowerRightU = 0x3f3ef9db;
+    exitMarkerFifthLowerRightV = 0x3f781062;
+    exitMarkerFifthDepth = 0x3727c5ac;
+    exitMarkerFifthPalette = 9;
 }
 
-/* @draft 0x0064D50B ff7 func_0064D50B */
-void func_0064D50B(S_00663133_8 *arg0, S_0064D50B_C *arg1)
+/* WHAT IT DOES: Makes the small arrows over the exits and other places of the field while the
+ *      pointing hand is shown.
+ * HOW: Goes through the twelve exits, whose mark stands over the middle of their line, and
+ *      through twelve more marks with a place of their own. Each place is brought to the screen
+ *      and one of four pictures is chosen by a count of frames, so that the arrow moves; the
+ *      first rectangle gets the same corners. Marks of kind 2 take palette 4 in place of 9.
+ * Entry: matrix of the field's camera, first exit of the field.
+ * Exit: nothing; the rectangles are added to the drawing list of the pointing hand. */
+/* @implements 0x0064D50B ff7 BuildExitMarkers */
+void BuildExitMarkers(PsxTurnMatrix *camera, FieldExitLine *exits)
 {
-    int local_18;
-    int local_14g;
-    s16 local_10e;
-    s16 local_Cg[2];
-    s16 local_8g;
-    int local_4i;
+    int theDepthCue;
+    int step;
+    s16 index;
+    s16 place[2];
+    s16 placeZ;
+    int screenDepth;
 
-    local_14g = 0;
-    if ((D_00DB21E2 == 1 && !D_00CB246A) || D_00DB21E2 == 2) {
-        func_00661F59();
-        func_00663133(arg0);
-        func_006631C7((S_00660E0B_8 *)arg0);
-        func_00661436(D_00CF08B4, D_00CF08B8);
-        for (local_10e = 0; local_10e < 12; local_10e++) {
-            if (*(u8 *)((char *)D_00CF0B04 + local_10e + 536) == 1) {
-                local_Cg[0] = (arg1[local_10e].f00 + arg1[local_10e].f06) / 2;
-                local_Cg[1] = (arg1[local_10e].f02 + arg1[local_10e].f08) / 2;
-                local_8g = (arg1[local_10e].f04 + arg1[local_10e].f0A) / 2;
-                if (local_Cg[0] || local_Cg[1]) {
-                    func_00662B3D((P_009E5084 *)(int)local_Cg, (S_00662B3D_C *)(int)local_Cg, (int *)(int)&local_4i, (int *)(int)&local_18);
-                    local_14g = D_00D76618 >> 2 & 3;
-                    D_00D76620[local_14g].f00 = (int)D_00CF0B40;
-                    D_00D76620[0].f00 = (int)D_00CF0B40;
-                    D_00D76620[local_14g].f04 = (float)(local_Cg[0] * D_00CF08A0 - D_00CF08A0 * 7 + D_00CF0C18 * D_00CF08A0 + D_00CF08AC);
-                    D_00D76620[0].f04 = D_00D76620[local_14g].f04;
-                    D_00D76620[local_14g].f08 = (float)(local_Cg[1] * D_00CF08A0 - D_00CF08A0 * 8 + D_00CF0C1C * D_00CF08A0 + D_00CF08B0) - (float)(D_00CF08A0 * 4);
-                    D_00D76620[0].f08 = D_00D76620[local_14g].f08;
-                    D_00D76620[local_14g].f0C = *(int *)((char *)D_00D76620 + local_14g * 76 + 4);
-                    D_00D76620[0].f0C = D_00D76620[local_14g].f0C;
-                    D_00D76620[local_14g].f10 = D_00D76620[local_14g].f08 + D_00CF08C4;
-                    D_00D76620[0].f10 = D_00D76620[local_14g].f10;
-                    D_00D76620[local_14g].f14 = D_00D76620[local_14g].f04 + D_00CF08C4;
-                    D_00D76620[0].f14 = D_00D76620[local_14g].f14;
-                    D_00D76620[local_14g].f18 = *(int *)((char *)D_00D76620 + local_14g * 76 + 8);
-                    D_00D76620[0].f18 = D_00D76620[local_14g].f18;
-                    D_00D76620[local_14g].f1C = *(int *)((char *)D_00D76620 + local_14g * 76 + 20);
-                    D_00D76620[0].f1C = D_00D76620[local_14g].f1C;
-                    D_00D76620[local_14g].f20 = *(int *)((char *)D_00D76620 + local_14g * 76 + 16);
-                    D_00D76620[0].f20 = D_00D76620[local_14g].f20;
-                    D_00D76620[0].f48 = 9;
-                    D_00D76620[local_14g].f48 = 9;
-                    func_00639F5F((S_00639F5F_8 *)(local_14g * 76 + (int)&D_00D76620[0].f00));
-                    D_00CF0B44 = 1;
+    step = 0;
+    if ((pointerSetting == 1 && !playerLocked) || pointerSetting == 2) {
+        PsxPushMatrix();
+        PsxSetRotMatrix(camera);
+        PsxSetTransMatrix((PsxMatrixNode *)camera);
+        PsxSetGeomOffset(fieldOriginX, fieldOriginY);
+        for (index = 0; index < 12; index++) {
+            if (*(u8 *)((char *)fieldTriggers + index + 536) == 1) {
+                place[0] = (exits[index].firstX + exits[index].secondX) / 2;
+                place[1] = (exits[index].firstY + exits[index].secondY) / 2;
+                placeZ = (exits[index].firstZ + exits[index].secondZ) / 2;
+                if (place[0] || place[1]) {
+                    PsxRotTransPers((EffectScratchVector *)place, (EffectScratchVector *)place, &screenDepth, &theDepthCue);
+                    step = exitMarkerFrame >> 2 & 3;
+                    exitMarkerQuads[step].drawingList = (DrawingList *)pointerQuad;
+                    exitMarkerQuads[0].drawingList = (DrawingList *)pointerQuad;
+                    exitMarkerQuads[step].upperLeftX = (float)(place[0] * fieldPixelScale - fieldPixelScale * 7 + screenShiftX * fieldPixelScale + fieldHalfWidth);
+                    exitMarkerQuads[0].upperLeftX = exitMarkerQuads[step].upperLeftX;
+                    exitMarkerQuads[step].upperLeftY = (float)(place[1] * fieldPixelScale - fieldPixelScale * 8 + screenShiftY * fieldPixelScale + fieldHalfHeight) - (float)(fieldPixelScale * 4);
+                    exitMarkerQuads[0].upperLeftY = exitMarkerQuads[step].upperLeftY;
+                    exitMarkerQuads[step].lowerLeftX = *(int *)((char *)exitMarkerQuads + step * 76 + 4);
+                    exitMarkerQuads[0].lowerLeftX = exitMarkerQuads[step].lowerLeftX;
+                    exitMarkerQuads[step].lowerLeftY = exitMarkerQuads[step].upperLeftY + pointerSize;
+                    exitMarkerQuads[0].lowerLeftY = exitMarkerQuads[step].lowerLeftY;
+                    exitMarkerQuads[step].upperRightX = exitMarkerQuads[step].upperLeftX + pointerSize;
+                    exitMarkerQuads[0].upperRightX = exitMarkerQuads[step].upperRightX;
+                    exitMarkerQuads[step].upperRightY = *(int *)((char *)exitMarkerQuads + step * 76 + 8);
+                    exitMarkerQuads[0].upperRightY = exitMarkerQuads[step].upperRightY;
+                    exitMarkerQuads[step].lowerRightX = *(int *)((char *)exitMarkerQuads + step * 76 + 20);
+                    exitMarkerQuads[0].lowerRightX = exitMarkerQuads[step].lowerRightX;
+                    exitMarkerQuads[step].lowerRightY = *(int *)((char *)exitMarkerQuads + step * 76 + 16);
+                    exitMarkerQuads[0].lowerRightY = exitMarkerQuads[step].lowerRightY;
+                    exitMarkerQuads[0].palette = 9;
+                    exitMarkerQuads[step].palette = 9;
+                    AddFieldQuadFromRecord(&exitMarkerQuads[step]);
+                    pointerQuadUsed = 1;
                 }
             }
         }
-        for (local_10e = 0; local_10e < 12; local_10e++) {
-            if (*(int *)((char *)D_00CF0B04 + local_10e * 16 + 560)) {
-                local_Cg[0] = *(s16 *)((char *)D_00CF0B04 + local_10e * 16 + 548);
-                local_Cg[1] = *(s16 *)((char *)D_00CF0B04 + local_10e * 16 + 552);
-                local_8g = *(s16 *)((char *)D_00CF0B04 + local_10e * 16 + 556);
-                func_00662B3D((P_009E5084 *)(int)local_Cg, (S_00662B3D_C *)(int)local_Cg, (int *)(int)&local_4i, (int *)(int)&local_18);
-                local_14g = D_00D76618 >> 2 & 3;
-                D_00D76620[local_14g].f00 = (int)D_00CF0B40;
-                D_00D76620[0].f00 = (int)D_00CF0B40;
-                D_00D76620[local_14g].f04 = (float)(local_Cg[0] * D_00CF08A0 - D_00CF08A0 * 7 + D_00CF0C18 * D_00CF08A0 + D_00CF08AC);
-                D_00D76620[0].f04 = D_00D76620[local_14g].f04;
-                D_00D76620[local_14g].f08 = (float)(local_Cg[1] * D_00CF08A0 - D_00CF08A0 * 8 + D_00CF0C1C * D_00CF08A0 + D_00CF08B0 - D_00CF08A0 * 4);
-                D_00D76620[0].f08 = D_00D76620[local_14g].f08;
-                D_00D76620[local_14g].f0C = *(int *)((char *)D_00D76620 + local_14g * 76 + 4);
-                D_00D76620[0].f0C = D_00D76620[local_14g].f0C;
-                D_00D76620[local_14g].f10 = D_00D76620[local_14g].f08 + D_00CF08C4;
-                D_00D76620[0].f10 = D_00D76620[local_14g].f10;
-                D_00D76620[local_14g].f14 = D_00D76620[local_14g].f04 + D_00CF08C4;
-                D_00D76620[0].f14 = D_00D76620[local_14g].f14;
-                D_00D76620[local_14g].f18 = *(int *)((char *)D_00D76620 + local_14g * 76 + 8);
-                D_00D76620[0].f18 = D_00D76620[local_14g].f18;
-                D_00D76620[local_14g].f1C = *(int *)((char *)D_00D76620 + local_14g * 76 + 20);
-                D_00D76620[0].f1C = D_00D76620[local_14g].f1C;
-                D_00D76620[local_14g].f20 = *(int *)((char *)D_00D76620 + local_14g * 76 + 16);
-                D_00D76620[0].f20 = D_00D76620[local_14g].f20;
-                D_00D76620[local_14g].f48 = 9;
-                if (*(int *)((char *)D_00CF0B04 + local_10e * 16 + 560) == 2) {
-                    D_00D76620[0].f48 = 4;
-                    D_00D76620[local_14g].f48 = 4;
+        for (index = 0; index < 12; index++) {
+            if (*(int *)((char *)fieldTriggers + index * 16 + 560)) {
+                place[0] = *(s16 *)((char *)fieldTriggers + index * 16 + 548);
+                place[1] = *(s16 *)((char *)fieldTriggers + index * 16 + 552);
+                placeZ = *(s16 *)((char *)fieldTriggers + index * 16 + 556);
+                PsxRotTransPers((EffectScratchVector *)place, (EffectScratchVector *)place, &screenDepth, &theDepthCue);
+                step = exitMarkerFrame >> 2 & 3;
+                exitMarkerQuads[step].drawingList = (DrawingList *)pointerQuad;
+                exitMarkerQuads[0].drawingList = (DrawingList *)pointerQuad;
+                exitMarkerQuads[step].upperLeftX = (float)(place[0] * fieldPixelScale - fieldPixelScale * 7 + screenShiftX * fieldPixelScale + fieldHalfWidth);
+                exitMarkerQuads[0].upperLeftX = exitMarkerQuads[step].upperLeftX;
+                exitMarkerQuads[step].upperLeftY = (float)(place[1] * fieldPixelScale - fieldPixelScale * 8 + screenShiftY * fieldPixelScale + fieldHalfHeight - fieldPixelScale * 4);
+                exitMarkerQuads[0].upperLeftY = exitMarkerQuads[step].upperLeftY;
+                exitMarkerQuads[step].lowerLeftX = *(int *)((char *)exitMarkerQuads + step * 76 + 4);
+                exitMarkerQuads[0].lowerLeftX = exitMarkerQuads[step].lowerLeftX;
+                exitMarkerQuads[step].lowerLeftY = exitMarkerQuads[step].upperLeftY + pointerSize;
+                exitMarkerQuads[0].lowerLeftY = exitMarkerQuads[step].lowerLeftY;
+                exitMarkerQuads[step].upperRightX = exitMarkerQuads[step].upperLeftX + pointerSize;
+                exitMarkerQuads[0].upperRightX = exitMarkerQuads[step].upperRightX;
+                exitMarkerQuads[step].upperRightY = *(int *)((char *)exitMarkerQuads + step * 76 + 8);
+                exitMarkerQuads[0].upperRightY = exitMarkerQuads[step].upperRightY;
+                exitMarkerQuads[step].lowerRightX = *(int *)((char *)exitMarkerQuads + step * 76 + 20);
+                exitMarkerQuads[0].lowerRightX = exitMarkerQuads[step].lowerRightX;
+                exitMarkerQuads[step].lowerRightY = *(int *)((char *)exitMarkerQuads + step * 76 + 16);
+                exitMarkerQuads[0].lowerRightY = exitMarkerQuads[step].lowerRightY;
+                exitMarkerQuads[step].palette = 9;
+                if (*(int *)((char *)fieldTriggers + index * 16 + 560) == 2) {
+                    exitMarkerQuads[0].palette = 4;
+                    exitMarkerQuads[step].palette = 4;
                 }
-                func_00639F5F((S_00639F5F_8 *)(local_14g * 76 + (int)&D_00D76620[0].f00));
-                D_00CF0B44 = 1;
+                AddFieldQuadFromRecord(&exitMarkerQuads[step]);
+                pointerQuadUsed = 1;
             }
         }
-        func_00661F07();
-        func_00661436(D_00CF08A4, D_00CF08A8);
-        D_00D76618++;
+        PsxPopMatrix();
+        PsxSetGeomOffset(projectionCentreX, projectionCentreY);
+        exitMarkerFrame++;
     }
 }

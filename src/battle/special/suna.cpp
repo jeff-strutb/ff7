@@ -1,288 +1,339 @@
 #include "game.h"
 
-/* @draft 0x0055A680 ff7 func_0055A680 */
-void func_0055A680(void)
+/* WHAT IT DOES: Loads the model and pictures of the enemy attack that blows sand over the
+ *      targets.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the five files of the folder SPECIAL/SUNA with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the sand is loaded. */
+/* @implements 0x0055A680 ff7 LoadSandBlastEffect */
+void LoadSandBlastEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B64550) {
-        local_E4o = 5;
-        local_4i = (S_00428FFC_mC *)D_0089E1B0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/SUNA", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B64550, local_18e);
+    if (battleResources && !sandBlastSet) {
+        myDrawingCount = 5;
+        drawings = sandBlastFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/SUNA", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&sandBlastSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0055A710 ff7 func_0055A710 */
-void func_0055A710(void)
+/* WHAT IT DOES: Does nothing. Nothing calls it.
+ * HOW: Its body is empty.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x0055A710 ff7 DoNothingForSandBlast */
+void DoNothingForSandBlast(void)
 {
 }
 
-/* @draft 0x0055A715 ff7 func_0055A715 */
-void func_0055A715(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that blows sand over the targets, with its sound.
+ * HOW: Sets the packet pointer to the start of the packet buffer, the light of the cloud to 0
+ *      and its size to the start, and frees the 200 grains. One blast serves all targets: it
+ *      goes from a point on the attacker to the middle of the targets.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055A715 ff7 StartSandBlastEffect */
+void StartSandBlastEffect(int targets, int attacker)
 {
-    int local_8a;
-    s16 local_4i;
+    int newTask;
+    s16 grain;
 
-    func_0055A680();
-    D_00B63EF0 = (S_0044246C_m50 *)D_00D7FB00;
-    D_00B63F08 = 0;
-    D_00B63EF8 = 0x1a00;
-    D_00B63EFC = 0x1000;
-    D_00B63F00 = 0x1a00;
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        D_00B63F10[local_4i].f00 = 0;
+    LoadSandBlastEffect();
+    sandBlastPacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    sandCloudLight = 0;
+    sandCloudScaleX = 0x1a00;
+    sandCloudScaleY = 0x1000;
+    sandCloudScaleZ = 0x1a00;
+    for (grain = 0; grain < 200; grain++) {
+        sandGrains[grain].used = 0;
     }
-    D_00B63EF4 = arg0;
-    local_8a = func_005BEBC0((int)func_0055A7F3) * 32 + (int)&D_00BECDC8[0].f00;
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)(local_8a + 4));
-    func_005BFE39(arg0, (S_005BFE39_C *)(local_8a + 12));
-    func_00430CA2(105, arg1, 64);
+    sandBlastTargets = targets;
+    newTask = StartEffectTask((int)RunSandBlast) * 32 + (int)&effectTasks[0].state;
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)(newTask + 4));
+    GetTargetsCentre(targets, (PointWork *)(newTask + 12));
+    PlayBattleSoundAtActor(105, attacker, 64);
 }
 
-/* @draft 0x0055A7F3 ff7 func_0055A7F3 */
-void func_0055A7F3(void)
+/* WHAT IT DOES: Directs the sand, the sparks on the targets and the hits.
+ * HOW: Frame 0 starts the grains, which fly level and need 20 frames to the targets, and the
+ *      cloud, which is as long as the way measured against 2800. Frames 32 to 38 show two
+ *      sparks a frame on each target, frame 35 shows the hits. Ends on frame 50; halts while
+ *      the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055A7F3 ff7 RunSandBlast */
+void RunSandBlast(void)
 {
-    S_0055A7F3_m24 *local_24k;
-    s16 local_20i;
-    int unused_1C;
-    s16 local_18e;
-    s16 local_14b;
-    S_0055A7F3_m10 *local_10;
-    s16 local_Ci;
-    s16 local_8h;
-    s16 local_4i;
+    MovingEffectTask *newTask;
+    s16 i;
+    int notUsed;
+    s16 targetNow;
+    s16 oneDistance;
+    MovingEffectTask *self;
+    s16 oneWayX;
+    s16 wayZ;
+    s16 direction;
 
-    local_10 = (S_0055A7F3_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    self = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_10->f02) {
-            local_4i = func_00662033(local_10->f0C - local_10->f04, local_10->f10 - local_10->f08);
-            local_24k = (S_0055A7F3_m24 *)(func_005BEBC0((int)func_0055AC6F) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24k->f04 = local_10->f04;
-            local_24k->f06 = local_10->f06;
-            local_24k->f08 = local_10->f08;
-            local_24k->f0C = (local_10->f0C - local_10->f04) / 20;
-            local_24k->f0E = 0;
-            local_24k->f10 = (local_10->f10 - local_10->f08) / 20;
-            local_24k->f14 = local_4i;
-            local_24k->f1A = 0;
-            local_24k = (S_0055A7F3_m24 *)(func_005BEBC0((int)func_0055B113) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24k->f04 = local_10->f04;
-            local_24k->f06 = local_10->f06;
-            local_24k->f08 = local_10->f08;
-            local_24k->f10 = 0x400;
-            local_24k->f0E = local_4i - 0x400;
-            local_Ci = local_10->f0C - local_10->f04;
-            local_8h = local_10->f10 - local_10->f08;
-            local_14b = func_006631F6(local_Ci * local_Ci + local_8h * local_8h);
-            local_24k->f18 = local_14b * 0x1500 / 0xaf0;
-            local_24k->f1A = 0;
+        if (!self->frame) {
+            direction = PsxArcTan(self->stepX - self->x, self->stepZ - self->z);
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunSandGrains)];
+            newTask->x = self->x;
+            newTask->y = self->y;
+            newTask->z = self->z;
+            newTask->stepX = (self->stepX - self->x) / 20;
+            newTask->stepY = 0;
+            newTask->stepZ = (self->stepZ - self->z) / 20;
+            newTask->valueC = direction;
+            newTask->stepD = 0;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSandCloud)];
+            newTask->x = self->x;
+            newTask->y = self->y;
+            newTask->z = self->z;
+            newTask->stepZ = 0x400;
+            newTask->stepY = direction - 0x400;
+            oneWayX = self->stepX - self->x;
+            wayZ = self->stepZ - self->z;
+            oneDistance = PsxSquareRoot0(oneWayX * oneWayX + wayZ * wayZ);
+            newTask->valueD = oneDistance * 0x1500 / 0xaf0;
+            newTask->stepD = 0;
         }
-        if (local_10->f02 == 35) {
-            for (local_18e = 0; local_18e < 10; local_18e++) {
-                if (D_00B63EF4 & 1 << local_18e) {
-                    func_005C00C8(local_18e);
+        if (self->frame == 35) {
+            for (targetNow = 0; targetNow < 10; targetNow++) {
+                if (sandBlastTargets & 1 << targetNow) {
+                    ShowTargetHit(targetNow);
                 }
             }
         }
-        if (local_10->f02 > 31 && local_10->f02 < 39) {
-            for (local_18e = 0; local_18e < 10; local_18e++) {
-                if (D_00B63EF4 & 1 << local_18e) {
-                    for (local_20i = 0; local_20i < 2; local_20i++) {
-                        local_24k = (S_0055A7F3_m24 *)(func_005BEBC0((int)func_0055AB85) * 32 + (int)&D_00BECDC8[0].f00);
-                        func_005D2D70(local_18e, D_00BD2828[local_18e].f2B, (P_00BADF18 *)((int)local_24k + 4));
-                        local_24k->f04 += rand() % 1000 - 500;
-                        local_24k->f06 += rand() % 1000 - 500;
-                        local_24k->f08 += rand() % 1000 - 500;
-                        local_24k->f16 = rand() & 3;
+        if (self->frame > 31 && self->frame < 39) {
+            for (targetNow = 0; targetNow < 10; targetNow++) {
+                if (sandBlastTargets & 1 << targetNow) {
+                    for (i = 0; i < 2; i++) {
+                        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSandBlastSpark)];
+                        GetActorBonePosition(targetNow, battleActorStates[targetNow].centerPart, (PointWork *)((int)newTask + 4));
+                        newTask->x += rand() % 1000 - 500;
+                        newTask->y += rand() % 1000 - 500;
+                        newTask->z += rand() % 1000 - 500;
+                        newTask->stepC = rand() & 3;
                     }
                 }
             }
         }
-        local_10->f02++;
-        if (local_10->f02 == 50) {
-            local_10->f00 = 0xffff;
+        self->frame++;
+        if (self->frame == 50) {
+            self->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055AB85 ff7 func_0055AB85 */
-void func_0055AB85(void)
+/* WHAT IT DOES: Draws one spark on a target of the sand.
+ * HOW: The kind picks one of four sprites; the task ends after its last frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055AB85 ff7 DrawSandBlastSpark */
+void DrawSandBlastSpark(void)
 {
-    S_0055AB85_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_0055AB85_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1000, 0);
-    D_0089E224 = local_4i->f02;
-    D_0089E218 = func_00688985(D_0089E228[local_4i->f16], D_00B64550);
-    D_0089E21C = func_00688945(D_0089E228[local_4i->f16], D_00B64550);
-    D_00B63EF0 = func_005D1F6B((S_005D1F6B_8 *)&D_0089E218, D_00BD27D8 + 112, 12, D_00B63EF0);
-    if (!D_00DB2454 && D_0089E218) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089E218->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1000, 0);
+    sandBlastSparkFrame = task->frame;
+    sandBlastSparkAnimation = GetSecondOfSet(sandBlastSparkSprites[task->stepC], sandBlastSet);
+    sandBlastSparkTexture = GetSpriteOfSet(sandBlastSparkSprites[task->stepC], sandBlastSet);
+    sandBlastPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&sandBlastSparkAnimation, battleOrderingTable + 112, 12, sandBlastPacketPointer);
+    if (!battlePaused && sandBlastSparkAnimation) {
+        task->frame++;
+        if (task->frame >= sandBlastSparkAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055AC6F ff7 func_0055AC6F */
-void func_0055AC6F(void)
+/* WHAT IT DOES: Moves the grains of sand that fly from the attacker to the targets.
+ * HOW: Frames 1 to 39 add eight grains each, at a random angle and distance around the way.
+ *      Every grain turns by 128 a frame around the way and is freed after 25 frames. The cone
+ *      they fill gets wider with time. The task ends when no grain is left.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055AC6F ff7 RunSandGrains */
+void RunSandGrains(void)
 {
-    S_0055AC6F_m10 *local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    S_0055AE5A_8 *local_4i;
+    SandGrain *grain;
+    s16 thisLiveCount;
+    s16 i;
+    MovingEffectTask *ownTask;
 
-    local_4i = (S_0055AE5A_8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_0055AE5A(local_4i);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    DrawSandGrains(ownTask);
+    if (battlePaused) {
     } else {
-        local_4i->f1A += 8;
-        if (local_4i->f02 > 0 && local_4i->f02 < 40) {
-            for (local_8e = 0; local_8e < 8; local_8e++) {
-                local_10i = func_0055ADF5();
-                if (local_10i) {
-                    local_10i->f02 = rand() % 512;
-                    local_10i->f04 = rand() & 0xfff;
+        ownTask->stepD += 8;
+        if (ownTask->frame > 0 && ownTask->frame < 40) {
+            for (i = 0; i < 8; i++) {
+                grain = TakeSandGrain();
+                if (grain) {
+                    grain->distance = rand() % 512;
+                    grain->angle = rand() & 0xfff;
                 }
             }
         }
-        local_8e = 0;
-        for (local_Cd = 0; local_8e < 200; local_8e++) {
-            if (D_00B63F10[local_8e].f00) {
-                local_Cd++;
-                D_00B63F10[local_8e].f04 -= 128;
-                D_00B63F10[local_8e].f06++;
-                if (D_00B63F10[local_8e].f06 == 25) {
-                    D_00B63F10[local_8e].f00 = 0;
+        i = 0;
+        for (thisLiveCount = 0; i < 200; i++) {
+            if (sandGrains[i].used) {
+                thisLiveCount++;
+                sandGrains[i].angle -= 128;
+                sandGrains[i].age++;
+                if (sandGrains[i].age == 25) {
+                    sandGrains[i].used = 0;
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 > 40 && !local_Cd) {
-            local_4i->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame > 40 && !thisLiveCount) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055ADF5 ff7 func_0055ADF5 */
-S_0055AC6F_m10 *func_0055ADF5(void)
+/* WHAT IT DOES: Finds a free grain of sand and takes it.
+ * HOW: Looks through the 200 grains from the start, marks the first free one as used and clears
+ *      its age.
+ * Entry: none.
+ * Exit: the grain, or 0 when all are in use. */
+/* @implements 0x0055ADF5 ff7 TakeSandGrain */
+SandGrain *TakeSandGrain(void)
 {
-    s16 local_4i;
+    s16 grain;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (!D_00B63F10[local_4i].f00) {
-            D_00B63F10[local_4i].f00 = 1;
-            D_00B63F10[local_4i].f06 = 0;
-            return (S_0055AC6F_m10 *)((int)&D_00B63F10[0].f00 + local_4i * 8);
+    for (grain = 0; grain < 200; grain++) {
+        if (!sandGrains[grain].used) {
+            sandGrains[grain].used = 1;
+            sandGrains[grain].age = 0;
+            return &sandGrains[grain];
         }
     }
     return 0;
 }
 
-/* @draft 0x0055AE5A ff7 func_0055AE5A */
-void func_0055AE5A(S_0055AE5A_8 *arg0)
+/* WHAT IT DOES: Draws all grains of sand in flight as yellow dots.
+ * HOW: Works out the place of each grain from its angle, its distance and its age: it goes away
+ *      from the way as it gets older. Each grain is one blended dot that fades in the last
+ *      eight of its 25 frames. The count of the grains drawn is not used.
+ * Entry: the task of the grains, with the start, the movement, the direction and the width of
+ *        the cone.
+ * Exit: nothing. */
+/* @implements 0x0055AE5A ff7 DrawSandGrains */
+void DrawSandGrains(MovingEffectTask *grainTask)
 {
-    s16 local_4Cm[2];
-    s16 local_48g;
-    int local_44h;
-    s16 local_40f[2];
-    s16 local_3C;
-    s16 local_38c;
-    S_00669EEE_m64 *local_34e;
-    int local_30c;
-    s16 local_2Cc;
-    int local_28a[4];
-    int local_18n[2];
-    int local_10o[2];
-    s16 local_8h;
-    int local_4i;
+    s16 turnAngles[2];
+    s16 angleZ;
+    int curFlag;
+    s16 thisPlace[2];
+    s16 grainZ;
+    s16 myDrawnCount;
+    PsxPacket *dot;
+    int averageDepth;
+    s16 brightness;
+    int wayMatrix[4];
+    int shift[2];
+    int shiftZ[2];
+    s16 theI;
+    int interpolation;
 
-    local_48g = 0;
-    local_4Cm[0] = local_48g;
-    local_4Cm[1] = arg0->f14;
-    func_00662598((P_009E5084 *)(int)local_4Cm, (S_005D2B8F_C *)(int)local_28a);
-    *(int *)((char *)local_10o + 2) = 0;
-    *(int *)((char *)local_18n + 6) = *(int *)((char *)local_10o + 2);
-    *(int *)((char *)local_18n + 2) = *(int *)((char *)local_18n + 6);
-    local_8h = 0;
-    for (local_38c = 0; local_8h < 200; local_8h++) {
-        if (D_00B63F10[local_8h].f00) {
-            local_38c++;
-            local_40f[0] = func_00661FBD(D_00B63F10[local_8h].f04) * D_00B63F10[local_8h].f02 * D_00B63F10[local_8h].f06 / 20 * (arg0->f1A + 256) >> 20;
-            local_40f[1] = func_00661FF8(D_00B63F10[local_8h].f04) * D_00B63F10[local_8h].f02 * D_00B63F10[local_8h].f06 / 20 * (arg0->f1A + 256) >> 20;
-            local_3C = 0;
-            func_00663133((S_00663133_8 *)(int)local_28a);
-            func_006631C7((S_00660E0B_8 *)(int)local_28a);
-            func_00662A63((P_009E5084 *)(int)local_40f, (S_00662A63_C *)(int)local_40f, (int *)(int)&local_44h);
-            local_40f[0] += arg0->f04 + arg0->f0C * D_00B63F10[local_8h].f06;
-            local_40f[1] += arg0->f06 + arg0->f0E * D_00B63F10[local_8h].f06;
-            local_3C += arg0->f08 + arg0->f10 * D_00B63F10[local_8h].f06;
-            func_00663133((S_00663133_8 *)D_00BEE1E0);
-            func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-            func_00666D40();
-            local_34e = (S_00669EEE_m64 *)D_00B63EF0;
-            local_34e->f00 = local_34e->f00 & 0xffffff | 0x2000000;
-            local_34e->f07 = 104;
-            local_34e->f07 = 106;
-            local_30c = func_00667605((P_00A9D7E0 *)(int)local_40f, (int)&local_4i, (int *)(int)&local_44h);
-            local_2Cc = D_00B63F10[local_8h].f06 < 17 ? 8 : 25 - D_00B63F10[local_8h].f06;
-            local_34e->f04 = local_2Cc * 128 >> 3;
-            local_34e->f05 = local_2Cc * 128 >> 3;
-            local_34e->f06 = 0 * local_4i >> 3;
-            func_00669EEE(local_34e);
+    angleZ = 0;
+    turnAngles[0] = angleZ;
+    turnAngles[1] = grainTask->valueC;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)wayMatrix);
+    *(int *)((char *)shiftZ + 2) = 0;
+    *(int *)((char *)shift + 6) = *(int *)((char *)shiftZ + 2);
+    *(int *)((char *)shift + 2) = *(int *)((char *)shift + 6);
+    theI = 0;
+    for (myDrawnCount = 0; theI < 200; theI++) {
+        if (sandGrains[theI].used) {
+            myDrawnCount++;
+            thisPlace[0] = PsxCos(sandGrains[theI].angle) * sandGrains[theI].distance * sandGrains[theI].age / 20 * (grainTask->stepD + 256) >> 20;
+            thisPlace[1] = PsxSin(sandGrains[theI].angle) * sandGrains[theI].distance * sandGrains[theI].age / 20 * (grainTask->stepD + 256) >> 20;
+            grainZ = 0;
+            PsxSetRotMatrix((PsxTurnMatrix *)wayMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)wayMatrix);
+            PsxRotTransSV((EffectScratchVector *)thisPlace, (EffectScratchVector *)thisPlace, &curFlag);
+            thisPlace[0] += grainTask->x + grainTask->stepX * sandGrains[theI].age;
+            thisPlace[1] += grainTask->y + grainTask->stepY * sandGrains[theI].age;
+            grainZ += grainTask->z + grainTask->stepZ * sandGrains[theI].age;
+            PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+            UpdateGteMatrices();
+            dot = (PsxPacket *)sandBlastPacketPointer;
+            dot->tag = dot->tag & 0xffffff | 0x2000000;
+            dot->code = 104;
+            dot->code = 106;
+            averageDepth = PsxTransformCorner0((ScratchCorners *)thisPlace, (int)&interpolation, &curFlag);
+            brightness = sandGrains[theI].age < 17 ? 8 : 25 - sandGrains[theI].age;
+            dot->red = brightness * 128 >> 3;
+            dot->green = brightness * 128 >> 3;
+            dot->blue = 0 * interpolation >> 3;
+            DrawPsxPrimitive(dot);
         }
     }
 }
 
-/* @draft 0x0055B113 ff7 func_0055B113 */
-void func_0055B113(void)
+/* WHAT IT DOES: Draws the cloud of sand that reaches from the attacker to the targets.
+ * HOW: The model turns around the way by 128 a frame, is as long as the way and gets wider with
+ *      time. Its light goes up by eight steps and, after frame 45, down by seven. Ends on frame
+ *      53.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055B113 ff7 DrawSandCloud */
+void DrawSandCloud(void)
 {
-    int local_54g[4];
-    int local_44f[2];
-    int local_3Ch[2];
-    int unused_34k[4];
-    S_0055B113_m24 *local_24o;
-    int local_20m[8];
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    int notUsed[4];
+    MovingEffectTask *ownTask;
+    int screenMatrix[8];
 
-    local_24o = (S_0055B113_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E238 = func_00688905(0, D_00B64550);
-    local_24o->f0C = -local_24o->f02 * 128;
-    func_00662598((P_009E5084 *)((int)local_24o + 12), (S_005D2B8F_C *)(int)local_54g);
-    D_00B63EFC = local_24o->f18;
-    D_00B63F00 = (local_24o->f1A + 256) * 0x1a00 >> 8;
-    D_00B63EF8 = D_00B63F00;
-    func_00662E50((S_005D2B8F_C *)(int)local_54g, (P_00A97BB4 *)&D_00B63EF8);
-    *(int *)((char *)local_44f + 2) = local_24o->f04;
-    *(int *)((char *)local_44f + 6) = local_24o->f06;
-    *(int *)((char *)local_3Ch + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54g, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089E242 = D_00B63F08 * 16;
-    D_00B63EF0 = func_005D1B14((S_005D1B14_8 *)&D_0089E238, D_00BD27D8 + 112, 12, D_00B63EF0);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    sandCloudModel = GetDrawingOfSet(0, sandBlastSet);
+    ownTask->stepX = -ownTask->frame * 128;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)ownTask + 12), (PsxMatrix *)turnMatrix);
+    sandCloudScaleY = ownTask->valueD;
+    sandCloudScaleZ = (ownTask->stepD + 256) * 0x1a00 >> 8;
+    sandCloudScaleX = sandCloudScaleZ;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&sandCloudScaleX);
+    *(int *)((char *)myShift + 2) = ownTask->x;
+    *(int *)((char *)myShift + 6) = ownTask->y;
+    *(int *)((char *)matrixShiftZ + 2) = ownTask->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    sandCloudFade = sandCloudLight * 16;
+    sandBlastPacketPointer = DrawEffectModel((ModelDrawRequest *)&sandCloudModel, battleOrderingTable + 112, 12, sandBlastPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f1A += 8;
-        if (local_24o->f02 < 8) {
-            D_00B63F08++;
+        ownTask->stepD += 8;
+        if (ownTask->frame < 8) {
+            sandCloudLight++;
         }
-        if (local_24o->f02 > 45) {
-            D_00B63F08--;
+        if (ownTask->frame > 45) {
+            sandCloudLight--;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 53) {
-            local_24o->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 53) {
+            ownTask->state = 0xffff;
         }
     }
 }

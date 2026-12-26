@@ -1,516 +1,583 @@
 #include "game.h"
 
-/* @draft 0x00455920 ff7 func_00455920 */
-void func_00455920(void)
+/* WHAT IT DOES: Loads the textures of the attack Rock Toss.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for four textures and a sprite of the folder SPECIAL/TOSEKI with keep kind 0: the
+ *      texture of the rock in the four forms for its triangles and quads, solid and blended,
+ *      and the mark of a hit.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded. */
+/* @implements 0x00455920 ff7 LoadRockTossEffect */
+void LoadRockTossEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00A2A124) {
-        local_E4o = 5;
-        local_4i = (S_00428FFC_mC *)D_007D90C8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/TOSEKI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A2A124, local_18e);
+    if (battleResources && !rockTossSet) {
+        myDrawingCount = 5;
+        drawings = rockTossFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/TOSEKI", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&rockTossSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x004559B0 ff7 func_004559B0 */
-void func_004559B0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the attack Rock Toss.
+ * HOW: Loads the set if needed and starts it.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004559B0 ff7 StartRockTossEffect */
+void StartRockTossEffect(int targets, int user)
 {
-    func_00455920();
-    func_004559CA(arg0, arg1);
+    LoadRockTossEffect();
+    StartRockTossOnTargets(targets, user);
 }
 
-/* @draft 0x004559CA ff7 func_004559CA */
-void func_004559CA(int arg0, int arg1)
+/* WHAT IT DOES: Starts a rock for each target, with the sound, and prepares the pieces.
+ * HOW: The targets follow each other after four frames. The pieces of the broken rock are
+ *      prepared once for all rocks.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004559CA ff7 StartRockTossOnTargets */
+void StartRockTossOnTargets(int targets, int user)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_00455AAF);
-    func_00430CA2(355, arg1, 0);
-    func_004559FF();
+    ForEachTarget(targets, user, 4, (int)TossRockAtTarget);
+    PlayBattleSoundAtActor(355, user, 0);
+    PrepareRockTossPieces();
 }
 
-/* @draft 0x004559FF ff7 func_004559FF */
-void func_004559FF(void)
+/* WHAT IT DOES: Puts the twenty pieces of the rock together and gives each a random way to fly.
+ * HOW: Each piece starts without a shift and gets a speed of 600 units a frame in a random
+ *      direction.
+ * Entry: nothing.
+ * Exit: the shifts and speeds of the pieces are set. */
+/* @implements 0x004559FF ff7 PrepareRockTossPieces */
+void PrepareRockTossPieces(void)
 {
-    s16 local_34h[2];
-    s16 local_30g;
-    int local_2Ch[8];
-    s16 local_Cg;
-    s16 local_8g[2];
-    s16 local_4i;
+    s16 turns[2];
+    s16 angleZ;
+    int matrix[8];
+    s16 i;
+    s16 push[2];
+    s16 thePushZ;
 
-    for (local_Cg = 0; local_Cg < 20; local_Cg++) {
-        D_00A2A080[local_Cg].f04 = 0;
-        D_00A2A080[local_Cg].f02 = 0;
-        D_00A2A080[local_Cg].f00 = 0;
-        local_8g[0] = 0;
-        local_8g[1] = 0;
-        local_4i = 600;
-        local_34h[0] = rand();
-        local_34h[1] = rand();
-        local_30g = 0;
-        func_00662598((P_009E5084 *)(int)local_34h, (S_005D2B8F_C *)(int)local_2Ch);
-        func_006617FF((S_005D2B8F_C *)(int)local_2Ch, (P_009E5084 *)(int)local_8g, (P_00BADF18 *)((int)&D_00A29FE0[0].f00 + local_Cg * 8));
+    for (i = 0; i < 20; i++) {
+        rockTossPieceShifts[i].z = 0;
+        rockTossPieceShifts[i].y = 0;
+        rockTossPieceShifts[i].x = 0;
+        push[0] = 0;
+        push[1] = 0;
+        thePushZ = 600;
+        turns[0] = rand();
+        turns[1] = rand();
+        angleZ = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+        PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)push, (PointWork *)((int)&rockTossPieceSpeeds[0].x + i * 8));
     }
 }
 
-/* @draft 0x00455AAF ff7 func_00455AAF */
-void func_00455AAF(int arg0, int arg1)
+/* WHAT IT DOES: Starts the rock at one target.
+ * HOW: Notes the last attach part of the attacker and the eleventh of the target as the ends of
+ *      the way.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00455AAF ff7 TossRockAtTarget */
+void TossRockAtTarget(int targetArg, int user)
 {
-    S_00455AAF_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00455AAF_m4 *)(func_005BEBC0((int)func_00455B30) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f3A, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f35, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1E = arg1;
-    local_4i->f1C = arg0;
+    task = &effectTasks[StartEffectTask((int)RunRockToss)];
+    GetActorBonePosition(user, battleActorStates[user].attachPart15, (PointWork *)((int)task + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].attachPart10, (PointWork *)((int)task + 12));
+    task->otherActor = user;
+    task->target = targetArg;
 }
 
-/* @draft 0x00455B30 ff7 func_00455B30 */
-void func_00455B30(void)
+/* WHAT IT DOES: Runs the rock at one target.
+ * HOW: On the first frame the rock leaves and a puff rises from the hand. On frame 20 ten puffs
+ *      fly off the target in random directions, the target shows its hit and the sound of the
+ *      blow plays. Ends on frame 30. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00455B30 ff7 RunRockToss */
+void RunRockToss(void)
 {
-    s16 local_44j[2];
-    s16 local_40i;
-    int unused_3Ce;
-    s16 local_38c[2];
-    s16 local_34e;
-    int local_30c[8];
-    S_00455B30_m10 *local_10a;
-    int unused_Ca;
-    s16 local_8h;
-    S_00455B30_m4 *local_4i;
+    s16 turns[2];
+    s16 angleZ;
+    int curUnused;
+    s16 pushStore[2];
+    s16 pushZ;
+    int matrix[8];
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    MovingEffectTask *toss;
 
-    local_4i = (S_00455B30_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    toss = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_10a = (S_00455B30_m10 *)(func_005BEBC0((int)func_00455EFB) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10a->f04 = local_4i->f04;
-            local_10a->f06 = local_4i->f06;
-            local_10a->f08 = local_4i->f08;
-            local_10a->f0C = (local_4i->f0C - local_4i->f04) / 20;
-            local_10a->f0E = (local_4i->f0E - local_4i->f06) / 20;
-            local_10a->f10 = (local_4i->f10 - local_4i->f08) / 20;
-            local_10a = (S_00455B30_m10 *)(func_005BEBC0((int)func_00455D86) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10a->f04 = local_4i->f04;
-            local_10a->f06 = local_4i->f06;
-            local_10a->f08 = local_4i->f08;
-            local_10a->f0C = 0;
-            local_10a->f0E = 0xffb0;
-            local_10a->f10 = 0;
+        if (!toss->frame) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunTossedRock)];
+            child->x = toss->x;
+            child->y = toss->y;
+            child->z = toss->z;
+            child->stepX = (toss->stepX - toss->x) / 20;
+            child->stepY = (toss->stepY - toss->y) / 20;
+            child->stepZ = (toss->stepZ - toss->z) / 20;
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRockTossPuff)];
+            child->x = toss->x;
+            child->y = toss->y;
+            child->z = toss->z;
+            child->stepX = 0;
+            child->stepY = 0xffb0;
+            child->stepZ = 0;
         }
-        if (local_4i->f02 == 20) {
-            for (local_8h = 0; local_8h < 10; local_8h++) {
-                local_10a = (S_00455B30_m10 *)(func_005BEBC0((int)func_00455D86) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10a->f04 = local_4i->f0C;
-                local_10a->f06 = local_4i->f0E;
-                local_10a->f08 = local_4i->f10;
-                local_38c[0] = 0;
-                local_38c[1] = 0;
-                local_34e = 400;
-                local_44j[0] = rand();
-                local_44j[1] = rand();
-                local_40i = 0;
-                func_00662598((P_009E5084 *)(int)local_44j, (S_005D2B8F_C *)(int)local_30c);
-                func_006617FF((S_005D2B8F_C *)(int)local_30c, (P_009E5084 *)(int)local_38c, (P_00BADF18 *)((int)local_10a + 12));
+        if (toss->frame == 20) {
+            for (i = 0; i < 10; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRockTossPuff)];
+                child->x = toss->stepX;
+                child->y = toss->stepY;
+                child->z = toss->stepZ;
+                pushStore[0] = 0;
+                pushStore[1] = 0;
+                pushZ = 400;
+                turns[0] = rand();
+                turns[1] = rand();
+                angleZ = 0;
+                PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+                PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)pushStore, (PointWork *)((int)child + 12));
             }
-            func_005C00C8(local_4i->f1C);
-            func_00430CA2(20, local_4i->f1C, 0);
+            ShowTargetHit(toss->target);
+            PlayBattleSoundAtActor(20, toss->target, 0);
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        toss->frame++;
+        if (toss->frame == 30) {
+            toss->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00455D86 ff7 func_00455D86 */
-void func_00455D86(void)
+/* WHAT IT DOES: Draws one puff of the throw or of the blow.
+ * HOW: A sprite that faces the camera at twice its size. It keeps three quarters of its speed
+ *      each frame and ends after its last picture. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00455D86 ff7 DrawRockTossPuff */
+void DrawRockTossPuff(void)
 {
-    S_00455D86_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00455D86_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D9130 = func_00688985(4, D_00A2A124);
-    D_007D9134 = func_00688945(4, D_00A2A124);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_007D913C = local_4i->f02;
-    D_00A2A120 = func_005D1F6B((S_005D1F6B_8 *)&D_007D9130, D_00BD27D8 + 112, 12, D_00A2A120);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    rockTossPuffAnimation = GetSecondOfSet(4, rockTossSet);
+    rockTossPuffTexture = GetSpriteOfSet(4, rockTossSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    rockTossPuffFrame = task->frame;
+    rockTossPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&rockTossPuffAnimation, battleOrderingTable + 112, 12, rockTossPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f0C = local_4i->f0C * 192 / 256;
-        local_4i->f0E = local_4i->f0E * 192 / 256;
-        local_4i->f10 = local_4i->f10 * 192 / 256;
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (D_007D9130) {
-            local_4i->f02++;
-            if (local_4i->f02 == D_007D9130->f00->f04) {
-                local_4i->f00 = 0xffff;
+        task->stepX = task->stepX * 192 / 256;
+        task->stepY = task->stepY * 192 / 256;
+        task->stepZ = task->stepZ * 192 / 256;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        if (rockTossPuffAnimation) {
+            task->frame++;
+            if (task->frame == rockTossPuffAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x00455EFB ff7 func_00455EFB */
-void func_00455EFB(void)
+/* WHAT IT DOES: Moves and draws the rock: it flies in a bow, then bursts.
+ * HOW: For 20 frames it flies to the target, tumbling by 128 a frame, in a bow that is 2000
+ *      units high. Then, for 8 frames, its faces fly apart and spin while they get darker by 16
+ *      a frame. The bursting switches the rock to its blended form and nothing switches it
+ *      back. The spread of the pieces is one table for all rocks in the air. Nothing moves
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00455EFB ff7 RunTossedRock */
+void RunTossedRock(void)
 {
-    int local_6C[8];
-    int local_4Ck[4];
-    int local_3C[2];
-    int local_34e[2];
-    int unused_2C;
-    s16 local_28a;
-    S_00455EFB_m24 *local_24o;
-    int local_20m[8];
+    int spinMatrix[8];
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    int unused;
+    s16 time;
+    MovingEffectTask *taskNow;
+    int curViewMatrix[8];
 
-    local_24o = (S_00455EFB_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_24o->f02 < 20) {
-        D_00A2A128 = -local_24o->f02 * 128;
-        func_00662598((P_009E5084 *)&D_00A2A128, (S_005D2B8F_C *)(int)local_4Ck);
-        func_00662E50((S_005D2B8F_C *)(int)local_4Ck, (P_00A97BB4 *)D_007D9150);
-        *(int *)((char *)local_3C + 2) = local_24o->f04;
-        *(int *)((char *)local_3C + 6) = local_24o->f06 - (func_00661FF8(local_24o->f02 * 102) * 0x7d0 >> 12);
-        *(int *)((char *)local_34e + 2) = local_24o->f08;
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_4Ck, (S_00660E0B_8 *)(int)local_20m);
-        func_00663133((S_00663133_8 *)(int)local_20m);
-        func_006631C7((S_00660E0B_8 *)(int)local_20m);
-        func_00666D40();
-        func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(0, D_00A2A124));
-        func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(1, D_00A2A124));
-        func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(2, D_00A2A124));
-        func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(3, D_00A2A124));
-        D_00A2A120 = (S_0044246C_m50 *)func_00456920((S_00456920_8 *)D_007D9140, D_00BD27D8 + 112, 12, (int)D_00A2A120);
+    taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (taskNow->frame < 20) {
+        rockTossRockAngles = -taskNow->frame * 128;
+        PsxRotMatrixYXZ((EffectScratchVector *)&rockTossRockAngles, (PsxMatrix *)matrix);
+        PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)rockTossRockScale);
+        *(int *)((char *)placeXY + 2) = taskNow->x;
+        *(int *)((char *)placeXY + 6) = taskNow->y - (PsxSin(taskNow->frame * 102) * 0x7d0 >> 12);
+        *(int *)((char *)placeZ + 2) = taskNow->z;
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)curViewMatrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)curViewMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)curViewMatrix);
+        UpdateGteMatrices();
+        SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(0, rockTossSet));
+        SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(1, rockTossSet));
+        SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(2, rockTossSet));
+        SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(3, rockTossSet));
+        rockTossPacketPointer = (PsxTexturedPacket *)DrawWholeRockModel((RockDrawRequest *)rockTossRockRequest, battleOrderingTable + 112, 12, (int)rockTossPacketPointer);
     } else {
-        local_28a = local_24o->f02 - 20;
-        D_007D9144 = 8;
-        D_007D914A = 128 - local_28a * 16;
-        func_00662598((P_009E5084 *)&D_00A2A128, (S_005D2B8F_C *)(int)local_4Ck);
-        func_00662E50((S_005D2B8F_C *)(int)local_4Ck, (P_00A97BB4 *)D_007D9150);
-        *(int *)((char *)local_3C + 2) = local_24o->f04;
-        *(int *)((char *)local_3C + 6) = local_24o->f06;
-        *(int *)((char *)local_34e + 2) = local_24o->f08;
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_4Ck, (S_00660E0B_8 *)(int)local_20m);
-        D_00A2A130 = local_28a * 256;
-        func_00662598((P_009E5084 *)&D_00A2A130, (S_005D2B8F_C *)(int)local_6C);
-        func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(0, D_00A2A124));
-        func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(1, D_00A2A124));
-        func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(2, D_00A2A124));
-        func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(3, D_00A2A124));
-        D_00A2A120 = (S_0044246C_m50 *)func_0045623A((S_0045623A_8 *)D_007D9140, D_00BD27D8 + 112, 12, (int)D_00A2A120, (S_0045623A_18 *)&D_00A2A080[0].f00, (S_005D2B8F_C *)(int)local_20m, (S_005D2B8F_C *)(int)local_6C);
+        time = taskNow->frame - 20;
+        rockTossRockFlags = 8;
+        rockTossRockFade = 128 - time * 16;
+        PsxRotMatrixYXZ((EffectScratchVector *)&rockTossRockAngles, (PsxMatrix *)matrix);
+        PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)rockTossRockScale);
+        *(int *)((char *)placeXY + 2) = taskNow->x;
+        *(int *)((char *)placeXY + 6) = taskNow->y;
+        *(int *)((char *)placeZ + 2) = taskNow->z;
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)curViewMatrix);
+        rockTossPieceAngles = time * 256;
+        PsxRotMatrixYXZ((EffectScratchVector *)&rockTossPieceAngles, (PsxMatrix *)spinMatrix);
+        SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(0, rockTossSet));
+        SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(1, rockTossSet));
+        SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(2, rockTossSet));
+        SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(3, rockTossSet));
+        rockTossPacketPointer = DrawBrokenRockModel((RockDrawRequest *)rockTossRockRequest, battleOrderingTable + 112, 12, (int)rockTossPacketPointer, (RockPieceShift *)&rockTossPieceShifts[0].x, (PsxMatrix *)curViewMatrix, (PsxMatrix *)spinMatrix);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_24o->f02 < 20) {
-            local_24o->f04 += local_24o->f0C;
-            local_24o->f06 += local_24o->f0E;
-            local_24o->f08 += local_24o->f10;
+        if (taskNow->frame < 20) {
+            taskNow->x += taskNow->stepX;
+            taskNow->y += taskNow->stepY;
+            taskNow->z += taskNow->stepZ;
         } else {
-            func_00456F17();
+            MoveRockTossPieces();
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 28) {
-            local_24o->f00 = 0xffff;
+        taskNow->frame++;
+        if (taskNow->frame == 28) {
+            taskNow->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0045623A ff7 func_0045623A */
-S_0045623A_m40 *func_0045623A(S_0045623A_8 *arg0, int arg1, int arg2, int arg3, S_0045623A_18 *arg4, S_005D2B8F_C *arg5, S_005D2B8F_C *arg6)
+/* WHAT IT DOES: Draws a model whose faces fly apart, each one turning about its own middle.
+ * HOW: For every face it takes the middle of the three corners, makes the corners relative to
+ *      it, and adds the shift of the piece to the middle. The textured triangles are drawn
+ *      first, then the shaded triangles; the quads that may stand between them are not handled,
+ *      the reader only steps over their count. The brightness comes from the face or from the
+ *      request.
+ * Entry: the request that draws the model, the depth table, the shift of the depth and the
+ *        packet place, all three not used; the shifts of the pieces, the matrix of the model
+ *        and the matrix that turns the pieces.
+ * Exit: the packet after the last one; the shift in the matrix of the pieces is changed. */
+/* @implements 0x0045623A ff7 DrawBrokenRockModel */
+PsxTexturedPacket *DrawBrokenRockModel(RockDrawRequest *request, int depthTable, int depthShift, int packet, RockPieceShift *pieces, PsxMatrix *modelMatrix, PsxMatrix *pieceMatrix)
 {
-    int local_4Cl;
-    S_00663133_8 *local_48j;
-    int unused_44c;
-    S_0045623A_m40 *local_40i;
-    int local_3Ci;
-    P_00A9D7E0 *local_38f;
-    S_0045623A_m34 *local_34;
-    s16 local_30e;
-    int local_2Ch[2];
-    S_0045623A_m40 *local_24b;
-    int unused_20m;
-    int local_1Cc;
-    S_0045623A_m18 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    S_0045623A_mC *local_Ck;
-    int unused_8l;
-    S_0045623A_m4 *local_4i;
+    int theDepth;
+    PsxTurnMatrix *finalMatrix;
+    int curUnused;
+    PsxTexturedPacket *texturedPacket;
+    int i;
+    ScratchCorners *curCorners;
+    BrokenRockFace *record;
+    s16 theGrey;
+    int projectionFlags[2];
+    PsxTexturedPacket *shadedFace;
+    int spare;
+    int count;
+    PsxShortVector *thirdKept;
+    int vertices;
+    s16 myTexturePage;
+    PsxShortVector *vertexTwo;
+    int unused;
+    PsxShortVector *first;
 
-    local_38f = (P_00A9D7E0 *)func_00660AC0(192);
-    local_48j = (S_00663133_8 *)((int)local_38f + 40);
-    local_14n = (int)arg0->f00 + 4;
-    local_34 = (S_0045623A_m34 *)(local_14n + *arg0->f00);
-    local_40i = (S_0045623A_m40 *)func_00666D07();
-    local_1Cc = local_34->f00;
-    *(int *)&local_34 += 2;
-    local_10o = local_34->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_34 += 2;
-    local_4i = (S_0045623A_m4 *)(local_14n + local_34->f00);
-    local_Ck = (S_0045623A_mC *)(local_14n + local_34->f02);
-    local_18a = (S_0045623A_m18 *)(local_14n + local_34->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        local_38f->f20 = (local_4i->f00 + local_Ck->f00 + local_18a->f00) / 3;
-        local_38f->f22 = (local_4i->f02 + local_Ck->f02 + local_18a->f02) / 3;
-        local_38f->f24 = (local_4i->f04 + local_Ck->f04 + local_18a->f04) / 3;
-        local_38f->f00 = local_4i->f00 - local_38f->f20;
-        local_38f->f02 = local_4i->f02 - local_38f->f22;
-        local_38f->f04 = local_4i->f04 - local_38f->f24;
-        local_38f->f08 = local_Ck->f00 - local_38f->f20;
-        local_38f->f0A = local_Ck->f02 - local_38f->f22;
-        local_38f->f0C = local_Ck->f04 - local_38f->f24;
-        local_38f->f10 = local_18a->f00 - local_38f->f20;
-        local_38f->f12 = local_18a->f02 - local_38f->f22;
-        local_38f->f14 = local_18a->f04 - local_38f->f24;
-        arg6->f12 = local_38f->f20 + arg4->f00;
-        arg6->f16 = local_38f->f22 + arg4->f02;
-        arg6->f1A = local_38f->f24 + arg4->f04;
-        arg4++;
-        func_00661945(arg5, (char *)arg6, (S_00660E0B_8 *)local_48j);
-        func_00663133(local_48j);
-        func_006631C7((S_00660E0B_8 *)local_48j);
-        func_00666D40();
-        func_0066749B(local_38f, (P_00A488B4 *)((int)local_38f + 8), (P_00A488B4 *)((int)local_38f + 16));
-        func_006674CD();
-        local_4i = (S_0045623A_m4 *)(local_14n + local_34->f10);
-        local_Ck = (S_0045623A_mC *)(local_14n + local_34->f12);
-        local_18a = (S_0045623A_m18 *)(local_14n + local_34->f14);
-        func_0066750E((int *)(int)local_2Ch);
-        if (!(local_2Ch[0] & 0x60000)) {
-            local_40i->f00 = 0x7000000;
-            func_0066752E((int *)(int)&local_4Cl);
-            local_40i->f0C = local_34->f08;
-            local_40i->f14 = local_34->f0C;
-            local_40i->f1C = local_34->f0E;
-            local_40i->f16 = local_10o;
-            if (arg0->f04 & 0x80) {
-                local_30e = local_34->f06 & 0xff;
-                local_40i->f04 = local_30e << 16 | 0x24000000 | local_30e * 256 | local_30e;
+    curCorners = GetScratchpad(192);
+    finalMatrix = (PsxTurnMatrix *)((int)curCorners + 40);
+    vertices = (int)request->model + 4;
+    record = (BrokenRockFace *)(vertices + *request->model);
+    texturedPacket = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = record->firstCorner;
+    *(int *)&record += 2;
+    myTexturePage = record->firstCorner & 0x19f | request->texturePage;
+    *(int *)&record += 2;
+    first = (PsxShortVector *)(vertices + record->firstCorner);
+    vertexTwo = (PsxShortVector *)(vertices + record->secondCorner);
+    thirdKept = (PsxShortVector *)(vertices + record->thirdCorner);
+    for (i = 0; i < count; i++) {
+        curCorners->centerX = (first->x + vertexTwo->x + thirdKept->x) / 3;
+        curCorners->centerY = (first->y + vertexTwo->y + thirdKept->y) / 3;
+        curCorners->centerZ = (first->z + vertexTwo->z + thirdKept->z) / 3;
+        curCorners->corner0X = first->x - curCorners->centerX;
+        curCorners->corner0Y = first->y - curCorners->centerY;
+        curCorners->corner0Z = first->z - curCorners->centerZ;
+        curCorners->corner1X = vertexTwo->x - curCorners->centerX;
+        curCorners->corner1Y = vertexTwo->y - curCorners->centerY;
+        curCorners->corner1Z = vertexTwo->z - curCorners->centerZ;
+        curCorners->corner2X = thirdKept->x - curCorners->centerX;
+        curCorners->corner2Y = thirdKept->y - curCorners->centerY;
+        curCorners->corner2Z = thirdKept->z - curCorners->centerZ;
+        pieceMatrix->transX = curCorners->centerX + pieces->x;
+        pieceMatrix->transY = curCorners->centerY + pieces->y;
+        pieceMatrix->transZ = curCorners->centerZ + pieces->z;
+        pieces++;
+        PsxCompMatrix(modelMatrix, (char *)pieceMatrix, (PsxMatrixNode *)finalMatrix);
+        PsxSetRotMatrix(finalMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)finalMatrix);
+        UpdateGteMatrices();
+        GteLoadVertices(curCorners, (TracedPoint *)((int)curCorners + 8), (TracedPoint *)((int)curCorners + 16));
+        GteTransformTriangle();
+        first = (PsxShortVector *)(vertices + record->nextFirstCorner);
+        vertexTwo = (PsxShortVector *)(vertices + record->nextSecondCorner);
+        thirdKept = (PsxShortVector *)(vertices + record->nextCornerShared);
+        GteStoreFlag(projectionFlags);
+        if (!(projectionFlags[0] & 0x60000)) {
+            texturedPacket->tag = 0x7000000;
+            GteStoreAverageDepth(&theDepth);
+            texturedPacket->uv0 = record->textureA;
+            texturedPacket->uv1 = record->textureB;
+            texturedPacket->uv2 = record->textureC;
+            texturedPacket->texturePage = myTexturePage;
+            if (request->flags & 0x80) {
+                theGrey = record->shade & 0xff;
+                texturedPacket->colour = theGrey << 16 | 0x24000000 | theGrey * 256 | theGrey;
             } else {
-                local_30e = arg0->f0A;
-                local_40i->f04 = local_30e << 16 | 0x24000000 | local_30e * 256 | local_30e;
+                theGrey = request->fade;
+                texturedPacket->colour = theGrey << 16 | 0x24000000 | theGrey * 256 | theGrey;
             }
-            *(u8 *)((char *)local_40i + 7) |= arg0->f04 & 8 ? 2 : 0;
-            func_00669EEE((S_00669EEE_m64 *)local_40i);
+            *(u8 *)((char *)texturedPacket + 7) |= request->flags & 8 ? 2 : 0;
+            DrawPsxPrimitive((PsxPacket *)texturedPacket);
         }
-        *(int *)&local_34 += 16;
+        *(int *)&record += 16;
     }
-    *(int *)&local_34 += 4;
-    local_1Cc = local_34->f00;
-    *(int *)&local_34 += 4;
-    local_24b = local_40i;
-    local_4i = (S_0045623A_m4 *)(local_14n + local_34->f00);
-    local_Ck = (S_0045623A_mC *)(local_14n + local_34->f02);
-    local_18a = (S_0045623A_m18 *)(local_14n + local_34->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        local_38f->f20 = (local_4i->f00 + local_Ck->f00 + local_18a->f00) / 3;
-        local_38f->f22 = (local_4i->f02 + local_Ck->f02 + local_18a->f02) / 3;
-        local_38f->f24 = (local_4i->f04 + local_Ck->f04 + local_18a->f04) / 3;
-        local_38f->f00 = local_4i->f00 - local_38f->f20;
-        local_38f->f02 = local_4i->f02 - local_38f->f22;
-        local_38f->f04 = local_4i->f04 - local_38f->f24;
-        local_38f->f08 = local_Ck->f00 - local_38f->f20;
-        local_38f->f0A = local_Ck->f02 - local_38f->f22;
-        local_38f->f0C = local_Ck->f04 - local_38f->f24;
-        local_38f->f10 = local_18a->f00 - local_38f->f20;
-        local_38f->f12 = local_18a->f02 - local_38f->f22;
-        local_38f->f14 = local_18a->f04 - local_38f->f24;
-        arg6->f12 = local_38f->f20 + arg4->f00;
-        arg6->f16 = local_38f->f22 + arg4->f02;
-        arg6->f1A = local_38f->f24 + arg4->f04;
-        arg4++;
-        func_00661945(arg5, (char *)arg6, (S_00660E0B_8 *)local_48j);
-        func_00663133(local_48j);
-        func_006631C7((S_00660E0B_8 *)local_48j);
-        func_00666D40();
-        func_0066749B(local_38f, (P_00A488B4 *)((int)local_38f + 8), (P_00A488B4 *)((int)local_38f + 16));
-        func_006674CD();
-        local_4i = (S_0045623A_m4 *)(local_14n + local_34->f14);
-        local_Ck = (S_0045623A_mC *)(local_14n + local_34->f16);
-        local_18a = (S_0045623A_m18 *)(local_14n + local_34->f18);
-        func_0066750E((int *)(int)local_2Ch);
-        if (!(local_2Ch[0] & 0x60000)) {
-            local_24b->f00 = 0x6000000;
-            func_0066752E((int *)(int)&local_4Cl);
-            func_0066BDE1((S_0066BCF7_8 *)((int)local_34 + 8), (S_0066BCF7_8 *)((int)local_34 + 12), (S_0066BCF7_8 *)((int)local_34 + 16), arg0->f0A, (P_00A76A28 *)((int)local_24b + 4), (P_00A76A28 *)((int)local_24b + 12), (P_00A76A28 *)((int)local_24b + 20));
-            *(u8 *)((char *)local_24b + 7) = arg0->f04 & 8 ? 50 : 48;
-            func_00669EEE((S_00669EEE_m64 *)local_24b);
+    *(int *)&record += 4;
+    count = record->firstCorner;
+    *(int *)&record += 4;
+    shadedFace = texturedPacket;
+    first = (PsxShortVector *)(vertices + record->firstCorner);
+    vertexTwo = (PsxShortVector *)(vertices + record->secondCorner);
+    thirdKept = (PsxShortVector *)(vertices + record->thirdCorner);
+    for (i = 0; i < count; i++) {
+        curCorners->centerX = (first->x + vertexTwo->x + thirdKept->x) / 3;
+        curCorners->centerY = (first->y + vertexTwo->y + thirdKept->y) / 3;
+        curCorners->centerZ = (first->z + vertexTwo->z + thirdKept->z) / 3;
+        curCorners->corner0X = first->x - curCorners->centerX;
+        curCorners->corner0Y = first->y - curCorners->centerY;
+        curCorners->corner0Z = first->z - curCorners->centerZ;
+        curCorners->corner1X = vertexTwo->x - curCorners->centerX;
+        curCorners->corner1Y = vertexTwo->y - curCorners->centerY;
+        curCorners->corner1Z = vertexTwo->z - curCorners->centerZ;
+        curCorners->corner2X = thirdKept->x - curCorners->centerX;
+        curCorners->corner2Y = thirdKept->y - curCorners->centerY;
+        curCorners->corner2Z = thirdKept->z - curCorners->centerZ;
+        pieceMatrix->transX = curCorners->centerX + pieces->x;
+        pieceMatrix->transY = curCorners->centerY + pieces->y;
+        pieceMatrix->transZ = curCorners->centerZ + pieces->z;
+        pieces++;
+        PsxCompMatrix(modelMatrix, (char *)pieceMatrix, (PsxMatrixNode *)finalMatrix);
+        PsxSetRotMatrix(finalMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)finalMatrix);
+        UpdateGteMatrices();
+        GteLoadVertices(curCorners, (TracedPoint *)((int)curCorners + 8), (TracedPoint *)((int)curCorners + 16));
+        GteTransformTriangle();
+        first = (PsxShortVector *)(vertices + record->nextCornerShared);
+        vertexTwo = (PsxShortVector *)(vertices + record->nextShadedSecond);
+        thirdKept = (PsxShortVector *)(vertices + record->nextShadedThird);
+        GteStoreFlag(projectionFlags);
+        if (!(projectionFlags[0] & 0x60000)) {
+            shadedFace->tag = 0x6000000;
+            GteStoreAverageDepth(&theDepth);
+            PsxDpqColour3((ColourBytes *)((int)record + 8), (ColourBytes *)((int)record + 12), (ColourBytes *)((int)record + 16), request->fade, (ColourBytes *)((int)shadedFace + 4), (ColourBytes *)((int)shadedFace + 12), (ColourBytes *)((int)shadedFace + 20));
+            *(u8 *)((char *)shadedFace + 7) = request->flags & 8 ? 50 : 48;
+            DrawPsxPrimitive((PsxPacket *)shadedFace);
         }
-        *(int *)&local_34 += 20;
+        *(int *)&record += 20;
     }
-    return local_24b;
+    return shadedFace;
 }
 
-/* @draft 0x00456920 ff7 func_00456920 */
-S_00456920_m34 *func_00456920(S_00456920_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws the model of the rock while it is whole.
+ * HOW: Goes through the four lists of the model: textured triangles, textured quads, shaded
+ *      triangles and shaded quads. The corners of the next face are always read ahead. The
+ *      brightness of a textured face comes from the face when flag 0x80 is set, otherwise it is
+ *      full.
+ * Entry: the request that draws the model, then the depth table, the shift of the depth and the
+ *        packet place, which are not used.
+ * Exit: the packet after the last one. */
+/* @implements 0x00456920 ff7 DrawWholeRockModel */
+PsxShadedQuad *DrawWholeRockModel(RockDrawRequest *request, int depthTable, int depthShift, int packet)
 {
-    int local_4Cl;
-    S_00456920_m48 *local_48j;
-    int unused_44c;
-    S_00456920_m48 *local_40i;
-    int local_3Ci;
-    S_00456920_m38 *local_38f;
-    S_00456920_m34 *local_34g;
-    int local_30d;
-    int local_2Ch;
-    S_00456920_m34 *local_28b;
-    s16 local_24c;
-    int unused_20;
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth;
+    PsxTexturedPacket *quadPacket;
+    int notUsed;
+    PsxTexturedPacket *texturedTriangle;
+    int i;
+    WholeRockFace *thisFace;
+    PsxShadedQuad *shadedQuadPacket;
+    int myProjectionFlags;
+    int oneFacing;
+    PsxShadedQuad *shadedTriangle;
+    s16 theGrey;
+    int spare;
+    int count;
+    TracedPoint *thirdKept;
+    int vertices;
+    s16 myTexturePage;
+    TracedPoint *vertexTwo;
+    int unused;
+    ScratchCorners *first;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_00456920_m38 *)(local_14n + *arg0->f00);
-    local_40i = (S_00456920_m48 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30d);
-        if (!(local_30d & 0x60000)) {
-            func_00667540((int *)(int)&local_2Ch);
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                local_40i->f0C = local_38f->f08;
-                local_40i->f14 = local_38f->f0C;
-                local_40i->f1C = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c = local_38f->f06 & 0xff;
-                    local_40i->f04 = local_24c << 16 | 0x24000000 | local_24c * 256 | local_24c;
+    vertices = (int)request->model + 4;
+    thisFace = (WholeRockFace *)(vertices + *request->model);
+    texturedTriangle = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = thisFace->firstCorner;
+    *(int *)&thisFace += 2;
+    myTexturePage = thisFace->firstCorner & 0x19f | request->texturePage;
+    *(int *)&thisFace += 2;
+    first = (ScratchCorners *)(vertices + thisFace->firstCorner);
+    vertexTwo = (TracedPoint *)(vertices + thisFace->secondCorner);
+    thirdKept = (TracedPoint *)(vertices + thisFace->thirdCorner);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(first, vertexTwo, thirdKept);
+        GteTransformTriangle();
+        first = (ScratchCorners *)(vertices + *(s16 *)((char *)thisFace + 16));
+        vertexTwo = (TracedPoint *)(vertices + *(s16 *)((char *)thisFace + 18));
+        thirdKept = (TracedPoint *)(vertices + thisFace->nextCornerA);
+        GteStoreFlag(&myProjectionFlags);
+        if (!(myProjectionFlags & 0x60000)) {
+            GteStoreFacing(&oneFacing);
+            if (oneFacing > 0) {
+                texturedTriangle->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                texturedTriangle->uv0 = thisFace->textureOrColourA;
+                texturedTriangle->uv1 = thisFace->textureOrColourB;
+                texturedTriangle->uv2 = *(s16 *)((char *)thisFace + 14);
+                texturedTriangle->texturePage = myTexturePage;
+                if (request->flags & 0x80) {
+                    theGrey = thisFace->shadeOrCorner & 0xff;
+                    texturedTriangle->colour = theGrey << 16 | 0x24000000 | theGrey * 256 | theGrey;
                 } else {
-                    local_40i->f04 = 0x24808080;
+                    texturedTriangle->colour = 0x24808080;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)texturedTriangle);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&thisFace += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30d);
-        if (!(local_30d & 0x60000)) {
-            func_00667540((int *)(int)&local_2Ch);
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                local_48j->f0C = local_38f->f08;
-                local_48j->f14 = local_38f->f0C;
-                local_48j->f1C = *(s16 *)((char *)local_38f + 14);
-                local_48j->f24 = local_38f->f10;
-                local_48j->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_48j->f04 = local_24c << 16 | 0x2c000000 | local_24c * 256 | local_24c;
+    count = thisFace->firstCorner;
+    *(int *)&thisFace += 4;
+    quadPacket = texturedTriangle;
+    first = (ScratchCorners *)(vertices + thisFace->firstCorner);
+    vertexTwo = (TracedPoint *)(vertices + thisFace->secondCorner);
+    thirdKept = (TracedPoint *)(vertices + thisFace->thirdCorner);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(first, vertexTwo, thirdKept);
+        GteTransformTriangle();
+        first = (ScratchCorners *)(vertices + thisFace->nextCornerA);
+        vertexTwo = (TracedPoint *)(vertices + thisFace->nextCornerB);
+        thirdKept = (TracedPoint *)(vertices + thisFace->nextCornerC);
+        GteStoreFlag(&myProjectionFlags);
+        if (!(myProjectionFlags & 0x60000)) {
+            GteStoreFacing(&oneFacing);
+            if (oneFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(vertices + thisFace->shadeOrCorner));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                quadPacket->tag = 0x9000000;
+                quadPacket->uv0 = thisFace->textureOrColourA;
+                quadPacket->uv1 = thisFace->textureOrColourB;
+                quadPacket->uv2 = *(s16 *)((char *)thisFace + 14);
+                quadPacket->uv3 = thisFace->textureOrColourD;
+                quadPacket->texturePage = myTexturePage;
+                if (request->flags & 0x80) {
+                    theGrey = *(s16 *)((char *)thisFace + 18) & 0xff;
+                    quadPacket->colour = theGrey << 16 | 0x2c000000 | theGrey * 256 | theGrey;
                 } else {
-                    local_48j->f04 = 0x2c808080;
+                    quadPacket->colour = 0x2c808080;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)quadPacket);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&thisFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_00456920_m34 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30d);
-        if (!(local_30d & 0x60000)) {
-            func_00667540((int *)(int)&local_2Ch);
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                local_28b->f04 = local_38f->f08;
-                local_28b->f0C = local_38f->f0C;
-                local_28b->f14 = local_38f->f10;
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+    count = thisFace->firstCorner;
+    *(int *)&thisFace += 4;
+    shadedTriangle = (PsxShadedQuad *)quadPacket;
+    first = (ScratchCorners *)(vertices + thisFace->firstCorner);
+    vertexTwo = (TracedPoint *)(vertices + thisFace->secondCorner);
+    thirdKept = (TracedPoint *)(vertices + thisFace->thirdCorner);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(first, vertexTwo, thirdKept);
+        GteTransformTriangle();
+        first = (ScratchCorners *)(vertices + thisFace->nextCornerA);
+        vertexTwo = (TracedPoint *)(vertices + thisFace->nextCornerB);
+        thirdKept = (TracedPoint *)(vertices + thisFace->nextCornerC);
+        GteStoreFlag(&myProjectionFlags);
+        if (!(myProjectionFlags & 0x60000)) {
+            GteStoreFacing(&oneFacing);
+            if (oneFacing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                shadedTriangle->colour0 = thisFace->textureOrColourA;
+                shadedTriangle->colour1 = thisFace->textureOrColourB;
+                shadedTriangle->colour2 = thisFace->textureOrColourD;
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&thisFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34g = local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30d);
-        if (!(local_30d & 0x60000)) {
-            func_00667540((int *)(int)&local_2Ch);
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34g->f00 = 0x8000000;
-                local_34g->f04 = local_38f->f08;
-                local_34g->f0C = local_38f->f0C;
-                local_34g->f14 = local_38f->f10;
-                local_34g->f1C = *(int *)((char *)local_38f + 20);
-                func_00669EEE((S_00669EEE_m64 *)local_34g);
+    count = thisFace->firstCorner;
+    *(int *)&thisFace += 4;
+    shadedQuadPacket = shadedTriangle;
+    first = (ScratchCorners *)(vertices + thisFace->firstCorner);
+    vertexTwo = (TracedPoint *)(vertices + thisFace->secondCorner);
+    thirdKept = (TracedPoint *)(vertices + thisFace->thirdCorner);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(first, vertexTwo, thirdKept);
+        GteTransformTriangle();
+        first = (ScratchCorners *)(vertices + thisFace->nextCornerC);
+        vertexTwo = (TracedPoint *)(vertices + thisFace->nextCornerD);
+        thirdKept = (TracedPoint *)(vertices + thisFace->nextCornerE);
+        GteStoreFlag(&myProjectionFlags);
+        if (!(myProjectionFlags & 0x60000)) {
+            GteStoreFacing(&oneFacing);
+            if (oneFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(vertices + thisFace->shadeOrCorner));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                shadedQuadPacket->tag = 0x8000000;
+                shadedQuadPacket->colour0 = thisFace->textureOrColourA;
+                shadedQuadPacket->colour1 = thisFace->textureOrColourB;
+                shadedQuadPacket->colour2 = thisFace->textureOrColourD;
+                shadedQuadPacket->colour3 = *(int *)((char *)thisFace + 20);
+                DrawPsxPrimitive((PsxPacket *)shadedQuadPacket);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&thisFace += 24;
     }
-    return local_34g;
+    return shadedQuadPacket;
 }
 
-/* @draft 0x00456F17 ff7 func_00456F17 */
-void func_00456F17(void)
+/* WHAT IT DOES: Moves the pieces of the broken rock apart by one frame.
+ * HOW: Adds the speed of each of the twenty pieces to its shift.
+ * Entry: nothing.
+ * Exit: the shifts of the pieces are changed. */
+/* @implements 0x00456F17 ff7 MoveRockTossPieces */
+void MoveRockTossPieces(void)
 {
-    s16 local_4i;
+    s16 piece;
 
-    for (local_4i = 0; local_4i < 20; local_4i++) {
-        D_00A2A080[local_4i].f00 += D_00A29FE0[local_4i].f00;
-        D_00A2A080[local_4i].f02 += D_00A29FE0[local_4i].f02;
-        D_00A2A080[local_4i].f04 += D_00A29FE0[local_4i].f04;
+    for (piece = 0; piece < 20; piece++) {
+        rockTossPieceShifts[piece].x += rockTossPieceSpeeds[piece].x;
+        rockTossPieceShifts[piece].y += rockTossPieceSpeeds[piece].y;
+        rockTossPieceShifts[piece].z += rockTossPieceSpeeds[piece].z;
     }
 }

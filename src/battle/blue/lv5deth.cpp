@@ -1,170 +1,207 @@
 #include "game.h"
 
-/* @draft 0x0056EC60 ff7 func_0056EC60 */
-void func_0056EC60(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill L5 Death, unless they are loaded already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      blue/lv5deth and asks for 2 drawings; level5DeathDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; level5DeathDrawings holds the set. */
+/* @implements 0x0056EC60 ff7 LoadLevel5DeathDrawings */
+void LoadLevel5DeathDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B960FC) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_008A04E0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("blue/lv5deth", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B960FC, local_18e);
+    if (battleResources && !level5DeathDrawings) {
+        fileCount = 2;
+        theFileList = level5DeathFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("blue/lv5deth", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&level5DeathDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x0056ECF0 ff7 func_0056ECF0 */
-void func_0056ECF0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill that kills targets whose level divides by
+ *      5.
+ * HOW: Loads the drawings first, then starts the tasks.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x0056ECF0 ff7 StartLevel5DeathEffect */
+void StartLevel5DeathEffect(int targets, int attacker)
 {
-    func_0056EC60();
-    func_0056ED0A(arg0, arg1);
+    LoadLevel5DeathDrawings();
+    BeginLevel5Death(targets, attacker);
 }
 
-/* @draft 0x0056ED0A ff7 func_0056ED0A */
-void func_0056ED0A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the dark stage and the pictures at each target of L5 Death, and counts
+ *      the targets.
+ * HOW: The first task changes the packet buffer each frame. The targets follow each other by
+ *      two frames.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing; level5DeathRemaining is set. */
+/* @implements 0x0056ED0A ff7 BeginLevel5Death */
+void BeginLevel5Death(int targets, int attacker)
 {
-    S_0056ED0A_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    EffectTask *fadeTask;
+    int count;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = (S_0056ED0A_mC *)(func_005BEBC0((int)func_0056EDB2) * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb->f0E = 0;
-    func_005BFCAE(arg0, arg1, 2, (int)func_0056EE99);
-    local_4i = 0;
-    for (local_8 = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8++;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    fadeTask = &effectTasks[StartEffectTask((int)FadeStageForLevel5Death)];
+    fadeTask->stepY = 0;
+    ForEachTarget(targets, attacker, 2, (int)StartLevel5DeathOnTarget);
+    slot = 0;
+    for (count = 0; slot < 10; slot++) {
+        if (targets & 1 << slot) {
+            count++;
         }
     }
-    D_00B960F8 = local_8;
+    level5DeathRemaining = count;
 }
 
-/* @draft 0x0056EDB2 ff7 func_0056EDB2 */
-void func_0056EDB2(void)
+/* WHAT IT DOES: Makes the stage dark while L5 Death is shown.
+ * HOW: The stage gets darker for 8 frames and stays so until the pictures of all targets are
+ *      gone; then it gets light again. Frame 53 ends the task and gives the stage its full
+ *      light, whatever is still shown.
+ * Entry: the running task.
+ * Exit: nothing; stageFadeLevel is set. */
+/* @implements 0x0056EDB2 ff7 FadeStageForLevel5Death */
+void FadeStageForLevel5Death(void)
 {
-    S_0056EDB2_m8 *local_8a;
-    s16 local_4i;
+    EffectTask *task;
+    s16 fade;
 
-    local_8a = (S_0056EDB2_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_8a->f02 < 8) {
-        D_00BF757A = 0;
-        D_00BF7579 = D_00BF757A;
-        D_00BF7578 = D_00BF7579;
-        local_4i = local_8a->f02 * 320;
-    } else if (D_00B960F8 <= 0) {
-        if (!local_8a->f0E) {
-            local_8a->f0E = local_8a->f02;
+    task = &effectTasks[currentEffectTask];
+    if (task->frame < 8) {
+        stageColourBlue = 0;
+        stageColourGreen = stageColourBlue;
+        stageColourRed = stageColourGreen;
+        fade = task->frame * 320;
+    } else if (level5DeathRemaining <= 0) {
+        if (!task->stepY) {
+            task->stepY = task->frame;
         }
-        local_4i = 0xa00 - (local_8a->f02 - local_8a->f0E) * 320;
+        fade = 0xa00 - (task->frame - task->stepY) * 320;
     } else {
-        local_4i = 0xa00;
+        fade = 0xa00;
     }
-    if (local_8a->f02 >= 53) {
-        local_4i = 0;
-        local_8a->f00 = 0xffff;
+    if (task->frame >= 53) {
+        fade = 0;
+        task->state = 0xffff;
     }
-    D_00BF757C = local_4i;
-    if (D_00DB2454) {
+    stageFadeLevel = fade;
+    if (battlePaused) {
     } else {
-        local_8a->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0056EE99 ff7 func_0056EE99 */
-void func_0056EE99(int arg0)
+/* WHAT IT DOES: Starts the picture and the light of L5 Death at one target and plays the sound.
+ * HOW: Both have the same size for every target.
+ * Entry: the target.
+ * Exit: nothing; the two tasks are started. */
+/* @implements 0x0056EE99 ff7 StartLevel5DeathOnTarget */
+void StartLevel5DeathOnTarget(int target)
 {
-    S_0056EE99_m10 *local_10i;
-    S_0056EE99_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    EffectTask *pictureTask;
+    EffectTask *lightTask;
+    int curScaledSize;
+    int size;
 
-    local_10i = (S_0056EE99_m10 *)(func_005BEBC0((int)func_0056F0B3) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_10i + 4));
-    local_4i = 900;
-    local_8e = local_4i << 12;
-    local_10i->f0C = local_8e / 500;
-    local_10i->f0E = arg0;
-    local_Cd = (S_0056EE99_mC *)(func_005BEBC0((int)func_0056EF6E) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_Cd + 4) = *(Block8 *)((char *)local_10i + 4);
-    local_Cd->f0C = local_8e / 725;
-    func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_10i + 4)), 170);
+    pictureTask = &effectTasks[StartEffectTask((int)DrawLevel5DeathPicture)];
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)pictureTask + 4));
+    size = 900;
+    curScaledSize = size << 12;
+    pictureTask->stepX = curScaledSize / 500;
+    pictureTask->stepY = target;
+    lightTask = &effectTasks[StartEffectTask((int)DrawLevel5DeathLight)];
+    *(Block8 *)((char *)lightTask + 4) = *(Block8 *)((char *)pictureTask + 4);
+    lightTask->stepX = curScaledSize / 725;
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)pictureTask + 4)), 170);
 }
 
-/* @draft 0x0056EF6E ff7 func_0056EF6E */
-void func_0056EF6E(void)
+/* WHAT IT DOES: Draws the light behind the picture of L5 Death.
+ * HOW: The model faces the camera. It fades in to half its strength over 8 frames, fades out
+ *      from frame 37 and ends at 45.
+ * Entry: the running task, with the size.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x0056EF6E ff7 DrawLevel5DeathLight */
+void DrawLevel5DeathLight(void)
 {
-    int unused_40b[2];
-    S_0056EF6E_m38 *local_38c;
-    int unused_34l[8];
-    S_005D1B14_8 *local_14n;
-    int unused_10g[4];
+    int notUsed[2];
+    EffectTask *effect;
+    int thisUnused[8];
+    ModelDrawRequest *request;
+    int unused[4];
 
-    local_38c = (S_0056EF6E_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_38c + 4), local_38c->f0C, -(local_38c->f0C >> 3));
-    local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14n->f00 = func_00688905(1, D_00B960FC);
-    local_14n->f04 = 136;
-    local_14n->f08 = 0;
-    local_14n->f0A = 0x800;
-    local_14n->f0C = 0;
-    local_14n->f0E = 0;
-    if (local_38c->f02 < 8) {
-        local_14n->f0A = 0x1000 - local_38c->f02 * 256;
-    } else if (local_38c->f02 >= 37) {
-        local_14n->f0A += (local_38c->f02 - 37) * 256;
+    effect = &effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)effect + 4), effect->stepX, -(effect->stepX >> 3));
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(1, level5DeathDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0x800;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (effect->frame < 8) {
+        request->fade = 0x1000 - effect->frame * 256;
+    } else if (effect->frame >= 37) {
+        request->fade += (effect->frame - 37) * 256;
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14n, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38c->f02 >= 45) {
-        local_38c->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (effect->frame >= 45) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_38c->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x0056F0B3 ff7 func_0056F0B3 */
-void func_0056F0B3(void)
+/* WHAT IT DOES: Draws the picture of L5 Death at one target and shows the hit.
+ * HOW: Plays the eight frames of the animation over and over. The picture gets bright over 8
+ *      frames and dark from frame 37. Frame 35 shows the hit; frame 45 ends the task and takes
+ *      one from the number of targets that remain.
+ * Entry: the running task, with the size and the target.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x0056F0B3 ff7 DrawLevel5DeathPicture */
+void DrawLevel5DeathPicture(void)
 {
-    S_0056F0B3_m8 *local_8a;
-    u8 local_4i;
+    EffectTask *task;
+    u8 brightness;
 
-    local_8a = (S_0056F0B3_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008A0514 = local_8a->f02 & 7;
-    if (local_8a->f02 < 8) {
-        local_4i = local_8a->f02 * 16;
-    } else if (local_8a->f02 >= 37) {
-        local_4i = 128 - (local_8a->f02 - 37) * 16;
+    task = &effectTasks[currentEffectTask];
+    level5DeathFrame = task->frame & 7;
+    if (task->frame < 8) {
+        brightness = task->frame * 16;
+    } else if (task->frame >= 37) {
+        brightness = 128 - (task->frame - 37) * 16;
     } else {
-        local_4i = 128;
+        brightness = 128;
     }
-    D_008A0512 = local_4i;
-    D_008A0511 = D_008A0512;
-    D_008A0510 = D_008A0511;
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_8a->f0C, -(local_8a->f0C >> 2));
-    D_008A0508 = func_00688985(0, D_00B960FC);
-    D_008A050C = func_00688945(0, D_00B960FC);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_008A0508, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_8a->f02 >= 45) {
-        D_00B960F8--;
-        local_8a->f00 = 0xffff;
+    level5DeathBlue = brightness;
+    level5DeathGreen = level5DeathBlue;
+    level5DeathRed = level5DeathGreen;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepX, -(task->stepX >> 2));
+    level5DeathAnimation = GetSecondOfSet(0, level5DeathDrawings);
+    level5DeathTexture = GetSpriteOfSet(0, level5DeathDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&level5DeathAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 45) {
+        level5DeathRemaining--;
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_8a->f02 == 35) {
-            func_005C00C8(local_8a->f0E);
+        if (task->frame == 35) {
+            ShowTargetHit(task->stepY);
         }
-        local_8a->f02++;
+        task->frame++;
     }
 }

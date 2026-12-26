@@ -1,68 +1,87 @@
 #include "game.h"
 
-/* @draft 0x006308B0 ff7 func_006308B0 */
-void func_006308B0(void)
+/* WHAT IT DOES: Prepares the message windows of a field that was just loaded.
+ * HOW: Puts all four windows back and finds the texts by the offset in the header of the
+ *      script. An offset of 0 means that there are none.
+ * Entry: nothing.
+ * Exit: nothing; fieldTexts is set. */
+/* @implements 0x006308B0 ff7 InitFieldMessages */
+void InitFieldMessages(void)
 {
-    int local_4i;
+    int window;
 
-    D_00CB2214 = 0;
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        func_00630954(local_4i);
+    openWindowCount = 0;
+    for (window = 0; window < 4; window++) {
+        ResetFieldWindow(window);
     }
-    if (*(u16 *)((char *)D_00CB0C98 + 4)) {
-        D_00CB1F98 = (P_00CB1F98 *)((int)D_00CB0C98 + *(u16 *)((char *)D_00CB0C98 + 4));
+    if (*(u16 *)((char *)fieldScript + 4)) {
+        fieldTexts = (FieldTexts *)((int)fieldScript + *(u16 *)((char *)fieldScript + 4));
     } else {
-        D_00CB1F98 = 0;
+        fieldTexts = 0;
     }
 }
 
-/* @draft 0x0063091A ff7 func_0063091A */
-void func_0063091A(void)
+/* WHAT IT DOES: Finds the texts of the loaded field again without touching the windows.
+ * HOW: Adds the offset in the header of the script to its address; 0 means that there are none.
+ * Entry: nothing.
+ * Exit: nothing; fieldTexts is set. */
+/* @implements 0x0063091A ff7 FindFieldTexts */
+void FindFieldTexts(void)
 {
-    if (*(u16 *)((char *)D_00CB0C98 + 4)) {
-        D_00CB1F98 = (P_00CB1F98 *)((int)D_00CB0C98 + *(u16 *)((char *)D_00CB0C98 + 4));
+    if (*(u16 *)((char *)fieldScript + 4)) {
+        fieldTexts = (FieldTexts *)((int)fieldScript + *(u16 *)((char *)fieldScript + 4));
     } else {
-        D_00CB1F98 = 0;
+        fieldTexts = 0;
     }
 }
 
-/* @draft 0x00630954 ff7 func_00630954 */
-void func_00630954(s16 arg0)
+/* WHAT IT DOES: Puts one message window back to its first place, size and state.
+ * HOW: Window 1 lies at the top of the screen, the others at the bottom. The size is 304 by 74.
+ *      The window belongs to nobody, and the eight numbers its text can show are forgotten.
+ * Entry: number of the window.
+ * Exit: nothing. */
+/* @implements 0x00630954 ff7 ResetFieldWindow */
+void ResetFieldWindow(s16 window)
 {
-    int local_4i;
+    int variable;
 
-    switch (arg0) {
+    switch (window) {
     case 1:
-        D_00CF0C68[arg0].f06 = 8;
+        fieldWindows[window].y = 8;
         break;
     default:
-        D_00CF0C68[arg0].f06 = 149;
+        fieldWindows[window].y = 149;
     }
-    D_00CF0C68[arg0].f2C = 0;
-    D_00CF0C68[arg0].f19 = 0;
-    D_00CF0C68[arg0].f04 = 8;
-    D_00CF0C68[arg0].f08 = 304;
-    D_00CF0C68[arg0].f0A = 74;
-    D_00CF0C68[arg0].f0C = 1;
-    D_00CF0C68[arg0].f0E = 1;
-    D_00CF0C68[arg0].f1B = 0;
-    D_00CF0C68[arg0].f1C = 0;
-    D_00CF0C68[arg0].f1D = 6;
-    D_00CF0C68[arg0].f28 = 0;
-    D_00CF0C68[arg0].f2A = 0;
-    D_00CF0C68[arg0].f2E = 0;
-    D_00CB2010[arg0] = 255;
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        *(u8 *)((char *)D_00CB1290 + local_4i + arg0 * 8) = 0;
-        *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + local_4i * 2) = 0;
+    fieldWindows[window].state = 0;
+    fieldWindows[window].style = 0;
+    fieldWindows[window].x = 8;
+    fieldWindows[window].width = 304;
+    fieldWindows[window].height = 74;
+    fieldWindows[window].shownWidth = 1;
+    fieldWindows[window].shownHeight = 1;
+    fieldWindows[window].extraKind = 0;
+    fieldWindows[window].numberOption = 0;
+    fieldWindows[window].numberDigits = 6;
+    fieldWindows[window].extraX = 0;
+    fieldWindows[window].extraY = 0;
+    fieldWindows[window].lockFlags = 0;
+    windowOwner[window] = 255;
+    for (variable = 0; variable < 8; variable++) {
+        *(u8 *)((char *)messageVarBank + variable + window * 8) = 0;
+        *(s16 *)((char *)messageVarPlace + window * 16 + variable * 2) = 0;
     }
-    D_00CB0C90[arg0] = 0;
+    windowPauseFrames[window] = 0;
 }
 
-/* @draft 0x00630AAD ff7 func_00630AAD */
-int func_00630AAD(s16 arg0)
+/* WHAT IT DOES: Tells a message window to close.
+ * HOW: Only a window that is writing or waiting is set to closing. One that still opens has to
+ *      be asked again.
+ * Entry: number of the window.
+ * Exit: 0 while the window opens, else 1. */
+/* @implements 0x00630AAD ff7 RequestFieldWindowClose */
+int RequestFieldWindowClose(s16 window)
 {
-    switch (D_00CF0C68[arg0].f2C) {
+    switch (fieldWindows[window].state) {
     case 1:
         return 0;
         break;
@@ -72,7 +91,7 @@ int func_00630AAD(s16 arg0)
     case 8:
     case 11:
     case 13:
-        D_00CF0C68[arg0].f2C = 7;
+        fieldWindows[window].state = 7;
         return 1;
         break;
     default:
@@ -80,406 +99,473 @@ int func_00630AAD(s16 arg0)
     }
 }
 
-/* @draft 0x00630B33 ff7 func_00630B33 */
-void func_00630B33(s16 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Sets how a message window is drawn and whether the player may close it.
+ * HOW: Stores both values.
+ * Entry: number of the window, style, lock flags.
+ * Exit: nothing. */
+/* @implements 0x00630B33 ff7 SetFieldWindowMode */
+void SetFieldWindowMode(s16 window, s16 windowStyle, s16 locks)
 {
-    D_00CF0C68[arg0].f19 = arg1;
-    D_00CF0C68[arg0].f2E = arg2;
+    fieldWindows[window].style = windowStyle;
+    fieldWindows[window].lockFlags = locks;
 }
 
-/* @draft 0x00630B5A ff7 func_00630B5A */
-void func_00630B5A(void)
+/* WHAT IT DOES: Closes all message windows at once.
+ * HOW: Sets the state of all four to closed and takes them from their owners, without the
+ *      shrinking.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00630B5A ff7 CloseAllFieldWindows */
+void CloseAllFieldWindows(void)
 {
-    int local_4i;
+    int window;
 
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        D_00CF0C68[local_4i].f2C = 0;
-        D_00CF0C68[local_4i].f12 = 0;
-        D_00CB2010[local_4i] = 255;
-        D_00CB0C90[local_4i] = 0;
+    for (window = 0; window < 4; window++) {
+        fieldWindows[window].state = 0;
+        fieldWindows[window].shownLength = 0;
+        windowOwner[window] = 255;
+        windowPauseFrames[window] = 0;
     }
-    D_00CB2214 = 0;
+    openWindowCount = 0;
 }
 
-/* @draft 0x00630BB8 ff7 func_00630BB8 */
-void func_00630BB8(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4)
+/* WHAT IT DOES: Sets the place and size of a message window and keeps it on the screen.
+ * HOW: The left edge is held between 8 and 312 less the width, the upper edge between 8 and 224
+ *      less the height.
+ * Entry: number of the window, left edge, upper edge, width, height.
+ * Exit: nothing. */
+/* @implements 0x00630BB8 ff7 PlaceFieldWindow */
+void PlaceFieldWindow(s16 window, s16 left, s16 top, s16 newWidth, s16 newHeight)
 {
-    if (arg1 < 8) {
-        arg1 = 8;
+    if (left < 8) {
+        left = 8;
     }
-    if (arg1 + arg3 > 312) {
-        arg1 = 312 - arg3;
+    if (left + newWidth > 312) {
+        left = 312 - newWidth;
     }
-    if (arg2 < 8) {
-        arg2 = 8;
+    if (top < 8) {
+        top = 8;
     }
-    if (arg2 + arg4 > 224) {
-        arg2 = 224 - arg4;
+    if (top + newHeight > 224) {
+        top = 224 - newHeight;
     }
-    D_00CF0C68[arg0].f04 = arg1;
-    D_00CF0C68[arg0].f06 = arg2;
-    D_00CF0C68[arg0].f08 = arg3;
-    D_00CF0C68[arg0].f0A = arg4;
+    fieldWindows[window].x = left;
+    fieldWindows[window].y = top;
+    fieldWindows[window].width = newWidth;
+    fieldWindows[window].height = newHeight;
 }
 
-/* @draft 0x00630C64 ff7 func_00630C64 */
-void func_00630C64(s16 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Moves a message window by a distance.
+ * HOW: Adds both distances; the edges of the screen are not checked.
+ * Entry: number of the window, distance across, distance down.
+ * Exit: nothing. */
+/* @implements 0x00630C64 ff7 MoveFieldWindow */
+void MoveFieldWindow(s16 window, s16 moveX, s16 moveY)
 {
-    D_00CF0C68[arg0].f04 += arg1;
-    D_00CF0C68[arg0].f06 += arg2;
+    fieldWindows[window].x += moveX;
+    fieldWindows[window].y += moveY;
 }
 
-/* @draft 0x00630CA9 ff7 func_00630CA9 */
-void func_00630CA9(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Sets the height of a message window.
+ * HOW: Stores the value.
+ * Entry: number of the window, height.
+ * Exit: nothing. */
+/* @implements 0x00630CA9 ff7 SetFieldWindowHeight */
+void SetFieldWindowHeight(s16 window, s16 newHeight)
 {
-    D_00CF0C68[arg0].f0A = arg1;
+    fieldWindows[window].height = newHeight;
 }
 
-/* @draft 0x00630CC0 ff7 func_00630CC0 */
-int func_00630CC0(u8 arg0, u8 arg1)
+/* WHAT IT DOES: Shows a message in a window, one step a frame, until it is closed.
+ * HOW: The state of the window tells what comes: 0 open it, 1 let it grow, 2 write, 3 wait some
+ *      frames, 4 full and waiting for the button, 5 and 7 let it shrink, 6 all written and
+ *      waiting, 8 move up by a line, 9 start a new page, 11 wait before the page moves away, 12
+ *      move the page away, 13 wait in the middle of the text, 14 wait before a new page. Only
+ *      the confirm button moves it on; a locked window does not close by it.
+ * Entry: number of the window, number of the text.
+ * Exit: 1 when the message is over or there are no texts, else 0. */
+/* @implements 0x00630CC0 ff7 RunFieldMessage */
+int RunFieldMessage(u8 window, u8 textNumber)
 {
-    switch (D_00CF0C68[arg0].f2C) {
+    switch (fieldWindows[window].state) {
     case 0:
-        if (func_006314F6(arg0, arg1)) {
+        if (OpenFieldWindow(window, textNumber)) {
             return 1;
         }
         break;
     case 1:
-        func_00631719(arg0);
+        GrowFieldWindow(window);
         break;
     case 2:
-        func_006318B5(arg0);
+        WriteFieldWindowText(window);
         break;
     case 8:
-        func_00632C1A(arg0);
+        ScrollFieldWindowLine(window);
         break;
     case 12:
-        func_00632C80(arg0);
+        ScrollFieldWindowPage(window);
         break;
     case 13:
-        if (D_00CB1088->f80 & 0x20) {
-            D_00CF0C68[arg0].f2C = 2;
+        if (fieldState->mappedKeysPressed & 0x20) {
+            fieldWindows[window].state = 2;
         }
         break;
     case 3:
-        if (!D_00CB0C90[arg0]) {
-            D_00CF0C68[arg0].f2C = 2;
+        if (!windowPauseFrames[window]) {
+            fieldWindows[window].state = 2;
         } else {
-            D_00CB0C90[arg0]--;
+            windowPauseFrames[window]--;
         }
         break;
     case 4:
-        if (D_00CB1088->f80 & 0x20 && D_00CF0C68[arg0].f16 == (D_00CF0C68[arg0].f0A - 9) / 16 + D_00CB1F18[arg0] + (-1)) {
-            D_00CF0C68[arg0].f2C = 8;
-            D_00CF0C68[arg0].f10 -= 2;
-            D_00CB1F18[arg0]++;
+        if (fieldState->mappedKeysPressed & 0x20 && fieldWindows[window].lineCount == (fieldWindows[window].height - 9) / 16 + windowScrolledLines[window] + (-1)) {
+            fieldWindows[window].state = 8;
+            fieldWindows[window].textScroll -= 2;
+            windowScrolledLines[window]++;
         }
         break;
     case 6:
-        if (D_00CF0C68[arg0].f2E & 1) {
-        } else if (D_00CB1088->f80 & 0x20) {
-            D_00CF0C68[arg0].f2C = 7;
-            func_00632E28(arg0);
+        if (fieldWindows[window].lockFlags & 1) {
+        } else if (fieldState->mappedKeysPressed & 0x20) {
+            fieldWindows[window].state = 7;
+            ShrinkFieldWindow(window);
         }
         break;
     case 14:
-        if (D_00CB1088->f80 & 0x20) {
-            func_00632D8F(arg0);
+        if (fieldState->mappedKeysPressed & 0x20) {
+            StartFieldWindowPage(window);
         }
         break;
     case 11:
-        if (D_00CB1088->f80 & 0x20) {
-            D_00CF0C68[arg0].f2C = 12;
-            D_00CB2B78[arg0] = D_00CF0C68[arg0].f16 * 16 + 17;
-            D_00CF0C68[arg0].f10 -= 2;
+        if (fieldState->mappedKeysPressed & 0x20) {
+            fieldWindows[window].state = 12;
+            windowPageLength[window] = fieldWindows[window].lineCount * 16 + 17;
+            fieldWindows[window].textScroll -= 2;
         }
         break;
     case 9:
-        func_00632D8F(arg0);
+        StartFieldWindowPage(window);
         break;
     case 5:
     case 7:
-        if (func_00632E28(arg0)) {
+        if (ShrinkFieldWindow(window)) {
             return 1;
         }
     }
     return 0;
 }
 
-/* @draft 0x00631011 ff7 func_00631011 */
-int func_00631011(u8 arg0, u8 arg1, u8 arg2, u8 arg3, s16 *arg4)
+/* WHAT IT DOES: Shows a message with answers in a window, one step a frame, and gives the
+ *      chosen one.
+ * HOW: Works like RunFieldMessage. Once all is written the hand is shown; up and down move the
+ *      choice, which stays between the first and the last line with answers, and the confirm
+ *      button takes it with a sound. The hand stands 16 lower for each line. While the window
+ *      shrinks the hand flickers.
+ * Entry: number of the window, number of the text, first and last line with an answer, address
+ *        of the choice.
+ * Exit: 1 when the question is over or there are no texts, else 0; the choice is changed. */
+/* @implements 0x00631011 ff7 RunFieldQuestion */
+int RunFieldQuestion(u8 window, u8 textNumber, u8 firstLine, u8 lastLine, s16 *choice)
 {
-    switch (D_00CF0C68[arg0].f2C) {
+    switch (fieldWindows[window].state) {
     case 0:
-        if (func_006314F6(arg0, arg1)) {
+        if (OpenFieldWindow(window, textNumber)) {
             return 1;
         }
         break;
     case 1:
-        func_00631719(arg0);
+        GrowFieldWindow(window);
         break;
     case 2:
-        func_006318B5(arg0);
+        WriteFieldWindowText(window);
         break;
     case 8:
-        func_00632C1A(arg0);
+        ScrollFieldWindowLine(window);
         break;
     case 12:
-        func_00632C80(arg0);
+        ScrollFieldWindowPage(window);
         break;
     case 13:
-        if (D_00CB1088->f80 & 0x20) {
-            D_00CF0C68[arg0].f2C = 2;
+        if (fieldState->mappedKeysPressed & 0x20) {
+            fieldWindows[window].state = 2;
         }
         break;
     case 3:
-        if (!D_00CB0C90[arg0]) {
-            D_00CF0C68[arg0].f2C = 2;
+        if (!windowPauseFrames[window]) {
+            fieldWindows[window].state = 2;
         } else {
-            D_00CB0C90[arg0]--;
+            windowPauseFrames[window]--;
         }
         break;
     case 4:
-        if (D_00CB1088->f80 & 0x20 && D_00CF0C68[arg0].f16 == (D_00CF0C68[arg0].f0A - 9) / 16 + D_00CB1F18[arg0] + (-1)) {
-            D_00CF0C68[arg0].f2C = 8;
-            D_00CF0C68[arg0].f10 -= 2;
-            D_00CB1F18[arg0]++;
+        if (fieldState->mappedKeysPressed & 0x20 && fieldWindows[window].lineCount == (fieldWindows[window].height - 9) / 16 + windowScrolledLines[window] + (-1)) {
+            fieldWindows[window].state = 8;
+            fieldWindows[window].textScroll -= 2;
+            windowScrolledLines[window]++;
         }
         break;
     case 6:
-        if (D_00CF0C68[arg0].f2E & 1) {
+        if (fieldWindows[window].lockFlags & 1) {
         } else {
-            D_00CF0C68[arg0].f1A = 1;
-            if (D_00CB1088->f70 & 0x1000) {
-                if (*arg4 > arg2) {
-                    func_00631497();
+            fieldWindows[window].cursorShown = 1;
+            if (fieldState->keysPressed & 0x1000) {
+                if (*choice > firstLine) {
+                    PlayQuestionSound();
                 }
-                (*arg4)--;
+                (*choice)--;
             }
-            if (D_00CB1088->f70 & 0x4000) {
-                if (*arg4 < arg3) {
-                    func_00631497();
+            if (fieldState->keysPressed & 0x4000) {
+                if (*choice < lastLine) {
+                    PlayQuestionSound();
                 }
-                (*arg4)++;
+                (*choice)++;
             }
-            if (*arg4 < arg2) {
-                *arg4 = arg2;
+            if (*choice < firstLine) {
+                *choice = firstLine;
             }
-            if (*arg4 > arg3) {
-                *arg4 = arg3;
+            if (*choice > lastLine) {
+                *choice = lastLine;
             }
-            D_00CF0C68[arg0].f24 = 5;
-            D_00CF0C68[arg0].f26 = *arg4 * 16 + 6;
-            if (D_00CB1088->f80 & 0x20) {
-                func_00631497();
-                D_00CF0C68[arg0].f2C = 7;
-                func_00632E28(arg0);
+            fieldWindows[window].cursorX = 5;
+            fieldWindows[window].cursorY = *choice * 16 + 6;
+            if (fieldState->mappedKeysPressed & 0x20) {
+                PlayQuestionSound();
+                fieldWindows[window].state = 7;
+                ShrinkFieldWindow(window);
             }
         }
         break;
     case 14:
-        if (D_00CB1088->f80 & 0x20) {
-            func_00632D8F(arg0);
+        if (fieldState->mappedKeysPressed & 0x20) {
+            StartFieldWindowPage(window);
         }
         break;
     case 11:
-        if (D_00CB1088->f80 & 0x20) {
-            D_00CF0C68[arg0].f2C = 12;
-            D_00CB2B78[arg0] = D_00CF0C68[arg0].f16 * 16 + 17;
-            D_00CF0C68[arg0].f10 -= 2;
+        if (fieldState->mappedKeysPressed & 0x20) {
+            fieldWindows[window].state = 12;
+            windowPageLength[window] = fieldWindows[window].lineCount * 16 + 17;
+            fieldWindows[window].textScroll -= 2;
         }
         break;
     case 9:
-        func_00632D8F(arg0);
+        StartFieldWindowPage(window);
         break;
     case 5:
     case 7:
-        if (func_00632E28(arg0)) {
-            D_00CF0C68[arg0].f1A = 0;
+        if (ShrinkFieldWindow(window)) {
+            fieldWindows[window].cursorShown = 0;
             return 1;
         }
-        D_00CF0C68[arg0].f1A ^= 1;
+        fieldWindows[window].cursorShown ^= 1;
     }
     return 0;
 }
 
-/* @draft 0x00631497 ff7 func_00631497 */
-void func_00631497(void)
+/* WHAT IT DOES: Plays the sound of the hand that moves or takes an answer.
+ * HOW: Sends sound command 48 with sound 1.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00631497 ff7 PlayQuestionSound */
+void PlayQuestionSound(void)
 {
-    func_0061372D();
-    D_00CF15C8->f00 = 48;
-    D_00CF15C8->f04 = 1;
-    D_00CF15C8->f08 = 64;
-    func_00736F40(D_00CF15C8->f00, D_00CF15C8->f04, D_00CF15C8->f08, 0, 0, 0, 0, 0, 0);
+    ClearSoundCommand();
+    soundCommand->command = 48;
+    soundCommand->firstParam = 1;
+    soundCommand->secondParam = 64;
+    RunSoundCommand(soundCommand->command, soundCommand->firstParam, soundCommand->secondParam, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x006314F6 ff7 func_006314F6 */
-int func_006314F6(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Opens a message window with a text of the field.
+ * HOW: A window in use by another script is left alone and the caller has to try again. The
+ *      window starts at a quarter of its size, at least 8. The place of the text is taken from
+ *      the list at the start of the texts, and all counters of the writing are set to 0.
+ * Entry: number of the window, number of the text.
+ * Exit: 1 when the field has no texts, else 0; the window belongs to the running entity. */
+/* @implements 0x006314F6 ff7 OpenFieldWindow */
+int OpenFieldWindow(s16 window, s16 textNumber)
 {
-    if (!D_00CB1F98) {
+    if (!fieldTexts) {
         return 1;
     }
-    if (D_00CB2010[arg0] != 255) {
+    if (windowOwner[window] != 255) {
         return 0;
     }
-    D_00CB2010[arg0] = D_00CB2014;
-    D_00CF0C68[arg0].f0C = D_00CF0C68[arg0].f08 / 4;
-    D_00CF0C68[arg0].f0E = D_00CF0C68[arg0].f0A / 4;
-    if (D_00CF0C68[arg0].f0E < 8) {
-        D_00CF0C68[arg0].f0E = 8;
+    windowOwner[window] = currentEntity;
+    fieldWindows[window].shownWidth = fieldWindows[window].width / 4;
+    fieldWindows[window].shownHeight = fieldWindows[window].height / 4;
+    if (fieldWindows[window].shownHeight < 8) {
+        fieldWindows[window].shownHeight = 8;
     }
-    if (D_00CF0C68[arg0].f0C < 8) {
-        D_00CF0C68[arg0].f0C = 8;
+    if (fieldWindows[window].shownWidth < 8) {
+        fieldWindows[window].shownWidth = 8;
     }
-    D_00CF0C68[arg0].f10 = 0;
-    D_00CF0C68[arg0].f12 = 0;
-    D_00CF0C68[arg0].f14 = 0;
-    D_00CF0C68[arg0].f16 = 0;
-    D_00CF0C68[arg0].f1A = 0;
-    D_00CF0C68[arg0].f00 = arg0 * 256 + (int)&D_00CB1AD8[0].f00;
-    D_00CB1AD8[arg0].f00 = 255;
-    D_00CB0C28[arg0] = (int)D_00CB1F98;
-    D_00CB0C28[arg0] += *(u8 *)((char *)D_00CB1F98 + arg1 * 2 + 2);
-    D_00CB0C28[arg0] += *(u8 *)((char *)D_00CB1F98 + arg1 * 2 + 3) * 256;
-    D_00CB0CA0[arg0] = 1;
-    D_00CB1AC8[arg0] = 0;
-    D_00CB1F18[arg0] = 0;
-    D_00CB0CE0[arg0] = 0;
-    D_00CB2570[arg0] = 0;
-    D_00CB12B0[arg0] = 0xffff;
-    D_00CF0C68[arg0].f2C = 1;
-    D_00CB2214++;
+    fieldWindows[window].textScroll = 0;
+    fieldWindows[window].shownLength = 0;
+    fieldWindows[window].textLength = 0;
+    fieldWindows[window].lineCount = 0;
+    fieldWindows[window].cursorShown = 0;
+    fieldWindows[window].text = &windowTextBuffers[window];
+    windowTextBuffers[window].firstLetter = 255;
+    windowTextPlace[window] = (int)fieldTexts;
+    windowTextPlace[window] += *(u8 *)((char *)fieldTexts + textNumber * 2 + 2);
+    windowTextPlace[window] += *(u8 *)((char *)fieldTexts + textNumber * 2 + 3) * 256;
+    windowWriteSpeed[window] = 1;
+    windowLetterBudget[window] = 0;
+    windowScrolledLines[window] = 0;
+    windowNamePlace[window] = 0;
+    windowVariableIndex[window] = 0;
+    windowNumberPlace[window] = 0xffff;
+    fieldWindows[window].state = 1;
+    openWindowCount++;
     return 0;
 }
 
-/* @draft 0x00631719 ff7 func_00631719 */
-void func_00631719(s16 arg0)
+/* WHAT IT DOES: Lets a message window grow by one step.
+ * HOW: Adds a quarter of the full size to both sides, and starts to write when the full size is
+ *      reached. Only the entity that opened the window can do it.
+ * Entry: number of the window.
+ * Exit: nothing. */
+/* @implements 0x00631719 ff7 GrowFieldWindow */
+void GrowFieldWindow(s16 window)
 {
-    if (D_00CB2010[arg0] != D_00CB2014) {
+    if (windowOwner[window] != currentEntity) {
     } else {
-        D_00CF0C68[arg0].f0C += D_00CF0C68[arg0].f08 / 4;
-        if (D_00CF0C68[arg0].f0C < 8) {
-            D_00CF0C68[arg0].f0C = 8;
+        fieldWindows[window].shownWidth += fieldWindows[window].width / 4;
+        if (fieldWindows[window].shownWidth < 8) {
+            fieldWindows[window].shownWidth = 8;
         }
-        if (D_00CF0C68[arg0].f0C > D_00CF0C68[arg0].f08) {
-            D_00CF0C68[arg0].f0C = D_00CF0C68[arg0].f08;
+        if (fieldWindows[window].shownWidth > fieldWindows[window].width) {
+            fieldWindows[window].shownWidth = fieldWindows[window].width;
         }
-        D_00CF0C68[arg0].f0E += D_00CF0C68[arg0].f0A / 4;
-        if (D_00CF0C68[arg0].f0E < 8) {
-            D_00CF0C68[arg0].f0E = 8;
+        fieldWindows[window].shownHeight += fieldWindows[window].height / 4;
+        if (fieldWindows[window].shownHeight < 8) {
+            fieldWindows[window].shownHeight = 8;
         }
-        if (D_00CF0C68[arg0].f0E > D_00CF0C68[arg0].f0A) {
-            D_00CF0C68[arg0].f0E = D_00CF0C68[arg0].f0A;
+        if (fieldWindows[window].shownHeight > fieldWindows[window].height) {
+            fieldWindows[window].shownHeight = fieldWindows[window].height;
         }
-        if (D_00CF0C68[arg0].f0C == D_00CF0C68[arg0].f08 && D_00CF0C68[arg0].f0E == D_00CF0C68[arg0].f0A) {
-            D_00CF0C68[arg0].f2C = 2;
+        if (fieldWindows[window].shownWidth == fieldWindows[window].width && fieldWindows[window].shownHeight == fieldWindows[window].height) {
+            fieldWindows[window].state = 2;
         }
     }
 }
 
-/* @draft 0x006318B5 ff7 func_006318B5 */
-void func_006318B5(s16 arg0)
+/* WHAT IT DOES: Writes the next letters of a message into its window.
+ * HOW: The number of letters for this frame grows with the message speed and while the confirm
+ *      button is held; a window with lock bit 2 writes 256 at once. Letters are copied from the
+ *      field's text to the window's own. Codes in between are carried out: 0xFF ends the text,
+ *      0xE7 is a new line, 0xE8 and 0xE9 a new page, 0xE0 and 0xE1 are ten and four spaces,
+ *      0xE2 to 0xE4 pairs of marks, 0xEA to 0xF2 names of characters, 0xF3 to 0xF5 names of the
+ *      party, with nine marks for an empty place. After 0xFE come 0xD2 to 0xDB and 0xE9 for
+ *      colours, 0xDC and 0xE0 for a wait for the button, 0xDD for a wait in frames, 0xDE, 0xDF
+ *      and 0xE1 for a number, plain, in hexadecimal and with a fixed width, 0xE2 for a piece of
+ *      the saved variables. Codes 0xFA to 0xFD take one more byte. A name or number is written
+ *      letter by letter.
+ * Entry: number of the window.
+ * Exit: nothing; the text, counters and state of the window are changed. */
+/* @implements 0x006318B5 ff7 WriteFieldWindowText */
+void WriteFieldWindowText(s16 window)
 {
-    u16 local_1Ck;
-    s16 local_18f;
-    s16 local_14d;
-    s16 local_10c;
-    int local_Ch;
-    u8 *local_8g;
-    u16 local_4i;
+    u16 byteCount;
+    s16 i;
+    s16 baseLetters;
+    s16 theLetterCost;
+    int theZero;
+    u8 *curName;
+    u16 value;
 
-    local_Ch = 0;
-    if (D_00CB2010[arg0] != D_00CB2014) {
+    theZero = 0;
+    if (windowOwner[window] != currentEntity) {
         return;
     }
-    if (D_00CF0C68[arg0].f2E & 2) {
-        local_14d = 256;
-        local_10c = 1;
+    if (fieldWindows[window].lockFlags & 2) {
+        baseLetters = 256;
+        theLetterCost = 1;
     } else {
-        if (D_00CB1088->f78 & 0x20) {
-            D_00CB0CA0[arg0]++;
-            if (D_00CB0CA0[arg0] > 128) {
-                D_00CB0CA0[arg0] = 128;
+        if (fieldState->mappedKeysHeld & 0x20) {
+            windowWriteSpeed[window]++;
+            if (windowWriteSpeed[window] > 128) {
+                windowWriteSpeed[window] = 128;
             }
         } else {
-            D_00CB0CA0[arg0]--;
-            if (D_00CB0CA0[arg0] <= 1) {
-                D_00CB0CA0[arg0] = 1;
+            windowWriteSpeed[window]--;
+            if (windowWriteSpeed[window] <= 1) {
+                windowWriteSpeed[window] = 1;
             }
         }
-        if (D_00DB240C < 128) {
-            local_14d = (128 - D_00DB240C >> 5) + 2;
-            local_10c = 1;
+        if (fieldMessageSpeed < 128) {
+            baseLetters = (128 - fieldMessageSpeed >> 5) + 2;
+            theLetterCost = 1;
         } else {
-            local_14d = 2;
-            local_10c = (D_00DB240C - 128 >> 5) + 1;
+            baseLetters = 2;
+            theLetterCost = (fieldMessageSpeed - 128 >> 5) + 1;
         }
     }
-    D_00CB1AC8[arg0] += local_14d + (D_00CB0CA0[arg0] >> 4) * local_10c;
-    while (D_00CB1AC8[arg0] > local_10c) {
-        switch ((u32)*(u8 *)D_00CB0C28[arg0]) {
+    windowLetterBudget[window] += baseLetters + (windowWriteSpeed[window] >> 4) * theLetterCost;
+    while (windowLetterBudget[window] > theLetterCost) {
+        switch ((u32)*(u8 *)windowTextPlace[window]) {
         case 255:
-            D_00CF0C68[arg0].f2C = 6;
-            D_00CB1AC8[arg0] = 0;
-            goto L_00632B5A;
+            fieldWindows[window].state = 6;
+            windowLetterBudget[window] = 0;
+            goto endText;
         case 231:
-            if (D_00CF0C68[arg0].f16 == (D_00CF0C68[arg0].f0A - 9) / 16 + D_00CB1F18[arg0] + (-1)) {
-                D_00CF0C68[arg0].f2C = 4;
-                D_00CB0CA0[arg0] = 1;
-                D_00CB1AC8[arg0] = 0;
-                goto L_00632B5A;
+            if (fieldWindows[window].lineCount == (fieldWindows[window].height - 9) / 16 + windowScrolledLines[window] + (-1)) {
+                fieldWindows[window].state = 4;
+                windowWriteSpeed[window] = 1;
+                windowLetterBudget[window] = 0;
+                goto endText;
             }
-            *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = *(u8 *)D_00CB0C28[arg0];
-            D_00CB0C28[arg0]++;
-            D_00CF0C68[arg0].f14++;
-            D_00CF0C68[arg0].f16++;
+            *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = *(u8 *)windowTextPlace[window];
+            windowTextPlace[window]++;
+            fieldWindows[window].textLength++;
+            fieldWindows[window].lineCount++;
             break;
         case 232:
         case 233:
-            D_00CB0C28[arg0]++;
-            D_00CF0C68[arg0].f2C = 14;
-            D_00CB0CA0[arg0] = 1;
-            D_00CB1AC8[arg0] = 0;
-            goto L_00632B5A;
+            windowTextPlace[window]++;
+            fieldWindows[window].state = 14;
+            windowWriteSpeed[window] = 1;
+            windowLetterBudget[window] = 0;
+            goto endText;
         case 225:
-            D_00CB0C28[arg0]++;
-            for (local_18f = 0; local_18f < 4; local_18f++) {
-                *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = 0;
-                D_00CF0C68[arg0].f14++;
-                D_00CF0C68[arg0].f12++;
+            windowTextPlace[window]++;
+            for (i = 0; i < 4; i++) {
+                *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = 0;
+                fieldWindows[window].textLength++;
+                fieldWindows[window].shownLength++;
             }
             break;
         case 224:
-            D_00CB0C28[arg0]++;
-            for (local_18f = 0; local_18f < 10; local_18f++) {
-                *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = 0;
-                D_00CF0C68[arg0].f14++;
-                D_00CF0C68[arg0].f12++;
+            windowTextPlace[window]++;
+            for (i = 0; i < 10; i++) {
+                *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = 0;
+                fieldWindows[window].textLength++;
+                fieldWindows[window].shownLength++;
             }
             break;
         case 226:
-            D_00CB0C28[arg0]++;
-            *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = 12;
-            D_00CF0C68[arg0].f14++;
-            *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = 0;
-            D_00CF0C68[arg0].f14++;
-            D_00CF0C68[arg0].f12 += 2;
+            windowTextPlace[window]++;
+            *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = 12;
+            fieldWindows[window].textLength++;
+            *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = 0;
+            fieldWindows[window].textLength++;
+            fieldWindows[window].shownLength += 2;
             break;
         case 227:
-            D_00CB0C28[arg0]++;
-            *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = 14;
-            D_00CF0C68[arg0].f14++;
-            *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = 2;
-            D_00CF0C68[arg0].f14++;
-            D_00CF0C68[arg0].f12 += 2;
+            windowTextPlace[window]++;
+            *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = 14;
+            fieldWindows[window].textLength++;
+            *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = 2;
+            fieldWindows[window].textLength++;
+            fieldWindows[window].shownLength += 2;
             break;
         case 228:
-            D_00CB0C28[arg0]++;
-            *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = 169;
-            D_00CF0C68[arg0].f14++;
-            *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = 2;
-            D_00CF0C68[arg0].f14++;
-            D_00CF0C68[arg0].f12 += 2;
+            windowTextPlace[window]++;
+            *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = 169;
+            fieldWindows[window].textLength++;
+            *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = 2;
+            fieldWindows[window].textLength++;
+            fieldWindows[window].shownLength += 2;
             break;
         case 234:
         case 235:
@@ -490,119 +576,119 @@ void func_006318B5(s16 arg0)
         case 240:
         case 241:
         case 242:
-            local_4i = *(u8 *)D_00CB0C28[arg0] - 234;
-            local_8g = func_006C1B78(local_4i);
-            if (local_8g[D_00CB0CE0[arg0]] == 255 || D_00CB0CE0[arg0] >= 9) {
-                D_00CB0C28[arg0]++;
-                D_00CB0CE0[arg0] = 0;
+            value = *(u8 *)windowTextPlace[window] - 234;
+            curName = GetCharacterName(value);
+            if (curName[windowNamePlace[window]] == 255 || windowNamePlace[window] >= 9) {
+                windowTextPlace[window]++;
+                windowNamePlace[window] = 0;
             } else {
-                *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = local_8g[D_00CB0CE0[arg0]];
-                D_00CF0C68[arg0].f14++;
-                D_00CB0CE0[arg0]++;
-                D_00CF0C68[arg0].f12++;
-                D_00CB1AC8[arg0] -= local_10c;
+                *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = curName[windowNamePlace[window]];
+                fieldWindows[window].textLength++;
+                windowNamePlace[window]++;
+                fieldWindows[window].shownLength++;
+                windowLetterBudget[window] -= theLetterCost;
             }
             break;
         case 243:
         case 244:
         case 245:
-            local_4i = D_00DB1EDA[*(u8 *)D_00CB0C28[arg0]];
-            if (local_4i == 255) {
-                if (D_00CB0CE0[arg0] >= 9) {
-                    D_00CB0C28[arg0]++;
-                    D_00CB0CE0[arg0] = 0;
+            value = countdownSecondsShown[*(u8 *)windowTextPlace[window]];
+            if (value == 255) {
+                if (windowNamePlace[window] >= 9) {
+                    windowTextPlace[window]++;
+                    windowNamePlace[window] = 0;
                 } else {
-                    *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = 169;
-                    D_00CF0C68[arg0].f14++;
-                    D_00CB0CE0[arg0]++;
-                    D_00CF0C68[arg0].f12++;
-                    D_00CB1AC8[arg0] -= local_10c;
+                    *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = 169;
+                    fieldWindows[window].textLength++;
+                    windowNamePlace[window]++;
+                    fieldWindows[window].shownLength++;
+                    windowLetterBudget[window] -= theLetterCost;
                 }
             } else {
-                local_8g = func_006C1B78(local_4i);
-                if (local_8g[D_00CB0CE0[arg0]] == 255 || D_00CB0CE0[arg0] >= 9) {
-                    D_00CB0C28[arg0]++;
-                    D_00CB0CE0[arg0] = 0;
+                curName = GetCharacterName(value);
+                if (curName[windowNamePlace[window]] == 255 || windowNamePlace[window] >= 9) {
+                    windowTextPlace[window]++;
+                    windowNamePlace[window] = 0;
                 } else {
-                    *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = local_8g[D_00CB0CE0[arg0]];
-                    D_00CF0C68[arg0].f14++;
-                    D_00CB0CE0[arg0]++;
-                    D_00CF0C68[arg0].f12++;
-                    D_00CB1AC8[arg0] -= local_10c;
+                    *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = curName[windowNamePlace[window]];
+                    fieldWindows[window].textLength++;
+                    windowNamePlace[window]++;
+                    fieldWindows[window].shownLength++;
+                    windowLetterBudget[window] -= theLetterCost;
                 }
             }
             break;
         case 254:
-            *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = *(u8 *)D_00CB0C28[arg0];
-            D_00CB0C28[arg0]++;
-            D_00CF0C68[arg0].f14++;
-            switch ((u32)*(u8 *)D_00CB0C28[arg0]) {
+            *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = *(u8 *)windowTextPlace[window];
+            windowTextPlace[window]++;
+            fieldWindows[window].textLength++;
+            switch ((u32)*(u8 *)windowTextPlace[window]) {
             case 220:
-                D_00CF0C68[arg0].f14--;
-                D_00CB0C28[arg0]++;
-                D_00CF0C68[arg0].f2C = 13;
-                D_00CB0CA0[arg0] = 1;
-                D_00CB1AC8[arg0] = 0;
-                goto L_00632B5A;
+                fieldWindows[window].textLength--;
+                windowTextPlace[window]++;
+                fieldWindows[window].state = 13;
+                windowWriteSpeed[window] = 1;
+                windowLetterBudget[window] = 0;
+                goto endText;
             case 224:
-                D_00CF0C68[arg0].f14--;
-                D_00CB0C28[arg0]++;
-                D_00CF0C68[arg0].f2C = 11;
-                D_00CB0CA0[arg0] = 1;
-                D_00CB1AC8[arg0] = 0;
-                goto L_00632B5A;
+                fieldWindows[window].textLength--;
+                windowTextPlace[window]++;
+                fieldWindows[window].state = 11;
+                windowWriteSpeed[window] = 1;
+                windowLetterBudget[window] = 0;
+                goto endText;
             case 222:
             case 223:
             case 225:
-                D_00CF0C68[arg0].f14--;
-                D_00CB0C28[arg0]--;
-                if (D_00CB12B0[arg0] == -1) {
-                    local_4i = func_00632F6B(arg0);
-                    switch (*(u8 *)((char *)D_00CB0C28[arg0] + 1)) {
+                fieldWindows[window].textLength--;
+                windowTextPlace[window]--;
+                if (windowNumberPlace[window] == -1) {
+                    value = ReadMessageVariable(window);
+                    switch (*(u8 *)((char *)windowTextPlace[window] + 1)) {
                     case 222:
-                        func_006333A3(local_4i, (u8 *)(arg0 * 16 + (int)&D_00CB1250[0].f00));
+                        NumberToFieldText(value, (u8 *)(window * 16 + (int)&windowNumberTexts[0].firstDigit));
                         break;
                     case 225:
-                        func_00633460(local_4i, (u8 *)(arg0 * 16 + (int)&D_00CB1250[0].f00));
+                        NumberToPaddedFieldText(value, (u8 *)(window * 16 + (int)&windowNumberTexts[0].firstDigit));
                         break;
                     case 223:
-                        func_00633543(local_4i, (u8 *)(arg0 * 16 + (int)&D_00CB1250[0].f00));
+                        NumberToHexFieldText(value, (u8 *)(window * 16 + (int)&windowNumberTexts[0].firstDigit));
                     }
-                    D_00CB12B0[arg0]++;
-                } else if (*(u8 *)((char *)D_00CB1250 + arg0 * 16 + D_00CB12B0[arg0]) == 255 || D_00CB12B0[arg0] >= 16) {
-                    D_00CB0C28[arg0] += 2;
-                    D_00CB12B0[arg0] = 0xffff;
-                    D_00CB2570[arg0]++;
+                    windowNumberPlace[window]++;
+                } else if (*(u8 *)((char *)windowNumberTexts + window * 16 + windowNumberPlace[window]) == 255 || windowNumberPlace[window] >= 16) {
+                    windowTextPlace[window] += 2;
+                    windowNumberPlace[window] = 0xffff;
+                    windowVariableIndex[window]++;
                 } else {
-                    *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = *(u8 *)((char *)D_00CB1250 + arg0 * 16 + D_00CB12B0[arg0]);
-                    D_00CF0C68[arg0].f14++;
-                    D_00CB12B0[arg0]++;
-                    D_00CF0C68[arg0].f12++;
-                    D_00CB1AC8[arg0] -= local_10c;
+                    *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = *(u8 *)((char *)windowNumberTexts + window * 16 + windowNumberPlace[window]);
+                    fieldWindows[window].textLength++;
+                    windowNumberPlace[window]++;
+                    fieldWindows[window].shownLength++;
+                    windowLetterBudget[window] -= theLetterCost;
                 }
                 break;
             case 226:
-                D_00CF0C68[arg0].f14--;
-                D_00CB0C28[arg0]--;
-                if (D_00CB12B0[arg0] == -1) {
-                    local_4i = *(u8 *)((char *)D_00CB0C28[arg0] + 2);
-                    local_4i |= *(u8 *)((char *)D_00CB0C28[arg0] + 3) * 256;
-                    local_1Ck = *(u8 *)((char *)D_00CB0C28[arg0] + 4);
-                    local_1Ck |= *(u8 *)((char *)D_00CB0C28[arg0] + 5) * 256;
-                    for (local_18f = 0; local_18f < local_1Ck; local_18f++) {
-                        *(u8 *)((char *)D_00CB1250 + arg0 * 16 + local_18f) = *(u8 *)((char *)D_00DB1EC4 + local_4i + local_18f);
+                fieldWindows[window].textLength--;
+                windowTextPlace[window]--;
+                if (windowNumberPlace[window] == -1) {
+                    value = *(u8 *)((char *)windowTextPlace[window] + 2);
+                    value |= *(u8 *)((char *)windowTextPlace[window] + 3) * 256;
+                    byteCount = *(u8 *)((char *)windowTextPlace[window] + 4);
+                    byteCount |= *(u8 *)((char *)windowTextPlace[window] + 5) * 256;
+                    for (i = 0; i < byteCount; i++) {
+                        *(u8 *)((char *)windowNumberTexts + window * 16 + i) = *(u8 *)((char *)savedVars + value + i);
                     }
-                    *(u8 *)((char *)D_00CB1250 + arg0 * 16 + local_18f) = 255;
-                    D_00CB12B0[arg0]++;
-                } else if (*(u8 *)((char *)D_00CB1250 + arg0 * 16 + D_00CB12B0[arg0]) == 255) {
-                    D_00CB0C28[arg0] += 6;
-                    D_00CB12B0[arg0] = 0xffff;
+                    *(u8 *)((char *)windowNumberTexts + window * 16 + i) = 255;
+                    windowNumberPlace[window]++;
+                } else if (*(u8 *)((char *)windowNumberTexts + window * 16 + windowNumberPlace[window]) == 255) {
+                    windowTextPlace[window] += 6;
+                    windowNumberPlace[window] = 0xffff;
                 } else {
-                    *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = *(u8 *)((char *)D_00CB1250 + arg0 * 16 + D_00CB12B0[arg0]);
-                    D_00CF0C68[arg0].f14++;
-                    D_00CB12B0[arg0]++;
-                    D_00CF0C68[arg0].f12++;
-                    D_00CB1AC8[arg0] -= local_10c;
+                    *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = *(u8 *)((char *)windowNumberTexts + window * 16 + windowNumberPlace[window]);
+                    fieldWindows[window].textLength++;
+                    windowNumberPlace[window]++;
+                    fieldWindows[window].shownLength++;
+                    windowLetterBudget[window] -= theLetterCost;
                 }
                 break;
             case 210:
@@ -616,308 +702,351 @@ void func_006318B5(s16 arg0)
             case 218:
             case 219:
             case 233:
-                *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = *(u8 *)D_00CB0C28[arg0];
-                D_00CB0C28[arg0]++;
-                D_00CF0C68[arg0].f14++;
+                *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = *(u8 *)windowTextPlace[window];
+                windowTextPlace[window]++;
+                fieldWindows[window].textLength++;
                 break;
             case 221:
-                D_00CF0C68[arg0].f2C = 3;
-                D_00CB0C28[arg0]++;
-                D_00CF0C68[arg0].f14++;
-                D_00CB0C90[arg0] = *(u8 *)D_00CB0C28[arg0];
-                D_00CB0C28[arg0]++;
-                D_00CF0C68[arg0].f14++;
-                D_00CB0C90[arg0] |= *(u8 *)D_00CB0C28[arg0] * 256;
-                D_00CB0C28[arg0]++;
-                D_00CF0C68[arg0].f14++;
-                goto L_00632B5A;
+                fieldWindows[window].state = 3;
+                windowTextPlace[window]++;
+                fieldWindows[window].textLength++;
+                windowPauseFrames[window] = *(u8 *)windowTextPlace[window];
+                windowTextPlace[window]++;
+                fieldWindows[window].textLength++;
+                windowPauseFrames[window] |= *(u8 *)windowTextPlace[window] * 256;
+                windowTextPlace[window]++;
+                fieldWindows[window].textLength++;
+                goto endText;
             default:
-                *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = *(u8 *)D_00CB0C28[arg0];
-                D_00CB0C28[arg0]++;
-                D_00CF0C68[arg0].f14++;
-                D_00CF0C68[arg0].f12++;
-                D_00CB1AC8[arg0] -= local_10c;
+                *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = *(u8 *)windowTextPlace[window];
+                windowTextPlace[window]++;
+                fieldWindows[window].textLength++;
+                fieldWindows[window].shownLength++;
+                windowLetterBudget[window] -= theLetterCost;
             }
             break;
         case 250:
         case 251:
         case 252:
         case 253:
-            *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = *(u8 *)D_00CB0C28[arg0];
-            D_00CB0C28[arg0]++;
-            D_00CF0C68[arg0].f14++;
+            *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = *(u8 *)windowTextPlace[window];
+            windowTextPlace[window]++;
+            fieldWindows[window].textLength++;
         default:
-            *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = *(u8 *)D_00CB0C28[arg0];
-            D_00CB0C28[arg0]++;
-            D_00CF0C68[arg0].f14++;
-            D_00CF0C68[arg0].f12++;
-            D_00CB1AC8[arg0] -= local_10c;
+            *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = *(u8 *)windowTextPlace[window];
+            windowTextPlace[window]++;
+            fieldWindows[window].textLength++;
+            fieldWindows[window].shownLength++;
+            windowLetterBudget[window] -= theLetterCost;
         }
     }
-L_00632B5A:
-    *(u8 *)((char *)D_00CB1AD8 + arg0 * 256 + D_00CF0C68[arg0].f14) = 255;
+endText:
+    *(u8 *)((char *)windowTextBuffers + window * 256 + fieldWindows[window].textLength) = 255;
 }
 
-/* @draft 0x00632C1A ff7 func_00632C1A */
-void func_00632C1A(s16 arg0)
+/* WHAT IT DOES: Moves the text of a message window up by one line, two steps a frame.
+ * HOW: Goes on until the distance is a multiple of 16, then writes on.
+ * Entry: number of the window.
+ * Exit: nothing. */
+/* @implements 0x00632C1A ff7 ScrollFieldWindowLine */
+void ScrollFieldWindowLine(s16 window)
 {
-    if (D_00CB2010[arg0] != D_00CB2014) {
-    } else if (D_00CF0C68[arg0].f10 & 0xf) {
-        D_00CF0C68[arg0].f10 -= 2;
+    if (windowOwner[window] != currentEntity) {
+    } else if (fieldWindows[window].textScroll & 0xf) {
+        fieldWindows[window].textScroll -= 2;
     } else {
-        D_00CF0C68[arg0].f2C = 2;
+        fieldWindows[window].state = 2;
     }
 }
 
-/* @draft 0x00632C80 ff7 func_00632C80 */
-void func_00632C80(s16 arg0)
+/* WHAT IT DOES: Moves the whole text of a message window up until it is gone.
+ * HOW: The step is a quarter of the writing speed, which grows while the confirm button is held
+ *      and falls otherwise. At a speed below 4 the text does not move. When the page is gone a
+ *      new one is started.
+ * Entry: number of the window.
+ * Exit: nothing. */
+/* @implements 0x00632C80 ff7 ScrollFieldWindowPage */
+void ScrollFieldWindowPage(s16 window)
 {
-    if (D_00CB2010[arg0] != D_00CB2014) {
-    } else if (D_00CF0C68[arg0].f10 + D_00CB2B78[arg0] > 0) {
-        D_00CF0C68[arg0].f10 -= D_00CB0CA0[arg0] >> 2;
-        if (D_00CB1088->f78 & 0x20) {
-            D_00CB0CA0[arg0]++;
-            if (D_00CB0CA0[arg0] > 128) {
-                D_00CB0CA0[arg0] = 128;
+    if (windowOwner[window] != currentEntity) {
+    } else if (fieldWindows[window].textScroll + windowPageLength[window] > 0) {
+        fieldWindows[window].textScroll -= windowWriteSpeed[window] >> 2;
+        if (fieldState->mappedKeysHeld & 0x20) {
+            windowWriteSpeed[window]++;
+            if (windowWriteSpeed[window] > 128) {
+                windowWriteSpeed[window] = 128;
             }
         } else {
-            D_00CB0CA0[arg0]--;
-            if (D_00CB0CA0[arg0] <= 1) {
-                D_00CB0CA0[arg0] = 1;
+            windowWriteSpeed[window]--;
+            if (windowWriteSpeed[window] <= 1) {
+                windowWriteSpeed[window] = 1;
             }
         }
     } else {
-        D_00CF0C68[arg0].f2C = 9;
+        fieldWindows[window].state = 9;
     }
 }
 
-/* @draft 0x00632D8F ff7 func_00632D8F */
-void func_00632D8F(s16 arg0)
+/* WHAT IT DOES: Empties a message window for the next page of its text.
+ * HOW: Sets text, counters and scrolling back and goes on writing.
+ * Entry: number of the window.
+ * Exit: nothing. */
+/* @implements 0x00632D8F ff7 StartFieldWindowPage */
+void StartFieldWindowPage(s16 window)
 {
-    if (D_00CB2010[arg0] != D_00CB2014) {
+    if (windowOwner[window] != currentEntity) {
     } else {
-        D_00CF0C68[arg0].f14 = 0;
-        D_00CF0C68[arg0].f12 = 0;
-        D_00CF0C68[arg0].f10 = 0;
-        D_00CF0C68[arg0].f16 = 0;
-        D_00CF0C68[arg0].f2C = 2;
-        D_00CB1AD8[arg0].f00 = 255;
-        D_00CB1F18[arg0] = 0;
-        D_00CB0CA0[arg0] = 1;
+        fieldWindows[window].textLength = 0;
+        fieldWindows[window].shownLength = 0;
+        fieldWindows[window].textScroll = 0;
+        fieldWindows[window].lineCount = 0;
+        fieldWindows[window].state = 2;
+        windowTextBuffers[window].firstLetter = 255;
+        windowScrolledLines[window] = 0;
+        windowWriteSpeed[window] = 1;
     }
 }
 
-/* @draft 0x00632E28 ff7 func_00632E28 */
-int func_00632E28(s16 arg0)
+/* WHAT IT DOES: Lets a message window shrink by one step and closes it at the end.
+ * HOW: Takes a quarter of the full size off both sides. At 8 or less the window is closed and
+ *      belongs to nobody.
+ * Entry: number of the window.
+ * Exit: 1 when the window is closed, else 0. */
+/* @implements 0x00632E28 ff7 ShrinkFieldWindow */
+int ShrinkFieldWindow(s16 window)
 {
-    if (D_00CB2010[arg0] != D_00CB2014) {
+    if (windowOwner[window] != currentEntity) {
         return 0;
     }
-    if (D_00CF0C68[arg0].f0C < 8) {
-        D_00CF0C68[arg0].f0C = 8;
+    if (fieldWindows[window].shownWidth < 8) {
+        fieldWindows[window].shownWidth = 8;
     } else {
-        D_00CF0C68[arg0].f0C -= D_00CF0C68[arg0].f08 / 4;
+        fieldWindows[window].shownWidth -= fieldWindows[window].width / 4;
     }
-    if (D_00CF0C68[arg0].f0E < 8) {
-        D_00CF0C68[arg0].f0E = 8;
+    if (fieldWindows[window].shownHeight < 8) {
+        fieldWindows[window].shownHeight = 8;
     } else {
-        D_00CF0C68[arg0].f0E -= D_00CF0C68[arg0].f0A / 4;
+        fieldWindows[window].shownHeight -= fieldWindows[window].height / 4;
     }
-    if (D_00CF0C68[arg0].f0C <= 8 && D_00CF0C68[arg0].f0E <= 8) {
-        D_00CF0C68[arg0].f12 = 0;
-        D_00CF0C68[arg0].f2C = 0;
-        D_00CB2010[arg0] = 255;
-        D_00CB2214--;
+    if (fieldWindows[window].shownWidth <= 8 && fieldWindows[window].shownHeight <= 8) {
+        fieldWindows[window].shownLength = 0;
+        fieldWindows[window].state = 0;
+        windowOwner[window] = 255;
+        openWindowCount--;
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x00632F6B ff7 func_00632F6B */
-s16 func_00632F6B(s16 arg0)
+/* WHAT IT DOES: Gives the next number that a message shows.
+ * HOW: The script has set a bank and a place for each number. Bank 0 is the number itself; 1
+ *      and 2, 3 and 4, 11 and 12, 13 and 14, 15 and 7 are the five blocks of saved variables of
+ *      256 bytes, read as one byte or as two; 5 and 6 are the variables of the field.
+ * Entry: number of the window.
+ * Exit: the number, 0 for an unknown bank. */
+/* @implements 0x00632F6B ff7 ReadMessageVariable */
+s16 ReadMessageVariable(s16 window)
 {
-    s16 local_8a;
-    u16 local_4i;
+    s16 value;
+    u16 curPlace;
 
-    switch ((u32)*(u8 *)((char *)D_00CB1290 + arg0 * 8 + D_00CB2570[arg0])) {
+    switch ((u32)*(u8 *)((char *)messageVarBank + window * 8 + windowVariableIndex[window])) {
     case 0:
-        local_8a = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2);
+        value = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2);
         break;
     case 1:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2);
-        local_8a = D_00DB1EC4[local_4i];
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2);
+        value = savedVars[curPlace];
         break;
     case 2:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2);
-        local_8a = D_00DB1EC4[local_4i];
-        local_8a |= D_00DB1EC5[local_4i] * 256;
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2);
+        value = savedVars[curPlace];
+        value |= savedVarsHigh[curPlace] * 256;
         break;
     case 3:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2) + 256;
-        local_8a = D_00DB1EC4[local_4i];
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2) + 256;
+        value = savedVars[curPlace];
         break;
     case 4:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2) + 256;
-        local_8a = D_00DB1EC4[local_4i];
-        local_8a |= D_00DB1EC5[local_4i] * 256;
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2) + 256;
+        value = savedVars[curPlace];
+        value |= savedVarsHigh[curPlace] * 256;
         break;
     case 11:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2) + 512;
-        local_8a = D_00DB1EC4[local_4i];
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2) + 512;
+        value = savedVars[curPlace];
         break;
     case 12:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2) + 512;
-        local_8a = D_00DB1EC4[local_4i];
-        local_8a |= D_00DB1EC5[local_4i] * 256;
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2) + 512;
+        value = savedVars[curPlace];
+        value |= savedVarsHigh[curPlace] * 256;
         break;
     case 13:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2) + 768;
-        local_8a = D_00DB1EC4[local_4i];
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2) + 768;
+        value = savedVars[curPlace];
         break;
     case 15:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2) + 0x400;
-        local_8a = D_00DB1EC4[local_4i];
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2) + 0x400;
+        value = savedVars[curPlace];
         break;
     case 14:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2) + 768;
-        local_8a = D_00DB1EC4[local_4i];
-        local_8a |= D_00DB1EC5[local_4i] * 256;
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2) + 768;
+        value = savedVars[curPlace];
+        value |= savedVarsHigh[curPlace] * 256;
         break;
     case 7:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2) + 0x400;
-        local_8a = D_00DB1EC4[local_4i];
-        local_8a |= D_00DB1EC5[local_4i] * 256;
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2) + 0x400;
+        value = savedVars[curPlace];
+        value |= savedVarsHigh[curPlace] * 256;
         break;
     case 5:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2);
-        local_8a = D_00CB2B80[local_4i];
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2);
+        value = tempVars[curPlace];
         break;
     case 6:
-        local_4i = *(s16 *)((char *)D_00CB1F50 + arg0 * 16 + D_00CB2570[arg0] * 2);
-        local_8a = D_00CB2B80[local_4i];
-        local_8a |= D_00CB2B81[local_4i] * 256;
+        curPlace = *(s16 *)((char *)messageVarPlace + window * 16 + windowVariableIndex[window] * 2);
+        value = tempVars[curPlace];
+        value |= tempVarsHigh[curPlace] * 256;
         break;
     default:
-        local_8a = 0;
+        value = 0;
     }
-    return local_8a;
+    return value;
 }
 
-/* @draft 0x006333A3 ff7 func_006333A3 */
-void func_006333A3(u16 arg0, u8 *arg1)
+/* WHAT IT DOES: Writes a number in the letters of the field's texts.
+ * HOW: Takes the digits from 10,000 down and leaves out zeros at the front. The text ends with
+ *      0xFF.
+ * Entry: the number, address of the text.
+ * Exit: nothing; the text is written. */
+/* @implements 0x006333A3 ff7 NumberToFieldText */
+void NumberToFieldText(u16 number, u8 *text)
 {
-    int local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    s16 local_4i;
+    int started;
+    s16 length;
+    s16 divisor;
+    s16 curDigit;
 
-    local_10i = 0;
-    local_8e = 0x2710;
-    for (local_Cd = 0; local_8e > 1; local_8e = local_8e / 10) {
-        local_4i = arg0 / local_8e;
-        if (local_10i || local_4i) {
-            local_10i = 1;
-            arg1[local_Cd] = D_008FBAA0[local_4i];
-            local_Cd++;
+    started = 0;
+    divisor = 0x2710;
+    for (length = 0; divisor > 1; divisor = divisor / 10) {
+        curDigit = number / divisor;
+        if (started || curDigit) {
+            started = 1;
+            text[length] = fieldDigitLetters[curDigit];
+            length++;
         }
-        arg0 -= local_4i * local_8e;
+        number -= curDigit * divisor;
     }
-    arg1[local_Cd] = D_008FBAA0[arg0];
-    arg1[local_Cd + 1] = 255;
+    text[length] = fieldDigitLetters[number];
+    text[length + 1] = 255;
 }
 
-/* @draft 0x00633460 ff7 func_00633460 */
-void func_00633460(u16 arg0, u8 *arg1)
+/* WHAT IT DOES: Writes a number with five places in the letters of the field's texts.
+ * HOW: Works like NumberToFieldText but puts a space for each zero at the front.
+ * Entry: the number, address of the text.
+ * Exit: nothing; the text is written. */
+/* @implements 0x00633460 ff7 NumberToPaddedFieldText */
+void NumberToPaddedFieldText(u16 number, u8 *text)
 {
-    int local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    s16 local_4i;
+    int started;
+    s16 length;
+    s16 divisor;
+    s16 curDigit;
 
-    local_10i = 0;
-    local_8e = 0x2710;
-    for (local_Cd = 0; local_8e > 1; local_8e = local_8e / 10) {
-        local_4i = arg0 / local_8e;
-        if (local_10i || local_4i) {
-            local_10i = 1;
-            arg1[local_Cd] = D_008FBAA0[local_4i];
-            local_Cd++;
-        } else if (!local_10i) {
-            arg1[local_Cd] = 0;
-            local_Cd++;
+    started = 0;
+    divisor = 0x2710;
+    for (length = 0; divisor > 1; divisor = divisor / 10) {
+        curDigit = number / divisor;
+        if (started || curDigit) {
+            started = 1;
+            text[length] = fieldDigitLetters[curDigit];
+            length++;
+        } else if (!started) {
+            text[length] = 0;
+            length++;
         }
-        arg0 -= local_4i * local_8e;
+        number -= curDigit * divisor;
     }
-    arg1[local_Cd] = D_008FBAA0[arg0];
-    arg1[local_Cd + 1] = 255;
+    text[length] = fieldDigitLetters[number];
+    text[length + 1] = 255;
 }
 
-/* @draft 0x00633543 ff7 func_00633543 */
-void func_00633543(u16 arg0, u8 *arg1)
+/* WHAT IT DOES: Writes a number in hexadecimal in the letters of the field's texts.
+ * HOW: Works like NumberToFieldText but divides by 16, from 0x1000 down.
+ * Entry: the number, address of the text.
+ * Exit: nothing; the text is written. */
+/* @implements 0x00633543 ff7 NumberToHexFieldText */
+void NumberToHexFieldText(u16 number, u8 *text)
 {
-    int local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    s16 local_4i;
+    int started;
+    s16 length;
+    s16 divisor;
+    s16 curDigit;
 
-    local_10i = 0;
-    local_8e = 0x1000;
-    for (local_Cd = 0; local_8e > 1; local_8e = local_8e / 16) {
-        local_4i = arg0 / local_8e;
-        if (local_10i || local_4i) {
-            local_10i = 1;
-            arg1[local_Cd] = D_008FBAA0[local_4i];
-            local_Cd++;
+    started = 0;
+    divisor = 0x1000;
+    for (length = 0; divisor > 1; divisor = divisor / 16) {
+        curDigit = number / divisor;
+        if (started || curDigit) {
+            started = 1;
+            text[length] = fieldDigitLetters[curDigit];
+            length++;
         }
-        arg0 -= local_4i * local_8e;
+        number -= curDigit * divisor;
     }
-    arg1[local_Cd] = D_008FBAA0[arg0];
-    arg1[local_Cd + 1] = 255;
+    text[length] = fieldDigitLetters[number];
+    text[length + 1] = 255;
 }
 
-/* @draft 0x00633601 ff7 func_00633601 */
-int func_00633601(s16 arg0)
+/* WHAT IT DOES: Copies a text of the field as the name of the place that the menu shows.
+ * HOW: Copies up to 23 letters and ends with 0xFF. Pairs of marks and the names of characters
+ *      are written out; codes that take one more byte are copied.
+ * Entry: number of the text.
+ * Exit: 1, or 0 when the field has no texts. */
+/* @implements 0x00633601 ff7 SetMapName */
+int SetMapName(s16 textNumber)
 {
-    P_00CB1F98 *local_18;
-    s16 local_14g;
-    s16 local_10e;
-    int local_Cg;
-    u8 *local_8g;
-    s16 local_4i;
+    FieldTexts *oneSource;
+    s16 namePlace;
+    s16 length;
+    int zeroHere;
+    u8 *myName;
+    s16 character;
 
-    local_Cg = 0;
-    if (!D_00CB1F98) {
+    zeroHere = 0;
+    if (!fieldTexts) {
         return 0;
     }
-    local_18 = D_00CB1F98;
-    *(int *)&local_18 += *(u8 *)((char *)D_00CB1F98 + arg0 * 2 + 2);
-    *(int *)&local_18 += *(u8 *)((char *)D_00CB1F98 + arg0 * 2 + 3) * 256;
-    local_14g = 0;
-    local_10e = 0;
-    while (local_10e < 23) {
-        switch (local_18->f00) {
+    oneSource = fieldTexts;
+    *(int *)&oneSource += *(u8 *)((char *)fieldTexts + textNumber * 2 + 2);
+    *(int *)&oneSource += *(u8 *)((char *)fieldTexts + textNumber * 2 + 3) * 256;
+    namePlace = 0;
+    length = 0;
+    while (length < 23) {
+        switch (oneSource->letter) {
         case 255:
-            goto L_00633827;
+            goto endText;
         case 226:
-            (*(int *)&local_18)++;
-            D_00DB222C[local_10e] = 12;
-            local_10e++;
-            D_00DB222C[local_10e] = 0;
-            local_10e++;
+            (*(int *)&oneSource)++;
+            mapName[length] = 12;
+            length++;
+            mapName[length] = 0;
+            length++;
             break;
         case 227:
-            (*(int *)&local_18)++;
-            D_00DB222C[local_10e] = 14;
-            local_10e++;
-            D_00DB222C[local_10e] = 2;
-            local_10e++;
+            (*(int *)&oneSource)++;
+            mapName[length] = 14;
+            length++;
+            mapName[length] = 2;
+            length++;
             break;
         case 228:
-            (*(int *)&local_18)++;
-            D_00DB222C[local_10e] = 169;
-            local_10e++;
-            D_00DB222C[local_10e] = 2;
-            local_10e++;
+            (*(int *)&oneSource)++;
+            mapName[length] = 169;
+            length++;
+            mapName[length] = 2;
+            length++;
             break;
         case 234:
         case 235:
@@ -928,15 +1057,15 @@ int func_00633601(s16 arg0)
         case 240:
         case 241:
         case 242:
-            local_4i = local_18->f00 - 234;
-            local_8g = func_006C1B78(local_4i);
-            if (local_8g[local_14g] == 255 || local_14g >= 9) {
-                (*(int *)&local_18)++;
-                local_14g = 0;
+            character = oneSource->letter - 234;
+            myName = GetCharacterName(character);
+            if (myName[namePlace] == 255 || namePlace >= 9) {
+                (*(int *)&oneSource)++;
+                namePlace = 0;
             } else {
-                D_00DB222C[local_10e] = local_8g[local_14g];
-                local_14g++;
-                local_10e++;
+                mapName[length] = myName[namePlace];
+                namePlace++;
+                length++;
             }
             break;
         case 250:
@@ -944,43 +1073,48 @@ int func_00633601(s16 arg0)
         case 252:
         case 253:
         case 254:
-            D_00DB222C[local_10e] = local_18->f00;
-            (*(int *)&local_18)++;
-            local_10e++;
+            mapName[length] = oneSource->letter;
+            (*(int *)&oneSource)++;
+            length++;
             break;
         default:
-            D_00DB222C[local_10e] = local_18->f00;
-            (*(int *)&local_18)++;
-            local_10e++;
+            mapName[length] = oneSource->letter;
+            (*(int *)&oneSource)++;
+            length++;
         }
     }
-L_00633827:
-    D_00DB222C[local_10e] = 255;
+endText:
+    mapName[length] = 255;
     return 1;
 }
 
-/* @draft 0x00633879 ff7 func_00633879 */
-void func_00633879(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Copies a text of the field as the name of a character.
+ * HOW: Copies letter by letter up to 0xFF. A name with nine letters or more gets no end mark,
+ *      and the length is not checked.
+ * Entry: number of the character, number of the text.
+ * Exit: nothing; the name is changed. */
+/* @implements 0x00633879 ff7 SetCharacterNameFromText */
+void SetCharacterNameFromText(s16 character, s16 textNumber)
 {
-    P_00CB1F98 *local_Cb;
-    s16 local_8;
-    u8 *local_4i;
+    FieldTexts *source;
+    s16 thisLength;
+    u8 *thisName;
 
-    if (!D_00CB1F98) {
+    if (!fieldTexts) {
     } else {
-        local_Cb = D_00CB1F98;
-        *(int *)&local_Cb += *(u8 *)((char *)D_00CB1F98 + arg1 * 2 + 2);
-        *(int *)&local_Cb += *(u8 *)((char *)D_00CB1F98 + arg1 * 2 + 3) * 256;
-        local_8 = 0;
-        local_4i = func_006C1B78(arg0);
-        while (local_Cb->f00 != 255) {
-            *local_4i = local_Cb->f00;
-            local_4i++;
-            (*(int *)&local_Cb)++;
-            local_8++;
+        source = fieldTexts;
+        *(int *)&source += *(u8 *)((char *)fieldTexts + textNumber * 2 + 2);
+        *(int *)&source += *(u8 *)((char *)fieldTexts + textNumber * 2 + 3) * 256;
+        thisLength = 0;
+        thisName = GetCharacterName(character);
+        while (source->letter != 255) {
+            *thisName = source->letter;
+            thisName++;
+            (*(int *)&source)++;
+            thisLength++;
         }
-        if (local_8 < 9) {
-            *local_4i = 255;
+        if (thisLength < 9) {
+            *thisName = 255;
         }
     }
 }

@@ -1,90 +1,98 @@
 #include "game.h"
 
-/* @draft 0x006B53E0 ff7 func_006B53E0 */
-int func_006B53E0(int arg0, int arg1, int arg2, int arg3, S_006B53E0_18 *arg4, S_0040AA70_m8 *arg5)
+/* WHAT IT DOES: Works out how much of a sprite lies outside the viewport.
+ * HOW: Compares the first and the last column and row with the sides. A sprite that is cut gets
+ *      the number of columns and rows to leave out on each side. For a sprite inside, or one
+ *      all outside, only the kind is stored.
+ * Entry: left column, top row, width and height of the sprite, the record for the result, and
+ *        the graphics record.
+ * Exit: returns 0 when the sprite lies inside, 1 when columns are cut, 2 when rows are cut, 3
+ *        for both, 4 when it lies outside; the record has the same number. */
+/* @implements 0x006B53E0 ff7 CutSpriteToViewport */
+int CutSpriteToViewport(int left, int top, int width, int height, SpriteCut *spriteCut, GraphicsState *graphics)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int lastRow;
+    int theRightCut;
+    int cutCase;
+    int topCut;
+    int cutBottom;
+    int lastColumn;
+    int cutLeft;
 
-    local_8g = arg0 + arg2 + (-1);
-    local_1Ck = arg1 + arg3 + (-1);
-    if (arg0 >= (int)arg5->f848 && local_8g <= (int)arg5->f858) {
-        if (arg1 >= (int)arg5->f84C && local_1Ck <= (int)arg5->f85C) {
-            local_14d = 0;
+    lastColumn = left + width + (-1);
+    lastRow = top + height + (-1);
+    if (left >= graphics->viewportX && lastColumn <= graphics->viewportRight) {
+        if (top >= graphics->viewportY && lastRow <= graphics->viewportBottom) {
+            cutCase = 0;
         } else {
-            local_14d = 4;
-            if (arg1 <= (int)arg5->f85C && local_1Ck >= (int)arg5->f84C) {
-                local_10c = (int)arg5->f84C - arg1;
-                if (local_10c > 0) {
+            cutCase = 4;
+            if (top <= graphics->viewportBottom && lastRow >= graphics->viewportY) {
+                topCut = graphics->viewportY - top;
+                if (topCut > 0) {
                 } else {
-                    local_10c = 0;
+                    topCut = 0;
                 }
-                local_Ch = local_1Ck - (int)arg5->f85C;
-                if (local_Ch > 0) {
+                cutBottom = lastRow - graphics->viewportBottom;
+                if (cutBottom > 0) {
                 } else {
-                    local_Ch = 0;
+                    cutBottom = 0;
                 }
-                local_14d = 2;
-                arg4->f04 = 0;
-                arg4->f08 = 0;
-                arg4->f0C = local_10c;
-                arg4->f10 = local_Ch;
+                cutCase = 2;
+                spriteCut->leftCut = 0;
+                spriteCut->rightCut = 0;
+                spriteCut->topCut = topCut;
+                spriteCut->bottomCut = cutBottom;
             }
         }
-    } else if (arg1 >= (int)arg5->f84C && local_1Ck <= (int)arg5->f85C) {
-        local_14d = 4;
-        if (arg0 <= (int)arg5->f858 && local_8g >= (int)arg5->f848) {
-            local_4i = (int)arg5->f848 - arg0;
-            if (local_4i > 0) {
+    } else if (top >= graphics->viewportY && lastRow <= graphics->viewportBottom) {
+        cutCase = 4;
+        if (left <= graphics->viewportRight && lastColumn >= graphics->viewportX) {
+            cutLeft = graphics->viewportX - left;
+            if (cutLeft > 0) {
             } else {
-                local_4i = 0;
+                cutLeft = 0;
             }
-            local_18f = local_8g - (int)arg5->f858;
-            if (local_18f > 0) {
+            theRightCut = lastColumn - graphics->viewportRight;
+            if (theRightCut > 0) {
             } else {
-                local_18f = 0;
+                theRightCut = 0;
             }
-            local_14d = 1;
-            arg4->f04 = local_4i;
-            arg4->f08 = local_18f;
-            arg4->f0C = 0;
-            arg4->f10 = 0;
+            cutCase = 1;
+            spriteCut->leftCut = cutLeft;
+            spriteCut->rightCut = theRightCut;
+            spriteCut->topCut = 0;
+            spriteCut->bottomCut = 0;
         }
     } else {
-        local_14d = 4;
-        if (arg1 <= (int)arg5->f85C && (local_1Ck >= (int)arg5->f84C && (arg0 <= (int)arg5->f858 && local_8g >= (int)arg5->f848))) {
-            local_10c = (int)arg5->f84C - arg1;
-            if (local_10c > 0) {
+        cutCase = 4;
+        if (top <= graphics->viewportBottom && (lastRow >= graphics->viewportY && (left <= graphics->viewportRight && lastColumn >= graphics->viewportX))) {
+            topCut = graphics->viewportY - top;
+            if (topCut > 0) {
             } else {
-                local_10c = 0;
+                topCut = 0;
             }
-            local_Ch = local_1Ck - (int)arg5->f85C;
-            if (local_Ch > 0) {
+            cutBottom = lastRow - graphics->viewportBottom;
+            if (cutBottom > 0) {
             } else {
-                local_Ch = 0;
+                cutBottom = 0;
             }
-            local_4i = (int)arg5->f848 - arg0;
-            if (local_4i > 0) {
+            cutLeft = graphics->viewportX - left;
+            if (cutLeft > 0) {
             } else {
-                local_4i = 0;
+                cutLeft = 0;
             }
-            local_18f = local_8g - (int)arg5->f858;
-            if (local_18f > 0) {
+            theRightCut = lastColumn - graphics->viewportRight;
+            if (theRightCut > 0) {
             } else {
-                local_18f = 0;
+                theRightCut = 0;
             }
-            local_14d = 3;
-            arg4->f04 = local_4i;
-            arg4->f08 = local_18f;
-            arg4->f0C = local_10c;
-            arg4->f10 = local_Ch;
+            cutCase = 3;
+            spriteCut->leftCut = cutLeft;
+            spriteCut->rightCut = theRightCut;
+            spriteCut->topCut = topCut;
+            spriteCut->bottomCut = cutBottom;
         }
     }
-    arg4->f00 = local_14d;
-    return local_14d;
+    spriteCut->cutKind = cutCase;
+    return cutCase;
 }

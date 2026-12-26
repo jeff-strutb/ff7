@@ -1,425 +1,485 @@
 #include "game.h"
 
-/* @draft 0x0051B1C0 ff7 func_0051B1C0 */
-void func_0051B1C0(void)
+/* WHAT IT DOES: Loads the models and pictures of the enemy attack that fires missiles one after
+ *      the other.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the eight files of the folder SPECIAL/RENMISA with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the missiles is loaded. */
+/* @implements 0x0051B1C0 ff7 LoadMissileVolleyEffect */
+void LoadMissileVolleyEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B4BF0C) {
-        local_E4o = 8;
-        local_4i = (S_00428FFC_mC *)D_00890EE8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/RENMISA", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B4BF0C, local_18e);
+    if (battleResources && !missileVolleySet) {
+        myDrawingCount = 8;
+        drawings = missileVolleyFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/RENMISA", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&missileVolleySet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0051B250 ff7 func_0051B250 */
-void func_0051B250(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that fires missiles one after the other.
+ * HOW: Loads the files, sets the packet pointer to the start of the packet buffer and the dome
+ *      of the explosion to full brightness, then starts the attack.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0051B250 ff7 StartMissileVolleyEffect */
+void StartMissileVolleyEffect(int targets, int attacker)
 {
-    func_0051B1C0();
-    D_00B4BF00 = (S_0044246C_m50 *)D_00D7FB00;
-    D_00B4BF04 = 16;
-    func_0051B27D(arg0, arg1);
+    LoadMissileVolleyEffect();
+    missileVolleyPacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    missileVolleyDomeLight = 16;
+    StartMissileVolleyOnTargets(targets, attacker);
 }
 
-/* @draft 0x0051B27D ff7 func_0051B27D */
-void func_0051B27D(int arg0, int arg1)
+/* WHAT IT DOES: Fires the missiles at every target.
+ * HOW: Starts the attack for each target, four frames apart.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0051B27D ff7 StartMissileVolleyOnTargets */
+void StartMissileVolleyOnTargets(int targets, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_0051B299);
+    ForEachTarget(targets, attacker, 4, (int)StartMissileVolleyOnTarget);
 }
 
-/* @draft 0x0051B299 ff7 func_0051B299 */
-void func_0051B299(int arg0, int arg1)
+/* WHAT IT DOES: Starts the missiles for one target.
+ * HOW: Notes the point on the attacker where they come out, the middle of the target and both
+ *      actors.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0051B299 ff7 StartMissileVolleyOnTarget */
+void StartMissileVolleyOnTarget(int targetArg, int attacker)
 {
-    S_0051B299_m4 *local_4i;
+    EffectTask *newTask;
 
-    local_4i = (S_0051B299_m4 *)(func_005BEBC0((int)func_0051B31A) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
-    local_4i->f1E = arg1;
+    newTask = &effectTasks[StartEffectTask((int)RunMissileVolley)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)newTask + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)newTask + 12));
+    newTask->target = targetArg;
+    newTask->otherActor = attacker;
 }
 
-/* @draft 0x0051B31A ff7 func_0051B31A */
-void func_0051B31A(void)
+/* WHAT IT DOES: Directs the two missiles and the explosion.
+ * HOW: Frames 0 and 5 launch one missile each, the second 150 higher, with the sound of the
+ *      launch. Frame 20 starts the dome, the ring, twenty fragments and the sound of the
+ *      explosion, frame 50 shows the hit. Ends on frame 60; halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0051B31A ff7 RunMissileVolley */
+void RunMissileVolley(void)
 {
-    int unused_54c[11];
-    S_0051B31A_m28 *local_28f;
-    int unused_24p;
-    s16 local_20c;
-    int unused_1Cn[2];
-    S_0051B31A_m14 *local_14o;
-    int unused_10g[4];
+    int ownUnused[11];
+    MovingEffectTask *newTask;
+    int unusedWord;
+    s16 i;
+    int notUsed[2];
+    MovingEffectTask *ownTask;
+    int unused[4];
 
-    local_14o = (S_0051B31A_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_14o->f02 <= 5 && !(local_14o->f02 % 5)) {
-            local_28f = (S_0051B31A_m28 *)(func_005BEBC0((int)func_0051BE49) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28f->f04 = local_14o->f04;
-            local_28f->f06 = local_14o->f06 - local_14o->f02 * 30;
-            local_28f->f08 = local_14o->f08;
-            local_28f->f14 = func_00662033(local_14o->f0C - local_14o->f04, local_14o->f10 - local_14o->f08);
-            local_28f->f0C = (local_14o->f0C - local_14o->f04) / 15;
-            local_28f->f0E = (local_14o->f0E - local_14o->f06) / 15;
-            local_28f->f10 = (local_14o->f10 - local_14o->f08) / 15;
-            local_28f->f1A = 50;
-            func_00430CA2(130, local_14o->f1E, 64);
+        if (ownTask->frame <= 5 && !(ownTask->frame % 5)) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawVolleyMissile)];
+            newTask->x = ownTask->x;
+            newTask->y = ownTask->y - ownTask->frame * 30;
+            newTask->z = ownTask->z;
+            newTask->valueC = PsxArcTan(ownTask->stepX - ownTask->x, ownTask->stepZ - ownTask->z);
+            newTask->stepX = (ownTask->stepX - ownTask->x) / 15;
+            newTask->stepY = (ownTask->stepY - ownTask->y) / 15;
+            newTask->stepZ = (ownTask->stepZ - ownTask->z) / 15;
+            newTask->stepD = 50;
+            PlayBattleSoundAtActor(130, ownTask->otherActor, 64);
         }
-        if (local_14o->f02 == 50) {
-            func_005C00C8(local_14o->f1C);
+        if (ownTask->frame == 50) {
+            ShowTargetHit(ownTask->target);
         }
-        if (local_14o->f02 == 20) {
-            local_28f = (S_0051B31A_m28 *)(func_005BEBC0((int)func_0051B98A) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28f->f04 = local_14o->f0C;
-            local_28f->f06 = 0;
-            local_28f->f08 = local_14o->f10;
-            local_28f->f18 = 0;
-            local_28f = (S_0051B31A_m28 *)(func_005BEBC0((int)func_0051B867) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28f->f04 = local_14o->f0C;
-            local_28f->f06 = 0xfed4;
-            local_28f->f08 = local_14o->f10;
-            for (local_20c = 0; local_20c < 20; local_20c++) {
-                local_28f = (S_0051B31A_m28 *)(func_005BEBC0((int)func_0051B5ED) * 32 + (int)&D_00BECDC8[0].f00);
-                local_28f->f04 = local_14o->f0C;
-                local_28f->f08 = local_14o->f10;
-                local_28f->f06 = 0;
-                func_005D2F8C(-250, 100, (P_00BADF18 *)((int)local_28f + 12));
-                local_28f->f18 = rand() % 7;
+        if (ownTask->frame == 20) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMissileVolleyExplosion)];
+            newTask->x = ownTask->stepX;
+            newTask->y = 0;
+            newTask->z = ownTask->stepZ;
+            newTask->valueD = 0;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMissileVolleyRing)];
+            newTask->x = ownTask->stepX;
+            newTask->y = 0xfed4;
+            newTask->z = ownTask->stepZ;
+            for (i = 0; i < 20; i++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMissileVolleyFragment)];
+                newTask->x = ownTask->stepX;
+                newTask->z = ownTask->stepZ;
+                newTask->y = 0;
+                RandomPointOnSphere(-250, 100, (PointWork *)((int)newTask + 12));
+                newTask->valueD = rand() % 7;
             }
-            func_00430CA2(374, local_14o->f1C, 64);
+            PlayBattleSoundAtActor(374, ownTask->target, 64);
         }
-        local_14o->f02++;
-        if (local_14o->f02 == 60) {
-            local_14o->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 60) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0051B5ED ff7 func_0051B5ED */
-void func_0051B5ED(void)
+/* WHAT IT DOES: Draws one burning fragment thrown out by the explosion of the missiles.
+ * HOW: The fragment turns on the screen while it flies, is pulled down by 20 a frame and
+ *      bounces off the ground at its full speed. In the last eight of its 30 frames it fades
+ *      and is drawn with a blending packet. The matrix is set up by hand: its turn is cleared
+ *      to twice the size on the diagonal.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0051B5ED ff7 DrawMissileVolleyFragment */
+void DrawMissileVolleyFragment(void)
 {
-    s16 local_58j[2];
-    s16 local_54g;
-    int local_50h[8];
-    s16 local_30g;
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c;
-    s16 local_20p;
-    s16 local_1Cd[8];
-    s16 local_Cj;
-    int local_8h;
-    S_0051B5ED_m4 *local_4i;
+    s16 turnAngles[2];
+    s16 rollAngle;
+    int theSpinMatrix[8];
+    s16 curBrightness;
+    s16 matrix;
+    s16 matrixRowLocal[2];
+    s16 ownMiddleScale;
+    s16 lastRow;
+    s16 lastScale[8];
+    s16 i;
+    int flag;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_0051B5ED_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00890FA8 = func_00688985(6, D_00B4BF0C);
-    D_00890FAC = func_00688945(6, D_00B4BF0C);
-    for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-        *(s16 *)((char *)&local_20p + local_Cj * 2) = 0;
-        local_28e[local_Cj + 1] = 0;
-        *(s16 *)((char *)&local_2Cg + local_Cj * 2) = 0;
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    missileVolleyFragmentAnimation = GetSecondOfSet(6, missileVolleySet);
+    missileVolleyFragmentTexture = GetSpriteOfSet(6, missileVolleySet);
+    for (i = 0; i < 3; i++) {
+        *(s16 *)((char *)&lastRow + i * 2) = 0;
+        matrixRowLocal[i + 1] = 0;
+        *(s16 *)((char *)&matrix + i * 2) = 0;
     }
-    local_30g = local_4i->f02 < 22 ? 8 : 30 - local_4i->f02;
-    local_58j[1] = 0;
-    local_58j[0] = local_58j[1];
-    local_54g = local_4i->f16;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cd + 2), (int *)(int)&local_8h);
-    local_1Cd[0] = 0x2000;
-    local_24c = local_1Cd[0];
-    local_2Cg = local_24c;
-    func_00662598((P_009E5084 *)(int)local_58j, (S_005D2B8F_C *)(int)local_50h);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cg, (S_005D2B8F_C *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)&local_2Cg);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cg);
-    D_00890FB4 = local_4i->f18;
-    D_00890FB3 = local_30g - 8 ? 46 : 44;
-    D_00890FB2 = local_30g * 16;
-    D_00890FB1 = D_00890FB2;
-    D_00890FB0 = D_00890FB1;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00890FA8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    curBrightness = oneTask->frame < 22 ? 8 : 30 - oneTask->frame;
+    turnAngles[1] = 0;
+    turnAngles[0] = turnAngles[1];
+    rollAngle = oneTask->stepC;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)oneTask + 4), (EffectScratchWork *)((char *)lastScale + 2), &flag);
+    lastScale[0] = 0x2000;
+    ownMiddleScale = lastScale[0];
+    matrix = ownMiddleScale;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)theSpinMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&matrix, (PsxMatrix *)theSpinMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&matrix);
+    missileVolleyFragmentFrame = oneTask->valueD;
+    missileVolleyFragmentPacketCode = curBrightness - 8 ? 46 : 44;
+    missileVolleyFragmentBlue = curBrightness * 16;
+    missileVolleyFragmentGreen = missileVolleyFragmentBlue;
+    missileVolleyFragmentRed = missileVolleyFragmentGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&missileVolleyFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0) {
-            local_4i->f06 = 0;
-            local_4i->f0E *= -1;
+        oneTask->x += oneTask->stepX;
+        oneTask->y += oneTask->stepY;
+        oneTask->z += oneTask->stepZ;
+        if (oneTask->y > 0) {
+            oneTask->y = 0;
+            oneTask->stepY *= -1;
         }
-        local_4i->f0E += 20;
-        local_4i->f16 += 512;
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        oneTask->stepY += 20;
+        oneTask->stepC += 512;
+        oneTask->frame++;
+        if (oneTask->frame == 30) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0051B867 ff7 func_0051B867 */
-void func_0051B867(void)
+/* WHAT IT DOES: Draws the ring of light of the missiles' explosion.
+ * HOW: The ring grows with the frames and fades by 256 a frame until it is gone after 15
+ *      frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0051B867 ff7 DrawMissileVolleyRing */
+void DrawMissileVolleyRing(void)
 {
-    int local_58j[4];
-    int local_48h[2];
-    int local_40f[2];
-    int unused_38;
-    S_0051B867_m34 *local_34e;
-    int local_30c[8];
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    int notUsed;
+    EffectTask *ownTask;
+    int screenMatrix[8];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
 
-    local_34e = (S_0051B867_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00890FB8 = func_00688905(1, D_00B4BF0C);
-    func_0066239E((P_00B3F1F0 *)D_00B4BF10, (S_00663133_8 *)(int)local_58j);
-    local_8h = local_34e->f02 * 0x5dc;
-    local_Ci = local_8h;
-    local_10a = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_58j, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_48h + 2) = local_34e->f04;
-    *(int *)((char *)local_48h + 6) = local_34e->f06;
-    *(int *)((char *)local_40f + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_58j, (S_00660E0B_8 *)(int)local_30c);
-    func_00663133((S_00663133_8 *)(int)local_30c);
-    func_006631C7((S_00660E0B_8 *)(int)local_30c);
-    D_00890FC2 = local_34e->f02 * 256;
-    D_00B4BF00 = func_005D1B14((S_005D1B14_8 *)&D_00890FB8, D_00BD27D8 + 112, 12, D_00B4BF00);
-    if (D_00DB2454) {
+    ownTask = &effectTasks[currentEffectTask];
+    missileVolleyRingModel = GetDrawingOfSet(1, missileVolleySet);
+    PsxRotMatrix((EffectScratchVector *)missileVolleyRingAngles, (PsxTurnMatrix *)turnMatrix);
+    curScaleZ = ownTask->frame * 0x5dc;
+    scaleY = curScaleZ;
+    scale = scaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scale);
+    *(int *)((char *)myShift + 2) = ownTask->x;
+    *(int *)((char *)myShift + 6) = ownTask->y;
+    *(int *)((char *)matrixShiftZ + 2) = ownTask->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    missileVolleyRingFade = ownTask->frame * 256;
+    missileVolleyPacketPointer = DrawEffectModel((ModelDrawRequest *)&missileVolleyRingModel, battleOrderingTable + 112, 12, missileVolleyPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 15) {
-            local_34e->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 15) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0051B98A ff7 func_0051B98A */
-void func_0051B98A(void)
+/* WHAT IT DOES: Draws the dome of the missiles' explosion with its light, and shakes the
+ *      camera.
+ * HOW: Draws the dome with a light in it, then the dome once more, smaller and turning the
+ *      other way. All grow, and fade after frame 14. For the first 22 frames six puffs of smoke
+ *      a frame rise on a circle that gets wider. The point the camera looks at goes up and down
+ *      by 8. Ends after 30 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0051B98A ff7 DrawMissileVolleyExplosion */
+void DrawMissileVolleyExplosion(void)
 {
-    int unused_90p;
-    s16 local_8Cl[2];
-    s16 local_88f;
-    int unused_84m[3];
-    int local_78d[4];
-    int local_68f[2];
-    int local_60f[2];
-    S_0051B98A_m58 *local_58c;
-    s16 local_54d;
-    int unused_50m[2];
-    S_0051B98A_m48 *local_48b;
-    s16 local_44;
-    int local_40p[8];
-    s16 local_20a;
-    int unused_1Cm[3];
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int ownUnused;
+    s16 turnAngles[2];
+    s16 curAngleZ;
+    int unusedHeld[3];
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    PictureEffectTask *puffHeld;
+    s16 index;
+    int curUnused[2];
+    EffectTask *task;
+    s16 smokeRadius;
+    int viewMatrix[8];
+    s16 angle;
+    int unused[3];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_48b = (S_0051B98A_m48 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8Cl[1] = local_48b->f02 * 64;
-    local_88f = 0;
-    local_8Cl[0] = local_88f;
-    func_0066239E((P_00B3F1F0 *)(int)local_8Cl, (S_00663133_8 *)(int)local_78d);
-    local_8i = local_48b->f02 * 300 + 0x1000;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_78d, (P_00A97BB4 *)(int)&local_10o);
-    *(int *)((char *)local_68f + 2) = local_48b->f04;
-    *(int *)((char *)local_68f + 6) = local_48b->f06;
-    *(int *)((char *)local_60f + 2) = local_48b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_78d, (S_00660E0B_8 *)(int)local_40p);
-    func_00663133((S_00663133_8 *)(int)local_40p);
-    func_006631C7((S_00660E0B_8 *)(int)local_40p);
-    D_00890FCC = 40;
-    D_00890FD2 = D_00B4BF04 * 8;
-    D_00890FC8 = func_00688905(2, D_00B4BF0C);
-    D_00B4BF00 = func_005D1B14((S_005D1B14_8 *)&D_00890FC8, D_00BD27D8 + 112, 12, D_00B4BF00);
-    D_00890FCC = 168;
-    D_00890FC8 = func_00688905(3, D_00B4BF0C);
-    D_00890FD2 = 0x1000 - D_00B4BF04 * 512;
-    D_00B4BF00 = func_005D1B14((S_005D1B14_8 *)&D_00890FC8, D_00BD27D8 + 112, 12, D_00B4BF00);
-    local_8Cl[1] = -local_48b->f02 * 64;
-    local_88f = 0;
-    local_8Cl[0] = local_88f;
-    func_0066239E((P_00B3F1F0 *)(int)local_8Cl, (S_00663133_8 *)(int)local_78d);
-    local_8i = local_48b->f02 * 280 + 0x800;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_78d, (P_00A97BB4 *)(int)&local_10o);
-    *(int *)((char *)local_68f + 2) = local_48b->f04;
-    *(int *)((char *)local_68f + 6) = local_48b->f06;
-    *(int *)((char *)local_60f + 2) = local_48b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_78d, (S_00660E0B_8 *)(int)local_40p);
-    func_00663133((S_00663133_8 *)(int)local_40p);
-    func_006631C7((S_00660E0B_8 *)(int)local_40p);
-    D_00890FCC = 40;
-    D_00890FD2 = D_00B4BF04 * 8;
-    D_00890FC8 = func_00688905(2, D_00B4BF0C);
-    D_00B4BF00 = func_005D1B14((S_005D1B14_8 *)&D_00890FC8, D_00BD27D8 + 112, 12, D_00B4BF00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    turnAngles[1] = task->frame * 64;
+    curAngleZ = 0;
+    turnAngles[0] = curAngleZ;
+    PsxRotMatrix((EffectScratchVector *)turnAngles, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = task->frame * 300 + 0x1000;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)myShift + 2) = task->x;
+    *(int *)((char *)myShift + 6) = task->y;
+    *(int *)((char *)matrixShiftZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    missileVolleyDomeFlags = 40;
+    missileVolleyDomeFade = missileVolleyDomeLight * 8;
+    missileVolleyDomeModel = GetDrawingOfSet(2, missileVolleySet);
+    missileVolleyPacketPointer = DrawEffectModel((ModelDrawRequest *)&missileVolleyDomeModel, battleOrderingTable + 112, 12, missileVolleyPacketPointer);
+    missileVolleyDomeFlags = 168;
+    missileVolleyDomeModel = GetDrawingOfSet(3, missileVolleySet);
+    missileVolleyDomeFade = 0x1000 - missileVolleyDomeLight * 512;
+    missileVolleyPacketPointer = DrawEffectModel((ModelDrawRequest *)&missileVolleyDomeModel, battleOrderingTable + 112, 12, missileVolleyPacketPointer);
+    turnAngles[1] = -task->frame * 64;
+    curAngleZ = 0;
+    turnAngles[0] = curAngleZ;
+    PsxRotMatrix((EffectScratchVector *)turnAngles, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = task->frame * 280 + 0x800;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)myShift + 2) = task->x;
+    *(int *)((char *)myShift + 6) = task->y;
+    *(int *)((char *)matrixShiftZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    missileVolleyDomeFlags = 40;
+    missileVolleyDomeFade = missileVolleyDomeLight * 8;
+    missileVolleyDomeModel = GetDrawingOfSet(2, missileVolleySet);
+    missileVolleyPacketPointer = DrawEffectModel((ModelDrawRequest *)&missileVolleyDomeModel, battleOrderingTable + 112, 12, missileVolleyPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_48b->f02 < 22) {
-            local_44 = local_48b->f02 * 80;
-            for (local_54d = 0; local_54d < 6; local_54d++) {
-                local_20a = rand() % 0x1000;
-                local_58c = (S_0051B98A_m58 *)(func_005BED02((int)func_0051BD78) * 32 + (int)&D_00BEDA50[0].f00);
-                local_58c->f04 = local_48b->f04 + (func_00661FBD(local_20a) * local_44 >> 12);
-                local_58c->f08 = local_48b->f08 + (func_00661FF8(local_20a) * local_44 >> 12);
-                local_58c->f06 = 0xff6a;
-                local_58c->f18 = 2;
-            }
-        }
-        D_00BEC852 += local_48b->f02 % 2 * 16 - 8;
-        if (local_48b->f02 > 14) {
-            D_00B4BF04--;
-        }
-        local_48b->f02++;
-        if (local_48b->f02 == 30) {
-            local_48b->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0051BD78 ff7 func_0051BD78 */
-void func_0051BD78(void)
-{
-    S_0051BD78_m4 *local_4i;
-
-    local_4i = (S_0051BD78_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_00890F98 = func_00688985(7, D_00B4BF0C);
-    D_00890F9C = func_00428470(1, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2800, 0);
-    D_00890FA4 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00890F98, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_00890F98) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_00890F98->f00->f04) {
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0051BE49 ff7 func_0051BE49 */
-void func_0051BE49(void)
-{
-    int local_84h;
-    s16 local_80j[2];
-    s16 local_7Cj;
-    s16 local_78g[2];
-    s16 local_74h;
-    S_00669EEE_m64 *local_70e;
-    int local_6Ci;
-    int local_68[4];
-    int local_58d[2];
-    int local_50d[2];
-    int unused_48m;
-    s16 local_44b;
-    int local_40p;
-    s16 local_3Cd;
-    s16 local_38p;
-    S_0051BE49_m34 *local_34n;
-    int unused_30i;
-    int local_2Co[9];
-    s16 local_8i[2];
-    s16 local_4i;
-
-    local_34n = (S_0051BE49_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00890FE8 = func_00688905(0, D_00B4BF0C);
-    D_00890FF8 = func_00688985(4, D_00B4BF0C);
-    D_00890FFC = func_00688945(4, D_00B4BF0C);
-    D_00891008 = func_00688985(5, D_00B4BF0C);
-    D_0089100C = func_00688945(5, D_00B4BF0C);
-    local_80j[0] = 0xfc00;
-    local_80j[1] = 0xfc00;
-    local_7Cj = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_80j, (S_00663133_8 *)(int)local_68);
-    func_0066217C(local_34n->f14, (S_005D2B8F_C *)(int)local_68);
-    func_00662E50((S_005D2B8F_C *)(int)local_68, (P_00A97BB4 *)D_00890FD8);
-    *(int *)((char *)local_58d + 2) = local_34n->f04;
-    *(int *)((char *)local_58d + 6) = local_34n->f06;
-    *(int *)((char *)local_50d + 2) = local_34n->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_68, (S_00660E0B_8 *)(int)local_2Co);
-    func_00663133((S_00663133_8 *)(int)local_2Co);
-    func_006631C7((S_00660E0B_8 *)(int)local_2Co);
-    D_00B4BF00 = func_005D1B14((S_005D1B14_8 *)&D_00890FE8, D_00BD27D8 + 112, 12, D_00B4BF00);
-    local_80j[1] = local_34n->f14;
-    local_7Cj = 0;
-    local_80j[0] = local_7Cj;
-    local_78g[1] = 0;
-    local_78g[0] = local_78g[1];
-    local_74h = 0xff9c;
-    func_00662598((P_009E5084 *)(int)local_80j, (S_005D2B8F_C *)(int)local_68);
-    *(int *)((char *)local_58d + 2) = local_34n->f04;
-    *(int *)((char *)local_58d + 6) = local_34n->f06;
-    *(int *)((char *)local_50d + 2) = local_34n->f08;
-    func_00663133((S_00663133_8 *)(int)local_68);
-    func_006631C7((S_00660E0B_8 *)(int)local_68);
-    func_00662A63((P_009E5084 *)(int)local_78g, (S_00662A63_C *)(int)local_78g, (int *)(int)&local_84h);
-    func_005D2AB4((P_009E5084 *)(int)local_78g, 0x2000, 0);
-    D_00891004 = local_34n->f02 % D_00890FF8->f00->f04;
-    D_00B4BF00 = func_005D1F6B((S_005D1F6B_8 *)&D_00890FF8, D_00BD27D8 + 112, 12, D_00B4BF00);
-    if (local_34n->f02 >= 6) {
-        local_8i[0] = local_78g[0];
-        local_8i[1] = local_78g[1];
-        local_4i = local_74h;
-        local_3Cd = -func_00661FF8(local_34n->f14) * (local_34n->f02 % 2 * 80 + 80) >> 12;
-        local_38p = -func_00661FBD(local_34n->f14) * (local_34n->f02 % 2 * 80 + 80) >> 12;
-        for (local_44b = 0; local_44b < 12; local_44b++) {
-            func_005D2AB4((P_009E5084 *)(int)local_8i, 0x2000, 0);
-            D_00891014 = local_44b >> 1;
-            D_00B4BF00 = func_005D1F6B((S_005D1F6B_8 *)&D_00891008, D_00BD27D8 + 112, 12, D_00B4BF00);
-            local_8i[0] += local_3Cd;
-            local_4i += local_38p;
-        }
-    }
-    if (D_00DB2454) {
-    } else {
-        func_00663133((S_00663133_8 *)D_00BEE1E0);
-        func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-        func_00666D40();
-        for (local_44b = 0; local_44b < 10; local_44b++) {
-            local_8i[0] = local_78g[0] + rand() % 400 + (-200);
-            local_8i[1] = local_78g[1] + rand() % 400 + (-200);
-            local_4i = local_74h + rand() % 400 + (-200);
-            local_70e = (S_00669EEE_m64 *)D_00B4BF00;
-            local_70e->f00 = local_70e->f00 & 0xffffff | 0x2000000;
-            local_70e->f07 = 104;
-            local_70e->f07 = 106;
-            local_6Ci = func_00667605((P_00A9D7E0 *)(int)local_8i, (int)&local_40p, (int *)(int)&local_84h);
-            if (local_6Ci > 0) {
-                local_70e->f04 = 128;
-                local_70e->f05 = 64;
-                local_70e->f06 = 32;
-                func_00669EEE(local_70e);
+        if (task->frame < 22) {
+            smokeRadius = task->frame * 80;
+            for (index = 0; index < 6; index++) {
+                angle = rand() % 0x1000;
+                puffHeld = (PictureEffectTask *)&drawTasks[StartDrawTask((int)DrawMissileVolleySmoke)];
+                puffHeld->x = task->x + (PsxCos(angle) * smokeRadius >> 12);
+                puffHeld->z = task->z + (PsxSin(angle) * smokeRadius >> 12);
+                puffHeld->y = 0xff6a;
+                puffHeld->valueC = 2;
             }
         }
-        if (local_34n->f02 < 6) {
-            local_34n->f04 += local_34n->f0C >> 2;
-            local_34n->f06 += (local_34n->f0E >> 2) + local_34n->f1A;
-            local_34n->f08 += local_34n->f10 >> 2;
-            local_34n->f1A -= 5;
+        cameraTargetY += task->frame % 2 * 16 - 8;
+        if (task->frame > 14) {
+            missileVolleyDomeLight--;
         }
-        if (local_34n->f02 >= 6) {
-            local_34n->f04 += local_34n->f0C;
-            local_34n->f06 += local_34n->f0E - 10;
-            local_34n->f08 += local_34n->f10;
+        task->frame++;
+        if (task->frame == 30) {
+            task->state = 0xffff;
         }
-        local_34n->f02++;
-        if (local_34n->f02 == 20) {
-            local_34n->f00 = 0xffff;
+    }
+}
+
+/* WHAT IT DOES: Draws one puff of smoke at the edge of the missiles' explosion.
+ * HOW: Shows the sprite once with a shared texture of the battle; the task ends after its last
+ *      frame.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x0051BD78 ff7 DrawMissileVolleySmoke */
+void DrawMissileVolleySmoke(void)
+{
+    OverlayTask *task;
+
+    task = &drawTasks[currentDrawTask];
+    missileVolleySmokeAnimation = GetSecondOfSet(7, missileVolleySet);
+    missileVolleySmokeTexture = GetBattleTexture(1, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2800, 0);
+    missileVolleySmokeFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&missileVolleySmokeAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && missileVolleySmokeAnimation) {
+        task->frame++;
+        if (task->frame >= missileVolleySmokeAnimation->kind->frameCount) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws one flying missile with its flame, its tail of smoke and its sparks.
+ * HOW: For six frames the missile goes at a quarter of its speed and is lifted, by 50 at first
+ *      and 5 less on each frame; after that it flies at full speed. The flame stands 100 behind
+ *      it. Once it is fast, twelve pictures of the smoke stand behind the flame, each two
+ *      showing the same frame, with a distance that changes between 80 and 160 on every frame.
+ *      Ten orange dots are drawn at random places around the flame, but not while the battle is
+ *      paused; all of them use the same packet memory. Ends on frame 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0051BE49 ff7 DrawVolleyMissile */
+void DrawVolleyMissile(void)
+{
+    int curDepthFlag;
+    s16 turnAngles[2];
+    s16 angleZ;
+    s16 flame[2];
+    s16 flameDepth;
+    PsxPacket *dot;
+    int depthHeld;
+    int modelMatrix[4];
+    int shift[2];
+    int shiftZRoom[2];
+    int spare;
+    s16 iNow;
+    int depthPart;
+    s16 tailStepX;
+    s16 tailStepZ;
+    MovingEffectTask *taskNow;
+    int unusedNow;
+    int screenMatrix[9];
+    s16 curPlace[2];
+    s16 placeZHeld;
+
+    taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    volleyMissileModel = GetDrawingOfSet(0, missileVolleySet);
+    volleyFlameAnimation = GetSecondOfSet(4, missileVolleySet);
+    volleyFlameTexture = GetSpriteOfSet(4, missileVolleySet);
+    volleyTailAnimation = GetSecondOfSet(5, missileVolleySet);
+    volleyTailTexture = GetSpriteOfSet(5, missileVolleySet);
+    turnAngles[0] = 0xfc00;
+    turnAngles[1] = 0xfc00;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turnAngles, (PsxTurnMatrix *)modelMatrix);
+    PsxRotMatrixY(taskNow->valueC, (PsxMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)volleyMissileScale);
+    *(int *)((char *)shift + 2) = taskNow->x;
+    *(int *)((char *)shift + 6) = taskNow->y;
+    *(int *)((char *)shiftZRoom + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    missileVolleyPacketPointer = DrawEffectModel((ModelDrawRequest *)&volleyMissileModel, battleOrderingTable + 112, 12, missileVolleyPacketPointer);
+    turnAngles[1] = taskNow->valueC;
+    angleZ = 0;
+    turnAngles[0] = angleZ;
+    flame[1] = 0;
+    flame[0] = flame[1];
+    flameDepth = 0xff9c;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)modelMatrix);
+    *(int *)((char *)shift + 2) = taskNow->x;
+    *(int *)((char *)shift + 6) = taskNow->y;
+    *(int *)((char *)shiftZRoom + 2) = taskNow->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    PsxRotTransSV((EffectScratchVector *)flame, (EffectScratchVector *)flame, &curDepthFlag);
+    PlaceScaledBillboard((EffectScratchVector *)flame, 0x2000, 0);
+    volleyFlameFrame = taskNow->frame % volleyFlameAnimation->kind->frameCount;
+    missileVolleyPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&volleyFlameAnimation, battleOrderingTable + 112, 12, missileVolleyPacketPointer);
+    if (taskNow->frame >= 6) {
+        curPlace[0] = flame[0];
+        curPlace[1] = flame[1];
+        placeZHeld = flameDepth;
+        tailStepX = -PsxSin(taskNow->valueC) * (taskNow->frame % 2 * 80 + 80) >> 12;
+        tailStepZ = -PsxCos(taskNow->valueC) * (taskNow->frame % 2 * 80 + 80) >> 12;
+        for (iNow = 0; iNow < 12; iNow++) {
+            PlaceScaledBillboard((EffectScratchVector *)curPlace, 0x2000, 0);
+            volleyTailFrame = iNow >> 1;
+            missileVolleyPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&volleyTailAnimation, battleOrderingTable + 112, 12, missileVolleyPacketPointer);
+            curPlace[0] += tailStepX;
+            placeZHeld += tailStepZ;
+        }
+    }
+    if (battlePaused) {
+    } else {
+        PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+        UpdateGteMatrices();
+        for (iNow = 0; iNow < 10; iNow++) {
+            curPlace[0] = flame[0] + rand() % 400 + (-200);
+            curPlace[1] = flame[1] + rand() % 400 + (-200);
+            placeZHeld = flameDepth + rand() % 400 + (-200);
+            dot = (PsxPacket *)missileVolleyPacketPointer;
+            dot->tag = dot->tag & 0xffffff | 0x2000000;
+            dot->code = 104;
+            dot->code = 106;
+            depthHeld = PsxTransformCorner0((ScratchCorners *)curPlace, (int)&depthPart, &curDepthFlag);
+            if (depthHeld > 0) {
+                dot->red = 128;
+                dot->green = 64;
+                dot->blue = 32;
+                DrawPsxPrimitive(dot);
+            }
+        }
+        if (taskNow->frame < 6) {
+            taskNow->x += taskNow->stepX >> 2;
+            taskNow->y += (taskNow->stepY >> 2) + taskNow->stepD;
+            taskNow->z += taskNow->stepZ >> 2;
+            taskNow->stepD -= 5;
+        }
+        if (taskNow->frame >= 6) {
+            taskNow->x += taskNow->stepX;
+            taskNow->y += taskNow->stepY - 10;
+            taskNow->z += taskNow->stepZ;
+        }
+        taskNow->frame++;
+        if (taskNow->frame == 20) {
+            taskNow->state = 0xffff;
         }
     }
 }

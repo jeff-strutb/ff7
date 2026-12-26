@@ -2,399 +2,447 @@
 #include "game.h"
 
 /* The pictures of the score display. */
-struct C_0065E030 {
+struct HighwayDisplayPictures {
     char _00[24];
 
-    C_0065E030(char **names);
-    ~C_0065E030();
+    HighwayDisplayPictures(char **names);
+    ~HighwayDisplayPictures();
 };
 
 /* The score display, as it is made. */
 struct ScoreDisplay {
-    int f00;
-    C_0065E030 *pictures;
+    int largePicture;
+    HighwayDisplayPictures *pictures;
     char _08[100];
-    S_00428FFC_mC *f6C;
-    u8 f70;
+    void *coverSprite;
+    u8 coverOpacity;
     char _71[3];
-    int f74;
+    int fadesOut;
 };
 
-extern char *D_008FF680[];
-extern char *D_008FF698[];
+extern char *highwayMinigamePictures[];
+extern char *highwayStoryPictures[];
 
 /* Draws one part of a picture: its place and size on the screen, its place and size in the picture,
  * the colour and the depth. */
-inline void DrawPart(S_006587CF_m74 *picture, int kind, int x, int y, int w, int h, int u, int v, int uw, int vh, u32 r, u32 g, u32 b, float depth)
+inline void DrawPart(HighwayBarPictures *picture, int kind, int x, int y, int w, int h, int u, int v, int uw, int vh, u32 r, u32 g, u32 b, float depth)
 {
-    ((Object *)picture)->func_0065E25E(kind, picture->f0C * (float)x, picture->f0C * (float)y, picture->f0C * (float)w, picture->f0C * (float)h, (float)u, (float)v, (float)uw, (float)vh, r << 16 | 0xff000000 | g << 8 | b, depth);
+    ((Object *)picture)->DrawHighwayPicturePart(kind, picture->screenScale * (float)x, picture->screenScale * (float)y, picture->screenScale * (float)w, picture->screenScale * (float)h, (float)u, (float)v, (float)uw, (float)vh, r << 16 | 0xff000000 | g << 8 | b, depth);
 }
 
-/* @draft 0x006581D0 ff7 Object::func_006581D0 */
+/* WHAT IT DOES: Makes the sprite the screen is covered with when it goes black.
+ * HOW: Fills the options with blend mode 0 and asks for a sprite without a picture. Then sets a
+ *      bit of its driver settings.
+ * Entry: nothing.
+ * Exit: returns the sprite. */
+/* @implements 0x006581D0 ff7 Object::MakeHighwayFadeSprite */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *Object::func_006581D0(void)
+int Object::MakeHighwayFadeSprite(void)
 {
-    int local_7Cj[2];
-    int local_74f;
-    int unused_70j[25];
-    int local_Cg;
-    S_0040AA70_m8 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int loadOptions[2];
+    int converts;
+    int unused[25];
+    int myOptionFlags;
+    GraphicsState *graphicsHere;
+    int sprite;
 
-    local_8g = func_00675C8B();
-    local_4i = 0;
-    memset((char *)(int)local_7Cj, 0, 116);
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_7Cj);
-    local_74f = D_00D76FD8;
-    func_00673D79(0, (S_00673C7E_8 *)(int)local_7Cj);
-    local_Cg |= 0x4000;
-    local_4i = func_00670A6F(1, 8, (S_00673C7E_8 *)(int)local_7Cj, 0, local_8g->f910);
-    *(int *)((char *)local_4i + 52) |= 2;
-    return local_4i;
+    graphicsHere = GetGraphicsState();
+    sprite = 0;
+    memset(loadOptions, 0, 116);
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)loadOptions);
+    converts = highwayConvertsSource;
+    SetLoadBlendMode(0, (GraphicsLoadOptions *)loadOptions);
+    myOptionFlags |= 0x4000;
+    sprite = (int)CreateSprite(1, 8, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphicsHere->spriteKit);
+    *(int *)((char *)sprite + 52) |= 2;
+    return sprite;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* WHAT IT DOES: Makes the score display: loads its pictures and puts its parts in place.
- * HOW: Takes six picture names when D_00D76FDC is 1 and two otherwise; the list of nine ends at the first
- *      zero. If a constructor throws, the memory it was to fill is freed by code the compiler adds.
+ * HOW: Takes six picture names in the minigame and two otherwise; the list of nine ends at the
+ *      first zero. Only the display of the story has bars, so only there they get their places.
+ *      If a constructor throws, the memory it was to fill is freed by code the compiler adds.
  * Entry: this = the display
  * Exit: returns this */
-/* @draft 0x0065825E ff7 Object::func_0065825E */
-Object *Object::func_0065825E(void)
+/* @implements 0x0065825E ff7 Object::MakeHighwayDisplay */
+Object *Object::MakeHighwayDisplay(void)
 {
-    char *local_30l[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
-    int local_34c;
-    int local_38e;
+    char *names[9] = {0, 0, 0, 0, 0, 0, 0, 0, 0};
+    int i;
+    int j;
 
-    if (D_00D76FDC == 1) {
-        for (local_34c = 0; local_34c <= 5; local_34c++) {
-            local_30l[local_34c] = D_008FF680[local_34c];
+    if (isHighwayMinigame == 1) {
+        for (i = 0; i <= 5; i++) {
+            names[i] = highwayMinigamePictures[i];
         }
     } else {
-        for (local_38e = 0; local_38e <= 1; local_38e++) {
-            local_30l[local_38e] = D_008FF698[local_38e];
+        for (j = 0; j <= 1; j++) {
+            names[j] = highwayStoryPictures[j];
         }
     }
-    ((ScoreDisplay *)this)->pictures = new C_0065E030(local_30l);
-    ((ScoreDisplay *)this)->f00 = 0;
-    if (!D_00D76FDC) {
-        this->func_0065840E();
+    ((ScoreDisplay *)this)->pictures = new HighwayDisplayPictures(names);
+    ((ScoreDisplay *)this)->largePicture = 0;
+    if (!isHighwayMinigame) {
+        this->PlaceHighwayBars();
     }
-    ((ScoreDisplay *)this)->f6C = this->func_006581D0();
-    ((ScoreDisplay *)this)->f70 = 0;
-    ((ScoreDisplay *)this)->f74 = 0;
+    ((ScoreDisplay *)this)->coverSprite = (void *)this->MakeHighwayFadeSprite();
+    ((ScoreDisplay *)this)->coverOpacity = 0;
+    ((ScoreDisplay *)this)->fadesOut = 0;
     return this;
 }
 
-/* WHAT IT DOES: Frees the pictures and the text of the score display.
- * HOW: The pictures have a destructor. The other handle goes to func_00670996.
+/* WHAT IT DOES: Frees the pictures of the score display and the sprite for the black screen.
+ * HOW: The pictures have a destructor. The sprite goes to FreeSprite.
  * Entry: this = the display
  * Exit: nothing */
-/* @implements 0x006583AE ff7 Object::func_006583AE */
-void Object::func_006583AE(void)
+/* @implements 0x006583AE ff7 Object::FreeHighwayDisplay */
+void Object::FreeHighwayDisplay(void)
 {
     delete ((ScoreDisplay *)this)->pictures;
-    func_00670996(((ScoreDisplay *)this)->f6C);
+    FreeSprite((DrawingList *)((ScoreDisplay *)this)->coverSprite);
 }
 
-/* @draft 0x0065840E ff7 Object::func_0065840E */
-void Object::func_0065840E(void)
+/* WHAT IT DOES: Puts the five bars for the hit points in their places.
+ * HOW: Each bar has the place of its frame, the place of the bar in it, three faces in the
+ *      picture and its measures. Cloud is at the bottom in the middle, with a larger face;
+ *      Barret and Tifa are at the upper left, Aerith and Red XIII at the upper right. Places in
+ *      the picture are counted in its pixels, places on the screen in 320 by 240.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065840E ff7 Object::PlaceHighwayBars */
+void Object::PlaceHighwayBars(void)
 {
-    S_0065840E_m4 *local_4i;
+    HighwayBarLayouts *layout;
 
-    local_4i = (S_0065840E_m4 *)((int)this + 8);
-    local_4i->f50 = 217;
-    local_4i->f52 = 40;
-    local_4i->f54 = local_4i->f50 + 2;
-    local_4i->f56 = local_4i->f52 + 9;
-    local_4i->f58 = 0;
-    local_4i->f5C = 0;
-    local_4i->f59 = 0;
-    local_4i->f5D = 84;
-    local_4i->f5A = 28;
-    local_4i->f5E = 84;
-    local_4i->f5B = 56;
-    local_4i->f5F = 84;
-    local_4i->f60 = 84;
-    local_4i->f61 = 16;
-    local_4i->f62 = 14;
-    local_4i->f63 = 69;
-    local_4i->f28 = 217;
-    local_4i->f2A = 20;
-    local_4i->f2C = local_4i->f28 + 2;
-    local_4i->f2E = local_4i->f2A + 9;
-    local_4i->f30 = 0;
-    local_4i->f34 = 0;
-    local_4i->f31 = 0;
-    local_4i->f35 = 28;
-    local_4i->f32 = 28;
-    local_4i->f36 = 28;
-    local_4i->f33 = 56;
-    local_4i->f37 = 28;
-    local_4i->f38 = 84;
-    local_4i->f39 = 16;
-    local_4i->f3A = 14;
-    local_4i->f3B = 69;
-    local_4i->f3C = 20;
-    local_4i->f3E = 20;
-    local_4i->f40 = local_4i->f3C + 17;
-    local_4i->f42 = local_4i->f3E + 9;
-    local_4i->f44 = 0;
-    local_4i->f48 = 34;
-    local_4i->f45 = 0;
-    local_4i->f49 = 56;
-    local_4i->f46 = 28;
-    local_4i->f4A = 56;
-    local_4i->f47 = 56;
-    local_4i->f4B = 56;
-    local_4i->f4C = 84;
-    local_4i->f4D = 16;
-    local_4i->f4E = 14;
-    local_4i->f4F = 1;
-    local_4i->f14 = 20;
-    local_4i->f16 = 40;
-    local_4i->f18 = local_4i->f14 + 17;
-    local_4i->f1A = local_4i->f16 + 9;
-    local_4i->f1C = 0;
-    local_4i->f20 = 34;
-    local_4i->f1D = 0;
-    local_4i->f21 = 0;
-    local_4i->f1E = 28;
-    local_4i->f22 = 0;
-    local_4i->f1F = 56;
-    local_4i->f23 = 0;
-    local_4i->f24 = 84;
-    local_4i->f25 = 16;
-    local_4i->f26 = 14;
-    local_4i->f27 = 1;
-    local_4i->f00 = 116;
-    local_4i->f02 = 200;
-    local_4i->f04 = local_4i->f00 + 25;
-    local_4i->f06 = local_4i->f02 + 17;
-    local_4i->f08 = 0;
-    local_4i->f0C = 68;
-    local_4i->f09 = 0;
-    local_4i->f0D = 112;
-    local_4i->f0A = 44;
-    local_4i->f0E = 112;
-    local_4i->f0B = 88;
-    local_4i->f0F = 112;
-    local_4i->f10 = 92;
-    local_4i->f11 = 24;
-    local_4i->f12 = 22;
-    local_4i->f13 = 1;
+    layout = (HighwayBarLayouts *)((int)this + 8);
+    layout->redXiiiFrameX = 217;
+    layout->redXiiiFrameY = 40;
+    layout->redXiiiBarX = layout->redXiiiFrameX + 2;
+    layout->redXiiiBarY = layout->redXiiiFrameY + 9;
+    layout->redXiiiFrameU = 0;
+    layout->redXiiiFrameV = 0;
+    layout->redXiiiOpenFaceU = 0;
+    layout->redXiiiOpenFaceV = 84;
+    layout->redXiiiHalfFaceU = 28;
+    layout->redXiiiHalfFaceV = 84;
+    layout->redXiiiShutFaceU = 56;
+    layout->redXiiiShutFaceV = 84;
+    layout->redXiiiFrameWidth = 84;
+    layout->redXiiiFrameHeight = 16;
+    layout->redXiiiFaceSize = 14;
+    layout->redXiiiFaceShift = 69;
+    layout->aerithFrameX = 217;
+    layout->aerithFrameY = 20;
+    layout->aerithBarX = layout->aerithFrameX + 2;
+    layout->aerithBarY = layout->aerithFrameY + 9;
+    layout->aerithFrameU = 0;
+    layout->aerithFrameV = 0;
+    layout->aerithOpenFaceU = 0;
+    layout->aerithOpenFaceV = 28;
+    layout->aerithHalfFaceU = 28;
+    layout->aerithHalfFaceV = 28;
+    layout->aerithShutFaceU = 56;
+    layout->aerithShutFaceV = 28;
+    layout->aerithFrameWidth = 84;
+    layout->aerithFrameHeight = 16;
+    layout->aerithFaceSize = 14;
+    layout->aerithFaceShift = 69;
+    layout->tifaFrameX = 20;
+    layout->tifaFrameY = 20;
+    layout->tifaBarX = layout->tifaFrameX + 17;
+    layout->tifaBarY = layout->tifaFrameY + 9;
+    layout->tifaFrameU = 0;
+    layout->tifaFrameV = 34;
+    layout->tifaOpenFaceU = 0;
+    layout->tifaOpenFaceV = 56;
+    layout->tifaHalfFaceU = 28;
+    layout->tifaHalfFaceV = 56;
+    layout->tifaShutFaceU = 56;
+    layout->tifaShutFaceV = 56;
+    layout->tifaFrameWidth = 84;
+    layout->tifaFrameHeight = 16;
+    layout->tifaFaceSize = 14;
+    layout->tifaFaceShift = 1;
+    layout->barretFrameX = 20;
+    layout->barretFrameY = 40;
+    layout->barretBarX = layout->barretFrameX + 17;
+    layout->barretBarY = layout->barretFrameY + 9;
+    layout->barretFrameU = 0;
+    layout->barretFrameV = 34;
+    layout->barretOpenFaceU = 0;
+    layout->barretOpenFaceV = 0;
+    layout->barretHalfFaceU = 28;
+    layout->barretHalfFaceV = 0;
+    layout->barretShutFaceU = 56;
+    layout->barretShutFaceV = 0;
+    layout->barretFrameWidth = 84;
+    layout->barretFrameHeight = 16;
+    layout->barretFaceSize = 14;
+    layout->barretFaceShift = 1;
+    layout->cloudFrameX = 116;
+    layout->cloudFrameY = 200;
+    layout->cloudBarX = layout->cloudFrameX + 25;
+    layout->cloudBarY = layout->cloudFrameY + 17;
+    layout->cloudFrameU = 0;
+    layout->cloudFrameV = 68;
+    layout->cloudOpenFaceU = 0;
+    layout->cloudOpenFaceV = 112;
+    layout->cloudHalfFaceU = 44;
+    layout->cloudHalfFaceV = 112;
+    layout->cloudShutFaceU = 88;
+    layout->cloudShutFaceV = 112;
+    layout->cloudFrameWidth = 92;
+    layout->cloudFrameHeight = 24;
+    layout->cloudFaceSize = 22;
+    layout->cloudFaceShift = 1;
 }
 
-/* @draft 0x006586CA ff7 Object::func_006586CA */
-void Object::func_006586CA(void)
+/* WHAT IT DOES: Draws the hit points of all five.
+ * HOW: Someone with more than 10 hit points blinks with a chance of 1 in 30 a frame; the blink
+ *      lasts one frame and shows the half open eyes, since the number of the face is counted
+ *      down before it is drawn. The face with shut eyes is never shown. After a hit the colour
+ *      of the bar goes back by 8 a frame.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006586CA ff7 Object::DrawHighwayBars */
+void Object::DrawHighwayBars(void)
 {
-    S_006586CA_m8 *local_8a;
-    int local_4i;
+    HighwayMember *member;
+    int i;
 
-    local_8a = (S_006586CA_m8 *)&D_00D76F18[0].f00;
-    for (local_4i = 0; local_4i < 5; local_4i++) {
-        if (!(rand() % 30) && (local_8a[local_4i].f09 == 1 && local_8a[local_4i].f02 > 10)) {
-            local_8a[local_4i].f09 = 3;
+    member = (HighwayMember *)&highwayParty[0].maxHp;
+    for (i = 0; i < 5; i++) {
+        if (!(rand() % 30) && (member[i].faceFrame == 1 && member[i].hp > 10)) {
+            member[i].faceFrame = 3;
         }
-        if (local_8a[local_4i].f09 > 1) {
-            local_8a[local_4i].f09--;
+        if (member[i].faceFrame > 1) {
+            member[i].faceFrame--;
         }
-        this->func_006587CF(local_4i, local_8a[local_4i].f08, local_8a[local_4i].f09);
-        if (local_8a[local_4i].f08 > 0) {
-            local_8a[local_4i].f08 -= 8;
+        this->DrawHighwayBar(i, member[i].flash, member[i].faceFrame);
+        if (member[i].flash > 0) {
+            member[i].flash -= 8;
         }
     }
 }
 
 /* WHAT IT DOES: Draws one bar of the score display with its two pictures.
- * HOW: The length of the bar is 64 times the value over its limit, less one. An empty value makes the first
- *      picture dark. The bar goes from one colour to the other with arg1.
- * Entry: this = the display; arg0 = the part; arg1 = how far the colour has gone; arg2 = which of the two
- *      pictures
+ * HOW: The length of the bar is 64 times the value over its limit, less one. An empty value
+ *      makes the first picture, the face, dark. The bar goes from one colour to the other with
+ *      flash: from green to red.
+ * Entry: this = the display; member = the part; flash = how far the colour has gone; faceFrame
+ *        = which of the faces
  * Exit: nothing */
-/* @implements 0x006587CF ff7 Object::func_006587CF */
-void Object::func_006587CF(s16 arg0, u8 arg1, u8 arg2)
+/* @implements 0x006587CF ff7 Object::DrawHighwayBar */
+void Object::DrawHighwayBar(s16 member, u8 flash, u8 faceFrame)
 {
-    u8 local_28a;
-    u8 local_24a;
-    u8 local_20n;
-    u8 local_1Ca;
-    u8 local_18o;
-    int local_14o;
-    S_006587CF_m10 *local_10l;
-    S_006587CF_mC *local_Ck;
-    u8 local_8i;
-    float local_4i;
+    u8 faceGreen;
+    u8 barRed;
+    u8 barBlue;
+    u8 faceRedUsed;
+    u8 faceBlue;
+    int curLength;
+    HighwayMember *myMember;
+    HighwayBarLayout *layoutPointer;
+    u8 greenPart;
+    float depthValue;
 
-    local_10l = (S_006587CF_m10 *)&D_00D76F18[0].f00;
-    local_4i = 1.0f * D_00D7EAC8->fBC;
-    if (local_10l[arg0].f00) {
-        local_14o = local_10l[arg0].f02 * 64 / local_10l[arg0].f00 - 1;
+    myMember = (HighwayMember *)&highwayParty[0].maxHp;
+    depthValue = 1.0f * highwayCamera->flatDepth;
+    if (*(u16 *)&myMember[member].maxHp) {
+        curLength = myMember[member].hp * 64 / *(u16 *)&myMember[member].maxHp - 1;
     } else {
-        local_14o = 0;
+        curLength = 0;
     }
-    local_24a = arg1 * 2;
-    local_8i = 128 - arg1;
-    local_20n = 0;
-    if (local_10l[arg0].f02 <= 0) {
-        local_1Ca = 48;
-        local_28a = 48;
-        local_18o = 48;
-        local_14o = 0;
+    barRed = flash * 2;
+    greenPart = 128 - flash;
+    barBlue = 0;
+    if (myMember[member].hp <= 0) {
+        faceRedUsed = 48;
+        faceGreen = 48;
+        faceBlue = 48;
+        curLength = 0;
     } else {
-        local_1Ca = 128;
-        local_28a = 128;
-        local_18o = 128;
+        faceRedUsed = 128;
+        faceGreen = 128;
+        faceBlue = 128;
     }
-    local_Ck = (S_006587CF_mC *)((int)this + arg0 * 20 + 8);
-    DrawPart(((S_006587CF_m80 *)this)->f04, 1, local_Ck->f00 + local_Ck->f13, local_Ck->f02 + 1, local_Ck->f12, local_Ck->f12, *(u8 *)((char *)local_Ck + arg2 + 8), *(u8 *)((char *)local_Ck + arg2 + 12), local_Ck->f12 * 2, local_Ck->f12 * 2, local_1Ca, local_28a, local_18o, local_4i);
-    DrawPart(((S_006587CF_m80 *)this)->f04, 0, local_Ck->f00, local_Ck->f02, local_Ck->f10, local_Ck->f11, local_Ck->f08, local_Ck->f0C, local_Ck->f10 * 2, local_Ck->f11 * 2, 128, 128, 128, local_4i);
-    if (local_14o) {
-        DrawPart(((S_006587CF_m80 *)this)->f04, 0, local_Ck->f04, local_Ck->f06, local_14o, 4, 0, 118, 2, 10, local_24a, local_8i, local_20n, local_4i);
+    layoutPointer = (HighwayBarLayout *)((int)this + member * 20 + 8);
+    DrawPart(((HighwayBarDisplay *)this)->pictures, 1, layoutPointer->frameX + layoutPointer->faceShift, layoutPointer->frameY + 1, layoutPointer->faceSize, layoutPointer->faceSize, *(u8 *)((char *)layoutPointer + faceFrame + 8), *(u8 *)((char *)layoutPointer + faceFrame + 12), layoutPointer->faceSize * 2, layoutPointer->faceSize * 2, faceRedUsed, faceGreen, faceBlue, depthValue);
+    DrawPart(((HighwayBarDisplay *)this)->pictures, 0, layoutPointer->frameX, layoutPointer->frameY, layoutPointer->frameWidth, layoutPointer->frameHeight, layoutPointer->frameU, layoutPointer->frameV, layoutPointer->frameWidth * 2, layoutPointer->frameHeight * 2, 128, 128, 128, depthValue);
+    if (curLength) {
+        DrawPart(((HighwayBarDisplay *)this)->pictures, 0, layoutPointer->barX, layoutPointer->barY, curLength, 4, 0, 118, 2, 10, barRed, greenPart, barBlue, depthValue);
     }
 }
 
-/* @draft 0x00658B43 ff7 Object::func_00658B43 */
-void Object::func_00658B43(int arg0, int arg1, int arg2, s16 arg3, int arg4)
+/* WHAT IT DOES: Draws a number of five digits in the large digits.
+ * HOW: Counts each digit by taking its power of ten away as long as the number, raised by one,
+ *      is above it. Digits 0 to 4 and 5 to 9 stand in two rows of the picture. Zeros in front
+ *      are left out unless they are asked for.
+ * Entry: the number; the place on the screen; 1 to show zeros in front; the depth.
+ * Exit: nothing. */
+/* @implements 0x00658B43 ff7 Object::DrawHighwayLargeNumber */
+void Object::DrawHighwayLargeNumber(int number, int screenX, int screenY, s16 showsZeros, int depth)
 {
-    S_00658B43_m2C *local_2C;
-    S_00658B43_m2C *local_28h;
-    int local_24f;
-    s8 local_20g;
-    int local_1Ch;
-    int local_18b;
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    HighwayLargeDigits *picturesAt;
+    HighwayLargeDigits *pictures;
+    int theDigit;
+    s8 leading;
+    int curRemaining;
+    int powers;
+    int thousands;
+    int hundreds;
+    int thisTens;
+    int ownOnes;
+    int theI;
 
-    local_18b = 0x2710;
-    local_14p = 1000;
-    local_10a = 100;
-    local_Cj = 10;
-    local_8h = 1;
-    local_20g = 1;
-    local_1Ch = arg0 + 1;
-    for (local_4i = 0; local_4i < 5; local_4i++) {
-        local_24f = 0;
-        while (local_1Ch > *(int *)((char *)&local_18b + local_4i * 4)) {
-            local_24f++;
-            local_1Ch -= *(int *)((char *)&local_18b + local_4i * 4);
+    powers = 0x2710;
+    thousands = 1000;
+    hundreds = 100;
+    thisTens = 10;
+    ownOnes = 1;
+    leading = 1;
+    curRemaining = number + 1;
+    for (theI = 0; theI < 5; theI++) {
+        theDigit = 0;
+        while (curRemaining > *(int *)((char *)&powers + theI * 4)) {
+            theDigit++;
+            curRemaining -= *(int *)((char *)&powers + theI * 4);
         }
-        if (local_24f) {
-            local_20g = 0;
+        if (theDigit) {
+            leading = 0;
         }
-        if (!arg0 && local_4i == 4) {
-            local_20g = 0;
+        if (!number && theI == 4) {
+            leading = 0;
         }
-        if (arg3 == 1 || (local_24f || !local_20g)) {
-            if (local_24f < 5) {
-                local_28h = ((S_00658B43_m30 *)this)->f04;
-                ((Object *)local_28h)->func_0065E25E(4, (float)(arg1 + local_4i * 10) * local_28h->f0C, (float)arg2 * local_28h->f0C, local_28h->f0C * 16.0f, local_28h->f0C * 16.0f, (float)(local_24f * 32), 0.0f, 32.0f, 32.0f, -1, *(float *)&arg4);
+        if (showsZeros == 1 || (theDigit || !leading)) {
+            if (theDigit < 5) {
+                pictures = ((HighwayLargeDigitDisplay *)this)->pictures;
+                ((Object *)pictures)->DrawHighwayPicturePart(4, (float)(screenX + theI * 10) * pictures->screenScale, (float)screenY * pictures->screenScale, pictures->screenScale * 16.0f, pictures->screenScale * 16.0f, (float)(theDigit * 32), 0.0f, 32.0f, 32.0f, -1, *(float *)&depth);
             } else {
-                local_2C = ((S_00658B43_m30 *)this)->f04;
-                ((Object *)local_2C)->func_0065E25E(4, (float)(arg1 + local_4i * 10) * local_2C->f0C, (float)arg2 * local_2C->f0C, local_2C->f0C * 16.0f, local_2C->f0C * 16.0f, (float)((local_24f - 5) * 32), 32.0f, 32.0f, 32.0f, -1, *(float *)&arg4);
+                picturesAt = ((HighwayLargeDigitDisplay *)this)->pictures;
+                ((Object *)picturesAt)->DrawHighwayPicturePart(4, (float)(screenX + theI * 10) * picturesAt->screenScale, (float)screenY * picturesAt->screenScale, picturesAt->screenScale * 16.0f, picturesAt->screenScale * 16.0f, (float)((theDigit - 5) * 32), 32.0f, 32.0f, 32.0f, -1, *(float *)&depth);
             }
         }
     }
 }
 
-/* @draft 0x00658D12 ff7 Object::func_00658D12 */
-void Object::func_00658D12(int arg0, int arg1, int arg2, s16 arg3, int arg4)
+/* WHAT IT DOES: Draws a number of five digits in the small digits.
+ * HOW: Counts each digit by taking its power of ten away as long as the number, raised by one,
+ *      is above it. All ten digits stand in one row. Zeros in front are left out unless they
+ *      are asked for.
+ * Entry: the number; the place on the screen; 1 to show zeros in front; the depth.
+ * Exit: nothing. */
+/* @implements 0x00658D12 ff7 Object::DrawHighwaySmallNumber */
+void Object::DrawHighwaySmallNumber(int number, int screenX, int screenY, s16 showsZeros, int depth)
 {
-    S_00658D12_m28 *local_28k;
-    int local_24i;
-    s8 local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    HighwaySmallDigits *thisPictures;
+    int thisDigit;
+    s8 isLeading;
+    int remaining;
+    int powers;
+    int thousands;
+    int hundreds;
+    int thisTens;
+    int ownOnes;
+    int theI;
 
-    local_18e = 0x2710;
-    local_14c = 1000;
-    local_10a = 100;
-    local_Ci = 10;
-    local_8h = 1;
-    local_20f = 1;
-    local_1Cg = arg0 + 1;
-    for (local_4i = 0; local_4i < 5; local_4i++) {
-        local_24i = 0;
-        while (local_1Cg > *(int *)((char *)&local_18e + local_4i * 4)) {
-            local_24i++;
-            local_1Cg -= *(int *)((char *)&local_18e + local_4i * 4);
+    powers = 0x2710;
+    thousands = 1000;
+    hundreds = 100;
+    thisTens = 10;
+    ownOnes = 1;
+    isLeading = 1;
+    remaining = number + 1;
+    for (theI = 0; theI < 5; theI++) {
+        thisDigit = 0;
+        while (remaining > *(int *)((char *)&powers + theI * 4)) {
+            thisDigit++;
+            remaining -= *(int *)((char *)&powers + theI * 4);
         }
-        if (local_24i) {
-            local_20f = 0;
+        if (thisDigit) {
+            isLeading = 0;
         }
-        if (!arg0 && local_4i == 4) {
-            local_20f = 0;
+        if (!number && theI == 4) {
+            isLeading = 0;
         }
-        if (arg3 == 1 || (local_24i || !local_20f)) {
-            local_28k = ((S_00658D12_m2C *)this)->f04;
-            ((Object *)local_28k)->func_0065E25E(5, (float)(local_4i * 8 + arg1) * local_28k->f0C, (float)arg2 * local_28k->f0C, local_28k->f0C * 8.0f, local_28k->f0C * 16.0f, (float)(local_24i * 16), 0.0f, 16.0f, 32.0f, -1, *(float *)&arg4);
+        if (showsZeros == 1 || (thisDigit || !isLeading)) {
+            thisPictures = ((HighwaySmallDigitDisplay *)this)->pictures;
+            ((Object *)thisPictures)->DrawHighwayPicturePart(5, (float)(theI * 8 + screenX) * thisPictures->screenScale, (float)screenY * thisPictures->screenScale, thisPictures->screenScale * 8.0f, thisPictures->screenScale * 16.0f, (float)(thisDigit * 16), 0.0f, 16.0f, 32.0f, -1, *(float *)&depth);
         }
     }
 }
 
-/* @draft 0x00658E49 ff7 Object::func_00658E49 */
-void Object::func_00658E49(void)
+/* WHAT IT DOES: Draws the display of the minigame: the best score, the score and the large
+ *      word.
+ * HOW: The two labels are parts of one picture; the numbers show their zeros in front. Word 1
+ *      is ready, 2 goal and 3 go; the last stands 56 lower than the middle.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00658E49 ff7 Object::DrawHighwayScore */
+void Object::DrawHighwayScore(void)
 {
-    S_00658E49_mC *local_Cb;
-    S_00658E49_mC *local_8;
-    float local_4i;
+    HighwayScoreLabels *scoreLabel;
+    HighwayScoreLabels *bestLabel;
+    float depth;
 
-    local_4i = 1.0f * D_00D7EAC8->fBC;
-    local_8 = ((S_00658E49_m10 *)this)->f04;
-    ((Object *)local_8)->func_0065E25E(3, local_8->f0C * 18.0f, local_8->f0C * 20.0f, local_8->f0C * 108.0f, local_8->f0C * 20.0f, 0.0f, 64.0f, 216.0f, 40.0f, -1, 2.0f * local_4i);
-    this->func_00658D12(D_00D77004, 85, 24, 1, *(int *)&local_4i);
-    local_Cb = ((S_00658E49_m10 *)this)->f04;
-    ((Object *)local_Cb)->func_0065E25E(3, local_Cb->f0C * 200.0f, local_Cb->f0C * 20.0f, local_Cb->f0C * 109.0f, local_Cb->f0C * 27.0f, 0.0f, 0.0f, 218.0f, 54.0f, -1, 2.0f * local_4i);
-    this->func_00658B43(D_00D77000, 253, 26, 1, *(int *)&local_4i);
-    if (((S_00658E49_m10 *)this)->f00 == 1) {
-        ((Object *)((S_00658E49_m10 *)this)->f04)->func_0065E461(0, *(int *)&local_4i, 0.0f, 0.0f);
+    depth = 1.0f * highwayCamera->flatDepth;
+    bestLabel = ((HighwayScoreDisplay *)this)->pictures;
+    ((Object *)bestLabel)->DrawHighwayPicturePart(3, bestLabel->screenScale * 18.0f, bestLabel->screenScale * 20.0f, bestLabel->screenScale * 108.0f, bestLabel->screenScale * 20.0f, 0.0f, 64.0f, 216.0f, 40.0f, -1, 2.0f * depth);
+    this->DrawHighwaySmallNumber(highwayBestScore, 85, 24, 1, *(int *)&depth);
+    scoreLabel = ((HighwayScoreDisplay *)this)->pictures;
+    ((Object *)scoreLabel)->DrawHighwayPicturePart(3, scoreLabel->screenScale * 200.0f, scoreLabel->screenScale * 20.0f, scoreLabel->screenScale * 109.0f, scoreLabel->screenScale * 27.0f, 0.0f, 0.0f, 218.0f, 54.0f, -1, 2.0f * depth);
+    this->DrawHighwayLargeNumber(highwayScore, 253, 26, 1, *(int *)&depth);
+    if (((HighwayScoreDisplay *)this)->largePicture == 1) {
+        ((Object *)((HighwayScoreDisplay *)this)->pictures)->DrawHighwayCentredPicture(0, *(int *)&depth, 0.0f, 0.0f);
     }
-    if (((S_00658E49_m10 *)this)->f00 == 3) {
-        ((Object *)((S_00658E49_m10 *)this)->f04)->func_0065E461(1, *(int *)&local_4i, 0.0f, 56.0f);
+    if (((HighwayScoreDisplay *)this)->largePicture == 3) {
+        ((Object *)((HighwayScoreDisplay *)this)->pictures)->DrawHighwayCentredPicture(1, *(int *)&depth, 0.0f, 56.0f);
     }
-    if (((S_00658E49_m10 *)this)->f00 == 2) {
-        ((Object *)((S_00658E49_m10 *)this)->f04)->func_0065E461(2, *(int *)&local_4i, 0.0f, 0.0f);
+    if (((HighwayScoreDisplay *)this)->largePicture == 2) {
+        ((Object *)((HighwayScoreDisplay *)this)->pictures)->DrawHighwayCentredPicture(2, *(int *)&depth, 0.0f, 0.0f);
     }
 }
 
-/* @draft 0x00658FDC ff7 Object::func_00658FDC */
-void Object::func_00658FDC(void)
+/* WHAT IT DOES: Draws the display that belongs to this chase.
+ * HOW: The minigame shows the score, the story the bars of the hit points.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00658FDC ff7 Object::DrawHighwayDisplayKind */
+void Object::DrawHighwayDisplayKind(void)
 {
-    if (D_00D76FDC == 1) {
-        this->func_00658E49();
+    if (isHighwayMinigame == 1) {
+        this->DrawHighwayScore();
     } else {
-        this->func_006586CA();
+        this->DrawHighwayBars();
     }
 }
 
-/* @draft 0x00659002 ff7 Object::func_00659002 */
-void Object::func_00659002(void)
+/* WHAT IT DOES: Lets the screen go black at the end of the chase.
+ * HOW: Once the fade has begun, a black area over 640 by 480 gets 5 more opaque each frame, up
+ *      to 255.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00659002 ff7 Object::DrawHighwayFade */
+void Object::DrawHighwayFade(void)
 {
-    u8 local_4i[4];
+    u8 colour[4];
 
-    if (((S_00659002_m8 *)this)->f74) {
-        if (((S_00659002_m8 *)this)->f70 <= 250) {
-            ((S_00659002_m8 *)this)->f70 += 5;
+    if (((HighwayFadeDisplay *)this)->fadesOut) {
+        if (((HighwayFadeDisplay *)this)->coverOpacity <= 250) {
+            ((HighwayFadeDisplay *)this)->coverOpacity += 5;
         }
-        local_4i[0] = 0;
-        local_4i[1] = 0;
-        local_4i[2] = 0;
-        local_4i[3] = ((S_00659002_m8 *)this)->f70;
-        func_006716A4(0, 0, 640, 480, *(int *)local_4i, 0, 0, (S_00428FFC_mC *)((S_00659002_m8 *)this)->f6C);
-        func_00660965(1, func_00675C8B());
-        func_0066093A((int)((S_00659002_m8 *)this)->f6C, func_00675C8B());
-        func_0066DFF5(((S_00659002_m8 *)this)->f6C);
+        colour[0] = 0;
+        colour[1] = 0;
+        colour[2] = 0;
+        colour[3] = ((HighwayFadeDisplay *)this)->coverOpacity;
+        AddPlainRect(0, 0, 640, 480, *(int *)colour, 0, 0, ((HighwayFadeDisplay *)this)->coverSprite);
+        StartDrawPass(1, GetGraphicsState());
+        DrawSprite((int)((HighwayFadeDisplay *)this)->coverSprite, GetGraphicsState());
+        ForgetSpriteBlocks(((HighwayFadeDisplay *)this)->coverSprite);
     }
 }
 
-/* WHAT IT DOES: Frees the memory of a new in Object::func_0065825E when the constructor throws.
+/* WHAT IT DOES: Frees the memory of a new in Object::MakeHighwayDisplay when the constructor throws.
  * HOW: The compiler makes it from that new; it has no source of its own. */
-/* @made 0x007AB4E0 ff7 by Object::func_0065825E */
+/* @made 0x007AB4E0 ff7 by Object::MakeHighwayDisplay */

@@ -1,192 +1,227 @@
 #include "game.h"
 
-/* @draft 0x00457380 ff7 func_00457380 */
-void func_00457380(void)
+/* WHAT IT DOES: Loads the one model of the spell Wall.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the files of the folder MAGIC/WALL with keep kind 0.
+ * Entry: nothing.
+ * Exit: the drawing set of Wall is loaded. */
+/* @implements 0x00457380 ff7 LoadWallEffect */
+void LoadWallEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestRoom[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00A2A150) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_007D9200;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/WALL", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A2A150, local_18e);
+    if (battleResources && !wallDrawings) {
+        fileCount = 1;
+        files = wallFiles;
+        resourcePart = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("MAGIC/WALL", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&wallDrawings, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00457410 ff7 func_00457410 */
-void func_00457410(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Wall.
+ * HOW: Loads the model if needed and starts the tasks.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x00457410 ff7 StartWallEffect */
+void StartWallEffect(int targets, int caster)
 {
-    func_00457380();
-    func_0045742A(arg0, arg1);
+    LoadWallEffect();
+    StartWallTasks(targets, caster);
 }
 
-/* @draft 0x0045742A ff7 func_0045742A */
-void func_0045742A(int arg0, int arg1)
+/* WHAT IT DOES: Starts Wall on all targets at once and plays its sound in the middle.
+ * HOW: Sets the common size to one and a half times the model and the lowest fade to a half.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x0045742A ff7 StartWallTasks */
+void StartWallTasks(int targets, int caster)
 {
-    D_00A2A144 = 0x1800;
-    D_00A2A14C = 0x800;
-    func_005BFCAE(arg0, arg1, 0, (int)func_00457468);
-    func_005BFF63(32, 64, 68);
+    wallSize = 0x1800;
+    wallFadeFloor = 0x800;
+    ForEachTarget(targets, caster, 0, (int)StartWallOnTarget);
+    PlayEffectSound(32, 64, 68);
 }
 
-/* @draft 0x00457468 ff7 func_00457468 */
-void func_00457468(int arg0)
+/* WHAT IT DOES: Starts the wall in front of one target.
+ * HOW: The place is the body part effects are aimed at, moved by the target's radius the way
+ *      the target looks. The wall takes the target's turn.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x00457468 ff7 StartWallOnTarget */
+void StartWallOnTarget(int target)
 {
-    S_00457468_m8 *local_8a;
-    S_00457468_m4 *local_4i;
+    ShownEffectTask *task;
+    ActorState *state;
 
-    local_8a = (S_00457468_m8 *)(func_005BEBC0((int)func_0045753F) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = (S_00457468_m4 *)(arg0 * 0x1aec + (int)&D_00BD2828[0].f00);
-    func_005D2D70(arg0, local_4i->f2B, (P_00BADF18 *)((int)local_8a + 4));
-    local_8a->f04 -= func_00661FF8(local_4i->f160) * local_4i->f12 >> 12;
-    local_8a->f08 -= func_00661FBD(local_4i->f160) * local_4i->f12 >> 12;
-    *(Block8 *)((char *)local_8a + 12) = *(Block8 *)((char *)local_4i + 350);
-    local_8a->f14 = arg0;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunWall)];
+    state = &battleActorStates[target];
+    GetActorBonePosition(target, state->centerPart, (PointWork *)((int)task + 4));
+    task->x -= PsxSin(state->turnY) * state->bodyRadius >> 12;
+    task->z -= PsxCos(state->turnY) * state->bodyRadius >> 12;
+    *(Block8 *)((char *)task + 12) = *(Block8 *)((char *)state + 350);
+    task->valueC = target;
 }
 
-/* @draft 0x0045753F ff7 func_0045753F */
-void func_0045753F(void)
+/* WHAT IT DOES: Starts the wall and two echoes of it, and shows the hit.
+ * HOW: Frame 0 starts the wall, frames 4 and 8 an echo. The hit is shown on frame 16 and the
+ *      task ends. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0045753F ff7 RunWall */
+void RunWall(void)
 {
-    int local_8a;
-    S_0045753F_m4 *local_4i;
+    int part;
+    ShownEffectTask *theTask;
 
-    local_4i = (S_0045753F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    theTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_8a = func_005BEBC0((int)func_00457684) * 32 + (int)&D_00BECDC8[0].f00;
-            *(Block8 *)((char *)local_8a + 12) = *(Block8 *)((char *)local_4i + 12);
-            *(Block8 *)((char *)local_8a + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (!theTask->frame) {
+            part = StartEffectTask((int)DrawWall) * 32 + (int)&effectTasks[0].state;
+            *(Block8 *)((char *)part + 12) = *(Block8 *)((char *)theTask + 12);
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)theTask + 4);
         }
-        if (local_4i->f02 == 4) {
-            local_8a = func_005BEBC0((int)func_00457860) * 32 + (int)&D_00BECDC8[0].f00;
-            *(Block8 *)((char *)local_8a + 12) = *(Block8 *)((char *)local_4i + 12);
-            *(Block8 *)((char *)local_8a + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (theTask->frame == 4) {
+            part = StartEffectTask((int)DrawWallEcho) * 32 + (int)&effectTasks[0].state;
+            *(Block8 *)((char *)part + 12) = *(Block8 *)((char *)theTask + 12);
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)theTask + 4);
         }
-        if (local_4i->f02 == 8) {
-            local_8a = func_005BEBC0((int)func_00457860) * 32 + (int)&D_00BECDC8[0].f00;
-            *(Block8 *)((char *)local_8a + 12) = *(Block8 *)((char *)local_4i + 12);
-            *(Block8 *)((char *)local_8a + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (theTask->frame == 8) {
+            part = StartEffectTask((int)DrawWallEcho) * 32 + (int)&effectTasks[0].state;
+            *(Block8 *)((char *)part + 12) = *(Block8 *)((char *)theTask + 12);
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)theTask + 4);
         }
-        if (local_4i->f02 == 16) {
-            func_005C00C8(local_4i->f14);
-            local_4i->f00 = 0xffff;
+        if (theTask->frame == 16) {
+            ShowTargetHit(theTask->valueC);
+            theTask->state = 0xffff;
         }
-        local_4i->f02++;
+        theTask->frame++;
     }
 }
 
-/* @draft 0x00457684 ff7 func_00457684 */
-void func_00457684(void)
+/* WHAT IT DOES: Draws the wall, which closes in on its place and fades.
+ * HOW: Shrinks from three times the common size to that size over 16 frames. Appears out of
+ *      black over 8 frames, stays until frame 24 and fades to black again; the task ends on
+ *      frame 32. It never gets brighter than half, as the lowest fade is worked in.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00457684 ff7 DrawWall */
+void DrawWall(void)
 {
-    int local_40k;
-    int local_3Ck[4];
-    int local_2Ci[2];
-    int local_24g[2];
-    int local_1Ch;
-    S_00457684_m18 *local_18b;
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int curDarkness;
+    int matrix[4];
+    int myMatrixShift[2];
+    int matrixDepth[2];
+    int thisScale;
+    EffectTask *wall;
+    int time;
+    int curScaleX;
+    int myScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_18b = (S_00457684_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D9218 = func_00688905(0, D_00A2A150);
-    if (local_18b->f02 < 16) {
-        local_1Ch = local_18b->f02 * -0x2000 / 16 + 0x3000;
+    wall = &effectTasks[currentEffectTask];
+    wallModel = GetDrawingOfSet(0, wallDrawings);
+    if (wall->frame < 16) {
+        thisScale = wall->frame * -0x2000 / 16 + 0x3000;
     } else {
-        local_1Ch = 0x1000;
+        thisScale = 0x1000;
     }
-    local_8h = local_1Ch * D_00A2A144 >> 12;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    local_14p = local_18b->f02;
-    if (local_14p < 8) {
-        local_40k = 0x1000 - (local_14p << 12) / 8;
+    scaleZ = thisScale * wallSize >> 12;
+    myScaleY = scaleZ;
+    curScaleX = myScaleY;
+    time = wall->frame;
+    if (time < 8) {
+        curDarkness = 0x1000 - (time << 12) / 8;
     } else {
-        local_14p -= 8;
-        if (local_14p < 16) {
-            local_40k = 0;
+        time -= 8;
+        if (time < 16) {
+            curDarkness = 0;
         } else {
-            local_14p -= 16;
-            if (local_14p < 8) {
-                local_40k = (local_14p << 12) / 8;
+            time -= 16;
+            if (time < 8) {
+                curDarkness = (time << 12) / 8;
             }
         }
     }
-    local_40k += (0x1000 - local_40k) * D_00A2A14C >> 12;
-    func_00662598((P_009E5084 *)((int)local_18b + 12), (S_005D2B8F_C *)(int)local_3Ck);
-    *(int *)((char *)local_2Ci + 2) = local_18b->f04;
-    *(int *)((char *)local_2Ci + 6) = local_18b->f06;
-    *(int *)((char *)local_24g + 2) = local_18b->f08;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Ck, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Ck, (S_00660E0B_8 *)(int)local_3Ck);
-    func_00663133((S_00663133_8 *)(int)local_3Ck);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ck);
-    func_00662E1F(0, 0, 0);
-    D_007D9222 = local_40k;
-    D_00A2A148 = func_005D1B14((S_005D1B14_8 *)&D_007D9218, D_00BD27D8 + 112, 12, D_00A2A148);
-    if (!D_00DB2454) {
-        local_18b->f02++;
-        if (local_18b->f02 >= 32) {
-            local_18b->f00 = 0xffff;
+    curDarkness += (0x1000 - curDarkness) * wallFadeFloor >> 12;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)wall + 12), (PsxMatrix *)matrix);
+    *(int *)((char *)myMatrixShift + 2) = wall->x;
+    *(int *)((char *)myMatrixShift + 6) = wall->y;
+    *(int *)((char *)matrixDepth + 2) = wall->z;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&curScaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    PsxSetFarColour(0, 0, 0);
+    wallFade = curDarkness;
+    wallPacketPointer = DrawEffectModel((ModelDrawRequest *)&wallModel, battleOrderingTable + 112, 12, wallPacketPointer);
+    if (!battlePaused) {
+        wall->frame++;
+        if (wall->frame >= 32) {
+            wall->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00457860 ff7 func_00457860 */
-void func_00457860(void)
+/* WHAT IT DOES: Task of an echo of the wall, which would close in like the wall and fade at
+ *      once.
+ * HOW: Shrinks from three times the common size to that size over 16 frames, out of black for 8
+ *      frames and back in 8. Its request never gets a model, so nothing is seen of it.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00457860 ff7 DrawWallEcho */
+void DrawWallEcho(void)
 {
-    int local_3Cn;
-    int local_38h[4];
-    int local_28f[2];
-    int local_20d[2];
-    S_00457860_m18 *local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int curDarkness;
+    int matrix[4];
+    int myMatrixShift[2];
+    int matrixDepth[2];
+    EffectTask *echo;
+    int time;
+    int curScaleX;
+    int myScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_18e = (S_00457860_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8h = (local_18e->f02 * -0x2000 / 16 + 0x3000) * D_00A2A144 >> 12;
-    local_Ci = local_8h;
-    local_10a = local_Ci;
-    local_14c = local_18e->f02;
-    if (local_14c < 8) {
-        local_3Cn = 0x1000 - (local_14c << 12) / 8;
+    echo = &effectTasks[currentEffectTask];
+    scaleZ = (echo->frame * -0x2000 / 16 + 0x3000) * wallSize >> 12;
+    myScaleY = scaleZ;
+    curScaleX = myScaleY;
+    time = echo->frame;
+    if (time < 8) {
+        curDarkness = 0x1000 - (time << 12) / 8;
     } else {
-        local_14c -= 8;
-        if (local_14c < 8) {
-            local_3Cn = (local_14c << 12) / 8;
+        time -= 8;
+        if (time < 8) {
+            curDarkness = (time << 12) / 8;
         }
     }
-    local_3Cn += (0x1000 - local_3Cn) * D_00A2A14C >> 12;
-    func_00662598((P_009E5084 *)((int)local_18e + 12), (S_005D2B8F_C *)(int)local_38h);
-    *(int *)((char *)local_28f + 2) = local_18e->f04;
-    *(int *)((char *)local_28f + 6) = local_18e->f06;
-    *(int *)((char *)local_20d + 2) = local_18e->f08;
-    func_00662E50((S_005D2B8F_C *)(int)local_38h, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_38h, (S_00660E0B_8 *)(int)local_38h);
-    func_00663133((S_00663133_8 *)(int)local_38h);
-    func_006631C7((S_00660E0B_8 *)(int)local_38h);
-    func_00662E1F(0, 0, 0);
-    D_007D9232 = local_3Cn;
-    D_00A2A148 = func_005D1B14((S_005D1B14_8 *)D_007D9228, D_00BD27D8 + 112, 12, D_00A2A148);
-    if (!D_00DB2454) {
-        local_18e->f02++;
-        if (local_18e->f02 >= 16) {
-            local_18e->f00 = 0xffff;
+    curDarkness += (0x1000 - curDarkness) * wallFadeFloor >> 12;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)echo + 12), (PsxMatrix *)matrix);
+    *(int *)((char *)myMatrixShift + 2) = echo->x;
+    *(int *)((char *)myMatrixShift + 6) = echo->y;
+    *(int *)((char *)matrixDepth + 2) = echo->z;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&curScaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    PsxSetFarColour(0, 0, 0);
+    wallEchoFade = curDarkness;
+    wallPacketPointer = DrawEffectModel((ModelDrawRequest *)wallEchoRequest, battleOrderingTable + 112, 12, wallPacketPointer);
+    if (!battlePaused) {
+        echo->frame++;
+        if (echo->frame >= 16) {
+            echo->state = 0xffff;
         }
     }
 }

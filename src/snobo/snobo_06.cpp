@@ -1,35 +1,53 @@
 #include "game.h"
 
-/* @draft 0x0072B530 ff7 func_0072B530 */
-void func_0072B530(void)
+/* WHAT IT DOES: Chooses the routines for the moving things of the course and starts them.
+ * HOW: The ride of the story and the ride of the Gold Saucer each have three routines of their
+ *      own; their addresses are kept, and the notes about pieces already reached are cleared.
+ * Entry: nothing.
+ * Exit: the three addresses are set. */
+/* @implements 0x0072B530 ff7 SetupSlopeActors */
+void SetupSlopeActors(void)
 {
-    if (D_00DC9C44 == 1) {
-        D_00DCC2F8 = (int)func_0073690A;
-        D_00DCC2FC = (int)func_007368C4;
-        D_00DCC2F4 = (int)func_0073686F;
-        func_0073682A();
+    if (snowboardInStory == 1) {
+        slopeActorRoutine = (int)MoveStoryActors;
+        slopeResetRoutine = (int)ClearStoryActors;
+        slopePieceRoutine = (int)PlaceStoryPieceThings;
+        ClearStoryPieces();
     } else {
-        D_00DCC2F8 = (int)func_00731669;
-        D_00DCC2FC = (int)func_0073161A;
-        D_00DCC2F4 = (int)func_007315C5;
-        func_00731580();
+        slopeActorRoutine = (int)MoveSlopeActors;
+        slopeResetRoutine = (int)ClearSlopeActors;
+        slopePieceRoutine = (int)PlaceSlopePieceThings;
+        ClearSlopePieces();
     }
 }
 
-/* @draft 0x0072B586 ff7 func_0072B586 */
-void func_0072B586(S_0071C720_m4 *arg0)
+/* WHAT IT DOES: Moves and draws the moving things of the course.
+ * HOW: Calls the routine that was chosen for this course.
+ * Entry: the work area.
+ * Exit: nothing. */
+/* @implements 0x0072B586 ff7 DrawSlopeActors */
+void DrawSlopeActors(SlopeWork *work)
 {
-    ((int (*)(int))D_00DCC2F8)((int)arg0);
+    ((int (*)(int))slopeActorRoutine)((int)work);
 }
 
-/* @draft 0x0072B598 ff7 func_0072B598 */
-void func_0072B598(void)
+/* WHAT IT DOES: Takes all moving things off the course.
+ * HOW: Calls the routine that was chosen for this course.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0072B598 ff7 ResetSlopeActors */
+void ResetSlopeActors(void)
 {
-    ((int (*)())D_00DCC2FC)();
+    ((int (*)())slopeResetRoutine)();
 }
 
-/* @draft 0x0072B5A3 ff7 func_0072B5A3 */
-void func_0072B5A3(s16 arg0)
+/* WHAT IT DOES: Puts the things of one piece of the course into the game when the piece is
+ *      reached.
+ * HOW: Calls the routine that was chosen for this course.
+ * Entry: the number of the piece.
+ * Exit: nothing. */
+/* @implements 0x0072B5A3 ff7 UpdateSlopeActors */
+void UpdateSlopeActors(s16 piece)
 {
-    ((int (*)(s16))D_00DCC2F4)(arg0);
+    ((int (*)(s16))slopePieceRoutine)(piece);
 }

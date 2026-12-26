@@ -1,250 +1,265 @@
 #include "game.h"
 
-/* @draft 0x00430D40 ff7 func_00430D40 */
-void func_00430D40(void)
+/* WHAT IT DOES: Ends a battle: the last battle scripts, the victory pose or the message of
+ *      defeat, and then experience, gil, items and saving the party.
+ * HOW: A routine in six steps that is called again in every frame. Step 0 runs the scripts for
+ *      the end of the battle, shares out the HP and MP of merged party members, keeps the
+ *      enemies' HP when several parties fight, and settles the outcome: a defeat with a member
+ *      that was only removed counts as running away. Steps 1 and 2 play animations until pose
+ *      and music have started. Step 3 writes the outcome for the game, step 4 gives back
+ *      reserved items and plays 16 more rounds. Step 5 writes the battle items back to the
+ *      party. Only after a win it adds up the enemies that are dead or turned to stone, rolls
+ *      for the items they drop (not for enemies that were stolen from or morphed), applies the
+ *      gil rate, gives experience, AP, limit breaks and enemy skills to the three members, and
+ *      half the experience to the others. Members that are dead or stone get none.
+ * Entry: none; reads battleEndFlags and the battle records.
+ * Exit: nothing; battleEndDone is 1 after the last step and screenChangeStep names the next
+ *        screen. */
+/* @implements 0x00430D40 ff7 RunBattleEnd */
+void RunBattleEnd(void)
 {
-    S_005C7542_C *local_38j;
-    int local_34h;
-    u8 *local_30i;
-    int local_2Ci;
-    u16 local_28g;
-    S_005C7C1E_m4 *local_24d;
-    int local_20e;
-    S_00430D40_m1C *local_1Cf;
-    int local_18p;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    SavedCharacter *thisSavedCharacter;
+    int thisExpShare;
+    u8 *memberRecord;
+    int curNewEnemySkills;
+    u16 curDroppedItem;
+    EnemyItemTable *enemyItems;
+    int thisEnemyKind;
+    BattleItem *entry;
+    int member;
+    int theMergedCount;
+    int presentCount;
+    int partyNumber;
+    int curPlace;
+    int indexKept;
 
-    switch (D_0099F7EC) {
+    switch (battleEndStep) {
     case 0:
-        D_0099F7E8 = 0;
-        D_0099F7DC = 0;
-        D_0099F7CC = D_0099C772;
-        D_0099F7D0 = 0;
-        D_0099F7D8 = D_00DB23C6;
-        D_0099F7D4 = 0;
-        D_0099F7E0 = 0;
-        for (local_4i = 0; local_4i < 10; local_4i++) {
-            if (D_0099C78C[local_4i].f08 != -1) {
-                func_005C8650(local_4i, 6, 6);
+        battleEndRounds = 0;
+        wonItemCount = 0;
+        battleOutcome = battleEndFlags;
+        screenAfterBattle = 0;
+        absentCharacters = availableCharacters;
+        mergedHpShare = 0;
+        mergedMpShare = 0;
+        for (indexKept = 0; indexKept < 10; indexKept++) {
+            if (battleActors[indexKept].kind != -1) {
+                RunActorAiScript(indexKept, 6, 6);
             }
         }
-        if (D_0099C77C & 4) {
-            local_Cj = D_00BF7CF4;
-            for (local_4i = 0; local_4i < 6; local_4i++) {
-                *(int *)((char *)D_00BF7CF8 + local_Cj * 24 + local_4i * 4) = D_0099C78C[local_4i + 4].f2C;
+        if (specialBattleFlags & 4) {
+            partyNumber = multiPartyNumber;
+            for (indexKept = 0; indexKept < 6; indexKept++) {
+                *(int *)((char *)multiPartyEnemyHp + partyNumber * 24 + indexKept * 4) = battleActors[indexKept + 4].hp;
             }
         }
-        if (D_0099C3DA) {
-            local_14a = func_005C7FF0(D_0099C3DA);
-            local_10n = 0;
-            for (local_4i = 0; local_4i < 4; local_4i++) {
-                if (D_0099C78C[local_4i].f08 != -1) {
-                    D_0099F7D4 += D_0099C78C[local_4i].f2C;
-                    D_0099F7E0 += D_0099C78C[local_4i].f28;
-                    local_10n++;
+        if (mergedActors) {
+            theMergedCount = CountBits(mergedActors);
+            presentCount = 0;
+            for (indexKept = 0; indexKept < 4; indexKept++) {
+                if (battleActors[indexKept].kind != -1) {
+                    mergedHpShare += (u32)battleActors[indexKept].hp;
+                    mergedMpShare += battleActors[indexKept].mp;
+                    presentCount++;
                 }
             }
-            D_0099F7D4 /= local_14a;
-            D_0099F7E0 /= local_14a;
-            if (!local_10n) {
-                D_0099C3DA = 0;
+            mergedHpShare /= theMergedCount;
+            mergedMpShare /= theMergedCount;
+            if (!presentCount) {
+                mergedActors = 0;
             }
         }
-        if (D_00999F56 & 0x40) {
-            D_0099F7CC |= 0x40;
+        if (battleModeFlags & 0x40) {
+            battleOutcome |= 0x40;
         }
-        if (D_00999F56 & 0x80) {
-            D_0099F7CC |= 0x80;
+        if (battleModeFlags & 0x80) {
+            battleOutcome |= 0x80;
         }
-        if (D_0099F7CC & 0x40) {
-            D_0099F7CC &= ~0x20;
+        if (battleOutcome & 0x40) {
+            battleOutcome &= ~0x20;
         }
-        if (D_0099F7CC & 0x20) {
-            D_0099F7CC &= ~0x4;
+        if (battleOutcome & 0x20) {
+            battleOutcome &= ~0x4;
         }
-        if (D_0099F7CC & 2) {
-            D_0099F7CC &= ~0x8;
-            if (D_0099C3D4 & 0xf) {
-                D_0099F7CC &= ~0x2;
-                D_0099F7CC |= 8;
+        if (battleOutcome & 2) {
+            battleOutcome &= ~0x8;
+            if (removedActors & 0xf) {
+                battleOutcome &= ~0x2;
+                battleOutcome |= 8;
             }
         }
-        func_005C6F0C();
-        for (local_4i = 0; local_4i < 10; local_4i++) {
-            func_004350A9(0, local_4i, 4, 0);
+        ResetBattleSpoils();
+        for (indexKept = 0; indexKept < 10; indexKept++) {
+            QueueBattleEvent(0, indexKept, 4, 0);
         }
-        for (local_4i = 0; local_4i < 3; local_4i++) {
-            D_00999EA4[local_4i].f08 &= 0x1831;
-            D_00999EA4[local_4i].f0C = D_00999EA4[local_4i].f08;
+        for (indexKept = 0; indexKept < 3; indexKept++) {
+            shownActors[indexKept].statuses &= 0x1831;
+            shownActors[indexKept].shownStatuses = shownActors[indexKept].statuses;
         }
-        if (!(D_0099F7CC & 8)) {
-            if (D_0099F7CC & 2) {
-                if (!(D_0099F7CC & 0x40)) {
-                    D_0099F7E8 = 30;
-                    func_005C7D09(8);
-                    D_0099A1B4 = 1;
+        if (!(battleOutcome & 8)) {
+            if (battleOutcome & 2) {
+                if (!(battleOutcome & 0x40)) {
+                    battleEndRounds = 30;
+                    ShowBattleText(8);
+                    battleEndMusicPending = 1;
                 }
-            } else if (D_0099F7CC & 4) {
-                if (!(D_0099F7CC & 0x40)) {
-                    D_0099F7E8 = 8;
-                    for (local_4i = 0; local_4i < 3; local_4i++) {
-                        D_0099C78C[local_4i].f16 = 14;
+            } else if (battleOutcome & 4) {
+                if (!(battleOutcome & 0x40)) {
+                    battleEndRounds = 8;
+                    for (indexKept = 0; indexKept < 3; indexKept++) {
+                        battleActors[indexKept].forcedIdleAnimation = 14;
                     }
                 }
-            } else if (D_00999E10 & 8 && !(D_00999F56 & 0x100)) {
-                for (local_4i = 0; local_4i < 3; local_4i++) {
-                    D_0099C78C[local_4i].f16 = 12;
+            } else if (formationFlags & 8 && !(battleModeFlags & 0x100)) {
+                for (indexKept = 0; indexKept < 3; indexKept++) {
+                    battleActors[indexKept].forcedIdleAnimation = 12;
                 }
-                D_0099F7E8 = 49;
-                D_0099A070 = 1;
+                battleEndRounds = 49;
+                victoryPosePending = 1;
             }
         }
-        D_0099F7E4 = D_0099A070 | D_0099A1B4;
-        D_0099F7EC = 1;
+        victoryMusicWanted = victoryPosePending | battleEndMusicPending;
+        battleEndStep = 1;
     case 1:
-        func_00436EDA();
-        if (D_0099E218) {
-            D_0099E218 = 0;
-            D_0099F7F0++;
-            if (D_0099F7F0 >= D_0099F7E8) {
-                D_0099F7F0 = 0;
-                D_0099F7EC = 2;
+        RunBattleAnimations();
+        if (animationsDone) {
+            animationsDone = 0;
+            battleEndRound++;
+            if (battleEndRound >= battleEndRounds) {
+                battleEndRound = 0;
+                battleEndStep = 2;
             }
         }
-        D_0099C724 = 1;
+        battleEndWaitFrame = 1;
         break;
     case 2:
-        switch (D_0099F7F4) {
+        switch (battleEndMusicStep) {
         case 0:
-            if (D_0099A070 | D_0099A1B4) {
-                D_0099F7F4 = 1;
+            if (victoryPosePending | battleEndMusicPending) {
+                battleEndMusicStep = 1;
             } else {
-                D_0099F7EC = 3;
+                battleEndStep = 3;
                 break;
             }
         case 1:
-            func_00436EDA();
-            if (D_0099E218) {
-                D_0099E218 = 0;
-                D_0099F7F4 = 0;
+            RunBattleAnimations();
+            if (animationsDone) {
+                animationsDone = 0;
+                battleEndMusicStep = 0;
             }
-            D_0099C724 = 1;
+            battleEndWaitFrame = 1;
         }
-        if (D_0099C724) {
+        if (battleEndWaitFrame) {
             break;
         }
     case 3:
-        if (!(D_0099C77C & 8)) {
-            func_00436D85(0, 0, 0, 0);
+        if (!(specialBattleFlags & 8)) {
+            QueueAnimNote(0, 0, 0, 0);
         }
-        if (D_0099F7CC & 2) {
-            D_00DAAB72 |= 1;
-        } else if (D_0099F7CC & 0xc) {
-            D_00DAAB72 |= 8;
+        if (battleOutcome & 2) {
+            battleExitFlags |= 1;
+        } else if (battleOutcome & 0xc) {
+            battleExitFlags |= 8;
         }
-        for (local_4i = 0; local_4i < 6; local_4i++) {
-            if (D_0099C78C[local_4i + 4].f08 != -1 && !(D_0099C3D4 & 1 << local_4i + 4)) {
+        for (indexKept = 0; indexKept < 6; indexKept++) {
+            if (battleActors[indexKept + 4].kind != -1 && !(removedActors & 1 << indexKept + 4)) {
                 break;
             }
         }
-        if (local_4i == 6) {
-            D_00DAAB72 |= 8;
+        if (indexKept == 6) {
+            battleExitFlags |= 8;
         }
-        D_0099F7EC = 4;
+        battleEndStep = 4;
     case 4:
-        func_00436EDA();
-        if (D_0099E218) {
-            D_0099E218 = 0;
-            func_00433082(10);
-            for (local_18p = 0; local_18p < 3; local_18p++) {
-                func_00433082(local_18p);
+        RunBattleAnimations();
+        if (animationsDone) {
+            animationsDone = 0;
+            ReturnReservedItems(10);
+            for (member = 0; member < 3; member++) {
+                ReturnReservedItems(member);
             }
-            D_0099F7F8++;
-            if (D_0099F7F8 >= 16) {
-                D_0099F7F8 = 0;
-                D_0099F7EC = 5;
+            battleEndLastRound++;
+            if (battleEndLastRound >= 16) {
+                battleEndLastRound = 0;
+                battleEndStep = 5;
             }
         }
-        D_0099C724 = 1;
+        battleEndWaitFrame = 1;
         break;
     case 5:
-        func_006CD3DC(-1);
-        for (local_4i = 0; local_4i < 320; local_4i++) {
-            local_1Cf = (S_00430D40_m1C *)(local_4i * 6 + (int)&D_0099DA04[0].f00);
-            D_00DB181C[local_4i] = 0xffff;
-            if (local_1Cf->f00 != 0xffff) {
-                D_00DB181C[local_4i] = local_1Cf->f00 & 0x1ff | local_1Cf->f02 * 512 & 0xfe00;
+        ShowBattleMessage(-1);
+        for (indexKept = 0; indexKept < 320; indexKept++) {
+            entry = &battleItems[indexKept];
+            itemStock[indexKept] = 0xffff;
+            if (entry->item != 0xffff) {
+                itemStock[indexKept] = entry->item & 0x1ff | entry->count * 512 & 0xfe00;
             }
         }
-        if (!(D_0099F7CC & 0xde) && !(D_0099C77C & 0x20)) {
-            D_0099F7D0 = 4;
-            for (local_4i = 0; local_4i < 6; local_4i++) {
-                local_20e = D_00999E44[local_4i].f00;
-                if (local_20e != -1) {
-                    local_24d = (S_005C7C1E_m4 *)(local_20e * 184 + (int)D_0099A54C);
-                    if (D_0099C78C[local_4i + 4].f00 & 0x4001 && !(D_0099C3D4 & 1 << local_4i + 4)) {
-                        D_0098F970 += D_0099C78C[local_4i + 4].f5C;
-                        D_0098F978 += D_0099C78C[local_4i + 4].f58;
-                        D_0098F974 += local_24d->f9E;
-                        if (!(D_0099A1C0[local_4i + 4].f29 & 0x11)) {
-                            local_28g = func_005C7C1E(local_24d, 0, 0, 256);
-                            if (local_28g != 0xffff) {
-                                for (local_8h = 0; local_8h < D_0099F7DC; local_8h++) {
-                                    if (D_0098F9A0[local_8h].f00 == local_28g) {
-                                        D_0098F9A0[local_8h].f02++;
+        if (!(battleOutcome & 0xde) && !(specialBattleFlags & 0x20)) {
+            screenAfterBattle = 4;
+            for (indexKept = 0; indexKept < 6; indexKept++) {
+                thisEnemyKind = formationEnemies[indexKept].enemy;
+                if (thisEnemyKind != -1) {
+                    enemyItems = (EnemyItemTable *)(thisEnemyKind * 184 + (int)sceneEnemies);
+                    if (battleActors[indexKept + 4].statuses & 0x4001 && !(removedActors & 1 << indexKept + 4)) {
+                        battleExp += battleActors[indexKept + 4].exp;
+                        battleGil += battleActors[indexKept + 4].gil;
+                        battleAp += enemyItems->ap;
+                        if (!(actorTimers[indexKept + 4].flags & 0x11)) {
+                            curDroppedItem = RollEnemyItem(enemyItems, 0, 0, 256);
+                            if (curDroppedItem != 0xffff) {
+                                for (curPlace = 0; curPlace < wonItemCount; curPlace++) {
+                                    if (wonItems[curPlace].item == curDroppedItem) {
+                                        wonItems[curPlace].count++;
                                         break;
                                     }
                                 }
-                                if (local_8h == D_0099F7DC) {
-                                    D_0098F9A0[local_8h].f00 = local_28g;
-                                    D_0098F9A0[local_8h].f02 = 1;
-                                    D_0099F7DC++;
+                                if (curPlace == wonItemCount) {
+                                    wonItems[curPlace].item = curDroppedItem;
+                                    wonItems[curPlace].count = 1;
+                                    wonItemCount++;
                                 }
                             }
                         }
                     }
                 }
             }
-            if (D_00DAE0C0) {
-                D_0098F978 = D_0098F978 * D_00DAE0C0 >> 4;
+            if (gilRate) {
+                battleGil = battleGil * gilRate >> 4;
             }
-            func_006C2333();
-            for (local_4i = 0; local_4i < 3; local_4i++) {
-                for (local_8h = 0; local_8h < 9; local_8h++) {
-                    if (D_00DB1818[local_4i] == D_00DB1374[local_8h].f00) {
-                        local_34h = 0;
-                        local_38j = (S_005C7542_C *)(local_8h * 132 + (int)&D_00DB1374[0].f00);
-                        local_30i = (u8 *)(local_4i * 0x440 + (int)D_00DABA80);
-                        D_0099F7D8 &= ~(1 << D_00DB1374[local_8h].f00);
-                        if (!(D_0099C78C[local_4i].f00 & 0x4001)) {
-                            func_0043726C(local_4i, D_0098F974);
-                            local_34h = D_0098F970;
-                            if (*local_30i) {
-                                local_34h = (u32)(local_34h * *local_30i) >> 4;
+            ClearNewMateria();
+            for (indexKept = 0; indexKept < 3; indexKept++) {
+                for (curPlace = 0; curPlace < 9; curPlace++) {
+                    if (partyMembers[indexKept] == characterRecords[curPlace].character) {
+                        thisExpShare = 0;
+                        thisSavedCharacter = &characterRecords[curPlace];
+                        memberRecord = (u8 *)(indexKept * 0x440 + (int)memberBattleRecords);
+                        absentCharacters &= ~(1 << characterRecords[curPlace].character);
+                        if (!(battleActors[indexKept].statuses & 0x4001)) {
+                            GiveMateriaApAfterBattle(indexKept, battleAp);
+                            thisExpShare = battleExp;
+                            if (*memberRecord) {
+                                thisExpShare = (u32)(thisExpShare * *memberRecord) >> 4;
                             }
                         }
-                        func_005C71D0(local_38j, local_34h, local_4i);
-                        D_0098F97C[local_4i].f0A = func_005C7000(local_38j, D_0099A468[local_4i].f07, D_0099A468[local_4i].f04);
-                        local_2Ci = D_0099A468[local_4i].f24 ^ D_0099A468[local_4i].f28;
-                        if (local_2Ci) {
-                            func_005C6D25(local_38j, local_2Ci);
+                        GiveCharacterExp(thisSavedCharacter, thisExpShare, indexKept);
+                        battleResults[indexKept].limitsLearned = UpdateLearnedLimits(thisSavedCharacter, partyActors[indexKept].enemiesBeaten, partyActors[indexKept].limitUses);
+                        curNewEnemySkills = partyActors[indexKept].knownEnemySkills ^ partyActors[indexKept].firstEnemySkills;
+                        if (curNewEnemySkills) {
+                            SaveLearnedEnemySkills(thisSavedCharacter, curNewEnemySkills);
                         }
                     }
                 }
             }
-            func_005C6DEB(D_0099F7D8);
+            GiveExpToAbsentMembers(absentCharacters);
         }
-        func_005C6AD0(D_0099F7D4, D_0099F7E0);
-        func_00430C20();
-        D_00CB1ED8 = D_0099F7D0;
-        if (D_00CB1ED8 == 4) {
-            func_006BF87C();
+        SaveBattleStateToParty(mergedHpShare, mergedMpShare);
+        StopBattleSounds();
+        screenChangeStep = screenAfterBattle;
+        if (screenChangeStep == 4) {
+            InitBattleResults();
         }
-        D_0099F7EC = 0;
-        D_0099C3F4 = 1;
+        battleEndStep = 0;
+        battleEndDone = 1;
     }
 }

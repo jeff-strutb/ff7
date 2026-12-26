@@ -1,285 +1,345 @@
 #include "game.h"
 
-/* @draft 0x00557950 ff7 func_00557950 */
-void func_00557950(void)
+/* WHAT IT DOES: Loads the models and sprites of the attacks Fascination, Bewildered and L2
+ *      Confu.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for eight models and five sprites of the folder special/yuwaku with keep kind 0: the
+ *      halo of the heart, the heart in seven forms, four kinds of glitter and the mark of a
+ *      hit.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded. */
+/* @implements 0x00557950 ff7 LoadFascinationEffect */
+void LoadFascinationEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B60804) {
-        local_E4o = 13;
-        local_4i = (S_00428FFC_mC *)D_0089DD38;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("special/yuwaku", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B60804, local_18e);
+    if (battleResources && !fascinationSet) {
+        myDrawingCount = 13;
+        drawings = fascinationFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("special/yuwaku", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&fascinationSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005579E0 ff7 func_005579E0 */
-void func_005579E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the attacks Fascination of Snow, the Jemnezmy and the
+ *      Pollensalta, Bewildered of Elena and L2 Confu of the Hippogriff.
+ * HOW: Loads the set if needed and starts it.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005579E0 ff7 StartFascinationEffect */
+void StartFascinationEffect(int targets, int user)
 {
-    func_00557950();
-    func_005579FA(arg0, arg1);
+    LoadFascinationEffect();
+    StartFascinationOnTargets(targets, user);
 }
 
-/* @draft 0x005579FA ff7 func_005579FA */
-void func_005579FA(int arg0, int arg1)
+/* WHAT IT DOES: Starts a heart for each target, with the sound, and makes the stage violet.
+ * HOW: A task that ends the effect starts first. The targets follow each other after four
+ *      frames. The stage goes to violet over 10 frames.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005579FA ff7 StartFascinationOnTargets */
+void StartFascinationOnTargets(int targets, int user)
 {
-    func_005BEBC0((int)func_00557A58);
-    func_005BFCAE(arg0, arg1, 4, (int)func_00557AA4);
-    func_00430CA2(125, arg1, 64);
-    D_00BF7578 = 64;
-    D_00BF7579 = 32;
-    D_00BF757A = 96;
-    func_005BFBD5(0x1000, 10);
+    StartEffectTask((int)EndFascinationEffect);
+    ForEachTarget(targets, user, 4, (int)StartFascinationAtTarget);
+    PlayBattleSoundAtActor(125, user, 64);
+    stageColourRed = 64;
+    stageColourGreen = 32;
+    stageColourBlue = 96;
+    FadeStageBrightness(0x1000, 10);
 }
 
-/* @draft 0x00557A58 ff7 func_00557A58 */
-void func_00557A58(void)
+/* WHAT IT DOES: Waits for the end of the effect and gives the stage its light back.
+ * HOW: The frame number only flips between 0 and 1. When no other effect task is left, it gives
+ *      the stage its light back over 10 frames and ends.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00557A58 ff7 EndFascinationEffect */
+void EndFascinationEffect(void)
 {
-    S_00557A58_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00557A58_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f02 ^= 1;
-    if (D_00BF756C <= 1) {
-        func_005BFBD5(0, 10);
-        local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    task->frame ^= 1;
+    if (effectTaskCount <= 1) {
+        FadeStageBrightness(0, 10);
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x00557AA4 ff7 func_00557AA4 */
-void func_00557AA4(int arg0, int arg1)
+/* WHAT IT DOES: Starts the heart for one target.
+ * HOW: Notes the middle of the attacker, the middle of the target and its number.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00557AA4 ff7 StartFascinationAtTarget */
+void StartFascinationAtTarget(int targetArg, int user)
 {
-    S_00557AA4_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00557AA4_m4 *)(func_005BEBC0((int)func_00557B1A) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f2B, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
+    task = &effectTasks[StartEffectTask((int)RunFascination)];
+    GetActorBonePosition(user, battleActorStates[user].centerPart, (PointWork *)((int)task + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)task + 12));
+    task->target = targetArg;
 }
 
-/* @draft 0x00557B1A ff7 func_00557B1A */
-void func_00557B1A(void)
+/* WHAT IT DOES: Runs the attack on one target: the heart, the hit and its marks.
+ * HOW: On the first frame the heart starts over the attacker, 1600 units above the ground, and
+ *      is given a twentieth of the way to the target for a frame. On frame 40 sixteen marks fly
+ *      off the target in all directions, and the target shows its hit. A level goes up for 8
+ *      frames and down again after frame 52, but nothing reads it. Ends on frame 60. Halts
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00557B1A ff7 RunFascination */
+void RunFascination(void)
 {
-    s16 local_54j[2];
-    s16 local_50g;
-    int unused_4Cd;
-    int local_48f[8];
-    S_00557B1A_m28 *local_28e;
-    int unused_24n;
-    s16 local_20p;
-    s16 local_1Cd[2];
-    s16 local_18o;
-    S_00557B1A_m14 *local_14;
-    int unused_10g[4];
+    s16 turns[2];
+    s16 angleZ;
+    int curUnused;
+    int matrix[8];
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    s16 push[2];
+    s16 myPushZ;
+    MovingEffectTask *spell;
+    int unused[4];
 
-    local_14 = (S_00557B1A_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    spell = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_14->f02) {
-            local_28e = (S_00557B1A_m28 *)(func_005BEBC0((int)func_00557F35) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28e->f04 = local_14->f04;
-            local_28e->f06 = local_14->f06;
-            local_28e->f08 = local_14->f08;
-            local_28e->f1A = 0;
-            local_28e->f16 = 0;
-            local_28e->f18 = 0x1000;
-            local_28e->f14 = func_00662033(local_14->f0C - local_14->f04, local_14->f10 - local_14->f08);
-            local_28e->f06 = 0xf9c0;
-            local_28e->f0C = (local_14->f0C - local_14->f04) / 20;
-            local_28e->f0E = 0;
-            local_28e->f10 = (local_14->f10 - local_14->f08) / 20;
+        if (!spell->frame) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunFascinationHeart)];
+            child->x = spell->x;
+            child->y = spell->y;
+            child->z = spell->z;
+            child->stepD = 0;
+            child->stepC = 0;
+            child->valueD = 0x1000;
+            child->valueC = PsxArcTan(spell->stepX - spell->x, spell->stepZ - spell->z);
+            child->y = 0xf9c0;
+            child->stepX = (spell->stepX - spell->x) / 20;
+            child->stepY = 0;
+            child->stepZ = (spell->stepZ - spell->z) / 20;
         }
-        if (local_14->f02 == 40) {
-            for (local_20p = 0; local_20p < 16; local_20p++) {
-                local_28e = (S_00557B1A_m28 *)(func_005BEBC0((int)func_00557DC8) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_14->f1C, D_00BD2828[local_14->f1C].f2B, (P_00BADF18 *)((int)local_28e + 4));
-                local_1Cd[0] = 0;
-                local_1Cd[1] = 0;
-                local_18o = 80;
-                local_54j[0] = local_20p * 256;
-                local_54j[1] = rand();
-                local_50g = 0;
-                func_00662598((P_009E5084 *)(int)local_54j, (S_005D2B8F_C *)(int)local_48f);
-                func_006617FF((S_005D2B8F_C *)(int)local_48f, (P_009E5084 *)(int)local_1Cd, (P_00BADF18 *)((int)local_28e + 12));
-                local_28e->f04 += local_28e->f0C * 4;
-                local_28e->f06 += local_28e->f0E * 4;
-                local_28e->f08 += local_28e->f10 * 4;
+        if (spell->frame == 40) {
+            for (i = 0; i < 16; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFascinationHitMark)];
+                GetActorBonePosition(spell->target, battleActorStates[spell->target].centerPart, (PointWork *)((int)child + 4));
+                push[0] = 0;
+                push[1] = 0;
+                myPushZ = 80;
+                turns[0] = i * 256;
+                turns[1] = rand();
+                angleZ = 0;
+                PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+                PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)push, (PointWork *)((int)child + 12));
+                child->x += child->stepX * 4;
+                child->y += child->stepY * 4;
+                child->z += child->stepZ * 4;
             }
-            func_005C00C8(local_14->f1C);
+            ShowTargetHit(spell->target);
         }
-        if (local_14->f02 < 8) {
-            D_00B60808 += 6;
+        if (spell->frame < 8) {
+            fascinationUnusedLevel += 6;
         }
-        if (local_14->f02 > 52) {
-            D_00B60808 -= 6;
+        if (spell->frame > 52) {
+            fascinationUnusedLevel -= 6;
         }
-        local_14->f02++;
-        if (local_14->f02 == 60) {
-            local_14->f00 = 0xffff;
+        spell->frame++;
+        if (spell->frame == 60) {
+            spell->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00557DC8 ff7 func_00557DC8 */
-void func_00557DC8(void)
+/* WHAT IT DOES: Draws one mark that flies off the target.
+ * HOW: A sprite in its normal size that faces the camera. It loses an eighth of its speed each
+ *      frame and ends after its last picture. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00557DC8 ff7 DrawFascinationHitMark */
+void DrawFascinationHitMark(void)
 {
-    S_00557DC8_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00557DC8_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1000, 0);
-    D_0089DE4C = local_4i->f02;
-    D_0089DE44 = func_00688945(12, D_00B60804);
-    D_0089DE40 = func_00688985(12, D_00B60804);
-    D_00B607FC = func_005D1F6B((S_005D1F6B_8 *)&D_0089DE40, D_00BD27D8 + 112, 12, D_00B607FC);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1000, 0);
+    fascinationHitMarkFrame = task->frame;
+    fascinationHitMarkTexture = GetSpriteOfSet(12, fascinationSet);
+    fascinationHitMarkAnimation = GetSecondOfSet(12, fascinationSet);
+    fascinationPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&fascinationHitMarkAnimation, battleOrderingTable + 112, 12, fascinationPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0C -= local_4i->f0C / 8;
-        local_4i->f0E -= local_4i->f0E / 8;
-        local_4i->f10 -= local_4i->f10 / 8;
-        local_4i->f02++;
-        if (local_4i->f02 == D_0089DE40->f00->f04) {
-            local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->stepX -= task->stepX / 8;
+        task->stepY -= task->stepY / 8;
+        task->stepZ -= task->stepZ / 8;
+        task->frame++;
+        if (task->frame == fascinationHitMarkAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00557F35 ff7 func_00557F35 */
-void func_00557F35(void)
+/* WHAT IT DOES: Moves and draws the heart with its halo and strews the glitter.
+ * HOW: The halo is 2.25 times the size of the heart. The heart takes the next of its seven
+ *      forms each frame. For 20 frames it flies to the place above the target, swaying once
+ *      from side to side by 1024 units and turning by 128 a frame, and strews two pieces of
+ *      glitter a frame around itself. Then for 20 frames it spins by 512 a frame, sinks by 40,
+ *      shrinks by 200 of 4096 and lets two pieces of glitter a frame fall from its edge. It
+ *      ends after 40 frames. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00557F35 ff7 RunFascinationHeart */
+void RunFascinationHeart(void)
 {
-    s16 local_78i[2];
-    s16 local_74g;
-    int local_70h[4];
-    int local_60e[2];
-    int local_58f[2];
-    S_00557F35_m50 *local_50c;
-    s16 local_4Cg;
-    int unused_48m[3];
-    S_00557F35_m3C *local_3Cf;
-    int unused_38k;
-    int local_34a[9];
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    ShownEffectTask *ownGlitter;
+    s16 number;
+    int spare[3];
+    MovingEffectTask *taskUsed;
+    int unused;
+    int viewMatrixRoom[9];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_3Cf = (S_00557F35_m3C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8h = local_3Cf->f18 * 18 >> 3;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    local_78i[0] = 0xfc00;
-    local_78i[1] = local_3Cf->f16;
-    local_74g = 0;
-    func_00662598((P_009E5084 *)(int)local_78i, (S_005D2B8F_C *)(int)local_70h);
-    func_00662E50((S_005D2B8F_C *)(int)local_70h, (P_00A97BB4 *)(int)&local_10n);
-    *(int *)((char *)local_60e + 2) = local_3Cf->f04 + (func_00661FF8((local_3Cf->f1A << 12) / 20) >> 2);
-    *(int *)((char *)local_60e + 6) = local_3Cf->f06;
-    *(int *)((char *)local_58f + 2) = local_3Cf->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_70h, (S_00660E0B_8 *)(int)local_34a);
-    func_00663133((S_00663133_8 *)(int)local_34a);
-    func_006631C7((S_00660E0B_8 *)(int)local_34a);
-    func_00662E1F(0, 0, 0);
-    D_0089DE94 = 136;
-    D_0089DE90 = func_00688905(0, D_00B60804);
-    D_00B607FC = func_005D1B14((S_005D1B14_8 *)&D_0089DE90, D_00BD27D8 + 112, 12, D_00B607FC);
-    local_8h = local_3Cf->f18;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662598((P_009E5084 *)(int)local_78i, (S_005D2B8F_C *)(int)local_70h);
-    func_00662E50((S_005D2B8F_C *)(int)local_70h, (P_00A97BB4 *)(int)&local_10n);
-    *(int *)((char *)local_60e + 2) = local_3Cf->f04 + (func_00661FF8((local_3Cf->f1A << 12) / 20) >> 2);
-    *(int *)((char *)local_60e + 6) = local_3Cf->f06;
-    *(int *)((char *)local_58f + 2) = local_3Cf->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_70h, (S_00660E0B_8 *)(int)local_34a);
-    func_00663133((S_00663133_8 *)(int)local_34a);
-    func_006631C7((S_00660E0B_8 *)(int)local_34a);
-    D_0089DE94 = 128;
-    D_0089DE90 = func_00688905(D_0089DEA0[local_3Cf->f02 % 7], D_00B60804);
-    D_00B607FC = func_005D1B14((S_005D1B14_8 *)&D_0089DE90, D_00BD27D8 + 112, 12, D_00B607FC);
-    if (D_00DB2454) {
+    taskUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    scaleZ = taskUsed->valueD * 18 >> 3;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    turns[0] = 0xfc00;
+    turns[1] = taskUsed->stepC;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)placeXY + 2) = taskUsed->x + (PsxSin((taskUsed->stepD << 12) / 20) >> 2);
+    *(int *)((char *)placeXY + 6) = taskUsed->y;
+    *(int *)((char *)placeZ + 2) = taskUsed->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)viewMatrixRoom);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrixRoom);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrixRoom);
+    PsxSetFarColour(0, 0, 0);
+    fascinationHeartFlags = 136;
+    fascinationHeartRequest = GetDrawingOfSet(0, fascinationSet);
+    fascinationPacketPointer = DrawEffectModel((ModelDrawRequest *)&fascinationHeartRequest, battleOrderingTable + 112, 12, fascinationPacketPointer);
+    scaleZ = taskUsed->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)placeXY + 2) = taskUsed->x + (PsxSin((taskUsed->stepD << 12) / 20) >> 2);
+    *(int *)((char *)placeXY + 6) = taskUsed->y;
+    *(int *)((char *)placeZ + 2) = taskUsed->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)viewMatrixRoom);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrixRoom);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrixRoom);
+    fascinationHeartFlags = 128;
+    fascinationHeartRequest = GetDrawingOfSet(fascinationHeartModels[taskUsed->frame % 7], fascinationSet);
+    fascinationPacketPointer = DrawEffectModel((ModelDrawRequest *)&fascinationHeartRequest, battleOrderingTable + 112, 12, fascinationPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_3Cf->f02 < 20) {
-            local_3Cf->f16 += 128;
-            local_3Cf->f1A++;
-            local_3Cf->f04 += local_3Cf->f0C;
-            local_3Cf->f08 += local_3Cf->f10;
-            for (local_4Cg = 0; local_4Cg < 2; local_4Cg++) {
-                local_50c = (S_00557F35_m50 *)(func_005BEBC0((int)func_005583FF) * 32 + (int)&D_00BECDC8[0].f00);
-                local_50c->f04 = local_3Cf->f04 + rand() % 400 + (-200);
-                local_50c->f06 = local_3Cf->f06 + rand() % 400 + (-200);
-                local_50c->f08 = local_3Cf->f08 + rand() % 400 + (-200);
-                local_50c->f16 = rand() % 4;
-                local_50c->f1A = rand();
+        if (taskUsed->frame < 20) {
+            taskUsed->stepC += 128;
+            taskUsed->stepD++;
+            taskUsed->x += taskUsed->stepX;
+            taskUsed->z += taskUsed->stepZ;
+            for (number = 0; number < 2; number++) {
+                ownGlitter = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFascinationGlitter)];
+                ownGlitter->x = taskUsed->x + rand() % 400 + (-200);
+                ownGlitter->y = taskUsed->y + rand() % 400 + (-200);
+                ownGlitter->z = taskUsed->z + rand() % 400 + (-200);
+                ownGlitter->stepC = rand() % 4;
+                ownGlitter->stepD = rand();
             }
         }
-        if (local_3Cf->f02 >= 20) {
-            local_3Cf->f16 += 512;
-            local_3Cf->f06 += 40;
-            local_3Cf->f18 -= 200;
-            for (local_4Cg = 0; local_4Cg < 2; local_4Cg++) {
-                local_50c = (S_00557F35_m50 *)(func_005BEBC0((int)func_0055852D) * 32 + (int)&D_00BECDC8[0].f00);
-                D_00B60800 = rand() % 0x1000;
-                local_50c->f04 = local_3Cf->f04 + (func_00661FF8(D_00B60800) * local_3Cf->f18 / 12 >> 12);
-                local_50c->f08 = local_3Cf->f08 + (func_00661FBD(D_00B60800) * local_3Cf->f18 / 12 >> 12);
-                local_50c->f06 = local_3Cf->f06 + rand() % 200 + (-100);
-                local_50c->f16 = rand() % 4;
+        if (taskUsed->frame >= 20) {
+            taskUsed->stepC += 512;
+            taskUsed->y += 40;
+            taskUsed->valueD -= 200;
+            for (number = 0; number < 2; number++) {
+                ownGlitter = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFascinationFallingGlitter)];
+                fascinationGlitterAngle = rand() % 0x1000;
+                ownGlitter->x = taskUsed->x + (PsxSin(fascinationGlitterAngle) * taskUsed->valueD / 12 >> 12);
+                ownGlitter->z = taskUsed->z + (PsxCos(fascinationGlitterAngle) * taskUsed->valueD / 12 >> 12);
+                ownGlitter->y = taskUsed->y + rand() % 200 + (-100);
+                ownGlitter->stepC = rand() % 4;
             }
         }
-        local_3Cf->f02++;
-        if (local_3Cf->f02 == 40) {
-            local_3Cf->f00 = 0xffff;
+        taskUsed->frame++;
+        if (taskUsed->frame == 40) {
+            taskUsed->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005583FF ff7 func_005583FF */
-void func_005583FF(void)
+/* WHAT IT DOES: Draws one piece of glitter that floats behind the heart.
+ * HOW: A sprite of one of four kinds that faces the camera at twice its size. It bobs up and
+ *      down by up to 50 units a frame and ends when its pictures have run twice. Nothing moves
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005583FF ff7 DrawFascinationGlitter */
+void DrawFascinationGlitter(void)
 {
-    int unused_8d;
-    S_005583FF_m4 *local_4i;
+    int notUsed;
+    ShownEffectTask *glitter;
 
-    local_4i = (S_005583FF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_0089DE54 = func_00688945(D_0089DE60[local_4i->f16], D_00B60804);
-    D_0089DE50 = func_00688985(D_0089DE60[local_4i->f16], D_00B60804);
-    D_0089DE5C = local_4i->f02 % D_0089DE50->f00->f04;
-    D_00B607FC = func_005D1F6B((S_005D1F6B_8 *)&D_0089DE50, D_00BD27D8 + 112, 12, D_00B607FC);
-    if (!D_00DB2454) {
-        local_4i->f1A++;
-        local_4i->f06 += func_00661FF8(local_4i->f1A * 512) * 50 >> 12;
-        local_4i->f02++;
-        if (local_4i->f02 == D_0089DE50->f00->f04 * 2) {
-            local_4i->f00 = 0xffff;
+    glitter = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)glitter + 4), 0x2000, 0);
+    fascinationGlitterTexture = GetSpriteOfSet(fascinationGlitterSprites[glitter->stepC], fascinationSet);
+    fascinationGlitterAnimation = GetSecondOfSet(fascinationGlitterSprites[glitter->stepC], fascinationSet);
+    fascinationGlitterFrame = glitter->frame % fascinationGlitterAnimation->kind->frameCount;
+    fascinationPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&fascinationGlitterAnimation, battleOrderingTable + 112, 12, fascinationPacketPointer);
+    if (!battlePaused) {
+        glitter->stepD++;
+        glitter->y += PsxSin(glitter->stepD * 512) * 50 >> 12;
+        glitter->frame++;
+        if (glitter->frame == fascinationGlitterAnimation->kind->frameCount * 2) {
+            glitter->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055852D ff7 func_0055852D */
-void func_0055852D(void)
+/* WHAT IT DOES: Draws one piece of glitter that falls from the heart.
+ * HOW: A sprite of one of four kinds that faces the camera at twice its size. It falls by 180 a
+ *      frame and ends after its last picture. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055852D ff7 DrawFascinationFallingGlitter */
+void DrawFascinationFallingGlitter(void)
 {
-    S_0055852D_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_0055852D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_0089DE7C = local_4i->f02;
-    D_0089DE74 = func_00688945(D_0089DE80[local_4i->f16], D_00B60804);
-    D_0089DE70 = func_00688985(D_0089DE80[local_4i->f16], D_00B60804);
-    D_00B607FC = func_005D1F6B((S_005D1F6B_8 *)&D_0089DE70, D_00BD27D8 + 112, 12, D_00B607FC);
-    if (!D_00DB2454) {
-        local_4i->f06 += 180;
-        local_4i->f02++;
-        if (local_4i->f02 == D_0089DE70->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    fascinationFallingGlitterFrame = task->frame;
+    fascinationFallingGlitterTexture = GetSpriteOfSet(fascinationFallingGlitterSprites[task->stepC], fascinationSet);
+    fascinationFallingGlitterAnimation = GetSecondOfSet(fascinationFallingGlitterSprites[task->stepC], fascinationSet);
+    fascinationPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&fascinationFallingGlitterAnimation, battleOrderingTable + 112, 12, fascinationPacketPointer);
+    if (!battlePaused) {
+        task->y += 180;
+        task->frame++;
+        if (task->frame == fascinationFallingGlitterAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }

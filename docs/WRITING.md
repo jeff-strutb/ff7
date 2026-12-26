@@ -62,8 +62,9 @@ function two short lines are enough.
   decides the stack slot (below). Nothing renames a local later.
 - `config/names.d/<lot>.csv`, first line `token,name,meaning`: one row for every
   function of the lot, and for every global and field whose meaning the code
-  shows. Functions are CamelCase and start with their subject (`ActorRunScript`);
-  globals and fields are lower case with underscores (`battle_timer`). `meaning`
+  shows. Functions say what they do, verb first (`RunActorScript`), and records
+  what they are (`EffectTask`); globals, fields, parameters and locals start in
+  lower case (`battleTimer`). `meaning`
   is a few words, in quotes when it holds a comma. A name that only restates an
   address, an offset or a number (`Func12`, `field_2C`, `State7`) is not a name:
   leave the row out. Never use a name twice; for many siblings say what tells
@@ -71,8 +72,8 @@ function two short lines are enough.
 
 ## The source
 
-- `#include "ff7_types.h"`, then what the file needs of `include/`, then its own
-  records, `extern` data and prototypes. The shared headers have one owner: if a
+- `#include "game.h"`, which brings the shared records, globals and prototypes of
+  `include/`, then the file's own records, `extern` data and prototypes. The shared headers have one owner: if a
   shared type is wrong for your code, say so in your report and cast there.
 - Records are packed: `#pragma pack(push, 1)` around them, `pop` after.
 - A prototype's types are visible in the code of every caller, because arguments

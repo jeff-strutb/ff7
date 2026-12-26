@@ -1,237 +1,266 @@
 #include "game.h"
 
-/* @draft 0x00437D20 ff7 func_00437D20 */
-void func_00437D20(int arg0)
+/* WHAT IT DOES: Makes everything ready for a battle: party, enemies, items, scripts, clocks and
+ *      turn gauges.
+ * HOW: The values of the members are worked out first, then the queues are emptied, the scene
+ *      is loaded and the enemies are made. The start scripts of both sides run before the
+ *      gauges are set, and the sneak attack materia gets its chance. In the final duel the menu
+ *      has only its first command and the battle speed is fixed. Between the parties of a
+ *      battle with several parties, enemies keep their HP; enemies that were killed stay dead.
+ * Entry: the number of the formation.
+ * Exit: nothing; battleSetupDone is 1. */
+/* @implements 0x00437D20 ff7 SetupBattle */
+void SetupBattle(int formation)
 {
-    int local_18;
-    int local_14g;
-    S_00437D20_m10 *local_10e;
-    int local_Cg;
-    S_006EBCC3_10 *local_8g;
-    int local_4i;
+    int thisPartyNumber;
+    int enemyBit;
+    BattleActor *battleActor;
+    int i;
+    GameText *thisLetters;
+    int neverRead;
 
-    func_005C8BB2(rand());
-    local_4i = 0;
-    for (local_Cg = 0; local_Cg < 3; local_Cg++) {
-        func_006BB61B(local_Cg);
-        func_005CB23C(local_Cg);
+    SeedBattleRandom(rand());
+    neverRead = 0;
+    for (i = 0; i < 3; i++) {
+        ComputeMemberStats(i);
+        UpdateCharacterStats(i);
     }
-    func_005CB097();
-    local_8g = func_00419401(126);
-    D_0099E234 = *(s8 *)local_8g;
-    D_0099C720 = *(s8 *)((char *)local_8g + 1);
-    func_00436E24();
-    func_00436A8B();
-    func_005D1640();
-    for (local_Cg = 0; local_Cg < 64; local_Cg++) {
-        D_0099AF3C[local_Cg].f00 = 255;
+    UpdatePartyWideBonuses();
+    thisLetters = GetUnpackedBattleText(126);
+    digitZeroChar = *(s8 *)thisLetters;
+    battleLetterACode = *(s8 *)((char *)thisLetters + 1);
+    ClearAnimQueue();
+    BuildCommandStepIndex();
+    BuildDamageStepIndex();
+    for (i = 0; i < 64; i++) {
+        actionQueue[i].priority = 255;
     }
-    for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-        D_0099B13C[local_Cg].f00 = 255;
+    for (i = 0; i < 10; i++) {
+        heldActions[i].priority = 255;
     }
-    for (local_Cg = 0; local_Cg < 2; local_Cg++) {
-        D_0099B18D[local_Cg].f01 = 255;
+    for (i = 0; i < 2; i++) {
+        lastCommands[i].actor = 255;
     }
-    func_0043503B();
-    D_0099D0A4 = -1;
-    func_006CD3DC(D_0099D0A4);
-    for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-        D_0099C78C[local_Cg].f08 = 255;
-        D_0099C78C[local_Cg].f13 = 16;
+    ClearBattleEvents();
+    startMessage = -1;
+    ShowBattleMessage(startMessage);
+    for (i = 0; i < 10; i++) {
+        battleActors[i].kind = 255;
+        battleActors[i].sizeInSixteenths = 16;
     }
-    func_00432F90();
-    func_005CF5C0();
-    func_005D1490();
-    func_005D0FC0(arg0, 0);
-    D_0099A080 = 0;
-    func_005D0600();
-    func_0043853C(D_00DB23F8);
-    D_0099C3B2 = (D_00DB23FA & 0xc0) >> 6;
-    for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-        local_10e = (S_00437D20_m10 *)(local_Cg * 104 + (int)&D_0099C78C[0].f00);
-        func_00433932(local_Cg);
-        if (local_10e->f08 != -1) {
-            D_0099C75A |= 1 << local_Cg;
+    ClearItemReservations();
+    SetupPartyActors();
+    LoadBattleItems();
+    LoadBattleScene(formation, 0);
+    sceneLoadDone = 0;
+    SetupEnemyActors();
+    SetBattleTimeStep(battleSpeed);
+    turnWaitMode = (optionFlags & 0xc0) >> 6;
+    for (i = 0; i < 10; i++) {
+        battleActor = &battleActors[i];
+        UpdateActorTimeSteps(i);
+        if (battleActor->kind != -1) {
+            presentActors |= 1 << i;
         }
     }
-    D_0099C778 = arg0;
-    D_0099C754 = D_00999E12;
-    func_005D0C10();
-    func_00432BD0();
-    func_005CFD80();
-    func_005D0B4F();
-    func_005C88A1();
-    func_00432BD0();
-    func_00438365();
-    func_00432B10();
-    D_0099A1B8 |= 1;
-    for (local_Cg = 0; local_Cg < 3; local_Cg++) {
-        func_005C8C6A(local_Cg, 1);
+    battleFormationNumber = formation;
+    formationForScripts = battleFormation;
+    ApplyBattleFormationType();
+    UpdateTargetMasks();
+    RunPartyStartScripts();
+    RunEnemyStartScripts();
+    RunFormationScripts();
+    UpdateTargetMasks();
+    SetStartGauges();
+    CopyHpMpToDisplay();
+    battleTimeStopped |= 1;
+    for (i = 0; i < 3; i++) {
+        QueueSupportReactions(i, 1);
     }
-    if (D_0099C77C & 8) {
-        func_0043853C(128);
-        D_0099C3B2 = 0;
-        for (local_Cg = 0; local_Cg < 3; local_Cg++) {
-            func_005D0007(local_Cg);
+    if (specialBattleFlags & 8) {
+        SetBattleTimeStep(128);
+        turnWaitMode = 0;
+        for (i = 0; i < 3; i++) {
+            LimitMenuToFirstCommand(i);
         }
     } else {
-        func_00436AF4();
+        StartLuckySevens();
     }
-    if (D_0099C77C & 4) {
-        if (!(D_0098E4B8 & 4)) {
-            D_0098E4B8 |= 4;
-            D_00BF7CF0[0] = -1;
+    if (specialBattleFlags & 4) {
+        if (!(multiPartyBattleFlags & 4)) {
+            multiPartyBattleFlags |= 4;
+            shownExp[0] = -1;
         }
-        D_00BF7CF4 = D_0099C780;
-        local_18 = D_00BF7CF4;
-        local_14g = 1 << local_18 * 6;
-        for (local_Cg = 0; local_Cg < 6; local_Cg++) {
-            if (D_00BF7CF0[0] & local_14g) {
-                D_00BF7CF0[0] &= ~local_14g;
-            } else if (D_0099C78C[local_Cg + 4].f08 != -1) {
-                D_0099C78C[local_Cg + 4].f2C = *(int *)((char *)D_00BF7CF8 + local_18 * 24 + local_Cg * 4);
-                if (!D_0099C78C[local_Cg + 4].f2C) {
-                    D_0099C78C[local_Cg + 4].f00 |= 1;
-                    D_0099C78C[local_Cg + 4].f44 |= 1;
-                    D_0099C78C[local_Cg + 4].f04 &= ~0x18;
+        multiPartyNumber = battleScriptValue;
+        thisPartyNumber = multiPartyNumber;
+        enemyBit = 1 << thisPartyNumber * 6;
+        for (i = 0; i < 6; i++) {
+            if (shownExp[0] & enemyBit) {
+                shownExp[0] &= ~enemyBit;
+            } else if (battleActors[i + 4].kind != -1) {
+                battleActors[i + 4].hp = *(int *)((char *)multiPartyEnemyHp + thisPartyNumber * 24 + i * 4);
+                if (!battleActors[i + 4].hp) {
+                    battleActors[i + 4].statuses |= 1;
+                    battleActors[i + 4].previousStatuses |= 1;
+                    battleActors[i + 4].flags &= ~0x18;
                 }
             }
-            local_14g *= 2;
+            enemyBit *= 2;
         }
-        func_00432BD0();
+        UpdateTargetMasks();
     }
-    D_0099E214 = 1;
+    battleSetupDone = 1;
 }
 
-/* @draft 0x00438145 ff7 func_00438145 */
-void func_00438145(int arg0)
+/* WHAT IT DOES: Makes the next battle of a row ready while the party stays as it is.
+ * HOW: Has to be called until battleSetupDone is 1. First all actions of the enemies are struck
+ *      from the queue; in the arena those of the members too. While the scene loads, the
+ *      animations go on. Then the new enemies are made, their start scripts run and their turn
+ *      gauges start between a half and three quarters.
+ * Entry: the number of the formation.
+ * Exit: nothing. */
+/* @implements 0x00438145 ff7 SetupNextBattle */
+void SetupNextBattle(int formation)
 {
-    S_00438145_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    BattleActor *battleActor;
+    int i;
+    int firstActor;
 
-    switch (D_009A0194) {
+    switch (nextBattleSetupStep) {
     case 0:
-        local_4i = 4;
-        if (D_00999F58) {
-            local_4i = 0;
-            func_004350A9(0, 0, 15, 0);
-            func_004350A9(0, 0, 14, 0);
+        firstActor = 4;
+        if (arenaBattlesWon) {
+            firstActor = 0;
+            QueueBattleEvent(0, 0, 15, 0);
+            QueueBattleEvent(0, 0, 14, 0);
         }
-        for (local_8 = 0; local_8 < 64; local_8++) {
-            if (D_0099AF3C[local_8].f02 >= local_4i) {
-                D_0099AF3C[local_8].f02 = 255;
+        for (i = 0; i < 64; i++) {
+            if (actionQueue[i].actor >= firstActor) {
+                actionQueue[i].actor = 255;
             }
         }
-        for (local_8 = 0; local_8 < 3; local_8++) {
-            D_0099A468[local_8].f06 = 0;
+        for (i = 0; i < 3; i++) {
+            partyActors[i].manipulatedEnemy = 0;
         }
-        if (D_00999F58) {
-            func_005CFB65();
+        if (arenaBattlesWon) {
+            RefreshPartyBetweenBattles();
         }
-        D_009A0194 = 1;
+        nextBattleSetupStep = 1;
     case 1:
-        func_005D0FC0(arg0, (int)func_00436EDA);
-        if (D_0099A080) {
-            D_0099A080 = 0;
-            D_009A0194 = 2;
+        LoadBattleScene(formation, (int)RunBattleAnimations);
+        if (sceneLoadDone) {
+            sceneLoadDone = 0;
+            nextBattleSetupStep = 2;
         } else {
             break;
         }
     case 2:
-        func_005D0600();
-        D_0099C75A = 0;
-        for (local_8 = 0; local_8 < 10; local_8++) {
-            local_Cb = (S_00438145_mC *)(local_8 * 104 + (int)&D_0099C78C[0].f00);
-            func_00433932(local_8);
-            if (local_Cb->f08 != -1) {
-                D_0099C75A |= 1 << local_8;
+        SetupEnemyActors();
+        presentActors = 0;
+        for (i = 0; i < 10; i++) {
+            battleActor = &battleActors[i];
+            UpdateActorTimeSteps(i);
+            if (battleActor->kind != -1) {
+                presentActors |= 1 << i;
             }
         }
-        D_0099C778 = arg0;
-        D_0099C754 = D_00999E12;
-        func_005D0C10();
-        func_00432BD0();
-        func_005D0B4F();
-        func_00432BD0();
-        for (local_8 = 4; local_8 < 10; local_8++) {
-            D_0099A1C0[local_8].f04 = (func_005C8B4C(64) + 128) * 256;
-            func_005C7D20(local_8);
+        battleFormationNumber = formation;
+        formationForScripts = battleFormation;
+        ApplyBattleFormationType();
+        UpdateTargetMasks();
+        RunEnemyStartScripts();
+        UpdateTargetMasks();
+        for (i = 4; i < 10; i++) {
+            actorTimers[i].gauge = (BattleRandomBelow(64) + 128) * 256;
+            QueueStatusRefresh(i);
         }
-        D_009A0194 = 0;
-        D_0099E214 = 1;
+        nextBattleSetupStep = 0;
+        battleSetupDone = 1;
         break;
     default:
-        D_009A0194 = 0;
-        D_0099E214 = 1;
+        nextBattleSetupStep = 0;
+        battleSetupDone = 1;
     }
 }
 
-/* @draft 0x00438365 ff7 func_00438365 */
-void func_00438365(void)
+/* WHAT IT DOES: Sets the turn gauges at the start of a battle.
+ * HOW: Each actor that can act gets a random number up to 0x7FFF. In a normal battle all are
+ *      raised by the same amount so that the highest stands at 0xE000. In a back attack or a
+ *      pincer attack the party starts at zero and the enemies come up to 0xF000. In all other
+ *      cases the party starts full and the enemies with an eighth of their number. In the final
+ *      duel only the party starts full.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00438365 ff7 SetStartGauges */
+void SetStartGauges(void)
 {
-    int local_38h;
-    int local_34;
-    int local_30c;
-    int local_2Ca;
-    int local_28m[10];
+    int startValue;
+    int actor;
+    int peak;
+    int canAct;
+    int gauges[10];
 
-    local_30c = 0;
-    local_2Ca = D_00999F46;
-    for (local_34 = 0; local_34 < 10; local_34++) {
-        local_38h = 0;
-        D_0099A1C0[local_34].f04 = 0;
-        if (local_2Ca & 1 << local_34) {
-            local_38h = func_005D188A() >> 1;
-            if (local_30c < local_38h) {
-                local_30c = local_38h;
+    peak = 0;
+    canAct = activeActors;
+    for (actor = 0; actor < 10; actor++) {
+        startValue = 0;
+        actorTimers[actor].gauge = 0;
+        if (canAct & 1 << actor) {
+            startValue = AiRandomWord() >> 1;
+            if (peak < startValue) {
+                peak = startValue;
             }
         }
-        local_28m[local_34] = local_38h;
+        gauges[actor] = startValue;
     }
-    for (local_34 = 0; local_34 < 10; local_34++) {
-        if (local_2Ca & 1 << local_34) {
-            switch (D_0099C3D0) {
+    for (actor = 0; actor < 10; actor++) {
+        if (canAct & 1 << actor) {
+            switch (battleAttackType) {
             case 0:
             case 5:
-                local_28m[local_34] += 0xe000 - local_30c;
+                gauges[actor] += 0xe000 - peak;
                 break;
             case 2:
             case 4:
-                if (local_34 < 4) {
-                    local_28m[local_34] = 0;
+                if (actor < 4) {
+                    gauges[actor] = 0;
                 } else {
-                    local_28m[local_34] += 0xf000 - local_30c;
+                    gauges[actor] += 0xf000 - peak;
                 }
                 break;
             default:
-                if (local_34 < 4) {
-                    local_28m[local_34] = 0xfffe;
+                if (actor < 4) {
+                    gauges[actor] = 0xfffe;
                 } else {
-                    local_28m[local_34] >>= 3;
+                    gauges[actor] >>= 3;
                 }
             }
-            if (D_0099C77C & 8) {
-                if (local_34 < 3) {
-                    local_28m[local_34] = 0xfffe;
+            if (specialBattleFlags & 8) {
+                if (actor < 3) {
+                    gauges[actor] = 0xfffe;
                 } else {
-                    local_28m[local_34] = 0;
+                    gauges[actor] = 0;
                 }
             }
-            D_0099A1C0[local_34].f04 = local_28m[local_34];
+            actorTimers[actor].gauge = gauges[actor];
         }
     }
-    for (local_34 = 0; local_34 < 3; local_34++) {
-        D_00DABA81[local_34].f17 = D_0099A1C0[local_34].f04;
+    for (actor = 0; actor < 3; actor++) {
+        memberStats[actor].shownTurnGauge = actorTimers[actor].gauge;
     }
 }
 
-/* @draft 0x0043853C ff7 func_0043853C */
-void func_0043853C(int arg0)
+/* WHAT IT DOES: Works out from the battle speed how much battle time passes in a frame.
+ * HOW: The divisor is twice 120 plus 1.875 times the speed: a higher setting makes the battle
+ *      slower.
+ * Entry: the battle speed, 0 to 255.
+ * Exit: nothing; battleTimeStep is set. */
+/* @implements 0x0043853C ff7 SetBattleTimeStep */
+void SetBattleTimeStep(int speed)
 {
-    int local_4i;
+    int divisor;
 
-    local_4i = 120;
-    local_4i += arg0 * 8 * 60 / 256;
-    D_0099C3AE = 0x10000 / (local_4i * 2);
+    divisor = 120;
+    divisor += speed * 8 * 60 / 256;
+    battleTimeStep = 0x10000 / (divisor * 2);
 }

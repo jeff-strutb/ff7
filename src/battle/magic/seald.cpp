@@ -1,368 +1,427 @@
 #include "game.h"
 
-/* @draft 0x00532A80 ff7 func_00532A80 */
-void func_00532A80(void)
+/* WHAT IT DOES: Loads the two pictures and two models of the spell Shield.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the files of the folder magic/seald with keep kind 0.
+ * Entry: nothing.
+ * Exit: the drawing set of Shield is loaded. */
+/* @implements 0x00532A80 ff7 LoadShieldEffect */
+void LoadShieldEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestRoom[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B549A0) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_008971C8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("magic/seald", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B549A0, local_18e);
+    if (battleResources && !shieldDrawings) {
+        fileCount = 4;
+        files = shieldFiles;
+        resourcePart = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("magic/seald", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&shieldDrawings, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00532B10 ff7 func_00532B10 */
-void func_00532B10(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Shield.
+ * HOW: Loads the drawings if needed and starts the tasks.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x00532B10 ff7 StartShieldEffect */
+void StartShieldEffect(int targets, int caster)
 {
-    func_00532A80();
-    func_00532B2A(arg0, arg1);
+    LoadShieldEffect();
+    StartShieldTasks(targets, caster);
 }
 
-/* @draft 0x00532B2A ff7 func_00532B2A */
-void func_00532B2A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Shield on the first target and plays its sound.
+ * HOW: Only the lowest actor in the mask gets the effect. One task changes the packet buffer of
+ *      the effects each frame.
+ * Entry: the mask of the targets and the actor that casts the spell; the actor is not used.
+ * Exit: shieldTarget is set. */
+/* @implements 0x00532B2A ff7 StartShieldTasks */
+void StartShieldTasks(int targets, int caster)
 {
-    int local_8a;
-    int local_4i;
+    int found;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B53198 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    slot = 0;
+    for (found = 0; slot < 10; slot++) {
+        if (targets & 1 << slot) {
+            found++;
+            if (found == 1) {
+                shieldTarget = slot;
             }
         }
     }
-    func_005BEBC0((int)func_00532BC6);
-    func_005BFF63(32, func_005C00A2(arg0), 365);
+    StartEffectTask((int)SetUpShield);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 365);
 }
 
-/* @draft 0x00532BC6 ff7 func_00532BC6 */
-void func_00532BC6(void)
+/* WHAT IT DOES: Task that prepares the shell of Shield, starts the task that directs it, and
+ *      ends itself.
+ * HOW: The shell is as large as the target's radius plus 288, 1900 at most. The shell that
+ *      bursts at the end is 576 larger.
+ * Entry: none; reads shieldTarget and the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00532BC6 ff7 SetUpShield */
+void SetUpShield(void)
 {
-    S_00532BC6_mC *local_Cb;
-    P_00A21A58 *local_8;
-    int local_4i;
+    ShownEffectTask *task;
+    EffectScratchWork *work;
+    int theReach;
 
-    local_Cb = (S_00532BC6_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb->f00 = 0xffff;
-    local_Cb = (S_00532BC6_mC *)(func_005BEBC0((int)func_00532F75) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(D_00B53198, D_00BD2828[D_00B53198].f2B, (P_00BADF18 *)((int)local_Cb + 4));
-    local_4i = D_00BD2828[D_00B53198].f12 + 288;
-    if (local_4i > 0x76c) {
-        local_4i = 0x76c;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunShield)];
+    GetActorBonePosition(shieldTarget, battleActorStates[shieldTarget].centerPart, (PointWork *)((int)task + 4));
+    theReach = battleActorStates[shieldTarget].bodyRadius + 288;
+    if (theReach > 0x76c) {
+        theReach = 0x76c;
     }
-    local_Cb->f18 = (local_4i << 12) / 1000;
-    local_4i += 576;
-    local_Cb->f1A = (local_4i << 12) / 425;
-    local_8 = func_00660AC0(0);
-    local_8->f00 = (int)D_00897218;
-    func_00532CB2(local_8);
+    task->valueD = (theReach << 12) / 1000;
+    theReach += 576;
+    task->stepD = (theReach << 12) / 425;
+    work = (EffectScratchWork *)GetScratchpad(0);
+    work->x = (int)shieldShellModel;
+    PrepareShieldPieces(work);
 }
 
-/* @draft 0x00532CB2 ff7 func_00532CB2 */
-void func_00532CB2(P_00A21A58 *arg0)
+/* WHAT IT DOES: Prepares the way each triangle of the shell flies in.
+ * HOW: The model is a list of corners with its length in front, then the triangles.
+ * Entry: a work area whose x is the model.
+ * Exit: shieldPieces is filled. */
+/* @implements 0x00532CB2 ff7 PrepareShieldPieces */
+void PrepareShieldPieces(EffectScratchWork *work)
 {
-    int local_8a;
-    S_00532CF5_m4 *local_4i;
+    int corners;
+    ShieldFaceCorners *faces;
 
-    local_8a = arg0->f00 + 4;
-    local_4i = (S_00532CF5_m4 *)(local_8a + *(int *)arg0->f00);
-    arg0->f24 = 0;
-    local_4i = func_00532CF5(arg0, local_8a, (int *)local_4i);
+    corners = work->x + 4;
+    faces = (ShieldFaceCorners *)(corners + *(int *)work->x);
+    work->thirdY = 0;
+    faces = PrepareShieldTriangles(work, corners, (int *)faces);
 }
 
-/* @draft 0x00532CF5 ff7 func_00532CF5 */
-S_00532CF5_m4 *func_00532CF5(P_00A21A58 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Works out where each triangle of the shell starts and how far it moves per
+ *      frame.
+ * HOW: Two edges give the direction the triangle looks in; it is turned round for the first
+ *      128. The start lies 1000 to 4999 away along that direction, and a twelfth of it is
+ *      covered each frame.
+ * Entry: the work area, the corners and the list of triangles with its count in front.
+ * Exit: the end of the list; the number of the next piece is kept in the work area. */
+/* @implements 0x00532CF5 ff7 PrepareShieldTriangles */
+ShieldFaceCorners *PrepareShieldTriangles(EffectScratchWork *work, int corners, int *faceList)
 {
-    int local_30k;
-    int local_2Cl;
-    int local_28f;
-    S_00532CF5_m24 *local_24d;
-    int local_20e;
-    S_00532CF5_m1C *local_1Cf;
-    int local_18a;
-    S_00532CF5_m14 *local_14n;
-    int unused_10h[3];
-    S_00532CF5_m4 *local_4i;
+    int myFaceCount;
+    int stepLength;
+    int myDistance;
+    PsxShortVector *ownThirdCorner;
+    int pieceNumber;
+    PsxShortVector *theCornerB;
+    int index;
+    PsxShortVector *curCornerA;
+    int unused[3];
+    ShieldFaceCorners *face;
 
-    local_30k = *arg2 & 0xffff;
-    local_20e = arg0->f24;
-    local_4i = (S_00532CF5_m4 *)((int)arg2 + 4);
-    for (local_18a = 0; local_18a < local_30k; local_18a++) {
-        local_14n = (S_00532CF5_m14 *)(arg1 + local_4i->f00);
-        local_1Cf = (S_00532CF5_m1C *)(arg1 + local_4i->f02);
-        local_24d = (S_00532CF5_m24 *)(arg1 + local_4i->f04);
-        arg0->f7C = local_1Cf->f00 - local_24d->f00;
-        arg0->f80 = local_1Cf->f02 - local_24d->f02;
-        arg0->f84 = local_1Cf->f04 - local_24d->f04;
-        arg0->f8C = local_14n->f00 - local_1Cf->f00;
-        arg0->f90 = local_14n->f02 - local_1Cf->f02;
-        arg0->f94 = local_14n->f04 - local_1Cf->f04;
-        local_28f = rand() % 0xfa0 + 1000;
-        local_2Cl = local_28f / 12;
-        func_0066365F((P_00A97BB4 *)((int)arg0 + 124), (P_00A97BB4 *)((int)arg0 + 140), (P_00A21A58 *)((int)arg0 + 156));
-        func_00663370((P_00A21A58 *)((int)arg0 + 156), (P_00A21A58 *)((int)arg0 + 156));
-        if (local_18a < 128) {
-            arg0->f9C = -arg0->f9C;
-            arg0->fA0 = -arg0->fA0;
-            arg0->fA4 = -arg0->fA4;
+    myFaceCount = *faceList & 0xffff;
+    pieceNumber = work->thirdY;
+    face = (ShieldFaceCorners *)((int)faceList + 4);
+    for (index = 0; index < myFaceCount; index++) {
+        curCornerA = (PsxShortVector *)(corners + face->corner0);
+        theCornerB = (PsxShortVector *)(corners + face->corner1);
+        ownThirdCorner = (PsxShortVector *)(corners + face->corner2);
+        work->edgeAX = theCornerB->x - ownThirdCorner->x;
+        work->edgeAY = theCornerB->y - ownThirdCorner->y;
+        work->edgeAZ = theCornerB->z - ownThirdCorner->z;
+        work->edgeBX = curCornerA->x - theCornerB->x;
+        work->edgeBY = curCornerA->y - theCornerB->y;
+        work->edgeBZ = curCornerA->z - theCornerB->z;
+        myDistance = rand() % 0xfa0 + 1000;
+        stepLength = myDistance / 12;
+        PsxOuterProduct12((ScaleWork *)((int)work + 124), (ScaleWork *)((int)work + 140), (EffectScratchWork *)((int)work + 156));
+        PsxVectorNormal((EffectScratchWork *)((int)work + 156), (EffectScratchWork *)((int)work + 156));
+        if (index < 128) {
+            work->normalX = -work->normalX;
+            work->normalY = -work->normalY;
+            work->normalZ = -work->normalZ;
         }
-        D_00B531A8[local_20e].f00 = arg0->f9C * local_28f >> 12;
-        D_00B531A8[local_20e].f02 = arg0->fA0 * local_28f >> 12;
-        D_00B531A8[local_20e].f04 = arg0->fA4 * local_28f >> 12;
-        D_00B531A8[local_20e].f08 = arg0->f9C * local_2Cl >> 12;
-        D_00B531A8[local_20e].f0A = arg0->fA0 * local_2Cl >> 12;
-        D_00B531A8[local_20e].f0C = arg0->fA4 * local_2Cl >> 12;
-        local_20e++;
-        local_4i += 2;
+        shieldPieces[pieceNumber].offsetX = work->normalX * myDistance >> 12;
+        shieldPieces[pieceNumber].offsetY = work->normalY * myDistance >> 12;
+        shieldPieces[pieceNumber].offsetZ = work->normalZ * myDistance >> 12;
+        shieldPieces[pieceNumber].stepX = work->normalX * stepLength >> 12;
+        shieldPieces[pieceNumber].stepY = work->normalY * stepLength >> 12;
+        shieldPieces[pieceNumber].stepZ = work->normalZ * stepLength >> 12;
+        pieceNumber++;
+        face += 2;
     }
-    arg0->f24 = local_20e;
-    return local_4i;
+    work->thirdY = pieceNumber;
+    return face;
 }
 
-/* @draft 0x00532F75 ff7 func_00532F75 */
-void func_00532F75(void)
+/* WHAT IT DOES: Directs Shield: the shell comes together, the screen flashes dark, and a larger
+ *      shell spins away.
+ * HOW: Frame 1 starts the shell, frame 14 darkens the screen at once, frame 15 starts the
+ *      larger shell with chance spins, frame 16 brings the light back over 3 frames, frame 32
+ *      shows the hit. The task ends on frame 44. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00532F75 ff7 RunShield */
+void RunShield(void)
 {
-    S_00532F75_m8 *local_8a;
-    S_00532F75_m4 *local_4i;
+    ShownEffectTask *director;
+    MovingEffectTask *shell;
 
-    local_8a = (S_00532F75_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    director = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_8a->f02 == 1) {
-            local_4i = (S_00532F75_m4 *)(func_005BEBC0((int)func_005332E0) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_8a + 4);
-            local_4i->f18 = local_8a->f18;
+        if (director->frame == 1) {
+            shell = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawShieldShell)];
+            *(Block8 *)((char *)shell + 4) = *(Block8 *)((char *)director + 4);
+            shell->valueD = director->valueD;
         }
-        if (local_8a->f02 == 14) {
-            func_005BFAB7(1);
+        if (director->frame == 14) {
+            FadeScreenToWhite(1);
         }
-        if (local_8a->f02 == 16) {
-            func_005BFBAC(3);
+        if (director->frame == 16) {
+            FadeScreenFromWhite(3);
         }
-        if (local_8a->f02 == 15) {
-            local_4i = (S_00532F75_m4 *)(func_005BEBC0((int)func_00533109) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_8a + 4);
-            local_4i->f0C = 0;
-            local_4i->f0E = rand() % 16 + 42;
-            local_4i->f10 = 16;
-            local_4i->f12 = rand() % 8 + 8;
-            local_4i->f14 = 4;
-            local_4i->f16 = rand() % 24 + 32;
-            local_4i->f18 = local_8a->f1A;
+        if (director->frame == 15) {
+            shell = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawShieldBurst)];
+            *(Block8 *)((char *)shell + 4) = *(Block8 *)((char *)director + 4);
+            shell->stepX = 0;
+            shell->stepY = rand() % 16 + 42;
+            shell->stepZ = 16;
+            shell->valueB = rand() % 8 + 8;
+            shell->valueC = 4;
+            shell->stepC = rand() % 24 + 32;
+            shell->valueD = director->stepD;
         }
-        if (local_8a->f02 == 32) {
-            func_005C00C8(D_00B53198);
+        if (director->frame == 32) {
+            ShowTargetHit(shieldTarget);
         }
-        if (local_8a->f02 >= 44) {
-            local_8a->f00 = 0xffff;
+        if (director->frame >= 44) {
+            director->state = 0xffff;
         }
-        local_8a->f02++;
+        director->frame++;
     }
 }
 
-/* @draft 0x00533109 ff7 func_00533109 */
-void func_00533109(void)
+/* WHAT IT DOES: Draws the larger shell of Shield, which spins and fades.
+ * HOW: Turns about all three axes by steps of its own. Fades to black from frame 12 to 24, when
+ *      the task ends.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00533109 ff7 DrawShieldBurst */
+void DrawShieldBurst(void)
 {
-    s16 local_40k[2];
-    s16 local_3Ck;
-    S_00533109_m38 *local_38e;
-    int local_34g[4];
-    int local_24e[2];
-    int local_1Ce[2];
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    int thisModelMatrix[4];
+    int oneMatrixShift[2];
+    int matrixDepth[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_38e = (S_00533109_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40k[0] = local_38e->f0C;
-    local_40k[1] = local_38e->f10;
-    local_3Ck = local_38e->f14;
-    func_0066239E((P_00B3F1F0 *)(int)local_40k, (S_00663133_8 *)(int)local_34g);
-    *(int *)((char *)local_24e + 2) = local_38e->f04;
-    *(int *)((char *)local_24e + 6) = local_38e->f06;
-    *(int *)((char *)local_1Ce + 2) = local_38e->f08;
-    local_8h = local_38e->f18;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34g, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34g, (S_00660E0B_8 *)(int)local_34g);
-    func_00663133((S_00663133_8 *)(int)local_34g);
-    func_006631C7((S_00660E0B_8 *)(int)local_34g);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(3, D_00B549A0);
-    local_14p->f04 = 136;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    if (local_38e->f02 >= 12) {
-        local_14p->f0A = (local_38e->f02 - 12) * 341;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    theTurn[0] = task->stepX;
+    theTurn[1] = task->stepZ;
+    angleZ = task->valueC;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)thisModelMatrix);
+    *(int *)((char *)oneMatrixShift + 2) = task->x;
+    *(int *)((char *)oneMatrixShift + 6) = task->y;
+    *(int *)((char *)matrixDepth + 2) = task->z;
+    scaleZ = task->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)thisModelMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisModelMatrix, (PsxMatrixNode *)thisModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)thisModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisModelMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(3, shieldDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (task->frame >= 12) {
+        request->fade = (task->frame - 12) * 341;
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38e->f02 >= 24) {
-        local_38e->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 24) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_38e->f0C += local_38e->f0E;
-        local_38e->f10 += local_38e->f12;
-        local_38e->f14 += local_38e->f16;
-        local_38e->f02++;
+        task->stepX += task->stepY;
+        task->stepZ += task->valueB;
+        task->valueC += task->stepC;
+        task->frame++;
     }
 }
 
-/* @draft 0x005332E0 ff7 func_005332E0 */
-void func_005332E0(void)
+/* WHAT IT DOES: Draws the shell of Shield round the target while it comes together.
+ * HOW: For 12 frames its triangles are drawn one by one as they fly in; then the whole model is
+ *      shown for the rest of the 14 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005332E0 ff7 DrawShieldShell */
+void DrawShieldShell(void)
 {
-    s16 local_4Cm[2];
-    s16 local_48g;
-    S_005332E0_m44 *local_44h;
-    int unused_40a[2];
-    S_00533539_8 *local_38c;
-    int local_34e[4];
-    int local_24b[2];
-    int local_1Cf[2];
-    S_005D1B14_8 *local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 angleZ;
+    ShownEffectTask *shell;
+    int unused[2];
+    PieceDrawWork *work;
+    int curModelMatrix[4];
+    int thisMatrixShift[2];
+    int curShiftZ[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_44h = (S_005332E0_m44 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4Cm[0] = 0;
-    local_4Cm[1] = 0;
-    local_48g = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_4Cm, (S_00663133_8 *)(int)local_34e);
-    *(int *)((char *)local_24b + 2) = local_44h->f04;
-    *(int *)((char *)local_24b + 6) = local_44h->f06;
-    *(int *)((char *)local_1Cf + 2) = local_44h->f08;
-    local_8h = local_44h->f18;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34e, (P_00A97BB4 *)(int)&local_10n);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34e, (S_00660E0B_8 *)(int)local_34e);
-    func_00663133((S_00663133_8 *)(int)local_34e);
-    func_006631C7((S_00660E0B_8 *)(int)local_34e);
-    if (local_44h->f02 >= 12) {
-        local_14a = (S_005D1B14_8 *)func_00660AC0(0);
-        local_14a->f00 = func_00688905(2, D_00B549A0);
-        local_14a->f04 = 8;
-        local_14a->f08 = 0;
-        local_14a->f0A = 128;
-        local_14a->f0C = 32;
-        local_14a->f0E = 0;
-        D_00C10118 = func_005D1B14(local_14a, D_00BD27D8 + 112, 12, D_00C10118);
+    shell = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    theTurn[0] = 0;
+    theTurn[1] = 0;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)curModelMatrix);
+    *(int *)((char *)thisMatrixShift + 2) = shell->x;
+    *(int *)((char *)thisMatrixShift + 6) = shell->y;
+    *(int *)((char *)curShiftZ + 2) = shell->z;
+    scaleZ = shell->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)curModelMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)curModelMatrix, (PsxMatrixNode *)curModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curModelMatrix);
+    if (shell->frame >= 12) {
+        request = (ModelDrawRequest *)GetScratchpad(0);
+        request->model = GetDrawingOfSet(2, shieldDrawings);
+        request->flags = 8;
+        request->textureScroll = 0;
+        request->fade = 128;
+        request->texturePage = 32;
+        request->palette = 0;
+        effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
     } else {
-        func_00666D40();
-        func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(0, D_00B549A0));
-        func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(1, D_00B549A0));
-        local_38c = (S_00533539_8 *)func_00660AC0(0);
-        local_38c->f00 = (int *)D_00897218;
-        local_38c->f04 = D_00BD27D8 + 112;
-        local_38c->f08 = 12;
-        local_38c->f0C = (S_00533539_m14 *)func_00666D07();
-        D_00C10118 = func_005334DC(local_38c, local_44h->f02);
+        UpdateGteMatrices();
+        SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(0, shieldDrawings));
+        SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(1, shieldDrawings));
+        work = (PieceDrawWork *)GetScratchpad(0);
+        work->model = (DrawingList *)shieldShellModel;
+        work->orderingTable = battleOrderingTable + 112;
+        work->depthShift = 12;
+        work->packet = (PsxFacePacket *)GetPrimitiveBuffer();
+        effectPacketPointer = DrawShieldPieces(work, shell->frame);
     }
-    if (local_44h->f02 >= 14) {
-        local_44h->f00 = 0xffff;
+    if (shell->frame >= 14) {
+        shell->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_44h->f02++;
+        shell->frame++;
     }
 }
 
-/* @draft 0x005334DC ff7 func_005334DC */
-S_0044246C_m50 *func_005334DC(S_00533539_8 *arg0, int arg1)
+/* WHAT IT DOES: Draws all triangles of the shell while they fly in.
+ * HOW: Takes the texture page of the model, then draws the triangles.
+ * Entry: the work area with the model, and the frame.
+ * Exit: the next free packet. */
+/* @implements 0x005334DC ff7 DrawShieldPieces */
+PsxTexturedPacket *DrawShieldPieces(PieceDrawWork *work, int time)
 {
-    int local_8a;
-    int *local_4i;
+    int corners;
+    int *faces;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f10 = *local_4i & ~0xffff;
-    arg0->f24 = 0;
-    local_4i = func_00533539(arg0, local_8a, local_4i, arg1);
-    return (S_0044246C_m50 *)arg0->f0C;
+    corners = (int)work->model + 4;
+    faces = (int *)(corners + *(int *)work->model);
+    work->textureBits = *faces & ~0xffff;
+    work->pieceIndex = 0;
+    faces = DrawShieldTriangles(work, corners, faces, time);
+    return (PsxTexturedPacket *)work->packet;
 }
 
-/* @draft 0x00533539 ff7 func_00533539 */
-int *func_00533539(S_00533539_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Moves and draws the triangles of the shell.
+ * HOW: Each corner is moved by what is left of the triangle's way, and a twelfth of the way is
+ *      taken off each frame. The triangles are see-through and get brighter by 15 each frame
+ *      until frame 8. They stand still while the battle is paused.
+ * Entry: the work area, the corners, the list of triangles with its count in front, and the
+ *        frame.
+ * Exit: the end of the list; the work area keeps the next packet and the next piece. */
+/* @implements 0x00533539 ff7 DrawShieldTriangles */
+int *DrawShieldTriangles(PieceDrawWork *work, int corners, int *faceList, int time)
 {
-    int local_30k;
-    int unused_2Cg[2];
-    int local_24f;
-    int local_20g;
-    s16 local_1Ch;
-    s16 local_18b;
-    S_00533539_m14 *local_14p;
-    s16 local_10a;
-    S_00533539_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    int myFaceCount;
+    int unusedHeld[2];
+    int pieceNumber;
+    int index;
+    s16 offsetZ;
+    s16 wayY;
+    PsxFacePacket *onePacket;
+    s16 wayX;
+    ShieldTriangle *face;
+    int thisTableShift;
+    int colourWord;
 
-    local_30k = *arg2 & 0xffff;
-    local_24f = arg0->f24;
-    local_8h = 14 - arg0->f08;
-    if (arg3 < 8) {
-        local_4i = arg3 * 0xf0f0f;
-        local_4i |= 0x26000000;
+    myFaceCount = *faceList & 0xffff;
+    pieceNumber = work->pieceIndex;
+    thisTableShift = 14 - work->depthShift;
+    if (time < 8) {
+        colourWord = time * 0xf0f0f;
+        colourWord |= 0x26000000;
     } else {
-        local_4i = 0x26808080;
+        colourWord = 0x26808080;
     }
-    local_Cj = (S_00533539_mC *)((int)arg2 + 4);
-    local_14p = arg0->f0C;
-    for (local_20g = 0; local_20g < local_30k; local_20g++, local_24f++, local_Cj++) {
-        *(Block8 *)((char *)arg0 + 180) = *(Block8 *)((char *)arg1 + local_Cj->f00);
-        *(Block8 *)((char *)arg0 + 188) = *(Block8 *)((char *)arg1 + local_Cj->f02);
-        *(Block8 *)((char *)arg0 + 196) = *(Block8 *)((char *)arg1 + local_Cj->f04);
-        *(int *)&local_10a = D_00B531A8[local_24f].f00;
-        *(int *)&local_18b = D_00B531A8[local_24f].f02;
-        *(int *)&local_1Ch = D_00B531A8[local_24f].f04;
-        if (!D_00DB2454) {
-            D_00B531A8[local_24f].f00 -= D_00B531A8[local_24f].f08;
-            D_00B531A8[local_24f].f02 -= D_00B531A8[local_24f].f0A;
-            D_00B531A8[local_24f].f04 -= D_00B531A8[local_24f].f0C;
+    face = (ShieldTriangle *)((int)faceList + 4);
+    onePacket = work->packet;
+    for (index = 0; index < myFaceCount; index++, pieceNumber++, face++) {
+        *(Block8 *)((char *)work + 180) = *(Block8 *)((char *)corners + face->corner0);
+        *(Block8 *)((char *)work + 188) = *(Block8 *)((char *)corners + face->corner1);
+        *(Block8 *)((char *)work + 196) = *(Block8 *)((char *)corners + face->corner2);
+        *(int *)&wayX = shieldPieces[pieceNumber].offsetX;
+        *(int *)&wayY = shieldPieces[pieceNumber].offsetY;
+        *(int *)&offsetZ = shieldPieces[pieceNumber].offsetZ;
+        if (!battlePaused) {
+            shieldPieces[pieceNumber].offsetX -= shieldPieces[pieceNumber].stepX;
+            shieldPieces[pieceNumber].offsetY -= shieldPieces[pieceNumber].stepY;
+            shieldPieces[pieceNumber].offsetZ -= shieldPieces[pieceNumber].stepZ;
         }
-        arg0->fB4 += local_10a;
-        arg0->fB6 += local_18b;
-        arg0->fB8 += local_1Ch;
-        arg0->fBC += local_10a;
-        arg0->fBE += local_18b;
-        arg0->fC0 += local_1Ch;
-        arg0->fC4 += local_10a;
-        arg0->fC6 += local_18b;
-        arg0->fC8 += local_1Ch;
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 180), (P_00A488B4 *)((int)arg0 + 188), (P_00A488B4 *)((int)arg0 + 196));
-        func_006674CD();
-        local_14p->f00 = local_14p->f00 & 0xffffff | 0x7000000;
-        *(u8 *)((char *)local_14p + 7) = 36;
-        local_14p->f04 = local_4i;
-        local_14p->f14 = local_Cj->f0C | arg0->f10;
-        local_14p->f0C = local_Cj->f08;
-        local_14p->f1C = local_Cj->f0E;
-        func_00667540((int *)((int)arg0 + 20));
-        func_0066752E((int *)((int)arg0 + 28));
-        func_00669EEE((S_00669EEE_m64 *)local_14p);
+        work->corner0Pad += wayX;
+        work->corner1X += wayY;
+        work->corner1Y += offsetZ;
+        work->corner1Pad += wayX;
+        work->corner2X += wayY;
+        work->corner2Y += offsetZ;
+        work->corner2Pad += wayX;
+        work->corner3X += wayY;
+        work->corner3Y += offsetZ;
+        GteLoadVertices((ScratchCorners *)((int)work + 180), (TracedPoint *)((int)work + 188), (TracedPoint *)((int)work + 196));
+        GteTransformTriangle();
+        onePacket->tag = onePacket->tag & 0xffffff | 0x7000000;
+        *(u8 *)((char *)onePacket + 7) = 36;
+        onePacket->colour = colourWord;
+        onePacket->uv1 = face->uv1 | work->textureBits;
+        onePacket->uv0 = face->uv0;
+        onePacket->uv2 = face->uv2;
+        GteStoreFacing((int *)((int)work + 20));
+        GteStoreAverageDepth((int *)((int)work + 28));
+        DrawPsxPrimitive((PsxPacket *)onePacket);
     }
-    arg0->f24 = local_24f;
-    arg0->f0C = local_14p;
-    return (int *)local_Cj;
+    work->pieceIndex = pieceNumber;
+    work->packet = onePacket;
+    return (int *)face;
 }

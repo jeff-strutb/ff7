@@ -1,409 +1,481 @@
 #include "game.h"
 
-/* @draft 0x00520200 ff7 func_00520200 */
-void func_00520200(void)
+/* WHAT IT DOES: Loads the models and pictures of the enemy attack that blows pink rings and
+ *      hearts at the targets.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the six files of the folder SPECIAL/PINK with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the pink hearts is loaded. */
+/* @implements 0x00520200 ff7 LoadPinkHeartsEffect */
+void LoadPinkHeartsEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B4F3A8) {
-        local_E4o = 6;
-        local_4i = (S_00428FFC_mC *)D_008938A8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/PINK", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B4F3A8, local_18e);
+    if (battleResources && !pinkHeartsSet) {
+        myDrawingCount = 6;
+        drawings = pinkHeartsFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/PINK", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&pinkHeartsSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00520290 ff7 func_00520290 */
-void func_00520290(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that blows pink rings and hearts at the targets.
+ * HOW: Sets the end mark, the light of the swirl and the light of the screen to 0 and starts
+ *      the attack.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00520290 ff7 StartPinkHeartsEffect */
+void StartPinkHeartsEffect(int targets, int attacker)
 {
-    D_00B4F3AC = 0;
-    D_00B4DA98 = 0;
-    D_00B4DA9C = 0;
-    func_005202C2(arg0, arg1);
+    pinkHeartsDone = 0;
+    pinkSwirlLight = 0;
+    pinkScreenLight = 0;
+    StartPinkHeartsTask(targets, attacker);
 }
 
-/* @draft 0x005202C2 ff7 func_005202C2 */
-void func_005202C2(int arg0, int arg1)
+/* WHAT IT DOES: Loads the pink hearts and starts the task that directs them, with their sound.
+ * HOW: Notes the targets, a point on the attacker and the middle of the targets, frees the 200
+ *      rings and starts the task of the hearts.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005202C2 ff7 StartPinkHeartsTask */
+void StartPinkHeartsTask(int targets, int attacker)
 {
-    int local_8a;
-    s16 local_4i;
+    int newTask;
+    s16 ring;
 
-    D_00B4DA94 = arg0;
-    func_00520200();
-    local_8a = func_005BEBC0((int)func_00520376) * 32 + (int)&D_00BECDC8[0].f00;
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)(local_8a + 4));
-    func_005BFE39(arg0, (S_005BFE39_C *)(local_8a + 12));
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        D_00B4ED68[local_4i].f00 = 0;
+    pinkHeartsTargets = targets;
+    LoadPinkHeartsEffect();
+    newTask = StartEffectTask((int)RunPinkHeartsEffect) * 32 + (int)&effectTasks[0].state;
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)(newTask + 4));
+    GetTargetsCentre(targets, (PointWork *)(newTask + 12));
+    for (ring = 0; ring < 200; ring++) {
+        pinkRings[ring].used = 0;
     }
-    func_00520F3D();
-    func_00430CA2(287, arg1, 64);
+    StartPinkParticles();
+    PlayBattleSoundAtActor(287, attacker, 64);
 }
 
-/* @draft 0x00520376 ff7 func_00520376 */
-void func_00520376(void)
+/* WHAT IT DOES: Directs the pink hearts and colours the screen.
+ * HOW: The screen turns pink by 4 a frame for 16 frames and back after frame 94. Frame 0 starts
+ *      the rings and the swirl from the attacker to the targets, the swirl as long as the way.
+ *      Frame 48 starts a light on each target with a sound, frame 80 shows the hits. Frame 110
+ *      sets the end mark for the hearts and ends the task; halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00520376 ff7 RunPinkHeartsEffect */
+void RunPinkHeartsEffect(void)
 {
-    S_00520376_m24 *local_24k;
-    int unused_20c[2];
-    s16 local_18g;
-    s16 local_14e;
-    S_00520376_m10 *local_10c;
-    s16 local_Ch;
-    s16 local_8g;
-    s16 local_4i;
+    MovingEffectTask *newTask;
+    int ownUnused[2];
+    s16 target;
+    s16 theDistance;
+    MovingEffectTask *task;
+    s16 curWayX;
+    s16 wayZ;
+    s16 direction;
 
-    local_10c = (S_00520376_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BEC990 = func_005BD3A6(D_00B4DA9C, 0, D_00B4DA9C);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    battlePacketPointer = AddScreenColour(pinkScreenLight, 0, pinkScreenLight);
+    if (battlePaused) {
     } else {
-        if (local_10c->f02 < 16) {
-            D_00B4DA9C += 4;
+        if (task->frame < 16) {
+            pinkScreenLight += 4;
         }
-        if (local_10c->f02 > 94) {
-            D_00B4DA9C -= 4;
+        if (task->frame > 94) {
+            pinkScreenLight -= 4;
         }
-        if (!local_10c->f02) {
-            local_4i = func_00662033(local_10c->f0C - local_10c->f04, local_10c->f10 - local_10c->f08);
-            local_24k = (S_00520376_m24 *)(func_005BEBC0((int)func_005206B6) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24k->f04 = local_10c->f04;
-            local_24k->f06 = local_10c->f06;
-            local_24k->f08 = local_10c->f08;
-            local_24k->f0C = (local_10c->f0C - local_10c->f04) / 20;
-            local_24k->f0E = 0;
-            local_24k->f10 = (local_10c->f10 - local_10c->f08) / 20;
-            local_24k->f14 = local_4i;
-            local_24k->f1A = 0;
-            local_24k = (S_00520376_m24 *)(func_005BEBC0((int)func_00520B53) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24k->f04 = local_10c->f04;
-            local_24k->f06 = local_10c->f06;
-            local_24k->f08 = local_10c->f08;
-            local_24k->f10 = 0x400;
-            local_24k->f0E = local_4i - 0x400;
-            local_Ch = local_10c->f0C - local_10c->f04;
-            local_8g = local_10c->f10 - local_10c->f08;
-            local_14e = func_006631F6(local_Ch * local_Ch + local_8g * local_8g);
-            local_24k->f18 = local_14e * 0x1500 / 0xaf0;
-            local_24k->f1A = 0;
+        if (!task->frame) {
+            direction = PsxArcTan(task->stepX - task->x, task->stepZ - task->z);
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunPinkRings)];
+            newTask->x = task->x;
+            newTask->y = task->y;
+            newTask->z = task->z;
+            newTask->stepX = (task->stepX - task->x) / 20;
+            newTask->stepY = 0;
+            newTask->stepZ = (task->stepZ - task->z) / 20;
+            newTask->valueC = direction;
+            newTask->stepD = 0;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawPinkSwirl)];
+            newTask->x = task->x;
+            newTask->y = task->y;
+            newTask->z = task->z;
+            newTask->stepZ = 0x400;
+            newTask->stepY = direction - 0x400;
+            curWayX = task->stepX - task->x;
+            wayZ = task->stepZ - task->z;
+            theDistance = PsxSquareRoot0(curWayX * curWayX + wayZ * wayZ);
+            newTask->valueD = theDistance * 0x1500 / 0xaf0;
+            newTask->stepD = 0;
         }
-        if (local_10c->f02 == 48) {
-            for (local_18g = 0; local_18g < 10; local_18g++) {
-                if (D_00B4DA94 & 1 << local_18g) {
-                    local_24k = (S_00520376_m24 *)(func_005BEBC0((int)func_00520CEC) * 32 + (int)&D_00BECDC8[0].f00);
-                    func_005D2D70(local_18g, D_00BD2828[local_18g].f2B, (P_00BADF18 *)((int)local_24k + 4));
+        if (task->frame == 48) {
+            for (target = 0; target < 10; target++) {
+                if (pinkHeartsTargets & 1 << target) {
+                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawPinkTargetLight)];
+                    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)newTask + 4));
                 }
             }
-            func_00430CA2(411, -1, 64);
+            PlayBattleSoundAtActor(411, -1, 64);
         }
-        if (local_10c->f02 == 80) {
-            for (local_18g = 0; local_18g < 10; local_18g++) {
-                if (D_00B4DA94 & 1 << local_18g) {
-                    func_005C00C8(local_18g);
+        if (task->frame == 80) {
+            for (target = 0; target < 10; target++) {
+                if (pinkHeartsTargets & 1 << target) {
+                    ShowTargetHit(target);
                 }
             }
         }
-        local_10c->f02++;
-        if (local_10c->f02 == 110) {
-            D_00B4F3AC = 1;
-            local_10c->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 110) {
+            pinkHeartsDone = 1;
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005206B6 ff7 func_005206B6 */
-void func_005206B6(void)
+/* WHAT IT DOES: Moves the pink rings that fly from the attacker to the targets.
+ * HOW: Frames 1 to 24 add four rings each, at a random angle and distance around the way. Every
+ *      ring turns by 128 a frame around the way and is freed after 25 frames. The task ends
+ *      when no ring is left.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005206B6 ff7 RunPinkRings */
+void RunPinkRings(void)
 {
-    S_005206B6_m10 *local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    S_0052089B_8 *local_4i;
+    PinkRing *ownRing;
+    s16 liveCount;
+    s16 i;
+    MovingEffectTask *ownTask;
 
-    local_4i = (S_0052089B_8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_0052089B(local_4i);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    DrawPinkRings(ownTask);
+    if (battlePaused) {
     } else {
-        local_4i->f1A += 10;
-        if (local_4i->f02 > 0 && local_4i->f02 < 25) {
-            for (local_8e = 0; local_8e < 4; local_8e++) {
-                local_10i = func_00520836();
-                if (local_10i) {
-                    local_10i->f02 = rand() % 800;
-                    local_10i->f04 = rand() & 0xfff;
+        ownTask->stepD += 10;
+        if (ownTask->frame > 0 && ownTask->frame < 25) {
+            for (i = 0; i < 4; i++) {
+                ownRing = TakePinkRing();
+                if (ownRing) {
+                    ownRing->radius = rand() % 800;
+                    ownRing->angle = rand() & 0xfff;
                 }
             }
         }
-        local_8e = 0;
-        for (local_Cd = 0; local_8e < 200; local_8e++) {
-            if (D_00B4ED68[local_8e].f00) {
-                local_Cd++;
-                D_00B4ED68[local_8e].f04 -= 128;
-                D_00B4ED68[local_8e].f06++;
-                if (D_00B4ED68[local_8e].f06 == 25) {
-                    D_00B4ED68[local_8e].f00 = 0;
+        i = 0;
+        for (liveCount = 0; i < 200; i++) {
+            if (pinkRings[i].used) {
+                liveCount++;
+                pinkRings[i].angle -= 128;
+                pinkRings[i].age++;
+                if (pinkRings[i].age == 25) {
+                    pinkRings[i].used = 0;
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 > 25 && !local_Cd) {
-            local_4i->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame > 25 && !liveCount) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00520836 ff7 func_00520836 */
-S_005206B6_m10 *func_00520836(void)
+/* WHAT IT DOES: Finds a free pink ring and takes it.
+ * HOW: Looks through the 200 rings from the start, marks the first free one as used and clears
+ *      its age.
+ * Entry: none.
+ * Exit: the ring, or 0 when all are in use. */
+/* @implements 0x00520836 ff7 TakePinkRing */
+PinkRing *TakePinkRing(void)
 {
-    s16 local_4i;
+    s16 ring;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (!D_00B4ED68[local_4i].f00) {
-            D_00B4ED68[local_4i].f00 = 1;
-            D_00B4ED68[local_4i].f06 = 0;
-            return (S_005206B6_m10 *)((int)&D_00B4ED68[0].f00 + local_4i * 8);
+    for (ring = 0; ring < 200; ring++) {
+        if (!pinkRings[ring].used) {
+            pinkRings[ring].used = 1;
+            pinkRings[ring].age = 0;
+            return &pinkRings[ring];
         }
     }
     return 0;
 }
 
-/* @draft 0x0052089B ff7 func_0052089B */
-void func_0052089B(S_0052089B_8 *arg0)
+/* WHAT IT DOES: Draws all pink rings in flight.
+ * HOW: Works out the place of each ring from its angle, its distance and its age: it goes away
+ *      from the way as it gets older, and the cone gets wider with time. A ring grows and fades
+ *      in the last eight of its 25 frames. The count of the rings drawn is not used.
+ * Entry: the task of the rings, with the start, the movement, the direction and the width of
+ *        the cone.
+ * Exit: nothing. */
+/* @implements 0x0052089B ff7 DrawPinkRings */
+void DrawPinkRings(MovingEffectTask *ringTask)
 {
-    s16 local_48j[2];
-    s16 local_44g;
-    int local_40i;
-    s16 local_3Ci[2];
-    s16 local_38c;
-    s16 local_34e;
-    int unused_30n;
-    s16 local_2Cf;
-    int local_28a[4];
-    int local_18n[2];
-    int local_10o[2];
-    s16 local_8h;
-    int unused_4m;
+    s16 turnAngles[2];
+    s16 angleZ;
+    int depthFlag;
+    s16 ringPlace[2];
+    s16 placeZ;
+    s16 shownCount;
+    int unused;
+    s16 light;
+    int thisWayMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    s16 theI;
+    int unusedKept;
 
-    D_00893930 = func_00688985(2, D_00B4F3A8);
-    D_00893934 = func_00688945(2, D_00B4F3A8);
-    local_44g = 0;
-    local_48j[0] = local_44g;
-    local_48j[1] = arg0->f14;
-    func_00662598((P_009E5084 *)(int)local_48j, (S_005D2B8F_C *)(int)local_28a);
-    *(int *)((char *)local_10o + 2) = 0;
-    *(int *)((char *)local_18n + 6) = *(int *)((char *)local_10o + 2);
-    *(int *)((char *)local_18n + 2) = *(int *)((char *)local_18n + 6);
-    local_8h = 0;
-    for (local_34e = 0; local_8h < 200; local_8h++) {
-        if (D_00B4ED68[local_8h].f00) {
-            local_34e++;
-            local_3Ci[0] = func_00661FBD(D_00B4ED68[local_8h].f04) * D_00B4ED68[local_8h].f02 * D_00B4ED68[local_8h].f06 / 20 * (arg0->f1A + 256) >> 20;
-            local_3Ci[1] = func_00661FF8(D_00B4ED68[local_8h].f04) * D_00B4ED68[local_8h].f02 * D_00B4ED68[local_8h].f06 / 20 * (arg0->f1A + 256) >> 20;
-            local_38c = 0;
-            func_00663133((S_00663133_8 *)(int)local_28a);
-            func_006631C7((S_00660E0B_8 *)(int)local_28a);
-            func_00662A63((P_009E5084 *)(int)local_3Ci, (S_00662A63_C *)(int)local_3Ci, (int *)(int)&local_40i);
-            local_3Ci[0] += arg0->f04 + arg0->f0C * D_00B4ED68[local_8h].f06;
-            local_3Ci[1] += arg0->f06 + arg0->f0E * D_00B4ED68[local_8h].f06;
-            local_38c += arg0->f08 + arg0->f10 * D_00B4ED68[local_8h].f06;
-            local_2Cf = D_00B4ED68[local_8h].f06 < 17 ? 8 : 25 - D_00B4ED68[local_8h].f06;
-            func_005D2AB4((P_009E5084 *)(int)local_3Ci, D_00B4ED68[local_8h].f06 * 64 + 0x800, 0);
-            D_0089393A = local_2Cf * 16;
-            D_00893939 = D_0089393A;
-            D_00893938 = D_00893939;
-            D_00B4DA90 = func_005D1F6B((S_005D1F6B_8 *)&D_00893930, D_00BD27D8 + 112, 12, D_00B4DA90);
+    pinkRingAnimation = GetSecondOfSet(2, pinkHeartsSet);
+    pinkRingTexture = GetSpriteOfSet(2, pinkHeartsSet);
+    angleZ = 0;
+    turnAngles[0] = angleZ;
+    turnAngles[1] = ringTask->valueC;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)thisWayMatrix);
+    *(int *)((char *)shiftZ + 2) = 0;
+    *(int *)((char *)matrixShift + 6) = *(int *)((char *)shiftZ + 2);
+    *(int *)((char *)matrixShift + 2) = *(int *)((char *)matrixShift + 6);
+    theI = 0;
+    for (shownCount = 0; theI < 200; theI++) {
+        if (pinkRings[theI].used) {
+            shownCount++;
+            ringPlace[0] = PsxCos(pinkRings[theI].angle) * pinkRings[theI].radius * pinkRings[theI].age / 20 * (ringTask->stepD + 256) >> 20;
+            ringPlace[1] = PsxSin(pinkRings[theI].angle) * pinkRings[theI].radius * pinkRings[theI].age / 20 * (ringTask->stepD + 256) >> 20;
+            placeZ = 0;
+            PsxSetRotMatrix((PsxTurnMatrix *)thisWayMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)thisWayMatrix);
+            PsxRotTransSV((EffectScratchVector *)ringPlace, (EffectScratchVector *)ringPlace, &depthFlag);
+            ringPlace[0] += ringTask->x + ringTask->stepX * pinkRings[theI].age;
+            ringPlace[1] += ringTask->y + ringTask->stepY * pinkRings[theI].age;
+            placeZ += ringTask->z + ringTask->stepZ * pinkRings[theI].age;
+            light = pinkRings[theI].age < 17 ? 8 : 25 - pinkRings[theI].age;
+            PlaceScaledBillboard((EffectScratchVector *)ringPlace, pinkRings[theI].age * 64 + 0x800, 0);
+            pinkRingBlue = light * 16;
+            pinkRingGreen = pinkRingBlue;
+            pinkRingRed = pinkRingGreen;
+            pinkHeartsPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&pinkRingAnimation, battleOrderingTable + 112, 12, pinkHeartsPacketPointer);
         }
     }
 }
 
-/* @draft 0x00520B53 ff7 func_00520B53 */
-void func_00520B53(void)
+/* WHAT IT DOES: Draws the pink swirl between the attacker and the targets.
+ * HOW: The model lies along the way and is as long as it. It spins around it and gets wider.
+ *      The brightness goes up for eight frames and down after frame 37. Ends on frame 45.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00520B53 ff7 DrawPinkSwirl */
+void DrawPinkSwirl(void)
 {
-    int local_54g[4];
-    int local_44f[2];
-    int local_3Ch[2];
-    int unused_34k[4];
-    S_00520B53_m24 *local_24o;
-    int local_20m[8];
+    int modelMatrix[4];
+    int shift[2];
+    int curShiftZ[2];
+    int unused[4];
+    MovingEffectTask *taskNow;
+    int screenMatrix[8];
 
-    local_24o = (S_00520B53_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00893950 = func_00688905(0, D_00B4F3A8);
-    local_24o->f0C = -local_24o->f02 * 128;
-    func_00662598((P_009E5084 *)((int)local_24o + 12), (S_005D2B8F_C *)(int)local_54g);
-    D_00893944 = local_24o->f18;
-    D_00893948 = (local_24o->f1A + 256) * 0x1a00 >> 8;
-    D_00893940 = D_00893948;
-    func_00662E50((S_005D2B8F_C *)(int)local_54g, (P_00A97BB4 *)&D_00893940);
-    *(int *)((char *)local_44f + 2) = local_24o->f04;
-    *(int *)((char *)local_44f + 6) = local_24o->f06;
-    *(int *)((char *)local_3Ch + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54g, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089395A = D_00B4DA98 * 16;
-    D_00B4DA90 = func_005D1B14((S_005D1B14_8 *)&D_00893950, D_00BD27D8 + 112, 12, D_00B4DA90);
-    if (D_00DB2454) {
+    taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    pinkSwirlModel = GetDrawingOfSet(0, pinkHeartsSet);
+    taskNow->stepX = -taskNow->frame * 128;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)taskNow + 12), (PsxMatrix *)modelMatrix);
+    pinkSwirlScaleY = taskNow->valueD;
+    pinkSwirlScaleZ = (taskNow->stepD + 256) * 0x1a00 >> 8;
+    pinkSwirlScaleX = pinkSwirlScaleZ;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&pinkSwirlScaleX);
+    *(int *)((char *)shift + 2) = taskNow->x;
+    *(int *)((char *)shift + 6) = taskNow->y;
+    *(int *)((char *)curShiftZ + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    pinkSwirlFade = pinkSwirlLight * 16;
+    pinkHeartsPacketPointer = DrawEffectModel((ModelDrawRequest *)&pinkSwirlModel, battleOrderingTable + 112, 12, pinkHeartsPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f1A += 10;
-        if (local_24o->f02 < 8) {
-            D_00B4DA98++;
+        taskNow->stepD += 10;
+        if (taskNow->frame < 8) {
+            pinkSwirlLight++;
         }
-        if (local_24o->f02 > 37) {
-            D_00B4DA98--;
+        if (taskNow->frame > 37) {
+            pinkSwirlLight--;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 45) {
-            local_24o->f00 = 0xffff;
+        taskNow->frame++;
+        if (taskNow->frame == 45) {
+            taskNow->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00520CEC ff7 func_00520CEC */
-void func_00520CEC(void)
+/* WHAT IT DOES: Draws the light on a target and throws up the hearts there.
+ * HOW: The light faces the camera, grows and fades by 100 a frame. For 20 frames each frame
+ *      throws one heart or one ball up from the ground in a random direction. The matrix is set
+ *      up by hand: its turn is cleared to the size on the diagonal. Ends on frame 40.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00520CEC ff7 DrawPinkTargetLight */
+void DrawPinkTargetLight(void)
 {
-    int local_60j;
-    int local_5Cj[9];
-    s16 local_38h;
-    s16 local_34f[2];
-    s16 local_30d;
-    s16 local_2Ch;
-    s16 local_28b[8];
-    S_00520CEC_m18 *local_18c;
-    s16 local_14a;
-    int unused_10j;
-    S_00520CEC_mC *local_Cj;
-    int unused_8k;
-    s16 local_4i;
+    int curDepthFlag;
+    int turnMatrix[9];
+    s16 matrix;
+    s16 matrixRowLocal[2];
+    s16 ownMiddleScale;
+    s16 lastRow;
+    s16 lastScale[8];
+    PinkParticleStart *particle;
+    s16 i;
+    int notUsed;
+    EffectTask *ownTask;
+    int spare;
+    s16 angle;
 
-    local_Cj = (S_00520CEC_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00893970 = func_00688905(1, D_00B4F3A8);
-    for (local_14a = 0; local_14a < 3; local_14a++) {
-        *(s16 *)((char *)&local_2Ch + local_14a * 2) = 0;
-        local_34f[local_14a + 1] = 0;
-        *(s16 *)((char *)&local_38h + local_14a * 2) = 0;
+    ownTask = &effectTasks[currentEffectTask];
+    pinkTargetLightModel = GetDrawingOfSet(1, pinkHeartsSet);
+    for (i = 0; i < 3; i++) {
+        *(s16 *)((char *)&lastRow + i * 2) = 0;
+        matrixRowLocal[i + 1] = 0;
+        *(s16 *)((char *)&matrix + i * 2) = 0;
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_Cj + 4), (P_00A21A58 *)(int)(char *)((char *)local_28b + 2), (int *)(int)&local_60j);
-    local_28b[0] = local_Cj->f02 * 240 + 0x800;
-    local_30d = local_28b[0];
-    local_38h = local_30d;
-    func_00662598((P_009E5084 *)D_00893980, (S_005D2B8F_C *)(int)local_5Cj);
-    func_006619F6((S_00663133_8 *)(int)&local_38h, (S_005D2B8F_C *)(int)local_5Cj);
-    func_00663133((S_00663133_8 *)(int)&local_38h);
-    func_006631C7((S_00660E0B_8 *)(int)&local_38h);
-    func_00662E1F(0, 0, 0);
-    D_0089397A = local_Cj->f02 * 100;
-    D_00B4DA90 = func_005D1B14((S_005D1B14_8 *)&D_00893970, D_00BD27D8 + 112, 12, D_00B4DA90);
-    if (D_00DB2454) {
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)ownTask + 4), (EffectScratchWork *)((char *)lastScale + 2), &curDepthFlag);
+    lastScale[0] = ownTask->frame * 240 + 0x800;
+    ownMiddleScale = lastScale[0];
+    matrix = ownMiddleScale;
+    PsxRotMatrixYXZ((EffectScratchVector *)pinkTargetLightAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&matrix, (PsxMatrix *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&matrix);
+    PsxSetFarColour(0, 0, 0);
+    pinkTargetLightFade = ownTask->frame * 100;
+    pinkHeartsPacketPointer = DrawEffectModel((ModelDrawRequest *)&pinkTargetLightModel, battleOrderingTable + 112, 12, pinkHeartsPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_Cj->f02 < 20) {
-            local_18c = (S_00520CEC_m18 *)(func_005211AE() * 32 + (int)D_00B4DAA8);
-            local_18c->f04 = local_Cj->f04;
-            local_18c->f06 = -rand() % 100;
-            local_18c->f08 = local_Cj->f08;
-            local_4i = rand() % 0x1000;
-            local_18c->f0C = func_00661FF8(local_4i) * 60 >> 12;
-            local_18c->f10 = func_00661FBD(local_4i) * 60 >> 12;
-            local_18c->f0E = -150 - rand() % 50;
-            local_18c->f16 = rand() % 2;
+        if (ownTask->frame < 20) {
+            particle = (PinkParticleStart *)(TakePinkParticle() * 32 + (int)pinkParticles);
+            particle->x = ownTask->x;
+            particle->y = -rand() % 100;
+            particle->z = ownTask->z;
+            angle = rand() % 0x1000;
+            particle->stepX = PsxSin(angle) * 60 >> 12;
+            particle->stepZ = PsxCos(angle) * 60 >> 12;
+            particle->stepY = -150 - rand() % 50;
+            particle->kind = rand() % 2;
         }
-        local_Cj->f02++;
-        if (local_Cj->f02 == 40) {
-            local_Cj->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 40) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00520F3D ff7 func_00520F3D */
-void func_00520F3D(void)
+/* WHAT IT DOES: Frees the 150 hearts and balls and starts the task that draws them.
+ * HOW: Sets state and age of each to 0.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x00520F3D ff7 StartPinkParticles */
+void StartPinkParticles(void)
 {
-    s16 local_8a;
-    S_00520F3D_m4 *local_4i;
+    s16 i;
+    PinkParticleHead *particle;
 
-    local_4i = (S_00520F3D_m4 *)D_00B4DAA8;
-    for (local_8a = 0; local_8a < 150; local_8a++) {
-        local_4i->f02 = 0;
-        local_4i->f00 = 0;
-        local_4i += 8;
+    particle = (PinkParticleHead *)pinkParticles;
+    for (i = 0; i < 150; i++) {
+        particle->age = 0;
+        particle->state = 0;
+        particle += 8;
     }
-    func_005BEBC0((int)func_00520F97);
+    StartEffectTask((int)RunPinkParticles);
 }
 
-/* @draft 0x00520F97 ff7 func_00520F97 */
-void func_00520F97(void)
+/* WHAT IT DOES: Runs the hearts and balls in flight.
+ * HOW: Goes through all 150, lets each used one be drawn and moved, and frees the ones that are
+ *      finished. The task ends when the end mark is set, even if some still fly.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00520F97 ff7 RunPinkParticles */
+void RunPinkParticles(void)
 {
-    S_00520F97_m8 *local_8a;
-    s16 *local_4i;
+    PinkParticleHead *heart;
+    s16 *taskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a = (S_00520F97_m8 *)D_00B4DAA8;
-    for (D_00B4DAA0 = 0; D_00B4DAA0 < 150; D_00B4DAA0++) {
-        if (local_8a->f00 == 1) {
-            func_00521031();
-            if (local_8a->f00 == -1) {
-                local_8a->f02 = 0;
-                local_8a->f00 = 0;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    heart = (PinkParticleHead *)pinkParticles;
+    for (pinkParticleNumber = 0; pinkParticleNumber < 150; pinkParticleNumber++) {
+        if (heart->state == 1) {
+            DrawPinkParticle();
+            if (heart->state == -1) {
+                heart->age = 0;
+                heart->state = 0;
             }
         }
-        local_8a += 8;
+        heart += 8;
     }
-    if (D_00B4F3AC == 1) {
-        *local_4i = 0xffff;
+    if (pinkHeartsDone == 1) {
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x00521031 ff7 func_00521031 */
-void func_00521031(void)
+/* WHAT IT DOES: Draws and moves one heart or ball.
+ * HOW: The kind picks the sprite and the size: the heart is twice as large as the ball. It is
+ *      pulled down by 10 a frame, fades in the last eight of its 30 frames and then marks
+ *      itself as finished.
+ * Entry: none; reads the number of the running heart or ball.
+ * Exit: the heart or ball is moved. */
+/* @implements 0x00521031 ff7 DrawPinkParticle */
+void DrawPinkParticle(void)
 {
-    int local_Cb;
-    int local_8;
-    S_00521031_m4 *local_4i;
+    int firstSprite;
+    int heartSprite;
+    PinkParticle *particle;
 
-    local_4i = (S_00521031_m4 *)(D_00B4DAA0 * 32 + (int)D_00B4DAA8);
-    local_Cb = 3;
-    local_8 = 4;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f16 * 0x800 + 0x800, 0);
-    D_00893960 = func_00688985(*(int *)((char *)&local_Cb + local_4i->f16 * 4), D_00B4F3A8);
-    D_00893964 = func_00688945(*(int *)((char *)&local_Cb + local_4i->f16 * 4), D_00B4F3A8);
-    D_0089396A = (local_4i->f02 < 22 ? 8 : 30 - local_4i->f02) * 16;
-    D_00893969 = D_0089396A;
-    D_00893968 = D_00893969;
-    D_00B4DA90 = func_005D1F6B((S_005D1F6B_8 *)&D_00893960, D_00BD27D8 + 112, 12, D_00B4DA90);
-    if (D_00DB2454) {
+    particle = (PinkParticle *)(pinkParticleNumber * 32 + (int)pinkParticles);
+    firstSprite = 3;
+    heartSprite = 4;
+    PlaceScaledBillboard((EffectScratchVector *)((int)particle + 4), particle->kind * 0x800 + 0x800, 0);
+    pinkParticleAnimation = GetSecondOfSet(*(int *)((char *)&firstSprite + particle->kind * 4), pinkHeartsSet);
+    pinkParticleTexture = GetSpriteOfSet(*(int *)((char *)&firstSprite + particle->kind * 4), pinkHeartsSet);
+    pinkParticleBlue = (particle->age < 22 ? 8 : 30 - particle->age) * 16;
+    pinkParticleGreen = pinkParticleBlue;
+    pinkParticleRed = pinkParticleGreen;
+    pinkHeartsPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&pinkParticleAnimation, battleOrderingTable + 112, 12, pinkHeartsPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0E += 10;
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        particle->x += particle->stepX;
+        particle->y += particle->stepY;
+        particle->z += particle->stepZ;
+        particle->stepY += 10;
+        particle->age++;
+        if (particle->age == 30) {
+            particle->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005211AE ff7 func_005211AE */
-s16 func_005211AE(void)
+/* WHAT IT DOES: Finds a free heart or ball and takes it.
+ * HOW: Looks through the 150 from the start and marks the first free one as used. When all are
+ *      in use it plays sound 6 and gives the first one, so that one is overwritten.
+ * Entry: none.
+ * Exit: the number of the heart or ball. */
+/* @implements 0x005211AE ff7 TakePinkParticle */
+s16 TakePinkParticle(void)
 {
-    s16 local_8a;
-    s16 *local_4i;
+    s16 i;
+    s16 *particleState;
 
-    local_4i = (s16 *)D_00B4DAA8;
-    for (local_8a = 0; local_8a < 150; local_8a++) {
-        if (!*local_4i) {
-            *local_4i = 1;
-            return local_8a;
+    particleState = (s16 *)pinkParticles;
+    for (i = 0; i < 150; i++) {
+        if (!*particleState) {
+            *particleState = 1;
+            return i;
         }
-        local_4i += 16;
+        particleState += 16;
     }
-    local_8a = 0;
-    func_00430CA2(6, -1, 64);
+    i = 0;
+    PlayBattleSoundAtActor(6, -1, 64);
     return 0;
 }

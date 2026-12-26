@@ -1,200 +1,265 @@
 #include "game.h"
 
-/* @draft 0x006796F0 ff7 func_006796F0 */
-void func_006796F0(int *arg0)
+/* WHAT IT DOES: Releases a material of Direct3D.
+ * HOW: Calls its Release.
+ * Entry: the material; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x006796F0 ff7 ReleaseMaterial */
+void ReleaseMaterial(int *material)
 {
-    if (arg0) {
-        ((Com2_0 *)arg0)->m2();
+    if (material) {
+        ((Com2_0 *)material)->m2();
     }
 }
 
-/* @draft 0x00679707 ff7 func_00679707 */
-void func_00679707(int *arg0)
+/* WHAT IT DOES: Releases a material of Direct3D and forgets it.
+ * HOW: Releases it and writes 0 in its place.
+ * Entry: the place that holds the material.
+ * Exit: nothing. */
+/* @implements 0x00679707 ff7 ReleaseMaterialAt */
+void ReleaseMaterialAt(int *materialPlace)
 {
-    func_006796F0((int *)*arg0);
-    *arg0 = 0;
+    ReleaseMaterial((int *)*materialPlace);
+    *materialPlace = 0;
 }
 
-/* @draft 0x00679723 ff7 func_00679723 */
-int func_00679723(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes a material of Direct3D.
+ * HOW: Asks the Direct3D object for one; an error is logged.
+ * Entry: the graphics record.
+ * Exit: the material, or 0. */
+/* @implements 0x00679723 ff7 CreateDirect3dMaterial */
+int CreateDirect3dMaterial(GraphicsState *state)
 {
-    int local_4i;
+    int material;
 
-    local_4i = 0;
-    func_006646C9(((Com6_2 *)arg0->f2C0)->m6((int)&local_4i, 0), "C:\\lib\\src\\graphics\\dx_mat.cpp", 36);
-    return local_4i;
+    material = 0;
+    CheckDirectXResult(((Com6_2 *)state->direct3d)->m6((int)&material, 0), "C:\\lib\\src\\graphics\\dx_mat.cpp", 36);
+    return material;
 }
 
-/* @draft 0x00679763 ff7 func_00679763 */
-void func_00679763(int arg0)
+/* WHAT IT DOES: Frees the description of a material. Nothing calls it.
+ * HOW: Gives the memory back.
+ * Entry: the description; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x00679763 ff7 FreeMaterialData */
+void FreeMaterialData(int materialData)
 {
-    if (arg0) {
-        func_0065F610(arg0, "C:\\lib\\src\\graphics\\dx_mat.cpp", 49);
+    if (materialData) {
+        FreeMemory(materialData, "C:\\lib\\src\\graphics\\dx_mat.cpp", 49);
     }
 }
 
-/* @draft 0x00679781 ff7 func_00679781 */
-S_00428FFC_mC *func_00679781(void)
+/* WHAT IT DOES: Allocates an empty description of a material. Nothing calls it.
+ * HOW: Takes 80 cleared bytes, stores this size at the start as Direct3D wants it, and asks for
+ *      a ramp of one colour.
+ * Entry: nothing.
+ * Exit: the description, or 0 without memory. */
+/* @implements 0x00679781 ff7 NewMaterialData */
+MaterialData *NewMaterialData(void)
 {
-    S_00428FFC_mC *local_4i;
+    MaterialData *materialData;
 
-    local_4i = func_0065FA29(1, 80, "C:\\lib\\src\\graphics\\dx_mat.cpp", 57);
-    if (local_4i) {
-        local_4i->f00 = 1.12e-43f;
-        local_4i->f4C = (S_00428FFC_mC *)1;
+    materialData = (MaterialData *)AllocateClearedMemory(1, 80, "C:\\lib\\src\\graphics\\dx_mat.cpp", 57);
+    if (materialData) {
+        materialData->byteSize = 80;
+        materialData->rampSize = 1;
     }
-    return local_4i;
+    return materialData;
 }
 
-/* WHAT IT DOES: sets one of the four colors of a material.
- * HOW: The place is chosen first, then the four values are stored with the first and the third
- *      exchanged.
- * Entry: arg0 the color to set, 0 to 3. arg1 the color, blue first. arg2 the material, it may be
- *      0.
- * Exit: the color is stored, red first. Another number than 0 to 3 changes nothing. */
-/* @implements 0x006797BB ff7 func_006797BB */
-void func_006797BB(int arg0, S_006797BB_C *arg1, S_006A2B67_m54 *arg2)
+/* WHAT IT DOES: Sets one of the four colours of a material.
+ * HOW: The place is chosen first, then the four values are stored with red and blue exchanged.
+ * Entry: the colour to set: 0 ambient, 1 diffuse, 2 specular, 3 emissive; the colour, blue
+ *        first; the description of the material, which may be 0.
+ * Exit: the colour is stored, red first. Another number than 0 to 3 changes nothing. */
+/* @implements 0x006797BB ff7 SetMaterialColour */
+void SetMaterialColour(int colourKind, BlueFirstColour *colour, TextureOrDeviceCaps *material)
 {
-    S_006797BB_m4 *local_4i;
+    MaterialColour *target;
 
-    if (arg2) {
-        local_4i = 0;
-        switch ((u32)arg0) {
+    if (material) {
+        target = 0;
+        switch ((u32)colourKind) {
         case 0:
-            local_4i = (S_006797BB_m4 *)((int)arg2 + 20);
+            target = (MaterialColour *)((int)material + 20);
             break;
         case 1:
-            local_4i = (S_006797BB_m4 *)((int)arg2 + 4);
+            target = (MaterialColour *)((int)material + 4);
             break;
         case 2:
-            local_4i = (S_006797BB_m4 *)((int)arg2 + 36);
+            target = (MaterialColour *)((int)material + 36);
             break;
         case 3:
-            local_4i = (S_006797BB_m4 *)((int)arg2 + 52);
+            target = (MaterialColour *)((int)material + 52);
         }
-        if (local_4i) {
-            local_4i->f00 = (double)arg1->f08;
-            local_4i->f04 = (double)arg1->f04;
-            local_4i->f08 = arg1->f00;
-            local_4i->f0C = (double)arg1->f0C;
+        if (target) {
+            target->red = (double)colour->red;
+            target->green = (double)colour->green;
+            target->blue = colour->blue;
+            target->alpha = (double)colour->alpha;
         }
     }
 }
 
-/* @draft 0x00679856 ff7 func_00679856 */
-void func_00679856(int arg0)
+/* WHAT IT DOES: Frees a render state.
+ * HOW: Gives the memory back.
+ * Entry: the render state; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x00679856 ff7 FreeRenderState */
+void FreeRenderState(int renderState)
 {
-    if (arg0) {
-        func_0065F610(arg0, "C:\\lib\\src\\graphics\\dx_mat.cpp", 107);
+    if (renderState) {
+        FreeMemory(renderState, "C:\\lib\\src\\graphics\\dx_mat.cpp", 107);
     }
 }
 
-/* @draft 0x00679874 ff7 func_00679874 */
-S_00428FFC_mC *func_00679874(void)
+/* WHAT IT DOES: Allocates a render state.
+ * HOW: Takes 100 cleared bytes. All features count and will be sent to the device, the shading
+ *      is smooth, and the factors for blending are set to those that show the drawing alone.
+ *      The meaning of some other start values is not known.
+ * Entry: nothing.
+ * Exit: the render state, or 0 without memory. */
+/* @implements 0x00679874 ff7 NewRenderState */
+RenderStateForm *NewRenderState(void)
 {
-    S_00428FFC_mC *local_4i;
+    RenderStateForm *renderState;
 
-    local_4i = func_0065FA29(1, 100, "C:\\lib\\src\\graphics\\dx_mat.cpp", 115);
-    if (local_4i) {
-        local_4i->f00 = 1e-45f;
-        local_4i->f04 = 1e-45f;
-        *(int *)((char *)local_4i + 12) = -1;
-        local_4i->f24 = 3e-45f;
-        *(int *)((char *)local_4i + 40) = -1;
-        local_4i->f34 = (S_00428FFC_mC *)2;
-        local_4i->f38 = (S_00428FFC_mC *)1;
-        local_4i->f3C = (S_00428FFC_mC *)2;
-        local_4i->f44 = (S_00428FFC_mC *)4;
+    renderState = (RenderStateForm *)AllocateClearedMemory(1, 100, "C:\\lib\\src\\graphics\\dx_mat.cpp", 115);
+    if (renderState) {
+        renderState->formValue0 = 1;
+        renderState->formValue1 = 1;
+        *(int *)((char *)renderState + 12) = -1;
+        renderState->shadeMode = 2;
+        *(int *)((char *)renderState + 40) = -1;
+        renderState->sourceBlend = 2;
+        renderState->targetBlend = 1;
+        renderState->unreadSetting = 2;
+        renderState->blendMode = 4;
     }
-    return local_4i;
+    return renderState;
 }
 
-/* @draft 0x006798F4 ff7 func_006798F4 */
-float func_006798F4(float arg0)
+/* WHAT IT DOES: Turns an angle from degrees into radians.
+ * HOW: Multiplies by pi divided by 180.
+ * Entry: the angle in degrees.
+ * Exit: the angle in radians. */
+/* @implements 0x006798F4 ff7 DegreesToRadians */
+float DegreesToRadians(float degrees)
 {
-    float local_4i;
+    float radians;
 
-    local_4i = arg0 * 0.017453292519944444;
-    return local_4i;
+    radians = degrees * 0.017453292519944444;
+    return radians;
 }
 
-/* @draft 0x00679908 ff7 func_00679908 */
-float func_00679908(float arg0)
+/* WHAT IT DOES: Turns an angle from radians into degrees.
+ * HOW: Multiplies by 180 divided by pi.
+ * Entry: the angle in radians.
+ * Exit: the angle in degrees. */
+/* @implements 0x00679908 ff7 RadiansToDegrees */
+float RadiansToDegrees(float radians)
 {
-    float local_4i;
+    float degrees;
 
-    local_4i = arg0 * 57.29577951307855;
-    return local_4i;
+    degrees = radians * 57.29577951307855;
+    return degrees;
 }
 
-/* @draft 0x0067991C ff7 func_0067991C */
-void func_0067991C(int arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Deletes a matrix that the device holds.
+ * HOW: Asks the device to delete it; an error is logged. This exists only with the first
+ *      Direct3D interface.
+ * Entry: the handle of the matrix and the graphics record; both may be 0.
+ * Exit: nothing. */
+/* @implements 0x0067991C ff7 DeleteDeviceMatrix */
+void DeleteDeviceMatrix(int matrixHandle, GraphicsState *state)
 {
-    if (arg0 && (arg1 && arg1->f2C4)) {
-        func_006646C9(((Com18_1 *)arg1->f2C4)->m18(arg0), "C:\\lib\\src\\graphics\\dx_mat.cpp", 163);
-    }
-}
-
-/* @draft 0x00679968 ff7 func_00679968 */
-S_00428FFC_mC *func_00679968(S_0040AA70_m8 *arg0)
-{
-    S_00428FFC_mC *local_4i;
-
-    local_4i = 0;
-    if (arg0 && arg0->f2C4) {
-        func_006646C9(((Com15_1 *)arg0->f2C4)->m15((int)&local_4i), "C:\\lib\\src\\graphics\\dx_mat.cpp", 178);
-    }
-    return local_4i;
-}
-
-/* @draft 0x006799BB ff7 func_006799BB */
-void func_006799BB(int arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2)
-{
-    if (arg0 && (arg1 && arg2)) {
-        func_006646C9(((Com16_2 *)arg2->f2C4)->m16((int)arg1, arg0), "C:\\lib\\src\\graphics\\dx_mat.cpp", 203);
-    }
-}
-
-/* @draft 0x00679A05 ff7 func_00679A05 */
-void func_00679A05(int arg0, int arg1, S_00679A05_10 *arg2)
-{
-    if (arg0 && (arg1 && arg2)) {
-        func_006646C9(((Com17_2 *)arg2->f2C4)->m17(arg1, arg0), "C:\\lib\\src\\graphics\\dx_mat.cpp", 223);
+    if (matrixHandle && (state && state->d3dDevice)) {
+        CheckDirectXResult(((Com18_1 *)state->d3dDevice)->m18(matrixHandle), "C:\\lib\\src\\graphics\\dx_mat.cpp", 163);
     }
 }
 
-/* @draft 0x00679A4F ff7 func_00679A4F */
-void func_00679A4F(int arg0)
+/* WHAT IT DOES: Makes a matrix that the device holds.
+ * HOW: Asks the device for one; an error is logged. This exists only with the first Direct3D
+ *      interface.
+ * Entry: the graphics record; it may be 0.
+ * Exit: the handle of the matrix, or 0. */
+/* @implements 0x00679968 ff7 CreateDeviceMatrix */
+int CreateDeviceMatrix(GraphicsState *state)
 {
-    if (arg0) {
-        func_0065F610(arg0, "C:\\lib\\src\\graphics\\dx_mat.cpp", 234);
+    int matrixHandle;
+
+    matrixHandle = 0;
+    if (state && state->d3dDevice) {
+        CheckDirectXResult(((Com15_1 *)state->d3dDevice)->m15((int)&matrixHandle), "C:\\lib\\src\\graphics\\dx_mat.cpp", 178);
+    }
+    return matrixHandle;
+}
+
+/* WHAT IT DOES: Copies a matrix into one that the device holds.
+ * HOW: Asks the device to take it; an error is logged.
+ * Entry: the matrix, the handle and the graphics record. Nothing happens when one of them is 0.
+ * Exit: nothing. */
+/* @implements 0x006799BB ff7 SetDeviceMatrix */
+void SetDeviceMatrix(int matrix, int matrixHandle, GraphicsState *state)
+{
+    if (matrix && (matrixHandle && state)) {
+        CheckDirectXResult(((Com16_2 *)state->d3dDevice)->m16(matrixHandle, matrix), "C:\\lib\\src\\graphics\\dx_mat.cpp", 203);
     }
 }
 
-/* @draft 0x00679A70 ff7 func_00679A70 */
-S_00428FFC_mC *func_00679A70(void)
+/* WHAT IT DOES: Copies a matrix that the device holds back to memory. Nothing calls it.
+ * HOW: Asks the device for it; an error is logged.
+ * Entry: the place for the matrix, the handle and the graphics record. Nothing happens when one
+ *        of them is 0.
+ * Exit: nothing. */
+/* @implements 0x00679A05 ff7 ReadDeviceMatrix */
+void ReadDeviceMatrix(int matrix, int matrixHandle, MatrixDeviceOwner *state)
 {
-    S_00428FFC_mC *local_4i;
-
-    local_4i = func_0065FA29(1, 64, "C:\\lib\\src\\graphics\\dx_mat.cpp", 242);
-    if (local_4i) {
-        local_4i->f00 = 1.0f;
-        local_4i->f14 = 1.0f;
-        local_4i->f28 = 1.0f;
-        local_4i->f3C = (S_00428FFC_mC *)0x3f800000;
+    if (matrix && (matrixHandle && state)) {
+        CheckDirectXResult(((Com17_2 *)state->d3dDevice)->m17(matrixHandle, matrix), "C:\\lib\\src\\graphics\\dx_mat.cpp", 223);
     }
-    return local_4i;
 }
 
-/* WHAT IT DOES: Multiplies the upper left 3 by 3 parts of two matrices. Nothing is known to reach
- *      it.
+/* WHAT IT DOES: Frees a matrix.
+ * HOW: Gives the memory back.
+ * Entry: the matrix; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x00679A4F ff7 FreeMatrix */
+void FreeMatrix(int matrix)
+{
+    if (matrix) {
+        FreeMemory(matrix, "C:\\lib\\src\\graphics\\dx_mat.cpp", 234);
+    }
+}
+
+/* WHAT IT DOES: Allocates a matrix that changes nothing.
+ * HOW: Takes 64 cleared bytes and sets the four numbers on the diagonal to 1.
+ * Entry: nothing.
+ * Exit: the matrix, or 0 without memory. */
+/* @implements 0x00679A70 ff7 NewMatrix */
+Matrix4 *NewMatrix(void)
+{
+    Matrix4 *matrix;
+
+    matrix = (Matrix4 *)AllocateClearedMemory(1, 64, "C:\\lib\\src\\graphics\\dx_mat.cpp", 242);
+    if (matrix) {
+        matrix->m00 = 1.0f;
+        matrix->m11 = 1.0f;
+        matrix->m22 = 1.0f;
+        matrix->m33 = 0x3f800000;
+    }
+    return matrix;
+}
+
+/* WHAT IT DOES: Multiplies the upper left 3 by 3 parts of two matrices. Nothing is known to
+ *      reach it.
  * HOW: The first row is hand-written assembly in the original, with the additions in another
  *      order.
  * Entry: the left and the right matrix and the place for the product, each four rows of four
- *      floats.
- * Exit: nothing; nine numbers of the result are written, the fourth row and column stay. */
-/* @draft 0x00679AC1 ff7 func_00679AC1 */
-void func_00679AC1(float (*left)[4], float (*right)[4], float (*result)[4])
+ *        floats.
+ * Exit: nine numbers of the result are written, the fourth row and column stay. */
+/* @draft 0x00679AC1 ff7 MultiplyRotationPlain */
+void MultiplyRotationPlain(float (*left)[4], float (*right)[4], float (*result)[4])
 {
     int i;
 
@@ -208,1367 +273,1778 @@ void func_00679AC1(float (*left)[4], float (*right)[4], float (*result)[4])
     }
 }
 
-/* @draft 0x00679C4F ff7 func_00679C4F */
-void func_00679C4F(S_00679C4F_8 *arg0, S_005EF440_m4 *arg1, S_00679C4F_10 *arg2)
+/* WHAT IT DOES: Multiplies the upper left 3 by 3 part of a matrix by that of another one with
+ *      its rows and columns exchanged.
+ * HOW: Every number is the product of a row of the left matrix and a row of the right one.
+ * Entry: the left matrix, the right matrix and the place for the product.
+ * Exit: nine numbers of the product are written, the fourth row and column stay. */
+/* @implements 0x00679C4F ff7 MultiplyByTransposedRotation */
+void MultiplyByTransposedRotation(RowRotation *left, Matrix4 *right, Matrix4 *product)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f04 * arg1->f04 + arg0->f08 * arg1->f08;
-    arg2->f04 = arg0->f00 * arg1->f10 + arg0->f04 * arg1->f14 + arg0->f08 * arg1->f18;
-    arg2->f08 = arg0->f00 * arg1->f20 + arg0->f04 * arg1->f24 + arg0->f08 * arg1->f28;
-    arg2->f10 = arg0->f10 * arg1->f00 + arg0->f14 * arg1->f04 + arg0->f18 * arg1->f08;
-    arg2->f14 = arg0->f10 * arg1->f10 + arg0->f14 * arg1->f14 + arg0->f18 * arg1->f18;
-    arg2->f18 = arg0->f10 * arg1->f20 + arg0->f14 * arg1->f24 + arg0->f18 * arg1->f28;
-    arg2->f20 = arg0->f20 * arg1->f00 + arg0->f24 * arg1->f04 + arg0->f28 * arg1->f08;
-    arg2->f24 = arg0->f20 * arg1->f10 + arg0->f24 * arg1->f14 + arg0->f28 * arg1->f18;
-    arg2->f28 = arg0->f20 * arg1->f20 + arg0->f24 * arg1->f24 + arg0->f28 * arg1->f28;
+    product->m00 = left->m00 * right->m00 + left->m01 * right->m01 + left->m02 * right->m02;
+    product->m01 = left->m00 * right->m10 + left->m01 * right->m11 + left->m02 * right->m12;
+    product->m02 = left->m00 * right->m20 + left->m01 * right->m21 + left->m02 * right->m22;
+    product->m10 = left->m10 * right->m00 + left->m11 * right->m01 + left->m12 * right->m02;
+    product->m11 = left->m10 * right->m10 + left->m11 * right->m11 + left->m12 * right->m12;
+    product->m12 = left->m10 * right->m20 + left->m11 * right->m21 + left->m12 * right->m22;
+    product->m20 = left->m20 * right->m00 + left->m21 * right->m01 + left->m22 * right->m02;
+    product->m21 = left->m20 * right->m10 + left->m21 * right->m11 + left->m22 * right->m12;
+    product->m22 = left->m20 * right->m20 + left->m21 * right->m21 + left->m22 * right->m22;
 }
 
-/* @draft 0x00679DEB ff7 func_00679DEB */
-void func_00679DEB(S_00679DEB_8 *arg0, S_00679DEB_C *arg1, S_00679DEB_10 *arg2)
+/* WHAT IT DOES: Multiplies two matrices that turn, scale and move. Nothing calls it.
+ * HOW: The 3 by 3 parts are multiplied; the move of the left matrix goes through the right one,
+ *      whose own move is added.
+ * Entry: the left matrix, the right matrix and the place for the product.
+ * Exit: the first three columns are written, the fourth stays. */
+/* @implements 0x00679DEB ff7 MultiplyMoveMatrixPlain */
+void MultiplyMoveMatrixPlain(MoveProductLeft *left, MoveProductRight *right, MoveProductResult *product)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f04 * arg1->f10 + arg0->f08 * arg1->f20;
-    arg2->f04 = arg0->f00 * arg1->f04 + arg0->f04 * arg1->f14 + arg0->f08 * arg1->f24;
-    arg2->f08 = arg0->f00 * arg1->f08 + arg0->f04 * arg1->f18 + arg0->f08 * arg1->f28;
-    arg2->f10 = arg0->f10 * arg1->f00 + arg0->f14 * arg1->f10 + arg0->f18 * arg1->f20;
-    arg2->f14 = arg0->f10 * arg1->f04 + arg0->f14 * arg1->f14 + arg0->f18 * arg1->f24;
-    arg2->f18 = arg0->f10 * arg1->f08 + arg0->f14 * arg1->f18 + arg0->f18 * arg1->f28;
-    arg2->f20 = arg0->f20 * arg1->f00 + arg0->f24 * arg1->f10 + arg0->f28 * arg1->f20;
-    arg2->f24 = arg0->f20 * arg1->f04 + arg0->f24 * arg1->f14 + arg0->f28 * arg1->f24;
-    arg2->f28 = arg0->f20 * arg1->f08 + arg0->f24 * arg1->f18 + arg0->f28 * arg1->f28;
-    arg2->f30 = arg0->f30 * arg1->f00 + arg0->f34 * arg1->f10 + arg0->f38 * arg1->f20 + arg1->f30;
-    arg2->f34 = arg0->f30 * arg1->f04 + arg0->f34 * arg1->f14 + arg0->f38 * arg1->f24 + arg1->f34;
-    arg2->f38 = arg0->f30 * arg1->f08 + arg0->f34 * arg1->f18 + arg0->f38 * arg1->f28 + arg1->f38;
+    product->m00 = left->m00 * right->m00 + left->m01 * right->m10 + left->m02 * right->m20;
+    product->m01 = left->m00 * right->m01 + left->m01 * right->m11 + left->m02 * right->m21;
+    product->m02 = left->m00 * right->m02 + left->m01 * right->m12 + left->m02 * right->m22;
+    product->m10 = left->m10 * right->m00 + left->m11 * right->m10 + left->m12 * right->m20;
+    product->m11 = left->m10 * right->m01 + left->m11 * right->m11 + left->m12 * right->m21;
+    product->m12 = left->m10 * right->m02 + left->m11 * right->m12 + left->m12 * right->m22;
+    product->m20 = left->m20 * right->m00 + left->m21 * right->m10 + left->m22 * right->m20;
+    product->m21 = left->m20 * right->m01 + left->m21 * right->m11 + left->m22 * right->m21;
+    product->m22 = left->m20 * right->m02 + left->m21 * right->m12 + left->m22 * right->m22;
+    product->m30 = left->m30 * right->m00 + left->m31 * right->m10 + left->m32 * right->m20 + right->m30;
+    product->m31 = left->m30 * right->m01 + left->m31 * right->m11 + left->m32 * right->m21 + right->m31;
+    product->m32 = left->m30 * right->m02 + left->m31 * right->m12 + left->m32 * right->m22 + right->m32;
 }
 
-/* @draft 0x0067A022 ff7 func_0067A022 */
-void func_0067A022(S_0067A022_8 *arg0, S_0067A022_C *arg1, S_0067A022_10 *arg2)
+/* WHAT IT DOES: Multiplies two matrices whose move stands in the fourth column. Nothing calls
+ *      it.
+ * HOW: The 3 by 3 parts are multiplied; the move of the right matrix goes through the left one,
+ *      whose own move is added. The third number of the move is worked out from the fourth row
+ *      of the left matrix where the third would be right.
+ * Entry: the left matrix, the right matrix and the place for the product.
+ * Exit: the first three rows are written, the fourth stays. */
+/* @implements 0x0067A022 ff7 MultiplyColumnMoveMatrix */
+void MultiplyColumnMoveMatrix(ColumnProductLeft *left, ColumnProductRight *right, ColumnProductResult *product)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f04 * arg1->f10 + arg0->f08 * arg1->f20;
-    arg2->f04 = arg0->f00 * arg1->f04 + arg0->f04 * arg1->f14 + arg0->f08 * arg1->f24;
-    arg2->f08 = arg0->f00 * arg1->f08 + arg0->f04 * arg1->f18 + arg0->f08 * arg1->f28;
-    arg2->f10 = arg0->f10 * arg1->f00 + arg0->f14 * arg1->f10 + arg0->f18 * arg1->f20;
-    arg2->f14 = arg0->f10 * arg1->f04 + arg0->f14 * arg1->f14 + arg0->f18 * arg1->f24;
-    arg2->f18 = arg0->f10 * arg1->f08 + arg0->f14 * arg1->f18 + arg0->f18 * arg1->f28;
-    arg2->f20 = arg0->f20 * arg1->f00 + arg0->f24 * arg1->f10 + arg0->f28 * arg1->f20;
-    arg2->f24 = arg0->f20 * arg1->f04 + arg0->f24 * arg1->f14 + arg0->f28 * arg1->f24;
-    arg2->f28 = arg0->f20 * arg1->f08 + arg0->f24 * arg1->f18 + arg0->f28 * arg1->f28;
-    arg2->f0C = arg0->f00 * arg1->f0C + arg0->f04 * arg1->f1C + arg0->f08 * arg1->f2C + arg0->f0C;
-    arg2->f1C = arg0->f10 * arg1->f0C + arg0->f14 * arg1->f1C + arg0->f18 * arg1->f2C + arg0->f1C;
-    arg2->f2C = arg0->f30 * arg1->f0C + arg0->f34 * arg1->f1C + arg0->f38 * arg1->f2C + arg0->f2C;
+    product->m00 = left->m00 * right->m00 + left->m01 * right->m10 + left->m02 * right->m20;
+    product->m01 = left->m00 * right->m01 + left->m01 * right->m11 + left->m02 * right->m21;
+    product->m02 = left->m00 * right->m02 + left->m01 * right->m12 + left->m02 * right->m22;
+    product->m10 = left->m10 * right->m00 + left->m11 * right->m10 + left->m12 * right->m20;
+    product->m11 = left->m10 * right->m01 + left->m11 * right->m11 + left->m12 * right->m21;
+    product->m12 = left->m10 * right->m02 + left->m11 * right->m12 + left->m12 * right->m22;
+    product->m20 = left->m20 * right->m00 + left->m21 * right->m10 + left->m22 * right->m20;
+    product->m21 = left->m20 * right->m01 + left->m21 * right->m11 + left->m22 * right->m21;
+    product->m22 = left->m20 * right->m02 + left->m21 * right->m12 + left->m22 * right->m22;
+    product->m03 = left->m00 * right->m03 + left->m01 * right->m13 + left->m02 * right->m23 + left->m03;
+    product->m13 = left->m10 * right->m03 + left->m11 * right->m13 + left->m12 * right->m23 + left->m13;
+    product->m23 = left->m30 * right->m03 + left->m31 * right->m13 + left->m32 * right->m23 + left->m23;
 }
 
-/* @draft 0x0067A259 ff7 func_0067A259 */
-void func_0067A259(S_0067A259_8 *arg0, S_0067A259_C *arg1, S_0067A259_10 *arg2)
+/* WHAT IT DOES: Multiplies two whole matrices. Nothing calls it.
+ * HOW: Every number is the product of a row of the left matrix and a column of the right one.
+ * Entry: the left matrix, the right matrix and the place for the product.
+ * Exit: all 16 numbers of the product are written. */
+/* @implements 0x0067A259 ff7 MultiplyMatrixPlain */
+void MultiplyMatrixPlain(WholeProductLeft *left, WholeProductRight *right, WholeProductResult *product)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f04 * arg1->f10 + arg0->f08 * arg1->f20 + arg0->f0C * arg1->f30;
-    arg2->f04 = arg0->f00 * arg1->f04 + arg0->f04 * arg1->f14 + arg0->f08 * arg1->f24 + arg0->f0C * arg1->f34;
-    arg2->f08 = arg0->f00 * arg1->f08 + arg0->f04 * arg1->f18 + arg0->f08 * arg1->f28 + arg0->f0C * arg1->f38;
-    arg2->f0C = arg0->f00 * arg1->f0C + arg0->f04 * arg1->f1C + arg0->f08 * arg1->f2C + arg0->f0C * arg1->f3C;
-    arg2->f10 = arg0->f10 * arg1->f00 + arg0->f14 * arg1->f10 + arg0->f18 * arg1->f20 + arg0->f1C * arg1->f30;
-    arg2->f14 = arg0->f10 * arg1->f04 + arg0->f14 * arg1->f14 + arg0->f18 * arg1->f24 + arg0->f1C * arg1->f34;
-    arg2->f18 = arg0->f10 * arg1->f08 + arg0->f14 * arg1->f18 + arg0->f18 * arg1->f28 + arg0->f1C * arg1->f38;
-    arg2->f1C = arg0->f10 * arg1->f0C + arg0->f14 * arg1->f1C + arg0->f18 * arg1->f2C + arg0->f1C * arg1->f3C;
-    arg2->f20 = arg0->f20 * arg1->f00 + arg0->f24 * arg1->f10 + arg0->f28 * arg1->f20 + arg0->f2C * arg1->f30;
-    arg2->f24 = arg0->f20 * arg1->f04 + arg0->f24 * arg1->f14 + arg0->f28 * arg1->f24 + arg0->f2C * arg1->f34;
-    arg2->f28 = arg0->f20 * arg1->f08 + arg0->f24 * arg1->f18 + arg0->f28 * arg1->f28 + arg0->f2C * arg1->f38;
-    arg2->f2C = arg0->f20 * arg1->f0C + arg0->f24 * arg1->f1C + arg0->f28 * arg1->f2C + arg0->f2C * arg1->f3C;
-    arg2->f30 = arg0->f30 * arg1->f00 + arg0->f34 * arg1->f10 + arg0->f38 * arg1->f20 + arg0->f3C * arg1->f30;
-    arg2->f34 = arg0->f30 * arg1->f04 + arg0->f34 * arg1->f14 + arg0->f38 * arg1->f24 + arg0->f3C * arg1->f34;
-    arg2->f38 = arg0->f30 * arg1->f08 + arg0->f34 * arg1->f18 + arg0->f38 * arg1->f28 + arg0->f3C * arg1->f38;
-    arg2->f3C = arg0->f30 * arg1->f0C + arg0->f34 * arg1->f1C + arg0->f38 * arg1->f2C + arg0->f3C * arg1->f3C;
+    product->m00 = left->m00 * right->m00 + left->m01 * right->m10 + left->m02 * right->m20 + left->m03 * right->m30;
+    product->m01 = left->m00 * right->m01 + left->m01 * right->m11 + left->m02 * right->m21 + left->m03 * right->m31;
+    product->m02 = left->m00 * right->m02 + left->m01 * right->m12 + left->m02 * right->m22 + left->m03 * right->m32;
+    product->m03 = left->m00 * right->m03 + left->m01 * right->m13 + left->m02 * right->m23 + left->m03 * right->m33;
+    product->m10 = left->m10 * right->m00 + left->m11 * right->m10 + left->m12 * right->m20 + left->m13 * right->m30;
+    product->m11 = left->m10 * right->m01 + left->m11 * right->m11 + left->m12 * right->m21 + left->m13 * right->m31;
+    product->m12 = left->m10 * right->m02 + left->m11 * right->m12 + left->m12 * right->m22 + left->m13 * right->m32;
+    product->m13 = left->m10 * right->m03 + left->m11 * right->m13 + left->m12 * right->m23 + left->m13 * right->m33;
+    product->m20 = left->m20 * right->m00 + left->m21 * right->m10 + left->m22 * right->m20 + left->m23 * right->m30;
+    product->m21 = left->m20 * right->m01 + left->m21 * right->m11 + left->m22 * right->m21 + left->m23 * right->m31;
+    product->m22 = left->m20 * right->m02 + left->m21 * right->m12 + left->m22 * right->m22 + left->m23 * right->m32;
+    product->m23 = left->m20 * right->m03 + left->m21 * right->m13 + left->m22 * right->m23 + left->m23 * right->m33;
+    product->m30 = left->m30 * right->m00 + left->m31 * right->m10 + left->m32 * right->m20 + left->m33 * right->m30;
+    product->m31 = left->m30 * right->m01 + left->m31 * right->m11 + left->m32 * right->m21 + left->m33 * right->m31;
+    product->m32 = left->m30 * right->m02 + left->m31 * right->m12 + left->m32 * right->m22 + left->m33 * right->m32;
+    product->m33 = left->m30 * right->m03 + left->m31 * right->m13 + left->m32 * right->m23 + left->m33 * right->m33;
 }
 
-/* @draft 0x0067A615 ff7 func_0067A615 */
-void func_0067A615(S_006612A9_C *arg0, S_005EF440_m4 *arg1)
+/* WHAT IT DOES: Multiplies a matrix by another one and keeps the product in the first place.
+ * HOW: Works on a copy of the matrix, which is the left one.
+ * Entry: the right matrix, and the matrix that is changed.
+ * Exit: nothing. */
+/* @implements 0x0067A615 ff7 MultiplyMatrixInPlace */
+void MultiplyMatrixInPlace(Matrix4 *right, Matrix4 *matrix)
 {
-    int local_40m[16];
+    int oldMatrix[16];
 
-    *(Block64 *)local_40m = *(Block64 *)arg1;
-    func_0066C3F4((int)local_40m, (int)arg0, (int)arg1);
+    *(Block64 *)oldMatrix = *(Block64 *)matrix;
+    MultiplyMatrix((int)oldMatrix, (int)right, (int)matrix);
 }
 
-/* @draft 0x0067A644 ff7 func_0067A644 */
-void func_0067A644(S_0067A644_8 *arg0, S_0067A644_C *arg1, S_0067A644_10 *arg2)
+/* WHAT IT DOES: Multiplies a matrix by another one with its rows and columns exchanged. Nothing
+ *      calls it.
+ * HOW: Every number is the product of a row of the left matrix and a row of the right one.
+ * Entry: the left matrix, the right matrix and the place for the product.
+ * Exit: all 16 numbers of the product are written. */
+/* @implements 0x0067A644 ff7 MultiplyByTransposedMatrixPlain */
+void MultiplyByTransposedMatrixPlain(TransposedProductLeft *left, TransposedProductRight *right, TransposedProductResult *product)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f04 * arg1->f04 + arg0->f08 * arg1->f08 + arg0->f0C * arg1->f0C;
-    arg2->f04 = arg0->f00 * arg1->f10 + arg0->f04 * arg1->f14 + arg0->f08 * arg1->f18 + arg0->f0C * arg1->f1C;
-    arg2->f08 = arg0->f00 * arg1->f20 + arg0->f04 * arg1->f24 + arg0->f08 * arg1->f28 + arg0->f0C * arg1->f2C;
-    arg2->f0C = arg0->f00 * arg1->f30 + arg0->f04 * arg1->f34 + arg0->f08 * arg1->f38 + arg0->f0C * arg1->f3C;
-    arg2->f10 = arg0->f10 * arg1->f00 + arg0->f14 * arg1->f04 + arg0->f18 * arg1->f08 + arg0->f1C * arg1->f0C;
-    arg2->f14 = arg0->f10 * arg1->f10 + arg0->f14 * arg1->f14 + arg0->f18 * arg1->f18 + arg0->f1C * arg1->f1C;
-    arg2->f18 = arg0->f10 * arg1->f20 + arg0->f14 * arg1->f24 + arg0->f18 * arg1->f28 + arg0->f1C * arg1->f2C;
-    arg2->f1C = arg0->f10 * arg1->f30 + arg0->f14 * arg1->f34 + arg0->f18 * arg1->f38 + arg0->f1C * arg1->f3C;
-    arg2->f20 = arg0->f20 * arg1->f00 + arg0->f24 * arg1->f04 + arg0->f28 * arg1->f08 + arg0->f2C * arg1->f0C;
-    arg2->f24 = arg0->f20 * arg1->f10 + arg0->f24 * arg1->f14 + arg0->f28 * arg1->f18 + arg0->f2C * arg1->f1C;
-    arg2->f28 = arg0->f20 * arg1->f20 + arg0->f24 * arg1->f24 + arg0->f28 * arg1->f28 + arg0->f2C * arg1->f2C;
-    arg2->f2C = arg0->f20 * arg1->f30 + arg0->f24 * arg1->f34 + arg0->f28 * arg1->f38 + arg0->f2C * arg1->f3C;
-    arg2->f30 = arg0->f30 * arg1->f00 + arg0->f34 * arg1->f04 + arg0->f38 * arg1->f08 + arg0->f3C * arg1->f0C;
-    arg2->f34 = arg0->f30 * arg1->f10 + arg0->f34 * arg1->f14 + arg0->f38 * arg1->f18 + arg0->f3C * arg1->f1C;
-    arg2->f38 = arg0->f30 * arg1->f20 + arg0->f34 * arg1->f24 + arg0->f38 * arg1->f28 + arg0->f3C * arg1->f2C;
-    arg2->f3C = arg0->f30 * arg1->f30 + arg0->f34 * arg1->f34 + arg0->f38 * arg1->f38 + arg0->f3C * arg1->f3C;
+    product->m00 = left->m00 * right->m00 + left->m01 * right->m01 + left->m02 * right->m02 + left->m03 * right->m03;
+    product->m01 = left->m00 * right->m10 + left->m01 * right->m11 + left->m02 * right->m12 + left->m03 * right->m13;
+    product->m02 = left->m00 * right->m20 + left->m01 * right->m21 + left->m02 * right->m22 + left->m03 * right->m23;
+    product->m03 = left->m00 * right->m30 + left->m01 * right->m31 + left->m02 * right->m32 + left->m03 * right->m33;
+    product->m10 = left->m10 * right->m00 + left->m11 * right->m01 + left->m12 * right->m02 + left->m13 * right->m03;
+    product->m11 = left->m10 * right->m10 + left->m11 * right->m11 + left->m12 * right->m12 + left->m13 * right->m13;
+    product->m12 = left->m10 * right->m20 + left->m11 * right->m21 + left->m12 * right->m22 + left->m13 * right->m23;
+    product->m13 = left->m10 * right->m30 + left->m11 * right->m31 + left->m12 * right->m32 + left->m13 * right->m33;
+    product->m20 = left->m20 * right->m00 + left->m21 * right->m01 + left->m22 * right->m02 + left->m23 * right->m03;
+    product->m21 = left->m20 * right->m10 + left->m21 * right->m11 + left->m22 * right->m12 + left->m23 * right->m13;
+    product->m22 = left->m20 * right->m20 + left->m21 * right->m21 + left->m22 * right->m22 + left->m23 * right->m23;
+    product->m23 = left->m20 * right->m30 + left->m21 * right->m31 + left->m22 * right->m32 + left->m23 * right->m33;
+    product->m30 = left->m30 * right->m00 + left->m31 * right->m01 + left->m32 * right->m02 + left->m33 * right->m03;
+    product->m31 = left->m30 * right->m10 + left->m31 * right->m11 + left->m32 * right->m12 + left->m33 * right->m13;
+    product->m32 = left->m30 * right->m20 + left->m31 * right->m21 + left->m32 * right->m22 + left->m33 * right->m23;
+    product->m33 = left->m30 * right->m30 + left->m31 * right->m31 + left->m32 * right->m32 + left->m33 * right->m33;
 }
 
-/* @draft 0x0067AA00 ff7 func_0067AA00 */
-void func_0067AA00(S_0067AA00_8 *arg0, S_0067AA00_C *arg1, S_0067AA00_10 *arg2)
+/* WHAT IT DOES: Turns a vector by the 3 by 3 part of a matrix. Nothing calls it.
+ * HOW: The vector stands as a row to the left of the matrix.
+ * Entry: the matrix, the vector and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067AA00 ff7 RotateVectorPlain */
+void RotateVectorPlain(VectorRotation *matrix, FloatVector *vector, FloatVector *result)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f10 * arg1->f04 + arg0->f20 * arg1->f08;
-    arg2->f04 = arg0->f04 * arg1->f00 + arg0->f14 * arg1->f04 + arg0->f24 * arg1->f08;
-    arg2->f08 = arg0->f08 * arg1->f00 + arg0->f18 * arg1->f04 + arg0->f28 * arg1->f08;
+    result->x = matrix->m00 * vector->x + matrix->m10 * vector->y + matrix->m20 * vector->z;
+    result->y = matrix->m01 * vector->x + matrix->m11 * vector->y + matrix->m21 * vector->z;
+    result->z = matrix->m02 * vector->x + matrix->m12 * vector->y + matrix->m22 * vector->z;
 }
 
-/* @draft 0x0067AA8A ff7 func_0067AA8A */
-void func_0067AA8A(S_0067AA8A_8 *arg0, S_0067AA8A_C *arg1, S_0067AA8A_10 *arg2)
+/* WHAT IT DOES: Sends a point through a matrix and keeps the fourth number. Nothing calls it.
+ * HOW: The point stands as a row to the left of the matrix, with 1 as its fourth number.
+ * Entry: the matrix, the vector and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067AA8A ff7 TransformPointToClipPlain */
+void TransformPointToClipPlain(ClipTransform *matrix, FloatVector *vector, ClipResult *result)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f10 * arg1->f04 + arg0->f20 * arg1->f08 + arg0->f30;
-    arg2->f04 = arg0->f04 * arg1->f00 + arg0->f14 * arg1->f04 + arg0->f24 * arg1->f08 + arg0->f34;
-    arg2->f08 = arg0->f08 * arg1->f00 + arg0->f18 * arg1->f04 + arg0->f28 * arg1->f08 + arg0->f38;
-    arg2->f0C = arg0->f0C * arg1->f00 + arg0->f1C * arg1->f04 + arg0->f2C * arg1->f08 + arg0->f3C;
+    result->x = matrix->m00 * vector->x + matrix->m10 * vector->y + matrix->m20 * vector->z + matrix->m30;
+    result->y = matrix->m01 * vector->x + matrix->m11 * vector->y + matrix->m21 * vector->z + matrix->m31;
+    result->z = matrix->m02 * vector->x + matrix->m12 * vector->y + matrix->m22 * vector->z + matrix->m32;
+    result->w = matrix->m03 * vector->x + matrix->m13 * vector->y + matrix->m23 * vector->z + matrix->m33;
 }
 
-/* @draft 0x0067AB59 ff7 func_0067AB59 */
-void func_0067AB59(S_0067AB59_8 *arg0, S_0067AB59_C *arg1, S_0067AB59_10 *arg2)
+/* WHAT IT DOES: Sends a point through a matrix. Nothing calls it.
+ * HOW: The point stands as a row to the left of the matrix; the fourth number is not worked
+ *      out.
+ * Entry: the matrix, the vector and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067AB59 ff7 TransformPointPlain */
+void TransformPointPlain(PointTransform *matrix, FloatVector *vector, FloatVector *result)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f10 * arg1->f04 + arg0->f20 * arg1->f08 + arg0->f30;
-    arg2->f04 = arg0->f04 * arg1->f00 + arg0->f14 * arg1->f04 + arg0->f24 * arg1->f08 + arg0->f34;
-    arg2->f08 = arg0->f08 * arg1->f00 + arg0->f18 * arg1->f04 + arg0->f28 * arg1->f08 + arg0->f38;
+    result->x = matrix->m00 * vector->x + matrix->m10 * vector->y + matrix->m20 * vector->z + matrix->m30;
+    result->y = matrix->m01 * vector->x + matrix->m11 * vector->y + matrix->m21 * vector->z + matrix->m31;
+    result->z = matrix->m02 * vector->x + matrix->m12 * vector->y + matrix->m22 * vector->z + matrix->m32;
 }
 
-/* @draft 0x0067ABF5 ff7 func_0067ABF5 */
-void func_0067ABF5(S_0067ABF5_8 *arg0, S_0067ABF5_C *arg1, S_0067ABF5_10 *arg2)
+/* WHAT IT DOES: Sends a vector of four numbers through a matrix that expects columns.
+ * HOW: The vector stands as a column to the right of the matrix. Only the test in
+ *      TryProjectionMatrices calls it.
+ * Entry: the matrix, the vector and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067ABF5 ff7 TransformFourByColumns */
+void TransformFourByColumns(Matrix4 *matrix, ColumnVector4 *vector, DividedVector4 *result)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f04 * arg1->f04 + arg0->f08 * arg1->f08 + arg0->f0C * arg1->f0C;
-    arg2->f04 = arg0->f10 * arg1->f00 + arg0->f14 * arg1->f04 + arg0->f18 * arg1->f08 + arg0->f1C * arg1->f0C;
-    arg2->f08 = arg0->f20 * arg1->f00 + arg0->f24 * arg1->f04 + arg0->f28 * arg1->f08 + arg0->f2C * arg1->f0C;
-    arg2->f0C = arg0->f30 * arg1->f00 + arg0->f34 * arg1->f04 + arg0->f38 * arg1->f08 + arg0->f3C * arg1->f0C;
+    result->x = matrix->m00 * vector->x + matrix->m01 * vector->y + matrix->m02 * vector->z + *(float *)&matrix->m03 * vector->w;
+    result->y = matrix->m10 * vector->x + matrix->m11 * vector->y + matrix->m12 * vector->z + *(float *)&matrix->m13 * vector->w;
+    result->z = matrix->m20 * vector->x + matrix->m21 * vector->y + matrix->m22 * vector->z + *(float *)&matrix->m23 * vector->w;
+    result->w = matrix->m30 * vector->x + matrix->m31 * vector->y + matrix->m32 * vector->z + *(float *)&matrix->m33 * vector->w;
 }
 
-/* @draft 0x0067ACE4 ff7 func_0067ACE4 */
-void func_0067ACE4(S_0067ACE4_8 *arg0, S_0067ACE4_C *arg1, S_0067ACE4_10 *arg2)
+/* WHAT IT DOES: Works out the depth of a point after a matrix. Nothing calls it.
+ * HOW: Only the third number of the product is worked out.
+ * Entry: the matrix, the vector and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067ACE4 ff7 TransformPointDepthPlain */
+void TransformPointDepthPlain(DepthTransform *matrix, FloatVector *vector, DepthResult *result)
 {
-    arg2->f08 = arg0->f08 * arg1->f00 + arg0->f18 * arg1->f04 + arg0->f28 * arg1->f08 + arg0->f38;
+    result->z = matrix->m02 * vector->x + matrix->m12 * vector->y + matrix->m22 * vector->z + matrix->m32;
 }
 
-/* @draft 0x0067AD1C ff7 func_0067AD1C */
-void func_0067AD1C(S_0067AD1C_8 *arg0, S_0067AD1C_C *arg1, S_0067AD1C_10 *arg2)
+/* WHAT IT DOES: Turns a vector by the 3 by 3 part of a matrix that expects columns. Nothing
+ *      calls it.
+ * HOW: The vector stands as a column to the right of the matrix.
+ * Entry: the matrix, the vector and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067AD1C ff7 RotateVectorByColumns */
+void RotateVectorByColumns(ColumnVectorRotation *matrix, FloatVector *vector, FloatVector *result)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f04 * arg1->f04 + arg0->f08 * arg1->f08;
-    arg2->f04 = arg0->f10 * arg1->f00 + arg0->f14 * arg1->f04 + arg0->f18 * arg1->f08;
-    arg2->f08 = arg0->f20 * arg1->f00 + arg0->f24 * arg1->f04 + arg0->f28 * arg1->f08;
+    result->x = matrix->m00 * vector->x + matrix->m01 * vector->y + matrix->m02 * vector->z;
+    result->y = matrix->m10 * vector->x + matrix->m11 * vector->y + matrix->m12 * vector->z;
+    result->z = matrix->m20 * vector->x + matrix->m21 * vector->y + matrix->m22 * vector->z;
 }
 
-/* @draft 0x0067ADA6 ff7 func_0067ADA6 */
-void func_0067ADA6(S_0067ADA6_8 *arg0, S_0067ADA6_C *arg1, S_0067ADA6_10 *arg2)
+/* WHAT IT DOES: Sends a point through a matrix that expects columns and keeps the fourth
+ *      number.
+ * HOW: The point stands as a column to the right of the matrix, with 1 as its fourth number.
+ * Entry: the matrix, the vector and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067ADA6 ff7 TransformPointByColumns */
+void TransformPointByColumns(Matrix4 *matrix, FloatVector *vector, TransformedPoint *result)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f04 * arg1->f04 + arg0->f08 * arg1->f08 + arg0->f0C;
-    arg2->f04 = arg0->f10 * arg1->f00 + arg0->f14 * arg1->f04 + arg0->f18 * arg1->f08 + arg0->f1C;
-    arg2->f08 = arg0->f20 * arg1->f00 + arg0->f24 * arg1->f04 + arg0->f28 * arg1->f08 + arg0->f2C;
-    arg2->f0C = arg0->f30 * arg1->f00 + arg0->f34 * arg1->f04 + arg0->f38 * arg1->f08 + arg0->f3C;
+    result->x = matrix->m00 * vector->x + matrix->m01 * vector->y + matrix->m02 * vector->z + *(float *)&matrix->m03;
+    result->y = matrix->m10 * vector->x + matrix->m11 * vector->y + matrix->m12 * vector->z + *(float *)&matrix->m13;
+    result->z = matrix->m20 * vector->x + matrix->m21 * vector->y + matrix->m22 * vector->z + *(float *)&matrix->m23;
+    result->w = matrix->m30 * vector->x + matrix->m31 * vector->y + matrix->m32 * vector->z + *(float *)&matrix->m33;
 }
 
-/* @draft 0x0067AE75 ff7 func_0067AE75 */
-void func_0067AE75(S_0067AE75_8 *arg0, S_0067AE75_C *arg1, S_0067AE75_10 *arg2)
+/* WHAT IT DOES: Sends a point through a matrix that expects columns. Nothing calls it.
+ * HOW: The point stands as a column to the right of the matrix; the fourth number is not worked
+ *      out.
+ * Entry: the matrix, the vector and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067AE75 ff7 TransformPointByColumnsNoW */
+void TransformPointByColumnsNoW(ColumnPointTransform *matrix, FloatVector *vector, FloatVector *result)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f04 * arg1->f04 + arg0->f08 * arg1->f08 + arg0->f0C;
-    arg2->f04 = arg0->f10 * arg1->f00 + arg0->f14 * arg1->f04 + arg0->f18 * arg1->f08 + arg0->f1C;
-    arg2->f08 = arg0->f20 * arg1->f00 + arg0->f24 * arg1->f04 + arg0->f28 * arg1->f08 + arg0->f2C;
+    result->x = matrix->m00 * vector->x + matrix->m01 * vector->y + matrix->m02 * vector->z + matrix->m03;
+    result->y = matrix->m10 * vector->x + matrix->m11 * vector->y + matrix->m12 * vector->z + matrix->m13;
+    result->z = matrix->m20 * vector->x + matrix->m21 * vector->y + matrix->m22 * vector->z + matrix->m23;
 }
 
-/* @draft 0x0067AF11 ff7 func_0067AF11 */
-void func_0067AF11(S_0067AF11_8 *arg0, S_0067AF11_C *arg1, S_0067AF11_10 *arg2)
+/* WHAT IT DOES: Sends a vector of four numbers through a matrix. Nothing calls it.
+ * HOW: The vector stands as a row to the left of the matrix.
+ * Entry: the matrix, the vector and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067AF11 ff7 TransformFourByRows */
+void TransformFourByRows(RowVectorTransform *matrix, RowVector4 *vector, RowResult4 *result)
 {
-    arg2->f00 = arg0->f00 * arg1->f00 + arg0->f10 * arg1->f04 + arg0->f20 * arg1->f08 + arg0->f30 * arg1->f0C;
-    arg2->f04 = arg0->f04 * arg1->f00 + arg0->f14 * arg1->f04 + arg0->f24 * arg1->f08 + arg0->f34 * arg1->f0C;
-    arg2->f08 = arg0->f08 * arg1->f00 + arg0->f18 * arg1->f04 + arg0->f28 * arg1->f08 + arg0->f38 * arg1->f0C;
-    arg2->f0C = arg0->f0C * arg1->f00 + arg0->f1C * arg1->f04 + arg0->f2C * arg1->f08 + arg0->f3C * arg1->f0C;
+    result->x = matrix->m00 * vector->x + matrix->m10 * vector->y + matrix->m20 * vector->z + matrix->m30 * vector->w;
+    result->y = matrix->m01 * vector->x + matrix->m11 * vector->y + matrix->m21 * vector->z + matrix->m31 * vector->w;
+    result->z = matrix->m02 * vector->x + matrix->m12 * vector->y + matrix->m22 * vector->z + matrix->m32 * vector->w;
+    result->w = matrix->m03 * vector->x + matrix->m13 * vector->y + matrix->m23 * vector->z + matrix->m33 * vector->w;
 }
 
-/* @draft 0x0067B000 ff7 func_0067B000 */
-void func_0067B000(S_0067B000_8 *arg0, S_0067B000_C *arg1, S_0067B000_10 *arg2)
+/* WHAT IT DOES: Works out the depth of a point after a matrix. Nothing calls it.
+ * HOW: Only the third number of the product is worked out.
+ * Entry: the matrix, the vector and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067B000 ff7 TransformPointDepthTwin */
+void TransformPointDepthTwin(SecondDepthTransform *matrix, FloatVector *vector, SecondDepthResult *result)
 {
-    arg2->f08 = arg0->f08 * arg1->f00 + arg0->f18 * arg1->f04 + arg0->f28 * arg1->f08 + arg0->f38;
+    result->z = matrix->m02 * vector->x + matrix->m12 * vector->y + matrix->m22 * vector->z + matrix->m32;
 }
 
-/* @draft 0x0067B038 ff7 func_0067B038 */
-void func_0067B038(S_0067B038_8 *arg0)
+/* WHAT IT DOES: Divides a vector of four numbers by its fourth one.
+ * HOW: Multiplies the first three by 1 divided by the fourth, which becomes 1. Only the test in
+ *      TryProjectionMatrices calls it.
+ * Entry: the vector.
+ * Exit: the vector is changed; one whose fourth number is not above 0 stays. */
+/* @implements 0x0067B038 ff7 DivideVectorByW */
+void DivideVectorByW(DividedVector4 *vector)
 {
-    float local_4i;
+    float inverse;
 
-    if (arg0->f0C > 0.0f) {
-        local_4i = 1.0f / arg0->f0C;
-        arg0->f00 *= local_4i;
-        arg0->f04 *= local_4i;
-        arg0->f08 *= local_4i;
-        arg0->f0C = 1.0f;
+    if (vector->w > 0.0f) {
+        inverse = 1.0f / vector->w;
+        vector->x *= inverse;
+        vector->y *= inverse;
+        vector->z *= inverse;
+        vector->w = 1.0f;
     }
 }
 
-/* @draft 0x0067B097 ff7 func_0067B097 */
-void func_0067B097(S_0067B097_8 *arg0, S_0067B097_C *arg1)
+/* WHAT IT DOES: Turns a point after the matrix into a place on the screen.
+ * HOW: Divides x, y and z by the fourth number. The inverse is stored as 1, not as the number
+ *      that was worked out.
+ * Entry: the point after the matrix, with its fourth number, and the place for the result.
+ * Exit: nothing is written when the fourth number is not above 0. */
+/* @implements 0x0067B097 ff7 ProjectPoint */
+void ProjectPoint(ClipPoint *clipPoint, ScreenPoint *screenPoint)
 {
-    float local_4i;
+    float inverse;
 
-    if (arg0->f0C > 0.0f) {
-        local_4i = 1.0f / arg0->f0C;
-        arg1->f00 = arg0->f00 * local_4i;
-        arg1->f04 = arg0->f04 * local_4i;
-        arg1->f08 = arg0->f08 * local_4i;
-        arg1->f0C = 0x3f800000;
+    if (clipPoint->w > 0.0f) {
+        inverse = 1.0f / clipPoint->w;
+        screenPoint->screenX = clipPoint->x * inverse;
+        screenPoint->screenY = clipPoint->y * inverse;
+        *(float *)&screenPoint->screenZ = clipPoint->z * inverse;
+        screenPoint->inverseW = 0x3f800000;
     }
 }
 
-/* @draft 0x0067B0F6 ff7 func_0067B0F6 */
-void func_0067B0F6(S_0067B0F6_8 *arg0, S_0067B0F6_C *arg1)
+/* WHAT IT DOES: Turns a point after the matrix into a place on the screen and keeps the inverse
+ *      of its fourth number.
+ * HOW: Divides x, y and z by the fourth number.
+ * Entry: the point after the matrix, with its fourth number, and the place for the result.
+ * Exit: nothing is written when the fourth number is not above 0. */
+/* @implements 0x0067B0F6 ff7 ProjectPointWithInverse */
+void ProjectPointWithInverse(ClipPoint *clipPoint, ProjectedCorner *screenPoint)
 {
-    float local_4i;
+    float inverse;
 
-    if (arg0->f0C > 0.0f) {
-        local_4i = 1.0f / arg0->f0C;
-        arg1->f00 = arg0->f00 * local_4i;
-        arg1->f04 = arg0->f04 * local_4i;
-        arg1->f08 = arg0->f08 * local_4i;
-        arg1->f0C = *(int *)&local_4i;
+    if (clipPoint->w > 0.0f) {
+        inverse = 1.0f / clipPoint->w;
+        screenPoint->screenX = clipPoint->x * inverse;
+        screenPoint->screenY = clipPoint->y * inverse;
+        screenPoint->depth = clipPoint->z * inverse;
+        screenPoint->inverseW = *(int *)&inverse;
     }
 }
 
-/* @draft 0x0067B154 ff7 func_0067B154 */
-void func_0067B154(S_0067B154_8 *arg0, S_006AEDD1_10 *arg1)
+/* WHAT IT DOES: Turns a point after the matrix into a place on the screen and keeps its fourth
+ *      number and the inverse of it.
+ * HOW: Divides x, y and z by the fourth number.
+ * Entry: the point after the matrix, with its fourth number, and the place for the result.
+ * Exit: only the fourth number is written when it is not above 0. */
+/* @implements 0x0067B154 ff7 ProjectPointKeepW */
+void ProjectPointKeepW(ClipPoint *clipPoint, SoftScreenVertex *vertex)
 {
-    float local_4i;
+    float inverse;
 
-    if (arg0->f0C > 0.0f) {
-        local_4i = 1.0f / arg0->f0C;
-        arg1->f00 = arg0->f00 * local_4i;
-        arg1->f04 = arg0->f04 * local_4i;
-        arg1->f08 = arg0->f08 * local_4i;
-        arg1->f10 = *(int *)((char *)arg0 + 12);
-        arg1->f0C = *(int *)&local_4i;
+    if (clipPoint->w > 0.0f) {
+        inverse = 1.0f / clipPoint->w;
+        vertex->screenX = clipPoint->x * inverse;
+        vertex->screenY = clipPoint->y * inverse;
+        vertex->depth = clipPoint->z * inverse;
+        vertex->clipW = *(int *)((char *)clipPoint + 12);
+        vertex->inverseW = *(int *)&inverse;
     } else {
-        arg1->f10 = *(int *)((char *)arg0 + 12);
+        vertex->clipW = *(int *)((char *)clipPoint + 12);
     }
 }
 
-/* @draft 0x0067B1CC ff7 func_0067B1CC */
-void func_0067B1CC(S_0067B1CC_8 *arg0)
+/* WHAT IT DOES: Makes a matrix that changes nothing. Nothing calls it.
+ * HOW: Writes all 16 numbers, 1 on the diagonal and 0 elsewhere.
+ * Entry: the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B1CC ff7 MakeIdentityMatrixPlain */
+void MakeIdentityMatrixPlain(IdentityMatrix *matrix)
 {
-    arg0->f00 = 0x3f800000;
-    arg0->f04 = 0;
-    arg0->f08 = 0;
-    arg0->f0C = 0;
-    arg0->f10 = 0;
-    arg0->f14 = 0x3f800000;
-    arg0->f18 = 0;
-    arg0->f1C = 0;
-    arg0->f20 = 0;
-    arg0->f24 = 0;
-    arg0->f28 = 0x3f800000;
-    arg0->f2C = 0;
-    arg0->f30 = 0;
-    arg0->f34 = 0;
-    arg0->f38 = 0;
-    arg0->f3C = 0x3f800000;
+    matrix->m00 = 0x3f800000;
+    matrix->m01 = 0;
+    matrix->m02 = 0;
+    matrix->m03 = 0;
+    matrix->m10 = 0;
+    matrix->m11 = 0x3f800000;
+    matrix->m12 = 0;
+    matrix->m13 = 0;
+    matrix->m20 = 0;
+    matrix->m21 = 0;
+    matrix->m22 = 0x3f800000;
+    matrix->m23 = 0;
+    matrix->m30 = 0;
+    matrix->m31 = 0;
+    matrix->m32 = 0;
+    matrix->m33 = 0x3f800000;
 }
 
-/* @draft 0x0067B270 ff7 func_0067B270 */
-void func_0067B270(S_0067B270_8 *arg0)
+/* WHAT IT DOES: Takes turn and scale out of a matrix. Nothing calls it.
+ * HOW: Writes 1 on the diagonal of the 3 by 3 part and 0 beside it.
+ * Entry: the matrix.
+ * Exit: the fourth row and column stay. */
+/* @implements 0x0067B270 ff7 ClearMatrixRotation */
+void ClearMatrixRotation(UnturnedMatrix *matrix)
 {
-    arg0->f00 = 0x3f800000;
-    arg0->f04 = 0;
-    arg0->f08 = 0;
-    arg0->f10 = 0;
-    arg0->f14 = 0x3f800000;
-    arg0->f18 = 0;
-    arg0->f20 = 0;
-    arg0->f24 = 0;
-    arg0->f28 = 0x3f800000;
+    matrix->m00 = 0x3f800000;
+    matrix->m01 = 0;
+    matrix->m02 = 0;
+    matrix->m10 = 0;
+    matrix->m11 = 0x3f800000;
+    matrix->m12 = 0;
+    matrix->m20 = 0;
+    matrix->m21 = 0;
+    matrix->m22 = 0x3f800000;
 }
 
-/* @draft 0x0067B2CE ff7 func_0067B2CE */
-void func_0067B2CE(S_00679C4F_10 *arg0)
+/* WHAT IT DOES: Takes the move out of a matrix.
+ * HOW: Writes 0, 0, 0 and 1 in the fourth row.
+ * Entry: the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B2CE ff7 ClearMatrixMove */
+void ClearMatrixMove(Matrix4 *matrix)
 {
-    arg0->f30 = 0;
-    arg0->f34 = 0;
-    arg0->f38 = 0;
-    arg0->f3C = 0x3f800000;
+    *(int *)&matrix->m30 = 0;
+    *(int *)&matrix->m31 = 0;
+    *(int *)&matrix->m32 = 0;
+    matrix->m33 = 0x3f800000;
 }
 
-/* @draft 0x0067B2FB ff7 func_0067B2FB */
-void func_0067B2FB(S_0067B2FB_8 *arg0)
+/* WHAT IT DOES: Sets the last column of a matrix to that of a matrix without perspective.
+ * HOW: Writes 0, 0, 0 and 1.
+ * Entry: the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B2FB ff7 ClearMatrixLastColumn */
+void ClearMatrixLastColumn(Matrix4 *matrix)
 {
-    arg0->f0C = 0;
-    arg0->f1C = 0;
-    arg0->f2C = 0;
-    arg0->f3C = 0x3f800000;
+    matrix->m03 = 0;
+    matrix->m13 = 0;
+    matrix->m23 = 0;
+    matrix->m33 = 0x3f800000;
 }
 
-/* @draft 0x0067B328 ff7 func_0067B328 */
-void func_0067B328(S_0067B328_8 *arg0)
+/* WHAT IT DOES: Keeps only the 3 by 3 part of a matrix. Nothing calls it.
+ * HOW: Writes 0 in the rest of the fourth row and column and 1 in the corner.
+ * Entry: the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B328 ff7 KeepMatrixRotationPlain */
+void KeepMatrixRotationPlain(RotationOnlyMatrix *matrix)
 {
-    arg0->f0C = 0;
-    arg0->f1C = 0;
-    arg0->f2C = 0;
-    arg0->f3C = 0x3f800000;
-    arg0->f30 = 0;
-    arg0->f34 = 0;
-    arg0->f38 = 0;
+    matrix->m03 = 0;
+    matrix->m13 = 0;
+    matrix->m23 = 0;
+    matrix->m33 = 0x3f800000;
+    matrix->m30 = 0;
+    matrix->m31 = 0;
+    matrix->m32 = 0;
 }
 
-/* @draft 0x0067B373 ff7 func_0067B373 */
-void func_0067B373(int arg0, S_005EF440_m4 *arg1)
+/* WHAT IT DOES: Makes a matrix that scales the same in all directions.
+ * HOW: Makes a matrix that changes nothing and stores the factor three times on the diagonal.
+ * Entry: the factor as the bits of a float, and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B373 ff7 MakeUniformScaleMatrix */
+void MakeUniformScaleMatrix(int scale, Matrix4 *matrix)
 {
-    func_0066BF60(arg1);
-    *(int *)arg1 = arg0;
-    *(int *)((char *)arg1 + 20) = arg0;
-    *(int *)((char *)arg1 + 40) = arg0;
+    MakeIdentityMatrix(matrix);
+    *(int *)matrix = scale;
+    *(int *)((char *)matrix + 20) = scale;
+    *(int *)((char *)matrix + 40) = scale;
 }
 
-/* @draft 0x0067B39E ff7 func_0067B39E */
-void func_0067B39E(S_0067B39E_8 *arg0, S_005EF440_m4 *arg1)
+/* WHAT IT DOES: Makes a matrix that scales by three factors.
+ * HOW: Makes a matrix that changes nothing and stores the factors on the diagonal.
+ * Entry: the factors for x, y and z, and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B39E ff7 MakeScaleMatrix */
+void MakeScaleMatrix(DrawVertex *scales, Matrix4 *matrix)
 {
-    func_0066BF60(arg1);
-    *(int *)arg1 = arg0->f00;
-    *(int *)((char *)arg1 + 20) = arg0->f04;
-    *(int *)((char *)arg1 + 40) = arg0->f08;
+    MakeIdentityMatrix(matrix);
+    *(int *)matrix = *(int *)&scales->positionX;
+    *(int *)((char *)matrix + 20) = *(int *)&scales->positionY;
+    *(int *)((char *)matrix + 40) = *(int *)&scales->positionZ;
 }
 
-/* @draft 0x0067B3D1 ff7 func_0067B3D1 */
-void func_0067B3D1(S_0067B3D1_8 *arg0, S_005EF440_m4 *arg1)
+/* WHAT IT DOES: Sets the move of a matrix.
+ * HOW: Stores the vector in the fourth row.
+ * Entry: the move and the matrix.
+ * Exit: the rest of the matrix stays. */
+/* @implements 0x0067B3D1 ff7 SetMatrixMove */
+void SetMatrixMove(MoveVector *move, Matrix4 *matrix)
 {
-    *(int *)((char *)arg1 + 48) = arg0->f00;
-    *(int *)((char *)arg1 + 52) = arg0->f04;
-    *(int *)((char *)arg1 + 56) = arg0->f08;
+    *(int *)((char *)matrix + 48) = move->x;
+    *(int *)((char *)matrix + 52) = move->y;
+    *(int *)((char *)matrix + 56) = move->z;
 }
 
-/* @draft 0x0067B3F9 ff7 func_0067B3F9 */
-void func_0067B3F9(S_0067B3F9_8 *arg0, S_0067B3F9_C *arg1)
+/* WHAT IT DOES: Sets the move of a matrix. Nothing calls it.
+ * HOW: Stores the vector in the fourth row, as SetMatrixMove does.
+ * Entry: the move and the matrix.
+ * Exit: the rest of the matrix stays. */
+/* @implements 0x0067B3F9 ff7 SetMatrixMovePlain */
+void SetMatrixMovePlain(SetMove *move, MovedMatrix *matrix)
 {
-    arg1->f30 = arg0->f00;
-    arg1->f34 = arg0->f04;
-    arg1->f38 = arg0->f08;
+    matrix->m30 = move->x;
+    matrix->m31 = move->y;
+    matrix->m32 = move->z;
 }
 
-/* @draft 0x0067B421 ff7 func_0067B421 */
-void func_0067B421(S_0067B3D1_8 *arg0, S_005EF440_m4 *arg1)
+/* WHAT IT DOES: Makes a matrix that moves.
+ * HOW: Makes a matrix that changes nothing and stores the move in the fourth row.
+ * Entry: the move and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B421 ff7 MakeMoveMatrix */
+void MakeMoveMatrix(MoveVector *move, Matrix4 *matrix)
 {
-    func_0066BF60(arg1);
-    func_0067B3D1(arg0, arg1);
+    MakeIdentityMatrix(matrix);
+    SetMatrixMove(move, matrix);
 }
 
-/* @draft 0x0067B442 ff7 func_0067B442 */
-void func_0067B442(S_0067B442_8 *arg0, S_005EF440_m4 *arg1)
+/* WHAT IT DOES: Sets the move of a matrix that expects columns.
+ * HOW: Stores the vector in the fourth column.
+ * Entry: the move and the matrix.
+ * Exit: the rest of the matrix stays. */
+/* @implements 0x0067B442 ff7 SetMatrixColumnMove */
+void SetMatrixColumnMove(ColumnMove *move, Matrix4 *matrix)
 {
-    arg1->f0C = arg0->f00;
-    arg1->f1C = arg0->f04;
-    *(int *)((char *)arg1 + 44) = arg0->f08;
+    matrix->m03 = move->x;
+    matrix->m13 = move->y;
+    *(int *)((char *)matrix + 44) = move->z;
 }
 
-/* @draft 0x0067B46A ff7 func_0067B46A */
-void func_0067B46A(S_0067B46A_8 *arg0, S_0067B46A_C *arg1)
+/* WHAT IT DOES: Sets the move of a matrix that expects columns. Nothing calls it.
+ * HOW: Stores the vector in the fourth column, as SetMatrixColumnMove does.
+ * Entry: the move and the matrix.
+ * Exit: the rest of the matrix stays. */
+/* @implements 0x0067B46A ff7 SetMatrixColumnMovePlain */
+void SetMatrixColumnMovePlain(SetColumnMove *move, ColumnMovedMatrix *matrix)
 {
-    arg1->f0C = arg0->f00;
-    arg1->f1C = arg0->f04;
-    arg1->f2C = arg0->f08;
+    matrix->m03 = move->x;
+    matrix->m13 = move->y;
+    matrix->m23 = move->z;
 }
 
-/* @draft 0x0067B492 ff7 func_0067B492 */
-void func_0067B492(S_0067B442_8 *arg0, S_005EF440_m4 *arg1)
+/* WHAT IT DOES: Makes a matrix that moves, for vectors that stand as columns.
+ * HOW: Makes a matrix that changes nothing and stores the move in the fourth column.
+ * Entry: the move and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B492 ff7 MakeColumnMoveMatrix */
+void MakeColumnMoveMatrix(ColumnMove *move, Matrix4 *matrix)
 {
-    func_0066BF60(arg1);
-    func_0067B442(arg0, arg1);
+    MakeIdentityMatrix(matrix);
+    SetMatrixColumnMove(move, matrix);
 }
 
-/* @draft 0x0067B4B3 ff7 func_0067B4B3 */
+/* WHAT IT DOES: Makes a matrix that turns about the x axis.
+ * HOW: Makes a matrix that changes nothing and stores cosine and sine of the angle in the two
+ *      rows of the other axes.
+ * Entry: the angle in degrees and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B4B3 ff7 MakeRotationMatrixX */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0067B4B3(float arg0, S_005EF440_m4 *arg1)
+void MakeRotationMatrixX(float degrees, Matrix4 *matrix)
 {
-    float local_Cb;
-    float local_8;
-    float local_4i;
+    float sinAngle;
+    float radians;
+    float ownCosine;
 
-    func_0066BF60(arg1);
-    local_8 = ((float (*)(int))func_006798F4)(*(int *)&arg0);
-    local_4i = cos(local_8);
-    local_Cb = sin(local_8);
-    arg1->f14 = local_4i;
-    arg1->f18 = local_Cb;
-    arg1->f24 = -local_Cb;
-    arg1->f28 = local_4i;
+    MakeIdentityMatrix(matrix);
+    radians = ((float (*)(int))DegreesToRadians)(*(int *)&degrees);
+    ownCosine = cos(radians);
+    sinAngle = sin(radians);
+    matrix->m11 = ownCosine;
+    matrix->m12 = sinAngle;
+    matrix->m21 = -sinAngle;
+    matrix->m22 = ownCosine;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0067B511 ff7 func_0067B511 */
+/* WHAT IT DOES: Makes a matrix that turns about the y axis.
+ * HOW: Makes a matrix that changes nothing and stores cosine and sine of the angle in the two
+ *      rows of the other axes.
+ * Entry: the angle in degrees and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B511 ff7 MakeRotationMatrixY */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0067B511(float arg0, S_005EF440_m4 *arg1)
+void MakeRotationMatrixY(float degrees, Matrix4 *matrix)
 {
-    float local_Cb;
-    float local_8;
-    float local_4i;
+    float sinAngle;
+    float radians;
+    float ownCosine;
 
-    func_0066BF60(arg1);
-    local_8 = ((float (*)(int))func_006798F4)(*(int *)&arg0);
-    local_4i = cos(local_8);
-    local_Cb = sin(local_8);
-    arg1->f00 = local_4i;
-    arg1->f08 = -local_Cb;
-    arg1->f20 = local_Cb;
-    arg1->f28 = local_4i;
+    MakeIdentityMatrix(matrix);
+    radians = ((float (*)(int))DegreesToRadians)(*(int *)&degrees);
+    ownCosine = cos(radians);
+    sinAngle = sin(radians);
+    matrix->m00 = ownCosine;
+    matrix->m02 = -sinAngle;
+    matrix->m20 = sinAngle;
+    matrix->m22 = ownCosine;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0067B56E ff7 func_0067B56E */
+/* WHAT IT DOES: Makes a matrix that turns about the z axis.
+ * HOW: Makes a matrix that changes nothing and stores cosine and sine of the angle in the two
+ *      rows of the other axes.
+ * Entry: the angle in degrees and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B56E ff7 MakeRotationMatrixZ */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0067B56E(float arg0, S_005EF440_m4 *arg1)
+void MakeRotationMatrixZ(float degrees, Matrix4 *matrix)
 {
-    float local_Cb;
-    float local_8;
-    float local_4i;
+    float sinAngle;
+    float radians;
+    float ownCosine;
 
-    func_0066BF60(arg1);
-    local_8 = ((float (*)(int))func_006798F4)(*(int *)&arg0);
-    local_4i = cos(local_8);
-    local_Cb = sin(local_8);
-    arg1->f00 = local_4i;
-    arg1->f04 = local_Cb;
-    arg1->f10 = -local_Cb;
-    arg1->f14 = local_4i;
+    MakeIdentityMatrix(matrix);
+    radians = ((float (*)(int))DegreesToRadians)(*(int *)&degrees);
+    ownCosine = cos(radians);
+    sinAngle = sin(radians);
+    matrix->m00 = ownCosine;
+    matrix->m01 = sinAngle;
+    matrix->m10 = -sinAngle;
+    matrix->m11 = ownCosine;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0067B5CB ff7 func_0067B5CB */
+/* WHAT IT DOES: Makes a matrix that turns about the x axis, for vectors that stand as columns.
+ * HOW: As MakeRotationMatrixX, with rows and columns exchanged.
+ * Entry: the angle in degrees and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B5CB ff7 MakeColumnRotationMatrixX */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0067B5CB(float arg0, S_005EF440_m4 *arg1)
+void MakeColumnRotationMatrixX(float degrees, Matrix4 *matrix)
 {
-    float local_Cb;
-    float local_8;
-    float local_4i;
+    float sinAngle;
+    float radians;
+    float ownCosine;
 
-    func_0066BF60(arg1);
-    local_8 = ((float (*)(int))func_006798F4)(*(int *)&arg0);
-    local_4i = cos(local_8);
-    local_Cb = sin(local_8);
-    arg1->f14 = local_4i;
-    arg1->f18 = -local_Cb;
-    arg1->f24 = local_Cb;
-    arg1->f28 = local_4i;
+    MakeIdentityMatrix(matrix);
+    radians = ((float (*)(int))DegreesToRadians)(*(int *)&degrees);
+    ownCosine = cos(radians);
+    sinAngle = sin(radians);
+    matrix->m11 = ownCosine;
+    matrix->m12 = -sinAngle;
+    matrix->m21 = sinAngle;
+    matrix->m22 = ownCosine;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0067B629 ff7 func_0067B629 */
+/* WHAT IT DOES: Makes a matrix that turns about the y axis, for vectors that stand as columns.
+ * HOW: As MakeRotationMatrixY, with rows and columns exchanged.
+ * Entry: the angle in degrees and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B629 ff7 MakeColumnRotationMatrixY */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0067B629(float arg0, S_005EF440_m4 *arg1)
+void MakeColumnRotationMatrixY(float degrees, Matrix4 *matrix)
 {
-    float local_Cb;
-    float local_8;
-    float local_4i;
+    float sinAngle;
+    float radians;
+    float ownCosine;
 
-    func_0066BF60(arg1);
-    local_8 = ((float (*)(int))func_006798F4)(*(int *)&arg0);
-    local_4i = cos(local_8);
-    local_Cb = sin(local_8);
-    arg1->f00 = local_4i;
-    arg1->f08 = local_Cb;
-    arg1->f20 = -local_Cb;
-    arg1->f28 = local_4i;
+    MakeIdentityMatrix(matrix);
+    radians = ((float (*)(int))DegreesToRadians)(*(int *)&degrees);
+    ownCosine = cos(radians);
+    sinAngle = sin(radians);
+    matrix->m00 = ownCosine;
+    matrix->m02 = sinAngle;
+    matrix->m20 = -sinAngle;
+    matrix->m22 = ownCosine;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0067B686 ff7 func_0067B686 */
+/* WHAT IT DOES: Makes a matrix that turns about the z axis, for vectors that stand as columns.
+ * HOW: As MakeRotationMatrixZ, with rows and columns exchanged.
+ * Entry: the angle in degrees and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B686 ff7 MakeColumnRotationMatrixZ */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0067B686(float arg0, S_005EF440_m4 *arg1)
+void MakeColumnRotationMatrixZ(float degrees, Matrix4 *matrix)
 {
-    float local_Cb;
-    float local_8;
-    float local_4i;
+    float sinAngle;
+    float radians;
+    float ownCosine;
 
-    func_0066BF60(arg1);
-    local_8 = ((float (*)(int))func_006798F4)(*(int *)&arg0);
-    local_4i = cos(local_8);
-    local_Cb = sin(local_8);
-    arg1->f00 = local_4i;
-    arg1->f04 = -local_Cb;
-    arg1->f10 = local_Cb;
-    arg1->f14 = local_4i;
+    MakeIdentityMatrix(matrix);
+    radians = ((float (*)(int))DegreesToRadians)(*(int *)&degrees);
+    ownCosine = cos(radians);
+    sinAngle = sin(radians);
+    matrix->m00 = ownCosine;
+    matrix->m01 = -sinAngle;
+    matrix->m10 = sinAngle;
+    matrix->m11 = ownCosine;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0067B6E3 ff7 func_0067B6E3 */
-void func_0067B6E3(S_0067B3D1_8 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Adds a move after a matrix and stores the result in another place. Nothing
+ *      calls it.
+ * HOW: Multiplies the matrix by one that moves.
+ * Entry: the move, the matrix and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067B6E3 ff7 MoveMatrixInto */
+void MoveMatrixInto(MoveVector *move, int matrix, int result)
 {
-    int local_40m[16];
+    int moveMatrix[16];
 
-    func_0067B421(arg0, (S_005EF440_m4 *)(int)local_40m);
-    func_0066C3F4(arg1, (int)local_40m, arg2);
+    MakeMoveMatrix(move, (Matrix4 *)moveMatrix);
+    MultiplyMatrix(matrix, (int)moveMatrix, result);
 }
 
-/* @draft 0x0067B711 ff7 func_0067B711 */
-void func_0067B711(S_0067B711_8 *arg0, S_0067B711_C *arg1)
+/* WHAT IT DOES: Adds a vector to the move of a matrix. Nothing calls it.
+ * HOW: Adds the three numbers to the fourth row.
+ * Entry: the vector and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B711 ff7 AddMatrixMove */
+void AddMatrixMove(FloatVector *offset, ShiftedMatrix *matrix)
 {
-    arg1->f30 += arg0->f00;
-    arg1->f34 += arg0->f04;
-    arg1->f38 += arg0->f08;
+    matrix->m30 += offset->x;
+    matrix->m31 += offset->y;
+    matrix->m32 += offset->z;
 }
 
-/* @draft 0x0067B74B ff7 func_0067B74B */
-void func_0067B74B(S_0067B442_8 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Adds a move after a matrix that expects columns and stores the result in
+ *      another place. Nothing calls it.
+ * HOW: Multiplies one that moves by the matrix.
+ * Entry: the move, the matrix and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067B74B ff7 MoveColumnMatrixInto */
+void MoveColumnMatrixInto(ColumnMove *move, int matrix, int result)
 {
-    int local_40m[16];
+    int moveMatrix[16];
 
-    func_0067B492(arg0, (S_005EF440_m4 *)(int)local_40m);
-    func_0066C3F4((int)local_40m, arg1, arg2);
+    MakeColumnMoveMatrix(move, (Matrix4 *)moveMatrix);
+    MultiplyMatrix((int)moveMatrix, matrix, result);
 }
 
-/* @draft 0x0067B779 ff7 func_0067B779 */
-void func_0067B779(S_0067B779_8 *arg0, S_0067B779_C *arg1)
+/* WHAT IT DOES: Adds a vector to the move of a matrix that expects columns. Nothing calls it.
+ * HOW: Adds the three numbers to the fourth column.
+ * Entry: the vector and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067B779 ff7 AddMatrixColumnMove */
+void AddMatrixColumnMove(FloatVector *offset, ColumnShiftedMatrix *matrix)
 {
-    arg1->f0C += arg0->f00;
-    arg1->f1C += arg0->f04;
-    arg1->f2C += arg0->f08;
+    matrix->m03 += offset->x;
+    matrix->m13 += offset->y;
+    matrix->m23 += offset->z;
 }
 
-/* @draft 0x0067B7B3 ff7 func_0067B7B3 */
-void func_0067B7B3(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Adds a turn about one axis after a matrix and stores the result in another
+ *      place.
+ * HOW: Makes the matrix of the turn and multiplies the given matrix by it.
+ * Entry: the axis, 0 x, 1 y, 2 z; the angle in degrees as the bits of a float; the matrix; the
+ *        place for the result.
+ * Exit: the result is written. Another axis than 0 to 2 leaves the matrix of the turn unset. */
+/* @implements 0x0067B7B3 ff7 RotateMatrixInto */
+void RotateMatrixInto(int axis, int degrees, int matrix, int result)
 {
-    int local_40m[16];
+    int rotation[16];
 
-    switch (arg0) {
+    switch (axis) {
     case 0:
-        ((int (*)(int, int))func_0067B4B3)(arg1, (int)local_40m);
+        ((int (*)(int, int))MakeRotationMatrixX)(degrees, (int)rotation);
         break;
     case 1:
-        ((int (*)(int, int))func_0067B511)(arg1, (int)local_40m);
+        ((int (*)(int, int))MakeRotationMatrixY)(degrees, (int)rotation);
         break;
     case 2:
-        ((int (*)(int, int))func_0067B56E)(arg1, (int)local_40m);
+        ((int (*)(int, int))MakeRotationMatrixZ)(degrees, (int)rotation);
     }
-    func_0066C3F4(arg2, (int)local_40m, arg3);
+    MultiplyMatrix(matrix, (int)rotation, result);
 }
 
-/* @draft 0x0067B81F ff7 func_0067B81F */
-void func_0067B81F(int arg0, int arg1, S_005EF440_m4 *arg2)
+/* WHAT IT DOES: Adds a turn about one axis after a matrix.
+ * HOW: Works on a copy of the matrix.
+ * Entry: the axis, 0 x, 1 y, 2 z; the angle in degrees as the bits of a float; the matrix,
+ *        which is changed.
+ * Exit: nothing. */
+/* @implements 0x0067B81F ff7 RotateMatrixOnAxis */
+void RotateMatrixOnAxis(int axis, int degrees, Matrix4 *matrix)
 {
-    int local_40m[16];
+    int oldMatrix[16];
 
-    *(Block64 *)local_40m = *(Block64 *)arg2;
-    func_0067B7B3(arg0, arg1, (int)local_40m, (int)arg2);
+    *(Block64 *)oldMatrix = *(Block64 *)matrix;
+    RotateMatrixInto(axis, degrees, (int)oldMatrix, (int)matrix);
 }
 
-/* @draft 0x0067B852 ff7 func_0067B852 */
-void func_0067B852(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Adds a turn about one axis after a matrix that expects columns and stores the
+ *      result in another place.
+ * HOW: Makes the matrix of the turn and multiplies it by the given matrix.
+ * Entry: the axis, 0 x, 1 y, 2 z; the angle in degrees as the bits of a float; the matrix; the
+ *        place for the result.
+ * Exit: the result is written. Another axis than 0 to 2 leaves the matrix of the turn unset. */
+/* @implements 0x0067B852 ff7 RotateColumnMatrixInto */
+void RotateColumnMatrixInto(int axis, int degrees, int matrix, int result)
 {
-    int local_40m[16];
+    int rotation[16];
 
-    switch (arg0) {
+    switch (axis) {
     case 0:
-        ((int (*)(int, int))func_0067B5CB)(arg1, (int)local_40m);
+        ((int (*)(int, int))MakeColumnRotationMatrixX)(degrees, (int)rotation);
         break;
     case 1:
-        ((int (*)(int, int))func_0067B629)(arg1, (int)local_40m);
+        ((int (*)(int, int))MakeColumnRotationMatrixY)(degrees, (int)rotation);
         break;
     case 2:
-        ((int (*)(int, int))func_0067B686)(arg1, (int)local_40m);
+        ((int (*)(int, int))MakeColumnRotationMatrixZ)(degrees, (int)rotation);
     }
-    func_0066C3F4((int)local_40m, arg2, arg3);
+    MultiplyMatrix((int)rotation, matrix, result);
 }
 
-/* @draft 0x0067B8BE ff7 func_0067B8BE */
-void func_0067B8BE(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Adds a turn about one axis after a matrix that expects columns. Nothing calls
+ *      it.
+ * HOW: Works on a copy of the matrix.
+ * Entry: the axis, 0 x, 1 y, 2 z; the angle in degrees as the bits of a float; the matrix,
+ *        which is changed.
+ * Exit: nothing. */
+/* @implements 0x0067B8BE ff7 RotateColumnMatrixOnAxis */
+void RotateColumnMatrixOnAxis(int axis, int degrees, int matrix)
 {
-    int local_40m[16];
+    int oldMatrix[16];
 
-    *(Block64 *)local_40m = *(Block64 *)arg2;
-    func_0067B852(arg0, arg1, (int)local_40m, arg2);
+    *(Block64 *)oldMatrix = *(Block64 *)matrix;
+    RotateColumnMatrixInto(axis, degrees, (int)oldMatrix, matrix);
 }
 
-/* @draft 0x0067B8F1 ff7 func_0067B8F1 */
-void func_0067B8F1(S_0067B8F1_8 *arg0, S_0067B8F1_C *arg1)
+/* WHAT IT DOES: Exchanges rows and columns of the 3 by 3 part of a matrix.
+ * HOW: Copies the nine numbers one by one. For a matrix that only turns this is the turn back.
+ * Entry: the matrix and another place for the result.
+ * Exit: the fourth row and column of the result stay. */
+/* @implements 0x0067B8F1 ff7 TransposeRotation */
+void TransposeRotation(Matrix4 *matrix, Matrix4 *result)
 {
-    arg1->f00 = arg0->f00;
-    arg1->f04 = arg0->f10;
-    arg1->f08 = arg0->f20;
-    arg1->f10 = arg0->f04;
-    arg1->f14 = arg0->f14;
-    arg1->f18 = arg0->f24;
-    arg1->f20 = arg0->f08;
-    arg1->f24 = arg0->f18;
-    arg1->f28 = arg0->f28;
+    *(int *)&result->m00 = *(int *)&matrix->m00;
+    *(int *)&result->m01 = *(int *)&matrix->m10;
+    *(int *)&result->m02 = *(int *)&matrix->m20;
+    *(int *)&result->m10 = *(int *)&matrix->m01;
+    *(int *)&result->m11 = *(int *)&matrix->m11;
+    *(int *)&result->m12 = *(int *)&matrix->m21;
+    *(int *)&result->m20 = *(int *)&matrix->m02;
+    *(int *)&result->m21 = *(int *)&matrix->m12;
+    *(int *)&result->m22 = *(int *)&matrix->m22;
 }
 
-/* @draft 0x0067B960 ff7 func_0067B960 */
-void func_0067B960(S_0067B960_8 *arg0, S_0067CD44_C *arg1)
+/* WHAT IT DOES: Exchanges rows and columns of a matrix.
+ * HOW: Copies the 16 numbers one by one.
+ * Entry: the matrix and another place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067B960 ff7 TransposeMatrix */
+void TransposeMatrix(Matrix4 *matrix, Matrix4 *result)
 {
-    *(int *)arg1 = arg0->f00;
-    *(int *)((char *)arg1 + 4) = arg0->f10;
-    *(int *)((char *)arg1 + 8) = arg0->f20;
-    *(int *)((char *)arg1 + 12) = arg0->f30;
-    *(int *)((char *)arg1 + 16) = arg0->f04;
-    *(int *)((char *)arg1 + 20) = arg0->f14;
-    *(int *)((char *)arg1 + 24) = arg0->f24;
-    *(int *)((char *)arg1 + 28) = arg0->f34;
-    *(int *)((char *)arg1 + 32) = arg0->f08;
-    *(int *)((char *)arg1 + 36) = arg0->f18;
-    *(int *)((char *)arg1 + 40) = arg0->f28;
-    *(int *)((char *)arg1 + 44) = arg0->f38;
-    *(int *)((char *)arg1 + 48) = arg0->f0C;
-    *(int *)((char *)arg1 + 52) = arg0->f1C;
-    *(int *)((char *)arg1 + 56) = arg0->f2C;
-    *(int *)((char *)arg1 + 60) = arg0->f3C;
+    *(int *)result = *(int *)&matrix->m00;
+    *(int *)((char *)result + 4) = *(int *)&matrix->m10;
+    *(int *)((char *)result + 8) = *(int *)&matrix->m20;
+    *(int *)((char *)result + 12) = *(int *)&matrix->m30;
+    *(int *)((char *)result + 16) = *(int *)&matrix->m01;
+    *(int *)((char *)result + 20) = *(int *)&matrix->m11;
+    *(int *)((char *)result + 24) = *(int *)&matrix->m21;
+    *(int *)((char *)result + 28) = *(int *)&matrix->m31;
+    *(int *)((char *)result + 32) = *(int *)&matrix->m02;
+    *(int *)((char *)result + 36) = *(int *)&matrix->m12;
+    *(int *)((char *)result + 40) = *(int *)&matrix->m22;
+    *(int *)((char *)result + 44) = *(int *)&matrix->m32;
+    *(int *)((char *)result + 48) = matrix->m03;
+    *(int *)((char *)result + 52) = matrix->m13;
+    *(int *)((char *)result + 56) = matrix->m23;
+    *(int *)((char *)result + 60) = matrix->m33;
 }
 
-/* @draft 0x0067BA23 ff7 func_0067BA23 */
-void func_0067BA23(S_0067CD44_C *arg0)
+/* WHAT IT DOES: Exchanges rows and columns of a matrix in its own place.
+ * HOW: Works on a copy.
+ * Entry: the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067BA23 ff7 TransposeMatrixInPlace */
+void TransposeMatrixInPlace(Matrix4 *matrix)
 {
-    int local_40m[16];
+    int oldMatrix[16];
 
-    *(Block64 *)local_40m = *(Block64 *)arg0;
-    func_0067B960((S_0067B960_8 *)(int)local_40m, arg0);
+    *(Block64 *)oldMatrix = *(Block64 *)matrix;
+    TransposeMatrix((Matrix4 *)oldMatrix, matrix);
 }
 
-/* @draft 0x0067BA4E ff7 func_0067BA4E */
+/* WHAT IT DOES: Makes the matrix that turns the space in front of the camera into the picture.
+ * HOW: One matrix holds the scale of the sides and moves the centre of the picture, the other
+ *      one the depth and the perspective; the result is their product. The view angle counts
+ *      for the height. When the graphics record has a height for the projection the sides are
+ *      scaled by 0.75 whatever the shape of the view is, and the vertical centre is corrected
+ *      for that.
+ * Entry: the height of the view divided by its width; the view angle in degrees as the bits of
+ *        a float; the near and the far plane; the centre of the picture as an offset in pixels;
+ *        width and height of the view; the place for the matrix.
+ * Exit: the matrix is written when the near plane is above 0 and before the far plane;
+ *        otherwise nothing. */
+/* @implements 0x0067BA4E ff7 MakeProjectionMatrix */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0067BA4E(float arg0, int arg1, float arg2, float arg3, float arg4, float arg5, float arg6, float arg7, S_00428FFC_mC *arg8)
+void MakeProjectionMatrix(float aspect, int viewAngle, float nearPlane, float farPlane, float centreX, float centreY, float viewWidth, float viewHeight, int result)
 {
-    float local_98i;
-    float local_94g;
-    S_005EF440_m4 *local_90e;
-    float local_8Cf;
-    int local_88a[16];
-    int local_48p[16];
-    S_0040AA70_m8 *local_8g;
-    S_005EF440_m4 *local_4i;
+    float ownVerticalScale;
+    float halfHeight;
+    Matrix4 *curPerspective;
+    float viewRadiansHeld;
+    int screenSpace[16];
+    int perspectiveSpace[16];
+    GraphicsState *state;
+    Matrix4 *screenScale;
 
-    local_8g = func_00675C8B();
-    local_4i = (S_005EF440_m4 *)(int)local_88a;
-    local_90e = (S_005EF440_m4 *)(int)local_48p;
-    func_0066BF60(local_4i);
-    func_0066BF60(local_90e);
-    if (arg8 && (local_4i && (local_90e && (arg2 > 0.0f && arg2 < arg3)))) {
-        if (local_8g->f860) {
-            local_4i->f00 = 0.75f;
+    state = GetGraphicsState();
+    screenScale = (Matrix4 *)screenSpace;
+    curPerspective = (Matrix4 *)perspectiveSpace;
+    MakeIdentityMatrix(screenScale);
+    MakeIdentityMatrix(curPerspective);
+    if (result && (screenScale && (curPerspective && (nearPlane > 0.0f && nearPlane < farPlane)))) {
+        if (state->projectionHeight) {
+            screenScale->m00 = 0.75f;
         } else {
-            local_4i->f00 = arg0;
+            screenScale->m00 = aspect;
         }
-        local_4i->f14 = -1.0f;
-        local_4i->f28 = 1.0f;
-        if (arg6 > 0.0f && arg7 > 0.0f) {
-            if (local_8g->f860) {
-                local_98i = arg0 / 0.75f * 2.0f;
+        screenScale->m11 = -1.0f;
+        screenScale->m22 = 1.0f;
+        if (viewWidth > 0.0f && viewHeight > 0.0f) {
+            if (state->projectionHeight) {
+                ownVerticalScale = aspect / 0.75f * 2.0f;
             } else {
-                local_98i = 2.0f;
+                ownVerticalScale = 2.0f;
             }
-            local_4i->f30 = arg4 * 2.0f / arg6;
-            local_4i->f34 = -(arg5 * local_98i) / arg7;
+            screenScale->m30 = centreX * 2.0f / viewWidth;
+            screenScale->m31 = -(centreY * ownVerticalScale) / viewHeight;
         }
-        local_8Cf = ((float (*)(int))func_006798F4)(arg1);
-        local_94g = arg2 * tan(local_8Cf / 2.0f);
-        local_90e->f28 = local_94g * arg3 / ((arg3 - arg2) * arg2);
-        local_90e->f2C = local_94g / arg2;
-        local_90e->f38 = -local_94g * arg3 / (arg3 - arg2);
-        local_90e->f3C = 0;
-        func_0066C3F4((int)local_90e, (int)local_4i, (int)arg8);
+        viewRadiansHeld = ((float (*)(int))DegreesToRadians)(viewAngle);
+        halfHeight = nearPlane * tan(viewRadiansHeld / 2.0f);
+        curPerspective->m22 = halfHeight * farPlane / ((farPlane - nearPlane) * nearPlane);
+        *(float *)&curPerspective->m23 = halfHeight / nearPlane;
+        curPerspective->m32 = -halfHeight * farPlane / (farPlane - nearPlane);
+        curPerspective->m33 = 0;
+        MultiplyMatrix((int)curPerspective, (int)screenScale, result);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0067BC13 ff7 func_0067BC13 */
+/* WHAT IT DOES: Makes a projection matrix that scales width and height the same. Nothing calls
+ *      it.
+ * HOW: One matrix holds the scale, the other one the depth and the perspective; the result is
+ *      their product. The scale is the far plane divided by half the height of the view at the
+ *      near plane.
+ * Entry: the view angle in degrees as the bits of a float, the near and the far plane and the
+ *        place for the matrix.
+ * Exit: the matrix is written when the near plane is above 0 and before the far plane;
+ *        otherwise nothing. */
+/* @implements 0x0067BC13 ff7 MakeSquareProjectionMatrix */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0067BC13(int arg0, float arg1, float arg2, S_005EF440_m4 *arg3)
+void MakeSquareProjectionMatrix(int viewAngle, float nearPlane, float farPlane, Matrix4 *result)
 {
-    float local_90f;
-    S_005EF440_m4 *local_8Ch;
-    float local_88c;
-    int local_84[16];
-    int local_44n[16];
-    S_005EF440_m4 *local_4i;
+    float halfHeight;
+    Matrix4 *depthMatrix;
+    float thisRadians;
+    int scaleSpace[16];
+    int curPerspectiveSpace[16];
+    Matrix4 *scaleMatrix;
 
-    local_4i = (S_005EF440_m4 *)(int)local_84;
-    local_8Ch = (S_005EF440_m4 *)(int)local_44n;
-    func_0066BF60(local_4i);
-    func_0066BF60(local_8Ch);
-    if (arg3 && (local_4i && (local_8Ch && (arg1 > 0.0f && arg1 < arg2)))) {
-        func_0066BF60(arg3);
-        local_88c = ((float (*)(int))func_006798F4)(arg0);
-        local_90f = arg1 * tan(local_88c / 2.0f);
-        local_4i->f00 = arg2 / local_90f;
-        local_4i->f14 = arg2 / local_90f;
-        local_8Ch->f28 = arg1 / (arg1 - arg2);
-        local_8Ch->f2C = 1.0f;
-        local_8Ch->f38 = -arg1 * arg2 / (arg1 - arg2);
-        local_8Ch->f3C = 0;
-        func_0066C3F4((int)local_8Ch, (int)local_4i, (int)arg3);
+    scaleMatrix = (Matrix4 *)scaleSpace;
+    depthMatrix = (Matrix4 *)curPerspectiveSpace;
+    MakeIdentityMatrix(scaleMatrix);
+    MakeIdentityMatrix(depthMatrix);
+    if (result && (scaleMatrix && (depthMatrix && (nearPlane > 0.0f && nearPlane < farPlane)))) {
+        MakeIdentityMatrix(result);
+        thisRadians = ((float (*)(int))DegreesToRadians)(viewAngle);
+        halfHeight = nearPlane * tan(thisRadians / 2.0f);
+        scaleMatrix->m00 = farPlane / halfHeight;
+        scaleMatrix->m11 = farPlane / halfHeight;
+        depthMatrix->m22 = nearPlane / (nearPlane - farPlane);
+        *(float *)&depthMatrix->m23 = 1.0f;
+        depthMatrix->m32 = -nearPlane * farPlane / (nearPlane - farPlane);
+        depthMatrix->m33 = 0;
+        MultiplyMatrix((int)depthMatrix, (int)scaleMatrix, (int)result);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0067BD46 ff7 func_0067BD46 */
-void func_0067BD46(S_0067BD46_8 *arg0)
+/* WHAT IT DOES: Frees a set of matrices.
+ * HOW: Frees the list of matrices with its marks when the set has one, then its world, view and
+ *      projection matrix, the three matrices the device holds and the record.
+ * Entry: the set; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0067BD46 ff7 FreeMatrixSet */
+void FreeMatrixSet(MatrixSet *matrixSet)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    if (arg0) {
-        if (arg0->f00) {
-            func_0065F610(arg0->f0C, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6a9);
-            func_0065F610(arg0->f10, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6aa);
+    if (matrixSet) {
+        if (matrixSet->ownsList) {
+            FreeMemory(matrixSet->marks, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6a9);
+            FreeMemory(matrixSet->matrices, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6aa);
         }
-        func_00679A4F(arg0->f14);
-        func_00679A4F(arg0->f18);
-        func_00679A4F(arg0->f1C);
-        local_4i = func_00675C8B();
-        if (local_4i) {
-            func_0067991C(arg0->f20, local_4i);
-            func_0067991C(arg0->f24, local_4i);
-            func_0067991C(arg0->f28, local_4i);
+        FreeMatrix(matrixSet->worldMatrix);
+        FreeMatrix(matrixSet->viewMatrix);
+        FreeMatrix(matrixSet->projectionMatrix);
+        state = GetGraphicsState();
+        if (state) {
+            DeleteDeviceMatrix(matrixSet->worldHandle, state);
+            DeleteDeviceMatrix(matrixSet->viewHandle, state);
+            DeleteDeviceMatrix(matrixSet->projectionHandle, state);
         }
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6ba);
+        FreeMemory((int)matrixSet, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6ba);
     }
 }
 
-/* @draft 0x0067BE1C ff7 func_0067BE1C */
-S_00428FFC_mC *func_0067BE1C(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Makes a set of matrices.
+ * HOW: Takes 44 cleared bytes. With a number above 0 it also gets a list of that many matrices
+ *      that change nothing, one byte for each as a mark, and a world matrix that the device
+ *      holds.
+ * Entry: the number of matrices in the list; it may be 0.
+ * Exit: the set, or 0 without memory. */
+/* @implements 0x0067BE1C ff7 NewMatrixSet */
+MatrixListSet *NewMatrixSet(int matrixCount)
 {
-    int local_8a;
-    S_00428FFC_mC *local_4i;
+    int index;
+    MatrixListSet *matrixSet;
 
-    local_4i = func_0065FA29(1, 44, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6c2);
-    if (local_4i && (int)arg0 > 0) {
-        local_4i->f00 = 1e-45f;
-        *(int *)((char *)local_4i + 4) = (int)arg0;
-        *(int *)((char *)local_4i + 12) = (int)func_0065FA29((int)arg0, 1, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6cb);
-        *(int *)((char *)local_4i + 16) = (int)func_0065FA29((int)arg0, 64, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6cc);
-        if (*(int *)((char *)local_4i + 16)) {
-            for (local_8a = 0; local_8a < (int)arg0; local_8a++) {
-                func_0066BF60((S_005EF440_m4 *)(*(int *)((char *)local_4i + 16) + local_8a * 64));
+    matrixSet = (MatrixListSet *)AllocateClearedMemory(1, 44, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6c2);
+    if (matrixSet && matrixCount > 0) {
+        matrixSet->ownsList = 1;
+        *(int *)((char *)matrixSet + 4) = matrixCount;
+        *(int *)((char *)matrixSet + 12) = (int)AllocateClearedMemory(matrixCount, 1, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6cb);
+        *(int *)((char *)matrixSet + 16) = (int)AllocateClearedMemory(matrixCount, 64, "C:\\lib\\src\\graphics\\dx_mat.cpp", 0x6cc);
+        if (*(int *)((char *)matrixSet + 16)) {
+            for (index = 0; index < matrixCount; index++) {
+                MakeIdentityMatrix((Matrix4 *)(*(int *)((char *)matrixSet + 16) + index * 64));
             }
         }
-        local_4i->f20 = func_00679968(func_00675C8B());
+        matrixSet->worldHandle = CreateDeviceMatrix(GetGraphicsState());
     }
-    return local_4i;
+    return matrixSet;
 }
 
-/* @draft 0x0067BEF4 ff7 func_0067BEF4 */
-S_00428FFC_mC *func_0067BEF4(void)
+/* WHAT IT DOES: Makes a set of matrices without a list.
+ * HOW: Calls NewMatrixSet with 0.
+ * Entry: nothing.
+ * Exit: the set, or 0 without memory. */
+/* @implements 0x0067BEF4 ff7 NewEmptyMatrixSet */
+int NewEmptyMatrixSet(void)
 {
-    return func_0067BE1C(0);
+    return (int)NewMatrixSet(0);
 }
 
-/* @draft 0x0067BF03 ff7 func_0067BF03 */
-void func_0067BF03(int arg0, int arg1, S_0067BF03_10 *arg2, S_0040AA70_m8 *arg3)
+/* WHAT IT DOES: Sets a matrix of a set for the first Direct3D interface. It is the entry of the
+ *      driver's table for that.
+ * HOW: Copies the matrix into the one of the set, or notes its address when the set has none
+ *      yet. A matrix that the device holds is made when there is none, and the numbers are
+ *      copied into it.
+ * Entry: the kind, 0 world, 1 view, 2 projection; the matrix; the set, which may be 0; the
+ *        graphics record.
+ * Exit: nothing. */
+/* @implements 0x0067BF03 ff7 SetDirect3dMatrix */
+void SetDirect3dMatrix(int matrixKind, int matrix, DirectMatrixSet *matrixSet, GraphicsState *state)
 {
-    if (arg2) {
-        switch (arg0) {
+    if (matrixSet) {
+        switch (matrixKind) {
         case 0:
-            if (arg2->f14) {
-                *(Block64 *)arg2->f14 = *(Block64 *)arg1;
+            if (matrixSet->worldMatrix) {
+                *(Block64 *)matrixSet->worldMatrix = *(Block64 *)matrix;
             } else {
-                arg2->f14 = arg1;
+                matrixSet->worldMatrix = matrix;
             }
-            if (!arg2->f20) {
-                arg2->f20 = func_00679968(arg3);
+            if (!matrixSet->worldHandle) {
+                matrixSet->worldHandle = CreateDeviceMatrix(state);
             }
-            if (arg2->f14) {
-                func_006799BB(arg1, arg2->f20, arg3);
+            if (matrixSet->worldMatrix) {
+                SetDeviceMatrix(matrix, matrixSet->worldHandle, state);
             }
             break;
         case 1:
-            if (arg2->f18) {
-                *(Block64 *)arg2->f18 = *(Block64 *)arg1;
+            if (matrixSet->viewMatrix) {
+                *(Block64 *)matrixSet->viewMatrix = *(Block64 *)matrix;
             } else {
-                arg2->f18 = arg1;
+                matrixSet->viewMatrix = matrix;
             }
-            if (!arg2->f24) {
-                arg2->f24 = func_00679968(arg3);
+            if (!matrixSet->viewHandle) {
+                matrixSet->viewHandle = CreateDeviceMatrix(state);
             }
-            if (arg2->f18) {
-                func_006799BB(arg1, arg2->f24, arg3);
+            if (matrixSet->viewMatrix) {
+                SetDeviceMatrix(matrix, matrixSet->viewHandle, state);
             }
             break;
         case 2:
-            if (arg2->f1C) {
-                *(Block64 *)arg2->f1C = *(Block64 *)arg1;
+            if (matrixSet->projectionMatrix) {
+                *(Block64 *)matrixSet->projectionMatrix = *(Block64 *)matrix;
             } else {
-                arg2->f1C = arg1;
+                matrixSet->projectionMatrix = matrix;
             }
-            if (!arg2->f28) {
-                arg2->f28 = func_00679968(arg3);
+            if (!matrixSet->projectionHandle) {
+                matrixSet->projectionHandle = CreateDeviceMatrix(state);
             }
-            if (arg2->f1C) {
-                func_006799BB(arg1, arg2->f28, arg3);
+            if (matrixSet->projectionMatrix) {
+                SetDeviceMatrix(matrix, matrixSet->projectionHandle, state);
             }
         }
     }
 }
 
-/* @draft 0x0067C05E ff7 func_0067C05E */
-S_0066118F_C *func_0067C05E(int arg0, S_0068A349_m10 *arg1)
+/* WHAT IT DOES: Gives a matrix of a set.
+ * HOW: Chooses among the three addresses.
+ * Entry: the kind, 0 world, 1 view, 2 projection; and the set, which may be 0.
+ * Exit: the matrix, or 0. */
+/* @implements 0x0067C05E ff7 GetMatrixOfKind */
+Matrix4 *GetMatrixOfKind(int matrixKind, MemoryBlock *matrixSet)
 {
-    S_0066118F_C *local_4i;
+    Matrix4 *matrix;
 
-    local_4i = 0;
-    if (arg1) {
-        switch (arg0) {
+    matrix = 0;
+    if (matrixSet) {
+        switch (matrixKind) {
         case 0:
-            local_4i = arg1->f14;
+            matrix = (Matrix4 *)matrixSet->worldMatrix;
             break;
         case 1:
-            local_4i = arg1->f18;
+            matrix = *(Matrix4 **)&matrixSet->viewMatrix;
             break;
         case 2:
-            local_4i = arg1->f1C;
+            matrix = (Matrix4 *)matrixSet->projectionMatrix;
         }
     }
-    return local_4i;
+    return matrix;
 }
 
-/* @draft 0x0067C0B1 ff7 func_0067C0B1 */
-void func_0067C0B1(int arg0, int arg1, S_0067C0B1_10 *arg2)
+/* WHAT IT DOES: Sets the mark of a matrix in the list of a set.
+ * HOW: Stores one byte. What the marks are read for is not known.
+ * Entry: the mark, the number of the matrix and the set, which may be 0.
+ * Exit: a number beyond the list changes nothing. */
+/* @implements 0x0067C0B1 ff7 MarkMatrixSetEntry */
+void MarkMatrixSetEntry(int mark, int index, MatrixSetEntries *matrixSet)
 {
-    if (arg2 && (arg2->f00 && arg1 < arg2->f04)) {
-        arg2->f0C[arg1] = arg0;
+    if (matrixSet && (matrixSet->ownsList && index < matrixSet->matrixCount)) {
+        matrixSet->marks[index] = mark;
     }
 }
 
-/* @draft 0x0067C0DE ff7 func_0067C0DE */
-void func_0067C0DE(int arg0, int arg1, int arg2, S_0067C0B1_10 *arg3)
+/* WHAT IT DOES: Sets a matrix in the list of a set.
+ * HOW: Sets the mark and copies the 64 bytes.
+ * Entry: the mark, the number of the matrix, the matrix and the set, which may be 0.
+ * Exit: a number beyond the list changes nothing. */
+/* @implements 0x0067C0DE ff7 SetMatrixSetEntry */
+void SetMatrixSetEntry(int mark, int index, int matrix, MatrixSetEntries *matrixSet)
 {
-    if (arg3 && (arg3->f00 && (arg1 >= 0 && arg1 < arg3->f04))) {
-        func_0067C0B1(arg0, arg1, arg3);
-        *(Block64 *)((char *)arg3->f10 + arg1 * 64) = *(Block64 *)arg2;
+    if (matrixSet && (matrixSet->ownsList && (index >= 0 && index < matrixSet->matrixCount))) {
+        MarkMatrixSetEntry(mark, index, matrixSet);
+        *(Block64 *)((char *)matrixSet->matrices + index * 64) = *(Block64 *)matrix;
     }
 }
 
-/* @draft 0x0067C132 ff7 func_0067C132 */
-void func_0067C132(int arg0, int arg1, S_0067C132_10 *arg2, S_0040AA70_m8 *arg3)
+/* WHAT IT DOES: Makes a matrix of the list the world, view or projection matrix. Nothing calls
+ *      it.
+ * HOW: Hands it to SetTransformMatrix.
+ * Entry: the kind, 0 world, 1 view, 2 projection; the number of the matrix; the set, which may
+ *        be 0; the graphics record.
+ * Exit: a number beyond the list changes nothing. */
+/* @implements 0x0067C132 ff7 UseMatrixSetEntry */
+void UseMatrixSetEntry(int matrixKind, int index, MatrixListSet *matrixSet, GraphicsState *state)
 {
-    if (arg2 && (arg2->f00 && arg1 < arg2->f04)) {
-        func_006606B3(arg0, arg2->f10 + arg1 * 64, (int)arg2, arg3);
+    if (matrixSet && (*(int *)&matrixSet->ownsList && index < matrixSet->matrixCount)) {
+        SetTransformMatrix(matrixKind, matrixSet->matrices + index * 64, (int)matrixSet, state);
     }
 }
 
-/* @draft 0x0067C173 ff7 func_0067C173 */
-void func_0067C173(int arg0, int arg1, S_0067C173_10 *arg2, S_0040AA70_m8 *arg3)
+/* WHAT IT DOES: Multiplies the world, view or projection matrix of a set by another matrix.
+ *      Nothing calls it.
+ * HOW: Works on a copy; the old matrix is the left one. The result is copied into the matrix
+ *      that the device holds.
+ * Entry: the kind, 0 world, 1 view, 2 projection; the right matrix; the set, which may be 0;
+ *        the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0067C173 ff7 MultiplySetMatrix */
+void MultiplySetMatrix(int matrixKind, int right, MultipliedMatrixSet *matrixSet, GraphicsState *state)
 {
-    int local_40m[16];
+    int oldMatrix[16];
 
-    if (arg2) {
-        switch (arg0) {
+    if (matrixSet) {
+        switch (matrixKind) {
         case 0:
-            if (arg2->f14) {
-                *(Block64 *)local_40m = *(Block64 *)arg2->f14;
-                func_0066C3F4((int)local_40m, arg1, arg2->f14);
-                func_006799BB(arg2->f14, arg2->f20, arg3);
+            if (matrixSet->worldMatrix) {
+                *(Block64 *)oldMatrix = *(Block64 *)matrixSet->worldMatrix;
+                MultiplyMatrix((int)oldMatrix, right, matrixSet->worldMatrix);
+                SetDeviceMatrix(matrixSet->worldMatrix, matrixSet->worldHandle, state);
             }
             break;
         case 1:
-            if (arg2->f18) {
-                *(Block64 *)local_40m = *(Block64 *)arg2->f18;
-                func_0066C3F4((int)local_40m, arg1, arg2->f18);
-                func_006799BB(arg2->f18, arg2->f24, arg3);
+            if (matrixSet->viewMatrix) {
+                *(Block64 *)oldMatrix = *(Block64 *)matrixSet->viewMatrix;
+                MultiplyMatrix((int)oldMatrix, right, matrixSet->viewMatrix);
+                SetDeviceMatrix(matrixSet->viewMatrix, matrixSet->viewHandle, state);
             }
             break;
         case 2:
-            if (arg2->f1C) {
-                *(Block64 *)local_40m = *(Block64 *)arg2->f1C;
-                func_0066C3F4((int)local_40m, arg1, arg2->f1C);
-                func_006799BB(arg2->f1C, arg2->f28, arg3);
+            if (matrixSet->projectionMatrix) {
+                *(Block64 *)oldMatrix = *(Block64 *)matrixSet->projectionMatrix;
+                MultiplyMatrix((int)oldMatrix, right, matrixSet->projectionMatrix);
+                SetDeviceMatrix(matrixSet->projectionMatrix, matrixSet->projectionHandle, state);
             }
         }
     }
 }
 
-/* @draft 0x0067C291 ff7 func_0067C291 */
-void func_0067C291(int arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Sets the matrix of the camera.
+ * HOW: Copies the 64 bytes into the matrix of the graphics record.
+ * Entry: the matrix and the graphics record, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0067C291 ff7 SetCameraMatrix */
+void SetCameraMatrix(int matrix, GraphicsState *state)
 {
-    if (arg1 && arg1->f2FC) {
-        *(Block64 *)arg1->f2FC = *(Block64 *)arg0;
+    if (state && state->cameraMatrix) {
+        *(Block64 *)state->cameraMatrix = *(Block64 *)matrix;
     }
 }
 
-/* @draft 0x0067C2BF ff7 func_0067C2BF */
-void func_0067C2BF(int arg0, S_0067C2BF_C *arg1)
+/* WHAT IT DOES: Multiplies the matrix of the camera by another matrix.
+ * HOW: Works on a copy; the old matrix is the left one.
+ * Entry: the right matrix and the graphics record, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0067C2BF ff7 MultiplyCameraMatrix */
+void MultiplyCameraMatrix(int right, ViewOwner *state)
 {
-    int local_40m[16];
+    int oldMatrix[16];
 
-    if (arg1 && arg1->f2FC) {
-        *(Block64 *)local_40m = *(Block64 *)arg1->f2FC;
-        func_0066C3F4((int)local_40m, arg0, arg1->f2FC);
+    if (state && state->cameraMatrix) {
+        *(Block64 *)oldMatrix = *(Block64 *)state->cameraMatrix;
+        MultiplyMatrix((int)oldMatrix, right, state->cameraMatrix);
     }
 }
 
-/* @draft 0x0067C30C ff7 func_0067C30C */
-void func_0067C30C(int arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Sets the view matrix and works out the way to the screen again.
+ * HOW: Sets the matrix in the set at the start of the solid pass. The product of view,
+ *      projection and viewport is stored in the graphics record, and once more with rows and
+ *      columns exchanged.
+ * Entry: the matrix and the graphics record, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0067C30C ff7 SetViewMatrix */
+void SetViewMatrix(int matrix, GraphicsState *state)
 {
-    S_005F42BB_m4 *local_4i;
+    MemoryBlock *matrixSet;
 
-    if (arg1 && arg1->f2EC) {
-        local_4i = arg1->f2EC->f40;
-        if (local_4i) {
-            func_006606B3(1, arg0, (int)local_4i, arg1);
+    if (state && state->solidPassStart) {
+        matrixSet = state->solidPassStart->matrixSet;
+        if (matrixSet) {
+            SetTransformMatrix(1, matrix, (int)matrixSet, state);
         }
-        func_0067C89B((int)arg1 + 0x890);
-        func_0067B960((S_0067B960_8 *)((int)arg1 + 0x890), (S_0067CD44_C *)((int)arg1 + 0x8d0));
+        MakeViewToScreenMatrix((int)state + 0x890);
+        TransposeMatrix((Matrix4 *)((int)state + 0x890), (Matrix4 *)((int)state + 0x8d0));
     }
 }
 
-/* @draft 0x0067C37E ff7 func_0067C37E */
-void func_0067C37E(int arg0, int arg1, int arg2, int arg3, int arg4, float arg5, float arg6, S_0040AA70_m8 *arg7)
+/* WHAT IT DOES: Sets the projection and works out the way to the screen again.
+ * HOW: Makes the projection matrix with the shape of the view, sets it in the set at the start
+ *      of the solid pass and notes angle, planes and centre in the graphics record. The product
+ *      of view, projection and viewport is stored in the graphics record, and once more with
+ *      rows and columns exchanged.
+ * Entry: the view angle in degrees, the near and the far plane, the centre of the picture, all
+ *        as the bits of floats; width and height of the view; the graphics record, which may be
+ *        0.
+ * Exit: nothing. */
+/* @implements 0x0067C37E ff7 SetProjection */
+void SetProjection(int viewAngle, int nearPlaneArg, int farPlane, int centreX, int centreY, float viewWidth, float viewHeight, GraphicsState *state)
 {
-    S_0068A349_m10 *local_48f;
-    int local_44[16];
-    float local_4i;
+    MemoryBlock *matrixSet;
+    int thisProjection[16];
+    float aspect;
 
-    if (arg7 && arg7->f2EC) {
-        local_48f = (S_0068A349_m10 *)arg7->f2EC->f40;
-        if (local_48f) {
-            local_4i = func_0066009C(arg7);
-            ((int (*)(int, int, int, int, int, int, int, int, int))func_0067BA4E)(*(int *)&local_4i, arg0, arg1, arg2, arg3, arg4, *(int *)&arg5, *(int *)&arg6, (int)local_44);
-            func_006606B3(2, (int)local_44, (int)local_48f, arg7);
-            *(int *)((char *)arg7 + 0x99c) = arg0;
-            arg7->f9A0 = arg1;
-            *(int *)((char *)arg7 + 0x9a4) = arg2;
-            *(int *)((char *)arg7 + 0x9a8) = arg3;
-            *(int *)((char *)arg7 + 0x9ac) = arg4;
+    if (state && state->solidPassStart) {
+        matrixSet = state->solidPassStart->matrixSet;
+        if (matrixSet) {
+            aspect = GetViewAspect(state);
+            ((int (*)(int, int, int, int, int, int, int, int, int))MakeProjectionMatrix)(*(int *)&aspect, viewAngle, nearPlaneArg, farPlane, centreX, centreY, *(int *)&viewWidth, *(int *)&viewHeight, (int)thisProjection);
+            SetTransformMatrix(2, (int)thisProjection, (int)matrixSet, state);
+            *(int *)((char *)state + 0x99c) = viewAngle;
+            state->nearPlane = nearPlaneArg;
+            *(int *)((char *)state + 0x9a4) = farPlane;
+            *(int *)((char *)state + 0x9a8) = centreX;
+            *(int *)((char *)state + 0x9ac) = centreY;
         }
-        func_0067C89B((int)arg7 + 0x890);
-        func_0067B960((S_0067B960_8 *)((int)arg7 + 0x890), (S_0067CD44_C *)((int)arg7 + 0x8d0));
+        MakeViewToScreenMatrix((int)state + 0x890);
+        TransposeMatrix((Matrix4 *)((int)state + 0x890), (Matrix4 *)((int)state + 0x8d0));
     }
 }
 
-/* @draft 0x0067C475 ff7 func_0067C475 */
-void func_0067C475(S_005EF440_m4 *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Makes the matrix that turns the picture from -1 to 1 into pixels.
+ * HOW: Scales by half the width and half the height, which is turned over, and moves to the
+ *      middle of the viewport. The height of the projection is taken in place of that of the
+ *      viewport when there is one.
+ * Entry: the place for the matrix and the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0067C475 ff7 MakeViewportMatrix */
+void MakeViewportMatrix(Matrix4 *result, GraphicsState *state)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int centreOffset;
+    int viewportScale;
+    int projectionScale;
+    int halfWidth;
 
-    func_0066BF60(arg0);
-    local_4i = (int)arg1->f850 / 2;
-    arg0->f00 = (float)local_4i;
-    if (arg1->f860) {
-        local_8e = -(arg1->f860 / 2);
-        arg0->f14 = (float)local_8e;
+    MakeIdentityMatrix(result);
+    halfWidth = state->viewportWidth / 2;
+    result->m00 = (float)halfWidth;
+    if (state->projectionHeight) {
+        projectionScale = -(state->projectionHeight / 2);
+        result->m11 = (float)projectionScale;
     } else {
-        local_Cd = -((int)arg1->f854 / 2);
-        arg0->f14 = (float)local_Cd;
+        viewportScale = -(state->viewportHeight / 2);
+        result->m11 = (float)viewportScale;
     }
-    arg0->f30 = (float)(int)arg1->f848 + arg0->f00;
-    arg0->f34 = (float)(int)arg1->f84C - (float)(local_10i = -((int)arg1->f854 / 2));
+    result->m30 = (float)state->viewportX + result->m00;
+    result->m31 = (float)state->viewportY - (float)(centreOffset = -(state->viewportHeight / 2));
 }
 
-/* @draft 0x0067C523 ff7 func_0067C523 */
-int func_0067C523(S_00428FFC_mC *arg0, int arg1)
+/* WHAT IT DOES: Makes the matrix that leads from the space of a model to the screen.
+ * HOW: Calls MakePointToScreenMatrix.
+ * Entry: the matrix of the model as the camera sees it, and the place for the result.
+ * Exit: always 1. */
+/* @implements 0x0067C523 ff7 GetPointToScreenMatrix */
+int GetPointToScreenMatrix(int modelMatrix, int result)
 {
-    func_0067C95F((int)arg0, arg1);
+    MakePointToScreenMatrix(modelMatrix, result);
     return 1;
 }
 
-/* @draft 0x0067C53D ff7 func_0067C53D */
-int func_0067C53D(S_00428FFC_mC *arg0, int arg1, S_0067B097_8 *arg2, S_0067B097_C *arg3)
+/* WHAT IT DOES: Works out where a point of a model lies on the screen.
+ * HOW: Uses the way from view space to the screen that the graphics record holds.
+ * Entry: the matrix of the model as the camera sees it, the point, and the places for the point
+ *        after the matrix and on the screen.
+ * Exit: 1 when the point lies in front of the viewer, 0 otherwise. */
+/* @implements 0x0067C53D ff7 ProjectPointToScreen */
+int ProjectPointToScreen(Matrix4 *modelMatrix, int modelPoint, ClipPoint *clipPoint, ScreenPoint *screenPoint)
 {
-    int local_44d[16];
-    int local_4i;
+    int toScreen[16];
+    int visible;
 
-    local_4i = 0;
-    if (func_0067C523(arg0, (int)local_44d)) {
-        func_0066C8B0((int)local_44d, arg1, (int)arg2);
-        func_0067B097(arg2, arg3);
-        if (arg2->f0C > 0.0) {
-            local_4i = 1;
+    visible = 0;
+    if (GetPointToScreenMatrix((int)modelMatrix, (int)toScreen)) {
+        TransformPointToClip((int)toScreen, modelPoint, (int)clipPoint);
+        ProjectPoint(clipPoint, screenPoint);
+        if (clipPoint->w > 0.0) {
+            visible = 1;
         }
     }
-    return local_4i;
+    return visible;
 }
 
-/* @draft 0x0067C5A3 ff7 func_0067C5A3 */
-int func_0067C5A3(int arg0, int arg1)
+/* WHAT IT DOES: Makes the matrix that leads from a space to the screen, worked out anew.
+ * HOW: Multiplies the matrix by the view, projection and viewport matrices of now, not by the
+ *      product that the graphics record holds.
+ * Entry: the matrix that leads from the space to the world, and the place for the result.
+ * Exit: 1 when the matrix was made, 0 when view or projection is missing. */
+/* @implements 0x0067C5A3 ff7 MakeWorldToScreenMatrix */
+int MakeWorldToScreenMatrix(int worldMatrix, int result)
 {
-    int local_D4b[16];
-    S_0068A349_m10 *local_94g;
-    int local_90e[16];
-    S_0066118F_C *local_50d;
-    int local_4C;
-    S_0066118F_C *local_48p;
-    int local_44n[16];
-    S_0040AA70_m8 *local_4i;
+    int curToView[16];
+    MemoryBlock *theMatrixSet;
+    int toClip[16];
+    Matrix4 *viewMatrix;
+    int made;
+    Matrix4 *projectionMatrixHere;
+    int viewportMatrix[16];
+    GraphicsState *state;
 
-    local_4C = 0;
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f2EC) {
-        local_94g = (S_0068A349_m10 *)local_4i->f2EC->f40;
-        local_50d = func_0067C05E(1, local_94g);
-        local_48p = func_0067C05E(2, local_94g);
-        if (local_50d && local_48p) {
-            func_0066C6AB(arg0, (int)local_50d, (int)local_D4b);
-            func_0067B2FB((S_0067B2FB_8 *)(int)local_D4b);
-            func_0066C3F4((int)local_D4b, (int)local_48p, (int)local_90e);
-            func_0067C475((S_005EF440_m4 *)(int)local_44n, local_4i);
-            func_0066C3F4((int)local_90e, (int)local_44n, arg1);
-            local_4C = 1;
+    made = 0;
+    state = GetGraphicsState();
+    if (state && state->solidPassStart) {
+        theMatrixSet = state->solidPassStart->matrixSet;
+        viewMatrix = GetMatrixOfKind(1, theMatrixSet);
+        projectionMatrixHere = GetMatrixOfKind(2, theMatrixSet);
+        if (viewMatrix && projectionMatrixHere) {
+            MultiplyMoveMatrix(worldMatrix, (int)viewMatrix, (int)curToView);
+            ClearMatrixLastColumn((Matrix4 *)curToView);
+            MultiplyMatrix((int)curToView, (int)projectionMatrixHere, (int)toClip);
+            MakeViewportMatrix((Matrix4 *)viewportMatrix, state);
+            MultiplyMatrix((int)toClip, (int)viewportMatrix, result);
+            made = 1;
         }
     }
-    return local_4C;
+    return made;
 }
 
-/* @draft 0x0067C690 ff7 func_0067C690 */
-int func_0067C690(S_0067B8F1_C *arg0, int arg1, S_0067B097_8 *arg2, S_0067B097_C *arg3)
+/* WHAT IT DOES: Works out where a point lies on the screen, with view and projection of now.
+ * HOW: Uses the matrix from MakeWorldToScreenMatrix.
+ * Entry: the matrix that leads from the space of the point to the world, the point, and the
+ *        places for the point after the matrix and on the screen.
+ * Exit: 1 when the point lies in front of the viewer, 0 otherwise. */
+/* @implements 0x0067C690 ff7 ProjectWorldPointToScreen */
+int ProjectWorldPointToScreen(Matrix4 *worldMatrix, int modelPoint, ClipPoint *clipPoint, ScreenPoint *screenPoint)
 {
-    int local_44d[16];
-    int local_4i;
+    int toScreen[16];
+    int visible;
 
-    local_4i = 0;
-    if (func_0067C5A3((int)arg0, (int)local_44d)) {
-        func_0066C8B0((int)local_44d, arg1, (int)arg2);
-        func_0067B097(arg2, arg3);
-        if (arg2->f0C > 0.0) {
-            local_4i = 1;
+    visible = 0;
+    if (MakeWorldToScreenMatrix((int)worldMatrix, (int)toScreen)) {
+        TransformPointToClip((int)toScreen, modelPoint, (int)clipPoint);
+        ProjectPoint(clipPoint, screenPoint);
+        if (clipPoint->w > 0.0) {
+            visible = 1;
         }
     }
-    return local_4i;
+    return visible;
 }
 
-/* @draft 0x0067C6F6 ff7 func_0067C6F6 */
-int func_0067C6F6(S_00428FFC_mC *arg0, S_0067B097_8 *arg1, S_0067B097_C *arg2)
+/* WHAT IT DOES: Works out where the origin of a model lies on the screen.
+ * HOW: The fourth row of the matrix to the screen is the origin after the matrix, so no point
+ *      needs to be sent through it.
+ * Entry: the matrix of the model as the camera sees it, and the places for the point after the
+ *        matrix and on the screen.
+ * Exit: 1 when the origin lies in front of the viewer, 0 otherwise. */
+/* @implements 0x0067C6F6 ff7 ProjectMatrixOrigin */
+int ProjectMatrixOrigin(int modelMatrix, ClipPoint *clipPoint, ScreenPoint *screenPoint)
 {
-    int local_44g[12];
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int toScreen[12];
+    int originXHere;
+    int originY;
+    int moveZ;
+    int moveW;
+    int visible;
 
-    local_4i = 0;
-    if (func_0067C523(arg0, (int)local_44g)) {
-        *(int *)arg1 = local_14g;
-        *(int *)((char *)arg1 + 4) = local_10e;
-        *(int *)((char *)arg1 + 8) = local_Cg;
-        *(int *)((char *)arg1 + 12) = local_8g;
-        func_0067B097(arg1, arg2);
-        if (arg1->f0C > 0.0) {
-            local_4i = 1;
+    visible = 0;
+    if (GetPointToScreenMatrix(modelMatrix, (int)toScreen)) {
+        *(int *)clipPoint = originXHere;
+        *(int *)((char *)clipPoint + 4) = originY;
+        *(int *)((char *)clipPoint + 8) = moveZ;
+        *(int *)((char *)clipPoint + 12) = moveW;
+        ProjectPoint(clipPoint, screenPoint);
+        if (clipPoint->w > 0.0) {
+            visible = 1;
         }
     }
-    return local_4i;
+    return visible;
 }
 
-/* @draft 0x0067C76B ff7 func_0067C76B */
-int func_0067C76B(int arg0, S_0067B097_8 *arg1, S_0067B097_C *arg2)
+/* WHAT IT DOES: Works out where a point of the world lies on the screen. Nothing calls it.
+ * HOW: Calls ProjectPointToScreen with the matrix of the camera.
+ * Entry: the point and the places for the point after the matrix and on the screen.
+ * Exit: 1 when the point lies in front of the viewer, 0 otherwise. */
+/* @implements 0x0067C76B ff7 ProjectPointByCamera */
+int ProjectPointByCamera(int worldPoint, ClipPoint *clipPoint, ScreenPoint *screenPoint)
 {
-    int local_8a;
-    S_0040AA70_m8 *local_4i;
+    int inFront;
+    GraphicsState *state;
 
-    local_8a = 0;
-    local_4i = func_00675C8B();
-    if (local_4i) {
-        local_8a = func_0067C53D((S_00428FFC_mC *)local_4i->f2FC, arg0, arg1, arg2);
+    inFront = 0;
+    state = GetGraphicsState();
+    if (state) {
+        inFront = ProjectPointToScreen(state->cameraMatrix, worldPoint, clipPoint, screenPoint);
     }
-    return local_8a;
+    return inFront;
 }
 
-/* @draft 0x0067C7AE ff7 func_0067C7AE */
-int func_0067C7AE(int arg0, S_0067B097_8 *arg1, S_0067B097_C *arg2)
+/* WHAT IT DOES: Works out where a point of the world lies on the screen, with view and
+ *      projection of now. Nothing calls it.
+ * HOW: Calls ProjectWorldPointToScreen with the matrix of the camera.
+ * Entry: the point and the places for the point after the matrix and on the screen.
+ * Exit: 1 when the point lies in front of the viewer, 0 otherwise. */
+/* @implements 0x0067C7AE ff7 ProjectWorldPointByCamera */
+int ProjectWorldPointByCamera(int worldPoint, ClipPoint *clipPoint, ScreenPoint *screenPoint)
 {
-    int local_8a;
-    S_0040AA70_m8 *local_4i;
+    int inFront;
+    GraphicsState *state;
 
-    local_8a = 0;
-    local_4i = func_00675C8B();
-    if (local_4i) {
-        local_8a = func_0067C690(local_4i->f2FC, arg0, arg1, arg2);
+    inFront = 0;
+    state = GetGraphicsState();
+    if (state) {
+        inFront = ProjectWorldPointToScreen(state->cameraMatrix, worldPoint, clipPoint, screenPoint);
     }
-    return local_8a;
+    return inFront;
 }
 
-/* @draft 0x0067C7F1 ff7 func_0067C7F1 */
-int func_0067C7F1(int arg0, int arg1)
+/* WHAT IT DOES: Makes the matrix that leads from a space to the picture from -1 to 1. Nothing
+ *      calls it.
+ * HOW: Multiplies the matrix by the view and projection matrices of now; the viewport is left
+ *      out.
+ * Entry: the matrix that leads from the space to the world, and the place for the result.
+ * Exit: 1 when the matrix was made, 0 when view or projection is missing. */
+/* @implements 0x0067C7F1 ff7 MakeWorldToClipMatrix */
+int MakeWorldToClipMatrix(int worldMatrix, int result)
 {
-    int local_54g[16];
-    S_0068A349_m10 *local_14g;
-    S_0066118F_C *local_10e;
-    int local_Cg;
-    S_0066118F_C *local_8g;
-    S_0040AA70_m8 *local_4i;
+    int thisToView[16];
+    MemoryBlock *matrixSet;
+    Matrix4 *viewMatrix;
+    int made;
+    Matrix4 *projectionMatrixHere;
+    GraphicsState *state;
 
-    local_Cg = 0;
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f2EC) {
-        local_14g = (S_0068A349_m10 *)local_4i->f2EC->f40;
-        local_10e = func_0067C05E(1, local_14g);
-        local_8g = func_0067C05E(2, local_14g);
-        if (local_10e && local_8g) {
-            func_0066C6AB(arg0, (int)local_10e, (int)local_54g);
-            func_0067B2FB((S_0067B2FB_8 *)(int)local_54g);
-            func_0066C3F4((int)local_54g, (int)local_8g, arg1);
-            local_Cg = 1;
+    made = 0;
+    state = GetGraphicsState();
+    if (state && state->solidPassStart) {
+        matrixSet = state->solidPassStart->matrixSet;
+        viewMatrix = GetMatrixOfKind(1, matrixSet);
+        projectionMatrixHere = GetMatrixOfKind(2, matrixSet);
+        if (viewMatrix && projectionMatrixHere) {
+            MultiplyMoveMatrix(worldMatrix, (int)viewMatrix, (int)thisToView);
+            ClearMatrixLastColumn((Matrix4 *)thisToView);
+            MultiplyMatrix((int)thisToView, (int)projectionMatrixHere, result);
+            made = 1;
         }
     }
-    return local_Cg;
+    return made;
 }
 
-/* @draft 0x0067C89B ff7 func_0067C89B */
-int func_0067C89B(int arg0)
+/* WHAT IT DOES: Makes the matrix that leads through view, projection and viewport to the
+ *      screen.
+ * HOW: Multiplies the three matrices of now.
+ * Entry: the place for the result.
+ * Exit: 1 when the matrix was made, 0 when view or projection is missing. */
+/* @implements 0x0067C89B ff7 MakeViewToScreenMatrix */
+int MakeViewToScreenMatrix(int result)
 {
-    S_0068A349_m10 *local_94f;
-    int local_90d[16];
-    S_0066118F_C *local_50c;
-    int local_4C;
-    S_0066118F_C *local_48p;
-    int local_44n[16];
-    S_0040AA70_m8 *local_4i;
+    MemoryBlock *theMatrixSet;
+    int toClip[16];
+    Matrix4 *viewMatrix;
+    int made;
+    Matrix4 *projectionMatrixHere;
+    int viewportMatrix[16];
+    GraphicsState *state;
 
-    local_4C = 0;
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f2EC) {
-        local_94f = (S_0068A349_m10 *)local_4i->f2EC->f40;
-        local_50c = func_0067C05E(1, local_94f);
-        local_48p = func_0067C05E(2, local_94f);
-        if (local_50c && local_48p) {
-            func_0066C3F4((int)local_50c, (int)local_48p, (int)local_90d);
-            func_0067C475((S_005EF440_m4 *)(int)local_44n, local_4i);
-            func_0066C3F4((int)local_90d, (int)local_44n, arg0);
-            local_4C = 1;
+    made = 0;
+    state = GetGraphicsState();
+    if (state && state->solidPassStart) {
+        theMatrixSet = state->solidPassStart->matrixSet;
+        viewMatrix = GetMatrixOfKind(1, theMatrixSet);
+        projectionMatrixHere = GetMatrixOfKind(2, theMatrixSet);
+        if (viewMatrix && projectionMatrixHere) {
+            MultiplyMatrix((int)viewMatrix, (int)projectionMatrixHere, (int)toClip);
+            MakeViewportMatrix((Matrix4 *)viewportMatrix, state);
+            MultiplyMatrix((int)toClip, (int)viewportMatrix, result);
+            made = 1;
         }
     }
-    return local_4C;
+    return made;
 }
 
-/* @draft 0x0067C95F ff7 func_0067C95F */
-void func_0067C95F(int arg0, int arg1)
+/* WHAT IT DOES: Makes the matrix that leads from the space of a model to the screen.
+ * HOW: Multiplies the matrix of the model by the product of view, projection and viewport that
+ *      the graphics record holds with rows and columns exchanged.
+ * Entry: the matrix of the model as the camera sees it, and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x0067C95F ff7 MakePointToScreenMatrix */
+void MakePointToScreenMatrix(int modelMatrix, int result)
 {
-    func_0066C13D(arg0, (int)func_00675C8B() + 0x8d0, arg1);
+    MultiplyByTransposedMatrix(modelMatrix, (int)GetGraphicsState() + 0x8d0, result);
 }
 
-/* @draft 0x0067C97F ff7 func_0067C97F */
-float func_0067C97F(int arg0, int arg1, float *arg2)
+/* WHAT IT DOES: Works out a minor of a matrix: the determinant of what is left without one row
+ *      and one column.
+ * HOW: Chooses the three other rows and columns and writes the determinant out.
+ * Entry: row and column that are left out, counted from 1, and the matrix as 16 floats.
+ * Exit: the determinant. Other numbers than 1 to 4 are not caught. */
+/* @implements 0x0067C97F ff7 GetMatrixMinor */
+float GetMatrixMinor(int row, int column, float *matrix)
 {
-    float local_1Ck;
-    float *local_18f;
-    float *local_14d;
-    float *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    float determinant;
+    float *thirdRow;
+    float *theSecondRow;
+    float *firstRow;
+    int columnThree;
+    int columnOne;
+    int columnTwo;
 
-    local_1Ck = 0.0f;
-    switch (arg1) {
+    determinant = 0.0f;
+    switch (column) {
     case 1:
-        local_8g = 1;
-        local_4i = 2;
-        local_Ch = 3;
+        columnOne = 1;
+        columnTwo = 2;
+        columnThree = 3;
         break;
     case 2:
-        local_8g = 0;
-        local_4i = 2;
-        local_Ch = 3;
+        columnOne = 0;
+        columnTwo = 2;
+        columnThree = 3;
         break;
     case 3:
-        local_8g = 0;
-        local_4i = 1;
-        local_Ch = 3;
+        columnOne = 0;
+        columnTwo = 1;
+        columnThree = 3;
         break;
     case 4:
-        local_8g = 0;
-        local_4i = 1;
-        local_Ch = 2;
+        columnOne = 0;
+        columnTwo = 1;
+        columnThree = 2;
     }
-    switch (arg0) {
+    switch (row) {
     case 1:
-        local_10c = (float *)((int)arg2 + 16);
-        local_14d = (float *)((int)arg2 + 32);
-        local_18f = (float *)((int)arg2 + 48);
+        firstRow = (float *)((int)matrix + 16);
+        theSecondRow = (float *)((int)matrix + 32);
+        thirdRow = (float *)((int)matrix + 48);
         break;
     case 2:
-        local_10c = arg2;
-        local_14d = (float *)((int)arg2 + 32);
-        local_18f = (float *)((int)arg2 + 48);
+        firstRow = matrix;
+        theSecondRow = (float *)((int)matrix + 32);
+        thirdRow = (float *)((int)matrix + 48);
         break;
     case 3:
-        local_10c = arg2;
-        local_14d = (float *)((int)arg2 + 16);
-        local_18f = (float *)((int)arg2 + 48);
+        firstRow = matrix;
+        theSecondRow = (float *)((int)matrix + 16);
+        thirdRow = (float *)((int)matrix + 48);
         break;
     case 4:
-        local_10c = arg2;
-        local_14d = (float *)((int)arg2 + 16);
-        local_18f = (float *)((int)arg2 + 32);
+        firstRow = matrix;
+        theSecondRow = (float *)((int)matrix + 16);
+        thirdRow = (float *)((int)matrix + 32);
     }
-    local_1Ck = (local_14d[local_4i] * local_18f[local_Ch] - local_14d[local_Ch] * local_18f[local_4i]) * local_10c[local_8g] + (local_10c[local_Ch] * local_18f[local_4i] - local_10c[local_4i] * local_18f[local_Ch]) * local_14d[local_8g] + (local_10c[local_4i] * local_14d[local_Ch] - local_10c[local_Ch] * local_14d[local_4i]) * local_18f[local_8g];
-    return local_1Ck;
+    determinant = (theSecondRow[columnTwo] * thirdRow[columnThree] - theSecondRow[columnThree] * thirdRow[columnTwo]) * firstRow[columnOne] + (firstRow[columnThree] * thirdRow[columnTwo] - firstRow[columnTwo] * thirdRow[columnThree]) * theSecondRow[columnOne] + (firstRow[columnTwo] * theSecondRow[columnThree] - firstRow[columnThree] * theSecondRow[columnTwo]) * thirdRow[columnOne];
+    return determinant;
 }
 
-/* @draft 0x0067CB47 ff7 func_0067CB47 */
-float func_0067CB47(int arg0, int arg1, float *arg2)
+/* WHAT IT DOES: Works out a cofactor of a matrix.
+ * HOW: It is the minor, with its sign changed when row and column add up to an odd number.
+ * Entry: row and column counted from 1, and the matrix as 16 floats.
+ * Exit: the cofactor. */
+/* @implements 0x0067CB47 ff7 GetMatrixCofactor */
+float GetMatrixCofactor(int row, int column, float *matrix)
 {
-    float local_4i;
+    float cofactor;
 
-    local_4i = func_0067C97F(arg0, arg1, arg2);
-    if (arg0 + arg1 & 1) {
-        local_4i = -local_4i;
+    cofactor = GetMatrixMinor(row, column, matrix);
+    if (row + column & 1) {
+        cofactor = -cofactor;
     }
-    return local_4i;
+    return cofactor;
 }
 
-/* @draft 0x0067CB7E ff7 func_0067CB7E */
-void func_0067CB7E(int arg0, float *arg1, S_0067CB7E_10 *arg2)
+/* WHAT IT DOES: Works out the four cofactors of one row of a matrix.
+ * HOW: Calls GetMatrixCofactor for each column.
+ * Entry: the row counted from 1, the matrix as 16 floats and the matrix of the cofactors.
+ * Exit: one row of the cofactors is written. */
+/* @implements 0x0067CB7E ff7 FillCofactorRow */
+void FillCofactorRow(int row, float *matrix, Matrix4 *cofactors)
 {
-    switch (arg0) {
+    switch (row) {
     case 1:
-        arg2->f00 = func_0067CB47(arg0, 1, arg1);
-        arg2->f04 = func_0067CB47(arg0, 2, arg1);
-        arg2->f08 = func_0067CB47(arg0, 3, arg1);
-        arg2->f0C = func_0067CB47(arg0, 4, arg1);
+        cofactors->m00 = GetMatrixCofactor(row, 1, matrix);
+        cofactors->m01 = GetMatrixCofactor(row, 2, matrix);
+        cofactors->m02 = GetMatrixCofactor(row, 3, matrix);
+        *(float *)&cofactors->m03 = GetMatrixCofactor(row, 4, matrix);
         break;
     case 2:
-        arg2->f10 = func_0067CB47(arg0, 1, arg1);
-        arg2->f14 = func_0067CB47(arg0, 2, arg1);
-        arg2->f18 = func_0067CB47(arg0, 3, arg1);
-        arg2->f1C = func_0067CB47(arg0, 4, arg1);
+        cofactors->m10 = GetMatrixCofactor(row, 1, matrix);
+        cofactors->m11 = GetMatrixCofactor(row, 2, matrix);
+        cofactors->m12 = GetMatrixCofactor(row, 3, matrix);
+        *(float *)&cofactors->m13 = GetMatrixCofactor(row, 4, matrix);
         break;
     case 3:
-        arg2->f20 = func_0067CB47(arg0, 1, arg1);
-        arg2->f24 = func_0067CB47(arg0, 2, arg1);
-        arg2->f28 = func_0067CB47(arg0, 3, arg1);
-        arg2->f2C = func_0067CB47(arg0, 4, arg1);
+        cofactors->m20 = GetMatrixCofactor(row, 1, matrix);
+        cofactors->m21 = GetMatrixCofactor(row, 2, matrix);
+        cofactors->m22 = GetMatrixCofactor(row, 3, matrix);
+        *(float *)&cofactors->m23 = GetMatrixCofactor(row, 4, matrix);
         break;
     case 4:
-        arg2->f30 = func_0067CB47(arg0, 1, arg1);
-        arg2->f34 = func_0067CB47(arg0, 2, arg1);
-        arg2->f38 = func_0067CB47(arg0, 3, arg1);
-        arg2->f3C = func_0067CB47(arg0, 4, arg1);
+        cofactors->m30 = GetMatrixCofactor(row, 1, matrix);
+        cofactors->m31 = GetMatrixCofactor(row, 2, matrix);
+        cofactors->m32 = GetMatrixCofactor(row, 3, matrix);
+        *(float *)&cofactors->m33 = GetMatrixCofactor(row, 4, matrix);
     }
 }
 
-/* @draft 0x0067CD44 ff7 func_0067CD44 */
-void func_0067CD44(float arg0, S_0067CD44_C *arg1)
+/* WHAT IT DOES: Multiplies all 16 numbers of a matrix by a factor.
+ * HOW: One number after the other.
+ * Entry: the factor and the matrix.
+ * Exit: nothing. */
+/* @implements 0x0067CD44 ff7 ScaleWholeMatrix */
+void ScaleWholeMatrix(float factor, Matrix4 *matrix)
 {
-    arg1->f00 *= arg0;
-    arg1->f04 *= arg0;
-    arg1->f08 *= arg0;
-    arg1->f0C *= arg0;
-    arg1->f10 *= arg0;
-    arg1->f14 *= arg0;
-    arg1->f18 *= arg0;
-    arg1->f1C *= arg0;
-    arg1->f20 *= arg0;
-    arg1->f24 *= arg0;
-    arg1->f28 *= arg0;
-    arg1->f2C *= arg0;
-    arg1->f30 *= arg0;
-    arg1->f34 *= arg0;
-    arg1->f38 *= arg0;
-    arg1->f3C *= arg0;
+    matrix->m00 *= factor;
+    matrix->m01 *= factor;
+    matrix->m02 *= factor;
+    *(float *)&matrix->m03 *= factor;
+    matrix->m10 *= factor;
+    matrix->m11 *= factor;
+    matrix->m12 *= factor;
+    *(float *)&matrix->m13 *= factor;
+    matrix->m20 *= factor;
+    matrix->m21 *= factor;
+    matrix->m22 *= factor;
+    *(float *)&matrix->m23 *= factor;
+    matrix->m30 *= factor;
+    matrix->m31 *= factor;
+    matrix->m32 *= factor;
+    *(float *)&matrix->m33 *= factor;
 }
 
-/* @draft 0x0067CE37 ff7 func_0067CE37 */
-void func_0067CE37(float arg0, S_0067CD44_C *arg1)
+/* WHAT IT DOES: Divides all 16 numbers of a matrix by a number.
+ * HOW: Multiplies by the inverse.
+ * Entry: the number and the matrix.
+ * Exit: the matrix stays when the number is 0. */
+/* @implements 0x0067CE37 ff7 DivideWholeMatrix */
+void DivideWholeMatrix(float divisor, Matrix4 *matrix)
 {
-    float local_4i;
+    float inverse;
 
-    if (arg0 != 0.0f) {
-        local_4i = 1.0f / arg0;
-        ((int (*)(int, int))func_0067CD44)(*(int *)&local_4i, (int)arg1);
+    if (divisor != 0.0f) {
+        inverse = 1.0f / divisor;
+        ((int (*)(int, int))ScaleWholeMatrix)(*(int *)&inverse, (int)matrix);
     }
 }
 
-/* @draft 0x0067CE6B ff7 func_0067CE6B */
-float func_0067CE6B(float *arg0, S_0067CE6B_C *arg1)
+/* WHAT IT DOES: Multiplies the first rows of two matrices with each other.
+ * HOW: Adds the four products. With the cofactors as the second matrix this is the determinant.
+ * Entry: the matrix as 16 floats and the matrix of its cofactors.
+ * Exit: the sum. */
+/* @implements 0x0067CE6B ff7 MultiplyFirstRows */
+float MultiplyFirstRows(float *matrix, Matrix4 *cofactors)
 {
-    float local_4i;
+    float sum;
 
-    local_4i = *arg0 * arg1->f00 + arg0[1] * arg1->f04 + arg0[2] * arg1->f08 + arg0[3] * arg1->f0C;
-    return local_4i;
+    sum = *matrix * cofactors->m00 + matrix[1] * cofactors->m01 + matrix[2] * cofactors->m02 + matrix[3] * *(float *)&cofactors->m03;
+    return sum;
 }
 
-/* @draft 0x0067CEAA ff7 func_0067CEAA */
-int func_0067CEAA(float *arg0, S_0067CD44_C *arg1)
+/* WHAT IT DOES: Works out the inverse of a matrix.
+ * HOW: Takes the matrix of the cofactors with rows and columns exchanged and divides it by the
+ *      determinant.
+ * Entry: the matrix as 16 floats and another place for the inverse.
+ * Exit: 1 when there is an inverse; 0 when the determinant is 0, and nothing is written then. */
+/* @implements 0x0067CEAA ff7 InvertMatrix */
+int InvertMatrix(float *matrix, Matrix4 *inverse)
 {
-    float local_48f;
-    int local_44[16];
-    int local_4i;
+    float determinant;
+    int cofactors[16];
+    int inverted;
 
-    local_4i = 0;
-    func_0067CB7E(1, arg0, (S_0067CB7E_10 *)(int)local_44);
-    local_48f = func_0067CE6B(arg0, (S_0067CE6B_C *)(int)local_44);
-    if (local_48f != 0.0f) {
-        func_0067CB7E(2, arg0, (S_0067CB7E_10 *)(int)local_44);
-        func_0067CB7E(3, arg0, (S_0067CB7E_10 *)(int)local_44);
-        func_0067CB7E(4, arg0, (S_0067CB7E_10 *)(int)local_44);
-        func_0067B960((S_0067B960_8 *)(int)local_44, arg1);
-        ((int (*)(int, int))func_0067CE37)(*(int *)&local_48f, (int)arg1);
-        local_4i = 1;
+    inverted = 0;
+    FillCofactorRow(1, matrix, (Matrix4 *)cofactors);
+    determinant = MultiplyFirstRows(matrix, (Matrix4 *)cofactors);
+    if (determinant != 0.0f) {
+        FillCofactorRow(2, matrix, (Matrix4 *)cofactors);
+        FillCofactorRow(3, matrix, (Matrix4 *)cofactors);
+        FillCofactorRow(4, matrix, (Matrix4 *)cofactors);
+        TransposeMatrix((Matrix4 *)cofactors, inverse);
+        ((int (*)(int, int))DivideWholeMatrix)(*(int *)&determinant, (int)inverse);
+        inverted = 1;
     }
-    return local_4i;
+    return inverted;
 }
 
-/* @draft 0x0067CF50 ff7 func_0067CF50 */
-void func_0067CF50(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Is a test of the matrix routines; its results are thrown away. Nothing calls
+ *      it.
+ * HOW: Multiplies some moves, makes two projection matrices with different angles and sends
+ *      three points through the second one. Many values are set twice, and only the last one
+ *      counts.
+ * Entry: the graphics record, for the shape of the view.
+ * Exit: nothing. */
+/* @implements 0x0067CF50 ff7 TryProjectionMatrices */
+void TryProjectionMatrices(GraphicsState *state)
 {
-    int local_58i;
-    int local_54j;
-    S_00428FFC_mC *local_50g;
-    float local_4Ck;
-    int local_48e;
-    int local_44f;
-    int local_40g;
-    int local_3Cg;
-    S_00428FFC_mC *local_38d;
-    int local_34b;
-    int local_30c;
-    int local_2Cc;
-    int local_28p[4];
-    float local_18a;
-    S_00428FFC_mC *local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    S_00428FFC_mC *local_4i;
+    int ownCentreX;
+    int theCentreY;
+    int curFirstMove;
+    float theViewWidth;
+    int pointX;
+    int testY;
+    int pointZKept;
+    int testW;
+    int curSecondMove;
+    int stepX;
+    int moveY;
+    int ownMoveZ;
+    int projected[4];
+    float viewHeight;
+    Matrix4 *projection;
+    int theZeroX;
+    int zeroYNow;
+    int zeroZHeld;
+    int secondProductWord;
 
-    local_58i = 0;
-    local_54j = 0;
-    local_4Ck = (float)(int)arg0->f850;
-    local_18a = (float)(int)arg0->f850;
-    local_10o = 0;
-    local_Ck = 0;
-    local_8i = 0;
-    local_34b = 0x41200000;
-    local_30c = 0x42c80000;
-    local_2Cc = 0x447a0000;
-    local_50g = func_00679A70();
-    local_38d = func_00679A70();
-    local_14n = func_00679A70();
-    local_4i = func_00679A70();
-    if (local_50g && (local_38d && (local_14n && local_4i))) {
-        func_0067B421((S_0067B3D1_8 *)(int)&local_10o, (S_005EF440_m4 *)local_50g);
-        func_0067B421((S_0067B3D1_8 *)(int)&local_34b, (S_005EF440_m4 *)local_38d);
-        func_0066C3F4((int)local_50g, (int)local_38d, (int)local_14n);
-        func_0066C3F4((int)local_14n, (int)local_38d, (int)local_4i);
-        func_0066BF60((S_005EF440_m4 *)local_14n);
-        ((int (*)(float, int, int, int, int, int, int, int, int))func_0067BA4E)(func_0066009C(arg0), 0x41f00000, 0x41200000, 0x447a0000, local_58i, local_54j, *(int *)&local_4Ck, *(int *)&local_18a, (int)local_14n);
-        ((int (*)(float, int, int, int, int, int, int, int, int))func_0067BA4E)(func_0066009C(arg0), 0x42b40000, 0x42c80000, 0x447a0000, local_58i, local_54j, *(int *)&local_4Ck, *(int *)&local_18a, (int)local_14n);
-        local_48e = 0x41200000;
-        local_44f = 0x41200000;
-        local_40g = 0x4479c000;
-        local_40g = 0x447a0000;
-        local_48e = 0x41a00000;
-        local_44f = 0x41a00000;
-        local_40g = 0x43480000;
-        local_3Cg = 0x3f800000;
-        func_0067ABF5((S_0067ABF5_8 *)local_14n, (S_0067ABF5_C *)(int)&local_48e, (S_0067ABF5_10 *)(int)local_28p);
-        func_0067B038((S_0067B038_8 *)(int)local_28p);
-        local_48e = 0x41200000;
-        local_44f = 0x41200000;
-        local_40g = 0x41200000;
-        local_48e = 0x41a00000;
-        local_44f = 0x41a00000;
-        local_40g = 0x4447c000;
-        local_3Cg = 0x3f800000;
-        func_0067ABF5((S_0067ABF5_8 *)local_14n, (S_0067ABF5_C *)(int)&local_48e, (S_0067ABF5_10 *)(int)local_28p);
-        func_0067B038((S_0067B038_8 *)(int)local_28p);
-        local_48e = 0x41200000;
-        local_44f = 0x41200000;
-        local_40g = 0x40a00000;
-        local_3Cg = 0x3f800000;
-        func_0067ABF5((S_0067ABF5_8 *)local_14n, (S_0067ABF5_C *)(int)&local_48e, (S_0067ABF5_10 *)(int)local_28p);
-        func_0067B038((S_0067B038_8 *)(int)local_28p);
+    ownCentreX = 0;
+    theCentreY = 0;
+    theViewWidth = (float)state->viewportWidth;
+    viewHeight = (float)state->viewportWidth;
+    theZeroX = 0;
+    zeroYNow = 0;
+    zeroZHeld = 0;
+    stepX = 0x41200000;
+    moveY = 0x42c80000;
+    ownMoveZ = 0x447a0000;
+    curFirstMove = (int)NewMatrix();
+    curSecondMove = (int)NewMatrix();
+    projection = NewMatrix();
+    secondProductWord = (int)NewMatrix();
+    if (curFirstMove && (curSecondMove && (projection && secondProductWord))) {
+        MakeMoveMatrix((MoveVector *)&theZeroX, (Matrix4 *)curFirstMove);
+        MakeMoveMatrix((MoveVector *)&stepX, (Matrix4 *)curSecondMove);
+        MultiplyMatrix(curFirstMove, curSecondMove, (int)projection);
+        MultiplyMatrix((int)projection, curSecondMove, secondProductWord);
+        MakeIdentityMatrix(projection);
+        ((int (*)(float, int, int, int, int, int, int, int, int))MakeProjectionMatrix)(GetViewAspect(state), 0x41f00000, 0x41200000, 0x447a0000, ownCentreX, theCentreY, *(int *)&theViewWidth, *(int *)&viewHeight, (int)projection);
+        ((int (*)(float, int, int, int, int, int, int, int, int))MakeProjectionMatrix)(GetViewAspect(state), 0x42b40000, 0x42c80000, 0x447a0000, ownCentreX, theCentreY, *(int *)&theViewWidth, *(int *)&viewHeight, (int)projection);
+        pointX = 0x41200000;
+        testY = 0x41200000;
+        pointZKept = 0x4479c000;
+        pointZKept = 0x447a0000;
+        pointX = 0x41a00000;
+        testY = 0x41a00000;
+        pointZKept = 0x43480000;
+        testW = 0x3f800000;
+        TransformFourByColumns(projection, (ColumnVector4 *)&pointX, (DividedVector4 *)projected);
+        DivideVectorByW((DividedVector4 *)projected);
+        pointX = 0x41200000;
+        testY = 0x41200000;
+        pointZKept = 0x41200000;
+        pointX = 0x41a00000;
+        testY = 0x41a00000;
+        pointZKept = 0x4447c000;
+        testW = 0x3f800000;
+        TransformFourByColumns(projection, (ColumnVector4 *)&pointX, (DividedVector4 *)projected);
+        DivideVectorByW((DividedVector4 *)projected);
+        pointX = 0x41200000;
+        testY = 0x41200000;
+        pointZKept = 0x40a00000;
+        testW = 0x3f800000;
+        TransformFourByColumns(projection, (ColumnVector4 *)&pointX, (DividedVector4 *)projected);
+        DivideVectorByW((DividedVector4 *)projected);
     }
-    func_00679A4F((int)local_4i);
-    func_00679A4F((int)local_14n);
-    func_00679A4F((int)local_38d);
-    func_00679A4F((int)local_50g);
+    FreeMatrix(secondProductWord);
+    FreeMatrix((int)projection);
+    FreeMatrix(curSecondMove);
+    FreeMatrix(curFirstMove);
 }

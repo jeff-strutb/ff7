@@ -1,602 +1,613 @@
 #include "game.h"
 
-/* @draft 0x00796340 ff7 func_00796340 */
-int func_00796340(void)
+/* WHAT IT DOES: Draws the ground of the sea around the player's submarine.
+ * HOW: Takes a window of 24 by 24 cells with the player in the middle, held inside the map.
+ *      Each cell is a square of two triangles between its point and the three points that
+ *      follow. The points are projected; when all four lie in front of the camera the square
+ *      goes into the list of finished triangles, and when only some do, or always with the
+ *      software driver, its untouched points go into a list whose own matrix and clipping do
+ *      the rest. A test flag gives each square one colour, the mean of its four points. Another
+ *      one goes through the whole map of 63 by 63 squares and adds grid lines to it, the ground
+ *      itself still only inside the window.
+ * Entry: nothing.
+ * Exit: always 0; the drawing lists are filled. */
+/* @implements 0x00796340 ff7 DrawSeaGround */
+int DrawSeaGround(void)
 {
-    S_00796340_m1FC *local_1FCg;
-    S_00796340_m1F8 *local_1F8d;
-    S_00796340_m1F4 *local_1F4d;
-    S_00796340_m1F0 *local_1F0e;
-    S_00796340_m1EC *local_1ECh;
-    S_00796340_m1E8 *local_1E8d;
-    S_00796340_m1E4 *local_1E4f;
-    S_00796340_m1E0 *local_1E0f;
-    S_00796340_m1DC *local_1DCi;
-    S_00796340_m1D8 *local_1D8f;
-    S_00796340_m1D4 *local_1D4f;
-    S_00796340_m1D0 *local_1D0f;
-    int local_1CCf;
-    S_00796340_m1C8 *local_1C8c;
-    S_00796340_m1C4 *local_1C4c;
-    S_00796340_m1C0 *local_1C0c;
-    S_00796340_m1BC *local_1BCf;
-    S_00796340_m1B8 *local_1B8c;
-    S_00796340_m1B4 *local_1B4d;
-    S_00796340_m1B0 *local_1B0;
-    S_00796340_m1AC *local_1ACh;
-    S_00796340_m1A8 *local_1A8d;
-    S_00796340_m1A4 *local_1A4;
-    S_00796340_m1A0 *local_1A0e;
-    S_00796340_m19C *local_19Ck;
-    int local_198g;
-    S_00796340_m194 *local_194h;
-    S_00796340_m190 *local_190h;
-    S_00796340_m18C *local_18Ck;
-    S_00796340_m188 *local_188h;
-    S_00796340_m184 *local_184i;
-    S_00796340_m1E8 *local_180i;
-    S_00796340_m17C *local_17Cl;
-    S_00796340_m178 *local_178i;
-    S_00796340_m174 *local_174i;
-    S_00796340_m170 *local_170i;
-    S_00796340_m16C *local_16Cj;
-    S_00796340_m1B4 *local_168f;
-    S_00796340_m164 *local_164f;
-    S_00796340_m160 *local_160g;
-    S_00796340_m15C *local_15Cj;
-    S_00796340_m160 *local_158f;
-    S_00796340_m154 *local_154h;
-    S_00796340_m150 *local_150h;
-    S_00796340_m14C *local_14Ck;
-    S_00796340_m160 *local_148h;
-    S_00796340_m144 *local_144h;
-    S_00796340_m140 *local_140h;
-    S_00796340_m13C *local_13Ch;
-    S_00796340_m138 *local_138e;
-    S_00796340_m134 *local_134e;
-    S_00796340_m1D0 *local_130e;
-    S_00796340_m12C *local_12Ci;
-    S_00796340_m128 *local_128e;
-    S_00796340_m124 *local_124f;
-    S_00796340_m120 *local_120g;
-    S_00796340_m11C *local_11Cj;
-    S_00796340_m19C *local_118f;
-    S_00796340_m114 *local_114g;
-    S_00796340_m160 *local_110g;
-    S_00796340_m10C *local_10Cg;
-    S_00796340_m160 *local_108d;
-    S_00796340_m104 *local_104d;
-    S_00796340_m100 *local_100;
-    S_00796340_mFC *local_FCj;
-    S_00796340_m160 *local_F8g;
-    int local_F4h;
-    float local_F0h;
-    float local_ECk;
-    float local_E8h;
-    float local_E4h;
-    int local_E0;
-    int local_DCh;
-    int local_D8e;
-    int local_D4e;
-    int local_D0f;
-    int local_CCi;
-    int local_C8e;
-    int local_C4g;
-    int local_C0g;
-    int local_BCj;
-    int local_B8g;
-    int local_B4g;
-    int local_B0g;
-    float local_AC;
-    int local_A8d;
-    int local_A4d;
-    int local_A0d;
-    int local_9Cm;
-    int local_98j[16];
-    int local_58l;
-    int local_54l;
-    int local_50l;
-    S_0040AA70_m8 *local_4Co;
-    int local_48l[16];
-    int local_8i;
-    int local_4i;
+    ScreenVertex *flatCutCornerSixCur;
+    ScreenVertex *flatCutFive;
+    ScreenVertex *flatCutFourNow;
+    ScreenVertex *flatCutThreeHeld;
+    ScreenVertex *flatCutTwoAt;
+    ScreenVertex *flatCutOne;
+    ScreenVertex *thisFlatSix;
+    ScreenVertex *flatFiveHere;
+    ScreenVertex *flatCornerFourUsed;
+    ScreenVertex *flatThree;
+    ScreenVertex *flat_two_local;
+    ScreenVertex *thisFlatOne;
+    int flatPointVal;
+    ScreenVertex *groundCutSixHeld;
+    ScreenVertex *thisGroundCutFive;
+    ScreenVertex *groundCutCornerFour;
+    ScreenVertex *groundCutThree;
+    ScreenVertex *thisGroundCutTwo;
+    ScreenVertex *thisGroundCutOne;
+    ScreenVertex *curGroundSix;
+    ScreenVertex *groundCornerFiveUsed;
+    ScreenVertex *oneGroundFour;
+    ScreenVertex *groundCornerThreeUsed;
+    ScreenVertex *curGroundTwo;
+    ScreenVertex *groundOneNow;
+    int ownGroundPoint;
+    ScreenVertex *cutGridFlatSix;
+    ScreenVertex *thisCutGridFlatFive;
+    ScreenVertex *curCutGridFlatFour;
+    ScreenVertex *myInsideFlatCutThree;
+    ScreenVertex *cutGridFlatTwo;
+    ScreenVertex *cutGridFlatOne;
+    ScreenVertex *cutGridGroundSix;
+    ScreenVertex *cutGridGroundFiveNow;
+    ScreenVertex *cut_grid_ground_four_local;
+    ScreenVertex *thisCutGridGroundThree;
+    ScreenVertex *cutGridGroundTwo;
+    ScreenVertex *insideCutOne;
+    ScreenVertex *cutGridEndTwoHeld;
+    ScreenVertex *cutGridEndOneRef;
+    ScreenVertex *cutSideLineTwo;
+    ScreenVertex *cutSideLineOneCur;
+    ScreenVertex *cutLineFourKept;
+    ScreenVertex *thisCutGridEdgeThree;
+    ScreenVertex *cutGridEdgeTwoNow;
+    ScreenVertex *cut_grid_edge_one_ptr;
+    ScreenVertex *gridFlatSixNow;
+    ScreenVertex *curGridFlatFive;
+    ScreenVertex *thisGridFlatFour;
+    ScreenVertex *curInsideFlatThree;
+    ScreenVertex *gridFlatTwoHere;
+    ScreenVertex *gridFlatOnePointer;
+    ScreenVertex *ownGridGroundSix;
+    ScreenVertex *insideGroundFive;
+    ScreenVertex *oneInsideGroundFour;
+    ScreenVertex *gridGroundThreeKept;
+    ScreenVertex *ownGridGroundTwo;
+    ScreenVertex *ownGridGroundOne;
+    ScreenVertex *gridEndTwo;
+    ScreenVertex *endLineOne;
+    ScreenVertex *gridSideTwo;
+    ScreenVertex *gridSideOne;
+    ScreenVertex *gridLineFourNow;
+    ScreenVertex *gridLineThree;
+    ScreenVertex *gridEdgeTwo;
+    ScreenVertex *gridEdgeOne;
+    int pointOfGrid;
+    float first_x_val;
+    float theFarLeftY;
+    float ownFirstZ;
+    float firstW;
+    int ownSecondX;
+    int farRightY;
+    int secondZUsed;
+    int secondW;
+    int nearLeftXHere;
+    int myNearLeftY;
+    int nearLeftZKept;
+    int ownThirdW;
+    int nearRightX;
+    int fourthY;
+    int fourthZ;
+    int curFourthW;
+    int cur_first_column;
+    float thisPerDepth;
+    int theColumn;
+    int cellRow;
+    int playerRowHeld;
+    int rowTo;
+    int fullMatrixSpace[16];
+    int flatColourHere;
+    int behindCountValue;
+    int lastColumn;
+    GraphicsState *state;
+    int viewMatrixRoom[16];
+    int ownColumn;
+    int firstRow;
 
-    local_4Co = func_00675C8B();
-    func_006612A9(func_00660ACD(), (S_006612A9_C *)(int)local_48l);
-    func_0067C95F((int)local_48l, (int)local_98j);
-    func_0066E0D3(0, (S_0042F358_m48 *)(int)local_48l, D_00EDEC70);
-    func_0066E0D3(0, (S_0042F358_m48 *)(int)local_48l, D_00EDEC78);
-    local_8i = (D_009789F8 >> 12) + 0x800 >> 6;
-    local_A0d = 63 - ((D_00978A00 >> 12) + 0x800 >> 6);
-    local_B0g = local_8i - 12 > 0 ? local_8i - 12 : 0;
-    local_50l = local_B0g + 24;
-    if (local_50l > 63) {
-        local_50l = 63;
-        local_B0g = 39;
+    state = GetGraphicsState();
+    PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)viewMatrixRoom);
+    MakePointToScreenMatrix((int)viewMatrixRoom, (int)fullMatrixSpace);
+    SetSpriteMatrix(0, (ModelDrawState *)viewMatrixRoom, seaGroundCutList);
+    SetSpriteMatrix(0, (ModelDrawState *)viewMatrixRoom, seaFlatCutList);
+    ownColumn = (playerSubX >> 12) + 0x800 >> 6;
+    playerRowHeld = 63 - ((playerSubZ >> 12) + 0x800 >> 6);
+    cur_first_column = ownColumn - 12 > 0 ? ownColumn - 12 : 0;
+    lastColumn = cur_first_column + 24;
+    if (lastColumn > 63) {
+        lastColumn = 63;
+        cur_first_column = 39;
     }
-    local_4i = local_A0d - 12 > 0 ? local_A0d - 12 : 0;
-    local_9Cm = local_4i + 24;
-    if (local_9Cm > 63) {
-        local_9Cm = 63;
-        local_4i = 39;
+    firstRow = playerRowHeld - 12 > 0 ? playerRowHeld - 12 : 0;
+    rowTo = firstRow + 24;
+    if (rowTo > 63) {
+        rowTo = 63;
+        firstRow = 39;
     }
-    if (D_00E65D44 & 0x40) {
-        for (local_A4d = 0; local_A4d < 63; local_A4d++) {
-            for (local_A8d = 0; local_A8d < 63; local_A8d++) {
-                local_58l = -0x1000000;
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + local_A4d * 0x400 + local_A8d * 16, (int)&local_F0h);
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + local_A4d * 0x400 + (local_A8d + 1) * 16, (int)&local_E0);
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + (local_A4d + 1) * 0x400 + local_A8d * 16, (int)&local_D0f);
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + (local_A4d + 1) * 0x400 + (local_A8d + 1) * 16, (int)&local_C0g);
-                local_58l += (u32)*(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 12) >> 2;
-                local_58l += (u32)*(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 12) >> 2;
-                local_58l += (u32)*(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 12) >> 2;
-                local_58l += (u32)*(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 12) >> 2;
-                local_54l = 0;
-                for (local_F4h = 0; local_F4h < 4; local_F4h++) {
-                    if (*(float *)((char *)&local_E4h + local_F4h * 16) < 1.0f) {
-                        local_54l++;
+    if (subTestFlags & 0x40) {
+        for (cellRow = 0; cellRow < 63; cellRow++) {
+            for (theColumn = 0; theColumn < 63; theColumn++) {
+                flatColourHere = -0x1000000;
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + cellRow * 0x400 + theColumn * 16, (int)&first_x_val);
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + cellRow * 0x400 + (theColumn + 1) * 16, (int)&ownSecondX);
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + (cellRow + 1) * 0x400 + theColumn * 16, (int)&nearLeftXHere);
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + (cellRow + 1) * 0x400 + (theColumn + 1) * 16, (int)&nearRightX);
+                flatColourHere += (u32)*(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 12) >> 2;
+                flatColourHere += (u32)*(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 12) >> 2;
+                flatColourHere += (u32)*(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 12) >> 2;
+                flatColourHere += (u32)*(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 12) >> 2;
+                behindCountValue = 0;
+                for (pointOfGrid = 0; pointOfGrid < 4; pointOfGrid++) {
+                    if (*(float *)((char *)&firstW + pointOfGrid * 16) < 1.0f) {
+                        behindCountValue++;
                     } else {
-                        local_AC = 1.0f / *(float *)((char *)&local_E4h + local_F4h * 16);
-                        *(float *)((char *)&local_F0h + local_F4h * 16) *= local_AC;
-                        *(float *)((char *)&local_ECk + local_F4h * 16) *= local_AC;
-                        *(float *)((char *)&local_E8h + local_F4h * 16) *= local_AC;
+                        thisPerDepth = 1.0f / *(float *)((char *)&firstW + pointOfGrid * 16);
+                        *(float *)((char *)&first_x_val + pointOfGrid * 16) *= thisPerDepth;
+                        *(float *)((char *)&theFarLeftY + pointOfGrid * 16) *= thisPerDepth;
+                        *(float *)((char *)&ownFirstZ + pointOfGrid * 16) *= thisPerDepth;
                     }
                 }
-                if (!local_54l && local_4Co->fA60 != 1) {
-                    if (func_0066E115(2, D_00E65DA0)) {
-                        local_F8g = (S_00796340_m160 *)D_00E65DA0->f70;
-                        local_F8g->f00 = *(int *)&local_F0h;
-                        local_F8g->f04 = *(int *)&local_ECk;
-                        local_F8g->f08 = *(int *)&local_E8h;
-                        local_F8g->f0C = *(int *)&local_E4h;
-                        local_F8g->f10 = -0x808081;
-                        local_FCj = (S_00796340_mFC *)((int)D_00E65DA0->f70 + 32);
-                        local_FCj->f00 = local_E0;
-                        local_FCj->f04 = local_DCh;
-                        local_FCj->f08 = local_D8e;
-                        local_FCj->f0C = local_D4e;
-                        local_FCj->f10 = -0x808081;
-                        local_100 = (S_00796340_m100 *)((int)D_00E65DA0->f70 + 64);
-                        local_100->f00 = local_E0;
-                        local_100->f04 = local_DCh;
-                        local_100->f08 = local_D8e;
-                        local_100->f0C = local_D4e;
-                        local_100->f10 = -0x808081;
-                        local_104d = (S_00796340_m104 *)((int)D_00E65DA0->f70 + 96);
-                        local_104d->f00 = local_C0g;
-                        local_104d->f04 = local_BCj;
-                        local_104d->f08 = local_B8g;
-                        local_104d->f0C = local_B4g;
-                        local_104d->f10 = -0x808081;
+                if (!behindCountValue && state->driverKind != 1) {
+                    if (ReserveSpriteLines(2, subLineList)) {
+                        gridEdgeOne = subLineList->currentVertices;
+                        *(int *)&gridEdgeOne->x = *(int *)&first_x_val;
+                        *(int *)&gridEdgeOne->y = *(int *)&theFarLeftY;
+                        gridEdgeOne->z = *(int *)&ownFirstZ;
+                        gridEdgeOne->rhw = *(int *)&firstW;
+                        gridEdgeOne->colour = -0x808081;
+                        gridEdgeTwo = subLineList->currentVertices + 1;
+                        *(int *)&gridEdgeTwo->x = ownSecondX;
+                        *(int *)&gridEdgeTwo->y = farRightY;
+                        gridEdgeTwo->z = secondZUsed;
+                        gridEdgeTwo->rhw = secondW;
+                        gridEdgeTwo->colour = -0x808081;
+                        gridLineThree = subLineList->currentVertices + 2;
+                        *(int *)&gridLineThree->x = ownSecondX;
+                        *(int *)&gridLineThree->y = farRightY;
+                        gridLineThree->z = secondZUsed;
+                        gridLineThree->rhw = secondW;
+                        gridLineThree->colour = -0x808081;
+                        gridLineFourNow = subLineList->currentVertices + 3;
+                        *(int *)&gridLineFourNow->x = nearRightX;
+                        *(int *)&gridLineFourNow->y = fourthY;
+                        gridLineFourNow->z = fourthZ;
+                        gridLineFourNow->rhw = curFourthW;
+                        gridLineFourNow->colour = -0x808081;
                     }
-                    if (!local_A8d && func_0066E115(1, D_00E65DA0)) {
-                        local_108d = (S_00796340_m160 *)D_00E65DA0->f70;
-                        local_108d->f00 = local_D0f;
-                        local_108d->f04 = local_CCi;
-                        local_108d->f08 = local_C8e;
-                        local_108d->f0C = local_C4g;
-                        local_108d->f10 = -0x808081;
-                        local_10Cg = (S_00796340_m10C *)((int)D_00E65DA0->f70 + 32);
-                        local_10Cg->f00 = *(int *)&local_F0h;
-                        local_10Cg->f04 = *(int *)&local_ECk;
-                        local_10Cg->f08 = *(int *)&local_E8h;
-                        local_10Cg->f0C = *(int *)&local_E4h;
-                        local_10Cg->f10 = -0x808081;
+                    if (!theColumn && ReserveSpriteLines(1, subLineList)) {
+                        gridSideOne = subLineList->currentVertices;
+                        *(int *)&gridSideOne->x = nearLeftXHere;
+                        *(int *)&gridSideOne->y = myNearLeftY;
+                        gridSideOne->z = nearLeftZKept;
+                        gridSideOne->rhw = ownThirdW;
+                        gridSideOne->colour = -0x808081;
+                        gridSideTwo = subLineList->currentVertices + 1;
+                        *(int *)&gridSideTwo->x = *(int *)&first_x_val;
+                        *(int *)&gridSideTwo->y = *(int *)&theFarLeftY;
+                        gridSideTwo->z = *(int *)&ownFirstZ;
+                        gridSideTwo->rhw = *(int *)&firstW;
+                        gridSideTwo->colour = -0x808081;
                     }
-                    if (local_A4d == 62 && func_0066E115(1, D_00E65DA0)) {
-                        local_110g = (S_00796340_m160 *)D_00E65DA0->f70;
-                        local_110g->f00 = local_C0g;
-                        local_110g->f04 = local_BCj;
-                        local_110g->f08 = local_B8g;
-                        local_110g->f0C = local_B4g;
-                        local_110g->f10 = -0x808081;
-                        local_114g = (S_00796340_m114 *)((int)D_00E65DA0->f70 + 32);
-                        local_114g->f00 = local_D0f;
-                        local_114g->f04 = local_CCi;
-                        local_114g->f08 = local_C8e;
-                        local_114g->f0C = local_C4g;
-                        local_114g->f10 = -0x808081;
+                    if (cellRow == 62 && ReserveSpriteLines(1, subLineList)) {
+                        endLineOne = subLineList->currentVertices;
+                        *(int *)&endLineOne->x = nearRightX;
+                        *(int *)&endLineOne->y = fourthY;
+                        endLineOne->z = fourthZ;
+                        endLineOne->rhw = curFourthW;
+                        endLineOne->colour = -0x808081;
+                        gridEndTwo = subLineList->currentVertices + 1;
+                        *(int *)&gridEndTwo->x = nearLeftXHere;
+                        *(int *)&gridEndTwo->y = myNearLeftY;
+                        gridEndTwo->z = nearLeftZKept;
+                        gridEndTwo->rhw = ownThirdW;
+                        gridEndTwo->colour = -0x808081;
                     }
-                    if (local_A4d >= local_4i && (local_A4d < local_9Cm && (local_A8d >= local_B0g && local_A8d < local_50l))) {
-                        if (!(D_00E65D44 & 0x20)) {
-                            if (func_0066DC3B(2, D_00ECBC68)) {
-                                local_118f = (S_00796340_m19C *)D_00ECBC68->f70;
-                                local_118f->f00 = *(int *)&local_F0h;
-                                local_118f->f04 = *(int *)&local_ECk;
-                                local_118f->f08 = *(int *)&local_E8h;
-                                local_118f->f0C = *(int *)&local_E4h;
-                                local_118f->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 12);
-                                local_11Cj = (S_00796340_m11C *)((int)D_00ECBC68->f70 + 32);
-                                local_11Cj->f00 = local_E0;
-                                local_11Cj->f04 = local_DCh;
-                                local_11Cj->f08 = local_D8e;
-                                local_11Cj->f0C = local_D4e;
-                                local_11Cj->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 12);
-                                local_120g = (S_00796340_m120 *)((int)D_00ECBC68->f70 + 64);
-                                local_120g->f00 = local_D0f;
-                                local_120g->f04 = local_CCi;
-                                local_120g->f08 = local_C8e;
-                                local_120g->f0C = local_C4g;
-                                local_120g->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 12);
-                                local_124f = (S_00796340_m124 *)((int)D_00ECBC68->f70 + 96);
-                                local_124f->f00 = local_D0f;
-                                local_124f->f04 = local_CCi;
-                                local_124f->f08 = local_C8e;
-                                local_124f->f0C = local_C4g;
-                                local_124f->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 12);
-                                local_128e = (S_00796340_m128 *)((int)D_00ECBC68->f70 + 128);
-                                local_128e->f00 = local_E0;
-                                local_128e->f04 = local_DCh;
-                                local_128e->f08 = local_D8e;
-                                local_128e->f0C = local_D4e;
-                                local_128e->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 12);
-                                local_12Ci = (S_00796340_m12C *)((int)D_00ECBC68->f70 + 160);
-                                local_12Ci->f00 = local_C0g;
-                                local_12Ci->f04 = local_BCj;
-                                local_12Ci->f08 = local_B8g;
-                                local_12Ci->f0C = local_B4g;
-                                local_12Ci->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 12);
+                    if (cellRow >= firstRow && (cellRow < rowTo && (theColumn >= cur_first_column && theColumn < lastColumn))) {
+                        if (!(subTestFlags & 0x20)) {
+                            if (ReserveSpritePrimitives(2, seaGroundList)) {
+                                ownGridGroundOne = seaGroundList->currentVertices;
+                                *(int *)&ownGridGroundOne->x = *(int *)&first_x_val;
+                                *(int *)&ownGridGroundOne->y = *(int *)&theFarLeftY;
+                                ownGridGroundOne->z = *(int *)&ownFirstZ;
+                                ownGridGroundOne->rhw = *(int *)&firstW;
+                                ownGridGroundOne->colour = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 12);
+                                ownGridGroundTwo = seaGroundList->currentVertices + 1;
+                                *(int *)&ownGridGroundTwo->x = ownSecondX;
+                                *(int *)&ownGridGroundTwo->y = farRightY;
+                                ownGridGroundTwo->z = secondZUsed;
+                                ownGridGroundTwo->rhw = secondW;
+                                ownGridGroundTwo->colour = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 12);
+                                gridGroundThreeKept = seaGroundList->currentVertices + 2;
+                                *(int *)&gridGroundThreeKept->x = nearLeftXHere;
+                                *(int *)&gridGroundThreeKept->y = myNearLeftY;
+                                gridGroundThreeKept->z = nearLeftZKept;
+                                gridGroundThreeKept->rhw = ownThirdW;
+                                gridGroundThreeKept->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 12);
+                                oneInsideGroundFour = seaGroundList->currentVertices + 3;
+                                *(int *)&oneInsideGroundFour->x = nearLeftXHere;
+                                *(int *)&oneInsideGroundFour->y = myNearLeftY;
+                                oneInsideGroundFour->z = nearLeftZKept;
+                                oneInsideGroundFour->rhw = ownThirdW;
+                                oneInsideGroundFour->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 12);
+                                insideGroundFive = seaGroundList->currentVertices + 4;
+                                *(int *)&insideGroundFive->x = ownSecondX;
+                                *(int *)&insideGroundFive->y = farRightY;
+                                insideGroundFive->z = secondZUsed;
+                                insideGroundFive->rhw = secondW;
+                                insideGroundFive->colour = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 12);
+                                ownGridGroundSix = seaGroundList->currentVertices + 5;
+                                *(int *)&ownGridGroundSix->x = nearRightX;
+                                *(int *)&ownGridGroundSix->y = fourthY;
+                                ownGridGroundSix->z = fourthZ;
+                                ownGridGroundSix->rhw = curFourthW;
+                                ownGridGroundSix->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 12);
                             }
                         } else {
-                            if (func_0066DC3B(2, D_00EDEC74)) {
-                                local_130e = (S_00796340_m1D0 *)D_00EDEC74->f70;
-                                local_130e->f00 = *(int *)&local_F0h;
-                                local_130e->f04 = *(int *)&local_ECk;
-                                local_130e->f08 = *(int *)&local_E8h;
-                                local_130e->f0C = *(int *)&local_E4h;
-                                local_130e->f10 = local_58l;
-                                local_134e = (S_00796340_m134 *)((int)D_00EDEC74->f70 + 32);
-                                local_134e->f00 = local_E0;
-                                local_134e->f04 = local_DCh;
-                                local_134e->f08 = local_D8e;
-                                local_134e->f0C = local_D4e;
-                                local_134e->f10 = local_58l;
-                                local_138e = (S_00796340_m138 *)((int)D_00EDEC74->f70 + 64);
-                                local_138e->f00 = local_D0f;
-                                local_138e->f04 = local_CCi;
-                                local_138e->f08 = local_C8e;
-                                local_138e->f0C = local_C4g;
-                                local_138e->f10 = local_58l;
-                                local_13Ch = (S_00796340_m13C *)((int)D_00EDEC74->f70 + 96);
-                                local_13Ch->f00 = local_D0f;
-                                local_13Ch->f04 = local_CCi;
-                                local_13Ch->f08 = local_C8e;
-                                local_13Ch->f0C = local_C4g;
-                                local_13Ch->f10 = local_58l;
-                                local_140h = (S_00796340_m140 *)((int)D_00EDEC74->f70 + 128);
-                                local_140h->f00 = local_E0;
-                                local_140h->f04 = local_DCh;
-                                local_140h->f08 = local_D8e;
-                                local_140h->f0C = local_D4e;
-                                local_140h->f10 = local_58l;
-                                local_144h = (S_00796340_m144 *)((int)D_00EDEC74->f70 + 160);
-                                local_144h->f00 = local_C0g;
-                                local_144h->f04 = local_BCj;
-                                local_144h->f08 = local_B8g;
-                                local_144h->f0C = local_B4g;
-                                local_144h->f10 = local_58l;
+                            if (ReserveSpritePrimitives(2, seaFlatList)) {
+                                gridFlatOnePointer = seaFlatList->currentVertices;
+                                *(int *)&gridFlatOnePointer->x = *(int *)&first_x_val;
+                                *(int *)&gridFlatOnePointer->y = *(int *)&theFarLeftY;
+                                gridFlatOnePointer->z = *(int *)&ownFirstZ;
+                                gridFlatOnePointer->rhw = *(int *)&firstW;
+                                gridFlatOnePointer->colour = flatColourHere;
+                                gridFlatTwoHere = seaFlatList->currentVertices + 1;
+                                *(int *)&gridFlatTwoHere->x = ownSecondX;
+                                *(int *)&gridFlatTwoHere->y = farRightY;
+                                gridFlatTwoHere->z = secondZUsed;
+                                gridFlatTwoHere->rhw = secondW;
+                                gridFlatTwoHere->colour = flatColourHere;
+                                curInsideFlatThree = seaFlatList->currentVertices + 2;
+                                *(int *)&curInsideFlatThree->x = nearLeftXHere;
+                                *(int *)&curInsideFlatThree->y = myNearLeftY;
+                                curInsideFlatThree->z = nearLeftZKept;
+                                curInsideFlatThree->rhw = ownThirdW;
+                                curInsideFlatThree->colour = flatColourHere;
+                                thisGridFlatFour = seaFlatList->currentVertices + 3;
+                                *(int *)&thisGridFlatFour->x = nearLeftXHere;
+                                *(int *)&thisGridFlatFour->y = myNearLeftY;
+                                thisGridFlatFour->z = nearLeftZKept;
+                                thisGridFlatFour->rhw = ownThirdW;
+                                thisGridFlatFour->colour = flatColourHere;
+                                curGridFlatFive = seaFlatList->currentVertices + 4;
+                                *(int *)&curGridFlatFive->x = ownSecondX;
+                                *(int *)&curGridFlatFive->y = farRightY;
+                                curGridFlatFive->z = secondZUsed;
+                                curGridFlatFive->rhw = secondW;
+                                curGridFlatFive->colour = flatColourHere;
+                                gridFlatSixNow = seaFlatList->currentVertices + 5;
+                                *(int *)&gridFlatSixNow->x = nearRightX;
+                                *(int *)&gridFlatSixNow->y = fourthY;
+                                gridFlatSixNow->z = fourthZ;
+                                gridFlatSixNow->rhw = curFourthW;
+                                gridFlatSixNow->colour = flatColourHere;
                             }
                         }
                     }
-                } else if (local_54l < 4 || local_4Co->fA60 == 1) {
-                    if (func_0066E115(2, D_00E65DA0)) {
-                        local_148h = (S_00796340_m160 *)D_00E65DA0->f70;
-                        local_148h->f00 = *(int *)&local_F0h;
-                        local_148h->f04 = *(int *)&local_ECk;
-                        local_148h->f08 = *(int *)&local_E8h;
-                        local_148h->f0C = *(int *)&local_E4h;
-                        local_148h->f10 = -0x808081;
-                        local_14Ck = (S_00796340_m14C *)((int)D_00E65DA0->f70 + 32);
-                        local_14Ck->f00 = local_E0;
-                        local_14Ck->f04 = local_DCh;
-                        local_14Ck->f08 = local_D8e;
-                        local_14Ck->f0C = local_D4e;
-                        local_14Ck->f10 = -0x808081;
-                        local_150h = (S_00796340_m150 *)((int)D_00E65DA0->f70 + 64);
-                        local_150h->f00 = local_E0;
-                        local_150h->f04 = local_DCh;
-                        local_150h->f08 = local_D8e;
-                        local_150h->f0C = local_D4e;
-                        local_150h->f10 = -0x808081;
-                        local_154h = (S_00796340_m154 *)((int)D_00E65DA0->f70 + 96);
-                        local_154h->f00 = local_C0g;
-                        local_154h->f04 = local_BCj;
-                        local_154h->f08 = local_B8g;
-                        local_154h->f0C = local_B4g;
-                        local_154h->f10 = -0x808081;
+                } else if (behindCountValue < 4 || state->driverKind == 1) {
+                    if (ReserveSpriteLines(2, subLineList)) {
+                        cut_grid_edge_one_ptr = subLineList->currentVertices;
+                        *(int *)&cut_grid_edge_one_ptr->x = *(int *)&first_x_val;
+                        *(int *)&cut_grid_edge_one_ptr->y = *(int *)&theFarLeftY;
+                        cut_grid_edge_one_ptr->z = *(int *)&ownFirstZ;
+                        cut_grid_edge_one_ptr->rhw = *(int *)&firstW;
+                        cut_grid_edge_one_ptr->colour = -0x808081;
+                        cutGridEdgeTwoNow = subLineList->currentVertices + 1;
+                        *(int *)&cutGridEdgeTwoNow->x = ownSecondX;
+                        *(int *)&cutGridEdgeTwoNow->y = farRightY;
+                        cutGridEdgeTwoNow->z = secondZUsed;
+                        cutGridEdgeTwoNow->rhw = secondW;
+                        cutGridEdgeTwoNow->colour = -0x808081;
+                        thisCutGridEdgeThree = subLineList->currentVertices + 2;
+                        *(int *)&thisCutGridEdgeThree->x = ownSecondX;
+                        *(int *)&thisCutGridEdgeThree->y = farRightY;
+                        thisCutGridEdgeThree->z = secondZUsed;
+                        thisCutGridEdgeThree->rhw = secondW;
+                        thisCutGridEdgeThree->colour = -0x808081;
+                        cutLineFourKept = subLineList->currentVertices + 3;
+                        *(int *)&cutLineFourKept->x = nearRightX;
+                        *(int *)&cutLineFourKept->y = fourthY;
+                        cutLineFourKept->z = fourthZ;
+                        cutLineFourKept->rhw = curFourthW;
+                        cutLineFourKept->colour = -0x808081;
                     }
-                    if (!local_A8d && func_0066E115(1, D_00E65DA0)) {
-                        local_158f = (S_00796340_m160 *)D_00E65DA0->f70;
-                        local_158f->f00 = local_D0f;
-                        local_158f->f04 = local_CCi;
-                        local_158f->f08 = local_C8e;
-                        local_158f->f0C = local_C4g;
-                        local_158f->f10 = -0x808081;
-                        local_15Cj = (S_00796340_m15C *)((int)D_00E65DA0->f70 + 32);
-                        local_15Cj->f00 = *(int *)&local_F0h;
-                        local_15Cj->f04 = *(int *)&local_ECk;
-                        local_15Cj->f08 = *(int *)&local_E8h;
-                        local_15Cj->f0C = *(int *)&local_E4h;
-                        local_15Cj->f10 = -0x808081;
+                    if (!theColumn && ReserveSpriteLines(1, subLineList)) {
+                        cutSideLineOneCur = subLineList->currentVertices;
+                        *(int *)&cutSideLineOneCur->x = nearLeftXHere;
+                        *(int *)&cutSideLineOneCur->y = myNearLeftY;
+                        cutSideLineOneCur->z = nearLeftZKept;
+                        cutSideLineOneCur->rhw = ownThirdW;
+                        cutSideLineOneCur->colour = -0x808081;
+                        cutSideLineTwo = subLineList->currentVertices + 1;
+                        *(int *)&cutSideLineTwo->x = *(int *)&first_x_val;
+                        *(int *)&cutSideLineTwo->y = *(int *)&theFarLeftY;
+                        cutSideLineTwo->z = *(int *)&ownFirstZ;
+                        cutSideLineTwo->rhw = *(int *)&firstW;
+                        cutSideLineTwo->colour = -0x808081;
                     }
-                    if (local_A4d == 62 && func_0066E115(1, D_00E65DA0)) {
-                        local_160g = (S_00796340_m160 *)D_00E65DA0->f70;
-                        local_160g->f00 = local_C0g;
-                        local_160g->f04 = local_BCj;
-                        local_160g->f08 = local_B8g;
-                        local_160g->f0C = local_B4g;
-                        local_160g->f10 = -0x808081;
-                        local_164f = (S_00796340_m164 *)((int)D_00E65DA0->f70 + 32);
-                        local_164f->f00 = local_D0f;
-                        local_164f->f04 = local_CCi;
-                        local_164f->f08 = local_C8e;
-                        local_164f->f0C = local_C4g;
-                        local_164f->f10 = -0x808081;
+                    if (cellRow == 62 && ReserveSpriteLines(1, subLineList)) {
+                        cutGridEndOneRef = subLineList->currentVertices;
+                        *(int *)&cutGridEndOneRef->x = nearRightX;
+                        *(int *)&cutGridEndOneRef->y = fourthY;
+                        cutGridEndOneRef->z = fourthZ;
+                        cutGridEndOneRef->rhw = curFourthW;
+                        cutGridEndOneRef->colour = -0x808081;
+                        cutGridEndTwoHeld = subLineList->currentVertices + 1;
+                        *(int *)&cutGridEndTwoHeld->x = nearLeftXHere;
+                        *(int *)&cutGridEndTwoHeld->y = myNearLeftY;
+                        cutGridEndTwoHeld->z = nearLeftZKept;
+                        cutGridEndTwoHeld->rhw = ownThirdW;
+                        cutGridEndTwoHeld->colour = -0x808081;
                     }
-                    if (local_A4d >= local_4i && (local_A4d < local_9Cm && (local_A8d >= local_B0g && local_A8d < local_50l))) {
-                        if (!(D_00E65D44 & 0x20)) {
-                            if (func_0066DC3B(2, D_00EDEC70)) {
-                                local_168f = (S_00796340_m1B4 *)D_00EDEC70->f70;
-                                local_168f->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16);
-                                local_168f->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 4);
-                                local_168f->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 8);
-                                local_168f->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 12);
-                                local_16Cj = (S_00796340_m16C *)((int)D_00EDEC70->f70 + 32);
-                                local_16Cj->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16);
-                                local_16Cj->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 4);
-                                local_16Cj->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 8);
-                                local_16Cj->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 12);
-                                local_170i = (S_00796340_m170 *)((int)D_00EDEC70->f70 + 64);
-                                local_170i->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16);
-                                local_170i->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 4);
-                                local_170i->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 8);
-                                local_170i->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 12);
-                                local_174i = (S_00796340_m174 *)((int)D_00EDEC70->f70 + 96);
-                                local_174i->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16);
-                                local_174i->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 4);
-                                local_174i->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 8);
-                                local_174i->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 12);
-                                local_178i = (S_00796340_m178 *)((int)D_00EDEC70->f70 + 128);
-                                local_178i->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16);
-                                local_178i->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 4);
-                                local_178i->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 8);
-                                local_178i->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 12);
-                                local_17Cl = (S_00796340_m17C *)((int)D_00EDEC70->f70 + 160);
-                                local_17Cl->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16);
-                                local_17Cl->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 4);
-                                local_17Cl->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 8);
-                                local_17Cl->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 12);
+                    if (cellRow >= firstRow && (cellRow < rowTo && (theColumn >= cur_first_column && theColumn < lastColumn))) {
+                        if (!(subTestFlags & 0x20)) {
+                            if (ReserveSpritePrimitives(2, seaGroundCutList)) {
+                                insideCutOne = seaGroundCutList->currentVertices;
+                                *(int *)&insideCutOne->x = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16);
+                                *(int *)&insideCutOne->y = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 4);
+                                insideCutOne->z = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 8);
+                                insideCutOne->colour = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 12);
+                                cutGridGroundTwo = seaGroundCutList->currentVertices + 1;
+                                *(int *)&cutGridGroundTwo->x = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16);
+                                *(int *)&cutGridGroundTwo->y = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 4);
+                                cutGridGroundTwo->z = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 8);
+                                cutGridGroundTwo->colour = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 12);
+                                thisCutGridGroundThree = seaGroundCutList->currentVertices + 2;
+                                *(int *)&thisCutGridGroundThree->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16);
+                                *(int *)&thisCutGridGroundThree->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 4);
+                                thisCutGridGroundThree->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 8);
+                                thisCutGridGroundThree->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 12);
+                                cut_grid_ground_four_local = seaGroundCutList->currentVertices + 3;
+                                *(int *)&cut_grid_ground_four_local->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16);
+                                *(int *)&cut_grid_ground_four_local->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 4);
+                                cut_grid_ground_four_local->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 8);
+                                cut_grid_ground_four_local->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 12);
+                                cutGridGroundFiveNow = seaGroundCutList->currentVertices + 4;
+                                *(int *)&cutGridGroundFiveNow->x = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16);
+                                *(int *)&cutGridGroundFiveNow->y = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 4);
+                                cutGridGroundFiveNow->z = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 8);
+                                cutGridGroundFiveNow->colour = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 12);
+                                cutGridGroundSix = seaGroundCutList->currentVertices + 5;
+                                *(int *)&cutGridGroundSix->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16);
+                                *(int *)&cutGridGroundSix->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 4);
+                                cutGridGroundSix->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 8);
+                                cutGridGroundSix->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 12);
                             }
                         } else {
-                            if (func_0066DC3B(2, D_00EDEC78)) {
-                                local_180i = (S_00796340_m1E8 *)D_00EDEC78->f70;
-                                local_180i->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16);
-                                local_180i->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 4);
-                                local_180i->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 8);
-                                local_180i->f10 = local_58l;
-                                local_184i = (S_00796340_m184 *)((int)D_00EDEC78->f70 + 32);
-                                local_184i->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16);
-                                local_184i->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 4);
-                                local_184i->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 8);
-                                local_184i->f10 = local_58l;
-                                local_188h = (S_00796340_m188 *)((int)D_00EDEC78->f70 + 64);
-                                local_188h->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16);
-                                local_188h->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 4);
-                                local_188h->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 8);
-                                local_188h->f10 = local_58l;
-                                local_18Ck = (S_00796340_m18C *)((int)D_00EDEC78->f70 + 96);
-                                local_18Ck->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16);
-                                local_18Ck->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 4);
-                                local_18Ck->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 8);
-                                local_18Ck->f10 = local_58l;
-                                local_190h = (S_00796340_m190 *)((int)D_00EDEC78->f70 + 128);
-                                local_190h->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16);
-                                local_190h->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 4);
-                                local_190h->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 8);
-                                local_190h->f10 = local_58l;
-                                local_194h = (S_00796340_m194 *)((int)D_00EDEC78->f70 + 160);
-                                local_194h->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16);
-                                local_194h->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 4);
-                                local_194h->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 8);
-                                local_194h->f10 = local_58l;
+                            if (ReserveSpritePrimitives(2, seaFlatCutList)) {
+                                cutGridFlatOne = seaFlatCutList->currentVertices;
+                                *(int *)&cutGridFlatOne->x = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16);
+                                *(int *)&cutGridFlatOne->y = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 4);
+                                cutGridFlatOne->z = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 8);
+                                cutGridFlatOne->colour = flatColourHere;
+                                cutGridFlatTwo = seaFlatCutList->currentVertices + 1;
+                                *(int *)&cutGridFlatTwo->x = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16);
+                                *(int *)&cutGridFlatTwo->y = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 4);
+                                cutGridFlatTwo->z = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 8);
+                                cutGridFlatTwo->colour = flatColourHere;
+                                myInsideFlatCutThree = seaFlatCutList->currentVertices + 2;
+                                *(int *)&myInsideFlatCutThree->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16);
+                                *(int *)&myInsideFlatCutThree->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 4);
+                                myInsideFlatCutThree->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 8);
+                                myInsideFlatCutThree->colour = flatColourHere;
+                                curCutGridFlatFour = seaFlatCutList->currentVertices + 3;
+                                *(int *)&curCutGridFlatFour->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16);
+                                *(int *)&curCutGridFlatFour->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 4);
+                                curCutGridFlatFour->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 8);
+                                curCutGridFlatFour->colour = flatColourHere;
+                                thisCutGridFlatFive = seaFlatCutList->currentVertices + 4;
+                                *(int *)&thisCutGridFlatFive->x = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16);
+                                *(int *)&thisCutGridFlatFive->y = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 4);
+                                thisCutGridFlatFive->z = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 8);
+                                thisCutGridFlatFive->colour = flatColourHere;
+                                cutGridFlatSix = seaFlatCutList->currentVertices + 5;
+                                *(int *)&cutGridFlatSix->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16);
+                                *(int *)&cutGridFlatSix->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 4);
+                                cutGridFlatSix->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 8);
+                                cutGridFlatSix->colour = flatColourHere;
                             }
                         }
                     }
                 }
             }
         }
-    } else if (!(D_00E65D44 & 0x20)) {
-        for (local_A4d = local_4i; local_A4d < local_9Cm; local_A4d++) {
-            for (local_A8d = local_B0g; local_A8d < local_50l; local_A8d++) {
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + local_A4d * 0x400 + local_A8d * 16, (int)&local_F0h);
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + local_A4d * 0x400 + (local_A8d + 1) * 16, (int)&local_E0);
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + (local_A4d + 1) * 0x400 + local_A8d * 16, (int)&local_D0f);
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + (local_A4d + 1) * 0x400 + (local_A8d + 1) * 16, (int)&local_C0g);
-                local_54l = 0;
-                if (local_4Co->fA60 != 1) {
-                    for (local_198g = 0; local_198g < 4; local_198g++) {
-                        if (*(float *)((char *)&local_E4h + local_198g * 16) < 1.0f) {
-                            local_54l++;
+    } else if (!(subTestFlags & 0x20)) {
+        for (cellRow = firstRow; cellRow < rowTo; cellRow++) {
+            for (theColumn = cur_first_column; theColumn < lastColumn; theColumn++) {
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + cellRow * 0x400 + theColumn * 16, (int)&first_x_val);
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + cellRow * 0x400 + (theColumn + 1) * 16, (int)&ownSecondX);
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + (cellRow + 1) * 0x400 + theColumn * 16, (int)&nearLeftXHere);
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + (cellRow + 1) * 0x400 + (theColumn + 1) * 16, (int)&nearRightX);
+                behindCountValue = 0;
+                if (state->driverKind != 1) {
+                    for (ownGroundPoint = 0; ownGroundPoint < 4; ownGroundPoint++) {
+                        if (*(float *)((char *)&firstW + ownGroundPoint * 16) < 1.0f) {
+                            behindCountValue++;
                         } else {
-                            local_AC = 1.0f / *(float *)((char *)&local_E4h + local_198g * 16);
-                            *(float *)((char *)&local_F0h + local_198g * 16) *= local_AC;
-                            *(float *)((char *)&local_ECk + local_198g * 16) *= local_AC;
-                            *(float *)((char *)&local_E8h + local_198g * 16) *= local_AC;
+                            thisPerDepth = 1.0f / *(float *)((char *)&firstW + ownGroundPoint * 16);
+                            *(float *)((char *)&first_x_val + ownGroundPoint * 16) *= thisPerDepth;
+                            *(float *)((char *)&theFarLeftY + ownGroundPoint * 16) *= thisPerDepth;
+                            *(float *)((char *)&ownFirstZ + ownGroundPoint * 16) *= thisPerDepth;
                         }
                     }
                 }
-                if (!local_54l && local_4Co->fA60 != 1) {
-                    if (func_0066DC3B(2, D_00ECBC68)) {
-                        local_19Ck = (S_00796340_m19C *)D_00ECBC68->f70;
-                        local_19Ck->f00 = *(int *)&local_F0h;
-                        local_19Ck->f04 = *(int *)&local_ECk;
-                        local_19Ck->f08 = *(int *)&local_E8h;
-                        local_19Ck->f0C = *(int *)&local_E4h;
-                        local_19Ck->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 12);
-                        local_1A0e = (S_00796340_m1A0 *)((int)D_00ECBC68->f70 + 32);
-                        local_1A0e->f00 = local_E0;
-                        local_1A0e->f04 = local_DCh;
-                        local_1A0e->f08 = local_D8e;
-                        local_1A0e->f0C = local_D4e;
-                        local_1A0e->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 12);
-                        local_1A4 = (S_00796340_m1A4 *)((int)D_00ECBC68->f70 + 64);
-                        local_1A4->f00 = local_D0f;
-                        local_1A4->f04 = local_CCi;
-                        local_1A4->f08 = local_C8e;
-                        local_1A4->f0C = local_C4g;
-                        local_1A4->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 12);
-                        local_1A8d = (S_00796340_m1A8 *)((int)D_00ECBC68->f70 + 96);
-                        local_1A8d->f00 = local_D0f;
-                        local_1A8d->f04 = local_CCi;
-                        local_1A8d->f08 = local_C8e;
-                        local_1A8d->f0C = local_C4g;
-                        local_1A8d->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 12);
-                        local_1ACh = (S_00796340_m1AC *)((int)D_00ECBC68->f70 + 128);
-                        local_1ACh->f00 = local_E0;
-                        local_1ACh->f04 = local_DCh;
-                        local_1ACh->f08 = local_D8e;
-                        local_1ACh->f0C = local_D4e;
-                        local_1ACh->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 12);
-                        local_1B0 = (S_00796340_m1B0 *)((int)D_00ECBC68->f70 + 160);
-                        local_1B0->f00 = local_C0g;
-                        local_1B0->f04 = local_BCj;
-                        local_1B0->f08 = local_B8g;
-                        local_1B0->f0C = local_B4g;
-                        local_1B0->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 12);
+                if (!behindCountValue && state->driverKind != 1) {
+                    if (ReserveSpritePrimitives(2, seaGroundList)) {
+                        groundOneNow = seaGroundList->currentVertices;
+                        *(int *)&groundOneNow->x = *(int *)&first_x_val;
+                        *(int *)&groundOneNow->y = *(int *)&theFarLeftY;
+                        groundOneNow->z = *(int *)&ownFirstZ;
+                        groundOneNow->rhw = *(int *)&firstW;
+                        groundOneNow->colour = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 12);
+                        curGroundTwo = seaGroundList->currentVertices + 1;
+                        *(int *)&curGroundTwo->x = ownSecondX;
+                        *(int *)&curGroundTwo->y = farRightY;
+                        curGroundTwo->z = secondZUsed;
+                        curGroundTwo->rhw = secondW;
+                        curGroundTwo->colour = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 12);
+                        groundCornerThreeUsed = seaGroundList->currentVertices + 2;
+                        *(int *)&groundCornerThreeUsed->x = nearLeftXHere;
+                        *(int *)&groundCornerThreeUsed->y = myNearLeftY;
+                        groundCornerThreeUsed->z = nearLeftZKept;
+                        groundCornerThreeUsed->rhw = ownThirdW;
+                        groundCornerThreeUsed->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 12);
+                        oneGroundFour = seaGroundList->currentVertices + 3;
+                        *(int *)&oneGroundFour->x = nearLeftXHere;
+                        *(int *)&oneGroundFour->y = myNearLeftY;
+                        oneGroundFour->z = nearLeftZKept;
+                        oneGroundFour->rhw = ownThirdW;
+                        oneGroundFour->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 12);
+                        groundCornerFiveUsed = seaGroundList->currentVertices + 4;
+                        *(int *)&groundCornerFiveUsed->x = ownSecondX;
+                        *(int *)&groundCornerFiveUsed->y = farRightY;
+                        groundCornerFiveUsed->z = secondZUsed;
+                        groundCornerFiveUsed->rhw = secondW;
+                        groundCornerFiveUsed->colour = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 12);
+                        curGroundSix = seaGroundList->currentVertices + 5;
+                        *(int *)&curGroundSix->x = nearRightX;
+                        *(int *)&curGroundSix->y = fourthY;
+                        curGroundSix->z = fourthZ;
+                        curGroundSix->rhw = curFourthW;
+                        curGroundSix->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 12);
                     }
                 } else {
-                    if ((local_54l < 4 || local_4Co->fA60 == 1) && func_0066DC3B(2, D_00EDEC70)) {
-                        local_1B4d = (S_00796340_m1B4 *)D_00EDEC70->f70;
-                        local_1B4d->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16);
-                        local_1B4d->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 4);
-                        local_1B4d->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 8);
-                        local_1B4d->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 12);
-                        local_1B8c = (S_00796340_m1B8 *)((int)D_00EDEC70->f70 + 32);
-                        local_1B8c->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16);
-                        local_1B8c->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 4);
-                        local_1B8c->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 8);
-                        local_1B8c->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 12);
-                        local_1BCf = (S_00796340_m1BC *)((int)D_00EDEC70->f70 + 64);
-                        local_1BCf->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16);
-                        local_1BCf->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 4);
-                        local_1BCf->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 8);
-                        local_1BCf->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 12);
-                        local_1C0c = (S_00796340_m1C0 *)((int)D_00EDEC70->f70 + 96);
-                        local_1C0c->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16);
-                        local_1C0c->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 4);
-                        local_1C0c->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 8);
-                        local_1C0c->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 12);
-                        local_1C4c = (S_00796340_m1C4 *)((int)D_00EDEC70->f70 + 128);
-                        local_1C4c->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16);
-                        local_1C4c->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 4);
-                        local_1C4c->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 8);
-                        local_1C4c->f10 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 12);
-                        local_1C8c = (S_00796340_m1C8 *)((int)D_00EDEC70->f70 + 160);
-                        local_1C8c->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16);
-                        local_1C8c->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 4);
-                        local_1C8c->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 8);
-                        local_1C8c->f10 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 12);
+                    if ((behindCountValue < 4 || state->driverKind == 1) && ReserveSpritePrimitives(2, seaGroundCutList)) {
+                        thisGroundCutOne = seaGroundCutList->currentVertices;
+                        *(int *)&thisGroundCutOne->x = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16);
+                        *(int *)&thisGroundCutOne->y = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 4);
+                        thisGroundCutOne->z = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 8);
+                        thisGroundCutOne->colour = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 12);
+                        thisGroundCutTwo = seaGroundCutList->currentVertices + 1;
+                        *(int *)&thisGroundCutTwo->x = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16);
+                        *(int *)&thisGroundCutTwo->y = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 4);
+                        thisGroundCutTwo->z = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 8);
+                        thisGroundCutTwo->colour = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 12);
+                        groundCutThree = seaGroundCutList->currentVertices + 2;
+                        *(int *)&groundCutThree->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16);
+                        *(int *)&groundCutThree->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 4);
+                        groundCutThree->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 8);
+                        groundCutThree->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 12);
+                        groundCutCornerFour = seaGroundCutList->currentVertices + 3;
+                        *(int *)&groundCutCornerFour->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16);
+                        *(int *)&groundCutCornerFour->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 4);
+                        groundCutCornerFour->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 8);
+                        groundCutCornerFour->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 12);
+                        thisGroundCutFive = seaGroundCutList->currentVertices + 4;
+                        *(int *)&thisGroundCutFive->x = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16);
+                        *(int *)&thisGroundCutFive->y = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 4);
+                        thisGroundCutFive->z = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 8);
+                        thisGroundCutFive->colour = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 12);
+                        groundCutSixHeld = seaGroundCutList->currentVertices + 5;
+                        *(int *)&groundCutSixHeld->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16);
+                        *(int *)&groundCutSixHeld->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 4);
+                        groundCutSixHeld->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 8);
+                        groundCutSixHeld->colour = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 12);
                     }
                 }
             }
         }
     } else {
-        for (local_A4d = local_4i; local_A4d < local_9Cm; local_A4d++) {
-            for (local_A8d = local_B0g; local_A8d < local_50l; local_A8d++) {
-                local_58l = -0x1000000;
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + local_A4d * 0x400 + local_A8d * 16, (int)&local_F0h);
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + local_A4d * 0x400 + (local_A8d + 1) * 16, (int)&local_E0);
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + (local_A4d + 1) * 0x400 + local_A8d * 16, (int)&local_D0f);
-                func_0066C8B0((int)local_98j, (int)&D_00ECBC70[0].f00 + (local_A4d + 1) * 0x400 + (local_A8d + 1) * 16, (int)&local_C0g);
-                local_58l += (u32)*(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 12) >> 2;
-                local_58l += (u32)*(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 12) >> 2;
-                local_58l += (u32)*(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 12) >> 2;
-                local_58l += (u32)*(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 12) >> 2;
-                local_54l = 0;
-                if (local_4Co->fA60 != 1) {
-                    for (local_1CCf = 0; local_1CCf < 4; local_1CCf++) {
-                        if (*(float *)((char *)&local_E4h + local_1CCf * 16) < 1.0f) {
-                            local_54l++;
+        for (cellRow = firstRow; cellRow < rowTo; cellRow++) {
+            for (theColumn = cur_first_column; theColumn < lastColumn; theColumn++) {
+                flatColourHere = -0x1000000;
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + cellRow * 0x400 + theColumn * 16, (int)&first_x_val);
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + cellRow * 0x400 + (theColumn + 1) * 16, (int)&ownSecondX);
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + (cellRow + 1) * 0x400 + theColumn * 16, (int)&nearLeftXHere);
+                TransformPointToClip((int)fullMatrixSpace, (int)&seaPoints[0].firstX + (cellRow + 1) * 0x400 + (theColumn + 1) * 16, (int)&nearRightX);
+                flatColourHere += (u32)*(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 12) >> 2;
+                flatColourHere += (u32)*(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 12) >> 2;
+                flatColourHere += (u32)*(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 12) >> 2;
+                flatColourHere += (u32)*(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 12) >> 2;
+                behindCountValue = 0;
+                if (state->driverKind != 1) {
+                    for (flatPointVal = 0; flatPointVal < 4; flatPointVal++) {
+                        if (*(float *)((char *)&firstW + flatPointVal * 16) < 1.0f) {
+                            behindCountValue++;
                         } else {
-                            local_AC = 1.0f / *(float *)((char *)&local_E4h + local_1CCf * 16);
-                            *(float *)((char *)&local_F0h + local_1CCf * 16) *= local_AC;
-                            *(float *)((char *)&local_ECk + local_1CCf * 16) *= local_AC;
-                            *(float *)((char *)&local_E8h + local_1CCf * 16) *= local_AC;
+                            thisPerDepth = 1.0f / *(float *)((char *)&firstW + flatPointVal * 16);
+                            *(float *)((char *)&first_x_val + flatPointVal * 16) *= thisPerDepth;
+                            *(float *)((char *)&theFarLeftY + flatPointVal * 16) *= thisPerDepth;
+                            *(float *)((char *)&ownFirstZ + flatPointVal * 16) *= thisPerDepth;
                         }
                     }
                 }
-                if (!local_54l && local_4Co->fA60 != 1) {
-                    if (func_0066DC3B(2, D_00EDEC74)) {
-                        local_1D0f = (S_00796340_m1D0 *)D_00EDEC74->f70;
-                        local_1D0f->f00 = *(int *)&local_F0h;
-                        local_1D0f->f04 = *(int *)&local_ECk;
-                        local_1D0f->f08 = *(int *)&local_E8h;
-                        local_1D0f->f0C = *(int *)&local_E4h;
-                        local_1D0f->f10 = local_58l;
-                        local_1D4f = (S_00796340_m1D4 *)((int)D_00EDEC74->f70 + 32);
-                        local_1D4f->f00 = local_E0;
-                        local_1D4f->f04 = local_DCh;
-                        local_1D4f->f08 = local_D8e;
-                        local_1D4f->f0C = local_D4e;
-                        local_1D4f->f10 = local_58l;
-                        local_1D8f = (S_00796340_m1D8 *)((int)D_00EDEC74->f70 + 64);
-                        local_1D8f->f00 = local_D0f;
-                        local_1D8f->f04 = local_CCi;
-                        local_1D8f->f08 = local_C8e;
-                        local_1D8f->f0C = local_C4g;
-                        local_1D8f->f10 = local_58l;
-                        local_1DCi = (S_00796340_m1DC *)((int)D_00EDEC74->f70 + 96);
-                        local_1DCi->f00 = local_D0f;
-                        local_1DCi->f04 = local_CCi;
-                        local_1DCi->f08 = local_C8e;
-                        local_1DCi->f0C = local_C4g;
-                        local_1DCi->f10 = local_58l;
-                        local_1E0f = (S_00796340_m1E0 *)((int)D_00EDEC74->f70 + 128);
-                        local_1E0f->f00 = local_E0;
-                        local_1E0f->f04 = local_DCh;
-                        local_1E0f->f08 = local_D8e;
-                        local_1E0f->f0C = local_D4e;
-                        local_1E0f->f10 = local_58l;
-                        local_1E4f = (S_00796340_m1E4 *)((int)D_00EDEC74->f70 + 160);
-                        local_1E4f->f00 = local_C0g;
-                        local_1E4f->f04 = local_BCj;
-                        local_1E4f->f08 = local_B8g;
-                        local_1E4f->f0C = local_B4g;
-                        local_1E4f->f10 = local_58l;
+                if (!behindCountValue && state->driverKind != 1) {
+                    if (ReserveSpritePrimitives(2, seaFlatList)) {
+                        thisFlatOne = seaFlatList->currentVertices;
+                        *(int *)&thisFlatOne->x = *(int *)&first_x_val;
+                        *(int *)&thisFlatOne->y = *(int *)&theFarLeftY;
+                        thisFlatOne->z = *(int *)&ownFirstZ;
+                        thisFlatOne->rhw = *(int *)&firstW;
+                        thisFlatOne->colour = flatColourHere;
+                        flat_two_local = seaFlatList->currentVertices + 1;
+                        *(int *)&flat_two_local->x = ownSecondX;
+                        *(int *)&flat_two_local->y = farRightY;
+                        flat_two_local->z = secondZUsed;
+                        flat_two_local->rhw = secondW;
+                        flat_two_local->colour = flatColourHere;
+                        flatThree = seaFlatList->currentVertices + 2;
+                        *(int *)&flatThree->x = nearLeftXHere;
+                        *(int *)&flatThree->y = myNearLeftY;
+                        flatThree->z = nearLeftZKept;
+                        flatThree->rhw = ownThirdW;
+                        flatThree->colour = flatColourHere;
+                        flatCornerFourUsed = seaFlatList->currentVertices + 3;
+                        *(int *)&flatCornerFourUsed->x = nearLeftXHere;
+                        *(int *)&flatCornerFourUsed->y = myNearLeftY;
+                        flatCornerFourUsed->z = nearLeftZKept;
+                        flatCornerFourUsed->rhw = ownThirdW;
+                        flatCornerFourUsed->colour = flatColourHere;
+                        flatFiveHere = seaFlatList->currentVertices + 4;
+                        *(int *)&flatFiveHere->x = ownSecondX;
+                        *(int *)&flatFiveHere->y = farRightY;
+                        flatFiveHere->z = secondZUsed;
+                        flatFiveHere->rhw = secondW;
+                        flatFiveHere->colour = flatColourHere;
+                        thisFlatSix = seaFlatList->currentVertices + 5;
+                        *(int *)&thisFlatSix->x = nearRightX;
+                        *(int *)&thisFlatSix->y = fourthY;
+                        thisFlatSix->z = fourthZ;
+                        thisFlatSix->rhw = curFourthW;
+                        thisFlatSix->colour = flatColourHere;
                     }
                 } else {
-                    if ((local_54l < 4 || local_4Co->fA60 == 1) && func_0066DC3B(2, D_00EDEC78)) {
-                        local_1E8d = (S_00796340_m1E8 *)D_00EDEC78->f70;
-                        local_1E8d->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16);
-                        local_1E8d->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 4);
-                        local_1E8d->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + local_A8d * 16 + 8);
-                        local_1E8d->f10 = local_58l;
-                        local_1ECh = (S_00796340_m1EC *)((int)D_00EDEC78->f70 + 32);
-                        local_1ECh->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16);
-                        local_1ECh->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 4);
-                        local_1ECh->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 8);
-                        local_1ECh->f10 = local_58l;
-                        local_1F0e = (S_00796340_m1F0 *)((int)D_00EDEC78->f70 + 64);
-                        local_1F0e->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16);
-                        local_1F0e->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 4);
-                        local_1F0e->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 8);
-                        local_1F0e->f10 = local_58l;
-                        local_1F4d = (S_00796340_m1F4 *)((int)D_00EDEC78->f70 + 96);
-                        local_1F4d->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16);
-                        local_1F4d->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 4);
-                        local_1F4d->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + local_A8d * 16 + 8);
-                        local_1F4d->f10 = local_58l;
-                        local_1F8d = (S_00796340_m1F8 *)((int)D_00EDEC78->f70 + 128);
-                        local_1F8d->f00 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16);
-                        local_1F8d->f04 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 4);
-                        local_1F8d->f08 = *(int *)((char *)D_00ECBC70 + local_A4d * 1024 + (local_A8d + 1) * 16 + 8);
-                        local_1F8d->f10 = local_58l;
-                        local_1FCg = (S_00796340_m1FC *)((int)D_00EDEC78->f70 + 160);
-                        local_1FCg->f00 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16);
-                        local_1FCg->f04 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 4);
-                        local_1FCg->f08 = *(int *)((char *)D_00ECBC70 + (local_A4d + 1) * 1024 + (local_A8d + 1) * 16 + 8);
-                        local_1FCg->f10 = local_58l;
+                    if ((behindCountValue < 4 || state->driverKind == 1) && ReserveSpritePrimitives(2, seaFlatCutList)) {
+                        flatCutOne = seaFlatCutList->currentVertices;
+                        *(int *)&flatCutOne->x = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16);
+                        *(int *)&flatCutOne->y = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 4);
+                        flatCutOne->z = *(int *)((char *)seaPoints + cellRow * 1024 + theColumn * 16 + 8);
+                        flatCutOne->colour = flatColourHere;
+                        flatCutTwoAt = seaFlatCutList->currentVertices + 1;
+                        *(int *)&flatCutTwoAt->x = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16);
+                        *(int *)&flatCutTwoAt->y = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 4);
+                        flatCutTwoAt->z = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 8);
+                        flatCutTwoAt->colour = flatColourHere;
+                        flatCutThreeHeld = seaFlatCutList->currentVertices + 2;
+                        *(int *)&flatCutThreeHeld->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16);
+                        *(int *)&flatCutThreeHeld->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 4);
+                        flatCutThreeHeld->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 8);
+                        flatCutThreeHeld->colour = flatColourHere;
+                        flatCutFourNow = seaFlatCutList->currentVertices + 3;
+                        *(int *)&flatCutFourNow->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16);
+                        *(int *)&flatCutFourNow->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 4);
+                        flatCutFourNow->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + theColumn * 16 + 8);
+                        flatCutFourNow->colour = flatColourHere;
+                        flatCutFive = seaFlatCutList->currentVertices + 4;
+                        *(int *)&flatCutFive->x = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16);
+                        *(int *)&flatCutFive->y = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 4);
+                        flatCutFive->z = *(int *)((char *)seaPoints + cellRow * 1024 + (theColumn + 1) * 16 + 8);
+                        flatCutFive->colour = flatColourHere;
+                        flatCutCornerSixCur = seaFlatCutList->currentVertices + 5;
+                        *(int *)&flatCutCornerSixCur->x = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16);
+                        *(int *)&flatCutCornerSixCur->y = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 4);
+                        flatCutCornerSixCur->z = *(int *)((char *)seaPoints + (cellRow + 1) * 1024 + (theColumn + 1) * 16 + 8);
+                        flatCutCornerSixCur->colour = flatColourHere;
                     }
                 }
             }
@@ -605,40 +616,47 @@ int func_00796340(void)
     return 0;
 }
 
-/* @draft 0x00798C95 ff7 func_00798C95 */
-void func_00798C95(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sends the ground of the sea to the screen.
+ * HOW: Draws the list of finished triangles and the one that is still to be cut, in the kind
+ *      the test flag asks for: colours that run from point to point, or one colour for each
+ *      square.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00798C95 ff7 FlushSeaGround */
+void FlushSeaGround(GraphicsState *graphics)
 {
-    func_00660965(0, arg0);
-    if (!(D_00E65D44 & 0x20)) {
-        func_0066E00A(D_00ECBC68, arg0);
-        func_0066E00A(D_00EDEC70, arg0);
+    StartDrawPass(0, graphics);
+    if (!(subTestFlags & 0x20)) {
+        DrawSpriteBlocks(seaGroundList, graphics);
+        DrawSpriteBlocks(seaGroundCutList, graphics);
     } else {
-        func_0066E00A(D_00EDEC74, arg0);
-        func_0066E00A(D_00EDEC78, arg0);
+        DrawSpriteBlocks(seaFlatList, graphics);
+        DrawSpriteBlocks(seaFlatCutList, graphics);
     }
 }
 
 /* WHAT IT DOES: Builds the ground of the sea from a stage's map.
- * HOW: The map holds a digit for each of its 64 by 64 cells. The digit gives the
- *      height, in steps of 64, and two bytes of the color; the place follows
- *      from the row and the column, 64 units to a cell.
- * Entry: the map. Exit: nothing; the points of the ground are set. */
-/* @implements 0x00798D01 ff7 func_00798D01 */
-void func_00798D01(s8 *arg0)
+ * HOW: The map holds a digit for each of its 64 by 64 cells. The digit gives the depth, in
+ *      steps of 64 from 511 on, and two bytes of the colour, which gets darker with the depth;
+ *      the place follows from the row and the column, 64 units to a cell.
+ * Entry: the map.
+ * Exit: nothing; the points of the ground are set. */
+/* @implements 0x00798D01 ff7 BuildSeaGround */
+void BuildSeaGround(s8 *seaMap)
 {
-    int local_Cb;
-    int local_8;
-    u8 local_4i;
+    int column;
+    int row;
+    u8 curDigit;
 
-    for (local_8 = 0; local_8 < 64; local_8++) {
-        for (local_Cb = 0; local_Cb < 64; local_Cb++) {
-            *(int *)((char *)D_00ECBC70 + local_8 * 1024 + local_Cb * 16 + 12) = -0xff7f40;
-            *(float *)((char *)D_00ECBC70 + local_8 * 1024 + local_Cb * 16) = (float)((local_Cb - 32) * 64 + 32);
-            local_4i = arg0[local_8 * 64 + local_Cb] - 48;
-            *(float *)((char *)D_00ECBC70 + local_8 * 1024 + local_Cb * 16 + 4) = (float)((local_4i * 64 << 12) + 0x1ff000 >> 12);
-            *(float *)((char *)D_00ECBC70 + local_8 * 1024 + local_Cb * 16 + 8) = (float)((64 - (local_8 + 32)) * 64 - 32);
-            *(u8 *)((char *)D_00ECBC70 + local_8 * 1024 + local_Cb * 16 + 12) = 192 - local_4i * 21;
-            *(u8 *)((char *)D_00ECBC70 + local_8 * 1024 + local_Cb * 16 + 13) = 128 - local_4i * 16;
+    for (row = 0; row < 64; row++) {
+        for (column = 0; column < 64; column++) {
+            *(int *)((char *)seaPoints + row * 1024 + column * 16 + 12) = -0xff7f40;
+            *(float *)((char *)seaPoints + row * 1024 + column * 16) = (float)((column - 32) * 64 + 32);
+            curDigit = seaMap[row * 64 + column] - 48;
+            *(float *)((char *)seaPoints + row * 1024 + column * 16 + 4) = (float)((curDigit * 64 << 12) + 0x1ff000 >> 12);
+            *(float *)((char *)seaPoints + row * 1024 + column * 16 + 8) = (float)((64 - (row + 32)) * 64 - 32);
+            *(u8 *)((char *)seaPoints + row * 1024 + column * 16 + 12) = 192 - curDigit * 21;
+            *(u8 *)((char *)seaPoints + row * 1024 + column * 16 + 13) = 128 - curDigit * 16;
         }
     }
 }

@@ -1,599 +1,685 @@
 #include "game.h"
 
-/* @draft 0x005753D0 ff7 func_005753D0 */
-void func_005753D0(void)
+/* WHAT IT DOES: Loads the pictures and models for the spell DeSpell.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for one picture twice and three models of the folder magic/dethper with keep kind 0: a
+ *      small model, the main model and a light.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x005753D0 ff7 LoadDeSpellEffect */
+void LoadDeSpellEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B9C70C) {
-        local_E4o = 5;
-        local_4i = (S_00428FFC_mC *)D_008A2158;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("magic/dethper", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B9C70C, local_18e);
+    if (battleResources && !deSpellSet) {
+        myDrawingCount = 5;
+        drawings = deSpellFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("magic/dethper", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&deSpellSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00575460 ff7 func_00575460 */
-void func_00575460(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell DeSpell on the targets.
+ * HOW: Loads the set if needed and starts the effect.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x00575460 ff7 StartDeSpellEffect */
+void StartDeSpellEffect(int targets, int user)
 {
-    func_005753D0();
-    func_0057547A(arg0, arg1);
+    LoadDeSpellEffect();
+    StartDeSpellOnTargets(targets, user);
 }
 
-/* @draft 0x0057547A ff7 func_0057547A */
-void func_0057547A(int arg0, int arg1)
+/* WHAT IT DOES: Starts DeSpell for each target.
+ * HOW: Starts the task that gives the effects their packet buffer, and lets the targets begin 6
+ *      frames apart. The count of piece sets begins at 0.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x0057547A ff7 StartDeSpellOnTargets */
+void StartDeSpellOnTargets(int targets, int user)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFCAE(arg0, arg1, 6, (int)func_005754BD);
-    D_00B9C708 = 0;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    ForEachTarget(targets, user, 6, (int)StartDeSpellOnTarget);
+    deSpellPieceSets = 0;
 }
 
-/* @draft 0x005754BD ff7 func_005754BD */
-void func_005754BD(int arg0)
+/* WHAT IT DOES: Starts the main model, the light and the four small models of DeSpell on one
+ *      actor, with the sound.
+ * HOW: All stand at the body part that effects are aimed at, moved to the camera by the body
+ *      radius plus 224, at most 1266. All models get a size of 500, whatever the size of the
+ *      actor. The main model takes the next set of piece records, and the speeds of its pieces
+ *      are worked out at once.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x005754BD ff7 StartDeSpellOnTarget */
+void StartDeSpellOnTarget(int targetArg)
 {
-    S_005754BD_m18 *local_18;
-    S_005754BD_m14 *local_14g;
-    int local_10e;
-    int local_Cg;
-    P_00A21A58 *local_8g;
-    int local_4i;
+    MovingEffectTask *theMainModel;
+    ShownEffectTask *curPart;
+    int radius;
+    int scaledRadius;
+    EffectScratchWork *work;
+    int size;
 
-    local_18 = (S_005754BD_m18 *)(func_005BEBC0((int)func_00575B5B) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_18 + 4));
-    local_10e = D_00BD2828[arg0].f12 + 224;
-    if (local_10e > 0x4f2) {
-        local_10e = 0x4f2;
+    theMainModel = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunDeSpellMain)];
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)theMainModel + 4));
+    radius = battleActorStates[targetArg].bodyRadius + 224;
+    if (radius > 0x4f2) {
+        radius = 0x4f2;
     }
-    local_4i = 500;
-    local_Cg = local_4i << 12;
-    local_18->f0C = 0;
-    local_18->f0E = 48;
-    local_18->f10 = local_10e;
-    local_18->f14 = local_Cg / 0x7d0;
-    local_18->f1A = arg0;
-    local_18->f1C = D_00B9C708;
-    D_00B9C708++;
-    local_14g = (S_005754BD_m14 *)(func_005BEBC0((int)func_005767EA) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_14g + 4) = *(Block8 *)((char *)local_18 + 4);
-    local_14g->f10 = local_18->f10;
-    local_14g->f14 = local_Cg / 675;
-    local_14g = (S_005754BD_m14 *)(func_005BEBC0((int)func_005769F4) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_14g + 4) = *(Block8 *)((char *)local_18 + 4);
-    local_14g->f10 = local_18->f10;
-    local_14g->f12 = local_4i;
-    local_14g->f14 = local_Cg / 0x76c;
-    local_14g->f1A = 0;
-    local_8g = func_00660AC0(0);
-    local_8g->f00 = (int)D_008A1F50;
-    local_8g->f2C = (S_0049B6C8_m4 *)local_18->f1C;
-    func_00575691(local_8g);
-    func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_18 + 4)), 134);
+    size = 500;
+    scaledRadius = size << 12;
+    theMainModel->stepX = 0;
+    theMainModel->stepY = 48;
+    theMainModel->stepZ = radius;
+    theMainModel->valueC = scaledRadius / 0x7d0;
+    theMainModel->stepD = targetArg;
+    theMainModel->target = deSpellPieceSets;
+    deSpellPieceSets++;
+    curPart = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawDeSpellLight)];
+    *(Block8 *)((char *)curPart + 4) = *(Block8 *)((char *)theMainModel + 4);
+    curPart->stepZ = theMainModel->stepZ;
+    curPart->valueC = scaledRadius / 675;
+    curPart = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunDeSpellSmallModels)];
+    *(Block8 *)((char *)curPart + 4) = *(Block8 *)((char *)theMainModel + 4);
+    curPart->stepZ = theMainModel->stepZ;
+    curPart->valueB = size;
+    curPart->valueC = scaledRadius / 0x76c;
+    curPart->stepD = 0;
+    work = (EffectScratchWork *)GetScratchpad(0);
+    work->x = (int)deSpellModel;
+    work->pieceRecords = (int)((FlyingPiece *)theMainModel->target);
+    BreakDeSpellModel(work);
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)theMainModel + 4)), 134);
 }
 
-/* @draft 0x00575691 ff7 func_00575691 */
-void func_00575691(P_00A21A58 *arg0)
+/* WHAT IT DOES: Fills the piece records from the faces of the main model of DeSpell.
+ * HOW: The model begins with the length of its corner list. Behind the list stand the
+ *      triangles, then the faces with four corners.
+ * Entry: the work area with the model and the number of the piece set.
+ * Exit: nothing; the piece records are filled. */
+/* @implements 0x00575691 ff7 BreakDeSpellModel */
+void BreakDeSpellModel(EffectScratchWork *work)
 {
-    int local_8a;
-    S_005756EB_m4 *local_4i;
+    int corners;
+    DeSpellFaceCorners *faces;
 
-    local_8a = arg0->f00 + 4;
-    local_4i = (S_005756EB_m4 *)(local_8a + *(int *)arg0->f00);
-    arg0->f24 = 0;
-    local_4i = func_005756EB(arg0, local_8a, (int *)local_4i);
-    local_4i = func_00575923(arg0, local_8a, (int *)local_4i);
+    corners = work->x + 4;
+    faces = (DeSpellFaceCorners *)(corners + *(int *)work->x);
+    work->thirdY = 0;
+    faces = BreakDeSpellTriangles(work, corners, (int *)faces);
+    faces = BreakDeSpellQuads(work, corners, (int *)faces);
 }
 
-/* @draft 0x005756EB ff7 func_005756EB */
-S_005756EB_m4 *func_005756EB(P_00A21A58 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Makes one piece record of each triangle of the main model of DeSpell.
+ * HOW: The outer product of two edges gives the direction the face looks to; the piece will fly
+ *      that way by 384 a frame. Its way so far is set to 0.
+ * Entry: the work area, the list of corners, the list of triangles with their number first.
+ * Exit: the place behind the triangles; the number of the next piece goes up. */
+/* @implements 0x005756EB ff7 BreakDeSpellTriangles */
+DeSpellFaceCorners *BreakDeSpellTriangles(EffectScratchWork *work, int corners, int *triangleList)
 {
-    int local_2C;
-    int local_28i;
-    S_005756EB_m24 *local_24g;
-    int local_20e;
-    S_005756EB_m1C *local_1Ce;
-    int local_18p;
-    S_005756EB_m14 *local_14n;
-    int unused_10h[3];
-    S_005756EB_m4 *local_4i;
+    int ownTriangleCount;
+    int setIndex;
+    PsxShortVector *thirdCorner;
+    int thisPieceIndex;
+    PsxShortVector *corner1Held;
+    int i;
+    PsxShortVector *myCorner0;
+    int unused[3];
+    DeSpellFaceCorners *face;
 
-    local_2C = *arg2 & 0xffff;
-    local_20e = arg0->f24;
-    local_28i = (int)arg0->f2C;
-    local_4i = (S_005756EB_m4 *)((int)arg2 + 4);
-    for (local_18p = 0; local_18p < local_2C; local_18p++) {
-        local_14n = (S_005756EB_m14 *)(arg1 + local_4i->f00);
-        local_1Ce = (S_005756EB_m1C *)(arg1 + local_4i->f02);
-        local_24g = (S_005756EB_m24 *)(arg1 + local_4i->f04);
-        arg0->f7C = local_1Ce->f00 - local_24g->f00;
-        arg0->f80 = local_1Ce->f02 - local_24g->f02;
-        arg0->f84 = local_1Ce->f04 - local_24g->f04;
-        arg0->f8C = local_14n->f00 - local_1Ce->f00;
-        arg0->f90 = local_14n->f02 - local_1Ce->f02;
-        arg0->f94 = local_14n->f04 - local_1Ce->f04;
-        *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_20e * 24 + 4) = 0;
-        *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_20e * 24 + 2) = 0;
-        *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_20e * 24) = 0;
-        func_0066365F((P_00A97BB4 *)((int)arg0 + 124), (P_00A97BB4 *)((int)arg0 + 140), (P_00A21A58 *)((int)arg0 + 156));
-        func_00663370((P_00A21A58 *)((int)arg0 + 156), (P_00A21A58 *)((int)arg0 + 156));
-        *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_20e * 24 + 8) = arg0->f9C * 384 >> 12;
-        *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_20e * 24 + 10) = arg0->fA0 * 384 >> 12;
-        *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_20e * 24 + 12) = arg0->fA4 * 384 >> 12;
-        local_20e++;
-        local_4i += 2;
+    ownTriangleCount = *triangleList & 0xffff;
+    thisPieceIndex = work->thirdY;
+    setIndex = work->pieceRecords;
+    face = (DeSpellFaceCorners *)((int)triangleList + 4);
+    for (i = 0; i < ownTriangleCount; i++) {
+        myCorner0 = (PsxShortVector *)(corners + face->corner0);
+        corner1Held = (PsxShortVector *)(corners + face->corner1);
+        thirdCorner = (PsxShortVector *)(corners + face->corner2);
+        work->edgeAX = corner1Held->x - thirdCorner->x;
+        work->edgeAY = corner1Held->y - thirdCorner->y;
+        work->edgeAZ = corner1Held->z - thirdCorner->z;
+        work->edgeBX = myCorner0->x - corner1Held->x;
+        work->edgeBY = myCorner0->y - corner1Held->y;
+        work->edgeBZ = myCorner0->z - corner1Held->z;
+        *(s16 *)((char *)deSpellPieces + setIndex * 576 + thisPieceIndex * 24 + 4) = 0;
+        *(s16 *)((char *)deSpellPieces + setIndex * 576 + thisPieceIndex * 24 + 2) = 0;
+        *(s16 *)((char *)deSpellPieces + setIndex * 576 + thisPieceIndex * 24) = 0;
+        PsxOuterProduct12((ScaleWork *)((int)work + 124), (ScaleWork *)((int)work + 140), (EffectScratchWork *)((int)work + 156));
+        PsxVectorNormal((EffectScratchWork *)((int)work + 156), (EffectScratchWork *)((int)work + 156));
+        *(s16 *)((char *)deSpellPieces + setIndex * 576 + thisPieceIndex * 24 + 8) = work->normalX * 384 >> 12;
+        *(s16 *)((char *)deSpellPieces + setIndex * 576 + thisPieceIndex * 24 + 10) = work->normalY * 384 >> 12;
+        *(s16 *)((char *)deSpellPieces + setIndex * 576 + thisPieceIndex * 24 + 12) = work->normalZ * 384 >> 12;
+        thisPieceIndex++;
+        face += 2;
     }
-    arg0->f24 = local_20e;
-    return local_4i;
+    work->thirdY = thisPieceIndex;
+    return face;
 }
 
-/* @draft 0x00575923 ff7 func_00575923 */
-S_005756EB_m4 *func_00575923(P_00A21A58 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Makes one piece record of each face with four corners of the main model of
+ *      DeSpell.
+ * HOW: The same as for the triangles, from the first three corners; only the records of the
+ *      faces are 20 bytes long.
+ * Entry: the work area, the list of corners, the list of faces with their number first.
+ * Exit: the place behind the faces; the number of the next piece goes up. */
+/* @implements 0x00575923 ff7 BreakDeSpellQuads */
+DeSpellFaceCorners *BreakDeSpellQuads(EffectScratchWork *work, int corners, int *quadList)
 {
-    int local_30k;
-    int local_2Cl;
-    int unused_28a;
-    S_00575923_m24 *local_24d;
-    int local_20e;
-    S_00575923_m1C *local_1Cf;
-    int local_18a;
-    S_00575923_m14 *local_14n;
-    int unused_10h[3];
-    S_005756EB_m4 *local_4i;
+    int count;
+    int thePieceSet;
+    int unused;
+    PsxShortVector *corner2;
+    int pieceIndex;
+    PsxShortVector *theCorner1;
+    int theI;
+    PsxShortVector *corner0;
+    int unusedKept[3];
+    DeSpellFaceCorners *quad;
 
-    local_30k = *arg2 & 0xffff;
-    local_20e = arg0->f24;
-    local_2Cl = (int)arg0->f2C;
-    local_4i = (S_005756EB_m4 *)((int)arg2 + 4);
-    for (local_18a = 0; local_18a < local_30k; local_18a++) {
-        local_14n = (S_00575923_m14 *)(arg1 + local_4i->f00);
-        local_1Cf = (S_00575923_m1C *)(arg1 + local_4i->f02);
-        local_24d = (S_00575923_m24 *)(arg1 + local_4i->f04);
-        arg0->f7C = local_1Cf->f00 - local_24d->f00;
-        arg0->f80 = local_1Cf->f02 - local_24d->f02;
-        arg0->f84 = local_1Cf->f04 - local_24d->f04;
-        arg0->f8C = local_14n->f00 - local_1Cf->f00;
-        arg0->f90 = local_14n->f02 - local_1Cf->f02;
-        arg0->f94 = local_14n->f04 - local_1Cf->f04;
-        *(s16 *)((char *)D_00B9B510 + local_2Cl * 576 + local_20e * 24 + 4) = 0;
-        *(s16 *)((char *)D_00B9B510 + local_2Cl * 576 + local_20e * 24 + 2) = 0;
-        *(s16 *)((char *)D_00B9B510 + local_2Cl * 576 + local_20e * 24) = 0;
-        func_0066365F((P_00A97BB4 *)((int)arg0 + 124), (P_00A97BB4 *)((int)arg0 + 140), (P_00A21A58 *)((int)arg0 + 156));
-        func_00663370((P_00A21A58 *)((int)arg0 + 156), (P_00A21A58 *)((int)arg0 + 156));
-        *(s16 *)((char *)D_00B9B510 + local_2Cl * 576 + local_20e * 24 + 8) = arg0->f9C * 384 >> 12;
-        *(s16 *)((char *)D_00B9B510 + local_2Cl * 576 + local_20e * 24 + 10) = arg0->fA0 * 384 >> 12;
-        *(s16 *)((char *)D_00B9B510 + local_2Cl * 576 + local_20e * 24 + 12) = arg0->fA4 * 384 >> 12;
-        local_20e++;
-        *(int *)&local_4i += 20;
+    count = *quadList & 0xffff;
+    pieceIndex = work->thirdY;
+    thePieceSet = work->pieceRecords;
+    quad = (DeSpellFaceCorners *)((int)quadList + 4);
+    for (theI = 0; theI < count; theI++) {
+        corner0 = (PsxShortVector *)(corners + quad->corner0);
+        theCorner1 = (PsxShortVector *)(corners + quad->corner1);
+        corner2 = (PsxShortVector *)(corners + quad->corner2);
+        work->edgeAX = theCorner1->x - corner2->x;
+        work->edgeAY = theCorner1->y - corner2->y;
+        work->edgeAZ = theCorner1->z - corner2->z;
+        work->edgeBX = corner0->x - theCorner1->x;
+        work->edgeBY = corner0->y - theCorner1->y;
+        work->edgeBZ = corner0->z - theCorner1->z;
+        *(s16 *)((char *)deSpellPieces + thePieceSet * 576 + pieceIndex * 24 + 4) = 0;
+        *(s16 *)((char *)deSpellPieces + thePieceSet * 576 + pieceIndex * 24 + 2) = 0;
+        *(s16 *)((char *)deSpellPieces + thePieceSet * 576 + pieceIndex * 24) = 0;
+        PsxOuterProduct12((ScaleWork *)((int)work + 124), (ScaleWork *)((int)work + 140), (EffectScratchWork *)((int)work + 156));
+        PsxVectorNormal((EffectScratchWork *)((int)work + 156), (EffectScratchWork *)((int)work + 156));
+        *(s16 *)((char *)deSpellPieces + thePieceSet * 576 + pieceIndex * 24 + 8) = work->normalX * 384 >> 12;
+        *(s16 *)((char *)deSpellPieces + thePieceSet * 576 + pieceIndex * 24 + 10) = work->normalY * 384 >> 12;
+        *(s16 *)((char *)deSpellPieces + thePieceSet * 576 + pieceIndex * 24 + 12) = work->normalZ * 384 >> 12;
+        pieceIndex++;
+        *(int *)&quad += 20;
     }
-    arg0->f24 = local_20e;
-    return local_4i;
+    work->thirdY = pieceIndex;
+    return quad;
 }
 
-/* @draft 0x00575B5B ff7 func_00575B5B */
-void func_00575B5B(void)
+/* WHAT IT DOES: Shows the main model of DeSpell, which turns between actor and camera and then
+ *      flies to pieces, and shows the hit.
+ * HOW: The place is turned round the actor so that it is always on the side of the camera. The
+ *      model turns about y by 48 a frame. It lights up in 8 frames and is drawn whole until
+ *      frame 32; from frame 33 on its faces are drawn one by one as they fly apart. The screen
+ *      flashes grey on frame 31 and clears in 4 frames. The hit shows on frame 44, the task
+ *      ends on frame 53. The frame stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00575B5B ff7 RunDeSpellMain */
+void RunDeSpellMain(void)
 {
-    s16 local_A0b[2];
-    s16 local_9Cl;
-    S_00575B5B_m98 *local_98;
-    s16 local_94f[2];
-    s16 local_90g;
-    int local_8Cg;
-    int local_88d;
-    int local_84e;
-    int unused_80j;
-    S_0057637D_8 *local_7Cf;
-    int local_78c[8];
-    int local_58a[4];
-    int local_48b[1];
-    int local_44b[2];
-    int unused_3Co;
-    int local_38p[4];
-    int local_28a[4];
-    int local_18n;
-    S_005D1B14_8 *local_14o;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 angleZ;
+    MovingEffectTask *effect;
+    s16 offset[2];
+    s16 distanceZKept;
+    int wayX;
+    int oneToCameraY;
+    int toCameraZWord;
+    int oneNotUsed;
+    PieceDrawWork *thisWork;
+    int sideMatrix[8];
+    int modelMatrix[4];
+    int thisShiftX[1];
+    int ownPlaceYZ[2];
+    int spare;
+    int turnAxis[4];
+    int directionCur[4];
+    int angle;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_98 = (S_00575B5B_m98 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_A0b[0] = 0;
-    local_A0b[1] = local_98->f0C;
-    local_9Cl = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_A0b, (S_00663133_8 *)(int)local_58a);
-    local_94f[0] = 0;
-    local_94f[1] = 0;
-    local_90g = -local_98->f10;
-    local_8Cg = D_00BE3808 - local_98->f04;
-    local_88d = 0;
-    local_84e = D_00BE380C - local_98->f08;
-    func_00663370((P_00A21A58 *)(int)&local_8Cg, (P_00A21A58 *)(int)local_28a);
-    local_18n = func_005D31B0((P_00A97BB4 *)D_008A29C8, (P_00A97BB4 *)(int)local_28a, (P_00A21A58 *)(int)local_38p);
-    func_005D3261(local_18n, (S_005D3261_C *)(int)local_78c, (S_005D3261_10 *)(int)local_38p);
-    func_00661AF5((S_005D2B8F_C *)(int)local_78c, (S_005D2B8F_C *)(int)local_58a, (S_00663133_8 *)(int)local_58a);
-    func_006616C7((S_005D2B8F_C *)(int)local_78c, (P_009E5084 *)(int)local_94f, (S_006616C7_10 *)(int)(char *)((char *)local_48b + 2));
-    *(int *)((char *)local_48b + 2) += local_98->f04;
-    *(int *)((char *)local_44b + 2) += local_98->f06;
-    *(int *)((char *)local_44b + 6) += local_98->f08;
-    local_8i = local_98->f14;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_58a, (P_00A97BB4 *)(int)&local_10o);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_58a, (S_00660E0B_8 *)(int)local_58a);
-    func_00663133((S_00663133_8 *)(int)local_58a);
-    func_006631C7((S_00660E0B_8 *)(int)local_58a);
-    if (local_98->f02 < 33) {
-        local_14o = (S_005D1B14_8 *)func_00660AC0(0);
-        local_14o->f00 = func_00688905(3, D_00B9C70C);
-        local_14o->f04 = 8;
-        local_14o->f08 = 0;
-        local_14o->f0A = 128;
-        local_14o->f0C = 32;
-        local_14o->f0E = 0;
-        if (local_98->f02 < 8) {
-            local_14o->f0A -= (8 - local_98->f02) * 16;
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    theTurn[0] = 0;
+    theTurn[1] = effect->stepX;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)modelMatrix);
+    offset[0] = 0;
+    offset[1] = 0;
+    distanceZKept = -effect->stepZ;
+    wayX = cameraEyeX - effect->x;
+    oneToCameraY = 0;
+    toCameraZWord = cameraEyeZ - effect->z;
+    PsxVectorNormal((EffectScratchWork *)&wayX, (EffectScratchWork *)directionCur);
+    angle = AngleBetweenVectors((ScaleWork *)deSpellMainAxis, (ScaleWork *)directionCur, (EffectScratchWork *)turnAxis);
+    BuildAxisAngleMatrix(angle, (PsxMatrix *)sideMatrix, (EffectScratchWork *)turnAxis);
+    PsxMulMatrix0((PsxMatrix *)sideMatrix, (PsxMatrix *)modelMatrix, (PsxTurnMatrix *)modelMatrix);
+    PsxApplyMatrix((PsxMatrix *)sideMatrix, (EffectScratchVector *)offset, (PsxVectorResult *)((char *)thisShiftX + 2));
+    *(int *)((char *)thisShiftX + 2) += effect->x;
+    *(int *)((char *)ownPlaceYZ + 2) += effect->y;
+    *(int *)((char *)ownPlaceYZ + 6) += effect->z;
+    scaleZ = effect->valueC;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)modelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    if (effect->frame < 33) {
+        request = (ModelDrawRequest *)GetScratchpad(0);
+        request->model = GetDrawingOfSet(3, deSpellSet);
+        request->flags = 8;
+        request->textureScroll = 0;
+        request->fade = 128;
+        request->texturePage = 32;
+        request->palette = 0;
+        if (effect->frame < 8) {
+            request->fade -= (8 - effect->frame) * 16;
         }
-        D_00C10118 = func_005D1B14(local_14o, D_00BD27D8 + 112, 12, D_00C10118);
+        effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
     } else {
-        func_00666D40();
-        func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(0, D_00B9C70C));
-        func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(1, D_00B9C70C));
-        local_7Cf = (S_0057637D_8 *)func_00660AC0(0);
-        local_7Cf->f00 = (int *)D_008A1F50;
-        local_7Cf->f04 = D_00BD27D8 + 112;
-        local_7Cf->f08 = 12;
-        local_7Cf->f0C = (S_0057637D_m14 *)func_00666D07();
-        local_7Cf->f2C = local_98->f1C;
-        D_00C10118 = func_00575F27(local_7Cf, local_98->f02 - 33);
+        UpdateGteMatrices();
+        SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(0, deSpellSet));
+        SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(1, deSpellSet));
+        thisWork = (PieceDrawWork *)GetScratchpad(0);
+        thisWork->model = (DrawingList *)deSpellModel;
+        thisWork->orderingTable = battleOrderingTable + 112;
+        thisWork->depthShift = 12;
+        thisWork->packet = (PsxFacePacket *)GetPrimitiveBuffer();
+        thisWork->pieces = (FlyingPiece *)(effect->target);
+        effectPacketPointer = DrawDeSpellPieces(thisWork, effect->frame - 33);
     }
-    if (local_98->f02 >= 53) {
-        local_98->f00 = 0xffff;
+    if (effect->frame >= 53) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_98->f02 == 44) {
-            func_005C00C8(local_98->f1A);
+        if (effect->frame == 44) {
+            ShowTargetHit(effect->stepD);
         }
-        if (local_98->f02 == 31) {
-            func_005BFAB7(1);
+        if (effect->frame == 31) {
+            FadeScreenToWhite(1);
         }
-        if (local_98->f02 == 32) {
-            func_005BFBAC(4);
+        if (effect->frame == 32) {
+            FadeScreenFromWhite(4);
         }
-        local_98->f0C += local_98->f0E;
-        local_98->f02++;
+        effect->stepX += effect->stepY;
+        effect->frame++;
     }
 }
 
-/* @draft 0x00575F27 ff7 func_00575F27 */
-S_0044246C_m50 *func_00575F27(S_0057637D_8 *arg0, int arg1)
+/* WHAT IT DOES: Draws all pieces of the main model of DeSpell while they fly apart.
+ * HOW: Finds the faces behind the list of corners, keeps the texture page, starts again at
+ *      piece 0 and draws the triangles, then the faces with four corners.
+ * Entry: the work area, the frames since the model broke.
+ * Exit: the next free packet. */
+/* @implements 0x00575F27 ff7 DrawDeSpellPieces */
+PsxTexturedPacket *DrawDeSpellPieces(PieceDrawWork *work, int frame)
 {
-    int local_8a;
-    int *local_4i;
+    int corners;
+    int *faces;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f10 = *local_4i & ~0xffff;
-    arg0->f24 = 0;
-    local_4i = func_00575F9F(arg0, local_8a, local_4i, arg1);
-    local_4i = func_0057637D(arg0, local_8a, local_4i, arg1);
-    return (S_0044246C_m50 *)arg0->f0C;
+    corners = (int)work->model + 4;
+    faces = (int *)(corners + *(int *)work->model);
+    work->textureBits = *faces & ~0xffff;
+    work->pieceIndex = 0;
+    faces = DrawDeSpellTriangles(work, corners, faces, frame);
+    faces = DrawDeSpellQuads(work, corners, faces, frame);
+    return (PsxTexturedPacket *)work->packet;
 }
 
-/* @draft 0x00575F9F ff7 func_00575F9F */
-int *func_00575F9F(S_0057637D_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Moves and draws the triangles of the broken model of DeSpell.
+ * HOW: All corners of a piece are shifted by the way it has flown; the way grows by the speed
+ *      of the piece, not while the battle is paused. From frame 4 on the colour falls by 10 a
+ *      frame until it is black.
+ * Entry: the work area, the list of corners, the list of triangles with their number first, the
+ *        frames since the model broke.
+ * Exit: the place behind the triangles; the number of the next piece and the piece records have
+ *        changed. */
+/* @implements 0x00575F9F ff7 DrawDeSpellTriangles */
+int *DrawDeSpellTriangles(PieceDrawWork *work, int corners, int *triangleList, int frame)
 {
-    int local_30k;
-    int unused_2Cg;
-    int local_28i;
-    int local_24g;
-    int local_20d;
-    s16 local_1Ch;
-    s16 local_18c;
-    S_00575F9F_m14 *local_14p;
-    s16 local_10a;
-    S_00575F9F_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    int ownTriangleCount;
+    int ownUnused;
+    int setIndex;
+    int pieceIndexNow;
+    int index;
+    s16 flownZ;
+    s16 flownY;
+    PsxFacePacket *myPacket;
+    s16 flownX;
+    DeSpellTriangle *face;
+    int unusedShift;
+    int colourHere;
 
-    local_30k = *arg2 & 0xffff;
-    local_24g = arg0->f24;
-    local_28i = arg0->f2C;
-    local_8h = 14 - arg0->f08;
-    if (arg3 >= 4) {
-        local_4i = (arg3 - 4) * 0xa0a0a;
-        if (local_4i > (int)D_00808080) {
-            local_4i = (int)D_00808080;
+    ownTriangleCount = *triangleList & 0xffff;
+    pieceIndexNow = work->pieceIndex;
+    setIndex = (int)work->pieces;
+    unusedShift = 14 - work->depthShift;
+    if (frame >= 4) {
+        colourHere = (frame - 4) * 0xa0a0a;
+        if (colourHere > 0x808080) {
+            colourHere = 0x808080;
         }
-        local_4i = (int)D_00808080 - local_4i | 0x26000000;
+        colourHere = 0x808080 - colourHere | 0x26000000;
     } else {
-        local_4i = 0x26808080;
+        colourHere = 0x26808080;
     }
-    local_Cj = (S_00575F9F_mC *)((int)arg2 + 4);
-    local_14p = (S_00575F9F_m14 *)arg0->f0C;
-    for (local_20d = 0; local_20d < local_30k; local_20d++, local_24g++, local_Cj++) {
-        *(Block8 *)((char *)arg0 + 180) = *(Block8 *)((char *)arg1 + local_Cj->f00);
-        *(Block8 *)((char *)arg0 + 188) = *(Block8 *)((char *)arg1 + local_Cj->f02);
-        *(Block8 *)((char *)arg0 + 196) = *(Block8 *)((char *)arg1 + local_Cj->f04);
-        *(int *)&local_10a = *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24);
-        *(int *)&local_18c = *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 2);
-        *(int *)&local_1Ch = *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 4);
-        if (!D_00DB2454) {
-            *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24) += *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 8);
-            *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 2) += *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 10);
-            *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 4) += *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 12);
+    face = (DeSpellTriangle *)((int)triangleList + 4);
+    myPacket = work->packet;
+    for (index = 0; index < ownTriangleCount; index++, pieceIndexNow++, face++) {
+        *(Block8 *)((char *)work + 180) = *(Block8 *)((char *)corners + face->corner0);
+        *(Block8 *)((char *)work + 188) = *(Block8 *)((char *)corners + face->corner1);
+        *(Block8 *)((char *)work + 196) = *(Block8 *)((char *)corners + face->corner2);
+        *(int *)&flownX = *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24);
+        *(int *)&flownY = *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 2);
+        *(int *)&flownZ = *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 4);
+        if (!battlePaused) {
+            *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24) += *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 8);
+            *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 2) += *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 10);
+            *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 4) += *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 12);
         }
-        arg0->fB4 += local_10a;
-        arg0->fB6 += local_18c;
-        arg0->fB8 += local_1Ch;
-        arg0->fBC += local_10a;
-        arg0->fBE += local_18c;
-        arg0->fC0 += local_1Ch;
-        arg0->fC4 += local_10a;
-        arg0->fC6 += local_18c;
-        arg0->fC8 += local_1Ch;
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 180), (P_00A488B4 *)((int)arg0 + 188), (P_00A488B4 *)((int)arg0 + 196));
-        func_006674CD();
-        local_14p->f00 = local_14p->f00 & 0xffffff | 0x7000000;
-        *(u8 *)((char *)local_14p + 7) = 36;
-        local_14p->f04 = local_4i;
-        local_14p->f14 = local_Cj->f0C | arg0->f10;
-        local_14p->f0C = local_Cj->f08;
-        local_14p->f1C = local_Cj->f0E;
-        func_00667540((int *)((int)arg0 + 20));
-        func_0066752E((int *)((int)arg0 + 28));
-        func_00669EEE((S_00669EEE_m64 *)local_14p);
+        work->corner0Pad += flownX;
+        work->corner1X += flownY;
+        work->corner1Y += flownZ;
+        work->corner1Pad += flownX;
+        work->corner2X += flownY;
+        work->corner2Y += flownZ;
+        work->corner2Pad += flownX;
+        work->corner3X += flownY;
+        work->corner3Y += flownZ;
+        GteLoadVertices((ScratchCorners *)((int)work + 180), (TracedPoint *)((int)work + 188), (TracedPoint *)((int)work + 196));
+        GteTransformTriangle();
+        myPacket->tag = myPacket->tag & 0xffffff | 0x7000000;
+        *(u8 *)((char *)myPacket + 7) = 36;
+        myPacket->colour = colourHere;
+        myPacket->uv1 = face->uv1 | work->textureBits;
+        myPacket->uv0 = face->uv0;
+        myPacket->uv2 = face->uv2;
+        GteStoreFacing((int *)((int)work + 20));
+        GteStoreAverageDepth((int *)((int)work + 28));
+        DrawPsxPrimitive((PsxPacket *)myPacket);
     }
-    arg0->f24 = local_24g;
-    return (int *)local_Cj;
+    work->pieceIndex = pieceIndexNow;
+    return (int *)face;
 }
 
-/* @draft 0x0057637D ff7 func_0057637D */
-int *func_0057637D(S_0057637D_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Moves and draws the faces with four corners of the broken model of DeSpell.
+ * HOW: The same as for the triangles, but these faces are see-through and the fourth corner is
+ *      transformed by itself.
+ * Entry: the work area, the list of corners, the list of faces with their number first, the
+ *        frames since the model broke.
+ * Exit: the place behind the faces; the number of the next piece and the piece records have
+ *        changed. */
+/* @implements 0x0057637D ff7 DrawDeSpellQuads */
+int *DrawDeSpellQuads(PieceDrawWork *work, int corners, int *quadList, int frame)
 {
-    int local_30k;
-    int unused_2Cg;
-    int local_28i;
-    int local_24g;
-    int local_20d;
-    s16 local_1Ch;
-    s16 local_18c;
-    S_0057637D_m14 *local_14p;
-    s16 local_10a;
-    S_0057637D_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    int myQuadCount;
+    int ownUnused;
+    int setIndex;
+    int pieceIndexNow;
+    int index;
+    s16 flownZ;
+    s16 flownY;
+    PsxFacePacket *myPacket;
+    s16 flownX;
+    DeSpellQuad *face;
+    int unusedShift;
+    int colourHere;
 
-    local_30k = *arg2 & 0xffff;
-    local_24g = arg0->f24;
-    local_28i = arg0->f2C;
-    local_8h = 14 - arg0->f08;
-    if (arg3 >= 4) {
-        local_4i = (arg3 - 4) * 0xa0a0a;
-        if (local_4i > (int)D_00808080) {
-            local_4i = (int)D_00808080;
+    myQuadCount = *quadList & 0xffff;
+    pieceIndexNow = work->pieceIndex;
+    setIndex = (int)work->pieces;
+    unusedShift = 14 - work->depthShift;
+    if (frame >= 4) {
+        colourHere = (frame - 4) * 0xa0a0a;
+        if (colourHere > 0x808080) {
+            colourHere = 0x808080;
         }
-        local_4i = (int)D_00808080 - local_4i | 0x2e000000;
+        colourHere = 0x808080 - colourHere | 0x2e000000;
     } else {
-        local_4i = 0x2e808080;
+        colourHere = 0x2e808080;
     }
-    local_Cj = (S_0057637D_mC *)((int)arg2 + 4);
-    local_14p = arg0->f0C;
-    for (local_20d = 0; local_20d < local_30k; local_20d++, local_24g++, local_Cj++) {
-        *(Block8 *)((char *)arg0 + 180) = *(Block8 *)((char *)arg1 + local_Cj->f00);
-        *(Block8 *)((char *)arg0 + 188) = *(Block8 *)((char *)arg1 + local_Cj->f02);
-        *(Block8 *)((char *)arg0 + 196) = *(Block8 *)((char *)arg1 + local_Cj->f04);
-        *(Block8 *)((char *)arg0 + 204) = *(Block8 *)((char *)arg1 + local_Cj->f06);
-        *(int *)&local_10a = *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24);
-        *(int *)&local_18c = *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 2);
-        *(int *)&local_1Ch = *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 4);
-        if (!D_00DB2454) {
-            *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24) += *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 8);
-            *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 2) += *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 10);
-            *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 4) += *(s16 *)((char *)D_00B9B510 + local_28i * 576 + local_24g * 24 + 12);
+    face = (DeSpellQuad *)((int)quadList + 4);
+    myPacket = work->packet;
+    for (index = 0; index < myQuadCount; index++, pieceIndexNow++, face++) {
+        *(Block8 *)((char *)work + 180) = *(Block8 *)((char *)corners + face->corner0);
+        *(Block8 *)((char *)work + 188) = *(Block8 *)((char *)corners + face->corner1);
+        *(Block8 *)((char *)work + 196) = *(Block8 *)((char *)corners + face->corner2);
+        *(Block8 *)((char *)work + 204) = *(Block8 *)((char *)corners + face->corner3);
+        *(int *)&flownX = *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24);
+        *(int *)&flownY = *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 2);
+        *(int *)&flownZ = *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 4);
+        if (!battlePaused) {
+            *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24) += *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 8);
+            *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 2) += *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 10);
+            *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 4) += *(s16 *)((char *)deSpellPieces + setIndex * 576 + pieceIndexNow * 24 + 12);
         }
-        arg0->fB4 += local_10a;
-        arg0->fB6 += local_18c;
-        arg0->fB8 += local_1Ch;
-        arg0->fBC += local_10a;
-        arg0->fBE += local_18c;
-        arg0->fC0 += local_1Ch;
-        arg0->fC4 += local_10a;
-        arg0->fC6 += local_18c;
-        arg0->fC8 += local_1Ch;
-        arg0->fCC += local_10a;
-        arg0->fCE += local_18c;
-        arg0->fD0 += local_1Ch;
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 180), (P_00A488B4 *)((int)arg0 + 188), (P_00A488B4 *)((int)arg0 + 196));
-        func_006674CD();
-        local_14p->f00 = local_14p->f00 & 0xffffff | 0x9000000;
-        *(u8 *)((char *)local_14p + 7) = 44;
-        local_14p->f04 = local_4i;
-        local_14p->f14 = local_Cj->f0C | arg0->f10;
-        local_14p->f0C = local_Cj->f08;
-        local_14p->f1C = local_Cj->f0E;
-        local_14p->f24 = local_Cj->f10;
-        func_00667540((int *)((int)arg0 + 20));
-        func_006674EE((S_006670D7_8 *)((int)arg0 + 204));
-        func_006674FB();
-        func_0066752E((int *)((int)arg0 + 28));
-        func_00669EEE((S_00669EEE_m64 *)local_14p);
+        work->corner0Pad += flownX;
+        work->corner1X += flownY;
+        work->corner1Y += flownZ;
+        work->corner1Pad += flownX;
+        work->corner2X += flownY;
+        work->corner2Y += flownZ;
+        work->corner2Pad += flownX;
+        work->corner3X += flownY;
+        work->corner3Y += flownZ;
+        work->corner3Pad += flownX;
+        work->centerX += flownY;
+        work->centerY += flownZ;
+        GteLoadVertices((ScratchCorners *)((int)work + 180), (TracedPoint *)((int)work + 188), (TracedPoint *)((int)work + 196));
+        GteTransformTriangle();
+        myPacket->tag = myPacket->tag & 0xffffff | 0x9000000;
+        *(u8 *)((char *)myPacket + 7) = 44;
+        myPacket->colour = colourHere;
+        myPacket->uv1 = face->uv1 | work->textureBits;
+        myPacket->uv0 = face->uv0;
+        myPacket->uv2 = face->uv2;
+        myPacket->uv3 = face->uv3;
+        GteStoreFacing((int *)((int)work + 20));
+        GteLoadVertex3((ScratchCorners *)((int)work + 204));
+        GteTransformVertex3();
+        GteStoreAverageDepth((int *)((int)work + 28));
+        DrawPsxPrimitive((PsxPacket *)myPacket);
     }
-    arg0->f24 = local_24g;
-    return (int *)local_Cj;
+    work->pieceIndex = pieceIndexNow;
+    return (int *)face;
 }
 
-/* @draft 0x005767EA ff7 func_005767EA */
-void func_005767EA(void)
+/* WHAT IT DOES: Draws the light behind the models of DeSpell.
+ * HOW: Its place is turned round the actor to the side of the camera, and it faces the camera.
+ *      It comes out of black in 8 frames, goes back to black from frame 43 on, and the task
+ *      ends on frame 51.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005767EA ff7 DrawDeSpellLight */
+void DrawDeSpellLight(void)
 {
-    int unused_7Cb[2];
-    S_005767EA_m74 *local_74g;
-    s16 local_70h[2];
-    s16 local_6Ch;
-    int local_68f;
-    int local_64c;
-    int local_60d;
-    int unused_5Co;
-    int local_58o[8];
-    int local_38p[4];
-    int local_28n[4];
-    int local_18o;
-    S_005D1B14_8 *local_14;
-    int unused_10g[4];
+    int notUsed[2];
+    ShownEffectTask *effect;
+    s16 place[2];
+    s16 placeZ;
+    int wayX;
+    int oneToCameraY;
+    int toCameraZWord;
+    int spare;
+    int sideMatrix[8];
+    int turnAxis[4];
+    int directionCur[4];
+    int angle;
+    ModelDrawRequest *request;
+    int unused[4];
 
-    local_74g = (S_005767EA_m74 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_70h[0] = 0;
-    local_70h[1] = 0;
-    local_6Ch = -local_74g->f10;
-    local_68f = D_00BE3808 - local_74g->f04;
-    local_64c = 0;
-    local_60d = D_00BE380C - local_74g->f08;
-    func_00663370((P_00A21A58 *)(int)&local_68f, (P_00A21A58 *)(int)local_28n);
-    local_18o = func_005D31B0((P_00A97BB4 *)D_008A29D8, (P_00A97BB4 *)(int)local_28n, (P_00A21A58 *)(int)local_38p);
-    func_005D3261(local_18o, (S_005D3261_C *)(int)local_58o, (S_005D3261_10 *)(int)local_38p);
-    func_006617FF((S_005D2B8F_C *)(int)local_58o, (P_009E5084 *)(int)local_70h, (P_00BADF18 *)(int)local_70h);
-    local_70h[0] += local_74g->f04;
-    local_70h[1] += local_74g->f06;
-    local_6Ch += local_74g->f08;
-    func_005D2AB4((P_009E5084 *)(int)local_70h, local_74g->f14, 0);
-    local_14 = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14->f00 = func_00688905(4, D_00B9C70C);
-    local_14->f04 = 136;
-    local_14->f08 = 0;
-    local_14->f0A = 0;
-    local_14->f0C = 0;
-    local_14->f0E = 0;
-    if (local_74g->f02 < 8) {
-        local_14->f0A = (8 - local_74g->f02) * 512;
-    } else if (local_74g->f02 >= 43) {
-        local_14->f0A = (local_74g->f02 - 43) * 512;
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    place[0] = 0;
+    place[1] = 0;
+    placeZ = -effect->stepZ;
+    wayX = cameraEyeX - effect->x;
+    oneToCameraY = 0;
+    toCameraZWord = cameraEyeZ - effect->z;
+    PsxVectorNormal((EffectScratchWork *)&wayX, (EffectScratchWork *)directionCur);
+    angle = AngleBetweenVectors((ScaleWork *)deSpellLightAxis, (ScaleWork *)directionCur, (EffectScratchWork *)turnAxis);
+    BuildAxisAngleMatrix(angle, (PsxMatrix *)sideMatrix, (EffectScratchWork *)turnAxis);
+    PsxApplyMatrixSV((PsxMatrix *)sideMatrix, (EffectScratchVector *)place, (PointWork *)place);
+    place[0] += effect->x;
+    place[1] += effect->y;
+    placeZ += effect->z;
+    PlaceScaledBillboard((EffectScratchVector *)place, effect->valueC, 0);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(4, deSpellSet);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (effect->frame < 8) {
+        request->fade = (8 - effect->frame) * 512;
+    } else if (effect->frame >= 43) {
+        request->fade = (effect->frame - 43) * 512;
     }
-    if (local_14->f0A > 0x1000) {
-        local_14->f0A = 0x1000;
+    if (request->fade > 0x1000) {
+        request->fade = 0x1000;
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_74g->f02 >= 51) {
-        local_74g->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (effect->frame >= 51) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_74g->f02++;
-    }
-}
-
-/* @draft 0x005769F4 ff7 func_005769F4 */
-void func_005769F4(void)
-{
-    S_005769F4_m8 *local_8a;
-    S_005769F4_m4 *local_4i;
-
-    if (D_00DB2454) {
-    } else {
-        local_8a = (S_005769F4_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_8a->f02 == D_008A29F8[local_8a->f1A] && local_8a->f1A < 4) {
-            local_4i = (S_005769F4_m4 *)(func_005BEBC0((int)func_00576B46) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_8a + 4);
-            local_4i->f0C = local_8a->f1A * 0x400;
-            local_4i->f0E = 128;
-            local_4i->f10 = local_8a->f10;
-            local_4i->f12 = (local_8a->f12 >> 1) + (local_8a->f12 >> 2);
-            local_4i->f14 = local_8a->f14;
-            local_4i->f16 = local_8a->f12 >> 3;
-            local_4i->f18 = 24 - D_008A29F8[local_8a->f1A] + 26;
-            local_4i->f1A = local_8a->f1A;
-            local_8a->f1A++;
-        }
-        if (local_8a->f1A >= 4) {
-            local_8a->f00 = 0xffff;
-        }
-        local_8a->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x00576B46 ff7 func_00576B46 */
-void func_00576B46(void)
+/* WHAT IT DOES: Starts the four small models of DeSpell one after the other.
+ * HOW: They begin on frames 12, 16, 20 and 24, each a quarter turn further round the main model
+ *      and three quarters of its size away from the middle. The lives are measured so that all
+ *      four end on the same frame. It halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005769F4 ff7 RunDeSpellSmallModels */
+void RunDeSpellSmallModels(void)
 {
-    s16 local_9Ck[2];
-    s16 local_98i;
-    S_00576B46_m94 *local_94f;
-    s16 local_90f[2];
-    s16 local_8Cj;
-    int local_88d;
-    int local_84e;
-    int local_80f;
-    int unused_7Cm;
-    int local_78c[8];
-    int local_58d[4];
-    int local_48a[1];
-    int local_44b[2];
-    int unused_3Co;
-    int local_38[4];
-    int local_28a[4];
-    int local_18n;
-    S_005D1B14_8 *local_14o;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    ShownEffectTask *effect;
+    MovingEffectTask *smallModel;
 
-    local_94f = (S_00576B46_m94 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_9Ck[0] = 0;
-    local_9Ck[1] = 0;
-    local_98i = local_94f->f0C;
-    func_0066239E((P_00B3F1F0 *)(int)local_9Ck, (S_00663133_8 *)(int)local_58d);
-    local_90f[0] = 0;
-    local_90f[1] = -local_94f->f12;
-    local_8Cj = -local_94f->f10;
-    func_006617FF((S_005D2B8F_C *)(int)local_58d, (P_009E5084 *)(int)local_90f, (P_00BADF18 *)(int)local_90f);
-    local_88d = D_00BE3808 - local_94f->f04;
-    local_84e = 0;
-    local_80f = D_00BE380C - local_94f->f08;
-    func_00663370((P_00A21A58 *)(int)&local_88d, (P_00A21A58 *)(int)local_28a);
-    local_18n = func_005D31B0((P_00A97BB4 *)D_008A29E8, (P_00A97BB4 *)(int)local_28a, (P_00A21A58 *)(int)local_38);
-    func_005D3261(local_18n, (S_005D3261_C *)(int)local_78c, (S_005D3261_10 *)(int)local_38);
-    func_00661AF5((S_005D2B8F_C *)(int)local_78c, (S_005D2B8F_C *)(int)local_58d, (S_00663133_8 *)(int)local_58d);
-    func_006616C7((S_005D2B8F_C *)(int)local_78c, (P_009E5084 *)(int)local_90f, (S_006616C7_10 *)(int)(char *)((char *)local_48a + 2));
-    *(int *)((char *)local_48a + 2) += local_94f->f04;
-    *(int *)((char *)local_44b + 2) += local_94f->f06;
-    *(int *)((char *)local_44b + 6) += local_94f->f08;
-    local_8i = local_94f->f14;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_58d, (P_00A97BB4 *)(int)&local_10o);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_58d, (S_00660E0B_8 *)(int)local_58d);
-    func_00663133((S_00663133_8 *)(int)local_58d);
-    func_006631C7((S_00660E0B_8 *)(int)local_58d);
-    local_14o = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14o->f00 = func_00688905(2, D_00B9C70C);
-    local_14o->f04 = 8;
-    local_14o->f08 = 0;
-    local_14o->f0A = 128;
-    local_14o->f0C = 32;
-    local_14o->f0E = 0;
-    if (local_94f->f02 < 8) {
-        local_14o->f0A -= (8 - local_94f->f02) * 16;
-    } else if (local_94f->f02 >= local_94f->f18 - 8) {
-        local_14o->f0A -= (local_94f->f02 - (local_94f->f18 - 8)) * 16;
-    }
-    D_00C10118 = func_005D1B14(local_14o, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_94f->f02 >= local_94f->f18) {
-        local_94f->f00 = 0xffff;
-    }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_94f->f02 >= local_94f->f18 - 17) {
-            local_94f->f0C += local_94f->f0E;
-            local_94f->f12 += local_94f->f16;
+        effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        if (effect->frame == deSpellSmallStarts[effect->stepD] && effect->stepD < 4) {
+            smallModel = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDeSpellSmallModel)];
+            *(Block8 *)((char *)smallModel + 4) = *(Block8 *)((char *)effect + 4);
+            smallModel->stepX = effect->stepD * 0x400;
+            smallModel->stepY = 128;
+            smallModel->stepZ = effect->stepZ;
+            smallModel->valueB = (effect->valueB >> 1) + (effect->valueB >> 2);
+            smallModel->valueC = effect->valueC;
+            smallModel->stepC = effect->valueB >> 3;
+            smallModel->valueD = 24 - deSpellSmallStarts[effect->stepD] + 26;
+            smallModel->stepD = effect->stepD;
+            effect->stepD++;
         }
-        local_94f->f02++;
+        if (effect->stepD >= 4) {
+            effect->state = 0xffff;
+        }
+        effect->frame++;
+    }
+}
+
+/* WHAT IT DOES: Draws one of the four small models of DeSpell.
+ * HOW: Its place is turned about z by its own angle and then round the actor to the side of the
+ *      camera. It lights up in 8 frames and fades in its last 8. In its last 17 frames it goes
+ *      round by 128 a frame and moves outwards.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00576B46 ff7 DrawDeSpellSmallModel */
+void DrawDeSpellSmallModel(void)
+{
+    s16 theTurn[2];
+    s16 angleZ;
+    MovingEffectTask *effect;
+    s16 offset[2];
+    s16 distanceZKept;
+    int wayX;
+    int oneToCameraY;
+    int toCameraZWord;
+    int oneNotUsed;
+    int sideMatrix[8];
+    int modelMatrix[4];
+    int thisShiftX[1];
+    int ownPlaceYZ[2];
+    int spare;
+    int turnAxis[4];
+    int directionCur[4];
+    int angle;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    theTurn[0] = 0;
+    theTurn[1] = 0;
+    angleZ = effect->stepX;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)modelMatrix);
+    offset[0] = 0;
+    offset[1] = -effect->valueB;
+    distanceZKept = -effect->stepZ;
+    PsxApplyMatrixSV((PsxMatrix *)modelMatrix, (EffectScratchVector *)offset, (PointWork *)offset);
+    wayX = cameraEyeX - effect->x;
+    oneToCameraY = 0;
+    toCameraZWord = cameraEyeZ - effect->z;
+    PsxVectorNormal((EffectScratchWork *)&wayX, (EffectScratchWork *)directionCur);
+    angle = AngleBetweenVectors((ScaleWork *)deSpellSmallAxis, (ScaleWork *)directionCur, (EffectScratchWork *)turnAxis);
+    BuildAxisAngleMatrix(angle, (PsxMatrix *)sideMatrix, (EffectScratchWork *)turnAxis);
+    PsxMulMatrix0((PsxMatrix *)sideMatrix, (PsxMatrix *)modelMatrix, (PsxTurnMatrix *)modelMatrix);
+    PsxApplyMatrix((PsxMatrix *)sideMatrix, (EffectScratchVector *)offset, (PsxVectorResult *)((char *)thisShiftX + 2));
+    *(int *)((char *)thisShiftX + 2) += effect->x;
+    *(int *)((char *)ownPlaceYZ + 2) += effect->y;
+    *(int *)((char *)ownPlaceYZ + 6) += effect->z;
+    scaleZ = effect->valueC;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)modelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(2, deSpellSet);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (effect->frame < 8) {
+        request->fade -= (8 - effect->frame) * 16;
+    } else if (effect->frame >= effect->valueD - 8) {
+        request->fade -= (effect->frame - (effect->valueD - 8)) * 16;
+    }
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (effect->frame >= effect->valueD) {
+        effect->state = 0xffff;
+    }
+    if (battlePaused) {
+    } else {
+        if (effect->frame >= effect->valueD - 17) {
+            effect->stepX += effect->stepY;
+            effect->valueB += effect->stepC;
+        }
+        effect->frame++;
     }
 }

@@ -1,401 +1,479 @@
 #include "game.h"
 
-/* @draft 0x0058AD20 ff7 func_0058AD20 */
-void func_0058AD20(void)
+/* WHAT IT DOES: Loads the models and the sprite of the attacks Tornade Wave and Dragon Dance.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two models and a sprite of the folder SPECIAL/UZUMAKI with keep kind 0: two layers
+ *      of the whirl and a line.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded. */
+/* @implements 0x0058AD20 ff7 LoadWaterSpoutEffect */
+void LoadWaterSpoutEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BADF00) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_008AA098;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/UZUMAKI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BADF00, local_18e);
+    if (battleResources && !waterSpoutSet) {
+        myDrawingCount = 3;
+        drawings = waterSpoutFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/UZUMAKI", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&waterSpoutSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0058ADB0 ff7 func_0058ADB0 */
-void func_0058ADB0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the attacks Tornade Wave of the Diver Nest and Dragon
+ *      Dance of the Serpent.
+ * HOW: Loads the set if needed, sets the packet place to the start of the packet memory of the
+ *      effects and starts it.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0058ADB0 ff7 StartWaterSpoutEffect */
+void StartWaterSpoutEffect(int targets, int user)
 {
-    func_0058AD20();
-    D_00BAC134 = (S_0044246C_m50 *)D_00D7FB00;
-    func_0058ADD4(arg0, arg1);
+    LoadWaterSpoutEffect();
+    waterSpoutPacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    StartWaterSpoutOnTargets(targets, user);
 }
 
-/* @draft 0x0058ADD4 ff7 func_0058ADD4 */
-void func_0058ADD4(int arg0, int arg1)
+/* WHAT IT DOES: Starts a whirl for each target.
+ * HOW: The targets follow each other after 90 frames, longer than a whirl lasts, because all of
+ *      them share the same records.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0058ADD4 ff7 StartWaterSpoutOnTargets */
+void StartWaterSpoutOnTargets(int targets, int user)
 {
-    func_005BFCAE(arg0, arg1, 90, (int)func_0058ADF0);
+    ForEachTarget(targets, user, 90, (int)StartWaterSpoutAtTarget);
 }
 
-/* @draft 0x0058ADF0 ff7 func_0058ADF0 */
-void func_0058ADF0(int arg0, s16 arg1)
+/* WHAT IT DOES: Starts the whirl at one target with its sound.
+ * HOW: Frees all drops and streaks, notes the place of the target on the ground and sets the
+ *      brightness to full. The sound comes from the side of the target.
+ * Entry: the target and the actor that attacks.
+ * Exit: the task holds the target and the attacker. */
+/* @implements 0x0058ADF0 ff7 StartWaterSpoutAtTarget */
+void StartWaterSpoutAtTarget(int target, s16 user)
 {
-    S_0058ADF0_m8 *local_8a;
-    int local_4i;
+    EffectTask *task;
+    int i;
 
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        D_00BAA380[local_4i].f00 = 0xffff;
+    for (i = 0; i < 100; i++) {
+        waterSpoutDrops[i].state = 0xffff;
     }
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        D_00BAC148[local_4i].f00 = 0xffff;
+    for (i = 0; i < 100; i++) {
+        waterSpoutStreaks[i].state = 0xffff;
     }
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)&D_00BADEF8);
-    D_00BADEFA = 0;
-    D_00BAC144 = 0x1000;
-    local_8a = (S_0058ADF0_m8 *)(func_005BEBC0((int)func_0058AECD) * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a->f04 = arg0;
-    local_8a->f06 = arg1;
-    func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00BADEF8), 78);
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)&waterSpoutCentreX);
+    waterSpoutCentreY = 0;
+    waterSpoutBrightness = 0x1000;
+    task = &effectTasks[StartEffectTask((int)RunWaterSpout)];
+    task->x = target;
+    task->y = user;
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&waterSpoutCentreX), 78);
 }
 
-/* @draft 0x0058AECD ff7 func_0058AECD */
-void func_0058AECD(void)
+/* WHAT IT DOES: Runs the whirl at one target.
+ * HOW: On the first frame the stage goes dark by a quarter. On frame 4 the tasks for the drops,
+ *      the streaks and the whirl start. For 30 frames one drop starts each frame and one streak
+ *      every five frames, 5000 to 6000 units away on the ground in a random direction. On frame
+ *      34 the target shows its hit, and in 15 frames drops and streaks fade. On frame 49 their
+ *      tasks and this one end. The light of the stage is not given back here. Halts while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058AECD ff7 RunWaterSpout */
+void RunWaterSpout(void)
 {
-    S_0058AECD_m10 *local_10i;
-    S_0058AECD_mC *local_Cd;
-    S_0058AECD_m8 *local_8e;
-    int local_4i;
+    WaterSpoutStreak *streak;
+    EffectTask *task;
+    WaterSpoutDrop *drop;
+    int time;
 
-    local_Cd = (S_0058AECD_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_Cd->f02 == 4) {
-            D_00BAC130 = (s16 *)(func_005BEBC0((int)func_0058B1F5) * 32 + (int)&D_00BECDC8[0].f00);
-            *D_00BAC130 = 0;
-            D_00BAC140 = (s16 *)(func_005BEBC0((int)func_0058B559) * 32 + (int)&D_00BECDC8[0].f00);
-            *D_00BAC140 = 0;
-            D_00BAC13C = func_005BEBC0((int)func_0058BA2A) * 32 + (int)&D_00BECDC8[0].f00;
-            *(Block8 *)((char *)D_00BAC13C + 8) = *(Block8 *)&D_00BADEF8;
+        if (task->frame == 4) {
+            waterSpoutDropsState = (s16 *)(StartEffectTask((int)RunWaterSpoutDrops) * 32 + (int)&effectTasks[0].state);
+            *waterSpoutDropsState = 0;
+            waterSpoutStreaksState = (s16 *)(StartEffectTask((int)RunWaterSpoutStreaks) * 32 + (int)&effectTasks[0].state);
+            *waterSpoutStreaksState = 0;
+            waterSpoutWhirlTask = StartEffectTask((int)DrawWaterSpoutWhirl) * 32 + (int)&effectTasks[0].state;
+            *(Block8 *)((char *)waterSpoutWhirlTask + 8) = *(Block8 *)&waterSpoutCentreX;
         }
-        if (local_Cd->f02 == 34) {
-            func_005C00C8(local_Cd->f04);
+        if (task->frame == 34) {
+            ShowTargetHit(task->x);
         }
-        if (!local_Cd->f02) {
-            func_005BFBD5(0x400, 4);
-            D_00BF7578 = 0;
-            D_00BF7579 = 0;
-            D_00BF757A = 0;
+        if (!task->frame) {
+            FadeStageBrightness(0x400, 4);
+            stageColourRed = 0;
+            stageColourGreen = 0;
+            stageColourBlue = 0;
         }
-        local_4i = local_Cd->f02 - 4;
-        if (local_4i >= 0) {
-            if (local_4i < 30) {
-                if (!(local_4i % 5)) {
-                    local_10i = func_0058B185();
-                    if (local_10i) {
-                        local_10i->f04 = rand() % 1000 + 0x1388;
-                        local_10i->f06 = 0;
-                        local_10i->f08 = rand() & 0xfff;
+        time = task->frame - 4;
+        if (time >= 0) {
+            if (time < 30) {
+                if (!(time % 5)) {
+                    streak = TakeWaterSpoutStreak();
+                    if (streak) {
+                        streak->radius = rand() % 1000 + 0x1388;
+                        streak->height = 0;
+                        streak->angle = rand() & 0xfff;
                     }
                 }
-                if (!(local_4i % 1)) {
-                    local_8e = func_0058B115();
-                    if (local_8e) {
-                        local_8e->f04 = rand() % 1000 + 0x1388;
-                        local_8e->f06 = 0;
-                        local_8e->f08 = rand() & 0xfff;
-                        local_8e->f00 = 0;
+                if (!(time % 1)) {
+                    drop = TakeWaterSpoutDrop();
+                    if (drop) {
+                        drop->radius = rand() % 1000 + 0x1388;
+                        drop->height = 0;
+                        drop->angle = rand() & 0xfff;
+                        drop->state = 0;
                     }
                 }
             } else {
-                local_4i -= 30;
-                if (local_4i < 15) {
-                    D_00BAC144 = local_4i * -0x1000 / 15 + 0x1000;
+                time -= 30;
+                if (time < 15) {
+                    waterSpoutBrightness = time * -0x1000 / 15 + 0x1000;
                 } else {
-                    *D_00BAC130 = 0xffff;
-                    *D_00BAC140 = 0xffff;
+                    *waterSpoutDropsState = 0xffff;
+                    *waterSpoutStreaksState = 0xffff;
                 }
             }
         }
-        if (local_Cd->f02 == 49) {
-            local_Cd->f00 = 0xffff;
+        if (task->frame == 49) {
+            task->state = 0xffff;
         }
-        local_Cd->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0058B115 ff7 func_0058B115 */
-S_0058AECD_m8 *func_0058B115(void)
+/* WHAT IT DOES: Takes a free drop out of the hundred.
+ * HOW: A free one has the state -1. Its state, age and place in the list of points are set to
+ *      0.
+ * Entry: nothing.
+ * Exit: the drop, or 0 when none is free. */
+/* @implements 0x0058B115 ff7 TakeWaterSpoutDrop */
+WaterSpoutDrop *TakeWaterSpoutDrop(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        if (D_00BAA380[local_4i].f00 == -1) {
-            D_00BAA380[local_4i].f00 = 0;
-            D_00BAA380[local_4i].f02 = 0;
-            D_00BAA380[local_4i].f0A = 0;
-            return (S_0058AECD_m8 *)(local_4i * 76 + (int)&D_00BAA380[0].f00);
+    for (i = 0; i < 100; i++) {
+        if (waterSpoutDrops[i].state == -1) {
+            waterSpoutDrops[i].state = 0;
+            waterSpoutDrops[i].age = 0;
+            waterSpoutDrops[i].pointIndex = 0;
+            return &waterSpoutDrops[i];
         }
     }
     return 0;
 }
 
-/* @draft 0x0058B185 ff7 func_0058B185 */
-S_0058AECD_m10 *func_0058B185(void)
+/* WHAT IT DOES: Takes a free streak out of the hundred.
+ * HOW: A free one has the state -1. Its state, age and place in the list of points are set to
+ *      0.
+ * Entry: nothing.
+ * Exit: the streak, or 0 when none is free. */
+/* @implements 0x0058B185 ff7 TakeWaterSpoutStreak */
+WaterSpoutStreak *TakeWaterSpoutStreak(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        if (D_00BAC148[local_4i].f00 == -1) {
-            D_00BAC148[local_4i].f00 = 0;
-            D_00BAC148[local_4i].f02 = 0;
-            D_00BAC148[local_4i].f0A = 0;
-            return (S_0058AECD_m10 *)(local_4i * 76 + (int)&D_00BAC148[0].f00);
+    for (i = 0; i < 100; i++) {
+        if (waterSpoutStreaks[i].state == -1) {
+            waterSpoutStreaks[i].state = 0;
+            waterSpoutStreaks[i].age = 0;
+            waterSpoutStreaks[i].pointIndex = 0;
+            return &waterSpoutStreaks[i];
         }
     }
     return 0;
 }
 
-/* @draft 0x0058B1F5 ff7 func_0058B1F5 */
-void func_0058B1F5(void)
+/* WHAT IT DOES: Moves and draws all drops of the whirl.
+ * HOW: Goes through the hundred records. When its state is set to 1 it would end by itself
+ *      after the last drop; the attack ends it with -1 instead.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058B1F5 ff7 RunWaterSpoutDrops */
+void RunWaterSpoutDrops(void)
 {
-    int local_Cb;
-    int local_8;
-    s16 *local_4i;
+    int liveCount;
+    int index;
+    s16 *taskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = 0;
-    for (local_8 = 0; local_8 < 100; local_8++) {
-        if (D_00BAA380[local_8].f00 != -1) {
-            func_0058B27B((S_0058B27B_8 *)(local_8 * 76 + (int)&D_00BAA380[0].f00));
-            local_Cb++;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    liveCount = 0;
+    for (index = 0; index < 100; index++) {
+        if (waterSpoutDrops[index].state != -1) {
+            RunWaterSpoutDrop(&waterSpoutDrops[index]);
+            liveCount++;
         }
     }
-    if (*local_4i == 1 && !local_Cb) {
-        *local_4i = 0xffff;
+    if (*taskState == 1 && !liveCount) {
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x0058B27B ff7 func_0058B27B */
-void func_0058B27B(S_0058B27B_8 *arg0)
+/* WHAT IT DOES: Moves one drop around the target and draws it with its tail.
+ * HOW: Three steps are made each frame. In each step the angle grows faster the closer it is to
+ *      the middle, it rises faster the closer it is, and it comes 100 units closer less a
+ *      sixteenth of its height; high up it goes slowly outward again. It never comes closer
+ *      than 400 units. The last eight points are kept in a ring. Up to four of the last points
+ *      are drawn as squares that face the camera, the later ones brighter, all dimmed by the
+ *      brightness of the attack. The drop is freed when it is more than 50 frames old. Nothing
+ *      moves while the battle is paused.
+ * Entry: the drop.
+ * Exit: nothing. */
+/* @implements 0x0058B27B ff7 RunWaterSpoutDrop */
+void RunWaterSpoutDrop(WaterSpoutDrop *drop)
 {
-    P_009E5084 *local_18;
-    S_005D2B8F_C *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    P_00BADF18 *local_4i;
+    EffectScratchVector *turns;
+    PsxMatrix *matrix;
+    int pointIndex;
+    int i;
+    int count;
+    PointWork *work;
 
-    local_4i = (P_00BADF18 *)func_00660AC0(0);
-    local_18 = (P_009E5084 *)((int)local_4i + 8);
-    local_14g = (S_005D2B8F_C *)((int)local_18 + 8);
-    D_008AA0E8 = func_00688945(2, D_00BADF00);
-    if (!D_00DB2454) {
-        for (local_Cg = 0; local_Cg < 3; local_Cg++) {
-            arg0->f08 += 0x25000 / arg0->f04;
-            arg0->f06 -= 0x3a98 / (arg0->f04 - 300);
-            arg0->f04 -= (arg0->f06 >> 3 > -110 ? arg0->f06 >> 4 : -110) + 100;
-            if (arg0->f04 < 400) {
-                arg0->f04 = 400;
+    work = (PointWork *)GetScratchpad(0);
+    turns = (EffectScratchVector *)((int)work + 8);
+    matrix = (PsxMatrix *)((int)turns + 8);
+    waterSpoutDropTexture = GetSpriteOfSet(2, waterSpoutSet);
+    if (!battlePaused) {
+        for (i = 0; i < 3; i++) {
+            drop->angle += 0x25000 / drop->radius;
+            drop->height -= 0x3a98 / (drop->radius - 300);
+            drop->radius -= (drop->height >> 3 > -110 ? drop->height >> 4 : -110) + 100;
+            if (drop->radius < 400) {
+                drop->radius = 400;
             }
-            local_4i->f00 = arg0->f04;
-            local_4i->f02 = arg0->f06;
-            local_4i->f04 = 0;
-            local_18->f00 = 0;
-            local_18->f04 = 0;
-            local_18->f02 = arg0->f08;
-            func_00662598(local_18, local_14g);
-            func_006617FF(local_14g, (P_009E5084 *)local_4i, local_4i);
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 12) = local_4i->f00 + D_00BADEF8;
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 14) = local_4i->f02;
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 16) = local_4i->f04 + D_00BADEFC;
-            arg0->f0A = arg0->f0A + 1 & 7;
+            work->x = drop->radius;
+            work->y = drop->height;
+            work->z = 0;
+            turns->x = 0;
+            turns->z = 0;
+            turns->y = drop->angle;
+            PsxRotMatrixYXZ(turns, matrix);
+            PsxApplyMatrixSV(matrix, (EffectScratchVector *)work, work);
+            *(s16 *)((char *)drop + drop->pointIndex * 8 + 12) = work->x + waterSpoutCentreX;
+            *(s16 *)((char *)drop + drop->pointIndex * 8 + 14) = work->y;
+            *(s16 *)((char *)drop + drop->pointIndex * 8 + 16) = work->z + waterSpoutCentreZ;
+            drop->pointIndex = drop->pointIndex + 1 & 7;
         }
     }
-    local_8g = arg0->f02 < 5 ? arg0->f02 : 5;
-    local_10e = arg0->f0A - local_8g & 7;
-    for (local_Cg = 1; local_Cg < local_8g; local_Cg++) {
-        func_005D2AB4((P_009E5084 *)((int)arg0 + local_10e * 8 + 12), 0x1000, 0);
-        D_008AA0E2 = local_Cg * 128 / 5 * D_00BAC144 >> 12;
-        D_008AA0E1 = D_008AA0E2;
-        D_008AA0E0 = D_008AA0E1;
-        D_00BAC134 = func_005D2532((S_005D2532_8 *)D_008AA0D8, D_00BD27D8 + 112, 12, D_00BAC134);
-        local_10e = local_10e + 1 & 7;
+    count = drop->age < 5 ? drop->age : 5;
+    pointIndex = drop->pointIndex - count & 7;
+    for (i = 1; i < count; i++) {
+        PlaceScaledBillboard((EffectScratchVector *)((int)drop + pointIndex * 8 + 12), 0x1000, 0);
+        waterSpoutDropBlue = i * 128 / 5 * waterSpoutBrightness >> 12;
+        waterSpoutDropGreen = waterSpoutDropBlue;
+        waterSpoutDropRed = waterSpoutDropGreen;
+        waterSpoutPacketPointer = DrawEffectSprite((SpriteRectRequest *)waterSpoutDropRequest, battleOrderingTable + 112, 12, waterSpoutPacketPointer);
+        pointIndex = pointIndex + 1 & 7;
     }
-    if (!D_00DB2454) {
-        arg0->f02++;
-        if (arg0->f02 > 50) {
-            arg0->f00 = 0xffff;
+    if (!battlePaused) {
+        drop->age++;
+        if (drop->age > 50) {
+            drop->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0058B559 ff7 func_0058B559 */
-void func_0058B559(void)
+/* WHAT IT DOES: Moves and draws all streaks of the whirl.
+ * HOW: Goes through the hundred records. When its state is set to 1 it would end by itself
+ *      after the last streak; the attack ends it with -1 instead. It also counts its frames,
+ *      which nothing reads.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058B559 ff7 RunWaterSpoutStreaks */
+void RunWaterSpoutStreaks(void)
 {
-    int local_Cb;
-    int local_8;
-    s16 *local_4i;
+    int liveCount;
+    int index;
+    s16 *taskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = 0;
-    for (local_8 = 0; local_8 < 100; local_8++) {
-        if (D_00BAC148[local_8].f00 != -1) {
-            func_0058B5F9((S_0058B5F9_8 *)(local_8 * 76 + (int)&D_00BAC148[0].f00));
-            local_Cb++;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    liveCount = 0;
+    for (index = 0; index < 100; index++) {
+        if (waterSpoutStreaks[index].state != -1) {
+            RunWaterSpoutStreak(&waterSpoutStreaks[index]);
+            liveCount++;
         }
     }
-    if (*local_4i == 1 && !local_Cb) {
-        *local_4i = 0xffff;
+    if (*taskState == 1 && !liveCount) {
+        *taskState = 0xffff;
     }
-    if (!D_00DB2454) {
-        D_00BADF04++;
+    if (!battlePaused) {
+        waterSpoutStreakFrames++;
     }
 }
 
-/* @draft 0x0058B5F9 ff7 func_0058B5F9 */
-void func_0058B5F9(S_0058B5F9_8 *arg0)
+/* WHAT IT DOES: Moves one streak around the target and draws it as a band.
+ * HOW: Three steps are made each frame. In each step the angle grows faster the closer it is to
+ *      the middle, it rises faster the closer it is, and it comes 100 units closer less a
+ *      sixteenth of its height; high up it goes slowly outward again. It never comes closer
+ *      than 400 units. The last eight points are kept in a ring. Up to seven faces join the
+ *      last points, each 50 units high and added to the picture. The band is black at its end,
+ *      gets lighter along its length and is black again at its head. The streak is freed when
+ *      it is more than 50 frames old. Nothing moves while the battle is paused.
+ * Entry: the streak.
+ * Exit: nothing. */
+/* @implements 0x0058B5F9 ff7 RunWaterSpoutStreak */
+void RunWaterSpoutStreak(WaterSpoutStreak *streak)
 {
-    P_009E5084 *local_40j;
-    S_005D2B8F_C *local_3Cn;
-    P_00824EA0 *local_38g;
-    int local_34i;
-    int local_30f;
-    int local_2Cj;
-    int local_28;
-    S_0058B5F9_m24 *local_24e;
-    S_006672BF_14 *local_20b;
-    int local_1Cf;
-    int local_18p;
-    P_00BADF18 *local_14a;
-    S_006672BF_10 *local_10n;
-    S_006672BF_C *local_Cj;
-    P_00A2AB88 *local_8h;
-    int local_4i;
+    EffectScratchVector *turns;
+    PsxMatrix *matrix;
+    DrawingList *thisDepth;
+    int pointIndex;
+    int i;
+    int nextPoint;
+    int count;
+    PsxShadedQuad *myPacket;
+    SmokeEffectTask *cornerD;
+    int projectionFlags;
+    int ownColour;
+    PointWork *work;
+    TrailEdge *cornerC;
+    SmokeEffectTask *theLower;
+    QuadCorners *cornerA;
+    int depthCue;
 
-    local_18p = 0x3a000000;
-    local_14a = (P_00BADF18 *)func_00660AC0(0);
-    local_40j = (P_009E5084 *)((int)local_14a + 8);
-    local_8h = (P_00A2AB88 *)((int)local_40j + 8);
-    local_Cj = (S_006672BF_C *)((int)local_8h + 8);
-    local_10n = (S_006672BF_10 *)((int)local_Cj + 8);
-    local_20b = (S_006672BF_14 *)((int)local_10n + 8);
-    local_3Cn = (S_005D2B8F_C *)((int)local_20b + 8);
-    if (!D_00DB2454) {
-        for (local_30f = 0; local_30f < 3; local_30f++) {
-            arg0->f08 += 0x25000 / arg0->f04;
-            arg0->f06 -= 0x3a98 / (arg0->f04 - 300);
-            arg0->f04 -= (arg0->f06 >> 3 > -110 ? arg0->f06 >> 4 : -110) + 100;
-            if (arg0->f04 < 400) {
-                arg0->f04 = 400;
+    ownColour = 0x3a000000;
+    work = (PointWork *)GetScratchpad(0);
+    turns = (EffectScratchVector *)((int)work + 8);
+    cornerA = (QuadCorners *)((int)turns + 8);
+    theLower = (SmokeEffectTask *)((int)cornerA + 8);
+    cornerC = (TrailEdge *)((int)theLower + 8);
+    cornerD = (SmokeEffectTask *)((int)cornerC + 8);
+    matrix = (PsxMatrix *)((int)cornerD + 8);
+    if (!battlePaused) {
+        for (i = 0; i < 3; i++) {
+            streak->angle += 0x25000 / streak->radius;
+            streak->height -= 0x3a98 / (streak->radius - 300);
+            streak->radius -= (streak->height >> 3 > -110 ? streak->height >> 4 : -110) + 100;
+            if (streak->radius < 400) {
+                streak->radius = 400;
             }
-            local_14a->f00 = arg0->f04;
-            local_14a->f02 = arg0->f06;
-            local_14a->f04 = 0;
-            local_40j->f00 = 0;
-            local_40j->f04 = 0;
-            local_40j->f02 = arg0->f08;
-            func_00662598(local_40j, local_3Cn);
-            func_006617FF(local_3Cn, (P_009E5084 *)local_14a, local_14a);
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 12) = local_14a->f00 + D_00BADEF8;
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 14) = local_14a->f02;
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 16) = local_14a->f04 + D_00BADEFC;
-            arg0->f0A = arg0->f0A + 1 & 7;
+            work->x = streak->radius;
+            work->y = streak->height;
+            work->z = 0;
+            turns->x = 0;
+            turns->z = 0;
+            turns->y = streak->angle;
+            PsxRotMatrixYXZ(turns, matrix);
+            PsxApplyMatrixSV(matrix, (EffectScratchVector *)work, work);
+            *(s16 *)((char *)streak + streak->pointIndex * 8 + 12) = work->x + waterSpoutCentreX;
+            *(s16 *)((char *)streak + streak->pointIndex * 8 + 14) = work->y;
+            *(s16 *)((char *)streak + streak->pointIndex * 8 + 16) = work->z + waterSpoutCentreZ;
+            streak->pointIndex = streak->pointIndex + 1 & 7;
         }
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    local_28 = arg0->f02 < 8 ? arg0->f02 : 8;
-    local_34i = arg0->f0A - local_28 & 7;
-    for (local_30f = 1; local_30f < local_28; local_30f++) {
-        local_24e = (S_0058B5F9_m24 *)D_00BAC134;
-        local_Cj->f00 = *(s16 *)((char *)arg0 + local_34i * 8 + 12);
-        local_8h->f00 = local_Cj->f00;
-        local_8h->f02 = *(s16 *)((char *)arg0 + local_34i * 8 + 14) - 25;
-        local_Cj->f02 = *(s16 *)((char *)arg0 + local_34i * 8 + 14) + 25;
-        local_Cj->f04 = *(s16 *)((char *)arg0 + local_34i * 8 + 16);
-        local_8h->f04 = local_Cj->f04;
-        local_2Cj = local_34i + 1 & 7;
-        local_20b->f00 = *(s16 *)((char *)arg0 + local_2Cj * 8 + 12);
-        local_10n->f00 = local_20b->f00;
-        local_10n->f02 = *(s16 *)((char *)arg0 + local_2Cj * 8 + 14) - 25;
-        local_20b->f02 = *(s16 *)((char *)arg0 + local_2Cj * 8 + 14) + 25;
-        local_20b->f04 = *(s16 *)((char *)arg0 + local_2Cj * 8 + 16);
-        local_10n->f04 = local_20b->f04;
-        local_38g = func_0066767F(local_8h, local_Cj, local_10n, local_20b, (int)&local_4i, (int *)(int)&local_1Cf);
-        if (!(local_1Cf & 0x60000)) {
-            local_24e->f00 = 0x8000000;
-            local_24e->f0C = local_18p;
-            local_24e->f04 = local_18p;
-            if (local_30f == local_28 - 1) {
-                local_18p = 0x3a000000;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    count = streak->age < 8 ? streak->age : 8;
+    pointIndex = streak->pointIndex - count & 7;
+    for (i = 1; i < count; i++) {
+        myPacket = (PsxShadedQuad *)waterSpoutPacketPointer;
+        theLower->state = *(s16 *)((char *)streak + pointIndex * 8 + 12);
+        cornerA->corner0X = theLower->state;
+        cornerA->corner0Y = *(s16 *)((char *)streak + pointIndex * 8 + 14) - 25;
+        theLower->frame = *(s16 *)((char *)streak + pointIndex * 8 + 14) + 25;
+        theLower->x = *(s16 *)((char *)streak + pointIndex * 8 + 16);
+        cornerA->corner0Z = theLower->x;
+        nextPoint = pointIndex + 1 & 7;
+        cornerD->state = *(s16 *)((char *)streak + nextPoint * 8 + 12);
+        cornerC->point0X = cornerD->state;
+        cornerC->point0Y = *(s16 *)((char *)streak + nextPoint * 8 + 14) - 25;
+        cornerD->frame = *(s16 *)((char *)streak + nextPoint * 8 + 14) + 25;
+        cornerD->x = *(s16 *)((char *)streak + nextPoint * 8 + 16);
+        cornerC->point0Z = cornerD->x;
+        thisDepth = PsxRotAverage4(cornerA, theLower, cornerC, cornerD, (int)&depthCue, &projectionFlags);
+        if (!(projectionFlags & 0x60000)) {
+            myPacket->tag = 0x8000000;
+            myPacket->colour1 = ownColour;
+            myPacket->colour0 = ownColour;
+            if (i == count - 1) {
+                ownColour = 0x3a000000;
             } else {
-                local_18p += D_00BAC144 * 16 >> 12 << 16 | (D_00BAC144 * 16 >> 12) * 256 | D_00BAC144 * 16 >> 12;
+                ownColour += waterSpoutBrightness * 16 >> 12 << 16 | (waterSpoutBrightness * 16 >> 12) * 256 | waterSpoutBrightness * 16 >> 12;
             }
-            local_24e->f1C = local_18p;
-            local_24e->f14 = local_18p;
-            func_00669EEE((S_00669EEE_m64 *)local_24e);
+            myPacket->colour3 = ownColour;
+            myPacket->colour2 = ownColour;
+            DrawPsxPrimitive((PsxPacket *)myPacket);
         }
-        local_34i = local_2Cj;
+        pointIndex = nextPoint;
     }
-    if (!D_00DB2454) {
-        arg0->f02++;
-        if (arg0->f02 > 50) {
-            arg0->f00 = 0xffff;
+    if (!battlePaused) {
+        streak->age++;
+        if (streak->age > 50) {
+            streak->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0058BA2A ff7 func_0058BA2A */
-void func_0058BA2A(void)
+/* WHAT IT DOES: Draws the two layers of the whirl that stands over the target.
+ * HOW: For 15 frames it gets wider and brighter up to 1.3 times its size. Then it grows by its
+ *      normal size in 30 frames and fades. A stage between them, in which it would stand still,
+ *      has a length of 0. It turns by 128 a frame. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058BA2A ff7 DrawWaterSpoutWhirl */
+void DrawWaterSpoutWhirl(void)
 {
-    S_00663133_8 *local_10i;
-    S_0058BA2A_mC *local_Cd;
-    int local_8e;
-    P_00A97BB4 *local_4i;
+    PsxTurnMatrix *matrix;
+    EffectTask *task;
+    int time;
+    ScaleWork *scale;
 
-    local_Cd = (S_0058BA2A_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i = (S_00663133_8 *)func_00660AC0(0);
-    local_4i = (P_00A97BB4 *)((int)local_10i + 30);
-    local_8e = local_Cd->f02;
-    if (local_8e < 15) {
-        D_008AA0FA = local_8e * 128 / 15;
-        local_4i->f08 = local_8e * 0x1500 / 15;
-        local_4i->f00 = local_4i->f08;
-        local_4i->f04 = 0 * local_8e / 15 + 0x1500;
+    task = &effectTasks[currentEffectTask];
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    scale = (ScaleWork *)((int)matrix + 30);
+    time = task->frame;
+    if (time < 15) {
+        waterSpoutWhirlFade = time * 128 / 15;
+        scale->scaleZ = time * 0x1500 / 15;
+        scale->scaleX = scale->scaleZ;
+        scale->scaleY = 0 * time / 15 + 0x1500;
     } else {
-        local_8e -= 15;
-        if (local_8e < 0) {
-            D_008AA0FA = 128;
-            local_4i->f08 = 0x1500;
-            local_4i->f00 = 0x1500;
-            local_4i->f04 = 0x1500;
+        time -= 15;
+        if (time < 0) {
+            waterSpoutWhirlFade = 128;
+            scale->scaleZ = 0x1500;
+            scale->scaleX = 0x1500;
+            scale->scaleY = 0x1500;
         } else {
-            local_8e = local_8e;
-            if (local_8e < 30) {
-                D_008AA0FA = local_8e * -128 / 30 + 128;
-                local_4i->f08 = (local_8e << 12) / 30 + 0x1500;
-                local_4i->f00 = local_4i->f08;
-                local_4i->f04 = (local_8e << 12) / 30 + 0x1500;
+            time = time;
+            if (time < 30) {
+                waterSpoutWhirlFade = time * -128 / 30 + 128;
+                scale->scaleZ = (time << 12) / 30 + 0x1500;
+                scale->scaleX = scale->scaleZ;
+                scale->scaleY = (time << 12) / 30 + 0x1500;
             } else {
-                local_Cd->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    func_00662598((P_009E5084 *)D_00BADF08, (S_005D2B8F_C *)local_10i);
-    func_00662E50((S_005D2B8F_C *)local_10i, local_4i);
-    local_10i->f12 = local_Cd->f08;
-    local_10i->f16 = 0;
-    local_10i->f1A = local_Cd->f0C;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10i, (S_00660E0B_8 *)local_10i);
-    func_00663133(local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    D_008AA0F0 = func_00688905(0, D_00BADF00);
-    D_00BAC134 = func_005D1B14((S_005D1B14_8 *)&D_008AA0F0, D_00BD27D8 + 112, 12, D_00BAC134);
-    D_008AA0F0 = func_00688905(1, D_00BADF00);
-    D_00BAC134 = func_005D1B14((S_005D1B14_8 *)&D_008AA0F0, D_00BD27D8 + 112, 12, D_00BAC134);
-    if (!D_00DB2454) {
-        D_00BADF0A -= -128;
-        local_Cd->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)waterSpoutWhirlAngles, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, scale);
+    matrix->transX = task->z;
+    matrix->transY = 0;
+    matrix->transZ = task->stepX;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    waterSpoutWhirlRequest = GetDrawingOfSet(0, waterSpoutSet);
+    waterSpoutPacketPointer = DrawEffectModel((ModelDrawRequest *)&waterSpoutWhirlRequest, battleOrderingTable + 112, 12, waterSpoutPacketPointer);
+    waterSpoutWhirlRequest = GetDrawingOfSet(1, waterSpoutSet);
+    waterSpoutPacketPointer = DrawEffectModel((ModelDrawRequest *)&waterSpoutWhirlRequest, battleOrderingTable + 112, 12, waterSpoutPacketPointer);
+    if (!battlePaused) {
+        waterSpoutWhirlAngleY -= -128;
+        task->frame++;
     }
 }

@@ -1,70 +1,78 @@
 #include "game.h"
 
-/* @draft 0x0064EEF0 ff7 func_0064EEF0 */
-int func_0064EEF0(S_00428FFC_mC *arg0, S_0064EA90_C *arg1)
+/* WHAT IT DOES: Lets the colour that is added to a field model move from one value to another.
+ * HOW: Mode 0 stores start, goal and step of red, green and blue; a step is made negative only
+ *      when the goal is below 0 and the step above. Mode 1 adds the present colour to the model
+ *      and then moves each part by its step until the goal is reached; when all three are there
+ *      the state is marked as done, and from then on only the last colour is added.
+ * Entry: skeleton of the model, the bytes of the effect: mode, number of the model, then the
+ *        values.
+ * Exit: 0 while the colour moves, else 1. */
+/* @implements 0x0064EEF0 ff7 RunModelColourFade */
+int RunModelColourFade(Skeleton *skeleton, ModelEffectBytes *values)
 {
-    S_0064EA90_C *local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    S_0064EEF0_m4 *local_4i;
+    ModelEffectBytes *colourValues;
+    int curReached;
+    int mode;
+    int modelNumber;
+    ModelColourFade *fade;
 
-    local_Cf = arg1->f00;
-    local_8f = arg1->f01;
-    local_4i = (S_0064EEF0_m4 *)(local_8f * 60 + (int)D_00CF2458);
-    switch (local_Cf) {
+    mode = values->value0;
+    modelNumber = values->value1;
+    fade = (ModelColourFade *)(modelNumber * 60 + (int)modelEffectStates);
+    switch (mode) {
     case 0:
-        local_4i->f00 = arg1->f03 * 256 & 0xff00 | arg1->f02 & 0xff;
-        local_4i->f02 = arg1->f05 * 256 & 0xff00 | arg1->f04 & 0xff;
-        local_4i->f04 = arg1->f07 * 256 & 0xff00 | arg1->f06 & 0xff;
-        local_4i->f06 = arg1->f09 * 256 & 0xff00 | arg1->f08 & 0xff;
-        local_4i->f08 = arg1->f0B * 256 & 0xff00 | arg1->f0A & 0xff;
-        local_4i->f0A = arg1->f0D * 256 & 0xff00 | arg1->f0C & 0xff;
-        local_4i->f0C = arg1->f0F * 256 & 0xff00 | arg1->f0E & 0xff;
-        local_4i->f0E = arg1->f11 * 256 & 0xff00 | arg1->f10 & 0xff;
-        local_4i->f10 = arg1->f13 * 256 & 0xff00 | arg1->f12 & 0xff;
-        if (local_4i->f06 < 0 && local_4i->f0C > 0) {
-            local_4i->f0C *= -1;
+        fade->red = values->value3 * 256 & 0xff00 | values->value2 & 0xff;
+        fade->green = values->value5 * 256 & 0xff00 | values->value4 & 0xff;
+        fade->blue = values->value7 * 256 & 0xff00 | values->value6 & 0xff;
+        fade->goalRed = values->value9 * 256 & 0xff00 | values->value8 & 0xff;
+        fade->goalGreen = values->value11 * 256 & 0xff00 | values->value10 & 0xff;
+        fade->goalBlue = values->value13 * 256 & 0xff00 | values->value12 & 0xff;
+        fade->stepRed = values->value15 * 256 & 0xff00 | values->value14 & 0xff;
+        fade->stepGreen = values->value17 * 256 & 0xff00 | values->value16 & 0xff;
+        fade->stepBlue = values->value19 * 256 & 0xff00 | values->value18 & 0xff;
+        if (fade->goalRed < 0 && fade->stepRed > 0) {
+            fade->stepRed *= -1;
         }
-        if (local_4i->f08 < 0 && local_4i->f0E > 0) {
-            local_4i->f0E *= -1;
+        if (fade->goalGreen < 0 && fade->stepGreen > 0) {
+            fade->stepGreen *= -1;
         }
-        if (local_4i->f0A < 0 && local_4i->f10 > 0) {
-            local_4i->f10 *= -1;
+        if (fade->goalBlue < 0 && fade->stepBlue > 0) {
+            fade->stepBlue *= -1;
         }
-        local_4i->f12 = arg1->f14;
-        local_4i->f13 = 0;
+        fade->spareValue = values->value20;
+        fade->isDone = 0;
         return 1;
         break;
     case 1:
-        local_10d = 0;
-        local_14i = (S_0064EA90_C *)D_00CF2438;
-        local_14i->f00 = local_4i->f00 & 0xff;
-        local_14i->f01 = local_4i->f00 >> 8 & 0xff;
-        local_14i->f02 = local_4i->f02 & 0xff;
-        local_14i->f03 = local_4i->f02 >> 8 & 0xff;
-        local_14i->f04 = local_4i->f04 & 0xff;
-        local_14i->f05 = local_4i->f04 >> 8 & 0xff;
-        local_14i->f06 = local_4i->f12;
-        func_0064E9B0(arg0, local_14i);
-        if (!local_4i->f13) {
-            local_4i->f00 += local_4i->f0C;
-            if ((local_4i->f0C >= 0 && local_4i->f00 >= local_4i->f06) || (local_4i->f0C < 0 && local_4i->f00 <= local_4i->f06)) {
-                local_4i->f00 = local_4i->f06;
-                local_10d |= 1;
+        curReached = 0;
+        colourValues = (ModelEffectBytes *)modelEffectBytes;
+        colourValues->value0 = fade->red & 0xff;
+        colourValues->value1 = fade->red >> 8 & 0xff;
+        colourValues->value2 = fade->green & 0xff;
+        colourValues->value3 = fade->green >> 8 & 0xff;
+        colourValues->value4 = fade->blue & 0xff;
+        colourValues->value5 = fade->blue >> 8 & 0xff;
+        colourValues->value6 = fade->spareValue;
+        AddColourToModel(skeleton, colourValues);
+        if (!fade->isDone) {
+            fade->red += fade->stepRed;
+            if ((fade->stepRed >= 0 && fade->red >= fade->goalRed) || (fade->stepRed < 0 && fade->red <= fade->goalRed)) {
+                fade->red = fade->goalRed;
+                curReached |= 1;
             }
-            local_4i->f02 += local_4i->f0E;
-            if ((local_4i->f0E >= 0 && local_4i->f02 >= local_4i->f08) || (local_4i->f0E < 0 && local_4i->f02 <= local_4i->f08)) {
-                local_4i->f02 = local_4i->f08;
-                local_10d |= 2;
+            fade->green += fade->stepGreen;
+            if ((fade->stepGreen >= 0 && fade->green >= fade->goalGreen) || (fade->stepGreen < 0 && fade->green <= fade->goalGreen)) {
+                fade->green = fade->goalGreen;
+                curReached |= 2;
             }
-            local_4i->f04 += local_4i->f10;
-            if ((local_4i->f10 >= 0 && local_4i->f04 >= local_4i->f0A) || (local_4i->f10 < 0 && local_4i->f04 <= local_4i->f0A)) {
-                local_4i->f04 = local_4i->f0A;
-                local_10d |= 4;
+            fade->blue += fade->stepBlue;
+            if ((fade->stepBlue >= 0 && fade->blue >= fade->goalBlue) || (fade->stepBlue < 0 && fade->blue <= fade->goalBlue)) {
+                fade->blue = fade->goalBlue;
+                curReached |= 4;
             }
-            if (local_10d == 7) {
-                local_4i->f13++;
+            if (curReached == 7) {
+                fade->isDone++;
             }
             return 0;
             break;

@@ -1,301 +1,350 @@
 #include "game.h"
 
-/* @draft 0x004B4620 ff7 func_004B4620 */
-void func_004B4620(void)
+/* WHAT IT DOES: Loads the models and pictures of Clear Tranquil into the battle's drawings,
+ *      unless they are there already.
+ * HOW: Fills a load request with the attack's own folder and hands it over with the table of
+ *      file names and the place that keeps the finished set. Does nothing while the battle has
+ *      no resources.
+ * Entry: none; reads the battle's resources.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x004B4620 ff7 LoadClearTranquilDrawings */
+void LoadClearTranquilDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int setSize;
+    int pathText[50];
+    int owner;
+    int requestRoom[3];
+    TextureSetOptions *request;
+    void *fileTable;
 
-    if (D_0099F688 && !D_00AE32BC) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_007FFB40;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT2/MEIKYO", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE32BC, local_18e);
+    if (battleResources && !clearTranquilDrawings) {
+        setSize = 3;
+        fileTable = clearTranquilFiles;
+        owner = battleResources->drawingPool;
+        request = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(request);
+        request->keepKind = 0;
+        request->folder = MakeBattleDataPath("LIMIT2/MEIKYO", pathText);
+        LoadDrawingSet((void *)setSize, fileTable, request, (int *)&clearTranquilDrawings, (void *)owner);
     }
 }
 
-/* @draft 0x004B46B0 ff7 func_004B46B0 */
-int func_004B46B0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Clear Tranquil, the limit break in which water heals the
+ *      party.
+ * HOW: Loads the drawings, sets the packet pointer to the effects' memory and starts the task.
+ * Entry: the mask of the targets and the actor that uses it.
+ * Exit: 0. */
+/* @implements 0x004B46B0 ff7 StartClearTranquil */
+int StartClearTranquil(int targetMask, int actor)
 {
-    func_004B4620();
-    D_00AE1B40 = (S_0044246C_m50 *)D_00D7FB00;
-    func_004B46D6(arg0, arg1);
+    LoadClearTranquilDrawings();
+    clearTranquilPacket = (PsxTexturedPacket *)psxPacketBuffer;
+    StartClearTranquilTask(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004B46D6 ff7 func_004B46D6 */
-void func_004B46D6(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task that runs Clear Tranquil and frees its 300 particles.
+ * HOW: The actor is not used.
+ * Entry: the mask of the targets and the actor that uses it.
+ * Exit: nothing. */
+/* @implements 0x004B46D6 ff7 StartClearTranquilTask */
+void StartClearTranquilTask(int targetMask, int actor)
 {
-    s16 local_4i;
+    s16 index;
 
-    D_00AE32B8 = arg0;
-    func_005BEBC0((int)func_004B4727);
-    for (local_4i = 0; local_4i < 300; local_4i++) {
-        D_00AE1B48[local_4i].f00 = 0;
+    clearTranquilTargets = targetMask;
+    StartEffectTask((int)RunClearTranquil);
+    for (index = 0; index < 300; index++) {
+        clearTranquilParticles[index].kind = 0;
     }
 }
 
-/* @draft 0x004B4727 ff7 func_004B4727 */
-void func_004B4727(void)
+/* WHAT IT DOES: Task that runs Clear Tranquil and draws its particles each frame.
+ * HOW: Frame 60: each target gets a ball of water, sized by half its radius and 800 at the
+ *      most. Frame 100: the targets show the effect. The task ends at frame 110.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004B4727 ff7 RunClearTranquil */
+void RunClearTranquil(void)
 {
-    int unused_4Cf[13];
-    S_004B4727_m18 *local_18g;
-    int unused_14o[2];
-    s16 local_Cg;
-    int unused_8n;
-    S_004B4727_m4 *local_4i;
+    int notUsed[13];
+    ShownEffectTask *ball;
+    int thisUnused[2];
+    s16 slot;
+    int unused;
+    EffectTask *oneTask;
 
-    local_4i = (S_004B4727_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_004B48B1();
-    if (D_00DB2454) {
+    oneTask = &effectTasks[currentEffectTask];
+    DrawClearTranquilParticles();
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 == 60) {
-            for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-                if (D_00AE32B8 & 1 << local_Cg) {
-                    local_18g = (S_004B4727_m18 *)(func_005BEBC0((int)func_004B4C11) * 32 + (int)&D_00BECDC8[0].f00);
-                    func_005D2D70(local_Cg, D_00BD2828[local_Cg].f2B, (P_00BADF18 *)((int)local_18g + 4));
-                    local_18g->f18 = D_00BD2828[local_Cg].f12 / 2;
-                    if (local_18g->f18 > 800) {
-                        local_18g->f18 = 800;
+        if (oneTask->frame == 60) {
+            for (slot = 0; slot < 10; slot++) {
+                if (clearTranquilTargets & 1 << slot) {
+                    ball = (ShownEffectTask *)&effectTasks[StartEffectTask((int)UpdateClearTranquilBall)];
+                    GetActorBonePosition(slot, battleActorStates[slot].centerPart, (PointWork *)((int)ball + 4));
+                    ball->valueD = battleActorStates[slot].bodyRadius / 2;
+                    if (ball->valueD > 800) {
+                        ball->valueD = 800;
                     }
                 }
             }
-            func_00430CA2(304, -1, 64);
+            PlayBattleSoundAtActor(304, -1, 64);
         }
-        if (local_4i->f02 == 100) {
-            for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-                if (D_00AE32B8 & 1 << local_Cg) {
-                    func_005C00C8(local_Cg);
+        if (oneTask->frame == 100) {
+            for (slot = 0; slot < 10; slot++) {
+                if (clearTranquilTargets & 1 << slot) {
+                    ShowTargetHit(slot);
                 }
             }
-            func_00430CA2(108, -1, 64);
+            PlayBattleSoundAtActor(108, -1, 64);
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 110) {
-            local_4i->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 110) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B48B1 ff7 func_004B48B1 */
-void func_004B48B1(void)
+/* WHAT IT DOES: Draws and moves all particles of Clear Tranquil.
+ * HOW: Kind 1 is a streak, kind 2 a drop; 0 is a free place.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x004B48B1 ff7 DrawClearTranquilParticles */
+void DrawClearTranquilParticles(void)
 {
-    s16 local_8a;
-    S_004B491E_8 *local_4i;
+    s16 index;
+    ClearTranquilParticle *particle;
 
-    local_8a = 0;
-    for (local_4i = (S_004B491E_8 *)&D_00AE1B48[0].f00; local_8a < 300; local_8a++, local_4i++) {
-        switch (local_4i->f00) {
+    index = 0;
+    for (particle = (ClearTranquilParticle *)&clearTranquilParticles[0].kind; index < 300; index++, particle++) {
+        switch (particle->kind) {
         case 1:
-            func_004B4A28(local_4i);
+            UpdateClearTranquilStreak(particle);
             break;
         case 2:
-            func_004B491E(local_4i);
+            UpdateClearTranquilDrop(particle);
         }
     }
 }
 
-/* @draft 0x004B491E ff7 func_004B491E */
-void func_004B491E(S_004B491E_8 *arg0)
+/* WHAT IT DOES: Draws one drop of water of Clear Tranquil and moves it by one frame.
+ * HOW: The picture has half its size, faces the camera and goes to black over 16 frames, after
+ *      which the place is free again.
+ * Entry: the particle.
+ * Exit: nothing. */
+/* @implements 0x004B491E ff7 UpdateClearTranquilDrop */
+void UpdateClearTranquilDrop(ClearTranquilParticle *drop)
 {
-    D_007FFB80 = func_00688985(2, D_00AE32BC);
-    D_007FFB84 = func_00688945(2, D_00AE32BC);
-    func_005D2AB4((P_009E5084 *)((int)arg0 + 4), 0x800, 0);
-    D_007FFB8A = 128 - arg0->f02 * 8;
-    D_007FFB89 = D_007FFB8A;
-    D_007FFB88 = D_007FFB89;
-    D_00AE1B40 = func_005D1F6B((S_005D1F6B_8 *)&D_007FFB80, D_00BD27D8 + 112, 12, D_00AE1B40);
-    if (D_00DB2454) {
+    clearTranquilDropSprite = GetSecondOfSet(2, clearTranquilDrawings);
+    clearTranquilDropTexture = GetSpriteOfSet(2, clearTranquilDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)drop + 4), 0x800, 0);
+    clearTranquilDropBlue = 128 - drop->age * 8;
+    clearTranquilDropGreen = clearTranquilDropBlue;
+    clearTranquilDropRed = clearTranquilDropGreen;
+    clearTranquilPacket = DrawEffectSpriteFrame((SpriteFrameRequest *)&clearTranquilDropSprite, battleOrderingTable + 112, 12, clearTranquilPacket);
+    if (battlePaused) {
     } else {
-        arg0->f04 += arg0->f0C;
-        arg0->f06 += arg0->f0E;
-        arg0->f08 += arg0->f10;
-        arg0->f02++;
-        if (arg0->f02 == 16) {
-            arg0->f00 = 0;
+        drop->x += drop->motionX;
+        drop->y += drop->motionY;
+        drop->z += drop->motionZ;
+        drop->age++;
+        if (drop->age == 16) {
+            drop->kind = 0;
         }
     }
 }
 
-/* @draft 0x004B4A28 ff7 func_004B4A28 */
-void func_004B4A28(S_004B491E_8 *arg0)
+/* WHAT IT DOES: Draws one streak of Clear Tranquil that runs to the target.
+ * HOW: A line from black to blue-green on a chance direction. For 10 frames both ends come
+ *      nearer, the outer one from 6000 and the inner one from 2000. The packet is always
+ *      blended; the other way was left in the code but never runs.
+ * Entry: the particle.
+ * Exit: nothing. */
+/* @implements 0x004B4A28 ff7 UpdateClearTranquilStreak */
+void UpdateClearTranquilStreak(ClearTranquilParticle *streak)
 {
-    u8 local_44j[4];
-    int local_40h;
-    s16 local_3Cl[2];
-    s16 local_38f;
-    s16 local_34[2];
-    s16 local_30e;
-    int local_2Cf;
-    int local_28p[4];
-    int local_18a[2];
-    int local_10o[2];
-    int local_8h;
-    S_004B4A28_m4 *local_4i;
+    u8 colourBytes[4];
+    int projectionFlagsNow;
+    s16 innerEnd[2];
+    s16 curInnerDistance;
+    s16 outerEnd[2];
+    s16 outerDistance;
+    int thisAverageDepth;
+    int matrixNow[4];
+    int shiftXYBuffer[2];
+    int matrixDepth[2];
+    int screenPlace;
+    PsxShadedQuadBytes *line;
 
-    func_00662598((P_009E5084 *)((int)arg0 + 12), (S_005D2B8F_C *)(int)local_28p);
-    *(int *)((char *)local_18a + 2) = arg0->f04;
-    *(int *)((char *)local_18a + 6) = arg0->f06;
-    *(int *)((char *)local_10o + 2) = arg0->f08;
-    func_00663133((S_00663133_8 *)(int)local_28p);
-    func_006631C7((S_00660E0B_8 *)(int)local_28p);
-    func_00666D40();
-    local_30e = (10 - arg0->f02) * 600;
-    local_34[1] = 0;
-    local_34[0] = local_34[1];
-    func_00662A63((P_009E5084 *)(int)local_34, (S_00662A63_C *)(int)local_34, (int *)(int)&local_40h);
-    local_38f = (10 - arg0->f02) * 200;
-    local_3Cl[1] = 0;
-    local_3Cl[0] = local_3Cl[1];
-    func_00662A63((P_009E5084 *)(int)local_3Cl, (S_00662A63_C *)(int)local_3Cl, (int *)(int)&local_40h);
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    local_4i = (S_004B4A28_m4 *)D_00AE1B40;
-    local_4i->f00 = local_4i->f00 & 0xffffff | 0x4000000;
-    local_4i->f07 = 80;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)streak + 12), (PsxMatrix *)matrixNow);
+    *(int *)((char *)shiftXYBuffer + 2) = streak->x;
+    *(int *)((char *)shiftXYBuffer + 6) = streak->y;
+    *(int *)((char *)matrixDepth + 2) = streak->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+    UpdateGteMatrices();
+    outerDistance = (10 - streak->age) * 600;
+    outerEnd[1] = 0;
+    outerEnd[0] = outerEnd[1];
+    PsxRotTransSV((EffectScratchVector *)outerEnd, (EffectScratchVector *)outerEnd, &projectionFlagsNow);
+    curInnerDistance = (10 - streak->age) * 200;
+    innerEnd[1] = 0;
+    innerEnd[0] = innerEnd[1];
+    PsxRotTransSV((EffectScratchVector *)innerEnd, (EffectScratchVector *)innerEnd, &projectionFlagsNow);
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    line = (PsxShadedQuadBytes *)clearTranquilPacket;
+    line->tag = line->tag & 0xffffff | 0x4000000;
+    line->code = 80;
     if (1) {
-        local_4i->f07 = local_4i->f07 | 2;
-        local_44j[3] = local_4i->f07;
+        line->code = line->code | 2;
+        colourBytes[3] = line->code;
     } else {
-        local_4i->f07 = local_4i->f07 & ~0x2;
-        local_44j[3] = local_4i->f07;
+        line->code = line->code & ~0x2;
+        colourBytes[3] = line->code;
     }
-    local_2Cf = func_00667605((P_00A9D7E0 *)(int)local_34, (int)&local_8h, (int *)(int)&local_40h);
-    if (local_2Cf > 0) {
-        local_4i->f06 = 0;
-        local_4i->f05 = 0;
-        local_4i->f04 = 0;
-        local_4i->f0C = 0;
-        local_4i->f0E = 128;
-        local_4i->f0D = 128;
-        func_0066762B((S_00667052_8 *)(int)local_3Cl, (int)&local_8h, (int *)(int)&local_40h);
-        func_00669EEE((S_00669EEE_m64 *)local_4i);
+    thisAverageDepth = PsxTransformCorner0((ScratchCorners *)outerEnd, (int)&screenPlace, &projectionFlagsNow);
+    if (thisAverageDepth > 0) {
+        line->blue0 = 0;
+        line->green0 = 0;
+        line->red0 = 0;
+        line->red1 = 0;
+        line->blue1 = 128;
+        line->green1 = 128;
+        PsxTransformCorner1((EffectScratchVector *)innerEnd, (int)&screenPlace, &projectionFlagsNow);
+        DrawPsxPrimitive((PsxPacket *)line);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        arg0->f02++;
-        if (arg0->f02 == 10) {
-            arg0->f00 = 0;
+        streak->age++;
+        if (streak->age == 10) {
+            streak->kind = 0;
         }
     }
 }
 
-/* @draft 0x004B4C11 ff7 func_004B4C11 */
-void func_004B4C11(void)
+/* WHAT IT DOES: Task of the ball of water that grows over a target of Clear Tranquil and
+ *      bursts.
+ * HOW: The ball and its picture on the ground are drawn 3 above the ground with the same
+ *      matrix; they grow evenly and fade to black. For 20 frames streaks run to the target, six
+ *      a frame at first and one at the end; the result of the search for a free place is not
+ *      tested there. On frame 35 two rings of 16 drops, leaning 45 degrees to either side, fly
+ *      off. The task ends at 40.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004B4C11 ff7 UpdateClearTranquilBall */
+void UpdateClearTranquilBall(void)
 {
-    int local_80i;
-    s16 local_7Cm[2];
-    s16 local_78f;
-    int unused_74;
-    int local_70e[4];
-    int local_60f[2];
-    int local_58f[2];
-    s16 local_50c;
-    s16 local_4Cg;
-    s16 local_48a[2];
-    s16 local_44b;
-    S_004B4C11_m40 *local_40p;
-    int unused_3Co;
-    int local_38p[9];
-    S_004B4C11_m14 *local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int projectionUsed;
+    s16 speedUsed[2];
+    s16 ringPointZ;
+    int ownUnused;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    s16 side;
+    s16 theIndex;
+    s16 curTurn[2];
+    s16 leanZ;
+    ShownEffectTask *taskUsed;
+    int unused;
+    int viewMatrixRoom[9];
+    ClearTranquilParticle *oneStarted;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_40p = (S_004B4C11_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_0066239E((P_00B3F1F0 *)D_00AE32C0, (S_00663133_8 *)(int)local_70e);
-    local_8i = local_40p->f18 * local_40p->f02;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_70e, (P_00A97BB4 *)(int)&local_10o);
-    *(int *)((char *)local_60f + 2) = local_40p->f04;
-    *(int *)((char *)local_60f + 6) = -3;
-    *(int *)((char *)local_58f + 2) = local_40p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_70e, (S_00660E0B_8 *)(int)local_38p);
-    func_00663133((S_00663133_8 *)(int)local_38p);
-    func_006631C7((S_00660E0B_8 *)(int)local_38p);
-    func_00662E1F(0, 0, 0);
-    D_007FFB9A = local_40p->f02 * 100;
-    D_007FFB90 = func_00688905(0, D_00AE32BC);
-    D_00AE1B40 = func_005D1B14((S_005D1B14_8 *)&D_007FFB90, D_00BD27D8 + 112, 12, D_00AE1B40);
-    func_0066239E((P_00B3F1F0 *)D_00AE32C0, (S_00663133_8 *)(int)local_70e);
-    local_8i = local_40p->f18 * local_40p->f02;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_70e, (P_00A97BB4 *)(int)&local_10o);
-    *(int *)((char *)local_60f + 2) = local_40p->f04;
-    *(int *)((char *)local_60f + 6) = -3;
-    *(int *)((char *)local_58f + 2) = local_40p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_70e, (S_00660E0B_8 *)(int)local_38p);
-    func_00663133((S_00663133_8 *)(int)local_38p);
-    func_006631C7((S_00660E0B_8 *)(int)local_38p);
-    D_007FFB90 = func_00688905(1, D_00AE32BC);
-    D_00AE1B40 = func_005D1B14((S_005D1B14_8 *)&D_007FFB90, D_00BD27D8 + 112, 12, D_00AE1B40);
-    if (D_00DB2454) {
+    taskUsed = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PsxRotMatrix((EffectScratchVector *)clearTranquilBallTurn, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = taskUsed->valueD * taskUsed->frame;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = taskUsed->x;
+    *(int *)((char *)shiftXY + 6) = -3;
+    *(int *)((char *)shiftDepth + 2) = taskUsed->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrixRoom);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrixRoom);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrixRoom);
+    PsxSetFarColour(0, 0, 0);
+    clearTranquilBallFade = taskUsed->frame * 100;
+    clearTranquilBallRequest = GetDrawingOfSet(0, clearTranquilDrawings);
+    clearTranquilPacket = DrawEffectModel((ModelDrawRequest *)&clearTranquilBallRequest, battleOrderingTable + 112, 12, clearTranquilPacket);
+    PsxRotMatrix((EffectScratchVector *)clearTranquilBallTurn, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = taskUsed->valueD * taskUsed->frame;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = taskUsed->x;
+    *(int *)((char *)shiftXY + 6) = -3;
+    *(int *)((char *)shiftDepth + 2) = taskUsed->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrixRoom);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrixRoom);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrixRoom);
+    clearTranquilBallRequest = GetDrawingOfSet(1, clearTranquilDrawings);
+    clearTranquilPacket = DrawEffectModel((ModelDrawRequest *)&clearTranquilBallRequest, battleOrderingTable + 112, 12, clearTranquilPacket);
+    if (battlePaused) {
     } else {
-        if (local_40p->f02 < 20) {
-            for (local_4Cg = 0; local_4Cg < (20 - local_40p->f02) / 4 + 1; local_4Cg++) {
-                local_14n = func_004B501B(1);
-                local_14n->f04 = local_40p->f04;
-                local_14n->f06 = local_40p->f06;
-                local_14n->f08 = local_40p->f08;
-                local_14n->f0C = rand() % 0x1000;
-                local_14n->f0E = rand() % 0x1000;
-                local_14n->f10 = 0;
+        if (taskUsed->frame < 20) {
+            for (theIndex = 0; theIndex < (20 - taskUsed->frame) / 4 + 1; theIndex++) {
+                oneStarted = TakeClearTranquilParticle(1);
+                oneStarted->x = taskUsed->x;
+                oneStarted->y = taskUsed->y;
+                oneStarted->z = taskUsed->z;
+                oneStarted->motionX = rand() % 0x1000;
+                oneStarted->motionY = rand() % 0x1000;
+                oneStarted->motionZ = 0;
             }
         }
-        if (local_40p->f02 == 35) {
-            for (local_4Cg = 0; local_4Cg < 2; local_4Cg++) {
-                for (local_50c = 0; local_50c < 16; local_50c++) {
-                    local_14n = func_004B501B(2);
-                    if (local_14n) {
-                        local_14n->f04 = local_40p->f04;
-                        local_14n->f06 = local_40p->f06;
-                        local_14n->f08 = local_40p->f08;
-                        local_7Cm[0] = func_00661FF8(local_50c * 256) * 200 >> 12;
-                        local_7Cm[1] = 0;
-                        local_78f = func_00661FBD(local_50c * 256) * 200 >> 12;
-                        local_48a[1] = 0;
-                        local_48a[0] = local_48a[1];
-                        local_44b = local_4Cg * 0x400 - 512;
-                        func_00662792((S_00662792_8 *)(int)local_48a, (S_00660E0B_8 *)(int)local_70e);
-                        *(int *)((char *)local_58f + 2) = 0;
-                        *(int *)((char *)local_60f + 6) = *(int *)((char *)local_58f + 2);
-                        *(int *)((char *)local_60f + 2) = *(int *)((char *)local_60f + 6);
-                        func_00663133((S_00663133_8 *)(int)local_70e);
-                        func_006631C7((S_00660E0B_8 *)(int)local_70e);
-                        func_00662A63((P_009E5084 *)(int)local_7Cm, (S_00662A63_C *)((int)local_14n + 12), (int *)(int)&local_80i);
+        if (taskUsed->frame == 35) {
+            for (theIndex = 0; theIndex < 2; theIndex++) {
+                for (side = 0; side < 16; side++) {
+                    oneStarted = TakeClearTranquilParticle(2);
+                    if (oneStarted) {
+                        oneStarted->x = taskUsed->x;
+                        oneStarted->y = taskUsed->y;
+                        oneStarted->z = taskUsed->z;
+                        speedUsed[0] = PsxSin(side * 256) * 200 >> 12;
+                        speedUsed[1] = 0;
+                        ringPointZ = PsxCos(side * 256) * 200 >> 12;
+                        curTurn[1] = 0;
+                        curTurn[0] = curTurn[1];
+                        leanZ = theIndex * 0x400 - 512;
+                        PsxRotMatrixZYX((ShownEffectTask *)curTurn, (PsxMatrixNode *)turnMatrix);
+                        *(int *)((char *)shiftDepth + 2) = 0;
+                        *(int *)((char *)shiftXY + 6) = *(int *)((char *)shiftDepth + 2);
+                        *(int *)((char *)shiftXY + 2) = *(int *)((char *)shiftXY + 6);
+                        PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+                        PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+                        PsxRotTransSV((EffectScratchVector *)speedUsed, (EffectScratchVector *)((int)oneStarted + 12), &projectionUsed);
                     }
                 }
             }
         }
-        local_40p->f02++;
-        if (local_40p->f02 == 40) {
-            local_40p->f00 = 0xffff;
+        taskUsed->frame++;
+        if (taskUsed->frame == 40) {
+            taskUsed->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B501B ff7 func_004B501B */
-S_004B4C11_m14 *func_004B501B(s16 arg0)
+/* WHAT IT DOES: Finds a free place for a particle of Clear Tranquil and marks it as used.
+ * HOW: Looks through all 300 places from the start.
+ * Entry: the kind of the particle.
+ * Exit: the particle, or 0 when none is free. */
+/* @implements 0x004B501B ff7 TakeClearTranquilParticle */
+ClearTranquilParticle *TakeClearTranquilParticle(s16 kind)
 {
-    s16 local_4i;
+    s16 index;
 
-    for (local_4i = 0; local_4i < 300; local_4i++) {
-        if (!D_00AE1B48[local_4i].f00) {
-            D_00AE1B48[local_4i].f00 = arg0;
-            D_00AE1B48[local_4i].f02 = 0;
-            return (S_004B4C11_m14 *)(local_4i * 20 + (int)&D_00AE1B48[0].f00);
+    for (index = 0; index < 300; index++) {
+        if (!clearTranquilParticles[index].kind) {
+            clearTranquilParticles[index].kind = kind;
+            clearTranquilParticles[index].age = 0;
+            return &clearTranquilParticles[index];
         }
     }
     return 0;

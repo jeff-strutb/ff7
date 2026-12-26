@@ -1,105 +1,141 @@
 #include "game.h"
 
-/* @draft 0x0076F6A0 ff7 func_0076F6A0 */
-void func_0076F6A0(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Keeps the DirectDraw object and the two surfaces for the race.
+ * HOW: Copies them out of the graphics record.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0076F6A0 ff7 KeepRaceSurfaces */
+void KeepRaceSurfaces(GraphicsState *graphics)
 {
-    D_00E65208 = arg0->f74;
-    D_00E6520C = arg0->f7C;
-    D_00E65210 = arg0->f80;
+    raceDirectDraw = graphics->directDraw;
+    raceFrontSurface = graphics->frontSurface;
+    raceBackSurface = graphics->backSurface;
 }
 
-/* @draft 0x0076F6CB ff7 func_0076F6CB */
-int func_0076F6CB(void)
+/* WHAT IT DOES: Opens the graphics for a race that runs by itself.
+ * HOW: Keeps the surfaces when the opening went well.
+ * Entry: nothing.
+ * Exit: always 1. */
+/* @implements 0x0076F6CB ff7 OpenRaceGraphics */
+int OpenRaceGraphics(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    if (func_00677761(local_4i)) {
-        func_0076F6A0(local_4i);
+    graphics = GetGraphicsState();
+    if (OpenGraphics(graphics)) {
+        KeepRaceSurfaces(graphics);
     }
     return 1;
 }
 
-/* @draft 0x0076F6FC ff7 func_0076F6FC */
-void func_0076F6FC(void)
+/* WHAT IT DOES: Closes the graphics of a race that runs by itself.
+ * HOW: Does nothing when there is no DirectDraw object; forgets it and the surface that is
+ *      shown.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0076F6FC ff7 CloseRaceGraphics */
+void CloseRaceGraphics(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    if (D_00E65208) {
-        local_4i = func_00675C8B();
-        func_00678F0B(local_4i);
-        D_00E65208 = 0;
-        D_00E6520C = 0;
+    if (raceDirectDraw) {
+        graphics = GetGraphicsState();
+        CloseGraphics(graphics);
+        raceDirectDraw = 0;
+        raceFrontSurface = 0;
     }
 }
 
-/* @draft 0x0076F735 ff7 func_0076F735 */
-int func_0076F735(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Finds out how a point of the screen is put together.
+ * HOW: Looks at the numbers of bits in the graphics record: 5, 6 and 5 give 0, all else counts
+ *      as 5, 5 and 5. Keeps the three values for red, green and blue too.
+ * Entry: the graphics record.
+ * Exit: always 1. */
+/* @implements 0x0076F735 ff7 ReadScreenPixelLayout */
+int ReadScreenPixelLayout(GraphicsState *graphics)
 {
-    S_0076F735_m4 *local_4i;
+    ScreenPixelLayout *layout;
 
-    local_4i = (S_0076F735_m4 *)((int)arg0 + 0x79c);
-    if (local_4i->f30 == 5 && (local_4i->f34 == 6 && local_4i->f38 == 5)) {
-        D_00E651F8 = 0;
+    layout = (ScreenPixelLayout *)((int)graphics + 0x79c);
+    if (layout->redBits == 5 && (layout->greenBits == 6 && layout->blueBits == 5)) {
+        raceScreen555 = 0;
     } else {
-        D_00E651F8 = 1;
+        raceScreen555 = 1;
     }
-    D_00E651FC = local_4i->f40;
-    D_00E65200 = local_4i->f44;
-    D_00E65204 = local_4i->f48;
+    raceRedShift = layout->redShift;
+    raceGreenShift = layout->greenShift;
+    raceBlueShift = layout->blueShift;
     return 1;
 }
 
-/* @draft 0x0076F7A1 ff7 func_0076F7A1 */
-int func_0076F7A1(void)
+/* WHAT IT DOES: Shows the finished picture.
+ * HOW: Hands the graphics record to the routine that flips the screen.
+ * Entry: nothing.
+ * Exit: always 1. */
+/* @implements 0x0076F7A1 ff7 FlipRaceScreen */
+int FlipRaceScreen(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    func_0066006C(local_4i);
+    graphics = GetGraphicsState();
+    FlipScreen(graphics);
     return 1;
 }
 
-/* @draft 0x0076F7C2 ff7 func_0076F7C2 */
+/* WHAT IT DOES: Locks a DirectDraw surface so that its points can be written.
+ * HOW: Fills the size of the surface description and waits until the surface is free.
+ * Entry: the surface and places for the address of its points and the bytes of a line.
+ * Exit: 1 when it is locked, else 0. */
+/* @implements 0x0076F7C2 ff7 LockRaceSurface */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0076F7C2(int *arg0, int *arg1, int *arg2)
+int LockRaceSurface(int *surface, int *pixelsOut, int *pitchOut)
 {
-    int local_70[4];
-    int local_60f;
-    int unused_5Ca[4];
-    int local_4Cb;
-    int unused_48h[17];
-    int local_4i;
+    int description[4];
+    int curLinePitch;
+    int spare[4];
+    int surfacePixels;
+    int unused[17];
+    int result;
 
-    memset((char *)(int)local_70, 0, 108);
-    local_70[0] = 108;
-    local_4i = ((Com25_4 *)arg0)->m25(0, (int)local_70, 1, 0);
-    if (local_4i) {
+    memset(description, 0, 108);
+    description[0] = 108;
+    result = ((Com25_4 *)surface)->m25(0, (int)description, 1, 0);
+    if (result) {
         return 0;
     }
-    *arg1 = local_4Cb;
-    *arg2 = local_60f;
-    return !local_4i;
+    *pixelsOut = surfacePixels;
+    *pitchOut = curLinePitch;
+    return !result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0076F81D ff7 func_0076F81D */
-int func_0076F81D(int *arg0)
+/* WHAT IT DOES: Unlocks a DirectDraw surface.
+ * HOW: Calls the surface with no address.
+ * Entry: the surface.
+ * Exit: always 1. */
+/* @implements 0x0076F81D ff7 UnlockRaceSurface */
+int UnlockRaceSurface(int *surface)
 {
-    ((Com32_1 *)arg0)->m32(0);
+    ((Com32_1 *)surface)->m32(0);
     return 1;
 }
 
-/* @draft 0x0076F838 ff7 func_0076F838 */
-int func_0076F838(int *arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
+/* WHAT IT DOES: Copies a part of one surface to another, stretched when the sizes differ.
+ * HOW: Tries again when the surface was lost, without bringing it back, so a surface that stays
+ *      lost keeps the loop going. A surface that is still busy counts as done.
+ * Entry: the target, the source, the part of the source, the part of the target, the flags and
+ *        the settings of the copy.
+ * Exit: 1, or 0 on any other error. */
+/* @implements 0x0076F838 ff7 CopyRaceSurface */
+int CopyRaceSurface(int *targetSurface, int source, int sourcePart, int targetPart, int copyFlags, int copySettings)
 {
-    int local_8a;
-    int *local_4i;
+    int result;
+    int *oneTarget;
 
     while (1) {
-        local_4i = arg0;
-        local_8a = ((Com5_5 *)local_4i)->m5(arg3, arg1, arg2, arg4, arg5);
-        switch (local_8a) {
+        oneTarget = targetSurface;
+        result = ((Com5_5 *)oneTarget)->m5(targetPart, source, sourcePart, copyFlags, copySettings);
+        switch (result) {
         case 0:
             return 1;
         case -0x7789fe3e:
@@ -113,16 +149,21 @@ int func_0076F838(int *arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
     return 1;
 }
 
-/* @draft 0x0076F8AF ff7 func_0076F8AF */
-int func_0076F8AF(int *arg0, int arg1, int arg2, S_0076F8AF_14 *arg3, int arg4)
+/* WHAT IT DOES: Copies a part of one surface to a place on another without changing its size.
+ * HOW: Tries again when the surface was lost, without bringing it back. A surface that is still
+ *      busy counts as done.
+ * Entry: the target, the source, the part of the source, the place on the target and the flags.
+ * Exit: 1, or 0 on any other error. */
+/* @implements 0x0076F8AF ff7 CopyRaceSurfaceFast */
+int CopyRaceSurfaceFast(int *targetSurface, int source, int sourcePart, BlitPlace *place, int copyFlags)
 {
-    int local_8a;
-    int *local_4i;
+    int result;
+    int *oneTarget;
 
     while (1) {
-        local_4i = arg0;
-        local_8a = ((Com7_5 *)local_4i)->m7(arg3->f00, arg3->f04, arg1, arg2, arg4);
-        switch (local_8a) {
+        oneTarget = targetSurface;
+        result = ((Com7_5 *)oneTarget)->m7(place->x, place->y, source, sourcePart, copyFlags);
+        switch (result) {
         case 0:
             return 1;
         case -0x7789fe3e:
@@ -136,51 +177,64 @@ int func_0076F8AF(int *arg0, int arg1, int arg2, S_0076F8AF_14 *arg3, int arg4)
     return 1;
 }
 
-/* @draft 0x0076F92B ff7 func_0076F92B */
-void func_0076F92B(int *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Sets the one colour of a surface that is not copied.
+ * HOW: Gives the colour as both ends of a range.
+ * Entry: the surface, the colour and the flags that say which copy it counts for.
+ * Exit: nothing. */
+/* @implements 0x0076F92B ff7 SetRaceColourKey */
+void SetRaceColourKey(int *surface, int colour, int keyFlags)
 {
-    int local_8a;
-    int local_4i;
+    int lowColour;
+    int highColour;
 
-    local_8a = arg1;
-    local_4i = arg1;
-    ((Com29_2 *)arg0)->m29(arg2, (int)&local_8a);
+    lowColour = colour;
+    highColour = colour;
+    ((Com29_2 *)surface)->m29(keyFlags, (int)&lowColour);
 }
 
-/* @draft 0x0076F955 ff7 func_0076F955 */
-int *func_0076F955(int arg0, int arg1)
+/* WHAT IT DOES: Makes a surface in the memory of the computer.
+ * HOW: Describes a plain surface that is not shown, makes it and sets black as the colour that
+ *      is not copied.
+ * Entry: width and height.
+ * Exit: the surface, or 0. */
+/* @implements 0x0076F955 ff7 CreateRaceSurface */
+int *CreateRaceSurface(int width, int height)
 {
-    int *local_74j;
-    int local_70h;
-    int local_6Ci;
-    int local_68d;
-    int local_64b;
-    int unused_60j[22];
-    int local_8g;
-    int local_4i;
+    int *theSurface;
+    int surfaceInfo;
+    int givenParts;
+    int surfaceHeight;
+    int mySurfaceWidth;
+    int unused[22];
+    int surfaceCaps;
+    int result;
 
-    local_70h = 108;
-    local_6Ci = 7;
-    local_8g = 64;
-    local_8g |= 0x800;
-    local_64b = arg0;
-    local_68d = arg1;
-    local_4i = ((Com6_3 *)D_00E65208)->m6((int)&local_70h, (int)&local_74j, 0);
-    if (local_4i) {
+    surfaceInfo = 108;
+    givenParts = 7;
+    surfaceCaps = 64;
+    surfaceCaps |= 0x800;
+    mySurfaceWidth = width;
+    surfaceHeight = height;
+    result = ((Com6_3 *)raceDirectDraw)->m6((int)&surfaceInfo, (int)&theSurface, 0);
+    if (result) {
         return 0;
     }
-    func_0076F92B(local_74j, 0, 8);
-    return local_74j;
+    SetRaceColourKey(theSurface, 0, 8);
+    return theSurface;
 }
 
-/* @draft 0x0076F9C5 ff7 func_0076F9C5 */
-S_005F42BB_m4 *func_0076F9C5(int arg0, int arg1)
+/* WHAT IT DOES: Takes memory for a picture with two bytes for each point.
+ * HOW: Multiplies width and height by two.
+ * Entry: width and height.
+ * Exit: the memory, or 0. */
+/* @implements 0x0076F9C5 ff7 AllocateRacePixels */
+MemoryBlock *AllocateRacePixels(int width, int height)
 {
-    S_005F42BB_m4 *local_4i;
+    MemoryBlock *pixels;
 
-    local_4i = func_0065F871(arg0 * arg1 * 2, "C:\\FF7\\chocobo\\ch_ddraw.cpp", 228);
-    if (!local_4i) {
+    pixels = AllocateMemory(width * height * 2, "C:\\FF7\\chocobo\\ch_ddraw.cpp", 228);
+    if (!pixels) {
         return 0;
     }
-    return local_4i;
+    return pixels;
 }

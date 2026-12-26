@@ -1,1241 +1,1367 @@
 #include "game.h"
 
-/* @draft 0x005E4280 ff7 func_005E4280 */
-void func_005E4280(int arg0, S_00428FFC_mC *arg1, int arg2)
+/* WHAT IT DOES: Makes the name of the converted file of one texture of a model.
+ * HOW: Gives the name of the model file an extension of the letter T and two digits.
+ * Entry: the number of the texture, the name of the model file, the place for the result.
+ * Exit: the name is written. */
+/* @implements 0x005E4280 ff7 MakeModelTextureFileName */
+void MakeModelTextureFileName(int texture, int modelName, int result)
 {
-    func_0067E26A(84, arg0, arg1, arg2);
+    MakeNumberedFileName(84, texture, (void *)modelName, result);
 }
 
-/* @draft 0x005E429B ff7 func_005E429B */
-int func_005E429B(int arg0)
+/* WHAT IT DOES: Gives the column in video memory of the palette that a PlayStation palette
+ *      number stands for.
+ * HOW: Takes the low six bits; each step is 16 colours wide.
+ * Entry: the palette number of a polygon.
+ * Exit: the x of the palette. */
+/* @implements 0x005E429B ff7 GetModelPaletteColumn */
+int GetModelPaletteColumn(int paletteId)
 {
-    return (arg0 & 0x3f) * 16;
+    return (paletteId & 0x3f) * 16;
 }
 
-/* @draft 0x005E42A9 ff7 func_005E42A9 */
-int func_005E42A9(int arg0)
+/* WHAT IT DOES: Gives the row in video memory of the palette that a PlayStation palette number
+ *      stands for.
+ * HOW: Takes the bits above the lowest six.
+ * Entry: the palette number of a polygon.
+ * Exit: the y of the palette. */
+/* @implements 0x005E42A9 ff7 GetModelPaletteRow */
+int GetModelPaletteRow(int paletteId)
 {
-    return arg0 >> 6;
+    return paletteId >> 6;
 }
 
-/* @draft 0x005E42B4 ff7 func_005E42B4 */
-int func_005E42B4(int arg0)
+/* WHAT IT DOES: Gives the column in video memory where a PlayStation texture page starts.
+ * HOW: Takes the low four bits; each step is 64 places wide.
+ * Entry: the number of the texture page.
+ * Exit: the x of the page. */
+/* @implements 0x005E42B4 ff7 GetModelPageColumn */
+int GetModelPageColumn(int texturePage)
 {
-    return (arg0 & 0xf) * 64;
+    return (texturePage & 0xf) * 64;
 }
 
-/* @draft 0x005E42C2 ff7 func_005E42C2 */
-int func_005E42C2(int arg0)
+/* WHAT IT DOES: Gives the row in video memory where a PlayStation texture page starts.
+ * HOW: Takes bits 4 and 5 times 16. Bit 4 gives row 256; bit 5, which on the PlayStation
+ *      belongs to the way of mixing, would add 512.
+ * Entry: the number of the texture page.
+ * Exit: the y of the page. */
+/* @implements 0x005E42C2 ff7 GetModelPageRow */
+int GetModelPageRow(int texturePage)
 {
-    return (arg0 & 0x30) * 16;
+    return (texturePage & 0x30) * 16;
 }
 
-/* @draft 0x005E42D0 ff7 func_005E42D0 */
-int func_005E42D0(int arg0)
+/* WHAT IT DOES: Gives the depth of the pixels on a PlayStation texture page.
+ * HOW: Takes bits 7 and 8.
+ * Entry: the number of the texture page.
+ * Exit: 0 for 4 bits a pixel, 1 for 8 bits, 2 for 16 bits. */
+/* @implements 0x005E42D0 ff7 GetModelPageDepth */
+int GetModelPageDepth(int texturePage)
 {
-    return (arg0 & 0x180) >> 7;
+    return (texturePage & 0x180) >> 7;
 }
 
-/* @draft 0x005E42E0 ff7 func_005E42E0 */
-int func_005E42E0(int arg0)
+/* WHAT IT DOES: Gives the number of pixels that lie in 16 bits of video memory.
+ * HOW: 4, 2 or 1 for the depths 0, 1 and 2, and 0 for any other.
+ * Entry: the depth of the pixels.
+ * Exit: the number of pixels. */
+/* @implements 0x005E42E0 ff7 GetModelPixelsPerWord */
+int GetModelPixelsPerWord(int depth)
 {
-    int local_4i;
+    int pixels;
 
-    local_4i = 0;
-    switch (arg0) {
+    pixels = 0;
+    switch (depth) {
     case 0:
-        local_4i = 4;
+        pixels = 4;
         break;
     case 1:
-        local_4i = 2;
+        pixels = 2;
         break;
     case 2:
-        local_4i = 1;
+        pixels = 1;
     }
-    return local_4i;
+    return pixels;
 }
 
-/* @draft 0x005E4327 ff7 func_005E4327 */
-int func_005E4327(u8 arg0)
+/* WHAT IT DOES: Turns the byte in a textured polygon into the number of its texture page.
+ * HOW: Gives the byte back as it is.
+ * Entry: the byte of the polygon.
+ * Exit: the texture page. */
+/* @implements 0x005E4327 ff7 GetPolygonPage */
+int GetPolygonPage(u8 pageByte)
 {
-    int local_4i;
+    int page;
 
-    local_4i = arg0;
-    return local_4i;
+    page = pageByte;
+    return page;
 }
 
-/* @draft 0x005E433D ff7 func_005E433D */
-void func_005E433D(S_00698728_mCC *arg0)
+/* WHAT IT DOES: Brings the polygons of a battle model into their final form.
+ * HOW: Turns the lists into tables and frees the lists, joins the equal vertices and works out
+ *      the average colour of each triangle.
+ * Entry: the polygon set, or 0.
+ * Exit: the polygon set is ready to be saved or drawn. */
+/* @implements 0x005E433D ff7 FinishModelPolygons */
+void FinishModelPolygons(PolygonData *polygons)
 {
-    if (arg0) {
-        func_00698356(arg0);
-        func_00697B70(arg0);
-        func_00698DCD(arg0);
-        func_0069853F((int)arg0);
+    if (polygons) {
+        PackPolygonLists(polygons);
+        FreePolygonLists(polygons);
+        JoinEqualVertices(polygons);
+        MakeTriangleColours((int)polygons);
     }
 }
 
-/* @draft 0x005E4378 ff7 func_005E4378 */
-void func_005E4378(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Frees the list of the textures that a model uses.
+ * HOW: Frees the linked list of palettes and pages and the record.
+ * Entry: the list, or 0.
+ * Exit: nothing. */
+/* @implements 0x005E4378 ff7 FreeModelTextureList */
+void FreeModelTextureList(ModelTextureList *textures)
 {
-    if (arg0) {
-        func_006997EA((S_00699940_C *)*(int *)((char *)arg0 + 8));
-        func_0065F610((int)arg0, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 250);
+    if (textures) {
+        FreeLinkedList((TextureImage *)*(int *)((char *)textures + 8));
+        FreeMemory((int)textures, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 250);
     }
 }
 
-/* @draft 0x005E43A8 ff7 func_005E43A8 */
-S_00428FFC_mC *func_005E43A8(int arg0, int arg1)
+/* WHAT IT DOES: Makes an empty list for the textures that a model uses.
+ * HOW: Takes 0x1618 bytes, room for 100 textures, and makes the linked list of palettes and
+ *      pages.
+ * Entry: the step the list starts in; a value that is not read.
+ * Exit: the list, or 0 when there is no memory. */
+/* @implements 0x005E43A8 ff7 CreateModelTextureList */
+ModelTextureList *CreateModelTextureList(int buildStep, int unusedPicture)
 {
-    S_00428FFC_mC *local_4i;
+    void *textures;
 
-    local_4i = func_0065FA29(1, 0x1618, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 258);
-    if (local_4i) {
-        *(int *)local_4i = arg0;
-        *(int *)((char *)local_4i + 8) = (int)func_006997B0(0);
+    textures = AllocateClearedMemory(1, 0x1618, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 258);
+    if (textures) {
+        *(int *)textures = buildStep;
+        *(int *)((char *)textures + 8) = (int)MakeLinkedList(0);
     }
-    return local_4i;
+    return (ModelTextureList *)textures;
 }
 
-/* @draft 0x005E43ED ff7 func_005E43ED */
-S_005E444F_m4 *func_005E43ED(int arg0, int arg1, S_005E444F_10 *arg2)
+/* WHAT IT DOES: Finds the texture of a model that was made for a palette and a texture page.
+ * HOW: Looks for the pair in the linked list; its place there is the number of the texture.
+ *      Only done in step 1, when all textures are known.
+ * Entry: the texture page, the palette number, the list of textures or 0.
+ * Exit: the texture, or 0. */
+/* @implements 0x005E43ED ff7 FindModelTexture */
+KnownModelTexture *FindModelTexture(int texturePage, int paletteId, ModelTextureList *textures)
 {
-    int local_Cb;
-    int local_8[1];
-    S_005E444F_m4 *local_4i;
+    int number;
+    int pair[1];
+    KnownModelTexture *result;
 
-    local_4i = 0;
-    if (arg2 && arg2->f00 == 1) {
-        *(s16 *)local_8 = arg1;
-        *(s16 *)((char *)local_8 + 2) = arg0;
-        if (func_00699C0D((int *)(int)&local_Cb, (int)func_00699D47, (S_0065F610_mD8 *)local_8[0], (S_00699940_C *)arg2->f08)) {
-            local_4i = (S_005E444F_m4 *)((int)arg2 + local_Cb * 56 + 12);
+    result = 0;
+    if (textures && (int)*(int *)&textures->buildStep == 1) {
+        *(s16 *)pair = paletteId;
+        *(s16 *)((char *)pair + 2) = texturePage;
+        if (FindListItemIndex(&number, (int)AreListItemsSame, (PolygonSet *)pair[0], (TextureImage *)textures->pairs)) {
+            result = (KnownModelTexture *)((int)textures + number * 56 + 12);
         }
     }
-    return local_4i;
+    return result;
 }
 
-/* @draft 0x005E444F ff7 func_005E444F */
-S_00698728_mCC *func_005E444F(S_005DFD30_8 *arg0, int *arg1, S_005E444F_10 *arg2, S_00695761_mD0 *arg3)
+/* WHAT IT DOES: Reads the polygons of one part of a battle model, either to find out which
+ *      textures they use or to build the part.
+ * HOW: The data starts with the size of the corner points in bytes, eight for each, and goes on
+ *      with four lists: triangles with texture, squares with texture, triangles with a colour
+ *      at each corner and squares of the same kind. A corner is given by the offset of its
+ *      point, so it is divided by eight. The places in the texture are moved by the start of
+ *      the texture that was cut out and divided by its size; in the short form they are kept
+ *      half a pixel away from its edges. A brightness that is not 0 is doubled and made one
+ *      less. In the long form the test for mixing looks at bit 25 of a number of 16 bits, so it
+ *      is never true. In step 0 the polygons are gone through to collect every pair of palette
+ *      and texture page with the part of the page it uses, and the smallest and largest places
+ *      in video memory of all of them; a square counts twice. No polygon set is given back
+ *      then. A pair beyond the hundredth is reported to the debugger, and with the option for
+ *      whole pictures the size of the picture is then written to the texture of the polygon
+ *      before it. In steps 1 and 2 the polygon groups are built.
+ * Entry: the options for the model, the polygon data, the list of textures with the step, the
+ *        picture.
+ * Exit: the polygon set, or 0 in step 0, without polygons or without memory; in step 0 the list
+ *        of textures is longer. */
+/* @implements 0x005E444F ff7 ReadModelPolygons */
+PolygonData *ReadModelPolygons(ModelLoadOptions *options, int *polygonData, ModelTextureList *textures, TimImage *picture)
 {
-    int local_178l[50];
-    int local_B0b;
-    int local_ACf[1];
-    S_005E444F_mA8 *local_A8c;
-    int local_A4c;
-    int local_A0p;
-    S_005E444F_m9C *local_9Ci;
-    S_005E444F_m98 *local_98;
-    S_005E444F_m94 *local_94g;
-    S_005E444F_m90 *local_90g;
-    S_005E444F_m8C *local_8Cj;
-    S_005E444F_m88 *local_88d;
-    int local_84d;
-    int local_80e;
-    int *local_7C;
-    S_00428FFC_mC *local_78e;
-    int local_74;
-    S_005E444F_m70 *local_70c;
-    u32 local_6Cf;
-    int *local_68d;
-    int local_64d;
-    int local_60d;
-    S_005F42BB_m4 *local_5Cd;
-    int *local_58a;
-    S_005E444F_m54 *local_54a;
-    int local_50b;
-    S_005F42BB_m4 *local_4C;
-    S_005E444F_m48 *local_48b;
-    S_00428FFC_mC *local_44;
-    u8 local_40p;
-    float local_3Cd;
-    int local_38p;
-    S_00428FFC_mC *local_34a;
-    float local_30n;
-    float local_2Ca;
-    float local_28n;
-    int local_24o;
-    S_00428FFC_mC *local_20o;
-    S_00428FFC_mC *local_1C;
-    S_00698728_mCC *local_18l;
-    int local_14;
-    float local_10l;
-    float local_Cl;
-    S_00428FFC_mC *local_8i;
-    S_005E444F_m4 *local_4i;
+    int logTextHere[50];
+    int textureNumberKept;
+    int ownPair[1];
+    CollectedModelTexture *gathered;
+    int thePolygon;
+    int anyTexturedValue;
+    LmdColourSquare *colourSquare;
+    LmdColourTriangle *colourTriangle;
+    LmdLongSquare *longSquare;
+    LmdTexturedSquare *squareKept;
+    LmdLongTriangle *myBigTriangle;
+    LmdTexturedTriangle *triangleHere;
+    int inListHeld;
+    int indexNow;
+    int *thisCursor;
+    int theMaterialRoom;
+    int counted;
+    LmdPoint *file_point;
+    u32 bytes;
+    int *scanCursor;
+    int headBlend;
+    int failedUsed;
+    MemoryBlock *points;
+    int *oneData;
+    PolygonMaterial *material;
+    int i;
+    MemoryBlock *noNormals;
+    FloatVector *place;
+    int total;
+    u8 brightness;
+    float oneTextureWidth;
+    int headPageHeld;
+    PolygonCorners *cornerSetNow;
+    float v;
+    float u;
+    float moveU;
+    int myPointCount;
+    int materialCount;
+    int materials;
+    PolygonData *polygonSetUsed;
+    int theUnusedZero;
+    float ownMoveV;
+    float textureHeight;
+    int cornerTableKept;
+    KnownModelTexture *curKnownTexture;
 
-    local_58a = arg1;
-    local_60d = 1;
-    local_5Cd = 0;
-    local_4C = 0;
-    local_8i = 0;
-    local_1C = 0;
-    local_28n = 0.0f;
-    local_10l = 0.0f;
-    local_3Cd = 1.0f;
-    local_Cl = 1.0f;
-    local_18l = func_00697EC9(1, 1);
-    if (local_18l) {
-        local_14 = 0;
-        local_6Cf = *local_58a;
-        local_24o = local_6Cf >> 3;
-        local_58a++;
-        local_5Cd = func_0065F871(local_24o * 12, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 357);
-        local_48b = (S_005E444F_m48 *)local_5Cd;
-        if (local_5Cd) {
-            local_70c = (S_005E444F_m70 *)local_58a;
-            for (local_50b = 0; local_50b < local_24o; local_50b++) {
-                local_48b->f00 = (float)local_70c->f00;
-                local_48b->f04 = (float)local_70c->f02;
-                local_48b->f08 = (float)local_70c->f04;
-                local_70c++;
-                local_48b++;
+    oneData = polygonData;
+    failedUsed = 1;
+    points = 0;
+    noNormals = 0;
+    cornerTableKept = 0;
+    materials = 0;
+    moveU = 0.0f;
+    ownMoveV = 0.0f;
+    oneTextureWidth = 1.0f;
+    textureHeight = 1.0f;
+    polygonSetUsed = CreatePolygonData(1, 1);
+    if (polygonSetUsed) {
+        theUnusedZero = 0;
+        bytes = *oneData;
+        myPointCount = bytes >> 3;
+        oneData++;
+        points = AllocateMemory(myPointCount * 12, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 357);
+        place = (FloatVector *)points;
+        if (points) {
+            file_point = (LmdPoint *)oneData;
+            for (i = 0; i < myPointCount; i++) {
+                place->x = (float)file_point->x;
+                place->y = (float)file_point->y;
+                place->z = (float)file_point->z;
+                file_point++;
+                place++;
             }
-            *(int *)&local_58a += local_6Cf;
+            *(int *)&oneData += bytes;
         } else {
-            local_60d = 1;
+            failedUsed = 1;
         }
-        local_44 = 0;
-        local_68d = local_58a;
-        for (local_50b = 0; local_50b < 4; local_50b++) {
-            switch ((u32)local_50b) {
+        total = 0;
+        scanCursor = oneData;
+        for (i = 0; i < 4; i++) {
+            switch ((u32)i) {
             case 0:
-                local_74 = *(u16 *)local_68d;
-                *(int *)&local_68d += 2;
-                local_38p = *(u16 *)local_68d;
-                local_64d = (local_38p & 0x60) >> 5;
-                *(int *)&local_68d += 2;
-                switch (arg0->f04) {
+                counted = *(u16 *)scanCursor;
+                *(int *)&scanCursor += 2;
+                headPageHeld = *(u16 *)scanCursor;
+                headBlend = (headPageHeld & 0x60) >> 5;
+                *(int *)&scanCursor += 2;
+                switch (options->longTexturedForm) {
                 case 0:
-                    *(int *)&local_68d += local_74 * 16;
+                    *(int *)&scanCursor += counted * 16;
                     break;
                 case 1:
-                    *(int *)&local_68d += local_74 * 20;
+                    *(int *)&scanCursor += counted * 20;
                 }
                 break;
             case 1:
-                local_74 = *local_68d;
-                local_68d++;
-                switch (arg0->f04) {
+                counted = *scanCursor;
+                scanCursor++;
+                switch (options->longTexturedForm) {
                 case 0:
-                    *(int *)&local_68d += local_74 * 20;
+                    *(int *)&scanCursor += counted * 20;
                     break;
                 case 1:
-                    *(int *)&local_68d += local_74 * 24;
+                    *(int *)&scanCursor += counted * 24;
                 }
                 break;
             case 2:
-                local_74 = *local_68d;
-                local_68d++;
-                *(int *)&local_68d += local_74 * 20;
+                counted = *scanCursor;
+                scanCursor++;
+                *(int *)&scanCursor += counted * 20;
                 break;
             case 3:
-                local_74 = *local_68d;
-                local_68d++;
-                *(int *)&local_68d += local_74 * 24;
+                counted = *scanCursor;
+                scanCursor++;
+                *(int *)&scanCursor += counted * 24;
             }
-            *(int *)&local_44 += local_74;
+            *(&total) += counted;
         }
-        local_20o = local_44;
-        if ((int)local_44 > 0 && (int)local_20o > 0) {
-            local_8i = func_0065FA29((int)local_44, 56, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 451);
-            local_34a = local_8i;
-            if ((int)local_44 > (int)local_20o) {
-                local_78e = local_44;
+        materialCount = total;
+        if (total > 0 && materialCount > 0) {
+            cornerTableKept = (int)AllocateClearedMemory(total, 56, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 451);
+            cornerSetNow = (PolygonCorners *)cornerTableKept;
+            if (total > materialCount) {
+                theMaterialRoom = total;
             } else {
-                local_78e = local_20o;
+                theMaterialRoom = materialCount;
             }
-            local_1C = func_0065FA29((int)local_78e, 88, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 463);
-            local_54a = (S_005E444F_m54 *)local_1C;
-            if (local_8i && local_1C) {
-                local_7C = local_58a;
-                for (local_50b = 0; local_50b < 4; local_50b++) {
-                    switch ((u32)local_50b) {
+            materials = (int)AllocateClearedMemory(theMaterialRoom, 88, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 463);
+            material = (PolygonMaterial *)materials;
+            if (cornerTableKept && materials) {
+                thisCursor = oneData;
+                for (i = 0; i < 4; i++) {
+                    switch ((u32)i) {
                     case 0:
-                        local_84d = *(u16 *)local_7C;
-                        *(int *)&local_7C += 2;
-                        *(int *)&local_7C += 2;
-                        switch (arg0->f04) {
+                        inListHeld = *(u16 *)thisCursor;
+                        *(int *)&thisCursor += 2;
+                        *(int *)&thisCursor += 2;
+                        switch (options->longTexturedForm) {
                         case 0:
-                            local_88d = (S_005E444F_m88 *)local_7C;
-                            for (local_80e = 0; local_80e < local_84d; local_80e++) {
-                                local_34a->f00 = 0.0f;
-                                local_34a->f08 = 1e-45f;
-                                *(int *)((char *)local_34a + 24) = (u32)local_88d->f00 >> 3;
-                                *(int *)((char *)local_34a + 28) = (u32)local_88d->f02 >> 3;
-                                local_34a->f20 = (S_00428FFC_mC *)((u32)local_88d->f04 >> 3);
-                                local_54a->f00 = 3;
-                                if (local_64d) {
-                                    local_54a->f04 = local_64d;
-                                    local_54a->f08 |= 4;
-                                    local_54a->f08 |= local_54a->f04 * 256;
+                            triangleHere = (LmdTexturedTriangle *)thisCursor;
+                            for (indexNow = 0; indexNow < inListHeld; indexNow++) {
+                                cornerSetNow->isQuad = 0.0f;
+                                cornerSetNow->isPolygon = 1;
+                                *(int *)((char *)cornerSetNow + 24) = (u32)triangleHere->corner1 >> 3;
+                                *(int *)((char *)cornerSetNow + 28) = (u32)triangleHere->corner2 >> 3;
+                                cornerSetNow->thirdCorner = (u32)triangleHere->corner3 >> 3;
+                                material->kind = 3;
+                                if (headBlend) {
+                                    material->blendMode = headBlend;
+                                    material->flags |= 4;
+                                    material->flags |= material->blendMode * 256;
                                 } else {
-                                    local_54a->f04 = 4;
+                                    material->blendMode = 4;
                                 }
-                                local_54a->f0C = 1;
-                                local_54a->f10 = 0;
-                                local_54a->f24 = 1;
-                                local_54a->f4C = 1;
-                                if (arg0->f00) {
-                                    local_54a->f50 = func_005E4327(local_88d->f07);
+                                material->flat = 1;
+                                material->smooth = 0;
+                                material->textured = 1;
+                                material->takesPage = 1;
+                                if (options->pagePerPolygon) {
+                                    material->texturePage = GetPolygonPage(triangleHere->pageByte);
                                 } else {
-                                    local_54a->f50 = local_38p;
-                                    if (local_88d->f07) {
-                                        local_54a->f08 |= 4;
-                                        local_54a->f08 |= 0x100;
+                                    material->texturePage = headPageHeld;
+                                    if (triangleHere->pageByte) {
+                                        material->flags |= 4;
+                                        material->flags |= 0x100;
                                     } else {
-                                        local_54a->f04 = 4;
+                                        material->blendMode = 4;
                                     }
                                 }
-                                local_54a->f54 = local_88d->f0A;
-                                local_4i = func_005E43ED(local_54a->f50, local_54a->f54, arg2);
-                                if (local_4i) {
-                                    local_28n = -local_4i->f28;
-                                    local_10l = -local_4i->f2C;
-                                    *(int *)&local_3Cd = local_4i->f30;
-                                    *(int *)&local_Cl = local_4i->f34;
-                                    local_54a->f28 = local_4i->f24;
+                                material->paletteId = triangleHere->paletteId;
+                                curKnownTexture = FindModelTexture(material->texturePage, material->paletteId, textures);
+                                if (curKnownTexture) {
+                                    moveU = -curKnownTexture->startU;
+                                    ownMoveV = -curKnownTexture->startV;
+                                    *(int *)&oneTextureWidth = curKnownTexture->textureWidth;
+                                    *(int *)&textureHeight = curKnownTexture->textureHeight;
+                                    material->textureNumber = curKnownTexture->textureNumber;
                                 }
-                                local_2Ca = (float)local_88d->f08 + local_28n;
-                                local_30n = (float)local_88d->f09 + local_10l;
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == 0.0f)) {
-                                    local_2Ca = 0.5f;
+                                u = (float)triangleHere->u1 + moveU;
+                                v = (float)triangleHere->v1 + ownMoveV;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == 0.0f)) {
+                                    u = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == local_4i->f1C)) {
-                                    local_2Ca = local_4i->f1C - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == curKnownTexture->usedWidth)) {
+                                    u = curKnownTexture->usedWidth - 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == 0.0f)) {
-                                    local_30n = 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == 0.0f)) {
+                                    v = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == local_4i->f20)) {
-                                    local_30n = local_4i->f20 - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == curKnownTexture->usedHeight)) {
+                                    v = curKnownTexture->usedHeight - 0.5f;
                                 }
-                                local_54a->f2C = local_2Ca / local_3Cd;
-                                local_54a->f30 = local_30n / local_Cl;
-                                local_2Ca = (float)local_88d->f0C + local_28n;
-                                local_30n = (float)local_88d->f0D + local_10l;
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == 0.0f)) {
-                                    local_2Ca = 0.5f;
+                                material->u1 = u / oneTextureWidth;
+                                material->v1 = v / textureHeight;
+                                u = (float)triangleHere->u2 + moveU;
+                                v = (float)triangleHere->v2 + ownMoveV;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == 0.0f)) {
+                                    u = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == local_4i->f1C)) {
-                                    local_2Ca = local_4i->f1C - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == curKnownTexture->usedWidth)) {
+                                    u = curKnownTexture->usedWidth - 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == 0.0f)) {
-                                    local_30n = 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == 0.0f)) {
+                                    v = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == local_4i->f20)) {
-                                    local_30n = local_4i->f20 - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == curKnownTexture->usedHeight)) {
+                                    v = curKnownTexture->usedHeight - 0.5f;
                                 }
-                                local_54a->f34 = local_2Ca / local_3Cd;
-                                local_54a->f38 = local_30n / local_Cl;
-                                local_2Ca = (float)local_88d->f0E + local_28n;
-                                local_30n = (float)local_88d->f0F + local_10l;
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == 0.0f)) {
-                                    local_2Ca = 0.5f;
+                                material->u2 = u / oneTextureWidth;
+                                material->v2 = v / textureHeight;
+                                u = (float)triangleHere->u3 + moveU;
+                                v = (float)triangleHere->v3 + ownMoveV;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == 0.0f)) {
+                                    u = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == local_4i->f1C)) {
-                                    local_2Ca = local_4i->f1C - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == curKnownTexture->usedWidth)) {
+                                    u = curKnownTexture->usedWidth - 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == 0.0f)) {
-                                    local_30n = 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == 0.0f)) {
+                                    v = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == local_4i->f20)) {
-                                    local_30n = local_4i->f20 - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == curKnownTexture->usedHeight)) {
+                                    v = curKnownTexture->usedHeight - 0.5f;
                                 }
-                                local_54a->f3C = local_2Ca / local_3Cd;
-                                local_54a->f40 = local_30n / local_Cl;
-                                *(int *)&local_40p = local_88d->f06;
-                                if (*(int *)&local_40p) {
-                                    *(int *)&local_40p = *(int *)&local_40p * 2 + (-1);
+                                material->u3 = u / oneTextureWidth;
+                                material->v3 = v / textureHeight;
+                                *(int *)&brightness = triangleHere->brightness;
+                                if (*(int *)&brightness) {
+                                    *(int *)&brightness = *(int *)&brightness * 2 + (-1);
                                 }
-                                local_54a->f14 = -1;
-                                *(u8 *)((char *)local_54a + 22) = local_40p;
-                                *(u8 *)((char *)local_54a + 21) = local_40p;
-                                *(u8 *)((char *)local_54a + 20) = local_40p;
-                                local_54a->f18 = -1;
-                                *(u8 *)((char *)local_54a + 26) = local_40p;
-                                *(u8 *)((char *)local_54a + 25) = local_40p;
-                                *(u8 *)((char *)local_54a + 24) = local_40p;
-                                local_54a->f1C = -1;
-                                *(u8 *)((char *)local_54a + 30) = local_40p;
-                                *(u8 *)((char *)local_54a + 29) = local_40p;
-                                *(u8 *)((char *)local_54a + 28) = local_40p;
-                                local_54a++;
-                                *(int *)&local_34a += 56;
-                                local_88d++;
+                                material->cornerColour1 = -1;
+                                *(u8 *)((char *)material + 22) = brightness;
+                                *(u8 *)((char *)material + 21) = brightness;
+                                *(u8 *)((char *)material + 20) = brightness;
+                                material->cornerColour2 = -1;
+                                *(u8 *)((char *)material + 26) = brightness;
+                                *(u8 *)((char *)material + 25) = brightness;
+                                *(u8 *)((char *)material + 24) = brightness;
+                                material->cornerColour3 = -1;
+                                *(u8 *)((char *)material + 30) = brightness;
+                                *(u8 *)((char *)material + 29) = brightness;
+                                *(u8 *)((char *)material + 28) = brightness;
+                                material++;
+                                *(int *)&cornerSetNow += 56;
+                                triangleHere++;
                             }
-                            *(int *)&local_7C += local_84d * 16;
+                            *(int *)&thisCursor += inListHeld * 16;
                             break;
                         case 1:
-                            local_8Cj = (S_005E444F_m8C *)local_7C;
-                            for (local_80e = 0; local_80e < local_84d; local_80e++) {
-                                local_34a->f00 = 0.0f;
-                                local_34a->f08 = 1e-45f;
-                                *(int *)((char *)local_34a + 24) = (u32)local_8Cj->f00 >> 3;
-                                *(int *)((char *)local_34a + 28) = (u32)local_8Cj->f02 >> 3;
-                                local_34a->f20 = (S_00428FFC_mC *)((u32)local_8Cj->f04 >> 3);
-                                local_54a->f00 = 3;
-                                if (local_8Cj->f06 & 0x2000000) {
-                                    local_54a->f04 = (local_8Cj->f06 & 0x60) >> 5;
-                                    local_54a->f08 |= 4;
-                                    local_54a->f08 |= local_54a->f04 * 256;
+                            myBigTriangle = (LmdLongTriangle *)thisCursor;
+                            for (indexNow = 0; indexNow < inListHeld; indexNow++) {
+                                cornerSetNow->isQuad = 0.0f;
+                                cornerSetNow->isPolygon = 1;
+                                *(int *)((char *)cornerSetNow + 24) = (u32)myBigTriangle->corner1 >> 3;
+                                *(int *)((char *)cornerSetNow + 28) = (u32)myBigTriangle->corner2 >> 3;
+                                cornerSetNow->thirdCorner = (u32)myBigTriangle->corner3 >> 3;
+                                material->kind = 3;
+                                if (myBigTriangle->texturePage & 0x2000000) {
+                                    material->blendMode = (myBigTriangle->texturePage & 0x60) >> 5;
+                                    material->flags |= 4;
+                                    material->flags |= material->blendMode * 256;
                                 } else {
-                                    local_54a->f04 = 4;
+                                    material->blendMode = 4;
                                 }
-                                local_54a->f0C = 1;
-                                local_54a->f10 = 0;
-                                local_54a->f24 = 1;
-                                local_54a->f4C = 1;
-                                local_54a->f50 = local_8Cj->f06 & ~0x60;
-                                local_54a->f54 = local_8Cj->f0E;
-                                local_4i = func_005E43ED(local_54a->f50, local_54a->f54, arg2);
-                                if (local_4i) {
-                                    local_28n = -local_4i->f28;
-                                    local_10l = -local_4i->f2C;
-                                    *(int *)&local_3Cd = local_4i->f30;
-                                    *(int *)&local_Cl = local_4i->f34;
-                                    local_54a->f28 = local_4i->f24;
+                                material->flat = 1;
+                                material->smooth = 0;
+                                material->textured = 1;
+                                material->takesPage = 1;
+                                material->texturePage = myBigTriangle->texturePage & ~0x60;
+                                material->paletteId = myBigTriangle->paletteId;
+                                curKnownTexture = FindModelTexture(material->texturePage, material->paletteId, textures);
+                                if (curKnownTexture) {
+                                    moveU = -curKnownTexture->startU;
+                                    ownMoveV = -curKnownTexture->startV;
+                                    *(int *)&oneTextureWidth = curKnownTexture->textureWidth;
+                                    *(int *)&textureHeight = curKnownTexture->textureHeight;
+                                    material->textureNumber = curKnownTexture->textureNumber;
                                 }
-                                local_54a->f2C = ((float)local_8Cj->f0C + local_28n) / local_3Cd;
-                                local_54a->f30 = ((float)local_8Cj->f0D + local_10l) / local_Cl;
-                                local_54a->f34 = ((float)local_8Cj->f10 + local_28n) / local_3Cd;
-                                local_54a->f38 = ((float)local_8Cj->f11 + local_10l) / local_Cl;
-                                local_54a->f3C = ((float)local_8Cj->f12 + local_28n) / local_3Cd;
-                                local_54a->f40 = ((float)local_8Cj->f13 + local_10l) / local_Cl;
-                                local_54a->f14 = local_8Cj->f08;
-                                *(u8 *)((char *)local_54a + 23) = 255;
-                                local_54a->f18 = local_8Cj->f08;
-                                *(u8 *)((char *)local_54a + 27) = 255;
-                                local_54a->f1C = local_8Cj->f08;
-                                *(u8 *)((char *)local_54a + 31) = 255;
-                                local_54a++;
-                                *(int *)&local_34a += 56;
-                                local_8Cj++;
+                                material->u1 = ((float)myBigTriangle->u1 + moveU) / oneTextureWidth;
+                                material->v1 = ((float)myBigTriangle->v1 + ownMoveV) / textureHeight;
+                                material->u2 = ((float)myBigTriangle->u2 + moveU) / oneTextureWidth;
+                                material->v2 = ((float)myBigTriangle->v2 + ownMoveV) / textureHeight;
+                                material->u3 = ((float)myBigTriangle->u3 + moveU) / oneTextureWidth;
+                                material->v3 = ((float)myBigTriangle->v3 + ownMoveV) / textureHeight;
+                                material->cornerColour1 = myBigTriangle->colour;
+                                *(u8 *)((char *)material + 23) = 255;
+                                material->cornerColour2 = myBigTriangle->colour;
+                                *(u8 *)((char *)material + 27) = 255;
+                                material->cornerColour3 = myBigTriangle->colour;
+                                *(u8 *)((char *)material + 31) = 255;
+                                material++;
+                                *(int *)&cornerSetNow += 56;
+                                myBigTriangle++;
                             }
-                            *(int *)&local_7C += local_84d * 20;
+                            *(int *)&thisCursor += inListHeld * 20;
                         }
                         break;
                     case 1:
-                        switch (arg0->f04) {
+                        switch (options->longTexturedForm) {
                         case 0:
-                            local_84d = *local_7C;
-                            local_7C++;
-                            local_90g = (S_005E444F_m90 *)local_7C;
-                            for (local_80e = 0; local_80e < local_84d; local_80e++) {
-                                local_34a->f00 = 1e-45f;
-                                local_34a->f08 = 1e-45f;
-                                *(int *)((char *)local_34a + 24) = (u32)local_90g->f00 >> 3;
-                                *(int *)((char *)local_34a + 28) = (u32)local_90g->f02 >> 3;
-                                local_34a->f20 = (S_00428FFC_mC *)((u32)local_90g->f04 >> 3);
-                                *(int *)((char *)local_34a + 36) = (u32)local_90g->f06 >> 3;
-                                local_54a->f00 = 3;
-                                if (local_64d) {
-                                    local_54a->f04 = local_64d;
-                                    local_54a->f08 |= 4;
-                                    local_54a->f08 |= local_54a->f04 * 256;
+                            inListHeld = *thisCursor;
+                            thisCursor++;
+                            squareKept = (LmdTexturedSquare *)thisCursor;
+                            for (indexNow = 0; indexNow < inListHeld; indexNow++) {
+                                cornerSetNow->isQuad = 1;
+                                cornerSetNow->isPolygon = 1;
+                                *(int *)((char *)cornerSetNow + 24) = (u32)squareKept->corner1 >> 3;
+                                *(int *)((char *)cornerSetNow + 28) = (u32)squareKept->corner2 >> 3;
+                                cornerSetNow->thirdCorner = (u32)squareKept->corner3 >> 3;
+                                *(int *)((char *)cornerSetNow + 36) = (u32)squareKept->corner4 >> 3;
+                                material->kind = 3;
+                                if (headBlend) {
+                                    material->blendMode = headBlend;
+                                    material->flags |= 4;
+                                    material->flags |= material->blendMode * 256;
                                 } else {
-                                    local_54a->f04 = 4;
+                                    material->blendMode = 4;
                                 }
-                                local_54a->f0C = 1;
-                                local_54a->f10 = 0;
-                                local_54a->f24 = 1;
-                                local_54a->f4C = 1;
-                                local_54a->f50 = local_90g->f13;
-                                if (arg0->f00) {
-                                    local_54a->f50 = func_005E4327(local_90g->f13);
+                                material->flat = 1;
+                                material->smooth = 0;
+                                material->textured = 1;
+                                material->takesPage = 1;
+                                material->texturePage = squareKept->pageByte;
+                                if (options->pagePerPolygon) {
+                                    material->texturePage = GetPolygonPage(squareKept->pageByte);
                                 } else {
-                                    local_54a->f50 = local_38p;
-                                    if (local_90g->f13) {
-                                        local_54a->f08 |= 4;
-                                        local_54a->f08 |= 0x100;
+                                    material->texturePage = headPageHeld;
+                                    if (squareKept->pageByte) {
+                                        material->flags |= 4;
+                                        material->flags |= 0x100;
                                     } else {
-                                        local_54a->f04 = 4;
+                                        material->blendMode = 4;
                                     }
                                 }
-                                local_54a->f54 = local_90g->f0A;
-                                local_4i = func_005E43ED(local_54a->f50, local_54a->f54, arg2);
-                                if (local_4i) {
-                                    local_28n = -local_4i->f28;
-                                    local_10l = -local_4i->f2C;
-                                    *(int *)&local_3Cd = local_4i->f30;
-                                    *(int *)&local_Cl = local_4i->f34;
-                                    local_54a->f28 = local_4i->f24;
+                                material->paletteId = squareKept->paletteId;
+                                curKnownTexture = FindModelTexture(material->texturePage, material->paletteId, textures);
+                                if (curKnownTexture) {
+                                    moveU = -curKnownTexture->startU;
+                                    ownMoveV = -curKnownTexture->startV;
+                                    *(int *)&oneTextureWidth = curKnownTexture->textureWidth;
+                                    *(int *)&textureHeight = curKnownTexture->textureHeight;
+                                    material->textureNumber = curKnownTexture->textureNumber;
                                 }
-                                local_2Ca = (float)local_90g->f08 + local_28n;
-                                local_30n = (float)local_90g->f09 + local_10l;
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == 0.0f)) {
-                                    local_2Ca = 0.5f;
+                                u = (float)squareKept->u1 + moveU;
+                                v = (float)squareKept->v1 + ownMoveV;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == 0.0f)) {
+                                    u = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == local_4i->f1C)) {
-                                    local_2Ca = local_4i->f1C - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == curKnownTexture->usedWidth)) {
+                                    u = curKnownTexture->usedWidth - 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == 0.0f)) {
-                                    local_30n = 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == 0.0f)) {
+                                    v = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == local_4i->f20)) {
-                                    local_30n = local_4i->f20 - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == curKnownTexture->usedHeight)) {
+                                    v = curKnownTexture->usedHeight - 0.5f;
                                 }
-                                local_54a->f2C = local_2Ca / local_3Cd;
-                                local_54a->f30 = local_30n / local_Cl;
-                                local_2Ca = (float)local_90g->f0C + local_28n;
-                                local_30n = (float)local_90g->f0D + local_10l;
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == 0.0f)) {
-                                    local_2Ca = 0.5f;
+                                material->u1 = u / oneTextureWidth;
+                                material->v1 = v / textureHeight;
+                                u = (float)squareKept->u2 + moveU;
+                                v = (float)squareKept->v2 + ownMoveV;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == 0.0f)) {
+                                    u = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == local_4i->f1C)) {
-                                    local_2Ca = local_4i->f1C - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == curKnownTexture->usedWidth)) {
+                                    u = curKnownTexture->usedWidth - 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == 0.0f)) {
-                                    local_30n = 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == 0.0f)) {
+                                    v = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == local_4i->f20)) {
-                                    local_30n = local_4i->f20 - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == curKnownTexture->usedHeight)) {
+                                    v = curKnownTexture->usedHeight - 0.5f;
                                 }
-                                local_54a->f34 = local_2Ca / local_3Cd;
-                                local_54a->f38 = local_30n / local_Cl;
-                                local_2Ca = (float)local_90g->f0E + local_28n;
-                                local_30n = (float)local_90g->f0F + local_10l;
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == 0.0f)) {
-                                    local_2Ca = 0.5f;
+                                material->u2 = u / oneTextureWidth;
+                                material->v2 = v / textureHeight;
+                                u = (float)squareKept->u3 + moveU;
+                                v = (float)squareKept->v3 + ownMoveV;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == 0.0f)) {
+                                    u = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == local_4i->f1C)) {
-                                    local_2Ca = local_4i->f1C - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == curKnownTexture->usedWidth)) {
+                                    u = curKnownTexture->usedWidth - 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == 0.0f)) {
-                                    local_30n = 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == 0.0f)) {
+                                    v = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == local_4i->f20)) {
-                                    local_30n = local_4i->f20 - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == curKnownTexture->usedHeight)) {
+                                    v = curKnownTexture->usedHeight - 0.5f;
                                 }
-                                local_54a->f3C = local_2Ca / local_3Cd;
-                                local_54a->f40 = local_30n / local_Cl;
-                                local_2Ca = (float)local_90g->f10 + local_28n;
-                                local_30n = (float)local_90g->f11 + local_10l;
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == 0.0f)) {
-                                    local_2Ca = 0.5f;
+                                material->u3 = u / oneTextureWidth;
+                                material->v3 = v / textureHeight;
+                                u = (float)squareKept->u4 + moveU;
+                                v = (float)squareKept->v4 + ownMoveV;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == 0.0f)) {
+                                    u = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f1C > 0.0f && local_2Ca == local_4i->f1C)) {
-                                    local_2Ca = local_4i->f1C - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedWidth > 0.0f && u == curKnownTexture->usedWidth)) {
+                                    u = curKnownTexture->usedWidth - 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == 0.0f)) {
-                                    local_30n = 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == 0.0f)) {
+                                    v = 0.5f;
                                 }
-                                if (local_4i && (local_4i->f20 > 0.0f && local_30n == local_4i->f20)) {
-                                    local_30n = local_4i->f20 - 0.5f;
+                                if (curKnownTexture && (curKnownTexture->usedHeight > 0.0f && v == curKnownTexture->usedHeight)) {
+                                    v = curKnownTexture->usedHeight - 0.5f;
                                 }
-                                local_54a->f44 = local_2Ca / local_3Cd;
-                                local_54a->f48 = local_30n / local_Cl;
-                                *(int *)&local_40p = local_90g->f12;
-                                if (*(int *)&local_40p) {
-                                    *(int *)&local_40p = *(int *)&local_40p * 2 + (-1);
+                                material->u4 = u / oneTextureWidth;
+                                material->v4 = v / textureHeight;
+                                *(int *)&brightness = squareKept->brightness;
+                                if (*(int *)&brightness) {
+                                    *(int *)&brightness = *(int *)&brightness * 2 + (-1);
                                 }
-                                local_54a->f14 = -1;
-                                *(u8 *)((char *)local_54a + 22) = local_40p;
-                                *(u8 *)((char *)local_54a + 21) = local_40p;
-                                *(u8 *)((char *)local_54a + 20) = local_40p;
-                                local_54a->f18 = -1;
-                                *(u8 *)((char *)local_54a + 26) = local_40p;
-                                *(u8 *)((char *)local_54a + 25) = local_40p;
-                                *(u8 *)((char *)local_54a + 24) = local_40p;
-                                local_54a->f1C = -1;
-                                *(u8 *)((char *)local_54a + 30) = local_40p;
-                                *(u8 *)((char *)local_54a + 29) = local_40p;
-                                *(u8 *)((char *)local_54a + 28) = local_40p;
-                                local_54a->f20 = -1;
-                                *(u8 *)((char *)local_54a + 34) = local_40p;
-                                *(u8 *)((char *)local_54a + 33) = local_40p;
-                                *(u8 *)((char *)local_54a + 32) = local_40p;
-                                local_54a++;
-                                *(int *)&local_34a += 56;
-                                local_90g++;
+                                material->cornerColour1 = -1;
+                                *(u8 *)((char *)material + 22) = brightness;
+                                *(u8 *)((char *)material + 21) = brightness;
+                                *(u8 *)((char *)material + 20) = brightness;
+                                material->cornerColour2 = -1;
+                                *(u8 *)((char *)material + 26) = brightness;
+                                *(u8 *)((char *)material + 25) = brightness;
+                                *(u8 *)((char *)material + 24) = brightness;
+                                material->cornerColour3 = -1;
+                                *(u8 *)((char *)material + 30) = brightness;
+                                *(u8 *)((char *)material + 29) = brightness;
+                                *(u8 *)((char *)material + 28) = brightness;
+                                material->cornerColour4 = -1;
+                                *(u8 *)((char *)material + 34) = brightness;
+                                *(u8 *)((char *)material + 33) = brightness;
+                                *(u8 *)((char *)material + 32) = brightness;
+                                material++;
+                                *(int *)&cornerSetNow += 56;
+                                squareKept++;
                             }
-                            *(int *)&local_7C += local_84d * 20;
+                            *(int *)&thisCursor += inListHeld * 20;
                             break;
                         case 1:
-                            local_84d = *local_7C;
-                            local_7C++;
-                            local_94g = (S_005E444F_m94 *)local_7C;
-                            for (local_80e = 0; local_80e < local_84d; local_80e++) {
-                                local_34a->f00 = 1e-45f;
-                                local_34a->f08 = 1e-45f;
-                                *(int *)((char *)local_34a + 24) = (u32)local_94g->f00 >> 3;
-                                *(int *)((char *)local_34a + 28) = (u32)local_94g->f02 >> 3;
-                                local_34a->f20 = (S_00428FFC_mC *)((u32)local_94g->f04 >> 3);
-                                *(int *)((char *)local_34a + 36) = (u32)local_94g->f06 >> 3;
-                                local_54a->f00 = 3;
-                                if (local_94g->f16 & 0x2000000) {
-                                    local_54a->f04 = (local_94g->f16 & 0x60) >> 5;
-                                    local_54a->f08 |= 4;
-                                    local_54a->f08 |= local_54a->f04 * 256;
+                            inListHeld = *thisCursor;
+                            thisCursor++;
+                            longSquare = (LmdLongSquare *)thisCursor;
+                            for (indexNow = 0; indexNow < inListHeld; indexNow++) {
+                                cornerSetNow->isQuad = 1;
+                                cornerSetNow->isPolygon = 1;
+                                *(int *)((char *)cornerSetNow + 24) = (u32)longSquare->corner1 >> 3;
+                                *(int *)((char *)cornerSetNow + 28) = (u32)longSquare->corner2 >> 3;
+                                cornerSetNow->thirdCorner = (u32)longSquare->corner3 >> 3;
+                                *(int *)((char *)cornerSetNow + 36) = (u32)longSquare->corner4 >> 3;
+                                material->kind = 3;
+                                if (longSquare->texturePage & 0x2000000) {
+                                    material->blendMode = (longSquare->texturePage & 0x60) >> 5;
+                                    material->flags |= 4;
+                                    material->flags |= material->blendMode * 256;
                                 } else {
-                                    local_54a->f04 = 4;
+                                    material->blendMode = 4;
                                 }
-                                local_54a->f0C = 1;
-                                local_54a->f10 = 0;
-                                local_54a->f24 = 1;
-                                local_54a->f4C = 1;
-                                local_54a->f50 = local_94g->f16;
-                                local_54a->f54 = local_94g->f0E;
-                                local_4i = func_005E43ED(local_54a->f50, local_54a->f54, arg2);
-                                if (local_4i) {
-                                    local_28n = -local_4i->f28;
-                                    local_10l = -local_4i->f2C;
-                                    *(int *)&local_3Cd = local_4i->f30;
-                                    *(int *)&local_Cl = local_4i->f34;
-                                    local_54a->f28 = local_4i->f24;
+                                material->flat = 1;
+                                material->smooth = 0;
+                                material->textured = 1;
+                                material->takesPage = 1;
+                                material->texturePage = longSquare->texturePage;
+                                material->paletteId = longSquare->paletteId;
+                                curKnownTexture = FindModelTexture(material->texturePage, material->paletteId, textures);
+                                if (curKnownTexture) {
+                                    moveU = -curKnownTexture->startU;
+                                    ownMoveV = -curKnownTexture->startV;
+                                    *(int *)&oneTextureWidth = curKnownTexture->textureWidth;
+                                    *(int *)&textureHeight = curKnownTexture->textureHeight;
+                                    material->textureNumber = curKnownTexture->textureNumber;
                                 }
-                                local_54a->f2C = ((float)local_94g->f0C + local_28n) / local_3Cd;
-                                local_54a->f30 = ((float)local_94g->f0D + local_10l) / local_Cl;
-                                local_54a->f34 = ((float)local_94g->f10 + local_28n) / local_3Cd;
-                                local_54a->f38 = ((float)local_94g->f11 + local_10l) / local_Cl;
-                                local_54a->f3C = ((float)local_94g->f12 + local_28n) / local_3Cd;
-                                local_54a->f40 = ((float)local_94g->f13 + local_10l) / local_Cl;
-                                local_54a->f44 = ((float)local_94g->f14 + local_28n) / local_3Cd;
-                                local_54a->f48 = ((float)local_94g->f15 + local_10l) / local_Cl;
-                                local_54a->f14 = local_94g->f08;
-                                *(u8 *)((char *)local_54a + 23) = 255;
-                                local_54a->f18 = local_94g->f08;
-                                *(u8 *)((char *)local_54a + 27) = 255;
-                                local_54a->f1C = local_94g->f08;
-                                *(u8 *)((char *)local_54a + 31) = 255;
-                                local_54a->f20 = local_94g->f08;
-                                *(u8 *)((char *)local_54a + 35) = 255;
-                                local_54a++;
-                                *(int *)&local_34a += 56;
-                                local_94g++;
+                                material->u1 = ((float)longSquare->u1 + moveU) / oneTextureWidth;
+                                material->v1 = ((float)longSquare->v1 + ownMoveV) / textureHeight;
+                                material->u2 = ((float)longSquare->u2 + moveU) / oneTextureWidth;
+                                material->v2 = ((float)longSquare->v2 + ownMoveV) / textureHeight;
+                                material->u3 = ((float)longSquare->u3 + moveU) / oneTextureWidth;
+                                material->v3 = ((float)longSquare->v3 + ownMoveV) / textureHeight;
+                                material->u4 = ((float)longSquare->u4 + moveU) / oneTextureWidth;
+                                material->v4 = ((float)longSquare->v4 + ownMoveV) / textureHeight;
+                                material->cornerColour1 = longSquare->colour;
+                                *(u8 *)((char *)material + 23) = 255;
+                                material->cornerColour2 = longSquare->colour;
+                                *(u8 *)((char *)material + 27) = 255;
+                                material->cornerColour3 = longSquare->colour;
+                                *(u8 *)((char *)material + 31) = 255;
+                                material->cornerColour4 = longSquare->colour;
+                                *(u8 *)((char *)material + 35) = 255;
+                                material++;
+                                *(int *)&cornerSetNow += 56;
+                                longSquare++;
                             }
-                            *(int *)&local_7C += local_84d * 24;
+                            *(int *)&thisCursor += inListHeld * 24;
                         }
                         break;
                     case 2:
-                        local_84d = *local_7C;
-                        local_7C++;
-                        local_98 = (S_005E444F_m98 *)local_7C;
-                        for (local_80e = 0; local_80e < local_84d; local_80e++) {
-                            local_34a->f00 = 0.0f;
-                            local_34a->f08 = 1e-45f;
-                            *(int *)((char *)local_34a + 24) = (u32)local_98->f00 >> 3;
-                            *(int *)((char *)local_34a + 28) = (u32)local_98->f02 >> 3;
-                            local_34a->f20 = (S_00428FFC_mC *)((u32)local_98->f04 >> 3);
-                            if (arg0->f40) {
-                                local_54a->f00 = 0;
+                        inListHeld = *thisCursor;
+                        thisCursor++;
+                        colourTriangle = (LmdColourTriangle *)thisCursor;
+                        for (indexNow = 0; indexNow < inListHeld; indexNow++) {
+                            cornerSetNow->isQuad = 0.0f;
+                            cornerSetNow->isPolygon = 1;
+                            *(int *)((char *)cornerSetNow + 24) = (u32)colourTriangle->corner1 >> 3;
+                            *(int *)((char *)cornerSetNow + 28) = (u32)colourTriangle->corner2 >> 3;
+                            cornerSetNow->thirdCorner = (u32)colourTriangle->corner3 >> 3;
+                            if (options->singleColour) {
+                                material->kind = 0;
                             } else {
-                                local_54a->f00 = 1;
+                                material->kind = 1;
                             }
-                            if (local_98->f08 & 0x2000000) {
-                                local_54a->f08 |= 4;
-                                local_54a->f08 |= local_64d * 256;
-                                local_54a->f04 = local_64d;
+                            if (colourTriangle->firstColour & 0x2000000) {
+                                material->flags |= 4;
+                                material->flags |= headBlend * 256;
+                                material->blendMode = headBlend;
                             } else {
-                                local_54a->f04 = 4;
+                                material->blendMode = 4;
                             }
-                            local_54a->f0C = 0;
-                            if (arg0->f40) {
-                                local_54a->f10 = 0;
+                            material->flat = 0;
+                            if (options->singleColour) {
+                                material->smooth = 0;
                             } else {
-                                local_54a->f10 = 1;
+                                material->smooth = 1;
                             }
-                            local_54a->f24 = 0;
-                            *(u8 *)((char *)local_54a + 22) = local_98->f08;
-                            *(u8 *)((char *)local_54a + 21) = *(u8 *)((char *)local_98 + 9);
-                            *(u8 *)((char *)local_54a + 20) = *(u8 *)((char *)local_98 + 10);
-                            *(u8 *)((char *)local_54a + 23) = 255;
-                            *(u8 *)((char *)local_54a + 26) = local_98->f0C;
-                            *(u8 *)((char *)local_54a + 25) = local_98->f0D;
-                            *(u8 *)((char *)local_54a + 24) = local_98->f0E;
-                            *(u8 *)((char *)local_54a + 27) = 255;
-                            *(u8 *)((char *)local_54a + 30) = local_98->f10;
-                            *(u8 *)((char *)local_54a + 29) = local_98->f11;
-                            *(u8 *)((char *)local_54a + 28) = local_98->f12;
-                            *(u8 *)((char *)local_54a + 31) = 255;
-                            local_54a++;
-                            *(int *)&local_34a += 56;
-                            local_98++;
+                            material->textured = 0;
+                            *(u8 *)((char *)material + 22) = colourTriangle->firstColour;
+                            *(u8 *)((char *)material + 21) = *(u8 *)((char *)colourTriangle + 9);
+                            *(u8 *)((char *)material + 20) = *(u8 *)((char *)colourTriangle + 10);
+                            *(u8 *)((char *)material + 23) = 255;
+                            *(u8 *)((char *)material + 26) = colourTriangle->red2;
+                            *(u8 *)((char *)material + 25) = colourTriangle->green2;
+                            *(u8 *)((char *)material + 24) = colourTriangle->blue2;
+                            *(u8 *)((char *)material + 27) = 255;
+                            *(u8 *)((char *)material + 30) = colourTriangle->red3;
+                            *(u8 *)((char *)material + 29) = colourTriangle->green3;
+                            *(u8 *)((char *)material + 28) = colourTriangle->blue3;
+                            *(u8 *)((char *)material + 31) = 255;
+                            material++;
+                            *(int *)&cornerSetNow += 56;
+                            colourTriangle++;
                         }
-                        *(int *)&local_7C += local_84d * 20;
+                        *(int *)&thisCursor += inListHeld * 20;
                         break;
                     case 3:
-                        local_84d = *local_7C;
-                        local_7C++;
-                        local_9Ci = (S_005E444F_m9C *)local_7C;
-                        for (local_80e = 0; local_80e < local_84d; local_80e++) {
-                            local_34a->f00 = 1e-45f;
-                            local_34a->f08 = 1e-45f;
-                            *(int *)((char *)local_34a + 24) = (u32)local_9Ci->f00 >> 3;
-                            *(int *)((char *)local_34a + 28) = (u32)local_9Ci->f02 >> 3;
-                            local_34a->f20 = (S_00428FFC_mC *)((u32)local_9Ci->f04 >> 3);
-                            *(int *)((char *)local_34a + 36) = (u32)local_9Ci->f06 >> 3;
-                            if (arg0->f40) {
-                                local_54a->f00 = 0;
+                        inListHeld = *thisCursor;
+                        thisCursor++;
+                        colourSquare = (LmdColourSquare *)thisCursor;
+                        for (indexNow = 0; indexNow < inListHeld; indexNow++) {
+                            cornerSetNow->isQuad = 1;
+                            cornerSetNow->isPolygon = 1;
+                            *(int *)((char *)cornerSetNow + 24) = (u32)colourSquare->corner1 >> 3;
+                            *(int *)((char *)cornerSetNow + 28) = (u32)colourSquare->corner2 >> 3;
+                            cornerSetNow->thirdCorner = (u32)colourSquare->corner3 >> 3;
+                            *(int *)((char *)cornerSetNow + 36) = (u32)colourSquare->corner4 >> 3;
+                            if (options->singleColour) {
+                                material->kind = 0;
                             } else {
-                                local_54a->f00 = 1;
+                                material->kind = 1;
                             }
-                            if (local_9Ci->f08 & 0x2000000) {
-                                local_54a->f08 |= 4;
-                                local_54a->f08 |= local_64d * 256;
-                                local_54a->f04 = local_64d;
+                            if (colourSquare->firstColour & 0x2000000) {
+                                material->flags |= 4;
+                                material->flags |= headBlend * 256;
+                                material->blendMode = headBlend;
                             } else {
-                                local_54a->f04 = 4;
+                                material->blendMode = 4;
                             }
-                            local_54a->f0C = 0;
-                            if (arg0->f40) {
-                                local_54a->f10 = 0;
+                            material->flat = 0;
+                            if (options->singleColour) {
+                                material->smooth = 0;
                             } else {
-                                local_54a->f10 = 1;
+                                material->smooth = 1;
                             }
-                            local_54a->f24 = 0;
-                            *(u8 *)((char *)local_54a + 22) = local_9Ci->f08;
-                            *(u8 *)((char *)local_54a + 21) = *(u8 *)((char *)local_9Ci + 9);
-                            *(u8 *)((char *)local_54a + 20) = *(u8 *)((char *)local_9Ci + 10);
-                            *(u8 *)((char *)local_54a + 23) = 255;
-                            *(u8 *)((char *)local_54a + 26) = local_9Ci->f0C;
-                            *(u8 *)((char *)local_54a + 25) = local_9Ci->f0D;
-                            *(u8 *)((char *)local_54a + 24) = local_9Ci->f0E;
-                            *(u8 *)((char *)local_54a + 27) = 255;
-                            *(u8 *)((char *)local_54a + 30) = local_9Ci->f10;
-                            *(u8 *)((char *)local_54a + 29) = local_9Ci->f11;
-                            *(u8 *)((char *)local_54a + 28) = local_9Ci->f12;
-                            *(u8 *)((char *)local_54a + 31) = 255;
-                            *(u8 *)((char *)local_54a + 34) = local_9Ci->f14;
-                            *(u8 *)((char *)local_54a + 33) = local_9Ci->f15;
-                            *(u8 *)((char *)local_54a + 32) = local_9Ci->f16;
-                            *(u8 *)((char *)local_54a + 35) = 255;
-                            local_54a++;
-                            *(int *)&local_34a += 56;
-                            local_9Ci++;
+                            material->textured = 0;
+                            *(u8 *)((char *)material + 22) = colourSquare->firstColour;
+                            *(u8 *)((char *)material + 21) = *(u8 *)((char *)colourSquare + 9);
+                            *(u8 *)((char *)material + 20) = *(u8 *)((char *)colourSquare + 10);
+                            *(u8 *)((char *)material + 23) = 255;
+                            *(u8 *)((char *)material + 26) = colourSquare->red2;
+                            *(u8 *)((char *)material + 25) = colourSquare->green2;
+                            *(u8 *)((char *)material + 24) = colourSquare->blue2;
+                            *(u8 *)((char *)material + 27) = 255;
+                            *(u8 *)((char *)material + 30) = colourSquare->red3;
+                            *(u8 *)((char *)material + 29) = colourSquare->green3;
+                            *(u8 *)((char *)material + 28) = colourSquare->blue3;
+                            *(u8 *)((char *)material + 31) = 255;
+                            *(u8 *)((char *)material + 34) = colourSquare->red4;
+                            *(u8 *)((char *)material + 33) = colourSquare->green4;
+                            *(u8 *)((char *)material + 32) = colourSquare->blue4;
+                            *(u8 *)((char *)material + 35) = 255;
+                            material++;
+                            *(int *)&cornerSetNow += 56;
+                            colourSquare++;
                         }
-                        *(int *)&local_7C += local_84d * 24;
+                        *(int *)&thisCursor += inListHeld * 24;
                     }
                 }
-                local_60d = 0;
+                failedUsed = 0;
             } else {
-                local_60d = 1;
+                failedUsed = 1;
             }
         } else {
-            local_60d = 1;
+            failedUsed = 1;
         }
-        switch (arg2->f00) {
+        switch (*(int *)&textures->buildStep) {
         case 0:
-            if ((int)local_44 > 0) {
-                local_A0p = 0;
-                local_54a = (S_005E444F_m54 *)local_1C;
-                for (local_A4c = 0; local_A4c < (int)local_44; local_A4c++) {
-                    if (local_54a->f24) {
-                        local_A0p = 1;
+            if (total > 0) {
+                anyTexturedValue = 0;
+                material = (PolygonMaterial *)materials;
+                for (thePolygon = 0; thePolygon < total; thePolygon++) {
+                    if (material->textured) {
+                        anyTexturedValue = 1;
                         break;
                     }
-                    local_54a++;
+                    material++;
                 }
-                if (local_A0p) {
-                    local_34a = local_8i;
-                    local_54a = (S_005E444F_m54 *)local_1C;
-                    for (local_A4c = 0; local_A4c < (int)local_44; local_A4c++) {
-                        if (local_54a->f24) {
+                if (anyTexturedValue) {
+                    cornerSetNow = (PolygonCorners *)cornerTableKept;
+                    material = (PolygonMaterial *)materials;
+                    for (thePolygon = 0; thePolygon < total; thePolygon++) {
+                        if (material->textured) {
                             if (0) {
-                                sprintf((int)local_178l, (int)D_008F5D2C, local_54a->f54, local_54a->f50);
-                                OutputDebugStringA((int)local_178l);
+                                sprintf((int)logTextHere, (int)modelTexturePairFormat, material->paletteId, material->texturePage);
+                                OutputDebugStringA((int)logTextHere);
                             }
-                            *(s16 *)local_ACf = local_54a->f54;
-                            *(s16 *)((char *)local_ACf + 2) = local_54a->f50;
-                            if (func_00699C0D((int *)(int)&local_B0b, (int)func_00699D47, (S_0065F610_mD8 *)local_ACf[0], (S_00699940_C *)arg2->f08)) {
+                            *(s16 *)ownPair = material->paletteId;
+                            *(s16 *)((char *)ownPair + 2) = material->texturePage;
+                            if (FindListItemIndex(&textureNumberKept, (int)AreListItemsSame, (PolygonSet *)ownPair[0], (TextureImage *)textures->pairs)) {
                             } else {
-                                func_006998CF(local_ACf[0], arg2->f08);
-                                func_00699C0D((int *)(int)&local_B0b, (int)func_00699D47, (S_0065F610_mD8 *)local_ACf[0], (S_00699940_C *)arg2->f08);
+                                AddListItemLast(ownPair[0], (int)textures->pairs);
+                                FindListItemIndex(&textureNumberKept, (int)AreListItemsSame, (PolygonSet *)ownPair[0], (TextureImage *)textures->pairs);
                             }
-                            if (local_B0b >= 0 && local_B0b < 100) {
-                                local_A8c = (S_005E444F_mA8 *)((int)arg2 + local_B0b * 56 + 12);
-                                if (!local_A8c->f00) {
-                                    local_A8c->f0C = local_54a->f2C;
-                                    local_A8c->f10 = local_54a->f2C;
-                                    local_A8c->f14 = local_54a->f30;
-                                    local_A8c->f18 = local_54a->f30;
-                                    local_A8c->f04 = local_54a->f54;
-                                    local_A8c->f08 = local_54a->f50;
-                                    local_A8c->f24 = local_B0b;
-                                    if (arg2->f15EC) {
-                                        if (func_005E429B(local_A8c->f04) < arg2->f15F0) {
-                                            arg2->f15F0 = func_005E429B(local_A8c->f04);
+                            if (textureNumberKept >= 0 && textureNumberKept < 100) {
+                                gathered = (CollectedModelTexture *)((int)textures + textureNumberKept * 56 + 12);
+                                if (!gathered->triangleCount) {
+                                    gathered->minU = material->u1;
+                                    gathered->maxU = material->u1;
+                                    gathered->minV = material->v1;
+                                    gathered->maxV = material->v1;
+                                    gathered->paletteId = material->paletteId;
+                                    gathered->texturePage = material->texturePage;
+                                    gathered->textureNumber = textureNumberKept;
+                                    if (textures->boundsSet) {
+                                        if (GetModelPaletteColumn(gathered->paletteId) < textures->minPaletteX) {
+                                            textures->minPaletteX = GetModelPaletteColumn(gathered->paletteId);
                                         }
-                                        if (func_005E42A9(local_A8c->f04) < arg2->f15F4) {
-                                            arg2->f15F4 = func_005E42A9(local_A8c->f04);
+                                        if (GetModelPaletteRow(gathered->paletteId) < textures->minPaletteY) {
+                                            textures->minPaletteY = GetModelPaletteRow(gathered->paletteId);
                                         }
-                                        if (func_005E429B(local_A8c->f04) > arg2->f15F8) {
-                                            arg2->f15F8 = func_005E429B(local_A8c->f04);
+                                        if (GetModelPaletteColumn(gathered->paletteId) > textures->maxPaletteX) {
+                                            textures->maxPaletteX = GetModelPaletteColumn(gathered->paletteId);
                                         }
-                                        if (func_005E42A9(local_A8c->f04) > arg2->f15FC) {
-                                            arg2->f15FC = func_005E42A9(local_A8c->f04);
+                                        if (GetModelPaletteRow(gathered->paletteId) > textures->maxPaletteY) {
+                                            textures->maxPaletteY = GetModelPaletteRow(gathered->paletteId);
                                         }
-                                        if (func_005E42B4(local_A8c->f08) < arg2->f1600) {
-                                            arg2->f1600 = func_005E42B4(local_A8c->f08);
+                                        if (GetModelPageColumn(gathered->texturePage) < textures->minPageX) {
+                                            textures->minPageX = GetModelPageColumn(gathered->texturePage);
                                         }
-                                        if (func_005E42C2(local_A8c->f08) < arg2->f1604) {
-                                            arg2->f1604 = func_005E42C2(local_A8c->f08);
+                                        if (GetModelPageRow(gathered->texturePage) < textures->minPageY) {
+                                            textures->minPageY = GetModelPageRow(gathered->texturePage);
                                         }
-                                        if (func_005E42B4(local_A8c->f08) > arg2->f1608) {
-                                            arg2->f1608 = func_005E42B4(local_A8c->f08);
+                                        if (GetModelPageColumn(gathered->texturePage) > textures->maxPageX) {
+                                            textures->maxPageX = GetModelPageColumn(gathered->texturePage);
                                         }
-                                        if (func_005E42C2(local_A8c->f08) > arg2->f160C) {
-                                            arg2->f160C = func_005E42C2(local_A8c->f08);
+                                        if (GetModelPageRow(gathered->texturePage) > textures->maxPageY) {
+                                            textures->maxPageY = GetModelPageRow(gathered->texturePage);
                                         }
                                     } else {
-                                        arg2->f15F0 = func_005E429B(local_A8c->f04);
-                                        arg2->f15F4 = func_005E42A9(local_A8c->f04);
-                                        arg2->f15F8 = func_005E429B(local_A8c->f04);
-                                        arg2->f15FC = func_005E42A9(local_A8c->f04);
-                                        arg2->f1600 = func_005E42B4(local_A8c->f08);
-                                        arg2->f1604 = func_005E42C2(local_A8c->f08);
-                                        arg2->f1608 = func_005E42B4(local_A8c->f08);
-                                        arg2->f160C = func_005E42C2(local_A8c->f08);
-                                        arg2->f15EC = 1;
+                                        textures->minPaletteX = GetModelPaletteColumn(gathered->paletteId);
+                                        textures->minPaletteY = GetModelPaletteRow(gathered->paletteId);
+                                        textures->maxPaletteX = GetModelPaletteColumn(gathered->paletteId);
+                                        textures->maxPaletteY = GetModelPaletteRow(gathered->paletteId);
+                                        textures->minPageX = GetModelPageColumn(gathered->texturePage);
+                                        textures->minPageY = GetModelPageRow(gathered->texturePage);
+                                        textures->maxPageX = GetModelPageColumn(gathered->texturePage);
+                                        textures->maxPageY = GetModelPageRow(gathered->texturePage);
+                                        textures->boundsSet = 1;
                                     }
                                 } else {
-                                    if (local_54a->f2C < local_A8c->f0C) {
-                                        local_A8c->f0C = local_54a->f2C;
+                                    if (material->u1 < gathered->minU) {
+                                        gathered->minU = material->u1;
                                     }
-                                    if (local_54a->f2C > local_A8c->f10) {
-                                        local_A8c->f10 = local_54a->f2C;
+                                    if (material->u1 > gathered->maxU) {
+                                        gathered->maxU = material->u1;
                                     }
-                                    if (local_54a->f30 < local_A8c->f14) {
-                                        local_A8c->f14 = local_54a->f30;
+                                    if (material->v1 < gathered->minV) {
+                                        gathered->minV = material->v1;
                                     }
-                                    if (local_54a->f30 > local_A8c->f18) {
-                                        local_A8c->f18 = local_54a->f30;
+                                    if (material->v1 > gathered->maxV) {
+                                        gathered->maxV = material->v1;
                                     }
                                 }
-                                if (local_54a->f34 < local_A8c->f0C) {
-                                    local_A8c->f0C = local_54a->f34;
+                                if (material->u2 < gathered->minU) {
+                                    gathered->minU = material->u2;
                                 }
-                                if (local_54a->f34 > local_A8c->f10) {
-                                    local_A8c->f10 = local_54a->f34;
+                                if (material->u2 > gathered->maxU) {
+                                    gathered->maxU = material->u2;
                                 }
-                                if (local_54a->f38 < local_A8c->f14) {
-                                    local_A8c->f14 = local_54a->f38;
+                                if (material->v2 < gathered->minV) {
+                                    gathered->minV = material->v2;
                                 }
-                                if (local_54a->f38 > local_A8c->f18) {
-                                    local_A8c->f18 = local_54a->f38;
+                                if (material->v2 > gathered->maxV) {
+                                    gathered->maxV = material->v2;
                                 }
-                                if (local_54a->f3C < local_A8c->f0C) {
-                                    local_A8c->f0C = local_54a->f3C;
+                                if (material->u3 < gathered->minU) {
+                                    gathered->minU = material->u3;
                                 }
-                                if (local_54a->f3C > local_A8c->f10) {
-                                    local_A8c->f10 = local_54a->f3C;
+                                if (material->u3 > gathered->maxU) {
+                                    gathered->maxU = material->u3;
                                 }
-                                if (local_54a->f40 < local_A8c->f14) {
-                                    local_A8c->f14 = local_54a->f40;
+                                if (material->v3 < gathered->minV) {
+                                    gathered->minV = material->v3;
                                 }
-                                if (local_54a->f40 > local_A8c->f18) {
-                                    local_A8c->f18 = local_54a->f40;
+                                if (material->v3 > gathered->maxV) {
+                                    gathered->maxV = material->v3;
                                 }
-                                if (*(int *)local_34a) {
-                                    if (local_54a->f44 < local_A8c->f0C) {
-                                        local_A8c->f0C = local_54a->f44;
+                                if (*(int *)cornerSetNow) {
+                                    if (material->u4 < gathered->minU) {
+                                        gathered->minU = material->u4;
                                     }
-                                    if (local_54a->f44 > local_A8c->f10) {
-                                        local_A8c->f10 = local_54a->f44;
+                                    if (material->u4 > gathered->maxU) {
+                                        gathered->maxU = material->u4;
                                     }
-                                    if (local_54a->f48 < local_A8c->f14) {
-                                        local_A8c->f14 = local_54a->f48;
+                                    if (material->v4 < gathered->minV) {
+                                        gathered->minV = material->v4;
                                     }
-                                    if (local_54a->f48 > local_A8c->f18) {
-                                        local_A8c->f18 = local_54a->f48;
+                                    if (material->v4 > gathered->maxV) {
+                                        gathered->maxV = material->v4;
                                     }
-                                    local_A8c->f00 += 2;
+                                    gathered->triangleCount += 2;
                                 } else {
-                                    local_A8c->f00++;
+                                    gathered->triangleCount++;
                                 }
                             } else {
                                 OutputDebugStringA((int)"ERROR: LMD TEXTURE PALETTE INDEX \n");
                             }
-                            if (arg0->f3C) {
-                                local_A8c->f0C = 0.0f;
-                                local_A8c->f14 = 0.0f;
-                                local_A8c->f10 = (float)arg3->f14;
-                                local_A8c->f18 = (float)arg3->f18;
+                            if (options->wholePicture) {
+                                gathered->minU = 0.0f;
+                                gathered->minV = 0.0f;
+                                gathered->maxU = (float)picture->imageWidth;
+                                gathered->maxV = (float)picture->imageHeight;
                             }
-                            local_A0p = 1;
+                            anyTexturedValue = 1;
                         }
-                        local_54a++;
-                        *(int *)&local_34a += 56;
+                        material++;
+                        *(int *)&cornerSetNow += 56;
                     }
                 }
             }
         }
-        if (!local_60d) {
-            switch (arg2->f00) {
+        if (!failedUsed) {
+            switch (*(int *)&textures->buildStep) {
             case 0:
-                func_00697EB6(local_18l);
-                local_18l = 0;
+                FreePolygonData(polygonSetUsed);
+                polygonSetUsed = 0;
                 break;
             case 1:
             case 2:
-                func_0069374A(0, local_5Cd, local_4C, local_44, local_8i, (int)local_20o, (int *)local_1C, local_18l);
+                BuildPolygonGroups(0, points, noNormals, total, cornerTableKept, materialCount, (int *)materials, polygonSetUsed);
             }
         }
     }
-    func_0065F610((int)local_1C, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x5af);
-    func_0065F610((int)local_8i, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x5b0);
-    func_0065F610((int)local_4C, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x5b1);
-    func_0065F610((int)local_5Cd, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x5b2);
-    if (local_60d) {
-        func_00697EB6(local_18l);
-        local_18l = 0;
+    FreeMemory(materials, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x5af);
+    FreeMemory(cornerTableKept, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x5b0);
+    FreeMemory((int)noNormals, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x5b1);
+    FreeMemory((int)points, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x5b2);
+    if (failedUsed) {
+        FreePolygonData(polygonSetUsed);
+        polygonSetUsed = 0;
     } else {
-        func_005E433D(local_18l);
+        FinishModelPolygons(polygonSetUsed);
     }
-    return local_18l;
+    return polygonSetUsed;
 }
 
-/* @draft 0x005E68FE ff7 func_005E68FE */
-void func_005E68FE(int arg0, S_005E68FE_C *arg1, S_00695D52_18 *arg2, S_00428FFC_mC *arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Cuts one texture of a battle model out of its picture and saves it as a file.
+ * HOW: Works out from the palette number which palette of the picture is meant, and from the
+ *      texture page which part of it. The place in the picture is counted from the smallest
+ *      page the model uses, 256 pixels for each page. The part starts at a whole word of video
+ *      memory, four pixels at 4 bits and two at 8 bits, and gets longer for it. Start and size
+ *      are kept for the texture places of the polygons, the size as the next power of two. A
+ *      start outside the picture becomes 0. While the texture is made, the block of pixels in
+ *      the picture stands at the texture page; afterwards it is put back. The picture is used
+ *      before it is tested for 0. The texts for the debugger are never written.
+ * Entry: the number of the texture, the texture, the picture, the list of textures, the name of
+ *        the model file.
+ * Exit: the texture knows its start and size; the file is written. */
+/* @implements 0x005E68FE ff7 CutModelTexture */
+void CutModelTexture(int number, CutOutModelTexture *texture, TimPicture *picture, ModelTextureList *textures, int modelName)
 {
-    int local_120n;
-    float local_11Cb;
-    float local_118k;
-    int local_114;
-    int local_110m;
-    int local_10Cm[50];
-    int local_44e;
-    int local_40g;
-    int local_3Cg;
-    int local_38c;
-    int local_34e;
-    S_00428FFC_mC *local_30b;
-    int local_2Cf;
-    int local_28c;
-    int local_24p;
-    int local_20a;
-    int local_1Cd;
-    int local_18n;
-    int local_14o;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int oneRemainder;
+    float usedWidthNow;
+    float oneSpanV;
+    int curSavedRow;
+    int savedColumn;
+    int name[50];
+    int curCutHeight;
+    int pixelsPerWord;
+    int paletteShiftHeld;
+    int pageWidth;
+    int thisPaletteNumber;
+    TextureImage *image;
+    int partTop;
+    int theCutLeft;
+    int pageColumn;
+    int columnsFromFirst;
+    int pageRow;
+    int curRowShift;
+    int paletteY;
+    int partWidth;
+    int paletteX;
+    int pagesAcross;
+    int thisPagesDown;
 
-    local_28c = 0;
-    local_2Cf = 0;
-    local_10o = 0;
-    local_44e = 0;
-    local_34e = 0;
-    arg2->f34 = 1;
-    func_005E4280(arg0, arg4, (int)local_10Cm);
-    if (arg2 && arg3->f1614) {
-        arg2->f30 = arg3->f1614->f50;
-        local_110m = arg2->f0C->f04;
-        local_114 = arg2->f0C->f06;
+    theCutLeft = 0;
+    partTop = 0;
+    partWidth = 0;
+    curCutHeight = 0;
+    thisPaletteNumber = 0;
+    picture->movesClearColour = 1;
+    MakeModelTextureFileName(number, modelName, (int)name);
+    if (picture && textures->loadOptions) {
+        picture->makeFlags = textures->loadOptions->textureMakeFlags;
+        savedColumn = picture->pixelBlock->frameX;
+        curSavedRow = picture->pixelBlock->frameY;
     }
-    local_Ck = func_005E429B(arg1->f04);
-    local_14o = func_005E42A9(arg1->f04);
-    if (arg1->f04) {
-        local_3Cg = local_Ck - arg2->f08->f04;
-        if (!local_3Cg) {
+    paletteX = GetModelPaletteColumn(texture->paletteId);
+    paletteY = GetModelPaletteRow(texture->paletteId);
+    if (texture->paletteId) {
+        paletteShiftHeld = paletteX - picture->paletteBlock->x;
+        if (!paletteShiftHeld) {
         } else if (0) {
             OutputDebugStringA((int)"LMD: CLUT DELTA X IS NOT ZERO \n");
         }
-        if (arg2->f08->f06 == arg3->f15F4) {
-            local_34e = local_14o - arg2->f08->f06;
+        if (picture->paletteBlock->y == textures->minPaletteY) {
+            thisPaletteNumber = paletteY - picture->paletteBlock->y;
         } else {
-            local_34e = local_14o - arg3->f15F4;
-            local_34e = local_14o - arg2->f08->f06;
+            thisPaletteNumber = paletteY - textures->minPaletteY;
+            thisPaletteNumber = paletteY - picture->paletteBlock->y;
             if (0) {
                 OutputDebugStringA((int)"LMD: LMD MINIMUM CLUT Y != TIM CLUT Y \n");
             }
         }
-        if (local_34e < 0) {
+        if (thisPaletteNumber < 0) {
             if (0) {
                 OutputDebugStringA((int)"LMD: LMD PALETTE INDEX < 0 \n");
             }
-            local_34e = 0;
+            thisPaletteNumber = 0;
         }
     } else {
         if (0) {
             OutputDebugStringA((int)"LMD: CLUT ID IS ZERO \n");
         }
-        local_34e = 0;
+        thisPaletteNumber = 0;
     }
-    local_24p = func_005E42B4(arg1->f08);
-    local_1Cd = func_005E42C2(arg1->f08);
-    local_20a = local_24p - arg2->f0C->f04;
-    if (!local_20a) {
+    pageColumn = GetModelPageColumn(texture->texturePage);
+    pageRow = GetModelPageRow(texture->texturePage);
+    columnsFromFirst = pageColumn - picture->pixelBlock->frameX;
+    if (!columnsFromFirst) {
     } else {
-        arg2->f0C->f04 = local_24p;
-        local_20a = 0;
+        picture->pixelBlock->frameX = pageColumn;
+        columnsFromFirst = 0;
     }
-    local_18n = local_1Cd - arg2->f0C->f06;
-    if (!local_18n) {
+    curRowShift = pageRow - picture->pixelBlock->frameY;
+    if (!curRowShift) {
     } else {
-        arg2->f0C->f06 = local_1Cd;
-        local_18n = 0;
+        picture->pixelBlock->frameY = pageRow;
+        curRowShift = 0;
     }
-    local_40g = func_005E42E0(func_005E42D0(arg1->f08));
-    arg1->f24 = arg0;
-    arg1->f28 = arg1->f0C;
-    arg1->f2C = arg1->f14;
-    local_11Cb = arg1->f10 - arg1->f0C;
-    local_118k = arg1->f18 - arg1->f14;
-    arg1->f1C = *(int *)&local_11Cb;
-    arg1->f20 = *(int *)&local_118k;
-    if (func_0068E940((int)local_11Cb)) {
-        arg1->f30 = local_11Cb;
+    pixelsPerWord = GetModelPixelsPerWord(GetModelPageDepth(texture->texturePage));
+    texture->textureNumber = number;
+    texture->startU = texture->minU;
+    texture->startV = texture->minV;
+    usedWidthNow = texture->maxU - texture->minU;
+    oneSpanV = texture->maxV - texture->minV;
+    texture->usedWidth = *(int *)&usedWidthNow;
+    texture->usedHeight = *(int *)&oneSpanV;
+    if (IsPowerOfTwo((int)usedWidthNow)) {
+        texture->textureWidth = usedWidthNow;
     } else {
-        arg1->f30 = (float)func_0068E970((int)local_11Cb);
+        texture->textureWidth = (float)NextPowerOfTwo((int)usedWidthNow);
     }
-    if (func_0068E940((int)local_118k)) {
-        arg1->f34 = local_118k;
+    if (IsPowerOfTwo((int)oneSpanV)) {
+        texture->textureHeight = oneSpanV;
     } else {
-        arg1->f34 = (float)func_0068E970((int)local_118k);
+        texture->textureHeight = (float)NextPowerOfTwo((int)oneSpanV);
     }
-    local_8i = 0;
-    local_4i = 0;
-    local_38c = 0;
-    switch (func_005E42D0(arg1->f08)) {
+    pagesAcross = 0;
+    thisPagesDown = 0;
+    pageWidth = 0;
+    switch (GetModelPageDepth(texture->texturePage)) {
     case 0:
-        local_38c = 64;
+        pageWidth = 64;
         break;
     case 1:
-        local_38c = 128;
+        pageWidth = 128;
         break;
     case 2:
-        local_38c = 256;
+        pageWidth = 256;
     }
-    if (arg3->f1600 == arg2->f0C->f04) {
+    if (textures->minPageX == picture->pixelBlock->frameX) {
     } else {
-        local_20a = local_24p - arg3->f1600;
+        columnsFromFirst = pageColumn - textures->minPageX;
         if (0) {
             OutputDebugStringA((int)"LMD: TEXTURE PAGE MINIMUM X != TIM TEXTURE PAGE MINIMUM X \n");
         }
     }
-    if (arg3->f1604 == arg2->f0C->f06) {
+    if (textures->minPageY == picture->pixelBlock->frameY) {
     } else {
-        local_18n = local_1Cd - arg3->f1604;
+        curRowShift = pageRow - textures->minPageY;
         if (0) {
             OutputDebugStringA((int)"LMD: TEXTURE PAGE MINIMUM Y != TIM TEXTURE PAGE MINIMUM Y \n");
         }
     }
-    local_8i = local_20a / local_38c;
-    local_4i = local_18n / 256;
-    local_28c = (int)((float)local_8i * 256.0f + arg1->f28);
-    local_2Cf = (int)((float)local_4i * 256.0f + arg1->f2C);
-    local_10o = (int)local_11Cb;
-    local_44e = (int)local_118k;
-    if (local_28c > arg2->f14) {
-        local_28c = 0;
+    pagesAcross = columnsFromFirst / pageWidth;
+    thisPagesDown = curRowShift / 256;
+    theCutLeft = (int)((float)pagesAcross * 256.0f + texture->startU);
+    partTop = (int)((float)thisPagesDown * 256.0f + texture->startV);
+    partWidth = (int)usedWidthNow;
+    curCutHeight = (int)oneSpanV;
+    if (theCutLeft > picture->imageWidth) {
+        theCutLeft = 0;
     }
-    if (local_2Cf > arg2->f18) {
-        local_2Cf = 0;
+    if (partTop > picture->imageHeight) {
+        partTop = 0;
     }
-    switch (func_005E42D0(arg1->f08)) {
+    switch (GetModelPageDepth(texture->texturePage)) {
     case 0:
-        local_120n = local_28c & 3;
-        if (local_120n) {
-            local_28c -= local_120n;
-            local_10o += local_120n;
+        oneRemainder = theCutLeft & 3;
+        if (oneRemainder) {
+            theCutLeft -= oneRemainder;
+            partWidth += oneRemainder;
         }
-        local_120n = local_10o & 3;
-        if (local_120n) {
-            local_10o += 4 - local_120n;
+        oneRemainder = partWidth & 3;
+        if (oneRemainder) {
+            partWidth += 4 - oneRemainder;
         }
         break;
     case 1:
-        local_120n = local_28c & 1;
-        if (local_120n) {
-            local_28c -= local_120n;
-            local_10o += local_120n;
+        oneRemainder = theCutLeft & 1;
+        if (oneRemainder) {
+            theCutLeft -= oneRemainder;
+            partWidth += oneRemainder;
         }
-        local_120n = local_10o & 1;
-        if (local_120n) {
-            local_10o += 2 - local_120n;
+        oneRemainder = partWidth & 1;
+        if (oneRemainder) {
+            partWidth += 2 - oneRemainder;
         }
     }
-    arg1->f28 = (float)local_28c;
-    arg1->f2C = (float)local_2Cf;
-    if (func_0068E940(local_10o)) {
-        arg1->f30 = (float)local_10o;
+    texture->startU = (float)theCutLeft;
+    texture->startV = (float)partTop;
+    if (IsPowerOfTwo(partWidth)) {
+        texture->textureWidth = (float)partWidth;
     } else {
-        arg1->f30 = (float)func_0068E970(local_10o);
+        texture->textureWidth = (float)NextPowerOfTwo(partWidth);
     }
-    if (func_0068E940(local_44e)) {
-        arg1->f34 = (float)local_44e;
+    if (IsPowerOfTwo(curCutHeight)) {
+        texture->textureHeight = (float)curCutHeight;
     } else {
-        arg1->f34 = (float)func_0068E970(local_44e);
+        texture->textureHeight = (float)NextPowerOfTwo(curCutHeight);
     }
-    arg2->f38 = 1;
-    arg2->f3C = local_34e;
-    local_30b = func_00695D52(local_28c, local_2Cf, local_10o, local_44e, arg2, (S_00428FFC_mC *)(int)local_10Cm);
-    if (local_30b) {
-        local_30b->fCC = 1;
-        func_00687798((S_00428FFC_mC *)(int)local_10Cm, local_30b);
-        func_00687306(local_30b);
+    picture->onePaletteOnly = 1;
+    picture->paletteNumber = thisPaletteNumber;
+    image = MakeTextureFromTim(theCutLeft, partTop, partWidth, curCutHeight, picture, (MemoryBlock *)name);
+    if (image) {
+        image->keepsBlack = 1;
+        SaveTextureImage((MemoryBlock *)name, image);
+        FreeTextureImage(image);
     }
-    if (arg2) {
-        arg2->f0C->f04 = local_110m;
-        arg2->f0C->f06 = local_114;
+    if (picture) {
+        picture->pixelBlock->frameX = savedColumn;
+        picture->pixelBlock->frameY = curSavedRow;
     }
 }
 
-/* @draft 0x005E6F5B ff7 func_005E6F5B */
-void func_005E6F5B(S_00428FFC_mC *arg0, S_00695D52_18 *arg1)
+/* WHAT IT DOES: Cuts all textures that a battle model uses out of its picture.
+ * HOW: Goes through the list of textures. The first texture of a stage takes the whole page,
+ *      from 0 to 255 both ways, when more than 128 pixels of it are used both ways. The texts
+ *      for the debugger are never written.
+ * Entry: the list of textures, the picture.
+ * Exit: every texture knows its start and size; the files are written. */
+/* @implements 0x005E6F5B ff7 CutModelTextures */
+void CutModelTextures(ModelTextureList *textures, TimPicture *picture)
 {
-    int local_D4p;
-    int local_D0;
-    int local_CCl[50];
-    S_005E68FE_C *local_4i;
+    int index;
+    int textureCount;
+    int logText[50];
+    CutOutModelTexture *used;
 
-    local_D0 = func_0069984D((S_00428FFC_mC *)*(int *)((char *)arg0 + 8));
+    textureCount = CountListItems(*(int *)((char *)textures + 8));
     if (0) {
-        sprintf((int)local_CCl, (int)"LMD: FILE %s \n", *(int *)((char *)arg0 + 4));
-        OutputDebugStringA((int)local_CCl);
-        sprintf((int)local_CCl, (int)D_008F5EF8, arg0->f15F0, arg0->f15F8, arg0->f15F4, arg0->f15FC, arg0->f1600, arg0->f1608, arg0->f1604, arg0->f160C);
-        OutputDebugStringA((int)local_CCl);
+        sprintf((int)logText, (int)"LMD: FILE %s \n", *(int *)((char *)textures + 4));
+        OutputDebugStringA((int)logText);
+        sprintf((int)logText, (int)modelTextureBoundsFormat, textures->minPaletteX, textures->maxPaletteX, textures->minPaletteY, textures->maxPaletteY, textures->minPageX, textures->maxPageX, textures->minPageY, textures->maxPageY);
+        OutputDebugStringA((int)logText);
     }
-    for (local_D4p = 0; local_D4p < local_D0; local_D4p++) {
-        local_4i = (S_005E68FE_C *)((int)arg0 + local_D4p * 56 + 12);
-        if (arg0->f1610 && (!local_D4p && (local_4i->f10 - local_4i->f0C > 128.0f && local_4i->f18 - local_4i->f14 > 128.0f))) {
-            local_4i->f0C = 0.0f;
-            local_4i->f10 = 255.0f;
-            local_4i->f14 = 0.0f;
-            local_4i->f18 = 255.0f;
+    for (index = 0; index < textureCount; index++) {
+        used = (CutOutModelTexture *)((int)textures + index * 56 + 12);
+        if (textures->isStage && (!index && (used->maxU - used->minU > 128.0f && used->maxV - used->minV > 128.0f))) {
+            used->minU = 0.0f;
+            used->maxU = 255.0f;
+            used->minV = 0.0f;
+            used->maxV = 255.0f;
         }
         if (0) {
-            sprintf((int)local_CCl, (int)D_008F5F2C, local_D4p, local_4i->f00, local_4i->f0C, local_4i->f10, local_4i->f14, local_4i->f18, func_005E429B(local_4i->f04), func_005E42A9(local_4i->f04), local_4i->f08, local_4i->f08, func_005E42B4(local_4i->f08), func_005E42C2(local_4i->f08), func_005E42D0(local_4i->f08));
-            OutputDebugStringA((int)local_CCl);
+            sprintf((int)logText, (int)modelTextureLineFormat, index, used->triangleCount, used->minU, used->maxU, used->minV, used->maxV, GetModelPaletteColumn(used->paletteId), GetModelPaletteRow(used->paletteId), used->texturePage, used->texturePage, GetModelPageColumn(used->texturePage), GetModelPageRow(used->texturePage), GetModelPageDepth(used->texturePage));
+            OutputDebugStringA((int)logText);
         }
-        func_005E68FE(local_D4p, local_4i, arg1, arg0, (S_00428FFC_mC *)*(int *)((char *)arg0 + 4));
+        CutModelTexture(index, used, picture, textures, *(int *)((char *)textures + 4));
     }
 }
 
-/* @draft 0x005E71BC ff7 func_005E71BC */
-void func_005E71BC(void)
+/* WHAT IT DOES: Test routine that reads the polygons in SWORD.LMD and frees them again. Nothing
+ *      calls it.
+ * HOW: Uses the default options, no picture and a list of textures in step 2, which builds the
+ *      polygons without cutting textures. The polygon set is finished twice, once by the reader
+ *      and once here.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005E71BC ff7 TestPolygonLoading */
+void TestPolygonLoading(void)
 {
-    S_00698728_mCC *local_60j;
-    S_00428FFC_mC *local_5Ck;
-    int local_58f[17];
-    int local_14e;
-    S_005F42BB_m4 *local_10c;
-    S_00695761_mD0 *local_Ch;
-    S_00428FFC_mC *local_8g;
-    S_005DFD30_8 *local_4i;
+    PolygonData *onePolygons;
+    void *name;
+    int ownOptionBlock[17];
+    int fileSize;
+    MemoryBlock *wholeFile;
+    TimImage *picture;
+    ModelTextureList *textures;
+    ModelLoadOptions *options;
 
-    local_4i = (S_005DFD30_8 *)(int)local_58f;
-    func_005DFD30(local_4i);
-    local_Ch = 0;
-    local_5Ck = (S_00428FFC_mC *)"SWORD.LMD";
-    local_10c = func_0067DF89((int *)(int)&local_14e, (char *)local_5Ck);
-    if (local_10c) {
-        local_8g = func_005E43A8(2, (int)local_Ch);
-        if (local_8g) {
-            local_60j = func_005E444F(local_4i, (int *)local_10c, (S_005E444F_10 *)local_8g, local_Ch);
-            if (local_60j) {
-                func_005E433D(local_60j);
-                func_00697EB6(local_60j);
+    options = (ModelLoadOptions *)ownOptionBlock;
+    InitModelOptions(options);
+    picture = 0;
+    name = (void *)"SWORD.LMD";
+    wholeFile = LoadWholeFile(&fileSize, (char *)name);
+    if (wholeFile) {
+        textures = CreateModelTextureList(2, (int)picture);
+        if (textures) {
+            onePolygons = ReadModelPolygons(options, (int *)wholeFile, textures, picture);
+            if (onePolygons) {
+                FinishModelPolygons(onePolygons);
+                FreePolygonData(onePolygons);
             }
-            func_005E4378(local_8g);
+            FreeModelTextureList(textures);
         }
-        func_0065F610((int)local_10c, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x784);
+        FreeMemory((int)wholeFile, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x784);
     }
 }
 
-/* @draft 0x005E7271 ff7 func_005E7271 */
-void func_005E7271(int arg0, S_00428FFC_mC *arg1, int arg2)
+/* WHAT IT DOES: Makes the name of the converted file with the polygons of one part of a model.
+ * HOW: Gives the name of the model file an extension of the letter P and two digits.
+ * Entry: the number of the part, the name of the model file, the place for the result.
+ * Exit: the name is written. */
+/* @implements 0x005E7271 ff7 MakeModelPolygonFileName */
+void MakeModelPolygonFileName(int part, int modelName, int result)
 {
-    func_0067E26A(80, arg0, arg1, arg2);
+    MakeNumberedFileName(80, part, (void *)modelName, result);
 }
 
-/* @draft 0x005E728C ff7 func_005E728C */
-void func_005E728C(int arg0, S_00428FFC_mC *arg1, int arg2)
+/* WHAT IT DOES: Makes the name of the converted file with the polygons of a weapon.
+ * HOW: Gives the name of the model file an extension of the letter W and two digits.
+ * Entry: the number of the weapon, the name of the model file, the place for the result.
+ * Exit: the name is written. */
+/* @implements 0x005E728C ff7 MakeWeaponPolygonFileName */
+void MakeWeaponPolygonFileName(int weapon, int modelName, int result)
 {
-    func_0067E26A(87, arg0, arg1, arg2);
+    MakeNumberedFileName(87, weapon, (void *)modelName, result);
 }
 
-/* @draft 0x005E72A7 ff7 func_005E72A7 */
-S_00428FFC_mC *func_005E72A7(S_005DFD30_8 *arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2, S_00673C7E_8 *arg3, S_00428FFC_mC *arg4, int arg5)
+/* WHAT IT DOES: Puts the polygon set of a battle model and its textures together as the
+ *      resource a model is made of.
+ * HOW: Makes the tables for the textures and loads each one from its file, with the conversion
+ *      of source files switched off for that time. The resource has one polygon set.
+ * Entry: the options for the model, the number of textures, the name of the model file, the
+ *        options for the driver, the polygon set, a value that is not read.
+ * Exit: the resource, or 0 when there is no memory. */
+/* @implements 0x005E72A7 ff7 CreateBattleModelResource */
+ModelResource *CreateBattleModelResource(ModelLoadOptions *options, int textureCount, int modelName, GraphicsLoadOptions *loadOptions, void *polygons, int unusedPicture)
 {
-    int local_FCe[3];
-    int local_F0o;
-    int local_ECc;
-    S_00428FFC_mC *local_E8n;
-    int local_E4k[50];
-    int local_1Ch;
-    int local_18c;
-    S_00428FFC_mC *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    S_00428FFC_mC *local_4i;
+    int loadResult[3];
+    int copiedError;
+    int copiedPicture;
+    void *thisCopiedImage;
+    int pathUsed[50];
+    int problem;
+    int texturePicture;
+    void *loaded;
+    int savedConversion;
+    int number;
+    int failed;
+    ModelResource *result;
 
-    local_8h = 1;
-    local_4i = func_0065FA29(1, 36, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7a0);
-    if (local_4i) {
-        arg0->f38 = arg1;
-        *(int *)((char *)local_4i + 12) = (int)arg1;
-        if (*(int *)((char *)local_4i + 12) > 0) {
-            *(int *)((char *)local_4i + 16) = (int)func_0065FA29(*(int *)((char *)local_4i + 12), 4, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7ac);
-            *(int *)((char *)local_4i + 20) = (int)func_0065FA29(*(int *)((char *)local_4i + 12), 4, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7ad);
-            *(int *)((char *)local_4i + 24) = (int)func_0065FA29(*(int *)((char *)local_4i + 12), 4, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7ae);
-            if (*(int *)((char *)local_4i + 16) && (*(int *)((char *)local_4i + 20) && *(int *)((char *)local_4i + 24))) {
-                local_10a = arg3->f08;
-                arg3->f08 = 0;
-                for (local_Cj = 0; local_Cj < *(int *)((char *)local_4i + 12); local_Cj++) {
-                    func_005E4280(local_Cj, arg2, (int)local_E4k);
-                    arg3->f00 |= 0x200;
-                    *(Block12 *)&local_F0o = *(Block12 *)func_00692E04((int)local_FCe, arg3, (S_00428FFC_mC *)(int)local_E4k);
-                    local_1Ch = local_F0o;
-                    local_18c = local_ECc;
-                    local_14p = local_E8n;
-                    if (!local_1Ch) {
-                        *(int *)((char *)*(int *)((char *)local_4i + 24) + local_Cj * 4) = (int)local_14p;
+    failed = 1;
+    result = (ModelResource *)AllocateClearedMemory(1, 36, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7a0);
+    if (result) {
+        options->textureCount = textureCount;
+        *(int *)((char *)result + 12) = textureCount;
+        if (*(int *)((char *)result + 12) > 0) {
+            *(int *)((char *)result + 16) = (int)AllocateClearedMemory(*(int *)((char *)result + 12), 4, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7ac);
+            *(int *)((char *)result + 20) = (int)AllocateClearedMemory(*(int *)((char *)result + 12), 4, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7ad);
+            *(int *)((char *)result + 24) = (int)AllocateClearedMemory(*(int *)((char *)result + 12), 4, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7ae);
+            if (*(int *)((char *)result + 16) && (*(int *)((char *)result + 20) && *(int *)((char *)result + 24))) {
+                savedConversion = loadOptions->convertsSource;
+                loadOptions->convertsSource = 0;
+                for (number = 0; number < *(int *)((char *)result + 12); number++) {
+                    MakeModelTextureFileName(number, modelName, (int)pathUsed);
+                    loadOptions->flags |= 0x200;
+                    *(Block12 *)&copiedError = *(Block12 *)LoadModelTexture((int)loadResult, loadOptions, (MemoryBlock *)pathUsed);
+                    problem = copiedError;
+                    texturePicture = copiedPicture;
+                    loaded = thisCopiedImage;
+                    if (!problem) {
+                        *(int *)((char *)*(int *)((char *)result + 24) + number * 4) = (int)loaded;
                     }
                 }
-                arg3->f08 = local_10a;
+                loadOptions->convertsSource = savedConversion;
             }
         }
-        local_4i->f1C = 1e-45f;
-        local_4i->f20 = func_0065FA29(*(int *)((char *)local_4i + 28), 4, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7ce);
-        if (local_4i->f20) {
-            *(int *)local_4i->f20 = (int)arg4;
-            local_8h = 0;
+        result->polygonSetCount = 1;
+        result->polygonSets = (int *)AllocateClearedMemory(*(int *)((char *)result + 28), 4, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7ce);
+        if (result->polygonSets) {
+            *result->polygonSets = (int)polygons;
+            failed = 0;
         }
     }
-    if (local_8h) {
-        func_0065F610((int)local_4i, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7d8);
-        local_4i = 0;
+    if (failed) {
+        FreeMemory((int)result, "C:\\FF7\\src\\battle\\battle3d\\lmd.cpp", 0x7d8);
+        result = 0;
     }
-    return local_4i;
+    return result;
 }
 
-/* @draft 0x005E74BD ff7 func_005E74BD */
-S_00428FFC_mC *func_005E74BD(S_005DFD30_8 *arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2, S_00428FFC_mC *arg3, S_00695761_mD0 *arg4, S_00673C7E_8 *arg5, int arg6, S_0040AA70_m8 *arg7)
+/* WHAT IT DOES: Makes a model out of a polygon set and the texture files of a battle model.
+ * HOW: Makes the resource and builds the model from it.
+ * Entry: the options for the model, the number of textures, the name of the model file, the
+ *        polygon set, the picture, the options for the driver, a value that is not read, the
+ *        graphics record.
+ * Exit: the model, or 0. */
+/* @implements 0x005E74BD ff7 BuildModelFromPolygons */
+int BuildModelFromPolygons(ModelLoadOptions *options, int textureCount, int modelName, void *polygons, TimImage *picture, GraphicsLoadOptions *loadOptions, int unusedTextures, GraphicsState *graphics)
 {
-    S_00428FFC_mC *local_8a;
-    S_00428FFC_mC *local_4i;
+    int built;
+    int resource;
 
-    local_8a = 0;
-    local_4i = func_005E72A7(arg0, arg1, arg2, arg5, arg3, (int)arg4);
-    if (local_4i) {
-        local_8a = func_00673E21(local_4i, arg5, arg2, arg7);
+    built = 0;
+    resource = (int)CreateBattleModelResource(options, textureCount, modelName, loadOptions, polygons, (int)picture);
+    if (resource) {
+        built = BuildModel(resource, loadOptions, modelName, graphics);
     }
-    return local_8a;
+    return built;
 }
 
-/* @draft 0x005E7515 ff7 func_005E7515 */
-S_00428FFC_mC *func_005E7515(S_005DFD30_8 *arg0, int *arg1, S_00695761_mD0 *arg2, S_00673C7E_8 *arg3, S_00428FFC_mC *arg4, S_00428FFC_mC *arg5)
+/* WHAT IT DOES: Makes a model out of the polygon data of one part of a battle file.
+ * HOW: Reads the polygons, writes them to a converted file when the options say so (a weapon
+ *      under the letter W, anything else under P) and builds the model with as many textures as
+ *      the list has.
+ * Entry: the options for the model, the polygon data, the picture, the options for the driver,
+ *        the list of textures, the name of the model file.
+ * Exit: the model, or 0. */
+/* @implements 0x005E7515 ff7 BuildModelFromLmd */
+int BuildModelFromLmd(ModelLoadOptions *options, int *polygonData, TimImage *picture, GraphicsLoadOptions *loadOptions, ModelTextureList *textures, MemoryBlock *modelName)
 {
-    int local_D0o[50];
-    S_00428FFC_mC *local_8;
-    S_00698728_mCC *local_4i;
+    int name[50];
+    int built;
+    PolygonData *polygons;
 
-    local_8 = 0;
-    local_4i = func_005E444F(arg0, arg1, (S_005E444F_10 *)arg4, arg2);
-    if (local_4i) {
-        if (arg0->f28) {
-            if (arg0->f30) {
-                func_005E728C(arg0->f34, arg5, (int)local_D0o);
+    built = 0;
+    polygons = ReadModelPolygons(options, polygonData, textures, picture);
+    if (polygons) {
+        if (options->writeConverted) {
+            if (options->readsWeapon) {
+                MakeWeaponPolygonFileName(options->partNumber, (int)modelName, (int)name);
             } else {
-                func_005E7271(arg0->f34, arg5, (int)local_D0o);
+                MakeModelPolygonFileName(options->partNumber, (int)modelName, (int)name);
             }
-            func_00698D11((S_00428FFC_mC *)(int)local_D0o, local_4i);
+            SavePolygonFile(name, polygons);
         }
-        local_8 = func_005E74BD(arg0, (S_00428FFC_mC *)func_0069984D((S_00428FFC_mC *)*(int *)((char *)arg4 + 8)), arg5, (S_00428FFC_mC *)local_4i, arg2, arg3, (int)arg4, func_00675C8B());
+        built = BuildModelFromPolygons(options, CountListItems(*(int *)((char *)textures + 8)), (int)modelName, polygons, picture, loadOptions, (int)textures, GetGraphicsState());
     }
-    return local_8;
+    return built;
 }

@@ -1,38 +1,48 @@
 #include "game.h"
 
-/* @draft 0x005D41B0 ff7 func_005D41B0 */
-int func_005D41B0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Cait Sith's Transform, in which one member grows into a
+ *      giant and the other two vanish.
+ * HOW: A draw task makes the member bigger for 16 frames, and the others are told to fade out
+ *      in 14.
+ * Entry: the targets, which are not used, and the member that grows.
+ * Exit: always 0. */
+/* @implements 0x005D41B0 ff7 StartTransformLimitEffect */
+int StartTransformLimitEffect(int targets, int actorArg)
 {
-    int local_4i;
+    int task;
 
-    local_4i = func_005BEBC0((int)func_005D42A1);
-    D_00BECDC8[local_4i].f04 = 30;
-    local_4i = func_005BED02((int)func_005BD8DD);
-    D_00BEDA50[local_4i].f06 = arg1;
-    D_00BEDA50[local_4i].f04 = 16;
-    D_00BEDA50[local_4i].f02 = 256;
-    D_00BEE7A0 = 14;
-    func_00430C84(41);
-    if (!arg1) {
-        D_00BD4352 = D_00BD4352 | 2;
-        D_00BD5E3E = D_00BD5E3E | 2;
+    task = StartEffectTask((int)WaitTransformEffect);
+    effectTasks[task].x = 30;
+    task = StartDrawTask((int)ScaleActorDrawTask);
+    drawTasks[task].actor = actorArg;
+    drawTasks[task].framesLeft = 16;
+    drawTasks[task].frame = 256;
+    actorFadeFrames = 14;
+    PlayBattleSoundCentred(41);
+    if (!actorArg) {
+        secondActorChangeFlags = secondActorChangeFlags | 2;
+        thirdActorChangeFlags = thirdActorChangeFlags | 2;
     }
-    if (arg1 == 1) {
-        D_00BD2828[0].f3E = D_00BD2828[0].f3E | 2;
-        D_00BD5E3E = D_00BD5E3E | 2;
+    if (actorArg == 1) {
+        battleActorStates[0].requestFlags = battleActorStates[0].requestFlags | 2;
+        thirdActorChangeFlags = thirdActorChangeFlags | 2;
     }
-    if (arg1 == 2) {
-        D_00BD2828[0].f3E = D_00BD2828[0].f3E | 2;
-        D_00BD4352 = D_00BD4352 | 2;
+    if (actorArg == 2) {
+        battleActorStates[0].requestFlags = battleActorStates[0].requestFlags | 2;
+        secondActorChangeFlags = secondActorChangeFlags | 2;
     }
     return 0;
 }
 
-/* @draft 0x005D42A1 ff7 func_005D42A1 */
-void func_005D42A1(void)
+/* WHAT IT DOES: Keeps the effect of Transform running for its 30 frames.
+ * HOW: Counts down and ends the task at 0.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task is changed. */
+/* @implements 0x005D42A1 ff7 WaitTransformEffect */
+void WaitTransformEffect(void)
 {
-    if (!D_00BECDC8[D_00BE3A68].f04) {
-        D_00BECDC8[D_00BE3A68].f00 = 0xffff;
+    if (!effectTasks[currentEffectTask].x) {
+        effectTasks[currentEffectTask].state = 0xffff;
     }
-    D_00BECDC8[D_00BE3A68].f04--;
+    effectTasks[currentEffectTask].x--;
 }

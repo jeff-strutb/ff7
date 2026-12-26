@@ -1,79 +1,86 @@
 #include "game.h"
 
-/* @draft 0x00649620 ff7 func_00649620 */
-int func_00649620(S_00649620_8 *arg0, S_00649620_C *arg1)
+/* WHAT IT DOES: Puts the wanted eye pictures on the face of a model, so that it blinks.
+ * HOW: Looks for the bone called "head" and takes the first part of it that has a texture as
+ *      the first eye and the next part as the second. 1 gives an eye its own picture back, 2
+ *      the picture of a shut eye. Any other wish, or a missing picture, ends the work with the
+ *      own pictures. Models whose face kind is 33 or more are left as they are.
+ * Entry: the model, the command with the wanted pictures.
+ * Exit: 1, or 0 when there is no head, no eye or no picture. */
+/* @implements 0x00649620 ff7 SetModelEyes */
+int SetModelEyes(EyeModel *model, EyeCommand *command)
 {
-    int local_20k;
-    S_00649620_m1C *local_1Cl;
-    int local_18g;
-    S_00649620_m14 *local_14e;
-    S_00649620_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    S_00649620_m4 *local_4i;
+    int theBoneIndex;
+    EyeBone *ownBone;
+    int curPart;
+    PolygonSetStates *thisFaceParts;
+    EyeSkeleton *skeleton;
+    int oneCommandModel;
+    int wantedPicture;
+    EyeModelScene *theScene;
 
-    local_Ch = arg1->f03;
-    local_4i = arg0->f178;
-    if (local_4i && (local_10c = local_4i->fB4) != 0) {
-        local_20k = 0;
-        local_1Cl = local_4i->fB4->f14;
-        if (arg0->f20 >= 33) {
+    oneCommandModel = command->model;
+    theScene = model->scene;
+    if (theScene && (skeleton = theScene->skeleton) != 0) {
+        theBoneIndex = 0;
+        ownBone = theScene->skeleton->bones;
+        if (model->faceKind >= 33) {
             return 1;
         }
-        while (local_20k < local_10c->f10 && _strcmpi(local_1Cl->f00, (int)"head")) {
-            local_20k++;
-            local_1Cl++;
+        while (theBoneIndex < skeleton->boneCount && _strcmpi(ownBone->name, (int)"head")) {
+            theBoneIndex++;
+            ownBone++;
         }
-        if (local_20k == local_10c->f10) {
+        if (theBoneIndex == skeleton->boneCount) {
             return 0;
         }
-        local_14e = local_1Cl->f18->f04->f04;
-        func_0069E076(local_14e);
-        local_8g = arg1->f00;
-        local_18g = 0;
-        while (local_18g < local_14e->f10 && !local_14e->f34[local_18g].f14) {
-            local_18g++;
+        thisFaceParts = ownBone->shape->model->polygonSet;
+        ResetPartRenderStates(thisFaceParts);
+        wantedPicture = command->firstEye;
+        curPart = 0;
+        while (curPart < thisFaceParts->numParts && !((EyePartState *)thisFaceParts->ownStates)[curPart].texture) {
+            curPart++;
         }
-        if (local_18g == local_14e->f10) {
+        if (curPart == thisFaceParts->numParts) {
             return 0;
         }
-        switch (local_8g) {
+        switch (wantedPicture) {
         case 1:
-            func_0069E0C2(local_18g, (int)local_14e->f34 + local_18g * 100, local_14e);
+            SetPartRenderState(curPart, thisFaceParts->ownStates + curPart * 100, thisFaceParts);
             break;
         case 2:
-            local_14e->f38 = 1;
-            if (arg0->f184) {
-                func_0069E0C2(local_18g, arg0->f184, local_14e);
+            thisFaceParts->useStateList = 1;
+            if (model->firstEyeShutPicture) {
+                SetPartRenderState(curPart, model->firstEyeShutPicture, thisFaceParts);
             } else {
-                func_0069E0C2(local_18g, (int)local_14e->f34 + local_18g * 100, local_14e);
+                SetPartRenderState(curPart, thisFaceParts->ownStates + curPart * 100, thisFaceParts);
                 return 0;
             }
             break;
         default:
-            local_14e->f38 = 0;
+            thisFaceParts->useStateList = 0;
             return 0;
         }
-        local_8g = arg1->f01;
-        local_18g++;
-        if (local_18g == local_14e->f10) {
+        wantedPicture = command->secondEye;
+        curPart++;
+        if (curPart == thisFaceParts->numParts) {
             return 0;
         }
-        switch (local_8g) {
+        switch (wantedPicture) {
         case 1:
-            func_0069E0C2(local_18g, (int)local_14e->f34 + local_18g * 100, local_14e);
+            SetPartRenderState(curPart, thisFaceParts->ownStates + curPart * 100, thisFaceParts);
             break;
         case 2:
-            local_14e->f38 = 1;
-            if (*(int *)((char *)arg0 + local_8g * 4 + 388)) {
-                func_0069E0C2(local_18g, arg0->f18C, local_14e);
+            thisFaceParts->useStateList = 1;
+            if (*(int *)((char *)model + wantedPicture * 4 + 388)) {
+                SetPartRenderState(curPart, model->secondEyeShutPicture, thisFaceParts);
             } else {
-                func_0069E0C2(local_18g, (int)local_14e->f34 + local_18g * 100, local_14e);
+                SetPartRenderState(curPart, thisFaceParts->ownStates + curPart * 100, thisFaceParts);
                 return 0;
             }
             break;
         default:
-            local_14e->f38 = 0;
+            thisFaceParts->useStateList = 0;
             return 0;
         }
         return 1;

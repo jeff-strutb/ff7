@@ -1,110 +1,126 @@
 #include "game.h"
 
-/* @draft 0x00659A20 ff7 Object::func_00659A20 */
-S_00659A20_mC *Object::func_00659A20(void)
+/* WHAT IT DOES: Makes the list for the models beside the road.
+ * HOW: Counts the file names once, then takes room for a model and a mark for each and clears
+ *      them.
+ * Entry: nothing.
+ * Exit: returns this. */
+/* @implements 0x00659A20 ff7 Object::MakeHighwayModelList */
+HighwayModelTable *Object::MakeHighwayModelList(void)
 {
-    int local_8a;
-    int local_4i;
+    int count;
+    int theI;
 
-    if (!D_00D7EAC4) {
-        local_8a = 0;
-        while (D_008FF708[local_8a]) {
-            local_8a++;
+    if (!highwayModelCount) {
+        count = 0;
+        while (highwayModelNames[count]) {
+            count++;
         }
-        D_00D7EAC4 = local_8a;
+        highwayModelCount = count;
     }
-    ((S_00659A20_mC *)this)->f00 = (int *)func_0065E6F0(D_00D7EAC4 * 4);
-    ((S_00659A20_mC *)this)->f04 = func_0065E6F0(D_00D7EAC4);
-    for (local_4i = 0; local_4i < D_00D7EAC4; local_4i++) {
-        *(u8 *)((char *)((S_00659A20_mC *)this)->f04 + local_4i) = 0;
-        ((S_00659A20_mC *)this)->f00[local_4i] = 0;
+    ((HighwayModelTable *)this)->models = (int *)AllocSnowboardMemory(highwayModelCount * 4);
+    ((HighwayModelTable *)this)->ownMarks = (int)AllocSnowboardMemory(highwayModelCount);
+    for (theI = 0; theI < highwayModelCount; theI++) {
+        *(u8 *)((char *)((HighwayModelTable *)this)->ownMarks + theI) = 0;
+        ((HighwayModelTable *)this)->models[theI] = 0;
     }
-    return (S_00659A20_mC *)this;
+    return (HighwayModelTable *)this;
 }
 
-/* @draft 0x00659AC7 ff7 Object::func_00659AC7 */
-void Object::func_00659AC7(void)
+/* WHAT IT DOES: Frees the models beside the road and their list.
+ * HOW: Frees only the models an entry loaded itself, not those it shares with an earlier one.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00659AC7 ff7 Object::FreeHighwayModelList */
+void Object::FreeHighwayModelList(void)
 {
-    u8 *local_Cb;
-    int *local_8;
-    int local_4i;
+    u8 *marks;
+    int *models;
+    int i;
 
-    for (local_4i = 0; local_4i < D_00D7EAC4; local_4i++) {
-        if (((S_00659AC7_m10 *)this)->f04[local_4i] && ((S_00659AC7_m10 *)this)->f00[local_4i]) {
-            func_00673D8D((int *)((S_00659AC7_m10 *)this)->f00[local_4i], func_00675C8B());
+    for (i = 0; i < highwayModelCount; i++) {
+        if (((HighwayModelsFree *)this)->ownMarks[i] && ((HighwayModelsFree *)this)->models[i]) {
+            FreeModel((int *)((HighwayModelsFree *)this)->models[i], GetGraphicsState());
         }
-        ((S_00659AC7_m10 *)this)->f00[local_4i] = 0;
-        ((S_00659AC7_m10 *)this)->f04[local_4i] = 0;
+        ((HighwayModelsFree *)this)->models[i] = 0;
+        ((HighwayModelsFree *)this)->ownMarks[i] = 0;
     }
-    local_8 = ((S_00659AC7_m10 *)this)->f00;
-    func_0065E70A((int)local_8);
-    local_Cb = ((S_00659AC7_m10 *)this)->f04;
-    func_0065E70A((int)local_Cb);
+    models = ((HighwayModelsFree *)this)->models;
+    FreeSnowboardMemory((int)models);
+    marks = ((HighwayModelsFree *)this)->ownMarks;
+    FreeSnowboardMemory((int)marks);
 }
 
-/* WHAT IT DOES: Loads every model named in D_008FF708.
- * HOW: The number of a name decides setting f38 (9 or 2) and the drawing mode (1 or 6). A name that stood
- *      earlier in the list shares the model already loaded. The folder is changed for the time of the loading.
- * Entry: this = the list of models, with room for D_00D7EAC4 of them
- * Exit: f00 holds the models, f04 a 1 for each model that this entry loaded itself */
-/* @implements 0x00659B72 ff7 Object::func_00659B72 */
+/* WHAT IT DOES: Loads every model named in the list of file names.
+ * HOW: The number of a name decides the scale (9 for the four parts of the backdrop, 2 for the
+ *      rest) and the blend mode (1 for 148 to 151, 153 to 155 and 170 to 172, 6 for the rest).
+ *      A name that stood earlier in the list shares the model already loaded. The folder is
+ *      changed for the time of the loading.
+ * Entry: this = the list of models, with room for all of them
+ * Exit: the first list holds the models, the second a 1 for each model that this entry loaded
+ *        itself */
+/* @implements 0x00659B72 ff7 Object::LoadHighwayModels */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void Object::func_00659B72(void)
+void Object::LoadHighwayModels(void)
 {
-    int local_150n;
-    u8 local_14Co[200];
-    int local_84e;
-    S_00673C7E_8 local_80a;
-    S_00428FFC_mC *local_Cg;
-    int local_8f;
-    int local_4h;
+    int earlier;
+    u8 oldDirectory[200];
+    int unusedZero;
+    GraphicsLoadOptions curOptions;
+    void *path;
+    int theI;
+    int usualBlend;
 
-    local_4h = 6;
-    local_84e = 0;
-    func_00673C7E(&local_80a);
-    local_80a.f08 = D_00D76FD8;
-    local_80a.f00 |= 0x20;
-    local_80a.f00 |= 0x8000000;
-    local_80a.f00 |= 0x2000000;
-    local_Cg = func_00407720();
-    func_0068E7FC((s8 *)local_Cg, local_14Co);
-    for (local_8f = 0; local_8f < D_00D7EAC4; local_8f++) {
-        if (local_8f == 163 || local_8f == 165 || local_8f == 167 || local_8f == 174) {
-            local_80a.f38 = 9.0f;
+    usualBlend = 6;
+    unusedZero = 0;
+    InitLoadOptions(&curOptions);
+    curOptions.convertsSource = highwayConvertsSource;
+    curOptions.flags |= 0x20;
+    curOptions.flags |= 0x8000000;
+    curOptions.flags |= 0x2000000;
+    path = GetHighwayPath();
+    ChangeDiskDirectory((s8 *)path, oldDirectory);
+    for (theI = 0; theI < highwayModelCount; theI++) {
+        if (theI == 163 || theI == 165 || theI == 167 || theI == 174) {
+            curOptions.scale = 9.0f;
         } else {
-            local_80a.f38 = 2.0f;
+            curOptions.scale = 2.0f;
         }
-        if (local_8f == 153 || local_8f == 154 || local_8f == 155 || local_8f == 148 || local_8f == 149 || local_8f == 150 || local_8f == 151 || local_8f == 170 || local_8f == 171 || local_8f == 172) {
-            func_00673D79(1, &local_80a);
+        if (theI == 153 || theI == 154 || theI == 155 || theI == 148 || theI == 149 || theI == 150 || theI == 151 || theI == 170 || theI == 171 || theI == 172) {
+            SetLoadBlendMode(1, &curOptions);
         } else {
-            func_00673D79(local_4h, &local_80a);
+            SetLoadBlendMode(usualBlend, &curOptions);
         }
-        for (local_150n = 0; local_150n < local_8f; local_150n++) {
-            if (!strcmp((char *)D_008FF708[local_8f], (char *)D_008FF708[local_150n])) {
-                (*(int **)this)[local_8f] = (*(int **)this)[local_150n];
+        for (earlier = 0; earlier < theI; earlier++) {
+            if (!strcmp((const char *)highwayModelNames[theI], (const char *)highwayModelNames[earlier])) {
+                (*(int **)this)[theI] = (*(int **)this)[earlier];
                 goto next;
             }
         }
-        if (D_008FF2B8) {
-            local_80a.f44 = 1;
-            local_80a.f48 = 8;
-            local_80a.f4C = 0;
+        if (highwayUsesArchive) {
+            curOptions.fromArchive = 1;
+            curOptions.archiveNumber = 8;
+            curOptions.nameRoutine = 0;
         }
-        (*(int **)this)[local_8f] = (int)func_0067412A(&local_80a, (S_00428FFC_mC *)D_008FF708[local_8f], func_00675C8B());
-        if ((*(int **)this)[local_8f]) {
-            (*(u8 **)((int)this + 4))[local_8f] = 1;
+        (*(int **)this)[theI] = LoadModel(&curOptions, highwayModelNames[theI], GetGraphicsState());
+        if ((*(int **)this)[theI]) {
+            (*(u8 **)((int)this + 4))[theI] = 1;
         }
     next:;
     }
-    func_0068E7FC((s8 *)local_14Co, 0);
+    ChangeDiskDirectory((s8 *)oldDirectory, 0);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00659E34 ff7 Object::func_00659E34 */
-int Object::func_00659E34(int arg0)
+/* WHAT IT DOES: Gives a model by its number.
+ * HOW: Looks it up in the list of the loaded ones.
+ * Entry: the number of the model.
+ * Exit: returns the model, or 0 when the number is too high or nothing is loaded. */
+/* @implements 0x00659E34 ff7 Object::GetHighwayModel */
+int Object::GetHighwayModel(int modelNumber)
 {
-    if (!*(int *)this || arg0 >= D_00D7EAC4) {
+    if (!*(int *)this || modelNumber >= highwayModelCount) {
         return 0;
     }
-    return *(int *)((char *)*(int *)this + arg0 * 4);
+    return *(int *)((char *)*(int *)this + modelNumber * 4);
 }

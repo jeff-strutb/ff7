@@ -1,268 +1,308 @@
 #include "game.h"
 
-/* @draft 0x004B2EB0 ff7 func_004B2EB0 */
-void func_004B2EB0(void)
+/* WHAT IT DOES: Loads the models of All Creation, Yuffie's last limit break.
+ * HOW: Does nothing before the battle has its resources or when the set is there already. It
+ *      asks for 2 entries from the folder `limit3/sinra` of the battle data, with keep kind 0.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the effect is set. */
+/* @implements 0x004B2EB0 ff7 LoadAllCreationDrawings */
+void LoadAllCreationDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int loader;
+    int optionWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00AE1B00) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_007FF958;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT3/SINRA", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE1B00, local_18e);
+    if (battleResources && !allCreationDrawings) {
+        fileCount = 2;
+        theFileList = allCreationFiles;
+        loader = battleResources->drawingPool;
+        options = (TextureSetOptions *)optionWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("LIMIT3/SINRA", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&allCreationDrawings, (void *)loader);
     }
 }
 
-/* @draft 0x004B2F40 ff7 func_004B2F40 */
-void func_004B2F40(int arg0, int arg1, S_004B2F40_10 *arg2)
+/* WHAT IT DOES: Works out one point of the beam's model between its first and its last shape.
+ * HOW: Goes a number of quarters from the one list of points to the other.
+ * Entry: the number of the point; its normal, which is not used; where the point goes.
+ * Exit: nothing; the point is set. */
+/* @implements 0x004B2F40 ff7 ShapeAllCreationBeam */
+void ShapeAllCreationBeam(int index, int normal, FloatVector *point)
 {
-    float local_Cb;
-    S_004B2F40_m8 *local_8;
-    S_004B2F40_m4 *local_4i;
+    float part;
+    PsxShortVector *toPoint;
+    PsxShortVector *fromPoint;
 
-    local_Cb = (float)D_00AE1AE8 / 4.0f;
-    local_4i = (S_004B2F40_m4 *)((int)D_007FF1B8 + arg0 * 8);
-    local_8 = (S_004B2F40_m8 *)((int)D_007FF588 + arg0 * 8);
-    arg2->f00 = (float)local_4i->f00 + (float)(local_8->f00 - local_4i->f00) * local_Cb;
-    arg2->f04 = (float)local_4i->f02 + (float)(local_8->f02 - local_4i->f02) * local_Cb;
-    arg2->f08 = (float)local_4i->f04 + (float)(local_8->f04 - local_4i->f04) * local_Cb;
+    part = (float)allCreationShapeStep / 4.0f;
+    fromPoint = (PsxShortVector *)((int)allCreationBallPoints + index * 8);
+    toPoint = (PsxShortVector *)((int)allCreationBeamPoints + index * 8);
+    point->x = (float)fromPoint->x + (float)(toPoint->x - fromPoint->x) * part;
+    point->y = (float)fromPoint->y + (float)(toPoint->y - fromPoint->y) * part;
+    point->z = (float)fromPoint->z + (float)(toPoint->z - fromPoint->z) * part;
 }
 
-/* @draft 0x004B2FF9 ff7 func_004B2FF9 */
-int func_004B2FF9(int arg0, int arg1)
+/* WHAT IT DOES: Starts All Creation; it stands in the table of limit break effects.
+ * HOW: Loads the drawings, brings the model of the beam to its first shape and starts the
+ *      effect.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x004B2FF9 ff7 StartAllCreationAction */
+int StartAllCreationAction(int targets, int attacker)
 {
-    P_00824EA0 *local_4i;
+    DrawingList *beamModel;
 
-    func_004B2EB0();
-    local_4i = func_00688905(1, D_00AE1B00);
-    if (local_4i) {
-        D_00AE1AE8 = 0;
-        func_006735AA((int)func_004B2F40, local_4i->f04);
+    LoadAllCreationDrawings();
+    beamModel = GetDrawingOfSet(1, allCreationDrawings);
+    if (beamModel) {
+        allCreationShapeStep = 0;
+        ForEachVertexWithNormal((int)ShapeAllCreationBeam, (DrawnPolygonSet *)beamModel->contents);
     }
-    func_004B304F(arg0, arg1);
+    StartAllCreation(targets, attacker);
     return 0;
 }
 
-/* @draft 0x004B304F ff7 func_004B304F */
-void func_004B304F(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of All Creation.
+ * HOW: Notes the targets and their middle; the task is given the attacker, and the effect takes
+ *      over the camera.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004B304F ff7 StartAllCreation */
+void StartAllCreation(int targets, int attacker)
 {
-    S_004B304F_m4 *local_4i;
+    EffectTask *newTask;
 
-    D_00AE1AFC = arg0;
-    func_005BFE39(arg0, (S_005BFE39_C *)&D_00AE1AF0);
-    local_4i = (S_004B304F_m4 *)(func_005BEBC0((int)func_004B30A0) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f1E = arg1;
-    D_00BEC99C = 1;
+    allCreationTargets = targets;
+    GetTargetsCentre(targets, (PointWork *)&allCreationTargetX);
+    newTask = &effectTasks[StartEffectTask((int)DirectAllCreationTask)];
+    newTask->otherActor = attacker;
+    cinematicEffectActive = 1;
 }
 
-/* @draft 0x004B30A0 ff7 func_004B30A0 */
-void func_004B30A0(void)
+/* WHAT IT DOES: Directs All Creation: the ball of light that becomes a beam, the rings round
+ *      Yuffie, the flash of the screen and the hit.
+ * HOW: At frame 40 the ball starts 360 before her middle in the direction of the targets, and
+ *      the stage goes dark. Three rings close in at the frames 40, 50 and 60. The screen
+ *      flashes at frame 85. The hit is told at frame 155, and at 185 the light and the camera
+ *      are given back.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B30A0 ff7 DirectAllCreationTask */
+void DirectAllCreationTask(void)
 {
-    int unused_58c[11];
-    S_004B30A0_m2C *local_2Ci;
-    int unused_28o;
-    s16 local_24c;
-    int unused_20k[3];
-    S_004B30A0_m14 *local_14o;
-    int unused_10g[4];
+    int ownUnused[11];
+    MovingEffectTask *newTask;
+    int notUsed;
+    s16 i;
+    int spare[3];
+    ShownEffectTask *current;
+    int unused[4];
 
-    local_14o = (S_004B30A0_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_14o->f02 == 40) {
-            func_005D2D70(local_14o->f1E, D_00BD2828[local_14o->f1E].f2B, (P_00BADF18 *)((int)local_14o + 4));
-            local_14o->f06 -= 200;
-            local_14o->f14 = func_00662033(D_00AE1AF0 - local_14o->f04, D_00AE1AF4 - local_14o->f08);
-            local_2Ci = (S_004B30A0_m2C *)(func_005BEBC0((int)func_004B34C2) * 32 + (int)&D_00BECDC8[0].f00);
-            local_2Ci->f14 = local_14o->f14;
-            local_2Ci->f0C = func_00661FF8(local_14o->f14) * 120 >> 12;
-            local_2Ci->f10 = func_00661FBD(local_14o->f14) * 120 >> 12;
-            local_2Ci->f04 = local_14o->f04;
-            local_2Ci->f06 = local_14o->f06;
-            local_2Ci->f08 = local_14o->f08;
-            local_2Ci->f04 += local_2Ci->f0C * 3;
-            local_2Ci->f08 += local_2Ci->f10 * 3;
-            D_00BF757A = 24;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            func_005BFBD5(0x1000, 40);
-            func_00430CA2(310, local_14o->f1E, 0);
+        if (current->frame == 40) {
+            GetActorBonePosition(current->valueF, battleActorStates[current->valueF].centerPart, (PointWork *)((int)current + 4));
+            current->y -= 200;
+            current->valueC = PsxArcTan(allCreationTargetX - current->x, allCreationTargetZ - current->z);
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawAllCreationBeamTask)];
+            newTask->valueC = current->valueC;
+            newTask->stepX = PsxSin(current->valueC) * 120 >> 12;
+            newTask->stepZ = PsxCos(current->valueC) * 120 >> 12;
+            newTask->x = current->x;
+            newTask->y = current->y;
+            newTask->z = current->z;
+            newTask->x += newTask->stepX * 3;
+            newTask->z += newTask->stepZ * 3;
+            stageColourBlue = 24;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            FadeStageBrightness(0x1000, 40);
+            PlayBattleSoundAtActor(310, current->valueF, 0);
         }
-        if (local_14o->f02 >= 40 && (local_14o->f02 < 70 && !(local_14o->f02 % 10))) {
-            local_2Ci = (S_004B30A0_m2C *)(func_005BEBC0((int)func_004B3380) * 32 + (int)&D_00BECDC8[0].f00);
-            local_2Ci->f04 = local_14o->f04;
-            local_2Ci->f06 = 0;
-            local_2Ci->f08 = local_14o->f08;
+        if (current->frame >= 40 && (current->frame < 70 && !(current->frame % 10))) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawAllCreationRingTask)];
+            newTask->x = current->x;
+            newTask->y = 0;
+            newTask->z = current->z;
         }
-        if (local_14o->f02 == 85) {
-            func_005BEBC0((int)func_004B36ED);
-            func_00430CA2(374, local_14o->f1E, 0);
+        if (current->frame == 85) {
+            StartEffectTask((int)FlashAllCreationScreenTask);
+            PlayBattleSoundAtActor(374, current->valueF, 0);
         }
-        if (local_14o->f02 == 155) {
-            for (local_24c = 0; local_24c < 10; local_24c++) {
-                if (D_00AE1AFC & 1 << local_24c) {
-                    func_005C00C8(local_24c);
+        if (current->frame == 155) {
+            for (i = 0; i < 10; i++) {
+                if (allCreationTargets & 1 << i) {
+                    ShowTargetHit(i);
                 }
             }
         }
-        local_14o->f02++;
-        if (local_14o->f02 == 185) {
-            func_005BFBD5(0, 10);
-            D_00BEC99C = 0;
-            local_14o->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 185) {
+            FadeStageBrightness(0, 10);
+            cinematicEffectActive = 0;
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B3380 ff7 func_004B3380 */
-void func_004B3380(void)
+/* WHAT IT DOES: Draws a ring that closes in on Yuffie as she gathers her strength.
+ * HOW: It shrinks from its largest size to nothing in twenty frames while it comes out of
+ *      black.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B3380 ff7 DrawAllCreationRingTask */
+void DrawAllCreationRingTask(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004B3380_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int curMoveZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int widthX;
+    int heightY;
+    int scaleZNow;
+    int unused;
 
-    local_34e = (S_004B3380_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FF988 = func_00688905(0, D_00AE1B00);
-    func_0066239E((P_00B3F1F0 *)D_007FF980, (S_00663133_8 *)(int)local_54j);
-    local_8h = 0x6000 - local_34e->f02 * 0x4b0;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_007FF992 = 0x1000 - local_34e->f02 * 200;
-    D_00AE1AF8 = func_005D1B14((S_005D1B14_8 *)&D_007FF988, D_00BD27D8 + 112, 12, D_00AE1AF8);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    allCreationRingModel = GetDrawingOfSet(0, allCreationDrawings);
+    PsxRotMatrix((EffectScratchVector *)allCreationRingAngles, (PsxTurnMatrix *)turnMatrix);
+    scaleZNow = 0x6000 - task->frame * 0x4b0;
+    heightY = scaleZNow;
+    widthX = heightY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&widthX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)curMoveZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    allCreationRingFade = 0x1000 - task->frame * 200;
+    allCreationPacketPointer = DrawEffectModel((ModelDrawRequest *)&allCreationRingModel, battleOrderingTable + 112, 12, allCreationPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* WHAT IT DOES: Draws the model of the effect, turned and stretched by frame number.
- * HOW: The model is turned by 64 for each frame and stretched by D_00AE1B08: it grows for 40
- *      frames, one side widens from frame 45, and two sides close from frame 70. Frame 80 sets
- *      the flag 8 of the model, and the slot is freed at 90. Each empty if (0) is a test the
- *      compiler left out: no code of it is left, only a gap in the order the registers are
- *      used.
- * Entry: the task slot of the running effect (D_00BE3A68).
- * Exit: nothing. */
-/* @implements 0x004B34C2 ff7 func_004B34C2 */
-void func_004B34C2(void)
+/* WHAT IT DOES: Draws the ball of light, which stretches into a beam towards the targets.
+ * HOW: The model is turned by 64 for each frame and stretched by allCreationBeamScaleX and the
+ *      two values after it. It grows for 40 frames; from frame 45 its shape goes over to the
+ *      beam in four frames, and then its long side gets longer by 800 a frame. From frame 70
+ *      the other two sides close. Frame 80 sets the flag 8 of the model, and the slot is freed
+ *      at 90. Each empty if (0) is a test the compiler left out: no code of it is left, only a
+ *      gap in the order the registers are used.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B34C2 ff7 DrawAllCreationBeamTask */
+void DrawAllCreationBeamTask(void)
 {
-    int unused_74o[2];
-    int local_6Ck[4];
-    int local_5Ci[2];
-    int local_54d[2];
-    int unused_4Co[2];
-    s16 local_44p;
-    S_004B34C2_m40 *local_40o;
-    int local_3Cp[15];
+    int ownUnused[2];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    int unused[2];
+    s16 shapeStep;
+    ShownEffectTask *taskNow;
+    int screenMatrix[15];
 
-    local_40o = (S_004B34C2_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FF9A0 = func_00688905(1, D_00AE1B00);
-    D_007FF99A = local_40o->f02 * 64;
-    func_0066239E((P_00B3F1F0 *)D_007FF998, (S_00663133_8 *)(int)local_6Ck);
-    func_0066217C(local_40o->f14, (S_005D2B8F_C *)(int)local_6Ck);
-    func_00662E50((S_005D2B8F_C *)(int)local_6Ck, (P_00A97BB4 *)&D_00AE1B08);
-    *(int *)((char *)local_5Ci + 2) = local_40o->f04;
-    *(int *)((char *)local_5Ci + 6) = local_40o->f06;
-    *(int *)((char *)local_54d + 2) = local_40o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_6Ck, (S_00660E0B_8 *)(int)local_3Cp);
-    func_00663133((S_00663133_8 *)(int)local_3Cp);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Cp);
-    func_00662E1F(0, 0, 0);
-    D_007FF9AA = D_00AE1B04;
-    D_00AE1AF8 = func_005D1B14((S_005D1B14_8 *)&D_007FF9A0, D_00BD27D8 + 112, 12, D_00AE1AF8);
-    if (D_00DB2454) {
+    taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    allCreationBeamModel = GetDrawingOfSet(1, allCreationDrawings);
+    allCreationBeamSpin = taskNow->frame * 64;
+    PsxRotMatrix((EffectScratchVector *)allCreationBeamAngles, (PsxTurnMatrix *)turnMatrix);
+    PsxRotMatrixY(taskNow->valueC, (PsxMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&allCreationBeamScaleX);
+    *(int *)((char *)shiftXY + 2) = taskNow->x;
+    *(int *)((char *)shiftXY + 6) = taskNow->y;
+    *(int *)((char *)moveZ + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    allCreationBeamFade = allCreationBeamLight;
+    allCreationPacketPointer = DrawEffectModel((ModelDrawRequest *)&allCreationBeamModel, battleOrderingTable + 112, 12, allCreationPacketPointer);
+    if (battlePaused) {
         return;
     }
-    if (local_40o->f02 < 40) {
-        D_00AE1B10 = func_00661FF8(local_40o->f02 * 25) * 0xe10 >> 12;
-        D_00AE1B0C = D_00AE1B10;
-        D_00AE1B08 = D_00AE1B0C;
+    if (taskNow->frame < 40) {
+        allCreationBeamScaleZ = PsxSin(taskNow->frame * 25) * 0xe10 >> 12;
+        allCreationBeamScaleY = allCreationBeamScaleZ;
+        allCreationBeamScaleX = allCreationBeamScaleY;
     }
-    if (local_40o->f02 >= 45 && local_40o->f02 < 70) {
-        local_44p = local_40o->f02 - 45;
-        if (local_44p < 4) {
-            D_00AE1AE8 = local_44p + 1;
-            if (D_007FF9A0) {
-                func_006735AA((int)func_004B2F40, D_007FF9A0->f04);
+    if (taskNow->frame >= 45 && taskNow->frame < 70) {
+        shapeStep = taskNow->frame - 45;
+        if (shapeStep < 4) {
+            allCreationShapeStep = shapeStep + 1;
+            if (allCreationBeamModel) {
+                ForEachVertexWithNormal((int)ShapeAllCreationBeam, (DrawnPolygonSet *)allCreationBeamModel->contents);
             }
         } else {
-            D_00AE1B0C += 800;
+            allCreationBeamScaleY += 800;
         }
     }
-    if (local_40o->f02 >= 70) {
-        D_00AE1B10 -= 180;
-        D_00AE1B08 = D_00AE1B10;
+    if (taskNow->frame >= 70) {
+        allCreationBeamScaleZ -= 180;
+        allCreationBeamScaleX = allCreationBeamScaleZ;
     }
-    if (local_40o->f02 == 80) {
-        D_007FF9A4 |= 8;
-    }
-    if (0) {
-        /* left out by the compiler */
+    if (taskNow->frame == 80) {
+        allCreationBeamModelFlags |= 8;
     }
     if (0) {
         /* left out by the compiler */
     }
-    local_40o->f02++;
-    if (local_40o->f02 == 90) {
-        local_40o->f00 = 0xffff;
+    if (0) {
+        /* left out by the compiler */
+    }
+    taskNow->frame++;
+    if (taskNow->frame == 90) {
+        taskNow->state = 0xffff;
     }
 }
 
-/* @draft 0x004B36ED ff7 func_004B36ED */
-void func_004B36ED(void)
+/* WHAT IT DOES: Lets the whole screen flash when the beam reaches the targets.
+ * HOW: The light starts at 240, falls by 8 for thirty frames, rises again for ten and falls
+ *      from frame 55 on. Red gets a value on top that dies away sooner, 240 being the most.
+ *      Both values are set only by the program's own data, so a second use would start from
+ *      where the first one ended.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B36ED ff7 FlashAllCreationScreenTask */
+void FlashAllCreationScreenTask(void)
 {
-    s16 local_8a;
-    S_004B36ED_m4 *local_4i;
+    s16 redLight;
+    EffectTask *task;
 
-    local_4i = (S_004B36ED_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a = D_007FF9B0 + D_007FF9B4;
-    if (local_8a > 240) {
-        local_8a = 240;
+    task = &effectTasks[currentEffectTask];
+    redLight = allCreationExtraRed + allCreationScreenLight;
+    if (redLight > 240) {
+        redLight = 240;
     }
-    D_00BEC990 = func_005BD3A6(local_8a, D_007FF9B4, D_007FF9B4);
-    if (D_00DB2454) {
+    battlePacketPointer = AddScreenColour(redLight, allCreationScreenLight, allCreationScreenLight);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 30) {
-            D_007FF9B4 -= 8;
+        if (task->frame < 30) {
+            allCreationScreenLight -= 8;
         }
-        if (local_4i->f02 >= 30 && local_4i->f02 < 40) {
-            D_007FF9B4 += 24;
+        if (task->frame >= 30 && task->frame < 40) {
+            allCreationScreenLight += 24;
         }
-        if (local_4i->f02 >= 55) {
-            D_007FF9B4 -= 8;
+        if (task->frame >= 55) {
+            allCreationScreenLight -= 8;
         }
-        if (D_007FF9B0 > 0) {
-            D_007FF9B0 -= 6;
+        if (allCreationExtraRed > 0) {
+            allCreationExtraRed -= 6;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 86) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 86) {
+            task->state = 0xffff;
         }
     }
 }

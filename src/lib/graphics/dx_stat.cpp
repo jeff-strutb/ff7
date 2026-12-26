@@ -1,304 +1,376 @@
 #include "game.h"
 
-/* @draft 0x006847A0 ff7 func_006847A0 */
-void func_006847A0(S_00684817_18 *arg0)
+/* WHAT IT DOES: Frees the record of the drawing times.
+ * HOW: Hands the memory back.
+ * Entry: the record.
+ * Exit: nothing. */
+/* @implements 0x006847A0 ff7 FreeDrawStats */
+void FreeDrawStats(DrawStats *stats)
 {
-    func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\dx_stat.cpp", 14);
+    FreeMemory((int)stats, "C:\\lib\\src\\graphics\\dx_stat.cpp", 14);
 }
 
-/* @draft 0x006847B8 ff7 func_006847B8 */
-S_00428FFC_mC *func_006847B8(void)
+/* WHAT IT DOES: Makes the record of the drawing times.
+ * HOW: Takes 252 cleared bytes and switches the display on.
+ * Entry: nothing.
+ * Exit: the record, or 0 when there is no memory. */
+/* @implements 0x006847B8 ff7 NewDrawStats */
+DrawStats *NewDrawStats(void)
 {
-    S_00428FFC_mC *local_4i;
+    DrawStats *stats;
 
-    local_4i = func_0065FA29(1, 252, "C:\\lib\\src\\graphics\\dx_stat.cpp", 21);
-    if (local_4i) {
-        local_4i->f00 = 1e-45f;
+    stats = (DrawStats *)AllocateClearedMemory(1, 252, "C:\\lib\\src\\graphics\\dx_stat.cpp", 21);
+    if (stats) {
+        stats->displayOn = 1;
     }
-    return local_4i;
+    return stats;
 }
 
-/* @draft 0x006847EB ff7 func_006847EB */
+/* WHAT IT DOES: Sets all counts and times of the record to 0.
+ * HOW: Keeps the switch for the display.
+ * Entry: the record; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x006847EB ff7 ClearDrawStats */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_006847EB(S_00684817_18 *arg0)
+void ClearDrawStats(DrawStats *stats)
 {
-    int local_4i;
+    int switchedOn;
 
-    if (arg0) {
-        local_4i = arg0->f00;
-        memset((char *)arg0, 0, 252);
-        arg0->f00 = local_4i;
+    if (stats) {
+        switchedOn = stats->displayOn;
+        memset(stats, 0, 252);
+        stats->displayOn = switchedOn;
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00684817 ff7 func_00684817 */
-void func_00684817(int arg0, int arg1, int arg2, int arg3, S_00684817_18 *arg4)
+/* WHAT IT DOES: Shows the counts and times of the drawing as up to six lines of text.
+ * HOW: Each line is written with sprintf and given to a routine that draws it, 20 pixels below
+ *      the one before. The averages are a time divided by its count, or 0 when the count is not
+ *      above 0. The third line gives the times as parts of the time of a whole frame, once with
+ *      and once without the time for text; it is left out when no frame time is known. The
+ *      fifth and the sixth line are about the software renderer: the triangles that were left
+ *      out for four reasons, and the four times of its work with their share of the sum. A few
+ *      counts have only the short sign of the text as their name, since nothing else says what
+ *      they mean.
+ * Entry: x and y of the first line, a value handed on to the draw routine, the draw routine
+ *        with x, y, text and that value, and the record.
+ * Exit: nothing is shown without a record, without a routine or when the display is off. */
+/* @implements 0x00684817 ff7 ShowDrawStats */
+void ShowDrawStats(int x, int y, int drawValue, int drawText, DrawStats *stats)
 {
-    double local_190l;
-    double local_188m[1];
-    double local_180m[1];
-    int local_178j;
-    double local_174j;
-    double local_16Co[1];
-    float local_164k;
-    double local_160i;
-    double local_158h[1];
-    double local_150j[1];
-    double local_148g[1];
-    double local_140g[1];
-    double local_138h[1];
-    double local_130h;
-    float local_128e;
-    double local_124e[1];
-    double local_11Cj[1];
-    double local_114g[1];
-    float local_10Cg;
-    float local_108e;
-    double local_104e[1];
-    double local_FCh[1];
-    double local_F4e[1];
-    double local_ECi;
-    double local_E4f;
-    double local_DCf[1];
-    double local_D4c[1];
-    float local_CCh;
-    int local_C8d[50];
+    double textTime;
+    double meanM43[1];
+    double averageM4[1];
+    int curTrianglesLeftOut;
+    double oneTimeM43;
+    double averageVertexTime[1];
+    float setupTime;
+    double timeM4;
+    double meanDrawTime[1];
+    double meanPolygonTime[1];
+    double averageLockTime[1];
+    double lockTime[1];
+    double timeSsTotal[1];
+    double timeMrHeld;
+    float clearTimeNow;
+    double averageMsNow[1];
+    double timeSuTotalArea[1];
+    double thisAverageSu[1];
+    float timeTd;
+    float softwareTime;
+    double theAverageMr[1];
+    double thisAverageM3[1];
+    double frameTime[1];
+    double timeM3;
+    double timeMs;
+    double meanSs[1];
+    double animationTime[1];
+    float timeVtHere;
+    int myText[50];
 
-    if (arg4 && (arg4->f00 && arg3)) {
-        local_F4e[0] = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 152));
-        local_ECi = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 80));
-        local_174j = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 88));
-        local_160i = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 96));
-        local_130h = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 104));
-        local_E4f = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 112));
-        if (arg4->f18 > 0) {
-            local_FCh[0] = local_ECi / (float)arg4->f18;
+    if (stats && (stats->displayOn && drawText)) {
+        frameTime[0] = ClockTimeToDouble((ClockReading *)((int)stats + 152));
+        timeM3 = ClockTimeToDouble((ClockReading *)((int)stats + 80));
+        oneTimeM43 = ClockTimeToDouble((ClockReading *)((int)stats + 88));
+        timeM4 = ClockTimeToDouble((ClockReading *)((int)stats + 96));
+        timeMrHeld = ClockTimeToDouble((ClockReading *)((int)stats + 104));
+        timeMs = ClockTimeToDouble((ClockReading *)((int)stats + 112));
+        if (stats->countM3 > 0) {
+            thisAverageM3[0] = timeM3 / (float)stats->countM3;
         } else {
-            *(int *)local_FCh = 0;
-            *(int *)((char *)local_FCh + 4) = 0;
+            *(int *)thisAverageM3 = 0;
+            *(int *)((char *)thisAverageM3 + 4) = 0;
         }
-        if (arg4->f1C > 0) {
-            local_188m[0] = local_174j / (float)arg4->f1C;
+        if (stats->countM43 > 0) {
+            meanM43[0] = oneTimeM43 / (float)stats->countM43;
         } else {
-            *(int *)local_188m = 0;
-            *(int *)((char *)local_188m + 4) = 0;
+            *(int *)meanM43 = 0;
+            *(int *)((char *)meanM43 + 4) = 0;
         }
-        if (arg4->f20 > 0) {
-            local_180m[0] = local_160i / (float)arg4->f20;
+        if (stats->countM4 > 0) {
+            averageM4[0] = timeM4 / (float)stats->countM4;
         } else {
-            *(int *)local_180m = 0;
-            *(int *)((char *)local_180m + 4) = 0;
+            *(int *)averageM4 = 0;
+            *(int *)((char *)averageM4 + 4) = 0;
         }
-        if (arg4->f24 > 0) {
-            local_104e[0] = local_130h / (float)arg4->f24;
+        if (stats->countMr > 0) {
+            theAverageMr[0] = timeMrHeld / (float)stats->countMr;
         } else {
-            *(int *)local_104e = 0;
-            *(int *)((char *)local_104e + 4) = 0;
+            *(int *)theAverageMr = 0;
+            *(int *)((char *)theAverageMr + 4) = 0;
         }
-        if (arg4->f28 > 0) {
-            local_124e[0] = local_E4f / (float)arg4->f28;
+        if (stats->countMs > 0) {
+            averageMsNow[0] = timeMs / (float)stats->countMs;
         } else {
-            *(int *)local_124e = 0;
-            *(int *)((char *)local_124e + 4) = 0;
+            *(int *)averageMsNow = 0;
+            *(int *)((char *)averageMsNow + 4) = 0;
         }
-        sprintf((int)local_C8d, (int)D_00905968, arg4->f0C, arg4->f04, arg4->f08, arg4->f18, *(int *)local_FCh, *(int *)((char *)local_FCh + 4), arg4->f1C, *(int *)local_188m, *(int *)((char *)local_188m + 4), arg4->f20, *(int *)local_180m, *(int *)((char *)local_180m + 4), arg4->f24, *(int *)local_104e, *(int *)((char *)local_104e + 4), arg4->f28, *(int *)local_124e, *(int *)((char *)local_124e + 4), arg4->f10, arg4->f14);
-        ((int (*)(int, int, int, int))arg3)(arg0, arg1, (int)local_C8d, arg2);
-        *(int *)local_150j = 0;
-        *(int *)((char *)local_150j + 4) = 0;
-        if (arg4->f04 > 0) {
-            local_150j[0] = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 128)) / (float)arg4->f04;
+        sprintf((int)myText, (int)drawCountsFormat, stats->countG, stats->polygonCount, stats->vertexCount, stats->countM3, *(int *)thisAverageM3, *(int *)((char *)thisAverageM3 + 4), stats->countM43, *(int *)meanM43, *(int *)((char *)meanM43 + 4), stats->countM4, *(int *)averageM4, *(int *)((char *)averageM4 + 4), stats->countMr, *(int *)theAverageMr, *(int *)((char *)theAverageMr + 4), stats->countMs, *(int *)averageMsNow, *(int *)((char *)averageMsNow + 4), stats->countS2, stats->countS3);
+        ((int (*)(int, int, int, int))drawText)(x, y, (int)myText, drawValue);
+        *(int *)meanPolygonTime = 0;
+        *(int *)((char *)meanPolygonTime + 4) = 0;
+        if (stats->polygonCount > 0) {
+            meanPolygonTime[0] = ClockTimeToDouble((ClockReading *)((int)stats + 128)) / (float)stats->polygonCount;
         }
-        if (arg4->fA4 < 0) {
-            *(int *)local_D4c = 0;
-            *(int *)((char *)local_D4c + 4) = 0;
+        if (stats->animationTimeHigh < 0) {
+            *(int *)animationTime = 0;
+            *(int *)((char *)animationTime + 4) = 0;
         } else {
-            local_D4c[0] = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 160));
+            animationTime[0] = ClockTimeToDouble((ClockReading *)((int)stats + 160));
         }
-        sprintf((int)local_C8d, (int)D_009059C0, func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 120)), func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 128)), func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 136)), *(int *)local_150j, *(int *)((char *)local_150j + 4), func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 144)), *(int *)local_F4e, *(int *)((char *)local_F4e + 4), *(int *)local_D4c, *(int *)((char *)local_D4c + 4), func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 168)));
-        ((int (*)(int, int, int, int))arg3)(arg0, arg1 + 20, (int)local_C8d, arg2);
-        if (local_F4e[0] > 0.0) {
-            local_190l = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 168));
-            sprintf((int)local_C8d, (int)D_00905A04, func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 120)) / local_F4e[0], func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 136)) / local_F4e[0], local_D4c[0] / local_F4e[0], local_190l / local_F4e[0], func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 120)) / (local_F4e[0] - local_190l), func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 136)) / (local_F4e[0] - local_190l), local_D4c[0] / (local_F4e[0] - local_190l), local_ECi / (local_F4e[0] - local_190l), local_174j / (local_F4e[0] - local_190l), local_130h / (local_F4e[0] - local_190l), local_E4f / (local_F4e[0] - local_190l));
-            ((int (*)(int, int, int, int))arg3)(arg0, arg1 + 40, (int)local_C8d, arg2);
+        sprintf((int)myText, (int)drawTimesFormat, ClockTimeToDouble((ClockReading *)((int)stats + 120)), ClockTimeToDouble((ClockReading *)((int)stats + 128)), ClockTimeToDouble((ClockReading *)((int)stats + 136)), *(int *)meanPolygonTime, *(int *)((char *)meanPolygonTime + 4), ClockTimeToDouble((ClockReading *)((int)stats + 144)), *(int *)frameTime, *(int *)((char *)frameTime + 4), *(int *)animationTime, *(int *)((char *)animationTime + 4), ClockTimeToDouble((ClockReading *)((int)stats + 168)));
+        ((int (*)(int, int, int, int))drawText)(x, y + 20, (int)myText, drawValue);
+        if (frameTime[0] > 0.0) {
+            textTime = ClockTimeToDouble((ClockReading *)((int)stats + 168));
+            sprintf((int)myText, (int)drawSharesFormat, ClockTimeToDouble((ClockReading *)((int)stats + 120)) / frameTime[0], ClockTimeToDouble((ClockReading *)((int)stats + 136)) / frameTime[0], animationTime[0] / frameTime[0], textTime / frameTime[0], ClockTimeToDouble((ClockReading *)((int)stats + 120)) / (frameTime[0] - textTime), ClockTimeToDouble((ClockReading *)((int)stats + 136)) / (frameTime[0] - textTime), animationTime[0] / (frameTime[0] - textTime), timeM3 / (frameTime[0] - textTime), oneTimeM43 / (frameTime[0] - textTime), timeMrHeld / (frameTime[0] - textTime), timeMs / (frameTime[0] - textTime));
+            ((int (*)(int, int, int, int))drawText)(x, y + 40, (int)myText, drawValue);
         }
-        local_140g[0] = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 176));
-        if (arg4->f2C > 0) {
-            local_148g[0] = local_140g[0] / (float)arg4->f2C;
+        lockTime[0] = ClockTimeToDouble((ClockReading *)((int)stats + 176));
+        if (stats->countLv > 0) {
+            averageLockTime[0] = lockTime[0] / (float)stats->countLv;
         } else {
-            *(int *)local_148g = 0;
-            *(int *)((char *)local_148g + 4) = 0;
+            *(int *)averageLockTime = 0;
+            *(int *)((char *)averageLockTime + 4) = 0;
         }
-        local_138h[0] = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 184));
-        local_11Cj[0] = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 192));
-        if (arg4->f30 > 0) {
-            local_DCf[0] = local_138h[0] / (float)arg4->f30;
+        timeSsTotal[0] = ClockTimeToDouble((ClockReading *)((int)stats + 184));
+        timeSuTotalArea[0] = ClockTimeToDouble((ClockReading *)((int)stats + 192));
+        if (stats->countTss > 0) {
+            meanSs[0] = timeSsTotal[0] / (float)stats->countTss;
         } else {
-            *(int *)local_DCf = 0;
-            *(int *)((char *)local_DCf + 4) = 0;
+            *(int *)meanSs = 0;
+            *(int *)((char *)meanSs + 4) = 0;
         }
-        if (arg4->f34 > 0) {
-            local_114g[0] = local_11Cj[0] / (float)arg4->f34;
+        if (stats->countTsu > 0) {
+            thisAverageSu[0] = timeSuTotalArea[0] / (float)stats->countTsu;
         } else {
-            *(int *)local_114g = 0;
-            *(int *)((char *)local_114g + 4) = 0;
+            *(int *)thisAverageSu = 0;
+            *(int *)((char *)thisAverageSu + 4) = 0;
         }
-        sprintf((int)local_C8d, (int)"LV %d LVC %.0f LVA %.0f  TSS %03d SSA %.0f SST %.0f TSU %03d SUA %.0f SUT %.0f PC %03d PM %03d     ", arg4->f2C, *(int *)local_140g, *(int *)((char *)local_140g + 4), *(int *)local_148g, *(int *)((char *)local_148g + 4), arg4->f30, *(int *)local_DCf, *(int *)((char *)local_DCf + 4), *(int *)local_138h, *(int *)((char *)local_138h + 4), arg4->f34, *(int *)local_114g, *(int *)((char *)local_114g + 4), *(int *)local_11Cj, *(int *)((char *)local_11Cj + 4), arg4->f38, arg4->f3C);
-        ((int (*)(int, int, int, int))arg3)(arg0, arg1 + 60, (int)local_C8d, arg2);
-        local_178j = arg4->f40 + arg4->f44 + arg4->f48 + arg4->f4C;
-        local_CCh = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 208));
-        local_164k = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 216));
-        local_10Cg = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 224));
-        local_128e = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 232));
-        local_108e = local_CCh + local_164k + local_10Cg + local_128e;
-        if (local_108e <= 0.0f) {
-            local_108e = 1.0f;
+        sprintf((int)myText, (int)"LV %d LVC %.0f LVA %.0f  TSS %03d SSA %.0f SST %.0f TSU %03d SUA %.0f SUT %.0f PC %03d PM %03d     ", stats->countLv, *(int *)lockTime, *(int *)((char *)lockTime + 4), *(int *)averageLockTime, *(int *)((char *)averageLockTime + 4), stats->countTss, *(int *)meanSs, *(int *)((char *)meanSs + 4), *(int *)timeSsTotal, *(int *)((char *)timeSsTotal + 4), stats->countTsu, *(int *)thisAverageSu, *(int *)((char *)thisAverageSu + 4), *(int *)timeSuTotalArea, *(int *)((char *)timeSuTotalArea + 4), stats->countPc, stats->countPm);
+        ((int (*)(int, int, int, int))drawText)(x, y + 60, (int)myText, drawValue);
+        curTrianglesLeftOut = stats->leftOutWc + stats->leftOutBf + stats->leftOutWc2 + stats->leftOutHc;
+        timeVtHere = ClockTimeToDouble((ClockReading *)((int)stats + 208));
+        setupTime = ClockTimeToDouble((ClockReading *)((int)stats + 216));
+        timeTd = ClockTimeToDouble((ClockReading *)((int)stats + 224));
+        clearTimeNow = ClockTimeToDouble((ClockReading *)((int)stats + 232));
+        softwareTime = timeVtHere + setupTime + timeTd + clearTimeNow;
+        if (softwareTime <= 0.0f) {
+            softwareTime = 1.0f;
         }
-        sprintf((int)local_C8d, (int)D_00905AC4, arg4->f40, arg4->f44, arg4->f48, arg4->f4C, local_178j, arg4->f04 - local_178j, local_108e, func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 244)));
-        ((int (*)(int, int, int, int))arg3)(arg0, arg1 + 80, (int)local_C8d, arg2);
-        *(int *)local_158h = 0;
-        *(int *)((char *)local_158h + 4) = 0;
-        if (arg4->fF0 > 0) {
-            local_158h[0] = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 224)) / (float)arg4->fF0;
+        sprintf((int)myText, (int)leftOutFormat, stats->leftOutWc, stats->leftOutBf, stats->leftOutWc2, stats->leftOutHc, curTrianglesLeftOut, stats->polygonCount - curTrianglesLeftOut, softwareTime, ClockTimeToDouble((ClockReading *)((int)stats + 244)));
+        ((int (*)(int, int, int, int))drawText)(x, y + 80, (int)myText, drawValue);
+        *(int *)meanDrawTime = 0;
+        *(int *)((char *)meanDrawTime + 4) = 0;
+        if (stats->softwareDrawCount > 0) {
+            meanDrawTime[0] = ClockTimeToDouble((ClockReading *)((int)stats + 224)) / (float)stats->softwareDrawCount;
         }
-        *(int *)local_16Co = 0;
-        *(int *)((char *)local_16Co + 4) = 0;
-        if (arg4->f08 > 0) {
-            local_16Co[0] = func_0065FEFD((S_0065FEFD_8 *)((int)arg4 + 208)) / (float)arg4->f08;
+        *(int *)averageVertexTime = 0;
+        *(int *)((char *)averageVertexTime + 4) = 0;
+        if (stats->vertexCount > 0) {
+            averageVertexTime[0] = ClockTimeToDouble((ClockReading *)((int)stats + 208)) / (float)stats->vertexCount;
         }
-        sprintf((int)local_C8d, (int)D_00905B00, local_CCh * 0.001f, *(int *)local_16Co, *(int *)((char *)local_16Co + 4), local_164k * 0.001f, local_10Cg * 0.001f, local_128e * 0.001f, arg4->fF0, *(int *)local_158h, *(int *)((char *)local_158h + 4), local_CCh / local_108e * 100.0f, local_164k / local_108e * 100.0f, local_10Cg / local_108e * 100.0f, local_128e / local_108e * 100.0f);
-        ((int (*)(int, int, int, int))arg3)(arg0, arg1 + 100, (int)local_C8d, arg2);
+        sprintf((int)myText, (int)softwareTimesFormat, timeVtHere * 0.001f, *(int *)averageVertexTime, *(int *)((char *)averageVertexTime + 4), setupTime * 0.001f, timeTd * 0.001f, clearTimeNow * 0.001f, stats->softwareDrawCount, *(int *)meanDrawTime, *(int *)((char *)meanDrawTime + 4), timeVtHere / softwareTime * 100.0f, setupTime / softwareTime * 100.0f, timeTd / softwareTime * 100.0f, clearTimeNow / softwareTime * 100.0f);
+        ((int (*)(int, int, int, int))drawText)(x, y + 100, (int)myText, drawValue);
     }
 }
 
-/* @draft 0x00685154 ff7 func_00685154 */
-void func_00685154(void)
+/* WHAT IT DOES: Adds one to the count that is shown as M3. Nothing calls it.
+ * HOW: It is the first of seven such routines. What is counted is not known.
+ * Entry: nothing.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x00685154 ff7 CountM3 */
+void CountM3(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        local_4i->f794->f18++;
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        state->drawStats->countM3++;
     }
 }
 
-/* @draft 0x00685191 ff7 func_00685191 */
-void func_00685191(void)
+/* WHAT IT DOES: Adds one to the count that is shown as M43. Nothing calls it.
+ * HOW: It is the second of seven such routines. What is counted is not known.
+ * Entry: nothing.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x00685191 ff7 CountM43 */
+void CountM43(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        local_4i->f794->f1C++;
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        state->drawStats->countM43++;
     }
 }
 
-/* @draft 0x006851CE ff7 func_006851CE */
-void func_006851CE(void)
+/* WHAT IT DOES: Adds one to the count that is shown as M4. Nothing calls it.
+ * HOW: It is the third of seven such routines. What is counted is not known.
+ * Entry: nothing.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x006851CE ff7 CountM4 */
+void CountM4(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        local_4i->f794->f20++;
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        state->drawStats->countM4++;
     }
 }
 
-/* @draft 0x0068520B ff7 func_0068520B */
-void func_0068520B(void)
+/* WHAT IT DOES: Adds one to the count that is shown as MR. Nothing calls it.
+ * HOW: It is the fourth of seven such routines. What is counted is not known.
+ * Entry: nothing.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x0068520B ff7 CountMr */
+void CountMr(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        local_4i->f794->f24++;
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        state->drawStats->countMr++;
     }
 }
 
-/* @draft 0x00685248 ff7 func_00685248 */
-void func_00685248(void)
+/* WHAT IT DOES: Adds one to the count that is shown as MS. Nothing calls it.
+ * HOW: It is the fifth of seven such routines. What is counted is not known.
+ * Entry: nothing.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x00685248 ff7 CountMs */
+void CountMs(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        local_4i->f794->f28++;
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        state->drawStats->countMs++;
     }
 }
 
-/* @draft 0x00685285 ff7 func_00685285 */
-void func_00685285(void)
+/* WHAT IT DOES: Adds one to the count that is shown as S2. Nothing calls it.
+ * HOW: It is the sixth of seven such routines. What is counted is not known.
+ * Entry: nothing.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x00685285 ff7 CountS2 */
+void CountS2(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        local_4i->f794->f10++;
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        state->drawStats->countS2++;
     }
 }
 
-/* @draft 0x006852C2 ff7 func_006852C2 */
-void func_006852C2(void)
+/* WHAT IT DOES: Adds one to the count that is shown as S3. Nothing calls it.
+ * HOW: It is the seventh of seven such routines. What is counted is not known.
+ * Entry: nothing.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x006852C2 ff7 CountS3 */
+void CountS3(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        local_4i->f794->f14++;
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        state->drawStats->countS3++;
     }
 }
 
-/* @draft 0x006852FF ff7 func_006852FF */
-void func_006852FF(int arg0)
+/* WHAT IT DOES: Adds a time to the one that is shown as M3. Nothing calls it.
+ * HOW: It is the first of five such routines, each with a count of its own.
+ * Entry: the address of the time.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x006852FF ff7 AddTimeM3 */
+void AddTimeM3(int clockTime)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        func_0065FE55(arg0, (int)local_4i->f794 + 80);
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        AddClockTime(clockTime, (int)state->drawStats + 80);
     }
 }
 
-/* @draft 0x0068533A ff7 func_0068533A */
-void func_0068533A(int arg0)
+/* WHAT IT DOES: Adds a time to the one that is shown as M43. Nothing calls it.
+ * HOW: It is the second of five such routines, each with a count of its own.
+ * Entry: the address of the time.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x0068533A ff7 AddTimeM43 */
+void AddTimeM43(int clockTime)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        func_0065FE55(arg0, (int)local_4i->f794 + 88);
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        AddClockTime(clockTime, (int)state->drawStats + 88);
     }
 }
 
-/* @draft 0x00685375 ff7 func_00685375 */
-void func_00685375(int arg0)
+/* WHAT IT DOES: Adds a time to the one that is shown as M4. Nothing calls it.
+ * HOW: It is the third of five such routines, each with a count of its own.
+ * Entry: the address of the time.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x00685375 ff7 AddTimeM4 */
+void AddTimeM4(int clockTime)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        func_0065FE55(arg0, (int)local_4i->f794 + 96);
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        AddClockTime(clockTime, (int)state->drawStats + 96);
     }
 }
 
-/* @draft 0x006853B0 ff7 func_006853B0 */
-void func_006853B0(int arg0)
+/* WHAT IT DOES: Adds a time to the one that is shown as MR. Nothing calls it.
+ * HOW: It is the fourth of five such routines, each with a count of its own.
+ * Entry: the address of the time.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x006853B0 ff7 AddTimeMr */
+void AddTimeMr(int clockTime)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        func_0065FE55(arg0, (int)local_4i->f794 + 104);
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        AddClockTime(clockTime, (int)state->drawStats + 104);
     }
 }
 
-/* @draft 0x006853EB ff7 func_006853EB */
-void func_006853EB(int arg0)
+/* WHAT IT DOES: Adds a time to the one that is shown as MS. Nothing calls it.
+ * HOW: It is the fifth of five such routines, each with a count of its own.
+ * Entry: the address of the time.
+ * Exit: nothing happens when there is no graphics record or no record of the times. */
+/* @implements 0x006853EB ff7 AddTimeMs */
+void AddTimeMs(int clockTime)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i && local_4i->f794) {
-        func_0065FE55(arg0, (int)local_4i->f794 + 112);
+    state = GetGraphicsState();
+    if (state && state->drawStats) {
+        AddClockTime(clockTime, (int)state->drawStats + 112);
     }
 }

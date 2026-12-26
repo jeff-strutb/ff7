@@ -1,174 +1,196 @@
 #include "game.h"
 
-/* @draft 0x00795770 ff7 func_00795770 */
-void func_00795770(s8 *arg0)
+/* WHAT IT DOES: Sets the depths of the ground for all cells of the sea from the map of a stage.
+ * HOW: The map has a digit for each of its 64 by 64 cells. The digit plus the shift of the
+ *      stage, held between 0 and 16, times 64 is the depth. After that each cell gets the
+ *      depths of its four neighbours; past the rim of the map 960 is taken.
+ * Entry: the map.
+ * Exit: nothing; the cells are set and hold no mines. */
+/* @implements 0x00795770 ff7 LoadSeaHeights */
+void LoadSeaHeights(s8 *seaMap)
 {
-    int local_14i;
-    s8 *local_10d;
-    int local_Cf;
-    S_00795770_m8 *local_8f;
-    int local_4i;
+    int depthSteps;
+    s8 *theDigit;
+    int index;
+    SeaCellSpan *seaCell;
+    int shift;
 
-    local_4i = D_00979BBC;
-    local_10d = arg0;
-    local_8f = (S_00795770_m8 *)&D_00EB9090[0].f00;
+    shift = seaHeightShift;
+    theDigit = seaMap;
+    seaCell = (SeaCellSpan *)&seaCells[0].depth;
     do {
-        local_14i = *local_10d + local_4i + (-48);
-        local_10d++;
-        if (local_14i < 0) {
-            local_14i = 0;
+        depthSteps = *theDigit + shift + (-48);
+        theDigit++;
+        if (depthSteps < 0) {
+            depthSteps = 0;
         }
-        if (local_14i > 16) {
-            local_14i = 16;
+        if (depthSteps > 16) {
+            depthSteps = 16;
         }
-        local_8f->f0E = local_14i * 64;
-        local_8f->f00 = local_8f->f0E;
-        local_8f->f0C = local_8f->f00;
-        local_8f->f0A = 0;
-        *(int *)&local_8f += 16;
-    } while ((u32)(int)local_8f < (int)D_00EC9090);
-    local_Cf = 0;
-    local_8f = (S_00795770_m8 *)&D_00EB9090[0].f00;
+        seaCell->groundDepth = depthSteps * 64;
+        seaCell->depth = seaCell->groundDepth;
+        seaCell->mineDepth = seaCell->depth;
+        seaCell->flags = 0;
+        *(int *)&seaCell += 16;
+    } while ((u32)seaCell < (int)seaCellsEnd);
+    index = 0;
+    seaCell = (SeaCellSpan *)&seaCells[0].depth;
     do {
-        local_8f->f06 = local_Cf % 64 == 63 ? 960 : local_8f->f10;
-        local_8f->f04 = !(local_Cf % 64) ? 960 : *(u16 *)((char *)local_8f - 16);
-        local_8f->f02 = local_Cf / 64 == 63 ? 960 : local_8f->f400;
-        local_8f->f08 = !(local_Cf / 64) ? 960 : *(u16 *)((char *)local_8f - 0x400);
-        *(int *)&local_8f += 16;
-        local_Cf++;
-    } while (local_Cf < 0x1000);
+        seaCell->depthRight = index % 64 == 63 ? 960 : seaCell->rightCellDepth;
+        seaCell->depthLeft = !(index % 64) ? 960 : *(u16 *)((char *)seaCell - 16);
+        seaCell->depthRowAfter = index / 64 == 63 ? 960 : seaCell->rowAfterCellDepth;
+        seaCell->depthRowBefore = !(index / 64) ? 960 : *(u16 *)((char *)seaCell - 0x400);
+        *(int *)&seaCell += 16;
+        index++;
+    } while (index < 0x1000);
 }
 
-/* @draft 0x007958FF ff7 func_007958FF */
-void func_007958FF(s16 arg0)
+/* WHAT IT DOES: Puts mines into cells chosen by chance, away from the player.
+ * HOW: Goes through all cells again and again until the mines are used up, 500 at most. A free
+ *      cell more than two away from the player, with ground below the least depth, gets a mine
+ *      with a chance of 127 in 32,768. The mine lies up to 448 above the bottom, but never
+ *      below the ground of its cell. When no cell is free the routine ends early.
+ * Entry: the number of mines.
+ * Exit: nothing; the cells are marked. */
+/* @implements 0x007958FF ff7 ScatterSubMines */
+void ScatterSubMines(s16 mines)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int mineDepth;
+    int rowsAway;
+    int columnsAwayNow;
+    int freeFound;
+    int cellNumberHeld;
+    int ownCell;
+    int thisPlayerColumn;
+    int leastDepth;
+    int curPlayerRow;
 
-    local_8h = D_00979BC0 / 0x1000;
-    local_10 = D_00978A88;
-    local_4i = local_10 / 64;
-    local_Ci = local_10 % 64;
-    if (arg0 > 500) {
-        arg0 = 500;
+    leastDepth = seaLeastDepth / 0x1000;
+    ownCell = playerSubCell;
+    curPlayerRow = ownCell / 64;
+    thisPlayerColumn = ownCell % 64;
+    if (mines > 500) {
+        mines = 500;
     }
-    while (arg0 > 0) {
-        local_18e = 0;
-        local_14b = 0;
+    while (mines > 0) {
+        freeFound = 0;
+        cellNumberHeld = 0;
         do {
-            if (!(D_00EB9090[local_14b].f0A & 0x2000)) {
-                local_18e = 1;
-                local_20i = local_14b / 64 - local_4i;
-                local_1Cj = local_14b % 64 - local_Ci;
-                if (local_20i >= -2 && (local_20i <= 2 && (local_1Cj >= -2 && local_1Cj <= 2))) {
-                } else if (D_00EB9090[local_14b].f0E <= local_8h) {
+            if (!(seaCells[cellNumberHeld].flags & 0x2000)) {
+                freeFound = 1;
+                rowsAway = cellNumberHeld / 64 - curPlayerRow;
+                columnsAwayNow = cellNumberHeld % 64 - thisPlayerColumn;
+                if (rowsAway >= -2 && (rowsAway <= 2 && (columnsAwayNow >= -2 && columnsAwayNow <= 2))) {
+                } else if (seaCells[cellNumberHeld].groundDepth <= leastDepth) {
                 } else {
                     if ((s16)rand() < 127) {
-                        D_00EB9090[local_14b].f0A = 0x2000;
-                        local_24k = rand() * 8 / 0x7fff;
-                        local_24k = 0x400 - local_24k * 64;
-                        if (local_24k < 0) {
-                            local_24k = 0;
+                        seaCells[cellNumberHeld].flags = 0x2000;
+                        mineDepth = rand() * 8 / 0x7fff;
+                        mineDepth = 0x400 - mineDepth * 64;
+                        if (mineDepth < 0) {
+                            mineDepth = 0;
                         }
-                        if (local_24k > D_00EB9090[local_14b].f0E) {
-                            local_24k = D_00EB9090[local_14b].f0E;
+                        if (mineDepth > seaCells[cellNumberHeld].groundDepth) {
+                            mineDepth = seaCells[cellNumberHeld].groundDepth;
                         }
-                        D_00EB9090[local_14b].f0C = local_24k;
-                        arg0--;
-                        if (arg0 <= 0) {
+                        seaCells[cellNumberHeld].mineDepth = mineDepth;
+                        mines--;
+                        if (mines <= 0) {
                             break;
                         }
                     }
                 }
             }
-        } while ((++local_14b) < 0x1000);
-        if (!local_18e) {
+        } while ((++cellNumberHeld) < 0x1000);
+        if (!freeFound) {
             return;
         }
     }
 }
 
-/* @draft 0x00795AB3 ff7 func_00795AB3 */
-void func_00795AB3(void)
+/* WHAT IT DOES: Moves the depth of the ground in each cell of the sea toward the wanted one and
+ *      lets blown up mines vanish.
+ * HOW: The depth grows by 2 or 1 a frame and shrinks by a quarter of the gap, or by 1 when the
+ *      gap is 4 or less. A cell with the flag 0x1000 goes for the depth of its mine, the others
+ *      for that of their ground. Each new depth is also stored with the four neighbours. A mine
+ *      that was hit keeps the flag 0x8000 while the lower byte of the flags counts down; at the
+ *      end all flags are cleared.
+ * Entry: nothing.
+ * Exit: nothing; the cells are changed. */
+/* @implements 0x00795AB3 ff7 UpdateSeaCells */
+void UpdateSeaCells(void)
 {
-    int local_28k;
-    int local_24i;
-    S_00795AB3_m20 *local_20f;
-    S_00795AB3_m1C *local_1Cg;
-    S_00795AB3_m18 *local_18e;
-    int local_14c;
-    S_00795AB3_m10 *local_10a;
-    S_00795AB3_mC *local_Ci;
-    int local_8h;
-    u32 local_4i;
+    int fallNow;
+    int deeper;
+    SeaCellRight *rightCell;
+    SeaCellRowBefore *cellBefore;
+    SeaCellRowAfter *theCellAfter;
+    int depth;
+    SeaCell *curCell;
+    SeaCellLeft *leftCell;
+    int curWantedDepth;
+    u32 indexKept;
 
-    local_4i = 0;
-    local_10a = (S_00795AB3_m10 *)&D_00EB9090[0].f00;
-    local_Ci = (S_00795AB3_mC *)((int)local_10a - 16);
-    local_20f = (S_00795AB3_m20 *)((int)local_10a + 16);
-    local_1Cg = (S_00795AB3_m1C *)((int)local_10a - 0x400);
-    local_18e = (S_00795AB3_m18 *)((int)local_10a + 0x400);
+    indexKept = 0;
+    curCell = (SeaCell *)&seaCells[0].depth;
+    leftCell = (SeaCellLeft *)((int)curCell - 16);
+    rightCell = (SeaCellRight *)((int)curCell + 16);
+    cellBefore = (SeaCellRowBefore *)((int)curCell - 0x400);
+    theCellAfter = (SeaCellRowAfter *)((int)curCell + 0x400);
     do {
-        local_14c = local_10a->f00;
-        local_8h = local_10a->f0E;
-        if (local_10a->f0A & 0x1000) {
-            local_8h = local_10a->f0C;
+        depth = curCell->depth;
+        curWantedDepth = curCell->groundDepth;
+        if (curCell->flags & 0x1000) {
+            curWantedDepth = curCell->mineDepth;
         }
-        if (local_14c != local_8h) {
-            if (local_14c < local_8h) {
-                local_24i = local_8h - local_14c;
-                if (local_24i > 2) {
-                    local_14c += 2;
+        if (depth != curWantedDepth) {
+            if (depth < curWantedDepth) {
+                deeper = curWantedDepth - depth;
+                if (deeper > 2) {
+                    depth += 2;
                 } else {
-                    local_14c++;
+                    depth++;
                 }
             } else {
-                local_28k = local_14c - local_8h;
-                if (local_28k > 4) {
-                    local_14c -= local_28k / 4;
+                fallNow = depth - curWantedDepth;
+                if (fallNow > 4) {
+                    depth -= fallNow / 4;
                 } else {
-                    local_14c--;
+                    depth--;
                 }
             }
-            local_10a->f00 = local_14c;
-            if (local_4i % 64) {
-                local_Ci->f06 = local_14c;
+            curCell->depth = depth;
+            if (indexKept % 64) {
+                leftCell->depthRight = depth;
             }
-            if (local_4i % 64 != 63) {
-                local_20f->f04 = local_14c;
+            if (indexKept % 64 != 63) {
+                rightCell->depthLeft = depth;
             }
-            if (local_4i >> 6 != 63) {
-                local_18e->f08 = local_14c;
+            if ((indexKept >> 6) != 63) {
+                theCellAfter->depthRowBefore = depth;
             }
-            if (local_4i >> 6) {
-                local_1Cg->f02 = local_14c;
+            if (indexKept >> 6) {
+                cellBefore->depthRowAfter = depth;
             }
         } else {
-            local_10a->f0A &= 0xefff;
+            curCell->flags &= 0xefff;
         }
-        if (local_10a->f0A & 0x8000) {
-            local_14c = local_10a->f0A & 0xff;
-            local_8h = local_10a->f0A & 0xff00;
-            local_14c--;
-            if (local_14c < 0) {
-                local_14c = 0;
-                local_8h = 0;
-                local_10a->f0C = local_10a->f0E;
+        if (curCell->flags & 0x8000) {
+            depth = curCell->flags & 0xff;
+            curWantedDepth = curCell->flags & 0xff00;
+            depth--;
+            if (depth < 0) {
+                depth = 0;
+                curWantedDepth = 0;
+                curCell->mineDepth = curCell->groundDepth;
             }
-            local_10a->f0A = local_8h | local_14c;
+            curCell->flags = curWantedDepth | depth;
         }
-        local_10a++;
-        local_Ci += 2;
-        local_20f += 2;
-        *(int *)&local_18e += 16;
-        local_1Cg += 4;
-        local_4i++;
-    } while (local_4i < 0x1000);
+        curCell++;
+        leftCell += 2;
+        rightCell += 2;
+        *(int *)&theCellAfter += 16;
+        cellBefore += 4;
+        indexKept++;
+    } while (indexKept < 0x1000);
 }

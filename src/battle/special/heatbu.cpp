@@ -1,164 +1,201 @@
 #include "game.h"
 
-/* @draft 0x00532410 ff7 func_00532410 */
-void func_00532410(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named HEATBU,
+ *      unless they are there already.
+ * HOW: Asks for the one file of the folder SPECIAL/HEATBU with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00532410 ff7 LoadHeatbuDrawings */
+void LoadHeatbuDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B53190) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_00897178;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("special/heatbu", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B53190, local_18e);
+    if (battleResources && !heatbuSet) {
+        fileCount = 1;
+        drawings = heatbuFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("special/heatbu", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&heatbuSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005324A0 ff7 func_005324A0 */
-void func_005324A0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that breathes a stream of glowing puffs
+ *      at its targets. The game's name for its files is HEATBU.
+ * HOW: Loads the drawing first when it is not there, then starts the tasks.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005324A0 ff7 StartHeatbuEffect */
+void StartHeatbuEffect(int targets, int attacker)
 {
-    func_00532410();
-    func_005324BA(arg0, arg1);
+    LoadHeatbuDrawings();
+    StartHeatbuTasks(targets, attacker);
 }
 
-/* @draft 0x005324BA ff7 func_005324BA */
-void func_005324BA(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks and the sound of the Heatbu attack and notes who takes part.
+ * HOW: Starts the task that swaps the packet buffers and the one that places the stream. Plays
+ *      sound 357 from the side of the targets.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005324BA ff7 StartHeatbuTasks */
+void StartHeatbuTasks(int targets, int attacker)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_00532517);
-    D_00B53180 = arg0;
-    D_00B53184 = arg1;
-    func_005BFF63(32, func_005C00A2(arg0), 357);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)PlaceHeatbuStream);
+    heatbuTargets = targets;
+    heatbuAttacker = attacker;
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 357);
 }
 
-/* @draft 0x00532517 ff7 func_00532517 */
-void func_00532517(void)
+/* WHAT IT DOES: Finds where the stream of the Heatbu attack comes from and where it goes.
+ * HOW: Notes the place of the attacker's ninth attach part. The new task gets the middle of the
+ *      targets, a height of 0x600 above the ground, a field 0x1000 wide to spread over and the
+ *      size of a puff. The task runs only once.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00532517 ff7 PlaceHeatbuStream */
+void PlaceHeatbuStream(void)
 {
-    S_00532517_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00532517_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = 0xffff;
-    func_005D2D70(D_00B53184, D_00BD2828[D_00B53184].f33, (P_00BADF18 *)&D_00B53188);
-    local_4i = (S_00532517_m4 *)(func_005BEBC0((int)func_005325FD) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFE39(D_00B53180, (S_005BFE39_C *)((int)local_4i + 4));
-    local_4i->f06 = 0xfa00;
-    local_4i->f0C = 0x800;
-    local_4i->f0E = local_4i->f0C * 2;
-    local_4i->f10 = -(local_4i->f06 >> 1);
-    local_4i->f12 = local_4i->f10 * 2 + local_4i->f10;
-    local_4i->f10 += local_4i->f10;
-    local_4i->f14 = 0xa3d;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetActorBonePosition(heatbuAttacker, battleActorStates[heatbuAttacker].attachPart8, (PointWork *)&heatbuMouthX);
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunHeatbu)];
+    GetTargetsCentre(heatbuTargets, (PointWork *)((int)task + 4));
+    task->y = 0xfa00;
+    task->stepX = 0x800;
+    task->stepY = task->stepX * 2;
+    task->stepZ = -(task->y >> 1);
+    task->valueB = task->stepZ * 2 + task->stepZ;
+    task->stepZ += task->stepZ;
+    task->valueC = 0xa3d;
 }
 
-/* @draft 0x005325FD ff7 func_005325FD */
-void func_005325FD(void)
+/* WHAT IT DOES: Runs the Heatbu attack frame by frame: the puffs, the red light and the hits.
+ * HOW: Between frames 2 and 32 one puff a frame leaves the attacker for a random place over the
+ *      targets. It gets there along the ground in 17 frames, and its rise is always turned
+ *      upwards. The stage goes red in the first 8 frames and gets its light back from frame 47.
+ *      All targets are hit on frame 45. On frame 55 sound 0 is played and the task ends. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005325FD ff7 RunHeatbu */
+void RunHeatbu(void)
 {
-    S_005325FD_m20 *local_20k;
-    S_005325FD_m1C *local_1Cl;
-    int local_18g;
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    s16 local_4i;
+    MovingEffectTask *thisTask;
+    MovingEffectTask *thePuff;
+    int ownChance;
+    int index;
+    int goalZ;
+    int goalY;
+    int goalX;
+    s16 fadeLevel;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20k = (S_005325FD_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_20k->f02 > 1 && local_20k->f02 < 33) {
-            for (local_14e = 0; local_14e < 1; local_14e++) {
-                local_1Cl = (S_005325FD_m1C *)(func_005BEBC0((int)func_005328D3) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_1Cl + 4) = *(Block8 *)&D_00B53188;
-                local_8g = local_20k->f04 + rand() % local_20k->f0E - local_20k->f0C;
-                local_Ch = local_20k->f06 - rand() % local_20k->f12 + local_20k->f10;
-                local_10c = local_20k->f08 + rand() % local_20k->f0E - local_20k->f0C;
-                local_1Cl->f0C = (local_8g - D_00B53188) / 17;
-                local_1Cl->f0E = (local_Ch - D_00B5318A) / 9;
-                local_1Cl->f10 = (local_10c - D_00B5318C) / 17;
-                if (local_1Cl->f0E > 0) {
-                    local_1Cl->f0E = -local_1Cl->f0E;
+        thisTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (thisTask->frame > 1 && thisTask->frame < 33) {
+            for (index = 0; index < 1; index++) {
+                thePuff = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHeatbuPuff)];
+                *(Block8 *)((char *)thePuff + 4) = *(Block8 *)&heatbuMouthX;
+                goalX = thisTask->x + rand() % thisTask->stepY - thisTask->stepX;
+                goalY = thisTask->y - rand() % thisTask->valueB + thisTask->stepZ;
+                goalZ = thisTask->z + rand() % thisTask->stepY - thisTask->stepX;
+                thePuff->stepX = (goalX - heatbuMouthX) / 17;
+                thePuff->stepY = (goalY - heatbuMouthY) / 9;
+                thePuff->stepZ = (goalZ - heatbuMouthZ) / 17;
+                if (thePuff->stepY > 0) {
+                    thePuff->stepY = -thePuff->stepY;
                 }
-                local_1Cl->f14 = 0;
-                local_18g = rand() % 0x1000 + 0x800;
-                local_1Cl->f16 = (local_20k->f14 * local_18g >> 12) / 11;
+                thePuff->valueC = 0;
+                ownChance = rand() % 0x1000 + 0x800;
+                thePuff->stepC = (thisTask->valueC * ownChance >> 12) / 11;
             }
         }
-        if (local_20k->f02 < 8) {
-            D_00BF7578 = 32;
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            local_4i = local_20k->f02 * 320;
-        } else if (local_20k->f02 >= 47) {
-            local_4i = 0xa00 - (local_20k->f02 - 47) * 320;
-            if (local_4i < 0) {
-                local_4i = 0;
+        if (thisTask->frame < 8) {
+            stageColourRed = 32;
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            fadeLevel = thisTask->frame * 320;
+        } else if (thisTask->frame >= 47) {
+            fadeLevel = 0xa00 - (thisTask->frame - 47) * 320;
+            if (fadeLevel < 0) {
+                fadeLevel = 0;
             }
         } else {
-            local_4i = 0xa00;
+            fadeLevel = 0xa00;
         }
-        if (local_20k->f02 == 45) {
-            for (local_14e = 0; local_14e < 10; local_14e++) {
-                if (D_00B53180 & 1 << local_14e) {
-                    func_005C00C8(local_14e);
+        if (thisTask->frame == 45) {
+            for (index = 0; index < 10; index++) {
+                if (heatbuTargets & 1 << index) {
+                    ShowTargetHit(index);
                 }
             }
         }
-        if (local_20k->f02 >= 55) {
-            func_005BFF63(32, func_005C00A2(D_00B53180), 0);
-            local_4i = 0;
-            D_00BF7578 = local_4i;
-            local_20k->f00 = 0xffff;
+        if (thisTask->frame >= 55) {
+            PlayEffectSound(32, GetTargetsSoundPan(heatbuTargets), 0);
+            fadeLevel = 0;
+            stageColourRed = fadeLevel;
+            thisTask->state = 0xffff;
         }
-        D_00BF757C = local_4i;
-        local_20k->f02++;
+        stageFadeLevel = fadeLevel;
+        thisTask->frame++;
     }
 }
 
-/* @draft 0x005328D3 ff7 func_005328D3 */
-void func_005328D3(void)
+/* WHAT IT DOES: Draws one puff of the Heatbu attack and moves it on.
+ * HOW: Shows one fixed picture that faces the camera and is brought nearer by a quarter of its
+ *      size. It flies level, starts to rise on frame 7 and slows its rise at the end. It grows
+ *      for 11 frames, gets darker from frame 10 and ends on frame 18. Stands still while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005328D3 ff7 DrawHeatbuPuff */
+void DrawHeatbuPuff(void)
 {
-    S_005328D3_m8 *local_8a;
-    u8 local_4i;
+    MovingEffectTask *puff;
+    u8 level;
 
-    local_8a = (S_005328D3_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_8a->f02 >= 10) {
-        local_4i = 128 - (local_8a->f02 - 10) * 16;
+    puff = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (puff->frame >= 10) {
+        level = 128 - (puff->frame - 10) * 16;
     } else {
-        local_4i = 128;
+        level = 128;
     }
-    D_0089719A = local_4i;
-    D_00897199 = D_0089719A;
-    D_00897198 = D_00897199;
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_8a->f14, -(local_8a->f14 >> 2));
-    D_00897190 = func_00688985(0, D_00B53190);
-    D_00897194 = func_00688945(0, D_00B53190);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00897190, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_8a->f02 >= 18) {
-        local_8a->f00 = 0xffff;
+    heatbuPuffBlue = level;
+    heatbuPuffGreen = heatbuPuffBlue;
+    heatbuPuffRed = heatbuPuffGreen;
+    PlaceScaledBillboard((EffectScratchVector *)((int)puff + 4), puff->valueC, -(puff->valueC >> 2));
+    heatbuPuffSprite = GetSecondOfSet(0, heatbuSet);
+    heatbuPuffTexture = GetSpriteOfSet(0, heatbuSet);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&heatbuPuffSprite, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (puff->frame >= 18) {
+        puff->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_8a->f02 < 17) {
-            local_8a->f04 += local_8a->f0C;
-            local_8a->f08 += local_8a->f10;
+        if (puff->frame < 17) {
+            puff->x += puff->stepX;
+            puff->z += puff->stepZ;
         }
-        if (local_8a->f02 >= 7) {
-            local_8a->f06 += local_8a->f0E;
-            if (local_8a->f02 >= 16) {
-                local_8a->f0E >>= 1;
+        if (puff->frame >= 7) {
+            puff->y += puff->stepY;
+            if (puff->frame >= 16) {
+                puff->stepY >>= 1;
             }
         }
-        if (local_8a->f02 < 11) {
-            local_8a->f14 += local_8a->f16;
+        if (puff->frame < 11) {
+            puff->valueC += puff->stepC;
         }
-        local_8a->f02++;
+        puff->frame++;
     }
 }

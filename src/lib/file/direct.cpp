@@ -1,328 +1,400 @@
 #include "game.h"
 
-/* @draft 0x0068E060 ff7 func_0068E060 */
+/* WHAT IT DOES: Tells whether a name found in a directory stands for something of its own.
+ * HOW: The names "." and ".." do not count.
+ * Entry: the name.
+ * Exit: 0 for these two names, else 1. */
+/* @implements 0x0068E060 ff7 IsRealDirectoryEntry */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0068E060(int arg0)
+int IsRealDirectoryEntry(int entryName)
 {
-    int local_4i;
+    int isReal;
 
-    local_4i = 1;
-    if (!strcmp((char *)arg0, ".")) {
-        local_4i = 0;
+    isReal = 1;
+    if (!strcmp((const char *)entryName, (const char *)".")) {
+        isReal = 0;
     }
-    if (!strcmp((char *)arg0, "..")) {
-        local_4i = 0;
+    if (!strcmp((const char *)entryName, (const char *)"..")) {
+        isReal = 0;
     }
-    return local_4i;
+    return isReal;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0068E0AA ff7 func_0068E0AA */
-void func_0068E0AA(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Frees a list of directory entries.
+ * HOW: Frees the names, then the record.
+ * Entry: the list; 0 is allowed.
+ * Exit: nothing. */
+/* @implements 0x0068E0AA ff7 FreeDirectoryList */
+void FreeDirectoryList(void *list)
 {
-    if (arg0) {
-        func_0065F610(*(int *)((char *)arg0 + 4), "C:\\lib\\src\\file\\direct.cpp", 38);
-        func_0065F610((int)arg0, "C:\\lib\\src\\file\\direct.cpp", 39);
+    if (list) {
+        FreeMemory(*(int *)((char *)list + 4), "C:\\lib\\src\\file\\direct.cpp", 38);
+        FreeMemory((int)list, "C:\\lib\\src\\file\\direct.cpp", 39);
     }
 }
 
-/* @draft 0x0068E0DE ff7 func_0068E0DE */
-S_00428FFC_mC *func_0068E0DE(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Makes an empty list for a number of directory entries.
+ * HOW: Takes a cleared record and 32 bytes for each name; a list for no entries gets no room
+ *      for names.
+ * Entry: number of entries.
+ * Exit: returns the list, or 0 when there is no memory for the record. */
+/* @implements 0x0068E0DE ff7 MakeDirectoryList */
+void *MakeDirectoryList(int entryTotal)
 {
-    S_00428FFC_mC *local_4i;
+    NewDirectoryList *list;
 
-    local_4i = func_0065FA29(1, 8, "C:\\lib\\src\\file\\direct.cpp", 47);
-    if (local_4i) {
-        *(int *)local_4i = (int)arg0;
-        if ((int)arg0 > 0) {
-            *(int *)((char *)local_4i + 4) = (int)func_0065FA29((int)arg0, 32, "C:\\lib\\src\\file\\direct.cpp", 53);
+    list = (NewDirectoryList *)AllocateClearedMemory(1, 8, "C:\\lib\\src\\file\\direct.cpp", 47);
+    if (list) {
+        *(int *)list = entryTotal;
+        if (entryTotal > 0) {
+            *(int *)((char *)list + 4) = (int)AllocateClearedMemory(entryTotal, 32, "C:\\lib\\src\\file\\direct.cpp", 53);
         } else {
-            local_4i->f04 = 0.0f;
+            list->entries = 0.0f;
         }
     }
-    return local_4i;
+    return list;
 }
 
-/* @draft 0x0068E13A ff7 func_0068E13A */
-S_00428FFC_mC *func_0068E13A(int arg0, int arg1)
+/* WHAT IT DOES: Counts the entries of a directory that match a pattern.
+ * HOW: Walks through the finds of the system and leaves out "." and "..". The attribute 0x10
+ *      tells a directory from a file.
+ * Entry: 0 for files, 1 for directories, 2 for both; the pattern.
+ * Exit: returns the count, 0 for any other kind. */
+/* @implements 0x0068E13A ff7 CountDirectoryEntries */
+void *CountDirectoryEntries(int entryKind, int pattern)
 {
-    S_00428FFC_mC *local_12Co;
-    int local_128i;
-    int local_124g;
-    int local_120g;
-    int local_11Ch;
-    int local_118b[5];
-    int local_104a[65];
+    int entryTotal;
+    int ownSearchEnded;
+    int unusedAttributes;
+    int searchHandle;
+    int valid;
+    int findData[5];
+    int theEntryName[65];
 
-    local_12Co = 0;
-    local_11Ch = 1;
-    switch (arg0) {
+    entryTotal = 0;
+    valid = 1;
+    switch (entryKind) {
     case 0:
-        local_124g = 0;
+        unusedAttributes = 0;
         break;
     case 1:
-        local_124g = 16;
+        unusedAttributes = 16;
         break;
     case 2:
-        local_124g = 16;
+        unusedAttributes = 16;
         break;
     default:
-        local_11Ch = 0;
+        valid = 0;
     }
-    if (local_11Ch) {
-        local_128i = 0;
-        local_120g = _findfirst(arg1, (int)local_118b);
-        if (local_120g != -1) {
-            while (!local_128i) {
-                switch (arg0) {
+    if (valid) {
+        ownSearchEnded = 0;
+        searchHandle = _findfirst(pattern, (int)findData);
+        if (searchHandle != -1) {
+            while (!ownSearchEnded) {
+                switch (entryKind) {
                 case 0:
-                    if (!(local_118b[0] & 0x10) && func_0068E060((int)local_104a)) {
-                        (*(int *)&local_12Co)++;
+                    if (!(findData[0] & 0x10) && IsRealDirectoryEntry((int)theEntryName)) {
+                        (*(&entryTotal))++;
                     }
                     break;
                 case 1:
-                    if (local_118b[0] & 0x10 && func_0068E060((int)local_104a)) {
-                        (*(int *)&local_12Co)++;
+                    if (findData[0] & 0x10 && IsRealDirectoryEntry((int)theEntryName)) {
+                        (*(&entryTotal))++;
                     }
                     break;
                 case 2:
-                    if (func_0068E060((int)local_104a)) {
-                        (*(int *)&local_12Co)++;
+                    if (IsRealDirectoryEntry((int)theEntryName)) {
+                        (*(&entryTotal))++;
                     }
                 }
-                local_128i = _findnext(local_120g, (int)local_118b);
+                ownSearchEnded = _findnext(searchHandle, (int)findData);
             }
-            _findclose(local_120g);
+            _findclose(searchHandle);
         }
     }
-    return local_12Co;
+    return (void *)entryTotal;
 }
 
-/* @draft 0x0068E2DC ff7 func_0068E2DC */
-S_00428FFC_mC *func_0068E2DC(int arg0, char *arg1)
+/* WHAT IT DOES: Makes a list of the files, the directories or both that match a pattern.
+ * HOW: Counts the entries first and makes a list for that many. Then it searches again and
+ *      copies the names in the order they are found, leaving out "." and "..". Entries beyond
+ *      the first count are not taken. The names go into 32 bytes each without a check of their
+ *      length.
+ * Entry: 0 for files, 1 for directories, 2 for both; the pattern.
+ * Exit: returns the list, or 0 when there is no memory. */
+/* @implements 0x0068E2DC ff7 ListDirectory */
+void *ListDirectory(int entryKind, char *pattern)
 {
-    S_00428FFC_mC *local_134n;
-    S_00428FFC_mC *local_130l;
-    int local_12Cn;
-    int local_128h;
-    int local_124e;
-    int local_120d;
-    int local_11Ce;
-    int local_118[5];
-    int local_104a[65];
+    void *directory;
+    void *entryTotal;
+    int entryIndex;
+    int searchEnded;
+    int ownAttributes;
+    int thisSearchHandle;
+    int valid;
+    int findData[5];
+    int theEntryName[65];
 
-    local_130l = func_0068E13A(arg0, (int)arg1);
-    local_134n = func_0068E0DE(local_130l);
-    if (local_134n) {
-        local_11Ce = 1;
-        switch (arg0) {
+    entryTotal = CountDirectoryEntries(entryKind, (int)pattern);
+    directory = MakeDirectoryList((int)entryTotal);
+    if (directory) {
+        valid = 1;
+        switch (entryKind) {
         case 0:
-            local_124e = 0;
+            ownAttributes = 0;
             break;
         case 1:
-            local_124e = 16;
+            ownAttributes = 16;
             break;
         case 2:
-            local_124e = 16;
+            ownAttributes = 16;
             break;
         default:
-            local_11Ce = 0;
+            valid = 0;
         }
-        if (local_11Ce) {
-            local_12Cn = 0;
-            local_128h = 0;
-            local_120d = _findfirst((int)arg1, (int)local_118);
-            if (local_120d != -1) {
-                while (!local_128h) {
-                    if (local_12Cn < (int)local_130l) {
-                        switch (arg0) {
+        if (valid) {
+            entryIndex = 0;
+            searchEnded = 0;
+            thisSearchHandle = _findfirst((int)pattern, (int)findData);
+            if (thisSearchHandle != -1) {
+                while (!searchEnded) {
+                    if (entryIndex < (int)entryTotal) {
+                        switch (entryKind) {
                         case 0:
-                            if (!(local_118[0] & 0x10) && func_0068E060((int)local_104a)) {
-                                sprintf(*(int *)((char *)local_134n + 4) + local_12Cn * 32, (int)"%s", (int)local_104a);
-                                local_12Cn++;
+                            if (!(findData[0] & 0x10) && IsRealDirectoryEntry((int)theEntryName)) {
+                                sprintf(*(int *)((char *)directory + 4) + entryIndex * 32, (int)"%s", (int)theEntryName);
+                                entryIndex++;
                             }
                             break;
                         case 1:
-                            if (local_118[0] & 0x10 && func_0068E060((int)local_104a)) {
-                                sprintf(*(int *)((char *)local_134n + 4) + local_12Cn * 32, (int)"%s", (int)local_104a);
-                                local_12Cn++;
+                            if (findData[0] & 0x10 && IsRealDirectoryEntry((int)theEntryName)) {
+                                sprintf(*(int *)((char *)directory + 4) + entryIndex * 32, (int)"%s", (int)theEntryName);
+                                entryIndex++;
                             }
                             break;
                         case 2:
-                            if (func_0068E060((int)local_104a)) {
-                                sprintf(*(int *)((char *)local_134n + 4) + local_12Cn * 32, (int)"%s", (int)local_104a);
-                                local_12Cn++;
+                            if (IsRealDirectoryEntry((int)theEntryName)) {
+                                sprintf(*(int *)((char *)directory + 4) + entryIndex * 32, (int)"%s", (int)theEntryName);
+                                entryIndex++;
                             }
                         }
                     } else {
                         break;
                     }
-                    local_128h = _findnext(local_120d, (int)local_118);
+                    searchEnded = _findnext(thisSearchHandle, (int)findData);
                 }
-                _findclose(local_120d);
+                _findclose(thisSearchHandle);
             }
         }
     }
-    return local_134n;
+    return directory;
 }
 
-/* @draft 0x0068E54E ff7 func_0068E54E */
-void func_0068E54E(int *arg0, S_0068E54E_C *arg1)
+/* WHAT IT DOES: Fills a table with the address of every name of a directory list.
+ * HOW: The names lie 32 bytes apart.
+ * Entry: the table, the list.
+ * Exit: the table is filled; nothing is done when one of the two is missing. */
+/* @implements 0x0068E54E ff7 FillDirectoryNameTable */
+void FillDirectoryNameTable(int *nameTable, DirectoryList *list)
 {
-    int local_4i;
+    int i;
 
-    if (arg0 && arg1) {
-        for (local_4i = 0; local_4i < arg1->f00; local_4i++) {
-            arg0[local_4i] = arg1->f04 + local_4i * 32;
+    if (nameTable && list) {
+        for (i = 0; i < list->entryCount; i++) {
+            nameTable[i] = list->entries + i * 32;
         }
     }
 }
 
-/* @draft 0x0068E597 ff7 func_0068E597 */
-S_00428FFC_mC *func_0068E597(S_0068E597_8 *arg0)
+/* WHAT IT DOES: Makes a table with the address of every name of a directory list.
+ * HOW: Takes memory for one address per entry and fills it; the names lie 32 bytes apart. The
+ *      memory is not checked before it is used.
+ * Entry: the list.
+ * Exit: returns the table, or 0 without a list. */
+/* @implements 0x0068E597 ff7 MakeDirectoryNameTable */
+void *MakeDirectoryNameTable(FoundFileList *list)
 {
-    int local_8a;
-    S_00428FFC_mC *local_4i;
+    int i;
+    int nameTable;
 
-    local_4i = 0;
-    if (arg0) {
-        local_4i = func_0065FA29(arg0->f00, 4, "C:\\lib\\src\\file\\direct.cpp", 254);
-        for (local_8a = 0; local_8a < arg0->f00; local_8a++) {
-            *(int *)((char *)local_4i + local_8a * 4) = arg0->f04 + local_8a * 32;
+    nameTable = 0;
+    if (list) {
+        nameTable = (int)AllocateClearedMemory(list->entryCount, 4, "C:\\lib\\src\\file\\direct.cpp", 254);
+        for (i = 0; i < list->entryCount; i++) {
+            *(int *)((char *)nameTable + i * 4) = list->entries + i * 32;
         }
     }
-    return local_4i;
+    return (void *)nameTable;
 }
 
-/* @draft 0x0068E603 ff7 func_0068E603 */
-void func_0068E603(int *arg0, int *arg1)
+/* WHAT IT DOES: Compares two entries of a table of names for sorting.
+ * HOW: Follows both addresses to the names and compares them without regard to capitals.
+ * Entry: addresses of the two table entries.
+ * Exit: the result of the comparison is left for the sort routine. */
+/* @implements 0x0068E603 ff7 CompareNameTableEntries */
+void CompareNameTableEntries(int *firstEntry, int *secondEntry)
 {
-    int *local_8a;
-    int *local_4i;
+    int *left;
+    int *second;
 
-    local_8a = arg0;
-    local_4i = arg1;
-    _strcmpi(*local_8a, *local_4i);
+    left = firstEntry;
+    second = secondEntry;
+    _strcmpi(*left, *second);
 }
 
-/* @draft 0x0068E62D ff7 func_0068E62D */
-void func_0068E62D(int arg0, int arg1)
+/* WHAT IT DOES: Sorts a table of addresses of names by name.
+ * HOW: Uses the system's quicksort when there is more than one entry. Nothing in the program
+ *      calls it.
+ * Entry: number of entries, the table.
+ * Exit: the addresses in the table have changed places. */
+/* @implements 0x0068E62D ff7 SortNameTable */
+void SortNameTable(int entryTotal, int nameTable)
 {
-    if (arg0 > 1 && arg1) {
-        qsort(arg1, arg0, 4, (int)func_0068E603);
+    if (entryTotal > 1 && nameTable) {
+        qsort(nameTable, entryTotal, 4, (int)CompareNameTableEntries);
     }
 }
 
-/* @draft 0x0068E655 ff7 func_0068E655 */
-void func_0068E655(int arg0, int arg1)
+/* WHAT IT DOES: Compares two names of a directory list for sorting.
+ * HOW: Compares them without regard to capitals.
+ * Entry: the two names.
+ * Exit: the result of the comparison is left for the sort routine. */
+/* @implements 0x0068E655 ff7 CompareDirectoryNames */
+void CompareDirectoryNames(int firstName, int secondName)
 {
-    int local_8a;
-    int local_4i;
+    int second;
+    int first;
 
-    local_4i = arg0;
-    local_8a = arg1;
-    _strcmpi(local_4i, local_8a);
+    first = firstName;
+    second = secondName;
+    _strcmpi(first, second);
 }
 
-/* @draft 0x0068E67B ff7 func_0068E67B */
-void func_0068E67B(S_0068E54E_C *arg0)
+/* WHAT IT DOES: Sorts a directory list by name.
+ * HOW: Uses the system's quicksort on the names of 32 bytes when there is more than one.
+ * Entry: the list.
+ * Exit: the names have changed places. */
+/* @implements 0x0068E67B ff7 SortDirectoryList */
+void SortDirectoryList(DirectoryList *list)
 {
-    if (arg0->f00 > 1) {
-        qsort(arg0->f04, arg0->f00, 32, (int)func_0068E655);
+    if (list->entryCount > 1) {
+        qsort(list->entries, list->entryCount, 32, (int)CompareDirectoryNames);
     }
 }
 
-/* @draft 0x0068E6A4 ff7 func_0068E6A4 */
-void func_0068E6A4(int arg0)
+/* WHAT IT DOES: Prints the names in the current directory for the debugger.
+ * HOW: Picks a pattern by the number, makes the list, sorts it and prints one line for each
+ *      name. Nothing in the program calls it.
+ * Entry: 1 for files *.C, 2 for files *.X, 3 for all files, 4 for all directories, 5 for
+ *        directories without an extension, 6 for everything; 0 prints nothing.
+ * Exit: nothing. */
+/* @implements 0x0068E6A4 ff7 PrintDirectory */
+void PrintDirectory(int listing)
 {
-    int local_D0o[50];
-    S_00428FFC_mC *local_8;
-    int local_4i;
+    int lineText[50];
+    int list;
+    int theI;
 
-    local_8 = 0;
-    switch (arg0) {
+    list = 0;
+    switch (listing) {
     case 0:
         break;
     case 1:
-        local_8 = func_0068E2DC(0, D_009067BC);
+        list = (int)ListDirectory(0, filePatternC);
         break;
     case 2:
-        local_8 = func_0068E2DC(0, D_009067C0);
+        list = (int)ListDirectory(0, filePatternX);
         break;
     case 3:
-        local_8 = func_0068E2DC(0, D_009067C4);
+        list = (int)ListDirectory(0, filePatternAll);
         break;
     case 4:
-        local_8 = func_0068E2DC(1, D_009067C8);
+        list = (int)ListDirectory(1, directoryPatternAll);
         break;
     case 5:
-        local_8 = func_0068E2DC(1, D_009067CC);
+        list = (int)ListDirectory(1, directoryPatternPlain);
         break;
     case 6:
-        local_8 = func_0068E2DC(2, D_009067D0);
+        list = (int)ListDirectory(2, entryPatternAll);
     }
-    if (local_8) {
-        func_0068E67B((S_0068E54E_C *)local_8);
-        sprintf((int)local_D0o, (int)"DIRECTORY START \n");
-        OutputDebugStringA((int)local_D0o);
-        for (local_4i = 0; local_4i < *(int *)local_8; local_4i++) {
-            sprintf((int)local_D0o, (int)D_009067E8, *(int *)((char *)local_8 + 4) + local_4i * 32);
-            OutputDebugStringA((int)local_D0o);
+    if (list) {
+        SortDirectoryList((DirectoryList *)list);
+        sprintf((int)lineText, (int)"DIRECTORY START \n");
+        OutputDebugStringA((int)lineText);
+        for (theI = 0; theI < *(int *)list; theI++) {
+            sprintf((int)lineText, (int)directoryLineFormat, *(int *)((char *)list + 4) + theI * 32);
+            OutputDebugStringA((int)lineText);
         }
     }
-    func_0068E0AA(local_8);
+    FreeDirectoryList((void *)list);
 }
 
-/* @draft 0x0068E7FC ff7 func_0068E7FC */
-int func_0068E7FC(s8 *arg0, u8 *arg1)
+/* WHAT IT DOES: Changes the current directory and can hand back the old one.
+ * HOW: Stores the old directory first, if there is room for it; when that fails, the directory
+ *      is not changed. Errors go to the log. The room for the old directory has to be 200
+ *      bytes.
+ * Entry: the new directory, room for the old one or 0.
+ * Exit: returns 1 when the directory was changed, else 0. The old name is empty when the new
+ *        one is. */
+/* @implements 0x0068E7FC ff7 ChangeDiskDirectory */
+int ChangeDiskDirectory(s8 *newDirectory, u8 *oldDirectory)
 {
-    int local_D0o;
-    int local_CCk;
-    int local_C8d[50];
+    int mayChange;
+    int changed;
+    int theMessage[50];
 
-    local_CCk = 0;
-    if (arg1) {
-        *arg1 = 0;
+    changed = 0;
+    if (oldDirectory) {
+        *oldDirectory = 0;
     }
-    if (arg0 && *arg0) {
-        local_D0o = 1;
-        if (arg1) {
-            if (_getcwd((int)arg1, 200)) {
+    if (newDirectory && *newDirectory) {
+        mayChange = 1;
+        if (oldDirectory) {
+            if (_getcwd((int)oldDirectory, 200)) {
             } else {
-                sprintf((int)local_C8d, (int)"ERROR: COULD NOT GET CURRENT DIRECTORY \n");
-                func_006648F0((char *)(int)local_C8d);
-                local_D0o = 0;
+                sprintf((int)theMessage, (int)"ERROR: COULD NOT GET CURRENT DIRECTORY \n");
+                LogText((char *)theMessage);
+                mayChange = 0;
             }
         }
-        if (local_D0o) {
-            if (!_chdir((int)arg0)) {
-                local_CCk = 1;
+        if (mayChange) {
+            if (!_chdir((int)newDirectory)) {
+                changed = 1;
             } else {
-                sprintf((int)local_C8d, (int)"ERROR: COULD NOT CHANGE TO DIRECTORY %s \n", (int)arg0);
-                func_006648F0((char *)(int)local_C8d);
+                sprintf((int)theMessage, (int)"ERROR: COULD NOT CHANGE TO DIRECTORY %s \n", (int)newDirectory);
+                LogText((char *)theMessage);
             }
         }
     }
-    return local_CCk;
+    return changed;
 }
 
-/* @draft 0x0068E8DD ff7 func_0068E8DD */
-int func_0068E8DD(S_0067D642_8 *arg0, s8 *arg1, u8 *arg2)
+/* WHAT IT DOES: Changes the directory for files on disk or in an archive, as the file settings
+ *      say.
+ * HOW: For files in an archive only the name of the directory is remembered; with no room for
+ *      the old directory it is forgotten again. For files on disk the current directory is
+ *      changed.
+ * Entry: the file settings, the new directory, room for the old one or 0.
+ * Exit: returns 1 when a directory on disk was changed, else 0. For an archive the old name is
+ *        always empty. */
+/* @implements 0x0068E8DD ff7 ChangeFileDirectory */
+int ChangeFileDirectory(GraphicsLoadOptions *settings, s8 *newDirectory, u8 *oldDirectory)
 {
-    int local_4i;
+    int changed;
 
-    local_4i = 0;
-    if (arg0->f04) {
-        if (arg2) {
-            *arg2 = 0;
-            if (arg1) {
-                func_00674FE3(arg1);
+    changed = 0;
+    if (settings->startsActive) {
+        if (oldDirectory) {
+            *oldDirectory = 0;
+            if (newDirectory) {
+                SetArchiveDirectory(newDirectory);
             }
         } else {
-            func_00675069();
+            ClearArchiveDirectory();
         }
     } else {
-        local_4i = func_0068E7FC(arg1, arg2);
+        changed = ChangeDiskDirectory(newDirectory, oldDirectory);
     }
-    return local_4i;
+    return changed;
 }

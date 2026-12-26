@@ -1,180 +1,220 @@
 #include "game.h"
 
-/* @draft 0x0054F200 ff7 func_0054F200 */
-void func_0054F200(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named MIZU,
+ *      water, unless they are there already.
+ * HOW: Asks for the 3 files of the folder SPECIAL/MIZU with keep kind 0. Does nothing while the
+ *      battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x0054F200 ff7 LoadMizuDrawings */
+void LoadMizuDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B606F0) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_0089CA78;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/MIZU", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B606F0, local_18e);
+    if (battleResources && !mizuSet) {
+        fileCount = 3;
+        drawings = mizuFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/MIZU", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&mizuSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0054F290 ff7 func_0054F290 */
-void func_0054F290(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that shoots a jet of water at its
+ *      target. The game's name for its files is MIZU, water.
+ * HOW: Sets the size of the jet and starts the targets.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0054F290 ff7 StartMizuEffect */
+void StartMizuEffect(int targets, int attacker)
 {
-    D_00B606D8 = 1;
-    D_00B606E0 = 0x2000;
-    D_00B606E4 = 0;
-    D_00B606E8 = 0x2000;
-    func_0054F2CC(arg0, arg1);
+    mizuJetQuarters = 1;
+    mizuJetScaleX = 0x2000;
+    mizuJetLength = 0;
+    mizuJetScaleZ = 0x2000;
+    StartMizuTargets(targets, attacker);
 }
 
-/* @draft 0x0054F2CC ff7 func_0054F2CC */
-void func_0054F2CC(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Mizu attack on all its targets.
+ * HOW: Loads the drawings, starts the effect on each target with 4 frames between them and
+ *      plays sound 235 for the attacker.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0054F2CC ff7 StartMizuTargets */
+void StartMizuTargets(int targets, int attacker)
 {
-    func_0054F200();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0054F301);
-    func_00430CA2(235, arg1, 0);
+    LoadMizuDrawings();
+    ForEachTarget(targets, attacker, 4, (int)StartMizuOnTarget);
+    PlayBattleSoundAtActor(235, attacker, 0);
 }
 
-/* @draft 0x0054F301 ff7 func_0054F301 */
-void func_0054F301(int arg0, int arg1)
+/* WHAT IT DOES: Starts the jet of the Mizu attack for one target.
+ * HOW: The task gets the place of the attacker's ninth attach part, the middle of the target
+ *      and its number.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0054F301 ff7 StartMizuOnTarget */
+void StartMizuOnTarget(int victim, int attacker)
 {
-    S_0054F301_m8 *local_8a;
-    int unused_4m;
+    EffectTask *started;
+    int unused;
 
-    local_8a = (S_0054F301_m8 *)(func_005BEBC0((int)func_0054F379) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_8a + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_8a + 12));
-    local_8a->f1C = arg0;
+    started = &effectTasks[StartEffectTask((int)RunMizu)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)started + 4));
+    GetActorBonePosition(victim, battleActorStates[victim].centerPart, (PointWork *)((int)started + 12));
+    started->target = victim;
 }
 
-/* @draft 0x0054F379 ff7 func_0054F379 */
-void func_0054F379(void)
+/* WHAT IT DOES: Runs the Mizu attack on one target frame by frame.
+ * HOW: Frame 0 starts the jet and works out how long it has to be for the way. From frame 6 to
+ *      9 three splashes a frame appear at the target, two of the first kind and one of the
+ *      second. The target is hit on frame 10 and the task ends after 15. Stands still while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054F379 ff7 RunMizu */
+void RunMizu(void)
 {
-    int unused_48d[11];
-    S_0054F379_m1C *local_1Cl;
-    int unused_18a;
-    s16 local_14e;
-    s16 local_10c;
-    S_0054F379_mC *local_Ch;
-    s16 local_8g[2];
-    s16 local_4i;
+    int curUnused[11];
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    s16 oneDistance;
+    MovingEffectTask *effect;
+    s16 difference[2];
+    s16 gapZ;
 
-    local_Ch = (S_0054F379_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_Ch->f02) {
-            local_1Cl = (S_0054F379_m1C *)(func_005BEBC0((int)func_0054F825) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Cl->f14 = func_00662033(local_Ch->f0C - local_Ch->f04, local_Ch->f10 - local_Ch->f08);
-            local_1Cl->f04 = local_Ch->f04;
-            local_1Cl->f06 = local_Ch->f06;
-            local_1Cl->f08 = local_Ch->f08;
-            local_1Cl->f0C = local_Ch->f0C - local_Ch->f04;
-            local_8g[0] = local_1Cl->f0C;
-            local_1Cl->f0E = local_Ch->f0E - local_Ch->f06;
-            local_8g[1] = local_1Cl->f0E;
-            local_1Cl->f10 = local_Ch->f10 - local_Ch->f08;
-            local_4i = local_1Cl->f10;
-            local_10c = func_006631F6(local_8g[0] * local_8g[0] + local_8g[1] * local_8g[1] + local_4i * local_4i);
-            local_1Cl->f18 = (local_10c << 12) / 0xaf0;
+        if (!effect->frame) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMizuJet)];
+            child->valueC = PsxArcTan(effect->stepX - effect->x, effect->stepZ - effect->z);
+            child->x = effect->x;
+            child->y = effect->y;
+            child->z = effect->z;
+            child->stepX = effect->stepX - effect->x;
+            difference[0] = child->stepX;
+            child->stepY = effect->stepY - effect->y;
+            difference[1] = child->stepY;
+            child->stepZ = effect->stepZ - effect->z;
+            gapZ = child->stepZ;
+            oneDistance = PsxSquareRoot0(difference[0] * difference[0] + difference[1] * difference[1] + gapZ * gapZ);
+            child->valueD = (oneDistance << 12) / 0xaf0;
         }
-        if (local_Ch->f02 == 10) {
-            func_005C00C8(local_Ch->f1C);
+        if (effect->frame == 10) {
+            ShowTargetHit(effect->target);
         }
-        if (local_Ch->f02 > 5 && local_Ch->f02 < 10) {
-            for (local_14e = 0; local_14e < 2; local_14e++) {
-                local_1Cl = (S_0054F379_m1C *)(func_005BEBC0((int)func_0054F6DC) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_Ch->f1C, D_00BD2828[local_Ch->f1C].f2B, (P_00BADF18 *)((int)local_1Cl + 4));
-                local_1Cl->f04 += rand() % 0x4b0 - 600;
-                local_1Cl->f06 += rand() % 0x4b0 - 600;
-                local_1Cl->f08 += rand() % 0x4b0 - 600;
-                local_1Cl->f1A = 0;
+        if (effect->frame > 5 && effect->frame < 10) {
+            for (i = 0; i < 2; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMizuSplash)];
+                GetActorBonePosition(effect->target, battleActorStates[effect->target].centerPart, (PointWork *)((int)child + 4));
+                child->x += rand() % 0x4b0 - 600;
+                child->y += rand() % 0x4b0 - 600;
+                child->z += rand() % 0x4b0 - 600;
+                child->stepD = 0;
             }
-            local_1Cl = (S_0054F379_m1C *)(func_005BEBC0((int)func_0054F6DC) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_Ch->f1C, D_00BD2828[local_Ch->f1C].f2B, (P_00BADF18 *)((int)local_1Cl + 4));
-            local_1Cl->f04 += rand() % 600 - 300;
-            local_1Cl->f06 += rand() % 600 - 300;
-            local_1Cl->f08 += rand() % 600 - 300;
-            local_1Cl->f1A = 1;
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMizuSplash)];
+            GetActorBonePosition(effect->target, battleActorStates[effect->target].centerPart, (PointWork *)((int)child + 4));
+            child->x += rand() % 600 - 300;
+            child->y += rand() % 600 - 300;
+            child->z += rand() % 600 - 300;
+            child->stepD = 1;
         }
-        local_Ch->f02++;
-        if (local_Ch->f02 == 15) {
-            local_Ch->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0054F6DC ff7 func_0054F6DC */
-void func_0054F6DC(void)
-{
-    int local_Cb;
-    int local_8;
-    S_0054F6DC_m4 *local_4i;
-
-    local_4i = (S_0054F6DC_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = 1;
-    local_8 = 2;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f1A ? 0x2000 : 0x1800, 0);
-    D_0089CAC4 = local_4i->f02;
-    D_0089CAC2 = 96;
-    D_0089CAC1 = D_0089CAC2;
-    D_0089CAC0 = D_0089CAC1;
-    D_0089CAB8 = func_00688985(*(int *)((char *)&local_Cb + local_4i->f1A * 4), D_00B606F0);
-    if (local_4i->f1A != 1) {
-        D_0089CABC = func_00688945(*(int *)((char *)&local_Cb + local_4i->f1A * 4), D_00B606F0);
-    } else {
-        D_0089CABC = func_00428470(3, D_0099F688);
-    }
-    D_00B606DC = func_005D1F6B((S_005D1F6B_8 *)&D_0089CAB8, D_00BD27D8 + 112, 12, D_00B606DC);
-    if (D_00DB2454) {
-    } else if (D_0089CAB8) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089CAB8->f00->f04) {
-            local_4i->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 15) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0054F825 ff7 func_0054F825 */
-void func_0054F825(void)
+/* WHAT IT DOES: Draws one splash at the target of the Mizu attack.
+ * HOW: The first kind is one and a half times its size, the second twice; the second uses a
+ *      picture of the battle's own. Both are drawn at three quarters of their brightness and
+ *      end after the last frame. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054F6DC ff7 DrawMizuSplash */
+void DrawMizuSplash(void)
 {
-    int local_64[4];
-    int local_54f[2];
-    int local_4Cg[2];
-    S_0054F825_m44 *local_44;
-    int local_40o[8];
-    int local_20m[8];
+    int firstDrawing;
+    int secondDrawing;
+    EffectTask *oneTask;
 
-    local_44 = (S_0054F825_m44 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089CAC8 = func_00688905(0, D_00B606F0);
-    func_005D2B8F((P_00A76A1C *)((int)local_44 + 12), (S_005D2B8F_C *)(int)local_40o);
-    func_0066239E((P_00B3F1F0 *)D_0089CAD8, (S_00663133_8 *)(int)local_64);
-    func_00661AF5((S_005D2B8F_C *)(int)local_40o, (S_005D2B8F_C *)(int)local_64, (S_00663133_8 *)(int)local_64);
-    D_00B606E4 = local_44->f18 * D_00B606D8 / 4;
-    func_00662E50((S_005D2B8F_C *)(int)local_64, (P_00A97BB4 *)&D_00B606E0);
-    *(int *)((char *)local_54f + 2) = local_44->f04;
-    *(int *)((char *)local_54f + 6) = local_44->f06;
-    *(int *)((char *)local_4Cg + 2) = local_44->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_64, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    func_00662E1F(0, 0, 0);
-    D_00B606DC = func_005D1B14((S_005D1B14_8 *)&D_0089CAC8, D_00BD27D8 + 112, 12, D_00B606DC);
-    if (D_00DB2454) {
+    oneTask = &effectTasks[currentEffectTask];
+    firstDrawing = 1;
+    secondDrawing = 2;
+    PlaceScaledBillboard((EffectScratchVector *)((int)oneTask + 4), oneTask->pictureIndex ? 0x2000 : 0x1800, 0);
+    mizuSplashFrame = oneTask->frame;
+    mizuSplashBlue = 96;
+    mizuSplashGreen = mizuSplashBlue;
+    mizuSplashRed = mizuSplashGreen;
+    mizuSplashSprite = GetSecondOfSet(*(int *)((char *)&firstDrawing + oneTask->pictureIndex * 4), mizuSet);
+    if (oneTask->pictureIndex != 1) {
+        mizuSplashTexture = GetSpriteOfSet(*(int *)((char *)&firstDrawing + oneTask->pictureIndex * 4), mizuSet);
     } else {
-        if (local_44->f02 < 4) {
-            D_00B606D8++;
+        mizuSplashTexture = GetBattleTexture(3, battleResources);
+    }
+    mizuPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&mizuSplashSprite, battleOrderingTable + 112, 12, mizuPacketPointer);
+    if (battlePaused) {
+    } else if (mizuSplashSprite) {
+        oneTask->frame++;
+        if (oneTask->frame >= mizuSplashSprite->kind->frameCount) {
+            oneTask->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the jet of water of the Mizu attack.
+ * HOW: The model points to the target. It gets longer by a quarter of the way a frame for 4
+ *      frames and then narrower by half its size. Ends after 8 frames. All jets share one
+ *      length and width. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054F825 ff7 DrawMizuJet */
+void DrawMizuJet(void)
+{
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    ShownEffectTask *task;
+    int wayMatrix[8];
+    int screenMatrix[8];
+
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    mizuJetModel = GetDrawingOfSet(0, mizuSet);
+    BuildDirectionMatrix((PsxMatrix *)((int)task + 12), (PsxMatrix *)wayMatrix);
+    PsxRotMatrix((EffectScratchVector *)mizuJetTurn, (PsxTurnMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)wayMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    mizuJetLength = task->valueD * mizuJetQuarters / 4;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&mizuJetScaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    mizuPacketPointer = DrawEffectModel((ModelDrawRequest *)&mizuJetModel, battleOrderingTable + 112, 12, mizuPacketPointer);
+    if (battlePaused) {
+    } else {
+        if (task->frame < 4) {
+            mizuJetQuarters++;
         } else {
-            D_00B606E0 -= 0x800;
-            D_00B606E8 -= 0x800;
+            mizuJetScaleX -= 0x800;
+            mizuJetScaleZ -= 0x800;
         }
-        local_44->f02++;
-        if (local_44->f02 == 8) {
-            local_44->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 8) {
+            task->state = 0xffff;
         }
     }
 }

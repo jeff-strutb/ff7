@@ -1,480 +1,517 @@
 #include "game.h"
 
-/* @draft 0x006F4CE0 ff7 func_006F4CE0 */
-void func_006F4CE0(void)
+/* WHAT IT DOES: Loads the portraits of the party again when the save screen goes back to the
+ *      main menu.
+ * HOW: Leaves out empty places.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F4CE0 ff7 ReloadPortraitsAfterSave */
+void ReloadPortraitsAfterSave(void)
 {
-    int local_8a;
-    int local_4i;
+    int theCharacter;
+    int member;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        local_8a = D_00DB1818[local_4i];
-        if (local_8a == 255) {
+    for (member = 0; member < 3; member++) {
+        theCharacter = partyMembers[member];
+        if (theCharacter == 255) {
             continue;
         }
-        func_006B7C7A(local_8a, local_4i);
+        LoadPartyPortrait(theCharacter, member);
     }
 }
 
-/* @draft 0x006F4D2D ff7 func_006F4D2D */
+/* WHAT IT DOES: Saves the game in one place of a save file.
+ * HOW: Fills the preview, works out the checksum and copies the game to its place among the
+ *      fifteen in memory. Then the whole file is written: a mark of four bytes, one byte with
+ *      the place of the cursor, the bits of the used places, and all fifteen games. A new file
+ *      is created, one that exists is opened for writing.
+ * Entry: the place in the lower four bits, the number of the file above them.
+ * Exit: 0 when it was written, 1 when the file could not be opened. */
+/* @implements 0x006F4D2D ff7 WriteSaveFile */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-s16 func_006F4D2D(int arg0)
+s16 WriteSaveFile(int packedPlaceArg)
 {
-    int local_18;
-    int local_14g;
-    S_00428FFC_mC *local_10e;
-    int local_Cg;
-    u8 local_8g;
-    int local_4i;
+    int thisUsedPlaces;
+    int openMode;
+    int curFile;
+    int saveFile;
+    u8 cursorByte;
+    int ownFileMark;
 
-    local_10e = 0;
-    local_Cg = (arg0 & 0xf0) >> 4;
-    arg0 &= 0xf;
-    local_8g = D_00DB8114 * 16 | D_00DB8104;
-    func_00718AD3();
-    D_00DB2458 = 1;
-    D_00DB1320 = func_00718C8A(0x10f0, &D_00DB1324);
-    memcpy((char *)((int)D_00DC8CE8 + arg0 * 0x10f4), (char *)&D_00DB1320, 0x10f4);
-    func_00716906(0, arg0);
-    D_00DB2458 = 0;
-    local_4i = 0x6277371;
-    local_14g = func_0071711F(local_Cg) ? 3 : 2;
-    sprintf((int)D_00DC8AD0, (int)"%ssave/save%02d.ff7", (int)D_00991D48, local_Cg);
-    local_10e = func_0067DB47(local_14g, (S_00428FFC_mC *)D_00DC8AD0);
-    if (local_10e) {
-        D_00DB271C |= 1 << arg0;
-        local_18 = D_00DB271C;
-        func_0067DC95(4, (int)&local_4i, (S_0067DC95_10 *)local_10e);
-        func_0067DC95(1, (int)&local_8g, (S_0067DC95_10 *)local_10e);
-        func_0067DC95(4, (int)&local_18, (S_0067DC95_10 *)local_10e);
-        func_0067DC95(0xfe4c, (int)D_00DC8CE8, (S_0067DC95_10 *)local_10e);
-        func_0067D601(local_10e);
-        D_00DC8BD0[local_Cg].f00 = 1;
+    curFile = 0;
+    saveFile = (packedPlaceArg & 0xf0) >> 4;
+    packedPlaceArg &= 0xf;
+    cursorByte = savePlaceFirstRow * 16 | savePlaceRow;
+    FillSavePreview();
+    isBattlePaused = 1;
+    savedGame = ComputeSaveChecksum(0x10f0, &previewLevel);
+    memcpy((void *)(saveFileData + packedPlaceArg * 0x10f4), (const void *)&savedGame, 0x10f4);
+    CopySavePreview(0, packedPlaceArg);
+    isBattlePaused = 0;
+    ownFileMark = 0x6277371;
+    openMode = IsSaveFileNew(saveFile) ? 3 : 2;
+    sprintf((int)menuFilePath, (int)"%ssave/save%02d.ff7", (int)installPath, saveFile);
+    curFile = (int)OpenGameFile(openMode, menuFilePath);
+    if (curFile) {
+        usedSavePlaces |= 1 << packedPlaceArg;
+        thisUsedPlaces = usedSavePlaces;
+        WriteGameFile(4, (int)&ownFileMark, (WrittenGameFile *)curFile);
+        WriteGameFile(1, (int)&cursorByte, (WrittenGameFile *)curFile);
+        WriteGameFile(4, (int)&thisUsedPlaces, (WrittenGameFile *)curFile);
+        WriteGameFile(0xfe4c, saveFileData, (WrittenGameFile *)curFile);
+        CloseGameFile((void *)curFile);
+        saveFileStates[saveFile].state = 1;
         return 0;
     }
     return 1;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006F4EB6 ff7 func_006F4EB6 */
-void func_006F4EB6(int arg0)
+/* WHAT IT DOES: Sets the start values of the save screen.
+ * HOW: A cursor of five columns and two rows over the ten files, the rectangles for the screen
+ *      size, the portraits of all characters and the state of the files.
+ * Entry: 1 when the field opened the screen, 0 for the main menu.
+ * Exit: nothing. */
+/* @implements 0x006F4EB6 ff7 OpenSaveScreen */
+void OpenSaveScreen(int fromField)
 {
-    D_00DB80B0 = 240;
-    D_00DBB608 = arg0;
-    D_00DBB610 = 0;
-    func_006EAEF0((S_006EAEF0_8 *)&D_00DB80C8, 0, 0, 5, 2, 0, 0, 5, 2, 0, 0, 0, 1, 0, 0);
-    if (D_00DB28F4 != 1) {
-        D_00DB80B8 = (int)D_009107A8;
+    saveHintWait = 240;
+    saveFromField = fromField;
+    saveScreenStep = 0;
+    InitMenuCursor((MenuCursor *)&saveFileColumn, 0, 0, 5, 2, 0, 0, 5, 2, 0, 0, 0, 1, 0, 0);
+    if (isLowResolution != 1) {
+        saveListRects = (int)savePlaceRects;
     } else {
-        D_00DB80B8 = (int)D_009107C0;
+        saveListRects = (int)savePlaceRectsLow;
     }
-    func_00718A4F();
-    if (D_00DBB608) {
-        func_006B7D53(0);
+    SelectSavePreviewLayout();
+    if (saveFromField) {
+        LoadCharacterPortraits(0);
     } else {
-        func_006B7D53(2);
+        LoadCharacterPortraits(2);
     }
-    func_0071712E(1);
-    D_00DB28CC = 1;
+    FindSaveFiles(1);
+    separateScreenOpen = 1;
 }
 
-/* @draft 0x006F4F57 ff7 func_006F4F57 */
-void func_006F4F57(void)
+/* WHAT IT DOES: Frees what the save screen has loaded.
+ * HOW: The nine portraits and the memory of the save file.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F4F57 ff7 CloseSaveScreen */
+void CloseSaveScreen(void)
 {
-    func_006B80DB();
-    func_007170EF();
-    D_00DB28CC = 0;
+    FreeCharacterPortraits();
+    FreeSaveFileData();
+    separateScreenOpen = 0;
 }
 
-/* @draft 0x006F4F70 ff7 func_006F4F70 */
-void func_006F4F70(int arg0)
+/* WHAT IT DOES: Runs the save screen for one frame: picture and input.
+ * HOW: A step number says what goes on. Step 0 shows the ten files, those that do not exist in
+ *      grey, and reads the one that is chosen. Step 2 checks one place in each frame and shows
+ *      a gauge, step 3 waits a moment. Step 1 shows the places, three at a time, with their
+ *      previews or the word for an empty place, in a limited part of the screen; step 7 asks
+ *      yes or no over it, step 4 shows that it saves and then writes the file. The list goes
+ *      back to step 0 when the first or the second save file does not exist, whichever was
+ *      chosen. For the field the screen fades itself, else the change of the main menu is used.
+ *      The picture is drawn for the 640 by 480 or the 320 by 240 screen.
+ * Entry: frame counter, for the blinking.
+ * Exit: nothing. */
+/* @implements 0x006F4F70 ff7 StepSaveScreen */
+void StepSaveScreen(int frame)
 {
-    int local_30k;
-    int local_2Ck;
-    int local_28f;
-    int local_24g;
-    int local_20e;
-    int local_1Ce;
-    int local_18p;
-    int local_14a;
-    int local_10o;
-    int local_Ck[2];
-    int local_4i;
+    int thisLineTop;
+    int stepDoneNow;
+    int theShownRows;
+    int oneOldStep;
+    int gaugeColour;
+    int nameX;
+    int theTextWidth;
+    int placeRow;
+    int myFileNumber;
+    int box[2];
+    int readResult;
 
-    if (D_00DB28F4 != 1) {
-        if (!D_00DBB608) {
-            func_006BFA66(D_00DB27F8);
-        } else if (!D_00DB80BC) {
-            if (!func_00718D70(-15)) {
-                D_00DB80BC = 1;
+    if (isLowResolution != 1) {
+        if (!saveFromField) {
+            DrawMenuTitle(menuTitleNumber);
+        } else if (!saveScreenFade) {
+            if (!StepScreenFade(-15)) {
+                saveScreenFade = 1;
             }
         } else {
-            if (D_00DB80BC == 2 && func_00718D70(15) == 255) {
-                D_00DB80BC = -1;
+            if (saveScreenFade == 2 && StepScreenFade(15) == 255) {
+                saveScreenFade = -1;
             }
         }
-        local_2Ck = 0;
-        if ((!func_006BF9C8() || (D_00DBB608 && D_00DB80BC == 1)) && (!func_006BAB30() && D_00DB80B0)) {
-            D_00DB80B0--;
+        stepDoneNow = 0;
+        if ((!GetMenuTransition() || (saveFromField && saveScreenFade == 1)) && (!IsMenuMessageOpen() && saveHintWait)) {
+            saveHintWait--;
         }
-        func_006EB650(128);
-        switch (D_00DBB610) {
+        MarkMenuPart(128);
+        switch (saveScreenStep) {
         case 0:
-            func_006E1578(D_00910778 + D_00DB80C8 * 91 + (-25), D_0091077A + D_00DB80CC * 26 + 13, 0x3e4ccccd);
-            func_006EBCC3(10, 13, "3ELECT", 7, 0x3e4ccccd);
-            local_30k = 0;
-            local_1Ce = local_30k;
-            for (local_10o = 0; local_10o < 10; local_10o++) {
-                func_006EBCC3(D_00910778 + local_1Ce + 20, D_0091077A + local_30k + 11, (char *)(local_10o * 12 + (int)"3AVE"), D_00DC8BD0[local_10o].f00 - 1 ? 0 : 7, 0x3e570a3d);
-                local_1Ce = local_1Ce + func_006EB662((char *)(local_10o * 12 + (int)"3AVE")) + 17;
-                if (local_10o == 4) {
-                    local_1Ce = 0;
-                    local_30k = 26;
+            DrawMenuHand(saveFileBoxLeft + saveFileColumn * 91 + (-25), saveFileBoxTop + saveFileRow * 26 + 13, 0x3e4ccccd);
+            DrawMenuText(10, 13, "3ELECT", 7, 0x3e4ccccd);
+            thisLineTop = 0;
+            nameX = thisLineTop;
+            for (myFileNumber = 0; myFileNumber < 10; myFileNumber++) {
+                DrawMenuText(saveFileBoxLeft + nameX + 20, saveFileBoxTop + thisLineTop + 11, (char *)(myFileNumber * 12 + (int)("3AVE")), saveFileStates[myFileNumber].state - 1 ? 0 : 7, 0x3e570a3d);
+                nameX = nameX + GetTextWidth((char *)(myFileNumber * 12 + (int)("3AVE"))) + 17;
+                if (myFileNumber == 4) {
+                    nameX = 0;
+                    thisLineTop = 26;
                 }
             }
-            func_006DDEE0((P_00DC5CF8 *)&D_00910778, 0.211f);
+            DrawMenuWindow((MenuRects *)&saveFileBoxLeft, 0.211f);
             break;
         case 7:
-            func_006E1578(D_00910790 + 35, D_00910792 + D_00DB8254 * 26 + 45, 0);
-            func_006EBCC3(D_00910790 + 17, D_00910792 + 13, "!RE", 7, 0x3dcccccd);
-            func_006EBCC3(D_00910790 + 80, D_00910792 + 41, D_009172E8, 7, 0x3dcccccd);
-            func_006EBCC3(D_00910790 + 80, D_00910792 + 66, D_0091730C, 7, 0x3dcccccd);
-            func_006DDEE0((P_00DC5CF8 *)&D_00910790, 0.1f);
+            DrawMenuHand(saveQuestionLeft + 35, saveQuestionTop + saveAnswerRow * 26 + 45, 0);
+            DrawMenuText(saveQuestionLeft + 17, saveQuestionTop + 13, "!RE", 7, 0x3dcccccd);
+            DrawMenuText(saveQuestionLeft + 80, saveQuestionTop + 41, saveYesText, 7, 0x3dcccccd);
+            DrawMenuText(saveQuestionLeft + 80, saveQuestionTop + 66, saveNoText, 7, 0x3dcccccd);
+            DrawMenuWindow((MenuRects *)&saveQuestionLeft, 0.1f);
         case 1:
-            if (!D_00DC8BD0[0].f00 || !D_00DC8BD3) {
-                D_00DBB610 = 0;
+            if (!saveFileStates[0].state || !secondSaveFileState) {
+                saveScreenStep = 0;
                 break;
             }
-            func_006F02EA(0, 51, 640, 411);
-            if (D_00DBB610 == 7) {
-                if (arg0 & 2) {
-                    func_006E1578(8, D_00DB8104 * 137 + 120, 0);
+            BeginMenuClip(0, 51, 640, 411);
+            if (saveScreenStep == 7) {
+                if (frame & 2) {
+                    DrawMenuHand(8, savePlaceRow * 137 + 120, 0);
                 }
             } else {
-                func_006E1578(8, D_00DB8104 * 137 + 120, 0);
+                DrawMenuHand(8, savePlaceRow * 137 + 120, 0);
             }
-            local_28f = (D_00DB8130 != 0) + 3;
-            for (local_14a = 0; local_14a < local_28f; local_14a++) {
-                if (D_00DB271C & 1 << local_14a + D_00DB8114) {
-                    func_006DDDF3();
-                    func_00716935(0, local_14a * 137 + D_00DB8124 * 17 + 51, local_14a + D_00DB8114);
-                    func_006DDE29();
+            theShownRows = (savePlaceScrolls != 0) + 3;
+            for (placeRow = 0; placeRow < theShownRows; placeRow++) {
+                if (usedSavePlaces & 1 << placeRow + savePlaceFirstRow) {
+                    SaveWindowColours();
+                    DrawSavePreview(0, placeRow * 137 + savePlaceStep * 17 + 51, placeRow + savePlaceFirstRow);
+                    RestoreWindowColours();
                 } else {
-                    func_006EBCC3(83, local_14a * 137 + D_00DB8124 * 17 + 106, D_00916F40, 6, 0x3ecccccd);
-                    func_006DDDB8((S_006DDDB8_8 *)(int)local_Ck, (S_006DDDB8_C *)(D_00DB80B8 + 16));
-                    func_006DDD91((S_006DDD91_8 *)(int)local_Ck, 0, local_14a * 137 + D_00DB8124 * 17 + 51);
-                    func_006DDEE0((P_00DC5CF8 *)(int)local_Ck, 0.4f);
+                    DrawMenuText(83, placeRow * 137 + savePlaceStep * 17 + 106, emptySaveText, 6, 0x3ecccccd);
+                    CopyMenuRect((MenuRects *)box, (PsxShortVector *)(saveListRects + 16));
+                    MoveMenuRect((MenuRects *)box, 0, placeRow * 137 + savePlaceStep * 17 + 51);
+                    DrawMenuWindow((MenuRects *)box, 0.4f);
                 }
             }
-            func_006EB650(128);
-            func_006C39D5();
-            func_006F0502();
-            func_006EBCC3(10, 13, "3ELECT", 7, 0);
-            func_006EBCC3(343, 13, D_00916F64, 6, 0);
-            func_006EBCC3(func_006EB662(D_00916F64) + 347, 13, (char *)((D_00DB8104 + D_00DB8114 + 13) * 36 + (int)D_00916E20), 7, 0);
-            func_006DDD61((S_006DDD61_8 *)(int)local_Ck, 333, 0, 144, 51);
-            func_006DDEE0((P_00DC5CF8 *)(int)local_Ck, 0.0f);
+            MarkMenuPart(128);
+            FlushCharacterPortraits();
+            EndMenuClip();
+            DrawMenuText(10, 13, "3ELECT", 7, 0);
+            DrawMenuText(343, 13, saveGameLabel, 6, 0);
+            DrawMenuText(GetTextWidth(saveGameLabel) + 347, 13, (char *)((savePlaceRow + savePlaceFirstRow + 13) * 36 + (int)saveScreenTexts), 7, 0);
+            SetMenuRect((MenuRects *)box, 333, 0, 144, 51);
+            DrawMenuWindow((MenuRects *)box, 0.0f);
             break;
         case 2:
         case 3:
-            if (D_00DBB610 == 2) {
-                local_20e = -0x7fbfdf60;
+            if (saveScreenStep == 2) {
+                gaugeColour = -0x7fbfdf60;
             } else {
-                local_20e = -0x7f1f8000;
+                gaugeColour = -0x7f1f8000;
             }
-            func_006EBCC3(10, 13, "#HECKING", 7, 0x3dcccccd);
-            if (!D_00DB8900) {
-                func_006ED506(203, 255, (D_00DBB60C + 1) * 13, 17, local_20e, 0x3dcccccd);
+            DrawMenuText(10, 13, "#HECKING", 7, 0x3dcccccd);
+            if (!saveReadStarts) {
+                DrawShadedBar(203, 255, (savePlacesRead + 1) * 13, 17, gaugeColour, 0x3dcccccd);
             }
-            func_006DDD61((S_006DDD61_8 *)(int)local_Ck, 187, 240, 233, 51);
-            func_006DDEE0((P_00DC5CF8 *)(int)local_Ck, 0.101f);
+            SetMenuRect((MenuRects *)box, 187, 240, 233, 51);
+            DrawMenuWindow((MenuRects *)box, 0.101f);
             break;
         case 4:
-            local_18p = func_006EB662(D_00916F1C);
-            func_006EBCC3(320 - (local_18p + 27) / 2 + 13, 253, D_00916F1C, 7, 0x3dcccccd);
-            func_006DDD61((S_006DDD61_8 *)(int)local_Ck, 320 - (local_18p + 27) / 2, 240, local_18p + 16, 51);
-            func_006DDEE0((P_00DC5CF8 *)(int)local_Ck, 0.101f);
+            theTextWidth = GetTextWidth(savingText);
+            DrawMenuText(320 - (theTextWidth + 27) / 2 + 13, 253, savingText, 7, 0x3dcccccd);
+            SetMenuRect((MenuRects *)box, 320 - (theTextWidth + 27) / 2, 240, theTextWidth + 16, 51);
+            DrawMenuWindow((MenuRects *)box, 0.101f);
         }
-        if (D_00DBB608) {
-            func_006EBCC3(503, 13, D_009107A0, 7, 0);
-            func_006DDEE0((P_00DC5CF8 *)D_009107D8, 0.1f);
+        if (saveFromField) {
+            DrawMenuText(503, 13, saveTitleText, 7, 0);
+            DrawMenuWindow((MenuRects *)saveTitleWindow, 0.1f);
         }
-        func_006DDD61((S_006DDD61_8 *)(int)local_Ck, 0, 0, 640, 51);
-        func_006DDEE0((P_00DC5CF8 *)(int)local_Ck, 0.2f);
+        SetMenuRect((MenuRects *)box, 0, 0, 640, 51);
+        DrawMenuWindow((MenuRects *)box, 0.2f);
     } else {
-        if (!D_00DBB608) {
-            func_006BFEC7(D_00DB27F8);
-        } else if (!D_00DB80BC) {
-            if (!func_00718D70(-15)) {
-                D_00DB80BC = 1;
+        if (!saveFromField) {
+            DrawMenuTitleLow(menuTitleNumber);
+        } else if (!saveScreenFade) {
+            if (!StepScreenFade(-15)) {
+                saveScreenFade = 1;
             }
         } else {
-            if (D_00DB80BC == 2 && func_00718D70(15) == 255) {
-                D_00DB80BC = -1;
+            if (saveScreenFade == 2 && StepScreenFade(15) == 255) {
+                saveScreenFade = -1;
             }
         }
-        local_2Ck = 0;
-        if ((!func_006BF9C8() || (D_00DBB608 && D_00DB80BC == 1)) && (!func_006BAB30() && D_00DB80B0)) {
-            D_00DB80B0--;
+        stepDoneNow = 0;
+        if ((!GetMenuTransition() || (saveFromField && saveScreenFade == 1)) && (!IsMenuMessageOpen() && saveHintWait)) {
+            saveHintWait--;
         }
-        func_006EB650(128);
-        switch (D_00DBB610) {
+        MarkMenuPart(128);
+        switch (saveScreenStep) {
         case 0:
-            func_006E6F3D(D_00910788 + D_00DB80C8 * 43 + (-13), D_0091078A + D_00DB80CC * 13 + 7, 0x3e4ccccd);
-            func_006F0CEA(10, 7, "3ELECT", 7, 0x3e4ccccd);
-            local_30k = 0;
-            local_1Ce = local_30k;
-            for (local_10o = 0; local_10o < 10; local_10o++) {
-                func_006F0CEA(D_00910788 + local_1Ce + 10, D_0091078A + local_30k + 6, (char *)(local_10o * 12 + (int)"3AVE"), D_00DC8BD0[local_10o].f00 - 1 ? 0 : 7, 0x3e570a3d);
-                local_1Ce = local_1Ce + func_006F0718((char *)(local_10o * 12 + (int)"3AVE")) + 9;
-                if (local_10o == 4) {
-                    local_1Ce = 0;
-                    local_30k = 13;
+            DrawMenuHandLow(saveFileBoxLeftLow + saveFileColumn * 43 + (-13), saveFileBoxTopLow + saveFileRow * 13 + 7, 0x3e4ccccd);
+            DrawMenuTextLow(10, 7, "3ELECT", 7, 0x3e4ccccd);
+            thisLineTop = 0;
+            nameX = thisLineTop;
+            for (myFileNumber = 0; myFileNumber < 10; myFileNumber++) {
+                DrawMenuTextLow(saveFileBoxLeftLow + nameX + 10, saveFileBoxTopLow + thisLineTop + 6, (char *)(myFileNumber * 12 + (int)("3AVE")), saveFileStates[myFileNumber].state - 1 ? 0 : 7, 0x3e570a3d);
+                nameX = nameX + GetTextWidthLow((char *)(myFileNumber * 12 + (int)("3AVE"))) + 9;
+                if (myFileNumber == 4) {
+                    nameX = 0;
+                    thisLineTop = 13;
                 }
             }
-            func_006E3FDD((P_00DC5CF8 *)&D_00910788, 0.211f);
+            DrawMenuWindowLow((MenuRects *)&saveFileBoxLeftLow, 0.211f);
             break;
         case 7:
-            func_006E6F3D(D_00910798 + 18, D_0091079A + D_00DB8254 * 13 + 23, 0);
-            func_006F0CEA(D_00910798 + 9, D_0091079A + 7, "!RE", 7, 0x3dcccccd);
-            func_006F0CEA(D_00910798 + 40, D_0091079A + 21, D_009172E8, 7, 0x3dcccccd);
-            func_006F0CEA(D_00910798 + 40, D_0091079A + 33, D_0091730C, 7, 0x3dcccccd);
-            func_006E3FDD((P_00DC5CF8 *)&D_00910798, 0.1f);
+            DrawMenuHandLow(saveQuestionLeftLow + 18, saveQuestionTopLow + saveAnswerRow * 13 + 23, 0);
+            DrawMenuTextLow(saveQuestionLeftLow + 9, saveQuestionTopLow + 7, "!RE", 7, 0x3dcccccd);
+            DrawMenuTextLow(saveQuestionLeftLow + 40, saveQuestionTopLow + 21, saveYesText, 7, 0x3dcccccd);
+            DrawMenuTextLow(saveQuestionLeftLow + 40, saveQuestionTopLow + 33, saveNoText, 7, 0x3dcccccd);
+            DrawMenuWindowLow((MenuRects *)&saveQuestionLeftLow, 0.1f);
         case 1:
-            if (!D_00DC8BD0[0].f00 || !D_00DC8BD3) {
-                D_00DBB610 = 0;
+            if (!saveFileStates[0].state || !secondSaveFileState) {
+                saveScreenStep = 0;
                 break;
             }
-            func_006F3B5E(0, 26, 320, 206);
-            if (D_00DBB610 == 7) {
-                if (arg0 & 2) {
-                    func_006E6F3D(4, D_00DB8104 * 69 + 60, 0);
+            BeginMenuClipLow(0, 26, 320, 206);
+            if (saveScreenStep == 7) {
+                if (frame & 2) {
+                    DrawMenuHandLow(4, savePlaceRow * 69 + 60, 0);
                 }
             } else {
-                func_006E6F3D(4, D_00DB8104 * 69 + 60, 0);
+                DrawMenuHandLow(4, savePlaceRow * 69 + 60, 0);
             }
-            local_28f = (D_00DB8130 != 0) + 3;
-            for (local_14a = 0; local_14a < local_28f; local_14a++) {
-                if (D_00DB271C & 1 << local_14a + D_00DB8114) {
-                    func_006DDDF3();
-                    func_00716CAE(0, local_14a * 69 + D_00DB8124 * 8 + 26, local_14a + D_00DB8114);
-                    func_006DDE29();
+            theShownRows = (savePlaceScrolls != 0) + 3;
+            for (placeRow = 0; placeRow < theShownRows; placeRow++) {
+                if (usedSavePlaces & 1 << placeRow + savePlaceFirstRow) {
+                    SaveWindowColours();
+                    DrawSavePreviewLow(0, placeRow * 69 + savePlaceStep * 8 + 26, placeRow + savePlaceFirstRow);
+                    RestoreWindowColours();
                 } else {
-                    func_006F0CEA(42, local_14a * 69 + D_00DB8124 * 8 + 47, D_00916F40, 6, 0x3ecccccd);
-                    func_006DDDB8((S_006DDDB8_8 *)(int)local_Ck, (S_006DDDB8_C *)(D_00DB80B8 + 16));
-                    func_006DDD91((S_006DDD91_8 *)(int)local_Ck, 0, local_14a * 69 + D_00DB8124 * 8 + 26);
-                    func_006E3FDD((P_00DC5CF8 *)(int)local_Ck, 0.4f);
+                    DrawMenuTextLow(42, placeRow * 69 + savePlaceStep * 8 + 47, emptySaveText, 6, 0x3ecccccd);
+                    CopyMenuRect((MenuRects *)box, (PsxShortVector *)(saveListRects + 16));
+                    MoveMenuRect((MenuRects *)box, 0, placeRow * 69 + savePlaceStep * 8 + 26);
+                    DrawMenuWindowLow((MenuRects *)box, 0.4f);
                 }
             }
-            func_006EB650(128);
-            func_006C39D5();
-            func_006F3CA6();
-            func_006F0CEA(5, 7, "3ELECT", 7, 0);
-            func_006F0CEA(184, 7, D_00916F64, 6, 0);
-            func_006F0CEA(func_006F0718(D_00916F64) + 186, 7, (char *)((D_00DB8104 + D_00DB8114 + 13) * 36 + (int)D_00916E20), 7, 0);
-            func_006DDD61((S_006DDD61_8 *)(int)local_Ck, 179, 0, 67, 26);
-            func_006E3FDD((P_00DC5CF8 *)(int)local_Ck, 0.0f);
+            MarkMenuPart(128);
+            FlushCharacterPortraits();
+            EndMenuClipLow();
+            DrawMenuTextLow(5, 7, "3ELECT", 7, 0);
+            DrawMenuTextLow(184, 7, saveGameLabel, 6, 0);
+            DrawMenuTextLow(GetTextWidthLow(saveGameLabel) + 186, 7, (char *)((savePlaceRow + savePlaceFirstRow + 13) * 36 + (int)saveScreenTexts), 7, 0);
+            SetMenuRect((MenuRects *)box, 179, 0, 67, 26);
+            DrawMenuWindowLow((MenuRects *)box, 0.0f);
             break;
         case 2:
         case 3:
-            if (D_00DBB610 == 2) {
-                local_20e = -0x7fbfdf60;
+            if (saveScreenStep == 2) {
+                gaugeColour = -0x7fbfdf60;
             } else {
-                local_20e = -0x7f1f8000;
+                gaugeColour = -0x7f1f8000;
             }
-            func_006F0CEA(5, 7, "#HECKING", 7, 0x3dcccccd);
-            if (!D_00DB8900) {
-                func_006F261D(102, 128, (D_00DBB60C + 1) * 7, 9, local_20e, 0x3dcccccd);
+            DrawMenuTextLow(5, 7, "#HECKING", 7, 0x3dcccccd);
+            if (!saveReadStarts) {
+                DrawShadedBarLow(102, 128, (savePlacesRead + 1) * 7, 9, gaugeColour, 0x3dcccccd);
             }
-            func_006DDD61((S_006DDD61_8 *)(int)local_Ck, 94, 120, 117, 26);
-            func_006E3FDD((P_00DC5CF8 *)(int)local_Ck, 0.101f);
+            SetMenuRect((MenuRects *)box, 94, 120, 117, 26);
+            DrawMenuWindowLow((MenuRects *)box, 0.101f);
             break;
         case 4:
-            local_18p = func_006F0718(D_00916F1C);
-            func_006F0CEA(160 - (local_18p + 14) / 2 + 7, 127, D_00916F1C, 7, 0x3dcccccd);
-            func_006DDD61((S_006DDD61_8 *)(int)local_Ck, 160 - (local_18p + 14) / 2, 120, local_18p + 8, 26);
-            func_006E3FDD((P_00DC5CF8 *)(int)local_Ck, 0.101f);
+            theTextWidth = GetTextWidthLow(savingText);
+            DrawMenuTextLow(160 - (theTextWidth + 14) / 2 + 7, 127, savingText, 7, 0x3dcccccd);
+            SetMenuRect((MenuRects *)box, 160 - (theTextWidth + 14) / 2, 120, theTextWidth + 8, 26);
+            DrawMenuWindowLow((MenuRects *)box, 0.101f);
         }
-        if (D_00DBB608) {
-            func_006EB650(128);
-            func_006F0CEA(260, 7, D_009107A0, 7, 0);
-            func_006E3FDD((P_00DC5CF8 *)D_009107E0, 0.1f);
+        if (saveFromField) {
+            MarkMenuPart(128);
+            DrawMenuTextLow(260, 7, saveTitleText, 7, 0);
+            DrawMenuWindowLow((MenuRects *)saveTitleWindowLow, 0.1f);
         }
-        func_006DDD61((S_006DDD61_8 *)(int)local_Ck, 0, 0, 320, 26);
-        func_006E3FDD((P_00DC5CF8 *)(int)local_Ck, 0.2f);
+        SetMenuRect((MenuRects *)box, 0, 0, 320, 26);
+        DrawMenuWindowLow((MenuRects *)box, 0.2f);
     }
-    if (((!D_00DBB608 && !func_006BF9C8()) || (D_00DBB608 && D_00DB80BC == 1)) && !func_006BAB30()) {
-        switch (D_00DBB610) {
+    if (((!saveFromField && !GetMenuTransition()) || (saveFromField && saveScreenFade == 1)) && !IsMenuMessageOpen()) {
+        switch (saveScreenStep) {
         case 0:
-            if (func_0041AAE4(32)) {
-                if (D_00DC8BD0[D_00DB80CC * 5 + D_00DB80C8].f00) {
-                    func_0073B9CA(1);
-                    D_00DBB60C = 0;
-                    D_00DB82F8 = D_00DBB60C;
-                    local_4i = func_0071727C(1, D_00DB80CC * 5 + D_00DB80C8);
-                    if (local_4i == 1) {
-                        D_00DBB610 = 2;
-                        D_00DB8900 = 1;
-                        D_00DB80B4 = 60;
-                        func_006EAEF0((S_006EAEF0_8 *)D_00DB8100, 0, 0, 1, 3, 0, 0, 1, 15, 0, 0, 0, 0, 0, 1);
+            if (AreButtonsPressed(32)) {
+                if (saveFileStates[saveFileRow * 5 + saveFileColumn].state) {
+                    PlaySoundEffect(1);
+                    savePlacesRead = 0;
+                    saveUnusedCount = savePlacesRead;
+                    readResult = ReadSaveFile(1, saveFileRow * 5 + saveFileColumn);
+                    if (readResult == 1) {
+                        saveScreenStep = 2;
+                        saveReadStarts = 1;
+                        saveStepWait = 60;
+                        InitMenuCursor((MenuCursor *)savePlaceCursor, 0, 0, 1, 3, 0, 0, 1, 15, 0, 0, 0, 0, 0, 1);
                     } else {
-                        func_0073B9CA(3);
-                        switch (local_4i) {
+                        PlaySoundEffect(3);
+                        switch (readResult) {
                         case 4:
-                            func_006BAB3C("#AN", 7);
+                            OpenMenuMessage("#AN", 7);
                             break;
                         case 8:
-                            func_006BAB3C(")NVALID", 7);
+                            OpenMenuMessage(")NVALID", 7);
                         }
                     }
                 } else {
-                    func_0073B9CA(3);
-                    if (!D_00DB80B0) {
-                        func_006BAB3C(".O", 7);
+                    PlaySoundEffect(3);
+                    if (!saveHintWait) {
+                        OpenMenuMessage(".O", 7);
                     } else {
-                        func_006BAB3C(".O", 7);
+                        OpenMenuMessage(".O", 7);
                     }
                 }
-                local_2Ck = 1;
+                stepDoneNow = 1;
             } else {
-                func_006EAF72((S_006EAF72_8 *)&D_00DB80C8);
-                if (D_00DBB608) {
-                    if (func_0041AAE4(64)) {
-                        func_0073B9CA(4);
-                        D_00DB80BC = 2;
-                        if (func_006C3DB2()) {
-                            func_006C3DC9(0);
+                MoveMenuCursor((MenuCursor *)&saveFileColumn);
+                if (saveFromField) {
+                    if (AreButtonsPressed(64)) {
+                        PlaySoundEffect(4);
+                        saveScreenFade = 2;
+                        if (IsMenuDrawing()) {
+                            SetMenuFrameSkip(0);
                         }
                     }
                 } else {
-                    if (func_0041AAE4(64)) {
-                        func_0073B9CA(4);
-                        func_006F4F57();
-                        func_006F4CE0();
-                        func_006BF9D2(5, 0);
-                        func_006BCCAE(0);
-                        local_2Ck = 1;
+                    if (AreButtonsPressed(64)) {
+                        PlaySoundEffect(4);
+                        CloseSaveScreen();
+                        ReloadPortraitsAfterSave();
+                        StartMenuTransition(5, 0);
+                        SetMenuScreen(0);
+                        stepDoneNow = 1;
                     }
                 }
             }
             break;
         case 1:
-            local_24g = D_00DB8124;
-            func_007163A2((S_007163A2_8 *)D_00DB8100);
-            if (!D_00DB8124 && !local_24g) {
-                if (func_0041AAE4(32)) {
-                    D_00DBB610 = 7;
-                    func_006EAEF0((S_006EAEF0_8 *)D_00DB8250, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0);
-                    func_0073B9CA(1);
+            oneOldStep = savePlaceStep;
+            MoveSaveListCursor((MenuCursor *)savePlaceCursor);
+            if (!savePlaceStep && !oneOldStep) {
+                if (AreButtonsPressed(32)) {
+                    saveScreenStep = 7;
+                    InitMenuCursor((MenuCursor *)saveAnswerCursor, 0, 0, 1, 2, 0, 0, 1, 2, 0, 0, 0, 0, 0, 0);
+                    PlaySoundEffect(1);
                 } else {
-                    if (func_0041AAE4(64)) {
-                        func_0073B9CA(4);
-                        func_007170EF();
-                        D_00DBB610 = 0;
+                    if (AreButtonsPressed(64)) {
+                        PlaySoundEffect(4);
+                        FreeSaveFileData();
+                        saveScreenStep = 0;
                     }
                 }
             }
             break;
         case 2:
-            if (D_00DB80B4) {
-                if (D_00DB80B4) {
-                    D_00DB80B4--;
+            if (saveStepWait) {
+                if (saveStepWait) {
+                    saveStepWait--;
                 }
-            } else if (D_00DB8900) {
-                D_00DB80B4 = 0;
-                D_00DB8900 = D_00DB80B4;
+            } else if (saveReadStarts) {
+                saveStepWait = 0;
+                saveReadStarts = saveStepWait;
             } else {
-                if (D_00DB271C & 1 << D_00DBB60C) {
-                    local_24g = func_00716906(D_00DB80CC, D_00DBB60C);
+                if (usedSavePlaces & 1 << savePlacesRead) {
+                    oneOldStep = CopySavePreview(saveFileRow, savePlacesRead);
                 } else {
-                    local_24g = 0;
+                    oneOldStep = 0;
                 }
-                D_00DBB60C++;
-                if (local_24g) {
-                    D_00DBB610 = 0;
-                    func_006BAB3C(D_00917658, 2);
+                savePlacesRead++;
+                if (oneOldStep) {
+                    saveScreenStep = 0;
+                    OpenMenuMessage(saveReadFailedText, 2);
                 }
-                if (D_00DBB60C == 15) {
-                    D_00DBB60C = 14;
-                    D_00DBB610 = 3;
-                    D_00DB80B4 = 10;
-                    func_0073B9CA(2);
+                if (savePlacesRead == 15) {
+                    savePlacesRead = 14;
+                    saveScreenStep = 3;
+                    saveStepWait = 10;
+                    PlaySoundEffect(2);
                 }
             }
             break;
         case 3:
-            if (!D_00DB80B4) {
-                D_00DBB610 = 1;
+            if (!saveStepWait) {
+                saveScreenStep = 1;
             }
-            D_00DB80B4--;
+            saveStepWait--;
             break;
         case 4:
-            if (D_00DB80B4) {
-                D_00DB80B4--;
+            if (saveStepWait) {
+                saveStepWait--;
             } else {
-                D_00DBB610 = 1;
-                local_24g = func_006F4D2D(D_00DB8104 + D_00DB8114 | (D_00DB80CC * 5 + D_00DB80C8) * 16);
-                if (!local_24g) {
-                    func_0073B9CA(208);
-                    func_006BAB3C(D_00917210, 7);
-                    D_00DB271C |= 1 << D_00DB8104 + D_00DB8114;
+                saveScreenStep = 1;
+                oneOldStep = WriteSaveFile(savePlaceRow + savePlaceFirstRow | (saveFileRow * 5 + saveFileColumn) * 16);
+                if (!oneOldStep) {
+                    PlaySoundEffect(208);
+                    OpenMenuMessage(savedText, 7);
+                    usedSavePlaces |= 1 << savePlaceRow + savePlaceFirstRow;
                 } else {
-                    func_0073B9CA(3);
-                    func_006BAB3C(".OT", 7);
+                    PlaySoundEffect(3);
+                    OpenMenuMessage(".OT", 7);
                 }
             }
             break;
         case 7:
-            if (func_0041AAE4(32)) {
-                switch (D_00DB8254) {
+            if (AreButtonsPressed(32)) {
+                switch (saveAnswerRow) {
                 case 0:
-                    func_0073B9CA(1);
-                    D_00DBB610 = 4;
-                    D_00DB80B4 = 10;
+                    PlaySoundEffect(1);
+                    saveScreenStep = 4;
+                    saveStepWait = 10;
                     break;
                 case 1:
-                    func_0073B9CA(4);
-                    D_00DBB610 = 1;
+                    PlaySoundEffect(4);
+                    saveScreenStep = 1;
                 }
             } else {
-                if (func_0041AAE4(64)) {
-                    D_00DBB610 = 1;
-                    func_0073B9CA(4);
+                if (AreButtonsPressed(64)) {
+                    saveScreenStep = 1;
+                    PlaySoundEffect(4);
                 } else {
-                    func_006EAF72((S_006EAF72_8 *)D_00DB8250);
+                    MoveMenuCursor((MenuCursor *)saveAnswerCursor);
                 }
             }
         }
     }
 }
 
-/* @draft 0x006F616A ff7 func_006F616A */
-int func_006F616A(void)
+/* WHAT IT DOES: Runs the save screen for one frame, when the field opened it.
+ * HOW: The first call sets the start values. Each frame draws the short message and the screen;
+ *      when it has faded out, everything is freed and the menu is finished.
+ * Entry: none.
+ * Exit: always 0. */
+/* @implements 0x006F616A ff7 RunSaveMenu */
+int RunSaveMenu(void)
 {
-    if (!D_00DBB6FC) {
-        D_00DB80BC = 0;
-        D_00DB80C0 = D_00DB80BC;
-        func_006F4EB6(1);
-        D_00DB82FC = 0;
-        D_00DB27F8 = 10;
-        func_0041B048(200, 50);
-        D_00DB28CC = 1;
-        D_00DBB6FC = D_00DB28CC;
+    if (!saveScreenOpen) {
+        saveScreenFade = 0;
+        saveScreenFrames = saveScreenFade;
+        OpenSaveScreen(1);
+        saveBlink = 0;
+        menuTitleNumber = 10;
+        SetInputRepeat(200, 50);
+        separateScreenOpen = 1;
+        saveScreenOpen = separateScreenOpen;
     }
-    if (D_00DB28F4 != 1) {
-        func_006BABBD();
+    if (isLowResolution != 1) {
+        DrawMenuMessage();
     } else {
-        func_006BAF2D();
+        DrawMenuMessageLow();
     }
-    func_006F4F70(D_00DB80C0);
-    if (D_00DB80BC == -1) {
-        D_00DB28CC = 0;
-        D_00DBB6FC = D_00DB28CC;
+    StepSaveScreen(saveScreenFrames);
+    if (saveScreenFade == -1) {
+        separateScreenOpen = 0;
+        saveScreenOpen = separateScreenOpen;
     }
-    D_00DB82FC ^= 1;
-    D_00DB80C0++;
-    if (D_00DBB6FC != 1) {
-        func_006F4F57();
-        D_00DB28DC = 1;
+    saveBlink ^= 1;
+    saveScreenFrames++;
+    if (saveScreenOpen != 1) {
+        CloseSaveScreen();
+        menuIsFinished = 1;
     }
     return 0;
 }

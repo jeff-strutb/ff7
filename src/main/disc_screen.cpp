@@ -1,731 +1,774 @@
 #include "game.h"
 
-/* @draft 0x00404E00 ff7 func_00404E00 */
-void func_00404E00(u8 arg0)
+/* WHAT IT DOES: Sets the black sheet that fades the game over screen in and out.
+ * HOW: Fills one shape over the whole picture with black of the given strength.
+ * Entry: how strong the black is, 0 to 255.
+ * Exit: nothing. */
+/* @implements 0x00404E00 ff7 FillGameOverFadeSheet */
+void FillGameOverFadeSheet(u8 blackness)
 {
-    S_00404E00_m18 *local_18;
-    S_00404E00_m14 *local_14g;
-    S_00404E00_m10 *local_10e;
-    S_00428FFC_mC *local_Cg;
-    S_00428FFC_mC *local_8g;
-    int local_4i[1];
+    ScreenVertex *bottomRight;
+    ScreenVertex *theTopRight;
+    ScreenVertex *bottomLeft;
+    ScreenVertex *upperLeft;
+    int depth;
+    int thisColourBytes[1];
 
-    *(u8 *)local_4i = 0;
-    *(u8 *)((char *)local_4i + 1) = local_4i[0];
-    *(u8 *)((char *)local_4i + 2) = *(u8 *)((char *)local_4i + 1);
-    *(u8 *)((char *)local_4i + 3) = arg0;
-    local_8g = 0;
-    if (func_0066DC3B(1, D_00991C20)) {
-        local_Cg = D_00991C20->f70;
-        local_Cg->f00 = (float)D_00991C2C;
-        local_Cg->f04 = (float)D_00991C38;
-        *(int *)((char *)local_Cg + 8) = (int)local_8g;
-        local_Cg->f0C = 1.0f;
-        *(int *)((char *)local_Cg + 16) = local_4i[0];
-        local_Cg->f14 = -1.7014118e+38f;
-        local_10e = (S_00404E00_m10 *)((int)D_00991C20->f70 + 32);
-        local_10e->f00 = (float)D_00991C2C;
-        local_10e->f04 = (float)D_00991C38 + (float)D_00991C24;
-        local_10e->f08 = local_8g;
-        local_10e->f0C = 0x3f800000;
-        local_10e->f10 = (S_00428FFC_mC *)local_4i[0];
-        local_10e->f14 = -0x1000000;
-        local_14g = (S_00404E00_m14 *)((int)D_00991C20->f70 + 64);
-        local_14g->f00 = (float)D_00991C2C + (float)D_00991C30;
-        local_14g->f04 = (float)D_00991C38;
-        local_14g->f08 = local_8g;
-        local_14g->f0C = 0x3f800000;
-        local_14g->f10 = (S_00428FFC_mC *)local_4i[0];
-        local_14g->f14 = -0x1000000;
-        local_18 = (S_00404E00_m18 *)((int)D_00991C20->f70 + 96);
-        local_18->f00 = (float)D_00991C2C + (float)D_00991C30;
-        local_18->f04 = (float)D_00991C38 + (float)D_00991C24;
-        local_18->f08 = local_8g;
-        local_18->f0C = 0x3f800000;
-        local_18->f10 = (S_00428FFC_mC *)local_4i[0];
-        local_18->f14 = -0x1000000;
+    *(u8 *)thisColourBytes = 0;
+    *(u8 *)((char *)thisColourBytes + 1) = thisColourBytes[0];
+    *(u8 *)((char *)thisColourBytes + 2) = *(u8 *)((char *)thisColourBytes + 1);
+    *(u8 *)((char *)thisColourBytes + 3) = blackness;
+    depth = 0;
+    if (ReserveSpritePrimitives(1, gameOverFadeSheet)) {
+        upperLeft = gameOverFadeSheet->currentVertices;
+        upperLeft->x = (float)gameOverLeft;
+        upperLeft->y = (float)gameOverTop;
+        *(int *)((char *)upperLeft + 8) = depth;
+        *(float *)&upperLeft->rhw = 1.0f;
+        *(int *)((char *)upperLeft + 16) = thisColourBytes[0];
+        *(float *)&upperLeft->specular = -1.7014118e+38f;
+        bottomLeft = gameOverFadeSheet->currentVertices + 1;
+        bottomLeft->x = (float)gameOverLeft;
+        bottomLeft->y = (float)gameOverTop + (float)gameOverHeight;
+        bottomLeft->z = depth;
+        bottomLeft->rhw = 0x3f800000;
+        bottomLeft->colour = thisColourBytes[0];
+        bottomLeft->specular = -0x1000000;
+        theTopRight = gameOverFadeSheet->currentVertices + 2;
+        theTopRight->x = (float)gameOverLeft + (float)gameOverWidth;
+        theTopRight->y = (float)gameOverTop;
+        theTopRight->z = depth;
+        theTopRight->rhw = 0x3f800000;
+        theTopRight->colour = thisColourBytes[0];
+        theTopRight->specular = -0x1000000;
+        bottomRight = gameOverFadeSheet->currentVertices + 3;
+        bottomRight->x = (float)gameOverLeft + (float)gameOverWidth;
+        bottomRight->y = (float)gameOverTop + (float)gameOverHeight;
+        bottomRight->z = depth;
+        bottomRight->rhw = 0x3f800000;
+        bottomRight->colour = thisColourBytes[0];
+        bottomRight->specular = -0x1000000;
     }
 }
 
-/* @draft 0x00404F83 ff7 func_00404F83 */
-void func_00404F83(void)
+/* WHAT IT DOES: Places the game over picture on a screen of 320 by 240.
+ * HOW: Two textures stand side by side, 256 and 32 wide and 216 high, from 16, 12 on.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00404F83 ff7 FillGameOverSmall */
+void FillGameOverSmall(void)
 {
-    S_00404F83_m34 *local_34k;
-    S_00404F83_m30 *local_30;
-    S_00404F83_m2C *local_2Cl;
-    S_004052C8_m28 *local_28f;
-    S_00404F83_m24 *local_24d;
-    S_00404F83_m20 *local_20e;
-    S_00404F83_m1C *local_1Ce;
-    S_00428FFC_mC *local_18c;
-    float local_14a;
-    float local_10n;
-    float local_Cj;
-    float local_8h;
-    int local_4i;
+    ScreenVertex *rightPartBottomRightPointer;
+    ScreenVertex *rightPartTopRightPointer;
+    ScreenVertex *rightPartLowerLeft;
+    ScreenVertex *rightPartTopLeftUsed;
+    SmallGameOverBottomRight *leftPartBottomRightUsed;
+    SmallGameOverTopRight *leftPartUpperRight;
+    SmallGameOverBottomLeft *leftPartBottomLeftHere;
+    SmallGameOverTopLeft *theLeftPartTopLeft;
+    float heightInTexture;
+    float textureRight;
+    float textureTop;
+    float textureLeft;
+    int depth;
 
-    local_8h = 0.0f;
-    local_Cj = 0.0f;
-    local_10n = 1.0f;
-    local_14a = 0.84375f;
-    local_4i = 0x3c23d70a;
-    if (func_0066DC3B(1, (S_00428FFC_mC *)D_00991C18[0])) {
-        local_18c = (S_00428FFC_mC *)*(int *)((char *)D_00991C18[0] + 112);
-        local_18c->f00 = 16.0f;
-        local_18c->f04 = 12.0f;
-        *(int *)((char *)local_18c + 8) = local_4i;
-        local_18c->f0C = 1.0f;
-        local_18c->f10 = -2.3509886e-38f;
-        local_18c->f14 = -1.7014118e+38f;
-        local_18c->f18 = local_8h;
-        local_18c->f1C = local_Cj;
-        local_1Ce = (S_00404F83_m1C *)(*(int *)((char *)D_00991C18[0] + 112) + 32);
-        local_1Ce->f00 = 0x41800000;
-        local_1Ce->f04 = 0x43640000;
-        local_1Ce->f08 = local_4i;
-        local_1Ce->f0C = 0x3f800000;
-        local_1Ce->f10 = -0x7f000001;
-        local_1Ce->f14 = -0x1000000;
-        local_1Ce->f18 = (S_00428FFC_mC *)*(int *)&local_8h;
-        local_1Ce->f1C = local_Cj + local_14a;
-        local_20e = (S_00404F83_m20 *)(*(int *)((char *)D_00991C18[0] + 112) + 64);
-        local_20e->f00 = 0x43880000;
-        local_20e->f04 = 0x41400000;
-        local_20e->f08 = local_4i;
-        local_20e->f0C = 0x3f800000;
-        local_20e->f10 = -0x7f000001;
-        local_20e->f14 = -0x1000000;
-        local_20e->f18 = local_8h + local_10n;
-        local_20e->f1C = (S_00428FFC_mC *)*(int *)&local_Cj;
-        local_24d = (S_00404F83_m24 *)(*(int *)((char *)D_00991C18[0] + 112) + 96);
-        local_24d->f00 = 0x43880000;
-        local_24d->f04 = 0x43640000;
-        local_24d->f08 = local_4i;
-        local_24d->f0C = 0x3f800000;
-        local_24d->f10 = -0x7f000001;
-        local_24d->f14 = -0x1000000;
-        local_24d->f18 = local_8h + local_10n;
-        local_24d->f1C = local_Cj + local_14a;
+    textureLeft = 0.0f;
+    textureTop = 0.0f;
+    textureRight = 1.0f;
+    heightInTexture = 0.84375f;
+    depth = 0x3c23d70a;
+    if (ReserveSpritePrimitives(1, (DrawingList *)gameOverSmallLeft[0])) {
+        theLeftPartTopLeft = (SmallGameOverTopLeft *)*(int *)((char *)gameOverSmallLeft[0] + 112);
+        theLeftPartTopLeft->x = 16.0f;
+        theLeftPartTopLeft->y = 12.0f;
+        *(int *)((char *)theLeftPartTopLeft + 8) = depth;
+        theLeftPartTopLeft->rhw = 1.0f;
+        theLeftPartTopLeft->colour = 0x80ffffff;
+        theLeftPartTopLeft->specular = -1.7014118e+38f;
+        theLeftPartTopLeft->u = textureLeft;
+        theLeftPartTopLeft->v = textureTop;
+        leftPartBottomLeftHere = (SmallGameOverBottomLeft *)(*(int *)((char *)gameOverSmallLeft[0] + 112) + 32);
+        leftPartBottomLeftHere->x = 0x41800000;
+        leftPartBottomLeftHere->y = 0x43640000;
+        leftPartBottomLeftHere->z = depth;
+        leftPartBottomLeftHere->rhw = 0x3f800000;
+        leftPartBottomLeftHere->colour = -0x7f000001;
+        leftPartBottomLeftHere->specular = -0x1000000;
+        leftPartBottomLeftHere->u = *(int *)&textureLeft;
+        leftPartBottomLeftHere->v = textureTop + heightInTexture;
+        leftPartUpperRight = (SmallGameOverTopRight *)(*(int *)((char *)gameOverSmallLeft[0] + 112) + 64);
+        leftPartUpperRight->x = 0x43880000;
+        leftPartUpperRight->y = 0x41400000;
+        leftPartUpperRight->z = depth;
+        leftPartUpperRight->rhw = 0x3f800000;
+        leftPartUpperRight->colour = -0x7f000001;
+        leftPartUpperRight->specular = -0x1000000;
+        leftPartUpperRight->u = textureLeft + textureRight;
+        leftPartUpperRight->v = *(int *)&textureTop;
+        leftPartBottomRightUsed = (SmallGameOverBottomRight *)(*(int *)((char *)gameOverSmallLeft[0] + 112) + 96);
+        leftPartBottomRightUsed->x = 0x43880000;
+        leftPartBottomRightUsed->y = 0x43640000;
+        leftPartBottomRightUsed->z = depth;
+        leftPartBottomRightUsed->rhw = 0x3f800000;
+        leftPartBottomRightUsed->colour = -0x7f000001;
+        leftPartBottomRightUsed->specular = -0x1000000;
+        leftPartBottomRightUsed->u = textureLeft + textureRight;
+        leftPartBottomRightUsed->v = textureTop + heightInTexture;
     }
-    if (func_0066DC3B(1, D_00991C1C)) {
-        local_28f = (S_004052C8_m28 *)D_00991C1C->f70;
-        local_28f->f00 = 0x43880000;
-        local_28f->f04 = 0x41400000;
-        local_28f->f08 = local_4i;
-        local_28f->f0C = 0x3f800000;
-        local_28f->f10 = -0x7f000001;
-        local_28f->f14 = -0x1000000;
-        local_28f->f18 = (S_00428FFC_mC *)*(int *)&local_8h;
-        local_28f->f1C = (S_00428FFC_mC *)*(int *)&local_Cj;
-        local_2Cl = (S_00404F83_m2C *)((int)D_00991C1C->f70 + 32);
-        local_2Cl->f00 = 0x43880000;
-        local_2Cl->f04 = 0x43640000;
-        local_2Cl->f08 = local_4i;
-        local_2Cl->f0C = 0x3f800000;
-        local_2Cl->f10 = -0x7f000001;
-        local_2Cl->f14 = -0x1000000;
-        local_2Cl->f18 = (S_00428FFC_mC *)*(int *)&local_8h;
-        local_2Cl->f1C = local_Cj + local_14a;
-        local_30 = (S_00404F83_m30 *)((int)D_00991C1C->f70 + 64);
-        local_30->f00 = 0x43980000;
-        local_30->f04 = 0x41400000;
-        local_30->f08 = local_4i;
-        local_30->f0C = 0x3f800000;
-        local_30->f10 = -0x7f000001;
-        local_30->f14 = -0x1000000;
-        local_30->f18 = local_8h + local_10n;
-        local_30->f1C = (S_00428FFC_mC *)*(int *)&local_Cj;
-        local_34k = (S_00404F83_m34 *)((int)D_00991C1C->f70 + 96);
-        local_34k->f00 = 0x43980000;
-        local_34k->f04 = 0x43640000;
-        local_34k->f08 = local_4i;
-        local_34k->f0C = 0x3f800000;
-        local_34k->f10 = -0x7f000001;
-        local_34k->f14 = -0x1000000;
-        local_34k->f18 = local_8h + local_10n;
-        local_34k->f1C = local_Cj + local_14a;
+    if (ReserveSpritePrimitives(1, gameOverSmallRight)) {
+        rightPartTopLeftUsed = gameOverSmallRight->currentVertices;
+        *(int *)&rightPartTopLeftUsed->x = 0x43880000;
+        *(int *)&rightPartTopLeftUsed->y = 0x41400000;
+        rightPartTopLeftUsed->z = depth;
+        rightPartTopLeftUsed->rhw = 0x3f800000;
+        rightPartTopLeftUsed->colour = -0x7f000001;
+        rightPartTopLeftUsed->specular = -0x1000000;
+        rightPartTopLeftUsed->u = *(int *)&textureLeft;
+        rightPartTopLeftUsed->v = *(int *)&textureTop;
+        rightPartLowerLeft = gameOverSmallRight->currentVertices + 1;
+        *(int *)&rightPartLowerLeft->x = 0x43880000;
+        *(int *)&rightPartLowerLeft->y = 0x43640000;
+        rightPartLowerLeft->z = depth;
+        rightPartLowerLeft->rhw = 0x3f800000;
+        rightPartLowerLeft->colour = -0x7f000001;
+        rightPartLowerLeft->specular = -0x1000000;
+        rightPartLowerLeft->u = *(int *)&textureLeft;
+        *(float *)&rightPartLowerLeft->v = textureTop + heightInTexture;
+        rightPartTopRightPointer = gameOverSmallRight->currentVertices + 2;
+        *(int *)&rightPartTopRightPointer->x = 0x43980000;
+        *(int *)&rightPartTopRightPointer->y = 0x41400000;
+        rightPartTopRightPointer->z = depth;
+        rightPartTopRightPointer->rhw = 0x3f800000;
+        rightPartTopRightPointer->colour = -0x7f000001;
+        rightPartTopRightPointer->specular = -0x1000000;
+        *(float *)&rightPartTopRightPointer->u = textureLeft + textureRight;
+        rightPartTopRightPointer->v = *(int *)&textureTop;
+        rightPartBottomRightPointer = gameOverSmallRight->currentVertices + 3;
+        *(int *)&rightPartBottomRightPointer->x = 0x43980000;
+        *(int *)&rightPartBottomRightPointer->y = 0x43640000;
+        rightPartBottomRightPointer->z = depth;
+        rightPartBottomRightPointer->rhw = 0x3f800000;
+        rightPartBottomRightPointer->colour = -0x7f000001;
+        rightPartBottomRightPointer->specular = -0x1000000;
+        *(float *)&rightPartBottomRightPointer->u = textureLeft + textureRight;
+        *(float *)&rightPartBottomRightPointer->v = textureTop + heightInTexture;
     }
 }
 
-/* @draft 0x004052C8 ff7 func_004052C8 */
-void func_004052C8(void)
+/* WHAT IT DOES: Places the game over picture in the middle of a screen of 640 by 480, at the
+ *      small size.
+ * HOW: The same shapes as on the small screen, 160 further right and 120 further down.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004052C8 ff7 FillGameOverCentred */
+void FillGameOverCentred(void)
 {
-    S_004052C8_m34 *local_34k;
-    S_004052C8_m30 *local_30;
-    S_004052C8_m2C *local_2Cl;
-    S_004052C8_m28 *local_28f;
-    S_004052C8_m24 *local_24d;
-    S_004052C8_m20 *local_20e;
-    S_004052C8_m1C *local_1Ce;
-    S_00428FFC_mC *local_18c;
-    float local_14a;
-    float local_10n;
-    float local_Cj;
-    float local_8h;
-    int local_4i;
+    ScreenVertex *rightPartBottomRightPointer;
+    ScreenVertex *rightPartTopRightPointer;
+    ScreenVertex *rightPartLowerLeft;
+    ScreenVertex *rightPartTopLeftUsed;
+    CentredGameOverBottomRight *leftPartBottomRightUsed;
+    CentredGameOverTopRight *leftPartUpperRight;
+    CentredGameOverBottomLeft *leftPartBottomLeftHere;
+    CentredGameOverTopLeft *theLeftPartTopLeft;
+    float heightInTexture;
+    float textureRight;
+    float textureTop;
+    float textureLeft;
+    int depth;
 
-    local_8h = 0.0f;
-    local_Cj = 0.0f;
-    local_10n = 1.0f;
-    local_14a = 0.84375f;
-    local_4i = 0x3c23d70a;
-    if (func_0066DC3B(1, (S_00428FFC_mC *)D_00991C18[0])) {
-        local_18c = (S_00428FFC_mC *)*(int *)((char *)D_00991C18[0] + 112);
-        local_18c->f00 = 176.0f;
-        local_18c->f04 = 132.0f;
-        *(int *)((char *)local_18c + 8) = local_4i;
-        local_18c->f0C = 1.0f;
-        local_18c->f10 = -2.3509886e-38f;
-        local_18c->f14 = -1.7014118e+38f;
-        local_18c->f18 = local_8h;
-        local_18c->f1C = local_Cj;
-        local_1Ce = (S_004052C8_m1C *)(*(int *)((char *)D_00991C18[0] + 112) + 32);
-        local_1Ce->f00 = 0x43300000;
-        local_1Ce->f04 = 0x43ae0000;
-        local_1Ce->f08 = local_4i;
-        local_1Ce->f0C = 0x3f800000;
-        local_1Ce->f10 = -0x7f000001;
-        local_1Ce->f14 = -0x1000000;
-        local_1Ce->f18 = (S_00428FFC_mC *)*(int *)&local_8h;
-        local_1Ce->f1C = local_Cj + local_14a;
-        local_20e = (S_004052C8_m20 *)(*(int *)((char *)D_00991C18[0] + 112) + 64);
-        local_20e->f00 = 0x43d80000;
-        local_20e->f04 = 0x43040000;
-        local_20e->f08 = local_4i;
-        local_20e->f0C = 0x3f800000;
-        local_20e->f10 = -0x7f000001;
-        local_20e->f14 = -0x1000000;
-        local_20e->f18 = local_8h + local_10n;
-        local_20e->f1C = (S_00428FFC_mC *)*(int *)&local_Cj;
-        local_24d = (S_004052C8_m24 *)(*(int *)((char *)D_00991C18[0] + 112) + 96);
-        local_24d->f00 = 0x43d80000;
-        local_24d->f04 = 0x43ae0000;
-        local_24d->f08 = local_4i;
-        local_24d->f0C = 0x3f800000;
-        local_24d->f10 = -0x7f000001;
-        local_24d->f14 = -0x1000000;
-        local_24d->f18 = local_8h + local_10n;
-        local_24d->f1C = local_Cj + local_14a;
+    textureLeft = 0.0f;
+    textureTop = 0.0f;
+    textureRight = 1.0f;
+    heightInTexture = 0.84375f;
+    depth = 0x3c23d70a;
+    if (ReserveSpritePrimitives(1, (DrawingList *)gameOverSmallLeft[0])) {
+        theLeftPartTopLeft = (CentredGameOverTopLeft *)*(int *)((char *)gameOverSmallLeft[0] + 112);
+        theLeftPartTopLeft->x = 176.0f;
+        theLeftPartTopLeft->y = 132.0f;
+        *(int *)((char *)theLeftPartTopLeft + 8) = depth;
+        theLeftPartTopLeft->rhw = 1.0f;
+        theLeftPartTopLeft->colour = 0x80ffffff;
+        theLeftPartTopLeft->specular = -1.7014118e+38f;
+        theLeftPartTopLeft->u = textureLeft;
+        theLeftPartTopLeft->v = textureTop;
+        leftPartBottomLeftHere = (CentredGameOverBottomLeft *)(*(int *)((char *)gameOverSmallLeft[0] + 112) + 32);
+        leftPartBottomLeftHere->x = 0x43300000;
+        leftPartBottomLeftHere->y = 0x43ae0000;
+        leftPartBottomLeftHere->z = depth;
+        leftPartBottomLeftHere->rhw = 0x3f800000;
+        leftPartBottomLeftHere->colour = -0x7f000001;
+        leftPartBottomLeftHere->specular = -0x1000000;
+        leftPartBottomLeftHere->u = *(int *)&textureLeft;
+        leftPartBottomLeftHere->v = textureTop + heightInTexture;
+        leftPartUpperRight = (CentredGameOverTopRight *)(*(int *)((char *)gameOverSmallLeft[0] + 112) + 64);
+        leftPartUpperRight->x = 0x43d80000;
+        leftPartUpperRight->y = 0x43040000;
+        leftPartUpperRight->z = depth;
+        leftPartUpperRight->rhw = 0x3f800000;
+        leftPartUpperRight->colour = -0x7f000001;
+        leftPartUpperRight->specular = -0x1000000;
+        leftPartUpperRight->u = textureLeft + textureRight;
+        leftPartUpperRight->v = *(int *)&textureTop;
+        leftPartBottomRightUsed = (CentredGameOverBottomRight *)(*(int *)((char *)gameOverSmallLeft[0] + 112) + 96);
+        leftPartBottomRightUsed->x = 0x43d80000;
+        leftPartBottomRightUsed->y = 0x43ae0000;
+        leftPartBottomRightUsed->z = depth;
+        leftPartBottomRightUsed->rhw = 0x3f800000;
+        leftPartBottomRightUsed->colour = -0x7f000001;
+        leftPartBottomRightUsed->specular = -0x1000000;
+        leftPartBottomRightUsed->u = textureLeft + textureRight;
+        leftPartBottomRightUsed->v = textureTop + heightInTexture;
     }
-    if (func_0066DC3B(1, D_00991C1C)) {
-        local_28f = (S_004052C8_m28 *)D_00991C1C->f70;
-        local_28f->f00 = 0x43d80000;
-        local_28f->f04 = 0x43040000;
-        local_28f->f08 = local_4i;
-        local_28f->f0C = 0x3f800000;
-        local_28f->f10 = -0x7f000001;
-        local_28f->f14 = -0x1000000;
-        local_28f->f18 = (S_00428FFC_mC *)*(int *)&local_8h;
-        local_28f->f1C = (S_00428FFC_mC *)*(int *)&local_Cj;
-        local_2Cl = (S_004052C8_m2C *)((int)D_00991C1C->f70 + 32);
-        local_2Cl->f00 = 0x43d80000;
-        local_2Cl->f04 = 0x43ae0000;
-        local_2Cl->f08 = local_4i;
-        local_2Cl->f0C = 0x3f800000;
-        local_2Cl->f10 = -0x7f000001;
-        local_2Cl->f14 = -0x1000000;
-        local_2Cl->f18 = (S_00428FFC_mC *)*(int *)&local_8h;
-        local_2Cl->f1C = local_Cj + local_14a;
-        local_30 = (S_004052C8_m30 *)((int)D_00991C1C->f70 + 64);
-        local_30->f00 = 0x43e80000;
-        local_30->f04 = 0x43040000;
-        local_30->f08 = local_4i;
-        local_30->f0C = 0x3f800000;
-        local_30->f10 = -0x7f000001;
-        local_30->f14 = -0x1000000;
-        local_30->f18 = local_8h + local_10n;
-        local_30->f1C = (S_00428FFC_mC *)*(int *)&local_Cj;
-        local_34k = (S_004052C8_m34 *)((int)D_00991C1C->f70 + 96);
-        local_34k->f00 = 0x43e80000;
-        local_34k->f04 = 0x43ae0000;
-        local_34k->f08 = local_4i;
-        local_34k->f0C = 0x3f800000;
-        local_34k->f10 = -0x7f000001;
-        local_34k->f14 = -0x1000000;
-        local_34k->f18 = local_8h + local_10n;
-        local_34k->f1C = local_Cj + local_14a;
+    if (ReserveSpritePrimitives(1, gameOverSmallRight)) {
+        rightPartTopLeftUsed = gameOverSmallRight->currentVertices;
+        *(int *)&rightPartTopLeftUsed->x = 0x43d80000;
+        *(int *)&rightPartTopLeftUsed->y = 0x43040000;
+        rightPartTopLeftUsed->z = depth;
+        rightPartTopLeftUsed->rhw = 0x3f800000;
+        rightPartTopLeftUsed->colour = -0x7f000001;
+        rightPartTopLeftUsed->specular = -0x1000000;
+        rightPartTopLeftUsed->u = *(int *)&textureLeft;
+        rightPartTopLeftUsed->v = *(int *)&textureTop;
+        rightPartLowerLeft = gameOverSmallRight->currentVertices + 1;
+        *(int *)&rightPartLowerLeft->x = 0x43d80000;
+        *(int *)&rightPartLowerLeft->y = 0x43ae0000;
+        rightPartLowerLeft->z = depth;
+        rightPartLowerLeft->rhw = 0x3f800000;
+        rightPartLowerLeft->colour = -0x7f000001;
+        rightPartLowerLeft->specular = -0x1000000;
+        rightPartLowerLeft->u = *(int *)&textureLeft;
+        *(float *)&rightPartLowerLeft->v = textureTop + heightInTexture;
+        rightPartTopRightPointer = gameOverSmallRight->currentVertices + 2;
+        *(int *)&rightPartTopRightPointer->x = 0x43e80000;
+        *(int *)&rightPartTopRightPointer->y = 0x43040000;
+        rightPartTopRightPointer->z = depth;
+        rightPartTopRightPointer->rhw = 0x3f800000;
+        rightPartTopRightPointer->colour = -0x7f000001;
+        rightPartTopRightPointer->specular = -0x1000000;
+        *(float *)&rightPartTopRightPointer->u = textureLeft + textureRight;
+        rightPartTopRightPointer->v = *(int *)&textureTop;
+        rightPartBottomRightPointer = gameOverSmallRight->currentVertices + 3;
+        *(int *)&rightPartBottomRightPointer->x = 0x43e80000;
+        *(int *)&rightPartBottomRightPointer->y = 0x43ae0000;
+        rightPartBottomRightPointer->z = depth;
+        rightPartBottomRightPointer->rhw = 0x3f800000;
+        rightPartBottomRightPointer->colour = -0x7f000001;
+        rightPartBottomRightPointer->specular = -0x1000000;
+        *(float *)&rightPartBottomRightPointer->u = textureLeft + textureRight;
+        *(float *)&rightPartBottomRightPointer->v = textureTop + heightInTexture;
     }
 }
 
-/* @draft 0x0040560D ff7 func_0040560D */
-void func_0040560D(void)
+/* WHAT IT DOES: Places the game over picture on a screen of 640 by 480.
+ * HOW: Six textures in three columns and two rows make the picture, 576 by 432 from 32, 24 on.
+ *      The columns are 256, 256 and 64 wide, the rows 256 and 176 high.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0040560D ff7 FillGameOverLarge */
+void FillGameOverLarge(void)
 {
-    S_0040560D_m7C *local_7Cl;
-    S_0040560D_m78 *local_78i;
-    S_0040560D_m74 *local_74j;
-    S_0040560D_m70 *local_70;
-    S_0040560D_m6C *local_6Cj;
-    S_0040560D_m68 *local_68h;
-    S_0040560D_m64 *local_64h;
-    S_0040560D_m60 *local_60e;
-    S_0040560D_m5C *local_5Ch;
-    S_0040560D_m58 *local_58f;
-    S_0040560D_m54 *local_54f;
-    S_0040560D_m50 *local_50c;
-    S_0040560D_m4C *local_4Cf;
-    S_0040560D_m48 *local_48d;
-    S_0040560D_m44 *local_44d;
-    S_0040560D_m40 *local_40b;
-    S_0040560D_m3C *local_3Ce;
-    S_0040560D_m38 *local_38b;
-    S_0040560D_m34 *local_34c;
-    S_0040560D_m30 *local_30p;
-    S_0040560D_m2C *local_2Cc;
-    S_0040560D_m28 *local_28a;
-    S_0040560D_m24 *local_24a;
-    S_00428FFC_mC *local_20n;
-    float local_1Ca;
-    float local_18o;
-    float local_14o;
-    float local_10l;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    ScreenVertex *bottomThreeBottomRightHere;
+    ScreenVertex *bottomThreeTopRight;
+    ScreenVertex *bottomThreeBottomLeft;
+    ScreenVertex *bottomThreeTopLeft;
+    ScreenVertex *bottomTwoLowerRight;
+    ScreenVertex *bottomTwoUpperRight;
+    ScreenVertex *bottomTwoBottomLeftNow;
+    ScreenVertex *bottomTwoTopLeftUsed;
+    ScreenVertex *theBottomOneBottomRight;
+    ScreenVertex *bottomOneTopRight;
+    ScreenVertex *thisBottomOneBottomLeft;
+    ScreenVertex *bottomOneUpperLeft;
+    ScreenVertex *topThreeBottomRightUsed;
+    ScreenVertex *topThreeUpperRight;
+    ScreenVertex *topThreeBottomLeft;
+    ScreenVertex *topThreeTopLeftKept;
+    ScreenVertex *topTwoBottomRight;
+    ScreenVertex *myTopTwoTopRight;
+    ScreenVertex *curTopTwoLowerLeft;
+    ScreenVertex *topTwoUpperLeft;
+    ScreenVertex *top_one_bottom_right;
+    ScreenVertex *topOneTopRight;
+    ScreenVertex *thisTopOneBottomLeft;
+    LargeGameOverTopLeft *theTopOneUpperLeft;
+    float textureBottomValue;
+    float widthInTextureKept;
+    float topV;
+    float leftUCur;
+    int depthValue;
+    int curPictureTop;
+    int leftEdgeNow;
 
-    local_8i = 24;
-    local_4i = 32;
-    local_10l = 0.0f;
-    local_14o = 0.0f;
-    local_18o = 1.0f;
-    local_1Ca = 1.0f;
-    local_Ck = 0x3c23d70a;
-    if (func_0066DC3B(1, (S_00428FFC_mC *)D_00991C00[0])) {
-        local_20n = (S_00428FFC_mC *)*(int *)((char *)D_00991C00[0] + 112);
-        local_20n->f00 = (float)local_4i;
-        local_20n->f04 = (float)local_8i;
-        *(int *)((char *)local_20n + 8) = local_Ck;
-        local_20n->f0C = 1.0f;
-        local_20n->f10 = -2.3509886e-38f;
-        local_20n->f14 = -1.7014118e+38f;
-        local_20n->f18 = local_10l;
-        local_20n->f1C = local_14o;
-        local_24a = (S_0040560D_m24 *)(*(int *)((char *)D_00991C00[0] + 112) + 32);
-        local_24a->f00 = (float)local_4i;
-        local_24a->f04 = (float)local_8i + 256.0f;
-        local_24a->f08 = local_Ck;
-        local_24a->f0C = 0x3f800000;
-        local_24a->f10 = -0x7f000001;
-        local_24a->f14 = -0x1000000;
-        local_24a->f18 = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_24a->f1C = local_14o + local_1Ca;
-        local_28a = (S_0040560D_m28 *)(*(int *)((char *)D_00991C00[0] + 112) + 64);
-        local_28a->f00 = (float)local_4i + 256.0f;
-        local_28a->f04 = (float)local_8i;
-        local_28a->f08 = local_Ck;
-        local_28a->f0C = 0x3f800000;
-        local_28a->f10 = -0x7f000001;
-        local_28a->f14 = -0x1000000;
-        local_28a->f18 = local_10l + local_18o;
-        local_28a->f1C = (S_00428FFC_mC *)*(int *)&local_14o;
-        local_2Cc = (S_0040560D_m2C *)(*(int *)((char *)D_00991C00[0] + 112) + 96);
-        local_2Cc->f00 = (float)local_4i + 256.0f;
-        local_2Cc->f04 = (float)local_8i + 256.0f;
-        local_2Cc->f08 = local_Ck;
-        local_2Cc->f0C = 0x3f800000;
-        local_2Cc->f10 = -0x7f000001;
-        local_2Cc->f14 = -0x1000000;
-        local_2Cc->f18 = local_10l + local_18o;
-        local_2Cc->f1C = local_14o + local_1Ca;
+    curPictureTop = 24;
+    leftEdgeNow = 32;
+    leftUCur = 0.0f;
+    topV = 0.0f;
+    widthInTextureKept = 1.0f;
+    textureBottomValue = 1.0f;
+    depthValue = 0x3c23d70a;
+    if (ReserveSpritePrimitives(1, (DrawingList *)gameOverTopLeft[0])) {
+        theTopOneUpperLeft = (LargeGameOverTopLeft *)*(int *)((char *)gameOverTopLeft[0] + 112);
+        theTopOneUpperLeft->x = (float)leftEdgeNow;
+        theTopOneUpperLeft->y = (float)curPictureTop;
+        *(int *)((char *)theTopOneUpperLeft + 8) = depthValue;
+        theTopOneUpperLeft->rhw = 1.0f;
+        theTopOneUpperLeft->colour = 0x80ffffff;
+        theTopOneUpperLeft->specular = -1.7014118e+38f;
+        theTopOneUpperLeft->u = leftUCur;
+        theTopOneUpperLeft->v = topV;
+        thisTopOneBottomLeft = (ScreenVertex *)(*(int *)((char *)gameOverTopLeft[0] + 112) + 32);
+        thisTopOneBottomLeft->x = (float)leftEdgeNow;
+        thisTopOneBottomLeft->y = (float)curPictureTop + 256.0f;
+        thisTopOneBottomLeft->z = depthValue;
+        thisTopOneBottomLeft->rhw = 0x3f800000;
+        thisTopOneBottomLeft->colour = -0x7f000001;
+        thisTopOneBottomLeft->specular = -0x1000000;
+        thisTopOneBottomLeft->u = *(int *)&leftUCur;
+        *(float *)&thisTopOneBottomLeft->v = topV + textureBottomValue;
+        topOneTopRight = (ScreenVertex *)(*(int *)((char *)gameOverTopLeft[0] + 112) + 64);
+        topOneTopRight->x = (float)leftEdgeNow + 256.0f;
+        topOneTopRight->y = (float)curPictureTop;
+        topOneTopRight->z = depthValue;
+        topOneTopRight->rhw = 0x3f800000;
+        topOneTopRight->colour = -0x7f000001;
+        topOneTopRight->specular = -0x1000000;
+        *(float *)&topOneTopRight->u = leftUCur + widthInTextureKept;
+        topOneTopRight->v = *(int *)&topV;
+        top_one_bottom_right = (ScreenVertex *)(*(int *)((char *)gameOverTopLeft[0] + 112) + 96);
+        top_one_bottom_right->x = (float)leftEdgeNow + 256.0f;
+        top_one_bottom_right->y = (float)curPictureTop + 256.0f;
+        top_one_bottom_right->z = depthValue;
+        top_one_bottom_right->rhw = 0x3f800000;
+        top_one_bottom_right->colour = -0x7f000001;
+        top_one_bottom_right->specular = -0x1000000;
+        *(float *)&top_one_bottom_right->u = leftUCur + widthInTextureKept;
+        *(float *)&top_one_bottom_right->v = topV + textureBottomValue;
     }
-    if (func_0066DC3B(1, D_00991C04)) {
-        local_30p = (S_0040560D_m30 *)D_00991C04->f70;
-        local_30p->f00 = (float)local_4i + 256.0f;
-        local_30p->f04 = (float)local_8i;
-        local_30p->f08 = local_Ck;
-        local_30p->f0C = 0x3f800000;
-        local_30p->f10 = -0x7f000001;
-        local_30p->f14 = -0x1000000;
-        local_30p->f18 = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_30p->f1C = (S_00428FFC_mC *)*(int *)&local_14o;
-        local_34c = (S_0040560D_m34 *)((int)D_00991C04->f70 + 32);
-        local_34c->f00 = (float)local_4i + 256.0f;
-        local_34c->f04 = (float)local_8i + 256.0f;
-        local_34c->f08 = local_Ck;
-        local_34c->f0C = 0x3f800000;
-        local_34c->f10 = -0x7f000001;
-        local_34c->f14 = -0x1000000;
-        local_34c->f18 = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_34c->f1C = local_14o + local_1Ca;
-        local_38b = (S_0040560D_m38 *)((int)D_00991C04->f70 + 64);
-        local_38b->f00 = (float)local_4i + 256.0f + 256.0f;
-        local_38b->f04 = (float)local_8i;
-        local_38b->f08 = local_Ck;
-        local_38b->f0C = 0x3f800000;
-        local_38b->f10 = -0x7f000001;
-        local_38b->f14 = -0x1000000;
-        local_38b->f18 = local_10l + local_18o;
-        local_38b->f1C = (S_00428FFC_mC *)*(int *)&local_14o;
-        local_3Ce = (S_0040560D_m3C *)((int)D_00991C04->f70 + 96);
-        local_3Ce->f00 = (float)local_4i + 256.0f + 256.0f;
-        local_3Ce->f04 = (float)local_8i + 256.0f;
-        local_3Ce->f08 = local_Ck;
-        local_3Ce->f0C = 0x3f800000;
-        local_3Ce->f10 = -0x7f000001;
-        local_3Ce->f14 = -0x1000000;
-        local_3Ce->f18 = local_10l + local_18o;
-        local_3Ce->f1C = local_14o + local_1Ca;
+    if (ReserveSpritePrimitives(1, gameOverTopMiddle)) {
+        topTwoUpperLeft = gameOverTopMiddle->currentVertices;
+        topTwoUpperLeft->x = (float)leftEdgeNow + 256.0f;
+        topTwoUpperLeft->y = (float)curPictureTop;
+        topTwoUpperLeft->z = depthValue;
+        topTwoUpperLeft->rhw = 0x3f800000;
+        topTwoUpperLeft->colour = -0x7f000001;
+        topTwoUpperLeft->specular = -0x1000000;
+        topTwoUpperLeft->u = *(int *)&leftUCur;
+        topTwoUpperLeft->v = *(int *)&topV;
+        curTopTwoLowerLeft = gameOverTopMiddle->currentVertices + 1;
+        curTopTwoLowerLeft->x = (float)leftEdgeNow + 256.0f;
+        curTopTwoLowerLeft->y = (float)curPictureTop + 256.0f;
+        curTopTwoLowerLeft->z = depthValue;
+        curTopTwoLowerLeft->rhw = 0x3f800000;
+        curTopTwoLowerLeft->colour = -0x7f000001;
+        curTopTwoLowerLeft->specular = -0x1000000;
+        curTopTwoLowerLeft->u = *(int *)&leftUCur;
+        *(float *)&curTopTwoLowerLeft->v = topV + textureBottomValue;
+        myTopTwoTopRight = gameOverTopMiddle->currentVertices + 2;
+        myTopTwoTopRight->x = (float)leftEdgeNow + 256.0f + 256.0f;
+        myTopTwoTopRight->y = (float)curPictureTop;
+        myTopTwoTopRight->z = depthValue;
+        myTopTwoTopRight->rhw = 0x3f800000;
+        myTopTwoTopRight->colour = -0x7f000001;
+        myTopTwoTopRight->specular = -0x1000000;
+        *(float *)&myTopTwoTopRight->u = leftUCur + widthInTextureKept;
+        myTopTwoTopRight->v = *(int *)&topV;
+        topTwoBottomRight = gameOverTopMiddle->currentVertices + 3;
+        topTwoBottomRight->x = (float)leftEdgeNow + 256.0f + 256.0f;
+        topTwoBottomRight->y = (float)curPictureTop + 256.0f;
+        topTwoBottomRight->z = depthValue;
+        topTwoBottomRight->rhw = 0x3f800000;
+        topTwoBottomRight->colour = -0x7f000001;
+        topTwoBottomRight->specular = -0x1000000;
+        *(float *)&topTwoBottomRight->u = leftUCur + widthInTextureKept;
+        *(float *)&topTwoBottomRight->v = topV + textureBottomValue;
     }
-    if (func_0066DC3B(1, D_00991C08)) {
-        local_40b = (S_0040560D_m40 *)D_00991C08->f70;
-        local_40b->f00 = (float)local_4i + 256.0f + 256.0f;
-        local_40b->f04 = (float)local_8i;
-        local_40b->f08 = local_Ck;
-        local_40b->f0C = 0x3f800000;
-        local_40b->f10 = -0x7f000001;
-        local_40b->f14 = -0x1000000;
-        local_40b->f18 = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_40b->f1C = (S_00428FFC_mC *)*(int *)&local_14o;
-        local_44d = (S_0040560D_m44 *)((int)D_00991C08->f70 + 32);
-        local_44d->f00 = (float)local_4i + 256.0f + 256.0f;
-        local_44d->f04 = (float)local_8i + 256.0f;
-        local_44d->f08 = local_Ck;
-        local_44d->f0C = 0x3f800000;
-        local_44d->f10 = -0x7f000001;
-        local_44d->f14 = -0x1000000;
-        local_44d->f18 = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_44d->f1C = local_14o + local_1Ca;
-        local_48d = (S_0040560D_m48 *)((int)D_00991C08->f70 + 64);
-        local_48d->f00 = (float)local_4i + 256.0f + 256.0f + 64.0f;
-        local_48d->f04 = (float)local_8i;
-        local_48d->f08 = local_Ck;
-        local_48d->f0C = 0x3f800000;
-        local_48d->f10 = -0x7f000001;
-        local_48d->f14 = -0x1000000;
-        local_48d->f18 = local_10l + local_18o;
-        local_48d->f1C = (S_00428FFC_mC *)*(int *)&local_14o;
-        local_4Cf = (S_0040560D_m4C *)((int)D_00991C08->f70 + 96);
-        local_4Cf->f00 = (float)local_4i + 256.0f + 256.0f + 64.0f;
-        local_4Cf->f04 = (float)local_8i + 256.0f;
-        local_4Cf->f08 = local_Ck;
-        local_4Cf->f0C = 0x3f800000;
-        local_4Cf->f10 = -0x7f000001;
-        local_4Cf->f14 = -0x1000000;
-        local_4Cf->f18 = local_10l + local_18o;
-        local_4Cf->f1C = local_14o + local_1Ca;
+    if (ReserveSpritePrimitives(1, gameOverTopRight)) {
+        topThreeTopLeftKept = gameOverTopRight->currentVertices;
+        topThreeTopLeftKept->x = (float)leftEdgeNow + 256.0f + 256.0f;
+        topThreeTopLeftKept->y = (float)curPictureTop;
+        topThreeTopLeftKept->z = depthValue;
+        topThreeTopLeftKept->rhw = 0x3f800000;
+        topThreeTopLeftKept->colour = -0x7f000001;
+        topThreeTopLeftKept->specular = -0x1000000;
+        topThreeTopLeftKept->u = *(int *)&leftUCur;
+        topThreeTopLeftKept->v = *(int *)&topV;
+        topThreeBottomLeft = gameOverTopRight->currentVertices + 1;
+        topThreeBottomLeft->x = (float)leftEdgeNow + 256.0f + 256.0f;
+        topThreeBottomLeft->y = (float)curPictureTop + 256.0f;
+        topThreeBottomLeft->z = depthValue;
+        topThreeBottomLeft->rhw = 0x3f800000;
+        topThreeBottomLeft->colour = -0x7f000001;
+        topThreeBottomLeft->specular = -0x1000000;
+        topThreeBottomLeft->u = *(int *)&leftUCur;
+        *(float *)&topThreeBottomLeft->v = topV + textureBottomValue;
+        topThreeUpperRight = gameOverTopRight->currentVertices + 2;
+        topThreeUpperRight->x = (float)leftEdgeNow + 256.0f + 256.0f + 64.0f;
+        topThreeUpperRight->y = (float)curPictureTop;
+        topThreeUpperRight->z = depthValue;
+        topThreeUpperRight->rhw = 0x3f800000;
+        topThreeUpperRight->colour = -0x7f000001;
+        topThreeUpperRight->specular = -0x1000000;
+        *(float *)&topThreeUpperRight->u = leftUCur + widthInTextureKept;
+        topThreeUpperRight->v = *(int *)&topV;
+        topThreeBottomRightUsed = gameOverTopRight->currentVertices + 3;
+        topThreeBottomRightUsed->x = (float)leftEdgeNow + 256.0f + 256.0f + 64.0f;
+        topThreeBottomRightUsed->y = (float)curPictureTop + 256.0f;
+        topThreeBottomRightUsed->z = depthValue;
+        topThreeBottomRightUsed->rhw = 0x3f800000;
+        topThreeBottomRightUsed->colour = -0x7f000001;
+        topThreeBottomRightUsed->specular = -0x1000000;
+        *(float *)&topThreeBottomRightUsed->u = leftUCur + widthInTextureKept;
+        *(float *)&topThreeBottomRightUsed->v = topV + textureBottomValue;
     }
-    local_1Ca = 0.6875f;
-    if (func_0066DC3B(1, D_00991C0C)) {
-        local_50c = (S_0040560D_m50 *)D_00991C0C->f70;
-        local_50c->f00 = (float)local_4i;
-        local_50c->f04 = (float)local_8i + 256.0f;
-        local_50c->f08 = local_Ck;
-        local_50c->f0C = 0x3f800000;
-        local_50c->f10 = -0x7f000001;
-        local_50c->f14 = -0x1000000;
-        local_50c->f18 = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_50c->f1C = (S_00428FFC_mC *)*(int *)&local_14o;
-        local_54f = (S_0040560D_m54 *)((int)D_00991C0C->f70 + 32);
-        local_54f->f00 = (float)local_4i;
-        local_54f->f04 = (float)local_8i + 256.0f + 176.0f;
-        local_54f->f08 = local_Ck;
-        local_54f->f0C = 0x3f800000;
-        local_54f->f10 = -0x7f000001;
-        local_54f->f14 = -0x1000000;
-        local_54f->f18 = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_54f->f1C = local_14o + local_1Ca;
-        local_58f = (S_0040560D_m58 *)((int)D_00991C0C->f70 + 64);
-        local_58f->f00 = (float)local_4i + 256.0f;
-        local_58f->f04 = (float)local_8i + 256.0f;
-        local_58f->f08 = local_Ck;
-        local_58f->f0C = 0x3f800000;
-        local_58f->f10 = -0x7f000001;
-        local_58f->f14 = -0x1000000;
-        local_58f->f18 = local_10l + local_18o;
-        local_58f->f1C = (S_00428FFC_mC *)*(int *)&local_14o;
-        local_5Ch = (S_0040560D_m5C *)((int)D_00991C0C->f70 + 96);
-        local_5Ch->f00 = (float)local_4i + 256.0f;
-        local_5Ch->f04 = (float)local_8i + 256.0f + 176.0f;
-        local_5Ch->f08 = local_Ck;
-        local_5Ch->f0C = 0x3f800000;
-        local_5Ch->f10 = -0x7f000001;
-        local_5Ch->f14 = -0x1000000;
-        local_5Ch->f18 = local_10l + local_18o;
-        local_5Ch->f1C = local_14o + local_1Ca;
+    textureBottomValue = 0.6875f;
+    if (ReserveSpritePrimitives(1, gameOverBottomLeft)) {
+        bottomOneUpperLeft = gameOverBottomLeft->currentVertices;
+        bottomOneUpperLeft->x = (float)leftEdgeNow;
+        bottomOneUpperLeft->y = (float)curPictureTop + 256.0f;
+        bottomOneUpperLeft->z = depthValue;
+        bottomOneUpperLeft->rhw = 0x3f800000;
+        bottomOneUpperLeft->colour = -0x7f000001;
+        bottomOneUpperLeft->specular = -0x1000000;
+        bottomOneUpperLeft->u = *(int *)&leftUCur;
+        bottomOneUpperLeft->v = *(int *)&topV;
+        thisBottomOneBottomLeft = gameOverBottomLeft->currentVertices + 1;
+        thisBottomOneBottomLeft->x = (float)leftEdgeNow;
+        thisBottomOneBottomLeft->y = (float)curPictureTop + 256.0f + 176.0f;
+        thisBottomOneBottomLeft->z = depthValue;
+        thisBottomOneBottomLeft->rhw = 0x3f800000;
+        thisBottomOneBottomLeft->colour = -0x7f000001;
+        thisBottomOneBottomLeft->specular = -0x1000000;
+        thisBottomOneBottomLeft->u = *(int *)&leftUCur;
+        *(float *)&thisBottomOneBottomLeft->v = topV + textureBottomValue;
+        bottomOneTopRight = gameOverBottomLeft->currentVertices + 2;
+        bottomOneTopRight->x = (float)leftEdgeNow + 256.0f;
+        bottomOneTopRight->y = (float)curPictureTop + 256.0f;
+        bottomOneTopRight->z = depthValue;
+        bottomOneTopRight->rhw = 0x3f800000;
+        bottomOneTopRight->colour = -0x7f000001;
+        bottomOneTopRight->specular = -0x1000000;
+        *(float *)&bottomOneTopRight->u = leftUCur + widthInTextureKept;
+        bottomOneTopRight->v = *(int *)&topV;
+        theBottomOneBottomRight = gameOverBottomLeft->currentVertices + 3;
+        theBottomOneBottomRight->x = (float)leftEdgeNow + 256.0f;
+        theBottomOneBottomRight->y = (float)curPictureTop + 256.0f + 176.0f;
+        theBottomOneBottomRight->z = depthValue;
+        theBottomOneBottomRight->rhw = 0x3f800000;
+        theBottomOneBottomRight->colour = -0x7f000001;
+        theBottomOneBottomRight->specular = -0x1000000;
+        *(float *)&theBottomOneBottomRight->u = leftUCur + widthInTextureKept;
+        *(float *)&theBottomOneBottomRight->v = topV + textureBottomValue;
     }
-    if (func_0066DC3B(1, D_00991C10)) {
-        local_60e = (S_0040560D_m60 *)D_00991C10->f70;
-        local_60e->f00 = (float)local_4i + 256.0f;
-        local_60e->f04 = (float)local_8i + 256.0f;
-        local_60e->f08 = local_Ck;
-        local_60e->f0C = 0x3f800000;
-        local_60e->f10 = -0x7f000001;
-        local_60e->f14 = -0x1000000;
-        local_60e->f18 = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_60e->f1C = (S_00428FFC_mC *)*(int *)&local_14o;
-        local_64h = (S_0040560D_m64 *)((int)D_00991C10->f70 + 32);
-        local_64h->f00 = (float)local_4i + 256.0f;
-        local_64h->f04 = (float)local_8i + 256.0f + 176.0f;
-        local_64h->f08 = local_Ck;
-        local_64h->f0C = 0x3f800000;
-        local_64h->f10 = -0x7f000001;
-        local_64h->f14 = -0x1000000;
-        local_64h->f18 = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_64h->f1C = local_14o + local_1Ca;
-        local_68h = (S_0040560D_m68 *)((int)D_00991C10->f70 + 64);
-        local_68h->f00 = (float)local_4i + 256.0f + 256.0f;
-        local_68h->f04 = (float)local_8i + 256.0f;
-        local_68h->f08 = local_Ck;
-        local_68h->f0C = 0x3f800000;
-        local_68h->f10 = -0x7f000001;
-        local_68h->f14 = -0x1000000;
-        local_68h->f18 = local_10l + local_18o;
-        local_68h->f1C = (S_00428FFC_mC *)*(int *)&local_14o;
-        local_6Cj = (S_0040560D_m6C *)((int)D_00991C10->f70 + 96);
-        local_6Cj->f00 = (float)local_4i + 256.0f + 256.0f;
-        local_6Cj->f04 = (float)local_8i + 256.0f + 176.0f;
-        local_6Cj->f08 = local_Ck;
-        local_6Cj->f0C = 0x3f800000;
-        local_6Cj->f10 = -0x7f000001;
-        local_6Cj->f14 = -0x1000000;
-        local_6Cj->f18 = local_10l + local_18o;
-        local_6Cj->f1C = local_14o + local_1Ca;
+    if (ReserveSpritePrimitives(1, gameOverBottomMiddle)) {
+        bottomTwoTopLeftUsed = gameOverBottomMiddle->currentVertices;
+        bottomTwoTopLeftUsed->x = (float)leftEdgeNow + 256.0f;
+        bottomTwoTopLeftUsed->y = (float)curPictureTop + 256.0f;
+        bottomTwoTopLeftUsed->z = depthValue;
+        bottomTwoTopLeftUsed->rhw = 0x3f800000;
+        bottomTwoTopLeftUsed->colour = -0x7f000001;
+        bottomTwoTopLeftUsed->specular = -0x1000000;
+        bottomTwoTopLeftUsed->u = *(int *)&leftUCur;
+        bottomTwoTopLeftUsed->v = *(int *)&topV;
+        bottomTwoBottomLeftNow = gameOverBottomMiddle->currentVertices + 1;
+        bottomTwoBottomLeftNow->x = (float)leftEdgeNow + 256.0f;
+        bottomTwoBottomLeftNow->y = (float)curPictureTop + 256.0f + 176.0f;
+        bottomTwoBottomLeftNow->z = depthValue;
+        bottomTwoBottomLeftNow->rhw = 0x3f800000;
+        bottomTwoBottomLeftNow->colour = -0x7f000001;
+        bottomTwoBottomLeftNow->specular = -0x1000000;
+        bottomTwoBottomLeftNow->u = *(int *)&leftUCur;
+        *(float *)&bottomTwoBottomLeftNow->v = topV + textureBottomValue;
+        bottomTwoUpperRight = gameOverBottomMiddle->currentVertices + 2;
+        bottomTwoUpperRight->x = (float)leftEdgeNow + 256.0f + 256.0f;
+        bottomTwoUpperRight->y = (float)curPictureTop + 256.0f;
+        bottomTwoUpperRight->z = depthValue;
+        bottomTwoUpperRight->rhw = 0x3f800000;
+        bottomTwoUpperRight->colour = -0x7f000001;
+        bottomTwoUpperRight->specular = -0x1000000;
+        *(float *)&bottomTwoUpperRight->u = leftUCur + widthInTextureKept;
+        bottomTwoUpperRight->v = *(int *)&topV;
+        bottomTwoLowerRight = gameOverBottomMiddle->currentVertices + 3;
+        bottomTwoLowerRight->x = (float)leftEdgeNow + 256.0f + 256.0f;
+        bottomTwoLowerRight->y = (float)curPictureTop + 256.0f + 176.0f;
+        bottomTwoLowerRight->z = depthValue;
+        bottomTwoLowerRight->rhw = 0x3f800000;
+        bottomTwoLowerRight->colour = -0x7f000001;
+        bottomTwoLowerRight->specular = -0x1000000;
+        *(float *)&bottomTwoLowerRight->u = leftUCur + widthInTextureKept;
+        *(float *)&bottomTwoLowerRight->v = topV + textureBottomValue;
     }
-    if (func_0066DC3B(1, D_00991C14)) {
-        local_70 = (S_0040560D_m70 *)D_00991C14->f70;
-        local_70->f00 = (float)local_4i + 256.0f + 256.0f;
-        local_70->f04 = (float)local_8i + 256.0f;
-        local_70->f08 = local_Ck;
-        local_70->f0C = 0x3f800000;
-        local_70->f10 = -0x7f000001;
-        local_70->f14 = -0x1000000;
-        local_70->f18 = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_70->f1C = (S_00428FFC_mC *)*(int *)&local_14o;
-        local_74j = (S_0040560D_m74 *)((int)D_00991C14->f70 + 32);
-        local_74j->f00 = (float)local_4i + 256.0f + 256.0f;
-        local_74j->f04 = (float)local_8i + 256.0f + 176.0f;
-        local_74j->f08 = local_Ck;
-        local_74j->f0C = 0x3f800000;
-        local_74j->f10 = -0x7f000001;
-        local_74j->f14 = -0x1000000;
-        local_74j->f18 = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_74j->f1C = local_14o + local_1Ca;
-        local_78i = (S_0040560D_m78 *)((int)D_00991C14->f70 + 64);
-        local_78i->f00 = (float)local_4i + 256.0f + 256.0f + 64.0f;
-        local_78i->f04 = (float)local_8i + 256.0f;
-        local_78i->f08 = local_Ck;
-        local_78i->f0C = 0x3f800000;
-        local_78i->f10 = -0x7f000001;
-        local_78i->f14 = -0x1000000;
-        local_78i->f18 = local_10l + local_18o;
-        local_78i->f1C = (S_00428FFC_mC *)*(int *)&local_14o;
-        local_7Cl = (S_0040560D_m7C *)((int)D_00991C14->f70 + 96);
-        local_7Cl->f00 = (float)local_4i + 256.0f + 256.0f + 64.0f;
-        local_7Cl->f04 = (float)local_8i + 256.0f + 176.0f;
-        local_7Cl->f08 = local_Ck;
-        local_7Cl->f0C = 0x3f800000;
-        local_7Cl->f10 = -0x7f000001;
-        local_7Cl->f14 = -0x1000000;
-        local_7Cl->f18 = local_10l + local_18o;
-        local_7Cl->f1C = local_14o + local_1Ca;
+    if (ReserveSpritePrimitives(1, gameOverBottomRight)) {
+        bottomThreeTopLeft = gameOverBottomRight->currentVertices;
+        bottomThreeTopLeft->x = (float)leftEdgeNow + 256.0f + 256.0f;
+        bottomThreeTopLeft->y = (float)curPictureTop + 256.0f;
+        bottomThreeTopLeft->z = depthValue;
+        bottomThreeTopLeft->rhw = 0x3f800000;
+        bottomThreeTopLeft->colour = -0x7f000001;
+        bottomThreeTopLeft->specular = -0x1000000;
+        bottomThreeTopLeft->u = *(int *)&leftUCur;
+        bottomThreeTopLeft->v = *(int *)&topV;
+        bottomThreeBottomLeft = gameOverBottomRight->currentVertices + 1;
+        bottomThreeBottomLeft->x = (float)leftEdgeNow + 256.0f + 256.0f;
+        bottomThreeBottomLeft->y = (float)curPictureTop + 256.0f + 176.0f;
+        bottomThreeBottomLeft->z = depthValue;
+        bottomThreeBottomLeft->rhw = 0x3f800000;
+        bottomThreeBottomLeft->colour = -0x7f000001;
+        bottomThreeBottomLeft->specular = -0x1000000;
+        bottomThreeBottomLeft->u = *(int *)&leftUCur;
+        *(float *)&bottomThreeBottomLeft->v = topV + textureBottomValue;
+        bottomThreeTopRight = gameOverBottomRight->currentVertices + 2;
+        bottomThreeTopRight->x = (float)leftEdgeNow + 256.0f + 256.0f + 64.0f;
+        bottomThreeTopRight->y = (float)curPictureTop + 256.0f;
+        bottomThreeTopRight->z = depthValue;
+        bottomThreeTopRight->rhw = 0x3f800000;
+        bottomThreeTopRight->colour = -0x7f000001;
+        bottomThreeTopRight->specular = -0x1000000;
+        *(float *)&bottomThreeTopRight->u = leftUCur + widthInTextureKept;
+        bottomThreeTopRight->v = *(int *)&topV;
+        bottomThreeBottomRightHere = gameOverBottomRight->currentVertices + 3;
+        bottomThreeBottomRightHere->x = (float)leftEdgeNow + 256.0f + 256.0f + 64.0f;
+        bottomThreeBottomRightHere->y = (float)curPictureTop + 256.0f + 176.0f;
+        bottomThreeBottomRightHere->z = depthValue;
+        bottomThreeBottomRightHere->rhw = 0x3f800000;
+        bottomThreeBottomRightHere->colour = -0x7f000001;
+        bottomThreeBottomRightHere->specular = -0x1000000;
+        *(float *)&bottomThreeBottomRightHere->u = leftUCur + widthInTextureKept;
+        *(float *)&bottomThreeBottomRightHere->v = topV + textureBottomValue;
     }
 }
 
-/* @draft 0x004060D1 ff7 func_004060D1 */
+/* WHAT IT DOES: Loads the picture of the game over screen.
+ * HOW: At the full size it has six parts, else two. They come from the archive cd/disc_us.lgp.
+ *      A plain shape without a texture is made for the fade.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004060D1 ff7 LoadGameOverPictures */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_004060D1(void)
+void LoadGameOverPictures(void)
 {
-    int local_284k;
-    int local_280l;
-    int local_27Cl[9];
-    int local_258j;
-    int unused_254k[7];
-    int local_238i;
-    int local_234f;
-    int local_230g;
-    int local_22Ch;
-    int local_228e;
-    int unused_224[6];
-    int local_20Cg;
-    u32 local_208a;
-    S_0040AA70_m8 *local_204b;
-    int local_200o[64];
-    int local_100a[64];
+    int screenMode;
+    int textureName;
+    int loadOptions[9];
+    int textureFolderWord;
+    int theUnused[7];
+    int isFromArchive;
+    int thisArchive;
+    int changesNameHeld;
+    int textureFlags;
+    int shapeColour;
+    int unused[6];
+    int pictureFlagsUsed;
+    u32 indexValue;
+    GraphicsState *graphicsState;
+    int messageUsed[64];
+    int path[64];
 
-    local_204b = func_00675C8B();
-    local_284k = func_00404D80();
-    strcpy((char *)(int)local_100a, (char *)func_0040762A());
-    strcat((char *)(int)local_100a, "cd/disc_us.lgp");
-    if (!func_00674C31((char *)(int)local_100a, 16)) {
-        sprintf((int)local_200o, (int)"Failed to load: %s\n", (int)local_100a);
-        func_006648F0((char *)(int)local_200o);
+    graphicsState = GetGraphicsState();
+    screenMode = ReadScreenSizeMode();
+    strcpy((char *)path, (const char *)GetDataPath());
+    strcat((char *)path, (const char *)"cd/disc_us.lgp");
+    if (!OpenArchive((char *)path, 16)) {
+        sprintf((int)messageUsed, (int)"Failed to load: %s\n", (int)path);
+        LogText((char *)messageUsed);
     }
-    func_00673C5A(0);
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_27Cl);
-    local_238i = 1;
-    local_234f = 16;
-    local_230g = 0;
-    local_258j = (int)D_00991C44;
-    if (local_284k == 2) {
-        local_22Ch |= 1;
-        local_228e = -0xebebec;
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_27Cl);
-        for (local_208a = 0; local_208a < 6; local_208a++) {
-            local_280l = D_007B0670[local_208a];
-            D_00991C00[local_208a] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cl, (char *)local_280l, local_204b->f910);
+    SetSourceConversion(0);
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)loadOptions);
+    isFromArchive = 1;
+    thisArchive = 16;
+    changesNameHeld = 0;
+    textureFolderWord = (int)gameOverTextureFolder;
+    if (screenMode == 2) {
+        textureFlags |= 1;
+        shapeColour = -0xebebec;
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)loadOptions);
+        for (indexValue = 0; indexValue < 6; indexValue++) {
+            textureName = gameOverPictureNames[indexValue];
+            gameOverTopLeft[indexValue] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)loadOptions, (char *)textureName, (SoftwareRenderer *)graphicsState->spriteKit);
         }
     } else {
-        local_22Ch |= 1;
-        local_228e = -0xebebec;
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_27Cl);
-        for (local_208a = 0; local_208a < 2; local_208a++) {
-            local_280l = D_007B0688[local_208a];
-            D_00991C18[local_208a] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cl, (char *)local_280l, local_204b->f910);
+        textureFlags |= 1;
+        shapeColour = -0xebebec;
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)loadOptions);
+        for (indexValue = 0; indexValue < 2; indexValue++) {
+            textureName = gameOverPictureNamesSmall[indexValue];
+            gameOverSmallLeft[indexValue] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)loadOptions, (char *)textureName, (SoftwareRenderer *)graphicsState->spriteKit);
         }
     }
-    local_20Cg |= 0x4000;
-    func_00673D79(0, (S_00673C7E_8 *)(int)local_27Cl);
-    D_00991C20 = func_00670A6F(0, 8, (S_00673C7E_8 *)(int)local_27Cl, 0, local_204b->f910);
+    pictureFlagsUsed |= 0x4000;
+    SetLoadBlendMode(0, (GraphicsLoadOptions *)loadOptions);
+    gameOverFadeSheet = CreateSprite(0, 8, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphicsState->spriteKit);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00406367 ff7 func_00406367 */
-void func_00406367(void)
+/* WHAT IT DOES: Begins the game over screen.
+ * HOW: Sets the edges of the picture for its size, asks for a fade in and a later fade out and
+ *      loads the pictures.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00406367 ff7 EnterGameOver */
+void EnterGameOver(void)
 {
-    int local_4i;
+    int screenMode;
 
-    local_4i = func_00404D80();
-    D_00991C3C = 1;
-    D_00991C34 = 1;
-    D_00991C28 = 0;
-    D_00991C40 = 0;
-    D_007B0668 = 255;
-    if (!local_4i) {
-        D_00991C2C = 0;
-        D_00991C38 = 0;
-        D_00991C30 = 320;
-        D_00991C24 = 240;
-    } else if (local_4i == 1) {
-        D_00991C2C = 160;
-        D_00991C38 = 120;
-        D_00991C30 = 320;
-        D_00991C24 = 240;
+    screenMode = ReadScreenSizeMode();
+    gameOverFadeInRunning = 1;
+    gameOverFadeOutPending = 1;
+    gameOverButtonPressed = 0;
+    gameOverFadeOutBlackness = 0;
+    gameOverFadeInBlackness = 255;
+    if (!screenMode) {
+        gameOverLeft = 0;
+        gameOverTop = 0;
+        gameOverWidth = 320;
+        gameOverHeight = 240;
+    } else if (screenMode == 1) {
+        gameOverLeft = 160;
+        gameOverTop = 120;
+        gameOverWidth = 320;
+        gameOverHeight = 240;
     } else {
-        D_00991C2C = 0;
-        D_00991C38 = 0;
-        D_00991C30 = 640;
-        D_00991C24 = 480;
+        gameOverLeft = 0;
+        gameOverTop = 0;
+        gameOverWidth = 640;
+        gameOverHeight = 480;
     }
-    func_004060D1();
+    LoadGameOverPictures();
 }
 
-/* @draft 0x00406436 ff7 func_00406436 */
-void func_00406436(void)
+/* WHAT IT DOES: Ends the game over screen; the opening pictures come next.
+ * HOW: Fades the music out, frees the pictures of the menu and of this screen and chooses mode
+ *      27.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00406436 ff7 LeaveGameOver */
+void LeaveGameOver(void)
 {
-    int local_4i;
+    int partIndex;
 
-    func_00736F40(193, 60, 0, 0, 0, 0, 0, 0, 0);
-    func_006B7471();
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        func_00670A45((int *)((int)&D_00991C00[0] + local_4i * 4));
+    RunSoundCommand(193, 60, 0, 0, 0, 0, 0, 0, 0);
+    FreeMenuGraphics();
+    for (partIndex = 0; partIndex < 6; partIndex++) {
+        FreeSpriteAt((int *)((int)&gameOverTopLeft[0] + partIndex * 4));
     }
-    func_00670A45(&D_00991C18[0]);
-    func_00670A45((int *)&D_00991C1C);
-    func_00670A45((int *)&D_00991C20);
-    D_00CB2439 = 0;
-    D_00CB108C = 27;
-    D_00CB2434 = 26;
-    func_0067563D(16);
+    FreeSpriteAt(&gameOverSmallLeft[0]);
+    FreeSpriteAt((int *)&gameOverSmallRight);
+    FreeSpriteAt((int *)&gameOverFadeSheet);
+    fieldRequest = 0;
+    currentGameMode = 27;
+    previousModule = 26;
+    CloseArchive(16);
 }
 
-/* @draft 0x004064D7 ff7 func_004064D7 */
-void func_004064D7(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Shows the game over screen for one frame and waits for a button.
+ * HOW: Clears the screen and draws the picture for its size. Any button makes it fade out in
+ *      six frames; then it asks for the main mode. The fade in takes four frames.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x004064D7 ff7 RunGameOver */
+void RunGameOver(GraphicsState *graphics)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28g;
-    int local_24d;
-    int local_20e;
-    int local_1Cf[2];
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int backgroundRed;
+    int green;
+    int theBackgroundBlue;
+    int backgroundAlpha;
+    int sizeMode;
+    int myDrawPass;
+    int thisRoutines[2];
+    int enterRoutine;
+    int leaveRoutine;
+    int theFrameRoutine;
+    int mouseRoutine;
+    int keyRoutineHere;
 
-    local_24d = func_00404D80();
-    func_00666863(arg0);
-    func_00666880(arg0);
-    local_2Cl = 0;
-    local_30 = 0;
-    local_34k = 0;
-    local_28g = 0x3f800000;
-    func_0066022C((int)&local_34k, arg0);
-    func_006600F6(arg0);
-    local_20e = 0;
-    func_0066070A(2, 0, arg0);
-    if (func_00660990(local_20e, arg0)) {
-        if (local_24d == 2) {
-            func_0040560D();
-            func_0066E00A((S_00428FFC_mC *)D_00991C00[0], arg0);
-            func_0066E00A(D_00991C04, arg0);
-            func_0066E00A(D_00991C08, arg0);
-            func_0066E00A(D_00991C0C, arg0);
-            func_0066E00A(D_00991C10, arg0);
-            func_0066E00A(D_00991C14, arg0);
-        } else if (!local_24d) {
-            func_00404F83();
-            func_0066E00A((S_00428FFC_mC *)D_00991C18[0], arg0);
-            func_0066E00A(D_00991C1C, arg0);
-        } else if (local_24d == 1) {
-            func_004052C8();
-            func_0066E00A((S_00428FFC_mC *)D_00991C18[0], arg0);
-            func_0066E00A(D_00991C1C, arg0);
+    sizeMode = ReadScreenSizeMode();
+    ResetInstancePool(graphics);
+    ResetSpritePools(graphics);
+    theBackgroundBlue = 0;
+    green = 0;
+    backgroundRed = 0;
+    backgroundAlpha = 0x3f800000;
+    SetBackgroundColour((int)&backgroundRed, graphics);
+    ClearScreen(graphics);
+    myDrawPass = 0;
+    SetRenderFeature(2, 0, graphics);
+    if (BeginScene(myDrawPass, graphics)) {
+        if (sizeMode == 2) {
+            FillGameOverLarge();
+            DrawSpriteBlocks((DrawingList *)gameOverTopLeft[0], graphics);
+            DrawSpriteBlocks(gameOverTopMiddle, graphics);
+            DrawSpriteBlocks(gameOverTopRight, graphics);
+            DrawSpriteBlocks(gameOverBottomLeft, graphics);
+            DrawSpriteBlocks(gameOverBottomMiddle, graphics);
+            DrawSpriteBlocks(gameOverBottomRight, graphics);
+        } else if (!sizeMode) {
+            FillGameOverSmall();
+            DrawSpriteBlocks((DrawingList *)gameOverSmallLeft[0], graphics);
+            DrawSpriteBlocks(gameOverSmallRight, graphics);
+        } else if (sizeMode == 1) {
+            FillGameOverCentred();
+            DrawSpriteBlocks((DrawingList *)gameOverSmallLeft[0], graphics);
+            DrawSpriteBlocks(gameOverSmallRight, graphics);
         }
-        func_0041A18E(0);
-        if (func_0041AAE4(-1)) {
-            D_00991C28 = 1;
+        ReadInputDevices(0);
+        if (AreButtonsPressed(-1)) {
+            gameOverButtonPressed = 1;
         }
-        if (D_00991C28 && D_00991C34) {
-            func_00404E00(D_00991C40);
-            func_00660965(1, arg0);
-            func_0066E00A(D_00991C20, arg0);
-            D_00991C40 += 51;
-            if (D_00991C40 > 255) {
-                D_00991C34 = 0;
-                local_14p = (int)func_00408EE6;
-                local_Cj = (int)func_00409026;
-                local_8h = (int)func_00409D31;
-                local_4i = (int)func_00409D79;
-                local_10a = (int)func_00409007;
-                func_006667B2((int)local_1Cf, arg0);
+        if (gameOverButtonPressed && gameOverFadeOutPending) {
+            FillGameOverFadeSheet(gameOverFadeOutBlackness);
+            StartDrawPass(1, graphics);
+            DrawSpriteBlocks(gameOverFadeSheet, graphics);
+            gameOverFadeOutBlackness += 51;
+            if (gameOverFadeOutBlackness > 255) {
+                gameOverFadeOutPending = 0;
+                enterRoutine = (int)EnterMainMode;
+                theFrameRoutine = (int)RunMainMode;
+                mouseRoutine = (int)OnMainMouseMove;
+                keyRoutineHere = (int)OnMainKey;
+                leaveRoutine = (int)LeaveMainMode;
+                RequestGameMode((int)thisRoutines, graphics);
             }
         }
-        if (D_00991C3C) {
-            func_00404E00(D_007B0668);
-            func_00660965(1, arg0);
-            func_0066E00A(D_00991C20, arg0);
-            D_007B0668 -= 51;
-            if (D_007B0668 <= 51) {
-                D_00991C3C = 0;
+        if (gameOverFadeInRunning) {
+            FillGameOverFadeSheet(gameOverFadeInBlackness);
+            StartDrawPass(1, graphics);
+            DrawSpriteBlocks(gameOverFadeSheet, graphics);
+            gameOverFadeInBlackness -= 51;
+            if (gameOverFadeInBlackness <= 51) {
+                gameOverFadeInRunning = 0;
             }
         }
-        func_006609BB(arg0);
+        EndScene(graphics);
     }
 }
 
-/* WHAT IT DOES: Takes a typed character while the disc screen is up, and does nothing with it.
+/* WHAT IT DOES: Takes a typed character while the game over screen is up, and does nothing with
+ *      it.
  * HOW: Only message 258 (a character) is looked at. The byte goes through a switch that has a
  *      label but no code. That it has one shows in the code, as the switch keeps the byte as a
  *      byte. The value of the label does not show: 27 stands in for it.
  * Entry: the message number, the byte.
  * Exit: nothing. */
-/* @implements 0x00406770 ff7 func_00406770 */
-void func_00406770(int arg0, u8 arg1)
+/* @implements 0x00406770 ff7 OnGameOverKey */
+void OnGameOverKey(int windowMessage, u8 keyCode)
 {
-    u8 local_4i;
+    u8 character;
 
-    switch (arg0) {
+    switch (windowMessage) {
     case 258:
-        local_4i = arg1;
-        switch (local_4i) {
+        character = keyCode;
+        switch (character) {
         case 27:
             break;
         }
     }
 }
 
-/* @draft 0x00406797 ff7 func_00406797 */
-void func_00406797(void)
+/* WHAT IT DOES: Does nothing with the mouse while the game over screen is up.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00406797 ff7 OnGameOverMouse */
+void OnGameOverMouse(void)
 {
 }

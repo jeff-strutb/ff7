@@ -1,303 +1,367 @@
 #include "game.h"
 
-/* @draft 0x00472E30 ff7 func_00472E30 */
-void func_00472E30(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 2 models and sprites from the folder
+ *      LIMIT/JAKI.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x00472E30 ff7 LoadSealEvilDrawings */
+void LoadSealEvilDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00A483C8) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_007E4308;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT/JAKI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A483C8, local_18e);
+    if (battleResources && !sealEvilDrawings) {
+        fileCount = 2;
+        files = sealEvilFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("LIMIT/JAKI", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&sealEvilDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x00472EC0 ff7 func_00472EC0 */
-int func_00472EC0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and sounds of Aerith's limit break Seal Evil.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x00472EC0 ff7 PlaySealEvil */
+int PlaySealEvil(int targetMask, int actor)
 {
-    func_00472E30();
-    func_00472EDC(arg0, arg1);
+    LoadSealEvilDrawings();
+    StartSealEvil(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x00472EDC ff7 func_00472EDC */
-void func_00472EDC(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Seal Evil: one for every target, one for all particles and
+ *      one for the lights.
+ * HOW: The number of particles that start per frame is 14 shared out among the targets.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00472EDC ff7 StartSealEvil */
+void StartSealEvil(int targetMask, int actor)
 {
-    int local_8a;
-    int unused_4m;
+    int targets;
+    int unused;
 
-    D_00A45F84 = arg0;
-    local_8a = func_005BFDEF(D_00A45F84);
-    D_00A483C0 = 14 / local_8a;
-    D_00A45F88 = D_00A483C0;
-    func_00472F50();
-    func_005BFCAE(arg0, arg1, 0, (int)func_0047302E);
-    func_005BEBC0((int)func_00472F83);
-    func_005BEBC0((int)func_0047384E);
+    sealEvilTargetMask = targetMask;
+    targets = CountTargets(sealEvilTargetMask);
+    sealEvilStreaksPerFrame = 14 / targets;
+    sealEvilSparksPerFrame = sealEvilStreaksPerFrame;
+    ClearSealEvilParticles();
+    ForEachTarget(targetMask, actor, 0, (int)StartSealEvilOnTarget);
+    StartEffectTask((int)RunSealEvilParticles);
+    StartEffectTask((int)RunSealEvilLights);
 }
 
-/* @draft 0x00472F50 ff7 func_00472F50 */
-void func_00472F50(void)
+/* WHAT IT DOES: Empties the list of the particles.
+ * HOW: An entry is free when it has no routine.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x00472F50 ff7 ClearSealEvilParticles */
+void ClearSealEvilParticles(void)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 170; local_4i++) {
-        D_00A45CD8[local_4i] = 0;
+    for (index = 0; index < 170; index++) {
+        sealEvilRoutines[index] = 0;
     }
 }
 
-/* @draft 0x00472F83 ff7 func_00472F83 */
-void func_00472F83(void)
+/* WHAT IT DOES: Runs all particles of Seal Evil.
+ * HOW: Calls the routine of every entry in use and frees the entry when its state is -1. The
+ *      task ends when no entry is in use and no other effect task is left.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00472F83 ff7 RunSealEvilParticles */
+void RunSealEvilParticles(void)
 {
-    int local_Cb;
-    s16 *local_8;
-    int local_4i;
+    int index;
+    s16 *taskState;
+    int used;
 
-    local_8 = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_Cb = 0; local_Cb < 170; local_Cb++) {
-        if (D_00A45CD8[local_Cb]) {
-            ((int (*)(int))D_00A45CD8[local_Cb])(local_Cb * 28 + (int)&D_00A47128[0].f00);
-            if (D_00A47128[local_Cb].f00 == -1) {
-                D_00A45CD8[local_Cb] = 0;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    used = 0;
+    for (index = 0; index < 170; index++) {
+        if (sealEvilRoutines[index]) {
+            ((int (*)(int))sealEvilRoutines[index])(index * 28 + (int)&sealEvilParticles[0].state);
+            if (sealEvilParticles[index].state == -1) {
+                sealEvilRoutines[index] = 0;
             } else {
-                local_4i++;
+                used++;
             }
         }
     }
-    if (!local_4i && D_00BF756C <= 1) {
-        *local_8 = 0xffff;
+    if (!used && effectTaskCount <= 1) {
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x0047302E ff7 func_0047302E */
-void func_0047302E(int arg0)
+/* WHAT IT DOES: Starts the task that runs Seal Evil on one target.
+ * HOW: The task keeps the target as its state and the middle of the target's body as its place.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x0047302E ff7 StartSealEvilOnTarget */
+void StartSealEvilOnTarget(int target)
 {
-    s16 *local_4i;
+    s16 *taskState;
 
-    local_4i = (s16 *)(func_005BEBC0((int)func_0047307F) * 32 + (int)&D_00BECDC8[0].f00);
-    *local_4i = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 4));
+    taskState = (s16 *)(StartEffectTask((int)RunSealEvilOnTarget) * 32 + (int)&effectTasks[0].state);
+    *taskState = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)taskState + 4));
 }
 
-/* @draft 0x0047307F ff7 func_0047307F */
-void func_0047307F(void)
+/* WHAT IT DOES: Runs Seal Evil on one target and tells the battle of the hit.
+ * HOW: Frame 0 starts the source of the particles, frame 15 is the hit, and the task ends after
+ *      frame 35. It does not stop while the battle is paused. Each empty if (0) is a test the
+ *      compiler left out: no code of it is left, only a gap in the order the registers are
+ *      used.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the target.
+ * Exit: nothing. */
+/* @implements 0x0047307F ff7 RunSealEvilOnTarget */
+void RunSealEvilOnTarget(void)
 {
-    int local_8a;
-    S_0047307F_m4 *local_4i;
+    int newTask;
+    EffectTask *task;
 
-    local_4i = (S_0047307F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
+    task = &effectTasks[currentEffectTask];
     if (0) {
     } else {
-        if (!local_4i->f02) {
-            local_8a = func_005BEBC0((int)func_0047311D) * 32 + (int)&D_00BECDC8[0].f00;
-            *(Block8 *)((char *)local_8a + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (!task->frame) {
+            newTask = StartEffectTask((int)StartSealEvilParticles) * 32 + (int)&effectTasks[0].state;
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
         }
-        if (local_4i->f02 == 15) {
-            func_005C00C8(local_4i->f00);
+        if (task->frame == 15) {
+            ShowTargetHit(task->state);
         }
-        if (local_4i->f02 == 35) {
-            local_4i->f00 = 0xffff;
+        if (task->frame == 35) {
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0047311D ff7 func_0047311D */
-void func_0047311D(void)
+/* WHAT IT DOES: Starts the particles that fly from all sides and from above into one target.
+ * HOW: For 15 frames it starts the same number of sparks and streaks. Each gets a random
+ *      direction and a speed of 500 to 999, and starts five steps away, so it reaches the
+ *      target after 5 frames. A streak also gets a matrix that lays it along its flight, from a
+ *      ring of 150. Each empty if (0) is a test the compiler left out: no code of it is left,
+ *      only a gap in the order the registers are used.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0047311D ff7 StartSealEvilParticles */
+void StartSealEvilParticles(void)
 {
-    S_0047311D_m14 *local_14i;
-    S_005D2B8F_C *local_10d;
-    P_00BADF18 *local_Cf;
-    int local_8f;
-    S_0047311D_m4 *local_4i;
+    SealEvilParticle *newParticle;
+    PsxMatrix *turnMatrix;
+    PointWork *vector;
+    int index;
+    EffectTask *task;
 
-    local_4i = (S_0047311D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
+    task = &effectTasks[currentEffectTask];
     if (0) {
     } else {
-        local_Cf = (P_00BADF18 *)func_00660AC0(0);
-        local_10d = (S_005D2B8F_C *)((int)local_Cf + 8);
-        for (local_8f = 0; local_8f < D_00A45F88; local_8f++) {
-            local_14i = func_00473498((int)func_00473504);
-            local_Cf->f00 = 0;
-            local_Cf->f02 = rand() & 0xfff;
-            local_Cf->f04 = -(rand() & 0x7ff);
-            func_00662598((P_009E5084 *)local_Cf, local_10d);
-            local_Cf->f00 = rand() % 500 + 500;
-            local_Cf->f02 = 0;
-            local_Cf->f04 = 0;
-            func_006617FF(local_10d, (P_009E5084 *)local_Cf, local_Cf);
-            local_14i->f04 = local_4i->f04 + local_Cf->f00 * 5;
-            local_14i->f06 = local_4i->f06 + local_Cf->f02 * 5;
-            local_14i->f08 = local_4i->f08 + local_Cf->f04 * 5;
-            local_14i->f0C = -local_Cf->f00;
-            local_14i->f0E = -local_Cf->f02;
-            local_14i->f10 = -local_Cf->f04;
-            local_14i->f18 = rand() % 0x1000 + 0x1000;
-            local_14i->f00 = rand() % 3;
+        vector = (PointWork *)GetScratchpad(0);
+        turnMatrix = (PsxMatrix *)((int)vector + 8);
+        for (index = 0; index < sealEvilSparksPerFrame; index++) {
+            newParticle = TakeSealEvilParticle((int)DrawSealEvilSpark);
+            vector->x = 0;
+            vector->y = rand() & 0xfff;
+            vector->z = -(rand() & 0x7ff);
+            PsxRotMatrixYXZ((EffectScratchVector *)vector, turnMatrix);
+            vector->x = rand() % 500 + 500;
+            vector->y = 0;
+            vector->z = 0;
+            PsxApplyMatrixSV(turnMatrix, (EffectScratchVector *)vector, vector);
+            newParticle->x = task->x + vector->x * 5;
+            newParticle->y = task->y + vector->y * 5;
+            newParticle->z = task->z + vector->z * 5;
+            newParticle->stepX = -vector->x;
+            newParticle->stepY = -vector->y;
+            newParticle->stepZ = -vector->z;
+            newParticle->size = rand() % 0x1000 + 0x1000;
+            newParticle->state = rand() % 3;
         }
-        for (local_8f = 0; local_8f < D_00A483C0; local_8f++) {
-            local_14i = func_00473498((int)func_00473660);
-            local_Cf->f00 = 0;
-            local_Cf->f02 = rand() & 0xfff;
-            local_Cf->f04 = -(rand() & 0x7ff);
-            func_00662598((P_009E5084 *)local_Cf, local_10d);
-            local_Cf->f00 = rand() % 500 + 500;
-            local_Cf->f02 = 0;
-            local_Cf->f04 = 0;
-            func_006617FF(local_10d, (P_009E5084 *)local_Cf, local_Cf);
-            local_14i->f04 = local_4i->f04 + local_Cf->f00 * 5;
-            local_14i->f06 = local_4i->f06 + local_Cf->f02 * 5;
-            local_14i->f08 = local_4i->f08 + local_Cf->f04 * 5;
-            local_14i->f0C = -local_Cf->f00;
-            local_14i->f0E = -local_Cf->f02;
-            local_14i->f10 = -local_Cf->f04;
-            local_14i->f18 = rand() % 0x1000 + 0x1000;
-            local_14i->f00 = rand() % 3;
-            func_005D2B8F((P_00A76A1C *)local_Cf, local_10d);
-            func_00661AF5(local_10d, (S_005D2B8F_C *)D_007E4350, (S_00663133_8 *)(D_00A483C4 * 30 + (int)D_00A45F90));
-            local_14i->f14 = D_00A483C4 * 30 + (int)D_00A45F90;
-            D_00A483C4 = (D_00A483C4 + 1) % 150;
+        for (index = 0; index < sealEvilStreaksPerFrame; index++) {
+            newParticle = TakeSealEvilParticle((int)DrawSealEvilStreak);
+            vector->x = 0;
+            vector->y = rand() & 0xfff;
+            vector->z = -(rand() & 0x7ff);
+            PsxRotMatrixYXZ((EffectScratchVector *)vector, turnMatrix);
+            vector->x = rand() % 500 + 500;
+            vector->y = 0;
+            vector->z = 0;
+            PsxApplyMatrixSV(turnMatrix, (EffectScratchVector *)vector, vector);
+            newParticle->x = task->x + vector->x * 5;
+            newParticle->y = task->y + vector->y * 5;
+            newParticle->z = task->z + vector->z * 5;
+            newParticle->stepX = -vector->x;
+            newParticle->stepY = -vector->y;
+            newParticle->stepZ = -vector->z;
+            newParticle->size = rand() % 0x1000 + 0x1000;
+            newParticle->state = rand() % 3;
+            BuildDirectionMatrix((PsxMatrix *)vector, turnMatrix);
+            PsxMulMatrix0(turnMatrix, (PsxMatrix *)sealEvilStreakTurn, (PsxTurnMatrix *)(sealEvilNextMatrix * 30 + (int)sealEvilStreakMatrices));
+            newParticle->matrix = sealEvilNextMatrix * 30 + (int)sealEvilStreakMatrices;
+            sealEvilNextMatrix = (sealEvilNextMatrix + 1) % 150;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 15) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame >= 15) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00473498 ff7 func_00473498 */
-S_0047311D_m14 *func_00473498(int arg0)
+/* WHAT IT DOES: Takes a free entry of the list of particles.
+ * HOW: Looks for the first entry without a routine, gives it the routine and sets its state and
+ *      frame to 0.
+ * Entry: the routine that draws the particle.
+ * Exit: the particle, 0 when all 170 are in use. */
+/* @implements 0x00473498 ff7 TakeSealEvilParticle */
+SealEvilParticle *TakeSealEvilParticle(int routine)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 170; local_4i++) {
-        if (!D_00A45CD8[local_4i]) {
-            D_00A45CD8[local_4i] = arg0;
-            D_00A47128[local_4i].f00 = 0;
-            D_00A47128[local_4i].f02 = 0;
-            return (S_0047311D_m14 *)(local_4i * 28 + (int)&D_00A47128[0].f00);
+    for (index = 0; index < 170; index++) {
+        if (!sealEvilRoutines[index]) {
+            sealEvilRoutines[index] = routine;
+            sealEvilParticles[index].state = 0;
+            sealEvilParticles[index].frame = 0;
+            return &sealEvilParticles[index];
         }
     }
     return 0;
 }
 
-/* @draft 0x00473504 ff7 func_00473504 */
-void func_00473504(S_00473504_8 *arg0)
+/* WHAT IT DOES: Draws one spark and moves it on.
+ * HOW: It faces the camera, gets brighter for 2 frames and darker for 3; its light is divided
+ *      by 2 there, so it is black in the last one. It moves even while the battle is paused.
+ * Entry: the spark.
+ * Exit: nothing; the state is -1 when it is done. */
+/* @implements 0x00473504 ff7 DrawSealEvilSpark */
+void DrawSealEvilSpark(SealEvilSpark *spark)
 {
-    int local_4i;
+    int frames;
 
-    D_007E4330 = func_00688985(1, D_00A483C8);
-    D_007E4334 = func_00688945(1, D_00A483C8);
-    local_4i = arg0->f02;
-    if (local_4i < 2) {
-        D_007E433A = local_4i * 128 / 2;
-        D_007E4339 = D_007E433A;
-        D_007E4338 = D_007E4339;
+    sealEvilSparkAnimation = GetSecondOfSet(1, sealEvilDrawings);
+    sealEvilSparkTexture = GetSpriteOfSet(1, sealEvilDrawings);
+    frames = spark->frame;
+    if (frames < 2) {
+        sealEvilSparkBlue = frames * 128 / 2;
+        sealEvilSparkGreen = sealEvilSparkBlue;
+        sealEvilSparkRed = sealEvilSparkGreen;
     } else {
-        local_4i -= 2;
-        if (local_4i < 3) {
-            D_007E433A = local_4i * -128 / 2 + 128;
-            D_007E4339 = D_007E433A;
-            D_007E4338 = D_007E4339;
+        frames -= 2;
+        if (frames < 3) {
+            sealEvilSparkBlue = frames * -128 / 2 + 128;
+            sealEvilSparkGreen = sealEvilSparkBlue;
+            sealEvilSparkRed = sealEvilSparkGreen;
         } else {
-            arg0->f00 = 0xffff;
+            spark->state = 0xffff;
             return;
         }
     }
-    func_005D2AB4((P_009E5084 *)((int)arg0 + 4), arg0->f18, 0);
-    D_007E433C = arg0->f00;
-    D_00A45F80 = func_005D1F6B((S_005D1F6B_8 *)&D_007E4330, D_00BD27D8 + 112, 12, D_00A45F80);
+    PlaceScaledBillboard((EffectScratchVector *)((int)spark + 4), spark->size, 0);
+    sealEvilSparkFrame = spark->state;
+    sealEvilPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&sealEvilSparkAnimation, battleOrderingTable + 112, 12, sealEvilPacketPointer);
     if (1) {
-        arg0->f02++;
-        arg0->f04 += arg0->f0C;
-        arg0->f06 += arg0->f0E;
-        arg0->f08 += arg0->f10;
+        spark->frame++;
+        spark->x += spark->stepX;
+        spark->y += spark->stepY;
+        spark->z += spark->stepZ;
     }
 }
 
-/* @draft 0x00473660 ff7 func_00473660 */
-void func_00473660(S_00473660_8 *arg0)
+/* WHAT IT DOES: Draws one streak along its flight and moves it on.
+ * HOW: It gets brighter for 2 frames and darker for 3. It moves even while the battle is
+ *      paused.
+ * Entry: the streak.
+ * Exit: nothing; the state is -1 when it is done. */
+/* @implements 0x00473660 ff7 DrawSealEvilStreak */
+void DrawSealEvilStreak(SealEvilStreak *streak)
 {
-    P_00A21A58 *local_Cb;
-    P_00A97BB4 *local_8;
-    int local_4i;
+    EffectScratchWork *viewMatrix;
+    ScaleWork *streakScale;
+    int frames;
 
-    D_007E4340 = func_00688985(0, D_00A483C8);
-    D_007E4344 = func_00688945(0, D_00A483C8);
-    local_Cb = func_00660AC0(0);
-    local_8 = (P_00A97BB4 *)((int)local_Cb + 30);
-    local_4i = arg0->f02;
-    if (local_4i < 2) {
-        D_007E434A = local_4i * 128 / 2;
-        D_007E4349 = D_007E434A;
-        D_007E4348 = D_007E4349;
+    sealEvilStreakAnimation = GetSecondOfSet(0, sealEvilDrawings);
+    sealEvilStreakTexture = GetSpriteOfSet(0, sealEvilDrawings);
+    viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+    streakScale = (ScaleWork *)((int)viewMatrix + 30);
+    frames = streak->frame;
+    if (frames < 2) {
+        sealEvilStreakBlue = frames * 128 / 2;
+        sealEvilStreakGreen = sealEvilStreakBlue;
+        sealEvilStreakRed = sealEvilStreakGreen;
     } else {
-        local_4i -= 2;
-        if (local_4i < 3) {
-            D_007E434A = local_4i * -128 / 3 + 128;
-            D_007E4349 = D_007E434A;
-            D_007E4348 = D_007E4349;
+        frames -= 2;
+        if (frames < 3) {
+            sealEvilStreakBlue = frames * -128 / 3 + 128;
+            sealEvilStreakGreen = sealEvilStreakBlue;
+            sealEvilStreakRed = sealEvilStreakGreen;
         } else {
-            arg0->f00 = 0xffff;
+            streak->state = 0xffff;
             return;
         }
     }
-    arg0->f14->f12 = arg0->f04;
-    arg0->f14->f16 = arg0->f06;
-    arg0->f14->f1A = arg0->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)arg0->f14, (S_00660E0B_8 *)local_Cb);
-    func_005D2C8B((S_005D2C8B_8 *)local_Cb);
-    local_8->f08 = arg0->f18;
-    local_8->f04 = local_8->f08;
-    local_8->f00 = local_8->f04;
-    func_00662E50((S_005D2B8F_C *)local_Cb, local_8);
-    func_00663133((S_00663133_8 *)local_Cb);
-    func_006631C7((S_00660E0B_8 *)local_Cb);
-    D_00A45F80 = func_005D1F6B((S_005D1F6B_8 *)&D_007E4340, D_00BD27D8 + 112, 12, D_00A45F80);
+    streak->matrix->transX = streak->x;
+    streak->matrix->transY = streak->y;
+    streak->matrix->transZ = streak->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)streak->matrix, (PsxMatrixNode *)viewMatrix);
+    OrthonormalizeFromSecondColumn((PsxMatrixFromAxis *)viewMatrix);
+    streakScale->scaleZ = streak->size;
+    streakScale->scaleY = streakScale->scaleZ;
+    streakScale->scaleX = streakScale->scaleY;
+    PsxScaleMatrix((PsxMatrix *)viewMatrix, streakScale);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    sealEvilPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&sealEvilStreakAnimation, battleOrderingTable + 112, 12, sealEvilPacketPointer);
     if (1) {
-        arg0->f02++;
-        arg0->f04 += arg0->f0C;
-        arg0->f06 += arg0->f0E;
-        arg0->f08 += arg0->f10;
+        streak->frame++;
+        streak->x += streak->stepX;
+        streak->y += streak->stepY;
+        streak->z += streak->stepZ;
     }
 }
 
-/* @draft 0x0047384E ff7 func_0047384E */
-void func_0047384E(void)
+/* WHAT IT DOES: Plays the sounds of Seal Evil and lets the screen go dark twice.
+ * HOW: Frame 0 plays the first sound. In frames 25 and 30 the screen goes dark with a second
+ *      sound; one frame later it gets light again, in 5 and in 10 frames. The task ends after
+ *      frame 35.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0047384E ff7 RunSealEvilLights */
+void RunSealEvilLights(void)
 {
-    S_0047384E_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0047384E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_005BFF63(32, func_005C00A2(D_00A45F84), 577);
+        if (!task->frame) {
+            PlayEffectSound(32, GetTargetsSoundPan(sealEvilTargetMask), 577);
         }
-        if (local_4i->f02 == 25) {
-            func_005BFAB7(1);
-            func_005BFF63(32, 64, 393);
-        } else if (local_4i->f02 == 26) {
-            func_005BFBAC(5);
-        } else if (local_4i->f02 == 30) {
-            func_005BFAB7(1);
-            func_005BFF63(32, 64, 393);
-        } else if (local_4i->f02 == 31) {
-            func_005BFBAC(10);
+        if (task->frame == 25) {
+            FadeScreenToWhite(1);
+            PlayEffectSound(32, 64, 393);
+        } else if (task->frame == 26) {
+            FadeScreenFromWhite(5);
+        } else if (task->frame == 30) {
+            FadeScreenToWhite(1);
+            PlayEffectSound(32, 64, 393);
+        } else if (task->frame == 31) {
+            FadeScreenFromWhite(10);
         }
-        if (local_4i->f02 == 35) {
-            local_4i->f00 = 0xffff;
+        if (task->frame == 35) {
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }

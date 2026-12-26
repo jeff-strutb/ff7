@@ -1,46 +1,57 @@
 #include "game.h"
 
-/* @draft 0x006AD8B0 ff7 func_006AD8B0 */
-S_006AD8B0_m4 *func_006AD8B0(int arg0, S_006AD8B0_m4 *arg1, S_006AD8B0_10 *arg2)
+/* WHAT IT DOES: Finds the first blend setting of a list that the device can do.
+ * HOW: The device has to know both factors. A setting that leaves out pixels needs a device
+ *      that can do that, any other one that blends flat faces.
+ * Entry: number of settings, the settings, and the graphics record with the abilities of the
+ *        device.
+ * Exit: returns the setting, or 0 when the device can do none. */
+/* @implements 0x006AD8B0 ff7 FindBlendSettingForDevice */
+BlendModeSetting *FindBlendSettingForDevice(int settingCount, BlendModeSetting *settings, BlendAbilities *graphics)
 {
-    int local_Cb;
-    int local_8;
-    S_006AD8B0_m4 *local_4i;
+    int index;
+    int theFound;
+    BlendModeSetting *blendSetting;
 
-    local_8 = 0;
-    local_4i = arg1;
-    for (local_Cb = 0; local_Cb < arg0; local_Cb++) {
-        if (local_4i->f10 & arg2->f398 && local_4i->f18 & arg2->f39C) {
-            if (local_4i->f1C) {
-                if (arg2->f308 & 4) {
-                    local_8 = 1;
+    theFound = 0;
+    blendSetting = settings;
+    for (index = 0; index < settingCount; index++) {
+        if (blendSetting->sourceFactorBit & graphics->sourceFactorBits && blendSetting->targetFactorBit & graphics->targetFactorBits) {
+            if (blendSetting->stippled) {
+                if (graphics->shadeBlendBits & 4) {
+                    theFound = 1;
                     break;
                 }
-            } else if (arg2->f308 & 1) {
-                local_8 = 1;
+            } else if (graphics->shadeBlendBits & 1) {
+                theFound = 1;
                 break;
             }
         }
-        *(int *)&local_4i += 36;
+        *(int *)&blendSetting += 36;
     }
-    if (!local_8) {
-        local_4i = 0;
+    if (!theFound) {
+        blendSetting = 0;
     }
-    return local_4i;
+    return blendSetting;
 }
 
-/* @draft 0x006AD95F ff7 func_006AD95F */
-S_006AD8B0_m4 *func_006AD95F(int arg0, S_006AD8B0_10 *arg1)
+/* WHAT IT DOES: Finds the first setting of a blend mode that the device can do.
+ * HOW: A table gives the list of settings for the mode and their number, in the order they are
+ *      tried. Mode 4, no blending, has no list.
+ * Entry: number of the blend mode and the graphics record.
+ * Exit: returns the setting, or 0 when the mode has none or the device can do none. */
+/* @implements 0x006AD95F ff7 FindSupportedBlendMode */
+BlendModeSetting *FindSupportedBlendMode(int blendMode, BlendAbilities *graphics)
 {
-    S_006AD8B0_m4 *local_Cb;
-    int local_8;
-    S_006AD8B0_m4 *local_4i;
+    BlendModeSetting *settingList;
+    int settingCount;
+    BlendModeSetting *blendSetting;
 
-    local_4i = 0;
-    local_8 = D_0090AE90[arg0];
-    local_Cb = (S_006AD8B0_m4 *)D_0090AEA8[arg0];
-    if (local_Cb) {
-        local_4i = func_006AD8B0(local_8, local_Cb, arg1);
+    blendSetting = 0;
+    settingCount = blendSettingCounts[blendMode];
+    settingList = (BlendModeSetting *)blendSettingLists[blendMode];
+    if (settingList) {
+        blendSetting = FindBlendSettingForDevice(settingCount, settingList, graphics);
     }
-    return local_4i;
+    return blendSetting;
 }

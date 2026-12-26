@@ -1,790 +1,834 @@
 #include "game.h"
 
-/* @draft 0x00415000 ff7 func_00415000 */
-void func_00415000(void)
+/* WHAT IT DOES: Sets the state of the movie player to nothing open and nothing running.
+ * HOW: Clears the objects and the marks. On another display device than the first one the
+ *      frames are to be drawn as textures, unless the software driver runs.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00415000 ff7 ClearMovieState */
+void ClearMovieState(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    D_00992550 = 0;
-    D_00992554 = 0;
-    D_00992558 = 0;
-    D_009926BC = 0;
-    D_009926C0 = 0;
-    D_009926C4 = 0;
-    D_009926C8 = 0;
-    if (!local_4i->f968) {
-        if (local_4i->fA60 != 1) {
-            D_009925A4 = 1;
+    state = GetGraphicsState();
+    movieStream = 0;
+    movieSurface = 0;
+    movieSample = 0;
+    movieCanStretch = 0;
+    isMovieRunning = 0;
+    movieEnded = 0;
+    movieOpened = 0;
+    if (!state->usePrimaryDevice) {
+        if (state->driverKind != 1) {
+            movieUsesTextures = 1;
         }
     } else {
-        D_009925A4 = 0;
+        movieUsesTextures = 0;
     }
 }
 
-/* @draft 0x00415084 ff7 func_00415084 */
-void func_00415084(int arg0, int arg1)
+/* WHAT IT DOES: Works out where on the screen a movie is drawn.
+ * HOW: Takes the corners of the two strips, 256 and 64 columns, from the tables for the screen
+ *      size and for 224 or 240 lines; other heights leave the corners as they were. The tables
+ *      for 240 lines hold the same places in the texture as those for 224, so the last 16 lines
+ *      are cut off and the rest is stretched. For a screen of 640 by 480 the shown area is
+ *      twice the movie's size.
+ * Entry: width and height of the movie.
+ * Exit: nothing. */
+/* @implements 0x00415084 ff7 SetMovieArea */
+void SetMovieArea(int frameWidth, int frameHeight)
 {
-    int local_4i;
+    int corner;
 
-    D_009926B4 = func_00404D80();
-    if (D_009926B4 == 2) {
-        if (arg1 == 224) {
-            for (local_4i = 0; local_4i < 4; local_4i++) {
-                *(Block32 *)((char *)D_00992630 + local_4i * 32) = *(Block32 *)((char *)D_007B56C0 + local_4i * 32);
-                *(Block32 *)((char *)D_009925B0 + local_4i * 32) = *(Block32 *)((char *)D_007B5740 + local_4i * 32);
+    movieSizeMode = ReadScreenSizeMode();
+    if (movieSizeMode == 2) {
+        if (frameHeight == 224) {
+            for (corner = 0; corner < 4; corner++) {
+                *(Block32 *)((char *)movieLeftCorners + corner * 32) = *(Block32 *)((char *)movieDoubleLeft224 + corner * 32);
+                *(Block32 *)((char *)movieRightCorners + corner * 32) = *(Block32 *)((char *)movieDoubleRight224 + corner * 32);
             }
-        } else if (arg1 == 240) {
-            for (local_4i = 0; local_4i < 4; local_4i++) {
-                *(Block32 *)((char *)D_00992630 + local_4i * 32) = *(Block32 *)((char *)D_007B57C0 + local_4i * 32);
-                *(Block32 *)((char *)D_009925B0 + local_4i * 32) = *(Block32 *)((char *)D_007B5840 + local_4i * 32);
-            }
-        }
-    } else if (!D_009926B4) {
-        if (arg1 == 224) {
-            for (local_4i = 0; local_4i < 4; local_4i++) {
-                *(Block32 *)((char *)D_00992630 + local_4i * 32) = *(Block32 *)((char *)D_007B5AC0 + local_4i * 32);
-                *(Block32 *)((char *)D_009925B0 + local_4i * 32) = *(Block32 *)((char *)D_007B5B40 + local_4i * 32);
-            }
-        } else if (arg1 == 240) {
-            for (local_4i = 0; local_4i < 4; local_4i++) {
-                *(Block32 *)((char *)D_00992630 + local_4i * 32) = *(Block32 *)((char *)D_007B5BC0 + local_4i * 32);
-                *(Block32 *)((char *)D_009925B0 + local_4i * 32) = *(Block32 *)((char *)D_007B5C40 + local_4i * 32);
+        } else if (frameHeight == 240) {
+            for (corner = 0; corner < 4; corner++) {
+                *(Block32 *)((char *)movieLeftCorners + corner * 32) = *(Block32 *)((char *)movieDoubleLeft240 + corner * 32);
+                *(Block32 *)((char *)movieRightCorners + corner * 32) = *(Block32 *)((char *)movieDoubleRight240 + corner * 32);
             }
         }
-    } else if (arg1 == 224) {
-        for (local_4i = 0; local_4i < 4; local_4i++) {
-            *(Block32 *)((char *)D_00992630 + local_4i * 32) = *(Block32 *)((char *)D_007B58C0 + local_4i * 32);
-            *(Block32 *)((char *)D_009925B0 + local_4i * 32) = *(Block32 *)((char *)D_007B5940 + local_4i * 32);
+    } else if (!movieSizeMode) {
+        if (frameHeight == 224) {
+            for (corner = 0; corner < 4; corner++) {
+                *(Block32 *)((char *)movieLeftCorners + corner * 32) = *(Block32 *)((char *)movieSmallLeft224 + corner * 32);
+                *(Block32 *)((char *)movieRightCorners + corner * 32) = *(Block32 *)((char *)movieSmallRight224 + corner * 32);
+            }
+        } else if (frameHeight == 240) {
+            for (corner = 0; corner < 4; corner++) {
+                *(Block32 *)((char *)movieLeftCorners + corner * 32) = *(Block32 *)((char *)movieSmallLeft240 + corner * 32);
+                *(Block32 *)((char *)movieRightCorners + corner * 32) = *(Block32 *)((char *)movieSmallRight240 + corner * 32);
+            }
         }
-    } else if (arg1 == 240) {
-        for (local_4i = 0; local_4i < 4; local_4i++) {
-            *(Block32 *)((char *)D_00992630 + local_4i * 32) = *(Block32 *)((char *)D_007B59C0 + local_4i * 32);
-            *(Block32 *)((char *)D_009925B0 + local_4i * 32) = *(Block32 *)((char *)D_007B5A40 + local_4i * 32);
+    } else if (frameHeight == 224) {
+        for (corner = 0; corner < 4; corner++) {
+            *(Block32 *)((char *)movieLeftCorners + corner * 32) = *(Block32 *)((char *)movieCentredLeft224 + corner * 32);
+            *(Block32 *)((char *)movieRightCorners + corner * 32) = *(Block32 *)((char *)movieCentredRight224 + corner * 32);
+        }
+    } else if (frameHeight == 240) {
+        for (corner = 0; corner < 4; corner++) {
+            *(Block32 *)((char *)movieLeftCorners + corner * 32) = *(Block32 *)((char *)movieCentredLeft240 + corner * 32);
+            *(Block32 *)((char *)movieRightCorners + corner * 32) = *(Block32 *)((char *)movieCentredRight240 + corner * 32);
         }
     }
-    if (D_009926B4 == 2 || D_009926B4 == 1) {
-        D_009925A8 = arg0 * 2;
-        D_00992548 = arg1 * 2;
+    if (movieSizeMode == 2 || movieSizeMode == 1) {
+        movieShownWidth = frameWidth * 2;
+        movieShownHeight = frameHeight * 2;
     }
 }
 
 /* WHAT IT DOES: Tells whether a movie is one of 24 that are listed by name.
  * HOW: Builds the full path of each listed movie from the movie directory and compares it with
- * the one given, until one is the same.
+ *      the one given, until one is the same.
  * Entry: the path of the movie.
  * Exit: the flag that the frame update looks at is 1 if the movie is in the list, else 0. */
-/* @implements 0x00415331 ff7 func_00415331 */
+/* @implements 0x00415331 ff7 CheckMovieMaySkip */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00415331(int arg0)
+void CheckMovieMaySkip(int wantedPath)
 {
     char path[256];
 
-    D_009924C8 = 0;
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "junon.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    movieMaySkip = 0;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"junon.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "biskdead.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"biskdead.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "boogdown.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"boogdown.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "boogstar.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"boogstar.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "boogup.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"boogup.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "fallpl.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"fallpl.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "jairofly.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"jairofly.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "mkup.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"mkup.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "northmk.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"northmk.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "opening.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"opening.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "plrexp.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"plrexp.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "smk.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"smk.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "white2.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"white2.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "lastmap.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"lastmap.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "lastflor.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"lastflor.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "last4_4.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"last4_4.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "last4_3.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"last4_3.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "last4_2.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"last4_2.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "zmind03.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"zmind03.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "zmind02.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"zmind02.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "zmind01.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"zmind01.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "parashot.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"parashot.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "meteosky.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"meteosky.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
         return;
     }
-    strcpy(path, (char *)D_00991D4C);
-    strcat(path, "greatpit.avi");
-    if (!strcmp((char *)arg0, path)) {
-        D_009924C8 = 1;
+    strcpy(path, (const char *)moviePath);
+    strcat(path, (const char *)"greatpit.avi");
+    if (!strcmp((const char *)wantedPath, (const char *)path)) {
+        movieMaySkip = 1;
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00416A95 ff7 func_00416A95 */
+/* WHAT IT DOES: Opens a movie file and makes its surfaces.
+ * HOW: Makes the stream object, adds the picture stream and the sound stream and opens the
+ *      file; without sound the movie still runs. Then it asks for the format of the frames,
+ *      works out the place on the screen and makes a surface in video memory if the driver can
+ *      stretch, else in system memory; when video memory runs out, system memory is tried. With
+ *      Direct3D it also makes two textures, 256 and 64 columns wide, each once in system memory
+ *      for loading and once for drawing. At last the time is set to count in frames. When a
+ *      step fails early, what was made before is let go; a failure with the textures leaves it.
+ * Entry: path of the movie, 1 when it starts again at its end, DirectDraw for the frames,
+ *        DirectDraw for the textures.
+ * Exit: returns 1, or 0 on an error. */
+/* @implements 0x00416A95 ff7 OpenMovie */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00416A95(int arg0, int arg1, int *arg2, int *arg3)
+int OpenMovie(int path, int repeats, int *frameDirectDraw, int *textureDirectDraw)
 {
-    int local_4ECb;
-    int local_4E8l;
-    int unused_4E4n[89];
-    int local_380a[130];
-    int local_178e;
-    S_0040AA70_m8 *local_174c;
-    int local_170a[91];
-    int *local_4i;
+    int hardwareCaps;
+    int driverAbilities;
+    int unused[89];
+    int widePath[130];
+    int answer;
+    GraphicsState *ownState;
+    int myEmulationCaps[91];
+    int *device;
 
-    local_174c = func_00675C8B();
-    local_178e = 0;
-    local_4i = 0;
-    D_009924D0 = arg1;
-    func_00415331(arg0);
-    func_00415000();
-    local_178e = CoCreateInstance((int)D_007AE020, 0, 1, (int)D_007ADFA0, (int)&D_00992550);
-    if (local_178e < 0) {
-        func_00414FE0("Failed to create AMMultiMediaStream object (0x%8.8X)\n", local_178e);
+    ownState = GetGraphicsState();
+    answer = 0;
+    device = 0;
+    movieRepeats = repeats;
+    CheckMovieMaySkip(path);
+    ClearMovieState();
+    answer = CoCreateInstance((int)amMultiMediaStreamClassId, 0, 1, (int)amMultiMediaStreamInterfaceId, (int)&movieStream);
+    if (answer < 0) {
+        IgnoreDebugText("Failed to create AMMultiMediaStream object (0x%8.8X)\n", answer);
         return 0;
     }
-    local_178e = ((Com12_3 *)D_00992550)->m12(0, 1, 0);
-    if (local_178e < 0) {
-        if (D_00992550) {
-            ((Com2_0 *)D_00992550)->m2();
-            D_00992550 = 0;
+    answer = ((Com12_3 *)movieStream)->m12(0, 1, 0);
+    if (answer < 0) {
+        if (movieStream) {
+            ((Com2_0 *)movieStream)->m2();
+            movieStream = 0;
         }
-        func_00414FE0("Failed to initialize amstream object (0x%8.8X)\n", local_178e);
+        IgnoreDebugText("Failed to initialize amstream object (0x%8.8X)\n", answer);
         return 0;
     }
-    local_178e = ((Com15_4 *)D_00992550)->m15((int)arg2, (int)D_007AE0C0, 0, (int)&D_009924CC);
-    if (local_178e < 0) {
-        if (D_00992550) {
-            ((Com2_0 *)D_00992550)->m2();
-            D_00992550 = 0;
+    answer = ((Com15_4 *)movieStream)->m15((int)frameDirectDraw, (int)primaryVideoId, 0, (int)&movieVideoStream);
+    if (answer < 0) {
+        if (movieStream) {
+            ((Com2_0 *)movieStream)->m2();
+            movieStream = 0;
         }
-        func_00414FE0("Failed to add video stream (0x%8.8X)\n", local_178e);
+        IgnoreDebugText("Failed to add video stream (0x%8.8X)\n", answer);
         return 0;
     }
-    local_178e = ((Com15_4 *)D_00992550)->m15(0, (int)D_007AE0D0, 1, 0);
-    if (local_178e < 0) {
-        func_00414FE0("Failed to add audio stream, so no sound (0x%8.8X)\n", local_178e);
+    answer = ((Com15_4 *)movieStream)->m15(0, (int)primaryAudioId, 1, 0);
+    if (answer < 0) {
+        IgnoreDebugText("Failed to add audio stream, so no sound (0x%8.8X)\n", answer);
     }
-    if (!MultiByteToWideChar(0, 0, arg0, -1, (int)local_380a, 260)) {
-        if (D_009924CC) {
-            ((Com2_0 *)D_009924CC)->m2();
-            D_009924CC = 0;
+    if (!MultiByteToWideChar(0, 0, path, -1, (int)widePath, 260)) {
+        if (movieVideoStream) {
+            ((Com2_0 *)movieVideoStream)->m2();
+            movieVideoStream = 0;
         }
-        if (D_00992550) {
-            ((Com2_0 *)D_00992550)->m2();
-            D_00992550 = 0;
+        if (movieStream) {
+            ((Com2_0 *)movieStream)->m2();
+            movieStream = 0;
         }
-        func_00414FE0("Failed to convert movie filename (0x%8.8X)\n", local_178e);
+        IgnoreDebugText("Failed to convert movie filename (0x%8.8X)\n", answer);
         return 0;
     }
-    local_178e = ((Com16_2 *)D_00992550)->m16((int)local_380a, 0);
-    if (local_178e < 0) {
-        if (D_009924CC) {
-            ((Com2_0 *)D_009924CC)->m2();
-            D_009924CC = 0;
+    answer = ((Com16_2 *)movieStream)->m16((int)widePath, 0);
+    if (answer < 0) {
+        if (movieVideoStream) {
+            ((Com2_0 *)movieVideoStream)->m2();
+            movieVideoStream = 0;
         }
-        if (D_00992550) {
-            ((Com2_0 *)D_00992550)->m2();
-            D_00992550 = 0;
+        if (movieStream) {
+            ((Com2_0 *)movieStream)->m2();
+            movieStream = 0;
         }
-        func_00414FE0("Failed to open movie file (0x%8.8X)\n", local_178e);
+        IgnoreDebugText("Failed to open movie file (0x%8.8X)\n", answer);
         return 0;
     }
-    func_0041866F(arg0, D_00992550);
-    local_178e = ((Com0_2 *)D_009924CC)->m0((int)D_007AE060, (int)&D_009924C4);
-    if (local_178e < 0) {
-        if (D_009924CC) {
-            ((Com2_0 *)D_009924CC)->m2();
-            D_009924CC = 0;
+    CheckMovieStream(path, movieStream);
+    answer = ((Com0_2 *)movieVideoStream)->m0((int)directDrawMediaStreamInterfaceId, (int)&movieDrawStream);
+    if (answer < 0) {
+        if (movieVideoStream) {
+            ((Com2_0 *)movieVideoStream)->m2();
+            movieVideoStream = 0;
         }
-        if (D_00992550) {
-            ((Com2_0 *)D_00992550)->m2();
-            D_00992550 = 0;
+        if (movieStream) {
+            ((Com2_0 *)movieStream)->m2();
+            movieStream = 0;
         }
-        func_00414FE0("Failed to get IDirectDrawMediaStream (0x%8.8X)\n", local_178e);
+        IgnoreDebugText("Failed to get IDirectDrawMediaStream (0x%8.8X)\n", answer);
         return 0;
     }
-    memset((char *)&D_009924D8, 0, 108);
-    D_009924D8 = 108;
-    local_178e = ((Com9_4 *)D_009924C4)->m9((int)&D_009924D8, 0, 0, 0);
-    if (local_178e < 0) {
-        if (D_009924C4) {
-            ((Com2_0 *)D_009924C4)->m2();
-            D_009924C4 = 0;
+    memset(&movieFormat, 0, 108);
+    movieFormat = 108;
+    answer = ((Com9_4 *)movieDrawStream)->m9((int)&movieFormat, 0, 0, 0);
+    if (answer < 0) {
+        if (movieDrawStream) {
+            ((Com2_0 *)movieDrawStream)->m2();
+            movieDrawStream = 0;
         }
-        if (D_009924CC) {
-            ((Com2_0 *)D_009924CC)->m2();
-            D_009924CC = 0;
+        if (movieVideoStream) {
+            ((Com2_0 *)movieVideoStream)->m2();
+            movieVideoStream = 0;
         }
-        if (D_00992550) {
-            ((Com2_0 *)D_00992550)->m2();
-            D_00992550 = 0;
+        if (movieStream) {
+            ((Com2_0 *)movieStream)->m2();
+            movieStream = 0;
         }
-        func_00414FE0("Failed to get movie surface format (0x%8.8X)\n", local_178e);
+        IgnoreDebugText("Failed to get movie surface format (0x%8.8X)\n", answer);
         return 0;
     }
-    func_00414FE0("Movie dimensions: %ux%u\n", D_009924E4, D_009924E0);
-    memset((char *)(int)&local_4ECb, 0, 364);
-    memset((char *)(int)local_170a, 0, 364);
-    local_4ECb = 364;
-    local_170a[0] = 364;
-    if (func_006646C9(((Com11_2 *)local_174c->f74)->m11((int)&local_4ECb, (int)local_170a), "C:\\lib\\src\\movie\\movie.cpp", 936) && 0) {
-        func_006648F0("HAL \n");
-        func_0067E52F((S_0067E52F_8 *)(int)&local_4ECb);
-        func_006648F0("HEL \n");
-        func_0067E52F((S_0067E52F_8 *)(int)local_170a);
+    IgnoreDebugText("Movie dimensions: %ux%u\n", movieWidth, movieHeight);
+    memset(&hardwareCaps, 0, 364);
+    memset(myEmulationCaps, 0, 364);
+    hardwareCaps = 364;
+    myEmulationCaps[0] = 364;
+    if (CheckDirectXResult(((Com11_2 *)ownState->directDraw)->m11((int)&hardwareCaps, (int)myEmulationCaps), "C:\\lib\\src\\movie\\movie.cpp", 936) && 0) {
+        LogText("HAL \n");
+        LogDriverCaps((DirectDrawCaps *)&hardwareCaps);
+        LogText("HEL \n");
+        LogDriverCaps((DirectDrawCaps *)myEmulationCaps);
     }
-    D_009925A8 = D_009924E4;
-    D_00992548 = D_009924E0;
-    func_00415084(D_009925A8, D_00992548);
-    D_0099255C = 0;
-    D_00992560 = 0;
-    D_00992564 = D_009924E4;
-    D_00992568 = D_009924E0;
-    D_0099256C = D_0099255C;
-    D_00992570 = D_00992560;
-    D_00992574 = D_00992564;
-    D_00992578 = D_00992568;
-    if (local_4E8l & 0x200) {
-        D_009926BC = 1;
+    movieShownWidth = movieWidth;
+    movieShownHeight = movieHeight;
+    SetMovieArea(movieShownWidth, movieShownHeight);
+    movieSourceLeft = 0;
+    movieSourceTop = 0;
+    movieSourceRight = movieWidth;
+    movieSourceBottom = movieHeight;
+    movieTargetLeft = movieSourceLeft;
+    movieTargetTop = movieSourceTop;
+    movieTargetRight = movieSourceRight;
+    movieTargetBottom = movieSourceBottom;
+    if (driverAbilities & 0x200) {
+        movieCanStretch = 1;
     }
-    if (local_174c->fA60 != 1) {
-        D_009925A4 = 1;
+    if (ownState->driverKind != 1) {
+        movieUsesTextures = 1;
     }
-    if (D_009926B4 == 1 || !D_009926B4) {
-        D_009926BC = 0;
+    if (movieSizeMode == 1 || !movieSizeMode) {
+        movieCanStretch = 0;
     }
-    if (D_009926BC && D_009926B4 == 2) {
-        while (D_00992574 < D_009925A8 && D_00992578 < D_00992548) {
-            D_00992574 *= 2;
-            D_00992578 *= 2;
+    if (movieCanStretch && movieSizeMode == 2) {
+        while (movieTargetRight < movieShownWidth && movieTargetBottom < movieShownHeight) {
+            movieTargetRight *= 2;
+            movieTargetBottom *= 2;
         }
-        if (D_00992574 > D_009925A8 || D_00992578 > D_00992548) {
-            D_00992574 >>= 1;
-            D_00992578 >>= 1;
+        if (movieTargetRight > movieShownWidth || movieTargetBottom > movieShownHeight) {
+            movieTargetRight >>= 1;
+            movieTargetBottom >>= 1;
         }
     }
-    if (D_009926BC) {
-        D_0099256C = D_009925A8 - D_00992574 >> 1;
-        D_00992574 += D_0099256C;
-        D_00992570 = (int *)(D_00992548 - D_00992578 >> 1);
-        D_00992578 += (int)D_00992570;
+    if (movieCanStretch) {
+        movieTargetLeft = movieShownWidth - movieTargetRight >> 1;
+        movieTargetRight += movieTargetLeft;
+        movieTargetTop = (int *)(movieShownHeight - movieTargetBottom >> 1);
+        movieTargetBottom += (int)movieTargetTop;
     } else {
-        D_0099256C = D_009925A8 - D_00992574 >> 1;
-        D_00992574 += D_0099256C;
-        D_00992570 = (int *)(D_00992548 - D_00992578 >> 1);
-        D_00992578 += (int)D_00992570;
+        movieTargetLeft = movieShownWidth - movieTargetRight >> 1;
+        movieTargetRight += movieTargetLeft;
+        movieTargetTop = (int *)(movieShownHeight - movieTargetBottom >> 1);
+        movieTargetBottom += (int)movieTargetTop;
     }
-    func_00414FE0(D_007B5FBC, D_0099255C, (int)D_00992560, D_00992564, D_00992568);
-    func_00414FE0(D_007B5FDC, D_0099256C, (int)D_00992570, D_00992574, D_00992578);
-    if (D_009926BC) {
-        if (D_009926B4 == 2) {
-            D_00992540 &= ~0x800;
-            D_00992540 |= 0x4000;
+    IgnoreDebugText(movieRectFormat, movieSourceLeft, (int)movieSourceTop, movieSourceRight, movieSourceBottom);
+    IgnoreDebugText(movieTargetFormat, movieTargetLeft, (int)movieTargetTop, movieTargetRight, movieTargetBottom);
+    if (movieCanStretch) {
+        if (movieSizeMode == 2) {
+            movieSurfaceKind &= ~0x800;
+            movieSurfaceKind |= 0x4000;
         }
     } else {
-        D_00992540 &= ~0x4000;
-        D_00992540 |= 0x800;
+        movieSurfaceKind &= ~0x4000;
+        movieSurfaceKind |= 0x800;
     }
     do {
-        local_178e = ((Com6_3 *)arg2)->m6((int)&D_009924D8, (int)&D_00992554, 0);
-        if (local_178e == -0x7789fe84) {
-            D_00992540 &= ~0x4000;
-            D_00992540 |= 0x800;
-            func_00414FE0(("Out of video memory for movie, trying system\n"));
+        answer = ((Com6_3 *)frameDirectDraw)->m6((int)&movieFormat, (int)&movieSurface, 0);
+        if (answer == -0x7789fe84) {
+            movieSurfaceKind &= ~0x4000;
+            movieSurfaceKind |= 0x800;
+            IgnoreDebugText("Out of video memory for movie, trying system\n");
         } else {
-            if (local_178e < 0) {
-                if (D_009924C4) {
-                    ((Com2_0 *)D_009924C4)->m2();
-                    D_009924C4 = 0;
+            if (answer < 0) {
+                if (movieDrawStream) {
+                    ((Com2_0 *)movieDrawStream)->m2();
+                    movieDrawStream = 0;
                 }
-                if (D_009924CC) {
-                    ((Com2_0 *)D_009924CC)->m2();
-                    D_009924CC = 0;
+                if (movieVideoStream) {
+                    ((Com2_0 *)movieVideoStream)->m2();
+                    movieVideoStream = 0;
                 }
-                if (D_00992550) {
-                    ((Com2_0 *)D_00992550)->m2();
-                    D_00992550 = 0;
+                if (movieStream) {
+                    ((Com2_0 *)movieStream)->m2();
+                    movieStream = 0;
                 }
-                func_00414FE0("Failed to create movie surface (0x%8.8X)\n", local_178e);
+                IgnoreDebugText("Failed to create movie surface (0x%8.8X)\n", answer);
                 return 0;
             }
-            func_004187A0("Movie", D_00992554);
+            LogMovieSurface("Movie", movieSurface);
         }
-    } while (local_178e == -0x7789fe84);
-    local_178e = ((Com13_4 *)D_009924C4)->m13((int)D_00992554, 0, 1, (int)&D_00992558);
-    if (local_178e < 0) {
-        if (D_00992554) {
-            ((Com2_0 *)D_00992554)->m2();
-            D_00992554 = 0;
+    } while (answer == -0x7789fe84);
+    answer = ((Com13_4 *)movieDrawStream)->m13((int)movieSurface, 0, 1, (int)&movieSample);
+    if (answer < 0) {
+        if (movieSurface) {
+            ((Com2_0 *)movieSurface)->m2();
+            movieSurface = 0;
         }
-        if (D_009924C4) {
-            ((Com2_0 *)D_009924C4)->m2();
-            D_009924C4 = 0;
+        if (movieDrawStream) {
+            ((Com2_0 *)movieDrawStream)->m2();
+            movieDrawStream = 0;
         }
-        if (D_009924CC) {
-            ((Com2_0 *)D_009924CC)->m2();
-            D_009924CC = 0;
+        if (movieVideoStream) {
+            ((Com2_0 *)movieVideoStream)->m2();
+            movieVideoStream = 0;
         }
-        if (D_00992550) {
-            ((Com2_0 *)D_00992550)->m2();
-            D_00992550 = 0;
+        if (movieStream) {
+            ((Com2_0 *)movieStream)->m2();
+            movieStream = 0;
         }
-        func_00414FE0("Failed to create movie sample (0x%8.8X)\n", local_178e);
+        IgnoreDebugText("Failed to create movie sample (0x%8.8X)\n", answer);
         return 0;
     }
-    if (D_009925A4) {
-        D_009924DC = 7;
-        D_009924E4 = 256;
-        D_009924E0 = 256;
-        D_00992540 = 0x1800;
-        local_178e = ((Com6_3 *)arg3)->m6((int)&D_009924D8, (int)&D_0099257C, 0);
-        if (local_178e < 0) {
-            func_00414FE0("Failed to create sts1 (0x%8.8X)\n", local_178e);
+    if (movieUsesTextures) {
+        movieFormatFlags = 7;
+        movieWidth = 256;
+        movieHeight = 256;
+        movieSurfaceKind = 0x1800;
+        answer = ((Com6_3 *)textureDirectDraw)->m6((int)&movieFormat, (int)&movieLeftLoadSurface, 0);
+        if (answer < 0) {
+            IgnoreDebugText("Failed to create sts1 (0x%8.8X)\n", answer);
             return 0;
         }
-        D_009924E4 = 64;
-        local_178e = ((Com6_3 *)arg3)->m6((int)&D_009924D8, (int)&D_00992584, 0);
-        if (local_178e < 0) {
-            func_00414FE0("Failed to create sts2 (0x%8.8X)\n", local_178e);
+        movieWidth = 64;
+        answer = ((Com6_3 *)textureDirectDraw)->m6((int)&movieFormat, (int)&movieRightLoadSurface, 0);
+        if (answer < 0) {
+            IgnoreDebugText("Failed to create sts2 (0x%8.8X)\n", answer);
             return 0;
         }
-        D_00992540 = 0x4005000;
-        local_178e = ((Com6_3 *)arg3)->m6((int)&D_009924D8, (int)&D_00992588, 0);
-        if (local_178e < 0) {
-            func_00414FE0("Failed to create vts2 (0x%8.8X)\n", local_178e);
+        movieSurfaceKind = 0x4005000;
+        answer = ((Com6_3 *)textureDirectDraw)->m6((int)&movieFormat, (int)&movieRightSurface, 0);
+        if (answer < 0) {
+            IgnoreDebugText("Failed to create vts2 (0x%8.8X)\n", answer);
             return 0;
         }
-        D_009924E4 = 256;
-        local_178e = ((Com6_3 *)arg3)->m6((int)&D_009924D8, (int)&D_00992580, 0);
-        if (local_178e < 0) {
-            func_00414FE0("Failed to create vts1 (0x%8.8X)\n", local_178e);
+        movieWidth = 256;
+        answer = ((Com6_3 *)textureDirectDraw)->m6((int)&movieFormat, (int)&movieLeftSurface, 0);
+        if (answer < 0) {
+            IgnoreDebugText("Failed to create vts1 (0x%8.8X)\n", answer);
             return 0;
         }
-        local_178e = ((Com0_2 *)D_0099257C)->m0((int)D_007AE120, (int)&D_0099258C);
-        if (local_178e < 0) {
-            func_00414FE0("Failed to create st1 (0x%8.8X)\n", local_178e);
+        answer = ((Com0_2 *)movieLeftLoadSurface)->m0((int)direct3DTexture2InterfaceId, (int)&movieLeftLoadTexture);
+        if (answer < 0) {
+            IgnoreDebugText("Failed to create st1 (0x%8.8X)\n", answer);
             return 0;
         }
-        local_178e = ((Com0_2 *)D_00992584)->m0((int)D_007AE120, (int)&D_00992594);
-        if (local_178e < 0) {
-            func_00414FE0("Failed to create st2 (0x%8.8X)\n", local_178e);
+        answer = ((Com0_2 *)movieRightLoadSurface)->m0((int)direct3DTexture2InterfaceId, (int)&movieRightLoadTexture);
+        if (answer < 0) {
+            IgnoreDebugText("Failed to create st2 (0x%8.8X)\n", answer);
             return 0;
         }
-        local_178e = ((Com0_2 *)D_00992580)->m0((int)D_007AE120, (int)&D_00992590);
-        if (local_178e < 0) {
-            func_00414FE0("Failed to create vt1 (0x%8.8X)\n", local_178e);
+        answer = ((Com0_2 *)movieLeftSurface)->m0((int)direct3DTexture2InterfaceId, (int)&movieLeftTexture);
+        if (answer < 0) {
+            IgnoreDebugText("Failed to create vt1 (0x%8.8X)\n", answer);
             return 0;
         }
-        local_178e = ((Com0_2 *)D_00992588)->m0((int)D_007AE120, (int)&D_00992598);
-        if (local_178e < 0) {
-            func_00414FE0("Failed to create vt2 (0x%8.8X)\n", local_178e);
+        answer = ((Com0_2 *)movieRightSurface)->m0((int)direct3DTexture2InterfaceId, (int)&movieRightTexture);
+        if (answer < 0) {
+            IgnoreDebugText("Failed to create vt2 (0x%8.8X)\n", answer);
             return 0;
         }
-        local_4i = local_174c->f2E0;
-        local_178e = ((Com3_2 *)D_00992590)->m3((int)local_4i, (int)&D_0099259C);
-        if (local_178e < 0) {
-            func_00414FE0("Failed to get th1 (0x%8.8X)\n", local_178e);
+        device = ownState->d3dDevice2;
+        answer = ((Com3_2 *)movieLeftTexture)->m3((int)device, (int)&movieLeftHandle);
+        if (answer < 0) {
+            IgnoreDebugText("Failed to get th1 (0x%8.8X)\n", answer);
             return 0;
         }
-        local_178e = ((Com3_2 *)D_00992598)->m3((int)local_4i, (int)&D_009925A0);
-        if (local_178e < 0) {
-            func_00414FE0("Failed to get th2 (0x%8.8X)\n", local_178e);
+        answer = ((Com3_2 *)movieRightTexture)->m3((int)device, (int)&movieRightHandle);
+        if (answer < 0) {
+            IgnoreDebugText("Failed to get th2 (0x%8.8X)\n", answer);
             return 0;
         }
     }
-    local_178e = ((Com13_1 *)D_00992550)->m13((int)&D_00992544);
-    if (local_178e < 0) {
-        func_00414FE0("Failed to get FilterGraph (0x%8.8X)\n", local_178e);
+    answer = ((Com13_1 *)movieStream)->m13((int)&movieFilterGraph);
+    if (answer < 0) {
+        IgnoreDebugText("Failed to get FilterGraph (0x%8.8X)\n", answer);
         return 0;
     }
-    local_178e = ((Com0_2 *)D_00992544)->m0((int)D_007ADF50, (int)&D_009926B0);
-    if (local_178e < 0) {
-        func_00414FE0("Failed to get MediaSeeking(0x%8.8X)\n", local_178e);
-        if (D_00992544) {
-            ((Com2_0 *)D_00992544)->m2();
-            D_00992544 = 0;
-        }
-        return 0;
-    }
-    local_178e = ((Com9_1 *)D_009926B0)->m9((int)D_007ADF40);
-    if (local_178e < 0) {
-        func_00414FE0("Failed to set time format (0x%8.8X)\n", local_178e);
-        if (D_009926B0) {
-            ((Com2_0 *)D_009926B0)->m2();
-            D_009926B0 = 0;
-        }
-        if (D_00992544) {
-            ((Com2_0 *)D_00992544)->m2();
-            D_00992544 = 0;
+    answer = ((Com0_2 *)movieFilterGraph)->m0((int)mediaSeekingInterfaceId, (int)&movieSeeking);
+    if (answer < 0) {
+        IgnoreDebugText("Failed to get MediaSeeking(0x%8.8X)\n", answer);
+        if (movieFilterGraph) {
+            ((Com2_0 *)movieFilterGraph)->m2();
+            movieFilterGraph = 0;
         }
         return 0;
     }
-    D_009926C8 = 1;
+    answer = ((Com9_1 *)movieSeeking)->m9((int)timeFormatFrameId);
+    if (answer < 0) {
+        IgnoreDebugText("Failed to set time format (0x%8.8X)\n", answer);
+        if (movieSeeking) {
+            ((Com2_0 *)movieSeeking)->m2();
+            movieSeeking = 0;
+        }
+        if (movieFilterGraph) {
+            ((Com2_0 *)movieFilterGraph)->m2();
+            movieFilterGraph = 0;
+        }
+        return 0;
+    }
+    movieOpened = 1;
     return 1;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00417841 ff7 func_00417841 */
-void func_00417841(void)
+/* WHAT IT DOES: Stops the movie and frees all it used.
+ * HOW: Stops it first, then releases textures, surfaces, the place in the movie, the frame
+ *      object and the streams. Nothing happens when no movie is open.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00417841 ff7 CloseMovie */
+void CloseMovie(void)
 {
-    if (D_00992558) {
-        D_009926C8 = 0;
-        func_00417C87();
-        if (D_009925A4) {
-            if (D_0099258C) {
-                ((Com2_0 *)D_0099258C)->m2();
-                D_0099258C = 0;
+    if (movieSample) {
+        movieOpened = 0;
+        StopMovie();
+        if (movieUsesTextures) {
+            if (movieLeftLoadTexture) {
+                ((Com2_0 *)movieLeftLoadTexture)->m2();
+                movieLeftLoadTexture = 0;
             }
-            if (D_00992594) {
-                ((Com2_0 *)D_00992594)->m2();
-                D_00992594 = 0;
+            if (movieRightLoadTexture) {
+                ((Com2_0 *)movieRightLoadTexture)->m2();
+                movieRightLoadTexture = 0;
             }
-            if (D_00992590) {
-                ((Com2_0 *)D_00992590)->m2();
-                D_00992590 = 0;
+            if (movieLeftTexture) {
+                ((Com2_0 *)movieLeftTexture)->m2();
+                movieLeftTexture = 0;
             }
-            if (D_00992598) {
-                ((Com2_0 *)D_00992598)->m2();
-                D_00992598 = 0;
+            if (movieRightTexture) {
+                ((Com2_0 *)movieRightTexture)->m2();
+                movieRightTexture = 0;
             }
-            if (D_0099257C) {
-                ((Com2_0 *)D_0099257C)->m2();
-                D_0099257C = 0;
+            if (movieLeftLoadSurface) {
+                ((Com2_0 *)movieLeftLoadSurface)->m2();
+                movieLeftLoadSurface = 0;
             }
-            if (D_00992584) {
-                ((Com2_0 *)D_00992584)->m2();
-                D_00992584 = 0;
+            if (movieRightLoadSurface) {
+                ((Com2_0 *)movieRightLoadSurface)->m2();
+                movieRightLoadSurface = 0;
             }
-            if (D_00992580) {
-                ((Com2_0 *)D_00992580)->m2();
-                D_00992580 = 0;
+            if (movieLeftSurface) {
+                ((Com2_0 *)movieLeftSurface)->m2();
+                movieLeftSurface = 0;
             }
-            if (D_00992588) {
-                ((Com2_0 *)D_00992588)->m2();
-                D_00992588 = 0;
+            if (movieRightSurface) {
+                ((Com2_0 *)movieRightSurface)->m2();
+                movieRightSurface = 0;
             }
-            D_0099258C = 0;
-            D_00992594 = 0;
-            D_00992590 = 0;
-            D_00992598 = 0;
-            D_0099257C = 0;
-            D_00992584 = 0;
-            D_00992580 = 0;
-            D_00992580 = 0;
+            movieLeftLoadTexture = 0;
+            movieRightLoadTexture = 0;
+            movieLeftTexture = 0;
+            movieRightTexture = 0;
+            movieLeftLoadSurface = 0;
+            movieRightLoadSurface = 0;
+            movieLeftSurface = 0;
+            movieLeftSurface = 0;
         }
-        if (D_00992544) {
-            ((Com2_0 *)D_00992544)->m2();
-            D_00992544 = 0;
+        if (movieFilterGraph) {
+            ((Com2_0 *)movieFilterGraph)->m2();
+            movieFilterGraph = 0;
         }
-        if (D_009926B0) {
-            ((Com2_0 *)D_009926B0)->m2();
-            D_009926B0 = 0;
+        if (movieSeeking) {
+            ((Com2_0 *)movieSeeking)->m2();
+            movieSeeking = 0;
         }
-        D_00992544 = 0;
-        D_009926B0 = 0;
-        if (D_00992558) {
-            ((Com2_0 *)D_00992558)->m2();
-            D_00992558 = 0;
+        movieFilterGraph = 0;
+        movieSeeking = 0;
+        if (movieSample) {
+            ((Com2_0 *)movieSample)->m2();
+            movieSample = 0;
         }
-        if (D_00992554) {
-            ((Com2_0 *)D_00992554)->m2();
-            D_00992554 = 0;
+        if (movieSurface) {
+            ((Com2_0 *)movieSurface)->m2();
+            movieSurface = 0;
         }
-        if (D_00992550) {
-            ((Com2_0 *)D_00992550)->m2();
-            D_00992550 = 0;
+        if (movieStream) {
+            ((Com2_0 *)movieStream)->m2();
+            movieStream = 0;
         }
-        D_00992558 = 0;
-        D_00992554 = 0;
-        D_00992550 = 0;
-        if (D_009924CC) {
-            ((Com2_0 *)D_009924CC)->m2();
-            D_009924CC = 0;
+        movieSample = 0;
+        movieSurface = 0;
+        movieStream = 0;
+        if (movieVideoStream) {
+            ((Com2_0 *)movieVideoStream)->m2();
+            movieVideoStream = 0;
         }
-        if (D_009924C4) {
-            ((Com2_0 *)D_009924C4)->m2();
-            D_009924C4 = 0;
+        if (movieDrawStream) {
+            ((Com2_0 *)movieDrawStream)->m2();
+            movieDrawStream = 0;
         }
-        D_009924CC = 0;
-        D_009924C4 = 0;
+        movieVideoStream = 0;
+        movieDrawStream = 0;
     }
 }
 
-/* @draft 0x00417B21 ff7 func_00417B21 */
-int func_00417B21(void)
+/* WHAT IT DOES: Brings back the movie's surface when it was lost.
+ * HOW: Asks the surface whether it was lost and restores it.
+ * Entry: nothing.
+ * Exit: returns 1, or 0 when it could not be restored. */
+/* @implements 0x00417B21 ff7 RestoreMovieSurface */
+int RestoreMovieSurface(void)
 {
-    int local_4i;
+    int result;
 
-    local_4i = 0;
-    if (D_00992554 && (((Com24_0 *)D_00992554)->m24() == -0x7789fe3e && (local_4i = ((Com27_0 *)D_00992554)->m27()) < 0)) {
-        func_00414FE0("Failed to restore movie surface (0x%8.8X)\n", local_4i);
+    result = 0;
+    if (movieSurface && (((Com24_0 *)movieSurface)->m24() == -0x7789fe3e && (result = ((Com27_0 *)movieSurface)->m27()) < 0)) {
+        IgnoreDebugText("Failed to restore movie surface (0x%8.8X)\n", result);
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x00417B85 ff7 func_00417B85 */
-int func_00417B85(void)
+/* WHAT IT DOES: Starts the opened movie.
+ * HOW: Sets the stream running, asks for the first frame and waits up to two seconds for it.
+ *      When the movie runs already or none is open, nothing is done.
+ * Entry: nothing.
+ * Exit: returns 1, or 0 on an error. */
+/* @implements 0x00417B85 ff7 StartMovie */
+int StartMovie(void)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    S_0040AA70_m8 *local_8f;
-    int *local_4i;
+    int theUnusedFirst;
+    int unusedSecond;
+    int resultWord;
+    GraphicsState *state;
+    int *device;
 
-    local_14i = 0;
-    local_10d = 0;
-    local_Cf = 0;
-    local_4i = 0;
-    local_8f = func_00675C8B();
-    local_4i = local_8f->f2E0;
-    if (!D_009926C0 && D_00992558) {
-        local_Cf = ((Com7_1 *)D_00992550)->m7(1);
-        if (local_Cf < 0) {
-            func_00414FE0("Failed to start movie (0x%8.8X)\n", local_Cf);
+    theUnusedFirst = 0;
+    unusedSecond = 0;
+    resultWord = 0;
+    device = 0;
+    state = GetGraphicsState();
+    device = state->d3dDevice2;
+    if (!isMovieRunning && movieSample) {
+        resultWord = ((Com7_1 *)movieStream)->m7(1);
+        if (resultWord < 0) {
+            IgnoreDebugText("Failed to start movie (0x%8.8X)\n", resultWord);
             return 0;
         }
-        D_009926C0 = 1;
-        local_Cf = ((Com6_4 *)D_00992558)->m6(0, 0, 0, 0);
-        if (local_Cf < 0) {
-            func_00414FE0("AMStart: Failed to update movie sample (0x%8.8X)\n", local_Cf);
+        isMovieRunning = 1;
+        resultWord = ((Com6_4 *)movieSample)->m6(0, 0, 0, 0);
+        if (resultWord < 0) {
+            IgnoreDebugText("AMStart: Failed to update movie sample (0x%8.8X)\n", resultWord);
             return 0;
         }
-        local_Cf = ((Com7_2 *)D_00992558)->m7(2, 0x7d0);
-        if (local_Cf < 0) {
-            func_00414FE0("AMStart: Failed to update first sample (0x%8.8X)\n", local_Cf);
+        resultWord = ((Com7_2 *)movieSample)->m7(2, 0x7d0);
+        if (resultWord < 0) {
+            IgnoreDebugText("AMStart: Failed to update first sample (0x%8.8X)\n", resultWord);
             return 0;
         }
     }
     return 1;
 }
 
-/* @draft 0x00417C87 ff7 func_00417C87 */
-int func_00417C87(void)
+/* WHAT IT DOES: Stops the running movie.
+ * HOW: Waits up to a tenth of a second for the frame that was asked for, then stops the stream.
+ * Entry: nothing.
+ * Exit: returns 1, or 0 on an error. */
+/* @implements 0x00417C87 ff7 StopMovie */
+int StopMovie(void)
 {
-    int local_Cb;
-    S_0040AA70_m8 *local_8;
-    int *local_4i;
+    int curResult;
+    GraphicsState *state;
+    int *device;
 
-    local_Cb = 0;
-    if (D_009926C0) {
-        local_8 = func_00675C8B();
-        local_Cb = ((Com7_2 *)D_00992558)->m7(2, 100);
-        local_Cb = ((Com7_1 *)D_00992550)->m7(0);
-        if (local_Cb < 0) {
-            func_00414FE0("Failed to stop movie (0x%8.8X)\n", local_Cb);
+    curResult = 0;
+    if (isMovieRunning) {
+        state = GetGraphicsState();
+        curResult = ((Com7_2 *)movieSample)->m7(2, 100);
+        curResult = ((Com7_1 *)movieStream)->m7(0);
+        if (curResult < 0) {
+            IgnoreDebugText("Failed to stop movie (0x%8.8X)\n", curResult);
             return 0;
         }
-        D_009926C0 = 0;
-        D_009926C4 = 0;
-        local_4i = local_8->f2E0;
+        isMovieRunning = 0;
+        movieEnded = 0;
+        device = state->d3dDevice2;
     }
     return 1;
 }
 
-/* WHAT IT DOES: Draws the current frame of the movie on the back buffer and asks for the next
- * one.
- * HOW: Waits for the frame, reads the size of the picture and copies it in one of three ways,
- *      by the drawing mode. The next frame is asked for with other flags if the movie is one of
- *      the listed ones and the game is running slowly. Each empty if (0) is a test the compiler
- *      left out: no code of it is left, only a gap in the order the registers are used.
+/* WHAT IT DOES: Draws the current frame of the movie on the picture of the software driver and
+ *      asks for the next one.
+ * HOW: Waits up to 10 ms for the frame, reads the size of the picture and copies it in one of
+ *      three ways: at twice its size, at 160,120, or at the upper left corner. At the end of
+ *      the movie it starts again or is marked as ended. The next frame is asked for with other
+ *      flags if the movie is one of the listed ones, more than 50 frames are over and the game
+ *      runs with less than 15 frames in a second. Each empty if (0) is a test the compiler left
+ *      out: no code of it is left, only a gap in the order the registers are used.
  * Entry: one value that is not used.
  * Exit: returns 1, or 0 on an error. */
-/* @implements 0x00417D17 ff7 func_00417D17 */
+/* @implements 0x00417D17 ff7 DrawMovieFrameInSoftware */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00417D17(int arg0)
+int DrawMovieFrameInSoftware(int unusedSurface)
 {
-    int local_98h[2];
-    int local_90i;
-    int local_8Ci[2];
-    int local_84g;
-    int local_80e;
-    int local_7C;
-    int unused_78k[4];
-    int local_68;
-    int unused_64n[8];
-    int local_44a;
-    int unused_40l[8];
-    int local_20p;
-    int local_1Cc;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    S_0040AA70_m8 *local_8i;
-    int local_4i;
+    int framePlace[2];
+    int topEdgeNow;
+    int surfaceFormat[2];
+    int linesHighHere;
+    int pixelsWide;
+    int theFramePitch;
+    int ownNotUsed[4];
+    int framePixelsKept;
+    int spareUsed[8];
+    int onePixelFormatSize;
+    int notUsed[8];
+    int myFrameHeight;
+    int frameWidthKept;
+    int picturePitchHeld;
+    int picturePixels;
+    int attempt;
+    int answer;
+    GraphicsState *ownState;
+    int frameReady;
 
-    local_4i = 1;
-    local_Ck = 0;
-    local_8i = func_00675C8B();
-    func_0068238D((S_0068238D_8 *)(int)&local_18a, local_8i);
-    local_Ck = ((Com7_2 *)D_00992558)->m7(3, 10);
-    if (local_Ck == 0x40003) {
-        if (D_009924D0) {
-            ((Com10_2 *)D_00992550)->m10(0, 0);
+    frameReady = 1;
+    answer = 0;
+    ownState = GetGraphicsState();
+    GetSoftwarePicture((SoftwarePictureInfo *)&picturePitchHeld, ownState);
+    answer = ((Com7_2 *)movieSample)->m7(3, 10);
+    if (answer == 0x40003) {
+        if (movieRepeats) {
+            ((Com10_2 *)movieStream)->m10(0, 0);
         } else {
-            D_009926C4 = 1;
+            movieEnded = 1;
         }
     }
-    if (local_Ck == 0x40001) {
-        func_00414FE0("Waiting for frame to update...\n");
-        local_4i = 0;
+    if (answer == 0x40001) {
+        IgnoreDebugText("Waiting for frame to update...\n");
+        frameReady = 0;
     }
-    if (local_Ck < 0) {
-        func_00414FE0("Error waiting for sample update (0x%8.8X)\n", local_Ck);
+    if (answer < 0) {
+        IgnoreDebugText("Error waiting for sample update (0x%8.8X)\n", answer);
         return 0;
     }
-    if (local_Ck >= 0) {
-        local_20p = D_009924E0;
-        local_1Cc = D_009924E4;
-        memset((char *)(int)local_8Ci, 0, 108);
-        local_8Ci[0] = 108;
-        local_8Ci[0] = 108;
-        local_44a = 32;
+    if (answer >= 0) {
+        myFrameHeight = movieHeight;
+        frameWidthKept = movieWidth;
+        memset(surfaceFormat, 0, 108);
+        surfaceFormat[0] = 108;
+        surfaceFormat[0] = 108;
+        onePixelFormatSize = 32;
         do {
-            local_Ck = ((Com25_4 *)D_00992554)->m25(0, (int)local_8Ci, 1, 0);
-            if (local_Ck < 0) {
-                func_00414FE0("amsurf is busy\n", local_Ck);
+            answer = ((Com25_4 *)movieSurface)->m25(0, (int)surfaceFormat, 1, 0);
+            if (answer < 0) {
+                IgnoreDebugText("amsurf is busy\n", answer);
             }
-        } while (local_Ck == -0x7789fe52);
-        local_20p = local_84g;
-        local_1Cc = local_80e;
-        if (D_009926B4 == 2) {
-            func_0067FE29(local_1Cc, local_20p, 0, 0, local_7C, local_68, 0, 0, local_18a, local_14n);
-        } else if (D_009926B4 == 1) {
-            local_90i = (480 - local_20p) / 2;
-            func_0067FDC3(local_1Cc, local_20p, 0, 0, local_7C, local_68, 160, 120, local_18a, local_14n);
-        } else if (!D_009926B4) {
-            func_0067FDC3(local_1Cc, local_20p, 0, 0, local_7C, local_68, 0, 0, local_18a, local_14n);
+        } while (answer == -0x7789fe52);
+        myFrameHeight = linesHighHere;
+        frameWidthKept = pixelsWide;
+        if (movieSizeMode == 2) {
+            CopyPixelRectDoubled(frameWidthKept, myFrameHeight, 0, 0, theFramePitch, framePixelsKept, 0, 0, picturePitchHeld, picturePixels);
+        } else if (movieSizeMode == 1) {
+            topEdgeNow = (480 - myFrameHeight) / 2;
+            CopyPixelRect(frameWidthKept, myFrameHeight, 0, 0, theFramePitch, framePixelsKept, 160, 120, picturePitchHeld, picturePixels);
+        } else if (!movieSizeMode) {
+            CopyPixelRect(frameWidthKept, myFrameHeight, 0, 0, theFramePitch, framePixelsKept, 0, 0, picturePitchHeld, picturePixels);
         }
-        local_Ck = ((Com32_1 *)D_00992554)->m32(local_68);
+        answer = ((Com32_1 *)movieSurface)->m32(framePixelsKept);
     }
-    if (local_4i) {
+    if (frameReady) {
         if (0) {
-            local_Ck = ((Com12_1 *)D_009926B0)->m12((int)local_98h);
-            local_Ck = ((Com14_4 *)D_009926B0)->m14((int)local_98h, 1, 0, 0);
+            answer = ((Com12_1 *)movieSeeking)->m12((int)framePlace);
+            answer = ((Com14_4 *)movieSeeking)->m14((int)framePlace, 1, 0, 0);
         }
-        local_10o = 0;
-        if (local_10o < 10) {
+        attempt = 0;
+        if (attempt < 10) {
             if (0) {
                 /* left out by the compiler */
             }
-            if (local_8i->f48 < 15.0 && (func_004186D3() > 50 && D_009924C8)) {
-                local_Ck = ((Com6_4 *)D_00992558)->m6(3, 0, 0, 0);
+            if (ownState->framesPerSecond < 15.0 && (GetMovieFrameNumber() > 50 && movieMaySkip)) {
+                answer = ((Com6_4 *)movieSample)->m6(3, 0, 0, 0);
             } else {
-                local_Ck = ((Com6_4 *)D_00992558)->m6(0, 0, 0, 0);
+                answer = ((Com6_4 *)movieSample)->m6(0, 0, 0, 0);
             }
-            if (local_Ck < 0) {
-                func_00414FE0("AMBlt: Failed to update movie sample (0x%8.8X): %d\n", local_Ck, local_10o);
+            if (answer < 0) {
+                IgnoreDebugText("AMBlt: Failed to update movie sample (0x%8.8X): %d\n", answer, attempt);
                 return 0;
             }
         }
@@ -794,183 +838,186 @@ int func_00417D17(int arg0)
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* WHAT IT DOES: Draws the current frame of the movie on a surface and asks for the next one.
- * HOW: Waits for the frame. It is copied straight to the surface, or cut into two textures and
- *      drawn as two strips. The next frame is asked for with other flags if the movie is one of
- *      the listed ones and the game is running slowly. Each empty if (0) is a test the compiler
- *      left out: no code of it is left, only a gap in the order the registers are used.
+ * HOW: With the software driver another routine does all the work. Otherwise it waits up to 10
+ *      ms for the frame, which is copied straight to the surface, or cut into two textures of
+ *      256 and 64 columns and drawn as two strips. At the end of the movie it starts again or
+ *      is marked as ended. The next frame is asked for with other flags if the movie is one of
+ *      the listed ones, more than 25 frames are over and the game runs with less than 15 frames
+ *      in a second. Each empty if (0) is a test the compiler left out: no code of it is left,
+ *      only a gap in the order the registers are used.
  * Entry: the surface.
- * Exit: returns 1, or 0 on an error. */
-/* @implements 0x0041800E ff7 func_0041800E */
+ * Exit: returns 1, or 0 on an error, when no movie runs and with the software driver. */
+/* @implements 0x0041800E ff7 DrawMovieFrame */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0041800E(int *arg0)
+int DrawMovieFrame(int *targetSurface)
 {
-    int local_104n[2];
-    int local_FCe[4];
-    int local_ECb;
-    int unused_E8k[4];
-    int local_D8p;
-    int unused_D4i[17];
-    int local_90e;
-    int local_8Ch[2];
-    int local_84b;
-    int unused_80i;
-    int local_7Cg;
-    int unused_78h[4];
-    int local_68b;
-    int unused_64k[17];
-    int local_20p;
-    int local_1Cd;
-    int local_18n;
-    int local_14o;
-    int local_10o;
-    S_0040AA70_m8 *local_Ck;
-    int *local_8i;
-    int local_4i;
+    int framePlace[2];
+    int textureFormat[4];
+    int myTexturePitch;
+    int spareUsed[4];
+    int theStripPixels;
+    int notUsed[17];
+    int writeTo;
+    int surfaceFormat[2];
+    int lockedHeight;
+    int unusedValue;
+    int oneLineBytes;
+    int thisUnused[4];
+    int framePixelsWord;
+    int unused[17];
+    int source;
+    int thisLine;
+    int theFrameHeight;
+    int attempt;
+    int answer;
+    GraphicsState *ownState;
+    int *device;
+    int frameReady;
 
-    local_4i = 1;
-    local_10o = 0;
-    D_009926C4 = 0;
-    if (!D_009926C0 || !D_00992558) {
+    frameReady = 1;
+    answer = 0;
+    movieEnded = 0;
+    if (!isMovieRunning || !movieSample) {
         return 0;
     }
-    local_Ck = func_00675C8B();
-    if (local_Ck->fA60 == 1) {
-        func_00417D17((int)arg0);
+    ownState = GetGraphicsState();
+    if (ownState->driverKind == 1) {
+        DrawMovieFrameInSoftware((int)targetSurface);
         return 0;
     }
-    local_10o = ((Com7_2 *)D_00992558)->m7(3, 10);
-    if (local_10o == 0x40003) {
-        if (D_009924D0) {
-            ((Com10_2 *)D_00992550)->m10(0, 0);
+    answer = ((Com7_2 *)movieSample)->m7(3, 10);
+    if (answer == 0x40003) {
+        if (movieRepeats) {
+            ((Com10_2 *)movieStream)->m10(0, 0);
         } else {
-            D_009926C4 = 1;
+            movieEnded = 1;
         }
     }
-    if (local_10o == 0x40001) {
-        func_00414FE0("Waiting for frame to update...\n");
-        local_4i = 0;
+    if (answer == 0x40001) {
+        IgnoreDebugText("Waiting for frame to update...\n");
+        frameReady = 0;
     }
-    if (local_10o < 0) {
-        func_00414FE0("Error waiting for sample update (0x%8.8X)\n", local_10o);
+    if (answer < 0) {
+        IgnoreDebugText("Error waiting for sample update (0x%8.8X)\n", answer);
         return 0;
     }
-    if (local_10o >= 0) {
-        if (!D_009925A4 && D_009926BC) {
-            ((Com5_5 *)arg0)->m5((int)&D_0099256C, (int)D_00992554, 0, 0x1000000, 0);
-        } else if (D_009925A4) {
-            if (local_4i) {
-                local_8Ch[0] = 108;
-                local_FCe[0] = 108;
+    if (answer >= 0) {
+        if (!movieUsesTextures && movieCanStretch) {
+            ((Com5_5 *)targetSurface)->m5((int)&movieTargetLeft, (int)movieSurface, 0, 0x1000000, 0);
+        } else if (movieUsesTextures) {
+            if (frameReady) {
+                surfaceFormat[0] = 108;
+                textureFormat[0] = 108;
                 do {
-                    local_10o = ((Com25_4 *)D_00992554)->m25(0, (int)local_8Ch, 1, 0);
-                    if (local_10o < 0) {
-                        func_00414FE0("amsurf is busy\n", local_10o);
+                    answer = ((Com25_4 *)movieSurface)->m25(0, (int)surfaceFormat, 1, 0);
+                    if (answer < 0) {
+                        IgnoreDebugText("amsurf is busy\n", answer);
                     }
-                } while (local_10o == -0x7789fe52);
-                if (local_10o < 0) {
-                    func_00414FE0("Failed to lock amsurf (0x%8.8X)\n", local_10o);
+                } while (answer == -0x7789fe52);
+                if (answer < 0) {
+                    IgnoreDebugText("Failed to lock amsurf (0x%8.8X)\n", answer);
                     return 0;
                 }
-                local_10o = ((Com25_4 *)D_0099257C)->m25(0, (int)local_FCe, 1, 0);
-                if (local_10o < 0) {
-                    func_00414FE0("Failed to lock sts1 (0x%8.8X)\n", local_10o);
+                answer = ((Com25_4 *)movieLeftLoadSurface)->m25(0, (int)textureFormat, 1, 0);
+                if (answer < 0) {
+                    IgnoreDebugText("Failed to lock sts1 (0x%8.8X)\n", answer);
                     return 0;
                 }
-                local_18n = local_84b;
-                local_20p = local_68b;
-                local_90e = local_D8p;
-                for (local_1Cd = 0; local_1Cd < local_18n; local_1Cd++) {
-                    memcpy((char *)local_90e, (char *)local_20p, 512);
-                    local_20p += local_7Cg;
-                    local_90e += local_ECb;
+                theFrameHeight = lockedHeight;
+                source = framePixelsWord;
+                writeTo = theStripPixels;
+                for (thisLine = 0; thisLine < theFrameHeight; thisLine++) {
+                    memcpy((void *)writeTo, (const void *)source, 512);
+                    source += oneLineBytes;
+                    writeTo += myTexturePitch;
                 }
-                local_10o = ((Com32_1 *)D_0099257C)->m32(local_D8p);
-                if (local_10o < 0) {
-                    func_00414FE0("Failed to unlock sts1 (0x%8.8X)\n", local_10o);
+                answer = ((Com32_1 *)movieLeftLoadSurface)->m32(theStripPixels);
+                if (answer < 0) {
+                    IgnoreDebugText("Failed to unlock sts1 (0x%8.8X)\n", answer);
                     return 0;
                 }
-                local_10o = ((Com25_4 *)D_00992584)->m25(0, (int)local_FCe, 1, 0);
-                if (local_10o < 0) {
-                    func_00414FE0("Failed to lock sts2 (0x%8.8X)\n", local_10o);
+                answer = ((Com25_4 *)movieRightLoadSurface)->m25(0, (int)textureFormat, 1, 0);
+                if (answer < 0) {
+                    IgnoreDebugText("Failed to lock sts2 (0x%8.8X)\n", answer);
                     return 0;
                 }
-                local_20p = local_68b + 512;
-                local_90e = local_D8p;
-                for (local_1Cd = 0; local_1Cd < local_18n; local_1Cd++) {
-                    memcpy((char *)local_90e, (char *)local_20p, 128);
-                    local_20p += local_7Cg;
-                    local_90e += local_ECb;
+                source = framePixelsWord + 512;
+                writeTo = theStripPixels;
+                for (thisLine = 0; thisLine < theFrameHeight; thisLine++) {
+                    memcpy((void *)writeTo, (const void *)source, 128);
+                    source += oneLineBytes;
+                    writeTo += myTexturePitch;
                 }
-                local_10o = ((Com32_1 *)D_00992584)->m32(local_D8p);
-                if (local_10o < 0) {
-                    func_00414FE0("Failed to unlock sts2 (0x%8.8X)\n", local_10o);
+                answer = ((Com32_1 *)movieRightLoadSurface)->m32(theStripPixels);
+                if (answer < 0) {
+                    IgnoreDebugText("Failed to unlock sts2 (0x%8.8X)\n", answer);
                     return 0;
                 }
-                local_10o = ((Com32_1 *)D_00992554)->m32(local_68b);
-                if (local_10o < 0) {
-                    func_00414FE0("Failed to unlock amsurf (0x%8.8X)\n", local_10o);
-                    return 0;
-                }
-            }
-            if (local_4i) {
-                local_10o = ((Com5_1 *)D_00992590)->m5((int)D_0099258C);
-                if (local_10o < 0) {
-                    func_00414FE0("Failed to load vt1 (0x%8.8X)\n", local_10o);
-                    return 0;
-                }
-                local_10o = ((Com5_1 *)D_00992598)->m5((int)D_00992594);
-                if (local_10o < 0) {
-                    func_00414FE0("Failed to load vt2 (0x%8.8X)\n", local_10o);
+                answer = ((Com32_1 *)movieSurface)->m32(framePixelsWord);
+                if (answer < 0) {
+                    IgnoreDebugText("Failed to unlock amsurf (0x%8.8X)\n", answer);
                     return 0;
                 }
             }
-            local_8i = local_Ck->f2E0;
-            func_0066070A(21, 0, local_Ck);
-            func_0066070A(2, 0, local_Ck);
-            ((Com23_2 *)local_8i)->m23(1, D_0099259C);
-            local_10o = func_006646C9(((Com29_5 *)local_8i)->m29(6, 3, (int)D_00992630, 4, 0), "C:\\lib\\src\\movie\\movie.cpp", 0x7bf);
-            if (local_10o == -0x7789fd1d) {
-                func_00414FE0("AMBlt: Invalid ramp texture.\n");
+            if (frameReady) {
+                answer = ((Com5_1 *)movieLeftTexture)->m5((int)movieLeftLoadTexture);
+                if (answer < 0) {
+                    IgnoreDebugText("Failed to load vt1 (0x%8.8X)\n", answer);
+                    return 0;
+                }
+                answer = ((Com5_1 *)movieRightTexture)->m5((int)movieRightLoadTexture);
+                if (answer < 0) {
+                    IgnoreDebugText("Failed to load vt2 (0x%8.8X)\n", answer);
+                    return 0;
+                }
             }
-            if (local_10o == -0x7ff8ffa9) {
-                func_00414FE0("AMBlt: Invalid params.\n");
+            device = ownState->d3dDevice2;
+            SetRenderFeature(21, 0, ownState);
+            SetRenderFeature(2, 0, ownState);
+            ((Com23_2 *)device)->m23(1, movieLeftHandle);
+            answer = CheckDirectXResult(((Com29_5 *)device)->m29(6, 3, (int)movieLeftCorners, 4, 0), "C:\\lib\\src\\movie\\movie.cpp", 0x7bf);
+            if (answer == -0x7789fd1d) {
+                IgnoreDebugText("AMBlt: Invalid ramp texture.\n");
             }
-            if (local_10o < 0) {
-                func_00414FE0("AMBlt: DrawPrimitive failed (0x%8.8X)\n", local_10o);
+            if (answer == -0x7ff8ffa9) {
+                IgnoreDebugText("AMBlt: Invalid params.\n");
             }
-            ((Com23_2 *)local_8i)->m23(1, D_009925A0);
-            local_10o = ((Com29_5 *)local_8i)->m29(6, 3, (int)D_009925B0, 4, 0);
-            if (local_10o == -0x7789fd1d) {
-                func_00414FE0("AMBlt: Invalid ramp texture.\n");
+            if (answer < 0) {
+                IgnoreDebugText("AMBlt: DrawPrimitive failed (0x%8.8X)\n", answer);
             }
-            if (local_10o == -0x7ff8ffa9) {
-                func_00414FE0("AMBlt: Invalid params.\n");
+            ((Com23_2 *)device)->m23(1, movieRightHandle);
+            answer = ((Com29_5 *)device)->m29(6, 3, (int)movieRightCorners, 4, 0);
+            if (answer == -0x7789fd1d) {
+                IgnoreDebugText("AMBlt: Invalid ramp texture.\n");
             }
-            if (local_10o < 0) {
-                func_00414FE0("AMBlt: DrawPrimitive failed (0x%8.8X)\n", local_10o);
+            if (answer == -0x7ff8ffa9) {
+                IgnoreDebugText("AMBlt: Invalid params.\n");
             }
-            func_0066070A(21, 1, local_Ck);
+            if (answer < 0) {
+                IgnoreDebugText("AMBlt: DrawPrimitive failed (0x%8.8X)\n", answer);
+            }
+            SetRenderFeature(21, 1, ownState);
         } else {
-            ((Com7_5 *)arg0)->m7(D_0099256C, (int)D_00992570, (int)D_00992554, 0, 16);
+            ((Com7_5 *)targetSurface)->m7(movieTargetLeft, (int)movieTargetTop, (int)movieSurface, 0, 16);
         }
     }
-    if (local_4i) {
+    if (frameReady) {
         if (0) {
-            local_10o = ((Com12_1 *)D_009926B0)->m12((int)local_104n);
-            local_10o = ((Com14_4 *)D_009926B0)->m14((int)local_104n, 1, 0, 0);
+            answer = ((Com12_1 *)movieSeeking)->m12((int)framePlace);
+            answer = ((Com14_4 *)movieSeeking)->m14((int)framePlace, 1, 0, 0);
         }
-        local_14o = 0;
-        if (local_14o < 10) {
+        attempt = 0;
+        if (attempt < 10) {
             if (0) {
                 /* left out by the compiler */
             }
-            if (local_Ck->f48 < 15.0 && (func_004186D3() > 25 && D_009924C8)) {
-                local_10o = ((Com6_4 *)D_00992558)->m6(3, 0, 0, 0);
+            if (ownState->framesPerSecond < 15.0 && (GetMovieFrameNumber() > 25 && movieMaySkip)) {
+                answer = ((Com6_4 *)movieSample)->m6(3, 0, 0, 0);
             } else {
-                local_10o = ((Com6_4 *)D_00992558)->m6(0, 0, 0, 0);
+                answer = ((Com6_4 *)movieSample)->m6(0, 0, 0, 0);
             }
-            if (local_10o < 0) {
-                func_00414FE0("AMBlt: Failed to update movie sample (0x%8.8X): %d\n", local_10o, local_14o);
+            if (answer < 0) {
+                IgnoreDebugText("AMBlt: Failed to update movie sample (0x%8.8X): %d\n", answer, attempt);
                 return 0;
             }
         }
@@ -979,69 +1026,90 @@ int func_0041800E(int *arg0)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0041866F ff7 func_0041866F */
-int func_0041866F(int arg0, int *arg1)
+/* WHAT IT DOES: Asks the open movie what it can do, but does nothing with the answer.
+ * HOW: Gets the plain stream interface, reads its flags and its kind and lets go of it.
+ * Entry: path of the movie, which is not used; the stream.
+ * Exit: returns 1, or 0 when there is no such interface. */
+/* @implements 0x0041866F ff7 CheckMovieStream */
+int CheckMovieStream(int unusedPath, int *openedStream)
 {
-    int local_10i;
-    int local_Cd;
-    int *local_8e;
-    int local_4i;
+    int curResult;
+    int streamKind;
+    int *plainStream;
+    int streamFlags;
 
-    local_10i = 0;
-    local_10i = ((Com0_2 *)arg1)->m0((int)D_007AE030, (int)&local_8e);
-    if (local_10i < 0) {
+    curResult = 0;
+    curResult = ((Com0_2 *)openedStream)->m0((int)multiMediaStreamInterfaceId, (int)&plainStream);
+    if (curResult < 0) {
         return 0;
     }
-    ((Com3_2 *)local_8e)->m3((int)&local_4i, (int)&local_Cd);
-    if (local_8e) {
-        ((Com2_0 *)local_8e)->m2();
-        local_8e = 0;
+    ((Com3_2 *)plainStream)->m3((int)&streamFlags, (int)&streamKind);
+    if (plainStream) {
+        ((Com2_0 *)plainStream)->m2();
+        plainStream = 0;
     }
     return 1;
 }
 
-/* @draft 0x004186D3 ff7 func_004186D3 */
-int func_004186D3(void)
+/* WHAT IT DOES: Returns the frame the movie is at.
+ * HOW: Asks for the place in the movie, which counts in frames. When that fails, the objects
+ *      for it are let go.
+ * Entry: nothing.
+ * Exit: returns the number, 0 when no movie runs or on an error. */
+/* @implements 0x004186D3 ff7 GetMovieFrameNumber */
+int GetMovieFrameNumber(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int curResult;
+    int frameNumber;
+    int frameNumberHigh;
 
-    local_8 = 0;
-    local_4i = 0;
-    local_Cb = 0;
-    if (!D_009926C0 || !D_00992558) {
-        return local_8;
+    frameNumber = 0;
+    frameNumberHigh = 0;
+    curResult = 0;
+    if (!isMovieRunning || !movieSample) {
+        return frameNumber;
     }
-    local_Cb = ((Com12_1 *)D_009926B0)->m12((int)&local_8);
-    if (local_Cb < 0) {
-        if (D_009926B0) {
-            ((Com2_0 *)D_009926B0)->m2();
-            D_009926B0 = 0;
+    curResult = ((Com12_1 *)movieSeeking)->m12((int)&frameNumber);
+    if (curResult < 0) {
+        if (movieSeeking) {
+            ((Com2_0 *)movieSeeking)->m2();
+            movieSeeking = 0;
         }
-        if (D_00992544) {
-            ((Com2_0 *)D_00992544)->m2();
-            D_00992544 = 0;
+        if (movieFilterGraph) {
+            ((Com2_0 *)movieFilterGraph)->m2();
+            movieFilterGraph = 0;
         }
         return 0;
     }
-    return local_8;
+    return frameNumber;
 }
 
-/* @draft 0x00418776 ff7 func_00418776 */
-int func_00418776(void)
+/* WHAT IT DOES: Tells whether no movie is running.
+ * HOW: Looks at the mark of the player.
+ * Entry: nothing.
+ * Exit: returns 1 when none is running, else 0. */
+/* @implements 0x00418776 ff7 IsMovieStopped */
+int IsMovieStopped(void)
 {
-    return !D_009926C0;
+    return !isMovieRunning;
 }
 
-/* @draft 0x00418787 ff7 func_00418787 */
-int func_00418787(void)
+/* WHAT IT DOES: Tells whether the movie has come to its end.
+ * HOW: Returns the mark that the drawing of a frame sets.
+ * Entry: nothing.
+ * Exit: returns 1 at the end, else 0. */
+/* @implements 0x00418787 ff7 IsMovieFinished */
+int IsMovieFinished(void)
 {
-    return D_009926C4;
+    return movieEnded;
 }
 
-/* @draft 0x00418791 ff7 func_00418791 */
-int func_00418791(void)
+/* WHAT IT DOES: Tells whether a movie is open.
+ * HOW: Returns the mark of the player.
+ * Entry: nothing.
+ * Exit: returns 1 when one is open, else 0. */
+/* @implements 0x00418791 ff7 IsMovieOpen */
+int IsMovieOpen(void)
 {
-    return D_009926C8;
+    return movieOpened;
 }

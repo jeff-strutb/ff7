@@ -1,275 +1,322 @@
 #include "game.h"
 
-/* @draft 0x005AA880 ff7 func_005AA880 */
-void func_005AA880(void)
+/* WHAT IT DOES: Loads the sprites for the spell Demi2.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the flying ball, the electric sprite with its three pictures and the picture of the
+ *      balls from the folder of the spell with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x005AA880 ff7 LoadDemi2Effect */
+void LoadDemi2Effect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BC7514) {
-        local_E4o = 5;
-        local_4i = (S_00428FFC_mC *)D_008E8EC0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/GRAV2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BC7514, local_18e);
+    if (battleResources && !demi2Set) {
+        myDrawingCount = 5;
+        drawings = demi2Files;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/GRAV2", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&demi2Set, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005AA910 ff7 func_005AA910 */
-void func_005AA910(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Demi2 on the targets.
+ * HOW: Loads the sprites if needed and starts one target every 8 frames.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005AA910 ff7 StartDemi2Effect */
+void StartDemi2Effect(int targets, int user)
 {
-    func_005AA880();
-    func_005BFCAE(arg0, arg1, 8, (int)func_005AA931);
+    LoadDemi2Effect();
+    ForEachTarget(targets, user, 8, (int)StartDemi2OnTarget);
 }
 
-/* @draft 0x005AA931 ff7 func_005AA931 */
-void func_005AA931(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Starts Demi2 on one actor.
+ * HOW: Keeps the target and the caster in the task.
+ * Entry: the target and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005AA931 ff7 StartDemi2OnTarget */
+void StartDemi2OnTarget(s16 target, s16 user)
 {
-    S_005AA931_m4 *local_4i;
+    EffectTask *effect;
 
-    local_4i = (S_005AA931_m4 *)(func_005BEBC0((int)func_005AA96A) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
+    effect = &effectTasks[StartEffectTask((int)RunDemi2)];
+    effect->x = target;
+    effect->y = user;
 }
 
-/* @draft 0x005AA96A ff7 func_005AA96A */
-void func_005AA96A(void)
+/* WHAT IT DOES: Leads the spell Demi2 on one target: a ball flies there and a ball of gravity
+ *      opens.
+ * HOW: On frame 0 the ball leaves the caster and needs 8 frames. On frame 8 the big ball, two
+ *      rings at right angles and the electric sprite start at the target, the hit shows and the
+ *      task ends. All of them are brought nearer to the camera by the radius of the target's
+ *      body. It halts while the battle is paused.
+ * Entry: none; reads the running effect task, whose x holds the target and whose y holds the
+ *        caster.
+ * Exit: nothing. */
+/* @implements 0x005AA96A ff7 RunDemi2 */
+void RunDemi2(void)
 {
-    S_005AA96A_m10 *local_10i;
-    S_005AA96A_mC *local_Cd;
-    s16 local_8e[2];
-    s16 local_4i;
+    MovingEffectTask *curPart;
+    EffectTask *effect;
+    s16 myTargetPlace[2];
+    s16 targetZ;
 
-    local_Cd = (S_005AA96A_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_Cd->f02) {
-            local_10i = (S_005AA96A_m10 *)(func_005BEBC0((int)func_005AACCC) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_Cd->f06, D_00BD2828[local_Cd->f06].f2B, (P_00BADF18 *)((int)local_10i + 8));
-            func_005D2D70(local_Cd->f04, D_00BD2828[local_Cd->f04].f2B, (P_00BADF18 *)(int)local_8e);
-            local_10i->f10 = (local_8e[0] - local_10i->f08) / 8;
-            local_10i->f12 = (local_8e[1] - local_10i->f0A) / 8;
-            local_10i->f14 = (local_4i - local_10i->f0C) / 8;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_10i + 8)), 80);
+        if (!effect->frame) {
+            curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)MoveDemi2Flight)];
+            GetActorBonePosition(effect->y, battleActorStates[effect->y].centerPart, (PointWork *)((int)curPart + 8));
+            GetActorBonePosition(effect->x, battleActorStates[effect->x].centerPart, (PointWork *)myTargetPlace);
+            curPart->stepZ = (myTargetPlace[0] - curPart->z) / 8;
+            curPart->valueB = (myTargetPlace[1] - curPart->valueA) / 8;
+            curPart->valueC = (targetZ - curPart->stepX) / 8;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)curPart + 8)), 80);
         }
-        if (local_Cd->f02 == 8) {
-            local_10i = (S_005AA96A_m10 *)(func_005BEBC0((int)func_005AAE59) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_Cd->f04, D_00BD2828[local_Cd->f04].f2B, (P_00BADF18 *)((int)local_10i + 8));
-            local_10i->f18 = -D_00BD2828[local_Cd->f04].f12;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_10i + 8)), 75);
+        if (effect->frame == 8) {
+            curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDemi2Ball)];
+            GetActorBonePosition(effect->x, battleActorStates[effect->x].centerPart, (PointWork *)((int)curPart + 8));
+            curPart->valueD = -battleActorStates[effect->x].bodyRadius;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)curPart + 8)), 75);
         }
-        if (local_Cd->f02 == 8) {
-            func_005D2D70(local_Cd->f04, D_00BD2828[local_Cd->f04].f2B, (P_00BADF18 *)(int)local_8e);
-            local_10i = (S_005AA96A_m10 *)(func_005BEBC0((int)func_005AAF88) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 8) = *(Block8 *)local_8e;
-            local_10i->f18 = -D_00BD2828[local_Cd->f04].f12;
-            local_10i->f14 = 0;
-            local_10i->f12 = 0;
-            local_10i->f10 = 0;
-            local_10i = (S_005AA96A_m10 *)(func_005BEBC0((int)func_005AAF88) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 8) = *(Block8 *)local_8e;
-            local_10i->f18 = -D_00BD2828[local_Cd->f04].f12;
-            local_10i->f10 = 0;
-            local_10i->f12 = 0x400;
-            local_10i->f14 = 0;
+        if (effect->frame == 8) {
+            GetActorBonePosition(effect->x, battleActorStates[effect->x].centerPart, (PointWork *)myTargetPlace);
+            curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDemi2Ring)];
+            *(Block8 *)((char *)curPart + 8) = *(Block8 *)myTargetPlace;
+            curPart->valueD = -battleActorStates[effect->x].bodyRadius;
+            curPart->valueC = 0;
+            curPart->valueB = 0;
+            curPart->stepZ = 0;
+            curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDemi2Ring)];
+            *(Block8 *)((char *)curPart + 8) = *(Block8 *)myTargetPlace;
+            curPart->valueD = -battleActorStates[effect->x].bodyRadius;
+            curPart->stepZ = 0;
+            curPart->valueB = 0x400;
+            curPart->valueC = 0;
         }
-        if (local_Cd->f02 == 8) {
-            local_10i = (S_005AA96A_m10 *)(func_005BEBC0((int)func_005AB1C5) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_Cd->f04, D_00BD2828[local_Cd->f04].f2B, (P_00BADF18 *)((int)local_10i + 8));
-            local_10i->f18 = -D_00BD2828[local_Cd->f04].f12;
+        if (effect->frame == 8) {
+            curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDemi2Electricity)];
+            GetActorBonePosition(effect->x, battleActorStates[effect->x].centerPart, (PointWork *)((int)curPart + 8));
+            curPart->valueD = -battleActorStates[effect->x].bodyRadius;
         }
-        if (local_Cd->f02 == 8) {
-            func_005C00C8(local_Cd->f04);
+        if (effect->frame == 8) {
+            ShowTargetHit(effect->x);
         }
-        if (local_Cd->f02 >= 8) {
-            local_Cd->f00 = 0xffff;
+        if (effect->frame >= 8) {
+            effect->state = 0xffff;
         }
-        local_Cd->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x005AACCC ff7 func_005AACCC */
-void func_005AACCC(void)
+/* WHAT IT DOES: Moves the ball of Demi2 from the caster to the target.
+ * HOW: One step a frame for 8 frames; a picture of the trail starts at each place. It halts
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005AACCC ff7 MoveDemi2Flight */
+void MoveDemi2Flight(void)
 {
-    int local_8a;
-    S_005AACCC_m4 *local_4i;
+    int part;
+    MovingEffectTask *flight;
 
-    local_4i = (S_005AACCC_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    flight = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0A += local_4i->f12;
-        local_4i->f0C += local_4i->f14;
-        local_8a = func_005BEBC0((int)func_005AAD8C) * 32 + (int)&D_00BECDC8[0].f00;
-        *(Block8 *)((char *)local_8a + 8) = *(Block8 *)((char *)local_4i + 8);
-        local_4i->f02++;
-        if (local_4i->f02 >= 8) {
-            local_4i->f00 = 0xffff;
+        flight->z += flight->stepZ;
+        flight->valueA += flight->valueB;
+        flight->stepX += flight->valueC;
+        part = StartEffectTask((int)DrawDemi2Trail) * 32 + (int)&effectTasks[0].state;
+        *(Block8 *)((char *)part + 8) = *(Block8 *)((char *)flight + 8);
+        flight->frame++;
+        if (flight->frame >= 8) {
+            flight->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005AAD8C ff7 func_005AAD8C */
-void func_005AAD8C(void)
+/* WHAT IT DOES: Draws one picture of the trail of Demi2's ball.
+ * HOW: A sprite of 5 frames that faces the camera. Nothing is drawn behind the camera.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005AAD8C ff7 DrawDemi2Trail */
+void DrawDemi2Trail(void)
 {
-    S_00663133_8 *local_8a;
-    S_005AAD8C_m4 *local_4i;
+    PsxTurnMatrix *billboard;
+    EffectTask *trail;
 
-    local_4i = (S_005AAD8C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E8F28 = func_00688985(0, D_00BC7514);
-    D_008E8F2C = func_00688945(0, D_00BC7514);
-    local_8a = func_005D2AB4((P_009E5084 *)((int)local_4i + 8), 0xd00, 0);
-    if (local_8a->f1A > 0) {
-        D_008E8F34 = local_4i->f02;
-        D_00BC7510 = func_005D1F6B((S_005D1F6B_8 *)&D_008E8F28, D_00BD27D8 + 112, 12, D_00BC7510);
+    trail = &effectTasks[currentEffectTask];
+    demi2TrailAnimation = GetSecondOfSet(0, demi2Set);
+    demi2TrailTexture = GetSpriteOfSet(0, demi2Set);
+    billboard = PlaceScaledBillboard((EffectScratchVector *)((int)trail + 8), 0xd00, 0);
+    if (billboard->transZ > 0) {
+        demi2TrailFrame = trail->frame;
+        demi2PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&demi2TrailAnimation, battleOrderingTable + 112, 12, demi2PacketPointer);
     }
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 5) {
-            local_4i->f00 = 0xffff;
+    if (!battlePaused) {
+        trail->frame++;
+        if (trail->frame >= 5) {
+            trail->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005AAE59 ff7 func_005AAE59 */
-void func_005AAE59(void)
+/* WHAT IT DOES: Draws the ball of Demi2 that closes on the target.
+ * HOW: It shrinks from three times its size to nothing in 40 frames and gets brighter in the
+ *      first 20. Nothing is drawn behind the camera.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005AAE59 ff7 DrawDemi2Ball */
+void DrawDemi2Ball(void)
 {
-    S_00663133_8 *local_10i;
-    S_005AAE59_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    PsxTurnMatrix *matrix;
+    ShownEffectTask *ball;
+    int age;
+    int size;
 
-    local_Cd = (S_005AAE59_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = local_Cd->f02 * -0x3000 / 40 + 0x3000;
-    local_8e = local_Cd->f02;
-    if (local_8e < 20) {
-        D_008E8F42 = local_8e * 128 / 20;
-        D_008E8F41 = D_008E8F42;
-        D_008E8F40 = D_008E8F41;
+    ball = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    size = ball->frame * -0x3000 / 40 + 0x3000;
+    age = ball->frame;
+    if (age < 20) {
+        demi2BallBlue = age * 128 / 20;
+        demi2BallGreen = demi2BallBlue;
+        demi2BallRed = demi2BallGreen;
     } else {
-        local_8e -= 20;
-        if (local_8e < 20) {
-            D_008E8F42 = 128;
-            D_008E8F41 = D_008E8F42;
-            D_008E8F40 = D_008E8F41;
+        age -= 20;
+        if (age < 20) {
+            demi2BallBlue = 128;
+            demi2BallGreen = demi2BallBlue;
+            demi2BallRed = demi2BallGreen;
         } else {
-            local_Cd->f00 = 0xffff;
+            ball->state = 0xffff;
             return;
         }
     }
-    D_008E8F48 = func_00688945(4, D_00BC7514);
-    local_10i = func_005D2AB4((P_009E5084 *)((int)local_Cd + 8), local_4i, local_Cd->f18);
-    if (local_10i->f1A > 0) {
-        D_00BC7510 = func_005D2532((S_005D2532_8 *)D_008E8F38, D_00BD27D8 + 112, 12, D_00BC7510);
+    demi2BallTexture = GetSpriteOfSet(4, demi2Set);
+    matrix = PlaceScaledBillboard((EffectScratchVector *)((int)ball + 8), size, ball->valueD);
+    if (matrix->transZ > 0) {
+        demi2PacketPointer = DrawEffectSprite((SpriteRectRequest *)demi2BallRequest, battleOrderingTable + 112, 12, demi2PacketPointer);
     }
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    if (!battlePaused) {
+        ball->frame++;
     }
 }
 
-/* @draft 0x005AAF88 ff7 func_005AAF88 */
-void func_005AAF88(void)
+/* WHAT IT DOES: Draws a ring of 16 small balls that turns round the target of Demi2.
+ * HOW: The ring has a radius of 500 and turns about all three axes. It lights up in 5 frames,
+ *      stays for 15 and fades in 5.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005AAF88 ff7 DrawDemi2Ring */
+void DrawDemi2Ring(void)
 {
-    int local_34h[8];
-    int local_14g;
-    S_005AAF88_m10 *local_10e;
-    s16 local_Cg[2];
-    s16 local_8g;
-    int local_4i;
+    int matrix[8];
+    int i;
+    MovingEffectTask *effect;
+    s16 place[2];
+    s16 placeZ;
+    int theAge;
 
-    local_10e = (S_005AAF88_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = local_10e->f02;
-    if (local_4i < 5) {
-        D_008E8F5A = local_4i * 128 / 5;
-        D_008E8F59 = D_008E8F5A;
-        D_008E8F58 = D_008E8F59;
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    theAge = effect->frame;
+    if (theAge < 5) {
+        demi2RingBlue = theAge * 128 / 5;
+        demi2RingGreen = demi2RingBlue;
+        demi2RingRed = demi2RingGreen;
     } else {
-        local_4i -= 5;
-        if (local_4i < 15) {
-            D_008E8F5A = 128;
-            D_008E8F59 = D_008E8F5A;
-            D_008E8F58 = D_008E8F59;
+        theAge -= 5;
+        if (theAge < 15) {
+            demi2RingBlue = 128;
+            demi2RingGreen = demi2RingBlue;
+            demi2RingRed = demi2RingGreen;
         } else {
-            local_4i -= 15;
-            if (local_4i < 5) {
-                D_008E8F5A = local_4i * -128 / 5 + 128;
-                D_008E8F59 = D_008E8F5A;
-                D_008E8F58 = D_008E8F59;
+            theAge -= 15;
+            if (theAge < 5) {
+                demi2RingBlue = theAge * -128 / 5 + 128;
+                demi2RingGreen = demi2RingBlue;
+                demi2RingRed = demi2RingGreen;
             } else {
-                local_10e->f00 = 0xffff;
+                effect->state = 0xffff;
                 return;
             }
         }
     }
-    D_008E8F60 = func_00688945(4, D_00BC7514);
-    for (local_14g = 0; local_14g < 16; local_14g++) {
-        local_Cg[0] = func_00661FF8((local_14g << 12) / 16) * 500 >> 12;
-        local_Cg[1] = func_00661FBD((local_14g << 12) / 16) * 500 >> 12;
-        local_8g = 0;
-        func_00662598((P_009E5084 *)((int)local_10e + 16), (S_005D2B8F_C *)(int)local_34h);
-        func_006617FF((S_005D2B8F_C *)(int)local_34h, (P_009E5084 *)(int)local_Cg, (P_00BADF18 *)(int)local_Cg);
-        local_Cg[0] += local_10e->f08;
-        local_Cg[1] += local_10e->f0A;
-        local_8g += local_10e->f0C;
-        func_005D2AB4((P_009E5084 *)(int)local_Cg, 0x600, local_10e->f18);
-        D_00BC7510 = func_005D2532((S_005D2532_8 *)D_008E8F50, D_00BD27D8 + 112, 12, D_00BC7510);
+    demi2RingTexture = GetSpriteOfSet(4, demi2Set);
+    for (i = 0; i < 16; i++) {
+        place[0] = PsxSin((i << 12) / 16) * 500 >> 12;
+        place[1] = PsxCos((i << 12) / 16) * 500 >> 12;
+        placeZ = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)((int)effect + 16), (PsxMatrix *)matrix);
+        PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)place, (PointWork *)place);
+        place[0] += effect->z;
+        place[1] += effect->valueA;
+        placeZ += effect->stepX;
+        PlaceScaledBillboard((EffectScratchVector *)place, 0x600, effect->valueD);
+        demi2PacketPointer = DrawEffectSprite((SpriteRectRequest *)demi2RingRequest, battleOrderingTable + 112, 12, demi2PacketPointer);
     }
-    if (!D_00DB2454) {
-        local_10e->f10 += 80;
-        local_10e->f12 += 64;
-        local_10e->f14 += 80;
-        local_10e->f02++;
+    if (!battlePaused) {
+        effect->stepZ += 80;
+        effect->valueB += 64;
+        effect->valueC += 80;
+        effect->frame++;
     }
 }
 
-/* @draft 0x005AB1C5 ff7 func_005AB1C5 */
-void func_005AB1C5(void)
+/* WHAT IT DOES: Draws the electric sprite round the target of Demi2.
+ * HOW: Twice its size, 12 frames in a loop. It lights up in 5 frames, stays for 35 and fades in
+ *      5. Its three pictures are put into the animation each time.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005AB1C5 ff7 DrawDemi2Electricity */
+void DrawDemi2Electricity(void)
 {
-    S_005AB1C5_m8 *local_8a;
-    int local_4i;
+    ShownEffectTask *electricity;
+    int age;
 
-    local_8a = (S_005AB1C5_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = local_8a->f02;
-    if (local_4i < 5) {
-        D_008E8F72 = local_4i * 128 / 5;
-        D_008E8F71 = D_008E8F72;
-        D_008E8F70 = D_008E8F71;
+    electricity = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    age = electricity->frame;
+    if (age < 5) {
+        demi2ElectricBlue = age * 128 / 5;
+        demi2ElectricGreen = demi2ElectricBlue;
+        demi2ElectricRed = demi2ElectricGreen;
     } else {
-        local_4i -= 5;
-        if (local_4i < 35) {
-            D_008E8F72 = 128;
-            D_008E8F71 = D_008E8F72;
-            D_008E8F70 = D_008E8F71;
+        age -= 5;
+        if (age < 35) {
+            demi2ElectricBlue = 128;
+            demi2ElectricGreen = demi2ElectricBlue;
+            demi2ElectricRed = demi2ElectricGreen;
         } else {
-            local_4i -= 35;
-            if (local_4i < 5) {
-                D_008E8F72 = local_4i * -128 / 5 + 128;
-                D_008E8F71 = D_008E8F72;
-                D_008E8F70 = D_008E8F71;
+            age -= 35;
+            if (age < 5) {
+                demi2ElectricBlue = age * -128 / 5 + 128;
+                demi2ElectricGreen = demi2ElectricBlue;
+                demi2ElectricRed = demi2ElectricGreen;
             } else {
-                local_8a->f00 = 0xffff;
+                electricity->state = 0xffff;
                 return;
             }
         }
     }
-    D_008E8F68 = func_00688985(1, D_00BC7514);
-    D_008E8F6C = func_00688945(1, D_00BC7514);
-    if (D_008E8F68) {
-        D_008E8F68->f20 = func_00688945(1, D_00BC7514);
-        *(int *)((char *)D_008E8F68 + 36) = (int)func_00688945(2, D_00BC7514);
-        *(int *)((char *)D_008E8F68 + 40) = (int)func_00688945(3, D_00BC7514);
+    demi2ElectricAnimation = GetSecondOfSet(1, demi2Set);
+    demi2ElectricTexture = GetSpriteOfSet(1, demi2Set);
+    if (demi2ElectricAnimation) {
+        demi2ElectricAnimation->cornerStore = (PictureCorner *)GetSpriteOfSet(1, demi2Set);
+        *(int *)((char *)demi2ElectricAnimation + 36) = (int)GetSpriteOfSet(2, demi2Set);
+        *(int *)((char *)demi2ElectricAnimation + 40) = (int)GetSpriteOfSet(3, demi2Set);
     }
-    D_008E8F74 = local_8a->f02 % 12;
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 8), 0x2000, local_8a->f18);
-    D_00BC7510 = func_005D1F6B((S_005D1F6B_8 *)&D_008E8F68, D_00BD27D8 + 112, 12, D_00BC7510);
-    if (!D_00DB2454) {
-        local_8a->f02++;
+    demi2ElectricFrame = electricity->frame % 12;
+    PlaceScaledBillboard((EffectScratchVector *)((int)electricity + 8), 0x2000, electricity->valueD);
+    demi2PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&demi2ElectricAnimation, battleOrderingTable + 112, 12, demi2PacketPointer);
+    if (!battlePaused) {
+        electricity->frame++;
     }
 }

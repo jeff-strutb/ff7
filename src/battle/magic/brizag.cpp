@@ -10,1024 +10,1162 @@ struct ColorCode {
 };
 #pragma pack(pop)
 
-/* @draft 0x0057B5A0 ff7 func_0057B5A0 */
-void func_0057B5A0(void)
+/* WHAT IT DOES: Loads the models of the spell Ice3.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two models of the folder magic/brizag with keep kind 0: a shard and the block of
+ *      ice.
+ * Entry: nothing.
+ * Exit: the set of Ice3 is loaded. */
+/* @implements 0x0057B5A0 ff7 LoadIce3Effect */
+void LoadIce3Effect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BA1EC0) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_008A5438;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("magic/brizag", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BA1EC0, local_18e);
+    if (battleResources && !ice3Set) {
+        myDrawingCount = 2;
+        drawings = ice3Files;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("magic/brizag", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&ice3Set, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0057B630 ff7 func_0057B630 */
-void func_0057B630(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Ice3.
+ * HOW: Loads the models if needed, then starts the tasks.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing. */
+/* @implements 0x0057B630 ff7 StartIce3Effect */
+void StartIce3Effect(int targets, int caster)
 {
-    func_0057B5A0();
-    func_0057B64A(arg0, arg1);
+    LoadIce3Effect();
+    StartIce3Tasks(targets, caster);
 }
 
-/* @draft 0x0057B64A ff7 func_0057B64A */
-void func_0057B64A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Ice3 and notes the targets.
+ * HOW: One task changes the packet buffer of the effects each frame, another sets the effect
+ *      up. The caster is not used.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing. */
+/* @implements 0x0057B64A ff7 StartIce3Tasks */
+void StartIce3Tasks(int targets, int caster)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_0057B682);
-    D_00BA1EB0 = arg0;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)SetUpIce3);
+    ice3Targets = targets;
 }
 
-/* @draft 0x0057B682 ff7 func_0057B682 */
-void func_0057B682(void)
+/* WHAT IT DOES: Task that sets up Ice3 in one frame, in one way for a single target and in
+ *      another for several.
+ * HOW: Counts the targets. One target gets the shards at once, with a size of its radius and
+ *      256 more, 1644 at most, and the pieces of the block are made ready to melt upwards.
+ *      Several targets get the ribbons first, over their middle, and the pieces are made ready
+ *      to burst. Each way has its own sound. The three words handed on are the mesh of the
+ *      block, 10 frames as the delay of a face at the middle height, and 12 as the smallest
+ *      rise.
+ * Entry: the task slot that is running.
+ * Exit: nothing; the task ends itself. */
+/* @implements 0x0057B682 ff7 SetUpIce3 */
+void SetUpIce3(void)
 {
-    S_0057B682_m14 *local_14i;
-    int local_10d;
-    int local_Cf;
-    P_00A21A58 *local_8f;
-    int local_4i;
+    ShownEffectTask *nextTask;
+    int onlyTarget;
+    int targetCount;
+    EffectScratchWork *pieceSetup;
+    int ownSlot;
 
-    local_4i = 0;
-    for (local_Cf = 0; local_4i < 10; local_4i++) {
-        if (D_00BA1EB0 & 1 << local_4i) {
-            local_Cf++;
-            if (local_Cf == 1) {
-                local_10d = local_4i;
+    ownSlot = 0;
+    for (targetCount = 0; ownSlot < 10; ownSlot++) {
+        if (ice3Targets & 1 << ownSlot) {
+            targetCount++;
+            if (targetCount == 1) {
+                onlyTarget = ownSlot;
             }
         }
     }
-    local_14i = (S_0057B682_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i->f00 = 0xffff;
-    local_8f = func_00660AC0(0);
-    local_8f->f00 = (int)D_008A3E10;
-    local_8f->f14 = 10;
-    local_8f->f18 = (P_00824EA0 *)12;
-    if (local_Cf == 1) {
-        local_14i = (S_0057B682_m14 *)(func_005BEBC0((int)func_0057BE3D) * 32 + (int)&D_00BECDC8[0].f00);
-        func_005D2D70(local_10d, D_00BD2828[local_10d].f2B, (P_00BADF18 *)((int)local_14i + 4));
-        local_14i->f10 = D_00BD2828[local_10d].f12 + 256;
-        if (local_14i->f10 > 0x66c) {
-            local_14i->f10 = 0x66c;
+    nextTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    nextTask->state = 0xffff;
+    pieceSetup = (EffectScratchWork *)GetScratchpad(0);
+    pieceSetup->x = (int)ice3BlockMesh;
+    pieceSetup->secondY = 10;
+    pieceSetup->secondZ = 12;
+    if (targetCount == 1) {
+        nextTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunIce3Shards)];
+        GetActorBonePosition(onlyTarget, battleActorStates[onlyTarget].centerPart, (PointWork *)((int)nextTask + 4));
+        nextTask->stepZ = battleActorStates[onlyTarget].bodyRadius + 256;
+        if (nextTask->stepZ > 0x66c) {
+            nextTask->stepZ = 0x66c;
         }
-        local_14i->f1A = 0;
-        local_14i->f18 = 0;
-        func_0057B85C(local_8f);
-        func_005BFF63(32, func_005C00A2(D_00BA1EB0), 121);
+        nextTask->stepD = 0;
+        nextTask->valueD = 0;
+        SetUpIce3Melt(pieceSetup);
+        PlayEffectSound(32, GetTargetsSoundPan(ice3Targets), 121);
     } else {
-        local_14i = (S_0057B682_m14 *)(func_005BEBC0((int)func_0057D80B) * 32 + (int)&D_00BECDC8[0].f00);
-        func_005BFE39(D_00BA1EB0, (S_005BFE39_C *)((int)local_14i + 4));
-        local_14i->f06 = 0xfb00;
-        local_14i->f10 = 0x700;
-        *(Block8 *)&D_00BA1EB8 = *(Block8 *)((char *)local_14i + 4);
-        func_0057BB46(local_8f);
-        func_005BFF63(41, func_005C00A2(D_00BA1EB0), 163);
+        nextTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunIce3Ribbons)];
+        GetTargetsCentre(ice3Targets, (PointWork *)((int)nextTask + 4));
+        nextTask->y = 0xfb00;
+        nextTask->stepZ = 0x700;
+        *(Block8 *)&ice3CentreX = *(Block8 *)((char *)nextTask + 4);
+        SetUpIce3Burst(pieceSetup);
+        PlayEffectSound(41, GetTargetsSoundPan(ice3Targets), 163);
     }
 }
 
-/* @draft 0x0057B85C ff7 func_0057B85C */
-void func_0057B85C(P_00A21A58 *arg0)
+/* WHAT IT DOES: Makes the pieces of the ice block ready to rise one after the other.
+ * HOW: Finds the list of faces behind the points of the mesh, sets the number of the next piece
+ *      to 0 and goes through the faces.
+ * Entry: the work area with the mesh.
+ * Exit: nothing; the records of the pieces are filled. */
+/* @implements 0x0057B85C ff7 SetUpIce3Melt */
+void SetUpIce3Melt(EffectScratchWork *work)
 {
-    int local_8a;
-    S_0057B8A8_m4 *local_4i;
+    int points;
+    Ice3MeltFace *faces;
 
-    local_8a = arg0->f00 + 4;
-    local_4i = (S_0057B8A8_m4 *)(local_8a + *(int *)arg0->f00);
-    arg0->f24 = 0;
-    local_4i++;
-    local_4i = func_0057B8A8(arg0, local_8a, (int *)local_4i);
+    points = work->x + 4;
+    faces = (Ice3MeltFace *)(points + *(int *)work->x);
+    work->thirdY = 0;
+    faces++;
+    faces = SetUpIce3MeltPieces(work, points, (int *)faces);
 }
 
-/* @draft 0x0057B8A8 ff7 func_0057B8A8 */
-S_0057B8A8_m4 *func_0057B8A8(P_00A21A58 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Fills one record for each face of the ice block: its middle, when it comes
+ *      loose and how it turns and rises.
+ * HOW: The delay is the square of the distance below a point 2200 units over the middle, so
+ *      that the pieces come loose from the top down; a face at the middle height waits 10
+ *      frames. The turns about x and z have up to 84 steps a frame either way. The step upwards
+ *      grows with the delay and has four sizes by chance.
+ * Entry: the work area, the points of the mesh and the list of faces.
+ * Exit: the place behind the faces. */
+/* @implements 0x0057B8A8 ff7 SetUpIce3MeltPieces */
+Ice3MeltFace *SetUpIce3MeltPieces(EffectScratchWork *work, int points, int *faces)
 {
-    int local_2C;
-    P_00824EA0 *local_28h;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    S_0057B8A8_m14 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    S_0057B8A8_m4 *local_4i;
+    int myFaceCount;
+    DrawingList *curSmallestRise;
+    int delayDivisor;
+    int randomBits;
+    int thisPiece;
+    int i;
+    PsxShortVector *curCornerPoint;
+    int sumZ;
+    int sumY;
+    int sumX;
+    Ice3MeltFace *corners;
 
-    local_2C = *arg2;
-    local_1Ch = arg0->f24;
-    local_28h = arg0->f18;
-    local_4i = (S_0057B8A8_m4 *)((int)arg2 + 4);
-    local_24f = (int)D_0049DA40 / arg0->f14;
-    for (local_18b = 0; local_18b < local_2C; local_18b++) {
-        local_14p = (S_0057B8A8_m14 *)(arg1 + local_4i->f00);
-        local_8h = local_14p->f00;
-        local_Cj = local_14p->f02;
-        local_10a = local_14p->f04;
-        local_14p = (S_0057B8A8_m14 *)(arg1 + local_4i->f02);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_14p = (S_0057B8A8_m14 *)(arg1 + local_4i->f04);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_8h /= 3;
-        local_Cj /= 3;
-        local_10a /= 3;
-        D_00BA06B0[local_1Ch].f00 = local_8h;
-        D_00BA06B0[local_1Ch].f02 = local_Cj;
-        D_00BA06B0[local_1Ch].f04 = local_10a;
-        local_Cj += 0x898;
-        local_Cj = local_Cj * local_Cj / local_24f;
-        D_00BA06B0[local_1Ch].f06 = local_Cj;
-        D_00BA06B0[local_1Ch].f0E = 0;
-        D_00BA06B0[local_1Ch].f0C = 0;
-        D_00BA06B0[local_1Ch].f0A = 0;
-        D_00BA06B0[local_1Ch].f08 = 0;
-        local_20g = rand();
-        if (local_20g & 0x800) {
-            D_00BA06B0[local_1Ch].f10 = (local_20g & 7) * 12;
+    myFaceCount = *faces;
+    thisPiece = work->thirdY;
+    curSmallestRise = (DrawingList *)work->secondZ;
+    corners = (Ice3MeltFace *)((int)faces + 4);
+    delayDivisor = 0x49da40 / work->secondY;
+    for (i = 0; i < myFaceCount; i++) {
+        curCornerPoint = (PsxShortVector *)(points + corners->cornerA);
+        sumX = curCornerPoint->x;
+        sumY = curCornerPoint->y;
+        sumZ = curCornerPoint->z;
+        curCornerPoint = (PsxShortVector *)(points + corners->cornerB);
+        sumX += curCornerPoint->x;
+        sumY += curCornerPoint->y;
+        sumZ += curCornerPoint->z;
+        curCornerPoint = (PsxShortVector *)(points + corners->cornerC);
+        sumX += curCornerPoint->x;
+        sumY += curCornerPoint->y;
+        sumZ += curCornerPoint->z;
+        sumX /= 3;
+        sumY /= 3;
+        sumZ /= 3;
+        ice3Pieces[thisPiece].x = sumX;
+        ice3Pieces[thisPiece].y = sumY;
+        ice3Pieces[thisPiece].z = sumZ;
+        sumY += 0x898;
+        sumY = sumY * sumY / delayDivisor;
+        ice3Pieces[thisPiece].startFrame = sumY;
+        ice3Pieces[thisPiece].looseFrames = 0;
+        ice3Pieces[thisPiece].motionZ = 0;
+        ice3Pieces[thisPiece].motionY = 0;
+        ice3Pieces[thisPiece].motionX = 0;
+        randomBits = rand();
+        if (randomBits & 0x800) {
+            ice3Pieces[thisPiece].motionStepX = (randomBits & 7) * 12;
         } else {
-            D_00BA06B0[local_1Ch].f10 = -((local_20g & 7) * 12);
+            ice3Pieces[thisPiece].motionStepX = -((randomBits & 7) * 12);
         }
-        D_00BA06B0[local_1Ch].f12 = 0;
-        if (local_20g & 0x204080) {
-            D_00BA06B0[local_1Ch].f14 = (local_20g >> 3 & 7) * 12;
+        ice3Pieces[thisPiece].motionStepY = 0;
+        if (randomBits & 0x204080) {
+            ice3Pieces[thisPiece].motionStepZ = (randomBits >> 3 & 7) * 12;
         } else {
-            D_00BA06B0[local_1Ch].f14 = -((local_20g >> 3 & 7) * 12);
+            ice3Pieces[thisPiece].motionStepZ = -((randomBits >> 3 & 7) * 12);
         }
-        D_00BA06B0[local_1Ch].f16 = -((local_Cj + (int)local_28h) * ((local_20g & 3) + 2));
-        local_1Ch++;
-        *(int *)&local_4i += 20;
+        ice3Pieces[thisPiece].riseStep = -((sumY + (int)curSmallestRise) * ((randomBits & 3) + 2));
+        thisPiece++;
+        *(int *)&corners += 20;
     }
-    arg0->f24 = local_1Ch;
-    return local_4i;
+    work->thirdY = thisPiece;
+    return corners;
 }
 
-/* @draft 0x0057BB46 ff7 func_0057BB46 */
-void func_0057BB46(P_00A21A58 *arg0)
+/* WHAT IT DOES: Makes the pieces of the ice block ready to fly apart all at once.
+ * HOW: Finds the list of faces behind the points of the mesh, sets the number of the next piece
+ *      to 0 and goes through the faces.
+ * Entry: the work area with the mesh.
+ * Exit: nothing; the records of the pieces are filled. */
+/* @implements 0x0057BB46 ff7 SetUpIce3Burst */
+void SetUpIce3Burst(EffectScratchWork *work)
 {
-    int local_8a;
-    S_0057BB92_m4 *local_4i;
+    int points;
+    Ice3BurstFace *faces;
 
-    local_8a = arg0->f00 + 4;
-    local_4i = (S_0057BB92_m4 *)(local_8a + *(int *)arg0->f00);
-    arg0->f24 = 0;
-    local_4i++;
-    local_4i = func_0057BB92(arg0, local_8a, (int *)local_4i);
+    points = work->x + 4;
+    faces = (Ice3BurstFace *)(points + *(int *)work->x);
+    work->thirdY = 0;
+    faces++;
+    faces = SetUpIce3BurstPieces(work, points, (int *)faces);
 }
 
-/* @draft 0x0057BB92 ff7 func_0057BB92 */
-S_0057BB92_m4 *func_0057BB92(P_00A21A58 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Fills one record for each face of the ice block: how fast it flies off and how
+ *      much it slows down.
+ * HOW: The direction is the one the face looks in, worked out from two of its edges. It is
+ *      turned round for the first 128 faces. The speed is 280 to 399 a frame, the slowing 9 to
+ *      20 a frame, both along that direction. The edges stand 4 bytes earlier in the work area
+ *      than their names say.
+ * Entry: the work area, the points of the mesh and the list of faces.
+ * Exit: the place behind the faces. */
+/* @implements 0x0057BB92 ff7 SetUpIce3BurstPieces */
+Ice3BurstFace *SetUpIce3BurstPieces(EffectScratchWork *work, int points, int *faces)
 {
-    int local_20k;
-    int local_1Cl;
-    S_0057BB92_m18 *local_18g;
-    int local_14e;
-    S_0057BB92_m10 *local_10c;
-    int local_Ch;
-    S_0057BB92_m8 *local_8g;
-    S_0057BB92_m4 *local_4i;
+    int theFaceCount;
+    int length;
+    PsxShortVector *cornerC;
+    int piece;
+    PsxShortVector *ownCornerB;
+    int faceWord;
+    PsxShortVector *cornerA;
+    Ice3BurstFace *faceWordsNow;
 
-    local_20k = *arg2;
-    local_14e = arg0->f24;
-    local_4i = (S_0057BB92_m4 *)((int)arg2 + 4);
-    for (local_Ch = 0; local_Ch < local_20k; local_Ch++) {
-        local_8g = (S_0057BB92_m8 *)(arg1 + local_4i->f00);
-        local_10c = (S_0057BB92_m10 *)(arg1 + local_4i->f02);
-        local_18g = (S_0057BB92_m18 *)(arg1 + local_4i->f04);
-        arg0->f78 = local_10c->f00 - local_18g->f00;
-        arg0->f7C = local_10c->f02 - local_18g->f02;
-        arg0->f80 = local_10c->f04 - local_18g->f04;
-        arg0->f88 = local_8g->f00 - local_10c->f00;
-        arg0->f8C = local_8g->f02 - local_10c->f02;
-        arg0->f90 = local_8g->f04 - local_10c->f04;
-        func_0066365F((P_00A97BB4 *)((int)arg0 + 120), (P_00A97BB4 *)((int)arg0 + 136), (P_00A21A58 *)((int)arg0 + 152));
-        func_00663370((P_00A21A58 *)((int)arg0 + 152), (P_00A21A58 *)((int)arg0 + 152));
-        D_00BA06B0[local_14e].f04 = 0;
-        D_00BA06B0[local_14e].f02 = 0;
-        D_00BA06B0[local_14e].f00 = 0;
-        if (local_Ch < 128) {
-            arg0->f98 = -arg0->f98;
-            arg0->f9C = -arg0->f9C;
-            arg0->fA0 = -arg0->fA0;
+    theFaceCount = *faces;
+    piece = work->thirdY;
+    faceWordsNow = (Ice3BurstFace *)((int)faces + 4);
+    for (faceWord = 0; faceWord < theFaceCount; faceWord++) {
+        cornerA = (PsxShortVector *)(points + faceWordsNow->cornerA);
+        ownCornerB = (PsxShortVector *)(points + faceWordsNow->cornerB);
+        cornerC = (PsxShortVector *)(points + faceWordsNow->cornerC);
+        work->scaleZ = ownCornerB->x - cornerC->x;
+        work->edgeAX = ownCornerB->y - cornerC->y;
+        work->edgeAY = ownCornerB->z - cornerC->z;
+        work->edgeAPad = cornerA->x - ownCornerB->x;
+        work->edgeBX = cornerA->y - ownCornerB->y;
+        work->edgeBY = cornerA->z - ownCornerB->z;
+        PsxOuterProduct12((ScaleWork *)((int)work + 120), (ScaleWork *)((int)work + 136), (EffectScratchWork *)((int)work + 152));
+        PsxVectorNormal((EffectScratchWork *)((int)work + 152), (EffectScratchWork *)((int)work + 152));
+        ice3Pieces[piece].z = 0;
+        ice3Pieces[piece].y = 0;
+        ice3Pieces[piece].x = 0;
+        if (faceWord < 128) {
+            work->edgeBPad = -work->edgeBPad;
+            work->normalX = -work->normalX;
+            work->normalY = -work->normalY;
         }
-        local_1Cl = rand() % 120 + 280;
-        D_00BA06B0[local_14e].f08 = arg0->f98 * local_1Cl >> 12;
-        D_00BA06B0[local_14e].f0A = arg0->f9C * local_1Cl >> 12;
-        D_00BA06B0[local_14e].f0C = arg0->fA0 * local_1Cl >> 12;
-        local_1Cl = rand() % 12 + 9;
-        D_00BA06B0[local_14e].f10 = arg0->f98 * local_1Cl >> 12;
-        D_00BA06B0[local_14e].f12 = arg0->f9C * local_1Cl >> 12;
-        D_00BA06B0[local_14e].f14 = arg0->fA0 * local_1Cl >> 12;
-        local_14e++;
-        *(int *)&local_4i += 20;
+        length = rand() % 120 + 280;
+        ice3Pieces[piece].motionX = work->edgeBPad * length >> 12;
+        ice3Pieces[piece].motionY = work->normalX * length >> 12;
+        ice3Pieces[piece].motionZ = work->normalY * length >> 12;
+        length = rand() % 12 + 9;
+        ice3Pieces[piece].motionStepX = work->edgeBPad * length >> 12;
+        ice3Pieces[piece].motionStepY = work->normalX * length >> 12;
+        ice3Pieces[piece].motionStepZ = work->normalY * length >> 12;
+        piece++;
+        *(int *)&faceWordsNow += 20;
     }
-    arg0->f24 = local_14e;
-    return local_4i;
+    work->thirdY = piece;
+    return faceWordsNow;
 }
 
-/* @draft 0x0057BE3D ff7 func_0057BE3D */
-void func_0057BE3D(void)
+/* WHAT IT DOES: Task that lets six groups of six shards fly in on the target, then flashes the
+ *      screen and starts the block of ice.
+ * HOW: The groups start on frames 1, 2, 3, 7, 9 and 10; tables give their angles and the length
+ *      of the flight. Each shard starts 4000 to 5999 units out. The first three groups fade
+ *      after they arrive, the others stay until frame 24. On frame 24 the screen gets dark in
+ *      one frame, from frame 26 it gets light again, and the block starts: one that bursts for
+ *      several targets, one that melts for a single one. For a single target the stage gets
+ *      half dark in the first 10 frames. It stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0057BE3D ff7 RunIce3Shards */
+void RunIce3Shards(void)
 {
-    int local_18;
-    S_0057BE3D_m14 *local_14g;
-    S_0057BE3D_m10 *local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int theShardScale;
+    ShownEffectTask *task;
+    MovingEffectTask *part;
+    int group;
+    int theI;
+    int size;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_14g = (S_0057BE3D_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cg = local_14g->f1A;
-        if (local_14g->f02 == D_008A5F48[local_Cg] && local_Cg < 6) {
-            local_4i = local_14g->f10;
-            if (local_4i > 1000) {
-                local_4i = 1000;
+        task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        group = task->stepD;
+        if (task->frame == ice3GroupStartFrames[group] && group < 6) {
+            size = task->stepZ;
+            if (size > 1000) {
+                size = 1000;
             }
-            local_18 = (local_4i << 12) / 0x4e2;
-            for (local_8g = 0; local_8g < 6; local_8g++) {
-                if (local_Cg < 3) {
-                    local_10e = (S_0057BE3D_m10 *)(func_005BEBC0((int)func_0057D606) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_10e->f14 = rand() % 0x7d0 + 0xfa0;
-                    local_10e->f18 = D_008A5F58[local_Cg] + (local_10e->f14 & 3);
-                    local_10e->f16 = local_10e->f14 / local_10e->f18;
+            theShardScale = (size << 12) / 0x4e2;
+            for (theI = 0; theI < 6; theI++) {
+                if (group < 3) {
+                    part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunIce3Shard)];
+                    part->valueC = rand() % 0x7d0 + 0xfa0;
+                    part->valueD = ice3GroupFlightFrames[group] + (part->valueC & 3);
+                    part->stepC = part->valueC / part->valueD;
                 } else {
-                    local_10e = (S_0057BE3D_m10 *)(func_005BEBC0((int)func_0057D43A) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_10e->f14 = rand() % 0x7d0 + 0xfa0;
-                    local_10e->f16 = local_10e->f14 / (D_008A5F58[local_Cg] + (local_10e->f14 & 3));
-                    local_10e->f18 = 24 - D_008A5F48[local_Cg];
+                    part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunIce3StuckShard)];
+                    part->valueC = rand() % 0x7d0 + 0xfa0;
+                    part->stepC = part->valueC / (ice3GroupFlightFrames[group] + (part->valueC & 3));
+                    part->valueD = 24 - ice3GroupStartFrames[group];
                 }
-                *(Block8 *)((char *)local_10e + 4) = *(Block8 *)((char *)local_14g + 4);
-                local_10e->f0C = D_008A5F28[local_8g] + D_008A5F68[local_Cg];
-                local_10e->f0E = D_008A5F38[local_8g] + D_008A5F78[local_Cg];
-                local_10e->f10 = local_18;
+                *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+                part->stepX = ice3ShardTurnsX[theI] + ice3GroupTurnsX[group];
+                part->stepY = ice3ShardTurnsY[theI] + ice3GroupTurnsY[group];
+                part->stepZ = theShardScale;
             }
-            local_Cg++;
-            local_14g->f1A = local_Cg;
+            group++;
+            task->stepD = group;
         }
-        if (local_14g->f02 == 24) {
-            func_005BFAB7(1);
-        } else if (local_14g->f02 == 26) {
-            func_005BFBAC(4);
-            if (local_14g->f18) {
-                local_10e = (S_0057BE3D_m10 *)(func_005BEBC0((int)func_0057CC53) * 32 + (int)&D_00BECDC8[0].f00);
+        if (task->frame == 24) {
+            FadeScreenToWhite(1);
+        } else if (task->frame == 26) {
+            FadeScreenFromWhite(4);
+            if (task->valueD) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunIce3Burst)];
             } else {
-                local_10e = (S_0057BE3D_m10 *)(func_005BEBC0((int)func_0057C14D) * 32 + (int)&D_00BECDC8[0].f00);
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunIce3Melt)];
             }
-            *(Block8 *)((char *)local_10e + 4) = *(Block8 *)((char *)local_14g + 4);
-            local_10e->f10 = (local_14g->f10 << 12) / 1000;
-            local_14g->f00 = 0xffff;
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+            part->stepZ = (task->stepZ << 12) / 1000;
+            task->state = 0xffff;
         }
-        if (!local_14g->f18) {
-            if (local_14g->f02 < 10) {
-                D_00BF757A = 0;
-                D_00BF7579 = D_00BF757A;
-                D_00BF7578 = D_00BF7579;
-                D_00BF757C = local_14g->f02 * 204;
+        if (!task->valueD) {
+            if (task->frame < 10) {
+                stageColourBlue = 0;
+                stageColourGreen = stageColourBlue;
+                stageColourRed = stageColourGreen;
+                stageFadeLevel = task->frame * 204;
             } else {
-                D_00BF757C = 0x800;
+                stageFadeLevel = 0x800;
             }
         }
-        local_14g->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0057C14D ff7 func_0057C14D */
-void func_0057C14D(void)
+/* WHAT IT DOES: Task that shows the block of ice around a single target and lets it break up
+ *      from the top down.
+ * HOW: For 11 frames the whole model is drawn, which gets solid in the first 8. After that the
+ *      pieces are drawn one by one from the shared work area. The target is hit on frame 15.
+ *      From frame 23 the stage gets light again; the task ends on frame 33.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0057C14D ff7 RunIce3Melt */
+void RunIce3Melt(void)
 {
-    s16 local_4Cm[2];
-    s16 local_48g;
-    S_0057C14D_m44 *local_44h;
-    S_0057C4B4_8 *local_40f;
-    int local_3C;
-    int local_38c[4];
-    int local_28e[2];
-    int local_20c[2];
-    S_005D1B14_8 *local_18p;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int unused_8k;
-    s16 local_4i;
+    s16 ownTurn[2];
+    s16 angleZHeld;
+    ShownEffectTask *block;
+    PieceDrawWork *pieces;
+    int actor;
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+    s16 thisFadeLevel;
 
-    local_44h = (S_0057C14D_m44 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662E1F(0, 0, 0);
-    if (local_44h->f02 < 11) {
-        local_4Cm[0] = 0;
-        local_4Cm[1] = 0;
-        local_48g = 0;
-        func_0066239E((P_00B3F1F0 *)(int)local_4Cm, (S_00663133_8 *)(int)local_38c);
-        *(int *)((char *)local_28e + 2) = local_44h->f04;
-        *(int *)((char *)local_28e + 6) = local_44h->f06;
-        *(int *)((char *)local_20c + 2) = local_44h->f08;
-        local_Cj = local_44h->f10;
-        local_10n = local_Cj;
-        local_14a = local_10n;
-        func_00662E50((S_005D2B8F_C *)(int)local_38c, (P_00A97BB4 *)(int)&local_14a);
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_38c, (S_00660E0B_8 *)(int)local_38c);
-        func_00663133((S_00663133_8 *)(int)local_38c);
-        func_006631C7((S_00660E0B_8 *)(int)local_38c);
-        func_00666D40();
-        if (local_44h->f02 < 8) {
-            local_4i = 0x1000 - local_44h->f02 * 512;
-            if (local_4i < 0) {
-                local_4i = 0;
+    block = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PsxSetFarColour(0, 0, 0);
+    if (block->frame < 11) {
+        ownTurn[0] = 0;
+        ownTurn[1] = 0;
+        angleZHeld = 0;
+        PsxRotMatrix((EffectScratchVector *)ownTurn, (PsxTurnMatrix *)matrix);
+        *(int *)((char *)placeXY + 2) = block->x;
+        *(int *)((char *)placeXY + 6) = block->y;
+        *(int *)((char *)placeZ + 2) = block->z;
+        scaleZ = block->stepZ;
+        curScaleY = scaleZ;
+        scaleX = curScaleY;
+        PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        UpdateGteMatrices();
+        if (block->frame < 8) {
+            thisFadeLevel = 0x1000 - block->frame * 512;
+            if (thisFadeLevel < 0) {
+                thisFadeLevel = 0;
             }
         } else {
-            local_4i = 0;
+            thisFadeLevel = 0;
         }
-        local_18p = (S_005D1B14_8 *)func_00660AC0(0);
-        local_18p->f00 = func_00688905(1, D_00BA1EC0);
-        local_18p->f04 = 136;
-        local_18p->f08 = 0;
-        local_18p->f0A = local_4i;
-        local_18p->f0C = 32;
-        local_18p->f0E = 0;
-        D_00C10118 = func_005D1B14(local_18p, D_00BD27D8 + 112, 12, D_00C10118);
+        request = (ModelDrawRequest *)GetScratchpad(0);
+        request->model = GetDrawingOfSet(1, ice3Set);
+        request->flags = 136;
+        request->textureScroll = 0;
+        request->fade = thisFadeLevel;
+        request->texturePage = 32;
+        request->palette = 0;
+        effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
     } else {
-        local_40f = (S_0057C4B4_8 *)func_00660AC0(0);
-        local_40f->f00 = (int *)D_008A3E10;
-        local_40f->f04 = D_00BD27D8 + 112;
-        local_40f->f08 = 12;
-        local_40f->f0C = (S_00669EEE_m64 *)func_00666D07();
-        local_40f->f28 = 3;
-        *(Block30 *)((char *)local_40f + 44) = *(Block30 *)D_00BEE1E0;
-        local_40f->f70 = local_44h->f10;
-        local_40f->f6C = local_40f->f70;
-        local_40f->f68 = local_40f->f6C;
-        *(Block8 *)((char *)local_40f + 168) = *(Block8 *)((char *)local_44h + 4);
-        D_00C10118 = func_0057C44E(local_40f, local_44h->f02 - 5);
+        pieces = (PieceDrawWork *)GetScratchpad(0);
+        pieces->model = (DrawingList *)ice3BlockMesh;
+        pieces->orderingTable = battleOrderingTable + 112;
+        pieces->depthShift = 12;
+        pieces->packet = (PsxFacePacket *)GetPrimitiveBuffer();
+        pieces->fadeStart = 3;
+        *(Block30 *)((char *)pieces + 44) = *(Block30 *)battleCameraMatrix;
+        pieces->scaleB = block->stepZ;
+        pieces->scaleA = pieces->scaleB;
+        pieces->offsetD = pieces->scaleA;
+        *(Block8 *)((char *)pieces + 168) = *(Block8 *)((char *)block + 4);
+        effectPacketPointer = DrawIce3MeltBlock(pieces, block->frame - 5);
     }
-    if (local_44h->f02 >= 23) {
-        local_4i = 0x800 - (local_44h->f02 - 23) * 204;
-        if (local_4i < 0) {
-            local_4i = 0;
+    if (block->frame >= 23) {
+        thisFadeLevel = 0x800 - (block->frame - 23) * 204;
+        if (thisFadeLevel < 0) {
+            thisFadeLevel = 0;
         }
     } else {
-        local_4i = 0x800;
+        thisFadeLevel = 0x800;
     }
-    if (local_44h->f02 >= 33) {
-        local_4i = 0;
-        local_44h->f00 = 0xffff;
+    if (block->frame >= 33) {
+        thisFadeLevel = 0;
+        block->state = 0xffff;
     }
-    D_00BF757C = local_4i;
-    if (D_00DB2454) {
+    stageFadeLevel = thisFadeLevel;
+    if (battlePaused) {
     } else {
-        if (local_44h->f02 == 15) {
-            for (local_3C = 0; local_3C < 10; local_3C++) {
-                if (D_00BA1EB0 & 1 << local_3C) {
-                    func_005C00C8(local_3C);
+        if (block->frame == 15) {
+            for (actor = 0; actor < 10; actor++) {
+                if (ice3Targets & 1 << actor) {
+                    ShowTargetHit(actor);
                 }
             }
         }
-        local_44h->f02++;
+        block->frame++;
     }
 }
 
-/* @draft 0x0057C44E ff7 func_0057C44E */
-S_0044246C_m50 *func_0057C44E(S_0057C4B4_8 *arg0, int arg1)
+/* WHAT IT DOES: Draws the ice block that breaks up from the top down.
+ * HOW: Finds the list of faces behind the points of the mesh, takes the texture page from the
+ *      word before it, and draws the pieces.
+ * Entry: the work area and the frame.
+ * Exit: the next free packet. */
+/* @implements 0x0057C44E ff7 DrawIce3MeltBlock */
+PsxTexturedPacket *DrawIce3MeltBlock(PieceDrawWork *work, int frame)
 {
-    int local_8a;
-    int *local_4i;
+    int points;
+    int *faces;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f10 = *local_4i & ~0xffff;
-    arg0->f24 = 0;
-    local_4i += 2;
-    local_4i = func_0057C4B4(arg0, local_8a, local_4i, arg1);
-    return (S_0044246C_m50 *)arg0->f0C;
+    points = (int)work->model + 4;
+    faces = (int *)(points + *(int *)work->model);
+    work->textureBits = *faces & ~0xffff;
+    work->pieceIndex = 0;
+    faces += 2;
+    faces = DrawIce3MeltPieces(work, points, faces, frame);
+    return (PsxTexturedPacket *)work->packet;
 }
 
-/* @draft 0x0057C4B4 ff7 func_0057C4B4 */
-int *func_0057C4B4(S_0057C4B4_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Moves and draws the pieces of the ice block that rise and turn.
+ * HOW: Takes the corners of each face from its middle and builds a matrix for each piece from
+ *      its turn, the scale and its place. A piece whose delay is over turns about x and z and
+ *      rises faster and faster. It begins to fade 3 frames after it came loose and is gone
+ *      after 10. The packet is built again and again in the same place. Nothing moves while the
+ *      battle is paused.
+ * Entry: the work area, the points of the mesh, the list of faces and the frame.
+ * Exit: the place behind the faces; the number of the next piece and the packet are kept in the
+ *        work area. */
+/* @implements 0x0057C4B4 ff7 DrawIce3MeltPieces */
+int *DrawIce3MeltPieces(PieceDrawWork *work, int points, int *faces, int frame)
 {
-    int local_2C;
-    int local_28h;
-    int unused_24b;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    S_00669EEE_m64 *local_14p;
-    int local_10a;
-    S_0057C4B4_mC *local_Cj;
-    int local_8h;
-    int unused_4m;
+    int myFaceCount;
+    int oneFade;
+    int unusedHeld;
+    int pieceNumber;
+    int index;
+    int theScale;
+    PsxPacket *triangle;
+    int solidFrames;
+    PsxShortVector *faceWords;
+    int shift;
+    int unused;
 
-    local_2C = *arg2;
-    local_20g = arg0->f24;
-    local_8h = 14 - arg0->f08;
-    local_18b = arg0->f68;
-    local_10a = arg0->f28;
-    local_Cj = (S_0057C4B4_mC *)((int)arg2 + 4);
-    local_14p = arg0->f0C;
-    for (local_1Ch = 0; local_1Ch < local_2C; local_1Ch++, local_20g++, *(int *)&local_Cj += 20) {
-        if (D_00BA06B0[local_20g].f0E >= local_10a + 7) {
+    myFaceCount = *faces;
+    pieceNumber = work->pieceIndex;
+    shift = 14 - work->depthShift;
+    theScale = work->offsetD;
+    solidFrames = work->fadeStart;
+    faceWords = (PsxShortVector *)((int)faces + 4);
+    triangle = (PsxPacket *)work->packet;
+    for (index = 0; index < myFaceCount; index++, pieceNumber++, *(int *)&faceWords += 20) {
+        if (ice3Pieces[pieceNumber].looseFrames >= solidFrames + 7) {
             continue;
         }
-        *(Block8 *)((char *)arg0 + 208) = *(Block8 *)((char *)D_00BA06B0 + local_20g * 24);
-        *(Block8 *)((char *)arg0 + 176) = *(Block8 *)((char *)arg1 + local_Cj->f00);
-        arg0->fB0 -= arg0->fD0;
-        arg0->fB2 -= arg0->fD2;
-        arg0->fB4 -= arg0->fD4;
-        *(Block8 *)((char *)arg0 + 184) = *(Block8 *)((char *)arg1 + local_Cj->f02);
-        arg0->fB8 -= arg0->fD0;
-        arg0->fBA -= arg0->fD2;
-        arg0->fBC -= arg0->fD4;
-        *(Block8 *)((char *)arg0 + 192) = *(Block8 *)((char *)arg1 + local_Cj->f04);
-        arg0->fC0 -= arg0->fD0;
-        arg0->fC2 -= arg0->fD2;
-        arg0->fC4 -= arg0->fD4;
-        arg0->f5C = (arg0->fD0 * local_18b >> 12) + arg0->fA8;
-        arg0->f60 = (arg0->fD2 * local_18b >> 12) + arg0->fAA;
-        arg0->f64 = (arg0->fD4 * local_18b >> 12) + arg0->fAC;
-        if (D_00BA06B0[local_20g].f06 < arg3) {
-            arg0->f60 += D_00BA06B0[local_20g].f12;
-            if (!D_00DB2454) {
-                D_00BA06B0[local_20g].f08 += D_00BA06B0[local_20g].f10;
-                D_00BA06B0[local_20g].f0C += D_00BA06B0[local_20g].f14;
-                D_00BA06B0[local_20g].f12 += D_00BA06B0[local_20g].f16;
-                D_00BA06B0[local_20g].f0E++;
+        *(Block8 *)((char *)work + 208) = *(Block8 *)((char *)ice3Pieces + pieceNumber * 24);
+        *(Block8 *)((char *)work + 176) = *(Block8 *)((char *)points + *(u16 *)&faceWords->x);
+        work->corner0Y -= work->centerY;
+        work->corner0Z -= work->centerZ;
+        work->corner0Pad -= work->centrePad;
+        *(Block8 *)((char *)work + 184) = *(Block8 *)((char *)points + *(u16 *)&faceWords->y);
+        work->corner1Y -= work->centerY;
+        work->corner1Z -= work->centerZ;
+        work->corner1Pad -= work->centrePad;
+        *(Block8 *)((char *)work + 192) = *(Block8 *)((char *)points + *(u16 *)&faceWords->z);
+        work->corner2Y -= work->centerY;
+        work->corner2Z -= work->centerZ;
+        work->corner2Pad -= work->centrePad;
+        work->offsetA = (work->centerY * theScale >> 12) + work->originY;
+        work->offsetB = (work->centerZ * theScale >> 12) + work->originZ;
+        work->offsetC = (work->centrePad * theScale >> 12) + work->originPad;
+        if (ice3Pieces[pieceNumber].startFrame < frame) {
+            work->offsetB += ice3Pieces[pieceNumber].motionStepY;
+            if (!battlePaused) {
+                ice3Pieces[pieceNumber].motionX += ice3Pieces[pieceNumber].motionStepX;
+                ice3Pieces[pieceNumber].motionZ += ice3Pieces[pieceNumber].motionStepZ;
+                ice3Pieces[pieceNumber].motionStepY += ice3Pieces[pieceNumber].riseStep;
+                ice3Pieces[pieceNumber].looseFrames++;
             }
         }
-        func_0057C982((S_0057C982_8 *)(local_20g * 24 + (int)&D_00BA06B0[0].f08), (S_0057C982_C *)((int)arg0 + 74), (S_0057C982_10 *)((int)arg0 + 104));
-        func_00661945((S_005D2B8F_C *)((int)arg0 + 44), (char *)((int)arg0 + 74), (S_00660E0B_8 *)((int)arg0 + 74));
-        func_00663133((S_00663133_8 *)((int)arg0 + 74));
-        func_006631C7((S_00660E0B_8 *)((int)arg0 + 74));
-        func_00666D40();
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 176), (P_00A488B4 *)((int)arg0 + 184), (P_00A488B4 *)((int)arg0 + 192));
-        func_006674CD();
-        local_14p->f00 = local_14p->f00 & 0xffffff | 0x6000000;
-        local_14p->f07 = 48;
-        if (D_00BA06B0[local_20g].f0E <= local_10a) {
-            local_28h = 0;
+        MakeIce3PieceMatrix((PsxShortVector *)(pieceNumber * 24 + (int)&ice3Pieces[0].motionX), (Ice3PieceMatrix *)((int)work + 74), (Ice3PieceScale *)((int)work + 104));
+        PsxCompMatrix((PsxMatrix *)((int)work + 44), (char *)((int)work + 74), (PsxMatrixNode *)((int)work + 74));
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 74));
+        PsxSetTransMatrix((PsxMatrixNode *)((int)work + 74));
+        UpdateGteMatrices();
+        GteLoadVertices((ScratchCorners *)((int)work + 176), (TracedPoint *)((int)work + 184), (TracedPoint *)((int)work + 192));
+        GteTransformTriangle();
+        triangle->tag = triangle->tag & 0xffffff | 0x6000000;
+        triangle->code = 48;
+        if (ice3Pieces[pieceNumber].looseFrames <= solidFrames) {
+            oneFade = 0;
         } else {
-            local_28h = (D_00BA06B0[local_20g].f0E - local_10a) * 585;
+            oneFade = (ice3Pieces[pieceNumber].looseFrames - solidFrames) * 585;
         }
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14 > 0) {
-            func_0066752E((int *)((int)arg0 + 28));
-            func_0066BDE1((S_0066BCF7_8 *)((int)local_Cj + 8), (S_0066BCF7_8 *)((int)local_Cj + 12), (S_0066BCF7_8 *)((int)local_Cj + 16), local_28h, (P_00A76A28 *)((int)local_14p + 4), (P_00A76A28 *)((int)local_14p + 12), (P_00A76A28 *)((int)local_14p + 20));
-            local_14p->f07 = 50;
-            func_00669EEE(local_14p);
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing > 0) {
+            GteStoreAverageDepth((int *)((int)work + 28));
+            PsxDpqColour3((ColourBytes *)((int)faceWords + 8), (ColourBytes *)((int)faceWords + 12), (ColourBytes *)((int)faceWords + 16), oneFade, (ColourBytes *)((int)triangle + 4), (ColourBytes *)((int)triangle + 12), (ColourBytes *)((int)triangle + 20));
+            triangle->code = 50;
+            DrawPsxPrimitive(triangle);
         }
     }
-    arg0->f24 = local_20g;
-    arg0->f0C = local_14p;
-    return (int *)local_Cj;
+    work->pieceIndex = pieceNumber;
+    work->packet = (PsxFacePacket *)triangle;
+    return (int *)faceWords;
 }
 
-/* @draft 0x0057C982 ff7 func_0057C982 */
-void func_0057C982(S_0057C982_8 *arg0, S_0057C982_C *arg1, S_0057C982_10 *arg2)
+/* WHAT IT DOES: Makes the matrix of a piece of ice from three angles and a scale for each axis.
+ * HOW: Uses the sine table of this effect. Works in numbers of 1/4096 and shifts after each
+ *      product.
+ * Entry: the three angles, the matrix to fill and the three scales.
+ * Exit: the nine words of the matrix are set. */
+/* @implements 0x0057C982 ff7 MakeIce3PieceMatrix */
+void MakeIce3PieceMatrix(PsxShortVector *angles, Ice3PieceMatrix *matrix, Ice3PieceScale *scale)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int sizeZHeld;
+    int ownSizeY;
+    int sizeX;
+    int sineZ;
+    int curCosineZ;
+    int sineY;
+    int curCosineY;
+    int sineX;
+    int cosineX;
 
-    local_4i = func_0057CBC8(arg0->f00);
-    local_Ci = func_0057CBC8(arg0->f02);
-    local_14b = func_0057CBC8(arg0->f04);
-    local_8h = func_0057CB3A(arg0->f00);
-    local_10 = -func_0057CB3A(arg0->f02);
-    local_18e = func_0057CB3A(arg0->f04);
-    local_1Cj = arg2->f00;
-    local_20i = arg2->f04;
-    local_24k = arg2->f08;
-    arg1->f00 = (local_14b * local_Ci >> 12) * local_1Cj >> 12;
-    arg1->f06 = ((local_18e * local_4i >> 12) - ((local_14b * local_10 >> 12) * local_8h >> 12)) * local_1Cj >> 12;
-    arg1->f0C = ((local_18e * local_8h >> 12) + ((local_14b * local_10 >> 12) * local_4i >> 12)) * local_1Cj >> 12;
-    arg1->f02 = (-local_18e * local_Ci >> 12) * local_20i >> 12;
-    arg1->f08 = ((local_14b * local_4i >> 12) + ((local_18e * local_10 >> 12) * local_8h >> 12)) * local_20i >> 12;
-    arg1->f0E = ((local_14b * local_8h >> 12) - ((local_18e * local_10 >> 12) * local_4i >> 12)) * local_20i >> 12;
-    arg1->f04 = -local_10 * local_24k >> 12;
-    arg1->f0A = (-local_Ci * local_8h >> 12) * local_24k >> 12;
-    arg1->f10 = (local_Ci * local_4i >> 12) * local_24k >> 12;
+    cosineX = Ice3Cosine(angles->x);
+    curCosineY = Ice3Cosine(angles->y);
+    curCosineZ = Ice3Cosine(angles->z);
+    sineX = Ice3Sine(angles->x);
+    sineY = -Ice3Sine(angles->y);
+    sineZ = Ice3Sine(angles->z);
+    sizeX = scale->scaleX;
+    ownSizeY = scale->scaleY;
+    sizeZHeld = scale->scaleZ;
+    matrix->m00 = (curCosineZ * curCosineY >> 12) * sizeX >> 12;
+    matrix->m10 = ((sineZ * cosineX >> 12) - ((curCosineZ * sineY >> 12) * sineX >> 12)) * sizeX >> 12;
+    matrix->m20 = ((sineZ * sineX >> 12) + ((curCosineZ * sineY >> 12) * cosineX >> 12)) * sizeX >> 12;
+    matrix->m01 = (-sineZ * curCosineY >> 12) * ownSizeY >> 12;
+    matrix->m11 = ((curCosineZ * cosineX >> 12) + ((sineZ * sineY >> 12) * sineX >> 12)) * ownSizeY >> 12;
+    matrix->m21 = ((curCosineZ * sineX >> 12) - ((sineZ * sineY >> 12) * cosineX >> 12)) * ownSizeY >> 12;
+    matrix->m02 = -sineY * sizeZHeld >> 12;
+    matrix->m12 = (-curCosineY * sineX >> 12) * sizeZHeld >> 12;
+    matrix->m22 = (curCosineY * cosineX >> 12) * sizeZHeld >> 12;
 }
 
-/* @draft 0x0057CB3A ff7 func_0057CB3A */
-int func_0057CB3A(int arg0)
+/* WHAT IT DOES: Gives the sine of an angle as a number of 1/4096.
+ * HOW: Reads a table of a quarter turn forwards or backwards, with the sign of the quarter.
+ * Entry: the angle, 0x1000 for a whole turn.
+ * Exit: the sine. */
+/* @implements 0x0057CB3A ff7 Ice3Sine */
+int Ice3Sine(int angle)
 {
-    arg0 &= 0xfff;
-    return arg0 < 0x800 ? (s16)(arg0 < 0x400 ? D_008A5720[arg0] : D_008A5720[0x800 - arg0]) : arg0 < 0xc00 ? -D_008A4720[arg0] : -D_008A5720[0x1000 - arg0];
+    angle &= 0xfff;
+    return angle < 0x800 ? (s16)(angle < 0x400 ? ice3SineTable[angle] : ice3SineTable[0x800 - angle]) : angle < 0xc00 ? -ice3SineThirdQuarter[angle] : -ice3SineTable[0x1000 - angle];
 }
 
-/* @draft 0x0057CBC8 ff7 func_0057CBC8 */
-int func_0057CBC8(int arg0)
+/* WHAT IT DOES: Gives the cosine of an angle as a number of 1/4096.
+ * HOW: Reads a table of a quarter turn forwards or backwards, with the sign of the quarter.
+ * Entry: the angle, 0x1000 for a whole turn.
+ * Exit: the cosine. */
+/* @implements 0x0057CBC8 ff7 Ice3Cosine */
+int Ice3Cosine(int angle)
 {
-    arg0 &= 0xfff;
-    return arg0 < 0x800 ? arg0 < 0x400 ? D_008A5720[0x400 - arg0] : -D_008A4F20[arg0] : arg0 < 0xc00 ? -D_008A5720[0xc00 - arg0] : D_008A3F20[arg0];
+    angle &= 0xfff;
+    return angle < 0x800 ? angle < 0x400 ? ice3SineTable[0x400 - angle] : -ice3SineSecondQuarter[angle] : angle < 0xc00 ? -ice3SineTable[0xc00 - angle] : ice3SineFourthQuarter[angle];
 }
 
-/* @draft 0x0057CC53 ff7 func_0057CC53 */
-void func_0057CC53(void)
+/* WHAT IT DOES: Task that shows the block of ice in the middle of several targets and lets it
+ *      burst.
+ * HOW: For 2 frames the whole model is drawn, then all pieces fly off at once. The targets are
+ *      hit on frame 8. From frame 23 the stage gets light again; the task ends on frame 34.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0057CC53 ff7 RunIce3Burst */
+void RunIce3Burst(void)
 {
-    s16 local_4Cm[2];
-    s16 local_48g;
-    S_0057CC53_m44 *local_44h;
-    S_0057CF48_8 *local_40f;
-    int local_3C;
-    int local_38c[4];
-    int local_28e[2];
-    int local_20c[2];
-    S_005D1B14_8 *local_18p;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int unused_8k;
-    s16 local_4i;
+    s16 ownTurn[2];
+    s16 angleZHeld;
+    ShownEffectTask *block;
+    PieceDrawWork *pieces;
+    int actor;
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+    s16 thisFadeLevel;
 
-    local_44h = (S_0057CC53_m44 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662E1F(0, 0, 0);
-    if (local_44h->f02 < 2) {
-        local_4Cm[0] = 0;
-        local_4Cm[1] = 0;
-        local_48g = 0;
-        func_0066239E((P_00B3F1F0 *)(int)local_4Cm, (S_00663133_8 *)(int)local_38c);
-        *(int *)((char *)local_28e + 2) = local_44h->f04;
-        *(int *)((char *)local_28e + 6) = local_44h->f06;
-        *(int *)((char *)local_20c + 2) = local_44h->f08;
-        local_Cj = local_44h->f10;
-        local_10n = local_Cj;
-        local_14a = local_10n;
-        func_00662E50((S_005D2B8F_C *)(int)local_38c, (P_00A97BB4 *)(int)&local_14a);
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_38c, (S_00660E0B_8 *)(int)local_38c);
-        func_00663133((S_00663133_8 *)(int)local_38c);
-        func_006631C7((S_00660E0B_8 *)(int)local_38c);
-        if (local_44h->f02 < 2) {
-            local_4i = 0x1000 - local_44h->f02 * 0x800;
-            if (local_4i < 0) {
-                local_4i = 0;
+    block = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PsxSetFarColour(0, 0, 0);
+    if (block->frame < 2) {
+        ownTurn[0] = 0;
+        ownTurn[1] = 0;
+        angleZHeld = 0;
+        PsxRotMatrix((EffectScratchVector *)ownTurn, (PsxTurnMatrix *)matrix);
+        *(int *)((char *)placeXY + 2) = block->x;
+        *(int *)((char *)placeXY + 6) = block->y;
+        *(int *)((char *)placeZ + 2) = block->z;
+        scaleZ = block->stepZ;
+        curScaleY = scaleZ;
+        scaleX = curScaleY;
+        PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        if (block->frame < 2) {
+            thisFadeLevel = 0x1000 - block->frame * 0x800;
+            if (thisFadeLevel < 0) {
+                thisFadeLevel = 0;
             }
         } else {
-            local_4i = 0;
+            thisFadeLevel = 0;
         }
-        local_18p = (S_005D1B14_8 *)func_00660AC0(0);
-        local_18p->f00 = func_00688905(1, D_00BA1EC0);
-        local_18p->f04 = 136;
-        local_18p->f08 = 0;
-        local_18p->f0A = local_4i;
-        local_18p->f0C = 32;
-        local_18p->f0E = 0;
-        D_00C10118 = func_005D1B14(local_18p, D_00BD27D8 + 112, 12, D_00C10118);
+        request = (ModelDrawRequest *)GetScratchpad(0);
+        request->model = GetDrawingOfSet(1, ice3Set);
+        request->flags = 136;
+        request->textureScroll = 0;
+        request->fade = thisFadeLevel;
+        request->texturePage = 32;
+        request->palette = 0;
+        effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
     } else {
-        func_00666D40();
-        local_40f = (S_0057CF48_8 *)func_00660AC0(0);
-        local_40f->f00 = (int *)D_008A3E10;
-        local_40f->f04 = D_00BD27D8 + 112;
-        local_40f->f08 = 12;
-        local_40f->f0C = (S_0044246C_m50 *)func_00666D07();
-        *(Block30 *)((char *)local_40f + 44) = *(Block30 *)D_00BEE1E0;
-        local_40f->f70 = local_44h->f10;
-        local_40f->f6C = local_40f->f70;
-        local_40f->f68 = local_40f->f6C;
-        *(Block8 *)((char *)local_40f + 168) = *(Block8 *)((char *)local_44h + 4);
-        D_00C10118 = func_0057CF48(local_40f, local_44h->f02 - 2);
+        UpdateGteMatrices();
+        pieces = (PieceDrawWork *)GetScratchpad(0);
+        pieces->model = (DrawingList *)ice3BlockMesh;
+        pieces->orderingTable = battleOrderingTable + 112;
+        pieces->depthShift = 12;
+        pieces->packet = (PsxFacePacket *)GetPrimitiveBuffer();
+        *(Block30 *)((char *)pieces + 44) = *(Block30 *)battleCameraMatrix;
+        pieces->scaleB = block->stepZ;
+        pieces->scaleA = pieces->scaleB;
+        pieces->offsetD = pieces->scaleA;
+        *(Block8 *)((char *)pieces + 168) = *(Block8 *)((char *)block + 4);
+        effectPacketPointer = DrawIce3BurstBlock(pieces, block->frame - 2);
     }
-    if (local_44h->f02 >= 23) {
-        local_4i = 0x800 - (local_44h->f02 - 23) * 204;
-        if (local_4i < 0) {
-            local_4i = 0;
+    if (block->frame >= 23) {
+        thisFadeLevel = 0x800 - (block->frame - 23) * 204;
+        if (thisFadeLevel < 0) {
+            thisFadeLevel = 0;
         }
     } else {
-        local_4i = 0x800;
+        thisFadeLevel = 0x800;
     }
-    if (local_44h->f02 >= 34) {
-        local_4i = 0;
-        local_44h->f00 = 0xffff;
+    if (block->frame >= 34) {
+        thisFadeLevel = 0;
+        block->state = 0xffff;
     }
-    D_00BF757C = local_4i;
-    if (D_00DB2454) {
+    stageFadeLevel = thisFadeLevel;
+    if (battlePaused) {
     } else {
-        if (local_44h->f02 == 8) {
-            for (local_3C = 0; local_3C < 10; local_3C++) {
-                if (D_00BA1EB0 & 1 << local_3C) {
-                    func_005C00C8(local_3C);
+        if (block->frame == 8) {
+            for (actor = 0; actor < 10; actor++) {
+                if (ice3Targets & 1 << actor) {
+                    ShowTargetHit(actor);
                 }
             }
         }
-        local_44h->f02++;
+        block->frame++;
     }
 }
 
-/* @draft 0x0057CF48 ff7 func_0057CF48 */
-S_0044246C_m50 *func_0057CF48(S_0057CF48_8 *arg0, int arg1)
+/* WHAT IT DOES: Draws the ice block that bursts.
+ * HOW: Finds the list of faces behind the points of the mesh and takes the texture page from
+ *      the word before it. All pieces share one matrix without a turn, only with the scale and
+ *      the place of the block.
+ * Entry: the work area and the frame.
+ * Exit: the next free packet. */
+/* @implements 0x0057CF48 ff7 DrawIce3BurstBlock */
+PsxTexturedPacket *DrawIce3BurstBlock(PieceDrawWork *work, int frame)
 {
-    int local_8a;
-    int *local_4i;
+    int points;
+    int *faces;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f10 = *local_4i & ~0xffff;
-    arg0->f24 = 0;
-    arg0->f5A = arg0->f68 << 12 >> 12;
-    arg0->f52 = arg0->f5A;
-    arg0->f4A = arg0->f52;
-    arg0->f58 = 0;
-    arg0->f56 = 0;
-    arg0->f54 = 0;
-    arg0->f50 = 0;
-    arg0->f4E = 0;
-    arg0->f4C = 0;
-    arg0->f5C = arg0->fA8;
-    arg0->f60 = arg0->fAA;
-    arg0->f64 = arg0->fAC;
-    func_00661945((S_005D2B8F_C *)((int)arg0 + 44), (char *)((int)arg0 + 74), (S_00660E0B_8 *)((int)arg0 + 74));
-    func_00663133((S_00663133_8 *)((int)arg0 + 74));
-    func_006631C7((S_00660E0B_8 *)((int)arg0 + 74));
-    func_00666D40();
-    local_4i += 2;
-    local_4i = func_0057D083(arg0, local_8a, local_4i, arg1);
-    return arg0->f0C;
+    points = (int)work->model + 4;
+    faces = (int *)(points + *(int *)work->model);
+    work->textureBits = *faces & ~0xffff;
+    work->pieceIndex = 0;
+    work->turn22 = work->offsetD << 12 >> 12;
+    work->turn11 = work->turn22;
+    work->turn00 = work->turn11;
+    work->turn21 = 0;
+    work->turn20 = 0;
+    work->turn12 = 0;
+    work->turn10 = 0;
+    work->turn02 = 0;
+    work->turn01 = 0;
+    work->offsetA = work->originY;
+    work->offsetB = work->originZ;
+    work->offsetC = work->originPad;
+    PsxCompMatrix((PsxMatrix *)((int)work + 44), (char *)((int)work + 74), (PsxMatrixNode *)((int)work + 74));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 74));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)work + 74));
+    UpdateGteMatrices();
+    faces += 2;
+    faces = DrawIce3BurstPieces(work, points, faces, frame);
+    return (PsxTexturedPacket *)work->packet;
 }
 
-/* @draft 0x0057D083 ff7 func_0057D083 */
-int *func_0057D083(S_0057CF48_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Moves and draws the pieces of the ice block that fly apart.
+ * HOW: Adds the shift of each piece to its three corners. The shift grows by the speed, and the
+ *      speed loses the slowing each frame. All pieces fade together from frame 7 on by 512 a
+ *      frame. The packet is built again and again in the same place. Nothing moves while the
+ *      battle is paused.
+ * Entry: the work area, the points of the mesh, the list of faces and the frame.
+ * Exit: the place behind the faces; the number of the next piece and the packet are kept in the
+ *        work area. */
+/* @implements 0x0057D083 ff7 DrawIce3BurstPieces */
+int *DrawIce3BurstPieces(PieceDrawWork *work, int points, int *faces, int frame)
 {
-    int local_28k;
-    int local_24i;
-    int local_20f;
-    int local_1Cg;
-    s16 local_18e;
-    s16 local_14c;
-    S_00669EEE_m64 *local_10a;
-    s16 local_Ci;
-    S_0057D083_m8 *local_8h;
-    int local_4i;
+    int myFaceCount;
+    int thisFade;
+    int pieceNumber;
+    int index;
+    s16 movedZ;
+    s16 movedY;
+    PsxPacket *myPacket;
+    s16 movedX;
+    PsxShortVector *face;
+    int ownDepthShift;
 
-    local_28k = *arg2;
-    local_20f = arg0->f24;
-    local_4i = 14 - arg0->f08;
-    if (arg3 <= 6) {
-        local_24i = 0;
+    myFaceCount = *faces;
+    pieceNumber = work->pieceIndex;
+    ownDepthShift = 14 - work->depthShift;
+    if (frame <= 6) {
+        thisFade = 0;
     } else {
-        local_24i = (arg3 - 6) * 512;
+        thisFade = (frame - 6) * 512;
     }
-    local_8h = (S_0057D083_m8 *)((int)arg2 + 4);
-    local_10a = (S_00669EEE_m64 *)arg0->f0C;
-    for (local_1Cg = 0; local_1Cg < local_28k; local_1Cg++, local_20f++, *(int *)&local_8h += 20) {
-        *(Block8 *)((char *)arg0 + 176) = *(Block8 *)((char *)arg1 + local_8h->f00);
-        *(Block8 *)((char *)arg0 + 184) = *(Block8 *)((char *)arg1 + local_8h->f02);
-        *(Block8 *)((char *)arg0 + 192) = *(Block8 *)((char *)arg1 + local_8h->f04);
-        *(int *)&local_Ci = D_00BA06B0[local_20f].f00;
-        *(int *)&local_14c = D_00BA06B0[local_20f].f02;
-        *(int *)&local_18e = D_00BA06B0[local_20f].f04;
-        if (!D_00DB2454) {
-            D_00BA06B0[local_20f].f00 += D_00BA06B0[local_20f].f08;
-            D_00BA06B0[local_20f].f02 += D_00BA06B0[local_20f].f0A;
-            D_00BA06B0[local_20f].f04 += D_00BA06B0[local_20f].f0C;
-            D_00BA06B0[local_20f].f08 -= D_00BA06B0[local_20f].f10;
-            D_00BA06B0[local_20f].f0A -= D_00BA06B0[local_20f].f12;
-            D_00BA06B0[local_20f].f0C -= D_00BA06B0[local_20f].f14;
+    face = (PsxShortVector *)((int)faces + 4);
+    myPacket = (PsxPacket *)work->packet;
+    for (index = 0; index < myFaceCount; index++, pieceNumber++, *(int *)&face += 20) {
+        *(Block8 *)((char *)work + 176) = *(Block8 *)((char *)points + *(u16 *)&face->x);
+        *(Block8 *)((char *)work + 184) = *(Block8 *)((char *)points + *(u16 *)&face->y);
+        *(Block8 *)((char *)work + 192) = *(Block8 *)((char *)points + *(u16 *)&face->z);
+        *(int *)&movedX = ice3Pieces[pieceNumber].x;
+        *(int *)&movedY = ice3Pieces[pieceNumber].y;
+        *(int *)&movedZ = ice3Pieces[pieceNumber].z;
+        if (!battlePaused) {
+            ice3Pieces[pieceNumber].x += ice3Pieces[pieceNumber].motionX;
+            ice3Pieces[pieceNumber].y += ice3Pieces[pieceNumber].motionY;
+            ice3Pieces[pieceNumber].z += ice3Pieces[pieceNumber].motionZ;
+            ice3Pieces[pieceNumber].motionX -= ice3Pieces[pieceNumber].motionStepX;
+            ice3Pieces[pieceNumber].motionY -= ice3Pieces[pieceNumber].motionStepY;
+            ice3Pieces[pieceNumber].motionZ -= ice3Pieces[pieceNumber].motionStepZ;
         }
-        arg0->fB0 += local_Ci;
-        arg0->fB2 += local_14c;
-        arg0->fB4 += local_18e;
-        arg0->fB8 += local_Ci;
-        arg0->fBA += local_14c;
-        arg0->fBC += local_18e;
-        arg0->fC0 += local_Ci;
-        arg0->fC2 += local_14c;
-        arg0->fC4 += local_18e;
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 176), (P_00A488B4 *)((int)arg0 + 184), (P_00A488B4 *)((int)arg0 + 192));
-        func_006674CD();
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14 > 0) {
-            func_0066752E((int *)((int)arg0 + 28));
-            func_0066BDE1((S_0066BCF7_8 *)((int)local_8h + 8), (S_0066BCF7_8 *)((int)local_8h + 12), (S_0066BCF7_8 *)((int)local_8h + 16), local_24i, (P_00A76A28 *)((int)local_10a + 4), (P_00A76A28 *)((int)local_10a + 12), (P_00A76A28 *)((int)local_10a + 20));
-            local_10a->f00 = local_10a->f00 & 0xffffff | 0x6000000;
-            local_10a->f07 = 50;
-            func_00669EEE(local_10a);
+        work->corner0Y += movedX;
+        work->corner0Z += movedY;
+        work->corner0Pad += movedZ;
+        work->corner1Y += movedX;
+        work->corner1Z += movedY;
+        work->corner1Pad += movedZ;
+        work->corner2Y += movedX;
+        work->corner2Z += movedY;
+        work->corner2Pad += movedZ;
+        GteLoadVertices((ScratchCorners *)((int)work + 176), (TracedPoint *)((int)work + 184), (TracedPoint *)((int)work + 192));
+        GteTransformTriangle();
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing > 0) {
+            GteStoreAverageDepth((int *)((int)work + 28));
+            PsxDpqColour3((ColourBytes *)((int)face + 8), (ColourBytes *)((int)face + 12), (ColourBytes *)((int)face + 16), thisFade, (ColourBytes *)((int)myPacket + 4), (ColourBytes *)((int)myPacket + 12), (ColourBytes *)((int)myPacket + 20));
+            myPacket->tag = myPacket->tag & 0xffffff | 0x6000000;
+            myPacket->code = 50;
+            DrawPsxPrimitive(myPacket);
         }
     }
-    arg0->f24 = local_20f;
-    arg0->f0C = (S_0044246C_m50 *)local_10a;
-    return (int *)local_8h;
+    work->pieceIndex = pieceNumber;
+    work->packet = (PsxFacePacket *)myPacket;
+    return (int *)face;
 }
 
-/* @draft 0x0057D43A ff7 func_0057D43A */
-void func_0057D43A(void)
+/* WHAT IT DOES: Task of a shard of ice that flies to the middle of the effect and stays there
+ *      until all shards vanish together.
+ * HOW: The shard is turned by two angles and stands at a distance along its own length. The
+ *      distance shrinks by a fixed step down to 0. The task ends at a frame given by the
+ *      starter.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0057D43A ff7 RunIce3StuckShard */
+void RunIce3StuckShard(void)
 {
-    s16 local_70j[2];
-    s16 local_6Cj;
-    S_0057D43A_m68 *local_68h;
-    s16 local_64e[2];
-    s16 local_60f;
-    int unused_5Cb[8];
-    int local_3Ch[4];
-    int local_2Ce[1];
-    int local_28c[2];
-    int unused_20[3];
-    S_005D1B14_8 *local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 thisAngles[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    s16 reachHere[2];
+    s16 reachZ;
+    int notUsed[8];
+    int curMatrix[4];
+    int matrixPlaceXRoom[1];
+    int matrixPlaceYZ[2];
+    int unused[3];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_68h = (S_0057D43A_m68 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_70j[0] = local_68h->f0C;
-    local_70j[1] = local_68h->f0E;
-    local_6Cj = 0;
-    func_00662598((P_009E5084 *)(int)local_70j, (S_005D2B8F_C *)(int)local_3Ch);
-    local_64e[0] = 0;
-    local_64e[1] = -local_68h->f14;
-    local_60f = 0;
-    func_006616C7((S_005D2B8F_C *)(int)local_3Ch, (P_009E5084 *)(int)local_64e, (S_006616C7_10 *)(int)(char *)((char *)local_2Ce + 2));
-    *(int *)((char *)local_2Ce + 2) += local_68h->f04;
-    *(int *)((char *)local_28c + 2) += local_68h->f06;
-    *(int *)((char *)local_28c + 6) += local_68h->f08;
-    local_8h = local_68h->f10;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Ch, (P_00A97BB4 *)(int)&local_10n);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_3Ch);
-    func_00663133((S_00663133_8 *)(int)local_3Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ch);
-    local_14a = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14a->f00 = func_00688905(0, D_00BA1EC0);
-    local_14a->f04 = 8;
-    local_14a->f08 = 0;
-    local_14a->f0A = 128;
-    local_14a->f0C = 32;
-    local_14a->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14a, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_68h->f02 >= local_68h->f18) {
-        local_68h->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    thisAngles[0] = task->stepX;
+    thisAngles[1] = task->stepY;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)thisAngles, (PsxMatrix *)curMatrix);
+    reachHere[0] = 0;
+    reachHere[1] = -task->valueC;
+    reachZ = 0;
+    PsxApplyMatrix((PsxMatrix *)curMatrix, (EffectScratchVector *)reachHere, (PsxVectorResult *)((char *)matrixPlaceXRoom + 2));
+    *(int *)((char *)matrixPlaceXRoom + 2) += task->x;
+    *(int *)((char *)matrixPlaceYZ + 2) += task->y;
+    *(int *)((char *)matrixPlaceYZ + 6) += task->z;
+    scaleZ = task->stepZ;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)curMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)curMatrix, (PsxMatrixNode *)curMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, ice3Set);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= task->valueD) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_68h->f14 -= local_68h->f16;
-        if (local_68h->f14 < 0) {
-            local_68h->f14 = 0;
+        task->valueC -= task->stepC;
+        if (task->valueC < 0) {
+            task->valueC = 0;
         }
-        local_68h->f02++;
-    }
-}
-
-/* @draft 0x0057D606 ff7 func_0057D606 */
-void func_0057D606(void)
-{
-    s16 local_70j[2];
-    s16 local_6Cj;
-    S_0057D606_m68 *local_68h;
-    s16 local_64e[2];
-    s16 local_60f;
-    int unused_5Cb[8];
-    int local_3Ch[4];
-    int local_2Ce[1];
-    int local_28c[2];
-    int unused_20[3];
-    S_005D1B14_8 *local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
-
-    local_68h = (S_0057D606_m68 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_70j[0] = local_68h->f0C;
-    local_70j[1] = local_68h->f0E;
-    local_6Cj = 0;
-    func_00662598((P_009E5084 *)(int)local_70j, (S_005D2B8F_C *)(int)local_3Ch);
-    local_64e[0] = 0;
-    local_64e[1] = -local_68h->f14;
-    local_60f = 0;
-    func_006616C7((S_005D2B8F_C *)(int)local_3Ch, (P_009E5084 *)(int)local_64e, (S_006616C7_10 *)(int)(char *)((char *)local_2Ce + 2));
-    *(int *)((char *)local_2Ce + 2) += local_68h->f04;
-    *(int *)((char *)local_28c + 2) += local_68h->f06;
-    *(int *)((char *)local_28c + 6) += local_68h->f08;
-    local_8h = local_68h->f10;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Ch, (P_00A97BB4 *)(int)&local_10n);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_3Ch);
-    func_00663133((S_00663133_8 *)(int)local_3Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ch);
-    local_14a = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14a->f00 = func_00688905(0, D_00BA1EC0);
-    local_14a->f04 = 8;
-    local_14a->f08 = 0;
-    local_14a->f0A = 128;
-    local_14a->f0C = 32;
-    local_14a->f0E = 0;
-    if (local_68h->f02 >= local_68h->f18) {
-        local_14a->f0A -= (local_68h->f02 - local_68h->f18) * 21;
-    }
-    D_00C10118 = func_005D1B14(local_14a, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_68h->f02 >= local_68h->f18 + 6) {
-        local_68h->f00 = 0xffff;
-    }
-    if (D_00DB2454) {
-    } else {
-        local_68h->f14 -= local_68h->f16;
-        if (local_68h->f14 < 0) {
-            local_68h->f14 = 0;
-        }
-        local_68h->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0057D80B ff7 func_0057D80B */
-void func_0057D80B(void)
+/* WHAT IT DOES: Task of a shard of ice that flies to the middle of the effect and fades there.
+ * HOW: The shard is turned by two angles and stands at a distance along its own length. The
+ *      distance shrinks by a fixed step down to 0. When the flight is over it fades by 21 of
+ *      128 a frame, and the task ends 6 frames later.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0057D606 ff7 RunIce3Shard */
+void RunIce3Shard(void)
 {
-    S_0057D80B_m10 *local_10i;
-    S_0057D80B_mC *local_Cd;
-    S_0057D80B_m8 *local_8e;
-    int local_4i;
+    s16 thisAngles[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    s16 reachHere[2];
+    s16 reachZ;
+    int notUsed[8];
+    int curMatrix[4];
+    int matrixPlaceXRoom[1];
+    int matrixPlaceYZ[2];
+    int unused[3];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    thisAngles[0] = task->stepX;
+    thisAngles[1] = task->stepY;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)thisAngles, (PsxMatrix *)curMatrix);
+    reachHere[0] = 0;
+    reachHere[1] = -task->valueC;
+    reachZ = 0;
+    PsxApplyMatrix((PsxMatrix *)curMatrix, (EffectScratchVector *)reachHere, (PsxVectorResult *)((char *)matrixPlaceXRoom + 2));
+    *(int *)((char *)matrixPlaceXRoom + 2) += task->x;
+    *(int *)((char *)matrixPlaceYZ + 2) += task->y;
+    *(int *)((char *)matrixPlaceYZ + 6) += task->z;
+    scaleZ = task->stepZ;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)curMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)curMatrix, (PsxMatrixNode *)curMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, ice3Set);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame >= task->valueD) {
+        request->fade -= (task->frame - task->valueD) * 21;
+    }
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= task->valueD + 6) {
+        task->state = 0xffff;
+    }
+    if (battlePaused) {
     } else {
-        local_10i = (S_0057D80B_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_10i->f02 < 4) {
-            for (local_4i = 0; local_4i < 18; local_4i++) {
-                if (local_10i->f02 == D_008A54E0[local_4i].f00) {
-                    local_8e = (S_0057D80B_m8 *)(func_005BEBC0((int)func_0057DA03) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_8e->f04 = D_008A54E0[local_4i].f04;
-                    local_8e->f08 = D_008A54E0[local_4i].f08;
-                    local_8e->f0C = D_008A54E0[local_4i].f0C;
-                    local_8e->f10 = D_008A54E0[local_4i].f10;
-                    local_8e->f14 = D_008A54E0[local_4i].f14;
-                    local_8e->f18 = D_008A54E0[local_4i].f18;
-                    local_8e->f1C = D_008A54E0[local_4i].f1C;
+        task->valueC -= task->stepC;
+        if (task->valueC < 0) {
+            task->valueC = 0;
+        }
+        task->frame++;
+    }
+}
+
+/* WHAT IT DOES: Task that opens Ice3 on several targets: ribbons that wind round their middle,
+ *      then the shards.
+ * HOW: On frames 0 to 3 it starts the ribbons whose table entry names the frame, 18 in all, and
+ *      copies the entry into the task. On frame 20 it starts the shards that end in a burst and
+ *      plays their sound. The stage gets half dark in the first 10 frames. The task ends on
+ *      frame 50 and stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0057D80B ff7 RunIce3Ribbons */
+void RunIce3Ribbons(void)
+{
+    ShownEffectTask *task;
+    ShownEffectTask *shardTask;
+    Ice3RibbonTask *ribbon;
+    int theI;
+
+    if (battlePaused) {
+    } else {
+        task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        if (task->frame < 4) {
+            for (theI = 0; theI < 18; theI++) {
+                if (task->frame == ice3Ribbons[theI].startFrame) {
+                    ribbon = (Ice3RibbonTask *)&effectTasks[StartEffectTask((int)RunIce3Ribbon)];
+                    ribbon->heightAndTurn = ice3Ribbons[theI].heightAndTurn;
+                    ribbon->spinAndCount = ice3Ribbons[theI].spinAndCount;
+                    ribbon->growthAndLimit = ice3Ribbons[theI].growthAndLimit;
+                    ribbon->pieceTurnAndEnd = ice3Ribbons[theI].pieceTurnAndEnd;
+                    ribbon->fadeStartAndTime = ice3Ribbons[theI].fadeStartAndTime;
+                    ribbon->radiusAndHeight = ice3Ribbons[theI].radiusAndHeight;
+                    ribbon->slopeAndColour = ice3Ribbons[theI].slopeAndColour;
                 }
             }
         }
-        if (local_10i->f02 == 20) {
-            local_Cd = (S_0057D80B_mC *)(func_005BEBC0((int)func_0057BE3D) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cd + 4) = *(Block8 *)((char *)local_10i + 4);
-            local_Cd->f10 = local_10i->f10;
-            local_Cd->f18 = 1;
-            local_Cd->f1A = 0;
-            func_005BFF63(40, func_005C00A2(D_00BA1EB0), 121);
+        if (task->frame == 20) {
+            shardTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunIce3Shards)];
+            *(Block8 *)((char *)shardTask + 4) = *(Block8 *)((char *)task + 4);
+            shardTask->stepZ = task->stepZ;
+            shardTask->valueD = 1;
+            shardTask->stepD = 0;
+            PlayEffectSound(40, GetTargetsSoundPan(ice3Targets), 121);
         }
-        if (local_10i->f02 < 10) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            D_00BF757C = local_10i->f02 * 204;
+        if (task->frame < 10) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            stageFadeLevel = task->frame * 204;
         } else {
-            D_00BF757C = 0x800;
+            stageFadeLevel = 0x800;
         }
-        if (local_10i->f02 >= 50) {
-            local_10i->f00 = 0xffff;
+        if (task->frame >= 50) {
+            task->state = 0xffff;
         }
-        local_10i->f02++;
+        task->frame++;
     }
 }
 
-/* WHAT IT DOES: Draws a ribbon wound round an axis.
+/* WHAT IT DOES: Task that draws a ribbon wound round an axis.
  * HOW: Three points are turned about the axis again and again. Each turn gives two quads that
  *      share an edge, with colours that go up and down along the ribbon. The colours fade in
- *      over 6 frames and out from frame f14. The number of turns grows by f0C and stays between
- *      2 and f0E.
- * Entry: the task slot of the running effect (D_00BE3A68).
+ *      over 6 frames and out from a frame that is kept in valueC. The number of turns grows by
+ *      stepX and stays between 2 and stepY; from then on the ribbon turns by z a frame. The
+ *      corners of the quads on the screen are not read back here, as the routine of Ice3 on
+ *      many targets does.
+ * Entry: the task slot of the running effect (currentEffectTask).
  * Exit: nothing. */
-/* @implements 0x0057DA03 ff7 func_0057DA03 */
-void func_0057DA03(void)
+/* @implements 0x0057DA03 ff7 RunIce3Ribbon */
+void RunIce3Ribbon(void)
 {
-    S_0057DA03_m6C *local_6C;
-    int unused_68[9];
-    int local_44e;
-    S_0057DA03_m40 *local_40g;
-    int local_3Ch;
-    int unused_38m[9];
-    int local_14p;
-    S_0057DA03_m10 *local_10a;
-    int unused_Cb;
-    S_0057DA03_m8 *local_8h;
-    int local_4i;
+    MovingEffectTask *thisTask;
+    int ownUnused[9];
+    int oneHalfSegments;
+    PsxShadedQuad *lowerQuad;
+    int segments;
+    int notUsed[9];
+    int i;
+    PsxShadedQuad *upperQuad;
+    int unused;
+    Ice3RibbonWork *work;
+    int blendHeld;
 
-    local_6C = (S_0057DA03_m6C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8h = (S_0057DA03_m8 *)func_00660AC0(0);
-    local_10a = (S_0057DA03_m10 *)func_00666D07();
-    local_8h->f00 = 0;
-    local_8h->f02 = local_6C->f06;
-    local_8h->f04 = 0;
-    func_0066239E((P_00B3F1F0 *)local_8h, (S_00663133_8 *)((int)local_8h + 16));
-    local_8h->f22 = D_00BA1EB8;
-    local_8h->f26 = local_6C->f04;
-    local_8h->f2A = D_00BA1EBC;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)((int)local_8h + 16), (S_00660E0B_8 *)((int)local_8h + 16));
-    local_8h->f08 = 0;
-    local_8h->f0A = local_6C->f10;
-    local_8h->f0C = 0;
-    func_0066239E((P_00B3F1F0 *)((int)local_8h + 8), (S_00663133_8 *)((int)local_8h + 46));
-    local_8h->f54 = local_6C->f18;
-    local_8h->f56 = 0;
-    local_8h->f58 = 0;
-    local_8h->f64 = local_6C->f18 - local_6C->f1C - local_6C->f1C;
-    local_8h->f66 = -local_6C->f1A;
-    local_8h->f68 = 0;
-    local_8h->f74 = local_6C->f18 - local_6C->f1C;
-    local_8h->f76 = local_6C->f1A;
-    local_8h->f78 = 0;
-    local_8h->f7C = D_008A5460[local_6C->f1E];
-    local_8h->f80 = D_008A5464[local_6C->f1E];
-    local_8h->f84 = D_008A5468[local_6C->f1E];
-    local_8h->f88 = D_008A546C[local_6C->f1E];
-    if (local_6C->f02 >= local_6C->f14) {
-        local_4i = 0x1000 / local_6C->f16 * (local_6C->f02 - local_6C->f14);
-        func_00662E1F(0, 0, 0);
-        func_0066BDE1((S_0066BCF7_8 *)((int)local_8h + 124), (S_0066BCF7_8 *)((int)local_8h + 128), (S_0066BCF7_8 *)((int)local_8h + 132), local_4i, (P_00A76A28 *)((int)local_8h + 124), (P_00A76A28 *)((int)local_8h + 128), (P_00A76A28 *)((int)local_8h + 132));
-        func_0066BCF7((S_0066BCF7_8 *)((int)local_8h + 136), local_4i, (P_00A76A28 *)((int)local_8h + 136));
-    } else if (local_6C->f02 < 6) {
-        local_4i = 0x1000 - local_6C->f02 * 682;
-        func_00662E1F(0, 0, 0);
-        func_0066BDE1((S_0066BCF7_8 *)((int)local_8h + 124), (S_0066BCF7_8 *)((int)local_8h + 128), (S_0066BCF7_8 *)((int)local_8h + 132), local_4i, (P_00A76A28 *)((int)local_8h + 124), (P_00A76A28 *)((int)local_8h + 128), (P_00A76A28 *)((int)local_8h + 132));
-        func_0066BCF7((S_0066BCF7_8 *)((int)local_8h + 136), local_4i, (P_00A76A28 *)((int)local_8h + 136));
+    thisTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    work = (Ice3RibbonWork *)GetScratchpad(0);
+    upperQuad = GetPrimitiveBuffer();
+    work->ribbonTurnX = 0;
+    work->ribbonTurnY = thisTask->y;
+    work->ribbonTurnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)work, (PsxTurnMatrix *)((int)work + 16));
+    work->ribbonX = ice3CentreX;
+    work->ribbonY = thisTask->x;
+    work->ribbonZ = ice3CentreZ;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)((int)work + 16), (PsxMatrixNode *)((int)work + 16));
+    work->pieceTurnX = 0;
+    work->pieceTurnY = thisTask->stepZ;
+    work->pieceTurnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)((int)work + 8), (PsxTurnMatrix *)((int)work + 46));
+    work->middleX = thisTask->valueD;
+    work->middleY = 0;
+    work->middleZ = 0;
+    work->upperX = thisTask->valueD - thisTask->target - thisTask->target;
+    work->upperY = -thisTask->stepD;
+    work->upperZ = 0;
+    work->lowerX = thisTask->valueD - thisTask->target;
+    work->lowerY = thisTask->stepD;
+    work->lowerZ = 0;
+    work->edgeEndColour = ice3RibbonEdgeEndColours[thisTask->otherActor];
+    work->edgePeakColour = ice3RibbonEdgePeakColours[thisTask->otherActor];
+    work->middleEndColour = ice3RibbonMiddleEndColours[thisTask->otherActor];
+    work->middlePeakColour = ice3RibbonMiddlePeakColours[thisTask->otherActor];
+    if (thisTask->frame >= thisTask->valueC) {
+        blendHeld = 0x1000 / thisTask->stepC * (thisTask->frame - thisTask->valueC);
+        PsxSetFarColour(0, 0, 0);
+        PsxDpqColour3((ColourBytes *)((int)work + 124), (ColourBytes *)((int)work + 128), (ColourBytes *)((int)work + 132), blendHeld, (ColourBytes *)((int)work + 124), (ColourBytes *)((int)work + 128), (ColourBytes *)((int)work + 132));
+        PsxDpqColour((ColourBytes *)((int)work + 136), blendHeld, (ColourBytes *)((int)work + 136));
+    } else if (thisTask->frame < 6) {
+        blendHeld = 0x1000 - thisTask->frame * 682;
+        PsxSetFarColour(0, 0, 0);
+        PsxDpqColour3((ColourBytes *)((int)work + 124), (ColourBytes *)((int)work + 128), (ColourBytes *)((int)work + 132), blendHeld, (ColourBytes *)((int)work + 124), (ColourBytes *)((int)work + 128), (ColourBytes *)((int)work + 132));
+        PsxDpqColour((ColourBytes *)((int)work + 136), blendHeld, (ColourBytes *)((int)work + 136));
     }
-    *(ColorCode *)&local_8h->f8C = *(ColorCode *)&local_8h->f7C;
-    *(ColorCode *)&local_8h->f90 = *(ColorCode *)&local_8h->f84;
-    local_3Ch = local_6C->f0A;
-    local_44e = local_3Ch / 2;
-    func_006631C7((S_00660E0B_8 *)((int)local_8h + 16));
-    for (local_14p = 0; local_14p < local_3Ch; local_14p++) {
-        *(Block8 *)((char *)local_8h + 76) = *(Block8 *)((char *)local_8h + 84);
-        func_00663133((S_00663133_8 *)((int)local_8h + 46));
-        func_0066748E((P_00A9D7E0 *)((int)local_8h + 76));
-        func_006675C6();
-        local_40g = (S_0057DA03_m40 *)((int)local_10a + 36);
-        *(Block8 *)((char *)local_8h + 92) = *(Block8 *)((char *)local_8h + 100);
-        func_006675DE((S_006675DE_8 *)((int)local_8h + 164));
-        func_0066748E((P_00A9D7E0 *)((int)local_8h + 92));
-        func_006675C6();
-        local_8h->f54 = local_8h->fA4;
-        local_8h->f56 = local_8h->fA8;
-        local_8h->f58 = local_8h->fAC;
-        *(Block8 *)((char *)local_8h + 108) = *(Block8 *)((char *)local_8h + 116);
-        func_006675DE((S_006675DE_8 *)((int)local_8h + 164));
-        func_0066748E((P_00A9D7E0 *)((int)local_8h + 108));
-        func_006675C6();
-        local_8h->f64 = local_8h->fA4;
-        local_8h->f66 = local_8h->fA8;
-        local_8h->f68 = local_8h->fAC;
-        func_006675DE((S_006675DE_8 *)((int)local_8h + 164));
-        local_8h->f74 = local_8h->fA4;
-        local_8h->f76 = local_8h->fA8;
-        local_8h->f78 = local_8h->fAC;
-        func_00663133((S_00663133_8 *)((int)local_8h + 16));
-        func_00666D40();
-        func_0066749B((P_00A9D7E0 *)((int)local_8h + 76), (P_00A488B4 *)((int)local_8h + 84), (P_00A488B4 *)((int)local_8h + 116));
-        func_006674CD();
-        if (local_14p < local_44e) {
-            local_4i = (local_14p + 1 << 12) / local_44e;
+    *(ColorCode *)&work->edgeColour = *(ColorCode *)&work->edgeEndColour;
+    *(ColorCode *)&work->middleColour = *(ColorCode *)&work->middleEndColour;
+    segments = thisTask->valueA;
+    oneHalfSegments = segments / 2;
+    PsxSetTransMatrix((PsxMatrixNode *)((int)work + 16));
+    for (i = 0; i < segments; i++) {
+        *(Block8 *)((char *)work + 76) = *(Block8 *)((char *)work + 84);
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 46));
+        GteLoadVertex0((ScratchCorners *)((int)work + 76));
+        GteRotateVertex();
+        lowerQuad = (PsxShadedQuad *)((int)upperQuad + 36);
+        *(Block8 *)((char *)work + 92) = *(Block8 *)((char *)work + 100);
+        GteStoreVector((PsxVectorOutput *)((int)work + 164));
+        GteLoadVertex0((ScratchCorners *)((int)work + 92));
+        GteRotateVertex();
+        work->middleX = work->turnedX;
+        work->middleY = work->turnedY;
+        work->middleZ = work->turnedZ;
+        *(Block8 *)((char *)work + 108) = *(Block8 *)((char *)work + 116);
+        GteStoreVector((PsxVectorOutput *)((int)work + 164));
+        GteLoadVertex0((ScratchCorners *)((int)work + 108));
+        GteRotateVertex();
+        work->upperX = work->turnedX;
+        work->upperY = work->turnedY;
+        work->upperZ = work->turnedZ;
+        GteStoreVector((PsxVectorOutput *)((int)work + 164));
+        work->lowerX = work->turnedX;
+        work->lowerY = work->turnedY;
+        work->lowerZ = work->turnedZ;
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 16));
+        UpdateGteMatrices();
+        GteLoadVertices((ScratchCorners *)((int)work + 76), (TracedPoint *)((int)work + 84), (TracedPoint *)((int)work + 116));
+        GteTransformTriangle();
+        if (i < oneHalfSegments) {
+            blendHeld = (i + 1 << 12) / oneHalfSegments;
         } else {
-            local_4i = (local_3Ch - local_14p << 12) / local_44e;
+            blendHeld = (segments - i << 12) / oneHalfSegments;
         }
-        func_0066749B((P_00A9D7E0 *)((int)local_8h + 92), (P_00A488B4 *)((int)local_8h + 100), (P_00A488B4 *)((int)local_8h + 108));
-        func_006674CD();
-        local_10a->f18 = local_40g->f08;
-        local_10a->f20 = local_40g->f10;
-        local_10a->f00 = local_10a->f00 & 0xffffff | 0x8000000;
-        *(u8 *)((char *)local_10a + 7) = 56;
-        local_40g->f00 = local_40g->f00 & 0xffffff | 0x8000000;
-        *(u8 *)((char *)local_40g + 7) = 56;
-        func_0066752E((int *)((int)local_8h + 156));
-        func_00662E1F(*(u8 *)((char *)local_8h + 128), *(u8 *)((char *)local_8h + 129), *(u8 *)((char *)local_8h + 130));
-        func_0066755B((S_0066755B_8 *)((int)local_8h + 124));
-        func_0066754E(local_4i);
-        func_006675A9();
-        local_10a->f04 = local_8h->f8C | 0x3a000000;
-        local_10a->f14 = local_8h->f90;
-        local_40g->f04 = local_8h->f90 | 0x3a000000;
-        local_40g->f14 = local_8h->f8C;
-        func_00667582((S_00667582_8 *)((int)local_8h + 140));
-        func_00662E1F(*(u8 *)((char *)local_8h + 136), *(u8 *)((char *)local_8h + 137), *(u8 *)((char *)local_8h + 138));
-        func_0066755B((S_0066755B_8 *)((int)local_8h + 132));
-        func_006675A9();
-        local_10a->f0C = local_8h->f8C;
-        local_40g->f1C = local_8h->f8C;
-        func_00667582((S_00667582_8 *)((int)local_8h + 144));
-        local_10a->f1C = local_8h->f90;
-        local_40g->f0C = local_8h->f90;
-        func_00669EEE((S_00669EEE_m64 *)local_10a);
-        func_00669EEE((S_00669EEE_m64 *)local_40g);
+        GteLoadVertices((ScratchCorners *)((int)work + 92), (TracedPoint *)((int)work + 100), (TracedPoint *)((int)work + 108));
+        GteTransformTriangle();
+        upperQuad->point2 = lowerQuad->point0;
+        upperQuad->point3 = lowerQuad->point1;
+        upperQuad->tag = upperQuad->tag & 0xffffff | 0x8000000;
+        *(u8 *)((char *)upperQuad + 7) = 56;
+        lowerQuad->tag = lowerQuad->tag & 0xffffff | 0x8000000;
+        *(u8 *)((char *)lowerQuad + 7) = 56;
+        GteStoreAverageDepth((int *)((int)work + 156));
+        PsxSetFarColour(*(u8 *)((char *)work + 128), *(u8 *)((char *)work + 129), *(u8 *)((char *)work + 130));
+        GteLoadColour((PsxColourInput *)((int)work + 124));
+        GteLoadDepthFactor(blendHeld);
+        GteFadeColour();
+        upperQuad->colour0 = work->edgeColour | 0x3a000000;
+        upperQuad->colour2 = work->middleColour;
+        lowerQuad->colour0 = work->middleColour | 0x3a000000;
+        lowerQuad->colour2 = work->edgeColour;
+        GteStoreColour((PsxColourOutput *)((int)work + 140));
+        PsxSetFarColour(*(u8 *)((char *)work + 136), *(u8 *)((char *)work + 137), *(u8 *)((char *)work + 138));
+        GteLoadColour((PsxColourInput *)((int)work + 132));
+        GteFadeColour();
+        upperQuad->colour1 = work->edgeColour;
+        lowerQuad->colour3 = work->edgeColour;
+        GteStoreColour((PsxColourOutput *)((int)work + 144));
+        upperQuad->colour3 = work->middleColour;
+        lowerQuad->colour1 = work->middleColour;
+        DrawPsxPrimitive((PsxPacket *)upperQuad);
+        DrawPsxPrimitive((PsxPacket *)lowerQuad);
     }
-    D_00C10118 = (S_0044246C_m50 *)local_10a;
-    if (local_6C->f02 >= local_6C->f12) {
-        local_6C->f00 = 0xffff;
+    effectPacketPointer = (PsxTexturedPacket *)upperQuad;
+    if (thisTask->frame >= thisTask->valueB) {
+        thisTask->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    if (local_6C->f0A >= local_6C->f0E) {
-        local_6C->f06 += local_6C->f08;
+    if (thisTask->valueA >= thisTask->stepY) {
+        thisTask->y += thisTask->z;
     }
-    local_6C->f0A += local_6C->f0C;
-    local_6C->f0A = local_6C->f0A < 2 ? 2 : (s16)(local_6C->f0A > local_6C->f0E ? local_6C->f0E : local_6C->f0A);
-    local_6C->f02++;
+    thisTask->valueA += thisTask->stepX;
+    thisTask->valueA = thisTask->valueA < 2 ? 2 : (s16)(thisTask->valueA > thisTask->stepY ? thisTask->stepY : thisTask->valueA);
+    thisTask->frame++;
 }

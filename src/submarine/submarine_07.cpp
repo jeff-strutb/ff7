@@ -1,159 +1,172 @@
 #include "game.h"
 
-/* @draft 0x00795CD0 ff7 func_00795CD0 */
-void func_00795CD0(S_00795CD0_8 *arg0)
+/* WHAT IT DOES: Draws one model of the submarine game at the place and the angles that were set
+ *      before.
+ * HOW: Makes the turn of the model, first the tilt, then the roll, then the turn from side to
+ *      side, and joins it with the camera. Each triangle has the numbers of its three points in
+ *      one word and three colours, whose red and blue are exchanged. It is projected and added
+ *      to the list of models when all three points lie in front of the camera; otherwise its
+ *      colours are stepped over.
+ * Entry: the model.
+ * Exit: nothing; the list of models is filled. */
+/* @implements 0x00795CD0 ff7 DrawSubModel */
+void DrawSubModel(SubModelShape *model)
 {
-    s16 local_170l[2];
-    s16 local_16Cp[2];
-    s16 local_168l[2];
-    s16 local_164m[2];
-    s16 local_160n;
-    int unused_15Cl[3];
-    S_00795CD0_m150 *local_150k;
-    float local_14Cn;
-    S_00795CD0_m148 *local_148;
-    float local_144l;
-    S_00795CD0_m140 *local_140l;
-    float local_13Co;
-    int local_138l;
-    int local_134i;
-    int local_130i;
-    int local_12Cm;
-    S_00663133_8 *local_128j;
-    int local_124j[16];
-    int *local_E4n;
-    int local_E0k;
-    S_00795CD0_mDC *local_DCn;
-    int local_D8k[8];
-    int local_B8l;
-    int *local_B4m;
-    float local_B0m;
-    float local_ACp;
-    float local_A8j;
-    float local_A4j;
-    float local_A0j;
-    float local_9Cd;
-    float local_98a;
-    float local_94a;
-    float local_90a;
-    float local_8Ca;
-    float local_88n;
-    float local_84;
-    int local_80p;
-    int local_7Cc[16];
-    float local_3Cd;
-    float local_38m;
-    float local_34n;
-    float local_30n;
-    float local_2Ca;
-    float local_28o;
-    float local_24o;
-    float local_20o;
-    float local_1Co;
-    int local_18l;
-    int local_14;
-    int local_10m;
-    int unused_Cp;
-    u8 local_8i[4];
-    int local_4i;
+    s16 curTurnStart[2];
+    s16 turnSecond[2];
+    s16 turnMiddle[2];
+    s16 matrixFourth[2];
+    s16 matrixEndValue;
+    int theSpare[3];
+    ScreenVertex *vertexThreeNow;
+    float myThirdInverse;
+    ScreenVertex *secondVertex;
+    float secondInverseNow;
+    ScreenVertex *theVertexOne;
+    float firstInverseNow;
+    int firstPoint;
+    int oneCorners;
+    int thirdPoint;
+    int thisSecondPoint;
+    PsxTurnMatrix *presentMatrixPtr;
+    int thisScreenMatrix[16];
+    int *theFaces;
+    int oneFace;
+    SubModelPoint *my_points;
+    int modelMatrixNow[8];
+    int flagBits;
+    int *face_colours_at;
+    float clipOneXCur;
+    float firstClipYWord;
+    float oneFirstClipZ;
+    float firstClipWWord;
+    float ownClipTwoX;
+    float myClipTwoY;
+    float secondClipZ;
+    float clipTwoW;
+    float thirdClipXUsed;
+    float thirdClipY;
+    float thirdClipZNow;
+    float thirdClipW;
+    int curAdded;
+    int floatMatrix[16];
+    float oneFirstX;
+    float cornerOneY;
+    float firstZHere;
+    float curSecondX;
+    float secondY;
+    float ownSecondZ;
+    float thirdX;
+    float oneThirdY;
+    float thirdZNow;
+    int seenX;
+    int placeY;
+    int placeZValue;
+    int unusedKept;
+    u8 colourHere[4];
+    int faceCount;
 
-    local_DCn = arg0->f00;
-    local_E4n = arg0->f04;
-    local_B4m = arg0->f08;
-    local_4i = arg0->f0C;
-    local_8i[3] = 255;
-    local_160n = 0x1000;
-    local_168l[0] = local_160n;
-    local_170l[0] = local_168l[0];
-    local_164m[1] = 0;
-    local_164m[0] = local_164m[1];
-    local_168l[1] = local_164m[0];
-    local_16Cp[1] = local_168l[1];
-    local_16Cp[0] = local_16Cp[1];
-    local_170l[1] = local_16Cp[0];
-    func_0066206B(D_00ECBC60, (S_005D2B8F_C *)(int)local_170l);
-    func_0066228D(D_00ECBC64, (S_005D2B8F_C *)(int)local_170l);
-    func_0066217C(D_00ECBC62, (S_005D2B8F_C *)(int)local_170l);
-    func_00663133((S_00663133_8 *)D_00E8ACE0);
-    func_00661AF5((S_005D2B8F_C *)D_00E8ACE0, (S_005D2B8F_C *)(int)local_170l, (S_00663133_8 *)(int)local_D8k);
-    func_006631C7((S_00660E0B_8 *)D_00E8ACE0);
-    func_0066298C((P_009E5084 *)&D_00ECBC58, (P_00A21A58 *)(int)&local_18l, (int *)(int)&local_B8l);
-    func_00663133((S_00663133_8 *)(int)local_D8k);
-    local_128j = func_00660ACD();
-    local_128j->f12 = local_18l;
-    local_128j->f16 = local_14;
-    local_128j->f1A = local_10m;
-    func_006612A9(func_00660ACD(), (S_006612A9_C *)(int)local_7Cc);
-    func_0067C95F((int)local_7Cc, (int)local_124j);
-    for (local_E0k = 0; local_E0k < local_4i; local_E0k++) {
-        local_134i = local_E4n[local_E0k];
-        local_138l = local_134i & 0xff;
-        local_12Cm = (u8)(local_134i >> 8);
-        local_130i = (u8)(local_134i >> 16);
-        local_80p = 0;
-        local_3Cd = (float)local_DCn[local_138l].f00;
-        local_38m = (float)local_DCn[local_138l].f02;
-        local_34n = (float)local_DCn[local_138l].f04;
-        local_30n = (float)local_DCn[local_12Cm].f00;
-        local_2Ca = (float)local_DCn[local_12Cm].f02;
-        local_28o = (float)local_DCn[local_12Cm].f04;
-        local_24o = (float)local_DCn[local_130i].f00;
-        local_20o = (float)local_DCn[local_130i].f02;
-        local_1Co = (float)local_DCn[local_130i].f04;
-        func_0066C8B0((int)local_124j, (int)&local_3Cd, (int)&local_B0m);
-        if (local_A4j > 0.0) {
-            func_0066C8B0((int)local_124j, (int)&local_30n, (int)&local_A0j);
-            if (local_94a > 0.0) {
-                func_0066C8B0((int)local_124j, (int)&local_24o, (int)&local_90a);
-                if (local_84 > 0.0) {
-                    local_80p = func_0066DC3B(1, D_00ECBC50);
-                    if (local_80p) {
-                        local_8i[2] = (u32)(*local_B4m << 24) >> 24;
-                        local_8i[1] = (u32)(*local_B4m << 16) >> 24;
-                        local_8i[0] = (u32)(*local_B4m * 256) >> 24;
-                        local_B4m++;
-                        local_13Co = 1.0f / local_A4j;
-                        local_140l = (S_00795CD0_m140 *)D_00ECBC50->f70;
-                        local_140l->f00 = local_B0m * local_13Co;
-                        local_140l->f04 = local_ACp * local_13Co;
-                        local_140l->f08 = local_A8j * local_13Co;
-                        local_140l->f0C = *(int *)&local_13Co;
-                        local_140l->f10 = *(int *)local_8i;
-                        local_8i[2] = (u32)(*local_B4m << 24) >> 24;
-                        local_8i[1] = (u32)(*local_B4m << 16) >> 24;
-                        local_8i[0] = (u32)(*local_B4m * 256) >> 24;
-                        local_B4m++;
-                        local_144l = 1.0f / local_94a;
-                        local_148 = (S_00795CD0_m148 *)((int)D_00ECBC50->f70 + 32);
-                        local_148->f00 = local_A0j * local_144l;
-                        local_148->f04 = local_9Cd * local_144l;
-                        local_148->f08 = local_98a * local_144l;
-                        local_148->f0C = *(int *)&local_144l;
-                        local_148->f10 = *(int *)local_8i;
-                        local_8i[2] = (u32)(*local_B4m << 24) >> 24;
-                        local_8i[1] = (u32)(*local_B4m << 16) >> 24;
-                        local_8i[0] = (u32)(*local_B4m * 256) >> 24;
-                        local_B4m++;
-                        local_14Cn = 1.0f / local_84;
-                        local_150k = (S_00795CD0_m150 *)((int)D_00ECBC50->f70 + 64);
-                        local_150k->f00 = local_90a * local_14Cn;
-                        local_150k->f04 = local_8Ca * local_14Cn;
-                        local_150k->f08 = local_88n * local_14Cn;
-                        local_150k->f0C = *(int *)&local_14Cn;
-                        local_150k->f10 = *(int *)local_8i;
+    my_points = model->points;
+    theFaces = model->faces;
+    face_colours_at = model->colours;
+    faceCount = model->faceCount;
+    colourHere[3] = 255;
+    matrixEndValue = 0x1000;
+    turnMiddle[0] = matrixEndValue;
+    curTurnStart[0] = turnMiddle[0];
+    matrixFourth[1] = 0;
+    matrixFourth[0] = matrixFourth[1];
+    turnMiddle[1] = matrixFourth[0];
+    turnSecond[1] = turnMiddle[1];
+    turnSecond[0] = turnSecond[1];
+    curTurnStart[1] = turnSecond[0];
+    PsxRotMatrixX(subModelPitch, (PsxMatrix *)curTurnStart);
+    PsxRotMatrixZ(subModelRoll, (PsxMatrix *)curTurnStart);
+    PsxRotMatrixY(subModelYaw, (PsxMatrix *)curTurnStart);
+    PsxSetRotMatrix((PsxTurnMatrix *)subCameraMatrix);
+    PsxMulMatrix0((PsxMatrix *)subCameraMatrix, (PsxMatrix *)curTurnStart, (PsxTurnMatrix *)modelMatrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)subCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)&subModelX, (EffectScratchWork *)&seenX, &flagBits);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrixNow);
+    presentMatrixPtr = PsxGetMatrix();
+    presentMatrixPtr->transX = seenX;
+    presentMatrixPtr->transY = placeY;
+    presentMatrixPtr->transZ = placeZValue;
+    PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)floatMatrix);
+    MakePointToScreenMatrix((int)floatMatrix, (int)thisScreenMatrix);
+    for (oneFace = 0; oneFace < faceCount; oneFace++) {
+        oneCorners = theFaces[oneFace];
+        firstPoint = oneCorners & 0xff;
+        thisSecondPoint = (u8)(oneCorners >> 8);
+        thirdPoint = (u8)(oneCorners >> 16);
+        curAdded = 0;
+        oneFirstX = (float)my_points[firstPoint].x;
+        cornerOneY = (float)my_points[firstPoint].y;
+        firstZHere = (float)my_points[firstPoint].z;
+        curSecondX = (float)my_points[thisSecondPoint].x;
+        secondY = (float)my_points[thisSecondPoint].y;
+        ownSecondZ = (float)my_points[thisSecondPoint].z;
+        thirdX = (float)my_points[thirdPoint].x;
+        oneThirdY = (float)my_points[thirdPoint].y;
+        thirdZNow = (float)my_points[thirdPoint].z;
+        TransformPointToClip((int)thisScreenMatrix, (int)&oneFirstX, (int)&clipOneXCur);
+        if (firstClipWWord > 0.0) {
+            TransformPointToClip((int)thisScreenMatrix, (int)&curSecondX, (int)&ownClipTwoX);
+            if (clipTwoW > 0.0) {
+                TransformPointToClip((int)thisScreenMatrix, (int)&thirdX, (int)&thirdClipXUsed);
+                if (thirdClipW > 0.0) {
+                    curAdded = ReserveSpritePrimitives(1, subModelList);
+                    if (curAdded) {
+                        colourHere[2] = (u32)(*face_colours_at << 24) >> 24;
+                        colourHere[1] = (u32)(*face_colours_at << 16) >> 24;
+                        colourHere[0] = (u32)(*face_colours_at * 256) >> 24;
+                        face_colours_at++;
+                        firstInverseNow = 1.0f / firstClipWWord;
+                        theVertexOne = subModelList->currentVertices;
+                        theVertexOne->x = clipOneXCur * firstInverseNow;
+                        theVertexOne->y = firstClipYWord * firstInverseNow;
+                        *(float *)&theVertexOne->z = oneFirstClipZ * firstInverseNow;
+                        theVertexOne->rhw = *(int *)&firstInverseNow;
+                        theVertexOne->colour = *(int *)colourHere;
+                        colourHere[2] = (u32)(*face_colours_at << 24) >> 24;
+                        colourHere[1] = (u32)(*face_colours_at << 16) >> 24;
+                        colourHere[0] = (u32)(*face_colours_at * 256) >> 24;
+                        face_colours_at++;
+                        secondInverseNow = 1.0f / clipTwoW;
+                        secondVertex = subModelList->currentVertices + 1;
+                        secondVertex->x = ownClipTwoX * secondInverseNow;
+                        secondVertex->y = myClipTwoY * secondInverseNow;
+                        *(float *)&secondVertex->z = secondClipZ * secondInverseNow;
+                        secondVertex->rhw = *(int *)&secondInverseNow;
+                        secondVertex->colour = *(int *)colourHere;
+                        colourHere[2] = (u32)(*face_colours_at << 24) >> 24;
+                        colourHere[1] = (u32)(*face_colours_at << 16) >> 24;
+                        colourHere[0] = (u32)(*face_colours_at * 256) >> 24;
+                        face_colours_at++;
+                        myThirdInverse = 1.0f / thirdClipW;
+                        vertexThreeNow = subModelList->currentVertices + 2;
+                        vertexThreeNow->x = thirdClipXUsed * myThirdInverse;
+                        vertexThreeNow->y = thirdClipY * myThirdInverse;
+                        *(float *)&vertexThreeNow->z = thirdClipZNow * myThirdInverse;
+                        vertexThreeNow->rhw = *(int *)&myThirdInverse;
+                        vertexThreeNow->colour = *(int *)colourHere;
                     }
                 }
             }
         }
-        if (!local_80p) {
-            local_B4m += 3;
+        if (!curAdded) {
+            face_colours_at += 3;
         }
     }
 }
 
-/* @draft 0x00796318 ff7 func_00796318 */
-void func_00796318(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sends the models of the submarines to the screen.
+ * HOW: Starts the solid pass and draws the one list all models were put into.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00796318 ff7 FlushSubModels */
+void FlushSubModels(GraphicsState *graphics)
 {
-    func_00660965(0, arg0);
-    func_0066E00A(D_00ECBC50, arg0);
+    StartDrawPass(0, graphics);
+    DrawSpriteBlocks(subModelList, graphics);
 }

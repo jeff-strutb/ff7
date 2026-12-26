@@ -1,774 +1,881 @@
 #include "game.h"
 
-/* @draft 0x0046FE70 ff7 func_0046FE70 */
-void func_0046FE70(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 9 models and sprites from the folder
+ *      LIMIT/S_BEAM.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x0046FE70 ff7 LoadSatelliteBeamDrawings */
+void LoadSatelliteBeamDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00A45C48) {
-        local_E4o = 9;
-        local_4i = (S_00428FFC_mC *)D_007E3F08;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT/S_BEAM", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A45C48, local_18e);
+    if (battleResources && !satelliteBeamDrawings) {
+        fileCount = 9;
+        files = satelliteBeamFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("LIMIT/S_BEAM", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&satelliteBeamDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x0046FF00 ff7 func_0046FF00 */
-int func_0046FF00(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and sounds of Barret's limit break Satellite Beam.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x0046FF00 ff7 PlaySatelliteBeam */
+int PlaySatelliteBeam(int targetMask, int actor)
 {
-    func_0046FE70();
-    func_0046FF1C(arg0, arg1);
+    LoadSatelliteBeamDrawings();
+    StartSatelliteBeam(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x0046FF1C ff7 func_0046FF1C */
-void func_0046FF1C(int arg0, int arg1)
+/* WHAT IT DOES: Starts the main task of Satellite Beam.
+ * HOW: Works out the middle of all targets, and which way the beams lean, by the way the actor
+ *      faces.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0046FF1C ff7 StartSatelliteBeam */
+void StartSatelliteBeam(int targetMask, int actor)
 {
-    int local_8a;
-    int unused_4m;
+    int targets;
+    int unused;
 
-    D_00A45C30 = arg0;
-    local_8a = func_005BFDEF(D_00A45C30);
-    D_00A45C34 = (local_8a - 1) * 5 + 23;
-    func_005BFE39(arg0, (S_005BFE39_C *)&D_00A45C40);
-    func_005BEBC0((int)func_0046FFA1);
-    *(int *)&D_00A45C3C = D_00BD2828[arg1].f160 + 0x400 < 0x800 ? -256 : 256;
+    satelliteBeamTargetMask = targetMask;
+    targets = CountTargets(satelliteBeamTargetMask);
+    satelliteBeamAimingFrames = (targets - 1) * 5 + 23;
+    GetTargetsCentre(targetMask, (PointWork *)&satelliteBeamCentreX);
+    StartEffectTask((int)RunSatelliteBeam);
+    *(int *)&satelliteBeamSlant = battleActorStates[actor].turnY + 0x400 < 0x800 ? -256 : 256;
 }
 
-/* @draft 0x0046FFA1 ff7 func_0046FFA1 */
-void func_0046FFA1(void)
+/* WHAT IT DOES: Runs Satellite Beam: first the aiming, then the beams.
+ * HOW: Frame 18 starts the aiming and plays its sound. Frame 90 starts an impact at each of the
+ *      six places of the enemies, 5 frames apart, and the thin beams round them; the task then
+ *      ends.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0046FFA1 ff7 RunSatelliteBeam */
+void RunSatelliteBeam(void)
 {
-    s16 *local_Cb;
-    S_0046FFA1_m8 *local_8;
-    int unused_4m;
+    s16 *newTask;
+    EffectTask *task;
+    int unused;
 
-    local_8 = (S_0046FFA1_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_8->f02 == 18) {
-            local_Cb = (s16 *)(func_005BEBC0((int)func_00470067) * 32 + (int)&D_00BECDC8[0].f00);
-            *local_Cb = 0;
-            func_005BFF63(32, 64, 582);
+        if (task->frame == 18) {
+            newTask = (s16 *)(StartEffectTask((int)RunSatelliteBeamAiming) * 32 + (int)&effectTasks[0].state);
+            *newTask = 0;
+            PlayEffectSound(32, 64, 582);
         }
-        if (local_8->f02 == 90) {
-            func_005BFCAE(0x3f0, 0, 5, (int)func_00471311);
-            local_Cb = (s16 *)(func_005BEBC0((int)func_00470E5F) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8->f00 = 0xffff;
+        if (task->frame == 90) {
+            ForEachTarget(0x3f0, 0, 5, (int)StartSatelliteBeamImpact);
+            newTask = (s16 *)(StartEffectTask((int)StartSatelliteBeamStrays) * 32 + (int)&effectTasks[0].state);
+            task->state = 0xffff;
         }
-        local_8->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00470067 ff7 func_00470067 */
-void func_00470067(void)
+/* WHAT IT DOES: Lays a tint over the battle picture and gives every target a sight.
+ * HOW: The tint is one packet of the size of the battle picture, drawn in every frame. Every 5
+ *      frames the next target of the mask gets its sight. The task ends after frame 65.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the actor to
+ *        look at next.
+ * Exit: nothing. */
+/* @implements 0x00470067 ff7 RunSatelliteBeamAiming */
+void RunSatelliteBeamAiming(void)
 {
-    s16 *local_8a;
-    S_00470067_m4 *local_4i;
+    s16 *newTask;
+    EffectTask *task;
 
-    local_4i = (S_00470067_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E4030 = D_0099C3FC;
-    D_007E4032 = D_0099C400;
-    D_007E4034 = D_0099C40C;
-    D_007E4036 = D_0099C418;
-    func_006669F7(0.0f, 1.0f);
-    func_00669EEE((S_00669EEE_m64 *)D_007E4028);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    satelliteBeamTintX = battleViewX;
+    satelliteBeamTintY = battleViewY;
+    satelliteBeamTintWidth = battleViewWidth;
+    satelliteBeamTintHeight = battleViewHeight;
+    SetPrimitiveDepth(0.0f, 1.0f);
+    DrawPsxPrimitive((PsxPacket *)satelliteBeamTintPacket);
+    if (battlePaused) {
     } else {
-        if (D_00A45C30 >= 1 << local_4i->f00 && !(local_4i->f02 % 5)) {
-            while (!(D_00A45C30 & 1 << local_4i->f00)) {
-                local_4i->f00++;
+        if (satelliteBeamTargetMask >= 1 << task->state && !(task->frame % 5)) {
+            while (!(satelliteBeamTargetMask & 1 << task->state)) {
+                task->state++;
             }
-            local_8a = (s16 *)(func_005BEBC0((int)func_004701CA) * 32 + (int)&D_00BECDC8[0].f00);
-            *local_8a = local_4i->f02;
-            func_005D2D70(local_4i->f00, D_00BD2828[local_4i->f00].f2B, (P_00BADF18 *)((int)local_8a + 4));
-            local_4i->f00++;
+            newTask = (s16 *)(StartEffectTask((int)StartSatelliteBeamSight) * 32 + (int)&effectTasks[0].state);
+            *newTask = task->frame;
+            GetActorBonePosition(task->state, battleActorStates[task->state].centerPart, (PointWork *)((int)newTask + 4));
+            task->state++;
         }
-        if (local_4i->f02 >= 65) {
-            local_4i->f00 = 0xffff;
+        if (task->frame >= 65) {
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004701CA ff7 func_004701CA */
-void func_004701CA(void)
+/* WHAT IT DOES: Starts the parts of the sight of one target.
+ * HOW: The crosshair starts at once from a fixed point before the camera, which is carried back
+ *      into the battle. The corners and the marks follow in frame 5. Each part gets the frame
+ *      of the aiming in which it starts, so that all sights end together.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the frame of the
+ *        aiming.
+ * Exit: nothing. */
+/* @implements 0x004701CA ff7 StartSatelliteBeamSight */
+void StartSatelliteBeamSight(void)
 {
-    S_004701CA_m10 *local_10i;
-    P_00A21A58 *local_Cd;
-    P_009E5084 *local_8e;
-    S_004701CA_m4 *local_4i;
+    EffectTask *newTask;
+    EffectScratchWork *matrix;
+    EffectScratchVector *offset;
+    EffectTask *theTask;
 
-    local_4i = (S_004701CA_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    theTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_Cd = func_00660AC0(0);
-        local_8e = (P_009E5084 *)((int)local_Cd + 30);
-        if (!local_4i->f02) {
-            local_10i = (S_004701CA_m10 *)(func_005BEBC0((int)func_004703A8) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10i->f00 = local_4i->f00 + local_4i->f02;
-            func_00663251((int)D_00BEE1E0, (S_00663133_8 *)local_Cd);
-            local_8e->f00 = D_007E4020 - D_00BEE1F2;
-            local_8e->f02 = D_007E4022 - D_00BEE1F6;
-            local_8e->f04 = D_007E4024 - D_00BEE1FA;
-            func_006617FF((S_005D2B8F_C *)local_Cd, local_8e, (P_00BADF18 *)((int)local_10i + 4));
-            *(Block8 *)((char *)local_10i + 12) = *(Block8 *)((char *)local_4i + 4);
+        matrix = (EffectScratchWork *)GetScratchpad(0);
+        offset = (EffectScratchVector *)((int)matrix + 30);
+        if (!theTask->frame) {
+            newTask = &effectTasks[StartEffectTask((int)DrawSatelliteBeamCrosshair)];
+            newTask->state = theTask->state + theTask->frame;
+            PsxTransposeMatrix((int)battleCameraMatrix, (PsxTurnMatrix *)matrix);
+            offset->x = satelliteBeamCrosshairStartX - battleCameraTransX;
+            offset->y = satelliteBeamCrosshairStartY - battleCameraTransY;
+            offset->z = satelliteBeamCrosshairStartZ - battleCameraTransZ;
+            PsxApplyMatrixSV((PsxMatrix *)matrix, offset, (PointWork *)((int)newTask + 4));
+            *(Block8 *)((char *)newTask + 12) = *(Block8 *)((char *)theTask + 4);
         }
-        if (local_4i->f02 == 5) {
-            local_10i = (S_004701CA_m10 *)(func_005BEBC0((int)func_0047073C) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10i->f00 = local_4i->f00 + local_4i->f02;
-            *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (theTask->frame == 5) {
+            newTask = &effectTasks[StartEffectTask((int)DrawSatelliteBeamCorners)];
+            newTask->state = theTask->state + theTask->frame;
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)theTask + 4);
         }
-        if (local_4i->f02 == 5) {
-            local_10i = (S_004701CA_m10 *)(func_005BEBC0((int)func_00470AFE) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10i->f00 = local_4i->f00 + local_4i->f02;
-            *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)local_4i + 4);
-            local_10i->f0C = rand() % 40 + 80;
-            local_10i->f0E = rand() % 30 + 60;
-            local_4i->f00 = 0xffff;
+        if (theTask->frame == 5) {
+            newTask = &effectTasks[StartEffectTask((int)DrawSatelliteBeamMarks)];
+            newTask->state = theTask->state + theTask->frame;
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)theTask + 4);
+            newTask->stepX = rand() % 40 + 80;
+            newTask->stepY = rand() % 30 + 60;
+            theTask->state = 0xffff;
         }
-        local_4i->f02++;
+        theTask->frame++;
     }
 }
 
-/* @draft 0x004703A8 ff7 func_004703A8 */
-void func_004703A8(void)
+/* WHAT IT DOES: Draws the two crossed white lines that run to a target.
+ * HOW: The crossing reaches the target in 5 frames, with lines over the whole picture. Then the
+ *      lines shrink to 16 units on each side in 5 frames, and stay until frame 65 of the
+ *      aiming. They are cut off at the edges of the battle picture.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the frame of the
+ *        aiming in which it started.
+ * Exit: nothing. */
+/* @implements 0x004703A8 ff7 DrawSatelliteBeamCrosshair */
+void DrawSatelliteBeamCrosshair(void)
 {
-    int local_24k;
-    P_009E5084 *local_20i;
-    int *local_1Cj;
-    S_004703A8_m18 *local_18e;
-    int local_14b;
-    int local_10;
-    S_004703A8_mC *local_Ci;
-    S_004A9F41_10 *local_8h;
-    P_00A21A58 *local_4i;
+    int reach;
+    EffectScratchVector *place;
+    int *projectionFlags;
+    MovingEffectTask *crosshair;
+    int frames;
+    int progress;
+    PsxQuadShorts *line;
+    ScratchCorners *centre;
+    EffectScratchWork *myDepthWork;
 
-    local_18e = (S_004703A8_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_20i = (P_009E5084 *)func_00660AC0(0);
-    local_4i = (P_00A21A58 *)((int)local_20i + 8);
-    local_1Cj = (int *)((int)local_4i + 4);
-    local_8h = (S_004A9F41_10 *)((int)local_1Cj + 4);
-    local_14b = local_18e->f02;
-    if (local_14b < 5) {
-        local_10 = (local_14b << 12) / 5;
-        local_20i->f00 = local_18e->f0C * local_10 + local_18e->f04 * (0x1000 - local_10) >> 12;
-        local_18e->f04 = local_20i->f00;
-        local_20i->f02 = local_18e->f0E * local_10 + local_18e->f06 * (0x1000 - local_10) >> 12;
-        local_18e->f06 = local_20i->f02;
-        local_20i->f04 = local_18e->f10 * local_10 + local_18e->f08 * (0x1000 - local_10) >> 12;
-        local_18e->f08 = local_20i->f04;
-        local_24k = D_0099C40C;
+    crosshair = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    myDepthWork = (EffectScratchWork *)((int)place + 8);
+    projectionFlags = (int *)((int)myDepthWork + 4);
+    centre = (ScratchCorners *)((int)projectionFlags + 4);
+    frames = crosshair->frame;
+    if (frames < 5) {
+        progress = (frames << 12) / 5;
+        place->x = crosshair->stepX * progress + crosshair->x * (0x1000 - progress) >> 12;
+        crosshair->x = place->x;
+        place->y = crosshair->stepY * progress + crosshair->y * (0x1000 - progress) >> 12;
+        crosshair->y = place->y;
+        place->z = crosshair->stepZ * progress + crosshair->z * (0x1000 - progress) >> 12;
+        crosshair->z = place->z;
+        reach = battleViewWidth;
     } else {
-        local_14b -= 5;
-        if (local_14b < 5) {
-            local_20i->f00 = local_18e->f0C;
-            local_20i->f02 = local_18e->f0E;
-            local_20i->f04 = local_18e->f10;
-            local_24k = D_0099C40C + (16 - D_0099C40C) * local_14b / 5;
-        } else if (local_18e->f00 + local_18e->f02 < 65) {
-            local_20i->f00 = local_18e->f0C;
-            local_20i->f02 = local_18e->f0E;
-            local_20i->f04 = local_18e->f10;
-            local_24k = 16;
+        frames -= 5;
+        if (frames < 5) {
+            place->x = crosshair->stepX;
+            place->y = crosshair->stepY;
+            place->z = crosshair->stepZ;
+            reach = battleViewWidth + (16 - battleViewWidth) * frames / 5;
+        } else if (crosshair->state + crosshair->frame < 65) {
+            place->x = crosshair->stepX;
+            place->y = crosshair->stepY;
+            place->z = crosshair->stepZ;
+            reach = 16;
         } else {
-            local_18e->f00 = 0xffff;
+            crosshair->state = 0xffff;
             return;
         }
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00662D3E(local_20i, local_8h, local_4i, local_1Cj);
-    if (!(*local_1Cj & 0x60000)) {
-        local_Ci = (S_004703A8_mC *)func_00666D07();
-        local_Ci->f00 = 0x3000000;
-        local_Ci->f04 = 0x40ffffff;
-        local_Ci->f0C = local_8h->f00;
-        local_Ci->f08 = local_Ci->f0C;
-        local_Ci->f0A = local_8h->f02 - local_24k < *(int *)&D_0099C400 ? *(int *)&D_0099C400 : local_8h->f02 - local_24k;
-        local_Ci->f0E = local_8h->f02 + local_24k > D_0099E848 ? D_0099E848 : local_8h->f02 + local_24k;
-        func_006669F7(0.0f, 1.0f);
-        func_00669EEE((S_00669EEE_m64 *)local_Ci);
-        local_Ci->f00 = 0x3000000;
-        local_Ci->f04 = 0x40ffffff;
-        local_Ci->f0E = local_8h->f02;
-        local_Ci->f0A = local_Ci->f0E;
-        local_Ci->f08 = local_8h->f00 - local_24k < *(int *)&D_0099C3FC ? *(int *)&D_0099C3FC : local_8h->f00 - local_24k;
-        local_Ci->f0C = local_8h->f00 + local_24k > D_0099D7B8 ? D_0099D7B8 : local_8h->f00 + local_24k;
-        func_006669F7(0.0f, 1.0f);
-        func_00669EEE((S_00669EEE_m64 *)local_Ci);
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTransPersKeepDepth(place, centre, myDepthWork, projectionFlags);
+    if (!(*projectionFlags & 0x60000)) {
+        line = (PsxQuadShorts *)GetPrimitiveBuffer();
+        line->tag = 0x3000000;
+        line->colour = 0x40ffffff;
+        line->uv0 = centre->corner0X;
+        line->x0 = line->uv0;
+        line->y0 = centre->corner0Y - reach < *(int *)&battleViewY ? *(int *)&battleViewY : centre->corner0Y - reach;
+        line->palette = centre->corner0Y + reach > battleViewBottom ? battleViewBottom : centre->corner0Y + reach;
+        SetPrimitiveDepth(0.0f, 1.0f);
+        DrawPsxPrimitive((PsxPacket *)line);
+        line->tag = 0x3000000;
+        line->colour = 0x40ffffff;
+        line->palette = centre->corner0Y;
+        line->y0 = line->palette;
+        line->x0 = centre->corner0X - reach < *(int *)&battleViewX ? *(int *)&battleViewX : centre->corner0X - reach;
+        line->uv0 = centre->corner0X + reach > battleViewRight ? battleViewRight : centre->corner0X + reach;
+        SetPrimitiveDepth(0.0f, 1.0f);
+        DrawPsxPrimitive((PsxPacket *)line);
     }
-    if (!D_00DB2454) {
-        local_18e->f02++;
+    if (!battlePaused) {
+        crosshair->frame++;
     }
 }
 
-/* @draft 0x0047073C ff7 func_0047073C */
-void func_0047073C(void)
+/* WHAT IT DOES: Draws the four corners that close in on a target.
+ * HOW: One model is drawn four times, mirrored by its flags. The corners start 80 by 60 units
+ *      away on the screen and meet in 5 frames; then they stay for 2, blink for 6 and stay
+ *      until frame 65 of the aiming. Their place is worked out on the screen first and then
+ *      turned back into one before the camera.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the frame of the
+ *        aiming in which they started.
+ * Exit: nothing. */
+/* @implements 0x0047073C ff7 DrawSatelliteBeamCorners */
+void DrawSatelliteBeamCorners(void)
 {
-    int *local_24k;
-    int *local_20i;
-    int local_1Cj;
-    int local_18e;
-    int *local_14b;
-    S_0047073C_m10 *local_10;
-    int local_Ci;
-    S_004A9F41_10 *local_8h;
-    P_00A21A58 *local_4i;
+    int *thisMiddleY;
+    int *middleX;
+    int offsetY;
+    int offsetX;
+    int *projectionFlags;
+    EffectTask *taskUsed;
+    int frames;
+    ScratchCorners *theScreenPoint;
+    EffectScratchWork *depth;
 
-    local_10 = (S_0047073C_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E3FC0 = func_00688905(0, D_00A45C48);
-    local_4i = func_00660AC0(0);
-    local_14b = (int *)((int)local_4i + 4);
-    local_8h = (S_004A9F41_10 *)((int)local_14b + 4);
-    local_20i = (int *)((int)local_8h + 4);
-    local_24k = (int *)((int)local_20i + 4);
-    local_Ci = local_10->f02;
-    if (local_Ci < 5) {
-        local_18e = local_Ci * -80 / 5 + 80;
-        local_1Cj = local_Ci * -60 / 5 + 60;
+    taskUsed = &effectTasks[currentEffectTask];
+    satelliteBeamCornerModel = GetDrawingOfSet(0, satelliteBeamDrawings);
+    depth = (EffectScratchWork *)GetScratchpad(0);
+    projectionFlags = (int *)((int)depth + 4);
+    theScreenPoint = (ScratchCorners *)((int)projectionFlags + 4);
+    middleX = (int *)((int)theScreenPoint + 4);
+    thisMiddleY = (int *)((int)middleX + 4);
+    frames = taskUsed->frame;
+    if (frames < 5) {
+        offsetX = frames * -80 / 5 + 80;
+        offsetY = frames * -60 / 5 + 60;
     } else {
-        local_Ci -= 5;
-        if (local_Ci < 2) {
-            local_18e = 0;
-            local_1Cj = 0;
+        frames -= 5;
+        if (frames < 2) {
+            offsetX = 0;
+            offsetY = 0;
         } else {
-            local_Ci -= 2;
-            if (local_Ci < 6) {
-                if ((local_Ci & 1) == 1) {
-                    if (!D_00DB2454) {
-                        local_10->f02++;
+            frames -= 2;
+            if (frames < 6) {
+                if ((frames & 1) == 1) {
+                    if (!battlePaused) {
+                        taskUsed->frame++;
                     }
                     return;
                 }
-                local_18e = 0;
-                local_1Cj = 0;
-            } else if (local_10->f00 + local_10->f02 < 65) {
-                local_18e = 0;
-                local_1Cj = 0;
+                offsetX = 0;
+                offsetY = 0;
+            } else if (taskUsed->state + taskUsed->frame < 65) {
+                offsetX = 0;
+                offsetY = 0;
             } else {
-                local_10->f00 = 0xffff;
+                taskUsed->state = 0xffff;
                 return;
             }
         }
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00662D3E((P_009E5084 *)((int)local_10 + 4), local_8h, local_4i, local_14b);
-    if (!(*local_14b & 0x60000)) {
-        func_006615B1(local_20i, local_24k);
-        if (!D_0099E20C) {
-            *local_20i = 160;
-            *local_24k = 120;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTransPersKeepDepth((EffectScratchVector *)((int)taskUsed + 4), theScreenPoint, depth, projectionFlags);
+    if (!(*projectionFlags & 0x60000)) {
+        PsxReadGeomOffset(middleX, thisMiddleY);
+        if (!battleResolutionMode) {
+            *middleX = 160;
+            *thisMiddleY = 120;
         } else {
-            *local_20i = 320;
-            *local_24k = 240;
+            *middleX = 320;
+            *thisMiddleY = 240;
         }
-        local_8h->f00 -= *local_20i;
-        local_8h->f02 -= *local_24k;
-        local_8h->f00 = local_8h->f00 / D_0099E858;
-        local_8h->f02 = local_8h->f02 / D_0099E858;
-        D_007E3FE2 = (local_8h->f00 + local_18e) * 8;
-        D_007E3FE6 = (local_8h->f02 - local_1Cj) * 8;
-        D_007E3FEA = func_006615D2() * 8;
-        D_007E3FC4 = 160;
-        func_00663133((S_00663133_8 *)D_007E3FD0);
-        func_006631C7((S_00660E0B_8 *)D_007E3FD0);
-        D_00A45C2C = func_005D1B14((S_005D1B14_8 *)&D_007E3FC0, D_00BD27D8 + 0x4084, 0, D_00A45C2C);
-        D_007E3FE2 = (local_8h->f00 - local_18e) * 8;
-        D_007E3FC4 |= 1;
-        func_006631C7((S_00660E0B_8 *)D_007E3FD0);
-        D_00A45C2C = func_005D1B14((S_005D1B14_8 *)&D_007E3FC0, D_00BD27D8 + 0x4084, 0, D_00A45C2C);
-        D_007E3FE6 = (local_8h->f02 + local_1Cj) * 8;
-        D_007E3FC4 |= 2;
-        func_00663133((S_00663133_8 *)D_007E3FD0);
-        func_006631C7((S_00660E0B_8 *)D_007E3FD0);
-        D_00A45C2C = func_005D1B14((S_005D1B14_8 *)&D_007E3FC0, D_00BD27D8 + 0x4084, 0, D_00A45C2C);
-        D_007E3FE2 = (local_8h->f00 + local_18e) * 8;
-        D_007E3FC4 &= ~0x1;
-        func_00663133((S_00663133_8 *)D_007E3FD0);
-        func_006631C7((S_00660E0B_8 *)D_007E3FD0);
-        D_00A45C2C = func_005D1B14((S_005D1B14_8 *)&D_007E3FC0, D_00BD27D8 + 0x4084, 0, D_00A45C2C);
+        theScreenPoint->corner0X -= *middleX;
+        theScreenPoint->corner0Y -= *thisMiddleY;
+        theScreenPoint->corner0X = theScreenPoint->corner0X / battlePixelScale;
+        theScreenPoint->corner0Y = theScreenPoint->corner0Y / battlePixelScale;
+        satelliteBeamCornerX = (theScreenPoint->corner0X + offsetX) * 8;
+        satelliteBeamCornerY = (theScreenPoint->corner0Y - offsetY) * 8;
+        satelliteBeamCornerZ = PsxReadGeomScreen() * 8;
+        satelliteBeamCornerFlags = 160;
+        PsxSetRotMatrix((PsxTurnMatrix *)satelliteBeamCornerMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)satelliteBeamCornerMatrix);
+        satelliteBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&satelliteBeamCornerModel, battleOrderingTable + 0x4084, 0, satelliteBeamPacketPointer);
+        satelliteBeamCornerX = (theScreenPoint->corner0X - offsetX) * 8;
+        satelliteBeamCornerFlags |= 1;
+        PsxSetTransMatrix((PsxMatrixNode *)satelliteBeamCornerMatrix);
+        satelliteBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&satelliteBeamCornerModel, battleOrderingTable + 0x4084, 0, satelliteBeamPacketPointer);
+        satelliteBeamCornerY = (theScreenPoint->corner0Y + offsetY) * 8;
+        satelliteBeamCornerFlags |= 2;
+        PsxSetRotMatrix((PsxTurnMatrix *)satelliteBeamCornerMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)satelliteBeamCornerMatrix);
+        satelliteBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&satelliteBeamCornerModel, battleOrderingTable + 0x4084, 0, satelliteBeamPacketPointer);
+        satelliteBeamCornerX = (theScreenPoint->corner0X + offsetX) * 8;
+        satelliteBeamCornerFlags &= ~0x1;
+        PsxSetRotMatrix((PsxTurnMatrix *)satelliteBeamCornerMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)satelliteBeamCornerMatrix);
+        satelliteBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&satelliteBeamCornerModel, battleOrderingTable + 0x4084, 0, satelliteBeamPacketPointer);
     }
-    if (!D_00DB2454) {
-        local_10->f02++;
+    if (!battlePaused) {
+        taskUsed->frame++;
     }
 }
 
-/* @draft 0x00470AFE ff7 func_00470AFE */
-void func_00470AFE(void)
+/* WHAT IT DOES: Draws the two marks that come together on a target.
+ * HOW: They come from opposite sides along a bow and shrink to half their size in 5 frames,
+ *      then stay until frame 65 of the aiming. Their place is worked out on the screen, as that
+ *      of the corners.
+ * Entry: the task slot of the running effect (currentEffectTask); stepX and stepY are the way
+ *        they start from.
+ * Exit: nothing. */
+/* @implements 0x00470AFE ff7 DrawSatelliteBeamMarks */
+void DrawSatelliteBeamMarks(void)
 {
-    int *local_24k;
-    int *local_20i;
-    int local_1Cj;
-    int local_18e;
-    int *local_14b;
-    S_00470AFE_m10 *local_10;
-    int local_Ci;
-    S_004A9F41_10 *local_8h;
-    P_00A21A58 *local_4i;
+    int *thisMiddleY;
+    int *middleX;
+    int offsetY;
+    int offsetX;
+    int *projectionFlags;
+    EffectTask *taskUsed;
+    int frames;
+    ScratchCorners *theScreenPoint;
+    EffectScratchWork *depth;
 
-    local_10 = (S_00470AFE_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E3FF0 = func_00688985(4, D_00A45C48);
-    D_007E3FF4 = func_00688945(4, D_00A45C48);
-    local_8h = (S_004A9F41_10 *)func_00660AC0(0);
-    local_4i = (P_00A21A58 *)((int)local_8h + 4);
-    local_14b = (int *)((int)local_4i + 4);
-    local_20i = (int *)((int)local_14b + 4);
-    local_24k = (int *)((int)local_20i + 4);
-    local_Ci = local_10->f02;
-    if (local_Ci < 5) {
-        local_18e = local_10->f0C + (0 - local_10->f0C) * local_Ci / 5;
-        local_1Cj = local_10->f0E + (0 - local_10->f0E) * local_Ci / 5;
-        local_18e -= func_00661FF8(local_Ci * 0x800 / 5) * 50 >> 12;
-        D_007E4010 = local_Ci * -0x800 / 5 + 0x1000;
-        D_007E4008 = D_007E4010;
-        D_007E4000 = D_007E4008;
-    } else if (local_10->f00 + local_10->f02 < 65) {
-        local_18e = 0;
-        local_1Cj = 0;
-        D_007E4010 = 0x800;
-        D_007E4008 = D_007E4010;
-        D_007E4000 = D_007E4008;
+    taskUsed = &effectTasks[currentEffectTask];
+    satelliteBeamMarkAnimation = GetSecondOfSet(4, satelliteBeamDrawings);
+    satelliteBeamMarkTexture = GetSpriteOfSet(4, satelliteBeamDrawings);
+    theScreenPoint = GetScratchpad(0);
+    depth = (EffectScratchWork *)((int)theScreenPoint + 4);
+    projectionFlags = (int *)((int)depth + 4);
+    middleX = (int *)((int)projectionFlags + 4);
+    thisMiddleY = (int *)((int)middleX + 4);
+    frames = taskUsed->frame;
+    if (frames < 5) {
+        offsetX = taskUsed->stepX + (0 - taskUsed->stepX) * frames / 5;
+        offsetY = taskUsed->stepY + (0 - taskUsed->stepY) * frames / 5;
+        offsetX -= PsxSin(frames * 0x800 / 5) * 50 >> 12;
+        satelliteBeamMarkScaleZ = frames * -0x800 / 5 + 0x1000;
+        satelliteBeamMarkScaleY = satelliteBeamMarkScaleZ;
+        satelliteBeamMarkScaleX = satelliteBeamMarkScaleY;
+    } else if (taskUsed->state + taskUsed->frame < 65) {
+        offsetX = 0;
+        offsetY = 0;
+        satelliteBeamMarkScaleZ = 0x800;
+        satelliteBeamMarkScaleY = satelliteBeamMarkScaleZ;
+        satelliteBeamMarkScaleX = satelliteBeamMarkScaleY;
     } else {
-        local_10->f00 = 0xffff;
+        taskUsed->state = 0xffff;
         return;
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00662D3E((P_009E5084 *)((int)local_10 + 4), local_8h, local_4i, local_14b);
-    if (!(*local_14b & 0x60000)) {
-        func_006615B1(local_20i, local_24k);
-        switch (D_0099E20C) {
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTransPersKeepDepth((EffectScratchVector *)((int)taskUsed + 4), theScreenPoint, depth, projectionFlags);
+    if (!(*projectionFlags & 0x60000)) {
+        PsxReadGeomOffset(middleX, thisMiddleY);
+        switch (battleResolutionMode) {
         case 0:
-            *local_20i = 160;
-            *local_24k = 120;
+            *middleX = 160;
+            *thisMiddleY = 120;
             break;
         default:
-            *local_20i = 320;
-            *local_24k = 240;
+            *middleX = 320;
+            *thisMiddleY = 240;
         }
-        local_8h->f00 -= *local_20i;
-        local_8h->f02 -= *local_24k;
-        local_8h->f00 = local_8h->f00 / D_0099E858;
-        local_8h->f02 = local_8h->f02 / D_0099E858;
-        D_007E4012 = (local_8h->f00 + local_18e) * 8;
-        D_007E4016 = (local_8h->f02 + local_1Cj) * 8;
-        D_007E401A = func_006615D2() * 8;
-        func_00663133((S_00663133_8 *)&D_007E4000);
-        func_006631C7((S_00660E0B_8 *)&D_007E4000);
-        D_007E3FFC = 0;
-        D_00A45C2C = func_005D1F6B((S_005D1F6B_8 *)&D_007E3FF0, D_00BD27D8 + 0x4084, 0, D_00A45C2C);
-        D_007E4012 = (local_8h->f00 - local_18e) * 8;
-        D_007E4016 = (local_8h->f02 - local_1Cj) * 8;
-        func_006631C7((S_00660E0B_8 *)&D_007E4000);
-        D_007E3FFC = 1;
-        D_00A45C2C = func_005D1F6B((S_005D1F6B_8 *)&D_007E3FF0, D_00BD27D8 + 0x4084, 0, D_00A45C2C);
+        theScreenPoint->corner0X -= *middleX;
+        theScreenPoint->corner0Y -= *thisMiddleY;
+        theScreenPoint->corner0X = theScreenPoint->corner0X / battlePixelScale;
+        theScreenPoint->corner0Y = theScreenPoint->corner0Y / battlePixelScale;
+        satelliteBeamMarkX = (theScreenPoint->corner0X + offsetX) * 8;
+        satelliteBeamMarkY = (theScreenPoint->corner0Y + offsetY) * 8;
+        satelliteBeamMarkZ = PsxReadGeomScreen() * 8;
+        PsxSetRotMatrix((PsxTurnMatrix *)&satelliteBeamMarkScaleX);
+        PsxSetTransMatrix((PsxMatrixNode *)&satelliteBeamMarkScaleX);
+        satelliteBeamMarkFrame = 0;
+        satelliteBeamPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&satelliteBeamMarkAnimation, battleOrderingTable + 0x4084, 0, satelliteBeamPacketPointer);
+        satelliteBeamMarkX = (theScreenPoint->corner0X - offsetX) * 8;
+        satelliteBeamMarkY = (theScreenPoint->corner0Y - offsetY) * 8;
+        PsxSetTransMatrix((PsxMatrixNode *)&satelliteBeamMarkScaleX);
+        satelliteBeamMarkFrame = 1;
+        satelliteBeamPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&satelliteBeamMarkAnimation, battleOrderingTable + 0x4084, 0, satelliteBeamPacketPointer);
     }
-    if (!D_00DB2454) {
-        local_10->f02++;
+    if (!battlePaused) {
+        taskUsed->frame++;
     }
 }
 
-/* @draft 0x00470E5F ff7 func_00470E5F */
-void func_00470E5F(void)
+/* WHAT IT DOES: Starts the thin beams that strike round the targets.
+ * HOW: Every third of 33 frames one comes down at a random place within 3000 units of the
+ *      middle of the targets, with a glow on the ground.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00470E5F ff7 StartSatelliteBeamStrays */
+void StartSatelliteBeamStrays(void)
 {
-    S_00470E5F_mC *local_Cb;
-    S_00470E5F_m8 *local_8;
-    S_00470E5F_m4 *local_4i;
+    MovingEffectTask *newTask;
+    EffectTask *task;
+    ShownEffectTask *theGlow;
 
-    local_8 = (S_00470E5F_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!(local_8->f02 % 3)) {
-            local_Cb = (S_00470E5F_mC *)(func_005BEBC0((int)func_00471111) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = D_00A45C40 + rand() % 0x1770 + (-0xbb8);
-            local_Cb->f06 = 0;
-            local_Cb->f08 = D_00A45C44 + rand() % 0x1770 + (-0xbb8);
-            local_Cb->f0C = D_00A45C3C;
-            local_Cb->f0E = 0;
-            local_Cb->f10 = 0;
-            local_Cb->f18 = 0xfed4;
-            local_4i = (S_00470E5F_m4 *)(func_005BEBC0((int)func_00470F93) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_Cb + 4);
-            local_4i->f16 = 0x800;
+        if (!(task->frame % 3)) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSatelliteBeamStray)];
+            newTask->x = satelliteBeamCentreX + rand() % 0x1770 + (-0xbb8);
+            newTask->y = 0;
+            newTask->z = satelliteBeamCentreZ + rand() % 0x1770 + (-0xbb8);
+            newTask->stepX = satelliteBeamSlant;
+            newTask->stepY = 0;
+            newTask->stepZ = 0;
+            newTask->valueD = 0xfed4;
+            theGlow = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawSatelliteBeamGroundGlow)];
+            *(Block8 *)((char *)theGlow + 4) = *(Block8 *)((char *)newTask + 4);
+            theGlow->stepC = 0x800;
         }
-        local_8->f02++;
-        if (local_8->f02 >= 33) {
-            local_8->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x00470F93 ff7 func_00470F93 */
-void func_00470F93(void)
-{
-    int local_Cb;
-    S_00470F93_m8 *local_8;
-    int unused_4m;
-
-    local_8 = (S_00470F93_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A45C38 & 1)) {
-        D_00A45C38 |= 1;
-        D_00A45C28 = func_00660AC0(0);
-    }
-    D_007E4088 = func_00688905(8, D_00A45C48);
-    local_Cb = (local_8->f02 << 12) / 10;
-    D_007E4092 = (local_Cb * -128 >> 12) + 128;
-    local_Cb = (local_Cb * 0xe00 >> 12) + 512;
-    D_00A45C88 = local_8->f16 * local_Cb >> 12;
-    D_00A45C80 = D_00A45C88;
-    D_00A45C78 = D_00A45C80;
-    D_00A45C8A = local_8->f04;
-    D_00A45C8E = 0;
-    D_00A45C92 = local_8->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00A45C78, (S_00660E0B_8 *)D_00A45C28);
-    func_00663133((S_00663133_8 *)D_00A45C28);
-    func_006631C7((S_00660E0B_8 *)D_00A45C28);
-    D_00A45C2C = func_005D1B14((S_005D1B14_8 *)&D_007E4088, D_00BD27D8 + 0x406c, 0, D_00A45C2C);
-    if (!D_00DB2454) {
-        local_8->f02++;
-        if (local_8->f02 >= 10) {
-            local_8->f00 = 0xffff;
+        task->frame++;
+        if (task->frame >= 33) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00471111 ff7 func_00471111 */
-void func_00471111(void)
+/* WHAT IT DOES: Draws the glow on the ground where a beam strikes.
+ * HOW: In 10 frames it grows from an eighth to its full size while its fade value falls from
+ *      128 to 0.
+ * Entry: the task slot of the running effect (currentEffectTask); stepC is the full size.
+ * Exit: nothing. */
+/* @implements 0x00470F93 ff7 DrawSatelliteBeamGroundGlow */
+void DrawSatelliteBeamGroundGlow(void)
 {
-    S_00663133_8 *local_10i;
-    S_00471111_mC *local_Cd;
-    P_00A21A58 *local_8e;
-    int local_4i;
+    int theProgress;
+    ShownEffectTask *task;
+    int unused;
 
-    local_Cd = (S_00471111_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E4098 = func_00688905(1, D_00A45C48);
-    local_10i = (S_00663133_8 *)func_00660AC0(0);
-    local_8e = (P_00A21A58 *)((int)local_10i + 30);
-    local_4i = local_Cd->f02;
-    if (local_4i < 5) {
-        local_8e->f08 = 512;
-        local_8e->f00 = 512;
-        local_8e->f04 = 0x800;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(satelliteBeamGroundGlowWorkReady & 1)) {
+        satelliteBeamGroundGlowWorkReady |= 1;
+        satelliteBeamGroundGlowWork = (EffectScratchWork *)GetScratchpad(0);
+    }
+    satelliteBeamGroundGlowModel = GetDrawingOfSet(8, satelliteBeamDrawings);
+    theProgress = (task->frame << 12) / 10;
+    satelliteBeamGroundGlowFade = (theProgress * -128 >> 12) + 128;
+    theProgress = (theProgress * 0xe00 >> 12) + 512;
+    satelliteBeamGroundGlowScaleZ = task->stepC * theProgress >> 12;
+    satelliteBeamGroundGlowScaleY = satelliteBeamGroundGlowScaleZ;
+    satelliteBeamGroundGlowScaleX = satelliteBeamGroundGlowScaleY;
+    satelliteBeamGroundGlowX = task->x;
+    satelliteBeamGroundGlowY = 0;
+    satelliteBeamGroundGlowZ = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&satelliteBeamGroundGlowScaleX, (PsxMatrixNode *)satelliteBeamGroundGlowWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)satelliteBeamGroundGlowWork);
+    PsxSetTransMatrix((PsxMatrixNode *)satelliteBeamGroundGlowWork);
+    satelliteBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&satelliteBeamGroundGlowModel, battleOrderingTable + 0x406c, 0, satelliteBeamPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 10) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws one thin beam.
+ * HOW: It leans to one side, stays for 5 frames and gets narrower for 5 more. It is moved along
+ *      the line of sight by valueD.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00471111 ff7 DrawSatelliteBeamStray */
+void DrawSatelliteBeamStray(void)
+{
+    PsxTurnMatrix *matrix;
+    ShownEffectTask *task;
+    EffectScratchWork *thisScale;
+    int frames;
+
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    satelliteBeamStrayModel = GetDrawingOfSet(1, satelliteBeamDrawings);
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    thisScale = (EffectScratchWork *)((int)matrix + 30);
+    frames = task->frame;
+    if (frames < 5) {
+        thisScale->z = 512;
+        thisScale->x = 512;
+        thisScale->y = 0x800;
     } else {
-        local_4i -= 5;
-        if (local_4i < 5) {
-            local_8e->f08 = local_4i * -512 / 5 + 512;
-            local_8e->f00 = local_8e->f08;
-            local_8e->f04 = 0x800;
+        frames -= 5;
+        if (frames < 5) {
+            thisScale->z = frames * -512 / 5 + 512;
+            thisScale->x = thisScale->z;
+            thisScale->y = 0x800;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_00662598((P_009E5084 *)((int)local_Cd + 12), (S_005D2B8F_C *)local_10i);
-    local_10i->f12 = local_Cd->f04;
-    local_10i->f16 = local_Cd->f06;
-    local_10i->f1A = local_Cd->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10i, (S_00660E0B_8 *)local_10i);
-    func_005D2C8B((S_005D2C8B_8 *)local_10i);
-    func_00662E50((S_005D2B8F_C *)local_10i, (P_00A97BB4 *)local_8e);
-    func_00663370((P_00A21A58 *)((int)local_10i + 18), local_8e);
-    local_10i->f12 -= local_8e->f00 * local_Cd->f18 >> 12;
-    local_10i->f16 -= local_8e->f04 * local_Cd->f18 >> 12;
-    local_10i->f1A -= local_8e->f08 * local_Cd->f18 >> 12;
-    func_00663133(local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    D_00A45C2C = func_005D1B14((S_005D1B14_8 *)&D_007E4098, D_00BD27D8 + 112, 12, D_00A45C2C);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)matrix);
+    matrix->transX = task->x;
+    matrix->transY = task->y;
+    matrix->transZ = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    OrthonormalizeFromSecondColumn((PsxMatrixFromAxis *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)thisScale);
+    PsxVectorNormal((EffectScratchWork *)((int)matrix + 18), thisScale);
+    matrix->transX -= thisScale->x * task->valueD >> 12;
+    matrix->transY -= thisScale->y * task->valueD >> 12;
+    matrix->transZ -= thisScale->z * task->valueD >> 12;
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    satelliteBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&satelliteBeamStrayModel, battleOrderingTable + 112, 12, satelliteBeamPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00471311 ff7 func_00471311 */
-void func_00471311(int arg0)
+/* WHAT IT DOES: Starts one impact at the place of an enemy.
+ * HOW: A target is struck where it stands. For an actor that is no target the beam strikes a
+ *      random place within 3000 units of the middle of the targets, and hits nobody.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x00471311 ff7 StartSatelliteBeamImpact */
+void StartSatelliteBeamImpact(int actor)
 {
-    S_00471311_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_00471311_m4 *)(func_005BEBC0((int)func_004713FB) * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00A45C30 & 1 << arg0) {
-        func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 4));
-        local_4i->f06 = 0;
-        local_4i->f18 = D_00BD2828[arg0].f12;
-        local_4i->f14 = arg0;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunSatelliteBeamImpact)];
+    if (satelliteBeamTargetMask & 1 << actor) {
+        GetActorBonePosition(actor, battleActorStates[actor].centerPart, (PointWork *)((int)task + 4));
+        task->y = 0;
+        task->valueD = battleActorStates[actor].bodyRadius;
+        task->valueC = actor;
     } else {
-        local_4i->f04 = D_00A45C40 + rand() % 0x1770 + (-0xbb8);
-        local_4i->f06 = 0;
-        local_4i->f08 = D_00A45C44 + rand() % 0x1770 + (-0xbb8);
-        local_4i->f18 = 1000;
-        local_4i->f14 = 0xffff;
+        task->x = satelliteBeamCentreX + rand() % 0x1770 + (-0xbb8);
+        task->y = 0;
+        task->z = satelliteBeamCentreZ + rand() % 0x1770 + (-0xbb8);
+        task->valueD = 1000;
+        task->valueC = 0xffff;
     }
 }
 
-/* @draft 0x004713FB ff7 func_004713FB */
-void func_004713FB(void)
+/* WHAT IT DOES: Runs one impact: the thick beam, the blast and the hit.
+ * HOW: Frame 0 starts the beam. Frame 1 starts the blast, its rings, 15 splinters that fly up
+ *      to all sides, and the glow on the ground; the battle is told of the hit and the task
+ *      ends.
+ * Entry: the task slot of the running effect (currentEffectTask); valueC is the target, -1 for
+ *        none.
+ * Exit: nothing. */
+/* @implements 0x004713FB ff7 RunSatelliteBeamImpact */
+void RunSatelliteBeamImpact(void)
 {
-    S_004713FB_m18 *local_18;
-    S_005D2B8F_C *local_14g;
-    int local_10e;
-    P_009E5084 *local_Cg;
-    int local_8g;
-    S_004713FB_m4 *local_4i;
+    MovingEffectTask *newTask;
+    PsxMatrix *turnMatrix;
+    int curScratchEnd;
+    EffectScratchVector *vector;
+    int index;
+    ShownEffectTask *task;
 
-    local_4i = (S_004713FB_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_Cg = (P_009E5084 *)func_00660AC0(0);
-        local_14g = (S_005D2B8F_C *)((int)local_Cg + 8);
-        local_10e = (int)local_14g + 30;
-        if (!local_4i->f02) {
-            local_18 = (S_004713FB_m18 *)(func_005BEBC0((int)func_00471692) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18 + 4) = *(Block8 *)((char *)local_4i + 4);
-            local_18->f06 = 0;
-            local_18->f0C = D_00A45C3C;
-            local_18->f0E = 0;
-            local_18->f10 = 0;
-            local_18->f18 = 0xfc18;
+        vector = (EffectScratchVector *)GetScratchpad(0);
+        turnMatrix = (PsxMatrix *)((int)vector + 8);
+        curScratchEnd = (int)turnMatrix + 30;
+        if (!task->frame) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSatelliteBeamColumn)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
+            newTask->y = 0;
+            newTask->stepX = satelliteBeamSlant;
+            newTask->stepY = 0;
+            newTask->stepZ = 0;
+            newTask->valueD = 0xfc18;
         }
-        if (local_4i->f02 == 1) {
-            local_18 = (S_004713FB_m18 *)(func_005BEBC0((int)func_00471892) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18 + 4) = *(Block8 *)((char *)local_4i + 4);
-            local_18->f0C = 0;
-            local_18->f0E = 0;
-            local_18->f10 = 0;
-            local_18 = (S_004713FB_m18 *)(func_005BEBC0((int)func_00471B00) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18 + 4) = *(Block8 *)((char *)local_4i + 4);
-            for (local_8g = 0; local_8g < 15; local_8g++) {
-                local_18 = (S_004713FB_m18 *)(func_005BEBC0((int)func_00471D09) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18 + 4) = *(Block8 *)((char *)local_4i + 4);
-                local_Cg->f00 = 0;
-                local_Cg->f02 = rand() & 0xfff;
-                local_Cg->f04 = -((rand() & 0x1ff) + 512);
-                func_00662598(local_Cg, local_14g);
-                local_Cg->f00 = rand() % 300 + 500;
-                local_Cg->f02 = 0;
-                local_Cg->f04 = 0;
-                func_006617FF(local_14g, local_Cg, (P_00BADF18 *)((int)local_18 + 12));
-                local_18->f16 = rand() & 0x3f;
-                local_18->f18 = rand() & 0x3f;
+        if (task->frame == 1) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSatelliteBeamBlast)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
+            newTask->stepX = 0;
+            newTask->stepY = 0;
+            newTask->stepZ = 0;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartSatelliteBeamRings)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
+            for (index = 0; index < 15; index++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSatelliteBeamSplinter)];
+                *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
+                vector->x = 0;
+                vector->y = rand() & 0xfff;
+                vector->z = -((rand() & 0x1ff) + 512);
+                PsxRotMatrixYXZ(vector, turnMatrix);
+                vector->x = rand() % 300 + 500;
+                vector->y = 0;
+                vector->z = 0;
+                PsxApplyMatrixSV(turnMatrix, vector, (PointWork *)((int)newTask + 12));
+                newTask->stepC = rand() & 0x3f;
+                newTask->valueD = rand() & 0x3f;
             }
-            local_18 = (S_004713FB_m18 *)(func_005BEBC0((int)func_00470F93) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18 + 4) = *(Block8 *)((char *)local_4i + 4);
-            local_18->f16 = 0x2000;
-            if (local_4i->f14 != -1) {
-                func_005C00C8(local_4i->f14);
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSatelliteBeamGroundGlow)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
+            newTask->stepC = 0x2000;
+            if (task->valueC != -1) {
+                ShowTargetHit(task->valueC);
             }
-            local_4i->f00 = 0xffff;
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00471692 ff7 func_00471692 */
-void func_00471692(void)
+/* WHAT IT DOES: Draws the thick beam of an impact.
+ * HOW: It is the model of the thin beam, four times as wide. It leans to one side, stays for 10
+ *      frames and gets narrower for 5 more. It is moved along the line of sight by valueD.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00471692 ff7 DrawSatelliteBeamColumn */
+void DrawSatelliteBeamColumn(void)
 {
-    S_00663133_8 *local_10i;
-    S_00471692_mC *local_Cd;
-    P_00A21A58 *local_8e;
-    int local_4i;
+    PsxTurnMatrix *matrix;
+    ShownEffectTask *task;
+    EffectScratchWork *thisScale;
+    int frames;
 
-    local_Cd = (S_00471692_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E4048 = func_00688905(1, D_00A45C48);
-    local_10i = (S_00663133_8 *)func_00660AC0(0);
-    local_8e = (P_00A21A58 *)((int)local_10i + 30);
-    local_4i = local_Cd->f02;
-    if (local_4i < 10) {
-        local_8e->f08 = 0x800;
-        local_8e->f00 = 0x800;
-        local_8e->f04 = 0x800;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    satelliteBeamColumnModel = GetDrawingOfSet(1, satelliteBeamDrawings);
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    thisScale = (EffectScratchWork *)((int)matrix + 30);
+    frames = task->frame;
+    if (frames < 10) {
+        thisScale->z = 0x800;
+        thisScale->x = 0x800;
+        thisScale->y = 0x800;
     } else {
-        local_4i -= 10;
-        if (local_4i < 5) {
-            local_8e->f08 = local_4i * -0x800 / 5 + 0x800;
-            local_8e->f00 = local_8e->f08;
-            local_8e->f04 = 0x800;
+        frames -= 10;
+        if (frames < 5) {
+            thisScale->z = frames * -0x800 / 5 + 0x800;
+            thisScale->x = thisScale->z;
+            thisScale->y = 0x800;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_00662598((P_009E5084 *)((int)local_Cd + 12), (S_005D2B8F_C *)local_10i);
-    local_10i->f12 = local_Cd->f04;
-    local_10i->f16 = local_Cd->f06;
-    local_10i->f1A = local_Cd->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10i, (S_00660E0B_8 *)local_10i);
-    func_005D2C8B((S_005D2C8B_8 *)local_10i);
-    func_00662E50((S_005D2B8F_C *)local_10i, (P_00A97BB4 *)local_8e);
-    func_00663370((P_00A21A58 *)((int)local_10i + 18), local_8e);
-    local_10i->f12 -= local_8e->f00 * local_Cd->f18 >> 12;
-    local_10i->f16 -= local_8e->f04 * local_Cd->f18 >> 12;
-    local_10i->f1A -= local_8e->f08 * local_Cd->f18 >> 12;
-    func_00663133(local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    D_00A45C2C = func_005D1B14((S_005D1B14_8 *)&D_007E4048, D_00BD27D8 + 112, 12, D_00A45C2C);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)matrix);
+    matrix->transX = task->x;
+    matrix->transY = task->y;
+    matrix->transZ = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    OrthonormalizeFromSecondColumn((PsxMatrixFromAxis *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)thisScale);
+    PsxVectorNormal((EffectScratchWork *)((int)matrix + 18), thisScale);
+    matrix->transX -= thisScale->x * task->valueD >> 12;
+    matrix->transY -= thisScale->y * task->valueD >> 12;
+    matrix->transZ -= thisScale->z * task->valueD >> 12;
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    satelliteBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&satelliteBeamColumnModel, battleOrderingTable + 112, 12, satelliteBeamPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00471892 ff7 func_00471892 */
-void func_00471892(void)
+/* WHAT IT DOES: Draws the blast of an impact.
+ * HOW: Three models lie at one place, the last one twice as large as the others. They grow
+ *      evenly for 20 frames and fade to black in the last 15.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00471892 ff7 DrawSatelliteBeamBlast */
+void DrawSatelliteBeamBlast(void)
 {
-    S_00663133_8 *local_14i;
-    S_005D2B8F_C *local_10d;
-    S_00471892_mC *local_Cf;
-    P_00A97BB4 *local_8f;
-    int local_4i;
+    PsxTurnMatrix *cameraMatrix;
+    PsxMatrix *matrix;
+    EffectTask *task;
+    ScaleWork *blastScale;
+    int frames;
 
-    local_Cf = (S_00471892_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10d = (S_005D2B8F_C *)func_00660AC0(0);
-    local_8f = (P_00A97BB4 *)((int)local_10d + 30);
-    local_14i = (S_00663133_8 *)((int)local_8f + 16);
-    local_4i = local_Cf->f02;
-    if (local_4i < 5) {
-        D_007E4062 = 0;
+    task = &effectTasks[currentEffectTask];
+    matrix = (PsxMatrix *)GetScratchpad(0);
+    blastScale = (ScaleWork *)((int)matrix + 30);
+    cameraMatrix = (PsxTurnMatrix *)((int)blastScale + 16);
+    frames = task->frame;
+    if (frames < 5) {
+        satelliteBeamBlastFade = 0;
     } else {
-        local_4i -= 5;
-        if (local_4i < 15) {
-            D_007E4062 = (local_4i << 12) / 15;
+        frames -= 5;
+        if (frames < 15) {
+            satelliteBeamBlastFade = (frames << 12) / 15;
         } else {
-            local_Cf->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_8f->f08 = (local_Cf->f02 << 12) / 20;
-    local_8f->f04 = local_8f->f08;
-    local_8f->f00 = local_8f->f04;
-    func_00662598((P_009E5084 *)((int)local_Cf + 12), local_10d);
-    local_10d->f12 = local_Cf->f04;
-    local_10d->f16 = local_Cf->f06;
-    local_10d->f1A = local_Cf->f08;
-    func_00662E50(local_10d, local_8f);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10d, (S_00660E0B_8 *)local_14i);
-    func_00663133(local_14i);
-    func_006631C7((S_00660E0B_8 *)local_14i);
-    func_00662E1F(0, 0, 0);
-    D_007E4058 = func_00688905(7, D_00A45C48);
-    D_00A45C2C = func_005D1B14((S_005D1B14_8 *)&D_007E4058, D_00BD27D8 + 112, 12, D_00A45C2C);
-    D_007E4058 = func_00688905(6, D_00A45C48);
-    D_00A45C2C = func_005D1B14((S_005D1B14_8 *)&D_007E4058, D_00BD27D8 + 112, 12, D_00A45C2C);
-    func_00662598((P_009E5084 *)D_00A45C50, local_10d);
-    local_8f->f08 = local_8f->f00 * 2;
-    local_8f->f04 = local_8f->f08;
-    local_8f->f00 = local_8f->f04;
-    func_00662E50(local_10d, local_8f);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10d, (S_00660E0B_8 *)local_14i);
-    func_00663133(local_14i);
-    D_007E4058 = func_00688905(2, D_00A45C48);
-    D_00A45C2C = func_005D1B14((S_005D1B14_8 *)&D_007E4058, D_00BD27D8 + 112, 12, D_00A45C2C);
-    if (!D_00DB2454) {
-        local_Cf->f02++;
+    blastScale->scaleZ = (task->frame << 12) / 20;
+    blastScale->scaleY = blastScale->scaleZ;
+    blastScale->scaleX = blastScale->scaleY;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), matrix);
+    matrix->transX = task->x;
+    matrix->transY = task->y;
+    matrix->transZ = task->z;
+    PsxScaleMatrix(matrix, blastScale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)cameraMatrix);
+    PsxSetRotMatrix(cameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)cameraMatrix);
+    PsxSetFarColour(0, 0, 0);
+    satelliteBeamBlastModel = GetDrawingOfSet(7, satelliteBeamDrawings);
+    satelliteBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&satelliteBeamBlastModel, battleOrderingTable + 112, 12, satelliteBeamPacketPointer);
+    satelliteBeamBlastModel = GetDrawingOfSet(6, satelliteBeamDrawings);
+    satelliteBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&satelliteBeamBlastModel, battleOrderingTable + 112, 12, satelliteBeamPacketPointer);
+    PsxRotMatrixYXZ((EffectScratchVector *)satelliteBeamBlastTurn, matrix);
+    blastScale->scaleZ = blastScale->scaleX * 2;
+    blastScale->scaleY = blastScale->scaleZ;
+    blastScale->scaleX = blastScale->scaleY;
+    PsxScaleMatrix(matrix, blastScale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)cameraMatrix);
+    PsxSetRotMatrix(cameraMatrix);
+    satelliteBeamBlastModel = GetDrawingOfSet(2, satelliteBeamDrawings);
+    satelliteBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&satelliteBeamBlastModel, battleOrderingTable + 112, 12, satelliteBeamPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00471B00 ff7 func_00471B00 */
-void func_00471B00(void)
+/* WHAT IT DOES: Starts the 13 rings of an impact, one per frame.
+ * HOW: Each is 100 units higher and larger than the one before. The last two start partly
+ *      faded.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00471B00 ff7 StartSatelliteBeamRings */
+void StartSatelliteBeamRings(void)
 {
-    S_00471B00_mC *local_Cb;
-    S_00471B00_m8 *local_8;
-    int unused_4m;
+    ShownEffectTask *newTask;
+    EffectTask *task;
+    int unused;
 
-    local_8 = (S_00471B00_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_Cb = (S_00471B00_mC *)(func_005BEBC0((int)func_00471BD1) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)((char *)local_8 + 4);
-        local_Cb->f16 = local_8->f02 * 0xc00 / 13 + 0x400;
-        if (local_8->f02 > 10) {
-            local_Cb->f02 = local_8->f02 - 10;
+        newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawSatelliteBeamRing)];
+        *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
+        newTask->stepC = task->frame * 0xc00 / 13 + 0x400;
+        if (task->frame > 10) {
+            newTask->frame = task->frame - 10;
         }
-        local_8->f06 -= 100;
-        local_8->f02++;
-        if (local_8->f02 >= 13) {
-            local_8->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x00471BD1 ff7 func_00471BD1 */
-void func_00471BD1(void)
-{
-    P_00A21A58 *local_8a;
-    S_00471BD1_m4 *local_4i;
-
-    local_4i = (S_00471BD1_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E4068 = func_00688905(3, D_00A45C48);
-    local_8a = func_00660AC0(0);
-    D_007E4072 = (local_4i->f02 << 12) / 3;
-    D_00A45C68 = local_4i->f16;
-    D_00A45C60 = D_00A45C68;
-    D_00A45C58 = D_00A45C60;
-    D_00A45C6A = local_4i->f04;
-    D_00A45C6E = local_4i->f06;
-    D_00A45C72 = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00A45C58, (S_00660E0B_8 *)local_8a);
-    func_00663133((S_00663133_8 *)local_8a);
-    func_006631C7((S_00660E0B_8 *)local_8a);
-    func_00662E1F(0, 0, 0);
-    D_00A45C2C = func_005D1B14((S_005D1B14_8 *)&D_007E4068, D_00BD27D8 + 112, 12, D_00A45C2C);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 3) {
-            local_4i->f00 = 0xffff;
+        task->y -= 100;
+        task->frame++;
+        if (task->frame >= 13) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00471D09 ff7 func_00471D09 */
-void func_00471D09(void)
+/* WHAT IT DOES: Draws one ring and lets it fade to black in 3 frames.
+ * HOW: The ring lies level and has the size its task was given.
+ * Entry: the task slot of the running effect (currentEffectTask); stepC is the size.
+ * Exit: nothing. */
+/* @implements 0x00471BD1 ff7 DrawSatelliteBeamRing */
+void DrawSatelliteBeamRing(void)
 {
-    S_00663133_8 *local_10i;
-    P_009E5084 *local_Cd;
-    S_00471D09_m8 *local_8e;
-    int local_4i;
+    EffectScratchWork *viewMatrix;
+    ShownEffectTask *task;
 
-    local_8e = (S_00471D09_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E4078 = func_00688985(5, D_00A45C48);
-    D_007E407C = func_00688945(5, D_00A45C48);
-    local_10i = (S_00663133_8 *)func_00660AC0(0);
-    local_Cd = (P_009E5084 *)((int)local_10i + 30);
-    local_4i = local_8e->f02;
-    if (local_4i < 10) {
-        D_007E4080 = 0x2c808080;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    satelliteBeamRingModel = GetDrawingOfSet(3, satelliteBeamDrawings);
+    viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+    satelliteBeamRingFade = (task->frame << 12) / 3;
+    satelliteBeamRingScaleZ = task->stepC;
+    satelliteBeamRingScaleY = satelliteBeamRingScaleZ;
+    satelliteBeamRingScaleX = satelliteBeamRingScaleY;
+    satelliteBeamRingX = task->x;
+    satelliteBeamRingY = task->y;
+    satelliteBeamRingZ = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&satelliteBeamRingScaleX, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    satelliteBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&satelliteBeamRingModel, battleOrderingTable + 112, 12, satelliteBeamPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 3) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws one splinter of the blast and moves it on.
+ * HOW: It tumbles about two axes, loses a sixteenth of its speed each frame and gets 60 more
+ *      downwards. It keeps its light for 10 frames and gets dark in 5 more.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00471D09 ff7 DrawSatelliteBeamSplinter */
+void DrawSatelliteBeamSplinter(void)
+{
+    PsxTurnMatrix *matrix;
+    EffectScratchVector *oneTurn;
+    MovingEffectTask *splinter;
+    int frames;
+
+    splinter = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    satelliteBeamSplinterAnimation = GetSecondOfSet(5, satelliteBeamDrawings);
+    satelliteBeamSplinterTexture = GetSpriteOfSet(5, satelliteBeamDrawings);
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    oneTurn = (EffectScratchVector *)((int)matrix + 30);
+    frames = splinter->frame;
+    if (frames < 10) {
+        satelliteBeamSplinterColour = 0x2c808080;
     } else {
-        local_4i -= 10;
-        if (local_4i < 5) {
-            D_007E4082 = local_4i * -128 / 5 + 128;
-            D_007E4081 = D_007E4082;
-            *(u8 *)&D_007E4080 = D_007E4081;
-            D_007E4083 = 46;
+        frames -= 10;
+        if (frames < 5) {
+            satelliteBeamSplinterBlue = frames * -128 / 5 + 128;
+            satelliteBeamSplinterGreen = satelliteBeamSplinterBlue;
+            *(u8 *)&satelliteBeamSplinterColour = satelliteBeamSplinterGreen;
+            satelliteBeamSplinterCode = 46;
         } else {
-            local_8e->f00 = 0xffff;
+            splinter->state = 0xffff;
             return;
         }
     }
-    local_Cd->f00 = local_8e->f02 * local_8e->f16;
-    local_Cd->f02 = local_8e->f02 * local_8e->f18;
-    local_Cd->f04 = 0;
-    func_00662598(local_Cd, (S_005D2B8F_C *)local_10i);
-    local_10i->f12 = local_8e->f04;
-    local_10i->f16 = local_8e->f06;
-    local_10i->f1A = local_8e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10i, (S_00660E0B_8 *)local_10i);
-    func_00663133(local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    D_00A45C2C = func_005D1F6B((S_005D1F6B_8 *)&D_007E4078, D_00BD27D8 + 112, 12, D_00A45C2C);
-    if (!D_00DB2454) {
-        local_8e->f02++;
-        local_8e->f04 += local_8e->f0C;
-        local_8e->f06 += local_8e->f0E;
-        local_8e->f08 += local_8e->f10;
-        local_8e->f0C = local_8e->f0C * 0xf00 >> 12;
-        local_8e->f0E = (local_8e->f0E * 0xf00 >> 12) + 60;
-        local_8e->f10 = local_8e->f10 * 0xf00 >> 12;
+    oneTurn->x = splinter->frame * splinter->stepC;
+    oneTurn->y = splinter->frame * splinter->valueD;
+    oneTurn->z = 0;
+    PsxRotMatrixYXZ(oneTurn, (PsxMatrix *)matrix);
+    matrix->transX = splinter->x;
+    matrix->transY = splinter->y;
+    matrix->transZ = splinter->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    satelliteBeamPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&satelliteBeamSplinterAnimation, battleOrderingTable + 112, 12, satelliteBeamPacketPointer);
+    if (!battlePaused) {
+        splinter->frame++;
+        splinter->x += splinter->stepX;
+        splinter->y += splinter->stepY;
+        splinter->z += splinter->stepZ;
+        splinter->stepX = splinter->stepX * 0xf00 >> 12;
+        splinter->stepY = (splinter->stepY * 0xf00 >> 12) + 60;
+        splinter->stepZ = splinter->stepZ * 0xf00 >> 12;
     }
 }

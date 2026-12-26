@@ -1,226 +1,282 @@
 #include "game.h"
 
-/* @draft 0x00465EE0 ff7 func_00465EE0 */
-void func_00465EE0(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 4 models and sprites from the folder
+ *      LIMIT/A_MAX.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x00465EE0 ff7 LoadAngermaxDrawings */
+void LoadAngermaxDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00A330E4) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_007E33A0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT/A_MAX", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A330E4, local_18e);
+    if (battleResources && !angermaxDrawings) {
+        fileCount = 4;
+        files = angermaxFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("LIMIT/A_MAX", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&angermaxDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x00465F70 ff7 func_00465F70 */
-int func_00465F70(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and sounds of Barret's limit break Angermax.
+ * HOW: Loads the drawings when they are not there yet, sets the packet memory back to its
+ *      beginning and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0; one effect task is running. */
+/* @implements 0x00465F70 ff7 PlayAngermax */
+int PlayAngermax(int targetMask, int actor)
 {
-    func_00465EE0();
-    D_00A330C0 = (S_0044246C_m50 *)D_00D7FB00;
-    func_00465F96(arg0, arg1);
+    LoadAngermaxDrawings();
+    angermaxPacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    StartAngermax(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x00465F96 ff7 func_00465F96 */
-void func_00465F96(int arg0, int arg1)
+/* WHAT IT DOES: Remembers who shoots at whom and starts the task that runs Angermax.
+ * HOW: The state of the new task is used as the number of the next shot, so it is set to 0. The
+ *      mask of the targets is stored but no routine of the effect reads it.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00465F96 ff7 StartAngermax */
+void StartAngermax(int targetMask, int actor)
 {
-    s16 *local_4i;
+    s16 *shotNumber;
 
-    D_00A330C4 = arg0;
-    D_00A330CC = arg1;
-    local_4i = (s16 *)(func_005BEBC0((int)func_00465FD3) * 32 + (int)&D_00BECDC8[0].f00);
-    *local_4i = 0;
+    angermaxTargetMask = targetMask;
+    angermaxActor = actor;
+    shotNumber = (s16 *)(StartEffectTask((int)RunAngermax) * 32 + (int)&effectTasks[0].state);
+    *shotNumber = 0;
 }
 
-/* @draft 0x00465FD3 ff7 func_00465FD3 */
-void func_00465FD3(void)
+/* WHAT IT DOES: Runs Angermax frame by frame: each shot flashes at the gun, bursts on its
+ *      target and gives the damage of that hit.
+ * HOW: Nothing moves on while the battle is paused. The first sound is played in frame 8. A
+ *      table gives the frame of every shot; the targets come one after the other from the
+ *      target list. For each shot the flash at the gun and the burst are started and the battle
+ *      is told which hit it is. The entry 255 of the target list ends the task, and the sound
+ *      of the shots is stopped.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the number of
+ *        the next shot.
+ * Exit: nothing. */
+/* @implements 0x00465FD3 ff7 RunAngermax */
+void RunAngermax(void)
 {
-    S_004FAA1C_m14 *local_Cb;
-    S_00465FD3_m8 *local_8;
-    int unused_4m;
+    ImpactRecord *message;
+    EffectTask *theTask;
+    int unused;
 
-    local_8 = (S_00465FD3_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    theTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_8->f02 == 8) {
-            func_005BFF63(40, func_005C0035((P_009E5084 *)(D_00A330CC * 0x1aec + (int)&D_00BD2828[0].f166)), 273);
+        if (theTask->frame == 8) {
+            PlayEffectSound(40, GetSoundPan((EffectScratchVector *)(angermaxActor * 0x1aec + (int)&battleActorStates[0].x)), 273);
         }
-        if (local_8->f02 == D_007E34C0[local_8->f00]) {
-            D_00A330F0 = D_00BF7518[local_8->f00];
-            if (D_00A330F0 != 255) {
-                func_005BEBC0((int)func_00466777);
-                func_00466119(D_00A330F0);
-                local_Cb = func_005BFA10(10);
-                local_Cb->f00 = D_00A330F0;
-                local_Cb->f10 = local_8->f00;
-                local_8->f00++;
-                func_005BFF63(41, func_005C0035((P_009E5084 *)(D_00A330F0 * 0x1aec + (int)&D_00BD2828[0].f166)), 15);
+        if (theTask->frame == angermaxShotFrames[theTask->state]) {
+            angermaxTarget = effectTargetList[theTask->state];
+            if (angermaxTarget != 255) {
+                StartEffectTask((int)DrawAngermaxMuzzleFlash);
+                StartAngermaxBurst(angermaxTarget);
+                message = NewEffectMessage(10);
+                message->target = angermaxTarget;
+                message->angle = theTask->state;
+                theTask->state++;
+                PlayEffectSound(41, GetSoundPan((EffectScratchVector *)(angermaxTarget * 0x1aec + (int)&battleActorStates[0].x)), 15);
             } else {
-                func_005BFF63(40, 64, 0);
-                local_8->f00 = 0xffff;
+                PlayEffectSound(40, 64, 0);
+                theTask->state = 0xffff;
             }
         }
-        local_8->f02++;
+        theTask->frame++;
     }
 }
 
-/* @draft 0x00466119 ff7 func_00466119 */
-void func_00466119(int arg0)
+/* WHAT IT DOES: Starts the burst of one Angermax shot on its target: a flash, a cloud and 15
+ *      sparks.
+ * HOW: The burst stands at the part of the body that effects are aimed at, moved by up to half
+ *      the radius of the body along each axis. Flash and cloud are drawn nearer to the camera
+ *      by the radius. Each spark has full red, no blue and a random green part, and flies at
+ *      300 to 499 units per frame in a direction that is turned towards the shooter. The two
+ *      tests of a constant 0 keep a second, unused speed and angle in the code.
+ * Entry: the actor that is hit.
+ * Exit: nothing; 17 effect tasks are started. */
+/* @implements 0x00466119 ff7 StartAngermaxBurst */
+void StartAngermaxBurst(int target)
 {
-    int local_14i;
-    int local_10d;
-    S_00466119_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    int speedUsed;
+    int rollUsed;
+    FadeEffectTask *newTask;
+    int index;
+    int radius;
 
-    if (!(D_00A330BC & 1)) {
-        D_00A330BC |= 1;
-        D_00A330D0 = (P_00BADF18 *)func_00660AC0(0);
+    if (!(angermaxHitPointReady & 1)) {
+        angermaxHitPointReady |= 1;
+        angermaxHitPoint = (PointWork *)GetScratchpad(0);
     }
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, D_00A330D0);
-    local_4i = D_00BD2828[arg0].f12;
-    D_00A330D0->f00 += rand() % (local_4i / 2 * 2) - local_4i / 2;
-    D_00A330D0->f02 += rand() % (local_4i / 2 * 2) - local_4i / 2;
-    D_00A330D0->f04 += rand() % (local_4i / 2 * 2) - local_4i / 2;
-    local_Cf = (S_00466119_mC *)(func_005BEBC0((int)func_00466419) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_Cf + 4) = *(Block8 *)D_00A330D0;
-    local_Cf->f18 = -local_4i;
-    local_Cf = (S_00466119_mC *)(func_005BEBC0((int)func_0046649D) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_Cf + 4) = *(Block8 *)D_00A330D0;
-    local_Cf->f18 = -local_4i;
-    for (local_8f = 0; local_8f < 15; local_8f++) {
-        local_Cf = (S_00466119_mC *)(func_005BEBC0((int)func_00466574) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_Cf + 4) = *(Block8 *)D_00A330D0;
-        local_Cf->f14 = 255;
-        local_Cf->f15 = rand() & 0xff;
-        local_Cf->f16 = 0;
-        local_Cf->f17 = 98;
-        D_00A330D0->f08 = rand() & 0xfff;
-        D_00A330D0->f0A = D_00BD2828[D_00A330CC].f160 - 0x400;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, angermaxHitPoint);
+    radius = battleActorStates[target].bodyRadius;
+    angermaxHitPoint->x += rand() % (radius / 2 * 2) - radius / 2;
+    angermaxHitPoint->y += rand() % (radius / 2 * 2) - radius / 2;
+    angermaxHitPoint->z += rand() % (radius / 2 * 2) - radius / 2;
+    newTask = (FadeEffectTask *)&effectTasks[StartEffectTask((int)DrawAngermaxFlash)];
+    *(Block8 *)((char *)newTask + 4) = *(Block8 *)angermaxHitPoint;
+    newTask->size = -radius;
+    newTask = (FadeEffectTask *)&effectTasks[StartEffectTask((int)DrawAngermaxCloud)];
+    *(Block8 *)((char *)newTask + 4) = *(Block8 *)angermaxHitPoint;
+    newTask->size = -radius;
+    for (index = 0; index < 15; index++) {
+        newTask = (FadeEffectTask *)&effectTasks[StartEffectTask((int)DrawAngermaxSpark)];
+        *(Block8 *)((char *)newTask + 4) = *(Block8 *)angermaxHitPoint;
+        newTask->sparkRed = 255;
+        newTask->sparkGreen = rand() & 0xff;
+        newTask->sparkBlue = 0;
+        newTask->sparkCode = 98;
+        angermaxHitPoint->secondX = rand() & 0xfff;
+        angermaxHitPoint->secondY = battleActorStates[angermaxActor].turnY - 0x400;
         if (0) {
-            local_10d = 0x400;
+            rollUsed = 0x400;
         } else {
-            local_10d = rand() % 256 + 768;
+            rollUsed = rand() % 256 + 768;
         }
-        D_00A330D0->f0C = local_10d;
-        func_00662598((P_009E5084 *)((int)D_00A330D0 + 8), (S_005D2B8F_C *)((int)D_00A330D0 + 16));
+        angermaxHitPoint->secondZ = rollUsed;
+        PsxRotMatrixYXZ((EffectScratchVector *)((int)angermaxHitPoint + 8), (PsxMatrix *)((int)angermaxHitPoint + 16));
         if (0) {
-            local_14i = 500;
+            speedUsed = 500;
         } else {
-            local_14i = rand() % 200 + 300;
+            speedUsed = rand() % 200 + 300;
         }
-        D_00A330D0->f08 = local_14i;
-        D_00A330D0->f0A = 0;
-        D_00A330D0->f0C = 0;
-        func_006617FF((S_005D2B8F_C *)((int)D_00A330D0 + 16), (P_009E5084 *)((int)D_00A330D0 + 8), (P_00BADF18 *)((int)local_Cf + 12));
+        angermaxHitPoint->secondX = speedUsed;
+        angermaxHitPoint->secondY = 0;
+        angermaxHitPoint->secondZ = 0;
+        PsxApplyMatrixSV((PsxMatrix *)((int)angermaxHitPoint + 16), (EffectScratchVector *)((int)angermaxHitPoint + 8), (PointWork *)((int)newTask + 12));
     }
 }
 
-/* @draft 0x00466419 ff7 func_00466419 */
-void func_00466419(void)
+/* WHAT IT DOES: Draws the bright flash of a hit for one frame.
+ * HOW: The model faces the camera at half size. The task ends at once when the battle is not
+ *      paused.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00466419 ff7 DrawAngermaxFlash */
+void DrawAngermaxFlash(void)
 {
-    S_00466419_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_00466419_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E33F0 = func_00688905(0, D_00A330E4);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x800, local_4i->f18);
-    D_00A330C0 = func_005D1B14((S_005D1B14_8 *)&D_007E33F0, D_00BD27D8 + 112, 12, D_00A330C0);
-    if (!D_00DB2454) {
-        local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    angermaxFlashModel = GetDrawingOfSet(0, angermaxDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x800, task->valueD);
+    angermaxPacketPointer = DrawEffectModel((ModelDrawRequest *)&angermaxFlashModel, battleOrderingTable + 112, 12, angermaxPacketPointer);
+    if (!battlePaused) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x0046649D ff7 func_0046649D */
-void func_0046649D(void)
+/* WHAT IT DOES: Draws the cloud of the explosion on a target.
+ * HOW: Plays the sprite frame by frame, facing the camera at twice its size, and ends the task
+ *      after the last frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0046649D ff7 DrawAngermaxCloud */
+void DrawAngermaxCloud(void)
 {
-    S_0046649D_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_0046649D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E3400 = func_00688985(3, D_00A330E4);
-    D_007E3404 = func_00688945(3, D_00A330E4);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, local_4i->f18);
-    D_007E340C = local_4i->f02;
-    D_00A330C0 = func_005D1F6B((S_005D1F6B_8 *)&D_007E3400, D_00BD27D8 + 112, 12, D_00A330C0);
-    if (!D_00DB2454 && D_007E3400) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_007E3400->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    angermaxCloudAnimation = GetSecondOfSet(3, angermaxDrawings);
+    angermaxCloudTexture = GetSpriteOfSet(3, angermaxDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, task->valueD);
+    angermaxCloudFrame = task->frame;
+    angermaxPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&angermaxCloudAnimation, battleOrderingTable + 112, 12, angermaxPacketPointer);
+    if (!battlePaused && angermaxCloudAnimation) {
+        task->frame++;
+        if (task->frame >= angermaxCloudAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00466574 ff7 func_00466574 */
-void func_00466574(void)
+/* WHAT IT DOES: Draws one spark of a hit and moves it on.
+ * HOW: The spark is a small rectangle of 2 by 2 pixels that fades to black in 5 frames. Each
+ *      frame it keeps seven eighths of its speed and gets 10 more downwards. It is not drawn
+ *      when the projection fails.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing; the task ends after 5 frames. */
+/* @implements 0x00466574 ff7 DrawAngermaxSpark */
+void DrawAngermaxSpark(void)
 {
-    S_00466574_m8 *local_8a;
-    S_00466574_m4 *local_4i;
+    PsxFaceBytes *packet;
+    MovingEffectTask *task;
 
-    local_4i = (S_00466574_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A330E0 & 1)) {
-        D_00A330E0 |= 1;
-        D_00A330C8 = func_00660AC0(0);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(angermaxSparkWorkReady & 1)) {
+        angermaxSparkWorkReady |= 1;
+        angermaxSparkWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    local_8a = (S_00466574_m8 *)func_00666D07();
-    local_8a->f00 = local_8a->f00 & 0xffffff | 0x3000000;
-    local_8a->f07 = 96;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    D_00A330C8->f00 = func_00662D3E((P_009E5084 *)((int)local_4i + 4), (S_004A9F41_10 *)((int)local_8a + 8), (P_00A21A58 *)((int)D_00A330C8 + 4), (int *)((int)D_00A330C8 + 8));
-    if (!(D_00A330C8->f08 & 0x60000)) {
-        local_8a->f00 = 0x3000000;
-        func_00662E1F(0, 0, 0);
-        func_0066BCF7((S_0066BCF7_8 *)((int)local_4i + 20), (local_4i->f02 << 12) / 5, (P_00A76A28 *)((int)local_8a + 4));
-        local_8a->f0C = 0x20002;
-        func_006669F7(func_00660AE7(), func_00660AF4());
-        func_00669EEE((S_00669EEE_m64 *)local_8a);
+    packet = (PsxFaceBytes *)GetPrimitiveBuffer();
+    packet->tag = packet->tag & 0xffffff | 0x3000000;
+    packet->code = 96;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    angermaxSparkWork->x = PsxRotTransPersKeepDepth((EffectScratchVector *)((int)task + 4), (ScratchCorners *)((int)packet + 8), (EffectScratchWork *)((int)angermaxSparkWork + 4), (int *)((int)angermaxSparkWork + 8));
+    if (!(angermaxSparkWork->z & 0x60000)) {
+        packet->tag = 0x3000000;
+        PsxSetFarColour(0, 0, 0);
+        PsxDpqColour((ColourBytes *)((int)task + 20), (task->frame << 12) / 5, (ColourBytes *)((int)packet + 4));
+        packet->uv0 = 0x20002;
+        SetPrimitiveDepth(PsxGetLastDepth(), PsxGetLastInverseW());
+        DrawPsxPrimitive((PsxPacket *)packet);
     }
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 5) {
-            local_4i->f00 = 0xffff;
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 5) {
+            task->state = 0xffff;
         } else {
-            local_4i->f04 += local_4i->f0C;
-            local_4i->f06 += local_4i->f0E;
-            local_4i->f08 += local_4i->f10;
-            local_4i->f0C = local_4i->f0C * 0xe00 >> 12;
-            local_4i->f0E = (local_4i->f0E * 0xe00 >> 12) + 10;
-            local_4i->f10 = local_4i->f10 * 0xe00 >> 12;
+            task->x += task->stepX;
+            task->y += task->stepY;
+            task->z += task->stepZ;
+            task->stepX = task->stepX * 0xe00 >> 12;
+            task->stepY = (task->stepY * 0xe00 >> 12) + 10;
+            task->stepZ = task->stepZ * 0xe00 >> 12;
         }
     }
 }
 
-/* @draft 0x00466777 ff7 func_00466777 */
-void func_00466777(void)
+/* WHAT IT DOES: Draws the flash at the mouth of Barret's gun for one frame.
+ * HOW: Two models are drawn, each with its own fixed place on the weapon. The matrix of the
+ *      weapon is fetched again before each of them. The task ends in the same frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00466777 ff7 DrawAngermaxMuzzleFlash */
+void DrawAngermaxMuzzleFlash(void)
 {
-    s16 *local_4i;
+    s16 *taskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A330D4 & 1)) {
-        D_00A330D4 |= 1;
-        D_00A330B8 = func_00660AC0(0);
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    if (!(angermaxMuzzleWorkReady & 1)) {
+        angermaxMuzzleWorkReady |= 1;
+        angermaxMuzzleWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_007E34A0 = func_00688905(2, D_00A330E4);
-    D_007E34B0 = func_00688905(1, D_00A330E4);
-    func_00429328(D_00A330CC, -1, (S_00663133_8 *)(D_00A330CC * 64 + (int)D_00BD24E0));
-    func_00661945((S_005D2B8F_C *)(D_00A330CC * 64 + (int)D_00BD24E0), D_007E3460, (S_00660E0B_8 *)D_00A330B8);
-    func_00663133((S_00663133_8 *)D_00A330B8);
-    func_006631C7((S_00660E0B_8 *)D_00A330B8);
-    D_00A330C0 = func_005D1B14((S_005D1B14_8 *)&D_007E34A0, D_00BD27D8 + 112, 12, D_00A330C0);
-    func_00429328(D_00A330CC, -1, (S_00663133_8 *)(D_00A330CC * 64 + (int)D_00BD24E0));
-    func_00661945((S_005D2B8F_C *)(D_00A330CC * 64 + (int)D_00BD24E0), D_007E3480, (S_00660E0B_8 *)D_00A330B8);
-    func_00663133((S_00663133_8 *)D_00A330B8);
-    func_006631C7((S_00660E0B_8 *)D_00A330B8);
-    D_00A330C0 = func_005D1B14((S_005D1B14_8 *)&D_007E34B0, D_00BD27D8 + 112, 12, D_00A330C0);
-    *local_4i = 0xffff;
+    angermaxMuzzleModelA = GetDrawingOfSet(2, angermaxDrawings);
+    angermaxMuzzleModelB = GetDrawingOfSet(1, angermaxDrawings);
+    GetActorBoneMatrix(angermaxActor, -1, (PsxTurnMatrix *)(angermaxActor * 64 + (int)actorWeaponMatrices));
+    PsxCompMatrix((PsxMatrix *)(angermaxActor * 64 + (int)actorWeaponMatrices), angermaxMuzzleMatrixA, (PsxMatrixNode *)angermaxMuzzleWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)angermaxMuzzleWork);
+    PsxSetTransMatrix((PsxMatrixNode *)angermaxMuzzleWork);
+    angermaxPacketPointer = DrawEffectModel((ModelDrawRequest *)&angermaxMuzzleModelA, battleOrderingTable + 112, 12, angermaxPacketPointer);
+    GetActorBoneMatrix(angermaxActor, -1, (PsxTurnMatrix *)(angermaxActor * 64 + (int)actorWeaponMatrices));
+    PsxCompMatrix((PsxMatrix *)(angermaxActor * 64 + (int)actorWeaponMatrices), angermaxMuzzleMatrixB, (PsxMatrixNode *)angermaxMuzzleWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)angermaxMuzzleWork);
+    PsxSetTransMatrix((PsxMatrixNode *)angermaxMuzzleWork);
+    angermaxPacketPointer = DrawEffectModel((ModelDrawRequest *)&angermaxMuzzleModelB, battleOrderingTable + 112, 12, angermaxPacketPointer);
+    *taskState = 0xffff;
 }

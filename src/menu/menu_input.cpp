@@ -1,163 +1,175 @@
 #include "game.h"
 
-/* @draft 0x006EAEF0 ff7 func_006EAEF0 */
-void func_006EAEF0(S_006EAEF0_8 *arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11, int arg12, int arg13, int arg14)
+/* WHAT IT DOES: Fills the record of a menu cursor.
+ * HOW: Stores the fourteen values.
+ * Entry: the cursor, then its fields in their order.
+ * Exit: nothing. */
+/* @implements 0x006EAEF0 ff7 InitMenuCursor */
+void InitMenuCursor(MenuCursor *cursor, int columnArg, int rowArg, int visibleColumnsArg, int visibleRowsArg, int firstColumnArg, int firstRowArg, int totalColumnsArg, int totalRowsArg, int columnStepArg, int rowStepArg, int columnWrapArg, int rowWrapArg, int scrollStateArg, int turnsPages)
 {
-    arg0->f00 = arg1;
-    arg0->f04 = arg2;
-    arg0->f08 = arg3;
-    arg0->f0C = arg4;
-    arg0->f10 = arg5;
-    arg0->f14 = arg6;
-    arg0->f18 = arg7;
-    arg0->f1C = arg8;
-    arg0->f20 = arg9;
-    arg0->f24 = arg10;
-    arg0->f28 = arg11;
-    arg0->f2C = arg12;
-    arg0->f30 = arg13;
-    arg0->f34 = arg14;
+    cursor->column = columnArg;
+    cursor->row = rowArg;
+    cursor->visibleColumns = visibleColumnsArg;
+    cursor->visibleRows = visibleRowsArg;
+    cursor->firstColumn = firstColumnArg;
+    cursor->firstRow = firstRowArg;
+    cursor->totalColumns = totalColumnsArg;
+    cursor->totalRows = totalRowsArg;
+    cursor->columnStep = columnStepArg;
+    cursor->rowStep = rowStepArg;
+    cursor->columnWrap = columnWrapArg;
+    cursor->rowWrap = rowWrapArg;
+    cursor->scrollState = scrollStateArg;
+    cursor->turnsPages = turnsPages;
 }
 
-/* @draft 0x006EAF72 ff7 func_006EAF72 */
-void func_006EAF72(S_006EAF72_8 *arg0)
+/* WHAT IT DOES: Moves a menu cursor by the buttons and scrolls its list.
+ * HOW: While the list scrolls no button is read: a step takes four frames, and the first row
+ *      changes at the start for up and at the end for down. Up and down come before left and
+ *      right, and those before the buttons that turn a page. What happens at an end depends on
+ *      the two settings of the cursor. A page that would go past the end stops there without a
+ *      sound. Each move plays a sound.
+ * Entry: the cursor.
+ * Exit: nothing; the cursor is changed. */
+/* @implements 0x006EAF72 ff7 MoveMenuCursor */
+void MoveMenuCursor(MenuCursor *cursor)
 {
-    if (!arg0->f30) {
-        if (func_006EB572(0x1000, 1)) {
-            arg0->f04--;
-            switch (arg0->f2C) {
+    if (!cursor->scrollState) {
+        if (IsMenuInputRepeated(0x1000, 1)) {
+            cursor->row--;
+            switch (cursor->rowWrap) {
             case 0:
-                if (arg0->f04 < 0) {
-                    arg0->f04 = 0;
-                    if (arg0->f14 > 0) {
-                        arg0->f14--;
-                        arg0->f24 = -3;
-                        arg0->f30 = 1;
-                        func_0073B9CA(1);
+                if (cursor->row < 0) {
+                    cursor->row = 0;
+                    if (cursor->firstRow > 0) {
+                        cursor->firstRow--;
+                        cursor->rowStep = -3;
+                        cursor->scrollState = 1;
+                        PlaySoundEffect(1);
                     }
                 } else {
-                    func_0073B9CA(1);
+                    PlaySoundEffect(1);
                 }
                 break;
             case 1:
-                if (arg0->f04 < 0) {
-                    arg0->f04 = arg0->f0C - 1;
+                if (cursor->row < 0) {
+                    cursor->row = cursor->visibleRows - 1;
                 }
-                func_0073B9CA(1);
+                PlaySoundEffect(1);
             }
         } else {
-            if (func_006EB572(0x4000, 2)) {
-                arg0->f04++;
-                switch (arg0->f2C) {
+            if (IsMenuInputRepeated(0x4000, 2)) {
+                cursor->row++;
+                switch (cursor->rowWrap) {
                 case 0:
-                    if (arg0->f04 >= arg0->f0C) {
-                        arg0->f04 = arg0->f0C - 1;
-                        if (arg0->f14 < arg0->f1C - arg0->f0C) {
-                            arg0->f24 = -1;
-                            arg0->f30 = 2;
-                            func_0073B9CA(1);
+                    if (cursor->row >= cursor->visibleRows) {
+                        cursor->row = cursor->visibleRows - 1;
+                        if (cursor->firstRow < cursor->totalRows - cursor->visibleRows) {
+                            cursor->rowStep = -1;
+                            cursor->scrollState = 2;
+                            PlaySoundEffect(1);
                         }
                     } else {
-                        func_0073B9CA(1);
+                        PlaySoundEffect(1);
                     }
                     break;
                 case 1:
-                    if (arg0->f04 >= arg0->f0C) {
-                        arg0->f04 = 0;
+                    if (cursor->row >= cursor->visibleRows) {
+                        cursor->row = 0;
                     }
-                    func_0073B9CA(1);
+                    PlaySoundEffect(1);
                 }
             } else {
-                if (func_006EB572(0x8000, 8)) {
-                    switch (arg0->f28) {
+                if (IsMenuInputRepeated(0x8000, 8)) {
+                    switch (cursor->columnWrap) {
                     case 0:
-                        arg0->f00--;
-                        if (arg0->f00 < 0) {
-                            arg0->f00 = 0;
+                        cursor->column--;
+                        if (cursor->column < 0) {
+                            cursor->column = 0;
                         } else {
-                            func_0073B9CA(1);
+                            PlaySoundEffect(1);
                         }
                         break;
                     case 1:
-                        arg0->f00--;
-                        if (arg0->f00 < 0) {
-                            arg0->f00 = arg0->f08 - 1;
+                        cursor->column--;
+                        if (cursor->column < 0) {
+                            cursor->column = cursor->visibleColumns - 1;
                         }
-                        func_0073B9CA(1);
+                        PlaySoundEffect(1);
                         break;
                     case 2:
-                        if (!arg0->f00 && (!arg0->f04 && !arg0->f14)) {
+                        if (!cursor->column && (!cursor->row && !cursor->firstRow)) {
                         } else {
-                            arg0->f00--;
-                            if (arg0->f00 < 0) {
-                                arg0->f00 = arg0->f08 - 1;
-                                arg0->f04--;
-                                if (arg0->f04 < 0) {
-                                    arg0->f04 = 0;
-                                    if (arg0->f14 > 0) {
-                                        arg0->f14--;
-                                        arg0->f24 = -3;
-                                        arg0->f30 = 1;
+                            cursor->column--;
+                            if (cursor->column < 0) {
+                                cursor->column = cursor->visibleColumns - 1;
+                                cursor->row--;
+                                if (cursor->row < 0) {
+                                    cursor->row = 0;
+                                    if (cursor->firstRow > 0) {
+                                        cursor->firstRow--;
+                                        cursor->rowStep = -3;
+                                        cursor->scrollState = 1;
                                     }
                                 }
                             }
-                            func_0073B9CA(1);
+                            PlaySoundEffect(1);
                         }
                     }
                 } else {
-                    if (func_006EB572(0x2000, 4)) {
-                        switch (arg0->f28) {
+                    if (IsMenuInputRepeated(0x2000, 4)) {
+                        switch (cursor->columnWrap) {
                         case 0:
-                            arg0->f00++;
-                            if (arg0->f00 >= arg0->f08) {
-                                arg0->f00 = arg0->f08 - 1;
+                            cursor->column++;
+                            if (cursor->column >= cursor->visibleColumns) {
+                                cursor->column = cursor->visibleColumns - 1;
                             } else {
-                                func_0073B9CA(1);
+                                PlaySoundEffect(1);
                             }
                             break;
                         case 1:
-                            arg0->f00++;
-                            if (arg0->f00 >= arg0->f08) {
-                                arg0->f00 = 0;
+                            cursor->column++;
+                            if (cursor->column >= cursor->visibleColumns) {
+                                cursor->column = 0;
                             }
-                            func_0073B9CA(1);
+                            PlaySoundEffect(1);
                             break;
                         case 2:
-                            if (arg0->f00 == arg0->f08 - 1 && (arg0->f04 == arg0->f0C - 1 && arg0->f14 == arg0->f1C - arg0->f0C)) {
+                            if (cursor->column == cursor->visibleColumns - 1 && (cursor->row == cursor->visibleRows - 1 && cursor->firstRow == cursor->totalRows - cursor->visibleRows)) {
                             } else {
-                                arg0->f00++;
-                                if (arg0->f00 >= arg0->f08) {
-                                    arg0->f00 = 0;
-                                    if (arg0->f04 >= arg0->f0C) {
-                                        arg0->f00 = 0;
+                                cursor->column++;
+                                if (cursor->column >= cursor->visibleColumns) {
+                                    cursor->column = 0;
+                                    if (cursor->row >= cursor->visibleRows) {
+                                        cursor->column = 0;
                                     }
-                                    arg0->f04++;
-                                    if (arg0->f04 >= arg0->f0C) {
-                                        arg0->f04 = arg0->f0C - 1;
-                                        if (arg0->f14 < arg0->f1C - arg0->f0C) {
-                                            arg0->f24 = -1;
-                                            arg0->f30 = 2;
+                                    cursor->row++;
+                                    if (cursor->row >= cursor->visibleRows) {
+                                        cursor->row = cursor->visibleRows - 1;
+                                        if (cursor->firstRow < cursor->totalRows - cursor->visibleRows) {
+                                            cursor->rowStep = -1;
+                                            cursor->scrollState = 2;
                                         }
                                     }
                                 }
-                                func_0073B9CA(1);
+                                PlaySoundEffect(1);
                             }
                         }
-                    } else if (arg0->f34) {
-                        if (func_006EB5B1(8)) {
-                            arg0->f14 += arg0->f0C;
-                            if (arg0->f14 > arg0->f1C - arg0->f0C) {
-                                arg0->f14 = arg0->f1C - arg0->f0C;
+                    } else if (cursor->turnsPages) {
+                        if (IsMenuButtonRepeated(8)) {
+                            cursor->firstRow += cursor->visibleRows;
+                            if (cursor->firstRow > cursor->totalRows - cursor->visibleRows) {
+                                cursor->firstRow = cursor->totalRows - cursor->visibleRows;
                             } else {
-                                func_0073B9CA(1);
+                                PlaySoundEffect(1);
                             }
                         } else {
-                            if (func_006EB5B1(4)) {
-                                arg0->f14 -= arg0->f0C;
-                                if (arg0->f14 < 0) {
-                                    arg0->f14 = 0;
+                            if (IsMenuButtonRepeated(4)) {
+                                cursor->firstRow -= cursor->visibleRows;
+                                if (cursor->firstRow < 0) {
+                                    cursor->firstRow = 0;
                                 } else {
-                                    func_0073B9CA(1);
+                                    PlaySoundEffect(1);
                                 }
                             }
                         }
@@ -166,80 +178,106 @@ void func_006EAF72(S_006EAF72_8 *arg0)
             }
         }
     } else {
-        switch (arg0->f30) {
+        switch (cursor->scrollState) {
         case 1:
-            arg0->f24++;
-            if (!arg0->f24) {
-                arg0->f30 = 0;
-                arg0->f24 = 0;
+            cursor->rowStep++;
+            if (!cursor->rowStep) {
+                cursor->scrollState = 0;
+                cursor->rowStep = 0;
             }
             break;
         case 2:
-            arg0->f24--;
-            if (arg0->f24 == -4) {
-                arg0->f14++;
-                arg0->f30 = 0;
-                arg0->f24 = 0;
+            cursor->rowStep--;
+            if (cursor->rowStep == -4) {
+                cursor->firstRow++;
+                cursor->scrollState = 0;
+                cursor->rowStep = 0;
             }
         }
     }
 }
 
-/* @draft 0x006EB4D7 ff7 func_006EB4D7 */
-int func_006EB4D7(int arg0, int arg1)
+/* WHAT IT DOES: Tells whether a button or a direction of the mouse is held.
+ * HOW: Asks the buttons and the bits of the mouse.
+ * Entry: buttons, bits of the mouse.
+ * Exit: not 0 when one of them is. */
+/* @implements 0x006EB4D7 ff7 IsMenuInputHeld */
+int IsMenuInputHeld(int buttons, int mouseMask)
 {
-    int local_8a;
-    int local_4i;
+    int isHeld;
+    int oneMouseBits;
 
-    local_4i = func_0041AFFF();
-    local_8a = func_0041AAD7(arg0) || local_4i & arg1;
-    return local_8a;
+    oneMouseBits = GetMouseActions();
+    isHeld = AreButtonsHeld(buttons) || oneMouseBits & mouseMask;
+    return isHeld;
 }
 
-/* @draft 0x006EB51C ff7 func_006EB51C */
-int func_006EB51C(int arg0, int arg1)
+/* WHAT IT DOES: Tells whether a button was just pressed or a direction of the mouse is held.
+ * HOW: Asks the buttons and the bits of the mouse.
+ * Entry: buttons, bits of the mouse.
+ * Exit: not 0 when one of them is. */
+/* @implements 0x006EB51C ff7 IsMenuInputPressed */
+int IsMenuInputPressed(int buttons, int mouseMask)
 {
-    int local_8a;
-    int local_4i;
+    int isPressed;
+    int thisMouseBits;
 
-    local_4i = func_0041AFFF();
-    local_8a = func_0041AAE4(arg0) || local_4i & arg1;
-    return local_8a;
+    thisMouseBits = GetMouseActions();
+    isPressed = AreButtonsPressed(buttons) || thisMouseBits & mouseMask;
+    return isPressed;
 }
 
-/* @draft 0x006EB561 ff7 func_006EB561 */
-int func_006EB561(int arg0)
+/* WHAT IT DOES: Tells whether a button was just pressed.
+ * HOW: Only passes the call on.
+ * Entry: buttons.
+ * Exit: not 0 when one of them was. */
+/* @implements 0x006EB561 ff7 IsMenuButtonPressed */
+int IsMenuButtonPressed(int buttons)
 {
-    return func_0041AAE4(arg0);
+    return AreButtonsPressed(buttons);
 }
 
-/* @draft 0x006EB572 ff7 func_006EB572 */
-int func_006EB572(int arg0, int arg1)
+/* WHAT IT DOES: Tells whether a button or a direction of the mouse counts now, with repeats
+ *      while held.
+ * HOW: Asks the buttons and the repeating bits of the mouse.
+ * Entry: buttons, bits of the mouse.
+ * Exit: not 0 when one of them counts. */
+/* @implements 0x006EB572 ff7 IsMenuInputRepeated */
+int IsMenuInputRepeated(int buttons, int mouseMask)
 {
-    int local_4i;
+    int mouseBits;
 
-    local_4i = func_0041B03E();
-    return func_0041B009(arg0) || local_4i & arg1;
+    mouseBits = GetRepeatingMouseMoves();
+    return AreButtonsRepeating(buttons) || mouseBits & mouseMask;
 }
 
-/* @draft 0x006EB5B1 ff7 func_006EB5B1 */
-int func_006EB5B1(int arg0)
+/* WHAT IT DOES: Tells whether a button counts now, with repeats while it is held.
+ * HOW: Only passes the call on.
+ * Entry: buttons.
+ * Exit: not 0 when one of them counts. */
+/* @implements 0x006EB5B1 ff7 IsMenuButtonRepeated */
+int IsMenuButtonRepeated(int buttons)
 {
-    return func_0041B009(arg0);
+    return AreButtonsRepeating(buttons);
 }
 
-/* @draft 0x006EB5C2 ff7 func_006EB5C2 */
-int func_006EB5C2(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Tells whether a button or a direction of the mouse counts now, with or without
+ *      repeats.
+ * HOW: The last value chooses between new presses and repeats.
+ * Entry: buttons, bits of the mouse, not 0 for repeats.
+ * Exit: not 0 when one of them counts. */
+/* @implements 0x006EB5C2 ff7 IsMenuInputActive */
+int IsMenuInputActive(int buttons, int mouseMask, int repeats)
 {
-    int local_8a;
-    int local_4i;
+    int isActive;
+    int thisMouseBits;
 
-    if (!arg2) {
-        local_4i = func_0041AFFF();
-        local_8a = func_0041AAE4(arg0) || local_4i & arg1;
+    if (!repeats) {
+        thisMouseBits = GetMouseActions();
+        isActive = AreButtonsPressed(buttons) || thisMouseBits & mouseMask;
     } else {
-        local_4i = func_0041B03E();
-        local_8a = func_0041B009(arg0) || local_4i & arg1;
+        thisMouseBits = GetRepeatingMouseMoves();
+        isActive = AreButtonsRepeating(buttons) || thisMouseBits & mouseMask;
     }
-    return local_8a;
+    return isActive;
 }

@@ -1,296 +1,357 @@
 #include "game.h"
 
-/* @draft 0x006AC490 ff7 func_006AC490 */
+/* WHAT IT DOES: Counts how often a letter is in a text.
+ * HOW: Compares every letter, with regard to capitals.
+ * Entry: the letter, the text.
+ * Exit: returns the count. */
+/* @implements 0x006AC490 ff7 CountLetterInText */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_006AC490(s8 arg0, s8 *arg1)
+int CountLetterInText(s8 letter, s8 *text)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int i;
+    int textLength;
+    int thisLetterTotal;
 
-    local_4i = 0;
-    local_8 = strlen((char *)arg1);
-    for (local_Cb = 0; local_Cb < local_8; local_Cb++) {
-        if (arg0 == arg1[local_Cb]) {
-            local_4i++;
+    thisLetterTotal = 0;
+    textLength = strlen((const char *)text);
+    for (i = 0; i < textLength; i++) {
+        if (letter == text[i]) {
+            thisLetterTotal++;
         }
     }
-    return local_4i;
+    return thisLetterTotal;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006AC4EE ff7 func_006AC4EE */
+/* WHAT IT DOES: Returns the place of a letter in a text.
+ * HOW: Compares from the start until the letter is found.
+ * Entry: the letter, the text.
+ * Exit: returns the place from 0, or -1. */
+/* @implements 0x006AC4EE ff7 FindLetterInText */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_006AC4EE(s8 arg0, s8 *arg1)
+int FindLetterInText(s8 letter, s8 *text)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int i;
+    int textLength;
+    int curPlace;
 
-    local_4i = -1;
-    local_8 = strlen((char *)arg1);
-    for (local_Cb = 0; local_Cb < local_8; local_Cb++) {
-        if (arg0 == arg1[local_Cb]) {
-            local_4i = local_Cb;
+    curPlace = -1;
+    textLength = strlen((const char *)text);
+    for (i = 0; i < textLength; i++) {
+        if (letter == text[i]) {
+            curPlace = i;
             break;
         }
     }
-    return local_4i;
+    return curPlace;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006AC54B ff7 func_006AC54B */
+/* WHAT IT DOES: Reads a hex number from a text and can skip the leading 0x.
+ * HOW: Adds up the digits from the last to the first. Letters that are no hex digits are not
+ *      caught.
+ * Entry: 1 when the text begins with 0x, else 0; the text.
+ * Exit: returns the number. */
+/* @implements 0x006AC54B ff7 ParseHexNumber */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_006AC54B(int arg0, s8 *arg1)
+int ParseHexNumber(int hasPrefix, s8 *text)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    s8 local_8g;
-    int local_4i;
+    int index;
+    int firstDigit;
+    int theTextLength;
+    int curNumber;
+    int placeValue;
+    s8 digitLetter;
+    int digit;
 
-    local_10c = 0;
-    local_14d = strlen((char *)arg1);
-    local_18f = 0;
-    if (arg0) {
-        local_18f = 2;
+    curNumber = 0;
+    theTextLength = strlen((const char *)text);
+    firstDigit = 0;
+    if (hasPrefix) {
+        firstDigit = 2;
     }
-    if (local_14d > 0) {
-        local_Ch = 1;
-        for (local_1Ck = local_14d - 1; local_1Ck >= local_18f; local_1Ck--) {
-            local_8g = arg1[local_1Ck];
-            if (isdigit(local_8g)) {
-                local_4i = local_8g - 48;
+    if (theTextLength > 0) {
+        placeValue = 1;
+        for (index = theTextLength - 1; index >= firstDigit; index--) {
+            digitLetter = text[index];
+            if (isdigit(digitLetter)) {
+                digit = digitLetter - 48;
             } else {
-                local_4i = toupper(local_8g) - 55;
+                digit = toupper(digitLetter) - 55;
             }
-            local_10c += local_4i * local_Ch;
-            local_Ch *= 16;
+            curNumber += digit * placeValue;
+            placeValue *= 16;
         }
     }
-    return local_10c;
+    return curNumber;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006AC605 ff7 func_006AC605 */
-float func_006AC605(s8 *arg0)
+/* WHAT IT DOES: Reads a floating point number from a text.
+ * HOW: Calls atof.
+ * Entry: the text.
+ * Exit: returns the number. */
+/* @implements 0x006AC605 ff7 ParseFloatNumber */
+float ParseFloatNumber(s8 *text)
 {
-    float local_4i;
+    float number;
 
-    local_4i = atof((int)arg0);
-    return local_4i;
+    number = atof((int)text);
+    return number;
 }
 
-/* @draft 0x006AC61C ff7 func_006AC61C */
-S_00428FFC_mC *func_006AC61C(s8 *arg0)
+/* WHAT IT DOES: Reads a whole number from a text.
+ * HOW: Calls atoi.
+ * Entry: the text.
+ * Exit: returns the number. */
+/* @implements 0x006AC61C ff7 ParseWholeNumber */
+void *ParseWholeNumber(s8 *text)
 {
-    return (S_00428FFC_mC *)atoi((int)arg0);
+    return (void *)atoi((int)text);
 }
 
-/* @draft 0x006AC62D ff7 func_006AC62D */
-void func_006AC62D(S_006AC677_m1C *arg0)
+/* WHAT IT DOES: Frees a text file that was cut into words.
+ * HOW: Frees the addresses of the words, the text and the record.
+ * Entry: the file; 0 is allowed.
+ * Exit: nothing. */
+/* @implements 0x006AC62D ff7 FreeTokenFile */
+void FreeTokenFile(TokenFile *file)
 {
-    if (arg0) {
-        func_0065F610((int)arg0->f04, "C:\\lib\\src\\token\\token.cpp", 108);
-        func_0065F610((int)arg0->f0C, "C:\\lib\\src\\token\\token.cpp", 109);
-        func_0065F610((int)arg0, "C:\\lib\\src\\token\\token.cpp", 110);
+    if (file) {
+        FreeMemory((int)file->tokens, "C:\\lib\\src\\token\\token.cpp", 108);
+        FreeMemory(file->textBuffer, "C:\\lib\\src\\token\\token.cpp", 109);
+        FreeMemory((int)file, "C:\\lib\\src\\token\\token.cpp", 110);
     }
 }
 
-/* @draft 0x006AC677 ff7 func_006AC677 */
-S_006AC677_m1C *func_006AC677(int arg0, S_0067D642_8 *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Reads a text file as the file settings say and cuts it into words.
+ * HOW: Loads the file with one byte more and ends it with a 0. A routine may change the text,
+ *      for instance turn commas into ends of words. Every blank, tab and line end becomes a 0.
+ *      Then the words are counted, and in a second walk their addresses are stored.
+ * Entry: the routine for the text or 0, the file settings, name of the file.
+ * Exit: returns the file, or 0 when it is empty or missing. */
+/* @implements 0x006AC677 ff7 LoadTokenFileWithSettings */
+TokenFile *LoadTokenFileWithSettings(int textRoutine, GraphicsLoadOptions *settings, void *path)
 {
-    int local_20k;
-    S_006AC677_m1C *local_1Cl;
-    int local_18g;
-    int local_14e;
-    s8 *local_10c;
-    int local_Ch;
-    int local_8g;
-    S_005F42BB_m4 *local_4i;
+    int oneIncomplete;
+    TokenFile *file;
+    int iHere;
+    int words;
+    s8 *letters;
+    int fileLength;
+    int spareBytes;
+    MemoryBlock *myLoadedText;
 
-    local_20k = 1;
-    local_1Cl = (S_006AC677_m1C *)func_0065FA29(1, 20, "C:\\lib\\src\\token\\token.cpp", 126);
-    if (local_1Cl) {
-        local_8g = 1;
-        local_4i = func_0067DECF(arg1, local_8g, (int *)(int)&local_Ch, arg2);
-        if (local_4i && local_Ch > 0) {
-            local_1Cl->f08 = local_Ch;
-            local_1Cl->f0C = local_4i;
-            local_1Cl->f10 = arg0;
-            local_10c = (s8 *)local_4i;
-            local_10c[local_Ch] = 0;
-            if (arg0) {
-                ((int (*)(int, int))arg0)(local_Ch, (int)local_10c);
+    oneIncomplete = 1;
+    file = (TokenFile *)AllocateClearedMemory(1, 20, "C:\\lib\\src\\token\\token.cpp", 126);
+    if (file) {
+        spareBytes = 1;
+        myLoadedText = LoadFileWithSpareRoom(settings, spareBytes, &fileLength, path);
+        if (myLoadedText && fileLength > 0) {
+            file->byteCount = fileLength;
+            file->textBuffer = (int)myLoadedText;
+            file->cutRoutine = textRoutine;
+            letters = (s8 *)myLoadedText;
+            letters[fileLength] = 0;
+            if (textRoutine) {
+                ((int (*)(int, int))textRoutine)(fileLength, (int)letters);
             }
-            for (local_18g = 0; local_18g < local_Ch; local_18g++) {
-                if (isspace(local_10c[local_18g])) {
-                    local_10c[local_18g] = 0;
-                }
-            }
-            local_18g = 0;
-            local_14e = 0;
-            while (local_18g <= local_Ch) {
-                while (local_18g <= local_Ch && !local_10c[local_18g]) {
-                    local_18g++;
-                }
-                if (local_18g < local_Ch) {
-                    local_14e++;
-                }
-                while (local_18g <= local_Ch && local_10c[local_18g]) {
-                    local_18g++;
-                }
-            }
-            local_1Cl->f00 = local_14e;
-            local_1Cl->f04 = (int *)func_0065FA29(local_14e, 4, "C:\\lib\\src\\token\\token.cpp", 178);
-            local_18g = 0;
-            local_14e = 0;
-            while (local_18g <= local_Ch) {
-                while (local_18g <= local_Ch && !local_10c[local_18g]) {
-                    local_18g++;
-                }
-                if (local_18g < local_Ch) {
-                    local_1Cl->f04[local_14e] = (int)local_10c + local_18g;
-                    local_14e++;
-                }
-                while (local_18g <= local_Ch && local_10c[local_18g]) {
-                    local_18g++;
+            for (iHere = 0; iHere < fileLength; iHere++) {
+                if (isspace(letters[iHere])) {
+                    letters[iHere] = 0;
                 }
             }
-            if (local_14e == local_1Cl->f00) {
-                local_20k = 0;
+            iHere = 0;
+            words = 0;
+            while (iHere <= fileLength) {
+                while (iHere <= fileLength && !letters[iHere]) {
+                    iHere++;
+                }
+                if (iHere < fileLength) {
+                    words++;
+                }
+                while (iHere <= fileLength && letters[iHere]) {
+                    iHere++;
+                }
+            }
+            file->tokenCount = words;
+            file->tokens = (int *)AllocateClearedMemory(words, 4, "C:\\lib\\src\\token\\token.cpp", 178);
+            iHere = 0;
+            words = 0;
+            while (iHere <= fileLength) {
+                while (iHere <= fileLength && !letters[iHere]) {
+                    iHere++;
+                }
+                if (iHere < fileLength) {
+                    file->tokens[words] = (int)letters + iHere;
+                    words++;
+                }
+                while (iHere <= fileLength && letters[iHere]) {
+                    iHere++;
+                }
+            }
+            if (words == file->tokenCount) {
+                oneIncomplete = 0;
             }
         }
-        if (local_20k) {
-            func_006AC62D(local_1Cl);
-            local_1Cl = 0;
+        if (oneIncomplete) {
+            FreeTokenFile(file);
+            file = 0;
         }
     }
-    return local_1Cl;
+    return file;
 }
 
-/* @draft 0x006AC88E ff7 func_006AC88E */
-S_006AC677_m1C *func_006AC88E(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Reads a text file from disk and cuts it into words.
+ * HOW: Uses plain settings for reading.
+ * Entry: a routine for the text or 0, name of the file.
+ * Exit: returns the file, or 0. */
+/* @implements 0x006AC88E ff7 LoadTokenFile */
+TokenFile *LoadTokenFile(int textRoutine, void *path)
 {
-    int local_10m[4];
+    int settings[4];
 
-    func_0067D5E6(0, (int *)(int)local_10m);
-    return func_006AC677(arg0, (S_0067D642_8 *)(int)local_10m, arg1);
+    InitFileSettings(0, settings);
+    return LoadTokenFileWithSettings(textRoutine, (GraphicsLoadOptions *)settings, path);
 }
 
-/* @draft 0x006AC8BA ff7 func_006AC8BA */
-S_00428FFC_mC *func_006AC8BA(int arg0, S_006AC677_m1C *arg1)
+/* WHAT IT DOES: Returns one word of a text file as a whole number.
+ * HOW: Checks the number of the word and calls atoi.
+ * Entry: number of the word from 0, the file.
+ * Exit: returns the number, 0 when there is no such word. */
+/* @implements 0x006AC8BA ff7 GetTokenWholeNumber */
+void *GetTokenWholeNumber(int wordIndex, TokenFile *file)
 {
-    S_00428FFC_mC *local_4i;
+    int number;
 
-    local_4i = 0;
-    if (arg1 && (arg0 >= 0 && arg0 < arg1->f00)) {
-        local_4i = (S_00428FFC_mC *)atoi(arg1->f04[arg0]);
+    number = 0;
+    if (file && (wordIndex >= 0 && wordIndex < file->tokenCount)) {
+        number = atoi(file->tokens[wordIndex]);
     }
-    return local_4i;
+    return (void *)number;
 }
 
-/* @draft 0x006AC8FA ff7 func_006AC8FA */
-float func_006AC8FA(int arg0, S_006AC677_m1C *arg1)
+/* WHAT IT DOES: Returns one word of a text file as a floating point number.
+ * HOW: Checks the number of the word and reads it.
+ * Entry: number of the word from 0, the file.
+ * Exit: returns the number, 0 when there is no such word. */
+/* @implements 0x006AC8FA ff7 GetTokenFloat */
+float GetTokenFloat(int wordIndex, TokenFile *file)
 {
-    float local_4i;
+    float number;
 
-    local_4i = 0.0f;
-    if (arg1 && (arg0 >= 0 && arg0 < arg1->f00)) {
-        local_4i = func_006AC605((s8 *)arg1->f04[arg0]);
+    number = 0.0f;
+    if (file && (wordIndex >= 0 && wordIndex < file->tokenCount)) {
+        number = ParseFloatNumber((s8 *)file->tokens[wordIndex]);
     }
-    return local_4i;
+    return number;
 }
 
-/* @draft 0x006AC93A ff7 func_006AC93A */
-s8 *func_006AC93A(int arg0, S_006AC677_m1C *arg1)
+/* WHAT IT DOES: Returns one word of a text file.
+ * HOW: Checks the number of the word and gives its address.
+ * Entry: number of the word from 0, the file.
+ * Exit: returns the word, or an empty text when there is no such word. */
+/* @implements 0x006AC93A ff7 GetTokenText */
+s8 *GetTokenText(int wordIndex, TokenFile *file)
 {
-    s8 *local_4i;
+    s8 *word;
 
-    local_4i = (s8 *)D_00DA4364;
-    if (arg1 && (arg0 >= 0 && arg0 < arg1->f00)) {
-        local_4i = (s8 *)arg1->f04[arg0];
+    word = (s8 *)emptyTokenText;
+    if (file && (wordIndex >= 0 && wordIndex < file->tokenCount)) {
+        word = (s8 *)file->tokens[wordIndex];
     }
-    return local_4i;
+    return word;
 }
 
-/* @draft 0x006AC971 ff7 func_006AC971 */
-void func_006AC971(int arg0, s8 *arg1)
+/* WHAT IT DOES: Turns the commas of a text into ends of words.
+ * HOW: Puts a 0 in the place of every comma.
+ * Entry: length of the text, the text.
+ * Exit: nothing. */
+/* @implements 0x006AC971 ff7 BlankCommas */
+void BlankCommas(int textLength, s8 *text)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < arg0; local_4i++) {
-        if (arg1[local_4i] == 44) {
-            arg1[local_4i] = 0;
+    for (i = 0; i < textLength; i++) {
+        if (text[i] == 44) {
+            text[i] = 0;
         }
     }
 }
 
-/* @draft 0x006AC9AC ff7 func_006AC9AC */
-void func_006AC9AC(int arg0, s8 *arg1)
+/* WHAT IT DOES: Turns the commas and equals signs of a text into ends of words.
+ * HOW: Puts a 0 in the place of each. Nothing in the program uses it.
+ * Entry: length of the text, the text.
+ * Exit: nothing. */
+/* @implements 0x006AC9AC ff7 BlankCommasAndEquals */
+void BlankCommasAndEquals(int textLength, s8 *text)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < arg0; local_4i++) {
-        if (arg1[local_4i] == 44) {
-            arg1[local_4i] = 0;
+    for (i = 0; i < textLength; i++) {
+        if (text[i] == 44) {
+            text[i] = 0;
         }
-        if (arg1[local_4i] == 61) {
-            arg1[local_4i] = 0;
+        if (text[i] == 61) {
+            text[i] = 0;
         }
     }
 }
 
-/* @draft 0x006AC9FE ff7 func_006AC9FE */
-u8 *func_006AC9FE(int arg0, int *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Reads the bytes written in hex between the braces of a text file.
+ * HOW: Looks for the words that begin with an opening and a closing brace and counts the words
+ *      between them, commas left out. Then it takes that much memory and reads each word as a
+ *      hex number with a leading 0x.
+ * Entry: a routine for the text or 0, where to put the count, name of the file.
+ * Exit: returns the bytes, or 0. The count is set only when the file could be read. */
+/* @implements 0x006AC9FE ff7 LoadHexTable */
+u8 *LoadHexTable(int textRoutine, int *countResult, void *path)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    s8 *local_10;
-    int local_Ci;
-    S_006AC677_m1C *local_8h;
-    u8 *local_4i;
+    int byteTotal;
+    int i;
+    int myInsideBraces;
+    int filled;
+    int ownClosingWord;
+    s8 *text;
+    int firstWord;
+    TokenFile *tokenFile;
+    u8 *myTable;
 
-    local_4i = 0;
-    local_8h = func_006AC88E(arg0, arg2);
-    if (local_8h) {
-        local_1Cj = 0;
-        local_24k = 0;
-        local_Ci = 0;
-        local_14b = 0;
-        for (local_20i = 0; local_20i < local_8h->f00; local_20i++) {
-            local_10 = func_006AC93A(local_20i, local_8h);
-            if (*local_10 == 123) {
-                local_Ci = local_20i + 1;
-                local_1Cj = 1;
-            } else if (local_1Cj) {
-                if (*local_10 == 125) {
-                    local_14b = local_20i;
+    myTable = 0;
+    tokenFile = LoadTokenFile(textRoutine, path);
+    if (tokenFile) {
+        myInsideBraces = 0;
+        byteTotal = 0;
+        firstWord = 0;
+        ownClosingWord = 0;
+        for (i = 0; i < tokenFile->tokenCount; i++) {
+            text = GetTokenText(i, tokenFile);
+            if (*text == 123) {
+                firstWord = i + 1;
+                myInsideBraces = 1;
+            } else if (myInsideBraces) {
+                if (*text == 125) {
+                    ownClosingWord = i;
                     break;
                 }
-                if (*local_10 != 44) {
-                    local_24k++;
+                if (*text != 44) {
+                    byteTotal++;
                 }
             }
         }
-        *arg1 = local_24k;
-        local_4i = (u8 *)func_0065FA29(local_24k, 1, "C:\\lib\\src\\token\\token.cpp", 364);
-        if (local_4i) {
-            local_18e = 0;
-            for (local_20i = local_Ci; local_20i < local_14b; local_20i++) {
-                local_10 = func_006AC93A(local_20i, local_8h);
-                if (*local_10 != 44) {
-                    local_4i[local_18e] = func_006AC54B(1, local_10);
-                    local_18e++;
+        *countResult = byteTotal;
+        myTable = (u8 *)AllocateClearedMemory(byteTotal, 1, "C:\\lib\\src\\token\\token.cpp", 364);
+        if (myTable) {
+            filled = 0;
+            for (i = firstWord; i < ownClosingWord; i++) {
+                text = GetTokenText(i, tokenFile);
+                if (*text != 44) {
+                    myTable[filled] = ParseHexNumber(1, text);
+                    filled++;
                 }
             }
         }
-        func_006AC62D(local_8h);
+        FreeTokenFile(tokenFile);
     }
-    return local_4i;
+    return myTable;
 }

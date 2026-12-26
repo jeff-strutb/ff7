@@ -2,149 +2,165 @@
 #include "game.h"
 
 /* One of the 80 pieces the road is built from. */
-struct C_00656980 {
+struct HighwayPieceObject {
     char _00[176];
 
-    C_00656980();
+    HighwayPieceObject();
 };
 
 /* The pictures of the road and of its sides. */
-struct C_0065C3E0 {
+struct HighwayPictureObject {
     char _00[32];
 
-    C_0065C3E0(int *names, int count);
-    ~C_0065C3E0();
+    HighwayPictureObject(int *names, int count);
+    ~HighwayPictureObject();
 };
 
 /* What the road owns, as it is made. */
 struct RoadParts {
-    C_0065C3E0 *pictures;
-    C_0065C3E0 *morePictures;
+    HighwayPictureObject *pictures;
+    HighwayPictureObject *morePictures;
     void *tracks;
-    C_00656980 *pieces;
+    HighwayPieceObject *pieces;
     int course;
 };
 
-extern int D_008FF548[];
-extern int D_008FF578[];
+extern int highwayRoadPictures[];
+extern int highwayWallPictures[];
 
-/* @draft 0x00656980 ff7 Object::func_00656980 */
-S_00656980_m8 *Object::func_00656980(void)
+/* WHAT IT DOES: Sets one piece of the road to empty.
+ * HOW: Clears place, angles, course values, the ten picture numbers and the twenty objects, and
+ *      sets the matrix to the identity.
+ * Entry: nothing.
+ * Exit: returns this. */
+/* @implements 0x00656980 ff7 Object::InitHighwayPiece */
+HighwayPieceStart *Object::InitHighwayPiece(void)
 {
-    int local_4i;
+    int i;
 
-    ((S_00656980_m8 *)this)->f00 = 0;
-    ((S_00656980_m8 *)this)->f04 = 0;
-    ((S_00656980_m8 *)this)->f08 = 0;
-    ((S_00656980_m8 *)this)->f10 = 0;
-    ((S_00656980_m8 *)this)->f12 = 0;
-    ((S_00656980_m8 *)this)->f14 = 0;
-    func_006613F9((S_006613F9_8 *)((int)this + 24));
-    ((S_00656980_m8 *)this)->f3C = 0;
-    ((S_00656980_m8 *)this)->f40 = 0;
-    ((S_00656980_m8 *)this)->f44 = 0;
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        *(s16 *)((char *)this + local_4i * 2 + 70) = 0;
+    ((HighwayPieceStart *)this)->placeX = 0;
+    ((HighwayPieceStart *)this)->placeY = 0;
+    ((HighwayPieceStart *)this)->placeZ = 0;
+    ((HighwayPieceStart *)this)->slopeAngle = 0;
+    ((HighwayPieceStart *)this)->headingAngle = 0;
+    ((HighwayPieceStart *)this)->bankAngle = 0;
+    PsxSetIdentityMatrix((PsxTurnMatrix *)((int)this + 24));
+    ((HighwayPieceStart *)this)->bendRadius = 0;
+    ((HighwayPieceStart *)this)->bendSide = 0;
+    ((HighwayPieceStart *)this)->width = 0;
+    for (i = 0; i < 10; i++) {
+        *(s16 *)((char *)this + i * 2 + 70) = 0;
     }
-    for (local_4i = 0; local_4i < 20; local_4i++) {
-        *(int *)((char *)this + local_4i * 4 + 92) = 0;
+    for (i = 0; i < 20; i++) {
+        *(int *)((char *)this + i * 4 + 92) = 0;
     }
-    ((S_00656980_m8 *)this)->fAC = 0;
-    return (S_00656980_m8 *)this;
+    ((HighwayPieceStart *)this)->objectCount = 0;
+    return (HighwayPieceStart *)this;
 }
 
-/* @draft 0x00656A4D ff7 Object::func_00656A4D */
-int Object::func_00656A4D(int arg0)
+/* WHAT IT DOES: Gives the matrix of a road piece, seen from the camera, in floats.
+ * HOW: Takes the point everything is drawn around from the place of the piece, writes the rest
+ *      into the matrix of the piece and turns that into floats.
+ * Entry: the place for the matrix.
+ * Exit: returns that place. */
+/* @implements 0x00656A4D ff7 Object::HighwayPieceToFloat */
+int Object::HighwayPieceToFloat(int result)
 {
-    int local_50h;
-    int local_4Cf;
-    int local_48b;
-    int local_44m;
-    int local_40m[16];
+    int curOrigin;
+    int originY;
+    int viewZ;
+    int originEnd;
+    int floatMatrix[16];
 
-    *(Block16 *)&local_50h = *(Block16 *)((char *)D_00D7EAC8 + 8);
-    ((S_00656A4D_m54 *)this)->f2A = (int)((float)(((S_00656A4D_m54 *)this)->f00 - local_50h) * 1.0f);
-    ((S_00656A4D_m54 *)this)->f2E = (int)((float)(((S_00656A4D_m54 *)this)->f04 - local_4Cf) * 1.0f);
-    ((S_00656A4D_m54 *)this)->f32 = (int)((float)(((S_00656A4D_m54 *)this)->f08 - local_48b) * 1.0f);
-    func_00660F25((S_00663133_8 *)((int)this + 24), (S_00660F25_C *)(int)local_40m);
-    *(Block64 *)arg0 = *(Block64 *)local_40m;
-    return arg0;
+    *(Block16 *)&curOrigin = *(Block16 *)((char *)highwayCamera + 8);
+    ((HighwayPieceView *)this)->viewX = (int)((float)(((HighwayPieceView *)this)->placeX - curOrigin) * 1.0f);
+    ((HighwayPieceView *)this)->viewY = (int)((float)(((HighwayPieceView *)this)->placeY - originY) * 1.0f);
+    ((HighwayPieceView *)this)->viewZ = (int)((float)(((HighwayPieceView *)this)->placeZ - viewZ) * 1.0f);
+    PsxMatrixToFloatColumns((PsxTurnMatrix *)((int)this + 24), (Matrix4 *)floatMatrix);
+    *(Block64 *)result = *(Block64 *)floatMatrix;
+    return result;
 }
 
-/* @draft 0x00656B01 ff7 Object::func_00656B01 */
+/* WHAT IT DOES: Works out the four points a road piece is drawn with.
+ * HOW: The points are the left and the right edge of the road, each 30 inside half the width,
+ *      and the top of the wall on either side, 90 up at half the width. They are turned and
+ *      moved with the piece.
+ * Entry: the place for four points.
+ * Exit: nothing. */
+/* @implements 0x00656B01 ff7 Object::HighwayPieceCorners */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void Object::func_00656B01(S_00656B01_8 *arg0)
+void Object::HighwayPieceCorners(FloatVector *result)
 {
-    int local_78h;
-    int local_74j;
-    int local_70;
-    int local_6Ck[14];
-    s16 local_34f[4];
-    s16 local_2Cj;
-    int unused_28o;
-    s16 local_24e[2];
-    int unused_20n;
-    s16 local_1Cf[2];
-    int unused_18l;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int projectionFlagsKept;
+    int turnedX;
+    int turnedY;
+    int thisTurnedZ[14];
+    s16 points[4];
+    s16 curRightEdge;
+    int spareUsed;
+    s16 leftWall[2];
+    int unusedWord;
+    s16 myRightWall[2];
+    int notUsed;
+    int i;
+    int originX;
+    int curOriginY;
+    int curOriginZ;
+    int unused;
 
-    local_10n = D_00D7EAC8->f08;
-    local_Cj = D_00D7EAC8->f0C;
-    local_8h = D_00D7EAC8->f10;
-    ((S_00656B01_m7C *)this)->f2A = ((S_00656B01_m7C *)this)->f00 - local_10n;
-    ((S_00656B01_m7C *)this)->f2E = ((S_00656B01_m7C *)this)->f04 - local_Cj;
-    ((S_00656B01_m7C *)this)->f32 = ((S_00656B01_m7C *)this)->f08 - local_8h;
-    memset((char *)(int)local_34f, 0, 32);
-    local_34f[0] = -(((S_00656B01_m7C *)this)->f44 / 2 - 30);
-    local_2Cj = ((S_00656B01_m7C *)this)->f44 / 2 - 30;
-    local_24e[0] = -(((S_00656B01_m7C *)this)->f44 / 2);
-    local_24e[1] = 0xffa6;
-    local_1Cf[0] = ((S_00656B01_m7C *)this)->f44 / 2;
-    local_1Cf[1] = 0xffa6;
-    func_00663133((S_00663133_8 *)((int)this + 24));
-    func_006631C7((S_00660E0B_8 *)((int)this + 24));
-    for (local_14a = 0; local_14a < 4; local_14a++) {
-        func_0066298C((P_009E5084 *)((int)local_34f + local_14a * 8), (P_00A21A58 *)((int)&local_74j + local_14a * 16), (int *)(int)&local_78h);
-        arg0[local_14a].f00 = (float)*(int *)((char *)&local_74j + local_14a * 16) * 1.0f;
-        arg0[local_14a].f04 = (float)*(int *)((char *)&local_70 + local_14a * 16) * 1.0f;
-        arg0[local_14a].f08 = (float)*(int *)((char *)local_6Ck + local_14a * 16) * 1.0f;
+    originX = highwayCamera->originX;
+    curOriginY = highwayCamera->originY;
+    curOriginZ = highwayCamera->originZ;
+    ((HighwayPieceShape *)this)->viewX = ((HighwayPieceShape *)this)->placeX - originX;
+    ((HighwayPieceShape *)this)->viewY = ((HighwayPieceShape *)this)->placeY - curOriginY;
+    ((HighwayPieceShape *)this)->viewZ = ((HighwayPieceShape *)this)->placeZ - curOriginZ;
+    memset(points, 0, 32);
+    points[0] = -(((HighwayPieceShape *)this)->width / 2 - 30);
+    curRightEdge = ((HighwayPieceShape *)this)->width / 2 - 30;
+    leftWall[0] = -(((HighwayPieceShape *)this)->width / 2);
+    leftWall[1] = 0xffa6;
+    myRightWall[0] = ((HighwayPieceShape *)this)->width / 2;
+    myRightWall[1] = 0xffa6;
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)this + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)this + 24));
+    for (i = 0; i < 4; i++) {
+        PsxRotTrans((EffectScratchVector *)((int)points + i * 8), (EffectScratchWork *)((int)&turnedX + i * 16), &projectionFlagsKept);
+        result[i].x = (float)*(int *)((char *)&turnedX + i * 16) * 1.0f;
+        result[i].y = (float)*(int *)((char *)&turnedY + i * 16) * 1.0f;
+        result[i].z = (float)*(int *)((char *)thisTurnedZ + i * 16) * 1.0f;
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* WHAT IT DOES: Makes the road: picks its course, makes its 80 pieces and its two sets of pictures, then
- *      lays it out from the start.
- * HOW: The course is block 15 of the game file, or block 29 when D_00D76FDC is set. If a constructor
+/* WHAT IT DOES: Makes the road: picks its course, makes its 80 pieces and its two sets of
+ *      pictures, then lays it out from the start.
+ * HOW: The course is block 15 of the game file, or block 29 in the minigame. If a constructor
  *      throws, the memory it was to fill is freed by code the compiler adds.
  * Entry: this = the road
  * Exit: returns this */
-/* @draft 0x00656C73 ff7 Object::func_00656C73 */
-Object *Object::func_00656C73(void)
+/* @implements 0x00656C73 ff7 Object::MakeHighwayRoad */
+Object *Object::MakeHighwayRoad(void)
 {
-    if (!D_00D76FDC) {
-        ((RoadParts *)this)->course = Block_00D76F64(15);
+    if (!isHighwayMinigame) {
+        ((RoadParts *)this)->course = HighwayBlock(15);
     } else {
-        ((RoadParts *)this)->course = Block_00D76F64(29);
+        ((RoadParts *)this)->course = HighwayBlock(29);
     }
-    ((RoadParts *)this)->pieces = new C_00656980[80];
-    ((RoadParts *)this)->pictures = new C_0065C3E0(D_008FF548, 80);
-    ((RoadParts *)this)->morePictures = new C_0065C3E0(D_008FF578, 160);
+    ((RoadParts *)this)->pieces = new HighwayPieceObject[80];
+    ((RoadParts *)this)->pictures = new HighwayPictureObject(highwayRoadPictures, 80);
+    ((RoadParts *)this)->morePictures = new HighwayPictureObject(highwayWallPictures, 160);
     ((RoadParts *)this)->tracks = operator new(1248);
-    this->func_00656F10();
+    this->ResetHighwayRoad();
     return this;
 }
 
 /* WHAT IT DOES: Frees what the road owns.
- * HOW: The two sets of pictures have a destructor; the other two blocks are only freed. A pointer that is
- *      zero is left alone.
+ * HOW: The two sets of pictures have a destructor; the other two blocks are only freed. A
+ *      pointer that is zero is left alone.
  * Entry: this = the road
  * Exit: nothing */
-/* @implements 0x00656E52 ff7 Object::func_00656E52 */
-void Object::func_00656E52(void)
+/* @implements 0x00656E52 ff7 Object::FreeHighwayRoad */
+void Object::FreeHighwayRoad(void)
 {
     delete (Block64 *)((RoadParts *)this)->tracks;
     delete ((RoadParts *)this)->pictures;
@@ -153,509 +169,562 @@ void Object::func_00656E52(void)
 }
 
 /* WHAT IT DOES: Puts the road back to its start and lays its first 80 pieces.
- * HOW: Clears the counters, finds block 16 (block 30 when D_00D76FDC is set), clears the ten entries of
- *      every piece and the ten places beside the road, then calls func_00657183 once for each piece.
+ * HOW: Clears the counters, finds the lists of road pictures in block 16 (block 30 in the
+ *      minigame), clears the ten picture numbers of every piece and the ten places beside the
+ *      road, then lays the pieces one by one. The eight pictures of the walls repeat along the
+ *      pieces.
  * Entry: this = the road
- * Exit: the 80 pieces are laid; D_00D76FF8 has grown by 80 */
-/* @implements 0x00656F10 ff7 Object::func_00656F10 */
-void Object::func_00656F10(void)
+ * Exit: the 80 pieces are laid; highwayPieceCount has grown by 80 */
+/* @implements 0x00656F10 ff7 Object::ResetHighwayRoad */
+void Object::ResetHighwayRoad(void)
 {
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int picture;
+    int piece;
+    int theI;
+    int line;
 
-    ((Object *)((S_00656F10_m24 *)this)->f08)->func_0065D6F0();
-    ((S_00656F10_m24 *)this)->f14 = ((S_00656F10_m24 *)this)->f10;
-    ((S_00656F10_m24 *)this)->f5C = 0;
-    ((S_00656F10_m24 *)this)->f60 = 0;
-    ((S_00656F10_m24 *)this)->f20 = 0;
-    ((S_00656F10_m24 *)this)->f24 = 0;
-    ((S_00656F10_m24 *)this)->f28 = 0;
-    ((S_00656F10_m24 *)this)->f37 = 1;
-    ((S_00656F10_m24 *)this)->f32 = 0;
-    ((S_00656F10_m24 *)this)->f58 = 0;
-    ((S_00656F10_m24 *)this)->f5C = 0;
-    ((S_00656F10_m24 *)this)->f48 = 0;
-    ((S_00656F10_m24 *)this)->f4C = 0;
-    ((S_00656F10_m24 *)this)->f50 = 0;
-    ((S_00656F10_m24 *)this)->f54 = 0;
-    ((S_00656F10_m24 *)this)->f38 = 0;
-    ((S_00656F10_m24 *)this)->f3C = 0;
-    ((S_00656F10_m24 *)this)->f40 = 0;
-    ((S_00656F10_m24 *)this)->f44 = 0;
-    if (!D_00D76FDC) {
-        ((S_00656F10_m24 *)this)->f6C = Block_00D76F64(16);
+    ((Object *)((HighwayRoadStart *)this)->lines)->StartHighwayLines();
+    ((HighwayRoadStart *)this)->courseEntry = ((HighwayRoadStart *)this)->course;
+    ((HighwayRoadStart *)this)->heading = 0;
+    ((HighwayRoadStart *)this)->turnSum = 0;
+    ((HighwayRoadStart *)this)->endX = 0;
+    ((HighwayRoadStart *)this)->endY = 0;
+    ((HighwayRoadStart *)this)->endZ = 0;
+    ((HighwayRoadStart *)this)->needsEntry = 1;
+    ((HighwayRoadStart *)this)->entryCount = 0;
+    ((HighwayRoadStart *)this)->turnStep = 0;
+    ((HighwayRoadStart *)this)->heading = 0;
+    ((HighwayRoadStart *)this)->slopeTarget = 0;
+    ((HighwayRoadStart *)this)->slopeStart = 0;
+    ((HighwayRoadStart *)this)->slopeStep = 0;
+    ((HighwayRoadStart *)this)->slopeChange = 0;
+    ((HighwayRoadStart *)this)->bankTarget = 0;
+    ((HighwayRoadStart *)this)->bankStart = 0;
+    ((HighwayRoadStart *)this)->bankStep = 0;
+    ((HighwayRoadStart *)this)->bankChange = 0;
+    if (!isHighwayMinigame) {
+        ((HighwayRoadStart *)this)->pictureLists = HighwayBlock(16);
     } else {
-        ((S_00656F10_m24 *)this)->f6C = Block_00D76F64(30);
+        ((HighwayRoadStart *)this)->pictureLists = HighwayBlock(30);
     }
-    ((S_00656F10_m24 *)this)->f18 = 0;
-    ((S_00656F10_m24 *)this)->f1C = 0;
-    ((S_00656F10_m24 *)this)->f78 = 0;
-    ((S_00656F10_m24 *)this)->f79 = 0;
-    ((S_00656F10_m24 *)this)->f7A = 0;
-    ((S_00656F10_m24 *)this)->f7B = 0;
-    for (local_Ch = 0; local_Ch < 80; local_Ch++) {
-        for (local_10c = 0; local_10c < 10; local_10c++) {
-            *(s16 *)((char *)((S_00656F10_m24 *)this)->f0C + local_Ch * 176 + local_10c * 2 + 70) = 0;
+    ((HighwayRoadStart *)this)->nextPiece = 0;
+    ((HighwayRoadStart *)this)->hidesPieces = 0;
+    ((HighwayRoadStart *)this)->listLength = 0;
+    ((HighwayRoadStart *)this)->listLengthCopy = 0;
+    ((HighwayRoadStart *)this)->listStep = 0;
+    ((HighwayRoadStart *)this)->listStepCopy = 0;
+    for (piece = 0; piece < 80; piece++) {
+        for (picture = 0; picture < 10; picture++) {
+            *(s16 *)((char *)((HighwayRoadStart *)this)->pieces + piece * 176 + picture * 2 + 70) = 0;
         }
     }
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        *(int *)((char *)this + local_4i * 16 + 124) = 0;
-        *(int *)((char *)this + local_4i * 16 + 128) = 0;
-        *(int *)((char *)this + local_4i * 16 + 132) = 0;
+    for (line = 0; line < 10; line++) {
+        *(int *)((char *)this + line * 16 + 124) = 0;
+        *(int *)((char *)this + line * 16 + 128) = 0;
+        *(int *)((char *)this + line * 16 + 132) = 0;
     }
-    for (local_8g = 0; local_8g < 80; local_8g++) {
-        ((S_00656F10_m24 *)this)->f0C[local_8g].f4C = local_8g % 8;
-        this->func_00657183();
-        D_00D76FF8++;
+    for (theI = 0; theI < 80; theI++) {
+        ((HighwayPieceWall *)((HighwayRoadStart *)this)->pieces)[theI].wallPicture = theI % 8;
+        this->LayHighwayPiece();
+        highwayPieceCount++;
     }
 }
 
 /* WHAT IT DOES: Lays the next piece of the road.
- * HOW: When the last course entry is used up it reads the next one and works out how much the turn, the
- *      height and the slope change with each piece. It then moves one step of 256 on in the direction of the
- *      road and writes place, angles and kind into the piece.
+ * HOW: When the last course entry is used up it reads the next one and works out how much the
+ *      turn, the bank and the slope change with each piece. The turn for one piece comes from
+ *      the radius of the bend: twice the angle whose tangent is one half over the root of the
+ *      radius squared less a quarter. It then moves one step of 256 on in the direction of the
+ *      road and writes place, angles and kind into the piece. After a piece with picture 4
+ *      every later piece is marked as hidden. Then the objects beside the road are put down.
  * Entry: this = the road
- * Exit: piece f18 is written and f18 has gone on by one, back to 0 after 79 */
-/* @implements 0x00657183 ff7 Object::func_00657183 */
+ * Exit: the piece is written and the number of the next piece has gone on by one, back to 0
+ *        after 79 */
+/* @implements 0x00657183 ff7 Object::LayHighwayPiece */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void Object::func_00657183(void)
+void Object::LayHighwayPiece(void)
 {
-    s16 local_54j;
-    int local_50g;
-    int local_4Ck;
-    int local_48e;
-    S_00657183_m44 *local_44f;
-    s16 local_40[4] = {0, 0, 256};
-    s16 local_38b[4] = {0, 0, 256};
-    int local_30a;
-    int local_2Ca[8];
-    s16 local_Cj[4] = {0, 0, 0};
-    s16 local_4i;
+    s16 start;
+    int myDistance;
+    int radius;
+    int curRadiusSquare;
+    HighwayLaidPiece *myPiece;
+    s16 myStep[4] = {0, 0, 256};
+    s16 move[4] = {0, 0, 256};
+    int bankAngle;
+    int matrixKept[8];
+    s16 theAngles[4] = {0, 0, 0};
+    s16 thisSlope;
 
-    func_0065F23F((S_0065F23F_8 *)(int)local_2Ca);
-    if (((S_00657183_m58 *)this)->f37) {
-        ((S_00657183_m58 *)this)->f3C = ((S_00657183_m58 *)this)->f38;
-        ((S_00657183_m58 *)this)->f44 = 0;
-        ((S_00657183_m58 *)this)->f4C = ((S_00657183_m58 *)this)->f48;
-        ((S_00657183_m58 *)this)->f54 = 0;
-        ((S_00657183_m58 *)this)->f30 = ((S_00657183_m58 *)this)->f14->f02;
-        ((S_00657183_m58 *)this)->f36 = ((S_00657183_m58 *)this)->f14->f00;
-        ((S_00657183_m58 *)this)->f34 = ((S_00657183_m58 *)this)->f14->f08;
-        ((S_00657183_m58 *)this)->f48 = ((S_00657183_m58 *)this)->f14->f06;
-        ((S_00657183_m58 *)this)->f38 = ((S_00657183_m58 *)this)->f14->f04;
-        ((S_00657183_m58 *)this)->f68 = ((S_00657183_m58 *)this)->f14->f0A;
-        local_4Ck = ((S_00657183_m58 *)this)->f14->f01;
-        local_48e = local_4Ck * local_4Ck << 12;
-        local_50g = local_48e > 0x400 ? func_00657A7C(local_48e - 0x400) : 0;
-        ((S_00657183_m58 *)this)->f50 = (((S_00657183_m58 *)this)->f48 - ((S_00657183_m58 *)this)->f4C << 16) / ((S_00657183_m58 *)this)->f30;
-        ((S_00657183_m58 *)this)->f40 = (((S_00657183_m58 *)this)->f38 - ((S_00657183_m58 *)this)->f3C << 16) / ((S_00657183_m58 *)this)->f30;
-        ((S_00657183_m58 *)this)->f58 = func_00657A9A(0x800, local_50g) * 2;
-        ((S_00657183_m58 *)this)->f37 = 0;
-        ((S_00657183_m58 *)this)->f60 = 0;
-        ((S_00657183_m58 *)this)->f64 = local_4Ck;
-        ((S_00657183_m58 *)this)->f7A = 0;
-        ((S_00657183_m58 *)this)->f7B = 0;
-        ((S_00657183_m58 *)this)->f78 = *(u8 *)((char *)((S_00657183_m58 *)this)->f6C + ((S_00657183_m58 *)this)->f68 + 1);
-        ((S_00657183_m58 *)this)->f79 = *(u8 *)((char *)((S_00657183_m58 *)this)->f6C + ((S_00657183_m58 *)this)->f68 + 1);
-        local_54j = *(u8 *)((char *)((S_00657183_m58 *)this)->f6C + ((S_00657183_m58 *)this)->f6C->f00 + ((S_00657183_m58 *)this)->f68 * 2 + 1);
-        ((S_00657183_m58 *)this)->f70 = (u8 *)((int)((S_00657183_m58 *)this)->f6C + local_54j);
-        ((S_00657183_m58 *)this)->f74 = (int)((S_00657183_m58 *)this)->f6C + local_54j;
-        ((S_00657183_m58 *)this)->f14++;
-        ((S_00657183_m58 *)this)->f32++;
+    PsxMakeIdentity((PsxTurnMatrix *)matrixKept);
+    if (((HighwayRoadWork *)this)->needsEntry) {
+        ((HighwayRoadWork *)this)->bankStart = ((HighwayRoadWork *)this)->bankTarget;
+        ((HighwayRoadWork *)this)->bankChange = 0;
+        ((HighwayRoadWork *)this)->slopeStart = ((HighwayRoadWork *)this)->slopeTarget;
+        ((HighwayRoadWork *)this)->slopeChange = 0;
+        ((HighwayRoadWork *)this)->piecesLeft = ((HighwayRoadWork *)this)->courseEntry->pieceCount;
+        ((HighwayRoadWork *)this)->bendSide = ((HighwayRoadWork *)this)->courseEntry->bendSide;
+        ((HighwayRoadWork *)this)->width = ((HighwayRoadWork *)this)->courseEntry->width;
+        ((HighwayRoadWork *)this)->slopeTarget = ((HighwayRoadWork *)this)->courseEntry->slope;
+        ((HighwayRoadWork *)this)->bankTarget = ((HighwayRoadWork *)this)->courseEntry->bank;
+        ((HighwayRoadWork *)this)->pictureList = ((HighwayRoadWork *)this)->courseEntry->pictureList;
+        radius = ((HighwayRoadWork *)this)->courseEntry->bendRadius;
+        curRadiusSquare = radius * radius << 12;
+        myDistance = curRadiusSquare > 0x400 ? HighwaySquareRoot(curRadiusSquare - 0x400) : 0;
+        ((HighwayRoadWork *)this)->slopeStep = (((HighwayRoadWork *)this)->slopeTarget - ((HighwayRoadWork *)this)->slopeStart << 16) / ((HighwayRoadWork *)this)->piecesLeft;
+        ((HighwayRoadWork *)this)->bankStep = (((HighwayRoadWork *)this)->bankTarget - ((HighwayRoadWork *)this)->bankStart << 16) / ((HighwayRoadWork *)this)->piecesLeft;
+        ((HighwayRoadWork *)this)->turnStep = HighwayRoadAngle(0x800, myDistance) * 2;
+        ((HighwayRoadWork *)this)->needsEntry = 0;
+        ((HighwayRoadWork *)this)->turnSum = 0;
+        ((HighwayRoadWork *)this)->bendRadius = radius;
+        ((HighwayRoadWork *)this)->listStep = 0;
+        ((HighwayRoadWork *)this)->listStepCopy = 0;
+        ((HighwayRoadWork *)this)->listLength = *(u8 *)((char *)((HighwayRoadWork *)this)->pictureLists + ((HighwayRoadWork *)this)->pictureList + 1);
+        ((HighwayRoadWork *)this)->listLengthCopy = *(u8 *)((char *)((HighwayRoadWork *)this)->pictureLists + ((HighwayRoadWork *)this)->pictureList + 1);
+        start = *(u8 *)((char *)((HighwayRoadWork *)this)->pictureLists + ((HighwayRoadWork *)this)->pictureLists->listCount + ((HighwayRoadWork *)this)->pictureList * 2 + 1);
+        ((HighwayRoadWork *)this)->pictures = (u8 *)((int)((HighwayRoadWork *)this)->pictureLists + start);
+        ((HighwayRoadWork *)this)->picturesCopy = (int)((HighwayRoadWork *)this)->pictureLists + start;
+        ((HighwayRoadWork *)this)->courseEntry++;
+        ((HighwayRoadWork *)this)->entryCount++;
     }
-    ((S_00657183_m58 *)this)->f7A++;
-    ((S_00657183_m58 *)this)->f7A = ((S_00657183_m58 *)this)->f7A % ((S_00657183_m58 *)this)->f78;
-    ((S_00657183_m58 *)this)->f7B++;
-    ((S_00657183_m58 *)this)->f7B = ((S_00657183_m58 *)this)->f7B % ((S_00657183_m58 *)this)->f78;
-    ((S_00657183_m58 *)this)->f0C[((S_00657183_m58 *)this)->f18].f46 = ((S_00657183_m58 *)this)->f70[((S_00657183_m58 *)this)->f7A];
-    if (((S_00657183_m58 *)this)->f1C) {
-        ((S_00657183_m58 *)this)->f0C[((S_00657183_m58 *)this)->f18].f58 = 1;
+    ((HighwayRoadWork *)this)->listStep++;
+    ((HighwayRoadWork *)this)->listStep = ((HighwayRoadWork *)this)->listStep % ((HighwayRoadWork *)this)->listLength;
+    ((HighwayRoadWork *)this)->listStepCopy++;
+    ((HighwayRoadWork *)this)->listStepCopy = ((HighwayRoadWork *)this)->listStepCopy % ((HighwayRoadWork *)this)->listLength;
+    ((HighwayPiecePicture *)((HighwayRoadWork *)this)->pieces)[((HighwayRoadWork *)this)->nextPiece].roadPicture = ((HighwayRoadWork *)this)->pictures[((HighwayRoadWork *)this)->listStep];
+    if (((HighwayRoadWork *)this)->hidesPieces) {
+        ((HighwayPiecePicture *)((HighwayRoadWork *)this)->pieces)[((HighwayRoadWork *)this)->nextPiece].isHidden = 1;
     }
-    if (((S_00657183_m58 *)this)->f0C[((S_00657183_m58 *)this)->f18].f46 == 4) {
-        ((S_00657183_m58 *)this)->f1C = 1;
+    if (((HighwayPiecePicture *)((HighwayRoadWork *)this)->pieces)[((HighwayRoadWork *)this)->nextPiece].roadPicture == 4) {
+        ((HighwayRoadWork *)this)->hidesPieces = 1;
     }
-    if (((S_00657183_m58 *)this)->f36 == 1) {
-        ((S_00657183_m58 *)this)->f5C += ((S_00657183_m58 *)this)->f58;
-        ((S_00657183_m58 *)this)->f60 += ((S_00657183_m58 *)this)->f58;
+    if (((HighwayRoadWork *)this)->bendSide == 1) {
+        ((HighwayRoadWork *)this)->heading += ((HighwayRoadWork *)this)->turnStep;
+        ((HighwayRoadWork *)this)->turnSum += ((HighwayRoadWork *)this)->turnStep;
     }
-    if (((S_00657183_m58 *)this)->f36 == 2) {
-        ((S_00657183_m58 *)this)->f5C -= ((S_00657183_m58 *)this)->f58;
-        ((S_00657183_m58 *)this)->f60 += ((S_00657183_m58 *)this)->f58;
+    if (((HighwayRoadWork *)this)->bendSide == 2) {
+        ((HighwayRoadWork *)this)->heading -= ((HighwayRoadWork *)this)->turnStep;
+        ((HighwayRoadWork *)this)->turnSum += ((HighwayRoadWork *)this)->turnStep;
     }
-    ((S_00657183_m58 *)this)->f30--;
-    if (!((S_00657183_m58 *)this)->f30) {
-        ((S_00657183_m58 *)this)->f37 = 1;
+    ((HighwayRoadWork *)this)->piecesLeft--;
+    if (!((HighwayRoadWork *)this)->piecesLeft) {
+        ((HighwayRoadWork *)this)->needsEntry = 1;
     }
-    if (((S_00657183_m58 *)this)->f5C < 0) {
-        ((S_00657183_m58 *)this)->f5C += 0x1000;
+    if (((HighwayRoadWork *)this)->heading < 0) {
+        ((HighwayRoadWork *)this)->heading += 0x1000;
     }
-    ((S_00657183_m58 *)this)->f5C %= 0x1000;
-    ((S_00657183_m58 *)this)->f44 += ((S_00657183_m58 *)this)->f40;
-    local_30a = ((S_00657183_m58 *)this)->f3C + (((S_00657183_m58 *)this)->f44 >> 16);
-    ((S_00657183_m58 *)this)->f54 += ((S_00657183_m58 *)this)->f50;
-    *(int *)&local_4i = ((S_00657183_m58 *)this)->f4C + (((S_00657183_m58 *)this)->f54 >> 16);
-    local_Cj[0] = local_4i;
-    local_Cj[1] = ((S_00657183_m58 *)this)->f5C;
-    local_Cj[2] = 0;
-    func_0065F1CC((S_0065F1CC_8 *)(int)local_Cj, (s16 *)(int)local_2Ca);
-    func_0065EB5B((S_0065EB5B_8 *)(int)local_2Ca, (S_0065EB5B_C *)(int)local_40, (int)local_38b);
-    ((S_00657183_m58 *)this)->f20 += local_38b[0];
-    ((S_00657183_m58 *)this)->f24 += local_38b[1];
-    ((S_00657183_m58 *)this)->f28 += local_38b[2];
-    local_44f = (S_00657183_m44 *)((int)((S_00657183_m58 *)this)->f0C + ((S_00657183_m58 *)this)->f18 * 176);
-    local_44f->f00 = ((S_00657183_m58 *)this)->f20;
-    local_44f->f04 = ((S_00657183_m58 *)this)->f24;
-    local_44f->f08 = ((S_00657183_m58 *)this)->f28;
-    local_44f->f3C = ((S_00657183_m58 *)this)->f64;
-    local_44f->f40 = ((S_00657183_m58 *)this)->f36;
-    local_44f->f44 = ((S_00657183_m58 *)this)->f34;
-    local_44f->f10 = 0;
-    local_44f->f12 = ((S_00657183_m58 *)this)->f5C;
-    local_44f->f14 = local_30a;
-    func_0065F157((S_0065F157_8 *)((int)local_44f + 16), (s16 *)((int)local_44f + 24));
-    local_44f->f2A = 0;
-    local_44f->f2E = 0;
-    local_44f->f32 = 0;
-    local_44f->f10 = local_4i;
-    this->func_00657FE2();
-    ((S_00657183_m58 *)this)->f18++;
-    ((S_00657183_m58 *)this)->f18 %= 80;
+    ((HighwayRoadWork *)this)->heading %= 0x1000;
+    ((HighwayRoadWork *)this)->bankChange += ((HighwayRoadWork *)this)->bankStep;
+    bankAngle = ((HighwayRoadWork *)this)->bankStart + (((HighwayRoadWork *)this)->bankChange >> 16);
+    ((HighwayRoadWork *)this)->slopeChange += ((HighwayRoadWork *)this)->slopeStep;
+    *(int *)&thisSlope = ((HighwayRoadWork *)this)->slopeStart + (((HighwayRoadWork *)this)->slopeChange >> 16);
+    theAngles[0] = thisSlope;
+    theAngles[1] = ((HighwayRoadWork *)this)->heading;
+    theAngles[2] = 0;
+    PsxMakeTurnYXZ((PsxShortVector *)theAngles, (s16 *)matrixKept);
+    PsxTurnShortToShort((PsxTurnMatrix *)matrixKept, (PsxShortVector *)myStep, (int)move);
+    ((HighwayRoadWork *)this)->endX += move[0];
+    ((HighwayRoadWork *)this)->endY += move[1];
+    ((HighwayRoadWork *)this)->endZ += move[2];
+    myPiece = (HighwayLaidPiece *)(((HighwayRoadWork *)this)->pieces + ((HighwayRoadWork *)this)->nextPiece * 176);
+    myPiece->placeX = ((HighwayRoadWork *)this)->endX;
+    myPiece->placeY = ((HighwayRoadWork *)this)->endY;
+    myPiece->placeZ = ((HighwayRoadWork *)this)->endZ;
+    myPiece->bendRadius = ((HighwayRoadWork *)this)->bendRadius;
+    myPiece->bendSide = ((HighwayRoadWork *)this)->bendSide;
+    myPiece->width = ((HighwayRoadWork *)this)->width;
+    myPiece->slopeAngle = 0;
+    myPiece->headingAngle = ((HighwayRoadWork *)this)->heading;
+    myPiece->bankAngle = bankAngle;
+    PsxMakeTurnXYZ((PsxShortVector *)((int)myPiece + 16), (s16 *)((int)myPiece + 24));
+    myPiece->viewX = 0;
+    myPiece->viewY = 0;
+    myPiece->viewZ = 0;
+    myPiece->slopeAngle = thisSlope;
+    this->PlaceHighwayObjects();
+    ((HighwayRoadWork *)this)->nextPiece++;
+    ((HighwayRoadWork *)this)->nextPiece %= 80;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00657712 ff7 Object::func_00657712 */
-void Object::func_00657712(void)
+/* WHAT IT DOES: Takes the objects off the piece that is to be laid next.
+ * HOW: Frees each object beside the road and sets their number to 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00657712 ff7 Object::ClearHighwayPieceObjects */
+void Object::ClearHighwayPieceObjects(void)
 {
-    S_00657712_m8 *local_8a;
-    int local_4i;
+    HighwayPieceObjects *piece;
+    int theI;
 
-    local_8a = (S_00657712_m8 *)(((S_00657712_mC *)this)->f0C + ((S_00657712_mC *)this)->f18 * 176);
-    for (local_4i = 0; local_4i < local_8a->fAC; local_4i++) {
-        ((Object *)*(int *)((char *)local_8a + local_4i * 4 + 92))->func_0065933B();
+    piece = (HighwayPieceObjects *)(((HighwayRoadNext *)this)->pieces + ((HighwayRoadNext *)this)->nextPiece * 176);
+    for (theI = 0; theI < piece->objectCount; theI++) {
+        ((Object *)*(int *)((char *)piece + theI * 4 + 92))->FreeHighwayNode();
     }
-    local_8a->fAC = 0;
+    piece->objectCount = 0;
 }
 
-/* @draft 0x00657773 ff7 Object::func_00657773 */
-void Object::func_00657773(void)
+/* WHAT IT DOES: Draws the road, its walls and the objects beside it.
+ * HOW: Goes from the oldest piece on through the other 79. Between two pieces it draws the
+ *      road, the left wall and the right wall, each with four points, then the objects of the
+ *      piece. Pieces marked as hidden are left out and the points before them are kept. At the
+ *      end the collected pictures are sent off.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00657773 ff7 Object::DrawHighwayRoadPieces */
+void Object::DrawHighwayRoadPieces(void)
 {
-    int local_74j;
-    u8 local_70;
-    int local_6Ck;
-    S_00657773_m68 *local_68e;
-    int local_64c;
-    int local_60d[3];
-    int local_54a[3];
-    int local_48b[3];
-    int local_3Cd[3];
-    int local_30n[3];
-    int local_24o[3];
-    int local_18l[3];
-    int local_Cl[3];
+    int iHere;
+    u8 isNearNow;
+    int objectIndex;
+    HighwayDrawnPiece *pieceUsed;
+    int thePieceIndex;
+    int oldLeft[3];
+    int oldRight[3];
+    int lastLeftTop[3];
+    int lastRightTop[3];
+    int oneLeft[3];
+    int right[3];
+    int newLeftTop[3];
+    int curRightTop[3];
 
-    local_68e = 0;
-    local_68e = (S_00657773_m68 *)(((S_00657773_m78 *)this)->f0C + D_00D76FF8 % 80 * 176);
-    ((Object *)local_68e)->func_00656B01((S_00656B01_8 *)(int)local_60d);
-    for (local_64c = 1; local_64c < 80; local_64c++) {
-        local_70 = local_64c < 40;
-        local_68e = (S_00657773_m68 *)(((S_00657773_m78 *)this)->f0C + (D_00D76FF8 + local_64c) % 80 * 176);
-        if (local_68e->f58) {
+    pieceUsed = 0;
+    pieceUsed = (HighwayDrawnPiece *)(((HighwayDrawnRoad *)this)->pieces + highwayPieceCount % 80 * 176);
+    ((Object *)pieceUsed)->HighwayPieceCorners((FloatVector *)oldLeft);
+    for (thePieceIndex = 1; thePieceIndex < 80; thePieceIndex++) {
+        isNearNow = thePieceIndex < 40;
+        pieceUsed = (HighwayDrawnPiece *)(((HighwayDrawnRoad *)this)->pieces + (highwayPieceCount + thePieceIndex) % 80 * 176);
+        if (pieceUsed->isHidden) {
             continue;
         }
-        ((Object *)local_68e)->func_00656B01((S_00656B01_8 *)(int)local_30n);
-        ((Object *)((S_00657773_m78 *)this)->f00)->func_0065C5C8(local_68e->f46, local_64c - 1, (int)local_30n, (int)local_60d, (int)local_24o, (int)local_54a, 0, local_70);
-        ((Object *)((S_00657773_m78 *)this)->f04)->func_0065C5C8(local_68e->f4C, local_64c - 1, (int)local_30n, (int)local_18l, (int)local_60d, (int)local_48b, 0, local_70);
-        ((Object *)((S_00657773_m78 *)this)->f04)->func_0065C5C8(local_68e->f4C, local_64c + 79, (int)local_54a, (int)local_3Cd, (int)local_24o, (int)local_Cl, 1, local_70);
-        for (local_6Ck = 0; local_6Ck < local_68e->fAC; local_6Ck++) {
-            ((Object *)*(int *)((char *)local_68e + local_6Ck * 4 + 92))->func_006594E3(0);
+        ((Object *)pieceUsed)->HighwayPieceCorners((FloatVector *)oneLeft);
+        ((Object *)((HighwayDrawnRoad *)this)->roadPictures)->DrawHighwaySurface(pieceUsed->roadPicture, thePieceIndex - 1, (int)oneLeft, (int)oldLeft, (int)right, (int)oldRight, 0, isNearNow);
+        ((Object *)((HighwayDrawnRoad *)this)->wallPictures)->DrawHighwaySurface(pieceUsed->wallPicture, thePieceIndex - 1, (int)oneLeft, (int)newLeftTop, (int)oldLeft, (int)lastLeftTop, 0, isNearNow);
+        ((Object *)((HighwayDrawnRoad *)this)->wallPictures)->DrawHighwaySurface(pieceUsed->wallPicture, thePieceIndex + 79, (int)oldRight, (int)lastRightTop, (int)right, (int)curRightTop, 1, isNearNow);
+        for (objectIndex = 0; objectIndex < pieceUsed->objectCount; objectIndex++) {
+            ((Object *)*(int *)((char *)pieceUsed + objectIndex * 4 + 92))->DrawHighwayNode(0);
         }
-        for (local_74j = 0; local_74j < 4; local_74j++) {
-            *(Block12 *)((char *)local_60d + local_74j * 12) = *(Block12 *)((char *)local_30n + local_74j * 12);
+        for (iHere = 0; iHere < 4; iHere++) {
+            *(Block12 *)((char *)oldLeft + iHere * 12) = *(Block12 *)((char *)oneLeft + iHere * 12);
         }
     }
-    ((Object *)((S_00657773_m78 *)this)->f00)->func_0065D556();
-    ((Object *)((S_00657773_m78 *)this)->f04)->func_0065D556();
+    ((Object *)((HighwayDrawnRoad *)this)->roadPictures)->DrawHighwayPictures();
+    ((Object *)((HighwayDrawnRoad *)this)->wallPictures)->DrawHighwayPictures();
 }
 
-/* @draft 0x0065792F ff7 Object::func_0065792F */
+/* WHAT IT DOES: Finds the point in space for a place on the road.
+ * HOW: The distance divided by 256 gives the piece, the rest lies between it and the next. In
+ *      both pieces the step to the side is turned with the piece, and the point lies between
+ *      the two.
+ * Entry: the distance along the road; the step to the side; the place for the point.
+ * Exit: the point is set. */
+/* @implements 0x0065792F ff7 Object::HighwayPointAt */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void Object::func_0065792F(u8 arg0, int arg1, S_0065792F_10 *arg2)
+void Object::HighwayPointAt(u8 distance, int sideways, HighwayPoint *result)
 {
-    int local_60i;
-    int local_5Cm;
-    int local_58j;
-    int local_54g;
-    int local_50h;
-    int local_4Ck;
-    int local_48e;
-    int local_44f;
-    int unused_40p;
-    int local_3Cg;
-    int local_38d;
-    int local_34e;
-    int unused_30n;
-    S_0065792F_m2C *local_2Cf;
-    S_0065792F_m28 *local_28c;
-    int local_24p;
-    int local_20a;
-    int local_1Cd;
-    int unused_18j;
-    int local_14o;
-    int local_10o;
-    int local_Ck;
-    int unused_8l;
-    int local_4i;
+    int fractionUsed;
+    int sideStep;
+    int sideStepY;
+    int thisSideStepZ;
+    int clearedWord;
+    int thisNearX;
+    int ownNearY;
+    int nearZ;
+    int not_used_word;
+    int farXNow;
+    int farY;
+    int farZKept;
+    int oneNotUsed;
+    HighwayPointNearPiece *nearPiecePointer;
+    HighwayPointFarPiece *nextPieceNow;
+    int far_turned_word;
+    int farTurnedYHere;
+    int thisFarSideZ;
+    int spare;
+    int myNearTurned;
+    int nearTurnedYNow;
+    int nearSideZ;
+    int unused;
+    int ownPieceNumber;
 
-    local_5Cm = arg1 << 18;
-    local_58j = 0;
-    local_54g = 0;
-    memset((char *)(int)&local_50h, 0, 4);
-    local_4i = *(int *)&arg0 >> 8;
-    local_60i = arg0;
-    local_2Cf = (S_0065792F_m2C *)(((S_0065792F_m64 *)this)->f0C + local_4i % 80 * 176);
-    local_28c = (S_0065792F_m28 *)(((S_0065792F_m64 *)this)->f0C + (local_4i + 1) % 80 * 176);
-    func_0065ED27((S_0065ED27_8 *)((int)local_2Cf + 24), (S_0065ED27_C *)(int)&local_5Cm, (S_0065ED27_10 *)(int)&local_14o);
-    func_0065ED27((S_0065ED27_8 *)((int)local_28c + 24), (S_0065ED27_C *)(int)&local_5Cm, (S_0065ED27_10 *)(int)&local_24p);
-    local_4Ck = local_2Cf->f00 + (local_14o >> 18);
-    local_48e = local_2Cf->f04 + (local_10o >> 18);
-    local_44f = local_2Cf->f08 + (local_Ck >> 18);
-    local_3Cg = local_28c->f00 + (local_24p >> 18);
-    local_38d = local_28c->f04 + (local_20a >> 18);
-    local_34e = local_28c->f08 + (local_1Cd >> 18);
-    arg2->f00 = ((local_3Cg - local_4Ck) * local_60i >> 8) + local_4Ck;
-    arg2->f04 = ((local_38d - local_48e) * local_60i >> 8) + local_48e;
-    arg2->f08 = ((local_34e - local_44f) * local_60i >> 8) + local_44f;
+    sideStep = sideways << 18;
+    sideStepY = 0;
+    thisSideStepZ = 0;
+    memset(&clearedWord, 0, 4);
+    ownPieceNumber = *(int *)&distance >> 8;
+    fractionUsed = distance;
+    nearPiecePointer = (HighwayPointNearPiece *)(((HighwayPointRoad *)this)->pieces + ownPieceNumber % 80 * 176);
+    nextPieceNow = (HighwayPointFarPiece *)(((HighwayPointRoad *)this)->pieces + (ownPieceNumber + 1) % 80 * 176);
+    PsxTurnLongVector((PsxTurnedByMatrix *)((int)nearPiecePointer + 24), (PsxVectorToTurn *)&sideStep, (PsxTurnedVector *)&myNearTurned);
+    PsxTurnLongVector((PsxTurnedByMatrix *)((int)nextPieceNow + 24), (PsxVectorToTurn *)&sideStep, (PsxTurnedVector *)&far_turned_word);
+    thisNearX = nearPiecePointer->placeX + (myNearTurned >> 18);
+    ownNearY = nearPiecePointer->placeY + (nearTurnedYNow >> 18);
+    nearZ = nearPiecePointer->placeZ + (nearSideZ >> 18);
+    farXNow = nextPieceNow->placeX + (far_turned_word >> 18);
+    farY = nextPieceNow->placeY + (farTurnedYHere >> 18);
+    farZKept = nextPieceNow->placeZ + (thisFarSideZ >> 18);
+    result->placeX = ((farXNow - thisNearX) * fractionUsed >> 8) + thisNearX;
+    result->placeY = ((farY - ownNearY) * fractionUsed >> 8) + ownNearY;
+    result->placeZ = ((farZKept - nearZ) * fractionUsed >> 8) + nearZ;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00657A7C ff7 func_00657A7C */
+/* WHAT IT DOES: Gives the square root of a number in 1/4096.
+ * HOW: Works in floating point and gives the result in 1/4096 again.
+ * Entry: the number.
+ * Exit: returns the root. */
+/* @implements 0x00657A7C ff7 HighwaySquareRoot */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00657A7C(int arg0)
+int HighwaySquareRoot(int value)
 {
-    return (int)(sqrt((float)arg0 / 4096.0) * 4096.0);
+    return (int)(sqrt((float)value / 4096.0) * 4096.0);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00657A9A ff7 func_00657A9A */
+/* WHAT IT DOES: Gives the angle of a direction.
+ * HOW: Takes the arc tangent in floating point; 4096 is a full turn.
+ * Entry: the two parts of the direction, the opposite one first.
+ * Exit: returns the angle. */
+/* @implements 0x00657A9A ff7 HighwayRoadAngle */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00657A9A(int arg0, int arg1)
+int HighwayRoadAngle(int opposite, int adjacent)
 {
-    return (int)(atan2((float)arg0, (float)arg1) * 4096.0 / 6.28318530718);
+    return (int)(atan2((float)opposite, (float)adjacent) * 4096.0 / 6.28318530718);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00657ABB ff7 Object::func_00657ABB */
-void Object::func_00657ABB(int arg0, int arg1, S_006523B4_m20 *arg2, S_00657ABB_14 *arg3)
+/* WHAT IT DOES: Finds the point and the turn of the road for a place on it.
+ * HOW: Finds the point between two pieces and lays the three angles between those of the two
+ *      pieces in the same way. An angle that passes the full turn is first brought to the same
+ *      side as the other.
+ * Entry: the distance along the road; the step to the side; the places for the point and the
+ *        angles.
+ * Exit: point and angles are set. */
+/* @implements 0x00657ABB ff7 Object::HighwayPlaceAt */
+void Object::HighwayPlaceAt(int distance, int sideways, HighwayEffect *place, EffectScratchVector *angles)
 {
-    int local_68i;
-    int local_64j;
-    int local_60j;
-    int local_5Cj;
-    int unused_58b;
-    int local_54h;
-    int local_50e;
-    int local_4Ch;
-    int unused_48p;
-    int local_44c;
-    int local_40;
-    int local_3Ch;
-    int unused_38n;
-    S_00657ABB_m34 *local_34b;
-    S_00657ABB_m30 *local_30c;
-    s16 local_2Cf;
-    s16 local_28p;
-    int local_24a;
-    int local_20a;
-    int local_1Ca;
-    int unused_18j;
-    int local_14o;
-    int local_10l;
-    int local_Ck;
-    int unused_8l;
-    int local_4i;
+    int fractionUsed;
+    int sideStep;
+    int sideStepY;
+    int sideZ;
+    int theUnused;
+    int nearXUsed;
+    int ownNearY;
+    int nearZ;
+    int not_used_word;
+    int farXNow;
+    int farY;
+    int farZKept;
+    int oneNotUsed;
+    HighwayPlaceNearPiece *nearPiecePointer;
+    HighwayPlaceFarPiece *nextPieceNow;
+    s16 angle;
+    s16 farAngleUsed;
+    int far_turned_word;
+    int farTurnedYHere;
+    int thisFarSideZ;
+    int spare;
+    int myNearTurned;
+    int nearTurnedYNow;
+    int nearSideZ;
+    int unused;
+    int ownPieceNumber;
 
-    local_4i = arg0 >> 8;
-    local_68i = arg0 & 0xff;
-    local_34b = (S_00657ABB_m34 *)(((S_00657ABB_m6C *)this)->f0C + local_4i % 80 * 176);
-    local_30c = (S_00657ABB_m30 *)(((S_00657ABB_m6C *)this)->f0C + (local_4i + 1) % 80 * 176);
-    local_64j = arg1 << 18;
-    local_60j = 0;
-    local_5Cj = 0;
-    func_0065ED27((S_0065ED27_8 *)((int)local_34b + 24), (S_0065ED27_C *)(int)&local_64j, (S_0065ED27_10 *)(int)&local_14o);
-    func_0065ED27((S_0065ED27_8 *)((int)local_30c + 24), (S_0065ED27_C *)(int)&local_64j, (S_0065ED27_10 *)(int)&local_24a);
-    local_54h = local_34b->f00 + (local_14o >> 18);
-    local_50e = local_34b->f04 + (local_10l >> 18);
-    local_4Ch = local_34b->f08 + (local_Ck >> 18);
-    local_44c = local_30c->f00 + (local_24a >> 18);
-    local_40 = local_30c->f04 + (local_20a >> 18);
-    local_3Ch = local_30c->f08 + (local_1Ca >> 18);
-    arg2->f00 = ((local_44c - local_54h) * local_68i >> 8) + local_54h;
-    arg2->f04 = ((local_40 - local_50e) * local_68i >> 8) + local_50e;
-    arg2->f08 = ((local_3Ch - local_4Ch) * local_68i >> 8) + local_4Ch;
-    arg3->f00 = local_34b->f10;
-    arg3->f02 = local_34b->f12;
-    arg3->f04 = local_34b->f14;
-    local_28p = local_30c->f10;
-    local_2Cf = local_34b->f10;
-    if (local_28p - local_2Cf > 0x800) {
-        local_2Cf += 0x1000;
+    ownPieceNumber = distance >> 8;
+    fractionUsed = distance & 0xff;
+    nearPiecePointer = (HighwayPlaceNearPiece *)(((HighwayPlaceRoad *)this)->pieces + ownPieceNumber % 80 * 176);
+    nextPieceNow = (HighwayPlaceFarPiece *)(((HighwayPlaceRoad *)this)->pieces + (ownPieceNumber + 1) % 80 * 176);
+    sideStep = sideways << 18;
+    sideStepY = 0;
+    sideZ = 0;
+    PsxTurnLongVector((PsxTurnedByMatrix *)((int)nearPiecePointer + 24), (PsxVectorToTurn *)&sideStep, (PsxTurnedVector *)&myNearTurned);
+    PsxTurnLongVector((PsxTurnedByMatrix *)((int)nextPieceNow + 24), (PsxVectorToTurn *)&sideStep, (PsxTurnedVector *)&far_turned_word);
+    nearXUsed = nearPiecePointer->placeX + (myNearTurned >> 18);
+    ownNearY = nearPiecePointer->placeY + (nearTurnedYNow >> 18);
+    nearZ = nearPiecePointer->placeZ + (nearSideZ >> 18);
+    farXNow = nextPieceNow->placeX + (far_turned_word >> 18);
+    farY = nextPieceNow->placeY + (farTurnedYHere >> 18);
+    farZKept = nextPieceNow->placeZ + (thisFarSideZ >> 18);
+    place->placeX = ((farXNow - nearXUsed) * fractionUsed >> 8) + nearXUsed;
+    place->placeY = ((farY - ownNearY) * fractionUsed >> 8) + ownNearY;
+    place->placeZ = ((farZKept - nearZ) * fractionUsed >> 8) + nearZ;
+    angles->x = nearPiecePointer->slopeAngle;
+    angles->y = nearPiecePointer->headingAngle;
+    angles->z = nearPiecePointer->bankAngle;
+    farAngleUsed = nextPieceNow->slopeAngle;
+    angle = nearPiecePointer->slopeAngle;
+    if (farAngleUsed - angle > 0x800) {
+        angle += 0x1000;
     }
-    if (local_2Cf - local_28p > 0x800) {
-        local_28p += 0x1000;
+    if (angle - farAngleUsed > 0x800) {
+        farAngleUsed += 0x1000;
     }
-    arg3->f00 += (local_28p - local_2Cf) * local_68i >> 8;
-    local_28p = local_30c->f12;
-    local_2Cf = local_34b->f12;
-    if (local_28p - local_2Cf > 0x800) {
-        local_2Cf += 0x1000;
+    angles->x += (farAngleUsed - angle) * fractionUsed >> 8;
+    farAngleUsed = nextPieceNow->headingAngle;
+    angle = nearPiecePointer->headingAngle;
+    if (farAngleUsed - angle > 0x800) {
+        angle += 0x1000;
     }
-    if (local_2Cf - local_28p > 0x800) {
-        local_28p += 0x1000;
+    if (angle - farAngleUsed > 0x800) {
+        farAngleUsed += 0x1000;
     }
-    arg3->f02 += (local_28p - local_2Cf) * local_68i >> 8;
-    local_28p = local_30c->f14;
-    local_2Cf = local_34b->f14;
-    if (local_28p - local_2Cf > 0x800) {
-        local_2Cf += 0x1000;
+    angles->y += (farAngleUsed - angle) * fractionUsed >> 8;
+    farAngleUsed = nextPieceNow->bankAngle;
+    angle = nearPiecePointer->bankAngle;
+    if (farAngleUsed - angle > 0x800) {
+        angle += 0x1000;
     }
-    if (local_2Cf - local_28p > 0x800) {
-        local_28p += 0x1000;
+    if (angle - farAngleUsed > 0x800) {
+        farAngleUsed += 0x1000;
     }
-    arg3->f04 += (local_28p - local_2Cf) * local_68i >> 8;
+    angles->z += (farAngleUsed - angle) * fractionUsed >> 8;
 }
 
-/* @draft 0x00657D89 ff7 Object::func_00657D89 */
+/* WHAT IT DOES: Finds the point and the turn of the road for a place on it, for something that
+ *      stands upright.
+ * HOW: Like HighwayPlaceAt, but the roll of the road is left at 0 and the step to the side is
+ *      counted with 16 places after the point instead of 18.
+ * Entry: the distance along the road; the step to the side; the places for the point and the
+ *        angles.
+ * Exit: point and angles are set. */
+/* @implements 0x00657D89 ff7 Object::HighwayUprightPlaceAt */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void Object::func_00657D89(u8 arg0, int arg1, S_00657D89_10 *arg2, S_00657D89_14 *arg3)
+void Object::HighwayUprightPlaceAt(u8 distance, int sideways, HighwayEffect *place, EffectScratchVector *angles)
 {
-    int local_68i;
-    int local_64j;
-    int local_60j;
-    int local_5Cj;
-    int local_58h;
-    int local_54h;
-    int local_50e;
-    int local_4Ch;
-    int unused_48p;
-    int local_44c;
-    int local_40;
-    int local_3Ch;
-    int unused_38n;
-    S_00657D89_m34 *local_34b;
-    S_00657D89_m30 *local_30c;
-    s16 local_2Cf;
-    s16 local_28p;
-    int local_24a;
-    int local_20a;
-    int local_1Ca;
-    int unused_18j;
-    int local_14o;
-    int local_10l;
-    int local_Ck;
-    int unused_8l;
-    int local_4i;
+    int fractionUsed;
+    int sideStep;
+    int sideStepY;
+    int thisSideStepZ;
+    int clearedWord;
+    int thisNearX;
+    int ownNearY;
+    int nearZ;
+    int not_used_word;
+    int farXNow;
+    int farY;
+    int farZKept;
+    int oneNotUsed;
+    HighwayUprightNearPiece *nearPiecePointer;
+    HighwayUprightFarPiece *nextPieceNow;
+    s16 angle;
+    s16 farAngleUsed;
+    int far_turned_word;
+    int farTurnedYHere;
+    int thisFarSideZ;
+    int spare;
+    int myNearTurned;
+    int nearTurnedYNow;
+    int nearSideZ;
+    int unused;
+    int ownPieceNumber;
 
-    local_64j = arg1 << 16;
-    local_60j = 0;
-    local_5Cj = 0;
-    memset((char *)(int)&local_58h, 0, 4);
-    local_4i = *(int *)&arg0 >> 8;
-    local_68i = arg0;
-    local_34b = (S_00657D89_m34 *)(((S_00657D89_m6C *)this)->f0C + local_4i % 80 * 176);
-    local_30c = (S_00657D89_m30 *)(((S_00657D89_m6C *)this)->f0C + (local_4i + 1) % 80 * 176);
-    func_0065ED27((S_0065ED27_8 *)((int)local_34b + 24), (S_0065ED27_C *)(int)&local_64j, (S_0065ED27_10 *)(int)&local_14o);
-    func_0065ED27((S_0065ED27_8 *)((int)local_30c + 24), (S_0065ED27_C *)(int)&local_64j, (S_0065ED27_10 *)(int)&local_24a);
-    local_54h = local_34b->f00 + (local_14o >> 16);
-    local_50e = local_34b->f04 + (local_10l >> 16);
-    local_4Ch = local_34b->f08 + (local_Ck >> 16);
-    local_44c = local_30c->f00 + (local_24a >> 16);
-    local_40 = local_30c->f04 + (local_20a >> 16);
-    local_3Ch = local_30c->f08 + (local_1Ca >> 16);
-    arg2->f00 = ((local_44c - local_54h) * local_68i >> 8) + local_54h;
-    arg2->f04 = ((local_40 - local_50e) * local_68i >> 8) + local_50e;
-    arg2->f08 = ((local_3Ch - local_4Ch) * local_68i >> 8) + local_4Ch;
-    arg3->f00 = local_34b->f10;
-    arg3->f02 = local_34b->f12;
-    arg3->f04 = 0;
-    local_28p = local_30c->f10;
-    local_2Cf = local_34b->f10;
-    if (local_28p - local_2Cf > 0x800) {
-        local_2Cf += 0x1000;
+    sideStep = sideways << 16;
+    sideStepY = 0;
+    thisSideStepZ = 0;
+    memset(&clearedWord, 0, 4);
+    ownPieceNumber = *(int *)&distance >> 8;
+    fractionUsed = distance;
+    nearPiecePointer = (HighwayUprightNearPiece *)(((HighwayUprightRoad *)this)->pieces + ownPieceNumber % 80 * 176);
+    nextPieceNow = (HighwayUprightFarPiece *)(((HighwayUprightRoad *)this)->pieces + (ownPieceNumber + 1) % 80 * 176);
+    PsxTurnLongVector((PsxTurnedByMatrix *)((int)nearPiecePointer + 24), (PsxVectorToTurn *)&sideStep, (PsxTurnedVector *)&myNearTurned);
+    PsxTurnLongVector((PsxTurnedByMatrix *)((int)nextPieceNow + 24), (PsxVectorToTurn *)&sideStep, (PsxTurnedVector *)&far_turned_word);
+    thisNearX = nearPiecePointer->placeX + (myNearTurned >> 16);
+    ownNearY = nearPiecePointer->placeY + (nearTurnedYNow >> 16);
+    nearZ = nearPiecePointer->placeZ + (nearSideZ >> 16);
+    farXNow = nextPieceNow->placeX + (far_turned_word >> 16);
+    farY = nextPieceNow->placeY + (farTurnedYHere >> 16);
+    farZKept = nextPieceNow->placeZ + (thisFarSideZ >> 16);
+    place->placeX = ((farXNow - thisNearX) * fractionUsed >> 8) + thisNearX;
+    place->placeY = ((farY - ownNearY) * fractionUsed >> 8) + ownNearY;
+    place->placeZ = ((farZKept - nearZ) * fractionUsed >> 8) + nearZ;
+    angles->x = nearPiecePointer->slopeAngle;
+    angles->y = nearPiecePointer->headingAngle;
+    angles->z = 0;
+    farAngleUsed = nextPieceNow->slopeAngle;
+    angle = nearPiecePointer->slopeAngle;
+    if (farAngleUsed - angle > 0x800) {
+        angle += 0x1000;
     }
-    if (local_2Cf - local_28p > 0x800) {
-        local_28p += 0x1000;
+    if (angle - farAngleUsed > 0x800) {
+        farAngleUsed += 0x1000;
     }
-    arg3->f00 += (local_28p - local_2Cf) * local_68i >> 8;
-    local_28p = local_30c->f12;
-    local_2Cf = local_34b->f12;
-    if (local_28p - local_2Cf > 0x800) {
-        local_2Cf += 0x1000;
+    angles->x += (farAngleUsed - angle) * fractionUsed >> 8;
+    farAngleUsed = nextPieceNow->headingAngle;
+    angle = nearPiecePointer->headingAngle;
+    if (farAngleUsed - angle > 0x800) {
+        angle += 0x1000;
     }
-    if (local_2Cf - local_28p > 0x800) {
-        local_28p += 0x1000;
+    if (angle - farAngleUsed > 0x800) {
+        farAngleUsed += 0x1000;
     }
-    arg3->f02 += (local_28p - local_2Cf) * local_68i >> 8;
+    angles->y += (farAngleUsed - angle) * fractionUsed >> 8;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00657FE2 ff7 Object::func_00657FE2 */
-void Object::func_00657FE2(void)
+/* WHAT IT DOES: Puts the objects beside the road down on the piece that was just laid.
+ * HOW: Asks each of the ten lines for its next object. The first six lines stand upright and
+ *      only turn with the road, the other four follow it fully. Bit 2 of the entry keeps the
+ *      place even when there is no object; bit 1 takes the height from the place that was kept
+ *      last, so that something over the road stays level. Each object is hung on the root and
+ *      noted in the piece.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00657FE2 ff7 Object::PlaceHighwayObjects */
+void Object::PlaceHighwayObjects(void)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int unused_28a;
-    s16 local_24d;
-    int local_20e;
-    s16 local_1Ce[2];
-    s16 local_18c;
-    s16 local_14a;
-    u8 local_10n;
-    s16 local_Cj;
-    int local_8h;
-    s16 local_4i;
+    int point;
+    int pointY;
+    int pointZUsed;
+    int oneSpare;
+    s16 height;
+    int ownObjectCount;
+    s16 turns[2];
+    s16 angleZ;
+    s16 turn;
+    u8 modelNumberHeld;
+    s16 sideways;
+    int line;
+    s16 flags;
 
-    local_20e = 0;
-    for (local_8h = 0; local_8h < 10; local_8h++) {
-        ((Object *)((S_00657FE2_m38 *)this)->f08)->func_0065DCF3(local_8h, (u8 *)(int)&local_10n, (s16 *)(int)&local_Cj, (s16 *)(int)&local_24d, (s16 *)(int)&local_4i, (s16 *)(int)&local_14a);
-        if (!local_10n && local_4i & 2) {
-            this->func_00657D89(((S_00657FE2_m38 *)this)->f18 * 256, local_Cj, (S_00657D89_10 *)(int)&local_34k, (S_00657D89_14 *)(int)local_1Ce);
-            *(int *)((char *)this + local_8h * 16 + 124) = local_34k;
-            *(int *)((char *)this + local_8h * 16 + 128) = local_30;
-            *(int *)((char *)this + local_8h * 16 + 132) = local_2Cl;
+    ownObjectCount = 0;
+    for (line = 0; line < 10; line++) {
+        ((Object *)((HighwayObjectRoad *)this)->lines)->NextHighwayLineObject(line, &modelNumberHeld, &sideways, &height, &flags, &turn);
+        if (!modelNumberHeld && flags & 2) {
+            this->HighwayUprightPlaceAt(((HighwayObjectRoad *)this)->nextPiece * 256, sideways, (HighwayEffect *)&point, (EffectScratchVector *)turns);
+            *(int *)((char *)this + line * 16 + 124) = point;
+            *(int *)((char *)this + line * 16 + 128) = pointY;
+            *(int *)((char *)this + line * 16 + 132) = pointZUsed;
         }
-        if (local_10n > 0) {
-            if (local_8h < 6) {
-                this->func_00657D89(((S_00657FE2_m38 *)this)->f18 * 256, local_Cj, (S_00657D89_10 *)(int)&local_34k, (S_00657D89_14 *)(int)local_1Ce);
-                local_1Ce[0] = 0;
-                local_1Ce[1] += local_14a;
-                local_18c = 0;
+        if (modelNumberHeld > 0) {
+            if (line < 6) {
+                this->HighwayUprightPlaceAt(((HighwayObjectRoad *)this)->nextPiece * 256, sideways, (HighwayEffect *)&point, (EffectScratchVector *)turns);
+                turns[0] = 0;
+                turns[1] += turn;
+                angleZ = 0;
             } else {
-                this->func_00657ABB(((S_00657FE2_m38 *)this)->f18 * 256, local_Cj, (S_006523B4_m20 *)(int)&local_34k, (S_00657ABB_14 *)(int)local_1Ce);
-                local_1Ce[1] += local_14a;
+                this->HighwayPlaceAt(((HighwayObjectRoad *)this)->nextPiece * 256, sideways, (HighwayEffect *)&point, (EffectScratchVector *)turns);
+                turns[1] += turn;
             }
-            if (local_4i & 1) {
-                local_30 = *(int *)((char *)this + local_8h * 16 + 128) - local_24d;
+            if (flags & 1) {
+                pointY = *(int *)((char *)this + line * 16 + 128) - height;
             } else {
-                local_30 -= local_24d;
+                pointY -= height;
             }
-            *(int *)((char *)((S_00657FE2_m38 *)this)->f0C + ((S_00657FE2_m38 *)this)->f18 * 176 + local_20e * 4 + 92) = ((Object *)D_00D7EABC)->func_00659963(local_10n, D_00D7EABC, (S_0065928D_8 *)(int)&local_34k, (P_009E5084 *)(int)local_1Ce);
-            ((S_00657FE2_m38 *)this)->f0C[((S_00657FE2_m38 *)this)->f18].fAC++;
-            local_20e++;
+            *(int *)((char *)((HighwayObjectRoad *)this)->pieces + ((HighwayObjectRoad *)this)->nextPiece * 176 + ownObjectCount * 4 + 92) = ((Object *)highwayNodes)->AddHighwayNodeAt(modelNumberHeld, highwayNodes, (HighwayEffect *)&point, (EffectScratchVector *)turns);
+            ((HighwayObjectPiece *)((HighwayObjectRoad *)this)->pieces)[((HighwayObjectRoad *)this)->nextPiece].objectCount++;
+            ownObjectCount++;
         }
     }
 }
 
-/* WHAT IT DOES: Frees the memory of a new in Object::func_00656C73 when the constructor throws.
+/* WHAT IT DOES: Frees the memory of a new in Object::MakeHighwayRoad when the constructor throws.
  * HOW: The compiler makes it from that new; it has no source of its own. */
-/* @made 0x007AB4B0 ff7 by Object::func_00656C73 */
+/* @made 0x007AB4B0 ff7 by Object::MakeHighwayRoad */
 
-/* WHAT IT DOES: Frees the memory of a new in Object::func_00656C73 when the constructor throws.
+/* WHAT IT DOES: Frees the memory of a new in Object::MakeHighwayRoad when the constructor throws.
  * HOW: The compiler makes it from that new; it has no source of its own. */
-/* @made 0x007AB4BB ff7 by Object::func_00656C73 */
+/* @made 0x007AB4BB ff7 by Object::MakeHighwayRoad */
 
-/* WHAT IT DOES: Frees the memory of a new in Object::func_00656C73 when the constructor throws.
+/* WHAT IT DOES: Frees the memory of a new in Object::MakeHighwayRoad when the constructor throws.
  * HOW: The compiler makes it from that new; it has no source of its own. */
-/* @made 0x007AB4C6 ff7 by Object::func_00656C73 */
+/* @made 0x007AB4C6 ff7 by Object::MakeHighwayRoad */

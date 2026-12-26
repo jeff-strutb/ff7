@@ -1,264 +1,304 @@
 #include "game.h"
 
-/* @draft 0x006A5720 ff7 func_006A5720 */
-void func_006A5720(int arg0)
+/* WHAT IT DOES: Clears a triangle clipper.
+ * HOW: All of its 4,852 bytes become 0.
+ * Entry: the clipper.
+ * Exit: the clipper is empty. */
+/* @implements 0x006A5720 ff7 ClearTriangleClipper */
+void ClearTriangleClipper(int clipper)
 {
-    func_0065FBC2(0x12f4, arg0);
+    ClearMemory(0x12f4, clipper);
 }
 
-/* @draft 0x006A5736 ff7 func_006A5736 */
-void func_006A5736(S_006A5736_8 *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Sets the six sides a clipper cuts at.
+ * HOW: Left, right, top and bottom come from the viewport, with right and bottom one pixel
+ *      behind the last. Near and far come from the view, the far one 5 nearer than the far
+ *      plane.
+ * Entry: the clipper and the graphics record.
+ * Exit: the sides are set. */
+/* @implements 0x006A5736 ff7 SetTriangleClipSides */
+void SetTriangleClipSides(TriangleClipSides *clipper, GraphicsState *graphics)
 {
-    arg0->f04 = (float)(int)arg1->f848;
-    arg0->f08 = (float)(int)arg1->f858 + 1.0f;
-    arg0->f0C = (float)(int)arg1->f84C;
-    arg0->f10 = (float)(int)arg1->f85C + 1.0f;
-    arg0->f14 = arg1->f9A0;
-    arg0->f18 = arg1->f9A4 - 5.0f;
+    clipper->leftSide = (float)graphics->viewportX;
+    clipper->rightSide = (float)graphics->viewportRight + 1.0f;
+    clipper->topSide = (float)graphics->viewportY;
+    clipper->bottomSide = (float)graphics->viewportBottom + 1.0f;
+    clipper->nearSide = graphics->nearPlane;
+    clipper->farSide = graphics->farPlane - 5.0f;
 }
 
-/* @draft 0x006A57A7 ff7 func_006A57A7 */
-int func_006A57A7(int arg0, S_006AEDD1_10 *arg1, S_006A5CE6_1C *arg2)
+/* WHAT IT DOES: Tells whether a corner lies on the inner side of one side of the view.
+ * HOW: A corner that is known to be visible is inside of all. Otherwise its x, its y or its
+ *      distance is compared with the side; a corner on the side counts as inside.
+ * Entry: number of the side: 0 left, 1 right, 2 top, 3 bottom, 4 near, 5 far; the corner; the
+ *        clipper.
+ * Exit: returns not 0 when it is inside. */
+/* @implements 0x006A57A7 ff7 IsCornerInsideSide */
+int IsCornerInsideSide(int sideNumber, SoftScreenVertex *corner, TriangleClipper *clipper)
 {
-    int local_4i;
+    int inside;
 
-    local_4i = arg1->f20;
-    if (local_4i) {
+    inside = corner->visible;
+    if (inside) {
     } else {
-        switch (arg0) {
+        switch (sideNumber) {
         case 0:
-            if (arg1->f00 >= *(float *)((char *)arg2 + arg0 * 4 + 4)) {
-                local_4i = 1;
+            if (corner->screenX >= *(float *)((char *)clipper + sideNumber * 4 + 4)) {
+                inside = 1;
             }
             break;
         case 1:
-            if (arg1->f00 <= *(float *)((char *)arg2 + arg0 * 4 + 4)) {
-                local_4i = 1;
+            if (corner->screenX <= *(float *)((char *)clipper + sideNumber * 4 + 4)) {
+                inside = 1;
             }
             break;
         case 2:
-            if (arg1->f04 >= *(float *)((char *)arg2 + arg0 * 4 + 4)) {
-                local_4i = 1;
+            if (corner->screenY >= *(float *)((char *)clipper + sideNumber * 4 + 4)) {
+                inside = 1;
             }
             break;
         case 3:
-            if (arg1->f04 <= *(float *)((char *)arg2 + arg0 * 4 + 4)) {
-                local_4i = 1;
+            if (corner->screenY <= *(float *)((char *)clipper + sideNumber * 4 + 4)) {
+                inside = 1;
             }
             break;
         case 4:
-            if (arg1->f1C >= *(float *)((char *)arg2 + arg0 * 4 + 4)) {
-                local_4i = 1;
+            if (corner->viewZ >= *(float *)((char *)clipper + sideNumber * 4 + 4)) {
+                inside = 1;
             }
             break;
         case 5:
-            if (arg1->f1C <= *(float *)((char *)arg2 + arg0 * 4 + 4)) {
-                local_4i = 1;
+            if (corner->viewZ <= *(float *)((char *)clipper + sideNumber * 4 + 4)) {
+                inside = 1;
             }
         }
     }
-    return local_4i;
+    return inside;
 }
 
-/* @draft 0x006A58B9 ff7 func_006A58B9 */
-void func_006A58B9(int arg0, S_006AEDD1_10 *arg1, S_006AEDD1_10 *arg2, S_006AEDD1_10 *arg3, S_006A5CE6_1C *arg4)
+/* WHAT IT DOES: Works out the corner where an edge crosses a side of the view.
+ * HOW: At a side of the picture only x and y are worked out, the rest follows later from the
+ *      steps of the triangle. At the near or the far side the place in front of the camera, the
+ *      texture place and the colour are worked out by the share of the edge that lies before
+ *      the side; the texture place comes from the vertex of the model when the corner still has
+ *      one. An edge along the side keeps the values of its first end.
+ * Entry: number of the side, the two ends of the edge, the new corner, and the clipper.
+ * Exit: the new corner is set. */
+/* @implements 0x006A58B9 ff7 MakeClippedCorner */
+void MakeClippedCorner(int sideNumber, SoftScreenVertex *firstEnd, SoftScreenVertex *secondEnd, SoftScreenVertex *newCorner, TriangleClipper *clipper)
 {
-    float local_2C;
-    float local_28h;
-    float local_24f;
-    S_006AEDD1_10_38 *local_20g;
-    float local_1Ch;
-    S_006AEDD1_10_38 *local_18b;
-    float local_14p;
-    float local_10a;
-    float local_Cj;
-    float local_8h;
-    float local_4i;
+    float shareUsed;
+    float partDistanceValue;
+    float endU;
+    DrawVertex *curSecondSource;
+    float curFirstU;
+    DrawVertex *firstSource;
+    float distanceChange;
+    float thisSecondV;
+    float firstV;
+    float changeX;
+    float theChangeY;
 
-    switch (arg0) {
+    switch (sideNumber) {
     case 0:
     case 1:
-        local_8h = arg2->f00 - arg1->f00;
-        local_4i = arg2->f04 - arg1->f04;
-        *(int *)arg3 = *(int *)((char *)arg4 + arg0 * 4 + 4);
-        if (local_8h == 0.0f) {
-            arg3->f04 = arg1->f04;
+        changeX = secondEnd->screenX - firstEnd->screenX;
+        theChangeY = secondEnd->screenY - firstEnd->screenY;
+        *(int *)newCorner = *(int *)((char *)clipper + sideNumber * 4 + 4);
+        if (changeX == 0.0f) {
+            newCorner->screenY = firstEnd->screenY;
         } else {
-            arg3->f04 = (arg3->f00 - arg1->f00) * local_4i / local_8h + arg1->f04;
+            newCorner->screenY = (newCorner->screenX - firstEnd->screenX) * theChangeY / changeX + firstEnd->screenY;
         }
         break;
     case 2:
     case 3:
-        local_8h = arg2->f00 - arg1->f00;
-        local_4i = arg2->f04 - arg1->f04;
-        *(int *)((char *)arg3 + 4) = *(int *)((char *)arg4 + arg0 * 4 + 4);
-        if (local_4i == 0.0f) {
-            arg3->f00 = arg1->f00;
+        changeX = secondEnd->screenX - firstEnd->screenX;
+        theChangeY = secondEnd->screenY - firstEnd->screenY;
+        *(int *)((char *)newCorner + 4) = *(int *)((char *)clipper + sideNumber * 4 + 4);
+        if (theChangeY == 0.0f) {
+            newCorner->screenX = firstEnd->screenX;
         } else {
-            arg3->f00 = (arg3->f04 - arg1->f04) * local_8h / local_4i + arg1->f00;
+            newCorner->screenX = (newCorner->screenY - firstEnd->screenY) * changeX / theChangeY + firstEnd->screenX;
         }
         break;
     case 4:
     case 5:
-        local_18b = arg1->f38;
-        if (local_18b) {
-            *(int *)&local_1Ch = local_18b->f18;
-            *(int *)&local_Cj = local_18b->f1C;
+        firstSource = firstEnd->sourceVertex;
+        if (firstSource) {
+            *(int *)&curFirstU = *(int *)&firstSource->textureU;
+            *(int *)&firstV = *(int *)&firstSource->textureV;
         } else {
-            local_1Ch = arg1->f40;
-            local_Cj = arg1->f44;
+            curFirstU = firstEnd->textureU;
+            firstV = firstEnd->textureV;
         }
-        local_20g = arg2->f38;
-        if (local_20g) {
-            *(int *)&local_24f = local_20g->f18;
-            *(int *)&local_10a = local_20g->f1C;
+        curSecondSource = secondEnd->sourceVertex;
+        if (curSecondSource) {
+            *(int *)&endU = *(int *)&curSecondSource->textureU;
+            *(int *)&thisSecondV = *(int *)&curSecondSource->textureV;
         } else {
-            local_24f = arg2->f40;
-            local_10a = arg2->f44;
+            endU = secondEnd->textureU;
+            thisSecondV = secondEnd->textureV;
         }
-        local_14p = arg2->f1C - arg1->f1C;
-        *(int *)((char *)arg3 + 28) = *(int *)((char *)arg4 + arg0 * 4 + 4);
-        if (local_14p == 0.0f) {
-            arg3->f14 = arg1->f14;
-            arg3->f18 = arg1->f18;
-            arg3->f40 = local_1Ch;
-            arg3->f44 = local_Cj;
-            arg3->f48 = arg1->f48;
-            arg3->f4C = arg1->f4C;
-            arg3->f50 = arg1->f50;
-            arg3->f54 = arg1->f54;
+        distanceChange = secondEnd->viewZ - firstEnd->viewZ;
+        *(int *)((char *)newCorner + 28) = *(int *)((char *)clipper + sideNumber * 4 + 4);
+        if (distanceChange == 0.0f) {
+            newCorner->viewX = firstEnd->viewX;
+            newCorner->viewY = firstEnd->viewY;
+            newCorner->textureU = curFirstU;
+            newCorner->textureV = firstV;
+            newCorner->red = firstEnd->red;
+            newCorner->green = firstEnd->green;
+            newCorner->blue = firstEnd->blue;
+            newCorner->colour = firstEnd->colour;
         } else {
-            local_8h = arg2->f14 - arg1->f14;
-            local_4i = arg2->f18 - arg1->f18;
-            local_28h = arg3->f1C - arg1->f1C;
-            local_2C = local_28h / local_14p;
-            arg3->f14 = local_8h * local_2C + arg1->f14;
-            arg3->f18 = local_4i * local_2C + arg1->f18;
-            arg3->f40 = (local_24f - local_1Ch) * local_2C + local_1Ch;
-            arg3->f44 = (local_10a - local_Cj) * local_2C + local_Cj;
-            arg3->f48 = (arg2->f48 - arg1->f48) * local_2C + arg1->f48;
-            arg3->f4C = (arg2->f4C - arg1->f4C) * local_2C + arg1->f4C;
-            arg3->f50 = (arg2->f50 - arg1->f50) * local_2C + arg1->f50;
-            arg3->f54 = arg1->f54;
+            changeX = secondEnd->viewX - firstEnd->viewX;
+            theChangeY = secondEnd->viewY - firstEnd->viewY;
+            partDistanceValue = newCorner->viewZ - firstEnd->viewZ;
+            shareUsed = partDistanceValue / distanceChange;
+            newCorner->viewX = changeX * shareUsed + firstEnd->viewX;
+            newCorner->viewY = theChangeY * shareUsed + firstEnd->viewY;
+            newCorner->textureU = (endU - curFirstU) * shareUsed + curFirstU;
+            newCorner->textureV = (thisSecondV - firstV) * shareUsed + firstV;
+            newCorner->red = (secondEnd->red - firstEnd->red) * shareUsed + firstEnd->red;
+            newCorner->green = (secondEnd->green - firstEnd->green) * shareUsed + firstEnd->green;
+            newCorner->blue = (secondEnd->blue - firstEnd->blue) * shareUsed + firstEnd->blue;
+            newCorner->colour = firstEnd->colour;
         }
     }
 }
 
-/* WHAT IT DOES: clips one edge of a polygon against one side of the view volume.
- * HOW: func_006A57A7 tells for both ends whether they are inside. An end that is inside is taken
- *      as it is. Where the edge crosses the side, func_006A58B9 makes a new corner in the buffer
- *      at +236, which has 8 places of 96 bytes for each side.
- * Entry: arg0 the side, arg1 the number of corners so far, arg2 their list, arg3 and arg4 the ends
- *      of the edge, arg5 the record of the clipper.
- * Exit: the new number of corners. */
-/* @implements 0x006A5B98 ff7 func_006A5B98 */
-int func_006A5B98(int arg0, int arg1, int *arg2, S_006AEDD1_10 *arg3, S_006AEDD1_10 *arg4, S_006A5CE6_1C *arg5)
+/* WHAT IT DOES: Clips one edge of a polygon against one side of the view.
+ * HOW: IsCornerInsideSide tells for both ends whether they are inside. An end that is inside is
+ *      taken as it is. Where the edge crosses the side, MakeClippedCorner makes a new corner in
+ *      the store of the clipper, which has 8 places of 96 bytes for each side.
+ * Entry: number of the side, the number of corners so far, their list, the ends of the edge,
+ *        and the clipper.
+ * Exit: returns the new number of corners. */
+/* @implements 0x006A5B98 ff7 ClipPolygonEdge */
+int ClipPolygonEdge(int sideNumber, int cornerCount, int *cornerList, SoftScreenVertex *firstEnd, SoftScreenVertex *secondEnd, TriangleClipper *clipper)
 {
-    S_006AEDD1_10 *local_4i;
+    SoftScreenVertex *newCorner;
 
-    if (func_006A57A7(arg0, arg3, arg5)) {
-        if (func_006A57A7(arg0, arg4, arg5)) {
-            arg2[arg1] = (int)arg4;
-            arg1++;
+    if (IsCornerInsideSide(sideNumber, firstEnd, clipper)) {
+        if (IsCornerInsideSide(sideNumber, secondEnd, clipper)) {
+            cornerList[cornerCount] = (int)secondEnd;
+            cornerCount++;
         } else {
-            local_4i = (S_006AEDD1_10 *)&((char (*)[8][96])((char *)arg5 + 236))[arg0][arg1];
-            arg2[arg1] = (int)local_4i;
-            local_4i->f20 = 0;
-            local_4i->f3C = 0;
-            func_006A58B9(arg0, arg3, arg4, local_4i, arg5);
-            arg1++;
+            newCorner = (SoftScreenVertex *)&((char (*)[8][96])((char *)clipper + 236))[sideNumber][cornerCount];
+            cornerList[cornerCount] = (int)newCorner;
+            newCorner->visible = 0;
+            newCorner->converted = 0;
+            MakeClippedCorner(sideNumber, firstEnd, secondEnd, newCorner, clipper);
+            cornerCount++;
         }
     } else {
-        if (func_006A57A7(arg0, arg4, arg5)) {
-            local_4i = (S_006AEDD1_10 *)&((char (*)[8][96])((char *)arg5 + 236))[arg0][arg1];
-            arg2[arg1] = (int)local_4i;
-            local_4i->f20 = 0;
-            local_4i->f3C = 0;
-            func_006A58B9(arg0, arg3, arg4, local_4i, arg5);
-            arg1++;
-            arg2[arg1] = (int)arg4;
-            arg1++;
+        if (IsCornerInsideSide(sideNumber, secondEnd, clipper)) {
+            newCorner = (SoftScreenVertex *)&((char (*)[8][96])((char *)clipper + 236))[sideNumber][cornerCount];
+            cornerList[cornerCount] = (int)newCorner;
+            newCorner->visible = 0;
+            newCorner->converted = 0;
+            MakeClippedCorner(sideNumber, firstEnd, secondEnd, newCorner, clipper);
+            cornerCount++;
+            cornerList[cornerCount] = (int)secondEnd;
+            cornerCount++;
         }
     }
-    return arg1;
+    return cornerCount;
 }
 
-/* @draft 0x006A5CE6 ff7 func_006A5CE6 */
-void func_006A5CE6(int arg0, S_006AEDD1_10 *arg1, S_006AEDD1_10 *arg2, S_006AEDD1_10 *arg3, int arg4, S_006A5CE6_1C *arg5)
+/* WHAT IT DOES: Cuts a triangle at the sides of the viewport.
+ * HOW: Goes through the sides one after the other and leaves out those that no corner lies
+ *      beyond. Every side takes the list of corners that the one before has left and makes a
+ *      new one; the work ends when no corner is left. The clip flags have one bit for each
+ *      side, in the order of the sides.
+ * Entry: the sides that corners lie beyond, the three corners, number of the last side, and the
+ *        clipper.
+ * Exit: the clipper has the number of corners that are left and their list. */
+/* @implements 0x006A5CE6 ff7 ClipTriangleToPicture */
+void ClipTriangleToPicture(int clipFlags, SoftScreenVertex *firstCorner, SoftScreenVertex *secondCorner, SoftScreenVertex *thirdCorner, int lastSide, TriangleClipper *clipper)
 {
-    int local_1Ck;
-    int local_18f;
-    int *local_14d;
-    int *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int sideBit;
+    int cornerCount;
+    int *oldList;
+    int *newList;
+    int cornerIndexUsed;
+    int side;
+    int cornersBefore;
 
-    arg5->f00 = arg4;
-    arg5->f1C = arg1;
-    arg5->f20 = arg2;
-    arg5->f24 = arg3;
-    arg5->f12EC = 0;
-    local_18f = 3;
-    local_14d = (int *)((int)arg5 + 28);
-    local_10c = local_14d;
-    local_1Ck = 1;
-    for (local_8g = 0; local_8g <= arg4; local_8g++) {
-        if (arg0 & local_1Ck) {
-            local_4i = local_18f;
-            local_18f = 0;
-            local_10c = (int *)((int)arg5 + local_8g * 32 + 44);
-            for (local_Ch = 0; local_Ch < local_4i - 1; local_Ch++) {
-                local_18f = func_006A5B98(local_8g, local_18f, local_10c, (S_006AEDD1_10 *)local_14d[local_Ch], (S_006AEDD1_10 *)local_14d[local_Ch + 1], arg5);
+    clipper->lastSide = lastSide;
+    clipper->firstCorner = firstCorner;
+    clipper->secondCorner = secondCorner;
+    clipper->thirdCorner = thirdCorner;
+    clipper->cornerTotal = 0;
+    cornerCount = 3;
+    oldList = (int *)((int)clipper + 28);
+    newList = oldList;
+    sideBit = 1;
+    for (side = 0; side <= lastSide; side++) {
+        if (clipFlags & sideBit) {
+            cornersBefore = cornerCount;
+            cornerCount = 0;
+            newList = (int *)((int)clipper + side * 32 + 44);
+            for (cornerIndexUsed = 0; cornerIndexUsed < cornersBefore - 1; cornerIndexUsed++) {
+                cornerCount = ClipPolygonEdge(side, cornerCount, newList, (SoftScreenVertex *)oldList[cornerIndexUsed], (SoftScreenVertex *)oldList[cornerIndexUsed + 1], clipper);
             }
-            local_18f = func_006A5B98(local_8g, local_18f, local_10c, (S_006AEDD1_10 *)local_14d[local_4i - 1], (S_006AEDD1_10 *)*local_14d, arg5);
-            local_14d = local_10c;
-            if (local_18f <= 0) {
+            cornerCount = ClipPolygonEdge(side, cornerCount, newList, (SoftScreenVertex *)oldList[cornersBefore - 1], (SoftScreenVertex *)*oldList, clipper);
+            oldList = newList;
+            if (cornerCount <= 0) {
                 break;
             }
         }
-        local_1Ck *= 2;
+        sideBit *= 2;
     }
-    arg5->f12EC = local_18f;
-    arg5->f12F0 = local_10c;
+    clipper->cornerTotal = cornerCount;
+    clipper->cornerList = newList;
 }
 
-/* @draft 0x006A5E34 ff7 func_006A5E34 */
-void func_006A5E34(S_006AEDD1_10 *arg0, S_006AEDD1_10 *arg1, S_006AEDD1_10 *arg2, int arg3, S_006A5CE6_1C *arg4, int *arg5)
+/* WHAT IT DOES: Cuts a triangle of a model at the near side, and at the far side when that is
+ *      asked for.
+ * HOW: The three corners are first put where the camera sees them, with the world matrix and
+ *      the vertices of the model. The near and the far side are the sides 4 and 5; each takes
+ *      the list of corners that the one before has left.
+ * Entry: the three corners, number of the last side (4 or 5), the clipper, and the drawing
+ *        data.
+ * Exit: the clipper has the number of corners that are left and their list. */
+/* @implements 0x006A5E34 ff7 ClipTriangleToDepth */
+void ClipTriangleToDepth(SoftScreenVertex *firstCorner, SoftScreenVertex *secondCorner, SoftScreenVertex *thirdCorner, int lastSide, TriangleClipper *clipper, int *drawData)
 {
-    int local_1Ck;
-    int *local_18f;
-    S_006AEC3D_C *local_14d;
-    int *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int cornerCount;
+    int *oldList;
+    DepthClipViewData *vertexData;
+    int *myResult;
+    int cornerIndex;
+    int sideNumber;
+    int cornersBeforeNow;
 
-    local_14d = (S_006AEC3D_C *)arg5[99];
-    arg4->f00 = arg3;
-    arg4->f1C = arg0;
-    arg4->f20 = arg1;
-    arg4->f24 = arg2;
-    arg4->f12EC = 0;
-    func_0066C948(local_14d->f2C, (int)arg0->f38, (int)arg0 + 20);
-    func_0066C948(local_14d->f2C, (int)arg1->f38, (int)arg1 + 20);
-    func_0066C948(local_14d->f2C, (int)arg2->f38, (int)arg2 + 20);
-    local_1Ck = 3;
-    local_18f = (int *)((int)arg4 + 28);
-    local_10c = local_18f;
-    for (local_8g = 4; local_8g <= arg3; local_8g++) {
-        local_4i = local_1Ck;
-        local_1Ck = 0;
-        local_10c = (int *)((int)arg4 + local_8g * 32 + 44);
-        for (local_Ch = 0; local_Ch < local_4i - 1; local_Ch++) {
-            local_1Ck = func_006A5B98(local_8g, local_1Ck, local_10c, (S_006AEDD1_10 *)local_18f[local_Ch], (S_006AEDD1_10 *)local_18f[local_Ch + 1], arg4);
+    vertexData = (DepthClipViewData *)drawData[99];
+    clipper->lastSide = lastSide;
+    clipper->firstCorner = firstCorner;
+    clipper->secondCorner = secondCorner;
+    clipper->thirdCorner = thirdCorner;
+    clipper->cornerTotal = 0;
+    TransformPoint(vertexData->worldMatrix, (int)firstCorner->sourceVertex, (int)firstCorner + 20);
+    TransformPoint(vertexData->worldMatrix, (int)secondCorner->sourceVertex, (int)secondCorner + 20);
+    TransformPoint(vertexData->worldMatrix, (int)thirdCorner->sourceVertex, (int)thirdCorner + 20);
+    cornerCount = 3;
+    oldList = (int *)((int)clipper + 28);
+    myResult = oldList;
+    for (sideNumber = 4; sideNumber <= lastSide; sideNumber++) {
+        cornersBeforeNow = cornerCount;
+        cornerCount = 0;
+        myResult = (int *)((int)clipper + sideNumber * 32 + 44);
+        for (cornerIndex = 0; cornerIndex < cornersBeforeNow - 1; cornerIndex++) {
+            cornerCount = ClipPolygonEdge(sideNumber, cornerCount, myResult, (SoftScreenVertex *)oldList[cornerIndex], (SoftScreenVertex *)oldList[cornerIndex + 1], clipper);
         }
-        local_1Ck = func_006A5B98(local_8g, local_1Ck, local_10c, (S_006AEDD1_10 *)local_18f[local_4i - 1], (S_006AEDD1_10 *)*local_18f, arg4);
-        local_18f = local_10c;
-        if (local_1Ck <= 0) {
+        cornerCount = ClipPolygonEdge(sideNumber, cornerCount, myResult, (SoftScreenVertex *)oldList[cornersBeforeNow - 1], (SoftScreenVertex *)*oldList, clipper);
+        oldList = myResult;
+        if (cornerCount <= 0) {
             break;
         }
     }
-    arg4->f12EC = local_1Ck;
-    arg4->f12F0 = local_10c;
+    clipper->cornerTotal = cornerCount;
+    clipper->cornerList = myResult;
 }

@@ -1,83 +1,110 @@
 #include "game.h"
 
-/* @draft 0x0068DEA0 ff7 func_0068DEA0 */
-void func_0068DEA0(S_0068DEA0_8 *arg0)
+/* WHAT IT DOES: Sets the start values of the list of instances of a polygon set.
+ * HOW: Clears it and chooses that the matrix of an instance is multiplied by that of the
+ *      camera.
+ * Entry: the list.
+ * Exit: nothing. */
+/* @implements 0x0068DEA0 ff7 InitInstanceList */
+void InitInstanceList(NewInstanceList *instanceList)
 {
-    func_0065FBC2(24, (int)arg0);
-    arg0->f08 = 2;
+    ClearMemory(24, (int)instanceList);
+    instanceList->matrixUse = 2;
 }
 
-/* @draft 0x0068DEBD ff7 func_0068DEBD */
-void func_0068DEBD(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Frees the memory for instances.
+ * HOW: Frees the blocks and then the record.
+ * Entry: the record; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0068DEBD ff7 FreeInstancePool */
+void FreeInstancePool(int instancePool)
 {
-    if (arg0) {
-        func_006A0D80((S_006A118A_C *)*(int *)((char *)arg0 + 4));
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\instance.cpp", 21);
+    if (instancePool) {
+        FreeBlockPool((BlockPool *)*(int *)((char *)instancePool + 4));
+        FreeMemory(instancePool, "C:\\lib\\src\\graphics\\instance.cpp", 21);
     }
 }
 
-/* @draft 0x0068DEEA ff7 func_0068DEEA */
-S_00428FFC_mC *func_0068DEEA(int arg0)
+/* WHAT IT DOES: Makes the memory for instances.
+ * HOW: The blocks are 144 bytes for each instance. The rounds are counted from 1.
+ * Entry: the number of instances in one piece of memory.
+ * Exit: the record, or 0 when there is no memory. */
+/* @implements 0x0068DEEA ff7 NewInstancePool */
+InstanceRound *NewInstancePool(int instanceCount)
 {
-    S_00428FFC_mC *local_4i;
+    InstanceRound *instancePool;
 
-    local_4i = func_0065FA29(1, 8, "C:\\lib\\src\\graphics\\instance.cpp", 29);
-    if (local_4i) {
-        local_4i->f00 = 1e-45f;
-        *(int *)((char *)local_4i + 4) = (int)func_006A0F70(144, arg0 * 144, 0);
+    instancePool = (InstanceRound *)AllocateClearedMemory(1, 8, "C:\\lib\\src\\graphics\\instance.cpp", 29);
+    if (instancePool) {
+        instancePool->roundNumber = 1;
+        *(int *)((char *)instancePool + 4) = (int)MakeBlockPool(144, instanceCount * 144, 0);
     }
-    return local_4i;
+    return instancePool;
 }
 
-/* @draft 0x0068DF39 ff7 func_0068DF39 */
-void func_0068DF39(S_0068DF39_8 *arg0)
+/* WHAT IT DOES: Starts a new round of instances.
+ * HOW: Raises the number of the round, so that every list that is older counts as empty, and
+ *      gives all blocks free.
+ * Entry: the record; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0068DF39 ff7 AdvanceInstancePool */
+void AdvanceInstancePool(InstanceRound *instancePool)
 {
-    if (arg0) {
-        arg0->f00++;
-        func_006A0FC6(arg0->f04);
+    if (instancePool) {
+        (*(int *)&instancePool->roundNumber)++;
+        ResetBlockPool(instancePool->blockPool);
     }
 }
 
-/* @draft 0x0068DF60 ff7 func_0068DF60 */
-S_00428FFC_mC *func_0068DF60(S_0068DF60_8 *arg0, S_0068DF60_C *arg1)
+/* WHAT IT DOES: Adds an instance to a polygon set, so that the set is drawn once more in this
+ *      round.
+ * HOW: A list of an older round is emptied first. The new block is put in front of the chain.
+ * Entry: the list, which may be 0, and the memory for instances.
+ * Exit: the block, whose matrix the caller fills, or 0 when there is no memory. */
+/* @implements 0x0068DF60 ff7 AddInstance */
+Matrix4 *AddInstance(InstanceList *instanceList, InstancePool *instancePool)
 {
-    S_00428FFC_mC *local_8a;
-    S_00428FFC_mC *local_4i;
+    Matrix4 *block;
+    Matrix4 *instance;
 
-    local_4i = 0;
-    if (arg0) {
-        if (arg0->f0C < arg1->f00) {
-            arg0->f00 = 1;
-            arg0->f10 = 0;
-            arg0->f04 = 0;
-            arg0->f0C = arg1->f00;
+    instance = 0;
+    if (instanceList) {
+        if (instanceList->roundNumber < instancePool->roundNumber) {
+            instanceList->inUse = 1;
+            instanceList->firstInstance = 0;
+            instanceList->instanceCount = 0;
+            instanceList->roundNumber = instancePool->roundNumber;
         }
-        local_8a = func_006A1035(arg1->f04);
-        local_4i = local_8a;
-        if (local_4i) {
-            local_4i->f08 = 0.0f;
-            if (arg0->f10) {
-                *(int *)local_4i = (int)arg0->f10;
-                arg0->f10 = local_4i;
+        block = (Matrix4 *)TakePoolBlock(instancePool->blockPool);
+        instance = block;
+        if (instance) {
+            instance->m02 = 0.0f;
+            if (instanceList->firstInstance) {
+                *(int *)instance = instanceList->firstInstance;
+                instanceList->firstInstance = (int)instance;
             } else {
-                local_4i->f00 = 0.0f;
-                arg0->f10 = local_4i;
+                instance->m00 = 0.0f;
+                instanceList->firstInstance = (int)instance;
             }
-            arg0->f04++;
+            instanceList->instanceCount++;
         }
     }
-    return local_4i;
+    return instance;
 }
 
-/* @draft 0x0068E01B ff7 func_0068E01B */
-void func_0068E01B(S_0068E01B_8 *arg0, S_0068E01B_C *arg1)
+/* WHAT IT DOES: Gives the first instance of a list back and empties the list. Nothing calls it.
+ * HOW: Only the first block goes back to the memory.
+ * Entry: the list and the memory for instances; either may be 0.
+ * Exit: nothing. */
+/* @implements 0x0068E01B ff7 ReturnInstance */
+void ReturnInstance(EmptiedInstanceList *instanceList, ReturnedInstancePool *instancePool)
 {
-    S_00428FFC_mC *local_4i;
+    void *firstInstance;
 
-    if (arg0 && arg1) {
-        arg0->f00 = 0;
-        arg0->f0C = 0;
-        local_4i = arg0->f10;
-        func_006A118A(local_4i, arg1->f04);
+    if (instanceList && instancePool) {
+        instanceList->inUse = 0;
+        instanceList->roundNumber = 0;
+        firstInstance = instanceList->firstInstance;
+        ReturnPoolBlock(firstInstance, instancePool->blockPool);
     }
 }

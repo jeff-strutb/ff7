@@ -1,97 +1,125 @@
 #include "game.h"
 
-/* @draft 0x004AE7B0 ff7 func_004AE7B0 */
-void func_004AE7B0(void)
+/* WHAT IT DOES: Loads the models and pictures of Greased Lightning into the battle's drawings,
+ *      unless they are there already.
+ * HOW: Fills a load request with the attack's own folder and hands it over with the table of
+ *      file names and the place that keeps the finished set. Does nothing while the battle has
+ *      no resources.
+ * Entry: none; reads the battle's resources.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x004AE7B0 ff7 LoadGreasedLightningDrawings */
+void LoadGreasedLightningDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int setSize;
+    int pathText[50];
+    int owner;
+    int requestRoom[3];
+    TextureSetOptions *request;
+    void *fileTable;
 
-    if (D_0099F688 && !D_00AE0EA8) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_007FC598;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT2/JINRAI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE0EA8, local_18e);
+    if (battleResources && !greasedLightningDrawings) {
+        setSize = 1;
+        fileTable = greasedLightningFiles;
+        owner = battleResources->drawingPool;
+        request = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(request);
+        request->keepKind = 0;
+        request->folder = MakeBattleDataPath("LIMIT2/JINRAI", pathText);
+        LoadDrawingSet((void *)setSize, fileTable, request, (int *)&greasedLightningDrawings, (void *)owner);
     }
 }
 
-/* @draft 0x004AE840 ff7 func_004AE840 */
-int func_004AE840(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Greased Lightning, the limit break of one very quick blow.
+ * HOW: Loads the drawings, then starts the effect for the targets.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: 0. */
+/* @implements 0x004AE840 ff7 StartGreasedLightning */
+int StartGreasedLightning(int targetMask, int actor)
 {
-    func_004AE7B0();
-    func_004AE85C(arg0, arg1);
+    LoadGreasedLightningDrawings();
+    StartGreasedLightningTargets(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004AE85C ff7 func_004AE85C */
-void func_004AE85C(int arg0, int arg1)
+/* WHAT IT DOES: Starts Greased Lightning for every target.
+ * HOW: One target after the other, with a pause of 4.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004AE85C ff7 StartGreasedLightningTargets */
+void StartGreasedLightningTargets(int targetMask, int actor)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_004AE878);
+    ForEachTarget(targetMask, actor, 4, (int)StartGreasedLightningOnTarget);
 }
 
-/* @draft 0x004AE878 ff7 func_004AE878 */
-void func_004AE878(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of Greased Lightning for one target.
+ * HOW: The task keeps the places of the attacker and of the target as they are now.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004AE878 ff7 StartGreasedLightningOnTarget */
+void StartGreasedLightningOnTarget(int victim, int actor)
 {
-    S_004AE878_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004AE878_m4 *)(func_005BEBC0((int)func_004AE8F9) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f2B, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
-    local_4i->f1E = arg1;
+    task = &effectTasks[StartEffectTask((int)RunGreasedLightning)];
+    GetActorBonePosition(actor, battleActorStates[actor].centerPart, (PointWork *)((int)task + 4));
+    GetActorBonePosition(victim, battleActorStates[victim].centerPart, (PointWork *)((int)task + 12));
+    task->target = victim;
+    task->otherActor = actor;
 }
 
-/* @draft 0x004AE8F9 ff7 func_004AE8F9 */
-void func_004AE8F9(void)
+/* WHAT IT DOES: Task that runs Greased Lightning on one target.
+ * HOW: On frames 22 and 55 the picture of the cut plays at the target with its sound. Another
+ *      sound comes on frame 30. The target shows the hit on frame 55; the task ends at 70.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004AE8F9 ff7 RunGreasedLightning */
+void RunGreasedLightning(void)
 {
-    S_004AE8F9_m8 *local_8a;
-    S_004AE8F9_m4 *local_4i;
+    EffectTask *started;
+    MovingEffectTask *effect;
 
-    local_4i = (S_004AE8F9_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 == 22 || local_4i->f02 == 55) {
-            local_8a = (S_004AE8F9_m8 *)(func_005BEBC0((int)func_004AE9FC) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = local_4i->f0C;
-            local_8a->f06 = local_4i->f0E;
-            local_8a->f08 = local_4i->f10;
-            func_00430CA2(341, local_4i->f1E, 0);
+        if (effect->frame == 22 || effect->frame == 55) {
+            started = &effectTasks[StartEffectTask((int)UpdateGreasedLightningCut)];
+            started->x = effect->stepX;
+            started->y = effect->stepY;
+            started->z = effect->stepZ;
+            PlayBattleSoundAtActor(341, effect->otherActor, 0);
         }
-        if (local_4i->f02 == 30) {
-            func_00430CA2(48, local_4i->f1E, 0);
+        if (effect->frame == 30) {
+            PlayBattleSoundAtActor(48, effect->otherActor, 0);
         }
-        if (local_4i->f02 == 55) {
-            func_005C00C8(local_4i->f1C);
+        if (effect->frame == 55) {
+            ShowTargetHit(effect->target);
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 70) {
-            local_4i->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 70) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004AE9FC ff7 func_004AE9FC */
-void func_004AE9FC(void)
+/* WHAT IT DOES: Task of the picture of the cut of Greased Lightning.
+ * HOW: Shows the pictures of the animation once from start to end, three times as large.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004AE9FC ff7 UpdateGreasedLightningCut */
+void UpdateGreasedLightningCut(void)
 {
-    S_004AE9FC_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004AE9FC_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FC5B0 = func_00688985(0, D_00AE0EA8);
-    D_007FC5B4 = func_00688945(0, D_00AE0EA8);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x3000, 0);
-    D_007FC5BC = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FC5B0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_007FC5B0) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_007FC5B0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    greasedLightningCutSprite = GetSecondOfSet(0, greasedLightningDrawings);
+    greasedLightningCutTexture = GetSpriteOfSet(0, greasedLightningDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x3000, 0);
+    greasedLightningCutFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&greasedLightningCutSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && greasedLightningCutSprite) {
+        task->frame++;
+        if (task->frame >= greasedLightningCutSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }

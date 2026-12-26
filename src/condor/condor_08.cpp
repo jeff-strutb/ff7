@@ -1,700 +1,788 @@
 #include "game.h"
 
-/* @draft 0x006031A0 ff7 func_006031A0 */
-void func_006031A0(void)
+/* WHAT IT DOES: Does what the chosen line of the menu of orders says.
+ * HOW: Order 0 lets the worker lay a mine, unless its last one still lies there; then only a
+ *      sound is played. 2 removes the unit. 3 asks for a target, which begins at the cursor. 5
+ *      turns a unit that shoots: its angle is kept and the state 16 runs the aiming. All others
+ *      only close the menu.
+ * Entry: nothing.
+ * Exit: nothing; the unit, the state or the cursor mode is changed. */
+/* @implements 0x006031A0 ff7 ChooseFortOrder */
+void ChooseFortOrder(void)
 {
-    u8 local_8a;
-    S_006031A0_m4 *local_4i;
+    u8 order;
+    FortUnit *unit;
 
-    if (!D_00C66984) {
-        D_00C66358 = 7;
+    if (!fortOrderCount) {
+        fortOrderFirst = 7;
     }
-    local_8a = D_00C66358;
-    if (D_00CADFE0 == 1) {
-        local_8a = D_00C66360;
+    order = fortOrderFirst;
+    if (fortOrderCursor == 1) {
+        order = fortOrderSecond;
     }
-    if (D_00CADFE0 == 2) {
-        local_8a = D_00C66368;
+    if (fortOrderCursor == 2) {
+        order = fortOrderThird;
     }
-    local_4i = (S_006031A0_m4 *)(D_00C5202C * 120 + (int)&D_00CAE388[0].f00);
-    switch (local_8a) {
+    unit = &fortUnits[chosenFortUnit];
+    switch (order) {
     case 0:
-        if (!(local_4i->f24 & 0x80)) {
-            local_4i->f02 = 10;
-            local_4i->f34 = 0;
-            local_4i->f28 = 0;
-            local_4i->f26 = 0;
-            local_4i->f5A = 0;
-            local_4i->f58 = 0;
-            func_005FD837();
+        if (!(unit->routeStep & 0x80)) {
+            unit->task = 10;
+            unit->facing = 0;
+            unit->targetY = 0;
+            unit->targetX = 0;
+            unit->stepY = 0;
+            unit->stepX = 0;
+            CloseFortOrders();
         } else {
-            func_005FB3C6(3, 4);
+            PlayFortSound(3, 4);
         }
         break;
     case 1:
-        func_005FD837();
+        CloseFortOrders();
         break;
     case 2:
-        func_00604876();
-        func_005FD837();
+        DismissFortUnit();
+        CloseFortOrders();
         break;
     case 3:
-        D_00C66300 = 3;
-        D_00C66918 = D_00CAE370;
-        D_00C6691A = D_00CAE372;
-        D_00C66960 = 3;
+        fortCursorMode = 3;
+        fortTargetX = fortCursorX;
+        fortTargetY = fortCursorY;
+        fortOrder = 3;
         break;
     case 4:
-        func_005FD837();
+        CloseFortOrders();
         break;
     case 5:
-        D_00C66934 = D_00CAE388[D_00C5202C].f36;
-        D_00CAE350 = 0;
-        D_00C53C80 = D_00C66934 + 512 & 0xfff;
-        D_00CADEB8 = local_4i->f14;
-        D_00C53C90 = 16;
+        keptFortFacing = fortUnits[chosenFortUnit].drawnFacing;
+        hireFrontPlace = 0;
+        hireWheelAngle = keptFortFacing + 512 & 0xfff;
+        fortAimRange = unit->range;
+        fortState = 16;
         break;
     default:
-        func_005FD837();
+        CloseFortOrders();
     }
 }
 
-/* @draft 0x0060333D ff7 func_0060333D */
-void func_0060333D(void)
+/* WHAT IT DOES: Gives the chosen unit its order once the target is chosen.
+ * HOW: Only order 3, which moves the unit, needs a target; order 0 does nothing here.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0060333D ff7 GiveFortOrder */
+void GiveFortOrder(void)
 {
-    u8 local_4i;
+    u8 order;
 
-    if (!D_00C66984) {
-        D_00C66358 = 7;
+    if (!fortOrderCount) {
+        fortOrderFirst = 7;
     }
-    local_4i = D_00C66358;
-    if (D_00CADFE0 == 1) {
-        local_4i = D_00C66360;
+    order = fortOrderFirst;
+    if (fortOrderCursor == 1) {
+        order = fortOrderSecond;
     }
-    if (D_00CADFE0 == 2) {
-        local_4i = D_00C66368;
+    if (fortOrderCursor == 2) {
+        order = fortOrderThird;
     }
-    switch (local_4i) {
+    switch (order) {
     case 0:
         break;
     case 3:
-        func_00603452(D_00C5202C);
+        CarryOutFortOrder(chosenFortUnit);
     }
 }
 
-/* @draft 0x006033B1 ff7 func_006033B1 */
-void func_006033B1(S_00607093_8 *arg0)
+/* WHAT IT DOES: Lets a unit head for the target cursor.
+ * HOW: Sets the goal, works out the step to it and turns the unit that way.
+ * Entry: the unit.
+ * Exit: nothing; goal, step and angle of the unit are set. */
+/* @implements 0x006033B1 ff7 SendFortUnitToTarget */
+void SendFortUnitToTarget(FortUnit *unit)
 {
-    arg0->f58 = 0;
-    arg0->f5A = 0;
-    arg0->f5C = 0;
-    arg0->f26 = D_00C66918;
-    arg0->f28 = D_00C6691A;
-    func_005FC49B(arg0->f48, arg0->f4A, arg0->f26, arg0->f28);
-    arg0->f58 = D_00C6697C;
-    arg0->f5A = D_00C66980;
-    arg0->f34 = func_005FC5F4((S_005FC5F4_8 *)((int)arg0 + 88));
-    arg0->f38 = 0;
+    unit->stepX = 0;
+    unit->stepY = 0;
+    unit->stepZ = 0;
+    unit->targetX = fortTargetX;
+    unit->targetY = fortTargetY;
+    SetFortStep(unit->x, unit->y, unit->targetX, unit->targetY);
+    unit->stepX = fortStepX;
+    unit->stepY = fortStepY;
+    unit->facing = GetFortStepAngle((FortStep *)((int)unit + 88));
+    unit->sway = 0;
 }
 
-/* @draft 0x00603452 ff7 func_00603452 */
-void func_00603452(int arg0)
+/* WHAT IT DOES: Sets the task of a unit from the order that was given.
+ * HOW: 0 and 1 go after an enemy, 2 goes to a unit to heal it, 3 walks to a place, 4 stands
+ *      still. 5 and 6 set tasks nothing else uses. With two or more units at the target the
+ *      list of units is opened first; when the player leaves that, nothing changes. Walking to
+ *      a place also drops a fight.
+ * Entry: the slot of the unit; the order is in fortOrder.
+ * Exit: nothing. */
+/* @implements 0x00603452 ff7 CarryOutFortOrder */
+void CarryOutFortOrder(int slot)
 {
-    S_00607093_8 *local_4i;
+    FortUnit *unit;
 
-    local_4i = (S_00607093_8 *)(arg0 * 120 + (int)&D_00CAE388[0].f00);
-    local_4i->f03 = D_00C66960;
-    D_00C66908 = 0;
-    switch ((u32)D_00C66960) {
+    unit = &fortUnits[slot];
+    unit->lastOrder = fortOrder;
+    fortListAnswer = 0;
+    switch ((u32)fortOrder) {
     case 0:
     case 1:
-        func_0060296D((S_0060296D_8 *)&D_00C66918);
-        if (D_00CAE348 >= 2) {
-            func_005FD310();
+        FindFortUnitsAt((FortCursor *)&fortTargetX);
+        if (foundFortUnitCount >= 2) {
+            RunFortUnitList();
         }
-        if (D_00C66908 != 2) {
-            local_4i->f02 = 3;
-            local_4i->f04 = 3;
-            local_4i->f40 = D_00CAE384;
-            func_006033B1(local_4i);
+        if (fortListAnswer != 2) {
+            unit->task = 3;
+            unit->actionFlags = 3;
+            unit->targetSlot = fortTargetUnit;
+            SendFortUnitToTarget(unit);
         }
         break;
     case 2:
-        func_0060296D((S_0060296D_8 *)&D_00C66918);
-        if (D_00CAE348 >= 2) {
-            func_005FD310();
+        FindFortUnitsAt((FortCursor *)&fortTargetX);
+        if (foundFortUnitCount >= 2) {
+            RunFortUnitList();
         }
-        if (D_00C66908 != 2) {
-            local_4i->f02 = 5;
-            local_4i->f04 = 5;
-            local_4i->f40 = D_00CAE384;
-            func_006033B1(local_4i);
+        if (fortListAnswer != 2) {
+            unit->task = 5;
+            unit->actionFlags = 5;
+            unit->targetSlot = fortTargetUnit;
+            SendFortUnitToTarget(unit);
         }
         break;
     case 3:
-        local_4i->f02 = 1;
-        local_4i->f04 = 1;
-        local_4i->f40 = D_00CAE384;
-        func_006033B1(local_4i);
-        local_4i->f00 = local_4i->f00 & 0xd3;
-        local_4i->f41 = 255;
-        local_4i->f2D = 0;
-        local_4i->f2E = 0;
-        local_4i->f2F = 0;
-        local_4i->f40 = 255;
+        unit->task = 1;
+        unit->actionFlags = 1;
+        unit->targetSlot = fortTargetUnit;
+        SendFortUnitToTarget(unit);
+        unit->flags = unit->flags & 0xd3;
+        unit->opponent = 255;
+        unit->hitStep = 0;
+        unit->hitValue = 0;
+        unit->unusedCounter = 0;
+        unit->targetSlot = 255;
         break;
     case 4:
-        local_4i->f02 = 0;
-        local_4i->f04 = 0;
-        local_4i->f26 = 0;
-        local_4i->f28 = 0;
-        local_4i->f40 = 255;
+        unit->task = 0;
+        unit->actionFlags = 0;
+        unit->targetX = 0;
+        unit->targetY = 0;
+        unit->targetSlot = 255;
         break;
     case 5:
-        local_4i->f02 = 6;
-        local_4i->f04 = 9;
-        func_006033B1(local_4i);
-        local_4i->f40 = 255;
+        unit->task = 6;
+        unit->actionFlags = 9;
+        SendFortUnitToTarget(unit);
+        unit->targetSlot = 255;
         break;
     case 6:
-        local_4i->f02 = 7;
-        local_4i->f04 = 17;
-        func_006033B1(local_4i);
-        local_4i->f40 = 255;
+        unit->task = 7;
+        unit->actionFlags = 17;
+        SendFortUnitToTarget(unit);
+        unit->targetSlot = 255;
     }
 }
 
-/* @draft 0x0060362F ff7 func_0060362F */
-s16 func_0060362F(s16 arg0)
+/* WHAT IT DOES: Tells whether the player has too little gil for a kind of unit.
+ * HOW: Looks the price up in the loaded data, 32 bytes to a kind.
+ * Entry: the kind.
+ * Exit: 1 when the price is higher than the gil, else 0. */
+/* @implements 0x0060362F ff7 IsFortUnitTooDear */
+s16 IsFortUnitTooDear(s16 kind)
 {
-    u16 *local_8a;
-    u16 *local_4i;
+    u16 *dataOffset;
+    u16 *price;
 
-    local_8a = (u16 *)D_00C51DA0;
-    local_4i = (u16 *)((int)D_00C51DA0 + (*local_8a & 0xffff));
-    *(int *)&local_4i += arg0 * 32;
-    if (*local_4i > D_00CADE90) {
+    dataOffset = (u16 *)fortData;
+    price = (u16 *)((int)fortData + (*dataOffset & 0xffff));
+    *(int *)&price += kind * 32;
+    if (*price > fortMoney) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x00603681 ff7 func_00603681 */
-s16 func_00603681(void)
+/* WHAT IT DOES: Opens the ring of units that can be hired when the player has asked for it.
+ * HOW: Does so only while no state is set and no notice is open. With more than 20 units only a
+ *      sound is played, so the ring still opens with exactly 20, when no place is free. When
+ *      the ring cannot be opened, the battle goes on.
+ * Entry: nothing.
+ * Exit: 1 when something else is going on, else 0. */
+/* @implements 0x00603681 ff7 UpdateFortHiring */
+s16 UpdateFortHiring(void)
 {
-    if (D_00C52194) {
-        D_00C52194 = 0;
-        if (D_00C53C90) {
+    if (fortHireRequest) {
+        fortHireRequest = 0;
+        if (fortState) {
             return 1;
         }
-        if (D_00C6449C) {
+        if (fortNotice) {
             return 1;
         }
-        if (D_00C52180 <= 20) {
-            func_005FB3C6(0, 2);
-            if (func_006036FB() == 1) {
-                func_00609CF9();
-                D_00CAE354 = 0;
+        if (fortAllyCount <= 20) {
+            PlayFortSound(0, 2);
+            if (OpenHireWheel() == 1) {
+                BrightenFort();
+                fortPaused = 0;
             }
         } else {
-            func_005FB3C6(3, 4);
+            PlayFortSound(3, 4);
         }
     }
     return 0;
 }
 
-/* WHAT IT DOES: Sets up the units that are on the field at the start of the fort battle.
- * HOW: Two bits of D_00C6452C choose one of four orders of unit kinds, their number and the value of
- *      D_00C66378. Clears the battle's counters, places the first unit in slot 52, and then the others
- *      in the slots after it. Slots 66, 65 and 64 get kinds 17, 18 and 19 at fixed places.
- * Entry: none.
- * Exit: 0, or 1 when func_00607093 gives 1 for the first unit. */
-/* @implements 0x006036FB ff7 func_006036FB */
-s16 func_006036FB(void)
+/* WHAT IT DOES: Opens the ring of units that can be hired.
+ * HOW: Two bits of fortHireChoice choose one of four lists of unit kinds, their number and the
+ *      angle between two of them, which is a full turn of 4096 divided by the number. Dims the
+ *      map, sets the ring to its start and puts the unit that was hired last in slot 52, and
+ *      then the others in the slots after it. The first one tests whether a unit can stand at
+ *      the cursor. Slots 66, 65 and 64 get kinds 17, 18 and 19 at fixed places; these are the
+ *      small enemies beside the ring. Their size is set twice.
+ * Entry: nothing.
+ * Exit: 0, or 1 when no unit can stand at the cursor; then the state is not changed. */
+/* @implements 0x006036FB ff7 OpenHireWheel */
+s16 OpenHireWheel(void)
 {
-    u8 local_10o[11] = {1, 2, 3, 4, 12, 13, 5, 7};
-    u8 local_1Cd[11] = {1, 2, 3, 4, 12, 13, 5, 7, 8};
-    u8 local_28b[11] = {1, 2, 3, 4, 12, 13, 5, 6, 7};
-    u8 local_38f[11] = {1, 2, 3, 4, 12, 13, 5, 6, 7, 8};
-    s16 local_50i[2];
-    s16 local_4Cm;
-    s16 local_48g;
-    u16 local_44h;
-    s16 local_40i;
-    s16 local_3Ci;
-    u8 *local_2Ch;
-    S_00607093_8 *local_4i;
+    u8 kinds0[11] = {1, 2, 3, 4, 12, 13, 5, 7};
+    u8 kindsSecond[11] = {1, 2, 3, 4, 12, 13, 5, 7, 8};
+    u8 kindsThird[11] = {1, 2, 3, 4, 12, 13, 5, 6, 7};
+    u8 thisKindsFourth[11] = {1, 2, 3, 4, 12, 13, 5, 6, 7, 8};
+    s16 thePlace[2];
+    s16 oneUnusedDepth;
+    s16 kindIndex;
+    u16 theSlot;
+    s16 wheelPlaceKept;
+    s16 index;
+    u8 *thisKindSource;
+    FortUnit *wheelUnitRef;
 
-    switch (D_00C6452C & 3) {
+    switch (fortHireChoice & 3) {
     case 0:
-        local_2Ch = local_10o;
-        D_00C66914 = 8;
-        D_00C66378 = 512;
+        thisKindSource = kinds0;
+        hireKindCount = 8;
+        hirePlaceAngle = 512;
         break;
     case 1:
-        local_2Ch = local_1Cd;
-        D_00C66914 = 9;
-        D_00C66378 = 455;
+        thisKindSource = kindsSecond;
+        hireKindCount = 9;
+        hirePlaceAngle = 455;
         break;
     case 2:
-        local_2Ch = local_28b;
-        D_00C66914 = 9;
-        D_00C66378 = 455;
+        thisKindSource = kindsThird;
+        hireKindCount = 9;
+        hirePlaceAngle = 455;
         break;
     default:
-        local_2Ch = local_38f;
-        D_00C66914 = 10;
-        D_00C66378 = 409;
+        thisKindSource = thisKindsFourth;
+        hireKindCount = 10;
+        hirePlaceAngle = 409;
     }
-    for (local_3Ci = 0; local_3Ci < 11; local_3Ci++) {
-        D_00C66928[local_3Ci] = *local_2Ch;
-        local_2Ch++;
+    for (index = 0; index < 11; index++) {
+        hireKinds[index] = *thisKindSource;
+        thisKindSource++;
     }
-    D_00CAE354 = 1;
-    func_00609D1C();
-    D_00CAE350 = 0;
-    D_00C53C80 = 0;
-    D_00CB0484 = 0;
-    D_00C53298 = 0;
-    D_00C52A78 = D_00C53298;
-    D_00C52168 = 0;
-    D_00CADE60 = 0;
-    D_00CADE62 = 0;
-    D_00CADE64 = 0;
-    D_00CAE360 = 0;
-    D_00CAE364 = 0;
-    D_00CAE368 = D_00C66958 * 2;
-    D_00CADFD8 = 184;
-    D_00CADFDA = 0;
-    D_00CADFDC = 0;
-    D_00C644D8 = D_00C66958;
-    D_00C644DC = D_00C66958;
-    D_00C644E0 = D_00C66958;
-    local_40i = 0;
-    local_44h = 52;
-    local_4i = (S_00607093_8 *)(local_44h * 120 + (int)&D_00CAE388[0].f00);
-    D_00CADD48->f00 = D_00C66928[D_00C66904];
-    D_00CADD48->f03 = 0;
-    D_00CADD48->f04 = 0;
-    local_50i[0] = D_00CAE370;
-    local_50i[1] = 0x400 - D_00CAE372;
-    local_4Cm = 0xffd8;
-    local_3Ci = func_00607093(local_4i, D_00CADD48, local_44h | 0x80, (S_00607093_14 *)(int)local_50i);
-    if (local_3Ci == 1) {
-        func_005FB3C6(3, 4);
-        local_4i->f00 = 0;
+    fortPaused = 1;
+    DimFort();
+    hireFrontPlace = 0;
+    hireWheelAngle = 0;
+    hireWheelSpeed = 0;
+    hireEnemySpin = 0;
+    hireUnitSpin = hireEnemySpin;
+    hireStrengthRow = 0;
+    hireUnusedX = 0;
+    hireUnusedY = 0;
+    hireUnusedZ = 0;
+    hireViewX = 0;
+    hireViewY = 0;
+    hireViewDepth = fortCameraDistance * 2;
+    hireRingPitch = 184;
+    hireRingYaw = 0;
+    hireRingRoll = 0;
+    hireRingScaleX = fortCameraDistance;
+    hireRingScaleY = fortCameraDistance;
+    hireRingScaleZ = fortCameraDistance;
+    wheelPlaceKept = 0;
+    theSlot = 52;
+    wheelUnitRef = &fortUnits[theSlot];
+    newFortUnit->kind = hireKinds[hireWheelFirst];
+    newFortUnit->route = 0;
+    newFortUnit->arrivalTime = 0;
+    thePlace[0] = fortCursorX;
+    thePlace[1] = 0x400 - fortCursorY;
+    oneUnusedDepth = 0xffd8;
+    index = CreateFortUnit(wheelUnitRef, newFortUnit, theSlot | 0x80, (FortStartPlace *)thePlace);
+    if (index == 1) {
+        PlayFortSound(3, 4);
+        wheelUnitRef->flags = 0;
         return 1;
     }
-    func_005FB3C6(1, 4);
-    local_4i->f5A = 0;
-    local_4i->f58 = 0;
-    local_4i->f64 = 0;
-    local_4i->f60 = 0;
-    local_4i->f2B = 0;
-    D_00CADE58 = func_0060362F(D_00CADD48->f00);
-    func_00606A14((int)local_4i);
-    D_00CADE58 = 0;
-    D_00C66348 = local_4i->f50;
-    D_00C6634A = local_4i->f52;
-    D_00C6634C = local_4i->f54 - 280;
-    func_00603ED7(local_4i, local_40i);
-    local_40i++;
-    *(int *)&local_4i += 120;
-    local_44h++;
-    D_00C53C90 = 7;
-    func_00609232(D_00CADD48->f00, D_00C66978 + 1);
-    func_00609390(D_00CADD48->f00);
-    for (local_3Ci = 1; local_3Ci < D_00C66914; local_3Ci++) {
-        local_48g = local_3Ci + D_00C66904;
-        if (local_48g >= D_00C66914) {
-            local_48g -= D_00C66914;
+    PlayFortSound(1, 4);
+    wheelUnitRef->stepY = 0;
+    wheelUnitRef->stepX = 0;
+    wheelUnitRef->roll = 0;
+    wheelUnitRef->pitch = 0;
+    wheelUnitRef->pose = 0;
+    fortHireTurn = IsFortUnitTooDear(newFortUnit->kind);
+    CountFortPoseChange((int)wheelUnitRef);
+    fortHireTurn = 0;
+    hireRingX = wheelUnitRef->viewX;
+    hireRingY = wheelUnitRef->viewY;
+    hireRingDepth = wheelUnitRef->viewZ - 280;
+    PlaceUnitOnHireWheel(wheelUnitRef, wheelPlaceKept);
+    wheelPlaceKept++;
+    *(int *)&wheelUnitRef += 120;
+    theSlot++;
+    fortState = 7;
+    SetFortUnitTitle(newFortUnit->kind, lastHiredSlot + 1);
+    SetHireNumbers(newFortUnit->kind);
+    for (index = 1; index < hireKindCount; index++) {
+        kindIndex = index + hireWheelFirst;
+        if (kindIndex >= hireKindCount) {
+            kindIndex -= hireKindCount;
         }
-        D_00CADD48->f00 = D_00C66928[local_48g];
-        func_00607093(local_4i, D_00CADD48, local_44h, (S_00607093_14 *)(int)local_50i);
-        local_4i->f5A = 0;
-        local_4i->f58 = 0;
-        local_4i->f64 = 0;
-        local_4i->f60 = 0;
-        local_4i->f2B = 0;
-        D_00CADE58 = func_0060362F(D_00CADD48->f00);
-        func_00606A14((int)local_4i);
-        D_00CADE58 = 0;
-        func_00603ED7(local_4i, local_40i);
-        local_40i++;
-        *(int *)&local_4i += 120;
-        local_44h++;
+        newFortUnit->kind = hireKinds[kindIndex];
+        CreateFortUnit(wheelUnitRef, newFortUnit, theSlot, (FortStartPlace *)thePlace);
+        wheelUnitRef->stepY = 0;
+        wheelUnitRef->stepX = 0;
+        wheelUnitRef->roll = 0;
+        wheelUnitRef->pitch = 0;
+        wheelUnitRef->pose = 0;
+        fortHireTurn = IsFortUnitTooDear(newFortUnit->kind);
+        CountFortPoseChange((int)wheelUnitRef);
+        fortHireTurn = 0;
+        PlaceUnitOnHireWheel(wheelUnitRef, wheelPlaceKept);
+        wheelPlaceKept++;
+        *(int *)&wheelUnitRef += 120;
+        theSlot++;
     }
-    local_44h = 66;
-    local_4i = (S_00607093_8 *)(local_44h * 120 + (int)&D_00CAE388[0].f00);
-    D_00CADD48->f00 = 17;
-    func_00607093(local_4i, D_00CADD48, local_44h, (S_00607093_14 *)(int)local_50i);
-    local_4i->f50 = 12;
-    local_4i->f52 = 24;
-    local_4i->f54 = 0xffc0;
-    local_4i->f70 = D_00C66958 / D_00C644E8 / 2;
-    local_4i->f6C = local_4i->f70;
-    local_4i->f68 = local_4i->f6C;
-    local_4i->f70 = D_00C66958 / D_00C644E8;
-    local_4i->f6C = local_4i->f70;
-    local_4i->f68 = local_4i->f6C;
-    local_4i->f5A = 0;
-    local_4i->f58 = 0;
-    local_4i->f64 = 0;
-    local_4i->f60 = 0;
-    local_4i->f2B = 0;
-    local_44h = 65;
-    local_4i = (S_00607093_8 *)(local_44h * 120 + (int)&D_00CAE388[0].f00);
-    D_00CADD48->f00 = 18;
-    func_00607093(local_4i, D_00CADD48, local_44h, (S_00607093_14 *)(int)local_50i);
-    local_4i->f50 = 34;
-    local_4i->f52 = 24;
-    local_4i->f54 = 0xffc0;
-    local_4i->f70 = D_00C66958 / D_00C644E8 / 2;
-    local_4i->f6C = local_4i->f70;
-    local_4i->f68 = local_4i->f6C;
-    local_4i->f70 = D_00C66958 / D_00C644E8;
-    local_4i->f6C = local_4i->f70;
-    local_4i->f68 = local_4i->f6C;
-    local_4i->f5A = 0;
-    local_4i->f58 = 0;
-    local_4i->f64 = 0;
-    local_4i->f60 = 0;
-    local_4i->f2B = 0;
-    local_44h = 64;
-    local_4i = (S_00607093_8 *)(local_44h * 120 + (int)&D_00CAE388[0].f00);
-    D_00CADD48->f00 = 19;
-    func_00607093(local_4i, D_00CADD48, local_44h, (S_00607093_14 *)(int)local_50i);
-    local_4i->f50 = 56;
-    local_4i->f52 = 24;
-    local_4i->f54 = 0xffc0;
-    local_4i->f70 = D_00C66958 / D_00C644E8 / 2;
-    local_4i->f6C = local_4i->f70;
-    local_4i->f68 = local_4i->f6C;
-    local_4i->f70 = D_00C66958 / D_00C644E8;
-    local_4i->f6C = local_4i->f70;
-    local_4i->f68 = local_4i->f6C;
-    local_4i->f5A = 0;
-    local_4i->f58 = 0;
-    local_4i->f64 = 0;
-    local_4i->f60 = 0;
-    local_4i->f2B = 0;
-    D_00C53C90 = 7;
+    theSlot = 66;
+    wheelUnitRef = &fortUnits[theSlot];
+    newFortUnit->kind = 17;
+    CreateFortUnit(wheelUnitRef, newFortUnit, theSlot, (FortStartPlace *)thePlace);
+    wheelUnitRef->viewX = 12;
+    wheelUnitRef->viewY = 24;
+    wheelUnitRef->viewZ = 0xffc0;
+    wheelUnitRef->scaleZ = fortCameraDistance / fortModelDivisor / 2;
+    wheelUnitRef->scaleY = wheelUnitRef->scaleZ;
+    wheelUnitRef->scaleX = wheelUnitRef->scaleY;
+    wheelUnitRef->scaleZ = fortCameraDistance / fortModelDivisor;
+    wheelUnitRef->scaleY = wheelUnitRef->scaleZ;
+    wheelUnitRef->scaleX = wheelUnitRef->scaleY;
+    wheelUnitRef->stepY = 0;
+    wheelUnitRef->stepX = 0;
+    wheelUnitRef->roll = 0;
+    wheelUnitRef->pitch = 0;
+    wheelUnitRef->pose = 0;
+    theSlot = 65;
+    wheelUnitRef = &fortUnits[theSlot];
+    newFortUnit->kind = 18;
+    CreateFortUnit(wheelUnitRef, newFortUnit, theSlot, (FortStartPlace *)thePlace);
+    wheelUnitRef->viewX = 34;
+    wheelUnitRef->viewY = 24;
+    wheelUnitRef->viewZ = 0xffc0;
+    wheelUnitRef->scaleZ = fortCameraDistance / fortModelDivisor / 2;
+    wheelUnitRef->scaleY = wheelUnitRef->scaleZ;
+    wheelUnitRef->scaleX = wheelUnitRef->scaleY;
+    wheelUnitRef->scaleZ = fortCameraDistance / fortModelDivisor;
+    wheelUnitRef->scaleY = wheelUnitRef->scaleZ;
+    wheelUnitRef->scaleX = wheelUnitRef->scaleY;
+    wheelUnitRef->stepY = 0;
+    wheelUnitRef->stepX = 0;
+    wheelUnitRef->roll = 0;
+    wheelUnitRef->pitch = 0;
+    wheelUnitRef->pose = 0;
+    theSlot = 64;
+    wheelUnitRef = &fortUnits[theSlot];
+    newFortUnit->kind = 19;
+    CreateFortUnit(wheelUnitRef, newFortUnit, theSlot, (FortStartPlace *)thePlace);
+    wheelUnitRef->viewX = 56;
+    wheelUnitRef->viewY = 24;
+    wheelUnitRef->viewZ = 0xffc0;
+    wheelUnitRef->scaleZ = fortCameraDistance / fortModelDivisor / 2;
+    wheelUnitRef->scaleY = wheelUnitRef->scaleZ;
+    wheelUnitRef->scaleX = wheelUnitRef->scaleY;
+    wheelUnitRef->scaleZ = fortCameraDistance / fortModelDivisor;
+    wheelUnitRef->scaleY = wheelUnitRef->scaleZ;
+    wheelUnitRef->scaleX = wheelUnitRef->scaleY;
+    wheelUnitRef->stepY = 0;
+    wheelUnitRef->stepX = 0;
+    wheelUnitRef->roll = 0;
+    wheelUnitRef->pitch = 0;
+    wheelUnitRef->pose = 0;
+    fortState = 7;
     return 0;
 }
 
-/* @draft 0x00603ED7 ff7 func_00603ED7 */
-void func_00603ED7(S_00607093_8 *arg0, s16 arg1)
+/* WHAT IT DOES: Puts a unit to its place on the ring.
+ * HOW: The ring has a radius of 140 and lies flat. The angle is the number of the place times
+ *      the angle between two places, backwards.
+ * Entry: the unit and the number of its place, 0 for the front.
+ * Exit: nothing. */
+/* @implements 0x00603ED7 ff7 PlaceUnitOnHireWheel */
+void PlaceUnitOnHireWheel(FortUnit *unit, s16 wheelPlace)
 {
-    func_00605CC9(-(D_00C66378 * arg1) & 0xfff, 140);
-    arg0->f50 = D_00C6697C;
-    arg0->f52 = 0;
-    arg0->f54 = -D_00C66980;
+    SetFortWayFromAngle(-(hirePlaceAngle * wheelPlace) & 0xfff, 140);
+    unit->viewX = fortStepX;
+    unit->viewY = 0;
+    unit->viewZ = -fortStepY;
 }
 
-/* @draft 0x00603F24 ff7 func_00603F24 */
-void func_00603F24(void)
+/* WHAT IT DOES: Takes the units off the ring.
+ * HOW: Frees their slots. While units are placed, the message for that is shown again.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00603F24 ff7 CloseHireWheel */
+void CloseHireWheel(void)
 {
-    int local_8a;
-    s16 *local_4i;
+    int index;
+    s16 *unitFlags;
 
-    local_4i = (s16 *)D_00CAFBE8;
-    for (local_8a = 0; local_8a < D_00C66914; local_8a++) {
-        *local_4i = 0;
-        local_4i += 60;
+    unitFlags = (s16 *)hireWheelUnits;
+    for (index = 0; index < hireKindCount; index++) {
+        *unitFlags = 0;
+        unitFlags += 60;
     }
-    if (D_00C53C84 == 1) {
-        func_00602723(12);
+    if (fortPhase == 1) {
+        SetFortMessage(12);
     }
 }
 
-/* @draft 0x00603F79 ff7 func_00603F79 */
-s16 func_00603F79(s16 arg0)
+/* WHAT IT DOES: Hires a unit and puts it at the cursor.
+ * HOW: Takes a free slot of the player, makes the unit, pays its price and chooses it. Units
+ *      that throw stones or fire are aimed next, which is state 8. With no free slot nothing is
+ *      made, but the role is still read through a pointer that was never set.
+ * Entry: the kind.
+ * Exit: 1 when it cannot stand there, else 0. */
+/* @implements 0x00603F79 ff7 HireFortUnit */
+s16 HireFortUnit(s16 kind)
 {
-    s16 local_14i[2];
-    s16 local_10d;
-    u16 local_Cf;
-    s16 local_8f;
-    S_00607093_8 *local_4i;
+    s16 place[2];
+    s16 unusedDepth;
+    u16 freeSlot;
+    s16 answer;
+    FortUnit *oneNewUnit;
 
-    local_Cf = func_00607487(0, 20);
-    if (local_Cf != 0xffff) {
-        D_00C53C90 = 8;
-        D_00C66978 = local_Cf;
-        local_4i = (S_00607093_8 *)(local_Cf * 120 + (int)&D_00CAE388[0].f00);
-        D_00CADD48->f00 = arg0;
-        D_00CADD48->f03 = 0;
-        D_00CADD48->f04 = 0;
-        local_14i[0] = D_00CAE370;
-        local_14i[1] = 0x400 - D_00CAE372;
-        local_10d = 40;
-        local_8f = func_00607093(local_4i, D_00CADD48, local_Cf, (S_00607093_14 *)(int)local_14i);
-        if (local_8f == 1) {
-            func_005FB3C6(3, 4);
-            local_4i->f00 = 0;
-            D_00C53C90 = 0;
+    freeSlot = FindFreeFortSlot(0, 20);
+    if (freeSlot != 0xffff) {
+        fortState = 8;
+        lastHiredSlot = freeSlot;
+        oneNewUnit = &fortUnits[freeSlot];
+        newFortUnit->kind = kind;
+        newFortUnit->route = 0;
+        newFortUnit->arrivalTime = 0;
+        place[0] = fortCursorX;
+        place[1] = 0x400 - fortCursorY;
+        unusedDepth = 40;
+        answer = CreateFortUnit(oneNewUnit, newFortUnit, freeSlot, (FortStartPlace *)place);
+        if (answer == 1) {
+            PlayFortSound(3, 4);
+            oneNewUnit->flags = 0;
+            fortState = 0;
             return 1;
         }
-        func_005FB3C6(1, 4);
-        D_00CADE90 -= D_00CADE94;
-        local_4i->f5A = 0;
-        local_4i->f58 = 0;
-        D_00C52180++;
-        func_006069C0(local_4i);
-        D_00C5202C = local_Cf;
-        func_0060983D();
+        PlayFortSound(1, 4);
+        fortMoney -= hirePrice;
+        oneNewUnit->stepY = 0;
+        oneNewUnit->stepX = 0;
+        fortAllyCount++;
+        NumberFortUnit(oneNewUnit);
+        chosenFortUnit = freeSlot;
+        UpdateFortUnitHealth();
     }
-    if (local_4i->f13 == 3 || local_4i->f13 == 4) {
-        D_00C53C90 = 8;
-        D_00CADEB8 = local_4i->f14;
-        D_00C53C80 = 512;
-        D_00CAE350 = 0;
+    if (oneNewUnit->role == 3 || oneNewUnit->role == 4) {
+        fortState = 8;
+        fortAimRange = oneNewUnit->range;
+        hireWheelAngle = 512;
+        hireFrontPlace = 0;
     } else {
-        func_00609CF9();
-        D_00CAE354 = 0;
-        func_00603F24();
-        D_00C53C90 = 0;
+        BrightenFort();
+        fortPaused = 0;
+        CloseHireWheel();
+        fortState = 0;
     }
     return 0;
 }
 
-/* @draft 0x00604126 ff7 func_00604126 */
-s16 func_00604126(s16 arg0)
+/* WHAT IT DOES: Gives the place of the ring that belongs to an angle.
+ * HOW: Divides the angle by the angle between two places. The test for one place too many
+ *      compares the angle instead of the result, so it helps only by chance.
+ * Entry: the angle.
+ * Exit: the number of the place. */
+/* @implements 0x00604126 ff7 GetHireWheelPlace */
+s16 GetHireWheelPlace(s16 angle)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 wheelPlace;
+    s16 oneAngle;
 
-    local_4i = arg0 & 0xfff;
-    if (!local_4i) {
-        local_8a = 0;
+    oneAngle = angle & 0xfff;
+    if (!oneAngle) {
+        wheelPlace = 0;
     } else {
-        local_8a = local_4i / D_00C66378;
+        wheelPlace = oneAngle / hirePlaceAngle;
     }
-    if (local_4i == D_00C66914) {
-        local_8a = 0;
+    if (oneAngle == hireKindCount) {
+        wheelPlace = 0;
     }
-    return local_8a;
+    return wheelPlace;
 }
 
-/* @draft 0x00604178 ff7 func_00604178 */
-void func_00604178(void)
+/* WHAT IT DOES: Runs the ring on which the player chooses a unit to hire.
+ * HOW: Left and right turn the ring by 48 in a frame. When they are let go it turns on to the
+ *      next place. With a new unit at the front its name and its values are shown; for kinds 2,
+ *      3 and 4 the small enemies that suit it appear as well. All units turn about themselves,
+ *      and the one at the front is held still while no direction is held. Confirm hires the
+ *      unit when there is enough gil; kind 9 is refused, though it is in no list. Cancel closes
+ *      the ring.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00604178 ff7 RunHireWheel */
+void RunHireWheel(void)
 {
-    s16 local_14i;
-    s16 local_10d;
-    s16 local_Cf;
-    s16 local_8f;
-    S_00604178_m4 *local_4i;
+    s16 firstSlot;
+    s16 frontPlace;
+    s16 oldPlace;
+    s16 index;
+    FortUnit *unit;
 
-    local_14i = 52;
-    local_4i = (S_00604178_m4 *)(local_14i * 120 + (int)&D_00CAE388[0].f00);
-    D_00C52A78 += 32;
-    D_00C53298 += 16;
-    for (local_8f = 0; local_8f < D_00C66914; local_8f++) {
-        local_4i->f62 = D_00C52A78;
-        *(int *)&local_4i += 120;
+    firstSlot = 52;
+    unit = &fortUnits[firstSlot];
+    hireUnitSpin += 32;
+    hireEnemySpin += 16;
+    for (index = 0; index < hireKindCount; index++) {
+        unit->yaw = hireUnitSpin;
+        *(int *)&unit += 120;
     }
-    D_00CB02DA = -D_00C53298;
-    D_00CB0262 = -D_00C53298;
-    D_00CB01EA = -D_00C53298;
-    if (D_00C64530 & 0x8000) {
-        D_00CB0484 = 0xffd0;
+    hireEnemyYaw3 = -hireEnemySpin;
+    hireEnemyYaw2 = -hireEnemySpin;
+    hireEnemyYaw1 = -hireEnemySpin;
+    if (fortButtonsHeld & 0x8000) {
+        hireWheelSpeed = 0xffd0;
     }
-    if (D_00C64530 & 0x2000) {
-        D_00CB0484 = 48;
+    if (fortButtonsHeld & 0x2000) {
+        hireWheelSpeed = 48;
     }
-    if (D_00CB0484) {
-        if (!(D_00C64530 & 0xa000)) {
-            if (D_00CB0484 > 0) {
-                local_8f = D_00C53C80 & 0xfff;
-                local_Cf = func_00604126(local_8f);
-                if (local_Cf == func_00604126(local_8f + D_00CB0484)) {
-                    D_00C53C80 += D_00CB0484;
-                    D_00CADFDA += D_00CB0484;
+    if (hireWheelSpeed) {
+        if (!(fortButtonsHeld & 0xa000)) {
+            if (hireWheelSpeed > 0) {
+                index = hireWheelAngle & 0xfff;
+                oldPlace = GetHireWheelPlace(index);
+                if (oldPlace == GetHireWheelPlace(index + hireWheelSpeed)) {
+                    hireWheelAngle += hireWheelSpeed;
+                    hireRingYaw += hireWheelSpeed;
                 } else {
-                    D_00CB0484 = (local_Cf + 1) * D_00C66378 - local_8f;
-                    D_00C53C80 += D_00CB0484;
-                    D_00CADFDA += D_00CB0484;
-                    D_00CB0484 = 0;
+                    hireWheelSpeed = (oldPlace + 1) * hirePlaceAngle - index;
+                    hireWheelAngle += hireWheelSpeed;
+                    hireRingYaw += hireWheelSpeed;
+                    hireWheelSpeed = 0;
                 }
             } else {
-                local_8f = D_00C53C80 & 0xfff;
-                local_Cf = func_00604126(local_8f);
-                if (local_Cf == func_00604126(local_8f + D_00CB0484)) {
-                    D_00C53C80 += D_00CB0484;
-                    D_00CADFDA += D_00CB0484;
+                index = hireWheelAngle & 0xfff;
+                oldPlace = GetHireWheelPlace(index);
+                if (oldPlace == GetHireWheelPlace(index + hireWheelSpeed)) {
+                    hireWheelAngle += hireWheelSpeed;
+                    hireRingYaw += hireWheelSpeed;
                 } else {
-                    if (local_Cf) {
-                        local_8f = -(local_8f % D_00C66378);
-                        D_00CB0484 = local_8f;
-                        D_00C53C80 += D_00CB0484;
-                        D_00CADFDA += D_00CB0484;
+                    if (oldPlace) {
+                        index = -(index % hirePlaceAngle);
+                        hireWheelSpeed = index;
+                        hireWheelAngle += hireWheelSpeed;
+                        hireRingYaw += hireWheelSpeed;
                     } else {
-                        local_8f = -local_8f;
-                        D_00C53C80 = 0;
-                        D_00CADFDA = 0;
+                        index = -index;
+                        hireWheelAngle = 0;
+                        hireRingYaw = 0;
                     }
-                    D_00CB0484 = 0;
+                    hireWheelSpeed = 0;
                 }
             }
         } else {
-            D_00C53C80 += D_00CB0484;
-            D_00CADFDA += D_00CB0484;
+            hireWheelAngle += hireWheelSpeed;
+            hireRingYaw += hireWheelSpeed;
         }
     }
-    local_10d = (D_00C53C80 & 0xfff) / D_00C66378;
-    if (local_10d == D_00C66914) {
-        local_10d = 0;
+    frontPlace = (hireWheelAngle & 0xfff) / hirePlaceAngle;
+    if (frontPlace == hireKindCount) {
+        frontPlace = 0;
     }
-    if (local_10d != D_00CAE350) {
-        D_00CAE350 = local_10d;
-        func_005FB3C6(1, 1);
-        local_10d += D_00C66904;
-        if (local_10d >= D_00C66914) {
-            local_10d -= D_00C66914;
+    if (frontPlace != hireFrontPlace) {
+        hireFrontPlace = frontPlace;
+        PlayFortSound(1, 1);
+        frontPlace += hireWheelFirst;
+        if (frontPlace >= hireKindCount) {
+            frontPlace -= hireKindCount;
         }
-        func_00609232(D_00C66928[local_10d], D_00C66978 + 1);
-        func_00609390(D_00C66928[local_10d]);
+        SetFortUnitTitle(hireKinds[frontPlace], lastHiredSlot + 1);
+        SetHireNumbers(hireKinds[frontPlace]);
     }
-    if (!(D_00C64530 & 0xa000)) {
-        D_00CAE388[local_10d + local_14i].f62 = 0;
-        switch (D_00C66928[local_10d]) {
+    if (!(fortButtonsHeld & 0xa000)) {
+        fortUnits[frontPlace + firstSlot].yaw = 0;
+        switch (hireKinds[frontPlace]) {
         case 2:
         case 3:
         case 4:
-            D_00C52168 = D_00C66928[local_10d] - 1;
+            hireStrengthRow = hireKinds[frontPlace] - 1;
             break;
         default:
-            D_00C52168 = 0;
+            hireStrengthRow = 0;
         }
     } else {
-        D_00C52168 = 0;
+        hireStrengthRow = 0;
     }
-    if (D_00C66304 & 0x20) {
-        if (D_00C66928[local_10d] != 9) {
-            if (D_00CADE90 >= D_00CADE94) {
-                func_00603F24();
-                func_00603F79(D_00C66928[local_10d]);
-                func_0060916C();
+    if (fortButtonsPressed & 0x20) {
+        if (hireKinds[frontPlace] != 9) {
+            if (fortMoney >= hirePrice) {
+                CloseHireWheel();
+                HireFortUnit(hireKinds[frontPlace]);
+                UpdateFortUnitCounts();
             } else {
-                func_005FB3C6(3, 4);
+                PlayFortSound(3, 4);
             }
         } else {
-            func_005FB3C6(3, 4);
+            PlayFortSound(3, 4);
         }
     }
-    if (D_00C66304 & 0x40) {
-        func_005FB3C6(4, 4);
-        func_00603F24();
-        func_00609CF9();
-        D_00CAE354 = 0;
-        D_00C53C90 = 0;
+    if (fortButtonsPressed & 0x40) {
+        PlayFortSound(4, 4);
+        CloseHireWheel();
+        BrightenFort();
+        fortPaused = 0;
+        fortState = 0;
     }
 }
 
-/* @draft 0x00604617 ff7 func_00604617 */
-void func_00604617(void)
+/* WHAT IT DOES: Lets the player turn a unit that was just hired.
+ * HOW: Confirm leaves it as it is. Cancel removes the unit, gives the gil back and takes back
+ *      its number.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00604617 ff7 AimNewFortUnit */
+void AimNewFortUnit(void)
 {
-    s16 local_8a;
-    S_006047BB_m4 *local_4i;
+    s16 unitNumber;
+    FortUnit *unit;
 
-    local_4i = (S_006047BB_m4 *)(D_00C5202C * 120 + (int)&D_00CAE388[0].f00);
-    func_0060471C(local_4i);
-    if (D_00C66304 & 0x20) {
-        func_005FB3C6(1, 4);
-        func_00609CF9();
-        D_00C53C90 = 0;
-        D_00CAE354 = 0;
+    unit = &fortUnits[chosenFortUnit];
+    TurnFortAim(unit);
+    if (fortButtonsPressed & 0x20) {
+        PlayFortSound(1, 4);
+        BrightenFort();
+        fortState = 0;
+        fortPaused = 0;
     }
-    if (D_00C66304 & 0x40) {
-        func_005FB3C6(4, 4);
-        func_00609CF9();
-        D_00C53C90 = 0;
-        D_00CAE354 = 0;
-        D_00CADE90 += D_00CADE94;
-        D_00CAE388[D_00C5202C].f00 = 0;
-        D_00C52180--;
-        local_8a = D_00CADE98[local_4i->f06];
-        local_8a--;
-        if (!local_8a) {
-            local_8a = 99;
+    if (fortButtonsPressed & 0x40) {
+        PlayFortSound(4, 4);
+        BrightenFort();
+        fortState = 0;
+        fortPaused = 0;
+        fortMoney += hirePrice;
+        fortUnits[chosenFortUnit].flags = 0;
+        fortAllyCount--;
+        unitNumber = nextFortUnitNumbers[unit->kind];
+        unitNumber--;
+        if (!unitNumber) {
+            unitNumber = 99;
         }
-        D_00CADE98[local_4i->f06] = local_8a;
-        func_0060916C();
+        nextFortUnitNumbers[unit->kind] = unitNumber;
+        UpdateFortUnitCounts();
     }
 }
 
-/* @draft 0x0060471C ff7 func_0060471C */
-void func_0060471C(S_006047BB_m4 *arg0)
+/* WHAT IT DOES: Turns the unit that is aimed.
+ * HOW: Left and right change the angle by 32 in a frame, from an eighth of a turn to one side
+ *      of straight down to an eighth to the other.
+ * Entry: the unit.
+ * Exit: nothing; the angle of the unit and fortAimAngle are set. */
+/* @implements 0x0060471C ff7 TurnFortAim */
+void TurnFortAim(FortUnit *unit)
 {
-    if (D_00C64530 & 0x8000) {
-        D_00C53C80 += 32;
-        if (D_00C53C80 > 0x400) {
-            D_00C53C80 = 0x400;
+    if (fortButtonsHeld & 0x8000) {
+        hireWheelAngle += 32;
+        if (hireWheelAngle > 0x400) {
+            hireWheelAngle = 0x400;
         }
     }
-    if (D_00C64530 & 0x2000) {
-        D_00C53C80 -= 32;
-        if (D_00C53C80 < 0) {
-            D_00C53C80 = 0;
+    if (fortButtonsHeld & 0x2000) {
+        hireWheelAngle -= 32;
+        if (hireWheelAngle < 0) {
+            hireWheelAngle = 0;
         }
     }
-    arg0->f34 = D_00C53C80 - 512;
-    arg0->f36 = arg0->f34;
-    D_00CB045A = arg0->f36;
+    unit->facing = hireWheelAngle - 512;
+    unit->drawnFacing = *(s16 *)&unit->facing;
+    fortAimAngle = unit->drawnFacing;
 }
 
-/* @draft 0x006047BB ff7 func_006047BB */
-void func_006047BB(void)
+/* WHAT IT DOES: Lets the player turn a unit that is on the field already.
+ * HOW: Confirm keeps the new angle and the range, cancel puts the old angle back. Both close
+ *      the menu of orders.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006047BB ff7 AimFortUnit */
+void AimFortUnit(void)
 {
-    int unused_8d;
-    S_006047BB_m4 *local_4i;
+    int unused;
+    FortUnit *unit;
 
-    local_4i = (S_006047BB_m4 *)(D_00C5202C * 120 + (int)&D_00CAE388[0].f00);
-    func_0060471C(local_4i);
-    if (D_00C66304 & 0x20) {
-        func_005FB3C6(1, 4);
-        func_00609CF9();
-        D_00C53C90 = 0;
-        D_00CAE354 = 0;
-        local_4i->f14 = D_00CADEB8;
-        func_005FD837();
+    unit = &fortUnits[chosenFortUnit];
+    TurnFortAim(unit);
+    if (fortButtonsPressed & 0x20) {
+        PlayFortSound(1, 4);
+        BrightenFort();
+        fortState = 0;
+        fortPaused = 0;
+        unit->range = fortAimRange;
+        CloseFortOrders();
     }
-    if (D_00C66304 & 0x40) {
-        func_005FB3C6(4, 4);
-        func_00609CF9();
-        D_00C53C90 = 0;
-        D_00CAE354 = 0;
-        local_4i->f34 = D_00C66934;
-        local_4i->f36 = D_00C66934;
-        func_005FD837();
+    if (fortButtonsPressed & 0x40) {
+        PlayFortSound(4, 4);
+        BrightenFort();
+        fortState = 0;
+        fortPaused = 0;
+        unit->facing = keptFortFacing;
+        unit->drawnFacing = keptFortFacing;
+        CloseFortOrders();
     }
 }
 
-/* @draft 0x00604876 ff7 func_00604876 */
-void func_00604876(void)
+/* WHAT IT DOES: Removes the chosen unit from the field.
+ * HOW: Lets it fade like one that has fallen and counts one unit less. No gil is given back.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00604876 ff7 DismissFortUnit */
+void DismissFortUnit(void)
 {
-    D_00CAE388[D_00C5202C].f05 = 255;
-    D_00C52180--;
-    func_0060916C();
+    fortUnits[chosenFortUnit].fadeTime = 255;
+    fortAllyCount--;
+    UpdateFortUnitCounts();
 }
 
-/* @draft 0x006048A0 ff7 func_006048A0 */
-void func_006048A0(void)
+/* WHAT IT DOES: Keeps the places of the player's units so that the battle can start with them.
+ * HOW: Writes place, kind and angle of each unit to a list that ends with -1. The height is
+ *      counted from the lower edge of the map.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006048A0 ff7 SaveFortPlacement */
+void SaveFortPlacement(void)
 {
-    s16 local_Cb;
-    S_006048A0_m8 *local_8;
-    S_006048A0_m4 *local_4i;
+    s16 index;
+    FortSavedUnit *savedUnit;
+    FortUnit *unit;
 
-    local_4i = (S_006048A0_m4 *)&D_00CAE388[0].f00;
-    local_8 = (S_006048A0_m8 *)D_00C532A8;
-    for (local_Cb = 0; local_Cb < 20; local_Cb++) {
-        if (local_4i->f00) {
-            local_8->f00 = local_4i->f48;
-            local_8->f02 = 0x400 - local_4i->f4A;
-            local_8->f04 = local_4i->f06;
-            local_8->f06 = local_4i->f34;
-            local_8++;
+    unit = (FortUnit *)&fortUnits[0].flags;
+    savedUnit = (FortSavedUnit *)fortSavedUnits;
+    for (index = 0; index < 20; index++) {
+        if (unit->flags) {
+            savedUnit->x = unit->x;
+            savedUnit->y = 0x400 - unit->y;
+            savedUnit->kind = *(s16 *)&unit->kind;
+            savedUnit->facing = *(s16 *)&unit->facing;
+            savedUnit++;
         }
-        *(int *)&local_4i += 120;
+        *(int *)&unit += 120;
     }
-    local_8->f00 = 0xffff;
+    savedUnit->x = 0xffff;
 }

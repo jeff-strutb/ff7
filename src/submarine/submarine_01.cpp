@@ -1,1160 +1,1195 @@
 #include "game.h"
 
-/* WHAT IT DOES: Works out where every live enemy submarine has to point to
- *      reach the waypoint it is heading for.
- * HOW: Takes the unit vector from the enemy to its waypoint and its cross
- *      product with the up vector, or with another axis where the two are
- *      parallel. The wanted pitch and yaw come from these two; the wanted roll
- *      is always zero.
- * Entry: nothing. Exit: nothing; the wanted angles of the 12 enemies are set. */
-/* @implements 0x00782D80 ff7 func_00782D80 */
-void func_00782D80(void)
+/* WHAT IT DOES: Works out where every live enemy submarine has to point to reach the waypoint
+ *      it is heading for.
+ * HOW: Takes the unit vector from the enemy to its waypoint and its cross product with the up
+ *      vector, or with another axis where the two are parallel. The wanted pitch and yaw come
+ *      from these two; the wanted roll is always zero.
+ * Entry: nothing.
+ * Exit: nothing; the wanted angles of the 12 enemies are set. */
+/* @implements 0x00782D80 ff7 AimEnemySubs */
+void AimEnemySubs(void)
 {
-    int local_58i;
-    int local_54j;
-    P_00824EA0 *local_50g;
-    int local_4Cj;
-    P_00824EA0 *local_48h;
-    int local_44e;
-    P_00824EA0 *local_40g;
-    int unused_3Cd;
-    int local_38c;
-    P_00A21A58 *local_34e;
-    int local_30e;
-    int local_2Ce;
-    int local_28c;
-    int unused_24l;
-    int local_20p;
-    P_00824EA0 *local_1Cd;
-    P_00824EA0 *local_18n;
-    P_00824EA0 *local_14o;
-    int unused_10i;
-    int local_Ck;
-    S_00782D80_m8 *local_8i;
-    S_00663133_8 *local_4i;
+    int leadBitsUsed;
+    int curHalfShift;
+    DrawingList *squareZ;
+    int flatLength;
+    DrawingList *crossX;
+    int productY;
+    DrawingList *productZ;
+    int unused;
+    int levelZ;
+    EffectScratchWork *work;
+    int myAxisX;
+    int helpY;
+    int theAxisZ;
+    int unusedNow;
+    int curFlatY;
+    DrawingList *directionXUsed;
+    DrawingList *directionYAt;
+    DrawingList *directionZUsed;
+    int unusedKept;
+    int flatXValue;
+    EnemySub *enemyAt;
+    PsxTurnMatrix *theMatrix;
 
-    local_4i = func_00660ACD();
-    local_34e = func_00660AC0(0);
-    local_8i = (S_00782D80_m8 *)D_0097B868;
+    theMatrix = PsxGetMatrix();
+    work = (EffectScratchWork *)GetScratchpad(0);
+    enemyAt = (EnemySub *)enemySubs;
     do {
-        if (!(local_8i->f34 & 3)) {
+        if (!(enemyAt->flags & 3)) {
         } else {
-            local_34e->f00 = local_8i->f58->f00 - local_8i->f00 >> 12;
-            local_34e->f04 = local_8i->f58->f04 - local_8i->f04 >> 12;
-            local_34e->f08 = local_8i->f58->f08 - local_8i->f08 >> 12;
-            func_0078310E(local_34e);
-            local_1Cd = (P_00824EA0 *)local_34e->f00;
-            local_18n = (P_00824EA0 *)local_34e->f04;
-            local_14o = (P_00824EA0 *)local_34e->f08;
-            local_30e = D_00E8ACD0;
-            local_2Ce = D_00E8ACD4;
-            local_28c = D_00E8ACD8;
-            func_0066365F((P_00A97BB4 *)(int)&local_1Cd, (P_00A97BB4 *)(int)&local_30e, (P_00A21A58 *)(int)&local_48h);
-            local_34e->f10 = local_48h;
-            local_34e->f14 = local_44e;
-            local_34e->f18 = local_40g;
-            if (!func_0078310E((P_00A21A58 *)((int)local_34e + 16))) {
-                local_30e = D_00978760;
-                local_2Ce = D_00978764;
-                local_28c = D_00978768;
-                func_0066365F((P_00A97BB4 *)(int)&local_1Cd, (P_00A97BB4 *)(int)&local_30e, (P_00A21A58 *)(int)&local_48h);
-                local_34e->f10 = local_48h;
-                local_34e->f14 = local_44e;
-                local_34e->f18 = local_40g;
-                if (!func_0078310E((P_00A21A58 *)((int)local_34e + 16))) {
-                    local_30e = D_00978740;
-                    local_2Ce = D_00978744;
-                    local_28c = D_00978748;
-                    func_0066365F((P_00A97BB4 *)(int)&local_1Cd, (P_00A97BB4 *)(int)&local_30e, (P_00A21A58 *)(int)&local_48h);
-                    local_34e->f10 = local_48h;
-                    local_34e->f14 = local_44e;
-                    local_34e->f18 = local_40g;
-                    func_0078310E((P_00A21A58 *)((int)local_34e + 16));
+            work->x = enemyAt->routePoint->x - enemyAt->x >> 12;
+            work->y = enemyAt->routePoint->y - enemyAt->y >> 12;
+            work->z = enemyAt->routePoint->z - enemyAt->z >> 12;
+            MakeEnemySubUnitVector(work);
+            directionXUsed = (DrawingList *)work->x;
+            directionYAt = (DrawingList *)work->y;
+            directionZUsed = (DrawingList *)work->z;
+            myAxisX = subDownAxisX;
+            helpY = subDownAxisY;
+            theAxisZ = subDownAxisZ;
+            PsxOuterProduct12((ScaleWork *)&directionXUsed, (ScaleWork *)&myAxisX, (EffectScratchWork *)&crossX);
+            work->secondX = (int)crossX;
+            work->secondY = productY;
+            work->secondZ = (int)productZ;
+            if (!MakeEnemySubUnitVector((EffectScratchWork *)((int)work + 16))) {
+                myAxisX = subBackAxis;
+                helpY = subBackAxisY;
+                theAxisZ = subBackAxisZ;
+                PsxOuterProduct12((ScaleWork *)&directionXUsed, (ScaleWork *)&myAxisX, (EffectScratchWork *)&crossX);
+                work->secondX = (int)crossX;
+                work->secondY = productY;
+                work->secondZ = (int)productZ;
+                if (!MakeEnemySubUnitVector((EffectScratchWork *)((int)work + 16))) {
+                    myAxisX = subLeftAxis;
+                    helpY = subLeftAxisY;
+                    theAxisZ = subLeftAxisZ;
+                    PsxOuterProduct12((ScaleWork *)&directionXUsed, (ScaleWork *)&myAxisX, (EffectScratchWork *)&crossX);
+                    work->secondX = (int)crossX;
+                    work->secondY = productY;
+                    work->secondZ = (int)productZ;
+                    MakeEnemySubUnitVector((EffectScratchWork *)((int)work + 16));
                 }
             }
-            local_Ck = local_34e->f00;
-            local_20p = 0;
-            local_38c = local_34e->f08;
-            local_48h = (P_00824EA0 *)(local_Ck * local_Ck);
-            local_40g = (P_00824EA0 *)(local_38c * local_38c);
-            local_4Cj = (int)local_48h;
-            local_50g = local_40g;
-            local_4Cj += (int)local_50g;
-            local_58i = func_007990A8(local_4Cj);
-            local_58i = (local_58i >> 1) * 2;
-            local_54j = (31 - local_58i) / 2;
-            if (local_58i == 32) {
-                local_4Cj = 0;
+            flatXValue = work->x;
+            curFlatY = 0;
+            levelZ = work->z;
+            crossX = (DrawingList *)(flatXValue * flatXValue);
+            productZ = (DrawingList *)(levelZ * levelZ);
+            flatLength = (int)crossX;
+            squareZ = productZ;
+            flatLength += (int)squareZ;
+            leadBitsUsed = CountLeadingSignBits(flatLength);
+            leadBitsUsed = (leadBitsUsed >> 1) * 2;
+            curHalfShift = (31 - leadBitsUsed) / 2;
+            if (leadBitsUsed == 32) {
+                flatLength = 0;
             }
-            if (local_58i < 24) {
-                local_4Cj >>= 24 - local_58i;
+            if (leadBitsUsed < 24) {
+                flatLength >>= 24 - leadBitsUsed;
             } else {
-                local_4Cj <<= local_58i - 24;
+                flatLength <<= leadBitsUsed - 24;
             }
-            local_4Cj = D_0097B398[local_4Cj] << local_54j >> 12;
-            local_8i->f24 = -func_00783046((P_00824EA0 *)local_34e->f04, (P_00824EA0 *)local_4Cj);
-            local_8i->f26 = -func_00783046(local_34e->f18, local_34e->f10);
-            local_8i->f28 = 0;
+            flatLength = seaRootTable[flatLength] << curHalfShift >> 12;
+            enemyAt->wantedPitch = -GetEnemySubAngle((DrawingList *)work->y, (DrawingList *)flatLength);
+            enemyAt->wantedYaw = -GetEnemySubAngle((DrawingList *)work->secondZ, (DrawingList *)work->secondX);
+            enemyAt->wantedRoll = 0;
         }
-    } while ((u32)(*(int *)&local_8i += 112) < (u32)D_0097BDA8);
+    } while ((u32)(*(int *)&enemyAt += 112) < (u32)seaMapFive);
 }
 
-/* @draft 0x00783046 ff7 func_00783046 */
-int func_00783046(P_00824EA0 *arg0, P_00824EA0 *arg1)
+/* WHAT IT DOES: Gives the angle of a direction, for the enemy submarines.
+ * HOW: Divides the smaller part by the larger one, so that the table of arc tangents covers an
+ *      eighth of the circle, and puts the angle back into its quarter by the signs of the two
+ *      parts. A full turn is 4096. No direction at all gives 0.
+ * Entry: the part across and the part along.
+ * Exit: the angle, from -2048 to 2048. */
+/* @implements 0x00783046 ff7 GetEnemySubAngle */
+int GetEnemySubAngle(DrawingList *across, DrawingList *along)
 {
-    int local_10i;
-    P_00824EA0 *local_Cd;
-    P_00824EA0 *local_8e;
-    int local_4i;
+    int theSwapped;
+    DrawingList *smaller;
+    DrawingList *larger;
+    int angle;
 
-    local_4i = 0;
-    if ((int)arg0 < 0) {
-        local_Cd = (P_00824EA0 *)-(int)arg0;
+    angle = 0;
+    if ((int)across < 0) {
+        smaller = (DrawingList *)-(int)across;
     } else {
-        local_Cd = arg0;
+        smaller = across;
     }
-    if ((int)arg1 < 0) {
-        local_8e = (P_00824EA0 *)-(int)arg1;
+    if ((int)along < 0) {
+        larger = (DrawingList *)-(int)along;
     } else {
-        local_8e = arg1;
+        larger = along;
     }
-    if (!local_8e) {
-        if (!local_Cd) {
+    if (!larger) {
+        if (!smaller) {
             return 0;
         }
-        local_4i = 0x400;
-        goto L_007830E4;
+        angle = 0x400;
+        goto foldAngle;
     }
-    local_10i = 0;
-    if ((int)local_Cd >= (int)local_8e) {
-        local_10i = (int)local_8e;
-        local_8e = local_Cd;
-        local_Cd = (P_00824EA0 *)local_10i;
-        local_10i = 1;
+    theSwapped = 0;
+    if ((int)smaller >= (int)larger) {
+        theSwapped = (int)larger;
+        larger = smaller;
+        smaller = (DrawingList *)theSwapped;
+        theSwapped = 1;
     }
-    local_4i = func_00662033((int)local_Cd, (int)local_8e);
-    if (local_10i == 1) {
-        local_4i = 0x400 - local_4i;
+    angle = PsxArcTan((int)smaller, (int)larger);
+    if (theSwapped == 1) {
+        angle = 0x400 - angle;
     }
-L_007830E4:
-    if ((int)arg1 < 0) {
-        local_4i = 0x800 - local_4i;
+foldAngle:
+    if ((int)along < 0) {
+        angle = 0x800 - angle;
     }
-    if ((int)arg0 < 0) {
-        local_4i = -local_4i;
+    if ((int)across < 0) {
+        angle = -angle;
     }
-    return local_4i;
+    return angle;
 }
 
-/* @draft 0x0078310E ff7 func_0078310E */
-int func_0078310E(P_00A21A58 *arg0)
+/* WHAT IT DOES: Makes a vector of whole numbers one long, 4096 standing for one.
+ * HOW: The sum of the squares is moved up or down by an even number of bits until it fits eight
+ *      bits, which choose an entry in a table of one divided by the root. The three parts are
+ *      multiplied by it and moved back. The length is worked out as well but not used.
+ * Entry: the vector.
+ * Exit: the entry of the table; the callers take 0 as a sign that the vector has no length. The
+ *        vector is changed. */
+/* @implements 0x0078310E ff7 MakeEnemySubUnitVector */
+int MakeEnemySubUnitVector(EffectScratchWork *vector)
 {
-    int local_2C;
-    int local_28h;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int thisRootShift;
+    int curVectorZ;
+    int theVectorY;
+    int ownScale;
+    int theVectorX;
+    int leadBits;
+    int lengthValue;
+    int theProductX;
+    int productY;
+    int productZ;
+    int unused;
 
-    local_1Ch = arg0->f00;
-    local_24f = arg0->f04;
-    local_28h = arg0->f08;
-    local_10a = local_1Ch * local_1Ch;
-    local_Cj = local_24f * local_24f;
-    local_8h = local_28h * local_28h;
-    local_14p = local_10a + local_Cj + local_8h;
-    local_18b = func_007990A8(local_14p);
-    local_18b = (local_18b >> 1) * 2;
-    local_2C = (31 - local_18b) / 2;
-    if (local_18b == 32) {
-        local_14p = 0;
+    theVectorX = vector->x;
+    theVectorY = vector->y;
+    curVectorZ = vector->z;
+    theProductX = theVectorX * theVectorX;
+    productY = theVectorY * theVectorY;
+    productZ = curVectorZ * curVectorZ;
+    lengthValue = theProductX + productY + productZ;
+    leadBits = CountLeadingSignBits(lengthValue);
+    leadBits = (leadBits >> 1) * 2;
+    thisRootShift = (31 - leadBits) / 2;
+    if (leadBits == 32) {
+        lengthValue = 0;
     }
-    if (local_18b < 24) {
-        local_14p >>= 24 - local_18b;
+    if (leadBits < 24) {
+        lengthValue >>= 24 - leadBits;
     } else {
-        local_14p <<= local_18b - 24;
+        lengthValue <<= leadBits - 24;
     }
-    local_20g = D_0097B518[local_14p];
-    local_14p = D_0097B398[local_14p];
-    local_10a = local_1Ch * local_20g;
-    local_Cj = local_24f * local_20g;
-    local_8h = local_28h * local_20g;
-    local_14p = local_14p << local_2C >> 12;
-    local_1Ch = local_10a;
-    local_24f = local_Cj;
-    local_28h = local_8h;
-    arg0->f00 = local_1Ch >> local_2C;
-    arg0->f04 = local_24f >> local_2C;
-    arg0->f08 = local_28h >> local_2C;
-    return local_20g;
+    ownScale = seaInverseRootTable[lengthValue];
+    lengthValue = seaRootTable[lengthValue];
+    theProductX = theVectorX * ownScale;
+    productY = theVectorY * ownScale;
+    productZ = curVectorZ * ownScale;
+    lengthValue = lengthValue << thisRootShift >> 12;
+    theVectorX = theProductX;
+    theVectorY = productY;
+    curVectorZ = productZ;
+    vector->x = theVectorX >> thisRootShift;
+    vector->y = theVectorY >> thisRootShift;
+    vector->z = curVectorZ >> thisRootShift;
+    return ownScale;
 }
 
-/* WHAT IT DOES: Moves the 12 enemy submarines on by one frame and lets them
- *      notice the player and fire.
- * HOW: A live one turns to its wanted angles by a small fixed step, moves along
- *      its heading and nears its wanted speed; one that would leave the sea is
- *      stopped. One without hull left sinks until it lies on the ground.
- *      The distance and the direction to the player give the two flags for the
- *      player in front of it and for it in front of the player. A waypoint that
- *      is near enough is changed for the next one. A near and alerted enemy
- *      with a loaded tube puts a torpedo in a free record of the upper 16. The sonar
- *      ring raises the alert level, and a timer lowers it again. Last, the four
- *      tubes load.
- * Entry: nothing. Exit: nothing; the enemies, the torpedoes and the counts of
- *      sinking and sunk enemies are changed. */
-/* @implements 0x00783242 ff7 func_00783242 */
-void func_00783242(void)
+/* WHAT IT DOES: Moves the 12 enemy submarines on by one frame and lets them notice the player
+ *      and fire.
+ * HOW: A live one turns to its wanted angles by a small fixed step, moves along its heading and
+ *      nears its wanted speed; one that would leave the sea is stopped. One without hull left
+ *      sinks until it lies on the ground. The distance and the direction to the player give the
+ *      two flags for the player in front of it and for it in front of the player. A waypoint
+ *      that is near enough is changed for the next one. A near and alerted enemy with a loaded
+ *      tube puts a torpedo in a free record of the upper 16. The sonar ring raises the alert
+ *      level, and a timer lowers it again. Last, the four tubes load.
+ * Entry: nothing.
+ * Exit: nothing; the enemies, the torpedoes and the counts of sinking and sunk enemies are
+ *        changed. */
+/* @implements 0x00783242 ff7 UpdateEnemySubs */
+void UpdateEnemySubs(void)
 {
-    u32 local_11Ca;
-    int local_118m;
-    int local_114n;
-    int local_110n;
-    int local_10Cb;
-    int local_108o;
-    int local_104o;
-    int local_100o;
-    int local_FC;
-    int local_F8o;
-    int local_F4o;
-    int local_F0o;
-    int local_ECc;
-    int local_E8;
-    int local_E4p;
-    int local_E0p;
-    int local_DCc;
-    int local_D8m;
-    int local_D4m;
-    int local_D0n;
-    int local_CCa;
-    int local_C8n;
-    int local_C4o;
-    int local_C0o;
-    int local_BCb;
-    int local_B8l;
-    int local_B4l;
-    int local_B0l;
-    int local_ACo;
-    int local_A8l;
-    int local_A4m;
-    int local_A0m;
-    int local_9Cf;
-    int local_98c;
-    s16 local_94p;
-    s16 local_90p;
-    s16 local_8Cc;
-    s16 local_88p;
-    int local_84a;
-    int local_80b;
-    int local_7Ce;
-    int local_78a;
-    int local_74b;
-    int local_70o;
-    int unused_6Cn;
-    int local_68o;
-    s16 local_64o[2];
-    s16 local_60p[2];
-    s16 local_5Cc[2];
-    s16 local_58p[2];
-    s16 local_54p;
-    int unused_50i[3];
-    int local_44m;
-    int local_40n;
-    int local_3Ca;
-    S_00783242_m38 *local_38m;
-    int local_34o;
-    int local_30o;
-    int local_2Cb;
-    int local_28o;
-    int unused_24;
-    int local_20;
-    int local_1Co;
-    int local_18l;
-    int unused_14g;
-    int local_10m;
-    int local_Cl;
-    int local_8i;
-    int unused_4m;
+    u32 myTubeState;
+    int tubeIndex;
+    int myRingGap;
+    int trailEnd;
+    int myTrailStart;
+    int my_shot;
+    int oneTube;
+    int myShare;
+    int myUnitZ;
+    int oneUnitY;
+    int unitXHeld;
+    int playerLeadBits;
+    int myPlayerShift;
+    int myPlayerSquareZ;
+    int thisPlayerTermY;
+    int player_off_z_now;
+    int thisPlayerOffY;
+    int toPlayerX;
+    int ownPlayerLength;
+    int routeLeadBits;
+    int routeShiftUsed;
+    int routeTermZHeld;
+    int curRouteSquareY;
+    int routeSquares;
+    int routeZ;
+    int theRouteY;
+    int routeXHere;
+    int myCell;
+    int bottomKept;
+    int speedStep;
+    int newZKept;
+    int nextY;
+    int nextX;
+    int thisSpeed;
+    s16 sineYaw;
+    s16 ownSinePitch;
+    s16 yawCosine;
+    s16 cosinePitchNow;
+    int thisAngleValue;
+    int goalNow;
+    int turnHeld;
+    int myAheadX;
+    int theAheadY;
+    int aheadZ;
+    int unusedWord;
+    int thisLiveCount;
+    s16 ownDirectionStart[2];
+    s16 directionMiddleKept[2];
+    s16 theUnitEnd[2];
+    s16 ownUnitRest[2];
+    s16 unitLast;
+    int spareUsed[3];
+    int vector_z_here;
+    int oneVectorY;
+    int curVectorX;
+    EnemySub *foe;
+    int scaleNow;
+    int curEnemyAheadX;
+    int foeAheadY;
+    int oneEnemyAheadZ;
+    int notUsed;
+    int curSideX;
+    int sideYNow;
+    int sideZ;
+    int theUnused;
+    int sumX;
+    int productY;
+    int productZ;
+    int unused;
 
-    local_68o = 0;
-    local_38m = (S_00783242_m38 *)D_0097B868;
+    thisLiveCount = 0;
+    foe = (EnemySub *)enemySubs;
     do {
-        if (local_38m->f34 & 3) {
-            local_80b = local_38m->f24 + 0x1000 & 0xfff;
-            local_84a = local_38m->f1C + 0x1000 & 0xfff;
-            local_7Ce = local_80b - local_84a;
-            if (local_7Ce > 0x800) {
-                local_7Ce -= 0x1000;
+        if (foe->flags & 3) {
+            goalNow = foe->wantedPitch + 0x1000 & 0xfff;
+            thisAngleValue = foe->pitch + 0x1000 & 0xfff;
+            turnHeld = goalNow - thisAngleValue;
+            if (turnHeld > 0x800) {
+                turnHeld -= 0x1000;
             }
-            if (local_7Ce < -0x800) {
-                local_7Ce += 0x1000;
+            if (turnHeld < -0x800) {
+                turnHeld += 0x1000;
             }
-            if (local_7Ce > 0) {
-                local_7Ce = 4;
-            } else if (local_7Ce < 0) {
-                local_7Ce = -4;
+            if (turnHeld > 0) {
+                turnHeld = 4;
+            } else if (turnHeld < 0) {
+                turnHeld = -4;
             }
-            local_84a += local_7Ce;
-            if (local_84a > 0x800) {
-                local_84a -= 0x1000;
+            thisAngleValue += turnHeld;
+            if (thisAngleValue > 0x800) {
+                thisAngleValue -= 0x1000;
             }
-            if (local_84a < -0x800) {
-                local_84a += 0x1000;
+            if (thisAngleValue < -0x800) {
+                thisAngleValue += 0x1000;
             }
-            local_38m->f1C = local_84a;
-            local_80b = local_38m->f26 + 0x1000 & 0xfff;
-            local_84a = local_38m->f1E + 0x1000 & 0xfff;
-            local_7Ce = local_80b - local_84a;
-            if (local_7Ce > 0x800) {
-                local_7Ce -= 0x1000;
+            foe->pitch = thisAngleValue;
+            goalNow = foe->wantedYaw + 0x1000 & 0xfff;
+            thisAngleValue = foe->yaw + 0x1000 & 0xfff;
+            turnHeld = goalNow - thisAngleValue;
+            if (turnHeld > 0x800) {
+                turnHeld -= 0x1000;
             }
-            if (local_7Ce < -0x800) {
-                local_7Ce += 0x1000;
+            if (turnHeld < -0x800) {
+                turnHeld += 0x1000;
             }
-            if (local_7Ce > 0) {
-                local_7Ce = 8;
-            } else if (local_7Ce < 0) {
-                local_7Ce = -8;
+            if (turnHeld > 0) {
+                turnHeld = 8;
+            } else if (turnHeld < 0) {
+                turnHeld = -8;
             }
-            local_84a += local_7Ce;
-            if (local_84a > 0x800) {
-                local_84a -= 0x1000;
+            thisAngleValue += turnHeld;
+            if (thisAngleValue > 0x800) {
+                thisAngleValue -= 0x1000;
             }
-            if (local_84a < -0x800) {
-                local_84a += 0x1000;
+            if (thisAngleValue < -0x800) {
+                thisAngleValue += 0x1000;
             }
-            local_38m->f1E = local_84a;
-            local_90p = func_00661FF8(local_38m->f1C + 0x1000 & 0xfff);
-            local_88p = func_00661FBD(local_38m->f1C + 0x1000 & 0xfff);
-            local_94p = func_00661FF8(local_38m->f1E + 0x1000 & 0xfff);
-            local_8Cc = func_00661FBD(local_38m->f1E + 0x1000 & 0xfff);
-            local_38m->f14 = local_88p * local_94p >> 12;
-            local_38m->f16 = -local_90p;
-            local_38m->f18 = local_88p * local_8Cc >> 12;
+            foe->yaw = thisAngleValue;
+            ownSinePitch = PsxSin(foe->pitch + 0x1000 & 0xfff);
+            cosinePitchNow = PsxCos(foe->pitch + 0x1000 & 0xfff);
+            sineYaw = PsxSin(foe->yaw + 0x1000 & 0xfff);
+            yawCosine = PsxCos(foe->yaw + 0x1000 & 0xfff);
+            foe->aheadX = cosinePitchNow * sineYaw >> 12;
+            foe->aheadY = -ownSinePitch;
+            foe->aheadZ = cosinePitchNow * yawCosine >> 12;
         }
-        if (local_38m->f34 & 1) {
-            local_98c = local_38m->f2C;
-            local_9Cf = local_38m->f00 + (local_38m->f14 * local_98c >> 12);
-            local_A0m = local_38m->f04 + (local_38m->f16 * local_98c >> 12);
-            local_A4m = local_38m->f08 + (local_38m->f18 * local_98c >> 12);
-            if (local_9Cf < -0x800000 || (local_9Cf > (int)D_00800000 || (local_A0m < 0 || (local_A0m > 0x400000 || (local_A4m < -0x800000 || local_A4m > (int)D_00800000))))) {
-                local_38m->f34 = local_38m->f34 & ~0x1 | 2;
+        if (foe->flags & 1) {
+            thisSpeed = foe->speed;
+            nextX = foe->x + (foe->aheadX * thisSpeed >> 12);
+            nextY = foe->y + (foe->aheadY * thisSpeed >> 12);
+            newZKept = foe->z + (foe->aheadZ * thisSpeed >> 12);
+            if (nextX < -0x800000 || (nextX > 0x800000 || (nextY < 0 || (nextY > 0x400000 || (newZKept < -0x800000 || newZKept > 0x800000))))) {
+                foe->flags = foe->flags & ~0x1 | 2;
                 continue;
             }
-            local_38m->f00 = local_9Cf;
-            local_38m->f04 = local_A0m;
-            local_38m->f08 = local_A4m;
-            local_A8l = local_38m->f30 - local_98c;
-            if (local_A8l < -8 || local_A8l > 8) {
-                local_A8l /= 8;
-            } else if (local_A8l > 0) {
-                local_A8l = 1;
-            } else if (local_A8l < 0) {
-                local_A8l = -1;
+            foe->x = nextX;
+            foe->y = nextY;
+            foe->z = newZKept;
+            speedStep = foe->wantedSpeed - thisSpeed;
+            if (speedStep < -8 || speedStep > 8) {
+                speedStep /= 8;
+            } else if (speedStep > 0) {
+                speedStep = 1;
+            } else if (speedStep < 0) {
+                speedStep = -1;
             }
-            local_98c += local_A8l;
-            local_38m->f2C = local_98c;
-        } else if (local_38m->f34 & 0x20) {
-            local_B0l = (0x800 - (local_38m->f08 >> 12)) / 64 * 64 + ((local_38m->f00 >> 12) + 0x800) / 64;
-            local_ACo = D_00EB9090[local_B0l].f0E << 12;
-            if (local_38m->f04 < local_ACo) {
-                local_38m->f04 += 0x800;
-                if (local_38m->f1C > -768) {
-                    local_38m->f1C -= 4;
+            thisSpeed += speedStep;
+            foe->speed = thisSpeed;
+        } else if (foe->flags & 0x20) {
+            myCell = (0x800 - (foe->z >> 12)) / 64 * 64 + ((foe->x >> 12) + 0x800) / 64;
+            bottomKept = seaCells[myCell].groundDepth << 12;
+            if (foe->y < bottomKept) {
+                foe->y += 0x800;
+                if (foe->pitch > -768) {
+                    foe->pitch -= 4;
                 }
-                if (local_38m->f20 > -768) {
-                    local_38m->f20 -= 4;
-                    local_38m->f00 += local_38m->f14 / 4;
-                    local_38m->f08 += local_38m->f18 / 4;
+                if (foe->roll > -768) {
+                    foe->roll -= 4;
+                    foe->x += foe->aheadX / 4;
+                    foe->z += foe->aheadZ / 4;
                 }
             } else {
-                local_38m->f34 = 0;
-                D_00E897AC++;
-                D_00E897B0--;
+                foe->flags = 0;
+                enemySubsSunk++;
+                enemySubsSinking--;
             }
         }
-        if (local_38m->f34 & 1) {
-            local_B4l = local_38m->f58->f00 - local_38m->f00 >> 12;
-            local_B8l = local_38m->f58->f04 - local_38m->f04 >> 12;
-            local_BCb = local_38m->f58->f08 - local_38m->f08 >> 12;
-            local_3Ca = local_B4l;
-            local_40n = local_B8l;
-            local_44m = local_BCb;
-            local_10m = local_3Ca * local_3Ca;
-            local_Cl = local_40n * local_40n;
-            local_8i = local_44m * local_44m;
-            local_C0o = local_10m;
-            local_C4o = local_Cl;
-            local_C8n = local_8i;
-            local_C0o += local_C4o;
-            local_C0o += local_C8n;
-            local_D0n = func_007990A8(local_C0o);
-            local_D0n = (local_D0n >> 1) * 2;
-            local_CCa = (31 - local_D0n) / 2;
-            if (local_D0n == 32) {
-                local_C0o = 0;
+        if (foe->flags & 1) {
+            routeXHere = foe->routePoint->x - foe->x >> 12;
+            theRouteY = foe->routePoint->y - foe->y >> 12;
+            routeZ = foe->routePoint->z - foe->z >> 12;
+            curVectorX = routeXHere;
+            oneVectorY = theRouteY;
+            vector_z_here = routeZ;
+            sumX = curVectorX * curVectorX;
+            productY = oneVectorY * oneVectorY;
+            productZ = vector_z_here * vector_z_here;
+            routeSquares = sumX;
+            curRouteSquareY = productY;
+            routeTermZHeld = productZ;
+            routeSquares += curRouteSquareY;
+            routeSquares += routeTermZHeld;
+            routeLeadBits = CountLeadingSignBits(routeSquares);
+            routeLeadBits = (routeLeadBits >> 1) * 2;
+            routeShiftUsed = (31 - routeLeadBits) / 2;
+            if (routeLeadBits == 32) {
+                routeSquares = 0;
             }
-            if (local_D0n < 24) {
-                local_C0o >>= 24 - local_D0n;
+            if (routeLeadBits < 24) {
+                routeSquares >>= 24 - routeLeadBits;
             } else {
-                local_C0o <<= local_D0n - 24;
+                routeSquares <<= routeLeadBits - 24;
             }
-            local_C0o = D_0097B398[local_C0o] << local_CCa >> 12;
-            local_38m->f5C = local_C0o;
+            routeSquares = seaRootTable[routeSquares] << routeShiftUsed >> 12;
+            foe->routeDistance = routeSquares;
         }
-        if (local_38m->f34 & 3) {
-            local_D8m = local_38m->f00 - D_009789F8 >> 12;
-            local_DCc = local_38m->f04 - D_009789FC >> 12;
-            local_E0p = local_38m->f08 - D_00978A00 >> 12;
-            local_3Ca = local_D8m;
-            local_40n = local_DCc;
-            local_44m = local_E0p;
-            local_10m = local_3Ca * local_3Ca;
-            local_Cl = local_40n * local_40n;
-            local_8i = local_44m * local_44m;
-            local_38m->f4C = local_D8m;
-            local_38m->f4E = local_DCc;
-            local_38m->f50 = local_E0p;
-            local_D4m = local_10m;
-            local_E4p = local_Cl;
-            local_E8 = local_8i;
-            local_D4m += local_E4p;
-            local_D4m += local_E8;
-            local_3Ca = local_D8m;
-            local_40n = local_DCc;
-            local_44m = local_E0p;
-            local_F0o = func_007990A8(local_D4m);
-            local_F0o = (local_F0o >> 1) * 2;
-            local_ECc = (31 - local_F0o) / 2;
-            if (local_F0o == 32) {
-                local_D4m = 0;
+        if (foe->flags & 3) {
+            toPlayerX = foe->x - playerSubX >> 12;
+            thisPlayerOffY = foe->y - playerSubY >> 12;
+            player_off_z_now = foe->z - playerSubZ >> 12;
+            curVectorX = toPlayerX;
+            oneVectorY = thisPlayerOffY;
+            vector_z_here = player_off_z_now;
+            sumX = curVectorX * curVectorX;
+            productY = oneVectorY * oneVectorY;
+            productZ = vector_z_here * vector_z_here;
+            foe->playerOffsetX = toPlayerX;
+            foe->playerOffsetY = thisPlayerOffY;
+            foe->playerOffsetZ = player_off_z_now;
+            ownPlayerLength = sumX;
+            thisPlayerTermY = productY;
+            myPlayerSquareZ = productZ;
+            ownPlayerLength += thisPlayerTermY;
+            ownPlayerLength += myPlayerSquareZ;
+            curVectorX = toPlayerX;
+            oneVectorY = thisPlayerOffY;
+            vector_z_here = player_off_z_now;
+            playerLeadBits = CountLeadingSignBits(ownPlayerLength);
+            playerLeadBits = (playerLeadBits >> 1) * 2;
+            myPlayerShift = (31 - playerLeadBits) / 2;
+            if (playerLeadBits == 32) {
+                ownPlayerLength = 0;
             }
-            if (local_F0o < 24) {
-                local_D4m >>= 24 - local_F0o;
+            if (playerLeadBits < 24) {
+                ownPlayerLength >>= 24 - playerLeadBits;
             } else {
-                local_D4m <<= local_F0o - 24;
+                ownPlayerLength <<= playerLeadBits - 24;
             }
-            local_34o = D_0097B518[local_D4m];
-            local_D4m = D_0097B398[local_D4m];
-            local_10m = local_3Ca * local_34o;
-            local_Cl = local_40n * local_34o;
-            local_8i = local_44m * local_34o;
-            local_38m->f40 = local_D4m << local_ECc >> 12;
-            local_F4o = local_10m;
-            local_F8o = local_Cl;
-            local_FC = local_8i;
-            local_F4o >>= local_ECc;
-            local_F8o >>= local_ECc;
-            local_FC >>= local_ECc;
-            local_64o[0] = local_F4o & 0xffff;
-            local_64o[1] = local_F8o & 0xffff;
-            local_60p[0] = local_FC & 0xffff;
-            local_60p[1] = -local_F4o & 0xffff;
-            local_5Cc[0] = -local_F8o & 0xffff;
-            local_5Cc[1] = -local_FC & 0xffff;
-            local_58p[0] = 0;
-            local_58p[1] = 0;
-            local_54p = 0;
-            local_78a = D_00978A24;
-            local_74b = D_00978A26;
-            local_70o = D_00978A28;
-            local_10m = local_64o[0] * local_78a + local_64o[1] * local_74b + local_60p[0] * local_70o >> 12;
-            local_20 = D_00978A14;
-            local_1Co = D_00978A16;
-            local_18l = D_00978A18;
-            local_30o = local_38m->f14;
-            local_2Cb = local_38m->f16;
-            local_28o = local_38m->f18;
-            local_100o = local_10m;
-            local_10m = local_64o[0] * local_20 + local_64o[1] * local_1Co + local_60p[0] * local_18l >> 12;
-            if (local_100o < D_009786D8) {
-                local_38m->f34 &= ~0x4;
+            scaleNow = seaInverseRootTable[ownPlayerLength];
+            ownPlayerLength = seaRootTable[ownPlayerLength];
+            sumX = curVectorX * scaleNow;
+            productY = oneVectorY * scaleNow;
+            productZ = vector_z_here * scaleNow;
+            foe->distance = ownPlayerLength << myPlayerShift >> 12;
+            unitXHeld = sumX;
+            oneUnitY = productY;
+            myUnitZ = productZ;
+            unitXHeld >>= myPlayerShift;
+            oneUnitY >>= myPlayerShift;
+            myUnitZ >>= myPlayerShift;
+            ownDirectionStart[0] = unitXHeld & 0xffff;
+            ownDirectionStart[1] = oneUnitY & 0xffff;
+            directionMiddleKept[0] = myUnitZ & 0xffff;
+            directionMiddleKept[1] = -unitXHeld & 0xffff;
+            theUnitEnd[0] = -oneUnitY & 0xffff;
+            theUnitEnd[1] = -myUnitZ & 0xffff;
+            ownUnitRest[0] = 0;
+            ownUnitRest[1] = 0;
+            unitLast = 0;
+            myAheadX = playerSubAheadX;
+            theAheadY = playerSubAheadY;
+            aheadZ = playerSubAheadZ;
+            sumX = ownDirectionStart[0] * myAheadX + ownDirectionStart[1] * theAheadY + directionMiddleKept[0] * aheadZ >> 12;
+            curSideX = playerSubSideX;
+            sideYNow = playerSubSideY;
+            sideZ = playerSubSideZ;
+            curEnemyAheadX = foe->aheadX;
+            foeAheadY = foe->aheadY;
+            oneEnemyAheadZ = foe->aheadZ;
+            myShare = sumX;
+            sumX = ownDirectionStart[0] * curSideX + ownDirectionStart[1] * sideYNow + directionMiddleKept[0] * sideZ >> 12;
+            if (myShare < playerSightLimit) {
+                foe->flags &= ~0x4;
             } else {
-                local_38m->f34 |= 4;
+                foe->flags |= 4;
             }
-            local_38m->f44 = local_100o;
-            local_100o = local_10m;
-            local_Cl = local_60p[1] * local_30o + local_5Cc[0] * local_2Cb + local_5Cc[1] * local_28o >> 12;
-            local_38m->f48 = local_100o;
-            local_100o = local_Cl;
-            if (local_100o < D_009786DC) {
-                local_38m->f34 &= ~0x8;
+            foe->aheadShare = myShare;
+            myShare = sumX;
+            productY = directionMiddleKept[1] * curEnemyAheadX + theUnitEnd[0] * foeAheadY + theUnitEnd[1] * oneEnemyAheadZ >> 12;
+            foe->sideShare = myShare;
+            myShare = productY;
+            if (myShare < enemySightLimit) {
+                foe->flags &= ~0x8;
             } else {
-                local_38m->f34 |= 8;
+                foe->flags |= 8;
             }
         }
-        if (!(local_38m->f34 & 3)) {
-        } else if (local_38m->f10 <= 0) {
-            local_38m->f34 = 32;
-            local_38m->f38 = 0;
-            local_38m->f3C = 0;
-            local_38m->f10 = 0;
-            D_00E897B0++;
+        if (!(foe->flags & 3)) {
+        } else if (foe->hull <= 0) {
+            foe->flags = 32;
+            foe->alert = 0;
+            foe->alertTime = 0;
+            foe->hull = 0;
+            enemySubsSinking++;
         } else {
-            if (local_38m->f5C < local_38m->f58->f10) {
-                local_38m->f58 = local_38m->f58->f18;
-                local_38m->f30 = local_38m->f58->f14;
+            if (foe->routeDistance < foe->routePoint->radius) {
+                foe->routePoint = foe->routePoint->next;
+                foe->wantedSpeed = foe->routePoint->speed;
             }
-            if (local_38m->f34 & 8 && (D_009786E0 && local_38m->f38)) {
-                local_104o = 0;
+            if (foe->flags & 8 && (enemiesMayShoot && foe->alert)) {
+                oneTube = 0;
                 do {
-                    if (*(int *)((char *)local_38m + local_104o * 4 + 96) == 0x20000) {
-                        local_108o = 16;
+                    if (*(int *)((char *)foe + oneTube * 4 + 96) == 0x20000) {
+                        my_shot = 16;
                         do {
-                            if (D_00EB2E20[local_108o].f7C == 1) {
-                                if (local_38m->f40 < 512) {
-                                    D_00EB2E20[local_108o].f00 = local_38m->f00;
-                                    D_00EB2E20[local_108o].f04 = local_38m->f04;
-                                    D_00EB2E20[local_108o].f08 = local_38m->f08;
-                                    *(s16 *)((char *)D_00EB2E20 + local_108o * 200 + 160) = local_38m->f00 >> 12;
-                                    *(s16 *)((char *)D_00EB2E20 + local_108o * 200 + 162) = local_38m->f04 >> 12;
-                                    *(s16 *)((char *)D_00EB2E20 + local_108o * 200 + 164) = local_38m->f08 >> 12;
-                                    D_00EB2E20[local_108o].f10 = D_009789F8;
-                                    D_00EB2E20[local_108o].f14 = D_009789FC;
-                                    D_00EB2E20[local_108o].f18 = D_00978A00;
-                                    D_00EB2E20[local_108o].f20 = local_38m->f1C;
-                                    D_00EB2E20[local_108o].f22 = local_38m->f1E;
-                                    D_00EB2E20[local_108o].f24 = local_38m->f20;
-                                    D_00EB2E20[local_108o].f70 = D_00979BDC / 2;
-                                    D_00EB2E20[local_108o].f74 = 48;
-                                    D_00EB2E20[local_108o].f7C = 2;
-                                    D_00EB2E20[local_108o].f84 = (int)&D_009789F8;
-                                    D_00EB2E20[local_108o].f88 = D_00978BA8;
-                                    D_00EB2E20[local_108o].f8C = local_108o * 200 + (int)&D_00EB2E20[0].fA0;
-                                    D_00EB2E20[local_108o].f90 = local_108o * 200 + (int)&D_00EB2E20[0].fA8;
-                                    D_00EB2E20[local_108o].f94 = local_108o * 200 + (int)&D_00EB2E20[0].fB0;
-                                    D_00EB2E20[local_108o].f98 = local_108o * 200 + (int)&D_00EB2E20[0].fB8;
-                                    D_00EB2E20[local_108o].f9C = local_108o * 200 + (int)&D_00EB2E20[0].fC0;
-                                    local_10Cb = D_00EB2E20[local_108o].fA0;
-                                    local_110n = D_00EB2E20[local_108o].fA4;
-                                    D_00EB2E20[local_108o].fA8 = local_10Cb;
-                                    D_00EB2E20[local_108o].fAC = local_110n;
-                                    D_00EB2E20[local_108o].fB0 = local_10Cb;
-                                    D_00EB2E20[local_108o].fB4 = local_110n;
-                                    D_00EB2E20[local_108o].fB8 = local_10Cb;
-                                    D_00EB2E20[local_108o].fBC = local_110n;
-                                    D_00EB2E20[local_108o].fC0 = local_10Cb;
-                                    D_00EB2E20[local_108o].fC4 = local_110n;
-                                    *(int *)((char *)local_38m + local_104o * 4 + 96) = 0;
+                            if (torpedoes[my_shot].state == 1) {
+                                if (foe->distance < 512) {
+                                    torpedoes[my_shot].x = foe->x;
+                                    torpedoes[my_shot].y = foe->y;
+                                    torpedoes[my_shot].z = foe->z;
+                                    *(s16 *)((char *)torpedoes + my_shot * 200 + 160) = foe->x >> 12;
+                                    *(s16 *)((char *)torpedoes + my_shot * 200 + 162) = foe->y >> 12;
+                                    *(s16 *)((char *)torpedoes + my_shot * 200 + 164) = foe->z >> 12;
+                                    torpedoes[my_shot].targetX = playerSubX;
+                                    torpedoes[my_shot].targetY = playerSubY;
+                                    torpedoes[my_shot].targetZ = playerSubZ;
+                                    torpedoes[my_shot].pitch = foe->pitch;
+                                    torpedoes[my_shot].yaw = foe->yaw;
+                                    torpedoes[my_shot].roll = foe->roll;
+                                    torpedoes[my_shot].speed = enemyTorpedoMoveSpeed / 2;
+                                    torpedoes[my_shot].timeLeft = 48;
+                                    torpedoes[my_shot].state = 2;
+                                    torpedoes[my_shot].target = (EnemySub *)&playerSubX;
+                                    torpedoes[my_shot].trailTimer = torpedoTrailTime;
+                                    torpedoes[my_shot].trailFirst = (PsxShortVector *)(my_shot * 200 + (int)&torpedoes[0].placeOneStart);
+                                    torpedoes[my_shot].trailSecond = (PsxShortVector *)(my_shot * 200 + (int)&torpedoes[0].placeTwoStart);
+                                    torpedoes[my_shot].trailThird = (PsxShortVector *)(my_shot * 200 + (int)&torpedoes[0].placeThreeStart);
+                                    torpedoes[my_shot].trailFourth = (PsxShortVector *)(my_shot * 200 + (int)&torpedoes[0].placeFourStart);
+                                    torpedoes[my_shot].trailFifth = (PsxShortVector *)(my_shot * 200 + (int)&torpedoes[0].placeFiveStart);
+                                    myTrailStart = torpedoes[my_shot].placeOneStart;
+                                    trailEnd = torpedoes[my_shot].placeOneEnd;
+                                    torpedoes[my_shot].placeTwoStart = myTrailStart;
+                                    torpedoes[my_shot].placeTwoEnd = trailEnd;
+                                    torpedoes[my_shot].placeThreeStart = myTrailStart;
+                                    torpedoes[my_shot].placeThreeEnd = trailEnd;
+                                    torpedoes[my_shot].placeFourStart = myTrailStart;
+                                    torpedoes[my_shot].placeFourEnd = trailEnd;
+                                    torpedoes[my_shot].placeFiveStart = myTrailStart;
+                                    torpedoes[my_shot].placeFiveEnd = trailEnd;
+                                    *(int *)((char *)foe + oneTube * 4 + 96) = 0;
                                 }
                                 break;
                             } else {
-                                local_108o++;
+                                my_shot++;
                             }
-                        } while (local_108o < 32);
+                        } while (my_shot < 32);
                         break;
                     } else {
-                        local_104o++;
+                        oneTube++;
                     }
-                } while (local_104o < 4);
+                } while (oneTube < 4);
             }
-            if (local_38m->f40 <= D_00978AB8) {
-                local_38m->f34 |= 0x10;
-                if (D_00EB2E0C) {
-                    local_114n = D_00EB2E10 - local_38m->f40;
-                    if (local_114n >= 0 && local_114n <= D_00978ABC) {
-                        switch ((u32)local_38m->f38) {
+            if (foe->distance <= sonarRange) {
+                foe->flags |= 0x10;
+                if (sonarRingActive) {
+                    myRingGap = sonarRingRadius - foe->distance;
+                    if (myRingGap >= 0 && myRingGap <= sonarRingWidth) {
+                        switch ((u32)foe->alert) {
                         case 0:
-                            local_38m->f38 = 256;
-                            local_38m->f3C = 60;
+                            foe->alert = 256;
+                            foe->alertTime = 60;
                             break;
                         case 512:
-                            local_38m->f38 = 0x400;
-                            local_38m->f3C = 45;
+                            foe->alert = 0x400;
+                            foe->alertTime = 45;
                             break;
                         case 0x400:
-                            local_38m->f38 = 0x400;
-                            local_38m->f3C = 45;
+                            foe->alert = 0x400;
+                            foe->alertTime = 45;
                             break;
                         case 0x800:
-                            local_38m->f3C = 45;
+                            foe->alertTime = 45;
                         }
                     } else {
-                        switch (local_38m->f38) {
+                        switch (foe->alert) {
                         case 256:
-                            local_38m->f38 = 512;
-                            local_38m->f3C = 45;
+                            foe->alert = 512;
+                            foe->alertTime = 45;
                         case 0:
                             ;
                         }
                     }
                 }
             } else {
-                local_38m->f34 &= ~0x10;
-                local_38m->f38 = 0;
-                local_38m->f3C = 0;
+                foe->flags &= ~0x10;
+                foe->alert = 0;
+                foe->alertTime = 0;
             }
-            local_38m->f3C--;
-            if (local_38m->f3C < 0) {
-                switch ((u32)local_38m->f38) {
+            foe->alertTime--;
+            if (foe->alertTime < 0) {
+                switch ((u32)foe->alert) {
                 case 0x800:
-                    local_38m->f38 = 0x400;
-                    local_38m->f3C = 45;
+                    foe->alert = 0x400;
+                    foe->alertTime = 45;
                     break;
                 case 0x400:
-                    local_38m->f38 = 512;
-                    local_38m->f3C = 45;
+                    foe->alert = 512;
+                    foe->alertTime = 45;
                     break;
                 case 256:
                 case 512:
-                    local_38m->f38 = 0;
+                    foe->alert = 0;
                 default:
-                    local_38m->f3C = 0;
+                    foe->alertTime = 0;
                 }
             }
-            local_118m = 0;
+            tubeIndex = 0;
             do {
-                local_11Ca = *(int *)((char *)local_38m + local_118m * 4 + 96);
-                if (local_11Ca & 0x10000) {
-                    local_11Ca = local_11Ca & 0xffff;
-                    local_11Ca--;
-                    if (local_11Ca <= 0) {
-                        local_11Ca = 0x20000;
+                myTubeState = *(int *)((char *)foe + tubeIndex * 4 + 96);
+                if (myTubeState & 0x10000) {
+                    myTubeState = myTubeState & 0xffff;
+                    myTubeState--;
+                    if (myTubeState <= 0) {
+                        myTubeState = 0x20000;
                     } else {
-                        local_11Ca = local_11Ca & 0xffff | 0x10000;
+                        myTubeState = myTubeState & 0xffff | 0x10000;
                     }
-                } else if (!(local_11Ca & 0x20000)) {
-                    local_11Ca = 0x10060;
+                } else if (!(myTubeState & 0x20000)) {
+                    myTubeState = 0x10060;
                 }
-            } while (*(int *)((char *)local_38m + local_118m * 4 + 96) = local_11Ca, (++local_118m) < 4);
-            local_68o++;
+            } while (*(int *)((char *)foe + tubeIndex * 4 + 96) = myTubeState, (++tubeIndex) < 4);
+            thisLiveCount++;
         }
-    } while ((u32)(*(int *)&local_38m += 112) < (u32)D_0097BDA8);
+    } while ((u32)(*(int *)&foe += 112) < (u32)seaMapFive);
 }
 
-/* @draft 0x007844A8 ff7 func_007844A8 */
-void func_007844A8(void)
+/* WHAT IT DOES: Locks on to the nearest enemy that was seen by the sonar and lies ahead.
+ * HOW: An enemy that is locked already stays so while he lies ahead and in range. Out of range
+ *      he is forgotten; to the side he falls back to the level 512. When nobody is locked, the
+ *      nearest enemy ahead, in range and at level 1024 gets the level 2048 for 45 frames.
+ * Entry: nothing.
+ * Exit: nothing; the alert levels are changed. */
+/* @implements 0x007844A8 ff7 LockEnemySub */
+void LockEnemySub(void)
 {
-    S_007844A8_m4 *local_Cb;
-    int local_8;
-    S_007844A8_m4 *local_4i;
+    EnemySub *nearest;
+    int nearestDistance;
+    EnemySub *foe;
 
-    local_4i = (S_007844A8_m4 *)D_0097B868;
+    foe = (EnemySub *)enemySubs;
     do {
-        if (local_4i->f38 & 0x800) {
-            if (!(local_4i->f34 & 0x10)) {
-                local_4i->f38 = 0;
-                local_4i->f3C = 0;
+        if (foe->alert & 0x800) {
+            if (!(foe->flags & 0x10)) {
+                foe->alert = 0;
+                foe->alertTime = 0;
                 break;
             }
-            if (!(local_4i->f34 & 4)) {
-                local_4i->f38 = 512;
-                local_4i->f3C = 45;
+            if (!(foe->flags & 4)) {
+                foe->alert = 512;
+                foe->alertTime = 45;
                 break;
             }
             return;
         }
-        *(int *)&local_4i += 112;
-    } while ((u32)(int)local_4i < (int)D_0097BDA8);
-    local_8 = 0x7fffffff;
-    local_Cb = 0;
-    local_4i = (S_007844A8_m4 *)D_0097B868;
+        *(int *)&foe += 112;
+    } while ((u32)foe < (int)seaMapFive);
+    nearestDistance = 0x7fffffff;
+    nearest = 0;
+    foe = (EnemySub *)enemySubs;
     do {
-        if (local_4i->f34 & 4 && (local_4i->f34 & 0x10 && (local_4i->f38 & 0x400 && local_8 > local_4i->f40))) {
-            local_8 = local_4i->f40;
-            local_Cb = local_4i;
+        if (foe->flags & 4 && (foe->flags & 0x10 && (foe->alert & 0x400 && nearestDistance > foe->distance))) {
+            nearestDistance = foe->distance;
+            nearest = foe;
         }
-        *(int *)&local_4i += 112;
-    } while ((u32)(int)local_4i < (int)D_0097BDA8);
-    if (local_Cb) {
-        local_Cb->f38 = 0x800;
-        local_Cb->f3C = 45;
+        *(int *)&foe += 112;
+    } while ((u32)foe < (int)seaMapFive);
+    if (nearest) {
+        nearest->alert = 0x800;
+        nearest->alertTime = 45;
     }
 }
 
 /* WHAT IT DOES: Draws the enemy submarines that can be seen.
- * HOW: An enemy is drawn while it sinks, or while it is live, in range and
- *      alerted. Its place and angles go to the globals the model routine reads.
- *      The camera's matrix is set again at the end.
- * Entry: nothing. Exit: nothing. */
-/* @implements 0x007845AB ff7 func_007845AB */
-void func_007845AB(void)
+ * HOW: An enemy is drawn while it sinks, or while it is live, in range and alerted. Its place
+ *      and angles go to the globals the model routine reads. The camera's matrix is set again
+ *      at the end.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007845AB ff7 DrawEnemySubs */
+void DrawEnemySubs(void)
 {
-    int local_8a;
-    S_007845AB_m4 *local_4i;
+    int drawMemory;
+    EnemySub *foe;
 
-    local_8a = D_00E65D5C * 0x10680 + (int)D_00E68AA8;
-    local_4i = (S_007845AB_m4 *)D_0097B868;
+    drawMemory = subDrawBuffer * 0x10680 + (int)subModelDrawMemory;
+    foe = (EnemySub *)enemySubs;
     do {
-        if (local_4i->f34 & 0x20) {
-            goto L_00784612;
+        if (foe->flags & 0x20) {
+            goto aimAtFoe;
         }
-        if (!(local_4i->f34 & 3)) {
-        } else if (!(local_4i->f34 & 0x10)) {
-        } else if (!(local_4i->f38 & 0xf00)) {
+        if (!(foe->flags & 3)) {
+        } else if (!(foe->flags & 0x10)) {
+        } else if (!(foe->alert & 0xf00)) {
         } else {
-L_00784612:
-            D_00ECBC58 = local_4i->f00 >> 12;
-            D_00ECBC5A = local_4i->f04 >> 12;
-            D_00ECBC5C = local_4i->f08 >> 12;
-            D_00ECBC60 = local_4i->f1C;
-            D_00ECBC62 = local_4i->f1E;
-            D_00ECBC64 = local_4i->f20;
-            func_00795CD0(local_4i->f54);
+aimAtFoe:
+            subModelX = foe->x >> 12;
+            subModelY = foe->y >> 12;
+            subModelZ = foe->z >> 12;
+            subModelPitch = foe->pitch;
+            subModelYaw = foe->yaw;
+            subModelRoll = foe->roll;
+            DrawSubModel(foe->model);
         }
-    } while ((u32)(*(int *)&local_4i += 112) < (u32)D_0097BDA8);
-    func_00663133((S_00663133_8 *)D_00E8ACE0);
-    func_006631C7((S_00660E0B_8 *)D_00E8ACE0);
+    } while ((u32)(*(int *)&foe += 112) < (u32)seaMapFive);
+    PsxSetRotMatrix((PsxTurnMatrix *)subCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)subCameraMatrix);
 }
 
-/* @draft 0x007846B3 ff7 func_007846B3 */
-void func_007846B3(S_007846B3_8 *arg0, int arg1)
+/* WHAT IT DOES: Takes over the points of the enemies' routes for one stage.
+ * HOW: The places are turned from cells of 64 into fine units, and the number of the next point
+ *      into its address; a number outside 0 to 128 becomes 0. The radius and the speed of a
+ *      point are not taken over. The six stages have the same loop each, which ends where the
+ *      next table begins.
+ * Entry: the points to fill; the number of the stage.
+ * Exit: nothing. */
+/* @implements 0x007846B3 ff7 LoadEnemyRoutes */
+void LoadEnemyRoutes(EnemyRoutePoint *points, int stage)
 {
-    S_007846B3_m1C *local_1Ck;
-    S_007846B3_m18 *local_18f;
-    S_007846B3_m14 *local_14d;
-    S_007846B3_m10 *local_10c;
-    S_007846B3_mC *local_Ch;
-    S_007846B3_m8 *local_8g;
-    int local_4i;
+    SeaRoutePointFive *pointFive;
+    SeaRoutePointFour *pointFour;
+    SeaRoutePointThree *sourceThree;
+    SeaRoutePointTwo *pointTwo;
+    SeaRoutePointOne *pointOne;
+    SeaRoutePointZero *ownPointZero;
+    int oneNext;
 
-    switch (arg1) {
+    switch (stage) {
     case 0:
-        local_8g = (S_007846B3_m8 *)D_00989DD8;
+        ownPointZero = (SeaRoutePointZero *)seaRoutesZero;
         do {
-            arg0->f00 = local_8g->f00 * 64 << 12;
-            arg0->f04 = local_8g->f04 * 64 << 12;
-            arg0->f08 = local_8g->f08 * 64 << 12;
-            local_4i = local_8g->f18;
-            if (local_4i < 0 || local_4i > 128) {
-                local_4i = 0;
+            points->x = ownPointZero->cellX * 64 << 12;
+            points->y = ownPointZero->cellY * 64 << 12;
+            points->z = ownPointZero->cellZ * 64 << 12;
+            oneNext = ownPointZero->nextNumber;
+            if (oneNext < 0 || oneNext > 128) {
+                oneNext = 0;
             }
-            arg0->f18 = local_4i * 32 + (int)D_0097A3B8;
-            *(int *)&arg0 += 32;
-            *(int *)&local_8g += 32;
-        } while ((u32)(int)local_8g < (int)D_0098ADD8);
+            points->next = oneNext * 32 + (int)enemyRoutePoints;
+            *(int *)&points += 32;
+            *(int *)&ownPointZero += 32;
+        } while ((u32)ownPointZero < (int)seaRoutesZeroEnd);
         break;
     case 1:
-        local_Ch = (S_007846B3_mC *)D_009875D0;
+        pointOne = (SeaRoutePointOne *)seaRoutesOne;
         do {
-            arg0->f00 = local_Ch->f00 * 64 << 12;
-            arg0->f04 = local_Ch->f04 * 64 << 12;
-            arg0->f08 = local_Ch->f08 * 64 << 12;
-            local_4i = local_Ch->f18;
-            if (local_4i < 0 || local_4i > 128) {
-                local_4i = 0;
+            points->x = pointOne->cellX * 64 << 12;
+            points->y = pointOne->cellY * 64 << 12;
+            points->z = pointOne->cellZ * 64 << 12;
+            oneNext = pointOne->nextNumber;
+            if (oneNext < 0 || oneNext > 128) {
+                oneNext = 0;
             }
-            arg0->f18 = local_4i * 32 + (int)D_0097A3B8;
-            *(int *)&arg0 += 32;
-            *(int *)&local_Ch += 32;
-        } while ((u32)(int)local_Ch < (int)D_009885D0);
+            points->next = oneNext * 32 + (int)enemyRoutePoints;
+            *(int *)&points += 32;
+            *(int *)&pointOne += 32;
+        } while ((u32)pointOne < (int)seaMapZero);
         break;
     case 2:
-        local_10c = (S_007846B3_m10 *)D_00984DC8;
+        pointTwo = (SeaRoutePointTwo *)seaRoutesTwo;
         do {
-            arg0->f00 = local_10c->f00 * 64 << 12;
-            arg0->f04 = local_10c->f04 * 64 << 12;
-            arg0->f08 = local_10c->f08 * 64 << 12;
-            local_4i = local_10c->f18;
-            if (local_4i < 0 || local_4i > 128) {
-                local_4i = 0;
+            points->x = pointTwo->cellX * 64 << 12;
+            points->y = pointTwo->cellY * 64 << 12;
+            points->z = pointTwo->cellZ * 64 << 12;
+            oneNext = pointTwo->nextNumber;
+            if (oneNext < 0 || oneNext > 128) {
+                oneNext = 0;
             }
-            arg0->f18 = local_4i * 32 + (int)D_0097A3B8;
-            *(int *)&arg0 += 32;
-            *(int *)&local_10c += 32;
-        } while ((u32)(int)local_10c < (int)D_00985DC8);
+            points->next = oneNext * 32 + (int)enemyRoutePoints;
+            *(int *)&points += 32;
+            *(int *)&pointTwo += 32;
+        } while ((u32)pointTwo < (int)seaMapOne);
         break;
     case 3:
-        local_14d = (S_007846B3_m14 *)D_009825C0;
+        sourceThree = (SeaRoutePointThree *)seaRoutesThree;
         do {
-            arg0->f00 = local_14d->f00 * 64 << 12;
-            arg0->f04 = local_14d->f04 * 64 << 12;
-            arg0->f08 = local_14d->f08 * 64 << 12;
-            local_4i = local_14d->f18;
-            if (local_4i < 0 || local_4i > 128) {
-                local_4i = 0;
+            points->x = sourceThree->cellX * 64 << 12;
+            points->y = sourceThree->cellY * 64 << 12;
+            points->z = sourceThree->cellZ * 64 << 12;
+            oneNext = sourceThree->nextNumber;
+            if (oneNext < 0 || oneNext > 128) {
+                oneNext = 0;
             }
-            arg0->f18 = local_4i * 32 + (int)D_0097A3B8;
-            *(int *)&arg0 += 32;
-            *(int *)&local_14d += 32;
-        } while ((u32)(int)local_14d < (int)D_009835C0);
+            points->next = oneNext * 32 + (int)enemyRoutePoints;
+            *(int *)&points += 32;
+            *(int *)&sourceThree += 32;
+        } while ((u32)sourceThree < (int)seaMapTwo);
         break;
     case 4:
-        local_18f = (S_007846B3_m18 *)D_0097FDB8;
+        pointFour = (SeaRoutePointFour *)seaRoutesFour;
         do {
-            arg0->f00 = local_18f->f00 * 64 << 12;
-            arg0->f04 = local_18f->f04 * 64 << 12;
-            arg0->f08 = local_18f->f08 * 64 << 12;
-            local_4i = local_18f->f18;
-            if (local_4i < 0 || local_4i > 128) {
-                local_4i = 0;
+            points->x = pointFour->cellX * 64 << 12;
+            points->y = pointFour->cellY * 64 << 12;
+            points->z = pointFour->cellZ * 64 << 12;
+            oneNext = pointFour->nextNumber;
+            if (oneNext < 0 || oneNext > 128) {
+                oneNext = 0;
             }
-            arg0->f18 = local_4i * 32 + (int)D_0097A3B8;
-            *(int *)&arg0 += 32;
-            *(int *)&local_18f += 32;
-        } while ((u32)(int)local_18f < (int)D_00980DB8);
+            points->next = oneNext * 32 + (int)enemyRoutePoints;
+            *(int *)&points += 32;
+            *(int *)&pointFour += 32;
+        } while ((u32)pointFour < (int)seaMapThree);
         break;
     case 5:
-        local_1Ck = (S_007846B3_m1C *)D_0097D5B0;
+        pointFive = (SeaRoutePointFive *)seaRoutesFive;
         do {
-            arg0->f00 = local_1Ck->f00 * 64 << 12;
-            arg0->f04 = local_1Ck->f04 * 64 << 12;
-            arg0->f08 = local_1Ck->f08 * 64 << 12;
-            local_4i = local_1Ck->f18;
-            if (local_4i < 0 || local_4i > 128) {
-                local_4i = 0;
+            points->x = pointFive->cellX * 64 << 12;
+            points->y = pointFive->cellY * 64 << 12;
+            points->z = pointFive->cellZ * 64 << 12;
+            oneNext = pointFive->nextNumber;
+            if (oneNext < 0 || oneNext > 128) {
+                oneNext = 0;
             }
-            arg0->f18 = local_4i * 32 + (int)D_0097A3B8;
-            *(int *)&arg0 += 32;
-            *(int *)&local_1Ck += 32;
-        } while ((u32)(int)local_1Ck < (int)D_0097E5B0);
+            points->next = oneNext * 32 + (int)enemyRoutePoints;
+            *(int *)&points += 32;
+            *(int *)&pointFive += 32;
+        } while ((u32)pointFive < (int)seaMapFour);
     }
 }
 
-/* @draft 0x00784A32 ff7 func_00784A32 */
-void func_00784A32(S_00784A32_8 *arg0)
+/* WHAT IT DOES: Puts the twelve enemies to the places they start a stage from and counts them.
+ * HOW: Places are turned from cells of 64 into fine units. An enemy whose first flag is set
+ *      gets his route and his model and counts for the total number and the total strength.
+ * Entry: the starts of the twelve enemies.
+ * Exit: nothing; the enemies and the counts are set. */
+/* @implements 0x00784A32 ff7 PlaceEnemySubs */
+void PlaceEnemySubs(EnemySubStart *start)
 {
-    int local_8a;
-    S_00784A32_m4 *local_4i;
+    int index;
+    EnemySub *foe;
 
-    D_00E897A8 = 0;
-    D_00E897AC = 0;
-    D_00E897B0 = 0;
-    D_00E897B4 = 0;
-    local_8a = 0;
-    local_4i = (S_00784A32_m4 *)D_0097B868;
+    enemySubTotal = 0;
+    enemySubsSunk = 0;
+    enemySubsSinking = 0;
+    enemyHullTotal = 0;
+    index = 0;
+    foe = (EnemySub *)enemySubs;
     do {
-        local_4i->f00 = arg0->f00 * 64 << 12;
-        local_4i->f04 = arg0->f04 * 64 << 12;
-        local_4i->f08 = arg0->f08 * 64 << 12;
-        local_4i->f10 = arg0->f10;
-        local_4i->f1C = arg0->f14;
-        local_4i->f1E = arg0->f16;
-        local_4i->f20 = arg0->f18;
-        local_4i->f2C = arg0->f1C;
-        local_4i->f30 = arg0->f20;
-        local_4i->f34 = arg0->f24;
-        if (arg0->f24 & 1) {
-            local_4i->f58 = arg0->f2C * 32 + (int)D_0097A3B8;
-            local_4i->f54 = arg0->f28 * 16 + (int)D_0097B3B8;
-            D_00E897A8++;
-            D_00E897B4 += arg0->f10;
+        foe->x = start->cellX * 64 << 12;
+        foe->y = start->cellY * 64 << 12;
+        foe->z = start->cellZ * 64 << 12;
+        foe->hull = start->hull;
+        foe->pitch = start->pitch;
+        foe->yaw = start->yaw;
+        foe->roll = start->roll;
+        foe->speed = start->speed;
+        foe->wantedSpeed = start->wantedSpeed;
+        foe->flags = start->flags;
+        if (start->flags & 1) {
+            foe->routePoint = (EnemyRouteGoal *)(start->routeNumber * 32 + (int)enemyRoutePoints);
+            foe->model = (SubModelShape *)(start->modelNumber * 16 + (int)subModelShapes);
+            enemySubTotal++;
+            enemyHullTotal += start->hull;
         }
-        arg0++;
-        local_8a++;
-        *(int *)&local_4i += 112;
-    } while ((u32)(int)local_4i < (int)D_0097BDA8);
+        start++;
+        index++;
+        *(int *)&foe += 112;
+    } while ((u32)foe < (int)seaMapFive);
 }
 
-/* WHAT IT DOES: Draws the square marker around every enemy submarine that has
- *      an alert level.
- * HOW: Projects the enemy's place, makes four corners around it whose distance
- *      from the middle shrinks with the range, and adds four lines to the line
- *      list. The color is meant to follow the alert level.
- *      A bug: the case of the lowest level runs on into the default, so that
- *      level gets the default's color.
- * Entry: nothing. Exit: nothing. */
-/* @implements 0x00784B7E ff7 func_00784B7E */
+/* WHAT IT DOES: Draws the square marker around every enemy submarine that has an alert level.
+ * HOW: Projects the enemy's place, makes four corners around it whose distance from the middle
+ *      shrinks with the range, and adds four lines to the line list. The colour is meant to
+ *      follow the alert level. A bug: the case of the lowest level runs on into the default, so
+ *      that level gets the default's colour.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00784B7E ff7 DrawEnemyFrames */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00784B7E(void)
+void DrawEnemyFrames(void)
 {
-    S_00784B7E_m120 *local_120n;
-    S_00784B7E_m11C *local_11Ca;
-    S_00784B7E_m118 *local_118n;
-    S_00784B7E_m114 *local_114o;
-    S_00784B7E_m110 *local_110o;
-    S_00784B7E_m10C *local_10Co;
-    S_00784B7E_m108 *local_108;
-    S_00784B7E_m104 *local_104m;
-    float local_100m;
-    int local_FCc;
-    int local_F8m;
-    float local_F4m;
-    float local_F0m;
-    float local_ECa;
-    float local_E8n;
-    float local_E4k;
-    int local_E0k[16];
-    float local_A0l;
-    float local_9Cf;
-    int local_98c;
-    int local_94c;
-    float local_90p;
-    float local_8Cc;
-    int local_88a;
-    int local_84a;
-    float local_80b;
-    float local_7Cb;
-    int local_78;
-    int local_74p;
-    float local_70p;
-    float local_6Cc;
-    int local_68m;
-    int local_64m;
-    float local_60m;
-    int local_5C[16];
-    S_00784B7E_m1C *local_1C;
-    float local_18l;
-    float local_14;
-    float local_10l;
-    float local_Cl;
-    int local_8i;
-    float local_4i;
+    ScreenVertex *thisLeftEnd;
+    ScreenVertex *leftStart;
+    ScreenVertex *theBottomEnd;
+    ScreenVertex *thisBottomStart;
+    ScreenVertex *thisRightTo;
+    ScreenVertex *rightFrom;
+    ScreenVertex *topEnd;
+    ScreenVertex *curTopStart;
+    float perDepth;
+    int rangeStep;
+    int frameSizeHere;
+    float myGapY;
+    float worldX;
+    float thisPlaceY;
+    float worldZ;
+    float gapXHere;
+    int theScreenMatrix[16];
+    float upperLeftX;
+    float theUpperLeftY;
+    int upperLeftZUsed;
+    int upperLeftW;
+    float upper_right_x;
+    float upperRightYHere;
+    int curUpperRightZ;
+    int upperRightWNow;
+    float ownLowerRightX;
+    float theLowerRightY;
+    int lowerRightZ;
+    int ownLowerRightW;
+    float lower_left_x_held;
+    float thisLowerLeftY;
+    int theLowerLeftZ;
+    int lowerLeftW;
+    float distanceNow;
+    int ownViewMatrix[16];
+    EnemySub *enemyAt;
+    float curMiddleX;
+    float middleYUsed;
+    float middleZHere;
+    float middleWValue;
+    int lineColour;
+    float gapZHeld;
 
-    local_8i = -1;
-    local_1C = (S_00784B7E_m1C *)D_0097B868;
+    lineColour = -1;
+    enemyAt = (EnemySub *)enemySubs;
     do {
-        if (!local_1C->f38) {
+        if (!enemyAt->alert) {
         } else {
-            switch ((u32)local_1C->f38) {
+            switch ((u32)enemyAt->alert) {
             case 0x800:
-                local_8i = -0x10000;
+                lineColour = -0x10000;
                 break;
             case 0x400:
-                local_8i = -0x3f4000;
+                lineColour = -0x3f4000;
                 break;
             case 512:
-                local_8i = -0xbfc000;
+                lineColour = -0xbfc000;
                 break;
             case 256:
-                local_8i = -0xff0100;
+                lineColour = -0xff0100;
             default:
-                local_8i = -1;
+                lineColour = -1;
             }
-            local_F0m = (float)(s16)(local_1C->f00 >> 12);
-            local_ECa = (float)(s16)(local_1C->f04 >> 12);
-            local_E8n = (float)(s16)(local_1C->f08 >> 12);
-            local_E4k = local_F0m - (float)(D_009789F8 >> 12);
-            local_F4m = local_ECa - (float)(D_009789FC >> 12);
-            local_4i = local_E8n - (float)(D_00978A00 >> 12);
-            local_E4k *= local_E4k;
-            local_F4m *= local_F4m;
-            local_4i *= local_4i;
-            local_60m = sqrt(local_E4k + local_F4m + local_4i);
-            func_006612A9(func_00660ACD(), (S_006612A9_C *)(int)local_5C);
-            func_0067C95F((int)local_5C, (int)local_E0k);
-            func_0066C8B0((int)local_E0k, (int)&local_F0m, (int)&local_18l);
-            if (local_Cl > 0.0) {
-                local_100m = 1.0f / local_Cl;
-                local_18l *= local_100m;
-                local_14 *= local_100m;
-                local_10l *= local_100m;
-                local_FCc = (int)(local_60m / 100.0f);
-                if (local_FCc < 1) {
-                    local_FCc = 1;
+            worldX = (float)(s16)(enemyAt->x >> 12);
+            thisPlaceY = (float)(s16)(enemyAt->y >> 12);
+            worldZ = (float)(s16)(enemyAt->z >> 12);
+            gapXHere = worldX - (float)(playerSubX >> 12);
+            myGapY = thisPlaceY - (float)(playerSubY >> 12);
+            gapZHeld = worldZ - (float)(playerSubZ >> 12);
+            gapXHere *= gapXHere;
+            myGapY *= myGapY;
+            gapZHeld *= gapZHeld;
+            distanceNow = sqrt(gapXHere + myGapY + gapZHeld);
+            PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)ownViewMatrix);
+            MakePointToScreenMatrix((int)ownViewMatrix, (int)theScreenMatrix);
+            TransformPointToClip((int)theScreenMatrix, (int)&worldX, (int)&curMiddleX);
+            if (middleWValue > 0.0) {
+                perDepth = 1.0f / middleWValue;
+                curMiddleX *= perDepth;
+                middleYUsed *= perDepth;
+                middleZHere *= perDepth;
+                rangeStep = (int)(distanceNow / 100.0f);
+                if (rangeStep < 1) {
+                    rangeStep = 1;
                 }
-                if (local_FCc > 5) {
-                    local_FCc = 8;
+                if (rangeStep > 5) {
+                    rangeStep = 8;
                 }
-                local_F8m = 1 - local_FCc + 8;
-                local_70p = local_18l;
-                local_6Cc = local_14;
-                local_68m = *(int *)&local_10l;
-                local_64m = *(int *)&local_Cl;
-                local_80b = local_70p;
-                local_7Cb = local_6Cc;
-                local_78 = local_68m;
-                local_74p = local_64m;
-                local_90p = local_80b;
-                local_8Cc = local_7Cb;
-                local_88a = local_78;
-                local_84a = local_74p;
-                local_A0l = local_90p;
-                local_9Cf = local_8Cc;
-                local_98c = local_88a;
-                local_94c = local_84a;
-                local_A0l -= (float)local_F8m;
-                local_9Cf -= (float)local_F8m;
-                local_90p = (float)local_F8m + local_90p;
-                local_8Cc -= (float)local_F8m;
-                local_80b = (float)local_F8m + local_80b;
-                local_7Cb = (float)local_F8m + local_7Cb;
-                local_70p -= (float)local_F8m;
-                local_6Cc = (float)local_F8m + local_6Cc;
-                if (func_0066E115(4, D_00E65DA0)) {
-                    local_104m = (S_00784B7E_m104 *)D_00E65DA0->f70;
-                    local_104m->f00 = *(int *)&local_A0l;
-                    local_104m->f04 = *(int *)&local_9Cf;
-                    local_104m->f08 = local_98c;
-                    local_104m->f0C = local_94c;
-                    local_104m->f10 = local_8i;
-                    local_108 = (S_00784B7E_m108 *)((int)D_00E65DA0->f70 + 32);
-                    local_108->f00 = *(int *)&local_90p;
-                    local_108->f04 = *(int *)&local_8Cc;
-                    local_108->f08 = local_88a;
-                    local_108->f0C = local_84a;
-                    local_108->f10 = local_8i;
-                    local_10Co = (S_00784B7E_m10C *)((int)D_00E65DA0->f70 + 64);
-                    local_10Co->f00 = *(int *)&local_90p;
-                    local_10Co->f04 = *(int *)&local_8Cc;
-                    local_10Co->f08 = local_88a;
-                    local_10Co->f0C = local_84a;
-                    local_10Co->f10 = local_8i;
-                    local_110o = (S_00784B7E_m110 *)((int)D_00E65DA0->f70 + 96);
-                    local_110o->f00 = *(int *)&local_80b;
-                    local_110o->f04 = *(int *)&local_7Cb;
-                    local_110o->f08 = local_78;
-                    local_110o->f0C = local_74p;
-                    local_110o->f10 = local_8i;
-                    local_114o = (S_00784B7E_m114 *)((int)D_00E65DA0->f70 + 128);
-                    local_114o->f00 = *(int *)&local_80b;
-                    local_114o->f04 = *(int *)&local_7Cb;
-                    local_114o->f08 = local_78;
-                    local_114o->f0C = local_74p;
-                    local_114o->f10 = local_8i;
-                    local_118n = (S_00784B7E_m118 *)((int)D_00E65DA0->f70 + 160);
-                    local_118n->f00 = *(int *)&local_70p;
-                    local_118n->f04 = *(int *)&local_6Cc;
-                    local_118n->f08 = local_68m;
-                    local_118n->f0C = local_64m;
-                    local_118n->f10 = local_8i;
-                    local_11Ca = (S_00784B7E_m11C *)((int)D_00E65DA0->f70 + 192);
-                    local_11Ca->f00 = *(int *)&local_70p;
-                    local_11Ca->f04 = *(int *)&local_6Cc;
-                    local_11Ca->f08 = local_68m;
-                    local_11Ca->f0C = local_64m;
-                    local_11Ca->f10 = local_8i;
-                    local_120n = (S_00784B7E_m120 *)((int)D_00E65DA0->f70 + 224);
-                    local_120n->f00 = *(int *)&local_A0l;
-                    local_120n->f04 = *(int *)&local_9Cf;
-                    local_120n->f08 = local_98c;
-                    local_120n->f0C = local_94c;
-                    local_120n->f10 = local_8i;
+                frameSizeHere = 1 - rangeStep + 8;
+                lower_left_x_held = curMiddleX;
+                thisLowerLeftY = middleYUsed;
+                theLowerLeftZ = *(int *)&middleZHere;
+                lowerLeftW = *(int *)&middleWValue;
+                ownLowerRightX = lower_left_x_held;
+                theLowerRightY = thisLowerLeftY;
+                lowerRightZ = theLowerLeftZ;
+                ownLowerRightW = lowerLeftW;
+                upper_right_x = ownLowerRightX;
+                upperRightYHere = theLowerRightY;
+                curUpperRightZ = lowerRightZ;
+                upperRightWNow = ownLowerRightW;
+                upperLeftX = upper_right_x;
+                theUpperLeftY = upperRightYHere;
+                upperLeftZUsed = curUpperRightZ;
+                upperLeftW = upperRightWNow;
+                upperLeftX -= (float)frameSizeHere;
+                theUpperLeftY -= (float)frameSizeHere;
+                upper_right_x = (float)frameSizeHere + upper_right_x;
+                upperRightYHere -= (float)frameSizeHere;
+                ownLowerRightX = (float)frameSizeHere + ownLowerRightX;
+                theLowerRightY = (float)frameSizeHere + theLowerRightY;
+                lower_left_x_held -= (float)frameSizeHere;
+                thisLowerLeftY = (float)frameSizeHere + thisLowerLeftY;
+                if (ReserveSpriteLines(4, subLineList)) {
+                    curTopStart = subLineList->currentVertices;
+                    *(int *)&curTopStart->x = *(int *)&upperLeftX;
+                    *(int *)&curTopStart->y = *(int *)&theUpperLeftY;
+                    curTopStart->z = upperLeftZUsed;
+                    curTopStart->rhw = upperLeftW;
+                    curTopStart->colour = lineColour;
+                    topEnd = subLineList->currentVertices + 1;
+                    *(int *)&topEnd->x = *(int *)&upper_right_x;
+                    *(int *)&topEnd->y = *(int *)&upperRightYHere;
+                    topEnd->z = curUpperRightZ;
+                    topEnd->rhw = upperRightWNow;
+                    topEnd->colour = lineColour;
+                    rightFrom = subLineList->currentVertices + 2;
+                    *(int *)&rightFrom->x = *(int *)&upper_right_x;
+                    *(int *)&rightFrom->y = *(int *)&upperRightYHere;
+                    rightFrom->z = curUpperRightZ;
+                    rightFrom->rhw = upperRightWNow;
+                    rightFrom->colour = lineColour;
+                    thisRightTo = subLineList->currentVertices + 3;
+                    *(int *)&thisRightTo->x = *(int *)&ownLowerRightX;
+                    *(int *)&thisRightTo->y = *(int *)&theLowerRightY;
+                    thisRightTo->z = lowerRightZ;
+                    thisRightTo->rhw = ownLowerRightW;
+                    thisRightTo->colour = lineColour;
+                    thisBottomStart = subLineList->currentVertices + 4;
+                    *(int *)&thisBottomStart->x = *(int *)&ownLowerRightX;
+                    *(int *)&thisBottomStart->y = *(int *)&theLowerRightY;
+                    thisBottomStart->z = lowerRightZ;
+                    thisBottomStart->rhw = ownLowerRightW;
+                    thisBottomStart->colour = lineColour;
+                    theBottomEnd = subLineList->currentVertices + 5;
+                    *(int *)&theBottomEnd->x = *(int *)&lower_left_x_held;
+                    *(int *)&theBottomEnd->y = *(int *)&thisLowerLeftY;
+                    theBottomEnd->z = theLowerLeftZ;
+                    theBottomEnd->rhw = lowerLeftW;
+                    theBottomEnd->colour = lineColour;
+                    leftStart = subLineList->currentVertices + 6;
+                    *(int *)&leftStart->x = *(int *)&lower_left_x_held;
+                    *(int *)&leftStart->y = *(int *)&thisLowerLeftY;
+                    leftStart->z = theLowerLeftZ;
+                    leftStart->rhw = lowerLeftW;
+                    leftStart->colour = lineColour;
+                    thisLeftEnd = subLineList->currentVertices + 7;
+                    *(int *)&thisLeftEnd->x = *(int *)&upperLeftX;
+                    *(int *)&thisLeftEnd->y = *(int *)&theUpperLeftY;
+                    thisLeftEnd->z = upperLeftZUsed;
+                    thisLeftEnd->rhw = upperLeftW;
+                    thisLeftEnd->colour = lineColour;
                 }
             }
         }
-    } while ((u32)(*(int *)&local_1C += 112) < (u32)D_0097BDA8);
+    } while ((u32)(*(int *)&enemyAt += 112) < (u32)seaMapFive);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* WHAT IT DOES: Draws a line from the surface down to every live enemy that is
- *      in range and alerted, with a tick at each step, to show its depth.
- * HOW: Goes down from height 1024 in steps of 64 until the enemy's height. Each
- *      step projects its two ends and adds the line between them and a short
- *      one to the side at the lower end. The color follows the alert level; the
- *      lowest level falls through to the default's color.
- * Entry: nothing. Exit: nothing. */
-/* @implements 0x007851B0 ff7 func_007851B0 */
-void func_007851B0(void)
+/* WHAT IT DOES: Draws an upright line from the bottom of the sea to every live enemy that is in
+ *      range and alerted, with a tick at each step, to show its depth.
+ * HOW: Begins at the depth 1024, the bottom, and rises in steps of 64 until the enemy's depth.
+ *      Each step projects its two ends and adds the line between them and a short one to the
+ *      side at the upper end. The colour follows the alert level; the lowest level falls
+ *      through to the default's colour.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007851B0 ff7 DrawEnemyDepthLines */
+void DrawEnemyDepthLines(void)
 {
-    S_007851B0_mFC *local_FCd;
-    S_007851B0_mF8 *local_F8a;
-    S_007851B0_mF4 *local_F4b;
-    S_007851B0_mF0 *local_F0b;
-    float local_ECb;
-    int local_E8o;
-    int local_E4p;
-    float local_E0p;
-    int local_DCp;
-    int local_D8m;
-    int local_D4n;
-    int local_D0o;
-    float local_CC;
-    float local_C8k;
-    float local_C4;
-    int local_C0m[16];
-    u32 local_80a;
-    int local_7Cd[16];
-    u32 local_3Cf;
-    S_007851B0_m38 *local_38b;
-    float local_34p;
-    float local_30p;
-    float local_2Cd;
-    float local_28a;
-    int local_24n;
-    int local_20n;
-    int local_1C;
-    float local_18o;
-    float local_14;
-    int local_10l;
-    int local_Cl;
-    float local_8i;
-    int local_4i;
+    ScreenVertex *theTickEnd;
+    ScreenVertex *tickStartKept;
+    ScreenVertex *lineEnd;
+    ScreenVertex *myLineStart;
+    float ownPerDepth;
+    int point;
+    int lowerX;
+    float fromYNow;
+    int oneFromZ;
+    int upperX;
+    int curUpperY;
+    int ownToZ;
+    float tickXHere;
+    float theTickY;
+    float theTickZ;
+    int thisScreenMatrix[16];
+    u32 enemyDepth;
+    int viewMatrix[16];
+    u32 curDepth;
+    EnemySub *foe;
+    float lowerClipXHere;
+    float fromClipY;
+    float fromClipZ;
+    float lowerClipWHeld;
+    int upperClipXWord;
+    int ownUpperClipY;
+    int upperClipZWord;
+    float upperClipWHere;
+    float curTickClipX;
+    int tickClipY;
+    int tickClipZ;
+    float tickClipW;
+    int lineColour;
 
-    local_4i = -1;
-    local_38b = (S_007851B0_m38 *)D_0097B868;
+    lineColour = -1;
+    foe = (EnemySub *)enemySubs;
     do {
-        if (!(local_38b->f34 & 3)) {
-        } else if (!(local_38b->f34 & 0x10)) {
-        } else if (!(local_38b->f38 & 0xf00)) {
+        if (!(foe->flags & 3)) {
+        } else if (!(foe->flags & 0x10)) {
+        } else if (!(foe->alert & 0xf00)) {
         } else {
-            func_006612A9(func_00660ACD(), (S_006612A9_C *)(int)local_7Cd);
-            func_0067C95F((int)local_7Cd, (int)local_C0m);
-            local_3Cf = 0x400;
-            local_80a = local_38b->f04 >> 12;
-            local_CC = (float)(local_38b->f00 >> 12);
-            local_D8m = *(int *)&local_CC;
-            local_E4p = local_D8m;
-            local_C4 = (float)(local_38b->f08 >> 12);
-            local_D0o = *(int *)&local_C4;
-            local_DCp = local_D0o;
-            switch ((u32)local_38b->f38) {
+            PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)viewMatrix);
+            MakePointToScreenMatrix((int)viewMatrix, (int)thisScreenMatrix);
+            curDepth = 0x400;
+            enemyDepth = foe->y >> 12;
+            tickXHere = (float)(foe->x >> 12);
+            upperX = *(int *)&tickXHere;
+            lowerX = upperX;
+            theTickZ = (float)(foe->z >> 12);
+            ownToZ = *(int *)&theTickZ;
+            oneFromZ = ownToZ;
+            switch ((u32)foe->alert) {
             case 0x800:
-                local_4i = -0x10000;
+                lineColour = -0x10000;
                 break;
             case 0x400:
-                local_4i = -0x3f4000;
+                lineColour = -0x3f4000;
                 break;
             case 512:
-                local_4i = -0xbfc000;
+                lineColour = -0xbfc000;
                 break;
             case 256:
-                local_4i = -0xff0100;
+                lineColour = -0xff0100;
             default:
-                local_4i = -1;
+                lineColour = -1;
             }
-            while (local_3Cf > local_80a) {
-                local_E0p = (float)local_3Cf;
-                local_3Cf -= 64;
-                if (local_3Cf <= local_80a) {
-                    local_3Cf = local_80a;
+            while (curDepth > enemyDepth) {
+                fromYNow = (float)curDepth;
+                curDepth -= 64;
+                if (curDepth <= enemyDepth) {
+                    curDepth = enemyDepth;
                 }
-                local_C8k = (float)local_3Cf;
-                local_D4n = *(int *)&local_C8k;
-                func_0066C8B0((int)local_C0m, (int)&local_E4p, (int)&local_34p);
-                if (local_28a > 0.0f) {
-                    func_0066C8B0((int)local_C0m, (int)&local_D8m, (int)&local_24n);
-                    if (local_18o > 0.0f) {
-                        func_0066C8B0((int)local_C0m, (int)&local_CC, (int)&local_14);
-                        if (local_8i > 0.0f) {
-                            local_14 = 2.0f * local_8i + local_14;
-                            for (local_E8o = 0; local_E8o < 3; local_E8o++) {
-                                local_ECb = 1.0f / *(float *)((char *)&local_28a + local_E8o * 16);
-                                *(float *)((char *)&local_34p + local_E8o * 16) *= local_ECb;
-                                *(float *)((char *)&local_30p + local_E8o * 16) *= local_ECb;
-                                *(float *)((char *)&local_2Cd + local_E8o * 16) *= local_ECb;
+                theTickY = (float)curDepth;
+                curUpperY = *(int *)&theTickY;
+                TransformPointToClip((int)thisScreenMatrix, (int)&lowerX, (int)&lowerClipXHere);
+                if (lowerClipWHeld > 0.0f) {
+                    TransformPointToClip((int)thisScreenMatrix, (int)&upperX, (int)&upperClipXWord);
+                    if (upperClipWHere > 0.0f) {
+                        TransformPointToClip((int)thisScreenMatrix, (int)&tickXHere, (int)&curTickClipX);
+                        if (tickClipW > 0.0f) {
+                            curTickClipX = 2.0f * tickClipW + curTickClipX;
+                            for (point = 0; point < 3; point++) {
+                                ownPerDepth = 1.0f / *(float *)((char *)&lowerClipWHeld + point * 16);
+                                *(float *)((char *)&lowerClipXHere + point * 16) *= ownPerDepth;
+                                *(float *)((char *)&fromClipY + point * 16) *= ownPerDepth;
+                                *(float *)((char *)&fromClipZ + point * 16) *= ownPerDepth;
                             }
-                            if (func_0066E115(2, D_00E65DA0)) {
-                                local_F0b = (S_007851B0_mF0 *)D_00E65DA0->f70;
-                                local_F0b->f00 = *(int *)&local_34p;
-                                local_F0b->f04 = *(int *)&local_30p;
-                                local_F0b->f08 = *(int *)&local_2Cd;
-                                local_F0b->f0C = *(int *)&local_28a;
-                                local_F0b->f10 = local_4i;
-                                local_F4b = (S_007851B0_mF4 *)((int)D_00E65DA0->f70 + 32);
-                                local_F4b->f00 = local_24n;
-                                local_F4b->f04 = local_20n;
-                                local_F4b->f08 = local_1C;
-                                local_F4b->f0C = *(int *)&local_18o;
-                                local_F4b->f10 = local_4i;
-                                local_F8a = (S_007851B0_mF8 *)((int)D_00E65DA0->f70 + 64);
-                                local_F8a->f00 = local_24n;
-                                local_F8a->f04 = local_20n;
-                                local_F8a->f08 = local_1C;
-                                local_F8a->f0C = *(int *)&local_18o;
-                                local_F8a->f10 = local_4i;
-                                local_FCd = (S_007851B0_mFC *)((int)D_00E65DA0->f70 + 96);
-                                local_FCd->f00 = *(int *)&local_14;
-                                local_FCd->f04 = local_10l;
-                                local_FCd->f08 = local_Cl;
-                                local_FCd->f0C = *(int *)&local_8i;
-                                local_FCd->f10 = local_4i;
+                            if (ReserveSpriteLines(2, subLineList)) {
+                                myLineStart = subLineList->currentVertices;
+                                *(int *)&myLineStart->x = *(int *)&lowerClipXHere;
+                                *(int *)&myLineStart->y = *(int *)&fromClipY;
+                                myLineStart->z = *(int *)&fromClipZ;
+                                myLineStart->rhw = *(int *)&lowerClipWHeld;
+                                myLineStart->colour = lineColour;
+                                lineEnd = subLineList->currentVertices + 1;
+                                *(int *)&lineEnd->x = upperClipXWord;
+                                *(int *)&lineEnd->y = ownUpperClipY;
+                                lineEnd->z = upperClipZWord;
+                                lineEnd->rhw = *(int *)&upperClipWHere;
+                                lineEnd->colour = lineColour;
+                                tickStartKept = subLineList->currentVertices + 2;
+                                *(int *)&tickStartKept->x = upperClipXWord;
+                                *(int *)&tickStartKept->y = ownUpperClipY;
+                                tickStartKept->z = upperClipZWord;
+                                tickStartKept->rhw = *(int *)&upperClipWHere;
+                                tickStartKept->colour = lineColour;
+                                theTickEnd = subLineList->currentVertices + 3;
+                                *(int *)&theTickEnd->x = *(int *)&curTickClipX;
+                                *(int *)&theTickEnd->y = tickClipY;
+                                theTickEnd->z = tickClipZ;
+                                theTickEnd->rhw = *(int *)&tickClipW;
+                                theTickEnd->colour = lineColour;
                             }
                         }
                     }
                 }
             }
         }
-    } while ((u32)(*(int *)&local_38b += 112) < (u32)D_0097BDA8);
+    } while ((u32)(*(int *)&foe += 112) < (u32)seaMapFive);
 }
 
-/* @draft 0x00785622 ff7 func_00785622 */
-void func_00785622(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sends the lines of the submarine game to the screen.
+ * HOW: Starts the solid pass and draws the one list all lines were put into.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00785622 ff7 FlushSubLines */
+void FlushSubLines(GraphicsState *graphics)
 {
-    func_00660965(0, arg0);
-    func_0066E00A(D_00E65DA0, arg0);
+    StartDrawPass(0, graphics);
+    DrawSpriteBlocks(subLineList, graphics);
 }

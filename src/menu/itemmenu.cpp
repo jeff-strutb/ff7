@@ -1,829 +1,905 @@
 #include "game.h"
 
-/* @draft 0x0070A800 ff7 func_0070A800 */
-void func_0070A800(int arg0)
+/* WHAT IT DOES: Sorts the party's items in the way chosen in the item menu.
+ * HOW: 1 what can be used in the field first, 2 what can be used in battle, 3 what can be
+ *      thrown, 4 by kind, 5 by name, 6 the largest number first, 7 the smallest number first.
+ *      0, sorting by hand, does nothing here. Each way has its own function that compares two
+ *      entries.
+ * Entry: the way to sort, 0 to 7.
+ * Exit: nothing. */
+/* @implements 0x0070A800 ff7 SortItemStock */
+void SortItemStock(int order)
 {
-    switch (arg0) {
+    switch (order) {
     case 0:
         break;
     case 1:
-        func_0070A91D((int)&D_00DB181C[0], 320, (int)func_0070AE4D, (int)func_0070B063);
+        QuickSortItems((int)&itemStock[0], 320, (int)CompareItemsByFieldUse, (int)SwapItemEntries);
         break;
     case 2:
-        func_0070A91D((int)&D_00DB181C[0], 320, (int)func_0070AEFF, (int)func_0070B063);
+        QuickSortItems((int)&itemStock[0], 320, (int)CompareItemsByBattleUse, (int)SwapItemEntries);
         break;
     case 3:
-        func_0070A91D((int)&D_00DB181C[0], 320, (int)func_0070AFB1, (int)func_0070B063);
+        QuickSortItems((int)&itemStock[0], 320, (int)CompareItemsByThrowing, (int)SwapItemEntries);
         break;
     case 4:
-        func_0070A91D((int)&D_00DB181C[0], 320, (int)func_0070AC1B, (int)func_0070B063);
+        QuickSortItems((int)&itemStock[0], 320, (int)CompareItemsByType, (int)SwapItemEntries);
         break;
     case 5:
-        func_0070A91D((int)&D_00DB181C[0], 320, (int)func_0070ADA8, (int)func_0070B063);
+        QuickSortItems((int)&itemStock[0], 320, (int)CompareItemsByName, (int)SwapItemEntries);
         break;
     case 6:
-        func_0070A91D((int)&D_00DB181C[0], 320, (int)func_0070AC91, (int)func_0070B063);
+        QuickSortItems((int)&itemStock[0], 320, (int)CompareItemsByMost, (int)SwapItemEntries);
         break;
     case 7:
-        func_0070A91D((int)&D_00DB181C[0], 320, (int)func_0070AD18, (int)func_0070B063);
+        QuickSortItems((int)&itemStock[0], 320, (int)CompareItemsByLeast, (int)SwapItemEntries);
     }
 }
 
 /* WHAT IT DOES: Sorts the list of items, with the order and the exchange given as functions.
- * HOW: A quicksort without recursion: the first entry of a part divides it, two arrays of 64 hold the
- *      parts still to do, and the larger part is put there first. The exchange inside a part moves both
- *      ends on after it has taken their values.
- * Entry: the list, its length, function that compares two entries by index, function that exchanges two.
- *      Exit: 1 when sorted, 0 when 64 parts or more are waiting. */
-/* @implements 0x0070A91D ff7 func_0070A91D */
-s16 func_0070A91D(int arg0, u32 arg1, int arg2, int arg3)
+ * HOW: A quicksort without recursion: the first entry of a part divides it, two arrays of 64
+ *      hold the parts still to do, and the larger part is put there first. The exchange inside
+ *      a part moves both ends on after it has taken their values.
+ * Entry: the list, its length, function that compares two entries by index, function that
+ *        exchanges two.
+ * Exit: 1 when sorted, 0 when 64 parts or more are waiting. */
+/* @implements 0x0070A91D ff7 QuickSortItems */
+s16 QuickSortItems(int list, u32 count, int compare, int exchange)
 {
-    int local_210k[64];
-    u32 local_110k;
-    u32 local_10Cl;
-    u32 local_108d;
-    u32 local_104c;
-    int local_100a[64];
+    int starts[64];
+    u32 right;
+    u32 ownLower;
+    u32 divider;
+    u32 partCount;
+    int partEnds[64];
 
-    if (arg1 < 2) {
+    if (count < 2) {
         return 1;
     }
-    local_104c = 1;
-    local_210k[0] = 0;
-    local_100a[0] = arg1 - 1;
-    while (local_104c--) {
-        local_108d = local_210k[local_104c];
-        local_10Cl = local_108d + 1;
-        local_110k = local_100a[local_104c];
-        arg1 = local_110k;
-        while (local_10Cl < local_110k) {
-            while (local_10Cl < local_110k && ((s16 (*)(s16, s16, int))arg2)(local_10Cl, local_108d, (int)&arg0) < 1) {
-                local_10Cl++;
+    partCount = 1;
+    starts[0] = 0;
+    partEnds[0] = count - 1;
+    while (partCount--) {
+        divider = starts[partCount];
+        ownLower = divider + 1;
+        right = partEnds[partCount];
+        count = right;
+        while (ownLower < right) {
+            while (ownLower < right && ((s16 (*)(s16, s16, int))compare)(ownLower, divider, (int)&list) < 1) {
+                ownLower++;
             }
-            while (local_10Cl <= local_110k && ((s16 (*)(s16, s16, int))arg2)(local_108d, local_110k, (int)&arg0) < 1) {
-                local_110k--;
+            while (ownLower <= right && ((s16 (*)(s16, s16, int))compare)(divider, right, (int)&list) < 1) {
+                right--;
             }
-            if (local_10Cl < local_110k) {
-                ((int (*)(s16, s16, int))arg3)(local_10Cl++, local_110k--, (int)&arg0);
+            if (ownLower < right) {
+                ((int (*)(s16, s16, int))exchange)(ownLower++, right--, (int)&list);
             }
         }
-        if (((s16 (*)(s16, s16, int))arg2)(local_108d, local_110k, (int)&arg0) > 0) {
-            ((int (*)(s16, s16, int))arg3)(local_108d, local_110k, (int)&arg0);
+        if (((s16 (*)(s16, s16, int))compare)(divider, right, (int)&list) > 0) {
+            ((int (*)(s16, s16, int))exchange)(divider, right, (int)&list);
         }
-        if (local_110k > local_108d) {
-            local_110k--;
+        if (right > divider) {
+            right--;
         }
-        if (local_110k > local_108d && (arg1 > local_10Cl && local_110k - local_108d < arg1 - local_10Cl)) {
-            func_0070ABF9((int *)(int)&local_110k, (int *)(int)&arg1);
-            func_0070ABF9((int *)(int)&local_108d, (int *)(int)&local_10Cl);
+        if (right > divider && (count > ownLower && right - divider < count - ownLower)) {
+            SwapItemSortBounds((int *)&right, (int *)&count);
+            SwapItemSortBounds((int *)&divider, (int *)&ownLower);
         }
-        if (local_110k > local_108d) {
-            local_210k[local_104c] = local_108d;
-            local_100a[local_104c] = local_110k;
-            local_104c++;
+        if (right > divider) {
+            starts[partCount] = divider;
+            partEnds[partCount] = right;
+            partCount++;
         }
-        if (arg1 > local_10Cl) {
-            local_210k[local_104c] = local_10Cl;
-            local_100a[local_104c] = arg1;
-            local_104c++;
+        if (count > ownLower) {
+            starts[partCount] = ownLower;
+            partEnds[partCount] = count;
+            partCount++;
         }
-        if (local_104c >= 64) {
+        if (partCount >= 64) {
             return 0;
         }
     }
     return 1;
 }
 
-/* @draft 0x0070ABF9 ff7 func_0070ABF9 */
-void func_0070ABF9(int *arg0, int *arg1)
+/* WHAT IT DOES: Exchanges two places of the item list, for the sort.
+ * HOW: The sort calls it when the first part is the smaller one, so that the larger part is put
+ *      away first.
+ * Entry: addresses of the two numbers.
+ * Exit: nothing. */
+/* @implements 0x0070ABF9 ff7 SwapItemSortBounds */
+void SwapItemSortBounds(int *first, int *second)
 {
-    int local_4i;
+    int kept;
 
-    local_4i = *arg0;
-    *arg0 = *arg1;
-    *arg1 = local_4i;
+    kept = *first;
+    *first = *second;
+    *second = kept;
 }
 
-/* @draft 0x0070AC1B ff7 func_0070AC1B */
-void func_0070AC1B(s16 arg0, s16 arg1, int *arg2)
+/* WHAT IT DOES: Compares two entries of the item list by the number of the item, for the sort.
+ *      The numbers put items, weapons, armour and accessories one after the other.
+ * HOW: The item is in the lower nine bits. An empty entry (0xFFFF) becomes 511 that way and
+ *      goes to the end.
+ * Entry: two indexes, address of the list pointer.
+ * Exit: sign of the first number less the second, left in the return register by
+ *        GetItemOrderSign. */
+/* @implements 0x0070AC1B ff7 CompareItemsByType */
+void CompareItemsByType(s16 first, s16 second, int *list)
 {
-    u16 local_8a;
-    u16 local_4i;
+    u16 secondItem;
+    u16 itemA;
 
-    local_4i = *(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff;
-    local_8a = *(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff;
-    func_0070AC73(local_4i - local_8a);
+    itemA = *(u16 *)((char *)*list + first * 2) & 0x1ff;
+    secondItem = *(u16 *)((char *)*list + second * 2) & 0x1ff;
+    GetItemOrderSign(itemA - secondItem);
 }
 
-/* @draft 0x0070AC73 ff7 func_0070AC73 */
-int func_0070AC73(int arg0)
+/* WHAT IT DOES: Gives the sign of a number, for the functions that compare two entries of the
+ *      item list.
+ * HOW: Those functions return nothing themselves; the sort finds this result in the return
+ *      register.
+ * Entry: difference.
+ * Exit: -1, 0 or 1. */
+/* @implements 0x0070AC73 ff7 GetItemOrderSign */
+int GetItemOrderSign(int difference)
 {
-    if (arg0) {
-        return arg0 < 0 ? -1 : 1;
+    if (difference) {
+        return difference < 0 ? -1 : 1;
     }
     return 0;
 }
 
-/* WHAT IT DOES: Compares two entries of the item list by how many there are, the larger number first, for
- *      the sort.
+/* WHAT IT DOES: Compares two entries of the item list by how many there are, the larger number
+ *      first, for the sort.
  * HOW: The number is in the upper seven bits. An empty entry (0xFFFF) counts as 0.
- * Entry: two indexes, address of the list pointer. Exit: sign of the second number less the first, left
- *      in the return register by func_0070AC73. */
-/* @implements 0x0070AC91 ff7 func_0070AC91 */
-void func_0070AC91(s16 arg0, s16 arg1, int *arg2)
+ * Entry: two indexes, address of the list pointer.
+ * Exit: sign of the second number less the first, left in the return register by
+ *        GetItemOrderSign. */
+/* @implements 0x0070AC91 ff7 CompareItemsByMost */
+void CompareItemsByMost(s16 first, s16 second, int *list)
 {
     s16 value_b;
     s16 value_a;
 
-    if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + first * 2) == 0xffff) {
         value_a = 0;
     } else {
-        value_a = *(u16 *)((char *)*arg2 + arg0 * 2) >> 9;
+        value_a = *(u16 *)((char *)*list + first * 2) >> 9;
     }
-    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + second * 2) == 0xffff) {
         value_b = 0;
     } else {
-        value_b = *(u16 *)((char *)*arg2 + arg1 * 2) >> 9;
+        value_b = *(u16 *)((char *)*list + second * 2) >> 9;
     }
-    func_0070AC73(value_b - value_a);
+    GetItemOrderSign(value_b - value_a);
 }
 
-/* WHAT IT DOES: Compares two entries of the item list by how many there are, the smaller number first,
- *      for the sort.
- * HOW: The number is in the upper seven bits. An empty entry (0xFFFF) counts as 20000 and goes to the
- *      end.
- * Entry: two indexes, address of the list pointer. Exit: sign of the first number less the second, left
- *      in the return register by func_0070AC73. */
-/* @implements 0x0070AD18 ff7 func_0070AD18 */
-void func_0070AD18(s16 arg0, s16 arg1, int *arg2)
+/* WHAT IT DOES: Compares two entries of the item list by how many there are, the smaller number
+ *      first, for the sort.
+ * HOW: The number is in the upper seven bits. An empty entry (0xFFFF) counts as 20000 and goes
+ *      to the end.
+ * Entry: two indexes, address of the list pointer.
+ * Exit: sign of the first number less the second, left in the return register by
+ *        GetItemOrderSign. */
+/* @implements 0x0070AD18 ff7 CompareItemsByLeast */
+void CompareItemsByLeast(s16 first, s16 second, int *list)
 {
     u16 value_b;
     u16 value_a;
 
-    if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + first * 2) == 0xffff) {
         value_a = 0x4e20;
     } else {
-        value_a = *(u16 *)((char *)*arg2 + arg0 * 2) >> 9;
+        value_a = *(u16 *)((char *)*list + first * 2) >> 9;
     }
-    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + second * 2) == 0xffff) {
         value_b = 0x4e20;
     } else {
-        value_b = *(u16 *)((char *)*arg2 + arg1 * 2) >> 9;
+        value_b = *(u16 *)((char *)*list + second * 2) >> 9;
     }
-    func_0070AC73(value_a - value_b);
+    GetItemOrderSign(value_a - value_b);
 }
 
-/* WHAT IT DOES: Compares two entries of the item list by their place in the table D_00912C08, for the
- *      sort.
- * HOW: The item is in the lower nine bits. An empty entry (0xFFFF) counts as 20000 and goes to the end.
- * Entry: two indexes, address of the list pointer. Exit: sign of the first place less the second, left in
- *      the return register by func_0070AC73. */
-/* @implements 0x0070ADA8 ff7 func_0070ADA8 */
-void func_0070ADA8(s16 arg0, s16 arg1, int *arg2)
+/* WHAT IT DOES: Compares two entries of the item list by their place in the table
+ *      itemNameOrder, for the sort.
+ * HOW: The item is in the lower nine bits. An empty entry (0xFFFF) counts as 20000 and goes to
+ *      the end.
+ * Entry: two indexes, address of the list pointer.
+ * Exit: sign of the first place less the second, left in the return register by
+ *        GetItemOrderSign. */
+/* @implements 0x0070ADA8 ff7 CompareItemsByName */
+void CompareItemsByName(s16 first, s16 second, int *list)
 {
     u16 value_b;
     u16 value_a;
 
-    if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + first * 2) == 0xffff) {
         value_a = 0x4e20;
     } else {
-        value_a = D_00912C08[*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff];
+        value_a = itemNameOrder[*(u16 *)((char *)*list + first * 2) & 0x1ff];
     }
-    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + second * 2) == 0xffff) {
         value_b = 0x4e20;
     } else {
-        value_b = D_00912C08[*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff];
+        value_b = itemNameOrder[*(u16 *)((char *)*list + second * 2) & 0x1ff];
     }
-    func_0070AC73(value_a - value_b);
+    GetItemOrderSign(value_a - value_b);
 }
 
-/* WHAT IT DOES: Compares two entries of the item list by bit 4 of the flags func_006BB29D gives for an
- *      item, for the sort.
- * HOW: An item with the bit clear is 2, one with it set is 1, an empty entry (0xFFFF) 0; the larger goes
- *      first.
- * Entry: two indexes, address of the list pointer. Exit: sign of the second value less the first, left in
- *      the return register by func_0070AC73. */
-/* @implements 0x0070AE4D ff7 func_0070AE4D */
-void func_0070AE4D(s16 arg0, s16 arg1, int *arg2)
+/* WHAT IT DOES: Compares two entries of the item list by whether the item can be used in the
+ *      menu, for the sort.
+ * HOW: This is bit 4 of the flags GetItemRestrictions gives for an item. An item with the bit
+ *      clear is 2, one with it set is 1, an empty entry (0xFFFF) 0; the larger goes first.
+ * Entry: two indexes, address of the list pointer.
+ * Exit: sign of the second value less the first, left in the return register by
+ *        GetItemOrderSign. */
+/* @implements 0x0070AE4D ff7 CompareItemsByFieldUse */
+void CompareItemsByFieldUse(s16 first, s16 second, int *list)
 {
     s16 value_b;
     s16 value_a;
 
-    if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + first * 2) == 0xffff) {
         value_a = 0;
     } else {
-        value_a = func_006BB29D(*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff) & 4 ? 1 : 2;
+        value_a = GetItemRestrictions(*(u16 *)((char *)*list + first * 2) & 0x1ff) & 4 ? 1 : 2;
     }
-    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + second * 2) == 0xffff) {
         value_b = 0;
     } else {
-        value_b = func_006BB29D(*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff) & 4 ? 1 : 2;
+        value_b = GetItemRestrictions(*(u16 *)((char *)*list + second * 2) & 0x1ff) & 4 ? 1 : 2;
     }
-    func_0070AC73(value_b - value_a);
+    GetItemOrderSign(value_b - value_a);
 }
 
-/* WHAT IT DOES: Compares two entries of the item list by bit 2 of the flags func_006BB29D gives for an
- *      item, for the sort.
- * HOW: An item with the bit clear is 2, one with it set is 1, an empty entry (0xFFFF) 0; the larger goes
- *      first.
- * Entry: two indexes, address of the list pointer. Exit: sign of the second value less the first, left in
- *      the return register by func_0070AC73. */
-/* @implements 0x0070AEFF ff7 func_0070AEFF */
-void func_0070AEFF(s16 arg0, s16 arg1, int *arg2)
+/* WHAT IT DOES: Compares two entries of the item list by whether the item can be used in
+ *      battle, for the sort.
+ * HOW: This is bit 2 of the flags GetItemRestrictions gives for an item. An item with the bit
+ *      clear is 2, one with it set is 1, an empty entry (0xFFFF) 0; the larger goes first.
+ * Entry: two indexes, address of the list pointer.
+ * Exit: sign of the second value less the first, left in the return register by
+ *        GetItemOrderSign. */
+/* @implements 0x0070AEFF ff7 CompareItemsByBattleUse */
+void CompareItemsByBattleUse(s16 first, s16 second, int *list)
 {
     s16 value_b;
     s16 value_a;
 
-    if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + first * 2) == 0xffff) {
         value_a = 0;
     } else {
-        value_a = func_006BB29D(*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff) & 2 ? 1 : 2;
+        value_a = GetItemRestrictions(*(u16 *)((char *)*list + first * 2) & 0x1ff) & 2 ? 1 : 2;
     }
-    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + second * 2) == 0xffff) {
         value_b = 0;
     } else {
-        value_b = func_006BB29D(*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff) & 2 ? 1 : 2;
+        value_b = GetItemRestrictions(*(u16 *)((char *)*list + second * 2) & 0x1ff) & 2 ? 1 : 2;
     }
-    func_0070AC73(value_b - value_a);
+    GetItemOrderSign(value_b - value_a);
 }
 
-/* WHAT IT DOES: Compares two entries of the item list by bit 8 of the flags func_006BB29D gives for an
- *      item, for the sort.
- * HOW: An item with the bit clear is 2, one with it set is 1, an empty entry (0xFFFF) 0; the larger goes
- *      first.
- * Entry: two indexes, address of the list pointer. Exit: sign of the second value less the first, left in
- *      the return register by func_0070AC73. */
-/* @implements 0x0070AFB1 ff7 func_0070AFB1 */
-void func_0070AFB1(s16 arg0, s16 arg1, int *arg2)
+/* WHAT IT DOES: Compares two entries of the item list by whether the item can be thrown, for
+ *      the sort.
+ * HOW: This is bit 8 of the flags GetItemRestrictions gives for an item. An item with the bit
+ *      clear is 2, one with it set is 1, an empty entry (0xFFFF) 0; the larger goes first.
+ * Entry: two indexes, address of the list pointer.
+ * Exit: sign of the second value less the first, left in the return register by
+ *        GetItemOrderSign. */
+/* @implements 0x0070AFB1 ff7 CompareItemsByThrowing */
+void CompareItemsByThrowing(s16 first, s16 second, int *list)
 {
     s16 value_b;
     s16 value_a;
 
-    if (*(u16 *)((char *)*arg2 + arg0 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + first * 2) == 0xffff) {
         value_a = 0;
     } else {
-        value_a = func_006BB29D(*(u16 *)((char *)*arg2 + arg0 * 2) & 0x1ff) & 8 ? 1 : 2;
+        value_a = GetItemRestrictions(*(u16 *)((char *)*list + first * 2) & 0x1ff) & 8 ? 1 : 2;
     }
-    if (*(u16 *)((char *)*arg2 + arg1 * 2) == 0xffff) {
+    if (*(u16 *)((char *)*list + second * 2) == 0xffff) {
         value_b = 0;
     } else {
-        value_b = func_006BB29D(*(u16 *)((char *)*arg2 + arg1 * 2) & 0x1ff) & 8 ? 1 : 2;
+        value_b = GetItemRestrictions(*(u16 *)((char *)*list + second * 2) & 0x1ff) & 8 ? 1 : 2;
     }
-    func_0070AC73(value_b - value_a);
+    GetItemOrderSign(value_b - value_a);
 }
 
-/* @draft 0x0070B063 ff7 func_0070B063 */
-void func_0070B063(s16 arg0, s16 arg1, int *arg2)
+/* WHAT IT DOES: Exchanges two entries of the item list, for the sort.
+ * HOW: Works out the two addresses and lets SwapItemWords do it.
+ * Entry: two indexes, address of the list pointer.
+ * Exit: nothing. */
+/* @implements 0x0070B063 ff7 SwapItemEntries */
+void SwapItemEntries(s16 first, s16 second, int *list)
 {
-    func_0070B08A((s16 *)(*arg2 + arg0 * 2), (s16 *)(*arg2 + arg1 * 2));
+    SwapItemWords((s16 *)(*list + first * 2), (s16 *)(*list + second * 2));
 }
 
-/* @draft 0x0070B08A ff7 func_0070B08A */
-void func_0070B08A(s16 *arg0, s16 *arg1)
+/* WHAT IT DOES: Exchanges two entries of the item list, given by their addresses.
+ * HOW: An entry is one word: the item in the lower nine bits, the number of pieces in the upper
+ *      seven.
+ * Entry: addresses of the two entries.
+ * Exit: nothing. */
+/* @implements 0x0070B08A ff7 SwapItemWords */
+void SwapItemWords(s16 *first, s16 *second)
 {
-    s16 local_4i;
+    s16 kept;
 
-    local_4i = *arg0;
-    *arg0 = *arg1;
-    *arg1 = local_4i;
+    kept = *first;
+    *first = *second;
+    *second = kept;
 }
 
-/* @draft 0x0070B0B2 ff7 func_0070B0B2 */
-void func_0070B0B2(void)
+/* WHAT IT DOES: Sets the start values of the item menu.
+ * HOW: Starts in the list of items, sets up the cursors for the top row, the list and the
+ *      members, collects the key items the party has, and chooses the window places for the
+ *      screen size.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070B0B2 ff7 OpenItemMenu */
+void OpenItemMenu(void)
 {
-    D_00DC2FB0 = 1;
-    func_006EAEF0((S_006EAEF0_8 *)&D_00DC3000, 0, 0, 3, 1, 0, 0, 3, 1, 0, 0, 1, 0, 0, 0);
-    func_006EAEF0((S_006EAEF0_8 *)&D_00DC3014[0].f24, 0, 0, 1, 10, 0, 0, 1, 320, 0, 0, 0, 0, 0, 1);
-    func_006EAEF0((S_006EAEF0_8 *)D_00DC3070, 0, 0, 1, 3, 0, 0, 1, 3, 0, 0, 0, 1, 0, 0);
-    func_0070B163();
-    if (D_00DB28F4 != 1) {
-        D_00DC2EA8 = (P_00DC5CF8 *)D_00913338;
+    itemMenuState = 1;
+    InitMenuCursor((MenuCursor *)&itemChoiceColumn, 0, 0, 3, 1, 0, 0, 3, 1, 0, 0, 1, 0, 0, 0);
+    InitMenuCursor((MenuCursor *)&itemCursorRows[0].nextColumn, 0, 0, 1, 10, 0, 0, 1, 320, 0, 0, 0, 0, 0, 1);
+    InitMenuCursor((MenuCursor *)itemTargetCursor, 0, 0, 1, 3, 0, 0, 1, 3, 0, 0, 0, 1, 0, 0);
+    ListKeyItems();
+    if (isLowResolution != 1) {
+        itemRects = (MenuRects *)itemWindowRects;
     } else {
-        D_00DC2EA8 = (P_00DC5CF8 *)D_00913358;
+        itemRects = (MenuRects *)itemWindowRectsLow;
     }
 }
 
-/* @draft 0x0070B163 ff7 func_0070B163 */
-void func_0070B163(void)
+/* WHAT IT DOES: Collects the key items the party has.
+ * HOW: Each of the 64 key items has one bit in keyItemBits. The numbers of those that are set
+ *      go to keyItemList, one after the other; the rest of the 64 places is filled with 255.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070B163 ff7 ListKeyItems */
+void ListKeyItems(void)
 {
-    int local_8a;
-    int local_4i;
+    int bit;
+    int count;
 
-    local_8a = 0;
-    for (local_4i = local_8a; local_8a < 64; local_8a++) {
-        if (D_00DB1F04[local_8a / 8] & 1 << (local_8a & 7)) {
-            D_00DC2FB8[local_4i] = local_8a;
-            local_4i++;
+    bit = 0;
+    for (count = bit; bit < 64; bit++) {
+        if (keyItemBits[bit / 8] & 1 << (bit & 7)) {
+            keyItemList[count] = bit;
+            count++;
         }
     }
-    for (; local_4i < 64; local_4i++) {
-        D_00DC2FB8[local_4i] = 255;
+    for (; count < 64; count++) {
+        keyItemList[count] = 255;
     }
 }
 
-/* @draft 0x0070B1E6 ff7 func_0070B1E6 */
-int func_0070B1E6(int arg0)
+/* WHAT IT DOES: Tells whether a character has learned every limit break that comes before the
+ *      last one, so that the item for the last one works.
+ * HOW: Goes through the ten bits a limit break can have, takes those the character has a limit
+ *      for, leaves out bit 0x200, which is the last limit, and compares them with what is
+ *      learned.
+ * Entry: character.
+ * Exit: 1 when all are learned, else 0. */
+/* @implements 0x0070B1E6 ff7 KnowsAllLowerLimits */
+int KnowsAllLowerLimits(int character)
 {
-    int local_8a;
-    int local_4i;
+    int place;
+    int needed;
 
-    local_8a = 0;
-    for (local_4i = local_8a; local_8a < 10; local_8a++) {
-        if (func_005C85F4(arg0, local_8a) != 127) {
-            local_4i |= 1 << local_8a;
+    place = 0;
+    for (needed = place; place < 10; place++) {
+        if (GetCharacterLimitAttack(character, place) != 127) {
+            needed |= 1 << place;
         }
     }
-    local_4i &= ~0x200;
-    if (D_00DB1374[arg0].f22 == local_4i) {
+    needed &= ~0x200;
+    if (characterRecords[character].limitsLearned == needed) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x0070B260 ff7 func_0070B260 */
-int func_0070B260(int arg0)
+/* WHAT IT DOES: Gives what may not be done with an item, with the rules of the place the party
+ *      is in.
+ * HOW: Starts from the flags of the item itself. Item 98, which makes a save point, is refused
+ *      unless bit 2 of saveCrystalFlags is set; item 70, the tent, is refused while bit 0x200
+ *      of lockedMenuItems is set.
+ * Entry: item.
+ * Exit: the flags; bit 4 means that the menu cannot use it. */
+/* @implements 0x0070B260 ff7 GetMenuItemRestrictions */
+int GetMenuItemRestrictions(int item)
 {
-    int local_4i;
+    int restrictions;
 
-    local_4i = func_006BB29D(arg0);
-    switch (arg0) {
+    restrictions = GetItemRestrictions(item);
+    switch (item) {
     case 98:
-        if (!(D_00DB2224 & 2)) {
-            local_4i |= 4;
+        if (!(saveCrystalFlags & 2)) {
+            restrictions |= 4;
         }
         break;
     case 70:
-        if (D_00DB2718 & 0x200) {
-            local_4i |= 4;
+        if (lockedMenuItems & 0x200) {
+            restrictions |= 4;
         }
     }
-    return local_4i;
+    return restrictions;
 }
 
 /* WHAT IT DOES: Draws the item menu and handles its input, for one frame.
- * HOW: D_00DC2FB0 is the step: 0 the row at the top, 1 the list, 2 who gets the item, 3 the key items, 4
- *      the ways to sort, 5 the list to be sorted by hand. The drawing stands there twice, for the 640 by
- *      480 and the 320 by 240 screen. The input part moves the cursor of the step and uses the item: each
- *      item has its own case.
- * Entry: frame counter, its bit 1 makes the cursors that wait blink. Exit: nothing. */
-/* @implements 0x0070B2C5 ff7 func_0070B2C5 */
-void func_0070B2C5(int arg0)
+ * HOW: itemMenuState is the step: 0 the row at the top, 1 the list, 2 who gets the item, 3 the
+ *      key items, 4 the ways to sort, 5 the list to be sorted by hand. The drawing stands there
+ *      twice, for the 640 by 480 and the 320 by 240 screen. The input part moves the cursor of
+ *      the step and uses the item: each item has its own case. Items 0 to 6 and 70 give back HP
+ *      and MP, 6 and 70 to all living members (a member without HP is enough to use them up); 7
+ *      brings a member back with a quarter of the HP. 13 and 14 exchange fury and sadness. 71
+ *      to 76 raise one value by 1, up to 255. 87 to 94 teach the last limit break of the
+ *      character they belong to, when all others are learned. 98 makes the save point and
+ *      closes the menu. Item 103 is not used up; it writes start values over the records of
+ *      Cait Sith and Vincent: level 1, a full limit gauge and the highest experience. The way
+ *      the windows have to slide in is worked out from itemPanelSlide, but the result is not
+ *      used.
+ * Entry: frame counter; its bit 1 makes the cursors that wait blink.
+ * Exit: nothing. */
+/* @implements 0x0070B2C5 ff7 RunItemMenu */
+void RunItemMenu(int frame)
 {
-    int local_44i;
-    int local_40k;
-    int local_3Ck;
-    int local_38h;
-    int local_34f;
-    int local_30g;
-    int local_2Cg;
-    int local_28e;
-    int local_24b;
-    int local_20c;
-    int local_1Cc;
-    s16 local_18a;
-    int local_14n;
-    int local_10o[2];
-    S_006EBCC3_10 *local_8h;
-    u8 local_4i;
+    int stockPlace;
+    int theCharacter;
+    int entry;
+    int shownRows;
+    int i;
+    int thisMarkY;
+    int oneColumn;
+    int quantity;
+    int canHelpUsed;
+    int member;
+    int restrictions;
+    s16 movedUsed;
+    int cursorNumber;
+    int ownWindowRect[2];
+    GameText *itemName;
+    u8 colour;
 
-    if (D_00DB28F4 != 1) {
-        func_006BFA66(D_00DB27F8);
-        if (D_00DC2FB0 == 2) {
-            if (!D_00DC3014[0].f24) {
-                local_44i = D_00DC3150 * 64 + 320;
+    if (isLowResolution != 1) {
+        DrawMenuTitle(menuTitleNumber);
+        if (itemMenuState == 2) {
+            if (!itemCursorRows[0].nextColumn) {
+                stockPlace = itemPanelSlide * 64 + 320;
             } else {
-                local_44i = D_00DC3150 * -64;
+                stockPlace = itemPanelSlide * -64;
             }
-            if (!D_00DC3150) {
-                switch (D_00DB181C[D_00DC3014[0].f28 + D_00DC304C] & 0x1ff) {
+            if (!itemPanelSlide) {
+                switch (itemStock[itemCursorRows[0].nextRow + itemListFirstRow] & 0x1ff) {
                 case 6:
                 case 70:
-                    func_006E1578(0, arg0 % 3 * 120 + 161, 0);
+                    DrawMenuHand(0, frame % 3 * 120 + 161, 0);
                     break;
                 default:
-                    func_006E1578(0, D_00DC3074 * 120 + 161, 0);
+                    DrawMenuHand(0, itemTargetMember * 120 + 161, 0);
                 }
             }
-            if (arg0 & 2) {
-                func_006E1578(298, D_00DC3014[0].f28 * 37 + 109, 0x3dcccccd);
+            if (frame & 2) {
+                DrawMenuHand(298, itemCursorRows[0].nextRow * 37 + 109, 0x3dcccccd);
             }
-            if (D_00DC3150) {
-                D_00DC3150--;
+            if (itemPanelSlide) {
+                itemPanelSlide--;
             }
         }
-        func_006EB650(128);
-        switch ((u32)D_00DC2FB0) {
+        MarkMenuPart(128);
+        switch ((u32)itemMenuState) {
         case 0:
-            func_006E1578(D_00DC3000 * 93 + 13, 26, 0x3dcccccd);
+            DrawMenuHand(itemChoiceColumn * 93 + 13, 26, 0x3dcccccd);
             break;
         case 1:
-            if (arg0 & 2) {
-                func_006E1578(D_00DC3000 * 93 + 13, 26, 0x3dcccccd);
+            if (frame & 2) {
+                DrawMenuHand(itemChoiceColumn * 93 + 13, 26, 0x3dcccccd);
             }
-            func_006E1578(298, D_00DC3014[0].f28 * 37 + 109, 0x3dcccccd);
-            local_3Ck = D_00DC3014[0].f28 + D_00DC304C;
-            if (D_00DB181C[local_3Ck] != 0xffff) {
-                func_006EBCC3(27, 64, (char *)func_004195AC(4, D_00DB181C[local_3Ck] & 0x1ff, 0), 7, 0x3dced917);
+            DrawMenuHand(298, itemCursorRows[0].nextRow * 37 + 109, 0x3dcccccd);
+            entry = itemCursorRows[0].nextRow + itemListFirstRow;
+            if (itemStock[entry] != 0xffff) {
+                DrawMenuText(27, 64, (char *)GetKernelText(4, itemStock[entry] & 0x1ff, 0), 7, 0x3dced917);
             }
             break;
         case 2:
-            if (arg0 & 2) {
-                func_006E1578(D_00DC3000 * 93 + 13, 26, 0);
+            if (frame & 2) {
+                DrawMenuHand(itemChoiceColumn * 93 + 13, 26, 0);
             }
-            local_3Ck = D_00DC3014[0].f28 + D_00DC304C;
-            if (D_00DB181C[local_3Ck] != 0xffff) {
-                func_006EBCC3(27, 64, (char *)func_004195AC(4, D_00DB181C[local_3Ck] & 0x1ff, 0), 7, 0x3dced917);
+            entry = itemCursorRows[0].nextRow + itemListFirstRow;
+            if (itemStock[entry] != 0xffff) {
+                DrawMenuText(27, 64, (char *)GetKernelText(4, itemStock[entry] & 0x1ff, 0), 7, 0x3dced917);
             }
             break;
         case 3:
-            if (arg0 & 2) {
-                func_006E1578(D_00DC3000 * 93 + 13, 26, 0x3a83126f);
+            if (frame & 2) {
+                DrawMenuHand(itemChoiceColumn * 93 + 13, 26, 0x3a83126f);
             }
-            func_006E1578(D_00DC30A8 * 293 + 5, D_00DC30AC * 36 + 129, 0x3a83126f);
-            local_3Ck = D_00DC30BC * 2 + D_00DC30A8 + D_00DC30AC * 2;
-            if (D_00DC2FB8[local_3Ck] != 255) {
-                func_006EBCC3(27, 64, (char *)func_004195AC(14, D_00DC2FB8[local_3Ck], 0), 7, 0x3dced917);
+            DrawMenuHand(keyItemColumn * 293 + 5, keyItemRow * 36 + 129, 0x3a83126f);
+            entry = keyItemFirstRow * 2 + keyItemColumn + keyItemRow * 2;
+            if (keyItemList[entry] != 255) {
+                DrawMenuText(27, 64, (char *)GetKernelText(14, keyItemList[entry], 0), 7, 0x3dced917);
             }
             break;
         case 4:
-            if (arg0 & 2) {
-                func_006E1578(D_00DC3000 * 93 + 13, 26, 0x3a83126f);
+            if (frame & 2) {
+                DrawMenuHand(itemChoiceColumn * 93 + 13, 26, 0x3a83126f);
             }
-            func_006E1578(D_00DC2EA8->f18 - 30, D_00DC2EA8->f1A + D_00DC30E4 * 26 + 17, 0x3a83126f);
-            for (local_20c = 0; local_20c < 8; local_20c++) {
-                func_006EBCC3(D_00DC2EA8->f18 + 13, D_00DC2EA8->f1A + local_20c * 26 + 13, (char *)((local_20c + 3) * 12 + (int)D_00912828), 7, 0x3c23d70a);
+            DrawMenuHand(itemRects->window3X - 30, itemRects->window3Y + itemSortRow * 26 + 17, 0x3a83126f);
+            for (member = 0; member < 8; member++) {
+                DrawMenuText(itemRects->window3X + 13, itemRects->window3Y + member * 26 + 13, (char *)((member + 3) * 12 + (int)itemMenuTexts), 7, 0x3c23d70a);
             }
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC2EA8 + 24), 0.01f);
+            DrawMenuWindow((MenuRects *)((int)itemRects + 24), 0.01f);
             break;
         case 5:
-            if (arg0 & 2) {
-                func_006E1578(D_00DC3000 * 93 + 13, 26, 0);
+            if (frame & 2) {
+                DrawMenuHand(itemChoiceColumn * 93 + 13, 26, 0);
             }
-            local_3Ck = D_00DC311C + D_00DC312C;
-            if (D_00DB181C[local_3Ck] != 0xffff) {
-                func_006EBCC3(27, 64, (char *)func_004195AC(4, D_00DB181C[local_3Ck] & 0x1ff, 0), 7, 0x3dced917);
+            entry = itemSwapRow + itemSwapFirstRow;
+            if (itemStock[entry] != 0xffff) {
+                DrawMenuText(27, 64, (char *)GetKernelText(4, itemStock[entry] & 0x1ff, 0), 7, 0x3dced917);
             }
         }
-        if (D_00DC3000 != 2) {
-            for (local_20c = 0; local_20c < 3; local_20c++) {
-                if (D_00DB1818[local_20c] != 255) {
-                    func_006BC462(133, local_20c * 120 + 126, local_20c, 0x3dcccccd);
-                    func_006DCE1B(37, local_20c * 120 + 116, local_20c, 0x3dcccccd);
+        if (itemChoiceColumn != 2) {
+            for (member = 0; member < 3; member++) {
+                if (partyMembers[member] != 255) {
+                    DrawMemberSummary(133, member * 120 + 126, member, 0x3dcccccd);
+                    DrawPartyPortrait(37, member * 120 + 116, member, 0x3dcccccd);
                 }
             }
-            func_006DDD61((S_006DDD61_8 *)(int)local_10o, 0, 96, 300, 384);
-            func_006DDEE0((P_00DC5CF8 *)(int)local_10o, 0.1f);
+            SetMenuRect((MenuRects *)ownWindowRect, 0, 96, 300, 384);
+            DrawMenuWindow((MenuRects *)ownWindowRect, 0.1f);
         }
-        for (local_34f = 0; local_34f < 3; local_34f++) {
-            func_006EBCC3(local_34f * 93 + 57, 17, (char *)(local_34f * 12 + (int)D_00912828), 7, 0x3dced917);
+        for (i = 0; i < 3; i++) {
+            DrawMenuText(i * 93 + 57, 17, (char *)(i * 12 + (int)itemMenuTexts), 7, 0x3dced917);
         }
-        func_006F02EA(0, 102, 640, 372);
-        if (D_00DC3000 != 2) {
-            if (D_00DC2FB0 == 5) {
-                if (D_00DC3154 && arg0 & 2) {
-                    local_30g = D_00DC2FFC * 37 - D_00DC312C * 37 + D_00DC313C * 9 + (-9);
-                    if (local_30g > -37 && local_30g < 0x559) {
-                        func_006E1578(291, local_30g + 113, 0);
+        BeginMenuClip(0, 102, 640, 372);
+        if (itemChoiceColumn != 2) {
+            if (itemMenuState == 5) {
+                if (itemPicked && frame & 2) {
+                    thisMarkY = pickedItemPlace * 37 - itemSwapFirstRow * 37 + itemSwapRowStep * 9 + (-9);
+                    if (thisMarkY > -37 && thisMarkY < 0x559) {
+                        DrawMenuHand(291, thisMarkY + 113, 0);
                     }
                 }
-                func_006E1578(298, D_00DC311C * 37 + 113, 0x3c23d70a);
-                local_14n = 5;
+                DrawMenuHand(298, itemSwapRow * 37 + 113, 0x3c23d70a);
+                cursorNumber = 5;
             } else {
-                local_14n = 1;
+                cursorNumber = 1;
             }
-            D_00DC2DD8 = 10;
-            D_00DC2DDA = 320;
-            D_00DC2DDC = D_00DC3014[local_14n].f00;
-            D_00DC2DDE = 618;
-            D_00DC2DE0 = 102;
-            D_00DC2DE2 = 17;
-            D_00DC2DE4 = 372;
-            func_006ED430((S_006ED430_8 *)&D_00DC2DD8, 0x3dcccccd);
-            local_38h = (D_00DC3014[local_14n].f1C != 0) + 10;
-            func_006EB650(9);
-            for (local_34f = 0; local_34f < local_38h; local_34f++) {
-                local_44i = D_00DC3014[local_14n].f00 + local_34f;
-                if (D_00DB181C[local_44i] != 0xffff) {
-                    local_3Ck = D_00DB181C[local_44i] & 0x1ff;
-                    local_1Cc = func_0070B260(local_3Ck);
-                    *(int *)&local_4i = local_1Cc & 4 ? 0 : 7;
-                    local_8h = func_004195AC(4, local_3Ck, 8);
-                    func_006EBCC3(373, local_34f * 37 + D_00DC3014[local_14n].f10 * 9 + 109, (char *)local_8h, local_4i, 0x3dced917);
+            itemBarVisibleRows = 10;
+            itemBarTotalRows = 320;
+            itemBarFirstRow = itemCursorRows[cursorNumber].firstRow;
+            itemBarX = 618;
+            itemBarY = 102;
+            itemBarWidth = 17;
+            itemBarHeight = 372;
+            DrawScrollBar((ScrollBar *)&itemBarVisibleRows, 0x3dcccccd);
+            shownRows = (itemCursorRows[cursorNumber].scrollState != 0) + 10;
+            MarkMenuPart(9);
+            for (i = 0; i < shownRows; i++) {
+                stockPlace = itemCursorRows[cursorNumber].firstRow + i;
+                if (itemStock[stockPlace] != 0xffff) {
+                    entry = itemStock[stockPlace] & 0x1ff;
+                    restrictions = GetMenuItemRestrictions(entry);
+                    *(int *)&colour = restrictions & 4 ? 0 : 7;
+                    itemName = GetKernelText(4, entry, 8);
+                    DrawMenuText(373, i * 37 + itemCursorRows[cursorNumber].rowStep * 9 + 109, (char *)itemName, colour, 0x3dced917);
                 }
             }
-            for (local_34f = 0; local_34f < local_38h; local_34f++) {
-                local_44i = D_00DC3014[local_14n].f00 + local_34f;
-                if (D_00DB181C[local_44i] != 0xffff) {
-                    local_3Ck = D_00DB181C[local_44i] & 0x1ff;
-                    local_28e = D_00DB181C[local_44i] >> 9;
-                    local_1Cc = func_0070B260(local_3Ck);
-                    *(int *)&local_4i = local_1Cc & 4 ? 0 : 7;
-                    func_0070D851(343, local_34f * 37 + D_00DC3014[local_14n].f10 * 9 + 105, local_3Ck, 0, 0x3dced917);
-                    func_006EBDCC(548, local_34f * 37 + D_00DC3014[local_14n].f10 * 9 + 114, 213, local_4i, 0x3dced917);
-                    func_006EF8F4(550, local_34f * 37 + D_00DC3014[local_14n].f10 * 9 + 112, local_28e, 3, local_4i, 0x3dced917);
+            for (i = 0; i < shownRows; i++) {
+                stockPlace = itemCursorRows[cursorNumber].firstRow + i;
+                if (itemStock[stockPlace] != 0xffff) {
+                    entry = itemStock[stockPlace] & 0x1ff;
+                    quantity = itemStock[stockPlace] >> 9;
+                    restrictions = GetMenuItemRestrictions(entry);
+                    *(int *)&colour = restrictions & 4 ? 0 : 7;
+                    DrawItemIcon(343, i * 37 + itemCursorRows[cursorNumber].rowStep * 9 + 105, entry, 0, 0x3dced917);
+                    DrawMenuSign(548, i * 37 + itemCursorRows[cursorNumber].rowStep * 9 + 114, 213, colour, 0x3dced917);
+                    DrawNumber(550, i * 37 + itemCursorRows[cursorNumber].rowStep * 9 + 112, quantity, 3, colour, 0x3dced917);
                 }
             }
         } else {
-            D_00DC2DD8 = 10;
-            D_00DC2DDA = 32;
-            D_00DC2DDC = D_00DC30BC;
-            D_00DC2DDE = 618;
-            D_00DC2DE0 = 102;
-            D_00DC2DE2 = 17;
-            D_00DC2DE4 = 372;
-            func_006ED430((S_006ED430_8 *)&D_00DC2DD8, 0x3dcccccd);
-            for (local_34f = 0; local_34f < 12; local_34f++) {
-                local_44i = D_00DC30BC * 2 + local_34f * 2;
-                for (local_2Cg = 0; local_2Cg < 2; local_2Cg++) {
-                    local_3Ck = local_44i + local_2Cg;
-                    if (D_00DC2FB8[local_3Ck] != 255) {
-                        local_8h = func_004195AC(14, D_00DC2FB8[local_3Ck], 8);
-                        func_006EBCC3(local_2Cg * 293 + 53, local_34f * 36 + D_00DC30CC * 9 + 124, (char *)local_8h, 7, 0x3dced917);
+            itemBarVisibleRows = 10;
+            itemBarTotalRows = 32;
+            itemBarFirstRow = keyItemFirstRow;
+            itemBarX = 618;
+            itemBarY = 102;
+            itemBarWidth = 17;
+            itemBarHeight = 372;
+            DrawScrollBar((ScrollBar *)&itemBarVisibleRows, 0x3dcccccd);
+            for (i = 0; i < 12; i++) {
+                stockPlace = keyItemFirstRow * 2 + i * 2;
+                for (oneColumn = 0; oneColumn < 2; oneColumn++) {
+                    entry = stockPlace + oneColumn;
+                    if (keyItemList[entry] != 255) {
+                        itemName = GetKernelText(14, keyItemList[entry], 8);
+                        DrawMenuText(oneColumn * 293 + 53, i * 36 + keyItemRowStep * 9 + 124, (char *)itemName, 7, 0x3dced917);
                     }
                 }
             }
         }
-        func_006F0502();
-        func_006DDEE0(D_00DC2EA8, 0.111f);
-        func_006DDEE0((P_00DC5CF8 *)((int)D_00DC2EA8 + 8), 0.2f);
-        func_006DDEE0((P_00DC5CF8 *)((int)D_00DC2EA8 + 16), 0.3f);
+        EndMenuClip();
+        DrawMenuWindow(itemRects, 0.111f);
+        DrawMenuWindow((MenuRects *)((int)itemRects + 8), 0.2f);
+        DrawMenuWindow((MenuRects *)((int)itemRects + 16), 0.3f);
     } else {
-        func_006BFEC7(D_00DB27F8);
-        if (D_00DC2FB0 == 2) {
-            if (!D_00DC3014[0].f24) {
-                local_44i = D_00DC3150 * 32 + 160;
+        DrawMenuTitleLow(menuTitleNumber);
+        if (itemMenuState == 2) {
+            if (!itemCursorRows[0].nextColumn) {
+                stockPlace = itemPanelSlide * 32 + 160;
             } else {
-                local_44i = D_00DC3150 * -32;
+                stockPlace = itemPanelSlide * -32;
             }
-            if (!D_00DC3150) {
-                switch (D_00DB181C[D_00DC3014[0].f28 + D_00DC304C] & 0x1ff) {
+            if (!itemPanelSlide) {
+                switch (itemStock[itemCursorRows[0].nextRow + itemListFirstRow] & 0x1ff) {
                 case 6:
                 case 70:
-                    func_006E6F3D(0, arg0 % 3 * 60 + 81, 0);
+                    DrawMenuHandLow(0, frame % 3 * 60 + 81, 0);
                     break;
                 default:
-                    func_006E6F3D(0, D_00DC3074 * 60 + 81, 0);
+                    DrawMenuHandLow(0, itemTargetMember * 60 + 81, 0);
                 }
             }
-            if (arg0 & 2) {
-                func_006E6F3D(149, D_00DC3014[0].f28 * 19 + 55, 0x3dcccccd);
+            if (frame & 2) {
+                DrawMenuHandLow(149, itemCursorRows[0].nextRow * 19 + 55, 0x3dcccccd);
             }
-            if (D_00DC3150) {
-                D_00DC3150--;
+            if (itemPanelSlide) {
+                itemPanelSlide--;
             }
         }
-        func_006EB650(128);
-        switch ((u32)D_00DC2FB0) {
+        MarkMenuPart(128);
+        switch ((u32)itemMenuState) {
         case 0:
-            func_006E6F3D(D_00DC3000 * 47 + 7, 13, 0x3dcccccd);
+            DrawMenuHandLow(itemChoiceColumn * 47 + 7, 13, 0x3dcccccd);
             break;
         case 1:
-            if (arg0 & 2) {
-                func_006E6F3D(D_00DC3000 * 47 + 7, 13, 0x3dcccccd);
+            if (frame & 2) {
+                DrawMenuHandLow(itemChoiceColumn * 47 + 7, 13, 0x3dcccccd);
             }
-            func_006E6F3D(149, D_00DC3014[0].f28 * 19 + 55, 0x3dcccccd);
-            local_3Ck = D_00DC3014[0].f28 + D_00DC304C;
-            if (D_00DB181C[local_3Ck] != 0xffff) {
-                func_006F0CEA(14, 32, (char *)func_004195AC(4, D_00DB181C[local_3Ck] & 0x1ff, 0), 7, 0x3dced917);
+            DrawMenuHandLow(149, itemCursorRows[0].nextRow * 19 + 55, 0x3dcccccd);
+            entry = itemCursorRows[0].nextRow + itemListFirstRow;
+            if (itemStock[entry] != 0xffff) {
+                DrawMenuTextLow(14, 32, (char *)GetKernelText(4, itemStock[entry] & 0x1ff, 0), 7, 0x3dced917);
             }
             break;
         case 2:
-            if (arg0 & 2) {
-                func_006E6F3D(D_00DC3000 * 47 + 7, 13, 0);
+            if (frame & 2) {
+                DrawMenuHandLow(itemChoiceColumn * 47 + 7, 13, 0);
             }
-            local_3Ck = D_00DC3014[0].f28 + D_00DC304C;
-            if (D_00DB181C[local_3Ck] != 0xffff) {
-                func_006F0CEA(14, 32, (char *)func_004195AC(4, D_00DB181C[local_3Ck] & 0x1ff, 0), 7, 0x3dced917);
+            entry = itemCursorRows[0].nextRow + itemListFirstRow;
+            if (itemStock[entry] != 0xffff) {
+                DrawMenuTextLow(14, 32, (char *)GetKernelText(4, itemStock[entry] & 0x1ff, 0), 7, 0x3dced917);
             }
             break;
         case 3:
-            if (arg0 & 2) {
-                func_006E6F3D(D_00DC3000 * 47 + 7, 13, 0);
+            if (frame & 2) {
+                DrawMenuHandLow(itemChoiceColumn * 47 + 7, 13, 0);
             }
-            func_006E6F3D(D_00DC30A8 * 146 + 3, D_00DC30AC * 18 + 65, 0);
-            local_3Ck = D_00DC30BC * 2 + D_00DC30A8 + D_00DC30AC * 2;
-            if (D_00DC2FB8[local_3Ck] != 255) {
-                func_006F0CEA(14, 32, (char *)func_004195AC(14, D_00DC2FB8[local_3Ck], 0), 7, 0x3dced917);
+            DrawMenuHandLow(keyItemColumn * 146 + 3, keyItemRow * 18 + 65, 0);
+            entry = keyItemFirstRow * 2 + keyItemColumn + keyItemRow * 2;
+            if (keyItemList[entry] != 255) {
+                DrawMenuTextLow(14, 32, (char *)GetKernelText(14, keyItemList[entry], 0), 7, 0x3dced917);
             }
             break;
         case 4:
-            if (arg0 & 2) {
-                func_006E6F3D(D_00DC3000 * 47 + 7, 13, 0);
+            if (frame & 2) {
+                DrawMenuHandLow(itemChoiceColumn * 47 + 7, 13, 0);
             }
-            func_006E6F3D(D_00DC2EA8->f18 - 15, D_00DC2EA8->f1A + D_00DC30E4 * 13 + 9, 0);
-            for (local_20c = 0; local_20c < 8; local_20c++) {
-                func_006F0CEA(D_00DC2EA8->f18 + 7, D_00DC2EA8->f1A + local_20c * 13 + 7, (char *)((local_20c + 3) * 12 + (int)D_00912828), 7, 0x3c23d70a);
+            DrawMenuHandLow(itemRects->window3X - 15, itemRects->window3Y + itemSortRow * 13 + 9, 0);
+            for (member = 0; member < 8; member++) {
+                DrawMenuTextLow(itemRects->window3X + 7, itemRects->window3Y + member * 13 + 7, (char *)((member + 3) * 12 + (int)itemMenuTexts), 7, 0x3c23d70a);
             }
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC2EA8 + 24), 0.01f);
+            DrawMenuWindowLow((MenuRects *)((int)itemRects + 24), 0.01f);
             break;
         case 5:
-            if (arg0 & 2) {
-                func_006E6F3D(D_00DC3000 * 47 + 7, 13, 0);
+            if (frame & 2) {
+                DrawMenuHandLow(itemChoiceColumn * 47 + 7, 13, 0);
             }
-            local_3Ck = D_00DC311C + D_00DC312C;
-            if (D_00DB181C[local_3Ck] != 0xffff) {
-                func_006F0CEA(14, 32, (char *)func_004195AC(4, D_00DB181C[local_3Ck] & 0x1ff, 0), 7, 0x3dced917);
+            entry = itemSwapRow + itemSwapFirstRow;
+            if (itemStock[entry] != 0xffff) {
+                DrawMenuTextLow(14, 32, (char *)GetKernelText(4, itemStock[entry] & 0x1ff, 0), 7, 0x3dced917);
             }
         }
-        func_006EB650(8);
-        if (D_00DC3000 != 2) {
-            for (local_20c = 0; local_20c < 3; local_20c++) {
-                if (D_00DB1818[local_20c] != 255) {
-                    func_006BC888(67, local_20c * 60 + 63, local_20c, 0x3dcccccd);
-                    func_006E308E(19, local_20c * 60 + 58, local_20c, 0x3dcccccd);
+        MarkMenuPart(8);
+        if (itemChoiceColumn != 2) {
+            for (member = 0; member < 3; member++) {
+                if (partyMembers[member] != 255) {
+                    DrawMemberSummaryLow(67, member * 60 + 63, member, 0x3dcccccd);
+                    DrawPartyPortraitLow(19, member * 60 + 58, member, 0x3dcccccd);
                 }
             }
-            func_006DDD61((S_006DDD61_8 *)(int)local_10o, 0, 48, 150, 192);
-            func_006E3FDD((P_00DC5CF8 *)(int)local_10o, 0.1f);
+            SetMenuRect((MenuRects *)ownWindowRect, 0, 48, 150, 192);
+            DrawMenuWindowLow((MenuRects *)ownWindowRect, 0.1f);
         }
-        for (local_34f = 0; local_34f < 3; local_34f++) {
-            func_006F0CEA(local_34f * 47 + 29, 9, (char *)(local_34f * 12 + (int)D_00912828), 7, 0x3dced917);
+        for (i = 0; i < 3; i++) {
+            DrawMenuTextLow(i * 47 + 29, 9, (char *)(i * 12 + (int)itemMenuTexts), 7, 0x3dced917);
         }
-        func_006F3B5E(0, 51, 320, 186);
-        if (D_00DC3000 != 2) {
-            if (D_00DC2FB0 == 5) {
-                if (D_00DC3154 && arg0 & 2) {
-                    local_30g = D_00DC2FFC * 19 - D_00DC312C * 19 + D_00DC313C * 5 + (-5);
-                    if (local_30g > -19 && local_30g < 361) {
-                        func_006E6F3D(145, local_30g + 57, 0);
+        BeginMenuClipLow(0, 51, 320, 186);
+        if (itemChoiceColumn != 2) {
+            if (itemMenuState == 5) {
+                if (itemPicked && frame & 2) {
+                    thisMarkY = pickedItemPlace * 19 - itemSwapFirstRow * 19 + itemSwapRowStep * 5 + (-5);
+                    if (thisMarkY > -19 && thisMarkY < 361) {
+                        DrawMenuHandLow(145, thisMarkY + 57, 0);
                     }
                 }
-                func_006E6F3D(149, D_00DC311C * 19 + 57, 0x3c23d70a);
-                local_14n = 5;
+                DrawMenuHandLow(149, itemSwapRow * 19 + 57, 0x3c23d70a);
+                cursorNumber = 5;
             } else {
-                local_14n = 1;
+                cursorNumber = 1;
             }
-            D_00DC2DD8 = 10;
-            D_00DC2DDA = 320;
-            D_00DC2DDC = D_00DC3014[local_14n].f00;
-            D_00DC2DDE = 309;
-            D_00DC2DE0 = 51;
-            D_00DC2DE2 = 9;
-            D_00DC2DE4 = 186;
-            func_006F2547((S_006F2547_8 *)&D_00DC2DD8, 0x3dcccccd);
-            local_38h = (D_00DC3014[local_14n].f1C != 0) + 10;
-            func_006EB650(9);
-            for (local_34f = 0; local_34f < local_38h; local_34f++) {
-                local_44i = D_00DC3014[local_14n].f00 + local_34f;
-                if (D_00DB181C[local_44i] != 0xffff) {
-                    local_3Ck = D_00DB181C[local_44i] & 0x1ff;
-                    local_1Cc = func_0070B260(local_3Ck);
-                    *(int *)&local_4i = local_1Cc & 4 ? 0 : 7;
-                    local_8h = func_004195AC(4, local_3Ck, 8);
-                    func_006F0CEA(186, local_34f * 19 + D_00DC3014[local_14n].f10 * 5 + 55, (char *)local_8h, local_4i, 0x3dced917);
+            itemBarVisibleRows = 10;
+            itemBarTotalRows = 320;
+            itemBarFirstRow = itemCursorRows[cursorNumber].firstRow;
+            itemBarX = 309;
+            itemBarY = 51;
+            itemBarWidth = 9;
+            itemBarHeight = 186;
+            DrawScrollBarLow((ScrollBar *)&itemBarVisibleRows, 0x3dcccccd);
+            shownRows = (itemCursorRows[cursorNumber].scrollState != 0) + 10;
+            MarkMenuPart(9);
+            for (i = 0; i < shownRows; i++) {
+                stockPlace = itemCursorRows[cursorNumber].firstRow + i;
+                if (itemStock[stockPlace] != 0xffff) {
+                    entry = itemStock[stockPlace] & 0x1ff;
+                    restrictions = GetMenuItemRestrictions(entry);
+                    *(int *)&colour = restrictions & 4 ? 0 : 7;
+                    itemName = GetKernelText(4, entry, 8);
+                    DrawMenuTextLow(186, i * 19 + itemCursorRows[cursorNumber].rowStep * 5 + 55, (char *)itemName, colour, 0x3dced917);
                 }
             }
-            for (local_34f = 0; local_34f < local_38h; local_34f++) {
-                local_44i = D_00DC3014[local_14n].f00 + local_34f;
-                if (D_00DB181C[local_44i] != 0xffff) {
-                    local_3Ck = D_00DB181C[local_44i] & 0x1ff;
-                    local_28e = D_00DB181C[local_44i] >> 9;
-                    local_1Cc = func_0070B260(local_3Ck);
-                    *(int *)&local_4i = local_1Cc & 4 ? 0 : 7;
-                    func_0070D968(171, local_34f * 19 + D_00DC3014[local_14n].f10 * 5 + 53, local_3Ck, 0, 0x3dced917);
-                    func_006F0DF3(274, local_34f * 19 + D_00DC3014[local_14n].f10 * 5 + 57, 213, local_4i, 0x3dced917);
-                    func_006F3116(275, local_34f * 19 + D_00DC3014[local_14n].f10 * 5 + 56, local_28e, 3, local_4i, 0x3dced917);
+            for (i = 0; i < shownRows; i++) {
+                stockPlace = itemCursorRows[cursorNumber].firstRow + i;
+                if (itemStock[stockPlace] != 0xffff) {
+                    entry = itemStock[stockPlace] & 0x1ff;
+                    quantity = itemStock[stockPlace] >> 9;
+                    restrictions = GetMenuItemRestrictions(entry);
+                    *(int *)&colour = restrictions & 4 ? 0 : 7;
+                    DrawItemIconLow(171, i * 19 + itemCursorRows[cursorNumber].rowStep * 5 + 53, entry, 0, 0x3dced917);
+                    DrawMenuSignLow(274, i * 19 + itemCursorRows[cursorNumber].rowStep * 5 + 57, 213, colour, 0x3dced917);
+                    DrawNumberLow(275, i * 19 + itemCursorRows[cursorNumber].rowStep * 5 + 56, quantity, 3, colour, 0x3dced917);
                 }
             }
         } else {
-            D_00DC2DD8 = 10;
-            D_00DC2DDA = 32;
-            D_00DC2DDC = D_00DC30BC;
-            D_00DC2DDE = 309;
-            D_00DC2DE0 = 51;
-            D_00DC2DE2 = 9;
-            D_00DC2DE4 = 186;
-            func_006F2547((S_006F2547_8 *)&D_00DC2DD8, 0x3dcccccd);
-            func_006EB650(9);
-            for (local_34f = 0; local_34f < 12; local_34f++) {
-                local_44i = D_00DC30BC * 2 + local_34f * 2;
-                for (local_2Cg = 0; local_2Cg < 2; local_2Cg++) {
-                    local_3Ck = local_44i + local_2Cg;
-                    if (D_00DC2FB8[local_3Ck] != 255) {
-                        local_8h = func_004195AC(14, D_00DC2FB8[local_3Ck], 8);
-                        func_006F0CEA(local_2Cg * 146 + 27, local_34f * 18 + D_00DC30CC * 5 + 62, (char *)local_8h, 7, 0x3dced917);
+            itemBarVisibleRows = 10;
+            itemBarTotalRows = 32;
+            itemBarFirstRow = keyItemFirstRow;
+            itemBarX = 309;
+            itemBarY = 51;
+            itemBarWidth = 9;
+            itemBarHeight = 186;
+            DrawScrollBarLow((ScrollBar *)&itemBarVisibleRows, 0x3dcccccd);
+            MarkMenuPart(9);
+            for (i = 0; i < 12; i++) {
+                stockPlace = keyItemFirstRow * 2 + i * 2;
+                for (oneColumn = 0; oneColumn < 2; oneColumn++) {
+                    entry = stockPlace + oneColumn;
+                    if (keyItemList[entry] != 255) {
+                        itemName = GetKernelText(14, keyItemList[entry], 8);
+                        DrawMenuTextLow(oneColumn * 146 + 27, i * 18 + keyItemRowStep * 5 + 62, (char *)itemName, 7, 0x3dced917);
                     }
                 }
             }
         }
-        func_006F3CA6();
-        func_006E3FDD(D_00DC2EA8, 0.111f);
-        func_006E3FDD((P_00DC5CF8 *)((int)D_00DC2EA8 + 8), 0.2f);
-        func_006E3FDD((P_00DC5CF8 *)((int)D_00DC2EA8 + 16), 0.3f);
+        EndMenuClipLow();
+        DrawMenuWindowLow(itemRects, 0.111f);
+        DrawMenuWindowLow((MenuRects *)((int)itemRects + 8), 0.2f);
+        DrawMenuWindowLow((MenuRects *)((int)itemRects + 16), 0.3f);
     }
-    if (!func_006BF9C8()) {
-        func_006EAF72((S_006EAF72_8 *)(D_00DC2FB0 * 56 + (int)&D_00DC3000));
-        switch ((u32)D_00DC2FB0) {
+    if (!GetMenuTransition()) {
+        MoveMenuCursor((MenuCursor *)(itemMenuState * 56 + (int)&itemChoiceColumn));
+        switch ((u32)itemMenuState) {
         case 0:
-            if (func_0041AAE4(32)) {
-                func_0073B9CA(1);
-                switch (D_00DC3000) {
+            if (AreButtonsPressed(32)) {
+                PlaySoundEffect(1);
+                switch (itemChoiceColumn) {
                 case 0:
-                    D_00DC2FB0 = 1;
+                    itemMenuState = 1;
                     break;
                 case 1:
-                    func_006EAEF0((S_006EAEF0_8 *)D_00DC30E0, 0, 0, 1, 8, 0, 0, 1, 8, 0, 0, 0, 1, 0, 0);
-                    D_00DC2FB0 = 4;
+                    InitMenuCursor((MenuCursor *)itemSortCursor, 0, 0, 1, 8, 0, 0, 1, 8, 0, 0, 0, 1, 0, 0);
+                    itemMenuState = 4;
                     break;
                 case 2:
-                    func_006EAEF0((S_006EAEF0_8 *)&D_00DC30A8, 0, 0, 2, 10, 0, 0, 2, 32, 0, 0, 2, 0, 0, 1);
-                    D_00DC2FB0 = 3;
+                    InitMenuCursor((MenuCursor *)&keyItemColumn, 0, 0, 2, 10, 0, 0, 2, 32, 0, 0, 2, 0, 0, 1);
+                    itemMenuState = 3;
                 }
             } else {
-                if (func_006EB5B1(64)) {
-                    func_0073B9CA(4);
-                    func_006BF9D2(5, 0);
-                    func_006BCCAE(0);
+                if (IsMenuButtonRepeated(64)) {
+                    PlaySoundEffect(4);
+                    StartMenuTransition(5, 0);
+                    SetMenuScreen(0);
                 }
             }
             break;
         case 1:
-            if (!D_00DC3068) {
-                if (func_0041AAE4(32)) {
-                    local_3Ck = D_00DC3014[0].f28 + D_00DC304C;
-                    if (D_00DB181C[local_3Ck] != 0xffff) {
-                        local_3Ck = D_00DB181C[local_3Ck] & 0x1ff;
-                        local_1Cc = func_0070B260(local_3Ck);
-                        if (!(local_1Cc & 4)) {
-                            switch (local_3Ck) {
+            if (!itemListScrollState) {
+                if (AreButtonsPressed(32)) {
+                    entry = itemCursorRows[0].nextRow + itemListFirstRow;
+                    if (itemStock[entry] != 0xffff) {
+                        entry = itemStock[entry] & 0x1ff;
+                        restrictions = GetMenuItemRestrictions(entry);
+                        if (!(restrictions & 4)) {
+                            switch (entry) {
                             case 103:
-                                func_0073B9CA(263);
-                                D_00DB168D = 1;
-                                D_00DB168C = 6;
-                                D_00DB169A = 1;
-                                D_00DB169B = 255;
-                                D_00DB16C8 = 0xffffff;
-                                D_00DB1711 = 1;
-                                D_00DB1710 = 7;
-                                D_00DB171E = 1;
-                                D_00DB171F = 255;
-                                D_00DB174C = 0xffffff;
+                                PlaySoundEffect(263);
+                                caitSithLevel = 1;
+                                caitSithCharacter = 6;
+                                caitSithLimitLevel = 1;
+                                caitSithLimitGauge = 255;
+                                caitSithExperience = 0xffffff;
+                                vincentLevel = 1;
+                                vincentCharacter = 7;
+                                vincentLimitLevel = 1;
+                                vincentLimitGauge = 255;
+                                vincentExperience = 0xffffff;
                                 break;
                             case 98:
-                                func_0073B9CA(263);
-                                D_00DB2224 |= 1;
-                                func_006BF9D2(5, 0);
-                                func_006BCCAE(0);
-                                func_006C04ED();
+                                PlaySoundEffect(263);
+                                saveCrystalFlags |= 1;
+                                StartMenuTransition(5, 0);
+                                SetMenuScreen(0);
+                                CloseMainMenu();
                                 break;
                             default:
-                                func_0073B9CA(1);
-                                D_00DC3150 = 0;
-                                D_00DC2FB0 = 2;
+                                PlaySoundEffect(1);
+                                itemPanelSlide = 0;
+                                itemMenuState = 2;
                             }
                         } else {
-                            func_0073B9CA(3);
+                            PlaySoundEffect(3);
                         }
                     } else {
-                        func_0073B9CA(3);
+                        PlaySoundEffect(3);
                     }
                 } else {
-                    if (func_0041AAE4(64)) {
-                        func_0073B9CA(4);
-                        D_00DC2FB0 = 0;
+                    if (AreButtonsPressed(64)) {
+                        PlaySoundEffect(4);
+                        itemMenuState = 0;
                     }
                 }
             }
             break;
         case 2:
-            if (!D_00DC3150) {
-                if (func_0041AAE4(32)) {
-                    local_3Ck = D_00DB181C[D_00DC3014[0].f28 + D_00DC304C] & 0x1ff;
-                    local_40k = D_00DB1818[D_00DC3074];
-                    if (local_40k == 255 && (local_3Ck != 6 && local_3Ck != 70)) {
-                        func_0073B9CA(3);
+            if (!itemPanelSlide) {
+                if (AreButtonsPressed(32)) {
+                    entry = itemStock[itemCursorRows[0].nextRow + itemListFirstRow] & 0x1ff;
+                    theCharacter = partyMembers[itemTargetMember];
+                    if (theCharacter == 255 && (entry != 6 && entry != 70)) {
+                        PlaySoundEffect(3);
                     } else {
-                        switch ((u32)local_3Ck) {
+                        switch ((u32)entry) {
                         case 13:
-                            if (D_00DB1374[local_40k].f1F & 0x20) {
-                                func_0073B9CA(3);
+                            if (characterRecords[theCharacter].statusFlags & 0x20) {
+                                PlaySoundEffect(3);
                                 break;
                             }
-                            if (D_00DB1374[local_40k].f1F & 0x10) {
-                                D_00DB1374[local_40k].f1F &= 0xef;
+                            if (characterRecords[theCharacter].statusFlags & 0x10) {
+                                characterRecords[theCharacter].statusFlags &= 0xef;
                             } else {
-                                D_00DB1374[local_40k].f1F |= 0x20;
+                                characterRecords[theCharacter].statusFlags |= 0x20;
                             }
-                            func_0073B9CA(263);
-                            func_006C201F(local_3Ck | 0x200);
-                            if (func_006C2117(local_3Ck) == 0xffff) {
-                                D_00DC2FB0 = 1;
+                            PlaySoundEffect(263);
+                            TakeItem(entry | 0x200);
+                            if (FindItem(entry) == 0xffff) {
+                                itemMenuState = 1;
                             }
                             break;
                         case 14:
-                            if (D_00DB1374[local_40k].f1F & 0x20) {
-                                D_00DB1374[local_40k].f1F &= 0xdf;
+                            if (characterRecords[theCharacter].statusFlags & 0x20) {
+                                characterRecords[theCharacter].statusFlags &= 0xdf;
                             } else {
-                                if (D_00DB1374[local_40k].f1F & 0x10) {
-                                    func_0073B9CA(3);
+                                if (characterRecords[theCharacter].statusFlags & 0x10) {
+                                    PlaySoundEffect(3);
                                     break;
                                 }
-                                D_00DB1374[local_40k].f1F |= 0x10;
+                                characterRecords[theCharacter].statusFlags |= 0x10;
                             }
-                            func_0073B9CA(263);
-                            func_006C201F(local_3Ck | 0x200);
-                            if (func_006C2117(local_3Ck) == 0xffff) {
-                                D_00DC2FB0 = 1;
+                            PlaySoundEffect(263);
+                            TakeItem(entry | 0x200);
+                            if (FindItem(entry) == 0xffff) {
+                                itemMenuState = 1;
                             }
                             break;
                         case 87:
@@ -834,29 +910,29 @@ void func_0070B2C5(int arg0)
                         case 92:
                         case 93:
                         case 94:
-                            if (local_40k == D_009132D9[local_3Ck]) {
-                                if (func_0070B1E6(D_009132D9[local_3Ck])) {
-                                    func_0073B9CA(384);
-                                    D_00DB1374[D_009132D9[local_3Ck]].f22 |= 0x200;
-                                    func_006C201F(local_3Ck | 0x200);
-                                    if (func_006C2117(local_3Ck) == 0xffff) {
-                                        D_00DC2FB0 = 1;
+                            if (theCharacter == limitManualOwners[entry]) {
+                                if (KnowsAllLowerLimits(limitManualOwners[entry])) {
+                                    PlaySoundEffect(384);
+                                    characterRecords[limitManualOwners[entry]].limitsLearned |= 0x200;
+                                    TakeItem(entry | 0x200);
+                                    if (FindItem(entry) == 0xffff) {
+                                        itemMenuState = 1;
                                     }
-                                    func_0070DAE3((u8 *)((local_3Ck - 87) * 3 * 34 + (int)D_009128B0));
-                                    func_006BAB3C((char *)&D_00DC2EB0[0], 7);
+                                    SetItemMessage((u8 *)((entry - 87) * 3 * 34 + (int)limitManualTexts));
+                                    OpenMenuMessage((char *)&itemMessage[0], 7);
                                 } else {
-                                    func_0070DAE3((u8 *)(((local_3Ck - 87) * 3 + 1) * 34 + (int)D_009128B0));
-                                    func_006BAB3C((char *)&D_00DC2EB0[0], 7);
-                                    func_0073B9CA(3);
+                                    SetItemMessage((u8 *)(((entry - 87) * 3 + 1) * 34 + (int)limitManualTexts));
+                                    OpenMenuMessage((char *)&itemMessage[0], 7);
+                                    PlaySoundEffect(3);
                                 }
-                            } else if (local_40k == 6) {
-                                func_0070DAE3((u8 *)D_00912BE0);
-                                func_006BAB3C((char *)&D_00DC2EB0[0], 7);
-                                func_0073B9CA(3);
+                            } else if (theCharacter == 6) {
+                                SetItemMessage((u8 *)caitSithManualText);
+                                OpenMenuMessage((char *)&itemMessage[0], 7);
+                                PlaySoundEffect(3);
                             } else {
-                                func_0070DAE3((u8 *)(((local_40k < 6 ? local_40k : local_40k - 1) * 3 + 2) * 34 + (int)D_009128B0));
-                                func_006BAB3C((char *)&D_00DC2EB0[0], 7);
-                                func_0073B9CA(3);
+                                SetItemMessage((u8 *)(((theCharacter < 6 ? theCharacter : theCharacter - 1) * 3 + 2) * 34 + (int)limitManualTexts));
+                                OpenMenuMessage((char *)&itemMessage[0], 7);
+                                PlaySoundEffect(3);
                             }
                             break;
                         case 71:
@@ -865,537 +941,606 @@ void func_0070B2C5(int arg0)
                         case 74:
                         case 75:
                         case 76:
-                            switch ((u32)(local_3Ck - 71)) {
+                            switch ((u32)(entry - 71)) {
                             case 0:
-                                if (D_00DB1374[local_40k].f08 < 255) {
-                                    D_00DB1374[local_40k].f08++;
+                                if (characterRecords[theCharacter].strengthBonus < 255) {
+                                    characterRecords[theCharacter].strengthBonus++;
                                 } else {
-                                    func_0073B9CA(3);
-                                    goto L_0070CEF8;
+                                    PlaySoundEffect(3);
+                                    goto itemDone;
                                 }
                                 break;
                             case 1:
-                                if (D_00DB1374[local_40k].f09 < 255) {
-                                    D_00DB1374[local_40k].f09++;
+                                if (characterRecords[theCharacter].vitalityBonus < 255) {
+                                    characterRecords[theCharacter].vitalityBonus++;
                                 } else {
-                                    func_0073B9CA(3);
-                                    goto L_0070CEF8;
+                                    PlaySoundEffect(3);
+                                    goto itemDone;
                                 }
                                 break;
                             case 2:
-                                if (D_00DB1374[local_40k].f0A < 255) {
-                                    D_00DB1374[local_40k].f0A++;
+                                if (characterRecords[theCharacter].magicBonus < 255) {
+                                    characterRecords[theCharacter].magicBonus++;
                                 } else {
-                                    func_0073B9CA(3);
-                                    goto L_0070CEF8;
+                                    PlaySoundEffect(3);
+                                    goto itemDone;
                                 }
                                 break;
                             case 3:
-                                if (D_00DB1374[local_40k].f0B < 255) {
-                                    D_00DB1374[local_40k].f0B++;
+                                if (characterRecords[theCharacter].spiritBonus < 255) {
+                                    characterRecords[theCharacter].spiritBonus++;
                                 } else {
-                                    func_0073B9CA(3);
-                                    goto L_0070CEF8;
+                                    PlaySoundEffect(3);
+                                    goto itemDone;
                                 }
                                 break;
                             case 4:
-                                if (D_00DB1374[local_40k].f0C < 255) {
-                                    D_00DB1374[local_40k].f0C++;
+                                if (characterRecords[theCharacter].dexterityBonus < 255) {
+                                    characterRecords[theCharacter].dexterityBonus++;
                                 } else {
-                                    func_0073B9CA(3);
-                                    goto L_0070CEF8;
+                                    PlaySoundEffect(3);
+                                    goto itemDone;
                                 }
                                 break;
                             case 5:
-                                if (D_00DB1374[local_40k].f0D < 255) {
-                                    D_00DB1374[local_40k].f0D++;
+                                if (characterRecords[theCharacter].luckBonus < 255) {
+                                    characterRecords[theCharacter].luckBonus++;
                                 } else {
-                                    func_0073B9CA(3);
-                                    goto L_0070CEF8;
+                                    PlaySoundEffect(3);
+                                    goto itemDone;
                                 }
                             }
-                            func_0073B9CA(263);
-                            func_006BB61B(D_00DC3074);
-                            func_005CB23C(D_00DC3074);
-                            func_006C201F(local_3Ck | 0x200);
-                            if (func_006C2117(local_3Ck) == 0xffff) {
-                                D_00DC2FB0 = 1;
+                            PlaySoundEffect(263);
+                            ComputeMemberStats(itemTargetMember);
+                            UpdateCharacterStats(itemTargetMember);
+                            TakeItem(entry | 0x200);
+                            if (FindItem(entry) == 0xffff) {
+                                itemMenuState = 1;
                             }
-L_0070CEF8:
+itemDone:
                             break;
                         case 0:
-                            if (func_0070DA7F(D_00DC3074) || !D_00DABA81[D_00DC3074].f0F) {
-                                func_0073B9CA(3);
+                            if (IsMemberHpFull(itemTargetMember) || !memberStats[itemTargetMember].hp) {
+                                PlaySoundEffect(3);
                                 break;
                             }
-                            func_0073B9CA(263);
-                            func_006C1C2A(D_00DC3074, 100);
-                            func_006C201F(local_3Ck | 0x200);
-                            if (func_006C2117(local_3Ck) == 0xffff) {
-                                D_00DC2FB0 = 1;
+                            PlaySoundEffect(263);
+                            HealMemberHp(itemTargetMember, 100);
+                            TakeItem(entry | 0x200);
+                            if (FindItem(entry) == 0xffff) {
+                                itemMenuState = 1;
                             }
                             break;
                         case 1:
-                            if (func_0070DA7F(D_00DC3074) || !D_00DABA81[D_00DC3074].f0F) {
-                                func_0073B9CA(3);
+                            if (IsMemberHpFull(itemTargetMember) || !memberStats[itemTargetMember].hp) {
+                                PlaySoundEffect(3);
                                 break;
                             }
-                            func_0073B9CA(263);
-                            func_006C1C2A(D_00DC3074, 500);
-                            func_006C201F(local_3Ck | 0x200);
-                            if (func_006C2117(local_3Ck) == 0xffff) {
-                                D_00DC2FB0 = 1;
+                            PlaySoundEffect(263);
+                            HealMemberHp(itemTargetMember, 500);
+                            TakeItem(entry | 0x200);
+                            if (FindItem(entry) == 0xffff) {
+                                itemMenuState = 1;
                             }
                             break;
                         case 3:
-                            if (func_0070DAB1(D_00DC3074) || !D_00DABA81[D_00DC3074].f0F) {
-                                func_0073B9CA(3);
+                            if (IsMemberMpFull(itemTargetMember) || !memberStats[itemTargetMember].hp) {
+                                PlaySoundEffect(3);
                                 break;
                             }
-                            func_0073B9CA(263);
-                            func_006C1D7F(D_00DC3074, 100);
-                            func_006C201F(local_3Ck | 0x200);
-                            if (func_006C2117(local_3Ck) == 0xffff) {
-                                D_00DC2FB0 = 1;
+                            PlaySoundEffect(263);
+                            HealMemberMp(itemTargetMember, 100);
+                            TakeItem(entry | 0x200);
+                            if (FindItem(entry) == 0xffff) {
+                                itemMenuState = 1;
                             }
                             break;
                         case 4:
-                            if (func_0070DAB1(D_00DC3074) || !D_00DABA81[D_00DC3074].f0F) {
-                                func_0073B9CA(3);
+                            if (IsMemberMpFull(itemTargetMember) || !memberStats[itemTargetMember].hp) {
+                                PlaySoundEffect(3);
                                 break;
                             }
-                            func_0073B9CA(263);
-                            func_006C1D7F(D_00DC3074, 0x2710);
-                            func_006C201F(local_3Ck | 0x200);
-                            if (func_006C2117(local_3Ck) == 0xffff) {
-                                D_00DC2FB0 = 1;
+                            PlaySoundEffect(263);
+                            HealMemberMp(itemTargetMember, 0x2710);
+                            TakeItem(entry | 0x200);
+                            if (FindItem(entry) == 0xffff) {
+                                itemMenuState = 1;
                             }
                             break;
                         case 7:
-                            if (D_00DABA81[D_00DC3074].f0F) {
-                                func_0073B9CA(3);
+                            if (memberStats[itemTargetMember].hp) {
+                                PlaySoundEffect(3);
                                 break;
                             }
-                            func_0073B9CA(263);
-                            func_006C1C2A(D_00DC3074, D_00DABA81[D_00DC3074].f11 / 4);
-                            func_006C201F(local_3Ck | 0x200);
-                            if (func_006C2117(local_3Ck) == 0xffff) {
-                                D_00DC2FB0 = 1;
+                            PlaySoundEffect(263);
+                            HealMemberHp(itemTargetMember, memberStats[itemTargetMember].maxHp / 4);
+                            TakeItem(entry | 0x200);
+                            if (FindItem(entry) == 0xffff) {
+                                itemMenuState = 1;
                             }
                             break;
                         case 70:
-                            local_20c = 0;
-                            for (local_24b = local_20c; local_20c < 3; local_20c++) {
-                                if (D_00DB1818[local_20c] != 255 && (!func_0070DA7F(local_20c) || !func_0070DAB1(local_20c))) {
-                                    local_24b = 1;
+                            member = 0;
+                            for (canHelpUsed = member; member < 3; member++) {
+                                if (partyMembers[member] != 255 && (!IsMemberHpFull(member) || !IsMemberMpFull(member))) {
+                                    canHelpUsed = 1;
                                 }
                             }
-                            if (local_24b) {
-                                for (local_20c = 0; local_20c < 3; local_20c++) {
-                                    if (!D_00DABA81[local_20c].f0F || D_00DB1818[local_20c] == 255) {
+                            if (canHelpUsed) {
+                                for (member = 0; member < 3; member++) {
+                                    if (!memberStats[member].hp || partyMembers[member] == 255) {
                                         continue;
                                     }
-                                    func_006C1C2A(local_20c, 0x2710);
-                                    func_006C1D7F(local_20c, 0x2710);
+                                    HealMemberHp(member, 0x2710);
+                                    HealMemberMp(member, 0x2710);
                                 }
-                                func_0073B9CA(263);
-                                func_006C201F(local_3Ck | 0x200);
-                                if (func_006C2117(local_3Ck) == 0xffff) {
-                                    D_00DC2FB0 = 1;
+                                PlaySoundEffect(263);
+                                TakeItem(entry | 0x200);
+                                if (FindItem(entry) == 0xffff) {
+                                    itemMenuState = 1;
                                 }
                             } else {
-                                func_0073B9CA(3);
+                                PlaySoundEffect(3);
                             }
                             break;
                         case 2:
-                            if (func_0070DA7F(D_00DC3074) || !D_00DABA81[D_00DC3074].f0F) {
-                                func_0073B9CA(3);
+                            if (IsMemberHpFull(itemTargetMember) || !memberStats[itemTargetMember].hp) {
+                                PlaySoundEffect(3);
                                 break;
                             }
-                            func_0073B9CA(263);
-                            func_006C1C2A(D_00DC3074, 0x2710);
-                            func_006C201F(local_3Ck | 0x200);
-                            if (func_006C2117(local_3Ck) == 0xffff) {
-                                D_00DC2FB0 = 1;
+                            PlaySoundEffect(263);
+                            HealMemberHp(itemTargetMember, 0x2710);
+                            TakeItem(entry | 0x200);
+                            if (FindItem(entry) == 0xffff) {
+                                itemMenuState = 1;
                             }
                             break;
                         case 5:
-                            if ((func_0070DA7F(D_00DC3074) && func_0070DAB1(D_00DC3074)) || !D_00DABA81[D_00DC3074].f0F) {
-                                func_0073B9CA(3);
+                            if ((IsMemberHpFull(itemTargetMember) && IsMemberMpFull(itemTargetMember)) || !memberStats[itemTargetMember].hp) {
+                                PlaySoundEffect(3);
                                 break;
                             }
-                            func_0073B9CA(263);
-                            func_006C1C2A(D_00DC3074, 0x2710);
-                            func_006C1D7F(D_00DC3074, 0x2710);
-                            func_006C201F(local_3Ck | 0x200);
-                            if (func_006C2117(local_3Ck) == 0xffff) {
-                                D_00DC2FB0 = 1;
+                            PlaySoundEffect(263);
+                            HealMemberHp(itemTargetMember, 0x2710);
+                            HealMemberMp(itemTargetMember, 0x2710);
+                            TakeItem(entry | 0x200);
+                            if (FindItem(entry) == 0xffff) {
+                                itemMenuState = 1;
                             }
                             break;
                         case 6:
-                            local_20c = 0;
-                            for (local_24b = local_20c; local_20c < 3; local_20c++) {
-                                if (D_00DB1818[local_20c] != 255 && (!func_0070DA7F(local_20c) || !func_0070DAB1(local_20c))) {
-                                    local_24b = 1;
+                            member = 0;
+                            for (canHelpUsed = member; member < 3; member++) {
+                                if (partyMembers[member] != 255 && (!IsMemberHpFull(member) || !IsMemberMpFull(member))) {
+                                    canHelpUsed = 1;
                                 }
                             }
-                            if (local_24b) {
-                                for (local_20c = 0; local_20c < 3; local_20c++) {
-                                    if (!D_00DABA81[local_20c].f0F || D_00DB1818[local_20c] == 255) {
+                            if (canHelpUsed) {
+                                for (member = 0; member < 3; member++) {
+                                    if (!memberStats[member].hp || partyMembers[member] == 255) {
                                         continue;
                                     }
-                                    func_006C1C2A(local_20c, 0x2710);
-                                    func_006C1D7F(local_20c, 0x2710);
+                                    HealMemberHp(member, 0x2710);
+                                    HealMemberMp(member, 0x2710);
                                 }
-                                func_0073B9CA(263);
-                                func_006C201F(local_3Ck | 0x200);
-                                if (func_006C2117(local_3Ck) == 0xffff) {
-                                    D_00DC2FB0 = 1;
+                                PlaySoundEffect(263);
+                                TakeItem(entry | 0x200);
+                                if (FindItem(entry) == 0xffff) {
+                                    itemMenuState = 1;
                                 }
                             } else {
-                                func_0073B9CA(3);
+                                PlaySoundEffect(3);
                             }
                         }
                     }
                 } else {
-                    if (func_006EB5B1(64)) {
-                        func_0073B9CA(4);
-                        D_00DC2FB0 = 1;
+                    if (IsMenuButtonRepeated(64)) {
+                        PlaySoundEffect(4);
+                        itemMenuState = 1;
                     }
                 }
             }
             break;
         case 3:
-            if (func_0041AAE4(64)) {
-                func_0073B9CA(4);
-                D_00DC2FB0 = 0;
+            if (AreButtonsPressed(64)) {
+                PlaySoundEffect(4);
+                itemMenuState = 0;
             }
             break;
         case 4:
-            if (func_0041AAE4(32)) {
-                func_0073B9CA(1);
-                if (!D_00DC30E4) {
-                    func_006EAEF0((S_006EAEF0_8 *)&D_00DC3118, 0, 0, 1, 10, 0, 0, 1, 320, 0, 0, 0, 0, 0, 1);
-                    D_00DC3154 = 0;
-                    D_00DC2FF8 = 0;
-                    D_00DC2FFC = 0;
-                    D_00DC2FB0 = 5;
+            if (AreButtonsPressed(32)) {
+                PlaySoundEffect(1);
+                if (!itemSortRow) {
+                    InitMenuCursor((MenuCursor *)&itemSwapColumn, 0, 0, 1, 10, 0, 0, 1, 320, 0, 0, 0, 0, 0, 1);
+                    itemPicked = 0;
+                    pickedItemColumn = 0;
+                    pickedItemPlace = 0;
+                    itemMenuState = 5;
                 } else {
-                    func_0070A800(D_00DC30E4);
-                    D_00DC2FB0 = 0;
+                    SortItemStock(itemSortRow);
+                    itemMenuState = 0;
                 }
             } else {
-                if (func_0041AAE4(64)) {
-                    func_0073B9CA(4);
-                    D_00DC2FB0 = 0;
+                if (AreButtonsPressed(64)) {
+                    PlaySoundEffect(4);
+                    itemMenuState = 0;
                 }
             }
             break;
         case 5:
-            if (func_0041AAE4(32)) {
-                switch (D_00DC3154) {
+            if (AreButtonsPressed(32)) {
+                switch (itemPicked) {
                 case 0:
-                    func_0073B9CA(1);
-                    D_00DC2FF8 = D_00DC3118;
-                    D_00DC2FFC = D_00DC311C + D_00DC312C;
-                    D_00DC3154++;
+                    PlaySoundEffect(1);
+                    pickedItemColumn = itemSwapColumn;
+                    pickedItemPlace = itemSwapRow + itemSwapFirstRow;
+                    itemPicked++;
                     break;
                 case 1:
-                    func_0073B9CA(1);
-                    local_18a = D_00DB181C[D_00DC2FFC];
-                    D_00DB181C[D_00DC2FFC] = D_00DB181C[D_00DC311C + D_00DC312C];
-                    D_00DB181C[D_00DC311C + D_00DC312C] = local_18a;
-                    D_00DC3154 = 0;
+                    PlaySoundEffect(1);
+                    movedUsed = itemStock[pickedItemPlace];
+                    itemStock[pickedItemPlace] = itemStock[itemSwapRow + itemSwapFirstRow];
+                    itemStock[itemSwapRow + itemSwapFirstRow] = movedUsed;
+                    itemPicked = 0;
                 }
             } else {
-                if (func_0041AAE4(64)) {
-                    func_0073B9CA(4);
-                    D_00DC2FB0 = 0;
+                if (AreButtonsPressed(64)) {
+                    PlaySoundEffect(4);
+                    itemMenuState = 0;
                 }
             }
         }
     }
 }
 
-/* @draft 0x0070D851 ff7 func_0070D851 */
-void func_0070D851(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Draws the small picture that shows the kind of an item, on the 640 by 480
+ *      screen.
+ * HOW: Picture 0 is an item, 1 to 9 the weapon of a character, by the range the weapon number
+ *      is in, 10 armour, 11 an accessory.
+ * Entry: x, y, item, a value that is not used, depth.
+ * Exit: nothing. */
+/* @implements 0x0070D851 ff7 DrawItemIcon */
+void DrawItemIcon(int x, int y, int item, int unused, int depth)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int kind;
+    int textureY;
+    int textureX;
+    int weapon;
 
-    if (arg2 < 128) {
-        local_10i = 0;
-    } else if (arg2 < 256) {
-        local_4i = arg2 - 128;
-        if (local_4i < 16) {
-            local_10i = 1;
-        } else if (local_4i < 32) {
-            local_10i = 3;
-        } else if (local_4i < 48) {
-            local_10i = 2;
-        } else if (local_4i < 62) {
-            local_10i = 5;
-        } else if (local_4i < 73) {
-            local_10i = 4;
-        } else if (local_4i < 87) {
-            local_10i = 9;
-        } else if (local_4i < 101) {
-            local_10i = 6;
-        } else if (local_4i < 114) {
-            local_10i = 7;
+    if (item < 128) {
+        kind = 0;
+    } else if (item < 256) {
+        weapon = item - 128;
+        if (weapon < 16) {
+            kind = 1;
+        } else if (weapon < 32) {
+            kind = 3;
+        } else if (weapon < 48) {
+            kind = 2;
+        } else if (weapon < 62) {
+            kind = 5;
+        } else if (weapon < 73) {
+            kind = 4;
+        } else if (weapon < 87) {
+            kind = 9;
+        } else if (weapon < 101) {
+            kind = 6;
+        } else if (weapon < 114) {
+            kind = 7;
         } else {
-            local_10i = 8;
+            kind = 8;
         }
-    } else if (arg2 < 288) {
-        local_10i = 10;
+    } else if (item < 288) {
+        kind = 10;
     } else {
-        local_10i = 11;
+        kind = 11;
     }
-    local_8e = (local_10i & 1) * 16 + 96;
-    local_Cd = local_10i / 2 * 16 + 112;
-    func_006EDDBB(arg0, arg1, local_8e, local_Cd, 16, 16, 1, 0, 0, arg4);
+    textureX = (kind & 1) * 16 + 96;
+    textureY = kind / 2 * 16 + 112;
+    DrawMenuSprite(x, y, textureX, textureY, 16, 16, 1, 0, 0, depth);
 }
 
-/* @draft 0x0070D968 ff7 func_0070D968 */
-void func_0070D968(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Draws the small picture that shows the kind of an item, on the 320 by 240
+ *      screen.
+ * HOW: Picture 0 is an item, 1 to 9 the weapon of a character, by the range the weapon number
+ *      is in, 10 armour, 11 an accessory.
+ * Entry: x, y, item, a value that is not used, depth.
+ * Exit: nothing. */
+/* @implements 0x0070D968 ff7 DrawItemIconLow */
+void DrawItemIconLow(int x, int y, int item, int unused, int depth)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int kind;
+    int textureY;
+    int textureX;
+    int weapon;
 
-    if (arg2 < 128) {
-        local_10i = 0;
-    } else if (arg2 < 256) {
-        local_4i = arg2 - 128;
-        if (local_4i < 16) {
-            local_10i = 1;
-        } else if (local_4i < 32) {
-            local_10i = 3;
-        } else if (local_4i < 48) {
-            local_10i = 2;
-        } else if (local_4i < 62) {
-            local_10i = 5;
-        } else if (local_4i < 73) {
-            local_10i = 4;
-        } else if (local_4i < 87) {
-            local_10i = 9;
-        } else if (local_4i < 101) {
-            local_10i = 6;
-        } else if (local_4i < 114) {
-            local_10i = 7;
+    if (item < 128) {
+        kind = 0;
+    } else if (item < 256) {
+        weapon = item - 128;
+        if (weapon < 16) {
+            kind = 1;
+        } else if (weapon < 32) {
+            kind = 3;
+        } else if (weapon < 48) {
+            kind = 2;
+        } else if (weapon < 62) {
+            kind = 5;
+        } else if (weapon < 73) {
+            kind = 4;
+        } else if (weapon < 87) {
+            kind = 9;
+        } else if (weapon < 101) {
+            kind = 6;
+        } else if (weapon < 114) {
+            kind = 7;
         } else {
-            local_10i = 8;
+            kind = 8;
         }
-    } else if (arg2 < 288) {
-        local_10i = 10;
+    } else if (item < 288) {
+        kind = 10;
     } else {
-        local_10i = 11;
+        kind = 11;
     }
-    local_8e = (local_10i & 1) * 16 + 96;
-    local_Cd = local_10i / 2 * 16 + 112;
-    func_006F2F00(arg0, arg1, local_8e, local_Cd, 16, 16, 1, 0, 0, arg4);
+    textureX = (kind & 1) * 16 + 96;
+    textureY = kind / 2 * 16 + 112;
+    DrawMenuSpriteLow(x, y, textureX, textureY, 16, 16, 1, 0, 0, depth);
 }
 
-/* @draft 0x0070DA7F ff7 func_0070DA7F */
-int func_0070DA7F(int arg0)
+/* WHAT IT DOES: Tells whether a party member has the most HP, so that healing would be wasted.
+ * HOW: Compares the HP in the battle values with the highest HP.
+ * Entry: party place.
+ * Exit: 1 when full, else 0. */
+/* @implements 0x0070DA7F ff7 IsMemberHpFull */
+int IsMemberHpFull(int member)
 {
-    if (D_00DABA81[arg0].f11 == D_00DABA81[arg0].f0F) {
+    if (memberStats[member].maxHp == memberStats[member].hp) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x0070DAB1 ff7 func_0070DAB1 */
-int func_0070DAB1(int arg0)
+/* WHAT IT DOES: Tells whether a party member has the most MP, so that an item would be wasted.
+ * HOW: Compares the MP in the battle values with the highest MP.
+ * Entry: party place.
+ * Exit: 1 when full, else 0. */
+/* @implements 0x0070DAB1 ff7 IsMemberMpFull */
+int IsMemberMpFull(int member)
 {
-    if (D_00DABA81[arg0].f15 == D_00DABA81[arg0].f13) {
+    if (memberStats[member].maxMp == memberStats[member].mp) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x0070DAE3 ff7 func_0070DAE3 */
-void func_0070DAE3(u8 *arg0)
+/* WHAT IT DOES: Keeps the text the item menu shows about the item just used.
+ * HOW: Copies 80 letters to itemMessage.
+ * Entry: the text.
+ * Exit: nothing. */
+/* @implements 0x0070DAE3 ff7 SetItemMessage */
+void SetItemMessage(u8 *text)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 80; local_4i++) {
-        D_00DC2EB0[local_4i] = *arg0;
-        arg0++;
+    for (i = 0; i < 80; i++) {
+        itemMessage[i] = *text;
+        text++;
     }
 }
 
-/* @draft 0x0070DB1C ff7 func_0070DB1C */
-void func_0070DB1C(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: The function is empty and nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070DB1C ff7 DoNothingAfterItemMessage */
+void DoNothingAfterItemMessage(void)
 {
 }
 
-/* @draft 0x0070DB21 ff7 func_0070DB21 */
-void func_0070DB21(void)
+/* WHAT IT DOES: Takes the 48 most valuable materia from the party, for the part of the story in
+ *      which it is stolen.
+ * HOW: Looks at the weapon and armour slots of every character who is available and then at all
+ *      200 places of the materia stock, and keeps the best in materiaToSteal. Then takes them
+ *      from their owners.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070DB21 ff7 StealBestMateria */
+void StealBestMateria(void)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    int thisSlotB;
+    int who;
+    int weaponSlot;
+    int place;
+    int theStockPlace;
 
-    for (local_8f = 0; local_8f < 48; local_8f++) {
-        D_00DC2DE8[local_8f] = -1;
+    for (place = 0; place < 48; place++) {
+        materiaToSteal[place] = -1;
     }
-    for (local_10d = 0; local_10d < 9; local_10d++) {
-        if (!(D_00DB23C6 & 1 << local_10d)) {
+    for (who = 0; who < 9; who++) {
+        if (!(availableCharacters & 1 << who)) {
             continue;
         }
-        for (local_Cf = 0; local_Cf < 8; local_Cf++) {
-            func_0070DC2F((int *)((int)&D_00DB1374[0].f40 + local_10d * 132 + local_Cf * 4));
+        for (weaponSlot = 0; weaponSlot < 8; weaponSlot++) {
+            ConsiderMateriaForTheft((int *)((int)&characterRecords[0].weaponMateria + who * 132 + weaponSlot * 4));
         }
-        for (local_14i = 0; local_14i < 8; local_14i++) {
-            func_0070DC2F((int *)((int)&D_00DB1374[0].f60 + local_10d * 132 + local_14i * 4));
+        for (thisSlotB = 0; thisSlotB < 8; thisSlotB++) {
+            ConsiderMateriaForTheft((int *)((int)&characterRecords[0].armorMateria + who * 132 + thisSlotB * 4));
         }
     }
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        func_0070DC2F((int *)((int)&D_00DB1A9C[0] + local_4i * 4));
+    for (theStockPlace = 0; theStockPlace < 200; theStockPlace++) {
+        ConsiderMateriaForTheft((int *)((int)&materiaStock[0] + theStockPlace * 4));
     }
-    func_0070DD63();
+    TakeStolenMateria();
 }
 
-/* @draft 0x0070DC2F ff7 func_0070DC2F */
-void func_0070DC2F(int *arg0)
+/* WHAT IT DOES: Puts one materia on the list of those to be stolen, if it is worth enough.
+ * HOW: Takes the first free place of the 48. When there is none, the materia goes into the
+ *      place of one with the lowest worth, unless its own worth is less.
+ * Entry: address of the materia; an empty one (-1) is passed over.
+ * Exit: nothing. */
+/* @implements 0x0070DC2F ff7 ConsiderMateriaForTheft */
+void ConsiderMateriaForTheft(int *materia)
 {
-    int local_8a;
-    int local_4i;
+    int place;
+    int lowestWorth;
 
-    if (*arg0 == -1) {
+    if (*materia == -1) {
     } else {
-        for (local_8a = 0; local_8a < 48; local_8a++) {
-            if (D_00DC2DE8[local_8a] == -1) {
-                D_00DC2DE8[local_8a] = *arg0;
+        for (place = 0; place < 48; place++) {
+            if (materiaToSteal[place] == -1) {
+                materiaToSteal[place] = *materia;
                 return;
             }
         }
-        local_4i = func_0070DCFD();
-        if (D_00912E88[*arg0 & 0xff] < local_4i) {
+        lowestWorth = GetLowestStolenWorth();
+        if (materiaWorths[*materia & 0xff] < lowestWorth) {
         } else {
-            func_0070DCAF(*arg0, local_4i);
+            ReplaceWorstStolenMateria(*materia, lowestWorth);
         }
     }
 }
 
-/* @draft 0x0070DCAF ff7 func_0070DCAF */
-void func_0070DCAF(int arg0, int arg1)
+/* WHAT IT DOES: Puts a materia on the list of those to be stolen in place of another.
+ * HOW: Takes the place of the first one that has the given worth.
+ * Entry: the materia, the worth to look for.
+ * Exit: nothing. */
+/* @implements 0x0070DCAF ff7 ReplaceWorstStolenMateria */
+void ReplaceWorstStolenMateria(int materia, int worth)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 48; local_4i++) {
-        if (D_00912E88[D_00DC2DE8[local_4i] & 0xff] == arg1) {
-            D_00DC2DE8[local_4i] = arg0;
+    for (place = 0; place < 48; place++) {
+        if (materiaWorths[materiaToSteal[place] & 0xff] == worth) {
+            materiaToSteal[place] = materia;
             break;
         }
     }
 }
 
-/* @draft 0x0070DCFD ff7 func_0070DCFD */
-int func_0070DCFD(void)
+/* WHAT IT DOES: Gives the lowest worth on the list of materia to be stolen.
+ * HOW: Starts from 255 and goes through the 48 places. It is only asked for when all of them
+ *      are filled.
+ * Entry: nothing.
+ * Exit: the worth from materiaWorths. */
+/* @implements 0x0070DCFD ff7 GetLowestStolenWorth */
+int GetLowestStolenWorth(void)
 {
-    int local_8a;
-    int local_4i;
+    int lowest;
+    int place;
 
-    local_8a = 255;
-    for (local_4i = 0; local_4i < 48; local_4i++) {
-        if (D_00912E88[D_00DC2DE8[local_4i] & 0xff] < local_8a) {
-            local_8a = D_00912E88[D_00DC2DE8[local_4i] & 0xff];
+    lowest = 255;
+    for (place = 0; place < 48; place++) {
+        if (materiaWorths[materiaToSteal[place] & 0xff] < lowest) {
+            lowest = materiaWorths[materiaToSteal[place] & 0xff];
         }
     }
-    return local_8a;
+    return lowest;
 }
 
-/* @draft 0x0070DD63 ff7 func_0070DD63 */
-void func_0070DD63(void)
+/* WHAT IT DOES: Takes the chosen materia from the party and keeps them in the saved game.
+ * HOW: Goes through the 48 places of materiaToSteal, takes each from its owner and copies it to
+ *      stolenMateria.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070DD63 ff7 TakeStolenMateria */
+void TakeStolenMateria(void)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 48; local_4i++) {
-        if (D_00DC2DE8[local_4i] == -1) {
+    for (place = 0; place < 48; place++) {
+        if (materiaToSteal[place] == -1) {
             continue;
         }
-        func_0070DDD5(D_00DC2DE8[local_4i]);
+        RemoveStolenMateria(materiaToSteal[place]);
     }
-    for (local_4i = 0; local_4i < 48; local_4i++) {
-        D_00DB1DBC[local_4i] = D_00DC2DE8[local_4i];
+    for (place = 0; place < 48; place++) {
+        stolenMateria[place] = materiaToSteal[place];
     }
 }
 
-/* @draft 0x0070DDD5 ff7 func_0070DDD5 */
-void func_0070DDD5(int arg0)
+/* WHAT IT DOES: Takes one materia out of the stock or out of the slot of a character.
+ * HOW: Looks for a materia with the same number and AP, first in the weapon and armour of every
+ *      character who is available, then in the stock, and empties the first place found.
+ * Entry: the materia.
+ * Exit: nothing. */
+/* @implements 0x0070DDD5 ff7 RemoveStolenMateria */
+void RemoveStolenMateria(int materia)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int thisSlotB;
+    int who;
+    int weaponSlot;
+    int stockEntry;
 
-    for (local_Cd = 0; local_Cd < 9; local_Cd++) {
-        if (!(D_00DB23C6 & 1 << local_Cd)) {
+    for (who = 0; who < 9; who++) {
+        if (!(availableCharacters & 1 << who)) {
             continue;
         }
-        for (local_8e = 0; local_8e < 8; local_8e++) {
-            if (*(int *)((char *)D_00DB1374 + local_Cd * 132 + local_8e * 4 + 64) == arg0) {
-                *(int *)((char *)D_00DB1374 + local_Cd * 132 + local_8e * 4 + 64) = -1;
+        for (weaponSlot = 0; weaponSlot < 8; weaponSlot++) {
+            if (*(int *)((char *)characterRecords + who * 132 + weaponSlot * 4 + 64) == materia) {
+                *(int *)((char *)characterRecords + who * 132 + weaponSlot * 4 + 64) = -1;
                 return;
             }
         }
-        for (local_10i = 0; local_10i < 8; local_10i++) {
-            if (*(int *)((char *)D_00DB1374 + local_Cd * 132 + local_10i * 4 + 96) == arg0) {
-                *(int *)((char *)D_00DB1374 + local_Cd * 132 + local_10i * 4 + 96) = -1;
+        for (thisSlotB = 0; thisSlotB < 8; thisSlotB++) {
+            if (*(int *)((char *)characterRecords + who * 132 + thisSlotB * 4 + 96) == materia) {
+                *(int *)((char *)characterRecords + who * 132 + thisSlotB * 4 + 96) = -1;
                 return;
             }
         }
     }
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (D_00DB1A9C[local_4i] == arg0) {
-            D_00DB1A9C[local_4i] = -1;
+    for (stockEntry = 0; stockEntry < 200; stockEntry++) {
+        if (materiaStock[stockEntry] == materia) {
+            materiaStock[stockEntry] = -1;
             break;
         }
     }
 }
 
-/* @draft 0x0070DEF2 ff7 func_0070DEF2 */
-void func_0070DEF2(void)
+/* WHAT IT DOES: Gives the stolen materia back to the party.
+ * HOW: Each of the 48 goes into a free slot of a character, or to the stock when no slot is
+ *      free. They do not go back to the slots they came from.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070DEF2 ff7 ReturnStolenMateria */
+void ReturnStolenMateria(void)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 48; local_4i++) {
-        if (D_00DB1DBC[local_4i] == -1) {
+    for (place = 0; place < 48; place++) {
+        if (stolenMateria[place] == -1) {
             continue;
         }
-        if (func_0070DF4D(D_00DB1DBC[local_4i])) {
-            func_006C22AA(D_00DB1DBC[local_4i]);
+        if (PutStolenMateriaInSlot(stolenMateria[place])) {
+            AddMateria(stolenMateria[place]);
         }
     }
 }
 
-/* @draft 0x0070DF4D ff7 func_0070DF4D */
-int func_0070DF4D(int arg0)
+/* WHAT IT DOES: Puts a materia that comes back from the thief into a free slot of a character.
+ * HOW: Goes through the available characters from the last to the first, for each the weapon
+ *      and then the armour.
+ * Entry: the materia.
+ * Exit: 0 when it found a slot, 1 when there is none. */
+/* @implements 0x0070DF4D ff7 PutStolenMateriaInSlot */
+int PutStolenMateriaInSlot(int materia)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int slotB;
+    int character;
+    int weaponPlace;
 
-    for (local_8 = 8; local_8 != -1; local_8--) {
-        if (!(D_00DB23C6 & 1 << local_8)) {
+    for (character = 8; character != -1; character--) {
+        if (!(availableCharacters & 1 << character)) {
             continue;
         }
-        for (local_4i = 0; local_4i < 8; local_4i++) {
-            if (*(int *)((char *)D_00DB1374 + local_8 * 132 + local_4i * 4 + 64) == -1 && *(u8 *)((char *)D_00DAFD18 + D_00DB1374[local_8].f1C * 44 + local_4i + 28)) {
-                *(int *)((char *)D_00DB1374 + local_8 * 132 + local_4i * 4 + 64) = arg0;
+        for (weaponPlace = 0; weaponPlace < 8; weaponPlace++) {
+            if (*(int *)((char *)characterRecords + character * 132 + weaponPlace * 4 + 64) == -1 && *(u8 *)((char *)weaponTable + characterRecords[character].weapon * 44 + weaponPlace + 28)) {
+                *(int *)((char *)characterRecords + character * 132 + weaponPlace * 4 + 64) = materia;
                 return 0;
             }
         }
-        for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-            if (*(int *)((char *)D_00DB1374 + local_8 * 132 + local_Cb * 4 + 96) == -1 && *(u8 *)((char *)D_00DAE2CA + D_00DB1374[local_8].f1D * 36 + local_Cb + 7)) {
-                *(int *)((char *)D_00DB1374 + local_8 * 132 + local_Cb * 4 + 96) = arg0;
+        for (slotB = 0; slotB < 8; slotB++) {
+            if (*(int *)((char *)characterRecords + character * 132 + slotB * 4 + 96) == -1 && *(u8 *)((char *)armorTable + characterRecords[character].armor * 36 + slotB + 7)) {
+                *(int *)((char *)characterRecords + character * 132 + slotB * 4 + 96) = materia;
                 return 0;
             }
         }
@@ -1403,74 +1548,92 @@ int func_0070DF4D(int arg0)
     return 1;
 }
 
-/* @draft 0x0070E076 ff7 func_0070E076 */
-void func_0070E076(int arg0)
+/* WHAT IT DOES: Takes all materia and the accessory from a character and puts them in the
+ *      stock.
+ * HOW: Empties the eight weapon slots, the eight armour slots and then the accessory.
+ * Entry: character.
+ * Exit: nothing. */
+/* @implements 0x0070E076 ff7 UnequipCharacter */
+void UnequipCharacter(int character)
 {
-    int local_8a;
-    int local_4i;
+    int armorSlot;
+    int weaponPlace;
 
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        if (*(int *)((char *)D_00DB1374 + arg0 * 132 + local_4i * 4 + 64) == -1) {
+    for (weaponPlace = 0; weaponPlace < 8; weaponPlace++) {
+        if (*(int *)((char *)characterRecords + character * 132 + weaponPlace * 4 + 64) == -1) {
             continue;
         }
-        func_006C22AA(*(int *)((char *)D_00DB1374 + arg0 * 132 + local_4i * 4 + 64));
-        *(int *)((char *)D_00DB1374 + arg0 * 132 + local_4i * 4 + 64) = -1;
+        AddMateria(*(int *)((char *)characterRecords + character * 132 + weaponPlace * 4 + 64));
+        *(int *)((char *)characterRecords + character * 132 + weaponPlace * 4 + 64) = -1;
     }
-    for (local_8a = 0; local_8a < 8; local_8a++) {
-        if (*(int *)((char *)D_00DB1374 + arg0 * 132 + local_8a * 4 + 96) == -1) {
+    for (armorSlot = 0; armorSlot < 8; armorSlot++) {
+        if (*(int *)((char *)characterRecords + character * 132 + armorSlot * 4 + 96) == -1) {
             continue;
         }
-        func_006C22AA(*(int *)((char *)D_00DB1374 + arg0 * 132 + local_8a * 4 + 96));
-        *(int *)((char *)D_00DB1374 + arg0 * 132 + local_8a * 4 + 96) = -1;
+        AddMateria(*(int *)((char *)characterRecords + character * 132 + armorSlot * 4 + 96));
+        *(int *)((char *)characterRecords + character * 132 + armorSlot * 4 + 96) = -1;
     }
-    if (D_00DB1374[arg0].f1E != 255) {
-        func_006C21BA(D_00DB1374[arg0].f1E + 288 | 0x200);
-        D_00DB1374[arg0].f1E = 255;
+    if (characterRecords[character].accessory != 255) {
+        AddItem(characterRecords[character].accessory + 288 | 0x200);
+        characterRecords[character].accessory = 255;
     }
 }
 
-/* @draft 0x0070E196 ff7 func_0070E196 */
-void func_0070E196(int arg0)
+/* WHAT IT DOES: Puts away what a character wears and the first materia of the stock, for a
+ *      flashback in the story.
+ * HOW: Keeps the three party members, the weapon, the armour, the materia in both and the first
+ *      three materia of the stock. Then the materia places are empty and the weapon is number
+ *      0; armour and party stay. The store is stolenMateria, so a flashback and the theft of
+ *      the materia cannot be under way together.
+ * Entry: character.
+ * Exit: nothing. */
+/* @implements 0x0070E196 ff7 StorePartyForFlashback */
+void StorePartyForFlashback(int character)
 {
-    S_0070E196_m8 *local_8a;
-    int local_4i;
+    FlashbackStore *saved;
+    int i;
 
-    local_8a = (S_0070E196_m8 *)&D_00DB1DBC[0];
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        *(u8 *)((char *)local_8a + local_4i) = D_00DB1818[local_4i];
+    saved = (FlashbackStore *)&stolenMateria[0];
+    for (i = 0; i < 3; i++) {
+        *(u8 *)((char *)saved + i) = partyMembers[i];
     }
-    local_8a->f04 = D_00DB1374[arg0].f1C;
-    local_8a->f05 = D_00DB1374[arg0].f1D;
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        *(int *)((char *)local_8a + local_4i * 4 + 72) = D_00DB1A9C[local_4i];
-        D_00DB1A9C[local_4i] = -1;
+    saved->weapon = characterRecords[character].weapon;
+    saved->armor = characterRecords[character].armor;
+    for (i = 0; i < 3; i++) {
+        *(int *)((char *)saved + i * 4 + 72) = materiaStock[i];
+        materiaStock[i] = -1;
     }
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        *(int *)((char *)local_8a + local_4i * 4 + 8) = *(int *)((char *)D_00DB1374 + arg0 * 132 + local_4i * 4 + 64);
-        *(int *)((char *)D_00DB1374 + arg0 * 132 + local_4i * 4 + 64) = -1;
-        *(int *)((char *)local_8a + local_4i * 4 + 40) = *(int *)((char *)D_00DB1374 + arg0 * 132 + local_4i * 4 + 96);
-        *(int *)((char *)D_00DB1374 + arg0 * 132 + local_4i * 4 + 96) = -1;
+    for (i = 0; i < 8; i++) {
+        *(int *)((char *)saved + i * 4 + 8) = *(int *)((char *)characterRecords + character * 132 + i * 4 + 64);
+        *(int *)((char *)characterRecords + character * 132 + i * 4 + 64) = -1;
+        *(int *)((char *)saved + i * 4 + 40) = *(int *)((char *)characterRecords + character * 132 + i * 4 + 96);
+        *(int *)((char *)characterRecords + character * 132 + i * 4 + 96) = -1;
     }
-    D_00DB1374[arg0].f1C = 0;
+    characterRecords[character].weapon = 0;
 }
 
-/* @draft 0x0070E2CC ff7 func_0070E2CC */
-void func_0070E2CC(int arg0)
+/* WHAT IT DOES: Gives a character back what was put away for a flashback.
+ * HOW: Puts back the three party members, the weapon and armour, the first three materia of the
+ *      stock and the materia of both.
+ * Entry: character.
+ * Exit: nothing. */
+/* @implements 0x0070E2CC ff7 RestorePartyAfterFlashback */
+void RestorePartyAfterFlashback(int character)
 {
-    S_0070E2CC_m8 *local_8a;
-    int local_4i;
+    FlashbackStore *saved;
+    int i;
 
-    local_8a = (S_0070E2CC_m8 *)&D_00DB1DBC[0];
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        D_00DB1818[local_4i] = *(u8 *)((char *)local_8a + local_4i);
+    saved = (FlashbackStore *)&stolenMateria[0];
+    for (i = 0; i < 3; i++) {
+        partyMembers[i] = *(u8 *)((char *)saved + i);
     }
-    D_00DB1374[arg0].f1C = local_8a->f04;
-    D_00DB1374[arg0].f1D = local_8a->f05;
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        D_00DB1A9C[local_4i] = *(int *)((char *)local_8a + local_4i * 4 + 72);
+    characterRecords[character].weapon = saved->weapon;
+    characterRecords[character].armor = saved->armor;
+    for (i = 0; i < 3; i++) {
+        materiaStock[i] = *(int *)((char *)saved + i * 4 + 72);
     }
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        *(int *)((char *)D_00DB1374 + arg0 * 132 + local_4i * 4 + 64) = *(int *)((char *)local_8a + local_4i * 4 + 8);
-        *(int *)((char *)D_00DB1374 + arg0 * 132 + local_4i * 4 + 96) = *(int *)((char *)local_8a + local_4i * 4 + 40);
+    for (i = 0; i < 8; i++) {
+        *(int *)((char *)characterRecords + character * 132 + i * 4 + 64) = *(int *)((char *)saved + i * 4 + 8);
+        *(int *)((char *)characterRecords + character * 132 + i * 4 + 96) = *(int *)((char *)saved + i * 4 + 40);
     }
 }

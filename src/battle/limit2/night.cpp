@@ -1,979 +1,1070 @@
 #include "game.h"
 
-/* @draft 0x004615D0 ff7 func_004615D0 */
-void func_004615D0(void)
+/* WHAT IT DOES: Loads the models and pictures of Nightmare into the battle's drawings, unless
+ *      they are there already.
+ * HOW: Fills a load request with the attack's own folder and hands it over with the table of
+ *      file names and the place that keeps the finished set. Does nothing while the battle has
+ *      no resources.
+ * Entry: none; reads the battle's resources.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x004615D0 ff7 LoadNightmareDrawings */
+void LoadNightmareDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int setSize;
+    int pathText[50];
+    int owner;
+    int requestRoom[3];
+    TextureSetOptions *request;
+    void *fileTable;
 
-    if (D_0099F688 && !D_00A32FD8) {
-        local_E4o = 8;
-        local_4i = (S_00428FFC_mC *)D_007E3000;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("limit2/night", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A32FD8, local_18e);
+    if (battleResources && !nightmareDrawings) {
+        setSize = 8;
+        fileTable = nightmareFiles;
+        owner = battleResources->drawingPool;
+        request = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(request);
+        request->keepKind = 0;
+        request->folder = MakeBattleDataPath("limit2/night", pathText);
+        LoadDrawingSet((void *)setSize, fileTable, request, (int *)&nightmareDrawings, (void *)owner);
     }
 }
 
-/* @draft 0x00461660 ff7 func_00461660 */
-int func_00461660(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Nightmare, the attack that brings ghosts and a dark whirl
+ *      over one enemy.
+ * HOW: Loads the drawings, then starts the tasks.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: 0. */
+/* @implements 0x00461660 ff7 StartNightmare */
+int StartNightmare(int targetMask, int actor)
 {
-    func_004615D0();
-    func_0046167C(arg0, arg1);
+    LoadNightmareDrawings();
+    StartNightmareTasks(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x0046167C ff7 func_0046167C */
-void func_0046167C(int arg0, int arg1)
-{
-    int local_8a;
-    int local_4i;
-
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    D_00C10118 = (S_0044246C_m50 *)func_00666D07();
-    D_00A32F10 = arg0;
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00A326C8 = local_4i;
-            }
-        }
-    }
-    D_00A32F14 = arg1;
-    func_005BEBC0((int)func_00461717);
-}
-
-/* @draft 0x00461717 ff7 func_00461717 */
-void func_00461717(void)
-{
-    S_00461717_mC *local_Cb;
-    P_00A21A58 *local_8;
-    int local_4i;
-
-    local_Cb = (S_00461717_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb->f00 = 0xffff;
-    local_Cb = (S_00461717_mC *)(func_005BEBC0((int)func_00461D3F) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(D_00A326C8, D_00BD2828[D_00A326C8].f2B, (P_00BADF18 *)((int)local_Cb + 4));
-    local_4i = D_00BD2828[D_00A326C8].f12 + 432;
-    if (local_4i > 0x76c) {
-        local_4i = 0x76c;
-    }
-    local_Cb->f18 = local_4i;
-    local_8 = func_00660AC0(0);
-    local_8->f00 = (int)D_007E2490;
-    func_004617D9((S_00461831_8 *)local_8);
-}
-
-/* @draft 0x004617D9 ff7 func_004617D9 */
-int func_004617D9(S_00461831_8 *arg0)
-{
-    int local_8a;
-    int *local_4i;
-
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f10 = *local_4i & ~0xffff;
-    local_4i++;
-    local_4i = func_00461831(arg0, local_8a, local_4i);
-    return arg0->f0C;
-}
-
-/* @draft 0x00461831 ff7 func_00461831 */
-int *func_00461831(S_00461831_8 *arg0, int arg1, int *arg2)
-{
-    int local_2C;
-    int local_28h;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    S_00461831_m14 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    S_00461831_m4 *local_4i;
-
-    arg0->f98 = 0;
-    arg0->f9C = 0;
-    arg0->fA0 = -0x1000;
-    local_2C = *arg2;
-    local_1Ch = 0;
-    local_24f = 0;
-    local_4i = (S_00461831_m4 *)((int)arg2 + 4);
-    for (local_18b = 0; local_18b < local_2C; local_18b++, local_4i++) {
-        local_14p = (S_00461831_m14 *)(arg1 + local_4i->f00);
-        local_8h = local_14p->f00;
-        local_Cj = local_14p->f02;
-        local_10a = local_14p->f04;
-        local_14p = (S_00461831_m14 *)(arg1 + local_4i->f02);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_14p = (S_00461831_m14 *)(arg1 + local_4i->f04);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_14p = (S_00461831_m14 *)(arg1 + local_4i->f06);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_4i->f10 = 0;
-        local_4i->f0E = 0;
-        local_4i->f0C = 0;
-        local_4i->f08 = 0;
-        local_8h /= 4;
-        local_Cj /= 4;
-        local_10a /= 4;
-        arg0->fA8 = local_8h;
-        arg0->fAC = 0;
-        arg0->fB0 = local_10a;
-        func_00663370((P_00A21A58 *)((int)arg0 + 168), (P_00A21A58 *)((int)arg0 + 168));
-        local_20g = func_005D31B0((P_00A97BB4 *)((int)arg0 + 152), (P_00A97BB4 *)((int)arg0 + 168), (P_00A21A58 *)((int)arg0 + 184));
-        if (arg0->fBC > 0) {
-            local_20g = 0x1000 - local_20g;
-        }
-        if (local_Cj < -555) {
-            *(s16 *)((char *)D_00A32F18 + local_1Ch * 4) = local_20g;
-            *(u8 *)((char *)D_00A32F18 + local_1Ch * 4 + 2) = local_18b;
-            *(u8 *)((char *)D_00A32F18 + local_1Ch * 4 + 3) = 1;
-            local_1Ch++;
-        } else {
-            *(s16 *)((char *)D_00A32F78 + local_24f * 4) = local_20g;
-            *(u8 *)((char *)D_00A32F78 + local_24f * 4 + 2) = local_18b;
-            *(u8 *)((char *)D_00A32F78 + local_24f * 4 + 3) = 0;
-            local_24f++;
-        }
-    }
-    local_20g = local_2C / 2;
-    for (local_18b = 0; local_18b < local_20g - 1; local_18b++) {
-        for (local_1Ch = local_18b + 1; local_1Ch < local_20g; local_1Ch++) {
-            if (*(s16 *)((char *)D_00A32F18 + local_18b * 4) > *(s16 *)((char *)D_00A32F18 + local_1Ch * 4)) {
-                local_24f = D_00A32F18[local_18b];
-                D_00A32F18[local_18b] = D_00A32F18[local_1Ch];
-                D_00A32F18[local_1Ch] = local_24f;
-            }
-            if (*(s16 *)((char *)D_00A32F78 + local_18b * 4) > *(s16 *)((char *)D_00A32F78 + local_1Ch * 4)) {
-                local_24f = D_00A32F78[local_18b];
-                D_00A32F78[local_18b] = D_00A32F78[local_1Ch];
-                D_00A32F78[local_1Ch] = local_24f;
-            }
-        }
-    }
-    local_1Ch = 255;
-    local_28h = 256 % local_20g;
-    local_4i = (S_00461831_m4 *)((int)arg2 + 4);
-    for (local_18b = 0; local_18b < local_20g; local_18b++) {
-        local_8h = *(u8 *)((char *)D_00A32F18 + local_18b * 4 + 2);
-        local_Cj = *(u8 *)((char *)D_00A32F78 + local_18b * 4 + 2);
-        if (local_18b < local_20g - local_28h) {
-            local_24f = local_1Ch - 256 / local_20g;
-        } else {
-            local_24f = local_1Ch - 256 / local_20g - 1;
-            if (local_24f < 0) {
-                local_24f = 0;
-            }
-        }
-        local_4i[local_8h].f0E = local_24f;
-        local_4i[local_8h].f08 = local_24f;
-        local_4i[local_8h].f10 = local_1Ch;
-        local_4i[local_8h].f0C = local_1Ch;
-        local_4i[local_8h].f0D = 192;
-        local_4i[local_8h].f09 = 192;
-        local_4i[local_8h].f11 = 128;
-        local_4i[local_8h].f0F = 128;
-        local_4i[local_Cj].f0E = local_1Ch;
-        local_4i[local_Cj].f08 = local_1Ch;
-        local_4i[local_Cj].f10 = local_24f;
-        local_4i[local_Cj].f0C = local_24f;
-        local_4i[local_Cj].f0D = 192;
-        local_4i[local_Cj].f09 = 192;
-        local_4i[local_Cj].f11 = 255;
-        local_4i[local_Cj].f0F = 255;
-        local_1Ch = local_24f;
-    }
-    return (int *)local_4i;
-}
-
-/* @draft 0x00461D3F ff7 func_00461D3F */
-void func_00461D3F(void)
-{
-    S_00461D3F_m1C *local_1Ck;
-    S_00461D3F_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    s16 local_4i;
-
-    if (D_00DB2454) {
-    } else {
-        local_1Ck = (S_00461D3F_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_1Ck->f02 >= 13 && local_1Ck->f02 < 21) {
-            if (local_1Ck->f02 == 13) {
-                func_005BFAB7(1);
-            }
-            if (local_1Ck->f02 == 15) {
-                func_005BFBAC(2);
-            }
-        }
-        if (local_1Ck->f02 == 21) {
-            local_18f = (S_00461D3F_m18 *)(func_005BEBC0((int)func_004632FE) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-            local_18f->f06 = 0;
-            local_18f->f0C = 0;
-            local_18f->f0E = 288;
-            local_18f->f10 = (local_1Ck->f18 << 12) / 655;
-            local_18f->f12 = (local_18f->f10 >> 1) / 22;
-            local_18f->f14 = 0;
-            local_18f->f16 = local_18f->f10 / 3 * 2 / 22;
-        }
-        if (local_1Ck->f02 >= 36 && local_1Ck->f02 <= 56) {
-            local_10c = local_1Ck->f18 / 3 * 2;
-            local_Ch = local_10c;
-            if (local_10c > 0x4f2) {
-                local_10c = 0x4f2;
-            }
-            local_10c = (local_10c << 12) / 256;
-            for (local_8g = 0; local_8g < 2; local_8g++) {
-                local_18f = (S_00461D3F_m18 *)(func_005BEBC0((int)func_0046321E) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18f->f04 += rand() % (local_Ch * 2) - local_Ch;
-                local_18f->f06 += rand() % (local_Ch * 2) - local_Ch;
-                local_18f->f08 += rand() % (local_Ch * 2) - local_Ch;
-                local_14d = rand() % 0x900 + 0x600;
-                local_18f->f18 = local_10c * local_14d >> 12;
-                local_18f->f1A = rand() % 3 * 64;
-            }
-        }
-        if (local_1Ck->f02 >= 50 && (local_1Ck->f02 <= 64 && local_1Ck->f02 & 1)) {
-            local_18f = (S_00461D3F_m18 *)(func_005BEBC0((int)func_00462A77) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-            local_18f->f0C = rand() % 0x1000;
-            local_18f->f0E = rand() % 170 + 128;
-            if (local_18f->f0C & 1) {
-                local_18f->f0E = -local_18f->f0E;
-            }
-            local_18f->f10 = rand() % 0x400 - 512;
-            local_18f->f14 = (local_1Ck->f02 * 700 & 0xfff) + rand() % 500;
-            local_10c = (local_1Ck->f18 << 12) / 0x546;
-            local_14d = rand() % 0x600 + 0xb00;
-            local_18f->f18 = local_10c * local_14d >> 12;
-            local_18f->f1A = local_10c >> 4;
-            local_18f->f1C = rand() % 9 + 17;
-        }
-        if (local_1Ck->f02 == 60) {
-            local_Ch = local_1Ck->f18 + (local_1Ck->f18 >> 1);
-            for (local_8g = 0; local_8g < 4; local_8g++) {
-                local_18f = (S_00461D3F_m18 *)(func_005BEBC0((int)func_004623CF) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18f->f06 = 0xff94;
-                local_18f->f0A = rand() % 8 + local_8g;
-                local_18f->f0C = rand() % 0x1000;
-                local_18f->f0E = rand() % 120 + 70;
-                if (local_18f->f0C & 1) {
-                    local_18f->f0E = -local_18f->f0E;
-                }
-                local_18f->f10 = local_Ch + rand() % 200;
-                local_18f->f18 = 0x1851;
-                local_18f->f1A = -(rand() % 50 + 28);
-                local_18f->f1C = local_8g;
-                local_18f->f1E = 0;
-                D_00A326D0[local_8g].f08 = 0;
-                D_00A326D0[local_8g].f04 = 0;
-                D_00A326D0[local_8g].f00 = 0;
-                D_00A326D0[local_8g].f0C = 8;
-                D_00A326D0[local_8g].f10 = -1;
-            }
-        }
-        if (local_1Ck->f02 == 50) {
-            func_005BFF63(40, func_005C0035((P_009E5084 *)((int)local_1Ck + 4)), 362);
-        } else if (local_1Ck->f02 == 60) {
-            func_005BFF63(41, func_005C0035((P_009E5084 *)((int)local_1Ck + 4)), 379);
-        } else if (local_1Ck->f02 == 85) {
-            func_005BFF63(41, func_005C0035((P_009E5084 *)((int)local_1Ck + 4)), 0);
-        }
-        if (local_1Ck->f02 < 6) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            local_4i = local_1Ck->f02 * 341;
-        } else if (local_1Ck->f02 >= 77) {
-            local_4i = 0x800 - (local_1Ck->f02 - 77) * 256;
-        } else {
-            local_4i = 0x800;
-        }
-        if (local_1Ck->f02 == 65) {
-            func_005C00C8(D_00A326C8);
-        }
-        if (local_1Ck->f02 >= 85) {
-            local_4i = 0;
-            local_1Ck->f00 = 0xffff;
-        }
-        D_00BF757C = local_4i;
-        local_1Ck->f02++;
-    }
-}
-
-/* WHAT IT DOES: Flies one piece of the effect round a centre that rises, and draws it with its
- * trail.
- * HOW: The task waits for its delay (f0A) first. The place is put into a ring of eight, and two
- *      of the last places give the direction that the piece is turned to. The brightness goes
- *      up for 4 frames and down from frame 20. The trail is one picture for each place in the
- *      ring. The slot is freed at frame 28.
- * Entry: the task slot of the running effect (D_00BE3A68).
+/* WHAT IT DOES: Starts the tasks of Nightmare and notes the attacker and the target.
+ * HOW: One task changes the packet buffer of the effects each frame. The target is the lowest
+ *      actor in the mask.
+ * Entry: the mask of the targets and the actor that attacks.
  * Exit: nothing. */
-/* @implements 0x004623CF ff7 func_004623CF */
-void func_004623CF(void)
+/* @implements 0x0046167C ff7 StartNightmareTasks */
+void StartNightmareTasks(int targetMask, int actor)
 {
-    int local_A0b[4];
-    int local_90i[2];
-    int local_88i[2];
-    S_004623CF_m80 *local_80g;
-    s16 local_7Cj[2];
-    s16 local_78g;
-    int *local_74h;
-    int local_70e;
-    int local_6Ci;
-    int local_68f;
-    int unused_64o;
-    S_004623CF_m60 *local_60c;
-    int local_5Cg;
-    int local_58d;
-    int local_54a;
-    s16 local_50b[2];
-    s16 local_4C;
-    int local_48o[8];
-    int local_28p;
-    int local_24a;
-    int local_20a;
-    int unused_1Cm;
-    S_005D1B14_8 *local_18o;
-    int local_14o;
-    int local_10l;
-    int local_Ck;
-    int unused_8l;
-    u8 local_4i;
+    int found;
+    int slot;
 
-    local_80g = (S_004623CF_m80 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_74h = (int *)(local_80g->f1C * 104 + (int)&D_00A326D0[0].f00);
-    local_60c = (S_004623CF_m60 *)(local_80g->f1C * 160 + (int)D_00A32A10);
-    if (local_80g->f1E < local_80g->f0A) {
-        if (!D_00DB2454) {
-            local_80g->f1E++;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    effectPacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    nightmareTargetMask = targetMask;
+    slot = 0;
+    for (found = 0; slot < 10; slot++) {
+        if (targetMask & 1 << slot) {
+            found++;
+            if (found == 1) {
+                nightmareTarget = slot;
+            }
+        }
+    }
+    nightmareActor = actor;
+    StartEffectTask((int)SetUpNightmare);
+}
+
+/* WHAT IT DOES: Task that sets Nightmare up in one frame and starts the task that runs it.
+ * HOW: Ends itself, puts the next task at the middle of the target's body with the size of the
+ *      body plus 432, 1900 at the most, and lays the picture of the wind round the model of the
+ *      whirl.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00461717 ff7 SetUpNightmare */
+void SetUpNightmare(void)
+{
+    ShownEffectTask *task;
+    EffectScratchWork *work;
+    int size;
+
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunNightmare)];
+    GetActorBonePosition(nightmareTarget, battleActorStates[nightmareTarget].centerPart, (PointWork *)((int)task + 4));
+    size = battleActorStates[nightmareTarget].bodyRadius + 432;
+    if (size > 0x76c) {
+        size = 0x76c;
+    }
+    task->valueD = size;
+    work = (EffectScratchWork *)GetScratchpad(0);
+    work->x = (int)nightmareWhirlModel;
+    PrepareNightmareWind((NightmareWindWork *)work);
+}
+
+/* WHAT IT DOES: Lays the picture of the wind round the model of the whirl of Nightmare.
+ * HOW: The faces stand after the points; the length word at the start of the model tells where.
+ *      The upper half of the first face word is the texture page.
+ * Entry: the work area with the model.
+ * Exit: the packet word of the work area, which nothing uses. */
+/* @implements 0x004617D9 ff7 PrepareNightmareWind */
+int PrepareNightmareWind(NightmareWindWork *work)
+{
+    int points;
+    int *faces;
+
+    points = (int)work->model + 4;
+    faces = (int *)(points + *work->model);
+    work->textureBits = *faces & ~0xffff;
+    faces++;
+    faces = MapNightmareWindFaces(work, points, faces);
+    return work->packet;
+}
+
+/* WHAT IT DOES: Gives every face of the whirl of Nightmare its strip of the picture of the
+ *      wind, so that the picture goes once round.
+ * HOW: The model has two rows of faces with as many in each; a face whose middle lies higher
+ *      than 555 is in the upper row. In each row the faces are sorted by the angle of their
+ *      middle round the axis and the 256 columns of the picture are dealt out from the right
+ *      edge in equal strips; the last strips take one column more when the division leaves a
+ *      rest. The rows of the picture go from 128 to 192 above and from 192 to 255 below.
+ * Entry: the work area, the points and the list of faces, with the number of faces first.
+ * Exit: the start of the first face; the texture places of all faces are set. */
+/* @implements 0x00461831 ff7 MapNightmareWindFaces */
+int *MapNightmareWindFaces(NightmareWindWork *work, int points, int *faces)
+{
+    int myFaceCount;
+    int oneSpareColumns;
+    int lowerCountHere;
+    int rowLength;
+    int ownUpperCount;
+    int indexCur;
+    PsxShortVector *point;
+    int middleZ;
+    int middleY;
+    int upperFace;
+    NightmareWindFace *face;
+
+    work->startDirectionX = 0;
+    work->startDirectionY = 0;
+    work->startDirectionZ = -0x1000;
+    myFaceCount = *faces;
+    ownUpperCount = 0;
+    lowerCountHere = 0;
+    face = (NightmareWindFace *)((int)faces + 4);
+    for (indexCur = 0; indexCur < myFaceCount; indexCur++, face++) {
+        point = (PsxShortVector *)(points + face->corner0);
+        upperFace = point->x;
+        middleY = point->y;
+        middleZ = point->z;
+        point = (PsxShortVector *)(points + face->corner1);
+        upperFace += point->x;
+        middleY += point->y;
+        middleZ += point->z;
+        point = (PsxShortVector *)(points + face->corner2);
+        upperFace += point->x;
+        middleY += point->y;
+        middleZ += point->z;
+        point = (PsxShortVector *)(points + face->corner3);
+        upperFace += point->x;
+        middleY += point->y;
+        middleZ += point->z;
+        face->u3 = 0;
+        face->u2 = 0;
+        face->u1 = 0;
+        face->u0 = 0;
+        upperFace /= 4;
+        middleY /= 4;
+        middleZ /= 4;
+        work->faceDirectionX = upperFace;
+        work->faceDirectionY = 0;
+        work->faceDirectionZ = middleZ;
+        PsxVectorNormal((EffectScratchWork *)((int)work + 168), (EffectScratchWork *)((int)work + 168));
+        rowLength = AngleBetweenVectors((ScaleWork *)((int)work + 152), (ScaleWork *)((int)work + 168), (EffectScratchWork *)((int)work + 184));
+        if (work->axisY > 0) {
+            rowLength = 0x1000 - rowLength;
+        }
+        if (middleY < -555) {
+            *(s16 *)((char *)nightmareUpperOrder + ownUpperCount * 4) = rowLength;
+            *(u8 *)((char *)nightmareUpperOrder + ownUpperCount * 4 + 2) = indexCur;
+            *(u8 *)((char *)nightmareUpperOrder + ownUpperCount * 4 + 3) = 1;
+            ownUpperCount++;
+        } else {
+            *(s16 *)((char *)nightmareLowerOrder + lowerCountHere * 4) = rowLength;
+            *(u8 *)((char *)nightmareLowerOrder + lowerCountHere * 4 + 2) = indexCur;
+            *(u8 *)((char *)nightmareLowerOrder + lowerCountHere * 4 + 3) = 0;
+            lowerCountHere++;
+        }
+    }
+    rowLength = myFaceCount / 2;
+    for (indexCur = 0; indexCur < rowLength - 1; indexCur++) {
+        for (ownUpperCount = indexCur + 1; ownUpperCount < rowLength; ownUpperCount++) {
+            if (*(s16 *)((char *)nightmareUpperOrder + indexCur * 4) > *(s16 *)((char *)nightmareUpperOrder + ownUpperCount * 4)) {
+                lowerCountHere = nightmareUpperOrder[indexCur];
+                nightmareUpperOrder[indexCur] = nightmareUpperOrder[ownUpperCount];
+                nightmareUpperOrder[ownUpperCount] = lowerCountHere;
+            }
+            if (*(s16 *)((char *)nightmareLowerOrder + indexCur * 4) > *(s16 *)((char *)nightmareLowerOrder + ownUpperCount * 4)) {
+                lowerCountHere = nightmareLowerOrder[indexCur];
+                nightmareLowerOrder[indexCur] = nightmareLowerOrder[ownUpperCount];
+                nightmareLowerOrder[ownUpperCount] = lowerCountHere;
+            }
+        }
+    }
+    ownUpperCount = 255;
+    oneSpareColumns = 256 % rowLength;
+    face = (NightmareWindFace *)((int)faces + 4);
+    for (indexCur = 0; indexCur < rowLength; indexCur++) {
+        upperFace = *(u8 *)((char *)nightmareUpperOrder + indexCur * 4 + 2);
+        middleY = *(u8 *)((char *)nightmareLowerOrder + indexCur * 4 + 2);
+        if (indexCur < rowLength - oneSpareColumns) {
+            lowerCountHere = ownUpperCount - 256 / rowLength;
+        } else {
+            lowerCountHere = ownUpperCount - 256 / rowLength - 1;
+            if (lowerCountHere < 0) {
+                lowerCountHere = 0;
+            }
+        }
+        face[upperFace].u2 = lowerCountHere;
+        face[upperFace].u0 = lowerCountHere;
+        face[upperFace].u3 = ownUpperCount;
+        face[upperFace].u1 = ownUpperCount;
+        face[upperFace].v1 = 192;
+        face[upperFace].v0 = 192;
+        face[upperFace].v3 = 128;
+        face[upperFace].v2 = 128;
+        face[middleY].u2 = ownUpperCount;
+        face[middleY].u0 = ownUpperCount;
+        face[middleY].u3 = lowerCountHere;
+        face[middleY].u1 = lowerCountHere;
+        face[middleY].v1 = 192;
+        face[middleY].v0 = 192;
+        face[middleY].v3 = 255;
+        face[middleY].v2 = 255;
+        ownUpperCount = lowerCountHere;
+    }
+    return (int *)face;
+}
+
+/* WHAT IT DOES: Task that runs Nightmare from the darkening of the stage to its end.
+ * HOW: The stage goes dark over 6 frames and gets its light back from frame 77. On frame 13 the
+ *      screen is black for a moment. Frame 21: the whirl. Frames 36 to 56: two sparks a frame
+ *      round the target. Frames 50 to 64: on every second one a coloured streak. Frame 60: four
+ *      ghosts with trails of eight places. The target shows the hit on frame 65; the task ends
+ *      at 85.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00461D3F ff7 RunNightmare */
+void RunNightmare(void)
+{
+    ShownEffectTask *task;
+    MovingEffectTask *started;
+    int part;
+    int baseSize;
+    int thisReach;
+    int thisIndex;
+    s16 fadeLevel;
+
+    if (battlePaused) {
+    } else {
+        task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        if (task->frame >= 13 && task->frame < 21) {
+            if (task->frame == 13) {
+                FadeScreenToWhite(1);
+            }
+            if (task->frame == 15) {
+                FadeScreenFromWhite(2);
+            }
+        }
+        if (task->frame == 21) {
+            started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateNightmareWhirl)];
+            *(Block8 *)((char *)started + 4) = *(Block8 *)((char *)task + 4);
+            started->y = 0;
+            started->stepX = 0;
+            started->stepY = 288;
+            started->stepZ = (task->valueD << 12) / 655;
+            started->valueB = (started->stepZ >> 1) / 22;
+            started->valueC = 0;
+            started->stepC = started->stepZ / 3 * 2 / 22;
+        }
+        if (task->frame >= 36 && task->frame <= 56) {
+            baseSize = task->valueD / 3 * 2;
+            thisReach = baseSize;
+            if (baseSize > 0x4f2) {
+                baseSize = 0x4f2;
+            }
+            baseSize = (baseSize << 12) / 256;
+            for (thisIndex = 0; thisIndex < 2; thisIndex++) {
+                started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateNightmareSpark)];
+                *(Block8 *)((char *)started + 4) = *(Block8 *)((char *)task + 4);
+                started->x += rand() % (thisReach * 2) - thisReach;
+                started->y += rand() % (thisReach * 2) - thisReach;
+                started->z += rand() % (thisReach * 2) - thisReach;
+                part = rand() % 0x900 + 0x600;
+                started->valueD = baseSize * part >> 12;
+                started->stepD = rand() % 3 * 64;
+            }
+        }
+        if (task->frame >= 50 && (task->frame <= 64 && task->frame & 1)) {
+            started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateNightmareStreak)];
+            *(Block8 *)((char *)started + 4) = *(Block8 *)((char *)task + 4);
+            started->stepX = rand() % 0x1000;
+            started->stepY = rand() % 170 + 128;
+            if (started->stepX & 1) {
+                started->stepY = -started->stepY;
+            }
+            started->stepZ = rand() % 0x400 - 512;
+            started->valueC = (task->frame * 700 & 0xfff) + rand() % 500;
+            baseSize = (task->valueD << 12) / 0x546;
+            part = rand() % 0x600 + 0xb00;
+            started->valueD = baseSize * part >> 12;
+            started->stepD = baseSize >> 4;
+            started->target = rand() % 9 + 17;
+        }
+        if (task->frame == 60) {
+            thisReach = task->valueD + (task->valueD >> 1);
+            for (thisIndex = 0; thisIndex < 4; thisIndex++) {
+                started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateNightmareGhost)];
+                *(Block8 *)((char *)started + 4) = *(Block8 *)((char *)task + 4);
+                started->y = 0xff94;
+                started->valueA = rand() % 8 + thisIndex;
+                started->stepX = rand() % 0x1000;
+                started->stepY = rand() % 120 + 70;
+                if (started->stepX & 1) {
+                    started->stepY = -started->stepY;
+                }
+                started->stepZ = thisReach + rand() % 200;
+                started->valueD = 0x1851;
+                started->stepD = -(rand() % 50 + 28);
+                started->target = thisIndex;
+                started->otherActor = 0;
+                nightmareTrails[thisIndex].placeCount = 0;
+                nightmareTrails[thisIndex].oldestPlace = 0;
+                nightmareTrails[thisIndex].nextPlace = 0;
+                nightmareTrails[thisIndex].placeLimit = 8;
+                nightmareTrails[thisIndex].newestPlace = -1;
+            }
+        }
+        if (task->frame == 50) {
+            PlayEffectSound(40, GetSoundPan((EffectScratchVector *)((int)task + 4)), 362);
+        } else if (task->frame == 60) {
+            PlayEffectSound(41, GetSoundPan((EffectScratchVector *)((int)task + 4)), 379);
+        } else if (task->frame == 85) {
+            PlayEffectSound(41, GetSoundPan((EffectScratchVector *)((int)task + 4)), 0);
+        }
+        if (task->frame < 6) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            fadeLevel = task->frame * 341;
+        } else if (task->frame >= 77) {
+            fadeLevel = 0x800 - (task->frame - 77) * 256;
+        } else {
+            fadeLevel = 0x800;
+        }
+        if (task->frame == 65) {
+            ShowTargetHit(nightmareTarget);
+        }
+        if (task->frame >= 85) {
+            fadeLevel = 0;
+            task->state = 0xffff;
+        }
+        stageFadeLevel = fadeLevel;
+        task->frame++;
+    }
+}
+
+/* WHAT IT DOES: Flies one ghost of Nightmare round a centre that rises, and draws it with its
+ *      trail.
+ * HOW: The task waits for its delay first. The place is put into a ring of eight, and two of
+ *      the last places give the direction that the ghost is turned to. The brightness goes up
+ *      for 4 frames and down from frame 20. The trail is one picture of smoke for each place in
+ *      the ring. The slot is freed at frame 28.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004623CF ff7 UpdateNightmareGhost */
+void UpdateNightmareGhost(void)
+{
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    MovingEffectTask *task;
+    s16 cur_place[2];
+    s16 flightZHere;
+    int *trailHere;
+    int flatX;
+    int headingY;
+    int ownFlatZ;
+    int notUsed;
+    NightmareTrailPlace *trailPlaces;
+    int curAngle;
+    int thePreviousPlace;
+    int newestPlace;
+    s16 thisTurn[2];
+    s16 leanZ;
+    int tiltMatrixHere[8];
+    int myAxisX;
+    int oneAxisY;
+    int axis_z_held;
+    int unused;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+    u8 oneLight;
+
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    trailHere = (int *)(task->target * 104 + (int)&nightmareTrails[0].nextPlace);
+    trailPlaces = (NightmareTrailPlace *)(task->target * 160 + (int)nightmareTrailPlaces);
+    if (task->otherActor < task->valueA) {
+        if (!battlePaused) {
+            task->otherActor++;
         }
     } else {
-        local_50b[0] = 0;
-        local_50b[1] = local_80g->f0C;
-        local_4C = 0;
-        func_0066239E((P_00B3F1F0 *)(int)local_50b, (S_00663133_8 *)(int)local_A0b);
-        local_7Cj[0] = 0;
-        local_7Cj[1] = 0;
-        local_78g = -local_80g->f10;
-        func_006617FF((S_005D2B8F_C *)(int)local_A0b, (P_009E5084 *)(int)local_7Cj, (P_00BADF18 *)(int)local_7Cj);
-        local_7Cj[0] += local_80g->f04;
-        local_7Cj[1] += local_80g->f06;
-        local_78g += local_80g->f08;
-        if (!D_00DB2454) {
-            *(Block8 *)((char *)local_60c + *local_74h * 8) = *(Block8 *)local_7Cj;
-            func_004629AA(local_74h, (P_009E5084 *)(*local_74h * 8 + (int)local_60c));
+        thisTurn[0] = 0;
+        thisTurn[1] = task->stepX;
+        leanZ = 0;
+        PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)turnMatrix);
+        cur_place[0] = 0;
+        cur_place[1] = 0;
+        flightZHere = -task->stepZ;
+        PsxApplyMatrixSV((PsxMatrix *)turnMatrix, (EffectScratchVector *)cur_place, (PointWork *)cur_place);
+        cur_place[0] += task->x;
+        cur_place[1] += task->y;
+        flightZHere += task->z;
+        if (!battlePaused) {
+            *(Block8 *)((char *)trailPlaces + *trailHere * 8) = *(Block8 *)cur_place;
+            AddNightmareTrailPlace(trailHere, (EffectScratchVector *)(*trailHere * 8 + (int)trailPlaces));
         }
-        if (!local_80g->f02) {
-            if (!D_00DB2454) {
-                local_80g->f02++;
-                local_80g->f0C += local_80g->f0E;
+        if (!task->frame) {
+            if (!battlePaused) {
+                task->frame++;
+                task->stepX += task->stepY;
             }
         } else {
-            local_54a = local_74h[4];
-            local_58d = local_74h[5];
-            local_70e = local_60c[local_54a].f00 - local_60c[local_58d].f00;
-            local_6Ci = 0;
-            local_68f = local_60c[local_54a].f04 - local_60c[local_58d].f04;
-            func_00663370((P_00A21A58 *)(int)&local_70e, (P_00A21A58 *)(int)&local_70e);
-            local_5Cg = func_005D31B0((P_00A97BB4 *)D_007E30A0, (P_00A97BB4 *)(int)&local_70e, (P_00A21A58 *)(int)&local_28p);
-            func_005D3261(local_5Cg, (S_005D3261_C *)(int)local_A0b, (S_005D3261_10 *)(int)&local_28p);
-            local_28p = local_60c[local_54a].f00 - local_60c[local_58d].f00;
-            local_24a = local_60c[local_54a].f02 - local_60c[local_58d].f02;
-            local_20a = local_60c[local_54a].f04 - local_60c[local_58d].f04;
-            func_00663370((P_00A21A58 *)(int)&local_28p, (P_00A21A58 *)(int)&local_28p);
-            local_5Cg = func_005D31B0((P_00A97BB4 *)(int)&local_70e, (P_00A97BB4 *)(int)&local_28p, (P_00A21A58 *)(int)&local_28p);
-            func_005D3261(local_5Cg, (S_005D3261_C *)(int)local_48o, (S_005D3261_10 *)(int)&local_28p);
-            func_00661BF4((S_005D2B8F_C *)(int)local_48o, (S_00660E0B_8 *)(int)local_A0b);
-            *(int *)((char *)local_90i + 2) = local_60c[local_54a].f00;
-            *(int *)((char *)local_90i + 6) = local_60c[local_54a].f02;
-            *(int *)((char *)local_88i + 2) = local_60c[local_54a].f04;
-            local_Ck = local_80g->f18;
-            local_10l = local_Ck;
-            local_14o = local_10l;
-            func_00662E50((S_005D2B8F_C *)(int)local_A0b, (P_00A97BB4 *)(int)&local_14o);
-            func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_A0b, (S_00660E0B_8 *)(int)local_A0b);
-            func_00663133((S_00663133_8 *)(int)local_A0b);
-            func_006631C7((S_00660E0B_8 *)(int)local_A0b);
-            local_18o = (S_005D1B14_8 *)func_00660AC0(0);
-            local_18o->f00 = func_00688905(2, D_00A32FD8);
-            local_18o->f04 = 136;
-            local_18o->f08 = 0;
-            local_18o->f0A = 0;
-            local_18o->f0C = 0;
-            local_18o->f0E = 0;
-            if (local_80g->f02 < 4) {
-                local_18o->f0A = 0x1000 - local_80g->f02 * 512;
-                local_4i = local_80g->f02 * 14;
-            } else if (local_80g->f02 >= 20) {
-                local_54a = local_80g->f02 - 20;
-                local_18o->f0A = local_54a * 512;
-                local_4i = 112 - local_54a * 14;
+            newestPlace = trailHere[4];
+            thePreviousPlace = trailHere[5];
+            flatX = trailPlaces[newestPlace].x - trailPlaces[thePreviousPlace].x;
+            headingY = 0;
+            ownFlatZ = trailPlaces[newestPlace].z - trailPlaces[thePreviousPlace].z;
+            PsxVectorNormal((EffectScratchWork *)&flatX, (EffectScratchWork *)&flatX);
+            curAngle = AngleBetweenVectors((ScaleWork *)nightmareGhostForward, (ScaleWork *)&flatX, (EffectScratchWork *)&myAxisX);
+            BuildAxisAngleMatrix(curAngle, (PsxMatrix *)turnMatrix, (EffectScratchWork *)&myAxisX);
+            myAxisX = trailPlaces[newestPlace].x - trailPlaces[thePreviousPlace].x;
+            oneAxisY = trailPlaces[newestPlace].y - trailPlaces[thePreviousPlace].y;
+            axis_z_held = trailPlaces[newestPlace].z - trailPlaces[thePreviousPlace].z;
+            PsxVectorNormal((EffectScratchWork *)&myAxisX, (EffectScratchWork *)&myAxisX);
+            curAngle = AngleBetweenVectors((ScaleWork *)&flatX, (ScaleWork *)&myAxisX, (EffectScratchWork *)&myAxisX);
+            BuildAxisAngleMatrix(curAngle, (PsxMatrix *)tiltMatrixHere, (EffectScratchWork *)&myAxisX);
+            PsxMulMatrix2((PsxMatrix *)tiltMatrixHere, (PsxMatrixNode *)turnMatrix);
+            *(int *)((char *)shiftXY + 2) = trailPlaces[newestPlace].x;
+            *(int *)((char *)shiftXY + 6) = trailPlaces[newestPlace].y;
+            *(int *)((char *)shiftDepth + 2) = trailPlaces[newestPlace].z;
+            scaleZ = task->valueD;
+            curScaleY = scaleZ;
+            scaleX = curScaleY;
+            PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+            PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+            PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+            request = (ModelDrawRequest *)GetScratchpad(0);
+            request->model = GetDrawingOfSet(2, nightmareDrawings);
+            request->flags = 136;
+            request->textureScroll = 0;
+            request->fade = 0;
+            request->texturePage = 0;
+            request->palette = 0;
+            if (task->frame < 4) {
+                request->fade = 0x1000 - task->frame * 512;
+                oneLight = task->frame * 14;
+            } else if (task->frame >= 20) {
+                newestPlace = task->frame - 20;
+                request->fade = newestPlace * 512;
+                oneLight = 112 - newestPlace * 14;
             } else {
-                local_18o->f0A = 0;
-                local_4i = 112;
+                request->fade = 0;
+                oneLight = 112;
             }
-            func_00662E1F(0, 0, 0);
-            D_00C10118 = func_005D1B14(local_18o, D_00BD27D8 + 112, 12, D_00C10118);
-            D_007E30BA = local_4i;
-            D_007E30B9 = D_007E30BA;
-            D_007E30B8 = D_007E30B9;
-            local_58d = 0x1c20;
-            D_007E30B0 = func_00688985(1, D_00A32FD8);
-            D_007E30B4 = func_00688945(1, D_00A32FD8);
-            local_54a = local_74h[1];
-            for (local_5Cg = 0; local_5Cg < local_74h[2]; local_54a++, local_5Cg++) {
-                if (local_54a >= 8) {
-                    local_54a = 0;
+            PsxSetFarColour(0, 0, 0);
+            effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+            nightmareSmokeBlue = oneLight;
+            nightmareSmokeGreen = nightmareSmokeBlue;
+            nightmareSmokeRed = nightmareSmokeGreen;
+            thePreviousPlace = 0x1c20;
+            nightmareSmokeSprite = GetSecondOfSet(1, nightmareDrawings);
+            nightmareSmokeTexture = GetSpriteOfSet(1, nightmareDrawings);
+            newestPlace = trailHere[1];
+            for (curAngle = 0; curAngle < trailHere[2]; newestPlace++, curAngle++) {
+                if (newestPlace >= 8) {
+                    newestPlace = 0;
                 }
-                D_007E30BC = local_5Cg * 2;
-                func_005D2AB4((P_009E5084 *)local_74h[local_54a + 6], local_58d, -(local_58d >> 4));
-                D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_007E30B0, D_00BD27D8 + 112, 12, D_00C10118);
+                nightmareSmokeFrame = curAngle * 2;
+                PlaceScaledBillboard((EffectScratchVector *)trailHere[newestPlace + 6], thePreviousPlace, -(thePreviousPlace >> 4));
+                effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&nightmareSmokeSprite, battleOrderingTable + 112, 12, effectPacketPointer);
             }
-            if (local_80g->f02 >= 28) {
-                local_80g->f00 = 0xffff;
+            if (task->frame >= 28) {
+                task->state = 0xffff;
             }
-            if (D_00DB2454) {
+            if (battlePaused) {
                 return;
             }
-            local_80g->f0C += local_80g->f0E;
-            local_80g->f0E += local_80g->f0E >> 6;
-            local_80g->f06 += local_80g->f1A;
-            if (local_80g->f02 < 12) {
-                local_80g->f1A += local_80g->f1A >> 4;
+            task->stepX += task->stepY;
+            task->stepY += task->stepY >> 6;
+            task->y += task->stepD;
+            if (task->frame < 12) {
+                task->stepD += task->stepD >> 4;
             } else {
-                local_80g->f1A += local_80g->f1A / 12;
+                task->stepD += task->stepD / 12;
             }
-            local_80g->f02++;
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x004629AA ff7 func_004629AA */
-void func_004629AA(int *arg0, P_009E5084 *arg1)
+/* WHAT IT DOES: Adds a place to the ring of the last places of a ghost of Nightmare.
+ * HOW: The number of the newest place becomes the number of the one before. When the ring is
+ *      full, the oldest place is dropped, so that one less than the limit is kept.
+ * Entry: the head of the ring and the place.
+ * Exit: nothing; the ring is changed. */
+/* @implements 0x004629AA ff7 AddNightmareTrailPlace */
+void AddNightmareTrailPlace(int *trail, EffectScratchVector *place)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int limit;
+    int count;
+    int thisOldest;
+    int slot;
 
-    arg0[5] = arg0[4];
-    arg0[4] = *arg0;
-    local_4i = arg0[4];
-    local_8e = arg0[1];
-    local_Cd = arg0[2];
-    local_10i = arg0[3];
-    arg0[local_4i + 6] = (int)arg1;
-    local_4i++;
-    local_Cd++;
-    if (local_4i >= local_10i) {
-        local_4i = 0;
+    trail[5] = trail[4];
+    trail[4] = *trail;
+    slot = trail[4];
+    thisOldest = trail[1];
+    count = trail[2];
+    limit = trail[3];
+    trail[slot + 6] = (int)place;
+    slot++;
+    count++;
+    if (slot >= limit) {
+        slot = 0;
     }
-    if (local_Cd >= local_10i) {
-        local_Cd = local_10i;
+    if (count >= limit) {
+        count = limit;
     }
-    if (local_4i == local_8e) {
-        local_8e++;
-        local_Cd--;
-        if (local_8e >= local_10i) {
-            local_8e = 0;
+    if (slot == thisOldest) {
+        thisOldest++;
+        count--;
+        if (thisOldest >= limit) {
+            thisOldest = 0;
         }
     }
-    *arg0 = local_4i;
-    arg0[1] = local_8e;
-    arg0[2] = local_Cd;
-    arg0[3] = local_10i;
+    *trail = slot;
+    trail[1] = thisOldest;
+    trail[2] = count;
+    trail[3] = limit;
 }
 
-/* @draft 0x00462A77 ff7 func_00462A77 */
-void func_00462A77(void)
+/* WHAT IT DOES: Task of a coloured streak that runs round the target of Nightmare.
+ * HOW: The life of 17 to 25 frames is cut in three: the colour goes from red to violet, then to
+ *      blue, and in the last third it fades to black by the frames since the ninth. A step that
+ *      would stay blue until frame 9 is never reached, as two thirds of the shortest life are
+ *      longer. The model turns and grows faster and faster.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00462A77 ff7 UpdateNightmareStreak */
+void UpdateNightmareStreak(void)
 {
-    int local_6C[4];
-    int local_5Cj[2];
-    int local_54h[2];
-    S_00462A77_m4C *local_4Ch;
-    int unused_48p;
-    S_00462A77_m44 *local_44c;
-    int local_40e;
-    int local_3Ce;
-    s16 local_38b[2];
-    s16 local_34p;
-    int local_30a[8];
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    MovingEffectTask *task;
+    int unused;
+    ModelDrawWork *drawWork;
+    int colourShare;
+    int ownPartLength;
+    s16 turn[2];
+    s16 turnZNow;
+    int tiltMatrix[8];
+    int theScaleX;
+    int sizeYWord;
+    int scaleZ;
+    int unusedKept;
 
-    local_4Ch = (S_00462A77_m4C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_38b[0] = 0;
-    local_38b[1] = local_4Ch->f0C;
-    local_34p = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_38b, (S_00663133_8 *)(int)local_6C);
-    *(int *)((char *)local_5Cj + 2) = local_4Ch->f04;
-    *(int *)((char *)local_5Cj + 6) = local_4Ch->f06;
-    *(int *)((char *)local_54h + 2) = local_4Ch->f08;
-    local_38b[0] = local_4Ch->f10;
-    local_38b[1] = 0;
-    local_34p = local_4Ch->f14;
-    func_0066239E((P_00B3F1F0 *)(int)local_38b, (S_00663133_8 *)(int)local_30a);
-    func_00661BF4((S_005D2B8F_C *)(int)local_30a, (S_00660E0B_8 *)(int)local_6C);
-    local_8h = local_4Ch->f18;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_6C, (P_00A97BB4 *)(int)&local_10n);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_6C, (S_00660E0B_8 *)(int)local_6C);
-    func_00663133((S_00663133_8 *)(int)local_6C);
-    func_006631C7((S_00660E0B_8 *)(int)local_6C);
-    func_00666D40();
-    local_44c = (S_00462A77_m44 *)func_00660AC0(0);
-    local_44c->f00 = (int *)D_007E2AA8;
-    local_44c->f04 = D_00BD27D8 + 112;
-    local_44c->f08 = 12;
-    local_44c->f0C = func_00666D07();
-    local_3Ce = local_4Ch->f1C / 3;
-    if (local_4Ch->f02 < local_3Ce) {
-        local_44c->fD8 = 128;
-        local_44c->fD9 = 8;
-        local_44c->fDA = 16;
-        local_44c->fDC = 96;
-        local_44c->fDD = 8;
-        local_44c->fDE = 128;
-        local_40e = 0x1000 / local_3Ce * local_4Ch->f02;
-    } else if (local_4Ch->f02 < local_3Ce * 2) {
-        local_44c->fD8 = 96;
-        local_44c->fD9 = 8;
-        local_44c->fDA = 128;
-        local_44c->fDC = 16;
-        local_44c->fDD = 8;
-        local_44c->fDE = 128;
-        local_40e = 0x1000 / local_3Ce * (local_4Ch->f02 - local_3Ce);
-    } else if (local_4Ch->f02 < 9) {
-        local_44c->fD8 = 16;
-        local_44c->fD9 = 8;
-        local_44c->fDA = 128;
-        local_44c->fDC = 16;
-        local_44c->fDD = 8;
-        local_44c->fDE = 128;
-        local_40e = 0;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turn[0] = 0;
+    turn[1] = task->stepX;
+    turnZNow = 0;
+    PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    turn[0] = task->stepZ;
+    turn[1] = 0;
+    turnZNow = task->valueC;
+    PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)tiltMatrix);
+    PsxMulMatrix2((PsxMatrix *)tiltMatrix, (PsxMatrixNode *)turnMatrix);
+    scaleZ = task->valueD;
+    sizeYWord = scaleZ;
+    theScaleX = sizeYWord;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&theScaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    UpdateGteMatrices();
+    drawWork = (ModelDrawWork *)GetScratchpad(0);
+    drawWork->model = (int *)nightmareStreakModel;
+    drawWork->orderingTable = battleOrderingTable + 112;
+    drawWork->depthShift = 12;
+    drawWork->packet = (int)GetPrimitiveBuffer();
+    ownPartLength = task->target / 3;
+    if (task->frame < ownPartLength) {
+        drawWork->baseRed = 128;
+        drawWork->baseGreen = 8;
+        drawWork->baseBlue = 16;
+        drawWork->farRed = 96;
+        drawWork->farGreen = 8;
+        drawWork->farBlue = 128;
+        colourShare = 0x1000 / ownPartLength * task->frame;
+    } else if (task->frame < ownPartLength * 2) {
+        drawWork->baseRed = 96;
+        drawWork->baseGreen = 8;
+        drawWork->baseBlue = 128;
+        drawWork->farRed = 16;
+        drawWork->farGreen = 8;
+        drawWork->farBlue = 128;
+        colourShare = 0x1000 / ownPartLength * (task->frame - ownPartLength);
+    } else if (task->frame < 9) {
+        drawWork->baseRed = 16;
+        drawWork->baseGreen = 8;
+        drawWork->baseBlue = 128;
+        drawWork->farRed = 16;
+        drawWork->farGreen = 8;
+        drawWork->farBlue = 128;
+        colourShare = 0;
     } else {
-        local_44c->fD8 = 16;
-        local_44c->fD9 = 8;
-        local_44c->fDA = 128;
-        local_44c->fDC = 0;
-        local_44c->fDD = 0;
-        local_44c->fDE = 0;
-        local_40e = (local_4Ch->f02 - 9) * 512;
+        drawWork->baseRed = 16;
+        drawWork->baseGreen = 8;
+        drawWork->baseBlue = 128;
+        drawWork->farRed = 0;
+        drawWork->farGreen = 0;
+        drawWork->farBlue = 0;
+        colourShare = (task->frame - 9) * 512;
     }
-    D_00C10118 = func_00462DB5(local_44c, local_40e);
-    if (local_4Ch->f02 >= local_4Ch->f1C) {
-        local_4Ch->f00 = 0xffff;
+    effectPacketPointer = DrawNightmareStreak(drawWork, colourShare);
+    if (task->frame >= task->target) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4Ch->f0C += local_4Ch->f0E;
-        local_4Ch->f18 += local_4Ch->f1A;
-        local_4Ch->f1A += local_4Ch->f1A >> 4;
-        local_4Ch->f02++;
+        task->stepX += task->stepY;
+        task->valueD += task->stepD;
+        task->stepD += task->stepD >> 4;
+        task->frame++;
     }
 }
 
-/* @draft 0x00462DB5 ff7 func_00462DB5 */
-S_0044246C_m50 *func_00462DB5(S_00462A77_m44 *arg0, int arg1)
+/* WHAT IT DOES: Draws the model of a coloured streak of Nightmare.
+ * HOW: The faces stand after the points; the length word at the start of the model tells where.
+ *      The first three words of the face data are stepped over, as this model only has faces
+ *      with four colours.
+ * Entry: the work area with the model and its two colours, and how far the colour has gone from
+ *        the first to the second.
+ * Exit: the next free packet. */
+/* @implements 0x00462DB5 ff7 DrawNightmareStreak */
+PsxTexturedPacket *DrawNightmareStreak(ModelDrawWork *work, int blend)
 {
-    int local_8a;
-    int *local_4i;
+    int points;
+    int *faces;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f10 = *local_4i & ~0xffff;
-    local_4i += 3;
-    local_4i = func_00462E11(arg0, local_8a, local_4i, arg1);
-    return (S_0044246C_m50 *)arg0->f0C;
+    points = (int)work->model + 4;
+    faces = (int *)(points + *work->model);
+    work->textureBits = *faces & ~0xffff;
+    faces += 3;
+    faces = DrawNightmareStreakFaces(work, points, faces, blend);
+    return (PsxTexturedPacket *)work->packet;
 }
 
-/* @draft 0x00462E11 ff7 func_00462E11 */
-int *func_00462E11(S_00462A77_m44 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Draws the faces with four corners of a coloured streak of Nightmare.
+ * HOW: The model only holds a brightness for each corner, 128 being full. The first colour is
+ *      made darker by it and then faded towards the second one. A corner with brightness 0
+ *      stays black. All packets are blended, and every face is built in the same packet, as it
+ *      is handed on at once.
+ * Entry: the work area, the points, the list of faces, and how far the colour has gone from the
+ *        first to the second.
+ * Exit: where the list of faces ends. */
+/* @implements 0x00462E11 ff7 DrawNightmareStreakFaces */
+int *DrawNightmareStreakFaces(ModelDrawWork *work, int points, int *faces, int blend)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    S_00462E11_mC *local_Ch;
-    S_00462E11_m8 *local_8g;
-    int local_4i;
+    int myFaceCount;
+    int darkening;
+    int brightness;
+    int theIndex;
+    PsxShadedQuad *myPacket;
+    NightmareStreakFace *face;
+    int depthDifference;
 
-    local_1Ck = *arg2;
-    local_4i = 14 - arg0->f08;
-    local_8g = (S_00462E11_m8 *)((int)arg2 + 4);
-    local_Ch = (S_00462E11_mC *)arg0->f0C;
-    for (local_10c = 0; local_10c < local_1Ck; local_10c++, local_8g++) {
-        *(Block8 *)((char *)arg0 + 96) = *(Block8 *)((char *)arg1 + local_8g->f00);
-        *(Block8 *)((char *)arg0 + 104) = *(Block8 *)((char *)arg1 + local_8g->f02);
-        *(Block8 *)((char *)arg0 + 112) = *(Block8 *)((char *)arg1 + local_8g->f04);
-        *(Block8 *)((char *)arg0 + 120) = *(Block8 *)((char *)arg1 + local_8g->f06);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 96), (P_00A488B4 *)((int)arg0 + 104), (P_00A488B4 *)((int)arg0 + 112));
-        func_006674CD();
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14) {
-            func_006674EE((S_006670D7_8 *)((int)arg0 + 120));
-            func_006674FB();
-            func_0066752E((int *)((int)arg0 + 28));
-            local_14d = local_8g->f08 & 0xff;
-            if (local_14d) {
-                local_18f = 0x1000 - local_14d * 32;
-                func_00662E1F(0, 0, 0);
-                func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 216), local_18f, (P_00A76A28 *)((int)arg0 + 208));
-                func_00662E1F(arg0->fDC, arg0->fDD, arg0->fDE);
-                func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 208), arg3, (P_00A76A28 *)((int)local_Ch + 4));
+    myFaceCount = *faces;
+    depthDifference = 14 - work->depthShift;
+    face = (NightmareStreakFace *)((int)faces + 4);
+    myPacket = (PsxShadedQuad *)work->packet;
+    for (theIndex = 0; theIndex < myFaceCount; theIndex++, face++) {
+        *(Block8 *)((char *)work + 96) = *(Block8 *)((char *)points + face->corner0);
+        *(Block8 *)((char *)work + 104) = *(Block8 *)((char *)points + face->corner1);
+        *(Block8 *)((char *)work + 112) = *(Block8 *)((char *)points + face->corner2);
+        *(Block8 *)((char *)work + 120) = *(Block8 *)((char *)points + face->corner3);
+        GteLoadVertices((ScratchCorners *)((int)work + 96), (TracedPoint *)((int)work + 104), (TracedPoint *)((int)work + 112));
+        GteTransformTriangle();
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing) {
+            GteLoadVertex3((ScratchCorners *)((int)work + 120));
+            GteTransformVertex3();
+            GteStoreAverageDepth((int *)((int)work + 28));
+            brightness = face->brightness0 & 0xff;
+            if (brightness) {
+                darkening = 0x1000 - brightness * 32;
+                PsxSetFarColour(0, 0, 0);
+                PsxDpqColour((ColourBytes *)((int)work + 216), darkening, (ColourBytes *)((int)work + 208));
+                PsxSetFarColour(work->farRed, work->farGreen, work->farBlue);
+                PsxDpqColour((ColourBytes *)((int)work + 208), blend, (ColourBytes *)((int)myPacket + 4));
             } else {
-                local_Ch->f04 = 0;
+                myPacket->colour0 = 0;
             }
-            local_14d = local_8g->f0C & 0xff;
-            if (local_14d) {
-                local_18f = 0x1000 - local_14d * 32;
-                func_00662E1F(0, 0, 0);
-                func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 216), local_18f, (P_00A76A28 *)((int)arg0 + 208));
-                func_00662E1F(arg0->fDC, arg0->fDD, arg0->fDE);
-                func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 208), arg3, (P_00A76A28 *)((int)local_Ch + 12));
+            brightness = face->brightness1 & 0xff;
+            if (brightness) {
+                darkening = 0x1000 - brightness * 32;
+                PsxSetFarColour(0, 0, 0);
+                PsxDpqColour((ColourBytes *)((int)work + 216), darkening, (ColourBytes *)((int)work + 208));
+                PsxSetFarColour(work->farRed, work->farGreen, work->farBlue);
+                PsxDpqColour((ColourBytes *)((int)work + 208), blend, (ColourBytes *)((int)myPacket + 12));
             } else {
-                local_Ch->f0C = 0;
+                myPacket->colour1 = 0;
             }
-            local_14d = local_8g->f10 & 0xff;
-            if (local_14d) {
-                local_18f = 0x1000 - local_14d * 32;
-                func_00662E1F(0, 0, 0);
-                func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 216), local_18f, (P_00A76A28 *)((int)arg0 + 208));
-                func_00662E1F(arg0->fDC, arg0->fDD, arg0->fDE);
-                func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 208), arg3, (P_00A76A28 *)((int)local_Ch + 20));
+            brightness = face->brightness2 & 0xff;
+            if (brightness) {
+                darkening = 0x1000 - brightness * 32;
+                PsxSetFarColour(0, 0, 0);
+                PsxDpqColour((ColourBytes *)((int)work + 216), darkening, (ColourBytes *)((int)work + 208));
+                PsxSetFarColour(work->farRed, work->farGreen, work->farBlue);
+                PsxDpqColour((ColourBytes *)((int)work + 208), blend, (ColourBytes *)((int)myPacket + 20));
             } else {
-                local_Ch->f14 = 0;
+                myPacket->colour2 = 0;
             }
-            local_14d = local_8g->f14 & 0xff;
-            if (local_14d) {
-                local_18f = 0x1000 - local_14d * 32;
-                func_00662E1F(0, 0, 0);
-                func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 216), local_18f, (P_00A76A28 *)((int)arg0 + 208));
-                func_00662E1F(arg0->fDC, arg0->fDD, arg0->fDE);
-                func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 208), arg3, (P_00A76A28 *)((int)local_Ch + 28));
+            brightness = face->brightness3 & 0xff;
+            if (brightness) {
+                darkening = 0x1000 - brightness * 32;
+                PsxSetFarColour(0, 0, 0);
+                PsxDpqColour((ColourBytes *)((int)work + 216), darkening, (ColourBytes *)((int)work + 208));
+                PsxSetFarColour(work->farRed, work->farGreen, work->farBlue);
+                PsxDpqColour((ColourBytes *)((int)work + 208), blend, (ColourBytes *)((int)myPacket + 28));
             } else {
-                local_Ch->f1C = 0;
+                myPacket->colour3 = 0;
             }
-            local_Ch->f00 = local_Ch->f00 & 0xffffff | 0x8000000;
-            *(u8 *)((char *)local_Ch + 7) = 58;
-            func_00669EEE((S_00669EEE_m64 *)local_Ch);
+            myPacket->tag = myPacket->tag & 0xffffff | 0x8000000;
+            *(u8 *)((char *)myPacket + 7) = 58;
+            DrawPsxPrimitive((PsxPacket *)myPacket);
         }
     }
-    arg0->f0C = (S_00441CD3_m80 *)local_Ch;
-    return (int *)local_8g;
+    work->packet = (int)myPacket;
+    return (int *)face;
 }
 
-/* @draft 0x0046321E ff7 func_0046321E */
-void func_0046321E(void)
+/* WHAT IT DOES: Task of a spark round the target of Nightmare.
+ * HOW: Shows the pictures of the animation for 8 frames in one of three palettes.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0046321E ff7 UpdateNightmareSpark */
+void UpdateNightmareSpark(void)
 {
-    S_0046321E_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_0046321E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E30CC = local_4i->f02 | 0x8000;
-    D_007E30CE = local_4i->f1A;
-    D_007E30C0 = func_00688985(0, D_00A32FD8);
-    D_007E30C4 = func_00688945(0, D_00A32FD8);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f18, -(local_4i->f18 >> 4));
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_007E30C0, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 8) {
-        local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    nightmareSparkFrame = task->frame | 0x8000;
+    nightmareSparkPalette = task->stepD;
+    nightmareSparkSprite = GetSecondOfSet(0, nightmareDrawings);
+    nightmareSparkTexture = GetSpriteOfSet(0, nightmareDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueD, -(task->valueD >> 4));
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&nightmareSparkSprite, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 8) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004632FE ff7 func_004632FE */
-void func_004632FE(void)
+/* WHAT IT DOES: Task of the whirl of wind round the target of Nightmare.
+ * HOW: The model turns, gets wider each frame, and higher for the first 22 frames. The picture
+ *      of the wind is set for all four kinds of blended face. The model is drawn twice: first
+ *      with whatever options are left in the work memory, then with its own. It fades from
+ *      frame 24 and ends at 36. The first frame plays its sound.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004632FE ff7 UpdateNightmareWhirl */
+void UpdateNightmareWhirl(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004632FE_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_004632FE_m14 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    MovingEffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004632FE_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = local_20g->f0C;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f10;
-    local_10a = local_8h;
-    local_Cj = local_20g->f14;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_004632FE_m14 *)func_00660AC0(0);
-    local_14p->f00 = (int *)D_007E2490;
-    func_00666D40();
-    func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(4, D_00A32FD8));
-    func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(5, D_00A32FD8));
-    func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(6, D_00A32FD8));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(7, D_00A32FD8));
-    D_00C10118 = func_004635AC(local_14p, D_00BD27D8 + 112, 12, (int)D_00C10118);
-    local_14p->f04 = 40;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= 24) {
-        local_14p->f0A -= (local_20g->f02 - 24) * 10;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = 0;
+    thisTurn[1] = task->stepX;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    scaleZ = task->stepZ;
+    scaleX = scaleZ;
+    curScaleY = task->valueC;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = (DrawingList *)nightmareWhirlModel;
+    UpdateGteMatrices();
+    SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(4, nightmareDrawings));
+    SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(5, nightmareDrawings));
+    SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(6, nightmareDrawings));
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(7, nightmareDrawings));
+    effectPacketPointer = (PsxTexturedPacket *)DrawNightmareWind(request, battleOrderingTable + 112, 12, (int)effectPacketPointer);
+    request->flags = 40;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame >= 24) {
+        request->fade -= (task->frame - 24) * 10;
     }
-    D_00C10118 = func_004635AC(local_14p, D_00BD27D8 + 112, 12, (int)D_00C10118);
-    if (local_20g->f02 >= 36) {
-        local_20g->f00 = 0xffff;
+    effectPacketPointer = (PsxTexturedPacket *)DrawNightmareWind(request, battleOrderingTable + 112, 12, (int)effectPacketPointer);
+    if (task->frame >= 36) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f0E -= local_20g->f0E >> 6;
-        local_20g->f10 += local_20g->f12;
-        if (local_20g->f02 < 22) {
-            local_20g->f14 += local_20g->f16;
+        task->stepX += task->stepY;
+        task->stepY -= task->stepY >> 6;
+        task->stepZ += task->valueB;
+        if (task->frame < 22) {
+            task->valueC += task->stepC;
         }
-        if (!local_20g->f02) {
-            func_005BFF63(41, func_005C0035((P_009E5084 *)((int)local_20g + 4)), 539);
+        if (!task->frame) {
+            PlayEffectSound(41, GetSoundPan((EffectScratchVector *)((int)task + 4)), 539);
         }
-        local_20g->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004635AC ff7 func_004635AC */
-S_0044246C_m50 *func_004635AC(S_004632FE_m14 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a model with options for its colours, used for the whirl of Meteorain.
+ * HOW: Goes through the four lists of the model: textured triangles, textured faces with four
+ *      corners, coloured triangles and coloured faces with four corners. With option 0x20 both
+ *      sides are seen. With 0x80 the brightness comes from the model and is faded by the
+ *      request; otherwise faces with four corners take the brightness of the request, and
+ *      textured triangles whatever the last face left. With 8 the packets are blended.
+ * Entry: the request; the depth table, the depth shift and the packet, none of them used.
+ * Exit: the packet that was used last. */
+/* @implements 0x004635AC ff7 DrawNightmareWind */
+PsxShadedQuad *DrawNightmareWind(ModelDrawRequest *request, int depthTable, int depthShiftBits, int packetPlace)
 {
-    int local_4Cl;
-    S_004635AC_m48 *local_48j;
-    int unused_44c;
-    S_004635AC_m40 *local_40i;
-    int local_3Ci;
-    S_004635AC_m38 *local_38f;
-    S_004635AC_m34 *local_34;
-    int local_30e;
-    int local_2Ch;
-    S_004635AC_m28 *local_28b;
-    int local_24c[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth;
+    PsxTexturedPacket *texturedQuad;
+    int oneSpare;
+    PsxTexturedPacket *trianglePacketUsed;
+    int index;
+    NightmareFace *myFace;
+    PsxShadedQuad *colourQuad;
+    int theProjection;
+    int thisFacing;
+    PsxShadedQuad *theColourTriangle;
+    int shade[2];
+    int theFaceCount;
+    TracedPoint *pointC;
+    int points;
+    s16 pageBits;
+    TracedPoint *thePointB;
+    int spare;
+    ScratchCorners *pointA;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_004635AC_m38 *)(local_14n + *arg0->f00);
-    local_40i = (S_004635AC_m40 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    points = (int)request->model + 4;
+    myFace = (NightmareFace *)(points + *(int *)request->model);
+    trianglePacketUsed = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    theFaceCount = myFace->corner0;
+    *(int *)&myFace += 2;
+    pageBits = myFace->corner0 & 0x19f | request->texturePage;
+    *(int *)&myFace += 2;
+    pointA = (ScratchCorners *)(points + myFace->corner0);
+    thePointB = (TracedPoint *)(points + myFace->corner1);
+    pointC = (TracedPoint *)(points + myFace->corner2);
+    for (index = 0; index < theFaceCount; index++) {
+        GteLoadVertices(pointA, thePointB, pointC);
+        GteTransformTriangle();
+        pointA = (ScratchCorners *)(points + *(s16 *)((char *)myFace + 16));
+        thePointB = (TracedPoint *)(points + *(s16 *)((char *)myFace + 18));
+        pointC = (TracedPoint *)(points + myFace->nextCornerA);
+        GteStoreFlag(&theProjection);
+        if (!(theProjection & 0x60000)) {
+            if (request->flags & 0x20) {
+                thisFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&thisFacing);
             }
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                local_40i->f0C = local_38f->f08;
-                local_40i->f14 = local_38f->f0C;
-                local_40i->f1C = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = local_38f->f06 & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_40i + 4));
-                        *(u8 *)((char *)local_40i + 7) = 36;
+            if (thisFacing > 0) {
+                trianglePacketUsed->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                trianglePacketUsed->uv0 = myFace->colour0;
+                trianglePacketUsed->uv1 = myFace->colour1;
+                trianglePacketUsed->uv2 = *(s16 *)((char *)myFace + 14);
+                trianglePacketUsed->texturePage = pageBits;
+                if (request->flags & 0x80) {
+                    shade[0] = myFace->corner3 & 0xff;
+                    shade[0] = shade[0] << 16 | 0x24000000 | shade[0] * 256 | shade[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)shade, request->fade, (ColourBytes *)((int)trianglePacketUsed + 4));
+                        *(u8 *)((char *)trianglePacketUsed + 7) = 36;
                     } else {
-                        local_40i->f04 = local_24c[0];
+                        trianglePacketUsed->colour = shade[0];
                     }
                 } else {
-                    local_40i->f04 = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
+                    trianglePacketUsed->colour = shade[0] << 16 | 0x24000000 | shade[0] * 256 | shade[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_40i + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)trianglePacketUsed + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)trianglePacketUsed);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&myFace += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = (S_004635AC_m48 *)local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    theFaceCount = myFace->corner0;
+    *(int *)&myFace += 4;
+    texturedQuad = trianglePacketUsed;
+    pointA = (ScratchCorners *)(points + myFace->corner0);
+    thePointB = (TracedPoint *)(points + myFace->corner1);
+    pointC = (TracedPoint *)(points + myFace->corner2);
+    for (index = 0; index < theFaceCount; index++) {
+        GteLoadVertices(pointA, thePointB, pointC);
+        GteTransformTriangle();
+        pointA = (ScratchCorners *)(points + myFace->nextCornerA);
+        thePointB = (TracedPoint *)(points + myFace->nextCornerB);
+        pointC = (TracedPoint *)(points + myFace->nextCornerC);
+        GteStoreFlag(&theProjection);
+        if (!(theProjection & 0x60000)) {
+            if (request->flags & 0x20) {
+                thisFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&thisFacing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                local_48j->f0C = local_38f->f08;
-                local_48j->f14 = local_38f->f0C;
-                local_48j->f1C = *(s16 *)((char *)local_38f + 14);
-                local_48j->f24 = local_38f->f10;
-                local_48j->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_48j + 4));
-                        *(u8 *)((char *)local_48j + 7) = 44;
+            if (thisFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(points + myFace->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                texturedQuad->tag = 0x9000000;
+                texturedQuad->uv0 = myFace->colour0;
+                texturedQuad->uv1 = myFace->colour1;
+                texturedQuad->uv2 = *(s16 *)((char *)myFace + 14);
+                texturedQuad->uv3 = myFace->colour2;
+                texturedQuad->texturePage = pageBits;
+                if (request->flags & 0x80) {
+                    shade[0] = *(s16 *)((char *)myFace + 18) & 0xff;
+                    shade[0] = shade[0] << 16 | 0x2c000000 | shade[0] * 256 | shade[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)shade, request->fade, (ColourBytes *)((int)texturedQuad + 4));
+                        *(u8 *)((char *)texturedQuad + 7) = 44;
                     } else {
-                        local_48j->f04 = local_24c[0];
+                        texturedQuad->colour = shade[0];
                     }
                 } else {
-                    local_24c[0] = arg0->f0A & 0xff;
-                    local_48j->f04 = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
+                    shade[0] = request->fade & 0xff;
+                    texturedQuad->colour = shade[0] << 16 | 0x2c000000 | shade[0] * 256 | shade[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_48j + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)texturedQuad);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&myFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_004635AC_m28 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    theFaceCount = myFace->corner0;
+    *(int *)&myFace += 4;
+    theColourTriangle = (PsxShadedQuad *)texturedQuad;
+    pointA = (ScratchCorners *)(points + myFace->corner0);
+    thePointB = (TracedPoint *)(points + myFace->corner1);
+    pointC = (TracedPoint *)(points + myFace->corner2);
+    for (index = 0; index < theFaceCount; index++) {
+        GteLoadVertices(pointA, thePointB, pointC);
+        GteTransformTriangle();
+        pointA = (ScratchCorners *)(points + myFace->nextCornerA);
+        thePointB = (TracedPoint *)(points + myFace->nextCornerB);
+        pointC = (TracedPoint *)(points + myFace->nextCornerC);
+        GteStoreFlag(&theProjection);
+        if (!(theProjection & 0x60000)) {
+            if (request->flags & 0x20) {
+                thisFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&thisFacing);
             }
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28b + 4), (P_00A76A28 *)((int)local_28b + 12), (P_00A76A28 *)((int)local_28b + 20));
+            if (thisFacing >= 0) {
+                theColourTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)myFace + 8), (ColourBytes *)((int)myFace + 12), (ColourBytes *)((int)myFace + 16), request->fade, (ColourBytes *)((int)theColourTriangle + 4), (ColourBytes *)((int)theColourTriangle + 12), (ColourBytes *)((int)theColourTriangle + 20));
                 } else {
-                    local_28b->f04 = local_38f->f08;
-                    local_28b->f0C = local_38f->f0C;
-                    local_28b->f14 = local_38f->f10;
+                    theColourTriangle->colour0 = myFace->colour0;
+                    theColourTriangle->colour1 = myFace->colour1;
+                    theColourTriangle->colour2 = myFace->colour2;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28b + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)theColourTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+                DrawPsxPrimitive((PsxPacket *)theColourTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&myFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_004635AC_m34 *)local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    theFaceCount = myFace->corner0;
+    *(int *)&myFace += 4;
+    colourQuad = theColourTriangle;
+    pointA = (ScratchCorners *)(points + myFace->corner0);
+    thePointB = (TracedPoint *)(points + myFace->corner1);
+    pointC = (TracedPoint *)(points + myFace->corner2);
+    for (index = 0; index < theFaceCount; index++) {
+        GteLoadVertices(pointA, thePointB, pointC);
+        GteTransformTriangle();
+        pointA = (ScratchCorners *)(points + myFace->nextCornerC);
+        thePointB = (TracedPoint *)(points + myFace->nextCornerD);
+        pointC = (TracedPoint *)(points + myFace->nextCornerE);
+        GteStoreFlag(&theProjection);
+        if (!(theProjection & 0x60000)) {
+            if (request->flags & 0x20) {
+                thisFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&thisFacing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 20), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (thisFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(points + myFace->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                colourQuad->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)myFace + 8), (ColourBytes *)((int)myFace + 12), (ColourBytes *)((int)myFace + 16), request->fade, (ColourBytes *)((int)colourQuad + 4), (ColourBytes *)((int)colourQuad + 12), (ColourBytes *)((int)colourQuad + 20));
+                    PsxDpqColour((ColourBytes *)((int)myFace + 20), request->fade, (ColourBytes *)((int)colourQuad + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    colourQuad->colour0 = myFace->colour0;
+                    colourQuad->colour1 = myFace->colour1;
+                    colourQuad->colour2 = myFace->colour2;
+                    colourQuad->colour3 = *(int *)((char *)myFace + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)colourQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)colourQuad);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&myFace += 24;
     }
-    return (S_0044246C_m50 *)local_34;
+    return colourQuad;
 }

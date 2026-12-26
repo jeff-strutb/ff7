@@ -1,269 +1,310 @@
 #include "game.h"
 
-/* @draft 0x004AD8C0 ff7 func_004AD8C0 */
-void func_004AD8C0(void)
+/* WHAT IT DOES: Loads the models and pictures of Gauntlet into the battle's drawings, unless
+ *      they are there already.
+ * HOW: Fills a load request with the attack's own folder and hands it over with the table of
+ *      file names and the place that keeps the finished set. Does nothing while the battle has
+ *      no resources. Loads the sounds of the attack too.
+ * Entry: none; reads the battle's resources.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x004AD8C0 ff7 LoadGauntletDrawings */
+void LoadGauntletDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int setSize;
+    int pathText[50];
+    int owner;
+    int requestRoom[3];
+    TextureSetOptions *request;
+    void *fileTable;
 
-    if (D_0099F688 && !D_00AE0E58) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_007FC490;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT2/ISSHOKU", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE0E58, local_18e);
-        func_0073F54D(D_007FC488);
+    if (battleResources && !gauntletDrawings) {
+        setSize = 2;
+        fileTable = gauntletFiles;
+        owner = battleResources->drawingPool;
+        request = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(request);
+        request->keepKind = 0;
+        request->folder = MakeBattleDataPath("LIMIT2/ISSHOKU", pathText);
+        LoadDrawingSet((void *)setSize, fileTable, request, (int *)&gauntletDrawings, (void *)owner);
+        LoadSoundSets(gauntletSounds);
     }
 }
 
-/* @draft 0x004AD961 ff7 func_004AD961 */
-int func_004AD961(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Gauntlet, the limit break in which light is drawn together
+ *      and spreads over the enemies.
+ * HOW: Loads the drawings, sets the size of the dome to a half and both fades to nothing, then
+ *      starts the task.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: 0. */
+/* @implements 0x004AD961 ff7 StartGauntlet */
+int StartGauntlet(int targetMask, int actor)
 {
-    func_004AD8C0();
-    D_00AE0E48 = (S_0044246C_m50 *)D_00D7FB00;
-    D_00AE0E54 = 0;
-    D_00AE0E38 = 0x800;
-    D_00AE0E4C = 0;
-    func_004AD9A2(arg0, arg1);
+    LoadGauntletDrawings();
+    gauntletPacket = (PsxTexturedPacket *)psxPacketBuffer;
+    gauntletDomeLight = 0;
+    gauntletDomeSize = 0x800;
+    gauntletGlowLight = 0;
+    StartGauntletTask(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004AD9A2 ff7 func_004AD9A2 */
-void func_004AD9A2(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task that runs Gauntlet and finds the middle of the targets.
+ * HOW: The attacker is noted in the task but not used.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004AD9A2 ff7 StartGauntletTask */
+void StartGauntletTask(int targetMask, int actor)
 {
-    S_004AD9A2_m4 *local_4i;
+    EffectTask *task;
 
-    D_00AE0E50 = arg0;
-    func_005BFE39(arg0, (S_005BFE39_C *)&D_00AE0E40);
-    local_4i = (S_004AD9A2_m4 *)(func_005BEBC0((int)func_004AD9EC) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f1E = arg1;
+    gauntletTargets = targetMask;
+    GetTargetsCentre(targetMask, (PointWork *)&gauntletCentreX);
+    task = &effectTasks[StartEffectTask((int)RunGauntlet)];
+    task->otherActor = actor;
 }
 
-/* @draft 0x004AD9EC ff7 func_004AD9EC */
-void func_004AD9EC(void)
+/* WHAT IT DOES: Task that runs Gauntlet from its first sound to the end.
+ * HOW: Frame 20: the sound. Frames 20 to 80: streaks of light run to the middle of the targets,
+ *      six a frame at first and fewer later. Frame 30: the slower of the two models, and the
+ *      stage turns dark blue. Frame 40: the model that spreads. Frame 80: the targets show the
+ *      hit. Frame 100: the stage gets its light back, the sounds are freed and the task ends.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004AD9EC ff7 RunGauntlet */
+void RunGauntlet(void)
 {
-    int unused_34[3];
-    S_004AD9EC_m28 *local_28f;
-    int unused_24p[2];
-    s16 local_1Cf;
-    int unused_18k[3];
-    S_004AD9EC_mC *local_Cj;
-    int unused_8l[2];
+    int curUnused[3];
+    MovingEffectTask *child;
+    int spareUsed[2];
+    s16 i;
+    int notUsed[3];
+    EffectTask *effect;
+    int unused[2];
 
-    local_Cj = (S_004AD9EC_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_Cj->f02 == 20) {
-            func_0073F5C4(func_005C00A2(D_00AE0E50), 0);
+        if (effect->frame == 20) {
+            PlaySoundSet(GetTargetsSoundPan(gauntletTargets), 0);
         }
-        if (local_Cj->f02 == 30) {
-            local_28f = (S_004AD9EC_m28 *)(func_005BEBC0((int)func_004ADE23) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28f->f04 = D_00AE0E40;
-            local_28f->f06 = D_00AE0E42;
-            local_28f->f08 = D_00AE0E44;
-            D_00BF7579 = 0;
-            D_00BF7578 = D_00BF7579;
-            D_00BF757A = 64;
-            func_005BFBD5(0x1000, 10);
+        if (effect->frame == 30) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateGauntletGlow)];
+            child->x = gauntletCentreX;
+            child->y = gauntletCentreY;
+            child->z = gauntletCentreZ;
+            stageColourGreen = 0;
+            stageColourRed = stageColourGreen;
+            stageColourBlue = 64;
+            FadeStageBrightness(0x1000, 10);
         }
-        if (local_Cj->f02 >= 20 && local_Cj->f02 < 80) {
-            for (local_1Cf = 0; local_1Cf < (80 - local_Cj->f02) / 10; local_1Cf++) {
-                local_28f = (S_004AD9EC_m28 *)(func_005BEBC0((int)func_004ADFAC) * 32 + (int)&D_00BECDC8[0].f00);
-                local_28f->f04 = D_00AE0E40;
-                local_28f->f06 = D_00AE0E42;
-                local_28f->f08 = D_00AE0E44;
-                local_28f->f0C = 0;
-                local_28f->f0E = rand() % 0x1000;
-                local_28f->f10 = 0;
+        if (effect->frame >= 20 && effect->frame < 80) {
+            for (i = 0; i < (80 - effect->frame) / 10; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateGauntletStreak)];
+                child->x = gauntletCentreX;
+                child->y = gauntletCentreY;
+                child->z = gauntletCentreZ;
+                child->stepX = 0;
+                child->stepY = rand() % 0x1000;
+                child->stepZ = 0;
             }
         }
-        if (local_Cj->f02 == 40) {
-            local_28f = (S_004AD9EC_m28 *)(func_005BEBC0((int)func_004ADC75) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28f->f04 = D_00AE0E40;
-            local_28f->f06 = D_00AE0E42;
-            local_28f->f08 = D_00AE0E44;
+        if (effect->frame == 40) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateGauntletDome)];
+            child->x = gauntletCentreX;
+            child->y = gauntletCentreY;
+            child->z = gauntletCentreZ;
         }
-        if (local_Cj->f02 == 80) {
-            for (local_1Cf = 0; local_1Cf < 10; local_1Cf++) {
-                if (D_00AE0E50 & 1 << local_1Cf) {
-                    func_005C00C8(local_1Cf);
+        if (effect->frame == 80) {
+            for (i = 0; i < 10; i++) {
+                if (gauntletTargets & 1 << i) {
+                    ShowTargetHit(i);
                 }
             }
         }
-        local_Cj->f02++;
-        if (local_Cj->f02 == 100) {
-            local_Cj->f00 = 0xffff;
-            func_005BFBD5(0, 10);
-            func_0073BF7B(304, 15);
-            func_0073BF7B(325, 15);
+        effect->frame++;
+        if (effect->frame == 100) {
+            effect->state = 0xffff;
+            FadeStageBrightness(0, 10);
+            UnloadSoundEffect(304, 15);
+            UnloadSoundEffect(325, 15);
         }
     }
 }
 
-/* @draft 0x004ADC75 ff7 func_004ADC75 */
-void func_004ADC75(void)
+/* WHAT IT DOES: Task of the model of Gauntlet that spreads over the targets and rises.
+ * HOW: It turns by 128 a frame and grows by 600 a frame for 30 frames, then goes up by 300 a
+ *      frame. It comes up from black in 8 frames and goes back over the last 7; the task ends
+ *      at 50.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004ADC75 ff7 UpdateGauntletDome */
+void UpdateGauntletDome(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004ADC75_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_004ADC75_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00AE0E62 = local_34e->f02 * 128;
-    func_0066239E((P_00B3F1F0 *)D_00AE0E60, (S_00663133_8 *)(int)local_54j);
-    local_8h = D_00AE0E38;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    D_007FC4B8 = func_00688905(0, D_00AE0E58);
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_007FC4C2 = 0x1000 - D_00AE0E54 * 512;
-    D_00AE0E48 = func_005D1B14((S_005D1B14_8 *)&D_007FC4B8, D_00BD27D8 + 112, 12, D_00AE0E48);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    gauntletDomeTurnY = task->frame * 128;
+    PsxRotMatrix((EffectScratchVector *)gauntletDomeTurn, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = gauntletDomeSize;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    gauntletDomeRequest = GetDrawingOfSet(0, gauntletDrawings);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    gauntletDomeFade = 0x1000 - gauntletDomeLight * 512;
+    gauntletPacket = DrawEffectModel((ModelDrawRequest *)&gauntletDomeRequest, battleOrderingTable + 112, 12, gauntletPacket);
+    if (battlePaused) {
     } else {
-        if (local_34e->f02 < 30) {
-            D_00AE0E38 += 600;
+        if (task->frame < 30) {
+            gauntletDomeSize += 600;
         } else {
-            local_34e->f06 -= 300;
+            task->y -= 300;
         }
-        if (local_34e->f02 < 8) {
-            D_00AE0E54++;
+        if (task->frame < 8) {
+            gauntletDomeLight++;
         }
-        if (local_34e->f02 > 42) {
-            D_00AE0E54--;
+        if (task->frame > 42) {
+            gauntletDomeLight--;
         }
-        local_34e->f02++;
-        if (local_34e->f02 == 50) {
-            local_34e->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 50) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004ADE23 ff7 func_004ADE23 */
-void func_004ADE23(void)
+/* WHAT IT DOES: Task of the second model of Gauntlet, which stays where it is.
+ * HOW: It turns by 32 a frame and grows by 200 a frame. It comes up from black in 8 frames and
+ *      goes back from frame 44; the task ends at 60.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004ADE23 ff7 UpdateGauntletGlow */
+void UpdateGauntletGlow(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004ADE23_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_004ADE23_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FC4C8 = func_00688905(1, D_00AE0E58);
-    D_00AE0E6A = local_34e->f02 * 32;
-    func_0066239E((P_00B3F1F0 *)D_00AE0E68, (S_00663133_8 *)(int)local_54j);
-    local_8h = local_34e->f02 * 200 + 0x800;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_007FC4D2 = 0x1000 - D_00AE0E4C * 256;
-    D_00AE0E48 = func_005D1B14((S_005D1B14_8 *)&D_007FC4C8, D_00BD27D8 + 112, 12, D_00AE0E48);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    gauntletGlowRequest = GetDrawingOfSet(1, gauntletDrawings);
+    gauntletGlowTurnY = task->frame * 32;
+    PsxRotMatrix((EffectScratchVector *)gauntletGlowTurn, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = task->frame * 200 + 0x800;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    gauntletGlowFade = 0x1000 - gauntletGlowLight * 256;
+    gauntletPacket = DrawEffectModel((ModelDrawRequest *)&gauntletGlowRequest, battleOrderingTable + 112, 12, gauntletPacket);
+    if (battlePaused) {
     } else {
-        if (local_34e->f02 < 8) {
-            D_00AE0E4C += 2;
+        if (task->frame < 8) {
+            gauntletGlowLight += 2;
         }
-        if (local_34e->f02 >= 44) {
-            D_00AE0E4C--;
+        if (task->frame >= 44) {
+            gauntletGlowLight--;
         }
-        local_34e->f02++;
-        if (local_34e->f02 == 60) {
-            local_34e->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 60) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004ADFAC ff7 func_004ADFAC */
-void func_004ADFAC(void)
+/* WHAT IT DOES: Task of a streak of light that runs to the middle in Gauntlet.
+ * HOW: A line from black to grey on a chance direction. For 10 frames both ends come nearer,
+ *      the outer one from 8000 and the inner one from 2000. The packet is always blended; the
+ *      other way was left in the code but never runs.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004ADFAC ff7 UpdateGauntletStreak */
+void UpdateGauntletStreak(void)
 {
-    u8 local_48j[4];
-    int local_44g;
-    s16 local_40i[2];
-    s16 local_3Ci;
-    s16 local_38c[2];
-    s16 local_34e;
-    int local_30b;
-    int local_2Cf[4];
-    int local_1Cd[2];
-    int local_14n[2];
-    int local_Cj;
-    S_004ADFAC_m8 *local_8h;
-    S_004ADFAC_m4 *local_4i;
+    u8 colourBytes[4];
+    int projectionFlagsNow;
+    s16 innerEnd[2];
+    s16 curInnerDistance;
+    s16 outerEnd[2];
+    s16 outerDistance;
+    int thisAverageDepth;
+    int matrixNow[4];
+    int shiftXYBuffer[2];
+    int matrixDepth[2];
+    int screenPlace;
+    EffectTask *taskNow;
+    PsxShadedQuadBytes *line;
 
-    local_8h = (S_004ADFAC_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662598((P_009E5084 *)((int)local_8h + 12), (S_005D2B8F_C *)(int)local_2Cf);
-    *(int *)((char *)local_1Cd + 2) = local_8h->f04;
-    *(int *)((char *)local_1Cd + 6) = local_8h->f06;
-    *(int *)((char *)local_14n + 2) = local_8h->f08;
-    func_00663133((S_00663133_8 *)(int)local_2Cf);
-    func_006631C7((S_00660E0B_8 *)(int)local_2Cf);
-    func_00666D40();
-    local_34e = (10 - local_8h->f02) * 800;
-    local_38c[1] = 0;
-    local_38c[0] = local_38c[1];
-    func_00662A63((P_009E5084 *)(int)local_38c, (S_00662A63_C *)(int)local_38c, (int *)(int)&local_44g);
-    local_3Ci = (10 - local_8h->f02) * 200;
-    local_40i[1] = 0;
-    local_40i[0] = local_40i[1];
-    func_00662A63((P_009E5084 *)(int)local_40i, (S_00662A63_C *)(int)local_40i, (int *)(int)&local_44g);
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    local_4i = (S_004ADFAC_m4 *)D_00AE0E48;
-    local_4i->f00 = local_4i->f00 & 0xffffff | 0x4000000;
-    local_4i->f07 = 80;
+    taskNow = &effectTasks[currentEffectTask];
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)taskNow + 12), (PsxMatrix *)matrixNow);
+    *(int *)((char *)shiftXYBuffer + 2) = taskNow->x;
+    *(int *)((char *)shiftXYBuffer + 6) = taskNow->y;
+    *(int *)((char *)matrixDepth + 2) = taskNow->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+    UpdateGteMatrices();
+    outerDistance = (10 - taskNow->frame) * 800;
+    outerEnd[1] = 0;
+    outerEnd[0] = outerEnd[1];
+    PsxRotTransSV((EffectScratchVector *)outerEnd, (EffectScratchVector *)outerEnd, &projectionFlagsNow);
+    curInnerDistance = (10 - taskNow->frame) * 200;
+    innerEnd[1] = 0;
+    innerEnd[0] = innerEnd[1];
+    PsxRotTransSV((EffectScratchVector *)innerEnd, (EffectScratchVector *)innerEnd, &projectionFlagsNow);
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    line = (PsxShadedQuadBytes *)gauntletPacket;
+    line->tag = line->tag & 0xffffff | 0x4000000;
+    line->code = 80;
     if (1) {
-        local_4i->f07 = local_4i->f07 | 2;
-        local_48j[3] = local_4i->f07;
+        line->code = line->code | 2;
+        colourBytes[3] = line->code;
     } else {
-        local_4i->f07 = local_4i->f07 & ~0x2;
-        local_48j[3] = local_4i->f07;
+        line->code = line->code & ~0x2;
+        colourBytes[3] = line->code;
     }
-    local_30b = func_00667605((P_00A9D7E0 *)(int)local_38c, (int)&local_Cj, (int *)(int)&local_44g);
-    if (local_30b > 0) {
-        local_4i->f06 = 0;
-        local_4i->f05 = 0;
-        local_4i->f04 = 0;
-        local_4i->f0E = 128;
-        local_4i->f0D = 128;
-        local_4i->f0C = 128;
-        func_0066762B((S_00667052_8 *)(int)local_40i, (int)&local_Cj, (int *)(int)&local_44g);
-        func_00669EEE((S_00669EEE_m64 *)local_4i);
+    thisAverageDepth = PsxTransformCorner0((ScratchCorners *)outerEnd, (int)&screenPlace, &projectionFlagsNow);
+    if (thisAverageDepth > 0) {
+        line->blue0 = 0;
+        line->green0 = 0;
+        line->red0 = 0;
+        line->blue1 = 128;
+        line->green1 = 128;
+        line->red1 = 128;
+        PsxTransformCorner1((EffectScratchVector *)innerEnd, (int)&screenPlace, &projectionFlagsNow);
+        DrawPsxPrimitive((PsxPacket *)line);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_8h->f02++;
-        if (local_8h->f02 == 10) {
-            local_8h->f00 = 0xffff;
+        taskNow->frame++;
+        if (taskNow->frame == 10) {
+            taskNow->state = 0xffff;
         }
     }
 }

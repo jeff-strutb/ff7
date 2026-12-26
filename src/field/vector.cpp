@@ -1,95 +1,143 @@
 #include "game.h"
 
-/* @draft 0x006498B0 ff7 func_006498B0 */
-int func_006498B0(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: Gives 1 back.
+ * Entry: nothing.
+ * Exit: always 1. */
+/* @implements 0x006498B0 ff7 FieldVectorStubFirst */
+int FieldVectorStubFirst(void)
 {
     return 1;
 }
 
-/* @draft 0x006498BA ff7 func_006498BA */
-int func_006498BA(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: Gives 1 back.
+ * Entry: nothing.
+ * Exit: always 1. */
+/* @implements 0x006498BA ff7 FieldVectorStubSecond */
+int FieldVectorStubSecond(void)
 {
     return 1;
 }
 
-/* @draft 0x006498C4 ff7 func_006498C4 */
-int func_006498C4(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: Gives 0 back.
+ * Entry: nothing.
+ * Exit: always 0. */
+/* @implements 0x006498C4 ff7 FieldVectorStubThird */
+int FieldVectorStubThird(void)
 {
     return 0;
 }
 
-/* @draft 0x006498CB ff7 func_006498CB */
+/* WHAT IT DOES: Works out a square root in numbers of 1/4096.
+ * HOW: Turns the number into a float, takes the root and turns it back.
+ * Entry: a number, 4096 for 1.
+ * Exit: its square root, 4096 for 1. */
+/* @implements 0x006498CB ff7 FixedSquareRoot */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_006498CB(int arg0)
+int FixedSquareRoot(int fixedValue)
 {
-    float local_4i;
+    float value;
 
-    local_4i = (float)arg0 / 4096.0f;
-    return (int)(sqrt(local_4i) * 4096.0);
+    value = (float)fixedValue / 4096.0f;
+    return (int)(sqrt(value) * 4096.0);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006498EF ff7 func_006498EF */
-void func_006498EF(S_006498EF_8 *arg0, S_006498EF_C *arg1, S_006498EF_10 *arg2)
+/* WHAT IT DOES: Works out the cross product of two vectors.
+ * HOW: Whole numbers, without any scaling. The result must not be one of the two vectors.
+ * Entry: first vector, second vector, where the result goes.
+ * Exit: nothing; the result is set. */
+/* @implements 0x006498EF ff7 FieldCrossProduct */
+void FieldCrossProduct(EffectScratchWork *first, EffectScratchWork *second, EffectScratchWork *result)
 {
-    arg2->f00 = arg0->f04 * arg1->f08 - arg0->f08 * arg1->f04;
-    arg2->f04 = arg0->f08 * arg1->f00 - arg0->f00 * arg1->f08;
-    arg2->f08 = arg0->f00 * arg1->f04 - arg0->f04 * arg1->f00;
+    result->x = first->y * second->z - first->z * second->y;
+    result->y = first->z * second->x - first->x * second->z;
+    result->z = first->x * second->y - first->y * second->x;
 }
 
-/* @draft 0x00649955 ff7 func_00649955 */
-void func_00649955(P_00A21A58 *arg0, P_00A21A58 *arg1)
+/* WHAT IT DOES: Brings a vector to the length 4096.
+ * HOW: Hands both addresses on to PsxVectorNormal.
+ * Entry: the vector, where the result goes.
+ * Exit: nothing; the result is set. */
+/* @implements 0x00649955 ff7 NormaliseFieldVector */
+void NormaliseFieldVector(EffectScratchWork *vector, EffectScratchWork *result)
 {
-    func_00663370(arg0, arg1);
+    PsxVectorNormal(vector, result);
 }
 
-/* @draft 0x0064996A ff7 func_0064996A */
-void func_0064996A(u16 arg0, int *arg1, s16 *arg2, s16 *arg3, int *arg4)
+/* WHAT IT DOES: Takes a PlayStation texture page value apart.
+ * HOW: Bits 7 and 8 are the colour mode, bits 0 to 4 the place across in steps of 64, bit 4 and
+ *      bit 11 the place down, bits 5 and 6 the blend mode. Bit 4 goes into both places.
+ * Entry: the value, where the four parts go.
+ * Exit: nothing; the four parts are set. */
+/* @implements 0x0064996A ff7 DecodeTexturePage */
+void DecodeTexturePage(u16 pageValue, int *colourMode, s16 *pageX, s16 *pageY, int *blendMode)
 {
-    *arg1 = arg0 >> 7 & 3;
-    *arg2 = arg0 * 64 & 0x7c0;
-    *arg3 = (arg0 * 16 & 0x100) + (arg0 >> 2 & 0x200);
-    *arg4 = arg0 >> 5 & 3;
+    *colourMode = pageValue >> 7 & 3;
+    *pageX = pageValue * 64 & 0x7c0;
+    *pageY = (pageValue * 16 & 0x100) + (pageValue >> 2 & 0x200);
+    *blendMode = pageValue >> 5 & 3;
 }
 
-/* @draft 0x006499DA ff7 func_006499DA */
-void func_006499DA(u16 arg0, s16 *arg1)
+/* WHAT IT DOES: Takes the row out of a PlayStation palette value.
+ * HOW: The upper ten bits are the line in the picture memory; the palettes start at line 480.
+ * Entry: the value, where the row goes.
+ * Exit: nothing; the row is set, from 0. */
+/* @implements 0x006499DA ff7 GetPaletteRow */
+void GetPaletteRow(u16 paletteValue, s16 *row)
 {
-    *arg1 = (arg0 >> 6) - 480;
+    *row = (paletteValue >> 6) - 480;
 }
 
-/* @draft 0x006499F5 ff7 func_006499F5 */
-void func_006499F5(s16 *arg0, u8 arg1, u8 arg2)
+/* WHAT IT DOES: Puts two bytes together to a 16-bit value.
+ * HOW: The second byte becomes the upper one.
+ * Entry: where the value goes, lower byte, upper byte.
+ * Exit: nothing; the value is set. */
+/* @implements 0x006499F5 ff7 PackTwoBytes */
+void PackTwoBytes(s16 *result, u8 lowByte, u8 highByte)
 {
-    *arg0 = arg1 + arg2 * 256;
+    *result = lowByte + highByte * 256;
 }
 
-/* @draft 0x00649A16 ff7 func_00649A16 */
-void func_00649A16(S_00649A16_8 *arg0, S_00649A16_C *arg1, S_00649A16_10 *arg2)
+/* WHAT IT DOES: Works out the difference of two corners of the walkmesh.
+ * HOW: Takes the second from the first, for each of the three coordinates.
+ * Entry: where the difference goes, first corner, second corner.
+ * Exit: nothing; the difference is set. */
+/* @implements 0x00649A16 ff7 SubtractFieldVertices */
+void SubtractFieldVertices(FieldVector *difference, PsxShortVector *first, PsxShortVector *second)
 {
-    arg0->f00 = arg1->f00 - arg2->f00;
-    arg0->f04 = arg1->f02 - arg2->f02;
-    arg0->f08 = arg1->f04 - arg2->f04;
+    difference->x = first->x - second->x;
+    difference->y = first->y - second->y;
+    difference->z = first->z - second->z;
 }
 
-/* @draft 0x00649A5A ff7 func_00649A5A */
-int func_00649A5A(S_00649A5A_8 *arg0, S_00649A5A_C *arg1, S_00649A5A_10 *arg2, S_00649A5A_14 *arg3)
+/* WHAT IT DOES: Works out the height of the ground at a place on a triangle of the walkmesh.
+ * HOW: The cross product of the two edges gives the normal of the triangle; the height is where
+ *      the plane through the corner has the wanted place. For a triangle that stands upright
+ *      the number is given back without the division. The first edge is overwritten with the
+ *      corner.
+ * Entry: two edges of the triangle, the place on the ground, one corner of the triangle.
+ * Exit: the height; the first edge is lost. */
+/* @implements 0x00649A5A ff7 GetHeightOnTriangle */
+int GetHeightOnTriangle(FieldVector *firstEdge, FieldVector *secondEdge, GroundPoint *place, PsxShortVector *corner)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int planeX;
+    int planeY;
+    int normalZ;
+    int theUnused;
+    int total;
 
-    local_14i = -arg0->f04 * arg1->f08 + arg1->f04 * arg0->f08;
-    local_10d = -arg0->f08 * arg1->f00 + arg0->f00 * arg1->f08;
-    local_Cf = -arg0->f00 * arg1->f04 + arg1->f00 * arg0->f04;
-    arg0->f00 = arg3->f00;
-    arg0->f04 = arg3->f02;
-    arg0->f08 = arg3->f04;
-    local_4i = local_14i * arg0->f00 + local_10d * arg0->f04 + local_Cf * arg0->f08 - local_14i * arg2->f00 - local_10d * arg2->f04;
-    if (local_Cf) {
-        return local_4i / local_Cf;
+    planeX = -firstEdge->y * secondEdge->z + secondEdge->y * firstEdge->z;
+    planeY = -firstEdge->z * secondEdge->x + firstEdge->x * secondEdge->z;
+    normalZ = -firstEdge->x * secondEdge->y + secondEdge->x * firstEdge->y;
+    firstEdge->x = corner->x;
+    firstEdge->y = corner->y;
+    firstEdge->z = corner->z;
+    total = planeX * firstEdge->x + planeY * firstEdge->y + normalZ * firstEdge->z - planeX * place->x - planeY * place->y;
+    if (normalZ) {
+        return total / normalZ;
     }
-    return local_4i;
+    return total;
 }

@@ -1,128 +1,158 @@
 #include "game.h"
 
-/* @draft 0x005A6610 ff7 func_005A6610 */
-void func_005A6610(void)
+/* WHAT IT DOES: Loads the two sprites of the spell Bio.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two drawings of the folder MAGIC/BIO with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of Bio is loaded. */
+/* @implements 0x005A6610 ff7 LoadBioEffect */
+void LoadBioEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BC71F4) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_008E7DE8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/BIO", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BC71F4, local_18e);
+    if (battleResources && !bioSet) {
+        myDrawingCount = 2;
+        drawings = bioFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/BIO", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&bioSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005A66A0 ff7 func_005A66A0 */
-void func_005A66A0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Bio.
+ * HOW: Loads the sprites if needed, starts all targets on the same frame and plays the sound
+ *      from the side of the targets.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing. */
+/* @implements 0x005A66A0 ff7 StartBioEffect */
+void StartBioEffect(int targets, int caster)
 {
-    func_005A6610();
-    func_005BFCAE(arg0, arg1, 0, (int)func_005A66DA);
-    func_005BFF63(32, func_005C00A2(arg0), 63);
+    LoadBioEffect();
+    ForEachTarget(targets, caster, 0, (int)StartBioOnTarget);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 63);
 }
 
-/* @draft 0x005A66DA ff7 func_005A66DA */
-void func_005A66DA(int arg0, s16 arg1)
+/* WHAT IT DOES: Starts the effect of Bio on one target.
+ * HOW: The effect stands at the middle of the body.
+ * Entry: the target and the actor that casts.
+ * Exit: nothing. */
+/* @implements 0x005A66DA ff7 StartBioOnTarget */
+void StartBioOnTarget(int target, s16 caster)
 {
-    S_005A66DA_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005A66DA_m4 *)(func_005BEBC0((int)func_005A6737) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 8));
+    task = &effectTasks[StartEffectTask((int)RunBioEffect)];
+    task->x = target;
+    task->y = caster;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 8));
 }
 
-/* @draft 0x005A6737 ff7 func_005A6737 */
-void func_005A6737(void)
+/* WHAT IT DOES: Task that lets poison rise from the ground and bubbles burst around one target.
+ * HOW: On frames 0, 4, 8 and 12 it starts a fume on the ground, up to 500 units to the side,
+ *      which rises at 60 to 149 a frame. On the even frames 0 to 14 it starts a bubble up to
+ *      400 units from the middle. Sizes are chosen by chance. On frame 15 the target is hit and
+ *      the task ends. It stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A6737 ff7 RunBioEffect */
+void RunBioEffect(void)
 {
-    S_005A6737_m8 *local_8a;
-    S_005A6737_m4 *local_4i;
+    MovingEffectTask *part;
+    EffectTask *theTask;
 
-    local_4i = (S_005A6737_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    theTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 >= 0 && (local_4i->f02 < 15 && !(local_4i->f02 % 4))) {
-            local_8a = (S_005A6737_m8 *)(func_005BEBC0((int)func_005A6951) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f08 = local_4i->f08 + rand() % 1000 + (-500);
-            local_8a->f0A = 0;
-            local_8a->f0C = local_4i->f0C + rand() % 1000 + (-500);
-            local_8a->f10 = rand() % 0x500 + 0x1000;
-            local_8a->f12 = rand() % 90 + 60;
+        if (theTask->frame >= 0 && (theTask->frame < 15 && !(theTask->frame % 4))) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBioFume)];
+            part->z = theTask->z + rand() % 1000 + (-500);
+            part->valueA = 0;
+            part->stepX = theTask->stepX + rand() % 1000 + (-500);
+            part->stepZ = rand() % 0x500 + 0x1000;
+            part->valueB = rand() % 90 + 60;
         }
-        if (local_4i->f02 >= 0 && (local_4i->f02 < 15 && !(local_4i->f02 % 2))) {
-            local_8a = (S_005A6737_m8 *)(func_005BEBC0((int)func_005A6A8E) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f08 = local_4i->f08 + rand() % 800 + (-400);
-            local_8a->f0A = local_4i->f0A + rand() % 800 + (-400);
-            local_8a->f0C = local_4i->f0C + rand() % 800 + (-400);
-            local_8a->f10 = rand() % 0x900 + 0x700;
+        if (theTask->frame >= 0 && (theTask->frame < 15 && !(theTask->frame % 2))) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBioBubble)];
+            part->z = theTask->z + rand() % 800 + (-400);
+            part->valueA = theTask->valueA + rand() % 800 + (-400);
+            part->stepX = theTask->stepX + rand() % 800 + (-400);
+            part->stepZ = rand() % 0x900 + 0x700;
         }
-        if (local_4i->f02 == 15) {
-            func_005C00C8(local_4i->f04);
+        if (theTask->frame == 15) {
+            ShowTargetHit(theTask->x);
         }
-        if (local_4i->f02 == 15) {
-            local_4i->f00 = 0xffff;
+        if (theTask->frame == 15) {
+            theTask->state = 0xffff;
         }
-        local_4i->f02++;
+        theTask->frame++;
     }
 }
 
-/* @draft 0x005A6951 ff7 func_005A6951 */
-void func_005A6951(void)
+/* WHAT IT DOES: Task of one fume of Bio that rises.
+ * HOW: A sprite that faces the camera goes round through seven pictures. It has full brightness
+ *      for 10 frames, then gets dark in 10 frames and ends.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A6951 ff7 RunBioFume */
+void RunBioFume(void)
 {
-    S_005A6951_m8 *local_8a;
-    int local_4i;
+    ShownEffectTask *task;
+    int phaseFrame;
 
-    local_8a = (S_005A6951_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E7E10 = func_00688985(0, D_00BC71F4);
-    D_008E7E14 = func_00688945(0, D_00BC71F4);
-    local_4i = local_8a->f02;
-    if (local_4i < 10) {
-        D_008E7E18 = 0x2c808080;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    bioFumeAnimation = GetSecondOfSet(0, bioSet);
+    bioFumeTexture = GetSpriteOfSet(0, bioSet);
+    phaseFrame = task->frame;
+    if (phaseFrame < 10) {
+        bioFumeColour = 0x2c808080;
     } else {
-        local_4i -= 10;
-        if (local_4i < 10) {
-            D_008E7E1B = 46;
-            D_008E7E1A = local_4i * -128 / 10 + 128;
-            D_008E7E19 = D_008E7E1A;
-            *(u8 *)&D_008E7E18 = D_008E7E19;
+        phaseFrame -= 10;
+        if (phaseFrame < 10) {
+            bioFumeCode = 46;
+            bioFumeBlue = phaseFrame * -128 / 10 + 128;
+            bioFumeGreen = bioFumeBlue;
+            *(u8 *)&bioFumeColour = bioFumeGreen;
         } else {
-            local_8a->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    D_008E7E1C = local_8a->f02 % 7;
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 8), local_8a->f10, 0);
-    D_00BC71F0 = func_005D1F6B((S_005D1F6B_8 *)&D_008E7E10, D_00BD27D8 + 112, 12, D_00BC71F0);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        local_8a->f0A -= local_8a->f12;
+    bioFumeFrame = task->frame % 7;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), task->stepZ, 0);
+    bioPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&bioFumeAnimation, battleOrderingTable + 112, 12, bioPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->valueA -= task->valueB;
     }
 }
 
-/* @draft 0x005A6A8E ff7 func_005A6A8E */
-void func_005A6A8E(void)
+/* WHAT IT DOES: Task of one bubble of Bio.
+ * HOW: A sprite that faces the camera shows its six pictures once and ends.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A6A8E ff7 RunBioBubble */
+void RunBioBubble(void)
 {
-    S_005A6A8E_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_005A6A8E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E7E20 = func_00688985(1, D_00BC71F4);
-    D_008E7E24 = func_00688945(1, D_00BC71F4);
-    D_008E7E2C = local_4i->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 8), local_4i->f10, 0);
-    D_00BC71F0 = func_005D1F6B((S_005D1F6B_8 *)&D_008E7E20, D_00BD27D8 + 112, 12, D_00BC71F0);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 6) {
-            local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    bioBubbleAnimation = GetSecondOfSet(1, bioSet);
+    bioBubbleTexture = GetSpriteOfSet(1, bioSet);
+    bioBubbleFrame = task->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), task->stepZ, 0);
+    bioPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&bioBubbleAnimation, battleOrderingTable + 112, 12, bioPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 6) {
+            task->state = 0xffff;
         }
     }
 }

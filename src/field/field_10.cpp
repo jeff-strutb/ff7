@@ -1,91 +1,102 @@
 #include "game.h"
 
-/* @draft 0x0064E9B0 ff7 func_0064E9B0 */
-int func_0064E9B0(S_00428FFC_mC *arg0, S_0064EA90_C *arg1)
+/* WHAT IT DOES: Makes a field model lighter or darker by adding a colour to it.
+ * HOW: Puts three numbers of 16 bits together from six bytes. When one of them is not between
+ *      -255 and 255 nothing is done.
+ * Entry: skeleton of the model, the bytes of the effect: red, green, blue.
+ * Exit: 1, or 0 when a number is out of range. */
+/* @implements 0x0064E9B0 ff7 AddColourToModel */
+int AddColourToModel(Skeleton *skeleton, ModelEffectBytes *values)
 {
-    s16 local_Cb;
-    s16 local_8;
-    s16 local_4i;
+    s16 blue;
+    s16 green;
+    s16 red;
 
-    local_4i = arg1->f01 * 256 & 0xff00 | arg1->f00 & 0xff;
-    local_8 = arg1->f03 * 256 & 0xff00 | arg1->f02 & 0xff;
-    local_Cb = arg1->f05 * 256 & 0xff00 | arg1->f04 & 0xff;
-    if (local_4i > 255 || (local_8 > 255 || (local_Cb > 255 || (local_4i < -255 || (local_8 < -255 || local_Cb < -255))))) {
+    red = values->value1 * 256 & 0xff00 | values->value0 & 0xff;
+    green = values->value3 * 256 & 0xff00 | values->value2 & 0xff;
+    blue = values->value5 * 256 & 0xff00 | values->value4 & 0xff;
+    if (red > 255 || (green > 255 || (blue > 255 || (red < -255 || (green < -255 || blue < -255))))) {
         return 0;
     }
-    func_0064F330(arg0, local_4i, local_8, local_Cb);
+    AddColourToSkeleton((int)skeleton, red, green, blue);
     return 1;
 }
 
-/* @draft 0x0064EA90 ff7 func_0064EA90 */
-int func_0064EA90(S_00428FFC_mC *arg0, S_0064EA90_C *arg1)
+/* WHAT IT DOES: Keeps three lights for a field model and lights it with them in every frame.
+ * HOW: Mode 0 stores twelve colour bytes and nine directions in the model's record. Mode 1
+ *      writes them back as bytes and lights the model with LightModelFromThreeLights.
+ * Entry: skeleton of the model, the bytes of the effect: mode, number of the model, then the
+ *        values.
+ * Exit: 1 after mode 0, else 0. */
+/* @implements 0x0064EA90 ff7 RunModelThreeLights */
+int RunModelThreeLights(Skeleton *skeleton, ModelEffectBytes *values)
 {
-    S_0064EA90_C *local_10i;
-    int local_Cd;
-    int local_8e;
-    S_0064EA90_m4 *local_4i;
+    ModelEffectBytes *curKeptValues;
+    int mode;
+    int modelNumber;
+    ModelLightsState *lights;
 
-    local_Cd = arg1->f00;
-    local_8e = arg1->f01;
-    local_4i = (S_0064EA90_m4 *)(local_8e * 60 + (int)D_00CF2458);
-    switch (local_Cd) {
+    mode = values->value0;
+    modelNumber = values->value1;
+    lights = (ModelLightsState *)(modelNumber * 60 + (int)modelEffectStates);
+    switch (mode) {
     case 0:
-        local_4i->f00 = arg1->f02;
-        local_4i->f01 = arg1->f03;
-        local_4i->f02 = arg1->f04;
-        local_4i->f03 = arg1->f05;
-        local_4i->f04 = arg1->f06;
-        local_4i->f05 = arg1->f07;
-        local_4i->f06 = arg1->f08;
-        local_4i->f07 = arg1->f09;
-        local_4i->f08 = arg1->f0A;
-        local_4i->f09 = arg1->f0B;
-        local_4i->f0A = arg1->f0C;
-        local_4i->f0B = arg1->f0D;
-        local_4i->f0C = arg1->f0F * 256 & 0xff00 | arg1->f0E & 0xff;
-        local_4i->f0E = arg1->f11 * 256 & 0xff00 | arg1->f10 & 0xff;
-        local_4i->f10 = arg1->f13 * 256 & 0xff00 | arg1->f12 & 0xff;
-        local_4i->f12 = arg1->f15 * 256 & 0xff00 | arg1->f14 & 0xff;
-        local_4i->f14 = arg1->f17 * 256 & 0xff00 | arg1->f16 & 0xff;
-        local_4i->f16 = arg1->f19 * 256 & 0xff00 | arg1->f18 & 0xff;
-        local_4i->f18 = arg1->f1B * 256 & 0xff00 | arg1->f1A & 0xff;
-        local_4i->f1A = arg1->f1D * 256 & 0xff00 | arg1->f1C & 0xff;
-        local_4i->f1C = arg1->f1F * 256 & 0xff00 | arg1->f1E & 0xff;
+        lights->evenRed = values->value2;
+        lights->evenGreen = values->value3;
+        lights->evenBlue = values->value4;
+        lights->firstRed = values->value5;
+        lights->firstGreen = values->value6;
+        lights->firstBlue = values->value7;
+        lights->secondRed = values->value8;
+        lights->secondGreen = values->value9;
+        lights->secondBlue = values->value10;
+        lights->thirdRed = values->value11;
+        lights->thirdGreen = values->value12;
+        lights->thirdBlue = values->value13;
+        lights->firstX = values->value15 * 256 & 0xff00 | values->value14 & 0xff;
+        lights->firstY = values->value17 * 256 & 0xff00 | values->value16 & 0xff;
+        lights->firstZ = values->value19 * 256 & 0xff00 | values->value18 & 0xff;
+        lights->secondX = values->value21 * 256 & 0xff00 | values->value20 & 0xff;
+        lights->secondY = values->value23 * 256 & 0xff00 | values->value22 & 0xff;
+        lights->secondZ = values->value25 * 256 & 0xff00 | values->value24 & 0xff;
+        lights->thirdX = values->value27 * 256 & 0xff00 | values->value26 & 0xff;
+        lights->thirdY = values->value29 * 256 & 0xff00 | values->value28 & 0xff;
+        lights->thirdZ = values->value31 * 256 & 0xff00 | values->value30 & 0xff;
         return 1;
         break;
     case 1:
-        local_10i = (S_0064EA90_C *)D_00CF2438;
-        local_10i->f00 = local_4i->f00;
-        local_10i->f01 = local_4i->f01;
-        local_10i->f02 = local_4i->f02;
-        local_10i->f03 = local_4i->f03;
-        local_10i->f04 = local_4i->f04;
-        local_10i->f05 = local_4i->f05;
-        local_10i->f06 = local_4i->f06;
-        local_10i->f07 = local_4i->f07;
-        local_10i->f08 = local_4i->f08;
-        local_10i->f09 = local_4i->f09;
-        local_10i->f0A = local_4i->f0A;
-        local_10i->f0B = local_4i->f0B;
-        local_10i->f0C = local_4i->f0C & 0xff;
-        local_10i->f0D = local_4i->f0C >> 8 & 0xff;
-        local_10i->f0E = local_4i->f0E & 0xff;
-        local_10i->f0F = local_4i->f0E >> 8 & 0xff;
-        local_10i->f10 = local_4i->f10 & 0xff;
-        local_10i->f11 = local_4i->f10 >> 8 & 0xff;
-        local_10i->f12 = local_4i->f12 & 0xff;
-        local_10i->f13 = local_4i->f12 >> 8 & 0xff;
-        local_10i->f14 = local_4i->f14 & 0xff;
-        local_10i->f15 = local_4i->f14 >> 8 & 0xff;
-        local_10i->f16 = local_4i->f16 & 0xff;
-        local_10i->f17 = local_4i->f16 >> 8 & 0xff;
-        local_10i->f18 = local_4i->f18 & 0xff;
-        local_10i->f19 = local_4i->f18 >> 8 & 0xff;
-        local_10i->f1A = local_4i->f1A & 0xff;
-        local_10i->f1B = local_4i->f1A >> 8 & 0xff;
-        local_10i->f1C = local_4i->f1C & 0xff;
-        local_10i->f1D = local_4i->f1C >> 8 & 0xff;
-        func_0064E730(arg0, local_10i);
+        curKeptValues = (ModelEffectBytes *)modelEffectBytes;
+        curKeptValues->value0 = lights->evenRed;
+        curKeptValues->value1 = lights->evenGreen;
+        curKeptValues->value2 = lights->evenBlue;
+        curKeptValues->value3 = lights->firstRed;
+        curKeptValues->value4 = lights->firstGreen;
+        curKeptValues->value5 = lights->firstBlue;
+        curKeptValues->value6 = lights->secondRed;
+        curKeptValues->value7 = lights->secondGreen;
+        curKeptValues->value8 = lights->secondBlue;
+        curKeptValues->value9 = lights->thirdRed;
+        curKeptValues->value10 = lights->thirdGreen;
+        curKeptValues->value11 = lights->thirdBlue;
+        curKeptValues->value12 = lights->firstX & 0xff;
+        curKeptValues->value13 = lights->firstX >> 8 & 0xff;
+        curKeptValues->value14 = lights->firstY & 0xff;
+        curKeptValues->value15 = lights->firstY >> 8 & 0xff;
+        curKeptValues->value16 = lights->firstZ & 0xff;
+        curKeptValues->value17 = lights->firstZ >> 8 & 0xff;
+        curKeptValues->value18 = lights->secondX & 0xff;
+        curKeptValues->value19 = lights->secondX >> 8 & 0xff;
+        curKeptValues->value20 = lights->secondY & 0xff;
+        curKeptValues->value21 = lights->secondY >> 8 & 0xff;
+        curKeptValues->value22 = lights->secondZ & 0xff;
+        curKeptValues->value23 = lights->secondZ >> 8 & 0xff;
+        curKeptValues->value24 = lights->thirdX & 0xff;
+        curKeptValues->value25 = lights->thirdX >> 8 & 0xff;
+        curKeptValues->value26 = lights->thirdY & 0xff;
+        curKeptValues->value27 = lights->thirdY >> 8 & 0xff;
+        curKeptValues->value28 = lights->thirdZ & 0xff;
+        curKeptValues->value29 = lights->thirdZ >> 8 & 0xff;
+        LightModelFromThreeLights(skeleton, curKeptValues);
     default:
         return 0;
     }

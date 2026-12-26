@@ -1,60 +1,87 @@
 #include "game.h"
 
-/* @draft 0x0041A000 ff7 func_0041A000 */
-void func_0041A000(void)
+/* WHAT IT DOES: Frees the four copies of the screen that the battle swirl can use.
+ * HOW: Hands the whole list of four places over. No place in the program calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041A000 ff7 FreeSwirlShots */
+void FreeSwirlShots(void)
 {
-    func_0068283B(4, (S_0068280E_8 *)D_009997E0);
+    FreeSceneShots(4, (BattleResources *)swirlShots);
 }
 
-/* @draft 0x0041A014 ff7 func_0041A014 */
-void func_0041A014(int arg0)
+/* WHAT IT DOES: Frees one of the four copies of the screen for the battle swirl.
+ * HOW: Each place takes 292 bytes. A number outside 0 to 3 is ignored.
+ * Entry: number of the copy.
+ * Exit: nothing. */
+/* @implements 0x0041A014 ff7 FreeSwirlShot */
+void FreeSwirlShot(int shotNumber)
 {
-    if (arg0 >= 0 && arg0 < 4) {
-        func_0068280E((S_0068280E_8 *)(arg0 * 292 + (int)D_009997E0));
+    if (shotNumber >= 0 && shotNumber < 4) {
+        FreeSceneShot((BattleResources *)(shotNumber * 292 + (int)swirlShots));
     }
 }
 
-/* @draft 0x0041A03C ff7 func_0041A03C */
-S_004A9F41_m10 *func_0041A03C(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Takes a free place for a copy of the screen and gives back its request to be
+ *      filled in.
+ * HOW: The request lies 12 bytes into the place. It is cleared and gets the sprite kit and the
+ *      number of the place. The way the screen is read is set to 0 when the display option
+ *      forbids the other.
+ * Entry: the graphics record.
+ * Exit: returns the request, or 0 when all four places are taken. */
+/* @implements 0x0041A03C ff7 RequestSwirlShot */
+PictureCopyRequest *RequestSwirlShot(GraphicsState *graphics)
 {
-    S_004A9F41_m10 *local_8a;
-    S_0068287F_m8 *local_4i;
+    PictureCopyRequest *request;
+    BattleResources *shot;
 
-    local_8a = 0;
-    local_4i = func_0068287F(4, (S_0068287F_m8 *)D_009997E0);
-    if (local_4i) {
-        local_8a = (S_004A9F41_m10 *)((int)local_4i + 12);
-        func_00682410(local_8a);
-        if (!D_0099E240) {
-            local_8a->f108 = 0;
+    request = 0;
+    shot = TakeSceneShotSlot(4, (BattleResources *)swirlShots);
+    if (shot) {
+        request = (PictureCopyRequest *)((int)shot + 12);
+        ClearSceneShotRequest(request);
+        if (!battleScreenCopyOption) {
+            request->copyKind = 0;
         }
-        local_8a->fD8 = arg0->f910;
-        local_8a->fD4 = 0;
-        local_8a->f114 = local_4i->f04;
+        request->spriteKit = graphics->spriteKit;
+        request->frameCounter = 0;
+        request->slot = shot->shadowOrNumber;
     }
-    return local_8a;
+    return request;
 }
 
-/* @draft 0x0041A0C1 ff7 func_0041A0C1 */
-S_00428FFC_mC *func_0041A0C1(int arg0)
+/* WHAT IT DOES: Gives the finished picture of one of the four copies of the screen.
+ * HOW: Reads the third word of the place.
+ * Entry: number of the copy.
+ * Exit: returns the drawing list with the picture, or 0 when the number is outside 0 to 3. */
+/* @implements 0x0041A0C1 ff7 GetSwirlPicture */
+int GetSwirlPicture(int shotNumber)
 {
-    S_00428FFC_mC *local_4i;
+    int picture;
 
-    local_4i = 0;
-    if (arg0 >= 0 && arg0 < 4) {
-        local_4i = (S_00428FFC_mC *)D_009997E8[arg0].f00;
+    picture = 0;
+    if (shotNumber >= 0 && shotNumber < 4) {
+        picture = swirlShotPictures[shotNumber].picture;
     }
-    return local_4i;
+    return picture;
 }
 
-/* @draft 0x0041A0F1 ff7 func_0041A0F1 */
-void func_0041A0F1(void)
+/* WHAT IT DOES: Makes the copies of the screen that were asked for.
+ * HOW: Hands the list of four places to the routine that fills them.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041A0F1 ff7 MakeSwirlShots */
+void MakeSwirlShots(void)
 {
-    func_006828F3(4, (S_0068280E_8 *)D_009997E0);
+    RenderSceneShots(4, (BattleResources *)swirlShots);
 }
 
-/* @draft 0x0041A105 ff7 func_0041A105 */
-void func_0041A105(int arg0)
+/* WHAT IT DOES: Draws the copies of the screen that belong to one layer.
+ * HOW: Hands the list of four places and the layer over.
+ * Entry: 0 for the solid pictures, 1 for the blended ones.
+ * Exit: nothing. */
+/* @implements 0x0041A105 ff7 DrawSwirlShots */
+void DrawSwirlShots(int layer)
 {
-    func_006829A1(arg0, 4, (S_006829A1_m8 *)D_009997E0);
+    DrawSceneShots(layer, 4, (BattleResources *)swirlShots);
 }

@@ -1,204 +1,211 @@
 #include "game.h"
 
-/* WHAT IT DOES: Sets up or runs one of the drawing effects of a field model.
- * HOW: Mode 0 sets the effect's times and sizes, with special values for certain models, known by the sizes of their
- *      parts. Mode 1 draws the model with func_0064E410 and goes through four phases: a long wait, a run up to 288, a
- *      wait of 10, a second run. Three of the values it hands to the drawing are never set.
- * Entry: the renderer's part, the model's parts, two values that are not used, the mode with the model's number.
- * Exit: 1 after mode 0, else 0; the model's record in D_00CF2458 is changed. */
-/* @implements 0x0064DC80 ff7 func_0064DC80 */
-int func_0064DC80(S_0063922B_m4 *arg0, S_0064DC80_C *arg1, int arg2, int arg3, S_0064DC80_18 *arg4)
+/* WHAT IT DOES: Sets up or runs the light that circles around a field model, such as the shine
+ *      of a piece of materia.
+ * HOW: Mode 0 sets the effect's times and sizes, with special values for certain models, known
+ *      by the number of their parts and by the sizes of these. Mode 1 lights the model with
+ *      LightModelFromPoint and goes through four phases: a long wait, a run up to 288, a wait
+ *      of 10, a second run. Three of the values it hands to the drawing are never set. A model
+ *      that is scaled up by more than 512 gets a light that reaches as much farther. The list
+ *      of the model's parts comes in a record that is also used for lights, so its fields have
+ *      the names of these: flags is the number of parts, and secondLight, thirdLight and the
+ *      ones after are the sizes of parts.
+ * Entry: the model, the list of its parts, two values that are not used, the mode with the
+ *        model's number.
+ * Exit: 1 after mode 0, else 0; the model's record in modelEffectStates is changed. */
+/* @implements 0x0064DC80 ff7 RunModelShine */
+int RunModelShine(ModelScene *model, SceneLights *partSizes, int unusedX, int unusedZ, ModelEffectBytes *effectValues)
 {
-    S_0064E410_10 *local_48i;
-    s16 local_44j;
-    int local_40h;
-    int local_3Cl;
-    S_0064DC80_C *local_38e;
-    P_00A21A58 *local_34g;
-    int local_30d;
-    int local_2Ch;
-    int local_28e;
-    int unused_24n;
-    int local_20c;
-    int local_1Cc;
-    int local_18a;
-    S_0064DC80_m14 *local_14n;
-    s16 local_10o[2];
-    s16 local_Ck[2];
-    s16 local_8i[2];
-    s16 local_4i;
+    ModelEffectBytes *valuesUsed;
+    s16 sizeFactorHere;
+    int theRange;
+    int noList;
+    SceneLights *partList;
+    EffectScratchWork *gteArea;
+    int curLightX;
+    int thisLightY;
+    int lightZ;
+    int notUsed;
+    int part;
+    int oneMode;
+    int oneModelNumber;
+    ModelShineState *state;
+    s16 path[2];
+    s16 pathShiftsNow[2];
+    s16 pathHeights[2];
+    s16 pathStepNow;
 
-    local_1Cc = arg4->f00;
-    local_18a = arg4->f01;
-    local_14n = (S_0064DC80_m14 *)(local_18a * 60 + (int)D_00CF2458);
-    if (D_00CF0830[local_18a]) {
-        local_1Cc = 0;
+    oneMode = effectValues->value0;
+    oneModelNumber = effectValues->value1;
+    state = (ModelShineState *)(oneModelNumber * 60 + (int)modelEffectStates);
+    if (modelEffectNew[oneModelNumber]) {
+        oneMode = 0;
     }
-    switch (local_1Cc) {
+    switch (oneMode) {
     case 0:
-        for (local_20c = 0; local_20c < arg1->f00; local_20c++) {
-            *(int *)((char *)arg1 + local_20c * 12 + 8) = 0;
+        for (part = 0; part < partSizes->flags; part++) {
+            *(int *)((char *)partSizes + part * 12 + 8) = 0;
         }
-        local_14n->f00 = 0;
-        local_14n->f02 = 0;
-        local_14n->f04 = 0;
-        local_14n->f08 = 0;
-        local_14n->f0A = 0;
-        local_14n->f0C = 0;
-        local_14n->f06 = 16;
-        local_14n->f0E = 100;
-        local_14n->f10 = 0x800;
-        local_14n->f12 = 4;
-        local_14n->f14 = 4;
-        local_14n->f16 = 5;
-        local_14n->f18 = 0;
-        local_14n->f1A = 0;
-        if (arg1->f00 == 1) {
-            if (arg1->f0C == 54) {
-                local_14n->f06 = 32;
-                local_14n->f0E = 16;
-                local_14n->f10 = 0x400;
-                local_14n->f16 = 9;
-            } else if (arg1->f0C == 35) {
-                local_14n->f10 = 512;
-                local_14n->f12 = 7;
-                local_14n->f14 = 7;
-                local_14n->f16 = 6;
-                local_14n->f1A = 16;
-            } else if ((arg1->f0C == 112 && arg1->f10 == 64) || ((arg1->f0C == 109 && arg1->f10 == 64) || ((arg1->f0C == 94 && arg1->f10 == 64) || (arg1->f0C == 95 && arg1->f10 == 62)))) {
-                local_14n->f10 = 224;
-                local_14n->f12 = 6;
-                local_14n->f14 = 6;
-                local_14n->f16 = 7;
-            } else if (arg1->f0C == 72 && arg1->f10 == 140) {
-                local_14n->f06 = 32;
-            } else if (arg1->f0C == 80 && arg1->f10 == 76) {
-                local_14n->f06 = 12;
-                local_14n->f10 = 0x400;
-                local_14n->f12 = 7;
-                local_14n->f14 = 7;
-                local_14n->f16 = 7;
+        state->progress = 0;
+        state->waitedFrames = 0;
+        state->phase = 0;
+        state->runLevelA = 0;
+        state->runLevelB = 0;
+        state->runLevelC = 0;
+        state->speed = 16;
+        state->waitFrames = 100;
+        state->lightRange = 0x800;
+        state->shiftX = 4;
+        state->shiftY = 4;
+        state->shiftZ = 5;
+        state->heightAngleShift = 0;
+        state->height = 0;
+        if (partSizes->flags == 1) {
+            if ((int)partSizes->secondLight == 54) {
+                state->speed = 32;
+                state->waitFrames = 16;
+                state->lightRange = 0x400;
+                state->shiftZ = 9;
+            } else if ((int)partSizes->secondLight == 35) {
+                state->lightRange = 512;
+                state->shiftX = 7;
+                state->shiftY = 7;
+                state->shiftZ = 6;
+                state->height = 16;
+            } else if (((int)partSizes->secondLight == 112 && (int)partSizes->thirdLight == 64) || (((int)partSizes->secondLight == 109 && (int)partSizes->thirdLight == 64) || (((int)partSizes->secondLight == 94 && (int)partSizes->thirdLight == 64) || ((int)partSizes->secondLight == 95 && (int)partSizes->thirdLight == 62)))) {
+                state->lightRange = 224;
+                state->shiftX = 6;
+                state->shiftY = 6;
+                state->shiftZ = 7;
+            } else if ((int)partSizes->secondLight == 72 && (int)partSizes->thirdLight == 140) {
+                state->speed = 32;
+            } else if ((int)partSizes->secondLight == 80 && (int)partSizes->thirdLight == 76) {
+                state->speed = 12;
+                state->lightRange = 0x400;
+                state->shiftX = 7;
+                state->shiftY = 7;
+                state->shiftZ = 7;
             }
-        } else if (arg1->f00 == 4) {
-            if (arg1->f0C == 35 && arg1->f18 == 36) {
-                local_14n->f06 = 24;
-                local_14n->f10 = 0x400;
-                local_14n->f12 = 5;
-                local_14n->f14 = 5;
-                local_14n->f16 = 6;
-                local_14n->f1A = 40;
-            } else if (arg1->f0C == 16 && arg1->f18 == 42) {
-                local_14n->f06 = 16;
-                local_14n->f10 = 0x400;
-                local_14n->f12 = 6;
-                local_14n->f14 = 6;
-                local_14n->f16 = 5;
-                local_14n->f1A = 16;
-            } else if (arg1->f0C == 36 && arg1->f18 == 36) {
-                D_00CF0830[local_18a] = 0;
+        } else if (partSizes->flags == 4) {
+            if ((int)partSizes->secondLight == 35 && partSizes->secondPartSize == 36) {
+                state->speed = 24;
+                state->lightRange = 0x400;
+                state->shiftX = 5;
+                state->shiftY = 5;
+                state->shiftZ = 6;
+                state->height = 40;
+            } else if ((int)partSizes->secondLight == 16 && partSizes->secondPartSize == 42) {
+                state->speed = 16;
+                state->lightRange = 0x400;
+                state->shiftX = 6;
+                state->shiftY = 6;
+                state->shiftZ = 5;
+                state->height = 16;
+            } else if ((int)partSizes->secondLight == 36 && partSizes->secondPartSize == 36) {
+                modelEffectNew[oneModelNumber] = 0;
                 return 0;
             }
-        } else if (arg1->f00 == 2 || arg1->f00 == 3) {
-            local_14n->f06 = 24;
-            local_14n->f10 = 0x400;
-            local_14n->f12 = 5;
-            local_14n->f14 = 5;
-            local_14n->f16 = 5;
-            local_14n->f1A = 16;
+        } else if (partSizes->flags == 2 || partSizes->flags == 3) {
+            state->speed = 24;
+            state->lightRange = 0x400;
+            state->shiftX = 5;
+            state->shiftY = 5;
+            state->shiftZ = 5;
+            state->height = 16;
         }
-        D_00CF0830[local_18a] = 0;
+        modelEffectNew[oneModelNumber] = 0;
         return 1;
     case 1:
-        local_48i = (S_0064E410_10 *)D_00CF2438;
-        local_34g = func_00660AC0(0);
-        local_44j = D_00CF0DE8[local_18a].f18 > 512 ? D_00CF0DE8[local_18a].f18 / 512 : 1;
-        local_40h = local_14n->f10 * local_44j;
-        local_48i->f00 = local_30d & 0xff;
-        local_48i->f01 = local_30d >> 8 & 0xff;
-        local_48i->f02 = local_2Ch & 0xff;
-        local_48i->f03 = local_2Ch >> 8 & 0xff;
-        local_48i->f04 = local_28e & 0xff;
-        local_48i->f05 = local_28e >> 8 & 0xff;
-        local_48i->f06 = local_40h & 0xff;
-        local_48i->f07 = local_40h >> 8 & 0xff;
-        local_48i->f0E = 192;
-        local_48i->f0F = 0;
-        local_48i->f10 = 192;
-        local_48i->f11 = 0;
-        local_48i->f12 = 192;
-        local_48i->f13 = 0;
-        local_48i->f08 = 255;
-        local_48i->f09 = 0;
-        local_48i->f0A = 255;
-        local_48i->f0B = 0;
-        local_48i->f0C = 255;
-        local_48i->f0D = 0;
-        arg1->f04 = 1;
-        local_38e = arg1;
-        func_006846B8((int)local_38e, (int)func_0064ABBE, arg0->fB4);
-        if (arg1->f00 == 4) {
-            if (arg1->f0C == 35 && arg1->f18 == 36) {
-                arg1->f2C = 0;
-                arg1->f08 = 0;
-            } else if (arg1->f0C == 16 && arg1->f18 == 42) {
-                arg1->f20 = 0;
-                arg1->f08 = 0;
-            } else if (arg1->f0C == 36 && arg1->f18 == 36) {
-                arg1->f14 = 0;
-                arg1->f08 = 0;
+        valuesUsed = (ModelEffectBytes *)modelEffectBytes;
+        gteArea = (EffectScratchWork *)GetScratchpad(0);
+        sizeFactorHere = fieldModels[oneModelNumber].modelScale > 512 ? fieldModels[oneModelNumber].modelScale / 512 : 1;
+        theRange = state->lightRange * sizeFactorHere;
+        valuesUsed->value0 = curLightX & 0xff;
+        valuesUsed->value1 = curLightX >> 8 & 0xff;
+        valuesUsed->value2 = thisLightY & 0xff;
+        valuesUsed->value3 = thisLightY >> 8 & 0xff;
+        valuesUsed->value4 = lightZ & 0xff;
+        valuesUsed->value5 = lightZ >> 8 & 0xff;
+        valuesUsed->value6 = theRange & 0xff;
+        valuesUsed->value7 = theRange >> 8 & 0xff;
+        valuesUsed->value14 = 192;
+        valuesUsed->value15 = 0;
+        valuesUsed->value16 = 192;
+        valuesUsed->value17 = 0;
+        valuesUsed->value18 = 192;
+        valuesUsed->value19 = 0;
+        valuesUsed->value8 = 255;
+        valuesUsed->value9 = 0;
+        valuesUsed->value10 = 255;
+        valuesUsed->value11 = 0;
+        valuesUsed->value12 = 255;
+        valuesUsed->value13 = 0;
+        partSizes->lightCount = 1;
+        partList = partSizes;
+        ForEachSkeletonPart((int)partList, (int)ShowListedModelPart, model->skeleton);
+        if (partSizes->flags == 4) {
+            if ((int)partSizes->secondLight == 35 && partSizes->secondPartSize == 36) {
+                partSizes->fourthPartShown = 0;
+                partSizes->firstLight = 0;
+            } else if ((int)partSizes->secondLight == 16 && partSizes->secondPartSize == 42) {
+                partSizes->thirdPartShown = 0;
+                partSizes->firstLight = 0;
+            } else if ((int)partSizes->secondLight == 36 && partSizes->secondPartSize == 36) {
+                partSizes->secondPartShown = 0;
+                partSizes->firstLight = 0;
             }
         }
-        if (local_14n->f06 <= 0) {
-            local_14n->f06 = 16;
+        if (state->speed <= 0) {
+            state->speed = 16;
         }
-        local_10o[0] = local_44j;
-        local_10o[1] = local_14n->f12;
-        local_Ck[0] = local_14n->f14;
-        local_Ck[1] = local_14n->f16;
-        local_8i[0] = local_14n->f18;
-        local_8i[1] = local_14n->f1A;
-        local_4i = local_14n->f06;
-        func_0064E410(arg0, arg1, local_48i, local_18a, local_14n->f00 / local_14n->f06, (S_0064FC6E_18 *)(int)local_10o);
-        func_006846B8(local_3Cl, (int)func_0064AC1E, arg0->fB4);
-        switch ((u32)local_14n->f04) {
+        path[0] = sizeFactorHere;
+        path[1] = state->shiftX;
+        pathShiftsNow[0] = state->shiftY;
+        pathShiftsNow[1] = state->shiftZ;
+        pathHeights[0] = state->heightAngleShift;
+        pathHeights[1] = state->height;
+        pathStepNow = state->speed;
+        LightModelFromPoint(model, partSizes, valuesUsed, oneModelNumber, state->progress / state->speed, (ShinePath *)path);
+        ForEachSkeletonPart(noList, (int)ShowModelPart, model->skeleton);
+        switch ((u32)state->phase) {
         case 0:
-            local_14n->f02++;
-            if (local_14n->f02 >= local_14n->f0E) {
-                local_14n->f00 = 0;
-                local_14n->f08 = 256;
-                local_14n->f0A = 256;
-                local_14n->f0C = 256;
-                local_14n->f04 = 1;
+            state->waitedFrames++;
+            if (state->waitedFrames >= state->waitFrames) {
+                state->progress = 0;
+                state->runLevelA = 256;
+                state->runLevelB = 256;
+                state->runLevelC = 256;
+                state->phase = 1;
             }
             break;
         case 1:
-            local_14n->f00 += local_14n->f06;
-            if (local_14n->f00 >= 288) {
-                local_14n->f02 = 0;
-                local_14n->f08 = 0;
-                local_14n->f0A = 0;
-                local_14n->f0C = 0;
-                local_14n->f04 = 2;
+            state->progress += state->speed;
+            if (state->progress >= 288) {
+                state->waitedFrames = 0;
+                state->runLevelA = 0;
+                state->runLevelB = 0;
+                state->runLevelC = 0;
+                state->phase = 2;
             }
             break;
         case 2:
-            local_14n->f02++;
-            if (local_14n->f02 >= 10) {
-                local_14n->f00 = 0;
-                local_14n->f08 = 256;
-                local_14n->f0A = 256;
-                local_14n->f0C = 256;
-                local_14n->f04 = 3;
+            state->waitedFrames++;
+            if (state->waitedFrames >= 10) {
+                state->progress = 0;
+                state->runLevelA = 256;
+                state->runLevelB = 256;
+                state->runLevelC = 256;
+                state->phase = 3;
             }
             break;
         case 3:
-            local_14n->f00 += local_14n->f06;
-            if (local_14n->f00 >= 288) {
-                local_14n->f02 = 0;
-                local_14n->f08 = 0;
-                local_14n->f0A = 0;
-                local_14n->f0C = 0;
-                local_14n->f04 = 0;
+            state->progress += state->speed;
+            if (state->progress >= 288) {
+                state->waitedFrames = 0;
+                state->runLevelA = 0;
+                state->runLevelB = 0;
+                state->runLevelC = 0;
+                state->phase = 0;
             }
         }
     }

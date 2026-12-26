@@ -1,10 +1,14 @@
 #include "game.h"
 
-/* @draft 0x00740290 ff7 func_00740290 */
-int func_00740290(int arg0)
+/* WHAT IT DOES: Gives the file name of a piece of music.
+ * HOW: Looks it up in the table of names. A number below 0 is not caught.
+ * Entry: number of the piece.
+ * Exit: returns the name without its ending, or 0 above 98. */
+/* @implements 0x00740290 ff7 GetMusicFileName */
+int GetMusicFileName(int pieceNumber)
 {
-    if (arg0 <= 98) {
-        return D_00959B88[arg0];
+    if (pieceNumber <= 98) {
+        return musicFileNames[pieceNumber];
     }
     return 0;
 }

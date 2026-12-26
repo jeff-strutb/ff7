@@ -1,98 +1,161 @@
 #include "game.h"
 
-/* @draft 0x006B1F80 ff7 func_006B1F80 */
-void func_006B1F80(int arg0, int arg1, S_006B1F80_10 *arg2, int *arg3, float *arg4)
+/* WHAT IT DOES: Works out the height and the slope of one edge of a triangle from the exact x
+ *      of its corners. Nothing is known to use it; SetupTriangleEdge took its place.
+ * HOW: The difference of x is taken from the floats, that of y from the whole rows. A table
+ *      gives 1 divided by the rows. An edge along a row is not treated apart.
+ * Entry: number of the upper corner, number of the lower corner, the edge, the corners, and the
+ *        drawing data with the table.
+ * Exit: the edge has its height, its number of rows and its slope, as a float and as a fixed
+ *        point number. */
+/* @implements 0x006B1F80 ff7 SetupExactTriangleEdge */
+void SetupExactTriangleEdge(int topCorner, int bottomCorner, ExactTriangleEdge *edge, int *corners, float *drawData)
 {
-    arg2->f20 = *(float *)arg3[arg1] - *(float *)arg3[arg0];
-    arg2->f0C = *(int *)((char *)arg3[arg1] + 52) - *(int *)((char *)arg3[arg0] + 52);
-    arg2->f10 = arg2->f0C;
-    arg2->f14 = arg2->f20 * arg4[arg2->f0C + 3183];
-    func_006B1DE4(*(int *)((char *)arg2 + 20), (int)arg2 + 24);
+    edge->exactDeltaX = *(float *)corners[bottomCorner] - *(float *)corners[topCorner];
+    edge->deltaY = *(int *)((char *)corners[bottomCorner] + 52) - *(int *)((char *)corners[topCorner] + 52);
+    edge->rowTotal = edge->deltaY;
+    edge->slope = edge->exactDeltaX * drawData[edge->deltaY + 3183];
+    FloatToFixed64(*(int *)((char *)edge + 20), (int)edge + 24);
 }
 
-/* @draft 0x006B1FFD ff7 func_006B1FFD */
-void func_006B1FFD(int arg0, int arg1, S_006B1FFD_10 *arg2, int *arg3, S_006A5FD0_14 *arg4)
+/* WHAT IT DOES: Works out the height and the slope of one edge of a triangle.
+ * HOW: Both differences are taken from the whole pixels. The slope is the columns times 1
+ *      divided by the rows, each from a table that has no negative numbers, so the sign is
+ *      worked out apart. An edge straight down has the slope 0.
+ * Entry: number of the upper corner, number of the lower corner, the edge, the corners, and the
+ *        drawing data with the tables.
+ * Exit: the edge has its height, its number of rows and its slope, as a float and as a fixed
+ *        point number. */
+/* @implements 0x006B1FFD ff7 SetupTriangleEdge */
+void SetupTriangleEdge(int topCorner, int bottomCorner, TriangleEdge *edge, int *corners, SoftwareDrawData *drawData)
 {
-    arg2->f08 = *(int *)((char *)arg3[arg1] + 44) - *(int *)((char *)arg3[arg0] + 44);
-    arg2->f0C = *(int *)((char *)arg3[arg1] + 52) - *(int *)((char *)arg3[arg0] + 52);
-    arg2->f10 = arg2->f0C;
-    if (!arg2->f08) {
-        arg2->f14 = 0.0f;
-        arg2->f1C = 0;
-        arg2->f18 = 0;
+    edge->deltaX = *(int *)((char *)corners[bottomCorner] + 44) - *(int *)((char *)corners[topCorner] + 44);
+    edge->deltaY = *(int *)((char *)corners[bottomCorner] + 52) - *(int *)((char *)corners[topCorner] + 52);
+    edge->rowTotal = edge->deltaY;
+    if (!edge->deltaX) {
+        edge->slope = 0.0f;
+        edge->stepWhole = 0;
+        edge->stepFraction = 0;
     } else {
-        if (arg2->f08 >= 0) {
-            arg2->f14 = *(float *)((char *)arg4 + arg2->f08 * 4 + 0x27b8) * *(float *)((char *)arg4 + arg2->f0C * 4 + 0x31bc);
+        if (edge->deltaX >= 0) {
+            edge->slope = *(float *)((char *)drawData + edge->deltaX * 4 + 0x27b8) * *(float *)((char *)drawData + edge->deltaY * 4 + 0x31bc);
         } else {
-            arg2->f14 = -(*(float *)((char *)arg4 + -arg2->f08 * 4 + 0x27b8) * *(float *)((char *)arg4 + arg2->f0C * 4 + 0x31bc));
+            edge->slope = -(*(float *)((char *)drawData + -edge->deltaX * 4 + 0x27b8) * *(float *)((char *)drawData + edge->deltaY * 4 + 0x31bc));
         }
-        func_006B1DE4(*(int *)((char *)arg2 + 20), (int)arg2 + 24);
+        FloatToFixed64(*(int *)((char *)edge + 20), (int)edge + 24);
     }
 }
 
-/* @draft 0x006B20E6 ff7 func_006B20E6 */
-void func_006B20E6(float arg0, int arg1, S_006B21B1_10 *arg2, S_006A7796_8 *arg3)
+/* WHAT IT DOES: Sets the first depth of the left edge of a triangle and its step from row to
+ *      row.
+ * HOW: The step from row to row is the change per pixel times the slope of the edge plus the
+ *      change per row. Start and step are kept as fixed point numbers of 64 bits, and the
+ *      present pixel begins with the start. The depth of the frame is added to the start.
+ * Entry: the slope of the edge, the depth at its first corner as a float, the steps of the
+ *        triangle, and the raster record.
+ * Exit: the raster record has start and step. */
+/* @implements 0x006B20E6 ff7 StartLeftEdgeDepth */
+void StartLeftEdgeDepth(float slope, int startDepth, TriangleGradient *steps, RasterTriangle *rasterState)
 {
-    float local_4i;
+    float depthPerRow;
 
-    local_4i = arg2->f20 * arg0 + arg2->f40;
-    func_006B1DE4(arg1, (int)arg3 + 68);
-    arg3->f48 += arg3->f144;
-    *(Block8 *)((char *)arg3 + 84) = *(Block8 *)((char *)arg3 + 68);
-    func_006B1DE4(*(int *)&local_4i, (int)arg3 + 76);
+    depthPerRow = steps->depthPerX * slope + steps->depthPerY;
+    FloatToFixed64(startDepth, (int)rasterState + 68);
+    rasterState->leftDepth += rasterState->constantDepth;
+    *(Block8 *)((char *)rasterState + 84) = *(Block8 *)((char *)rasterState + 68);
+    FloatToFixed64(*(int *)&depthPerRow, (int)rasterState + 76);
 }
 
-/* @draft 0x006B214D ff7 func_006B214D */
-void func_006B214D(float arg0, int arg1, S_006B21B1_10 *arg2, int arg3)
+/* WHAT IT DOES: Sets the first red of the left edge of a triangle and its step from row to row.
+ * HOW: The step from row to row is the change per pixel times the slope of the edge plus the
+ *      change per row. Start and step are kept as fixed point numbers of 64 bits, and the
+ *      present pixel begins with the start.
+ * Entry: the slope of the edge, the red at its first corner as a float, the steps of the
+ *        triangle, and the raster record.
+ * Exit: the raster record has start and step. */
+/* @implements 0x006B214D ff7 StartLeftEdgeRed */
+void StartLeftEdgeRed(float slope, int startRed, TriangleGradient *steps, int rasterState)
 {
-    float local_4i;
+    float redPerRow;
 
-    local_4i = arg2->f28 * arg0 + arg2->f48;
-    func_006B1DE4(arg1, arg3 + 188);
-    *(Block8 *)((char *)arg3 + 140) = *(Block8 *)((char *)arg3 + 188);
-    func_006B1DE4(*(int *)&local_4i, arg3 + 196);
+    redPerRow = steps->redPerX * slope + steps->redPerY;
+    FloatToFixed64(startRed, rasterState + 188);
+    *(Block8 *)((char *)rasterState + 140) = *(Block8 *)((char *)rasterState + 188);
+    FloatToFixed64(*(int *)&redPerRow, rasterState + 196);
 }
 
-/* @draft 0x006B21B1 ff7 func_006B21B1 */
-void func_006B21B1(float arg0, int arg1, S_006B21B1_10 *arg2, int arg3)
+/* WHAT IT DOES: Sets the first green of the left edge of a triangle and its step from row to
+ *      row.
+ * HOW: The step from row to row is the change per pixel times the slope of the edge plus the
+ *      change per row. Start and step are kept as fixed point numbers of 64 bits, and the
+ *      present pixel begins with the start.
+ * Entry: the slope of the edge, the green at its first corner as a float, the steps of the
+ *        triangle, and the raster record.
+ * Exit: the raster record has start and step. */
+/* @implements 0x006B21B1 ff7 StartLeftEdgeGreen */
+void StartLeftEdgeGreen(float slope, int startGreen, TriangleGradient *steps, int rasterState)
 {
-    float local_4i;
+    float greenPerRow;
 
-    local_4i = arg2->f2C * arg0 + arg2->f4C;
-    func_006B1DE4(arg1, arg3 + 204);
-    *(Block8 *)((char *)arg3 + 156) = *(Block8 *)((char *)arg3 + 204);
-    func_006B1DE4(*(int *)&local_4i, arg3 + 212);
+    greenPerRow = steps->greenPerX * slope + steps->greenPerY;
+    FloatToFixed64(startGreen, rasterState + 204);
+    *(Block8 *)((char *)rasterState + 156) = *(Block8 *)((char *)rasterState + 204);
+    FloatToFixed64(*(int *)&greenPerRow, rasterState + 212);
 }
 
-/* @draft 0x006B2215 ff7 func_006B2215 */
-void func_006B2215(float arg0, int arg1, S_006B21B1_10 *arg2, int arg3)
+/* WHAT IT DOES: Sets the first blue of the left edge of a triangle and its step from row to
+ *      row.
+ * HOW: The step from row to row is the change per pixel times the slope of the edge plus the
+ *      change per row. Start and step are kept as fixed point numbers of 64 bits, and the
+ *      present pixel begins with the start.
+ * Entry: the slope of the edge, the blue at its first corner as a float, the steps of the
+ *        triangle, and the raster record.
+ * Exit: the raster record has start and step. */
+/* @implements 0x006B2215 ff7 StartLeftEdgeBlue */
+void StartLeftEdgeBlue(float slope, int startBlue, TriangleGradient *steps, int rasterState)
 {
-    float local_4i;
+    float bluePerRow;
 
-    local_4i = arg2->f30 * arg0 + arg2->f50;
-    func_006B1DE4(arg1, arg3 + 220);
-    *(Block8 *)((char *)arg3 + 172) = *(Block8 *)((char *)arg3 + 220);
-    func_006B1DE4(*(int *)&local_4i, arg3 + 228);
+    bluePerRow = steps->bluePerX * slope + steps->bluePerY;
+    FloatToFixed64(startBlue, rasterState + 220);
+    *(Block8 *)((char *)rasterState + 172) = *(Block8 *)((char *)rasterState + 220);
+    FloatToFixed64(*(int *)&bluePerRow, rasterState + 228);
 }
 
-/* @draft 0x006B2279 ff7 func_006B2279 */
-void func_006B2279(float arg0, int arg1, S_006B21B1_10 *arg2, int arg3)
+/* WHAT IT DOES: Sets the first place across the texture of the left edge of a triangle and its
+ *      step from row to row.
+ * HOW: The step from row to row is the change per pixel times the slope of the edge plus the
+ *      change per row. Start and step are kept as fixed point numbers of 64 bits, and the
+ *      present pixel begins with the start.
+ * Entry: the slope of the edge, the place across the texture at its first corner as a float,
+ *        the steps of the triangle, and the raster record.
+ * Exit: the raster record has start and step. */
+/* @implements 0x006B2279 ff7 StartLeftEdgeU */
+void StartLeftEdgeU(float slope, int startU, TriangleGradient *steps, int rasterState)
 {
-    float local_4i;
+    float uPerRow;
 
-    local_4i = arg2->f34 * arg0 + arg2->f54;
-    func_006B1DE4(arg1, arg3 + 236);
-    *(Block8 *)((char *)arg3 + 108) = *(Block8 *)((char *)arg3 + 236);
-    func_006B1DE4(*(int *)&local_4i, arg3 + 244);
+    uPerRow = steps->uPerX * slope + steps->uPerY;
+    FloatToFixed64(startU, rasterState + 236);
+    *(Block8 *)((char *)rasterState + 108) = *(Block8 *)((char *)rasterState + 236);
+    FloatToFixed64(*(int *)&uPerRow, rasterState + 244);
 }
 
-/* @draft 0x006B22D7 ff7 func_006B22D7 */
-void func_006B22D7(float arg0, int arg1, S_006B21B1_10 *arg2, int arg3)
+/* WHAT IT DOES: Sets the first place down the texture of the left edge of a triangle and its
+ *      step from row to row.
+ * HOW: The step from row to row is the change per pixel times the slope of the edge plus the
+ *      change per row. Start and step are kept as fixed point numbers of 64 bits, and the
+ *      present pixel begins with the start.
+ * Entry: the slope of the edge, the place down the texture at its first corner as a float, the
+ *        steps of the triangle, and the raster record.
+ * Exit: the raster record has start and step. */
+/* @implements 0x006B22D7 ff7 StartLeftEdgeV */
+void StartLeftEdgeV(float slope, int startV, TriangleGradient *steps, int rasterState)
 {
-    float local_4i;
+    float vPerRow;
 
-    local_4i = arg2->f38 * arg0 + arg2->f58;
-    func_006B1DE4(arg1, arg3 + 252);
-    *(Block8 *)((char *)arg3 + 124) = *(Block8 *)((char *)arg3 + 252);
-    func_006B1DE4(*(int *)&local_4i, arg3 + 260);
+    vPerRow = steps->vPerX * slope + steps->vPerY;
+    FloatToFixed64(startV, rasterState + 252);
+    *(Block8 *)((char *)rasterState + 124) = *(Block8 *)((char *)rasterState + 252);
+    FloatToFixed64(*(int *)&vPerRow, rasterState + 260);
 }

@@ -1,256 +1,255 @@
-/* src/battle/battle.cpp -- battle actor animation-script interpreter.
- *
- * Module: C:\FF7\src\Battle\Battle.cpp (inferred from the __FILE__ map: the function sits between that
- * file's allocator references at 0x41B843 and b3ddata.cpp's at 0x428A82 -- see docs/DECOMP_VIABILITY.md).
- * Original: ff7.exe 1.00, VC5 SP3 /Od. Verified by tools/match_sweep.py.
- */
-#include "ff7_types.h"
-#include "ff7_globals.h"
-#include "battle_fns.h"
+/* src/battle/battle.cpp -- battle actor animation-script interpreter. */
+#include "game.h"
 
-#define A      g_actors[idx]
-#define A_RD   actx->script[g_actors[idx].pc]
+#define A      battleActorStates[idx]
+#define A_RD   ((u8 *)actx->script)[battleActorStates[idx].scriptPosition]
 
-/* WHAT IT DOES: run one actor's battle animation script for this frame. Rebinds the shared
- * script context to the actor's current animation (with hard-coded scripts for animation ids
- * 0x2E..0x3B), then executes opcodes 0x8E..0xFF from the actor's program counter until an
- * opcode clears the context's active flag (a frame-ending pose, a wait, or a return). Opcodes
- * move/rotate the actor, spawn effects, play sounds and camera cues, read script arguments via
- * the shared p1..p8 scratch cells, and can jump back to the actor's idle animation. After the
- * loop it advances the per-unit frame counter and calls the frame-step callback one to two
- * times depending on the unit's playback mode. Args: actor index, table of scripts per
- * animation id, and two values passed through to the frame-step callback. */
+/* WHAT IT DOES: Runs the animation script of one battle actor for this frame, then moves its
+ *      animation on.
+ * HOW: The script of the actor's current action is taken from its table; the scripts 0x2E to
+ *      0x3B are fixed ones of the program. When the last animation has ended, the opcodes 0x8E
+ *      to 0xFF are carried out from the actor's script position until one of them ends the
+ *      frame: a new animation, a wait, or a return. A byte below 0x8E is the number of the next
+ *      animation. The opcodes move and turn the actor, start effects, sounds, hits and deaths,
+ *      change the camera, load and start the action's effect, and can go back to the idle
+ *      animation. Their arguments go through the shared work numbers battleWorkA to
+ *      battleWorkH. After that the animation moves on one frame. An idle actor with haste moves
+ *      on twice, one that is slowed every second frame, and one that is stopped stays in its
+ *      frame. Nothing runs while the battle is paused.
+ * Entry: the actor, the table with a script for each action, and two values handed on to the
+ *        routine that moves the animation on.
+ * Exit: nothing; the state of the actor is changed. */
 /* @implements 0x0041FB14 ff7 RunActorScript */
-void RunActorScript(short idx, u8 **scripts, int p3, int p4)
+void RunActorScript(s16 idx, u8 **scripts, int p3, int p4)
 {
-    UnitData *pdat;           /* -4    */
-    UnitData *unit;           /* -8    */
+    int *pdat;                /* -4    */
+    int *unit;                /* -8    */
     int t;                    /* -0x1c */
     u32 tmp;                  /* -0x18 */
-    ScriptCtx *actx;          /* -0x14 */
+    ScriptWork *actx;     /* -0x14 */
     int cnt;                  /* -0x10 */
-    Model *pm;                /* -0xc  */
+    PartyMemberStats *pm;           /* -0xc  */
     int prio;                 /* -0x20 */
     u8 *pc;                   /* -0x24 */
-    short pix;                /* -0x28 */
-    Device *dv;               /* -0x2c */
+    s16 pix;                  /* -0x28 */
+    DriverTable *dv;        /* -0x2c */
     u8 cl[4];                 /* -0x30 */
-    Surface *tx;              /* -0x38 */
+    WritablePaletteTexture *tx;       /* -0x38 */
     int who;                  /* -0x34 */
 
-    if (g_db2454) return;
-    actx = g_ctx;
-    g_99f5a8 = 0;
-    actx->active = 1;
-    actx->script = scripts[A.animId];
-    switch (A.animId) {
-    case 0x2e: actx->script = g_scr2e; break;
-    case 0x2f: actx->script = g_scr2f; break;
-    case 0x30: actx->script = g_scr30; break;
-    case 0x31: actx->script = g_scr31; break;
-    case 0x32: actx->script = g_scr32; break;
-    case 0x34: actx->script = g_scr34; break;
-    case 0x35: actx->script = g_scr35; break;
-    case 0x36: actx->script = g_scr36; break;
-    case 0x37: actx->script = g_scr37; break;
-    case 0x38: actx->script = g_scr38; break;
-    case 0x39: A.flags25 = A.flags25 | 0x80; actx->script = g_scr39; break;
-    case 0x3a: actx->script = g_scr3a; break;
-    case 0x3b: actx->script = g_scr3b;
+    if (battlePaused) return;
+    actx = (ScriptWork *)battleWorkArea;
+    animationStandsStill = 0;
+    actx->isRunning = 1;
+    actx->script = (s8 *)scripts[A.actionScript];
+    switch (A.actionScript) {
+    case 0x2e: actx->script = (s8 *)takeHitScript; break;
+    case 0x2f: actx->script = (s8 *)dieAtOnceScript; break;
+    case 0x30: actx->script = (s8 *)turnHomeScript; break;
+    case 0x31: actx->script = (s8 *)stepToBackRowScript; break;
+    case 0x32: actx->script = (s8 *)stepToFrontRowScript; break;
+    case 0x34: actx->script = (s8 *)effectOnlyScript; break;
+    case 0x35: actx->script = (s8 *)standWithAuraScript; break;
+    case 0x36: actx->script = (s8 *)approachWithAuraScriptC; break;
+    case 0x37: actx->script = (s8 *)approachWithAuraScriptB; break;
+    case 0x38: actx->script = (s8 *)approachWithAuraScriptA; break;
+    case 0x39: A.displayFlags = A.displayFlags | 0x80; actx->script = (s8 *)fadeInScript; break;
+    case 0x3a: actx->script = (s8 *)emptyScriptA; break;
+    case 0x3b: actx->script = (s8 *)emptyScriptB;
     }
-    if (A.flags3e & 1) {
-        FUN_00425420(idx);
-        A.flags3e = A.flags3e & ~0x1;
+    if (A.requestFlags & 1) {
+        RestartActorScript(idx);
+        A.requestFlags = A.requestFlags & ~0x1;
     }
-    if (A.f3b) {
-        A.fb9c = 0;
-        while (actx->active) {
-            actx->op = A_RD;
-            A.pc++;
-            switch (actx->op) {
+    if (A.animationEnded) {
+        A.nextFrame = 0;
+        while (actx->isRunning) {
+            actx->opcode = A_RD;
+            A.scriptPosition++;
+            switch ((u8)actx->opcode) {
             case 0xfe:
-                if (A.wait == 0) {
-                    actx->op = A_RD;
-                    if (actx->op == 0xc0) {
-                        A.pc = 0;
-                        g_rec40[idx].f0 = 0;
-                        g_units[idx].f36 = 0;
-                        A.f74 = 0;
-                        A.wait = 0;
-                        A.f0e = *actx->script;
-                        A.animId = g_be44a8[idx];
-                        actx->script = scripts[A.animId];
-                        FUN_00425420(idx);
+                if (A.scriptWait == 0) {
+                    actx->opcode = A_RD;
+                    if ((u8)actx->opcode == 0xc0) {
+                        A.scriptPosition = 0;
+                        *(int *)&actorWeaponRecords[idx * 64] = 0;
+                        actorLooks[idx].framesRun = 0;
+                        A.animationStartValue = 0;
+                        A.scriptWait = 0;
+                        A.requestedAnimation = *(u8 *)actx->script;
+                        A.actionScript = actorIdleAnimations[idx];
+                        actx->script = (s8 *)scripts[A.actionScript];
+                        RestartActorScript(idx);
                     }
                 }
                 break;
             case 0x91:
-                *g_p1 = A_RD;
-                A.pc++;
-                actx->f14 = (char)FUN_005bed02(FUN_00425527);
-                g_effC[actx->f14].f2 = (short)*g_p1;
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                actx->taskSlot = (s8)StartDrawTask((int)FlashScreenTask);
+                drawTasks[actx->taskSlot].framesLeft = (s16)*battleWorkA;
                 break;
             case 0x9c:
-                FUN_00430c0f();
+                ResetBattleSoundVolume();
                 break;
             case 0xf8:
-                *g_p1 = A_RD;
-                A.pc++;
-                actx->fa = FUN_005bed02(FUN_00425a1d);
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                actx->valueB = StartDrawTask((int)ScrollActorTextureTask);
                 if (idx < 4) {
-                    *g_p3 = idx;
-                    pdat = (UnitData *)*g_unitBase[*g_p3];
+                    *battleWorkC = idx;
+                    pdat = (int *)*(int *)loadedModels[*battleWorkC];
                 } else {
-                    *g_p3 = g_slot12[idx - 4].f0;
-                    pdat = (UnitData *)*g_unitBase[*g_p3];
+                    *battleWorkC = enemyPlaces[idx - 4].modelIndex;
+                    pdat = (int *)*(int *)loadedModels[*battleWorkC];
                 }
-                g_effC[actx->fa].fe = pdat->f24[*g_p1];
-                g_effC[actx->fa].f4 = idx;
-                g_effC[actx->fa].f16 = 0;
-                g_effC[actx->fa].f2 = 0;
-                g_units[idx].f34++;
-                g_effC[actx->fa].f0 = g_units[idx].f34;
+                drawTasks[actx->valueB].valueB = pdat[*battleWorkA + 9];
+                drawTasks[actx->valueB].actor = idx;
+                drawTasks[actx->valueB].scriptPlace = 0;
+                drawTasks[actx->valueB].framesLeft = 0;
+                actorLooks[idx].textureScrollRun++;
+                drawTasks[actx->valueB].frame = actorLooks[idx].textureScrollRun;
                 break;
             case 0xa9:
-                A.pc++;
-                A.f0e = A_RD;
-                A.pc++;
-                A.f74 = 0;
-                g_units[idx].f36 = 0;
-                g_rec40[idx].f0 = 0;
-                g_bf7630 += 3;
-                *g_p1 = g_bf7630 & 0xf;
-                for (cnt = 0; cnt < *g_p1; cnt++) {
-                    g_units[idx].f36++;
-                    FUN_00424abb(idx, p3, p4);
+                A.scriptPosition++;
+                A.requestedAnimation = A_RD;
+                A.scriptPosition++;
+                A.animationStartValue = 0;
+                actorLooks[idx].framesRun = 0;
+                *(int *)&actorWeaponRecords[idx * 64] = 0;
+                idleStartSkip += 3;
+                *battleWorkA = idleStartSkip & 0xf;
+                for (cnt = 0; cnt < *battleWorkA; cnt++) {
+                    actorLooks[idx].framesRun++;
+                    AdvanceActorAnimation(idx, p3, p4);
                 }
-                actx->active = 0;
+                actx->isRunning = 0;
                 break;
             case 0x8f:
-                g_be3800 = 0;
+                turnMarkerHidden = 0;
                 break;
             case 0x8e:
-                if (g_becdc0 == 0) {
-                    g_be3800 = 1;
-                    g_becdc0 = 1;
+                if ((s8)turnMarkerHideUsed == 0) {
+                    turnMarkerHidden = 1;
+                    turnMarkerHideUsed = 1;
                 }
                 break;
             case 0x92:
-                g_bec99c = 1;
+                cinematicEffectActive = 1;
                 break;
             case 0x93:
-                FUN_005bed02(FUN_005bccb2);
+                StartDrawTask((int)FadeToBlackTask);
                 break;
             case 0xb9:
-                g_be37cc = A_RD;
-                A.pc++;
-                g_rec12[g_be40e8].f0 = -2;
-                FUN_00430a17();
+                openingMovement = A_RD;
+                A.scriptPosition++;
+                animRecords[animRecordPlace].camera = -2;
+                StartRecordCamera();
                 break;
             case 0xbc:
-                g_bee1d8 = A_RD;
-                A.pc++;
+                fixedCameraNumber = A_RD;
+                A.scriptPosition++;
                 break;
             case 0xfd:
-                A.pos.x = FUN_00424ecf(idx, actx->script);
-                A.pos.y = FUN_00424ecf(idx, actx->script);
-                A.pos.z = FUN_00424ecf(idx, actx->script);
+                A.x = ReadScriptWord(idx, (u8 *)actx->script);
+                A.y = ReadScriptWord(idx, (u8 *)actx->script);
+                A.z = ReadScriptWord(idx, (u8 *)actx->script);
                 break;
             case 0x94:
-                *g_p1 = FUN_00424ecf(idx, actx->script);
-                *g_p2 = FUN_00424ecf(idx, actx->script);
-                *g_p3 = A_RD;
-                A.pc++;
-                actx->f14 = (char)FUN_005bec61(FUN_00426809);
-                g_effA[actx->f14].f4 = idx;
-                g_effA[actx->f14].f6 = (short)*g_p1;
-                g_effA[actx->f14].f8 = (short)*g_p2;
-                g_effA[actx->f14].fa = (short)((*g_p2 - *g_p1) / *g_p3);
-                g_effA[actx->f14].f0 = (short)*g_p3;
+                *battleWorkA = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkB = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkC = A_RD;
+                A.scriptPosition++;
+                actx->taskSlot = (s8)StartActorTask((int)TurnActorTask);
+                actorTasks[actx->taskSlot].actor = idx;
+                actorTasks[actx->taskSlot].otherActor = (s16)*battleWorkA;
+                actorTasks[actx->taskSlot].stepX = (s16)*battleWorkB;
+                actorTasks[actx->taskSlot].stepZ = (s16)((*battleWorkB - *battleWorkA) / *battleWorkC);
+                actorTasks[actx->taskSlot].framesLeft = (s16)*battleWorkC;
                 break;
             case 0xba:
-                A.pos.rot = A.dir;
-                A.pos.rot += FUN_00424ecf(idx, actx->script);
+                A.turnY = A.homeFacing;
+                A.turnY += ReadScriptWord(idx, (u8 *)actx->script);
             case 0xb4:
-                switch (g_bee790) {
-                case 2: A.dir = 0x800; break;
-                case 4: A.dir = 0; break;
+                switch (shownFormation) {
+                case 2: A.homeFacing = 0x800; break;
+                case 4: A.homeFacing = 0; break;
                 }
-                A.pos.rot = A.dir;
+                A.turnY = A.homeFacing;
                 break;
             case 0x95:
-                switch (g_bee790) {
+                switch (shownFormation) {
                 case 1: break;
                 case 2:
-                    if (idx < 4) A.dir = 0x800;
+                    if (idx < 4) A.homeFacing = 0x800;
                     break;
                 }
-                A.pos.rot = A.dir;
+                A.turnY = A.homeFacing;
                 break;
             case 0xe5:
-                switch (g_bee790) {
+                switch (shownFormation) {
                 case 4:
-                    if (idx < 4 && (idx != g_bee490 || idx != g_bd2820) && g_be44cc == 0) {
-                        if (idx == g_bd2820) {
-                            if (g_actors[g_bee490].dir == 0) A.dir = 0x800;
-                            else A.dir = 0;
+                    if (idx < 4 && (idx != singleTargetActor || idx != actingActor) && severalTargets == 0) {
+                        if (idx == actingActor) {
+                            if (battleActorStates[singleTargetActor].homeFacing == 0) A.homeFacing = 0x800;
+                            else A.homeFacing = 0;
                         } else {
-                            if (g_actors[g_bd2820].dir == 0) A.dir = 0x800;
-                            else A.dir = 0;
+                            if (battleActorStates[actingActor].homeFacing == 0) A.homeFacing = 0x800;
+                            else A.homeFacing = 0;
                         }
                     }
                     break;
                 case 3: case 5: case 6:
                     if (idx >= 4) {
-                        if (idx == g_bd2820) {
-                            if (g_actors[g_bee490].dir == 0) A.dir = 0x800;
-                            else A.dir = 0;
+                        if (idx == actingActor) {
+                            if (battleActorStates[singleTargetActor].homeFacing == 0) A.homeFacing = 0x800;
+                            else A.homeFacing = 0;
                         } else {
-                            if (g_actors[g_bd2820].dir == 0) A.dir = 0x800;
-                            else A.dir = 0;
+                            if (battleActorStates[actingActor].homeFacing == 0) A.homeFacing = 0x800;
+                            else A.homeFacing = 0;
                         }
                     }
                     break;
                 case 1:
-                    if (idx >= 4) A.dir = 0x800;
+                    if (idx >= 4) A.homeFacing = 0x800;
                     break;
                 case 2:
-                    if (idx < 4) A.dir = 0x800;
+                    if (idx < 4) A.homeFacing = 0x800;
                     break;
                 }
-                A.pos.rot = A.dir;
+                A.turnY = A.homeFacing;
                 break;
             case 0xc7:
-                actx->fe = idx + FUN_00424ecf(idx, actx->script);
-                actx->f10 = A_RD;
-                A.pc++;
-                if (actx->fe < 10 && actx->fe >= 4) {
-                    if ((g_units[idx].st0c & 4) == 0) {
-                        if (g_actors[actx->fe].flags25 & 0x80) {
-                            g_actors[actx->fe].dir = A.dir;
-                            g_actors[actx->fe].pos.rot = g_actors[actx->fe].dir;
-                            g_actors[actx->fe].animId = actx->f10;
-                            g_actors[actx->fe].flags3e = g_actors[actx->fe].flags3e | 1;
-                            g_actors[actx->fe].f26 = 0;
-                            g_units[actx->fe].st0c = g_units[actx->fe].st0c | 4;
+                actx->valueD = idx + ReadScriptWord(idx, (u8 *)actx->script);
+                actx->frameCount = A_RD;
+                A.scriptPosition++;
+                if (actx->valueD < 10 && actx->valueD >= 4) {
+                    if ((actorLooks[idx].flags & 4) == 0) {
+                        if (battleActorStates[actx->valueD].displayFlags & 0x80) {
+                            battleActorStates[actx->valueD].homeFacing = A.homeFacing;
+                            battleActorStates[actx->valueD].turnY = battleActorStates[actx->valueD].homeFacing;
+                            battleActorStates[actx->valueD].actionScript = actx->frameCount;
+                            battleActorStates[actx->valueD].requestFlags = battleActorStates[actx->valueD].requestFlags | 1;
+                            battleActorStates[actx->valueD].scriptIdle = 0;
+                            actorLooks[actx->valueD].flags = actorLooks[actx->valueD].flags | 4;
                         }
                     } else {
-                        if (g_units[idx].st0c & 8) {
-                            if (g_be44cc) {
-                                if (g_bee78c == idx) {
-                                    if (g_actors[actx->fe].flags25 & 0x80) {
-                                        g_actors[actx->fe].animId = actx->f10;
-                                        g_actors[actx->fe].flags3e = g_actors[actx->fe].flags3e | 1;
-                                        g_actors[actx->fe].f26 = 0;
-                                        g_units[actx->fe].st0c = g_units[actx->fe].st0c | 4;
+                        if (actorLooks[idx].flags & 8) {
+                            if (severalTargets) {
+                                if ((s8)lastHurtActor == idx) {
+                                    if (battleActorStates[actx->valueD].displayFlags & 0x80) {
+                                        battleActorStates[actx->valueD].actionScript = actx->frameCount;
+                                        battleActorStates[actx->valueD].requestFlags = battleActorStates[actx->valueD].requestFlags | 1;
+                                        battleActorStates[actx->valueD].scriptIdle = 0;
+                                        actorLooks[actx->valueD].flags = actorLooks[actx->valueD].flags | 4;
                                     }
                                 }
                             } else {
-                                if (g_actors[actx->fe].flags25 & 0x80) {
-                                    g_actors[actx->fe].animId = actx->f10;
-                                    g_actors[actx->fe].flags3e = g_actors[actx->fe].flags3e | 1;
-                                    g_actors[actx->fe].f26 = 0;
-                                    g_units[actx->fe].st0c = g_units[actx->fe].st0c | 4;
+                                if (battleActorStates[actx->valueD].displayFlags & 0x80) {
+                                    battleActorStates[actx->valueD].actionScript = actx->frameCount;
+                                    battleActorStates[actx->valueD].requestFlags = battleActorStates[actx->valueD].requestFlags | 1;
+                                    battleActorStates[actx->valueD].scriptIdle = 0;
+                                    actorLooks[actx->valueD].flags = actorLooks[actx->valueD].flags | 4;
                                 }
                             }
                         }
@@ -258,904 +257,933 @@ void RunActorScript(short idx, u8 **scripts, int p3, int p4)
                 }
                 break;
             case 0xf9:
-                A.pos.rot = A.dir;
+                A.turnY = A.homeFacing;
                 break;
             case 0xe3:
-                g_pos6[g_bd2820].x = g_actors[g_bd2820].pos.x;
-                g_pos6[g_bd2820].z = g_actors[g_bd2820].pos.z;
+                actorStartPlaces[actingActor].x = battleActorStates[actingActor].x;
+                actorStartPlaces[actingActor].z = battleActorStates[actingActor].z;
                 break;
             case 0xd4:
-                actx->f12 = FUN_00424ecf(idx, actx->script);
-                actx->f10 = A_RD;
-                A.pc++;
-                *g_p1 = actx->f12 / actx->f10;
-                actx->f14 = (char)FUN_005bec61(FUN_00426761);
-                g_effA[actx->f14].f4 = idx;
-                g_effA[actx->f14].f6 = (short)*g_p1;
-                g_effA[actx->f14].f0 = actx->f10;
+                actx->moveDistance = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->frameCount = A_RD;
+                A.scriptPosition++;
+                *battleWorkA = actx->moveDistance / actx->frameCount;
+                actx->taskSlot = (s8)StartActorTask((int)MoveActorHeightTask);
+                actorTasks[actx->taskSlot].actor = idx;
+                actorTasks[actx->taskSlot].otherActor = (s16)*battleWorkA;
+                actorTasks[actx->taskSlot].framesLeft = actx->frameCount;
                 break;
             case 0xdf:
-                FUN_005bfe39(g_bee7a8, actx->pos);
-                A.pos.rot = FUN_00662033(actx->pos[0] - A.pos.x, actx->pos[2] - A.pos.z) + 0x800;
+                GetTargetsCentre(actionTargets, (PointWork *)&actx->pointX);
+                A.turnY = PsxArcTan(actx->pointX - A.x, actx->pointZ - A.z) + 0x800;
                 break;
             case 0xfc:
-                if (g_be44cc) {
-                    switch (g_bee790) {
+                if (severalTargets) {
+                    switch (shownFormation) {
                     case 3: case 5: case 6: case 7:
                         for (cnt = 4; cnt < 10; cnt++) {
-                            if (A.dir == 0) g_actors[cnt].dir = 0x800;
-                            else g_actors[cnt].dir = 0;
+                            if (A.homeFacing == 0) battleActorStates[cnt].homeFacing = 0x800;
+                            else battleActorStates[cnt].homeFacing = 0;
                         }
                         break;
                     case 4:
-                        if (g_999f5a & g_bee7a8) A.pos.rot = 0;
-                        if (g_999f5e & g_bee7a8) A.pos.rot = 0x800;
+                        if (targetGroups[0] & actionTargets) A.turnY = 0;
+                        if (targetGroupLast & actionTargets) A.turnY = 0x800;
                         break;
                     }
                 } else {
-                    if ((A.f22 != 0x15 || A.f23 != 0xd) && g_bd2820 != g_bec848) {
-                        A.pos.rot = FUN_00662033(g_actors[g_bec848].pos.x - A.pos.x, g_actors[g_bec848].pos.z - A.pos.z) + 0x800;
-                        g_units[g_bec848].f2c = FUN_00662033(g_actors[g_bec848].pos.x - A.pos.x, g_actors[g_bec848].pos.z - A.pos.z);
+                    if ((A.actionIndex != 0x15 || A.actionKind != 0xd) && actingActor != attackedActor) {
+                        A.turnY = PsxArcTan(battleActorStates[attackedActor].x - A.x, battleActorStates[attackedActor].z - A.z) + 0x800;
+                        actorLooks[attackedActor].restTurn = PsxArcTan(battleActorStates[attackedActor].x - A.x, battleActorStates[attackedActor].z - A.z);
                     }
                 }
                 break;
             case 0x9a: case 0xfb:
-                actx->f12 = FUN_00424ecf(idx, actx->script);
-                actx->fc = FUN_00424ecf(idx, actx->script);
-                actx->f8 = 0x1000 - (g_units[g_bec848].f2c + 0x800);
-                actx->fa = ((actx->f12 * A.scale) >> 12) + ((g_actors[g_bec848].f12 * g_actors[g_bec848].scale) >> 12);
-                A.pos.x = g_actors[g_bec848].pos.x - ((FUN_00661ff8(actx->f8) * actx->fa) >> 12);
-                A.pos.z = g_actors[g_bec848].pos.z + ((FUN_00661fbd(actx->f8) * actx->fa) >> 12);
-                A.pos.y = actx->fc;
+                actx->moveDistance = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->valueC = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->valueA = 0x1000 - (actorLooks[attackedActor].restTurn + 0x800);
+                actx->valueB = ((actx->moveDistance * A.scale) >> 12) + ((battleActorStates[attackedActor].bodyRadius * battleActorStates[attackedActor].scale) >> 12);
+                A.x = battleActorStates[attackedActor].x - ((PsxSin(actx->valueA) * actx->valueB) >> 12);
+                A.z = battleActorStates[attackedActor].z + ((PsxCos(actx->valueA) * actx->valueB) >> 12);
+                A.y = actx->valueC;
                 break;
             case 0xa8:
-                *g_p1 = A_RD;
-                A.pc++;
-                *g_p2 = A_RD;
-                A.pc++;
-                FUN_00426c0b(idx, (short)*g_p2, (short)*g_p1);
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                *battleWorkB = A_RD;
+                A.scriptPosition++;
+                StartActorReturn(idx, (s16)*battleWorkB, (s16)*battleWorkA);
                 break;
             case 0xe9:
-                actx->f12 = FUN_00424ecf(idx, actx->script);
-                actx->f10 = A_RD;
-                A.pc++;
-                *g_p1 = g_units[idx].f28;
-                FUN_0042510a(idx, actx->script, actx->f12, FUN_00426996, actx->f10, &g_actors[g_bec848].pos.x);
+                actx->moveDistance = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->frameCount = A_RD;
+                A.scriptPosition++;
+                *battleWorkA = actorLooks[idx].moveSetting;
+                StartActorMoveToTarget(idx, (int)actx->script, actx->moveDistance, (int)MoveActorTask, actx->frameCount, (MoveTargetPoint *)&battleActorStates[attackedActor].x);
                 break;
             case 0x99:
-                g_bd2764 = A_RD;
-                A.pc++;
-                actx->f12 = FUN_00424ecf(idx, actx->script);
-                *g_p1 = FUN_00424ecf(idx, actx->script);
-                actx->f10 = A_RD;
-                A.pc++;
-                if (g_be44cc == 0) {
-                    FUN_0042510a(idx, actx->script, actx->f12, FUN_00426996, actx->f10, &g_actors[g_bec848].pos.x);
+                actorMoveDelay = A_RD;
+                A.scriptPosition++;
+                actx->moveDistance = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkA = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->frameCount = A_RD;
+                A.scriptPosition++;
+                if (severalTargets == 0) {
+                    StartActorMoveToTarget(idx, (int)actx->script, actx->moveDistance, (int)MoveActorTask, actx->frameCount, (MoveTargetPoint *)&battleActorStates[attackedActor].x);
                 } else {
-                    FUN_005bfe39(g_bee7a8, actx->pos);
-                    FUN_0042510a(idx, actx->script, actx->f12, FUN_00426996, actx->f10, actx->pos);
+                    GetTargetsCentre(actionTargets, (PointWork *)&actx->pointX);
+                    StartActorMoveToTarget(idx, (int)actx->script, actx->moveDistance, (int)MoveActorTask, actx->frameCount, (MoveTargetPoint *)&actx->pointX);
                 }
                 break;
             case 0xd1:
-                actx->f12 = FUN_00424ecf(idx, actx->script);
-                *g_p1 = FUN_00424ecf(idx, actx->script);
-                actx->f10 = A_RD;
-                A.pc++;
-                if (g_be44cc == 0) {
-                    FUN_0042510a(idx, actx->script, actx->f12, FUN_00426996, actx->f10, &g_actors[g_bec848].pos.x);
+                actx->moveDistance = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkA = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->frameCount = A_RD;
+                A.scriptPosition++;
+                if (severalTargets == 0) {
+                    StartActorMoveToTarget(idx, (int)actx->script, actx->moveDistance, (int)MoveActorTask, actx->frameCount, (MoveTargetPoint *)&battleActorStates[attackedActor].x);
                 } else {
-                    FUN_005bfe39(g_bee7a8, actx->pos);
-                    FUN_0042510a(idx, actx->script, actx->f12, FUN_00426996, actx->f10, actx->pos);
+                    GetTargetsCentre(actionTargets, (PointWork *)&actx->pointX);
+                    StartActorMoveToTarget(idx, (int)actx->script, actx->moveDistance, (int)MoveActorTask, actx->frameCount, (MoveTargetPoint *)&actx->pointX);
                 }
                 break;
             case 0xc8:
-                *g_p1 = FUN_00424ecf(idx, actx->script);
-                *g_p2 = FUN_00424ecf(idx, actx->script);
-                *g_p3 = A_RD;
-                A.pc++;
-                *g_p4 = FUN_005bec61(FUN_004268b1);
-                g_effA[*g_p4].f4 = idx;
-                g_effA[*g_p4].f6 = (short)*g_p1;
-                g_effA[*g_p4].f8 = (short)*g_p2;
-                g_effA[*g_p4].f0 = (short)*g_p3;
+                *battleWorkA = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkB = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkC = A_RD;
+                A.scriptPosition++;
+                *battleWorkD = StartActorTask((int)SlideActorTask);
+                actorTasks[*battleWorkD].actor = idx;
+                actorTasks[*battleWorkD].otherActor = (s16)*battleWorkA;
+                actorTasks[*battleWorkD].stepX = (s16)*battleWorkB;
+                actorTasks[*battleWorkD].framesLeft = (s16)*battleWorkC;
                 break;
             case 0xc3:
-                A.f26 = 1;
-                FUN_00425598(idx);
-                actx->f14 = (char)FUN_005bec61(FUN_005bbea1);
-                g_effA[actx->f14].f4 = idx;
-                g_effA[actx->f14].f6 = 0;
-                g_effA[actx->f14].f2 = 1;
+                A.scriptIdle = 1;
+                ResetActorOwnScale(idx);
+                actx->taskSlot = (s8)StartActorTask((int)VanishScatterTask);
+                actorTasks[actx->taskSlot].actor = idx;
+                actorTasks[actx->taskSlot].otherActor = 0;
+                actorTasks[actx->taskSlot].value0 = 1;
                 break;
             case 0xb8:
-                A.flags25 = A.flags25 & ~0x80;
-                A.flags25 = A.flags25 | 4;
+                A.displayFlags = A.displayFlags & ~0x80;
+                A.displayFlags = A.displayFlags | 4;
                 break;
             case 0xb7:
-                FUN_00425800(idx, 1);
+                StartActorDeathVanish(idx, 1);
                 break;
             case 0xc4:
-                if (g_99f5b8 == 0) {
-                    FUN_00430ca2(0x185, -1, 0x40);
-                    g_99f5b8 = 1;
+                if (escapeSoundPlayed == 0) {
+                    PlayBattleSoundAtActor(0x185, -1, 0x40);
+                    escapeSoundPlayed = 1;
                 }
-                *g_p2 = FUN_00424ecf(idx, actx->script);
-                *g_p3 = A_RD;
-                A.pc++;
-                *g_p4 = FUN_005bec61(FUN_004268b1);
-                g_effA[*g_p4].f4 = idx;
-                g_effA[*g_p4].f6 = 0;
-                g_effA[*g_p4].f0 = (short)*g_p3;
-                switch (g_bee790) {
+                *battleWorkB = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkC = A_RD;
+                A.scriptPosition++;
+                *battleWorkD = StartActorTask((int)SlideActorTask);
+                actorTasks[*battleWorkD].actor = idx;
+                actorTasks[*battleWorkD].otherActor = 0;
+                actorTasks[*battleWorkD].framesLeft = (s16)*battleWorkC;
+                switch (shownFormation) {
                 case 0: case 1: case 8:
-                    *g_p5 = *g_p2;
+                    *battleWorkE = *battleWorkB;
                     break;
                 case 2:
-                    *g_p5 = -*g_p2;
+                    *battleWorkE = -*battleWorkB;
                     break;
                 case 3: case 5: case 6: case 7:
-                    if (A.dir == 0) *g_p5 = *g_p2;
-                    else *g_p5 = -*g_p2;
+                    if (A.homeFacing == 0) *battleWorkE = *battleWorkB;
+                    else *battleWorkE = -*battleWorkB;
                     break;
                 case 4:
-                    if (g_999f6c) {
-                        A.pos.rot = 0;
-                        *g_p5 = *g_p2;
+                    if (emptiedSide) {
+                        A.turnY = 0;
+                        *battleWorkE = *battleWorkB;
                     } else {
-                        A.pos.rot = 0x800;
-                        *g_p5 = -*g_p2;
+                        A.turnY = 0x800;
+                        *battleWorkE = -*battleWorkB;
                     }
                     break;
                 }
-                g_effA[*g_p4].f8 = (short)*g_p5;
+                actorTasks[*battleWorkD].stepX = (s16)*battleWorkE;
                 break;
             case 0xbd:
-                g_be3a20 = 1;
-                actx->f12 = FUN_00424ecf(idx, actx->script);
-                actx->fc = FUN_00424ecf(idx, actx->script);
-                FUN_00424f61((char)idx, g_bec848, actx->f12, actx->fc);
+                keepAttackerTurned = 1;
+                actx->moveDistance = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->valueC = ReadScriptWord(idx, (u8 *)actx->script);
+                PlaceActorBeforeTarget((s8)idx, attackedActor, actx->moveDistance, actx->valueC);
                 break;
             case 0xa6:
-                g_actors[g_bee218].pos.x = g_pos6[g_bee218].x;
-                g_actors[g_bee218].pos.y = g_pos6[g_bee218].y;
-                g_actors[g_bee218].pos.z = g_pos6[g_bee218].z;
+                battleActorStates[(s8)hitSourceActor].x = actorStartPlaces[(s8)hitSourceActor].x;
+                battleActorStates[(s8)hitSourceActor].y = actorStartPlaces[(s8)hitSourceActor].y;
+                battleActorStates[(s8)hitSourceActor].z = actorStartPlaces[(s8)hitSourceActor].z;
                 break;
             case 0xab:
-                *g_p1 = FUN_00424ecf(idx, actx->script);
-                actx->f12 = 0;
-                actx->fc = FUN_00424ecf(idx, actx->script);
-                A.pos.x = g_pos6[g_bee218].x;
-                A.pos.y = g_pos6[g_bee218].y;
-                A.pos.z = g_pos6[g_bee218].z;
-                A.pos.rot = g_actors[g_bee218].dir;
-                actx->f12 = (short)*g_p1;
-                actx->fc = 0;
-                actx->f8 = 0x1000 - (g_actors[g_bd2820].pos.rot + 0x800);
-                actx->fa = ((actx->f12 * g_actors[g_bee218].scale) >> 12) + ((A.f12 * A.scale) >> 12);
-                g_actors[g_bee218].pos.x = A.pos.x - ((FUN_00661ff8(actx->f8) * actx->fa) >> 12);
-                g_actors[g_bee218].pos.z = A.pos.z + ((FUN_00661fbd(actx->f8) * actx->fa) >> 12);
-                g_actors[g_bee218].pos.y = actx->fc;
+                *battleWorkA = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->moveDistance = 0;
+                actx->valueC = ReadScriptWord(idx, (u8 *)actx->script);
+                A.x = actorStartPlaces[(s8)hitSourceActor].x;
+                A.y = actorStartPlaces[(s8)hitSourceActor].y;
+                A.z = actorStartPlaces[(s8)hitSourceActor].z;
+                A.turnY = battleActorStates[(s8)hitSourceActor].homeFacing;
+                actx->moveDistance = (s16)*battleWorkA;
+                actx->valueC = 0;
+                actx->valueA = 0x1000 - (battleActorStates[actingActor].turnY + 0x800);
+                actx->valueB = ((actx->moveDistance * battleActorStates[(s8)hitSourceActor].scale) >> 12) + ((A.bodyRadius * A.scale) >> 12);
+                battleActorStates[(s8)hitSourceActor].x = A.x - ((PsxSin(actx->valueA) * actx->valueB) >> 12);
+                battleActorStates[(s8)hitSourceActor].z = A.z + ((PsxCos(actx->valueA) * actx->valueB) >> 12);
+                battleActorStates[(s8)hitSourceActor].y = actx->valueC;
                 break;
             case 0xcc:
-                actx->f12 = 0;
-                *g_p1 = 0;
-                actx->f10 = A_RD;
-                A.pc++;
-                FUN_005bfe39(g_bee7a8, actx->pos);
-                actx->pos[0] = actx->pos[0] << 1;
-                actx->pos[2] = actx->pos[2] << 1;
-                FUN_0042510a(idx, actx->script, actx->f12, FUN_00426996, actx->f10, actx->pos);
+                actx->moveDistance = 0;
+                *battleWorkA = 0;
+                actx->frameCount = A_RD;
+                A.scriptPosition++;
+                GetTargetsCentre(actionTargets, (PointWork *)&actx->pointX);
+                actx->pointX = actx->pointX << 1;
+                actx->pointZ = actx->pointZ << 1;
+                StartActorMoveToTarget(idx, (int)actx->script, actx->moveDistance, (int)MoveActorTask, actx->frameCount, (MoveTargetPoint *)&actx->pointX);
                 break;
             case 0xa3:
-                FUN_00736f40(0xa4, actx->script[g_actors[idx].pc++], 0, 0, 0, 0, 0, 0, 0);
+                RunSoundCommand(0xa4, ((u8 *)actx->script)[battleActorStates[idx].scriptPosition++], 0, 0, 0, 0, 0, 0, 0);
                 break;
             case 0xcb:
-                *g_p1 = A_RD;
-                A.pc++;
-                *g_p2 = FUN_00424ecf(idx, actx->script);
-                *g_p3 = A_RD;
-                A.pc++;
-                *g_p7 = A_RD;
-                A.pc++;
-                *g_p8 = A_RD;
-                A.pc++;
-                *g_p4 = A_RD;
-                A.pc++;
-                *g_p5 = A_RD;
-                A.pc++;
-                *g_p6 = ((*g_p3 & 0xff) << 10) | ((*g_p7 & 0xff) << 5) | (*g_p8 & 0xff);
-                if (*g_p1 == 0xff) {
-                    FUN_005bf2f8(idx, 0, *g_p2, *g_p6, *g_p4, *g_p5);
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                *battleWorkB = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkC = A_RD;
+                A.scriptPosition++;
+                *battleWorkG = A_RD;
+                A.scriptPosition++;
+                *battleWorkH = A_RD;
+                A.scriptPosition++;
+                *battleWorkD = A_RD;
+                A.scriptPosition++;
+                *battleWorkE = A_RD;
+                A.scriptPosition++;
+                *battleWorkF = ((*battleWorkC & 0xff) << 10) | ((*battleWorkG & 0xff) << 5) | (*battleWorkH & 0xff);
+                if (*battleWorkA == 0xff) {
+                    StartWeaponTrail(idx, 0, *battleWorkB, *battleWorkF, *battleWorkD, *battleWorkE);
                 } else {
-                    FUN_005bf2f8(idx, *g_p1, *g_p2, *g_p6, *g_p4, *g_p5);
+                    StartWeaponTrail(idx, *battleWorkA, *battleWorkB, *battleWorkF, *battleWorkD, *battleWorkE);
                 }
                 break;
             case 0xd5:
-                actx->f12 = FUN_00424ecf(idx, actx->script);
-                *g_p2 = FUN_00424ecf(idx, actx->script);
-                *g_p1 = FUN_00424ecf(idx, actx->script);
-                *g_p3 = A_RD;
-                A.pc++;
-                *g_p4 = A_RD;
-                A.pc++;
-                actx->f10 = (short)*g_p4;
-                FUN_0042510a(idx, actx->script, actx->f12, FUN_0042704e, actx->f10, &g_actors[g_bec848].pos.x);
+                actx->moveDistance = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkB = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkA = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkC = A_RD;
+                A.scriptPosition++;
+                *battleWorkD = A_RD;
+                A.scriptPosition++;
+                actx->frameCount = (s16)*battleWorkD;
+                StartActorMoveToTarget(idx, (int)actx->script, actx->moveDistance, (int)RiseThenMoveActorTask, actx->frameCount, (MoveTargetPoint *)&battleActorStates[attackedActor].x);
                 break;
             case 0xcf:
-                actx->f12 = FUN_00424ecf(idx, actx->script);
-                *g_p2 = FUN_00424ecf(idx, actx->script);
-                *g_p1 = FUN_00424ecf(idx, actx->script);
-                *g_p3 = A_RD;
-                A.pc++;
-                *g_p4 = A_RD;
-                A.pc++;
-                actx->f10 = (short)*g_p4;
-                FUN_0042510a(idx, actx->script, actx->f12, FUN_0042730d, actx->f10, &g_actors[g_bec848].pos.x);
+                actx->moveDistance = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkB = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkA = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkC = A_RD;
+                A.scriptPosition++;
+                *battleWorkD = A_RD;
+                A.scriptPosition++;
+                actx->frameCount = (s16)*battleWorkD;
+                StartActorMoveToTarget(idx, (int)actx->script, actx->moveDistance, (int)MoveThenDropActorTask, actx->frameCount, (MoveTargetPoint *)&battleActorStates[attackedActor].x);
                 break;
             case 0xe7:
-                *g_p3 = A_RD;
-                A.pc++;
-                if (*g_p3 == 0) A.flags25 = A.flags25 | 4;
-                else A.flags25 = A.flags25 & ~0x4;
+                *battleWorkC = A_RD;
+                A.scriptPosition++;
+                if (*battleWorkC == 0) A.displayFlags = A.displayFlags | 4;
+                else A.displayFlags = A.displayFlags & ~0x4;
                 break;
             case 0xf5:
-                *g_p4 = A_RD;
-                A.pc++;
-                g_slot12[idx - 4].f0 = *g_p4 + 3;
-                FUN_0042bb85((char)idx);
-                A.flags3e = A.flags3e | 1;
+                *battleWorkD = A_RD;
+                A.scriptPosition++;
+                enemyPlaces[idx - 4].modelIndex = *battleWorkD + 3;
+                LoadEnemyActorData((s8)idx);
+                A.requestFlags = A.requestFlags | 1;
                 break;
             case 0xd0:
-                actx->f12 = FUN_00424ecf(idx, actx->script);
-                *g_p1 = A_RD;
-                A.pc++;
-                switch (*g_p1) {
+                actx->moveDistance = ReadScriptWord(idx, (u8 *)actx->script);
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                switch (*battleWorkA) {
                 case 0: case 1: case 2: case 3:
-                    actx->f10 = 5;
+                    actx->frameCount = 5;
                     break;
                 case 4: case 5: case 6: case 7:
-                    actx->f10 = 8;
+                    actx->frameCount = 8;
                     break;
                 }
-                if (g_be44cc == 0) {
-                    FUN_0042510a(idx, actx->script, actx->f12, FUN_00426ec8, actx->f10, &g_actors[g_bec848].pos.x);
+                if (severalTargets == 0) {
+                    StartActorMoveToTarget(idx, (int)actx->script, actx->moveDistance, (int)HopActorTask, actx->frameCount, (MoveTargetPoint *)&battleActorStates[attackedActor].x);
                 } else {
-                    FUN_005bfe39(g_bee7a8, actx->pos);
-                    FUN_0042510a(idx, actx->script, actx->f12, FUN_00426ec8, actx->f10, actx->pos);
+                    GetTargetsCentre(actionTargets, (PointWork *)&actx->pointX);
+                    StartActorMoveToTarget(idx, (int)actx->script, actx->moveDistance, (int)HopActorTask, actx->frameCount, (MoveTargetPoint *)&actx->pointX);
                 }
                 break;
             case 0xf3:
-                if (A.wait != 0) {
-                    A.wait--;
-                    A.pc--;
-                    actx->active = 0;
+                if (A.scriptWait != 0) {
+                    A.scriptWait--;
+                    A.scriptPosition--;
+                    actx->isRunning = 0;
                     return;
                 }
                 break;
             case 0xf4:
-                A.wait = A_RD;
-                A.pc++;
+                A.scriptWait = A_RD;
+                A.scriptPosition++;
                 break;
             case 0xc5:
-                A.wait = g_bee7a0;
+                A.scriptWait = actorFadeFrames;
                 break;
             case 0xfa:
-                FUN_00425089((char)idx);
+                ReturnActorToStartPlace((s8)idx);
                 break;
             case 0xc2:
-                *g_p1 = A_RD;
-                A.pc++;
-                *g_p2 = FUN_005bebc0(FUN_00425c99);
-                g_effB[*g_p2].f4 = g_bee490;
-                cnt = FUN_0042dd95(g_bee490);
-                g_effB[*g_p2].f6 = g_tab12[cnt].f0;
-                g_effB[*g_p2].fa = g_tab12[cnt].f2;
-                g_effB[*g_p2].f2 = g_tab12[cnt].f8;
-                g_effB[*g_p2].f15 = g_tab12[cnt].fa;
-                g_effB[*g_p2].f0 = (short)*g_p1;
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                *battleWorkB = StartEffectTask((int)ShowHitNumberTask);
+                effectTasks[*battleWorkB].z = singleTargetActor;
+                cnt = FindActionTarget(singleTargetActor);
+                effectTasks[*battleWorkB].valueA = pendingHits[cnt].amount;
+                effectTasks[*battleWorkB].stepY = pendingHits[cnt].damageFlags;
+                effectTasks[*battleWorkB].y = pendingHits[cnt].damageRecord;
+                effectTasks[*battleWorkB].eventNumber = (s8)pendingHits[cnt].resultPlace;
+                effectTasks[*battleWorkB].x = (s16)*battleWorkA;
                 break;
             case 0xf7:
-                g_be3a6c = 0;
-                *g_p1 = A_RD;
-                A.pc++;
-                FUN_005be960(g_bee7a8, *g_p1, 1);
+                hitTaskSilent = 0;
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                StartHitMessages(actionTargets, *battleWorkA, 1);
                 break;
             case 0xa1:
-                g_be3a6c = 0;
-                *g_p1 = A_RD;
-                A.pc++;
-                *g_p2 = A_RD;
-                A.pc++;
-                FUN_005bea97(*g_p1, *g_p2);
+                hitTaskSilent = 0;
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                *battleWorkB = A_RD;
+                A.scriptPosition++;
+                StartHitListMessages(*battleWorkA, *battleWorkB);
                 break;
             case 0xbe:
-                g_be3a6c = 1;
-                *g_p1 = A_RD;
-                A.pc++;
-                if (g_ents[g_bd2820].f0 != 2 || *g_p1 != 8 || !(g_ents[g_bee490].f8 & 0x800)) {
-                    FUN_005be960(g_bee7a8, *g_p1, 1);
+                hitTaskSilent = 1;
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                if (shownActors[actingActor].character != 2 || *battleWorkA != 8 || !(shownActors[singleTargetActor].statuses & 0x800)) {
+                    StartHitMessages(actionTargets, *battleWorkA, 1);
                 }
                 break;
             case 0xf6:
-                if (g_beda48 == 0) {
-                    if (g_bee1d0 & (1 << idx)) {
-                        FUN_00425800(idx, 1);
+                if (oneHitOfSeveral == 0) {
+                    if (deathTargets & (1 << idx)) {
+                        StartActorDeathVanish(idx, 1);
                     }
                 } else {
-                    if (g_units[idx].st0c & 0x10) {
-                        FUN_00425800(idx, 1);
+                    if (actorLooks[idx].flags & 0x10) {
+                        StartActorDeathVanish(idx, 1);
                     }
                 }
                 break;
             case 0xce:
                 if (idx >= 4) {
-                    while (actx->script[g_actors[idx].pc++] != 0xcd);
+                    while (((u8 *)actx->script)[battleActorStates[idx].scriptPosition++] != 0xcd);
                 }
                 break;
             case 0xb3:
-                if (g_units[idx].flags & 0x1000) {
-                    while (actx->script[g_actors[idx].pc++] != 0xb2);
+                if (actorLooks[idx].statuses & 0x1000) {
+                    while (((u8 *)actx->script)[battleActorStates[idx].scriptPosition++] != 0xb2);
                 }
                 break;
             case 0xbf:
-                *g_p1 = A_RD;
-                A.pc++;
-                *g_p2 = A_RD;
-                A.pc++;
-                g_bee4a0[*g_p1] = (char)*g_p2;
-                FUN_00425458();
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                *battleWorkB = A_RD;
+                A.scriptPosition++;
+                scriptSwitches[*battleWorkA] = (s8)*battleWorkB;
+                UpdateScriptGaugeHold();
                 break;
             case 0xc1:
-                A.pc = 0;
-                while (actx->script[g_actors[idx].pc++] != 0xc9);
+                A.scriptPosition = 0;
+                while (((u8 *)actx->script)[battleActorStates[idx].scriptPosition++] != 0xc9);
                 break;
             case 0xca:
-                if (g_be40e0) {
-                    A.pc = 0;
-                    while (actx->script[g_actors[idx].pc++] != 0xc9);
+                if (effectLoadRunning) {
+                    A.scriptPosition = 0;
+                    while (((u8 *)actx->script)[battleActorStates[idx].scriptPosition++] != 0xc9);
                 }
                 break;
             case 0xed:
-                *g_p1 = A.pos.rot;
-                A.pos.x -= (FUN_00661ff8(*g_p1) * 0x204) >> 12;
-                A.pos.z -= (FUN_00661fbd(*g_p1) * 0x204) >> 12;
+                *battleWorkA = A.turnY;
+                A.x -= (PsxSin(*battleWorkA) * 0x204) >> 12;
+                A.z -= (PsxCos(*battleWorkA) * 0x204) >> 12;
                 break;
             case 0xe4:
-                *g_p1 = A.pos.rot + 0x800;
-                A.pos.x -= (FUN_00661ff8(*g_p1) * 0x204) >> 12;
-                A.pos.z -= (FUN_00661fbd(*g_p1) * 0x204) >> 12;
+                *battleWorkA = A.turnY + 0x800;
+                A.x -= (PsxSin(*battleWorkA) * 0x204) >> 12;
+                A.z -= (PsxCos(*battleWorkA) * 0x204) >> 12;
                 break;
             case 0xb1:
-                *g_p1 = A.pos.rot;
-                A.pos.x -= (FUN_00661ff8(*g_p1) * 0x102) >> 12;
-                A.pos.z -= (FUN_00661fbd(*g_p1) * 0x102) >> 12;
+                *battleWorkA = A.turnY;
+                A.x -= (PsxSin(*battleWorkA) * 0x102) >> 12;
+                A.z -= (PsxCos(*battleWorkA) * 0x102) >> 12;
                 break;
             case 0xb0:
-                *g_p1 = A.pos.rot + 0x800;
-                A.pos.x -= (FUN_00661ff8(*g_p1) * 0x102) >> 12;
-                A.pos.z -= (FUN_00661fbd(*g_p1) * 0x102) >> 12;
+                *battleWorkA = A.turnY + 0x800;
+                A.x -= (PsxSin(*battleWorkA) * 0x102) >> 12;
+                A.z -= (PsxCos(*battleWorkA) * 0x102) >> 12;
                 break;
             case 0xd7:
-                *g_p1 = A_RD;
-                A.pc++;
-                *g_p2 = A_RD;
-                A.pc++;
-                actx->fa = FUN_005bed02(FUN_00427626);
-                g_effC[actx->fa].f2 = (short)*g_p1;
-                g_effC[actx->fa].f4 = (short)*g_p2;
-                g_effC[actx->fa].f6 = idx;
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                *battleWorkB = A_RD;
+                A.scriptPosition++;
+                actx->valueB = StartDrawTask((int)StartHitMarkAfterDelayTask);
+                drawTasks[actx->valueB].framesLeft = (s16)*battleWorkA;
+                drawTasks[actx->valueB].actor = (s16)*battleWorkB;
+                drawTasks[actx->valueB].valueA = idx;
                 break;
             case 0xd8:
-                *g_p1 = A_RD;
-                A.pc++;
-                *g_p2 = FUN_00424ecf(idx, actx->script);
-                actx->fa = FUN_005bed02(FUN_004276a7);
-                g_effC[actx->fa].f2 = (short)*g_p1;
-                g_effC[actx->fa].f4 = (short)*g_p2;
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                *battleWorkB = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->valueB = StartDrawTask((int)PlaySoundAfterDelayTask);
+                drawTasks[actx->valueB].framesLeft = (s16)*battleWorkA;
+                drawTasks[actx->valueB].actor = (s16)*battleWorkB;
                 break;
             case 0xf2:
                 break;
             case 0x9e:
-                if (idx == g_bee490) {
-                    if (g_bf756c == 0) {
-                        A.f26 = 1;
+                if (idx == singleTargetActor) {
+                    if (effectTaskCount == 0) {
+                        A.scriptIdle = 1;
                         return;
                     }
-                    A.pc--;
+                    A.scriptPosition--;
                     return;
                 }
-                if (g_actors[g_bee490].f26 == 1 && g_bf756c == 0) {
-                    A.f26 = 1;
+                if (battleActorStates[singleTargetActor].scriptIdle == 1 && effectTaskCount == 0) {
+                    A.scriptIdle = 1;
                     return;
                 }
-                A.pc--;
+                A.scriptPosition--;
                 return;
             case 0xee: case 0xff:
-                g_units[idx].st0c = g_units[idx].st0c & ~0x4;
-                A.f26 = 1;
-                g_units[idx].st0c = g_units[idx].st0c & ~0x8;
-                g_be44a8[idx] = g_ents[idx].f1;
-                A.animId = g_be44a8[idx];
-                actx->script = scripts[A.animId];
-                FUN_00425420(idx);
+                actorLooks[idx].flags = actorLooks[idx].flags & ~0x4;
+                A.scriptIdle = 1;
+                actorLooks[idx].flags = actorLooks[idx].flags & ~0x8;
+                actorIdleAnimations[idx] = shownActors[idx].idleAnimation;
+                A.actionScript = actorIdleAnimations[idx];
+                actx->script = (s8 *)scripts[A.actionScript];
+                RestartActorScript(idx);
                 break;
             case 0xf1:
-                g_units[idx].st0c = g_units[idx].st0c & ~0x4;
-                A.f26 = 1;
-                g_units[idx].st0c = g_units[idx].st0c & ~0x8;
-                A.pc--;
+                actorLooks[idx].flags = actorLooks[idx].flags & ~0x4;
+                A.scriptIdle = 1;
+                actorLooks[idx].flags = actorLooks[idx].flags & ~0x8;
+                A.scriptPosition--;
                 return;
             case 0xa0:
-                g_units[g_bec848].st0c = g_units[g_bec848].st0c | 1;
-                *g_p1 = A_RD;
-                A.pc++;
-                FUN_00430a09(&A.sub[*g_p1], &g_actors[g_bec848].pos);
-                g_actors[g_bec848].pos.rot = 0;
-                g_actors[g_bec848].pos.f1e = 0;
-                g_actors[g_bec848].pos.z = 0;
-                g_actors[g_bec848].pos.y = 0;
-                g_actors[g_bec848].pos.x = 0;
-                g_actors[g_bec848].pos.f22 = 0x800;
-                g_actors[g_bec848].flags25 = g_actors[g_bec848].flags25 | 0x10;
-                g_actors[g_bec848].f1ae4 = idx;
-                g_actors[g_bec848].f1ae8 = *g_p1;
+                actorLooks[attackedActor].flags = actorLooks[attackedActor].flags | 1;
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                SetMatrixParent(idx * 0x1aec + *battleWorkA * 52 + (int)actorBoneRotations, (PsxMatrixNode *)(attackedActor * 0x1aec + (int)actorRootMatrices));
+                battleActorStates[attackedActor].turnY = 0;
+                battleActorStates[attackedActor].turnX = 0;
+                battleActorStates[attackedActor].z = 0;
+                battleActorStates[attackedActor].y = 0;
+                battleActorStates[attackedActor].x = 0;
+                battleActorStates[attackedActor].turnZ = 0x800;
+                battleActorStates[attackedActor].displayFlags = battleActorStates[attackedActor].displayFlags | 0x10;
+                battleActorStates[attackedActor].carrier = idx;
+                battleActorStates[attackedActor].carrierBone = *battleWorkA;
                 break;
             case 0xaf:
-                g_units[g_bec848].st0c = g_units[g_bec848].st0c | 1;
-                *g_p1 = A_RD;
-                A.pc++;
-                FUN_00430a09(&A.sub[*g_p1], &g_actors[g_bec848].pos);
-                g_actors[g_bec848].pos.f22 = 0;
-                g_actors[g_bec848].pos.rot = 0;
-                g_actors[g_bec848].pos.f1e = 0;
-                g_actors[g_bec848].pos.z = 0;
-                g_actors[g_bec848].pos.y = 0;
-                g_actors[g_bec848].pos.x = 0;
-                g_actors[g_bec848].flags25 = g_actors[g_bec848].flags25 | 0x10;
-                g_actors[g_bec848].f1ae4 = idx;
-                g_actors[g_bec848].f1ae8 = *g_p1;
+                actorLooks[attackedActor].flags = actorLooks[attackedActor].flags | 1;
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                SetMatrixParent(idx * 0x1aec + *battleWorkA * 52 + (int)actorBoneRotations, (PsxMatrixNode *)(attackedActor * 0x1aec + (int)actorRootMatrices));
+                battleActorStates[attackedActor].turnZ = 0;
+                battleActorStates[attackedActor].turnY = 0;
+                battleActorStates[attackedActor].turnX = 0;
+                battleActorStates[attackedActor].z = 0;
+                battleActorStates[attackedActor].y = 0;
+                battleActorStates[attackedActor].x = 0;
+                battleActorStates[attackedActor].displayFlags = battleActorStates[attackedActor].displayFlags | 0x10;
+                battleActorStates[attackedActor].carrier = idx;
+                battleActorStates[attackedActor].carrierBone = *battleWorkA;
                 break;
             case 0xae:
-                g_units[g_bec848].st0c = g_units[g_bec848].st0c & ~0x1;
-                FUN_00430a09((Pos3 *)0xbe3818, &g_actors[g_bec848].pos);
-                g_actors[g_bec848].pos.x = g_pos6[g_bec848].x;
-                g_actors[g_bec848].pos.y = g_pos6[g_bec848].y;
-                g_actors[g_bec848].pos.z = g_pos6[g_bec848].z;
-                g_actors[g_bec848].pos.f22 = 0;
-                g_actors[g_bec848].pos.rot = 0;
-                g_actors[g_bec848].pos.f1e = 0;
-                g_actors[g_bec848].flags25 = g_actors[g_bec848].flags25 & ~0x10;
+                actorLooks[attackedActor].flags = actorLooks[attackedActor].flags & ~0x1;
+                SetMatrixParent((int)stagePartMatrices, (PsxMatrixNode *)(attackedActor * 0x1aec + (int)actorRootMatrices));
+                battleActorStates[attackedActor].x = actorStartPlaces[attackedActor].x;
+                battleActorStates[attackedActor].y = actorStartPlaces[attackedActor].y;
+                battleActorStates[attackedActor].z = actorStartPlaces[attackedActor].z;
+                battleActorStates[attackedActor].turnZ = 0;
+                battleActorStates[attackedActor].turnY = 0;
+                battleActorStates[attackedActor].turnX = 0;
+                battleActorStates[attackedActor].displayFlags = battleActorStates[attackedActor].displayFlags & ~0x10;
                 break;
             case 0x9d:
-                *g_p1 = A_RD;
-                A.pc++;
-                switch (*g_p1) {
-                case 0: FUN_004e1597(g_bee7a8, g_bd2820); break;
-                case 1: FUN_004e15ae(g_bee7a8, g_bd2820); break;
-                case 2: FUN_004e15c5(g_bee7a8, g_bd2820); break;
-                case 3: FUN_004e15dc(g_bee7a8, g_bd2820); break;
-                case 4: FUN_004e15f3(g_bee7a8, g_bd2820); break;
-                case 5: FUN_004e160a(g_bee7a8, g_bd2820); break;
-                case 6: FUN_004e1621(g_bee7a8, g_bd2820); break;
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                switch (*battleWorkA) {
+                case 0: StartBeatRush(actionTargets, actingActor); break;
+                case 1: StartSomersault(actionTargets, actingActor); break;
+                case 2: StartWaterkick(actionTargets, actingActor); break;
+                case 3: StartMeteodrive(actionTargets, actingActor); break;
+                case 4: StartDolphinBlow(actionTargets, actingActor); break;
+                case 5: StartMeteorStrike(actionTargets, actingActor); break;
+                case 6: StartFinalHeaven(actionTargets, actingActor); break;
                 }
                 break;
             case 0xda:
-                A.f22 = A_RD;
-                A.pc++;
-                A.f23 = 2;
+                A.actionIndex = A_RD;
+                A.scriptPosition++;
+                A.actionKind = 2;
                 break;
             case 0x96:
-                actx->fa = A_RD;
-                A.pc++;
-                actx->fc = A_RD;
-                A.pc++;
-                pm = FUN_006c1b4e(idx);
+                actx->valueB = A_RD;
+                A.scriptPosition++;
+                actx->valueC = A_RD;
+                A.scriptPosition++;
+                pm = GetMemberBattleRecord(idx);
                 if (pm != 0) {
-                    actx->fe = g_tab7b70b8[pm->f411 & 0xf];
-                    FUN_0043927d(g_bee490, idx, -1, actx->fe, actx->fa, actx->fc);
+                    actx->valueD = gunFlashDistances[pm->weaponModel & 0xf];
+                    StartMachineGun(singleTargetActor, idx, -1, actx->valueD, actx->valueB, actx->valueC);
                 }
                 break;
             case 0xdc:
-                actx->fa = A_RD;
-                A.pc++;
-                A.f1a[actx->fa] = (short)((FUN_00424ecf(idx, actx->script) * A.scale) >> 12);
+                actx->valueB = A_RD;
+                A.scriptPosition++;
+                (&A.attachDistance)[actx->valueB] = (s16)((ReadScriptWord(idx, (u8 *)actx->script) * A.scale) >> 12);
                 break;
             case 0xde:
-                actx->fa = A_RD;
-                A.pc++;
-                actx->fc = A_RD;
-                A.pc++;
-                FUN_00439877(g_bee490, idx, actx->fa, actx->fc);
+                actx->valueB = A_RD;
+                A.scriptPosition++;
+                actx->valueC = A_RD;
+                A.scriptPosition++;
+                StartFirstMachineGun(singleTargetActor, idx, actx->valueB, actx->valueC);
                 break;
             case 0xdd:
-                actx->fa = A_RD;
-                A.pc++;
-                actx->fc = A_RD;
-                A.pc++;
-                FUN_004398b6(g_bee490, idx, actx->fa, actx->fc);
+                actx->valueB = A_RD;
+                A.scriptPosition++;
+                actx->valueC = A_RD;
+                A.scriptPosition++;
+                StartSecondMachineGun(singleTargetActor, idx, actx->valueB, actx->valueC);
                 break;
             case 0xad:
-                actx->f10 = A_RD;
-                A.pc++;
-                actx->fe = FUN_00424ecf(idx, actx->script);
-                actx->fa = A_RD;
-                A.pc++;
-                actx->fc = A_RD;
-                A.pc++;
-                FUN_0043927d(g_bee490, idx, A.f2b[actx->f10], actx->fe, actx->fa, actx->fc);
+                actx->frameCount = A_RD;
+                A.scriptPosition++;
+                actx->valueD = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->valueB = A_RD;
+                A.scriptPosition++;
+                actx->valueC = A_RD;
+                A.scriptPosition++;
+                StartMachineGun(singleTargetActor, idx, (&A.centerPart)[actx->frameCount], actx->valueD, actx->valueB, actx->valueC);
                 break;
             case 0xdb:
-                actx->fe = FUN_00424ecf(idx, actx->script);
-                actx->fa = A_RD;
-                A.pc++;
-                actx->fc = A_RD;
-                A.pc++;
-                FUN_0043927d(g_bee490, idx, -1, actx->fe, actx->fa, actx->fc);
+                actx->valueD = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->valueB = A_RD;
+                A.scriptPosition++;
+                actx->valueC = A_RD;
+                A.scriptPosition++;
+                StartMachineGun(singleTargetActor, idx, -1, actx->valueD, actx->valueB, actx->valueC);
                 break;
             case 0xf0:
-                FUN_005be400(idx);
+                StartFootDust(idx);
                 break;
             case 0xb5:
-                actx->pos[0] = FUN_00424ecf(idx, actx->script);
-                actx->pos[1] = FUN_00424ecf(idx, actx->script);
-                actx->pos[2] = FUN_00424ecf(idx, actx->script);
-                actx->fa = A_RD;
-                A.pc++;
-                actx->fc = FUN_00424ecf(idx, actx->script);
-                actx->fe = FUN_00424ecf(idx, actx->script);
-                FUN_005be7b4(idx, actx->pos, actx->fa, actx->fc, actx->fe);
+                actx->pointX = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->pointY = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->pointZ = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->valueB = A_RD;
+                A.scriptPosition++;
+                actx->valueC = ReadScriptWord(idx, (u8 *)actx->script);
+                actx->valueD = ReadScriptWord(idx, (u8 *)actx->script);
+                StartActorDustPuff(idx, (int)&actx->pointX, actx->valueB, actx->valueC, actx->valueD);
                 break;
             case 0xa4:
-                cnt = FUN_005bed02(FUN_00425490);
-                g_effC[cnt].f0 = 2;
-                g_effC[cnt].f2 = 0x1f0;
+                cnt = StartDrawTask((int)StartCommandAuraTask);
+                drawTasks[cnt].frame = 2;
+                drawTasks[cnt].framesLeft = 0x1f0;
                 break;
             case 0xa5:
-                cnt = FUN_005bed02(FUN_00425490);
-                g_effC[cnt].f0 = 3;
-                g_effC[cnt].f2 = 0x1e9;
+                cnt = StartDrawTask((int)StartCommandAuraTask);
+                drawTasks[cnt].frame = 3;
+                drawTasks[cnt].framesLeft = 0x1e9;
                 break;
             case 0xe6:
-                cnt = FUN_005bed02(FUN_00425490);
-                g_effC[cnt].f0 = 0;
-                g_effC[cnt].f2 = 0xd;
+                cnt = StartDrawTask((int)StartCommandAuraTask);
+                drawTasks[cnt].frame = 0;
+                drawTasks[cnt].framesLeft = 0xd;
                 break;
             case 0xe0:
-                cnt = FUN_005bed02(FUN_00425490);
-                g_effC[cnt].f0 = 1;
-                g_effC[cnt].f2 = 0x24;
+                cnt = StartDrawTask((int)StartCommandAuraTask);
+                drawTasks[cnt].frame = 1;
+                drawTasks[cnt].framesLeft = 0x24;
                 break;
             case 0x90:
-                actx->f15 = A_RD;
-                A.pc++;
+                actx->paletteNumber = A_RD;
+                A.scriptPosition++;
                 switch (idx) {
-                case 6: *g_p1 = 0; *g_p2 = actx->f15; break;
-                case 7: *g_p1 = 0; *g_p2 = actx->f15 + 8; break;
-                case 8: *g_p1 = 1; *g_p2 = actx->f15; break;
-                case 9: *g_p1 = 1; *g_p2 = actx->f15 + 8; break;
+                case 6: *battleWorkA = 0; *battleWorkB = actx->paletteNumber; break;
+                case 7: *battleWorkA = 0; *battleWorkB = actx->paletteNumber + 8; break;
+                case 8: *battleWorkA = 1; *battleWorkB = actx->paletteNumber; break;
+                case 9: *battleWorkA = 1; *battleWorkB = actx->paletteNumber + 8; break;
                 }
-                dv = FUN_0066667e(FUN_00675c8b());
+                dv = GetDriverTable(GetGraphicsState());
                 who = 4;
-                pix = FUN_00424ecf(idx, actx->script);
+                pix = ReadScriptWord(idx, (u8 *)actx->script);
                 pc = cl;
                 pc[2] = (u8)((pix & 0x1f) << 3);
                 pc[1] = (u8)((pix & 0x3e0) >> 2);
                 pc[0] = (u8)((pix & 0x7c00) >> 7);
                 pc[3] = 0xff;
-                tmp = *g_p2;
+                tmp = *battleWorkB;
                 prio = 0;
-                g_99f598 = 0;
-                g_99f590 = 0;
-                g_99f594 = 0;
-                g_99f5a0 = 0;
-                g_99f5a4 = 0;
-                FUN_006846b8(prio, FUN_0041fa8c, g_actors[who].pba8->f4);
-                if (idx < 8) tx = (Surface *)g_99f590;
-                else tx = (Surface *)g_99f594;
+                paletteTextureCount = 0;
+                foundTextures[0] = 0;
+                foundTextures[1] = 0;
+                foundTextureOwners[0] = 0;
+                foundTextureOwners[1] = 0;
+                ForEachSkeletonPart(prio, (int)CollectPaletteTextures, (Skeleton *)*(int *)((char *)battleActorStates[who].model + 4));
+                if (idx < 8) tx = (WritablePaletteTexture *)foundTextures[0];
+                else tx = (WritablePaletteTexture *)foundTextures[1];
                 if (tx != 0) {
-                    FUN_00687a3f(0, 1, pc, tmp, tx);
-                    dv->f54(tmp, 1, tmp, tx->f8c, tx);
+                    WriteTexturePalette(0, 1, (int)pc, tmp, tx);
+                    ((int (*)(u32, int, u32, int, WritablePaletteTexture *))dv->paletteChanged)(tmp, 1, tmp, tx->palette, tx);
                 }
                 break;
             case 0x9b:
-                g_be3a20 = 1;
+                keepAttackerTurned = 1;
                 break;
             case 0x9f:
-                g_be3a20 = 0;
+                keepAttackerTurned = 0;
                 break;
             case 0xc6:
-                g_bee7a0 = A_RD;
-                A.pc++;
+                actorFadeFrames = A_RD;
+                A.scriptPosition++;
                 break;
             case 0xe2:
-                A.flags3e = A.flags3e | 2;
+                A.requestFlags = A.requestFlags | 2;
                 break;
             case 0xe1:
-                A.flags3e = A.flags3e | 4;
+                A.requestFlags = A.requestFlags | 4;
                 break;
             case 0xe8:
-                FUN_00428121((char)idx);
+                PreloadActionEffect((s8)idx);
                 break;
             case 0xac:
-                A.flags3e = A.flags3e | 0x20;
-                g_units[idx].flags = g_ents[idx].f8;
-                A.pos.rot = A.dir;
-                actx->fa = A_RD;
-                A.pc++;
-                if (actx->fa == 10) {
-                    pm = FUN_006c1b4e(idx);
+                A.requestFlags = A.requestFlags | 0x20;
+                actorLooks[idx].statuses = shownActors[idx].statuses;
+                A.turnY = A.homeFacing;
+                actx->valueB = A_RD;
+                A.scriptPosition++;
+                if (actx->valueB == 10) {
+                    pm = GetMemberBattleRecord(idx);
                     if (pm) {
-                        actx->fc = pm->f411 & 0xf0;
-                        switch (actx->fc) {
-                        case 0: actx->fe = 4; break;
-                        case 0x10: actx->fe = 5; break;
-                        case 0x20: actx->fe = 6; break;
-                        default: actx->fe = 4; break;
+                        actx->valueC = pm->weaponModel & 0xf0;
+                        switch (actx->valueC) {
+                        case 0: actx->valueD = 4; break;
+                        case 0x10: actx->valueD = 5; break;
+                        case 0x20: actx->valueD = 6; break;
+                        default: actx->valueD = 4; break;
                         }
                     } else {
-                        actx->fe = 4;
+                        actx->valueD = 4;
                     }
-                    t = actx->fe;
+                    t = actx->valueD;
                 } else {
-                    t = actx->fa;
+                    t = actx->valueB;
                 }
-                g_99f588 = t;
+                transformModel = t;
                 break;
             case 0xa2:
-                actx->fe = A_RD;
-                A.pc++;
-                if (g_99f588 >= 4) {
-                    FUN_0042a2a0(0, 0, idx, g_names[g_99f588]);
+                actx->valueD = A_RD;
+                A.scriptPosition++;
+                if (transformModel >= 4) {
+                    ReloadPartyModel(0, 0, idx, vincentModelFiles[transformModel]);
                 } else {
-                    FUN_0042a2a0(0, 1, idx, g_names[g_99f588]);
+                    ReloadPartyModel(0, 1, idx, vincentModelFiles[transformModel]);
                 }
-                if (g_unitBase[idx] != 0) {
-                    A.pba8 = (ModelHdr *)g_unitBase[idx];
+                if (loadedModels[idx] != 0) {
+                    A.model = loadedModels[idx];
                 }
-                A.f0e = 0;
-                A.fb9c = 0;
-                A.fba0 = 0;
-                A.fba4 = 0;
-                A.f1ac4 = 0;
-                FUN_0042c18b(idx);
-                FUN_0042c124(idx);
-                unit = (UnitData *)*g_unitBase[idx];
+                A.requestedAnimation = 0;
+                A.nextFrame = 0;
+                A.animationFrame = 0;
+                A.animationIndex = 0;
+                A.weaponAnimationSet = 0;
+                FinishPartyModel(idx);
+                ReadMemberWeaponModel(idx);
+                unit = (int *)*(int *)loadedModels[idx];
                 for (cnt = 0; cnt < 0x4a; cnt++) {
-                    unit->f68[cnt] = unit->f68[cnt] + *g_unitBase[idx];
+                    unit[cnt + 26] = unit[cnt + 26] + *(int *)loadedModels[idx];
                 }
-                FUN_0042b5da((char)idx);
-                A.animId = actx->fe;
-                g_ents[idx].f1 = (char)A.animId;
-                g_be44a8[idx] = g_ents[idx].f1;
-                A.flags3e = A.flags3e | 1;
-                A.flags3e = A.flags3e | 4;
-                A.flags25 = A.flags25 & ~0x2;
-                FUN_00430ca2(0x2d9, idx, 0);
+                LoadPlayerActorData((s8)idx);
+                A.actionScript = actx->valueD;
+                shownActors[idx].idleAnimation = (s8)A.actionScript;
+                actorIdleAnimations[idx] = shownActors[idx].idleAnimation;
+                A.requestFlags = A.requestFlags | 1;
+                A.requestFlags = A.requestFlags | 4;
+                A.displayFlags = A.displayFlags & ~0x2;
+                PlayBattleSoundAtActor(0x2d9, idx, 0);
                 return;
             case 0xd6:
-                actx->fa = A_RD;
-                A.pc++;
-                actx->fc = FUN_005bed02(FUN_00427721);
-                g_effC[actx->fc].f4 = idx;
-                g_effC[actx->fc].f2 = actx->fa;
+                actx->valueB = A_RD;
+                A.scriptPosition++;
+                actx->valueC = StartDrawTask((int)StartActionEffectTask);
+                drawTasks[actx->valueC].actor = idx;
+                drawTasks[actx->valueC].framesLeft = actx->valueB;
                 break;
             case 0xec:
-                if (g_be40e0 == 0) {
-                    FUN_00427b92((char)idx);
-                    g_99f5b4 = 0;
+                if (effectLoadRunning == 0) {
+                    StartActionEffect((s8)idx);
+                    effectStartWaits = 0;
                 } else {
-                    A.pc--;
-                    actx->active = 0;
-                    g_99f5b4 = 1;
+                    A.scriptPosition--;
+                    actx->isRunning = 0;
+                    effectStartWaits = 1;
                 }
                 break;
             case 0x97:
-                *g_p1 = A_RD;
-                A.pc++;
-                *g_p2 = A_RD;
-                A.pc++;
-                FUN_004255ee(idx, (char)*g_p1, (char)*g_p2);
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                *battleWorkB = A_RD;
+                A.scriptPosition++;
+                StartActorVanish(idx, (s8)*battleWorkA, (s8)*battleWorkB);
                 break;
             case 0x98:
-                *g_p1 = A_RD;
-                A.pc++;
-                actx->f14 = (char)FUN_005bebc0(FUN_0042779a);
-                g_effB[actx->f14].f0 = FUN_005be3e5();
-                g_effB[actx->f14].f2 = (short)*g_p1;
+                *battleWorkA = A_RD;
+                A.scriptPosition++;
+                actx->taskSlot = (s8)StartEffectTask((int)ShowActionNameTask);
+                effectTasks[actx->taskSlot].x = GetMessageFrames();
+                effectTasks[actx->taskSlot].y = (s16)*battleWorkA;
                 break;
             case 0xea:
-                actx->f14 = (char)FUN_005bebc0(FUN_0042779a);
-                g_effB[actx->f14].f0 = FUN_005be3e5();
-                g_effB[actx->f14].f2 = 0;
+                actx->taskSlot = (s8)StartEffectTask((int)ShowActionNameTask);
+                effectTasks[actx->taskSlot].x = GetMessageFrames();
+                effectTasks[actx->taskSlot].y = 0;
                 break;
             case 0xeb:
-                if (g_be40e0 == 0) {
-                    FUN_00427abb((char)idx);
+                if (effectLoadRunning == 0) {
+                    StartItemEffect((s8)idx);
                 } else {
-                    A.pc--;
-                    actx->active = 0;
+                    A.scriptPosition--;
+                    actx->isRunning = 0;
                 }
                 break;
             case 0xb2: case 0xc9:
                 break;
             case 0xaa:
-                g_be40dc = 0;
+                cameraScriptsHeld = 0;
                 break;
             case 0xa7:
-                A.f0e = A_RD;
-                A.pc++;
-                A.f74 = 0;
-                g_rec40[idx].f0 = 0;
-                if (g_units[idx].f36 != 0) {
-                    for (cnt = 0; cnt < g_units[idx].f36; cnt++) {
-                        FUN_00424abb(idx, p3, p4);
+                A.requestedAnimation = A_RD;
+                A.scriptPosition++;
+                A.animationStartValue = 0;
+                *(int *)&actorWeaponRecords[idx * 64] = 0;
+                if (actorLooks[idx].framesRun != 0) {
+                    for (cnt = 0; cnt < actorLooks[idx].framesRun; cnt++) {
+                        AdvanceActorAnimation(idx, p3, p4);
                     }
                 }
-                actx->active = 0;
+                actx->isRunning = 0;
                 break;
             case 0xb6:
-                FUN_005bed02(FUN_004250eb);
-                A.f0e = A_RD;
-                A.pc++;
-                A.f74 = 0;
-                g_rec40[idx].f0 = 0;
-                if (g_units[idx].f36 != 0) {
-                    for (cnt = 0; cnt < g_units[idx].f36; cnt++) {
-                        FUN_00424abb(idx, p3, p4);
+                StartDrawTask((int)HoldCameraScriptsTask);
+                A.requestedAnimation = A_RD;
+                A.scriptPosition++;
+                A.animationStartValue = 0;
+                *(int *)&actorWeaponRecords[idx * 64] = 0;
+                if (actorLooks[idx].framesRun != 0) {
+                    for (cnt = 0; cnt < actorLooks[idx].framesRun; cnt++) {
+                        AdvanceActorAnimation(idx, p3, p4);
                     }
                 }
-                actx->active = 0;
+                actx->isRunning = 0;
                 break;
             default:
-                A.f0e = actx->op;
-                A.f74 = 0;
-                g_units[idx].f36 = 0;
-                g_rec40[idx].f0 = 0;
-                actx->active = 0;
+                A.requestedAnimation = (u8)actx->opcode;
+                A.animationStartValue = 0;
+                actorLooks[idx].framesRun = 0;
+                *(int *)&actorWeaponRecords[idx * 64] = 0;
+                actx->isRunning = 0;
                 break;
             }
         }
     }
-    if (g_units[idx].st0c & 2) return;
-    g_units[idx].f36++;
-    if (A.animId != g_be44a8[idx]) {
-        FUN_00424abb(idx, p3, p4);
+    if (actorLooks[idx].flags & 2) return;
+    actorLooks[idx].framesRun++;
+    if (A.actionScript != actorIdleAnimations[idx]) {
+        AdvanceActorAnimation(idx, p3, p4);
     } else {
-        switch (g_units[idx].f33) {
+        switch ((s8)actorLooks[idx].speedState) {
         default:
-            FUN_00424abb(idx, p3, p4);
+            AdvanceActorAnimation(idx, p3, p4);
             break;
         case 1:
-            FUN_00424abb(idx, p3, p4);
-            FUN_00424abb(idx, p3, p4);
+            AdvanceActorAnimation(idx, p3, p4);
+            AdvanceActorAnimation(idx, p3, p4);
             break;
         case 2:
-            if (g_bee794 & 1) FUN_00424abb(idx, p3, p4);
+            if (battleFrameCounter & 1) AdvanceActorAnimation(idx, p3, p4);
             break;
         case 3:
-            A.f74 = 0;
-            g_rec40[idx].f0 = 0;
-            g_99f5a8 = 1;
-            FUN_00424abb(idx, p3, p4);
+            A.animationStartValue = 0;
+            *(int *)&actorWeaponRecords[idx * 64] = 0;
+            animationStandsStill = 1;
+            AdvanceActorAnimation(idx, p3, p4);
         }
     }
 }
 
-/* WHAT IT DOES: reset one actor's script-playback state -- mark its script slot busy (f3b=1)
- * and rewind the program counter and wait timer to zero. */
-/* @implements 0x00425420 ff7 FUN_00425420 */
-void FUN_00425420(short idx)
+/* WHAT IT DOES: Sets the script of an actor back to its beginning.
+ * HOW: Marks the animation as ended, so that the script runs at once, and sets script position
+ *      and wait counter to zero.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x00425420 ff7 RestartActorScript */
+void RestartActorScript(s16 idx)
 {
-    g_actors[idx].f3b = 1;
-    g_actors[idx].pc = 0;
-    g_actors[idx].wait = 0;
+    battleActorStates[idx].animationEnded = 1;
+    battleActorStates[idx].scriptPosition = 0;
+    battleActorStates[idx].scriptWait = 0;
 }
 
-/* WHAT IT DOES: set or clear bit 0 of the battle flag word g_be44b8 according to whether the
- * gate byte g_bee4a0[0] is nonzero. */
-/* @implements 0x00425458 ff7 FUN_00425458 */
-void FUN_00425458(void)
+/* WHAT IT DOES: Lets an animation or camera script stop the turn gauges, or lets them run
+ *      again.
+ * HOW: Sets or clears bit 0 of battleMessageFlags according to the first of the script
+ *      switches.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00425458 ff7 UpdateScriptGaugeHold */
+void UpdateScriptGaugeHold(void)
 {
-    if (g_bee4a0[0])
-        g_be44b8 = g_be44b8 | 1;
+    if (scriptSwitches[0])
+        battleMessageFlags = battleMessageFlags | 1;
     else
-        g_be44b8 = g_be44b8 & ~1;
+        battleMessageFlags = battleMessageFlags & ~1;
 }
 
-/* WHAT IT DOES: initialise a battle unit's three word fields at 0x38/0x3a/0x3c to 0x1000 and
- * set bit 5 of its state word st0c. */
-/* @implements 0x00425598 ff7 FUN_00425598 */
-void FUN_00425598(short idx)
+/* WHAT IT DOES: Gives an actor a scale of its own, set to the normal size in all three
+ *      directions.
+ * HOW: The three parts are set to 0x1000, which is 1, and flag 0x20 of its look says that they
+ *      are used. An effect such as a death changes them afterwards.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x00425598 ff7 ResetActorOwnScale */
+void ResetActorOwnScale(s16 idx)
 {
-    g_units[idx].f3c = 0x1000;
-    g_units[idx].f3a = 0x1000;
-    g_units[idx].f38 = 0x1000;
-    g_units[idx].st0c = g_units[idx].st0c | 0x20;
+    actorLooks[idx].scaleZ = 0x1000;
+    actorLooks[idx].scaleY = 0x1000;
+    actorLooks[idx].scaleX = 0x1000;
+    actorLooks[idx].flags = actorLooks[idx].flags | 0x20;
 }
 
-/* WHAT IT DOES: copy a Pos6 world position (g_pos6[idx]) into actor idx's position x/y/z. */
-/* @implements 0x00425089 ff7 FUN_00425089 */
-void FUN_00425089(char idx)
+/* WHAT IT DOES: Puts an actor back on the place where it stands when it does nothing.
+ * HOW: Copies x, y and z of its start place.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x00425089 ff7 ReturnActorToStartPlace */
+void ReturnActorToStartPlace(s8 idx)
 {
-    g_actors[idx].pos.x = g_pos6[idx].x;
-    g_actors[idx].pos.y = g_pos6[idx].y;
-    g_actors[idx].pos.z = g_pos6[idx].z;
+    battleActorStates[idx].x = actorStartPlaces[idx].x;
+    battleActorStates[idx].y = actorStartPlaces[idx].y;
+    battleActorStates[idx].z = actorStartPlaces[idx].z;
 }
 
-/* WHAT IT DOES: constant predicate -- always returns true. */
-/* @implements 0x0041FA85 ff7 FUN_0041fa85 */
-char FUN_0041fa85(void)
+/* WHAT IT DOES: Always gives 1.
+ * HOW: A test with nothing left in it. Nothing calls it.
+ * Entry: nothing.
+ * Exit: 1. */
+/* @implements 0x0041FA85 ff7 AlwaysTrueForBattle */
+u8 AlwaysTrueForBattle(void)
 {
     return 1;
 }
 
-/* WHAT IT DOES: thin forwarder to FUN_0042792c (pop one queued item). */
-/* @implements 0x0042798E ff7 FUN_0042798E */
-void FUN_0042798E(void)
+/* WHAT IT DOES: Looks whether the thread that loads the pictures of an effect has ended.
+ * HOW: Hands on to the routine that frees the thread and clears effectLoadRunning when it is
+ *      done. It is called at many places of a frame.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0042798E ff7 CheckEffectThread */
+void CheckEffectThread(void)
 {
-    FUN_0042792c();
+    CheckEffectLoadThread();
 }
 
-/* WHAT IT DOES: return the dword global g_99f34c. */
-/* @implements 0x0041F9CA ff7 FUN_0041f9ca */
-int FUN_0041f9ca(void)
+/* WHAT IT DOES: Frees the record of the thread that has loaded the pictures of an effect.
+ * HOW: Clears the pointer to it, so that the next effect can start its own.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0042787B ff7 FreeEffectThread */
+void FreeEffectThread(void)
 {
-    return g_99f34c;
+    FreeThreadRecord(effectLoadThread);
+    effectLoadThread = 0;
 }
 
-/* WHAT IT DOES: map index a through the u16 table g_99f090 into a pointer within g_99e890. */
-/* @implements 0x0041D255 ff7 FUN_0041d255 */
-char *FUN_0041d255(int a)
-{
-    return g_99e890 + g_99f090[a];
-}
-
-/* WHAT IT DOES: release the object referenced by g_99f5bc and null the slot. */
-/* @implements 0x0042787B ff7 FUN_0042787B */
-void FUN_0042787B(void)
-{
-    FUN_00687ad5(g_99f5bc);
-    g_99f5bc = 0;
-}
-
-/* WHAT IT DOES: drain the queue -- while g_99f5bc is non-null, pop one item via FUN_0042792c. */
-/* @implements 0x00427971 ff7 FUN_00427971 */
-void FUN_00427971(void)
+/* WHAT IT DOES: Waits until the thread that loads the pictures of an effect has ended.
+ * HOW: Asks again and again without a pause. It is used when the battle is left.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00427971 ff7 WaitForEffectThread */
+void WaitForEffectThread(void)
 {
     int t;
-    while ((t = g_99f5bc) != 0)
-        FUN_0042792c();
+    while ((t = (int)effectLoadThread) != 0)
+        CheckEffectLoadThread();
 }
 
-/* WHAT IT DOES: clear the four status bytes g_99f5a8/ac/b0/b4. */
-/* @implements 0x0041F9E0 ff7 FUN_0041f9e0 */
-void FUN_0041f9e0(void)
+/* WHAT IT DOES: Clears the four marks that hold the animation of an actor.
+ * HOW: One is for an actor that is stopped; the other three hold the summoner in the last frame
+ *      while the summon is still being loaded.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041F9E0 ff7 ClearAnimationHolds */
+void ClearAnimationHolds(void)
 {
-    g_99f5a8 = 0;
-    g_99f5ac = 0;
-    g_99f5b0 = 0;
-    g_99f5b4 = 0;
+    animationStandsStill = 0;
+    summonLoadHold = 0;
+    effectLoadActor = 0;
+    effectStartWaits = 0;
 }
 
-/* WHAT IT DOES: empty counting loop over 8 slots (body compiled away, iteration preserved). */
-/* @implements 0x00427998 ff7 FUN_00427998 */
-void FUN_00427998(void)
+/* WHAT IT DOES: Counts to eight and does nothing else.
+ * HOW: The loop is all that is left of the routine. It is called for each party member when the
+ *      models are set up.
+ * Entry: the actor, which is not used.
+ * Exit: nothing. */
+/* @implements 0x00427998 ff7 CountToEightOnSetup */
+void CountToEightOnSetup(u8 a)
 {
     int i;
     for (i = 0; i < 8; i++) {}
 }
 
-/* WHAT IT DOES: empty counting loop over 8 slots (sibling of FUN_00427998). */
-/* @implements 0x004279BA ff7 FUN_004279BA */
-void FUN_004279BA(void)
+/* WHAT IT DOES: Counts to eight and does nothing else.
+ * HOW: The loop is all that is left of the routine. It is called when an actor turns into a
+ *      frog or back.
+ * Entry: the actor, which is not used.
+ * Exit: nothing. */
+/* @implements 0x004279BA ff7 CountToEightOnFrog */
+void CountToEightOnFrog(u8 a)
 {
     int i;
     for (i = 0; i < 8; i++) {}
 }
 
-/* WHAT IT DOES: predicate -- true when a is in [0,3) and b is in [0x2c,0x34). */
-/* @implements 0x00424A8A ff7 FUN_00424A8A */
-int FUN_00424A8A(int a, int b)
+/* WHAT IT DOES: Tells whether an animation of a party member is in the second list, which
+ *      depends on the weapon.
+ * HOW: True for the actors 0 to 2 and the animations 44 to 51.
+ * Entry: the actor, the number of the animation.
+ * Exit: 1 or 0. */
+/* @implements 0x00424A8A ff7 IsWeaponSetAnimation */
+int IsWeaponSetAnimation(int a, int b)
 {
     int t;
     t = 0;
@@ -1164,212 +1192,213 @@ int FUN_00424A8A(int a, int b)
     return t;
 }
 
-/* WHAT IT DOES: zero the three s16 fields at 0x2e/0x30/0x32 of g_rec40[c]. */
-/* @implements 0x0041FA50 ff7 FUN_0041fa50 */
-void FUN_0041fa50(int a, int b, short c)
+/* WHAT IT DOES: Clears the movement of an actor's weapon.
+ * HOW: Sets three numbers of its weapon record to zero. The first two parameters are not used.
+ * Entry: two values that are not used, the actor.
+ * Exit: nothing. */
+/* @implements 0x0041FA50 ff7 ResetWeaponRootMotion */
+void ResetWeaponRootMotion(int a, int b, s16 c)
 {
-    g_rec40[c].f32 = 0;
-    g_rec40[c].f30 = 0;
-    g_rec40[c].f2e = 0;
+    weaponRootMotions[c].weaponShiftZ = 0;
+    weaponRootMotions[c].weaponShiftY = 0;
+    weaponRootMotions[c].weaponShiftX = 0;
 }
 
-/* WHAT IT DOES: start an actor action -- queue a 0x14 event for a2, kick off unit a1, and
- * dispatch a 0x2c action for the current target g_bee490. */
-/* @implements 0x004254EF ff7 FUN_004254EF */
-void FUN_004254EF(int a1, short a2)
+/* WHAT IT DOES: Shows a plain hit: a sound, the damage of the targets and a hit mark.
+ * HOW: Plays sound 0x14 at the actor, starts the hits of all targets after one frame and puts
+ *      hit mark 0x2C on the single target.
+ * Entry: the mask of the targets, the actor at which the sound is heard.
+ * Exit: nothing. */
+/* @implements 0x004254EF ff7 StartPlainHit */
+void StartPlainHit(int a1, s16 a2)
 {
-    FUN_00430ca2(0x14, a2, 0);
-    FUN_005be960(a1, 1, 1);
-    FUN_00438ba6(g_bee490, 0x2c);
+    PlayBattleSoundAtActor(0x14, a2, 0);
+    StartHitMessages(a1, 1, 1);
+    StartHitMark(singleTargetActor, 0x2c);
 }
 
-/* WHAT IT DOES: if p is non-null, release its six resource handles at 0x10..0x24. */
-/* @implements 0x00428890 ff7 FUN_00428890 */
-void FUN_00428890(S99f688 *p)
-{
-    if (p != 0) {
-        FUN_00670a45(&p->f10);
-        FUN_00670a45(&p->f14);
-        FUN_00670a45(&p->f18);
-        FUN_00670a45(&p->f1c);
-        FUN_00670a45(&p->f20);
-        FUN_00670a45(&p->f24);
-    }
-}
-
-/* WHAT IT DOES: tear down a battle resource -- when a is the sentinel 0x439970, free the
- * g_99f688 record and detach its two model slots (6,7); then run the per-item teardown and
- * pop one queued item. */
-/* @implements 0x00428417 ff7 FUN_00428417 */
-void FUN_00428417(int a)
+/* WHAT IT DOES: Starts loading the pictures of an effect in a second thread.
+ * HOW: Before the last boss's Supernova the effect sheets and the parts 6 and 7 of the stage
+ *      are freed to make room. After the start the thread is looked at once.
+ * Entry: the routine that loads the pictures, or 0 for an effect without them.
+ * Exit: nothing. */
+/* @implements 0x00428417 ff7 StartEffectLoad */
+void StartEffectLoad(int a)
 {
     if (a != 0) {
-        if (a == 0x439970) {
-            FUN_00428890(g_99f688);
-            FUN_005e37fd(6, g_99f688->f0);
-            FUN_005e37fd(7, g_99f688->f0);
+        if (a == (int)LoadSuperNovaEffect) {
+            FreeEffectSheets(battleResources);
+            FreeStagePart(6, (int)battleResources->stageOrState);
+            FreeStagePart(7, (int)battleResources->stageOrState);
         }
-        FUN_00427898(a);
-        FUN_0042798E();
+        StartEffectLoadThread(a);
+        CheckEffectThread();
     }
 }
 
-/* WHAT IT DOES: for the current effB slot g_be3a68, act on its bit index f4 -- if that bit is
- * set in g_be44a0, run FUN_00439010(f4); otherwise if set in g_bee740, run FUN_00438c80(f4). */
-/* @implements 0x00425EAF ff7 FUN_00425EAF */
-void FUN_00425EAF(void)
+/* WHAT IT DOES: Shows on a target that its defence has weakened a hit.
+ * HOW: The target results mark two groups of targets, by the bits 0x20 and 0x10 of their flags.
+ *      Each group has an effect of its own; the first comes before the second. Which defence
+ *      each bit stands for is not known.
+ * Entry: none; z of the running effect task is the target.
+ * Exit: nothing. */
+/* @implements 0x00425EAF ff7 StartTargetGuardEffect */
+void StartTargetGuardEffect(void)
 {
-    if (g_be44a0 & (1 << g_effB[g_be3a68].f4))
-        FUN_00439010(g_effB[g_be3a68].f4);
-    else if (g_bee740 & (1 << g_effB[g_be3a68].f4))
-        FUN_00438c80(g_effB[g_be3a68].f4);
+    if (magicBarrierTargets & (1 << effectTasks[currentEffectTask].z))
+        StartMagicBarrierFlash(effectTasks[currentEffectTask].z);
+    else if (barrierHalvedTargets & (1 << effectTasks[currentEffectTask].z))
+        StartBarrierFlash(effectTasks[currentEffectTask].z);
 }
 
-/* WHAT IT DOES: if p is non-null, release its fifteen resource handles at 0x10..0x48. */
-/* @implements 0x004285B0 ff7 FUN_004285B0 */
-void FUN_004285B0(SResGroup *p)
+/* WHAT IT DOES: Task that stops the camera scripts and ends at once.
+ * HOW: The camera stays where it is until a script or a new action lets it go.
+ * Entry: none; works on the running draw task.
+ * Exit: nothing. */
+/* @implements 0x004250EB ff7 HoldCameraScriptsTask */
+void HoldCameraScriptsTask(void)
 {
-    if (p != 0) {
-        FUN_00670a45(&p->f10);
-        FUN_00670a45(&p->f14);
-        FUN_00670a45(&p->f18);
-        FUN_00670a45(&p->f1c);
-        FUN_00670a45(&p->f20);
-        FUN_00670a45(&p->f24);
-        FUN_00670a45(&p->f28);
-        FUN_00670a45(&p->f2c);
-        FUN_00670a45(&p->f30);
-        FUN_00670a45(&p->f34);
-        FUN_00670a45(&p->f38);
-        FUN_00670a45(&p->f3c);
-        FUN_00670a45(&p->f40);
-        FUN_00670a45(&p->f44);
-        FUN_00670a45(&p->f48);
-    }
+    cameraScriptsHeld = 1;
+    drawTasks[currentDrawTask].state = -1;
 }
 
-/* WHAT IT DOES: mark camera-shake active (g_be40dc) and flag the current effC slot g_be44a4 as
- * pending (fm2 = -1). */
-/* @implements 0x004250EB ff7 FUN_004250eb */
-void FUN_004250eb(void)
+/* WHAT IT DOES: Task that shows the light around the acting actor before a command such as
+ *      steal, with its sound.
+ * HOW: The task holds the number of the sound and the kind of light, 0 to 3. It ends at once.
+ * Entry: none; works on the running draw task.
+ * Exit: nothing. */
+/* @implements 0x00425490 ff7 StartCommandAuraTask */
+void StartCommandAuraTask(void)
 {
-    g_be40dc = 1;
-    g_effC[g_be44a4].fm2 = -1;
+    PlayBattleSoundAtActor(drawTasks[currentDrawTask].framesLeft, actingActor, 0);
+    StartLimitAura(actingActor, drawTasks[currentDrawTask].frame);
+    drawTasks[currentDrawTask].state = -1;
 }
 
-/* WHAT IT DOES: kick off a camera cue for the current effC slot -- queue event on f2, run the
- * shake with f0, then retire the slot (fm2 = -1). */
-/* @implements 0x00425490 ff7 FUN_00425490 */
-void FUN_00425490(void)
+/* WHAT IT DOES: Task that brightens the whole screen after some frames.
+ * HOW: Counts down; at zero it adds a near white (0xFA in each colour) for one frame and ends.
+ * Entry: none; works on the running draw task.
+ * Exit: nothing. */
+/* @implements 0x00425527 ff7 FlashScreenTask */
+void FlashScreenTask(void)
 {
-    FUN_00430ca2(g_effC[g_be44a4].f2, g_bd2820, 0);
-    FUN_005c01a0(g_bd2820, g_effC[g_be44a4].f0);
-    g_effC[g_be44a4].fm2 = -1;
-}
-
-/* WHAT IT DOES: tick the current effC slot's f2 countdown; on reaching zero spawn the follow-up
- * effect (g_bec990) and retire the slot, otherwise decrement. */
-/* @implements 0x00425527 ff7 FUN_00425527 */
-void FUN_00425527(void)
-{
-    if (g_effC[g_be44a4].f2 == 0) {
-        g_bec990 = FUN_005bd3a6(0xfa, 0xfa, 0xfa);
-        g_effC[g_be44a4].fm2 = -1;
+    if (drawTasks[currentDrawTask].framesLeft == 0) {
+        battlePacketPointer = AddScreenColour(0xfa, 0xfa, 0xfa);
+        drawTasks[currentDrawTask].state = -1;
     } else {
-        g_effC[g_be44a4].f2 -= 1;
+        drawTasks[currentDrawTask].framesLeft -= 1;
     }
 }
 
-/* WHAT IT DOES: advance the effA slot g_bf7570 -- when its counter f0 hits zero retire it
- * (fm4 = -1); otherwise nudge the target actor's y by f6 and decrement the counter. */
-/* @implements 0x00426761 ff7 FUN_00426761 */
-void FUN_00426761(void)
+/* WHAT IT DOES: Task that moves an actor up or down.
+ * HOW: Adds the same step to its height in every frame until the frames are used up.
+ * Entry: none; works on the running actor task.
+ * Exit: nothing. */
+/* @implements 0x00426761 ff7 MoveActorHeightTask */
+void MoveActorHeightTask(void)
 {
-    if (g_effA[g_bf7570].f0 == 0) {
-        g_effA[g_bf7570].fm4 = -1;
+    if (actorTasks[currentActorTask].framesLeft == 0) {
+        actorTasks[currentActorTask].state = -1;
     } else {
-        *g_bf76a4 = g_effA[g_bf7570].f4;
-        g_actors[*g_bf76a4].pos.y += g_effA[g_bf7570].f6;
-        g_effA[g_bf7570].f0 -= 1;
+        *battleWorkD = actorTasks[currentActorTask].actor;
+        battleActorStates[*battleWorkD].y += actorTasks[currentActorTask].otherActor;
+        actorTasks[currentActorTask].framesLeft -= 1;
     }
 }
 
-/* WHAT IT DOES: tick effC slot g_be44a4; at zero retire the slot and run FUN_00430c2f, else count down. */
-/* @implements 0x00427A61 ff7 FUN_00427A61 */
-void FUN_00427A61(void)
+/* WHAT IT DOES: Task that fades out the music after some frames.
+ * HOW: Counts down; at zero it ends and gives sound command 193 with the value 300. Its goal
+ *      for the volume is 0, so the music fades out.
+ * Entry: none; works on the running draw task.
+ * Exit: nothing. */
+/* @implements 0x00427A61 ff7 FadeMusicAfterDelayTask */
+void FadeMusicAfterDelayTask(void)
 {
-    if (g_effC[g_be44a4].f2 == 0) {
-        g_effC[g_be44a4].fm2 = -1;
-        FUN_00430c2f();
+    if (drawTasks[currentDrawTask].framesLeft == 0) {
+        drawTasks[currentDrawTask].state = -1;
+        FadeOutBattleMusic();
     } else {
-        g_effC[g_be44a4].f2 -= 1;
+        drawTasks[currentDrawTask].framesLeft -= 1;
     }
 }
 
-/* WHAT IT DOES: tick effC slot; at zero, unless g_be40e0 is set, fire FUN_00427b92 with f4's low
- * byte and retire the slot; otherwise count down. */
-/* @implements 0x00427721 ff7 FUN_00427721 */
-void FUN_00427721(void)
+/* WHAT IT DOES: Task that starts the effect of an actor's action after some frames.
+ * HOW: Counts down. At zero it waits, when it must, until the pictures of the effect are
+ *      loaded; then it starts the effect and ends.
+ * Entry: none; works on the running draw task.
+ * Exit: nothing. */
+/* @implements 0x00427721 ff7 StartActionEffectTask */
+void StartActionEffectTask(void)
 {
-    if (g_effC[g_be44a4].f2 == 0) {
-        if (g_be40e0 == 0) {
-            FUN_00427b92((char)g_effC[g_be44a4].f4);
-            g_effC[g_be44a4].fm2 = -1;
+    if (drawTasks[currentDrawTask].framesLeft == 0) {
+        if (effectLoadRunning == 0) {
+            StartActionEffect((s8)drawTasks[currentDrawTask].actor);
+            drawTasks[currentDrawTask].state = -1;
         }
     } else {
-        g_effC[g_be44a4].f2 -= 1;
+        drawTasks[currentDrawTask].framesLeft -= 1;
     }
 }
 
-/* WHAT IT DOES: tick effC slot; at zero queue a camera event for f4 and retire the slot, else count down. */
-/* @implements 0x004276A7 ff7 FUN_004276A7 */
-void FUN_004276A7(void)
+/* WHAT IT DOES: Task that plays a sound at the acting actor after some frames.
+ * HOW: Counts down; at zero it plays the sound and ends.
+ * Entry: none; works on the running draw task.
+ * Exit: nothing. */
+/* @implements 0x004276A7 ff7 PlaySoundAfterDelayTask */
+void PlaySoundAfterDelayTask(void)
 {
-    if (g_effC[g_be44a4].f2 == 0) {
-        FUN_00430ca2(g_effC[g_be44a4].f4, g_bd2820, 0);
-        g_effC[g_be44a4].fm2 = -1;
+    if (drawTasks[currentDrawTask].framesLeft == 0) {
+        PlayBattleSoundAtActor(drawTasks[currentDrawTask].actor, actingActor, 0);
+        drawTasks[currentDrawTask].state = -1;
     } else {
-        g_effC[g_be44a4].f2 -= 1;
+        drawTasks[currentDrawTask].framesLeft -= 1;
     }
 }
 
-/* WHAT IT DOES: tick effC slot; at zero dispatch action f6/f4 via FUN_00438ba6 and retire the slot,
- * else count down. */
-/* @implements 0x00427626 ff7 FUN_00427626 */
-void FUN_00427626(void)
+/* WHAT IT DOES: Task that puts a hit mark on an actor after some frames.
+ * HOW: Counts down; at zero it starts the mark and ends.
+ * Entry: none; works on the running draw task.
+ * Exit: nothing. */
+/* @implements 0x00427626 ff7 StartHitMarkAfterDelayTask */
+void StartHitMarkAfterDelayTask(void)
 {
-    if (g_effC[g_be44a4].f2 == 0) {
-        FUN_00438ba6(g_effC[g_be44a4].f6, g_effC[g_be44a4].f4);
-        g_effC[g_be44a4].fm2 = -1;
+    if (drawTasks[currentDrawTask].framesLeft == 0) {
+        StartHitMark(drawTasks[currentDrawTask].valueA, drawTasks[currentDrawTask].actor);
+        drawTasks[currentDrawTask].state = -1;
     } else {
-        g_effC[g_be44a4].f2 -= 1;
+        drawTasks[currentDrawTask].framesLeft -= 1;
     }
 }
 
-/* WHAT IT DOES: advance effA slot g_bf7570's rotation axis -- publish target to *g_bf76a4, and while
- * the counter f0 is nonzero nudge the target actor's rot by fa and decrement; at zero retire (fm4=-1). */
-/* @implements 0x00426809 ff7 FUN_00426809 */
-void FUN_00426809(void)
+/* WHAT IT DOES: Task that turns an actor about its upright axis.
+ * HOW: Adds the same step in every frame until the frames are used up. The actor is put in
+ *      battleWorkD, also in the last call.
+ * Entry: none; works on the running actor task.
+ * Exit: nothing. */
+/* @implements 0x00426809 ff7 TurnActorTask */
+void TurnActorTask(void)
 {
-    *g_bf76a4 = g_effA[g_bf7570].f4;
-    if (g_effA[g_bf7570].f0 == 0) {
-        g_effA[g_bf7570].fm4 = -1;
+    *battleWorkD = actorTasks[currentActorTask].actor;
+    if (actorTasks[currentActorTask].framesLeft == 0) {
+        actorTasks[currentActorTask].state = -1;
     } else {
-        g_actors[*g_bf76a4].pos.rot += g_effA[g_bf7570].fa;
-        g_effA[g_bf7570].f0 -= 1;
+        battleActorStates[*battleWorkD].turnY += actorTasks[currentActorTask].stepZ;
+        actorTasks[currentActorTask].framesLeft -= 1;
     }
 }
 
-/* WHAT IT DOES: read a little-endian 16-bit operand from actor idx's script at its program
- * counter, advancing pc by two. Returns (script[pc+1] << 8) | script[pc]. */
-/* @implements 0x00424ECF ff7 FUN_00424ecf */
-short FUN_00424ecf(short idx, u8 *script)
+/* WHAT IT DOES: Reads a number of two bytes from the animation script of an actor.
+ * HOW: The low byte comes first. The script position moves on by two.
+ * Entry: the actor, its script.
+ * Exit: the number with its sign. */
+/* @implements 0x00424ECF ff7 ReadScriptWord */
+s16 ReadScriptWord(s16 idx, u8 *script)
 {
     int lo;
     int hi;
-    lo = script[g_actors[idx].pc];
-    g_actors[idx].pc++;
-    hi = script[g_actors[idx].pc];
-    g_actors[idx].pc++;
-    return (short)((hi << 8) + lo);
+    lo = script[battleActorStates[idx].scriptPosition];
+    battleActorStates[idx].scriptPosition++;
+    hi = script[battleActorStates[idx].scriptPosition];
+    battleActorStates[idx].scriptPosition++;
+    return (s16)((hi << 8) + lo);
 }

@@ -1,167 +1,197 @@
 #include "game.h"
 
-/* @draft 0x006A0850 ff7 func_006A0850 */
-S_00428FFC_mC *func_006A0850(int arg0, int arg1)
+/* WHAT IT DOES: Makes a table of sorted lists for a number of rows and entries.
+ * HOW: Takes the record, one bit per row, the first and last entries of the rows and the memory
+ *      for all entries. When one step fails, what was taken before is not freed.
+ * Entry: number of rows, number of entries.
+ * Exit: returns the table, or 0. */
+/* @implements 0x006A0850 ff7 MakeSortTable */
+int MakeSortTable(int rowTotal, int entryTotal)
 {
-    int local_8a;
-    S_006A0850_m4 *local_4i;
+    int i;
+    SortTable *table;
 
-    local_4i = (S_006A0850_m4 *)func_0065FA29(1, 32, "C:\\lib\\src\\sort\\sort.cpp", 25);
-    if (!local_4i) {
+    table = (SortTable *)AllocateClearedMemory(1, 32, "C:\\lib\\src\\sort\\sort.cpp", 25);
+    if (!table) {
         return 0;
     }
-    local_8a = arg0 >> 5;
-    if (arg0 % 32) {
-        local_8a++;
+    i = rowTotal >> 5;
+    if (rowTotal % 32) {
+        i++;
     }
-    local_4i->f04 = func_0065FA29(local_8a, 4, "C:\\lib\\src\\sort\\sort.cpp", 46);
-    if (!local_4i->f04) {
+    table->usedRowBits = (int *)AllocateClearedMemory(i, 4, "C:\\lib\\src\\sort\\sort.cpp", 46);
+    if (!table->usedRowBits) {
         return 0;
     }
-    local_4i->f10 = func_0065FA29(arg0, 4, "C:\\lib\\src\\sort\\sort.cpp", 54);
-    if (!local_4i->f10) {
+    table->firstEntries = (int *)AllocateClearedMemory(rowTotal, 4, "C:\\lib\\src\\sort\\sort.cpp", 54);
+    if (!table->firstEntries) {
         return 0;
     }
-    local_4i->f14 = (int *)func_0065FA29(arg0, 4, "C:\\lib\\src\\sort\\sort.cpp", 62);
-    if (!local_4i->f14) {
+    table->lastEntries = (int *)AllocateClearedMemory(rowTotal, 4, "C:\\lib\\src\\sort\\sort.cpp", 62);
+    if (!table->lastEntries) {
         return 0;
     }
-    for (local_8a = 0; local_8a < arg0; local_8a++) {
-        local_4i->f14[local_8a] = 0;
+    for (i = 0; i < rowTotal; i++) {
+        table->lastEntries[i] = 0;
     }
-    local_4i->f18 = func_0065FA29(arg1, 12, "C:\\lib\\src\\sort\\sort.cpp", 76);
-    if (!local_4i->f18) {
+    table->entryStore = (int)AllocateClearedMemory(entryTotal, 12, "C:\\lib\\src\\sort\\sort.cpp", 76);
+    if (!table->entryStore) {
         return 0;
     }
-    local_4i->f1C = local_4i->f18;
-    local_4i->f00 = arg0;
-    local_4i->f0C = arg1;
-    local_4i->f08 = 0;
-    return (S_00428FFC_mC *)local_4i;
+    table->freeEntry = (SortTableEntry *)table->entryStore;
+    table->rowCount = rowTotal;
+    table->capacity = entryTotal;
+    table->entryCount = 0;
+    return (int)table;
 }
 
-/* @draft 0x006A099E ff7 func_006A099E */
-int func_006A099E(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Frees a sort table.
+ * HOW: Frees each part that is there, then the record.
+ * Entry: the table.
+ * Exit: returns 0, or 1 without a table. */
+/* @implements 0x006A099E ff7 FreeSortTable */
+int FreeSortTable(int table)
 {
-    if (arg0) {
-        if (*(int *)((char *)arg0 + 24)) {
-            func_0065F610(*(int *)((char *)arg0 + 24), "C:\\lib\\src\\sort\\sort.cpp", 115);
+    if (table) {
+        if (*(int *)((char *)table + 24)) {
+            FreeMemory(*(int *)((char *)table + 24), "C:\\lib\\src\\sort\\sort.cpp", 115);
         }
-        if (*(int *)((char *)arg0 + 20)) {
-            func_0065F610(*(int *)((char *)arg0 + 20), "C:\\lib\\src\\sort\\sort.cpp", 120);
+        if (*(int *)((char *)table + 20)) {
+            FreeMemory(*(int *)((char *)table + 20), "C:\\lib\\src\\sort\\sort.cpp", 120);
         }
-        if (*(int *)((char *)arg0 + 16)) {
-            func_0065F610(*(int *)((char *)arg0 + 16), "C:\\lib\\src\\sort\\sort.cpp", 125);
+        if (*(int *)((char *)table + 16)) {
+            FreeMemory(*(int *)((char *)table + 16), "C:\\lib\\src\\sort\\sort.cpp", 125);
         }
-        if (*(int *)((char *)arg0 + 4)) {
-            func_0065F610(*(int *)((char *)arg0 + 4), "C:\\lib\\src\\sort\\sort.cpp", 130);
+        if (*(int *)((char *)table + 4)) {
+            FreeMemory(*(int *)((char *)table + 4), "C:\\lib\\src\\sort\\sort.cpp", 130);
         }
-        func_0065F610((int)arg0, "C:\\lib\\src\\sort\\sort.cpp", 133);
+        FreeMemory(table, "C:\\lib\\src\\sort\\sort.cpp", 133);
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x006A0A4B ff7 func_006A0A4B */
-int func_006A0A4B(S_006A0A4B_8 *arg0)
+/* WHAT IT DOES: Empties all lists of a sort table.
+ * HOW: Starts again at the first entry of the memory and clears the last entries of the rows
+ *      and the bits of the used rows.
+ * Entry: the table.
+ * Exit: returns 0, or 1 without a table. */
+/* @implements 0x006A0A4B ff7 ClearSortTable */
+int ClearSortTable(SortTable *table)
 {
-    int local_8a;
-    int local_4i;
+    int i;
+    int theLongTotal;
 
-    if (arg0) {
-        arg0->f1C = arg0->f18;
-        for (local_8a = 0; local_8a < arg0->f00; local_8a++) {
-            arg0->f14[local_8a] = 0;
+    if (table) {
+        table->freeEntry = (SortTableEntry *)table->entryStore;
+        for (i = 0; i < table->rowCount; i++) {
+            table->lastEntries[i] = 0;
         }
-        local_4i = arg0->f00 >> 5;
-        if (arg0->f00 % 32) {
-            local_4i++;
+        theLongTotal = table->rowCount >> 5;
+        if (table->rowCount % 32) {
+            theLongTotal++;
         }
-        for (local_8a = 0; local_8a < local_4i; local_8a++) {
-            arg0->f04[local_8a] = 0;
+        for (i = 0; i < theLongTotal; i++) {
+            table->usedRowBits[i] = 0;
         }
-        arg0->f08 = 0;
+        table->entryCount = 0;
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x006A0B01 ff7 func_006A0B01 */
-int func_006A0B01(S_006A0B01_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Puts an entry in its place in one row's list.
+ * HOW: The first entry of a row sets the row's bit. Later ones go before the first entry whose
+ *      value is not smaller, or to the end. When the row has only one entry, the new one goes
+ *      before it whatever its value is.
+ * Entry: the table, the value to sort by, the row, the item.
+ * Exit: returns 0, or 1 when the table is full. */
+/* @implements 0x006A0B01 ff7 AddSortTableEntry */
+int AddSortTableEntry(SortTable *table, int sortBy, int row, int item)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    S_006A0B01_8_1C *local_8f;
-    S_006A0B01_8_1C *local_4i;
+    int bit;
+    int bitLong;
+    int bits;
+    SortTableEntry *current;
+    SortTableEntry *previous;
 
-    if (arg0->f08 < arg0->f0C) {
-        arg0->f1C->f04 = arg1;
-        arg0->f1C->f08 = arg3;
-        arg0->f1C->f00 = 0;
-        local_10d = arg2 >> 5;
-        local_14i = arg2 - local_10d * 32;
-        local_Cf = arg0->f04[local_10d];
-        if (!(local_Cf >> local_14i & 1)) {
-            arg0->f04[local_10d] = local_Cf | 1 << local_14i;
-            arg0->f10[arg2] = (int)arg0->f1C;
-            arg0->f14[arg2] = (int)arg0->f1C;
-            *(int *)arg0->f14[arg2] = 0;
+    if (table->entryCount < table->capacity) {
+        table->freeEntry->sortValue = sortBy;
+        table->freeEntry->sortedItem = item;
+        table->freeEntry->nextEntry = 0;
+        bitLong = row >> 5;
+        bit = row - bitLong * 32;
+        bits = table->usedRowBits[bitLong];
+        if (!(bits >> bit & 1)) {
+            table->usedRowBits[bitLong] = bits | 1 << bit;
+            table->firstEntries[row] = (int)table->freeEntry;
+            table->lastEntries[row] = (int)table->freeEntry;
+            *(int *)table->lastEntries[row] = 0;
         } else {
-            local_4i = (S_006A0B01_8_1C *)arg0->f10[arg2];
-            local_8f = (S_006A0B01_8_1C *)arg0->f10[arg2];
-            while (local_8f && (local_8f->f04 < arg1 && (int)local_4i != arg0->f14[arg2])) {
-                local_4i = local_8f;
-                local_8f = local_8f->f00;
+            previous = (SortTableEntry *)table->firstEntries[row];
+            current = (SortTableEntry *)table->firstEntries[row];
+            while (current && (current->sortValue < sortBy && (int)previous != table->lastEntries[row])) {
+                previous = current;
+                current = (SortTableEntry *)current->nextEntry;
             }
-            if ((int)local_8f == (int)local_4i) {
-                arg0->f1C->f00 = (S_006A0B01_8_1C *)arg0->f10[arg2];
-                arg0->f10[arg2] = (int)arg0->f1C;
-            } else if ((int)local_4i == arg0->f14[arg2]) {
-                *(int *)arg0->f14[arg2] = (int)arg0->f1C;
-                arg0->f14[arg2] = (int)arg0->f1C;
+            if (current == previous) {
+                table->freeEntry->nextEntry = table->firstEntries[row];
+                table->firstEntries[row] = (int)table->freeEntry;
+            } else if ((int)previous == table->lastEntries[row]) {
+                *(int *)table->lastEntries[row] = (int)table->freeEntry;
+                table->lastEntries[row] = (int)table->freeEntry;
             } else {
-                local_4i->f00 = arg0->f1C;
-                arg0->f1C->f00 = local_8f;
+                previous->nextEntry = (int)table->freeEntry;
+                table->freeEntry->nextEntry = (int)current;
             }
         }
-        arg0->f1C++;
-        arg0->f08++;
+        table->freeEntry++;
+        table->entryCount++;
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x006A0CC2 ff7 func_006A0CC2 */
-void func_006A0CC2(void)
+/* WHAT IT DOES: An empty function of the sort table; nothing calls it.
+ * HOW: Does nothing.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006A0CC2 ff7 DoNothingWithSortTable */
+void DoNothingWithSortTable(void)
 {
 }
 
-/* @draft 0x006A0CC7 ff7 func_006A0CC7 */
-void func_006A0CC7(S_006A0A4B_8 *arg0, int arg1)
+/* WHAT IT DOES: Calls a routine for each entry row by row in order.
+ * HOW: Skips the rows whose bit is not set and walks each other row from its first entry to its
+ *      last. The second value the routine gets is never set, so it is whatever was on the
+ *      stack.
+ * Entry: the table, the routine.
+ * Exit: nothing. */
+/* @implements 0x006A0CC7 ff7 ForEachSortTableEntry */
+void ForEachSortTableEntry(SortTable *table, int routine)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    S_006A0CC7_m8 *local_8g;
-    S_006A0CC7_m8 *local_4i;
+    int bit;
+    int bitLong;
+    int oneUnusedZero;
+    int thisRowBits;
+    int neverSet;
+    int rowIndex;
+    SortTableEntryVisited *entry;
+    SortTableEntryVisited *visited;
 
-    local_18g = 0;
-    for (local_Ch = 0; local_Ch < arg0->f00; local_Ch++) {
-        local_18g = 0;
-        local_1Cl = local_Ch >> 5;
-        local_20k = local_Ch - local_1Cl * 32;
-        local_14e = arg0->f04[local_1Cl];
-        if (local_14e >> local_20k & 1) {
-            local_8g = (S_006A0CC7_m8 *)arg0->f10[local_Ch];
+    oneUnusedZero = 0;
+    for (rowIndex = 0; rowIndex < table->rowCount; rowIndex++) {
+        oneUnusedZero = 0;
+        bitLong = rowIndex >> 5;
+        bit = rowIndex - bitLong * 32;
+        thisRowBits = table->usedRowBits[bitLong];
+        if (thisRowBits >> bit & 1) {
+            entry = (SortTableEntryVisited *)table->firstEntries[rowIndex];
             do {
-                ((int (*)(int, int))arg1)(local_8g->f08, local_10c);
-                local_4i = local_8g;
-                local_8g = local_8g->f00;
-            } while ((int)local_4i != arg0->f14[local_Ch]);
+                ((int (*)(int, int))routine)(entry->sortedItem, neverSet);
+                visited = entry;
+                entry = entry->nextEntry;
+            } while ((int)visited != table->lastEntries[rowIndex]);
         }
     }
 }

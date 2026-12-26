@@ -1,635 +1,744 @@
 #include "game.h"
 
-/* @draft 0x00642600 ff7 func_00642600 */
-void func_00642600(void)
+/* WHAT IT DOES: Sets the four layers of the background to empty.
+ * HOW: Clears sizes, counts and marks of every layer and frees tiles that are left. Nothing is
+ *      known to call it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00642600 ff7 ResetFieldLayers */
+void ResetFieldLayers(void)
 {
-    D_00CF1508 = 0;
-    D_00CF150A = 0;
-    D_00CF1520 = 4;
-    D_00CF1522 = 0;
-    D_00CF1524 = 0;
-    D_00CF150C = 0;
-    D_00CF1524 = 0;
-    if (D_00CF1504) {
-        func_0065F610((int)D_00CF1504, "C:\\FF7\\field\\src\\ad_bk.cpp", 58);
-        D_00CF1504 = 0;
+    layer1Width = 0;
+    layer1Height = 0;
+    layer1PixelKind = 4;
+    layer1Palette = 0;
+    layer1Loaded = 0;
+    layer1TileCount = 0;
+    layer1Loaded = 0;
+    if (layer1Tiles) {
+        FreeMemory((int)layer1Tiles, "C:\\FF7\\field\\src\\ad_bk.cpp", 58);
+        layer1Tiles = 0;
     }
-    D_00CF14A8 = 0;
-    D_00CF14AA = 0;
-    D_00CF14AC = 0;
-    D_00CF14B4 = 0;
-    if (D_00CF14B0) {
-        func_0065F610((int)D_00CF14B0, "C:\\FF7\\field\\src\\ad_bk.cpp", 68);
-        D_00CF14B0 = 0;
+    layer2Width = 0;
+    layer2Height = 0;
+    layer2TileCount = 0;
+    layer2Loaded = 0;
+    if (layer2Tiles) {
+        FreeMemory((int)layer2Tiles, "C:\\FF7\\field\\src\\ad_bk.cpp", 68);
+        layer2Tiles = 0;
     }
-    D_00CF153C = 0;
-    D_00CF153E = 0;
-    D_00CF1540 = 0;
-    D_00CF1548 = 0;
-    D_00CF1554 = 0;
-    D_00CF1558 = 0;
-    if (D_00CF1544) {
-        func_0065F610((int)D_00CF1544, "C:\\FF7\\field\\src\\ad_bk.cpp", 79);
-        D_00CF1544 = 0;
+    layer4Width = 0;
+    layer4Height = 0;
+    layer4TileCount = 0;
+    layer4HeadWord = 0;
+    layer4Loaded = 0;
+    layer4Drawn = 0;
+    if (layer4Tiles) {
+        FreeMemory((int)layer4Tiles, "C:\\FF7\\field\\src\\ad_bk.cpp", 79);
+        layer4Tiles = 0;
     }
-    D_00CF14D4 = 0;
-    D_00CF14D6 = 0;
-    D_00CF14D8 = 0;
-    D_00CF14E0 = 1;
-    D_00CF14EC = 0;
-    D_00CF14F0 = 0;
-    if (D_00CF14DC) {
-        func_0065F610((int)D_00CF14DC, "C:\\FF7\\field\\src\\ad_bk.cpp", 92);
-        D_00CF14DC = 0;
+    layer3Width = 0;
+    layer3Height = 0;
+    layer3TileCount = 0;
+    layer3HeadWord = 1;
+    layer3Loaded = 0;
+    layer3Drawn = 0;
+    if (layer3Tiles) {
+        FreeMemory((int)layer3Tiles, "C:\\FF7\\field\\src\\ad_bk.cpp", 92);
+        layer3Tiles = 0;
     }
 }
 
-/* @draft 0x0064277D ff7 func_0064277D */
-void func_0064277D(void)
+/* WHAT IT DOES: Gives back the second layer of the background.
+ * HOW: Does nothing when the layer is not loaded. Frees the list by depth, clears the marks of
+ *      every tile and frees the tiles.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0064277D ff7 FreeFieldLayer2 */
+void FreeFieldLayer2(void)
 {
-    u16 local_4i;
+    u16 tile;
 
-    if (!D_00CF14B4) {
+    if (!layer2Loaded) {
     } else {
-        if (D_00CF0B10) {
-            func_0065F610((int)D_00CF0B10, "C:\\FF7\\field\\src\\ad_bk.cpp", 106);
-            D_00CF0B10 = 0;
+        if (layer2DepthOrder) {
+            FreeMemory((int)layer2DepthOrder, "C:\\FF7\\field\\src\\ad_bk.cpp", 106);
+            layer2DepthOrder = 0;
         }
-        if (D_00CF14B0) {
-            for (local_4i = 0; local_4i < D_00CF14AC; local_4i++) {
-                *(int *)((char *)D_00CF14B0 + local_4i * 4188 + 0x103c) = 0;
-                *(s16 *)((char *)D_00CF14B0 + local_4i * 4188 + 0x1038) = 0;
-                *(int *)((char *)D_00CF14B0 + local_4i * 4188 + 0x1040) = 0;
+        if (layer2Tiles) {
+            for (tile = 0; tile < layer2TileCount; tile++) {
+                *(int *)((char *)layer2Tiles + tile * 4188 + 0x103c) = 0;
+                *(s16 *)((char *)layer2Tiles + tile * 4188 + 0x1038) = 0;
+                *(int *)((char *)layer2Tiles + tile * 4188 + 0x1040) = 0;
             }
-            func_0065F610((int)D_00CF14B0, "C:\\FF7\\field\\src\\ad_bk.cpp", 117);
-            D_00CF14B0 = 0;
+            FreeMemory((int)layer2Tiles, "C:\\FF7\\field\\src\\ad_bk.cpp", 117);
+            layer2Tiles = 0;
         }
-        D_00CF14A8 = 0;
-        D_00CF14AA = 0;
-        D_00CF14B4 = 0;
+        layer2Width = 0;
+        layer2Height = 0;
+        layer2Loaded = 0;
     }
 }
 
-/* @draft 0x0064288C ff7 func_0064288C */
-void func_0064288C(void)
+/* WHAT IT DOES: Gives back all four layers of the background and the texture pages.
+ * HOW: Frees the tiles of each layer after clearing the marks of layers 3 and 4, then the pages
+ *      and the lists of the drawing order. Nothing is known to call it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0064288C ff7 FreeFieldLayersAndPages */
+void FreeFieldLayersAndPages(void)
 {
-    u16 local_4i;
+    u16 tile;
 
-    if (D_00CF1504) {
-        func_0065F610((int)D_00CF1504, "C:\\FF7\\field\\src\\ad_bk.cpp", 134);
-        D_00CF1504 = 0;
+    if (layer1Tiles) {
+        FreeMemory((int)layer1Tiles, "C:\\FF7\\field\\src\\ad_bk.cpp", 134);
+        layer1Tiles = 0;
     }
-    D_00CF14F8 = 0;
-    D_00CF1524 = 0;
-    func_0064277D();
-    if (D_00CF1554) {
-        D_00CF1554 = 0;
-        if (D_00CF1544) {
-            for (local_4i = 0; local_4i < D_00CF1540; local_4i++) {
-                D_00CF1544[local_4i].f103C = 0;
-                D_00CF1544[local_4i].f1038 = 0;
-                D_00CF1544[local_4i].f1040 = 0;
+    layer1Surface = 0;
+    layer1Loaded = 0;
+    FreeFieldLayer2();
+    if (layer4Loaded) {
+        layer4Loaded = 0;
+        if (layer4Tiles) {
+            for (tile = 0; tile < layer4TileCount; tile++) {
+                layer4Tiles[tile].blends = 0;
+                layer4Tiles[tile].mixedPixelCount = 0;
+                layer4Tiles[tile].drawn = 0;
             }
-            func_0065F610((int)D_00CF1544, "C:\\FF7\\field\\src\\ad_bk.cpp", 153);
-            D_00CF1544 = 0;
+            FreeMemory((int)layer4Tiles, "C:\\FF7\\field\\src\\ad_bk.cpp", 153);
+            layer4Tiles = 0;
         }
     }
-    if (D_00CF14EC) {
-        D_00CF14EC = 0;
-        if (D_00CF14DC) {
-            for (local_4i = 0; local_4i < D_00CF14D8; local_4i++) {
-                D_00CF14DC[local_4i].f103C = 0;
-                D_00CF14DC[local_4i].f1038 = 0;
-                D_00CF14DC[local_4i].f1040 = 0;
+    if (layer3Loaded) {
+        layer3Loaded = 0;
+        if (layer3Tiles) {
+            for (tile = 0; tile < layer3TileCount; tile++) {
+                layer3Tiles[tile].blends = 0;
+                layer3Tiles[tile].mixedPixelCount = 0;
+                layer3Tiles[tile].drawn = 0;
             }
-            func_0065F610((int)D_00CF14DC, "C:\\FF7\\field\\src\\ad_bk.cpp", 170);
-            D_00CF14DC = 0;
+            FreeMemory((int)layer3Tiles, "C:\\FF7\\field\\src\\ad_bk.cpp", 170);
+            layer3Tiles = 0;
         }
     }
-    func_0063F335();
-    func_00620A90();
+    FreeTilePages();
+    FreeTileOrderLists();
 }
 
-/* @draft 0x00642A80 ff7 func_00642A80 */
-void func_00642A80(void)
+/* WHAT IT DOES: Gives back all four layers of the background and the textures made from its
+ *      pages.
+ * HOW: Frees the tiles of each layer after clearing the marks of layers 3 and 4, then the
+ *      textures and the lists of the drawing order.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00642A80 ff7 FreeFieldBackground */
+void FreeFieldBackground(void)
 {
-    u16 local_4i;
+    u16 tile;
 
-    if (D_00CF1504) {
-        func_0065F610((int)D_00CF1504, "C:\\FF7\\field\\src\\ad_bk.cpp", 186);
-        D_00CF1504 = 0;
+    if (layer1Tiles) {
+        FreeMemory((int)layer1Tiles, "C:\\FF7\\field\\src\\ad_bk.cpp", 186);
+        layer1Tiles = 0;
     }
-    D_00CF14F8 = 0;
-    D_00CF1524 = 0;
-    func_0064277D();
-    if (D_00CF1554) {
-        D_00CF1554 = 0;
-        if (D_00CF1544) {
-            for (local_4i = 0; local_4i < D_00CF1540; local_4i++) {
-                D_00CF1544[local_4i].f103C = 0;
-                D_00CF1544[local_4i].f1038 = 0;
-                D_00CF1544[local_4i].f1040 = 0;
+    layer1Surface = 0;
+    layer1Loaded = 0;
+    FreeFieldLayer2();
+    if (layer4Loaded) {
+        layer4Loaded = 0;
+        if (layer4Tiles) {
+            for (tile = 0; tile < layer4TileCount; tile++) {
+                layer4Tiles[tile].blends = 0;
+                layer4Tiles[tile].mixedPixelCount = 0;
+                layer4Tiles[tile].drawn = 0;
             }
-            func_0065F610((int)D_00CF1544, "C:\\FF7\\field\\src\\ad_bk.cpp", 205);
-            D_00CF1544 = 0;
+            FreeMemory((int)layer4Tiles, "C:\\FF7\\field\\src\\ad_bk.cpp", 205);
+            layer4Tiles = 0;
         }
     }
-    if (D_00CF14EC) {
-        D_00CF14EC = 0;
-        if (D_00CF14DC) {
-            for (local_4i = 0; local_4i < D_00CF14D8; local_4i++) {
-                D_00CF14DC[local_4i].f103C = 0;
-                D_00CF14DC[local_4i].f1038 = 0;
-                D_00CF14DC[local_4i].f1040 = 0;
+    if (layer3Loaded) {
+        layer3Loaded = 0;
+        if (layer3Tiles) {
+            for (tile = 0; tile < layer3TileCount; tile++) {
+                layer3Tiles[tile].blends = 0;
+                layer3Tiles[tile].mixedPixelCount = 0;
+                layer3Tiles[tile].drawn = 0;
             }
-            func_0065F610((int)D_00CF14DC, "C:\\FF7\\field\\src\\ad_bk.cpp", 222);
-            D_00CF14DC = 0;
+            FreeMemory((int)layer3Tiles, "C:\\FF7\\field\\src\\ad_bk.cpp", 222);
+            layer3Tiles = 0;
         }
     }
-    func_0063F407();
-    func_00620A90();
+    FreeTilePageTextures();
+    FreeTileOrderLists();
 }
 
-/* @draft 0x00642C74 ff7 func_00642C74 */
-void func_00642C74(void)
+/* WHAT IT DOES: Makes the list of the second layer's tiles in the order of their depth.
+ * HOW: Writes the number and the layer depth of every tile into the list and sorts it, the
+ *      farthest first.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00642C74 ff7 SortLayer2ByDepth */
+void SortLayer2ByDepth(void)
 {
-    u16 local_4i;
+    u16 index;
 
-    for (local_4i = 0; local_4i < D_00CF14AC; local_4i++) {
-        D_00CF0B10[local_4i].f00 = local_4i;
-        D_00CF0B10[local_4i].f02 = *(s16 *)((char *)D_00CF14B0 + local_4i * 4188 + 50);
+    for (index = 0; index < layer2TileCount; index++) {
+        layer2DepthOrder[index].tile = index;
+        layer2DepthOrder[index].depth = *(s16 *)((char *)layer2Tiles + index * 4188 + 50);
     }
-    qsort((int)D_00CF0B10, D_00CF14AC, 4, (int)func_00642D0D);
+    qsort((int)layer2DepthOrder, layer2TileCount, 4, (int)CompareTileDepths);
 }
 
-/* @draft 0x00642D0D ff7 func_00642D0D */
-int func_00642D0D(S_00642D0D_8 *arg0, S_00642D0D_C *arg1)
+/* WHAT IT DOES: Tells which of two tiles comes first in the list by depth.
+ * HOW: The larger depth comes first.
+ * Entry: two entries of the list.
+ * Exit: -1, 0 or 1, as the sorting asks for it. */
+/* @implements 0x00642D0D ff7 CompareTileDepths */
+int CompareTileDepths(TileDepthEntryFirst *first, TileDepthEntrySecond *second)
 {
-    if (arg0->f02 > arg1->f02) {
+    if (first->depth > second->depth) {
         return -1;
     }
-    if (arg0->f02 == arg1->f02) {
+    if (first->depth == second->depth) {
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x00642D4C ff7 func_00642D4C */
-void func_00642D4C(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: The body is empty but for a local that is never used. It is called when the field is
+ *      left for the main mode.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00642D4C ff7 FieldBackgroundStub */
+void FieldBackgroundStub(void)
 {
-    int unused_4m;
+    int unused;
 }
 
-/* @draft 0x00642D54 ff7 func_00642D54 */
-int func_00642D54(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Gives the value between two values after a number of even steps.
+ * HOW: Multiplies the distance by the step and divides by the number of steps. For a distance
+ *      of 0x80000 or more it divides first, so that the product stays inside 32 bits.
+ * Entry: the first value, the last value, the number of steps and the step.
+ * Exit: the value at that step. */
+/* @implements 0x00642D54 ff7 InterpolateLinear */
+int InterpolateLinear(int from, int to, int steps, int step)
 {
-    int local_4i;
+    int distance;
 
-    local_4i = arg1 - arg0;
-    if (local_4i > -0x80000 && local_4i < 0x80000) {
-        arg0 += local_4i * arg3 / arg2;
+    distance = to - from;
+    if (distance > -0x80000 && distance < 0x80000) {
+        from += distance * step / steps;
     } else {
-        arg0 += local_4i / arg2 * arg3;
+        from += distance / steps * step;
     }
-    return arg0;
+    return from;
 }
 
-/* @draft 0x00642DA2 ff7 func_00642DA2 */
-int func_00642DA2(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Gives the value between two values with a slow start and a slow end.
+ * HOW: Turns the step into half a turn of the cosine, from 128 to 256 of 256 units, and takes
+ *      the part of the distance that belongs to it.
+ * Entry: the first value, the last value, the number of steps and the step.
+ * Exit: the value at that step. */
+/* @implements 0x00642DA2 ff7 InterpolateSmooth */
+int InterpolateSmooth(int from, int to, int steps, int step)
 {
-    u8 local_8a;
-    int local_4i;
+    u8 angle;
+    int distance;
 
-    local_8a = (arg3 << 12) / arg2 / 32 + 128;
-    local_4i = arg1 - arg0;
-    arg0 += (func_00636470(local_8a) + 0x1000) * local_4i / 0x2000;
-    return arg0;
+    angle = (step << 12) / steps / 32 + 128;
+    distance = to - from;
+    from += (FieldCosine(angle) + 0x1000) * distance / 0x2000;
+    return from;
 }
 
-/* @draft 0x00642DFF ff7 func_00642DFF */
-int func_00642DFF(P_009E5084 *arg0, S_00662B3D_C *arg1)
+/* WHAT IT DOES: Turns a point of the field into a place on the screen and gives its depth.
+ * HOW: Loads the field's camera, sets the middle of the projection to the field's origin,
+ *      projects the point and sets the middle back.
+ * Entry: the point in the field and the room for the place on the screen.
+ * Exit: the depth; the place on the screen is stored. */
+/* @implements 0x00642DFF ff7 ProjectFieldPoint */
+int ProjectFieldPoint(EffectScratchVector *point, EffectScratchVector *screenPlace)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int flagWord;
+    int depth;
+    int fadeValue;
 
-    func_00663133((S_00663133_8 *)&D_00CF0A88[0].f00);
-    func_006631C7((S_00660E0B_8 *)&D_00CF0A88[0].f00);
-    func_00661436(D_00CF08B4, D_00CF08B8);
-    local_8 = func_00662B3D(arg0, arg1, (int *)(int)&local_4i, (int *)(int)&local_Cb);
-    func_00661436(D_00CF08A4, D_00CF08A8);
-    return local_8;
+    PsxSetRotMatrix((PsxTurnMatrix *)&fieldCamera[0].x);
+    PsxSetTransMatrix((PsxMatrixNode *)&fieldCamera[0].x);
+    PsxSetGeomOffset(fieldOriginX, fieldOriginY);
+    depth = PsxRotTransPers(point, screenPlace, &fadeValue, &flagWord);
+    PsxSetGeomOffset(projectionCentreX, projectionCentreY);
+    return depth;
 }
 
-/* @draft 0x00642E6B ff7 func_00642E6B */
-void func_00642E6B(S_00642E6B_8 *arg0)
+/* WHAT IT DOES: Moves the shaking of the screen in one direction on by one frame.
+ * HOW: While it is on, the screen swings from one side to the other: each swing goes to a
+ *      random part of the full size, on the other side than the one before, and moves there
+ *      with a slow start and end. When it is switched off, one last swing leads back to the
+ *      middle, and then the shift is 0.
+ * Entry: the state of the shaking.
+ * Exit: the state is changed; its shift says how far the screen is moved. */
+/* @implements 0x00642E6B ff7 UpdateFieldShake */
+void UpdateFieldShake(ShakeState *shake)
 {
-    if (arg0->f00 == 1) {
-        if (!arg0->f01) {
-            arg0->f0C = 0;
-            arg0->f06 = 0;
-            arg0->f08 = (s16)(D_008FB9A0[arg0->f02] * arg0->f04) / 256;
-            arg0->f02++;
-            arg0->f01 = 1;
-        } else if (arg0->f0A < arg0->f0C) {
-            arg0->f0C = 0;
-            arg0->f06 = arg0->f08;
-            if (arg0->f06 < 0) {
-                arg0->f08 = (s16)(D_008FB9A0[arg0->f02] * arg0->f04) / 256;
+    if (shake->shakeOn == 1) {
+        if (!shake->swinging) {
+            shake->swingStep = 0;
+            shake->swingFrom = 0;
+            shake->swingTo = (s16)(fieldRandomTable[shake->randomPlace] * shake->size) / 256;
+            shake->randomPlace++;
+            shake->swinging = 1;
+        } else if (shake->swingSteps < shake->swingStep) {
+            shake->swingStep = 0;
+            shake->swingFrom = shake->swingTo;
+            if (shake->swingFrom < 0) {
+                shake->swingTo = (s16)(fieldRandomTable[shake->randomPlace] * shake->size) / 256;
             } else {
-                arg0->f08 = -(s16)(D_008FB9A0[arg0->f02] * arg0->f04) / 256;
+                shake->swingTo = -(s16)(fieldRandomTable[shake->randomPlace] * shake->size) / 256;
             }
-            arg0->f02++;
+            shake->randomPlace++;
         } else {
-            arg0->f0C++;
-            arg0->f03 = func_00642DA2(arg0->f06, arg0->f08, arg0->f0A, arg0->f0C);
+            shake->swingStep++;
+            shake->shift = InterpolateSmooth(shake->swingFrom, shake->swingTo, shake->swingSteps, shake->swingStep);
         }
-    } else if (arg0->f01 == 1) {
-        if (arg0->f0A < arg0->f0C) {
-            arg0->f0C = 0;
-            arg0->f06 = arg0->f08;
-            arg0->f08 = 0;
-            arg0->f02++;
-            arg0->f01 = 0;
+    } else if (shake->swinging == 1) {
+        if (shake->swingSteps < shake->swingStep) {
+            shake->swingStep = 0;
+            shake->swingFrom = shake->swingTo;
+            shake->swingTo = 0;
+            shake->randomPlace++;
+            shake->swinging = 0;
         } else {
-            arg0->f0C++;
-            arg0->f03 = func_00642DA2(arg0->f06, arg0->f08, arg0->f0A, arg0->f0C);
+            shake->swingStep++;
+            shake->shift = InterpolateSmooth(shake->swingFrom, shake->swingTo, shake->swingSteps, shake->swingStep);
         }
-    } else if (arg0->f0A == arg0->f0C) {
-        arg0->f03 = 0;
+    } else if (shake->swingSteps == shake->swingStep) {
+        shake->shift = 0;
     } else {
-        arg0->f0C++;
-        arg0->f03 = func_00642DA2(arg0->f06, arg0->f08, arg0->f0A, arg0->f0C);
+        shake->swingStep++;
+        shake->shift = InterpolateSmooth(shake->swingFrom, shake->swingTo, shake->swingSteps, shake->swingStep);
     }
 }
 
-/* @draft 0x006430CC ff7 func_006430CC */
-void func_006430CC(void)
+/* WHAT IT DOES: Begins a movement of the view that a script has asked for.
+ * HOW: Works only when the scroll is new (state 0). Mode 0 gives the view back to the player, 1
+ *      follows a model, 2 and 3 move to a model evenly or smoothly, 4 jumps to a point, 5 and 6
+ *      move to a point evenly or smoothly. For the movements it keeps the number of frames, the
+ *      present place and the goal. State 1 means under way, 2 done.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006430CC ff7 StartFieldScroll */
+void StartFieldScroll(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphicsState;
 
-    local_4i = func_00675C8B();
-    if (!D_00CB2457) {
-        switch (D_00CB2455) {
+    graphicsState = GetGraphicsState();
+    if (!fieldScrollState) {
+        switch (fieldScrollMode) {
         case 0:
-            D_00CB2C94 = 0;
-            D_00CB2CA0 = 0;
-            D_00CB2CA4 = 0;
-            D_00CB2457 = 2;
+            scriptScrolls = 0;
+            fieldScrollX = 0;
+            fieldScrollY = 0;
+            fieldScrollState = 2;
             break;
         case 1:
-            D_00CB2C94 = 1;
-            D_00CB2457 = 1;
+            scriptScrolls = 1;
+            fieldScrollState = 1;
             break;
         case 2:
-            D_00CB2C94 = 1;
-            D_00CB2C98 = D_00CB2458;
-            D_00CB2C9C = 0;
-            D_00CB2CA8 = D_00CB2CA0;
-            D_00CB2CAC = D_00CB2CA4;
-            D_00CB2457 = 1;
+            scriptScrolls = 1;
+            scrollSteps = fieldScrollFrames;
+            scrollStep = 0;
+            scrollFromX = fieldScrollX;
+            scrollFromY = fieldScrollY;
+            fieldScrollState = 1;
             break;
         case 3:
-            D_00CB2C94 = 1;
-            D_00CB2C98 = D_00CB2458;
-            D_00CB2C9C = 0;
-            D_00CB2CA8 = D_00CB2CA0;
-            D_00CB2CAC = D_00CB2CA4;
-            D_00CB2457 = 1;
+            scriptScrolls = 1;
+            scrollSteps = fieldScrollFrames;
+            scrollStep = 0;
+            scrollFromX = fieldScrollX;
+            scrollFromY = fieldScrollY;
+            fieldScrollState = 1;
             break;
         case 4:
-            D_00CB2C94 = 1;
-            D_00CB2CA0 = D_00CB2442;
-            D_00CB2CA4 = D_00CB2444;
-            D_00CB2457 = 2;
+            scriptScrolls = 1;
+            fieldScrollX = fieldScrollGoalX;
+            fieldScrollY = fieldScrollGoalY;
+            fieldScrollState = 2;
             break;
         case 5:
-            D_00CB2C94 = 1;
-            D_00CB2C98 = D_00CB2458;
-            D_00CB2C9C = 0;
-            D_00CB2CA8 = D_00CB2CA0;
-            D_00CB2CAC = D_00CB2CA4;
-            D_00CB2CB0 = D_00CB2442;
-            D_00CB2CB4 = D_00CB2444;
-            D_00CB2457 = 1;
+            scriptScrolls = 1;
+            scrollSteps = fieldScrollFrames;
+            scrollStep = 0;
+            scrollFromX = fieldScrollX;
+            scrollFromY = fieldScrollY;
+            scrollToX = fieldScrollGoalX;
+            scrollToY = fieldScrollGoalY;
+            fieldScrollState = 1;
             break;
         case 6:
-            D_00CB2C94 = 1;
-            D_00CB2C98 = D_00CB2458;
-            D_00CB2C9C = 0;
-            D_00CB2CA8 = D_00CB2CA0;
-            D_00CB2CAC = D_00CB2CA4;
-            D_00CB2CB0 = D_00CB2442;
-            D_00CB2CB4 = D_00CB2444;
-            D_00CB2457 = 1;
+            scriptScrolls = 1;
+            scrollSteps = fieldScrollFrames;
+            scrollStep = 0;
+            scrollFromX = fieldScrollX;
+            scrollFromY = fieldScrollY;
+            scrollToX = fieldScrollGoalX;
+            scrollToY = fieldScrollGoalY;
+            fieldScrollState = 1;
         }
     }
 }
 
-/* @draft 0x006432D8 ff7 func_006432D8 */
-void func_006432D8(P_00CF0B04 *arg0, S_006432D8_C *arg1)
+/* WHAT IT DOES: Holds the view on a slanting line in fields whose picture runs from corner to
+ *      corner.
+ * HOW: Kind 1 is the line from the upper left to the lower right limit of the view, kind 2 the
+ *      line from the lower left to the upper right. The point is moved to the nearest place on
+ *      the line. Kind 2 has a slip: one factor of the squared length takes 120 off the upper
+ *      limit in place of adding it.
+ * Entry: the trigger section with the limits of the camera, and the point the view looks at.
+ * Exit: the point is changed. */
+/* @implements 0x006432D8 ff7 KeepViewOnDiagonal */
+void KeepViewOnDiagonal(FieldSection *triggers, EffectScratchVector *viewPoint)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int lineX;
+    int lengthSquared;
+    int product;
+    int runY;
 
-    if (arg0->f14 == 1) {
-        local_8e = -((arg0->f0C + 160 - arg1->f00) * (arg0->f10 - 160 - (arg0->f0C + 160)) + (arg0->f0E + 120 - arg1->f02) * (arg0->f12 - 120 - (arg0->f0E + 120)));
-        local_Cd = (arg0->f10 - 160 - (arg0->f0C + 160)) * (arg0->f10 - 160 - (arg0->f0C + 160)) + (arg0->f12 - 120 - (arg0->f0E + 120)) * (arg0->f12 - 120 - (arg0->f0E + 120)) >> 8;
-        local_10i = arg0->f10 - 160 - (arg0->f0C + 160);
-        local_4i = arg0->f12 - 120 - (arg0->f0E + 120);
-        arg1->f00 = (local_8e * local_10i / local_Cd >> 8) + arg0->f0C + 160;
-        arg1->f02 = (local_8e * local_4i / local_Cd >> 8) + arg0->f0E + 120;
+    if (triggers->diagonalKind == 1) {
+        product = -((triggers->cameraLeft + 160 - viewPoint->x) * (triggers->cameraRight - 160 - (triggers->cameraLeft + 160)) + (triggers->cameraTop + 120 - viewPoint->y) * (triggers->cameraBottom - 120 - (triggers->cameraTop + 120)));
+        lengthSquared = (triggers->cameraRight - 160 - (triggers->cameraLeft + 160)) * (triggers->cameraRight - 160 - (triggers->cameraLeft + 160)) + (triggers->cameraBottom - 120 - (triggers->cameraTop + 120)) * (triggers->cameraBottom - 120 - (triggers->cameraTop + 120)) >> 8;
+        lineX = triggers->cameraRight - 160 - (triggers->cameraLeft + 160);
+        runY = triggers->cameraBottom - 120 - (triggers->cameraTop + 120);
+        viewPoint->x = (product * lineX / lengthSquared >> 8) + triggers->cameraLeft + 160;
+        viewPoint->y = (product * runY / lengthSquared >> 8) + triggers->cameraTop + 120;
     }
-    if (arg0->f14 == 2) {
-        local_8e = -((arg0->f0C + 160 - arg1->f00) * (arg0->f10 - 160 - (arg0->f0C + 160)) + (arg0->f12 - 120 - arg1->f02) * (arg0->f0E + 120 - (arg0->f12 - 120)));
-        local_Cd = (arg0->f10 - 160 - (arg0->f0C + 160)) * (arg0->f10 - 160 - (arg0->f0C + 160)) + (arg0->f0E - 120 - (arg0->f12 - 120)) * (arg0->f0E + 120 - (arg0->f12 - 120)) >> 8;
-        local_10i = arg0->f10 - 160 - (arg0->f0C + 160);
-        local_4i = arg0->f0E + 120 - (arg0->f12 - 120);
-        arg1->f00 = (local_8e * local_10i / local_Cd >> 8) + arg0->f0C + 160;
-        arg1->f02 = (local_8e * local_4i / local_Cd >> 8) + arg0->f12 + (-120);
+    if (triggers->diagonalKind == 2) {
+        product = -((triggers->cameraLeft + 160 - viewPoint->x) * (triggers->cameraRight - 160 - (triggers->cameraLeft + 160)) + (triggers->cameraBottom - 120 - viewPoint->y) * (triggers->cameraTop + 120 - (triggers->cameraBottom - 120)));
+        lengthSquared = (triggers->cameraRight - 160 - (triggers->cameraLeft + 160)) * (triggers->cameraRight - 160 - (triggers->cameraLeft + 160)) + (triggers->cameraTop - 120 - (triggers->cameraBottom - 120)) * (triggers->cameraTop + 120 - (triggers->cameraBottom - 120)) >> 8;
+        lineX = triggers->cameraRight - 160 - (triggers->cameraLeft + 160);
+        runY = triggers->cameraTop + 120 - (triggers->cameraBottom - 120);
+        viewPoint->x = (product * lineX / lengthSquared >> 8) + triggers->cameraLeft + 160;
+        viewPoint->y = (product * runY / lengthSquared >> 8) + triggers->cameraBottom + (-120);
     }
 }
 
-/* @draft 0x006435A6 ff7 func_006435A6 */
-void func_006435A6(S_006435A6_8 *arg0)
+/* WHAT IT DOES: Holds the point the view looks at so far inside the picture that no edge comes
+ *      into sight.
+ * HOW: Keeps 160 from the left and right limit of the camera and 120 from the upper and lower
+ *      one.
+ * Entry: the point.
+ * Exit: the point is changed. */
+/* @implements 0x006435A6 ff7 KeepViewInsideField */
+void KeepViewInsideField(EffectScratchVector *viewPoint)
 {
-    if (arg0->f00 > D_00CF0B04->f10 - 160) {
-        arg0->f00 = D_00CF0B04->f10 - 160;
+    if (viewPoint->x > fieldTriggers->cameraRight - 160) {
+        viewPoint->x = fieldTriggers->cameraRight - 160;
     }
-    if (arg0->f00 < D_00CF0B04->f0C + 160) {
-        arg0->f00 = D_00CF0B04->f0C + 160;
+    if (viewPoint->x < fieldTriggers->cameraLeft + 160) {
+        viewPoint->x = fieldTriggers->cameraLeft + 160;
     }
-    if (arg0->f02 > D_00CF0B04->f12 - 120) {
-        arg0->f02 = D_00CF0B04->f12 - 120;
+    if (viewPoint->y > fieldTriggers->cameraBottom - 120) {
+        viewPoint->y = fieldTriggers->cameraBottom - 120;
     }
-    if (arg0->f02 < D_00CF0B04->f0E + 120) {
-        arg0->f02 = D_00CF0B04->f0E + 120;
+    if (viewPoint->y < fieldTriggers->cameraTop + 120) {
+        viewPoint->y = fieldTriggers->cameraTop + 120;
     }
 }
 
-/* @draft 0x0064365F ff7 func_0064365F */
-void func_0064365F(void)
+/* WHAT IT DOES: Sets the scroll counters of the moving layers to 0.
+ * HOW: Clears the four counters, two for each of the layers 3 and 4.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0064365F ff7 ResetLayerScrollSteps */
+void ResetLayerScrollSteps(void)
 {
-    D_00CF1580 = 0;
-    D_00CF1584 = 0;
-    D_00CF1588 = 0;
-    D_00CF158C = 0;
+    layer3ScrollStepX = 0;
+    layer3ScrollStepY = 0;
+    layer4ScrollStepX = 0;
+    layer4ScrollStepY = 0;
 }
 
-/* @draft 0x00643688 ff7 func_00643688 */
-void func_00643688(s16 *arg0, s16 *arg1, s16 *arg2, s16 *arg3)
+/* WHAT IT DOES: Moves the layers 3 and 4 on by their speed and starts again at the edge of the
+ *      picture.
+ * HOW: Adds the counter times the speed to each place, counts on, and sets the counter to 0
+ *      when the place meets a limit. Nothing is known to call it.
+ * Entry: the places of layer 3 across and down and of layer 4 across and down.
+ * Exit: the four places and their counters are changed. */
+/* @implements 0x00643688 ff7 ScrollLayersInsideField */
+void ScrollLayersInsideField(s16 *layer3X, s16 *layer3Y, s16 *layer4X, s16 *layer4Y)
 {
-    if (D_00CB24DE) {
-        *arg0 += D_00CF1580 * D_00CB24DE;
-        D_00CF1580++;
-        if (*arg0 < 160) {
-            *arg0 = 160;
-            D_00CF1580 = 0;
+    if (layer3ScrollSpeedX) {
+        *layer3X += layer3ScrollStepX * layer3ScrollSpeedX;
+        layer3ScrollStepX++;
+        if (*layer3X < 160) {
+            *layer3X = 160;
+            layer3ScrollStepX = 0;
         }
-        if (*arg0 > D_00CF0B04->f10 - D_00CF0B04->f0C - 160) {
-            *arg0 = D_00CF0B04->f10 - D_00CF0B04->f0C - 160;
-            D_00CF1580 = 0;
-        }
-    }
-    if (D_00CB24E0) {
-        *arg1 += D_00CF1584 * D_00CB24E0;
-        D_00CF1584++;
-        if (*arg1 < 120) {
-            *arg1 = 120;
-            D_00CF1584 = 0;
-        }
-        if (*arg1 > D_00CF0B04->f12 - D_00CF0B04->f0E - 120) {
-            *arg1 = D_00CF0B04->f12 - D_00CF0B04->f0E - 120;
-            D_00CF1584 = 0;
+        if (*layer3X > fieldTriggers->cameraRight - fieldTriggers->cameraLeft - 160) {
+            *layer3X = fieldTriggers->cameraRight - fieldTriggers->cameraLeft - 160;
+            layer3ScrollStepX = 0;
         }
     }
-    if (D_00CB24E2) {
-        *arg2 += D_00CF1588 * D_00CB24E2;
-        D_00CF1588++;
-        if (*arg2 < 160) {
-            *arg2 = 160;
-            D_00CF1588 = 0;
+    if (layer3ScrollSpeedY) {
+        *layer3Y += layer3ScrollStepY * layer3ScrollSpeedY;
+        layer3ScrollStepY++;
+        if (*layer3Y < 120) {
+            *layer3Y = 120;
+            layer3ScrollStepY = 0;
         }
-        if (*arg2 > D_00CF0B04->f10 - D_00CF0B04->f0C - 160) {
-            *arg2 = D_00CF0B04->f10 - D_00CF0B04->f0C - 160;
-            D_00CF1588 = 0;
+        if (*layer3Y > fieldTriggers->cameraBottom - fieldTriggers->cameraTop - 120) {
+            *layer3Y = fieldTriggers->cameraBottom - fieldTriggers->cameraTop - 120;
+            layer3ScrollStepY = 0;
         }
     }
-    if (D_00CB24E4) {
-        *arg3 += D_00CF158C * D_00CB24E4;
-        D_00CF158C++;
-        if (*arg3 < 120) {
-            *arg3 = 120;
-            D_00CF158C = 0;
+    if (layer4ScrollSpeedX) {
+        *layer4X += layer4ScrollStepX * layer4ScrollSpeedX;
+        layer4ScrollStepX++;
+        if (*layer4X < 160) {
+            *layer4X = 160;
+            layer4ScrollStepX = 0;
         }
-        if (*arg3 > D_00CF0B04->f12 - D_00CF0B04->f0E - 120) {
-            *arg3 = D_00CF0B04->f12 - D_00CF0B04->f0E - 120;
-            D_00CF158C = 0;
+        if (*layer4X > fieldTriggers->cameraRight - fieldTriggers->cameraLeft - 160) {
+            *layer4X = fieldTriggers->cameraRight - fieldTriggers->cameraLeft - 160;
+            layer4ScrollStepX = 0;
+        }
+    }
+    if (layer4ScrollSpeedY) {
+        *layer4Y += layer4ScrollStepY * layer4ScrollSpeedY;
+        layer4ScrollStepY++;
+        if (*layer4Y < 120) {
+            *layer4Y = 120;
+            layer4ScrollStepY = 0;
+        }
+        if (*layer4Y > fieldTriggers->cameraBottom - fieldTriggers->cameraTop - 120) {
+            *layer4Y = fieldTriggers->cameraBottom - fieldTriggers->cameraTop - 120;
+            layer4ScrollStepY = 0;
         }
     }
 }
 
-/* @draft 0x00643936 ff7 func_00643936 */
-void func_00643936(S_00662B3D_C *arg0)
+/* WHAT IT DOES: Gives the place on the screen of the model that a scripted scroll follows.
+ * HOW: Takes the model's place, adds the height the view looks at, projects it and takes off
+ *      the field's origin.
+ * Entry: the room for the place.
+ * Exit: the place is stored. */
+/* @implements 0x00643936 ff7 ProjectFollowedModel */
+void ProjectFollowedModel(EffectScratchVector *screenPlace)
 {
-    s16 local_8a[2];
-    s16 local_4i;
+    s16 modelPlace[2];
+    s16 modelHeight;
 
-    local_8a[0] = D_00CB2D20[D_00CB2456].f0C >> 12;
-    local_8a[1] = D_00CB2D20[D_00CB2456].f10 >> 12;
-    local_4i = (s16)(D_00CB2D20[D_00CB2456].f14 >> 12) + D_00CB244E;
-    func_00642DFF((P_009E5084 *)(int)local_8a, arg0);
-    arg0->f00 -= D_00CF08B4;
-    arg0->f02 -= D_00CF08B8;
+    modelPlace[0] = fieldModelStates[fieldScrollModel].x >> 12;
+    modelPlace[1] = fieldModelStates[fieldScrollModel].y >> 12;
+    modelHeight = (s16)(fieldModelStates[fieldScrollModel].z >> 12) + cameraFocusHeight;
+    ProjectFieldPoint((EffectScratchVector *)modelPlace, screenPlace);
+    screenPlace->x -= fieldOriginX;
+    screenPlace->y -= fieldOriginY;
 }
 
-/* @draft 0x006439D2 ff7 func_006439D2 */
-void func_006439D2(void)
+/* WHAT IT DOES: Moves the view on by one frame along the scripted scroll.
+ * HOW: Works only while a scroll is under way (state 1). The view is stored with its sign
+ *      turned. Following a model never ends by itself; the other movements end at their last
+ *      frame and set the state to 2.
+ * Entry: nothing.
+ * Exit: the place of the view is changed. */
+/* @implements 0x006439D2 ff7 UpdateFieldScroll */
+void UpdateFieldScroll(void)
 {
-    s16 local_8i[4];
+    s16 viewPoint[4];
 
-    if (D_00CB2457 == 1) {
-        switch (D_00CB2455) {
+    if (fieldScrollState == 1) {
+        switch (fieldScrollMode) {
         case 0:
             break;
         case 1:
-            func_00643936((S_00662B3D_C *)(int)local_8i);
-            func_006435A6((S_006435A6_8 *)(int)local_8i);
-            D_00CB2CA0 = -local_8i[0];
-            D_00CB2CA4 = -local_8i[1];
+            ProjectFollowedModel((EffectScratchVector *)viewPoint);
+            KeepViewInsideField((EffectScratchVector *)viewPoint);
+            fieldScrollX = -viewPoint[0];
+            fieldScrollY = -viewPoint[1];
             break;
         case 2:
-            func_00643936((S_00662B3D_C *)(int)local_8i);
-            func_006435A6((S_006435A6_8 *)(int)local_8i);
-            if (!D_00CB2C98) {
-                D_00CB2457 = 2;
+            ProjectFollowedModel((EffectScratchVector *)viewPoint);
+            KeepViewInsideField((EffectScratchVector *)viewPoint);
+            if (!scrollSteps) {
+                fieldScrollState = 2;
                 break;
             }
-            D_00CB2CA0 = func_00642D54(D_00CB2CA8, -local_8i[0], D_00CB2C98, D_00CB2C9C);
-            D_00CB2CA4 = func_00642D54(D_00CB2CAC, -local_8i[1], D_00CB2C98, D_00CB2C9C);
-            if (D_00CB2C98 == D_00CB2C9C) {
-                D_00CB2457 = 2;
+            fieldScrollX = InterpolateLinear(scrollFromX, -viewPoint[0], scrollSteps, scrollStep);
+            fieldScrollY = InterpolateLinear(scrollFromY, -viewPoint[1], scrollSteps, scrollStep);
+            if (scrollSteps == scrollStep) {
+                fieldScrollState = 2;
                 break;
             }
-            D_00CB2C9C++;
+            scrollStep++;
             break;
         case 3:
-            func_00643936((S_00662B3D_C *)(int)local_8i);
-            func_006435A6((S_006435A6_8 *)(int)local_8i);
-            if (!D_00CB2C98) {
-                D_00CB2457 = 2;
+            ProjectFollowedModel((EffectScratchVector *)viewPoint);
+            KeepViewInsideField((EffectScratchVector *)viewPoint);
+            if (!scrollSteps) {
+                fieldScrollState = 2;
                 break;
             }
-            D_00CB2CA0 = func_00642DA2(D_00CB2CA8, -local_8i[0], D_00CB2C98, D_00CB2C9C);
-            D_00CB2CA4 = func_00642DA2(D_00CB2CAC, -local_8i[1], D_00CB2C98, D_00CB2C9C);
-            if (D_00CB2C98 == D_00CB2C9C) {
-                D_00CB2457 = 2;
+            fieldScrollX = InterpolateSmooth(scrollFromX, -viewPoint[0], scrollSteps, scrollStep);
+            fieldScrollY = InterpolateSmooth(scrollFromY, -viewPoint[1], scrollSteps, scrollStep);
+            if (scrollSteps == scrollStep) {
+                fieldScrollState = 2;
                 break;
             }
-            D_00CB2C9C++;
+            scrollStep++;
             break;
         case 5:
-            if (!D_00CB2C98) {
-                D_00CB2457 = 2;
+            if (!scrollSteps) {
+                fieldScrollState = 2;
                 break;
             }
-            D_00CB2CA0 = func_00642D54(D_00CB2CA8, D_00CB2CB0, D_00CB2C98, D_00CB2C9C);
-            D_00CB2CA4 = func_00642D54(D_00CB2CAC, D_00CB2CB4, D_00CB2C98, D_00CB2C9C);
-            if (D_00CB2C98 == D_00CB2C9C) {
-                D_00CB2457 = 2;
+            fieldScrollX = InterpolateLinear(scrollFromX, scrollToX, scrollSteps, scrollStep);
+            fieldScrollY = InterpolateLinear(scrollFromY, scrollToY, scrollSteps, scrollStep);
+            if (scrollSteps == scrollStep) {
+                fieldScrollState = 2;
                 break;
             }
-            D_00CB2C9C++;
+            scrollStep++;
             break;
         case 6:
-            if (!D_00CB2C98) {
-                D_00CB2457 = 2;
+            if (!scrollSteps) {
+                fieldScrollState = 2;
             } else {
-                D_00CB2CA0 = func_00642DA2(D_00CB2CA8, D_00CB2CB0, D_00CB2C98, D_00CB2C9C);
-                D_00CB2CA4 = func_00642DA2(D_00CB2CAC, D_00CB2CB4, D_00CB2C98, D_00CB2C9C);
-                if (D_00CB2C98 == D_00CB2C9C) {
-                    D_00CB2457 = 2;
+                fieldScrollX = InterpolateSmooth(scrollFromX, scrollToX, scrollSteps, scrollStep);
+                fieldScrollY = InterpolateSmooth(scrollFromY, scrollToY, scrollSteps, scrollStep);
+                if (scrollSteps == scrollStep) {
+                    fieldScrollState = 2;
                 } else {
-                    D_00CB2C9C++;
+                    scrollStep++;
                 }
             }
         }
     }
 }
 
-/* @draft 0x00643D25 ff7 func_00643D25 */
-void func_00643D25(void)
+/* WHAT IT DOES: Works out where each layer and the camera stand from the scroll values, and
+ *      where the pointing hand goes.
+ * HOW: Lets the layers 3 and 4 drift by their speed and wraps them at their size. When no
+ *      script moves the view, it follows the player: the height it looks at may still be
+ *      changing, and the point is kept inside the picture and on the slanting line if there is
+ *      one. Layers 3 and 4 move by a part of the view's movement, in 256ths. The shaking of the
+ *      screen is added to all. While a movie brings its own camera only the shift of the screen
+ *      is worked out.
+ * Entry: nothing.
+ * Exit: the screen shift, the places of the layers 2 to 4 and the place of the hand are set. */
+/* @implements 0x00643D25 ff7 PlaceFieldLayers */
+void PlaceFieldLayers(void)
 {
-    s16 local_38j[8];
-    s16 local_28i[2];
-    s16 local_24f;
-    s16 local_20d[4];
-    s16 local_18e[2];
-    s16 local_14c;
-    s16 local_10a;
-    s16 local_Ci;
-    s16 local_8h;
-    s16 local_4i;
+    s16 viewPoint[8];
+    s16 curHeadPlace[2];
+    s16 headHeight;
+    s16 headPoint[4];
+    s16 playerPlace[2];
+    s16 ownPlayerHeight;
+    s16 layer4Down;
+    s16 thisLayer4Across;
+    s16 curLayer3Down;
+    s16 across3;
 
-    D_00CF0B04->f20 += D_00CB24DE;
-    D_00CF0B04->f22 += D_00CB24E0;
-    D_00CF0B04->f20 = D_00CF0B04->f20 % (D_00CF0B04->f18 * 16);
-    D_00CF0B04->f22 = D_00CF0B04->f22 % (D_00CF0B04->f1A * 16);
-    D_00CF0B04->f24 += D_00CB24E2;
-    D_00CF0B04->f26 += D_00CB24E4;
-    D_00CF0B04->f24 = D_00CF0B04->f24 % (D_00CF0B04->f1C * 16);
-    D_00CF0B04->f26 = D_00CF0B04->f26 % (D_00CF0B04->f1E * 16);
-    func_006614DC(D_00CF0B08->f24);
-    if (!D_00CB2CE8 || D_00CB2472) {
-        if (!D_00CB2C94) {
-            switch (D_00CB244C) {
+    fieldTriggers->shiftX += layer3ScrollSpeedX;
+    fieldTriggers->shiftY += layer3ScrollSpeedY;
+    fieldTriggers->shiftX = fieldTriggers->shiftX % (fieldTriggers->layer3Width * 16);
+    fieldTriggers->shiftY = fieldTriggers->shiftY % (fieldTriggers->layer3Height * 16);
+    fieldTriggers->driftOrDistance += layer4ScrollSpeedX;
+    fieldTriggers->layer4DriftY += layer4ScrollSpeedY;
+    fieldTriggers->driftOrDistance = fieldTriggers->driftOrDistance % (fieldTriggers->layer4Width * 16);
+    fieldTriggers->layer4DriftY = fieldTriggers->layer4DriftY % (fieldTriggers->layer4Height * 16);
+    PsxSetGeomScreen(activeCamera->driftOrDistance);
+    if (!moviePlaying || backgroundMovie) {
+        if (!scriptScrolls) {
+            switch (focusHeightMode) {
             case 0:
                 break;
             case 1:
-                D_00CB244E = (u8)(func_00642D54(D_00CB2450, D_00CB2452, D_00CB244A, D_00CB244B) & 0xff);
-                if (D_00CB244B == D_00CB244A) {
-                    D_00CB244C = 3;
+                cameraFocusHeight = (u8)(InterpolateLinear(focusHeightFrom, focusHeightTo, focusHeightSteps, focusHeightStep) & 0xff);
+                if (focusHeightStep == focusHeightSteps) {
+                    focusHeightMode = 3;
                 } else {
-                    D_00CB244B++;
+                    focusHeightStep++;
                 }
                 break;
             case 2:
-                D_00CB244E = (u8)(func_00642DA2(D_00CB2450, D_00CB2452, D_00CB244A, D_00CB244B) & 0xff);
-                if (D_00CB244B == D_00CB244A) {
-                    D_00CB244C = 3;
+                cameraFocusHeight = (u8)(InterpolateSmooth(focusHeightFrom, focusHeightTo, focusHeightSteps, focusHeightStep) & 0xff);
+                if (focusHeightStep == focusHeightSteps) {
+                    focusHeightMode = 3;
                 } else {
-                    D_00CB244B++;
+                    focusHeightStep++;
                 }
             }
-            local_18e[0] = D_00CB2D20[D_00CB2CDC].f0C >> 12;
-            local_18e[1] = D_00CB2D20[D_00CB2CDC].f10 >> 12;
-            local_14c = (s16)(D_00CB2D20[D_00CB2CDC].f14 >> 12) + D_00CB244E;
-            D_00CB2CD8 = func_00642DFF((P_009E5084 *)(int)local_18e, (S_00662B3D_C *)(int)local_38j);
-            local_38j[0] -= D_00CF08B4;
-            local_38j[1] -= D_00CF08B8;
-            func_006435A6((S_006435A6_8 *)(int)local_38j);
-            func_006432D8(D_00CF0B04, (S_006432D8_C *)(int)local_38j);
-            D_00CB2CA0 = -local_38j[0];
-            D_00CB2CA4 = -local_38j[1];
-            local_4i = (s16)(local_38j[0] * D_00CF0B04->f28 >> 8) + (D_00CF0B04->f20 >> 4);
-            local_8h = (s16)(local_38j[1] * D_00CF0B04->f2A >> 8) + (D_00CF0B04->f22 >> 4);
-            local_4i = local_4i % D_00CF0B04->f18;
-            local_8h = local_8h % D_00CF0B04->f1A;
-            local_Ci = (s16)(local_38j[0] * D_00CF0B04->f2C >> 8) + (D_00CF0B04->f24 >> 4);
-            local_10a = (s16)(local_38j[1] * D_00CF0B04->f2E >> 8) + (D_00CF0B04->f26 >> 4);
-            local_Ci = local_Ci % D_00CF0B04->f1C;
-            local_10a = local_10a % D_00CF0B04->f1E;
-            D_00CF0C18 = (s16)(D_00CB2CB8 - local_38j[0] + D_00CB24C5) - 160;
-            D_00CF0C1C = (s16)(D_00CB2CBC - local_38j[1] + D_00CB24D3) - 120;
-            D_00CB2CC0 = 320 - D_00CB2CB8 + local_38j[0] - D_00CB24C5;
-            D_00CB2CC4 = 232 - D_00CB2CBC + local_38j[1] - D_00CB24D3;
-            D_00CB2CC8 = 320 - D_00CB2CB8 + local_4i - D_00CB24C5;
-            D_00CB2CCC = 232 - D_00CB2CBC + local_8h - D_00CB24D3;
-            D_00CB2CD0 = 320 - D_00CB2CB8 + local_Ci - D_00CB24C5;
-            D_00CB2CD4 = 232 - D_00CB2CBC + local_10a - D_00CB24D3;
-            local_28i[0] = (s16)(D_00CB2D20[D_00CB2CDC].f0C >> 12) + D_00CB2D20[D_00CB2CDC].f40;
-            local_28i[1] = (s16)(D_00CB2D20[D_00CB2CDC].f10 >> 12) + D_00CB2D20[D_00CB2CDC].f48;
-            local_24f = (s16)(D_00CB2D20[D_00CB2CDC].f14 >> 12) + D_00CB2D20[D_00CB2CDC].f50 + (s16)(D_00CB2448 * 128 >> 9);
-            func_00642DFF((P_009E5084 *)(int)local_28i, (S_00662B3D_C *)(int)local_20d);
-            D_00CB1AC4 = local_20d[0] * D_00CF08A0 + D_00CF08AC + D_00CF0C18 * D_00CF08A0;
-            D_00CB1AC0 = local_20d[1] * D_00CF08A0 + D_00CF08B0 + D_00CF0C1C * D_00CF08A0 - D_00CF08A0 * 8;
+            playerPlace[0] = fieldModelStates[playerModelSlot].x >> 12;
+            playerPlace[1] = fieldModelStates[playerModelSlot].y >> 12;
+            ownPlayerHeight = (s16)(fieldModelStates[playerModelSlot].z >> 12) + cameraFocusHeight;
+            playerViewDepth = ProjectFieldPoint((EffectScratchVector *)playerPlace, (EffectScratchVector *)viewPoint);
+            viewPoint[0] -= fieldOriginX;
+            viewPoint[1] -= fieldOriginY;
+            KeepViewInsideField((EffectScratchVector *)viewPoint);
+            KeepViewOnDiagonal(fieldTriggers, (EffectScratchVector *)viewPoint);
+            fieldScrollX = -viewPoint[0];
+            fieldScrollY = -viewPoint[1];
+            across3 = (s16)(viewPoint[0] * fieldTriggers->layer3PartX >> 8) + (fieldTriggers->shiftX >> 4);
+            curLayer3Down = (s16)(viewPoint[1] * fieldTriggers->layer3PartY >> 8) + (fieldTriggers->shiftY >> 4);
+            across3 = across3 % fieldTriggers->layer3Width;
+            curLayer3Down = curLayer3Down % fieldTriggers->layer3Height;
+            thisLayer4Across = (s16)(viewPoint[0] * fieldTriggers->layer4PartX >> 8) + (fieldTriggers->driftOrDistance >> 4);
+            layer4Down = (s16)(viewPoint[1] * fieldTriggers->layer4PartY >> 8) + (fieldTriggers->layer4DriftY >> 4);
+            thisLayer4Across = thisLayer4Across % fieldTriggers->layer4Width;
+            layer4Down = layer4Down % fieldTriggers->layer4Height;
+            screenShiftX = (s16)(screenCentreX - viewPoint[0] + screenShakeX) - 160;
+            screenShiftY = (s16)(screenCentreY - viewPoint[1] + screenShakeY) - 120;
+            layer2ViewX = 320 - screenCentreX + viewPoint[0] - screenShakeX;
+            layer2ViewY = 232 - screenCentreY + viewPoint[1] - screenShakeY;
+            layer3ViewX = 320 - screenCentreX + across3 - screenShakeX;
+            layer3ViewY = 232 - screenCentreY + curLayer3Down - screenShakeY;
+            layer4ViewX = 320 - screenCentreX + thisLayer4Across - screenShakeX;
+            layer4ViewY = 232 - screenCentreY + layer4Down - screenShakeY;
+            curHeadPlace[0] = (s16)(fieldModelStates[playerModelSlot].x >> 12) + fieldModelStates[playerModelSlot].offsetX;
+            curHeadPlace[1] = (s16)(fieldModelStates[playerModelSlot].y >> 12) + fieldModelStates[playerModelSlot].offsetY;
+            headHeight = (s16)(fieldModelStates[playerModelSlot].z >> 12) + fieldModelStates[playerModelSlot].offsetZ + (s16)(fieldScale * 128 >> 9);
+            ProjectFieldPoint((EffectScratchVector *)curHeadPlace, (EffectScratchVector *)headPoint);
+            pointerScreenX = headPoint[0] * fieldPixelScale + fieldHalfWidth + screenShiftX * fieldPixelScale;
+            pointerScreenY = headPoint[1] * fieldPixelScale + fieldHalfHeight + screenShiftY * fieldPixelScale - fieldPixelScale * 8;
         } else {
-            local_4i = (s16)(-D_00CB2CA0 * D_00CF0B04->f28 >> 8) + (D_00CF0B04->f20 >> 4);
-            local_8h = (s16)(-D_00CB2CA4 * D_00CF0B04->f2A >> 8) + (D_00CF0B04->f22 >> 4);
-            local_4i = local_4i % D_00CF0B04->f18;
-            local_8h = local_8h % D_00CF0B04->f1A;
-            local_Ci = (s16)(-D_00CB2CA0 * D_00CF0B04->f2C >> 8) + (D_00CF0B04->f24 >> 4);
-            local_10a = (s16)(-D_00CB2CA4 * D_00CF0B04->f2E >> 8) + (D_00CF0B04->f26 >> 4);
-            local_Ci = local_Ci % D_00CF0B04->f1C;
-            local_10a = local_10a % D_00CF0B04->f1E;
-            D_00CF0C18 = (s16)(D_00CB2CB8 - D_00CF0B08->f20 + D_00CB2CA0 + D_00CB24C5) - 160;
-            D_00CF0C1C = (s16)(D_00CB2CBC + D_00CF0B08->f22 + D_00CB2CA4 + D_00CB24D3) - 120;
-            D_00CB2CC0 = 320 - D_00CB2CB8 - D_00CB2CA0 - D_00CB24C5;
-            D_00CB2CC4 = 232 - D_00CB2CBC - D_00CB2CA4 - D_00CB24D3;
-            D_00CB2CC4 += D_00CF08F8;
-            D_00CB2CC8 = 320 - D_00CB2CB8 + local_4i - D_00CB24C5;
-            D_00CB2CCC = 232 - D_00CB2CBC + local_8h - D_00CB24D3;
-            D_00CB2CD0 = 320 - D_00CB2CB8 + local_Ci - D_00CB24C5;
-            D_00CB2CD4 = 232 - D_00CB2CBC + local_10a - D_00CB24D3;
-            if (D_00CB2D20[D_00CB2CDC].f62) {
-                local_28i[0] = (s16)(D_00CB2D20[D_00CB2CDC].f0C >> 12) + D_00CB2D20[D_00CB2CDC].f40;
-                local_28i[1] = (s16)(D_00CB2D20[D_00CB2CDC].f10 >> 12) + D_00CB2D20[D_00CB2CDC].f48;
-                local_24f = (s16)(D_00CB2D20[D_00CB2CDC].f14 >> 12) + D_00CB2D20[D_00CB2CDC].f50 + (s16)(D_00CB2448 * 128 >> 9);
-                func_00642DFF((P_009E5084 *)(int)local_28i, (S_00662B3D_C *)(int)local_20d);
-                D_00CB1AC4 = local_20d[0] * D_00CF08A0 + D_00CF08AC + D_00CF0C18 * D_00CF08A0;
-                D_00CB1AC0 = local_20d[1] * D_00CF08A0 + D_00CF08B0 + D_00CF0C1C * D_00CF08A0 - D_00CF08A0 * 8;
+            across3 = (s16)(-fieldScrollX * fieldTriggers->layer3PartX >> 8) + (fieldTriggers->shiftX >> 4);
+            curLayer3Down = (s16)(-fieldScrollY * fieldTriggers->layer3PartY >> 8) + (fieldTriggers->shiftY >> 4);
+            across3 = across3 % fieldTriggers->layer3Width;
+            curLayer3Down = curLayer3Down % fieldTriggers->layer3Height;
+            thisLayer4Across = (s16)(-fieldScrollX * fieldTriggers->layer4PartX >> 8) + (fieldTriggers->driftOrDistance >> 4);
+            layer4Down = (s16)(-fieldScrollY * fieldTriggers->layer4PartY >> 8) + (fieldTriggers->layer4DriftY >> 4);
+            thisLayer4Across = thisLayer4Across % fieldTriggers->layer4Width;
+            layer4Down = layer4Down % fieldTriggers->layer4Height;
+            screenShiftX = (s16)(screenCentreX - activeCamera->shiftX + fieldScrollX + screenShakeX) - 160;
+            screenShiftY = (s16)(screenCentreY + activeCamera->shiftY + fieldScrollY + screenShakeY) - 120;
+            layer2ViewX = 320 - screenCentreX - fieldScrollX - screenShakeX;
+            layer2ViewY = 232 - screenCentreY - fieldScrollY - screenShakeY;
+            layer2ViewY += layer2ShiftY;
+            layer3ViewX = 320 - screenCentreX + across3 - screenShakeX;
+            layer3ViewY = 232 - screenCentreY + curLayer3Down - screenShakeY;
+            layer4ViewX = 320 - screenCentreX + thisLayer4Across - screenShakeX;
+            layer4ViewY = 232 - screenCentreY + layer4Down - screenShakeY;
+            if (*(s8 *)&fieldModelStates[playerModelSlot].visible) {
+                curHeadPlace[0] = (s16)(fieldModelStates[playerModelSlot].x >> 12) + fieldModelStates[playerModelSlot].offsetX;
+                curHeadPlace[1] = (s16)(fieldModelStates[playerModelSlot].y >> 12) + fieldModelStates[playerModelSlot].offsetY;
+                headHeight = (s16)(fieldModelStates[playerModelSlot].z >> 12) + fieldModelStates[playerModelSlot].offsetZ + (s16)(fieldScale * 128 >> 9);
+                ProjectFieldPoint((EffectScratchVector *)curHeadPlace, (EffectScratchVector *)headPoint);
+                pointerScreenX = headPoint[0] * fieldPixelScale + fieldHalfWidth + screenShiftX * fieldPixelScale;
+                pointerScreenY = headPoint[1] * fieldPixelScale + fieldHalfHeight + screenShiftY * fieldPixelScale - fieldPixelScale * 8;
             }
         }
     } else {
-        D_00CF0938 = 1;
-        if (D_00CB2471 == 1) {
-            D_00CF0C18 = (s16)(D_00CB2CB8 + D_00CB2CA0) - 160;
-            D_00CF0C1C = (s16)(D_00CB2CBC + D_00CB2CA4) - 120;
+        movieViewUsed = 1;
+        if (movieCameraOff == 1) {
+            screenShiftX = (s16)(screenCentreX + fieldScrollX) - 160;
+            screenShiftY = (s16)(screenCentreY + fieldScrollY) - 120;
         } else {
-            D_00CF0C18 = (s16)(D_00CB2CB8 - D_00CF0B08->f20) - 160;
-            D_00CF0C1C = (s16)(D_00CB2CBC + D_00CF0B08->f22) - 120;
+            screenShiftX = (s16)(screenCentreX - activeCamera->shiftX) - 160;
+            screenShiftY = (s16)(screenCentreY + activeCamera->shiftY) - 120;
         }
     }
 }

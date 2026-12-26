@@ -1,3845 +1,5482 @@
 #include "game.h"
 
-/* @draft 0x0072B5C0 ff7 func_0072B5C0 */
-void func_0072B5C0(S_0072B5C0_8 *arg0)
+/* WHAT IT DOES: Lets a snowman wait until the rider hits it.
+ * HOW: A fast hit sends it flying with the rider's speed, a slow touch only lets it fade away
+ *      after a while. The piece is noted, so that the balloons near it fly off.
+ * Entry: the snowman.
+ * Exit: nothing. */
+/* @implements 0x0072B5C0 ff7 UpdateSlopeSnowman */
+void UpdateSlopeSnowman(SnowmanActor *snowman)
 {
-    if (arg0->f01) {
-        D_00DCD784 = arg0->f02;
-        if (arg0->f01 & 2) {
-            arg0->f6A = arg0->f7C;
-            arg0->f6E = -0x28000;
-            arg0->f72 = arg0->f80;
-            func_0071FD41(3, 240, 0);
-            arg0->f14 = 0;
-            arg0->f38 = (int)func_0072B69D;
+    if (snowman->hitFlags) {
+        slopeHitPiece = snowman->piece;
+        if (snowman->hitFlags & 2) {
+            snowman->velocityX = snowman->hitVelocityX;
+            snowman->velocityY = -0x28000;
+            snowman->velocityZ = snowman->hitVelocityZ;
+            PlaySnowboardSound(3, 240, 0);
+            snowman->radius = 0;
+            snowman->routine = (int)ThrowSlopeSnowman;
         } else {
-            arg0->f38 = (int)func_0072B642;
+            snowman->routine = (int)FadeSlopeActor;
         }
     }
 }
 
-/* @draft 0x0072B642 ff7 func_0072B642 */
-void func_0072B642(S_0072E6A4_8 *arg0)
+/* WHAT IT DOES: Lets a thing of the course stand for a while and then go.
+ * HOW: Waits 60 frames, blinks for 30 more and gives the actor back.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x0072B642 ff7 FadeSlopeActor */
+void FadeSlopeActor(RisingCubeActor *actor)
 {
-    if (arg0->f84++ > 60 && arg0->f8A++ > 30) {
-        arg0->f00 = 0;
+    if (actor->timer++ > 60 && actor->fadeFrames++ > 30) {
+        actor->useFlags = 0;
     }
 }
 
-/* @draft 0x0072B69D ff7 func_0072B69D */
-void func_0072B69D(S_0072B69D_8 *arg0)
+/* WHAT IT DOES: Lets a snowman that was hit fly through the air.
+ * HOW: Moves it, lets it fall faster by 4096 in each frame and turns it over. It blinks on its
+ *      way down and goes when it is below the ground.
+ * Entry: the snowman.
+ * Exit: nothing. */
+/* @implements 0x0072B69D ff7 ThrowSlopeSnowman */
+void ThrowSlopeSnowman(ThrownSnowmanActor *snowman)
 {
-    if (arg0->f2A > arg0->f32) {
-        arg0->f00 = 0;
+    if (snowman->placeY > snowman->floorY) {
+        snowman->useFlags = 0;
     } else {
-        arg0->f02 = D_00917950->fEC;
-        arg0->f26 += arg0->f6A;
-        arg0->f2A += arg0->f6E;
-        arg0->f2E += arg0->f72;
-        arg0->f6E += 0x1000;
-        arg0->f1E -= 32;
-        arg0->f24 = 0;
-        if (arg0->f6E > 0) {
-            arg0->f8A++;
+        snowman->piece = snowboard->pieceInCourse;
+        snowman->placeX += snowman->velocityX;
+        snowman->placeY += snowman->velocityY;
+        snowman->placeZ += snowman->velocityZ;
+        snowman->velocityY += 0x1000;
+        snowman->turnX -= 32;
+        snowman->hasMatrix = 0;
+        if (snowman->velocityY > 0) {
+            snowman->fadeFrames++;
         }
     }
 }
 
-/* @draft 0x0072B753 ff7 func_0072B753 */
-void func_0072B753(S_0072B753_8 *arg0)
+/* WHAT IT DOES: Lets a big snowman wait until the rider hits it.
+ * HOW: A fast hit makes it wobble, a slow touch lets it fade away. The chocobo of snow sways
+ *      all the time.
+ * Entry: the snowman.
+ * Exit: nothing. */
+/* @implements 0x0072B753 ff7 UpdateSlopeBigSnowman */
+void UpdateSlopeBigSnowman(BigSnowmanActor *snowman)
 {
-    if (arg0->f01) {
-        if (arg0->f01 & 2) {
-            arg0->f14 = 0;
-            func_0071FD41(3, 240, 0);
-            arg0->f38 = (int)func_0072B7B8;
+    if (snowman->hitFlags) {
+        if (snowman->hitFlags & 2) {
+            snowman->radius = 0;
+            PlaySnowboardSound(3, 240, 0);
+            snowman->routine = (int)WobbleSlopeBigSnowman;
         } else {
-            arg0->f38 = (int)func_0072B642;
+            snowman->routine = (int)FadeSlopeActor;
         }
     }
-    if (arg0->f3C == 2) {
-        func_0072B84A(arg0);
+    if (snowman->kind == 2) {
+        SwaySlopeBigSnowman(snowman);
     }
 }
 
-/* @draft 0x0072B7B8 ff7 func_0072B7B8 */
-void func_0072B7B8(S_0072B7B8_8 *arg0)
+/* WHAT IT DOES: Lets a big snowman that was hit wobble to and fro.
+ * HOW: The turn follows the sine of a sine. After 120 frames it blinks for 30 more and goes.
+ * Entry: the snowman.
+ * Exit: nothing. */
+/* @implements 0x0072B7B8 ff7 WobbleSlopeBigSnowman */
+void WobbleSlopeBigSnowman(WobblingSnowmanActor *snowman)
 {
-    arg0->f1E = -func_00661FF8(func_00661FF8(arg0->f84 * 32) >> 4) >> 3;
-    arg0->f24 = 0;
-    if (arg0->f84++ > 120 && arg0->f8A++ > 30) {
-        arg0->f00 = 0;
+    snowman->turnX = -PsxSin(PsxSin(snowman->timer * 32) >> 4) >> 3;
+    snowman->hasMatrix = 0;
+    if (snowman->timer++ > 120 && snowman->fadeFrames++ > 30) {
+        snowman->useFlags = 0;
     }
 }
 
-/* @draft 0x0072B84A ff7 func_0072B84A */
-void func_0072B84A(S_0072B753_8 *arg0)
+/* WHAT IT DOES: Lets the big chocobo of snow sway from side to side.
+ * HOW: The turn about z follows the sine of a sine.
+ * Entry: the snowman.
+ * Exit: nothing. */
+/* @implements 0x0072B84A ff7 SwaySlopeBigSnowman */
+void SwaySlopeBigSnowman(BigSnowmanActor *snowman)
 {
-    arg0->f22 = func_00661FF8(func_00661FF8(arg0->f86++ * 32) >> 4) >> 3;
-    arg0->f24 = 0;
+    snowman->turnZ = PsxSin(PsxSin(snowman->swayFrames++ * 32) >> 4) >> 3;
+    snowman->hasMatrix = 0;
 }
 
-/* @draft 0x0072B8A5 ff7 func_0072B8A5 */
-void func_0072B8A5(S_0072B8A5_8 *arg0)
+/* WHAT IT DOES: Lets a moogle on a snowboard wait at the side until the rider comes near, and
+ *      sends it across the course.
+ * HOW: Starts when the rider is 1792 units away or less. It goes forwards and to the side at
+ *      half his speed, at least 8 units in a frame.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072B8A5 ff7 StartSlopeCrosser */
+void StartSlopeCrosser(WaitingCrosserActor *moogle)
 {
-    int local_4i;
+    int pace;
 
-    if (arg0->f2E - (int)D_00917950->f174 > (int)D_00700000) {
+    if (moogle->placeZ - (int)snowboard->riderZ > 0x700000) {
     } else {
-        local_4i = (int)D_00917950->f180 >> 1;
-        if (local_4i < 0x8000) {
-            local_4i = 0x8000;
+        pace = (int)snowboard->velocityZ >> 1;
+        if (pace < 0x8000) {
+            pace = 0x8000;
         }
-        arg0->f72 = local_4i;
-        arg0->f6A = arg0->f84 ? -local_4i : local_4i;
-        arg0->f8A = 0;
-        arg0->f14 = 64;
-        arg0->f38 = (int)func_0072B945;
+        moogle->velocityZ = pace;
+        moogle->velocityX = moogle->goesLeft ? -pace : pace;
+        moogle->fadeFrames = 0;
+        moogle->radius = 64;
+        moogle->routine = (int)MoveSlopeCrosser;
     }
 }
 
-/* @draft 0x0072B945 ff7 func_0072B945 */
-void func_0072B945(S_0072CA94_8 *arg0)
+/* WHAT IT DOES: Lets a moogle on a snowboard cross the course.
+ * HOW: Moves it and keeps it on the ground. Near the other side it turns, and beyond the edge
+ *      it goes over it. It is given back when the rider is more than 512 units past it.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072B945 ff7 MoveSlopeCrosser */
+void MoveSlopeCrosser(BoarderActor *moogle)
 {
-    int local_4i;
+    int distance;
 
-    if (arg0->f01) {
-        func_0072BAA4(arg0);
+    if (moogle->hitFlags) {
+        KnockOffSlopeBoarder(moogle);
     } else {
-        local_4i = (int)D_00917950->f174 - arg0->f2E >> 12;
-        if (local_4i > 512) {
-            arg0->f00 = 0;
+        distance = (int)snowboard->riderZ - moogle->placeZ >> 12;
+        if (distance > 512) {
+            moogle->useFlags = 0;
         } else {
-            arg0->f26 += arg0->f6A;
-            arg0->f2E += arg0->f72;
-            arg0->f2A = func_0072BA78(arg0->f2E);
-            local_4i = arg0->f26 >> 12 & 0xfffff;
-            if (arg0->f84) {
-                if (local_4i < 0xf0364) {
-                    arg0->f20 += 128;
-                    arg0->f24 = 0;
-                    arg0->f6E = -0x10000;
-                    if (local_4i < 0xefde6) {
-                        arg0->f38 = (int)func_0072BF8D;
+            moogle->placeX += moogle->velocityX;
+            moogle->placeZ += moogle->velocityZ;
+            moogle->placeY = GetWideSlopeHeight(moogle->placeZ);
+            distance = moogle->placeX >> 12 & 0xfffff;
+            if (moogle->swayAngle) {
+                if (distance < 0xf0364) {
+                    moogle->turnY += 128;
+                    moogle->hasMatrix = 0;
+                    moogle->velocityY = -0x10000;
+                    if (distance < 0xefde6) {
+                        moogle->routine = (int)DropSlopeMoogle;
                     }
                 }
-            } else if (local_4i > 0xf0364) {
-                arg0->f20 -= 128;
-                arg0->f24 = 0;
-                arg0->f6E = -0x10000;
-                if (local_4i > 0xf08e5) {
-                    arg0->f38 = (int)func_0072BF8D;
+            } else if (distance > 0xf0364) {
+                moogle->turnY -= 128;
+                moogle->hasMatrix = 0;
+                moogle->velocityY = -0x10000;
+                if (distance > 0xf08e5) {
+                    moogle->routine = (int)DropSlopeMoogle;
                 }
             }
         }
     }
 }
 
-/* @draft 0x0072BA78 ff7 func_0072BA78 */
-int func_0072BA78(int arg0)
+/* WHAT IT DOES: Gives the height of the ground on the wide straight slope of the first course.
+ * HOW: A straight line from z 45122: 22629 units down for every 84531 forwards, from height
+ *      68150.
+ * Entry: the place from front to back, 4096 to a unit.
+ * Exit: returns the height, 4096 to a unit. */
+/* @implements 0x0072BA78 ff7 GetWideSlopeHeight */
+int GetWideSlopeHeight(int placeZ)
 {
-    arg0 = (arg0 >> 12) - 0xb042;
-    return arg0 * 0x5865 / 0x14a33 + 0x10a36 << 12;
+    placeZ = (placeZ >> 12) - 0xb042;
+    return placeZ * 0x5865 / 0x14a33 + 0x10a36 << 12;
 }
 
-/* @draft 0x0072BAA4 ff7 func_0072BAA4 */
-void func_0072BAA4(S_0072CA94_8 *arg0)
+/* WHAT IT DOES: Knocks a moogle off its snowboard when the rider hits it.
+ * HOW: Gives it three quarters of the speed of the rider and a jump upwards, and plays its cry.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072BAA4 ff7 KnockOffSlopeBoarder */
+void KnockOffSlopeBoarder(BoarderActor *moogle)
 {
-    arg0->f14 = 0;
-    arg0->f6A = arg0->f7C * 3 / 4;
-    arg0->f6E = -0x20000;
-    arg0->f72 = arg0->f80 * 3 / 4;
-    arg0->f38 = (int)func_0072BB0A;
-    func_0071FD41(3, 309, 0);
+    moogle->radius = 0;
+    moogle->velocityX = moogle->hitVelocityX * 3 / 4;
+    moogle->velocityY = -0x20000;
+    moogle->velocityZ = moogle->hitVelocityZ * 3 / 4;
+    moogle->routine = (int)ThrowSlopeBoarder;
+    PlaySnowboardSound(3, 309, 0);
 }
 
-/* @draft 0x0072BB0A ff7 func_0072BB0A */
-void func_0072BB0A(S_0072BB0A_8 *arg0)
+/* WHAT IT DOES: Lets a moogle fly that was knocked off its snowboard.
+ * HOW: It turns over in the air. When it comes down, its actor becomes the empty snowboard,
+ *      which skids on at half the speed, and a moogle that sticks in the snow is put at the
+ *      place. The sound is louder the nearer the rider is. It is given back when the rider is
+ *      more than 512 units past it.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072BB0A ff7 ThrowSlopeBoarder */
+void ThrowSlopeBoarder(ThrownBoarderActor *moogle)
 {
-    S_0072BD02_m4 *local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    SlopeActor *thisStuckMoogle;
+    int nextY;
+    int distance;
+    int groundHere;
 
-    local_8e = (int)D_00917950->f174 - arg0->f2E >> 12;
-    if (local_8e > 512) {
-        arg0->f00 = 0;
+    distance = (int)snowboard->riderZ - moogle->placeZ >> 12;
+    if (distance > 512) {
+        moogle->useFlags = 0;
     } else {
-        arg0->f04 = 211;
-        arg0->f06 = 212;
-        arg0->f26 += arg0->f6A;
-        arg0->f2E += arg0->f72;
-        local_4i = func_0072BA78(arg0->f2E);
-        arg0->f6E += 0x1000;
-        local_Cd = arg0->f2A + arg0->f6E;
-        if (arg0->f6E > 0 && local_Cd > local_4i - 0x40000) {
-            local_Cd = local_4i;
-            arg0->f04 = 226;
-            arg0->f06 = 0;
-            arg0->f20 = 512;
-            arg0->f38 = (int)func_0072BE46;
-            arg0->f6E = -0x20000;
-            arg0->f6A >>= 1;
-            arg0->f72 >>= 1;
-            arg0->f84 = 0;
-            D_00954362 = arg0->f26;
-            D_00954366 = local_Cd;
-            D_0095436A = arg0->f2E;
-            local_10i = func_0072BD02(func_0072BE20(arg0->f2E), (int)D_00954340, 1);
-            local_8e = arg0->f2E - (int)D_00917950->f174 >> 12;
-            if (local_8e > 0 && local_8e < 0x1000) {
-                func_0071FD41(4, 427, 127 - (local_8e >> 5));
+        moogle->model = 211;
+        moogle->secondModel = 212;
+        moogle->placeX += moogle->velocityX;
+        moogle->placeZ += moogle->velocityZ;
+        groundHere = GetWideSlopeHeight(moogle->placeZ);
+        moogle->velocityY += 0x1000;
+        nextY = moogle->placeY + moogle->velocityY;
+        if (moogle->velocityY > 0 && nextY > groundHere - 0x40000) {
+            nextY = groundHere;
+            moogle->model = 226;
+            moogle->secondModel = 0;
+            moogle->turnY = 512;
+            moogle->routine = (int)ThrowSlopeSnowboard;
+            moogle->velocityY = -0x20000;
+            moogle->velocityX >>= 1;
+            moogle->velocityZ >>= 1;
+            moogle->timer = 0;
+            stuckMoogleX = moogle->placeX;
+            stuckMoogleY = nextY;
+            stuckMoogleZ = moogle->placeZ;
+            thisStuckMoogle = AddSlopeActor(GetWideSlopePiece(moogle->placeZ), (int)stuckMoogleTemplate, 1);
+            distance = moogle->placeZ - (int)snowboard->riderZ >> 12;
+            if (distance > 0 && distance < 0x1000) {
+                PlaySnowboardSound(4, 427, 127 - (distance >> 5));
             }
         }
-        arg0->f2A = local_Cd;
-        if (arg0->f86++ < 64) {
-            arg0->f1E += -32;
-            arg0->f24 = 0;
+        moogle->placeY = nextY;
+        if (moogle->rollFrames++ < 64) {
+            moogle->turnX += -32;
+            moogle->hasMatrix = 0;
         }
     }
 }
 
-/* @draft 0x0072BD02 ff7 func_0072BD02 */
-S_0072BD02_m4 *func_0072BD02(s16 arg0, int arg1, u8 arg2)
+/* WHAT IT DOES: Puts a new moving thing into the course.
+ * HOW: Finds a free actor, copies the 72 bytes of the template to its fourth byte on and clears
+ *      its speeds and counters.
+ * Entry: the piece; the template; the use flags, 1 for a common one, 2 for one that stays when
+ *        the rider has passed.
+ * Exit: returns the actor, or 0 when none is free. */
+/* @implements 0x0072BD02 ff7 AddSlopeActor */
+SlopeActor *AddSlopeActor(s16 piece, int templateArg, u8 useFlags)
 {
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *actor;
 
-    local_4i = func_0072BDB1();
-    if (local_4i) {
-        local_4i->f00 = arg2;
-        local_4i->f01 = 0;
-        local_4i->f02 = arg0;
-        *(Block72 *)((char *)local_4i + 4) = *(Block72 *)arg1;
-        local_4i->f6A = 0;
-        local_4i->f6E = 0;
-        local_4i->f72 = 0;
-        local_4i->f76 = 0;
-        local_4i->f84 = 0;
-        local_4i->f86 = 0;
-        local_4i->f88 = 0;
-        local_4i->f8A = 0;
-        local_4i->f8C = 0;
+    actor = FindFreeSlopeActor();
+    if (actor) {
+        actor->useFlags = useFlags;
+        actor->hitFlags = 0;
+        actor->piece = piece;
+        *(Block72 *)((char *)actor + 4) = *(Block72 *)templateArg;
+        actor->velocityX = 0;
+        actor->velocityY = 0;
+        actor->velocityZ = 0;
+        actor->velocitySpare = 0;
+        actor->timer = 0;
+        actor->counter = 0;
+        actor->extraCount = 0;
+        actor->fadeFrames = 0;
+        actor->blinkCount = 0;
     }
-    return local_4i;
+    return actor;
 }
 
-/* @draft 0x0072BDB1 ff7 func_0072BDB1 */
-S_0072BD02_m4 *func_0072BDB1(void)
+/* WHAT IT DOES: Finds a free actor among the 32 of the course.
+ * HOW: Begins behind the one that was found last.
+ * Entry: nothing.
+ * Exit: returns the actor, or 0 when all are in use. */
+/* @implements 0x0072BDB1 ff7 FindFreeSlopeActor */
+SlopeActor *FindFreeSlopeActor(void)
 {
-    int local_Cb;
-    S_0072BD02_m4 *local_8;
-    int local_4i;
+    int left;
+    SlopeActor *actor;
+    int slot;
 
-    local_Cb = 32;
-    for (local_4i = D_00DCD788; local_Cb--; local_4i = local_4i + 1 & 0x1f) {
-        local_8 = (S_0072BD02_m4 *)(local_4i * 144 + (int)D_00DCC580);
-        if (!local_8->f00) {
-            D_00DCD788 = local_4i + 1 & 0x1f;
-            return local_8;
+    left = 32;
+    for (slot = slopeActorSlot; left--; slot = slot + 1 & 0x1f) {
+        actor = (SlopeActor *)(slot * 144 + (int)slopeActors);
+        if (!actor->useFlags) {
+            slopeActorSlot = slot + 1 & 0x1f;
+            return actor;
         }
     }
     return 0;
 }
 
-/* @draft 0x0072BE20 ff7 func_0072BE20 */
-int func_0072BE20(int arg0)
+/* WHAT IT DOES: Gives the piece at a place of the wide straight slope of the first course.
+ * HOW: 57 pieces from piece 142 on share 84531 units.
+ * Entry: the place from front to back, 4096 to a unit.
+ * Exit: returns the number of the piece. */
+/* @implements 0x0072BE20 ff7 GetWideSlopePiece */
+int GetWideSlopePiece(int placeZ)
 {
-    arg0 = (arg0 >> 12) - 0xb042;
-    return arg0 * 57 / 0x14a33 + 142;
+    placeZ = (placeZ >> 12) - 0xb042;
+    return placeZ * 57 / 0x14a33 + 142;
 }
 
-/* @draft 0x0072BE46 ff7 func_0072BE46 */
-void func_0072BE46(S_0072BE46_8 *arg0)
+/* WHAT IT DOES: Lets the snowboard a moogle has lost fly on.
+ * HOW: Moves it, lets it fall and turns it over. After 60 frames it blinks for 30 more and
+ *      goes.
+ * Entry: the snowboard.
+ * Exit: nothing. */
+/* @implements 0x0072BE46 ff7 ThrowSlopeSnowboard */
+void ThrowSlopeSnowboard(LooseBoardActor *board)
 {
-    if (arg0->f84++ > 60 && arg0->f8A++ > 30) {
-        arg0->f00 = 0;
+    if (board->timer++ > 60 && board->fadeFrames++ > 30) {
+        board->useFlags = 0;
     } else {
-        arg0->f26 += arg0->f6A;
-        arg0->f6E += 0x1000;
-        arg0->f2A += arg0->f6E;
-        arg0->f2E += arg0->f72;
-        arg0->f1E += 0xfe00;
-        arg0->f24 = 0;
+        board->placeX += board->velocityX;
+        board->velocityY += 0x1000;
+        board->placeY += board->velocityY;
+        board->placeZ += board->velocityZ;
+        board->turnX += 0xfe00;
+        board->hasMatrix = 0;
     }
 }
 
-/* @draft 0x0072BF06 ff7 func_0072BF06 */
-void func_0072BF06(S_0072BF06_8 *arg0)
+/* WHAT IT DOES: Lets a moogle that sticks head down in the snow kick its legs.
+ * HOW: Takes the next of four models every fourth frame. When the rider touches it, it stops
+ *      being in his way and fades.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072BF06 ff7 KickStuckSlopeMoogle */
+void KickStuckSlopeMoogle(StuckMoogleActor *moogle)
 {
-    if (arg0->f01) {
-        if (arg0->f01 & 2) {
-            arg0->f14 = 0;
-            func_0071FD41(3, 309, 0);
+    if (moogle->hitFlags) {
+        if (moogle->hitFlags & 2) {
+            moogle->radius = 0;
+            PlaySnowboardSound(3, 309, 0);
         }
-        arg0->f84 = 0;
-        arg0->f38 = (int)func_0072B642;
+        moogle->kickFrames = 0;
+        moogle->routine = (int)FadeSlopeActor;
     }
-    arg0->f04 = D_00954388[arg0->f84 >> 2 & 3];
-    arg0->f84++;
+    moogle->model = kickingMoogleModels[moogle->kickFrames >> 2 & 3];
+    moogle->kickFrames++;
 }
 
-/* @draft 0x0072BF8D ff7 func_0072BF8D */
-void func_0072BF8D(S_0072BF8D_8 *arg0)
+/* WHAT IT DOES: Lets a moogle go over the edge of the course.
+ * HOW: It turns over while it flies and goes when it comes down, or when the rider is more than
+ *      512 units past it.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072BF8D ff7 DropSlopeMoogle */
+void DropSlopeMoogle(FallingBoarderActor *moogle)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int nextY;
+    int distance;
+    int groundHere;
 
-    local_8 = (int)D_00917950->f174 - arg0->f2E >> 12;
-    if (local_8 > 512) {
-        arg0->f00 = 0;
+    distance = (int)snowboard->riderZ - moogle->placeZ >> 12;
+    if (distance > 512) {
+        moogle->useFlags = 0;
     } else {
-        arg0->f04 = 211;
-        arg0->f06 = 212;
-        arg0->f26 += arg0->f6A;
-        arg0->f2E += arg0->f72;
-        local_4i = func_0072BA78(arg0->f2E);
-        arg0->f6E += 0x1000;
-        local_Cb = arg0->f2A + arg0->f6E;
-        if (arg0->f6E > 0 && local_Cb > local_4i - 0x40000) {
-            arg0->f00 = 0;
+        moogle->model = 211;
+        moogle->secondModel = 212;
+        moogle->placeX += moogle->velocityX;
+        moogle->placeZ += moogle->velocityZ;
+        groundHere = GetWideSlopeHeight(moogle->placeZ);
+        moogle->velocityY += 0x1000;
+        nextY = moogle->placeY + moogle->velocityY;
+        if (moogle->velocityY > 0 && nextY > groundHere - 0x40000) {
+            moogle->useFlags = 0;
         } else {
-            arg0->f2A = local_Cb;
-            arg0->f1E += 0xffc0;
-            arg0->f24 = 0;
+            moogle->placeY = nextY;
+            moogle->turnX += 0xffc0;
+            moogle->hasMatrix = 0;
         }
     }
 }
 
-/* @draft 0x0072C073 ff7 func_0072C073 */
-void func_0072C073(S_0072C073_8 *arg0)
+/* WHAT IT DOES: Lets a moogle on a snowboard wait until the rider comes near, and then race
+ *      him.
+ * HOW: Starts when he is 512 units away or less, with his speed.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072C073 ff7 StartSlopeRacer */
+void StartSlopeRacer(WaitingRacerActor *moogle)
 {
-    if (arg0->f2E - (int)D_00917950->f174 > 0x200000) {
+    if (moogle->placeZ - (int)snowboard->riderZ > 0x200000) {
     } else {
-        arg0->f8A = 0;
-        arg0->f72 = (int)D_00917950->f180;
-        arg0->f14 = 64;
-        arg0->f38 = (int)func_0072C0D0;
+        moogle->fadeFrames = 0;
+        moogle->velocityZ = (int)snowboard->velocityZ;
+        moogle->radius = 64;
+        moogle->routine = (int)MoveSlopeRacer;
     }
 }
 
-/* @draft 0x0072C0D0 ff7 func_0072C0D0 */
-void func_0072C0D0(S_0072CA94_8 *arg0)
+/* WHAT IT DOES: Lets a moogle on a snowboard race the rider.
+ * HOW: It gets slower while it is ahead of him and faster while it is behind. While he goes
+ *      faster than 512, it falls back no farther than 128 units and gets ahead no farther than
+ *      4096. It sways from side to side. Beyond its goal it leaves the race.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072C0D0 ff7 MoveSlopeRacer */
+void MoveSlopeRacer(BoarderActor *moogle)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int riderPlace;
+    int nextPlace;
+    int theLag;
 
-    if (arg0->f01) {
-        func_0072BAA4(arg0);
+    if (moogle->hitFlags) {
+        KnockOffSlopeBoarder(moogle);
     } else {
-        local_Cb = (int)D_00917950->f174;
-        local_8 = arg0->f72 + (arg0->f2E > local_Cb ? -0x400 : 0x800);
-        if (local_8 < 0x4000) {
-            local_8 = 0x4000;
+        riderPlace = (int)snowboard->riderZ;
+        nextPlace = moogle->velocityZ + (moogle->placeZ > riderPlace ? -0x400 : 0x800);
+        if (nextPlace < 0x4000) {
+            nextPlace = 0x4000;
         }
-        arg0->f72 = local_8;
-        local_8 = arg0->f2E + arg0->f72;
-        local_4i = local_Cb - local_8;
-        if (D_00917950->f15C > 512) {
-            if (local_4i > 0x80000) {
-                local_8 = local_Cb - 0x80000;
-                if (arg0->f72 < (int)D_00917950->f180) {
-                    arg0->f72 = (int)D_00917950->f180;
+        moogle->velocityZ = nextPlace;
+        nextPlace = moogle->placeZ + moogle->velocityZ;
+        theLag = riderPlace - nextPlace;
+        if (snowboard->speed > 512) {
+            if (theLag > 0x80000) {
+                nextPlace = riderPlace - 0x80000;
+                if (moogle->velocityZ < (int)snowboard->velocityZ) {
+                    moogle->velocityZ = (int)snowboard->velocityZ;
                 }
-            } else if (local_4i < -0x1000000) {
-                local_8 = local_Cb + 0x1000000;
+            } else if (theLag < -0x1000000) {
+                nextPlace = riderPlace + 0x1000000;
             }
         }
-        arg0->f2E = local_8;
-        arg0->f2A = func_0072BA78(arg0->f2E);
-        arg0->f84 += 16;
-        arg0->f26 += func_00661FBD(arg0->f84) * 16;
-        if (local_8 > arg0->f3C) {
-            arg0->f86 = 0;
-            arg0->f38 = (int)func_0072C249;
+        moogle->placeZ = nextPlace;
+        moogle->placeY = GetWideSlopeHeight(moogle->placeZ);
+        moogle->swayAngle += 16;
+        moogle->placeX += PsxCos(moogle->swayAngle) * 16;
+        if (nextPlace > moogle->goalZ) {
+            moogle->leaveFrames = 0;
+            moogle->routine = (int)LeaveSlopeRace;
         }
     }
 }
 
-/* @draft 0x0072C249 ff7 func_0072C249 */
-void func_0072C249(S_0072CA94_8 *arg0)
+/* WHAT IT DOES: Lets the racing moogle on a snowboard spin and fall.
+ * HOW: The turn grows by 8 in each frame. After 30 frames it is thrown up as if it had been
+ *      hit.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072C249 ff7 LeaveSlopeRace */
+void LeaveSlopeRace(BoarderActor *moogle)
 {
-    if (arg0->f01) {
-        func_0072BAA4(arg0);
+    if (moogle->hitFlags) {
+        KnockOffSlopeBoarder(moogle);
     } else {
-        arg0->f84 += 16;
-        arg0->f26 += func_00661FBD(arg0->f84) * 8;
-        arg0->f2E += arg0->f72;
-        arg0->f2A = func_0072BA78(arg0->f2E);
-        arg0->f88 += 8;
-        arg0->f20 += arg0->f88;
-        arg0->f24 = 0;
-        if (arg0->f86++ > 30) {
-            arg0->f14 = 0;
-            arg0->f6E = -0x20000;
-            arg0->f38 = (int)func_0072BB0A;
+        moogle->swayAngle += 16;
+        moogle->placeX += PsxCos(moogle->swayAngle) * 8;
+        moogle->placeZ += moogle->velocityZ;
+        moogle->placeY = GetWideSlopeHeight(moogle->placeZ);
+        moogle->turnSpeed += 8;
+        moogle->turnY += moogle->turnSpeed;
+        moogle->hasMatrix = 0;
+        if (moogle->leaveFrames++ > 30) {
+            moogle->radius = 0;
+            moogle->velocityY = -0x20000;
+            moogle->routine = (int)ThrowSlopeBoarder;
         }
     }
 }
 
-/* @draft 0x0072C349 ff7 func_0072C349 */
-void func_0072C349(S_0072C349_8 *arg0)
+/* WHAT IT DOES: Lets a moogle on a sled wait at the side until the rider comes near, and sends
+ *      it across the course.
+ * HOW: Starts when the rider is 1792 units away or less. It goes forwards and to the side at
+ *      half his speed, at least 8 units in a frame.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072C349 ff7 StartSledCrosser */
+void StartSledCrosser(WaitingSledCrosserActor *moogle)
 {
-    int local_4i;
+    int pace;
 
-    if (arg0->f2E - (int)D_00917950->f174 > (int)D_00700000) {
+    if (moogle->placeZ - (int)snowboard->riderZ > 0x700000) {
     } else {
-        local_4i = (int)D_00917950->f180 >> 1;
-        if (local_4i < 0x8000) {
-            local_4i = 0x8000;
+        pace = (int)snowboard->velocityZ >> 1;
+        if (pace < 0x8000) {
+            pace = 0x8000;
         }
-        arg0->f72 = local_4i;
-        arg0->f6A = arg0->f84 ? -local_4i : local_4i;
-        arg0->f8A = 0;
-        arg0->f14 = 64;
-        arg0->f38 = (int)func_0072C3E9;
+        moogle->velocityZ = pace;
+        moogle->velocityX = moogle->goesLeft ? -pace : pace;
+        moogle->fadeFrames = 0;
+        moogle->radius = 64;
+        moogle->routine = (int)MoveSledCrosser;
     }
 }
 
-/* @draft 0x0072C3E9 ff7 func_0072C3E9 */
-void func_0072C3E9(S_0072C51C_8 *arg0)
+/* WHAT IT DOES: Lets a moogle on a sled cross the course.
+ * HOW: Moves it and keeps it on the ground. Near the other side it turns, and beyond the edge
+ *      it goes over it. It is given back when the rider is more than 512 units past it.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072C3E9 ff7 MoveSledCrosser */
+void MoveSledCrosser(SledMoogleActor *moogle)
 {
-    int local_4i;
+    int distance;
 
-    if (arg0->f01) {
-        func_0072C51C(arg0);
+    if (moogle->hitFlags) {
+        KnockOffSledMoogle(moogle);
     } else {
-        local_4i = (int)D_00917950->f174 - arg0->f2E >> 12;
-        if (local_4i > 512) {
-            arg0->f00 = 0;
+        distance = (int)snowboard->riderZ - moogle->placeZ >> 12;
+        if (distance > 512) {
+            moogle->useFlags = 0;
         } else {
-            arg0->f26 += arg0->f6A;
-            arg0->f2E += arg0->f72;
-            arg0->f2A = func_0072BA78(arg0->f2E);
-            local_4i = arg0->f26 >> 12 & 0xfffff;
-            if (arg0->f84) {
-                if (local_4i < 0xf0364) {
-                    arg0->f20 += 128;
-                    arg0->f24 = 0;
-                    arg0->f6E = -0x10000;
-                    if (local_4i < 0xefde6) {
-                        arg0->f38 = (int)func_0072BF8D;
+            moogle->placeX += moogle->velocityX;
+            moogle->placeZ += moogle->velocityZ;
+            moogle->placeY = GetWideSlopeHeight(moogle->placeZ);
+            distance = moogle->placeX >> 12 & 0xfffff;
+            if (moogle->swayAngle) {
+                if (distance < 0xf0364) {
+                    moogle->turnY += 128;
+                    moogle->hasMatrix = 0;
+                    moogle->velocityY = -0x10000;
+                    if (distance < 0xefde6) {
+                        moogle->routine = (int)DropSlopeMoogle;
                     }
                 }
-            } else if (local_4i > 0xf0364) {
-                arg0->f20 -= 128;
-                arg0->f24 = 0;
-                arg0->f6E = -0x10000;
-                if (local_4i > 0xf08e5) {
-                    arg0->f38 = (int)func_0072BF8D;
+            } else if (distance > 0xf0364) {
+                moogle->turnY -= 128;
+                moogle->hasMatrix = 0;
+                moogle->velocityY = -0x10000;
+                if (distance > 0xf08e5) {
+                    moogle->routine = (int)DropSlopeMoogle;
                 }
             }
         }
     }
 }
 
-/* @draft 0x0072C51C ff7 func_0072C51C */
-void func_0072C51C(S_0072C51C_8 *arg0)
+/* WHAT IT DOES: Knocks a moogle off its sled when the rider hits it.
+ * HOW: Puts the empty sled into the course with four fifths of the moogle's speed. The moogle
+ *      flies with three quarters of the rider's speed, and its cry is played. The new actor is
+ *      used without a look whether one was free.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072C51C ff7 KnockOffSledMoogle */
+void KnockOffSledMoogle(SledMoogleActor *moogle)
 {
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *sled;
 
-    D_00954442 = arg0->f26;
-    D_00954446 = arg0->f2A;
-    D_0095444A = arg0->f2E;
-    D_0095443A = arg0->f1E;
-    D_0095443C = arg0->f20;
-    local_4i = func_0072BD02(D_00917950->fEC, (int)D_00954420, 1);
-    local_4i->f6A = arg0->f6A * 4 / 5;
-    local_4i->f6E = -0x22000;
-    local_4i->f72 = arg0->f72 * 4 / 5;
-    arg0->f01 = 0;
-    arg0->f6A = arg0->f7C * 3 / 4;
-    arg0->f6E = -0x20000;
-    arg0->f72 = arg0->f80 * 3 / 4;
-    arg0->f04 = 201;
-    arg0->f06 = 208;
-    arg0->f14 = 0;
-    arg0->f38 = (int)func_0072C634;
-    func_0071FD41(3, 309, 0);
+    looseSledX = moogle->placeX;
+    looseSledY = moogle->placeY;
+    looseSledZ = moogle->placeZ;
+    looseSledTurnX = moogle->turnX;
+    looseSledTurnY = moogle->turnY;
+    sled = AddSlopeActor(snowboard->pieceInCourse, (int)looseSledTemplate, 1);
+    sled->velocityX = moogle->velocityX * 4 / 5;
+    sled->velocityY = -0x22000;
+    sled->velocityZ = moogle->velocityZ * 4 / 5;
+    moogle->hitFlags = 0;
+    moogle->velocityX = moogle->hitVelocityX * 3 / 4;
+    moogle->velocityY = -0x20000;
+    moogle->velocityZ = moogle->hitVelocityZ * 3 / 4;
+    moogle->model = 201;
+    moogle->secondModel = 208;
+    moogle->radius = 0;
+    moogle->routine = (int)ThrowSlopeMoogle;
+    PlaySnowboardSound(3, 309, 0);
 }
 
-/* @draft 0x0072C634 ff7 func_0072C634 */
-void func_0072C634(S_0072C634_8 *arg0)
+/* WHAT IT DOES: Lets a moogle fly until it sticks head down in the snow.
+ * HOW: It turns over in the air. When it comes down, it stands in the rider's way and kicks its
+ *      legs. The sound is louder the nearer the rider is. It is given back when the rider is
+ *      more than 512 units past it.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072C634 ff7 ThrowSlopeMoogle */
+void ThrowSlopeMoogle(ThrownMoogleActor *moogle)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int nextY;
+    int distance;
+    int groundHere;
 
-    local_8 = (int)D_00917950->f174 - arg0->f2E >> 12;
-    if (local_8 > 512) {
-        arg0->f00 = 0;
+    distance = (int)snowboard->riderZ - moogle->placeZ >> 12;
+    if (distance > 512) {
+        moogle->useFlags = 0;
     } else {
-        arg0->f26 += arg0->f6A;
-        arg0->f2E += arg0->f72;
-        local_4i = func_0072BA78(arg0->f2E);
-        arg0->f6E += 0x1000;
-        local_Cb = arg0->f2A + arg0->f6E;
-        if (arg0->f6E > 0 && local_Cb > local_4i - 0x40000) {
-            arg0->f00 = 1;
-            arg0->f02 = func_0072BE20(arg0->f2E);
-            arg0->f04 = 213;
-            arg0->f06 = 0;
-            arg0->f14 = 64;
-            arg0->f2A = local_4i;
-            arg0->f1E = 0xff56;
-            arg0->f20 = 0;
-            arg0->f24 = 0;
-            arg0->f38 = (int)func_0072BF06;
-            arg0->f18 = 64;
-            arg0->f16 = 64;
-            arg0->f1D = 10;
-            arg0->f1C = 10;
-            local_8 = arg0->f2E - (int)D_00917950->f174 >> 12;
-            if (local_8 > 0 && local_8 < 0x1000) {
-                func_0071FD41(4, 427, 127 - (local_8 >> 5));
+        moogle->placeX += moogle->velocityX;
+        moogle->placeZ += moogle->velocityZ;
+        groundHere = GetWideSlopeHeight(moogle->placeZ);
+        moogle->velocityY += 0x1000;
+        nextY = moogle->placeY + moogle->velocityY;
+        if (moogle->velocityY > 0 && nextY > groundHere - 0x40000) {
+            moogle->useFlags = 1;
+            moogle->piece = GetWideSlopePiece(moogle->placeZ);
+            moogle->model = 213;
+            moogle->secondModel = 0;
+            moogle->radius = 64;
+            moogle->placeY = groundHere;
+            moogle->turnX = 0xff56;
+            moogle->turnY = 0;
+            moogle->hasMatrix = 0;
+            moogle->routine = (int)KickStuckSlopeMoogle;
+            moogle->lowHeight = 64;
+            moogle->height = 64;
+            moogle->stepFastAbove = 10;
+            moogle->stepFast = 10;
+            distance = moogle->placeZ - (int)snowboard->riderZ >> 12;
+            if (distance > 0 && distance < 0x1000) {
+                PlaySnowboardSound(4, 427, 127 - (distance >> 5));
             }
         } else {
-            arg0->f2A = local_Cb;
-            if (arg0->f86++ < 64) {
-                arg0->f1E += -32;
-                arg0->f24 = 0;
+            moogle->placeY = nextY;
+            if (moogle->rollFrames++ < 64) {
+                moogle->turnX += -32;
+                moogle->hasMatrix = 0;
             }
         }
     }
 }
 
-/* @draft 0x0072C800 ff7 func_0072C800 */
-void func_0072C800(S_0072C800_8 *arg0)
+/* WHAT IT DOES: Lets the sled a moogle has lost fly on.
+ * HOW: Moves it, lets it fall and turns it over. After 60 frames it blinks for 30 more and
+ *      goes.
+ * Entry: the sled.
+ * Exit: nothing. */
+/* @implements 0x0072C800 ff7 ThrowSlopeSled */
+void ThrowSlopeSled(LooseSledActor *sled)
 {
-    if (arg0->f84++ > 60 && arg0->f8A++ > 30) {
-        arg0->f00 = 0;
+    if (sled->timer++ > 60 && sled->fadeFrames++ > 30) {
+        sled->useFlags = 0;
     }
-    arg0->f26 += arg0->f6A;
-    arg0->f6E += 0x1000;
-    arg0->f2A += arg0->f6E;
-    arg0->f2E += arg0->f72;
-    arg0->f1E += 0xfe00;
-    arg0->f24 = 0;
+    sled->placeX += sled->velocityX;
+    sled->velocityY += 0x1000;
+    sled->placeY += sled->velocityY;
+    sled->placeZ += sled->velocityZ;
+    sled->turnX += 0xfe00;
+    sled->hasMatrix = 0;
 }
 
-/* @draft 0x0072C8BE ff7 func_0072C8BE */
-void func_0072C8BE(S_0072C8BE_8 *arg0)
+/* WHAT IT DOES: Lets a moogle on a sled wait until the rider comes near, and then race him.
+ * HOW: Starts when he is 512 units away or less, with his speed.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072C8BE ff7 StartSledRacer */
+void StartSledRacer(WaitingSledRacerActor *moogle)
 {
-    if (arg0->f2E - (int)D_00917950->f174 > 0x200000) {
+    if (moogle->placeZ - (int)snowboard->riderZ > 0x200000) {
     } else {
-        arg0->f8A = 0;
-        arg0->f72 = (int)D_00917950->f180;
-        arg0->f14 = 64;
-        arg0->f38 = (int)func_0072C91B;
+        moogle->fadeFrames = 0;
+        moogle->velocityZ = (int)snowboard->velocityZ;
+        moogle->radius = 64;
+        moogle->routine = (int)MoveSledRacer;
     }
 }
 
-/* @draft 0x0072C91B ff7 func_0072C91B */
-void func_0072C91B(S_0072C51C_8 *arg0)
+/* WHAT IT DOES: Lets a moogle on a sled race the rider.
+ * HOW: It gets slower while it is ahead of him and faster while it is behind. While he goes
+ *      faster than 512, it falls back no farther than 128 units and gets ahead no farther than
+ *      4096. It sways from side to side, twice as far as one on a snowboard. Beyond its goal it
+ *      leaves the race.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072C91B ff7 MoveSledRacer */
+void MoveSledRacer(SledMoogleActor *moogle)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int riderPlace;
+    int nextPlace;
+    int theLag;
 
-    if (arg0->f01) {
-        func_0072C51C(arg0);
+    if (moogle->hitFlags) {
+        KnockOffSledMoogle(moogle);
     } else {
-        local_Cb = (int)D_00917950->f174;
-        local_8 = arg0->f72 + (arg0->f2E > local_Cb ? -0x400 : 0x800);
-        if (local_8 < 0x4000) {
-            local_8 = 0x4000;
+        riderPlace = (int)snowboard->riderZ;
+        nextPlace = moogle->velocityZ + (moogle->placeZ > riderPlace ? -0x400 : 0x800);
+        if (nextPlace < 0x4000) {
+            nextPlace = 0x4000;
         }
-        arg0->f72 = local_8;
-        local_8 = arg0->f2E + arg0->f72;
-        local_4i = local_Cb - local_8;
-        if (D_00917950->f15C > 512) {
-            if (local_4i > 0x80000) {
-                local_8 = local_Cb - 0x80000;
-                if (arg0->f72 < (int)D_00917950->f180) {
-                    arg0->f72 = (int)D_00917950->f180;
+        moogle->velocityZ = nextPlace;
+        nextPlace = moogle->placeZ + moogle->velocityZ;
+        theLag = riderPlace - nextPlace;
+        if (snowboard->speed > 512) {
+            if (theLag > 0x80000) {
+                nextPlace = riderPlace - 0x80000;
+                if (moogle->velocityZ < (int)snowboard->velocityZ) {
+                    moogle->velocityZ = (int)snowboard->velocityZ;
                 }
-            } else if (local_4i < -0x1000000) {
-                local_8 = local_Cb + 0x1000000;
+            } else if (theLag < -0x1000000) {
+                nextPlace = riderPlace + 0x1000000;
             }
         }
-        arg0->f2E = local_8;
-        arg0->f2A = func_0072BA78(arg0->f2E);
-        arg0->f84 += 32;
-        arg0->f26 += func_00661FBD(arg0->f84) * 32;
-        if (local_8 > arg0->f3C) {
-            arg0->f86 = 0;
-            arg0->f38 = (int)func_0072CA94;
+        moogle->placeZ = nextPlace;
+        moogle->placeY = GetWideSlopeHeight(moogle->placeZ);
+        moogle->swayAngle += 32;
+        moogle->placeX += PsxCos(moogle->swayAngle) * 32;
+        if (nextPlace > moogle->goalZ) {
+            moogle->leaveFrames = 0;
+            moogle->routine = (int)LeaveSledRace;
         }
     }
 }
 
-/* @draft 0x0072CA94 ff7 func_0072CA94 */
-void func_0072CA94(S_0072CA94_8 *arg0)
+/* WHAT IT DOES: Lets the racing moogle on a sled spin and fall.
+ * HOW: The turn grows by 8 in each frame. After 30 frames it is thrown up and sticks in the
+ *      snow. A hit in this time is handled as for a moogle on a snowboard, so that a snowboard
+ *      is left behind.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072CA94 ff7 LeaveSledRace */
+void LeaveSledRace(BoarderActor *moogle)
 {
-    if (arg0->f01) {
-        func_0072BAA4(arg0);
+    if (moogle->hitFlags) {
+        KnockOffSlopeBoarder(moogle);
     } else {
-        arg0->f84 += 16;
-        arg0->f26 += func_00661FBD(arg0->f84) * 8;
-        arg0->f2E += arg0->f72;
-        arg0->f2A = func_0072BA78(arg0->f2E);
-        arg0->f88 += 8;
-        arg0->f20 += arg0->f88;
-        arg0->f24 = 0;
-        if (arg0->f86++ > 30) {
-            arg0->f14 = 0;
-            arg0->f6E = -0x20000;
-            arg0->f38 = (int)func_0072C634;
+        moogle->swayAngle += 16;
+        moogle->placeX += PsxCos(moogle->swayAngle) * 8;
+        moogle->placeZ += moogle->velocityZ;
+        moogle->placeY = GetWideSlopeHeight(moogle->placeZ);
+        moogle->turnSpeed += 8;
+        moogle->turnY += moogle->turnSpeed;
+        moogle->hasMatrix = 0;
+        if (moogle->leaveFrames++ > 30) {
+            moogle->radius = 0;
+            moogle->velocityY = -0x20000;
+            moogle->routine = (int)ThrowSlopeMoogle;
         }
     }
 }
 
-/* WHAT IT DOES: Starts a set of three actors.
- * HOW: On the first call it plays sound 3, makes two copies of the actor with f6A and f72 changed over and
- *      calls the function of the actor kind in f3C. After that it only names the next function.
- * Entry: arg0 = the actor
- * Exit: f38 = the function to call from now on; it stops early when there is no room for a copy */
-/* @implements 0x0072CB94 ff7 func_0072CB94 */
+/* WHAT IT DOES: Breaks a snow dome into three pieces when the rider hits it, and lets out what
+ *      is in it.
+ * HOW: A fast hit plays a sound, makes two copies of the actor with the two speeds along the
+ *      ground changed over, and puts the moogle of its contents into the course. It stops early
+ *      when there is no room for a copy. The jump upwards of the copies is written to the first
+ *      piece instead of to them. After a slow touch the dome only fades.
+ * Entry: the dome.
+ * Exit: the routine to call from now on is set. */
+/* @implements 0x0072CB94 ff7 BreakSlopeDome */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0072CB94(S_0072CB94_8 *arg0)
+void BreakSlopeDome(SnowDomeActor *dome)
 {
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *secondPiece;
 
-    if (!arg0->f01) {
+    if (!dome->hitFlags) {
         return;
     }
-    if (arg0->f01 & 2) {
-        arg0->f14 = 0;
-        func_0071FD41(3, 240, 0);
-        arg0->f14 = 0;
-        arg0->f6A = -0x1260;
-        arg0->f6E = -0x24000;
-        arg0->f72 = -0x1a40;
-        arg0->f04++;
-        arg0->f38 = (int)func_0072CD45;
-        local_4i = func_0072BDB1();
-        if (!local_4i) {
+    if (dome->hitFlags & 2) {
+        dome->radius = 0;
+        PlaySnowboardSound(3, 240, 0);
+        dome->radius = 0;
+        dome->velocityX = -0x1260;
+        dome->velocityY = -0x24000;
+        dome->velocityZ = -0x1a40;
+        dome->model++;
+        dome->routine = (int)ThrowDomePiece;
+        secondPiece = FindFreeSlopeActor();
+        if (!secondPiece) {
             return;
         }
-        *(Block144 *)local_4i = *(Block144 *)arg0;
-        local_4i->f6A = -arg0->f72;
-        arg0->f6E = -0x24800;
-        local_4i->f72 = arg0->f6A;
-        local_4i->f04 = arg0->f04 + 1;
-        local_4i = func_0072BDB1();
-        if (!local_4i) {
+        *(Block144 *)secondPiece = *(Block144 *)dome;
+        secondPiece->velocityX = -dome->velocityZ;
+        dome->velocityY = -0x24800;
+        secondPiece->velocityZ = dome->velocityX;
+        secondPiece->model = dome->model + 1;
+        secondPiece = FindFreeSlopeActor();
+        if (!secondPiece) {
             return;
         }
-        *(Block144 *)local_4i = *(Block144 *)arg0;
-        local_4i->f6A = arg0->f72;
-        arg0->f6E = -0x23800;
-        local_4i->f72 = -arg0->f6A;
-        local_4i->f04 = arg0->f04 + 2;
-        switch ((u32)arg0->f3C) {
+        *(Block144 *)secondPiece = *(Block144 *)dome;
+        secondPiece->velocityX = dome->velocityZ;
+        dome->velocityY = -0x23800;
+        secondPiece->velocityZ = -dome->velocityX;
+        secondPiece->model = dome->model + 2;
+        switch ((u32)dome->contents) {
         case 1:
-            func_0072CDEA(arg0);
+            AddTableMoogle(dome);
             break;
         case 2:
-            func_0072D3A4(arg0);
+            AddThrownDomeMoogle(dome);
             break;
         case 3:
-            func_0072D416(arg0, 0);
+            AddRunningDomeMoogle(dome, 0);
             break;
         case 4:
-            func_0072D416(arg0, 1);
+            AddRunningDomeMoogle(dome, 1);
         }
     } else {
-        arg0->f38 = (int)func_0072B642;
+        dome->routine = (int)FadeSlopeActor;
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0072CD45 ff7 func_0072CD45 */
-void func_0072CD45(S_0072CD45_8 *arg0)
+/* WHAT IT DOES: Lets a piece of a broken snow dome fly.
+ * HOW: Moves it and lets it fall. After 40 frames it blinks for 30 more and goes.
+ * Entry: the piece.
+ * Exit: nothing. */
+/* @implements 0x0072CD45 ff7 ThrowDomePiece */
+void ThrowDomePiece(DomePieceActor *domePiece)
 {
-    if (arg0->f84++ > 40 && arg0->f8A++ > 30) {
-        arg0->f00 = 0;
+    if (domePiece->timer++ > 40 && domePiece->fadeFrames++ > 30) {
+        domePiece->useFlags = 0;
     } else {
-        arg0->f26 += arg0->f6A;
-        arg0->f2A += arg0->f6E;
-        arg0->f2E += arg0->f72;
-        arg0->f6E += 0x1000;
+        domePiece->placeX += domePiece->velocityX;
+        domePiece->placeY += domePiece->velocityY;
+        domePiece->placeZ += domePiece->velocityZ;
+        domePiece->velocityY += 0x1000;
     }
 }
 
-/* @draft 0x0072CDEA ff7 func_0072CDEA */
-void func_0072CDEA(S_0072CB94_8 *arg0)
+/* WHAT IT DOES: Puts a moogle that sits at a table into the course, where a snow dome has
+ *      broken.
+ * HOW: Fills one template four times: for the moogle, for the bubble above it, which is not
+ *      seen yet, for the table and for the cup. The moogle keeps the actors of the three
+ *      others.
+ * Entry: the dome.
+ * Exit: nothing. */
+/* @implements 0x0072CDEA ff7 AddTableMoogle */
+void AddTableMoogle(SnowDomeActor *dome)
 {
-    S_0072BD02_m4 *local_8a;
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *thing;
+    SlopeActor *theMoogle;
 
-    D_009544F8 = 216;
-    D_009544FA = 217;
-    D_0095451A = arg0->f26;
-    D_0095451E = arg0->f2A;
-    D_00954522 = arg0->f2E;
-    D_00954526 = D_0095451E + (int)D_00600000;
-    D_0095452C = (int)func_0072CFA1;
-    local_4i = func_0072BD02(arg0->f02, (int)&D_009544F8, 1);
-    D_009544F8 = 0;
-    D_009544FA = 0;
-    D_0095452C = (int)func_0072CF55;
-    local_4i->f3C = func_0072BD02(arg0->f02, (int)&D_009544F8, 1);
-    D_009544F8 = 220;
-    D_009544FA = 0;
-    D_0095451A = arg0->f26;
-    D_0095451E = arg0->f2A - 0x22000;
-    D_00954522 = arg0->f2E - 0x80000;
-    D_0095452C = 0;
-    local_8a = func_0072BD02(arg0->f02, (int)&D_009544F8, 1);
-    local_4i->f40 = local_8a;
-    local_8a->f6E = -0x18000;
-    D_009544F8 = 221;
-    D_009544FA = 0;
-    D_0095452C = 0;
-    local_8a = func_0072BD02(arg0->f02, (int)&D_009544F8, 1);
-    local_4i->f44 = local_8a;
-    local_8a->f6E = -0x1e000;
+    tableSceneModel = 216;
+    tableSceneSecondModel = 217;
+    tableSceneX = dome->placeX;
+    tableSceneY = dome->placeY;
+    tableSceneZ = dome->placeZ;
+    tableSceneFloor = tableSceneY + 0x600000;
+    tableSceneRoutine = (int)SeatTableMoogle;
+    theMoogle = AddSlopeActor(dome->piece, (int)&tableSceneModel, 1);
+    tableSceneModel = 0;
+    tableSceneSecondModel = 0;
+    tableSceneRoutine = (int)BlinkAngerBubble;
+    theMoogle->ownValueA = (int)AddSlopeActor(dome->piece, (int)&tableSceneModel, 1);
+    tableSceneModel = 220;
+    tableSceneSecondModel = 0;
+    tableSceneX = dome->placeX;
+    tableSceneY = dome->placeY - 0x22000;
+    tableSceneZ = dome->placeZ - 0x80000;
+    tableSceneRoutine = 0;
+    thing = AddSlopeActor(dome->piece, (int)&tableSceneModel, 1);
+    theMoogle->ownValueB = thing;
+    thing->velocityY = -0x18000;
+    tableSceneModel = 221;
+    tableSceneSecondModel = 0;
+    tableSceneRoutine = 0;
+    thing = AddSlopeActor(dome->piece, (int)&tableSceneModel, 1);
+    theMoogle->ownValueC = (int)thing;
+    thing->velocityY = -0x1e000;
 }
 
-/* @draft 0x0072CF55 ff7 func_0072CF55 */
-void func_0072CF55(S_0072CF55_8 *arg0)
+/* WHAT IT DOES: Lets the bubble above the angry moogle blink.
+ * HOW: From frame 60 on it is shown for four frames and hidden for four.
+ * Entry: the bubble.
+ * Exit: nothing. */
+/* @implements 0x0072CF55 ff7 BlinkAngerBubble */
+void BlinkAngerBubble(AngerBubbleActor *bubble)
 {
-    int local_4i;
+    int frame;
 
-    if ((local_4i = arg0->f84++) > 60) {
-        arg0->f04 = local_4i & 4 ? 222 : 0;
+    if ((frame = bubble->timer++) > 60) {
+        bubble->model = frame & 4 ? 222 : 0;
     }
 }
 
-/* @draft 0x0072CFA1 ff7 func_0072CFA1 */
-void func_0072CFA1(S_0072CFA1_8 *arg0)
+/* WHAT IT DOES: Lets the moogle sit at its table for a while and then throw the table at the
+ *      rider.
+ * HOW: After 120 frames it stands up. The table is given a sixteenth of the way to the rider as
+ *      its speed and makes him fall when it hits him. The cup is thrown to a side that is
+ *      picked by chance.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072CFA1 ff7 SeatTableMoogle */
+void SeatTableMoogle(SittingMoogleActor *moogle)
 {
-    S_0072CFA1_m4 *local_4i;
+    ThrownTableActor *thrown;
 
-    if (arg0->f84++ > 120) {
-        arg0->f84 = 0;
-        arg0->f04 = 218;
-        arg0->f06 = 219;
-        arg0->f38 = (int)func_0072D0B8;
-        arg0->f14 = 64;
-        arg0->f16 = 128;
-        local_4i = arg0->f40;
-        local_4i->f38 = (int)func_0072D226;
-        local_4i->f14 = 192;
-        local_4i->f16 = 64;
-        local_4i->f1D = 12;
-        local_4i->f1C = 12;
-        local_4i->f1B = 12;
-        local_4i->f1A = 12;
-        local_4i->f6A = (int)D_00917950->f16C - local_4i->f26 >> 4;
-        local_4i->f72 = (int)D_00917950->f174 - local_4i->f2E >> 4;
-        local_4i = arg0->f44;
-        local_4i->f38 = (int)func_0072D31F;
-        local_4i->f6A = (16 - (rand() & 0x1f)) * 0x800;
+    if (moogle->timer++ > 120) {
+        moogle->timer = 0;
+        moogle->model = 218;
+        moogle->secondModel = 219;
+        moogle->routine = (int)AngerTableMoogle;
+        moogle->radius = 64;
+        moogle->height = 128;
+        thrown = moogle->table;
+        thrown->routine = (int)ThrowMoogleTable;
+        thrown->radius = 192;
+        thrown->height = 64;
+        thrown->stepFastAbove = 12;
+        thrown->stepFast = 12;
+        thrown->stepSlowAbove = 12;
+        thrown->stepSlow = 12;
+        thrown->velocityX = (int)snowboard->riderX - thrown->placeX >> 4;
+        thrown->velocityZ = (int)snowboard->riderZ - thrown->placeZ >> 4;
+        thrown = moogle->cup;
+        thrown->routine = (int)ThrowMoogleCup;
+        thrown->velocityX = (16 - (rand() & 0x1f)) * 0x800;
     }
 }
 
-/* @draft 0x0072D0B8 ff7 func_0072D0B8 */
-void func_0072D0B8(S_0072D0B8_8 *arg0)
+/* WHAT IT DOES: Lets the angry moogle stand and sit down again.
+ * HOW: It sits down after 60 frames. A fast hit sends it flying and takes the bubble away;
+ *      after a slow touch it goes away.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072D0B8 ff7 AngerTableMoogle */
+void AngerTableMoogle(AngryMoogleActor *moogle)
 {
-    u8 *local_4i;
+    u8 *bubble;
 
-    if (arg0->f01) {
-        if (arg0->f01 & 2) {
-            arg0->f01 = 0;
-            arg0->f14 = 0;
-            arg0->f6A = arg0->f7C;
-            arg0->f6E = -0x20000;
-            arg0->f72 = arg0->f80;
-            arg0->f04 = 202;
-            arg0->f06 = 208;
-            local_4i = arg0->f3C;
-            *local_4i = 0;
-            arg0->f38 = (int)func_0072C634;
-            func_0071FD41(3, 309, 0);
+    if (moogle->hitFlags) {
+        if (moogle->hitFlags & 2) {
+            moogle->hitFlags = 0;
+            moogle->radius = 0;
+            moogle->velocityX = moogle->hitVelocityX;
+            moogle->velocityY = -0x20000;
+            moogle->velocityZ = moogle->hitVelocityZ;
+            moogle->model = 202;
+            moogle->secondModel = 208;
+            bubble = moogle->bubble;
+            *bubble = 0;
+            moogle->routine = (int)ThrowSlopeMoogle;
+            PlaySnowboardSound(3, 309, 0);
         } else {
-            arg0->f84 = 0;
-            arg0->f38 = (int)func_0072D1A3;
+            moogle->timer = 0;
+            moogle->routine = (int)FadeTableMoogle;
         }
-    } else if (arg0->f84++ == 60) {
-        arg0->f04 = 216;
-        arg0->f06 = 217;
+    } else if (moogle->timer++ == 60) {
+        moogle->model = 216;
+        moogle->secondModel = 217;
     }
 }
 
-/* @draft 0x0072D1A3 ff7 func_0072D1A3 */
-void func_0072D1A3(S_0072D1A3_8 *arg0)
+/* WHAT IT DOES: Lets the angry moogle and its bubble go.
+ * HOW: Waits 60 frames, lets both blink for 30 more and gives them back.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072D1A3 ff7 FadeTableMoogle */
+void FadeTableMoogle(LeavingMoogleActor *moogle)
 {
-    S_0072D1A3_m4 *local_4i;
+    BubbleFadeActor *bubble;
 
-    if (arg0->f84++ > 60) {
-        local_4i = arg0->f3C;
-        if (arg0->f8A++ > 30) {
-            arg0->f00 = 0;
-            local_4i->f00 = 0;
+    if (moogle->timer++ > 60) {
+        bubble = moogle->bubble;
+        if (moogle->fadeFrames++ > 30) {
+            moogle->useFlags = 0;
+            bubble->useFlags = 0;
         } else {
-            local_4i->f8A = arg0->f8A;
+            bubble->fadeFrames = moogle->fadeFrames;
         }
     }
 }
 
-/* @draft 0x0072D226 ff7 func_0072D226 */
-void func_0072D226(S_0072D226_8 *arg0)
+/* WHAT IT DOES: Lets the table fly toward the rider.
+ * HOW: Moves it, lets it fall and turns it over for 21 frames. On the ground, or when it has
+ *      hit him, it is no longer in his way.
+ * Entry: the table.
+ * Exit: nothing. */
+/* @implements 0x0072D226 ff7 ThrowMoogleTable */
+void ThrowMoogleTable(FlyingTableActor *table)
 {
-    int local_8a;
-    int local_4i;
+    int nextY;
+    int ground;
 
-    arg0->f26 += arg0->f6A;
-    arg0->f2E += arg0->f72;
-    arg0->f6E += 0x1000;
-    local_8a = arg0->f2A + arg0->f6E;
-    local_4i = func_0072BA78(arg0->f2E);
-    if (local_8a > local_4i) {
-        local_8a = local_4i;
-        arg0->f14 = 0;
-        arg0->f38 = (int)func_0072B642;
+    table->placeX += table->velocityX;
+    table->placeZ += table->velocityZ;
+    table->velocityY += 0x1000;
+    nextY = table->placeY + table->velocityY;
+    ground = GetWideSlopeHeight(table->placeZ);
+    if (nextY > ground) {
+        nextY = ground;
+        table->radius = 0;
+        table->routine = (int)FadeSlopeActor;
     }
-    arg0->f2A = local_8a;
-    if (arg0->f86++ < 21) {
-        arg0->f1E += 96;
-        arg0->f24 = 0;
+    table->placeY = nextY;
+    if (table->rollFrames++ < 21) {
+        table->turnX += 96;
+        table->hasMatrix = 0;
     }
-    if (arg0->f01) {
-        arg0->f14 = 0;
-        arg0->f01 = 0;
-        func_0071FD41(3, 240, 0);
+    if (table->hitFlags) {
+        table->radius = 0;
+        table->hitFlags = 0;
+        PlaySnowboardSound(3, 240, 0);
     }
 }
 
-/* @draft 0x0072D31F ff7 func_0072D31F */
-void func_0072D31F(S_0072D31F_8 *arg0)
+/* WHAT IT DOES: Lets the cup fly.
+ * HOW: Moves it 4 units back in each frame and lets it fall until it lies on the ground.
+ * Entry: the cup.
+ * Exit: nothing. */
+/* @implements 0x0072D31F ff7 ThrowMoogleCup */
+void ThrowMoogleCup(FlyingCupActor *cup)
 {
-    int local_8a;
-    int local_4i;
+    int nextY;
+    int ground;
 
-    arg0->f26 += arg0->f6A;
-    arg0->f2E -= 0x4000;
-    arg0->f6E += 0x1000;
-    local_8a = arg0->f2A + arg0->f6E;
-    local_4i = func_0072BA78(arg0->f2E) + 32;
-    if (local_8a > local_4i) {
-        local_8a = local_4i;
-        arg0->f38 = (int)func_0072B642;
+    cup->placeX += cup->velocityX;
+    cup->placeZ -= 0x4000;
+    cup->velocityY += 0x1000;
+    nextY = cup->placeY + cup->velocityY;
+    ground = GetWideSlopeHeight(cup->placeZ) + 32;
+    if (nextY > ground) {
+        nextY = ground;
+        cup->routine = (int)FadeSlopeActor;
     }
-    arg0->f2A = local_8a;
+    cup->placeY = nextY;
 }
 
-/* @draft 0x0072D3A4 ff7 func_0072D3A4 */
-void func_0072D3A4(S_0072CB94_8 *arg0)
+/* WHAT IT DOES: Lets a moogle fly out of a snow dome that has broken.
+ * HOW: Gives it the place and the speed of the first piece of the dome.
+ * Entry: the dome.
+ * Exit: nothing. */
+/* @implements 0x0072D3A4 ff7 AddThrownDomeMoogle */
+void AddThrownDomeMoogle(SnowDomeActor *dome)
 {
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *moogle;
 
-    *(Block16 *)D_00954562 = *(Block16 *)((char *)arg0 + 38);
-    local_4i = func_0072BD02(D_00917950->fEC, (int)D_00954540, 1);
-    *(Block16 *)((char *)local_4i + 106) = *(Block16 *)((char *)arg0 + 106);
+    *(Block16 *)domeMoogleX = *(Block16 *)((char *)dome + 38);
+    moogle = AddSlopeActor(snowboard->pieceInCourse, (int)domeMoogleTemplate, 1);
+    *(Block16 *)((char *)moogle + 106) = *(Block16 *)((char *)dome + 106);
 }
 
-/* @draft 0x0072D416 ff7 func_0072D416 */
-void func_0072D416(S_0072CB94_8 *arg0, int arg1)
+/* WHAT IT DOES: Lets a moogle fly out of a snow dome that will run away in a curve.
+ * HOW: Gives it the place and the speed of the first piece of the dome and the side to which it
+ *      will turn.
+ * Entry: the dome; 1 for the one side, 0 for the other.
+ * Exit: nothing. */
+/* @implements 0x0072D416 ff7 AddRunningDomeMoogle */
+void AddRunningDomeMoogle(SnowDomeActor *dome, int side)
 {
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *moogle;
 
-    D_009545C0 = arg1 ? 32 : -32;
-    *(Block16 *)D_009545AA = *(Block16 *)((char *)arg0 + 38);
-    local_4i = func_0072BD02(D_00917950->fEC, (int)D_00954588, 1);
-    *(Block16 *)((char *)local_4i + 106) = *(Block16 *)((char *)arg0 + 106);
+    runningMoogleTurn = side ? 32 : -32;
+    *(Block16 *)runningMoogleX = *(Block16 *)((char *)dome + 38);
+    moogle = AddSlopeActor(snowboard->pieceInCourse, (int)runningMoogleTemplate, 1);
+    *(Block16 *)((char *)moogle + 106) = *(Block16 *)((char *)dome + 106);
 }
 
-/* @draft 0x0072D499 ff7 func_0072D499 */
-void func_0072D499(S_0072D499_8 *arg0)
+/* WHAT IT DOES: Lets a moogle that was thrown out of a snow dome come down on its feet.
+ * HOW: It turns over in the air. On the ground it stands up in the rider's way and begins to
+ *      run. It is given back when the rider is more than 512 units past it.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072D499 ff7 LandDomeMoogle */
+void LandDomeMoogle(DomeMoogleActor *moogle)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int nextY;
+    int distance;
+    int groundHere;
 
-    local_8 = (int)D_00917950->f174 - arg0->f2E >> 12;
-    if (local_8 > 512) {
-        arg0->f00 = 0;
+    distance = (int)snowboard->riderZ - moogle->placeZ >> 12;
+    if (distance > 512) {
+        moogle->useFlags = 0;
     } else {
-        arg0->f26 += arg0->f6A;
-        arg0->f2E += arg0->f72;
-        local_4i = func_0072BA78(arg0->f2E);
-        arg0->f6E += 0x1000;
-        local_Cb = arg0->f2A + arg0->f6E;
-        if (arg0->f6E > 0 && local_Cb > local_4i - 0x40000) {
-            arg0->f00 = 1;
-            arg0->f04 = 219;
-            arg0->f06 = 218;
-            arg0->f14 = 64;
-            arg0->f2A = local_4i;
-            arg0->f1E = 0;
-            arg0->f20 = 0;
-            arg0->f24 = 0;
-            arg0->f18 = 64;
-            arg0->f16 = 64;
-            arg0->f1D = 10;
-            arg0->f1C = 10;
-            arg0->f86 = 0;
-            arg0->f84 = 0;
-            arg0->f38 = (int)func_0072D62B;
-            func_0071FD41(3, 56, 0);
+        moogle->placeX += moogle->velocityX;
+        moogle->placeZ += moogle->velocityZ;
+        groundHere = GetWideSlopeHeight(moogle->placeZ);
+        moogle->velocityY += 0x1000;
+        nextY = moogle->placeY + moogle->velocityY;
+        if (moogle->velocityY > 0 && nextY > groundHere - 0x40000) {
+            moogle->useFlags = 1;
+            moogle->model = 219;
+            moogle->secondModel = 218;
+            moogle->radius = 64;
+            moogle->placeY = groundHere;
+            moogle->turnX = 0;
+            moogle->turnY = 0;
+            moogle->hasMatrix = 0;
+            moogle->lowHeight = 64;
+            moogle->height = 64;
+            moogle->stepFastAbove = 10;
+            moogle->stepFast = 10;
+            moogle->rollFrames = 0;
+            moogle->timer = 0;
+            moogle->routine = (int)RunSlopeMoogle;
+            PlaySnowboardSound(3, 56, 0);
         } else {
-            arg0->f2A = local_Cb;
-            if (arg0->f86++ < 64) {
-                arg0->f1E += -64;
-                arg0->f24 = 0;
+            moogle->placeY = nextY;
+            if (moogle->rollFrames++ < 64) {
+                moogle->turnX += -64;
+                moogle->hasMatrix = 0;
             }
         }
     }
 }
 
-/* @draft 0x0072D62B ff7 func_0072D62B */
-void func_0072D62B(S_0072D62B_8 *arg0)
+/* WHAT IT DOES: Lets a moogle run away in a curve.
+ * HOW: After 15 frames it runs 12 units in each frame and turns a little. At the edge of the
+ *      course it falls over; the models for that are set but written over at once by those for
+ *      running. A fast hit sends it flying, a slow touch lets it fade.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072D62B ff7 RunSlopeMoogle */
+void RunSlopeMoogle(RunningMoogleActor *moogle)
 {
-    int local_8a;
-    S_0072D62B_m4 *local_4i;
+    int turn;
+    ScreenSpriteRequest *scratch;
 
-    local_4i = (S_0072D62B_m4 *)func_00660AC0(0);
-    if (arg0->f01) {
-        if (arg0->f01 & 2) {
-            arg0->f01 = 0;
-            arg0->f14 = 0;
-            arg0->f6A = arg0->f7C;
-            arg0->f6E = -0x20000;
-            arg0->f72 = arg0->f80;
-            arg0->f04 = 202;
-            arg0->f06 = 208;
-            arg0->f38 = (int)func_0072C634;
-            func_0071FD41(3, 309, 0);
+    scratch = (ScreenSpriteRequest *)GetScratchpad(0);
+    if (moogle->hitFlags) {
+        if (moogle->hitFlags & 2) {
+            moogle->hitFlags = 0;
+            moogle->radius = 0;
+            moogle->velocityX = moogle->hitVelocityX;
+            moogle->velocityY = -0x20000;
+            moogle->velocityZ = moogle->hitVelocityZ;
+            moogle->model = 202;
+            moogle->secondModel = 208;
+            moogle->routine = (int)ThrowSlopeMoogle;
+            PlaySnowboardSound(3, 309, 0);
         } else {
-            arg0->f84 = 0;
-            arg0->f38 = (int)func_0072B642;
+            moogle->timer = 0;
+            moogle->routine = (int)FadeSlopeActor;
         }
-    } else if (arg0->f86) {
-        if (arg0->f1E != 0x400) {
-            arg0->f1E += 128;
-            arg0->f24 = 0;
+    } else if (moogle->isAtEdge) {
+        if (moogle->turnX != 0x400) {
+            moogle->turnX += 128;
+            moogle->hasMatrix = 0;
         }
-    } else if (arg0->f84++ < 15) {
+    } else if (moogle->timer++ < 15) {
     } else {
-        arg0->f20 += arg0->f3C;
-        local_8a = arg0->f20;
-        arg0->f20 = local_8a;
-        arg0->f24 = 0;
-        func_0072D86F((S_0065EE1B_8 *)((int)local_4i + 68), local_8a);
-        local_4i->f62 = 0;
-        local_4i->f66 = 0xf400;
-        func_0065EA66((S_0065EA66_8 *)((int)local_4i + 68), (S_0065EA66_C *)((int)local_4i + 98), (int)local_4i + 86);
-        arg0->f26 += local_4i->f56 * 16;
-        arg0->f2E += local_4i->f5E * 16;
-        arg0->f2A = func_0072BA78(arg0->f2E);
-        local_8a = arg0->f26;
-        local_8a = local_8a >> 12 & 0xfffff;
-        if (local_8a > 0xf0900 || local_8a < 0xefda0) {
-            arg0->f86 = 1;
-            arg0->f04 = 227;
-            arg0->f06 = 228;
+        moogle->turnY += moogle->turnStep;
+        turn = moogle->turnY;
+        moogle->turnY = turn;
+        moogle->hasMatrix = 0;
+        MakeUprightTurn((PsxTurnMatrix *)((int)scratch + 68), turn);
+        scratch->vectorX = 0;
+        scratch->vectorZ = 0xf400;
+        PsxTurnShortToLong((PsxTurnMatrix *)((int)scratch + 68), (PsxShortVector *)((int)scratch + 98), (int)scratch + 86);
+        moogle->placeX += scratch->turnedX * 16;
+        moogle->placeZ += scratch->turnedZ * 16;
+        moogle->placeY = GetWideSlopeHeight(moogle->placeZ);
+        turn = moogle->placeX;
+        turn = turn >> 12 & 0xfffff;
+        if (turn > 0xf0900 || turn < 0xefda0) {
+            moogle->isAtEdge = 1;
+            moogle->model = 227;
+            moogle->secondModel = 228;
         }
-        arg0->f04 = 201;
-        arg0->f06 = func_0072D885(arg0->f84 >> 1);
+        moogle->model = 201;
+        moogle->secondModel = GetRunningMoogleModel(moogle->timer >> 1);
     }
 }
 
-/* @draft 0x0072D86F ff7 func_0072D86F */
-void func_0072D86F(S_0065EE1B_8 *arg0, s16 arg1)
+/* WHAT IT DOES: Writes the matrix of a turn about the upright axis.
+ * HOW: Calls PsxMakeTurnY with the values the other way round.
+ * Entry: the matrix; the angle, 4096 to a circle.
+ * Exit: nothing. */
+/* @implements 0x0072D86F ff7 MakeUprightTurn */
+void MakeUprightTurn(PsxTurnMatrix *matrix, s16 angle)
 {
-    func_0065F03D(arg1, arg0);
+    PsxMakeTurnY(angle, matrix);
 }
 
-/* @draft 0x0072D885 ff7 func_0072D885 */
-s16 func_0072D885(int arg0)
+/* WHAT IT DOES: Gives the model of a running moogle's body for a step.
+ * HOW: Six models follow each other.
+ * Entry: the step.
+ * Exit: returns the number of the model. */
+/* @implements 0x0072D885 ff7 GetRunningMoogleModel */
+s16 GetRunningMoogleModel(int runStep)
 {
-    return D_00954660[arg0 % 6];
+    return runningMoogleModels[runStep % 6];
 }
 
-/* @draft 0x0072D89D ff7 func_0072D89D */
-void func_0072D89D(S_0072D89D_8 *arg0)
+/* WHAT IT DOES: Lets a snowball with a moogle on it roll to and fro.
+ * HOW: The step follows a cosine along the direction of the ball, and the ball turns with it.
+ *      The moogle runs on top. A fast hit sends the two flying to the two sides of the rider's
+ *      way; the piece is noted, so that the balloons near it fly off. After a slow touch both
+ *      go after 60 frames.
+ * Entry: the snowball.
+ * Exit: nothing. */
+/* @implements 0x0072D89D ff7 RollSlopeSnowball */
+void RollSlopeSnowball(RollingBallActor *ball)
 {
-    int local_Cb;
-    S_0072D89D_m8 *local_8;
-    S_0072D89D_m4 *local_4i;
+    int thisShift;
+    BallMoogleActor *moogle;
+    ScreenSpriteRequest *work;
 
-    local_4i = (S_0072D89D_m4 *)func_00660AC0(0);
-    local_8 = arg0->f3C;
-    if (arg0->f84) {
-        if (arg0->f86++ > 60 && (arg0->f8A++, local_8->f8A++, arg0->f8A > 30)) {
-            arg0->f00 = 0;
-            local_8->f00 = 0;
+    work = (ScreenSpriteRequest *)GetScratchpad(0);
+    moogle = ball->moogle;
+    if (ball->isBrushed) {
+        if (ball->frame++ > 60 && (ball->fadeFrames++, moogle->fadeFrames++, ball->fadeFrames > 30)) {
+            ball->useFlags = 0;
+            moogle->useFlags = 0;
             return;
         }
-    } else if (arg0->f01) {
-        D_00DCD784 = arg0->f02;
-        if (arg0->f01 & 2) {
-            arg0->f14 = 0;
-            local_4i->f62 = arg0->f7C >> 12;
-            local_4i->f66 = arg0->f80 >> 12;
-            func_0072D86F((S_0065EE1B_8 *)((int)local_4i + 68), 256);
-            func_0065EA66((S_0065EA66_8 *)((int)local_4i + 68), (S_0065EA66_C *)((int)local_4i + 98), (int)local_4i + 86);
-            arg0->f6A = local_4i->f56 << 12;
-            arg0->f6E = -0x28000;
-            arg0->f72 = local_4i->f5E << 12;
-            arg0->f38 = (int)func_0072DBE7;
-            func_0072D86F((S_0065EE1B_8 *)((int)local_4i + 68), 0xf00);
-            func_0065EA66((S_0065EA66_8 *)((int)local_4i + 68), (S_0065EA66_C *)((int)local_4i + 98), (int)local_4i + 86);
-            local_8->f6A = local_4i->f56 << 12;
-            local_8->f6E = -0x28000;
-            local_8->f72 = local_4i->f5E << 12;
-            local_8->f38 = (int)func_0072DBE7;
-            local_8->f04 = 202;
-            local_8->f06 = 208;
-            func_0071FD41(3, 309, 0);
+    } else if (ball->hitFlags) {
+        slopeHitPiece = ball->piece;
+        if (ball->hitFlags & 2) {
+            ball->radius = 0;
+            work->vectorX = ball->hitVelocityX >> 12;
+            work->vectorZ = ball->hitVelocityZ >> 12;
+            MakeUprightTurn((PsxTurnMatrix *)((int)work + 68), 256);
+            PsxTurnShortToLong((PsxTurnMatrix *)((int)work + 68), (PsxShortVector *)((int)work + 98), (int)work + 86);
+            ball->velocityX = work->turnedX << 12;
+            ball->velocityY = -0x28000;
+            ball->velocityZ = work->turnedZ << 12;
+            ball->routine = (int)ThrowSlopeSnowball;
+            MakeUprightTurn((PsxTurnMatrix *)((int)work + 68), 0xf00);
+            PsxTurnShortToLong((PsxTurnMatrix *)((int)work + 68), (PsxShortVector *)((int)work + 98), (int)work + 86);
+            moogle->velocityX = work->turnedX << 12;
+            moogle->velocityY = -0x28000;
+            moogle->velocityZ = work->turnedZ << 12;
+            moogle->routine = (int)ThrowSlopeSnowball;
+            moogle->model = 202;
+            moogle->secondModel = 208;
+            PlaySnowboardSound(3, 309, 0);
         } else {
-            arg0->f84 = 1;
+            ball->isBrushed = 1;
         }
     }
-    local_4i->f62 = 0;
-    local_4i->f64 = 0;
-    local_Cb = arg0->f40;
-    local_4i->f66 = func_00661FBD(arg0->f86++ << local_Cb);
-    arg0->f22 = func_00661FF8(arg0->f86 << local_Cb);
-    arg0->f24 = 0;
-    func_0072D86F((S_0065EE1B_8 *)((int)local_4i + 68), arg0->f20 + 0x400);
-    func_0065EB5B((S_0065EB5B_8 *)((int)local_4i + 68), (S_0065EB5B_C *)((int)local_4i + 98), (int)local_4i + 98);
-    local_Cb = arg0->f44;
-    arg0->f26 += local_4i->f62 << local_Cb;
-    local_8->f26 = arg0->f26;
-    arg0->f2E += local_4i->f66 << local_Cb;
-    local_8->f2E = arg0->f2E;
-    local_8->f06 = func_0072D885(local_8->f86++ >> 2);
+    work->vectorX = 0;
+    work->vectorY = 0;
+    thisShift = ball->angleShift;
+    work->vectorZ = PsxCos(ball->frame++ << thisShift);
+    ball->turnZ = PsxSin(ball->frame << thisShift);
+    ball->hasMatrix = 0;
+    MakeUprightTurn((PsxTurnMatrix *)((int)work + 68), ball->turnY + 0x400);
+    PsxTurnShortToShort((PsxTurnMatrix *)((int)work + 68), (PsxShortVector *)((int)work + 98), (int)work + 98);
+    thisShift = ball->pathShift;
+    ball->placeX += work->vectorX << thisShift;
+    moogle->placeX = ball->placeX;
+    ball->placeZ += work->vectorZ << thisShift;
+    moogle->placeZ = ball->placeZ;
+    moogle->secondModel = GetRunningMoogleModel(moogle->frame++ >> 2);
 }
 
-/* @draft 0x0072DBE7 ff7 func_0072DBE7 */
-void func_0072DBE7(S_0072DBE7_8 *arg0)
+/* WHAT IT DOES: Lets the snowball or the moogle on it fly off.
+ * HOW: Moves it, lets it fall and turns it over. After 60 frames it blinks for 30 more and
+ *      goes.
+ * Entry: the snowball or the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072DBE7 ff7 ThrowSlopeSnowball */
+void ThrowSlopeSnowball(ThrownBallActor *actor)
 {
-    if (arg0->f84++ > 60 && arg0->f8A++ > 30) {
-        arg0->f00 = 0;
+    if (actor->timer++ > 60 && actor->fadeFrames++ > 30) {
+        actor->useFlags = 0;
     } else {
-        arg0->f02 = D_00917950->fEC;
-        arg0->f26 += arg0->f6A;
-        arg0->f6E += 0x1000;
-        arg0->f2A += arg0->f6E;
-        arg0->f2E += arg0->f72;
-        arg0->f1E += 128;
-        arg0->f24 = 0;
+        actor->piece = snowboard->pieceInCourse;
+        actor->placeX += actor->velocityX;
+        actor->velocityY += 0x1000;
+        actor->placeY += actor->velocityY;
+        actor->placeZ += actor->velocityZ;
+        actor->turnX += 128;
+        actor->hasMatrix = 0;
     }
 }
 
-/* @draft 0x0072DCBB ff7 func_0072DCBB */
-void func_0072DCBB(S_0072DDB8_8 *arg0)
+/* WHAT IT DOES: Lets the moogle with the arrow stand and then hop.
+ * HOW: After 15 frames it jumps up. A fast hit sends it flying, a slow touch lets it fade.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072DCBB ff7 UpdateSignMoogle */
+void UpdateSignMoogle(SignMoogleActor *moogle)
 {
-    if (arg0->f01) {
-        if (arg0->f01 & 2) {
-            func_0072DDB8(arg0);
+    if (moogle->hitFlags) {
+        if (moogle->hitFlags & 2) {
+            KnockSignMoogle(moogle);
             return;
         }
-        arg0->f38 = (int)func_0072B642;
+        moogle->routine = (int)FadeSlopeActor;
     }
-    if (arg0->f84++ > 15) {
-        arg0->f6E = -0x10000;
-        arg0->f38 = (int)func_0072DD2E;
+    if (moogle->timer++ > 15) {
+        moogle->velocityY = -0x10000;
+        moogle->routine = (int)HopSignMoogle;
     }
 }
 
-/* @draft 0x0072DD2E ff7 func_0072DD2E */
-void func_0072DD2E(S_0072DDB8_8 *arg0)
+/* WHAT IT DOES: Lets the moogle with the arrow hop.
+ * HOW: It rises and falls until it is back on the ground, with another body in the air. A fast
+ *      hit sends it flying.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072DD2E ff7 HopSignMoogle */
+void HopSignMoogle(SignMoogleActor *moogle)
 {
-    if (arg0->f01 & 2) {
-        func_0072DDB8(arg0);
+    if (moogle->hitFlags & 2) {
+        KnockSignMoogle(moogle);
     } else {
-        arg0->f6E += 0x1000;
-        arg0->f2A += arg0->f6E;
-        if (arg0->f2A > arg0->f32) {
-            arg0->f84 = 0;
-            arg0->f2A = arg0->f32;
-            arg0->f06 = 229;
-            arg0->f38 = (int)func_0072DCBB;
+        moogle->velocityY += 0x1000;
+        moogle->placeY += moogle->velocityY;
+        if (moogle->placeY > moogle->floorY) {
+            moogle->timer = 0;
+            moogle->placeY = moogle->floorY;
+            moogle->secondModel = 229;
+            moogle->routine = (int)UpdateSignMoogle;
         } else {
-            arg0->f06 = 208;
+            moogle->secondModel = 208;
         }
     }
 }
 
-/* @draft 0x0072DDB8 ff7 func_0072DDB8 */
-void func_0072DDB8(S_0072DDB8_8 *arg0)
+/* WHAT IT DOES: Sends the moogle with the arrow flying when the rider hits it.
+ * HOW: Gives it the speed of the rider and a jump upwards, and plays its cry. It is kept when
+ *      he has passed.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072DDB8 ff7 KnockSignMoogle */
+void KnockSignMoogle(SignMoogleActor *moogle)
 {
-    arg0->f00 = 2;
-    arg0->f84 = 0;
-    arg0->f14 = 0;
-    arg0->f6A = arg0->f7C;
-    arg0->f6E = -0x20000;
-    arg0->f72 = arg0->f80;
-    arg0->f38 = (int)func_0072DE18;
-    func_0071FD41(3, 309, 0);
+    moogle->useFlags = 2;
+    moogle->timer = 0;
+    moogle->radius = 0;
+    moogle->velocityX = moogle->hitVelocityX;
+    moogle->velocityY = -0x20000;
+    moogle->velocityZ = moogle->hitVelocityZ;
+    moogle->routine = (int)ThrowSignMoogle;
+    PlaySnowboardSound(3, 309, 0);
 }
 
-/* @draft 0x0072DE18 ff7 func_0072DE18 */
-void func_0072DE18(S_0072DE18_8 *arg0)
+/* WHAT IT DOES: Lets the moogle with the arrow fly off.
+ * HOW: Moves it, lets it fall and turns it over. After 60 frames it blinks for 30 more and
+ *      goes.
+ * Entry: the moogle.
+ * Exit: nothing. */
+/* @implements 0x0072DE18 ff7 ThrowSignMoogle */
+void ThrowSignMoogle(ThrownSignMoogleActor *moogle)
 {
-    if (arg0->f84++ > 60 && arg0->f8A++ > 30) {
-        arg0->f00 = 0;
+    if (moogle->timer++ > 60 && moogle->fadeFrames++ > 30) {
+        moogle->useFlags = 0;
     } else {
-        arg0->f26 += arg0->f6A;
-        arg0->f6E += 0x1000;
-        arg0->f2A += arg0->f6E;
-        arg0->f2E += arg0->f72;
-        arg0->f1E += 128;
-        arg0->f24 = 0;
+        moogle->placeX += moogle->velocityX;
+        moogle->velocityY += 0x1000;
+        moogle->placeY += moogle->velocityY;
+        moogle->placeZ += moogle->velocityZ;
+        moogle->turnX += 128;
+        moogle->hasMatrix = 0;
     }
 }
 
-/* @draft 0x0072DED8 ff7 func_0072DED8 */
+/* WHAT IT DOES: Lets a balloon float and gives the rider what it is worth when he catches it.
+ * HOW: A caught balloon plays a sound and goes. Kind 3 begins the ride against the clock, kind
+ *      4 gives the boost, the others give 1, 3 or 5 points. Else it takes the next of its four
+ *      models every eighth frame and moves up and down. When something was hit on its piece or
+ *      on the next one, it flies away.
+ * Entry: the balloon.
+ * Exit: nothing. */
+/* @implements 0x0072DED8 ff7 UpdateSlopeBalloon */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0072DED8(S_0072DED8_8 *arg0)
+void UpdateSlopeBalloon(BalloonActor *balloon)
 {
-    int local_4i;
+    int frame;
 
-    if (arg0->f01) {
-        arg0->f00 = 0;
-        func_0071FD41(3, 249, 0);
-        switch (arg0->f3C) {
+    if (balloon->hitFlags) {
+        balloon->useFlags = 0;
+        PlaySnowboardSound(3, 249, 0);
+        switch (balloon->kind) {
         case 3:
-            func_0072E108(0, 0);
-            D_00917950->f80 = 1;
+            ShowTimeAttackTitle(0, 0);
+            snowboard->isTimeAttack = 1;
             break;
         case 4:
-            func_0072E168(0, 0);
-            D_00917950->f82 = 1;
+            ShowBoostTitle(0, 0);
+            snowboard->hasBoost = 1;
             break;
         default:
-            D_00917950->f7C += D_00954700[arg0->f3C];
+            snowboard->balloonPoints += slopeBalloonPoints[balloon->kind];
         }
     } else {
-        local_4i = arg0->f84;
-        arg0->f84++;
-        arg0->f04 = (local_4i >> 3 & 3) + 184;
-        arg0->f10 = arg0->f10 & 0xf | (local_4i >> 3 & 3) * 16;
-        arg0->f2A += func_00661FF8(local_4i * 32) * 2;
-        if (D_00DCD784 && abs(D_00DCD784 - arg0->f02) <= 1) {
-            arg0->f38 = (int)func_0072E02D;
-            D_00DCD784 = 0;
+        frame = balloon->frame;
+        balloon->frame++;
+        balloon->model = (frame >> 3 & 3) + 184;
+        balloon->drawValue = balloon->drawValue & 0xf | (frame >> 3 & 3) * 16;
+        balloon->placeY += PsxSin(frame * 32) * 2;
+        if (slopeHitPiece && abs(slopeHitPiece - balloon->piece) <= 1) {
+            balloon->routine = (int)ReleaseSlopeBalloon;
+            slopeHitPiece = 0;
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0072E02D ff7 func_0072E02D */
-void func_0072E02D(S_0072E02D_8 *arg0)
+/* WHAT IT DOES: Lets a balloon fly away.
+ * HOW: It rises faster and faster. After 60 frames it blinks for 30 more and goes.
+ * Entry: the balloon.
+ * Exit: nothing. */
+/* @implements 0x0072E02D ff7 ReleaseSlopeBalloon */
+void ReleaseSlopeBalloon(LeavingBalloonActor *balloon)
 {
-    int local_4i;
+    int frame;
 
-    if (arg0->f88++ > 60 && arg0->f8A++ > 30) {
-        arg0->f00 = 0;
+    if (balloon->leaveFrames++ > 60 && balloon->fadeFrames++ > 30) {
+        balloon->useFlags = 0;
     } else {
-        local_4i = arg0->f84;
-        arg0->f84++;
-        arg0->f04 = (local_4i >> 3 & 3) + 184;
-        arg0->f10 = arg0->f10 & 0xf | (local_4i >> 3 & 3) * 16;
-        arg0->f2A += arg0->f6E;
-        arg0->f6E -= 0x800;
+        frame = balloon->frame;
+        balloon->frame++;
+        balloon->model = (frame >> 3 & 3) + 184;
+        balloon->drawValue = balloon->drawValue & 0xf | (frame >> 3 & 3) * 16;
+        balloon->placeY += balloon->velocityY;
+        balloon->velocityY -= 0x800;
     }
 }
 
-/* @draft 0x0072E108 ff7 func_0072E108 */
-void func_0072E108(s16 arg0, int arg1)
+/* WHAT IT DOES: Shows the title of the ride against the clock.
+ * HOW: Adds an actor without a model that draws the title. It is kept when the rider has
+ *      passed.
+ * Entry: the piece; the second value is not used.
+ * Exit: nothing. */
+/* @implements 0x0072E108 ff7 ShowTimeAttackTitle */
+void ShowTimeAttackTitle(s16 piece, int notUsed)
 {
-    D_00954254 = (int)func_0072E12B;
-    func_0072BD02(arg0, (int)D_00954220, 2);
+    slopeTitleRoutine = (int)UpdateTimeAttackTitle;
+    AddSlopeActor(piece, (int)slopeTitleTemplate, 2);
 }
 
-/* @draft 0x0072E12B ff7 func_0072E12B */
-void func_0072E12B(S_0072E12B_8 *arg0)
+/* WHAT IT DOES: Draws the title of the ride against the clock for 60 frames.
+ * HOW: Calls DrawTimeAttackTitle and gives the actor back at the end.
+ * Entry: the title.
+ * Exit: nothing. */
+/* @implements 0x0072E12B ff7 UpdateTimeAttackTitle */
+void UpdateTimeAttackTitle(TimeAttackTitleActor *title)
 {
-    ((Object *)D_00DC92BC)->func_00724F42();
-    if (arg0->f84++ > 60) {
-        arg0->f00 = 0;
+    ((Object *)snowboardPanel)->DrawTimeAttackTitle();
+    if (title->timer++ > 60) {
+        title->useFlags = 0;
     }
 }
 
-/* @draft 0x0072E168 ff7 func_0072E168 */
-void func_0072E168(s16 arg0, int arg1)
+/* WHAT IT DOES: Shows the title of the boost.
+ * HOW: Adds an actor without a model that draws the title. It is kept when the rider has
+ *      passed.
+ * Entry: the piece; the second value is not used.
+ * Exit: nothing. */
+/* @implements 0x0072E168 ff7 ShowBoostTitle */
+void ShowBoostTitle(s16 piece, int notUsed)
 {
-    D_00954254 = (int)func_0072E18B;
-    func_0072BD02(arg0, (int)D_00954220, 2);
+    slopeTitleRoutine = (int)UpdateBoostTitle;
+    AddSlopeActor(piece, (int)slopeTitleTemplate, 2);
 }
 
-/* @draft 0x0072E18B ff7 func_0072E18B */
-void func_0072E18B(S_0072E18B_8 *arg0)
+/* WHAT IT DOES: Draws the title of the boost for 60 frames.
+ * HOW: Calls DrawBoostTitle and gives the actor back at the end.
+ * Entry: the title.
+ * Exit: nothing. */
+/* @implements 0x0072E18B ff7 UpdateBoostTitle */
+void UpdateBoostTitle(BoostTitleActor *title)
 {
-    ((Object *)D_00DC92BC)->func_00724AA0();
-    if (arg0->f84++ > 60) {
-        arg0->f00 = 0;
+    ((Object *)snowboardPanel)->DrawBoostTitle();
+    if (title->timer++ > 60) {
+        title->useFlags = 0;
     }
 }
 
-/* @draft 0x0072E1C8 ff7 func_0072E1C8 */
-void func_0072E1C8(S_0072E1C8_8 *arg0)
+/* WHAT IT DOES: Lets a tree of the first course stand until the rider hits it.
+ * HOW: A fast hit makes it fall with a sound, a slow touch lets it fade.
+ * Entry: the tree.
+ * Exit: nothing. */
+/* @implements 0x0072E1C8 ff7 UpdateCourse1Tree */
+void UpdateCourse1Tree(SlopeTreeActor *tree)
 {
-    if (arg0->f01) {
-        if (arg0->f01 & 2) {
-            arg0->f14 = 0;
-            arg0->f38 = (int)func_0072E218;
-            func_0071FD41(1, 268, 127);
+    if (tree->hitFlags) {
+        if (tree->hitFlags & 2) {
+            tree->radius = 0;
+            tree->routine = (int)FellCourse1Tree;
+            PlaySnowboardSound(1, 268, 127);
         } else {
-            arg0->f38 = (int)func_0072B642;
+            tree->routine = (int)FadeSlopeActor;
         }
     }
 }
 
-/* @draft 0x0072E218 ff7 func_0072E218 */
-void func_0072E218(S_0072E218_8 *arg0)
+/* WHAT IT DOES: Lets a tree of the first course fall.
+ * HOW: It turns faster and faster to minus 1152 of 4096 steps of a circle, and then fades.
+ * Entry: the tree.
+ * Exit: nothing. */
+/* @implements 0x0072E218 ff7 FellCourse1Tree */
+void FellCourse1Tree(FallingTreeActor *tree)
 {
-    arg0->f1E -= func_00661FF8(arg0->f86++ >> 1) >> 2;
-    arg0->f24 = 0;
-    if (arg0->f1E < -0x480) {
-        arg0->f38 = (int)func_0072B642;
+    tree->turnX -= PsxSin(tree->fallFrames++ >> 1) >> 2;
+    tree->hasMatrix = 0;
+    if (tree->turnX < -0x480) {
+        tree->routine = (int)FadeSlopeActor;
     }
 }
 
-/* @draft 0x0072E288 ff7 func_0072E288 */
-void func_0072E288(S_0072E288_8 *arg0)
+/* WHAT IT DOES: Lets a tree of the second course stand until the rider hits it.
+ * HOW: A fast hit makes it fall with a sound, a slow touch lets it fade.
+ * Entry: the tree.
+ * Exit: nothing. */
+/* @implements 0x0072E288 ff7 UpdateCourse2Tree */
+void UpdateCourse2Tree(LeaningTreeActor *tree)
 {
-    if (arg0->f01) {
-        if (arg0->f01 & 2) {
-            arg0->f14 = 0;
-            arg0->f38 = (int)func_0072E2D8;
-            func_0071FD41(1, 268, 127);
+    if (tree->hitFlags) {
+        if (tree->hitFlags & 2) {
+            tree->radius = 0;
+            tree->routine = (int)FellCourse2Tree;
+            PlaySnowboardSound(1, 268, 127);
         } else {
-            arg0->f38 = (int)func_0072B642;
+            tree->routine = (int)FadeSlopeActor;
         }
     }
 }
 
-/* @draft 0x0072E2D8 ff7 func_0072E2D8 */
-void func_0072E2D8(S_0072E2D8_8 *arg0)
+/* WHAT IT DOES: Lets a tree of the second course fall.
+ * HOW: It turns faster and faster to 1152 of 4096 steps of a circle, the other way than one of
+ *      the first course, and then fades.
+ * Entry: the tree.
+ * Exit: nothing. */
+/* @implements 0x0072E2D8 ff7 FellCourse2Tree */
+void FellCourse2Tree(ToppledTreeActor *tree)
 {
-    arg0->f1E += func_00661FF8(arg0->f86++ >> 1) >> 2;
-    arg0->f24 = 0;
-    if (arg0->f1E > 0x480) {
-        arg0->f38 = (int)func_0072B642;
+    tree->turnX += PsxSin(tree->fallFrames++ >> 1) >> 2;
+    tree->hasMatrix = 0;
+    if (tree->turnX > 0x480) {
+        tree->routine = (int)FadeSlopeActor;
     }
 }
 
-/* @draft 0x0072E348 ff7 func_0072E348 */
-void func_0072E348(S_0072E348_8 *arg0)
+/* WHAT IT DOES: Lets a rock stand until the rider hits it.
+ * HOW: A fast hit plays a sound and takes it out of his way. Then it fades.
+ * Entry: the rock.
+ * Exit: nothing. */
+/* @implements 0x0072E348 ff7 UpdateSlopeRock */
+void UpdateSlopeRock(RockActor *rock)
 {
-    if (arg0->f01) {
-        if (arg0->f01 & 2) {
-            arg0->f14 = 0;
-            func_0071FD41(2, 268, 0);
+    if (rock->hitFlags) {
+        if (rock->hitFlags & 2) {
+            rock->radius = 0;
+            PlaySnowboardSound(2, 268, 0);
         }
-        arg0->f38 = (int)func_0072B642;
+        rock->routine = (int)FadeSlopeActor;
     }
 }
 
-/* @draft 0x0072E38C ff7 func_0072E38C */
-void func_0072E38C(S_0072E38C_8 *arg0)
+/* WHAT IT DOES: Lets a cactus stand until the rider hits it.
+ * HOW: A fast hit makes it fall, to the side that goes with the angle of the course there; a
+ *      slow touch lets it fade.
+ * Entry: the cactus.
+ * Exit: nothing. */
+/* @implements 0x0072E38C ff7 UpdateSlopeCactus */
+void UpdateSlopeCactus(CactusActor *cactus)
 {
-    if (arg0->f01) {
-        if (arg0->f01 & 2) {
-            arg0->f14 = 0;
-            func_0071FD41(2, 268, 0);
-            arg0->f38 = D_00917950->fF0 & 0x800 ? (int)func_0072E404 : (int)func_0072E466;
+    if (cactus->hitFlags) {
+        if (cactus->hitFlags & 2) {
+            cactus->radius = 0;
+            PlaySnowboardSound(2, 268, 0);
+            cactus->routine = snowboard->pathAngle & 0x800 ? (int)FellCactusBack : (int)FellCactusOn;
         } else {
-            arg0->f38 = (int)func_0072B642;
+            cactus->routine = (int)FadeSlopeActor;
         }
     }
 }
 
-/* @draft 0x0072E404 ff7 func_0072E404 */
-void func_0072E404(S_0072E404_8 *arg0)
+/* WHAT IT DOES: Lets a cactus fall toward negative angles.
+ * HOW: The turn grows by 8 in each frame. At minus 1280 it lies and fades.
+ * Entry: the cactus.
+ * Exit: nothing. */
+/* @implements 0x0072E404 ff7 FellCactusBack */
+void FellCactusBack(CactusFallingBackActor *cactus)
 {
-    arg0->f84 += 8;
-    arg0->f1E -= arg0->f84;
-    arg0->f24 = 0;
-    if (arg0->f1E < -0x500) {
-        arg0->f84 = 0;
-        arg0->f38 = (int)func_0072B642;
+    cactus->fallSpeed += 8;
+    cactus->turnX -= cactus->fallSpeed;
+    cactus->hasMatrix = 0;
+    if (cactus->turnX < -0x500) {
+        cactus->fallSpeed = 0;
+        cactus->routine = (int)FadeSlopeActor;
     }
 }
 
-/* @draft 0x0072E466 ff7 func_0072E466 */
-void func_0072E466(S_0072E466_8 *arg0)
+/* WHAT IT DOES: Lets a cactus fall toward positive angles.
+ * HOW: The turn grows by 8 in each frame. At 1280 it lies and fades.
+ * Entry: the cactus.
+ * Exit: nothing. */
+/* @implements 0x0072E466 ff7 FellCactusOn */
+void FellCactusOn(CactusFallingOnActor *cactus)
 {
-    arg0->f84 += 8;
-    arg0->f1E += arg0->f84;
-    arg0->f24 = 0;
-    if (arg0->f1E > 0x500) {
-        arg0->f84 = 0;
-        arg0->f38 = (int)func_0072B642;
+    cactus->fallSpeed += 8;
+    cactus->turnX += cactus->fallSpeed;
+    cactus->hasMatrix = 0;
+    if (cactus->turnX > 0x500) {
+        cactus->fallSpeed = 0;
+        cactus->routine = (int)FadeSlopeActor;
     }
 }
 
-/* @draft 0x0072E4C8 ff7 func_0072E4C8 */
-void func_0072E4C8(S_0072E5B7_8 *arg0)
+/* WHAT IT DOES: Lets a dark cube fly in a circle.
+ * HOW: The circle has a radius of 448 units, and the cube rises and sinks by 64 twice in each
+ *      round.
+ * Entry: the cube.
+ * Exit: nothing. */
+/* @implements 0x0072E4C8 ff7 MoveCirclingCube */
+void MoveCirclingCube(CubeActor *cube)
 {
-    int local_4i;
+    int angle;
 
-    if (func_0072E5B7(arg0)) {
+    if (CheckSlopeCubeHit(cube)) {
     } else {
-        local_4i = arg0->f86 * 32 + arg0->f88;
-        arg0->f26 = arg0->f3C + func_00661FF8(local_4i) * 448;
-        arg0->f2E = arg0->f40 + func_00661FBD(local_4i) * 448;
-        arg0->f2A = 0;
-        arg0->f20 += 32;
-        arg0->f24 = 0;
-        local_4i = arg0->f86 * 64 + arg0->f88;
-        arg0->f2A = arg0->f44 + func_00661FF8(local_4i) * 64;
-        arg0->f86++;
+        angle = cube->frame * 32 + cube->startAngle;
+        cube->placeX = cube->centreX + PsxSin(angle) * 448;
+        cube->placeZ = cube->centreZ + PsxCos(angle) * 448;
+        cube->placeY = 0;
+        cube->turnY += 32;
+        cube->hasMatrix = 0;
+        angle = cube->frame * 64 + cube->startAngle;
+        cube->placeY = cube->centreY + PsxSin(angle) * 64;
+        cube->frame++;
     }
 }
 
-/* @draft 0x0072E5B7 ff7 func_0072E5B7 */
-int func_0072E5B7(S_0072E5B7_8 *arg0)
+/* WHAT IT DOES: Looks whether the rider has hit a dark cube.
+ * HOW: A fast hit sends it up with his speed. After a slow touch it goes after 60 frames and 30
+ *      of blinking.
+ * Entry: the cube.
+ * Exit: returns 1 when it must not be moved any more. */
+/* @implements 0x0072E5B7 ff7 CheckSlopeCubeHit */
+int CheckSlopeCubeHit(CubeActor *cube)
 {
-    if (arg0->f84) {
-        if (arg0->f84++ > 60 && arg0->f8A++ > 30) {
-            arg0->f00 = 0;
+    if (cube->hitFrames) {
+        if (cube->hitFrames++ > 60 && cube->fadeFrames++ > 30) {
+            cube->useFlags = 0;
             return 1;
         }
-    } else if (arg0->f01) {
-        if (arg0->f01 & 2) {
-            arg0->f84 = 0;
-            arg0->f14 = 0;
-            arg0->f6A = arg0->f7C;
-            arg0->f72 = arg0->f80;
-            arg0->f38 = (int)func_0072E6A4;
-            func_0071FD41(2, 268, 0);
+    } else if (cube->hitFlags) {
+        if (cube->hitFlags & 2) {
+            cube->hitFrames = 0;
+            cube->radius = 0;
+            cube->velocityX = cube->hitVelocityX;
+            cube->velocityZ = cube->hitVelocityZ;
+            cube->routine = (int)RaiseSlopeCube;
+            PlaySnowboardSound(2, 268, 0);
             return 1;
         }
-        arg0->f84 = 1;
+        cube->hitFrames = 1;
     }
     return 0;
 }
 
-/* @draft 0x0072E6A4 ff7 func_0072E6A4 */
-void func_0072E6A4(S_0072E6A4_8 *arg0)
+/* WHAT IT DOES: Lets a dark cube that was hit fly up.
+ * HOW: Moves it with the speed of the rider, up and round faster and faster, and lets it fade.
+ * Entry: the cube.
+ * Exit: nothing. */
+/* @implements 0x0072E6A4 ff7 RaiseSlopeCube */
+void RaiseSlopeCube(RisingCubeActor *cube)
 {
-    func_0072B642(arg0);
-    arg0->f26 += arg0->f6A;
-    arg0->f2E += arg0->f72;
-    arg0->f6E -= 0xc00;
-    arg0->f2A += arg0->f6E;
-    arg0->f20 += arg0->f48;
-    arg0->f24 = 0;
-    arg0->f48 += arg0->f48 < 0 ? -4 : 4;
+    FadeSlopeActor(cube);
+    cube->placeX += cube->velocityX;
+    cube->placeZ += cube->velocityZ;
+    cube->velocityY -= 0xc00;
+    cube->placeY += cube->velocityY;
+    cube->turnY += cube->turnStep;
+    cube->hasMatrix = 0;
+    cube->turnStep += cube->turnStep < 0 ? -4 : 4;
 }
 
-/* @draft 0x0072E73C ff7 func_0072E73C */
-void func_0072E73C(S_0072E5B7_8 *arg0)
+/* WHAT IT DOES: Lets a dark cube float up and down at its place.
+ * HOW: The height follows a sine of 32 units, and it turns in each frame.
+ * Entry: the cube.
+ * Exit: nothing. */
+/* @implements 0x0072E73C ff7 MoveFloatingCube */
+void MoveFloatingCube(CubeActor *cube)
 {
-    int local_4i;
+    int angle;
 
-    if (func_0072E5B7(arg0)) {
+    if (CheckSlopeCubeHit(cube)) {
     } else {
-        local_4i = arg0->f86 * 32 + arg0->f88;
-        arg0->f86++;
-        arg0->f2A = arg0->f44 + func_00661FF8(local_4i) * 32;
-        arg0->f20 += arg0->f48;
-        arg0->f24 = 0;
+        angle = cube->frame * 32 + cube->startAngle;
+        cube->frame++;
+        cube->placeY = cube->centreY + PsxSin(angle) * 32;
+        cube->turnY += cube->turnStep;
+        cube->hasMatrix = 0;
     }
 }
 
-/* @draft 0x0072E7C5 ff7 func_0072E7C5 */
-void func_0072E7C5(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts the balloon for the ride against the clock on piece 3, before the courses
+ *      part.
+ * HOW: Only when the best score of the third course is 70 or more.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072E7C5 ff7 PlaceSlopeTimeAttackBalloon */
+void PlaceSlopeTimeAttackBalloon(s16 piece, int isNew)
 {
-    if (arg1 && D_00917950->f22 >= 70) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954998);
+    if (isNew && snowboard->bestScoreThird >= 70) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)slopeTimeAttackBalloon);
     }
 }
 
-/* @draft 0x0072E7F1 ff7 func_0072E7F1 */
-void func_0072E7F1(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a balloon on a piece of the course.
+ * HOW: Its kind also picks its colour, and it hangs 128 units above the point given. In a ride
+ *      against the clock only the balloon with the boost is put there.
+ * Entry: the piece; the row with place and kind.
+ * Exit: nothing. */
+/* @implements 0x0072E7F1 ff7 PlaceSlopeBalloon */
+void PlaceSlopeBalloon(s16 piece, SlopeActorRow *row)
 {
-    if (arg1->f08 != 4 && D_00917950->f80) {
+    if (row->kind != 4 && snowboard->isTimeAttack) {
     } else {
-        D_009546F0 = arg1->f08;
-        D_009546C4 = arg1->f08;
-        func_0072E86B(arg0, (S_0072E86B_C *)D_009546B8, arg1);
-        D_009546DE -= 0x80000;
-        func_0072BD02(arg0, (int)D_009546B8, 1);
+        slopeBalloonKind = row->kind;
+        slopeBalloonColour = row->kind;
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)slopeBalloonTemplate, row);
+        slopeBalloonY -= 0x80000;
+        AddSlopeActor(piece, (int)slopeBalloonTemplate, 1);
     }
 }
 
-/* @draft 0x0072E86B ff7 func_0072E86B */
-void func_0072E86B(s16 arg0, S_0072E86B_C *arg1, S_0072E86B_10 *arg2)
+/* WHAT IT DOES: Writes turn and place of a thing into its template.
+ * HOW: Adds the place of the piece to that of the row and multiplies by 4096.
+ * Entry: the piece; the template; the row.
+ * Exit: nothing. */
+/* @implements 0x0072E86B ff7 SetSlopeActorPlace */
+void SetSlopeActorPlace(s16 piece, SlopeActorTemplate *templateArg, SlopeActorRow *row)
 {
-    S_0072E86B_m4 *local_4i;
+    SlopePiecePlace *piecePlace;
 
-    local_4i = (S_0072E86B_m4 *)(D_00917950->f248 + arg0 * 12);
-    arg1->f1C = arg2->f00;
-    arg1->f22 = arg2->f02 + local_4i->f00 << 12;
-    arg1->f26 = arg2->f04 + local_4i->f04 << 12;
-    arg1->f2A = arg2->f06 + local_4i->f08 << 12;
+    piecePlace = (SlopePiecePlace *)(snowboard->piecePlaces + piece * 12);
+    templateArg->turnY = row->turnY;
+    templateArg->placeX = row->x + piecePlace->x << 12;
+    templateArg->placeY = row->y + piecePlace->y << 12;
+    templateArg->placeZ = row->z + piecePlace->z << 12;
 }
 
-/* @draft 0x0072E8D9 ff7 func_0072E8D9 */
-void func_0072E8D9(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts the banner of the beginner course on piece 12 and starts the race of
+ *      course 1 there.
+ * HOW: When the piece is reached for the first time, the things are placed. In a ride against
+ *      the clock whose best time is below 0x1050000, a balloon with the boost is added. When
+ *      the rider is on the piece and no race is on, the number of the course is set and the
+ *      race begins.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072E8D9 ff7 PlaceCourse1Start */
+void PlaceCourse1Start(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E968(arg0, D_009549A8);
-        if (D_00917950->f80 && (D_00917950->f24 && D_00917950->f24 < 0x1050000)) {
-            func_0072E7F1(arg0, (S_0072E86B_10 *)D_009549B8);
+    if (isNew) {
+        PlaceSlopeBanner(piece, course1Piece12Banner);
+        if (snowboard->isTimeAttack && (snowboard->bestTimeFirst && snowboard->bestTimeFirst < 0x1050000)) {
+            PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece12BoostBalloon);
         }
     }
-    if (!D_00917950->f68 && D_00917950->fEC == *(int *)&arg0) {
-        D_00917950->f7E = 1;
-        D_00917950->f68 = 1;
+    if (!snowboard->isRacing && snowboard->pieceInCourse == *(int *)&piece) {
+        snowboard->courseNumber = 1;
+        snowboard->isRacing = 1;
     }
 }
 
-/* @draft 0x0072E968 ff7 func_0072E968 */
-void func_0072E968(s16 arg0, char *arg1)
+/* WHAT IT DOES: Puts a banner across the course.
+ * HOW: The row names its two models, the cloth and what holds it.
+ * Entry: the piece; the row.
+ * Exit: nothing. */
+/* @implements 0x0072E968 ff7 PlaceSlopeBanner */
+void PlaceSlopeBanner(s16 piece, char *row)
 {
-    D_009547A0 = *(s16 *)((char *)arg1 + 8);
-    D_009547A2 = *(s16 *)((char *)arg1 + 10);
-    func_0072E86B(arg0, (S_0072E86B_C *)&D_009547A0, (S_0072E86B_10 *)arg1);
-    func_0072BD02(arg0, (int)&D_009547A0, 1);
+    slopeBannerModel = *(s16 *)(row + 8);
+    slopeBannerSecondModel = *(s16 *)(row + 10);
+    SetSlopeActorPlace(piece, (SlopeActorTemplate *)&slopeBannerModel, (SlopeActorRow *)row);
+    AddSlopeActor(piece, (int)&slopeBannerModel, 1);
 }
 
-/* @draft 0x0072E9B2 ff7 func_0072E9B2 */
-void func_0072E9B2(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth three points on piece 18 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072E9B2 ff7 PlaceCourse1Piece18Balloon */
+void PlaceCourse1Piece18Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009549C8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece18Balloon);
     }
 }
 
-/* @draft 0x0072E9CF ff7 func_0072E9CF */
-void func_0072E9CF(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 22 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072E9CF ff7 PlaceCourse1Piece22Balloon */
+void PlaceCourse1Piece22Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009549D8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece22Balloon);
     }
 }
 
-/* @draft 0x0072E9EC ff7 func_0072E9EC */
-void func_0072E9EC(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 29 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072E9EC ff7 PlaceCourse1Piece29Balloon */
+void PlaceCourse1Piece29Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009549E8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece29Balloon);
     }
 }
 
-/* @draft 0x0072EA09 ff7 func_0072EA09 */
-void func_0072EA09(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 35 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EA09 ff7 PlaceCourse1Piece35Balloon */
+void PlaceCourse1Piece35Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009549F8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece35Balloon);
     }
 }
 
-/* @draft 0x0072EA26 ff7 func_0072EA26 */
-void func_0072EA26(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 40 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EA26 ff7 PlaceCourse1Piece40Balloon */
+void PlaceCourse1Piece40Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954A08);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece40Balloon);
     }
 }
 
-/* @draft 0x0072EA43 ff7 func_0072EA43 */
-void func_0072EA43(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 48 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EA43 ff7 PlaceCourse1Piece48Balloon */
+void PlaceCourse1Piece48Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954A18);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece48Balloon);
     }
 }
 
-/* @draft 0x0072EA60 ff7 func_0072EA60 */
-void func_0072EA60(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 53 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EA60 ff7 PlaceCourse1Piece53Balloon */
+void PlaceCourse1Piece53Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954A28);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece53Balloon);
     }
 }
 
-/* @draft 0x0072EA7D ff7 func_0072EA7D */
-void func_0072EA7D(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 56 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EA7D ff7 PlaceCourse1Piece56Balloon */
+void PlaceCourse1Piece56Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954A38);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece56Balloon);
     }
 }
 
-/* @draft 0x0072EA9A ff7 func_0072EA9A */
-void func_0072EA9A(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 59 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EA9A ff7 PlaceCourse1Piece59Balloon */
+void PlaceCourse1Piece59Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954A48);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece59Balloon);
     }
 }
 
-/* @draft 0x0072EAB7 ff7 func_0072EAB7 */
-void func_0072EAB7(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 66 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EAB7 ff7 PlaceCourse1Piece66Balloon */
+void PlaceCourse1Piece66Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954A58);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece66Balloon);
     }
 }
 
-/* @draft 0x0072EAD4 ff7 func_0072EAD4 */
-void func_0072EAD4(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 70 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EAD4 ff7 PlaceCourse1Piece70Balloon */
+void PlaceCourse1Piece70Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954A68);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece70Balloon);
     }
 }
 
-/* @draft 0x0072EAF1 ff7 func_0072EAF1 */
-void func_0072EAF1(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 76 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EAF1 ff7 PlaceCourse1Piece76Balloon */
+void PlaceCourse1Piece76Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954A78);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece76Balloon);
     }
 }
 
-/* @draft 0x0072EB0E ff7 func_0072EB0E */
-void func_0072EB0E(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 82 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EB0E ff7 PlaceCourse1Piece82Balloon */
+void PlaceCourse1Piece82Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954A88);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece82Balloon);
     }
 }
 
-/* @draft 0x0072EB2B ff7 func_0072EB2B */
-void func_0072EB2B(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 90 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EB2B ff7 PlaceCourse1Piece90Balloon */
+void PlaceCourse1Piece90Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954A98);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece90Balloon);
     }
 }
 
-/* @draft 0x0072EB48 ff7 func_0072EB48 */
-void func_0072EB48(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 99 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EB48 ff7 PlaceCourse1Piece99Balloon */
+void PlaceCourse1Piece99Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954AA8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece99Balloon);
     }
 }
 
-/* @draft 0x0072EB65 ff7 func_0072EB65 */
-void func_0072EB65(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 106 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EB65 ff7 PlaceCourse1Piece106Balloon */
+void PlaceCourse1Piece106Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954AB8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece106Balloon);
     }
 }
 
-/* @draft 0x0072EB82 ff7 func_0072EB82 */
-void func_0072EB82(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a hopping moogle with an arrow to the left on piece 108 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EB82 ff7 PlaceCourse1Piece108SignMoogle */
+void PlaceCourse1Piece108SignMoogle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EB9F(arg0, (S_0072E86B_10 *)D_00954AC8);
+    if (isNew) {
+        PlaceSignMoogle(piece, (SlopeActorRow *)course1Piece108SignMoogle);
     }
 }
 
-/* @draft 0x0072EB9F ff7 func_0072EB9F */
-void func_0072EB9F(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a moogle with an arrow on a piece of the course.
+ * HOW: The kind picks the arrow to the left or to the right. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the piece; the row with place and kind.
+ * Exit: nothing. */
+/* @implements 0x0072EB9F ff7 PlaceSignMoogle */
+void PlaceSignMoogle(s16 piece, SlopeActorRow *row)
 {
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        D_00954670 = arg1->f08 + 230;
-        func_0072E86B(arg0, (S_0072E86B_C *)&D_00954670, arg1);
-        D_0095469E = D_00954696;
-        func_0072BD02(arg0, (int)&D_00954670, 1);
+        signMoogleTemplate = row->kind + 230;
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)&signMoogleTemplate, row);
+        signMoogleFloor = signMoogleY;
+        AddSlopeActor(piece, (int)&signMoogleTemplate, 1);
     }
 }
 
-/* @draft 0x0072EBFC ff7 func_0072EBFC */
-void func_0072EBFC(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a moogle of snow on piece 112 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EBFC ff7 PlaceCourse1Piece112Snowman */
+void PlaceCourse1Piece112Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00954AD8);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course1Piece112Snowman);
     }
 }
 
-/* @draft 0x0072EC19 ff7 func_0072EC19 */
-void func_0072EC19(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a snowman on a piece of the course.
+ * HOW: The kind picks the model: the snowman, the moogle or the chocobo. In a ride against the
+ *      clock nothing is put there.
+ * Entry: the piece; the row with place and kind.
+ * Exit: nothing. */
+/* @implements 0x0072EC19 ff7 PlaceSlopeSnowman */
+void PlaceSlopeSnowman(s16 piece, SlopeActorRow *row)
 {
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        func_0072E86B(arg0, (S_0072E86B_C *)&D_00954268, arg1);
-        D_00954296 = D_0095428E;
-        D_00954268 = arg1->f08 + 178;
-        func_0072BD02(arg0, (int)&D_00954268, 1);
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)&slopeSnowmanTemplate, row);
+        slopeSnowmanFloor = slopeSnowmanY;
+        slopeSnowmanTemplate = row->kind + 178;
+        AddSlopeActor(piece, (int)&slopeSnowmanTemplate, 1);
     }
 }
 
-/* @draft 0x0072EC78 ff7 func_0072EC78 */
-void func_0072EC78(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth three points and two moogles of snow on piece 113 of
+ *      course 1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EC78 ff7 PlaceCourse1Piece113Snowmen */
+void PlaceCourse1Piece113Snowmen(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954B00);
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00954AE8);
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00954AF2);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece113Balloon);
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course1Piece113FirstSnowman);
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course1Piece113SecondSnowman);
     }
 }
 
-/* @draft 0x0072ECB9 ff7 func_0072ECB9 */
-void func_0072ECB9(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 119 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072ECB9 ff7 PlaceCourse1Piece119Balloon */
+void PlaceCourse1Piece119Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954B10);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece119Balloon);
     }
 }
 
-/* @draft 0x0072ECD6 ff7 func_0072ECD6 */
-void func_0072ECD6(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 125 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072ECD6 ff7 PlaceCourse1Piece125Balloon */
+void PlaceCourse1Piece125Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954B20);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece125Balloon);
     }
 }
 
-/* @draft 0x0072ECF3 ff7 func_0072ECF3 */
-void func_0072ECF3(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 137 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072ECF3 ff7 PlaceCourse1Piece137Balloon */
+void PlaceCourse1Piece137Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954B30);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece137Balloon);
     }
 }
 
-/* @draft 0x0072ED10 ff7 func_0072ED10 */
-void func_0072ED10(int arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth three points on piece 140 of course 1.
+ * HOW: Places it when the piece is reached for the first time. While the rider is on the piece,
+ *      CheckSlopeOverhead looks whether he hits something above him. In a ride against the
+ *      clock nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072ED10 ff7 PlaceCourse1Piece140Balloon */
+void PlaceCourse1Piece140Balloon(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954B40);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece140Balloon);
     }
-    if (arg0 == D_00917950->fEC) {
-        func_0072ED44();
+    if (piece == snowboard->pieceInCourse) {
+        CheckSlopeOverhead();
     }
 }
 
-/* WHAT IT DOES: Takes the rider into state 12 or 10 when he flies over the middle faces of a piece at the
- *      right height.
- * HOW: Only on faces 24 to 47 and 256 or more above the ground: below 448 he takes state 12, below 456
- *      state 10, both with sound 2. Nothing is done when he is in one of the two already.
- * Entry: nothing
- * Exit: nothing */
-/* @implements 0x0072ED44 ff7 func_0072ED44 */
-void func_0072ED44(void)
+/* WHAT IT DOES: Makes the rider fall when he flies through the middle of a piece at the height
+ *      of something that hangs there. What it is, is not known.
+ * HOW: Only on faces 24 to 47 and 256 or more above the ground: below 448 he takes step 12,
+ *      below 456 step 10, both with a sound. Nothing is done when he is in one of the two
+ *      already.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0072ED44 ff7 CheckSlopeOverhead */
+void CheckSlopeOverhead(void)
 {
-    int local_4i;
+    int height;
 
-    if (D_00917950->fEE >= 24 && D_00917950->fEE <= 47) {
-        switch ((u8)D_00917950->f154) {
+    if (snowboard->faceNumber >= 24 && snowboard->faceNumber <= 47) {
+        switch ((u8)snowboard->riderStep) {
         case 10:
         case 12:
             break;
         default:
-            local_4i = (int)D_00917950->f160 - (int)D_00917950->f170 >> 12;
-            if (local_4i < 256) {
+            height = (int)snowboard->groundHeight - (int)snowboard->riderY >> 12;
+            if (height < 256) {
                 return;
             }
-            if (local_4i < 448) {
-                D_00917950->f154 = 12;
-                func_0071FD41(2, 240, 0);
-            } else if (local_4i < 456) {
-                D_00917950->f154 = 10;
-                func_0071FD41(2, 240, 0);
+            if (height < 448) {
+                snowboard->riderStep = 12;
+                PlaySnowboardSound(2, 240, 0);
+            } else if (height < 456) {
+                snowboard->riderStep = 10;
+                PlaySnowboardSound(2, 240, 0);
             }
         }
     }
 }
 
-/* @draft 0x0072EE26 ff7 func_0072EE26 */
-void func_0072EE26(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a moogle that crosses on a snowboard and a tree on pieces 142, 144, 146,
+ *      155 and 161 of course 1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EE26 ff7 PlaceCourse1Piece142CrossingMoogle */
+void PlaceCourse1Piece142CrossingMoogle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EE55(arg0, (S_0072E86B_10 *)D_00954B50);
-        func_0072EEC3(arg0, (S_0072E86B_10 *)D_00954B58);
+    if (isNew) {
+        PlaceCrossingMoogle(piece, (SlopeActorRow *)course1Piece142CrossingMoogle);
+        PlaceCourse1Tree(piece, (SlopeActorRow *)course1Piece142Tree);
     }
 }
 
-/* @draft 0x0072EE55 ff7 func_0072EE55 */
-void func_0072EE55(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a moogle on a snowboard at the side of the course, ready to cross it.
+ * HOW: It is hidden until it starts, and stays when the rider has passed. The turn of the row
+ *      tells to which side it goes. In a ride against the clock nothing is put there.
+ * Entry: the piece; the row.
+ * Exit: nothing. */
+/* @implements 0x0072EE55 ff7 PlaceCrossingMoogle */
+void PlaceCrossingMoogle(s16 piece, SlopeActorRow *row)
 {
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *moogle;
 
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        func_0072E86B(arg0, (S_0072E86B_C *)D_009542F8, arg1);
-        local_4i = func_0072BD02(arg0, (int)D_009542F8, 2);
-        local_4i->f8A = 0xffff;
-        local_4i->f84 = !(arg1->f00 & 0x800);
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)crossingMoogleTemplate, row);
+        moogle = AddSlopeActor(piece, (int)crossingMoogleTemplate, 2);
+        moogle->fadeFrames = 0xffff;
+        moogle->timer = !(row->turnY & 0x800);
     }
 }
 
-/* @draft 0x0072EEC3 ff7 func_0072EEC3 */
-void func_0072EEC3(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a tree on a piece of the first course.
+ * HOW: The kind picks one of two models. In a ride against the clock nothing is put there.
+ * Entry: the piece; the row with place and kind.
+ * Exit: nothing. */
+/* @implements 0x0072EEC3 ff7 PlaceCourse1Tree */
+void PlaceCourse1Tree(s16 piece, SlopeActorRow *row)
 {
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        D_00954710 = arg1->f08 + 174;
-        func_0072E86B(arg0, (S_0072E86B_C *)&D_00954710, arg1);
-        func_0072BD02(arg0, (int)&D_00954710, 1);
+        course1TreeTemplate = row->kind + 174;
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)&course1TreeTemplate, row);
+        AddSlopeActor(piece, (int)&course1TreeTemplate, 1);
     }
 }
 
-/* @draft 0x0072EF16 ff7 func_0072EF16 */
-void func_0072EF16(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a moogle that crosses on a snowboard and a tree on pieces 143, 145, 147,
+ *      158 and 163 of course 1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EF16 ff7 PlaceCourse1Piece143CrossingMoogle */
+void PlaceCourse1Piece143CrossingMoogle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EE55(arg0, (S_0072E86B_10 *)D_00954B68);
-        func_0072EEC3(arg0, (S_0072E86B_10 *)D_00954B70);
+    if (isNew) {
+        PlaceCrossingMoogle(piece, (SlopeActorRow *)course1Piece143CrossingMoogle);
+        PlaceCourse1Tree(piece, (SlopeActorRow *)course1Piece143Tree);
     }
 }
 
-/* @draft 0x0072EF45 ff7 func_0072EF45 */
-void func_0072EF45(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 148 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EF45 ff7 PlaceCourse1Piece148Balloon */
+void PlaceCourse1Piece148Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954B80);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece148Balloon);
     }
 }
 
-/* @draft 0x0072EF62 ff7 func_0072EF62 */
-void func_0072EF62(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an empty snow dome and a moogle that races on a snowboard on piece 149 of
+ *      course 1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072EF62 ff7 PlaceCourse1Piece149SnowDome */
+void PlaceCourse1Piece149SnowDome(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954B90);
-        func_0072EF91(arg0, (S_0072E86B_10 *)D_00954BA0);
+    if (isNew) {
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece149SnowDome);
+        PlaceRacingMoogle(piece, (SlopeActorRow *)course1Piece149RacingMoogle);
     }
 }
 
-/* @draft 0x0072EF91 ff7 func_0072EF91 */
-void func_0072EF91(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a moogle on a snowboard on the course, ready to race the rider.
+ * HOW: The row gives the start of its swaying and how far it races. It is hidden until it
+ *      starts and stays when the rider has passed. In a ride against the clock nothing is put
+ *      there.
+ * Entry: the piece; the row.
+ * Exit: nothing. */
+/* @implements 0x0072EF91 ff7 PlaceRacingMoogle */
+void PlaceRacingMoogle(s16 piece, SlopeActorRow *row)
 {
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *moogle;
 
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        func_0072E86B(arg0, (S_0072E86B_C *)D_00954390, arg1);
-        local_4i = func_0072BD02(arg0, (int)D_00954390, 2);
-        local_4i->f84 = arg1->f08;
-        local_4i->f3C = (S_0072BD02_m4 *)((int)local_4i->f2E + (arg1->f0A << 12));
-        local_4i->f8A = 0xffff;
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)racingMoogleTemplate, row);
+        moogle = AddSlopeActor(piece, (int)racingMoogleTemplate, 2);
+        moogle->timer = row->kind;
+        moogle->ownValueA = moogle->placeZ + (row->valueA << 12);
+        moogle->fadeFrames = 0xffff;
     }
 }
 
-/* @draft 0x0072F00D ff7 func_0072F00D */
-void func_0072F00D(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a snow dome on a piece of the course.
+ * HOW: The kind tells what is in it. In a ride against the clock nothing is put there.
+ * Entry: the piece; the row with place and contents.
+ * Exit: nothing. */
+/* @implements 0x0072F00D ff7 PlaceSlopeDome */
+void PlaceSlopeDome(s16 piece, SlopeActorRow *row)
 {
-    D_009544E8 = arg1->f08;
-    if (D_00917950->f80) {
+    slopeDomeContents = row->kind;
+    if (snowboard->isTimeAttack) {
     } else {
-        func_0072E86B(arg0, (S_0072E86B_C *)D_009544B0, arg1);
-        func_0072BD02(arg0, (int)D_009544B0, 1);
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)slopeDomeTemplate, row);
+        AddSlopeActor(piece, (int)slopeDomeTemplate, 1);
     }
 }
 
-/* @draft 0x0072F05C ff7 func_0072F05C */
-void func_0072F05C(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an empty snow dome and a moogle that races on a snowboard on piece 150 of
+ *      course 1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F05C ff7 PlaceCourse1Piece150SnowDome */
+void PlaceCourse1Piece150SnowDome(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954BB0);
-        func_0072EF91(arg0, (S_0072E86B_10 *)D_00954BC0);
+    if (isNew) {
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece150SnowDome);
+        PlaceRacingMoogle(piece, (SlopeActorRow *)course1Piece150RacingMoogle);
     }
 }
 
-/* @draft 0x0072F08B ff7 func_0072F08B */
-void func_0072F08B(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 154 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F08B ff7 PlaceCourse1Piece154Balloon */
+void PlaceCourse1Piece154Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954BD0);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece154Balloon);
     }
 }
 
-/* @draft 0x0072F0A8 ff7 func_0072F0A8 */
-void func_0072F0A8(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 159 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F0A8 ff7 PlaceCourse1Piece159Balloon */
+void PlaceCourse1Piece159Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954BE0);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece159Balloon);
     }
 }
 
-/* @draft 0x0072F0C5 ff7 func_0072F0C5 */
-void func_0072F0C5(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 167 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F0C5 ff7 PlaceCourse1Piece167Balloon */
+void PlaceCourse1Piece167Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954BF0);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece167Balloon);
     }
 }
 
-/* @draft 0x0072F0E2 ff7 func_0072F0E2 */
-void func_0072F0E2(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts five trees on piece 168 of course 1.
+ * HOW: Goes over the rows of the table and places a tree for each, when the piece is reached
+ *      for the first time. In a ride against the clock nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F0E2 ff7 PlaceCourse1Piece168Trees */
+void PlaceCourse1Piece168Trees(s16 piece, int isNew)
 {
-    int local_4i;
+    int row;
 
-    if (arg1) {
-        for (local_4i = 0; local_4i < 5; local_4i++) {
-            func_0072EEC3(arg0, (S_0072E86B_10 *)((int)D_00954C00 + local_4i * 5 * 2));
+    if (isNew) {
+        for (row = 0; row < 5; row++) {
+            PlaceCourse1Tree(piece, (SlopeActorRow *)((int)course1Piece168Trees + row * 5 * 2));
         }
     }
 }
 
-/* @draft 0x0072F125 ff7 func_0072F125 */
-void func_0072F125(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts six trees on piece 169 of course 1.
+ * HOW: Goes over the rows of the table and places a tree for each, when the piece is reached
+ *      for the first time. In a ride against the clock nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F125 ff7 PlaceCourse1Piece169Trees */
+void PlaceCourse1Piece169Trees(s16 piece, int isNew)
 {
-    int local_4i;
+    int row;
 
-    if (arg1) {
-        for (local_4i = 0; local_4i < 6; local_4i++) {
-            func_0072EEC3(arg0, (S_0072E86B_10 *)((int)D_00954C38 + local_4i * 5 * 2));
+    if (isNew) {
+        for (row = 0; row < 6; row++) {
+            PlaceCourse1Tree(piece, (SlopeActorRow *)((int)course1Piece169Trees + row * 5 * 2));
         }
     }
 }
 
-/* @draft 0x0072F168 ff7 func_0072F168 */
-void func_0072F168(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a moogle that crosses on a sled and a tree on pieces 172 and 175 of course
+ *      1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F168 ff7 PlaceCourse1Piece172CrossingSled */
+void PlaceCourse1Piece172CrossingSled(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F197(arg0, (S_0072E86B_10 *)D_00954C78);
-        func_0072EEC3(arg0, (S_0072E86B_10 *)D_00954C80);
+    if (isNew) {
+        PlaceCrossingSled(piece, (SlopeActorRow *)course1Piece172CrossingSled);
+        PlaceCourse1Tree(piece, (SlopeActorRow *)course1Piece172Tree);
     }
 }
 
-/* @draft 0x0072F197 ff7 func_0072F197 */
-void func_0072F197(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a moogle on a sled at the side of the course, ready to cross it.
+ * HOW: It is hidden until it starts, and stays when the rider has passed. The turn of the row
+ *      tells to which side it goes. In a ride against the clock nothing is put there.
+ * Entry: the piece; the row.
+ * Exit: nothing. */
+/* @implements 0x0072F197 ff7 PlaceCrossingSled */
+void PlaceCrossingSled(s16 piece, SlopeActorRow *row)
 {
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *moogle;
 
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        func_0072E86B(arg0, (S_0072E86B_C *)D_009543D8, arg1);
-        local_4i = func_0072BD02(arg0, (int)D_009543D8, 2);
-        local_4i->f8A = 0xffff;
-        local_4i->f84 = !(arg1->f00 & 0x800);
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)crossingSledTemplate, row);
+        moogle = AddSlopeActor(piece, (int)crossingSledTemplate, 2);
+        moogle->fadeFrames = 0xffff;
+        moogle->timer = !(row->turnY & 0x800);
     }
 }
 
-/* @draft 0x0072F205 ff7 func_0072F205 */
-void func_0072F205(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a moogle that crosses on a sled and a tree on pieces 173 and 176 of course
+ *      1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F205 ff7 PlaceCourse1Piece173CrossingSled */
+void PlaceCourse1Piece173CrossingSled(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F197(arg0, (S_0072E86B_10 *)D_00954C90);
-        func_0072EEC3(arg0, (S_0072E86B_10 *)D_00954C98);
+    if (isNew) {
+        PlaceCrossingSled(piece, (SlopeActorRow *)course1Piece173CrossingSled);
+        PlaceCourse1Tree(piece, (SlopeActorRow *)course1Piece173Tree);
     }
 }
 
-/* @draft 0x0072F234 ff7 func_0072F234 */
-void func_0072F234(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 174 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F234 ff7 PlaceCourse1Piece174Balloon */
+void PlaceCourse1Piece174Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954CA8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece174Balloon);
     }
 }
 
-/* @draft 0x0072F251 ff7 func_0072F251 */
-void func_0072F251(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 178 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F251 ff7 PlaceCourse1Piece178Balloon */
+void PlaceCourse1Piece178Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954CB8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece178Balloon);
     }
 }
 
-/* @draft 0x0072F26E ff7 func_0072F26E */
-void func_0072F26E(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an empty snow dome and a moogle that races on a sled on piece 179 of
+ *      course 1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F26E ff7 PlaceCourse1Piece179SnowDome */
+void PlaceCourse1Piece179SnowDome(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954CC8);
-        func_0072F29D(arg0, (S_0072E86B_10 *)D_00954CD8);
+    if (isNew) {
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece179SnowDome);
+        PlaceRacingSled(piece, (SlopeActorRow *)course1Piece179RacingSled);
     }
 }
 
-/* @draft 0x0072F29D ff7 func_0072F29D */
-void func_0072F29D(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a moogle on a sled on the course, ready to race the rider.
+ * HOW: The row gives the start of its swaying and how far it races. It is hidden until it
+ *      starts and stays when the rider has passed. In a ride against the clock nothing is put
+ *      there.
+ * Entry: the piece; the row.
+ * Exit: nothing. */
+/* @implements 0x0072F29D ff7 PlaceRacingSled */
+void PlaceRacingSled(s16 piece, SlopeActorRow *row)
 {
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *moogle;
 
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        func_0072E86B(arg0, (S_0072E86B_C *)D_00954468, arg1);
-        local_4i = func_0072BD02(arg0, (int)D_00954468, 2);
-        local_4i->f84 = arg1->f08;
-        local_4i->f3C = (S_0072BD02_m4 *)((int)local_4i->f2E + (arg1->f0A << 12));
-        local_4i->f8A = 0xffff;
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)racingSledTemplate, row);
+        moogle = AddSlopeActor(piece, (int)racingSledTemplate, 2);
+        moogle->timer = row->kind;
+        moogle->ownValueA = moogle->placeZ + (row->valueA << 12);
+        moogle->fadeFrames = 0xffff;
     }
 }
 
-/* @draft 0x0072F319 ff7 func_0072F319 */
-void func_0072F319(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an empty snow dome and a moogle that races on a sled on piece 180 of
+ *      course 1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F319 ff7 PlaceCourse1Piece180SnowDome */
+void PlaceCourse1Piece180SnowDome(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954CE8);
-        func_0072F29D(arg0, (S_0072E86B_10 *)D_00954CF8);
+    if (isNew) {
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece180SnowDome);
+        PlaceRacingSled(piece, (SlopeActorRow *)course1Piece180RacingSled);
     }
 }
 
-/* @draft 0x0072F348 ff7 func_0072F348 */
-void func_0072F348(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an empty snow dome and a moogle that races on a sled on piece 181 of
+ *      course 1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F348 ff7 PlaceCourse1Piece181SnowDome */
+void PlaceCourse1Piece181SnowDome(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954D08);
-        func_0072F29D(arg0, (S_0072E86B_10 *)D_00954D18);
+    if (isNew) {
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece181SnowDome);
+        PlaceRacingSled(piece, (SlopeActorRow *)course1Piece181RacingSled);
     }
 }
 
-/* @draft 0x0072F377 ff7 func_0072F377 */
-void func_0072F377(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 184 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F377 ff7 PlaceCourse1Piece184Balloon */
+void PlaceCourse1Piece184Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954D28);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece184Balloon);
     }
 }
 
-/* @draft 0x0072F394 ff7 func_0072F394 */
-void func_0072F394(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a snow dome with a moogle that runs away to the other side on piece 194 of
+ *      course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F394 ff7 PlaceCourse1Piece194SnowDome */
+void PlaceCourse1Piece194SnowDome(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954D38);
+    if (isNew) {
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece194SnowDome);
     }
 }
 
-/* @draft 0x0072F3B1 ff7 func_0072F3B1 */
-void func_0072F3B1(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a snow dome out of which a moogle is thrown and a snow dome with a moogle
+ *      that runs away to one side on piece 195 of course 1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F3B1 ff7 PlaceCourse1Piece195SnowDomes */
+void PlaceCourse1Piece195SnowDomes(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954D48);
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954D52);
+    if (isNew) {
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece195FirstSnowDome);
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece195SecondSnowDome);
     }
 }
 
-/* @draft 0x0072F3E0 ff7 func_0072F3E0 */
-void func_0072F3E0(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a snow dome with a moogle that runs away to the other side and a snow dome
+ *      out of which a moogle is thrown on piece 196 of course 1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F3E0 ff7 PlaceCourse1Piece196SnowDomes */
+void PlaceCourse1Piece196SnowDomes(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954D60);
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954D6A);
+    if (isNew) {
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece196FirstSnowDome);
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece196SecondSnowDome);
     }
 }
 
-/* @draft 0x0072F40F ff7 func_0072F40F */
-void func_0072F40F(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a snow dome with a moogle at a table and a snow dome with a moogle that
+ *      runs away to one side on piece 197 of course 1.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F40F ff7 PlaceCourse1Piece197SnowDomes */
+void PlaceCourse1Piece197SnowDomes(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954D78);
-        func_0072F00D(arg0, (S_0072E86B_10 *)D_00954D82);
+    if (isNew) {
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece197FirstSnowDome);
+        PlaceSlopeDome(piece, (SlopeActorRow *)course1Piece197SecondSnowDome);
     }
 }
 
-/* @draft 0x0072F43E ff7 func_0072F43E */
-void func_0072F43E(int arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth five points on piece 200 of course 1.
+ * HOW: Places it when the piece is reached for the first time. While the rider is on the piece,
+ *      CheckSlopeOverhead looks whether he hits something above him. In a ride against the
+ *      clock nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F43E ff7 PlaceCourse1Piece200Balloon */
+void PlaceCourse1Piece200Balloon(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954D90);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece200Balloon);
     }
-    if (arg0 == D_00917950->fEC) {
-        func_0072ED44();
-    }
-}
-
-/* @draft 0x0072F472 ff7 func_0072F472 */
-void func_0072F472(s16 arg0, int arg1)
-{
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954DA0);
+    if (piece == snowboard->pieceInCourse) {
+        CheckSlopeOverhead();
     }
 }
 
-/* @draft 0x0072F48F ff7 func_0072F48F */
-void func_0072F48F(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 204 of course 1.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F472 ff7 PlaceCourse1Piece204Balloon */
+void PlaceCourse1Piece204Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E968(arg0, D_00954DB0);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course1Piece204Balloon);
     }
 }
 
-/* @draft 0x0072F4AC ff7 func_0072F4AC */
-void func_0072F4AC(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts the banner of the goal on piece 205 of course 1.
+ * HOW: Places it when the piece is reached for the first time.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F48F ff7 PlaceCourse1Goal */
+void PlaceCourse1Goal(s16 piece, int isNew)
 {
-    if (arg1 && D_00917950->f258->f42) {
-        func_0072E968(arg0, D_00954DC0);
+    if (isNew) {
+        PlaceSlopeBanner(piece, course1Piece205Banner);
     }
 }
 
-/* @draft 0x0072F4DC ff7 func_0072F4DC */
-void func_0072F4DC(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts the sign that keeps out on piece 206, where course 2 begins, while that
+ *      course is closed.
+ * HOW: Only when the piece is reached for the first time.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F4AC ff7 PlaceCourse2ClosedSign */
+void PlaceCourse2ClosedSign(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E968(arg0, D_00954DD0);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954DE0);
-        func_0072F58E(arg0, (S_0072E86B_10 *)D_00954DF0);
-        if (D_00917950->f80 && (D_00917950->f38 && D_00917950->f38 < 0x1200000)) {
-            func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954DF8);
+    if (isNew && snowboard->courseParts->secondCourseClosed) {
+        PlaceSlopeBanner(piece, course2Piece206Banner);
+    }
+}
+
+/* WHAT IT DOES: Puts the banner of the expert course, a balloon worth three points and a
+ *      pointed rock on piece 219 and starts the race of course 2 there.
+ * HOW: When the piece is reached for the first time, the things are placed. In a ride against
+ *      the clock whose best time is below 0x1200000, a balloon with the boost is added. When
+ *      the rider is on the piece and no race is on, the number of the course is set and the
+ *      race begins.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F4DC ff7 PlaceCourse2Start */
+void PlaceCourse2Start(s16 piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeBanner(piece, course2Piece219Banner);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece219FirstBalloon);
+        PlaceRockSpire(piece, (SlopeActorRow *)course2Piece219RockSpire);
+        if (snowboard->isTimeAttack && (snowboard->bestTimeSecond && snowboard->bestTimeSecond < 0x1200000)) {
+            PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece219BoostBalloon);
         }
     }
-    if (!D_00917950->f68 && D_00917950->fEC == *(int *)&arg0) {
-        D_00917950->f7E = 2;
-        D_00917950->f68 = 1;
+    if (!snowboard->isRacing && snowboard->pieceInCourse == *(int *)&piece) {
+        snowboard->courseNumber = 2;
+        snowboard->isRacing = 1;
     }
 }
 
-/* @draft 0x0072F58E ff7 func_0072F58E */
-void func_0072F58E(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a pointed rock on a piece of the course.
+ * HOW: In a ride against the clock nothing is put there.
+ * Entry: the piece; the row.
+ * Exit: nothing. */
+/* @implements 0x0072F58E ff7 PlaceRockSpire */
+void PlaceRockSpire(s16 piece, SlopeActorRow *row)
 {
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        func_0072E86B(arg0, (S_0072E86B_C *)D_009547E8, arg1);
-        func_0072BD02(arg0, (int)D_009547E8, 1);
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)rockSpireTemplate, row);
+        AddSlopeActor(piece, (int)rockSpireTemplate, 1);
     }
 }
 
-/* @draft 0x0072F5CF ff7 func_0072F5CF */
-void func_0072F5CF(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a pointed rock and a balloon worth one point on piece 221 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F5CF ff7 PlaceCourse2Piece221RockSpire */
+void PlaceCourse2Piece221RockSpire(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F58E(arg0, (S_0072E86B_10 *)D_00954E08);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954E10);
+    if (isNew) {
+        PlaceRockSpire(piece, (SlopeActorRow *)course2Piece221RockSpire);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece221Balloon);
     }
 }
 
-/* @draft 0x0072F5FE ff7 func_0072F5FE */
-void func_0072F5FE(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a pointed rock on piece 222 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F5FE ff7 PlaceCourse2Piece222RockSpire */
+void PlaceCourse2Piece222RockSpire(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F58E(arg0, (S_0072E86B_10 *)D_00954E20);
+    if (isNew) {
+        PlaceRockSpire(piece, (SlopeActorRow *)course2Piece222RockSpire);
     }
 }
 
-/* @draft 0x0072F61B ff7 func_0072F61B */
-void func_0072F61B(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a pointed rock on piece 224 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F61B ff7 PlaceCourse2Piece224RockSpire */
+void PlaceCourse2Piece224RockSpire(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F58E(arg0, (S_0072E86B_10 *)D_00954E28);
+    if (isNew) {
+        PlaceRockSpire(piece, (SlopeActorRow *)course2Piece224RockSpire);
     }
 }
 
-/* @draft 0x0072F638 ff7 func_0072F638 */
-void func_0072F638(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a pointed rock on piece 225 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F638 ff7 PlaceCourse2Piece225RockSpire */
+void PlaceCourse2Piece225RockSpire(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F58E(arg0, (S_0072E86B_10 *)D_00954E30);
+    if (isNew) {
+        PlaceRockSpire(piece, (SlopeActorRow *)course2Piece225RockSpire);
     }
 }
 
-/* @draft 0x0072F655 ff7 func_0072F655 */
-void func_0072F655(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a pointed rock and a balloon worth one point on piece 226 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F655 ff7 PlaceCourse2Piece226RockSpire */
+void PlaceCourse2Piece226RockSpire(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F58E(arg0, (S_0072E86B_10 *)D_00954E38);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954E40);
+    if (isNew) {
+        PlaceRockSpire(piece, (SlopeActorRow *)course2Piece226RockSpire);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece226Balloon);
     }
 }
 
-/* @draft 0x0072F684 ff7 func_0072F684 */
-void func_0072F684(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a pointed rock on piece 227 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F684 ff7 PlaceCourse2Piece227RockSpire */
+void PlaceCourse2Piece227RockSpire(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F58E(arg0, (S_0072E86B_10 *)D_00954E50);
+    if (isNew) {
+        PlaceRockSpire(piece, (SlopeActorRow *)course2Piece227RockSpire);
     }
 }
 
-/* @draft 0x0072F6A1 ff7 func_0072F6A1 */
-void func_0072F6A1(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a pointed rock on piece 228 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F6A1 ff7 PlaceCourse2Piece228RockSpire */
+void PlaceCourse2Piece228RockSpire(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F58E(arg0, (S_0072E86B_10 *)D_00954E58);
+    if (isNew) {
+        PlaceRockSpire(piece, (SlopeActorRow *)course2Piece228RockSpire);
     }
 }
 
-/* @draft 0x0072F6BE ff7 func_0072F6BE */
-void func_0072F6BE(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two pointed rocks on piece 229 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F6BE ff7 PlaceCourse2Piece229RockSpires */
+void PlaceCourse2Piece229RockSpires(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F58E(arg0, (S_0072E86B_10 *)D_00954E60);
-        func_0072F58E(arg0, (S_0072E86B_10 *)D_00954E68);
+    if (isNew) {
+        PlaceRockSpire(piece, (SlopeActorRow *)course2Piece229FirstRockSpire);
+        PlaceRockSpire(piece, (SlopeActorRow *)course2Piece229SecondRockSpire);
     }
 }
 
-/* @draft 0x0072F6ED ff7 func_0072F6ED */
-void func_0072F6ED(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 233 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F6ED ff7 PlaceCourse2Piece233Balloon */
+void PlaceCourse2Piece233Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954E70);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece233Balloon);
     }
 }
 
-/* @draft 0x0072F70A ff7 func_0072F70A */
-void func_0072F70A(int arg0, int arg1)
+/* WHAT IT DOES: Puts a cactus on piece 237 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F70A ff7 PlaceCourse2Piece237Cactus */
+void PlaceCourse2Piece237Cactus(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954E80);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece237Cactus);
     }
-    func_0072F77A(arg0);
+    CheckSlopeCeiling(piece);
 }
 
-/* @draft 0x0072F733 ff7 func_0072F733 */
-void func_0072F733(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a cactus on a piece of the course.
+ * HOW: In a ride against the clock nothing is put there.
+ * Entry: the piece; the row.
+ * Exit: nothing. */
+/* @implements 0x0072F733 ff7 PlaceSlopeCactus */
+void PlaceSlopeCactus(s16 piece, SlopeActorRow *row)
 {
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *cactus;
 
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        func_0072E86B(arg0, (S_0072E86B_C *)D_00954878, arg1);
-        local_4i = func_0072BD02(arg0, (int)D_00954878, 1);
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)slopeCactusTemplate, row);
+        cactus = AddSlopeActor(piece, (int)slopeCactusTemplate, 1);
     }
 }
 
-/* @draft 0x0072F77A ff7 func_0072F77A */
-void func_0072F77A(int arg0)
+/* WHAT IT DOES: Lets the rider hit the ceiling of a cave.
+ * HOW: When he is on the piece, more than 576 units above the ground and not knocked down
+ *      already.
+ * Entry: the piece.
+ * Exit: nothing. */
+/* @implements 0x0072F77A ff7 CheckSlopeCeiling */
+void CheckSlopeCeiling(int piece)
 {
-    if (D_00917950->fEC != arg0) {
-    } else if (*(u8 *)((char *)D_00917950 + 340) == 11) {
-    } else if ((int)D_00917950->f160 - (int)D_00917950->f170 >> 12 > 576) {
-        func_0072F7DF();
+    if (snowboard->pieceInCourse != piece) {
+    } else if (*(u8 *)((char *)snowboard + 340) == 11) {
+    } else if ((int)snowboard->groundHeight - (int)snowboard->riderY >> 12 > 576) {
+        HitSlopeCeiling();
     }
 }
 
-/* @draft 0x0072F7DF ff7 func_0072F7DF */
-void func_0072F7DF(void)
+/* WHAT IT DOES: Knocks the rider down from the ceiling.
+ * HOW: He takes step 11, and his speed upwards becomes one downwards of at least 64 units in a
+ *      frame. A sound is played.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0072F7DF ff7 HitSlopeCeiling */
+void HitSlopeCeiling(void)
 {
-    int local_4i;
+    int fall;
 
-    D_00917950->f154 = 11;
-    local_4i = (int)D_00917950->f17C;
-    if (local_4i < 0) {
-        local_4i = -local_4i;
+    snowboard->riderStep = 11;
+    fall = (int)snowboard->velocityY;
+    if (fall < 0) {
+        fall = -fall;
     }
-    if (local_4i < 0x40000) {
-        local_4i = 0x40000;
+    if (fall < 0x40000) {
+        fall = 0x40000;
     }
-    D_00917950->f17C = (float)local_4i;
-    func_0071FD41(2, 268, 0);
+    snowboard->velocityY = (float)fall;
+    PlaySnowboardSound(2, 268, 0);
 }
 
-/* @draft 0x0072F846 ff7 func_0072F846 */
-void func_0072F846(int arg0, int arg1)
+/* WHAT IT DOES: Puts a cactus on piece 238 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F846 ff7 PlaceCourse2Piece238Cactus */
+void PlaceCourse2Piece238Cactus(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954E88);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece238Cactus);
     }
-    func_0072F77A(arg0);
+    CheckSlopeCeiling(piece);
 }
 
-/* @draft 0x0072F86F ff7 func_0072F86F */
-void func_0072F86F(int arg0, int arg1)
+/* WHAT IT DOES: Puts a cactus on piece 239 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F86F ff7 PlaceCourse2Piece239Cactus */
+void PlaceCourse2Piece239Cactus(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954E90);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece239Cactus);
     }
-    func_0072F77A(arg0);
+    CheckSlopeCeiling(piece);
 }
 
-/* @draft 0x0072F898 ff7 func_0072F898 */
-void func_0072F898(int arg0, int arg1)
+/* WHAT IT DOES: Puts a cactus on piece 240 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F898 ff7 PlaceCourse2Piece240Cactus */
+void PlaceCourse2Piece240Cactus(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954E98);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece240Cactus);
     }
-    func_0072F77A(arg0);
+    CheckSlopeCeiling(piece);
 }
 
-/* @draft 0x0072F8C1 ff7 func_0072F8C1 */
-void func_0072F8C1(int arg0, int arg1)
+/* WHAT IT DOES: Puts a cactus on piece 241 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F8C1 ff7 PlaceCourse2Piece241Cactus */
+void PlaceCourse2Piece241Cactus(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954EA0);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece241Cactus);
     }
-    func_0072F77A(arg0);
+    CheckSlopeCeiling(piece);
 }
 
-/* @draft 0x0072F8EA ff7 func_0072F8EA */
-void func_0072F8EA(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a cactus and a balloon worth one point on piece 242 of course 2.
+ * HOW: Places them when the piece is reached for the first time. Then CheckSlopeCeiling looks
+ *      in every frame whether the rider has hit the ceiling. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F8EA ff7 PlaceCourse2Piece242Cactus */
+void PlaceCourse2Piece242Cactus(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954EB8);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954EA8);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece242Cactus);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece242Balloon);
     }
-    func_0072F77A(*(int *)&arg0);
+    CheckSlopeCeiling(*(int *)&piece);
 }
 
-/* @draft 0x0072F925 ff7 func_0072F925 */
-void func_0072F925(int arg0, int arg1)
+/* WHAT IT DOES: Puts a cactus on piece 243 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F925 ff7 PlaceCourse2Piece243Cactus */
+void PlaceCourse2Piece243Cactus(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954EC0);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece243Cactus);
     }
-    func_0072F77A(arg0);
+    CheckSlopeCeiling(piece);
 }
 
-/* @draft 0x0072F94E ff7 func_0072F94E */
-void func_0072F94E(int arg0, int arg1)
+/* WHAT IT DOES: Puts a cactus on piece 244 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F94E ff7 PlaceCourse2Piece244Cactus */
+void PlaceCourse2Piece244Cactus(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954EC8);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece244Cactus);
     }
-    func_0072F77A(arg0);
+    CheckSlopeCeiling(piece);
 }
 
-/* @draft 0x0072F977 ff7 func_0072F977 */
-void func_0072F977(int arg0, int arg1)
+/* WHAT IT DOES: Puts a cactus on piece 245 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F977 ff7 PlaceCourse2Piece245Cactus */
+void PlaceCourse2Piece245Cactus(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954ED0);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece245Cactus);
     }
-    func_0072F77A(arg0);
+    CheckSlopeCeiling(piece);
 }
 
-/* @draft 0x0072F9A0 ff7 func_0072F9A0 */
-void func_0072F9A0(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 248 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F9A0 ff7 PlaceCourse2Piece248Balloon */
+void PlaceCourse2Piece248Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954ED8);
-    }
-}
-
-/* @draft 0x0072F9BD ff7 func_0072F9BD */
-void func_0072F9BD(int arg0, int arg1)
-{
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954EE8);
-    }
-    func_0072F77A(arg0);
-}
-
-/* @draft 0x0072F9E6 ff7 func_0072F9E6 */
-void func_0072F9E6(s16 arg0, int arg1)
-{
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954EF0);
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954EF8);
-    }
-    func_0072F77A(*(int *)&arg0);
-}
-
-/* @draft 0x0072FA21 ff7 func_0072FA21 */
-void func_0072FA21(int arg0, int arg1)
-{
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954F00);
-    }
-    func_0072F77A(arg0);
-}
-
-/* @draft 0x0072FA4A ff7 func_0072FA4A */
-void func_0072FA4A(s16 arg0, int arg1)
-{
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F10);
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F18);
-    }
-    func_0072F77A(*(int *)&arg0);
-}
-
-/* @draft 0x0072FA85 ff7 func_0072FA85 */
-void func_0072FA85(int arg0, int arg1)
-{
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F20);
-    }
-    func_0072F77A(arg0);
-}
-
-/* @draft 0x0072FAAE ff7 func_0072FAAE */
-void func_0072FAAE(s16 arg0, int arg1)
-{
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F28);
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F30);
-    }
-    func_0072F77A(*(int *)&arg0);
-}
-
-/* @draft 0x0072FAE9 ff7 func_0072FAE9 */
-void func_0072FAE9(s16 arg0, int arg1)
-{
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F38);
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F40);
-    }
-    func_0072F77A(*(int *)&arg0);
-}
-
-/* @draft 0x0072FB24 ff7 func_0072FB24 */
-void func_0072FB24(int arg0, int arg1)
-{
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F48);
-    }
-    func_0072F77A(arg0);
-}
-
-/* @draft 0x0072FB4D ff7 func_0072FB4D */
-void func_0072FB4D(s16 arg0, int arg1)
-{
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F50);
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F58);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954F60);
-    }
-    func_0072F77A(*(int *)&arg0);
-}
-
-/* @draft 0x0072FB9A ff7 func_0072FB9A */
-void func_0072FB9A(int arg0, int arg1)
-{
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F70);
-    }
-    func_0072F77A(arg0);
-}
-
-/* @draft 0x0072FBC3 ff7 func_0072FBC3 */
-void func_0072FBC3(int arg0, int arg1)
-{
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F78);
-    }
-    func_0072F77A(arg0);
-}
-
-/* @draft 0x0072FBEC ff7 func_0072FBEC */
-void func_0072FBEC(s16 arg0, int arg1)
-{
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954F80);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece248Balloon);
     }
 }
 
-/* @draft 0x0072FC09 ff7 func_0072FC09 */
-void func_0072FC09(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a cactus on piece 252 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F9BD ff7 PlaceCourse2Piece252Cactus */
+void PlaceCourse2Piece252Cactus(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F90);
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954F98);
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954FA0);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece252Cactus);
     }
-    func_0072F77A(*(int *)&arg0);
+    CheckSlopeCeiling(piece);
 }
 
-/* @draft 0x0072FC56 ff7 func_0072FC56 */
-void func_0072FC56(int arg0)
+/* WHAT IT DOES: Puts two cacti on piece 253 of course 2.
+ * HOW: Places them when the piece is reached for the first time. Then CheckSlopeCeiling looks
+ *      in every frame whether the rider has hit the ceiling. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072F9E6 ff7 PlaceCourse2Piece253Cacti */
+void PlaceCourse2Piece253Cacti(s16 piece, int isNew)
 {
-    func_0072F77A(arg0);
-}
-
-/* @draft 0x0072FC67 ff7 func_0072FC67 */
-void func_0072FC67(int arg0, int arg1)
-{
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954FA8);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece253FirstCactus);
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece253SecondCactus);
     }
-    func_0072F77A(arg0);
+    CheckSlopeCeiling(*(int *)&piece);
 }
 
-/* @draft 0x0072FC90 ff7 func_0072FC90 */
-void func_0072FC90(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 254 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FA21 ff7 PlaceCourse2Piece254Balloon */
+void PlaceCourse2Piece254Balloon(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954FB8);
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954FC0);
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954FC8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece254Balloon);
     }
-    func_0072F77A(*(int *)&arg0);
+    CheckSlopeCeiling(piece);
 }
 
-/* @draft 0x0072FCDD ff7 func_0072FCDD */
-void func_0072FCDD(int arg0)
+/* WHAT IT DOES: Puts two cacti on piece 255 of course 2.
+ * HOW: Places them when the piece is reached for the first time. Then CheckSlopeCeiling looks
+ *      in every frame whether the rider has hit the ceiling. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FA4A ff7 PlaceCourse2Piece255Cacti */
+void PlaceCourse2Piece255Cacti(s16 piece, int isNew)
 {
-    func_0072F77A(arg0);
-}
-
-/* @draft 0x0072FCEE ff7 func_0072FCEE */
-void func_0072FCEE(int arg0, int arg1)
-{
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954FD0);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece255FirstCactus);
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece255SecondCactus);
     }
-    func_0072F77A(arg0);
+    CheckSlopeCeiling(*(int *)&piece);
 }
 
-/* @draft 0x0072FD17 ff7 func_0072FD17 */
-void func_0072FD17(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a cactus on piece 256 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FA85 ff7 PlaceCourse2Piece256Cactus */
+void PlaceCourse2Piece256Cactus(int piece, int isNew)
 {
-    if (arg1) {
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954FE0);
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954FE8);
-        func_0072F733(arg0, (S_0072E86B_10 *)D_00954FF0);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece256Cactus);
     }
-    func_0072F77A(*(int *)&arg0);
+    CheckSlopeCeiling(piece);
 }
 
-/* @draft 0x0072FD64 ff7 func_0072FD64 */
-void func_0072FD64(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two cacti on piece 257 of course 2.
+ * HOW: Places them when the piece is reached for the first time. Then CheckSlopeCeiling looks
+ *      in every frame whether the rider has hit the ceiling. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FAAE ff7 PlaceCourse2Piece257Cacti */
+void PlaceCourse2Piece257Cacti(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00954FF8);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece257FirstCactus);
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece257SecondCactus);
+    }
+    CheckSlopeCeiling(*(int *)&piece);
+}
+
+/* WHAT IT DOES: Puts two cacti on piece 258 of course 2.
+ * HOW: Places them when the piece is reached for the first time. Then CheckSlopeCeiling looks
+ *      in every frame whether the rider has hit the ceiling. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FAE9 ff7 PlaceCourse2Piece258Cacti */
+void PlaceCourse2Piece258Cacti(s16 piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece258FirstCactus);
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece258SecondCactus);
+    }
+    CheckSlopeCeiling(*(int *)&piece);
+}
+
+/* WHAT IT DOES: Puts a cactus on piece 259 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FB24 ff7 PlaceCourse2Piece259Cactus */
+void PlaceCourse2Piece259Cactus(int piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece259Cactus);
+    }
+    CheckSlopeCeiling(piece);
+}
+
+/* WHAT IT DOES: Puts two cacti and a balloon worth one point on piece 260 of course 2.
+ * HOW: Places them when the piece is reached for the first time. Then CheckSlopeCeiling looks
+ *      in every frame whether the rider has hit the ceiling. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FB4D ff7 PlaceCourse2Piece260Cacti */
+void PlaceCourse2Piece260Cacti(s16 piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece260FirstCactus);
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece260SecondCactus);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece260Balloon);
+    }
+    CheckSlopeCeiling(*(int *)&piece);
+}
+
+/* WHAT IT DOES: Puts a cactus on piece 261 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FB9A ff7 PlaceCourse2Piece261Cactus */
+void PlaceCourse2Piece261Cactus(int piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece261Cactus);
+    }
+    CheckSlopeCeiling(piece);
+}
+
+/* WHAT IT DOES: Puts a cactus on piece 262 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FBC3 ff7 PlaceCourse2Piece262Cactus */
+void PlaceCourse2Piece262Cactus(int piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece262Cactus);
+    }
+    CheckSlopeCeiling(piece);
+}
+
+/* WHAT IT DOES: Puts a balloon worth one point on piece 265 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FBEC ff7 PlaceCourse2Piece265Balloon */
+void PlaceCourse2Piece265Balloon(s16 piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece265Balloon);
     }
 }
 
-/* @draft 0x0072FD81 ff7 func_0072FD81 */
-void func_0072FD81(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts three cacti on piece 269 of course 2.
+ * HOW: Places them when the piece is reached for the first time. Then CheckSlopeCeiling looks
+ *      in every frame whether the rider has hit the ceiling. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FC09 ff7 PlaceCourse2Piece269Cacti */
+void PlaceCourse2Piece269Cacti(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955008);
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece269FirstCactus);
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece269SecondCactus);
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece269ThirdCactus);
+    }
+    CheckSlopeCeiling(*(int *)&piece);
+}
+
+/* WHAT IT DOES: Puts nothing on piece 270 of course 2, but lets the rider hit the ceiling
+ *      there.
+ * HOW: Calls CheckSlopeCeiling in every frame.
+ * Entry: the number of the piece.
+ * Exit: nothing. */
+/* @implements 0x0072FC56 ff7 CheckCourse2Piece270Ceiling */
+void CheckCourse2Piece270Ceiling(int piece)
+{
+    CheckSlopeCeiling(piece);
+}
+
+/* WHAT IT DOES: Puts a balloon worth one point on piece 271 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FC67 ff7 PlaceCourse2Piece271Balloon */
+void PlaceCourse2Piece271Balloon(int piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece271Balloon);
+    }
+    CheckSlopeCeiling(piece);
+}
+
+/* WHAT IT DOES: Puts three cacti on piece 272 of course 2.
+ * HOW: Places them when the piece is reached for the first time. Then CheckSlopeCeiling looks
+ *      in every frame whether the rider has hit the ceiling. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FC90 ff7 PlaceCourse2Piece272Cacti */
+void PlaceCourse2Piece272Cacti(s16 piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece272FirstCactus);
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece272SecondCactus);
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece272ThirdCactus);
+    }
+    CheckSlopeCeiling(*(int *)&piece);
+}
+
+/* WHAT IT DOES: Puts nothing on piece 273 of course 2, but lets the rider hit the ceiling
+ *      there.
+ * HOW: Calls CheckSlopeCeiling in every frame.
+ * Entry: the number of the piece.
+ * Exit: nothing. */
+/* @implements 0x0072FCDD ff7 CheckCourse2Piece273Ceiling */
+void CheckCourse2Piece273Ceiling(int piece)
+{
+    CheckSlopeCeiling(piece);
+}
+
+/* WHAT IT DOES: Puts a balloon worth one point on piece 274 of course 2.
+ * HOW: Places it when the piece is reached for the first time. Then CheckSlopeCeiling looks in
+ *      every frame whether the rider has hit the ceiling. In a ride against the clock nothing
+ *      is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FCEE ff7 PlaceCourse2Piece274Balloon */
+void PlaceCourse2Piece274Balloon(int piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece274Balloon);
+    }
+    CheckSlopeCeiling(piece);
+}
+
+/* WHAT IT DOES: Puts three cacti on piece 275 of course 2.
+ * HOW: Places them when the piece is reached for the first time. Then CheckSlopeCeiling looks
+ *      in every frame whether the rider has hit the ceiling. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FD17 ff7 PlaceCourse2Piece275Cacti */
+void PlaceCourse2Piece275Cacti(s16 piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece275FirstCactus);
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece275SecondCactus);
+        PlaceSlopeCactus(piece, (SlopeActorRow *)course2Piece275ThirdCactus);
+    }
+    CheckSlopeCeiling(*(int *)&piece);
+}
+
+/* WHAT IT DOES: Puts a balloon worth one point on piece 281 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FD64 ff7 PlaceCourse2Piece281Balloon */
+void PlaceCourse2Piece281Balloon(s16 piece, int isNew)
+{
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece281Balloon);
     }
 }
 
-/* @draft 0x0072FD9E ff7 func_0072FD9E */
-void func_0072FD9E(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 286 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FD81 ff7 PlaceCourse2Piece286Balloon */
+void PlaceCourse2Piece286Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955018);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece286Balloon);
     }
 }
 
-/* @draft 0x0072FDBB ff7 func_0072FDBB */
-void func_0072FDBB(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 295 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FD9E ff7 PlaceCourse2Piece295Balloon */
+void PlaceCourse2Piece295Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955028);
-        func_0072FDFC(arg0, (S_0072E86B_10 *)D_00955038);
-        func_0072FDFC(arg0, (S_0072E86B_10 *)D_00955042);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece295Balloon);
     }
 }
 
-/* @draft 0x0072FDFC ff7 func_0072FDFC */
-void func_0072FDFC(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a balloon worth three points and two cubes that circle on piece 301 of
+ *      course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FDBB ff7 PlaceCourse2Piece301CirclingCubes */
+void PlaceCourse2Piece301CirclingCubes(s16 piece, int isNew)
 {
-    S_0072BD02_m4 *local_4i;
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece301Balloon);
+        PlaceCirclingCube(piece, (SlopeActorRow *)course2Piece301FirstCirclingCube);
+        PlaceCirclingCube(piece, (SlopeActorRow *)course2Piece301SecondCirclingCube);
+    }
+}
 
-    if (D_00917950->f80) {
+/* WHAT IT DOES: Puts a dark cube that flies in a circle on a piece of the course.
+ * HOW: The place is the middle of the circle, 96 units above the point given; the kind is the
+ *      angle at which it begins. In a ride against the clock nothing is put there.
+ * Entry: the piece; the row.
+ * Exit: nothing. */
+/* @implements 0x0072FDFC ff7 PlaceCirclingCube */
+void PlaceCirclingCube(s16 piece, SlopeActorRow *row)
+{
+    SlopeActor *cube;
+
+    if (snowboard->isTimeAttack) {
     } else {
-        func_0072E86B(arg0, (S_0072E86B_C *)D_00954908, arg1);
-        local_4i = func_0072BD02(arg0, (int)D_00954908, 1);
-        local_4i->f88 = arg1->f08;
-        local_4i->f3C = local_4i->f26;
-        local_4i->f40 = local_4i->f2E;
-        local_4i->f44 = (S_0072BD02_m4 *)(local_4i->f2A - 0x60000);
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)circlingCubeTemplate, row);
+        cube = AddSlopeActor(piece, (int)circlingCubeTemplate, 1);
+        cube->extraCount = row->kind;
+        cube->ownValueA = cube->placeX;
+        cube->ownValueB = (SlopeActor *)cube->placeZ;
+        cube->ownValueC = cube->placeY - 0x60000;
     }
 }
 
-/* @draft 0x0072FE7D ff7 func_0072FE7D */
-void func_0072FE7D(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two cubes that float up and down on piece 302 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FE7D ff7 PlaceCourse2Piece302FloatingCubes */
+void PlaceCourse2Piece302FloatingCubes(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072FEAC(arg0, (S_0072E86B_10 *)D_00955050);
-        func_0072FEAC(arg0, (S_0072E86B_10 *)D_0095505E);
+    if (isNew) {
+        PlaceFloatingCube(piece, (SlopeActorRow *)course2Piece302FirstFloatingCube);
+        PlaceFloatingCube(piece, (SlopeActorRow *)course2Piece302SecondFloatingCube);
     }
 }
 
-/* @draft 0x0072FEAC ff7 func_0072FEAC */
-void func_0072FEAC(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a dark cube that floats up and down on a piece of the course.
+ * HOW: The row gives how high it floats, how fast it turns and the angle at which it begins. In
+ *      a ride against the clock nothing is put there.
+ * Entry: the piece; the row.
+ * Exit: nothing. */
+/* @implements 0x0072FEAC ff7 PlaceFloatingCube */
+void PlaceFloatingCube(s16 piece, SlopeActorRow *row)
 {
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *cube;
 
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        func_0072E86B(arg0, (S_0072E86B_C *)D_00954950, arg1);
-        local_4i = func_0072BD02(arg0, (int)D_00954950, 1);
-        local_4i->f88 = arg1->f0C;
-        local_4i->f48 = arg1->f0A;
-        local_4i->f44 = (S_0072BD02_m4 *)(local_4i->f2A - (arg1->f08 << 12));
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)floatingCubeTemplate, row);
+        cube = AddSlopeActor(piece, (int)floatingCubeTemplate, 1);
+        cube->extraCount = row->valueB;
+        cube->ownValueD = row->valueA;
+        cube->ownValueC = cube->placeY - (row->kind << 12);
     }
 }
 
-/* @draft 0x0072FF29 ff7 func_0072FF29 */
-void func_0072FF29(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two cubes that float up and down on piece 303 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FF29 ff7 PlaceCourse2Piece303FloatingCubes */
+void PlaceCourse2Piece303FloatingCubes(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072FEAC(arg0, (S_0072E86B_10 *)D_00955070);
-        func_0072FEAC(arg0, (S_0072E86B_10 *)D_0095507E);
+    if (isNew) {
+        PlaceFloatingCube(piece, (SlopeActorRow *)course2Piece303FirstFloatingCube);
+        PlaceFloatingCube(piece, (SlopeActorRow *)course2Piece303SecondFloatingCube);
     }
 }
 
-/* @draft 0x0072FF58 ff7 func_0072FF58 */
-void func_0072FF58(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two cubes that float up and down on piece 304 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FF58 ff7 PlaceCourse2Piece304FloatingCubes */
+void PlaceCourse2Piece304FloatingCubes(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072FEAC(arg0, (S_0072E86B_10 *)D_00955090);
-        func_0072FEAC(arg0, (S_0072E86B_10 *)D_0095509E);
+    if (isNew) {
+        PlaceFloatingCube(piece, (SlopeActorRow *)course2Piece304FirstFloatingCube);
+        PlaceFloatingCube(piece, (SlopeActorRow *)course2Piece304SecondFloatingCube);
     }
 }
 
-/* @draft 0x0072FF87 ff7 func_0072FF87 */
-void func_0072FF87(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two cubes that float up and down on piece 305 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FF87 ff7 PlaceCourse2Piece305FloatingCubes */
+void PlaceCourse2Piece305FloatingCubes(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072FEAC(arg0, (S_0072E86B_10 *)D_009550B0);
-        func_0072FEAC(arg0, (S_0072E86B_10 *)D_009550BE);
+    if (isNew) {
+        PlaceFloatingCube(piece, (SlopeActorRow *)course2Piece305FirstFloatingCube);
+        PlaceFloatingCube(piece, (SlopeActorRow *)course2Piece305SecondFloatingCube);
     }
 }
 
-/* @draft 0x0072FFB6 ff7 func_0072FFB6 */
-void func_0072FFB6(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a cube that floats up and down on piece 306 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FFB6 ff7 PlaceCourse2Piece306FloatingCube */
+void PlaceCourse2Piece306FloatingCube(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072FEAC(arg0, (S_0072E86B_10 *)D_009550D0);
+    if (isNew) {
+        PlaceFloatingCube(piece, (SlopeActorRow *)course2Piece306FloatingCube);
     }
 }
 
-/* @draft 0x0072FFD3 ff7 func_0072FFD3 */
-void func_0072FFD3(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two cubes that float up and down on piece 307 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0072FFD3 ff7 PlaceCourse2Piece307FloatingCubes */
+void PlaceCourse2Piece307FloatingCubes(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072FEAC(arg0, (S_0072E86B_10 *)D_009550E0);
-        func_0072FEAC(arg0, (S_0072E86B_10 *)D_009550EE);
+    if (isNew) {
+        PlaceFloatingCube(piece, (SlopeActorRow *)course2Piece307FirstFloatingCube);
+        PlaceFloatingCube(piece, (SlopeActorRow *)course2Piece307SecondFloatingCube);
     }
 }
 
-/* @draft 0x00730002 ff7 func_00730002 */
-void func_00730002(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a hopping moogle with an arrow to the right, a balloon worth one point and
+ *      two chocobos of snow on piece 309 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730002 ff7 PlaceCourse2Piece309SignMoogle */
+void PlaceCourse2Piece309SignMoogle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EB9F(arg0, (S_0072E86B_10 *)D_00955100);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955110);
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955120);
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_0095512A);
+    if (isNew) {
+        PlaceSignMoogle(piece, (SlopeActorRow *)course2Piece309SignMoogle);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece309Balloon);
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course2Piece309FirstSnowman);
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course2Piece309SecondSnowman);
     }
 }
 
-/* @draft 0x00730055 ff7 func_00730055 */
-void func_00730055(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a big chocobo of snow on piece 314 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730055 ff7 PlaceCourse2Piece314BigSnowman */
+void PlaceCourse2Piece314BigSnowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730072(arg0, (S_0072E86B_10 *)D_00955138);
+    if (isNew) {
+        PlaceSlopeBigSnowman(piece, (SlopeActorRow *)course2Piece314BigSnowman);
     }
 }
 
-/* @draft 0x00730072 ff7 func_00730072 */
-void func_00730072(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a big snowman on a piece of the course.
+ * HOW: The kind picks the model: the snowman, the moogle or the chocobo. In a ride against the
+ *      clock nothing is put there.
+ * Entry: the piece; the row with place and kind.
+ * Exit: nothing. */
+/* @implements 0x00730072 ff7 PlaceSlopeBigSnowman */
+void PlaceSlopeBigSnowman(s16 piece, SlopeActorRow *row)
 {
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        D_009542E8 = arg1->f08;
-        D_009542B0 = arg1->f08 + 178;
-        func_0072E86B(arg0, (S_0072E86B_C *)&D_009542B0, arg1);
-        func_0072BD02(arg0, (int)&D_009542B0, 1);
+        slopeBigSnowmanKind = row->kind;
+        slopeBigSnowmanTemplate = row->kind + 178;
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)&slopeBigSnowmanTemplate, row);
+        AddSlopeActor(piece, (int)&slopeBigSnowmanTemplate, 1);
     }
 }
 
-/* @draft 0x007300D3 ff7 func_007300D3 */
-void func_007300D3(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a chocobo of snow on piece 317 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007300D3 ff7 PlaceCourse2Piece317Snowman */
+void PlaceCourse2Piece317Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955148);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course2Piece317Snowman);
     }
 }
 
-/* @draft 0x007300F0 ff7 func_007300F0 */
-void func_007300F0(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 318 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007300F0 ff7 PlaceCourse2Piece318Balloon */
+void PlaceCourse2Piece318Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955158);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece318Balloon);
     }
 }
 
-/* @draft 0x0073010D ff7 func_0073010D */
-void func_0073010D(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a chocobo of snow on piece 319 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073010D ff7 PlaceCourse2Piece319Snowman */
+void PlaceCourse2Piece319Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955168);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course2Piece319Snowman);
     }
 }
 
-/* @draft 0x0073012A ff7 func_0073012A */
-void func_0073012A(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point and a chocobo of snow on piece 323 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073012A ff7 PlaceCourse2Piece323Snowman */
+void PlaceCourse2Piece323Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955178);
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955188);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece323Balloon);
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course2Piece323Snowman);
     }
 }
 
-/* @draft 0x00730159 ff7 func_00730159 */
-void func_00730159(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a chocobo of snow on piece 326 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730159 ff7 PlaceCourse2Piece326Snowman */
+void PlaceCourse2Piece326Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955198);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course2Piece326Snowman);
     }
 }
 
-/* @draft 0x00730176 ff7 func_00730176 */
-void func_00730176(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point and two chocobos of snow on piece 328 of course
+ *      2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730176 ff7 PlaceCourse2Piece328Snowmen */
+void PlaceCourse2Piece328Snowmen(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009551A8);
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_009551B8);
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_009551C2);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece328Balloon);
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course2Piece328FirstSnowman);
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course2Piece328SecondSnowman);
     }
 }
 
-/* @draft 0x007301B7 ff7 func_007301B7 */
-void func_007301B7(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 332 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007301B7 ff7 PlaceCourse2Piece332Tree */
+void PlaceCourse2Piece332Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_009551D0);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece332Tree);
     }
 }
 
-/* @draft 0x007301D4 ff7 func_007301D4 */
-void func_007301D4(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a tree on a piece of the second course.
+ * HOW: The kind picks one of two models. In a ride against the clock nothing is put there.
+ * Entry: the piece; the row with place and kind.
+ * Exit: nothing. */
+/* @implements 0x007301D4 ff7 PlaceCourse2Tree */
+void PlaceCourse2Tree(s16 piece, SlopeActorRow *row)
 {
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        D_00954758 = arg1->f08 + 174;
-        func_0072E86B(arg0, (S_0072E86B_C *)&D_00954758, arg1);
-        func_0072BD02(arg0, (int)&D_00954758, 1);
+        course2TreeTemplate = row->kind + 174;
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)&course2TreeTemplate, row);
+        AddSlopeActor(piece, (int)&course2TreeTemplate, 1);
     }
 }
 
-/* @draft 0x00730227 ff7 func_00730227 */
-void func_00730227(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 333 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730227 ff7 PlaceCourse2Piece333Tree */
+void PlaceCourse2Piece333Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_009551E0);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece333Tree);
     }
 }
 
-/* @draft 0x00730244 ff7 func_00730244 */
-void func_00730244(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 334 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730244 ff7 PlaceCourse2Piece334Tree */
+void PlaceCourse2Piece334Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_009551F0);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece334Tree);
     }
 }
 
-/* @draft 0x00730261 ff7 func_00730261 */
-void func_00730261(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 335 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730261 ff7 PlaceCourse2Piece335Tree */
+void PlaceCourse2Piece335Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_00955200);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece335Tree);
     }
 }
 
-/* @draft 0x0073027E ff7 func_0073027E */
-void func_0073027E(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 336 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073027E ff7 PlaceCourse2Piece336Tree */
+void PlaceCourse2Piece336Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_00955210);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece336Tree);
     }
 }
 
-/* @draft 0x0073029B ff7 func_0073029B */
-void func_0073029B(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 337 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073029B ff7 PlaceCourse2Piece337Tree */
+void PlaceCourse2Piece337Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_00955220);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece337Tree);
     }
 }
 
-/* @draft 0x007302B8 ff7 func_007302B8 */
-void func_007302B8(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 338 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007302B8 ff7 PlaceCourse2Piece338Tree */
+void PlaceCourse2Piece338Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_00955230);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece338Tree);
     }
 }
 
-/* @draft 0x007302D5 ff7 func_007302D5 */
-void func_007302D5(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two trees on piece 339 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007302D5 ff7 PlaceCourse2Piece339Trees */
+void PlaceCourse2Piece339Trees(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_00955240);
-        func_007301D4(arg0, (S_0072E86B_10 *)D_0095524A);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece339FirstTree);
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece339SecondTree);
     }
 }
 
-/* @draft 0x00730304 ff7 func_00730304 */
-void func_00730304(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two trees and a balloon worth three points on piece 340 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730304 ff7 PlaceCourse2Piece340Trees */
+void PlaceCourse2Piece340Trees(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_00955258);
-        func_007301D4(arg0, (S_0072E86B_10 *)D_00955262);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955270);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece340FirstTree);
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece340SecondTree);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece340Balloon);
     }
 }
 
-/* @draft 0x00730345 ff7 func_00730345 */
-void func_00730345(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 341 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730345 ff7 PlaceCourse2Piece341Tree */
+void PlaceCourse2Piece341Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_00955280);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece341Tree);
     }
 }
 
-/* @draft 0x00730362 ff7 func_00730362 */
-void func_00730362(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 342 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730362 ff7 PlaceCourse2Piece342Tree */
+void PlaceCourse2Piece342Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_00955290);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece342Tree);
     }
 }
 
-/* @draft 0x0073037F ff7 func_0073037F */
-void func_0073037F(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 343 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073037F ff7 PlaceCourse2Piece343Tree */
+void PlaceCourse2Piece343Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_009552A0);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece343Tree);
     }
 }
 
-/* @draft 0x0073039C ff7 func_0073039C */
-void func_0073039C(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 344 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073039C ff7 PlaceCourse2Piece344Tree */
+void PlaceCourse2Piece344Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_009552B0);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece344Tree);
     }
 }
 
-/* @draft 0x007303B9 ff7 func_007303B9 */
-void func_007303B9(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 345 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007303B9 ff7 PlaceCourse2Piece345Tree */
+void PlaceCourse2Piece345Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_009552C0);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece345Tree);
     }
 }
 
-/* @draft 0x007303D6 ff7 func_007303D6 */
-void func_007303D6(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two trees on piece 346 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007303D6 ff7 PlaceCourse2Piece346Trees */
+void PlaceCourse2Piece346Trees(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_009552D0);
-        func_007301D4(arg0, (S_0072E86B_10 *)D_009552DA);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece346FirstTree);
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece346SecondTree);
     }
 }
 
-/* @draft 0x00730405 ff7 func_00730405 */
-void func_00730405(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 347 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730405 ff7 PlaceCourse2Piece347Tree */
+void PlaceCourse2Piece347Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_009552E8);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece347Tree);
     }
 }
 
-/* @draft 0x00730422 ff7 func_00730422 */
-void func_00730422(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 348 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730422 ff7 PlaceCourse2Piece348Tree */
+void PlaceCourse2Piece348Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_009552F8);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece348Tree);
     }
 }
 
-/* @draft 0x0073043F ff7 func_0073043F */
-void func_0073043F(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a tree on piece 349 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073043F ff7 PlaceCourse2Piece349Tree */
+void PlaceCourse2Piece349Tree(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_007301D4(arg0, (S_0072E86B_10 *)D_00955308);
+    if (isNew) {
+        PlaceCourse2Tree(piece, (SlopeActorRow *)course2Piece349Tree);
     }
 }
 
-/* @draft 0x0073045C ff7 func_0073045C */
-void func_0073045C(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth five points and a big chocobo of snow on piece 350 of
+ *      course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073045C ff7 PlaceCourse2Piece350BigSnowman */
+void PlaceCourse2Piece350BigSnowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955318);
-        func_00730072(arg0, (S_0072E86B_10 *)D_00955328);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece350Balloon);
+        PlaceSlopeBigSnowman(piece, (SlopeActorRow *)course2Piece350BigSnowman);
     }
 }
 
-/* @draft 0x0073048B ff7 func_0073048B */
-void func_0073048B(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 355 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073048B ff7 PlaceCourse2Piece355Balloon */
+void PlaceCourse2Piece355Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955338);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece355Balloon);
     }
 }
 
-/* @draft 0x007304A8 ff7 func_007304A8 */
-void func_007304A8(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a hopping moogle with an arrow to the left on piece 356 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007304A8 ff7 PlaceCourse2Piece356SignMoogle */
+void PlaceCourse2Piece356SignMoogle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EB9F(arg0, (S_0072E86B_10 *)D_00955348);
+    if (isNew) {
+        PlaceSignMoogle(piece, (SlopeActorRow *)course2Piece356SignMoogle);
     }
 }
 
-/* @draft 0x007304C5 ff7 func_007304C5 */
-void func_007304C5(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 360 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007304C5 ff7 PlaceCourse2Piece360Balloon */
+void PlaceCourse2Piece360Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955358);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece360Balloon);
     }
 }
 
-/* @draft 0x007304E2 ff7 func_007304E2 */
-void func_007304E2(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a hopping moogle with an arrow to the right on piece 361 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007304E2 ff7 PlaceCourse2Piece361SignMoogle */
+void PlaceCourse2Piece361SignMoogle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EB9F(arg0, (S_0072E86B_10 *)D_00955368);
+    if (isNew) {
+        PlaceSignMoogle(piece, (SlopeActorRow *)course2Piece361SignMoogle);
     }
 }
 
-/* @draft 0x007304FF ff7 func_007304FF */
-void func_007304FF(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a big chocobo of snow on piece 364 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007304FF ff7 PlaceCourse2Piece364BigSnowman */
+void PlaceCourse2Piece364BigSnowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730072(arg0, (S_0072E86B_10 *)D_00955378);
+    if (isNew) {
+        PlaceSlopeBigSnowman(piece, (SlopeActorRow *)course2Piece364BigSnowman);
     }
 }
 
-/* @draft 0x0073051C ff7 func_0073051C */
-void func_0073051C(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a hopping moogle with an arrow to the left on piece 366 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073051C ff7 PlaceCourse2Piece366SignMoogle */
+void PlaceCourse2Piece366SignMoogle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EB9F(arg0, (S_0072E86B_10 *)D_00955388);
+    if (isNew) {
+        PlaceSignMoogle(piece, (SlopeActorRow *)course2Piece366SignMoogle);
     }
 }
 
-/* @draft 0x00730539 ff7 func_00730539 */
-void func_00730539(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 371 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730539 ff7 PlaceCourse2Piece371Balloon */
+void PlaceCourse2Piece371Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955398);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece371Balloon);
     }
 }
 
-/* @draft 0x00730556 ff7 func_00730556 */
-void func_00730556(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a hopping moogle with an arrow to the left on piece 373 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730556 ff7 PlaceCourse2Piece373SignMoogle */
+void PlaceCourse2Piece373SignMoogle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EB9F(arg0, (S_0072E86B_10 *)D_009553A8);
+    if (isNew) {
+        PlaceSignMoogle(piece, (SlopeActorRow *)course2Piece373SignMoogle);
     }
 }
 
-/* @draft 0x00730573 ff7 func_00730573 */
-void func_00730573(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a big chocobo of snow on piece 378 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730573 ff7 PlaceCourse2Piece378BigSnowman */
+void PlaceCourse2Piece378BigSnowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730072(arg0, (S_0072E86B_10 *)D_009553B8);
+    if (isNew) {
+        PlaceSlopeBigSnowman(piece, (SlopeActorRow *)course2Piece378BigSnowman);
     }
 }
 
-/* @draft 0x00730590 ff7 func_00730590 */
-void func_00730590(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a hopping moogle with an arrow to the right on piece 380 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730590 ff7 PlaceCourse2Piece380SignMoogle */
+void PlaceCourse2Piece380SignMoogle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EB9F(arg0, (S_0072E86B_10 *)D_009553C8);
+    if (isNew) {
+        PlaceSignMoogle(piece, (SlopeActorRow *)course2Piece380SignMoogle);
     }
 }
 
-/* @draft 0x007305AD ff7 func_007305AD */
-void func_007305AD(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 384 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007305AD ff7 PlaceCourse2Piece384Balloon */
+void PlaceCourse2Piece384Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009553D8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece384Balloon);
     }
 }
 
-/* @draft 0x007305CA ff7 func_007305CA */
-void func_007305CA(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a hopping moogle with an arrow to the left on piece 385 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007305CA ff7 PlaceCourse2Piece385SignMoogle */
+void PlaceCourse2Piece385SignMoogle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EB9F(arg0, (S_0072E86B_10 *)D_009553E8);
+    if (isNew) {
+        PlaceSignMoogle(piece, (SlopeActorRow *)course2Piece385SignMoogle);
     }
 }
 
-/* @draft 0x007305E7 ff7 func_007305E7 */
-void func_007305E7(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 390 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007305E7 ff7 PlaceCourse2Piece390Balloon */
+void PlaceCourse2Piece390Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009553F8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece390Balloon);
     }
 }
 
-/* @draft 0x00730604 ff7 func_00730604 */
-void func_00730604(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 393 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730604 ff7 PlaceCourse2Piece393Balloon */
+void PlaceCourse2Piece393Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955408);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece393Balloon);
     }
 }
 
-/* @draft 0x00730621 ff7 func_00730621 */
-void func_00730621(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 396 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730621 ff7 PlaceCourse2Piece396Balloon */
+void PlaceCourse2Piece396Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955418);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece396Balloon);
     }
 }
 
-/* @draft 0x0073063E ff7 func_0073063E */
-void func_0073063E(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 402 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073063E ff7 PlaceCourse2Piece402Balloon */
+void PlaceCourse2Piece402Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955428);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece402Balloon);
     }
 }
 
-/* @draft 0x0073065B ff7 func_0073065B */
-void func_0073065B(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a hopping moogle with an arrow to the left on piece 407 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073065B ff7 PlaceCourse2Piece407SignMoogle */
+void PlaceCourse2Piece407SignMoogle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EB9F(arg0, (S_0072E86B_10 *)D_00955438);
+    if (isNew) {
+        PlaceSignMoogle(piece, (SlopeActorRow *)course2Piece407SignMoogle);
     }
 }
 
-/* @draft 0x00730678 ff7 func_00730678 */
-void func_00730678(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a chocobo of snow on piece 410 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730678 ff7 PlaceCourse2Piece410Snowman */
+void PlaceCourse2Piece410Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955448);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course2Piece410Snowman);
     }
 }
 
-/* @draft 0x00730695 ff7 func_00730695 */
-void func_00730695(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two big chocobos of snow on piece 416 of course 2.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730695 ff7 PlaceCourse2Piece416BigSnowmen */
+void PlaceCourse2Piece416BigSnowmen(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730072(arg0, (S_0072E86B_10 *)D_00955458);
-        func_00730072(arg0, (S_0072E86B_10 *)D_00955462);
+    if (isNew) {
+        PlaceSlopeBigSnowman(piece, (SlopeActorRow *)course2Piece416FirstBigSnowman);
+        PlaceSlopeBigSnowman(piece, (SlopeActorRow *)course2Piece416SecondBigSnowman);
     }
 }
 
-/* @draft 0x007306C4 ff7 func_007306C4 */
-void func_007306C4(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 418 of course 2.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007306C4 ff7 PlaceCourse2Piece418Balloon */
+void PlaceCourse2Piece418Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955470);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course2Piece418Balloon);
     }
 }
 
-/* @draft 0x007306E1 ff7 func_007306E1 */
-void func_007306E1(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts the banner of the goal on piece 420 of course 2.
+ * HOW: Places it when the piece is reached for the first time. The place of the banner has no
+ *      name of its own: the bytes of a short text are read as its first two numbers.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007306E1 ff7 PlaceCourse2Goal */
+void PlaceCourse2Goal(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E968(arg0, "V\t");
+    if (isNew) {
+        PlaceSlopeBanner(piece, course2Piece420Banner);
     }
 }
 
-/* @draft 0x007306FE ff7 func_007306FE */
-void func_007306FE(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts the sign that keeps out on piece 421, where course 3 begins, while that
+ *      course is closed.
+ * HOW: Only when the piece is reached for the first time.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007306FE ff7 PlaceCourse3ClosedSign */
+void PlaceCourse3ClosedSign(s16 piece, int isNew)
 {
-    if (arg1 && D_00917950->f258->f82) {
-        func_0072E968(arg0, D_00955490);
+    if (isNew && snowboard->courseParts->thirdCourseClosed) {
+        PlaceSlopeBanner(piece, course3Piece421Banner);
     }
 }
 
-/* @draft 0x00730731 ff7 func_00730731 */
-void func_00730731(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts the banner of the crazy course on piece 425 and starts the race of course
+ *      3 there.
+ * HOW: When the piece is reached for the first time, the things are placed. In a ride against
+ *      the clock whose best time is below 0x1350000, a balloon with the boost is added. When
+ *      the rider is on the piece and no race is on, the number of the course is set and the
+ *      race begins.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730731 ff7 PlaceCourse3Start */
+void PlaceCourse3Start(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E968(arg0, D_009554A0);
-        if (D_00917950->f80 && (D_00917950->f4C && D_00917950->f4C < 0x1350000)) {
-            func_0072E7F1(arg0, (S_0072E86B_10 *)D_009554B0);
+    if (isNew) {
+        PlaceSlopeBanner(piece, course3Piece425Banner);
+        if (snowboard->isTimeAttack && (snowboard->bestTimeThird && snowboard->bestTimeThird < 0x1350000)) {
+            PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece425BoostBalloon);
         }
     }
-    if (!D_00917950->f68 && D_00917950->fEC == *(int *)&arg0) {
-        D_00917950->f7E = 3;
-        D_00917950->f68 = 1;
+    if (!snowboard->isRacing && snowboard->pieceInCourse == *(int *)&piece) {
+        snowboard->courseNumber = 3;
+        snowboard->isRacing = 1;
     }
 }
 
-/* @draft 0x007307C0 ff7 func_007307C0 */
-void func_007307C0(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two balloons worth one point on piece 431 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007307C0 ff7 PlaceCourse3Piece431Balloons */
+void PlaceCourse3Piece431Balloons(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009554C0);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009554CA);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece431FirstBalloon);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece431SecondBalloon);
     }
 }
 
-/* @draft 0x007307EF ff7 func_007307EF */
-void func_007307EF(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two balloons worth one point on piece 432 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007307EF ff7 PlaceCourse3Piece432Balloons */
+void PlaceCourse3Piece432Balloons(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009554D8);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009554E2);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece432FirstBalloon);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece432SecondBalloon);
     }
 }
 
-/* @draft 0x0073081E ff7 func_0073081E */
-void func_0073081E(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two balloons worth one point on piece 433 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073081E ff7 PlaceCourse3Piece433Balloons */
+void PlaceCourse3Piece433Balloons(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009554F0);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009554FA);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece433FirstBalloon);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece433SecondBalloon);
     }
 }
 
-/* @draft 0x0073084D ff7 func_0073084D */
-void func_0073084D(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two balloons worth one point on piece 434 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073084D ff7 PlaceCourse3Piece434Balloons */
+void PlaceCourse3Piece434Balloons(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955508);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955512);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece434FirstBalloon);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece434SecondBalloon);
     }
 }
 
-/* @draft 0x0073087C ff7 func_0073087C */
-void func_0073087C(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth three points on piece 437 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073087C ff7 PlaceCourse3Piece437Balloon */
+void PlaceCourse3Piece437Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955520);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece437Balloon);
     }
 }
 
-/* @draft 0x00730899 ff7 func_00730899 */
-void func_00730899(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 454 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730899 ff7 PlaceCourse3Piece454Balloon */
+void PlaceCourse3Piece454Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955530);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece454Balloon);
     }
 }
 
-/* @draft 0x007308B6 ff7 func_007308B6 */
-void func_007308B6(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 459 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007308B6 ff7 PlaceCourse3Piece459Balloon */
+void PlaceCourse3Piece459Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955540);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece459Balloon);
     }
 }
 
-/* @draft 0x007308D3 ff7 func_007308D3 */
-void func_007308D3(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 463 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007308D3 ff7 PlaceCourse3Piece463Balloon */
+void PlaceCourse3Piece463Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955550);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece463Balloon);
     }
 }
 
-/* @draft 0x007308F0 ff7 func_007308F0 */
-void func_007308F0(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 467 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007308F0 ff7 PlaceCourse3Piece467Balloon */
+void PlaceCourse3Piece467Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955560);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece467Balloon);
     }
 }
 
-/* @draft 0x0073090D ff7 func_0073090D */
-void func_0073090D(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a snowman on piece 473 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073090D ff7 PlaceCourse3Piece473Snowman */
+void PlaceCourse3Piece473Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955570);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course3Piece473Snowman);
     }
 }
 
-/* @draft 0x0073092A ff7 func_0073092A */
-void func_0073092A(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 488 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073092A ff7 PlaceCourse3Piece488Balloon */
+void PlaceCourse3Piece488Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955580);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece488Balloon);
     }
 }
 
-/* @draft 0x00730947 ff7 func_00730947 */
-void func_00730947(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 493 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730947 ff7 PlaceCourse3Piece493Icicle */
+void PlaceCourse3Piece493Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955590);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece493Icicle);
     }
 }
 
-/* @draft 0x00730964 ff7 func_00730964 */
-void func_00730964(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Hangs a piece of ice above a piece of the course.
+ * HOW: The row gives how high it hangs, whether it is a boulder or an icicle, and whether it
+ *      stays there for ever. In a ride against the clock nothing is put there.
+ * Entry: the piece; the row.
+ * Exit: nothing. */
+/* @implements 0x00730964 ff7 PlaceHangingIce */
+void PlaceHangingIce(s16 piece, SlopeActorRow *row)
 {
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        D_009548F4 = arg1->f0C ? 0 : (int)func_00730A08;
-        func_0072E86B(arg0, (S_0072E86B_C *)&D_009548C0, arg1);
-        D_009548F8 = arg1->f0A;
-        D_009548C0 = arg1->f0A ? 241 : 246;
-        D_009548EE = D_009548E6;
-        D_009548E6 -= arg1->f08 << 12;
-        func_0072BD02(arg0, (int)&D_009548C0, 1);
+        hangingIceRoutine = row->valueB ? 0 : (int)WaitHangingIce;
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)&hangingIceModel, row);
+        hangingIceIsBoulder = row->valueA;
+        hangingIceModel = row->valueA ? 241 : 246;
+        hangingIceFloor = hangingIceY;
+        hangingIceY -= row->kind << 12;
+        AddSlopeActor(piece, (int)&hangingIceModel, 1);
     }
 }
 
-/* @draft 0x00730A08 ff7 func_00730A08 */
-void func_00730A08(S_00730A08_8 *arg0)
+/* WHAT IT DOES: Lets a piece of ice hang until the rider comes near, and then fall.
+ * HOW: It is hidden while he is more than two pieces away. It falls when his distance is less
+ *      than his speed and 1024. From then on it is in his way, a boulder with a radius of 384,
+ *      an icicle with 64.
+ * Entry: the ice.
+ * Exit: nothing. */
+/* @implements 0x00730A08 ff7 WaitHangingIce */
+void WaitHangingIce(HangingIceActor *ice)
 {
-    arg0->f8A = (arg0->f02 - D_00917950->fEC > 2 ? -1 : 0) & 0xffff;
-    if (func_00730ABA((S_00730ABA_8 *)((int)D_00917950 + 364), (S_00730ABA_C *)((int)arg0 + 38)) < D_00917950->f15C + 0x400) {
-        arg0->f38 = (int)func_00730B09;
-        if (arg0->f3C) {
-            arg0->f14 = 384;
-            arg0->f16 = 256;
-            arg0->f18 = 256;
+    ice->fadeFrames = (ice->piece - snowboard->pieceInCourse > 2 ? -1 : 0) & 0xffff;
+    if (GetSlopeDistance((SlopeRiderPoint *)((int)snowboard + 364), (SlopeActorPoint *)((int)ice + 38)) < snowboard->speed + 0x400) {
+        ice->routine = (int)DropHangingIce;
+        if (ice->isBoulder) {
+            ice->radius = 384;
+            ice->height = 256;
+            ice->lowHeight = 256;
         } else {
-            arg0->f14 = 64;
-            arg0->f16 = 256;
-            arg0->f18 = 256;
+            ice->radius = 64;
+            ice->height = 256;
+            ice->lowHeight = 256;
         }
     }
 }
 
-/* @draft 0x00730ABA ff7 func_00730ABA */
-int func_00730ABA(S_00730ABA_8 *arg0, S_00730ABA_C *arg1)
+/* WHAT IT DOES: Gives the distance of two points along the ground.
+ * HOW: The root of the two squares, in whole units. The height is left out.
+ * Entry: a point as floats; a point as whole numbers.
+ * Exit: returns the distance. */
+/* @implements 0x00730ABA ff7 GetSlopeDistance */
+int GetSlopeDistance(SlopeRiderPoint *riderPoint, SlopeActorPoint *actorPoint)
 {
-    int local_8a;
-    int local_4i;
+    int alongZ;
+    int gapX;
 
-    local_4i = (int)arg0->f00 - arg1->f00 >> 12;
-    local_8a = (int)arg0->f08 - arg1->f08 >> 12;
-    return func_006631F6(local_4i * local_4i + local_8a * local_8a);
+    gapX = (int)riderPoint->x - actorPoint->x >> 12;
+    alongZ = (int)riderPoint->z - actorPoint->z >> 12;
+    return PsxSquareRoot0(gapX * gapX + alongZ * alongZ);
 }
 
-/* @draft 0x00730B09 ff7 func_00730B09 */
-void func_00730B09(S_00730B09_8 *arg0)
+/* WHAT IT DOES: Lets a piece of ice fall.
+ * HOW: It falls faster by 4096 in each frame until it is below the ground. The sound comes 32
+ *      units before. In the ride of the story it also fades in during the first eight frames.
+ *      When it hits the rider, it is out of his way.
+ * Entry: the ice.
+ * Exit: nothing. */
+/* @implements 0x00730B09 ff7 DropHangingIce */
+void DropHangingIce(FallingIceActor *ice)
 {
-    if (D_00DC9C44 == 1) {
-        if (arg0->f84++ < 8) {
-            arg0->f0C = 1;
-            arg0->f10 = (8 - arg0->f84) * 128;
+    if (snowboardInStory == 1) {
+        if (ice->timer++ < 8) {
+            ice->drawMode = 1;
+            ice->drawValue = (8 - ice->timer) * 128;
         } else {
-            arg0->f0C = 0;
+            ice->drawMode = 0;
         }
     }
-    arg0->f6E += 0x1000;
-    arg0->f2A += arg0->f6E;
-    if (arg0->f2A > arg0->f32) {
-        arg0->f38 = (int)func_00730C24;
-        arg0->f84 = 60;
+    ice->velocityY += 0x1000;
+    ice->placeY += ice->velocityY;
+    if (ice->placeY > ice->floorY) {
+        ice->routine = (int)FadeFallenIce;
+        ice->timer = 60;
     }
-    if (!arg0->f86 && arg0->f2A > arg0->f32 - 0x20000) {
-        func_0071FD41(3, 427, 0);
-        arg0->f86 = 1;
+    if (!ice->hasSounded && ice->placeY > ice->floorY - 0x20000) {
+        PlaySnowboardSound(3, 427, 0);
+        ice->hasSounded = 1;
     }
-    if (arg0->f01 & 2) {
-        func_0071FD41(2, 240, 0);
-        arg0->f01 = 0;
-        arg0->f14 = 0;
+    if (ice->hitFlags & 2) {
+        PlaySnowboardSound(2, 240, 0);
+        ice->hitFlags = 0;
+        ice->radius = 0;
     }
 }
 
-/* @draft 0x00730C24 ff7 func_00730C24 */
-void func_00730C24(S_00730C24_8 *arg0)
+/* WHAT IT DOES: Lets a piece of ice that has come down lie and then go.
+ * HOW: It lies for 60 frames in the rider's way and then blinks for 30.
+ * Entry: the ice.
+ * Exit: nothing. */
+/* @implements 0x00730C24 ff7 FadeFallenIce */
+void FadeFallenIce(FallenIceActor *ice)
 {
-    if (arg0->f84) {
-        arg0->f84--;
-        if (arg0->f01 & 2) {
-            func_0071FD41(2, 240, 0);
-            arg0->f01 = 0;
-            arg0->f14 = 0;
+    if (ice->timer) {
+        ice->timer--;
+        if (ice->hitFlags & 2) {
+            PlaySnowboardSound(2, 240, 0);
+            ice->hitFlags = 0;
+            ice->radius = 0;
         }
     } else {
-        arg0->f14 = 0;
-        if (arg0->f8A++ > 30) {
-            arg0->f00 = 0;
+        ice->radius = 0;
+        if (ice->fadeFrames++ > 30) {
+            ice->useFlags = 0;
         }
     }
 }
 
-/* @draft 0x00730CB9 ff7 func_00730CB9 */
-void func_00730CB9(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 494 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730CB9 ff7 PlaceCourse3Piece494Icicle */
+void PlaceCourse3Piece494Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_009555A0);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece494Icicle);
     }
 }
 
-/* @draft 0x00730CD6 ff7 func_00730CD6 */
-void func_00730CD6(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 495 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730CD6 ff7 PlaceCourse3Piece495Icicle */
+void PlaceCourse3Piece495Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_009555B0);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece495Icicle);
     }
 }
 
-/* @draft 0x00730CF3 ff7 func_00730CF3 */
-void func_00730CF3(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 496 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730CF3 ff7 PlaceCourse3Piece496Icicle */
+void PlaceCourse3Piece496Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_009555C0);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece496Icicle);
     }
 }
 
-/* @draft 0x00730D10 ff7 func_00730D10 */
-void func_00730D10(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 497 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730D10 ff7 PlaceCourse3Piece497Icicle */
+void PlaceCourse3Piece497Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_009555D0);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece497Icicle);
     }
 }
 
-/* @draft 0x00730D2D ff7 func_00730D2D */
-void func_00730D2D(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 498 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730D2D ff7 PlaceCourse3Piece498Icicle */
+void PlaceCourse3Piece498Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_009555E0);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece498Icicle);
     }
 }
 
-/* @draft 0x00730D4A ff7 func_00730D4A */
-void func_00730D4A(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 499 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730D4A ff7 PlaceCourse3Piece499Icicle */
+void PlaceCourse3Piece499Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_009555F0);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece499Icicle);
     }
 }
 
-/* @draft 0x00730D67 ff7 func_00730D67 */
-void func_00730D67(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that falls when the rider comes near on piece 500 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730D67 ff7 PlaceCourse3Piece500Icicle */
+void PlaceCourse3Piece500Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955600);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece500Icicle);
     }
 }
 
-/* @draft 0x00730D84 ff7 func_00730D84 */
-void func_00730D84(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 501 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730D84 ff7 PlaceCourse3Piece501Icicle */
+void PlaceCourse3Piece501Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955610);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece501Icicle);
     }
 }
 
-/* @draft 0x00730DA1 ff7 func_00730DA1 */
-void func_00730DA1(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that falls when the rider comes near on piece 502 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730DA1 ff7 PlaceCourse3Piece502Icicle */
+void PlaceCourse3Piece502Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955620);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece502Icicle);
     }
 }
 
-/* @draft 0x00730DBE ff7 func_00730DBE */
-void func_00730DBE(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that falls when the rider comes near on piece 503 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730DBE ff7 PlaceCourse3Piece503Icicle */
+void PlaceCourse3Piece503Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955630);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece503Icicle);
     }
 }
 
-/* @draft 0x00730DDB ff7 func_00730DDB */
-void func_00730DDB(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 504 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730DDB ff7 PlaceCourse3Piece504Icicle */
+void PlaceCourse3Piece504Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955640);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece504Icicle);
     }
 }
 
-/* @draft 0x00730DF8 ff7 func_00730DF8 */
-void func_00730DF8(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that falls when the rider comes near on piece 505 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730DF8 ff7 PlaceCourse3Piece505Icicle */
+void PlaceCourse3Piece505Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955650);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece505Icicle);
     }
 }
 
-/* @draft 0x00730E15 ff7 func_00730E15 */
-void func_00730E15(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 506 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730E15 ff7 PlaceCourse3Piece506Icicle */
+void PlaceCourse3Piece506Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955660);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece506Icicle);
     }
 }
 
-/* @draft 0x00730E32 ff7 func_00730E32 */
-void func_00730E32(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 507 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730E32 ff7 PlaceCourse3Piece507Icicle */
+void PlaceCourse3Piece507Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955670);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece507Icicle);
     }
 }
 
-/* @draft 0x00730E4F ff7 func_00730E4F */
-void func_00730E4F(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 508 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730E4F ff7 PlaceCourse3Piece508Icicle */
+void PlaceCourse3Piece508Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955680);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece508Icicle);
     }
 }
 
-/* @draft 0x00730E6C ff7 func_00730E6C */
-void func_00730E6C(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that falls when the rider comes near on piece 509 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730E6C ff7 PlaceCourse3Piece509Icicle */
+void PlaceCourse3Piece509Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955690);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece509Icicle);
     }
 }
 
-/* @draft 0x00730E89 ff7 func_00730E89 */
-void func_00730E89(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 510 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730E89 ff7 PlaceCourse3Piece510Icicle */
+void PlaceCourse3Piece510Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_009556A0);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece510Icicle);
     }
 }
 
-/* @draft 0x00730EA6 ff7 func_00730EA6 */
-void func_00730EA6(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a boulder of ice that falls when the rider comes near and a balloon worth
+ *      one point on piece 513 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730EA6 ff7 PlaceCourse3Piece513IceBoulder */
+void PlaceCourse3Piece513IceBoulder(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_009556B0);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009556C0);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece513IceBoulder);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece513Balloon);
     }
 }
 
-/* @draft 0x00730ED5 ff7 func_00730ED5 */
-void func_00730ED5(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that hangs there on piece 514 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730ED5 ff7 PlaceCourse3Piece514Icicle */
+void PlaceCourse3Piece514Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_009556D0);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece514Icicle);
     }
 }
 
-/* @draft 0x00730EF2 ff7 func_00730EF2 */
-void func_00730EF2(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that falls when the rider comes near on piece 515 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730EF2 ff7 PlaceCourse3Piece515Icicle */
+void PlaceCourse3Piece515Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_009556E0);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece515Icicle);
     }
 }
 
-/* @draft 0x00730F0F ff7 func_00730F0F */
-void func_00730F0F(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts an icicle that falls when the rider comes near on piece 516 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730F0F ff7 PlaceCourse3Piece516Icicle */
+void PlaceCourse3Piece516Icicle(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_009556F0);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece516Icicle);
     }
 }
 
-/* @draft 0x00730F2C ff7 func_00730F2C */
-void func_00730F2C(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a boulder of ice that falls when the rider comes near and a balloon worth
+ *      one point on piece 519 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730F2C ff7 PlaceCourse3Piece519IceBoulder */
+void PlaceCourse3Piece519IceBoulder(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730964(arg0, (S_0072E86B_10 *)D_00955700);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955710);
+    if (isNew) {
+        PlaceHangingIce(piece, (SlopeActorRow *)course3Piece519IceBoulder);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece519Balloon);
     }
 }
 
-/* @draft 0x00730F5B ff7 func_00730F5B */
-void func_00730F5B(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth three points on piece 532 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730F5B ff7 PlaceCourse3Piece532Balloon */
+void PlaceCourse3Piece532Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955720);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece532Balloon);
     }
 }
 
-/* @draft 0x00730F78 ff7 func_00730F78 */
-void func_00730F78(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a small rock of ice on piece 537 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00730F78 ff7 PlaceCourse3Piece537IceRock */
+void PlaceCourse3Piece537IceRock(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730F95(arg0, (S_0072E86B_10 *)D_00955730);
+    if (isNew) {
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece537IceRock);
     }
 }
 
-/* @draft 0x00730F95 ff7 func_00730F95 */
-void func_00730F95(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a rock of ice on a piece of the course.
+ * HOW: The kind picks the big one, with a radius of 256, or the small one, with 192. In a ride
+ *      against the clock nothing is put there.
+ * Entry: the piece; the row with place and kind.
+ * Exit: nothing. */
+/* @implements 0x00730F95 ff7 PlaceIceRock */
+void PlaceIceRock(s16 piece, SlopeActorRow *row)
 {
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        if (arg1->f08) {
-            D_00954830 = 242;
-            D_00954840 = 256;
+        if (row->kind) {
+            iceRockModel = 242;
+            iceRockRadius = 256;
         } else {
-            D_00954830 = 243;
-            D_00954840 = 192;
+            iceRockModel = 243;
+            iceRockRadius = 192;
         }
-        func_0072E86B(arg0, (S_0072E86B_C *)&D_00954830, arg1);
-        func_0072BD02(arg0, (int)&D_00954830, 1);
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)&iceRockModel, row);
+        AddSlopeActor(piece, (int)&iceRockModel, 1);
     }
 }
 
-/* @draft 0x00731007 ff7 func_00731007 */
-void func_00731007(void)
+/* WHAT IT DOES: Puts nothing on piece 539 of course 3.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00731007 ff7 PlaceCourse3Piece539Nothing */
+void PlaceCourse3Piece539Nothing(void)
 {
 }
 
-/* @draft 0x0073100C ff7 func_0073100C */
-void func_0073100C(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a big rock of ice and a balloon worth one point on piece 540 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073100C ff7 PlaceCourse3Piece540IceRock */
+void PlaceCourse3Piece540IceRock(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730F95(arg0, (S_0072E86B_10 *)D_00955740);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955750);
+    if (isNew) {
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece540IceRock);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece540Balloon);
     }
 }
 
-/* @draft 0x0073103B ff7 func_0073103B */
-void func_0073103B(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a small rock of ice on piece 543 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073103B ff7 PlaceCourse3Piece543IceRock */
+void PlaceCourse3Piece543IceRock(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730F95(arg0, (S_0072E86B_10 *)D_00955760);
+    if (isNew) {
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece543IceRock);
     }
 }
 
-/* @draft 0x00731058 ff7 func_00731058 */
-void func_00731058(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a big rock of ice on piece 544 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731058 ff7 PlaceCourse3Piece544IceRock */
+void PlaceCourse3Piece544IceRock(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730F95(arg0, (S_0072E86B_10 *)D_00955770);
+    if (isNew) {
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece544IceRock);
     }
 }
 
-/* @draft 0x00731075 ff7 func_00731075 */
-void func_00731075(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a small rock of ice on piece 545 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731075 ff7 PlaceCourse3Piece545IceRock */
+void PlaceCourse3Piece545IceRock(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730F95(arg0, (S_0072E86B_10 *)D_00955780);
+    if (isNew) {
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece545IceRock);
     }
 }
 
-/* @draft 0x00731092 ff7 func_00731092 */
-void func_00731092(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 546 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731092 ff7 PlaceCourse3Piece546Balloon */
+void PlaceCourse3Piece546Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955790);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece546Balloon);
     }
 }
 
-/* @draft 0x007310AF ff7 func_007310AF */
-void func_007310AF(void)
+/* WHAT IT DOES: Puts nothing on piece 547 of course 3.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007310AF ff7 PlaceCourse3Piece547Nothing */
+void PlaceCourse3Piece547Nothing(void)
 {
 }
 
-/* @draft 0x007310B4 ff7 func_007310B4 */
-void func_007310B4(void)
+/* WHAT IT DOES: Puts nothing on piece 548 of course 3.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007310B4 ff7 PlaceCourse3Piece548Nothing */
+void PlaceCourse3Piece548Nothing(void)
 {
 }
 
-/* @draft 0x007310B9 ff7 func_007310B9 */
-void func_007310B9(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a big rock of ice on piece 549 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007310B9 ff7 PlaceCourse3Piece549IceRock */
+void PlaceCourse3Piece549IceRock(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730F95(arg0, (S_0072E86B_10 *)D_009557A0);
+    if (isNew) {
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece549IceRock);
     }
 }
 
-/* @draft 0x007310D6 ff7 func_007310D6 */
-void func_007310D6(void)
+/* WHAT IT DOES: Puts nothing on piece 550 of course 3.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007310D6 ff7 PlaceCourse3Piece550Nothing */
+void PlaceCourse3Piece550Nothing(void)
 {
 }
 
-/* @draft 0x007310DB ff7 func_007310DB */
-void func_007310DB(void)
+/* WHAT IT DOES: Puts nothing on piece 551 of course 3.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007310DB ff7 PlaceCourse3Piece551Nothing */
+void PlaceCourse3Piece551Nothing(void)
 {
 }
 
-/* @draft 0x007310E0 ff7 func_007310E0 */
-void func_007310E0(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a small rock of ice on piece 552 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007310E0 ff7 PlaceCourse3Piece552IceRock */
+void PlaceCourse3Piece552IceRock(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730F95(arg0, (S_0072E86B_10 *)D_009557B0);
+    if (isNew) {
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece552IceRock);
     }
 }
 
-/* @draft 0x007310FD ff7 func_007310FD */
-void func_007310FD(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a big rock of ice and a balloon worth one point on piece 553 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007310FD ff7 PlaceCourse3Piece553IceRock */
+void PlaceCourse3Piece553IceRock(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730F95(arg0, (S_0072E86B_10 *)D_009557C0);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009557D0);
+    if (isNew) {
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece553IceRock);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece553Balloon);
     }
 }
 
-/* @draft 0x0073112C ff7 func_0073112C */
-void func_0073112C(void)
+/* WHAT IT DOES: Puts nothing on piece 554 of course 3.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073112C ff7 PlaceCourse3Piece554Nothing */
+void PlaceCourse3Piece554Nothing(void)
 {
 }
 
-/* @draft 0x00731131 ff7 func_00731131 */
-void func_00731131(void)
+/* WHAT IT DOES: Puts nothing on piece 557 of course 3.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00731131 ff7 PlaceCourse3Piece557Nothing */
+void PlaceCourse3Piece557Nothing(void)
 {
 }
 
-/* @draft 0x00731136 ff7 func_00731136 */
-void func_00731136(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a small rock of ice on piece 560 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731136 ff7 PlaceCourse3Piece560IceRock */
+void PlaceCourse3Piece560IceRock(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730F95(arg0, (S_0072E86B_10 *)D_009557E0);
+    if (isNew) {
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece560IceRock);
     }
 }
 
-/* @draft 0x00731153 ff7 func_00731153 */
-void func_00731153(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a small rock of ice and a balloon worth one point on piece 561 of course
+ *      3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731153 ff7 PlaceCourse3Piece561IceRock */
+void PlaceCourse3Piece561IceRock(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730F95(arg0, (S_0072E86B_10 *)D_009557F0);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955800);
+    if (isNew) {
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece561IceRock);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece561Balloon);
     }
 }
 
-/* @draft 0x00731182 ff7 func_00731182 */
-void func_00731182(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two small rocks of ice on piece 563 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731182 ff7 PlaceCourse3Piece563IceRocks */
+void PlaceCourse3Piece563IceRocks(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00730F95(arg0, (S_0072E86B_10 *)D_00955810);
-        func_00730F95(arg0, (S_0072E86B_10 *)D_0095581A);
+    if (isNew) {
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece563FirstIceRock);
+        PlaceIceRock(piece, (SlopeActorRow *)course3Piece563SecondIceRock);
     }
 }
 
-/* @draft 0x007311B1 ff7 func_007311B1 */
-void func_007311B1(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a snowman on piece 574 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007311B1 ff7 PlaceCourse3Piece574Snowman */
+void PlaceCourse3Piece574Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955828);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course3Piece574Snowman);
     }
 }
 
-/* @draft 0x007311CE ff7 func_007311CE */
-void func_007311CE(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 575 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007311CE ff7 PlaceCourse3Piece575Balloon */
+void PlaceCourse3Piece575Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955838);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece575Balloon);
     }
 }
 
-/* @draft 0x007311EB ff7 func_007311EB */
-void func_007311EB(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a snowman on piece 576 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007311EB ff7 PlaceCourse3Piece576Snowman */
+void PlaceCourse3Piece576Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955848);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course3Piece576Snowman);
     }
 }
 
-/* @draft 0x00731208 ff7 func_00731208 */
-void func_00731208(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a snowman on piece 577 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731208 ff7 PlaceCourse3Piece577Snowman */
+void PlaceCourse3Piece577Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955858);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course3Piece577Snowman);
     }
 }
 
-/* @draft 0x00731225 ff7 func_00731225 */
-void func_00731225(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 578 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731225 ff7 PlaceCourse3Piece578Balloon */
+void PlaceCourse3Piece578Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955868);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece578Balloon);
     }
 }
 
-/* @draft 0x00731242 ff7 func_00731242 */
-void func_00731242(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a snowman on piece 579 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731242 ff7 PlaceCourse3Piece579Snowman */
+void PlaceCourse3Piece579Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955878);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course3Piece579Snowman);
     }
 }
 
-/* @draft 0x0073125F ff7 func_0073125F */
-void func_0073125F(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a snowman on piece 580 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073125F ff7 PlaceCourse3Piece580Snowman */
+void PlaceCourse3Piece580Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_00955888);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course3Piece580Snowman);
     }
 }
 
-/* @draft 0x0073127C ff7 func_0073127C */
-void func_0073127C(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 581 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073127C ff7 PlaceCourse3Piece581Balloon */
+void PlaceCourse3Piece581Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955898);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece581Balloon);
     }
 }
 
-/* @draft 0x00731299 ff7 func_00731299 */
-void func_00731299(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a snowman on piece 582 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731299 ff7 PlaceCourse3Piece582Snowman */
+void PlaceCourse3Piece582Snowman(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072EC19(arg0, (S_0072E86B_10 *)D_009558A8);
+    if (isNew) {
+        PlaceSlopeSnowman(piece, (SlopeActorRow *)course3Piece582Snowman);
     }
 }
 
-/* @draft 0x007312B6 ff7 func_007312B6 */
-void func_007312B6(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 589 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007312B6 ff7 PlaceCourse3Piece589Balloon */
+void PlaceCourse3Piece589Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009558B8);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece589Balloon);
     }
 }
 
-/* @draft 0x007312D3 ff7 func_007312D3 */
-void func_007312D3(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a big snowball that a moogle rolls and a balloon worth one point on piece
+ *      603 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007312D3 ff7 PlaceCourse3Piece603Snowball */
+void PlaceCourse3Piece603Snowball(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00731302(arg0, (S_0072E86B_10 *)D_009558C8);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_009558D8);
+    if (isNew) {
+        PlaceRollingSnowball(piece, (SlopeActorRow *)course3Piece603Snowball);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece603Balloon);
     }
 }
 
-/* @draft 0x00731302 ff7 func_00731302 */
-void func_00731302(s16 arg0, S_0072E86B_10 *arg1)
+/* WHAT IT DOES: Puts a snowball with a moogle on it on a piece of the course.
+ * HOW: The row gives the size, how fast and how far it rolls and the frame at which it begins.
+ *      The moogle stands on top; both actors are used without a look whether one was free. In a
+ *      ride against the clock nothing is put there.
+ * Entry: the piece; the row.
+ * Exit: nothing. */
+/* @implements 0x00731302 ff7 PlaceRollingSnowball */
+void PlaceRollingSnowball(s16 piece, SlopeActorRow *row)
 {
-    S_0072BD02_m4 *local_8a;
-    S_0072BD02_m4 *local_4i;
+    SlopeActor *runner;
+    SlopeActor *ball;
 
-    if (D_00917950->f80) {
+    if (snowboard->isTimeAttack) {
     } else {
-        if (arg1->f0E) {
-            D_009545D0 = 232;
-            D_009545E0 = 160;
-            D_009545E2 = 256;
-            D_009545E4 = 224;
+        if (row->valueC) {
+            slopeSnowballModel = 232;
+            slopeSnowballRadius = 160;
+            slopeSnowballHeight = 256;
+            slopeSnowballLowHeight = 224;
         } else {
-            D_009545D0 = 233;
-            D_009545E0 = 96;
-            D_009545E2 = 192;
-            D_009545E4 = 160;
+            slopeSnowballModel = 233;
+            slopeSnowballRadius = 96;
+            slopeSnowballHeight = 192;
+            slopeSnowballLowHeight = 160;
         }
-        func_0072E86B(arg0, (S_0072E86B_C *)&D_009545D0, arg1);
-        local_4i = func_0072BD02(arg0, (int)&D_009545D0, 1);
-        local_4i->f2A -= (arg1->f0E ? 128 : 64) << 12;
-        D_0095463E = local_4i->f2A - ((arg1->f0E ? 128 : 64) << 12);
-        D_00954634 = arg1->f00;
-        local_8a = func_0072BD02(arg0, (int)D_00954618, 1);
-        local_4i->f3C = local_8a;
-        local_4i->f40 = (S_0072BD02_m4 *)arg1->f0A;
-        local_4i->f44 = (S_0072BD02_m4 *)arg1->f0C;
-        local_4i->f86 = arg1->f08;
+        SetSlopeActorPlace(piece, (SlopeActorTemplate *)&slopeSnowballModel, row);
+        ball = AddSlopeActor(piece, (int)&slopeSnowballModel, 1);
+        ball->placeY -= (row->valueC ? 128 : 64) << 12;
+        ballMoogleY = ball->placeY - ((row->valueC ? 128 : 64) << 12);
+        ballMoogleTurn = row->turnY;
+        runner = AddSlopeActor(piece, (int)ballMoogleTemplate, 1);
+        ball->ownValueA = (int)runner;
+        ball->ownValueB = (SlopeActor *)row->valueA;
+        ball->ownValueC = (int)((SlopeActor *)row->valueB);
+        ball->counter = row->kind;
     }
 }
 
-/* @draft 0x0073143E ff7 func_0073143E */
-void func_0073143E(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a small snowball that a moogle rolls on piece 607 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073143E ff7 PlaceCourse3Piece607Snowball */
+void PlaceCourse3Piece607Snowball(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00731302(arg0, (S_0072E86B_10 *)D_009558E8);
+    if (isNew) {
+        PlaceRollingSnowball(piece, (SlopeActorRow *)course3Piece607Snowball);
     }
 }
 
-/* @draft 0x0073145B ff7 func_0073145B */
-void func_0073145B(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two small snowballs that a moogle rolls and a balloon worth three points
+ *      on piece 611 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073145B ff7 PlaceCourse3Piece611Snowballs */
+void PlaceCourse3Piece611Snowballs(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00731302(arg0, (S_0072E86B_10 *)D_009558F8);
-        func_00731302(arg0, (S_0072E86B_10 *)D_00955908);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955918);
+    if (isNew) {
+        PlaceRollingSnowball(piece, (SlopeActorRow *)course3Piece611FirstSnowball);
+        PlaceRollingSnowball(piece, (SlopeActorRow *)course3Piece611SecondSnowball);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece611Balloon);
     }
 }
 
-/* @draft 0x0073149C ff7 func_0073149C */
-void func_0073149C(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a big snowball that a moogle rolls on piece 616 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x0073149C ff7 PlaceCourse3Piece616Snowball */
+void PlaceCourse3Piece616Snowball(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00731302(arg0, (S_0072E86B_10 *)D_00955928);
+    if (isNew) {
+        PlaceRollingSnowball(piece, (SlopeActorRow *)course3Piece616Snowball);
     }
 }
 
-/* @draft 0x007314B9 ff7 func_007314B9 */
-void func_007314B9(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts two small snowballs that a moogle rolls and a balloon worth five points on
+ *      piece 620 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007314B9 ff7 PlaceCourse3Piece620Snowballs */
+void PlaceCourse3Piece620Snowballs(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00731302(arg0, (S_0072E86B_10 *)D_00955938);
-        func_00731302(arg0, (S_0072E86B_10 *)D_00955948);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955958);
+    if (isNew) {
+        PlaceRollingSnowball(piece, (SlopeActorRow *)course3Piece620FirstSnowball);
+        PlaceRollingSnowball(piece, (SlopeActorRow *)course3Piece620SecondSnowball);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece620Balloon);
     }
 }
 
-/* @draft 0x007314FA ff7 func_007314FA */
-void func_007314FA(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a small snowball that a moogle rolls and a balloon worth one point on
+ *      piece 627 of course 3.
+ * HOW: Places them when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x007314FA ff7 PlaceCourse3Piece627Snowball */
+void PlaceCourse3Piece627Snowball(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00731302(arg0, (S_0072E86B_10 *)D_00955968);
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955978);
+    if (isNew) {
+        PlaceRollingSnowball(piece, (SlopeActorRow *)course3Piece627Snowball);
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece627Balloon);
     }
 }
 
-/* @draft 0x00731529 ff7 func_00731529 */
-void func_00731529(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a big snowball that a moogle rolls on piece 631 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731529 ff7 PlaceCourse3Piece631Snowball */
+void PlaceCourse3Piece631Snowball(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_00731302(arg0, (S_0072E86B_10 *)D_00955988);
+    if (isNew) {
+        PlaceRollingSnowball(piece, (SlopeActorRow *)course3Piece631Snowball);
     }
 }
 
-/* @draft 0x00731546 ff7 func_00731546 */
-void func_00731546(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts a balloon worth one point on piece 634 of course 3.
+ * HOW: Places it when the piece is reached for the first time. In a ride against the clock
+ *      nothing is put there.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731546 ff7 PlaceCourse3Piece634Balloon */
+void PlaceCourse3Piece634Balloon(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E7F1(arg0, (S_0072E86B_10 *)D_00955998);
+    if (isNew) {
+        PlaceSlopeBalloon(piece, (SlopeActorRow *)course3Piece634Balloon);
     }
 }
 
-/* @draft 0x00731563 ff7 func_00731563 */
-void func_00731563(s16 arg0, int arg1)
+/* WHAT IT DOES: Puts the banner of the goal on piece 635 of course 3.
+ * HOW: Places it when the piece is reached for the first time.
+ * Entry: the number of the piece; 1 when the piece is new.
+ * Exit: nothing. */
+/* @implements 0x00731563 ff7 PlaceCourse3Goal */
+void PlaceCourse3Goal(s16 piece, int isNew)
 {
-    if (arg1) {
-        func_0072E968(arg0, D_009559A8);
+    if (isNew) {
+        PlaceSlopeBanner(piece, course3Piece635Banner);
     }
 }
 
-/* @draft 0x00731580 ff7 func_00731580 */
-void func_00731580(void)
+/* WHAT IT DOES: Forgets which pieces of the course were reached already.
+ * HOW: Clears 640 bytes, four at a time, and the note about the piece where something was hit.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00731580 ff7 ClearSlopePieces */
+void ClearSlopePieces(void)
 {
-    int local_8a;
-    int *local_4i;
+    int left;
+    int *word;
 
-    local_8a = 160;
-    local_4i = (int *)&D_00DCC300[0];
-    while (local_8a--) {
-        *local_4i = 0;
-        local_4i++;
+    left = 160;
+    word = (int *)&slopePiecesReached[0];
+    while (left--) {
+        *word = 0;
+        word++;
     }
-    D_00DCD784 = 0;
+    slopeHitPiece = 0;
 }
 
-/* @draft 0x007315C5 ff7 func_007315C5 */
-void func_007315C5(s16 arg0)
+/* WHAT IT DOES: Runs the routine of a piece of the course when the piece is reached.
+ * HOW: Tells the routine whether the piece is reached for the first time.
+ * Entry: the number of the piece.
+ * Exit: nothing. */
+/* @implements 0x007315C5 ff7 PlaceSlopePieceThings */
+void PlaceSlopePieceThings(s16 piece)
 {
-    int local_4i;
+    int isNew;
 
-    local_4i = 0;
-    if (!D_00DCC300[arg0]) {
-        D_00DCC300[arg0] = 1;
-        local_4i = 1;
+    isNew = 0;
+    if (!slopePiecesReached[piece]) {
+        slopePiecesReached[piece] = 1;
+        isNew = 1;
     }
-    if (D_009559B8[arg0]) {
-        ((int (*)(int, int))D_009559B8[arg0])(arg0, local_4i);
+    if (slopePieceRoutines[piece]) {
+        ((int (*)(int, int))slopePieceRoutines[piece])(piece, isNew);
     }
 }
 
-/* @draft 0x0073161A ff7 func_0073161A */
-void func_0073161A(void)
+/* WHAT IT DOES: Takes all moving things off the course.
+ * HOW: Clears the use flags of the 32 actors.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073161A ff7 ClearSlopeActors */
+void ClearSlopeActors(void)
 {
-    int local_8a;
-    u8 *local_4i;
+    int left;
+    u8 *actor;
 
-    local_8a = 32;
-    for (local_4i = (u8 *)D_00DCC580; local_8a--; local_4i += 144) {
-        *local_4i = 0;
+    left = 32;
+    for (actor = (u8 *)slopeActors; left--; actor += 144) {
+        *actor = 0;
     }
-    D_00DCD788 = 0;
-    D_00DCD780 = 0;
+    slopeActorSlot = 0;
+    slopeActorsSpare = 0;
 }
 
-/* WHAT IT DOES: Moves the actors of the slope, puts them into the list of things to draw and looks for
- *      hits.
- * HOW: Goes over the 32 actors of D_00DCC580. One behind the rider is taken out. The function in f38 is
- *      called, the turn of the actor is made once and kept, and the rider is compared with the height and the
- *      circle of the actor.
- * Entry: arg0 = the work area
- * Exit: nothing */
-/* @implements 0x00731669 ff7 func_00731669 */
+/* WHAT IT DOES: Moves and draws the moving things of the course and looks which of them the
+ *      rider hits.
+ * HOW: An actor on a piece behind the rider is given back unless it is to stay. Its routine
+ *      moves it. Then its matrix is worked out if its turns have changed, and it is added to
+ *      the things to draw, a fading one only in every second frame. The rider hits it when he
+ *      is within its height and radius. How fast he is and whether he comes from above pick the
+ *      step he takes: 128 lets him stumble or fall by his speed, 129 lets him fall with a
+ *      quarter of it, 0 stops him, and 255 does nothing. For 8 frames after a fall nothing can
+ *      be hit.
+ * Entry: the work area.
+ * Exit: nothing. */
+/* @implements 0x00731669 ff7 MoveSlopeActors */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00731669(S_00731669_8 *arg0)
+void MoveSlopeActors(SlopeActorWork *work)
 {
-    S_00731669_m28 *local_28k;
-    S_00731669_m24 *local_24i;
-    s16 *local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    S_00731669_mC *local_Ci;
-    S_00731669_m8 *local_8h;
-    int local_4i;
+    SlopeActorSecondDrawing *secondEntry;
+    SlopeActorDrawing *entry;
+    s16 *theCell;
+    int slot;
+    int amount;
+    int value;
+    int hitKind;
+    SlopeActorEntry *thing;
+    SlopeRiderSpot *theRiderPlace;
+    int thisRadius;
 
-    arg0->f24 = D_00917950->fEC;
-    arg0->f02 = D_00917950->f6E;
-    local_8h = (S_00731669_m8 *)((int)arg0 + 0x4ec);
-    local_8h->f00 = (int)D_00917950->f16C >> 12;
-    local_8h->f04 = (int)D_00917950->f170 >> 12;
-    local_8h->f08 = (int)D_00917950->f174 >> 12;
-    local_1Cg = 0;
-    for (local_Ci = (S_00731669_mC *)D_00DCC580; local_1Cg < 32; local_1Cg++, local_Ci++) {
-        if (!local_Ci->f00) {
+    work->riderPiece = snowboard->pieceInCourse;
+    work->moves = snowboard->isMoving;
+    theRiderPlace = (SlopeRiderSpot *)((int)work + 0x4ec);
+    theRiderPlace->x = (int)snowboard->riderX >> 12;
+    theRiderPlace->y = (int)snowboard->riderY >> 12;
+    theRiderPlace->z = (int)snowboard->riderZ >> 12;
+    slot = 0;
+    for (thing = (SlopeActorEntry *)slopeActors; slot < 32; slot++, thing++) {
+        if (!thing->useFlags) {
             continue;
         }
-        if (!(local_Ci->f00 & 2) && local_Ci->f02 < arg0->f24) {
-            local_Ci->f00 = 0;
-            D_00DCD788 = local_1Cg;
+        if (!(thing->useFlags & 2) && thing->piece < work->riderPiece) {
+            thing->useFlags = 0;
+            slopeActorSlot = slot;
             continue;
         }
-        if (arg0->f02 && (local_Ci->f38 && (((int (*)(int))local_Ci->f38)((int)local_Ci), !local_Ci->f00))) {
+        if (work->moves && (thing->routine && (((int (*)(int))thing->routine)((int)thing), !thing->useFlags))) {
             continue;
         }
-        if (local_Ci->f8A == 0xffff) {
+        if (thing->fadeFrames == 0xffff) {
             continue;
         }
-        if (D_00917950->f270 && (local_Ci->f8A && (local_Ci->f8C++, local_Ci->f8C & 1))) {
+        if (snowboard->drawsFrame && (thing->fadeFrames && (thing->blinkCount++, thing->blinkCount & 1))) {
             continue;
         }
-        if (!local_Ci->f24) {
-            func_0066239E((P_00B3F1F0 *)((int)local_Ci + 30), (S_00663133_8 *)((int)arg0 + 68));
-            local_18e = local_Ci->f08;
-            if (local_18e) {
-                local_20f = (s16 *)((int)arg0 + 68);
-                local_14c = 9;
-                while (local_14c--) {
-                    *local_20f <<= local_18e;
-                    local_20f++;
+        if (!thing->hasMatrix) {
+            PsxRotMatrix((EffectScratchVector *)((int)thing + 30), (PsxTurnMatrix *)((int)work + 68));
+            amount = thing->scaleShift;
+            if (amount) {
+                theCell = (s16 *)((int)work + 68);
+                value = 9;
+                while (value--) {
+                    *theCell <<= amount;
+                    theCell++;
                 }
             }
-            memcpy((char *)((int)local_Ci + 76), (char *)((int)arg0 + 68), 30);
-            local_Ci->f24 = 1;
+            memcpy((void *)((int)thing + 76), (const void *)((int)work + 68), 30);
+            thing->hasMatrix = 1;
         } else {
-            memcpy((char *)((int)arg0 + 68), (char *)((int)local_Ci + 76), 30);
+            memcpy((void *)((int)work + 68), (const void *)((int)thing + 76), 30);
         }
-        arg0->f56 = (local_Ci->f26 >> 12) - arg0->f18;
-        arg0->f5A = (local_Ci->f2A >> 12) - arg0->f1C;
-        arg0->f5E = (local_Ci->f2E >> 12) - arg0->f20;
-        func_00660CBB((S_005D2B8F_C *)((int)arg0 + 68), (S_00660CBB_C *)((int)arg0 + 108));
-        if (D_00917950->f270 && local_Ci->f04) {
-            local_24i = (S_00731669_m24 *)(D_00DCC2F0 * 76 + (int)D_00DC9CF0);
-            D_00DCC2F0++;
-            memcpy((char *)local_24i, (char *)((int)arg0 + 108), 64);
-            local_24i->f40 = 0;
-            local_24i->f42 = local_Ci->f04;
-            local_24i->f44 = local_Ci->f0C;
-            local_24i->f48 = local_Ci->f10;
-            if (local_Ci->f06) {
-                local_28k = (S_00731669_m28 *)(D_00DCC2F0 * 76 + (int)D_00DC9CF0);
-                D_00DCC2F0++;
-                local_28k->f40 = 2;
-                local_28k->f42 = local_Ci->f06;
-                local_28k->f44 = local_Ci->f0C;
-                local_28k->f48 = local_Ci->f10;
+        work->drawnX = (thing->placeX >> 12) - work->viewX;
+        work->drawnY = (thing->placeY >> 12) - work->viewY;
+        work->drawnZ = (thing->placeZ >> 12) - work->viewZ;
+        PsxMatrixToFloat((PsxMatrix *)((int)work + 68), (Matrix4 *)((int)work + 108));
+        if (snowboard->drawsFrame && thing->model) {
+            entry = (SlopeActorDrawing *)(slopeThingCount * 76 + (int)slopeThings);
+            slopeThingCount++;
+            memcpy(entry, (const void *)((int)work + 108), 64);
+            entry->matrixKind = 0;
+            entry->model = thing->model;
+            entry->drawMode = thing->drawMode;
+            entry->drawValue = thing->drawValue;
+            if (thing->secondModel) {
+                secondEntry = (SlopeActorSecondDrawing *)(slopeThingCount * 76 + (int)slopeThings);
+                slopeThingCount++;
+                secondEntry->matrixKind = 2;
+                secondEntry->model = thing->secondModel;
+                secondEntry->drawMode = thing->drawMode;
+                secondEntry->drawValue = thing->drawValue;
             }
         }
-        if (!local_Ci->f14) {
+        if (!thing->radius) {
             continue;
         }
-        if (!(local_Ci->f00 & 2) && local_Ci->f02 != arg0->f24) {
+        if (!(thing->useFlags & 2) && thing->piece != work->riderPiece) {
             continue;
         }
-        switch ((u8)D_00917950->f154) {
+        switch ((u8)snowboard->riderStep) {
         case 10:
         case 12:
         case 14:
-            if (D_00917950->f156 < 8) {
+            if (snowboard->stepFrames < 8) {
                 continue;
             }
         }
-        local_18e = local_Ci->f2A >> 12;
-        local_14c = local_18e - local_Ci->f16;
-        if (local_8h->f04 < local_14c) {
+        amount = thing->placeY >> 12;
+        value = amount - thing->height;
+        if (theRiderPlace->y < value) {
             continue;
         }
-        local_14c = local_18e + 256;
-        if (local_8h->f04 > local_14c) {
+        value = amount + 256;
+        if (theRiderPlace->y > value) {
             continue;
         }
-        local_14c = local_18e - local_Ci->f18;
-        local_10a = local_8h->f04 < local_14c;
-        local_4i = local_Ci->f14;
-        local_14c = abs(local_8h->f00 - (local_Ci->f26 >> 12));
-        if (local_14c > local_4i) {
+        value = amount - thing->lowHeight;
+        hitKind = theRiderPlace->y < value;
+        thisRadius = thing->radius;
+        value = abs(theRiderPlace->x - (thing->placeX >> 12));
+        if (value > thisRadius) {
             continue;
         }
-        local_18e = abs(local_8h->f08 - (local_Ci->f2E >> 12));
-        if (local_18e > local_4i) {
+        amount = abs(theRiderPlace->z - (thing->placeZ >> 12));
+        if (amount > thisRadius) {
             continue;
         }
-        local_14c = func_006631F6(local_14c * local_14c + local_18e * local_18e);
-        if (local_14c > local_4i) {
+        value = PsxSquareRoot0(value * value + amount * amount);
+        if (value > thisRadius) {
             continue;
         }
-        local_Ci->f01 |= 1;
-        if (local_Ci->f1A == 255) {
+        thing->hitFlags |= 1;
+        if (thing->stepSlow == 255) {
             continue;
         }
-        func_0071B966();
-        if (D_00917950->f15C > 256) {
-            local_10a += 2;
-            local_Ci->f01 |= 2;
-            local_Ci->f7C = (int)D_00917950->f178;
-            local_Ci->f80 = (int)D_00917950->f180;
+        RestoreRiderPlace();
+        if (snowboard->speed > 256) {
+            hitKind += 2;
+            thing->hitFlags |= 2;
+            thing->hitVelocityX = (int)snowboard->velocityX;
+            thing->hitVelocityZ = (int)snowboard->velocityZ;
         }
-        if (*(u8 *)((char *)local_Ci + local_10a + 26)) {
-            local_14c = *(u8 *)((char *)local_Ci + local_10a + 26);
-            if (local_14c == 128) {
-                if (*(s8 *)((char *)D_00917950 + 340) == 11) {
-                    local_14c = 12;
+        if (*(u8 *)((char *)thing + hitKind + 26)) {
+            value = *(u8 *)((char *)thing + hitKind + 26);
+            if (value == 128) {
+                if (*(s8 *)((char *)snowboard + 340) == 11) {
+                    value = 12;
                 } else {
-                    local_14c = D_00917950->f15C > 640 ? 8 : 12;
+                    value = snowboard->speed > 640 ? 8 : 12;
                 }
-            } else if (local_14c == 129) {
-                local_14c = 12;
-                D_00917950->f178 *= 0.25f;
-                D_00917950->f180 *= 0.25f;
+            } else if (value == 129) {
+                value = 12;
+                snowboard->velocityX *= 0.25f;
+                snowboard->velocityZ *= 0.25f;
             }
-            if (local_14c == 8) {
-                if (D_00917950->fEE % 12 >= 6) {
-                    local_14c++;
+            if (value == 8) {
+                if (snowboard->faceNumber % 12 >= 6) {
+                    value++;
                 }
-                D_00917950->f178 -= D_00917950->f178 * 0.5f;
-                D_00917950->f180 -= D_00917950->f180 * 0.5f;
+                snowboard->velocityX -= snowboard->velocityX * 0.5f;
+                snowboard->velocityZ -= snowboard->velocityZ * 0.5f;
             }
-            D_00917950->f154 = local_14c;
+            snowboard->riderStep = value;
         } else {
-            D_00917950->f180 = 0.0f;
-            D_00917950->f178 = 0.0f;
+            snowboard->velocityZ = 0.0f;
+            snowboard->velocityX = 0.0f;
         }
     }
 }

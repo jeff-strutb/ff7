@@ -1,265 +1,311 @@
 #include "game.h"
 
-/* @draft 0x00524610 ff7 func_00524610 */
-void func_00524610(void)
+/* WHAT IT DOES: Loads the drawings of the gas shell: 8 models and 5 sprites from the folder
+ *      SPECIAL/GAS.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x00524610 ff7 LoadGasShellDrawings */
+void LoadGasShellDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B4F410) {
-        local_E4o = 13;
-        local_4i = (S_00428FFC_mC *)D_008942D0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/GAS", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B4F410, local_18e);
+    if (battleResources && !gasShellDrawings) {
+        fileCount = 13;
+        files = gasShellFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SPECIAL/GAS", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&gasShellDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x005246A0 ff7 func_005246A0 */
-void func_005246A0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the gas shell, an attack of an enemy: a shell is fired at the target and
+ *      bursts there in a cloud.
+ * HOW: Only passes the call on.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x005246A0 ff7 PlayGasShell */
+void PlayGasShell(int targetMask, int attacker)
 {
-    func_005246B5(arg0, arg1);
+    StartGasShell(targetMask, attacker);
 }
 
-/* @draft 0x005246B5 ff7 func_005246B5 */
-void func_005246B5(int arg0, int arg1)
+/* WHAT IT DOES: Loads the drawings of the gas shell and starts it for every target.
+ * HOW: The targets follow each other with a pause of 4.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x005246B5 ff7 StartGasShell */
+void StartGasShell(int targetMask, int attacker)
 {
-    func_00524610();
-    func_005BFCAE(arg0, arg1, 4, (int)func_005246D6);
+    LoadGasShellDrawings();
+    ForEachTarget(targetMask, attacker, 4, (int)StartGasShellOnTarget);
 }
 
-/* @draft 0x005246D6 ff7 func_005246D6 */
-void func_005246D6(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of the gas shell for one target and plays the sound of the
+ *      shot.
+ * HOW: The task keeps the place where the shell leaves the attacker and, where other tasks hold
+ *      their movement, the middle of the target.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x005246D6 ff7 StartGasShellOnTarget */
+void StartGasShellOnTarget(int targetArg, int attacker)
 {
-    S_005246D6_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005246D6_m4 *)(func_005BEBC0((int)func_00524760) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
-    func_00430CA2(355, arg1, 0);
+    task = &effectTasks[StartEffectTask((int)RunGasShell)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)task + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)task + 12));
+    task->target = targetArg;
+    PlayBattleSoundAtActor(355, attacker, 0);
 }
 
-/* @draft 0x00524760 ff7 func_00524760 */
-void func_00524760(void)
+/* WHAT IT DOES: Runs the gas shell on one target frame by frame.
+ * HOW: Frame 0 shows the shot at the attacker and starts the shell, which needs 8 frames to the
+ *      target. Frame 8 throws up twelve fragments with a sound. Clouds burst at random places
+ *      around the target in frames 12 to 18. Frame 15 tells the battle of the hit; the task
+ *      ends at 45.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00524760 ff7 RunGasShell */
+void RunGasShell(void)
 {
-    int unused_48c[13];
-    S_00524760_m14 *local_14g;
-    int unused_10o;
-    s16 local_Cg;
-    int unused_8n;
-    S_00524760_m4 *local_4i;
+    int ownUnused[13];
+    MovingEffectTask *newTask;
+    int spare;
+    s16 count;
+    int unused;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_00524760_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_14g = (S_00524760_m14 *)(func_005BED02((int)func_00524A5E) * 32 + (int)&D_00BEDA50[0].f00);
-            local_14g->f04 = local_4i->f04;
-            local_14g->f06 = local_4i->f06;
-            local_14g->f08 = local_4i->f08;
-            local_14g->f16 = 2;
-            local_14g = (S_00524760_m14 *)(func_005BEBC0((int)func_00524E27) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f04 = local_4i->f04;
-            local_14g->f06 = local_4i->f06;
-            local_14g->f08 = local_4i->f08;
-            local_14g->f0C = (local_4i->f0C - local_4i->f04) / 8;
-            local_14g->f0E = (local_4i->f0E - local_4i->f06) / 8;
-            local_14g->f10 = (local_4i->f10 - local_4i->f08) / 8;
+        if (!oneTask->frame) {
+            newTask = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawGasShellCloud)];
+            newTask->x = oneTask->x;
+            newTask->y = oneTask->y;
+            newTask->z = oneTask->z;
+            newTask->stepC = 2;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGasShell)];
+            newTask->x = oneTask->x;
+            newTask->y = oneTask->y;
+            newTask->z = oneTask->z;
+            newTask->stepX = (oneTask->stepX - oneTask->x) / 8;
+            newTask->stepY = (oneTask->stepY - oneTask->y) / 8;
+            newTask->stepZ = (oneTask->stepZ - oneTask->z) / 8;
         }
-        if (local_4i->f02 == 8) {
-            for (local_Cg = 0; local_Cg < 12; local_Cg++) {
-                local_14g = (S_00524760_m14 *)(func_005BEBC0((int)func_00524B93) * 32 + (int)&D_00BECDC8[0].f00);
-                local_14g->f04 = local_4i->f0C + rand() % 400 + (-200);
-                local_14g->f08 = local_4i->f10 + rand() % 400 + (-200);
-                local_14g->f06 = 0;
-                func_005D2F8C(-250, 100, (P_00BADF18 *)((int)local_14g + 12));
-                local_14g->f16 = rand() % 20;
+        if (oneTask->frame == 8) {
+            for (count = 0; count < 12; count++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGasShellFragment)];
+                newTask->x = oneTask->stepX + rand() % 400 + (-200);
+                newTask->z = oneTask->stepZ + rand() % 400 + (-200);
+                newTask->y = 0;
+                RandomPointOnSphere(-250, 100, (PointWork *)((int)newTask + 12));
+                newTask->stepC = rand() % 20;
             }
-            func_00430CA2(250, local_4i->f1C, 0);
+            PlayBattleSoundAtActor(250, oneTask->target, 0);
         }
-        if (local_4i->f02 > 11 && local_4i->f02 < 19) {
-            local_14g = (S_00524760_m14 *)(func_005BED02((int)func_00524A5E) * 32 + (int)&D_00BEDA50[0].f00);
-            local_14g->f04 = local_4i->f0C + rand() % 0x4b0 + (-600);
-            local_14g->f06 = local_4i->f0E + rand() % 0x4b0 + (-600);
-            local_14g->f08 = local_4i->f10 + rand() % 0x4b0 + (-600);
-            local_14g->f16 = 1;
+        if (oneTask->frame > 11 && oneTask->frame < 19) {
+            newTask = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawGasShellCloud)];
+            newTask->x = oneTask->stepX + rand() % 0x4b0 + (-600);
+            newTask->y = oneTask->stepY + rand() % 0x4b0 + (-600);
+            newTask->z = oneTask->stepZ + rand() % 0x4b0 + (-600);
+            newTask->stepC = 1;
         }
-        if (local_4i->f02 == 15) {
-            func_005C00C8(local_4i->f1C);
+        if (oneTask->frame == 15) {
+            ShowTargetHit(oneTask->target);
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 45) {
-            local_4i->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 45) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00524A5E ff7 func_00524A5E */
-void func_00524A5E(void)
+/* WHAT IT DOES: Draws a cloud of the gas shell.
+ * HOW: Picture 0 is the burst of the shell, which uses the third of the battle's effect sheets,
+ *      1 a cloud at the target, 2 the shot at the attacker, which is smaller. Runs as a draw
+ *      task and ends after the last frame of the sprite.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x00524A5E ff7 DrawGasShellCloud */
+void DrawGasShellCloud(void)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    S_00524A5E_m4 *local_4i;
+    int pictures;
+    int secondPicture;
+    int thirdPicture;
+    PictureEffectTask *oneTask;
 
-    local_4i = (S_00524A5E_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    local_10i = 9;
-    local_Cd = 10;
-    local_8e = 11;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f16 - 2 ? 0x3000 : 0x2000, 0);
-    D_008943D8 = func_00688985(*(int *)((char *)&local_10i + local_4i->f16 * 4), D_00B4F410);
-    if (local_4i->f16) {
-        D_008943DC = func_00688945(*(int *)((char *)&local_10i + local_4i->f16 * 4), D_00B4F410);
+    oneTask = (PictureEffectTask *)&drawTasks[currentDrawTask];
+    pictures = 9;
+    secondPicture = 10;
+    thirdPicture = 11;
+    PlaceScaledBillboard((EffectScratchVector *)((int)oneTask + 4), oneTask->pictureIndex - 2 ? 0x3000 : 0x2000, 0);
+    gasShellCloudAnimation = GetSecondOfSet(*(int *)((char *)&pictures + oneTask->pictureIndex * 4), gasShellDrawings);
+    if (oneTask->pictureIndex) {
+        gasShellCloudTexture = GetSpriteOfSet(*(int *)((char *)&pictures + oneTask->pictureIndex * 4), gasShellDrawings);
     } else {
-        D_008943DC = func_00428470(3, D_0099F688);
+        gasShellCloudTexture = GetBattleTexture(3, battleResources);
     }
-    D_008943E4 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008943D8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_008943D8) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_008943D8->f00->f04) {
-            local_4i->f00 = 0xffff;
+    gasShellCloudFrame = oneTask->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&gasShellCloudAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && gasShellCloudAnimation) {
+        oneTask->frame++;
+        if (oneTask->frame >= gasShellCloudAnimation->kind->frameCount) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00524B93 ff7 func_00524B93 */
-void func_00524B93(void)
+/* WHAT IT DOES: Moves and draws one fragment that the gas shell throws up.
+ * HOW: It faces the camera, spins by 512 a frame, is pulled down by 20 a frame and jumps up
+ *      again from the ground. stepC picks its picture; the first four are smaller. Fades from
+ *      frame 13 on and ends at 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00524B93 ff7 DrawGasShellFragment */
+void DrawGasShellFragment(void)
 {
-    s16 local_58j[2];
-    s16 local_54g;
-    int local_50h[8];
-    s16 local_30g;
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c;
-    s16 local_20p;
-    s16 local_1Cd[8];
-    s16 local_Cj;
-    int local_8h;
-    S_00524B93_m4 *local_4i;
+    s16 theTurn[2];
+    s16 spinUsed;
+    int turnMatrix[8];
+    s16 ownLevel;
+    s16 thisMatrix;
+    s16 myMatrixRowA[2];
+    s16 matrixMiddle;
+    s16 matrixRowC;
+    s16 scaleTail[8];
+    s16 index;
+    int projectionFlags;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_00524B93_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008943E8 = func_00688985(12, D_00B4F410);
-    D_008943EC = func_00688945(12, D_00B4F410);
-    for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-        *(s16 *)((char *)&local_20p + local_Cj * 2) = 0;
-        local_28e[local_Cj + 1] = 0;
-        *(s16 *)((char *)&local_2Cg + local_Cj * 2) = 0;
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    gasShellFragmentAnimation = GetSecondOfSet(12, gasShellDrawings);
+    gasShellFragmentTexture = GetSpriteOfSet(12, gasShellDrawings);
+    for (index = 0; index < 3; index++) {
+        *(s16 *)((char *)&matrixRowC + index * 2) = 0;
+        myMatrixRowA[index + 1] = 0;
+        *(s16 *)((char *)&thisMatrix + index * 2) = 0;
     }
-    local_30g = local_4i->f02 < 12 ? 8 : 20 - local_4i->f02;
-    local_58j[1] = 0;
-    local_58j[0] = local_58j[1];
-    local_54g = local_4i->f14;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cd + 2), (int *)(int)&local_8h);
-    local_1Cd[0] = local_4i->f16 < 4 ? 0x1400 : 0x2000;
-    local_24c = local_1Cd[0];
-    local_2Cg = local_24c;
-    func_00662598((P_009E5084 *)(int)local_58j, (S_005D2B8F_C *)(int)local_50h);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cg, (S_005D2B8F_C *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)&local_2Cg);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cg);
-    D_008943F4 = local_4i->f16;
-    D_008943F3 = local_30g - 8 ? 46 : 44;
-    D_008943F2 = local_30g * 16;
-    D_008943F1 = D_008943F2;
-    D_008943F0 = D_008943F1;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008943E8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    ownLevel = oneTask->frame < 12 ? 8 : 20 - oneTask->frame;
+    theTurn[1] = 0;
+    theTurn[0] = theTurn[1];
+    spinUsed = oneTask->valueC;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)oneTask + 4), (EffectScratchWork *)((char *)scaleTail + 2), &projectionFlags);
+    scaleTail[0] = oneTask->stepC < 4 ? 0x1400 : 0x2000;
+    matrixMiddle = scaleTail[0];
+    thisMatrix = matrixMiddle;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&thisMatrix, (PsxMatrix *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&thisMatrix);
+    gasShellFragmentFrame = oneTask->stepC;
+    gasShellFragmentCode = ownLevel - 8 ? 46 : 44;
+    gasShellFragmentBlue = ownLevel * 16;
+    gasShellFragmentGreen = gasShellFragmentBlue;
+    gasShellFragmentRed = gasShellFragmentGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&gasShellFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0) {
-            local_4i->f06 = 0;
-            local_4i->f0E *= -1;
+        oneTask->x += oneTask->stepX;
+        oneTask->y += oneTask->stepY;
+        oneTask->z += oneTask->stepZ;
+        if (oneTask->y > 0) {
+            oneTask->y = 0;
+            oneTask->stepY *= -1;
         }
-        local_4i->f0E += 20;
-        local_4i->f14 += 512;
-        local_4i->f02++;
-        if (local_4i->f02 == 20) {
-            local_4i->f00 = 0xffff;
+        oneTask->stepY += 20;
+        oneTask->valueC += 512;
+        oneTask->frame++;
+        if (oneTask->frame == 20) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00524E27 ff7 func_00524E27 */
+/* WHAT IT DOES: Moves and draws the shell on its way to the target.
+ * HOW: The model lies along its flight; eight models follow each other, one a frame, with a
+ *      light over them. After 8 frames the shell ends in a burst at a random place near the
+ *      target..
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00524E27 ff7 DrawGasShell */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00524E27(void)
+void DrawGasShell(void)
 {
-    int local_A0b[4];
-    int local_90i[2];
-    int local_88f[2];
-    S_00524E27_m80 *local_80h;
-    int local_7Ck;
-    int local_78d;
-    int local_74f;
-    int local_70c;
-    int local_6Cg;
-    int local_68d;
-    int local_64a;
-    int local_60b;
-    int unused_5Cn[2];
-    S_00524E27_m54 *local_54p;
-    int local_50p[8];
-    int local_30n[8];
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    PictureEffectTask *burst;
+    int models;
+    int modelB;
+    int ownThirdModel;
+    int fourthModel;
+    int curFifthModel;
+    int sixthModel;
+    int curSeventhModel;
+    int eighthModel;
+    int spare[2];
+    MovingEffectTask *shell;
+    int thisAimMatrix[8];
+    int curViewMatrix[8];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int oneClearedValue;
 
-    local_54p = (S_00524E27_m54 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10o = 0x800;
-    local_Ck = 0x1200;
-    local_8i = 0x800;
-    memset((char *)(int)&local_4i, 0, 4);
-    D_00894410 = func_00688985(8, D_00B4F410);
-    D_00894414 = func_00688945(8, D_00B4F410);
-    local_7Ck = 0;
-    local_78d = 1;
-    local_74f = 2;
-    local_70c = 3;
-    local_6Cg = 4;
-    local_68d = 5;
-    local_64a = 6;
-    local_60b = 7;
-    func_005D2B8F((P_00A76A1C *)((int)local_54p + 12), (S_005D2B8F_C *)(int)local_50p);
-    func_00662598((P_009E5084 *)D_008943F8, (S_005D2B8F_C *)(int)local_A0b);
-    func_00661AF5((S_005D2B8F_C *)(int)local_50p, (S_005D2B8F_C *)(int)local_A0b, (S_00663133_8 *)(int)local_A0b);
-    func_00662E50((S_005D2B8F_C *)(int)local_A0b, (P_00A97BB4 *)(int)&local_10o);
-    *(int *)((char *)local_90i + 2) = local_54p->f04;
-    *(int *)((char *)local_90i + 6) = local_54p->f06;
-    *(int *)((char *)local_88f + 2) = local_54p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_A0b, (S_00660E0B_8 *)(int)local_30n);
-    func_00663133((S_00663133_8 *)(int)local_30n);
-    func_006631C7((S_00660E0B_8 *)(int)local_30n);
-    D_00894400 = func_00688905(*(int *)((char *)&local_7Ck + (local_54p->f02 % 8) * 4), D_00B4F410);
-    D_00B4F40C = func_005D1B14((S_005D1B14_8 *)&D_00894400, D_00BD27D8 + 112, 12, D_00B4F40C);
-    func_005D2AB4((P_009E5084 *)((int)local_54p + 4), 0x1000, 0);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00894410, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    shell = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    scale = 0x800;
+    scaleY = 0x1200;
+    curScaleZ = 0x800;
+    memset(&oneClearedValue, 0, 4);
+    gasShellLightAnimation = GetSecondOfSet(8, gasShellDrawings);
+    gasShellLightTexture = GetSpriteOfSet(8, gasShellDrawings);
+    models = 0;
+    modelB = 1;
+    ownThirdModel = 2;
+    fourthModel = 3;
+    curFifthModel = 4;
+    sixthModel = 5;
+    curSeventhModel = 6;
+    eighthModel = 7;
+    BuildDirectionMatrix((PsxMatrix *)((int)shell + 12), (PsxMatrix *)thisAimMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)gasShellTurn, (PsxMatrix *)thisMatrix);
+    PsxMulMatrix0((PsxMatrix *)thisAimMatrix, (PsxMatrix *)thisMatrix, (PsxTurnMatrix *)thisMatrix);
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)&scale);
+    *(int *)((char *)shiftXY + 2) = shell->x;
+    *(int *)((char *)shiftXY + 6) = shell->y;
+    *(int *)((char *)shiftZBuffer + 2) = shell->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)curViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curViewMatrix);
+    gasShellModel = GetDrawingOfSet(*(int *)((char *)&models + (shell->frame % 8) * 4), gasShellDrawings);
+    gasShellPacketPointer = DrawEffectModel((ModelDrawRequest *)&gasShellModel, battleOrderingTable + 112, 12, gasShellPacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)((int)shell + 4), 0x1000, 0);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&gasShellLightAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_54p->f04 += local_54p->f0C;
-        local_54p->f06 += local_54p->f0E;
-        local_54p->f08 += local_54p->f10;
-        local_54p->f02++;
-        if (local_54p->f02 == 8) {
-            local_80h = (S_00524E27_m80 *)(func_005BED02((int)func_00524A5E) * 32 + (int)&D_00BEDA50[0].f00);
-            local_80h->f04 = local_54p->f04 + rand() % 800 + (-400);
-            local_80h->f06 = local_54p->f06 + rand() % 800 + (-400);
-            local_80h->f08 = local_54p->f08 + rand() % 800 + (-400);
-            local_80h->f16 = 0;
-            local_54p->f00 = 0xffff;
+        shell->x += shell->stepX;
+        shell->y += shell->stepY;
+        shell->z += shell->stepZ;
+        shell->frame++;
+        if (shell->frame == 8) {
+            burst = (PictureEffectTask *)&drawTasks[StartDrawTask((int)DrawGasShellCloud)];
+            burst->x = shell->x + rand() % 800 + (-400);
+            burst->y = shell->y + rand() % 800 + (-400);
+            burst->z = shell->z + rand() % 800 + (-400);
+            burst->pictureIndex = 0;
+            shell->state = 0xffff;
         }
     }
 }

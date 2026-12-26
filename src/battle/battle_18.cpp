@@ -1,68 +1,75 @@
 #include "game.h"
 
-/* @draft 0x005C7000 ff7 func_005C7000 */
-int func_005C7000(S_005C7542_C *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Adds the kills and limit breaks of a battle to a character and finds out which
+ *      limit breaks he learns.
+ * HOW: The first limit break of the levels 2 and 3 comes with a number of kills. The other ones
+ *      of a level come with the uses of the limit breaks of that level. 0xFFFF in the table
+ *      means never. Both counts stop at 0xFFFF. At level 4 the uses are not counted.
+ * Entry: the character's record, the enemies killed, the limit breaks used.
+ * Exit: one bit for each limit break that is new. */
+/* @implements 0x005C7000 ff7 UpdateLearnedLimits */
+int UpdateLearnedLimits(SavedCharacter *record, int newKills, int newUses)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    u16 *local_28f;
-    int local_24d;
-    int local_20e;
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    int local_10n;
-    u16 local_Cj;
-    int local_8h;
-    int local_4i;
+    int neededUsesUsed;
+    int usesBit;
+    int step;
+    u16 *useTable;
+    int usesHeld;
+    int oneNeededKills;
+    int killBit;
+    int killStep;
+    int theCharacter;
+    int learned;
+    u16 learnedBefore;
+    int killsHere;
+    int levelIndex;
 
-    local_14a = arg0->f00;
-    local_4i = arg0->f0E - 1 & 3;
-    local_8h = arg0->f24;
-    local_10n = arg0->f22;
-    local_Cj = local_10n;
-    local_8h += arg1;
-    if (local_8h > 0xffff) {
-        local_8h = 0xffff;
+    theCharacter = record->character;
+    levelIndex = record->limitLevel - 1 & 3;
+    killsHere = record->kills;
+    learned = record->limitsLearned;
+    learnedBefore = learned;
+    killsHere += newKills;
+    if (killsHere > 0xffff) {
+        killsHere = 0xffff;
     }
-    if (local_14a < 9) {
-        local_1Ce = 8;
-        for (local_18c = 0; local_18c < 2; local_18c++) {
-            if (!(local_10n & local_1Ce)) {
-                local_20e = *(u16 *)((char *)D_0098E4CA + local_14a * 56 + local_18c * 2 + 14);
-                if (local_20e != 0xffff && local_20e <= local_8h) {
-                    local_10n |= local_1Ce;
+    if (theCharacter < 9) {
+        killBit = 8;
+        for (killStep = 0; killStep < 2; killStep++) {
+            if (!(learned & killBit)) {
+                oneNeededKills = *(u16 *)((char *)characterGrowth + theCharacter * 56 + killStep * 2 + 14);
+                if (oneNeededKills != 0xffff && oneNeededKills <= killsHere) {
+                    learned |= killBit;
                 }
             }
-            local_1Ce *= 8;
+            killBit *= 8;
         }
     }
-    if (local_4i < 3) {
-        local_24d = *(u16 *)((char *)arg0 + local_4i * 2 + 38);
-        local_24d += arg2;
-        if (local_24d > 0xffff) {
-            local_24d = 0xffff;
+    if (levelIndex < 3) {
+        usesHeld = *(u16 *)((char *)record + levelIndex * 2 + 38);
+        usesHeld += newUses;
+        if (usesHeld > 0xffff) {
+            usesHeld = 0xffff;
         }
-        if (local_14a < 9) {
-            local_28f = (u16 *)((int)D_0098E4DC + local_14a * 56 + local_4i * 4);
-            local_30 = 2;
-            for (local_2Cl = 0; local_2Cl < local_4i; local_2Cl++) {
-                local_30 *= 8;
+        if (theCharacter < 9) {
+            useTable = (u16 *)((int)limitUsesNeeded + theCharacter * 56 + levelIndex * 4);
+            usesBit = 2;
+            for (step = 0; step < levelIndex; step++) {
+                usesBit *= 8;
             }
-            for (local_2Cl = 0; local_2Cl < 2; local_2Cl++) {
-                if (!(local_10n & local_30)) {
-                    local_34k = local_28f[local_2Cl];
-                    if (local_34k != 0xffff && local_34k <= local_24d) {
-                        local_10n |= local_30;
+            for (step = 0; step < 2; step++) {
+                if (!(learned & usesBit)) {
+                    neededUsesUsed = useTable[step];
+                    if (neededUsesUsed != 0xffff && neededUsesUsed <= usesHeld) {
+                        learned |= usesBit;
                     }
                 }
-                local_30 *= 2;
+                usesBit *= 2;
             }
         }
-        *(s16 *)((char *)arg0 + local_4i * 2 + 38) = local_24d;
+        *(s16 *)((char *)record + levelIndex * 2 + 38) = usesHeld;
     }
-    arg0->f24 = local_8h;
-    arg0->f22 = local_10n;
-    return local_Cj ^ local_10n;
+    record->kills = killsHere;
+    record->limitsLearned = learned;
+    return learnedBefore ^ learned;
 }

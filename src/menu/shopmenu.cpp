@@ -1,108 +1,132 @@
 #include "game.h"
 
-/* @draft 0x0070FEE0 ff7 func_0070FEE0 */
-int func_0070FEE0(int arg0)
+/* WHAT IT DOES: Counts the pieces of one kind of materia in the stock.
+ * HOW: Looks through all 200 places.
+ * Entry: the kind of materia; 255 stands for none.
+ * Exit: how many there are. */
+/* @implements 0x0070FEE0 ff7 CountMateriaInStock */
+int CountMateriaInStock(int materia)
 {
-    int local_8a;
-    int local_4i;
+    int place;
+    int count;
 
-    if (arg0 == 255) {
+    if (materia == 255) {
         return 0;
     }
-    local_8a = 0;
-    for (local_4i = local_8a; local_8a < 200; local_8a++) {
-        if ((D_00DB1A9C[local_8a] & 0xff) == arg0) {
-            local_4i++;
+    place = 0;
+    for (count = place; place < 200; place++) {
+        if ((materiaStock[place] & 0xff) == materia) {
+            count++;
         }
     }
-    return local_4i;
+    return count;
 }
 
-/* @draft 0x0070FF3A ff7 func_0070FF3A */
-void func_0070FF3A(int arg0)
+/* WHAT IT DOES: Makes a shop the current one.
+ * HOW: Takes the number of its name and of its set of texts from the table of shops.
+ * Entry: the number of the shop.
+ * Exit: nothing. */
+/* @implements 0x0070FF3A ff7 ChooseShop */
+void ChooseShop(int shop)
 {
-    D_00DB52FC = 1;
-    D_00DC5D0C = arg0;
-    D_00DC5D14 = D_00914AD8[arg0].f01;
-    D_00DC5D10 = D_00914AD8[arg0].f00;
-    D_00DC5D18 = 0;
+    menuDrawFlag = 1;
+    shopNumber = shop;
+    shopTextSet = shops[shop].textSet;
+    shopNameNumber = shops[shop].nameNumber;
+    shopUnusedValue = 0;
 }
 
-/* @draft 0x0070FF7E ff7 func_0070FF7E */
-void func_0070FF7E(void)
+/* WHAT IT DOES: Draws the window with the kind of the shop, on the 640 by 480 screen.
+ * HOW: The name stands in the middle of the window, 20 letters a name.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070FF7E ff7 DrawShopTitle */
+void DrawShopTitle(void)
 {
-    func_006EB650(128);
-    func_006EBCC3(D_00916E10 + 118 - func_006EB662((char *)(D_00DC5D10 * 20 + (int)")TEM")) / 2, 13, (char *)(D_00DC5D10 * 20 + (int)")TEM"), 7, 0);
-    func_006DDEE0((P_00DC5CF8 *)&D_00916E10, 0.0f);
+    MarkMenuPart(128);
+    DrawMenuText(shopTitleRect + 118 - GetTextWidth((char *)(shopNameNumber * 20 + (int)(")TEM"))) / 2, 13, (char *)(shopNameNumber * 20 + (int)(")TEM")), 7, 0);
+    DrawMenuWindow((MenuRects *)&shopTitleRect, 0.0f);
 }
 
-/* @draft 0x0070FFE7 ff7 func_0070FFE7 */
-void func_0070FFE7(void)
+/* WHAT IT DOES: Draws the window with the kind of the shop, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070FFE7 ff7 DrawShopTitleLow */
+void DrawShopTitleLow(void)
 {
-    func_006EB650(128);
-    func_006F0CEA(D_00916E18 + 59 - func_006F0718((char *)(D_00DC5D10 * 20 + (int)")TEM")) / 2, 7, (char *)(D_00DC5D10 * 20 + (int)")TEM"), 7, 0);
-    func_006E3FDD((P_00DC5CF8 *)&D_00916E18, 0.0f);
+    MarkMenuPart(128);
+    DrawMenuTextLow(shopTitleRectLow + 59 - GetTextWidthLow((char *)(shopNameNumber * 20 + (int)(")TEM"))) / 2, 7, (char *)(shopNameNumber * 20 + (int)(")TEM")), 7, 0);
+    DrawMenuWindowLow((MenuRects *)&shopTitleRectLow, 0.0f);
 }
 
-/* @draft 0x00710050 ff7 func_00710050 */
-void func_00710050(int arg0)
+/* WHAT IT DOES: Draws the portraits of the characters and what the chosen weapon or armour
+ *      would change, on the 640 by 480 screen.
+ * HOW: A light box pulses around the members of the party. Every character the player can use
+ *      gets a portrait, three to a row. Who can use the weapon or the armour under the cursor
+ *      also gets the attack and the defence now and with it: yellow when it rises, red when it
+ *      falls, white when it stays. Items, accessories and materia show the portraits only.
+ * Entry: frame counter, for the pulse.
+ * Exit: nothing. */
+/* @implements 0x00710050 ff7 DrawShopComparison */
+void DrawShopComparison(int frame)
 {
-    int local_28k;
-    int local_24i;
-    int local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    u32 local_4i;
+    int characterOrGoodsWord;
+    int newDefence;
+    int isLowerRow;
+    int portraitY;
+    int portraitX;
+    int character;
+    int oldAttack;
+    int newAttack;
+    int ownOldDefence;
+    u32 myGlowOrColour;
 
-    for (local_14c = 0; local_14c < 3; local_14c++) {
-        if (D_00DB1818[local_14c] == 255) {
+    for (character = 0; character < 3; character++) {
+        if (partyMembers[character] == 255) {
             continue;
         }
-        local_28k = D_00DB1818[local_14c];
-        local_18e = local_28k % 3 * 189 + 23;
-        local_1Cg = local_28k / 3 * 54 + 311;
-        local_4i = arg0 & 0x7f;
-        if (local_4i > 63) {
-            local_4i = 63 - (local_4i - 64);
+        characterOrGoodsWord = partyMembers[character];
+        portraitX = characterOrGoodsWord % 3 * 189 + 23;
+        portraitY = characterOrGoodsWord / 3 * 54 + 311;
+        myGlowOrColour = frame & 0x7f;
+        if (myGlowOrColour > 63) {
+            myGlowOrColour = 63 - (myGlowOrColour - 64);
         }
-        func_006ECB6A(local_18e, local_1Cg, 40, 51, local_4i * 4);
+        DrawGreyBox(portraitX, portraitY, 40, 51, myGlowOrColour * 4);
     }
-    for (local_14c = 0; local_14c < 9; local_14c++) {
-        if (!(D_00DB23C6 & 1 << local_14c)) {
+    for (character = 0; character < 9; character++) {
+        if (!(availableCharacters & 1 << character)) {
             continue;
         }
-        local_4i = local_14c % 3;
-        local_20f = local_14c > 2;
-        local_18e = local_14c % 3 * 189 + 23;
-        local_1Cg = local_14c / 3 * 54 + 311;
-        func_006DD026(local_18e, local_1Cg, 40, 51, local_14c, 0x3e4ccccd);
-        local_10a = D_00DAFD18[D_00DB1374[local_14c].f1C].f04;
-        local_Ci = local_10a;
-        local_8h = D_00DAE2CA[D_00DB1374[local_14c].f1D].f00;
-        local_24i = local_8h;
-        local_28k = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 8);
-        switch (*(s16 *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 4)) {
+        myGlowOrColour = character % 3;
+        isLowerRow = character > 2;
+        portraitX = character % 3 * 189 + 23;
+        portraitY = character / 3 * 54 + 311;
+        DrawCharacterPortrait(portraitX, portraitY, 40, 51, character, 0x3e4ccccd);
+        oldAttack = weaponTable[characterRecords[character].weapon].attack;
+        newAttack = oldAttack;
+        ownOldDefence = armorTable[characterRecords[character].armor].defense;
+        newDefence = ownOldDefence;
+        characterOrGoodsWord = *(int *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 8);
+        switch (*(s16 *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 4)) {
         case 0:
-            if (local_28k < 128) {
+            if (characterOrGoodsWord < 128) {
                 continue;
             }
-            if (local_28k < 256) {
-                if (D_00DAFD18[local_28k - 128].f0E & 1 << local_14c) {
-                    local_Ci = D_00DAFD18[local_28k - 128].f04;
+            if (characterOrGoodsWord < 256) {
+                if (weaponTable[characterOrGoodsWord - 128].wielders & 1 << character) {
+                    newAttack = weaponTable[characterOrGoodsWord - 128].attack;
                 } else {
                     continue;
                 }
-            } else if (local_28k < 288) {
-                if (D_00DAE2CA[local_28k - 256].f10 & 1 << local_14c) {
-                    local_24i = D_00DAE2CA[local_28k - 256].f00;
+            } else if (characterOrGoodsWord < 288) {
+                if (armorTable[characterOrGoodsWord - 256].wearers & 1 << character) {
+                    newDefence = armorTable[characterOrGoodsWord - 256].defense;
                 } else {
                     continue;
                 }
-            } else if (local_28k < 320) {
+            } else if (characterOrGoodsWord < 320) {
                 continue;
             }
             break;
@@ -111,90 +135,95 @@ void func_00710050(int arg0)
         case 2:
             continue;
         }
-        if (local_Ci > local_10a) {
-            local_4i = 6;
-        } else if (local_Ci < local_10a) {
-            local_4i = 2;
+        if (newAttack > oldAttack) {
+            myGlowOrColour = 6;
+        } else if (newAttack < oldAttack) {
+            myGlowOrColour = 2;
         } else {
-            local_4i = 7;
+            myGlowOrColour = 7;
         }
-        func_006EBCC3(local_18e + 48, local_1Cg + 30, D_009143BA, 5, 0x3e4ccccd);
-        func_006EBCC3(local_18e + 48, local_1Cg + 4, D_009143B8, 5, 0x3e4ccccd);
-        func_006EF8F4(local_18e + 80, local_1Cg + 9, local_10a, 3, 7, 0x3e4ccccd);
-        func_006EBDCC(local_18e + 115, local_1Cg + 9, 218, 5, 0x3e4ccccd);
-        func_006EF8F4(local_18e + 128, local_1Cg + 9, local_Ci, 3, local_4i, 0x3e4ccccd);
-        if (local_24i > local_8h) {
-            local_4i = 6;
-        } else if (local_24i < local_8h) {
-            local_4i = 2;
+        DrawMenuText(portraitX + 48, portraitY + 30, shopDefenceLabel, 5, 0x3e4ccccd);
+        DrawMenuText(portraitX + 48, portraitY + 4, shopAttackLabel, 5, 0x3e4ccccd);
+        DrawNumber(portraitX + 80, portraitY + 9, oldAttack, 3, 7, 0x3e4ccccd);
+        DrawMenuSign(portraitX + 115, portraitY + 9, 218, 5, 0x3e4ccccd);
+        DrawNumber(portraitX + 128, portraitY + 9, newAttack, 3, myGlowOrColour, 0x3e4ccccd);
+        if (newDefence > ownOldDefence) {
+            myGlowOrColour = 6;
+        } else if (newDefence < ownOldDefence) {
+            myGlowOrColour = 2;
         } else {
-            local_4i = 7;
+            myGlowOrColour = 7;
         }
-        func_006EF8F4(local_18e + 80, local_1Cg + 34, local_8h, 3, 7, 0x3e4ccccd);
-        func_006EBDCC(local_18e + 115, local_1Cg + 34, 218, 5, 0x3e4ccccd);
-        func_006EF8F4(local_18e + 128, local_1Cg + 34, local_24i, 3, local_4i, 0x3e4ccccd);
+        DrawNumber(portraitX + 80, portraitY + 34, ownOldDefence, 3, 7, 0x3e4ccccd);
+        DrawMenuSign(portraitX + 115, portraitY + 34, 218, 5, 0x3e4ccccd);
+        DrawNumber(portraitX + 128, portraitY + 34, newDefence, 3, myGlowOrColour, 0x3e4ccccd);
     }
 }
 
-/* @draft 0x00710481 ff7 func_00710481 */
-void func_00710481(int arg0)
+/* WHAT IT DOES: Draws the portraits of the characters and what the chosen weapon or armour
+ *      would change, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: frame counter, for the pulse.
+ * Exit: nothing. */
+/* @implements 0x00710481 ff7 DrawShopComparisonLow */
+void DrawShopComparisonLow(int frame)
 {
-    int local_28k;
-    int local_24i;
-    int local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    u32 local_4i;
+    int characterOrGoodsWord;
+    int newDefence;
+    int isLowerRow;
+    int portraitY;
+    int portraitX;
+    int character;
+    int oldAttack;
+    int newAttack;
+    int ownOldDefence;
+    u32 myGlowOrColour;
 
-    for (local_14c = 0; local_14c < 3; local_14c++) {
-        if (D_00DB1818[local_14c] == 255) {
+    for (character = 0; character < 3; character++) {
+        if (partyMembers[character] == 255) {
             continue;
         }
-        local_28k = D_00DB1818[local_14c];
-        local_18e = local_28k % 3 * 96 + 12;
-        local_1Cg = local_28k / 3 * 27 + 156;
-        local_4i = arg0 & 0x7f;
-        if (local_4i > 63) {
-            local_4i = 63 - (local_4i - 64);
+        characterOrGoodsWord = partyMembers[character];
+        portraitX = characterOrGoodsWord % 3 * 96 + 12;
+        portraitY = characterOrGoodsWord / 3 * 27 + 156;
+        myGlowOrColour = frame & 0x7f;
+        if (myGlowOrColour > 63) {
+            myGlowOrColour = 63 - (myGlowOrColour - 64);
         }
-        func_006F1BE4(local_18e, local_1Cg, 20, 26, local_4i * 4);
+        DrawGreyBoxLow(portraitX, portraitY, 20, 26, myGlowOrColour * 4);
     }
-    for (local_14c = 0; local_14c < 9; local_14c++) {
-        if (!(D_00DB23C6 & 1 << local_14c)) {
+    for (character = 0; character < 9; character++) {
+        if (!(availableCharacters & 1 << character)) {
             continue;
         }
-        local_4i = local_14c % 3;
-        local_20f = local_14c > 2;
-        local_18e = local_14c % 3 * 96 + 12;
-        local_1Cg = local_14c / 3 * 27 + 156;
-        func_006E32AC(local_18e, local_1Cg, 20, 26, local_14c, 0x3e4ccccd);
-        local_10a = D_00DAFD18[D_00DB1374[local_14c].f1C].f04;
-        local_Ci = local_10a;
-        local_8h = D_00DAE2CA[D_00DB1374[local_14c].f1D].f00;
-        local_24i = local_8h;
-        local_28k = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 8);
-        switch (*(s16 *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 4)) {
+        myGlowOrColour = character % 3;
+        isLowerRow = character > 2;
+        portraitX = character % 3 * 96 + 12;
+        portraitY = character / 3 * 27 + 156;
+        DrawCharacterPortraitLow(portraitX, portraitY, 20, 26, character, 0x3e4ccccd);
+        oldAttack = weaponTable[characterRecords[character].weapon].attack;
+        newAttack = oldAttack;
+        ownOldDefence = armorTable[characterRecords[character].armor].defense;
+        newDefence = ownOldDefence;
+        characterOrGoodsWord = *(int *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 8);
+        switch (*(s16 *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 4)) {
         case 0:
-            if (local_28k < 128) {
+            if (characterOrGoodsWord < 128) {
                 continue;
             }
-            if (local_28k < 256) {
-                if (D_00DAFD18[local_28k - 128].f0E & 1 << local_14c) {
-                    local_Ci = D_00DAFD18[local_28k - 128].f04;
+            if (characterOrGoodsWord < 256) {
+                if (weaponTable[characterOrGoodsWord - 128].wielders & 1 << character) {
+                    newAttack = weaponTable[characterOrGoodsWord - 128].attack;
                 } else {
                     continue;
                 }
-            } else if (local_28k < 288) {
-                if (D_00DAE2CA[local_28k - 256].f10 & 1 << local_14c) {
-                    local_24i = D_00DAE2CA[local_28k - 256].f00;
+            } else if (characterOrGoodsWord < 288) {
+                if (armorTable[characterOrGoodsWord - 256].wearers & 1 << character) {
+                    newDefence = armorTable[characterOrGoodsWord - 256].defense;
                 } else {
                     continue;
                 }
-            } else if (local_28k < 320) {
+            } else if (characterOrGoodsWord < 320) {
                 continue;
             }
             break;
@@ -203,838 +232,866 @@ void func_00710481(int arg0)
         case 2:
             continue;
         }
-        if (local_Ci > local_10a) {
-            local_4i = 6;
-        } else if (local_Ci < local_10a) {
-            local_4i = 2;
+        if (newAttack > oldAttack) {
+            myGlowOrColour = 6;
+        } else if (newAttack < oldAttack) {
+            myGlowOrColour = 2;
         } else {
-            local_4i = 7;
+            myGlowOrColour = 7;
         }
-        func_006F0CEA(local_18e + 24, local_1Cg + 15, D_009143BA, 5, 0x3e4ccccd);
-        func_006F0CEA(local_18e + 24, local_1Cg + 2, D_009143B8, 5, 0x3e4ccccd);
-        func_006F3116(local_18e + 40, local_1Cg + 5, local_10a, 3, 7, 0x3e4ccccd);
-        func_006F0DF3(local_18e + 58, local_1Cg + 5, 218, 5, 0x3e4ccccd);
-        func_006F3116(local_18e + 64, local_1Cg + 5, local_Ci, 3, local_4i, 0x3e4ccccd);
-        if (local_24i > local_8h) {
-            local_4i = 6;
-        } else if (local_24i < local_8h) {
-            local_4i = 2;
+        DrawMenuTextLow(portraitX + 24, portraitY + 15, shopDefenceLabel, 5, 0x3e4ccccd);
+        DrawMenuTextLow(portraitX + 24, portraitY + 2, shopAttackLabel, 5, 0x3e4ccccd);
+        DrawNumberLow(portraitX + 40, portraitY + 5, oldAttack, 3, 7, 0x3e4ccccd);
+        DrawMenuSignLow(portraitX + 58, portraitY + 5, 218, 5, 0x3e4ccccd);
+        DrawNumberLow(portraitX + 64, portraitY + 5, newAttack, 3, myGlowOrColour, 0x3e4ccccd);
+        if (newDefence > ownOldDefence) {
+            myGlowOrColour = 6;
+        } else if (newDefence < ownOldDefence) {
+            myGlowOrColour = 2;
         } else {
-            local_4i = 7;
+            myGlowOrColour = 7;
         }
-        func_006F3116(local_18e + 40, local_1Cg + 17, local_8h, 3, 7, 0x3e4ccccd);
-        func_006F0DF3(local_18e + 58, local_1Cg + 17, 218, 5, 0x3e4ccccd);
-        func_006F3116(local_18e + 64, local_1Cg + 17, local_24i, 3, local_4i, 0x3e4ccccd);
+        DrawNumberLow(portraitX + 40, portraitY + 17, ownOldDefence, 3, 7, 0x3e4ccccd);
+        DrawMenuSignLow(portraitX + 58, portraitY + 17, 218, 5, 0x3e4ccccd);
+        DrawNumberLow(portraitX + 64, portraitY + 17, newDefence, 3, myGlowOrColour, 0x3e4ccccd);
     }
 }
 
-/* @draft 0x007108A6 ff7 func_007108A6 */
-void func_007108A6(void)
+/* WHAT IT DOES: Prepares the shop screen.
+ * HOW: Takes the price table, sets the cursors of the top row, of the items and of the materia
+ *      to sell, chooses the window places for the screen size, loads the portraits of all
+ *      characters and starts at the top row.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007108A6 ff7 StartShopScreen */
+void StartShopScreen(void)
 {
-    D_00DC5D08 = (u32 *)D_00916518;
-    func_006EAEF0((S_006EAEF0_8 *)&D_00DC8130, 0, 0, 3, 1, 0, 0, 3, 1, 0, 0, 1, 0, 0, 0);
-    func_006EAEF0((S_006EAEF0_8 *)&D_00DC81A0, 0, 0, 2, 10, 0, 0, 2, 160, 0, 0, 2, 0, 0, 1);
-    func_006EAEF0((S_006EAEF0_8 *)D_00DC81D8, 0, 0, 1, 10, 0, 0, 1, 200, 0, 0, 0, 0, 0, 0);
-    if (D_00DB28F4 != 1) {
-        D_00DC5CF8 = (P_00DC5CF8 *)D_00916D20;
+    shopPriceTable = (u32 *)shopPrices;
+    InitMenuCursor((MenuCursor *)&shopTopCursor, 0, 0, 3, 1, 0, 0, 3, 1, 0, 0, 1, 0, 0, 0);
+    InitMenuCursor((MenuCursor *)&sellItemCursor, 0, 0, 2, 10, 0, 0, 2, 160, 0, 0, 2, 0, 0, 1);
+    InitMenuCursor((MenuCursor *)sellMateriaCursor, 0, 0, 1, 10, 0, 0, 1, 200, 0, 0, 0, 0, 0, 0);
+    if (isLowResolution != 1) {
+        shopWindows = (MenuRects *)shopWindowRects;
     } else {
-        D_00DC5CF8 = (P_00DC5CF8 *)D_00916D98;
+        shopWindows = (MenuRects *)shopWindowRectsLow;
     }
-    func_006B7D53(0);
-    D_00916D1C = 0;
+    LoadCharacterPortraits(0);
+    shopStep = 0;
 }
 
-/* @draft 0x00710969 ff7 func_00710969 */
-int func_00710969(void)
+/* WHAT IT DOES: Tells how many of the goods under the cursor can still be bought.
+ * HOW: 99 less what the party has in stock and wears.
+ * Entry: nothing.
+ * Exit: the number. */
+/* @implements 0x00710969 ff7 GetShopBuyLimit */
+int GetShopBuyLimit(void)
 {
-    return 99 - func_00710985() - func_00710A33();
+    return 99 - CountOwnedShopGoods() - CountEquippedShopGoods();
 }
 
-/* @draft 0x00710985 ff7 func_00710985 */
-int func_00710985(void)
+/* WHAT IT DOES: Counts how many of the goods under the cursor are in the stock.
+ * HOW: An item's number stands in the upper bits of its place in the stock; materia is counted
+ *      piece by piece.
+ * Entry: nothing.
+ * Exit: the number. */
+/* @implements 0x00710985 ff7 CountOwnedShopGoods */
+int CountOwnedShopGoods(void)
 {
-    s16 local_8a;
-    int local_4i;
+    s16 goods;
+    int owned;
 
-    *(int *)&local_8a = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 8);
-    switch (*(s16 *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 4)) {
+    *(int *)&goods = *(int *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 8);
+    switch (*(s16 *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 4)) {
     case 0:
-        local_4i = func_006C2117(local_8a);
-        if (local_4i == 0xffff) {
-            local_4i = 0;
+        owned = FindItem(goods);
+        if (owned == 0xffff) {
+            owned = 0;
         } else {
-            local_4i >>= 9;
+            owned >>= 9;
         }
         break;
     case 1:
-        local_4i = func_0070FEE0(*(int *)&local_8a & 0xff);
+        owned = CountMateriaInStock(*(int *)&goods & 0xff);
         break;
     case 2:
-        local_4i = 0;
+        owned = 0;
     }
-    return local_4i;
+    return owned;
 }
 
-/* @draft 0x00710A33 ff7 func_00710A33 */
-int func_00710A33(void)
+/* WHAT IT DOES: Counts how many of the goods under the cursor the characters wear.
+ * HOW: Looks at every character the player can use: at the weapon, the armour or the accessory,
+ *      or at the materia in all slots of weapon and armour.
+ * Entry: nothing.
+ * Exit: the number. */
+/* @implements 0x00710A33 ff7 CountEquippedShopGoods */
+int CountEquippedShopGoods(void)
 {
-    int local_14i;
-    int local_10d;
-    u32 local_Cf;
-    u32 local_8f;
-    int local_4i;
+    int goods;
+    int equipped;
+    u32 slot;
+    u32 character;
+    int notUsedHeld;
 
-    local_10d = 0;
-    local_14i = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 8);
-    for (local_8f = 0; local_8f < 9; local_8f++) {
-        if (!(D_00DB23C6 & 1 << local_8f)) {
+    equipped = 0;
+    goods = *(int *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 8);
+    for (character = 0; character < 9; character++) {
+        if (!(availableCharacters & 1 << character)) {
             continue;
         }
-        switch (*(s16 *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 4)) {
+        switch (*(s16 *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 4)) {
         case 0:
-            if (local_14i < 128) {
-            } else if (local_14i < 256) {
-                if (D_00DB1374[local_8f].f1C + 128 == local_14i) {
-                    local_10d++;
+            if (goods < 128) {
+            } else if (goods < 256) {
+                if (characterRecords[character].weapon + 128 == goods) {
+                    equipped++;
                 }
-            } else if (local_14i < 288) {
-                if (D_00DB1374[local_8f].f1D + 256 == local_14i) {
-                    local_10d++;
+            } else if (goods < 288) {
+                if (characterRecords[character].armor + 256 == goods) {
+                    equipped++;
                 }
-            } else if (local_14i < 320 && D_00DB1374[local_8f].f1E + 288 == local_14i) {
-                local_10d++;
+            } else if (goods < 320 && characterRecords[character].accessory + 288 == goods) {
+                equipped++;
             }
             break;
         case 1:
-            for (local_Cf = 0; local_Cf < 8; local_Cf++) {
-                if ((*(int *)((char *)D_00DB1374 + local_8f * 132 + local_Cf * 4 + 64) & 0xff) == (local_14i & 0xff)) {
-                    local_10d++;
+            for (slot = 0; slot < 8; slot++) {
+                if ((*(int *)((char *)characterRecords + character * 132 + slot * 4 + 64) & 0xff) == (goods & 0xff)) {
+                    equipped++;
                 }
             }
-            for (local_Cf = 0; local_Cf < 8; local_Cf++) {
-                if ((*(int *)((char *)D_00DB1374 + local_8f * 132 + local_Cf * 4 + 96) & 0xff) == (local_14i & 0xff)) {
-                    local_10d++;
+            for (slot = 0; slot < 8; slot++) {
+                if ((*(int *)((char *)characterRecords + character * 132 + slot * 4 + 96) & 0xff) == (goods & 0xff)) {
+                    equipped++;
                 }
             }
             break;
         case 2:
-            local_4i = 0;
+            notUsedHeld = 0;
         }
     }
-    return local_10d;
+    return equipped;
 }
 
-/* @draft 0x00710C1E ff7 func_00710C1E */
-int func_00710C1E(void)
+/* WHAT IT DOES: Tells whether another piece of materia fits in the stock.
+ * HOW: Looks through all 200 places for an empty one.
+ * Entry: nothing.
+ * Exit: 1 when one is free, or 0. */
+/* @implements 0x00710C1E ff7 IsMateriaPlaceFree */
+int IsMateriaPlaceFree(void)
 {
-    int local_8a;
-    int local_4i;
+    int place;
+    int isFree;
 
-    local_4i = 0;
-    for (local_8a = 0; local_8a < 200; local_8a++) {
-        if (D_00DB1A9C[local_8a] == -1) {
-            local_4i = 1;
+    isFree = 0;
+    for (place = 0; place < 200; place++) {
+        if (materiaStock[place] == -1) {
+            isFree = 1;
         }
     }
-    return local_4i;
+    return isFree;
 }
 
 /* WHAT IT DOES: Draws the shop and handles its input, for one frame.
- * HOW: D_00916D1C is the step: 0 the row at the top, 1 what the shop sells, 2 and 3 the items and the
- *      materia to sell, 4 and 5 how many to buy or sell, 6 items or materia. The drawing stands there
- *      twice, for the 640 by 480 and the 320 by 240 screen. An item sells for half its price.
- * Entry: frame counter, for the blinking. Exit: 0. */
-/* @implements 0x00710C63 ff7 func_00710C63 */
-int func_00710C63(int arg0)
+ * HOW: shopStep is the step: 0 the row at the top, 1 what the shop sells, 2 and 3 the items and
+ *      the materia to sell, 4 and 5 how many to buy or sell, 6 items or materia. The drawing
+ *      stands there twice, for the 640 by 480 and the 320 by 240 screen. An item sells for half
+ *      its price, a piece of materia for its ability points. Items are bought in a number,
+ *      materia one by one. Right and left change the number by one, up and down by ten. Input
+ *      counts only while the screen is not fading.
+ * Entry: frame counter, for the blinking.
+ * Exit: 0. */
+/* @implements 0x00710C63 ff7 UpdateShopScreen */
+int UpdateShopScreen(int frame)
 {
-    int local_48i;
-    int local_44j;
-    int local_40h;
-    int local_3Cl;
-    int local_38e;
-    int local_34g;
-    int local_30d;
-    int local_2Ch;
-    int local_28b;
-    int local_24c;
-    int local_20p;
-    int local_1Cd;
-    int local_18n;
-    int local_14o;
-    s16 local_10l[4];
-    int local_8i;
-    S_006EBCC3_10 *local_4i;
+    int firstEntry;
+    int curMateriaGrowth;
+    int goods;
+    int equipped;
+    int rows;
+    int row;
+    int goodsY;
+    int ownItemRow;
+    int item_column_kept;
+    int itemCount;
+    int owned;
+    int materiaRowHere;
+    int curRestrictions;
+    int kindKept;
+    s16 window[4];
+    int theTextColour;
+    GameText *ownItemName;
 
-    if (!D_00DC5D1C) {
-        if (!func_00718D70(-10)) {
-            D_00DC5D1C = 1;
+    if (!shopFadeState) {
+        if (!StepScreenFade(-10)) {
+            shopFadeState = 1;
         }
     } else {
-        if (D_00DC5D1C == 2 && func_00718D70(10) == 255) {
-            D_00DC5D1C = -1;
-            D_00DB28CC = 0;
-            D_00DC8360 = D_00DB28CC;
+        if (shopFadeState == 2 && StepScreenFade(10) == 255) {
+            shopFadeState = -1;
+            separateScreenOpen = 0;
+            shopScreenOpen = separateScreenOpen;
         }
     }
-    D_00DC5CFC = (P_00DC5CFC *)D_00DC5D2C;
-    D_00BF7FC0 = (S_005CD1E8_m4 *)D_00DC5D2C;
-    if (D_00DB28F4 != 1) {
-        func_0070FF7E();
-        switch ((u32)D_00916D1C) {
+    shopMateriaInfo = (MateriaInfo *)shopMateriaFacts;
+    materiaInfo = (MateriaInfo *)shopMateriaFacts;
+    if (isLowResolution != 1) {
+        DrawShopTitle();
+        switch ((u32)shopStep) {
         case 6:
-            func_006E1578(D_00DC5CF8->f50 + D_00DC8280 * 67 + (-22), D_00DC5CF8->f52 + 17, 0);
-            func_006EBCC3(D_00DC5CF8->f50 + 20, D_00DC5CF8->f52 + 13, ")TEM", 7, 0x3dcccccd);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 80), 0.1f);
-            if (arg0 & 2) {
-                func_006E1578(D_00DC5CF8->f38 + D_00DC8130 * 50 + (-32), D_00DC5CF8->f3A + 17, 0);
+            DrawMenuHand(shopWindows->window10X + sellKindCursor * 67 + (-22), shopWindows->window10Y + 17, 0);
+            DrawMenuText(shopWindows->window10X + 20, shopWindows->window10Y + 13, ")TEM", 7, 0x3dcccccd);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 80), 0.1f);
+            if (frame & 2) {
+                DrawMenuHand(shopWindows->window7X + shopTopCursor * 50 + (-32), shopWindows->window7Y + 17, 0);
             }
-            func_006EBCC3(D_00DC5CF8->f38 + 17, D_00DC5CF8->f3A + 13, "\"UY", 7, 0x3dcccccd);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 56), 0.1f);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 64), 0.2f);
-            func_006EBCC3(20, 13, (char *)(D_00DC5D14 * 460 + (int)"7HAT"), 7, 0x3e4ccccd);
+            DrawMenuText(shopWindows->window7X + 17, shopWindows->window7Y + 13, "\"UY", 7, 0x3dcccccd);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 56), 0.1f);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 64), 0.2f);
+            DrawMenuText(20, 13, (char *)(shopTextSet * 460 + (int)("7HAT")), 7, 0x3e4ccccd);
             break;
         case 0:
-            func_006EBCC3(20, 13, (char *)(D_00DC5D14 * 460 + (int)D_00914740), 7, 0x3e4ccccd);
-            func_006E1578(D_00DC5CF8->f38 + D_00DC8130 * 50 + (-32), D_00DC5CF8->f3A + 17, 0);
-            func_006EBCC3(D_00DC5CF8->f38 + 17, D_00DC5CF8->f3A + 13, "\"UY", 7, 0x3dcccccd);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 56), 0.1f);
+            DrawMenuText(20, 13, (char *)(shopTextSet * 460 + (int)shopTexts), 7, 0x3e4ccccd);
+            DrawMenuHand(shopWindows->window7X + shopTopCursor * 50 + (-32), shopWindows->window7Y + 17, 0);
+            DrawMenuText(shopWindows->window7X + 17, shopWindows->window7Y + 13, "\"UY", 7, 0x3dcccccd);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 56), 0.1f);
             break;
         case 3:
-            local_20p = func_0070FEE0(D_00DB1A9C[D_00DC81DC + D_00DC81EC] & 0xff);
-            local_3Cl = func_00715F69(D_00DB1A9C[D_00DC81DC + D_00DC81EC] & 0xff);
-            func_006E1578(363, D_00DC81DC * 26 + 214, 0);
-            func_006EBCC3(20, 13, (char *)(D_00DC5D14 * 460 + (int)"7HAT"), 7, 0);
-            if (D_00DB1A9C[D_00DC81DC + D_00DC81EC] != -1) {
-                func_006EBCC3(27, D_00DC5CF8->f62 + 13, (char *)func_004195AC(13, D_00DB1A9C[D_00DC81DC + D_00DC81EC] & 0xff, 0), 7, 0x3dcccccd);
+            owned = CountMateriaInStock(materiaStock[sellMateriaRow + sellMateriaFirstRow] & 0xff);
+            equipped = CountEquippedMateria(materiaStock[sellMateriaRow + sellMateriaFirstRow] & 0xff);
+            DrawMenuHand(363, sellMateriaRow * 26 + 214, 0);
+            DrawMenuText(20, 13, (char *)(shopTextSet * 460 + (int)("7HAT")), 7, 0);
+            if (materiaStock[sellMateriaRow + sellMateriaFirstRow] != -1) {
+                DrawMenuText(27, shopWindows->window12Y + 13, (char *)GetKernelText(13, materiaStock[sellMateriaRow + sellMateriaFirstRow] & 0xff, 0), 7, 0x3dcccccd);
             }
-            D_00BF7FC4 = 1;
-            func_005CCFE8(D_00DB1A9C[D_00DC81DC + D_00DC81EC]);
-            func_007145D5(D_00DB1A9C[D_00DC81DC + D_00DC81EC], arg0);
-            func_006F02EA(0, 197, 640, 277);
-            local_38e = (D_00DC8208 != 0) + 10;
-            for (local_1Cd = 0; local_1Cd < local_38e; local_1Cd++) {
-                if (D_00DB1A9C[local_1Cd + D_00DC81EC] != -1) {
-                    func_006EBCC3(447, local_1Cd * 26 + D_00DC81FC * 6 + 210, (char *)func_006BCCC6(D_00DB1A9C[local_1Cd + D_00DC81EC] & 0xff), 7, 0x3dcccccd);
+            materiaInfoOnly = 1;
+            ApplyMateria(materiaStock[sellMateriaRow + sellMateriaFirstRow]);
+            DrawShopMateriaDetails(materiaStock[sellMateriaRow + sellMateriaFirstRow], frame);
+            BeginMenuClip(0, 197, 640, 277);
+            rows = (sellMateriaScroll != 0) + 10;
+            for (materiaRowHere = 0; materiaRowHere < rows; materiaRowHere++) {
+                if (materiaStock[materiaRowHere + sellMateriaFirstRow] != -1) {
+                    DrawMenuText(447, materiaRowHere * 26 + sellMateriaRowStep * 6 + 210, (char *)GetMateriaName(materiaStock[materiaRowHere + sellMateriaFirstRow] & 0xff), 7, 0x3dcccccd);
                 }
             }
-            D_00DC5CE8 = 10;
-            D_00DC5CEA = 200;
-            D_00DC5CEC = D_00DC81EC;
-            D_00DC5CEE = 618;
-            D_00DC5CF0 = 197;
-            D_00DC5CF2 = 17;
-            D_00DC5CF4 = 277;
-            func_006ED430((S_006ED430_8 *)&D_00DC5CE8, 0x3e99999a);
-            for (local_1Cd = 0; local_1Cd < local_38e; local_1Cd++) {
-                local_8i = func_006C1EB3(D_00DB1A9C[local_1Cd + D_00DC81EC] & 0xff);
-                if (D_00DB1A9C[local_1Cd + D_00DC81EC] != -1) {
-                    func_006EDDBB(403, local_1Cd * 26 + D_00DC81FC * 6 + 210, 128, 32, 16, 16, local_8i, 0, 0, 0x3dcccccd);
+            shopScrollBar = 10;
+            shopScrollRows = 200;
+            shopScrollFirstRow = sellMateriaFirstRow;
+            shopScrollX = 618;
+            shopScrollY = 197;
+            shopScrollWidth = 17;
+            shopScrollHeight = 277;
+            DrawScrollBar((ScrollBar *)&shopScrollBar, 0x3e99999a);
+            for (materiaRowHere = 0; materiaRowHere < rows; materiaRowHere++) {
+                theTextColour = GetMateriaColour(materiaStock[materiaRowHere + sellMateriaFirstRow] & 0xff);
+                if (materiaStock[materiaRowHere + sellMateriaFirstRow] != -1) {
+                    DrawMenuSprite(403, materiaRowHere * 26 + sellMateriaRowStep * 6 + 210, 128, 32, 16, 16, theTextColour, 0, 0, 0x3dcccccd);
                 }
             }
-            func_006F0502();
-            func_006EF8F4(D_00DC5CF8->f30 + 58, D_00DC5CF8->f32 - 9, func_00715EB9(D_00DB1A9C[D_00DC81DC + D_00DC81EC]) + D_00DB1E9C, 10, 7, 0);
-            func_006EF8F4(207, D_00DC5CF8->f32 - 2, func_00715F1A(D_00DB1A9C[D_00DC81DC + D_00DC81EC]), 10, 7, 0);
-            func_006EF8F4(207, D_00DC5CF8->f32 - 28, func_00715EB9(D_00DB1A9C[D_00DC81DC + D_00DC81EC]), 10, 7, 0);
-            func_006EF8F4(D_00DC5CF8->f30 + 58, D_00DC5CF8->f32 + 24, D_00DB1E9C, 10, 7, 0);
-            func_006EF8F4(58, D_00DC5CF8->f32 + 24, local_20p, 10, 7, 0);
-            func_006EF8F4(230, D_00DC5CF8->f32 + 24, local_3Cl, 8, 7, 0);
-            func_006EBCC3(D_00DC5CF8->f30 + 30, D_00DC5CF8->f32 + 19, D_009143D4, 5, 0);
-            func_006EBCC3(30, D_00DC5CF8->f32 + 19, D_009143E8, 5, 0);
-            func_006EBCC3(188, D_00DC5CF8->f32 + 19, D_009143FC, 5, 0);
-            func_006EBCC3(D_00DC5CF8->f30 - 63, D_00DC5CF8->f32 - 13, "'IL", 5, 0);
-            func_006EBCC3(30, D_00DC5CF8->f32 - 6, "0RICE", 5, 0);
-            func_006EBCC3(30, D_00DC5CF8->f32 - 32, "0RICE", 5, 0);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 88), 0.0f);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 96), 0.1f);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 104), 0.2f);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 112), 0.3f);
+            EndMenuClip();
+            DrawNumber(shopWindows->window6X + 58, shopWindows->window6Y - 9, GetMateriaSellingPrice(materiaStock[sellMateriaRow + sellMateriaFirstRow]) + partyGil, 10, 7, 0);
+            DrawNumber(207, shopWindows->window6Y - 2, GetMasteredMateriaPrice(materiaStock[sellMateriaRow + sellMateriaFirstRow]), 10, 7, 0);
+            DrawNumber(207, shopWindows->window6Y - 28, GetMateriaSellingPrice(materiaStock[sellMateriaRow + sellMateriaFirstRow]), 10, 7, 0);
+            DrawNumber(shopWindows->window6X + 58, shopWindows->window6Y + 24, partyGil, 10, 7, 0);
+            DrawNumber(58, shopWindows->window6Y + 24, owned, 10, 7, 0);
+            DrawNumber(230, shopWindows->window6Y + 24, equipped, 8, 7, 0);
+            DrawMenuText(shopWindows->window6X + 30, shopWindows->window6Y + 19, shopGilLabel, 5, 0);
+            DrawMenuText(30, shopWindows->window6Y + 19, shopOwnedLabel, 5, 0);
+            DrawMenuText(188, shopWindows->window6Y + 19, shopEquippedLabel, 5, 0);
+            DrawMenuText(shopWindows->window6X - 63, shopWindows->window6Y - 13, "'IL", 5, 0);
+            DrawMenuText(30, shopWindows->window6Y - 6, "0RICE", 5, 0);
+            DrawMenuText(30, shopWindows->window6Y - 32, "0RICE", 5, 0);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 88), 0.0f);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 96), 0.1f);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 104), 0.2f);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 112), 0.3f);
             break;
         case 4:
-            local_40h = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 8);
-            D_00DC5CF8->f4A = D_00DC5CF8->f12 + D_00DC816C * 34 + 13;
-            func_006DDD61((S_006DDD61_8 *)(int)local_10l, D_00DC5CF8->f48 + D_00DC5CF8->f4C + (-400), D_00DC5CF8->f4A + D_00DC5CF8->f4E + (-6), 400, 103);
-            func_006EF8F4(D_00DC5CF8->f48 + 67, D_00DC5CF8->f4A + 21, D_00DC5D24, 10, 7, 0);
-            func_006EF8F4(D_00DC5CF8->f48 + 67, D_00DC5CF8->f4A + 49, D_00DC5D08[(local_40h & 0x1ff)] * D_00DC5D24, 10, 7, 0);
-            func_006EBCC3(D_00DC5CF8->f48 + 10, D_00DC5CF8->f4A + 17, "(OW", 5, 0);
-            func_006EBCC3(D_00DC5CF8->f48 + 10, D_00DC5CF8->f4A + 45, D_00914410, 5, 0);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 72), 0.0f);
-            if (local_40h >= 128 && local_40h < 256) {
-                local_14o = 1;
-            } else if (local_40h >= 256 && local_40h < 288) {
-                local_14o = 2;
+            goods = *(int *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 8);
+            shopWindows->window9Y = shopWindows->window2Y + shopGoodsRow * 34 + 13;
+            SetMenuRect((MenuRects *)window, shopWindows->window9X + shopWindows->window9Width + (-400), shopWindows->window9Y + shopWindows->window9Height + (-6), 400, 103);
+            DrawNumber(shopWindows->window9X + 67, shopWindows->window9Y + 21, shopAmount, 10, 7, 0);
+            DrawNumber(shopWindows->window9X + 67, shopWindows->window9Y + 49, shopPriceTable[(goods & 0x1ff)] * shopAmount, 10, 7, 0);
+            DrawMenuText(shopWindows->window9X + 10, shopWindows->window9Y + 17, "(OW", 5, 0);
+            DrawMenuText(shopWindows->window9X + 10, shopWindows->window9Y + 45, shopTotalLabel, 5, 0);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 72), 0.0f);
+            if (goods >= 128 && goods < 256) {
+                kindKept = 1;
+            } else if (goods >= 256 && goods < 288) {
+                kindKept = 2;
             } else {
-                local_14o = 0;
+                kindKept = 0;
             }
-            if (local_14o) {
-                func_006EBCC3(local_10l[0] + 27, local_10l[1] + 19, (char *)func_004195AC(8, 40, 8), 5, 0);
-                func_006EBCC3(local_10l[0] + 27, local_10l[1] + 51, (char *)func_004195AC(8, 41, 8), 5, 0);
-                switch (local_14o) {
+            if (kindKept) {
+                DrawMenuText(window[0] + 27, window[1] + 19, (char *)GetKernelText(8, 40, 8), 5, 0);
+                DrawMenuText(window[0] + 27, window[1] + 51, (char *)GetKernelText(8, 41, 8), 5, 0);
+                switch (kindKept) {
                 case 1:
-                    func_00715C3D(local_10l[0] + 153, local_10l[1] + 19, (u8 *)((local_40h - 128) * 44 + (int)&D_00DAFD18[0].f1C));
-                    local_44j = D_00DAFD18[local_40h - 128].f06;
+                    DrawShopMateriaSlots(window[0] + 153, window[1] + 19, (u8 *)((goods - 128) * 44 + (int)&weaponTable[0].materiaSlots));
+                    curMateriaGrowth = weaponTable[goods - 128].materiaGrowth;
                     break;
                 case 2:
-                    func_00715C3D(local_10l[0] + 153, local_10l[1] + 19, (u8 *)((local_40h - 256) * 36 + (int)&D_00DAE2CA[0].f07));
-                    local_44j = D_00DAE2CA[local_40h - 256].f0F;
+                    DrawShopMateriaSlots(window[0] + 153, window[1] + 19, (u8 *)((goods - 256) * 36 + (int)&armorTable[0].materiaSlots));
+                    curMateriaGrowth = armorTable[goods - 256].materiaGrowth;
                 }
-                switch (local_44j) {
+                switch (curMateriaGrowth) {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
                     break;
                 default:
-                    local_44j = 4;
+                    curMateriaGrowth = 4;
                 }
-                func_006EBCC3(local_10l[0] + 243 - func_006EB662((char *)((local_44j + 19) * 22 + (int)D_00914488)) / 2, local_10l[1] + 51, (char *)((local_44j + 19) * 22 + (int)D_00914488), 7, 0);
-                func_006DDEE0((P_00DC5CF8 *)(int)local_10l, 0.01f);
+                DrawMenuText(window[0] + 243 - GetTextWidth((char *)((curMateriaGrowth + 19) * 22 + (int)equipmentWords)) / 2, window[1] + 51, (char *)((curMateriaGrowth + 19) * 22 + (int)equipmentWords), 7, 0);
+                DrawMenuWindow((MenuRects *)window, 0.01f);
             }
         case 1:
-            local_20p = func_00710985();
-            local_3Cl = func_00710A33();
-            switch (D_00916D1C) {
+            owned = CountOwnedShopGoods();
+            equipped = CountEquippedShopGoods();
+            switch (shopStep) {
             case 1:
-                func_006EBCC3(20, 13, (char *)(D_00DC5D14 * 460 + (int)"7HAT"), 7, 0);
+                DrawMenuText(20, 13, (char *)(shopTextSet * 460 + (int)("7HAT")), 7, 0);
                 break;
             case 4:
-                func_006EBCC3(20, 13, (char *)(D_00DC5D14 * 460 + (int)"(OW"), 7, 0);
+                DrawMenuText(20, 13, (char *)(shopTextSet * 460 + (int)("(OW")), 7, 0);
             }
-            func_006EF8F4(D_00DC5CF8->f30 + 25, D_00DC5CF8->f32 + 47, D_00DB1E9C, 10, 7, 0x3dcccccd);
-            func_006EF8F4(D_00DC5CF8->f30 + 25, D_00DC5CF8->f32 + 120, local_20p, 10, 7, 0x3dcccccd);
-            func_006EF8F4(D_00DC5CF8->f30 + 25, D_00DC5CF8->f32 + 171, local_3Cl, 10, 7, 0x3dcccccd);
-            func_006EBCC3(D_00DC5CF8->f30 + 30, D_00DC5CF8->f32 + 21, D_009143D4, 5, 0x3dcccccd);
-            func_006EBCC3(D_00DC5CF8->f30 + 30, D_00DC5CF8->f32 + 94, D_009143E8, 5, 0x3dcccccd);
-            func_006EBCC3(D_00DC5CF8->f30 + 30, D_00DC5CF8->f32 + 146, D_009143FC, 5, 0x3dcccccd);
-            local_40h = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 8);
-            switch (*(s16 *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 4)) {
+            DrawNumber(shopWindows->window6X + 25, shopWindows->window6Y + 47, partyGil, 10, 7, 0x3dcccccd);
+            DrawNumber(shopWindows->window6X + 25, shopWindows->window6Y + 120, owned, 10, 7, 0x3dcccccd);
+            DrawNumber(shopWindows->window6X + 25, shopWindows->window6Y + 171, equipped, 10, 7, 0x3dcccccd);
+            DrawMenuText(shopWindows->window6X + 30, shopWindows->window6Y + 21, shopGilLabel, 5, 0x3dcccccd);
+            DrawMenuText(shopWindows->window6X + 30, shopWindows->window6Y + 94, shopOwnedLabel, 5, 0x3dcccccd);
+            DrawMenuText(shopWindows->window6X + 30, shopWindows->window6Y + 146, shopEquippedLabel, 5, 0x3dcccccd);
+            goods = *(int *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 8);
+            switch (*(s16 *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 4)) {
             case 0:
-                func_006EBCC3(27, D_00DC5CF8->f0A + 13, (char *)func_004195AC(4, local_40h, 0), 7, 0);
+                DrawMenuText(27, shopWindows->window1Y + 13, (char *)GetKernelText(4, goods, 0), 7, 0);
                 break;
             case 1:
-                func_006EBCC3(27, D_00DC5CF8->f0A + 13, (char *)func_004195AC(13, local_40h & 0xff, 0), 7, 0);
+                DrawMenuText(27, shopWindows->window1Y + 13, (char *)GetKernelText(13, goods & 0xff, 0), 7, 0);
             }
-            func_006F02EA(D_00DC5CF8->f10, D_00DC5CF8->f12 + 9, D_00DC5CF8->f14, D_00DC5CF8->f16 - 15);
-            local_38e = (D_00DC8198 != 0) + 5;
-            for (local_34g = 0; local_34g < local_38e; local_34g++) {
-                if (local_34g + D_00DC817C >= D_00914AD8[D_00DC5D0C].f02) {
+            BeginMenuClip(shopWindows->window2X, shopWindows->window2Y + 9, shopWindows->window2Width, shopWindows->window2Height - 15);
+            rows = (shopGoodsScroll != 0) + 5;
+            for (row = 0; row < rows; row++) {
+                if (row + shopGoodsFirstRow >= shops[shopNumber].goodsCount) {
                     break;
                 }
-                local_30d = D_00DC818C * 9 + D_00DC5CF8->f12 + local_34g * 36 + 17;
-                local_40h = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (local_34g + D_00DC817C) * 8 + 8);
-                switch (*(s16 *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (local_34g + D_00DC817C) * 8 + 4)) {
+                goodsY = shopGoodsRowStep * 9 + shopWindows->window2Y + row * 36 + 17;
+                goods = *(int *)((char *)shops + shopNumber * 84 + (row + shopGoodsFirstRow) * 8 + 8);
+                switch (*(s16 *)((char *)shops + shopNumber * 84 + (row + shopGoodsFirstRow) * 8 + 4)) {
                 case 0:
-                    func_006EBCC3(73, local_30d, (char *)func_004195AC(4, local_40h, 8), 7, 0x3dcccccd);
-                    func_007143A7(43, local_30d - 6, local_40h, 0, 0x3dcccccd);
-                    func_006EF8F4(260, local_30d, D_00DC5D08[(local_40h & 0x1ff)], 10, 7, 0x3dcccccd);
+                    DrawMenuText(73, goodsY, (char *)GetKernelText(4, goods, 8), 7, 0x3dcccccd);
+                    DrawShopItemIcon(43, goodsY - 6, goods, 0, 0x3dcccccd);
+                    DrawNumber(260, goodsY, shopPriceTable[(goods & 0x1ff)], 10, 7, 0x3dcccccd);
                     break;
                 case 1:
-                    func_006EBCC3(67, local_30d, (char *)func_004195AC(13, local_40h & 0xff, 8), 7, 0);
-                    local_8i = func_006C1EB3(local_40h & 0xff);
-                    func_006EDDBB(43, local_30d, 128, 32, 16, 16, local_8i, 0, 0, 0x3dcccccd);
-                    func_006EF8F4(260, local_30d, D_00DC5D08[(local_40h & 0xff) + 384], 10, 7, 0x3dcccccd);
+                    DrawMenuText(67, goodsY, (char *)GetKernelText(13, goods & 0xff, 8), 7, 0);
+                    theTextColour = GetMateriaColour(goods & 0xff);
+                    DrawMenuSprite(43, goodsY, 128, 32, 16, 16, theTextColour, 0, 0, 0x3dcccccd);
+                    DrawNumber(260, goodsY, shopPriceTable[(goods & 0xff) + 384], 10, 7, 0x3dcccccd);
                 }
             }
-            if (D_00914AD8[D_00DC5D0C].f02 > 5) {
-                local_30d = D_00914AD8[D_00DC5D0C].f02 > 5 ? 5 : D_00914AD8[D_00DC5D0C].f02;
-                D_00DC5CE8 = 5;
-                D_00DC5CEA = D_00914AD8[D_00DC5D0C].f02;
-                D_00DC5CEC = D_00DC817C;
-                D_00DC5CEE = D_00DC5CF8->f10 + D_00DC5CF8->f14 + (-28);
-                D_00DC5CF0 = D_00DC5CF8->f12 + 7;
-                D_00DC5CF2 = 17;
-                D_00DC5CF4 = D_00DC5CF8->f16 - 13;
-                func_006ED430((S_006ED430_8 *)&D_00DC5CE8, 0x3dcccccd);
+            if (shops[shopNumber].goodsCount > 5) {
+                goodsY = shops[shopNumber].goodsCount > 5 ? 5 : shops[shopNumber].goodsCount;
+                shopScrollBar = 5;
+                shopScrollRows = shops[shopNumber].goodsCount;
+                shopScrollFirstRow = shopGoodsFirstRow;
+                shopScrollX = shopWindows->window2X + shopWindows->window2Width + (-28);
+                shopScrollY = shopWindows->window2Y + 7;
+                shopScrollWidth = 17;
+                shopScrollHeight = shopWindows->window2Height - 13;
+                DrawScrollBar((ScrollBar *)&shopScrollBar, 0x3dcccccd);
             }
-            func_006F0502();
-            if (D_00916D1C != 4) {
-                func_006E1578(0, D_00DC5CF8->f12 + D_00DC816C * 36 + 24, 0x3dcccccd);
-            } else if (arg0 & 2) {
-                func_006E1578(0, D_00DC5CF8->f12 + D_00DC816C * 36 + 24, 0x3dcccccd);
+            EndMenuClip();
+            if (shopStep != 4) {
+                DrawMenuHand(0, shopWindows->window2Y + shopGoodsRow * 36 + 24, 0x3dcccccd);
+            } else if (frame & 2) {
+                DrawMenuHand(0, shopWindows->window2Y + shopGoodsRow * 36 + 24, 0x3dcccccd);
             }
-            func_00710050(arg0);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 8), 0.0f);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 24), 0.2f);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 48), 0.1f);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 16), 0.2f);
+            DrawShopComparison(frame);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 8), 0.0f);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 24), 0.2f);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 48), 0.1f);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 16), 0.2f);
             break;
         case 5:
-            if (!D_00DC81A0) {
-                local_48i = D_00DC5D28 * 64 + 320;
+            if (!sellItemCursor) {
+                firstEntry = shopSellSlide * 64 + 320;
             } else {
-                local_48i = D_00DC5D28 * -64;
+                firstEntry = shopSellSlide * -64;
             }
-            local_20p = D_00DB181C[D_00DC81A4 * 2 + D_00DC81A0 + D_00DC81B4 * 2] >> 9;
-            local_3Cl = func_0071605D(D_00DB181C[D_00DC81A4 * 2 + D_00DC81A0 + D_00DC81B4 * 2] & 0x1ff);
-            local_40h = D_00DB181C[D_00DC81A4 * 2 + D_00DC81A0 + D_00DC81B4 * 2] & 0x1ff;
-            func_006EBCC3(20, 13, (char *)(D_00DC5D14 * 460 + (int)"(OW"), 7, 0x3c23d70a);
-            func_006EBCC3(local_48i + 30, 124, "(OW", 5, 0x3c23d70a);
-            func_006EBCC3(local_48i + 30, 150, D_00914410, 5, 0x3c23d70a);
-            func_006EBCC3(local_48i + 30, 176, "'IL", 5, 0x3c23d70a);
-            func_006EBCC3(local_48i + 110, 285, D_009143D4, 5, 0x3c23d70a);
-            func_006EBCC3(local_48i + 110, 358, D_009143E8, 5, 0x3c23d70a);
-            func_006EBCC3(local_48i + 110, 409, D_009143FC, 5, 0x3c23d70a);
-            func_006EF8F4(local_48i + 138, 129, D_00DC5D24, 10, 7, 0x3c23d70a);
-            func_006EF8F4(local_48i + 138, 154, (D_00DC5D08[(local_40h & 0x1ff)] >> 1) * D_00DC5D24, 10, 7, 0x3c23d70a);
-            func_006EF8F4(local_48i + 138, 206, D_00DB1E9C + (D_00DC5D08[(local_40h & 0x1ff)] >> 1) * D_00DC5D24, 10, 7, 0x3c23d70a);
-            func_006EF8F4(local_48i + 138, 315, D_00DB1E9C, 10, 7, 0x3c23d70a);
-            func_006EF8F4(local_48i + 138, 388, local_20p, 10, 7, 0x3c23d70a);
-            func_006EF8F4(local_48i + 138, 439, local_3Cl, 10, 7, 0x3c23d70a);
-            func_006DDD61((S_006DDD61_8 *)(int)local_10l, local_48i, 96, 300, 384);
-            func_006DDEE0((P_00DC5CF8 *)(int)local_10l, 0.01f);
-            if (D_00DC5D28) {
-                D_00DC5D28--;
+            owned = itemStock[sellItemRow * 2 + sellItemCursor + sellItemFirstRow * 2] >> 9;
+            equipped = CountEquippedItem(itemStock[sellItemRow * 2 + sellItemCursor + sellItemFirstRow * 2] & 0x1ff);
+            goods = itemStock[sellItemRow * 2 + sellItemCursor + sellItemFirstRow * 2] & 0x1ff;
+            DrawMenuText(20, 13, (char *)(shopTextSet * 460 + (int)("(OW")), 7, 0x3c23d70a);
+            DrawMenuText(firstEntry + 30, 124, "(OW", 5, 0x3c23d70a);
+            DrawMenuText(firstEntry + 30, 150, shopTotalLabel, 5, 0x3c23d70a);
+            DrawMenuText(firstEntry + 30, 176, "'IL", 5, 0x3c23d70a);
+            DrawMenuText(firstEntry + 110, 285, shopGilLabel, 5, 0x3c23d70a);
+            DrawMenuText(firstEntry + 110, 358, shopOwnedLabel, 5, 0x3c23d70a);
+            DrawMenuText(firstEntry + 110, 409, shopEquippedLabel, 5, 0x3c23d70a);
+            DrawNumber(firstEntry + 138, 129, shopAmount, 10, 7, 0x3c23d70a);
+            DrawNumber(firstEntry + 138, 154, (shopPriceTable[(goods & 0x1ff)] >> 1) * shopAmount, 10, 7, 0x3c23d70a);
+            DrawNumber(firstEntry + 138, 206, partyGil + (shopPriceTable[(goods & 0x1ff)] >> 1) * shopAmount, 10, 7, 0x3c23d70a);
+            DrawNumber(firstEntry + 138, 315, partyGil, 10, 7, 0x3c23d70a);
+            DrawNumber(firstEntry + 138, 388, owned, 10, 7, 0x3c23d70a);
+            DrawNumber(firstEntry + 138, 439, equipped, 10, 7, 0x3c23d70a);
+            SetMenuRect((MenuRects *)window, firstEntry, 96, 300, 384);
+            DrawMenuWindow((MenuRects *)window, 0.01f);
+            if (shopSellSlide) {
+                shopSellSlide--;
             }
         case 2:
-            if (D_00916D1C == 5) {
-                if (arg0 & 2) {
-                    func_006E1578(D_00DC81A0 * 277 + 5, D_00DC81A4 * 36 + 125, 0);
+            if (shopStep == 5) {
+                if (frame & 2) {
+                    DrawMenuHand(sellItemCursor * 277 + 5, sellItemRow * 36 + 125, 0);
                 }
             } else {
-                func_006EBCC3(20, 13, (char *)(D_00DC5D14 * 460 + (int)"7HAT"), 7, 0);
-                func_006E1578(D_00DC81A0 * 277 + 5, D_00DC81A4 * 36 + 125, 0);
+                DrawMenuText(20, 13, (char *)(shopTextSet * 460 + (int)("7HAT")), 7, 0);
+                DrawMenuHand(sellItemCursor * 277 + 5, sellItemRow * 36 + 125, 0);
             }
-            local_40h = D_00DC81B4 * 2 + D_00DC81A0 + D_00DC81A4 * 2;
-            if (D_00DB181C[local_40h] != 0xffff) {
-                func_006EBCC3(27, 64, (char *)func_004195AC(4, D_00DB181C[local_40h] & 0x1ff, 0), 7, 0x3dcccccd);
+            goods = sellItemFirstRow * 2 + sellItemCursor + sellItemRow * 2;
+            if (itemStock[goods] != 0xffff) {
+                DrawMenuText(27, 64, (char *)GetKernelText(4, itemStock[goods] & 0x1ff, 0), 7, 0x3dcccccd);
             }
-            D_00DC5CE8 = 10;
-            D_00DC5CEA = 160;
-            D_00DC5CEC = D_00DC81B4;
-            D_00DC5CEE = 618;
-            D_00DC5CF0 = 103;
-            D_00DC5CF2 = 17;
-            D_00DC5CF4 = 371;
-            func_006ED430((S_006ED430_8 *)&D_00DC5CE8, 0x3dcccccd);
-            func_006F02EA(0, 103, 640, 371);
-            local_38e = (D_00DC81D0 != 0) + 10;
-            for (local_2Ch = 0; local_2Ch < local_38e; local_2Ch++) {
-                local_48i = D_00DC81B4 * 2 + local_2Ch * 2;
-                for (local_28b = 0; local_28b < 2; local_28b++) {
-                    if (D_00DB181C[local_48i + local_28b] != 0xffff) {
-                        local_40h = D_00DB181C[local_48i + local_28b] & 0x1ff;
-                        local_18n = func_006BB29D(local_40h);
-                        local_8i = local_18n & 1 ? 0 : 7;
-                        local_4i = func_004195AC(4, local_40h, 8);
-                        func_006EBCC3(local_28b * 293 + 73, local_2Ch * 36 + D_00DC81C4 * 9 + 124, (char *)local_4i, local_8i, 0x3dcccccd);
+            shopScrollBar = 10;
+            shopScrollRows = 160;
+            shopScrollFirstRow = sellItemFirstRow;
+            shopScrollX = 618;
+            shopScrollY = 103;
+            shopScrollWidth = 17;
+            shopScrollHeight = 371;
+            DrawScrollBar((ScrollBar *)&shopScrollBar, 0x3dcccccd);
+            BeginMenuClip(0, 103, 640, 371);
+            rows = (sellItemScroll != 0) + 10;
+            for (ownItemRow = 0; ownItemRow < rows; ownItemRow++) {
+                firstEntry = sellItemFirstRow * 2 + ownItemRow * 2;
+                for (item_column_kept = 0; item_column_kept < 2; item_column_kept++) {
+                    if (itemStock[firstEntry + item_column_kept] != 0xffff) {
+                        goods = itemStock[firstEntry + item_column_kept] & 0x1ff;
+                        curRestrictions = GetItemRestrictions(goods);
+                        theTextColour = curRestrictions & 1 ? 0 : 7;
+                        ownItemName = GetKernelText(4, goods, 8);
+                        DrawMenuText(item_column_kept * 293 + 73, ownItemRow * 36 + sellItemRowStep * 9 + 124, (char *)ownItemName, theTextColour, 0x3dcccccd);
                     }
                 }
             }
-            for (local_2Ch = 0; local_2Ch < local_38e; local_2Ch++) {
-                local_48i = D_00DC81B4 * 2 + local_2Ch * 2;
-                for (local_28b = 0; local_28b < 2; local_28b++) {
-                    if (D_00DB181C[local_48i + local_28b] != 0xffff) {
-                        local_40h = D_00DB181C[local_48i + local_28b] & 0x1ff;
-                        local_24c = D_00DB181C[local_48i + local_28b] >> 9;
-                        local_18n = func_006BB29D(local_40h);
-                        local_8i = local_18n & 1 ? 0 : 7;
-                        func_007143A7(local_28b * 293 + 43, local_2Ch * 36 + D_00DC81C4 * 9 + 116, local_40h, 0, 0x3dced917);
-                        func_006EBDCC(local_28b * 293 + 242, local_2Ch * 36 + D_00DC81C4 * 9 + 129, 213, local_8i, 0x3dced917);
-                        func_006EF8F4(local_28b * 294 + 244, local_2Ch * 36 + D_00DC81C4 * 9 + 127, local_24c, 3, local_8i, 0x3e4ccccd);
+            for (ownItemRow = 0; ownItemRow < rows; ownItemRow++) {
+                firstEntry = sellItemFirstRow * 2 + ownItemRow * 2;
+                for (item_column_kept = 0; item_column_kept < 2; item_column_kept++) {
+                    if (itemStock[firstEntry + item_column_kept] != 0xffff) {
+                        goods = itemStock[firstEntry + item_column_kept] & 0x1ff;
+                        itemCount = itemStock[firstEntry + item_column_kept] >> 9;
+                        curRestrictions = GetItemRestrictions(goods);
+                        theTextColour = curRestrictions & 1 ? 0 : 7;
+                        DrawShopItemIcon(item_column_kept * 293 + 43, ownItemRow * 36 + sellItemRowStep * 9 + 116, goods, 0, 0x3dced917);
+                        DrawMenuSign(item_column_kept * 293 + 242, ownItemRow * 36 + sellItemRowStep * 9 + 129, 213, theTextColour, 0x3dced917);
+                        DrawNumber(item_column_kept * 294 + 244, ownItemRow * 36 + sellItemRowStep * 9 + 127, itemCount, 3, theTextColour, 0x3e4ccccd);
                     }
                 }
             }
-            func_006F0502();
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 8), 0.1f);
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DC5CF8 + 64), 0.2f);
+            EndMenuClip();
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 8), 0.1f);
+            DrawMenuWindow((MenuRects *)((int)shopWindows + 64), 0.2f);
         }
-        func_006DDEE0(D_00DC5CF8, 0.2f);
+        DrawMenuWindow(shopWindows, 0.2f);
     } else {
-        func_0070FFE7();
-        switch ((u32)D_00916D1C) {
+        DrawShopTitleLow();
+        switch ((u32)shopStep) {
         case 6:
-            func_006E6F3D(D_00DC5CF8->f50 + D_00DC8280 * 33 + (-11), D_00DC5CF8->f52 + 9, 0);
-            func_006F0CEA(D_00DC5CF8->f50 + 10, D_00DC5CF8->f52 + 7, ")TEM", 7, 0x3dcccccd);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 80), 0.1f);
-            if (arg0 & 2) {
-                func_006E6F3D(D_00DC5CF8->f38 + D_00DC8130 * 25 + (-16), D_00DC5CF8->f3A + 9, 0);
+            DrawMenuHandLow(shopWindows->window10X + sellKindCursor * 33 + (-11), shopWindows->window10Y + 9, 0);
+            DrawMenuTextLow(shopWindows->window10X + 10, shopWindows->window10Y + 7, ")TEM", 7, 0x3dcccccd);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 80), 0.1f);
+            if (frame & 2) {
+                DrawMenuHandLow(shopWindows->window7X + shopTopCursor * 25 + (-16), shopWindows->window7Y + 9, 0);
             }
-            func_006F0CEA(D_00DC5CF8->f38 + 9, D_00DC5CF8->f3A + 7, "\"UY", 7, 0x3dcccccd);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 56), 0.1f);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 64), 0.2f);
-            func_006F0CEA(10, 7, (char *)(D_00DC5D14 * 460 + (int)"7HAT"), 7, 0x3e4ccccd);
+            DrawMenuTextLow(shopWindows->window7X + 9, shopWindows->window7Y + 7, "\"UY", 7, 0x3dcccccd);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 56), 0.1f);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 64), 0.2f);
+            DrawMenuTextLow(10, 7, (char *)(shopTextSet * 460 + (int)("7HAT")), 7, 0x3e4ccccd);
             break;
         case 0:
-            func_006F0CEA(10, 7, (char *)(D_00DC5D14 * 460 + (int)D_00914740), 7, 0x3e4ccccd);
-            func_006E6F3D(D_00DC5CF8->f38 + D_00DC8130 * 25 + (-16), D_00DC5CF8->f3A + 9, 0);
-            func_006F0CEA(D_00DC5CF8->f38 + 9, D_00DC5CF8->f3A + 7, "\"UY", 7, 0x3dcccccd);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 56), 0.1f);
+            DrawMenuTextLow(10, 7, (char *)(shopTextSet * 460 + (int)shopTexts), 7, 0x3e4ccccd);
+            DrawMenuHandLow(shopWindows->window7X + shopTopCursor * 25 + (-16), shopWindows->window7Y + 9, 0);
+            DrawMenuTextLow(shopWindows->window7X + 9, shopWindows->window7Y + 7, "\"UY", 7, 0x3dcccccd);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 56), 0.1f);
             break;
         case 3:
-            local_20p = func_0070FEE0(D_00DB1A9C[D_00DC81DC + D_00DC81EC] & 0xff);
-            local_3Cl = func_00715F69(D_00DB1A9C[D_00DC81DC + D_00DC81EC] & 0xff);
-            func_006E6F3D(182, D_00DC81DC * 13 + 107, 0);
-            func_006F0CEA(10, 7, (char *)(D_00DC5D14 * 460 + (int)"7HAT"), 7, 0);
-            if (D_00DB1A9C[D_00DC81DC + D_00DC81EC] != -1) {
-                func_006F0CEA(14, D_00DC5CF8->f62 + 7, (char *)func_004195AC(13, D_00DB1A9C[D_00DC81DC + D_00DC81EC] & 0xff, 0), 7, 0x3dcccccd);
+            owned = CountMateriaInStock(materiaStock[sellMateriaRow + sellMateriaFirstRow] & 0xff);
+            equipped = CountEquippedMateria(materiaStock[sellMateriaRow + sellMateriaFirstRow] & 0xff);
+            DrawMenuHandLow(182, sellMateriaRow * 13 + 107, 0);
+            DrawMenuTextLow(10, 7, (char *)(shopTextSet * 460 + (int)("7HAT")), 7, 0);
+            if (materiaStock[sellMateriaRow + sellMateriaFirstRow] != -1) {
+                DrawMenuTextLow(14, shopWindows->window12Y + 7, (char *)GetKernelText(13, materiaStock[sellMateriaRow + sellMateriaFirstRow] & 0xff, 0), 7, 0x3dcccccd);
             }
-            D_00BF7FC4 = 1;
-            func_005CCFE8(D_00DB1A9C[D_00DC81DC + D_00DC81EC]);
-            func_0071514C(D_00DB1A9C[D_00DC81DC + D_00DC81EC], arg0);
-            func_006F3B5E(0, 99, 320, 139);
-            local_38e = (D_00DC8208 != 0) + 10;
-            for (local_1Cd = 0; local_1Cd < local_38e; local_1Cd++) {
-                if (D_00DB1A9C[local_1Cd + D_00DC81EC] != -1) {
-                    func_006F0CEA(224, local_1Cd * 13 + D_00DC81FC * 3 + 105, (char *)func_006BCCC6(D_00DB1A9C[local_1Cd + D_00DC81EC] & 0xff), 7, 0x3dcccccd);
+            materiaInfoOnly = 1;
+            ApplyMateria(materiaStock[sellMateriaRow + sellMateriaFirstRow]);
+            DrawShopMateriaDetailsLow(materiaStock[sellMateriaRow + sellMateriaFirstRow], frame);
+            BeginMenuClipLow(0, 99, 320, 139);
+            rows = (sellMateriaScroll != 0) + 10;
+            for (materiaRowHere = 0; materiaRowHere < rows; materiaRowHere++) {
+                if (materiaStock[materiaRowHere + sellMateriaFirstRow] != -1) {
+                    DrawMenuTextLow(224, materiaRowHere * 13 + sellMateriaRowStep * 3 + 105, (char *)GetMateriaName(materiaStock[materiaRowHere + sellMateriaFirstRow] & 0xff), 7, 0x3dcccccd);
                 }
             }
-            D_00DC5CE8 = 10;
-            D_00DC5CEA = 200;
-            D_00DC5CEC = D_00DC81EC;
-            D_00DC5CEE = 309;
-            D_00DC5CF0 = 99;
-            D_00DC5CF2 = 9;
-            D_00DC5CF4 = 139;
-            func_006F2547((S_006F2547_8 *)&D_00DC5CE8, 0x3e99999a);
-            for (local_1Cd = 0; local_1Cd < local_38e; local_1Cd++) {
-                local_8i = func_006C1EB3(D_00DB1A9C[local_1Cd + D_00DC81EC] & 0xff);
-                if (D_00DB1A9C[local_1Cd + D_00DC81EC] != -1) {
-                    func_006F2F00(202, local_1Cd * 13 + D_00DC81FC * 3 + 105, 128, 32, 16, 16, local_8i, 0, 0, 0x3dcccccd);
+            shopScrollBar = 10;
+            shopScrollRows = 200;
+            shopScrollFirstRow = sellMateriaFirstRow;
+            shopScrollX = 309;
+            shopScrollY = 99;
+            shopScrollWidth = 9;
+            shopScrollHeight = 139;
+            DrawScrollBarLow((ScrollBar *)&shopScrollBar, 0x3e99999a);
+            for (materiaRowHere = 0; materiaRowHere < rows; materiaRowHere++) {
+                theTextColour = GetMateriaColour(materiaStock[materiaRowHere + sellMateriaFirstRow] & 0xff);
+                if (materiaStock[materiaRowHere + sellMateriaFirstRow] != -1) {
+                    DrawMenuSpriteLow(202, materiaRowHere * 13 + sellMateriaRowStep * 3 + 105, 128, 32, 16, 16, theTextColour, 0, 0, 0x3dcccccd);
                 }
             }
-            func_006F3CA6();
-            func_006F3116(D_00DC5CF8->f30 + 29, D_00DC5CF8->f32 - 5, func_00715EB9(D_00DB1A9C[D_00DC81DC + D_00DC81EC]) + D_00DB1E9C, 10, 7, 0);
-            func_006F3116(104, D_00DC5CF8->f32 - 1, func_00715F1A(D_00DB1A9C[D_00DC81DC + D_00DC81EC]), 10, 7, 0);
-            func_006F3116(104, D_00DC5CF8->f32 - 14, func_00715EB9(D_00DB1A9C[D_00DC81DC + D_00DC81EC]), 10, 7, 0);
-            func_006F3116(D_00DC5CF8->f30 + 29, D_00DC5CF8->f32 + 12, D_00DB1E9C, 10, 7, 0);
-            func_006F3116(29, D_00DC5CF8->f32 + 12, local_20p, 10, 7, 0);
-            func_006F3116(115, D_00DC5CF8->f32 + 12, local_3Cl, 8, 7, 0);
-            func_006F0CEA(D_00DC5CF8->f30 + 15, D_00DC5CF8->f32 + 10, D_009143D4, 5, 0);
-            func_006F0CEA(15, D_00DC5CF8->f32 + 10, D_009143E8, 5, 0);
-            func_006F0CEA(94, D_00DC5CF8->f32 + 10, D_009143FC, 5, 0);
-            func_006F0CEA(D_00DC5CF8->f30 - 32, D_00DC5CF8->f32 - 7, "'IL", 5, 0);
-            func_006F0CEA(15, D_00DC5CF8->f32 - 3, "0RICE", 5, 0);
-            func_006F0CEA(15, D_00DC5CF8->f32 - 16, "0RICE", 5, 0);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 88), 0.0f);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 96), 0.1f);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 104), 0.2f);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 112), 0.3f);
+            EndMenuClipLow();
+            DrawNumberLow(shopWindows->window6X + 29, shopWindows->window6Y - 5, GetMateriaSellingPrice(materiaStock[sellMateriaRow + sellMateriaFirstRow]) + partyGil, 10, 7, 0);
+            DrawNumberLow(104, shopWindows->window6Y - 1, GetMasteredMateriaPrice(materiaStock[sellMateriaRow + sellMateriaFirstRow]), 10, 7, 0);
+            DrawNumberLow(104, shopWindows->window6Y - 14, GetMateriaSellingPrice(materiaStock[sellMateriaRow + sellMateriaFirstRow]), 10, 7, 0);
+            DrawNumberLow(shopWindows->window6X + 29, shopWindows->window6Y + 12, partyGil, 10, 7, 0);
+            DrawNumberLow(29, shopWindows->window6Y + 12, owned, 10, 7, 0);
+            DrawNumberLow(115, shopWindows->window6Y + 12, equipped, 8, 7, 0);
+            DrawMenuTextLow(shopWindows->window6X + 15, shopWindows->window6Y + 10, shopGilLabel, 5, 0);
+            DrawMenuTextLow(15, shopWindows->window6Y + 10, shopOwnedLabel, 5, 0);
+            DrawMenuTextLow(94, shopWindows->window6Y + 10, shopEquippedLabel, 5, 0);
+            DrawMenuTextLow(shopWindows->window6X - 32, shopWindows->window6Y - 7, "'IL", 5, 0);
+            DrawMenuTextLow(15, shopWindows->window6Y - 3, "0RICE", 5, 0);
+            DrawMenuTextLow(15, shopWindows->window6Y - 16, "0RICE", 5, 0);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 88), 0.0f);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 96), 0.1f);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 104), 0.2f);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 112), 0.3f);
             break;
         case 4:
-            local_40h = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 8);
-            D_00DC5CF8->f4A = D_00DC5CF8->f12 + D_00DC816C * 17 + 7;
-            func_006DDD61((S_006DDD61_8 *)(int)local_10l, D_00DC5CF8->f48 + D_00DC5CF8->f4C + (-200), D_00DC5CF8->f4A + D_00DC5CF8->f4E + (-3), 200, 52);
-            func_006F3116(D_00DC5CF8->f48 + 34, D_00DC5CF8->f4A + 11, D_00DC5D24, 10, 7, 0);
-            func_006F3116(D_00DC5CF8->f48 + 34, D_00DC5CF8->f4A + 25, D_00DC5D08[(local_40h & 0x1ff)] * D_00DC5D24, 10, 7, 0);
-            func_006F0CEA(D_00DC5CF8->f48 + 5, D_00DC5CF8->f4A + 9, "(OW", 5, 0);
-            func_006F0CEA(D_00DC5CF8->f48 + 5, D_00DC5CF8->f4A + 23, D_00914410, 5, 0);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 72), 0.0f);
-            if (local_40h >= 128 && local_40h < 256) {
-                local_14o = 1;
-            } else if (local_40h >= 256 && local_40h < 288) {
-                local_14o = 2;
+            goods = *(int *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 8);
+            shopWindows->window9Y = shopWindows->window2Y + shopGoodsRow * 17 + 7;
+            SetMenuRect((MenuRects *)window, shopWindows->window9X + shopWindows->window9Width + (-200), shopWindows->window9Y + shopWindows->window9Height + (-3), 200, 52);
+            DrawNumberLow(shopWindows->window9X + 34, shopWindows->window9Y + 11, shopAmount, 10, 7, 0);
+            DrawNumberLow(shopWindows->window9X + 34, shopWindows->window9Y + 25, shopPriceTable[(goods & 0x1ff)] * shopAmount, 10, 7, 0);
+            DrawMenuTextLow(shopWindows->window9X + 5, shopWindows->window9Y + 9, "(OW", 5, 0);
+            DrawMenuTextLow(shopWindows->window9X + 5, shopWindows->window9Y + 23, shopTotalLabel, 5, 0);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 72), 0.0f);
+            if (goods >= 128 && goods < 256) {
+                kindKept = 1;
+            } else if (goods >= 256 && goods < 288) {
+                kindKept = 2;
             } else {
-                local_14o = 0;
+                kindKept = 0;
             }
-            if (local_14o) {
-                func_006F0CEA(local_10l[0] + 14, local_10l[1] + 10, (char *)func_004195AC(8, 40, 8), 5, 0);
-                func_006F0CEA(local_10l[0] + 14, local_10l[1] + 26, (char *)func_004195AC(8, 41, 8), 5, 0);
-                switch (local_14o) {
+            if (kindKept) {
+                DrawMenuTextLow(window[0] + 14, window[1] + 10, (char *)GetKernelText(8, 40, 8), 5, 0);
+                DrawMenuTextLow(window[0] + 14, window[1] + 26, (char *)GetKernelText(8, 41, 8), 5, 0);
+                switch (kindKept) {
                 case 1:
-                    func_00715D7B(local_10l[0] + 77, local_10l[1] + 10, (u8 *)((local_40h - 128) * 44 + (int)&D_00DAFD18[0].f1C));
-                    local_44j = D_00DAFD18[local_40h - 128].f06;
+                    DrawShopMateriaSlotsLow(window[0] + 77, window[1] + 10, (u8 *)((goods - 128) * 44 + (int)&weaponTable[0].materiaSlots));
+                    curMateriaGrowth = weaponTable[goods - 128].materiaGrowth;
                     break;
                 case 2:
-                    func_00715D7B(local_10l[0] + 77, local_10l[1] + 10, (u8 *)((local_40h - 256) * 36 + (int)&D_00DAE2CA[0].f07));
-                    local_44j = D_00DAE2CA[local_40h - 256].f0F;
+                    DrawShopMateriaSlotsLow(window[0] + 77, window[1] + 10, (u8 *)((goods - 256) * 36 + (int)&armorTable[0].materiaSlots));
+                    curMateriaGrowth = armorTable[goods - 256].materiaGrowth;
                 }
-                switch (local_44j) {
+                switch (curMateriaGrowth) {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
                     break;
                 default:
-                    local_44j = 4;
+                    curMateriaGrowth = 4;
                 }
-                func_006F0CEA(local_10l[0] + 122 - func_006F0718((char *)((local_44j + 19) * 22 + (int)D_00914488)) / 2, local_10l[1] + 26, (char *)((local_44j + 19) * 22 + (int)D_00914488), 7, 0);
-                func_006E3FDD((P_00DC5CF8 *)(int)local_10l, 0.01f);
+                DrawMenuTextLow(window[0] + 122 - GetTextWidthLow((char *)((curMateriaGrowth + 19) * 22 + (int)equipmentWords)) / 2, window[1] + 26, (char *)((curMateriaGrowth + 19) * 22 + (int)equipmentWords), 7, 0);
+                DrawMenuWindowLow((MenuRects *)window, 0.01f);
             }
         case 1:
-            local_20p = func_00710985();
-            local_3Cl = func_00710A33();
-            switch (D_00916D1C) {
+            owned = CountOwnedShopGoods();
+            equipped = CountEquippedShopGoods();
+            switch (shopStep) {
             case 1:
-                func_006F0CEA(10, 7, (char *)(D_00DC5D14 * 460 + (int)"7HAT"), 7, 0);
+                DrawMenuTextLow(10, 7, (char *)(shopTextSet * 460 + (int)("7HAT")), 7, 0);
                 break;
             case 4:
-                func_006F0CEA(10, 7, (char *)(D_00DC5D14 * 460 + (int)"(OW"), 7, 0);
+                DrawMenuTextLow(10, 7, (char *)(shopTextSet * 460 + (int)("(OW")), 7, 0);
             }
-            func_006F3116(D_00DC5CF8->f30 + 13, D_00DC5CF8->f32 + 24, D_00DB1E9C, 10, 7, 0x3dcccccd);
-            func_006F3116(D_00DC5CF8->f30 + 13, D_00DC5CF8->f32 + 60, local_20p, 10, 7, 0x3dcccccd);
-            func_006F3116(D_00DC5CF8->f30 + 13, D_00DC5CF8->f32 + 86, local_3Cl, 10, 7, 0x3dcccccd);
-            func_006F0CEA(D_00DC5CF8->f30 + 15, D_00DC5CF8->f32 + 11, D_009143D4, 5, 0x3dcccccd);
-            func_006F0CEA(D_00DC5CF8->f30 + 15, D_00DC5CF8->f32 + 47, D_009143E8, 5, 0x3dcccccd);
-            func_006F0CEA(D_00DC5CF8->f30 + 15, D_00DC5CF8->f32 + 73, D_009143FC, 5, 0x3dcccccd);
-            local_40h = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 8);
-            switch (*(s16 *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 4)) {
+            DrawNumberLow(shopWindows->window6X + 13, shopWindows->window6Y + 24, partyGil, 10, 7, 0x3dcccccd);
+            DrawNumberLow(shopWindows->window6X + 13, shopWindows->window6Y + 60, owned, 10, 7, 0x3dcccccd);
+            DrawNumberLow(shopWindows->window6X + 13, shopWindows->window6Y + 86, equipped, 10, 7, 0x3dcccccd);
+            DrawMenuTextLow(shopWindows->window6X + 15, shopWindows->window6Y + 11, shopGilLabel, 5, 0x3dcccccd);
+            DrawMenuTextLow(shopWindows->window6X + 15, shopWindows->window6Y + 47, shopOwnedLabel, 5, 0x3dcccccd);
+            DrawMenuTextLow(shopWindows->window6X + 15, shopWindows->window6Y + 73, shopEquippedLabel, 5, 0x3dcccccd);
+            goods = *(int *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 8);
+            switch (*(s16 *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 4)) {
             case 0:
-                func_006F0CEA(14, D_00DC5CF8->f0A + 7, (char *)func_004195AC(4, local_40h, 0), 7, 0);
+                DrawMenuTextLow(14, shopWindows->window1Y + 7, (char *)GetKernelText(4, goods, 0), 7, 0);
                 break;
             case 1:
-                func_006F0CEA(14, D_00DC5CF8->f0A + 7, (char *)func_004195AC(13, local_40h & 0xff, 0), 7, 0);
+                DrawMenuTextLow(14, shopWindows->window1Y + 7, (char *)GetKernelText(13, goods & 0xff, 0), 7, 0);
             }
-            func_006F3B5E(D_00DC5CF8->f10, D_00DC5CF8->f12 + 5, D_00DC5CF8->f14, D_00DC5CF8->f16 - 8);
-            local_38e = (D_00DC8198 != 0) + 5;
-            for (local_34g = 0; local_34g < local_38e; local_34g++) {
-                if (local_34g + D_00DC817C >= D_00914AD8[D_00DC5D0C].f02) {
+            BeginMenuClipLow(shopWindows->window2X, shopWindows->window2Y + 5, shopWindows->window2Width, shopWindows->window2Height - 8);
+            rows = (shopGoodsScroll != 0) + 5;
+            for (row = 0; row < rows; row++) {
+                if (row + shopGoodsFirstRow >= shops[shopNumber].goodsCount) {
                     break;
                 }
-                local_30d = D_00DC818C * 5 + D_00DC5CF8->f12 + local_34g * 18 + 9;
-                local_40h = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (local_34g + D_00DC817C) * 8 + 8);
-                switch (*(s16 *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (local_34g + D_00DC817C) * 8 + 4)) {
+                goodsY = shopGoodsRowStep * 5 + shopWindows->window2Y + row * 18 + 9;
+                goods = *(int *)((char *)shops + shopNumber * 84 + (row + shopGoodsFirstRow) * 8 + 8);
+                switch (*(s16 *)((char *)shops + shopNumber * 84 + (row + shopGoodsFirstRow) * 8 + 4)) {
                 case 0:
-                    func_006F0CEA(37, local_30d, (char *)func_004195AC(4, local_40h, 8), 7, 0x3dcccccd);
-                    func_007144BE(22, local_30d - 3, local_40h, 0, 0x3dcccccd);
-                    func_006F3116(130, local_30d, D_00DC5D08[(local_40h & 0x1ff)], 10, 7, 0x3dcccccd);
+                    DrawMenuTextLow(37, goodsY, (char *)GetKernelText(4, goods, 8), 7, 0x3dcccccd);
+                    DrawShopItemIconLow(22, goodsY - 3, goods, 0, 0x3dcccccd);
+                    DrawNumberLow(130, goodsY, shopPriceTable[(goods & 0x1ff)], 10, 7, 0x3dcccccd);
                     break;
                 case 1:
-                    func_006F0CEA(34, local_30d, (char *)func_004195AC(13, local_40h & 0xff, 8), 7, 0);
-                    local_8i = func_006C1EB3(local_40h & 0xff);
-                    func_006F2F00(22, local_30d, 128, 32, 16, 16, local_8i, 0, 0, 0x3dcccccd);
-                    func_006F3116(130, local_30d, D_00DC5D08[(local_40h & 0xff) + 384], 10, 7, 0x3dcccccd);
+                    DrawMenuTextLow(34, goodsY, (char *)GetKernelText(13, goods & 0xff, 8), 7, 0);
+                    theTextColour = GetMateriaColour(goods & 0xff);
+                    DrawMenuSpriteLow(22, goodsY, 128, 32, 16, 16, theTextColour, 0, 0, 0x3dcccccd);
+                    DrawNumberLow(130, goodsY, shopPriceTable[(goods & 0xff) + 384], 10, 7, 0x3dcccccd);
                 }
             }
-            if (D_00914AD8[D_00DC5D0C].f02 > 5) {
-                local_30d = D_00914AD8[D_00DC5D0C].f02 > 5 ? 5 : D_00914AD8[D_00DC5D0C].f02;
-                D_00DC5CE8 = 5;
-                D_00DC5CEA = D_00914AD8[D_00DC5D0C].f02;
-                D_00DC5CEC = D_00DC817C;
-                D_00DC5CEE = D_00DC5CF8->f10 + D_00DC5CF8->f14 + (-14);
-                D_00DC5CF0 = D_00DC5CF8->f12 + 4;
-                D_00DC5CF2 = 9;
-                D_00DC5CF4 = D_00DC5CF8->f16 - 7;
-                func_006F2547((S_006F2547_8 *)&D_00DC5CE8, 0x3dcccccd);
+            if (shops[shopNumber].goodsCount > 5) {
+                goodsY = shops[shopNumber].goodsCount > 5 ? 5 : shops[shopNumber].goodsCount;
+                shopScrollBar = 5;
+                shopScrollRows = shops[shopNumber].goodsCount;
+                shopScrollFirstRow = shopGoodsFirstRow;
+                shopScrollX = shopWindows->window2X + shopWindows->window2Width + (-14);
+                shopScrollY = shopWindows->window2Y + 4;
+                shopScrollWidth = 9;
+                shopScrollHeight = shopWindows->window2Height - 7;
+                DrawScrollBarLow((ScrollBar *)&shopScrollBar, 0x3dcccccd);
             }
-            func_006F3CA6();
-            if (D_00916D1C != 4) {
-                func_006E6F3D(0, D_00DC5CF8->f12 + D_00DC816C * 18 + 12, 0x3dcccccd);
-            } else if (arg0 & 2) {
-                func_006E6F3D(0, D_00DC5CF8->f12 + D_00DC816C * 18 + 12, 0x3dcccccd);
+            EndMenuClipLow();
+            if (shopStep != 4) {
+                DrawMenuHandLow(0, shopWindows->window2Y + shopGoodsRow * 18 + 12, 0x3dcccccd);
+            } else if (frame & 2) {
+                DrawMenuHandLow(0, shopWindows->window2Y + shopGoodsRow * 18 + 12, 0x3dcccccd);
             }
-            func_00710481(arg0);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 8), 0.0f);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 24), 0.2f);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 48), 0.1f);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 16), 0.2f);
+            DrawShopComparisonLow(frame);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 8), 0.0f);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 24), 0.2f);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 48), 0.1f);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 16), 0.2f);
             break;
         case 5:
-            if (!D_00DC81A0) {
-                local_48i = D_00DC5D28 * 32 + 160;
+            if (!sellItemCursor) {
+                firstEntry = shopSellSlide * 32 + 160;
             } else {
-                local_48i = D_00DC5D28 * -32;
+                firstEntry = shopSellSlide * -32;
             }
-            local_20p = D_00DB181C[D_00DC81A4 * 2 + D_00DC81A0 + D_00DC81B4 * 2] >> 9;
-            local_3Cl = func_0071605D(D_00DB181C[D_00DC81A4 * 2 + D_00DC81A0 + D_00DC81B4 * 2] & 0x1ff);
-            local_40h = D_00DB181C[D_00DC81A4 * 2 + D_00DC81A0 + D_00DC81B4 * 2] & 0x1ff;
-            func_006F0CEA(10, 7, (char *)(D_00DC5D14 * 460 + (int)"(OW"), 7, 0x3c23d70a);
-            func_006F0CEA(local_48i + 15, 62, "(OW", 5, 0x3c23d70a);
-            func_006F0CEA(local_48i + 15, 75, D_00914410, 5, 0x3c23d70a);
-            func_006F0CEA(local_48i + 15, 88, "'IL", 5, 0x3c23d70a);
-            func_006F0CEA(local_48i + 55, 143, D_009143D4, 5, 0x3c23d70a);
-            func_006F0CEA(local_48i + 55, 179, D_009143E8, 5, 0x3c23d70a);
-            func_006F0CEA(local_48i + 55, 203, D_009143FC, 5, 0x3c23d70a);
-            func_006F3116(local_48i + 69, 65, D_00DC5D24, 10, 7, 0x3c23d70a);
-            func_006F3116(local_48i + 69, 77, (D_00DC5D08[(local_40h & 0x1ff)] >> 1) * D_00DC5D24, 10, 7, 0x3c23d70a);
-            func_006F3116(local_48i + 69, 103, D_00DB1E9C + (D_00DC5D08[(local_40h & 0x1ff)] >> 1) * D_00DC5D24, 10, 7, 0x3c23d70a);
-            func_006F3116(local_48i + 69, 158, D_00DB1E9C, 10, 7, 0x3c23d70a);
-            func_006F3116(local_48i + 69, 194, local_20p, 10, 7, 0x3c23d70a);
-            func_006F3116(local_48i + 69, 220, local_3Cl, 10, 7, 0x3c23d70a);
-            func_006DDD61((S_006DDD61_8 *)(int)local_10l, local_48i, 48, 150, 192);
-            func_006E3FDD((P_00DC5CF8 *)(int)local_10l, 0.01f);
-            if (D_00DC5D28) {
-                D_00DC5D28--;
+            owned = itemStock[sellItemRow * 2 + sellItemCursor + sellItemFirstRow * 2] >> 9;
+            equipped = CountEquippedItem(itemStock[sellItemRow * 2 + sellItemCursor + sellItemFirstRow * 2] & 0x1ff);
+            goods = itemStock[sellItemRow * 2 + sellItemCursor + sellItemFirstRow * 2] & 0x1ff;
+            DrawMenuTextLow(10, 7, (char *)(shopTextSet * 460 + (int)("(OW")), 7, 0x3c23d70a);
+            DrawMenuTextLow(firstEntry + 15, 62, "(OW", 5, 0x3c23d70a);
+            DrawMenuTextLow(firstEntry + 15, 75, shopTotalLabel, 5, 0x3c23d70a);
+            DrawMenuTextLow(firstEntry + 15, 88, "'IL", 5, 0x3c23d70a);
+            DrawMenuTextLow(firstEntry + 55, 143, shopGilLabel, 5, 0x3c23d70a);
+            DrawMenuTextLow(firstEntry + 55, 179, shopOwnedLabel, 5, 0x3c23d70a);
+            DrawMenuTextLow(firstEntry + 55, 203, shopEquippedLabel, 5, 0x3c23d70a);
+            DrawNumberLow(firstEntry + 69, 65, shopAmount, 10, 7, 0x3c23d70a);
+            DrawNumberLow(firstEntry + 69, 77, (shopPriceTable[(goods & 0x1ff)] >> 1) * shopAmount, 10, 7, 0x3c23d70a);
+            DrawNumberLow(firstEntry + 69, 103, partyGil + (shopPriceTable[(goods & 0x1ff)] >> 1) * shopAmount, 10, 7, 0x3c23d70a);
+            DrawNumberLow(firstEntry + 69, 158, partyGil, 10, 7, 0x3c23d70a);
+            DrawNumberLow(firstEntry + 69, 194, owned, 10, 7, 0x3c23d70a);
+            DrawNumberLow(firstEntry + 69, 220, equipped, 10, 7, 0x3c23d70a);
+            SetMenuRect((MenuRects *)window, firstEntry, 48, 150, 192);
+            DrawMenuWindowLow((MenuRects *)window, 0.01f);
+            if (shopSellSlide) {
+                shopSellSlide--;
             }
         case 2:
-            if (D_00916D1C == 5) {
-                if (arg0 & 2) {
-                    func_006E6F3D(D_00DC81A0 * 139 + 3, D_00DC81A4 * 18 + 63, 0);
+            if (shopStep == 5) {
+                if (frame & 2) {
+                    DrawMenuHandLow(sellItemCursor * 139 + 3, sellItemRow * 18 + 63, 0);
                 }
             } else {
-                func_006F0CEA(10, 7, (char *)(D_00DC5D14 * 460 + (int)"7HAT"), 7, 0);
-                func_006E6F3D(D_00DC81A0 * 139 + 3, D_00DC81A4 * 18 + 63, 0);
+                DrawMenuTextLow(10, 7, (char *)(shopTextSet * 460 + (int)("7HAT")), 7, 0);
+                DrawMenuHandLow(sellItemCursor * 139 + 3, sellItemRow * 18 + 63, 0);
             }
-            local_40h = D_00DC81B4 * 2 + D_00DC81A0 + D_00DC81A4 * 2;
-            if (D_00DB181C[local_40h] != 0xffff) {
-                func_006F0CEA(14, 32, (char *)func_004195AC(4, D_00DB181C[local_40h] & 0x1ff, 0), 7, 0x3dcccccd);
+            goods = sellItemFirstRow * 2 + sellItemCursor + sellItemRow * 2;
+            if (itemStock[goods] != 0xffff) {
+                DrawMenuTextLow(14, 32, (char *)GetKernelText(4, itemStock[goods] & 0x1ff, 0), 7, 0x3dcccccd);
             }
-            D_00DC5CE8 = 10;
-            D_00DC5CEA = 160;
-            D_00DC5CEC = D_00DC81B4;
-            D_00DC5CEE = 309;
-            D_00DC5CF0 = 52;
-            D_00DC5CF2 = 9;
-            D_00DC5CF4 = 185;
-            func_006F2547((S_006F2547_8 *)&D_00DC5CE8, 0x3dcccccd);
-            func_006F3B5E(0, 52, 320, 185);
-            local_38e = (D_00DC81D0 != 0) + 10;
-            for (local_2Ch = 0; local_2Ch < local_38e; local_2Ch++) {
-                local_48i = D_00DC81B4 * 2 + local_2Ch * 2;
-                for (local_28b = 0; local_28b < 2; local_28b++) {
-                    if (D_00DB181C[local_48i + local_28b] != 0xffff) {
-                        local_40h = D_00DB181C[local_48i + local_28b] & 0x1ff;
-                        local_18n = func_006BB29D(local_40h);
-                        local_8i = local_18n & 1 ? 0 : 7;
-                        local_4i = func_004195AC(4, local_40h, 8);
-                        func_006F0CEA(local_28b * 146 + 37, local_2Ch * 18 + D_00DC81C4 * 5 + 62, (char *)local_4i, local_8i, 0x3dcccccd);
+            shopScrollBar = 10;
+            shopScrollRows = 160;
+            shopScrollFirstRow = sellItemFirstRow;
+            shopScrollX = 309;
+            shopScrollY = 52;
+            shopScrollWidth = 9;
+            shopScrollHeight = 185;
+            DrawScrollBarLow((ScrollBar *)&shopScrollBar, 0x3dcccccd);
+            BeginMenuClipLow(0, 52, 320, 185);
+            rows = (sellItemScroll != 0) + 10;
+            for (ownItemRow = 0; ownItemRow < rows; ownItemRow++) {
+                firstEntry = sellItemFirstRow * 2 + ownItemRow * 2;
+                for (item_column_kept = 0; item_column_kept < 2; item_column_kept++) {
+                    if (itemStock[firstEntry + item_column_kept] != 0xffff) {
+                        goods = itemStock[firstEntry + item_column_kept] & 0x1ff;
+                        curRestrictions = GetItemRestrictions(goods);
+                        theTextColour = curRestrictions & 1 ? 0 : 7;
+                        ownItemName = GetKernelText(4, goods, 8);
+                        DrawMenuTextLow(item_column_kept * 146 + 37, ownItemRow * 18 + sellItemRowStep * 5 + 62, (char *)ownItemName, theTextColour, 0x3dcccccd);
                     }
                 }
             }
-            for (local_2Ch = 0; local_2Ch < local_38e; local_2Ch++) {
-                local_48i = D_00DC81B4 * 2 + local_2Ch * 2;
-                for (local_28b = 0; local_28b < 2; local_28b++) {
-                    if (D_00DB181C[local_48i + local_28b] != 0xffff) {
-                        local_40h = D_00DB181C[local_48i + local_28b] & 0x1ff;
-                        local_24c = D_00DB181C[local_48i + local_28b] >> 9;
-                        local_18n = func_006BB29D(local_40h);
-                        local_8i = local_18n & 1 ? 0 : 7;
-                        func_007144BE(local_28b * 146 + 21, local_2Ch * 18 + D_00DC81C4 * 5 + 59, local_40h, 0, 0x3dced917);
-                        func_006F0DF3(local_28b * 146 + 122, local_2Ch * 18 + D_00DC81C4 * 5 + 65, 213, local_8i, 0x3dced917);
-                        func_006F3116(local_28b * 147 + 126, local_2Ch * 18 + D_00DC81C4 * 5 + 64, local_24c, 3, local_8i, 0x3e4ccccd);
+            for (ownItemRow = 0; ownItemRow < rows; ownItemRow++) {
+                firstEntry = sellItemFirstRow * 2 + ownItemRow * 2;
+                for (item_column_kept = 0; item_column_kept < 2; item_column_kept++) {
+                    if (itemStock[firstEntry + item_column_kept] != 0xffff) {
+                        goods = itemStock[firstEntry + item_column_kept] & 0x1ff;
+                        itemCount = itemStock[firstEntry + item_column_kept] >> 9;
+                        curRestrictions = GetItemRestrictions(goods);
+                        theTextColour = curRestrictions & 1 ? 0 : 7;
+                        DrawShopItemIconLow(item_column_kept * 146 + 21, ownItemRow * 18 + sellItemRowStep * 5 + 59, goods, 0, 0x3dced917);
+                        DrawMenuSignLow(item_column_kept * 146 + 122, ownItemRow * 18 + sellItemRowStep * 5 + 65, 213, theTextColour, 0x3dced917);
+                        DrawNumberLow(item_column_kept * 147 + 126, ownItemRow * 18 + sellItemRowStep * 5 + 64, itemCount, 3, theTextColour, 0x3e4ccccd);
                     }
                 }
             }
-            func_006F3CA6();
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 8), 0.1f);
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DC5CF8 + 64), 0.2f);
+            EndMenuClipLow();
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 8), 0.1f);
+            DrawMenuWindowLow((MenuRects *)((int)shopWindows + 64), 0.2f);
         }
-        func_006E3FDD(D_00DC5CF8, 0.2f);
+        DrawMenuWindowLow(shopWindows, 0.2f);
     }
-    if (D_00DC5D1C == 1) {
-        func_006EAF72((S_006EAF72_8 *)(D_00916D1C * 56 + (int)&D_00DC8130));
-        switch ((u32)D_00916D1C) {
+    if (shopFadeState == 1) {
+        MoveMenuCursor((MenuCursor *)(shopStep * 56 + (int)&shopTopCursor));
+        switch ((u32)shopStep) {
         case 0:
-            if (func_0041AAE4(32)) {
-                switch (D_00DC8130) {
+            if (AreButtonsPressed(32)) {
+                switch (shopTopCursor) {
                 case 0:
-                    func_0073B9CA(1);
-                    local_30d = D_00914AD8[D_00DC5D0C].f02 > 5 ? 5 : D_00914AD8[D_00DC5D0C].f02;
-                    func_006EAEF0((S_006EAEF0_8 *)D_00DC8168, 0, 0, 1, local_30d, 0, 0, 1, D_00914AD8[D_00DC5D0C].f02, 0, 0, 0, 0, 0, 1);
-                    D_00916D1C = 1;
-                    D_00DB26F0 = 0;
+                    PlaySoundEffect(1);
+                    goodsY = shops[shopNumber].goodsCount > 5 ? 5 : shops[shopNumber].goodsCount;
+                    InitMenuCursor((MenuCursor *)shopGoodsCursor, 0, 0, 1, goodsY, 0, 0, 1, shops[shopNumber].goodsCount, 0, 0, 0, 0, 0, 1);
+                    shopStep = 1;
+                    menuClearsScreen = 0;
                     break;
                 case 1:
-                    func_006EAEF0((S_006EAEF0_8 *)&D_00DC8280, 0, 0, 2, 1, 0, 0, 2, 1, 0, 0, 1, 0, 0, 1);
-                    D_00916D1C = 6;
-                    D_00DB26F0 = 0;
+                    InitMenuCursor((MenuCursor *)&sellKindCursor, 0, 0, 2, 1, 0, 0, 2, 1, 0, 0, 1, 0, 0, 1);
+                    shopStep = 6;
+                    menuClearsScreen = 0;
                     break;
                 case 2:
-                    func_0073B9CA(1);
-                    D_00DC5D1C = 2;
-                    func_006C3DC9(0);
+                    PlaySoundEffect(1);
+                    shopFadeState = 2;
+                    SetMenuFrameSkip(0);
                 }
             } else {
-                if (func_0041AAE4(64)) {
-                    D_00DC5D1C = 2;
-                    func_0073B9CA(4);
-                    func_006C3DC9(0);
+                if (AreButtonsPressed(64)) {
+                    shopFadeState = 2;
+                    PlaySoundEffect(4);
+                    SetMenuFrameSkip(0);
                 }
             }
             break;
         case 1:
-            if (func_0041AAE4(32)) {
-                local_40h = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 8);
-                switch (*(s16 *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 4)) {
+            if (AreButtonsPressed(32)) {
+                goods = *(int *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 8);
+                switch (*(s16 *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 4)) {
                 case 0:
-                    if (D_00DC5D08[local_40h] <= D_00DB1E9C && func_00710969() > 0) {
-                        func_0073B9CA(1);
-                        D_00916D1C = 4;
-                        D_00DC5D24 = 1;
+                    if (shopPriceTable[goods] <= partyGil && GetShopBuyLimit() > 0) {
+                        PlaySoundEffect(1);
+                        shopStep = 4;
+                        shopAmount = 1;
                     } else {
-                        func_0073B9CA(3);
+                        PlaySoundEffect(3);
                     }
                     break;
                 case 1:
-                    local_40h = local_40h & 0xff;
-                    if (D_00DC5D08[local_40h + 384] <= D_00DB1E9C) {
-                        if (func_00710C1E()) {
-                            func_006C22AA(local_40h);
-                            D_00DB1E9C -= D_00DC5D08[local_40h + 384];
-                            func_0073B9CA(264);
+                    goods = goods & 0xff;
+                    if (shopPriceTable[goods + 384] <= partyGil) {
+                        if (IsMateriaPlaceFree()) {
+                            AddMateria(goods);
+                            partyGil -= shopPriceTable[goods + 384];
+                            PlaySoundEffect(264);
                         } else {
-                            func_0073B9CA(3);
+                            PlaySoundEffect(3);
                         }
                     } else {
-                        func_0073B9CA(3);
+                        PlaySoundEffect(3);
                     }
                 }
             } else {
-                if (func_0041AAE4(64)) {
-                    D_00916D1C = 0;
-                    D_00DB26F0 = 1;
-                    func_0073B9CA(4);
+                if (AreButtonsPressed(64)) {
+                    shopStep = 0;
+                    menuClearsScreen = 1;
+                    PlaySoundEffect(4);
                 }
             }
             break;
         case 2:
-            if (func_0041AAE4(32)) {
-                local_40h = D_00DB181C[D_00DC81A4 * 2 + D_00DC81A0 + D_00DC81B4 * 2];
-                if (local_40h != 0xffff && !(func_006BB29D(local_40h & 0x1ff) & 1)) {
-                    func_0073B9CA(1);
-                    D_00DC5D28 = 10;
-                    D_00DC5D24 = 1;
-                    D_00916D1C = 5;
+            if (AreButtonsPressed(32)) {
+                goods = itemStock[sellItemRow * 2 + sellItemCursor + sellItemFirstRow * 2];
+                if (goods != 0xffff && !(GetItemRestrictions(goods & 0x1ff) & 1)) {
+                    PlaySoundEffect(1);
+                    shopSellSlide = 10;
+                    shopAmount = 1;
+                    shopStep = 5;
                 } else {
-                    func_0073B9CA(3);
+                    PlaySoundEffect(3);
                 }
             } else {
-                if (func_0041AAE4(64)) {
-                    D_00916D1C = 6;
-                    func_0073B9CA(4);
+                if (AreButtonsPressed(64)) {
+                    shopStep = 6;
+                    PlaySoundEffect(4);
                 }
             }
             break;
         case 3:
-            if (!D_00DC8208) {
-                if (func_0041AAE4(32)) {
-                    if (D_00DB1A9C[D_00DC81DC + D_00DC81EC] != -1) {
-                        func_0073B9CA(264);
-                        D_00DB1E9C += func_00715EB9(D_00DB1A9C[D_00DC81DC + D_00DC81EC]);
-                        D_00DB1A9C[D_00DC81DC + D_00DC81EC] = -1;
+            if (!sellMateriaScroll) {
+                if (AreButtonsPressed(32)) {
+                    if (materiaStock[sellMateriaRow + sellMateriaFirstRow] != -1) {
+                        PlaySoundEffect(264);
+                        partyGil += GetMateriaSellingPrice(materiaStock[sellMateriaRow + sellMateriaFirstRow]);
+                        materiaStock[sellMateriaRow + sellMateriaFirstRow] = -1;
                     } else {
-                        func_0073B9CA(3);
+                        PlaySoundEffect(3);
                     }
                 } else {
-                    if (func_0041AAE4(64)) {
-                        D_00916D1C = 6;
-                        func_006C39C8(0);
-                        func_0073B9CA(4);
+                    if (AreButtonsPressed(64)) {
+                        shopStep = 6;
+                        SetMenuClearsScreen(0);
+                        PlaySoundEffect(4);
                     }
                 }
             }
             break;
         case 4:
-            local_40h = *(int *)((char *)D_00914AD8 + D_00DC5D0C * 84 + (D_00DC816C + D_00DC817C) * 8 + 8);
-            if (func_0041AAE4(32)) {
-                func_006C1E3C(D_00DC5D08[local_40h] * D_00DC5D24);
-                func_0073B9CA(264);
-                func_006C21BA(local_40h | D_00DC5D24 * 512);
-                D_00916D1C = 1;
+            goods = *(int *)((char *)shops + shopNumber * 84 + (shopGoodsRow + shopGoodsFirstRow) * 8 + 8);
+            if (AreButtonsPressed(32)) {
+                TakeGil(shopPriceTable[goods] * shopAmount);
+                PlaySoundEffect(264);
+                AddItem(goods | shopAmount * 512);
+                shopStep = 1;
             } else {
-                if (func_006EB572(0x2000, 4) && D_00DC5D24 < func_00710969()) {
-                    if (D_00DC5D08[local_40h] * (D_00DC5D24 + 1) <= D_00DB1E9C) {
-                        D_00DC5D24++;
+                if (IsMenuInputRepeated(0x2000, 4) && shopAmount < GetShopBuyLimit()) {
+                    if (shopPriceTable[goods] * (shopAmount + 1) <= partyGil) {
+                        shopAmount++;
                     }
                 } else {
-                    if (func_006EB572(0x1000, 1) && D_00DC5D24 + 10 < func_00710969()) {
-                        if (D_00DC5D08[local_40h] * (D_00DC5D24 + 10) <= D_00DB1E9C) {
-                            D_00DC5D24 += 10;
+                    if (IsMenuInputRepeated(0x1000, 1) && shopAmount + 10 < GetShopBuyLimit()) {
+                        if (shopPriceTable[goods] * (shopAmount + 10) <= partyGil) {
+                            shopAmount += 10;
                         }
                     } else {
-                        if (func_006EB572(0x8000, 8)) {
-                            D_00DC5D24--;
-                            if (D_00DC5D24 < 1) {
-                                D_00DC5D24 = 1;
+                        if (IsMenuInputRepeated(0x8000, 8)) {
+                            shopAmount--;
+                            if (shopAmount < 1) {
+                                shopAmount = 1;
                             }
                         } else {
-                            if (func_006EB572(0x4000, 2)) {
-                                D_00DC5D24 -= 10;
-                                if (D_00DC5D24 < 1) {
-                                    D_00DC5D24 = 1;
+                            if (IsMenuInputRepeated(0x4000, 2)) {
+                                shopAmount -= 10;
+                                if (shopAmount < 1) {
+                                    shopAmount = 1;
                                 }
                             } else {
-                                if (func_0041AAE4(64)) {
-                                    D_00916D1C = 1;
-                                    func_0073B9CA(4);
+                                if (AreButtonsPressed(64)) {
+                                    shopStep = 1;
+                                    PlaySoundEffect(4);
                                 }
                             }
                         }
@@ -1043,35 +1100,35 @@ int func_00710C63(int arg0)
             }
             break;
         case 5:
-            if (!D_00DC5D28) {
-                local_24c = D_00DB181C[D_00DC81A4 * 2 + D_00DC81A0 + D_00DC81B4 * 2] >> 9;
-                local_40h = D_00DB181C[D_00DC81A4 * 2 + D_00DC81A0 + D_00DC81B4 * 2] & 0x1ff;
-                if (func_0041AAE4(32)) {
-                    func_006C201F(local_40h | D_00DC5D24 * 512);
-                    func_006C1E79((D_00DC5D08[local_40h] >> 1) * D_00DC5D24);
-                    func_0073B9CA(264);
-                    D_00916D1C = 2;
+            if (!shopSellSlide) {
+                itemCount = itemStock[sellItemRow * 2 + sellItemCursor + sellItemFirstRow * 2] >> 9;
+                goods = itemStock[sellItemRow * 2 + sellItemCursor + sellItemFirstRow * 2] & 0x1ff;
+                if (AreButtonsPressed(32)) {
+                    TakeItem(goods | shopAmount * 512);
+                    AddGil((shopPriceTable[goods] >> 1) * shopAmount);
+                    PlaySoundEffect(264);
+                    shopStep = 2;
                 } else {
-                    if (func_0041AAE4(64)) {
-                        D_00916D1C = 2;
-                        func_0073B9CA(4);
+                    if (AreButtonsPressed(64)) {
+                        shopStep = 2;
+                        PlaySoundEffect(4);
                     } else {
-                        if (func_006EB572(0x2000, 4) && D_00DC5D24 < local_24c) {
-                            D_00DC5D24++;
+                        if (IsMenuInputRepeated(0x2000, 4) && shopAmount < itemCount) {
+                            shopAmount++;
                         } else {
-                            if (func_006EB572(0x1000, 1) && D_00DC5D24 + 10 < local_24c) {
-                                D_00DC5D24 += 10;
+                            if (IsMenuInputRepeated(0x1000, 1) && shopAmount + 10 < itemCount) {
+                                shopAmount += 10;
                             } else {
-                                if (func_006EB572(0x8000, 8)) {
-                                    D_00DC5D24--;
-                                    if (D_00DC5D24 < 1) {
-                                        D_00DC5D24 = 1;
+                                if (IsMenuInputRepeated(0x8000, 8)) {
+                                    shopAmount--;
+                                    if (shopAmount < 1) {
+                                        shopAmount = 1;
                                     }
                                 } else {
-                                    if (func_006EB572(0x4000, 2)) {
-                                        D_00DC5D24 -= 10;
-                                        if (D_00DC5D24 < 1) {
-                                            D_00DC5D24 = 1;
+                                    if (IsMenuInputRepeated(0x4000, 2)) {
+                                        shopAmount -= 10;
+                                        if (shopAmount < 1) {
+                                            shopAmount = 1;
                                         }
                                     }
                                 }
@@ -1082,19 +1139,19 @@ int func_00710C63(int arg0)
             }
             break;
         case 6:
-            if (func_0041AAE4(32)) {
-                func_0073B9CA(1);
-                if (D_00DC8280) {
-                    func_006EAEF0((S_006EAEF0_8 *)D_00DC81D8, 0, 0, 1, 10, 0, 0, 1, 200, 0, 0, 0, 0, 0, 1);
-                    D_00916D1C = 3;
+            if (AreButtonsPressed(32)) {
+                PlaySoundEffect(1);
+                if (sellKindCursor) {
+                    InitMenuCursor((MenuCursor *)sellMateriaCursor, 0, 0, 1, 10, 0, 0, 1, 200, 0, 0, 0, 0, 0, 1);
+                    shopStep = 3;
                 } else {
-                    D_00916D1C = 2;
+                    shopStep = 2;
                 }
             } else {
-                if (func_0041AAE4(64)) {
-                    D_00916D1C = 0;
-                    func_0073B9CA(4);
-                    D_00DB26F0 = 1;
+                if (AreButtonsPressed(64)) {
+                    shopStep = 0;
+                    PlaySoundEffect(4);
+                    menuClearsScreen = 1;
                 }
             }
         }
@@ -1102,194 +1159,216 @@ int func_00710C63(int arg0)
     return 0;
 }
 
-/* @draft 0x007143A7 ff7 func_007143A7 */
-void func_007143A7(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Draws the small picture for the kind of an item, on the 640 by 480 screen.
+ * HOW: Below 128 it is an item to use. Weapons, 128 to 255, get one of nine pictures by the
+ *      character they are made for; then come armour, up to 287, and accessories. The pictures
+ *      stand two to a row in the window pictures.
+ * Entry: x, y, the item, a value that is not used, the depth.
+ * Exit: nothing. */
+/* @implements 0x007143A7 ff7 DrawShopItemIcon */
+void DrawShopItemIcon(int x, int y, int item, int notUsed, int depth)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int kind;
+    int iconV;
+    int iconU;
+    int weapon;
 
-    if (arg2 < 128) {
-        local_10i = 0;
-    } else if (arg2 < 256) {
-        local_4i = arg2 - 128;
-        if (local_4i < 16) {
-            local_10i = 1;
-        } else if (local_4i < 32) {
-            local_10i = 3;
-        } else if (local_4i < 48) {
-            local_10i = 2;
-        } else if (local_4i < 62) {
-            local_10i = 5;
-        } else if (local_4i < 73) {
-            local_10i = 4;
-        } else if (local_4i < 87) {
-            local_10i = 9;
-        } else if (local_4i < 101) {
-            local_10i = 6;
-        } else if (local_4i < 114) {
-            local_10i = 7;
+    if (item < 128) {
+        kind = 0;
+    } else if (item < 256) {
+        weapon = item - 128;
+        if (weapon < 16) {
+            kind = 1;
+        } else if (weapon < 32) {
+            kind = 3;
+        } else if (weapon < 48) {
+            kind = 2;
+        } else if (weapon < 62) {
+            kind = 5;
+        } else if (weapon < 73) {
+            kind = 4;
+        } else if (weapon < 87) {
+            kind = 9;
+        } else if (weapon < 101) {
+            kind = 6;
+        } else if (weapon < 114) {
+            kind = 7;
         } else {
-            local_10i = 8;
+            kind = 8;
         }
-    } else if (arg2 < 288) {
-        local_10i = 10;
+    } else if (item < 288) {
+        kind = 10;
     } else {
-        local_10i = 11;
+        kind = 11;
     }
-    local_8e = (local_10i & 1) * 16 + 96;
-    local_Cd = local_10i / 2 * 16 + 112;
-    func_006EDDBB(arg0, arg1, local_8e, local_Cd, 16, 16, 1, 0, 0, arg4);
+    iconU = (kind & 1) * 16 + 96;
+    iconV = kind / 2 * 16 + 112;
+    DrawMenuSprite(x, y, iconU, iconV, 16, 16, 1, 0, 0, depth);
 }
 
-/* @draft 0x007144BE ff7 func_007144BE */
-void func_007144BE(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Draws the small picture for the kind of an item, on the 320 by 240 screen.
+ * HOW: Below 128 it is an item to use. Weapons, 128 to 255, get one of nine pictures by the
+ *      character they are made for; then come armour, up to 287, and accessories. The pictures
+ *      stand two to a row in the window pictures.
+ * Entry: x, y, the item, a value that is not used, the depth.
+ * Exit: nothing. */
+/* @implements 0x007144BE ff7 DrawShopItemIconLow */
+void DrawShopItemIconLow(int x, int y, int item, int notUsed, int depth)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int kind;
+    int iconV;
+    int iconU;
+    int weapon;
 
-    if (arg2 < 128) {
-        local_10i = 0;
-    } else if (arg2 < 256) {
-        local_4i = arg2 - 128;
-        if (local_4i < 16) {
-            local_10i = 1;
-        } else if (local_4i < 32) {
-            local_10i = 3;
-        } else if (local_4i < 48) {
-            local_10i = 2;
-        } else if (local_4i < 62) {
-            local_10i = 5;
-        } else if (local_4i < 73) {
-            local_10i = 4;
-        } else if (local_4i < 87) {
-            local_10i = 9;
-        } else if (local_4i < 101) {
-            local_10i = 6;
-        } else if (local_4i < 114) {
-            local_10i = 7;
+    if (item < 128) {
+        kind = 0;
+    } else if (item < 256) {
+        weapon = item - 128;
+        if (weapon < 16) {
+            kind = 1;
+        } else if (weapon < 32) {
+            kind = 3;
+        } else if (weapon < 48) {
+            kind = 2;
+        } else if (weapon < 62) {
+            kind = 5;
+        } else if (weapon < 73) {
+            kind = 4;
+        } else if (weapon < 87) {
+            kind = 9;
+        } else if (weapon < 101) {
+            kind = 6;
+        } else if (weapon < 114) {
+            kind = 7;
         } else {
-            local_10i = 8;
+            kind = 8;
         }
-    } else if (arg2 < 288) {
-        local_10i = 10;
+    } else if (item < 288) {
+        kind = 10;
     } else {
-        local_10i = 11;
+        kind = 11;
     }
-    local_8e = (local_10i & 1) * 16 + 96;
-    local_Cd = local_10i / 2 * 16 + 112;
-    func_006F2F00(arg0, arg1, local_8e, local_Cd, 16, 16, 1, 0, 0, arg4);
+    iconU = (kind & 1) * 16 + 96;
+    iconV = kind / 2 * 16 + 112;
+    DrawMenuSpriteLow(x, y, iconU, iconV, 16, 16, 1, 0, 0, depth);
 }
 
-/* @draft 0x007145D5 ff7 func_007145D5 */
-void func_007145D5(int arg0, int arg1)
+/* WHAT IT DOES: Draws what a piece of materia is and does, on the 640 by 480 screen.
+ * HOW: Draws element and name, one star for each level (filled when it is reached), the ability
+ *      points and those missing to the next level, then what it gives: spells, a summon,
+ *      commands, or a value in percent, and the changes to the wearer's values. Entries that
+ *      are not learned are grey. Enemy Skill (44) has its own form: 24 stars for the skills and
+ *      the learned names, which roll by with the frame counter. The three master materia (48,
+ *      73, 90) show only name and element.
+ * Entry: the piece of materia, kind in the low byte and ability points above, or -1 for none;
+ *        frame counter.
+ * Exit: nothing. */
+/* @implements 0x007145D5 ff7 DrawShopMateriaDetails */
+void DrawShopMateriaDetails(int piece, int frame)
 {
-    int local_28k;
-    int local_24i;
-    int local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    s16 local_10a[2];
-    s16 local_Ci[2];
-    int local_8h;
-    S_006EBCC3_10 *local_4i;
+    int skills;
+    int points;
+    int elementOrColumnNow;
+    int ownIndex;
+    int lineHere;
+    int materia;
+    s16 oneFramePlace[2];
+    s16 frameSizeHere[2];
+    int colour;
+    GameText *text;
 
-    local_14c = arg0 & 0xff;
-    if (arg0 != -1) {
-        local_4i = func_004195AC(8, 11, 8);
-        local_20f = D_00DAF546[local_14c].f0E;
-        if (local_20f < 9) {
-            func_006EBCC3(40, 244, (char *)(local_20f * 10 + (int)D_00911C00), 6, 0x3dcccccd);
+    materia = piece & 0xff;
+    if (piece != -1) {
+        text = GetKernelText(8, 11, 8);
+        elementOrColumnNow = materiaRecords[materia].element;
+        if (elementOrColumnNow < 9) {
+            DrawMenuText(40, 244, (char *)(elementOrColumnNow * 10 + (int)elementNames), 6, 0x3dcccccd);
         }
-        func_006EBCC3(40, 214, (char *)func_006BCCC6(local_14c), 7, 0x3dced917);
-        local_8h = func_006C1EB3(arg0 & 0xff);
-        func_006EDDBB(13, 212, 128, 32, 16, 16, local_8h, 0, 0, 0x3dcccccd);
-        if (local_14c != 48 && (local_14c != 73 && (local_14c != 90 && local_14c != 44))) {
-            for (local_1Cg = 0; local_1Cg < D_00DC5CFC->f01; local_1Cg++) {
-                if (local_1Cg < D_00DC5CFC->f00) {
-                    func_006EDDBB(local_1Cg * 25 + 207, 212, 144, 32, 16, 16, local_8h, 0, 0, 0x3dcccccd);
+        DrawMenuText(40, 214, (char *)GetMateriaName(materia), 7, 0x3dced917);
+        colour = GetMateriaColour(piece & 0xff);
+        DrawMenuSprite(13, 212, 128, 32, 16, 16, colour, 0, 0, 0x3dcccccd);
+        if (materia != 48 && (materia != 73 && (materia != 90 && materia != 44))) {
+            for (ownIndex = 0; ownIndex < shopMateriaInfo->levelCount; ownIndex++) {
+                if (ownIndex < shopMateriaInfo->level) {
+                    DrawMenuSprite(ownIndex * 25 + 207, 212, 144, 32, 16, 16, colour, 0, 0, 0x3dcccccd);
                 } else {
-                    func_006EDDBB(local_1Cg * 25 + 207, 212, 144, 48, 16, 16, local_8h, 0, 0, 0x3dcccccd);
+                    DrawMenuSprite(ownIndex * 25 + 207, 212, 144, 48, 16, 16, colour, 0, 0, 0x3dcccccd);
                 }
             }
-            func_006EF8F4(250, 270, D_00DC5CFC->f04, 7, 7, 0x3dcccccd);
-            local_24i = (u32)arg0 >> 8 & 0xffffff;
-            if (local_24i != 0xffffff) {
-                func_006EF8F4(238, 244, local_24i, 8, 7, 0x3dcccccd);
+            DrawNumber(250, 270, shopMateriaInfo->apToNext, 7, 7, 0x3dcccccd);
+            points = (u32)piece >> 8 & 0xffffff;
+            if (points != 0xffffff) {
+                DrawNumber(238, 244, points, 8, 7, 0x3dcccccd);
             } else {
-                func_006EBCC3(250, 244, D_00914124, 7, 0x3dcccccd);
+                DrawMenuText(250, 244, materiaMasterLabel, 7, 0x3dcccccd);
             }
-            func_006EBCC3(108, 270, "4O", 5, 0x3dcccccd);
-            func_006EBCC3(187, 300, "%QUIP", 5, 0x3dcccccd);
-            func_006EBCC3(207, 244, D_009140FC, 5, 0x3dcccccd);
-            func_006EBCC3(8, 300, "!BILITY", 5, 0x3dcccccd);
-            func_006EBCC3(187, 300, "%QUIP", 5, 0x3dcccccd);
-            switch (D_00BF7F64) {
+            DrawMenuText(108, 270, "4O", 5, 0x3dcccccd);
+            DrawMenuText(187, 300, "%QUIP", 5, 0x3dcccccd);
+            DrawMenuText(207, 244, abilityPointsLabel, 5, 0x3dcccccd);
+            DrawMenuText(8, 300, "!BILITY", 5, 0x3dcccccd);
+            DrawMenuText(187, 300, "%QUIP", 5, 0x3dcccccd);
+            switch (materiaEffectKind) {
             case 1:
-                local_1Cg = 0;
-                for (local_18e = local_1Cg; local_1Cg < 5; local_1Cg++) {
-                    if (*(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 26) != 255) {
-                        local_8h = *(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 27) ? 7 : 0;
-                        func_006EBCC3(40, local_18e * 26 + 326, (char *)func_004195AC(0, *(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 26), 8), local_8h, 0x3dced917);
-                        local_18e++;
+                ownIndex = 0;
+                for (lineHere = ownIndex; ownIndex < 5; ownIndex++) {
+                    if (*(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 26) != 255) {
+                        colour = *(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 27) ? 7 : 0;
+                        DrawMenuText(40, lineHere * 26 + 326, (char *)GetKernelText(0, *(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 26), 8), colour, 0x3dced917);
+                        lineHere++;
                     }
                 }
                 break;
             case 2:
-                func_006EBCC3(33, 326, (char *)func_004195AC(1, D_00DC5CFC->f1A, 8), 7, 0x3dced917);
+                DrawMenuText(33, 326, (char *)GetKernelText(1, shopMateriaInfo->effectId, 8), 7, 0x3dced917);
                 break;
             case 3:
             case 19:
-                local_1Cg = 0;
-                for (local_18e = local_1Cg; local_1Cg < 5; local_1Cg++) {
-                    if (*(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 26) != 255) {
-                        local_8h = *(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 27) ? 7 : 0;
-                        func_006EBCC3(40, local_18e * 26 + 326, (char *)func_004195AC(5, *(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 26), 8), local_8h, 0x3dced917);
-                        local_18e++;
+                ownIndex = 0;
+                for (lineHere = ownIndex; ownIndex < 5; ownIndex++) {
+                    if (*(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 26) != 255) {
+                        colour = *(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 27) ? 7 : 0;
+                        DrawMenuText(40, lineHere * 26 + 326, (char *)GetKernelText(5, *(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 26), 8), colour, 0x3dced917);
+                        lineHere++;
                     }
                 }
                 break;
             default:
-                switch (local_14c) {
+                switch (materia) {
                 case 0:
-                    func_006EBCC3(30, 326, D_009142B4, 7, 0);
-                    func_006EFDFF(140, 330, D_00DC5CFC->f1B, 2, 6, 0x3dced917);
-                    func_006EBDCC(127, 330, 179, 7, 0x3dced917);
-                    func_006EBDCC(163, 330, 211, 7, 0x3dced917);
+                    DrawMenuText(30, 326, materiaMaxMpLabel, 7, 0);
+                    DrawNumberZeros(140, 330, shopMateriaInfo->effectAmount, 2, 6, 0x3dced917);
+                    DrawMenuSign(127, 330, 179, 7, 0x3dced917);
+                    DrawMenuSign(163, 330, 211, 7, 0x3dced917);
                     break;
                 case 1:
-                    func_006EBCC3(30, 326, D_009142A0, 7, 0x3dcccccd);
-                    func_006EFDFF(140, 330, D_00DC5CFC->f1B, 2, 6, 0x3dcccccd);
-                    func_006EBDCC(127, 330, 179, 7, 0x3dced917);
-                    func_006EBDCC(163, 330, 211, 7, 0x3dced917);
+                    DrawMenuText(30, 326, materiaMaxHpLabel, 7, 0x3dcccccd);
+                    DrawNumberZeros(140, 330, shopMateriaInfo->effectAmount, 2, 6, 0x3dcccccd);
+                    DrawMenuSign(127, 330, 179, 7, 0x3dced917);
+                    DrawMenuSign(163, 330, 211, 7, 0x3dced917);
                     break;
                 case 2:
-                    func_006EBCC3(30, 326, D_0091419C, 7, 0x3dcccccd);
-                    func_006EFDFF(143, 330, D_00DC5CFC->f1B, 2, 6, 0x3dcccccd);
-                    func_006EBDCC(130, 330, 179, 7, 0x3dced917);
-                    func_006EBDCC(166, 330, 211, 7, 0x3dced917);
+                    DrawMenuText(30, 326, materiaDexterityLabel, 7, 0x3dcccccd);
+                    DrawNumberZeros(143, 330, shopMateriaInfo->effectAmount, 2, 6, 0x3dcccccd);
+                    DrawMenuSign(130, 330, 179, 7, 0x3dced917);
+                    DrawMenuSign(166, 330, 211, 7, 0x3dced917);
                     break;
                 case 3:
-                    func_006EBCC3(30, 326, D_009141C4, 7, 0);
-                    func_006EFDFF(113, 328, D_00DC5CFC->f1B, 2, 6, 0x3dcccccd);
-                    func_006EBDCC(100, 330, 179, 7, 0x3dced917);
-                    func_006EBDCC(137, 330, 211, 7, 0x3dced917);
+                    DrawMenuText(30, 326, materiaMagicLabel, 7, 0);
+                    DrawNumberZeros(113, 328, shopMateriaInfo->effectAmount, 2, 6, 0x3dcccccd);
+                    DrawMenuSign(100, 330, 179, 7, 0x3dced917);
+                    DrawMenuSign(137, 330, 211, 7, 0x3dced917);
                     break;
                 case 4:
-                    func_006EBCC3(18, 326, D_009141D8, 7, 0x3dcccccd);
-                    func_006EFDFF(100, 330, D_00DC5CFC->f1B, 2, 6, 0x3dcccccd);
-                    func_006EBDCC(87, 328, 179, 7, 0x3dced917);
-                    func_006EBDCC(123, 328, 211, 7, 0x3dced917);
+                    DrawMenuText(18, 326, materiaLuckLabel, 7, 0x3dcccccd);
+                    DrawNumberZeros(100, 330, shopMateriaInfo->effectAmount, 2, 6, 0x3dcccccd);
+                    DrawMenuSign(87, 328, 179, 7, 0x3dced917);
+                    DrawMenuSign(123, 328, 211, 7, 0x3dced917);
                     break;
                 case 16:
-                    func_006EBCC3(30, 326, D_009141B0, 7, 0x3dcccccd);
-                    func_006EFDFF(113, 330, D_00DC5CFC->f1B, 3, 6, 0x3dcccccd);
-                    func_006EBDCC(102, 330, 179, 7, 0x3dced917);
-                    func_006EBDCC(148, 330, 211, 7, 0x3dced917);
+                    DrawMenuText(30, 326, materiaCoverLabel, 7, 0x3dcccccd);
+                    DrawNumberZeros(113, 330, shopMateriaInfo->effectAmount, 3, 6, 0x3dcccccd);
+                    DrawMenuSign(102, 330, 179, 7, 0x3dced917);
+                    DrawMenuSign(148, 330, 211, 7, 0x3dced917);
                     break;
                 case 5:
                 case 6:
@@ -1302,36 +1381,36 @@ void func_007145D5(int arg0, int arg1)
                 case 13:
                 case 14:
                 case 15:
-                    func_006EBCC3(30, 326, (char *)((local_14c + 25) * 20 + (int)D_00914070), 7, 0x3dcccccd);
+                    DrawMenuText(30, 326, (char *)((materia + 25) * 20 + (int)materiaMenuWords), 7, 0x3dcccccd);
                     break;
                 default:
-                    func_006EBCC3(30, 326, (char *)func_006BCCC6(local_14c), 7, 0x3dcccccd);
+                    DrawMenuText(30, 326, (char *)GetMateriaName(materia), 7, 0x3dcccccd);
                 }
             }
-            func_00714FC1();
+            DrawShopMateriaBonuses();
         } else {
-            switch (local_14c) {
+            switch (materia) {
             case 44:
-                local_28k = (u32)arg0 >> 8;
-                func_006F02EA(40, 306, 300, 156);
-                for (local_1Cg = 0; local_1Cg < 7; local_1Cg++) {
-                    for (local_20f = 0; local_20f < 2; local_20f++) {
-                        if (local_28k & 1 << (local_20f + local_1Cg * 2 + arg1 / 26 * 2) % 24) {
-                            func_006EBCC3(local_20f ? 203 : 48, local_1Cg * 26 + 309 - arg1 % 26, (char *)func_004195AC(2, (local_20f + local_1Cg * 2 + arg1 / 26 * 2) % 24, 8), 7, 0x3dcccccd);
+                skills = (u32)piece >> 8;
+                BeginMenuClip(40, 306, 300, 156);
+                for (ownIndex = 0; ownIndex < 7; ownIndex++) {
+                    for (elementOrColumnNow = 0; elementOrColumnNow < 2; elementOrColumnNow++) {
+                        if (skills & 1 << (elementOrColumnNow + ownIndex * 2 + frame / 26 * 2) % 24) {
+                            DrawMenuText(elementOrColumnNow ? 203 : 48, ownIndex * 26 + 309 - frame % 26, (char *)GetKernelText(2, (elementOrColumnNow + ownIndex * 2 + frame / 26 * 2) % 24, 8), 7, 0x3dcccccd);
                         }
                     }
                 }
-                func_006F0502();
-                local_10a[0] = 40;
-                local_10a[1] = 304;
-                local_Ci[0] = 300;
-                local_Ci[1] = 161;
-                func_006ECBCC((S_006ECBCC_8 *)(int)local_10a, 0.11f);
-                for (local_1Cg = 0; local_1Cg < 24; local_1Cg++) {
-                    if (local_28k & 1 << local_1Cg) {
-                        func_006EDDBB(local_1Cg % 12 * 25 + 40, local_1Cg / 12 * 29 + 246, 144, 32, 16, 16, local_8h, 0, 0, 0x3dcccccd);
+                EndMenuClip();
+                oneFramePlace[0] = 40;
+                oneFramePlace[1] = 304;
+                frameSizeHere[0] = 300;
+                frameSizeHere[1] = 161;
+                DrawRectFrame((PsxShortVector *)oneFramePlace, 0.11f);
+                for (ownIndex = 0; ownIndex < 24; ownIndex++) {
+                    if (skills & 1 << ownIndex) {
+                        DrawMenuSprite(ownIndex % 12 * 25 + 40, ownIndex / 12 * 29 + 246, 144, 32, 16, 16, colour, 0, 0, 0x3dcccccd);
                     } else {
-                        func_006EDDBB(local_1Cg % 12 * 25 + 40, local_1Cg / 12 * 29 + 246, 144, 48, 16, 16, local_8h, 0, 0, 0x3dcccccd);
+                        DrawMenuSprite(ownIndex % 12 * 25 + 40, ownIndex / 12 * 29 + 246, 144, 48, 16, 16, colour, 0, 0, 0x3dcccccd);
                     }
                 }
             }
@@ -1339,151 +1418,169 @@ void func_007145D5(int arg0, int arg1)
     }
 }
 
-/* @draft 0x00714FC1 ff7 func_00714FC1 */
-void func_00714FC1(void)
+/* WHAT IT DOES: Draws how a materia changes the values of its wearer, on the 640 by 480 screen.
+ * HOW: One line for each of the eight values that changes: a fall in red, a rise in yellow. The
+ *      last two, the most HP and MP, are in percent.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00714FC1 ff7 DrawShopMateriaBonuses */
+void DrawShopMateriaBonuses(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int bonus;
+    int line;
+    int numberColourNow;
 
-    local_Cb = 0;
-    for (local_8 = local_Cb; local_Cb < 8; local_Cb++) {
-        if (*(s16 *)((char *)D_00DC5CFC + local_Cb * 2 + 10)) {
-            if (func_0071511D(*(s16 *)((char *)D_00DC5CFC + local_Cb * 2 + 10))) {
-                func_006EBDCC(300, local_8 * 24 + 330, 225, 7, 0x3dcccccd);
-                local_4i = 2;
+    bonus = 0;
+    for (line = bonus; bonus < 8; bonus++) {
+        if (*(s16 *)((char *)shopMateriaInfo + bonus * 2 + 10)) {
+            if (IsMateriaBonusNegative(*(s16 *)((char *)shopMateriaInfo + bonus * 2 + 10))) {
+                DrawMenuSign(300, line * 24 + 330, 225, 7, 0x3dcccccd);
+                numberColourNow = 2;
             } else {
-                func_006EBDCC(300, local_8 * 24 + 330, 179, 7, 0x3dcccccd);
-                local_4i = 6;
+                DrawMenuSign(300, line * 24 + 330, 179, 7, 0x3dcccccd);
+                numberColourNow = 6;
             }
-            func_006EFDFF(313, local_8 * 24 + 330, func_0071512B(*(s16 *)((char *)D_00DC5CFC + local_Cb * 2 + 10)), 2, local_4i, 0x3dcccccd);
-            func_006EBCC3(200, local_8 * 24 + 326, (char *)((local_Cb + 20) * 20 + (int)D_00914070), 7, 0x3dcccccd);
-            if (local_Cb > 5) {
-                func_006EBDCC(337, local_8 * 24 + 328, 211, 7, 0x3dcccccd);
+            DrawNumberZeros(313, line * 24 + 330, GetMateriaBonusSize(*(s16 *)((char *)shopMateriaInfo + bonus * 2 + 10)), 2, numberColourNow, 0x3dcccccd);
+            DrawMenuText(200, line * 24 + 326, (char *)((bonus + 20) * 20 + (int)materiaMenuWords), 7, 0x3dcccccd);
+            if (bonus > 5) {
+                DrawMenuSign(337, line * 24 + 328, 211, 7, 0x3dcccccd);
             }
-            local_8++;
+            line++;
         }
     }
 }
 
-/* @draft 0x0071511D ff7 func_0071511D */
-int func_0071511D(int arg0)
+/* WHAT IT DOES: Tells whether a number is below 0.
+ * HOW: Compares it.
+ * Entry: the number.
+ * Exit: 1 or 0. */
+/* @implements 0x0071511D ff7 IsMateriaBonusNegative */
+int IsMateriaBonusNegative(int value)
 {
-    return arg0 < 0;
+    return value < 0;
 }
 
-/* @draft 0x0071512B ff7 func_0071512B */
-int func_0071512B(int arg0)
+/* WHAT IT DOES: Gives a number without its sign.
+ * HOW: Turns it round when it is below 0.
+ * Entry: the number.
+ * Exit: its size. */
+/* @implements 0x0071512B ff7 GetMateriaBonusSize */
+int GetMateriaBonusSize(int value)
 {
-    return arg0 < 0 ? 0 - arg0 : arg0;
+    return value < 0 ? 0 - value : value;
 }
 
-/* @draft 0x0071514C ff7 func_0071514C */
-void func_0071514C(int arg0, int arg1)
+/* WHAT IT DOES: Draws what a piece of materia is and does, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: the piece of materia, kind in the low byte and ability points above, or -1 for none;
+ *        frame counter.
+ * Exit: nothing. */
+/* @implements 0x0071514C ff7 DrawShopMateriaDetailsLow */
+void DrawShopMateriaDetailsLow(int piece, int frame)
 {
-    int local_28k;
-    int local_24i;
-    int local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    s16 local_10a[2];
-    s16 local_Ci[2];
-    int local_8h;
-    S_006EBCC3_10 *local_4i;
+    int skills;
+    int points;
+    int elementOrColumnNow;
+    int ownIndex;
+    int lineHere;
+    int materia;
+    s16 oneFramePlace[2];
+    s16 frameSizeHere[2];
+    int colour;
+    GameText *text;
 
-    local_14c = arg0 & 0xff;
-    if (arg0 != -1) {
-        local_4i = func_004195AC(8, 11, 8);
-        local_20f = D_00DAF546[local_14c].f0E;
-        if (local_20f < 9) {
-            func_006F0CEA(20, 122, (char *)(local_20f * 10 + (int)D_00911C00), 6, 0x3dcccccd);
+    materia = piece & 0xff;
+    if (piece != -1) {
+        text = GetKernelText(8, 11, 8);
+        elementOrColumnNow = materiaRecords[materia].element;
+        if (elementOrColumnNow < 9) {
+            DrawMenuTextLow(20, 122, (char *)(elementOrColumnNow * 10 + (int)elementNames), 6, 0x3dcccccd);
         }
-        func_006F0CEA(20, 107, (char *)func_006BCCC6(local_14c), 7, 0x3dced917);
-        local_8h = func_006C1EB3(arg0 & 0xff);
-        func_006F2F00(7, 106, 128, 32, 16, 16, local_8h, 0, 0, 0x3dcccccd);
-        if (local_14c != 48 && (local_14c != 73 && (local_14c != 90 && local_14c != 44))) {
-            for (local_1Cg = 0; local_1Cg < D_00DC5CFC->f01; local_1Cg++) {
-                if (local_1Cg < D_00DC5CFC->f00) {
-                    func_006F2F00(local_1Cg * 13 + 104, 106, 144, 32, 16, 16, local_8h, 0, 0, 0x3dcccccd);
+        DrawMenuTextLow(20, 107, (char *)GetMateriaName(materia), 7, 0x3dced917);
+        colour = GetMateriaColour(piece & 0xff);
+        DrawMenuSpriteLow(7, 106, 128, 32, 16, 16, colour, 0, 0, 0x3dcccccd);
+        if (materia != 48 && (materia != 73 && (materia != 90 && materia != 44))) {
+            for (ownIndex = 0; ownIndex < shopMateriaInfo->levelCount; ownIndex++) {
+                if (ownIndex < shopMateriaInfo->level) {
+                    DrawMenuSpriteLow(ownIndex * 13 + 104, 106, 144, 32, 16, 16, colour, 0, 0, 0x3dcccccd);
                 } else {
-                    func_006F2F00(local_1Cg * 13 + 104, 106, 144, 48, 16, 16, local_8h, 0, 0, 0x3dcccccd);
+                    DrawMenuSpriteLow(ownIndex * 13 + 104, 106, 144, 48, 16, 16, colour, 0, 0, 0x3dcccccd);
                 }
             }
-            func_006F3116(125, 135, D_00DC5CFC->f04, 7, 7, 0x3dcccccd);
-            local_24i = (u32)arg0 >> 8 & 0xffffff;
-            if (local_24i != 0xffffff) {
-                func_006F3116(119, 122, local_24i, 8, 7, 0x3dcccccd);
+            DrawNumberLow(125, 135, shopMateriaInfo->apToNext, 7, 7, 0x3dcccccd);
+            points = (u32)piece >> 8 & 0xffffff;
+            if (points != 0xffffff) {
+                DrawNumberLow(119, 122, points, 8, 7, 0x3dcccccd);
             } else {
-                func_006F0CEA(125, 122, D_00914124, 7, 0x3dcccccd);
+                DrawMenuTextLow(125, 122, materiaMasterLabel, 7, 0x3dcccccd);
             }
-            func_006F0CEA(54, 135, "4O", 5, 0x3dcccccd);
-            func_006F0CEA(94, 150, "%QUIP", 5, 0x3dcccccd);
-            func_006F0CEA(104, 122, D_009140FC, 5, 0x3dcccccd);
-            func_006F0CEA(4, 150, "!BILITY", 5, 0x3dcccccd);
-            func_006F0CEA(94, 150, "%QUIP", 5, 0x3dcccccd);
-            switch (D_00BF7F64) {
+            DrawMenuTextLow(54, 135, "4O", 5, 0x3dcccccd);
+            DrawMenuTextLow(94, 150, "%QUIP", 5, 0x3dcccccd);
+            DrawMenuTextLow(104, 122, abilityPointsLabel, 5, 0x3dcccccd);
+            DrawMenuTextLow(4, 150, "!BILITY", 5, 0x3dcccccd);
+            DrawMenuTextLow(94, 150, "%QUIP", 5, 0x3dcccccd);
+            switch (materiaEffectKind) {
             case 1:
-                local_1Cg = 0;
-                for (local_18e = local_1Cg; local_1Cg < 5; local_1Cg++) {
-                    if (*(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 26) != 255) {
-                        local_8h = *(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 27) ? 7 : 0;
-                        func_006F0CEA(20, local_18e * 13 + 163, (char *)func_004195AC(0, *(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 26), 8), local_8h, 0x3dced917);
-                        local_18e++;
+                ownIndex = 0;
+                for (lineHere = ownIndex; ownIndex < 5; ownIndex++) {
+                    if (*(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 26) != 255) {
+                        colour = *(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 27) ? 7 : 0;
+                        DrawMenuTextLow(20, lineHere * 13 + 163, (char *)GetKernelText(0, *(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 26), 8), colour, 0x3dced917);
+                        lineHere++;
                     }
                 }
                 break;
             case 2:
-                func_006F0CEA(17, 163, (char *)func_004195AC(1, D_00DC5CFC->f1A, 8), 7, 0x3dced917);
+                DrawMenuTextLow(17, 163, (char *)GetKernelText(1, shopMateriaInfo->effectId, 8), 7, 0x3dced917);
                 break;
             case 3:
             case 19:
-                local_1Cg = 0;
-                for (local_18e = local_1Cg; local_1Cg < 5; local_1Cg++) {
-                    if (*(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 26) != 255) {
-                        local_8h = *(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 27) ? 7 : 0;
-                        func_006F0CEA(20, local_18e * 13 + 163, (char *)func_004195AC(5, *(u8 *)((char *)D_00DC5CFC + local_1Cg * 2 + 26), 8), local_8h, 0x3dced917);
-                        local_18e++;
+                ownIndex = 0;
+                for (lineHere = ownIndex; ownIndex < 5; ownIndex++) {
+                    if (*(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 26) != 255) {
+                        colour = *(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 27) ? 7 : 0;
+                        DrawMenuTextLow(20, lineHere * 13 + 163, (char *)GetKernelText(5, *(u8 *)((char *)shopMateriaInfo + ownIndex * 2 + 26), 8), colour, 0x3dced917);
+                        lineHere++;
                     }
                 }
                 break;
             default:
-                switch (local_14c) {
+                switch (materia) {
                 case 0:
-                    func_006F0CEA(15, 163, D_009142B4, 7, 0);
-                    func_006F3646(70, 165, D_00DC5CFC->f1B, 2, 6, 0x3dced917);
-                    func_006F0DF3(64, 165, 179, 7, 0x3dced917);
-                    func_006F0DF3(82, 165, 211, 7, 0x3dced917);
+                    DrawMenuTextLow(15, 163, materiaMaxMpLabel, 7, 0);
+                    DrawNumberZerosLow(70, 165, shopMateriaInfo->effectAmount, 2, 6, 0x3dced917);
+                    DrawMenuSignLow(64, 165, 179, 7, 0x3dced917);
+                    DrawMenuSignLow(82, 165, 211, 7, 0x3dced917);
                     break;
                 case 1:
-                    func_006F0CEA(15, 163, D_009142A0, 7, 0x3dcccccd);
-                    func_006F3646(70, 165, D_00DC5CFC->f1B, 2, 6, 0x3dcccccd);
-                    func_006F0DF3(64, 165, 179, 7, 0x3dced917);
-                    func_006F0DF3(82, 165, 211, 7, 0x3dced917);
+                    DrawMenuTextLow(15, 163, materiaMaxHpLabel, 7, 0x3dcccccd);
+                    DrawNumberZerosLow(70, 165, shopMateriaInfo->effectAmount, 2, 6, 0x3dcccccd);
+                    DrawMenuSignLow(64, 165, 179, 7, 0x3dced917);
+                    DrawMenuSignLow(82, 165, 211, 7, 0x3dced917);
                     break;
                 case 2:
-                    func_006F0CEA(15, 163, D_0091419C, 7, 0x3dcccccd);
-                    func_006F3646(72, 165, D_00DC5CFC->f1B, 2, 6, 0x3dcccccd);
-                    func_006F0DF3(65, 165, 179, 7, 0x3dced917);
-                    func_006F0DF3(83, 165, 211, 7, 0x3dced917);
+                    DrawMenuTextLow(15, 163, materiaDexterityLabel, 7, 0x3dcccccd);
+                    DrawNumberZerosLow(72, 165, shopMateriaInfo->effectAmount, 2, 6, 0x3dcccccd);
+                    DrawMenuSignLow(65, 165, 179, 7, 0x3dced917);
+                    DrawMenuSignLow(83, 165, 211, 7, 0x3dced917);
                     break;
                 case 3:
-                    func_006F0CEA(15, 163, D_009141C4, 7, 0);
-                    func_006F3646(57, 164, D_00DC5CFC->f1B, 2, 6, 0x3dcccccd);
-                    func_006F0DF3(50, 165, 179, 7, 0x3dced917);
-                    func_006F0DF3(69, 165, 211, 7, 0x3dced917);
+                    DrawMenuTextLow(15, 163, materiaMagicLabel, 7, 0);
+                    DrawNumberZerosLow(57, 164, shopMateriaInfo->effectAmount, 2, 6, 0x3dcccccd);
+                    DrawMenuSignLow(50, 165, 179, 7, 0x3dced917);
+                    DrawMenuSignLow(69, 165, 211, 7, 0x3dced917);
                     break;
                 case 4:
-                    func_006F0CEA(9, 163, D_009141D8, 7, 0x3dcccccd);
-                    func_006F3646(50, 165, D_00DC5CFC->f1B, 2, 6, 0x3dcccccd);
-                    func_006F0DF3(44, 164, 179, 7, 0x3dced917);
-                    func_006F0DF3(62, 164, 211, 7, 0x3dced917);
+                    DrawMenuTextLow(9, 163, materiaLuckLabel, 7, 0x3dcccccd);
+                    DrawNumberZerosLow(50, 165, shopMateriaInfo->effectAmount, 2, 6, 0x3dcccccd);
+                    DrawMenuSignLow(44, 164, 179, 7, 0x3dced917);
+                    DrawMenuSignLow(62, 164, 211, 7, 0x3dced917);
                     break;
                 case 16:
-                    func_006F0CEA(15, 163, D_009141B0, 7, 0x3dcccccd);
-                    func_006F3646(57, 165, D_00DC5CFC->f1B, 3, 6, 0x3dcccccd);
-                    func_006F0DF3(51, 165, 179, 7, 0x3dced917);
-                    func_006F0DF3(74, 165, 211, 7, 0x3dced917);
+                    DrawMenuTextLow(15, 163, materiaCoverLabel, 7, 0x3dcccccd);
+                    DrawNumberZerosLow(57, 165, shopMateriaInfo->effectAmount, 3, 6, 0x3dcccccd);
+                    DrawMenuSignLow(51, 165, 179, 7, 0x3dced917);
+                    DrawMenuSignLow(74, 165, 211, 7, 0x3dced917);
                     break;
                 case 5:
                 case 6:
@@ -1496,36 +1593,36 @@ void func_0071514C(int arg0, int arg1)
                 case 13:
                 case 14:
                 case 15:
-                    func_006F0CEA(15, 163, (char *)((local_14c + 25) * 20 + (int)D_00914070), 7, 0x3dcccccd);
+                    DrawMenuTextLow(15, 163, (char *)((materia + 25) * 20 + (int)materiaMenuWords), 7, 0x3dcccccd);
                     break;
                 default:
-                    func_006F0CEA(15, 163, (char *)func_006BCCC6(local_14c), 7, 0x3dcccccd);
+                    DrawMenuTextLow(15, 163, (char *)GetMateriaName(materia), 7, 0x3dcccccd);
                 }
             }
-            func_00715AE4();
+            DrawShopMateriaBonusesLow();
         } else {
-            switch (local_14c) {
+            switch (materia) {
             case 44:
-                local_28k = (u32)arg0 >> 8;
-                func_006F3B5E(20, 153, 150, 78);
-                for (local_1Cg = 0; local_1Cg < 7; local_1Cg++) {
-                    for (local_20f = 0; local_20f < 2; local_20f++) {
-                        if (local_28k & 1 << (local_20f + local_1Cg * 2 + arg1 / 13 * 2) % 24) {
-                            func_006F0CEA(local_20f ? 102 : 24, local_1Cg * 13 + 155 - arg1 % 13, (char *)func_004195AC(2, (local_20f + local_1Cg * 2 + arg1 / 13 * 2) % 24, 8), 7, 0x3dcccccd);
+                skills = (u32)piece >> 8;
+                BeginMenuClipLow(20, 153, 150, 78);
+                for (ownIndex = 0; ownIndex < 7; ownIndex++) {
+                    for (elementOrColumnNow = 0; elementOrColumnNow < 2; elementOrColumnNow++) {
+                        if (skills & 1 << (elementOrColumnNow + ownIndex * 2 + frame / 13 * 2) % 24) {
+                            DrawMenuTextLow(elementOrColumnNow ? 102 : 24, ownIndex * 13 + 155 - frame % 13, (char *)GetKernelText(2, (elementOrColumnNow + ownIndex * 2 + frame / 13 * 2) % 24, 8), 7, 0x3dcccccd);
                         }
                     }
                 }
-                func_006F3CA6();
-                local_10a[0] = 20;
-                local_10a[1] = 152;
-                local_Ci[0] = 150;
-                local_Ci[1] = 81;
-                func_006F1C5F((S_006F1C5F_8 *)(int)local_10a, 0.11f);
-                for (local_1Cg = 0; local_1Cg < 24; local_1Cg++) {
-                    if (local_28k & 1 << local_1Cg) {
-                        func_006F2F00(local_1Cg % 12 * 13 + 20, local_1Cg / 12 * 15 + 123, 144, 32, 16, 16, local_8h, 0, 0, 0x3dcccccd);
+                EndMenuClipLow();
+                oneFramePlace[0] = 20;
+                oneFramePlace[1] = 152;
+                frameSizeHere[0] = 150;
+                frameSizeHere[1] = 81;
+                DrawRectFrameLow((PsxShortVector *)oneFramePlace, 0.11f);
+                for (ownIndex = 0; ownIndex < 24; ownIndex++) {
+                    if (skills & 1 << ownIndex) {
+                        DrawMenuSpriteLow(ownIndex % 12 * 13 + 20, ownIndex / 12 * 15 + 123, 144, 32, 16, 16, colour, 0, 0, 0x3dcccccd);
                     } else {
-                        func_006F2F00(local_1Cg % 12 * 13 + 20, local_1Cg / 12 * 15 + 123, 144, 48, 16, 16, local_8h, 0, 0, 0x3dcccccd);
+                        DrawMenuSpriteLow(ownIndex % 12 * 13 + 20, ownIndex / 12 * 15 + 123, 144, 48, 16, 16, colour, 0, 0, 0x3dcccccd);
                     }
                 }
             }
@@ -1533,209 +1630,252 @@ void func_0071514C(int arg0, int arg1)
     }
 }
 
-/* @draft 0x00715AE4 ff7 func_00715AE4 */
-void func_00715AE4(void)
+/* WHAT IT DOES: Draws how a materia changes the values of its wearer, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00715AE4 ff7 DrawShopMateriaBonusesLow */
+void DrawShopMateriaBonusesLow(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int bonus;
+    int line;
+    int numberColourNow;
 
-    local_Cb = 0;
-    for (local_8 = local_Cb; local_Cb < 8; local_Cb++) {
-        if (*(s16 *)((char *)D_00DC5CFC + local_Cb * 2 + 10)) {
-            if (func_0071511D(*(s16 *)((char *)D_00DC5CFC + local_Cb * 2 + 10))) {
-                func_006F0DF3(150, local_8 * 12 + 165, 225, 7, 0x3dcccccd);
-                local_4i = 2;
+    bonus = 0;
+    for (line = bonus; bonus < 8; bonus++) {
+        if (*(s16 *)((char *)shopMateriaInfo + bonus * 2 + 10)) {
+            if (IsMateriaBonusNegative(*(s16 *)((char *)shopMateriaInfo + bonus * 2 + 10))) {
+                DrawMenuSignLow(150, line * 12 + 165, 225, 7, 0x3dcccccd);
+                numberColourNow = 2;
             } else {
-                func_006F0DF3(150, local_8 * 12 + 165, 179, 7, 0x3dcccccd);
-                local_4i = 6;
+                DrawMenuSignLow(150, line * 12 + 165, 179, 7, 0x3dcccccd);
+                numberColourNow = 6;
             }
-            func_006F3646(157, local_8 * 12 + 165, func_0071512B(*(s16 *)((char *)D_00DC5CFC + local_Cb * 2 + 10)), 2, local_4i, 0x3dcccccd);
-            func_006F0CEA(100, local_8 * 12 + 163, (char *)((local_Cb + 20) * 20 + (int)D_00914070), 7, 0x3dcccccd);
-            if (local_Cb > 5) {
-                func_006F0DF3(169, local_8 * 12 + 164, 211, 7, 0x3dcccccd);
+            DrawNumberZerosLow(157, line * 12 + 165, GetMateriaBonusSize(*(s16 *)((char *)shopMateriaInfo + bonus * 2 + 10)), 2, numberColourNow, 0x3dcccccd);
+            DrawMenuTextLow(100, line * 12 + 163, (char *)((bonus + 20) * 20 + (int)materiaMenuWords), 7, 0x3dcccccd);
+            if (bonus > 5) {
+                DrawMenuSignLow(169, line * 12 + 164, 211, 7, 0x3dcccccd);
             }
-            local_8++;
+            line++;
         }
     }
 }
 
-/* @draft 0x00715C3D ff7 func_00715C3D */
-void func_00715C3D(int arg0, int arg1, u8 *arg2)
+/* WHAT IT DOES: Draws the materia slots of a weapon or an armour that is to be bought, on the
+ *      640 by 480 screen.
+ * HOW: Draws a ring for each of the eight slots that exists, another one from kind 5 on, then
+ *      the link in front of the slots of kind 3 and 7, and the dark frame.
+ * Entry: x, y, the kinds of the eight slots, 0 for no slot.
+ * Exit: nothing. */
+/* @implements 0x00715C3D ff7 DrawShopMateriaSlots */
+void DrawShopMateriaSlots(int x, int y, u8 *slots)
 {
-    int local_Cb;
-    s16 local_8[2];
-    s16 local_4i[2];
+    int i;
+    s16 place[2];
+    s16 frameSize[2];
 
-    for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-        if (arg2[local_Cb]) {
-            if (arg2[local_Cb] > 4) {
-                func_006EDDBB(arg0 + local_Cb * 27, arg1, 128, 48, 16, 16, 1, 0, 0, 0x3c23d70a);
+    for (i = 0; i < 8; i++) {
+        if (slots[i]) {
+            if (slots[i] > 4) {
+                DrawMenuSprite(x + i * 27, y, 128, 48, 16, 16, 1, 0, 0, 0x3c23d70a);
             } else {
-                func_006EDDBB(arg0 + local_Cb * 27, arg1, 112, 32, 16, 16, 1, 0, 0, 0x3c23d70a);
+                DrawMenuSprite(x + i * 27, y, 112, 32, 16, 16, 1, 0, 0, 0x3c23d70a);
             }
         }
     }
-    for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-        if (arg2[local_Cb] && (arg2[local_Cb] == 3 || arg2[local_Cb] == 7)) {
-            func_006EDDBB(arg0 + local_Cb * 27 + (-13), arg1, 112, 48, 16, 16, 1, 0, 0, 0);
+    for (i = 0; i < 8; i++) {
+        if (slots[i] && (slots[i] == 3 || slots[i] == 7)) {
+            DrawMenuSprite(x + i * 27 + (-13), y, 112, 48, 16, 16, 1, 0, 0, 0);
         }
     }
-    local_8[0] = arg0 - 3;
-    local_8[1] = arg1;
-    local_4i[0] = 213;
-    local_4i[1] = 24;
-    func_006ECBCC((S_006ECBCC_8 *)(int)local_8, 0.01f);
+    place[0] = x - 3;
+    place[1] = y;
+    frameSize[0] = 213;
+    frameSize[1] = 24;
+    DrawRectFrame((PsxShortVector *)place, 0.01f);
 }
 
-/* @draft 0x00715D7B ff7 func_00715D7B */
-void func_00715D7B(int arg0, int arg1, u8 *arg2)
+/* WHAT IT DOES: Draws the materia slots of a weapon or an armour that is to be bought, on the
+ *      320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: x, y, the kinds of the eight slots, 0 for no slot.
+ * Exit: nothing. */
+/* @implements 0x00715D7B ff7 DrawShopMateriaSlotsLow */
+void DrawShopMateriaSlotsLow(int x, int y, u8 *slots)
 {
-    int local_Cb;
-    s16 local_8[2];
-    s16 local_4i[2];
+    int i;
+    s16 place[2];
+    s16 frameSize[2];
 
-    for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-        if (arg2[local_Cb]) {
-            if (arg2[local_Cb] > 4) {
-                func_006F2F00(arg0 + local_Cb * 14, arg1, 128, 48, 16, 16, 1, 0, 0, 0x3c23d70a);
+    for (i = 0; i < 8; i++) {
+        if (slots[i]) {
+            if (slots[i] > 4) {
+                DrawMenuSpriteLow(x + i * 14, y, 128, 48, 16, 16, 1, 0, 0, 0x3c23d70a);
             } else {
-                func_006F2F00(arg0 + local_Cb * 14, arg1, 112, 32, 16, 16, 1, 0, 0, 0x3c23d70a);
+                DrawMenuSpriteLow(x + i * 14, y, 112, 32, 16, 16, 1, 0, 0, 0x3c23d70a);
             }
         }
     }
-    for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-        if (arg2[local_Cb] && (arg2[local_Cb] == 3 || arg2[local_Cb] == 7)) {
-            func_006F2F00(arg0 + local_Cb * 14 + (-7), arg1, 112, 48, 16, 16, 1, 0, 0, 0);
+    for (i = 0; i < 8; i++) {
+        if (slots[i] && (slots[i] == 3 || slots[i] == 7)) {
+            DrawMenuSpriteLow(x + i * 14 + (-7), y, 112, 48, 16, 16, 1, 0, 0, 0);
         }
     }
-    local_8[0] = arg0 - 2;
-    local_8[1] = arg1;
-    local_4i[0] = 107;
-    local_4i[1] = 12;
-    func_006F1C5F((S_006F1C5F_8 *)(int)local_8, 0.01f);
+    place[0] = x - 2;
+    place[1] = y;
+    frameSize[0] = 107;
+    frameSize[1] = 12;
+    DrawRectFrameLow((PsxShortVector *)place, 0.01f);
 }
 
-/* @draft 0x00715EB9 ff7 func_00715EB9 */
-int func_00715EB9(int arg0)
+/* WHAT IT DOES: Gives what the shop pays for a piece of materia.
+ * HOW: The price is its ability points. A mastered piece (all bits of the points set) brings 70
+ *      times its buying price, and a kind that costs 1 gil brings 1.
+ * Entry: the piece of materia, or -1 for none.
+ * Exit: the price in gil, 0 for none. */
+/* @implements 0x00715EB9 ff7 GetMateriaSellingPrice */
+int GetMateriaSellingPrice(int piece)
 {
-    int local_4i;
+    int price;
 
-    if (arg0 == -1) {
+    if (piece == -1) {
         return 0;
     }
-    if (D_00DC5D08[(arg0 & 0xff) + 384] == 1) {
+    if (shopPriceTable[(piece & 0xff) + 384] == 1) {
         return 1;
     }
-    local_4i = (u32)arg0 >> 8;
-    if (local_4i == 0xffffff) {
-        local_4i = D_00DC5D08[(arg0 & 0xff) + 384] * 70;
+    price = (u32)piece >> 8;
+    if (price == 0xffffff) {
+        price = shopPriceTable[(piece & 0xff) + 384] * 70;
     }
-    return local_4i;
+    return price;
 }
 
-/* @draft 0x00715F1A ff7 func_00715F1A */
-int func_00715F1A(int arg0)
+/* WHAT IT DOES: Gives what the shop would pay for a piece of materia once it is mastered.
+ * HOW: 70 times its buying price; a kind that costs 1 gil brings 1.
+ * Entry: the piece of materia, or -1 for none.
+ * Exit: the price in gil, 0 for none. */
+/* @implements 0x00715F1A ff7 GetMasteredMateriaPrice */
+int GetMasteredMateriaPrice(int piece)
 {
-    int local_4i;
+    int price;
 
-    if (arg0 == -1) {
+    if (piece == -1) {
         return 0;
     }
-    if (D_00DC5D08[(arg0 & 0xff) + 384] == 1) {
+    if (shopPriceTable[(piece & 0xff) + 384] == 1) {
         return 1;
     }
-    local_4i = D_00DC5D08[(arg0 & 0xff) + 384] * 70;
-    return local_4i;
+    price = shopPriceTable[(piece & 0xff) + 384] * 70;
+    return price;
 }
 
-/* @draft 0x00715F69 ff7 func_00715F69 */
-int func_00715F69(u8 arg0)
+/* WHAT IT DOES: Counts how many pieces of one kind of materia the characters wear.
+ * HOW: Looks at all slots of weapon and armour of every character the player can use. The test
+ *      for 255 reads four bytes of a one byte argument.
+ * Entry: the kind of materia; 255 stands for none.
+ * Exit: the number. */
+/* @implements 0x00715F69 ff7 CountEquippedMateria */
+int CountEquippedMateria(u8 materia)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int count;
+    int slot;
+    int character;
 
-    local_Cb = 0;
-    if (*(int *)&arg0 == 255) {
+    count = 0;
+    if (*(int *)&materia == 255) {
         return 0;
     }
-    for (local_4i = 0; local_4i < 9; local_4i++) {
-        if (!(D_00DB23C6 & 1 << local_4i)) {
+    for (character = 0; character < 9; character++) {
+        if (!(availableCharacters & 1 << character)) {
             continue;
         }
-        for (local_8 = 0; local_8 < 8; local_8++) {
-            if ((*(int *)((char *)D_00DB1374 + local_4i * 132 + local_8 * 4 + 64) & 0xff) == arg0) {
-                local_Cb++;
+        for (slot = 0; slot < 8; slot++) {
+            if ((*(int *)((char *)characterRecords + character * 132 + slot * 4 + 64) & 0xff) == materia) {
+                count++;
             }
         }
-        for (local_8 = 0; local_8 < 8; local_8++) {
-            if ((*(int *)((char *)D_00DB1374 + local_4i * 132 + local_8 * 4 + 96) & 0xff) == arg0) {
-                local_Cb++;
+        for (slot = 0; slot < 8; slot++) {
+            if ((*(int *)((char *)characterRecords + character * 132 + slot * 4 + 96) & 0xff) == materia) {
+                count++;
             }
         }
     }
-    return local_Cb;
+    return count;
 }
 
-/* @draft 0x0071605D ff7 func_0071605D */
-int func_0071605D(int arg0)
+/* WHAT IT DOES: Counts how many characters wear one weapon, armour or accessory.
+ * HOW: Looks at every character the player can use. Items below 128 are not worn.
+ * Entry: the item.
+ * Exit: the number. */
+/* @implements 0x0071605D ff7 CountEquippedItem */
+int CountEquippedItem(int item)
 {
-    int local_8a;
-    int local_4i;
+    int count;
+    int character;
 
-    local_8a = 0;
-    for (local_4i = 0; local_4i < 9; local_4i++) {
-        if (!(D_00DB23C6 & 1 << local_4i)) {
+    count = 0;
+    for (character = 0; character < 9; character++) {
+        if (!(availableCharacters & 1 << character)) {
             continue;
         }
-        if (arg0 < 128) {
-        } else if (arg0 < 256) {
-            if (D_00DB1374[local_4i].f1C + 128 == arg0) {
-                local_8a++;
+        if (item < 128) {
+        } else if (item < 256) {
+            if (characterRecords[character].weapon + 128 == item) {
+                count++;
             }
-        } else if (arg0 < 288) {
-            if (D_00DB1374[local_4i].f1D + 256 == arg0) {
-                local_8a++;
+        } else if (item < 288) {
+            if (characterRecords[character].armor + 256 == item) {
+                count++;
             }
-        } else if (arg0 < 320 && D_00DB1374[local_4i].f1E + 288 == arg0) {
-            local_8a++;
+        } else if (item < 320 && characterRecords[character].accessory + 288 == item) {
+            count++;
         }
     }
-    return local_8a;
+    return count;
 }
 
-/* @draft 0x0071614B ff7 func_0071614B */
-void func_0071614B(void)
+/* WHAT IT DOES: Clears up after the shop screen.
+ * HOW: Frees the portraits.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0071614B ff7 CloseShopScreen */
+void CloseShopScreen(void)
 {
-    func_006B80DB();
+    FreeCharacterPortraits();
 }
 
-/* @draft 0x00716155 ff7 func_00716155 */
-void func_00716155(int arg0)
+/* WHAT IT DOES: Runs the shop screen for one frame.
+ * HOW: The first call chooses the shop and prepares the screen. Then every call draws and
+ *      handles one frame until the picture has faded out; then the portraits are freed and the
+ *      menu is marked as finished.
+ * Entry: the number of the shop.
+ * Exit: nothing. */
+/* @implements 0x00716155 ff7 RunShopMenu */
+void RunShopMenu(int shop)
 {
-    if (!D_00DC8360) {
-        func_0070FF3A(arg0);
-        D_00DC5D1C = 0;
-        D_00DC5D00 = D_00DC5D1C;
-        func_007108A6();
-        D_00DC5D20 = 0;
-        D_00DB27F8 = 15;
-        func_0041B048(200, 50);
-        D_00DB28CC = 1;
-        D_00DC8360 = D_00DB28CC;
+    if (!shopScreenOpen) {
+        ChooseShop(shop);
+        shopFadeState = 0;
+        shopFrame = shopFadeState;
+        StartShopScreen();
+        shopFrameToggle = 0;
+        menuTitleNumber = 15;
+        SetInputRepeat(200, 50);
+        separateScreenOpen = 1;
+        shopScreenOpen = separateScreenOpen;
     }
-    if (D_00DC5D1C != -1 && D_00DC8360 == 1) {
-        func_00710C63(D_00DC5D00);
-        if (D_00DC5D1C == -1) {
-            D_00DB28CC = 0;
-            D_00DC8360 = D_00DB28CC;
+    if (shopFadeState != -1 && shopScreenOpen == 1) {
+        UpdateShopScreen(shopFrame);
+        if (shopFadeState == -1) {
+            separateScreenOpen = 0;
+            shopScreenOpen = separateScreenOpen;
         }
-        D_00DC5D20 ^= 1;
-        D_00DC5D00++;
+        shopFrameToggle ^= 1;
+        shopFrame++;
     }
-    if (D_00DC8360 != 1 && D_00DC5D1C == -1) {
-        func_0071614B();
-        D_00DB28DC = 1;
+    if (shopScreenOpen != 1 && shopFadeState == -1) {
+        CloseShopScreen();
+        menuIsFinished = 1;
     }
 }

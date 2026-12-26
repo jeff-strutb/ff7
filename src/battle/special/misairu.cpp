@@ -1,225 +1,264 @@
 #include "game.h"
 
-/* @draft 0x005556D0 ff7 func_005556D0 */
-void func_005556D0(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+ *      MISAIRU, missile, unless they are there already.
+ * HOW: Asks for the 4 files of the folder SPECIAL/MISAIRU with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x005556D0 ff7 LoadMisairuDrawings */
+void LoadMisairuDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B60790) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_0089D810;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/MISAIRU", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B60790, local_18e);
+    if (battleResources && !misairuSet) {
+        fileCount = 4;
+        drawings = misairuFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/MISAIRU", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&misairuSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00555760 ff7 func_00555760 */
-void func_00555760(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that fires a missile at its target. The
+ *      game's name for its files is MISAIRU, missile.
+ * HOW: Loads the drawings, sets the place for the drawing packets and starts the targets.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00555760 ff7 StartMisairuEffect */
+void StartMisairuEffect(int targets, int attacker)
 {
-    func_005556D0();
-    D_00B6078C = (S_0044246C_m50 *)D_00D7FB00;
-    func_00555784(arg0, arg1);
+    LoadMisairuDrawings();
+    misairuPacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    StartMisairuTargets(targets, attacker);
 }
 
-/* @draft 0x00555784 ff7 func_00555784 */
-void func_00555784(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Misairu attack on all its targets.
+ * HOW: Starts the effect on each target with 4 frames between them and plays sound 130 where
+ *      the attacker stands.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00555784 ff7 StartMisairuTargets */
+void StartMisairuTargets(int targets, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_005557B4);
-    func_00430CA2(130, arg1, 64);
+    ForEachTarget(targets, attacker, 4, (int)StartMisairuOnTarget);
+    PlayBattleSoundAtActor(130, attacker, 64);
 }
 
-/* @draft 0x005557B4 ff7 func_005557B4 */
-void func_005557B4(int arg0, int arg1)
+/* WHAT IT DOES: Starts the missile of the Misairu attack for one target.
+ * HOW: The task gets the place of the attacker's tenth attach part, the middle of the target
+ *      and its number.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005557B4 ff7 StartMisairuOnTarget */
+void StartMisairuOnTarget(int victim, int attacker)
 {
-    S_005557B4_m4 *local_4i;
+    EffectTask *started;
 
-    local_4i = (S_005557B4_m4 *)(func_005BEBC0((int)func_0055582A) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
+    started = &effectTasks[StartEffectTask((int)RunMisairu)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)started + 4));
+    GetActorBonePosition(victim, battleActorStates[victim].centerPart, (PointWork *)((int)started + 12));
+    started->target = victim;
 }
 
-/* @draft 0x0055582A ff7 func_0055582A */
-void func_0055582A(void)
+/* WHAT IT DOES: Runs the Misairu attack on one target frame by frame.
+ * HOW: Frame 0 fires the missile with a fifteenth of the way as its step. The target is hit on
+ *      frame 20, and from frame 21 to 23 two blasts a frame appear round it. Ends after 40
+ *      frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055582A ff7 RunMisairu */
+void RunMisairu(void)
 {
-    int unused_54c[11];
-    S_0055582A_m28 *local_28f;
-    int unused_24p;
-    s16 local_20c;
-    int unused_1Cn[2];
-    S_0055582A_m14 *local_14o;
-    int unused_10g[4];
+    int curUnused[11];
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    int spare[2];
+    MovingEffectTask *current;
+    int unused[4];
 
-    local_14o = (S_0055582A_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_14o->f02) {
-            local_28f = (S_0055582A_m28 *)(func_005BEBC0((int)func_00555B50) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28f->f04 = local_14o->f04;
-            local_28f->f06 = local_14o->f06;
-            local_28f->f08 = local_14o->f08;
-            local_28f->f14 = func_00662033(local_14o->f0C - local_14o->f04, local_14o->f10 - local_14o->f08);
-            local_28f->f0C = (local_14o->f0C - local_14o->f04) / 15;
-            local_28f->f0E = (local_14o->f0E - local_14o->f06) / 15;
-            local_28f->f10 = (local_14o->f10 - local_14o->f08) / 15;
-            local_28f->f1A = 50;
+        if (!current->frame) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMisairuMissile)];
+            child->x = current->x;
+            child->y = current->y;
+            child->z = current->z;
+            child->valueC = PsxArcTan(current->stepX - current->x, current->stepZ - current->z);
+            child->stepX = (current->stepX - current->x) / 15;
+            child->stepY = (current->stepY - current->y) / 15;
+            child->stepZ = (current->stepZ - current->z) / 15;
+            child->stepD = 50;
         }
-        if (local_14o->f02 == 20) {
-            func_005C00C8(local_14o->f1C);
+        if (current->frame == 20) {
+            ShowTargetHit(current->target);
         }
-        if (local_14o->f02 > 20 && local_14o->f02 < 24) {
-            for (local_20c = 0; local_20c < 2; local_20c++) {
-                local_28f = (S_0055582A_m28 *)(func_005BEBC0((int)func_00555A7F) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_14o->f1C, D_00BD2828[local_14o->f1C].f2B, (P_00BADF18 *)((int)local_28f + 4));
-                local_28f->f04 += rand() % 1000 - 500;
-                local_28f->f06 += rand() % 1000 - 500;
-                local_28f->f08 += rand() % 1000 - 500;
+        if (current->frame > 20 && current->frame < 24) {
+            for (i = 0; i < 2; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMisairuBlast)];
+                GetActorBonePosition(current->target, battleActorStates[current->target].centerPart, (PointWork *)((int)child + 4));
+                child->x += rand() % 1000 - 500;
+                child->y += rand() % 1000 - 500;
+                child->z += rand() % 1000 - 500;
             }
         }
-        local_14o->f02++;
-        if (local_14o->f02 == 40) {
-            local_14o->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 40) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00555A7F ff7 func_00555A7F */
-void func_00555A7F(void)
+/* WHAT IT DOES: Draws one blast at the target of the Misairu attack.
+ * HOW: The picture faces the camera at twice its size and ends after the last frame. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00555A7F ff7 DrawMisairuBlast */
+void DrawMisairuBlast(void)
 {
-    S_00555A7F_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00555A7F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089D860 = func_00688985(3, D_00B60790);
-    D_0089D864 = func_00688945(3, D_00B60790);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_0089D86C = local_4i->f02;
-    D_00B6078C = func_005D1F6B((S_005D1F6B_8 *)&D_0089D860, D_00BD27D8 + 112, 12, D_00B6078C);
-    if (!D_00DB2454 && D_0089D860) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089D860->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    misairuBlastSprite = GetSecondOfSet(3, misairuSet);
+    misairuBlastTexture = GetSpriteOfSet(3, misairuSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    misairuBlastFrame = task->frame;
+    misairuPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&misairuBlastSprite, battleOrderingTable + 112, 12, misairuPacketPointer);
+    if (!battlePaused && misairuBlastSprite) {
+        task->frame++;
+        if (task->frame >= misairuBlastSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00555B50 ff7 func_00555B50 */
-void func_00555B50(void)
+/* WHAT IT DOES: Draws the missile of the Misairu attack with its flame and moves it on.
+ * HOW: The flame sits 100 behind the missile. For 6 frames the missile flies at a quarter of
+ *      its speed and drops, then it flies at full speed and draws a trail of 12 pictures behind
+ *      it that flickers in length. Ten orange dots are drawn round the tail each frame. Ends
+ *      after 20 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00555B50 ff7 DrawMisairuMissile */
+void DrawMisairuMissile(void)
 {
-    int local_84h;
-    s16 local_80j[2];
-    s16 local_7Cj;
-    s16 local_78g[2];
-    s16 local_74h;
-    S_00669EEE_m64 *local_70e;
-    int local_6Ci;
-    int local_68[4];
-    int local_58d[2];
-    int local_50d[2];
-    int unused_48m;
-    s16 local_44b;
-    int local_40p;
-    s16 local_3Cd;
-    s16 local_38p;
-    S_00555B50_m34 *local_34n;
-    int unused_30i;
-    int local_2Co[9];
-    s16 local_8i[2];
-    s16 local_4i;
+    int projectionFlagsKept;
+    s16 ownTurn[2];
+    s16 myTurnZ;
+    s16 flamePlace[2];
+    s16 tailZHere;
+    PsxPacket *packet;
+    int oneDepth;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    int notUsed;
+    s16 i;
+    int thisDepthCue;
+    s16 trailStepX;
+    s16 trailStepZ;
+    MovingEffectTask *curMissile;
+    int unused;
+    int curViewMatrix[9];
+    s16 placeSpace[2];
+    s16 pointZ;
 
-    local_34n = (S_00555B50_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089D880 = func_00688905(0, D_00B60790);
-    D_0089D890 = func_00688985(1, D_00B60790);
-    D_0089D894 = func_00688945(1, D_00B60790);
-    D_0089D8A0 = func_00688985(2, D_00B60790);
-    D_0089D8A4 = func_00688945(2, D_00B60790);
-    local_80j[0] = 0xfc00;
-    local_80j[1] = 0xfc00;
-    local_7Cj = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_80j, (S_00663133_8 *)(int)local_68);
-    func_0066217C(local_34n->f14, (S_005D2B8F_C *)(int)local_68);
-    func_00662E50((S_005D2B8F_C *)(int)local_68, (P_00A97BB4 *)D_0089D870);
-    *(int *)((char *)local_58d + 2) = local_34n->f04;
-    *(int *)((char *)local_58d + 6) = local_34n->f06;
-    *(int *)((char *)local_50d + 2) = local_34n->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_68, (S_00660E0B_8 *)(int)local_2Co);
-    func_00663133((S_00663133_8 *)(int)local_2Co);
-    func_006631C7((S_00660E0B_8 *)(int)local_2Co);
-    func_00662E1F(0, 0, 0);
-    D_00B6078C = func_005D1B14((S_005D1B14_8 *)&D_0089D880, D_00BD27D8 + 112, 12, D_00B6078C);
-    local_80j[1] = local_34n->f14;
-    local_7Cj = 0;
-    local_80j[0] = local_7Cj;
-    local_78g[1] = 0;
-    local_78g[0] = local_78g[1];
-    local_74h = 0xff9c;
-    func_00662598((P_009E5084 *)(int)local_80j, (S_005D2B8F_C *)(int)local_68);
-    *(int *)((char *)local_58d + 2) = local_34n->f04;
-    *(int *)((char *)local_58d + 6) = local_34n->f06;
-    *(int *)((char *)local_50d + 2) = local_34n->f08;
-    func_00663133((S_00663133_8 *)(int)local_68);
-    func_006631C7((S_00660E0B_8 *)(int)local_68);
-    func_00662A63((P_009E5084 *)(int)local_78g, (S_00662A63_C *)(int)local_78g, (int *)(int)&local_84h);
-    func_005D2AB4((P_009E5084 *)(int)local_78g, 0x2000, 0);
-    D_0089D89C = local_34n->f02 % D_0089D890->f00->f04;
-    D_00B6078C = func_005D1F6B((S_005D1F6B_8 *)&D_0089D890, D_00BD27D8 + 112, 12, D_00B6078C);
-    if (local_34n->f02 >= 6) {
-        local_8i[0] = local_78g[0];
-        local_8i[1] = local_78g[1];
-        local_4i = local_74h;
-        local_3Cd = -func_00661FF8(local_34n->f14) * (local_34n->f02 % 2 * 80 + 80) >> 12;
-        local_38p = -func_00661FBD(local_34n->f14) * (local_34n->f02 % 2 * 80 + 80) >> 12;
-        for (local_44b = 0; local_44b < 12; local_44b++) {
-            func_005D2AB4((P_009E5084 *)(int)local_8i, 0x2000, 0);
-            D_0089D8AC = local_44b >> 1;
-            D_00B6078C = func_005D1F6B((S_005D1F6B_8 *)&D_0089D8A0, D_00BD27D8 + 112, 12, D_00B6078C);
-            local_8i[0] += local_3Cd;
-            local_4i += local_38p;
+    curMissile = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    misairuMissileModel = GetDrawingOfSet(0, misairuSet);
+    misairuFlameSprite = GetSecondOfSet(1, misairuSet);
+    misairuFlameTexture = GetSpriteOfSet(1, misairuSet);
+    misairuTrailSprite = GetSecondOfSet(2, misairuSet);
+    misairuTrailTexture = GetSpriteOfSet(2, misairuSet);
+    ownTurn[0] = 0xfc00;
+    ownTurn[1] = 0xfc00;
+    myTurnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)ownTurn, (PsxTurnMatrix *)turnMatrix);
+    PsxRotMatrixY(curMissile->valueC, (PsxMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)misairuMissileScale);
+    *(int *)((char *)shiftXY + 2) = curMissile->x;
+    *(int *)((char *)shiftXY + 6) = curMissile->y;
+    *(int *)((char *)shiftDepth + 2) = curMissile->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)curViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curViewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    misairuPacketPointer = DrawEffectModel((ModelDrawRequest *)&misairuMissileModel, battleOrderingTable + 112, 12, misairuPacketPointer);
+    ownTurn[1] = curMissile->valueC;
+    myTurnZ = 0;
+    ownTurn[0] = myTurnZ;
+    flamePlace[1] = 0;
+    flamePlace[0] = flamePlace[1];
+    tailZHere = 0xff9c;
+    PsxRotMatrixYXZ((EffectScratchVector *)ownTurn, (PsxMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = curMissile->x;
+    *(int *)((char *)shiftXY + 6) = curMissile->y;
+    *(int *)((char *)shiftDepth + 2) = curMissile->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    PsxRotTransSV((EffectScratchVector *)flamePlace, (EffectScratchVector *)flamePlace, &projectionFlagsKept);
+    PlaceScaledBillboard((EffectScratchVector *)flamePlace, 0x2000, 0);
+    misairuFlameFrame = curMissile->frame % misairuFlameSprite->kind->frameCount;
+    misairuPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&misairuFlameSprite, battleOrderingTable + 112, 12, misairuPacketPointer);
+    if (curMissile->frame >= 6) {
+        placeSpace[0] = flamePlace[0];
+        placeSpace[1] = flamePlace[1];
+        pointZ = tailZHere;
+        trailStepX = -PsxSin(curMissile->valueC) * (curMissile->frame % 2 * 80 + 80) >> 12;
+        trailStepZ = -PsxCos(curMissile->valueC) * (curMissile->frame % 2 * 80 + 80) >> 12;
+        for (i = 0; i < 12; i++) {
+            PlaceScaledBillboard((EffectScratchVector *)placeSpace, 0x2000, 0);
+            misairuTrailFrame = i >> 1;
+            misairuPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&misairuTrailSprite, battleOrderingTable + 112, 12, misairuPacketPointer);
+            placeSpace[0] += trailStepX;
+            pointZ += trailStepZ;
         }
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        func_00663133((S_00663133_8 *)D_00BEE1E0);
-        func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-        func_00666D40();
-        for (local_44b = 0; local_44b < 10; local_44b++) {
-            local_8i[0] = local_78g[0] + rand() % 400 + (-200);
-            local_8i[1] = local_78g[1] + rand() % 400 + (-200);
-            local_4i = local_74h + rand() % 400 + (-200);
-            local_70e = (S_00669EEE_m64 *)D_00B6078C;
-            local_70e->f00 = local_70e->f00 & 0xffffff | 0x2000000;
-            local_70e->f07 = 104;
-            local_70e->f07 = 106;
-            local_6Ci = func_00667605((P_00A9D7E0 *)(int)local_8i, (int)&local_40p, (int *)(int)&local_84h);
-            if (local_6Ci > 0) {
-                local_70e->f04 = 128;
-                local_70e->f05 = 64;
-                local_70e->f06 = 32;
-                func_00669EEE(local_70e);
+        PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+        UpdateGteMatrices();
+        for (i = 0; i < 10; i++) {
+            placeSpace[0] = flamePlace[0] + rand() % 400 + (-200);
+            placeSpace[1] = flamePlace[1] + rand() % 400 + (-200);
+            pointZ = tailZHere + rand() % 400 + (-200);
+            packet = (PsxPacket *)misairuPacketPointer;
+            packet->tag = packet->tag & 0xffffff | 0x2000000;
+            packet->code = 104;
+            packet->code = 106;
+            oneDepth = PsxTransformCorner0((ScratchCorners *)placeSpace, (int)&thisDepthCue, &projectionFlagsKept);
+            if (oneDepth > 0) {
+                packet->red = 128;
+                packet->green = 64;
+                packet->blue = 32;
+                DrawPsxPrimitive(packet);
             }
         }
-        if (local_34n->f02 < 6) {
-            local_34n->f04 += local_34n->f0C >> 2;
-            local_34n->f06 += (local_34n->f0E >> 2) + local_34n->f1A;
-            local_34n->f08 += local_34n->f10 >> 2;
-            local_34n->f1A -= 5;
+        if (curMissile->frame < 6) {
+            curMissile->x += curMissile->stepX >> 2;
+            curMissile->y += (curMissile->stepY >> 2) + curMissile->stepD;
+            curMissile->z += curMissile->stepZ >> 2;
+            curMissile->stepD -= 5;
         }
-        if (local_34n->f02 >= 6) {
-            local_34n->f04 += local_34n->f0C;
-            local_34n->f06 += local_34n->f0E - 10;
-            local_34n->f08 += local_34n->f10;
+        if (curMissile->frame >= 6) {
+            curMissile->x += curMissile->stepX;
+            curMissile->y += curMissile->stepY - 10;
+            curMissile->z += curMissile->stepZ;
         }
-        local_34n->f02++;
-        if (local_34n->f02 == 20) {
-            local_34n->f00 = 0xffff;
+        curMissile->frame++;
+        if (curMissile->frame == 20) {
+            curMissile->state = 0xffff;
         }
     }
 }

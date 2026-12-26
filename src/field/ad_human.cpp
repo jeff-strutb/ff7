@@ -1,971 +1,1085 @@
 #include "game.h"
 
-/* @draft 0x00633930 ff7 func_00633930 */
-void func_00633930(void)
+/* WHAT IT DOES: Takes memory for the four lists of vectors that belong to the movement on the
+ *      walkmesh.
+ * HOW: Each list has room for 10 vectors of 16 bytes. Whether the memory was given is not
+ *      looked at.
+ * Entry: nothing.
+ * Exit: moveVectorsOne to moveVectorsFour are set. */
+/* @implements 0x00633930 ff7 AllocFieldMoveVectors */
+void AllocFieldMoveVectors(void)
 {
-    D_00CF0DFC = func_0065F871(160, "C:\\FF7\\field\\src\\ad_human.CPP", 47);
-    D_00CF0E00 = func_0065F871(160, "C:\\FF7\\field\\src\\ad_human.CPP", 48);
-    D_00CF0E04 = func_0065F871(160, "C:\\FF7\\field\\src\\ad_human.CPP", 49);
-    D_00CF0E08 = func_0065F871(160, "C:\\FF7\\field\\src\\ad_human.CPP", 50);
+    moveVectorsOne = AllocateMemory(160, "C:\\FF7\\field\\src\\ad_human.CPP", 47);
+    moveVectorsTwo = AllocateMemory(160, "C:\\FF7\\field\\src\\ad_human.CPP", 48);
+    moveVectorsThree = AllocateMemory(160, "C:\\FF7\\field\\src\\ad_human.CPP", 49);
+    moveVectorsFour = AllocateMemory(160, "C:\\FF7\\field\\src\\ad_human.CPP", 50);
 }
 
-/* @draft 0x00633999 ff7 func_00633999 */
-void func_00633999(void)
+/* WHAT IT DOES: Gives the four lists of movement vectors back.
+ * HOW: Each list that is there is freed and its address is set to 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00633999 ff7 FreeFieldMoveVectors */
+void FreeFieldMoveVectors(void)
 {
-    if (D_00CF0DFC) {
-        func_0065F610((int)D_00CF0DFC, "C:\\FF7\\field\\src\\ad_human.CPP", 57);
-        D_00CF0DFC = 0;
+    if (moveVectorsOne) {
+        FreeMemory((int)moveVectorsOne, "C:\\FF7\\field\\src\\ad_human.CPP", 57);
+        moveVectorsOne = 0;
     }
-    if (D_00CF0E00) {
-        func_0065F610((int)D_00CF0E00, "C:\\FF7\\field\\src\\ad_human.CPP", 62);
-        D_00CF0E00 = 0;
+    if (moveVectorsTwo) {
+        FreeMemory((int)moveVectorsTwo, "C:\\FF7\\field\\src\\ad_human.CPP", 62);
+        moveVectorsTwo = 0;
     }
-    if (D_00CF0E04) {
-        func_0065F610((int)D_00CF0E04, "C:\\FF7\\field\\src\\ad_human.CPP", 67);
-        D_00CF0E04 = 0;
+    if (moveVectorsThree) {
+        FreeMemory((int)moveVectorsThree, "C:\\FF7\\field\\src\\ad_human.CPP", 67);
+        moveVectorsThree = 0;
     }
-    if (D_00CF0E08) {
-        func_0065F610((int)D_00CF0E08, "C:\\FF7\\field\\src\\ad_human.CPP", 72);
-        D_00CF0E08 = 0;
-    }
-}
-
-/* @draft 0x00633A40 ff7 func_00633A40 */
-void func_00633A40(void)
-{
-    u16 local_4i;
-
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        *(int *)((char *)D_00CF0E08 + local_4i * 16) = 0;
-        *(int *)((char *)D_00CF0E08 + local_4i * 16 + 4) = 0;
-        *(int *)((char *)D_00CF0E08 + local_4i * 16 + 8) = 0;
-        *(int *)((char *)D_00CF0DFC + local_4i * 16) = 0;
-        *(int *)((char *)D_00CF0DFC + local_4i * 16 + 4) = 0;
-        *(int *)((char *)D_00CF0DFC + local_4i * 16 + 8) = 0;
-        *(int *)((char *)D_00CF0E00 + local_4i * 16) = 0;
-        *(int *)((char *)D_00CF0E00 + local_4i * 16 + 4) = 0;
-        *(int *)((char *)D_00CF0E00 + local_4i * 16 + 8) = 0;
-        *(int *)((char *)D_00CF0E04 + local_4i * 16) = 0;
-        *(int *)((char *)D_00CF0E04 + local_4i * 16 + 4) = 0;
-        *(int *)((char *)D_00CF0E04 + local_4i * 16 + 8) = 0;
+    if (moveVectorsFour) {
+        FreeMemory((int)moveVectorsFour, "C:\\FF7\\field\\src\\ad_human.CPP", 72);
+        moveVectorsFour = 0;
     }
 }
 
-/* @draft 0x00633B9F ff7 func_00633B9F */
-void func_00633B9F(void)
+/* WHAT IT DOES: Sets the four lists of movement vectors to 0. Nothing is known to call it.
+ * HOW: Clears the first three numbers of each of the 10 vectors in every list.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00633A40 ff7 ClearFieldMoveVectors */
+void ClearFieldMoveVectors(void)
 {
-    s16 local_38g;
-    int local_34f;
-    int local_30d[4];
-    int local_20c[4];
-    int local_10a;
-    int local_Cj;
-    int unused_8l[2];
+    u16 vector;
 
-    local_34f = *D_00CF0AE4;
-    D_00CF0DF4 = (P_00CF0DF4 *)((int)D_00CF0AE4 + 4);
-    D_00CF0DF8 = (s16 *)((int)D_00CF0AE4 + local_34f * 24 + 4);
-    if (!D_00CB246A) {
-        D_00CB2CDC = D_00CB2462;
-        D_00CB2D20[D_00CB2CDC].f78 = D_00CB245A;
-        if (D_00CB243C == 0x7fff) {
-            D_00CB2D20[D_00CB2CDC].f0C = (*(s16 *)((char *)D_00CF0DF4 + (D_00CB2D20[D_00CB2CDC].f78 * 3) * 8) + *(s16 *)((char *)D_00CF0DF4 + (D_00CB2D20[D_00CB2CDC].f78 * 3) * 8 + 8) + *(s16 *)((char *)D_00CF0DF4 + (D_00CB2D20[D_00CB2CDC].f78 * 3) * 8 + 16)) / 3 << 12;
-            D_00CB2D20[D_00CB2CDC].f10 = (*(s16 *)((char *)D_00CF0DF4 + (D_00CB2D20[D_00CB2CDC].f78 * 3) * 8 + 2) + *(s16 *)((char *)D_00CF0DF4 + (D_00CB2D20[D_00CB2CDC].f78 * 3) * 8 + 10) + *(s16 *)((char *)D_00CF0DF4 + (D_00CB2D20[D_00CB2CDC].f78 * 3) * 8 + 18)) / 3 << 12;
-            D_00CB2D20[D_00CB2CDC].f14 = (*(s16 *)((char *)D_00CF0DF4 + (D_00CB2D20[D_00CB2CDC].f78 * 3) * 8 + 4) + *(s16 *)((char *)D_00CF0DF4 + (D_00CB2D20[D_00CB2CDC].f78 * 3) * 8 + 12) + *(s16 *)((char *)D_00CF0DF4 + (D_00CB2D20[D_00CB2CDC].f78 * 3) * 8 + 20)) / 3 << 12;
+    for (vector = 0; vector < 10; vector++) {
+        *(int *)((char *)moveVectorsFour + vector * 16) = 0;
+        *(int *)((char *)moveVectorsFour + vector * 16 + 4) = 0;
+        *(int *)((char *)moveVectorsFour + vector * 16 + 8) = 0;
+        *(int *)((char *)moveVectorsOne + vector * 16) = 0;
+        *(int *)((char *)moveVectorsOne + vector * 16 + 4) = 0;
+        *(int *)((char *)moveVectorsOne + vector * 16 + 8) = 0;
+        *(int *)((char *)moveVectorsTwo + vector * 16) = 0;
+        *(int *)((char *)moveVectorsTwo + vector * 16 + 4) = 0;
+        *(int *)((char *)moveVectorsTwo + vector * 16 + 8) = 0;
+        *(int *)((char *)moveVectorsThree + vector * 16) = 0;
+        *(int *)((char *)moveVectorsThree + vector * 16 + 4) = 0;
+        *(int *)((char *)moveVectorsThree + vector * 16 + 8) = 0;
+    }
+}
+
+/* WHAT IT DOES: Prepares the walkmesh of a field that was just entered and puts the player's
+ *      model at the place of entry.
+ * HOW: Finds the triangles, 24 bytes each, behind the count at the start of the section, and
+ *      the list of neighbours behind the triangles. When the player is not locked his model
+ *      gets the triangle of the entry. An entryX of 0x7FFF means that no place was given, and
+ *      the middle of the triangle is taken; otherwise the entry point is used and its height is
+ *      worked out from the triangle. The model's size, walking speed (scale * 1024 / 512) and
+ *      animation speed (16) are set, and every model's walk turn is cleared.
+ * Entry: nothing.
+ * Exit: walkTriangles and walkNeighbours point into the walkmesh section; the state of the
+ *        player's model is filled. */
+/* @implements 0x00633B9F ff7 PlacePlayerOnWalkmesh */
+void PlacePlayerOnWalkmesh(void)
+{
+    s16 iHere;
+    int ownTriangleCount;
+    int edgeTwoNow[4];
+    int edgeOne[4];
+    int groundX;
+    int theGroundY;
+    int unused[2];
+
+    ownTriangleCount = *walkmeshSection;
+    walkTriangles = (void *)((int)walkmeshSection + 4);
+    walkNeighbours = (s16 *)((int)walkmeshSection + ownTriangleCount * 24 + 4);
+    if (!playerLocked) {
+        playerModelSlot = playerModel;
+        fieldModelStates[playerModelSlot].triangle = entryTriangle;
+        if (entryX == 0x7fff) {
+            fieldModelStates[playerModelSlot].x = (*(s16 *)((char *)walkTriangles + (fieldModelStates[playerModelSlot].triangle * 3) * 8) + *(s16 *)((char *)walkTriangles + (fieldModelStates[playerModelSlot].triangle * 3) * 8 + 8) + *(s16 *)((char *)walkTriangles + (fieldModelStates[playerModelSlot].triangle * 3) * 8 + 16)) / 3 << 12;
+            fieldModelStates[playerModelSlot].y = (*(s16 *)((char *)walkTriangles + (fieldModelStates[playerModelSlot].triangle * 3) * 8 + 2) + *(s16 *)((char *)walkTriangles + (fieldModelStates[playerModelSlot].triangle * 3) * 8 + 10) + *(s16 *)((char *)walkTriangles + (fieldModelStates[playerModelSlot].triangle * 3) * 8 + 18)) / 3 << 12;
+            fieldModelStates[playerModelSlot].z = (*(s16 *)((char *)walkTriangles + (fieldModelStates[playerModelSlot].triangle * 3) * 8 + 4) + *(s16 *)((char *)walkTriangles + (fieldModelStates[playerModelSlot].triangle * 3) * 8 + 12) + *(s16 *)((char *)walkTriangles + (fieldModelStates[playerModelSlot].triangle * 3) * 8 + 20)) / 3 << 12;
         } else {
-            D_00CB2D20[D_00CB2CDC].f0C = D_00CB243C << 12;
-            D_00CB2D20[D_00CB2CDC].f10 = D_00CB243E << 12;
-            func_00649A16((S_00649A16_8 *)(int)local_20c, (S_00649A16_C *)((int)D_00CF0DF4 + D_00CB2D20[D_00CB2CDC].f78 * 3 * 8 + 8), (S_00649A16_10 *)((int)D_00CF0DF4 + D_00CB2D20[D_00CB2CDC].f78 * 3 * 8));
-            func_00649A16((S_00649A16_8 *)(int)local_30d, (S_00649A16_C *)((int)D_00CF0DF4 + D_00CB2D20[D_00CB2CDC].f78 * 3 * 8 + 16), (S_00649A16_10 *)((int)D_00CF0DF4 + D_00CB2D20[D_00CB2CDC].f78 * 3 * 8 + 8));
-            local_10a = D_00CB243C;
-            local_Cj = D_00CB243E;
-            D_00CB2D20[D_00CB2CDC].f14 = func_00649A5A((S_00649A5A_8 *)(int)local_20c, (S_00649A5A_C *)(int)local_30d, (S_00649A5A_10 *)(int)&local_10a, (S_00649A5A_14 *)((int)D_00CF0DF4 + D_00CB2D20[D_00CB2CDC].f78 * 3 * 8)) << 12;
+            fieldModelStates[playerModelSlot].x = entryX << 12;
+            fieldModelStates[playerModelSlot].y = entryY << 12;
+            SubtractFieldVertices((FieldVector *)edgeOne, (PsxShortVector *)((int)walkTriangles + fieldModelStates[playerModelSlot].triangle * 3 * 8 + 8), (PsxShortVector *)((int)walkTriangles + fieldModelStates[playerModelSlot].triangle * 3 * 8));
+            SubtractFieldVertices((FieldVector *)edgeTwoNow, (PsxShortVector *)((int)walkTriangles + fieldModelStates[playerModelSlot].triangle * 3 * 8 + 16), (PsxShortVector *)((int)walkTriangles + fieldModelStates[playerModelSlot].triangle * 3 * 8 + 8));
+            groundX = entryX;
+            theGroundY = entryY;
+            fieldModelStates[playerModelSlot].z = GetHeightOnTriangle((FieldVector *)edgeOne, (FieldVector *)edgeTwoNow, (GroundPoint *)&groundX, (PsxShortVector *)((int)walkTriangles + fieldModelStates[playerModelSlot].triangle * 3 * 8)) << 12;
         }
-        D_00CB2D20[D_00CB2CDC].f72 = D_00CB2448 * 34 >> 9;
-        D_00CB2D20[D_00CB2CDC].f76 = D_00CB2448 * 0x400 >> 9;
-        D_00CB2D20[D_00CB2CDC].f66 = 16;
+        fieldModelStates[playerModelSlot].solidRadius = fieldScale * 34 >> 9;
+        fieldModelStates[playerModelSlot].moveSpeed = fieldScale * 0x400 >> 9;
+        fieldModelStates[playerModelSlot].animSpeed = 16;
     }
-    for (local_38g = 0; local_38g < D_00CF0DEE; local_38g++) {
-        D_00CB2D20[local_38g].f35 = 0;
+    for (iHere = 0; iHere < fieldModelCount; iHere++) {
+        fieldModelStates[iHere].walkTurn = 0;
     }
 }
 
-/* @draft 0x00633FA2 ff7 func_00633FA2 */
-void func_00633FA2(void)
+/* WHAT IT DOES: Reads the number of triangles and does nothing with it. Nothing is known to
+ *      call it.
+ * HOW: Takes the number at the start of the walkmesh section into a variable that nothing uses.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00633FA2 ff7 ReadTriangleCountStub */
+void ReadTriangleCountStub(void)
 {
-    int local_4i;
+    int triangleCount;
 
-    local_4i = *(int *)D_00CF0AE4;
+    triangleCount = *(int *)walkmeshSection;
 }
 
-/* @draft 0x00633FB4 ff7 func_00633FB4 */
-void func_00633FB4(void)
+/* WHAT IT DOES: Does nothing. Nothing is known to call it.
+ * HOW: The function is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00633FB4 ff7 FieldMoveStub */
+void FieldMoveStub(void)
 {
 }
 
-/* @draft 0x00633FB9 ff7 func_00633FB9 */
-void func_00633FB9(int arg0, s16 arg1)
+/* WHAT IT DOES: Lets the player walk aslant while a shoulder button is held.
+ * HOW: Button bit 8 turns the walk by 224 units (an eighth of a turn back), bit 4 by 32 units
+ *      (an eighth of a turn on), of 256 a turn; without either the turn is 0. It happens only
+ *      while the player is not locked. The buttons that are given are not looked at; the ones
+ *      that are down are read from the field's own buttons.
+ * Entry: the buttons, the player's model.
+ * Exit: walkTurn of the model is set. */
+/* @implements 0x00633FB9 ff7 TurnPlayerWalkByShoulderKeys */
+void TurnPlayerWalkByShoulderKeys(int keys, s16 model)
 {
-    if (!D_00CB246A) {
-        if (D_00CB24B0 & 8) {
-            D_00CB2D20[arg1].f35 = 224;
-        } else if (D_00CB24B0 & 4) {
-            D_00CB2D20[arg1].f35 = 32;
+    if (!playerLocked) {
+        if (fieldKeysHeld & 8) {
+            fieldModelStates[model].walkTurn = 224;
+        } else if (fieldKeysHeld & 4) {
+            fieldModelStates[model].walkTurn = 32;
         } else {
-            D_00CB2D20[arg1].f35 = 0;
+            fieldModelStates[model].walkTurn = 0;
         }
     }
 }
 
-/* @draft 0x00634019 ff7 func_00634019 */
-void func_00634019(s16 arg0)
+/* WHAT IT DOES: Moves the animation of one field model on by a frame.
+ * HOW: When the wanted animation is not the one that is set, it is set and its last frame is
+ *      looked up. Then the speed is added to the frame, unless all models stand still or the
+ *      model is the one that waits while a slow frame is caught up. The player's animation
+ *      starts again after its last frame; the animation of any other model stays on its last
+ *      frame.
+ * Entry: model.
+ * Exit: nothing. */
+/* @implements 0x00634019 ff7 AdvanceFieldModelAnim */
+void AdvanceFieldModelAnim(s16 model)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphicsState;
 
-    if (D_00CB2D20[arg0].f64 != D_00CF0DE8[arg0].f174) {
-        func_00638B1B((S_0063E1EB_m184 *)((int)D_00CF0DE8 + arg0 * 400), D_00CB2D20[arg0].f64);
-        D_00CB2D20[arg0].f68 = 0;
+    if (fieldModelStates[model].anim != fieldModels[model].anim) {
+        SetFieldModelAnim((FieldModelSlot *)((int)fieldModels + model * 400), fieldModelStates[model].anim);
+        fieldModelStates[model].animFrame = 0;
     }
-    if (!D_00CB246B) {
-        local_4i = func_00675C8B();
-        if (D_008FBADC == -1) {
-            D_00CB2D20[arg0].f68 += D_00CB2D20[arg0].f66;
-        } else if (D_00CF1148) {
-            if (arg0 != D_008FBADC) {
-                D_00CB2D20[arg0].f68 += D_00CB2D20[arg0].f66;
+    if (!modelsStandStill) {
+        graphicsState = GetGraphicsState();
+        if (noCatchUpModel == -1) {
+            fieldModelStates[model].animFrame += fieldModelStates[model].animSpeed;
+        } else if (fieldFrameLate) {
+            if (model != noCatchUpModel) {
+                fieldModelStates[model].animFrame += fieldModelStates[model].animSpeed;
             }
         } else {
-            D_00CB2D20[arg0].f68 += D_00CB2D20[arg0].f66;
+            fieldModelStates[model].animFrame += fieldModelStates[model].animSpeed;
         }
-        if (arg0 == D_00CB2CDC && !D_00CB246A) {
-            D_00CB2D20[arg0].f6A = D_00CF0DE8[arg0].f178->f08 - 1;
-            if (D_00CB2D20[arg0].f68 > D_00CB2D20[arg0].f6A * 16) {
-                D_00CB2D20[arg0].f68 = 0;
+        if (model == playerModelSlot && !playerLocked) {
+            fieldModelStates[model].lastFrame = fieldModels[model].scene->frameCount - 1;
+            if (fieldModelStates[model].animFrame > fieldModelStates[model].lastFrame * 16) {
+                fieldModelStates[model].animFrame = 0;
             }
-        } else if (D_00CB2D20[arg0].f68 > D_00CB2D20[arg0].f6A * 16) {
-            D_00CB2D20[arg0].f68 = D_00CB2D20[arg0].f6A * 16;
+        } else if (fieldModelStates[model].animFrame > fieldModelStates[model].lastFrame * 16) {
+            fieldModelStates[model].animFrame = fieldModelStates[model].lastFrame * 16;
         }
     }
 }
 
-/* @draft 0x00634236 ff7 func_00634236 */
-void func_00634236(int arg0)
+/* WHAT IT DOES: Moves every model of the field on by one frame: turns, shifts, the player's
+ *      walk from the buttons, scripted walks, jumps and ladders.
+ * HOW: First it marks which models are shown. Turns and shifts that are running go on, evenly
+ *      or smoothly, and get state 3 when they are done. The player's model takes one of eight
+ *      directions from the direction buttons, plus the direction that the field gives to the up
+ *      button and the turn by the shoulder buttons; with the run button it moves at scale *
+ *      4096 / 512, else at 1024 parts, and other speeds count while a movie plays as the
+ *      background. A step that was made counts for the battles. Then the scripted ways of
+ *      moving are done: 1 walks to a goal; 3 jumps, with a fall that grows with the square of
+ *      the time; 4 and 5 are ladders, climbed with up and down or with left and right by the
+ *      player and without any button by another model. A ladder has a step for every 4 units of
+ *      its length.
+ * Entry: the buttons that are down.
+ * Exit: the states of all models are changed. */
+/* @implements 0x00634236 ff7 UpdateFieldModels */
+void UpdateFieldModels(int keys)
 {
-    int local_3Cn;
-    s16 local_38g;
-    int local_34f[4];
-    int local_24g;
-    int local_20e;
-    int local_1Ce;
-    int unused_18l;
-    int local_14a;
-    int local_10o;
-    int unused_Co[2];
-    int local_4i;
+    int theDistance;
+    s16 theModel;
+    int edgeTwoHeld[4];
+    int edgeOne;
+    int deltaYNow;
+    int deltaZNow;
+    int notUsed;
+    int ownGoalX;
+    int ownGoalY;
+    int unused[2];
+    int moved;
 
-    for (local_38g = 0; local_38g < D_00CF0DEE; local_38g++) {
-        if (D_00CB2D20[local_38g].f62 == 1) {
-            D_00CF0DE8[local_38g].f16C = 1;
+    for (theModel = 0; theModel < fieldModelCount; theModel++) {
+        if (*(s8 *)&fieldModelStates[theModel].visible == 1) {
+            fieldModels[theModel].shown = 1;
         } else {
-            D_00CF0DE8[local_38g].f16C = 0;
+            fieldModels[theModel].shown = 0;
         }
     }
-    for (local_38g = 0; local_38g < D_00CF0DEE; local_38g++) {
-        switch (D_00CB2D20[local_38g].f3B) {
+    for (theModel = 0; theModel < fieldModelCount; theModel++) {
+        switch (fieldModelStates[theModel].turnMode) {
         case 0:
             break;
         case 1:
-            D_00CB2D20[local_38g].f38 = func_00642D54(D_00CB2D20[local_38g].f3C, D_00CB2D20[local_38g].f3E, D_00CB2D20[local_38g].f39, D_00CB2D20[local_38g].f3A) & 0xff;
-            if (D_00CB2D20[local_38g].f3A == D_00CB2D20[local_38g].f39) {
-                D_00CB2D20[local_38g].f3B = 3;
+            fieldModelStates[theModel].direction = InterpolateLinear(fieldModelStates[theModel].turnFrom, fieldModelStates[theModel].turnTo, fieldModelStates[theModel].turnSteps, fieldModelStates[theModel].turnStep) & 0xff;
+            if (fieldModelStates[theModel].turnStep == fieldModelStates[theModel].turnSteps) {
+                fieldModelStates[theModel].turnMode = 3;
             } else {
-                D_00CB2D20[local_38g].f3A++;
+                fieldModelStates[theModel].turnStep++;
             }
             break;
         case 2:
-            D_00CB2D20[local_38g].f38 = func_00642DA2(D_00CB2D20[local_38g].f3C, D_00CB2D20[local_38g].f3E, D_00CB2D20[local_38g].f39, D_00CB2D20[local_38g].f3A) & 0xff;
-            if (D_00CB2D20[local_38g].f3A == D_00CB2D20[local_38g].f39) {
-                D_00CB2D20[local_38g].f3B = 3;
+            fieldModelStates[theModel].direction = InterpolateSmooth(fieldModelStates[theModel].turnFrom, fieldModelStates[theModel].turnTo, fieldModelStates[theModel].turnSteps, fieldModelStates[theModel].turnStep) & 0xff;
+            if (fieldModelStates[theModel].turnStep == fieldModelStates[theModel].turnSteps) {
+                fieldModelStates[theModel].turnMode = 3;
             } else {
-                D_00CB2D20[local_38g].f3A++;
+                fieldModelStates[theModel].turnStep++;
             }
         }
     }
-    for (local_38g = 0; local_38g < D_00CF0DEE; local_38g++) {
-        switch (D_00CB2D20[local_38g].f5C) {
+    for (theModel = 0; theModel < fieldModelCount; theModel++) {
+        switch (fieldModelStates[theModel].offsetMode) {
         case 0:
             break;
         case 1:
-            D_00CB2D20[local_38g].f40 = func_00642D54(D_00CB2D20[local_38g].f44, D_00CB2D20[local_38g].f46, D_00CB2D20[local_38g].f58, D_00CB2D20[local_38g].f5A);
-            D_00CB2D20[local_38g].f48 = func_00642D54(D_00CB2D20[local_38g].f4C, D_00CB2D20[local_38g].f4E, D_00CB2D20[local_38g].f58, D_00CB2D20[local_38g].f5A);
-            D_00CB2D20[local_38g].f50 = func_00642D54(D_00CB2D20[local_38g].f54, D_00CB2D20[local_38g].f56, D_00CB2D20[local_38g].f58, D_00CB2D20[local_38g].f5A);
-            if (D_00CB2D20[local_38g].f5A == D_00CB2D20[local_38g].f58) {
-                D_00CB2D20[local_38g].f5C = 3;
+            fieldModelStates[theModel].offsetX = InterpolateLinear(fieldModelStates[theModel].offsetFromX, fieldModelStates[theModel].offsetToX, fieldModelStates[theModel].offsetSteps, fieldModelStates[theModel].offsetStep);
+            fieldModelStates[theModel].offsetY = InterpolateLinear(fieldModelStates[theModel].offsetFromY, fieldModelStates[theModel].offsetToY, fieldModelStates[theModel].offsetSteps, fieldModelStates[theModel].offsetStep);
+            fieldModelStates[theModel].offsetZ = InterpolateLinear(fieldModelStates[theModel].offsetFromZ, fieldModelStates[theModel].offsetToZ, fieldModelStates[theModel].offsetSteps, fieldModelStates[theModel].offsetStep);
+            if (fieldModelStates[theModel].offsetStep == fieldModelStates[theModel].offsetSteps) {
+                fieldModelStates[theModel].offsetMode = 3;
             } else {
-                D_00CB2D20[local_38g].f5A++;
+                fieldModelStates[theModel].offsetStep++;
             }
-            if (local_38g == D_00CB2CDC) {
-                func_00637DF8((S_00637DF8_8 *)&D_00CB3620[0].f00);
+            if (theModel == playerModelSlot) {
+                ClearFieldLineFacing((FieldLine *)&fieldLines[0].startX);
             }
             break;
         case 2:
-            D_00CB2D20[local_38g].f40 = func_00642DA2(D_00CB2D20[local_38g].f44, D_00CB2D20[local_38g].f46, D_00CB2D20[local_38g].f58, D_00CB2D20[local_38g].f5A);
-            D_00CB2D20[local_38g].f48 = func_00642DA2(D_00CB2D20[local_38g].f4C, D_00CB2D20[local_38g].f4E, D_00CB2D20[local_38g].f58, D_00CB2D20[local_38g].f5A);
-            D_00CB2D20[local_38g].f50 = func_00642DA2(D_00CB2D20[local_38g].f54, D_00CB2D20[local_38g].f56, D_00CB2D20[local_38g].f58, D_00CB2D20[local_38g].f5A);
-            if (D_00CB2D20[local_38g].f5A == D_00CB2D20[local_38g].f58) {
-                D_00CB2D20[local_38g].f5C = 3;
+            fieldModelStates[theModel].offsetX = InterpolateSmooth(fieldModelStates[theModel].offsetFromX, fieldModelStates[theModel].offsetToX, fieldModelStates[theModel].offsetSteps, fieldModelStates[theModel].offsetStep);
+            fieldModelStates[theModel].offsetY = InterpolateSmooth(fieldModelStates[theModel].offsetFromY, fieldModelStates[theModel].offsetToY, fieldModelStates[theModel].offsetSteps, fieldModelStates[theModel].offsetStep);
+            fieldModelStates[theModel].offsetZ = InterpolateSmooth(fieldModelStates[theModel].offsetFromZ, fieldModelStates[theModel].offsetToZ, fieldModelStates[theModel].offsetSteps, fieldModelStates[theModel].offsetStep);
+            if (fieldModelStates[theModel].offsetStep == fieldModelStates[theModel].offsetSteps) {
+                fieldModelStates[theModel].offsetMode = 3;
             } else {
-                D_00CB2D20[local_38g].f5A++;
+                fieldModelStates[theModel].offsetStep++;
             }
-            if (local_38g == D_00CB2CDC) {
-                func_00637DF8((S_00637DF8_8 *)&D_00CB3620[0].f00);
+            if (theModel == playerModelSlot) {
+                ClearFieldLineFacing((FieldLine *)&fieldLines[0].startX);
             }
         }
     }
-    for (local_38g = 0; local_38g < D_00CF0DEE; local_38g++) {
-        if (!D_00CB2D20[local_38g].f63) {
-            if (local_38g == D_00CB2CDC) {
-                if (D_00CB246A == 1) {
-                    func_00634019(local_38g);
+    for (theModel = 0; theModel < fieldModelCount; theModel++) {
+        if (!fieldModelStates[theModel].moveMode) {
+            if (theModel == playerModelSlot) {
+                if (playerLocked == 1) {
+                    AdvanceFieldModelAnim(theModel);
                     continue;
                 }
-                D_00CB2D20[D_00CB2CDC].f64 = D_00CB2464;
-                func_00633FB9(arg0, D_00CB2CDC);
-                if (arg0 & 0x40) {
-                    if (!D_00CB2472) {
-                        D_00CB2D20[D_00CB2CDC].f76 = D_00CB2448 << 12 >> 9;
+                fieldModelStates[playerModelSlot].anim = playerIdleAnim;
+                TurnPlayerWalkByShoulderKeys(keys, playerModelSlot);
+                if (keys & 0x40) {
+                    if (!backgroundMovie) {
+                        fieldModelStates[playerModelSlot].moveSpeed = fieldScale << 12 >> 9;
                     } else {
-                        D_00CB2D20[D_00CB2CDC].f76 = D_00CB2448 * 0x1800 >> 9;
+                        fieldModelStates[playerModelSlot].moveSpeed = fieldScale * 0x1800 >> 9;
                     }
-                } else if (!D_00CB2472) {
-                    D_00CB2D20[D_00CB2CDC].f76 = D_00CB2448 * 0x400 >> 9;
+                } else if (!backgroundMovie) {
+                    fieldModelStates[playerModelSlot].moveSpeed = fieldScale * 0x400 >> 9;
                 } else {
-                    D_00CB2D20[D_00CB2CDC].f76 = D_00CB2448 * 0xc00 >> 10;
+                    fieldModelStates[playerModelSlot].moveSpeed = fieldScale * 0xc00 >> 10;
                 }
-                if (arg0 & 0xf000) {
-                    if (arg0 & 0x1000) {
-                        D_00CB2D20[local_38g].f36 = 0;
-                        if (arg0 & 0x8000) {
-                            D_00CB2D20[local_38g].f36 = 32;
+                if (keys & 0xf000) {
+                    if (keys & 0x1000) {
+                        fieldModelStates[theModel].moveDirection = 0;
+                        if (keys & 0x8000) {
+                            fieldModelStates[theModel].moveDirection = 32;
                         }
-                        if (arg0 & 0x2000) {
-                            D_00CB2D20[local_38g].f36 = 224;
+                        if (keys & 0x2000) {
+                            fieldModelStates[theModel].moveDirection = 224;
                         }
-                    } else if (arg0 & 0x4000) {
-                        D_00CB2D20[local_38g].f36 = 128;
-                        if (arg0 & 0x8000) {
-                            D_00CB2D20[local_38g].f36 = 96;
+                    } else if (keys & 0x4000) {
+                        fieldModelStates[theModel].moveDirection = 128;
+                        if (keys & 0x8000) {
+                            fieldModelStates[theModel].moveDirection = 96;
                         }
-                        if (arg0 & 0x2000) {
-                            D_00CB2D20[local_38g].f36 = 160;
+                        if (keys & 0x2000) {
+                            fieldModelStates[theModel].moveDirection = 160;
                         }
                     } else {
-                        if (arg0 & 0x2000) {
-                            D_00CB2D20[local_38g].f36 = 192;
+                        if (keys & 0x2000) {
+                            fieldModelStates[theModel].moveDirection = 192;
                         }
-                        if (arg0 & 0x8000) {
-                            D_00CB2D20[local_38g].f36 = 64;
+                        if (keys & 0x8000) {
+                            fieldModelStates[theModel].moveDirection = 64;
                         }
                     }
-                    D_00CB2D20[local_38g].f36 += D_00CF0B04->f09 + D_00CB2D20[local_38g].f35;
-                    local_4i = func_00636BB1(local_38g);
-                    if (!D_00CB2D20[local_38g].f37) {
-                        D_00CB2D20[local_38g].f38 = D_00CB2D20[local_38g].f36;
+                    fieldModelStates[theModel].moveDirection += fieldTriggers->controlDirection + fieldModelStates[theModel].walkTurn;
+                    moved = StepFieldModel(theModel);
+                    if (!fieldModelStates[theModel].keepsFacing) {
+                        fieldModelStates[theModel].direction = fieldModelStates[theModel].moveDirection;
                     }
-                    if (D_00CB2439 != 1 && local_4i == 1) {
-                        func_0060B236();
+                    if (fieldRequest != 1 && moved == 1) {
+                        CountEncounterStep();
                     }
                 }
             }
-            func_00634019(local_38g);
+            AdvanceFieldModelAnim(theModel);
         }
     }
-    for (local_38g = 0; local_38g < D_00CF0DEE; local_38g++) {
-        if (D_00CB2D20[local_38g].f63 == 1) {
-            if (D_00CB246B == 1) {
+    for (theModel = 0; theModel < fieldModelCount; theModel++) {
+        if (fieldModelStates[theModel].moveMode == 1) {
+            if (modelsStandStill == 1) {
                 continue;
             }
-            D_00CB2D20[local_38g].f35 = 0;
-            local_4i = func_00636611((S_00636611_8 *)(local_38g * 136 + (int)&D_00CB2D20[0].f00), D_00CB2D20[local_38g].f6E);
-            if (!local_4i) {
-                D_00CB2D20[local_38g].f70 = 2;
+            fieldModelStates[theModel].walkTurn = 0;
+            moved = AimFieldModelAtGoal(&fieldModelStates[theModel], fieldModelStates[theModel].moveRange);
+            if (!moved) {
+                fieldModelStates[theModel].moveState = 2;
             } else {
-                D_00CB2D20[local_38g].f70 = 1;
-                func_00636BB1(local_38g);
-                if (!D_00CB2D20[local_38g].f37) {
-                    D_00CB2D20[local_38g].f38 = D_00CB2D20[local_38g].f36;
+                fieldModelStates[theModel].moveState = 1;
+                StepFieldModel(theModel);
+                if (!fieldModelStates[theModel].keepsFacing) {
+                    fieldModelStates[theModel].direction = fieldModelStates[theModel].moveDirection;
                 }
             }
-            func_00634019(local_38g);
-            if (local_38g == D_00CB2CDC) {
-                func_00637DF8((S_00637DF8_8 *)&D_00CB3620[0].f00);
+            AdvanceFieldModelAnim(theModel);
+            if (theModel == playerModelSlot) {
+                ClearFieldLineFacing((FieldLine *)&fieldLines[0].startX);
             }
         }
     }
-    for (local_38g = 0; local_38g < D_00CF0DEE; local_38g++) {
-        if (D_00CB2D20[local_38g].f63 == 3) {
-            if (!D_00CB2D20[local_38g].f70) {
-                D_00CB2D20[local_38g].f35 = 0;
-                D_00CB2D20[local_38g].f18 = D_00CB2D20[local_38g].f0C;
-                D_00CB2D20[local_38g].f1C = D_00CB2D20[local_38g].f10;
-                D_00CB2D20[local_38g].f20 = D_00CB2D20[local_38g].f14;
-                func_00649A16((S_00649A16_8 *)(int)&local_24g, (S_00649A16_C *)(D_00CB2D20[local_38g].f7A * 3 * 8 + (int)D_00CF0DF4 + 8), (S_00649A16_10 *)(D_00CB2D20[local_38g].f7A * 3 * 8 + (int)D_00CF0DF4));
-                func_00649A16((S_00649A16_8 *)(int)local_34f, (S_00649A16_C *)(D_00CB2D20[local_38g].f7A * 3 * 8 + (int)D_00CF0DF4 + 16), (S_00649A16_10 *)(D_00CB2D20[local_38g].f7A * 3 * 8 + (int)D_00CF0DF4 + 8));
-                local_14a = D_00CB2D20[local_38g].f7C / 0x1000;
-                local_10o = D_00CB2D20[local_38g].f80 / 0x1000;
-                D_00CB2D20[local_38g].f84 = func_00649A5A((S_00649A5A_8 *)(int)&local_24g, (S_00649A5A_C *)(int)local_34f, (S_00649A5A_10 *)(int)&local_14a, (S_00649A5A_14 *)(D_00CB2D20[local_38g].f7A * 3 * 8 + (int)D_00CF0DF4)) << 12;
-                D_00CB2D20[local_38g].f2C = (D_00CB2D20[local_38g].f84 - D_00CB2D20[local_38g].f20) / D_00CB2D20[local_38g].f30 - D_00CB2D20[local_38g].f30 * -0x3e80 / 2;
-                D_00CB2D20[local_38g].f32 = 0;
-                D_00CB2D20[local_38g].f70 = 1;
-            } else if (D_00CB2D20[local_38g].f30 == D_00CB2D20[local_38g].f32) {
-                D_00CB2D20[local_38g].f78 = D_00CB2D20[local_38g].f7A;
-                D_00CB2D20[local_38g].f70 = 2;
+    for (theModel = 0; theModel < fieldModelCount; theModel++) {
+        if (fieldModelStates[theModel].moveMode == 3) {
+            if (!fieldModelStates[theModel].moveState) {
+                fieldModelStates[theModel].walkTurn = 0;
+                fieldModelStates[theModel].moveFromX = fieldModelStates[theModel].x;
+                fieldModelStates[theModel].moveFromY = fieldModelStates[theModel].y;
+                fieldModelStates[theModel].moveFromZ = fieldModelStates[theModel].z;
+                SubtractFieldVertices((FieldVector *)&edgeOne, (PsxShortVector *)(fieldModelStates[theModel].goalTriangle * 3 * 8 + (int)walkTriangles + 8), (PsxShortVector *)(fieldModelStates[theModel].goalTriangle * 3 * 8 + (int)walkTriangles));
+                SubtractFieldVertices((FieldVector *)edgeTwoHeld, (PsxShortVector *)(fieldModelStates[theModel].goalTriangle * 3 * 8 + (int)walkTriangles + 16), (PsxShortVector *)(fieldModelStates[theModel].goalTriangle * 3 * 8 + (int)walkTriangles + 8));
+                ownGoalX = fieldModelStates[theModel].goalX / 0x1000;
+                ownGoalY = fieldModelStates[theModel].goalY / 0x1000;
+                fieldModelStates[theModel].goalZ = GetHeightOnTriangle((FieldVector *)&edgeOne, (FieldVector *)edgeTwoHeld, (GroundPoint *)&ownGoalX, (PsxShortVector *)(fieldModelStates[theModel].goalTriangle * 3 * 8 + (int)walkTriangles)) << 12;
+                fieldModelStates[theModel].jumpSpeed = (fieldModelStates[theModel].goalZ - fieldModelStates[theModel].moveFromZ) / fieldModelStates[theModel].moveSteps - fieldModelStates[theModel].moveSteps * -0x3e80 / 2;
+                fieldModelStates[theModel].moveStep = 0;
+                fieldModelStates[theModel].moveState = 1;
+            } else if (fieldModelStates[theModel].moveSteps == fieldModelStates[theModel].moveStep) {
+                fieldModelStates[theModel].triangle = fieldModelStates[theModel].goalTriangle;
+                fieldModelStates[theModel].moveState = 2;
             } else {
-                D_00CB2D20[local_38g].f32++;
-                D_00CB2D20[local_38g].f0C = func_00642D54(D_00CB2D20[local_38g].f18, D_00CB2D20[local_38g].f7C, D_00CB2D20[local_38g].f30, D_00CB2D20[local_38g].f32);
-                D_00CB2D20[local_38g].f10 = func_00642D54(D_00CB2D20[local_38g].f1C, D_00CB2D20[local_38g].f80, D_00CB2D20[local_38g].f30, D_00CB2D20[local_38g].f32);
-                D_00CB2D20[local_38g].f14 = D_00CB2D20[local_38g].f2C * D_00CB2D20[local_38g].f32 + D_00CB2D20[local_38g].f32 * -0x3e80 * D_00CB2D20[local_38g].f32 / 2 + D_00CB2D20[local_38g].f20;
+                fieldModelStates[theModel].moveStep++;
+                fieldModelStates[theModel].x = InterpolateLinear(fieldModelStates[theModel].moveFromX, fieldModelStates[theModel].goalX, fieldModelStates[theModel].moveSteps, fieldModelStates[theModel].moveStep);
+                fieldModelStates[theModel].y = InterpolateLinear(fieldModelStates[theModel].moveFromY, fieldModelStates[theModel].goalY, fieldModelStates[theModel].moveSteps, fieldModelStates[theModel].moveStep);
+                fieldModelStates[theModel].z = fieldModelStates[theModel].jumpSpeed * fieldModelStates[theModel].moveStep + fieldModelStates[theModel].moveStep * -0x3e80 * fieldModelStates[theModel].moveStep / 2 + fieldModelStates[theModel].moveFromZ;
             }
-            func_00634019(local_38g);
-            if (local_38g == D_00CB2CDC) {
-                func_00637DF8((S_00637DF8_8 *)&D_00CB3620[0].f00);
+            AdvanceFieldModelAnim(theModel);
+            if (theModel == playerModelSlot) {
+                ClearFieldLineFacing((FieldLine *)&fieldLines[0].startX);
             }
         }
     }
-    for (local_38g = 0; local_38g < D_00CF0DEE; local_38g++) {
-        if (D_00CB2D20[local_38g].f63 == 4) {
-            if (!D_00CB2D20[local_38g].f70) {
-                D_00CB2D20[local_38g].f35 = 0;
-                D_00CB2D20[local_38g].f18 = D_00CB2D20[local_38g].f0C;
-                D_00CB2D20[local_38g].f1C = D_00CB2D20[local_38g].f10;
-                D_00CB2D20[local_38g].f20 = D_00CB2D20[local_38g].f14;
-                local_24g = (D_00CB2D20[local_38g].f7C - D_00CB2D20[local_38g].f18) / 0x1000;
-                local_20e = (D_00CB2D20[local_38g].f80 - D_00CB2D20[local_38g].f1C) / 0x1000;
-                local_1Ce = (D_00CB2D20[local_38g].f84 - D_00CB2D20[local_38g].f20) / 0x1000;
-                local_3Cn = func_006631F6(local_24g * local_24g + local_20e * local_20e + local_1Ce * local_1Ce);
-                D_00CB2D20[local_38g].f30 = local_3Cn / 4;
-                D_00CB2D20[local_38g].f32 = 0;
-                D_00CB2D20[local_38g].f70 = 1;
-                func_00638B1B((S_0063E1EB_m184 *)((int)D_00CF0DE8 + local_38g * 400), D_00CB2D20[local_38g].f64);
-                D_00CB2D20[local_38g].f6A = D_00CF0DE8[local_38g].f178->f08 - 1;
-                D_00CB2D20[local_38g].f68 = 0;
-                if (local_38g == D_00CB2CDC) {
-                    func_00637DF8((S_00637DF8_8 *)&D_00CB3620[0].f00);
+    for (theModel = 0; theModel < fieldModelCount; theModel++) {
+        if (fieldModelStates[theModel].moveMode == 4) {
+            if (!fieldModelStates[theModel].moveState) {
+                fieldModelStates[theModel].walkTurn = 0;
+                fieldModelStates[theModel].moveFromX = fieldModelStates[theModel].x;
+                fieldModelStates[theModel].moveFromY = fieldModelStates[theModel].y;
+                fieldModelStates[theModel].moveFromZ = fieldModelStates[theModel].z;
+                edgeOne = (fieldModelStates[theModel].goalX - fieldModelStates[theModel].moveFromX) / 0x1000;
+                deltaYNow = (fieldModelStates[theModel].goalY - fieldModelStates[theModel].moveFromY) / 0x1000;
+                deltaZNow = (fieldModelStates[theModel].goalZ - fieldModelStates[theModel].moveFromZ) / 0x1000;
+                theDistance = PsxSquareRoot0(edgeOne * edgeOne + deltaYNow * deltaYNow + deltaZNow * deltaZNow);
+                fieldModelStates[theModel].moveSteps = theDistance / 4;
+                fieldModelStates[theModel].moveStep = 0;
+                fieldModelStates[theModel].moveState = 1;
+                SetFieldModelAnim((FieldModelSlot *)((int)fieldModels + theModel * 400), fieldModelStates[theModel].anim);
+                fieldModelStates[theModel].lastFrame = fieldModels[theModel].scene->frameCount - 1;
+                fieldModelStates[theModel].animFrame = 0;
+                if (theModel == playerModelSlot) {
+                    ClearFieldLineFacing((FieldLine *)&fieldLines[0].startX);
                 }
             } else {
-                if (local_38g == D_00CB2CDC && !D_00CB246A) {
-                    if (!D_00CB2D20[local_38g].f6E) {
-                        if (arg0 & 0x1000) {
-                            if (!D_00CB2D20[local_38g].f32) {
-                                D_00CB2D20[local_38g].f70 = 2;
+                if (theModel == playerModelSlot && !playerLocked) {
+                    if (!fieldModelStates[theModel].moveRange) {
+                        if (keys & 0x1000) {
+                            if (!fieldModelStates[theModel].moveStep) {
+                                fieldModelStates[theModel].moveState = 2;
                             } else {
-                                D_00CB2D20[local_38g].f32--;
-                                D_00CB2D20[local_38g].f68 -= D_00CB2D20[local_38g].f66;
-                                if (D_00CB2D20[local_38g].f68 < 0) {
-                                    D_00CB2D20[local_38g].f68 = D_00CB2D20[local_38g].f6A * 16;
+                                fieldModelStates[theModel].moveStep--;
+                                fieldModelStates[theModel].animFrame -= fieldModelStates[theModel].animSpeed;
+                                if (fieldModelStates[theModel].animFrame < 0) {
+                                    fieldModelStates[theModel].animFrame = fieldModelStates[theModel].lastFrame * 16;
                                 }
                             }
                         }
-                        if (arg0 & 0x4000) {
-                            if (D_00CB2D20[local_38g].f32 == D_00CB2D20[local_38g].f30) {
-                                D_00CB2D20[local_38g].f78 = D_00CB2D20[local_38g].f7A;
-                                D_00CB2D20[local_38g].f70 = 2;
+                        if (keys & 0x4000) {
+                            if (fieldModelStates[theModel].moveStep == fieldModelStates[theModel].moveSteps) {
+                                fieldModelStates[theModel].triangle = fieldModelStates[theModel].goalTriangle;
+                                fieldModelStates[theModel].moveState = 2;
                             } else {
-                                D_00CB2D20[local_38g].f32++;
-                                D_00CB2D20[local_38g].f68 += D_00CB2D20[local_38g].f66;
-                                if (D_00CB2D20[local_38g].f68 > D_00CB2D20[local_38g].f6A * 16) {
-                                    D_00CB2D20[local_38g].f68 = 0;
+                                fieldModelStates[theModel].moveStep++;
+                                fieldModelStates[theModel].animFrame += fieldModelStates[theModel].animSpeed;
+                                if (fieldModelStates[theModel].animFrame > fieldModelStates[theModel].lastFrame * 16) {
+                                    fieldModelStates[theModel].animFrame = 0;
                                 }
                             }
                         }
                     } else {
-                        if (arg0 & 0x4000) {
-                            if (!D_00CB2D20[local_38g].f32) {
-                                D_00CB2D20[local_38g].f70 = 2;
+                        if (keys & 0x4000) {
+                            if (!fieldModelStates[theModel].moveStep) {
+                                fieldModelStates[theModel].moveState = 2;
                             } else {
-                                D_00CB2D20[local_38g].f32--;
-                                D_00CB2D20[local_38g].f68 -= D_00CB2D20[local_38g].f66;
-                                if (D_00CB2D20[local_38g].f68 < 0) {
-                                    D_00CB2D20[local_38g].f68 = D_00CB2D20[local_38g].f6A * 16;
+                                fieldModelStates[theModel].moveStep--;
+                                fieldModelStates[theModel].animFrame -= fieldModelStates[theModel].animSpeed;
+                                if (fieldModelStates[theModel].animFrame < 0) {
+                                    fieldModelStates[theModel].animFrame = fieldModelStates[theModel].lastFrame * 16;
                                 }
                             }
                         }
-                        if (arg0 & 0x1000) {
-                            if (D_00CB2D20[local_38g].f32 == D_00CB2D20[local_38g].f30) {
-                                D_00CB2D20[local_38g].f78 = D_00CB2D20[local_38g].f7A;
-                                D_00CB2D20[local_38g].f70 = 2;
+                        if (keys & 0x1000) {
+                            if (fieldModelStates[theModel].moveStep == fieldModelStates[theModel].moveSteps) {
+                                fieldModelStates[theModel].triangle = fieldModelStates[theModel].goalTriangle;
+                                fieldModelStates[theModel].moveState = 2;
                             } else {
-                                D_00CB2D20[local_38g].f32++;
-                                D_00CB2D20[local_38g].f68 += D_00CB2D20[local_38g].f66;
-                                if (D_00CB2D20[local_38g].f68 > D_00CB2D20[local_38g].f6A * 16) {
-                                    D_00CB2D20[local_38g].f68 = 0;
+                                fieldModelStates[theModel].moveStep++;
+                                fieldModelStates[theModel].animFrame += fieldModelStates[theModel].animSpeed;
+                                if (fieldModelStates[theModel].animFrame > fieldModelStates[theModel].lastFrame * 16) {
+                                    fieldModelStates[theModel].animFrame = 0;
                                 }
                             }
                         }
                     }
-                } else if (D_00CB2D20[local_38g].f32 == D_00CB2D20[local_38g].f30) {
-                    D_00CB2D20[local_38g].f78 = D_00CB2D20[local_38g].f7A;
-                    D_00CB2D20[local_38g].f70 = 2;
+                } else if (fieldModelStates[theModel].moveStep == fieldModelStates[theModel].moveSteps) {
+                    fieldModelStates[theModel].triangle = fieldModelStates[theModel].goalTriangle;
+                    fieldModelStates[theModel].moveState = 2;
                 } else {
-                    D_00CB2D20[local_38g].f32++;
-                    D_00CB2D20[local_38g].f68 += D_00CB2D20[local_38g].f66;
-                    if (D_00CB2D20[local_38g].f68 > D_00CB2D20[local_38g].f6A * 16) {
-                        D_00CB2D20[local_38g].f68 = 0;
+                    fieldModelStates[theModel].moveStep++;
+                    fieldModelStates[theModel].animFrame += fieldModelStates[theModel].animSpeed;
+                    if (fieldModelStates[theModel].animFrame > fieldModelStates[theModel].lastFrame * 16) {
+                        fieldModelStates[theModel].animFrame = 0;
                     }
                 }
-                D_00CB2D20[local_38g].f0C = func_00642D54(D_00CB2D20[local_38g].f18, D_00CB2D20[local_38g].f7C, D_00CB2D20[local_38g].f30, D_00CB2D20[local_38g].f32);
-                D_00CB2D20[local_38g].f10 = func_00642D54(D_00CB2D20[local_38g].f1C, D_00CB2D20[local_38g].f80, D_00CB2D20[local_38g].f30, D_00CB2D20[local_38g].f32);
-                D_00CB2D20[local_38g].f14 = func_00642D54(D_00CB2D20[local_38g].f20, D_00CB2D20[local_38g].f84, D_00CB2D20[local_38g].f30, D_00CB2D20[local_38g].f32);
+                fieldModelStates[theModel].x = InterpolateLinear(fieldModelStates[theModel].moveFromX, fieldModelStates[theModel].goalX, fieldModelStates[theModel].moveSteps, fieldModelStates[theModel].moveStep);
+                fieldModelStates[theModel].y = InterpolateLinear(fieldModelStates[theModel].moveFromY, fieldModelStates[theModel].goalY, fieldModelStates[theModel].moveSteps, fieldModelStates[theModel].moveStep);
+                fieldModelStates[theModel].z = InterpolateLinear(fieldModelStates[theModel].moveFromZ, fieldModelStates[theModel].goalZ, fieldModelStates[theModel].moveSteps, fieldModelStates[theModel].moveStep);
             }
         }
     }
-    for (local_38g = 0; local_38g < D_00CF0DEE; local_38g++) {
-        if (D_00CB2D20[local_38g].f63 == 5) {
-            if (!D_00CB2D20[local_38g].f70) {
-                D_00CB2D20[local_38g].f35 = 0;
-                D_00CB2D20[local_38g].f18 = D_00CB2D20[local_38g].f0C;
-                D_00CB2D20[local_38g].f1C = D_00CB2D20[local_38g].f10;
-                D_00CB2D20[local_38g].f20 = D_00CB2D20[local_38g].f14;
-                local_24g = (D_00CB2D20[local_38g].f7C - D_00CB2D20[local_38g].f18) / 0x1000;
-                local_20e = (D_00CB2D20[local_38g].f80 - D_00CB2D20[local_38g].f1C) / 0x1000;
-                local_1Ce = (D_00CB2D20[local_38g].f84 - D_00CB2D20[local_38g].f20) / 0x1000;
-                local_3Cn = func_006631F6(local_24g * local_24g + local_20e * local_20e + local_1Ce * local_1Ce);
-                D_00CB2D20[local_38g].f30 = local_3Cn / 4;
-                D_00CB2D20[local_38g].f32 = 0;
-                D_00CB2D20[local_38g].f70 = 1;
-                func_00638B1B((S_0063E1EB_m184 *)((int)D_00CF0DE8 + local_38g * 400), D_00CB2D20[local_38g].f64);
-                D_00CB2D20[local_38g].f6A = D_00CF0DE8[local_38g].f178->f08 - 1;
-                D_00CB2D20[local_38g].f68 = 0;
-                if (local_38g == D_00CB2CDC) {
-                    func_00637DF8((S_00637DF8_8 *)&D_00CB3620[0].f00);
+    for (theModel = 0; theModel < fieldModelCount; theModel++) {
+        if (fieldModelStates[theModel].moveMode == 5) {
+            if (!fieldModelStates[theModel].moveState) {
+                fieldModelStates[theModel].walkTurn = 0;
+                fieldModelStates[theModel].moveFromX = fieldModelStates[theModel].x;
+                fieldModelStates[theModel].moveFromY = fieldModelStates[theModel].y;
+                fieldModelStates[theModel].moveFromZ = fieldModelStates[theModel].z;
+                edgeOne = (fieldModelStates[theModel].goalX - fieldModelStates[theModel].moveFromX) / 0x1000;
+                deltaYNow = (fieldModelStates[theModel].goalY - fieldModelStates[theModel].moveFromY) / 0x1000;
+                deltaZNow = (fieldModelStates[theModel].goalZ - fieldModelStates[theModel].moveFromZ) / 0x1000;
+                theDistance = PsxSquareRoot0(edgeOne * edgeOne + deltaYNow * deltaYNow + deltaZNow * deltaZNow);
+                fieldModelStates[theModel].moveSteps = theDistance / 4;
+                fieldModelStates[theModel].moveStep = 0;
+                fieldModelStates[theModel].moveState = 1;
+                SetFieldModelAnim((FieldModelSlot *)((int)fieldModels + theModel * 400), fieldModelStates[theModel].anim);
+                fieldModelStates[theModel].lastFrame = fieldModels[theModel].scene->frameCount - 1;
+                fieldModelStates[theModel].animFrame = 0;
+                if (theModel == playerModelSlot) {
+                    ClearFieldLineFacing((FieldLine *)&fieldLines[0].startX);
                 }
             } else {
-                if (local_38g == D_00CB2CDC && !D_00CB246A) {
-                    if (!D_00CB2D20[local_38g].f6E) {
-                        if (arg0 & 0x8000) {
-                            if (!D_00CB2D20[local_38g].f32) {
-                                D_00CB2D20[local_38g].f70 = 2;
+                if (theModel == playerModelSlot && !playerLocked) {
+                    if (!fieldModelStates[theModel].moveRange) {
+                        if (keys & 0x8000) {
+                            if (!fieldModelStates[theModel].moveStep) {
+                                fieldModelStates[theModel].moveState = 2;
                             } else {
-                                D_00CB2D20[local_38g].f32--;
-                                D_00CB2D20[local_38g].f68 -= D_00CB2D20[local_38g].f66;
-                                if (D_00CB2D20[local_38g].f68 < 0) {
-                                    D_00CB2D20[local_38g].f68 = D_00CB2D20[local_38g].f6A * 16;
+                                fieldModelStates[theModel].moveStep--;
+                                fieldModelStates[theModel].animFrame -= fieldModelStates[theModel].animSpeed;
+                                if (fieldModelStates[theModel].animFrame < 0) {
+                                    fieldModelStates[theModel].animFrame = fieldModelStates[theModel].lastFrame * 16;
                                 }
                             }
                         }
-                        if (arg0 & 0x2000) {
-                            if (D_00CB2D20[local_38g].f32 == D_00CB2D20[local_38g].f30) {
-                                D_00CB2D20[local_38g].f78 = D_00CB2D20[local_38g].f7A;
-                                D_00CB2D20[local_38g].f70 = 2;
+                        if (keys & 0x2000) {
+                            if (fieldModelStates[theModel].moveStep == fieldModelStates[theModel].moveSteps) {
+                                fieldModelStates[theModel].triangle = fieldModelStates[theModel].goalTriangle;
+                                fieldModelStates[theModel].moveState = 2;
                             } else {
-                                D_00CB2D20[local_38g].f32++;
-                                D_00CB2D20[local_38g].f68 += D_00CB2D20[local_38g].f66;
-                                if (D_00CB2D20[local_38g].f68 > D_00CB2D20[local_38g].f6A * 16) {
-                                    D_00CB2D20[local_38g].f68 = 0;
+                                fieldModelStates[theModel].moveStep++;
+                                fieldModelStates[theModel].animFrame += fieldModelStates[theModel].animSpeed;
+                                if (fieldModelStates[theModel].animFrame > fieldModelStates[theModel].lastFrame * 16) {
+                                    fieldModelStates[theModel].animFrame = 0;
                                 }
                             }
                         }
                     } else {
-                        if (arg0 & 0x2000) {
-                            if (!D_00CB2D20[local_38g].f32) {
-                                D_00CB2D20[local_38g].f70 = 2;
+                        if (keys & 0x2000) {
+                            if (!fieldModelStates[theModel].moveStep) {
+                                fieldModelStates[theModel].moveState = 2;
                             } else {
-                                D_00CB2D20[local_38g].f32--;
-                                D_00CB2D20[local_38g].f68 -= D_00CB2D20[local_38g].f66;
-                                if (D_00CB2D20[local_38g].f68 < 0) {
-                                    D_00CB2D20[local_38g].f68 = D_00CB2D20[local_38g].f6A * 16;
+                                fieldModelStates[theModel].moveStep--;
+                                fieldModelStates[theModel].animFrame -= fieldModelStates[theModel].animSpeed;
+                                if (fieldModelStates[theModel].animFrame < 0) {
+                                    fieldModelStates[theModel].animFrame = fieldModelStates[theModel].lastFrame * 16;
                                 }
                             }
                         }
-                        if (arg0 & 0x8000) {
-                            if (D_00CB2D20[local_38g].f32 == D_00CB2D20[local_38g].f30) {
-                                D_00CB2D20[local_38g].f78 = D_00CB2D20[local_38g].f7A;
-                                D_00CB2D20[local_38g].f70 = 2;
+                        if (keys & 0x8000) {
+                            if (fieldModelStates[theModel].moveStep == fieldModelStates[theModel].moveSteps) {
+                                fieldModelStates[theModel].triangle = fieldModelStates[theModel].goalTriangle;
+                                fieldModelStates[theModel].moveState = 2;
                             } else {
-                                D_00CB2D20[local_38g].f32++;
-                                D_00CB2D20[local_38g].f68 += D_00CB2D20[local_38g].f66;
-                                if (D_00CB2D20[local_38g].f68 > D_00CB2D20[local_38g].f6A * 16) {
-                                    D_00CB2D20[local_38g].f68 = 0;
+                                fieldModelStates[theModel].moveStep++;
+                                fieldModelStates[theModel].animFrame += fieldModelStates[theModel].animSpeed;
+                                if (fieldModelStates[theModel].animFrame > fieldModelStates[theModel].lastFrame * 16) {
+                                    fieldModelStates[theModel].animFrame = 0;
                                 }
                             }
                         }
                     }
-                } else if (D_00CB2D20[local_38g].f32 == D_00CB2D20[local_38g].f30) {
-                    D_00CB2D20[local_38g].f78 = D_00CB2D20[local_38g].f7A;
-                    D_00CB2D20[local_38g].f70 = 2;
+                } else if (fieldModelStates[theModel].moveStep == fieldModelStates[theModel].moveSteps) {
+                    fieldModelStates[theModel].triangle = fieldModelStates[theModel].goalTriangle;
+                    fieldModelStates[theModel].moveState = 2;
                 } else {
-                    D_00CB2D20[local_38g].f32++;
-                    D_00CB2D20[local_38g].f68 += D_00CB2D20[local_38g].f66;
-                    if (D_00CB2D20[local_38g].f68 > D_00CB2D20[local_38g].f6A * 16) {
-                        D_00CB2D20[local_38g].f68 = 0;
+                    fieldModelStates[theModel].moveStep++;
+                    fieldModelStates[theModel].animFrame += fieldModelStates[theModel].animSpeed;
+                    if (fieldModelStates[theModel].animFrame > fieldModelStates[theModel].lastFrame * 16) {
+                        fieldModelStates[theModel].animFrame = 0;
                     }
                 }
-                D_00CB2D20[local_38g].f0C = func_00642D54(D_00CB2D20[local_38g].f18, D_00CB2D20[local_38g].f7C, D_00CB2D20[local_38g].f30, D_00CB2D20[local_38g].f32);
-                D_00CB2D20[local_38g].f10 = func_00642D54(D_00CB2D20[local_38g].f1C, D_00CB2D20[local_38g].f80, D_00CB2D20[local_38g].f30, D_00CB2D20[local_38g].f32);
-                D_00CB2D20[local_38g].f14 = func_00642D54(D_00CB2D20[local_38g].f20, D_00CB2D20[local_38g].f84, D_00CB2D20[local_38g].f30, D_00CB2D20[local_38g].f32);
+                fieldModelStates[theModel].x = InterpolateLinear(fieldModelStates[theModel].moveFromX, fieldModelStates[theModel].goalX, fieldModelStates[theModel].moveSteps, fieldModelStates[theModel].moveStep);
+                fieldModelStates[theModel].y = InterpolateLinear(fieldModelStates[theModel].moveFromY, fieldModelStates[theModel].goalY, fieldModelStates[theModel].moveSteps, fieldModelStates[theModel].moveStep);
+                fieldModelStates[theModel].z = InterpolateLinear(fieldModelStates[theModel].moveFromZ, fieldModelStates[theModel].goalZ, fieldModelStates[theModel].moveSteps, fieldModelStates[theModel].moveStep);
             }
         }
     }
 }
 
-/* @draft 0x006361A3 ff7 func_006361A3 */
-void func_006361A3(S_006361A3_8 *arg0)
+/* WHAT IT DOES: Asks the program to go to the field that an exit leads to.
+ * HOW: Copies the exit's target field, and the place, triangle and direction where the player
+ *      comes in.
+ * Entry: the exit that the player crossed.
+ * Exit: fieldRequest is 1, the entry values are set. */
+/* @implements 0x006361A3 ff7 TakeFieldExit */
+void TakeFieldExit(FieldGateway *exit)
 {
-    D_00CB2439 = 1;
-    D_00CB243A = arg0->f12;
-    D_00CB243C = arg0->f0C;
-    D_00CB243E = arg0->f0E;
-    D_00CB245A = arg0->f10;
-    D_00CB245C = arg0->f14;
+    fieldRequest = 1;
+    fieldRequestValue = exit->targetField;
+    entryX = exit->entryX;
+    entryY = exit->entryY;
+    entryTriangle = exit->entryTriangle;
+    entryDirection = exit->entryDirection;
 }
 
-/* @draft 0x006361F4 ff7 func_006361F4 */
-void func_006361F4(void)
+/* WHAT IT DOES: Finds the model that the player speaks to and marks it, so that its talk script
+ *      starts.
+ * HOW: Works only when the talk button was just pressed. Every other model that can be spoken
+ *      to and whose height differs by less than 256 gets an angle: how far the player must turn
+ *      to look at it, or 256 when it is farther away than its talk distance plus the size of
+ *      the player. The model with the smallest angle under 64, a quarter turn to either side,
+ *      is taken.
+ * Entry: nothing.
+ * Exit: talkedTo of the chosen model is 1. */
+/* @implements 0x006361F4 ff7 CheckTalkToModel */
+void CheckTalkToModel(void)
 {
-    s16 local_50j;
-    int local_4Cj;
-    s16 local_48h[16];
-    int local_28f;
-    int local_24d;
-    int local_20e;
-    int unused_1Ca;
-    int local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int unused_8k;
-    s16 local_4i;
+    s16 thisBestModel;
+    int oneModel;
+    s16 thisAngles[16];
+    int theModelX;
+    int modelYWord;
+    int modelZCur;
+    int notUsed;
+    int distanceVar;
+    int playerX;
+    int thePlayerY;
+    int thisPlayerZ;
+    int unused;
+    s16 myBestAngle;
 
-    if (D_00CB24B0 & 0x20 && !(D_00CB24B4 & 0x20)) {
-        local_14a = D_00CB2D20[D_00CB2CDC].f0C >> 12;
-        local_10n = D_00CB2D20[D_00CB2CDC].f10 >> 12;
-        local_Cj = D_00CB2D20[D_00CB2CDC].f14 >> 12;
-        for (local_4Cj = 0; local_4Cj < D_00CB2460; local_4Cj++) {
-            local_48h[local_4Cj] = 256;
-            if (local_4Cj != D_00CB2CDC && !D_00CB2D20[local_4Cj].f61) {
-                local_28f = D_00CB2D20[local_4Cj].f0C >> 12;
-                local_24d = D_00CB2D20[local_4Cj].f10 >> 12;
-                local_20e = D_00CB2D20[local_4Cj].f14 >> 12;
-                if (local_14a == local_28f && local_10n == local_24d) {
+    if (fieldKeysHeld & 0x20 && !(fieldKeysHeldBefore & 0x20)) {
+        playerX = fieldModelStates[playerModelSlot].x >> 12;
+        thePlayerY = fieldModelStates[playerModelSlot].y >> 12;
+        thisPlayerZ = fieldModelStates[playerModelSlot].z >> 12;
+        for (oneModel = 0; oneModel < scriptedModelCount; oneModel++) {
+            thisAngles[oneModel] = 256;
+            if (oneModel != playerModelSlot && !*(s8 *)&fieldModelStates[oneModel].talkOff) {
+                theModelX = fieldModelStates[oneModel].x >> 12;
+                modelYWord = fieldModelStates[oneModel].y >> 12;
+                modelZCur = fieldModelStates[oneModel].z >> 12;
+                if (playerX == theModelX && thePlayerY == modelYWord) {
                     continue;
                 }
-                if (local_Cj - local_20e > -256 && local_Cj - local_20e < 256) {
-                    local_48h[local_4Cj] = D_00CB2D20[D_00CB2CDC].f38 - (func_00636485((S_006377E9_C *)(int)&local_14a, (S_006377E9_10 *)(int)&local_28f, (int *)(int)&local_18c) & 0xff) & 0xff;
-                    if (local_48h[local_4Cj] > 128) {
-                        local_48h[local_4Cj] = 256 - local_48h[local_4Cj];
+                if (thisPlayerZ - modelZCur > -256 && thisPlayerZ - modelZCur < 256) {
+                    thisAngles[oneModel] = fieldModelStates[playerModelSlot].direction - (GetFieldDirection((FieldPoint *)&playerX, (FieldPoint *)&theModelX, &distanceVar) & 0xff) & 0xff;
+                    if (thisAngles[oneModel] > 128) {
+                        thisAngles[oneModel] = 256 - thisAngles[oneModel];
                     }
-                    if (local_18c >= D_00CB2D20[local_4Cj].f74 + D_00CB2D20[D_00CB2CDC].f72) {
-                        local_48h[local_4Cj] = 256;
+                    if (distanceVar >= *(u16 *)&fieldModelStates[oneModel].talkRadius + fieldModelStates[playerModelSlot].solidRadius) {
+                        thisAngles[oneModel] = 256;
                     }
                 }
             }
         }
-        local_50j = D_00CB2CDC;
-        local_4i = 64;
-        for (local_4Cj = 0; local_4Cj < D_00CB2460; local_4Cj++) {
-            if (local_48h[local_4Cj] < local_4i) {
-                local_4i = local_48h[local_4Cj];
-                local_50j = local_4Cj;
+        thisBestModel = playerModelSlot;
+        myBestAngle = 64;
+        for (oneModel = 0; oneModel < scriptedModelCount; oneModel++) {
+            if (thisAngles[oneModel] < myBestAngle) {
+                myBestAngle = thisAngles[oneModel];
+                thisBestModel = oneModel;
             }
         }
-        if (local_50j != D_00CB2CDC && local_4i != 64) {
-            D_00CB2D20[local_50j].f60 = 1;
+        if (thisBestModel != playerModelSlot && myBestAngle != 64) {
+            fieldModelStates[thisBestModel].talkedTo = 1;
         }
     }
 }
 
-/* @draft 0x0063645B ff7 func_0063645B */
-s16 func_0063645B(u8 arg0)
+/* WHAT IT DOES: Gives the sine of an angle.
+ * HOW: Reads the first number of the angle's entry in fieldSineCosineTable.
+ * Entry: the angle, 256 units a turn.
+ * Exit: the sine, 4096 for 1. */
+/* @implements 0x0063645B ff7 FieldSine */
+s16 FieldSine(u8 angle)
 {
-    return D_008FEE10[arg0].f00;
+    return fieldSineCosineTable[angle].sine;
 }
 
-/* @draft 0x00636470 ff7 func_00636470 */
-s16 func_00636470(u8 arg0)
+/* WHAT IT DOES: Gives the cosine of an angle.
+ * HOW: Reads the second number of the angle's entry in fieldSineCosineTable.
+ * Entry: the angle, 256 units a turn.
+ * Exit: the cosine, 4096 for 1. */
+/* @implements 0x00636470 ff7 FieldCosine */
+s16 FieldCosine(u8 angle)
 {
-    return D_008FEE10[arg0].f02;
+    return fieldSineCosineTable[angle].cosine;
 }
 
-/* @draft 0x00636485 ff7 func_00636485 */
-int func_00636485(S_006377E9_C *arg0, S_006377E9_10 *arg1, int *arg2)
+/* WHAT IT DOES: Works out in which direction one point lies from another, and how far away it
+ *      is.
+ * HOW: Brings the two differences to parts of 128 of the distance and looks the smaller one up
+ *      in a table that turns it into an angle; the signs choose the eighth of the turn. The
+ *      result has 192 taken off, and only its low byte counts. Two points at the same place
+ *      would divide by 0.
+ * Entry: the point to look from, the point to look at, the place for the distance.
+ * Exit: the direction, 256 units a turn; the distance is stored. */
+/* @implements 0x00636485 ff7 GetFieldDirection */
+int GetFieldDirection(FieldPoint *from, FieldPoint *to, int *distanceOut)
 {
-    u8 local_Cb;
-    int local_8;
-    int local_4i;
+    u8 thisAngle;
+    int deltaY;
+    int deltaX;
 
-    local_4i = arg1->f00 - arg0->f00;
-    local_8 = arg1->f04 - arg0->f04;
-    *arg2 = local_4i * local_4i + local_8 * local_8;
-    *arg2 = func_006631F6(*arg2);
-    local_4i = (local_4i << 12) / *arg2 / 32;
-    local_8 = (local_8 << 12) / *arg2 / 32;
-    if (local_4i * local_4i > local_8 * local_8) {
-        if (local_4i > 0) {
-            if (local_8 > 0) {
-                local_Cb = D_008FC7B0[local_8];
+    deltaX = to->x - from->x;
+    deltaY = to->y - from->y;
+    *distanceOut = deltaX * deltaX + deltaY * deltaY;
+    *distanceOut = PsxSquareRoot0(*distanceOut);
+    deltaX = (deltaX << 12) / *distanceOut / 32;
+    deltaY = (deltaY << 12) / *distanceOut / 32;
+    if (deltaX * deltaX > deltaY * deltaY) {
+        if (deltaX > 0) {
+            if (deltaY > 0) {
+                thisAngle = fieldArcSineTable[deltaY];
             } else {
-                local_Cb = 256 - D_008FC7B0[-local_8];
+                thisAngle = 256 - fieldArcSineTable[-deltaY];
             }
-        } else if (local_8 > 0) {
-            local_Cb = 128 - D_008FC7B0[local_8];
+        } else if (deltaY > 0) {
+            thisAngle = 128 - fieldArcSineTable[deltaY];
         } else {
-            local_Cb = D_008FC7B0[-local_8] + 128;
+            thisAngle = fieldArcSineTable[-deltaY] + 128;
         }
-    } else if (local_8 > 0) {
-        if (local_4i > 0) {
-            local_Cb = 64 - D_008FC7B0[local_4i];
+    } else if (deltaY > 0) {
+        if (deltaX > 0) {
+            thisAngle = 64 - fieldArcSineTable[deltaX];
         } else {
-            local_Cb = 128 - (64 - D_008FC7B0[-local_4i]);
+            thisAngle = 128 - (64 - fieldArcSineTable[-deltaX]);
         }
-    } else if (local_4i > 0) {
-        local_Cb = 256 - (64 - D_008FC7B0[local_4i]);
+    } else if (deltaX > 0) {
+        thisAngle = 256 - (64 - fieldArcSineTable[deltaX]);
     } else {
-        local_Cb = 64 - D_008FC7B0[-local_4i] + 128;
+        thisAngle = 64 - fieldArcSineTable[-deltaX] + 128;
     }
-    return local_Cb - 192;
+    return thisAngle - 192;
 }
 
-/* @draft 0x00636611 ff7 func_00636611 */
-int func_00636611(S_00636611_8 *arg0, s16 arg1)
+/* WHAT IT DOES: Turns a walking model towards its goal and tells whether it still has to walk.
+ * HOW: The model has arrived when it is nearer than its own size plus the given distance. When
+ *      less than one step, or 2 units, is left, it is put on the goal. Otherwise the walking
+ *      direction is set to the goal's direction less the walk turn.
+ * Entry: the model's state, the distance at which the walk ends.
+ * Exit: 0 when it has arrived, else 1. */
+/* @implements 0x00636611 ff7 AimFieldModelAtGoal */
+int AimFieldModelAtGoal(FieldModelState *modelState, s16 range)
 {
-    int local_34k;
-    int local_30;
-    int local_2Ci;
-    int local_28g;
-    int local_24e;
-    int local_20b;
-    int local_1Cc;
-    int unused_18k[2];
-    int local_10o;
-    int local_Ck;
-    int unused_8l[2];
+    int deltaY;
+    int myDistance;
+    int stepSquaredHeld;
+    int deltaX;
+    int theReachSquared;
+    int ownGoalX;
+    int ownGoalY;
+    int unused[2];
+    int placeXNow;
+    int placeY;
+    int unusedKept[2];
 
-    local_10o = arg0->f0C >> 12;
-    local_Ck = arg0->f10 >> 12;
-    local_20b = arg0->f7C >> 12;
-    local_1Cc = arg0->f80 >> 12;
-    local_28g = local_20b - local_10o;
-    local_34k = local_1Cc - local_Ck;
-    local_30 = local_28g * local_28g + local_34k * local_34k;
-    local_24e = (arg0->f72 + arg1) * (arg0->f72 + arg1) + 0x1000;
-    if (arg1 && local_30 <= local_24e) {
+    placeXNow = modelState->x >> 12;
+    placeY = modelState->y >> 12;
+    ownGoalX = modelState->goalX >> 12;
+    ownGoalY = modelState->goalY >> 12;
+    deltaX = ownGoalX - placeXNow;
+    deltaY = ownGoalY - placeY;
+    myDistance = deltaX * deltaX + deltaY * deltaY;
+    theReachSquared = (modelState->solidRadius + range) * (modelState->solidRadius + range) + 0x1000;
+    if (range && myDistance <= theReachSquared) {
         return 0;
     }
-    local_2Ci = arg0->f76 * arg0->f76 >> 16;
-    if (local_30 < local_2Ci || local_30 < 4) {
-        arg0->f0C = arg0->f7C;
-        arg0->f10 = arg0->f80;
+    stepSquaredHeld = modelState->moveSpeed * modelState->moveSpeed >> 16;
+    if (myDistance < stepSquaredHeld || myDistance < 4) {
+        modelState->x = modelState->goalX;
+        modelState->y = modelState->goalY;
         return 0;
     }
-    arg0->f36 = (u8)func_00636485((S_006377E9_C *)(int)&local_10o, (S_006377E9_10 *)(int)&local_20b, (int *)(int)&local_30) - arg0->f35;
+    modelState->moveDirection = (u8)GetFieldDirection((FieldPoint *)&placeXNow, (FieldPoint *)&ownGoalX, &myDistance) - modelState->walkTurn;
     return 1;
 }
 
-/* @draft 0x00636727 ff7 func_00636727 */
-int func_00636727(u16 *arg0, S_00636727_C *arg1, S_00636727_10 *arg2, S_00636727_14 *arg3)
+/* WHAT IT DOES: Checks whether a step stays on the walkmesh and finds the triangle and the
+ *      height where it ends.
+ * HOW: Tests the point against the three sides of the triangle. When it lies outside a side it
+ *      goes on with the neighbour there, until the point is inside. A side without a neighbour,
+ *      or with one that a script has locked, is a wall; the direction of the step along that
+ *      side then says which way the model can slide.
+ * Entry: the triangle number, which is changed; the point; the step; the place for the wall's
+ *        side.
+ * Exit: 0 when the way is free, with the height stored in the point; 8 or -8 when a wall is
+ *        there, the angle to turn by to slide along it. blockedTriangle and blockedSide tell
+ *        where the wall is. */
+/* @implements 0x00636727 ff7 FollowWalkmeshToPoint */
+int FollowWalkmeshToPoint(u16 *triangle, WalkPoint *point, WalkStep *step, EffectScratchWork *edgeOut)
 {
-    s16 local_54i;
-    int local_50j;
-    int local_4Cj;
-    int local_48h;
-    int local_44h;
-    int local_40f;
-    int local_3C;
-    int local_38c;
-    int unused_34o;
-    int local_30e;
-    int local_2Ce;
-    int local_28c;
-    int unused_24m;
-    int local_20p;
-    int local_1Cd;
-    int local_18n;
-    int unused_14j;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    s16 neighbour;
+    int sideOneNow;
+    int theTurn;
+    int thisSideThree;
+    int sideTwo;
+    int edgeOneXHeld;
+    int theEdgeOneY;
+    int myEdgeOneZ;
+    int notUsed;
+    int edgeTwoX;
+    int edgeTwoY;
+    int theEdgeTwoZ;
+    int spare;
+    int edgeThreeX;
+    int edge_three_y;
+    int edgeThreeZ;
+    int unusedUsed;
+    int curPointX;
+    int pointYKept;
+    int pointZ;
+    int unusedNow;
 
-    local_54i = 0;
-    local_50j = 0;
-    local_44h = 0;
-    local_48h = 0;
-    local_4Cj = 0;
-    local_4Cj = 0;
-    local_10o = arg1->f00 / 0x1000;
-    local_Ck = arg1->f04 / 0x1000;
-    local_8i = 0;
-    D_00CB2CE0 = 0xffff;
+    neighbour = 0;
+    sideOneNow = 0;
+    sideTwo = 0;
+    thisSideThree = 0;
+    theTurn = 0;
+    theTurn = 0;
+    curPointX = point->x / 0x1000;
+    pointYKept = point->y / 0x1000;
+    pointZ = 0;
+    blockedTriangle = 0xffff;
     while (1) {
-        func_00649A16((S_00649A16_8 *)(int)&local_40f, (S_00649A16_C *)((int)D_00CF0DF4 + *arg0 * 3 * 8 + 8), (S_00649A16_10 *)((int)D_00CF0DF4 + *arg0 * 3 * 8));
-        func_00649A16((S_00649A16_8 *)(int)&local_30e, (S_00649A16_C *)((int)D_00CF0DF4 + *arg0 * 3 * 8 + 16), (S_00649A16_10 *)((int)D_00CF0DF4 + *arg0 * 3 * 8 + 8));
-        func_00649A16((S_00649A16_8 *)(int)&local_20p, (S_00649A16_C *)((int)D_00CF0DF4 + *arg0 * 3 * 8), (S_00649A16_10 *)((int)D_00CF0DF4 + *arg0 * 3 * 8 + 16));
-        local_50j = local_3C * (local_10o - *(s16 *)((char *)D_00CF0DF4 + (*arg0 * 3) * 8)) - local_40f * (local_Ck - *(s16 *)((char *)D_00CF0DF4 + (*arg0 * 3) * 8 + 2));
-        local_44h = local_2Ce * (local_10o - *(s16 *)((char *)D_00CF0DF4 + (*arg0 * 3) * 8 + 8)) - local_30e * (local_Ck - *(s16 *)((char *)D_00CF0DF4 + (*arg0 * 3) * 8 + 10));
-        local_48h = local_1Cd * (local_10o - *(s16 *)((char *)D_00CF0DF4 + (*arg0 * 3) * 8 + 16)) - local_20p * (local_Ck - *(s16 *)((char *)D_00CF0DF4 + (*arg0 * 3) * 8 + 18));
-        if (local_50j >= 0 && (local_44h >= 0 && local_48h >= 0)) {
+        SubtractFieldVertices((FieldVector *)&edgeOneXHeld, (PsxShortVector *)((int)walkTriangles + *triangle * 3 * 8 + 8), (PsxShortVector *)((int)walkTriangles + *triangle * 3 * 8));
+        SubtractFieldVertices((FieldVector *)&edgeTwoX, (PsxShortVector *)((int)walkTriangles + *triangle * 3 * 8 + 16), (PsxShortVector *)((int)walkTriangles + *triangle * 3 * 8 + 8));
+        SubtractFieldVertices((FieldVector *)&edgeThreeX, (PsxShortVector *)((int)walkTriangles + *triangle * 3 * 8), (PsxShortVector *)((int)walkTriangles + *triangle * 3 * 8 + 16));
+        sideOneNow = theEdgeOneY * (curPointX - *(s16 *)((char *)walkTriangles + (*triangle * 3) * 8)) - edgeOneXHeld * (pointYKept - *(s16 *)((char *)walkTriangles + (*triangle * 3) * 8 + 2));
+        sideTwo = edgeTwoY * (curPointX - *(s16 *)((char *)walkTriangles + (*triangle * 3) * 8 + 8)) - edgeTwoX * (pointYKept - *(s16 *)((char *)walkTriangles + (*triangle * 3) * 8 + 10));
+        thisSideThree = edge_three_y * (curPointX - *(s16 *)((char *)walkTriangles + (*triangle * 3) * 8 + 16)) - edgeThreeX * (pointYKept - *(s16 *)((char *)walkTriangles + (*triangle * 3) * 8 + 18));
+        if (sideOneNow >= 0 && (sideTwo >= 0 && thisSideThree >= 0)) {
             break;
         }
-        if (local_50j < 0) {
-            local_54i = D_00CF0DF8[*arg0 * 3];
-            if (local_54i >= 0 && !(D_00CB24EA[local_54i >> 3] >> local_54i % 8 & 1)) {
-                *arg0 = local_54i;
+        if (sideOneNow < 0) {
+            neighbour = walkNeighbours[*triangle * 3];
+            if (neighbour >= 0 && !(lockedTriangleBits[neighbour >> 3] >> neighbour % 8 & 1)) {
+                *triangle = neighbour;
             } else {
-                arg3->f00 = local_40f;
-                arg3->f04 = local_3C;
-                arg3->f08 = local_38c;
-                if (local_40f * arg2->f00 + local_3C * arg2->f04 >= 0) {
-                    local_4Cj = 8;
+                edgeOut->x = edgeOneXHeld;
+                edgeOut->y = theEdgeOneY;
+                edgeOut->z = myEdgeOneZ;
+                if (edgeOneXHeld * step->stepX + theEdgeOneY * step->stepY >= 0) {
+                    theTurn = 8;
                 } else {
-                    local_4Cj = -8;
+                    theTurn = -8;
                 }
-                D_00CB2CE0 = *arg0;
-                D_00CB2CE4 = 0;
+                blockedTriangle = *triangle;
+                blockedSide = 0;
                 break;
             }
-        } else if (local_44h < 0) {
-            local_54i = D_00CF0DF8[*arg0 * 3 + 1];
-            if (local_54i >= 0 && !(D_00CB24EA[local_54i >> 3] >> local_54i % 8 & 1)) {
-                *arg0 = local_54i;
+        } else if (sideTwo < 0) {
+            neighbour = walkNeighbours[*triangle * 3 + 1];
+            if (neighbour >= 0 && !(lockedTriangleBits[neighbour >> 3] >> neighbour % 8 & 1)) {
+                *triangle = neighbour;
             } else {
-                arg3->f00 = local_30e;
-                arg3->f04 = local_2Ce;
-                arg3->f08 = local_28c;
-                if (local_30e * arg2->f00 + local_2Ce * arg2->f04 >= 0) {
-                    local_4Cj = 8;
+                edgeOut->x = edgeTwoX;
+                edgeOut->y = edgeTwoY;
+                edgeOut->z = theEdgeTwoZ;
+                if (edgeTwoX * step->stepX + edgeTwoY * step->stepY >= 0) {
+                    theTurn = 8;
                 } else {
-                    local_4Cj = -8;
+                    theTurn = -8;
                 }
-                D_00CB2CE0 = *arg0;
-                D_00CB2CE4 = 1;
+                blockedTriangle = *triangle;
+                blockedSide = 1;
                 break;
             }
-        } else if (local_48h < 0) {
-            local_54i = D_00CF0DF8[*arg0 * 3 + 2];
-            if (local_54i >= 0 && !(D_00CB24EA[local_54i >> 3] >> local_54i % 8 & 1)) {
-                *arg0 = local_54i;
+        } else if (thisSideThree < 0) {
+            neighbour = walkNeighbours[*triangle * 3 + 2];
+            if (neighbour >= 0 && !(lockedTriangleBits[neighbour >> 3] >> neighbour % 8 & 1)) {
+                *triangle = neighbour;
             } else {
-                arg3->f00 = local_20p;
-                arg3->f04 = local_1Cd;
-                arg3->f08 = local_18n;
-                if (local_20p * arg2->f00 + local_1Cd * arg2->f04 >= 0) {
-                    local_4Cj = 8;
+                edgeOut->x = edgeThreeX;
+                edgeOut->y = edge_three_y;
+                edgeOut->z = edgeThreeZ;
+                if (edgeThreeX * step->stepX + edge_three_y * step->stepY >= 0) {
+                    theTurn = 8;
                 } else {
-                    local_4Cj = -8;
+                    theTurn = -8;
                 }
-                D_00CB2CE0 = *arg0;
-                D_00CB2CE4 = 2;
+                blockedTriangle = *triangle;
+                blockedSide = 2;
                 break;
             }
         }
     }
-    arg1->f08 = func_00649A5A((S_00649A5A_8 *)(int)&local_40f, (S_00649A5A_C *)(int)&local_30e, (S_00649A5A_10 *)(int)&local_10o, (S_00649A5A_14 *)((int)D_00CF0DF4 + *arg0 * 3 * 8));
-    return local_4Cj;
+    point->height = GetHeightOnTriangle((FieldVector *)&edgeOneXHeld, (FieldVector *)&edgeTwoX, (GroundPoint *)&curPointX, (PsxShortVector *)((int)walkTriangles + *triangle * 3 * 8));
+    return theTurn;
 }
 
-/* WHAT IT DOES: Moves one field model a step in the direction it faces, unless something is in the way.
- * HOW: Takes the slope of the triangle it stands on, so that a step on a slope is shorter, and tries the step straight
- *      on and 32 units of angle to either side. When only one side is blocked it turns the model by 8 and tries again,
- *      up to 16 times (2 for the player's model while D_00CB1F20 is 1). For the player's model it also makes the three
- *      tests of func_00637A2B, func_00637E2A and func_006380E7. In field 263 model 1, and in field 558 every model but
- *      the player's, is never stopped.
- * Entry: the model's number. Exit: 1 when it moved, 0 when not; the model's place and direction are changed. */
-/* @implements 0x00636BB1 ff7 func_00636BB1 */
-int func_00636BB1(s16 arg0)
+/* WHAT IT DOES: Moves one field model a step in the direction it walks, unless something is in
+ *      the way.
+ * HOW: Takes the slope of the triangle it stands on, so that a step on a slope is shorter, and
+ *      tries the step straight on and 32 units of angle to either side, against the walkmesh
+ *      and against the other models. When only one side is blocked it turns the model by 8 and
+ *      tries again, up to 16 times (2 for the player's model while playerSlideOff is 1). For
+ *      the player's model it also tests the lines of the scripts, the exits, unless they are
+ *      off, and the triggers of the background, and sets the animation of walking or running.
+ *      In field 263 model 1, and in field 558 every model but the player's, is never stopped.
+ * Entry: the model's number.
+ * Exit: 1 when it moved, 0 when not; the model's place, triangle and direction are changed. */
+/* @implements 0x00636BB1 ff7 StepFieldModel */
+int StepFieldModel(s16 model)
 {
-    int local_90h;
-    int local_8Ck;
-    int local_88i;
-    int local_84i;
-    int local_80g;
-    int local_7Cj;
-    int local_78g;
-    int unused_74;
-    int local_70e;
-    int local_6Ch;
-    int local_68f;
-    int unused_64p;
-    int local_60f;
-    int local_5Cf;
-    int local_58c;
-    int unused_54n;
-    int local_50d;
-    int local_4Cd;
-    int local_48a;
-    int unused_44l;
-    int local_40c;
-    int local_3Cc;
-    int local_38;
-    int unused_34k;
-    int local_30a;
-    int local_2Cd;
-    int unused_28i[2];
-    S_0040AA70_m8 *local_20n;
-    int local_1C;
-    int local_18o;
-    int local_14;
-    int local_10l;
-    u32 local_Cl;
-    int local_8i;
-    u16 local_4i;
+    int theSlopeY;
+    int wall_ahead_used;
+    int slopeX;
+    int wallHereHeld;
+    int theEdgeOneX;
+    int theEdgeOneY;
+    int myEdgeOneZ;
+    int notUsed;
+    int edgeTwoX;
+    int edgeTwoY;
+    int edgeTwoZKept;
+    int theUnused;
+    int curNormalX;
+    int normalY;
+    int curNormalZ;
+    int not_used_word;
+    int theNextX;
+    int myNextY;
+    int nextZHere;
+    int oneNotUsed;
+    int probeXUsed;
+    int probeYValue;
+    int probeZNow;
+    int spare;
+    int reachXValue;
+    int reachY;
+    int unused[2];
+    GraphicsState *graphicsState;
+    int wallRightNow;
+    int thisModelRight;
+    int wallLeftUsed;
+    int model_ahead_var;
+    u32 triesUsed;
+    int modelLeftValue;
+    u16 oneTriangle;
 
-    local_4i = D_00CB2D20[arg0].f78;
-    local_80g = *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8 + 8) - *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8);
-    local_7Cj = *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8 + 10) - *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8 + 2);
-    local_78g = *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8 + 12) - *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8 + 4);
-    local_70e = *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8 + 16) - *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8 + 8);
-    local_6Ch = *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8 + 18) - *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8 + 10);
-    local_68f = *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8 + 20) - *(s16 *)((char *)D_00CF0DF4 + (local_4i * 3) * 8 + 12);
-    func_006498EF((S_006498EF_8 *)(int)&local_80g, (S_006498EF_C *)(int)&local_70e, (S_006498EF_10 *)(int)&local_60f);
-    local_60f /= 256;
-    local_5Cf /= 256;
-    local_58c /= 256;
-    func_00663370((P_00A21A58 *)(int)&local_60f, (P_00A21A58 *)(int)&local_60f);
-    local_60f = (local_58c << 12) / func_00663208(local_60f * local_60f / 0x1000 + local_58c * local_58c / 0x1000);
-    local_5Cf = (local_58c << 12) / func_00663208(local_5Cf * local_5Cf / 0x1000 + local_58c * local_58c / 0x1000);
-    if (local_60f > 0x1000) {
-        local_60f = 0x1000;
+    oneTriangle = fieldModelStates[model].triangle;
+    theEdgeOneX = *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8 + 8) - *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8);
+    theEdgeOneY = *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8 + 10) - *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8 + 2);
+    myEdgeOneZ = *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8 + 12) - *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8 + 4);
+    edgeTwoX = *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8 + 16) - *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8 + 8);
+    edgeTwoY = *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8 + 18) - *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8 + 10);
+    edgeTwoZKept = *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8 + 20) - *(s16 *)((char *)walkTriangles + (oneTriangle * 3) * 8 + 12);
+    FieldCrossProduct((EffectScratchWork *)&theEdgeOneX, (EffectScratchWork *)&edgeTwoX, (EffectScratchWork *)&curNormalX);
+    curNormalX /= 256;
+    normalY /= 256;
+    curNormalZ /= 256;
+    PsxVectorNormal((EffectScratchWork *)&curNormalX, (EffectScratchWork *)&curNormalX);
+    curNormalX = (curNormalZ << 12) / PsxSquareRoot12(curNormalX * curNormalX / 0x1000 + curNormalZ * curNormalZ / 0x1000);
+    normalY = (curNormalZ << 12) / PsxSquareRoot12(normalY * normalY / 0x1000 + curNormalZ * curNormalZ / 0x1000);
+    if (curNormalX > 0x1000) {
+        curNormalX = 0x1000;
     }
-    if (local_60f < -0x1000) {
-        local_60f = -0x1000;
+    if (curNormalX < -0x1000) {
+        curNormalX = -0x1000;
     }
-    if (local_5Cf > 0x1000) {
-        local_5Cf = 0x1000;
+    if (normalY > 0x1000) {
+        normalY = 0x1000;
     }
-    if (local_5Cf < -0x1000) {
-        local_5Cf = -0x1000;
+    if (normalY < -0x1000) {
+        normalY = -0x1000;
     }
-    if (local_58c > 0x1000) {
-        local_58c = 0x1000;
+    if (curNormalZ > 0x1000) {
+        curNormalZ = 0x1000;
     }
-    if (local_58c < -0x1000) {
-        local_58c = -0x1000;
+    if (curNormalZ < -0x1000) {
+        curNormalZ = -0x1000;
     }
-    local_88i = local_60f;
-    if (local_88i < 0) {
-        local_88i = -local_88i;
+    slopeX = curNormalX;
+    if (slopeX < 0) {
+        slopeX = -slopeX;
     }
-    local_90h = local_5Cf;
-    if (local_90h < 0) {
-        local_90h = -local_90h;
+    theSlopeY = normalY;
+    if (theSlopeY < 0) {
+        theSlopeY = -theSlopeY;
     }
-    local_Cl = 0;
-    local_20n = func_00675C8B();
+    triesUsed = 0;
+    graphicsState = GetGraphicsState();
     while (1) {
-        local_Cl++;
-        if (arg0 == D_00CB2CDC && D_00CB1F20 == 1) {
-            if (local_Cl > 2) {
-                D_00CB1F20 = 0;
+        triesUsed++;
+        if (model == playerModelSlot && playerSlideOff == 1) {
+            if (triesUsed > 2) {
+                playerSlideOff = 0;
                 break;
             }
-        } else if (local_Cl > 16) {
+        } else if (triesUsed > 16) {
             break;
         }
-        local_50d = func_0063645B(D_00CB2D20[arg0].f36) * local_88i / 0x1000;
-        local_4Cd = -(func_00636470(D_00CB2D20[arg0].f36) * local_90h) / 0x1000;
-        local_50d = local_50d * D_00CB2D20[arg0].f76 / 256;
-        local_4Cd = local_4Cd * D_00CB2D20[arg0].f76 / 256;
-        local_50d = D_00CB2D20[arg0].f0C + local_50d;
-        local_4Cd = D_00CB2D20[arg0].f10 + local_4Cd;
-        local_48a = D_00CB2D20[arg0].f14;
-        local_30a = func_0063645B(D_00CB2D20[arg0].f36 + 32) * D_00CB2D20[arg0].f72;
-        local_2Cd = -func_00636470(D_00CB2D20[arg0].f36 + 32) * D_00CB2D20[arg0].f72;
-        local_40c = local_50d + local_30a;
-        local_3Cc = local_4Cd + local_2Cd;
-        local_38 = local_48a;
-        local_14 = func_00636727((u16 *)(int)&local_4i, (S_00636727_C *)(int)&local_40c, (S_00636727_10 *)(int)&local_30a, (S_00636727_14 *)(int)&local_70e);
-        if (func_00637694(arg0, (S_00637694_C *)(int)&local_40c)) {
-            local_8i = 1;
+        theNextX = FieldSine(fieldModelStates[model].moveDirection) * slopeX / 0x1000;
+        myNextY = -(FieldCosine(fieldModelStates[model].moveDirection) * theSlopeY) / 0x1000;
+        theNextX = theNextX * fieldModelStates[model].moveSpeed / 256;
+        myNextY = myNextY * fieldModelStates[model].moveSpeed / 256;
+        theNextX = fieldModelStates[model].x + theNextX;
+        myNextY = fieldModelStates[model].y + myNextY;
+        nextZHere = fieldModelStates[model].z;
+        reachXValue = FieldSine(fieldModelStates[model].moveDirection + 32) * fieldModelStates[model].solidRadius;
+        reachY = -FieldCosine(fieldModelStates[model].moveDirection + 32) * fieldModelStates[model].solidRadius;
+        probeXUsed = theNextX + reachXValue;
+        probeYValue = myNextY + reachY;
+        probeZNow = nextZHere;
+        wallLeftUsed = FollowWalkmeshToPoint(&oneTriangle, (WalkPoint *)&probeXUsed, (WalkStep *)&reachXValue, (EffectScratchWork *)&edgeTwoX);
+        if (TouchesOtherFieldModel(model, (WalkPoint *)&probeXUsed)) {
+            modelLeftValue = 1;
         } else {
-            local_8i = 0;
+            modelLeftValue = 0;
         }
-        local_4i = D_00CB2D20[arg0].f78;
-        local_30a = func_0063645B(D_00CB2D20[arg0].f36 - 32) * D_00CB2D20[arg0].f72;
-        local_2Cd = -func_00636470(D_00CB2D20[arg0].f36 - 32) * D_00CB2D20[arg0].f72;
-        local_40c = local_50d + local_30a;
-        local_3Cc = local_4Cd + local_2Cd;
-        local_38 = local_48a;
-        local_1C = func_00636727((u16 *)(int)&local_4i, (S_00636727_C *)(int)&local_40c, (S_00636727_10 *)(int)&local_30a, (S_00636727_14 *)(int)&local_60f);
-        if (func_00637694(arg0, (S_00637694_C *)(int)&local_40c)) {
-            local_18o = 1;
+        oneTriangle = fieldModelStates[model].triangle;
+        reachXValue = FieldSine(fieldModelStates[model].moveDirection - 32) * fieldModelStates[model].solidRadius;
+        reachY = -FieldCosine(fieldModelStates[model].moveDirection - 32) * fieldModelStates[model].solidRadius;
+        probeXUsed = theNextX + reachXValue;
+        probeYValue = myNextY + reachY;
+        probeZNow = nextZHere;
+        wallRightNow = FollowWalkmeshToPoint(&oneTriangle, (WalkPoint *)&probeXUsed, (WalkStep *)&reachXValue, (EffectScratchWork *)&curNormalX);
+        if (TouchesOtherFieldModel(model, (WalkPoint *)&probeXUsed)) {
+            thisModelRight = 1;
         } else {
-            local_18o = 0;
+            thisModelRight = 0;
         }
-        local_4i = D_00CB2D20[arg0].f78;
-        local_30a = func_0063645B(D_00CB2D20[arg0].f36) * D_00CB2D20[arg0].f72;
-        local_2Cd = -func_00636470(D_00CB2D20[arg0].f36) * D_00CB2D20[arg0].f72;
-        local_40c = local_50d + local_30a;
-        local_3Cc = local_4Cd + local_2Cd;
-        local_38 = local_48a;
-        local_8Ck = func_00636727((u16 *)(int)&local_4i, (S_00636727_C *)(int)&local_40c, (S_00636727_10 *)(int)&local_30a, (S_00636727_14 *)(int)&local_80g);
-        if (func_00637694(arg0, (S_00637694_C *)(int)&local_40c) && !local_8Ck) {
-            local_10l = 8;
+        oneTriangle = fieldModelStates[model].triangle;
+        reachXValue = FieldSine(fieldModelStates[model].moveDirection) * fieldModelStates[model].solidRadius;
+        reachY = -FieldCosine(fieldModelStates[model].moveDirection) * fieldModelStates[model].solidRadius;
+        probeXUsed = theNextX + reachXValue;
+        probeYValue = myNextY + reachY;
+        probeZNow = nextZHere;
+        wall_ahead_used = FollowWalkmeshToPoint(&oneTriangle, (WalkPoint *)&probeXUsed, (WalkStep *)&reachXValue, (EffectScratchWork *)&theEdgeOneX);
+        if (TouchesOtherFieldModel(model, (WalkPoint *)&probeXUsed) && !wall_ahead_used) {
+            model_ahead_var = 8;
         } else {
-            local_10l = 0;
+            model_ahead_var = 0;
         }
-        if (!local_8Ck && (!local_14 && (!local_1C && (!local_10l && (!local_8i && !local_18o))))) {
+        if (!wall_ahead_used && (!wallLeftUsed && (!wallRightNow && (!model_ahead_var && (!modelLeftValue && !thisModelRight))))) {
             break;
         }
-        if (arg0 == D_00CB2CDC && !D_00CB246A) {
-            if (local_10l || (local_8i || local_18o)) {
+        if (model == playerModelSlot && !playerLocked) {
+            if (model_ahead_var || (modelLeftValue || thisModelRight)) {
                 break;
             }
-        } else if (local_8Ck && (!local_14 && !local_1C)) {
-            D_00CB2D20[arg0].f36 -= local_8Ck;
-        } else if (local_10l && (!local_8i && !local_18o)) {
-            D_00CB2D20[arg0].f36 -= local_10l;
+        } else if (wall_ahead_used && (!wallLeftUsed && !wallRightNow)) {
+            fieldModelStates[model].moveDirection -= wall_ahead_used;
+        } else if (model_ahead_var && (!modelLeftValue && !thisModelRight)) {
+            fieldModelStates[model].moveDirection -= model_ahead_var;
         }
-        if (local_14 && local_1C) {
+        if (wallLeftUsed && wallRightNow) {
             break;
         }
-        if (local_14 || local_8i) {
-            D_00CB2D20[arg0].f36 -= 8;
-        } else if (local_1C || local_18o) {
-            D_00CB2D20[arg0].f36 += 8;
+        if (wallLeftUsed || modelLeftValue) {
+            fieldModelStates[model].moveDirection -= 8;
+        } else if (wallRightNow || thisModelRight) {
+            fieldModelStates[model].moveDirection += 8;
         }
     }
-    local_84i = func_00636727((u16 *)(arg0 * 136 + (int)&D_00CB2D20[0].f78), (S_00636727_C *)(int)&local_50d, (S_00636727_10 *)(int)&local_30a, (S_00636727_14 *)(int)&local_80g);
-    if (arg0 == D_00CB2CDC && !D_00CB246A) {
-        D_00CB1F20 = func_00637A2B((S_00637A2B_8 *)(arg0 * 136 + (int)&D_00CB2D20[0].f00), (S_006380E7_C *)&D_00CB3620[0].f00, (S_00637A2B_10 *)(int)&local_50d);
-        if (!D_00CB246E) {
-            func_00637E2A((S_00637E2A_8 *)(arg0 * 136 + (int)&D_00CB2D20[0].f00), (S_006361A3_8 *)((int)D_00CF0B04 + 56), (S_00637E2A_10 *)(int)&local_50d);
+    wallHereHeld = FollowWalkmeshToPoint((u16 *)(model * 136 + (int)&fieldModelStates[0].triangle), (WalkPoint *)&theNextX, (WalkStep *)&reachXValue, (EffectScratchWork *)&theEdgeOneX);
+    if (model == playerModelSlot && !playerLocked) {
+        playerSlideOff = TouchFieldLines(&fieldModelStates[model], (FieldLine *)&fieldLines[0].startX, (WalkPoint *)&theNextX);
+        if (!gatewaysDisabled) {
+            TouchFieldExits(&fieldModelStates[model], (FieldGateway *)((int)fieldTriggers + 56), (WalkPoint *)&theNextX);
         }
-        func_006380E7((S_006380E7_8 *)(arg0 * 136 + (int)&D_00CB2D20[0].f00), (S_006380E7_C *)((int)D_00CF0B04 + 344), (S_006380E7_10 *)(int)&local_50d);
+        TouchBackgroundTriggers(&fieldModelStates[model], (FieldLine *)((int)fieldTriggers + 344), (WalkPoint *)&theNextX);
     }
-    if (D_00CF0B18 == 263 && arg0 == 1) {
-        local_8Ck = 0;
-        local_14 = 0;
-        local_1C = 0;
-        local_10l = 0;
-        local_8i = 0;
-        local_18o = 0;
-        local_84i = 0;
+    if (fieldNumber == 263 && model == 1) {
+        wall_ahead_used = 0;
+        wallLeftUsed = 0;
+        wallRightNow = 0;
+        model_ahead_var = 0;
+        modelLeftValue = 0;
+        thisModelRight = 0;
+        wallHereHeld = 0;
     }
-    if (D_00CF0B18 == 558 && arg0 != D_00CB2CDC) {
-        local_8Ck = 0;
-        local_14 = 0;
-        local_1C = 0;
-        local_10l = 0;
-        local_8i = 0;
-        local_18o = 0;
-        local_84i = 0;
+    if (fieldNumber == 558 && model != playerModelSlot) {
+        wall_ahead_used = 0;
+        wallLeftUsed = 0;
+        wallRightNow = 0;
+        model_ahead_var = 0;
+        modelLeftValue = 0;
+        thisModelRight = 0;
+        wallHereHeld = 0;
     }
-    if (!local_8Ck && (!local_14 && (!local_1C && (!local_10l && (!local_8i && (!local_18o && !local_84i)))))) {
-        D_00CB2D20[arg0].f0C = local_50d;
-        D_00CB2D20[arg0].f10 = local_4Cd;
-        D_00CB2D20[arg0].f14 = local_48a << 12;
-        if (!D_00CB2D20[arg0].f63 && arg0 == D_00CB2CDC) {
-            D_00CB2D20[arg0].f66 = 16;
-            if (D_00CB24A0 & 0x40) {
-                if (D_00CF0DE8[arg0].f22 > D_00CB2468) {
-                    D_00CB2D20[arg0].f64 = D_00CB2468;
+    if (!wall_ahead_used && (!wallLeftUsed && (!wallRightNow && (!model_ahead_var && (!modelLeftValue && (!thisModelRight && !wallHereHeld)))))) {
+        fieldModelStates[model].x = theNextX;
+        fieldModelStates[model].y = myNextY;
+        fieldModelStates[model].z = nextZHere << 12;
+        if (!fieldModelStates[model].moveMode && model == playerModelSlot) {
+            fieldModelStates[model].animSpeed = 16;
+            if (heldKeys & 0x40) {
+                if (fieldModels[model].animCount > playerRunAnim) {
+                    fieldModelStates[model].anim = playerRunAnim;
                 } else {
-                    D_00CB2D20[arg0].f64 = 0;
+                    fieldModelStates[model].anim = 0;
                 }
-            } else if (D_00CF0DE8[arg0].f22 > D_00CB2466) {
-                D_00CB2D20[arg0].f64 = D_00CB2466;
+            } else if (fieldModels[model].animCount > playerWalkAnim) {
+                fieldModelStates[model].anim = playerWalkAnim;
             } else {
-                D_00CB2D20[arg0].f64 = 0;
+                fieldModelStates[model].anim = 0;
             }
         }
         return 1;
@@ -973,310 +1087,367 @@ int func_00636BB1(s16 arg0)
     return 0;
 }
 
-/* @draft 0x00637694 ff7 func_00637694 */
-int func_00637694(s16 arg0, S_00637694_C *arg1)
+/* WHAT IT DOES: Tells whether a model would stand in another one at a given place.
+ * HOW: Looks at every other model that is solid and whose height differs by less than 128; the
+ *      two touch when they are nearer than half the sum of their sizes. When the player's model
+ *      touches another, that one is marked so that its touch script starts.
+ * Entry: the model, the place it wants to go to.
+ * Exit: 1 when it touches one, else 0. */
+/* @implements 0x00637694 ff7 TouchesOtherFieldModel */
+int TouchesOtherFieldModel(s16 model, WalkPoint *point)
 {
-    int local_20k;
-    int local_1Cl;
-    s16 local_18g;
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int radius;
+    int heightGap;
+    s16 other;
+    int thisDeltaY;
+    int curDeltaX;
+    int distanceSquared;
+    int curReachSquared;
+    int touchesUsed;
 
-    local_4i = 0;
-    local_20k = D_00CB2D20[arg0].f72;
-    for (local_18g = 0; local_18g < D_00CB2460; local_18g++) {
-        if (local_18g != arg0 && !D_00CB2D20[local_18g].f5F) {
-            local_1Cl = (D_00CB2D20[local_18g].f14 >> 12) - arg1->f08;
-            if (local_1Cl > -127 && local_1Cl < 128) {
-                local_10c = D_00CB2D20[local_18g].f0C - arg1->f00 >> 12;
-                local_14e = D_00CB2D20[local_18g].f10 - arg1->f04 >> 12;
-                local_8g = (local_20k + D_00CB2D20[local_18g].f72) / 2;
-                local_8g *= local_8g;
-                local_Ch = local_10c * local_10c + local_14e * local_14e;
-                if (local_8g > local_Ch) {
-                    if (arg0 == D_00CB2CDC) {
-                        D_00CB2D20[local_18g].f5E = 1;
+    touchesUsed = 0;
+    radius = fieldModelStates[model].solidRadius;
+    for (other = 0; other < scriptedModelCount; other++) {
+        if (other != model && !*(s8 *)&fieldModelStates[other].solidOff) {
+            heightGap = (fieldModelStates[other].z >> 12) - point->height;
+            if (heightGap > -127 && heightGap < 128) {
+                curDeltaX = fieldModelStates[other].x - point->x >> 12;
+                thisDeltaY = fieldModelStates[other].y - point->y >> 12;
+                curReachSquared = (radius + fieldModelStates[other].solidRadius) / 2;
+                curReachSquared *= curReachSquared;
+                distanceSquared = curDeltaX * curDeltaX + thisDeltaY * thisDeltaY;
+                if (curReachSquared > distanceSquared) {
+                    if (model == playerModelSlot) {
+                        fieldModelStates[other].touchedByPlayer = 1;
                     }
-                    local_4i = 1;
+                    touchesUsed = 1;
                 }
             }
         }
     }
-    return local_4i;
+    return touchesUsed;
 }
 
-/* @draft 0x006377E9 ff7 func_006377E9 */
-int func_006377E9(S_006380E7_C *arg0, S_006377E9_C *arg1, S_006377E9_10 *arg2)
+/* WHAT IT DOES: Finds the point of a line that is nearest to a given point.
+ * HOW: Puts the point straight down on the line and works out the place from the part of the
+ *      line's length.
+ * Entry: the line, the point, the place for the nearest point.
+ * Exit: the square of the distance, or -1 when the nearest point would lie past one of the
+ *        ends. */
+/* @implements 0x006377E9 ff7 FindNearestPointOnFieldLine */
+int FindNearestPointOnFieldLine(FieldLine *line, FieldPoint *point, FieldPoint *nearestOut)
 {
-    int local_4i;
+    int distanceSquared;
 
-    local_4i = -(((arg0->f00 - arg1->f00) * (arg0->f06 - arg0->f00) + (arg0->f02 - arg1->f04) * (arg0->f08 - arg0->f02) + (arg0->f04 - arg1->f08) * (arg0->f0A - arg0->f04)) * 256) / ((arg0->f06 - arg0->f00) * (arg0->f06 - arg0->f00) + (arg0->f08 - arg0->f02) * (arg0->f08 - arg0->f02) + (arg0->f0A - arg0->f04) * (arg0->f0A - arg0->f04));
-    arg2->f00 = (local_4i * (arg0->f06 - arg0->f00) >> 8) + arg0->f00;
-    arg2->f04 = (local_4i * (arg0->f08 - arg0->f02) >> 8) + arg0->f02;
-    arg2->f08 = (local_4i * (arg0->f0A - arg0->f04) >> 8) + arg0->f04;
-    if (((arg0->f00 - arg2->f00 >= 0 && arg0->f06 - arg2->f00 <= 0) || (arg0->f00 - arg2->f00 <= 0 && arg0->f06 - arg2->f00 >= 0)) && ((arg0->f02 - arg2->f04 >= 0 && arg0->f08 - arg2->f04 <= 0) || (arg0->f02 - arg2->f04 <= 0 && arg0->f08 - arg2->f04 >= 0))) {
-        local_4i = (arg2->f00 - arg1->f00) * (arg2->f00 - arg1->f00) + (arg2->f04 - arg1->f04) * (arg2->f04 - arg1->f04) + (arg2->f08 - arg1->f08) * (arg2->f08 - arg1->f08);
+    distanceSquared = -(((line->startX - point->x) * (line->endX - line->startX) + (line->startY - point->y) * (line->endY - line->startY) + (line->startZ - point->z) * (line->endZ - line->startZ)) * 256) / ((line->endX - line->startX) * (line->endX - line->startX) + (line->endY - line->startY) * (line->endY - line->startY) + (line->endZ - line->startZ) * (line->endZ - line->startZ));
+    nearestOut->x = (distanceSquared * (line->endX - line->startX) >> 8) + line->startX;
+    nearestOut->y = (distanceSquared * (line->endY - line->startY) >> 8) + line->startY;
+    nearestOut->z = (distanceSquared * (line->endZ - line->startZ) >> 8) + line->startZ;
+    if (((line->startX - nearestOut->x >= 0 && line->endX - nearestOut->x <= 0) || (line->startX - nearestOut->x <= 0 && line->endX - nearestOut->x >= 0)) && ((line->startY - nearestOut->y >= 0 && line->endY - nearestOut->y <= 0) || (line->startY - nearestOut->y <= 0 && line->endY - nearestOut->y >= 0))) {
+        distanceSquared = (nearestOut->x - point->x) * (nearestOut->x - point->x) + (nearestOut->y - point->y) * (nearestOut->y - point->y) + (nearestOut->z - point->z) * (nearestOut->z - point->z);
     } else {
-        local_4i = -1;
+        distanceSquared = -1;
     }
-    return local_4i;
+    return distanceSquared;
 }
 
-/* @draft 0x00637A2B ff7 func_00637A2B */
-u8 func_00637A2B(S_00637A2B_8 *arg0, S_006380E7_C *arg1, S_00637A2B_10 *arg2)
+/* WHAT IT DOES: Tests a step of the player against the 32 lines of the scripts and marks which
+ *      of their scripts have to start.
+ * HOW: A line counts when it is on and nearer than the size of the player. Coming near it marks
+ *      the line as entered, going away as left. When the step changes the side of the line it
+ *      is marked as crossed; when the player walks towards it, within 64 units of angle, it is
+ *      marked as walked against and as faced. A slip: the test whether the player stands right
+ *      on the line compares the place down with itself.
+ * Entry: the player's state, the lines, the place after the step.
+ * Exit: 1 when a line that is touched keeps the player from sliding, else 0. */
+/* @implements 0x00637A2B ff7 TouchFieldLines */
+u8 TouchFieldLines(FieldModelState *modelState, FieldLine *lines, WalkPoint *nextPlace)
 {
-    u8 local_50j;
-    int local_4Cj;
-    int local_48e[4];
-    int local_38f[4];
-    int local_28e[4];
-    S_006377E9_10 *local_18b;
-    int local_14p;
-    S_006377E9_C *local_10a;
-    S_00637A2B_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    u8 stopsSlidingNow;
+    int lineVar;
+    int myNextRoom[4];
+    int nearestRoomBuffer[4];
+    int placeRoomHeld[4];
+    FieldPoint *nearest;
+    int sideAfter;
+    FieldPoint *thePlace;
+    NextPlaceAtLines *next;
+    int sideBefore;
+    int distanceSquared;
 
-    local_50j = 0;
-    local_10a = (S_006377E9_C *)(int)local_28e;
-    local_Cj = (S_00637A2B_mC *)(int)local_48e;
-    local_18b = (S_006377E9_10 *)(int)local_38f;
-    local_10a->f00 = arg0->f0C >> 12;
-    local_10a->f04 = arg0->f10 >> 12;
-    local_10a->f08 = arg0->f14 >> 12;
-    local_Cj->f00 = arg2->f00 >> 12;
-    local_Cj->f04 = arg2->f04 >> 12;
-    local_Cj->f08 = arg0->f14 >> 12;
-    for (local_4Cj = 0; local_4Cj < 32; local_4Cj++, arg1++) {
-        if (*(s8 *)((char *)arg1 + 12) == 1) {
-            arg1->f15 = 0;
-            local_4i = func_006377E9(arg1, local_10a, local_18b);
-            if (local_4i != -1 && local_4i < arg0->f72 * arg0->f72) {
-                if (arg1->f16 == 1) {
-                    local_50j = 1;
+    stopsSlidingNow = 0;
+    thePlace = (FieldPoint *)placeRoomHeld;
+    next = (NextPlaceAtLines *)myNextRoom;
+    nearest = (FieldPoint *)nearestRoomBuffer;
+    thePlace->x = modelState->x >> 12;
+    thePlace->y = modelState->y >> 12;
+    thePlace->z = modelState->z >> 12;
+    next->x = nextPlace->x >> 12;
+    next->y = nextPlace->y >> 12;
+    next->z = modelState->z >> 12;
+    for (lineVar = 0; lineVar < 32; lineVar++, lines++) {
+        if (*(s8 *)((char *)lines + 12) == 1) {
+            lines->isFaced = 0;
+            distanceSquared = FindNearestPointOnFieldLine(lines, thePlace, nearest);
+            if (distanceSquared != -1 && distanceSquared < modelState->solidRadius * modelState->solidRadius) {
+                if (lines->slideOff == 1) {
+                    stopsSlidingNow = 1;
                 }
-                if (!arg1->f0E) {
-                    arg1->f12 = 1;
+                if (!lines->touching) {
+                    lines->entered = 1;
                 }
-                arg1->f0E = 1;
-                local_8h = (arg1->f06 - arg1->f00) * (local_10a->f04 - arg1->f02) - (local_10a->f00 - arg1->f00) * (arg1->f08 - arg1->f02);
-                local_14p = (arg1->f06 - arg1->f00) * (local_Cj->f04 - arg1->f02) - (local_Cj->f00 - arg1->f00) * (arg1->f08 - arg1->f02);
-                if ((local_8h >= 0 && local_14p < 0) || ((local_14p >= 0 && local_8h < 0) || ((local_8h > 0 && local_14p <= 0) || (local_14p > 0 && local_8h <= 0)))) {
-                    arg1->f0F = 1;
+                lines->touching = 1;
+                sideBefore = (lines->endX - lines->startX) * (thePlace->y - lines->startY) - (thePlace->x - lines->startX) * (lines->endY - lines->startY);
+                sideAfter = (lines->endX - lines->startX) * (next->y - lines->startY) - (next->x - lines->startX) * (lines->endY - lines->startY);
+                if ((sideBefore >= 0 && sideAfter < 0) || ((sideAfter >= 0 && sideBefore < 0) || ((sideBefore > 0 && sideAfter <= 0) || (sideAfter > 0 && sideBefore <= 0)))) {
+                    lines->crossed = 1;
                 }
-                if (local_10a->f00 != local_18b->f00 || local_10a->f04 != local_10a->f04) {
-                    arg1->f14 = func_00636485(local_10a, local_18b, (int *)(int)&local_4i);
-                    if ((u8)(arg1->f14 - arg0->f36 + 64) < 128) {
-                        arg1->f10 = 1;
-                        arg1->f15 = 1;
+                if (thePlace->x != nearest->x || thePlace->y != thePlace->y) {
+                    lines->directionToLine = GetFieldDirection(thePlace, nearest, &distanceSquared);
+                    if ((u8)(lines->directionToLine - modelState->moveDirection + 64) < 128) {
+                        lines->walkedAgainst = 1;
+                        lines->isFaced = 1;
                     }
                 } else {
-                    arg1->f10 = 1;
-                    arg1->f15 = 1;
+                    lines->walkedAgainst = 1;
+                    lines->isFaced = 1;
                 }
             } else {
-                if (arg1->f0E == 1) {
-                    arg1->f13 = 1;
+                if (lines->touching == 1) {
+                    lines->left = 1;
                 }
-                arg1->f0E = 0;
+                lines->touching = 0;
             }
         }
     }
-    return local_50j;
+    return stopsSlidingNow;
 }
 
-/* @draft 0x00637CA5 ff7 func_00637CA5 */
-void func_00637CA5(S_00637CA5_8 *arg0, S_006380E7_C *arg1)
+/* WHAT IT DOES: Tests every frame whether the player stands on a line of the scripts, also
+ *      while he does not walk.
+ * HOW: Marks lines as entered or left as he comes nearer than his own size or goes away. When
+ *      he faces a line, within 32 units of angle, and has just pressed the talk button, the
+ *      line is marked as pressed.
+ * Entry: the player's state, the lines.
+ * Exit: nothing. */
+/* @implements 0x00637CA5 ff7 UpdateFieldLines */
+void UpdateFieldLines(FieldModelState *modelState, FieldLine *lines)
 {
-    int local_30;
-    int local_2Cj[4];
-    int local_1Ch[4];
-    S_006377E9_10 *local_Cg;
-    S_006377E9_C *local_8g;
-    int local_4i;
+    int theLine;
+    int nearestRoom[4];
+    int placeRoom[4];
+    FieldPoint *oneNearest;
+    FieldPoint *place;
+    int distanceSquared;
 
-    local_8g = (S_006377E9_C *)(int)local_1Ch;
-    local_Cg = (S_006377E9_10 *)(int)local_2Cj;
-    if (D_00CF0910 && D_00CB246A == 1) {
+    place = (FieldPoint *)placeRoom;
+    oneNearest = (FieldPoint *)nearestRoom;
+    if (linesStopWhenLocked && playerLocked == 1) {
     } else {
-        local_8g->f00 = arg0->f0C >> 12;
-        local_8g->f04 = arg0->f10 >> 12;
-        local_8g->f08 = arg0->f14 >> 12;
-        for (local_30 = 0; local_30 < 32; local_30++, arg1++) {
-            if (*(s8 *)((char *)arg1 + 12) == 1) {
-                local_4i = func_006377E9(arg1, local_8g, local_Cg);
-                if (local_4i != -1 && local_4i < arg0->f72 * arg0->f72) {
-                    if (!arg1->f0E) {
-                        arg1->f12 = 1;
+        place->x = modelState->x >> 12;
+        place->y = modelState->y >> 12;
+        place->z = modelState->z >> 12;
+        for (theLine = 0; theLine < 32; theLine++, lines++) {
+            if (*(s8 *)((char *)lines + 12) == 1) {
+                distanceSquared = FindNearestPointOnFieldLine(lines, place, oneNearest);
+                if (distanceSquared != -1 && distanceSquared < modelState->solidRadius * modelState->solidRadius) {
+                    if (!lines->touching) {
+                        lines->entered = 1;
                     }
-                    arg1->f0E = 1;
+                    lines->touching = 1;
                 } else {
-                    if (arg1->f0E == 1) {
-                        arg1->f13 = 1;
+                    if (lines->touching == 1) {
+                        lines->left = 1;
                     }
-                    arg1->f0E = 0;
+                    lines->touching = 0;
                 }
-                if (arg1->f15 == 1 && ((u8)(arg1->f14 - arg0->f36 + 32) < 64 && (D_00CB24B0 & 0x20 && !(D_00CB24B4 & 0x20)))) {
-                    arg1->f11 = 1;
-                }
-            }
-        }
-    }
-}
-
-/* @draft 0x00637DF8 ff7 func_00637DF8 */
-void func_00637DF8(S_00637DF8_8 *arg0)
-{
-    int local_4i;
-
-    for (local_4i = 0; local_4i < 32; local_4i++, arg0++) {
-        arg0->f15 = 0;
-    }
-}
-
-/* @draft 0x00637E2A ff7 func_00637E2A */
-void func_00637E2A(S_00637E2A_8 *arg0, S_006361A3_8 *arg1, S_00637E2A_10 *arg2)
-{
-    int local_4Cm;
-    int local_48h[4];
-    int local_38e[4];
-    int local_28[4];
-    S_006377E9_10 *local_18e;
-    int local_14c;
-    S_006377E9_C *local_10a;
-    S_00637E2A_mC *local_Ci;
-    int local_8h;
-    int local_4i;
-
-    local_10a = (S_006377E9_C *)(int)local_28;
-    local_Ci = (S_00637E2A_mC *)(int)local_48h;
-    local_18e = (S_006377E9_10 *)(int)local_38e;
-    local_10a->f00 = arg0->f0C >> 12;
-    local_10a->f04 = arg0->f10 >> 12;
-    local_10a->f08 = arg0->f14 >> 12;
-    local_Ci->f00 = arg2->f00 >> 12;
-    local_Ci->f04 = arg2->f04 >> 12;
-    local_Ci->f08 = arg0->f14 >> 12;
-    for (local_4Cm = 0; local_4Cm < 12; local_4Cm++, arg1++) {
-        if (arg1->f12 != 0x7fff) {
-            local_4i = func_006377E9((S_006380E7_C *)arg1, local_10a, local_18e);
-            if (local_4i != -1 && local_4i < arg0->f72 * arg0->f72) {
-                local_8h = (arg1->f06 - arg1->f00) * (local_10a->f04 - arg1->f02) - (local_10a->f00 - arg1->f00) * (arg1->f08 - arg1->f02);
-                local_14c = (arg1->f06 - arg1->f00) * (local_Ci->f04 - arg1->f02) - (local_Ci->f00 - arg1->f00) * (arg1->f08 - arg1->f02);
-                if ((local_8h >= 0 && local_14c < 0) || ((local_14c >= 0 && local_8h < 0) || ((local_8h > 0 && local_14c <= 0) || (local_14c > 0 && local_8h <= 0)))) {
-                    func_006361A3(arg1);
+                if (lines->isFaced == 1 && ((u8)(lines->directionToLine - modelState->moveDirection + 32) < 64 && (fieldKeysHeld & 0x20 && !(fieldKeysHeldBefore & 0x20)))) {
+                    lines->pressed = 1;
                 }
             }
         }
     }
 }
 
-/* @draft 0x00637FE4 ff7 func_00637FE4 */
-s16 func_00637FE4(S_006380E7_C *arg0, u8 arg1)
+/* WHAT IT DOES: Forgets for all 32 lines that the player faces them.
+ * HOW: Sets isFaced of each line to 0. It is done when the player moves and when a field is
+ *      entered.
+ * Entry: the lines.
+ * Exit: nothing. */
+/* @implements 0x00637DF8 ff7 ClearFieldLineFacing */
+void ClearFieldLineFacing(FieldLine *lines)
 {
-    u8 local_8a;
-    s16 local_4i;
+    int line;
 
-    local_4i = 0;
-    switch (arg1) {
+    for (line = 0; line < 32; line++, lines++) {
+        lines->isFaced = 0;
+    }
+}
+
+/* WHAT IT DOES: Tests a step of the player against the 12 exits of the field and takes the one
+ *      that he crosses.
+ * HOW: An exit whose target is 0x7FFF is not used. The others count when they are nearer than
+ *      the size of the player and the step ends on the other side of the line.
+ * Entry: the player's state, the exits, the place after the step.
+ * Exit: nothing. */
+/* @implements 0x00637E2A ff7 TouchFieldExits */
+void TouchFieldExits(FieldModelState *modelState, FieldGateway *exits, WalkPoint *nextPlace)
+{
+    int exit;
+    int nextRoom[4];
+    int nearest_room_cur[4];
+    int placeRoom[4];
+    FieldPoint *oneNearest;
+    int mySideAfter;
+    FieldPoint *place;
+    NextPlaceAtExits *theNext;
+    int mySideBefore;
+    int distanceSquared;
+
+    place = (FieldPoint *)placeRoom;
+    theNext = (NextPlaceAtExits *)nextRoom;
+    oneNearest = (FieldPoint *)nearest_room_cur;
+    place->x = modelState->x >> 12;
+    place->y = modelState->y >> 12;
+    place->z = modelState->z >> 12;
+    theNext->x = nextPlace->x >> 12;
+    theNext->y = nextPlace->y >> 12;
+    theNext->z = modelState->z >> 12;
+    for (exit = 0; exit < 12; exit++, exits++) {
+        if (exits->targetField != 0x7fff) {
+            distanceSquared = FindNearestPointOnFieldLine((FieldLine *)exits, place, oneNearest);
+            if (distanceSquared != -1 && distanceSquared < modelState->solidRadius * modelState->solidRadius) {
+                mySideBefore = (exits->endX - exits->startX) * (place->y - exits->startY) - (place->x - exits->startX) * (exits->endY - exits->startY);
+                mySideAfter = (exits->endX - exits->startX) * (theNext->y - exits->startY) - (theNext->x - exits->startX) * (exits->endY - exits->startY);
+                if ((mySideBefore >= 0 && mySideAfter < 0) || ((mySideAfter >= 0 && mySideBefore < 0) || ((mySideBefore > 0 && mySideAfter <= 0) || (mySideAfter > 0 && mySideBefore <= 0)))) {
+                    TakeFieldExit(exits);
+                }
+            }
+        }
+    }
+}
+
+/* WHAT IT DOES: Shows or hides the state of a tile group that a trigger of the background
+ *      belongs to.
+ * HOW: An even way sets the state's bit, an odd way clears it.
+ * Entry: the trigger, the way 0 to 5.
+ * Exit: 1 when the bit was changed, else 0. */
+/* @implements 0x00637FE4 ff7 SwitchBackgroundTrigger */
+s16 SwitchBackgroundTrigger(FieldLine *trigger, u8 way)
+{
+    u8 stateBit;
+    s16 changed;
+
+    changed = 0;
+    switch (way) {
     case 0:
     case 2:
     case 4:
-        local_8a = 1 << arg0->f0D;
-        if (!(D_00CB252A[arg0->f0C] & local_8a)) {
-            local_4i = 1;
+        stateBit = 1 << *(u8 *)&trigger->entity;
+        if (!(tileGroupStates[trigger->active] & stateBit)) {
+            changed = 1;
         }
-        D_00CB252A[arg0->f0C] |= local_8a;
+        tileGroupStates[trigger->active] |= stateBit;
         break;
     case 1:
     case 3:
     case 5:
-        local_8a = 1 << arg0->f0D ^ 0xff;
-        if ((D_00CB252A[arg0->f0C] | local_8a) == 255) {
-            local_4i = 1;
+        stateBit = 1 << *(u8 *)&trigger->entity ^ 0xff;
+        if ((tileGroupStates[trigger->active] | stateBit) == 255) {
+            changed = 1;
         }
-        D_00CB252A[arg0->f0C] &= local_8a;
+        tileGroupStates[trigger->active] &= stateBit;
     }
-    return local_4i;
+    return changed;
 }
 
-/* @draft 0x006380E7 ff7 func_006380E7 */
-void func_006380E7(S_006380E7_8 *arg0, S_006380E7_C *arg1, S_006380E7_10 *arg2)
+/* WHAT IT DOES: Tests a step of the player against the 12 triggers that change the background,
+ *      such as doors that open.
+ * HOW: A trigger of group 255 is not used. One that is nearer than the size of the player, and
+ *      that he walks towards, is switched its way. When he is away, ways 2 to 5 are switched
+ *      back; for ways 4 and 5 only when he stands on the right side of the line. Each change
+ *      plays the sound that the trigger names: 0, 54, 122 or 298.
+ * Entry: the player's state, the triggers, 16 bytes each, the place after the step.
+ * Exit: nothing. */
+/* @implements 0x006380E7 ff7 TouchBackgroundTriggers */
+void TouchBackgroundTriggers(FieldModelState *modelState, FieldLine *triggers, WalkPoint *nextPlace)
 {
-    int local_50j;
-    int local_4Cj[4];
-    int local_3Ci[4];
-    s16 local_2Cj[2];
-    s16 local_28e[2];
-    u8 local_24b;
-    int local_20p[4];
-    S_006377E9_10 *local_10a;
-    S_006377E9_C *local_Cj;
-    S_006380E7_m8 *local_8h;
-    int local_4i;
+    int ownTrigger;
+    int nextRoomHeld[4];
+    int nearestRoom[4];
+    s16 curSoundsLow[2];
+    s16 soundsHigh[2];
+    u8 myDirection;
+    int placeRoom[4];
+    FieldPoint *oneNearest;
+    FieldPoint *place;
+    NextPlaceAtTriggers *theNext;
+    int distanceSquared;
 
-    local_2Cj[0] = 0;
-    local_2Cj[1] = 54;
-    local_28e[0] = 122;
-    local_28e[1] = 298;
-    local_Cj = (S_006377E9_C *)(int)local_20p;
-    local_8h = (S_006380E7_m8 *)(int)local_4Cj;
-    local_10a = (S_006377E9_10 *)(int)local_3Ci;
-    local_Cj->f00 = arg0->f0C >> 12;
-    local_Cj->f04 = arg0->f10 >> 12;
-    local_Cj->f08 = arg0->f14 >> 12;
-    local_8h->f00 = arg2->f00 >> 12;
-    local_8h->f04 = arg2->f04 >> 12;
-    local_8h->f08 = arg0->f14 >> 12;
-    for (local_50j = 0; local_50j < 12; local_50j++, *(int *)&arg1 += 16) {
-        if (arg1->f0C != 255) {
-            local_4i = func_006377E9(arg1, local_Cj, local_10a);
-            if (local_4i != -1 && local_4i < arg0->f72 * arg0->f72) {
-                if (local_Cj->f00 == local_10a->f00 && local_Cj->f04 == local_10a->f04) {
-                    if (func_00637FE4(arg1, arg1->f0E) == 1) {
-                        func_0064602B(local_2Cj[arg1->f0F]);
+    curSoundsLow[0] = 0;
+    curSoundsLow[1] = 54;
+    soundsHigh[0] = 122;
+    soundsHigh[1] = 298;
+    place = (FieldPoint *)placeRoom;
+    theNext = (NextPlaceAtTriggers *)nextRoomHeld;
+    oneNearest = (FieldPoint *)nearestRoom;
+    place->x = modelState->x >> 12;
+    place->y = modelState->y >> 12;
+    place->z = modelState->z >> 12;
+    theNext->x = nextPlace->x >> 12;
+    theNext->y = nextPlace->y >> 12;
+    theNext->z = modelState->z >> 12;
+    for (ownTrigger = 0; ownTrigger < 12; ownTrigger++, *(int *)&triggers += 16) {
+        if (triggers->active != 255) {
+            distanceSquared = FindNearestPointOnFieldLine(triggers, place, oneNearest);
+            if (distanceSquared != -1 && distanceSquared < modelState->solidRadius * modelState->solidRadius) {
+                if (place->x == oneNearest->x && place->y == oneNearest->y) {
+                    if (SwitchBackgroundTrigger(triggers, triggers->touching) == 1) {
+                        PlayFieldSound(curSoundsLow[triggers->crossed]);
                     }
                 } else {
-                    local_24b = func_00636485(local_Cj, local_10a, (int *)(int)&local_4i);
-                    if ((u8)(local_24b - arg0->f36 + 64) < 128 && func_00637FE4(arg1, arg1->f0E) == 1) {
-                        func_0064602B(local_2Cj[arg1->f0F]);
+                    myDirection = GetFieldDirection(place, oneNearest, &distanceSquared);
+                    if ((u8)(myDirection - modelState->moveDirection + 64) < 128 && SwitchBackgroundTrigger(triggers, triggers->touching) == 1) {
+                        PlayFieldSound(curSoundsLow[triggers->crossed]);
                     }
                 }
             } else {
-                if (arg1->f0E > 3 && (arg1->f06 - arg1->f00) * (local_Cj->f04 - arg1->f02) - (arg1->f08 - arg1->f02) * (local_Cj->f00 - arg1->f00) > 0) {
+                if (triggers->touching > 3 && (triggers->endX - triggers->startX) * (place->y - triggers->startY) - (triggers->endY - triggers->startY) * (place->x - triggers->startX) > 0) {
                     continue;
                 }
-                if ((arg1->f0E == 2 || arg1->f0E == 4) && func_00637FE4(arg1, 1) == 1) {
-                    func_0064602B(local_2Cj[arg1->f0F]);
+                if ((triggers->touching == 2 || triggers->touching == 4) && SwitchBackgroundTrigger(triggers, 1) == 1) {
+                    PlayFieldSound(curSoundsLow[triggers->crossed]);
                 }
-                if ((arg1->f0E == 3 || arg1->f0E == 5) && func_00637FE4(arg1, 0) == 1) {
-                    func_0064602B(local_2Cj[arg1->f0F]);
+                if ((triggers->touching == 3 || triggers->touching == 5) && SwitchBackgroundTrigger(triggers, 0) == 1) {
+                    PlayFieldSound(curSoundsLow[triggers->crossed]);
                 }
             }
         }
     }
 }
 
-/* @draft 0x00638390 ff7 func_00638390 */
-void func_00638390(S_006380E7_C *arg0)
+/* WHAT IT DOES: Puts the parts of the background that belong to triggers in their state at the
+ *      start.
+ * HOW: Each trigger that is used is switched to the opposite of its way.
+ * Entry: the triggers.
+ * Exit: nothing. */
+/* @implements 0x00638390 ff7 ResetBackgroundTriggers */
+void ResetBackgroundTriggers(FieldLine *triggers)
 {
-    int local_4i;
+    int trigger;
 
-    for (local_4i = 0; local_4i < 12; local_4i++, *(int *)&arg0 += 16) {
-        if (arg0->f0C != 255) {
-            switch (arg0->f0E) {
+    for (trigger = 0; trigger < 12; trigger++, *(int *)&triggers += 16) {
+        if (triggers->active != 255) {
+            switch (triggers->touching) {
             case 0:
             case 2:
             case 4:
-                func_00637FE4(arg0, 1);
+                SwitchBackgroundTrigger(triggers, 1);
                 break;
             case 1:
             case 3:
             case 5:
-                func_00637FE4(arg0, 0);
+                SwitchBackgroundTrigger(triggers, 0);
             }
         }
     }

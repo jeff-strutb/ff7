@@ -8,310 +8,373 @@ struct Colour {
     u8 alpha;
 };
 
-/* @draft 0x00697B70 ff7 func_00697B70 */
-void func_00697B70(S_00698728_mCC *arg0)
+/* WHAT IT DOES: Frees the nine lists a polygon set is collected in.
+ * HOW: Frees each list with its items, then the record that holds them, and clears the pointer
+ *      to it.
+ * Entry: the polygon set or 0.
+ * Exit: nothing. */
+/* @implements 0x00697B70 ff7 FreePolygonLists */
+void FreePolygonLists(PolygonData *polygonData)
 {
-    if (arg0 && arg0->f7C) {
-        func_00699831(arg0->f7C);
-        func_00699831((S_00698356_m4 *)((int)arg0->f7C + 4));
-        func_00699831((S_00698356_m4 *)((int)arg0->f7C + 8));
-        func_00699831((S_00698356_m4 *)((int)arg0->f7C + 12));
-        func_00699831((S_00698356_m4 *)((int)arg0->f7C + 16));
-        func_00699831((S_00698356_m4 *)((int)arg0->f7C + 20));
-        func_00699831((S_00698356_m4 *)((int)arg0->f7C + 24));
-        func_00699831((S_00698356_m4 *)((int)arg0->f7C + 28));
-        func_00699831((S_00698356_m4 *)((int)arg0->f7C + 32));
-        func_0065F610((int)arg0->f7C, "C:\\lib\\src\\polygon\\polygon.cpp", 31);
-        arg0->f7C = 0;
+    if (polygonData && polygonData->lists) {
+        FreeLinkedListAt(polygonData->lists);
+        FreeLinkedListAt((GraphicsState *)((int)polygonData->lists + 4));
+        FreeLinkedListAt((GraphicsState *)((int)polygonData->lists + 8));
+        FreeLinkedListAt((GraphicsState *)((int)polygonData->lists + 12));
+        FreeLinkedListAt((GraphicsState *)((int)polygonData->lists + 16));
+        FreeLinkedListAt((GraphicsState *)((int)polygonData->lists + 20));
+        FreeLinkedListAt((GraphicsState *)((int)polygonData->lists + 24));
+        FreeLinkedListAt((GraphicsState *)((int)polygonData->lists + 28));
+        FreeLinkedListAt((GraphicsState *)((int)polygonData->lists + 32));
+        FreeMemory((int)polygonData->lists, "C:\\lib\\src\\polygon\\polygon.cpp", 31);
+        polygonData->lists = 0;
     }
 }
 
-/* @draft 0x00697C4B ff7 func_00697C4B */
-void func_00697C4B(int arg0, S_00698728_mCC *arg1)
+/* WHAT IT DOES: Frees the tables of a polygon set, and the set itself if asked.
+ * HOW: Frees each table that is there and clears its pointer. The table with three bytes an
+ *      entry goes to the plain free routine, not to the one that checks the memory.
+ * Entry: 1 to free the lists and the set too; the polygon set or 0.
+ * Exit: nothing. */
+/* @implements 0x00697C4B ff7 FreePolygonTables */
+void FreePolygonTables(int freesSet, PolygonData *polygonData)
 {
-    if (arg1) {
-        if (arg1->f40) {
-            func_0065F610((int)arg1->f40, "C:\\lib\\src\\polygon\\polygon.cpp", 43);
-            arg1->f40 = 0;
+    if (polygonData) {
+        if (polygonData->vertices) {
+            FreeMemory(polygonData->vertices, "C:\\lib\\src\\polygon\\polygon.cpp", 43);
+            polygonData->vertices = 0;
         }
-        if (arg1->f44) {
-            func_0065F610((int)arg1->f44, "C:\\lib\\src\\polygon\\polygon.cpp", 48);
-            arg1->f44 = 0;
+        if (polygonData->normals) {
+            FreeMemory(polygonData->normals, "C:\\lib\\src\\polygon\\polygon.cpp", 48);
+            polygonData->normals = 0;
         }
-        if (arg1->f48) {
-            func_0065F610((int)arg1->f48, "C:\\lib\\src\\polygon\\polygon.cpp", 53);
-            arg1->f48 = 0;
+        if (polygonData->triangleVectors) {
+            FreeMemory(polygonData->triangleVectors, "C:\\lib\\src\\polygon\\polygon.cpp", 53);
+            polygonData->triangleVectors = 0;
         }
-        if (arg1->f4C) {
-            func_0065F610((int)arg1->f4C, "C:\\lib\\src\\polygon\\polygon.cpp", 58);
-            arg1->f4C = 0;
+        if (polygonData->textureUvs) {
+            FreeMemory(polygonData->textureUvs, "C:\\lib\\src\\polygon\\polygon.cpp", 58);
+            polygonData->textureUvs = 0;
         }
-        if (arg1->f50) {
-            func_0065F610((int)arg1->f50, "C:\\lib\\src\\polygon\\polygon.cpp", 63);
-            arg1->f50 = 0;
+        if (polygonData->vertexColours) {
+            FreeMemory(polygonData->vertexColours, "C:\\lib\\src\\polygon\\polygon.cpp", 63);
+            polygonData->vertexColours = 0;
         }
-        if (arg1->f54) {
-            func_0065F610((int)arg1->f54, "C:\\lib\\src\\polygon\\polygon.cpp", 68);
-            arg1->f54 = 0;
+        if (polygonData->triangleColours) {
+            FreeMemory(polygonData->triangleColours, "C:\\lib\\src\\polygon\\polygon.cpp", 68);
+            polygonData->triangleColours = 0;
         }
-        if (arg1->f58) {
-            func_0065F610((int)arg1->f58, "C:\\lib\\src\\polygon\\polygon.cpp", 74);
-            arg1->f58 = 0;
+        if (polygonData->longEntries) {
+            FreeMemory(polygonData->longEntries, "C:\\lib\\src\\polygon\\polygon.cpp", 74);
+            polygonData->longEntries = 0;
         }
-        if (arg1->f5C) {
-            func_0065F610((int)arg1->f5C, "C:\\lib\\src\\polygon\\polygon.cpp", 80);
-            arg1->f5C = 0;
+        if (polygonData->triangles) {
+            FreeMemory(polygonData->triangles, "C:\\lib\\src\\polygon\\polygon.cpp", 80);
+            polygonData->triangles = 0;
         }
-        if (arg1->f68) {
-            func_0065F610((int)arg1->f68, "C:\\lib\\src\\polygon\\polygon.cpp", 85);
-            arg1->f68 = 0;
+        if (polygonData->renderStates) {
+            FreeMemory(polygonData->renderStates, "C:\\lib\\src\\polygon\\polygon.cpp", 85);
+            polygonData->renderStates = 0;
         }
-        if (arg1->f6C) {
-            func_0065F610((int)arg1->f6C, "C:\\lib\\src\\polygon\\polygon.cpp", 90);
-            arg1->f6C = 0;
+        if (polygonData->groups) {
+            FreeMemory(polygonData->groups, "C:\\lib\\src\\polygon\\polygon.cpp", 90);
+            polygonData->groups = 0;
         }
-        if (arg1->f60) {
-            func_0065F610((int)arg1->f60, "C:\\lib\\src\\polygon\\polygon.cpp", 96);
-            arg1->f60 = 0;
+        if (polygonData->secondFaces) {
+            FreeMemory(polygonData->secondFaces, "C:\\lib\\src\\polygon\\polygon.cpp", 96);
+            polygonData->secondFaces = 0;
         }
-        if (arg1->f64) {
-            free((int)arg1->f64);
-            arg1->f64 = 0;
+        if (polygonData->tripleBytes) {
+            free(polygonData->tripleBytes);
+            polygonData->tripleBytes = 0;
         }
-        if (arg1->f70) {
-            func_0065F610((int)arg1->f70, "C:\\lib\\src\\polygon\\polygon.cpp", 106);
-            arg1->f70 = 0;
+        if (polygonData->boxes) {
+            FreeMemory(polygonData->boxes, "C:\\lib\\src\\polygon\\polygon.cpp", 106);
+            polygonData->boxes = 0;
         }
-        if (arg1->f74) {
-            func_0065F610((int)arg1->f74, "C:\\lib\\src\\polygon\\polygon.cpp", 112);
-            arg1->f74 = 0;
+        if (polygonData->vertexNumbers) {
+            FreeMemory(polygonData->vertexNumbers, "C:\\lib\\src\\polygon\\polygon.cpp", 112);
+            polygonData->vertexNumbers = 0;
         }
-        if (arg0) {
-            func_00697B70(arg1);
-            func_0065F610((int)arg1, "C:\\lib\\src\\polygon\\polygon.cpp", 120);
-        }
-    }
-}
-
-/* @draft 0x00697EB6 ff7 func_00697EB6 */
-void func_00697EB6(S_00698728_mCC *arg0)
-{
-    func_00697C4B(1, arg0);
-}
-
-/* @draft 0x00697EC9 ff7 func_00697EC9 */
-S_00698728_mCC *func_00697EC9(int arg0, int arg1)
-{
-    S_00698728_mCC *local_4i;
-
-    local_4i = (S_00698728_mCC *)func_0065FA29(1, 128, "C:\\lib\\src\\polygon\\polygon.cpp", 154);
-    if (local_4i) {
-        local_4i->f00 = 1;
-        local_4i->f04 = 1;
-        local_4i->f08 = arg1;
-        local_4i->f3C = 1;
-        local_4i->f78 = 0;
-        if (arg0) {
-            func_00697F38(local_4i);
-        }
-    }
-    return local_4i;
-}
-
-/* @draft 0x00697F38 ff7 func_00697F38 */
-void func_00697F38(S_00698728_mCC *arg0)
-{
-    if (arg0) {
-        arg0->f7C = (S_00698356_m4 *)func_0065FA29(1, 36, "C:\\lib\\src\\polygon\\polygon.cpp", 134);
-        if (arg0->f7C) {
-            arg0->f7C->f00 = func_006997B0((S_00428FFC_mC *)(int)func_00699AB0);
-            arg0->f7C->f04 = func_006997B0((S_00428FFC_mC *)(int)func_00699AB0);
-            arg0->f7C->f08 = func_006997B0((S_00428FFC_mC *)(int)func_00699AB0);
-            arg0->f7C->f0C = func_006997B0((S_00428FFC_mC *)(int)func_00699AB0);
-            arg0->f7C->f10 = func_006997B0(0);
-            arg0->f7C->f14 = func_006997B0((S_00428FFC_mC *)(int)func_00699AB0);
-            arg0->f7C->f18 = func_006997B0((S_00428FFC_mC *)(int)func_00699AB0);
-            arg0->f7C->f1C = func_006997B0((S_00428FFC_mC *)(int)func_00699AB0);
-            arg0->f7C->f20 = func_006997B0(0);
+        if (freesSet) {
+            FreePolygonLists(polygonData);
+            FreeMemory((int)polygonData, "C:\\lib\\src\\polygon\\polygon.cpp", 120);
         }
     }
 }
 
-/* @draft 0x0069802F ff7 func_0069802F */
+/* WHAT IT DOES: Frees a polygon set and all that belongs to it.
+ * HOW: Frees its tables, its lists and the record.
+ * Entry: the polygon set or 0.
+ * Exit: nothing. */
+/* @implements 0x00697EB6 ff7 FreePolygonData */
+void FreePolygonData(PolygonData *polygonData)
+{
+    FreePolygonTables(1, polygonData);
+}
+
+/* WHAT IT DOES: Makes an empty polygon set, with lists to collect it in if asked.
+ * HOW: Allocates the record, sets version 1 and the switch that keeps the vertex numbers.
+ * Entry: 1 to make the lists; the kind of vertices.
+ * Exit: returns the polygon set, or 0. */
+/* @implements 0x00697EC9 ff7 CreatePolygonData */
+PolygonData *CreatePolygonData(int withLists, int vertexKind)
+{
+    PolygonData *polygonData;
+
+    polygonData = (PolygonData *)AllocateClearedMemory(1, 128, "C:\\lib\\src\\polygon\\polygon.cpp", 154);
+    if (polygonData) {
+        polygonData->version = 1;
+        polygonData->unknownFlag = 1;
+        polygonData->vertexKind = vertexKind;
+        polygonData->hasVertexNumbers = 1;
+        polygonData->spareValue = 0;
+        if (withLists) {
+            CreatePolygonLists(polygonData);
+        }
+    }
+    return polygonData;
+}
+
+/* WHAT IT DOES: Makes the nine lists a polygon set is collected in.
+ * HOW: The lists of colours and of vertex numbers hold plain numbers; the items of the other
+ *      seven are blocks of memory that are freed with the list.
+ * Entry: the polygon set or 0.
+ * Exit: the lists are in the set. */
+/* @implements 0x00697F38 ff7 CreatePolygonLists */
+void CreatePolygonLists(PolygonData *polygonData)
+{
+    if (polygonData) {
+        polygonData->lists = (GraphicsState *)AllocateClearedMemory(1, 36, "C:\\lib\\src\\polygon\\polygon.cpp", 134);
+        if (polygonData->lists) {
+            polygonData->lists->endRequested = (int)MakeLinkedList((int)FreeListItemMemory);
+            polygonData->lists->desktopWidth = (int)MakeLinkedList((int)FreeListItemMemory);
+            polygonData->lists->desktopHeight = (int)MakeLinkedList((int)FreeListItemMemory);
+            polygonData->lists->desktopBits = (int)MakeLinkedList((int)FreeListItemMemory);
+            polygonData->lists->windowX = (int)MakeLinkedList(0);
+            polygonData->lists->windowY = (int)MakeLinkedList((int)FreeListItemMemory);
+            polygonData->lists->windowWidth = (int)MakeLinkedList((int)FreeListItemMemory);
+            polygonData->lists->windowHeight = (int)MakeLinkedList((int)FreeListItemMemory);
+            polygonData->lists->windowMinimized = (int)MakeLinkedList(0);
+        }
+    }
+}
+
+/* WHAT IT DOES: Copies an item for one of the lists of a polygon set into memory of its own.
+ * HOW: Takes memory of the size and copies the bytes.
+ * Entry: size in bytes, the item, name and line of the caller's source for messages.
+ * Exit: returns the copy, or 0. */
+/* @implements 0x0069802F ff7 CopyPolygonItem */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_005F42BB_m4 *func_0069802F(int arg0, int arg1, char *arg2, int arg3)
+MemoryBlock *CopyPolygonItem(int size, int item, char *sourceName, int sourceLine)
 {
-    S_005F42BB_m4 *local_4i;
+    MemoryBlock *copy;
 
-    local_4i = func_0065F871(arg0, arg2, arg3);
-    if (local_4i) {
-        memcpy((char *)local_4i, (char *)arg1, arg0);
+    copy = AllocateMemory(size, sourceName, sourceLine);
+    if (copy) {
+        memcpy(copy, (const void *)item, size);
     }
-    return local_4i;
+    return copy;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00698072 ff7 func_00698072 */
-void func_00698072(int arg0, int *arg1, S_0066FFB0_m60 *arg2, int arg3, S_0066FFB0_m8C *arg4, S_00698728_mCC *arg5)
+/* WHAT IT DOES: Adds a vertex to the lists of a polygon set.
+ * HOW: Position, normal and texture place are copied, the colour and the number go in as they
+ *      are. A part that is not given is left out.
+ * Entry: number of the vertex in the text file; the colour, the texture place, the normal and
+ *        the position, each or 0; the polygon set.
+ * Exit: nothing. */
+/* @implements 0x00698072 ff7 AddPolygonVertex */
+void AddPolygonVertex(int vertexNumber, int *colour, RenderStateForm *texturePlace, int normal, RenderStateForm *position, PolygonData *polygonData)
 {
-    S_005F42BB_m4 *local_14i;
-    S_005F42BB_m4 *local_10d;
-    S_005F42BB_m4 *local_Cf;
-    S_00698356_m4 *local_8f;
-    int local_4i;
+    MemoryBlock *textureCopy;
+    MemoryBlock *normalCopy;
+    MemoryBlock *positionItem;
+    GraphicsState *curSetLists;
+    int value;
 
-    if (arg5 && arg5->f7C) {
-        local_8f = arg5->f7C;
-        if (arg4) {
-            local_Cf = func_0069802F(12, (int)arg4, "C:\\lib\\src\\polygon\\polygon.cpp", 202);
-            func_006998CF((int)local_Cf, local_8f->f00);
+    if (polygonData && polygonData->lists) {
+        curSetLists = polygonData->lists;
+        if (position) {
+            positionItem = CopyPolygonItem(12, (int)position, "C:\\lib\\src\\polygon\\polygon.cpp", 202);
+            AddListItemLast((int)positionItem, curSetLists->endRequested);
         }
-        if (arg3) {
-            local_10d = func_0069802F(12, arg3, "C:\\lib\\src\\polygon\\polygon.cpp", 206);
-            func_006998CF((int)local_10d, local_8f->f04);
+        if (normal) {
+            normalCopy = CopyPolygonItem(12, normal, "C:\\lib\\src\\polygon\\polygon.cpp", 206);
+            AddListItemLast((int)normalCopy, curSetLists->desktopWidth);
         }
-        if (arg2) {
-            local_14i = func_0069802F(8, (int)arg2, "C:\\lib\\src\\polygon\\polygon.cpp", 210);
-            func_006998CF((int)local_14i, local_8f->f0C);
+        if (texturePlace) {
+            textureCopy = CopyPolygonItem(8, (int)texturePlace, "C:\\lib\\src\\polygon\\polygon.cpp", 210);
+            AddListItemLast((int)textureCopy, curSetLists->desktopBits);
         }
-        if (arg1) {
-            local_4i = *arg1;
-            func_006998CF(local_4i, local_8f->f10);
+        if (colour) {
+            value = *colour;
+            AddListItemLast(value, curSetLists->windowX);
         }
-        if (arg5->f3C) {
-            local_4i = arg0;
-            func_006998CF(local_4i, local_8f->f20);
+        if (polygonData->hasVertexNumbers) {
+            value = vertexNumber;
+            AddListItemLast(value, curSetLists->windowMinimized);
         }
     }
 }
 
-/* @draft 0x0069817A ff7 func_0069817A */
-void func_0069817A(int arg0, S_00698728_mCC *arg1)
+/* WHAT IT DOES: Adds a triangle to the lists of a polygon set.
+ * HOW: Copies its 24 bytes.
+ * Entry: the triangle, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x0069817A ff7 AddPolygonTriangle */
+void AddPolygonTriangle(int triangle, PolygonData *polygonData)
 {
-    S_005F42BB_m4 *local_8a;
-    S_00698356_m4 *local_4i;
+    MemoryBlock *ownCopy;
+    GraphicsState *lists;
 
-    if (arg1) {
-        local_4i = arg1->f7C;
-        if (local_4i && arg0) {
-            local_8a = func_0069802F(24, arg0, "C:\\lib\\src\\polygon\\polygon.cpp", 235);
-            func_006998CF((int)local_8a, local_4i->f14);
+    if (polygonData) {
+        lists = polygonData->lists;
+        if (lists && triangle) {
+            ownCopy = CopyPolygonItem(24, triangle, "C:\\lib\\src\\polygon\\polygon.cpp", 235);
+            AddListItemLast((int)ownCopy, lists->windowY);
         }
     }
 }
 
-/* @draft 0x006981CD ff7 func_006981CD */
-void func_006981CD(int arg0, int arg1, S_006981CD_10 *arg2)
+/* WHAT IT DOES: Adds a triangle and a vector that goes with it to the lists of a polygon set.
+ * HOW: Copies the vector, if there is one, to the list of vectors and the triangle to the list
+ *      of triangles. No place in the program calls it.
+ * Entry: the vector or 0, the triangle, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x006981CD ff7 AddPolygonTriangleWithVector */
+void AddPolygonTriangleWithVector(int vector, int triangle, VectorPolygonData *polygonData)
 {
-    S_005F42BB_m4 *local_Cb;
-    S_005F42BB_m4 *local_8;
-    S_006981CD_m4 *local_4i;
+    MemoryBlock *thisTriangleCopy;
+    MemoryBlock *vectorCopy;
+    VectorPolygonLists *lists;
 
-    if (arg2) {
-        local_4i = arg2->f7C;
-        if (local_4i && arg1) {
-            if (arg0) {
-                local_8 = func_0069802F(12, arg0, "C:\\lib\\src\\polygon\\polygon.cpp", 251);
-                func_006998CF((int)local_8, local_4i->f08);
+    if (polygonData) {
+        lists = polygonData->lists;
+        if (lists && triangle) {
+            if (vector) {
+                vectorCopy = CopyPolygonItem(12, vector, "C:\\lib\\src\\polygon\\polygon.cpp", 251);
+                AddListItemLast((int)vectorCopy, (int)lists->triangleVectors);
             }
-            local_Cb = func_0069802F(24, arg1, "C:\\lib\\src\\polygon\\polygon.cpp", 254);
-            func_006998CF((int)local_Cb, local_4i->f14);
+            thisTriangleCopy = CopyPolygonItem(24, triangle, "C:\\lib\\src\\polygon\\polygon.cpp", 254);
+            AddListItemLast((int)thisTriangleCopy, (int)lists->triangles);
         }
     }
 }
 
-/* @draft 0x00698254 ff7 func_00698254 */
-void func_00698254(S_005F42BB_m4 *arg0, S_00698728_mCC *arg1)
+/* WHAT IT DOES: Adds a normal to the lists of a polygon set.
+ * HOW: Copies its 12 bytes.
+ * Entry: the normal, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x00698254 ff7 AddPolygonNormal */
+void AddPolygonNormal(MemoryBlock *normal, PolygonData *polygonData)
 {
-    S_005F42BB_m4 *local_8a;
-    S_00698356_m4 *local_4i;
+    MemoryBlock *ownCopy;
+    GraphicsState *lists;
 
-    if (arg1 && arg1->f7C) {
-        local_4i = arg1->f7C;
-        if (arg0) {
-            local_8a = func_0069802F(12, (int)arg0, "C:\\lib\\src\\polygon\\polygon.cpp", 268);
-            func_006998CF((int)local_8a, local_4i->f04);
+    if (polygonData && polygonData->lists) {
+        lists = polygonData->lists;
+        if (normal) {
+            ownCopy = CopyPolygonItem(12, (int)normal, "C:\\lib\\src\\polygon\\polygon.cpp", 268);
+            AddListItemLast((int)ownCopy, lists->desktopWidth);
         }
     }
 }
 
-/* @draft 0x006982AA ff7 func_006982AA */
-void func_006982AA(S_00428FFC_mC *arg0, S_00698728_mCC *arg1)
+/* WHAT IT DOES: Adds the drawing state of a group to the lists of a polygon set.
+ * HOW: Copies its 100 bytes.
+ * Entry: the state, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x006982AA ff7 AddPolygonRenderState */
+void AddPolygonRenderState(int renderState, PolygonData *polygonData)
 {
-    S_005F42BB_m4 *local_8a;
-    S_00698356_m4 *local_4i;
+    MemoryBlock *ownCopy;
+    GraphicsState *lists;
 
-    if (arg1 && (arg1->f7C && arg0)) {
-        local_4i = arg1->f7C;
-        local_8a = func_0069802F(100, (int)arg0, "C:\\lib\\src\\polygon\\polygon.cpp", 281);
-        func_006998CF((int)local_8a, local_4i->f18);
+    if (polygonData && (polygonData->lists && renderState)) {
+        lists = polygonData->lists;
+        ownCopy = CopyPolygonItem(100, renderState, "C:\\lib\\src\\polygon\\polygon.cpp", 281);
+        AddListItemLast((int)ownCopy, lists->windowWidth);
     }
 }
 
-/* @draft 0x00698300 ff7 func_00698300 */
-void func_00698300(int arg0, S_00698728_mCC *arg1)
+/* WHAT IT DOES: Adds a group to the lists of a polygon set.
+ * HOW: Copies its 56 bytes.
+ * Entry: the group, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x00698300 ff7 AddPolygonGroup */
+void AddPolygonGroup(int group, PolygonData *polygonData)
 {
-    S_005F42BB_m4 *local_8a;
-    S_00698356_m4 *local_4i;
+    MemoryBlock *groupCopy;
+    GraphicsState *lists;
 
-    if (arg1 && (arg1->f7C && arg0)) {
-        local_4i = arg1->f7C;
-        local_8a = func_0069802F(56, arg0, "C:\\lib\\src\\polygon\\polygon.cpp", 293);
-        func_006998CF((int)local_8a, local_4i->f1C);
+    if (polygonData && (polygonData->lists && group)) {
+        lists = polygonData->lists;
+        groupCopy = CopyPolygonItem(56, group, "C:\\lib\\src\\polygon\\polygon.cpp", 293);
+        AddListItemLast((int)groupCopy, lists->windowHeight);
     }
 }
 
-/* @draft 0x00698356 ff7 func_00698356 */
-void func_00698356(S_00698728_mCC *arg0)
+/* WHAT IT DOES: Turns the lists of a polygon set into tables.
+ * HOW: Frees the old tables, counts the items of each list and copies them into arrays. The two
+ *      tables that are never filled and the boxes get a count of 0.
+ * Entry: the polygon set with its lists.
+ * Exit: the counts and tables are set; the lists stay. */
+/* @implements 0x00698356 ff7 PackPolygonLists */
+void PackPolygonLists(PolygonData *polygonData)
 {
-    S_00698356_m4 *local_4i;
+    GraphicsState *lists;
 
-    if (arg0 && arg0->f7C) {
-        func_00697C4B(0, arg0);
-        local_4i = arg0->f7C;
-        arg0->f0C = func_0069984D(local_4i->f00);
-        arg0->f10 = func_0069984D(local_4i->f04);
-        arg0->f14 = func_0069984D(local_4i->f08);
-        arg0->f18 = func_0069984D(local_4i->f0C);
-        arg0->f1C = func_0069984D(local_4i->f10);
-        arg0->f24 = func_0069984D(local_4i->f14);
-        arg0->f28 = 0;
-        arg0->f2C = 0;
-        arg0->f30 = func_0069984D(local_4i->f18);
-        arg0->f34 = func_0069984D(local_4i->f1C);
-        arg0->f38 = 0;
-        arg0->f40 = func_00699ACB(1, 12, local_4i->f00);
-        arg0->f44 = func_00699ACB(1, 12, local_4i->f04);
-        arg0->f48 = func_00699ACB(1, 12, local_4i->f08);
-        arg0->f4C = func_00699ACB(1, 8, local_4i->f0C);
-        arg0->f50 = func_00699ACB(0, 4, local_4i->f10);
-        arg0->f5C = func_00699ACB(1, 24, local_4i->f14);
-        arg0->f68 = func_00699ACB(1, 100, local_4i->f18);
-        arg0->f6C = func_00699ACB(1, 56, local_4i->f1C);
-        if (arg0->f3C) {
-            arg0->f74 = func_00699ACB(0, 4, local_4i->f20);
+    if (polygonData && polygonData->lists) {
+        FreePolygonTables(0, polygonData);
+        lists = polygonData->lists;
+        polygonData->vertexCount = CountListItems(lists->endRequested);
+        polygonData->normalCount = CountListItems(lists->desktopWidth);
+        polygonData->triangleVectorCount = CountListItems(lists->desktopHeight);
+        polygonData->textureUvCount = CountListItems(lists->desktopBits);
+        polygonData->vertexColourCount = CountListItems(lists->windowX);
+        polygonData->triangleCount = CountListItems(lists->windowY);
+        polygonData->secondFaceCount = 0;
+        polygonData->tripleByteCount = 0;
+        polygonData->renderStateCount = CountListItems(lists->windowWidth);
+        polygonData->groupCount = CountListItems(lists->windowHeight);
+        polygonData->boxCount = 0;
+        polygonData->vertices = (int)MakeArrayFromList(1, 12, (void *)lists->endRequested);
+        polygonData->normals = (int)MakeArrayFromList(1, 12, (void *)lists->desktopWidth);
+        polygonData->triangleVectors = (int)MakeArrayFromList(1, 12, (void *)lists->desktopHeight);
+        polygonData->textureUvs = (int)MakeArrayFromList(1, 8, (void *)lists->desktopBits);
+        polygonData->vertexColours = (int)MakeArrayFromList(0, 4, (void *)lists->windowX);
+        polygonData->triangles = (int)MakeArrayFromList(1, 24, (void *)lists->windowY);
+        polygonData->renderStates = (int)MakeArrayFromList(1, 100, (void *)lists->windowWidth);
+        polygonData->groups = (int)MakeArrayFromList(1, 56, (void *)lists->windowHeight);
+        if (polygonData->hasVertexNumbers) {
+            polygonData->vertexNumbers = (int)MakeArrayFromList(0, 4, (void *)lists->windowMinimized);
         }
     }
 }
 
-/* @draft 0x0069853A ff7 func_0069853A */
-void func_0069853A(int arg0)
+/* WHAT IT DOES: Does nothing. It is called after a polygon file was read with lists asked for.
+ * HOW: Empty function; the tables are not turned back into lists.
+ * Entry: the polygon set.
+ * Exit: nothing. */
+/* @implements 0x0069853A ff7 UnpackPolygonTables */
+void UnpackPolygonTables(int polygonData)
 {
 }
 
 /* WHAT IT DOES: Gives each triangle of a model the average colour of its three corners.
  * HOW: Hand-written assembly in the original where the sums are turned into bytes (fistp). For
- * each triangle the red, green, blue and alpha of its corners are added, multiplied by a third
- * and rounded. The sums can never lie halfway between two numbers, so adding a half and
- * cutting off gives the same.
+ *      each triangle the red, green, blue and alpha of its corners are added, multiplied by a
+ *      third and rounded. The sums can never lie halfway between two numbers, so adding a half
+ *      and cutting off gives the same.
  * Entry: the model.
  * Exit: the model has a new table with one colour for each triangle. Nothing is done if there
- * is no memory. */
-/* @draft 0x0069853F ff7 func_0069853F */
-void func_0069853F(int arg0)
+ *        is no memory. */
+/* @draft 0x0069853F ff7 MakeTriangleColours */
+void MakeTriangleColours(int polygonData)
 {
-    S_00698728_mCC *poly;
-    S_00698DCD_m58 *group;
+    PolygonData *poly;
+    MemoryBlock *group;
     u16 *triangle;
     Colour source;
     Colour average;
@@ -324,25 +387,25 @@ void func_0069853F(int arg0)
     int vertex;
     int i;
 
-    poly = (S_00698728_mCC *)arg0;
+    poly = (PolygonData *)polygonData;
     if (!poly) {
         return;
     }
-    poly->f54 = (S_005F42BB_m4 *)func_0065FA29(poly->f24, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 0x162);
-    if (!poly->f54) {
+    poly->triangleColours = (int)AllocateClearedMemory(poly->triangleCount, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 0x162);
+    if (!poly->triangleColours) {
         return;
     }
-    group = (S_00698DCD_m58 *)poly->f6C;
-    for (group_index = 0; group_index < poly->f34; group_index++) {
-        triangle = (u16 *)((int)poly->f5C + *(int *)((char *)group + 4) * 24);
-        for (i = 0; i < group->f08; i++) {
+    group = (MemoryBlock *)poly->groups;
+    for (group_index = 0; group_index < poly->groupCount; group_index++) {
+        triangle = (u16 *)(poly->triangles + *(int *)((char *)group + 4) * 24);
+        for (i = 0; i < group->polygonCount; i++) {
             red = 0.0f;
             green = 0.0f;
             blue = 0.0f;
             alpha = 0.0f;
             for (corner = 0; corner < 3; corner++) {
                 vertex = triangle[corner + 1];
-                source = ((Colour *)poly->f50)[group->f0C + vertex];
+                source = ((Colour *)poly->vertexColours)[group->firstVertex + vertex];
                 red += source.red;
                 green += source.green;
                 blue += source.blue;
@@ -356,226 +419,249 @@ void func_0069853F(int arg0)
             average.green = (u8)(int)(green + 0.5f);
             average.blue = (u8)(int)(blue + 0.5f);
             average.alpha = (u8)(int)(alpha + 0.5f);
-            ((Colour *)poly->f54)[*(int *)((char *)group + 4) + i] = average;
+            ((Colour *)poly->triangleColours)[*(int *)((char *)group + 4) + i] = average;
             triangle += 12;
         }
         *(int *)&group += 56;
     }
 }
 
-/* @draft 0x00698728 ff7 func_00698728 */
-S_00428FFC_mC *func_00698728(S_0067D642_8 *arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Loads a polygon file.
+ * HOW: Reads the head of 128 bytes, clears the pointers in it that were saved with it, and
+ *      reads the thirteen tables by their counts, and the vertex numbers if the file has them.
+ *      A version other than 1 is reported.
+ * Entry: the file settings, 1 to make the lists too, the path.
+ * Exit: returns the polygon set, or 0. */
+/* @implements 0x00698728 ff7 LoadPolygonFile */
+PolygonData *LoadPolygonFile(GraphicsLoadOptions *settings, int withLists, void *path)
 {
-    S_00428FFC_mC *local_D4p;
-    int local_D0;
-    S_00698728_mCC *local_CCl;
-    int local_C8d[50];
+    GameFile *file;
+    int hasFailed;
+    PolygonData *polygonData;
+    int theMessage[50];
 
-    local_D0 = 1;
-    local_CCl = func_00697EC9(0, 0);
-    if (local_CCl) {
-        local_D4p = func_0067D642(arg0, arg2);
-        if (local_D4p) {
-            if (func_0067DB71(128, (int)local_CCl, (S_0067DB71_10 *)local_D4p)) {
-                local_CCl->f40 = 0;
-                local_CCl->f44 = 0;
-                local_CCl->f48 = 0;
-                local_CCl->f4C = 0;
-                local_CCl->f50 = 0;
-                local_CCl->f54 = 0;
-                local_CCl->f58 = 0;
-                local_CCl->f5C = 0;
-                local_CCl->f60 = 0;
-                local_CCl->f64 = 0;
-                local_CCl->f68 = 0;
-                local_CCl->f6C = 0;
-                local_CCl->f7C = 0;
-                local_CCl->f70 = 0;
-                local_CCl->f74 = 0;
-                if (local_CCl->f00 == 1) {
-                    local_CCl->f40 = func_0067DD90(12, local_CCl->f0C, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f44 = func_0067DD90(12, local_CCl->f10, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f48 = func_0067DD90(12, local_CCl->f14, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f4C = func_0067DD90(8, local_CCl->f18, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f50 = func_0067DD90(4, local_CCl->f1C, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f54 = func_0067DD90(4, local_CCl->f24, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f58 = func_0067DD90(4, local_CCl->f20, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f5C = func_0067DD90(24, local_CCl->f24, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f60 = func_0067DD90(24, local_CCl->f28, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f64 = func_0067DD90(3, local_CCl->f2C, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f68 = func_0067DD90(100, local_CCl->f30, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f6C = func_0067DD90(56, local_CCl->f34, (S_0067DB71_10 *)local_D4p);
-                    local_CCl->f70 = func_0067DD90(28, local_CCl->f38, (S_0067DB71_10 *)local_D4p);
-                    if (local_CCl->f3C) {
-                        local_CCl->f74 = func_0067DD90(4, local_CCl->f0C, (S_0067DB71_10 *)local_D4p);
+    hasFailed = 1;
+    polygonData = CreatePolygonData(0, 0);
+    if (polygonData) {
+        file = (GameFile *)OpenGameFileWithSettings(settings, path);
+        if (file) {
+            if (ReadGameFile(128, (int)polygonData, file)) {
+                polygonData->vertices = 0;
+                polygonData->normals = 0;
+                polygonData->triangleVectors = 0;
+                polygonData->textureUvs = 0;
+                polygonData->vertexColours = 0;
+                polygonData->triangleColours = 0;
+                polygonData->longEntries = 0;
+                polygonData->triangles = 0;
+                polygonData->secondFaces = 0;
+                polygonData->tripleBytes = 0;
+                polygonData->renderStates = 0;
+                polygonData->groups = 0;
+                polygonData->lists = 0;
+                polygonData->boxes = 0;
+                polygonData->vertexNumbers = 0;
+                if (polygonData->version == 1) {
+                    polygonData->vertices = (int)ReadGameFileToNewMemory(12, polygonData->vertexCount, file);
+                    polygonData->normals = (int)ReadGameFileToNewMemory(12, polygonData->normalCount, file);
+                    polygonData->triangleVectors = (int)ReadGameFileToNewMemory(12, polygonData->triangleVectorCount, file);
+                    polygonData->textureUvs = (int)ReadGameFileToNewMemory(8, polygonData->textureUvCount, file);
+                    polygonData->vertexColours = (int)ReadGameFileToNewMemory(4, polygonData->vertexColourCount, file);
+                    polygonData->triangleColours = (int)ReadGameFileToNewMemory(4, polygonData->triangleCount, file);
+                    polygonData->longEntries = (int)ReadGameFileToNewMemory(4, polygonData->longEntryCount, file);
+                    polygonData->triangles = (int)ReadGameFileToNewMemory(24, polygonData->triangleCount, file);
+                    polygonData->secondFaces = (int)ReadGameFileToNewMemory(24, polygonData->secondFaceCount, file);
+                    polygonData->tripleBytes = (int)ReadGameFileToNewMemory(3, polygonData->tripleByteCount, file);
+                    polygonData->renderStates = (int)ReadGameFileToNewMemory(100, polygonData->renderStateCount, file);
+                    polygonData->groups = (int)ReadGameFileToNewMemory(56, polygonData->groupCount, file);
+                    polygonData->boxes = (int)ReadGameFileToNewMemory(28, polygonData->boxCount, file);
+                    if (polygonData->hasVertexNumbers) {
+                        polygonData->vertexNumbers = (int)ReadGameFileToNewMemory(4, polygonData->vertexCount, file);
                     }
-                    if (arg1) {
-                        func_00697F38(local_CCl);
-                        func_0069853A((int)local_CCl);
+                    if (withLists) {
+                        CreatePolygonLists(polygonData);
+                        UnpackPolygonTables((int)polygonData);
                     }
-                    local_D0 = 0;
+                    hasFailed = 0;
                 } else {
-                    sprintf((int)local_C8d, (int)"ERROR: INVALID VERSION IN POLYGON FILE %s \n", (int)arg2);
-                    func_006648F0((char *)(int)local_C8d);
+                    sprintf((int)theMessage, (int)"ERROR: INVALID VERSION IN POLYGON FILE %s \n", (int)path);
+                    LogText((char *)theMessage);
                 }
             }
-            func_0067D601(local_D4p);
+            CloseGameFile(file);
         }
     }
-    if (local_D0) {
-        func_00697EB6(local_CCl);
-        local_CCl = 0;
+    if (hasFailed) {
+        FreePolygonData(polygonData);
+        polygonData = 0;
     }
-    return (S_00428FFC_mC *)local_CCl;
+    return polygonData;
 }
 
-/* @draft 0x00698B08 ff7 func_00698B08 */
-void func_00698B08(int arg0, S_00428FFC_mC *arg1, S_00698728_mCC *arg2)
+/* WHAT IT DOES: Writes a polygon set to a file, after joining its equal vertices if asked.
+ * HOW: Writes the head and the tables one after another in the order they are read. Only the
+ *      head is checked for errors.
+ * Entry: 1 to keep equal vertices apart; the path; the polygon set.
+ * Exit: nothing. */
+/* @implements 0x00698B08 ff7 WritePolygonFile */
+void WritePolygonFile(int keepsEqual, void *path, PolygonData *polygonData)
 {
-    S_00428FFC_mC *local_4i;
+    WrittenGameFile *file;
 
-    if (arg2) {
-        if (arg0) {
+    if (polygonData) {
+        if (keepsEqual) {
         } else {
-            func_00698DCD(arg2);
+            JoinEqualVertices(polygonData);
         }
-        local_4i = func_0067DB47(3, arg1);
-        if (local_4i) {
-            if (func_0067DC95(128, (int)arg2, (S_0067DC95_10 *)local_4i)) {
-                func_0067DC95(arg2->f0C * 12, (int)arg2->f40, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f10 * 12, (int)arg2->f44, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f14 * 12, (int)arg2->f48, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f18 * 8, (int)arg2->f4C, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f1C * 4, (int)arg2->f50, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f24 * 4, (int)arg2->f54, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f20 * 4, (int)arg2->f58, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f24 * 24, (int)arg2->f5C, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f28 * 24, (int)arg2->f60, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f2C * 3, (int)arg2->f64, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f30 * 100, (int)arg2->f68, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f34 * 56, (int)arg2->f6C, (S_0067DC95_10 *)local_4i);
-                func_0067DC95(arg2->f38 * 28, (int)arg2->f70, (S_0067DC95_10 *)local_4i);
-                if (arg2->f3C) {
-                    func_0067DC95(arg2->f0C * 4, (int)arg2->f74, (S_0067DC95_10 *)local_4i);
+        file = (WrittenGameFile *)OpenGameFile(3, path);
+        if (file) {
+            if (WriteGameFile(128, (int)polygonData, file)) {
+                WriteGameFile(polygonData->vertexCount * 12, polygonData->vertices, file);
+                WriteGameFile(polygonData->normalCount * 12, polygonData->normals, file);
+                WriteGameFile(polygonData->triangleVectorCount * 12, polygonData->triangleVectors, file);
+                WriteGameFile(polygonData->textureUvCount * 8, polygonData->textureUvs, file);
+                WriteGameFile(polygonData->vertexColourCount * 4, polygonData->vertexColours, file);
+                WriteGameFile(polygonData->triangleCount * 4, polygonData->triangleColours, file);
+                WriteGameFile(polygonData->longEntryCount * 4, polygonData->longEntries, file);
+                WriteGameFile(polygonData->triangleCount * 24, polygonData->triangles, file);
+                WriteGameFile(polygonData->secondFaceCount * 24, polygonData->secondFaces, file);
+                WriteGameFile(polygonData->tripleByteCount * 3, polygonData->tripleBytes, file);
+                WriteGameFile(polygonData->renderStateCount * 100, polygonData->renderStates, file);
+                WriteGameFile(polygonData->groupCount * 56, polygonData->groups, file);
+                WriteGameFile(polygonData->boxCount * 28, polygonData->boxes, file);
+                if (polygonData->hasVertexNumbers) {
+                    WriteGameFile(polygonData->vertexCount * 4, polygonData->vertexNumbers, file);
                 }
             }
-            func_0067D601(local_4i);
+            CloseGameFile(file);
         }
     }
 }
 
-/* @draft 0x00698D11 ff7 func_00698D11 */
-void func_00698D11(S_00428FFC_mC *arg0, S_00698728_mCC *arg1)
+/* WHAT IT DOES: Joins the equal vertices of a polygon set and writes it to a file.
+ * HOW: Calls the writer with the joining on.
+ * Entry: the path, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x00698D11 ff7 SavePolygonFile */
+void SavePolygonFile(void *path, PolygonData *polygonData)
 {
-    func_00698B08(0, arg0, arg1);
+    WritePolygonFile(0, path, polygonData);
 }
 
-/* @draft 0x00698D28 ff7 func_00698D28 */
-int func_00698D28(S_00698D28_8 *arg0, S_00698D28_C *arg1)
+/* WHAT IT DOES: Says whether two texture places are the same.
+ * HOW: Compares both numbers exactly.
+ * Entry: two texture places.
+ * Exit: returns 1 if they are equal, else 0. */
+/* @implements 0x00698D28 ff7 AreTexturePlacesEqual */
+int AreTexturePlacesEqual(FirstTexturePlace *first, SecondTexturePlace *second)
 {
-    int local_4i;
+    int areEqual;
 
-    local_4i = 0;
-    if (arg0 && (arg1 && (arg0->f00 == arg1->f00 && arg0->f04 == arg1->f04))) {
-        local_4i = 1;
+    areEqual = 0;
+    if (first && (second && (first->u == second->u && first->v == second->v))) {
+        areEqual = 1;
     }
-    return local_4i;
+    return areEqual;
 }
 
-/* @draft 0x00698D71 ff7 func_00698D71 */
-int func_00698D71(S_00698D71_8 *arg0, S_00698D71_C *arg1, int *arg2, int *arg3)
+/* WHAT IT DOES: Says whether two vertices have the same position and colour.
+ * HOW: Compares the three numbers and the colour exactly.
+ * Entry: two positions, two colours.
+ * Exit: returns 1 if they are equal, else 0. */
+/* @implements 0x00698D71 ff7 AreVerticesEqual */
+int AreVerticesEqual(FloatVector *firstPosition, FloatVector *secondPosition, int *firstColour, int *secondColour)
 {
-    int local_4i;
+    int areEqual;
 
-    local_4i = 0;
-    if (arg0->f00 == arg1->f00 && (arg0->f04 == arg1->f04 && (arg0->f08 == arg1->f08 && *arg2 == *arg3))) {
-        local_4i = 1;
+    areEqual = 0;
+    if (firstPosition->x == secondPosition->x && (firstPosition->y == secondPosition->y && (firstPosition->z == secondPosition->z && *firstColour == *secondColour))) {
+        areEqual = 1;
     }
-    return local_4i;
+    return areEqual;
 }
 
 /* WHAT IT DOES: Joins the equal vertices of a model.
- * HOW: Allocates six tables. In each group every vertex is compared with the ones before it,
- * by position, colour and, if the group has them, texture coordinates. The triangles are
- * pointed at the first of the equal ones, the rest are closed up, and all counts and start
- * numbers are corrected. The messages with the number of matches are switched off.
+ * HOW: Allocates six tables. In each group every vertex is compared with the ones before it, by
+ *      position, colour and, if the group has them, texture places. The triangles are pointed
+ *      at the first of the equal ones, the rest are closed up, and all counts and start numbers
+ *      are corrected. The messages with the number of matches are switched off.
  * Entry: the model.
  * Exit: the model holds each vertex of a group once. The tables are freed. */
-/* @implements 0x00698DCD ff7 func_00698DCD */
-void func_00698DCD(S_00698728_mCC *arg0)
+/* @implements 0x00698DCD ff7 JoinEqualVertices */
+void JoinEqualVertices(PolygonData *polygonData)
 {
-    int local_210m;
-    int local_20Cp;
-    u16 *local_208n;
-    int local_204n;
-    int local_200k[50];
-    int local_138k[50];
-    S_00698D28_C *local_70h;
-    S_00698D28_8 *local_6Ck;
-    S_00698D71_8 *local_68e;
-    int *local_64e;
-    S_00698D71_C *local_60f;
-    int *local_5Ci;
-    S_00698DCD_m58 *local_58c;
-    int local_54c;
-    int local_50d;
-    int local_4Cg;
-    int *local_48d;
-    int local_44a;
-    int local_40b;
-    int local_3Cf;
-    int local_38b;
-    int local_34p;
-    int local_30p;
-    int local_2Cd;
-    int *local_28a;
-    int local_24n;
-    int local_20n;
-    int *local_1C;
-    int local_18o;
-    u16 *local_14;
-    int *local_10l;
-    int *local_Cl;
-    int local_8i;
-    int *local_4i;
+    int theLastVertex;
+    int triangleIndexNow;
+    u16 *movedTriangle;
+    int ownCornerVertex;
+    int textureMessageRoom[50];
+    int matchMessage[50];
+    SecondTexturePlace *earlierUv;
+    FirstTexturePlace *thisPlace;
+    FloatVector *ownVertexPosition;
+    int *earlierColourKept;
+    FloatVector *otherPosition;
+    int *vertexColourRef;
+    MemoryBlock *theGroup;
+    int corner_index_local;
+    int groupTextureGone;
+    int otherVertex;
+    int *groupTextureShiftUsed;
+    int myTriangleStart;
+    int myTextureGone;
+    int curGroupNow;
+    int goneVertices;
+    int firstTextureKept;
+    int sameTextures;
+    int vertexIndex;
+    int *textureShift;
+    int triangle;
+    int matches;
+    int *firstEqual;
+    int groupGone;
+    u16 *corners;
+    int *groupShiftHeld;
+    int *myTextureSameAs;
+    int theFirstVertex;
+    int *shiftOfVertex;
 
-    if (arg0) {
-        local_1C = (int *)func_0065FA29(arg0->f0C, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 670);
-        local_4i = (int *)func_0065FA29(arg0->f0C, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 671);
-        local_10l = (int *)func_0065FA29(arg0->f0C, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 672);
-        local_Cl = (int *)func_0065FA29(arg0->f0C, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 673);
-        local_28a = (int *)func_0065FA29(arg0->f0C, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 674);
-        local_48d = (int *)func_0065FA29(arg0->f0C, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 675);
-        if (local_1C && (local_4i && (local_10l && local_Cl))) {
-            local_58c = (S_00698DCD_m58 *)arg0->f6C;
-            for (local_3Cf = 0; local_3Cf < arg0->f34; local_3Cf++) {
-                local_20n = 0;
-                local_30p = 0;
-                for (local_2Cd = 0; local_2Cd < local_58c->f10; local_2Cd++) {
-                    local_1C[(local_58c->f0C + local_2Cd)] = local_2Cd;
-                    if (local_58c->f30) {
-                        local_Cl[(local_58c->f2C + local_2Cd)] = local_2Cd;
+    if (polygonData) {
+        firstEqual = (int *)AllocateClearedMemory(polygonData->vertexCount, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 670);
+        shiftOfVertex = (int *)AllocateClearedMemory(polygonData->vertexCount, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 671);
+        groupShiftHeld = (int *)AllocateClearedMemory(polygonData->vertexCount, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 672);
+        myTextureSameAs = (int *)AllocateClearedMemory(polygonData->vertexCount, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 673);
+        textureShift = (int *)AllocateClearedMemory(polygonData->vertexCount, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 674);
+        groupTextureShiftUsed = (int *)AllocateClearedMemory(polygonData->vertexCount, 4, "C:\\lib\\src\\polygon\\polygon.cpp", 675);
+        if (firstEqual && (shiftOfVertex && (groupShiftHeld && myTextureSameAs))) {
+            theGroup = (MemoryBlock *)polygonData->groups;
+            for (curGroupNow = 0; curGroupNow < polygonData->groupCount; curGroupNow++) {
+                matches = 0;
+                sameTextures = 0;
+                for (vertexIndex = 0; vertexIndex < theGroup->vertexCount; vertexIndex++) {
+                    firstEqual[(theGroup->firstVertex + vertexIndex)] = vertexIndex;
+                    if (theGroup->hasTexture) {
+                        myTextureSameAs[(theGroup->firstTexCoord + vertexIndex)] = vertexIndex;
                     }
-                    local_68e = (S_00698D71_8 *)((int)arg0->f40 + (local_58c->f0C + local_2Cd) * 12);
-                    local_5Ci = (int *)((local_58c->f0C + local_2Cd) * 4 + (int)arg0->f50);
-                    for (local_4Cg = 0; local_4Cg < local_2Cd; local_4Cg++) {
-                        if (local_2Cd != local_4Cg) {
-                            local_60f = (S_00698D71_C *)((int)arg0->f40 + (local_58c->f0C + local_4Cg) * 12);
-                            local_64e = (int *)((local_58c->f0C + local_4Cg) * 4 + (int)arg0->f50);
-                            if (func_00698D71(local_68e, local_60f, local_5Ci, local_64e)) {
-                                if (local_58c->f30) {
-                                    local_6Ck = (S_00698D28_8 *)((local_58c->f2C + local_2Cd) * 8 + (int)arg0->f4C);
-                                    local_70h = (S_00698D28_C *)((local_58c->f2C + local_4Cg) * 8 + (int)arg0->f4C);
-                                    if (func_00698D28(local_6Ck, local_70h)) {
-                                        local_1C[(local_58c->f0C + local_2Cd)] = local_4Cg;
-                                        local_Cl[(local_58c->f2C + local_2Cd)] = local_4Cg;
-                                        local_30p++;
-                                        local_20n++;
+                    ownVertexPosition = (FloatVector *)(polygonData->vertices + (theGroup->firstVertex + vertexIndex) * 12);
+                    vertexColourRef = (int *)((theGroup->firstVertex + vertexIndex) * 4 + polygonData->vertexColours);
+                    for (otherVertex = 0; otherVertex < vertexIndex; otherVertex++) {
+                        if (vertexIndex != otherVertex) {
+                            otherPosition = (FloatVector *)(polygonData->vertices + (theGroup->firstVertex + otherVertex) * 12);
+                            earlierColourKept = (int *)((theGroup->firstVertex + otherVertex) * 4 + polygonData->vertexColours);
+                            if (AreVerticesEqual(ownVertexPosition, otherPosition, vertexColourRef, earlierColourKept)) {
+                                if (theGroup->hasTexture) {
+                                    thisPlace = (FirstTexturePlace *)((theGroup->firstTexCoord + vertexIndex) * 8 + polygonData->textureUvs);
+                                    earlierUv = (SecondTexturePlace *)((theGroup->firstTexCoord + otherVertex) * 8 + polygonData->textureUvs);
+                                    if (AreTexturePlacesEqual(thisPlace, earlierUv)) {
+                                        firstEqual[(theGroup->firstVertex + vertexIndex)] = otherVertex;
+                                        myTextureSameAs[(theGroup->firstTexCoord + vertexIndex)] = otherVertex;
+                                        sameTextures++;
+                                        matches++;
                                         break;
                                     }
                                 } else {
-                                    local_1C[(local_58c->f0C + local_2Cd)] = local_4Cg;
-                                    local_20n++;
+                                    firstEqual[(theGroup->firstVertex + vertexIndex)] = otherVertex;
+                                    matches++;
                                     break;
                                 }
                             }
@@ -583,125 +669,129 @@ void func_00698DCD(S_00698728_mCC *arg0)
                     }
                 }
                 if (0) {
-                    sprintf((int)local_138k, (int)"MATCHES: %d OUT OF %d \n", local_20n, local_58c->f10);
-                    func_006648F0((char *)(int)local_138k);
+                    sprintf((int)matchMessage, (int)"MATCHES: %d OUT OF %d \n", matches, theGroup->vertexCount);
+                    LogText((char *)matchMessage);
                 }
                 if (0) {
-                    if (local_58c->f30) {
-                        sprintf((int)local_200k, (int)"T MATCHES: %d OUT OF %d \n", local_30p, local_58c->f10);
-                        func_006648F0((char *)(int)local_200k);
+                    if (theGroup->hasTexture) {
+                        sprintf((int)textureMessageRoom, (int)"T MATCHES: %d OUT OF %d \n", sameTextures, theGroup->vertexCount);
+                        LogText((char *)textureMessageRoom);
                     }
                 }
-                *(int *)&local_58c += 56;
+                *(int *)&theGroup += 56;
             }
-            local_8i = 0;
-            local_44a = 0;
-            local_58c = (S_00698DCD_m58 *)arg0->f6C;
-            for (local_3Cf = 0; local_3Cf < arg0->f34; local_3Cf++) {
-                local_14 = (u16 *)((int)arg0->f5C + local_44a * 24);
-                for (local_24n = 0; local_24n < local_58c->f08; local_24n++) {
-                    for (local_54c = 0; local_54c < 3; local_54c++) {
-                        local_204n = local_14[local_54c + 1];
-                        local_14[local_54c + 1] = local_1C[(local_8i + local_204n)];
+            theFirstVertex = 0;
+            myTriangleStart = 0;
+            theGroup = (MemoryBlock *)polygonData->groups;
+            for (curGroupNow = 0; curGroupNow < polygonData->groupCount; curGroupNow++) {
+                corners = (u16 *)(polygonData->triangles + myTriangleStart * 24);
+                for (triangle = 0; triangle < theGroup->polygonCount; triangle++) {
+                    for (corner_index_local = 0; corner_index_local < 3; corner_index_local++) {
+                        ownCornerVertex = corners[corner_index_local + 1];
+                        corners[corner_index_local + 1] = firstEqual[(theFirstVertex + ownCornerVertex)];
                     }
-                    local_14 += 12;
+                    corners += 12;
                 }
-                local_8i += local_58c->f10;
-                local_44a += local_58c->f08;
-                *(int *)&local_58c += 56;
+                theFirstVertex += theGroup->vertexCount;
+                myTriangleStart += theGroup->polygonCount;
+                *(int *)&theGroup += 56;
             }
-            local_38b = 0;
-            local_8i = 0;
-            local_40b = 0;
-            local_34p = 0;
-            local_58c = (S_00698DCD_m58 *)arg0->f6C;
-            for (local_3Cf = 0; local_3Cf < arg0->f34; local_3Cf++) {
-                local_18o = 0;
-                local_50d = 0;
-                for (local_2Cd = 0; local_2Cd < local_58c->f10; local_2Cd++) {
-                    if (local_2Cd != local_1C[(local_8i + local_2Cd)]) {
-                        local_38b++;
-                        local_18o++;
-                        if (local_58c->f30) {
-                            local_40b++;
-                            local_50d++;
+            goneVertices = 0;
+            theFirstVertex = 0;
+            myTextureGone = 0;
+            firstTextureKept = 0;
+            theGroup = (MemoryBlock *)polygonData->groups;
+            for (curGroupNow = 0; curGroupNow < polygonData->groupCount; curGroupNow++) {
+                groupGone = 0;
+                groupTextureGone = 0;
+                for (vertexIndex = 0; vertexIndex < theGroup->vertexCount; vertexIndex++) {
+                    if (vertexIndex != firstEqual[(theFirstVertex + vertexIndex)]) {
+                        goneVertices++;
+                        groupGone++;
+                        if (theGroup->hasTexture) {
+                            myTextureGone++;
+                            groupTextureGone++;
                         }
                     } else {
-                        *(Block12 *)((char *)arg0->f40 + (local_8i + local_2Cd - local_38b) * 12) = *(Block12 *)((char *)arg0->f40 + (local_8i + local_2Cd) * 12);
-                        *(Colour *)((char *)arg0->f50 + (local_8i + local_2Cd - local_38b) * 4) = *(Colour *)((char *)arg0->f50 + (local_8i + local_2Cd) * 4);
-                        if (arg0->f3C) {
-                            *(int *)((char *)arg0->f74 + (local_8i + local_2Cd - local_38b) * 4) = *(int *)((char *)arg0->f74 + (local_8i + local_2Cd) * 4);
+                        *(Block12 *)((char *)polygonData->vertices + (theFirstVertex + vertexIndex - goneVertices) * 12) = *(Block12 *)((char *)polygonData->vertices + (theFirstVertex + vertexIndex) * 12);
+                        *(Colour *)((char *)polygonData->vertexColours + (theFirstVertex + vertexIndex - goneVertices) * 4) = *(Colour *)((char *)polygonData->vertexColours + (theFirstVertex + vertexIndex) * 4);
+                        if (polygonData->hasVertexNumbers) {
+                            *(int *)((char *)polygonData->vertexNumbers + (theFirstVertex + vertexIndex - goneVertices) * 4) = *(int *)((char *)polygonData->vertexNumbers + (theFirstVertex + vertexIndex) * 4);
                         }
-                        if (local_58c->f30) {
-                            *(Block8 *)((char *)arg0->f4C + (local_34p + local_2Cd - local_40b) * 8) = *(Block8 *)((char *)arg0->f4C + (local_34p + local_2Cd) * 8);
+                        if (theGroup->hasTexture) {
+                            *(Block8 *)((char *)polygonData->textureUvs + (firstTextureKept + vertexIndex - myTextureGone) * 8) = *(Block8 *)((char *)polygonData->textureUvs + (firstTextureKept + vertexIndex) * 8);
                         }
                     }
-                    local_10l[(local_8i + local_2Cd)] = local_18o;
-                    local_4i[(local_8i + local_2Cd)] = local_38b;
-                    if (local_58c->f30) {
-                        local_48d[(local_34p + local_2Cd)] = local_50d;
-                        local_28a[(local_34p + local_2Cd)] = local_40b;
+                    groupShiftHeld[(theFirstVertex + vertexIndex)] = groupGone;
+                    shiftOfVertex[(theFirstVertex + vertexIndex)] = goneVertices;
+                    if (theGroup->hasTexture) {
+                        groupTextureShiftUsed[(firstTextureKept + vertexIndex)] = groupTextureGone;
+                        textureShift[(firstTextureKept + vertexIndex)] = myTextureGone;
                     }
                 }
-                local_8i += local_58c->f10;
-                if (local_58c->f30) {
-                    local_34p += local_58c->f10;
+                theFirstVertex += theGroup->vertexCount;
+                if (theGroup->hasTexture) {
+                    firstTextureKept += theGroup->vertexCount;
                 }
-                *(int *)&local_58c += 56;
+                *(int *)&theGroup += 56;
             }
-            local_8i = 0;
-            local_44a = 0;
-            local_58c = (S_00698DCD_m58 *)arg0->f6C;
-            for (local_3Cf = 0; local_3Cf < arg0->f34; local_3Cf++) {
-                local_208n = (u16 *)((int)arg0->f5C + local_44a * 24);
-                for (local_20Cp = 0; local_20Cp < local_58c->f08; local_20Cp++) {
-                    for (local_54c = 0; local_54c < 3; local_54c++) {
-                        local_208n[local_54c + 1] = local_208n[local_54c + 1] - local_10l[(local_8i + local_208n[local_54c + 1])];
+            theFirstVertex = 0;
+            myTriangleStart = 0;
+            theGroup = (MemoryBlock *)polygonData->groups;
+            for (curGroupNow = 0; curGroupNow < polygonData->groupCount; curGroupNow++) {
+                movedTriangle = (u16 *)(polygonData->triangles + myTriangleStart * 24);
+                for (triangleIndexNow = 0; triangleIndexNow < theGroup->polygonCount; triangleIndexNow++) {
+                    for (corner_index_local = 0; corner_index_local < 3; corner_index_local++) {
+                        movedTriangle[corner_index_local + 1] = movedTriangle[corner_index_local + 1] - groupShiftHeld[(theFirstVertex + movedTriangle[corner_index_local + 1])];
                     }
-                    local_208n += 12;
+                    movedTriangle += 12;
                 }
-                local_8i += local_58c->f10;
-                local_44a += local_58c->f08;
-                *(int *)&local_58c += 56;
+                theFirstVertex += theGroup->vertexCount;
+                myTriangleStart += theGroup->polygonCount;
+                *(int *)&theGroup += 56;
             }
-            local_58c = (S_00698DCD_m58 *)arg0->f6C;
-            for (local_3Cf = 0; local_3Cf < arg0->f34; local_3Cf++) {
-                local_210m = local_58c->f0C + local_58c->f10 - 1 - local_4i[local_58c->f0C + local_58c->f10 - 1];
-                local_58c->f0C -= local_4i[local_58c->f0C];
-                local_58c->f10 = local_210m - local_58c->f0C + 1;
-                if (local_58c->f30) {
-                    local_58c->f2C -= local_28a[local_58c->f2C];
+            theGroup = (MemoryBlock *)polygonData->groups;
+            for (curGroupNow = 0; curGroupNow < polygonData->groupCount; curGroupNow++) {
+                theLastVertex = theGroup->firstVertex + theGroup->vertexCount - 1 - shiftOfVertex[theGroup->firstVertex + theGroup->vertexCount - 1];
+                theGroup->firstVertex -= shiftOfVertex[theGroup->firstVertex];
+                theGroup->vertexCount = theLastVertex - theGroup->firstVertex + 1;
+                if (theGroup->hasTexture) {
+                    theGroup->firstTexCoord -= textureShift[theGroup->firstTexCoord];
                 }
-                *(int *)&local_58c += 56;
+                *(int *)&theGroup += 56;
             }
-            arg0->f0C -= local_4i[arg0->f0C - 1];
-            arg0->f1C = arg0->f0C;
-            if (arg0->f18 > 0) {
-                arg0->f18 -= local_28a[arg0->f18 - 1];
+            polygonData->vertexCount -= shiftOfVertex[polygonData->vertexCount - 1];
+            polygonData->vertexColourCount = polygonData->vertexCount;
+            if (polygonData->textureUvCount > 0) {
+                polygonData->textureUvCount -= textureShift[polygonData->textureUvCount - 1];
             }
         }
-        func_0065F610((int)local_1C, "C:\\lib\\src\\polygon\\polygon.cpp", 930);
-        func_0065F610((int)local_4i, "C:\\lib\\src\\polygon\\polygon.cpp", 931);
-        func_0065F610((int)local_10l, "C:\\lib\\src\\polygon\\polygon.cpp", 932);
-        func_0065F610((int)local_Cl, "C:\\lib\\src\\polygon\\polygon.cpp", 933);
-        func_0065F610((int)local_28a, "C:\\lib\\src\\polygon\\polygon.cpp", 934);
-        func_0065F610((int)local_48d, "C:\\lib\\src\\polygon\\polygon.cpp", 935);
+        FreeMemory((int)firstEqual, "C:\\lib\\src\\polygon\\polygon.cpp", 930);
+        FreeMemory((int)shiftOfVertex, "C:\\lib\\src\\polygon\\polygon.cpp", 931);
+        FreeMemory((int)groupShiftHeld, "C:\\lib\\src\\polygon\\polygon.cpp", 932);
+        FreeMemory((int)myTextureSameAs, "C:\\lib\\src\\polygon\\polygon.cpp", 933);
+        FreeMemory((int)textureShift, "C:\\lib\\src\\polygon\\polygon.cpp", 934);
+        FreeMemory((int)groupTextureShiftUsed, "C:\\lib\\src\\polygon\\polygon.cpp", 935);
     }
 }
 
-/* @draft 0x0069964F ff7 func_0069964F */
-void func_0069964F(float arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Scales all vertices of a polygon set.
+ * HOW: Multiplies the three numbers of each position.
+ * Entry: the factor, the polygon set or 0.
+ * Exit: nothing. */
+/* @implements 0x0069964F ff7 ScalePolygonVertices */
+void ScalePolygonVertices(float factor, ScaledPolygonData *polygonData)
 {
-    int local_8a;
-    S_0069964F_m4 *local_4i;
+    int i;
+    FloatVector *vertex;
 
-    if (arg1) {
-        local_4i = (S_0069964F_m4 *)arg1->f40;
-        for (local_8a = 0; local_8a < *(int *)((char *)arg1 + 12); local_8a++) {
-            local_4i->f00 *= arg0;
-            local_4i->f04 *= arg0;
-            local_4i->f08 *= arg0;
-            local_4i++;
+    if (polygonData) {
+        vertex = (FloatVector *)polygonData->vertices;
+        for (i = 0; i < *(int *)((char *)polygonData + 12); i++) {
+            vertex->x *= factor;
+            vertex->y *= factor;
+            vertex->z *= factor;
+            vertex++;
         }
     }
 }

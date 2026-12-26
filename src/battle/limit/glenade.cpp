@@ -1,369 +1,428 @@
 #include "game.h"
 
-/* @draft 0x00471F40 ff7 func_00471F40 */
-void func_00471F40(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 7 models and sprites from the folder
+ *      LIMIT/GLENADE.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x00471F40 ff7 LoadGrenadeBombDrawings */
+void LoadGrenadeBombDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00A45CB0) {
-        local_E4o = 7;
-        local_4i = (S_00428FFC_mC *)D_007E4150;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT/GLENADE", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A45CB0, local_18e);
+    if (battleResources && !grenadeBombDrawings) {
+        fileCount = 7;
+        files = grenadeBombFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("LIMIT/GLENADE", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&grenadeBombDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x00471FD0 ff7 func_00471FD0 */
-int func_00471FD0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and the sound of Barret's limit break Grenade Bomb.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x00471FD0 ff7 PlayGrenadeBomb */
+int PlayGrenadeBomb(int targetMask, int actor)
 {
-    func_00471F40();
-    func_00471FEC(arg0, arg1);
+    LoadGrenadeBombDrawings();
+    StartGrenadeBomb(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x00471FEC ff7 func_00471FEC */
-void func_00471FEC(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task that runs Grenade Bomb at the middle of all targets.
+ * HOW: The place is moved 10 upwards. The acting actor is not used.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00471FEC ff7 StartGrenadeBomb */
+void StartGrenadeBomb(int targetMask, int actor)
 {
-    S_00471FEC_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00471FEC_m4 *)(func_005BEBC0((int)func_0047203F) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFE39(D_00A45CA0 = arg0, (S_005BFE39_C *)((int)local_4i + 4));
-    local_4i->f06 -= 10;
+    task = &effectTasks[StartEffectTask((int)RunGrenadeBomb)];
+    GetTargetsCentre(grenadeBombTargetMask = targetMask, (PointWork *)((int)task + 4));
+    task->y -= 10;
 }
 
-/* @draft 0x0047203F ff7 func_0047203F */
-void func_0047203F(void)
+/* WHAT IT DOES: Runs Grenade Bomb frame by frame: one great explosion that hits all targets.
+ * HOW: Frame 40 makes the screen dark, plays the sound and starts the wave; the screen gets
+ *      light again from the next frame on. Frame 43 starts the fireball, the glow round it, the
+ *      splinters and the ring of smoke. In frame 65 the battle is told of the hit of every
+ *      target, whose animations are stopped, and the task ends.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0047203F ff7 RunGrenadeBomb */
+void RunGrenadeBomb(void)
 {
-    S_0047203F_m10 *local_10i;
-    int unused_Ch;
-    int local_8e;
-    S_0047203F_m4 *local_4i;
+    MovingEffectTask *newTask;
+    int ownUnused;
+    int target;
+    EffectTask *task;
 
-    local_4i = (S_0047203F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 == 40) {
-            func_005BFAB7(1);
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 4)), 250);
+        if (task->frame == 40) {
+            FadeScreenToWhite(1);
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 250);
         }
-        if (local_4i->f02 == 41) {
-            func_005BFBAC(3);
+        if (task->frame == 41) {
+            FadeScreenFromWhite(3);
         }
-        if (local_4i->f02 == 40) {
-            local_10i = (S_0047203F_m10 *)(func_005BEBC0((int)func_00472CEA) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (task->frame == 40) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGrenadeBombWave)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
         }
-        if (local_4i->f02 == 43) {
-            local_10i = (S_0047203F_m10 *)(func_005BEBC0((int)func_0047226D) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)local_4i + 4);
-            local_10i->f0C = 0;
-            local_10i->f0E = 0;
-            local_10i->f10 = 0;
+        if (task->frame == 43) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGrenadeBombFireball)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
+            newTask->stepX = 0;
+            newTask->stepY = 0;
+            newTask->stepZ = 0;
         }
-        if (local_4i->f02 == 43) {
-            local_10i = (S_0047203F_m10 *)(func_005BEBC0((int)func_004724DC) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (task->frame == 43) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGrenadeBombGlow)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
         }
-        if (local_4i->f02 == 43) {
-            local_10i = (S_0047203F_m10 *)(func_005BEBC0((int)func_00472635) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (task->frame == 43) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartGrenadeBombSplinters)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
         }
-        if (local_4i->f02 == 43) {
-            local_10i = (S_0047203F_m10 *)(func_005BEBC0((int)func_00472AAD) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (task->frame == 43) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartGrenadeBombSmoke)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
         }
-        if (local_4i->f02 == 65) {
-            for (local_8e = 0; local_8e < 10; local_8e++) {
-                if (D_00A45CA0 & 1 << local_8e) {
-                    func_005C00C8(local_8e);
-                    D_00BE3A70[local_8e].f33 = 3;
+        if (task->frame == 65) {
+            for (target = 0; target < 10; target++) {
+                if (grenadeBombTargetMask & 1 << target) {
+                    ShowTargetHit(target);
+                    actorLooks[target].speedState = 3;
                 }
             }
         }
-        if (local_4i->f02 == 65) {
-            local_4i->f00 = 0xffff;
+        if (task->frame == 65) {
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0047226D ff7 func_0047226D */
-void func_0047226D(void)
+/* WHAT IT DOES: Draws the fireball of the explosion.
+ * HOW: Three models are drawn on the same place, the third one with a size of its own on top.
+ *      They grow evenly to an eighth of their size in 20 frames and turn; in the last 10 they
+ *      fade to black. The size is kept for the ring of smoke.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0047226D ff7 DrawGrenadeBombFireball */
+void DrawGrenadeBombFireball(void)
 {
-    S_00663133_8 *local_10i;
-    S_0047226D_mC *local_Cd;
-    P_00A97BB4 *local_8e;
-    int local_4i;
+    PsxTurnMatrix *matrix;
+    EffectTask *task;
+    ScaleWork *thisScale;
+    int frames;
 
-    local_Cd = (S_0047226D_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E41E0 = func_00688905(0, D_00A45CB0);
-    D_007E41F0 = func_00688905(1, D_00A45CB0);
-    D_007E4200 = func_00688905(6, D_00A45CB0);
-    local_10i = (S_00663133_8 *)func_00660AC0(0);
-    local_8e = (P_00A97BB4 *)((int)local_10i + 30);
-    local_4i = local_Cd->f02;
-    if (local_4i < 10) {
-        D_007E420A = 0;
-        D_007E41FA = D_007E420A;
-        D_007E41EA = D_007E41FA;
+    task = &effectTasks[currentEffectTask];
+    grenadeBombFireballAModel = GetDrawingOfSet(0, grenadeBombDrawings);
+    grenadeBombFireballBModel = GetDrawingOfSet(1, grenadeBombDrawings);
+    grenadeBombFireballCModel = GetDrawingOfSet(6, grenadeBombDrawings);
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    thisScale = (ScaleWork *)((int)matrix + 30);
+    frames = task->frame;
+    if (frames < 10) {
+        grenadeBombFireballCFade = 0;
+        grenadeBombFireballBFade = grenadeBombFireballCFade;
+        grenadeBombFireballAFade = grenadeBombFireballBFade;
     } else {
-        local_4i -= 10;
-        if (local_4i < 10) {
-            D_007E420A = (local_4i << 12) / 10;
-            D_007E41FA = D_007E420A;
-            D_007E41EA = D_007E41FA;
+        frames -= 10;
+        if (frames < 10) {
+            grenadeBombFireballCFade = (frames << 12) / 10;
+            grenadeBombFireballBFade = grenadeBombFireballCFade;
+            grenadeBombFireballAFade = grenadeBombFireballBFade;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_0066239E((P_00B3F1F0 *)((int)local_Cd + 12), local_10i);
-    local_10i->f12 = local_Cd->f04;
-    local_10i->f16 = local_Cd->f06;
-    local_10i->f1A = local_Cd->f08;
-    local_8e->f08 = local_Cd->f02 * 512 / 20;
-    local_8e->f04 = local_8e->f08;
-    local_8e->f00 = local_8e->f04;
-    D_00A45C98 = local_8e->f00;
-    func_00662E50((S_005D2B8F_C *)local_10i, local_8e);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10i, (S_00660E0B_8 *)local_10i);
-    func_00663133(local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    func_00662E1F(0, 0, 0);
-    D_00A45C9C = func_005D1B14((S_005D1B14_8 *)&D_007E41E0, D_00BD27D8 + 112, 12, D_00A45C9C);
-    D_00A45C9C = func_005D1B14((S_005D1B14_8 *)&D_007E41F0, D_00BD27D8 + 112, 12, D_00A45C9C);
-    func_00662E50((S_005D2B8F_C *)local_10i, (P_00A97BB4 *)D_007E4210);
-    func_00663133(local_10i);
-    D_00A45C9C = func_005D1B14((S_005D1B14_8 *)&D_007E4200, D_00BD27D8 + 112, 12, D_00A45C9C);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
-        local_Cd->f0E += 0xffc0;
+    PsxRotMatrix((EffectScratchVector *)((int)task + 12), matrix);
+    matrix->transX = task->x;
+    matrix->transY = task->y;
+    matrix->transZ = task->z;
+    thisScale->scaleZ = task->frame * 512 / 20;
+    thisScale->scaleY = thisScale->scaleZ;
+    thisScale->scaleX = thisScale->scaleY;
+    grenadeBombFireballSize = thisScale->scaleX;
+    PsxScaleMatrix((PsxMatrix *)matrix, thisScale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    PsxSetFarColour(0, 0, 0);
+    grenadeBombPacketPointer = DrawEffectModel((ModelDrawRequest *)&grenadeBombFireballAModel, battleOrderingTable + 112, 12, grenadeBombPacketPointer);
+    grenadeBombPacketPointer = DrawEffectModel((ModelDrawRequest *)&grenadeBombFireballBModel, battleOrderingTable + 112, 12, grenadeBombPacketPointer);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)grenadeBombFireballScaleC);
+    PsxSetRotMatrix(matrix);
+    grenadeBombPacketPointer = DrawEffectModel((ModelDrawRequest *)&grenadeBombFireballCModel, battleOrderingTable + 112, 12, grenadeBombPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->stepY += 0xffc0;
     }
 }
 
-/* @draft 0x004724DC ff7 func_004724DC */
-void func_004724DC(void)
+/* WHAT IT DOES: Draws the glow round the fireball.
+ * HOW: The model grows evenly to a quarter of its size in 20 frames. It is half faded for the
+ *      first 10 and fades away in the last 10.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004724DC ff7 DrawGrenadeBombGlow */
+void DrawGrenadeBombGlow(void)
 {
-    P_00A21A58 *local_Cb;
-    S_004724DC_m8 *local_8;
-    int local_4i;
+    EffectScratchWork *viewMatrix;
+    EffectTask *task;
+    int frames;
 
-    local_8 = (S_004724DC_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = func_00660AC0(0);
-    D_007E4220 = func_00688905(2, D_00A45CB0);
-    local_4i = local_8->f02;
-    if (local_4i < 10) {
-        D_007E422A = 0x800;
+    task = &effectTasks[currentEffectTask];
+    viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+    grenadeBombGlowModel = GetDrawingOfSet(2, grenadeBombDrawings);
+    frames = task->frame;
+    if (frames < 10) {
+        grenadeBombGlowFade = 0x800;
     } else {
-        local_4i -= 10;
-        if (local_4i < 10) {
-            D_007E422A = local_4i * 0x800 / 10 + 0x800;
+        frames -= 10;
+        if (frames < 10) {
+            grenadeBombGlowFade = frames * 0x800 / 10 + 0x800;
         } else {
-            local_8->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    D_007E4240 = local_8->f02 * 0x400 / 20;
-    D_007E4238 = D_007E4240;
-    D_007E4230 = D_007E4238;
-    D_007E4242 = local_8->f04;
-    D_007E4246 = local_8->f06;
-    D_007E424A = local_8->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_007E4230, (S_00660E0B_8 *)local_Cb);
-    func_00663133((S_00663133_8 *)local_Cb);
-    func_006631C7((S_00660E0B_8 *)local_Cb);
-    D_00A45C9C = func_005D1B14((S_005D1B14_8 *)&D_007E4220, D_00BD27D8 + 112, 12, D_00A45C9C);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    grenadeBombGlowScaleZ = task->frame * 0x400 / 20;
+    grenadeBombGlowScaleY = grenadeBombGlowScaleZ;
+    grenadeBombGlowScaleX = grenadeBombGlowScaleY;
+    grenadeBombGlowX = task->x;
+    grenadeBombGlowY = task->y;
+    grenadeBombGlowZ = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&grenadeBombGlowScaleX, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    grenadeBombPacketPointer = DrawEffectModel((ModelDrawRequest *)&grenadeBombGlowModel, battleOrderingTable + 112, 12, grenadeBombPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00472635 ff7 func_00472635 */
-void func_00472635(void)
+/* WHAT IT DOES: Throws seven splinters out of the explosion in each of six frames.
+ * HOW: Each splinter flies upwards at 500 to 999 units per frame, leaning over by up to 768 in
+ *      a random direction, with a random turn and size. Its state is used as the number of its
+ *      picture, one of three.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00472635 ff7 StartGrenadeBombSplinters */
+void StartGrenadeBombSplinters(void)
 {
-    S_00472635_m14 *local_14i;
-    S_005D2B8F_C *local_10d;
-    int local_Cf;
-    P_009E5084 *local_8f;
-    S_00472635_m4 *local_4i;
+    DebrisEffectTask *newTask;
+    PsxMatrix *turnMatrix;
+    int index;
+    EffectScratchVector *vector;
+    EffectTask *task;
 
-    local_4i = (S_00472635_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_8f = (P_009E5084 *)func_00660AC0(0);
-        local_10d = (S_005D2B8F_C *)((int)local_8f + 8);
-        for (local_Cf = 0; local_Cf < 7; local_Cf++) {
-            local_14i = (S_00472635_m14 *)(func_005BEBC0((int)func_004727FA) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_14i + 4) = *(Block8 *)((char *)local_4i + 4);
-            local_8f->f00 = 0;
-            local_8f->f02 = rand() & 0xfff;
-            local_8f->f04 = rand() % 0x600 - 768;
-            func_00662598(local_8f, local_10d);
-            local_8f->f00 = 0;
-            local_8f->f02 = -(rand() % 500 + 500);
-            local_8f->f04 = 0;
-            func_006617FF(local_10d, local_8f, (P_00BADF18 *)((int)local_14i + 12));
-            local_14i->f16 = 0;
-            local_14i->f15 = 0;
-            local_14i->f14 = 0;
-            local_14i->f18 = (u8)rand() - 128;
-            local_14i->f19 = (u8)rand() - 128;
-            local_14i->f1A = (u8)rand() - 128;
-            local_14i->f1C = rand() % 0x1000 + 0x1000;
-            local_14i->f00 = rand() % 3;
+        vector = (EffectScratchVector *)GetScratchpad(0);
+        turnMatrix = (PsxMatrix *)((int)vector + 8);
+        for (index = 0; index < 7; index++) {
+            newTask = (DebrisEffectTask *)&effectTasks[StartEffectTask((int)DrawGrenadeBombSplinter)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
+            vector->x = 0;
+            vector->y = rand() & 0xfff;
+            vector->z = rand() % 0x600 - 768;
+            PsxRotMatrixYXZ(vector, turnMatrix);
+            vector->x = 0;
+            vector->y = -(rand() % 500 + 500);
+            vector->z = 0;
+            PsxApplyMatrixSV(turnMatrix, vector, (PointWork *)((int)newTask + 12));
+            newTask->turnZ = 0;
+            newTask->turnY = 0;
+            newTask->turnX = 0;
+            newTask->turnStepX = (u8)rand() - 128;
+            newTask->turnStepY = (u8)rand() - 128;
+            newTask->turnStepZ = (u8)rand() - 128;
+            newTask->size = rand() % 0x1000 + 0x1000;
+            newTask->state = rand() % 3;
         }
-        local_4i->f02++;
-        if (local_4i->f02 > 5) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame > 5) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004727FA ff7 func_004727FA */
-void func_004727FA(void)
+/* WHAT IT DOES: Draws one splinter and moves it on.
+ * HOW: It turns about all three axes. Each frame it keeps fifteen sixteenths of its speed and
+ *      gets 50 more downwards. After 10 frames it is drawn half through and gets darker for 5
+ *      more.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the picture.
+ * Exit: nothing. */
+/* @implements 0x004727FA ff7 DrawGrenadeBombSplinter */
+void DrawGrenadeBombSplinter(void)
 {
-    S_00663133_8 *local_14i;
-    P_009E5084 *local_10d;
-    S_004727FA_mC *local_Cf;
-    P_00A97BB4 *local_8f;
-    int local_4i;
+    PsxTurnMatrix *turnMatrix;
+    EffectScratchVector *theTurn;
+    DebrisEffectTask *task;
+    ScaleWork *thisScale;
+    int frames;
 
-    local_Cf = (S_004727FA_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E4250 = func_00688985(3, D_00A45CB0);
-    D_007E4254 = func_00688945(3, D_00A45CB0);
-    local_10d = (P_009E5084 *)func_00660AC0(0);
-    local_14i = (S_00663133_8 *)((int)local_10d + 8);
-    local_8f = (P_00A97BB4 *)((int)local_14i + 30);
-    local_4i = local_Cf->f02;
-    if (local_4i < 10) {
-        D_007E4258 = 0x2c808080;
+    task = (DebrisEffectTask *)&effectTasks[currentEffectTask];
+    grenadeBombSplinterAnimation = GetSecondOfSet(3, grenadeBombDrawings);
+    grenadeBombSplinterTexture = GetSpriteOfSet(3, grenadeBombDrawings);
+    theTurn = (EffectScratchVector *)GetScratchpad(0);
+    turnMatrix = (PsxTurnMatrix *)((int)theTurn + 8);
+    thisScale = (ScaleWork *)((int)turnMatrix + 30);
+    frames = task->frame;
+    if (frames < 10) {
+        grenadeBombSplinterColour = 0x2c808080;
     } else {
-        local_4i -= 10;
-        if (local_4i < 5) {
-            D_007E425A = local_4i * -128 / 5 + 128;
-            D_007E4259 = D_007E425A;
-            *(u8 *)&D_007E4258 = D_007E4259;
-            D_007E425B = 46;
+        frames -= 10;
+        if (frames < 5) {
+            grenadeBombSplinterBlue = frames * -128 / 5 + 128;
+            grenadeBombSplinterGreen = grenadeBombSplinterBlue;
+            *(u8 *)&grenadeBombSplinterColour = grenadeBombSplinterGreen;
+            grenadeBombSplinterCode = 46;
         } else {
-            local_Cf->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_10d->f00 = local_Cf->f14 * 16;
-    local_10d->f02 = local_Cf->f15 * 16;
-    local_10d->f04 = local_Cf->f16 * 16;
-    func_00662598(local_10d, (S_005D2B8F_C *)local_14i);
-    local_14i->f12 = local_Cf->f04;
-    local_14i->f16 = local_Cf->f06;
-    local_14i->f1A = local_Cf->f08;
-    local_8f->f08 = local_Cf->f1C;
-    local_8f->f04 = local_8f->f08;
-    local_8f->f00 = local_8f->f04;
-    func_00662E50((S_005D2B8F_C *)local_14i, local_8f);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_14i, (S_00660E0B_8 *)local_14i);
-    func_00663133(local_14i);
-    func_006631C7((S_00660E0B_8 *)local_14i);
-    D_007E425C = local_Cf->f00;
-    D_00A45C9C = func_005D1F6B((S_005D1F6B_8 *)&D_007E4250, D_00BD27D8 + 112, 12, D_00A45C9C);
-    if (!D_00DB2454) {
-        local_Cf->f02++;
-        local_Cf->f04 += local_Cf->f0C;
-        local_Cf->f06 += local_Cf->f0E;
-        local_Cf->f08 += local_Cf->f10;
-        local_Cf->f0C = local_Cf->f0C * 0xf00 >> 12;
-        local_Cf->f0E = (local_Cf->f0E * 0xf00 >> 12) + 50;
-        local_Cf->f10 = local_Cf->f10 * 0xf00 >> 12;
-        local_Cf->f14 += local_Cf->f18;
-        local_Cf->f15 += local_Cf->f19;
-        local_Cf->f16 += local_Cf->f1A;
+    theTurn->x = task->turnX * 16;
+    theTurn->y = task->turnY * 16;
+    theTurn->z = task->turnZ * 16;
+    PsxRotMatrixYXZ(theTurn, (PsxMatrix *)turnMatrix);
+    turnMatrix->transX = task->x;
+    turnMatrix->transY = task->y;
+    turnMatrix->transZ = task->z;
+    thisScale->scaleZ = task->size;
+    thisScale->scaleY = thisScale->scaleZ;
+    thisScale->scaleX = thisScale->scaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, thisScale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix(turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    grenadeBombSplinterFrame = task->state;
+    grenadeBombPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&grenadeBombSplinterAnimation, battleOrderingTable + 112, 12, grenadeBombPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->stepX = task->stepX * 0xf00 >> 12;
+        task->stepY = (task->stepY * 0xf00 >> 12) + 50;
+        task->stepZ = task->stepZ * 0xf00 >> 12;
+        task->turnX += task->turnStepX;
+        task->turnY += task->turnStepY;
+        task->turnZ += task->turnStepZ;
     }
 }
 
-/* @draft 0x00472AAD ff7 func_00472AAD */
-void func_00472AAD(void)
+/* WHAT IT DOES: Starts four puffs of smoke per frame on a ring round the explosion, for 15
+ *      frames.
+ * HOW: Each puff gets a random direction along the ground and a random size of 0x1000 to
+ *      0x17FF. Its distance is 18,000 units times the size of the fireball.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00472AAD ff7 StartGrenadeBombSmoke */
+void StartGrenadeBombSmoke(void)
 {
-    S_00472AAD_m10 *local_10i;
-    int local_Cd;
-    S_00472AAD_m8 *local_8e;
-    int local_4i;
+    MovingEffectTask *newTask;
+    int index;
+    EffectTask *task;
+    int angle;
 
-    local_8e = (S_00472AAD_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        for (local_Cd = 0; local_Cd < 4; local_Cd++) {
-            local_10i = (S_00472AAD_m10 *)(func_005BEBC0((int)func_00472BBB) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)local_8e + 4);
-            local_4i = rand() & 0xfff;
-            local_10i->f0C = func_00661FF8(local_4i) * 0x4650 >> 12;
-            local_10i->f0E = 0;
-            local_10i->f10 = func_00661FBD(local_4i) * 0x4650 >> 12;
-            local_10i->f1C = rand() % 0x800 + 0x1000;
+        for (index = 0; index < 4; index++) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGrenadeBombSmoke)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
+            angle = rand() & 0xfff;
+            newTask->stepX = PsxSin(angle) * 0x4650 >> 12;
+            newTask->stepY = 0;
+            newTask->stepZ = PsxCos(angle) * 0x4650 >> 12;
+            newTask->target = rand() % 0x800 + 0x1000;
         }
-        local_8e->f02++;
-        if (local_8e->f02 >= 15) {
-            local_8e->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x00472BBB ff7 func_00472BBB */
-void func_00472BBB(void)
-{
-    P_009E5084 *local_8a;
-    S_00472BBB_m4 *local_4i;
-
-    local_4i = (S_00472BBB_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E4260 = func_00688985(4, D_00A45CB0);
-    D_007E4264 = func_00688945(4, D_00A45CB0);
-    local_8a = (P_009E5084 *)func_00660AC0(0);
-    local_8a->f00 = local_4i->f04 + (local_4i->f0C * D_00A45C98 >> 12);
-    local_8a->f02 = local_4i->f06;
-    local_8a->f04 = local_4i->f08 + (local_4i->f10 * D_00A45C98 >> 12);
-    func_005D2AB4(local_8a, local_4i->f1C, 0);
-    D_007E426C = local_4i->f02;
-    D_00A45C9C = func_005D1F6B((S_005D1F6B_8 *)&D_007E4260, D_00BD27D8 + 112, 12, D_00A45C9C);
-    if (!D_00DB2454 && D_007E4260) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_007E4260->f00->f04) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame >= 15) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00472CEA ff7 func_00472CEA */
-void func_00472CEA(void)
+/* WHAT IT DOES: Draws one puff of smoke that is pushed outwards by the fireball.
+ * HOW: The puff stands at its direction times the present size of the fireball and plays its
+ *      sprite frame by frame, facing the camera.
+ * Entry: the task slot of the running effect (currentEffectTask); target is the size here.
+ * Exit: nothing; the task ends after the last frame of the sprite. */
+/* @implements 0x00472BBB ff7 DrawGrenadeBombSmoke */
+void DrawGrenadeBombSmoke(void)
 {
-    P_00A21A58 *local_8a;
-    S_00472CEA_m4 *local_4i;
+    EffectScratchVector *place;
+    MovingEffectTask *puff;
 
-    local_4i = (S_00472CEA_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E4270 = func_00688905(5, D_00A45CB0);
-    local_8a = func_00660AC0(0);
-    D_007E427A = (local_4i->f02 << 12) / 10;
-    D_00A45CC8 = (local_4i->f02 << 13) / 10;
-    D_00A45CC0 = D_00A45CC8;
-    D_00A45CB8 = D_00A45CC0;
-    D_00A45CCA = local_4i->f04;
-    D_00A45CCE = local_4i->f06;
-    D_00A45CD2 = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00A45CB8, (S_00660E0B_8 *)local_8a);
-    func_00663133((S_00663133_8 *)local_8a);
-    func_006631C7((S_00660E0B_8 *)local_8a);
-    func_00662E1F(0, 0, 0);
-    D_00A45C9C = func_005D1B14((S_005D1B14_8 *)&D_007E4270, D_00BD27D8 + 112, 12, D_00A45C9C);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 10) {
-            local_4i->f00 = 0xffff;
+    puff = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    grenadeBombSmokeAnimation = GetSecondOfSet(4, grenadeBombDrawings);
+    grenadeBombSmokeTexture = GetSpriteOfSet(4, grenadeBombDrawings);
+    place = (EffectScratchVector *)GetScratchpad(0);
+    place->x = puff->x + (puff->stepX * grenadeBombFireballSize >> 12);
+    place->y = puff->y;
+    place->z = puff->z + (puff->stepZ * grenadeBombFireballSize >> 12);
+    PlaceScaledBillboard(place, puff->target, 0);
+    grenadeBombSmokeFrame = puff->frame;
+    grenadeBombPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&grenadeBombSmokeAnimation, battleOrderingTable + 112, 12, grenadeBombPacketPointer);
+    if (!battlePaused && grenadeBombSmokeAnimation) {
+        puff->frame++;
+        if (puff->frame >= grenadeBombSmokeAnimation->kind->frameCount) {
+            puff->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the wave that runs outwards when the bomb goes off.
+ * HOW: The model grows evenly to twice its size and fades to black in 10 frames.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00472CEA ff7 DrawGrenadeBombWave */
+void DrawGrenadeBombWave(void)
+{
+    EffectScratchWork *viewMatrix;
+    EffectTask *task;
+
+    task = &effectTasks[currentEffectTask];
+    grenadeBombWaveModel = GetDrawingOfSet(5, grenadeBombDrawings);
+    viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+    grenadeBombWaveFade = (task->frame << 12) / 10;
+    grenadeBombWaveScaleZ = (task->frame << 13) / 10;
+    grenadeBombWaveScaleY = grenadeBombWaveScaleZ;
+    grenadeBombWaveScaleX = grenadeBombWaveScaleY;
+    grenadeBombWaveX = task->x;
+    grenadeBombWaveY = task->y;
+    grenadeBombWaveZ = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&grenadeBombWaveScaleX, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    grenadeBombPacketPointer = DrawEffectModel((ModelDrawRequest *)&grenadeBombWaveModel, battleOrderingTable + 112, 12, grenadeBombPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 10) {
+            task->state = 0xffff;
         }
     }
 }

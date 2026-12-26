@@ -1,513 +1,587 @@
 #include "game.h"
 
-/* @draft 0x004DE350 ff7 func_004DE350 */
-void func_004DE350(void)
+/* WHAT IT DOES: Loads the models and pictures of the enemy attack that shoots a ball of blue
+ *      energy.
+ * HOW: Sets the blue of the screen and the light of the wave and of the ball first. Then,
+ *      unless the battle's resources are missing or the set is there already, asks for the 15
+ *      files of the folder SPECIAL/RE_DO with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the energy ball is loaded and its brightness is set back. */
+/* @implements 0x004DE350 ff7 LoadBlueEnergyBallEffect */
+void LoadBlueEnergyBallEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    D_00B3660C = 0;
-    D_00B365F0 = 8;
-    D_00B365C8 = 8;
-    if (D_0099F688 && !D_00B36610) {
-        local_E4o = 15;
-        local_4i = (S_00428FFC_mC *)D_00826388;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/RE_DO", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B36610, local_18e);
+    blueEnergyScreenBlue = 0;
+    blueEnergyWaveLight = 8;
+    blueEnergyBallLight = 8;
+    if (battleResources && !blueEnergySet) {
+        myDrawingCount = 15;
+        drawings = blueEnergyFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/RE_DO", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&blueEnergySet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x004DE3FB ff7 func_004DE3FB */
-void func_004DE3FB(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that shoots a ball of blue energy.
+ * HOW: Only passes on what it is given.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004DE3FB ff7 StartBlueEnergyBallEffect */
+void StartBlueEnergyBallEffect(int targets, int attacker)
 {
-    func_004DE410(arg0, arg1);
+    StartBlueEnergyBallTask(targets, attacker);
 }
 
-/* @draft 0x004DE410 ff7 func_004DE410 */
-void func_004DE410(int arg0, int arg1)
+/* WHAT IT DOES: Loads the energy ball, starts the task that directs it and darkens the stage.
+ * HOW: Notes the targets, the middle of their aim points and the attacker. The stage goes black
+ *      within 16 frames.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004DE410 ff7 StartBlueEnergyBallTask */
+void StartBlueEnergyBallTask(int targets, int attacker)
 {
-    int unused_1C[4];
-    S_004DE410_mC *local_Cg;
-    int unused_8l[2];
+    int notUsed[4];
+    EffectTask *started;
+    int unused[2];
 
-    func_004DE350();
-    D_00B36604 = arg0;
-    local_Cg = (S_004DE410_mC *)(func_005BEBC0((int)func_004DE48E) * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cg->f1E = arg1;
-    func_005D2EB0(arg0, (S_005D2EB0_C *)&D_00B365F8);
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    func_005BFBD5(0x1000, 16);
+    LoadBlueEnergyBallEffect();
+    blueEnergyTargets = targets;
+    started = &effectTasks[StartEffectTask((int)RunBlueEnergyBallEffect)];
+    started->otherActor = attacker;
+    GetTargetsAimCentre(targets, (MovingEffectTask *)&blueEnergyAimX);
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    FadeStageBrightness(0x1000, 16);
 }
 
-/* @draft 0x004DE48E ff7 func_004DE48E */
-void func_004DE48E(void)
+/* WHAT IT DOES: Directs the energy ball: the charge, the shot, the explosions and the hits.
+ * HOW: Frame 4 finds the way from the attacker to the targets, cuts it to steps of 600 and
+ *      starts the ring and the light of the charge. Frame 20 starts the shock wave, the ball
+ *      and the blue screen. Frames 37 to 43 start one explosion a frame on each target, going
+ *      off at a speed of 80 in a random direction; the hits come on frame 40. After frame 20
+ *      the point the camera looks at goes up and down by 16. Frame 54 gives the stage its light
+ *      back; ends on frame 70. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DE48E ff7 RunBlueEnergyBallEffect */
+void RunBlueEnergyBallEffect(void)
 {
-    s16 local_48j[2];
-    s16 local_44g;
-    int local_40i;
-    s16 local_3Ci[2];
-    s16 local_38c;
-    int local_34e[4];
-    int local_24b[2];
-    int local_1Cf[2];
-    S_004DE48E_m14 *local_14a;
-    int unused_10j;
-    s16 local_Cj;
-    int unused_8k;
-    S_004DE48E_m4 *local_4i;
+    s16 turnAngles[2];
+    s16 angleZ;
+    int thisFlag;
+    s16 ownWay[2];
+    s16 wayZ;
+    int modelMatrix[4];
+    int shift[2];
+    int curShiftZ[2];
+    MovingEffectTask *newTaskHeld;
+    int thisUnused;
+    s16 targetHere;
+    int unused;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_004DE48E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 == 4) {
-            func_005D2D70(local_4i->f1E, D_00BD2828[local_4i->f1E].f33, (P_00BADF18 *)((int)local_4i + 4));
-            local_3Ci[0] = D_00B365F8 - local_4i->f04;
-            local_3Ci[1] = D_00B365FA - local_4i->f06;
-            local_38c = D_00B365FC - local_4i->f08;
-            func_005D2B8F((P_00A76A1C *)(int)local_3Ci, (S_005D2B8F_C *)D_00B365D0);
-            func_00663508((S_00663508_8 *)(int)local_3Ci, (S_00663508_C *)(int)local_3Ci);
-            local_4i->f0C = local_3Ci[0] * 600 >> 12;
-            local_4i->f0E = local_3Ci[1] * 600 >> 12;
-            local_4i->f10 = local_38c * 600 >> 12;
-            local_14a = (S_004DE48E_m14 *)(func_005BEBC0((int)func_004DE9CE) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            local_14a = (S_004DE48E_m14 *)(func_005BEBC0((int)func_004DEC24) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            func_00430CA2(372, local_4i->f1E, 64);
+        if (oneTask->frame == 4) {
+            GetActorBonePosition(oneTask->otherActor, battleActorStates[oneTask->otherActor].attachPart8, (PointWork *)((int)oneTask + 4));
+            ownWay[0] = blueEnergyAimX - oneTask->x;
+            ownWay[1] = blueEnergyAimY - oneTask->y;
+            wayZ = blueEnergyAimZ - oneTask->z;
+            BuildDirectionMatrix((PsxMatrix *)ownWay, (PsxMatrix *)blueEnergyWayMatrix);
+            PsxVectorNormalSS((TracedPoint *)ownWay, (PsxMatrix *)ownWay);
+            oneTask->stepX = ownWay[0] * 600 >> 12;
+            oneTask->stepY = ownWay[1] * 600 >> 12;
+            oneTask->stepZ = wayZ * 600 >> 12;
+            newTaskHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlueEnergyChargeRing)];
+            newTaskHeld->x = oneTask->x;
+            newTaskHeld->y = oneTask->y;
+            newTaskHeld->z = oneTask->z;
+            newTaskHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlueEnergyChargeLight)];
+            newTaskHeld->x = oneTask->x;
+            newTaskHeld->y = oneTask->y;
+            newTaskHeld->z = oneTask->z;
+            PlayBattleSoundAtActor(372, oneTask->otherActor, 64);
         }
-        if (local_4i->f02 == 20) {
-            local_14a = (S_004DE48E_m14 *)(func_005BEBC0((int)func_004DED1A) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            local_14a = (S_004DE48E_m14 *)(func_005BEBC0((int)func_004DEECD) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            local_14a->f0C = local_4i->f0C;
-            local_14a->f0E = local_4i->f0E;
-            local_14a->f10 = local_4i->f10;
-            func_00430CA2(356, local_4i->f1E, 64);
+        if (oneTask->frame == 20) {
+            newTaskHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlueEnergyShockWave)];
+            newTaskHeld->x = oneTask->x;
+            newTaskHeld->y = oneTask->y;
+            newTaskHeld->z = oneTask->z;
+            newTaskHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlueEnergyBall)];
+            newTaskHeld->x = oneTask->x;
+            newTaskHeld->y = oneTask->y;
+            newTaskHeld->z = oneTask->z;
+            newTaskHeld->stepX = oneTask->stepX;
+            newTaskHeld->stepY = oneTask->stepY;
+            newTaskHeld->stepZ = oneTask->stepZ;
+            PlayBattleSoundAtActor(356, oneTask->otherActor, 64);
         }
-        if (local_4i->f02 == 20) {
-            func_005BEBC0((int)func_004DE92C);
+        if (oneTask->frame == 20) {
+            StartEffectTask((int)RunBlueEnergyScreen);
         }
-        if (local_4i->f02 == 54) {
-            func_005BFBD5(0, 16);
+        if (oneTask->frame == 54) {
+            FadeStageBrightness(0, 16);
         }
-        if (local_4i->f02 > 36 && local_4i->f02 < 44) {
-            for (local_Cj = 0; local_Cj < 10; local_Cj++) {
-                if (D_00B36604 & 1 << local_Cj) {
-                    local_14a = (S_004DE48E_m14 *)(func_005BED02((int)func_004DEB14) * 32 + (int)&D_00BEDA50[0].f00);
-                    func_005D2D70(local_Cj, D_00BD2828[local_Cj].f2B, (P_00BADF18 *)((int)local_14a + 4));
-                    local_3Ci[1] = 80;
-                    local_38c = 0;
-                    local_3Ci[0] = local_38c;
-                    local_48j[0] = rand() % 0x1000;
-                    local_44g = rand() % 0x1000;
-                    local_48j[1] = 0;
-                    func_00662598((P_009E5084 *)(int)local_48j, (S_005D2B8F_C *)(int)local_34e);
-                    *(int *)((char *)local_1Cf + 2) = 0;
-                    *(int *)((char *)local_24b + 6) = *(int *)((char *)local_1Cf + 2);
-                    *(int *)((char *)local_24b + 2) = *(int *)((char *)local_24b + 6);
-                    func_00663133((S_00663133_8 *)(int)local_34e);
-                    func_006631C7((S_00660E0B_8 *)(int)local_34e);
-                    func_00662A63((P_009E5084 *)(int)local_3Ci, (S_00662A63_C *)((int)local_14a + 12), (int *)(int)&local_40i);
+        if (oneTask->frame > 36 && oneTask->frame < 44) {
+            for (targetHere = 0; targetHere < 10; targetHere++) {
+                if (blueEnergyTargets & 1 << targetHere) {
+                    newTaskHeld = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawBlueEnergyExplosion)];
+                    GetActorBonePosition(targetHere, battleActorStates[targetHere].centerPart, (PointWork *)((int)newTaskHeld + 4));
+                    ownWay[1] = 80;
+                    wayZ = 0;
+                    ownWay[0] = wayZ;
+                    turnAngles[0] = rand() % 0x1000;
+                    angleZ = rand() % 0x1000;
+                    turnAngles[1] = 0;
+                    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)modelMatrix);
+                    *(int *)((char *)curShiftZ + 2) = 0;
+                    *(int *)((char *)shift + 6) = *(int *)((char *)curShiftZ + 2);
+                    *(int *)((char *)shift + 2) = *(int *)((char *)shift + 6);
+                    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+                    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+                    PsxRotTransSV((EffectScratchVector *)ownWay, (EffectScratchVector *)((int)newTaskHeld + 12), &thisFlag);
                 }
             }
         }
-        if (local_4i->f02 == 40) {
-            for (local_Cj = 0; local_Cj < 10; local_Cj++) {
-                if (D_00B36604 & 1 << local_Cj) {
-                    func_005C00C8(local_Cj);
+        if (oneTask->frame == 40) {
+            for (targetHere = 0; targetHere < 10; targetHere++) {
+                if (blueEnergyTargets & 1 << targetHere) {
+                    ShowTargetHit(targetHere);
                 }
             }
         }
-        if (local_4i->f02 > 20) {
-            D_00BEC852 += 16 - local_4i->f02 % 2 * 32;
+        if (oneTask->frame > 20) {
+            cameraTargetY += 16 - oneTask->frame % 2 * 32;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 70) {
-            local_4i->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 70) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DE92C ff7 func_004DE92C */
-void func_004DE92C(void)
+/* WHAT IT DOES: Turns the whole screen blue and back again.
+ * HOW: The blue grows by 15 a frame for 16 frames and goes down by 15 a frame after frame 34.
+ *      Ends on frame 50.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DE92C ff7 RunBlueEnergyScreen */
+void RunBlueEnergyScreen(void)
 {
-    S_004DE92C_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004DE92C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BEC990 = func_005BD3A6(0, 0, D_00B3660C);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    battlePacketPointer = AddScreenColour(0, 0, blueEnergyScreenBlue);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 16) {
-            D_00B3660C += 15;
+        if (task->frame < 16) {
+            blueEnergyScreenBlue += 15;
         }
-        if (local_4i->f02 > 34) {
-            D_00B3660C -= 15;
+        if (task->frame > 34) {
+            blueEnergyScreenBlue -= 15;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 50) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 50) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DE9CE ff7 func_004DE9CE */
-void func_004DE9CE(void)
+/* WHAT IT DOES: Draws the flash that spreads while the energy ball is charged.
+ * HOW: The model stands across the way of the shot, grows with the frames and fades by 256 a
+ *      frame, so it is gone after 16 of its 20 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DE9CE ff7 DrawBlueEnergyChargeRing */
+void DrawBlueEnergyChargeRing(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004DE9CE_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_004DE9CE_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00826510 = func_00688905(6, D_00B36610);
-    func_00662598((P_009E5084 *)D_00826508, (S_005D2B8F_C *)(int)local_54j);
-    func_00661AF5((S_005D2B8F_C *)D_00B365D0, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-    local_8h = local_34e->f02 * 0x5dc;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_0082651A = local_34e->f02 * 256;
-    D_00B36600 = func_005D1B14((S_005D1B14_8 *)&D_00826510, D_00BD27D8 + 112, 12, D_00B36600);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    blueEnergyChargeModel = GetDrawingOfSet(6, blueEnergySet);
+    PsxRotMatrixYXZ((EffectScratchVector *)blueEnergyChargeAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)blueEnergyWayMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = task->frame * 0x5dc;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)myShift + 2) = task->x;
+    *(int *)((char *)myShift + 6) = task->y;
+    *(int *)((char *)matrixShiftZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    blueEnergyChargeFade = task->frame * 256;
+    blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyChargeModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DEB14 ff7 func_004DEB14 */
-void func_004DEB14(void)
+/* WHAT IT DOES: Draws one explosion of the energy ball on a target.
+ * HOW: The explosion drifts and shows its sprite once at four times its size; the task ends
+ *      after its last frame.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x004DEB14 ff7 DrawBlueEnergyExplosion */
+void DrawBlueEnergyExplosion(void)
 {
-    S_004DEB14_m4 *local_4i;
+    SmokeEffectTask *task;
 
-    local_4i = (S_004DEB14_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_00826538 = func_00688985(14, D_00B36610);
-    D_0082653C = func_00688945(14, D_00B36610);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x4000, 0);
-    D_00826544 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00826538, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (D_00826538) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_00826538->f00->f04) {
-                local_4i->f00 = 0xffff;
+    task = (SmokeEffectTask *)&drawTasks[currentDrawTask];
+    blueEnergyExplosionAnimation = GetSecondOfSet(14, blueEnergySet);
+    blueEnergyExplosionTexture = GetSpriteOfSet(14, blueEnergySet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x4000, 0);
+    blueEnergyExplosionFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&blueEnergyExplosionAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        if (blueEnergyExplosionAnimation) {
+            task->frame++;
+            if (task->frame >= blueEnergyExplosionAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x004DEC24 ff7 func_004DEC24 */
-void func_004DEC24(void)
+/* WHAT IT DOES: Draws the light in front of the attacker while the energy ball is charged.
+ * HOW: Its size grows and falls with a sine over 40 frames, and two frames of the sprite take
+ *      turns. It is drawn 500 nearer to the camera.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DEC24 ff7 DrawBlueEnergyChargeLight */
+void DrawBlueEnergyChargeLight(void)
 {
-    s16 local_8a;
-    S_004DEC24_m4 *local_4i;
+    s16 pulse;
+    EffectTask *task;
 
-    local_4i = (S_004DEC24_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00826548 = func_00688985(11, D_00B36610);
-    D_0082654C = func_00688945(11, D_00B36610);
-    local_8a = func_00661FF8(local_4i->f02 * 51) * 128 >> 12;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_8a * 128 + 0x1000, -500);
-    D_00826554 = local_4i->f02 % 2;
-    D_00B36600 = func_005D1F6B((S_005D1F6B_8 *)&D_00826548, D_00BD27D8 + 112, 12, D_00B36600);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 == 40) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    blueEnergyChargeLightAnimation = GetSecondOfSet(11, blueEnergySet);
+    blueEnergyChargeLightTexture = GetSpriteOfSet(11, blueEnergySet);
+    pulse = PsxSin(task->frame * 51) * 128 >> 12;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), pulse * 128 + 0x1000, -500);
+    blueEnergyChargeLightFrame = task->frame % 2;
+    blueEnergyPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&blueEnergyChargeLightAnimation, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame == 40) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DED1A ff7 func_004DED1A */
-void func_004DED1A(void)
+/* WHAT IT DOES: Draws the shock wave that goes ahead along the way of the energy ball.
+ * HOW: Two models lie along the way, get longer by 900 a frame and thinner by 300, and fade
+ *      after frame 12. Ends on frame 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DED1A ff7 DrawBlueEnergyShockWave */
+void DrawBlueEnergyShockWave(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004DED1A_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_004DED1A_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662598((P_009E5084 *)D_00826568, (S_005D2B8F_C *)(int)local_54j);
-    func_00661AF5((S_005D2B8F_C *)D_00B365D0, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-    local_8h = 0x4000 - local_34e->f02 * 300;
-    local_10 = local_8h;
-    local_Ci = local_34e->f02 * 900;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_00826562 = 0x1000 - D_00B365F0 * 256;
-    D_00826558 = func_00688905(0, D_00B36610);
-    D_00B36600 = func_005D1B14((S_005D1B14_8 *)&D_00826558, D_00BD27D8 + 112, 12, D_00B36600);
-    D_00826558 = func_00688905(1, D_00B36610);
-    D_00B36600 = func_005D1B14((S_005D1B14_8 *)&D_00826558, D_00BD27D8 + 112, 12, D_00B36600);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    PsxRotMatrixYXZ((EffectScratchVector *)blueEnergyWaveAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)blueEnergyWayMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = 0x4000 - task->frame * 300;
+    scaleX = scaleZ;
+    curScaleY = task->frame * 900;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)myShift + 2) = task->x;
+    *(int *)((char *)myShift + 6) = task->y;
+    *(int *)((char *)matrixShiftZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    blueEnergyWaveFade = 0x1000 - blueEnergyWaveLight * 256;
+    blueEnergyWaveModel = GetDrawingOfSet(0, blueEnergySet);
+    blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyWaveModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+    blueEnergyWaveModel = GetDrawingOfSet(1, blueEnergySet);
+    blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyWaveModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_34e->f02 > 12) {
-            D_00B365F0--;
+        if (task->frame > 12) {
+            blueEnergyWaveLight--;
         }
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DEECD ff7 func_004DEECD */
-void func_004DEECD(void)
+/* WHAT IT DOES: Draws the flying energy ball and throws up fragments and stones below it.
+ * HOW: Three models are drawn in the same place with a light on top. Every second frame leaves
+ *      a shell behind. As long as the ball is above the ground each frame throws up a fragment,
+ *      and every third one a stone from a place up to 2000 away. The light goes down after
+ *      frame 12; ends on frame 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DEECD ff7 DrawBlueEnergyBall */
+void DrawBlueEnergyBall(void)
 {
-    int unused_4Cf;
-    int local_48e[4];
-    int local_38c[2];
-    int local_30c[2];
-    S_004DEECD_m28 *local_28a;
-    S_004DEECD_m24 *local_24o;
-    int local_20m[8];
+    int spare;
+    int modelMatrix[4];
+    int shift[2];
+    int shiftZ[2];
+    MovingEffectTask *thisNewTask;
+    MovingEffectTask *theSelf;
+    int screenMatrix[8];
 
-    local_24o = (S_004DEECD_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00826590 = func_00688985(11, D_00B36610);
-    D_00826594 = func_00688945(11, D_00B36610);
-    func_00662598((P_009E5084 *)D_008265A0, (S_005D2B8F_C *)(int)local_48e);
-    func_00661AF5((S_005D2B8F_C *)D_00B365D0, (S_005D2B8F_C *)(int)local_48e, (S_00663133_8 *)(int)local_48e);
-    func_00662E50((S_005D2B8F_C *)(int)local_48e, (P_00A97BB4 *)D_00826570);
-    *(int *)((char *)local_38c + 2) = local_24o->f04;
-    *(int *)((char *)local_38c + 6) = local_24o->f06;
-    *(int *)((char *)local_30c + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48e, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0082658A = D_00B365C8 * 16;
-    D_00826580 = func_00688905(2, D_00B36610);
-    D_00B36600 = func_005D1B14((S_005D1B14_8 *)&D_00826580, D_00BD27D8 + 112, 12, D_00B36600);
-    D_00826580 = func_00688905(3, D_00B36610);
-    D_00B36600 = func_005D1B14((S_005D1B14_8 *)&D_00826580, D_00BD27D8 + 112, 12, D_00B36600);
-    D_00826580 = func_00688905(4, D_00B36610);
-    D_00B36600 = func_005D1B14((S_005D1B14_8 *)&D_00826580, D_00BD27D8 + 112, 12, D_00B36600);
-    func_005D2AB4((P_009E5084 *)((int)local_24o + 4), 0x4000, 0);
-    D_0082659A = D_00B365C8 * 20;
-    D_00826599 = D_0082659A;
-    D_00826598 = D_00826599;
-    D_0082659C = local_24o->f02 % 2;
-    D_00B36600 = func_005D1F6B((S_005D1F6B_8 *)&D_00826590, D_00BD27D8 + 112, 12, D_00B36600);
-    if (D_00DB2454) {
+    theSelf = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    blueEnergyBallLightAnimation = GetSecondOfSet(11, blueEnergySet);
+    blueEnergyBallLightTexture = GetSpriteOfSet(11, blueEnergySet);
+    PsxRotMatrixYXZ((EffectScratchVector *)blueEnergyBallAngles, (PsxMatrix *)modelMatrix);
+    PsxMulMatrix0((PsxMatrix *)blueEnergyWayMatrix, (PsxMatrix *)modelMatrix, (PsxTurnMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)blueEnergyBallScale);
+    *(int *)((char *)shift + 2) = theSelf->x;
+    *(int *)((char *)shift + 6) = theSelf->y;
+    *(int *)((char *)shiftZ + 2) = theSelf->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    blueEnergyBallFade = blueEnergyBallLight * 16;
+    blueEnergyBallModel = GetDrawingOfSet(2, blueEnergySet);
+    blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyBallModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+    blueEnergyBallModel = GetDrawingOfSet(3, blueEnergySet);
+    blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyBallModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+    blueEnergyBallModel = GetDrawingOfSet(4, blueEnergySet);
+    blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyBallModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)((int)theSelf + 4), 0x4000, 0);
+    blueEnergyBallLightBlue = blueEnergyBallLight * 20;
+    blueEnergyBallLightGreen = blueEnergyBallLightBlue;
+    blueEnergyBallLightRed = blueEnergyBallLightGreen;
+    blueEnergyBallLightFrame = theSelf->frame % 2;
+    blueEnergyPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&blueEnergyBallLightAnimation, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f04 += local_24o->f0C;
-        local_24o->f06 += local_24o->f0E;
-        local_24o->f08 += local_24o->f10;
-        if (!(local_24o->f02 % 2)) {
-            local_28a = (S_004DEECD_m28 *)(func_005BEBC0((int)func_004DF6FC) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28a->f04 = local_24o->f04;
-            local_28a->f06 = local_24o->f06;
-            local_28a->f08 = local_24o->f08;
+        theSelf->x += theSelf->stepX;
+        theSelf->y += theSelf->stepY;
+        theSelf->z += theSelf->stepZ;
+        if (!(theSelf->frame % 2)) {
+            thisNewTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlueEnergyShell)];
+            thisNewTask->x = theSelf->x;
+            thisNewTask->y = theSelf->y;
+            thisNewTask->z = theSelf->z;
         }
-        if (local_24o->f06 < 0) {
-            local_28a = (S_004DEECD_m28 *)(func_005BEBC0((int)func_004DF328) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28a->f04 = local_24o->f04;
-            local_28a->f08 = local_24o->f08;
-            local_28a->f06 = 0;
-            D_00B36608 = rand() % 0x1000;
-            local_28a->f0C = func_00661FBD(D_00B36608) * 120 >> 12;
-            local_28a->f10 = func_00661FF8(D_00B36608) * 120 >> 12;
-            local_28a->f0E = -rand() % 300 - 50;
-            local_28a->f16 = rand() % 7;
-            if (!(local_24o->f02 % 3)) {
-                local_28a = (S_004DEECD_m28 *)(func_005BEBC0((int)func_004DF5A2) * 32 + (int)&D_00BECDC8[0].f00);
-                local_28a->f04 = local_24o->f04 + rand() % 0xfa0 + (-0x7d0);
-                local_28a->f08 = local_24o->f08 + rand() % 0xfa0 + (-0x7d0);
-                local_28a->f06 = 0;
-                local_28a->f16 = rand() % 4;
+        if (theSelf->y < 0) {
+            thisNewTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlueEnergyFragment)];
+            thisNewTask->x = theSelf->x;
+            thisNewTask->z = theSelf->z;
+            thisNewTask->y = 0;
+            blueEnergyFragmentAngle = rand() % 0x1000;
+            thisNewTask->stepX = PsxCos(blueEnergyFragmentAngle) * 120 >> 12;
+            thisNewTask->stepZ = PsxSin(blueEnergyFragmentAngle) * 120 >> 12;
+            thisNewTask->stepY = -rand() % 300 - 50;
+            thisNewTask->stepC = rand() % 7;
+            if (!(theSelf->frame % 3)) {
+                thisNewTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlueEnergyStone)];
+                thisNewTask->x = theSelf->x + rand() % 0xfa0 + (-0x7d0);
+                thisNewTask->z = theSelf->z + rand() % 0xfa0 + (-0x7d0);
+                thisNewTask->y = 0;
+                thisNewTask->stepC = rand() % 4;
             }
         }
-        if (local_24o->f02 > 12) {
-            D_00B365C8--;
+        if (theSelf->frame > 12) {
+            blueEnergyBallLight--;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 20) {
-            local_24o->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x004DF328 ff7 func_004DF328 */
-void func_004DF328(void)
-{
-    s16 local_58j[2];
-    s16 local_54g;
-    int local_50h[8];
-    s16 local_30g;
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c;
-    s16 local_20p;
-    s16 local_1Cd[8];
-    s16 local_Cj;
-    int local_8h;
-    S_004DF328_m4 *local_4i;
-
-    local_4i = (S_004DF328_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008264C8 = func_00688985(13, D_00B36610);
-    D_008264CC = func_00688945(13, D_00B36610);
-    for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-        *(s16 *)((char *)&local_20p + local_Cj * 2) = 0;
-        local_28e[local_Cj + 1] = 0;
-        *(s16 *)((char *)&local_2Cg + local_Cj * 2) = 0;
-    }
-    local_30g = local_4i->f02 < 12 ? 8 : 20 - local_4i->f02;
-    local_58j[1] = 0;
-    local_58j[0] = local_58j[1];
-    local_54g = local_4i->f14;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cd + 2), (int *)(int)&local_8h);
-    local_1Cd[0] = 0x2000;
-    local_24c = local_1Cd[0];
-    local_2Cg = local_24c;
-    func_00662598((P_009E5084 *)(int)local_58j, (S_005D2B8F_C *)(int)local_50h);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cg, (S_005D2B8F_C *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)&local_2Cg);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cg);
-    D_008264D4 = local_4i->f16;
-    D_008264D3 = local_30g - 8 ? 46 : 44;
-    D_008264D2 = local_30g * 16;
-    D_008264D1 = D_008264D2;
-    D_008264D0 = D_008264D1;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008264C8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0) {
-            local_4i->f06 = 0;
-            local_4i->f0E *= -1;
-        }
-        local_4i->f0E += 20;
-        local_4i->f14 += 512;
-        local_4i->f02++;
-        if (local_4i->f02 == 20) {
-            local_4i->f00 = 0xffff;
+        theSelf->frame++;
+        if (theSelf->frame == 20) {
+            theSelf->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DF5A2 ff7 func_004DF5A2 */
-void func_004DF5A2(void)
+/* WHAT IT DOES: Draws one fragment thrown up by the energy ball.
+ * HOW: The fragment turns on the screen while it flies, is pulled down by 20 a frame and
+ *      bounces off the ground at its full speed. In the last eight of its 20 frames it fades
+ *      and is drawn with a blending packet. The matrix is set up by hand: its turn is cleared
+ *      to twice the size on the diagonal.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DF328 ff7 DrawBlueEnergyFragment */
+void DrawBlueEnergyFragment(void)
 {
-    s16 local_4Cj[2];
-    s16 local_48e;
-    int local_44c[4];
-    int local_34c[2];
-    int local_2Cd[2];
-    S_004DF5A2_m24 *local_24o;
-    int local_20m[8];
+    s16 turnAngles[2];
+    s16 rollAngle;
+    int theSpinMatrix[8];
+    s16 curBrightness;
+    s16 matrix;
+    s16 matrixRowLocal[2];
+    s16 ownMiddleScale;
+    s16 lastRow;
+    s16 lastScale[8];
+    s16 i;
+    int flag;
+    MovingEffectTask *oneTask;
 
-    local_24o = (S_004DF5A2_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4Cj[1] = 0;
-    local_4Cj[0] = local_4Cj[1];
-    local_48e = local_24o->f14;
-    func_0066239E((P_00B3F1F0 *)(int)local_4Cj, (S_00663133_8 *)(int)local_44c);
-    func_00662E50((S_005D2B8F_C *)(int)local_44c, (P_00A97BB4 *)D_008264D8);
-    *(int *)((char *)local_34c + 2) = local_24o->f04;
-    *(int *)((char *)local_34c + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cd + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44c, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_008264F2 = 128 - local_24o->f02 * 6;
-    D_008264E8 = func_00688905(D_008264F8[local_24o->f16], D_00B36610);
-    D_00B36600 = func_005D1B14((S_005D1B14_8 *)&D_008264E8, D_00BD27D8 + 112, 12, D_00B36600);
-    if (D_00DB2454) {
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    blueEnergyFragmentAnimation = GetSecondOfSet(13, blueEnergySet);
+    blueEnergyFragmentTexture = GetSpriteOfSet(13, blueEnergySet);
+    for (i = 0; i < 3; i++) {
+        *(s16 *)((char *)&lastRow + i * 2) = 0;
+        matrixRowLocal[i + 1] = 0;
+        *(s16 *)((char *)&matrix + i * 2) = 0;
+    }
+    curBrightness = oneTask->frame < 12 ? 8 : 20 - oneTask->frame;
+    turnAngles[1] = 0;
+    turnAngles[0] = turnAngles[1];
+    rollAngle = oneTask->valueC;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)oneTask + 4), (EffectScratchWork *)((char *)lastScale + 2), &flag);
+    lastScale[0] = 0x2000;
+    ownMiddleScale = lastScale[0];
+    matrix = ownMiddleScale;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)theSpinMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&matrix, (PsxMatrix *)theSpinMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&matrix);
+    blueEnergyFragmentFrame = oneTask->stepC;
+    blueEnergyFragmentPacketCode = curBrightness - 8 ? 46 : 44;
+    blueEnergyFragmentBlue = curBrightness * 16;
+    blueEnergyFragmentGreen = blueEnergyFragmentBlue;
+    blueEnergyFragmentRed = blueEnergyFragmentGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&blueEnergyFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f06 -= 200;
-        local_24o->f14 += 256;
-        local_24o->f02++;
-        if (local_24o->f02 == 20) {
-            local_24o->f00 = 0xffff;
+        oneTask->x += oneTask->stepX;
+        oneTask->y += oneTask->stepY;
+        oneTask->z += oneTask->stepZ;
+        if (oneTask->y > 0) {
+            oneTask->y = 0;
+            oneTask->stepY *= -1;
+        }
+        oneTask->stepY += 20;
+        oneTask->valueC += 512;
+        oneTask->frame++;
+        if (oneTask->frame == 20) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DF6FC ff7 func_004DF6FC */
-void func_004DF6FC(void)
+/* WHAT IT DOES: Draws one stone pulled up by the energy ball.
+ * HOW: The stone is one of four models. It rises by 200 a frame, rolls, and fades until it is
+ *      gone after 20 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DF5A2 ff7 DrawBlueEnergyStone */
+void DrawBlueEnergyStone(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004DF6FC_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    s16 turnAngles[2];
+    s16 angleZ;
+    int modelMatrix[4];
+    int shift[2];
+    int shiftZ[2];
+    ShownEffectTask *theSelf;
+    int screenMatrix[8];
 
-    local_34e = (S_004DF6FC_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00826528 = func_00688905(5, D_00B36610);
-    if (local_34e->f02 > 2) {
-        func_00662598((P_009E5084 *)D_00826520, (S_005D2B8F_C *)(int)local_54j);
-        func_00661AF5((S_005D2B8F_C *)D_00B365D0, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-        local_8h = 0x4000 - local_34e->f02 * 400;
-        local_Ci = local_8h;
-        local_10 = local_Ci;
-        func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-        *(int *)((char *)local_44h + 2) = local_34e->f04;
-        *(int *)((char *)local_44h + 6) = local_34e->f06;
-        *(int *)((char *)local_3C + 2) = local_34e->f08;
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-        func_00663133((S_00663133_8 *)(int)local_30b);
-        func_006631C7((S_00660E0B_8 *)(int)local_30b);
-        func_00662E1F(0, 0, 0);
-        D_00826532 = local_34e->f02 * 200;
-        D_00B36600 = func_005D1B14((S_005D1B14_8 *)&D_00826528, D_00BD27D8 + 112, 12, D_00B36600);
-    }
-    if (D_00DB2454) {
+    theSelf = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    turnAngles[1] = 0;
+    turnAngles[0] = turnAngles[1];
+    angleZ = theSelf->valueC;
+    PsxRotMatrix((EffectScratchVector *)turnAngles, (PsxTurnMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)blueEnergyStoneScale);
+    *(int *)((char *)shift + 2) = theSelf->x;
+    *(int *)((char *)shift + 6) = theSelf->y;
+    *(int *)((char *)shiftZ + 2) = theSelf->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    blueEnergyStoneFade = 128 - theSelf->frame * 6;
+    blueEnergyStoneModel = GetDrawingOfSet(blueEnergyStoneModels[theSelf->stepC], blueEnergySet);
+    blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyStoneModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        theSelf->y -= 200;
+        theSelf->valueC += 256;
+        theSelf->frame++;
+        if (theSelf->frame == 20) {
+            theSelf->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws one shell that the energy ball leaves behind.
+ * HOW: Shows itself from its third frame, stands across the way, shrinks and fades. Ends on
+ *      frame 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DF6FC ff7 DrawBlueEnergyShell */
+void DrawBlueEnergyShell(void)
+{
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+
+    task = &effectTasks[currentEffectTask];
+    blueEnergyShellModel = GetDrawingOfSet(5, blueEnergySet);
+    if (task->frame > 2) {
+        PsxRotMatrixYXZ((EffectScratchVector *)blueEnergyShellAngles, (PsxMatrix *)turnMatrix);
+        PsxMulMatrix0((PsxMatrix *)blueEnergyWayMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+        scaleZ = 0x4000 - task->frame * 400;
+        curScaleY = scaleZ;
+        scaleX = curScaleY;
+        PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+        *(int *)((char *)myShift + 2) = task->x;
+        *(int *)((char *)myShift + 6) = task->y;
+        *(int *)((char *)matrixShiftZ + 2) = task->z;
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+        PsxSetFarColour(0, 0, 0);
+        blueEnergyShellFade = task->frame * 200;
+        blueEnergyPacketPointer = DrawEffectModel((ModelDrawRequest *)&blueEnergyShellModel, battleOrderingTable + 112, 12, blueEnergyPacketPointer);
+    }
+    if (battlePaused) {
+    } else {
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }

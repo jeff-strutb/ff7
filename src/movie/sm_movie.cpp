@@ -1,262 +1,316 @@
 #include "game.h"
 
-/* @draft 0x0040AC50 ff7 func_0040AC50 */
-int func_0040AC50(void)
+/* WHAT IT DOES: Tells how much of the camera data of a movie has been used.
+ * HOW: Returns the counter that grows by ten words for each frame. No other routine of the
+ *      program calls it by name.
+ * Entry: nothing.
+ * Exit: number of 32-bit words used so far. */
+/* @implements 0x0040AC50 ff7 GetMovieCameraPosition */
+int GetMovieCameraPosition(void)
 {
-    return D_00991DCC;
+    return movieCameraWordsUsed;
 }
 
-/* @draft 0x0040AC5A ff7 func_0040AC5A */
-P_00CF0B08 *func_0040AC5A(void)
+/* WHAT IT DOES: Returns the camera for the movie's current frame, so that the field's models
+ *      fit the picture of the movie.
+ * HOW: Clears the record of ten words first. It stays clear when the movie has no camera, the
+ *      camera of movies is turned off, no movie runs, the data are used up or none were loaded.
+ *      Otherwise copies the 40 bytes of the frame the movie is at and adds ten to the counter.
+ * Entry: nothing.
+ * Exit: the camera record, seen as a section of a field file. */
+/* @implements 0x0040AC5A ff7 GetMovieCameraFrame */
+FieldSection *GetMovieCameraFrame(void)
 {
-    u32 local_10i;
-    int local_Cd;
-    int *local_8e;
-    int local_4i;
+    u32 word;
+    int stopped;
+    int *reader;
+    int movieFrame;
 
-    for (local_10i = 0; local_10i < 10; local_10i++) {
-        D_00991DE0[local_10i] = 0;
+    for (word = 0; word < 10; word++) {
+        movieCameraFrame[word] = 0;
     }
-    if (D_00991DDC) {
-        return (P_00CF0B08 *)&D_00991DE0[0];
+    if (movieHasNoCamera) {
+        return (FieldSection *)&movieCameraFrame[0];
     }
-    if (D_00CB2471 == 1) {
-        return (P_00CF0B08 *)&D_00991DE0[0];
+    if (movieCameraOff == 1) {
+        return (FieldSection *)&movieCameraFrame[0];
     }
-    local_Cd = func_00418776();
-    if (local_Cd) {
-        return (P_00CF0B08 *)&D_00991DE0[0];
+    stopped = IsMovieStopped();
+    if (stopped) {
+        return (FieldSection *)&movieCameraFrame[0];
     }
-    if (D_00CB2471 != 1) {
-        if (D_00991DCC > D_00991DD0) {
-            return (P_00CF0B08 *)&D_00991DE0[0];
+    if (movieCameraOff != 1) {
+        if (movieCameraWordsUsed > movieCameraWordLimit) {
+            return (FieldSection *)&movieCameraFrame[0];
         }
-        if (!D_00991DC0) {
-            return (P_00CF0B08 *)&D_00991DE0[0];
+        if (!movieCameraData) {
+            return (FieldSection *)&movieCameraFrame[0];
         }
-        local_4i = func_004186D3();
-        local_8e = (int *)((int)D_00991DC0 + ((u32)(local_4i * 40) >> 2) * 4);
-        if (!local_Cd && local_8e) {
-            for (local_10i = 0; local_10i < 10; local_10i++) {
-                D_00991DE0[local_10i] = *local_8e;
-                local_8e++;
+        movieFrame = GetMovieFrameNumber();
+        reader = (int *)((int)movieCameraData + ((u32)(movieFrame * 40) >> 2) * 4);
+        if (!stopped && reader) {
+            for (word = 0; word < 10; word++) {
+                movieCameraFrame[word] = *reader;
+                reader++;
             }
-            D_00991DCC += local_10i;
+            movieCameraWordsUsed += word;
         }
     }
-    return (P_00CF0B08 *)&D_00991DE0[0];
+    return (FieldSection *)&movieCameraFrame[0];
 }
 
-/* @draft 0x0040AD70 ff7 func_0040AD70 */
+/* WHAT IT DOES: Opens a movie by the number a field script gives, and loads the camera that
+ *      belongs to it.
+ * HOW: Numbers 0 to 19 are the same on every disc; from 20 on they count in the list of the
+ *      disc the story needs. Some movies have no camera: 36 on disc 1, 42 on disc 2, and 20,
+ *      21, 23 and 28 on disc 3. For the others the camera file is read whole from the archive,
+ *      with a zero byte after it. 42 on disc 2 and 20, 21, 23 and 28 on disc 3 are played over
+ *      and over with the field still drawn. When a camera file is not found, the counter of its
+ *      words is worked out from a size that was never set. When the movie can not be opened
+ *      everything is closed again.
+ * Entry: a value that is not used, and the number of the movie.
+ * Exit: always 1. */
+/* @implements 0x0040AD70 ff7 OpenFieldMovie */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0040AD70(int arg0, int arg1)
+int OpenFieldMovie(int result, int movieArg)
 {
-    int local_228m;
-    int local_224j;
-    int local_220l;
-    int *local_21C;
-    int *local_218f;
-    S_00428FFC_mC *local_214h;
-    S_0040AA70_m8 *local_210f;
-    int local_20Cf;
-    int local_208d;
-    int local_204b;
-    int unused_200g[64];
-    int local_100a[64];
+    int discMovie;
+    int fileSize;
+    int ownCameraName;
+    int *theDirectDraw;
+    int *drawInterface2;
+    void *cameraFileAt;
+    GraphicsState *state;
+    int discIndex;
+    int repeat;
+    int movieName;
+    int unusedNow[64];
+    int fileName[64];
 
-    local_21C = 0;
-    local_218f = 0;
-    local_208d = 0;
-    D_00991DCC = 0;
-    D_00991DDC = 0;
-    local_20Cf = D_00DB21C4;
-    local_20Cf--;
-    if (!local_20Cf && arg1 == 36) {
-        D_00991DDC = 1;
+    theDirectDraw = 0;
+    drawInterface2 = 0;
+    repeat = 0;
+    movieCameraWordsUsed = 0;
+    movieHasNoCamera = 0;
+    discIndex = requiredDisc;
+    discIndex--;
+    if (!discIndex && movieArg == 36) {
+        movieHasNoCamera = 1;
     }
-    if (local_20Cf == 1 && arg1 == 42) {
-        D_00991DDC = 1;
+    if (discIndex == 1 && movieArg == 42) {
+        movieHasNoCamera = 1;
     }
-    if (local_20Cf == 2 && (arg1 == 20 || (arg1 == 21 || (arg1 == 23 || arg1 == 28)))) {
-        D_00991DDC = 1;
+    if (discIndex == 2 && (movieArg == 20 || (movieArg == 21 || (movieArg == 23 || movieArg == 28)))) {
+        movieHasNoCamera = 1;
     }
-    if (!D_00991DDC) {
-        if (arg1 >= 0 && arg1 <= 19) {
-            local_220l = D_007B1028[arg1];
+    if (!movieHasNoCamera) {
+        if (movieArg >= 0 && movieArg <= 19) {
+            ownCameraName = commonMovieCameraNames[movieArg];
         } else {
-            local_228m = arg1;
-            local_228m -= 20;
-            if (!local_20Cf) {
-                local_220l = D_007B1078[local_228m];
-            } else if (local_20Cf == 1) {
-                local_220l = D_007B1100[local_228m];
-            } else if (local_20Cf == 2) {
-                local_220l = D_007B11A8[local_228m];
+            discMovie = movieArg;
+            discMovie -= 20;
+            if (!discIndex) {
+                ownCameraName = disc1MovieCameraNames[discMovie];
+            } else if (discIndex == 1) {
+                ownCameraName = disc2MovieCameraNames[discMovie];
+            } else if (discIndex == 2) {
+                ownCameraName = disc3MovieCameraNames[discMovie];
             }
         }
-        strcpy((char *)(int)local_100a, (char *)local_220l);
-        local_214h = func_006750F2((char *)(int)local_100a, 14);
-        if (local_214h) {
-            local_224j = func_00675A0A(local_214h, 14);
-            D_00991DD4 = func_0065F871(local_224j + 2, "C:\\FF7\\Src\\movie\\sm_movie.cpp", 229);
-            func_00675A5E(local_214h, 14, (int)D_00991DD4, local_224j);
-            *(u8 *)((char *)D_00991DD4 + local_224j) = 0;
+        strcpy((char *)fileName, (const char *)ownCameraName);
+        cameraFileAt = (void *)FindArchiveFile((char *)fileName, 14);
+        if (cameraFileAt) {
+            fileSize = GetArchiveFileSize(cameraFileAt, 14);
+            movieCameraBlock = AllocateMemory(fileSize + 2, "C:\\FF7\\Src\\movie\\sm_movie.cpp", 229);
+            ReadArchiveFile(cameraFileAt, 14, (int)movieCameraBlock, fileSize);
+            *(u8 *)((char *)movieCameraBlock + fileSize) = 0;
         }
-        D_00991DC0 = D_00991DD4;
-        D_00991DD0 = local_224j / 4;
-        D_00991DD0 -= 2;
+        movieCameraData = movieCameraBlock;
+        movieCameraWordLimit = fileSize / 4;
+        movieCameraWordLimit -= 2;
     }
-    arg0 = 1;
-    if (local_20Cf == 1) {
-        if (arg1 == 42) {
-            local_208d = 1;
-            D_00991DC8 = 1;
+    result = 1;
+    if (discIndex == 1) {
+        if (movieArg == 42) {
+            repeat = 1;
+            fieldShownUnderMovie = 1;
         } else {
-            D_00991DC8 = 0;
+            fieldShownUnderMovie = 0;
         }
     }
-    if (local_20Cf == 2) {
-        if (arg1 == 20 || (arg1 == 21 || (arg1 == 23 || arg1 == 28))) {
-            local_208d = 1;
-            D_00991DC8 = 1;
+    if (discIndex == 2) {
+        if (movieArg == 20 || (movieArg == 21 || (movieArg == 23 || movieArg == 28))) {
+            repeat = 1;
+            fieldShownUnderMovie = 1;
         } else {
-            D_00991DC8 = 0;
+            fieldShownUnderMovie = 0;
         }
     }
-    if (arg1 >= 0 && arg1 <= 19) {
-        local_204b = D_007B0E80[arg1];
+    if (movieArg >= 0 && movieArg <= 19) {
+        movieName = commonMovieNames[movieArg];
     } else {
-        arg1 -= 20;
-        if (!local_20Cf) {
-            local_204b = D_007B0ED0[arg1];
-        } else if (local_20Cf == 1) {
-            local_204b = D_007B0F58[arg1];
-        } else if (local_20Cf == 2) {
-            local_204b = D_007B1000[arg1];
+        movieArg -= 20;
+        if (!discIndex) {
+            movieName = disc1MovieNames[movieArg];
+        } else if (discIndex == 1) {
+            movieName = disc2MovieNames[movieArg];
+        } else if (discIndex == 2) {
+            movieName = disc3MovieNames[movieArg];
         }
     }
-    strcpy((char *)(int)local_100a, (char *)D_00991D4C);
-    strcat((char *)(int)local_100a, (char *)local_204b);
-    func_00414FE0("Opening movie: %s\n", (int)local_100a);
-    local_210f = func_00675C8B();
-    local_21C = local_210f->f74;
-    local_218f = local_210f->f78;
-    if (!func_00416A95((int)local_100a, local_208d, local_21C, local_218f)) {
-        func_0040B1BA();
+    strcpy((char *)fileName, (const char *)moviePath);
+    strcat((char *)fileName, (const char *)movieName);
+    IgnoreDebugText("Opening movie: %s\n", (int)fileName);
+    state = GetGraphicsState();
+    theDirectDraw = state->directDraw;
+    drawInterface2 = state->directDraw2;
+    if (!OpenMovie((int)fileName, repeat, theDirectDraw, drawInterface2)) {
+        CloseFieldMovie();
     }
-    return arg0;
+    return result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0040B15D ff7 func_0040B15D */
-int func_0040B15D(void)
+/* WHAT IT DOES: Starts the movie that has been opened.
+ * HOW: Does so only when no movie runs. The graphics state is asked for and not used.
+ * Entry: nothing.
+ * Exit: always 1. */
+/* @implements 0x0040B15D ff7 StartFieldMovie */
+int StartFieldMovie(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    if (func_00418776()) {
-        func_00417B85();
+    graphics = GetGraphicsState();
+    if (IsMovieStopped()) {
+        StartMovie();
     }
     return 1;
 }
 
-/* @draft 0x0040B180 ff7 func_0040B180 */
-void func_0040B180(void)
+/* WHAT IT DOES: Frees the camera data of a movie.
+ * HOW: Does nothing when no data are loaded; clears both pointers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0040B180 ff7 FreeMovieCamera */
+void FreeMovieCamera(void)
 {
-    if (D_00991DC0) {
-        func_0065F610((int)D_00991DD4, "C:\\FF7\\Src\\movie\\sm_movie.cpp", 361);
-        D_00991DD4 = 0;
-        D_00991DC0 = 0;
+    if (movieCameraData) {
+        FreeMemory((int)movieCameraBlock, "C:\\FF7\\Src\\movie\\sm_movie.cpp", 361);
+        movieCameraBlock = 0;
+        movieCameraData = 0;
     }
 }
 
-/* @draft 0x0040B1BA ff7 func_0040B1BA */
-void func_0040B1BA(void)
+/* WHAT IT DOES: Ends the movie of a field and goes back to the field.
+ * HOW: Frees the camera, closes the movie, sets the module that ran before to 13 and starts the
+ *      frame counter of the field anew. The part inside if (0) never runs; it would clear the
+ *      screen to black.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0040B1BA ff7 CloseFieldMovie */
+void CloseFieldMovie(void)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    S_0040AA70_m8 *local_4i;
+    int screenMode;
+    int theRed;
+    int green;
+    int ownBlue;
+    int thisAlpha;
+    GraphicsState *graphics;
 
-    func_0040B180();
-    func_00417841();
+    FreeMovieCamera();
+    CloseMovie();
     if (0) {
-        local_4i = func_00675C8B();
-        local_18 = func_00404D80();
-        local_Cg = 0;
-        local_10e = 0;
-        local_14g = 0;
-        local_8g = 0x3f800000;
-        func_0066022C((int)&local_14g, local_4i);
-        func_0066006C(local_4i);
-        func_006600F6(local_4i);
+        graphics = GetGraphicsState();
+        screenMode = ReadScreenSizeMode();
+        ownBlue = 0;
+        green = 0;
+        theRed = 0;
+        thisAlpha = 0x3f800000;
+        SetBackgroundColour((int)&theRed, graphics);
+        FlipScreen(graphics);
+        ClearScreen(graphics);
     }
-    D_00CB2434 = 13;
-    func_0060E518();
+    previousModule = 13;
+    ResetFieldFrameCounter();
 }
 
-/* @draft 0x0040B236 ff7 func_0040B236 */
-void func_0040B236(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: The body is empty and nothing calls it by name.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0040B236 ff7 UnusedMovieStep */
+void UnusedMovieStep(void)
 {
 }
 
-/* @draft 0x0040B23B ff7 func_0040B23B */
-void func_0040B23B(void)
+/* WHAT IT DOES: Does what a field script asks for with movies: opens one, starts it, and tells
+ *      the script when it has ended.
+ * HOW: A movie that has come to its end is closed and the request marked as done; request 20
+ *      does the same at once. Request 3 opens the movie unless one is open. Request 4 starts it
+ *      and leaves the request under way until the end.
+ * Entry: nothing.
+ * Exit: nothing; the state of the request and the flag of a playing movie are set. */
+/* @implements 0x0040B23B ff7 UpdateFieldMovie */
+void UpdateFieldMovie(void)
 {
-    int local_4i;
+    int unusedValue;
 
-    local_4i = 0;
-    if (func_00418787() && !func_00418776()) {
-        func_0040B1BA();
-        D_00CB2CE8 = 0;
-        D_00CB245E = 2;
-    } else if (D_00CB2439 == 20) {
-        func_0040B1BA();
-        D_00CB2CE8 = 0;
-        D_00CB245E = 2;
+    unusedValue = 0;
+    if (IsMovieFinished() && !IsMovieStopped()) {
+        CloseFieldMovie();
+        moviePlaying = 0;
+        fieldRequestState = 2;
+    } else if (fieldRequest == 20) {
+        CloseFieldMovie();
+        moviePlaying = 0;
+        fieldRequestState = 2;
     } else {
-        if (D_00CB2439 == 3 && !D_00CB245E) {
-            if (!func_00418791()) {
-                func_0040AD70(local_4i, D_00CB243A);
+        if (fieldRequest == 3 && !fieldRequestState) {
+            if (!IsMovieOpen()) {
+                OpenFieldMovie(unusedValue, fieldRequestValue);
             }
-            D_00CB245E = 1;
+            fieldRequestState = 1;
         }
-        if (D_00CB2CE8 == 1) {
-            D_00CB2CE8 = 0;
-            D_00CB245E = 2;
+        if (moviePlaying == 1) {
+            moviePlaying = 0;
+            fieldRequestState = 2;
         }
-        if (D_00CB2439 == 3) {
-            D_00CB245E = 2;
+        if (fieldRequest == 3) {
+            fieldRequestState = 2;
         }
-        if (D_00CB2439 == 4) {
-            D_00CB245E = 1;
-            func_0040B15D();
-            D_00CB2CE8 = 1;
+        if (fieldRequest == 4) {
+            fieldRequestState = 1;
+            StartFieldMovie();
+            moviePlaying = 1;
         }
     }
 }
 
-/* @draft 0x0040B333 ff7 func_0040B333 */
-int func_0040B333(int arg0)
+/* WHAT IT DOES: Gives a number for the movie that runs, by its size the length in frames.
+ * HOW: Takes 20 from the movie number before anything else, so the list of the movies on every
+ *      disc is read with the numbers of the disc's own movies. The disc is always taken as the
+ *      first one, so the lists of discs 2 and 3 are never read. Nothing calls it by name.
+ * Entry: the number of the movie.
+ * Exit: the number from the list, or 0 when no movie runs. */
+/* @implements 0x0040B333 ff7 GetMovieLength */
+int GetMovieLength(int movie)
 {
-    int local_8a;
-    int local_4i;
+    int disc;
+    int frames;
 
-    local_4i = 0;
-    arg0 -= 20;
-    local_8a = 0;
-    if (D_009926C0) {
-        if (arg0 >= 0 && arg0 <= 19) {
-            local_4i = D_007B11D0[arg0];
-        } else if (!local_8a) {
-            local_4i = D_007B1220[arg0];
-        } else if (local_8a == 1) {
-            local_4i = D_007B12A8[arg0];
-        } else if (local_8a == 2) {
-            local_4i = D_007B1350[arg0];
+    frames = 0;
+    movie -= 20;
+    disc = 0;
+    if (isMovieRunning) {
+        if (movie >= 0 && movie <= 19) {
+            frames = commonMovieLengths[movie];
+        } else if (!disc) {
+            frames = disc1MovieLengths[movie];
+        } else if (disc == 1) {
+            frames = disc2MovieLengths[movie];
+        } else if (disc == 2) {
+            frames = disc3MovieLengths[movie];
         }
     }
-    return local_4i;
+    return frames;
 }

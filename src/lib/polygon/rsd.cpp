@@ -1,424 +1,539 @@
 #include "game.h"
 
-/* @draft 0x00673C50 ff7 func_00673C50 */
-int func_00673C50(void)
+/* WHAT IT DOES: Says whether models, animations and textures are converted from their source
+ *      text files while they are loaded.
+ * HOW: Returns the switch, which is on when the program starts.
+ * Entry: nothing.
+ * Exit: returns 1 or 0. */
+/* @implements 0x00673C50 ff7 GetSourceConversion */
+int GetSourceConversion(void)
 {
-    return D_00902EE0;
+    return convertsModelSources;
 }
 
-/* @draft 0x00673C5A ff7 func_00673C5A */
-void func_00673C5A(int arg0)
+/* WHAT IT DOES: Switches the conversion of source files on or off.
+ * HOW: Stores the switch.
+ * Entry: 1 for on, 0 for off.
+ * Exit: nothing. */
+/* @implements 0x00673C5A ff7 SetSourceConversion */
+void SetSourceConversion(int isOn)
 {
-    D_00902EE0 = arg0;
+    convertsModelSources = isOn;
 }
 
-/* @draft 0x00673C67 ff7 func_00673C67 */
-int func_00673C67(void)
+/* WHAT IT DOES: Gives the flags that new load options start with.
+ * HOW: Returns the stored value; it is 0x20 when the program starts.
+ * Entry: nothing.
+ * Exit: returns the flags. */
+/* @implements 0x00673C67 ff7 GetDefaultLoadFlags */
+int GetDefaultLoadFlags(void)
 {
-    return D_00902EE4;
+    return defaultLoadFlags;
 }
 
-/* @draft 0x00673C71 ff7 func_00673C71 */
-void func_00673C71(int arg0)
+/* WHAT IT DOES: Sets the flags that new load options start with.
+ * HOW: Stores the value.
+ * Entry: the flags.
+ * Exit: nothing. */
+/* @implements 0x00673C71 ff7 SetDefaultLoadFlags */
+void SetDefaultLoadFlags(int flags)
 {
-    D_00902EE4 = arg0;
+    defaultLoadFlags = flags;
 }
 
-/* @draft 0x00673C7E ff7 func_00673C7E */
-void func_00673C7E(S_00673C7E_8 *arg0)
+/* WHAT IT DOES: Fills the options for loading a model with the defaults.
+ * HOW: Clears all 116 bytes, then sets the default flags, the switch for source files, texture
+ *      on, no blending, scale 1 and the loading of the models of a skeleton's parts. Files are
+ *      opened for reading.
+ * Entry: the options, or 0 to do nothing.
+ * Exit: the options are set. */
+/* @implements 0x00673C7E ff7 InitLoadOptions */
+void InitLoadOptions(GraphicsLoadOptions *options)
 {
-    if (arg0) {
-        func_0065FBC2(116, (int)arg0);
-        arg0->f00 = func_00673C67();
-        arg0->f04 = 1;
-        arg0->f08 = func_00673C50();
-        arg0->f0C = 1;
-        arg0->f10 = (S_00428FFC_mC *)2;
-        arg0->f14 = 0;
-        arg0->f20 = (S_00428FFC_mC *)4;
-        arg0->f34 = 0;
-        arg0->f38 = 1.0f;
-        arg0->f40 = 0;
-        arg0->f3C = 1;
+    if (options) {
+        ClearMemory(116, (int)options);
+        options->flags = GetDefaultLoadFlags();
+        options->startsActive = 1;
+        options->convertsSource = GetSourceConversion();
+        options->usesTexture = 1;
+        options->textureKind = 2;
+        options->matrixCount = 0;
+        options->blendMode = 4;
+        options->spareValue = 0;
+        options->scale = 1.0f;
+        options->openMode = 0;
+        options->loadsParts = 1;
     }
 }
 
-/* @draft 0x00673D06 ff7 func_00673D06 */
-void func_00673D06(int arg0, S_00673C7E_8 *arg1)
+/* WHAT IT DOES: Fills the options for loading a model that is mixed with the picture behind it.
+ * HOW: Like the plain defaults, but with one matrix, the given blend mode and bit 0 of the
+ *      driver bits. The flags stay 0.
+ * Entry: the blend mode, the options or 0.
+ * Exit: the options are set. */
+/* @implements 0x00673D06 ff7 InitBlendLoadOptions */
+void InitBlendLoadOptions(int blendKind, GraphicsLoadOptions *options)
 {
-    if (arg1) {
-        func_0065FBC2(116, (int)arg1);
-        arg1->f04 = 1;
-        arg1->f08 = func_00673C50();
-        arg1->f0C = 1;
-        arg1->f14 = (S_00428FFC_mC *)1;
-        arg1->f20 = (S_00428FFC_mC *)arg0;
-        arg1->f1C = 1;
-        arg1->f34 = 0;
-        arg1->f38 = 1.0f;
-        arg1->f3C = 1;
+    if (options) {
+        ClearMemory(116, (int)options);
+        options->startsActive = 1;
+        options->convertsSource = GetSourceConversion();
+        options->usesTexture = 1;
+        options->matrixCount = 1;
+        options->blendMode = blendKind;
+        options->optionBits = 1;
+        options->spareValue = 0;
+        options->scale = 1.0f;
+        options->loadsParts = 1;
     }
 }
 
-/* @draft 0x00673D79 ff7 func_00673D79 */
-void func_00673D79(int arg0, S_00673C7E_8 *arg1)
+/* WHAT IT DOES: Sets the blend mode in the options for loading a model.
+ * HOW: Stores it if there are options.
+ * Entry: the blend mode, the options or 0.
+ * Exit: nothing. */
+/* @implements 0x00673D79 ff7 SetLoadBlendMode */
+void SetLoadBlendMode(int blendKind, GraphicsLoadOptions *options)
 {
-    if (arg1) {
-        arg1->f20 = (S_00428FFC_mC *)arg0;
+    if (options) {
+        options->blendMode = blendKind;
     }
 }
 
-/* @draft 0x00673D8D ff7 func_00673D8D */
-void func_00673D8D(int *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Frees a model with its matrices, its polygon set and its resource.
+ * HOW: The polygon set is taken out of the drawing layer before it is freed.
+ * Entry: the model or 0, the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00673D8D ff7 FreeModel */
+void FreeModel(int *model, GraphicsState *graphics)
 {
-    if (arg0) {
-        func_0067BD46((S_0067BD46_8 *)*arg0);
-        if (arg0[1]) {
-            func_0069DB1F((S_0065F610_mD8 *)arg0[1], arg1);
-            func_0069B617((S_00428FFC_mC *)arg0[1]);
+    if (model) {
+        FreeMatrixSet((MatrixSet *)*model);
+        if (model[1]) {
+            RemoveFromLayer((PolygonSet *)model[1], graphics);
+            FreePolygonSet((PolygonSet *)model[1]);
         }
-        func_006926B5((S_006926B5_8 *)arg0[2]);
-        func_0065F610((int)arg0, "C:\\lib\\src\\polygon\\rsd.cpp", 113);
+        FreeModelResource((ModelResource *)model[2]);
+        FreeMemory((int)model, "C:\\lib\\src\\polygon\\rsd.cpp", 113);
     }
 }
 
-/* @draft 0x00673DF3 ff7 func_00673DF3 */
-void func_00673DF3(int *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Frees the model a pointer names and clears the pointer.
+ * HOW: Does nothing if there is no pointer or no model.
+ * Entry: address of the pointer, the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00673DF3 ff7 FreeModelAt */
+void FreeModelAt(int *modelPlace, GraphicsState *graphics)
 {
-    if (arg0 && *arg0) {
-        func_00673D8D((int *)*arg0, arg1);
-        *arg0 = 0;
+    if (modelPlace && *modelPlace) {
+        FreeModel((int *)*modelPlace, graphics);
+        *modelPlace = 0;
     }
 }
 
-/* @draft 0x00673E21 ff7 func_00673E21 */
-S_00428FFC_mC *func_00673E21(S_00428FFC_mC *arg0, S_00673C7E_8 *arg1, S_00428FFC_mC *arg2, S_0040AA70_m8 *arg3)
+/* WHAT IT DOES: Makes a model from a resource that is given or that is loaded from a resource
+ *      file by name.
+ * HOW: Goes to the folder of the options if there is one. Loads the resource with its textures
+ *      and polygons unless it is given; a failure is reported with folder and name and the
+ *      model is freed. Then a matrix set with a unity world matrix is made if the model has
+ *      textures, the blend modes and textures of the drawing states are set up, the polygon set
+ *      is prepared for the driver and put in the drawing layer. The old folder is set again at
+ *      the end. The options are tested for 0 at the start only: without them the load itself
+ *      reads from address 0.
+ * Entry: the resource or 0, the options, name of the resource file, the graphics record.
+ * Exit: returns the model, or 0 if it could not be made. */
+/* @implements 0x00673E21 ff7 BuildModel */
+int BuildModel(int givenResource, GraphicsLoadOptions *options, int fileName, GraphicsState *graphics)
 {
-    S_00428FFC_mC *local_1C4f;
-    S_00428FFC_mC *local_1C0c;
-    S_00428FFC_mC *local_1BCg;
-    s8 *local_1B8a;
-    int local_1B4b;
-    int local_1B0p[50];
-    int local_E8l[50];
-    S_00428FFC_mC *local_20b;
-    S_00691ECD_8 *local_1Cf;
-    int local_18p;
-    int local_14a;
-    S_00428FFC_mC *local_10n;
-    int local_Cj;
-    int local_8h;
-    S_00428FFC_mC *local_4i;
+    int worldMatrix;
+    int matrixSet;
+    int thisNoState;
+    s8 *folderName;
+    int separator_local;
+    int message[50];
+    int savedFolder[50];
+    int thisModel;
+    PolygonBlendOptions *driverOptions;
+    int isShown;
+    int converts;
+    ModelResource *resource;
+    int curMatrixCount;
+    int scale;
+    PolygonSet *polygonSet;
 
-    local_18p = 1;
-    local_14a = func_00673C50();
-    local_8h = 0x3f800000;
-    local_Cj = 1;
-    local_1Cf = 0;
-    if (arg1) {
-        local_18p = arg1->f04;
-        local_14a = arg1->f08;
-        local_8h = *(int *)((char *)arg1 + 56);
-        local_Cj = (int)arg1->f14;
-        local_1Cf = (S_00691ECD_8 *)((int)arg1 + 28);
-        if (arg1->f24) {
-            func_0068E8DD((S_0067D642_8 *)((int)arg1 + 64), (s8 *)arg1->f24, (u8 *)(int)local_E8l);
+    isShown = 1;
+    converts = GetSourceConversion();
+    scale = 0x3f800000;
+    curMatrixCount = 1;
+    driverOptions = 0;
+    if (options) {
+        isShown = options->startsActive;
+        converts = options->convertsSource;
+        scale = *(int *)((char *)options + 56);
+        curMatrixCount = options->matrixCount;
+        driverOptions = (PolygonBlendOptions *)((int)options + 28);
+        if (options->path) {
+            ChangeFileDirectory((GraphicsLoadOptions *)((int)options + 64), (s8 *)options->path, (u8 *)savedFolder);
         }
     }
-    local_4i = 0;
-    local_20b = func_0065FA29(1, 12, "C:\\lib\\src\\polygon\\rsd.cpp", 162);
-    if (local_20b) {
-        if (arg0) {
-            local_10n = arg0;
+    polygonSet = 0;
+    thisModel = (int)AllocateClearedMemory(1, 12, "C:\\lib\\src\\polygon\\rsd.cpp", 162);
+    if (thisModel) {
+        if (givenResource) {
+            resource = (ModelResource *)givenResource;
         } else {
-            local_10n = func_00692856((S_0067D642_8 *)((int)arg1 + 64), arg2);
-            if (local_10n) {
-                if (func_00693045(arg1, local_8h, (S_006926B5_8 *)local_10n)) {
+            resource = ReadModelResource((GraphicsLoadOptions *)((int)options + 64), fileName);
+            if (resource) {
+                if (LoadResourceParts(options, scale, resource)) {
                 } else {
-                    func_006926B5((S_006926B5_8 *)local_10n);
-                    local_10n = 0;
-                    local_1B4b = (int)D_00D80CE0;
-                    local_1B8a = (s8 *)D_00D80CE4;
-                    if (arg1->f24) {
-                        local_1B4b = (int)D_00902F20;
-                        local_1B8a = (s8 *)arg1->f24;
+                    FreeModelResource(resource);
+                    resource = 0;
+                    separator_local = (int)noSeparatorText;
+                    folderName = (s8 *)noFolderText;
+                    if (options->path) {
+                        separator_local = (int)folderSeparatorText;
+                        folderName = (s8 *)options->path;
                     }
-                    sprintf((int)local_1B0p, (int)"ERROR: COULD NOT LOAD RSD DATA %s%s%s\n", (int)local_1B8a, local_1B4b, (int)arg2);
-                    func_006648F0((char *)(int)local_1B0p);
-                    func_00673DF3((int *)(int)&local_20b, arg3);
+                    sprintf((int)message, (int)"ERROR: COULD NOT LOAD RSD DATA %s%s%s\n", (int)folderName, separator_local, fileName);
+                    LogText((char *)message);
+                    FreeModelAt(&thisModel, graphics);
                 }
             }
         }
-        if (local_10n) {
-            *(int *)((char *)local_20b + 8) = (int)local_10n;
-            if (local_10n) {
-                local_1C0c = 0;
-                local_1BCg = 0;
-                if (arg1->f0C) {
-                    local_1C0c = func_0067BE1C((S_00428FFC_mC *)local_Cj);
-                    if (local_1C0c) {
-                        local_1C4f = func_00679A70();
-                        if (local_1C4f) {
-                            func_006606B3(0, (int)local_1C4f, (int)local_1C0c, arg3);
+        if (resource) {
+            *(int *)((char *)thisModel + 8) = (int)resource;
+            if (resource) {
+                matrixSet = 0;
+                thisNoState = 0;
+                if (options->usesTexture) {
+                    matrixSet = (int)NewMatrixSet(curMatrixCount);
+                    if (matrixSet) {
+                        worldMatrix = (int)NewMatrix();
+                        if (worldMatrix) {
+                            SetTransformMatrix(0, worldMatrix, matrixSet, graphics);
                         }
                     }
                 }
-                *(int *)local_20b = (int)local_1C0c;
-                if (*(int *)((char *)local_10n + 28) > 0) {
-                    func_00695399((S_00428FFC_mC *)*(int *)local_10n->f20);
-                    func_00691ECD(local_1Cf, (S_00428FFC_mC *)*(int *)local_10n->f20, (int)arg3);
-                    func_00691F5D(arg1, (S_00428FFC_mC *)*(int *)((char *)local_10n + 12), (int *)*(int *)((char *)local_10n + 24), (S_00428FFC_mC *)*(int *)local_10n->f20, arg3);
-                    local_4i = func_00660273((S_005F42BB_m4 *)local_1C0c, local_1BCg, (S_00428FFC_mC *)*(int *)local_10n->f20, arg1, arg3);
-                    if (local_4i) {
-                        *(int *)((char *)local_20b + 4) = (int)local_4i;
-                        func_0069DAF5((S_00428FFC_mC *)*(int *)((char *)local_20b + 4), arg3);
-                        *(int *)local_4i = local_18p;
-                        if (local_Cj > 0) {
-                            local_4i->f14 = 1e-45f;
+                *(int *)thisModel = matrixSet;
+                if (*(int *)((char *)resource + 28) > 0) {
+                    RenewPolygonBlendModes((RenewedPolygonData *)*resource->polygonSets);
+                    SetPolygonBlendMode(driverOptions, (BlendedPolygonData *)*resource->polygonSets, (int)graphics);
+                    MakePolygonTextures(options, *(int *)((char *)resource + 12), (int *)*(int *)((char *)resource + 24), (TexturedPolygonData *)*resource->polygonSets, graphics);
+                    polygonSet = PreparePolygonSet((MemoryBlock *)matrixSet, (RenderStateForm *)thisNoState, (PreparedPolygonData *)*resource->polygonSets, options, graphics);
+                    if (polygonSet) {
+                        *(int *)((char *)thisModel + 4) = (int)polygonSet;
+                        AddToLayer(*(int *)((char *)thisModel + 4), graphics);
+                        *(int *)polygonSet = isShown;
+                        if (curMatrixCount > 0) {
+                            *(int *)&polygonSet->heldObject = 1;
                         }
                     }
                 }
             }
         }
     }
-    if (arg1 && arg1->f24) {
-        func_0068E8DD((S_0067D642_8 *)((int)arg1 + 64), (s8 *)(int)local_E8l, 0);
+    if (options && options->path) {
+        ChangeFileDirectory((GraphicsLoadOptions *)((int)options + 64), (s8 *)savedFolder, 0);
     }
-    return local_20b;
+    return thisModel;
 }
 
-/* @draft 0x0067412A ff7 func_0067412A */
-S_00428FFC_mC *func_0067412A(S_00673C7E_8 *arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Loads a model from its resource file.
+ * HOW: Builds the model without a ready resource.
+ * Entry: the options, name of the file, the graphics record.
+ * Exit: returns the model, or 0. */
+/* @implements 0x0067412A ff7 LoadModel */
+int LoadModel(GraphicsLoadOptions *options, int fileName, GraphicsState *graphics)
 {
-    return func_00673E21(0, arg0, arg1, arg2);
+    return BuildModel(0, options, fileName, graphics);
 }
 
-/* @draft 0x00674145 ff7 func_00674145 */
-void func_00674145(int arg0, S_00674145_C *arg1)
+/* WHAT IT DOES: Shows or hides a model.
+ * HOW: Writes the switch at the start of the model's polygon set.
+ * Entry: 1 to show, 0 to hide; the model.
+ * Exit: nothing. */
+/* @implements 0x00674145 ff7 ShowModel */
+void ShowModel(int isShown, ShownModel *model)
 {
-    if (arg1 && arg1->f04) {
-        *arg1->f04 = arg0;
+    if (model && model->polygonSet) {
+        *model->polygonSet = isShown;
     }
 }
 
-/* @draft 0x00674164 ff7 func_00674164 */
-void func_00674164(int *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Makes the camera matrix the world matrix of a model.
+ * HOW: Only a model whose matrix set has a 0 in its first field, so no table of matrices, is
+ *      changed.
+ * Entry: the model, the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00674164 ff7 GiveModelCameraMatrix */
+void GiveModelCameraMatrix(int *model, GraphicsState *graphics)
 {
-    int *local_4i;
+    int *matrixSet;
 
-    if (arg0) {
-        local_4i = (int *)*arg0;
-        if (local_4i) {
-            if (*local_4i) {
+    if (model) {
+        matrixSet = (int *)*model;
+        if (matrixSet) {
+            if (*matrixSet) {
             } else {
-                func_006606B3(0, (int)arg1->f2FC, (int)local_4i, arg1);
+                SetTransformMatrix(0, (int)graphics->cameraMatrix, (int)matrixSet, graphics);
             }
         }
     }
 }
 
-/* @draft 0x006741A6 ff7 func_006741A6 */
-void func_006741A6(int arg0, int *arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Sets the world matrix of a model.
+ * HOW: Hands the matrix to the driver for the matrix set of the model, if it has one.
+ * Entry: the matrix, the model, the graphics record.
+ * Exit: nothing. */
+/* @implements 0x006741A6 ff7 SetModelMatrix */
+void SetModelMatrix(int matrix, int *model, GraphicsState *graphics)
 {
-    int local_4i;
+    int matrixSet;
 
-    if (arg1) {
-        local_4i = *arg1;
-        if (local_4i) {
-            func_006606B3(0, arg0, local_4i, arg2);
+    if (model) {
+        matrixSet = *model;
+        if (matrixSet) {
+            SetTransformMatrix(0, matrix, matrixSet, graphics);
         }
     }
 }
 
-/* @draft 0x006741D8 ff7 func_006741D8 */
-void func_006741D8(int arg0, int arg1, int arg2, int *arg3)
+/* WHAT IT DOES: Puts a matrix in one place of the table of matrices of a model.
+ * HOW: Hands the values on for the matrix set of the model.
+ * Entry: kind of matrix, number of the place, the matrix, the model.
+ * Exit: nothing. */
+/* @implements 0x006741D8 ff7 SetModelMatrixEntry */
+void SetModelMatrixEntry(int matrixKind, int index, int matrix, int *model)
 {
-    if (arg3) {
-        func_0067C0DE(arg0, arg1, arg2, (S_0067C0B1_10 *)*arg3);
+    if (model) {
+        SetMatrixSetEntry(matrixKind, index, matrix, (MatrixSetEntries *)*model);
     }
 }
 
-/* @draft 0x006741FD ff7 func_006741FD */
-void func_006741FD(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Gives all vertices of a model one colour.
+ * HOW: Works on the model's polygon set.
+ * Entry: the colour, the model.
+ * Exit: nothing. */
+/* @implements 0x006741FD ff7 SetModelColour */
+void SetModelColour(int colour, int model)
 {
-    func_0068CC07(arg0, (S_00428FFC_mC *)*(int *)((char *)arg1 + 4));
+    SetPolygonSetColour(colour, *(int *)((char *)model + 4));
 }
 
-/* @draft 0x00674215 ff7 func_00674215 */
-void func_00674215(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Gives the vertices of a model their kept colours back.
+ * HOW: Works on the model's polygon set.
+ * Entry: the model.
+ * Exit: nothing. */
+/* @implements 0x00674215 ff7 RestoreModelColours */
+void RestoreModelColours(int model)
 {
-    func_0068CE59((S_00428FFC_mC *)*(int *)((char *)arg0 + 4));
+    RestorePolygonSetColours(*(int *)((char *)model + 4));
 }
 
-/* @draft 0x00674229 ff7 func_00674229 */
-S_00428FFC_mC *func_00674229(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Clears a request for a list of models and sets it to search the folder.
+ * HOW: Allocates the request if none is given.
+ * Entry: the request or 0.
+ * Exit: returns the request, or 0 if there is no memory. */
+/* @implements 0x00674229 ff7 InitModelListRequest */
+ModelListRequest *InitModelListRequest(ModelListRequest *request)
 {
-    if (arg0) {
-        func_0065FBC2(16, (int)arg0);
+    if (request) {
+        ClearMemory(16, (int)request);
     } else {
-        arg0 = func_0065FA29(1, 16, "C:\\lib\\src\\polygon\\rsd.cpp", 377);
+        request = (ModelListRequest *)AllocateClearedMemory(1, 16, "C:\\lib\\src\\polygon\\rsd.cpp", 377);
     }
-    if (arg0) {
-        arg0->f00 = 1e-45f;
+    if (request) {
+        request->searchesFolder = 1;
     }
-    return arg0;
+    return request;
 }
 
-/* @draft 0x0067426F ff7 func_0067426F */
-void func_0067426F(S_0067426F_8 *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Frees a list of models and the models in it.
+ * HOW: Frees each model, the table and the list.
+ * Entry: the list or 0, the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0067426F ff7 FreeModelList */
+void FreeModelList(ModelList *modelList, GraphicsState *graphics)
 {
-    int local_4i;
+    int i;
 
-    if (arg0) {
-        if (arg0->f04) {
-            for (local_4i = 0; local_4i < arg0->f00; local_4i++) {
-                func_00673D8D((int *)arg0->f04[local_4i], arg1);
+    if (modelList) {
+        if (modelList->models) {
+            for (i = 0; i < modelList->modelCount; i++) {
+                FreeModel((int *)modelList->models[i], graphics);
             }
-            func_0065F610((int)arg0->f04, "C:\\lib\\src\\polygon\\rsd.cpp", 402);
+            FreeMemory((int)modelList->models, "C:\\lib\\src\\polygon\\rsd.cpp", 402);
         }
-        func_0065F610((int)arg0, "C:\\lib\\src\\polygon\\rsd.cpp", 405);
+        FreeMemory((int)modelList, "C:\\lib\\src\\polygon\\rsd.cpp", 405);
     }
 }
 
-/* @draft 0x006742EC ff7 func_006742EC */
-S_00428FFC_mC *func_006742EC(S_00428FFC_mC *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Makes an empty list for a number of models.
+ * HOW: Allocates the list and a cleared table of pointers.
+ * Entry: number of models, the graphics record.
+ * Exit: returns the list, or 0 if there is no memory. */
+/* @implements 0x006742EC ff7 CreateModelList */
+int CreateModelList(int modelCount, GraphicsState *graphics)
 {
-    S_00428FFC_mC *local_4i;
+    int modelList;
 
-    local_4i = func_0065FA29(1, 8, "C:\\lib\\src\\polygon\\rsd.cpp", 413);
-    if (local_4i) {
-        *(int *)((char *)local_4i + 4) = (int)func_0065FA29((int)arg0, 4, "C:\\lib\\src\\polygon\\rsd.cpp", 416);
-        if (*(int *)((char *)local_4i + 4)) {
-            *(int *)local_4i = (int)arg0;
+    modelList = (int)AllocateClearedMemory(1, 8, "C:\\lib\\src\\polygon\\rsd.cpp", 413);
+    if (modelList) {
+        *(int *)((char *)modelList + 4) = (int)AllocateClearedMemory(modelCount, 4, "C:\\lib\\src\\polygon\\rsd.cpp", 416);
+        if (*(int *)((char *)modelList + 4)) {
+            *(int *)modelList = modelCount;
         } else {
-            func_0067426F((S_0067426F_8 *)local_4i, arg1);
-            local_4i = 0;
+            FreeModelList((ModelList *)modelList, graphics);
+            modelList = 0;
         }
     }
-    return local_4i;
+    return modelList;
 }
 
-/* @draft 0x0067435E ff7 func_0067435E */
-S_00428FFC_mC *func_0067435E(S_0067435E_8 *arg0, S_00673C7E_8 *arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Loads the models a request names, or all resource files of the folder.
+ * HOW: Either lists the files that end in RSD or takes the names of the request. If the names
+ *      hold folders, each is cut into folder and file name and the folder is entered before the
+ *      model is loaded and left after it; the drive is left out. A model that does not load
+ *      leaves an empty place in the list.
+ * Entry: the request, the options, the graphics record.
+ * Exit: returns the list of models, or 0. */
+/* @implements 0x0067435E ff7 LoadModelList */
+int LoadModelList(ModelListRequest *request, GraphicsLoadOptions *options, GraphicsState *graphics)
 {
-    S_005F42BB_m4 *local_F8b;
-    S_005F42BB_m4 *local_F4o;
-    S_005F42BB_m4 *local_F0p;
-    S_005F42BB_m4 *local_ECp;
-    S_00428FFC_mC *local_E8k;
-    S_005F42BB_m4 *local_E4l;
-    S_00428FFC_mC *local_E0i;
-    S_00428FFC_mC *local_DCm;
-    S_00428FFC_mC *local_D8h;
-    int local_D4e[50];
-    int local_Cj;
-    S_00428FFC_mC *local_8h;
-    S_00428FFC_mC *local_4i;
+    MemoryBlock *drive;
+    MemoryBlock *folderPart;
+    MemoryBlock *filePathPointer;
+    MemoryBlock *extensionNow;
+    int fullPath;
+    MemoryBlock *baseName;
+    int curModel;
+    int nameCount;
+    FoundFileList *myFoundFiles;
+    int savedFolder[50];
+    int myI;
+    int names;
+    int modelList;
 
-    local_4i = 0;
-    if (arg0) {
-        if (arg1 && arg1->f24) {
-            func_0068E8DD((S_0067D642_8 *)((int)arg1 + 64), (s8 *)arg1->f24, (u8 *)(int)local_D4e);
+    modelList = 0;
+    if (request) {
+        if (options && options->path) {
+            ChangeFileDirectory((GraphicsLoadOptions *)((int)options + 64), (s8 *)options->path, (u8 *)savedFolder);
         }
-        local_DCm = 0;
-        local_8h = 0;
-        if (arg0->f00) {
-            local_D8h = func_0068E2DC(0, "*.RSD");
-            if (local_D8h) {
-                local_DCm = (S_00428FFC_mC *)*(int *)local_D8h;
-                local_8h = func_0068E597((S_0068E597_8 *)local_D8h);
+        nameCount = 0;
+        names = 0;
+        if (request->searchesFolder) {
+            myFoundFiles = (FoundFileList *)ListDirectory(0, "*.RSD");
+            if (myFoundFiles) {
+                nameCount = *(int *)myFoundFiles;
+                names = (int)MakeDirectoryNameTable(myFoundFiles);
             }
         } else {
-            local_DCm = arg0->f08;
-            local_8h = arg0->f0C;
+            nameCount = request->nameCount;
+            names = request->names;
         }
-        if (arg1 && arg1->f24) {
-            func_0068E8DD((S_0067D642_8 *)((int)arg1 + 64), (s8 *)(int)local_D4e, 0);
+        if (options && options->path) {
+            ChangeFileDirectory((GraphicsLoadOptions *)((int)options + 64), (s8 *)savedFolder, 0);
         }
-        if ((int)local_DCm > 0 && (local_4i = func_006742EC(local_DCm, arg2)) != 0) {
-            for (local_Cj = 0; local_Cj < (int)local_DCm; local_Cj++) {
-                if (arg0->f04) {
-                    local_F0p = func_0065F871(260, "C:\\lib\\src\\polygon\\rsd.cpp", 490);
-                    local_F8b = func_0065F871(3, "C:\\lib\\src\\polygon\\rsd.cpp", 491);
-                    local_F4o = func_0065F871(256, "C:\\lib\\src\\polygon\\rsd.cpp", 492);
-                    local_E4l = func_0065F871(256, "C:\\lib\\src\\polygon\\rsd.cpp", 493);
-                    local_ECp = func_0065F871(256, "C:\\lib\\src\\polygon\\rsd.cpp", 494);
-                    local_E8k = (S_00428FFC_mC *)*(int *)((char *)local_8h + local_Cj * 4);
-                    _splitpath((int)local_E8k, (int)local_F8b, (int)local_F4o, (int)local_E4l, (int)local_ECp);
-                    _makepath((int)local_F0p, 0, 0, (int)local_E4l, (int)local_ECp);
-                    func_0068E8DD((S_0067D642_8 *)((int)arg1 + 64), (s8 *)local_F4o, (u8 *)(int)local_D4e);
-                    local_E0i = func_0067412A(arg1, (S_00428FFC_mC *)local_F0p, arg2);
-                    if (local_E0i) {
-                        *(int *)((char *)*(int *)((char *)local_4i + 4) + local_Cj * 4) = (int)local_E0i;
+        if (nameCount > 0 && (modelList = CreateModelList(nameCount, graphics)) != 0) {
+            for (myI = 0; myI < nameCount; myI++) {
+                if (request->namesHaveFolders) {
+                    filePathPointer = AllocateMemory(260, "C:\\lib\\src\\polygon\\rsd.cpp", 490);
+                    drive = AllocateMemory(3, "C:\\lib\\src\\polygon\\rsd.cpp", 491);
+                    folderPart = AllocateMemory(256, "C:\\lib\\src\\polygon\\rsd.cpp", 492);
+                    baseName = AllocateMemory(256, "C:\\lib\\src\\polygon\\rsd.cpp", 493);
+                    extensionNow = AllocateMemory(256, "C:\\lib\\src\\polygon\\rsd.cpp", 494);
+                    fullPath = *(int *)((char *)names + myI * 4);
+                    _splitpath(fullPath, (int)drive, (int)folderPart, (int)baseName, (int)extensionNow);
+                    _makepath((int)filePathPointer, 0, 0, (int)baseName, (int)extensionNow);
+                    ChangeFileDirectory((GraphicsLoadOptions *)((int)options + 64), (s8 *)folderPart, (u8 *)savedFolder);
+                    curModel = LoadModel(options, (int)filePathPointer, graphics);
+                    if (curModel) {
+                        *(int *)((char *)*(int *)((char *)modelList + 4) + myI * 4) = curModel;
                     }
-                    func_0068E8DD((S_0067D642_8 *)((int)arg1 + 64), (s8 *)(int)local_D4e, 0);
-                    func_0065F610((int)local_F0p, "C:\\lib\\src\\polygon\\rsd.cpp", 519);
-                    func_0065F610((int)local_F8b, "C:\\lib\\src\\polygon\\rsd.cpp", 520);
-                    func_0065F610((int)local_F4o, "C:\\lib\\src\\polygon\\rsd.cpp", 521);
-                    func_0065F610((int)local_E4l, "C:\\lib\\src\\polygon\\rsd.cpp", 522);
-                    func_0065F610((int)local_ECp, "C:\\lib\\src\\polygon\\rsd.cpp", 523);
+                    ChangeFileDirectory((GraphicsLoadOptions *)((int)options + 64), (s8 *)savedFolder, 0);
+                    FreeMemory((int)filePathPointer, "C:\\lib\\src\\polygon\\rsd.cpp", 519);
+                    FreeMemory((int)drive, "C:\\lib\\src\\polygon\\rsd.cpp", 520);
+                    FreeMemory((int)folderPart, "C:\\lib\\src\\polygon\\rsd.cpp", 521);
+                    FreeMemory((int)baseName, "C:\\lib\\src\\polygon\\rsd.cpp", 522);
+                    FreeMemory((int)extensionNow, "C:\\lib\\src\\polygon\\rsd.cpp", 523);
                 } else {
-                    local_E0i = func_0067412A(arg1, (S_00428FFC_mC *)*(int *)((char *)local_8h + local_Cj * 4), arg2);
-                    if (local_E0i) {
-                        *(int *)((char *)*(int *)((char *)local_4i + 4) + local_Cj * 4) = (int)local_E0i;
+                    curModel = LoadModel(options, *(int *)((char *)names + myI * 4), graphics);
+                    if (curModel) {
+                        *(int *)((char *)*(int *)((char *)modelList + 4) + myI * 4) = curModel;
                     }
                 }
             }
         }
-        if (arg0->f00) {
-            func_0068E0AA(local_D8h);
-            func_0065F610((int)local_8h, "C:\\lib\\src\\polygon\\rsd.cpp", 541);
+        if (request->searchesFolder) {
+            FreeDirectoryList(myFoundFiles);
+            FreeMemory(names, "C:\\lib\\src\\polygon\\rsd.cpp", 541);
         }
     }
-    return local_4i;
+    return modelList;
 }
 
-/* @draft 0x006746DD ff7 func_006746DD */
-void func_006746DD(int arg0, S_006746DD_C *arg1)
+/* WHAT IT DOES: Shows or hides all models of a list.
+ * HOW: Sets the switch of each model.
+ * Entry: 1 to show, 0 to hide; the list.
+ * Exit: nothing. */
+/* @implements 0x006746DD ff7 ShowModelList */
+void ShowModelList(int isShown, ModelList *modelList)
 {
-    int local_8a;
-    S_00674145_C *local_4i;
+    int i;
+    ShownModel *model;
 
-    if (arg1) {
-        for (local_8a = 0; local_8a < arg1->f00; local_8a++) {
-            local_4i = (S_00674145_C *)arg1->f04[local_8a];
-            func_00674145(arg0, local_4i);
-        }
-    }
-}
-
-/* @draft 0x0067472A ff7 func_0067472A */
-void func_0067472A(S_0067472A_8 *arg0, S_0040AA70_m8 *arg1)
-{
-    int local_4i;
-
-    if (arg0) {
-        for (local_4i = 0; local_4i < arg0->f00; local_4i++) {
-            func_00674164((int *)arg0->f04[local_4i], arg1);
+    if (modelList) {
+        for (i = 0; i < modelList->modelCount; i++) {
+            model = (ShownModel *)modelList->models[i];
+            ShowModel(isShown, model);
         }
     }
 }
 
-/* @draft 0x0067476F ff7 func_0067476F */
-void func_0067476F(int arg0, S_0067476F_C *arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Makes the camera matrix the world matrix of all models of a list.
+ * HOW: Goes through the list.
+ * Entry: the list, the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0067472A ff7 GiveModelListCameraMatrix */
+void GiveModelListCameraMatrix(ModelList *modelList, GraphicsState *graphics)
 {
-    int local_4i;
+    int i;
 
-    if (arg1) {
-        for (local_4i = 0; local_4i < arg1->f00; local_4i++) {
-            func_006741A6(arg0, (int *)arg1->f04[local_4i], arg2);
+    if (modelList) {
+        for (i = 0; i < modelList->modelCount; i++) {
+            GiveModelCameraMatrix((int *)modelList->models[i], graphics);
         }
     }
 }
 
-/* @draft 0x006747B8 ff7 func_006747B8 */
-void func_006747B8(int arg0, int arg1, S_006747B8_10 *arg2)
+/* WHAT IT DOES: Sets one world matrix for all models of a list.
+ * HOW: Goes through the list.
+ * Entry: the matrix, the list, the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0067476F ff7 SetModelListMatrix */
+void SetModelListMatrix(int matrix, ModelList *modelList, GraphicsState *graphics)
 {
-    int local_4i;
+    int i;
 
-    if (arg2) {
-        for (local_4i = 0; local_4i < arg2->f00; local_4i++) {
-            ((int (*)(int, int))arg1)(arg0, *(int *)((char *)arg2->f04[local_4i] + 4));
+    if (modelList) {
+        for (i = 0; i < modelList->modelCount; i++) {
+            SetModelMatrix(matrix, (int *)modelList->models[i], graphics);
+        }
+    }
+}
+
+/* WHAT IT DOES: Calls a routine for the polygon set of every model of a list.
+ * HOW: The routine gets the value that is handed on and the polygon set.
+ * Entry: the value to hand on, the routine, the list.
+ * Exit: nothing. */
+/* @implements 0x006747B8 ff7 ForEachModelInList */
+void ForEachModelInList(int passedValue, int routine, ModelList *modelList)
+{
+    int i;
+
+    if (modelList) {
+        for (i = 0; i < modelList->modelCount; i++) {
+            ((int (*)(int, int))routine)(passedValue, *(int *)((char *)modelList->models[i] + 4));
         }
     }
 }

@@ -1,150 +1,162 @@
 #include "game.h"
 
-/* @draft 0x005D0600 ff7 func_005D0600 */
-void func_005D0600(void)
+/* WHAT IT DOES: Fills the battle records of the six enemies from the data of the scene.
+ * HOW: First clears the script variables and the timers of all six. Defence values are doubled.
+ *      Enemies of the same kind are numbered; the number is shown only when there is more than
+ *      one. For each enemy the list of the attacks it can be told to use while manipulated is
+ *      made: up to three, looked up among the attacks of the scene, and thirteen empty places.
+ * Entry: none.
+ * Exit: nothing; the actor records, timers, command lists and the mask of enemies are set. */
+/* @implements 0x005D0600 ff7 SetupEnemyActors */
+void SetupEnemyActors(void)
 {
-    S_005D0600_m34 *local_34k;
-    int local_30;
-    int local_2Cl;
-    u16 local_28f;
-    S_005D0600_m24 *local_24d;
-    S_005D0600_m20 *local_20e;
-    int local_1Ce;
-    s16 local_18c;
-    S_005D0600_m14 *local_14a;
-    S_005D0600_m10 *local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    EmptyCommandEntry *ownEmptyEntry;
+    int targetRulesWord;
+    int sceneAttack;
+    u16 thisAttackNumber;
+    EnemyCommandEntry *entryKept;
+    SceneEnemy *enemyData;
+    int toldAttacksNow;
+    s16 enemyNumber;
+    BattleActor *battleActor;
+    ActorTimers *theTimers;
+    int i;
+    int slot;
+    int spareValue;
 
-    local_4i = 0;
-    D_0099C76A = 0;
-    for (local_8h = 0; local_8h < 3; local_8h++) {
-        D_0099C3DC[local_8h] = 0;
+    spareValue = 0;
+    enemyActorMask = 0;
+    for (slot = 0; slot < 3; slot++) {
+        enemyKindCounts[slot] = 0;
     }
-    for (local_8h = 0; local_8h < 6; local_8h++) {
-        for (local_Cj = 0; local_Cj < 32; local_Cj++) {
-            *(int *)((char *)D_0099CB9C + (local_8h + 4) * 128 + local_Cj * 4) = 0;
+    for (slot = 0; slot < 6; slot++) {
+        for (i = 0; i < 32; i++) {
+            *(int *)((char *)actorScriptVars + (slot + 4) * 128 + i * 4) = 0;
         }
     }
-    for (local_8h = 0; local_8h < 6; local_8h++) {
-        local_10n = (S_005D0600_m10 *)((local_8h + 4) * 68 + (int)&D_0099A1C0[0].f00);
-        local_14a = (S_005D0600_m14 *)((local_8h + 4) * 104 + (int)&D_0099C78C[0].f00);
-        local_18c = D_00999E44[local_8h].f00;
-        local_14a->f08 = 255;
-        local_14a->f24 = 0xffff;
-        local_14a->f04 = 0;
-        local_14a->f00 = 0;
-        local_14a->f4F = 255;
-        D_0099B15C[local_8h].f00 = 255;
-        for (local_Cj = 0; local_Cj < 16; local_Cj++) {
-            *(u8 *)((char *)local_10n + local_Cj + 16) = 0;
+    for (slot = 0; slot < 6; slot++) {
+        theTimers = &actorTimers[slot + 4];
+        battleActor = &battleActors[slot + 4];
+        enemyNumber = formationEnemies[slot].enemy;
+        battleActor->kind = 255;
+        battleActor->enemyId = 0xffff;
+        battleActor->flags = 0;
+        battleActor->statuses = 0;
+        battleActor->aimBone = 255;
+        enemyMarkers[slot].marker = 255;
+        for (i = 0; i < 16; i++) {
+            *(u8 *)((char *)theTimers + i + 16) = 0;
         }
-        for (local_Cj = 0; local_Cj < 8; local_Cj++) {
-            *(u8 *)((char *)local_10n + local_Cj + 32) = 0;
+        for (i = 0; i < 8; i++) {
+            *(u8 *)((char *)theTimers + i + 32) = 0;
         }
-        if (local_18c != -1) {
-            local_14a->f24 = local_18c;
-            for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-                if (D_00999DF8[local_Cj] == local_18c) {
+        if (enemyNumber != -1) {
+            battleActor->enemyId = enemyNumber;
+            for (i = 0; i < 3; i++) {
+                if (sceneEnemyIds[i] == enemyNumber) {
                     break;
                 }
             }
-            D_0099C3DC[local_Cj]++;
-            local_18c = local_Cj;
-            local_20e = (S_005D0600_m20 *)(local_18c * 184 + (int)D_0099A54C);
-            D_00999E44[local_8h].f00 = local_18c;
-            local_14a->f08 = local_18c;
-            local_14a->f30 = local_20e->fA4;
-            local_14a->f2C = local_14a->f30;
-            local_14a->f2A = local_20e->f9C;
-            local_14a->f28 = local_14a->f2A;
-            local_14a->f0D = local_20e->f24;
-            local_14a->f0E = local_20e->f26;
-            local_14a->f20 = local_20e->f25 * 2;
-            local_14a->f22 = local_20e->f27 * 2;
-            local_14a->f0F = local_20e->f23;
-            local_14a->f14 = local_20e->f21;
-            local_14a->f15 = local_20e->f22;
-            local_14a->f09 = local_20e->f20;
-            local_14a->f12 = local_20e->fA2;
-            local_14a->f58 = local_20e->fAC;
-            local_14a->f5C = local_20e->fA8;
-            local_14a->f11 = 1;
-            local_14a->f4C = 1;
-            local_14a->f56 = 2;
-            local_14a->f10 = 0;
-            local_14a->f00 = 0;
-            local_14a->f44 = 0;
-            local_14a->f50 = 0;
-            local_14a->f52 = 0xffff;
-            local_14a->f04 = D_00999E44[local_8h].f0C & 0x1f;
-            local_14a->f4E = D_00999E44[local_8h].f08;
-            local_10n->f38 = local_20e;
-            local_10n->f0D = 255;
-            local_10n->f0C = 255;
-            local_10n->f0F = 255;
-            local_10n->f34 = ~local_20e->fB0;
-            D_0099C76A |= 1 << local_8h + 4;
-            local_14a->f0C = 0;
-            for (local_Cj = 0; local_Cj < local_8h; local_Cj++) {
-                if (D_0099C78C[local_Cj + 4].f24 == local_14a->f24) {
-                    local_14a->f0C++;
+            enemyKindCounts[i]++;
+            enemyNumber = i;
+            enemyData = (SceneEnemy *)(enemyNumber * 184 + (int)sceneEnemies);
+            formationEnemies[slot].enemy = enemyNumber;
+            battleActor->kind = enemyNumber;
+            battleActor->maxHp = enemyData->maxHp;
+            battleActor->hp = battleActor->maxHp;
+            battleActor->maxMp = enemyData->maxMp;
+            battleActor->mp = *(s16 *)&battleActor->maxMp;
+            battleActor->attack = enemyData->attack;
+            battleActor->magicAttack = enemyData->magicAttack;
+            battleActor->defense = enemyData->defense * 2;
+            battleActor->magicDefense = enemyData->magicDefense * 2;
+            battleActor->evade = enemyData->evade;
+            battleActor->speed = enemyData->speed;
+            battleActor->luck = enemyData->luck;
+            battleActor->level = enemyData->level;
+            battleActor->backDamageRate = enemyData->backDamageRate;
+            battleActor->gil = enemyData->gil;
+            battleActor->exp = enemyData->exp;
+            battleActor->hurtAnimation = 1;
+            battleActor->enemyMark = 1;
+            battleActor->evadeAnimation = 2;
+            battleActor->idleAnimation = 0;
+            battleActor->statuses = 0;
+            battleActor->previousStatuses = 0;
+            battleActor->stolenGil = 0;
+            battleActor->stolenItem = 0xffff;
+            battleActor->flags = formationEnemies[slot].startFlags & 0x1f;
+            battleActor->row = formationEnemies[slot].row;
+            theTimers->enemy = enemyData;
+            theTimers->accessoryEffect = 255;
+            theTimers->replacementActor = 255;
+            theTimers->sameKindNumber = 255;
+            theTimers->statusImmunity = ~enemyData->possibleStatuses;
+            enemyActorMask |= 1 << slot + 4;
+            battleActor->nameNumber = 0;
+            for (i = 0; i < slot; i++) {
+                if (battleActors[i + 4].enemyId == battleActor->enemyId) {
+                    battleActor->nameNumber++;
                 }
             }
-            local_1Ce = 3;
-            for (local_Cj = 0; local_Cj < local_1Ce; local_Cj++) {
-                local_24d = (S_005D0600_m24 *)((int)D_0099D7C4 + local_8h * 96 + local_Cj * 6);
-                local_28f = *(s16 *)((char *)local_20e + local_Cj * 2 + 148);
-                local_24d->f00 = 255;
-                local_24d->f01 = 0;
-                local_24d->f02 = 0;
-                local_24d->f03 = 3;
-                if (local_28f != 0xffff) {
-                    for (local_2Cl = 0; local_2Cl < 32; local_2Cl++) {
-                        if (D_0099AAF4[local_2Cl] == local_28f) {
-                            local_30 = D_0099A780[local_2Cl].f00;
-                            if (local_30) {
-                                local_30 ^= 2;
+            toldAttacksNow = 3;
+            for (i = 0; i < toldAttacksNow; i++) {
+                entryKept = (EnemyCommandEntry *)((int)enemyCommandLists + slot * 96 + i * 6);
+                thisAttackNumber = *(s16 *)((char *)enemyData + i * 2 + 148);
+                entryKept->attackIndex = 255;
+                entryKept->clearedValue = 0;
+                entryKept->targetFlags = 0;
+                entryKept->restrictions = 3;
+                if (thisAttackNumber != 0xffff) {
+                    for (sceneAttack = 0; sceneAttack < 32; sceneAttack++) {
+                        if (sceneAttackIds[sceneAttack] == thisAttackNumber) {
+                            targetRulesWord = sceneAttackTargetRules[sceneAttack].targetFlags;
+                            if (targetRulesWord) {
+                                targetRulesWord ^= 2;
                             }
-                            local_24d->f00 = local_2Cl;
-                            local_24d->f02 = local_30;
-                            local_24d->f03 = 0;
+                            entryKept->attackIndex = sceneAttack;
+                            entryKept->targetFlags = targetRulesWord;
+                            entryKept->restrictions = 0;
                             break;
                         }
                     }
                 }
             }
-            for (local_Cj = local_1Ce; local_Cj < 16; local_Cj++) {
-                local_34k = (S_005D0600_m34 *)((int)D_0099D7C4 + local_8h * 96 + local_Cj * 6);
-                local_34k->f00 = 255;
-                local_34k->f01 = 0;
-                local_34k->f02 = 0;
-                local_34k->f03 = 3;
+            for (i = toldAttacksNow; i < 16; i++) {
+                ownEmptyEntry = (EmptyCommandEntry *)((int)enemyCommandLists + slot * 96 + i * 6);
+                ownEmptyEntry->attackIndex = 255;
+                ownEmptyEntry->clearedValue = 0;
+                ownEmptyEntry->targetFlags = 0;
+                ownEmptyEntry->restrictions = 3;
             }
-            local_10n->f29 = 0;
+            theTimers->flags = 0;
         }
     }
-    for (local_8h = 0; local_8h < 6; local_8h++) {
-        if (D_0099C3DC[D_00999E44[local_8h].f00] > 1) {
-            D_0099A1C0[local_8h + 4].f0F = D_0099C78C[local_8h + 4].f0C;
+    for (slot = 0; slot < 6; slot++) {
+        if (enemyKindCounts[formationEnemies[slot].enemy] > 1) {
+            actorTimers[slot + 4].sameKindNumber = battleActors[slot + 4].nameNumber;
         }
     }
 }
 
-/* @draft 0x005D0B4F ff7 func_005D0B4F */
-void func_005D0B4F(void)
+/* WHAT IT DOES: Runs the start scripts of the enemies and saves their flags.
+ * HOW: Runs all scripts first, then notes the flags, the idle animation and the statuses they
+ *      have set.
+ * Entry: none.
+ * Exit: nothing; the scripts have run and the start values are kept. */
+/* @implements 0x005D0B4F ff7 RunEnemyStartScripts */
+void RunEnemyStartScripts(void)
 {
-    int local_4i;
+    int slot;
 
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        if (D_00999E44[local_4i].f00 != -1) {
-            func_005C8650(local_4i + 4, 0, 0);
+    for (slot = 0; slot < 6; slot++) {
+        if (formationEnemies[slot].enemy != -1) {
+            RunActorAiScript(slot + 4, 0, 0);
         }
     }
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        D_00999E44[local_4i].f0C = D_0099C78C[local_4i + 4].f04;
-        D_00999EA4[local_4i + 4].f01 = D_0099C78C[local_4i + 4].f10;
-        D_0099C78C[local_4i + 4].f44 = D_0099C78C[local_4i + 4].f00;
+    for (slot = 0; slot < 6; slot++) {
+        formationEnemies[slot].startFlags = battleActors[slot + 4].flags;
+        shownActors[slot + 4].idleAnimation = battleActors[slot + 4].idleAnimation;
+        battleActors[slot + 4].previousStatuses = battleActors[slot + 4].statuses;
     }
 }

@@ -1,69 +1,88 @@
 #include "game.h"
 
-/* @draft 0x005D1640 ff7 func_005D1640 */
-void func_005D1640(void)
+/* WHAT IT DOES: Builds the list of where the steps of each way of hitting start.
+ * HOW: The steps of all sixteen ways stand in one table with an 8 behind each. Goes through it
+ *      once and notes every first place.
+ * Entry: none.
+ * Exit: nothing; the list is filled. */
+/* @implements 0x005D1640 ff7 BuildDamageStepIndex */
+void BuildDamageStepIndex(void)
 {
-    int local_Cb;
-    int local_8;
-    u32 local_4i;
+    int entry;
+    int nextStart;
+    u32 position;
 
-    local_Cb = 0;
-    local_4i = 0;
-    for (local_8 = 0; local_4i < 30; local_4i++) {
-        if (local_Cb < 16) {
-            if (local_4i == local_8) {
-                D_00BF8070[local_Cb] = local_4i;
-                local_Cb++;
+    entry = 0;
+    position = 0;
+    for (nextStart = 0; position < 30; position++) {
+        if (entry < 16) {
+            if (position == nextStart) {
+                hitStepStarts[entry] = position;
+                entry++;
             }
-            if (D_007AD5F0[local_4i] == 8) {
-                local_8 = local_4i + 1;
+            if (hitSteps[position] == 8) {
+                nextStart = position + 1;
             }
         }
     }
 }
 
-/* @draft 0x005D16AF ff7 func_005D16AF */
-void func_005D16AF(void)
+/* WHAT IT DOES: Finds out whether the current attack hits its target and how much damage it
+ *      does.
+ * HOW: Runs the steps of the way of hitting up to the end mark. Then, if the attack has power,
+ *      runs the damage routine with the special rule of the attack before and after it.
+ * Entry: none; reads the current attack.
+ * Exit: nothing; the damage and the result flags are set. */
+/* @implements 0x005D16AF ff7 RunDamageFormula */
+void RunDamageFormula(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int step;
+    int positionHere;
+    int damageRoutine;
 
-    local_8 = D_00BF8070[D_0098E4BC->fA0];
-    local_4i = D_008F51F8[D_0098E4BC->fA4];
-    while ((local_Cb = D_007AD5F0[local_8++]) != 8) {
-        ((int (*)())D_007AD698[local_Cb])();
+    positionHere = hitStepStarts[currentAttack->hitFormula];
+    damageRoutine = damageRoutines[currentAttack->damageRoutine];
+    while ((step = hitSteps[positionHere++]) != 8) {
+        ((int (*)())hitStepRoutines[step])();
     }
-    if (D_0098E4BC->f48 && local_4i) {
-        func_005DC7F0(0);
-        ((int (*)())local_4i)();
-        func_005DC7F0(1);
+    if (currentAttack->power && damageRoutine) {
+        RunSpecialRule(0);
+        ((int (*)())damageRoutine)();
+        RunSpecialRule(1);
     }
 }
 
-/* @draft 0x005D1737 ff7 func_005D1737 */
-void func_005D1737(void)
+/* WHAT IT DOES: Splits the damage formula of the current attack and takes the attack value that
+ *      goes with it.
+ * HOW: The high half is the way of hitting, the low half the way of working out the damage. A
+ *      flag of the way of hitting makes the attack physical, another chooses the second set of
+ *      sixteen damage routines, and a third turns the low half into a special rule with the
+ *      normal damage. Magic uses the magic attack, all else the attack value.
+ * Entry: none; reads the current attack.
+ * Exit: nothing; the current attack is changed. */
+/* @implements 0x005D1737 ff7 PrepareDamageFormula */
+void PrepareDamageFormula(void)
 {
-    int local_8a;
-    int local_4i;
+    int formula;
+    int methodFlags;
 
-    local_8a = D_0098E4BC->f40;
-    D_0098E4BC->fA0 = (local_8a & 0xf0) >> 4;
-    D_0098E4BC->fA4 = local_8a & 0xf;
-    local_4i = D_008F5068[D_0098E4BC->fA0];
-    if (local_4i & 1) {
-        D_0098E4BC->f6C &= ~0x4;
+    formula = currentAttack->damageFormula;
+    currentAttack->hitFormula = (formula & 0xf0) >> 4;
+    currentAttack->damageRoutine = formula & 0xf;
+    methodFlags = hitFormulaFlags[currentAttack->hitFormula];
+    if (methodFlags & 1) {
+        currentAttack->attackFlags &= ~0x4;
     }
-    if (local_4i & 2) {
-        D_0098E4BC->fA4 |= 0x10;
+    if (methodFlags & 2) {
+        currentAttack->damageRoutine |= 0x10;
     }
-    if (local_4i & 4) {
-        D_0098E4BC->fBC = D_007AD610[D_0098E4BC->fA4];
-        D_0098E4BC->fA4 = 1;
+    if (methodFlags & 4) {
+        currentAttack->specialRoutine = formulaSpecialRules[currentAttack->damageRoutine];
+        currentAttack->damageRoutine = 1;
     }
-    if (D_0098E4BC->f6C & 4) {
-        D_0098E4BC->f4C = func_005C7E23(D_0098E4BC->f00, D_0099C78C[D_0098E4BC->f00].f0E, 1);
+    if (currentAttack->attackFlags & 4) {
+        currentAttack->attackStat = ApplyStatBonus(currentAttack->attacker, battleActors[currentAttack->attacker].magicAttack, 1);
     } else {
-        D_0098E4BC->f4C = func_005C7E23(D_0098E4BC->f00, D_0099C78C[D_0098E4BC->f00].f0D, 0);
+        currentAttack->attackStat = ApplyStatBonus(currentAttack->attacker, battleActors[currentAttack->attacker].attack, 0);
     }
 }

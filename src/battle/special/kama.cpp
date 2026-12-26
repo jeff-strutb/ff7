@@ -1,217 +1,261 @@
 #include "game.h"
 
-/* @draft 0x00554DF0 ff7 func_00554DF0 */
-void func_00554DF0(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KAMA,
+ *      sickle, unless they are there already.
+ * HOW: Asks for the 7 files of the folder SPECIAL/KAMA with keep kind 0. Does nothing while the
+ *      battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00554DF0 ff7 LoadKamaDrawings */
+void LoadKamaDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B60784) {
-        local_E4o = 7;
-        local_4i = (S_00428FFC_mC *)D_0089D6A0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/KAMA", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B60784, local_18e);
+    if (battleResources && !kamaSet) {
+        fileCount = 7;
+        drawings = kamaFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/KAMA", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&kamaSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00554E80 ff7 func_00554E80 */
-void func_00554E80(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that throws a sickle at its target. The
+ *      game's name for its files is KAMA, sickle.
+ * HOW: Only calls the next routine.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00554E80 ff7 StartKamaEffect */
+void StartKamaEffect(int targets, int attacker)
 {
-    func_00554E95(arg0, arg1);
+    StartKamaTargets(targets, attacker);
 }
 
-/* @draft 0x00554E95 ff7 func_00554E95 */
-void func_00554E95(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Kama attack on all its targets.
+ * HOW: Loads the drawings, starts the effect on each target with 4 frames between them and
+ *      plays sound 131 where the attacker stands.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00554E95 ff7 StartKamaTargets */
+void StartKamaTargets(int targets, int attacker)
 {
-    func_00554DF0();
-    func_005BFCAE(arg0, arg1, 4, (int)func_00554ECA);
-    func_00430CA2(131, arg1, 64);
+    LoadKamaDrawings();
+    ForEachTarget(targets, attacker, 4, (int)StartKamaOnTarget);
+    PlayBattleSoundAtActor(131, attacker, 64);
 }
 
-/* @draft 0x00554ECA ff7 func_00554ECA */
-void func_00554ECA(int arg0, int arg1)
+/* WHAT IT DOES: Starts the sickle of the Kama attack for one target.
+ * HOW: The task gets the middle of the attacker, the middle of the target and its number.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00554ECA ff7 StartKamaOnTarget */
+void StartKamaOnTarget(int victim, int attacker)
 {
-    S_00554ECA_m4 *local_4i;
+    EffectTask *started;
 
-    local_4i = (S_00554ECA_m4 *)(func_005BEBC0((int)func_00554F40) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f2B, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
+    started = &effectTasks[StartEffectTask((int)RunKama)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].centerPart, (PointWork *)((int)started + 4));
+    GetActorBonePosition(victim, battleActorStates[victim].centerPart, (PointWork *)((int)started + 12));
+    started->target = victim;
 }
 
-/* @draft 0x00554F40 ff7 func_00554F40 */
-void func_00554F40(void)
+/* WHAT IT DOES: Runs the Kama attack on one target frame by frame.
+ * HOW: Frame 0 shows a puff at the attacker and throws the sickle, whose path is a circle round
+ *      the point half way to the target. From frame 14 to 16 two sparks a frame appear at the
+ *      target, which is hit on frame 17 with mark 9. Ends after 40 frames. The mark and the
+ *      sparks go to the single target, so the attack only works for one. Stands still while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00554F40 ff7 RunKama */
+void RunKama(void)
 {
-    int unused_5Cg[11];
-    S_00554F40_m30 *local_30i;
-    int unused_2Ce[2];
-    s16 local_24d;
-    int unused_20o[2];
-    S_00554F40_m18 *local_18c;
-    int unused_14k[2];
-    s16 local_Ci[2];
-    s16 local_8h;
-    int unused_4m;
+    int curUnused[11];
+    MovingEffectTask *child;
+    int notUsed[2];
+    s16 i;
+    int spare[2];
+    MovingEffectTask *current;
+    int unused[2];
+    s16 difference[2];
+    s16 gapZ;
+    int unusedNow;
 
-    local_18c = (S_00554F40_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_18c->f02) {
-            local_30i = (S_00554F40_m30 *)(func_005BEBC0((int)func_005553B8) * 32 + (int)&D_00BECDC8[0].f00);
-            local_30i->f04 = local_18c->f04 + rand() % 800 + (-400);
-            local_30i->f06 = local_18c->f06 + rand() % 800 + (-400);
-            local_30i->f08 = local_18c->f08 + rand() % 800 + (-400);
-            local_30i = (S_00554F40_m30 *)(func_005BEBC0((int)func_0055549B) * 32 + (int)&D_00BECDC8[0].f00);
-            local_30i->f04 = (local_18c->f04 + local_18c->f0C) / 2;
-            local_30i->f06 = (local_18c->f06 + local_18c->f0E) / 2;
-            local_30i->f08 = (local_18c->f08 + local_18c->f10) / 2;
-            local_30i->f0C = 0;
-            local_30i->f0E = func_00662033(local_18c->f0C - local_18c->f04, local_18c->f10 - local_18c->f08);
-            local_30i->f10 = rand() % 0x400;
-            local_Ci[0] = local_18c->f0C - local_18c->f04;
-            local_Ci[1] = local_18c->f0E - local_18c->f06;
-            local_8h = local_18c->f10 - local_18c->f08;
-            local_30i->f1A = func_006631F6(local_Ci[0] * local_Ci[0] + local_Ci[1] * local_Ci[1] + local_8h * local_8h) >> 1;
-            local_30i->f16 = 0;
-            local_30i->f18 = 1;
+        if (!current->frame) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKamaPuff)];
+            child->x = current->x + rand() % 800 + (-400);
+            child->y = current->y + rand() % 800 + (-400);
+            child->z = current->z + rand() % 800 + (-400);
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKamaSickle)];
+            child->x = (current->x + current->stepX) / 2;
+            child->y = (current->y + current->stepY) / 2;
+            child->z = (current->z + current->stepZ) / 2;
+            child->stepX = 0;
+            child->stepY = PsxArcTan(current->stepX - current->x, current->stepZ - current->z);
+            child->stepZ = rand() % 0x400;
+            difference[0] = current->stepX - current->x;
+            difference[1] = current->stepY - current->y;
+            gapZ = current->stepZ - current->z;
+            child->stepD = PsxSquareRoot0(difference[0] * difference[0] + difference[1] * difference[1] + gapZ * gapZ) >> 1;
+            child->stepC = 0;
+            child->valueD = 1;
         }
-        if (local_18c->f02 == 17) {
-            func_00438B54(D_00BEE490, 9, 0x1000);
-            func_005C00C8(local_18c->f1C);
+        if (current->frame == 17) {
+            StartHitMarkScaled(singleTargetActor, 9, 0x1000);
+            ShowTargetHit(current->target);
         }
-        if (local_18c->f02 > 13 && local_18c->f02 < 17) {
-            for (local_24d = 0; local_24d < 2; local_24d++) {
-                local_30i = (S_00554F40_m30 *)(func_005BEBC0((int)func_005552AF) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_18c->f1C, D_00BD2828[D_00BEE490].f2B, (P_00BADF18 *)((int)local_30i + 4));
-                local_30i->f04 += rand() % 1000 - 500;
-                local_30i->f06 += rand() % 1000 - 500;
-                local_30i->f08 += rand() % 1000 - 500;
-                local_30i->f18 = rand() % 5;
+        if (current->frame > 13 && current->frame < 17) {
+            for (i = 0; i < 2; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKamaSpark)];
+                GetActorBonePosition(current->target, battleActorStates[singleTargetActor].centerPart, (PointWork *)((int)child + 4));
+                child->x += rand() % 1000 - 500;
+                child->y += rand() % 1000 - 500;
+                child->z += rand() % 1000 - 500;
+                child->valueD = rand() % 5;
             }
         }
-        local_18c->f02++;
-        if (local_18c->f02 == 40) {
-            local_18c->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 40) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005552AF ff7 func_005552AF */
-void func_005552AF(void)
+/* WHAT IT DOES: Draws one spark at the target of the Kama attack.
+ * HOW: Shows one of five animations, 2 to 6, at three times its size and ends after the last
+ *      frame. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005552AF ff7 DrawKamaSpark */
+void DrawKamaSpark(void)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    S_005552AF_m4 *local_4i;
+    int firstDrawing;
+    int drawingB;
+    int thirdPicture;
+    int fourthPicture;
+    int drawingE;
+    ShownEffectTask *oneTask;
 
-    local_4i = (S_005552AF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18 = 2;
-    local_14g = 3;
-    local_10e = 4;
-    local_Cg = 5;
-    local_8g = 6;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x3000, 0);
-    D_0089D73C = local_4i->f02;
-    D_0089D730 = func_00688985(*(int *)((char *)&local_18 + local_4i->f18 * 4), D_00B60784);
-    D_0089D734 = func_00688945(*(int *)((char *)&local_18 + local_4i->f18 * 4), D_00B60784);
-    D_00B60780 = func_005D1F6B((S_005D1F6B_8 *)&D_0089D730, D_00BD27D8 + 112, 12, D_00B60780);
-    if (!D_00DB2454 && D_0089D730) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089D730->f00->f04) {
-            local_4i->f00 = 0xffff;
+    oneTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    firstDrawing = 2;
+    drawingB = 3;
+    thirdPicture = 4;
+    fourthPicture = 5;
+    drawingE = 6;
+    PlaceScaledBillboard((EffectScratchVector *)((int)oneTask + 4), 0x3000, 0);
+    kamaSparkFrame = oneTask->frame;
+    kamaSparkSprite = GetSecondOfSet(*(int *)((char *)&firstDrawing + oneTask->valueD * 4), kamaSet);
+    kamaSparkTexture = GetSpriteOfSet(*(int *)((char *)&firstDrawing + oneTask->valueD * 4), kamaSet);
+    kamaPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kamaSparkSprite, battleOrderingTable + 112, 12, kamaPacketPointer);
+    if (!battlePaused && kamaSparkSprite) {
+        oneTask->frame++;
+        if (oneTask->frame >= kamaSparkSprite->kind->frameCount) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005553B8 ff7 func_005553B8 */
-void func_005553B8(void)
+/* WHAT IT DOES: Draws the puff at the attacker when the sickle of the Kama attack is thrown.
+ * HOW: Rises by 50 a frame, shows one frame after the other and ends after the last. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005553B8 ff7 DrawKamaPuff */
+void DrawKamaPuff(void)
 {
-    S_005553B8_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005553B8_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089D740 = func_00688985(1, D_00B60784);
-    D_0089D744 = func_00688945(1, D_00B60784);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1600, 0);
-    D_0089D74C = local_4i->f02;
-    D_00B60780 = func_005D1F6B((S_005D1F6B_8 *)&D_0089D740, D_00BD27D8 + 112, 12, D_00B60780);
-    if (!D_00DB2454) {
-        local_4i->f06 -= 50;
-        if (D_0089D740) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_0089D740->f00->f04) {
-                local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    kamaPuffSprite = GetSecondOfSet(1, kamaSet);
+    kamaPuffTexture = GetSpriteOfSet(1, kamaSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1600, 0);
+    kamaPuffFrame = task->frame;
+    kamaPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kamaPuffSprite, battleOrderingTable + 112, 12, kamaPacketPointer);
+    if (!battlePaused) {
+        task->y -= 50;
+        if (kamaPuffSprite) {
+            task->frame++;
+            if (task->frame >= kamaPuffSprite->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x0055549B ff7 func_0055549B */
-void func_0055549B(void)
+/* WHAT IT DOES: Draws the sickle of the Kama attack and moves it on.
+ * HOW: The sickle goes once round its circle in 35 frames, from the attacker to the target and
+ *      back. It turns a quarter a frame and has a random lean. The request for the model is
+ *      kept in loose words. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055549B ff7 DrawKamaSickle */
+void DrawKamaSickle(void)
 {
-    int local_78i;
-    s16 local_74g[2];
-    s16 local_70h;
-    s16 local_6Ch[2];
-    s16 local_68f;
-    int local_64c[4];
-    int local_54d[2];
-    int local_4Cd[2];
-    int unused_44l[3];
-    S_0055549B_m38 *local_38;
-    int local_34a[9];
-    P_00824EA0 *local_10n;
-    int local_Cj;
-    s16 local_8h[2];
-    s16 local_4i[2];
+    int depthFlags;
+    s16 spin[2];
+    s16 angleZ;
+    s16 offsetNow[2];
+    s16 offsetZNow;
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    int curUnused[3];
+    ShownEffectTask *task;
+    int viewMatrix[9];
+    DrawingList *requestModel;
+    int drawFlags;
+    s16 requestFade[2];
+    s16 pageAndPalette[2];
 
-    local_38 = (S_0055549B_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10n = 0;
-    local_Cj = 128;
-    local_8h[0] = 0;
-    local_8h[1] = 0;
-    local_4i[0] = 32;
-    local_4i[1] = 0;
-    local_10n = func_00688905(0, D_00B60784);
-    local_6Ch[0] = func_00661FF8((local_38->f16 << 12) / 35 + 0x800) * local_38->f1A >> 12;
-    local_68f = func_00661FBD((local_38->f16 << 12) / 35 + 0x800) * local_38->f1A >> 12;
-    local_6Ch[1] = 0;
-    func_00662598((P_009E5084 *)((int)local_38 + 12), (S_005D2B8F_C *)(int)local_64c);
-    *(int *)((char *)local_54d + 2) = local_38->f04;
-    *(int *)((char *)local_54d + 6) = local_38->f06;
-    *(int *)((char *)local_4Cd + 2) = local_38->f08;
-    func_00663133((S_00663133_8 *)(int)local_64c);
-    func_006631C7((S_00660E0B_8 *)(int)local_64c);
-    func_00662A63((P_009E5084 *)(int)local_6Ch, (S_00662A63_C *)(int)local_6Ch, (int *)(int)&local_78i);
-    local_74g[0] = 0;
-    local_74g[1] = local_38->f02 * 0x400;
-    local_70h = local_38->f10;
-    func_00662792((S_00662792_8 *)(int)local_74g, (S_00660E0B_8 *)(int)local_64c);
-    func_0066217C(local_38->f0E, (S_005D2B8F_C *)(int)local_64c);
-    func_00662E50((S_005D2B8F_C *)(int)local_64c, (P_00A97BB4 *)D_0089D750);
-    *(int *)((char *)local_54d + 2) = local_6Ch[0];
-    *(int *)((char *)local_54d + 6) = local_6Ch[1];
-    *(int *)((char *)local_4Cd + 2) = local_68f;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_64c, (S_00660E0B_8 *)(int)local_34a);
-    func_00663133((S_00663133_8 *)(int)local_34a);
-    func_006631C7((S_00660E0B_8 *)(int)local_34a);
-    func_00662E1F(0, 0, 0);
-    D_00B60780 = func_005D1B14((S_005D1B14_8 *)(int)&local_10n, D_00BD27D8 + 112, 12, D_00B60780);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    requestModel = 0;
+    drawFlags = 128;
+    requestFade[0] = 0;
+    requestFade[1] = 0;
+    pageAndPalette[0] = 32;
+    pageAndPalette[1] = 0;
+    requestModel = GetDrawingOfSet(0, kamaSet);
+    offsetNow[0] = PsxSin((task->stepC << 12) / 35 + 0x800) * task->stepD >> 12;
+    offsetZNow = PsxCos((task->stepC << 12) / 35 + 0x800) * task->stepD >> 12;
+    offsetNow[1] = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)matrix);
+    *(int *)((char *)theShiftXY + 2) = task->x;
+    *(int *)((char *)theShiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    PsxRotTransSV((EffectScratchVector *)offsetNow, (EffectScratchVector *)offsetNow, &depthFlags);
+    spin[0] = 0;
+    spin[1] = task->frame * 0x400;
+    angleZ = task->stepZ;
+    PsxRotMatrixZYX((ShownEffectTask *)spin, (PsxMatrixNode *)matrix);
+    PsxRotMatrixY(task->stepY, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)kamaSickleScale);
+    *(int *)((char *)theShiftXY + 2) = offsetNow[0];
+    *(int *)((char *)theShiftXY + 6) = offsetNow[1];
+    *(int *)((char *)shiftDepth + 2) = offsetZNow;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    kamaPacketPointer = DrawEffectModel((ModelDrawRequest *)&requestModel, battleOrderingTable + 112, 12, kamaPacketPointer);
+    if (battlePaused) {
     } else {
-        local_38->f16 += local_38->f18;
-        local_38->f02++;
-        if (local_38->f02 == 35) {
-            local_38->f00 = 0xffff;
+        task->stepC += task->valueD;
+        task->frame++;
+        if (task->frame == 35) {
+            task->state = 0xffff;
         }
     }
 }

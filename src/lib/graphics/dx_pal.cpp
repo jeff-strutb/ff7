@@ -5,285 +5,346 @@ struct ColorWord {
     int word;
 };
 
-/* @draft 0x006A16C0 ff7 func_006A16C0 */
-int func_006A16C0(int arg0, S_006A1AEE_m4 *arg1)
+/* WHAT IT DOES: Makes the DirectDraw palette of a palette record.
+ * HOW: Turns the number of bits per pixel into the flags for 1, 2, 4 or 8 bits; 8 bits is the
+ *      default and allows all 256 entries to be set. The entries come from the device table of
+ *      the record.
+ * Entry: bitsPerPixel the depth of the texture; palette the palette record.
+ * Exit: 1 when it was made, else 0; the record holds the device palette. */
+/* @implements 0x006A16C0 ff7 CreateDevicePalette */
+int CreateDevicePalette(int bitsPerPixel, GraphicsPaletteOrRect *palette)
 {
-    int local_8a;
-    int local_4i;
+    int thisMade;
+    int capsFlags;
 
-    local_8a = 0;
-    if (arg1) {
-        local_4i = 0;
-        switch (arg0) {
+    thisMade = 0;
+    if (palette) {
+        capsFlags = 0;
+        switch (bitsPerPixel) {
         case 1:
-            local_4i |= 0x100;
+            capsFlags |= 0x100;
             break;
         case 2:
-            local_4i |= 0x200;
+            capsFlags |= 0x200;
             break;
         case 4:
-            local_4i |= 1;
+            capsFlags |= 1;
             break;
         default:
-            local_4i |= 4;
-            local_4i |= 0x40;
+            capsFlags |= 4;
+            capsFlags |= 0x40;
         }
-        if (func_006646C9(((Com5_4 *)func_00675C8B()->f74)->m5(local_4i, (int)arg1->f2C, (int)arg1 + 48, 0), "C:\\lib\\src\\graphics\\dx_pal.cpp", 42)) {
-            local_8a = 1;
+        if (CheckDirectXResult(((Com5_4 *)GetGraphicsState()->directDraw)->m5(capsFlags, (int)palette->deviceColours, (int)palette + 48, 0), "C:\\lib\\src\\graphics\\dx_pal.cpp", 42)) {
+            thisMade = 1;
         } else {
-            local_8a = 0;
+            thisMade = 0;
         }
     }
-    return local_8a;
+    return thisMade;
 }
 
-/* @draft 0x006A1780 ff7 func_006A1780 */
-int func_006A1780(S_00428FFC_mC *arg0, int *arg1)
+/* WHAT IT DOES: Ties the device palette of a palette record to a surface.
+ * HOW: Calls the surface with the device palette of the record and checks the answer through
+ *      CheckDirectXResult.
+ * Entry: palette the palette record; surface the DirectDraw surface.
+ * Exit: 1 when it went well, 0 on an error or when one of the two is missing. */
+/* @implements 0x006A1780 ff7 AttachPaletteToSurface */
+int AttachPaletteToSurface(GraphicsPaletteOrRect *palette, int *surface)
 {
-    int local_4i;
+    int attached;
 
-    local_4i = 0;
-    if (arg0 && (arg1 && func_006646C9(((Com31_1 *)arg1)->m31((int)arg0->f30), "C:\\lib\\src\\graphics\\dx_pal.cpp", 62))) {
-        local_4i = 1;
+    attached = 0;
+    if (palette && (surface && CheckDirectXResult(((Com31_1 *)surface)->m31((int)palette->devicePalette), "C:\\lib\\src\\graphics\\dx_pal.cpp", 62))) {
+        attached = 1;
     }
-    return local_4i;
+    return attached;
 }
 
-/* @draft 0x006A17CC ff7 func_006A17CC */
-void func_006A17CC(int arg0, int arg1, S_006A17CC_10 *arg2, int arg3, S_006A17CC_18 *arg4)
+/* WHAT IT DOES: Copies a run of colours into the table for a DirectDraw palette.
+ * HOW: The program keeps blue in the lowest byte and the device wants red there, so red and
+ *      blue change places; the fourth byte, the flags of the entry, becomes 0.
+ * Entry: count how many; firstSource and colours where they come from; firstTarget and entries
+ *        where they go.
+ * Exit: nothing. */
+/* @implements 0x006A17CC ff7 StoreDeviceColours */
+void StoreDeviceColours(int count, int firstSource, SourcePaletteColour *colours, int firstTarget, DevicePaletteEntry *entries)
 {
-    int local_4i;
+    int i;
 
-    if (arg2 && arg4) {
-        for (local_4i = 0; local_4i < arg0; local_4i++) {
-            arg4[arg3 + local_4i].f00 = arg2[arg1 + local_4i].f02;
-            arg4[arg3 + local_4i].f01 = arg2[arg1 + local_4i].f01;
-            arg4[arg3 + local_4i].f02 = arg2[arg1 + local_4i].f00;
-            arg4[arg3 + local_4i].f03 = 0;
-        }
-    }
-}
-
-/* @draft 0x006A1858 ff7 func_006A1858 */
-void func_006A1858(int arg0, int arg1, S_006A1858_10 *arg2, int arg3, S_006A1858_18 *arg4)
-{
-    int local_4i;
-
-    if (arg2 && arg4) {
-        for (local_4i = 0; local_4i < arg0; local_4i++) {
-            arg4[arg3 + local_4i].f08 = (float)arg2[arg1 + local_4i].f02;
-            arg4[arg3 + local_4i].f04 = (float)arg2[arg1 + local_4i].f01;
-            arg4[arg3 + local_4i].f00 = (float)arg2[arg1 + local_4i].f00;
-            arg4[arg3 + local_4i].f0C = (float)arg2[arg1 + local_4i].f03;
+    if (colours && entries) {
+        for (i = 0; i < count; i++) {
+            entries[firstTarget + i].red = colours[firstSource + i].red;
+            entries[firstTarget + i].green = colours[firstSource + i].green;
+            entries[firstTarget + i].blue = colours[firstSource + i].blue;
+            entries[firstTarget + i].entryFlags = 0;
         }
     }
 }
 
-/* @draft 0x006A192B ff7 func_006A192B */
-void func_006A192B(int arg0, int arg1, int *arg2, int arg3, int *arg4)
+/* WHAT IT DOES: Copies a run of colours into a table that keeps each part as a float.
+ * HOW: The parts keep their order, blue, green, red and alpha, and their range of 0 to 255.
+ * Entry: count how many; firstSource and colours where they come from; firstTarget and
+ *        floatColours where they go. Without one of the tables nothing happens.
+ * Exit: nothing. */
+/* @implements 0x006A1858 ff7 StoreFloatColours */
+void StoreFloatColours(int count, int firstSource, SourcePaletteColour *colours, int firstTarget, FloatPaletteColour *floatColours)
 {
-    int local_8a;
-    S_0040AA70_m8 *local_4i;
+    int i;
 
-    if (arg2 && arg4) {
-        local_4i = func_00675C8B();
-        for (local_8a = 0; local_8a < arg0; local_8a++) {
-            arg4[(arg3 + local_8a)] = func_006859E1(arg2[(arg1 + local_8a)], local_4i);
+    if (colours && floatColours) {
+        for (i = 0; i < count; i++) {
+            floatColours[firstTarget + i].red = (float)colours[firstSource + i].red;
+            floatColours[firstTarget + i].green = (float)colours[firstSource + i].green;
+            floatColours[firstTarget + i].blue = (float)colours[firstSource + i].blue;
+            floatColours[firstTarget + i].alpha = (float)colours[firstSource + i].alpha;
         }
     }
 }
 
-/* @draft 0x006A198A ff7 func_006A198A */
-void func_006A198A(int arg0, int arg1, int arg2, int *arg3, int *arg4, int *arg5)
+/* WHAT IT DOES: Packs a run of colours for the pixel format of the screen.
+ * HOW: Each colour goes through PackScreenColour, which uses the three colour tables of the
+ *      graphics record.
+ * Entry: count how many; firstSource and colours where they come from; firstTarget and
+ *        packedColours where they go.
+ * Exit: nothing. */
+/* @implements 0x006A192B ff7 PackPaletteColours */
+void PackPaletteColours(int count, int firstSource, int *colours, int firstTarget, int *packedColours)
 {
-    int local_4i;
+    int i;
+    GraphicsState *graphics;
 
-    if (arg3 && arg5) {
-        for (local_4i = 0; local_4i < arg0; local_4i++) {
-            arg5[(arg2 + local_4i)] = arg4[arg3[(arg1 + local_4i)]];
+    if (colours && packedColours) {
+        graphics = GetGraphicsState();
+        for (i = 0; i < count; i++) {
+            packedColours[(firstTarget + i)] = PackScreenColour(colours[(firstSource + i)], graphics);
         }
     }
 }
 
-/* @draft 0x006A19DA ff7 func_006A19DA */
-void func_006A19DA(S_006A1AEE_m4 *arg0)
+/* WHAT IT DOES: Fills a run of entries by looking up another list in a table.
+ * HOW: Each entry of the list is the number of the entry of the table that is copied.
+ * Entry: count how many; firstSource and numbers the list; table the values; firstTarget and
+ *        results where they go.
+ * Exit: nothing. */
+/* @implements 0x006A198A ff7 LookUpPaletteColours */
+void LookUpPaletteColours(int count, int firstSource, int firstTarget, int *numbers, int *table, int *results)
 {
-    if (arg0) {
-        func_0065F610((int)arg0->f24, "C:\\lib\\src\\graphics\\dx_pal.cpp", 136);
-        func_0065F610((int)arg0->f28, "C:\\lib\\src\\graphics\\dx_pal.cpp", 137);
-        func_0065F610((int)arg0->f34, "C:\\lib\\src\\graphics\\dx_pal.cpp", 138);
-        func_0065F610((int)arg0->f38, "C:\\lib\\src\\graphics\\dx_pal.cpp", 139);
-        if (arg0->f14 && arg0->f18) {
-            func_0065F610((int)arg0->f18, "C:\\lib\\src\\graphics\\dx_pal.cpp", 143);
+    int i;
+
+    if (numbers && results) {
+        for (i = 0; i < count; i++) {
+            results[(firstTarget + i)] = table[numbers[(firstSource + i)]];
         }
-        if (arg0->f2C) {
-            if (arg0->f30) {
-                ((Com2_0 *)arg0->f30)->m2();
-                arg0->f30 = 0;
+    }
+}
+
+/* WHAT IT DOES: Frees a palette with its tables.
+ * HOW: The colours are freed only when the record made them itself. The device palette is
+ *      released together with the table of its entries.
+ * Entry: palette the palette record or 0.
+ * Exit: nothing. */
+/* @implements 0x006A19DA ff7 FreePalette */
+void FreePalette(GraphicsPaletteOrRect *palette)
+{
+    if (palette) {
+        FreeMemory(palette->floatColours, "C:\\lib\\src\\graphics\\dx_pal.cpp", 136);
+        FreeMemory((int)palette->originalColours, "C:\\lib\\src\\graphics\\dx_pal.cpp", 137);
+        FreeMemory((int)palette->packedColours, "C:\\lib\\src\\graphics\\dx_pal.cpp", 138);
+        FreeMemory((int)palette->lookedUpColours, "C:\\lib\\src\\graphics\\dx_pal.cpp", 139);
+        if (palette->ownsColours && palette->colours) {
+            FreeMemory((int)palette->colours, "C:\\lib\\src\\graphics\\dx_pal.cpp", 143);
+        }
+        if (palette->deviceColours) {
+            if (palette->devicePalette) {
+                ((Com2_0 *)palette->devicePalette)->m2();
+                palette->devicePalette = 0;
             }
-            func_0065F610((int)arg0->f2C, "C:\\lib\\src\\graphics\\dx_pal.cpp", 154);
+            FreeMemory((int)palette->deviceColours, "C:\\lib\\src\\graphics\\dx_pal.cpp", 154);
         }
-        func_0065F610(arg0->f3C, "C:\\lib\\src\\graphics\\dx_pal.cpp", 157);
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\dx_pal.cpp", 158);
+        FreeMemory(palette->extraTable, "C:\\lib\\src\\graphics\\dx_pal.cpp", 157);
+        FreeMemory((int)palette, "C:\\lib\\src\\graphics\\dx_pal.cpp", 158);
     }
 }
 
-/* WHAT IT DOES: creates a palette record with its tables.
- * HOW: The record is cleared and gets the number of colors, of colors for each palette and of
- *      palettes, rounded up. Three tables with an entry for each color, and at least as many as
- *      arg1 bits can name, are always made; the colors themselves are the ones given or a new
- *      empty table. Bit 0 of arg0 adds the colors as floats and bit 1 keeps a copy of the original
- *      colors. The tables are then filled from the colors, and func_006A16C0 makes the palettes of
- *      the device when the driver is number 0.
- * Entry: arg0 the options, arg1 the bits per pixel, arg2 the colors for each palette, arg3 all the
- *      colors, arg4 the colors or 0.
+/* WHAT IT DOES: Creates a palette record with its tables.
+ * HOW: The record is cleared and gets the number of colours, of colours for each palette and of
+ *      palettes, rounded up. Three tables with an entry for each colour, and at least as many
+ *      as bitsPerPixel bits can name, are always made; the colours themselves are the ones
+ *      given or a new empty table. Bit 0 of options adds the colours as floats and bit 1 keeps
+ *      a copy of the original colours. The tables for the device and for the screen are then
+ *      filled from the colours, the floats a second time, and CreateDevicePalette makes the
+ *      palette of the device when the driver is number 0. The third table is left empty here.
+ * Entry: options which tables are added; bitsPerPixel the depth of the texture;
+ *        coloursPerPalette; colourCount all the colours; colours the colours or 0.
  * Exit: the record, or 0 when something could not be made; what was made is freed then. */
-/* @implements 0x006A1AEE ff7 func_006A1AEE */
-S_00428FFC_mC *func_006A1AEE(S_00428FFC_mC *arg0, int arg1, int arg2, int arg3, int *arg4)
+/* @implements 0x006A1AEE ff7 CreatePalette */
+GraphicsPaletteOrRect *CreatePalette(int options, int bitsPerPixel, int coloursPerPalette, int colourCount, int *colours)
 {
-    S_0040AA70_m8 *local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    S_006A1AEE_m4 *local_4i;
+    GraphicsState *theGraphics;
+    int i;
+    int failed;
+    int entries;
+    GraphicsPaletteOrRect *thisPalette;
 
-    local_Cf = 1;
-    local_4i = (S_006A1AEE_m4 *)func_0065FA29(1, 64, "C:\\lib\\src\\graphics\\dx_pal.cpp", 169);
-    if (local_4i) {
-        local_4i->f00 = arg0;
-        local_4i->f08 = arg1;
-        local_4i->f04 = arg3;
-        local_4i->f10 = arg2;
-        local_4i->f0C = arg3 / arg2;
-        if (arg3 % arg2) {
-            local_4i->f0C++;
+    failed = 1;
+    thisPalette = (GraphicsPaletteOrRect *)AllocateClearedMemory(1, 64, "C:\\lib\\src\\graphics\\dx_pal.cpp", 169);
+    if (thisPalette) {
+        thisPalette->options = options;
+        thisPalette->bitsPerPixel = bitsPerPixel;
+        thisPalette->colourCount = colourCount;
+        thisPalette->coloursPerPalette = coloursPerPalette;
+        thisPalette->paletteCount = colourCount / coloursPerPalette;
+        if (colourCount % coloursPerPalette) {
+            thisPalette->paletteCount++;
         }
-        local_8f = arg3;
-        if (1 << arg1 > local_8f) {
-            local_8f = 1 << arg1;
+        entries = colourCount;
+        if (1 << bitsPerPixel > entries) {
+            entries = 1 << bitsPerPixel;
         }
-        local_4i->f2C = func_0065FA29(local_8f, 4, "C:\\lib\\src\\graphics\\dx_pal.cpp", 190);
-        local_4i->f34 = func_0065FA29(local_8f, 4, "C:\\lib\\src\\graphics\\dx_pal.cpp", 191);
-        local_4i->f38 = func_0065FA29(local_8f, 4, "C:\\lib\\src\\graphics\\dx_pal.cpp", 192);
-        if (local_4i->f2C && (local_4i->f34 && local_4i->f38)) {
-            if (arg4) {
-                local_4i->f18 = arg4;
-                local_Cf = 0;
+        thisPalette->deviceColours = (DevicePaletteEntry *)AllocateClearedMemory(entries, 4, "C:\\lib\\src\\graphics\\dx_pal.cpp", 190);
+        thisPalette->packedColours = AllocateClearedMemory(entries, 4, "C:\\lib\\src\\graphics\\dx_pal.cpp", 191);
+        thisPalette->lookedUpColours = AllocateClearedMemory(entries, 4, "C:\\lib\\src\\graphics\\dx_pal.cpp", 192);
+        if (thisPalette->deviceColours && (thisPalette->packedColours && thisPalette->lookedUpColours)) {
+            if (colours) {
+                thisPalette->colours = colours;
+                failed = 0;
             } else {
-                local_4i->f14 = 1;
-                local_4i->f18 = (int *)func_0065FA29(arg3, 4, "C:\\lib\\src\\graphics\\dx_pal.cpp", 203);
-                if (local_4i->f18) {
-                    local_Cf = 0;
+                thisPalette->ownsColours = 1;
+                thisPalette->colours = (int *)AllocateClearedMemory(colourCount, 4, "C:\\lib\\src\\graphics\\dx_pal.cpp", 203);
+                if (thisPalette->colours) {
+                    failed = 0;
                 } else {
-                    local_Cf = 1;
+                    failed = 1;
                 }
             }
-            if (!local_Cf && (int)local_4i->f00 & 1) {
-                local_4i->f24 = func_0065FA29(arg3, 16, "C:\\lib\\src\\graphics\\dx_pal.cpp", 216);
-                if (local_4i->f24) {
-                    if (arg4) {
-                        func_006A1858(arg3, 0, (S_006A1858_10 *)arg4, 0, (S_006A1858_18 *)local_4i->f24);
+            if (!failed && thisPalette->options & 1) {
+                thisPalette->floatColours = (int)AllocateClearedMemory(colourCount, 16, "C:\\lib\\src\\graphics\\dx_pal.cpp", 216);
+                if (thisPalette->floatColours) {
+                    if (colours) {
+                        StoreFloatColours(colourCount, 0, (SourcePaletteColour *)colours, 0, (FloatPaletteColour *)thisPalette->floatColours);
                     }
-                    local_Cf = 0;
+                    failed = 0;
                 } else {
-                    local_Cf = 1;
+                    failed = 1;
                 }
             }
-            if (!local_Cf && (int)local_4i->f00 & 2) {
-                local_4i->f28 = (int *)func_0065FA29(arg3, 4, "C:\\lib\\src\\graphics\\dx_pal.cpp", 234);
-                if (local_4i->f28) {
-                    if (arg4) {
-                        for (local_10d = 0; local_10d < arg3; local_10d++) {
-                            ((ColorWord *)local_4i->f28)[local_10d] = ((ColorWord *)arg4)[local_10d];
+            if (!failed && thisPalette->options & 2) {
+                thisPalette->originalColours = (int *)AllocateClearedMemory(colourCount, 4, "C:\\lib\\src\\graphics\\dx_pal.cpp", 234);
+                if (thisPalette->originalColours) {
+                    if (colours) {
+                        for (i = 0; i < colourCount; i++) {
+                            ((ColorWord *)thisPalette->originalColours)[i] = ((ColorWord *)colours)[i];
                         }
                     }
-                    local_Cf = 0;
+                    failed = 0;
                 } else {
-                    local_Cf = 1;
+                    failed = 1;
                 }
             }
-            if (!local_Cf) {
-                if (arg4) {
-                    func_006A17CC(arg3, 0, (S_006A17CC_10 *)arg4, 0, (S_006A17CC_18 *)local_4i->f2C);
-                    func_006A192B(arg3, 0, arg4, 0, (int *)local_4i->f34);
-                    func_006A1858(arg3, 0, (S_006A1858_10 *)arg4, 0, (S_006A1858_18 *)local_4i->f24);
+            if (!failed) {
+                if (colours) {
+                    StoreDeviceColours(colourCount, 0, (SourcePaletteColour *)colours, 0, thisPalette->deviceColours);
+                    PackPaletteColours(colourCount, 0, colours, 0, (int *)thisPalette->packedColours);
+                    StoreFloatColours(colourCount, 0, (SourcePaletteColour *)colours, 0, (FloatPaletteColour *)thisPalette->floatColours);
                 }
-                local_14i = func_00675C8B();
-                if (!local_14i->fA60) {
-                    if (func_006A16C0(arg1, local_4i)) {
+                theGraphics = GetGraphicsState();
+                if (!theGraphics->driverKind) {
+                    if (CreateDevicePalette(bitsPerPixel, thisPalette)) {
                     } else {
-                        local_Cf = 1;
+                        failed = 1;
                     }
                 }
             }
         }
     }
-    if (local_Cf) {
-        func_006A19DA(local_4i);
-        local_4i = 0;
+    if (failed) {
+        FreePalette(thisPalette);
+        thisPalette = 0;
     }
-    return (S_00428FFC_mC *)local_4i;
+    return thisPalette;
 }
 
-/* @draft 0x006A1E00 ff7 func_006A1E00 */
-int func_006A1E00(int arg0, int arg1, int arg2, S_00428FFC_mC *arg3)
+/* WHAT IT DOES: Sends a run of entries from the device table of a palette to its DirectDraw
+ *      palette.
+ * HOW: A DirectDraw call with the address of the first entry in the table; an error is logged.
+ * Entry: firstSource the first entry in the table; count how many; firstTarget the first entry
+ *        in the device palette; palette the palette record.
+ * Exit: 1 when it went well, else 0. */
+/* @implements 0x006A1E00 ff7 SetDevicePaletteEntries */
+int SetDevicePaletteEntries(int firstSource, int count, int firstTarget, GraphicsPaletteOrRect *palette)
 {
-    int local_8a;
-    int local_4i;
+    int sent;
+    int flags;
 
-    local_8a = 0;
-    if (arg3) {
-        local_4i = 0;
-        if (func_006646C9(((Com6_4 *)arg3->f30)->m6(local_4i, arg2, arg1, *(int *)((char *)arg3 + 44) + arg0 * 4), "C:\\lib\\src\\graphics\\dx_pal.cpp", 305)) {
-            local_8a = 1;
+    sent = 0;
+    if (palette) {
+        flags = 0;
+        if (CheckDirectXResult(((Com6_4 *)palette->devicePalette)->m6(flags, firstTarget, count, *(int *)((char *)palette + 44) + firstSource * 4), "C:\\lib\\src\\graphics\\dx_pal.cpp", 305)) {
+            sent = 1;
         }
     }
-    return local_8a;
+    return sent;
 }
 
-/* @draft 0x006A1E6A ff7 func_006A1E6A */
-int func_006A1E6A(int arg0, int arg1, int arg2, S_00428FFC_mC *arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Sends colours of a palette to the device and tells the texture that its palette
+ *      changed.
+ * HOW: With Direct3D 5 the drawings that wait in the device are finished first (render state
+ *      50). A texture whose surface was lost is loaded again, and its new palette is used from
+ *      then on. After the entries were sent the texture is told which of them changed. When
+ *      reselectTexture is set the texture is chosen on the device once more.
+ * Entry: firstSource the first entry in the palette's table; count how many; firstTarget the
+ *        first entry in the device palette; palette the palette record; texture the texture
+ *        that shows it.
+ * Exit: 1 when it went well, else 0. */
+/* @implements 0x006A1E6A ff7 UploadPalette */
+int UploadPalette(int firstSource, int count, int firstTarget, int palette, TextureOrDeviceCaps *texture)
 {
-    int local_Cb;
-    S_0040AA70_m8 *local_8;
-    int local_4i;
+    int lostCheck;
+    GraphicsState *myGraphics;
+    int done;
 
-    local_4i = 0;
-    if (arg3 && (arg4 && *(int *)((char *)arg4 + 12))) {
-        local_8 = func_00675C8B();
-        if (local_8->f984 && local_8->f2E0) {
-            ((Com23_2 *)local_8->f2E0)->m23(50, 0);
+    done = 0;
+    if (palette && (texture && *(int *)((char *)texture + 12))) {
+        myGraphics = GetGraphicsState();
+        if (myGraphics->useDirect3d2 && myGraphics->d3dDevice2) {
+            ((Com23_2 *)myGraphics->d3dDevice2)->m23(50, 0);
         }
-        if (arg4 && *(int *)((char *)arg4 + 8)) {
-            local_Cb = ((Com24_0 *)*(int *)((char *)arg4 + 8))->m24();
-            if (local_Cb == -0x7789fe3e) {
-                arg4 = func_00687155(arg4);
-                if (arg4) {
-                    arg3 = arg4->f8C;
+        if (texture && *(int *)((char *)texture + 8)) {
+            lostCheck = ((Com24_0 *)*(int *)((char *)texture + 8))->m24();
+            if (lostCheck == -0x7789fe3e) {
+                texture = RestoreLostTexture(texture);
+                if (texture) {
+                    palette = texture->palette;
                 } else {
-                    arg3 = 0;
+                    palette = 0;
                 }
             }
         }
-        if (func_006A1E00(arg0, arg1, arg2, arg3) && func_006646C9(((Com4_2 *)*(int *)((char *)arg4 + 12))->m4(arg2, arg1), "C:\\lib\\src\\graphics\\dx_pal.cpp", 356)) {
-            if (D_00DA434C && local_8->f984) {
-                ((Com23_2 *)local_8->f2E0)->m23(1, (int)arg4->f7C);
+        if (SetDevicePaletteEntries(firstSource, count, firstTarget, (GraphicsPaletteOrRect *)palette) && CheckDirectXResult(((Com4_2 *)*(int *)((char *)texture + 12))->m4(firstTarget, count), "C:\\lib\\src\\graphics\\dx_pal.cpp", 356)) {
+            if (reselectTexture && myGraphics->useDirect3d2) {
+                ((Com23_2 *)myGraphics->d3dDevice2)->m23(1, (int)texture->textureHandle);
             }
-            local_4i = 1;
+            done = 1;
         }
     }
-    return local_4i;
+    return done;
 }
 
-/* @draft 0x006A1FBC ff7 func_006A1FBC */
-int func_006A1FBC(int arg0, int arg1, S_006A17CC_10 *arg2, int arg3, S_006A1FBC_18 *arg4)
+/* WHAT IT DOES: Writes colours into the device table of a palette.
+ * HOW: StoreDeviceColours does the copying and turns the colours around for the device.
+ * Entry: firstSource the first of the colours; count how many; colours; firstTarget the first
+ *        entry that is written; palette the palette record.
+ * Exit: 1, or 0 without a palette. The device itself does not change until UploadPalette is
+ *        called. */
+/* @implements 0x006A1FBC ff7 StorePaletteColours */
+int StorePaletteColours(int firstSource, int count, SourcePaletteColour *colours, int firstTarget, PaletteDeviceTable *palette)
 {
-    int local_4i;
+    int stored;
 
-    local_4i = 0;
-    if (arg4) {
-        func_006A17CC(arg1, arg0, arg2, arg3, arg4->f2C);
-        local_4i = 1;
+    stored = 0;
+    if (palette) {
+        StoreDeviceColours(count, firstSource, colours, firstTarget, palette->deviceColours);
+        stored = 1;
     }
-    return local_4i;
+    return stored;
 }

@@ -1,182 +1,206 @@
 #include "game.h"
 
-/* @draft 0x006F3E60 ff7 func_006F3E60 */
-void func_006F3E60(void)
+/* WHAT IT DOES: Fills the table with the character code of each letter of the menu font.
+ * HOW: The first 96 letters follow ASCII from the space on. The other 129 stand in the order of
+ *      the Macintosh character set and get the code Windows uses for the same letter; letters
+ *      that are not in it get a space. A with a circumflex gets the code of A with a ring.
+ * Entry: nothing.
+ * Exit: nothing; the table is filled. */
+/* @implements 0x006F3E60 ff7 FillLetterCodes */
+void FillLetterCodes(void)
 {
-    int local_4i;
+    int letter;
 
-    for (local_4i = 0; local_4i < 96; local_4i++) {
-        D_00DB5400[local_4i] = local_4i + 32;
+    for (letter = 0; letter < 96; letter++) {
+        letterCodes[letter] = letter + 32;
     }
-    D_00DB5580 = 196;
-    D_00DB5584 = 197;
-    D_00DB5588 = 199;
-    D_00DB558C = 201;
-    D_00DB5590 = 209;
-    D_00DB5594 = 214;
-    D_00DB5598 = 220;
-    D_00DB559C = 225;
-    D_00DB55A0 = 224;
-    D_00DB55A4 = 226;
-    D_00DB55A8 = 228;
-    D_00DB55AC = 227;
-    D_00DB55B0 = 229;
-    D_00DB55B4 = 231;
-    D_00DB55B8 = 233;
-    D_00DB55BC = 232;
-    D_00DB55C0 = 234;
-    D_00DB55C4 = 235;
-    D_00DB55C8 = 237;
-    D_00DB55CC = 236;
-    D_00DB55D0 = 238;
-    D_00DB55D4 = 239;
-    D_00DB55D8 = 241;
-    D_00DB55DC = 243;
-    D_00DB55E0 = 242;
-    D_00DB55E4 = 244;
-    D_00DB55E8 = 246;
-    D_00DB55EC = 245;
-    D_00DB55F0 = 250;
-    D_00DB55F4 = 249;
-    D_00DB55F8 = 251;
-    D_00DB55FC = 252;
-    D_00DB5600 = 32;
-    D_00DB5604 = 176;
-    D_00DB5608 = 162;
-    D_00DB560C = 163;
-    D_00DB5610 = 32;
-    D_00DB5614 = 32;
-    D_00DB5618 = 32;
-    D_00DB561C = 223;
-    D_00DB5620 = 32;
-    D_00DB5624 = 32;
-    D_00DB5628 = 32;
-    D_00DB562C = 180;
-    D_00DB5630 = 168;
-    D_00DB5634 = 32;
-    D_00DB5638 = 198;
-    D_00DB563C = 216;
-    D_00DB5640 = 32;
-    D_00DB5644 = 177;
-    D_00DB5648 = 32;
-    D_00DB564C = 32;
-    D_00DB5650 = 165;
-    D_00DB5654 = 181;
-    D_00DB5658 = 32;
-    D_00DB565C = 32;
-    D_00DB5660 = 32;
-    D_00DB5664 = 32;
-    D_00DB5668 = 32;
-    D_00DB566C = 170;
-    D_00DB5670 = 186;
-    D_00DB5674 = 32;
-    D_00DB5678 = 230;
-    D_00DB567C = 248;
-    D_00DB5680 = 191;
-    D_00DB5684 = 161;
-    D_00DB5688 = 172;
-    D_00DB568C = 32;
-    D_00DB5690 = 131;
-    D_00DB5694 = 32;
-    D_00DB5698 = 32;
-    D_00DB569C = 171;
-    D_00DB56A0 = 187;
-    D_00DB56A4 = 133;
-    D_00DB56A8 = 32;
-    D_00DB56AC = 192;
-    D_00DB56B0 = 195;
-    D_00DB56B4 = 213;
-    D_00DB56B8 = 140;
-    D_00DB56BC = 156;
-    D_00DB56C0 = 150;
-    D_00DB56C4 = 151;
-    D_00DB56C8 = 147;
-    D_00DB56CC = 148;
-    D_00DB56D0 = 145;
-    D_00DB56D4 = 146;
-    D_00DB56D8 = 247;
-    D_00DB56DC = 32;
-    D_00DB56E0 = 255;
-    D_00DB56E4 = 159;
-    D_00DB56E8 = 32;
-    D_00DB56EC = 32;
-    D_00DB56F0 = 139;
-    D_00DB56F4 = 155;
-    D_00DB56F8 = 32;
-    D_00DB56FC = 32;
-    D_00DB5700 = 32;
-    D_00DB5704 = 149;
-    D_00DB5708 = 130;
-    D_00DB570C = 132;
-    D_00DB5710 = 137;
-    D_00DB5714 = 197;
-    D_00DB5718 = 202;
-    D_00DB571C = 193;
-    D_00DB5720 = 203;
-    D_00DB5724 = 200;
-    D_00DB5728 = 205;
-    D_00DB572C = 206;
-    D_00DB5730 = 207;
-    D_00DB5734 = 204;
-    D_00DB5738 = 211;
-    D_00DB573C = 212;
-    D_00DB5740 = 32;
-    D_00DB5744 = 210;
-    D_00DB5748 = 218;
-    D_00DB574C = 219;
-    D_00DB5750 = 217;
-    D_00DB5754 = 32;
-    D_00DB5758 = 136;
-    D_00DB575C = 152;
-    D_00DB5760 = 32;
-    D_00DB5764 = 32;
-    D_00DB5768 = 32;
-    D_00DB576C = 32;
-    D_00DB5770 = 184;
-    D_00DB5774 = 32;
-    D_00DB5778 = 32;
-    D_00DB577C = 32;
-    D_00DB5780 = 32;
+    letterCodeUpperADiaeresis = 196;
+    letterCodeUpperARingAbove = 197;
+    letterCodeUpperCCedilla = 199;
+    letterCodeUpperEAcute = 201;
+    letterCodeUpperNTilde = 209;
+    letterCodeUpperODiaeresis = 214;
+    letterCodeUpperUDiaeresis = 220;
+    letterCodeLowerAAcute = 225;
+    letterCodeLowerAGrave = 224;
+    letterCodeLowerACircumflex = 226;
+    letterCodeLowerADiaeresis = 228;
+    letterCodeLowerATilde = 227;
+    letterCodeLowerARingAbove = 229;
+    letterCodeLowerCCedilla = 231;
+    letterCodeLowerEAcute = 233;
+    letterCodeLowerEGrave = 232;
+    letterCodeLowerECircumflex = 234;
+    letterCodeLowerEDiaeresis = 235;
+    letterCodeLowerIAcute = 237;
+    letterCodeLowerIGrave = 236;
+    letterCodeLowerICircumflex = 238;
+    letterCodeLowerIDiaeresis = 239;
+    letterCodeLowerNTilde = 241;
+    letterCodeLowerOAcute = 243;
+    letterCodeLowerOGrave = 242;
+    letterCodeLowerOCircumflex = 244;
+    letterCodeLowerODiaeresis = 246;
+    letterCodeLowerOTilde = 245;
+    letterCodeLowerUAcute = 250;
+    letterCodeLowerUGrave = 249;
+    letterCodeLowerUCircumflex = 251;
+    letterCodeLowerUDiaeresis = 252;
+    letterCodeDagger = 32;
+    letterCodeDegree = 176;
+    letterCodeCent = 162;
+    letterCodePound = 163;
+    letterCodeSection = 32;
+    letterCodeBullet = 32;
+    letterCodePilcrow = 32;
+    letterCodeLowerSharpS = 223;
+    letterCodeRegistered = 32;
+    letterCodeCopyright = 32;
+    letterCodeTrade = 32;
+    letterCodeAcuteAccent = 180;
+    letterCodeDiaeresis = 168;
+    letterCodeNotEqualTo = 32;
+    letterCodeUpperAe = 198;
+    letterCodeUpperOStroke = 216;
+    letterCodeInfinity = 32;
+    letterCodePlusMinus = 177;
+    letterCodeLessThanOrEqualTo = 32;
+    letterCodeGreaterThanOrEqualTo = 32;
+    letterCodeYen = 165;
+    letterCodeMicro = 181;
+    letterCodePartialDifferential = 32;
+    letterCodeSummation = 32;
+    letterCodeProduct = 32;
+    letterCodeLowerPi = 32;
+    letterCodeIntegral = 32;
+    letterCodeFeminineOrdinalIndicator = 170;
+    letterCodeMasculineOrdinalIndicator = 186;
+    letterCodeUpperOmega = 32;
+    letterCodeLowerAe = 230;
+    letterCodeLowerOStroke = 248;
+    letterCodeInvertedQuestion = 191;
+    letterCodeInvertedExclamation = 161;
+    letterCodeNot = 172;
+    letterCodeSquareRoot = 32;
+    letterCodeLowerFHook = 131;
+    letterCodeAlmostEqualTo = 32;
+    letterCodeIncrement = 32;
+    letterCodeLeftPointingDoubleAngleQuotation = 171;
+    letterCodeRightPointingDoubleAngleQuotation = 187;
+    letterCodeHorizontalEllipsis = 133;
+    letterCodeNoBreakSpace = 32;
+    letterCodeUpperAGrave = 192;
+    letterCodeUpperATilde = 195;
+    letterCodeUpperOTilde = 213;
+    letterCodeUpperLigatureOe = 140;
+    letterCodeLowerLigatureOe = 156;
+    letterCodeEnDash = 150;
+    letterCodeEmDash = 151;
+    letterCodeLeftDoubleQuotation = 147;
+    letterCodeRightDoubleQuotation = 148;
+    letterCodeLeftSingleQuotation = 145;
+    letterCodeRightSingleQuotation = 146;
+    letterCodeDivision = 247;
+    letterCodeLozenge = 32;
+    letterCodeLowerYDiaeresis = 255;
+    letterCodeUpperYDiaeresis = 159;
+    letterCodeFractionSlash = 32;
+    letterCodeCurrency = 32;
+    letterCodeSingleLeftPointingAngleQuotation = 139;
+    letterCodeSingleRightPointingAngleQuotation = 155;
+    letterCodeLowerLigatureFi = 32;
+    letterCodeLowerLigatureFl = 32;
+    letterCodeDoubleDagger = 32;
+    letterCodeMiddleDot = 149;
+    letterCodeSingleLow9Quotation = 130;
+    letterCodeDoubleLow9Quotation = 132;
+    letterCodePerMille = 137;
+    letterCodeUpperACircumflex = 197;
+    letterCodeUpperECircumflex = 202;
+    letterCodeUpperAAcute = 193;
+    letterCodeUpperEDiaeresis = 203;
+    letterCodeUpperEGrave = 200;
+    letterCodeUpperIAcute = 205;
+    letterCodeUpperICircumflex = 206;
+    letterCodeUpperIDiaeresis = 207;
+    letterCodeUpperIGrave = 204;
+    letterCodeUpperOAcute = 211;
+    letterCodeUpperOCircumflex = 212;
+    letterCodeApple = 32;
+    letterCodeUpperOGrave = 210;
+    letterCodeUpperUAcute = 218;
+    letterCodeUpperUCircumflex = 219;
+    letterCodeUpperUGrave = 217;
+    letterCodeLowerDotlessI = 32;
+    letterCodeModifierCircumflexAccent = 136;
+    letterCodeTilde = 152;
+    letterCodeMacron = 32;
+    letterCodeBreve = 32;
+    letterCodeDotAbove = 32;
+    letterCodeRingAbove = 32;
+    letterCodeCedilla = 184;
+    letterCodeDoubleAcuteAccent = 32;
+    letterCodeOgonek = 32;
+    letterCodeCaron = 32;
+    letterCodeAfterLast = 32;
 }
 
-/* @draft 0x006F439C ff7 func_006F439C */
-void func_006F439C(void)
+/* WHAT IT DOES: Turns the table of codes round, to find the letter for a code.
+ * HOW: Goes over 225 letters. As every letter without a code was entered as a space, the space
+ *      is set back to letter 0 at the end.
+ * Entry: nothing.
+ * Exit: nothing; the table is filled. */
+/* @implements 0x006F439C ff7 FillLettersByCode */
+void FillLettersByCode(void)
 {
-    int local_4i;
+    int letter;
 
-    for (local_4i = 0; local_4i < 225; local_4i++) {
-        D_00DB5300[D_00DB5400[local_4i]] = local_4i;
+    for (letter = 0; letter < 225; letter++) {
+        lettersByCode[letterCodes[letter]] = letter;
     }
-    D_00DB5320 = 0;
+    spaceLetter = 0;
 }
 
-/* @draft 0x006F43DB ff7 func_006F43DB */
-void func_006F43DB(void)
+/* WHAT IT DOES: Fills both tables for turning plain text into letters of the menu font.
+ * HOW: Calls the two routines that do it. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F43DB ff7 InitLetterTables */
+void InitLetterTables(void)
 {
-    func_006F3E60();
-    func_006F439C();
+    FillLetterCodes();
+    FillLettersByCode();
 }
 
-/* @draft 0x006F43EA ff7 func_006F43EA */
-void func_006F43EA(u8 *arg0, s8 *arg1)
+/* WHAT IT DOES: Turns plain text into the letters of the menu font, when the tables are filled
+ *      already.
+ * HOW: Looks up each letter and ends with 255. Nothing calls it.
+ * Entry: place for the letters, the plain text.
+ * Exit: nothing. */
+/* @implements 0x006F43EA ff7 EncodePreparedText */
+void EncodePreparedText(u8 *letters, s8 *plainText)
 {
-    while (*arg1) {
-        *arg0 = D_00DB5300[*(u8 *)arg1];
-        arg0++;
-        arg1++;
+    while (*plainText) {
+        *letters = lettersByCode[*(u8 *)plainText];
+        letters++;
+        plainText++;
     }
-    *arg0 = 255;
+    *letters = 255;
 }
 
-/* @draft 0x006F4425 ff7 func_006F4425 */
-void func_006F4425(u8 *arg0, s8 *arg1)
+/* WHAT IT DOES: Turns plain text into the letters of the menu font, ended by 255.
+ * HOW: Fills both tables each time, then looks up each letter.
+ * Entry: place for the letters, the plain text.
+ * Exit: nothing. */
+/* @implements 0x006F4425 ff7 EncodeMenuText */
+void EncodeMenuText(u8 *letters, s8 *plainText)
 {
-    func_006F3E60();
-    func_006F439C();
-    while (*arg1) {
-        *arg0 = D_00DB5300[*(u8 *)arg1];
-        arg0++;
-        arg1++;
+    FillLetterCodes();
+    FillLettersByCode();
+    while (*plainText) {
+        *letters = lettersByCode[*(u8 *)plainText];
+        letters++;
+        plainText++;
     }
-    *arg0 = 255;
+    *letters = 255;
 }

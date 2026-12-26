@@ -1,466 +1,540 @@
 #include "game.h"
 
-/* @draft 0x0052A4C0 ff7 func_0052A4C0 */
-void func_0052A4C0(void)
+/* WHAT IT DOES: Loads the models and pictures of the enemy attack that fires a rocket.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the 13 files of the folder SPECIAL/ROKET with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the rocket is loaded. */
+/* @implements 0x0052A4C0 ff7 LoadRocketEffect */
+void LoadRocketEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B4FAC8) {
-        local_E4o = 13;
-        local_4i = (S_00428FFC_mC *)D_00895330;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/ROKET", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B4FAC8, local_18e);
+    if (battleResources && !rocketSet) {
+        myDrawingCount = 13;
+        drawings = rocketFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/ROKET", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&rocketSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0052A550 ff7 func_0052A550 */
-void func_0052A550(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that fires a rocket.
+ * HOW: Loads the files, sets the dome of the explosion to full brightness and its shape to the
+ *      start, then starts the attack for the targets.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0052A550 ff7 StartRocketEffect */
+void StartRocketEffect(int targets, int attacker)
 {
-    P_00824EA0 *local_8a;
-    P_00824EA0 *local_4i;
+    DrawingList *thinDome;
+    DrawingList *wideDome;
 
-    func_0052A4C0();
-    D_00B4FAC4 = 8;
-    D_00B4FAC0 = 0;
-    local_8a = func_00688905(2, D_00B4FAC8);
-    local_4i = func_00688905(1, D_00B4FAC8);
-    if (local_8a && local_4i) {
-        func_0067345D((int)func_0052A5D0, local_4i->f04, local_8a->f04);
+    LoadRocketEffect();
+    rocketDomeLight = 8;
+    rocketDomeStep = 0;
+    thinDome = GetDrawingOfSet(2, rocketSet);
+    wideDome = GetDrawingOfSet(1, rocketSet);
+    if (thinDome && wideDome) {
+        ForEachVertexPair((int)BlendRocketDomeVertex, (DrawnPolygonSet *)wideDome->contents, (DrawnPolygonSet *)thinDome->contents);
     }
-    func_0052A63D(arg0, arg1);
+    StartRocketOnTargets(targets, attacker);
 }
 
-/* @draft 0x0052A5D0 ff7 func_0052A5D0 */
-void func_0052A5D0(int arg0, S_0052A5D0_C *arg1, S_0052A5D0_10 *arg2, S_0052A5D0_14 *arg3)
+/* WHAT IT DOES: Sets one vertex of the dome of the rocket explosion between its two shapes.
+ * HOW: The way from the second shape to the first is the step divided by 30. The division is
+ *      done in whole numbers, so the way is 0 until the step reaches 30 and the dome does not
+ *      change its shape little by little.
+ * Entry: a value that is not used, the vertex of the wide shape, the vertex of the thin shape,
+ *        and the vertex to set.
+ * Exit: nothing. */
+/* @implements 0x0052A5D0 ff7 BlendRocketDomeVertex */
+void BlendRocketDomeVertex(int notUsed, FloatVector *wideVertex, FloatVector *thinVertex, FloatVector *result)
 {
-    float local_4i;
+    float blend;
 
-    local_4i = (float)(D_00B4FAC0 / 30);
-    arg3->f00 = (arg1->f00 - arg2->f00) * local_4i + arg2->f00;
-    arg3->f04 = (arg1->f04 - arg2->f04) * local_4i + arg2->f04;
-    arg3->f08 = (arg1->f08 - arg2->f08) * local_4i + arg2->f08;
+    blend = (float)(rocketDomeStep / 30);
+    result->x = (wideVertex->x - thinVertex->x) * blend + thinVertex->x;
+    result->y = (wideVertex->y - thinVertex->y) * blend + thinVertex->y;
+    result->z = (wideVertex->z - thinVertex->z) * blend + thinVertex->z;
 }
 
-/* @draft 0x0052A63D ff7 func_0052A63D */
-void func_0052A63D(int arg0, int arg1)
+/* WHAT IT DOES: Fires a rocket at every target, with the sound of the shot.
+ * HOW: Starts one rocket for each target, four frames apart.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0052A63D ff7 StartRocketOnTargets */
+void StartRocketOnTargets(int targets, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_0052A66D);
-    func_00430CA2(130, arg1, 64);
+    ForEachTarget(targets, attacker, 4, (int)StartRocketOnTarget);
+    PlayBattleSoundAtActor(130, attacker, 64);
 }
 
-/* @draft 0x0052A66D ff7 func_0052A66D */
-void func_0052A66D(int arg0, int arg1)
+/* WHAT IT DOES: Starts the rocket for one target.
+ * HOW: Notes the place of the muzzle on the attacker and the middle of the target.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0052A66D ff7 StartRocketOnTarget */
+void StartRocketOnTarget(int targetArg, int attacker)
 {
-    S_0052A66D_m4 *local_4i;
+    EffectTask *newTask;
 
-    local_4i = (S_0052A66D_m4 *)(func_005BEBC0((int)func_0052A6E3) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
+    newTask = &effectTasks[StartEffectTask((int)RunRocketEffect)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)newTask + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)newTask + 12));
+    newTask->target = targetArg;
 }
 
-/* @draft 0x0052A6E3 ff7 func_0052A6E3 */
-void func_0052A6E3(void)
+/* WHAT IT DOES: Directs one rocket from the muzzle to the explosion.
+ * HOW: Frames 0 to 9 blow sparks out of the muzzle, four a frame. Frame 5 throws two puffs of
+ *      smoke to the sides, frame 10 lets the rocket go in a high curve. Frame 30 starts the
+ *      dome, the ring, twenty fragments and the sound of the explosion and turns the stage dark
+ *      red. The hit is shown on frame 50. On frame 60 the stage gets its light back and the
+ *      task ends. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052A6E3 ff7 RunRocketEffect */
+void RunRocketEffect(void)
 {
-    int unused_58d[11];
-    S_0052A6E3_m2C *local_2Cl;
-    int unused_28p;
-    s16 local_24e;
-    s16 local_20c;
-    int unused_1Cn[2];
-    S_0052A6E3_m14 *local_14o;
-    int unused_10g[4];
+    int ownUnused[11];
+    MovingEffectTask *newTask;
+    int notUsed;
+    s16 i;
+    s16 angle;
+    int thisUnused[2];
+    MovingEffectTask *ownTaskHeld;
+    int unused[4];
 
-    local_14o = (S_0052A6E3_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTaskHeld = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (local_14o->f02 < 10) {
-        for (local_24e = 0; local_24e < 4; local_24e++) {
-            local_2Cl = (S_0052A6E3_m2C *)(func_005BEBC0((int)func_0052AB59) * 32 + (int)&D_00BECDC8[0].f00);
-            local_2Cl->f04 = local_14o->f04;
-            local_2Cl->f06 = local_14o->f06;
-            local_2Cl->f08 = local_14o->f08;
-            local_20c = rand() % 0x1000;
-            local_2Cl->f0C = func_00661FBD(local_20c) * 80 >> 12;
-            local_2Cl->f10 = func_00661FF8(local_20c) * 80 >> 12;
-            local_2Cl->f0E = -rand() % 80;
-            local_2Cl->f1A = 0;
+    if (ownTaskHeld->frame < 10) {
+        for (i = 0; i < 4; i++) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRocketSmokePuff)];
+            newTask->x = ownTaskHeld->x;
+            newTask->y = ownTaskHeld->y;
+            newTask->z = ownTaskHeld->z;
+            angle = rand() % 0x1000;
+            newTask->stepX = PsxCos(angle) * 80 >> 12;
+            newTask->stepZ = PsxSin(angle) * 80 >> 12;
+            newTask->stepY = -rand() % 80;
+            newTask->stepD = 0;
         }
     }
-    if (local_14o->f02 == 5) {
-        local_20c = func_00662033(local_14o->f0C - local_14o->f04, local_14o->f10 - local_14o->f08);
-        for (local_24e = 0; local_24e < 2; local_24e++) {
-            local_2Cl = (S_0052A6E3_m2C *)(func_005BEBC0((int)func_0052AC9D) * 32 + (int)&D_00BECDC8[0].f00);
-            local_2Cl->f04 = local_14o->f04;
-            local_2Cl->f06 = local_14o->f06;
-            local_2Cl->f08 = local_14o->f08;
-            local_2Cl->f0C = func_00661FF8(local_20c + local_24e * 600 + (-300)) * 150 >> 12;
-            local_2Cl->f10 = func_00661FBD(local_20c + local_24e * 600 + (-300)) * 150 >> 12;
-            local_2Cl->f0E = -rand() % 200 - 200;
+    if (ownTaskHeld->frame == 5) {
+        angle = PsxArcTan(ownTaskHeld->stepX - ownTaskHeld->x, ownTaskHeld->stepZ - ownTaskHeld->z);
+        for (i = 0; i < 2; i++) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunRocketSideSmoke)];
+            newTask->x = ownTaskHeld->x;
+            newTask->y = ownTaskHeld->y;
+            newTask->z = ownTaskHeld->z;
+            newTask->stepX = PsxSin(angle + i * 600 + (-300)) * 150 >> 12;
+            newTask->stepZ = PsxCos(angle + i * 600 + (-300)) * 150 >> 12;
+            newTask->stepY = -rand() % 200 - 200;
         }
     }
-    if (local_14o->f02 == 10) {
-        local_2Cl = (S_0052A6E3_m2C *)(func_005BEBC0((int)func_0052ADC0) * 32 + (int)&D_00BECDC8[0].f00);
-        local_2Cl->f04 = local_14o->f04;
-        local_2Cl->f06 = local_14o->f06;
-        local_2Cl->f08 = local_14o->f08;
-        local_2Cl->f0C = (local_14o->f0C - local_14o->f04) / 20;
-        local_2Cl->f0E = 0xfed4;
-        local_2Cl->f10 = (local_14o->f10 - local_14o->f08) / 20;
+    if (ownTaskHeld->frame == 10) {
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRocket)];
+        newTask->x = ownTaskHeld->x;
+        newTask->y = ownTaskHeld->y;
+        newTask->z = ownTaskHeld->z;
+        newTask->stepX = (ownTaskHeld->stepX - ownTaskHeld->x) / 20;
+        newTask->stepY = 0xfed4;
+        newTask->stepZ = (ownTaskHeld->stepZ - ownTaskHeld->z) / 20;
     }
-    if (local_14o->f02 == 50) {
-        func_005C00C8(local_14o->f1C);
+    if (ownTaskHeld->frame == 50) {
+        ShowTargetHit(ownTaskHeld->target);
     }
-    if (local_14o->f02 == 30) {
-        local_2Cl = (S_0052A6E3_m2C *)(func_005BEBC0((int)func_0052B3D8) * 32 + (int)&D_00BECDC8[0].f00);
-        local_2Cl->f04 = local_14o->f0C;
-        local_2Cl->f06 = 0;
-        local_2Cl->f08 = local_14o->f10;
-        local_2Cl = (S_0052A6E3_m2C *)(func_005BEBC0((int)func_0052B2A7) * 32 + (int)&D_00BECDC8[0].f00);
-        local_2Cl->f04 = local_14o->f0C;
-        local_2Cl->f06 = 0xfed4;
-        local_2Cl->f08 = local_14o->f10;
-        for (local_24e = 0; local_24e < 20; local_24e++) {
-            local_2Cl = (S_0052A6E3_m2C *)(func_005BEBC0((int)func_0052B00D) * 32 + (int)&D_00BECDC8[0].f00);
-            local_2Cl->f04 = local_14o->f0C;
-            local_2Cl->f08 = local_14o->f10;
-            local_2Cl->f06 = 0;
-            func_005D2F8C(-250, 100, (P_00BADF18 *)((int)local_2Cl + 12));
-            local_2Cl->f1A = rand() % 7;
+    if (ownTaskHeld->frame == 30) {
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRocketExplosion)];
+        newTask->x = ownTaskHeld->stepX;
+        newTask->y = 0;
+        newTask->z = ownTaskHeld->stepZ;
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRocketRing)];
+        newTask->x = ownTaskHeld->stepX;
+        newTask->y = 0xfed4;
+        newTask->z = ownTaskHeld->stepZ;
+        for (i = 0; i < 20; i++) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRocketFragment)];
+            newTask->x = ownTaskHeld->stepX;
+            newTask->z = ownTaskHeld->stepZ;
+            newTask->y = 0;
+            RandomPointOnSphere(-250, 100, (PointWork *)((int)newTask + 12));
+            newTask->stepD = rand() % 7;
         }
-        func_005BFBD5(0x1000, 10);
-        D_00BF7578 = 32;
-        D_00BF7579 = 0;
-        D_00BF757A = 0;
-        func_00430CA2(374, local_14o->f1C, 64);
+        FadeStageBrightness(0x1000, 10);
+        stageColourRed = 32;
+        stageColourGreen = 0;
+        stageColourBlue = 0;
+        PlayBattleSoundAtActor(374, ownTaskHeld->target, 64);
     }
-    local_14o->f02++;
-    if (local_14o->f02 == 60) {
-        func_005BFBD5(0, 10);
-        local_14o->f00 = 0xffff;
+    ownTaskHeld->frame++;
+    if (ownTaskHeld->frame == 60) {
+        FadeStageBrightness(0, 10);
+        ownTaskHeld->state = 0xffff;
     }
 }
 
-/* @draft 0x0052AB59 ff7 func_0052AB59 */
-void func_0052AB59(void)
+/* WHAT IT DOES: Draws a puff of smoke at the muzzle or behind the rocket.
+ * HOW: Picks one of four sprites and its size by the kind of the puff. Only the first kind
+ *      moves. The task ends after the last frame of the sprite.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052AB59 ff7 DrawRocketSmokePuff */
+void DrawRocketSmokePuff(void)
 {
-    S_0052AB59_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_0052AB59_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), D_00895458[local_4i->f1A], 0);
-    D_00895444 = local_4i->f02;
-    D_00895438 = func_00688985(D_00895448[local_4i->f1A], D_00B4FAC8);
-    D_0089543C = func_00688945(D_00895448[local_4i->f1A], D_00B4FAC8);
-    D_00B4FABC = func_005D1F6B((S_005D1F6B_8 *)&D_00895438, D_00BD27D8 + 112, 12, D_00B4FABC);
-    if (!D_00DB2454) {
-        if (local_4i->f1A < 1) {
-            local_4i->f04 += local_4i->f0C;
-            local_4i->f06 += local_4i->f0E;
-            local_4i->f08 += local_4i->f10;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), rocketPuffSizes[task->stepD], 0);
+    rocketPuffFrame = task->frame;
+    rocketPuffAnimation = GetSecondOfSet(rocketPuffSprites[task->stepD], rocketSet);
+    rocketPuffTexture = GetSpriteOfSet(rocketPuffSprites[task->stepD], rocketSet);
+    rocketPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&rocketPuffAnimation, battleOrderingTable + 112, 12, rocketPacketPointer);
+    if (!battlePaused) {
+        if (task->stepD < 1) {
+            task->x += task->stepX;
+            task->y += task->stepY;
+            task->z += task->stepZ;
         }
-        if (D_00895438) {
-            local_4i->f02++;
-            if (local_4i->f02 == D_00895438->f00->f04) {
-                local_4i->f00 = 0xffff;
+        if (rocketPuffAnimation) {
+            task->frame++;
+            if (task->frame == rocketPuffAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x0052AC9D ff7 func_0052AC9D */
-void func_0052AC9D(void)
+/* WHAT IT DOES: Moves the point that leaves smoke beside the rocket launcher.
+ * HOW: Leaves a puff of the second kind on every frame, with half of its own speed, which that
+ *      kind does not use. The point is pulled down by 40 a frame and ends after ten frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052AC9D ff7 RunRocketSideSmoke */
+void RunRocketSideSmoke(void)
 {
-    S_0052AC9D_m8 *local_8a;
-    S_0052AC9D_m4 *local_4i;
+    MovingEffectTask *newPuff;
+    MovingEffectTask *ownTask;
 
-    local_4i = (S_0052AC9D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0E += 40;
-        local_8a = (S_0052AC9D_m8 *)(func_005BEBC0((int)func_0052AB59) * 32 + (int)&D_00BECDC8[0].f00);
-        local_8a->f04 = local_4i->f04;
-        local_8a->f06 = local_4i->f06;
-        local_8a->f08 = local_4i->f08;
-        local_8a->f0C = local_4i->f0C >> 1;
-        local_8a->f0E = local_4i->f0E >> 1;
-        local_8a->f10 = local_4i->f10 >> 1;
-        local_8a->f1A = 1;
-        local_4i->f02++;
-        if (local_4i->f02 == 10) {
-            local_4i->f00 = 0xffff;
+        ownTask->x += ownTask->stepX;
+        ownTask->y += ownTask->stepY;
+        ownTask->z += ownTask->stepZ;
+        ownTask->stepY += 40;
+        newPuff = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRocketSmokePuff)];
+        newPuff->x = ownTask->x;
+        newPuff->y = ownTask->y;
+        newPuff->z = ownTask->z;
+        newPuff->stepX = ownTask->stepX >> 1;
+        newPuff->stepY = ownTask->stepY >> 1;
+        newPuff->stepZ = ownTask->stepZ >> 1;
+        newPuff->stepD = 1;
+        ownTask->frame++;
+        if (ownTask->frame == 10) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0052ADC0 ff7 func_0052ADC0 */
-void func_0052ADC0(void)
+/* WHAT IT DOES: Draws the flying rocket with its flame and leaves smoke behind it.
+ * HOW: The rocket points along its way, which goes up by 300 a frame at first and is bent down
+ *      by 30 a frame. Every frame leaves a puff of the fourth kind. Reaches the target after 20
+ *      frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052ADC0 ff7 DrawRocket */
+void DrawRocket(void)
 {
-    int unused_80o[2];
-    int local_78g[4];
-    int local_68e[2];
-    int local_60c[2];
-    S_0052ADC0_m58 *local_58d;
-    int unused_54l[2];
-    S_0052ADC0_m4C *local_4Cc;
-    int unused_48i;
-    int local_44k[8];
-    int local_24m[9];
+    int spare[2];
+    int modelMatrix[4];
+    int shift[2];
+    int curShiftZ[2];
+    EffectTask *thisPuff;
+    int thisUnused[2];
+    MovingEffectTask *ownTaskHeld;
+    int unused;
+    int thisWayMatrix[8];
+    int screenMatrix[9];
 
-    local_4Cc = (S_0052ADC0_m4C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00895480 = func_00688905(0, D_00B4FAC8);
-    D_00895498 = func_00688985(6, D_00B4FAC8);
-    D_0089549C = func_00688945(6, D_00B4FAC8);
-    func_005D2B8F((P_00A76A1C *)((int)local_4Cc + 12), (S_005D2B8F_C *)(int)local_44k);
-    func_0066239E((P_00B3F1F0 *)D_00895490, (S_00663133_8 *)(int)local_78g);
-    func_00661AF5((S_005D2B8F_C *)(int)local_44k, (S_005D2B8F_C *)(int)local_78g, (S_00663133_8 *)(int)local_78g);
-    func_00662E50((S_005D2B8F_C *)(int)local_78g, (P_00A97BB4 *)D_00895470);
-    *(int *)((char *)local_68e + 2) = local_4Cc->f04;
-    *(int *)((char *)local_68e + 6) = local_4Cc->f06;
-    *(int *)((char *)local_60c + 2) = local_4Cc->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_78g, (S_00660E0B_8 *)(int)local_24m);
-    func_00663133((S_00663133_8 *)(int)local_24m);
-    func_006631C7((S_00660E0B_8 *)(int)local_24m);
-    func_00662E1F(0, 0, 0);
-    D_00B4FABC = func_005D1B14((S_005D1B14_8 *)&D_00895480, D_00BD27D8 + 112, 12, D_00B4FABC);
-    func_005D2AB4((P_009E5084 *)((int)local_4Cc + 4), 0x2000, 0);
-    D_008954A4 = local_4Cc->f02 % 3;
-    D_00B4FABC = func_005D1F6B((S_005D1F6B_8 *)&D_00895498, D_00BD27D8 + 112, 12, D_00B4FABC);
-    if (D_00DB2454) {
+    ownTaskHeld = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    rocketBodyModel = GetDrawingOfSet(0, rocketSet);
+    rocketFlameAnimation = GetSecondOfSet(6, rocketSet);
+    rocketFlameTexture = GetSpriteOfSet(6, rocketSet);
+    BuildDirectionMatrix((PsxMatrix *)((int)ownTaskHeld + 12), (PsxMatrix *)thisWayMatrix);
+    PsxRotMatrix((EffectScratchVector *)rocketBodyAngles, (PsxTurnMatrix *)modelMatrix);
+    PsxMulMatrix0((PsxMatrix *)thisWayMatrix, (PsxMatrix *)modelMatrix, (PsxTurnMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)rocketBodyScale);
+    *(int *)((char *)shift + 2) = ownTaskHeld->x;
+    *(int *)((char *)shift + 6) = ownTaskHeld->y;
+    *(int *)((char *)curShiftZ + 2) = ownTaskHeld->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    rocketPacketPointer = DrawEffectModel((ModelDrawRequest *)&rocketBodyModel, battleOrderingTable + 112, 12, rocketPacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)((int)ownTaskHeld + 4), 0x2000, 0);
+    rocketFlameFrame = ownTaskHeld->frame % 3;
+    rocketPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&rocketFlameAnimation, battleOrderingTable + 112, 12, rocketPacketPointer);
+    if (battlePaused) {
     } else {
-        local_58d = (S_0052ADC0_m58 *)(func_005BEBC0((int)func_0052AB59) * 32 + (int)&D_00BECDC8[0].f00);
-        local_58d->f04 = local_4Cc->f04;
-        local_58d->f06 = local_4Cc->f06;
-        local_58d->f08 = local_4Cc->f08;
-        local_58d->f1A = 3;
-        local_4Cc->f04 += local_4Cc->f0C;
-        local_4Cc->f06 += local_4Cc->f0E;
-        local_4Cc->f08 += local_4Cc->f10;
-        local_4Cc->f0E += 30;
-        local_4Cc->f02++;
-        if (local_4Cc->f02 == 20) {
-            local_4Cc->f00 = 0xffff;
+        thisPuff = &effectTasks[StartEffectTask((int)DrawRocketSmokePuff)];
+        thisPuff->x = ownTaskHeld->x;
+        thisPuff->y = ownTaskHeld->y;
+        thisPuff->z = ownTaskHeld->z;
+        thisPuff->pictureIndex = 3;
+        ownTaskHeld->x += ownTaskHeld->stepX;
+        ownTaskHeld->y += ownTaskHeld->stepY;
+        ownTaskHeld->z += ownTaskHeld->stepZ;
+        ownTaskHeld->stepY += 30;
+        ownTaskHeld->frame++;
+        if (ownTaskHeld->frame == 20) {
+            ownTaskHeld->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0052B00D ff7 func_0052B00D */
-void func_0052B00D(void)
+/* WHAT IT DOES: Draws one burning fragment thrown out by the rocket explosion.
+ * HOW: The fragment turns on the screen while it flies, is pulled down by 20 a frame and
+ *      bounces off the ground at its full speed. In the last eight of its 30 frames it fades
+ *      and takes the sprite that blends. The matrix is set up by hand: its turn is cleared to
+ *      twice the size on the diagonal.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052B00D ff7 DrawRocketFragment */
+void DrawRocketFragment(void)
 {
-    s16 local_58j[2];
-    s16 local_54g;
-    int local_50h[8];
-    s16 local_30g;
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c;
-    s16 local_20p;
-    s16 local_1Cd[8];
-    s16 local_Cj;
-    int local_8h;
-    S_0052B00D_m4 *local_4i;
+    s16 turnAngles[2];
+    s16 rollAngle;
+    int theSpinMatrix[8];
+    s16 curBrightness;
+    s16 matrix;
+    s16 matrixRowLocal[2];
+    s16 ownMiddleScale;
+    s16 lastRow;
+    s16 lastScale[8];
+    s16 i;
+    int flag;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_0052B00D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-        *(s16 *)((char *)&local_20p + local_Cj * 2) = 0;
-        local_28e[local_Cj + 1] = 0;
-        *(s16 *)((char *)&local_2Cg + local_Cj * 2) = 0;
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    for (i = 0; i < 3; i++) {
+        *(s16 *)((char *)&lastRow + i * 2) = 0;
+        matrixRowLocal[i + 1] = 0;
+        *(s16 *)((char *)&matrix + i * 2) = 0;
     }
-    local_30g = local_4i->f02 < 22 ? 8 : 30 - local_4i->f02;
-    local_58j[1] = 0;
-    local_58j[0] = local_58j[1];
-    local_54g = local_4i->f16;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cd + 2), (int *)(int)&local_8h);
-    local_1Cd[0] = 0x2000;
-    local_24c = local_1Cd[0];
-    local_2Cg = local_24c;
-    func_00662598((P_009E5084 *)(int)local_58j, (S_005D2B8F_C *)(int)local_50h);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cg, (S_005D2B8F_C *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)&local_2Cg);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cg);
-    D_008954B4 = local_4i->f1A;
-    if (local_30g == 8) {
-        D_008954A8 = func_00688985(11, D_00B4FAC8);
-        D_008954AC = func_00688945(11, D_00B4FAC8);
+    curBrightness = oneTask->frame < 22 ? 8 : 30 - oneTask->frame;
+    turnAngles[1] = 0;
+    turnAngles[0] = turnAngles[1];
+    rollAngle = oneTask->stepC;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)oneTask + 4), (EffectScratchWork *)((char *)lastScale + 2), &flag);
+    lastScale[0] = 0x2000;
+    ownMiddleScale = lastScale[0];
+    matrix = ownMiddleScale;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)theSpinMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&matrix, (PsxMatrix *)theSpinMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&matrix);
+    rocketFragmentFrame = oneTask->stepD;
+    if (curBrightness == 8) {
+        rocketFragmentAnimation = GetSecondOfSet(11, rocketSet);
+        rocketFragmentTexture = GetSpriteOfSet(11, rocketSet);
     } else {
-        D_008954A8 = func_00688985(12, D_00B4FAC8);
-        D_008954AC = func_00688945(12, D_00B4FAC8);
+        rocketFragmentAnimation = GetSecondOfSet(12, rocketSet);
+        rocketFragmentTexture = GetSpriteOfSet(12, rocketSet);
     }
-    D_008954B2 = local_30g * 16;
-    D_008954B1 = D_008954B2;
-    D_008954B0 = D_008954B1;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008954A8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    rocketFragmentBlue = curBrightness * 16;
+    rocketFragmentGreen = rocketFragmentBlue;
+    rocketFragmentRed = rocketFragmentGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&rocketFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0) {
-            local_4i->f06 = 0;
-            local_4i->f0E *= -1;
+        oneTask->x += oneTask->stepX;
+        oneTask->y += oneTask->stepY;
+        oneTask->z += oneTask->stepZ;
+        if (oneTask->y > 0) {
+            oneTask->y = 0;
+            oneTask->stepY *= -1;
         }
-        local_4i->f0E += 20;
-        local_4i->f16 += 512;
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        oneTask->stepY += 20;
+        oneTask->stepC += 512;
+        oneTask->frame++;
+        if (oneTask->frame == 30) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0052B2A7 ff7 func_0052B2A7 */
-void func_0052B2A7(void)
+/* WHAT IT DOES: Draws the ring of light of the rocket explosion.
+ * HOW: The ring grows with the frames and fades by 256 a frame until it is gone after 15
+ *      frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052B2A7 ff7 DrawRocketRing */
+void DrawRocketRing(void)
 {
-    int local_58j[4];
-    int local_48h[2];
-    int local_40f[2];
-    int unused_38;
-    S_0052B2A7_m34 *local_34e;
-    int local_30c[8];
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    int notUsed;
+    EffectTask *ownTask;
+    int screenMatrix[8];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
 
-    local_34e = (S_0052B2A7_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008954B8 = func_00688905(5, D_00B4FAC8);
-    func_0066239E((P_00B3F1F0 *)D_00B4FAD0, (S_00663133_8 *)(int)local_58j);
-    local_8h = local_34e->f02 * 0x5dc;
-    local_Ci = local_8h;
-    local_10a = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_58j, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_48h + 2) = local_34e->f04;
-    *(int *)((char *)local_48h + 6) = local_34e->f06;
-    *(int *)((char *)local_40f + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_58j, (S_00660E0B_8 *)(int)local_30c);
-    func_00663133((S_00663133_8 *)(int)local_30c);
-    func_006631C7((S_00660E0B_8 *)(int)local_30c);
-    func_00662E1F(0, 0, 0);
-    D_008954C2 = local_34e->f02 * 256;
-    D_00B4FABC = func_005D1B14((S_005D1B14_8 *)&D_008954B8, D_00BD27D8 + 112, 12, D_00B4FABC);
-    if (D_00DB2454) {
+    ownTask = &effectTasks[currentEffectTask];
+    rocketRingModel = GetDrawingOfSet(5, rocketSet);
+    PsxRotMatrix((EffectScratchVector *)rocketRingAngles, (PsxTurnMatrix *)turnMatrix);
+    curScaleZ = ownTask->frame * 0x5dc;
+    scaleY = curScaleZ;
+    scale = scaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scale);
+    *(int *)((char *)myShift + 2) = ownTask->x;
+    *(int *)((char *)myShift + 6) = ownTask->y;
+    *(int *)((char *)matrixShiftZ + 2) = ownTask->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    rocketRingFade = ownTask->frame * 256;
+    rocketPacketPointer = DrawEffectModel((ModelDrawRequest *)&rocketRingModel, battleOrderingTable + 112, 12, rocketPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 15) {
-            local_34e->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 15) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0052B3D8 ff7 func_0052B3D8 */
-void func_0052B3D8(void)
+/* WHAT IT DOES: Draws the dome of the rocket explosion with its fire, light and flash, and
+ *      shakes the camera.
+ * HOW: Three models are drawn one in the other. They turn, grow and fade after frame 22. Up to
+ *      that frame four puffs of black smoke rise on a circle that gets wider. The point the
+ *      camera looks at goes up and down by 8. The shape of the dome is worked out anew on each
+ *      frame. Ends after 30 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052B3D8 ff7 DrawRocketExplosion */
+void DrawRocketExplosion(void)
 {
-    P_00824EA0 *local_B0b;
-    P_00824EA0 *local_ACf;
-    int unused_A8l;
-    s16 local_A4a[2];
-    s16 local_A0a;
-    int unused_9Co[3];
-    int local_90e[4];
-    int local_80[2];
-    int local_78b[2];
-    S_0052B3D8_m70 *local_70d;
-    s16 local_6Cd;
-    int unused_68k[2];
-    S_0052B3D8_m60 *local_60b;
-    s16 local_5Cb;
-    int local_58p[9];
-    s16 local_34n;
-    int unused_30j[6];
-    int local_18o;
-    int local_14;
-    int local_10m;
-    int unused_Cp[3];
+    DrawingList *firstDome;
+    DrawingList *secondDomeRef;
+    int mySpare;
+    s16 turnAngles[2];
+    s16 curAngleZ;
+    int unusedHeld[3];
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    OverlayTask *puffHeld;
+    s16 index;
+    int curUnused[2];
+    EffectTask *task;
+    s16 smokeRadius;
+    int viewMatrix[9];
+    s16 angle;
+    int unused[6];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept[3];
 
-    local_60b = (S_0052B3D8_m60 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_A4a[1] = local_60b->f02 * 32;
-    local_A0a = 0;
-    local_A4a[0] = local_A0a;
-    func_0066239E((P_00B3F1F0 *)(int)local_A4a, (S_00663133_8 *)(int)local_90e);
-    local_10m = local_60b->f02 * 400 + 0x1000;
-    local_14 = local_10m;
-    local_18o = local_14;
-    func_00662E50((S_005D2B8F_C *)(int)local_90e, (P_00A97BB4 *)(int)&local_18o);
-    *(int *)((char *)local_80 + 2) = local_60b->f04;
-    *(int *)((char *)local_80 + 6) = local_60b->f06;
-    *(int *)((char *)local_78b + 2) = local_60b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_90e, (S_00660E0B_8 *)(int)local_58p);
-    func_00663133((S_00663133_8 *)(int)local_58p);
-    func_006631C7((S_00660E0B_8 *)(int)local_58p);
-    func_00662E1F(0, 0, 0);
-    D_008954CC = 0;
-    D_008954D2 = D_00B4FAC4 * 16;
-    D_008954C8 = func_00688905(2, D_00B4FAC8);
-    D_00B4FABC = func_005D1B14((S_005D1B14_8 *)&D_008954C8, D_00BD27D8 + 112, 12, D_00B4FABC);
-    D_008954CC = 40;
-    D_008954C8 = func_00688905(3, D_00B4FAC8);
-    D_00B4FABC = func_005D1B14((S_005D1B14_8 *)&D_008954C8, D_00BD27D8 + 112, 12, D_00B4FABC);
-    D_008954CC = 168;
-    D_008954C8 = func_00688905(4, D_00B4FAC8);
-    D_008954D2 = 0x1000 - D_00B4FAC4 * 512;
-    D_00B4FABC = func_005D1B14((S_005D1B14_8 *)&D_008954C8, D_00BD27D8 + 112, 12, D_00B4FABC);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    turnAngles[1] = task->frame * 32;
+    curAngleZ = 0;
+    turnAngles[0] = curAngleZ;
+    PsxRotMatrix((EffectScratchVector *)turnAngles, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = task->frame * 400 + 0x1000;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)myShift + 2) = task->x;
+    *(int *)((char *)myShift + 6) = task->y;
+    *(int *)((char *)matrixShiftZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    rocketDomeFlags = 0;
+    rocketDomeFade = rocketDomeLight * 16;
+    rocketDomeModel = GetDrawingOfSet(2, rocketSet);
+    rocketPacketPointer = DrawEffectModel((ModelDrawRequest *)&rocketDomeModel, battleOrderingTable + 112, 12, rocketPacketPointer);
+    rocketDomeFlags = 40;
+    rocketDomeModel = GetDrawingOfSet(3, rocketSet);
+    rocketPacketPointer = DrawEffectModel((ModelDrawRequest *)&rocketDomeModel, battleOrderingTable + 112, 12, rocketPacketPointer);
+    rocketDomeFlags = 168;
+    rocketDomeModel = GetDrawingOfSet(4, rocketSet);
+    rocketDomeFade = 0x1000 - rocketDomeLight * 512;
+    rocketPacketPointer = DrawEffectModel((ModelDrawRequest *)&rocketDomeModel, battleOrderingTable + 112, 12, rocketPacketPointer);
+    if (battlePaused) {
     } else {
-        D_00B4FAC0 = local_60b->f02 + 1;
-        local_B0b = func_00688905(2, D_00B4FAC8);
-        local_ACf = func_00688905(1, D_00B4FAC8);
-        if (local_B0b && local_ACf) {
-            func_0067345D((int)func_0052A5D0, local_ACf->f04, local_B0b->f04);
+        rocketDomeStep = task->frame + 1;
+        firstDome = GetDrawingOfSet(2, rocketSet);
+        secondDomeRef = GetDrawingOfSet(1, rocketSet);
+        if (firstDome && secondDomeRef) {
+            ForEachVertexPair((int)BlendRocketDomeVertex, (DrawnPolygonSet *)secondDomeRef->contents, (DrawnPolygonSet *)firstDome->contents);
         }
-        if (local_60b->f02 < 22) {
-            local_5Cb = local_60b->f02 * 80;
-            for (local_6Cd = 0; local_6Cd < 4; local_6Cd++) {
-                local_34n = rand() % 0x1000;
-                local_70d = (S_0052B3D8_m70 *)(func_005BED02((int)func_0052B783) * 32 + (int)&D_00BEDA50[0].f00);
-                local_70d->f04 = local_60b->f04 + (func_00661FBD(local_34n) * local_5Cb >> 12);
-                local_70d->f08 = local_60b->f08 + (func_00661FF8(local_34n) * local_5Cb >> 12);
-                local_70d->f06 = 0xff6a;
-                local_70d->f1A = 2;
+        if (task->frame < 22) {
+            smokeRadius = task->frame * 80;
+            for (index = 0; index < 4; index++) {
+                angle = rand() % 0x1000;
+                puffHeld = &drawTasks[StartDrawTask((int)DrawRocketBlackSmoke)];
+                puffHeld->framesLeft = task->x + (PsxCos(angle) * smokeRadius >> 12);
+                puffHeld->valueA = task->z + (PsxSin(angle) * smokeRadius >> 12);
+                puffHeld->actor = 0xff6a;
+                puffHeld->pictureIndex = 2;
             }
         }
-        D_00BEC852 += local_60b->f02 % 2 * 16 - 8;
-        if (local_60b->f02 > 22) {
-            D_00B4FAC4--;
+        cameraTargetY += task->frame % 2 * 16 - 8;
+        if (task->frame > 22) {
+            rocketDomeLight--;
         }
-        local_60b->f02++;
-        if (local_60b->f02 == 30) {
-            local_60b->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 30) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0052B783 ff7 func_0052B783 */
-void func_0052B783(void)
+/* WHAT IT DOES: Draws one puff of smoke at the edge of the rocket explosion.
+ * HOW: The puff gets darker by four on every frame. The task ends after the last frame of the
+ *      sprite.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x0052B783 ff7 DrawRocketBlackSmoke */
+void DrawRocketBlackSmoke(void)
 {
-    S_0052B783_m4 *local_4i;
+    OverlayTask *task;
 
-    local_4i = (S_0052B783_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_00895460 = func_00688985(9, D_00B4FAC8);
-    D_00895464 = func_00688945(9, D_00B4FAC8);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1800, 0);
-    D_0089546C = local_4i->f02;
-    D_0089546A = 64 - local_4i->f02 * 4;
-    D_00895469 = D_0089546A;
-    D_00895468 = D_00895469;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00895460, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_00895460) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_00895460->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &drawTasks[currentDrawTask];
+    rocketBlackSmokeAnimation = GetSecondOfSet(9, rocketSet);
+    rocketBlackSmokeTexture = GetSpriteOfSet(9, rocketSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1800, 0);
+    rocketBlackSmokeFrame = task->frame;
+    rocketBlackSmokeBlue = 64 - task->frame * 4;
+    rocketBlackSmokeGreen = rocketBlackSmokeBlue;
+    rocketBlackSmokeRed = rocketBlackSmokeGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&rocketBlackSmokeAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && rocketBlackSmokeAnimation) {
+        task->frame++;
+        if (task->frame >= rocketBlackSmokeAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }

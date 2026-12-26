@@ -1,541 +1,629 @@
 #include "game.h"
 
-/* @draft 0x0058CDC0 ff7 func_0058CDC0 */
-void func_0058CDC0(void)
+/* WHAT IT DOES: Loads the sprites, the models and the sounds for the spell Freeze.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the snow and mist sprites, the ice block and its base, each of these two twice (as
+ *      they are and for fading), the breeze, the ring and the light from the folder
+ *      MAGIC/FREEZE with keep kind 0. The sounds come with them.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x0058CDC0 ff7 LoadFreezeEffect */
+void LoadFreezeEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BAF850) {
-        local_E4o = 9;
-        local_4i = (S_00428FFC_mC *)D_008AA208;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/FREEZE", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BAF850, local_18e);
-        func_0073F54D(D_008AA200);
+    if (battleResources && !freezeSet) {
+        myDrawingCount = 9;
+        drawings = freezeFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/FREEZE", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&freezeSet, (void *)resourcePart);
+        LoadSoundSets(freezeSounds);
     }
 }
 
-/* @draft 0x0058CE61 ff7 func_0058CE61 */
-void func_0058CE61(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Freeze.
+ * HOW: Loads the set if needed and starts the effect.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x0058CE61 ff7 StartFreezeEffect */
+void StartFreezeEffect(int targets, int user)
 {
-    func_0058CDC0();
-    func_0058CE7B(arg0, arg1);
+    LoadFreezeEffect();
+    StartFreezeOnTargets(targets, user);
 }
 
-/* @draft 0x0058CE7B ff7 func_0058CE7B */
-void func_0058CE7B(int arg0, int arg1)
+/* WHAT IT DOES: Starts Freeze on every target.
+ * HOW: All targets start on the same frame. Only one target and one place are kept, so the
+ *      effect is made for one target.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x0058CE7B ff7 StartFreezeOnTargets */
+void StartFreezeOnTargets(int targets, int user)
 {
-    func_005BFCAE(arg0, arg1, 0, (int)func_0058CE97);
+    ForEachTarget(targets, user, 0, (int)StartFreezeOnTarget);
 }
 
-/* @draft 0x0058CE97 ff7 func_0058CE97 */
-void func_0058CE97(int arg0)
+/* WHAT IT DOES: Starts Freeze on one actor.
+ * HOW: Keeps the actor and the place of its middle, which all parts of the effect use.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x0058CE97 ff7 StartFreezeOnTarget */
+void StartFreezeOnTarget(int target)
 {
-    int local_4i;
+    int effect;
 
-    D_00BAF840 = arg0;
-    local_4i = func_005BEBC0((int)func_0058CEF9) * 32 + (int)&D_00BECDC8[0].f00;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)&D_00BAF848);
-    *(Block8 *)((char *)local_4i + 4) = *(Block8 *)&D_00BAF848;
+    freezeTarget = target;
+    effect = StartEffectTask((int)RunFreeze) * 32 + (int)&effectTasks[0].state;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)&freezeTargetX);
+    *(Block8 *)((char *)effect + 4) = *(Block8 *)&freezeTargetX;
 }
 
-/* @draft 0x0058CEF9 ff7 func_0058CEF9 */
-void func_0058CEF9(void)
+/* WHAT IT DOES: Leads the spell Freeze: snow gathers, a block of ice closes round the target,
+ *      then it bursts and the hit shows.
+ * HOW: On frame 0 the stage light goes a quarter of the way to dark blue in 4 frames. Frame 4
+ *      starts the snow and the sound. Frame 34 starts the ice block and a flash of light at a
+ *      fixed height of 1400. Mist follows on frame 39, the ice at the foot on frame 44 and the
+ *      breeze on frame 54. On frame 79 the rings start and the hit shows. On frame 94 the stage
+ *      gets its light back, the two sounds are given up and the task ends. It halts while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task and the target that is kept.
+ * Exit: nothing. */
+/* @implements 0x0058CEF9 ff7 RunFreeze */
+void RunFreeze(void)
 {
-    S_0058CEF9_mC *local_Cb;
-    int unused_8g;
-    S_0058CEF9_m4 *local_4i;
+    EffectTask *part;
+    int unused;
+    EffectTask *oneEffect;
 
-    local_4i = (S_0058CEF9_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneEffect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_005BFBD5(0x400, 4);
-            D_00BF7578 = 0;
-            D_00BF7579 = 0;
-            D_00BF757A = 128;
+        if (!oneEffect->frame) {
+            FadeStageBrightness(0x400, 4);
+            stageColourRed = 0;
+            stageColourGreen = 0;
+            stageColourBlue = 128;
         }
-        if (local_4i->f02 == 4) {
-            func_005BFF63(33, func_005C0035((P_009E5084 *)&D_00BAF848), 0);
-            local_Cb = (S_0058CEF9_mC *)(func_005BEBC0((int)func_0058D180) * 32 + (int)&D_00BECDC8[0].f00);
+        if (oneEffect->frame == 4) {
+            PlayEffectSound(33, GetSoundPan((EffectScratchVector *)&freezeTargetX), 0);
+            part = &effectTasks[StartEffectTask((int)StartFreezeSnow)];
         }
-        if (local_4i->f02 == 34) {
-            local_Cb = (S_0058CEF9_mC *)(func_005BEBC0((int)func_0058D575) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = D_00BAF848;
-            local_Cb->f06 = 0xfa88;
-            local_Cb->f08 = D_00BAF84C;
+        if (oneEffect->frame == 34) {
+            part = &effectTasks[StartEffectTask((int)DrawFreezeIceBlock)];
+            part->x = freezeTargetX;
+            part->y = 0xfa88;
+            part->z = freezeTargetZ;
         }
-        if (local_4i->f02 == 34) {
-            local_Cb = (S_0058CEF9_mC *)(func_005BEBC0((int)func_0058D71F) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = D_00BAF848;
-            local_Cb->f06 = 0xfa88;
-            local_Cb->f08 = D_00BAF84C;
+        if (oneEffect->frame == 34) {
+            part = &effectTasks[StartEffectTask((int)DrawFreezeFlash)];
+            part->x = freezeTargetX;
+            part->y = 0xfa88;
+            part->z = freezeTargetZ;
         }
-        if (local_4i->f02 == 54) {
-            local_Cb = (S_0058CEF9_mC *)(func_005BEBC0((int)func_0058D8C2) * 32 + (int)&D_00BECDC8[0].f00);
+        if (oneEffect->frame == 54) {
+            part = &effectTasks[StartEffectTask((int)StartFreezeBreeze)];
         }
-        if (local_4i->f02 == 44) {
-            local_Cb = (S_0058CEF9_mC *)(func_005BEBC0((int)func_0058DAE4) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = D_00BAF848;
-            local_Cb->f06 = 0;
-            local_Cb->f08 = D_00BAF84C;
+        if (oneEffect->frame == 44) {
+            part = &effectTasks[StartEffectTask((int)DrawFreezeIceBase)];
+            part->x = freezeTargetX;
+            part->y = 0;
+            part->z = freezeTargetZ;
         }
-        if (local_4i->f02 == 79) {
-            local_Cb = (S_0058CEF9_mC *)(func_005BEBC0((int)func_0058DCFB) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (oneEffect->frame == 79) {
+            part = &effectTasks[StartEffectTask((int)StartFreezeRings)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)oneEffect + 4);
         }
-        if (local_4i->f02 == 39) {
-            local_Cb = (S_0058CEF9_mC *)(func_005BEBC0((int)func_0058DF6A) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (oneEffect->frame == 39) {
+            part = &effectTasks[StartEffectTask((int)StartFreezeMist)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)oneEffect + 4);
         }
-        if (local_4i->f02 == 79) {
-            func_005C00C8(D_00BAF840);
+        if (oneEffect->frame == 79) {
+            ShowTargetHit(freezeTarget);
         }
-        if (local_4i->f02 == 94) {
-            func_005BFBD5(0, 4);
-            local_4i->f00 = 0xffff;
-            func_0073BF7B(452, 15);
-            func_0073BF7B(453, 15);
+        if (oneEffect->frame == 94) {
+            FadeStageBrightness(0, 4);
+            oneEffect->state = 0xffff;
+            UnloadSoundEffect(452, 15);
+            UnloadSoundEffect(453, 15);
         }
-        local_4i->f02++;
+        oneEffect->frame++;
     }
 }
 
-/* @draft 0x0058D180 ff7 func_0058D180 */
-void func_0058D180(void)
+/* WHAT IT DOES: Starts the snowflakes of Freeze round the target.
+ * HOW: Three flakes a frame for 20 frames, 2000 to 5000 from the target, at a random turn and
+ *      tilt and of random size. A flake is told the frame it starts on, so that all of them fly
+ *      to the target at the same time. It halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058D180 ff7 StartFreezeSnow */
+void StartFreezeSnow(void)
 {
-    S_0058D180_m24 *local_24k;
-    S_00663133_8 *local_20i;
-    int local_1Cj;
-    P_009E5084 *local_18e;
-    int local_14b;
-    int *local_10;
-    S_0058D180_mC *local_Ci;
-    S_0058D180_m8 *local_8h;
-    int unused_4m;
+    ShownEffectTask *oneFlake;
+    PsxTurnMatrix *turnMatrix;
+    int index;
+    EffectScratchVector *vector;
+    int radius;
+    int *theFlags;
+    EffectTask *effect;
+    ScratchCorners *place;
+    int unused;
 
-    local_Ci = (S_0058D180_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_20i = (S_00663133_8 *)func_00660AC0(0);
-        local_18e = (P_009E5084 *)((int)local_20i + 30);
-        local_8h = (S_0058D180_m8 *)((int)local_18e + 8);
-        local_10 = (int *)((int)local_8h + 16);
-        for (local_1Cj = 0; local_1Cj < 3; local_1Cj++) {
-            local_24k = (S_0058D180_m24 *)(func_005BEBC0((int)func_0058D351) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24k->f00 = local_Ci->f02;
-            local_14b = rand() % 0xbb8 + 0x7d0;
-            local_18e->f00 = 0;
-            local_18e->f02 = rand() & 0xfff;
-            local_18e->f04 = -(rand() % 0xa00 - 256);
-            func_00662598(local_18e, (S_005D2B8F_C *)local_20i);
-            local_20i->f12 = D_00BAF848;
-            local_20i->f16 = D_00BAF84A;
-            local_20i->f1A = D_00BAF84C;
-            func_00663133(local_20i);
-            func_006631C7((S_00660E0B_8 *)local_20i);
-            local_18e->f00 = local_14b;
-            local_18e->f02 = 0;
-            local_18e->f04 = 0;
-            func_0066298C(local_18e, (P_00A21A58 *)local_8h, local_10);
-            local_24k->f04 = local_8h->f00;
-            local_24k->f06 = local_8h->f04;
-            local_24k->f08 = local_8h->f08;
-            local_24k->f14 = rand() % 0xd00 + 0x500;
+        turnMatrix = (PsxTurnMatrix *)GetScratchpad(0);
+        vector = (EffectScratchVector *)((int)turnMatrix + 30);
+        place = (ScratchCorners *)((int)vector + 8);
+        theFlags = (int *)((int)place + 16);
+        for (index = 0; index < 3; index++) {
+            oneFlake = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFreezeSnowflake)];
+            oneFlake->state = effect->frame;
+            radius = rand() % 0xbb8 + 0x7d0;
+            vector->x = 0;
+            vector->y = rand() & 0xfff;
+            vector->z = -(rand() % 0xa00 - 256);
+            PsxRotMatrixYXZ(vector, (PsxMatrix *)turnMatrix);
+            turnMatrix->transX = freezeTargetX;
+            turnMatrix->transY = freezeTargetY;
+            turnMatrix->transZ = freezeTargetZ;
+            PsxSetRotMatrix(turnMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+            vector->x = radius;
+            vector->y = 0;
+            vector->z = 0;
+            PsxRotTrans(vector, (EffectScratchWork *)place, theFlags);
+            oneFlake->x = place->corner0X;
+            oneFlake->y = place->corner0Z;
+            oneFlake->z = place->corner1X;
+            oneFlake->valueC = rand() % 0xd00 + 0x500;
         }
-        local_Ci->f02++;
-        if (local_Ci->f02 >= 20) {
-            local_Ci->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame >= 20) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0058D351 ff7 func_0058D351 */
-void func_0058D351(void)
+/* WHAT IT DOES: Moves and draws one snowflake of Freeze.
+ * HOW: It lights up in 5 frames and sinks along a slow wave until frame 25 of the snow. Then it
+ *      flies to the middle of the target in 5 frames and is gone. It stands still while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task, whose state holds the frame the flake started on.
+ * Exit: nothing. */
+/* @implements 0x0058D351 ff7 DrawFreezeSnowflake */
+void DrawFreezeSnowflake(void)
 {
-    S_0058D351_m8 *local_8a;
-    int local_4i;
+    MovingEffectTask *flake;
+    int theAge;
 
-    local_8a = (S_0058D351_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008AA2C0 = func_00688985(0, D_00BAF850);
-    D_008AA2C4 = func_00688945(0, D_00BAF850);
-    if (local_8a->f02 < 5) {
-        D_008AA2CA = local_8a->f02 * 128 / 5;
-        D_008AA2C9 = D_008AA2CA;
-        D_008AA2C8 = D_008AA2C9;
+    flake = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    freezeSnowAnimation = GetSecondOfSet(0, freezeSet);
+    freezeSnowTexture = GetSpriteOfSet(0, freezeSet);
+    if (flake->frame < 5) {
+        freezeSnowBlue = flake->frame * 128 / 5;
+        freezeSnowGreen = freezeSnowBlue;
+        freezeSnowRed = freezeSnowGreen;
     } else {
-        D_008AA2CA = 128;
-        D_008AA2C9 = D_008AA2CA;
-        D_008AA2C8 = D_008AA2C9;
+        freezeSnowBlue = 128;
+        freezeSnowGreen = freezeSnowBlue;
+        freezeSnowRed = freezeSnowGreen;
     }
-    local_4i = local_8a->f02 + local_8a->f00;
-    if (local_4i < 25) {
-        if (!D_00DB2454) {
-            local_8a->f06 += func_00661FF8((local_8a->f02 << 12) / 40) * 70 >> 12;
+    theAge = flake->frame + flake->state;
+    if (theAge < 25) {
+        if (!battlePaused) {
+            flake->y += PsxSin((flake->frame << 12) / 40) * 70 >> 12;
         }
     } else {
-        local_4i -= 25;
-        if (local_4i < 5) {
-            if (!local_4i) {
-                local_8a->f0C = (D_00BAF848 - local_8a->f04) / 5;
-                local_8a->f0E = (D_00BAF84A - local_8a->f06) / 5;
-                local_8a->f10 = (D_00BAF84C - local_8a->f08) / 5;
+        theAge -= 25;
+        if (theAge < 5) {
+            if (!theAge) {
+                flake->stepX = (freezeTargetX - flake->x) / 5;
+                flake->stepY = (freezeTargetY - flake->y) / 5;
+                flake->stepZ = (freezeTargetZ - flake->z) / 5;
             }
-            if (!D_00DB2454) {
-                local_8a->f04 += local_8a->f0C;
-                local_8a->f06 += local_8a->f0E;
-                local_8a->f08 += local_8a->f10;
+            if (!battlePaused) {
+                flake->x += flake->stepX;
+                flake->y += flake->stepY;
+                flake->z += flake->stepZ;
             }
         } else {
-            local_8a->f00 = 0xffff;
+            flake->state = 0xffff;
             return;
         }
     }
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_8a->f14, 0);
-    D_00BAF844 = func_005D1F6B((S_005D1F6B_8 *)&D_008AA2C0, D_00BD27D8 + 112, 12, D_00BAF844);
-    if (!D_00DB2454) {
-        local_8a->f02++;
+    PlaceScaledBillboard((EffectScratchVector *)((int)flake + 4), flake->valueC, 0);
+    freezePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&freezeSnowAnimation, battleOrderingTable + 112, 12, freezePacketPointer);
+    if (!battlePaused) {
+        flake->frame++;
     }
 }
 
-/* @draft 0x0058D575 ff7 func_0058D575 */
-void func_0058D575(void)
+/* WHAT IT DOES: Draws the block of ice that holds the target of Freeze.
+ * HOW: It comes out of black in 5 frames, stays for 40 and fades in 15. While it fades in or
+ *      out the see-through copy of the model is drawn.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058D575 ff7 DrawFreezeIceBlock */
+void DrawFreezeIceBlock(void)
 {
-    P_00A21A58 *local_Cb;
-    S_0058D575_m8 *local_8;
-    int local_4i;
+    EffectScratchWork *viewMatrix;
+    EffectTask *effect;
+    int age;
 
-    local_8 = (S_0058D575_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = func_00660AC0(0);
-    local_4i = local_8->f02;
-    if (local_4i < 5) {
-        D_008AA2D4 = 136;
-        D_008AA2DA = local_4i * -0x1000 / 5 + 0x1000;
-        D_008AA2D0 = func_00688905(2, D_00BAF850);
+    effect = &effectTasks[currentEffectTask];
+    viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+    age = effect->frame;
+    if (age < 5) {
+        freezeBlockFlags = 136;
+        freezeBlockFade = age * -0x1000 / 5 + 0x1000;
+        freezeBlockModel = GetDrawingOfSet(2, freezeSet);
     } else {
-        local_4i -= 5;
-        if (local_4i < 40) {
-            D_008AA2D4 = 128;
-            D_008AA2DA = 0;
-            D_008AA2D0 = func_00688905(1, D_00BAF850);
+        age -= 5;
+        if (age < 40) {
+            freezeBlockFlags = 128;
+            freezeBlockFade = 0;
+            freezeBlockModel = GetDrawingOfSet(1, freezeSet);
         } else {
-            local_4i -= 40;
-            if (local_4i < 15) {
-                D_008AA2D4 = 136;
-                D_008AA2DA = (local_4i << 12) / 15;
-                D_008AA2D0 = func_00688905(2, D_00BAF850);
+            age -= 40;
+            if (age < 15) {
+                freezeBlockFlags = 136;
+                freezeBlockFade = (age << 12) / 15;
+                freezeBlockModel = GetDrawingOfSet(2, freezeSet);
             } else {
-                local_8->f00 = 0xffff;
+                effect->state = 0xffff;
                 return;
             }
         }
     }
-    D_008AA2F2 = local_8->f04;
-    D_008AA2F6 = local_8->f06;
-    D_008AA2FA = local_8->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_008AA2E0, (S_00660E0B_8 *)local_Cb);
-    func_00663133((S_00663133_8 *)local_Cb);
-    func_006631C7((S_00660E0B_8 *)local_Cb);
-    func_00662E1F(0, 0, 0);
-    D_00BAF844 = func_005D1B14((S_005D1B14_8 *)&D_008AA2D0, D_00BD27D8 + 112, 12, D_00BAF844);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    freezeBlockX = effect->x;
+    freezeBlockY = effect->y;
+    freezeBlockZ = effect->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, freezeBlockMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    freezePacketPointer = DrawEffectModel((ModelDrawRequest *)&freezeBlockModel, battleOrderingTable + 112, 12, freezePacketPointer);
+    if (!battlePaused) {
+        effect->frame++;
     }
 }
 
-/* @draft 0x0058D71F ff7 func_0058D71F */
-void func_0058D71F(void)
+/* WHAT IT DOES: Draws the flash of light when the ice of Freeze closes.
+ * HOW: The place is turned into a point of the screen first, and the model is drawn flat on the
+ *      screen, over nearly all else. It grows for 4 frames and fades for 4.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058D71F ff7 DrawFreezeFlash */
+void DrawFreezeFlash(void)
 {
-    s16 local_20k[2];
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    S_0058D71F_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    s16 screenPoint[2];
+    int screenCentreY;
+    int screenCentreX;
+    int flags;
+    EffectTask *flashHeld;
+    int ageWord;
+    int scale;
+    int depthValue;
 
-    local_10c = (S_0058D71F_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008AA300 = func_00688905(8, D_00BAF850);
-    local_Ch = local_10c->f02;
-    if (local_Ch < 4) {
-        D_008AA30A = 0;
-        local_8g = local_Ch * 0x1100 / 4 + 0x400;
+    flashHeld = &effectTasks[currentEffectTask];
+    freezeFlashModel = GetDrawingOfSet(8, freezeSet);
+    ageWord = flashHeld->frame;
+    if (ageWord < 4) {
+        freezeFlashFade = 0;
+        scale = ageWord * 0x1100 / 4 + 0x400;
     } else {
-        local_Ch -= 4;
-        if (local_Ch < 4) {
-            D_008AA30A = (local_Ch << 12) / 4;
-            local_8g = 0x1500;
+        ageWord -= 4;
+        if (ageWord < 4) {
+            freezeFlashFade = (ageWord << 12) / 4;
+            scale = 0x1500;
         } else {
-            local_10c->f00 = 0xffff;
+            flashHeld->state = 0xffff;
             return;
         }
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00662B3D((P_009E5084 *)((int)local_10c + 4), (S_00662B3D_C *)(int)local_20k, (int *)(int)&local_4i, (int *)(int)&local_14e);
-    func_006615B1((int *)(int)&local_18g, (int *)(int)&local_1Cl);
-    D_008AA322 = (local_20k[0] - local_18g) * 32;
-    D_008AA326 = (local_20k[1] - local_1Cl) * 32;
-    D_008AA32A = func_006615D2() * 32;
-    D_008AA320 = local_8g;
-    D_008AA318 = D_008AA320;
-    D_008AA310 = D_008AA318;
-    func_00663133((S_00663133_8 *)&D_008AA310);
-    func_006631C7((S_00660E0B_8 *)&D_008AA310);
-    func_00662E1F(0, 0, 0);
-    D_00BAF844 = func_005D1B14((S_005D1B14_8 *)&D_008AA300, D_00BD27D8 + 0x4084, 0, D_00BAF844);
-    if (!D_00DB2454) {
-        local_10c->f02++;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTransPers((EffectScratchVector *)((int)flashHeld + 4), (EffectScratchVector *)screenPoint, &depthValue, &flags);
+    PsxReadGeomOffset(&screenCentreX, &screenCentreY);
+    freezeFlashX = (screenPoint[0] - screenCentreX) * 32;
+    freezeFlashY = (screenPoint[1] - screenCentreY) * 32;
+    freezeFlashZ = PsxReadGeomScreen() * 32;
+    freezeFlashScaleZ = scale;
+    freezeFlashScaleY = freezeFlashScaleZ;
+    freezeFlashScaleX = freezeFlashScaleY;
+    PsxSetRotMatrix((PsxTurnMatrix *)&freezeFlashScaleX);
+    PsxSetTransMatrix((PsxMatrixNode *)&freezeFlashScaleX);
+    PsxSetFarColour(0, 0, 0);
+    freezePacketPointer = DrawEffectModel((ModelDrawRequest *)&freezeFlashModel, battleOrderingTable + 0x4084, 0, freezePacketPointer);
+    if (!battlePaused) {
+        flashHeld->frame++;
     }
 }
 
-/* @draft 0x0058D8C2 ff7 func_0058D8C2 */
-void func_0058D8C2(void)
+/* WHAT IT DOES: Starts the breeze that blows over the ground in Freeze.
+ * HOW: It would start one every 5 frames, but ends after 5, so there is only one. It halts
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058D8C2 ff7 StartFreezeBreeze */
+void StartFreezeBreeze(void)
 {
-    S_0058D8C2_m8 *local_8a;
-    S_0058D8C2_m4 *local_4i;
+    EffectTask *breeze;
+    EffectTask *oneEffect;
 
-    local_4i = (S_0058D8C2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneEffect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!(local_4i->f02 % 5)) {
-            local_8a = (S_0058D8C2_m8 *)(func_005BEBC0((int)func_0058D966) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = D_00BAF848;
-            local_8a->f06 = 0;
-            local_8a->f08 = D_00BAF84C;
+        if (!(oneEffect->frame % 5)) {
+            breeze = &effectTasks[StartEffectTask((int)DrawFreezeBreeze)];
+            breeze->x = freezeTargetX;
+            breeze->y = 0;
+            breeze->z = freezeTargetZ;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 5) {
-            local_4i->f00 = 0xffff;
+        oneEffect->frame++;
+        if (oneEffect->frame >= 5) {
+            oneEffect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0058D966 ff7 func_0058D966 */
-void func_0058D966(void)
+/* WHAT IT DOES: Draws the breeze that spreads from the target of Freeze.
+ * HOW: It lives for 15 frames, spreads to the full size on the ground and to half of that in
+ *      height, and fades in the last 5.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058D966 ff7 DrawFreezeBreeze */
+void DrawFreezeBreeze(void)
 {
-    P_00A21A58 *local_Cb;
-    S_0058D966_m8 *local_8;
-    int local_4i;
+    EffectScratchWork *viewMatrix;
+    EffectTask *effect;
+    int age;
 
-    local_8 = (S_0058D966_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = func_00660AC0(0);
-    D_008AA330 = func_00688905(5, D_00BAF850);
-    local_4i = local_8->f02;
-    if (local_4i < 10) {
-        D_008AA33A = 0;
+    effect = &effectTasks[currentEffectTask];
+    viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+    freezeBreezeModel = GetDrawingOfSet(5, freezeSet);
+    age = effect->frame;
+    if (age < 10) {
+        freezeBreezeFade = 0;
     } else {
-        local_4i -= 10;
-        if (local_4i < 5) {
-            D_008AA33A = (local_4i << 12) / 5;
+        age -= 10;
+        if (age < 5) {
+            freezeBreezeFade = (age << 12) / 5;
         } else {
-            local_8->f00 = 0xffff;
+            effect->state = 0xffff;
             return;
         }
     }
-    D_00BAF868 = local_8->f02 * 0xf00 / 15 + 256;
-    D_00BAF858 = D_00BAF868;
-    D_00BAF860 = local_8->f02 * 0x700 / 15 + 256;
-    D_00BAF86A = local_8->f04;
-    D_00BAF86E = local_8->f06;
-    D_00BAF872 = local_8->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00BAF858, (S_00660E0B_8 *)local_Cb);
-    func_00663133((S_00663133_8 *)local_Cb);
-    func_006631C7((S_00660E0B_8 *)local_Cb);
-    func_00662E1F(0, 0, 0);
-    D_00BAF844 = func_005D1B14((S_005D1B14_8 *)&D_008AA330, D_00BD27D8 + 112, 12, D_00BAF844);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    freezeBreezeScaleZ = effect->frame * 0xf00 / 15 + 256;
+    freezeBreezeScaleX = freezeBreezeScaleZ;
+    freezeBreezeScaleY = effect->frame * 0x700 / 15 + 256;
+    freezeBreezeX = effect->x;
+    freezeBreezeY = effect->y;
+    freezeBreezeZ = effect->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&freezeBreezeScaleX, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    freezePacketPointer = DrawEffectModel((ModelDrawRequest *)&freezeBreezeModel, battleOrderingTable + 112, 12, freezePacketPointer);
+    if (!battlePaused) {
+        effect->frame++;
     }
 }
 
-/* @draft 0x0058DAE4 ff7 func_0058DAE4 */
-void func_0058DAE4(void)
+/* WHAT IT DOES: Draws the ice at the foot of the block of Freeze.
+ * HOW: It grows for 5 frames, stays for 30 and fades in 15. The see-through copy of the model
+ *      is drawn while it fades.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058DAE4 ff7 DrawFreezeIceBase */
+void DrawFreezeIceBase(void)
 {
-    P_00A21A58 *local_Cb;
-    S_0058DAE4_m8 *local_8;
-    int local_4i;
+    EffectScratchWork *viewMatrix;
+    EffectTask *theBase;
+    int age;
 
-    local_8 = (S_0058DAE4_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = func_00660AC0(0);
-    local_4i = local_8->f02;
-    if (local_4i < 5) {
-        D_008AA344 = 128;
-        D_008AA34A = 0;
-        D_00BAF888 = local_8->f02 * 720 / 5 + 128;
-        D_00BAF880 = D_00BAF888;
-        D_00BAF878 = D_00BAF880;
-        D_008AA340 = func_00688905(3, D_00BAF850);
+    theBase = &effectTasks[currentEffectTask];
+    viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+    age = theBase->frame;
+    if (age < 5) {
+        freezeBaseFlags = 128;
+        freezeBaseFade = 0;
+        freezeBaseScaleZ = theBase->frame * 720 / 5 + 128;
+        freezeBaseScaleY = freezeBaseScaleZ;
+        freezeBaseScaleX = freezeBaseScaleY;
+        freezeBaseModel = GetDrawingOfSet(3, freezeSet);
     } else {
-        local_4i -= 5;
-        if (local_4i < 30) {
-            D_008AA344 = 128;
-            D_008AA34A = 0;
-            D_00BAF888 = 848;
-            D_00BAF880 = D_00BAF888;
-            D_00BAF878 = D_00BAF880;
-            D_008AA340 = func_00688905(3, D_00BAF850);
+        age -= 5;
+        if (age < 30) {
+            freezeBaseFlags = 128;
+            freezeBaseFade = 0;
+            freezeBaseScaleZ = 848;
+            freezeBaseScaleY = freezeBaseScaleZ;
+            freezeBaseScaleX = freezeBaseScaleY;
+            freezeBaseModel = GetDrawingOfSet(3, freezeSet);
         } else {
-            local_4i -= 30;
-            if (local_4i < 15) {
-                D_008AA344 = 136;
-                D_008AA34A = (local_4i << 12) / 15;
-                D_00BAF888 = 848;
-                D_00BAF880 = D_00BAF888;
-                D_00BAF878 = D_00BAF880;
-                D_008AA340 = func_00688905(4, D_00BAF850);
+            age -= 30;
+            if (age < 15) {
+                freezeBaseFlags = 136;
+                freezeBaseFade = (age << 12) / 15;
+                freezeBaseScaleZ = 848;
+                freezeBaseScaleY = freezeBaseScaleZ;
+                freezeBaseScaleX = freezeBaseScaleY;
+                freezeBaseModel = GetDrawingOfSet(4, freezeSet);
             } else {
-                local_8->f00 = 0xffff;
+                theBase->state = 0xffff;
                 return;
             }
         }
     }
-    D_00BAF88A = local_8->f04;
-    D_00BAF88E = local_8->f06;
-    D_00BAF892 = local_8->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00BAF878, (S_00660E0B_8 *)local_Cb);
-    func_00663133((S_00663133_8 *)local_Cb);
-    func_006631C7((S_00660E0B_8 *)local_Cb);
-    func_00662E1F(0, 0, 0);
-    D_00BAF844 = func_005D1B14((S_005D1B14_8 *)&D_008AA340, D_00BD27D8 + 112, 12, D_00BAF844);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    freezeBaseX = theBase->x;
+    freezeBaseY = theBase->y;
+    freezeBaseZ = theBase->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&freezeBaseScaleX, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    freezePacketPointer = DrawEffectModel((ModelDrawRequest *)&freezeBaseModel, battleOrderingTable + 112, 12, freezePacketPointer);
+    if (!battlePaused) {
+        theBase->frame++;
     }
 }
 
-/* @draft 0x0058DCFB ff7 func_0058DCFB */
-void func_0058DCFB(void)
+/* WHAT IT DOES: Starts the three rings that burst from the ice of Freeze.
+ * HOW: One each on frames 0, 3 and 6, at random heights up to 2500 over the ground, with random
+ *      size and speed. It halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058DCFB ff7 StartFreezeRings */
+void StartFreezeRings(void)
 {
-    S_0058DCFB_m8 *local_8a;
-    S_0058DCFB_m4 *local_4i;
+    ShownEffectTask *theRing;
+    EffectTask *effect;
 
-    local_4i = (S_0058DCFB_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!(local_4i->f02 % 3)) {
-            local_8a = (S_0058DCFB_m8 *)(func_005BEBC0((int)func_0058DDF2) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = local_4i->f04;
-            local_8a->f06 = -(rand() % 0x884 + 320);
-            local_8a->f08 = local_4i->f08;
-            local_8a->f14 = rand() % 768 + 0x400;
-            local_8a->f16 = rand() % 256 + 768;
+        if (!(effect->frame % 3)) {
+            theRing = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFreezeRing)];
+            theRing->x = effect->x;
+            theRing->y = -(rand() % 0x884 + 320);
+            theRing->z = effect->z;
+            theRing->valueC = rand() % 768 + 0x400;
+            theRing->stepC = rand() % 256 + 768;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 9) {
-            local_4i->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame >= 9) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0058DDF2 ff7 func_0058DDF2 */
-void func_0058DDF2(void)
+/* WHAT IT DOES: Draws one ring of Freeze that flies apart.
+ * HOW: It lives for 13 frames and fades in the last 10. Its size grows a little less each
+ *      frame. The height of the ring itself does not grow.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058DDF2 ff7 DrawFreezeRing */
+void DrawFreezeRing(void)
 {
-    P_00A21A58 *local_Cb;
-    S_0058DDF2_m8 *local_8;
-    int local_4i;
+    EffectScratchWork *viewMatrix;
+    ShownEffectTask *effect;
+    int age;
 
-    local_8 = (S_0058DDF2_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = func_00660AC0(0);
-    D_008AA350 = func_00688905(7, D_00BAF850);
-    local_4i = local_8->f02;
-    if (local_4i < 3) {
-        D_008AA35A = 0;
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+    freezeRingModel = GetDrawingOfSet(7, freezeSet);
+    age = effect->frame;
+    if (age < 3) {
+        freezeRingFade = 0;
     } else {
-        local_4i -= 3;
-        if (local_4i < 10) {
-            D_008AA35A = (local_4i << 12) / 10;
+        age -= 3;
+        if (age < 10) {
+            freezeRingFade = (age << 12) / 10;
         } else {
-            local_8->f00 = 0xffff;
+            effect->state = 0xffff;
             return;
         }
     }
-    D_00BAF8A8 = local_8->f14;
-    D_00BAF898 = D_00BAF8A8;
-    D_00BAF8AA = local_8->f04;
-    D_00BAF8AE = local_8->f06;
-    D_00BAF8B2 = local_8->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00BAF898, (S_00660E0B_8 *)local_Cb);
-    func_00663133((S_00663133_8 *)local_Cb);
-    func_006631C7((S_00660E0B_8 *)local_Cb);
-    func_00662E1F(0, 0, 0);
-    D_00BAF844 = func_005D1B14((S_005D1B14_8 *)&D_008AA350, D_00BD27D8 + 112, 12, D_00BAF844);
-    if (!D_00DB2454) {
-        local_8->f14 += local_8->f16;
-        local_8->f16 = local_8->f16 * 0x950 >> 12;
-        local_8->f02++;
+    freezeRingScaleZ = effect->valueC;
+    freezeRingScaleX = freezeRingScaleZ;
+    freezeRingX = effect->x;
+    freezeRingY = effect->y;
+    freezeRingZ = effect->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&freezeRingScaleX, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    freezePacketPointer = DrawEffectModel((ModelDrawRequest *)&freezeRingModel, battleOrderingTable + 112, 12, freezePacketPointer);
+    if (!battlePaused) {
+        effect->valueC += effect->stepC;
+        effect->stepC = effect->stepC * 0x950 >> 12;
+        effect->frame++;
     }
 }
 
-/* @draft 0x0058DF6A ff7 func_0058DF6A */
-void func_0058DF6A(void)
+/* WHAT IT DOES: Starts the mist round the ice of Freeze.
+ * HOW: For 40 frames, three puffs a frame that sink from up to 3000 over the ground, and three
+ *      that crawl outwards over the ground. All start 1000 to 1500 from the middle and have a
+ *      random size. It halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058DF6A ff7 StartFreezeMist */
+void StartFreezeMist(void)
 {
-    S_0058DF6A_m14 *local_14i;
-    int local_10d;
-    int local_Cf;
-    S_0058DF6A_m8 *local_8f;
-    int local_4i;
+    MovingEffectTask *mist;
+    int i;
+    int oneDistance;
+    EffectTask *effect;
+    int angle;
 
-    local_8f = (S_0058DF6A_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        for (local_10d = 0; local_10d < 3; local_10d++) {
-            local_14i = (S_0058DF6A_m14 *)(func_005BEBC0((int)func_0058E1BF) * 32 + (int)&D_00BECDC8[0].f00);
-            local_4i = rand() & 0xfff;
-            local_Cf = rand() % 500 + 1000;
-            local_14i->f04 = local_8f->f04 + (func_00661FF8(local_4i) * local_Cf >> 12);
-            local_14i->f06 = -(rand() % 0x9c4 + 500);
-            local_14i->f08 = local_8f->f08 + (func_00661FBD(local_4i) * local_Cf >> 12);
-            local_14i->f0C = 0;
-            local_14i->f0E = 50;
-            local_14i->f10 = 0;
-            local_14i->f14 = rand() % 0x2800 + 0x1000;
+        for (i = 0; i < 3; i++) {
+            mist = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFreezeMistPuff)];
+            angle = rand() & 0xfff;
+            oneDistance = rand() % 500 + 1000;
+            mist->x = effect->x + (PsxSin(angle) * oneDistance >> 12);
+            mist->y = -(rand() % 0x9c4 + 500);
+            mist->z = effect->z + (PsxCos(angle) * oneDistance >> 12);
+            mist->stepX = 0;
+            mist->stepY = 50;
+            mist->stepZ = 0;
+            mist->valueC = rand() % 0x2800 + 0x1000;
         }
-        for (local_10d = 0; local_10d < 3; local_10d++) {
-            local_14i = (S_0058DF6A_m14 *)(func_005BEBC0((int)func_0058E1BF) * 32 + (int)&D_00BECDC8[0].f00);
-            local_4i = rand() & 0xfff;
-            local_Cf = rand() % 500 + 1000;
-            local_14i->f04 = local_8f->f04 + (func_00661FF8(local_4i) * local_Cf >> 12);
-            local_14i->f06 = 0;
-            local_14i->f08 = local_8f->f08 + (func_00661FBD(local_4i) * local_Cf >> 12);
-            local_14i->f0C = func_00661FF8(local_4i) * 130 >> 12;
-            local_14i->f0E = 0;
-            local_14i->f10 = func_00661FBD(local_4i) * 130 >> 12;
-            local_14i->f14 = rand() % 0x2800 + 0x1000;
+        for (i = 0; i < 3; i++) {
+            mist = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFreezeMistPuff)];
+            angle = rand() & 0xfff;
+            oneDistance = rand() % 500 + 1000;
+            mist->x = effect->x + (PsxSin(angle) * oneDistance >> 12);
+            mist->y = 0;
+            mist->z = effect->z + (PsxCos(angle) * oneDistance >> 12);
+            mist->stepX = PsxSin(angle) * 130 >> 12;
+            mist->stepY = 0;
+            mist->stepZ = PsxCos(angle) * 130 >> 12;
+            mist->valueC = rand() % 0x2800 + 0x1000;
         }
-        local_8f->f02++;
-        if (local_8f->f02 >= 40) {
-            local_8f->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame >= 40) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0058E1BF ff7 func_0058E1BF */
-void func_0058E1BF(void)
+/* WHAT IT DOES: Moves and draws one puff of the mist of Freeze.
+ * HOW: A sprite that faces the camera and ends with its last frame. It stands still while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058E1BF ff7 DrawFreezeMistPuff */
+void DrawFreezeMistPuff(void)
 {
-    S_0058E1BF_m4 *local_4i;
+    MovingEffectTask *puff;
 
-    local_4i = (S_0058E1BF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008AA360 = func_00688985(6, D_00BAF850);
-    D_008AA364 = func_00688945(6, D_00BAF850);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, 0);
-    D_008AA36C = local_4i->f02;
-    D_00BAF844 = func_005D1F6B((S_005D1F6B_8 *)&D_008AA360, D_00BD27D8 + 112, 12, D_00BAF844);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (D_008AA360 && local_4i->f02 >= D_008AA360->f00->f04) {
-            local_4i->f00 = 0xffff;
+    puff = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    freezeMistAnimation = GetSecondOfSet(6, freezeSet);
+    freezeMistTexture = GetSpriteOfSet(6, freezeSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)puff + 4), puff->valueC, 0);
+    freezeMistFrame = puff->frame;
+    freezePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&freezeMistAnimation, battleOrderingTable + 112, 12, freezePacketPointer);
+    if (!battlePaused) {
+        puff->frame++;
+        puff->x += puff->stepX;
+        puff->y += puff->stepY;
+        puff->z += puff->stepZ;
+        if (freezeMistAnimation && puff->frame >= freezeMistAnimation->kind->frameCount) {
+            puff->state = 0xffff;
         }
     }
 }

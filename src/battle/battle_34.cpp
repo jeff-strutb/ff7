@@ -1,139 +1,167 @@
 #include "game.h"
 
-/* @draft 0x005D29A0 ff7 func_005D29A0 */
-void func_005D29A0(S_005D29A0_8 *arg0, S_00663133_8 *arg1, S_00663133_8 *arg2)
+/* WHAT IT DOES: Works out a matrix as seen from another one, mostly the camera.
+ * HOW: Takes the difference of the two places, turns it back with the transposed first matrix,
+ *      and multiplies the turns.
+ * Entry: the matrix that looks, the matrix looked at, and the result.
+ * Exit: nothing; the result is written. */
+/* @implements 0x005D29A0 ff7 MakeMatrixRelative */
+void MakeMatrixRelative(PsxTurnMatrix *view, PsxTurnMatrix *seen, PsxTurnMatrix *result)
 {
-    arg2->f12 = arg1->f12 - arg0->f12;
-    arg2->f16 = arg1->f16 - arg0->f16;
-    arg2->f1A = arg1->f1A - arg0->f1A;
-    func_00663251((int)arg0, arg2);
-    func_00661763((S_005D2B8F_C *)arg2, (P_00A21A58 *)((int)arg2 + 18), (S_00661763_10 *)((int)arg2 + 18));
-    func_006619F6(arg2, (S_005D2B8F_C *)arg1);
+    result->transX = seen->transX - view->transX;
+    result->transY = seen->transY - view->transY;
+    result->transZ = seen->transZ - view->transZ;
+    PsxTransposeMatrix((int)view, result);
+    PsxApplyMatrixLV((PsxMatrix *)result, (EffectScratchWork *)((int)result + 18), (EffectScratchWork *)((int)result + 18));
+    PsxMulMatrix(result, (PsxMatrix *)seen);
 }
 
-/* @draft 0x005D2A15 ff7 func_005D2A15 */
-S_005D2B8F_C *func_005D2A15(P_009E5084 *arg0, int arg1, S_005D2B8F_C *arg2)
+/* WHAT IT DOES: Sets the matrix for a picture that faces the camera at a point, moved along the
+ *      line of sight by a given depth.
+ * HOW: Only the shift is worked out: the point goes through the camera matrix, and is then
+ *      moved along the line of sight. The turn stays as it is.
+ * Entry: the point, how far to move it from the camera, below 0 for nearer, and the matrix.
+ * Exit: the matrix. */
+/* @implements 0x005D2A15 ff7 PlaceBillboard */
+PsxMatrix *PlaceBillboard(EffectScratchVector *position, int depthChange, PsxMatrix *matrix)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int oneSightZ;
+    int unused;
+    int flags;
 
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C(arg0, (P_00A21A58 *)((int)arg2 + 18), (int *)(int)&local_4i);
-    if (arg1) {
-        func_00663370((P_00A21A58 *)((int)arg2 + 18), (P_00A21A58 *)(int)&local_14i);
-        arg2->f12 += local_14i * arg1 >> 12;
-        arg2->f16 += local_10d * arg1 >> 12;
-        arg2->f1A += local_Cf * arg1 >> 12;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans(position, (EffectScratchWork *)((int)matrix + 18), &flags);
+    if (depthChange) {
+        PsxVectorNormal((EffectScratchWork *)((int)matrix + 18), (EffectScratchWork *)&directionX);
+        matrix->transX += directionX * depthChange >> 12;
+        matrix->transY += directionY * depthChange >> 12;
+        matrix->transZ += oneSightZ * depthChange >> 12;
     }
-    return arg2;
+    return matrix;
 }
 
-/* @draft 0x005D2AB4 ff7 func_005D2AB4 */
-S_00663133_8 *func_005D2AB4(P_009E5084 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Sets the matrix for a scaled picture that faces the camera at a point.
+ * HOW: The turn has only the scale on its diagonal. The point goes through the camera matrix
+ *      and is moved along the line of sight. The matrix is then made the present one.
+ * Entry: the point, the scale with 0x1000 for 1, and how far to move the point from the camera,
+ *        below 0 for nearer.
+ * Exit: the matrix, which the next call uses again. */
+/* @implements 0x005D2AB4 ff7 PlaceScaledBillboard */
+PsxTurnMatrix *PlaceScaledBillboard(EffectScratchVector *position, s16 size, int depthChange)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int oneSightZ;
+    int unused;
+    int flags;
 
-    D_00BF80F0 = arg1;
-    D_00BF80E8 = D_00BF80F0;
-    D_00BF80E0 = D_00BF80E8;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C(arg0, (P_00A21A58 *)&D_00BF80F2, (int *)(int)&local_4i);
-    if (arg2) {
-        func_00663370((P_00A21A58 *)&D_00BF80F2, (P_00A21A58 *)(int)&local_14i);
-        D_00BF80F2 += local_14i * arg2 >> 12;
-        D_00BF80F6 += local_10d * arg2 >> 12;
-        D_00BF80FA += local_Cf * arg2 >> 12;
+    billboardScaleZ = size;
+    billboardScaleY = billboardScaleZ;
+    billboardMatrix = billboardScaleY;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans(position, (EffectScratchWork *)&billboardShiftX, &flags);
+    if (depthChange) {
+        PsxVectorNormal((EffectScratchWork *)&billboardShiftX, (EffectScratchWork *)&directionX);
+        billboardShiftX += directionX * depthChange >> 12;
+        billboardShiftY += directionY * depthChange >> 12;
+        billboardShiftZ += oneSightZ * depthChange >> 12;
     }
-    func_00663133((S_00663133_8 *)&D_00BF80E0);
-    func_006631C7((S_00660E0B_8 *)&D_00BF80E0);
-    return (S_00663133_8 *)&D_00BF80E0;
+    PsxSetRotMatrix((PsxTurnMatrix *)&billboardMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&billboardMatrix);
+    return (PsxTurnMatrix *)&billboardMatrix;
 }
 
-/* @draft 0x005D2B8F ff7 func_005D2B8F */
+/* WHAT IT DOES: Builds a turn matrix whose third column points along a direction.
+ * HOW: Brings the direction to length 1, takes a level vector square to it as the first column,
+ *      and the outer product of the two as the second.
+ * Entry: the direction as the first three words of a matrix, and the matrix to fill.
+ * Exit: nothing; the matrix is written. */
+/* @implements 0x005D2B8F ff7 BuildDirectionMatrix */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_005D2B8F(P_00A76A1C *arg0, S_005D2B8F_C *arg1)
+void BuildDirectionMatrix(PsxMatrix *direction, PsxMatrix *matrix)
 {
-    int local_30k;
-    int local_2Ck;
-    int local_28i;
-    int unused_24a;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int theDirectionX;
+    int thisDirectionY;
+    int directionZ;
+    int ownUnused;
+    int uprightX;
+    int myUpY;
+    int upZ;
+    int clearedWork;
+    int sideX;
+    int ownSideY;
+    int levelZ;
+    int unused;
 
-    local_20d = 0;
-    local_1Ch = -0x1000;
-    local_18c = 0;
-    memset((char *)(int)&local_14p, 0, 4);
-    local_30k = arg0->f00;
-    local_2Ck = arg0->f02;
-    local_28i = arg0->f04;
-    func_00663370((P_00A21A58 *)(int)&local_30k, (P_00A21A58 *)(int)&local_30k);
-    local_10a = local_28i;
-    local_Cj = 0;
-    local_8h = -local_30k;
-    func_00663370((P_00A21A58 *)(int)&local_10a, (P_00A21A58 *)(int)&local_10a);
-    func_0066365F((P_00A97BB4 *)(int)&local_30k, (P_00A97BB4 *)(int)&local_10a, (P_00A21A58 *)(int)&local_20d);
-    func_00663370((P_00A21A58 *)(int)&local_20d, (P_00A21A58 *)(int)&local_20d);
-    arg1->f00 = local_10a;
-    arg1->f06 = local_Cj;
-    arg1->f0C = local_8h;
-    arg1->f02 = local_20d;
-    arg1->f08 = local_1Ch;
-    arg1->f0E = local_18c;
-    arg1->f04 = local_30k;
-    arg1->f0A = local_2Ck;
-    arg1->f10 = local_28i;
+    uprightX = 0;
+    myUpY = -0x1000;
+    upZ = 0;
+    memset(&clearedWork, 0, 4);
+    theDirectionX = direction->m00;
+    thisDirectionY = direction->m01;
+    directionZ = direction->m02;
+    PsxVectorNormal((EffectScratchWork *)&theDirectionX, (EffectScratchWork *)&theDirectionX);
+    sideX = directionZ;
+    ownSideY = 0;
+    levelZ = -theDirectionX;
+    PsxVectorNormal((EffectScratchWork *)&sideX, (EffectScratchWork *)&sideX);
+    PsxOuterProduct12((ScaleWork *)&theDirectionX, (ScaleWork *)&sideX, (EffectScratchWork *)&uprightX);
+    PsxVectorNormal((EffectScratchWork *)&uprightX, (EffectScratchWork *)&uprightX);
+    matrix->m00 = sideX;
+    matrix->m10 = ownSideY;
+    matrix->m20 = levelZ;
+    matrix->m01 = uprightX;
+    matrix->m11 = myUpY;
+    matrix->m21 = upZ;
+    matrix->m02 = theDirectionX;
+    matrix->m12 = thisDirectionY;
+    matrix->m22 = directionZ;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005D2C8B ff7 func_005D2C8B */
-void func_005D2C8B(S_005D2C8B_8 *arg0)
+/* WHAT IT DOES: Keeps the second column of a matrix and makes the other two square to it with
+ *      length 1.
+ * HOW: Brings the second column to length 1. The first column becomes a vector square to it
+ *      without a third part, and the third column the outer product of the two.
+ * Entry: the matrix.
+ * Exit: nothing; the matrix is changed. */
+/* @implements 0x005D2C8B ff7 OrthonormalizeFromSecondColumn */
+void OrthonormalizeFromSecondColumn(PsxMatrixFromAxis *matrix)
 {
-    int local_30k;
-    int local_2Ck;
-    int local_28i;
-    int unused_24a;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    int unused_14;
-    s16 local_10a;
-    s16 local_Cj;
-    s16 local_8h;
-    int unused_4m;
+    int thisAxisX;
+    int axisY;
+    int keptZ;
+    int notUsed;
+    int curSideX;
+    int sideY;
+    int sideZNow;
+    int spare;
+    s16 thirdX;
+    s16 oneThirdY;
+    s16 thirdZNow;
+    int unused;
 
-    local_30k = arg0->f02;
-    local_2Ck = arg0->f08;
-    local_28i = arg0->f0E;
-    func_00663370((P_00A21A58 *)(int)&local_30k, (P_00A21A58 *)(int)&local_30k);
-    arg0->f02 = local_30k;
-    arg0->f08 = local_2Ck;
-    arg0->f0E = local_28i;
-    local_20d = local_2Ck;
-    local_1Ch = -local_30k;
-    local_18c = 0;
-    func_00663370((P_00A21A58 *)(int)&local_20d, (P_00A21A58 *)(int)&local_20d);
-    arg0->f00 = local_20d;
-    arg0->f06 = local_1Ch;
-    arg0->f0C = local_18c;
-    func_0066365F((P_00A97BB4 *)(int)&local_20d, (P_00A97BB4 *)(int)&local_30k, (P_00A21A58 *)(int)&local_10a);
-    func_00663370((P_00A21A58 *)(int)&local_10a, (P_00A21A58 *)(int)&local_10a);
-    arg0->f04 = local_10a;
-    arg0->f0A = local_Cj;
-    arg0->f10 = local_8h;
+    thisAxisX = matrix->m01;
+    axisY = matrix->m11;
+    keptZ = matrix->m21;
+    PsxVectorNormal((EffectScratchWork *)&thisAxisX, (EffectScratchWork *)&thisAxisX);
+    matrix->m01 = thisAxisX;
+    matrix->m11 = axisY;
+    matrix->m21 = keptZ;
+    curSideX = axisY;
+    sideY = -thisAxisX;
+    sideZNow = 0;
+    PsxVectorNormal((EffectScratchWork *)&curSideX, (EffectScratchWork *)&curSideX);
+    matrix->m00 = curSideX;
+    matrix->m10 = sideY;
+    matrix->m20 = sideZNow;
+    PsxOuterProduct12((ScaleWork *)&curSideX, (ScaleWork *)&thisAxisX, (EffectScratchWork *)&thirdX);
+    PsxVectorNormal((EffectScratchWork *)&thirdX, (EffectScratchWork *)&thirdX);
+    matrix->m02 = thirdX;
+    matrix->m12 = oneThirdY;
+    matrix->m22 = thirdZNow;
 }

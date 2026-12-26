@@ -1,164 +1,191 @@
 #include "game.h"
 
-/* @draft 0x006460A0 ff7 func_006460A0 */
-int func_006460A0(void)
+/* WHAT IT DOES: Takes memory for the 42 lists of tiles that wait to be drawn, one for each
+ *      texture page.
+ * HOW: An older set is freed first. Each list has a count and room for 256 tiles.
+ * Entry: nothing.
+ * Exit: 1, or 0 when there is no memory; the lists are empty. */
+/* @implements 0x006460A0 ff7 AllocTileLists */
+int AllocTileLists(void)
 {
-    if (D_00CF16C0) {
-        func_0065F610((int)D_00CF16C0, D_008FDF44, 83);
+    if (queuedTiles) {
+        FreeMemory((int)queuedTiles, tileListSourceName, 83);
     }
-    D_00CF16C0 = (P_00CF16C0 *)func_0065F871(0x3f0a8, "C:\\FF7\\field\\src\\ad_list.cpp", 86);
-    if (!D_00CF16C0) {
+    queuedTiles = (QueuedTileList *)AllocateMemory(0x3f0a8, "C:\\FF7\\field\\src\\ad_list.cpp", 86);
+    if (!queuedTiles) {
         return 0;
     }
-    func_00646120();
+    ClearTileLists();
     return 1;
 }
 
-/* @draft 0x006460F3 ff7 func_006460F3 */
-void func_006460F3(void)
+/* WHAT IT DOES: Gives the lists of waiting tiles back.
+ * HOW: Frees the block when there is one and sets its address to 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006460F3 ff7 FreeTileLists */
+void FreeTileLists(void)
 {
-    if (D_00CF16C0) {
-        func_0065F610((int)D_00CF16C0, "C:\\FF7\\field\\src\\ad_list.cpp", 100);
-        D_00CF16C0 = 0;
+    if (queuedTiles) {
+        FreeMemory((int)queuedTiles, "C:\\FF7\\field\\src\\ad_list.cpp", 100);
+        queuedTiles = 0;
     }
 }
 
-/* @draft 0x00646120 ff7 func_00646120 */
-void func_00646120(void)
+/* WHAT IT DOES: Empties the 42 lists of waiting tiles, as is done for each new frame.
+ * HOW: Sets the count of each list to 0; the entries stay.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00646120 ff7 ClearTileLists */
+void ClearTileLists(void)
 {
-    int local_4i;
+    int page;
 
-    if (D_00CF16C0) {
-        for (local_4i = 0; local_4i < 42; local_4i++) {
-            D_00CF16C0[local_4i].f00 = 0;
+    if (queuedTiles) {
+        for (page = 0; page < 42; page++) {
+            queuedTiles[page].tileCount = 0;
         }
     }
 }
 
-/* @draft 0x00646161 ff7 func_00646161 */
-void func_00646161(float arg0, float arg1, int arg2, S_00428FFC_mC *arg3, S_00428FFC_mC *arg4, S_00428FFC_mC *arg5, int arg6)
+/* WHAT IT DOES: Puts a tile of the background on the list of its texture page.
+ * HOW: The place gets the origin of the field on the screen added. The list has room for 256
+ *      tiles; whether it is full is not looked at.
+ * Entry: the place across and down, the depth, the place across and down in the texture, the
+ *        palette, the texture page.
+ * Exit: nothing. */
+/* @implements 0x00646161 ff7 QueueTile */
+void QueueTile(float x, float y, int depth, int textureX, int textureY, void *palette, int page)
 {
-    *(float *)((char *)D_00CF16C0 + arg6 * 6148 + D_00CF16C0[arg6].f00 * 24 + 4) = (float)D_00CF08B4 + arg0;
-    *(float *)((char *)D_00CF16C0 + arg6 * 6148 + D_00CF16C0[arg6].f00 * 24 + 8) = (float)D_00CF08B8 + arg1;
-    *(int *)((char *)D_00CF16C0 + arg6 * 6148 + D_00CF16C0[arg6].f00 * 24 + 12) = arg2;
-    *(int *)((char *)D_00CF16C0 + arg6 * 6148 + D_00CF16C0[arg6].f00 * 24 + 16) = (int)arg3;
-    *(int *)((char *)D_00CF16C0 + arg6 * 6148 + D_00CF16C0[arg6].f00 * 24 + 20) = (int)arg4;
-    *(int *)((char *)D_00CF16C0 + arg6 * 6148 + D_00CF16C0[arg6].f00 * 24 + 24) = (int)arg5;
-    D_00CF16C0[arg6].f00++;
+    *(float *)((char *)queuedTiles + page * 6148 + queuedTiles[page].tileCount * 24 + 4) = (float)fieldOriginX + x;
+    *(float *)((char *)queuedTiles + page * 6148 + queuedTiles[page].tileCount * 24 + 8) = (float)fieldOriginY + y;
+    *(int *)((char *)queuedTiles + page * 6148 + queuedTiles[page].tileCount * 24 + 12) = depth;
+    *(int *)((char *)queuedTiles + page * 6148 + queuedTiles[page].tileCount * 24 + 16) = textureX;
+    *(int *)((char *)queuedTiles + page * 6148 + queuedTiles[page].tileCount * 24 + 20) = textureY;
+    *(int *)((char *)queuedTiles + page * 6148 + queuedTiles[page].tileCount * 24 + 24) = (int)palette;
+    queuedTiles[page].tileCount++;
 }
 
-/* @draft 0x006462A2 ff7 func_006462A2 */
-void func_006462A2(void)
+/* WHAT IT DOES: Turns all waiting tiles into rectangles in the drawing lists of their texture
+ *      pages.
+ * HOW: A page holds tiles of 16 pixels, or of 32 pixels that are drawn at twice the size. For
+ *      each tile four corners are written: upper left, lower left, upper right and lower right,
+ *      all with the tint of the field and without fog. On pages with palettes each tile also
+ *      stores its palette's number. A page that got tiles is marked, so that it is drawn.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006462A2 ff7 WriteQueuedTiles */
+void WriteQueuedTiles(void)
 {
-    S_006462A2_m30 *local_30k;
-    S_006462A2_m2C *local_2Ck;
-    S_006462A2_m28 *local_28i;
-    S_00428FFC_mC *local_24g;
-    S_006462A2_m20 *local_20d;
-    S_006462A2_m1C *local_1Ch;
-    S_006462A2_m18 *local_18c;
-    S_00428FFC_mC *local_14p;
-    int local_10a;
-    int local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *thisPlainCornerFour;
+    PlainTileCornerThree *plainCornerThreeUsed;
+    PlainTileCornerTwo *thePlainCornerTwo;
+    PlainTileCornerOne *plainCornerOne;
+    ScreenVertex *cornerFour;
+    TileCornerThree *cornerThree;
+    TileCornerTwo *cornerTwo;
+    TileCornerOne *cornerOne;
+    int oneTile;
+    int curPage;
+    float tileSize;
+    float thisTextureSize;
 
-    for (local_Cj = 0; local_Cj < 42; local_Cj++) {
-        if (D_00CF16C0[local_Cj].f00 > 0) {
-            if (!*(u16 *)((char *)D_00CF1320[local_Cj] + 24)) {
-                local_4i = 0.0625f;
-                local_8h = D_00CF08CC;
+    for (curPage = 0; curPage < 42; curPage++) {
+        if (queuedTiles[curPage].tileCount > 0) {
+            if (!*(u16 *)((char *)tilePages[curPage] + 24)) {
+                thisTextureSize = 0.0625f;
+                tileSize = fieldTileSize;
             } else {
-                local_4i = 0.125f;
-                local_8h = D_00CF08CC * 2.0f;
+                thisTextureSize = 0.125f;
+                tileSize = fieldTileSize * 2.0f;
             }
-            if (func_0066DC3B(D_00CF16C0[local_Cj].f00, (S_00428FFC_mC *)*(int *)((char *)D_00CF1320[local_Cj] + 8))) {
-                if (*(u16 *)((char *)D_00CF1320[local_Cj] + 26) != 2) {
-                    for (local_10a = 0; local_10a < D_00CF16C0[local_Cj].f00; local_10a++) {
-                        *(u8 *)*(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 120) = *(u8 *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 24);
-                        *(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 124) = *(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 24);
-                        local_14p = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 112);
-                        *(int *)local_14p = *(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 4);
-                        *(int *)((char *)local_14p + 4) = *(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 8);
-                        *(int *)((char *)local_14p + 8) = *(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 12);
-                        local_14p->f0C = 1.0f;
-                        *(int *)((char *)local_14p + 16) = D_008FCA60;
-                        local_14p->f14 = -1.7014118e+38f;
-                        *(int *)((char *)local_14p + 24) = *(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 16);
-                        *(int *)((char *)local_14p + 28) = *(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 20);
-                        local_18c = (S_006462A2_m18 *)(*(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 112) + 32);
-                        local_18c->f00 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 4);
-                        local_18c->f04 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 8) + local_8h;
-                        local_18c->f08 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 12);
-                        local_18c->f0C = 0x3f800000;
-                        local_18c->f10 = D_008FCA60;
-                        local_18c->f14 = -0x1000000;
-                        local_18c->f18 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 16);
-                        local_18c->f1C = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 20) + local_4i;
-                        local_1Ch = (S_006462A2_m1C *)(*(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 112) + 64);
-                        local_1Ch->f00 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 4) + local_8h;
-                        local_1Ch->f04 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 8);
-                        local_1Ch->f08 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 12);
-                        local_1Ch->f0C = 0x3f800000;
-                        local_1Ch->f10 = D_008FCA60;
-                        local_1Ch->f14 = -0x1000000;
-                        local_1Ch->f18 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 16) + local_4i;
-                        local_1Ch->f1C = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 20);
-                        local_20d = (S_006462A2_m20 *)(*(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 112) + 96);
-                        local_20d->f00 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 4) + local_8h;
-                        local_20d->f04 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 8) + local_8h;
-                        local_20d->f08 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 12);
-                        local_20d->f0C = 0x3f800000;
-                        local_20d->f10 = D_008FCA60;
-                        local_20d->f14 = -0x1000000;
-                        local_20d->f18 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 16) + local_4i;
-                        local_20d->f1C = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 20) + local_4i;
-                        *(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 112) += *(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 64);
-                        (*(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 120))++;
+            if (ReserveSpritePrimitives(queuedTiles[curPage].tileCount, (DrawingList *)*(int *)((char *)tilePages[curPage] + 8))) {
+                if (*(u16 *)((char *)tilePages[curPage] + 26) != 2) {
+                    for (oneTile = 0; oneTile < queuedTiles[curPage].tileCount; oneTile++) {
+                        *(u8 *)*(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 120) = *(u8 *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 24);
+                        *(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 124) = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 24);
+                        cornerOne = (TileCornerOne *)*(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 112);
+                        *(int *)cornerOne = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4);
+                        *(int *)((char *)cornerOne + 4) = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8);
+                        *(int *)((char *)cornerOne + 8) = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                        cornerOne->rhw = 1.0f;
+                        *(int *)((char *)cornerOne + 16) = fieldTintColour;
+                        cornerOne->specular = -1.7014118e+38f;
+                        *(int *)((char *)cornerOne + 24) = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16);
+                        *(int *)((char *)cornerOne + 28) = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20);
+                        cornerTwo = (TileCornerTwo *)(*(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 112) + 32);
+                        cornerTwo->x = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4);
+                        cornerTwo->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize;
+                        cornerTwo->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                        cornerTwo->rhw = 0x3f800000;
+                        cornerTwo->colour = fieldTintColour;
+                        cornerTwo->specular = -0x1000000;
+                        cornerTwo->u = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16);
+                        cornerTwo->v = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20) + thisTextureSize;
+                        cornerThree = (TileCornerThree *)(*(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 112) + 64);
+                        cornerThree->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize;
+                        cornerThree->y = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8);
+                        cornerThree->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                        cornerThree->rhw = 0x3f800000;
+                        cornerThree->colour = fieldTintColour;
+                        cornerThree->specular = -0x1000000;
+                        cornerThree->u = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16) + thisTextureSize;
+                        cornerThree->v = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20);
+                        cornerFour = (ScreenVertex *)(*(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 112) + 96);
+                        cornerFour->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize;
+                        cornerFour->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize;
+                        cornerFour->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                        cornerFour->rhw = 0x3f800000;
+                        cornerFour->colour = fieldTintColour;
+                        cornerFour->specular = -0x1000000;
+                        *(float *)&cornerFour->u = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16) + thisTextureSize;
+                        *(float *)&cornerFour->v = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20) + thisTextureSize;
+                        *(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 112) += *(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 64);
+                        (*(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 120))++;
                     }
                 } else {
-                    for (local_10a = 0; local_10a < D_00CF16C0[local_Cj].f00; local_10a++) {
-                        local_24g = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 112);
-                        *(int *)local_24g = *(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 4);
-                        *(int *)((char *)local_24g + 4) = *(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 8);
-                        *(int *)((char *)local_24g + 8) = *(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 12);
-                        local_24g->f0C = 1.0f;
-                        *(int *)((char *)local_24g + 16) = D_008FCA60;
-                        local_24g->f14 = -1.7014118e+38f;
-                        *(int *)((char *)local_24g + 24) = *(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 16);
-                        *(int *)((char *)local_24g + 28) = *(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 20);
-                        local_28i = (S_006462A2_m28 *)(*(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 112) + 32);
-                        local_28i->f00 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 4);
-                        local_28i->f04 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 8) + local_8h;
-                        local_28i->f08 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 12);
-                        local_28i->f0C = 0x3f800000;
-                        local_28i->f10 = D_008FCA60;
-                        local_28i->f14 = -0x1000000;
-                        local_28i->f18 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 16);
-                        local_28i->f1C = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 20) + local_4i;
-                        local_2Ck = (S_006462A2_m2C *)(*(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 112) + 64);
-                        local_2Ck->f00 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 4) + local_8h;
-                        local_2Ck->f04 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 8);
-                        local_2Ck->f08 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 12);
-                        local_2Ck->f0C = 0x3f800000;
-                        local_2Ck->f10 = D_008FCA60;
-                        local_2Ck->f14 = -0x1000000;
-                        local_2Ck->f18 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 16) + local_4i;
-                        local_2Ck->f1C = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 20);
-                        local_30k = (S_006462A2_m30 *)(*(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 112) + 96);
-                        local_30k->f00 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 4) + local_8h;
-                        local_30k->f04 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 8) + local_8h;
-                        local_30k->f08 = (S_00428FFC_mC *)*(int *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 12);
-                        local_30k->f0C = 0x3f800000;
-                        local_30k->f10 = D_008FCA60;
-                        local_30k->f14 = -0x1000000;
-                        local_30k->f18 = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 16) + local_4i;
-                        local_30k->f1C = *(float *)((char *)D_00CF16C0 + local_Cj * 6148 + local_10a * 24 + 20) + local_4i;
-                        *(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 112) += *(int *)((char *)*(int *)((char *)D_00CF1320[local_Cj] + 8) + 64);
+                    for (oneTile = 0; oneTile < queuedTiles[curPage].tileCount; oneTile++) {
+                        plainCornerOne = (PlainTileCornerOne *)*(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 112);
+                        *(int *)plainCornerOne = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4);
+                        *(int *)((char *)plainCornerOne + 4) = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8);
+                        *(int *)((char *)plainCornerOne + 8) = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                        plainCornerOne->rhw = 1.0f;
+                        *(int *)((char *)plainCornerOne + 16) = fieldTintColour;
+                        plainCornerOne->specular = -1.7014118e+38f;
+                        *(int *)((char *)plainCornerOne + 24) = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16);
+                        *(int *)((char *)plainCornerOne + 28) = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20);
+                        thePlainCornerTwo = (PlainTileCornerTwo *)(*(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 112) + 32);
+                        thePlainCornerTwo->x = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4);
+                        thePlainCornerTwo->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize;
+                        thePlainCornerTwo->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                        thePlainCornerTwo->rhw = 0x3f800000;
+                        thePlainCornerTwo->colour = fieldTintColour;
+                        thePlainCornerTwo->specular = -0x1000000;
+                        thePlainCornerTwo->u = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16);
+                        thePlainCornerTwo->v = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20) + thisTextureSize;
+                        plainCornerThreeUsed = (PlainTileCornerThree *)(*(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 112) + 64);
+                        plainCornerThreeUsed->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize;
+                        plainCornerThreeUsed->y = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8);
+                        plainCornerThreeUsed->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                        plainCornerThreeUsed->rhw = 0x3f800000;
+                        plainCornerThreeUsed->colour = fieldTintColour;
+                        plainCornerThreeUsed->specular = -0x1000000;
+                        plainCornerThreeUsed->u = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16) + thisTextureSize;
+                        plainCornerThreeUsed->v = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20);
+                        thisPlainCornerFour = (ScreenVertex *)(*(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 112) + 96);
+                        thisPlainCornerFour->x = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 4) + tileSize;
+                        thisPlainCornerFour->y = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 8) + tileSize;
+                        thisPlainCornerFour->z = *(int *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 12);
+                        thisPlainCornerFour->rhw = 0x3f800000;
+                        thisPlainCornerFour->colour = fieldTintColour;
+                        thisPlainCornerFour->specular = -0x1000000;
+                        *(float *)&thisPlainCornerFour->u = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 16) + thisTextureSize;
+                        *(float *)&thisPlainCornerFour->v = *(float *)((char *)queuedTiles + curPage * 6148 + oneTile * 24 + 20) + thisTextureSize;
+                        *(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 112) += *(int *)((char *)*(int *)((char *)tilePages[curPage] + 8) + 64);
                     }
                 }
             }
-            *(int *)((char *)D_00CF1320[local_Cj] + 20) = 1;
+            *(int *)((char *)tilePages[curPage] + 20) = 1;
         }
     }
 }

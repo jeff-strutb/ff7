@@ -1,1384 +1,1510 @@
 /* @flags /Od /Ob1 */
 #include "game.h"
 
-/* @draft 0x005EAAE0 ff7 func_005EAAE0 */
-void func_005EAAE0(void)
+/* WHAT IT DOES: Clears the 100 places for targets and effects and sets the beam and the sight
+ *      to their start.
+ * HOW: All places are free and form a chain. The beam has its full power of 128 and the sight
+ *      stands in the middle of the screen.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005EAAE0 ff7 SetUpCoasterTargets */
+void SetUpCoasterTargets(void)
 {
-    int local_4i;
+    int slot;
 
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        D_00C312EC[local_4i].f04 = 0xffff;
-        D_00C312EC[local_4i].f06 = 0;
+    for (slot = 0; slot < 100; slot++) {
+        coasterTargetTails[slot].slot = 0xffff;
+        coasterTargetTails[slot].isUsed = 0;
     }
-    D_00C3111C = 0;
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        D_00C31130[local_4i] = local_4i + 1;
+    firstFreeTarget = 0;
+    for (slot = 0; slot < 100; slot++) {
+        nextFreeTarget[slot] = slot + 1;
     }
-    D_00C31200 = 128;
-    D_00C31120 = 0;
-    D_00C31124 = 0;
-    D_00C31208 = 160;
-    D_00C3120C = 120;
-    D_00C30FCC = 0;
-    D_00C38D88 = 0;
-    D_00C31204 = 0;
+    beamPower = 128;
+    shotFired = 0;
+    shotDelay = 0;
+    sightX = 160;
+    sightY = 120;
+    targetsAddedStep = 0;
+    nextTargetRecord = 0;
+    coasterTargetCount = 0;
 }
 
-/* @draft 0x005EABA0 ff7 func_005EABA0 */
-void func_005EABA0(u8 arg0, int arg1)
+/* WHAT IT DOES: Finds the points and the length of a path a target moves on.
+ * HOW: Either one of the paths of the targets, in the blocks 11 to 13 of the data, or one of
+ *      the track, in the blocks 4 to 6.
+ * Entry: the number of the path, and 0 for a path of the targets or 1 for one of the track.
+ * Exit: nothing; the address of the points and their number are set. */
+/* @implements 0x005EABA0 ff7 SelectTargetPath */
+void SelectTargetPath(u8 path, int pathKind)
 {
-    int local_28k;
-    int local_24i;
-    int local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int *local_Ci;
-    int *local_8h;
-    int local_4i;
+    int trackPointsBlockHeld;
+    int oneTrackStartsBlock;
+    int theTrackLengthsBlock;
+    int pathPoints;
+    int thisPointsBlock;
+    int oneStartsBlock;
+    int lengthsOffset;
+    int *lengths;
+    int *starts;
+    int pathStart;
 
-    if (!arg1) {
-        local_10a = Entry_00C30DF4(13);
-        if (local_10a >= D_00C30DEC) {
-            local_Ci = 0;
+    if (!pathKind) {
+        lengthsOffset = CoasterBlockOffset(13);
+        if (lengthsOffset >= coasterDataSize) {
+            lengths = 0;
         } else {
-            local_Ci = (int *)(D_00C30DE8 + local_10a);
+            lengths = (int *)(coasterBlocks + lengthsOffset);
         }
-        local_14c = Entry_00C30DF4(12);
-        if (local_14c >= D_00C30DEC) {
-            local_8h = 0;
+        oneStartsBlock = CoasterBlockOffset(12);
+        if (oneStartsBlock >= coasterDataSize) {
+            starts = 0;
         } else {
-            local_8h = (int *)(D_00C30DE8 + local_14c);
+            starts = (int *)(coasterBlocks + oneStartsBlock);
         }
-        D_00C38D90 = local_Ci[arg0];
-        local_4i = local_8h[arg0];
-        local_18e = Entry_00C30DF4(11);
-        if (local_18e >= D_00C30DEC) {
-            local_1Cg = 0;
+        targetPathLength = lengths[path];
+        pathStart = starts[path];
+        thisPointsBlock = CoasterBlockOffset(11);
+        if (thisPointsBlock >= coasterDataSize) {
+            pathPoints = 0;
         } else {
-            local_1Cg = D_00C30DE8 + local_18e;
+            pathPoints = coasterBlocks + thisPointsBlock;
         }
-        D_00C31210 = (S_005EAD56_C *)(local_1Cg + local_4i);
+        targetPathPoints = (void *)(pathPoints + pathStart);
     }
-    if (arg1 == 1) {
-        local_20f = Entry_00C30DF4(6);
-        if (local_20f >= D_00C30DEC) {
-            local_Ci = 0;
+    if (pathKind == 1) {
+        theTrackLengthsBlock = CoasterBlockOffset(6);
+        if (theTrackLengthsBlock >= coasterDataSize) {
+            lengths = 0;
         } else {
-            local_Ci = (int *)(D_00C30DE8 + local_20f);
+            lengths = (int *)(coasterBlocks + theTrackLengthsBlock);
         }
-        local_24i = Entry_00C30DF4(5);
-        if (local_24i >= D_00C30DEC) {
-            local_8h = 0;
+        oneTrackStartsBlock = CoasterBlockOffset(5);
+        if (oneTrackStartsBlock >= coasterDataSize) {
+            starts = 0;
         } else {
-            local_8h = (int *)(D_00C30DE8 + local_24i);
+            starts = (int *)(coasterBlocks + oneTrackStartsBlock);
         }
-        D_00C38D90 = local_Ci[arg0];
-        local_4i = local_8h[arg0];
-        local_28k = Entry_00C30DF4(4);
-        D_00C31210 = (S_005EAD56_C *)((local_28k >= D_00C30DEC ? 0 : D_00C30DE8 + local_28k) + local_4i);
+        targetPathLength = lengths[path];
+        pathStart = starts[path];
+        trackPointsBlockHeld = CoasterBlockOffset(4);
+        targetPathPoints = (void *)((trackPointsBlockHeld >= coasterDataSize ? 0 : coasterBlocks + trackPointsBlockHeld) + pathStart);
     }
 }
 
-/* @draft 0x005EAD56 ff7 func_005EAD56 */
-void func_005EAD56(int arg0, S_005EAD56_C *arg1, S_005EB53F_m68 *arg2, s8 arg3)
+/* WHAT IT DOES: Sets a target to a place on its path.
+ * HOW: The upper half of the position is a point of the path, the lower half the share of the
+ *      way to the next point. Unless told otherwise, y and z change their signs.
+ * Entry: the position, the points of the path, the target, and nonzero to keep the signs of y
+ *        and z.
+ * Exit: nothing; the place of the target is set. */
+/* @implements 0x005EAD56 ff7 GetTargetPathPlace */
+void GetTargetPathPlace(int position, void *pathPoints, CoasterTarget *target, s8 keepsSigns)
 {
-    s16 local_28k[2];
-    s16 local_24i;
-    int local_20f;
-    s16 local_1Cg[2];
-    s16 local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int unused_8k;
-    int local_4i;
+    s16 thisNextPoint[2];
+    s16 zNext;
+    int myShare;
+    s16 myHerePoint[2];
+    s16 zHere;
+    int theStepX;
+    int differenceY;
+    int stepZ;
+    int notUsed;
+    int pathPoint;
 
-    local_4i = (u32)(arg0 & ~0xffff) >> 16;
-    local_20f = arg0 & 0xffff;
-    local_1Cg[0] = *(s16 *)((char *)arg1 + local_4i * 8);
-    local_1Cg[1] = *(s16 *)((char *)arg1 + local_4i * 8 + 2);
-    local_18e = *(s16 *)((char *)arg1 + local_4i * 8 + 4);
-    local_28k[0] = *(s16 *)((char *)arg1 + local_4i * 8 + 8);
-    local_28k[1] = *(s16 *)((char *)arg1 + local_4i * 8 + 10);
-    local_24i = *(s16 *)((char *)arg1 + local_4i * 8 + 12);
-    local_14c = local_28k[0] - local_1Cg[0];
-    local_10a = local_28k[1] - local_1Cg[1];
-    local_Ci = local_24i - local_18e;
-    local_14c *= local_20f;
-    local_10a *= local_20f;
-    local_Ci *= local_20f;
-    local_14c >>= 16;
-    local_10a >>= 16;
-    local_Ci >>= 16;
-    if (!arg3) {
-        arg2->f00 = *(s16 *)((char *)arg1 + local_4i * 8) + local_14c;
-        arg2->f04 = -*(s16 *)((char *)arg1 + local_4i * 8 + 2) - local_10a;
-        arg2->f08 = -*(s16 *)((char *)arg1 + local_4i * 8 + 4) - local_Ci;
+    pathPoint = (u32)(position & ~0xffff) >> 16;
+    myShare = position & 0xffff;
+    myHerePoint[0] = *(s16 *)((char *)pathPoints + pathPoint * 8);
+    myHerePoint[1] = *(s16 *)((char *)pathPoints + pathPoint * 8 + 2);
+    zHere = *(s16 *)((char *)pathPoints + pathPoint * 8 + 4);
+    thisNextPoint[0] = *(s16 *)((char *)pathPoints + pathPoint * 8 + 8);
+    thisNextPoint[1] = *(s16 *)((char *)pathPoints + pathPoint * 8 + 10);
+    zNext = *(s16 *)((char *)pathPoints + pathPoint * 8 + 12);
+    theStepX = thisNextPoint[0] - myHerePoint[0];
+    differenceY = thisNextPoint[1] - myHerePoint[1];
+    stepZ = zNext - zHere;
+    theStepX *= myShare;
+    differenceY *= myShare;
+    stepZ *= myShare;
+    theStepX >>= 16;
+    differenceY >>= 16;
+    stepZ >>= 16;
+    if (!keepsSigns) {
+        target->x = *(s16 *)((char *)pathPoints + pathPoint * 8) + theStepX;
+        target->y = -*(s16 *)((char *)pathPoints + pathPoint * 8 + 2) - differenceY;
+        target->z = -*(s16 *)((char *)pathPoints + pathPoint * 8 + 4) - stepZ;
     } else {
-        arg2->f00 = *(s16 *)((char *)arg1 + local_4i * 8) + local_14c;
-        arg2->f04 = *(s16 *)((char *)arg1 + local_4i * 8 + 2) + local_10a;
-        arg2->f08 = *(s16 *)((char *)arg1 + local_4i * 8 + 4) + local_Ci;
+        target->x = *(s16 *)((char *)pathPoints + pathPoint * 8) + theStepX;
+        target->y = *(s16 *)((char *)pathPoints + pathPoint * 8 + 2) + differenceY;
+        target->z = *(s16 *)((char *)pathPoints + pathPoint * 8 + 4) + stepZ;
     }
 }
 
-/* @draft 0x005EAEB5 ff7 func_005EAEB5 */
-s16 func_005EAEB5(S_005EAEB5_8 *arg0, s16 arg1)
+/* WHAT IT DOES: Puts a new target or effect into the ride.
+ * HOW: At most 99 at a time. Copies the whole start record of 316 bytes into a free place, puts
+ *      its model into the scene, on its own or hung on the model of another target, and works
+ *      out the middle points of the six sides of the model's box. When all places are taken,
+ *      the answer is not set.
+ * Entry: the start record, and the place of a target to hang it on, or 0.
+ * Exit: the place it got. */
+/* @implements 0x005EAEB5 ff7 AddCoasterTarget */
+s16 AddCoasterTarget(CoasterTargetStart *start, s16 parentSlot)
 {
-    s16 local_20k;
-    s16 local_1Cl;
-    s16 local_18g;
-    s16 local_14e;
-    s16 local_10c;
-    s16 local_Ch;
-    s16 local_8g;
-    s16 local_4i;
+    s16 firstX;
+    s16 secondY;
+    s16 secondX;
+    s16 firstZWord;
+    s16 slot;
+    s16 firstYKept;
+    s16 secondZValue;
+    s16 model;
 
-    if (D_00C31204 < 99) {
-        D_00C31204++;
-        local_10c = func_005EB2B2();
-        *(Block316 *)((char *)D_00C31218 + local_10c * 316) = *(Block316 *)arg0;
-        local_4i = arg0->f30;
-        D_00C312EC[local_10c].f04 = local_10c;
-        D_00C312EC[local_10c].f06 = 1;
-        if (!arg1) {
-            D_00C312EC[local_10c].f00 = (int)func_005EF28E(local_4i, (S_005EF28E_m8 *)D_00C51800, arg0->f00, arg0->f04, arg0->f08, arg0->f18, arg0->f1A, arg0->f1C);
+    if (coasterTargetCount < 99) {
+        coasterTargetCount++;
+        slot = TakeTargetSlot();
+        *(Block316 *)((char *)coasterTargets + slot * 316) = *(Block316 *)start;
+        model = start->modelNumber;
+        coasterTargetTails[slot].slot = slot;
+        coasterTargetTails[slot].isUsed = 1;
+        if (!parentSlot) {
+            coasterTargetTails[slot].instance = (int)CreateCoasterInstance(model, (CoasterInstance *)coasterScene, start->x, start->y, start->z, start->angleX, start->angleY, start->angleZ);
         } else {
-            D_00C312EC[local_10c].f00 = (int)func_005EF28E(local_4i, (S_005EF28E_m8 *)D_00C312EC[arg1].f00, arg0->f00, arg0->f04, arg0->f08, arg0->f18, arg0->f1A, arg0->f1C);
+            coasterTargetTails[slot].instance = (int)CreateCoasterInstance(model, (CoasterInstance *)coasterTargetTails[parentSlot].instance, start->x, start->y, start->z, start->angleX, start->angleY, start->angleZ);
         }
-        local_20k = D_00C4E794[local_4i].f04;
-        local_18g = D_00C4E794[local_4i].f0C;
-        local_Ch = D_00C4E794[local_4i].f06;
-        local_1Cl = D_00C4E794[local_4i].f0E;
-        local_14e = D_00C4E794[local_4i].f08;
-        local_8g = D_00C4E794[local_4i].f10;
-        D_00C312EC[local_10c].f08 = local_18g + local_20k >> 1;
-        D_00C312EC[local_10c].f0A = local_1Cl + local_Ch >> 1;
-        D_00C312EC[local_10c].f0C = local_8g;
-        D_00C312EC[local_10c].f10 = local_18g + local_20k >> 1;
-        D_00C312EC[local_10c].f12 = local_1Cl + local_Ch >> 1;
-        D_00C312EC[local_10c].f14 = local_14e;
-        D_00C312EC[local_10c].f18 = local_18g + local_20k >> 1;
-        D_00C312EC[local_10c].f1A = local_1Cl;
-        D_00C312EC[local_10c].f1C = local_8g + local_14e >> 1;
-        D_00C312EC[local_10c].f20 = local_18g + local_20k >> 1;
-        D_00C312EC[local_10c].f22 = local_Ch;
-        D_00C312EC[local_10c].f24 = local_8g + local_14e >> 1;
-        D_00C312EC[local_10c].f28 = local_18g;
-        D_00C312EC[local_10c].f2A = local_1Cl + local_Ch >> 1;
-        D_00C312EC[local_10c].f2C = local_8g + local_14e >> 1;
-        D_00C312EC[local_10c].f30 = local_20k;
-        D_00C312EC[local_10c].f32 = local_1Cl + local_Ch >> 1;
-        D_00C312EC[local_10c].f34 = local_8g + local_14e >> 1;
+        firstX = coasterModelList[model].firstX;
+        secondX = coasterModelList[model].secondX;
+        firstYKept = coasterModelList[model].firstY;
+        secondY = coasterModelList[model].secondY;
+        firstZWord = coasterModelList[model].firstZ;
+        secondZValue = coasterModelList[model].secondZ;
+        coasterTargetTails[slot].secondZSideX = secondX + firstX >> 1;
+        coasterTargetTails[slot].secondZSideY = secondY + firstYKept >> 1;
+        coasterTargetTails[slot].secondZSideZ = secondZValue;
+        coasterTargetTails[slot].firstZSideX = secondX + firstX >> 1;
+        coasterTargetTails[slot].firstZSideY = secondY + firstYKept >> 1;
+        coasterTargetTails[slot].firstZSideZ = firstZWord;
+        coasterTargetTails[slot].secondYSideX = secondX + firstX >> 1;
+        coasterTargetTails[slot].secondYSideY = secondY;
+        coasterTargetTails[slot].secondYSideZ = secondZValue + firstZWord >> 1;
+        coasterTargetTails[slot].firstYSideX = secondX + firstX >> 1;
+        coasterTargetTails[slot].firstYSideY = firstYKept;
+        coasterTargetTails[slot].firstYSideZ = secondZValue + firstZWord >> 1;
+        coasterTargetTails[slot].secondXSideX = secondX;
+        coasterTargetTails[slot].secondXSideY = secondY + firstYKept >> 1;
+        coasterTargetTails[slot].secondXSideZ = secondZValue + firstZWord >> 1;
+        coasterTargetTails[slot].firstXSideX = firstX;
+        coasterTargetTails[slot].firstXSideY = secondY + firstYKept >> 1;
+        coasterTargetTails[slot].firstXSideZ = secondZValue + firstZWord >> 1;
     }
-    return local_10c;
+    return slot;
 }
 
-/* @draft 0x005EB24F ff7 func_005EB24F */
-void func_005EB24F(S_005EB53F_m68 *arg0)
+/* WHAT IT DOES: Takes a target or an effect out of the ride.
+ * HOW: Takes its model out of the scene and gives its place back. Does nothing when it is
+ *      already gone.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x005EB24F ff7 RemoveCoasterTarget */
+void RemoveCoasterTarget(CoasterTarget *target)
 {
-    if (arg0->fD8 != -1) {
-        D_00C31204--;
-        func_005EF32F(arg0->fD4);
-        func_005EB2DE(arg0->fD8);
-        arg0->fD8 = 0xffff;
-        arg0->fDA = 0;
+    if (target->slot != -1) {
+        coasterTargetCount--;
+        FreeCoasterInstance(target->instance);
+        ReturnTargetSlot(target->slot);
+        target->slot = 0xffff;
+        target->isUsed = 0;
     }
 }
 
-/* @draft 0x005EB2B2 ff7 func_005EB2B2 */
-s16 func_005EB2B2(void)
+/* WHAT IT DOES: Gives a free place for a target.
+ * HOW: Takes the first of the chain of free places.
+ * Entry: nothing.
+ * Exit: the number of the place. */
+/* @implements 0x005EB2B2 ff7 TakeTargetSlot */
+s16 TakeTargetSlot(void)
 {
-    s16 local_4i;
+    s16 slot;
 
-    local_4i = D_00C3111C;
-    D_00C3111C = D_00C31130[D_00C3111C];
-    return local_4i;
+    slot = firstFreeTarget;
+    firstFreeTarget = nextFreeTarget[firstFreeTarget];
+    return slot;
 }
 
-/* @draft 0x005EB2DE ff7 func_005EB2DE */
-void func_005EB2DE(s16 arg0)
+/* WHAT IT DOES: Gives the place of a target back.
+ * HOW: Puts it at the start of the chain of free places.
+ * Entry: the number of the place.
+ * Exit: nothing. */
+/* @implements 0x005EB2DE ff7 ReturnTargetSlot */
+void ReturnTargetSlot(s16 slot)
 {
-    D_00C31130[arg0] = D_00C3111C;
-    D_00C3111C = arg0;
+    nextFreeTarget[slot] = firstFreeTarget;
+    firstFreeTarget = slot;
 }
 
-/* @draft 0x005EB301 ff7 func_005EB301 */
-void func_005EB301(void)
+/* WHAT IT DOES: Puts the targets into the ride that belong to the part of the track just
+ *      reached.
+ * HOW: For each step of the ride since the last time, block 15 of the data says how many
+ *      targets come, and block 14 holds them one after the other, 96 bytes each: kind, model,
+ *      path, speed and twenty settings.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005EB301 ff7 AddTargetsOfRide */
+void AddTargetsOfRide(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    s8 *local_14e;
-    int local_10c;
-    S_005EB301_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    int recordsBlock;
+    int counts;
+    int countsBlock;
+    s8 *count;
+    int thisIndex;
+    CoasterTargetRecord *theRecords;
+    int added;
+    int stepValue;
 
-    for (local_4i = D_00C30FCC; local_4i < D_00C30E0C; local_4i++) {
-        local_18g = Entry_00C30DF4(15);
-        if (local_18g >= D_00C30DEC) {
-            local_1Cl = 0;
+    for (stepValue = targetsAddedStep; stepValue < rideStep; stepValue++) {
+        countsBlock = CoasterBlockOffset(15);
+        if (countsBlock >= coasterDataSize) {
+            counts = 0;
         } else {
-            local_1Cl = D_00C30DE8 + local_18g;
+            counts = coasterBlocks + countsBlock;
         }
-        local_14e = (s8 *)(local_1Cl + local_4i);
-        for (local_8g = 0; local_8g < *local_14e; local_8g++) {
-            local_20k = Entry_00C30DF4(14);
-            if (local_20k >= D_00C30DEC) {
-                local_Ch = 0;
+        count = (s8 *)(counts + stepValue);
+        for (added = 0; added < *count; added++) {
+            recordsBlock = CoasterBlockOffset(14);
+            if (recordsBlock >= coasterDataSize) {
+                theRecords = 0;
             } else {
-                local_Ch = (S_005EB301_mC *)(D_00C30DE8 + local_20k);
+                theRecords = (CoasterTargetRecord *)(coasterBlocks + recordsBlock);
             }
-            for (local_10c = 0; local_10c < 20; local_10c++) {
-                D_00C31058[local_10c] = *(int *)((char *)local_Ch + D_00C38D88 * 96 + local_10c * 4 + 16);
+            for (thisIndex = 0; thisIndex < 20; thisIndex++) {
+                newTargetSettings[thisIndex] = *(int *)((char *)theRecords + nextTargetRecord * 96 + thisIndex * 4 + 16);
             }
-            D_00C31020 = local_Ch[D_00C38D88].f08;
-            D_00C31024 = local_Ch[D_00C38D88].f0C;
-            func_005EB477(0, 0, 0, local_Ch[D_00C38D88].f00, local_Ch[D_00C38D88].f04);
-            D_00C38D88++;
+            newTargetPath = theRecords[nextTargetRecord].path;
+            newTargetPathSpeed = theRecords[nextTargetRecord].pathSpeed;
+            AddListedTarget(0, 0, 0, theRecords[nextTargetRecord].behaviour, theRecords[nextTargetRecord].modelNumber);
+            nextTargetRecord++;
         }
     }
-    D_00C30FCC = D_00C30E0C;
+    targetsAddedStep = rideStep;
 }
 
-/* @draft 0x005EB477 ff7 func_005EB477 */
-void func_005EB477(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4)
+/* WHAT IT DOES: Puts a target from the data into the ride.
+ * HOW: Fills the start record, whose settings are there already, and adds it.
+ * Entry: the place, the kind of behaviour and the number of the model.
+ * Exit: nothing. */
+/* @implements 0x005EB477 ff7 AddListedTarget */
+void AddListedTarget(s16 placeX, s16 placeY, s16 placeZ, s16 behaviour, s16 modelNumber)
 {
-    s16 local_4i;
+    s16 slot;
 
-    D_00C30FE0 = arg0;
-    D_00C30FE4 = arg1;
-    D_00C30FE8 = arg2;
-    D_00C31008 = arg3;
-    D_00C31018 = 1;
-    D_00C31010 = arg4;
-    D_00C3100C = 0;
-    local_4i = func_005EAEB5((S_005EAEB5_8 *)&D_00C30FE0, 0);
+    newTargetX = placeX;
+    newTargetY = placeY;
+    newTargetZ = placeZ;
+    newTargetKind = behaviour;
+    newTargetIsNew = 1;
+    newTargetModel = modelNumber;
+    newTargetIsHit = 0;
+    slot = AddCoasterTarget((CoasterTargetStart *)&newTargetX, 0);
 }
 
-/* @draft 0x005EB4D6 ff7 func_005EB4D6 */
-void func_005EB4D6(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4)
+/* WHAT IT DOES: Puts an effect, such as a splinter or a fade, into the ride.
+ * HOW: The same as for a target from the data, but the setting at +0x80 of the behaviour is
+ *      cleared; nothing reads that one. The other settings are those that the last target from
+ *      the data left.
+ * Entry: the place, the kind of behaviour and the number of the model.
+ * Exit: nothing. */
+/* @implements 0x005EB4D6 ff7 AddTargetEffect */
+void AddTargetEffect(s16 placeX, s16 placeY, s16 placeZ, s16 behaviour, s16 modelNumber)
 {
-    s16 local_4i;
+    s16 slot;
 
-    D_00C30FE0 = arg0;
-    D_00C30FE4 = arg1;
-    D_00C30FE8 = arg2;
-    D_00C31008 = arg3;
-    D_00C31018 = 1;
-    D_00C31010 = arg4;
-    D_00C3100C = 0;
-    D_00C31088 = 0;
-    local_4i = func_005EAEB5((S_005EAEB5_8 *)&D_00C30FE0, 0);
+    newTargetX = placeX;
+    newTargetY = placeY;
+    newTargetZ = placeZ;
+    newTargetKind = behaviour;
+    newTargetIsNew = 1;
+    newTargetModel = modelNumber;
+    newTargetIsHit = 0;
+    newTargetSpareSetting = 0;
+    slot = AddCoasterTarget((CoasterTargetStart *)&newTargetX, 0);
 }
 
-/* @draft 0x005EB53F ff7 func_005EB53F */
-void func_005EB53F(void)
+/* WHAT IT DOES: Moves all targets and effects of the ride, looks whether they are hit, and
+ *      draws them.
+ * HOW: Adds the new targets first, then draws the sight and the beams. Each target moves by its
+ *      kind. Kinds 0, 1 and 5 follow a path: 0 turns by its own settings, 1 looks where it
+ *      goes, 5 turns at a steady rate. Kind 17 follows a path once its step of the ride is
+ *      reached. Kind 10 is the player's car, four points of the track ahead of the camera. Kind
+ *      4 falls from its step on. Kind 2 swings and spins on its path. Kind 230 stands still.
+ *      Kinds 7 and 13 tip over from their step on. Kind 100 flies at the camera in 128 steps
+ *      and takes 5 points off. Kind 8 rises, slows down and bursts into twenty splinters of
+ *      kind 9. Kind 11 bursts at a fixed place into pieces of kind 12. Kind 14 jumps up and
+ *      throws pieces of kind 15 and one of kind 16. Kind 3 stays 2500 above the ride. Kind 201
+ *      throws sparks of kind 202; 202 and 203 are splinters. Kinds from 250 on steer the ride:
+ *      250 lets it end when there are too few points, 252 fades in, 253 fades out and ends the
+ *      ride, 254 holds it for a time and lets it go on, 255 brakes it, and at a standstill
+ *      starts the fade out. A target of kind 5 with hit kind 5 shows another model for one step
+ *      when it is hit, and can be hit only while the ride is slow. When a piece of kind 11 is
+ *      done, the routine goes on with kind 12 in the same step.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005EB53F ff7 RunCoasterTargets */
+void RunCoasterTargets(void)
 {
-    S_005EB53F_m68 *local_68i;
-    int local_64j;
-    int local_60j;
-    int local_5Cj;
-    int local_58h;
-    s8 local_54h;
-    s8 local_50e;
-    int local_4Ci;
-    int local_48f;
-    int local_44c;
-    int local_40e;
-    int unused_3Cb;
-    s16 local_38a;
-    int local_34b[2];
-    u8 local_2Cf;
-    int local_28p;
-    S_005EB53F_m24 *local_24p;
-    int local_20a;
-    int local_1Ca;
-    int local_18n;
-    int local_14o;
-    int unused_10h;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    CoasterTarget *target;
+    int differenceYKept;
+    int thisNewX;
+    int differenceX;
+    int ageHere;
+    s8 angleOrder;
+    s8 isCar;
+    int index;
+    int aheadX;
+    int aheadY;
+    int nextPlaceZ;
+    int unused;
+    s16 oneUnusedReach;
+    int theAngles[2];
+    u8 fadeDarkness;
+    int piece;
+    CoasterBehaviour *behaviour_cur;
+    int distance;
+    int ownTrackX;
+    int trackY;
+    int curTrackZ;
+    int unusedKept;
+    int newZ;
+    int toZUsed;
+    int newYKept;
 
-    func_005EB301();
-    func_005EA70B();
-    func_005EA724();
-    for (local_4Ci = 0; local_4Ci < 100; local_4Ci++) {
-        local_68i = (S_005EB53F_m68 *)(local_4Ci * 316 + (int)D_00C31218);
-        local_24p = (S_005EB53F_m24 *)((int)local_68i + 40);
-        local_38a = 0;
-        if (local_68i->fDA) {
-            local_54h = 0;
-            local_50e = 0;
-            switch (local_24p->f00) {
+    AddTargetsOfRide();
+    ShowCoasterSight();
+    ShowCoasterBeams();
+    for (index = 0; index < 100; index++) {
+        target = (CoasterTarget *)(index * 316 + (int)coasterTargets);
+        behaviour_cur = (CoasterBehaviour *)((int)target + 40);
+        oneUnusedReach = 0;
+        if (target->isUsed) {
+            angleOrder = 0;
+            isCar = 0;
+            switch (behaviour_cur->kind) {
             case 100:
-                if (local_24p->f10 == 1) {
-                    func_005EABA0(local_24p->f18, 0);
-                    local_68i->fCC = D_00C31210;
-                    local_68i->fC8 = D_00C38D90;
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f14 = 0;
-                    local_24p->f04 = 0;
-                    local_24p->f78 = 1;
-                    local_24p->f28 = 0;
-                    local_24p->f2C = local_68i->f00;
-                    local_24p->f30 = local_68i->f04;
-                    local_24p->f34 = local_68i->f08;
-                    local_24p->f50 = 0;
+                if (behaviour_cur->isNew == 1) {
+                    SelectTargetPath(behaviour_cur->path, 0);
+                    target->pathPoints = (int)targetPathPoints;
+                    target->pathLength = targetPathLength;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->hitKind = 1;
+                    behaviour_cur->progress = 0;
+                    behaviour_cur->pathEnd = target->x;
+                    behaviour_cur->thirdWork = target->y;
+                    behaviour_cur->fourthWork = target->z;
+                    behaviour_cur->points = 0;
                 } else {
-                    local_24p->f14++;
-                    local_24p->f28++;
+                    behaviour_cur->age++;
+                    behaviour_cur->progress++;
                 }
-                if (local_24p->f0C) {
-                    local_58h = local_24p->f28;
-                    func_005EA104(D_00C30E28 + 0x2fffd, -100, (S_005EB53F_m68 *)(int)&local_1Ca, (S_005EA104_14 *)(int)local_34b);
-                    local_60j = local_24p->f2C + (local_58h * (-local_24p->f2C + local_1Ca) >> 7);
-                    local_4i = local_24p->f30 + (local_58h * (-local_24p->f30 + local_18n) >> 7);
-                    local_Ck = local_24p->f34 + (local_58h * (-local_24p->f34 + local_14o) >> 7);
-                    local_68i->f00 = local_60j;
-                    local_68i->f04 = local_4i;
-                    local_68i->f08 = local_Ck;
-                    func_005EA104(D_00C30E28 + 0x3fffc, -100, (S_005EB53F_m68 *)(int)&local_1Ca, (S_005EA104_14 *)(int)local_34b);
-                    local_5Cj = local_68i->f00 - local_1Ca;
-                    local_64j = local_68i->f04 - local_18n;
-                    local_8i = local_68i->f08 - local_14o;
-                    local_20a = func_006631F6(local_5Cj * local_5Cj + local_64j * local_64j + local_8i * local_8i);
-                    if (local_24p->f14 > 128) {
-                        if (D_00C30DFC > 5) {
-                            D_00C30DFC -= 5;
+                if (behaviour_cur->stepsLeft) {
+                    ageHere = behaviour_cur->progress;
+                    GetTrackPlace(ridePosition + 0x2fffd, -100, (CoasterTarget *)&ownTrackX, (PsxShortVector *)theAngles);
+                    thisNewX = behaviour_cur->pathEnd + (ageHere * (-behaviour_cur->pathEnd + ownTrackX) >> 7);
+                    newYKept = behaviour_cur->thirdWork + (ageHere * (-behaviour_cur->thirdWork + trackY) >> 7);
+                    newZ = behaviour_cur->fourthWork + (ageHere * (-behaviour_cur->fourthWork + curTrackZ) >> 7);
+                    target->x = thisNewX;
+                    target->y = newYKept;
+                    target->z = newZ;
+                    GetTrackPlace(ridePosition + 0x3fffc, -100, (CoasterTarget *)&ownTrackX, (PsxShortVector *)theAngles);
+                    differenceX = target->x - ownTrackX;
+                    differenceYKept = target->y - trackY;
+                    toZUsed = target->z - curTrackZ;
+                    distance = PsxSquareRoot0(differenceX * differenceX + differenceYKept * differenceYKept + toZUsed * toZUsed);
+                    if (behaviour_cur->age > 128) {
+                        if (coasterPoints > 5) {
+                            coasterPoints -= 5;
                         } else {
-                            D_00C30DFC = 0;
+                            coasterPoints = 0;
                         }
-                        local_24p->f0C = 0;
+                        behaviour_cur->stepsLeft = 0;
                     }
-                    if (local_24p->f04) {
-                        func_005ED498((S_005ED51C_8 *)local_68i);
+                    if (behaviour_cur->isHit) {
+                        HitCoasterTarget((HitCoasterTargetRecord *)target);
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 17:
-                if (local_24p->f10 == 1) {
-                    if (local_24p->f94) {
-                        func_005E9455(local_24p->f94);
+                if (behaviour_cur->isNew == 1) {
+                    if (behaviour_cur->startSound) {
+                        PlayCoasterSound(behaviour_cur->startSound);
                     }
-                    func_005EABA0(local_24p->f18, 0);
-                    local_68i->fCC = D_00C31210;
-                    local_68i->fC8 = D_00C38D90;
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f14 = 0;
-                    local_24p->f04 = 0;
-                    local_24p->f28 = 0;
-                    local_24p->f2C = local_68i->fC8 - 2 << 16;
+                    SelectTargetPath(behaviour_cur->path, 0);
+                    target->pathPoints = (int)targetPathPoints;
+                    target->pathLength = targetPathLength;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->progress = 0;
+                    behaviour_cur->pathEnd = target->pathLength - 2 << 16;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                if (local_24p->f5C < D_00C30E0C) {
-                    local_24p->f28 += local_24p->f1C;
+                if (behaviour_cur->ownSetting < rideStep) {
+                    behaviour_cur->progress += behaviour_cur->pathSpeed;
                 }
-                if (local_24p->f58 < D_00C30E0C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->lastStep < rideStep) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f0C) {
-                    if (local_24p->f04) {
-                        func_005ED498((S_005ED51C_8 *)local_68i);
+                if (behaviour_cur->stepsLeft) {
+                    if (behaviour_cur->isHit) {
+                        HitCoasterTarget((HitCoasterTargetRecord *)target);
                     }
-                    if (local_24p->f28 < local_24p->f2C) {
-                        func_005EAD56(local_24p->f28, local_68i->fCC, local_68i, 0);
-                        local_68i->f18 = 0;
-                        local_68i->f1A = 0;
-                        local_68i->f1C = 0;
+                    if (behaviour_cur->progress < behaviour_cur->pathEnd) {
+                        GetTargetPathPlace(behaviour_cur->progress, (void *)target->pathPoints, target, 0);
+                        target->angleX = 0;
+                        target->angleY = 0;
+                        target->angleZ = 0;
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 0:
-                if (local_24p->f10 == 1) {
-                    if (local_24p->f94) {
-                        func_005E9455(local_24p->f94);
+                if (behaviour_cur->isNew == 1) {
+                    if (behaviour_cur->startSound) {
+                        PlayCoasterSound(behaviour_cur->startSound);
                     }
-                    func_005EABA0(local_24p->f18, 0);
-                    local_68i->fCC = D_00C31210;
-                    local_68i->fC8 = D_00C38D90;
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f14 = 0;
-                    local_24p->f04 = 0;
-                    local_24p->f28 = 0;
-                    local_24p->f2C = local_68i->fC8 - 1 << 16;
+                    SelectTargetPath(behaviour_cur->path, 0);
+                    target->pathPoints = (int)targetPathPoints;
+                    target->pathLength = targetPathLength;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->progress = 0;
+                    behaviour_cur->pathEnd = target->pathLength - 1 << 16;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                local_24p->f28 += local_24p->f1C;
-                if (local_24p->f54 == 1) {
-                    local_24p->f28 %= local_24p->f2C;
+                behaviour_cur->progress += behaviour_cur->pathSpeed;
+                if (behaviour_cur->repeats == 1) {
+                    behaviour_cur->progress %= behaviour_cur->pathEnd;
                 }
-                if (local_24p->f28 > local_24p->f2C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->progress > behaviour_cur->pathEnd) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f58 < D_00C30E0C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->lastStep < rideStep) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f0C) {
-                    func_005EAD56(local_24p->f28, local_68i->fCC, local_68i, 0);
-                    local_68i->f18 += local_24p->f5C;
-                    local_68i->f1A += local_24p->f60;
-                    local_68i->f1C += local_24p->f64;
-                    if (local_24p->f04) {
-                        func_005ED498((S_005ED51C_8 *)local_68i);
+                if (behaviour_cur->stepsLeft) {
+                    GetTargetPathPlace(behaviour_cur->progress, (void *)target->pathPoints, target, 0);
+                    target->angleX += behaviour_cur->ownSetting;
+                    target->angleY += behaviour_cur->turnY;
+                    target->angleZ += behaviour_cur->turnZ;
+                    if (behaviour_cur->isHit) {
+                        HitCoasterTarget((HitCoasterTargetRecord *)target);
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 1:
-                if (local_24p->f10 == 1) {
-                    if (local_24p->f94) {
-                        func_005E9455(local_24p->f94);
+                if (behaviour_cur->isNew == 1) {
+                    if (behaviour_cur->startSound) {
+                        PlayCoasterSound(behaviour_cur->startSound);
                     }
-                    func_005EABA0(local_24p->f18, 0);
-                    local_68i->fCC = D_00C31210;
-                    local_68i->fC8 = D_00C38D90;
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f14 = 0;
-                    local_24p->f04 = 0;
-                    local_24p->f28 = 0;
-                    local_24p->f2C = local_68i->fC8 - 1 << 16;
+                    SelectTargetPath(behaviour_cur->path, 0);
+                    target->pathPoints = (int)targetPathPoints;
+                    target->pathLength = targetPathLength;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->progress = 0;
+                    behaviour_cur->pathEnd = target->pathLength - 1 << 16;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                local_24p->f28 += local_24p->f1C;
-                if (local_24p->f54 == 1) {
-                    local_24p->f28 %= local_24p->f2C;
+                behaviour_cur->progress += behaviour_cur->pathSpeed;
+                if (behaviour_cur->repeats == 1) {
+                    behaviour_cur->progress %= behaviour_cur->pathEnd;
                 }
-                if (local_24p->f28 > local_24p->f2C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->progress > behaviour_cur->pathEnd) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f58 < D_00C30E0C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->lastStep < rideStep) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f0C) {
-                    func_005EAD56(local_24p->f28, local_68i->fCC, local_68i, 0);
-                    func_005EAD56((local_24p->f28 + 0x10000) % (local_68i->fC8 - 1 << 16), local_68i->fCC, (S_005EB53F_m68 *)(int)&local_48f, 0);
-                    local_5Cj = local_48f - local_68i->f00;
-                    local_64j = local_44c - local_68i->f04;
-                    local_8i = local_40e - local_68i->f08;
-                    local_68i->f18 = func_00662033(local_64j, func_006631F6(local_5Cj * local_5Cj + local_8i * local_8i));
-                    local_68i->f1A = -func_00662033(local_8i, local_5Cj) - 0x400;
-                    local_68i->f1C = 0;
-                    if (local_24p->f04) {
-                        func_005ED498((S_005ED51C_8 *)local_68i);
+                if (behaviour_cur->stepsLeft) {
+                    GetTargetPathPlace(behaviour_cur->progress, (void *)target->pathPoints, target, 0);
+                    GetTargetPathPlace((behaviour_cur->progress + 0x10000) % (target->pathLength - 1 << 16), (void *)target->pathPoints, (CoasterTarget *)&aheadX, 0);
+                    differenceX = aheadX - target->x;
+                    differenceYKept = aheadY - target->y;
+                    toZUsed = nextPlaceZ - target->z;
+                    target->angleX = PsxArcTan(differenceYKept, PsxSquareRoot0(differenceX * differenceX + toZUsed * toZUsed));
+                    target->angleY = -PsxArcTan(toZUsed, differenceX) - 0x400;
+                    target->angleZ = 0;
+                    if (behaviour_cur->isHit) {
+                        HitCoasterTarget((HitCoasterTargetRecord *)target);
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 10:
-                if (local_24p->f10 == 1) {
-                    if (local_24p->f94) {
-                        func_005E9455(local_24p->f94);
+                if (behaviour_cur->isNew == 1) {
+                    if (behaviour_cur->startSound) {
+                        PlayCoasterSound(behaviour_cur->startSound);
                     }
-                    func_005EABA0(0, 1);
-                    local_68i->fCC = D_00C31210;
-                    local_68i->fC8 = D_00C38D90;
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f14 = 0;
-                    local_24p->f04 = 0;
-                    local_24p->f28 = 0;
-                    local_24p->f2C = local_68i->fC8 - 1 << 16;
+                    SelectTargetPath(0, 1);
+                    target->pathPoints = (int)targetPathPoints;
+                    target->pathLength = targetPathLength;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->progress = 0;
+                    behaviour_cur->pathEnd = target->pathLength - 1 << 16;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                local_24p->f28 += local_24p->f1C;
-                if (local_24p->f54 == 1) {
-                    local_24p->f28 %= local_24p->f2C;
+                behaviour_cur->progress += behaviour_cur->pathSpeed;
+                if (behaviour_cur->repeats == 1) {
+                    behaviour_cur->progress %= behaviour_cur->pathEnd;
                 }
-                if (local_24p->f28 > local_24p->f2C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->progress > behaviour_cur->pathEnd) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f58 < D_00C30E0C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->lastStep < rideStep) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f0C) {
-                    local_50e = 1;
-                    func_005EA104(D_00C30E28 + 0x3fffc, 10, local_68i, (S_005EA104_14 *)((int)local_68i + 24));
-                    if (local_24p->f04) {
-                        func_005ED498((S_005ED51C_8 *)local_68i);
+                if (behaviour_cur->stepsLeft) {
+                    isCar = 1;
+                    GetTrackPlace(ridePosition + 0x3fffc, 10, target, (PsxShortVector *)((int)target + 24));
+                    if (behaviour_cur->isHit) {
+                        HitCoasterTarget((HitCoasterTargetRecord *)target);
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 4:
-                if (local_24p->f10 == 1) {
-                    if (local_24p->f94) {
-                        func_005E9455(local_24p->f94);
+                if (behaviour_cur->isNew == 1) {
+                    if (behaviour_cur->startSound) {
+                        PlayCoasterSound(behaviour_cur->startSound);
                     }
-                    func_005EABA0(local_24p->f18, 0);
-                    local_68i->fCC = D_00C31210;
-                    local_68i->fC8 = D_00C38D90;
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f04 = 0;
-                    func_005EAD56(0, local_68i->fCC, local_68i, 0);
+                    SelectTargetPath(behaviour_cur->path, 0);
+                    target->pathPoints = (int)targetPathPoints;
+                    target->pathLength = targetPathLength;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->isHit = 0;
+                    GetTargetPathPlace(0, (void *)target->pathPoints, target, 0);
                 }
-                if (local_24p->f58 < D_00C30E0C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->lastStep < rideStep) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f5C < D_00C30E0C) {
-                    local_24p->f2C += 4;
+                if (behaviour_cur->ownSetting < rideStep) {
+                    behaviour_cur->pathEnd += 4;
                 }
-                if (local_24p->f0C) {
-                    local_68i->f04 += local_24p->f2C;
-                    if (local_68i->f04 > 0) {
-                        local_24p->f0C = 0;
+                if (behaviour_cur->stepsLeft) {
+                    target->y += behaviour_cur->pathEnd;
+                    if (target->y > 0) {
+                        behaviour_cur->stepsLeft = 0;
                     }
-                    if (local_24p->f04) {
-                        func_005ED498((S_005ED51C_8 *)local_68i);
+                    if (behaviour_cur->isHit) {
+                        HitCoasterTarget((HitCoasterTargetRecord *)target);
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 5:
-                if (local_24p->f10 == 1) {
-                    if (local_24p->f94) {
-                        func_005E9455(local_24p->f94);
+                if (behaviour_cur->isNew == 1) {
+                    if (behaviour_cur->startSound) {
+                        PlayCoasterSound(behaviour_cur->startSound);
                     }
-                    func_005EABA0(local_24p->f18, 0);
-                    local_68i->fCC = D_00C31210;
-                    local_68i->fC8 = D_00C38D90;
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f04 = 0;
-                    local_24p->f28 = 0;
-                    local_24p->f2C = local_68i->fC8 - 1 << 16;
-                    local_68i->f18 = local_24p->f5C;
-                    local_68i->f1A = local_24p->f60;
-                    local_68i->f1C = local_24p->f64;
+                    SelectTargetPath(behaviour_cur->path, 0);
+                    target->pathPoints = (int)targetPathPoints;
+                    target->pathLength = targetPathLength;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->progress = 0;
+                    behaviour_cur->pathEnd = target->pathLength - 1 << 16;
+                    target->angleX = behaviour_cur->ownSetting;
+                    target->angleY = behaviour_cur->turnY;
+                    target->angleZ = behaviour_cur->turnZ;
                 }
-                local_24p->f28 += local_24p->f1C;
-                if (local_24p->f54 == 1) {
-                    local_24p->f28 %= local_24p->f2C;
+                behaviour_cur->progress += behaviour_cur->pathSpeed;
+                if (behaviour_cur->repeats == 1) {
+                    behaviour_cur->progress %= behaviour_cur->pathEnd;
                 }
-                if (local_24p->f28 > local_24p->f2C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->progress > behaviour_cur->pathEnd) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f58 < D_00C30E0C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->lastStep < rideStep) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                local_68i->f18 += local_24p->f68;
-                local_68i->f1A += local_24p->f6C;
-                local_68i->f1C += local_24p->f70;
-                if (local_24p->f78 == 5) {
-                    local_68i->fD4->f00 = (S_005E996B_8_0 *)D_00C4E90C[local_24p->f88];
+                target->angleX += behaviour_cur->stepX;
+                target->angleY += behaviour_cur->stepY;
+                target->angleZ += behaviour_cur->stepZ;
+                if (behaviour_cur->hitKind == 5) {
+                    target->instance->model = (CoasterModel *)slowTargetModels[behaviour_cur->showsHit];
                 }
-                if (local_24p->f88 == 1) {
-                    local_24p->f88 = 0;
+                if (behaviour_cur->showsHit == 1) {
+                    behaviour_cur->showsHit = 0;
                 }
-                if (local_24p->f0C) {
-                    func_005EAD56(local_24p->f28, local_68i->fCC, local_68i, 0);
-                    if (local_24p->f04) {
-                        if (local_24p->f78 != 5) {
-                            func_005ED498((S_005ED51C_8 *)local_68i);
-                        } else if (D_00C30E18 < 0x4015) {
-                            func_005ED498((S_005ED51C_8 *)local_68i);
+                if (behaviour_cur->stepsLeft) {
+                    GetTargetPathPlace(behaviour_cur->progress, (void *)target->pathPoints, target, 0);
+                    if (behaviour_cur->isHit) {
+                        if (behaviour_cur->hitKind != 5) {
+                            HitCoasterTarget((HitCoasterTargetRecord *)target);
+                        } else if (rideSpeed < 0x4015) {
+                            HitCoasterTarget((HitCoasterTargetRecord *)target);
                         }
-                        if (local_24p->f78 == 5) {
-                            local_24p->f88 = 1;
+                        if (behaviour_cur->hitKind == 5) {
+                            behaviour_cur->showsHit = 1;
                         }
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 2:
-                if (local_24p->f10 == 1) {
-                    if (local_24p->f94) {
-                        func_005E9455(local_24p->f94);
+                if (behaviour_cur->isNew == 1) {
+                    if (behaviour_cur->startSound) {
+                        PlayCoasterSound(behaviour_cur->startSound);
                     }
-                    func_005EABA0(local_24p->f18, 0);
-                    local_68i->fCC = D_00C31210;
-                    local_68i->fC8 = D_00C38D90;
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f04 = 0;
-                    local_24p->f28 = rand() % local_24p->f5C * 2 - local_24p->f5C - 1;
-                    local_24p->f2C = 0;
-                    local_24p->f30 = 0;
-                    local_24p->f34 = local_68i->fC8 - 1 << 16;
-                    local_68i->f18 = 0;
-                    local_68i->f1A = 0;
-                    local_68i->f1C = 0;
-                    func_005EAD56(0, local_68i->fCC, local_68i, 0);
+                    SelectTargetPath(behaviour_cur->path, 0);
+                    target->pathPoints = (int)targetPathPoints;
+                    target->pathLength = targetPathLength;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->progress = rand() % behaviour_cur->ownSetting * 2 - behaviour_cur->ownSetting - 1;
+                    behaviour_cur->pathEnd = 0;
+                    behaviour_cur->thirdWork = 0;
+                    behaviour_cur->fourthWork = target->pathLength - 1 << 16;
+                    target->angleX = 0;
+                    target->angleY = 0;
+                    target->angleZ = 0;
+                    GetTargetPathPlace(0, (void *)target->pathPoints, target, 0);
                 }
-                local_24p->f30 += local_24p->f1C;
-                if (local_24p->f30 > local_24p->f34) {
-                    local_24p->f0C = 0;
+                behaviour_cur->thirdWork += behaviour_cur->pathSpeed;
+                if (behaviour_cur->thirdWork > behaviour_cur->fourthWork) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f58 < D_00C30E0C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->lastStep < rideStep) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f2C > local_24p->f28) {
-                    local_24p->f2C -= 5;
+                if (behaviour_cur->pathEnd > behaviour_cur->progress) {
+                    behaviour_cur->pathEnd -= 5;
                 }
-                if (local_24p->f2C < local_24p->f28) {
-                    local_24p->f2C += 5;
+                if (behaviour_cur->pathEnd < behaviour_cur->progress) {
+                    behaviour_cur->pathEnd += 5;
                 }
-                local_68i->f18 = local_24p->f2C;
-                local_68i->f1A += local_24p->f60;
-                if (local_24p->f0C) {
-                    func_005EAD56(local_24p->f30, local_68i->fCC, local_68i, 0);
-                    if (local_24p->f04) {
-                        func_005ED498((S_005ED51C_8 *)local_68i);
+                target->angleX = behaviour_cur->pathEnd;
+                target->angleY += behaviour_cur->turnY;
+                if (behaviour_cur->stepsLeft) {
+                    GetTargetPathPlace(behaviour_cur->thirdWork, (void *)target->pathPoints, target, 0);
+                    if (behaviour_cur->isHit) {
+                        HitCoasterTarget((HitCoasterTargetRecord *)target);
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 230:
-                if (local_24p->f10 == 1) {
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f04 = 0;
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->isHit = 0;
                 }
-                if (local_24p->f58 < D_00C30E0C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->lastStep < rideStep) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f0C) {
-                    if (local_24p->f04) {
-                        func_005ED498((S_005ED51C_8 *)local_68i);
+                if (behaviour_cur->stepsLeft) {
+                    if (behaviour_cur->isHit) {
+                        HitCoasterTarget((HitCoasterTargetRecord *)target);
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 7:
             case 13:
-                if (local_24p->f10 == 1) {
-                    func_005EABA0(local_24p->f18, 0);
-                    local_68i->fCC = D_00C31210;
-                    local_68i->fC8 = D_00C38D90;
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f04 = 0;
-                    local_68i->f18 = local_24p->f5C;
-                    local_68i->f1A = local_24p->f60;
-                    local_68i->f1C = 0;
-                    func_005EAD56(0, local_68i->fCC, local_68i, 0);
-                    local_24p->f28 = 0;
+                if (behaviour_cur->isNew == 1) {
+                    SelectTargetPath(behaviour_cur->path, 0);
+                    target->pathPoints = (int)targetPathPoints;
+                    target->pathLength = targetPathLength;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->isHit = 0;
+                    target->angleX = behaviour_cur->ownSetting;
+                    target->angleY = behaviour_cur->turnY;
+                    target->angleZ = 0;
+                    GetTargetPathPlace(0, (void *)target->pathPoints, target, 0);
+                    behaviour_cur->progress = 0;
                 }
-                if (local_24p->f58 < D_00C30E0C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->lastStep < rideStep) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (*(int *)((char *)local_24p + 100) < D_00C30E0C && local_24p->f28++ < local_24p->f6C) {
-                    local_68i->f18 += local_24p->f68;
+                if (*(int *)((char *)behaviour_cur + 100) < rideStep && behaviour_cur->progress++ < behaviour_cur->stepY) {
+                    target->angleX += behaviour_cur->stepX;
                 }
-                if (local_24p->f0C) {
-                    if (local_24p->f04) {
-                        func_005ED498((S_005ED51C_8 *)local_68i);
+                if (behaviour_cur->stepsLeft) {
+                    if (behaviour_cur->isHit) {
+                        HitCoasterTarget((HitCoasterTargetRecord *)target);
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 11:
-                func_005E9455(142);
-                for (local_28p = 0; local_28p < local_24p->f5C; local_28p++) {
-                    func_005EB4D6(0x3446, -0x2710, 0x20cb, 12, 42);
+                PlayCoasterSound(142);
+                for (piece = 0; piece < behaviour_cur->ownSetting; piece++) {
+                    AddTargetEffect(0x3446, -0x2710, 0x20cb, 12, 42);
                 }
-                func_005EB24F(local_68i);
+                RemoveCoasterTarget(target);
             case 12:
-                if (local_24p->f10 == 1) {
-                    local_24p->f04 = 0;
-                    local_24p->f0C = 100;
-                    local_24p->f10 = 0;
-                    local_24p->f14 = 0;
-                    local_24p->f28 = rand() % 60 - 30;
-                    local_24p->f2C = -rand() % 200;
-                    local_24p->f30 = rand() % 60 - 30;
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->stepsLeft = 100;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->progress = rand() % 60 - 30;
+                    behaviour_cur->pathEnd = -rand() % 200;
+                    behaviour_cur->thirdWork = rand() % 60 - 30;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                local_24p->f2C++;
-                local_68i->f00 += local_24p->f28;
-                local_68i->f04 += local_24p->f2C;
-                local_68i->f08 += local_24p->f30;
-                local_68i->f18 += 10;
-                local_68i->f1A += 400;
-                local_68i->f1C += 200;
-                local_24p->f0C--;
-                if (!local_24p->f0C) {
-                    func_005EB24F(local_68i);
+                behaviour_cur->pathEnd++;
+                target->x += behaviour_cur->progress;
+                target->y += behaviour_cur->pathEnd;
+                target->z += behaviour_cur->thirdWork;
+                target->angleX += 10;
+                target->angleY += 400;
+                target->angleZ += 200;
+                behaviour_cur->stepsLeft--;
+                if (!behaviour_cur->stepsLeft) {
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 8:
-                if (local_24p->f10 == 1) {
-                    func_005EABA0(local_24p->f18, 0);
-                    local_68i->fCC = D_00C31210;
-                    local_68i->fC8 = D_00C38D90;
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f04 = 0;
-                    local_24p->f28 = 0;
-                    func_005EAD56(0, local_68i->fCC, local_68i, 0);
+                if (behaviour_cur->isNew == 1) {
+                    SelectTargetPath(behaviour_cur->path, 0);
+                    target->pathPoints = (int)targetPathPoints;
+                    target->pathLength = targetPathLength;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->progress = 0;
+                    GetTargetPathPlace(0, (void *)target->pathPoints, target, 0);
                 }
-                if (local_24p->f58 < D_00C30E0C) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->lastStep < rideStep) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f0C) {
-                    local_68i->f04 -= local_24p->f5C;
-                    local_24p->f5C -= *(int *)((char *)local_24p + 96);
-                    if (local_24p->f5C < 0) {
-                        func_005E9455(152);
-                        for (local_28p = 0; local_28p < 20; local_28p++) {
-                            func_005EB4D6(local_68i->f00, local_68i->f04, local_68i->f08, 9, rand() % 3 + 68);
+                if (behaviour_cur->stepsLeft) {
+                    target->y -= behaviour_cur->ownSetting;
+                    behaviour_cur->ownSetting -= *(int *)((char *)behaviour_cur + 96);
+                    if (behaviour_cur->ownSetting < 0) {
+                        PlayCoasterSound(152);
+                        for (piece = 0; piece < 20; piece++) {
+                            AddTargetEffect(target->x, target->y, target->z, 9, rand() % 3 + 68);
                         }
-                        local_24p->f0C = 0;
+                        behaviour_cur->stepsLeft = 0;
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 9:
-                if (local_24p->f10 == 1) {
-                    local_24p->f04 = 0;
-                    local_24p->f0C = 100;
-                    local_24p->f10 = 0;
-                    local_24p->f14 = 0;
-                    local_24p->f28 = rand() % 60 - 30;
-                    local_24p->f2C = rand() % 60 - 30;
-                    local_24p->f30 = rand() % 60 - 30;
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->stepsLeft = 100;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->progress = rand() % 60 - 30;
+                    behaviour_cur->pathEnd = rand() % 60 - 30;
+                    behaviour_cur->thirdWork = rand() % 60 - 30;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                local_68i->f00 += local_24p->f28;
-                local_68i->f04 += local_24p->f2C;
-                local_68i->f08 += local_24p->f30;
-                local_68i->f18 += 10;
-                local_68i->f1A += 400;
-                local_68i->f1C += 200;
-                local_24p->f0C--;
-                if (!local_24p->f0C) {
-                    func_005EB24F(local_68i);
+                target->x += behaviour_cur->progress;
+                target->y += behaviour_cur->pathEnd;
+                target->z += behaviour_cur->thirdWork;
+                target->angleX += 10;
+                target->angleY += 400;
+                target->angleZ += 200;
+                behaviour_cur->stepsLeft--;
+                if (!behaviour_cur->stepsLeft) {
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 14:
-                if (local_24p->f10 == 1) {
-                    func_005E9455(10);
-                    func_005EABA0(local_24p->f18, 0);
-                    local_68i->fCC = D_00C31210;
-                    local_68i->fC8 = D_00C38D90;
-                    local_24p->f10 = 0;
-                    local_24p->f0C = 1;
-                    local_24p->f04 = 0;
-                    local_24p->f14 = 0;
-                    local_24p->f28 = -70;
-                    func_005EAD56(0, local_68i->fCC, local_68i, 0);
+                if (behaviour_cur->isNew == 1) {
+                    PlayCoasterSound(10);
+                    SelectTargetPath(behaviour_cur->path, 0);
+                    target->pathPoints = (int)targetPathPoints;
+                    target->pathLength = targetPathLength;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->stepsLeft = 1;
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->progress = -70;
+                    GetTargetPathPlace(0, (void *)target->pathPoints, target, 0);
                 }
-                local_24p->f28++;
-                local_24p->f14++;
-                if (local_24p->f14 == 5) {
-                    for (local_28p = 0; local_28p < local_24p->f5C; local_28p++) {
-                        func_005EB4D6(local_68i->f00 + rand() % 100 + (-50), local_68i->f04 + 500, local_68i->f08 + rand() % 100 + (-50), 15, 42);
+                behaviour_cur->progress++;
+                behaviour_cur->age++;
+                if (behaviour_cur->age == 5) {
+                    for (piece = 0; piece < behaviour_cur->ownSetting; piece++) {
+                        AddTargetEffect(target->x + rand() % 100 + (-50), target->y + 500, target->z + rand() % 100 + (-50), 15, 42);
                     }
-                    func_005EB4D6(local_68i->f00, local_68i->f04, local_68i->f08, 16, 41);
+                    AddTargetEffect(target->x, target->y, target->z, 16, 41);
                 }
-                if (local_24p->f28 < 0) {
-                    local_68i->f1A += 20;
+                if (behaviour_cur->progress < 0) {
+                    target->angleY += 20;
                 }
-                if (local_24p->f28 == 80) {
-                    local_24p->f0C = 0;
+                if (behaviour_cur->progress == 80) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                local_68i->f04 += local_24p->f28;
-                if (local_24p->f58 < D_00C30E0C) {
-                    local_24p->f0C = 0;
+                target->y += behaviour_cur->progress;
+                if (behaviour_cur->lastStep < rideStep) {
+                    behaviour_cur->stepsLeft = 0;
                 }
-                if (local_24p->f0C) {
-                    if (local_24p->f04) {
-                        func_005ED498((S_005ED51C_8 *)local_68i);
+                if (behaviour_cur->stepsLeft) {
+                    if (behaviour_cur->isHit) {
+                        HitCoasterTarget((HitCoasterTargetRecord *)target);
                     }
                 } else {
-                    func_005EB24F(local_68i);
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 15:
-                if (local_24p->f10 == 1) {
-                    local_24p->f04 = 0;
-                    local_24p->f0C = 200;
-                    local_24p->f10 = 0;
-                    local_24p->f14 = 0;
-                    local_24p->f28 = rand() % 80 - 40;
-                    local_24p->f2C = rand() % 80 - 40;
-                    local_24p->f30 = -(rand() % 40 + 40);
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->stepsLeft = 200;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->progress = rand() % 80 - 40;
+                    behaviour_cur->pathEnd = rand() % 80 - 40;
+                    behaviour_cur->thirdWork = -(rand() % 40 + 40);
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                local_24p->f30++;
-                local_68i->f18 += 480;
-                local_68i->f1A += 40;
-                local_68i->f1C += 610;
-                local_68i->f00 += local_24p->f28;
-                local_68i->f04 += local_24p->f30;
-                local_68i->f08 += local_24p->f2C;
-                local_24p->f0C--;
-                if (!local_24p->f0C) {
-                    func_005EB24F(local_68i);
+                behaviour_cur->thirdWork++;
+                target->angleX += 480;
+                target->angleY += 40;
+                target->angleZ += 610;
+                target->x += behaviour_cur->progress;
+                target->y += behaviour_cur->thirdWork;
+                target->z += behaviour_cur->pathEnd;
+                behaviour_cur->stepsLeft--;
+                if (!behaviour_cur->stepsLeft) {
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 16:
-                if (local_24p->f10 == 1) {
-                    local_24p->f04 = 0;
-                    local_24p->f0C = 200;
-                    local_24p->f10 = 0;
-                    local_24p->f14 = 0;
-                    local_24p->f28 = -60;
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->stepsLeft = 200;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->progress = -60;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                if (local_24p->f14 > 20) {
-                    local_68i->f04 += local_24p->f28;
-                    local_24p->f28++;
+                if (behaviour_cur->age > 20) {
+                    target->y += behaviour_cur->progress;
+                    behaviour_cur->progress++;
                 }
-                local_24p->f0C--;
-                if (!local_24p->f0C) {
-                    func_005EB24F(local_68i);
+                behaviour_cur->stepsLeft--;
+                if (!behaviour_cur->stepsLeft) {
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 3:
-                local_68i->f00 = D_00C30F98;
-                local_68i->f04 = D_00C30F9C - 0x9c4;
-                local_68i->f08 = D_00C30FA0;
-                local_68i->f18 = 0;
-                local_68i->f1A = 0;
-                local_68i->f1C = 0;
-                local_38a = 1000;
+                target->x = ridePlaceX;
+                target->y = ridePlaceY - 0x9c4;
+                target->z = ridePlaceZ;
+                target->angleX = 0;
+                target->angleY = 0;
+                target->angleZ = 0;
+                oneUnusedReach = 1000;
                 break;
             case 201:
-                if (local_24p->f10 == 1) {
-                    local_24p->f0C = 20;
-                    local_24p->f10 = 0;
-                    local_24p->f14 = 0;
-                    local_24p->f04 = 0;
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->stepsLeft = 20;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->isHit = 0;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                func_005EB4D6(local_68i->f00, local_68i->f04, local_68i->f08, 202, 42);
-                local_24p->f0C--;
-                if (!local_24p->f0C) {
-                    func_005EB24F(local_68i);
+                AddTargetEffect(target->x, target->y, target->z, 202, 42);
+                behaviour_cur->stepsLeft--;
+                if (!behaviour_cur->stepsLeft) {
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 202:
-                if (local_24p->f10 == 1) {
-                    local_24p->f04 = 0;
-                    local_24p->f0C = 50;
-                    local_24p->f10 = 0;
-                    local_24p->f14 = 0;
-                    local_24p->f28 = rand() % 20 - 10;
-                    local_24p->f2C = rand() % 40 - 20;
-                    local_24p->f30 = rand() % 20 - 10;
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->stepsLeft = 50;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->progress = rand() % 20 - 10;
+                    behaviour_cur->pathEnd = rand() % 40 - 20;
+                    behaviour_cur->thirdWork = rand() % 20 - 10;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                local_68i->f00 += local_24p->f28;
-                local_68i->f04 += local_24p->f2C;
-                local_68i->f08 += local_24p->f30;
-                local_68i->f18 += 10;
-                local_68i->f1A += 100;
-                local_68i->f1C += 20;
-                local_24p->f0C--;
-                if (!local_24p->f0C) {
-                    func_005EB24F(local_68i);
+                target->x += behaviour_cur->progress;
+                target->y += behaviour_cur->pathEnd;
+                target->z += behaviour_cur->thirdWork;
+                target->angleX += 10;
+                target->angleY += 100;
+                target->angleZ += 20;
+                behaviour_cur->stepsLeft--;
+                if (!behaviour_cur->stepsLeft) {
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 203:
-                if (local_24p->f10 == 1) {
-                    local_24p->f04 = 0;
-                    local_24p->f0C = 50;
-                    local_24p->f10 = 0;
-                    local_24p->f14 = 0;
-                    local_24p->f28 = rand() % 200 - 100;
-                    local_24p->f2C = rand() % 200 - 100;
-                    local_24p->f30 = rand() % 200 - 100;
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->isHit = 0;
+                    behaviour_cur->stepsLeft = 50;
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->progress = rand() % 200 - 100;
+                    behaviour_cur->pathEnd = rand() % 200 - 100;
+                    behaviour_cur->thirdWork = rand() % 200 - 100;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                local_68i->f00 += local_24p->f28;
-                local_68i->f04 += local_24p->f2C;
-                local_68i->f08 += local_24p->f30;
-                local_68i->f18 = local_68i->f18;
-                local_68i->f1A += 300;
-                local_68i->f1C = local_68i->f1C;
-                local_24p->f0C--;
-                if (!local_24p->f0C) {
-                    func_005EB24F(local_68i);
+                target->x += behaviour_cur->progress;
+                target->y += behaviour_cur->pathEnd;
+                target->z += behaviour_cur->thirdWork;
+                target->angleX = target->angleX;
+                target->angleY += 300;
+                target->angleZ = target->angleZ;
+                behaviour_cur->stepsLeft--;
+                if (!behaviour_cur->stepsLeft) {
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 255:
-                if (local_24p->f10 == 1) {
-                    local_24p->f10 = 0;
-                    local_24p->f14 = 0;
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->age = 0;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                if (D_00C30E18 > local_24p->f58) {
-                    D_00C30E18 -= local_24p->f50;
+                if (rideSpeed > behaviour_cur->lastStep) {
+                    rideSpeed -= behaviour_cur->points;
                 }
-                if (D_00C30E18 < 0) {
-                    D_00C30E18 = 0;
-                    func_005EB4D6(0, 0, 0, 253, 29);
+                if (rideSpeed < 0) {
+                    rideSpeed = 0;
+                    AddTargetEffect(0, 0, 0, 253, 29);
                 }
-                if (local_24p->f14 > local_24p->f54) {
-                    func_005EB24F(local_68i);
+                if (behaviour_cur->age > behaviour_cur->repeats) {
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 254:
-                if (local_24p->f10 == 1) {
-                    local_24p->f10 = 0;
-                    local_24p->f14 = 0;
-                    local_24p->f28 = 0;
-                    local_24p->f2C = clock();
-                    local_24p->f30 = 0;
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->age = 0;
+                    behaviour_cur->progress = 0;
+                    behaviour_cur->pathEnd = clock();
+                    behaviour_cur->thirdWork = 0;
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                if (!local_24p->f28) {
-                    D_00C30E18 = 0;
+                if (!behaviour_cur->progress) {
+                    rideSpeed = 0;
                 }
-                if (local_24p->f28 == 1) {
-                    D_00C30E18 += local_24p->f54;
-                    local_24p->f30++;
+                if (behaviour_cur->progress == 1) {
+                    rideSpeed += behaviour_cur->repeats;
+                    behaviour_cur->thirdWork++;
                 }
-                if ((clock() - local_24p->f2C) / 1000 > local_24p->f50 / 60) {
-                    local_24p->f28 = 1;
+                if ((clock() - behaviour_cur->pathEnd) / 1000 > behaviour_cur->points / 60) {
+                    behaviour_cur->progress = 1;
                 }
-                if (local_24p->f30 > local_24p->f58) {
-                    func_005EB24F(local_68i);
+                if (behaviour_cur->thirdWork > behaviour_cur->lastStep) {
+                    RemoveCoasterTarget(target);
                 }
                 break;
             case 252:
-                if (local_24p->f10 == 1) {
-                    local_24p->f10 = 0;
-                    local_24p->f14 = 0;
-                    D_00C30E18 = 0;
-                    D_00C30E14 = 1;
-                    func_005EB4D6(0, 0, 0, 3, 59);
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->age = 0;
+                    rideSpeed = 0;
+                    coasterIsShown = 1;
+                    AddTargetEffect(0, 0, 0, 3, 59);
                 } else {
-                    local_24p->f14++;
+                    behaviour_cur->age++;
                 }
-                local_2Cf = 255 - local_24p->f14 * 2;
-                func_005EA6EE(local_2Cf);
-                if (local_24p->f14 > 125) {
-                    func_005EB24F(local_68i);
-                    D_00C30E18 = 0x4000;
+                fadeDarkness = 255 - behaviour_cur->age * 2;
+                ShowCoasterFade(fadeDarkness);
+                if (behaviour_cur->age > 125) {
+                    RemoveCoasterTarget(target);
+                    rideSpeed = 0x4000;
                 }
                 break;
             case 253:
-                if (local_24p->f10 == 1) {
-                    local_24p->f10 = 0;
-                    local_24p->f14 = 0;
-                    D_00C30E18 = 0;
-                    func_005E93A6();
+                if (behaviour_cur->isNew == 1) {
+                    behaviour_cur->isNew = 0;
+                    behaviour_cur->age = 0;
+                    rideSpeed = 0;
+                    FadeCoasterSounds();
                 } else {
-                    func_0073ACD3();
-                    local_24p->f14++;
+                    UpdateSound();
+                    behaviour_cur->age++;
                 }
-                local_2Cf = local_24p->f14 * 2;
-                func_005EA6EE(local_2Cf);
-                if (local_24p->f14 > 127) {
-                    func_005EB24F(local_68i);
-                    D_00C30E18 = 0x4000;
-                    D_00C30E14 = 0;
-                    D_00C30E24 = 1;
+                fadeDarkness = behaviour_cur->age * 2;
+                ShowCoasterFade(fadeDarkness);
+                if (behaviour_cur->age > 127) {
+                    RemoveCoasterTarget(target);
+                    rideSpeed = 0x4000;
+                    coasterIsShown = 0;
+                    coasterIsOver = 1;
                 }
                 break;
             case 250:
-                if (D_00C30DFC < local_24p->f50) {
-                    D_00C31058[0] = 300;
-                    D_00C3105C = 400;
-                    D_00C31060 = 0;
-                    func_005EB4D6(local_68i->f00, local_68i->f04, local_68i->f08, 255, 30);
+                if (coasterPoints < behaviour_cur->points) {
+                    newTargetSettings[0] = 300;
+                    newTargetSecondSetting = 400;
+                    newTargetThirdSetting = 0;
+                    AddTargetEffect(target->x, target->y, target->z, 255, 30);
                 }
-                func_005EB24F(local_68i);
+                RemoveCoasterTarget(target);
             }
-            func_006613F9((S_006613F9_8 *)((int)local_68i->fD4 + 4));
-            if (local_68i->f18 || (local_68i->f1A || local_68i->f1C)) {
-                if (!local_54h) {
-                    func_005EA009((S_005EA009_8 *)((int)local_68i + 24), (S_00660E0B_8 *)((int)local_68i->fD4 + 4));
-                } else if (local_54h == 1) {
-                    func_0066239E((P_00B3F1F0 *)((int)local_68i + 24), (S_00663133_8 *)((int)local_68i->fD4 + 4));
-                } else if (local_54h == 2) {
-                    func_00662792((S_00662792_8 *)((int)local_68i + 24), (S_00660E0B_8 *)((int)local_68i->fD4 + 4));
+            PsxSetIdentityMatrix((PsxTurnMatrix *)((int)target->instance + 4));
+            if (target->angleX || (target->angleY || target->angleZ)) {
+                if (!angleOrder) {
+                    BuildCoasterTurn((PsxShortVector *)((int)target + 24), (PsxMatrixNode *)((int)target->instance + 4));
+                } else if (angleOrder == 1) {
+                    PsxRotMatrix((EffectScratchVector *)((int)target + 24), (PsxTurnMatrix *)((int)target->instance + 4));
+                } else if (angleOrder == 2) {
+                    PsxRotMatrixZYX((ShownEffectTask *)((int)target + 24), (PsxMatrixNode *)((int)target->instance + 4));
                 }
             }
-            local_68i->fD4->f16 = local_68i->f00 - D_00C30F88;
-            local_68i->fD4->f1A = local_68i->f04 - D_00C30F8C;
-            local_68i->fD4->f1E = local_68i->f08 - D_00C30F90;
-            if (!local_50e) {
-                func_005E996B(local_68i->fD4, local_68i);
-            } else if (local_50e == 1) {
-                func_005E9C25(local_68i->fD4);
+            target->instance->placeX = target->x - coasterCameraX;
+            target->instance->placeY = target->y - coasterCameraY;
+            target->instance->placeZ = target->z - coasterCameraZ;
+            if (!isCar) {
+                DrawCoasterTarget(target->instance, target);
+            } else if (isCar == 1) {
+                DrawCoasterCar(target->instance);
             }
         }
     }
 }
 
-/* @draft 0x005ED498 ff7 func_005ED498 */
-void func_005ED498(S_005ED51C_8 *arg0)
+/* WHAT IT DOES: Takes hit points off a target that was hit by the beam.
+ * HOW: The damage is the power of the beam divided by 32, at least 1. When the hit points fall
+ *      below 0 the target is destroyed, else it throws a spark.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x005ED498 ff7 HitCoasterTarget */
+void HitCoasterTarget(HitCoasterTargetRecord *target)
 {
-    s8 local_8a;
-    S_005ED498_m4 *local_4i;
+    s8 damage;
+    CoasterHitPoints *behaviour;
 
-    local_4i = (S_005ED498_m4 *)((int)arg0 + 40);
-    local_8a = D_00C31200 >> 5;
-    if (!local_8a) {
-        local_8a = 1;
+    behaviour = (CoasterHitPoints *)((int)target + 40);
+    damage = beamPower >> 5;
+    if (!damage) {
+        damage = 1;
     }
-    local_4i->f84 -= local_8a;
-    if (local_4i->f84 < 0) {
-        func_005ED51C(arg0);
+    behaviour->hitPoints -= damage;
+    if (behaviour->hitPoints < 0) {
+        DestroyCoasterTarget(target);
     } else {
-        func_005EB4D6(arg0->f00, arg0->f04, arg0->f08, 202, 63);
+        AddTargetEffect(target->x, target->y, target->z, 202, 63);
     }
 }
 
-/* @draft 0x005ED51C ff7 func_005ED51C */
-void func_005ED51C(S_005ED51C_8 *arg0)
+/* WHAT IT DOES: Gives the points for a target and lets it break.
+ * HOW: The hit kind says how: 1 breaks into three pieces, 2 into three pieces that fly faster,
+ *      4 just goes, 5 breaks into a hundred pieces. These also play a sound and show the small
+ *      model with the points. Kind 3 stays and gives points for every hit, and each hit turns
+ *      it a little.
+ * Entry: the target.
+ * Exit: nothing; the points are added. */
+/* @implements 0x005ED51C ff7 DestroyCoasterTarget */
+void DestroyCoasterTarget(HitCoasterTargetRecord *target)
 {
-    S_005ED51C_m8 *local_8a;
-    int local_4i;
+    CoasterHitBehaviour *behaviour;
+    int piece;
 
-    local_8a = (S_005ED51C_m8 *)((int)arg0 + 40);
-    if (local_8a->f78 == 1) {
-        D_00C30DFC += local_8a->f50;
-        func_005E9455(local_8a->f98);
-        local_8a->f0C = 0;
-        for (local_4i = 0; local_4i < 3; local_4i++) {
-            func_005EB4D6(arg0->f00, arg0->f04, arg0->f08, 202, rand() % 3 + 63);
+    behaviour = (CoasterHitBehaviour *)((int)target + 40);
+    if (behaviour->hitKind == 1) {
+        coasterPoints += behaviour->points;
+        PlayCoasterSound(behaviour->hitSound);
+        behaviour->stepsLeft = 0;
+        for (piece = 0; piece < 3; piece++) {
+            AddTargetEffect(target->x, target->y, target->z, 202, rand() % 3 + 63);
         }
-        D_00C30E1C = arg0->fD4->f28;
-        D_00C30DA4 = local_8a->f50;
-        D_00C30DD4 = 100;
-        D_00C30DE0 = 1;
-        D_00C30DD8 = 0;
-        D_00C30DDA = 0;
-        D_00C30DDC = 0;
+        shownHitModel = target->instance->modelNumber;
+        shownHitPoints = behaviour->points;
+        hitShowTime = 100;
+        hitIsVisible = 1;
+        hitModelAngleX = 0;
+        hitModelAngleY = 0;
+        hitModelAngleZ = 0;
     }
-    if (local_8a->f78 == 2) {
-        D_00C30DFC += local_8a->f50;
-        func_005E9455(local_8a->f98);
-        local_8a->f0C = 0;
-        for (local_4i = 0; local_4i < 3; local_4i++) {
-            func_005EB4D6(arg0->f00, arg0->f04, arg0->f08, 203, rand() % 3 + 60);
+    if (behaviour->hitKind == 2) {
+        coasterPoints += behaviour->points;
+        PlayCoasterSound(behaviour->hitSound);
+        behaviour->stepsLeft = 0;
+        for (piece = 0; piece < 3; piece++) {
+            AddTargetEffect(target->x, target->y, target->z, 203, rand() % 3 + 60);
         }
-        D_00C30E1C = arg0->fD4->f28;
-        D_00C30DA4 = local_8a->f50;
-        D_00C30DD4 = 100;
-        D_00C30DE0 = 1;
-        D_00C30DD8 = 0;
-        D_00C30DDA = 0;
-        D_00C30DDC = 0;
+        shownHitModel = target->instance->modelNumber;
+        shownHitPoints = behaviour->points;
+        hitShowTime = 100;
+        hitIsVisible = 1;
+        hitModelAngleX = 0;
+        hitModelAngleY = 0;
+        hitModelAngleZ = 0;
     }
-    if (local_8a->f78 == 3) {
-        D_00C30DFC += local_8a->f50;
-        arg0->f18 += local_8a->f7C;
+    if (behaviour->hitKind == 3) {
+        coasterPoints += behaviour->points;
+        target->angleX += behaviour->hitTurn;
     }
-    if (local_8a->f78 == 4) {
-        D_00C30DFC += local_8a->f50;
-        func_005E9455(local_8a->f98);
-        local_8a->f0C = 0;
-        D_00C30E1C = arg0->fD4->f28;
-        D_00C30DA4 = local_8a->f50;
-        D_00C30DD4 = 100;
-        D_00C30DE0 = 1;
-        D_00C30DD8 = 0;
-        D_00C30DDA = 0;
-        D_00C30DDC = 0;
+    if (behaviour->hitKind == 4) {
+        coasterPoints += behaviour->points;
+        PlayCoasterSound(behaviour->hitSound);
+        behaviour->stepsLeft = 0;
+        shownHitModel = target->instance->modelNumber;
+        shownHitPoints = behaviour->points;
+        hitShowTime = 100;
+        hitIsVisible = 1;
+        hitModelAngleX = 0;
+        hitModelAngleY = 0;
+        hitModelAngleZ = 0;
     }
-    if (local_8a->f78 == 5) {
-        D_00C30DFC += local_8a->f50;
-        func_005E9455(local_8a->f98);
-        local_8a->f0C = 0;
-        for (local_4i = 0; local_4i < 100; local_4i++) {
-            func_005EB4D6(arg0->f00, arg0->f04, arg0->f08, 203, rand() % 3 + 63);
+    if (behaviour->hitKind == 5) {
+        coasterPoints += behaviour->points;
+        PlayCoasterSound(behaviour->hitSound);
+        behaviour->stepsLeft = 0;
+        for (piece = 0; piece < 100; piece++) {
+            AddTargetEffect(target->x, target->y, target->z, 203, rand() % 3 + 63);
         }
-        D_00C30E1C = arg0->fD4->f28;
-        D_00C30DA4 = local_8a->f50;
-        D_00C30DD4 = 100;
-        D_00C30DE0 = 1;
-        D_00C30DD8 = 0;
-        D_00C30DDA = 0;
-        D_00C30DDC = 0;
+        shownHitModel = target->instance->modelNumber;
+        shownHitPoints = behaviour->points;
+        hitShowTime = 100;
+        hitIsVisible = 1;
+        hitModelAngleX = 0;
+        hitModelAngleY = 0;
+        hitModelAngleZ = 0;
     }
 }
 
-/* @draft 0x005ED860 ff7 func_005ED860 */
-void func_005ED860(void)
+/* WHAT IT DOES: Prepares the lists that say which scenery and which track is shown during the
+ *      ride.
+ * HOW: Block 8 of the data lists the triangles that come into view step by step and block 9
+ *      those that go; block 2 lists the pieces of track that come and block 3 those that go.
+ *      The chains of the shown ones, 12000 triangles and 9000 pieces, start empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005ED860 ff7 SetUpCoasterScenery */
+void SetUpCoasterScenery(void)
 {
-    int local_24k;
-    s16 *local_20i;
-    int local_1Cj;
-    s16 *local_18e;
-    int local_14b;
-    s16 *local_10;
-    int local_Ci;
-    S_005ED860_m8 *local_8h;
-    int local_4i;
+    int trackGoneBlockHeld;
+    s16 *theTrackAdded;
+    int trackAddedBlock;
+    s16 *trianglesGone;
+    int myTrianglesGoneBlock;
+    s16 *trianglesAdded;
+    int trianglesAddedBlock;
+    CoasterChainLink *link;
+    int number;
 
-    D_00C41A44 = 0xfffe;
-    D_00C4D5F0 = 0;
-    local_Ci = Entry_00C30DF4(8);
-    if (local_Ci >= D_00C30DEC) {
-        local_10 = 0;
+    sceneryPosition = 0xfffe;
+    sceneryOldPosition = 0;
+    trianglesAddedBlock = CoasterBlockOffset(8);
+    if (trianglesAddedBlock >= coasterDataSize) {
+        trianglesAdded = 0;
     } else {
-        local_10 = (s16 *)(D_00C30DE8 + local_Ci);
+        trianglesAdded = (s16 *)(coasterBlocks + trianglesAddedBlock);
     }
-    D_00C41A40 = local_10;
-    local_14b = Entry_00C30DF4(9);
-    if (local_14b >= D_00C30DEC) {
-        local_18e = 0;
+    trianglesAddedList = trianglesAdded;
+    myTrianglesGoneBlock = CoasterBlockOffset(9);
+    if (myTrianglesGoneBlock >= coasterDataSize) {
+        trianglesGone = 0;
     } else {
-        local_18e = (s16 *)(D_00C30DE8 + local_14b);
+        trianglesGone = (s16 *)(coasterBlocks + myTrianglesGoneBlock);
     }
-    D_00C41A48 = local_18e;
-    local_1Cj = Entry_00C30DF4(2);
-    if (local_1Cj >= D_00C30DEC) {
-        local_20i = 0;
+    trianglesGoneList = trianglesGone;
+    trackAddedBlock = CoasterBlockOffset(2);
+    if (trackAddedBlock >= coasterDataSize) {
+        theTrackAdded = 0;
     } else {
-        local_20i = (s16 *)(D_00C30DE8 + local_1Cj);
+        theTrackAdded = (s16 *)(coasterBlocks + trackAddedBlock);
     }
-    D_00C4D5EC = local_20i;
-    local_24k = Entry_00C30DF4(3);
-    D_00C38D98 = (s16 *)(local_24k >= D_00C30DEC ? 0 : D_00C30DE8 + local_24k);
-    for (local_4i = 0; local_4i < 0x2ee0; local_4i++) {
-        local_8h = (S_005ED860_m8 *)((int)&D_00C41A60[0].f00 + local_4i * 4);
-        local_8h->f00 = 0xffff;
-        local_8h->f02 = 0xffff;
+    trackAddedList = theTrackAdded;
+    trackGoneBlockHeld = CoasterBlockOffset(3);
+    trackGoneList = trackGoneBlockHeld >= coasterDataSize ? 0 : (s16 *)(coasterBlocks + trackGoneBlockHeld);
+    for (number = 0; number < 0x2ee0; number++) {
+        link = &sceneryChain[number];
+        link->previous = 0xffff;
+        link->next = 0xffff;
     }
-    D_00C41A4C = 0;
-    for (local_4i = 0; local_4i < 0x2328; local_4i++) {
-        local_8h = (S_005ED860_m8 *)((int)&D_00C38DA0[0].f00 + local_4i * 4);
-        local_8h->f00 = 0xffff;
-        local_8h->f02 = 0xffff;
+    shownTriangleCount = 0;
+    for (number = 0; number < 0x2328; number++) {
+        link = &trackChain[number];
+        link->previous = 0xffff;
+        link->next = 0xffff;
     }
-    D_00C4D5E0 = 0;
-    D_00C4D5E4 = 1;
+    shownTrackCount = 0;
+    sceneryIsFirst = 1;
 }
 
-/* @draft 0x005EDA01 ff7 func_005EDA01 */
-void func_005EDA01(int arg0)
+/* WHAT IT DOES: Moves the ride on and changes the shown scenery and track in one go; nothing
+ *      calls it.
+ * HOW: One step of the ride is four points of the track. For each step it takes one group from
+ *      each list; 0xFFFF ends a group. At the first call one group more of the triangles is
+ *      taken.
+ * Entry: the way to go on.
+ * Exit: nothing. */
+/* @implements 0x005EDA01 ff7 MoveCoasterScenery */
+void MoveCoasterScenery(int speed)
 {
-    u16 local_18;
-    int local_14g;
-    u16 local_10e;
-    int local_Cg;
-    u32 local_8g;
-    u32 local_4i;
+    u16 trackPiece;
+    int stepAfter;
+    u16 triangle;
+    int stepBefore;
+    u32 steps;
+    u32 curStep;
 
-    D_00C4D5F0 = D_00C41A44;
-    D_00C41A44 += arg0;
-    local_Cg = D_00C4D5F0 >> 18;
-    local_14g = D_00C41A44 >> 18;
-    local_8g = local_14g - local_Cg;
-    D_00C30E0C += local_8g;
-    for (local_4i = 0; local_4i < local_8g + D_00C4D5E4; local_4i++) {
+    sceneryOldPosition = sceneryPosition;
+    sceneryPosition += speed;
+    stepBefore = sceneryOldPosition >> 18;
+    stepAfter = sceneryPosition >> 18;
+    steps = stepAfter - stepBefore;
+    rideStep += steps;
+    for (curStep = 0; curStep < steps + sceneryIsFirst; curStep++) {
         while (1) {
-            local_10e = *D_00C41A40;
-            D_00C41A40++;
-            if (local_10e == 0xffff) {
+            triangle = *trianglesAddedList;
+            trianglesAddedList++;
+            if (triangle == 0xffff) {
                 break;
             }
-            func_005EDDE1(local_10e);
+            ShowSceneryTriangle(triangle);
         }
         while (1) {
-            local_10e = *D_00C41A48;
-            D_00C41A48++;
-            if (local_10e == 0xffff) {
+            triangle = *trianglesGoneList;
+            trianglesGoneList++;
+            if (triangle == 0xffff) {
                 break;
             }
-            func_005EDE88(local_10e);
+            HideSceneryTriangle(triangle);
         }
     }
-    for (local_4i = 0; local_4i < local_8g; local_4i++) {
+    for (curStep = 0; curStep < steps; curStep++) {
         while (1) {
-            local_18 = *D_00C4D5EC;
-            D_00C4D5EC++;
-            if (local_18 == 0xffff) {
+            trackPiece = *trackAddedList;
+            trackAddedList++;
+            if (trackPiece == 0xffff) {
                 break;
             }
-            func_005EDF57(local_18);
+            ShowTrackPiece(trackPiece);
         }
         while (1) {
-            local_18 = *D_00C38D98;
-            D_00C38D98++;
-            if (local_18 == 0xffff) {
+            trackPiece = *trackGoneList;
+            trackGoneList++;
+            if (trackPiece == 0xffff) {
                 break;
             }
-            func_005EE00A(local_18);
+            HideTrackPiece(trackPiece);
         }
     }
-    if (D_00C4D5E4 == 1) {
-        D_00C4D5E4 = 0;
+    if (sceneryIsFirst == 1) {
+        sceneryIsFirst = 0;
     }
 }
 
-/* @draft 0x005EDBC9 ff7 func_005EDBC9 */
-void func_005EDBC9(int arg0)
+/* WHAT IT DOES: Moves the ride on and puts the scenery and track that come into view into their
+ *      chains.
+ * HOW: One step of the ride is four points of the track. For each step it takes one group from
+ *      each list; 0xFFFF ends a group. At the first call one group more of the triangles is
+ *      taken.
+ * Entry: the way to go on.
+ * Exit: nothing; the steps made are kept for the other half of the work. */
+/* @implements 0x005EDBC9 ff7 AddCoasterScenery */
+void AddCoasterScenery(int speed)
 {
-    u16 local_14i;
-    int local_10d;
-    u16 local_Cf;
-    int local_8f;
-    u32 local_4i;
+    u16 trackPiece;
+    int stepAfter;
+    u16 triangle;
+    int stepBefore;
+    u32 theStep;
 
-    D_00C4D5F0 = D_00C41A44;
-    D_00C41A44 += arg0;
-    local_8f = D_00C4D5F0 >> 18;
-    local_10d = D_00C41A44 >> 18;
-    D_00C41A50 = local_10d - local_8f;
-    D_00C30E0C += D_00C41A50;
-    for (local_4i = 0; local_4i < D_00C41A50 + D_00C4D5E4; local_4i++) {
+    sceneryOldPosition = sceneryPosition;
+    sceneryPosition += speed;
+    stepBefore = sceneryOldPosition >> 18;
+    stepAfter = sceneryPosition >> 18;
+    rideStepsMade = stepAfter - stepBefore;
+    rideStep += rideStepsMade;
+    for (theStep = 0; theStep < rideStepsMade + sceneryIsFirst; theStep++) {
         while (1) {
-            local_Cf = *D_00C41A40;
-            D_00C41A40++;
-            if (local_Cf == 0xffff) {
+            triangle = *trianglesAddedList;
+            trianglesAddedList++;
+            if (triangle == 0xffff) {
                 break;
             }
-            func_005EDDE1(local_Cf);
+            ShowSceneryTriangle(triangle);
         }
     }
-    for (local_4i = 0; local_4i < D_00C41A50; local_4i++) {
+    for (theStep = 0; theStep < rideStepsMade; theStep++) {
         while (1) {
-            local_14i = *D_00C4D5EC;
-            D_00C4D5EC++;
-            if (local_14i == 0xffff) {
+            trackPiece = *trackAddedList;
+            trackAddedList++;
+            if (trackPiece == 0xffff) {
                 break;
             }
-            func_005EDF57(local_14i);
+            ShowTrackPiece(trackPiece);
         }
     }
 }
 
-/* @draft 0x005EDCF2 ff7 func_005EDCF2 */
-void func_005EDCF2(void)
+/* WHAT IT DOES: Takes the scenery and track that go out of view out of their chains.
+ * HOW: Works like the adding, for the steps that were made there, after both were drawn.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005EDCF2 ff7 RemoveCoasterScenery */
+void RemoveCoasterScenery(void)
 {
-    u16 local_Cb;
-    u16 local_8;
-    u32 local_4i;
+    u16 trackPiece;
+    u16 triangle;
+    u32 theStep;
 
-    for (local_4i = 0; local_4i < D_00C41A50 + D_00C4D5E4; local_4i++) {
+    for (theStep = 0; theStep < rideStepsMade + sceneryIsFirst; theStep++) {
         while (1) {
-            local_8 = *D_00C41A48;
-            D_00C41A48++;
-            if (local_8 == 0xffff) {
+            triangle = *trianglesGoneList;
+            trianglesGoneList++;
+            if (triangle == 0xffff) {
                 break;
             }
-            func_005EDE88(local_8);
+            HideSceneryTriangle(triangle);
         }
     }
-    for (local_4i = 0; local_4i < D_00C41A50; local_4i++) {
+    for (theStep = 0; theStep < rideStepsMade; theStep++) {
         while (1) {
-            local_Cb = *D_00C38D98;
-            D_00C38D98++;
-            if (local_Cb == 0xffff) {
+            trackPiece = *trackGoneList;
+            trackGoneList++;
+            if (trackPiece == 0xffff) {
                 break;
             }
-            func_005EE00A(local_Cb);
+            HideTrackPiece(trackPiece);
         }
     }
-    if (D_00C4D5E4 == 1) {
-        D_00C4D5E4 = 0;
+    if (sceneryIsFirst == 1) {
+        sceneryIsFirst = 0;
     }
 }
 
-/* @draft 0x005EDDE1 ff7 func_005EDDE1 */
-void func_005EDDE1(u16 arg0)
+/* WHAT IT DOES: Puts a triangle of the scenery at the end of the chain of shown ones.
+ * HOW: Starts the chain when it is empty.
+ * Entry: the number of the triangle.
+ * Exit: nothing. */
+/* @implements 0x005EDDE1 ff7 ShowSceneryTriangle */
+void ShowSceneryTriangle(u16 triangle)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 oldNext;
+    s16 oldPrevious;
 
-    local_4i = D_00C41A60[arg0].f00;
-    local_8a = D_00C41A60[arg0].f02;
-    if (!D_00C41A4C) {
-        D_00C4D5F4 = arg0;
-        D_00C41A58 = arg0;
-        D_00C41A4C = 1;
+    oldPrevious = sceneryChain[triangle].previous;
+    oldNext = sceneryChain[triangle].next;
+    if (!shownTriangleCount) {
+        firstSceneryTriangle = triangle;
+        lastSceneryTriangle = triangle;
+        shownTriangleCount = 1;
     } else {
-        D_00C41A60[arg0].f00 = D_00C41A58;
-        D_00C41A60[D_00C41A58].f02 = arg0;
-        D_00C41A58 = arg0;
-        D_00C41A4C++;
+        sceneryChain[triangle].previous = lastSceneryTriangle;
+        sceneryChain[lastSceneryTriangle].next = triangle;
+        lastSceneryTriangle = triangle;
+        shownTriangleCount++;
     }
 }
 
-/* @draft 0x005EDE88 ff7 func_005EDE88 */
-void func_005EDE88(u16 arg0)
+/* WHAT IT DOES: Takes a triangle of the scenery out of the chain of shown ones.
+ * HOW: Ties its neighbours together and moves the start or the end of the chain when needed.
+ * Entry: the number of the triangle.
+ * Exit: nothing. */
+/* @implements 0x005EDE88 ff7 HideSceneryTriangle */
+void HideSceneryTriangle(u16 triangle)
 {
-    u16 local_8a;
-    u16 local_4i;
+    u16 next;
+    u16 previous;
 
-    local_4i = D_00C41A60[arg0].f00;
-    local_8a = D_00C41A60[arg0].f02;
-    if (local_4i != 0xffff) {
-        D_00C41A60[local_4i].f02 = local_8a;
+    previous = sceneryChain[triangle].previous;
+    next = sceneryChain[triangle].next;
+    if (previous != 0xffff) {
+        sceneryChain[previous].next = next;
     } else {
-        D_00C4D5F4 = local_8a;
+        firstSceneryTriangle = next;
     }
-    if (local_8a != 0xffff) {
-        D_00C41A60[local_8a].f00 = local_4i;
+    if (next != 0xffff) {
+        sceneryChain[next].previous = previous;
     } else {
-        D_00C41A58 = local_4i;
+        lastSceneryTriangle = previous;
     }
-    D_00C41A60[arg0].f00 = 0xffff;
-    D_00C41A60[arg0].f02 = 0xffff;
-    D_00C41A4C--;
+    sceneryChain[triangle].previous = 0xffff;
+    sceneryChain[triangle].next = 0xffff;
+    shownTriangleCount--;
 }
 
-/* @draft 0x005EDF57 ff7 func_005EDF57 */
-void func_005EDF57(u16 arg0)
+/* WHAT IT DOES: Puts a piece of the track at the end of the chain of shown ones.
+ * HOW: Starts the chain when it is empty.
+ * Entry: the number of the piece.
+ * Exit: nothing. */
+/* @implements 0x005EDF57 ff7 ShowTrackPiece */
+void ShowTrackPiece(u16 piece)
 {
-    if (!D_00C4D5E0) {
-        D_00C41A54 = arg0;
-        D_00C38DA0[arg0].f00 = 0xffff;
-        D_00C38DA0[arg0].f02 = 0xffff;
-        D_00C4D5E8 = arg0;
-        D_00C4D5E0 = 1;
+    if (!shownTrackCount) {
+        firstTrackPiece = piece;
+        trackChain[piece].previous = 0xffff;
+        trackChain[piece].next = 0xffff;
+        lastTrackPiece = piece;
+        shownTrackCount = 1;
     } else {
-        D_00C38DA0[arg0].f00 = D_00C4D5E8;
-        D_00C38DA0[arg0].f02 = 0xffff;
-        D_00C38DA0[D_00C4D5E8].f02 = arg0;
-        D_00C4D5E8 = arg0;
-        D_00C4D5E0++;
+        trackChain[piece].previous = lastTrackPiece;
+        trackChain[piece].next = 0xffff;
+        trackChain[lastTrackPiece].next = piece;
+        lastTrackPiece = piece;
+        shownTrackCount++;
     }
 }
 
-/* @draft 0x005EE00A ff7 func_005EE00A */
-void func_005EE00A(u16 arg0)
+/* WHAT IT DOES: Takes a piece of the track out of the chain of shown ones.
+ * HOW: Ties its neighbours together and moves the start or the end of the chain when needed.
+ * Entry: the number of the piece.
+ * Exit: nothing. */
+/* @implements 0x005EE00A ff7 HideTrackPiece */
+void HideTrackPiece(u16 piece)
 {
-    u16 local_8a;
-    u16 local_4i;
+    u16 next;
+    u16 previous;
 
-    local_4i = D_00C38DA0[arg0].f00;
-    local_8a = D_00C38DA0[arg0].f02;
-    if (local_4i != 0xffff) {
-        D_00C38DA0[local_4i].f02 = local_8a;
+    previous = trackChain[piece].previous;
+    next = trackChain[piece].next;
+    if (previous != 0xffff) {
+        trackChain[previous].next = next;
     } else {
-        D_00C41A54 = local_8a;
+        firstTrackPiece = next;
     }
-    if (local_8a != 0xffff) {
-        D_00C38DA0[local_8a].f00 = local_4i;
+    if (next != 0xffff) {
+        trackChain[next].previous = previous;
     } else {
-        D_00C4D5E8 = local_4i;
+        lastTrackPiece = previous;
     }
-    D_00C4D5E0--;
+    shownTrackCount--;
 }

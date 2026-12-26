@@ -1,484 +1,566 @@
 #include "game.h"
 
-/* @draft 0x004CBD60 ff7 func_004CBD60 */
-void func_004CBD60(void)
+/* WHAT IT DOES: Loads the pictures and models of Toy Box, the limit break of Cait Sith's slots
+ *      that drops things on the enemies.
+ * HOW: Does nothing before the battle has its resources or when the set is there already. It
+ *      asks for 5 entries from the folder `limit2/toybox` of the battle data, with keep kind 0.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the effect is set. */
+/* @implements 0x004CBD60 ff7 LoadToyBoxDrawings */
+void LoadToyBoxDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int loader;
+    int optionWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B28898) {
-        local_E4o = 5;
-        local_4i = (S_00428FFC_mC *)D_00823260;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT2/TOYBOX", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B28898, local_18e);
+    if (battleResources && !toyBoxDrawings) {
+        fileCount = 5;
+        theFileList = toyBoxFiles;
+        loader = battleResources->drawingPool;
+        options = (TextureSetOptions *)optionWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("LIMIT2/TOYBOX", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&toyBoxDrawings, (void *)loader);
     }
 }
 
-/* @draft 0x004CBDF0 ff7 func_004CBDF0 */
-int func_004CBDF0(int arg0, int arg1)
+/* WHAT IT DOES: Starts Toy Box with the hammer; it stands in the table of limit break effects.
+ * HOW: Starts the shared routine with the number 0.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x004CBDF0 ff7 StartToyBoxHammerAction */
+int StartToyBoxHammerAction(int targets, int attacker)
 {
-    func_004CBE54(arg0, arg1, 0);
+    StartToyBox(targets, attacker, 0);
     return 0;
 }
 
-/* @draft 0x004CBE09 ff7 func_004CBE09 */
-int func_004CBE09(int arg0, int arg1)
+/* WHAT IT DOES: Starts Toy Box with the model of a question mark; it stands in the table of
+ *      limit break effects.
+ * HOW: Starts the shared routine with the number 1.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x004CBE09 ff7 StartToyBoxQuestionAction */
+int StartToyBoxQuestionAction(int targets, int attacker)
 {
-    func_004CBE54(arg0, arg1, 1);
+    StartToyBox(targets, attacker, 1);
     return 0;
 }
 
-/* @draft 0x004CBE22 ff7 func_004CBE22 */
-int func_004CBE22(int arg0, int arg1)
+/* WHAT IT DOES: Starts Toy Box with the Fat Chocobo; it stands in the table of limit break
+ *      effects.
+ * HOW: Starts the shared routine with the number 2.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x004CBE22 ff7 StartToyBoxFatChocoboAction */
+int StartToyBoxFatChocoboAction(int targets, int attacker)
 {
-    func_004CBE54(arg0, arg1, 2);
+    StartToyBox(targets, attacker, 2);
     return 0;
 }
 
-/* @draft 0x004CBE3B ff7 func_004CBE3B */
-int func_004CBE3B(int arg0, int arg1)
+/* WHAT IT DOES: Starts Toy Box with the Hell House; it stands in the table of limit break
+ *      effects.
+ * HOW: Starts the shared routine with the number 3.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x004CBE3B ff7 StartToyBoxHellHouseAction */
+int StartToyBoxHellHouseAction(int targets, int attacker)
 {
-    func_004CBE54(arg0, arg1, 3);
+    StartToyBox(targets, attacker, 3);
     return 0;
 }
 
-/* @draft 0x004CBE54 ff7 func_004CBE54 */
-void func_004CBE54(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the effect of Toy Box.
+ * HOW: Starts the task that swaps the packet buffers, loads the drawings, notes who is hit and
+ *      who attacks, and starts the task that sets up the hammer, the question mark, the Fat
+ *      Chocobo or the Hell House.
+ * Entry: the targets, one bit each; the attacker; which thing falls, 0 to 3.
+ * Exit: nothing; the tasks run. */
+/* @implements 0x004CBE54 ff7 StartToyBox */
+void StartToyBox(int targets, int attacker, int toy)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_004CBD60();
-    D_00B28890 = arg0;
-    D_00B28894 = arg1;
-    switch (arg2) {
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    LoadToyBoxDrawings();
+    toyBoxTargets = targets;
+    toyBoxAttacker = attacker;
+    switch (toy) {
     case 0:
-        func_005BEBC0((int)func_004CBEF0);
+        StartEffectTask((int)SetUpToyBoxHammerTask);
         break;
     case 1:
-        func_005BEBC0((int)func_004CC5FF);
+        StartEffectTask((int)SetUpToyBoxQuestionTask);
         break;
     case 2:
-        func_005BEBC0((int)func_004CCBE4);
+        StartEffectTask((int)SetUpToyBoxFatChocoboTask);
         break;
     case 3:
-        func_005BEBC0((int)func_004CCD3D);
+        StartEffectTask((int)SetUpToyBoxHellHouseTask);
     }
 }
 
-/* @draft 0x004CBEF0 ff7 func_004CBEF0 */
-void func_004CBEF0(void)
+/* WHAT IT DOES: Sets up the hammer that strikes the targets.
+ * HOW: Runs once. The hammer stands on the ground in the middle of the targets and is turned
+ *      towards the attacker. Its size, its swing and its height follow a fixed size of 1728;
+ *      the puffs take 1266 at most. The sound starts here.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the tasks of the hammer and the puffs run and this one ends. */
+/* @implements 0x004CBEF0 ff7 SetUpToyBoxHammerTask */
+void SetUpToyBoxHammerTask(void)
 {
-    S_004CBEF0_m38 *local_38j;
-    int local_34h;
-    int local_30i;
-    int local_2Ci;
-    int unused_28o;
-    int local_24e;
-    int local_20b;
-    int local_1Cf;
-    int local_18a;
-    int unused_14j[2];
-    int local_Cj;
-    s16 local_8h[2];
-    s16 local_4i;
+    MovingEffectTask *task;
+    int directionX;
+    int directionY;
+    int wayZ;
+    int spare;
+    int angle;
+    int thisSize;
+    int myAxisX;
+    int oneAxisY;
+    int unused[2];
+    int lengthUnits;
+    s16 ownPlace[2];
+    s16 thePlaceZ;
 
-    local_38j = (S_004CBEF0_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_38j->f00 = 0xffff;
-    func_005BFE39(D_00B28890, (S_005BFE39_C *)(int)local_8h);
-    local_8h[1] = 0;
-    func_005D2D70(D_00B28894, D_00BD2828[D_00B28894].f2B, (P_00BADF18 *)&D_00B28888);
-    local_34h = D_00B28888 - local_8h[0];
-    local_30i = 0;
-    local_2Ci = D_00B2888C - local_4i;
-    func_00663370((P_00A21A58 *)(int)&local_34h, (P_00A21A58 *)(int)&local_34h);
-    local_24e = func_005D31B0((P_00A97BB4 *)D_008232C8, (P_00A97BB4 *)(int)&local_34h, (P_00A21A58 *)(int)&local_1Cf);
-    if (local_18a < 0) {
-        local_24e = -local_24e;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetTargetsCentre(toyBoxTargets, (PointWork *)ownPlace);
+    ownPlace[1] = 0;
+    GetActorBonePosition(toyBoxAttacker, battleActorStates[toyBoxAttacker].centerPart, (PointWork *)&toyBoxAttackerX);
+    directionX = toyBoxAttackerX - ownPlace[0];
+    directionY = 0;
+    wayZ = toyBoxAttackerZ - thePlaceZ;
+    PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+    angle = AngleBetweenVectors((ScaleWork *)toyBoxHammerAxis, (ScaleWork *)&directionX, (EffectScratchWork *)&myAxisX);
+    if (oneAxisY < 0) {
+        angle = -angle;
     }
-    local_38j = (S_004CBEF0_m38 *)(func_005BEBC0((int)func_004CC0FA) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_38j + 4) = *(Block8 *)local_8h;
-    local_20b = 0x6c0;
-    local_38j->f0C = 0;
-    local_38j->f0E = 0xff00;
-    local_38j->f10 = local_24e;
-    local_38j->f12 = 0;
-    local_38j->f14 = (local_20b << 12) / 750 / 8;
-    local_Cj = local_20b * 750;
-    local_38j->f16 = local_Cj / 650;
-    local_38j->f18 = local_Cj / 900;
-    local_38j = (S_004CBEF0_m38 *)(func_005BEBC0((int)func_004CC36C) * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_20b > 0x4f2) {
-        local_20b = 0x4f2;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawToyBoxHammerTask)];
+    *(Block8 *)((char *)task + 4) = *(Block8 *)ownPlace;
+    thisSize = 0x6c0;
+    task->stepX = 0;
+    task->stepY = 0xff00;
+    task->stepZ = angle;
+    task->valueB = 0;
+    task->valueC = (thisSize << 12) / 750 / 8;
+    lengthUnits = thisSize * 750;
+    task->stepC = lengthUnits / 650;
+    task->valueD = lengthUnits / 900;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartToyBoxHammerPuffsTask)];
+    if (thisSize > 0x4f2) {
+        thisSize = 0x4f2;
     }
-    *(Block8 *)((char *)local_38j + 4) = *(Block8 *)local_8h;
-    local_38j->f0C = local_20b / 2;
-    local_38j->f0E = local_38j->f0C / 2;
-    local_38j->f12 = (local_20b << 12) / 350;
-    local_38j->f14 = local_20b * 55 / 600;
-    func_005BFF63(32, func_005C00A2(D_00B28890), 164);
+    *(Block8 *)((char *)task + 4) = *(Block8 *)ownPlace;
+    task->stepX = thisSize / 2;
+    task->stepY = task->stepX / 2;
+    task->valueB = (thisSize << 12) / 350;
+    task->valueC = thisSize * 55 / 600;
+    PlayEffectSound(32, GetTargetsSoundPan(toyBoxTargets), 164);
 }
 
-/* @draft 0x004CC0FA ff7 func_004CC0FA */
-void func_004CC0FA(void)
+/* WHAT IT DOES: Draws the hammer as it grows and strikes.
+ * HOW: It grows for eight frames and swings down in four, at the frames 10 to 13. The swing
+ *      goes about a point beside it; the turn towards the attacker is laid over it. The hit is
+ *      told at frame 16 and the task ends at frame 26.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004CC0FA ff7 DrawToyBoxHammerTask */
+void DrawToyBoxHammerTask(void)
 {
-    s16 local_78h[2];
-    s16 local_74j;
-    S_004CC0FA_m70 *local_70;
-    int unused_6Ce;
-    s16 local_68e[2];
-    s16 local_64f;
-    int local_60f;
-    int local_5Cf[8];
-    int local_3Ch[4];
-    int local_2Ce[1];
-    int local_28c[2];
-    int unused_20;
-    s16 local_1Cc[2];
-    s16 local_18a;
-    S_005D1B14_8 *local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    int spare;
+    s16 handleOffset[2];
+    s16 handleOffsetZ;
+    int thisActor;
+    int thisTurnBase[8];
+    int matrixSpace[4];
+    int moveXY[1];
+    int moveYZKept[2];
+    int unused;
+    s16 secondAngles[2];
+    s16 otherTurnZ;
+    ModelDrawRequest *theDrawing;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_70 = (S_004CC0FA_m70 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_78h[0] = 0;
-    local_78h[1] = 0;
-    local_74j = local_70->f0C;
-    func_0066239E((P_00B3F1F0 *)(int)local_78h, (S_00663133_8 *)(int)local_3Ch);
-    local_68e[0] = local_70->f16;
-    local_68e[1] = 0;
-    local_64f = 0;
-    local_1Cc[0] = 0;
-    local_1Cc[1] = local_70->f10 + 0x400;
-    local_18a = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Cc, (S_00663133_8 *)(int)local_5Cf);
-    func_00661AF5((S_005D2B8F_C *)(int)local_5Cf, (S_005D2B8F_C *)(int)local_3Ch, (S_00663133_8 *)(int)local_3Ch);
-    func_006616C7((S_005D2B8F_C *)(int)local_5Cf, (P_009E5084 *)(int)local_68e, (S_006616C7_10 *)(int)(char *)((char *)local_2Ce + 2));
-    *(int *)((char *)local_2Ce + 2) += local_70->f04;
-    *(int *)((char *)local_28c + 2) += local_70->f06 - local_70->f18;
-    *(int *)((char *)local_28c + 6) += local_70->f08;
-    local_8i = local_70->f12;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Ch, (P_00A97BB4 *)(int)&local_10o);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_3Ch);
-    func_00663133((S_00663133_8 *)(int)local_3Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ch);
-    local_14n = (S_005D1B14_8 *)D_00B28870;
-    local_14n->f00 = func_00688905(1, D_00B28898);
-    local_14n->f04 = 128;
-    local_14n->f08 = 0;
-    local_14n->f0A = 0;
-    local_14n->f0C = 0;
-    local_14n->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14n, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_70->f02 >= 26) {
-        local_70->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = 0;
+    turns[1] = 0;
+    angleZ = task->stepX;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)matrixSpace);
+    handleOffset[0] = task->stepC;
+    handleOffset[1] = 0;
+    handleOffsetZ = 0;
+    secondAngles[0] = 0;
+    secondAngles[1] = task->stepZ + 0x400;
+    otherTurnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)secondAngles, (PsxTurnMatrix *)thisTurnBase);
+    PsxMulMatrix0((PsxMatrix *)thisTurnBase, (PsxMatrix *)matrixSpace, (PsxTurnMatrix *)matrixSpace);
+    PsxApplyMatrix((PsxMatrix *)thisTurnBase, (EffectScratchVector *)handleOffset, (PsxVectorResult *)((char *)moveXY + 2));
+    *(int *)((char *)moveXY + 2) += task->x;
+    *(int *)((char *)moveYZKept + 2) += task->y - task->valueD;
+    *(int *)((char *)moveYZKept + 6) += task->z;
+    scaleZ = task->valueB;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixSpace, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrixSpace, (PsxMatrixNode *)matrixSpace);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixSpace);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixSpace);
+    theDrawing = (ModelDrawRequest *)toyBoxModelRequest;
+    theDrawing->model = GetDrawingOfSet(1, toyBoxDrawings);
+    theDrawing->flags = 128;
+    theDrawing->textureScroll = 0;
+    theDrawing->fade = 0;
+    theDrawing->texturePage = 0;
+    theDrawing->palette = 0;
+    effectPacketPointer = DrawEffectModel(theDrawing, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 26) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_70->f02 == 16) {
-            for (local_60f = 0; local_60f < 10; local_60f++) {
-                if (D_00B28890 & 1 << local_60f) {
-                    func_005C00C8(local_60f);
+        if (task->frame == 16) {
+            for (thisActor = 0; thisActor < 10; thisActor++) {
+                if (toyBoxTargets & 1 << thisActor) {
+                    ShowTargetHit(thisActor);
                 }
             }
         }
-        if (local_70->f02 >= 10 && local_70->f02 < 14) {
-            local_70->f0C += local_70->f0E;
+        if (task->frame >= 10 && task->frame < 14) {
+            task->stepX += task->stepY;
         }
-        if (local_70->f02 < 8) {
-            local_70->f12 += local_70->f14;
+        if (task->frame < 8) {
+            task->valueB += task->valueC;
         }
-        local_70->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004CC36C ff7 func_004CC36C */
-void func_004CC36C(void)
+/* WHAT IT DOES: Starts the puffs that burst out where the hammer strikes.
+ * HOW: Frames 14 to 17 start twelve each, in random directions over the ground. They start
+ *      between a quarter and three quarters of the size away from the middle.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004CC36C ff7 StartToyBoxHammerPuffsTask */
+void StartToyBoxHammerPuffsTask(void)
 {
-    S_004CC36C_m24 *local_24k;
-    S_004CC36C_m20 *local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    MovingEffectTask *thisTask;
+    ShownEffectTask *newTask;
+    int reach;
+    int pace;
+    int i;
+    int directionX;
+    int directionY;
+    int wayZ;
+    int unused;
 
-    local_24k = (S_004CC36C_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    thisTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_24k->f02 >= 14 && local_24k->f02 <= 17) {
-            for (local_14b = 0; local_14b < 12; local_14b++) {
-                local_20i = (S_004CC36C_m20 *)(func_005BEBC0((int)func_004CC520) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10 = rand() % 0x1000 - 0x800;
-                local_Ci = 0;
-                local_8h = rand() % 0x1000 - 0x800;
-                func_00663370((P_00A21A58 *)(int)&local_10, (P_00A21A58 *)(int)&local_10);
-                local_1Cj = local_24k->f0C - local_24k->f0E + rand() % (local_24k->f0E * 2);
-                local_20i->f04 = local_24k->f04 + (local_1Cj * local_10 >> 12);
-                local_20i->f06 = local_24k->f06;
-                local_20i->f08 = local_24k->f08 + (local_1Cj * local_8h >> 12);
-                local_20i->f12 = local_24k->f12;
-                local_18e = local_24k->f14 + rand() % 32;
-                local_20i->f16 = local_18e * local_10 >> 12;
-                local_20i->f18 = local_18e * local_8h >> 12;
+        if (thisTask->frame >= 14 && thisTask->frame <= 17) {
+            for (i = 0; i < 12; i++) {
+                newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawToyBoxHammerPuffTask)];
+                directionX = rand() % 0x1000 - 0x800;
+                directionY = 0;
+                wayZ = rand() % 0x1000 - 0x800;
+                PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+                reach = thisTask->stepX - thisTask->stepY + rand() % (thisTask->stepY * 2);
+                newTask->x = thisTask->x + (reach * directionX >> 12);
+                newTask->y = thisTask->y;
+                newTask->z = thisTask->z + (reach * wayZ >> 12);
+                newTask->valueB = thisTask->valueB;
+                pace = thisTask->valueC + rand() % 32;
+                newTask->stepC = pace * directionX >> 12;
+                newTask->valueD = pace * wayZ >> 12;
             }
         }
-        if (local_24k->f02 >= 26) {
-            local_24k->f00 = 0xffff;
+        if (thisTask->frame >= 26) {
+            thisTask->state = 0xffff;
         }
-        local_24k->f02++;
+        thisTask->frame++;
     }
 }
 
-/* @draft 0x004CC520 ff7 func_004CC520 */
-void func_004CC520(void)
+/* WHAT IT DOES: Draws a puff thrown out by the hammer.
+ * HOW: Shows one of eight pictures of 32 pixels that stand side by side and moves on over the
+ *      ground.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004CC520 ff7 DrawToyBoxHammerPuffTask */
+void DrawToyBoxHammerPuffTask(void)
 {
-    S_004CC520_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_004CC520_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008232E8 = func_00688945(0, D_00B28898);
-    D_008232DC = local_4i->f02 * 32;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f12, 0);
-    func_00666D40();
-    D_00C10118 = func_005D2532((S_005D2532_8 *)D_008232D8, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 7) {
-        local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    toyBoxHammerPuffTexture = GetSpriteOfSet(0, toyBoxDrawings);
+    toyBoxHammerPuffColumn = task->frame * 32;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueB, 0);
+    UpdateGteMatrices();
+    effectPacketPointer = DrawEffectSprite((SpriteRectRequest *)toyBoxHammerPuffRequest, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 7) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f16;
-        local_4i->f08 += local_4i->f18;
-        local_4i->f02++;
+        task->x += task->stepC;
+        task->z += task->valueD;
+        task->frame++;
     }
 }
 
-/* @draft 0x004CC5FF ff7 func_004CC5FF */
-void func_004CC5FF(void)
+/* WHAT IT DOES: Sets up the model of a question mark that falls on the targets.
+ * HOW: Runs once. It starts 3500 above the middle of the targets, turned at random. The sound
+ *      starts here.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the tasks of the model and the puffs run and this one ends. */
+/* @implements 0x004CC5FF ff7 SetUpToyBoxQuestionTask */
+void SetUpToyBoxQuestionTask(void)
 {
-    S_004CC5FF_m10 *local_10i;
-    int local_Cd;
-    s16 local_8e[2];
-    int local_4i;
+    MovingEffectTask *task;
+    int extent;
+    s16 place[2];
+    int placeZ;
 
-    local_10i = (S_004CC5FF_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i->f00 = 0xffff;
-    func_005BFE39(D_00B28890, (S_005BFE39_C *)(int)local_8e);
-    local_8e[1] = 0;
-    local_10i = (S_004CC5FF_m10 *)(func_005BEBC0((int)func_004CC758) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_10i + 4) = *(Block8 *)local_8e;
-    local_10i->f0C = rand() % 0x1000;
-    local_Cd = 0x6a4;
-    local_10i->f12 = (local_Cd << 12) / 0x41a;
-    local_10i->f16 = 0xf254;
-    local_10i->f18 = 583;
-    D_00B28880 = func_00688905(2, D_00B28898);
-    local_10i = (S_004CC5FF_m10 *)(func_005BEBC0((int)func_004CC940) * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_Cd > 0x4f2) {
-        local_Cd = 0x4f2;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetTargetsCentre(toyBoxTargets, (PointWork *)place);
+    place[1] = 0;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DropToyBoxModelTask)];
+    *(Block8 *)((char *)task + 4) = *(Block8 *)place;
+    task->stepX = rand() % 0x1000;
+    extent = 0x6a4;
+    task->valueB = (extent << 12) / 0x41a;
+    task->stepC = 0xf254;
+    task->valueD = 583;
+    toyBoxFallingModel = GetDrawingOfSet(2, toyBoxDrawings);
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartToyBoxDropPuffsTask)];
+    if (extent > 0x4f2) {
+        extent = 0x4f2;
     }
-    *(Block8 *)((char *)local_10i + 4) = *(Block8 *)local_8e;
-    local_10i->f0C = 0xa28;
-    local_10i->f0E = 0x6a4;
-    local_10i->f12 = (local_Cd << 12) / 350;
-    local_10i->f14 = local_Cd * 100 / 600;
-    func_005BFF63(32, func_005C00A2(D_00B28890), 133);
+    *(Block8 *)((char *)task + 4) = *(Block8 *)place;
+    task->stepX = 0xa28;
+    task->stepY = 0x6a4;
+    task->valueB = (extent << 12) / 350;
+    task->valueC = extent * 100 / 600;
+    PlayEffectSound(32, GetTargetsSoundPan(toyBoxTargets), 133);
 }
 
-/* @draft 0x004CC758 ff7 func_004CC758 */
-void func_004CC758(void)
+/* WHAT IT DOES: Drops the model of Toy Box that was chosen on the targets and draws it.
+ * HOW: It falls for six frames at an even speed and lies until frame 26. The sound of the
+ *      impact comes at frame 6 and the hit is told at frame 16.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004CC758 ff7 DropToyBoxModelTask */
+void DropToyBoxModelTask(void)
 {
-    int local_44j[4];
-    int local_34h[2];
-    int local_2Cl[2];
-    S_004CC758_m24 *local_24g;
-    int local_20d;
-    s16 local_1Ch[2];
-    s16 local_18c;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int curMoveZ[2];
+    MovingEffectTask *task;
+    int i;
+    s16 curAngles[2];
+    s16 turnAboutZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_24g = (S_004CC758_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = local_24g->f0C;
-    local_18c = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_44j);
-    *(int *)((char *)local_34h + 2) = local_24g->f04;
-    *(int *)((char *)local_34h + 6) = local_24g->f06 + local_24g->f16;
-    *(int *)((char *)local_2Cl + 2) = local_24g->f08;
-    local_8h = local_24g->f12;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_44j, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44j, (S_00660E0B_8 *)(int)local_44j);
-    func_00663133((S_00663133_8 *)(int)local_44j);
-    func_006631C7((S_00660E0B_8 *)(int)local_44j);
-    local_14p = (S_005D1B14_8 *)D_00B28870;
-    local_14p->f00 = D_00B28880;
-    local_14p->f04 = 384;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_24g->f02 >= 26) {
-        local_24g->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curAngles[0] = 0;
+    curAngles[1] = task->stepX;
+    turnAboutZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curAngles, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y + task->stepC;
+    *(int *)((char *)curMoveZ + 2) = task->z;
+    scaleZ = task->valueB;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)toyBoxModelRequest;
+    request->model = toyBoxFallingModel;
+    request->flags = 384;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 26) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_24g->f02 == 16) {
-            for (local_20d = 0; local_20d < 10; local_20d++) {
-                if (D_00B28890 & 1 << local_20d) {
-                    func_005C00C8(local_20d);
+        if (task->frame == 16) {
+            for (i = 0; i < 10; i++) {
+                if (toyBoxTargets & 1 << i) {
+                    ShowTargetHit(i);
                 }
             }
         }
-        if (local_24g->f02 < 6) {
-            local_24g->f16 += local_24g->f18;
+        if (task->frame < 6) {
+            task->stepC += task->valueD;
         }
-        if (local_24g->f02 == 6) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_24g + 4)), 166);
+        if (task->frame == 6) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 166);
         }
-        local_24g->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004CC940 ff7 func_004CC940 */
-void func_004CC940(void)
+/* WHAT IT DOES: Starts the puffs that burst out where a model of Toy Box lands.
+ * HOW: Frames 6 to 9 start twelve each, in random directions over the ground, between the two
+ *      distances the task gives.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004CC940 ff7 StartToyBoxDropPuffsTask */
+void StartToyBoxDropPuffsTask(void)
 {
-    S_004CC940_m24 *local_24k;
-    S_004CC940_m20 *local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    MovingEffectTask *thisTask;
+    ShownEffectTask *newTask;
+    int reach;
+    int pace;
+    int i;
+    int directionX;
+    int directionY;
+    int wayZ;
+    int unused;
 
-    local_24k = (S_004CC940_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    thisTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_24k->f02 >= 6 && local_24k->f02 <= 9) {
-            for (local_14b = 0; local_14b < 12; local_14b++) {
-                local_20i = (S_004CC940_m20 *)(func_005BEBC0((int)func_004CCAF5) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10 = rand() % 0x1000 - 0x800;
-                local_Ci = 0;
-                local_8h = rand() % 0x1000 - 0x800;
-                func_00663370((P_00A21A58 *)(int)&local_10, (P_00A21A58 *)(int)&local_10);
-                local_1Cj = local_24k->f0E + rand() % (local_24k->f0C - local_24k->f0E + 100);
-                local_20i->f04 = local_24k->f04 + (local_1Cj * local_10 >> 12);
-                local_20i->f06 = local_24k->f06;
-                local_20i->f08 = local_24k->f08 + (local_1Cj * local_8h >> 12);
-                local_20i->f12 = local_24k->f12;
-                local_18e = local_24k->f14 + rand() % 32;
-                local_20i->f16 = local_18e * local_10 >> 12;
-                local_20i->f18 = local_18e * local_8h >> 12;
+        if (thisTask->frame >= 6 && thisTask->frame <= 9) {
+            for (i = 0; i < 12; i++) {
+                newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawToyBoxDropPuffTask)];
+                directionX = rand() % 0x1000 - 0x800;
+                directionY = 0;
+                wayZ = rand() % 0x1000 - 0x800;
+                PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+                reach = thisTask->stepY + rand() % (thisTask->stepX - thisTask->stepY + 100);
+                newTask->x = thisTask->x + (reach * directionX >> 12);
+                newTask->y = thisTask->y;
+                newTask->z = thisTask->z + (reach * wayZ >> 12);
+                newTask->valueB = thisTask->valueB;
+                pace = thisTask->valueC + rand() % 32;
+                newTask->stepC = pace * directionX >> 12;
+                newTask->valueD = pace * wayZ >> 12;
             }
         }
-        if (local_24k->f02 >= 26) {
-            local_24k->f00 = 0xffff;
+        if (thisTask->frame >= 26) {
+            thisTask->state = 0xffff;
         }
-        local_24k->f02++;
+        thisTask->frame++;
     }
 }
 
-/* @draft 0x004CCAF5 ff7 func_004CCAF5 */
-void func_004CCAF5(void)
+/* WHAT IT DOES: Draws a puff thrown out by a model that landed.
+ * HOW: Runs through twelve frames of the animation and moves on over the ground.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004CCAF5 ff7 DrawToyBoxDropPuffTask */
+void DrawToyBoxDropPuffTask(void)
 {
-    S_004CCAF5_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_004CCAF5_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008232F0 = func_00688985(0, D_00B28898);
-    D_008232F4 = func_00688945(0, D_00B28898);
-    D_008232FC = local_4i->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f12, 0);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_008232F0, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 11) {
-        local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    toyBoxDropPuffAnimation = GetSecondOfSet(0, toyBoxDrawings);
+    toyBoxDropPuffTexture = GetSpriteOfSet(0, toyBoxDrawings);
+    toyBoxDropPuffFrame = task->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueB, 0);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&toyBoxDropPuffAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 11) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f16;
-        local_4i->f08 += local_4i->f18;
-        local_4i->f02++;
+        task->x += task->stepC;
+        task->z += task->valueD;
+        task->frame++;
     }
 }
 
-/* @draft 0x004CCBE4 ff7 func_004CCBE4 */
-void func_004CCBE4(void)
+/* WHAT IT DOES: Sets up the Fat Chocobo that falls on the targets.
+ * HOW: Runs once. It starts 3500 above the middle of the targets, turned at random. The sound
+ *      starts here.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the tasks of the model and the puffs run and this one ends. */
+/* @implements 0x004CCBE4 ff7 SetUpToyBoxFatChocoboTask */
+void SetUpToyBoxFatChocoboTask(void)
 {
-    S_004CCBE4_m10 *local_10i;
-    int local_Cd;
-    s16 local_8e[2];
-    int local_4i;
+    MovingEffectTask *task;
+    int extent;
+    s16 place[2];
+    int placeZ;
 
-    local_10i = (S_004CCBE4_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i->f00 = 0xffff;
-    func_005BFE39(D_00B28890, (S_005BFE39_C *)(int)local_8e);
-    local_8e[1] = 0;
-    local_10i = (S_004CCBE4_m10 *)(func_005BEBC0((int)func_004CC758) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_10i + 4) = *(Block8 *)local_8e;
-    local_10i->f0C = rand() % 0x1000;
-    local_Cd = 0x5dc;
-    local_10i->f12 = (local_Cd << 12) / 0x578;
-    local_10i->f16 = 0xf254;
-    local_10i->f18 = 583;
-    D_00B28880 = func_00688905(3, D_00B28898);
-    local_10i = (S_004CCBE4_m10 *)(func_005BEBC0((int)func_004CC940) * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_Cd > 0x4f2) {
-        local_Cd = 0x4f2;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetTargetsCentre(toyBoxTargets, (PointWork *)place);
+    place[1] = 0;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DropToyBoxModelTask)];
+    *(Block8 *)((char *)task + 4) = *(Block8 *)place;
+    task->stepX = rand() % 0x1000;
+    extent = 0x5dc;
+    task->valueB = (extent << 12) / 0x578;
+    task->stepC = 0xf254;
+    task->valueD = 583;
+    toyBoxFallingModel = GetDrawingOfSet(3, toyBoxDrawings);
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartToyBoxDropPuffsTask)];
+    if (extent > 0x4f2) {
+        extent = 0x4f2;
     }
-    *(Block8 *)((char *)local_10i + 4) = *(Block8 *)local_8e;
-    local_10i->f0C = 0x8fc;
-    local_10i->f0E = 0x578;
-    local_10i->f12 = (local_Cd << 12) / 350;
-    local_10i->f14 = local_Cd * 100 / 600;
-    func_005BFF63(32, func_005C00A2(D_00B28890), 133);
+    *(Block8 *)((char *)task + 4) = *(Block8 *)place;
+    task->stepX = 0x8fc;
+    task->stepY = 0x578;
+    task->valueB = (extent << 12) / 350;
+    task->valueC = extent * 100 / 600;
+    PlayEffectSound(32, GetTargetsSoundPan(toyBoxTargets), 133);
 }
 
-/* @draft 0x004CCD3D ff7 func_004CCD3D */
-void func_004CCD3D(void)
+/* WHAT IT DOES: Sets up the Hell House that falls on the targets.
+ * HOW: Runs once. It starts 3500 above the middle of the targets, turned at random. The sound
+ *      starts here.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the tasks of the model and the puffs run and this one ends. */
+/* @implements 0x004CCD3D ff7 SetUpToyBoxHellHouseTask */
+void SetUpToyBoxHellHouseTask(void)
 {
-    S_004CCD3D_m10 *local_10i;
-    int local_Cd;
-    s16 local_8e[2];
-    int local_4i;
+    MovingEffectTask *task;
+    int extent;
+    s16 place[2];
+    int placeZ;
 
-    local_10i = (S_004CCD3D_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i->f00 = 0xffff;
-    func_005BFE39(D_00B28890, (S_005BFE39_C *)(int)local_8e);
-    local_8e[1] = 0;
-    local_10i = (S_004CCD3D_m10 *)(func_005BEBC0((int)func_004CC758) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_10i + 4) = *(Block8 *)local_8e;
-    local_10i->f0C = rand() % 0x1000;
-    local_Cd = 900;
-    local_10i->f12 = (local_Cd << 12) / 800;
-    local_10i->f16 = 0xf254;
-    local_10i->f18 = 583;
-    D_00B28880 = func_00688905(4, D_00B28898);
-    local_10i = (S_004CCD3D_m10 *)(func_005BEBC0((int)func_004CC940) * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_Cd > 0x4f2) {
-        local_Cd = 0x4f2;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetTargetsCentre(toyBoxTargets, (PointWork *)place);
+    place[1] = 0;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DropToyBoxModelTask)];
+    *(Block8 *)((char *)task + 4) = *(Block8 *)place;
+    task->stepX = rand() % 0x1000;
+    extent = 900;
+    task->valueB = (extent << 12) / 800;
+    task->stepC = 0xf254;
+    task->valueD = 583;
+    toyBoxFallingModel = GetDrawingOfSet(4, toyBoxDrawings);
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartToyBoxDropPuffsTask)];
+    if (extent > 0x4f2) {
+        extent = 0x4f2;
     }
-    *(Block8 *)((char *)local_10i + 4) = *(Block8 *)local_8e;
-    local_10i->f0C = 0x578;
-    local_10i->f0E = 900;
-    local_10i->f12 = (local_Cd << 12) / 350;
-    local_10i->f14 = local_Cd * 100 / 600;
-    func_005BFF63(32, func_005C00A2(D_00B28890), 133);
+    *(Block8 *)((char *)task + 4) = *(Block8 *)place;
+    task->stepX = 0x578;
+    task->stepY = 900;
+    task->valueB = (extent << 12) / 350;
+    task->valueC = extent * 100 / 600;
+    PlayEffectSound(32, GetTargetsSoundPan(toyBoxTargets), 133);
 }

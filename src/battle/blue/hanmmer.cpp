@@ -1,205 +1,242 @@
 #include "game.h"
 
-/* @draft 0x00571150 ff7 func_00571150 */
-void func_00571150(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill Magic Hammer, unless they are loaded
+ *      already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      blue/hanmmer and asks for one drawing; magicHammerDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; magicHammerDrawings holds the set. */
+/* @implements 0x00571150 ff7 LoadMagicHammerDrawings */
+void LoadMagicHammerDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B9682C) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_008A0F88;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("blue/hanmmer", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B9682C, local_18e);
+    if (battleResources && !magicHammerDrawings) {
+        fileCount = 1;
+        theFileList = magicHammerFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("blue/hanmmer", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&magicHammerDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x005711E0 ff7 func_005711E0 */
-void func_005711E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill Magic Hammer.
+ * HOW: Loads the drawings first, then starts the tasks.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x005711E0 ff7 StartMagicHammerEffect */
+void StartMagicHammerEffect(int targets, int attacker)
 {
-    func_00571150();
-    func_005711FA(arg0, arg1);
+    LoadMagicHammerDrawings();
+    BeginMagicHammer(targets, attacker);
 }
 
-/* @draft 0x005711FA ff7 func_005711FA */
-void func_005711FA(int arg0, int arg1)
+/* WHAT IT DOES: Starts a hammer for each target of Magic Hammer.
+ * HOW: The first task changes the packet buffer each frame. The targets follow each other by
+ *      five frames.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x005711FA ff7 BeginMagicHammer */
+void BeginMagicHammer(int targets, int attacker)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFCAE(arg0, arg1, 5, (int)func_00571233);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    ForEachTarget(targets, attacker, 5, (int)StartMagicHammerOnTarget);
 }
 
-/* @draft 0x00571233 ff7 func_00571233 */
-void func_00571233(int arg0)
+/* WHAT IT DOES: Starts the hammer and the dust for one target of Magic Hammer and plays the
+ *      sound.
+ * HOW: The size, the distance to the side and the height come from the radius of the target, at
+ *      most 1900 for the hammer and 1266 for the dust.
+ * Entry: the target.
+ * Exit: nothing; the two tasks are started. */
+/* @implements 0x00571233 ff7 StartMagicHammerOnTarget */
+void StartMagicHammerOnTarget(int target)
 {
-    S_00571233_m10 *local_10i;
-    S_00571233_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    MovingEffectTask *hammerTask;
+    MovingEffectTask *curDustTask;
+    int radius;
+    int sideWay;
 
-    local_10i = (S_00571233_m10 *)(func_005BEBC0((int)func_005713D8) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f35, (P_00BADF18 *)((int)local_10i + 4));
-    local_8e = D_00BD2828[arg0].f12 + 288;
-    if (local_8e > 0x76c) {
-        local_8e = 0x76c;
+    hammerTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMagicHammer)];
+    GetActorBonePosition(target, battleActorStates[target].attachPart10, (PointWork *)((int)hammerTask + 4));
+    radius = battleActorStates[target].bodyRadius + 288;
+    if (radius > 0x76c) {
+        radius = 0x76c;
     }
-    local_10i->f0C = 0;
-    local_10i->f0E = 0xff00;
-    local_10i->f10 = D_00BD2828[arg0].f160;
-    local_10i->f12 = 0;
-    local_10i->f14 = (local_8e << 12) / 750 / 8;
-    local_4i = local_8e * 750;
-    local_10i->f16 = local_4i / 650;
-    local_10i->f18 = local_4i / 900;
-    local_10i->f1A = arg0;
-    local_Cd = (S_00571233_mC *)(func_005BEBC0((int)func_00571622) * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_8e > 0x4f2) {
-        local_8e = 0x4f2;
+    hammerTask->stepX = 0;
+    hammerTask->stepY = 0xff00;
+    hammerTask->stepZ = battleActorStates[target].turnY;
+    hammerTask->valueB = 0;
+    hammerTask->valueC = (radius << 12) / 750 / 8;
+    sideWay = radius * 750;
+    hammerTask->stepC = sideWay / 650;
+    hammerTask->valueD = sideWay / 900;
+    hammerTask->stepD = target;
+    curDustTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartMagicHammerDust)];
+    if (radius > 0x4f2) {
+        radius = 0x4f2;
     }
-    *(Block8 *)((char *)local_Cd + 4) = *(Block8 *)((char *)local_10i + 4);
-    local_Cd->f0C = local_8e / 2;
-    local_Cd->f0E = local_Cd->f0C / 2;
-    local_Cd->f12 = (local_8e << 12) / 350;
-    local_Cd->f14 = local_8e * 50 / 600;
-    func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_10i + 4)), 164);
+    *(Block8 *)((char *)curDustTask + 4) = *(Block8 *)((char *)hammerTask + 4);
+    curDustTask->stepX = radius / 2;
+    curDustTask->stepY = curDustTask->stepX / 2;
+    curDustTask->valueB = (radius << 12) / 350;
+    curDustTask->valueC = radius * 50 / 600;
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)hammerTask + 4)), 164);
 }
 
-/* @draft 0x005713D8 ff7 func_005713D8 */
-void func_005713D8(void)
+/* WHAT IT DOES: Draws the hammer above a target, swings it down and shows the hit.
+ * HOW: The hammer stands at the side of the target, a quarter turn from the way the target
+ *      looks. It grows for 8 frames, swings by a quarter turn in frames 10 to 13, shows the hit
+ *      at 16 and ends at 26.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x005713D8 ff7 DrawMagicHammer */
+void DrawMagicHammer(void)
 {
-    s16 local_74i[2];
-    s16 local_70j;
-    S_005713D8_m6C *local_6Cj;
-    int unused_68a;
-    s16 local_64e[2];
-    s16 local_60f;
-    int local_5Cf[8];
-    int local_3Ch[4];
-    int local_2Ch[1];
-    int local_28b[2];
-    int unused_20m;
-    s16 local_1Cc[2];
-    s16 local_18a;
-    S_005D1B14_8 *local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    s16 swingAnglesArea[2];
+    s16 swingAngleZ;
+    MovingEffectTask *running;
+    int curUnused;
+    s16 sideOffsetKept[2];
+    s16 sideOffsetZ;
+    int own_facing_matrix[8];
+    int matrix[4];
+    int shiftXNow[1];
+    int placeYZ[2];
+    int notUsed;
+    s16 facingAngles[2];
+    s16 theFacingAngleZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_6Cj = (S_005713D8_m6C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_74i[0] = 0;
-    local_74i[1] = 0;
-    local_70j = local_6Cj->f0C;
-    func_0066239E((P_00B3F1F0 *)(int)local_74i, (S_00663133_8 *)(int)local_3Ch);
-    local_64e[0] = local_6Cj->f16;
-    local_64e[1] = 0;
-    local_60f = 0;
-    local_1Cc[0] = 0;
-    local_1Cc[1] = local_6Cj->f10 + 0x400;
-    local_18a = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Cc, (S_00663133_8 *)(int)local_5Cf);
-    func_00661AF5((S_005D2B8F_C *)(int)local_5Cf, (S_005D2B8F_C *)(int)local_3Ch, (S_00663133_8 *)(int)local_3Ch);
-    func_006616C7((S_005D2B8F_C *)(int)local_5Cf, (P_009E5084 *)(int)local_64e, (S_006616C7_10 *)(int)(char *)((char *)local_2Ch + 2));
-    *(int *)((char *)local_2Ch + 2) += local_6Cj->f04;
-    *(int *)((char *)local_28b + 2) += local_6Cj->f06 - local_6Cj->f18;
-    *(int *)((char *)local_28b + 6) += local_6Cj->f08;
-    local_8i = local_6Cj->f12;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Ch, (P_00A97BB4 *)(int)&local_10o);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_3Ch);
-    func_00663133((S_00663133_8 *)(int)local_3Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ch);
-    local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14n->f00 = func_00688905(0, D_00B9682C);
-    local_14n->f04 = 128;
-    local_14n->f08 = 0;
-    local_14n->f0A = 0;
-    local_14n->f0C = 0;
-    local_14n->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14n, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_6Cj->f02 >= 26) {
-        local_6Cj->f00 = 0xffff;
+    running = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    swingAnglesArea[0] = 0;
+    swingAnglesArea[1] = 0;
+    swingAngleZ = running->stepX;
+    PsxRotMatrix((EffectScratchVector *)swingAnglesArea, (PsxTurnMatrix *)matrix);
+    sideOffsetKept[0] = running->stepC;
+    sideOffsetKept[1] = 0;
+    sideOffsetZ = 0;
+    facingAngles[0] = 0;
+    facingAngles[1] = running->stepZ + 0x400;
+    theFacingAngleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)facingAngles, (PsxTurnMatrix *)own_facing_matrix);
+    PsxMulMatrix0((PsxMatrix *)own_facing_matrix, (PsxMatrix *)matrix, (PsxTurnMatrix *)matrix);
+    PsxApplyMatrix((PsxMatrix *)own_facing_matrix, (EffectScratchVector *)sideOffsetKept, (PsxVectorResult *)((char *)shiftXNow + 2));
+    *(int *)((char *)shiftXNow + 2) += running->x;
+    *(int *)((char *)placeYZ + 2) += running->y - running->valueD;
+    *(int *)((char *)placeYZ + 6) += running->z;
+    scaleZ = running->valueB;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, magicHammerDrawings);
+    request->flags = 128;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (running->frame >= 26) {
+        running->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_6Cj->f02 == 16) {
-            func_005C00C8(local_6Cj->f1A);
+        if (running->frame == 16) {
+            ShowTargetHit(running->stepD);
         }
-        if (local_6Cj->f02 >= 10 && local_6Cj->f02 < 14) {
-            local_6Cj->f0C += local_6Cj->f0E;
+        if (running->frame >= 10 && running->frame < 14) {
+            running->stepX += running->stepY;
         }
-        if (local_6Cj->f02 < 8) {
-            local_6Cj->f12 += local_6Cj->f14;
+        if (running->frame < 8) {
+            running->valueB += running->valueC;
         }
-        local_6Cj->f02++;
+        running->frame++;
     }
 }
 
-/* @draft 0x00571622 ff7 func_00571622 */
-void func_00571622(void)
+/* WHAT IT DOES: Throws up dust around a target when the hammer hits.
+ * HOW: Frames 14 to 17 each start nine clouds in random level directions, on a ring around the
+ *      target, that drift outwards. The task ends at frame 26.
+ * Entry: the running task, with the ring, the size and the speed.
+ * Exit: nothing. */
+/* @implements 0x00571622 ff7 StartMagicHammerDust */
+void StartMagicHammerDust(void)
 {
-    S_00571622_m24 *local_24k;
-    S_00571622_m20 *local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    MovingEffectTask *task;
+    ShownEffectTask *cloud;
+    int ringRadius;
+    int thisSpeed;
+    int i;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unused;
 
-    local_24k = (S_00571622_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_24k->f02 >= 14 && local_24k->f02 <= 17) {
-            for (local_14b = 0; local_14b < 9; local_14b++) {
-                local_20i = (S_00571622_m20 *)(func_005BEBC0((int)func_005717CC) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10 = rand() % 0x4b0 - 600;
-                local_Ci = 0;
-                local_8h = rand() % 0x4b0 - 600;
-                func_00663370((P_00A21A58 *)(int)&local_10, (P_00A21A58 *)(int)&local_10);
-                local_1Cj = local_24k->f0C - local_24k->f0E + rand() % (local_24k->f0E * 2);
-                local_20i->f04 = local_24k->f04 + (local_1Cj * local_10 >> 12);
-                local_20i->f06 = local_24k->f06;
-                local_20i->f08 = local_24k->f08 + (local_1Cj * local_8h >> 12);
-                local_20i->f12 = local_24k->f12;
-                local_18e = local_24k->f14 + rand() % 32;
-                local_20i->f16 = local_18e * local_10 >> 12;
-                local_20i->f18 = local_18e * local_8h >> 12;
+        if (task->frame >= 14 && task->frame <= 17) {
+            for (i = 0; i < 9; i++) {
+                cloud = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawMagicHammerDust)];
+                directionX = rand() % 0x4b0 - 600;
+                directionY = 0;
+                myDirectionZ = rand() % 0x4b0 - 600;
+                PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+                ringRadius = task->stepX - task->stepY + rand() % (task->stepY * 2);
+                cloud->x = task->x + (ringRadius * directionX >> 12);
+                cloud->y = task->y;
+                cloud->z = task->z + (ringRadius * myDirectionZ >> 12);
+                cloud->valueB = task->valueB;
+                thisSpeed = task->valueC + rand() % 32;
+                cloud->stepC = thisSpeed * directionX >> 12;
+                cloud->valueD = thisSpeed * myDirectionZ >> 12;
             }
         }
-        if (local_24k->f02 >= 26) {
-            local_24k->f00 = 0xffff;
+        if (task->frame >= 26) {
+            task->state = 0xffff;
         }
-        local_24k->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005717CC ff7 func_005717CC */
-void func_005717CC(void)
+/* WHAT IT DOES: Draws one cloud of dust of Magic Hammer and moves it.
+ * HOW: Moves through the eight pictures of the cloud that stand side by side in the shared
+ *      effect texture, one a frame.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x005717CC ff7 DrawMagicHammerDust */
+void DrawMagicHammerDust(void)
 {
-    S_005717CC_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_005717CC_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008A0FB0 = func_00428470(3, D_0099F688);
-    D_008A0FA4 = local_4i->f02 * 32;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f12, 0);
-    D_00C10118 = func_005D2532((S_005D2532_8 *)D_008A0FA0, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 7) {
-        local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    magicHammerDustTexture = GetBattleTexture(3, battleResources);
+    magicHammerDustColumn = task->frame * 32;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueB, 0);
+    effectPacketPointer = DrawEffectSprite((SpriteRectRequest *)magicHammerDustPicture, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 7) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f16;
-        local_4i->f08 += local_4i->f18;
-        local_4i->f02++;
+        task->x += task->stepC;
+        task->z += task->valueD;
+        task->frame++;
     }
 }

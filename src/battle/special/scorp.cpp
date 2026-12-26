@@ -1,201 +1,234 @@
 #include "game.h"
 
-/* @draft 0x00543CB0 ff7 func_00543CB0 */
-void func_00543CB0(void)
+/* WHAT IT DOES: Loads the models and pictures of the scorpion's laser, which sweeps over all
+ *      targets.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the four files of the folder SPECIAL/SCORP with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the scorpion's laser is loaded. */
+/* @implements 0x00543CB0 ff7 LoadScorpionLaserEffect */
+void LoadScorpionLaserEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B5E9A0) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_0089A4C8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/SCORP", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5E9A0, local_18e);
+    if (battleResources && !scorpionLaserSet) {
+        myDrawingCount = 4;
+        drawings = scorpionLaserFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/SCORP", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&scorpionLaserSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00543D40 ff7 func_00543D40 */
-void func_00543D40(s16 arg0, int arg1)
+/* WHAT IT DOES: Starts the scorpion's laser, with its sound and a darker stage.
+ * HOW: One set of beams serves all targets. Notes a point on the attacker and the middle of the
+ *      aim points of the targets, builds the turn along the way between them, and fades the
+ *      stage by a quarter to black within ten frames.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00543D40 ff7 StartScorpionLaserEffect */
+void StartScorpionLaserEffect(s16 targets, int attacker)
 {
-    s16 local_Cb[2];
-    s16 local_8;
-    S_00543D40_m4 *local_4i;
+    s16 way[2];
+    s16 wayZ;
+    MovingEffectTask *started;
 
-    D_00B5E994 = arg0;
-    func_00543CB0();
-    local_4i = (S_00543D40_m4 *)(func_005BEBC0((int)func_00543E37) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2EB0(arg0, (S_005D2EB0_C *)((int)local_4i + 12));
-    local_Cb[0] = local_4i->f0C - local_4i->f04;
-    local_Cb[1] = local_4i->f0E - local_4i->f06;
-    local_8 = local_4i->f10 - local_4i->f08;
-    func_005D2B8F((P_00A76A1C *)(int)local_Cb, (S_005D2B8F_C *)D_00B5E968);
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    func_005BFBD5(0x400, 10);
-    func_00430CA2(98, arg1, 64);
+    scorpionLaserTargets = targets;
+    LoadScorpionLaserEffect();
+    started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunScorpionLaser)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)started + 4));
+    GetTargetsAimCentre(targets, (MovingEffectTask *)((int)started + 12));
+    way[0] = started->stepX - started->x;
+    way[1] = started->stepY - started->y;
+    wayZ = started->stepZ - started->z;
+    BuildDirectionMatrix((PsxMatrix *)way, (PsxMatrix *)scorpionLaserMatrix);
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    FadeStageBrightness(0x400, 10);
+    PlayBattleSoundAtActor(98, attacker, 64);
 }
 
-/* @draft 0x00543E37 ff7 func_00543E37 */
-void func_00543E37(void)
+/* WHAT IT DOES: Starts the beams of the scorpion's laser and shows the hits.
+ * HOW: Frame 0 starts four beams, an inner and an outer one for each of two directions, as long
+ *      as the way measured against 2800. Frame 32 shows the hit on all targets of the running
+ *      action. On frame 40 the stage gets its light back and the task ends. Halts while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00543E37 ff7 RunScorpionLaser */
+void RunScorpionLaser(void)
 {
-    S_00543E37_m10 *local_10i;
-    s16 local_Cd;
-    S_00543E37_m8 *local_8e;
-    s16 local_4i;
+    ShownEffectTask *newTask;
+    s16 i;
+    MovingEffectTask *ownTask;
+    s16 distance;
 
-    local_8e = (S_00543E37_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_8e->f02) {
-            D_00B5E988 = local_8e->f0C - local_8e->f04;
-            D_00B5E98A = local_8e->f0E - local_8e->f06;
-            D_00B5E98C = local_8e->f10 - local_8e->f08;
-            local_4i = func_006631F6(D_00B5E988 * D_00B5E988 + D_00B5E98A * D_00B5E98A + D_00B5E98C * D_00B5E98C);
-            for (local_Cd = 0; local_Cd < 4; local_Cd++) {
-                local_10i = (S_00543E37_m10 *)(func_005BEBC0((int)func_00544049) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10i->f04 = local_8e->f04;
-                local_10i->f06 = local_8e->f06;
-                local_10i->f08 = local_8e->f08;
-                local_10i->f0E = func_00662033(local_8e->f0C - local_8e->f04, local_8e->f10 - local_8e->f08);
-                local_10i->f14 = local_4i * 0x1500 / 0xaf0;
-                local_10i->f16 = local_Cd;
-                local_10i->f18 = local_4i;
+        if (!ownTask->frame) {
+            scorpionLaserWayX = ownTask->stepX - ownTask->x;
+            scorpionLaserWayY = ownTask->stepY - ownTask->y;
+            scorpionLaserWayZ = ownTask->stepZ - ownTask->z;
+            distance = PsxSquareRoot0(scorpionLaserWayX * scorpionLaserWayX + scorpionLaserWayY * scorpionLaserWayY + scorpionLaserWayZ * scorpionLaserWayZ);
+            for (i = 0; i < 4; i++) {
+                newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawScorpionLaserBeam)];
+                newTask->x = ownTask->x;
+                newTask->y = ownTask->y;
+                newTask->z = ownTask->z;
+                newTask->stepY = PsxArcTan(ownTask->stepX - ownTask->x, ownTask->stepZ - ownTask->z);
+                newTask->valueC = distance * 0x1500 / 0xaf0;
+                newTask->stepC = i;
+                newTask->valueD = distance;
             }
         }
-        if (local_8e->f02 == 32) {
-            for (local_Cd = 0; local_Cd < 10; local_Cd++) {
-                if (D_00BEE7A8 & 1 << local_Cd) {
-                    func_005C00C8(local_Cd);
+        if (ownTask->frame == 32) {
+            for (i = 0; i < 10; i++) {
+                if (actionTargets & 1 << i) {
+                    ShowTargetHit(i);
                 }
             }
         }
-        local_8e->f02++;
-        if (local_8e->f02 == 40) {
-            local_8e->f00 = 0xffff;
-            func_005BFBD5(0, 10);
+        ownTask->frame++;
+        if (ownTask->frame == 40) {
+            ownTask->state = 0xffff;
+            FadeStageBrightness(0, 10);
         }
     }
 }
 
-/* @draft 0x00544049 ff7 func_00544049 */
-void func_00544049(void)
+/* WHAT IT DOES: Draws one beam of the scorpion's laser, which sweeps over the targets, and
+ *      leaves explosions at its end.
+ * HOW: The number of the beam gives its model and the side to which it sweeps; the sweep
+ *      follows sines of the frame and goes wide to the side. The outer beam is wider and
+ *      fainter. Each inner beam starts a spark at its far end on every frame. All beams count
+ *      one shared brightness up for eight frames and down for seven, and nothing sets it back,
+ *      so a little is left over each time. Ends on frame 32.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00544049 ff7 DrawScorpionLaserBeam */
+void DrawScorpionLaserBeam(void)
 {
-    s16 local_58i[2];
-    s16 local_54j;
-    s16 local_50g[2];
-    s16 local_4Ck;
-    int local_48e[4];
-    int local_38f[2];
-    int local_30d[2];
-    S_00544049_m28 *local_28e;
-    int local_24b;
-    s16 local_20c[2];
-    s16 local_1Cc;
-    S_00544049_m18 *local_18a;
-    s16 local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    s16 turnAngles[2];
+    s16 angleZ;
+    s16 beamEnd[2];
+    s16 farEndZ;
+    int modelMatrix[4];
+    int shift[2];
+    int shiftZRoom[2];
+    MovingEffectTask *sparkHeld;
+    int flag;
+    s16 sweepAngles[2];
+    s16 sweepZWord;
+    ShownEffectTask *ownTaskHeld;
+    s16 sweepSide;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_18a = (S_00544049_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14n = (local_18a->f16 >> 1) * 2 + (-1);
-    local_58i[0] = func_00661FF8(local_18a->f02 * 256) / 40 * local_14n;
-    local_20c[0] = local_58i[0];
-    local_58i[1] = (func_00661FF8(local_18a->f02 * 128) >> 4) * local_14n;
-    local_20c[1] = local_58i[1];
-    local_54j = 0;
-    local_1Cc = local_54j;
-    local_58i[0] -= 0x400;
-    func_00662598((P_009E5084 *)(int)local_58i, (S_005D2B8F_C *)(int)local_48e);
-    func_00661AF5((S_005D2B8F_C *)D_00B5E968, (S_005D2B8F_C *)(int)local_48e, (S_00663133_8 *)(int)local_48e);
-    local_Ck = local_18a->f14;
-    local_8i = local_18a->f16 % 2 ? 0x4000 : 0x3000;
-    local_10o = local_8i;
-    func_00662E50((S_005D2B8F_C *)(int)local_48e, (P_00A97BB4 *)(int)&local_10o);
-    *(int *)((char *)local_38f + 2) = local_18a->f04;
-    *(int *)((char *)local_38f + 6) = local_18a->f06;
-    *(int *)((char *)local_30d + 2) = local_18a->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48e, (S_00660E0B_8 *)(int)local_48e);
-    func_00663133((S_00663133_8 *)(int)local_48e);
-    func_006631C7((S_00660E0B_8 *)(int)local_48e);
-    func_00662E1F(0, 0, 0);
-    if (!(local_18a->f16 % 2)) {
-        D_0089A528 = func_00688905(1, D_00B5E9A0);
+    ownTaskHeld = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    sweepSide = (ownTaskHeld->stepC >> 1) * 2 + (-1);
+    turnAngles[0] = PsxSin(ownTaskHeld->frame * 256) / 40 * sweepSide;
+    sweepAngles[0] = turnAngles[0];
+    turnAngles[1] = (PsxSin(ownTaskHeld->frame * 128) >> 4) * sweepSide;
+    sweepAngles[1] = turnAngles[1];
+    angleZ = 0;
+    sweepZWord = angleZ;
+    turnAngles[0] -= 0x400;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)modelMatrix);
+    PsxMulMatrix0((PsxMatrix *)scorpionLaserMatrix, (PsxMatrix *)modelMatrix, (PsxTurnMatrix *)modelMatrix);
+    curScaleY = ownTaskHeld->valueC;
+    scaleZ = ownTaskHeld->stepC % 2 ? 0x4000 : 0x3000;
+    scaleX = scaleZ;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shift + 2) = ownTaskHeld->x;
+    *(int *)((char *)shift + 6) = ownTaskHeld->y;
+    *(int *)((char *)shiftZRoom + 2) = ownTaskHeld->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)modelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    PsxSetFarColour(0, 0, 0);
+    if (!(ownTaskHeld->stepC % 2)) {
+        scorpionLaserBeamModel = GetDrawingOfSet(1, scorpionLaserSet);
     } else {
-        D_0089A528 = func_00688905(0, D_00B5E9A0);
+        scorpionLaserBeamModel = GetDrawingOfSet(0, scorpionLaserSet);
     }
-    D_0089A532 = !(local_18a->f16 % 2) ? 0x1000 - D_00B5E9A4 * 32 : 0x1000 - D_00B5E9A4 * 24;
-    D_00B5E990 = func_005D1B14((S_005D1B14_8 *)&D_0089A528, D_00BD27D8 + 112, 12, D_00B5E990);
-    if (D_00DB2454) {
+    scorpionLaserBeamFade = !(ownTaskHeld->stepC % 2) ? 0x1000 - scorpionLaserLight * 32 : 0x1000 - scorpionLaserLight * 24;
+    scorpionLaserPacketPointer = DrawEffectModel((ModelDrawRequest *)&scorpionLaserBeamModel, battleOrderingTable + 112, 12, scorpionLaserPacketPointer);
+    if (battlePaused) {
         return;
     }
-    if (!(local_18a->f16 % 2)) {
-        local_28e = (S_00544049_m28 *)(func_005BEBC0((int)func_005443E3) * 32 + (int)&D_00BECDC8[0].f00);
-        local_28e->f04 = local_18a->f04;
-        local_28e->f06 = local_18a->f06;
-        local_28e->f08 = local_18a->f08;
-        local_50g[0] = 0;
-        local_50g[1] = 0;
-        local_4Ck = local_18a->f18;
-        func_00662598((P_009E5084 *)(int)local_20c, (S_005D2B8F_C *)(int)local_48e);
-        func_00661AF5((S_005D2B8F_C *)D_00B5E968, (S_005D2B8F_C *)(int)local_48e, (S_00663133_8 *)(int)local_48e);
-        *(int *)((char *)local_38f + 2) = local_28e->f04;
-        *(int *)((char *)local_38f + 6) = local_28e->f06;
-        *(int *)((char *)local_30d + 2) = local_28e->f08;
-        func_00663133((S_00663133_8 *)(int)local_48e);
-        func_006631C7((S_00660E0B_8 *)(int)local_48e);
-        func_00662A63((P_009E5084 *)(int)local_50g, (S_00662A63_C *)((int)local_28e + 4), (int *)(int)&local_24b);
-        local_28e->f0C = 0;
-        local_28e->f0E = local_18a->f0E;
-        local_28e->f10 = 0;
-        local_28e->f1A = 0;
+    if (!(ownTaskHeld->stepC % 2)) {
+        sparkHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawScorpionLaserHit)];
+        sparkHeld->x = ownTaskHeld->x;
+        sparkHeld->y = ownTaskHeld->y;
+        sparkHeld->z = ownTaskHeld->z;
+        beamEnd[0] = 0;
+        beamEnd[1] = 0;
+        farEndZ = ownTaskHeld->valueD;
+        PsxRotMatrixYXZ((EffectScratchVector *)sweepAngles, (PsxMatrix *)modelMatrix);
+        PsxMulMatrix0((PsxMatrix *)scorpionLaserMatrix, (PsxMatrix *)modelMatrix, (PsxTurnMatrix *)modelMatrix);
+        *(int *)((char *)shift + 2) = sparkHeld->x;
+        *(int *)((char *)shift + 6) = sparkHeld->y;
+        *(int *)((char *)shiftZRoom + 2) = sparkHeld->z;
+        PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+        PsxRotTransSV((EffectScratchVector *)beamEnd, (EffectScratchVector *)((int)sparkHeld + 4), &flag);
+        sparkHeld->stepX = 0;
+        sparkHeld->stepY = ownTaskHeld->stepY;
+        sparkHeld->stepZ = 0;
+        sparkHeld->stepD = 0;
     }
-    if (local_18a->f02 < 8) {
-        D_00B5E9A4++;
+    if (ownTaskHeld->frame < 8) {
+        scorpionLaserLight++;
     }
-    if (local_18a->f02 > 24) {
-        D_00B5E9A4--;
+    if (ownTaskHeld->frame > 24) {
+        scorpionLaserLight--;
     }
-    local_18a->f02++;
-    if (local_18a->f02 == 32) {
-        local_18a->f00 = 0xffff;
+    ownTaskHeld->frame++;
+    if (ownTaskHeld->frame == 32) {
+        ownTaskHeld->state = 0xffff;
     }
 }
 
-/* @draft 0x005443E3 ff7 func_005443E3 */
-void func_005443E3(void)
+/* WHAT IT DOES: Draws the spark at the end of a beam and the explosion that follows it.
+ * HOW: Shows the sprite of the spark once, then the one of the explosion, and ends after its
+ *      last frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005443E3 ff7 DrawScorpionLaserHit */
+void DrawScorpionLaserHit(void)
 {
-    S_005443E3_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    EffectTask *task;
+    int sparkSprite;
+    int blastSprite;
 
-    local_Cb = (S_005443E3_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8 = 2;
-    local_4i = 3;
-    func_005D2AB4((P_009E5084 *)((int)local_Cb + 4), 0x2400, 0);
-    D_0089A518 = func_00688985(*(int *)((char *)&local_8 + local_Cb->f1A * 4), D_00B5E9A0);
-    D_0089A51C = func_00688945(*(int *)((char *)&local_8 + local_Cb->f1A * 4), D_00B5E9A0);
-    D_0089A524 = local_Cb->f02;
-    D_00B5E990 = func_005D1F6B((S_005D1F6B_8 *)&D_0089A518, D_00BD27D8 + 112, 12, D_00B5E990);
-    if (!D_00DB2454 && D_0089A518) {
-        local_Cb->f02++;
-        if (local_Cb->f02 >= D_0089A518->f00->f04) {
-            if (!local_Cb->f1A) {
-                local_Cb->f1A = 1;
-                local_Cb->f02 = 0;
+    task = &effectTasks[currentEffectTask];
+    sparkSprite = 2;
+    blastSprite = 3;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2400, 0);
+    scorpionLaserHitAnimation = GetSecondOfSet(*(int *)((char *)&sparkSprite + task->pictureIndex * 4), scorpionLaserSet);
+    scorpionLaserHitTexture = GetSpriteOfSet(*(int *)((char *)&sparkSprite + task->pictureIndex * 4), scorpionLaserSet);
+    scorpionLaserHitFrame = task->frame;
+    scorpionLaserPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&scorpionLaserHitAnimation, battleOrderingTable + 112, 12, scorpionLaserPacketPointer);
+    if (!battlePaused && scorpionLaserHitAnimation) {
+        task->frame++;
+        if (task->frame >= scorpionLaserHitAnimation->kind->frameCount) {
+            if (!task->pictureIndex) {
+                task->pictureIndex = 1;
+                task->frame = 0;
             } else {
-                local_Cb->f00 = 0xffff;
+                task->state = 0xffff;
             }
         }
     }

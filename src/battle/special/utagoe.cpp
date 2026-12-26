@@ -1,171 +1,209 @@
 #include "game.h"
 
-/* @draft 0x00530CA0 ff7 func_00530CA0 */
-void func_00530CA0(void)
+/* WHAT IT DOES: Loads the sprite of the song.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for one sprite of the folder SPECIAL/UTAGOE with keep kind 0: a musical note.
+ * Entry: nothing.
+ * Exit: the set of the song is loaded. */
+/* @implements 0x00530CA0 ff7 LoadSongEffect */
+void LoadSongEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B51978) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_00897070;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/UTAGOE", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B51978, local_18e);
+    if (battleResources && !songSet) {
+        myDrawingCount = 1;
+        drawings = songFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/UTAGOE", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&songSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00530D30 ff7 func_00530D30 */
-void func_00530D30(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of the song and plays its sound.
+ * HOW: Starts the task that changes the packet buffers of the effects and the one that prepares
+ *      the notes. The sound comes from the side of the middle of the targets.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00530D30 ff7 StartSongNotes */
+void StartSongNotes(int targets, int user)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_00530D8D);
-    D_00B51968 = arg0;
-    D_00B5196C = arg1;
-    func_005BFF63(32, func_005C00A2(arg0), 367);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)PrepareSong);
+    songTargets = targets;
+    songSinger = user;
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 367);
 }
 
-/* @draft 0x00530D8D ff7 func_00530D8D */
-void func_00530D8D(void)
+/* WHAT IT DOES: Notes where the singer is and what field the notes fly to, and starts the task
+ *      that runs the song.
+ * HOW: The field is 5120 units wide and deep, with the middle of the targets in its middle, and
+ *      2304 units high from the ground up. Ends at once.
+ * Entry: none; reads the running effect task.
+ * Exit: the new task holds the middle of the field, its half and full width, its height and the
+ *        size of the notes. */
+/* @implements 0x00530D8D ff7 PrepareSong */
+void PrepareSong(void)
 {
-    S_00530D8D_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00530D8D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = 0xffff;
-    func_005D2D70(D_00B5196C, D_00BD2828[D_00B5196C].f2B, (P_00BADF18 *)&D_00B51970);
-    local_4i = (S_00530D8D_m4 *)(func_005BEBC0((int)func_00530E73) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFE39(D_00B51968, (S_005BFE39_C *)((int)local_4i + 4));
-    local_4i->f06 = 0xfa00;
-    local_4i->f0C = 0xa00;
-    local_4i->f0E = local_4i->f0C * 2;
-    local_4i->f10 = -(local_4i->f06 >> 1);
-    local_4i->f12 = local_4i->f10 * 2 + local_4i->f10;
-    local_4i->f10 += local_4i->f10;
-    local_4i->f14 = 0xa3d;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetActorBonePosition(songSinger, battleActorStates[songSinger].centerPart, (PointWork *)&songSingerX);
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunSong)];
+    GetTargetsCentre(songTargets, (PointWork *)((int)task + 4));
+    task->y = 0xfa00;
+    task->stepX = 0xa00;
+    task->stepY = task->stepX * 2;
+    task->stepZ = -(task->y >> 1);
+    task->valueB = task->stepZ * 2 + task->stepZ;
+    task->stepZ += task->stepZ;
+    task->valueC = 0xa3d;
 }
 
-/* @draft 0x00530E73 ff7 func_00530E73 */
-void func_00530E73(void)
+/* WHAT IT DOES: Runs the song: the notes, the light of the stage and the hits.
+ * HOW: From frame 2 to 39 two notes a frame leave the middle of the singer for random places of
+ *      the field, which they reach in 21 frames. Each gets a random growth and a random pace of
+ *      its sway. The width of the sway is made from a number that is never set, so it is
+ *      whatever lies in that place. The stage gets dark by a quarter in 8 frames and light
+ *      again from frame 52 on. On frame 53 all targets show their hit. Ends on frame 60. Halts
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00530E73 ff7 RunSong */
+void RunSong(void)
 {
-    S_00530E73_m34 *local_34k;
-    S_00530E73_m30 *local_30;
-    int local_2Cl;
-    int local_28f;
-    int local_24d;
-    int local_20e;
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int unused_8k;
-    s16 local_4i;
+    MovingEffectTask *running;
+    MovingEffectTask *child;
+    int distanceSquaredKept;
+    int randomSize;
+    int curI;
+    int goalZ;
+    int goalY;
+    int goalX;
+    int curWayX;
+    int curWayY;
+    int wayZ;
+    int unused;
+    s16 darkness;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_34k = (S_00530E73_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_34k->f02 > 1 && local_34k->f02 < 40) {
-            for (local_24d = 0; local_24d < 2; local_24d++) {
-                local_30 = (S_00530E73_m30 *)(func_005BEBC0((int)func_0053115B) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_30 + 4) = *(Block8 *)&D_00B51970;
-                local_30->f0A = 0;
-                local_18c = local_34k->f04 + rand() % local_34k->f0E - local_34k->f0C;
-                local_1Ce = local_34k->f06 - rand() % local_34k->f12 + local_34k->f10;
-                local_20e = local_34k->f08 + rand() % local_34k->f0E - local_34k->f0C;
-                local_14a = local_18c - D_00B51970;
-                local_10n = local_1Ce - D_00B51972;
-                local_Cj = local_20e - D_00B51974;
-                local_30->f0C = local_14a / 21;
-                local_30->f0E = local_10n / 21;
-                local_30->f10 = local_Cj / 21;
-                local_30->f14 = 0;
-                local_28f = rand() % 0x1000 + 0x800;
-                local_30->f16 = (local_34k->f14 * local_28f >> 12) / 13;
-                local_30->f18 = func_006631F6(local_2Cl) >> 5;
-                local_30->f12 = rand() % 96 + 220;
-                local_30->f1A = local_30->f12;
+        running = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (running->frame > 1 && running->frame < 40) {
+            for (curI = 0; curI < 2; curI++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSongNote)];
+                *(Block8 *)((char *)child + 4) = *(Block8 *)&songSingerX;
+                child->valueA = 0;
+                goalX = running->x + rand() % running->stepY - running->stepX;
+                goalY = running->y - rand() % running->valueB + running->stepZ;
+                goalZ = running->z + rand() % running->stepY - running->stepX;
+                curWayX = goalX - songSingerX;
+                curWayY = goalY - songSingerY;
+                wayZ = goalZ - songSingerZ;
+                child->stepX = curWayX / 21;
+                child->stepY = curWayY / 21;
+                child->stepZ = wayZ / 21;
+                child->valueC = 0;
+                randomSize = rand() % 0x1000 + 0x800;
+                child->stepC = (running->valueC * randomSize >> 12) / 13;
+                child->valueD = PsxSquareRoot0(distanceSquaredKept) >> 5;
+                child->valueB = rand() % 96 + 220;
+                child->stepD = child->valueB;
             }
         }
-        if (local_34k->f02 < 8) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            local_4i = local_34k->f02 * 128;
-        } else if (local_34k->f02 >= 52) {
-            local_4i = 0x400 - (local_34k->f02 - 52) * 128;
-            if (local_4i < 0) {
-                local_4i = 0;
+        if (running->frame < 8) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            darkness = running->frame * 128;
+        } else if (running->frame >= 52) {
+            darkness = 0x400 - (running->frame - 52) * 128;
+            if (darkness < 0) {
+                darkness = 0;
             }
         } else {
-            local_4i = 0x400;
+            darkness = 0x400;
         }
-        if (local_34k->f02 == 53) {
-            for (local_24d = 0; local_24d < 10; local_24d++) {
-                if (D_00B51968 & 1 << local_24d) {
-                    func_005C00C8(local_24d);
+        if (running->frame == 53) {
+            for (curI = 0; curI < 10; curI++) {
+                if (songTargets & 1 << curI) {
+                    ShowTargetHit(curI);
                 }
             }
         }
-        if (local_34k->f02 >= 60) {
-            local_4i = 0;
-            local_34k->f00 = 0xffff;
+        if (running->frame >= 60) {
+            darkness = 0;
+            running->state = 0xffff;
         }
-        D_00BF757C = local_4i;
-        local_34k->f02++;
+        stageFadeLevel = darkness;
+        running->frame++;
     }
 }
 
-/* @draft 0x0053115B ff7 func_0053115B */
-void func_0053115B(void)
+/* WHAT IT DOES: Moves and draws one note.
+ * HOW: A sprite that faces the camera, moved toward it by a quarter of its size. It grows for
+ *      13 frames, gets darker by 16 a frame from frame 14 on and ends on frame 22. On its
+ *      straight way it sways up and down along a sine wave; the last sway is kept so that only
+ *      the change is added, and the sway gets wider by a sixteenth each frame. Nothing moves
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053115B ff7 DrawSongNote */
+void DrawSongNote(void)
 {
-    S_0053115B_m14 *local_14i;
-    int unused_10o[2];
-    s16 local_8e;
-    u8 local_4i;
+    MovingEffectTask *task;
+    int notUsed[2];
+    s16 sway;
+    u8 brightness;
 
-    D_00897088 = func_00688985(0, D_00B51978);
-    D_0089708C = func_00688945(0, D_00B51978);
-    local_14i = (S_0053115B_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_14i->f02 >= 14) {
-        local_4i = 128 - (local_14i->f02 - 14) * 16;
+    songNoteAnimation = GetSecondOfSet(0, songSet);
+    songNoteTexture = GetSpriteOfSet(0, songSet);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (task->frame >= 14) {
+        brightness = 128 - (task->frame - 14) * 16;
     } else {
-        local_4i = 128;
+        brightness = 128;
     }
-    D_00897092 = local_4i;
-    D_00897091 = D_00897092;
-    D_00897090 = D_00897091;
-    func_005D2AB4((P_009E5084 *)((int)local_14i + 4), local_14i->f14, -(local_14i->f14 >> 2));
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00897088, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_14i->f02 >= 22) {
-        local_14i->f00 = 0xffff;
+    songNoteBlue = brightness;
+    songNoteGreen = songNoteBlue;
+    songNoteRed = songNoteGreen;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, -(task->valueC >> 2));
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&songNoteAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 22) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_14i->f04 += local_14i->f0C;
-        local_14i->f06 += local_14i->f0E;
-        local_14i->f08 += local_14i->f10;
-        *(int *)&local_8e = (local_14i->f18 * func_00661FF8(local_14i->f1A) >> 12) - local_14i->f0A;
-        local_14i->f06 -= local_8e;
-        local_14i->f0A = local_8e;
-        local_14i->f18 += local_14i->f18 >> 4;
-        local_14i->f1A += local_14i->f12;
-        if (local_14i->f02 < 13) {
-            local_14i->f14 += local_14i->f16;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        *(int *)&sway = (task->valueD * PsxSin(task->stepD) >> 12) - task->valueA;
+        task->y -= sway;
+        task->valueA = sway;
+        task->valueD += task->valueD >> 4;
+        task->stepD += task->valueB;
+        if (task->frame < 13) {
+            task->valueC += task->stepC;
         }
-        local_14i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00531342 ff7 func_00531342 */
-void func_00531342(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy attack in which a song is sung; no enemy uses it.
+ * HOW: Starts the tasks first and loads the sprite after that.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00531342 ff7 StartSongEffect */
+void StartSongEffect(int targets, int user)
 {
-    func_00530D30(arg0, arg1);
-    func_00530CA0();
+    StartSongNotes(targets, user);
+    LoadSongEffect();
 }

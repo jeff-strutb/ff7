@@ -1,282 +1,345 @@
 #include "game.h"
 
-/* @draft 0x005383F0 ff7 func_005383F0 */
-void func_005383F0(void)
+/* WHAT IT DOES: Loads the models and sprites of the attacks Icicle Drop and Cave-in.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for four models and three sprites of the folder special/turara with keep kind 0: three
+ *      icicles, a ring, a cloud and two kinds of splinters.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded. */
+/* @implements 0x005383F0 ff7 LoadIcicleEffect */
+void LoadIcicleEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B566F0) {
-        local_E4o = 7;
-        local_4i = (S_00428FFC_mC *)D_00899000;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("special/turara", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B566F0, local_18e);
+    if (battleResources && !icicleSet) {
+        myDrawingCount = 7;
+        drawings = icicleFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("special/turara", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&icicleSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00538480 ff7 func_00538480 */
-void func_00538480(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the attacks Icicle Drop of the Icicle and Cave-in of the
+ *      Demons Gate.
+ * HOW: Loads the set if needed and starts it.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00538480 ff7 StartIcicleEffect */
+void StartIcicleEffect(int targets, int user)
 {
-    func_005383F0();
-    func_0053849A(arg0, arg1);
+    LoadIcicleEffect();
+    StartIcicleOnTargets(targets, user);
 }
 
-/* @draft 0x0053849A ff7 func_0053849A */
-void func_0053849A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the icicles for each target, with the sound, and makes the stage blue.
+ * HOW: A task that ends the effect starts first. The targets follow each other after four
+ *      frames. The stage goes to dark blue over 10 frames.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0053849A ff7 StartIcicleOnTargets */
+void StartIcicleOnTargets(int targets, int user)
 {
-    func_005BEBC0((int)func_005384FE);
-    func_005BFCAE(arg0, arg1, 4, (int)func_0053854A);
-    func_00430CA2(366, arg1, 64);
-    D_00BF7579 = 0;
-    D_00BF7578 = D_00BF7579;
-    D_00BF757A = 64;
-    func_005BFBD5(0x1000, 10);
+    StartEffectTask((int)EndIcicleEffect);
+    ForEachTarget(targets, user, 4, (int)StartIcicleAtTarget);
+    PlayBattleSoundAtActor(366, user, 64);
+    stageColourGreen = 0;
+    stageColourRed = stageColourGreen;
+    stageColourBlue = 64;
+    FadeStageBrightness(0x1000, 10);
 }
 
-/* @draft 0x005384FE ff7 func_005384FE */
-void func_005384FE(void)
+/* WHAT IT DOES: Waits for the end of the effect and gives the stage its light back.
+ * HOW: The frame number only flips between 0 and 1. When no other effect task is left, it gives
+ *      the stage its light back over 10 frames and ends.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005384FE ff7 EndIcicleEffect */
+void EndIcicleEffect(void)
 {
-    S_005384FE_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005384FE_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f02 ^= 1;
-    if (D_00BF756C <= 1) {
-        func_005BFBD5(0, 10);
-        local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    task->frame ^= 1;
+    if (effectTaskCount <= 1) {
+        FadeStageBrightness(0, 10);
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x0053854A ff7 func_0053854A */
-void func_0053854A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the icicles over one target.
+ * HOW: Notes the middle of the attacker, which is not used further on, the middle of the target
+ *      and its number.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0053854A ff7 StartIcicleAtTarget */
+void StartIcicleAtTarget(int target, int user)
 {
-    S_0053854A_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0053854A_m4 *)(func_005BEBC0((int)func_005385C0) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f2B, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1A = arg0;
+    task = &effectTasks[StartEffectTask((int)RunIcicleDrop)];
+    GetActorBonePosition(user, battleActorStates[user].centerPart, (PointWork *)((int)task + 4));
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 12));
+    task->pictureIndex = target;
 }
 
-/* @draft 0x005385C0 ff7 func_005385C0 */
-void func_005385C0(void)
+/* WHAT IT DOES: Runs the attack on one target: the icicles, the ring, the clouds and the hit.
+ * HOW: On the first frame five icicles start on a circle of 500 units around the target,
+ *      between 3000 and 5000 units up, about a fifth of a turn apart. On frame 10 a ring
+ *      spreads over the ground, and for four frames two clouds and two splinters a frame fly
+ *      out from there. On frame 30 the target shows its hit. Ends on frame 45. Halts while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005385C0 ff7 RunIcicleDrop */
+void RunIcicleDrop(void)
 {
-    int unused_58d[13];
-    S_005385C0_m24 *local_24i;
-    int unused_20a;
-    s16 local_1Ch;
-    s16 local_18c;
-    int unused_14k[2];
-    S_005385C0_mC *local_Cj;
-    int unused_8l[2];
+    int notUsed[13];
+    MovingEffectTask *part;
+    int spare;
+    s16 iNow;
+    s16 angle;
+    int thisUnused[2];
+    MovingEffectTask *dropKept;
+    int unused[2];
 
-    local_Cj = (S_005385C0_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    dropKept = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_Cj->f02) {
-            local_18c = rand() % 0x1000;
-            for (local_1Ch = 0; local_1Ch < 5; local_1Ch++) {
-                local_24i = (S_005385C0_m24 *)(func_005BEBC0((int)func_00538CE7) * 32 + (int)&D_00BECDC8[0].f00);
-                local_24i->f04 = local_Cj->f0C + (func_00661FBD(local_18c) * 500 >> 12);
-                local_24i->f08 = local_Cj->f10 + (func_00661FF8(local_18c) * 500 >> 12);
-                local_24i->f06 = -0xbb8 - rand() % 0x7d0;
-                local_24i->f0E = 100;
-                local_24i->f16 = local_18c;
-                local_24i->f18 = 0;
-                local_24i->f14 = rand() % 3;
-                local_18c += rand() % 200 + 720;
+        if (!dropKept->frame) {
+            angle = rand() % 0x1000;
+            for (iNow = 0; iNow < 5; iNow++) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunFallingIcicle)];
+                part->x = dropKept->stepX + (PsxCos(angle) * 500 >> 12);
+                part->z = dropKept->stepZ + (PsxSin(angle) * 500 >> 12);
+                part->y = -0xbb8 - rand() % 0x7d0;
+                part->stepY = 100;
+                part->stepC = angle;
+                part->valueD = 0;
+                part->valueC = rand() % 3;
+                angle += rand() % 200 + 720;
             }
         }
-        if (local_Cj->f02 == 10) {
-            local_24i = (S_005385C0_m24 *)(func_005BEBC0((int)func_00538E7E) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24i->f04 = local_Cj->f0C;
-            local_24i->f08 = local_Cj->f10;
-            local_24i->f06 = 0;
+        if (dropKept->frame == 10) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawIcicleGroundRing)];
+            part->x = dropKept->stepX;
+            part->z = dropKept->stepZ;
+            part->y = 0;
         }
-        if (local_Cj->f02 >= 10 && local_Cj->f02 < 14) {
-            for (local_1Ch = 0; local_1Ch < 2; local_1Ch++) {
-                local_18c = rand() % 0x1000;
-                local_24i = (S_005385C0_m24 *)(func_005BEBC0((int)func_00538BDF) * 32 + (int)&D_00BECDC8[0].f00);
-                local_24i->f0C = func_00661FBD(local_18c) * 100 >> 12;
-                local_24i->f10 = func_00661FF8(local_18c) * 100 >> 12;
-                local_24i->f0E = -rand() % 100;
-                local_24i->f04 = local_Cj->f0C + local_24i->f0C * 4;
-                local_24i->f08 = local_Cj->f10 + local_24i->f10 * 4;
-                local_24i->f06 = 0;
+        if (dropKept->frame >= 10 && dropKept->frame < 14) {
+            for (iNow = 0; iNow < 2; iNow++) {
+                angle = rand() % 0x1000;
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawIcicleCloud)];
+                part->stepX = PsxCos(angle) * 100 >> 12;
+                part->stepZ = PsxSin(angle) * 100 >> 12;
+                part->stepY = -rand() % 100;
+                part->x = dropKept->stepX + part->stepX * 4;
+                part->z = dropKept->stepZ + part->stepZ * 4;
+                part->y = 0;
             }
-            for (local_1Ch = 0; local_1Ch < 2; local_1Ch++) {
-                local_18c = rand() % 0x1000;
-                local_24i = (S_005385C0_m24 *)(func_005BED02((int)func_00538982) * 32 + (int)&D_00BEDA50[0].f00);
-                local_24i->f0C = func_00661FBD(local_18c) * 100 >> 12;
-                local_24i->f10 = func_00661FF8(local_18c) * 100 >> 12;
-                local_24i->f0E = -300 - rand() % 200;
-                local_24i->f04 = local_Cj->f0C + local_24i->f0C * 4;
-                local_24i->f08 = local_Cj->f10 + local_24i->f10 * 4;
-                local_24i->f06 = 0;
-                local_24i->f14 = local_1Ch;
+            for (iNow = 0; iNow < 2; iNow++) {
+                angle = rand() % 0x1000;
+                part = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawIcicleSplinter)];
+                part->stepX = PsxCos(angle) * 100 >> 12;
+                part->stepZ = PsxSin(angle) * 100 >> 12;
+                part->stepY = -300 - rand() % 200;
+                part->x = dropKept->stepX + part->stepX * 4;
+                part->z = dropKept->stepZ + part->stepZ * 4;
+                part->y = 0;
+                part->valueC = iNow;
             }
         }
-        if (local_Cj->f02 == 30) {
-            func_005C00C8(local_Cj->f1A);
+        if (dropKept->frame == 30) {
+            ShowTargetHit(dropKept->stepD);
         }
-        local_Cj->f02++;
-        if (local_Cj->f02 == 45) {
-            local_Cj->f00 = 0xffff;
+        dropKept->frame++;
+        if (dropKept->frame == 45) {
+            dropKept->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00538982 ff7 func_00538982 */
-void func_00538982(void)
+/* WHAT IT DOES: Draws one splinter of ice that flies up from the ground.
+ * HOW: A sprite of one of two kinds that faces the camera and spins by 256 a frame. It asks for
+ *      1.5 times its size, but the turn is written over the size, so it is drawn in its normal
+ *      size. It falls by 40 more each frame. From frame 12 on it gets darker, and it ends after
+ *      20 frames. Nothing moves while the battle is paused.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x00538982 ff7 DrawIcicleSplinter */
+void DrawIcicleSplinter(void)
 {
-    s16 local_Cb[2];
-    s16 local_8;
-    S_00538982_m4 *local_4i;
+    s16 turns[2];
+    s16 angleZ;
+    MovingEffectTask *task;
 
-    local_4i = (S_00538982_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    local_Cb[1] = 0;
-    local_Cb[0] = local_Cb[1];
-    local_8 = local_4i->f02 * 256;
-    func_00538B08((P_009E5084 *)((int)local_4i + 4), (P_009E5084 *)(int)local_Cb, 0x1800);
-    D_00899094 = func_00688945(D_008990A0[local_4i->f14], D_00B566F0);
-    D_00899090 = func_00688985(D_008990A0[local_4i->f14], D_00B566F0);
-    D_0089909A = (local_4i->f02 < 12 ? 8 : 20 - local_4i->f02) * 16;
-    D_00899099 = D_0089909A;
-    D_00899098 = D_00899099;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00899090, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&drawTasks[currentDrawTask];
+    turns[1] = 0;
+    turns[0] = turns[1];
+    angleZ = task->frame * 256;
+    PlaceIcicleSprite((EffectScratchVector *)((int)task + 4), (EffectScratchVector *)turns, 0x1800);
+    icicleSplinterTexture = GetSpriteOfSet(icicleSplinterSprites[task->valueC], icicleSet);
+    icicleSplinterAnimation = GetSecondOfSet(icicleSplinterSprites[task->valueC], icicleSet);
+    icicleSplinterBlue = (task->frame < 12 ? 8 : 20 - task->frame) * 16;
+    icicleSplinterGreen = icicleSplinterBlue;
+    icicleSplinterRed = icicleSplinterGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&icicleSplinterAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f0E += 40;
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f02++;
-        if (local_4i->f02 == 20) {
-            local_4i->f00 = 0xffff;
+        task->stepY += 40;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00538B08 ff7 func_00538B08 */
-int func_00538B08(P_009E5084 *arg0, P_009E5084 *arg1, s16 arg2)
+/* WHAT IT DOES: Sets the matrix for a turned sprite that faces the camera at a point.
+ * HOW: Projects the point into the view of the camera, puts the size on the diagonal of the
+ *      matrix and turns it. The turn is worked out into the same matrix afterwards, so that the
+ *      size is written over.
+ * Entry: the point, the turn and the size.
+ * Exit: the matrix, which is the present one. */
+/* @implements 0x00538B08 ff7 PlaceIcicleSprite */
+int PlaceIcicleSprite(EffectScratchVector *point, EffectScratchVector *angles, s16 size)
 {
-    s16 local_8a;
-    int local_4i;
+    s16 column;
+    int projectionFlags;
 
-    for (local_8a = 0; local_8a < 3; local_8a++) {
-        D_00B566DC[local_8a] = 0;
-        D_00B566D6[local_8a] = 0;
-        D_00B566D0[local_8a] = 0;
+    for (column = 0; column < 3; column++) {
+        icicleSpriteMatrixRow2[column] = 0;
+        icicleSpriteMatrixRow1[column] = 0;
+        icicleSpriteMatrix[column] = 0;
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C(arg0, (P_00A21A58 *)D_00B566E2, (int *)(int)&local_4i);
-    D_00B566E0 = arg2;
-    D_00B566D8 = D_00B566E0;
-    D_00B566D0[0] = D_00B566D8;
-    func_00662598(arg1, (S_005D2B8F_C *)&D_00B566D0[0]);
-    func_00663133((S_00663133_8 *)&D_00B566D0[0]);
-    func_006631C7((S_00660E0B_8 *)&D_00B566D0[0]);
-    return (int)&D_00B566D0[0];
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans(point, (EffectScratchWork *)icicleSpriteShift, &projectionFlags);
+    icicleSpriteScaleZ = size;
+    icicleSpriteScaleY = icicleSpriteScaleZ;
+    icicleSpriteMatrix[0] = icicleSpriteScaleY;
+    PsxRotMatrixYXZ(angles, (PsxMatrix *)&icicleSpriteMatrix[0]);
+    PsxSetRotMatrix((PsxTurnMatrix *)&icicleSpriteMatrix[0]);
+    PsxSetTransMatrix((PsxMatrixNode *)&icicleSpriteMatrix[0]);
+    return (int)&icicleSpriteMatrix[0];
 }
 
-/* @draft 0x00538BDF ff7 func_00538BDF */
-void func_00538BDF(void)
+/* WHAT IT DOES: Draws one cloud that drifts out from under the icicles.
+ * HOW: A sprite that faces the camera at twice its size and moves by its speed. It ends after
+ *      its last picture. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00538BDF ff7 DrawIcicleCloud */
+void DrawIcicleCloud(void)
 {
-    S_00538BDF_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00538BDF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_008990B4 = local_4i->f02;
-    D_008990AC = func_00688945(4, D_00B566F0);
-    D_008990A8 = func_00688985(4, D_00B566F0);
-    D_00B566A8 = func_005D1F6B((S_005D1F6B_8 *)&D_008990A8, D_00BD27D8 + 112, 12, D_00B566A8);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    icicleCloudFrame = task->frame;
+    icicleCloudTexture = GetSpriteOfSet(4, icicleSet);
+    icicleCloudAnimation = GetSecondOfSet(4, icicleSet);
+    iciclePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&icicleCloudAnimation, battleOrderingTable + 112, 12, iciclePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f02++;
-        if (local_4i->f02 >= D_008990A8->f00->f04) {
-            local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->frame++;
+        if (task->frame >= icicleCloudAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00538CE7 ff7 func_00538CE7 */
-void func_00538CE7(void)
+/* WHAT IT DOES: Moves and draws one icicle.
+ * HOW: It falls by 50 more each frame until it is 100 units under the ground, and from then on
+ *      tips over by 64 a frame. From frame 17 on it gets darker, and it ends after 25 frames.
+ *      Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00538CE7 ff7 RunFallingIcicle */
+void RunFallingIcicle(void)
 {
-    s16 local_60j[2];
-    s16 local_5Ck;
-    int local_58f[4];
-    int local_48d[2];
-    int local_40c[2];
-    int unused_38j[5];
-    S_00538CE7_m24 *local_24o;
-    int unused_20g[8];
+    s16 turns[2];
+    s16 angleZ;
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    int unused[5];
+    ShownEffectTask *icicle;
+    int unusedNow[8];
 
-    local_24o = (S_00538CE7_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_60j[0] = local_24o->f18;
-    local_60j[1] = local_24o->f16;
-    local_5Ck = 0;
-    func_00662598((P_009E5084 *)(int)local_60j, (S_005D2B8F_C *)(int)local_58f);
-    func_00662E50((S_005D2B8F_C *)(int)local_58f, (P_00A97BB4 *)D_008990B8);
-    *(int *)((char *)local_48d + 2) = local_24o->f04;
-    *(int *)((char *)local_48d + 6) = local_24o->f06;
-    *(int *)((char *)local_40c + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_58f, (S_00660E0B_8 *)(int)local_58f);
-    func_00663133((S_00663133_8 *)(int)local_58f);
-    func_006631C7((S_00660E0B_8 *)(int)local_58f);
-    D_008990C8 = func_00688905(D_008990D8[local_24o->f14], D_00B566F0);
-    D_008990D2 = (local_24o->f02 < 17 ? 8 : 25 - local_24o->f02) * 16;
-    D_00B566A8 = func_005D1B14((S_005D1B14_8 *)&D_008990C8, D_00BD27D8 + 112, 12, D_00B566A8);
-    if (D_00DB2454) {
+    icicle = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = icicle->valueD;
+    turns[1] = icicle->stepC;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)icicleScale);
+    *(int *)((char *)placeXY + 2) = icicle->x;
+    *(int *)((char *)placeXY + 6) = icicle->y;
+    *(int *)((char *)placeZ + 2) = icicle->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    icicleModelRequest = GetDrawingOfSet(icicleModels[icicle->valueC], icicleSet);
+    icicleModelFade = (icicle->frame < 17 ? 8 : 25 - icicle->frame) * 16;
+    iciclePacketPointer = DrawEffectModel((ModelDrawRequest *)&icicleModelRequest, battleOrderingTable + 112, 12, iciclePacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_24o->f06 < 100) {
-            local_24o->f0E += 50;
-            local_24o->f06 += local_24o->f0E;
+        if (icicle->y < 100) {
+            icicle->stepY += 50;
+            icicle->y += icicle->stepY;
         } else {
-            local_24o->f18 += 64;
+            icicle->valueD += 64;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 25) {
-            local_24o->f00 = 0xffff;
+        icicle->frame++;
+        if (icicle->frame == 25) {
+            icicle->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00538E7E ff7 func_00538E7E */
-void func_00538E7E(void)
+/* WHAT IT DOES: Draws the ring that spreads over the ground when the icicles land.
+ * HOW: The model grows from nothing by 2000 of 4096 a frame and is faded by 273 a frame. It
+ *      ends after 15 frames. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00538E7E ff7 DrawIcicleGroundRing */
+void DrawIcicleGroundRing(void)
 {
-    int local_34e[12];
-    S_00538E7E_m4 *local_4i;
+    int viewMatrix[12];
+    EffectTask *task;
 
-    local_4i = (S_00538E7E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00B56710 = local_4i->f02 * 0x7d0;
-    D_00B56708 = D_00B56710;
-    D_00B56700 = D_00B56708;
-    D_00B56712 = local_4i->f04;
-    D_00B56716 = local_4i->f06;
-    D_00B5671A = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00B56700, (S_00660E0B_8 *)(int)local_34e);
-    func_00663133((S_00663133_8 *)(int)local_34e);
-    func_006631C7((S_00660E0B_8 *)(int)local_34e);
-    func_00662E1F(0, 0, 0);
-    D_008990F2 = local_4i->f02 * 273;
-    D_008990E8 = func_00688905(3, D_00B566F0);
-    D_00B566A8 = func_005D1B14((S_005D1B14_8 *)&D_008990E8, D_00BD27D8 + 112, 12, D_00B566A8);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    icicleRingScaleZ = task->frame * 0x7d0;
+    icicleRingScaleY = icicleRingScaleZ;
+    icicleRingMatrix = icicleRingScaleY;
+    icicleRingX = task->x;
+    icicleRingY = task->y;
+    icicleRingZ = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&icicleRingMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    icicleRingFade = task->frame * 273;
+    icicleRingRequest = GetDrawingOfSet(3, icicleSet);
+    iciclePacketPointer = DrawEffectModel((ModelDrawRequest *)&icicleRingRequest, battleOrderingTable + 112, 12, iciclePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 15) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 15) {
+            task->state = 0xffff;
         }
     }
 }

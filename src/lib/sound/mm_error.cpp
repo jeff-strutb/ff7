@@ -1,9 +1,13 @@
 #include "game.h"
 
-/* @draft 0x007400A0 ff7 func_007400A0 */
-int func_007400A0(int arg0)
+/* WHAT IT DOES: Gives the text for an error of the system's sound, MIDI and conversion calls.
+ * HOW: One arm for each known error number.
+ * Entry: the error number.
+ * Exit: returns the address of the text; an unknown number has a text of its own. */
+/* @implements 0x007400A0 ff7 GetMultimediaErrorText */
+int GetMultimediaErrorText(int errorNumber)
 {
-    switch (arg0) {
+    switch (errorNumber) {
     case 0:
         return (int)"No error.";
         break;
@@ -87,17 +91,23 @@ int func_007400A0(int arg0)
     }
 }
 
-/* @draft 0x00740231 ff7 func_00740231 */
-int func_00740231(int arg0, char *arg1, int arg2)
+/* WHAT IT DOES: Tells whether a call to the system's sound, MIDI or conversion routines worked,
+ *      and reports it if not.
+ * HOW: Any answer but 0 is an error. Its text goes to the log with the source file and line of
+ *      the call.
+ * Entry: the answer of the call, the name of the source file, the line.
+ * Exit: returns 1 if it worked, else 0. */
+/* @implements 0x00740231 ff7 CheckMultimediaResult */
+int CheckMultimediaResult(int answer, char *fileName, int lineNumber)
 {
-    int local_204h[128];
-    int local_4i;
+    int reportText[128];
+    int worked;
 
-    local_4i = 1;
-    if (arg0) {
-        sprintf((int)local_204h, (int)"MULTIMEDIA ERROR: %s in FILE %s LINE %d \n", func_007400A0(arg0), (int)arg1, arg2);
-        func_006648F0((char *)(int)local_204h);
-        local_4i = 0;
+    worked = 1;
+    if (answer) {
+        sprintf((int)reportText, (int)"MULTIMEDIA ERROR: %s in FILE %s LINE %d \n", GetMultimediaErrorText(answer), (int)fileName, lineNumber);
+        LogText((char *)reportText);
+        worked = 0;
     }
-    return local_4i;
+    return worked;
 }

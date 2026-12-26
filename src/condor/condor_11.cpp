@@ -1,892 +1,1022 @@
 #include "game.h"
 
-/* @draft 0x006077F0 ff7 func_006077F0 */
-void func_006077F0(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: The body is empty. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006077F0 ff7 DoNothingForFortDamage */
+void DoNothingForFortDamage(void)
 {
 }
 
-/* @draft 0x006077F5 ff7 func_006077F5 */
-void func_006077F5(void)
+/* WHAT IT DOES: Draws the numbers of damage and healing that rise above the units.
+ * HOW: Each is shown for 35 frames and rises by one line every two frames. Healing, which has
+ *      the bit 0x8000, is green. The test for the colour looks at the picture with the number
+ *      of the place and not at that of the digit, so the places 0 to 15 keep their colour in
+ *      the pictures 59 to 74. The ten is left out when it is 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006077F5 ff7 DrawDamageNumbers */
+void DrawDamageNumbers(void)
 {
-    s16 local_8a;
-    int local_4i;
+    s16 age;
+    int place;
 
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        if (D_00C53350[local_4i].f00) {
-            D_00C53350[local_4i].f00++;
-            local_8a = D_00C53350[local_4i].f00 & 0x7fff;
-            if ((local_8a & 0x7fff) == 2) {
-                if (!(D_00C53350[local_4i].f00 & 0x8000)) {
-                    func_00609142(local_4i + 59, 0);
+    for (place = 0; place < 16; place++) {
+        if (damageNumbers[place].frame) {
+            damageNumbers[place].frame++;
+            age = damageNumbers[place].frame & 0x7fff;
+            if ((age & 0x7fff) == 2) {
+                if (!(damageNumbers[place].frame & 0x8000)) {
+                    SetFortPicturePalette(place + 59, 0);
                 } else {
-                    func_00609142(local_4i + 59, 4);
+                    SetFortPicturePalette(place + 59, 4);
                 }
             }
-            if (local_8a >= 36) {
-                D_00C53350[local_4i].f00 = 0;
+            if (age >= 36) {
+                damageNumbers[place].frame = 0;
             } else {
-                D_00C6453A[local_4i + 59].f04 = D_00C53350[local_4i].f04;
-                D_00C6453A[local_4i + 59].f06 = D_00C53350[local_4i].f06 - (local_8a >> 1);
-                if (D_00C53350[local_4i].f08) {
-                    D_00C6453A[D_00C53350[local_4i].f08 + 59].f04 = D_00C53350[local_4i].f04;
-                    D_00C6453A[D_00C53350[local_4i].f08 + 59].f06 = D_00C53350[local_4i].f06 - (local_8a >> 1);
-                    if (!D_00C6453A[local_4i + 59].f1E) {
-                        func_00607C35(D_00C53350[local_4i].f08 + 59, 0xffff, 0);
+                fortPictures[place + 59].x = damageNumbers[place].x;
+                fortPictures[place + 59].y = damageNumbers[place].y - (age >> 1);
+                if (damageNumbers[place].tens) {
+                    fortPictures[damageNumbers[place].tens + 59].x = damageNumbers[place].x;
+                    fortPictures[damageNumbers[place].tens + 59].y = damageNumbers[place].y - (age >> 1);
+                    if (!fortPictures[place + 59].palette) {
+                        DrawFortPicture(damageNumbers[place].tens + 59, 0xffff, 0);
                     } else {
-                        func_0060861B(D_00C53350[local_4i].f08 + 59, 0xffff, 0);
+                        DrawFortPictureGreen(damageNumbers[place].tens + 59, 0xffff, 0);
                     }
                 }
-                D_00C6453A[D_00C53350[local_4i].f0C + 59].f04 = D_00C53350[local_4i].f04 + 8;
-                D_00C6453A[D_00C53350[local_4i].f0C + 59].f06 = D_00C53350[local_4i].f06 - (local_8a >> 1);
-                if (!D_00C6453A[local_4i + 59].f1E) {
-                    func_00607C35(D_00C53350[local_4i].f0C + 59, 0xffff, 0);
+                fortPictures[damageNumbers[place].ones + 59].x = damageNumbers[place].x + 8;
+                fortPictures[damageNumbers[place].ones + 59].y = damageNumbers[place].y - (age >> 1);
+                if (!fortPictures[place + 59].palette) {
+                    DrawFortPicture(damageNumbers[place].ones + 59, 0xffff, 0);
                 } else {
-                    func_0060861B(D_00C53350[local_4i].f0C + 59, 0xffff, 0);
+                    DrawFortPictureGreen(damageNumbers[place].ones + 59, 0xffff, 0);
                 }
             }
         }
     }
 }
 
-/* @draft 0x00607A75 ff7 func_00607A75 */
-s16 func_00607A75(void)
+/* WHAT IT DOES: Finds a free place for a number of damage.
+ * HOW: Looks for the first of 16 that is not shown.
+ * Entry: nothing.
+ * Exit: the place, or 255. */
+/* @implements 0x00607A75 ff7 FindFreeDamageNumber */
+s16 FindFreeDamageNumber(void)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        if (!D_00C53350[local_4i].f00) {
-            return local_4i;
+    for (place = 0; place < 16; place++) {
+        if (!damageNumbers[place].frame) {
+            return place;
         }
     }
     return 255;
 }
 
-/* @draft 0x00607AB2 ff7 func_00607AB2 */
-void func_00607AB2(int arg0, int arg1)
+/* WHAT IT DOES: Splits a number of damage into its two digits.
+ * HOW: Keeps only tens and ones; hundreds are lost. Counts that a number has appeared.
+ * Entry: the place and the number.
+ * Exit: nothing. */
+/* @implements 0x00607AB2 ff7 SetDamageNumber */
+void SetDamageNumber(int place, int damage)
 {
-    D_00C53350[arg0].f08 = arg1 % 100 / 10;
-    D_00C53350[arg0].f0C = arg1 % 10;
-    D_00CB0478++;
+    damageNumbers[place].tens = damage % 100 / 10;
+    damageNumbers[place].ones = damage % 10;
+    damageNumberAdded++;
 }
 
-/* @draft 0x00607B01 ff7 func_00607B01 */
-void func_00607B01(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, int arg7, int arg8, int arg9)
+/* WHAT IT DOES: Fills the record of one picture of the fort battle.
+ * HOW: Passes everything on with the palette and the blending changed over.
+ * Entry: the picture, its width and height, its place on the sheet, the palette, the blending,
+ *        the place it is counted from or 0, the sheet and the depth.
+ * Exit: nothing. */
+/* @implements 0x00607B01 ff7 SetupFortPicture */
+void SetupFortPicture(s16 picture, s16 width, s16 height, s16 sourceX, s16 sourceY, s16 palette, s16 blending, int origin, int sheet, int depth)
 {
-    func_00607B3D(arg0, arg1, arg2, arg3, arg4, arg6, arg5, arg7, arg8, arg9);
+    FillFortPicture(picture, width, height, sourceX, sourceY, blending, palette, origin, sheet, depth);
 }
 
-/* @draft 0x00607B3D ff7 func_00607B3D */
-void func_00607B3D(u16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, u16 arg5, u16 arg6, int arg7, int arg8, int arg9)
+/* WHAT IT DOES: Fills the record of one picture of the fort battle.
+ * HOW: Sets its place to 0. A blended picture is taken from the sheet two further on, which
+ *      holds the same pictures for blending; its number of blending is kept less 1.
+ * Entry: the picture, its width and height, its place on the sheet, the blending or 0, the
+ *        palette, the place it is counted from or 0, the sheet and the depth.
+ * Exit: nothing. */
+/* @implements 0x00607B3D ff7 FillFortPicture */
+void FillFortPicture(u16 picture, s16 width, s16 height, s16 sourceX, s16 sourceY, u16 blending, u16 palette, int origin, int sheet, int depth)
 {
-    u16 local_8a;
-    S_00607B3D_m4 *local_4i;
+    u16 blendNumber;
+    FortPictureSetup *record;
 
-    if (!arg5) {
-        local_8a = 0;
+    if (!blending) {
+        blendNumber = 0;
     } else {
-        local_8a = arg5 - 1;
+        blendNumber = blending - 1;
     }
-    local_4i = (S_00607B3D_m4 *)(arg0 * 40 + (int)D_00C64538);
-    local_4i->f02 = arg1;
-    local_4i->f04 = arg2;
-    local_4i->f06 = 0;
-    local_4i->f08 = 0;
-    local_4i->f10 = arg9;
-    local_4i->f00 = D_00C644FC;
-    local_4i->f14 = arg7;
-    local_4i->f18 = arg8;
-    local_4i->f20 = arg6;
-    if (arg5) {
-        local_4i->f1C = 1;
-        local_4i->f18 += 2;
+    record = (FortPictureSetup *)(picture * 40 + (int)fortPictureRecords);
+    record->width = width;
+    record->height = height;
+    record->x = 0;
+    record->y = 0;
+    record->depth = depth;
+    record->unusedValue = fortPictureValue;
+    record->origin = origin;
+    record->sheet = sheet;
+    record->palette = palette;
+    if (blending) {
+        record->isBlended = 1;
+        record->sheet += 2;
     } else {
-        local_4i->f1C = 0;
+        record->isBlended = 0;
     }
-    local_4i->f24 = local_8a;
-    local_4i->f0A = arg3;
-    local_4i->f0C = arg4;
+    record->blendMode = blendNumber;
+    record->sourceX = sourceX;
+    record->sourceY = sourceY;
 }
 
-/* @draft 0x00607C35 ff7 func_00607C35 */
-void func_00607C35(u16 arg0, u16 arg1, u16 arg2)
+/* WHAT IT DOES: Draws a picture of the fort battle.
+ * HOW: Takes the place given or, with 0xFFFF, the one it has, adds the place it is counted from
+ *      and takes the view off. With double size, the sheets 1 to 6 have pictures twice as large
+ *      in four parts of 256 by 256. The picture is then drawn from the part it lies in, or as
+ *      two pieces when it lies across two. One that lies across all four is not drawn.
+ * Entry: the picture and its place on the map.
+ * Exit: nothing; the place in the record is changed. */
+/* @implements 0x00607C35 ff7 DrawFortPicture */
+void DrawFortPicture(u16 pictureNumber, u16 mapX, u16 mapY)
 {
-    int local_34k;
-    s16 local_30;
-    int local_2Cl;
-    S_007711EE_mC *local_28f;
-    int local_24d;
-    int local_20e;
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    S_00607C35_m10 *local_10n;
-    S_00607C35_mC *local_Cj;
-    s16 local_8h;
-    int local_4i;
+    int lowerRest;
+    s16 screenX;
+    int thisSourceBottom;
+    SpritePaletteChoice *drawnQuad;
+    int sourceTop;
+    int sourceRight;
+    int sourceHeight;
+    int leftEdge;
+    int theSourceWidth;
+    FortPictureOrigin *origin;
+    DrawnFortPicture *picture;
+    s16 screenY;
+    int myCutWidth;
 
-    local_Cj = (S_00607C35_mC *)(arg0 * 40 + (int)D_00C64538);
-    if (arg1 != 0xffff) {
-        local_Cj->f06 = arg1;
-        local_Cj->f08 = arg2;
+    picture = (DrawnFortPicture *)(pictureNumber * 40 + (int)fortPictureRecords);
+    if (mapX != 0xffff) {
+        picture->x = mapX;
+        picture->y = mapY;
     }
-    if (local_Cj->f14) {
-        local_10n = local_Cj->f14;
-        local_Cj->f06 += local_10n->f00;
-        local_Cj->f08 += local_10n->f02;
+    if (picture->origin) {
+        origin = picture->origin;
+        picture->x += origin->x;
+        picture->y += origin->y;
     }
-    local_30 = local_Cj->f06 - D_00C521B0;
-    local_8h = local_Cj->f08 - D_00C521B4;
-    if (D_00C51FE4 == 2) {
-        if (local_Cj->f18 < 1 || local_Cj->f18 > 6) {
-            local_28f = func_00671C9F(local_30 * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2, local_Cj->f0A, local_Cj->f0C, local_Cj->f02, local_Cj->f04, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51C00[local_Cj->f18].f00);
-            D_00C51C00[local_Cj->f18].f04 = 1;
+    screenX = picture->x - fortViewX;
+    screenY = picture->y - fortViewY;
+    if (condorScreenMode == 2) {
+        if (picture->sheet < 1 || picture->sheet > 6) {
+            drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2, picture->sourceX, picture->sourceY, picture->width, picture->height, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortSheets[picture->sheet].graphic);
+            fortSheets[picture->sheet].isUsed = 1;
         } else {
-            local_18c = local_Cj->f0A * 2;
-            local_14a = local_Cj->f02 * 2;
-            local_20e = local_Cj->f0A * 2 + local_14a;
-            local_24d = local_Cj->f0C * 2;
-            local_1Ce = local_Cj->f04 * 2;
-            local_2Cl = local_Cj->f0C * 2 + local_1Ce;
-            if (local_20e <= 256 && local_2Cl <= 256) {
-                local_28f = func_00671C9F(local_30 * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2, local_18c, local_24d, local_14a, local_1Ce, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f00);
-                D_00C51E30[local_Cj->f18 - 1].f04 = 1;
+            leftEdge = picture->sourceX * 2;
+            theSourceWidth = picture->width * 2;
+            sourceRight = picture->sourceX * 2 + theSourceWidth;
+            sourceTop = picture->sourceY * 2;
+            sourceHeight = picture->height * 2;
+            thisSourceBottom = picture->sourceY * 2 + sourceHeight;
+            if (sourceRight <= 256 && thisSourceBottom <= 256) {
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2, leftEdge, sourceTop, theSourceWidth, sourceHeight, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topLeft);
+                fortLargeSheets[picture->sheet - 1].topLeftUsed = 1;
                 return;
             }
-            if (local_18c >= 256 && local_24d >= 256) {
-                local_28f = func_00671C9F(local_30 * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2, local_18c - 256, local_24d - 256, local_14a, local_1Ce, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f24);
-                D_00C51E30[local_Cj->f18 - 1].f28 = 1;
+            if (leftEdge >= 256 && sourceTop >= 256) {
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2, leftEdge - 256, sourceTop - 256, theSourceWidth, sourceHeight, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomRight);
+                fortLargeSheets[picture->sheet - 1].bottomRightUsed = 1;
                 return;
             }
-            if (local_18c >= 256 && local_2Cl <= 256) {
-                local_28f = func_00671C9F(local_30 * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2, local_18c - 256, local_24d, local_14a, local_1Ce, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f0C);
-                D_00C51E30[local_Cj->f18 - 1].f10 = 1;
+            if (leftEdge >= 256 && thisSourceBottom <= 256) {
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2, leftEdge - 256, sourceTop, theSourceWidth, sourceHeight, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topRight);
+                fortLargeSheets[picture->sheet - 1].topRightUsed = 1;
                 return;
             }
-            if (local_20e <= 256 && local_24d >= 256) {
-                local_28f = func_00671C9F(local_30 * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2, local_18c, local_24d - 256, local_14a, local_1Ce, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f18);
-                D_00C51E30[local_Cj->f18 - 1].f1C = 1;
+            if (sourceRight <= 256 && sourceTop >= 256) {
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2, leftEdge, sourceTop - 256, theSourceWidth, sourceHeight, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomLeft);
+                fortLargeSheets[picture->sheet - 1].bottomLeftUsed = 1;
                 return;
             }
-            if (local_2Cl <= 256) {
-                local_4i = local_20e - 256;
-                local_28f = func_00671C9F(local_30 * 2, local_8h * 2 + 20, local_Cj->f02 * 2 - local_4i, local_Cj->f04 * 2, local_18c, local_24d, local_14a - local_4i, local_1Ce, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f00);
-                D_00C51E30[local_Cj->f18 - 1].f04 = 1;
-                local_28f = func_00671C9F(local_30 * 2 + local_Cj->f02 * 2 - local_4i, local_8h * 2 + 20, local_4i, local_Cj->f04 * 2, 0, local_24d, local_4i, local_1Ce, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f0C);
-                D_00C51E30[local_Cj->f18 - 1].f10 = 1;
+            if (thisSourceBottom <= 256) {
+                myCutWidth = sourceRight - 256;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2 - myCutWidth, picture->height * 2, leftEdge, sourceTop, theSourceWidth - myCutWidth, sourceHeight, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topLeft);
+                fortLargeSheets[picture->sheet - 1].topLeftUsed = 1;
+                drawnQuad = AddTintedTexturedRect(screenX * 2 + picture->width * 2 - myCutWidth, screenY * 2 + 20, myCutWidth, picture->height * 2, 0, sourceTop, myCutWidth, sourceHeight, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topRight);
+                fortLargeSheets[picture->sheet - 1].topRightUsed = 1;
                 return;
             }
-            if (local_24d >= 256) {
-                local_4i = local_20e - 256;
-                local_28f = func_00671C9F(local_30 * 2, local_8h * 2 + 20, local_Cj->f02 * 2 - local_4i, local_Cj->f04 * 2, local_18c, local_24d - 256, local_14a - local_4i, local_1Ce, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f18);
-                D_00C51E30[local_Cj->f18 - 1].f1C = 1;
-                local_28f = func_00671C9F(local_30 * 2 + local_Cj->f02 * 2 - local_4i, local_8h * 2 + 20, local_4i, local_Cj->f04 * 2, 0, local_24d - 256, local_4i, local_1Ce, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f24);
-                D_00C51E30[local_Cj->f18 - 1].f28 = 1;
+            if (sourceTop >= 256) {
+                myCutWidth = sourceRight - 256;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2 - myCutWidth, picture->height * 2, leftEdge, sourceTop - 256, theSourceWidth - myCutWidth, sourceHeight, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomLeft);
+                fortLargeSheets[picture->sheet - 1].bottomLeftUsed = 1;
+                drawnQuad = AddTintedTexturedRect(screenX * 2 + picture->width * 2 - myCutWidth, screenY * 2 + 20, myCutWidth, picture->height * 2, 0, sourceTop - 256, myCutWidth, sourceHeight, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomRight);
+                fortLargeSheets[picture->sheet - 1].bottomRightUsed = 1;
                 return;
             }
-            if (local_20e <= 256) {
-                local_34k = local_2Cl - 256;
-                local_28f = func_00671C9F(local_30 * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2 - local_34k, local_18c, local_24d, local_14a, local_1Ce - local_34k, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f00);
-                D_00C51E30[local_Cj->f18 - 1].f04 = 1;
-                local_28f = func_00671C9F(local_30 * 2, local_8h * 2 + local_Cj->f04 * 2 + 20 - local_34k, local_Cj->f02 * 2, local_34k, local_18c, 0, local_14a, local_34k, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f18);
-                D_00C51E30[local_Cj->f18 - 1].f1C = 1;
+            if (sourceRight <= 256) {
+                lowerRest = thisSourceBottom - 256;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2 - lowerRest, leftEdge, sourceTop, theSourceWidth, sourceHeight - lowerRest, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topLeft);
+                fortLargeSheets[picture->sheet - 1].topLeftUsed = 1;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + picture->height * 2 + 20 - lowerRest, picture->width * 2, lowerRest, leftEdge, 0, theSourceWidth, lowerRest, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomLeft);
+                fortLargeSheets[picture->sheet - 1].bottomLeftUsed = 1;
                 return;
             }
-            if (local_18c >= 256) {
-                local_34k = local_2Cl - 256;
-                local_28f = func_00671C9F(local_30 * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2 - local_34k, local_18c - 256, local_24d, local_14a, local_1Ce - local_34k, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f0C);
-                D_00C51E30[local_Cj->f18 - 1].f10 = 1;
-                local_28f = func_00671C9F(local_30 * 2, local_8h * 2 + local_Cj->f04 * 2 + 20 - local_34k, local_Cj->f02 * 2, local_34k, local_18c - 256, 0, local_14a, local_34k, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f24);
-                D_00C51E30[local_Cj->f18 - 1].f28 = 1;
+            if (leftEdge >= 256) {
+                lowerRest = thisSourceBottom - 256;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2 - lowerRest, leftEdge - 256, sourceTop, theSourceWidth, sourceHeight - lowerRest, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topRight);
+                fortLargeSheets[picture->sheet - 1].topRightUsed = 1;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + picture->height * 2 + 20 - lowerRest, picture->width * 2, lowerRest, leftEdge - 256, 0, theSourceWidth, lowerRest, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomRight);
+                fortLargeSheets[picture->sheet - 1].bottomRightUsed = 1;
                 return;
             }
         }
     } else {
-        local_28f = func_00671C9F(local_30 + D_00C51FFC, local_8h + D_00C52000 + 10, local_Cj->f02, local_Cj->f04, local_Cj->f0A, local_Cj->f0C, local_Cj->f02, local_Cj->f04, -0x7f000001, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51C00[local_Cj->f18].f00);
-        D_00C51C00[local_Cj->f18].f04 = 1;
+        drawnQuad = AddTintedTexturedRect(screenX + condorOriginX, screenY + condorOriginY + 10, picture->width, picture->height, picture->sourceX, picture->sourceY, picture->width, picture->height, -0x7f000001, picture->palette, picture->depth, 0x3f800000, fortSheets[picture->sheet].graphic);
+        fortSheets[picture->sheet].isUsed = 1;
     }
 }
 
-/* @draft 0x0060861B ff7 func_0060861B */
-void func_0060861B(u16 arg0, u16 arg1, s16 arg2)
+/* WHAT IT DOES: Draws a picture of the fort battle in green, for numbers of healing.
+ * HOW: Works like the drawing of a common picture, but with pure green as the colour of the
+ *      corners.
+ * Entry: the picture and its place on the map.
+ * Exit: nothing; the place in the record is changed. */
+/* @implements 0x0060861B ff7 DrawFortPictureGreen */
+void DrawFortPictureGreen(u16 pictureNumber, u16 mapX, s16 mapY)
 {
-    int local_38j;
-    s16 local_34h;
-    int local_30i;
-    S_007711EE_mC *local_2Ci;
-    int local_28g;
-    u16 local_24d;
-    int local_20e;
-    int local_1Cf;
-    int local_18p;
-    int local_14a;
-    S_0060861B_m10 *local_10n;
-    S_0060861B_mC *local_Cj;
-    s16 local_8h;
-    int local_4i;
+    int lowerRest;
+    s16 screenX;
+    int thisSourceBottom;
+    SpritePaletteChoice *drawnQuad;
+    int sourceTop;
+    u16 indexHeld;
+    int sourceRight;
+    int sourceHeight;
+    int leftEdge;
+    int theSourceWidth;
+    GreenPictureOrigin *origin;
+    GreenFortPicture *picture;
+    s16 screenY;
+    int myCutWidth;
 
-    local_Cj = (S_0060861B_mC *)(arg0 * 40 + (int)D_00C64538);
-    if (arg1 != 0xffff) {
-        local_Cj->f06 = arg1;
-        local_Cj->f08 = arg2;
+    picture = (GreenFortPicture *)(pictureNumber * 40 + (int)fortPictureRecords);
+    if (mapX != 0xffff) {
+        picture->x = mapX;
+        picture->y = mapY;
     }
-    if (local_Cj->f14) {
-        local_10n = local_Cj->f14;
-        local_Cj->f06 += local_10n->f00;
-        local_Cj->f08 += local_10n->f02;
+    if (picture->origin) {
+        origin = picture->origin;
+        picture->x += origin->x;
+        picture->y += origin->y;
     }
-    local_34h = local_Cj->f06 - D_00C521B0;
-    local_8h = local_Cj->f08 - D_00C521B4;
-    if (D_00C51FE4 == 2) {
-        if (local_Cj->f18 < 1 || local_Cj->f18 > 6) {
-            local_2Ci = func_006719FA(D_00C51FFC + local_34h * D_00C51FF8, D_00C52000 + D_00C52004 + local_8h * D_00C51FF8, local_Cj->f02 * D_00C51FF8, local_Cj->f04 * D_00C51FF8, local_Cj->f0A, local_Cj->f0C, local_Cj->f02, local_Cj->f04, 0, (int)local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51C00[local_Cj->f18].f00);
-            if (!local_2Ci) {
+    screenX = picture->x - fortViewX;
+    screenY = picture->y - fortViewY;
+    if (condorScreenMode == 2) {
+        if (picture->sheet < 1 || picture->sheet > 6) {
+            drawnQuad = AddTexturedRect(condorOriginX + screenX * condorScale, condorOriginY + condorTopMargin + screenY * condorScale, picture->width * condorScale, picture->height * condorScale, picture->sourceX, picture->sourceY, picture->width, picture->height, 0, (int)picture->depth, 0x3f800000, fortSheets[picture->sheet].graphic);
+            if (!drawnQuad) {
                 return;
             }
-            for (local_24d = 0; local_24d < 4; local_24d++) {
-                *(u8 *)((char *)local_2Ci + local_24d * 4 + 94) = 0;
-                *(u8 *)((char *)local_2Ci + local_24d * 4 + 93) = 255;
-                *(u8 *)((char *)local_2Ci + local_24d * 4 + 92) = 0;
-                *(u8 *)((char *)local_2Ci + local_24d * 4 + 95) = 255;
+            for (indexHeld = 0; indexHeld < 4; indexHeld++) {
+                *(u8 *)((char *)drawnQuad + indexHeld * 4 + 94) = 0;
+                *(u8 *)((char *)drawnQuad + indexHeld * 4 + 93) = 255;
+                *(u8 *)((char *)drawnQuad + indexHeld * 4 + 92) = 0;
+                *(u8 *)((char *)drawnQuad + indexHeld * 4 + 95) = 255;
             }
-            D_00C51C00[local_Cj->f18].f04 = 1;
+            fortSheets[picture->sheet].isUsed = 1;
         } else {
-            local_18p = local_Cj->f0A * 2;
-            local_14a = local_Cj->f02 * 2;
-            local_20e = local_Cj->f0A * 2 + local_14a;
-            local_28g = local_Cj->f0C * 2;
-            local_1Cf = local_Cj->f04 * 2;
-            local_30i = local_Cj->f0C * 2 + local_1Cf;
-            if (local_20e <= 256 && local_30i <= 256) {
-                func_00671C9F(local_34h * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2, local_18p, local_28g, local_14a, local_1Cf, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f00);
-                D_00C51E30[local_Cj->f18 - 1].f04 = 1;
+            leftEdge = picture->sourceX * 2;
+            theSourceWidth = picture->width * 2;
+            sourceRight = picture->sourceX * 2 + theSourceWidth;
+            sourceTop = picture->sourceY * 2;
+            sourceHeight = picture->height * 2;
+            thisSourceBottom = picture->sourceY * 2 + sourceHeight;
+            if (sourceRight <= 256 && thisSourceBottom <= 256) {
+                AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2, leftEdge, sourceTop, theSourceWidth, sourceHeight, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topLeft);
+                fortLargeSheets[picture->sheet - 1].topLeftUsed = 1;
                 return;
             }
-            if (local_18p >= 256 && local_28g >= 256) {
-                local_2Ci = func_00671C9F(local_34h * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2, local_18p - 256, local_28g - 256, local_14a, local_1Cf, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f24);
-                D_00C51E30[local_Cj->f18 - 1].f28 = 1;
+            if (leftEdge >= 256 && sourceTop >= 256) {
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2, leftEdge - 256, sourceTop - 256, theSourceWidth, sourceHeight, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomRight);
+                fortLargeSheets[picture->sheet - 1].bottomRightUsed = 1;
                 return;
             }
-            if (local_18p >= 256 && local_30i <= 256) {
-                local_2Ci = func_00671C9F(local_34h * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2, local_18p - 256, local_28g, local_14a, local_1Cf, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f0C);
-                D_00C51E30[local_Cj->f18 - 1].f10 = 1;
+            if (leftEdge >= 256 && thisSourceBottom <= 256) {
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2, leftEdge - 256, sourceTop, theSourceWidth, sourceHeight, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topRight);
+                fortLargeSheets[picture->sheet - 1].topRightUsed = 1;
                 return;
             }
-            if (local_20e <= 256 && local_28g >= 256) {
-                local_2Ci = func_00671C9F(local_34h * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2, local_18p, local_28g - 256, local_14a, local_1Cf, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f18);
-                D_00C51E30[local_Cj->f18 - 1].f1C = 1;
+            if (sourceRight <= 256 && sourceTop >= 256) {
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2, leftEdge, sourceTop - 256, theSourceWidth, sourceHeight, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomLeft);
+                fortLargeSheets[picture->sheet - 1].bottomLeftUsed = 1;
                 return;
             }
-            if (local_30i <= 256) {
-                local_4i = local_20e - 256;
-                local_2Ci = func_00671C9F(local_34h * 2, local_8h * 2 + 20, local_Cj->f02 * 2 - local_4i, local_Cj->f04 * 2, local_18p, local_28g, local_14a - local_4i, local_1Cf, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f00);
-                D_00C51E30[local_Cj->f18 - 1].f04 = 1;
-                local_2Ci = func_00671C9F(local_34h * 2 + local_Cj->f02 * 2 - local_4i, local_8h * 2 + 20, local_4i, local_Cj->f04 * 2, 0, local_28g, local_4i, local_1Cf, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f0C);
-                D_00C51E30[local_Cj->f18 - 1].f10 = 1;
+            if (thisSourceBottom <= 256) {
+                myCutWidth = sourceRight - 256;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2 - myCutWidth, picture->height * 2, leftEdge, sourceTop, theSourceWidth - myCutWidth, sourceHeight, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topLeft);
+                fortLargeSheets[picture->sheet - 1].topLeftUsed = 1;
+                drawnQuad = AddTintedTexturedRect(screenX * 2 + picture->width * 2 - myCutWidth, screenY * 2 + 20, myCutWidth, picture->height * 2, 0, sourceTop, myCutWidth, sourceHeight, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topRight);
+                fortLargeSheets[picture->sheet - 1].topRightUsed = 1;
                 return;
             }
-            if (local_28g >= 256) {
-                local_4i = local_20e - 256;
-                local_2Ci = func_00671C9F(local_34h * 2, local_8h * 2 + 20, local_Cj->f02 * 2 - local_4i, local_Cj->f04 * 2, local_18p, local_28g - 256, local_14a - local_4i, local_1Cf, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f18);
-                D_00C51E30[local_Cj->f18 - 1].f1C = 1;
-                local_2Ci = func_00671C9F(local_34h * 2 + local_Cj->f02 * 2 - local_4i, local_8h * 2 + 20, local_4i, local_Cj->f04 * 2, 0, local_28g - 256, local_4i, local_1Cf, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f24);
-                D_00C51E30[local_Cj->f18 - 1].f28 = 1;
+            if (sourceTop >= 256) {
+                myCutWidth = sourceRight - 256;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2 - myCutWidth, picture->height * 2, leftEdge, sourceTop - 256, theSourceWidth - myCutWidth, sourceHeight, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomLeft);
+                fortLargeSheets[picture->sheet - 1].bottomLeftUsed = 1;
+                drawnQuad = AddTintedTexturedRect(screenX * 2 + picture->width * 2 - myCutWidth, screenY * 2 + 20, myCutWidth, picture->height * 2, 0, sourceTop - 256, myCutWidth, sourceHeight, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomRight);
+                fortLargeSheets[picture->sheet - 1].bottomRightUsed = 1;
                 return;
             }
-            if (local_20e <= 256) {
-                local_38j = local_30i - 256;
-                local_2Ci = func_00671C9F(local_34h * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2 - local_38j, local_18p, local_28g, local_14a, local_1Cf - local_38j, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f00);
-                D_00C51E30[local_Cj->f18 - 1].f04 = 1;
-                local_2Ci = func_00671C9F(local_34h * 2, local_8h * 2 + local_Cj->f04 * 2 + 20 - local_38j, local_Cj->f02 * 2, local_38j, local_18p, 0, local_14a, local_38j, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f18);
-                D_00C51E30[local_Cj->f18 - 1].f1C = 1;
+            if (sourceRight <= 256) {
+                lowerRest = thisSourceBottom - 256;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2 - lowerRest, leftEdge, sourceTop, theSourceWidth, sourceHeight - lowerRest, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topLeft);
+                fortLargeSheets[picture->sheet - 1].topLeftUsed = 1;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + picture->height * 2 + 20 - lowerRest, picture->width * 2, lowerRest, leftEdge, 0, theSourceWidth, lowerRest, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomLeft);
+                fortLargeSheets[picture->sheet - 1].bottomLeftUsed = 1;
                 return;
             }
-            if (local_18p >= 256) {
-                local_38j = local_30i - 256;
-                local_2Ci = func_00671C9F(local_34h * 2, local_8h * 2 + 20, local_Cj->f02 * 2, local_Cj->f04 * 2 - local_38j, local_18p - 256, local_28g, local_14a, local_1Cf - local_38j, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f0C);
-                D_00C51E30[local_Cj->f18 - 1].f10 = 1;
-                local_2Ci = func_00671C9F(local_34h * 2, local_8h * 2 + local_Cj->f04 * 2 + 20 - local_38j, local_Cj->f02 * 2, local_38j, local_18p - 256, 0, local_14a, local_38j, -0xff0100, local_Cj->f20, local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51E30[local_Cj->f18 - 1].f24);
-                D_00C51E30[local_Cj->f18 - 1].f28 = 1;
+            if (leftEdge >= 256) {
+                lowerRest = thisSourceBottom - 256;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + 20, picture->width * 2, picture->height * 2 - lowerRest, leftEdge - 256, sourceTop, theSourceWidth, sourceHeight - lowerRest, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].topRight);
+                fortLargeSheets[picture->sheet - 1].topRightUsed = 1;
+                drawnQuad = AddTintedTexturedRect(screenX * 2, screenY * 2 + picture->height * 2 + 20 - lowerRest, picture->width * 2, lowerRest, leftEdge - 256, 0, theSourceWidth, lowerRest, -0xff0100, picture->palette, picture->depth, 0x3f800000, fortLargeSheets[picture->sheet - 1].bottomRight);
+                fortLargeSheets[picture->sheet - 1].bottomRightUsed = 1;
                 return;
             }
         }
     } else {
-        local_2Ci = func_006719FA(D_00C51FFC + local_34h * D_00C51FF8, D_00C52000 + D_00C52004 + local_8h * D_00C51FF8, local_Cj->f02 * D_00C51FF8, local_Cj->f04 * D_00C51FF8, local_Cj->f0A, local_Cj->f0C, local_Cj->f02, local_Cj->f04, 0, (int)local_Cj->f10, 0x3f800000, (S_00428FFC_mC *)D_00C51C00[local_Cj->f18].f00);
-        if (!local_2Ci) {
+        drawnQuad = AddTexturedRect(condorOriginX + screenX * condorScale, condorOriginY + condorTopMargin + screenY * condorScale, picture->width * condorScale, picture->height * condorScale, picture->sourceX, picture->sourceY, picture->width, picture->height, 0, (int)picture->depth, 0x3f800000, fortSheets[picture->sheet].graphic);
+        if (!drawnQuad) {
             return;
         }
-        for (local_24d = 0; local_24d < 4; local_24d++) {
-            *(u8 *)((char *)local_2Ci + local_24d * 4 + 94) = 0;
-            *(u8 *)((char *)local_2Ci + local_24d * 4 + 93) = 255;
-            *(u8 *)((char *)local_2Ci + local_24d * 4 + 92) = 0;
-            *(u8 *)((char *)local_2Ci + local_24d * 4 + 95) = 255;
+        for (indexHeld = 0; indexHeld < 4; indexHeld++) {
+            *(u8 *)((char *)drawnQuad + indexHeld * 4 + 94) = 0;
+            *(u8 *)((char *)drawnQuad + indexHeld * 4 + 93) = 255;
+            *(u8 *)((char *)drawnQuad + indexHeld * 4 + 92) = 0;
+            *(u8 *)((char *)drawnQuad + indexHeld * 4 + 95) = 255;
         }
-        D_00C51C00[local_Cj->f18].f04 = 1;
+        fortSheets[picture->sheet].isUsed = 1;
     }
 }
 
-/* @draft 0x00609111 ff7 func_00609111 */
-void func_00609111(u16 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Changes the place on the sheet a picture is taken from.
+ * HOW: Writes both numbers to its record.
+ * Entry: the picture and the new place.
+ * Exit: nothing. */
+/* @implements 0x00609111 ff7 SetFortPictureSource */
+void SetFortPictureSource(u16 picture, s16 sourceX, s16 sourceY)
 {
-    S_00609111_m4 *local_4i;
+    FortPictureSource *record;
 
-    local_4i = (S_00609111_m4 *)(arg0 * 40 + (int)D_00C64538);
-    local_4i->f0A = arg1;
-    local_4i->f0C = arg2;
+    record = (FortPictureSource *)(picture * 40 + (int)fortPictureRecords);
+    record->sourceX = sourceX;
+    record->sourceY = sourceY;
 }
 
-/* @draft 0x00609142 ff7 func_00609142 */
-void func_00609142(u16 arg0, u16 arg1)
+/* WHAT IT DOES: Changes the palette of a picture.
+ * HOW: Writes it to its record.
+ * Entry: the picture and the palette.
+ * Exit: nothing. */
+/* @implements 0x00609142 ff7 SetFortPicturePalette */
+void SetFortPicturePalette(u16 picture, u16 palette)
 {
-    S_00609142_m4 *local_4i;
+    FortPicturePalette *record;
 
-    local_4i = (S_00609142_m4 *)(arg0 * 40 + (int)D_00C64538);
-    local_4i->f20 = arg1;
+    record = (FortPicturePalette *)(picture * 40 + (int)fortPictureRecords);
+    record->palette = palette;
 }
 
-/* WHAT IT DOES: Splits two numbers into tens and ones for display.
- * HOW: Puts D_00C52180 and then D_00CADE54 through func_00609303 with 10 and with 1, and stores the
- *      digits in the records of two counters.
- * Entry: none.
+/* WHAT IT DOES: Splits the numbers of units on both sides into tens and ones for display.
+ * HOW: Takes the digits of fortAllyCount and then of fortEnemyCount one after the other and
+ *      stores them in the records of two counters.
+ * Entry: nothing.
  * Exit: nothing; the two records are filled. */
-/* @implements 0x0060916C ff7 func_0060916C */
-void func_0060916C(void)
+/* @implements 0x0060916C ff7 UpdateFortUnitCounts */
+void UpdateFortUnitCounts(void)
 {
-    u8 local_4i[2];
+    u8 digits[2];
 
-    D_00C52A90 = 0;
-    D_00C66920 = D_00C52180;
-    local_4i[0] = func_00609303(10);
-    local_4i[1] = func_00609303(1);
-    D_00CB076C = 2;
-    D_00CB0730 = local_4i[0];
-    D_00CB0734 = local_4i[1];
-    D_00CB0774 = 1;
-    D_00C52A90 = 0;
-    D_00C66920 = D_00CADE54;
-    local_4i[0] = func_00609303(10);
-    local_4i[1] = func_00609303(1);
-    D_00CB07B4 = 2;
-    D_00CB0778 = local_4i[0];
-    D_00CB077C = local_4i[1];
-    D_00CB07BC = 1;
+    splitDigitCount = 0;
+    numberToSplit = fortAllyCount;
+    digits[0] = TakeNextFortDigit(10);
+    digits[1] = TakeNextFortDigit(1);
+    allyCountLength = 2;
+    allyCountTens = digits[0];
+    allyCountOnes = digits[1];
+    allyCountShown = 1;
+    splitDigitCount = 0;
+    numberToSplit = fortEnemyCount;
+    digits[0] = TakeNextFortDigit(10);
+    digits[1] = TakeNextFortDigit(1);
+    enemyCountLength = 2;
+    enemyCountTens = digits[0];
+    enemyCountOnes = digits[1];
+    enemyCountShown = 1;
 }
 
-/* @draft 0x00609232 ff7 func_00609232 */
-void func_00609232(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Sets the name and the number of a unit that are shown.
+ * HOW: While the ring is open the number is the one the next unit of that kind gets. Without a
+ *      slot two signs stand for the number. A ten that would be blank becomes 0.
+ * Entry: the kind, or -1 to change nothing, and the slot of the unit, or -1 for none.
+ * Exit: nothing. */
+/* @implements 0x00609232 ff7 SetFortUnitTitle */
+void SetFortUnitTitle(s16 kind, s16 slot)
 {
-    u8 local_Cd[8];
-    int local_4i;
+    u8 digits[8];
+    int unusedZero;
 
-    local_4i = 0;
-    if (arg0 == -1) {
+    unusedZero = 0;
+    if (kind == -1) {
     } else {
-        if (arg1 == -1) {
-            local_Cd[0] = 11;
-            local_Cd[1] = 11;
+        if (slot == -1) {
+            digits[0] = 11;
+            digits[1] = 11;
         } else {
-            D_00C66920 = D_00CAE388[arg1].f21;
-            if (D_00C53C90 == 7) {
-                D_00C66920 = D_00CADE98[arg0];
+            numberToSplit = fortUnits[slot].titleNumber;
+            if (fortState == 7) {
+                numberToSplit = nextFortUnitNumbers[kind];
             }
-            D_00C52A90 = 0;
-            local_Cd[0] = func_00609303(10);
-            local_Cd[1] = func_00609303(1);
-            if (local_Cd[0] == 255) {
-                local_Cd[0] = 0;
+            splitDigitCount = 0;
+            digits[0] = TakeNextFortDigit(10);
+            digits[1] = TakeNextFortDigit(1);
+            if (digits[0] == 255) {
+                digits[0] = 0;
             }
         }
-        D_008F7B78 = arg0;
-        D_00CB07C0 = arg0;
-        D_00CB07C4 = local_Cd[0];
-        D_00CB07C8 = local_Cd[1];
-        D_00CB07CC = 1;
+        lastTitleKind = kind;
+        unitTitleKind = kind;
+        unitTitleTens = digits[0];
+        unitTitleOnes = digits[1];
+        unitTitleShown = 1;
     }
 }
 
-/* WHAT IT DOES: Takes the next digit off the number in D_00C66920.
- * HOW: Divides the number by the place value and keeps the rest. A leading zero gives 255, a blank, but
- *      the last digit of the number 0 gives 0. D_00C52A90 counts the digits that were not blank.
+/* WHAT IT DOES: Takes the next digit off the number that is being split.
+ * HOW: Divides the number by the place value and keeps the rest. A leading zero gives 255, a
+ *      blank, but the last digit of the number 0 gives 0. A counter tells how many digits were
+ *      not blank.
  * Entry: the place value: 10 for tens, 1 for ones.
  * Exit: the digit, or 255 for a blank. */
-/* @implements 0x00609303 ff7 func_00609303 */
-u8 func_00609303(int arg0)
+/* @implements 0x00609303 ff7 TakeNextFortDigit */
+u8 TakeNextFortDigit(int placeValue)
 {
-    u8 local_4i;
+    u8 digit;
 
-    if (!D_00C66920) {
-        if (!D_00C52A90) {
-            if (arg0 != 1) {
+    if (!numberToSplit) {
+        if (!splitDigitCount) {
+            if (placeValue != 1) {
                 return 0xff;
             }
             return 0;
         }
         return 0;
     }
-    if (!(D_00C66920 / arg0)) {
-        if (!D_00C52A90) {
+    if (!(numberToSplit / placeValue)) {
+        if (!splitDigitCount) {
             return 0xff;
         }
         return 0;
     }
-    D_00C52A90++;
-    local_4i = D_00C66920 / arg0;
-    D_00C66920 -= D_00C66920 / arg0 * arg0;
-    return local_4i;
+    splitDigitCount++;
+    digit = numberToSplit / placeValue;
+    numberToSplit -= numberToSplit / placeValue * placeValue;
+    return digit;
 }
 
-/* @draft 0x00609390 ff7 func_00609390 */
-void func_00609390(s16 arg0)
+/* WHAT IT DOES: Sets the numbers in the windows of the ring for a kind of unit: health, attack,
+ *      range, gil and price.
+ * HOW: An attack or a range of 0 is shown as a sign. A range above 1 is shown as 1, a sign and
+ *      the range. The attack is moved to the left by half a digit for each digit it has more
+ *      than one. A list with the places of the 14 pictures of units is filled as well and never
+ *      read.
+ * Entry: the kind.
+ * Exit: nothing. */
+/* @implements 0x00609390 ff7 SetHireNumbers */
+void SetHireNumbers(s16 kind)
 {
-    u8 local_3Cn[12];
-    u8 local_30[4];
-    u8 local_2Cl[4];
-    u8 local_28f[4];
-    u8 local_24d[4];
-    u8 local_20e[4];
-    u8 local_1Ce[4];
-    u8 local_18c[4];
-    int unused_14k;
-    int local_10n;
-    int unused_Cb;
-    u16 *local_8h;
-    S_00609390_m4 *local_4i;
+    u8 numberDigits[12];
+    u8 myPortraitPlaces[4];
+    u8 places2To3Used[4];
+    u8 places4To5[4];
+    u8 fourthPlaces[4];
+    u8 places8To9[4];
+    u8 curPlaces10To11[4];
+    u8 places12To13[4];
+    int thisUnused;
+    int digitUsed;
+    int unused;
+    u16 *myDataOffset;
+    HireKindValues *kindValues;
 
-    local_30[0] = 10;
-    local_30[1] = 6;
-    local_30[2] = 0;
-    local_30[3] = 0;
-    local_2Cl[0] = 0;
-    local_2Cl[1] = 2;
-    local_2Cl[2] = 0;
-    local_2Cl[3] = 4;
-    local_28f[0] = 0;
-    local_28f[1] = 6;
-    local_28f[2] = 5;
-    local_28f[3] = 0;
-    local_24d[0] = 5;
-    local_24d[1] = 2;
-    local_24d[2] = 5;
-    local_24d[3] = 4;
-    local_20e[0] = 5;
-    local_20e[1] = 6;
-    local_20e[2] = 10;
-    local_20e[3] = 6;
-    local_1Ce[0] = 10;
-    local_1Ce[1] = 6;
-    local_1Ce[2] = 10;
-    local_1Ce[3] = 6;
-    local_18c[0] = 10;
-    local_18c[1] = 0;
-    local_18c[2] = 10;
-    local_18c[3] = 2;
-    D_008F7B74 = arg0;
-    local_8h = (u16 *)D_00C51DA0;
-    local_4i = (S_00609390_m4 *)((int)D_00C51DA0 + (*local_8h & 0xffff));
-    *(int *)&local_4i += arg0 * 32;
-    D_00C66920 = local_4i->f02;
-    D_00C52A90 = 0;
-    local_3Cn[0] = func_00609303(100);
-    local_3Cn[1] = func_00609303(10);
-    local_3Cn[2] = func_00609303(1);
-    for (local_10n = 0; local_10n < 3; local_10n++) {
-        D_00CB0610[local_10n] = local_3Cn[local_10n];
+    myPortraitPlaces[0] = 10;
+    myPortraitPlaces[1] = 6;
+    myPortraitPlaces[2] = 0;
+    myPortraitPlaces[3] = 0;
+    places2To3Used[0] = 0;
+    places2To3Used[1] = 2;
+    places2To3Used[2] = 0;
+    places2To3Used[3] = 4;
+    places4To5[0] = 0;
+    places4To5[1] = 6;
+    places4To5[2] = 5;
+    places4To5[3] = 0;
+    fourthPlaces[0] = 5;
+    fourthPlaces[1] = 2;
+    fourthPlaces[2] = 5;
+    fourthPlaces[3] = 4;
+    places8To9[0] = 5;
+    places8To9[1] = 6;
+    places8To9[2] = 10;
+    places8To9[3] = 6;
+    curPlaces10To11[0] = 10;
+    curPlaces10To11[1] = 6;
+    curPlaces10To11[2] = 10;
+    curPlaces10To11[3] = 6;
+    places12To13[0] = 10;
+    places12To13[1] = 0;
+    places12To13[2] = 10;
+    places12To13[3] = 2;
+    hirePictureKind = kind;
+    myDataOffset = (u16 *)fortData;
+    kindValues = (HireKindValues *)((int)fortData + (*myDataOffset & 0xffff));
+    *(int *)&kindValues += kind * 32;
+    numberToSplit = kindValues->health;
+    splitDigitCount = 0;
+    numberDigits[0] = TakeNextFortDigit(100);
+    numberDigits[1] = TakeNextFortDigit(10);
+    numberDigits[2] = TakeNextFortDigit(1);
+    for (digitUsed = 0; digitUsed < 3; digitUsed++) {
+        fortHealthDigits[digitUsed] = numberDigits[digitUsed];
     }
-    D_00CB064C = 3;
-    D_00CB0654 = 1;
-    D_00C66364 = 0;
-    D_00C66920 = local_4i->f05;
-    if (!D_00C66920) {
-        local_3Cn[0] = 0;
-        local_3Cn[1] = 14;
-        for (local_10n = 0; local_10n < 2; local_10n++) {
-            D_00CB0658[local_10n] = local_3Cn[local_10n];
+    fortHealthLength = 3;
+    fortHealthShown = 1;
+    hireHealthShift = 0;
+    numberToSplit = kindValues->attack;
+    if (!numberToSplit) {
+        numberDigits[0] = 0;
+        numberDigits[1] = 14;
+        for (digitUsed = 0; digitUsed < 2; digitUsed++) {
+            hireAttackDigits[digitUsed] = numberDigits[digitUsed];
         }
-        D_00CB0694 = 2;
-        D_00CB069C = 1;
-        D_00C66374 = 0;
+        hireAttackLength = 2;
+        hireAttackShown = 1;
+        hireAttackShift = 0;
     } else {
-        D_00C52A90 = 0;
-        local_3Cn[0] = func_00609303(100);
-        local_3Cn[1] = func_00609303(10);
-        local_3Cn[2] = func_00609303(1);
-        for (local_10n = 0; local_10n < 3; local_10n++) {
-            D_00CB0658[local_10n] = local_3Cn[local_10n];
+        splitDigitCount = 0;
+        numberDigits[0] = TakeNextFortDigit(100);
+        numberDigits[1] = TakeNextFortDigit(10);
+        numberDigits[2] = TakeNextFortDigit(1);
+        for (digitUsed = 0; digitUsed < 3; digitUsed++) {
+            hireAttackDigits[digitUsed] = numberDigits[digitUsed];
         }
-        D_00CB0694 = 3;
-        D_00CB069C = 1;
-        D_00C66374 = 8;
-        if (local_3Cn[1] != 255) {
-            D_00C66374 = 4;
+        hireAttackLength = 3;
+        hireAttackShown = 1;
+        hireAttackShift = 8;
+        if (numberDigits[1] != 255) {
+            hireAttackShift = 4;
         }
-        if (local_3Cn[0] != 255) {
-            D_00C66374 = 0;
+        if (numberDigits[0] != 255) {
+            hireAttackShift = 0;
         }
     }
-    D_00C66920 = local_4i->f07;
-    if (D_00C66920 <= 1) {
-        local_3Cn[0] = 0;
-        local_3Cn[1] = 0;
-        if (!D_00C66920) {
-            local_3Cn[2] = 14;
+    numberToSplit = kindValues->range;
+    if (numberToSplit <= 1) {
+        numberDigits[0] = 0;
+        numberDigits[1] = 0;
+        if (!numberToSplit) {
+            numberDigits[2] = 14;
         } else {
-            local_3Cn[2] = 1;
+            numberDigits[2] = 1;
         }
-        for (local_10n = 0; local_10n < 3; local_10n++) {
-            D_00CB06A0[local_10n] = local_3Cn[local_10n];
+        for (digitUsed = 0; digitUsed < 3; digitUsed++) {
+            hireRangeDigits[digitUsed] = numberDigits[digitUsed];
         }
-        D_00CB06DC = 3;
-        D_00CB06E4 = 1;
+        hireRangeLength = 3;
+        hireRangeShown = 1;
     } else {
-        local_3Cn[0] = 1;
-        local_3Cn[1] = 13;
-        local_3Cn[2] = D_00C66920;
-        for (local_10n = 0; local_10n < 3; local_10n++) {
-            D_00CB06A0[local_10n] = local_3Cn[local_10n];
+        numberDigits[0] = 1;
+        numberDigits[1] = 13;
+        numberDigits[2] = numberToSplit;
+        for (digitUsed = 0; digitUsed < 3; digitUsed++) {
+            hireRangeDigits[digitUsed] = numberDigits[digitUsed];
         }
     }
-    D_00CB06DC = 3;
-    D_00CB06E4 = 1;
-    func_006096B8(local_4i);
+    hireRangeLength = 3;
+    hireRangeShown = 1;
+    SetHireMoney(kindValues);
 }
 
-/* @draft 0x006096B8 ff7 func_006096B8 */
-void func_006096B8(S_00609390_m4 *arg0)
+/* WHAT IT DOES: Sets the player's gil and the price of a kind of unit in the window of the
+ *      ring.
+ * HOW: Each has seven digits, of which the price uses four, and three pictures with the unit of
+ *      money behind them. The price is kept for the hiring as well.
+ * Entry: the entry of the kind.
+ * Exit: nothing. */
+/* @implements 0x006096B8 ff7 SetHireMoney */
+void SetHireMoney(HireKindValues *kindEntry)
 {
-    u8 local_10i[4];
-    u8 local_Cd[4];
-    u8 local_8e[4];
-    int local_4i;
+    u8 highDigits[4];
+    u8 theLowDigits[4];
+    u8 lastSigns[4];
+    int curDigit;
 
-    D_00C66920 = D_00CADE90;
-    D_00C52A90 = 0;
-    local_10i[0] = func_00609303(0xf4240);
-    local_10i[1] = func_00609303(0x186a0);
-    local_10i[2] = func_00609303(0x2710);
-    local_10i[3] = func_00609303(1000);
-    local_Cd[0] = func_00609303(100);
-    local_Cd[1] = func_00609303(10);
-    local_Cd[2] = func_00609303(1);
-    local_Cd[3] = 139;
-    local_8e[0] = 140;
-    local_8e[1] = 141;
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        *(int *)((char *)D_00CB0580 + local_4i * 4) = local_10i[local_4i];
+    numberToSplit = fortMoney;
+    splitDigitCount = 0;
+    highDigits[0] = TakeNextFortDigit(0xf4240);
+    highDigits[1] = TakeNextFortDigit(0x186a0);
+    highDigits[2] = TakeNextFortDigit(0x2710);
+    highDigits[3] = TakeNextFortDigit(1000);
+    theLowDigits[0] = TakeNextFortDigit(100);
+    theLowDigits[1] = TakeNextFortDigit(10);
+    theLowDigits[2] = TakeNextFortDigit(1);
+    theLowDigits[3] = 139;
+    lastSigns[0] = 140;
+    lastSigns[1] = 141;
+    for (curDigit = 0; curDigit < 10; curDigit++) {
+        *(int *)((char *)fortNumbers + curDigit * 4) = highDigits[curDigit];
     }
-    D_00CB0580[0].f3C = 10;
-    D_00CB0580[0].f44 = 1;
-    D_00CADE94 = arg0->f00;
-    D_00C66920 = arg0->f00;
-    D_00C52A90 = 0;
-    local_10i[0] = 0;
-    local_10i[1] = 0;
-    local_10i[2] = 0;
-    local_10i[3] = func_00609303(1000);
-    local_Cd[0] = func_00609303(100);
-    local_Cd[1] = func_00609303(10);
-    local_Cd[2] = func_00609303(1);
-    local_Cd[3] = 139;
-    local_8e[0] = 140;
-    local_8e[1] = 141;
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        D_00CB05C8[local_4i] = local_10i[local_4i];
+    fortNumbers[0].digitCount = 10;
+    fortNumbers[0].isShown = 1;
+    hirePrice = kindEntry->price;
+    numberToSplit = kindEntry->price;
+    splitDigitCount = 0;
+    highDigits[0] = 0;
+    highDigits[1] = 0;
+    highDigits[2] = 0;
+    highDigits[3] = TakeNextFortDigit(1000);
+    theLowDigits[0] = TakeNextFortDigit(100);
+    theLowDigits[1] = TakeNextFortDigit(10);
+    theLowDigits[2] = TakeNextFortDigit(1);
+    theLowDigits[3] = 139;
+    lastSigns[0] = 140;
+    lastSigns[1] = 141;
+    for (curDigit = 0; curDigit < 10; curDigit++) {
+        hirePriceDigits[curDigit] = highDigits[curDigit];
     }
-    D_00CB0604 = 10;
-    D_00CB060C = 1;
+    hirePriceLength = 10;
+    hirePriceShown = 1;
 }
 
-/* @draft 0x0060983D ff7 func_0060983D */
-void func_0060983D(void)
+/* WHAT IT DOES: Sets the health of the chosen unit and its highest health for the window.
+ * HOW: Puts three blanks, both numbers with a stroke between them and the name of the unit.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0060983D ff7 UpdateFortUnitHealth */
+void UpdateFortUnitHealth(void)
 {
-    u8 local_10i[4];
-    u8 local_Cd[4];
-    u8 local_8e[4];
-    int local_4i;
+    u8 highDigits[4];
+    u8 theLowDigits[4];
+    u8 lastDigits[4];
+    int curDigit;
 
-    local_10i[0] = 0;
-    local_10i[1] = 0;
-    local_10i[2] = 0;
-    D_00C52A90 = 0;
-    D_00C66920 = D_00CAE388[D_00C5202C].f10;
-    local_10i[3] = func_00609303(100);
-    local_Cd[0] = func_00609303(10);
-    local_Cd[1] = func_00609303(1);
-    local_Cd[2] = 12;
-    D_00C52A90 = 0;
-    D_00C66920 = D_00CAE388[D_00C5202C].f11;
-    local_Cd[3] = func_00609303(100);
-    local_8e[0] = func_00609303(10);
-    local_8e[1] = func_00609303(1);
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        D_00CB0610[local_4i] = local_10i[local_4i];
+    highDigits[0] = 0;
+    highDigits[1] = 0;
+    highDigits[2] = 0;
+    splitDigitCount = 0;
+    numberToSplit = fortUnits[chosenFortUnit].health;
+    highDigits[3] = TakeNextFortDigit(100);
+    theLowDigits[0] = TakeNextFortDigit(10);
+    theLowDigits[1] = TakeNextFortDigit(1);
+    theLowDigits[2] = 12;
+    splitDigitCount = 0;
+    numberToSplit = fortUnits[chosenFortUnit].fullHealth;
+    theLowDigits[3] = TakeNextFortDigit(100);
+    lastDigits[0] = TakeNextFortDigit(10);
+    lastDigits[1] = TakeNextFortDigit(1);
+    for (curDigit = 0; curDigit < 10; curDigit++) {
+        fortHealthDigits[curDigit] = highDigits[curDigit];
     }
-    D_00CB064C = 10;
-    D_00CB0654 = 1;
-    func_00609232(D_00CAE388[D_00C5202C].f06, D_00C5202C);
+    fortHealthLength = 10;
+    fortHealthShown = 1;
+    SetFortUnitTitle(fortUnits[chosenFortUnit].kind, chosenFortUnit);
 }
 
-/* @draft 0x00609949 ff7 func_00609949 */
-void func_00609949(void)
+/* WHAT IT DOES: Keeps the present place of the view for the frame that is drawn.
+ * HOW: Copies both edges.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00609949 ff7 HoldFortView */
+void HoldFortView(void)
 {
-    D_00C52A7C = D_00C521B0;
-    D_00C52A88 = D_00C521B4;
+    drawnFortViewX = fortViewX;
+    drawnFortViewY = fortViewY;
 }
 
-/* @draft 0x00609968 ff7 func_00609968 */
-s16 func_00609968(void)
+/* WHAT IT DOES: Draws the map, or the help picture in its place.
+ * HOW: While units are placed and no state waits, the map has the brightness that is just
+ *      fading. In the battle it has one of three steps: 128, 80 or 48. The help picture is
+ *      copied straight to the picture that is being drawn, by a way of its own for the software
+ *      driver.
+ * Entry: nothing.
+ * Exit: always 1. */
+/* @implements 0x00609968 ff7 DrawFortMap */
+s16 DrawFortMap(void)
 {
-    int local_30[4];
-    int local_20g;
-    int local_1Ch;
-    int local_18p;
-    int local_14o;
-    int local_10m[4];
+    int targetRect[4];
+    int scaledTop;
+    int ownSoftwarePitch;
+    int softwarePixels;
+    int scaledLeft;
+    int sourceRect[4];
 
-    if (!D_00C644A0 && D_00C53C84 == 1) {
-        SetRect((int)local_30, D_00C51FE8, D_00C51FEC, D_00C51FF0 + D_00C51FE8 - D_00C51FFC, D_00C51FF4 + D_00C52004);
-        SetRect((int)local_10m, D_00C52A7C, D_00C52A88, D_00C52A7C + 320, D_00C52A88 + 220);
-        func_0060A0D0((S_0060A0D0_8 *)(int)local_10m, (S_0060A0D0_C *)(int)local_30, D_00CB0C18);
+    if (!fortStateTime && fortPhase == 1) {
+        SetRect((int)targetRect, condorViewLeft, condorViewTop, condorViewWidth + condorViewLeft - condorOriginX, condorViewHeight + condorTopMargin);
+        SetRect((int)sourceRect, drawnFortViewX, drawnFortViewY, drawnFortViewX + 320, drawnFortViewY + 220);
+        DrawFortMapParts((GraphicsPaletteOrRect *)sourceRect, (GraphicsPaletteOrRect *)targetRect, fortBrightness);
         return 1;
     }
-    if (D_00C53C90 == 14) {
-        if (D_00CB0504) {
-            SetRect((int)local_30, D_00C51FE8, D_00C51FEC, D_00C51FF0 + D_00C51FE8 - D_00C51FFC, D_00C51FF4 + D_00C52004);
-            SetRect((int)local_10m, 0, 0, D_00C51FF0, D_00C51FF4);
-            if (!D_00C51FE0) {
-                func_005F718D(D_00CB0950, D_00CB0504, (S_005F718D_10 *)(int)local_10m, (S_005F718D_14 *)(int)local_30, D_00C51FF0);
+    if (fortState == 14) {
+        if (fortHelpPicture) {
+            SetRect((int)targetRect, condorViewLeft, condorViewTop, condorViewWidth + condorViewLeft - condorOriginX, condorViewHeight + condorTopMargin);
+            SetRect((int)sourceRect, 0, 0, condorViewWidth, condorViewHeight);
+            if (!condorDriverKind) {
+                CopyHelpToSurface(condorBackSurface, fortHelpPicture, (GraphicsPaletteOrRect *)sourceRect, (GraphicsPaletteOrRect *)targetRect, condorViewWidth);
             } else {
-                if (func_0068238D((S_0068238D_8 *)(int)&local_1Ch, func_00675C8B())) {
-                    func_005F7245(local_18p, D_00CB0504, (S_005F7245_10 *)(int)local_10m, (S_005F7245_14 *)(int)local_30, D_00C51FF0, local_1Ch);
+                if (GetSoftwarePicture((SoftwarePictureInfo *)&ownSoftwarePitch, GetGraphicsState())) {
+                    CopyHelpToPicture(softwarePixels, fortHelpPicture, (GraphicsPaletteOrRect *)sourceRect, (GraphicsPaletteOrRect *)targetRect, condorViewWidth, ownSoftwarePitch);
                 }
             }
         }
         return 1;
     }
-    local_14o = D_00C52A7C * D_00C51FF8;
-    local_20g = D_00C52A88 * D_00C51FF8;
-    switch (D_00C5218C) {
+    scaledLeft = drawnFortViewX * condorScale;
+    scaledTop = drawnFortViewY * condorScale;
+    switch (fortFade) {
     case 0:
     case 1:
-        SetRect((int)local_30, D_00C51FE8, D_00C51FEC, D_00C51FF0 + D_00C51FE8 - D_00C51FFC, D_00C51FF4 + D_00C52004);
-        SetRect((int)local_10m, D_00C52A7C, D_00C52A88, D_00C52A7C + 320, D_00C52A88 + 220);
-        func_0060A0D0((S_0060A0D0_8 *)(int)local_10m, (S_0060A0D0_C *)(int)local_30, 128);
+        SetRect((int)targetRect, condorViewLeft, condorViewTop, condorViewWidth + condorViewLeft - condorOriginX, condorViewHeight + condorTopMargin);
+        SetRect((int)sourceRect, drawnFortViewX, drawnFortViewY, drawnFortViewX + 320, drawnFortViewY + 220);
+        DrawFortMapParts((GraphicsPaletteOrRect *)sourceRect, (GraphicsPaletteOrRect *)targetRect, 128);
         break;
     case 2:
-        SetRect((int)local_30, D_00C51FE8, D_00C51FEC, D_00C51FF0 + D_00C51FE8 - D_00C51FFC, D_00C51FF4 + D_00C52004);
-        SetRect((int)local_10m, D_00C52A7C, D_00C52A88, D_00C52A7C + 320, D_00C52A88 + 220);
-        func_0060A0D0((S_0060A0D0_8 *)(int)local_10m, (S_0060A0D0_C *)(int)local_30, 80);
+        SetRect((int)targetRect, condorViewLeft, condorViewTop, condorViewWidth + condorViewLeft - condorOriginX, condorViewHeight + condorTopMargin);
+        SetRect((int)sourceRect, drawnFortViewX, drawnFortViewY, drawnFortViewX + 320, drawnFortViewY + 220);
+        DrawFortMapParts((GraphicsPaletteOrRect *)sourceRect, (GraphicsPaletteOrRect *)targetRect, 80);
         break;
     case 3:
-        SetRect((int)local_30, D_00C51FE8, D_00C51FEC, D_00C51FF0 + D_00C51FE8 - D_00C51FFC, D_00C51FF4 + D_00C52004);
-        SetRect((int)local_10m, D_00C52A7C, D_00C52A88, D_00C52A7C + 320, D_00C52A88 + 220);
-        func_0060A0D0((S_0060A0D0_8 *)(int)local_10m, (S_0060A0D0_C *)(int)local_30, 48);
+        SetRect((int)targetRect, condorViewLeft, condorViewTop, condorViewWidth + condorViewLeft - condorOriginX, condorViewHeight + condorTopMargin);
+        SetRect((int)sourceRect, drawnFortViewX, drawnFortViewY, drawnFortViewX + 320, drawnFortViewY + 220);
+        DrawFortMapParts((GraphicsPaletteOrRect *)sourceRect, (GraphicsPaletteOrRect *)targetRect, 48);
     }
     return 1;
 }
 
-/* @draft 0x00609CF9 ff7 func_00609CF9 */
-void func_00609CF9(void)
+/* WHAT IT DOES: Starts to make the map bright again.
+ * HOW: Sets the kind of fading to 1 for both drawing buffers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00609CF9 ff7 BrightenFort */
+void BrightenFort(void)
 {
-    D_00C5218C = 1;
-    D_00C66974 = 1;
-    D_00C66970 = D_00C66974;
+    fortFade = 1;
+    fortFadeSecondBuffer = 1;
+    fortFadeFirstBuffer = fortFadeSecondBuffer;
 }
 
-/* @draft 0x00609D1C ff7 func_00609D1C */
-void func_00609D1C(void)
+/* WHAT IT DOES: Starts to dim the map.
+ * HOW: Sets the kind of fading to 2 for both drawing buffers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00609D1C ff7 DimFort */
+void DimFort(void)
 {
-    D_00C5218C = 2;
-    D_00C66974 = 1;
-    D_00C66970 = D_00C66974;
+    fortFade = 2;
+    fortFadeSecondBuffer = 1;
+    fortFadeFirstBuffer = fortFadeSecondBuffer;
 }
 
-/* @draft 0x00609D3F ff7 func_00609D3F */
-void func_00609D3F(void)
+/* WHAT IT DOES: Starts to make the map dark.
+ * HOW: Sets the kind of fading to 3 for both drawing buffers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00609D3F ff7 DarkenFort */
+void DarkenFort(void)
 {
-    D_00C5218C = 3;
-    D_00C66974 = 1;
-    D_00C66970 = D_00C66974;
+    fortFade = 3;
+    fortFadeSecondBuffer = 1;
+    fortFadeFirstBuffer = fortFadeSecondBuffer;
 }
 
-/* @draft 0x00609D62 ff7 func_00609D62 */
-void func_00609D62(void)
+/* WHAT IT DOES: Notes that the fading is done in the present drawing buffer.
+ * HOW: When it is done in both, the kind of fading is kept as the last one and the fading ends.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00609D62 ff7 EndFortFadeInBuffer */
+void EndFortFadeInBuffer(void)
 {
-    if (!D_00C6695C) {
-        D_00C66970 = 0;
+    if (!fortDrawBuffer) {
+        fortFadeFirstBuffer = 0;
     } else {
-        D_00C66974 = 0;
+        fortFadeSecondBuffer = 0;
     }
-    if (!(D_00C66970 | D_00C66974)) {
-        D_00C52184 = D_00C5218C;
-        D_00C5218C = 0;
+    if (!(fortFadeFirstBuffer | fortFadeSecondBuffer)) {
+        lastFortFade = fortFade;
+        fortFade = 0;
     }
 }
 
-/* @draft 0x00609DAF ff7 func_00609DAF */
-void func_00609DAF(void)
+/* WHAT IT DOES: Makes the map brighter by one step.
+ * HOW: Adds 16 until 128 is reached.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00609DAF ff7 StepFortBrighten */
+void StepFortBrighten(void)
 {
-    s16 local_4i;
+    s16 brightness;
 
-    local_4i = D_00CB0C18 & 0xff;
-    if (local_4i < 128) {
-        D_00CB0C18 += 16;
+    brightness = fortBrightness & 0xff;
+    if (brightness < 128) {
+        fortBrightness += 16;
     } else {
-        func_00609D62();
+        EndFortFadeInBuffer();
     }
 }
 
-/* @draft 0x00609DE7 ff7 func_00609DE7 */
-void func_00609DE7(void)
+/* WHAT IT DOES: Moves the brightness of the map by one step to 80.
+ * HOW: Takes 16 off when the map was bright and adds 16 when it was dark. When it was dimmed
+ *      already, the fading ends at once. When the last kind is none of these, it never ends.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00609DE7 ff7 StepFortDim */
+void StepFortDim(void)
 {
-    if (D_00C52184 == 1) {
-        if (D_00CB0C18 > 80) {
-            D_00CB0C18 -= 16;
+    if (lastFortFade == 1) {
+        if (fortBrightness > 80) {
+            fortBrightness -= 16;
         } else {
-            func_00609D62();
+            EndFortFadeInBuffer();
         }
     }
-    if (D_00C52184 == 3) {
-        if (D_00CB0C18 < 80) {
-            D_00CB0C18 += 16;
+    if (lastFortFade == 3) {
+        if (fortBrightness < 80) {
+            fortBrightness += 16;
         } else {
-            func_00609D62();
+            EndFortFadeInBuffer();
         }
     }
-    if (D_00C52184 == 2) {
-        func_00609D62();
+    if (lastFortFade == 2) {
+        EndFortFadeInBuffer();
     }
 }
 
-/* @draft 0x00609E51 ff7 func_00609E51 */
-void func_00609E51(void)
+/* WHAT IT DOES: Makes the map darker by one step.
+ * HOW: Takes 16 off until 48 is reached.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00609E51 ff7 StepFortDarken */
+void StepFortDarken(void)
 {
-    if (D_00CB0C18 > 48) {
-        D_00CB0C18 -= 16;
+    if (fortBrightness > 48) {
+        fortBrightness -= 16;
     } else {
-        func_00609D62();
+        EndFortFadeInBuffer();
     }
 }
 
-/* @draft 0x00609E73 ff7 func_00609E73 */
-void func_00609E73(void)
+/* WHAT IT DOES: Moves the brightness of the map on.
+ * HOW: Calls the step for the present kind of fading. Also clears the counter of the changed
+ *      poses, which nothing else reads.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00609E73 ff7 UpdateFortBrightness */
+void UpdateFortBrightness(void)
 {
-    if (D_00C66370) {
-        D_00C66370 = 0;
+    if (fortPoseChanges) {
+        fortPoseChanges = 0;
     }
-    switch (D_00C5218C) {
+    switch (fortFade) {
     case 1:
-        func_00609DAF();
+        StepFortBrighten();
         break;
     case 2:
-        func_00609DE7();
+        StepFortDim();
         break;
     case 3:
-        func_00609E51();
+        StepFortDarken();
     }
 }
 
-/* @draft 0x00609EBF ff7 func_00609EBF */
-void func_00609EBF(S_00609EBF_8 *arg0)
+/* WHAT IT DOES: Adds a rectangle of the map to its sprite.
+ * HOW: Fills the four corners: upper left, lower left, upper right and lower right. All have
+ *      the same colour and depth and no fog.
+ * Entry: the record that describes the rectangle.
+ * Exit: nothing. */
+/* @implements 0x00609EBF ff7 AddFortMapQuad */
+void AddFortMapQuad(FortMapQuad *quad)
 {
-    S_00609EBF_m10 *local_10i;
-    S_00609EBF_mC *local_Cd;
-    S_00609EBF_m8 *local_8e;
-    S_00609EBF_m4 *local_4i;
+    ScreenVertex *lowerRight;
+    ScreenVertex *curUpperRight;
+    ScreenVertex *corner2;
+    ScreenVertex *upperLeft;
 
-    if (func_0066DC3B(1, arg0->f00)) {
-        *arg0->f00->f78 = arg0->f04;
-        arg0->f00->f7C = (S_00428FFC_mC *)arg0->f04;
-        local_4i = (S_00609EBF_m4 *)arg0->f00->f70;
-        local_4i->f00 = *(int *)((char *)arg0 + 8);
-        local_4i->f04 = *(int *)((char *)arg0 + 12);
-        local_4i->f08 = arg0->f18;
-        local_4i->f0C = 0x3f800000;
-        local_4i->f10 = arg0->f2C;
-        local_4i->f14 = -0x1000000;
-        local_4i->f18 = *(int *)((char *)arg0 + 28);
-        local_4i->f1C = *(int *)((char *)arg0 + 32);
-        local_8e = (S_00609EBF_m8 *)((int)arg0->f00->f70 + 32);
-        local_8e->f00 = *(int *)((char *)arg0 + 8);
-        local_8e->f04 = arg0->f0C + arg0->f14;
-        local_8e->f08 = arg0->f18;
-        local_8e->f0C = 0x3f800000;
-        local_8e->f10 = arg0->f2C;
-        local_8e->f14 = -0x1000000;
-        local_8e->f18 = *(int *)((char *)arg0 + 28);
-        local_8e->f1C = arg0->f20 + arg0->f28;
-        local_Cd = (S_00609EBF_mC *)((int)arg0->f00->f70 + 64);
-        local_Cd->f00 = arg0->f08 + arg0->f10;
-        local_Cd->f04 = *(int *)((char *)arg0 + 12);
-        local_Cd->f08 = arg0->f18;
-        local_Cd->f0C = 0x3f800000;
-        local_Cd->f10 = arg0->f2C;
-        local_Cd->f14 = -0x1000000;
-        local_Cd->f18 = arg0->f1C + arg0->f24;
-        local_Cd->f1C = *(int *)((char *)arg0 + 32);
-        local_10i = (S_00609EBF_m10 *)((int)arg0->f00->f70 + 96);
-        local_10i->f00 = arg0->f08 + arg0->f10;
-        local_10i->f04 = arg0->f0C + arg0->f14;
-        local_10i->f08 = arg0->f18;
-        local_10i->f0C = 0x3f800000;
-        local_10i->f10 = arg0->f2C;
-        local_10i->f14 = -0x1000000;
-        local_10i->f18 = arg0->f1C + arg0->f24;
-        local_10i->f1C = arg0->f20 + arg0->f28;
+    if (ReserveSpritePrimitives(1, quad->sprite)) {
+        *quad->sprite->currentPalette = quad->palette;
+        quad->sprite->lastPalette = quad->palette;
+        upperLeft = quad->sprite->currentVertices;
+        *(int *)&upperLeft->x = *(int *)((char *)quad + 8);
+        *(int *)&upperLeft->y = *(int *)((char *)quad + 12);
+        upperLeft->z = quad->depth;
+        upperLeft->rhw = 0x3f800000;
+        upperLeft->colour = quad->colour;
+        upperLeft->specular = -0x1000000;
+        upperLeft->u = *(int *)((char *)quad + 28);
+        upperLeft->v = *(int *)((char *)quad + 32);
+        corner2 = quad->sprite->currentVertices + 1;
+        *(int *)&corner2->x = *(int *)((char *)quad + 8);
+        corner2->y = quad->y + quad->height;
+        corner2->z = quad->depth;
+        corner2->rhw = 0x3f800000;
+        corner2->colour = quad->colour;
+        corner2->specular = -0x1000000;
+        corner2->u = *(int *)((char *)quad + 28);
+        *(float *)&corner2->v = quad->v + quad->vHeight;
+        curUpperRight = quad->sprite->currentVertices + 2;
+        curUpperRight->x = quad->x + quad->width;
+        *(int *)&curUpperRight->y = *(int *)((char *)quad + 12);
+        curUpperRight->z = quad->depth;
+        curUpperRight->rhw = 0x3f800000;
+        curUpperRight->colour = quad->colour;
+        curUpperRight->specular = -0x1000000;
+        *(float *)&curUpperRight->u = quad->u + quad->uWidth;
+        curUpperRight->v = *(int *)((char *)quad + 32);
+        lowerRight = quad->sprite->currentVertices + 3;
+        lowerRight->x = quad->x + quad->width;
+        lowerRight->y = quad->y + quad->height;
+        lowerRight->z = quad->depth;
+        lowerRight->rhw = 0x3f800000;
+        lowerRight->colour = quad->colour;
+        lowerRight->specular = -0x1000000;
+        *(float *)&lowerRight->u = quad->u + quad->uWidth;
+        *(float *)&lowerRight->v = quad->v + quad->vHeight;
     }
 }
 
-/* @draft 0x0060A0D0 ff7 func_0060A0D0 */
-void func_0060A0D0(S_0060A0D0_8 *arg0, S_0060A0D0_C *arg1, u8 arg2)
+/* WHAT IT DOES: Draws the part of the map that is in view.
+ * HOW: The map is made of eight pictures of 256 by 256. For each that is in view the piece
+ *      inside the view is worked out and added as one rectangle. The brightness goes into the
+ *      colour of the corners, where 128 stands for full.
+ * Entry: the part of the map, its place on the screen and the brightness.
+ * Exit: nothing. */
+/* @implements 0x0060A0D0 ff7 DrawFortMapParts */
+void DrawFortMapParts(GraphicsPaletteOrRect *mapRect, GraphicsPaletteOrRect *screenRect, u8 brightness)
 {
-    int local_50i;
-    int local_4Cm;
-    int unused_48c[2];
-    u16 local_40i;
-    int local_3Ci;
-    S_00428FFC_mC *local_38f;
-    int local_34g;
-    float local_30d;
-    float local_2Ch;
-    float local_28b;
-    float local_24c;
-    int local_20p;
-    float local_1Cc;
-    float local_18a;
-    float local_14n;
-    float local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int thisPartLeft;
+    int partTopNow;
+    int ownUnused[2];
+    u16 onePart;
+    int grey;
+    int ownQuadSprite;
+    int quadPalette;
+    float screenX;
+    float thisQuadY;
+    float quadWidth;
+    float screenHeight;
+    int theQuadDepth;
+    float quadU;
+    float sourceV;
+    float widthU;
+    float theQuadVHeight;
+    int quadColourHere;
+    int partHeightValue;
+    int partWidth;
 
-    local_3Ci = arg2 * 2;
-    if (local_3Ci > 255) {
-        local_3Ci = 255;
+    grey = brightness * 2;
+    if (grey > 255) {
+        grey = 255;
     }
-    local_Ck = local_3Ci << 16 | ~0x7fffffff | local_3Ci * 256 | local_3Ci;
-    for (local_40i = 0; local_40i < 8; local_40i++) {
-        if (D_008FB560[local_40i].f00 + 256 < arg0->f00 || D_008FB560[local_40i].f00 > arg0->f08) {
+    quadColourHere = grey << 16 | ~0x7fffffff | grey * 256 | grey;
+    for (onePart = 0; onePart < 8; onePart++) {
+        if (fortMapPlaces[onePart].x + 256 < mapRect->options || fortMapPlaces[onePart].x > mapRect->bitsPerPixel) {
             continue;
         }
-        if (D_008FB560[local_40i].f04 + 256 < arg0->f04 || D_008FB560[local_40i].f04 > arg0->f0C) {
+        if (fortMapPlaces[onePart].y + 256 < mapRect->colourCount || fortMapPlaces[onePart].y > mapRect->paletteCount) {
             continue;
         }
-        local_50i = D_008FB560[local_40i].f00 > arg0->f00 ? D_008FB560[local_40i].f00 : arg0->f00;
-        local_4Cm = D_008FB560[local_40i].f04 > arg0->f04 ? D_008FB560[local_40i].f04 : arg0->f04;
-        local_4i = (D_008FB560[local_40i].f00 + 256 < arg0->f08 ? D_008FB560[local_40i].f00 + 256 : arg0->f08) - local_50i;
-        local_8i = (D_008FB560[local_40i].f04 + 256 < arg0->f0C ? D_008FB560[local_40i].f04 + 256 : arg0->f0C) - local_4Cm;
-        local_34g = 0;
-        local_38f = (S_00428FFC_mC *)D_00C51DEC[local_40i].f00;
-        local_20p = 0x3f7ae148;
-        local_30d = (float)(arg1->f00 + (local_50i - arg0->f00) * D_00C51FF8);
-        local_2Ch = (float)(arg1->f04 + (local_4Cm - arg0->f04) * D_00C51FF8);
-        local_28b = (float)(local_4i * D_00C51FF8);
-        local_24c = (float)(local_8i * D_00C51FF8);
-        local_50i -= D_008FB560[local_40i].f00;
-        local_4Cm -= D_008FB560[local_40i].f04;
-        local_1Cc = (float)local_50i / 256.0f;
-        local_18a = (float)local_4Cm / 256.0f;
-        local_14n = (float)local_4i / 256.0f;
-        local_10o = (float)local_8i / 256.0f;
-        func_00609EBF((S_00609EBF_8 *)(int)&local_38f);
-        D_00C51DEC[local_40i].f04 = 1;
+        thisPartLeft = fortMapPlaces[onePart].x > mapRect->options ? fortMapPlaces[onePart].x : mapRect->options;
+        partTopNow = fortMapPlaces[onePart].y > mapRect->colourCount ? fortMapPlaces[onePart].y : mapRect->colourCount;
+        partWidth = (fortMapPlaces[onePart].x + 256 < mapRect->bitsPerPixel ? fortMapPlaces[onePart].x + 256 : mapRect->bitsPerPixel) - thisPartLeft;
+        partHeightValue = (fortMapPlaces[onePart].y + 256 < mapRect->paletteCount ? fortMapPlaces[onePart].y + 256 : mapRect->paletteCount) - partTopNow;
+        quadPalette = 0;
+        ownQuadSprite = fortMapPictures[onePart].graphic;
+        theQuadDepth = 0x3f7ae148;
+        screenX = (float)(screenRect->options + (thisPartLeft - mapRect->options) * condorScale);
+        thisQuadY = (float)(screenRect->colourCount + (partTopNow - mapRect->colourCount) * condorScale);
+        quadWidth = (float)(partWidth * condorScale);
+        screenHeight = (float)(partHeightValue * condorScale);
+        thisPartLeft -= fortMapPlaces[onePart].x;
+        partTopNow -= fortMapPlaces[onePart].y;
+        quadU = (float)thisPartLeft / 256.0f;
+        sourceV = (float)partTopNow / 256.0f;
+        widthU = (float)partWidth / 256.0f;
+        theQuadVHeight = (float)partHeightValue / 256.0f;
+        AddFortMapQuad((FortMapQuad *)&ownQuadSprite);
+        fortMapPictures[onePart].isUsed = 1;
     }
 }

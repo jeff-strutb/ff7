@@ -1,190 +1,227 @@
 #include "game.h"
 
-/* @draft 0x0052FD80 ff7 func_0052FD80 */
-void func_0052FD80(void)
+/* WHAT IT DOES: Loads the pictures of the enemy attack that sets off a chain of explosions.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the two files of the folder special/renbaku with keep kind 0: the sprite and a
+ *      second texture.
+ * Entry: nothing.
+ * Exit: the set of the chain of explosions is loaded. */
+/* @implements 0x0052FD80 ff7 LoadChainExplosionEffect */
+void LoadChainExplosionEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B50B70) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_00896F70;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("special/renbaku", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B50B70, local_18e);
+    if (battleResources && !chainExplosionSet) {
+        myDrawingCount = 2;
+        drawings = chainExplosionFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("special/renbaku", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&chainExplosionSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0052FE10 ff7 func_0052FE10 */
-void func_0052FE10(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that sets off a chain of explosions.
+ * HOW: Loads the pictures and starts the tasks.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0052FE10 ff7 StartChainExplosionEffect */
+void StartChainExplosionEffect(int targets, int attacker)
 {
-    func_0052FD80();
-    func_0052FE2A(arg0, arg1);
+    LoadChainExplosionEffect();
+    StartChainExplosionTasks(targets, attacker);
 }
 
-/* @draft 0x0052FE2A ff7 func_0052FE2A */
-void func_0052FE2A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of the chain of explosions.
+ * HOW: Starts the task that gives the effects their packet buffer and the one that sets up the
+ *      way, notes the targets and starts the list of explosions from the beginning.
+ * Entry: the mask of the targets and the actor that attacks; the attacker is not used.
+ * Exit: nothing. */
+/* @implements 0x0052FE2A ff7 StartChainExplosionTasks */
+void StartChainExplosionTasks(int targets, int attacker)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_0052FE6C);
-    D_00B50B30 = arg0;
-    D_00B50170 = 0;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)SetUpChainExplosion);
+    chainExplosionTargets = targets;
+    chainExplosionNext = 0;
 }
 
-/* @draft 0x0052FE6C ff7 func_0052FE6C */
-void func_0052FE6C(void)
+/* WHAT IT DOES: Works out the way the chain of explosions takes across the battle.
+ * HOW: Ends its own task and starts the one that sets off the explosions. The way runs from the
+ *      side of the camera through the middle of the targets on the ground, 3744 before and
+ *      behind it, in 30 steps. A second direction across the way is kept for the swinging. The
+ *      explosions spread 864 to each side.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052FE6C ff7 SetUpChainExplosion */
+void SetUpChainExplosion(void)
 {
-    int unused_4C[8];
-    S_0052FE6C_m2C *local_2Cl;
-    int unused_28p[3];
-    int local_1Ch;
-    int local_18c[1];
-    int local_14a;
-    int unused_10i[3];
-    int local_4i;
+    int notUsed[8];
+    MovingEffectTask *runner;
+    int unused[3];
+    int wayLength;
+    int startPlaceNow[1];
+    int startZ;
+    int unusedNow[3];
+    int stepLengthHere;
 
-    local_2Cl = (S_0052FE6C_m2C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_2Cl->f00 = 0xffff;
-    local_2Cl = (S_0052FE6C_m2C *)(func_005BEBC0((int)func_00530041) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFE39(D_00B50B30, (S_005BFE39_C *)((int)local_2Cl + 4));
-    local_2Cl->f0E = rand() % 60 + 200;
-    local_2Cl->f0C = local_2Cl->f0E;
-    local_2Cl->f10 = 864;
-    local_2Cl->f12 = local_2Cl->f10 * 2;
-    local_2Cl->f14 = 0x170a;
-    local_1Ch = 0xea0;
-    D_00B50B40 = local_2Cl->f04 - D_00BE3808;
-    D_00B50B44 = 0;
-    D_00B50B48 = local_2Cl->f08 - D_00BE380C;
-    func_00663370((P_00A21A58 *)&D_00B50B40, (P_00A21A58 *)&D_00B50B40);
-    *(s16 *)local_18c = local_2Cl->f04 - (local_1Ch * D_00B50B40 >> 12);
-    *(s16 *)((char *)local_18c + 2) = local_2Cl->f06;
-    *(s16 *)&local_14a = local_2Cl->f08 - (local_1Ch * D_00B50B48 >> 12);
-    local_4i = local_1Ch * 2 / 30;
-    local_2Cl->f18 = local_4i;
-    D_00B50B50 = -D_00B50B48;
-    D_00B50B54 = 0;
-    D_00B50B58 = D_00B50B40;
-    D_00B50B60 = local_4i * D_00B50B40 >> 12;
-    D_00B50B64 = 0;
-    D_00B50B68 = local_4i * D_00B50B48 >> 12;
-    *(int *)&D_00B50B38 = local_18c[0];
-    *(int *)&D_00B50B3C = local_14a;
-    *(Block8 *)((char *)local_2Cl + 4) = *(Block8 *)&D_00B50B38;
-    *(Block8 *)&D_00B50168 = *(Block8 *)((char *)local_2Cl + 4);
+    runner = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    runner->state = 0xffff;
+    runner = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunChainExplosion)];
+    GetTargetsCentre(chainExplosionTargets, (PointWork *)((int)runner + 4));
+    runner->stepY = rand() % 60 + 200;
+    runner->stepX = runner->stepY;
+    runner->stepZ = 864;
+    runner->valueB = runner->stepZ * 2;
+    runner->valueC = 0x170a;
+    wayLength = 0xea0;
+    chainExplosionWayX = runner->x - cameraEyeX;
+    chainExplosionWayY = 0;
+    chainExplosionWayZ = runner->z - cameraEyeZ;
+    PsxVectorNormal((EffectScratchWork *)&chainExplosionWayX, (EffectScratchWork *)&chainExplosionWayX);
+    *(s16 *)startPlaceNow = runner->x - (wayLength * chainExplosionWayX >> 12);
+    *(s16 *)((char *)startPlaceNow + 2) = runner->y;
+    *(s16 *)&startZ = runner->z - (wayLength * chainExplosionWayZ >> 12);
+    stepLengthHere = wayLength * 2 / 30;
+    runner->valueD = stepLengthHere;
+    chainExplosionSideX = -chainExplosionWayZ;
+    chainExplosionSideY = 0;
+    chainExplosionSideZ = chainExplosionWayX;
+    chainExplosionStepX = stepLengthHere * chainExplosionWayX >> 12;
+    chainExplosionStepY = 0;
+    chainExplosionStepZ = stepLengthHere * chainExplosionWayZ >> 12;
+    *(int *)&chainExplosionWayPlaceX = startPlaceNow[0];
+    *(int *)&chainExplosionWayPlaceZ = startZ;
+    *(Block8 *)((char *)runner + 4) = *(Block8 *)&chainExplosionWayPlaceX;
+    *(Block8 *)&chainExplosionPointX = *(Block8 *)((char *)runner + 4);
 }
 
-/* @draft 0x00530041 ff7 func_00530041 */
-void func_00530041(void)
+/* WHAT IT DOES: Moves the point where the explosions go off and sets off four of them on every
+ *      frame.
+ * HOW: Frames 2 to 34 put four new explosions in the list at random places around the point,
+ *      each with a random size of half to one and a half. Every fourth frame plays the sound of
+ *      an explosion on the side where the point is. The point goes along the way and swings
+ *      from side to side with a sine. Frame 37 shows the hits on all targets; ends on frame 43.
+ *      Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00530041 ff7 RunChainExplosion */
+void RunChainExplosion(void)
 {
-    int unused_40d[8];
-    S_00530041_m20 *local_20i;
-    S_00530041_m1C *local_1Cj;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int unused_Cb[2];
-    s16 local_4i;
+    int notUsed[8];
+    MovingEffectTask *runner;
+    ShownEffectTask *groupUsed;
+    int swing;
+    int place;
+    int thisI;
+    int unused[2];
+    s16 unusedZero;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20i = (S_00530041_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_20i->f02 > 1 && local_20i->f02 < 35) {
-            local_14c = D_00B50170;
-            local_1Cj = (S_00530041_m1C *)(func_005BEBC0((int)func_00530317) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Cj->f18 = local_14c;
-            for (local_10a = 0; local_10a < 4; local_10a++) {
-                local_18e = rand() % 0x1000 + 0x800;
-                D_00B50178[local_14c].f00 = local_20i->f04 + rand() % local_20i->f12 - local_20i->f10;
-                D_00B50178[local_14c].f02 = local_20i->f06 + rand() % local_20i->f12 - local_20i->f10;
-                D_00B50178[local_14c].f04 = local_20i->f08 + rand() % local_20i->f12 - local_20i->f10;
-                D_00B50178[local_14c].f06 = local_20i->f14 * local_18e >> 12;
-                local_14c++;
-                if (local_14c >= 311) {
-                    local_14c = 0;
+        runner = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (runner->frame > 1 && runner->frame < 35) {
+            place = chainExplosionNext;
+            groupUsed = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawChainExplosionGroup)];
+            groupUsed->valueD = place;
+            for (thisI = 0; thisI < 4; thisI++) {
+                swing = rand() % 0x1000 + 0x800;
+                chainExplosions[place].x = runner->x + rand() % runner->valueB - runner->stepZ;
+                chainExplosions[place].y = runner->y + rand() % runner->valueB - runner->stepZ;
+                chainExplosions[place].z = runner->z + rand() % runner->valueB - runner->stepZ;
+                chainExplosions[place].size = runner->valueC * swing >> 12;
+                place++;
+                if (place >= 311) {
+                    place = 0;
                 }
             }
-            D_00B50170 = local_14c;
-            if (!(local_20i->f02 & 3)) {
-                func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_20i + 4)), 124);
+            chainExplosionNext = place;
+            if (!(runner->frame & 3)) {
+                PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)runner + 4)), 124);
             }
         }
-        if (local_20i->f02 == 37) {
-            for (local_10a = 0; local_10a < 10; local_10a++) {
-                if (D_00B50B30 & 1 << local_10a) {
-                    func_005C00C8(local_10a);
+        if (runner->frame == 37) {
+            for (thisI = 0; thisI < 10; thisI++) {
+                if (chainExplosionTargets & 1 << thisI) {
+                    ShowTargetHit(thisI);
                 }
             }
         }
-        if (local_20i->f02 >= 43) {
-            local_4i = 0;
-            local_20i->f00 = 0xffff;
+        if (runner->frame >= 43) {
+            unusedZero = 0;
+            runner->state = 0xffff;
         }
-        D_00B50B38 += D_00B50B60;
-        D_00B50B3A = 0;
-        D_00B50B3C += D_00B50B68;
-        local_10a = func_00661FF8(local_20i->f0C);
-        local_20i->f0C += local_20i->f0E;
-        local_14c = local_20i->f18 * 8;
-        local_18e = local_14c * local_10a >> 12;
-        local_20i->f04 = (local_18e * D_00B50B50 >> 12) + D_00B50B38;
-        local_20i->f08 = (local_18e * D_00B50B58 >> 12) + D_00B50B3C;
-        *(Block8 *)&D_00B50168 = *(Block8 *)((char *)local_20i + 4);
-        local_20i->f02++;
+        chainExplosionWayPlaceX += chainExplosionStepX;
+        chainExplosionWayPlaceY = 0;
+        chainExplosionWayPlaceZ += chainExplosionStepZ;
+        thisI = PsxSin(runner->stepX);
+        runner->stepX += runner->stepY;
+        place = runner->valueD * 8;
+        swing = place * thisI >> 12;
+        runner->x = (swing * chainExplosionSideX >> 12) + chainExplosionWayPlaceX;
+        runner->z = (swing * chainExplosionSideZ >> 12) + chainExplosionWayPlaceZ;
+        *(Block8 *)&chainExplosionPointX = *(Block8 *)((char *)runner + 4);
+        runner->frame++;
     }
 }
 
-/* @draft 0x00530317 ff7 func_00530317 */
-void func_00530317(void)
+/* WHAT IT DOES: Draws four explosions of the chain.
+ * HOW: Puts both loaded textures into the cut table of the sprite first. Each explosion moves
+ *      on every frame by a thirty-second of its distance towards the point that sets them off,
+ *      and is drawn a little nearer to the camera the larger it is. Ends after eight frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00530317 ff7 DrawChainExplosionGroup */
+void DrawChainExplosionGroup(void)
 {
-    S_00530317_m20 *local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    int unused_10m;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    ShownEffectTask *task;
+    int wayX;
+    int thisWayY;
+    int toPointZ;
+    int unused;
+    int distance;
+    int curPlace;
+    int countWord;
 
-    local_20k = (S_00530317_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00896FAC = local_20k->f02;
-    local_8g = local_20k->f18;
-    D_00896FA0 = func_00688985(0, D_00B50B70);
-    D_00896FA4 = func_00688945(0, D_00B50B70);
-    if (D_00896FA0) {
-        D_00896FA0->f20 = func_00688945(0, D_00B50B70);
-        *(int *)((char *)D_00896FA0 + 36) = (int)func_00688945(1, D_00B50B70);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    chainExplosionFrame = task->frame;
+    curPlace = task->valueD;
+    chainExplosionAnimation = GetSecondOfSet(0, chainExplosionSet);
+    chainExplosionTexture = GetSpriteOfSet(0, chainExplosionSet);
+    if (chainExplosionAnimation) {
+        chainExplosionAnimation->cornerStore = (PictureCorner *)GetSpriteOfSet(0, chainExplosionSet);
+        *(int *)((char *)chainExplosionAnimation + 36) = (int)GetSpriteOfSet(1, chainExplosionSet);
     }
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        if (!D_00DB2454) {
-            local_1Cl = D_00B50168 - D_00B50178[local_8g].f00;
-            local_18g = D_00B5016A - D_00B50178[local_8g].f02;
-            local_14e = D_00B5016C - D_00B50178[local_8g].f04;
-            local_Ch = func_00663370((P_00A21A58 *)(int)&local_1Cl, (P_00A21A58 *)(int)&local_1Cl);
-            local_Ch = func_006631F6(local_Ch) >> 5;
-            D_00B50178[local_8g].f00 += local_Ch * local_1Cl >> 12;
-            D_00B50178[local_8g].f02 += local_Ch * local_18g >> 12;
-            D_00B50178[local_8g].f04 += local_Ch * local_14e >> 12;
+    for (countWord = 0; countWord < 4; countWord++) {
+        if (!battlePaused) {
+            wayX = chainExplosionPointX - chainExplosions[curPlace].x;
+            thisWayY = chainExplosionPointY - chainExplosions[curPlace].y;
+            toPointZ = chainExplosionPointZ - chainExplosions[curPlace].z;
+            distance = PsxVectorNormal((EffectScratchWork *)&wayX, (EffectScratchWork *)&wayX);
+            distance = PsxSquareRoot0(distance) >> 5;
+            chainExplosions[curPlace].x += distance * wayX >> 12;
+            chainExplosions[curPlace].y += distance * thisWayY >> 12;
+            chainExplosions[curPlace].z += distance * toPointZ >> 12;
         }
-        func_005D2AB4((P_009E5084 *)((int)&D_00B50178[0].f00 + local_8g * 8), D_00B50178[local_8g].f06, -(D_00B50178[local_8g].f06 >> 3));
-        D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00896FA0, D_00BD27D8 + 112, 12, D_00C10118);
-        local_8g++;
-        if (local_8g >= 311) {
-            local_8g = 0;
+        PlaceScaledBillboard((EffectScratchVector *)((int)&chainExplosions[0].x + curPlace * 8), chainExplosions[curPlace].size, -(chainExplosions[curPlace].size >> 3));
+        effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&chainExplosionAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+        curPlace++;
+        if (curPlace >= 311) {
+            curPlace = 0;
         }
     }
-    if (local_20k->f02 >= 7) {
-        local_20k->f00 = 0xffff;
+    if (task->frame >= 7) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20k->f02++;
+        task->frame++;
     }
 }

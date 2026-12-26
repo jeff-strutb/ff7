@@ -1,338 +1,403 @@
 #include "game.h"
 
-/* @draft 0x005473D0 ff7 func_005473D0 */
-void func_005473D0(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named HUBUKI,
+ *      snowstorm, unless they are there already.
+ * HOW: Asks for the 4 files of the folder SPECIAL/HUBUKI with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x005473D0 ff7 LoadHubukiDrawings */
+void LoadHubukiDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B5F748) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_0089AEB0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/HUBUKI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5F748, local_18e);
+    if (battleResources && !hubukiSet) {
+        fileCount = 4;
+        drawings = hubukiFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/HUBUKI", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&hubukiSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00547460 ff7 func_00547460 */
-void func_00547460(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack with a snowstorm. The game's name for
+ *      its files is HUBUKI, snowstorm.
+ * HOW: Loads the drawings, sets the brightness of the snow and of the backdrop to 0 and works
+ *      out the part of the screen the snow falls on from the screen mode.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00547460 ff7 StartHubukiEffect */
+void StartHubukiEffect(int targets, int attacker)
 {
-    func_005473D0();
-    D_00B5EABC = func_00666D07();
-    D_00B5EAAC = 0;
-    D_00B5EAB8 = 0;
-    switch (D_0099E20C) {
+    LoadHubukiDrawings();
+    hubukiPacketPointer = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    hubukiBackdropBrightness = 0;
+    hubukiSnowBrightness = 0;
+    switch (battleResolutionMode) {
     case 0:
-        D_00B5EAC0 = 320;
-        D_00B5EAA8 = 160;
+        hubukiSnowWidth = 320;
+        hubukiSnowHeight = 160;
         break;
     case 1:
-        D_00B5EAC0 = *(int *)&D_0099C3FC + 320;
-        D_00B5EAA8 = *(int *)&D_0099C400 + 160;
+        hubukiSnowWidth = *(int *)&battleViewX + 320;
+        hubukiSnowHeight = *(int *)&battleViewY + 160;
         break;
     case 2:
-        D_00B5EAC0 = 640;
-        D_00B5EAA8 = 320;
+        hubukiSnowWidth = 640;
+        hubukiSnowHeight = 320;
     }
-    func_00547505(arg0, arg1);
+    StartHubukiTargets(targets, attacker);
 }
 
-/* @draft 0x00547505 ff7 func_00547505 */
-void func_00547505(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Hubuki attack on all its targets and darkens the stage.
+ * HOW: There are 4 frames between two targets; the stage goes black in 5.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00547505 ff7 StartHubukiTargets */
+void StartHubukiTargets(int targets, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_00547557);
-    D_00B5EABC = func_00666D07();
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    func_005BFBD5(0x1000, 5);
+    ForEachTarget(targets, attacker, 4, (int)StartHubukiOnTarget);
+    hubukiPacketPointer = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    FadeStageBrightness(0x1000, 5);
 }
 
-/* @draft 0x00547557 ff7 func_00547557 */
-void func_00547557(int arg0, int arg1)
+/* WHAT IT DOES: Starts the snowstorm of the Hubuki attack for one target.
+ * HOW: The task gets the place of the attacker's ninth attach part, the middle of the target
+ *      and its number. All 400 snowflakes get new random places on the screen, which every
+ *      target shares.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00547557 ff7 StartHubukiOnTarget */
+void StartHubukiOnTarget(int victim, int attacker)
 {
-    S_00547557_m8 *local_8a;
-    s16 local_4i;
+    EffectTask *child;
+    s16 i;
 
-    local_8a = (S_00547557_m8 *)(func_005BEBC0((int)func_00547620) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_8a + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_8a + 12));
-    local_8a->f1C = arg0;
-    for (local_4i = 0; local_4i < 400; local_4i++) {
-        D_00B5EACA[local_4i].f00 = rand() % D_00B5EAC0;
-        D_00B5EACA[local_4i].f02 = rand() % D_00B5EAA8;
+    child = &effectTasks[StartEffectTask((int)RunHubuki)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)child + 4));
+    GetActorBonePosition(victim, battleActorStates[victim].centerPart, (PointWork *)((int)child + 12));
+    child->target = victim;
+    for (i = 0; i < 400; i++) {
+        hubukiSnowflakes[i].x = rand() % hubukiSnowWidth;
+        hubukiSnowflakes[i].y = rand() % hubukiSnowHeight;
     }
 }
 
-/* @draft 0x00547620 ff7 func_00547620 */
-void func_00547620(void)
+/* WHAT IT DOES: Runs the Hubuki attack on one target frame by frame.
+ * HOW: Frame 0 starts the snow and the blast of wind and works out the way to the target. Frame
+ *      8 starts the backdrop with sound 176 and hides the whole stage. Frames 15, 20 and 25
+ *      start a wave of cold that goes through the target from behind to front. The target is
+ *      hit on frame 45 with sound 149; from frame 42 to 48 two bursts a frame appear round it.
+ *      After 65 frames the stage is shown again and the task ends. Stands still while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00547620 ff7 RunHubuki */
+void RunHubuki(void)
 {
-    S_00547620_m1C *local_1Ck;
-    int unused_18b;
-    s16 local_14d;
-    s16 local_10c;
-    S_00547620_mC *local_Ch;
-    s16 local_8g[2];
-    s16 local_4i;
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    s16 length;
+    MovingEffectTask *current;
+    s16 difference[2];
+    s16 gapZ;
 
-    local_Ch = (S_00547620_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_Ch->f02) {
-            local_1Ck = (S_00547620_m1C *)(func_005BEBC0((int)func_00547CC6) * 32 + (int)&D_00BECDC8[0].f00);
-            D_00B5EAB0 = func_00662033(local_Ch->f0C - local_Ch->f04, local_Ch->f10 - local_Ch->f08);
-            local_1Ck = (S_00547620_m1C *)(func_005BEBC0((int)func_00547EAC) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Ck->f04 = local_Ch->f04;
-            local_1Ck->f06 = local_Ch->f06;
-            local_1Ck->f08 = local_Ch->f08;
-            local_8g[0] = local_Ch->f0C - local_Ch->f04;
-            local_8g[1] = local_Ch->f0E - local_Ch->f06;
-            local_4i = local_Ch->f10 - local_Ch->f08;
-            func_005D2B8F((P_00A76A1C *)(int)local_8g, (S_005D2B8F_C *)D_00B5EA88);
-            local_10c = func_006631F6(local_8g[0] * local_8g[0] + local_8g[1] * local_8g[1] + local_4i * local_4i);
-            local_1Ck->f18 = local_10c * 0x1500 / 0xaf0;
+        if (!current->frame) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunHubukiSnow)];
+            hubukiHeading = PsxArcTan(current->stepX - current->x, current->stepZ - current->z);
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHubukiBlast)];
+            child->x = current->x;
+            child->y = current->y;
+            child->z = current->z;
+            difference[0] = current->stepX - current->x;
+            difference[1] = current->stepY - current->y;
+            gapZ = current->stepZ - current->z;
+            BuildDirectionMatrix((PsxMatrix *)difference, (PsxMatrix *)hubukiMatrix);
+            length = PsxSquareRoot0(difference[0] * difference[0] + difference[1] * difference[1] + gapZ * gapZ);
+            child->valueD = length * 0x1500 / 0xaf0;
         }
-        if (local_Ch->f02 == 8) {
-            local_1Ck = (S_00547620_m1C *)(func_005BEBC0((int)func_00547B04) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Ck->f04 = 0xff9c;
-            local_1Ck->f06 = 0xff9c;
-            local_1Ck->f08 = 0x7d0;
-            func_00430CA2(176, -1, 64);
-            D_00BEE214 |= 7;
+        if (current->frame == 8) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHubukiBackdrop)];
+            child->x = 0xff9c;
+            child->y = 0xff9c;
+            child->z = 0x7d0;
+            PlayBattleSoundAtActor(176, -1, 64);
+            stageHideFlags |= 7;
         }
-        if (local_Ch->f02 >= 15 && (local_Ch->f02 < 30 && !(local_Ch->f02 % 5))) {
-            local_1Ck = (S_00547620_m1C *)(func_005BEBC0((int)func_0054800A) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Ck->f0C = func_00661FF8(D_00B5EAB0 + 0x800) * 60 >> 12;
-            local_1Ck->f10 = func_00661FBD(D_00B5EAB0 + 0x800) * 60 >> 12;
-            local_1Ck->f04 = local_Ch->f0C - local_1Ck->f0C * 10;
-            local_1Ck->f06 = local_Ch->f0E + 400;
-            local_1Ck->f08 = local_Ch->f10 - local_1Ck->f10 * 10;
+        if (current->frame >= 15 && (current->frame < 30 && !(current->frame % 5))) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHubukiWave)];
+            child->stepX = PsxSin(hubukiHeading + 0x800) * 60 >> 12;
+            child->stepZ = PsxCos(hubukiHeading + 0x800) * 60 >> 12;
+            child->x = current->stepX - child->stepX * 10;
+            child->y = current->stepY + 400;
+            child->z = current->stepZ - child->stepZ * 10;
         }
-        if (local_Ch->f02 == 45) {
-            func_005C00C8(local_Ch->f1C);
-            func_00430CA2(149, local_Ch->f1C, 64);
+        if (current->frame == 45) {
+            ShowTargetHit(current->target);
+            PlayBattleSoundAtActor(149, current->target, 64);
         }
-        if (local_Ch->f02 > 41 && local_Ch->f02 < 49) {
-            for (local_14d = 0; local_14d < 2; local_14d++) {
-                local_1Ck = (S_00547620_m1C *)(func_005BED02((int)func_00547A33) * 32 + (int)&D_00BEDA50[0].f00);
-                func_005D2D70(local_Ch->f1C, D_00BD2828[local_Ch->f1C].f2B, (P_00BADF18 *)((int)local_1Ck + 4));
-                local_1Ck->f04 += rand() % 1000 - 500;
-                local_1Ck->f06 += rand() % 1000 - 500;
-                local_1Ck->f08 += rand() % 1000 - 500;
+        if (current->frame > 41 && current->frame < 49) {
+            for (i = 0; i < 2; i++) {
+                child = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawHubukiBurst)];
+                GetActorBonePosition(current->target, battleActorStates[current->target].centerPart, (PointWork *)((int)child + 4));
+                child->x += rand() % 1000 - 500;
+                child->y += rand() % 1000 - 500;
+                child->z += rand() % 1000 - 500;
             }
         }
-        local_Ch->f02++;
-        if (local_Ch->f02 == 65) {
-            D_00BEE214 &= 0xf8;
-            func_005BFBD5(0, 10);
-            local_Ch->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 65) {
+            stageHideFlags &= 0xf8;
+            FadeStageBrightness(0, 10);
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00547A33 ff7 func_00547A33 */
-void func_00547A33(void)
+/* WHAT IT DOES: Draws one burst round the target of the Hubuki attack.
+ * HOW: The picture faces the camera in its own size, shows one frame after the other and ends
+ *      after the last. Stands still while the battle is paused.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x00547A33 ff7 DrawHubukiBurst */
+void DrawHubukiBurst(void)
 {
-    S_00547A33_m4 *local_4i;
+    OverlayTask *task;
 
-    local_4i = (S_00547A33_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_0089AF00 = func_00688985(3, D_00B5F748);
-    D_0089AF04 = func_00688945(3, D_00B5F748);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1000, 0);
-    D_0089AF0C = local_4i->f02;
-    D_00B5EABC = (S_00441CD3_m80 *)func_005D1F6B((S_005D1F6B_8 *)&D_0089AF00, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B5EABC);
-    if (!D_00DB2454 && D_0089AF00) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089AF00->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &drawTasks[currentDrawTask];
+    hubukiBurstSprite = GetSecondOfSet(3, hubukiSet);
+    hubukiBurstTexture = GetSpriteOfSet(3, hubukiSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1000, 0);
+    hubukiBurstFrame = task->frame;
+    hubukiPacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)&hubukiBurstSprite, battleOrderingTable + 112, 12, (PsxTexturedPacket *)hubukiPacketPointer);
+    if (!battlePaused && hubukiBurstSprite) {
+        task->frame++;
+        if (task->frame >= hubukiBurstSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00547B04 ff7 func_00547B04 */
-void func_00547B04(void)
+/* WHAT IT DOES: Draws the picture behind everything in the Hubuki attack.
+ * HOW: The picture keeps its place in front of the camera, at three quarters of its size, and
+ *      lies behind all else. It drifts slowly, gets brighter for 8 frames, darker from frame 38
+ *      and ends after 45. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00547B04 ff7 DrawHubukiBackdrop */
+void DrawHubukiBackdrop(void)
 {
-    S_00547B04_m14 *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int unused_4m;
+    EffectTask *task;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_14g = (S_00547B04_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089AF10 = func_00688985(2, D_00B5F748);
-    D_0089AF14 = func_00688945(2, D_00B5F748);
-    Matrix local_34h = {0x1000, 0, 0,  0, 0x1000, 0,  0, 0, 0x1000};
-    local_8g = 0xc00;
-    local_Cg = local_8g;
-    local_10e = local_Cg;
-    func_00662E50((S_005D2B8F_C *)(int)&local_34h, (P_00A97BB4 *)(int)&local_10e);
-    *(int *)((char *)&local_34h + 18) = local_14g->f04;
-    *(int *)((char *)&local_34h + 22) = local_14g->f06;
-    *(int *)((char *)&local_34h + 26) = local_14g->f08;
-    func_00663133((S_00663133_8 *)(int)&local_34h);
-    func_006631C7((S_00660E0B_8 *)(int)&local_34h);
-    D_0089AF1A = D_00B5EAAC * 16;
-    D_0089AF19 = D_0089AF1A;
-    D_0089AF18 = D_0089AF19;
-    D_00B5EABC = (S_00441CD3_m80 *)func_005D1F6B((S_005D1F6B_8 *)&D_0089AF10, D_00BD27D8 + 0x4070, 1, (S_0044246C_m50 *)D_00B5EABC);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    hubukiBackdropSprite = GetSecondOfSet(2, hubukiSet);
+    hubukiBackdropTexture = GetSpriteOfSet(2, hubukiSet);
+    Matrix matrix = {0x1000, 0, 0,  0, 0x1000, 0,  0, 0, 0x1000};
+    scaleZ = 0xc00;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)&matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)&matrix + 18) = task->x;
+    *(int *)((char *)&matrix + 22) = task->y;
+    *(int *)((char *)&matrix + 26) = task->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)&matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&matrix);
+    hubukiBackdropBlue = hubukiBackdropBrightness * 16;
+    hubukiBackdropGreen = hubukiBackdropBlue;
+    hubukiBackdropRed = hubukiBackdropGreen;
+    hubukiPacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)&hubukiBackdropSprite, battleOrderingTable + 0x4070, 1, (PsxTexturedPacket *)hubukiPacketPointer);
+    if (battlePaused) {
         return;
     }
-    local_14g->f04 += 4;
-    local_14g->f06 += 4;
-    if (local_14g->f02 < 8) {
-        D_00B5EAAC++;
+    task->x += 4;
+    task->y += 4;
+    if (task->frame < 8) {
+        hubukiBackdropBrightness++;
     }
-    if (local_14g->f02 > 37) {
-        D_00B5EAAC--;
+    if (task->frame > 37) {
+        hubukiBackdropBrightness--;
     }
-    local_14g->f02++;
-    if (local_14g->f02 == 45) {
-        local_14g->f00 = 0xffff;
+    task->frame++;
+    if (task->frame == 45) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x00547CC6 ff7 func_00547CC6 */
-void func_00547CC6(void)
+/* WHAT IT DOES: Moves the falling snow of the Hubuki attack over the screen.
+ * HOW: Draws the flakes and then moves half of them by 2 and half by 4 to the right and down;
+ *      at the edge they come in again on the other side. The snow gets brighter for 8 frames,
+ *      darker from frame 43 and ends after 50. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00547CC6 ff7 RunHubukiSnow */
+void RunHubukiSnow(void)
 {
-    int unused_10c;
-    s16 local_Cd;
-    s16 local_8e;
-    S_00547CC6_m4 *local_4i;
+    int ownUnused;
+    s16 step;
+    s16 i;
+    EffectTask *effect;
 
-    local_4i = (S_00547CC6_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00547DE5(D_00B5EAB8);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    DrawHubukiSnow(hubukiSnowBrightness);
+    if (battlePaused) {
         return;
     }
-    for (local_8e = 0; local_8e < 400; local_8e++) {
-        local_Cd = local_8e % 2 * 2 + 2;
-        D_00B5EACA[local_8e].f00 = (D_00B5EACA[local_8e].f00 + local_Cd) % D_00B5EAC0;
-        D_00B5EACA[local_8e].f02 = (D_00B5EACA[local_8e].f02 + local_Cd) % D_00B5EAA8;
+    for (i = 0; i < 400; i++) {
+        step = i % 2 * 2 + 2;
+        hubukiSnowflakes[i].x = (hubukiSnowflakes[i].x + step) % hubukiSnowWidth;
+        hubukiSnowflakes[i].y = (hubukiSnowflakes[i].y + step) % hubukiSnowHeight;
     }
-    if (local_4i->f02 < 8) {
-        D_00B5EAB8++;
+    if (effect->frame < 8) {
+        hubukiSnowBrightness++;
     }
-    if (local_4i->f02 > 42) {
-        D_00B5EAB8--;
+    if (effect->frame > 42) {
+        hubukiSnowBrightness--;
     }
-    local_4i->f02++;
-    if (local_4i->f02 == 50) {
-        local_4i->f00 = 0xffff;
-    }
-}
-
-/* @draft 0x00547DE5 ff7 func_00547DE5 */
-void func_00547DE5(s16 arg0)
-{
-    int unused_Cj;
-    int local_8;
-    s16 local_4i;
-
-    local_8 = 64;
-    for (local_4i = 0; local_4i < 400; local_4i++) {
-        D_0089AF28 = D_00B5EACA[local_4i].f00;
-        D_0089AF2A = D_00B5EACA[local_4i].f02;
-        D_0089AF2E = D_0099E858;
-        D_0089AF2C = D_0089AF2E;
-        D_0089AF24 = arg0 * 128 >> 3;
-        D_0089AF25 = arg0 * 128 >> 3;
-        D_0089AF26 = arg0 * 128 >> 3;
-        func_006669F7(0.2f, 1.0f);
-        func_00669EEE((S_00669EEE_m64 *)D_0089AF20);
+    effect->frame++;
+    if (effect->frame == 50) {
+        effect->state = 0xffff;
     }
 }
 
-/* @draft 0x00547EAC ff7 func_00547EAC */
-void func_00547EAC(void)
+/* WHAT IT DOES: Draws the 400 snowflakes of the Hubuki attack as small grey squares.
+ * HOW: Each square is as large as one battle pixel and is put on the screen without a place in
+ *      space.
+ * Entry: the brightness, 8 being full.
+ * Exit: nothing. */
+/* @implements 0x00547DE5 ff7 DrawHubukiSnow */
+void DrawHubukiSnow(s16 brightness)
 {
-    int local_54g[4];
-    int local_44f[2];
-    int local_3Ch[2];
-    int unused_34k[4];
-    S_00547EAC_m24 *local_24o;
-    int local_20m[8];
+    int unused;
+    int fullGrey;
+    s16 flake;
 
-    local_24o = (S_00547EAC_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089AF40 = func_00688905(0, D_00B5F748);
-    D_0089AF52 = local_24o->f02 * 128;
-    func_0066239E((P_00B3F1F0 *)D_0089AF50, (S_00663133_8 *)(int)local_54g);
-    func_00661AF5((S_005D2B8F_C *)D_00B5EA88, (S_005D2B8F_C *)(int)local_54g, (S_00663133_8 *)(int)local_54g);
-    D_0089AF34 = local_24o->f18;
-    D_0089AF38 = 0x5dc0 - local_24o->f02 * 800;
-    D_0089AF30 = D_0089AF38;
-    func_00662E50((S_005D2B8F_C *)(int)local_54g, (P_00A97BB4 *)&D_0089AF30);
-    *(int *)((char *)local_44f + 2) = local_24o->f04;
-    *(int *)((char *)local_44f + 6) = local_24o->f06;
-    *(int *)((char *)local_3Ch + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54g, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089AF4A = local_24o->f02 * 6;
-    D_00B5EABC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_0089AF40, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B5EABC);
-    if (D_00DB2454) {
+    fullGrey = 64;
+    for (flake = 0; flake < 400; flake++) {
+        hubukiFlakeLeft = hubukiSnowflakes[flake].x;
+        hubukiFlakeTop = hubukiSnowflakes[flake].y;
+        hubukiFlakeHeight = battlePixelScale;
+        hubukiFlakeWidth = hubukiFlakeHeight;
+        hubukiFlakeRed = brightness * 128 >> 3;
+        hubukiFlakeGreen = brightness * 128 >> 3;
+        hubukiFlakeBlue = brightness * 128 >> 3;
+        SetPrimitiveDepth(0.2f, 1.0f);
+        DrawPsxPrimitive((PsxPacket *)hubukiFlakePacket);
+    }
+}
+
+/* WHAT IT DOES: Draws the blast of wind from the attacker to the target in the Hubuki attack.
+ * HOW: One model lies along the way and is as long as the distance. It spins, gets narrower by
+ *      800 of 4096 a frame and brighter, and ends after 30. Stands still while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00547EAC ff7 DrawHubukiBlast */
+void DrawHubukiBlast(void)
+{
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    int spare[4];
+    ShownEffectTask *current;
+    int screenMatrix[8];
+
+    current = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    hubukiBlastModel = GetDrawingOfSet(0, hubukiSet);
+    hubukiBlastSpin = current->frame * 128;
+    PsxRotMatrix((EffectScratchVector *)hubukiBlastTurn, (PsxTurnMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)hubukiMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    hubukiBlastLength = current->valueD;
+    hubukiBlastScaleZ = 0x5dc0 - current->frame * 800;
+    hubukiBlastScaleX = hubukiBlastScaleZ;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&hubukiBlastScaleX);
+    *(int *)((char *)shiftXY + 2) = current->x;
+    *(int *)((char *)shiftXY + 6) = current->y;
+    *(int *)((char *)shiftDepth + 2) = current->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    hubukiBlastFade = current->frame * 6;
+    hubukiPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&hubukiBlastModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)hubukiPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f02++;
-        if (local_24o->f02 == 30) {
-            local_24o->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 30) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0054800A ff7 func_0054800A */
-void func_0054800A(void)
+/* WHAT IT DOES: Draws one wave of cold that goes through the target of the Hubuki attack.
+ * HOW: The matrix is set to no turn twice. The model grows from nothing, sinks 40 a frame and
+ *      moves towards the attacker. It fades to black from frame 12 and ends after 20. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054800A ff7 DrawHubukiWave */
+void DrawHubukiWave(void)
 {
-    s16 local_64j;
-    int unused_40p[3];
-    S_0054800A_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    s16 brightnessWord;
+    int curUnused[3];
+    MovingEffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    Matrix local_60h = {0x1000, 0, 0,  0, 0x1000, 0,  0, 0, 0x1000};
-    *(s16 *)&local_60h = 0x1000;
-    *(s16 *)((char *)&local_60h + 2) = 0;
-    *(s16 *)((char *)&local_60h + 4) = 0;
-    *(s16 *)((char *)&local_60h + 6) = 0;
-    *(s16 *)((char *)&local_60h + 8) = 0x1000;
-    *(s16 *)((char *)&local_60h + 10) = 0;
-    *(s16 *)((char *)&local_60h + 12) = 0;
-    *(s16 *)((char *)&local_60h + 14) = 0;
-    *(s16 *)((char *)&local_60h + 16) = 0x1000;
-    local_34e = (S_0054800A_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089AF58 = func_00688905(1, D_00B5F748);
-    local_64j = local_34e->f02 < 12 ? 8 : 20 - local_34e->f02;
-    local_8h = local_34e->f02 * 480;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)&local_60h, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)&local_60h + 18) = local_34e->f04;
-    *(int *)((char *)&local_60h + 22) = local_34e->f06;
-    *(int *)((char *)&local_60h + 26) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)&local_60h, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_0089AF62 = 0x1000 - local_64j * 512;
-    D_00B5EABC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_0089AF58, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B5EABC);
-    if (D_00DB2454) {
+    Matrix turnMatrix = {0x1000, 0, 0,  0, 0x1000, 0,  0, 0, 0x1000};
+    *(s16 *)&turnMatrix = 0x1000;
+    *(s16 *)((char *)&turnMatrix + 2) = 0;
+    *(s16 *)((char *)&turnMatrix + 4) = 0;
+    *(s16 *)((char *)&turnMatrix + 6) = 0;
+    *(s16 *)((char *)&turnMatrix + 8) = 0x1000;
+    *(s16 *)((char *)&turnMatrix + 10) = 0;
+    *(s16 *)((char *)&turnMatrix + 12) = 0;
+    *(s16 *)((char *)&turnMatrix + 14) = 0;
+    *(s16 *)((char *)&turnMatrix + 16) = 0x1000;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    hubukiWaveModel = GetDrawingOfSet(1, hubukiSet);
+    brightnessWord = task->frame < 12 ? 8 : 20 - task->frame;
+    scaleZ = task->frame * 480;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)&turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)&turnMatrix + 18) = task->x;
+    *(int *)((char *)&turnMatrix + 22) = task->y;
+    *(int *)((char *)&turnMatrix + 26) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    hubukiWaveFade = 0x1000 - brightnessWord * 512;
+    hubukiPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&hubukiWaveModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)hubukiPacketPointer);
+    if (battlePaused) {
         return;
     }
-    local_34e->f06 += 40;
-    local_34e->f04 += local_34e->f0C;
-    local_34e->f08 += local_34e->f10;
-    local_34e->f02++;
-    if (local_34e->f02 == 20) {
-        local_34e->f00 = 0xffff;
+    task->y += 40;
+    task->x += task->stepX;
+    task->z += task->stepZ;
+    task->frame++;
+    if (task->frame == 20) {
+        task->state = 0xffff;
     }
 }

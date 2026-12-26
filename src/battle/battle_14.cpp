@@ -1,97 +1,177 @@
 #include "game.h"
 
-/* @draft 0x005BF940 ff7 func_005BF940 */
-void func_005BF940(void)
+/* WHAT IT DOES: Runs at the start of the program and gives the work value battleWorkA its
+ *      memory.
+ * HOW: Only calls the routine after it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF940 ff7 StartUpBattleWorkA */
+void StartUpBattleWorkA(void)
 {
-    func_005BF94A();
+    PointBattleWorkA();
 }
 
-/* @draft 0x005BF94A ff7 func_005BF94A */
-void func_005BF94A(void)
+/* WHAT IT DOES: Lets battleWorkA point at its own place in memory.
+ * HOW: The scripts and tasks of the battle use the eight work values battleWorkA to battleWorkH
+ *      as shared memory for single numbers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF94A ff7 PointBattleWorkA */
+void PointBattleWorkA(void)
 {
-    D_00BF7698 = (int *)D_00BF76B8;
+    battleWorkA = (int *)battleWorkMemoryA;
 }
 
-/* @draft 0x005BF959 ff7 func_005BF959 */
-void func_005BF959(void)
+/* WHAT IT DOES: Runs at the start of the program and gives the work value battleWorkB its
+ *      memory.
+ * HOW: Only calls the routine after it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF959 ff7 StartUpBattleWorkB */
+void StartUpBattleWorkB(void)
 {
-    func_005BF963();
+    PointBattleWorkB();
 }
 
-/* @draft 0x005BF963 ff7 func_005BF963 */
-void func_005BF963(void)
+/* WHAT IT DOES: Lets battleWorkB point at its own place in memory.
+ * HOW: The scripts and tasks of the battle use the eight work values battleWorkA to battleWorkH
+ *      as shared memory for single numbers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF963 ff7 PointBattleWorkB */
+void PointBattleWorkB(void)
 {
-    D_00BF769C = (int *)D_00BF76BC;
+    battleWorkB = (int *)battleWorkMemoryB;
 }
 
-/* @draft 0x005BF972 ff7 func_005BF972 */
-void func_005BF972(void)
+/* WHAT IT DOES: Runs at the start of the program and gives the work value battleWorkC its
+ *      memory.
+ * HOW: Only calls the routine after it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF972 ff7 StartUpBattleWorkC */
+void StartUpBattleWorkC(void)
 {
-    func_005BF97C();
+    PointBattleWorkC();
 }
 
-/* @draft 0x005BF97C ff7 func_005BF97C */
-void func_005BF97C(void)
+/* WHAT IT DOES: Lets battleWorkC point at its own place in memory.
+ * HOW: The scripts and tasks of the battle use the eight work values battleWorkA to battleWorkH
+ *      as shared memory for single numbers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF97C ff7 PointBattleWorkC */
+void PointBattleWorkC(void)
 {
-    D_00BF76A0 = (int *)D_00BF76C0;
+    battleWorkC = (int *)battleWorkMemoryC;
 }
 
-/* @draft 0x005BF98B ff7 func_005BF98B */
-void func_005BF98B(void)
+/* WHAT IT DOES: Runs at the start of the program and gives the work value battleWorkD its
+ *      memory.
+ * HOW: Only calls the routine after it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF98B ff7 StartUpBattleWorkD */
+void StartUpBattleWorkD(void)
 {
-    func_005BF995();
+    PointBattleWorkD();
 }
 
-/* @draft 0x005BF995 ff7 func_005BF995 */
-void func_005BF995(void)
+/* WHAT IT DOES: Lets battleWorkD point at its own place in memory.
+ * HOW: The scripts and tasks of the battle use the eight work values battleWorkA to battleWorkH
+ *      as shared memory for single numbers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF995 ff7 PointBattleWorkD */
+void PointBattleWorkD(void)
 {
-    D_00BF76A4 = (int *)D_00BF76C4;
+    battleWorkD = (int *)battleWorkMemoryD;
 }
 
-/* @draft 0x005BF9A4 ff7 func_005BF9A4 */
-void func_005BF9A4(void)
+/* WHAT IT DOES: Runs at the start of the program and gives the work value battleWorkE its
+ *      memory.
+ * HOW: Only calls the routine after it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF9A4 ff7 StartUpBattleWorkE */
+void StartUpBattleWorkE(void)
 {
-    func_005BF9AE();
+    PointBattleWorkE();
 }
 
-/* @draft 0x005BF9AE ff7 func_005BF9AE */
-void func_005BF9AE(void)
+/* WHAT IT DOES: Lets battleWorkE point at its own place in memory.
+ * HOW: The scripts and tasks of the battle use the eight work values battleWorkA to battleWorkH
+ *      as shared memory for single numbers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF9AE ff7 PointBattleWorkE */
+void PointBattleWorkE(void)
 {
-    D_00BF76A8 = (int *)D_00BF76C8;
+    battleWorkE = (int *)battleWorkMemoryE;
 }
 
-/* @draft 0x005BF9BD ff7 func_005BF9BD */
-void func_005BF9BD(void)
+/* WHAT IT DOES: Runs at the start of the program and gives the work value battleWorkF its
+ *      memory.
+ * HOW: Only calls the routine after it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF9BD ff7 StartUpBattleWorkF */
+void StartUpBattleWorkF(void)
 {
-    func_005BF9C7();
+    PointBattleWorkF();
 }
 
-/* @draft 0x005BF9C7 ff7 func_005BF9C7 */
-void func_005BF9C7(void)
+/* WHAT IT DOES: Lets battleWorkF point at its own place in memory.
+ * HOW: The scripts and tasks of the battle use the eight work values battleWorkA to battleWorkH
+ *      as shared memory for single numbers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF9C7 ff7 PointBattleWorkF */
+void PointBattleWorkF(void)
 {
-    D_00BF76AC = (int *)D_00BF76CC;
+    battleWorkF = (int *)battleWorkMemoryF;
 }
 
-/* @draft 0x005BF9D6 ff7 func_005BF9D6 */
-void func_005BF9D6(void)
+/* WHAT IT DOES: Runs at the start of the program and gives the work value battleWorkG its
+ *      memory.
+ * HOW: Only calls the routine after it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF9D6 ff7 StartUpBattleWorkG */
+void StartUpBattleWorkG(void)
 {
-    func_005BF9E0();
+    PointBattleWorkG();
 }
 
-/* @draft 0x005BF9E0 ff7 func_005BF9E0 */
-void func_005BF9E0(void)
+/* WHAT IT DOES: Lets battleWorkG point at its own place in memory.
+ * HOW: The scripts and tasks of the battle use the eight work values battleWorkA to battleWorkH
+ *      as shared memory for single numbers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF9E0 ff7 PointBattleWorkG */
+void PointBattleWorkG(void)
 {
-    D_00BF76B0 = (int *)D_00BF76D0;
+    battleWorkG = (int *)battleWorkMemoryG;
 }
 
-/* @draft 0x005BF9EF ff7 func_005BF9EF */
-void func_005BF9EF(void)
+/* WHAT IT DOES: Runs at the start of the program and gives the work value battleWorkH its
+ *      memory.
+ * HOW: Only calls the routine after it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF9EF ff7 StartUpBattleWorkH */
+void StartUpBattleWorkH(void)
 {
-    func_005BF9F9();
+    PointBattleWorkH();
 }
 
-/* @draft 0x005BF9F9 ff7 func_005BF9F9 */
-void func_005BF9F9(void)
+/* WHAT IT DOES: Lets battleWorkH point at its own place in memory.
+ * HOW: The scripts and tasks of the battle use the eight work values battleWorkA to battleWorkH
+ *      as shared memory for single numbers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BF9F9 ff7 PointBattleWorkH */
+void PointBattleWorkH(void)
 {
-    D_00BF76B4 = (int *)D_00BF76D4;
+    battleWorkH = (int *)battleWorkMemoryH;
 }

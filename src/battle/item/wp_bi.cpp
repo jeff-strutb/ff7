@@ -1,289 +1,387 @@
 #include "game.h"
 
-/* @draft 0x004CCEA0 ff7 func_004CCEA0 */
-void func_004CCEA0(void)
+/* WHAT IT DOES: Loads the models of Vincent's weapons for the throw command.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for 26 models of the folder item/wp_bi with keep kind 0: each of the 13 weapons twice,
+ *      the second time in a form that can fade.
+ * Entry: nothing.
+ * Exit: the set of the weapons is loaded. */
+/* @implements 0x004CCEA0 ff7 LoadVincentWeaponModels */
+void LoadVincentWeaponModels(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B288E8) {
-        local_E4o = 26;
-        local_4i = (S_00428FFC_mC *)D_00823360;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("item/wp_bi", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B288E8, local_18e);
+    if (battleResources && !vincentThrowModelSet) {
+        myDrawingCount = 26;
+        drawings = vincentThrowModelFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("item/wp_bi", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&vincentThrowModelSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x004CCF30 ff7 func_004CCF30 */
-void func_004CCF30(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Quicksilver.
+ * HOW: Chooses model 0 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CCF30 ff7 StartQuicksilverThrow */
+void StartQuicksilverThrow(int targets, int thrower)
 {
-    D_00B288C4 = 0;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 0;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CCF59 ff7 func_004CCF59 */
-void func_004CCF59(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Shotgun.
+ * HOW: Chooses model 1 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CCF59 ff7 StartShotgunThrow */
+void StartShotgunThrow(int targets, int thrower)
 {
-    D_00B288C4 = 1;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 1;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CCF82 ff7 func_004CCF82 */
-void func_004CCF82(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Shortbarrel.
+ * HOW: Chooses model 2 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CCF82 ff7 StartShortbarrelThrow */
+void StartShortbarrelThrow(int targets, int thrower)
 {
-    D_00B288C4 = 2;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 2;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CCFAB ff7 func_004CCFAB */
-void func_004CCFAB(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Lariat.
+ * HOW: Chooses model 3 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CCFAB ff7 StartLariatThrow */
+void StartLariatThrow(int targets, int thrower)
 {
-    D_00B288C4 = 3;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 3;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CCFD4 ff7 func_004CCFD4 */
-void func_004CCFD4(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Winchester.
+ * HOW: Chooses model 4 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CCFD4 ff7 StartWinchesterThrow */
+void StartWinchesterThrow(int targets, int thrower)
 {
-    D_00B288C4 = 4;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 4;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CCFFD ff7 func_004CCFFD */
-void func_004CCFFD(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Peacemaker.
+ * HOW: Chooses model 5 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CCFFD ff7 StartPeacemakerThrow */
+void StartPeacemakerThrow(int targets, int thrower)
 {
-    D_00B288C4 = 5;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 5;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CD026 ff7 func_004CD026 */
-void func_004CD026(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Buntline.
+ * HOW: Chooses model 6 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CD026 ff7 StartBuntlineThrow */
+void StartBuntlineThrow(int targets, int thrower)
 {
-    D_00B288C4 = 6;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 6;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CD04F ff7 func_004CD04F */
-void func_004CD04F(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Long Barrel R.
+ * HOW: Chooses model 7 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CD04F ff7 StartLongBarrelRThrow */
+void StartLongBarrelRThrow(int targets, int thrower)
 {
-    D_00B288C4 = 7;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 7;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CD078 ff7 func_004CD078 */
-void func_004CD078(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Silver Rifle.
+ * HOW: Chooses model 8 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CD078 ff7 StartSilverRifleThrow */
+void StartSilverRifleThrow(int targets, int thrower)
 {
-    D_00B288C4 = 8;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 8;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CD0A1 ff7 func_004CD0A1 */
-void func_004CD0A1(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Sniper CR.
+ * HOW: Chooses model 9 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CD0A1 ff7 StartSniperCRThrow */
+void StartSniperCRThrow(int targets, int thrower)
 {
-    D_00B288C4 = 9;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 9;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CD0CA ff7 func_004CD0CA */
-void func_004CD0CA(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Supershot ST.
+ * HOW: Chooses model 10 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CD0CA ff7 StartSupershotSTThrow */
+void StartSupershotSTThrow(int targets, int thrower)
 {
-    D_00B288C4 = 10;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 10;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CD0F3 ff7 func_004CD0F3 */
-void func_004CD0F3(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Outsider.
+ * HOW: Chooses model 11 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CD0F3 ff7 StartOutsiderThrow */
+void StartOutsiderThrow(int targets, int thrower)
 {
-    D_00B288C4 = 11;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 11;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CD11C ff7 func_004CD11C */
-void func_004CD11C(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Death Penalty.
+ * HOW: Chooses model 12 and the only way of flying there is, the tumbling one, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004CD11C ff7 StartDeathPenaltyThrow */
+void StartDeathPenaltyThrow(int targets, int thrower)
 {
-    D_00B288C4 = 12;
-    D_00B288C0 = 0;
-    func_004CD145(arg0, arg1);
+    vincentThrowModel = 12;
+    vincentThrowMotion = 0;
+    StartVincentWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004CD145 ff7 func_004CD145 */
-void func_004CD145(int arg0, int arg1)
+/* WHAT IT DOES: Starts the throw of one of Vincent's weapons at the targets.
+ * HOW: Starts the task that changes the packet buffer of the effects each frame, loads the
+ *      models if needed, takes the lowest slot of the mask as the target and starts the task
+ *      that begins the flight.
+ * Entry: the mask of the targets and the actor that throws; model and motion are set already.
+ * Exit: nothing. */
+/* @implements 0x004CD145 ff7 StartVincentWeaponThrow */
+void StartVincentWeaponThrow(int targets, int thrower)
 {
-    int local_8a;
-    int local_4i;
+    int found;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    D_00C10118 = (S_0044246C_m50 *)func_00666D07();
-    func_004CCEA0();
-    D_00B288D0 = arg0;
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B288A0 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    effectPacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    LoadVincentWeaponModels();
+    vincentThrowTargetMask = targets;
+    slot = 0;
+    for (found = 0; slot < 10; slot++) {
+        if (targets & 1 << slot) {
+            found++;
+            if (found == 1) {
+                vincentThrowTarget = slot;
             }
         }
     }
-    D_00B288D4 = arg1;
-    func_005BEBC0((int)func_004CD1E5);
+    vincentThrowThrower = thrower;
+    StartEffectTask((int)BeginVincentWeaponFlight);
 }
 
-/* @draft 0x004CD1E5 ff7 func_004CD1E5 */
-void func_004CD1E5(void)
+/* WHAT IT DOES: First step of the throw: takes the places of thrower and target and starts the
+ *      task for the way the weapon flies.
+ * HOW: Both places are the body parts that effects are aimed at. The turn of the thrower is
+ *      kept beside its place and gives the direction it faces. There is only motion 0. Runs
+ *      once.
+ * Entry: none; reads the throw that is starting.
+ * Exit: nothing. */
+/* @implements 0x004CD1E5 ff7 BeginVincentWeaponFlight */
+void BeginVincentWeaponFlight(void)
 {
-    int local_2Cl[8];
-    S_004CD1E5_mC *local_Cd;
-    s16 local_8e[2];
-    s16 local_4i;
+    int turnMatrix[8];
+    EffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
 
-    local_Cd = (S_004CD1E5_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cd->f00 = 0xffff;
-    func_005D2D70(D_00B288A0, D_00BD2828[D_00B288A0].f2B, (P_00BADF18 *)&D_00B288C8);
-    func_005D2D70(D_00B288D4, D_00BD2828[D_00B288D4].f2B, (P_00BADF18 *)&D_00B288B8);
-    D_00B288BE = D_00BD2828[D_00B288D4].f160;
-    local_8e[0] = 0;
-    local_8e[1] = D_00B288BE;
-    local_4i = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_8e, (S_00663133_8 *)(int)local_2Cl);
-    func_00661763((S_005D2B8F_C *)(int)local_2Cl, (P_00A21A58 *)D_00823568, (S_00661763_10 *)D_00B288D8);
-    switch (D_00B288C0) {
+    task = &effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetActorBonePosition(vincentThrowTarget, battleActorStates[vincentThrowTarget].centerPart, (PointWork *)&vincentThrowTargetX);
+    GetActorBonePosition(vincentThrowThrower, battleActorStates[vincentThrowThrower].centerPart, (PointWork *)&vincentThrowStartX);
+    vincentThrowStartTurn = battleActorStates[vincentThrowThrower].turnY;
+    thisTurn[0] = 0;
+    thisTurn[1] = vincentThrowStartTurn;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)turnMatrix);
+    PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)vincentThrowModelAxis, (EffectScratchWork *)vincentThrowFacing);
+    switch (vincentThrowMotion) {
     case 0:
-        local_Cd = (S_004CD1E5_mC *)(func_005BEBC0((int)func_004CD2E4) * 32 + (int)&D_00BECDC8[0].f00);
+        task = &effectTasks[StartEffectTask((int)RunVincentWeaponFlight)];
     }
-    local_Cd->f1C = 0;
+    task->target = 0;
 }
 
-/* @draft 0x004CD2E4 ff7 func_004CD2E4 */
-void func_004CD2E4(void)
+/* WHAT IT DOES: Runs the throw of a gun of Vincent, which tumbles through the air.
+ * HOW: On the first frame works out direction and speed and starts the weapon. The weapon needs
+ *      16 frames to the target and gets a random spin about two axes. The hit shows with its
+ *      sound on frame 17; the task ends on frame 30. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004CD2E4 ff7 RunVincentWeaponFlight */
+void RunVincentWeaponFlight(void)
 {
-    S_004CD2E4_m24 *local_24i;
-    S_004CD2E4_m20 *local_20d;
-    int unused_1Cp[5];
-    int local_8f;
-    int local_4i;
+    EffectTask *task;
+    MovingEffectTask *weapon;
+    int unused[5];
+    int speed;
+    int thisDistance;
 
-    local_24i = (S_004CD2E4_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_24i->f02) {
-            D_00B288A8 = D_00B288C8 - D_00B288B8;
-            D_00B288AC = D_00B288CA - D_00B288BA;
-            D_00B288B0 = D_00B288CC - D_00B288BC;
-            local_4i = func_00663370((P_00A21A58 *)&D_00B288A8, (P_00A21A58 *)&D_00B288A8);
-            local_8f = func_006631F6(local_4i) / 16;
-            local_20d = (S_004CD2E4_m20 *)(func_005BEBC0((int)func_004CD4BA) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_20d + 4) = *(Block8 *)&D_00B288B8;
-            local_20d->f0C = local_8f * D_00B288A8 >> 12;
-            local_20d->f0E = local_8f * D_00B288AC >> 12;
-            local_20d->f10 = local_8f * D_00B288B0 >> 12;
-            local_20d->f12 = 128;
-            local_20d->f0A = 128;
-            local_20d->f16 = rand() % 200 + 180;
-            local_20d->f14 = local_20d->f16;
-            local_20d->f1A = rand() % 150 + 160;
-            local_20d->f18 = local_20d->f1A;
+        if (!task->frame) {
+            vincentThrowDirectionX = vincentThrowTargetX - vincentThrowStartX;
+            vincentThrowDirectionY = vincentThrowTargetY - vincentThrowStartY;
+            vincentThrowDirectionZ = vincentThrowTargetZ - vincentThrowStartZ;
+            thisDistance = PsxVectorNormal((EffectScratchWork *)&vincentThrowDirectionX, (EffectScratchWork *)&vincentThrowDirectionX);
+            speed = PsxSquareRoot0(thisDistance) / 16;
+            weapon = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawVincentThrownWeapon)];
+            *(Block8 *)((char *)weapon + 4) = *(Block8 *)&vincentThrowStartX;
+            weapon->stepX = speed * vincentThrowDirectionX >> 12;
+            weapon->stepY = speed * vincentThrowDirectionY >> 12;
+            weapon->stepZ = speed * vincentThrowDirectionZ >> 12;
+            weapon->valueB = 128;
+            weapon->valueA = 128;
+            weapon->stepC = rand() % 200 + 180;
+            weapon->valueC = weapon->stepC;
+            weapon->stepD = rand() % 150 + 160;
+            weapon->valueD = weapon->stepD;
         }
-        if (local_24i->f02 == 17) {
-            func_005C00C8(D_00B288A0);
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00B288C8), 274);
+        if (task->frame == 17) {
+            ShowTargetHit(vincentThrowTarget);
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&vincentThrowTargetX), 274);
         }
-        if (local_24i->f02 >= 30) {
-            local_24i->f00 = 0xffff;
+        if (task->frame >= 30) {
+            task->state = 0xffff;
         }
-        local_24i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004CD4BA ff7 func_004CD4BA */
-void func_004CD4BA(void)
+/* WHAT IT DOES: Moves and draws a gun of Vincent that tumbles in a bow to the target and on
+ *      past it.
+ * HOW: The height follows a sine wave of up to 500, more when the target stands to the side of
+ *      the thrower; it starts again at frame 16, so the weapon begins a second bow behind the
+ *      target. From frame 22 on the second form of the model is used and fades, and the task
+ *      ends on frame 30. While the battle is paused the weapon is drawn but does not move.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004CD4BA ff7 DrawVincentThrownWeapon */
+void DrawVincentThrownWeapon(void)
 {
-    int local_7Cl[4];
-    int local_6C[2];
-    int local_64[2];
-    S_004CD4BA_m5C *local_5Ck;
-    int local_58e;
-    int local_54f;
-    int local_50c;
-    int unused_4Ca;
-    int local_48a;
-    int local_44b;
-    int local_40p;
-    s16 local_3Cd[2];
-    s16 local_38m;
-    int unused_34h[8];
-    int local_14[4];
-    S_005D1B14_8 *local_4i;
+    int myMatrix[4];
+    int matrixPlaceKept[2];
+    int matrixPlaceZ[2];
+    MovingEffectTask *weaponUsed;
+    int myOffsetX;
+    int offsetY;
+    int offsetZ;
+    int notUsed;
+    int theHeight;
+    int heightFactorKept;
+    int angle;
+    s16 turnLocal[2];
+    s16 turnZ;
+    int unused[8];
+    int theAxis[4];
+    ModelDrawRequest *request;
 
-    local_5Ck = (S_004CD4BA_m5C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40p = func_005D31B0((P_00A97BB4 *)D_00B288D8, (P_00A97BB4 *)&D_00B288A8, (P_00A21A58 *)(int)local_14);
-    local_44b = local_40p / 190 + 1;
-    local_48a = (func_00661FF8(local_5Ck->f0A) * -500 >> 12) * local_44b;
-    local_3Cd[0] = local_5Ck->f14;
-    local_3Cd[1] = 0;
-    local_38m = local_5Ck->f18;
-    func_0066239E((P_00B3F1F0 *)(int)local_3Cd, (S_00663133_8 *)(int)local_7Cl);
-    *(int *)((char *)local_6C + 2) = local_5Ck->f04;
-    *(int *)((char *)local_6C + 6) = local_5Ck->f06 + local_48a;
-    *(int *)((char *)local_64 + 2) = local_5Ck->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_7Cl, (S_00660E0B_8 *)(int)local_7Cl);
-    func_00663133((S_00663133_8 *)(int)local_7Cl);
-    local_58e = 0;
-    local_54f = 0;
-    local_50c = 0;
-    func_00661763((S_005D2B8F_C *)(int)local_7Cl, (P_00A21A58 *)(int)&local_58e, (S_00661763_10 *)(int)&local_58e);
-    *(int *)((char *)local_6C + 2) += local_58e;
-    *(int *)((char *)local_6C + 6) += local_54f;
-    *(int *)((char *)local_64 + 2) += local_50c;
-    func_006631C7((S_00660E0B_8 *)(int)local_7Cl);
-    local_4i = (S_005D1B14_8 *)func_00660AC0(0);
-    local_4i->f00 = func_00688905(D_00B288C4, D_00B288E8);
-    local_4i->f04 = 128;
-    local_4i->f08 = 0;
-    local_4i->f0A = 0;
-    local_4i->f0C = 0;
-    local_4i->f0E = 0;
-    if (local_5Ck->f02 >= 22) {
-        local_4i->f04 |= 8;
-        local_4i->f00 = func_00688905(D_00B288C4 + 13, D_00B288E8);
-        local_4i->f0A = (local_5Ck->f02 - 22) * 512;
+    weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    angle = AngleBetweenVectors((ScaleWork *)vincentThrowFacing, (ScaleWork *)&vincentThrowDirectionX, (EffectScratchWork *)theAxis);
+    heightFactorKept = angle / 190 + 1;
+    theHeight = (PsxSin(weaponUsed->valueA) * -500 >> 12) * heightFactorKept;
+    turnLocal[0] = weaponUsed->valueC;
+    turnLocal[1] = 0;
+    turnZ = weaponUsed->valueD;
+    PsxRotMatrix((EffectScratchVector *)turnLocal, (PsxTurnMatrix *)myMatrix);
+    *(int *)((char *)matrixPlaceKept + 2) = weaponUsed->x;
+    *(int *)((char *)matrixPlaceKept + 6) = weaponUsed->y + theHeight;
+    *(int *)((char *)matrixPlaceZ + 2) = weaponUsed->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myMatrix, (PsxMatrixNode *)myMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myMatrix);
+    myOffsetX = 0;
+    offsetY = 0;
+    offsetZ = 0;
+    PsxApplyMatrixLV((PsxMatrix *)myMatrix, (EffectScratchWork *)&myOffsetX, (EffectScratchWork *)&myOffsetX);
+    *(int *)((char *)matrixPlaceKept + 2) += myOffsetX;
+    *(int *)((char *)matrixPlaceKept + 6) += offsetY;
+    *(int *)((char *)matrixPlaceZ + 2) += offsetZ;
+    PsxSetTransMatrix((PsxMatrixNode *)myMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(vincentThrowModel, vincentThrowModelSet);
+    request->flags = 128;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (weaponUsed->frame >= 22) {
+        request->flags |= 8;
+        request->model = GetDrawingOfSet(vincentThrowModel + 13, vincentThrowModelSet);
+        request->fade = (weaponUsed->frame - 22) * 512;
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_4i, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_5Ck->f02 >= 30) {
-        local_5Ck->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (weaponUsed->frame >= 30) {
+        weaponUsed->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_5Ck->f04 += local_5Ck->f0C;
-        local_5Ck->f06 += local_5Ck->f0E;
-        local_5Ck->f08 += local_5Ck->f10;
-        local_5Ck->f0A += local_5Ck->f12;
-        if (local_5Ck->f02 == 16) {
-            local_5Ck->f0A = 0;
+        weaponUsed->x += weaponUsed->stepX;
+        weaponUsed->y += weaponUsed->stepY;
+        weaponUsed->z += weaponUsed->stepZ;
+        weaponUsed->valueA += weaponUsed->valueB;
+        if (weaponUsed->frame == 16) {
+            weaponUsed->valueA = 0;
         }
-        local_5Ck->f14 += local_5Ck->f16;
-        local_5Ck->f18 += local_5Ck->f1A;
-        local_5Ck->f02++;
+        weaponUsed->valueC += weaponUsed->stepC;
+        weaponUsed->valueD += weaponUsed->stepD;
+        weaponUsed->frame++;
     }
 }

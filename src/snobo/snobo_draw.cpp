@@ -1,1221 +1,1426 @@
 #include "game.h"
 
-/* @draft 0x00722C50 ff7 func_00722C50 */
-void func_00722C50(void)
+/* WHAT IT DOES: Reads the buttons for the snowboard game.
+ * HOW: Goes over a table of fourteen buttons; each has the bit it is asked for with and the bit
+ *      the snowboard game knows it by. Both are the same in every row.
+ * Entry: nothing.
+ * Exit: the buttons that are held and those that were just pressed are set. */
+/* @implements 0x00722C50 ff7 ReadSnowboardButtons */
+void ReadSnowboardButtons(void)
 {
-    int local_4i;
+    int index;
 
-    D_00917950->f144 = 0;
-    D_00917950->f140 = 0;
-    for (local_4i = 0; local_4i < 14; local_4i++) {
-        if (func_0041AAE4(D_00947CF8[local_4i].f00)) {
-            D_00917950->f144 |= D_00947CF8[local_4i].f04;
+    snowboard->buttonsPressed = 0;
+    snowboard->buttonsHeld = 0;
+    for (index = 0; index < 14; index++) {
+        if (AreButtonsPressed(snowboardButtons[index].askedBit)) {
+            snowboard->buttonsPressed |= snowboardButtons[index].gameBit;
         }
-        if (func_0041AAD7(D_00947CF8[local_4i].f00)) {
-            D_00917950->f140 |= D_00947CF8[local_4i].f04;
+        if (AreButtonsHeld(snowboardButtons[index].askedBit)) {
+            snowboard->buttonsHeld |= snowboardButtons[index].gameBit;
         }
     }
 }
 
-/* @draft 0x00722D0C ff7 Object::func_00722D0C */
-int Object::func_00722D0C(void)
+/* WHAT IT DOES: Makes the object that draws the texts, menus and fades of the snowboard game.
+ * HOW: Does nothing; LoadSnowboardPanel fills the object.
+ * Entry: nothing.
+ * Exit: returns the object. */
+/* @implements 0x00722D0C ff7 Object::MakeSnowboardPanel */
+int Object::MakeSnowboardPanel(void)
 {
     return (int)this;
 }
 
-/* @draft 0x00722D1A ff7 Object::func_00722D1A */
+/* WHAT IT DOES: Loads the letters, the frame, the background and the titles of the snowboard
+ *      game.
+ * HOW: The letters are loaded twice, once for the race and once for the menus, so that they can
+ *      be drawn at different times. The eight pictures of the mountains are loaded only in the
+ *      story. Three more lists have no picture and take flat colours.
+ * Entry: nothing.
+ * Exit: returns 1, or 0 when one of the pictures is missing; the lists without a picture are
+ *        not checked. */
+/* @implements 0x00722D1A ff7 Object::LoadSnowboardPanel */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-u8 Object::func_00722D1A(void)
+u8 Object::LoadSnowboardPanel(void)
 {
-    int local_84f;
-    int local_80f;
-    int local_7Cg;
-    int local_78;
-    int local_74n[28];
-    S_0040AA70_m8 *local_4i;
+    int theSlot;
+    int index;
+    int pictureFlags;
+    int zero;
+    int myOptions[28];
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    local_78 = 0;
-    memset((char *)(int)local_74n, 0, 112);
-    ((int *)this)[1] = (int)this->func_00723163(12, 4, "cfont.tim", 128);
-    ((int *)this)[2] = (int)this->func_00723163(12, 4, "cfont.tim", 128);
+    graphics = GetGraphicsState();
+    zero = 0;
+    memset(myOptions, 0, 112);
+    ((int *)this)[1] = this->LoadPanelPicture(12, 4, "cfont.tim", 128);
+    ((int *)this)[2] = this->LoadPanelPicture(12, 4, "cfont.tim", 128);
     if (!((int *)this)[1]) {
         return 0;
     }
     if (!((int *)this)[2]) {
         return 0;
     }
-    ((int *)this)[3] = (int)this->func_00723163(12, 4, "waku.tim", 128);
+    ((int *)this)[3] = this->LoadPanelPicture(12, 4, "waku.tim", 128);
     if (!((int *)this)[3]) {
         return 0;
     }
-    if (D_00DC9C44 == 1) {
-        local_7Cg = 0xc80;
-        ((int *)this)[6] = (int)this->func_00723163(12, 4, "bg0A.tim", local_7Cg);
-        ((int *)this)[7] = (int)this->func_00723163(12, 4, "bg0B.tim", local_7Cg);
-        ((int *)this)[8] = (int)this->func_00723163(12, 4, "bg0C.tim", local_7Cg);
-        ((int *)this)[9] = (int)this->func_00723163(12, 4, "bg0D.tim", local_7Cg);
-        ((int *)this)[10] = (int)this->func_00723163(12, 4, "bg0E.tim", local_7Cg);
-        ((int *)this)[11] = (int)this->func_00723163(12, 4, "bg0F.tim", local_7Cg);
-        ((int *)this)[12] = (int)this->func_00723163(12, 4, "bg0G.tim", local_7Cg);
-        ((int *)this)[13] = (int)this->func_00723163(12, 4, "bg0H.tim", local_7Cg);
-        for (local_80f = 0; local_80f < 8; local_80f++) {
-            if (!((int *)this)[local_80f + 6]) {
+    if (snowboardInStory == 1) {
+        pictureFlags = 0xc80;
+        ((int *)this)[6] = this->LoadPanelPicture(12, 4, "bg0A.tim", pictureFlags);
+        ((int *)this)[7] = this->LoadPanelPicture(12, 4, "bg0B.tim", pictureFlags);
+        ((int *)this)[8] = this->LoadPanelPicture(12, 4, "bg0C.tim", pictureFlags);
+        ((int *)this)[9] = this->LoadPanelPicture(12, 4, "bg0D.tim", pictureFlags);
+        ((int *)this)[10] = this->LoadPanelPicture(12, 4, "bg0E.tim", pictureFlags);
+        ((int *)this)[11] = this->LoadPanelPicture(12, 4, "bg0F.tim", pictureFlags);
+        ((int *)this)[12] = this->LoadPanelPicture(12, 4, "bg0G.tim", pictureFlags);
+        ((int *)this)[13] = this->LoadPanelPicture(12, 4, "bg0H.tim", pictureFlags);
+        for (index = 0; index < 8; index++) {
+            if (!((int *)this)[index + 6]) {
                 return 0;
             }
         }
     } else {
-        for (local_84f = 0; local_84f < 8; local_84f++) {
-            ((int *)this)[local_84f + 6] = 0;
+        for (theSlot = 0; theSlot < 8; theSlot++) {
+            ((int *)this)[theSlot + 6] = 0;
         }
     }
-    ((int *)this)[5] = (int)this->func_00723163(10, 4, 0, 0xc00);
-    *(int *)this = (int)this->func_00723163(8, 0, 0, 0x4800);
-    ((int *)this)[4] = (int)this->func_00723163(8, 0, 0, 0);
-    ((int *)this)[14] = (int)this->func_00723163(12, 4, (char *)D_00947F50, 0);
-    ((int *)this)[15] = (int)this->func_00723163(12, 0, (char *)D_00947F54, 0);
-    D_00DC9C94 = this->func_00723163(12, 4, (char *)D_00947F58, 0);
-    D_00DC9C90 = this->func_00723163(12, 4, (char *)D_00947F5C, 0);
+    ((int *)this)[5] = this->LoadPanelPicture(10, 4, 0, 0xc00);
+    *(int *)this = this->LoadPanelPicture(8, 0, 0, 0x4800);
+    ((int *)this)[4] = this->LoadPanelPicture(8, 0, 0, 0);
+    ((int *)this)[14] = this->LoadPanelPicture(12, 4, (char *)titlePictureName, 0);
+    ((int *)this)[15] = this->LoadPanelPicture(12, 0, (char *)boostPictureName, 0);
+    timeResultList = (DrawingList *)this->LoadPanelPicture(12, 4, (char *)timeResultPictureName, 0);
+    scoreResultList = (DrawingList *)this->LoadPanelPicture(12, 4, (char *)scoreResultPictureName, 0);
     if (!((int *)this)[14]) {
         return 0;
     }
     if (!((int *)this)[15]) {
         return 0;
     }
-    if (!D_00DC9C94) {
+    if (!timeResultList) {
         return 0;
     }
-    if (!D_00DC9C90) {
+    if (!scoreResultList) {
         return 0;
     }
-    this->func_00723226();
+    this->MeasurePanelScale();
     return 1;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0072308C ff7 Object::func_0072308C */
-void Object::func_0072308C(void)
+/* WHAT IT DOES: Frees all drawing lists of the panel of the snowboard game.
+ * HOW: The pictures of the mountains exist only in the story.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0072308C ff7 Object::FreeSnowboardPanel */
+void Object::FreeSnowboardPanel(void)
 {
-    int local_4i;
+    int index;
 
-    func_00670996((S_00428FFC_mC *)((int *)this)[1]);
-    func_00670996((S_00428FFC_mC *)((int *)this)[2]);
-    func_00670996((S_00428FFC_mC *)((int *)this)[3]);
-    func_00670996((S_00428FFC_mC *)((int *)this)[4]);
-    func_00670996((S_00428FFC_mC *)((int *)this)[5]);
-    func_00670996((S_00428FFC_mC *)*(int *)this);
-    if (D_00DC9C44 == 1) {
-        for (local_4i = 0; local_4i < 8; local_4i++) {
-            func_00670996((S_00428FFC_mC *)((int *)this)[local_4i + 6]);
+    FreeSprite((DrawingList *)((int *)this)[1]);
+    FreeSprite((DrawingList *)((int *)this)[2]);
+    FreeSprite((DrawingList *)((int *)this)[3]);
+    FreeSprite((DrawingList *)((int *)this)[4]);
+    FreeSprite((DrawingList *)((int *)this)[5]);
+    FreeSprite((DrawingList *)*(int *)this);
+    if (snowboardInStory == 1) {
+        for (index = 0; index < 8; index++) {
+            FreeSprite((DrawingList *)((int *)this)[index + 6]);
         }
     }
-    func_00670996((S_00428FFC_mC *)((int *)this)[14]);
-    func_00670996((S_00428FFC_mC *)((int *)this)[15]);
-    func_00670996(D_00DC9C94);
-    func_00670996(D_00DC9C90);
+    FreeSprite((DrawingList *)((int *)this)[14]);
+    FreeSprite((DrawingList *)((int *)this)[15]);
+    FreeSprite(timeResultList);
+    FreeSprite(scoreResultList);
 }
 
-/* @draft 0x00723163 ff7 Object::func_00723163 */
+/* WHAT IT DOES: Makes a drawing list for the panel of the snowboard game, with a picture when a
+ *      name is given.
+ * HOW: Takes the picture from the open archive number 10. Mode 4 mixes nothing with what lies
+ *      behind; any other mode is set in the options once more. Sets a bit in the settings of
+ *      the finished list.
+ * Entry: the kind of primitive, the way of mixing, the name of the picture or 0, and more bits
+ *        for loading.
+ * Exit: returns the list, or 0. */
+/* @implements 0x00723163 ff7 Object::LoadPanelPicture */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *Object::func_00723163(int arg0, int arg1, char *arg2, int arg3)
+int Object::LoadPanelPicture(int kind, int blendMode, char *fileName, int extraFlags)
 {
-    int local_7Cm[2];
-    int local_74g;
-    int unused_70n[6];
-    S_00428FFC_mC *local_58f;
-    int unused_54o[7];
-    int local_38d;
-    int local_34c;
-    int local_30p;
-    int unused_2Cn[8];
-    int local_Cj;
-    S_0040AA70_m8 *local_8h;
-    S_00428FFC_mC *local_4i;
+    int optionsUsed[2];
+    int convertsWord;
+    int curUnused[6];
+    void *folder;
+    int spareUsed[7];
+    int thisFromArchive;
+    int archiveNumberKept;
+    int thisNameRoutine;
+    int notUsed[8];
+    int imageFlagsWord;
+    GraphicsState *graphics;
+    int list;
 
-    local_8h = func_00675C8B();
-    local_4i = 0;
-    memset((char *)(int)local_7Cm, 0, 116);
-    func_00673D06(arg1, (S_00673C7E_8 *)(int)local_7Cm);
-    local_58f = func_00407802();
-    if (arg1 != 4) {
-        func_00673D79(arg1, (S_00673C7E_8 *)(int)local_7Cm);
+    graphics = GetGraphicsState();
+    list = 0;
+    memset(optionsUsed, 0, 116);
+    InitBlendLoadOptions(blendMode, (GraphicsLoadOptions *)optionsUsed);
+    folder = GetSnowboardPath();
+    if (blendMode != 4) {
+        SetLoadBlendMode(blendMode, (GraphicsLoadOptions *)optionsUsed);
     }
-    local_74g = 0;
-    local_38d = 1;
-    local_34c = 10;
-    local_30p = 0;
-    if (arg3) {
-        local_Cj |= arg3;
+    convertsWord = 0;
+    thisFromArchive = 1;
+    archiveNumberKept = 10;
+    thisNameRoutine = 0;
+    if (extraFlags) {
+        imageFlagsWord |= extraFlags;
     }
-    local_4i = func_00670A6F(1, arg0, (S_00673C7E_8 *)(int)local_7Cm, arg2, local_8h->f910);
-    if (local_4i) {
-        *(int *)((char *)local_4i + 52) |= 2;
+    list = (int)CreateSprite(1, kind, (GraphicsLoadOptions *)optionsUsed, fileName, (SoftwareRenderer *)graphics->spriteKit);
+    if (list) {
+        *(int *)((char *)list + 52) |= 2;
     }
-    return local_4i;
+    return list;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00723226 ff7 Object::func_00723226 */
-void Object::func_00723226(void)
+/* WHAT IT DOES: Works out how the panel's 640 by 480 grid lies on the screen.
+ * HOW: Keeps the corner of the picture and by how much a place has to be divided. The division
+ *      is in whole numbers, so it fits only a picture of the full, the half or a like size.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00723226 ff7 Object::MeasurePanelScale */
+void Object::MeasurePanelScale(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    D_00DC9CDC = (int)local_4i->f848;
-    D_00DC9CB8 = (int)local_4i->f84C;
-    D_00DC9CBC = 640 / (int)local_4i->f850;
-    D_00DC9CB4 = 480 / (int)local_4i->f854;
+    graphics = GetGraphicsState();
+    panelLeft = graphics->viewportX;
+    panelTop = graphics->viewportY;
+    panelDivisorX = 640 / graphics->viewportWidth;
+    panelDivisorY = 480 / graphics->viewportHeight;
 }
 
-/* @draft 0x00723280 ff7 Object::func_00723280 */
-void Object::func_00723280(void)
+/* WHAT IT DOES: Runs the clock of the race and draws the time and the speed.
+ * HOW: The clock counts in thousandths of a second and stops at 99 minutes, 59 seconds and 999.
+ *      The shown speed changes only every other frame. In the pause the last reading of the
+ *      clock is moved on, so that the time of the pause does not count; in the story the text
+ *      of the pause is drawn too.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00723280 ff7 Object::DrawRacePanel */
+void Object::DrawRacePanel(void)
 {
-    if (D_00917950->f6E) {
-        if (D_00917950->f68) {
-            D_00917950->f60 = timeGetTime();
-            if (!D_00917950->f64) {
-                D_00917950->f64 = D_00917950->f60;
+    if (snowboard->isMoving) {
+        if (snowboard->isRacing) {
+            snowboard->clockNow = timeGetTime();
+            if (!snowboard->clockBefore) {
+                snowboard->clockBefore = snowboard->clockNow;
             }
-            D_00917950->f10 += D_00917950->f60 - D_00917950->f64;
-            if (D_00917950->f10 > (int)D_005B8D7F) {
-                D_00917950->f10 = (int)D_005B8D7F;
+            snowboard->raceTime += snowboard->clockNow - snowboard->clockBefore;
+            if (snowboard->raceTime > 0x5b8d7f) {
+                snowboard->raceTime = 0x5b8d7f;
             }
-            D_00917950->f64 = D_00917950->f60;
+            snowboard->clockBefore = snowboard->clockNow;
         }
-        if (D_00917950->f0C & 1) {
-            D_00917950->f6A = D_00917950->f15C * 150 / 0x800;
+        if (snowboard->frameNumber & 1) {
+            snowboard->shownSpeed = snowboard->speed * 150 / 0x800;
         }
     }
-    this->func_007233C7(D_00917950->f10, 16, 48);
-    this->func_0072373D(D_00917950->f6A, 519, 48);
-    this->func_007247FF();
-    if (D_00917950->f6C) {
-        D_00917950->f64 = timeGetTime();
-        if (D_00DC9C44 == 1) {
-            this->func_00723821();
+    this->DrawRaceClock(snowboard->raceTime, 16, 48);
+    this->DrawRiderSpeed(snowboard->shownSpeed, 519, 48);
+    this->FlushRaceLists();
+    if (snowboard->isPaused) {
+        snowboard->clockBefore = timeGetTime();
+        if (snowboardInStory == 1) {
+            this->DrawStoryPause();
         }
     }
 }
 
-/* @draft 0x007233C7 ff7 Object::func_007233C7 */
-void Object::func_007233C7(int arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Draws the time of the race and, at the Gold Saucer, the best time below it.
+ * HOW: The large digits are the letters from 16 on. At the Gold Saucer dashes stand in place of
+ *      the time until a course is entered.
+ * Entry: the time and the place on the screen.
+ * Exit: nothing. */
+/* @implements 0x007233C7 ff7 Object::DrawRaceClock */
+void Object::DrawRaceClock(int time, s16 x, s16 y)
 {
-    int local_4i;
+    int white;
 
-    local_4i = -1;
-    if (D_00917950->f270 == 1) {
-        this->func_00723645((u32 *)(int)&arg0, (S_007235AA_C *)D_00DC9C98);
-        this->func_00725BB4(D_0094845C, arg1, arg2, local_4i, ((S_007233C7_m8 *)this)->f04);
-        if (D_00DC9C44 == 1 || D_00917950->f7E) {
-            this->func_007235AA(D_00947F60, (S_007235AA_C *)D_00DC9C98, 16);
-            this->func_00725BB4(D_00947F60, arg1 + 72, arg2, local_4i, ((S_007233C7_m8 *)this)->f04);
+    white = -1;
+    if (snowboard->drawsFrame == 1) {
+        this->SplitRaceTime((u32 *)&time, (RaceTimeDigits *)raceClockDigits);
+        this->DrawPanelText(raceClockLabel, x, y, white, ((RaceClockPanel *)this)->raceLetters);
+        if (snowboardInStory == 1 || snowboard->courseNumber) {
+            this->WriteTimeDigits(raceClockText, (RaceTimeDigits *)raceClockDigits, 16);
+            this->DrawPanelText(raceClockText, x + 72, y, white, ((RaceClockPanel *)this)->raceLetters);
         } else {
-            this->func_00725BB4(D_00947F70, arg1 + 72, arg2, local_4i, ((S_007233C7_m8 *)this)->f04);
+            this->DrawPanelText(raceClockDashes, x + 72, y, white, ((RaceClockPanel *)this)->raceLetters);
         }
-        if (!D_00DC9C44) {
-            if (D_00917950->f7E) {
-                this->func_007234F3((u32 *)((int)D_00917950 + D_00917950->f7E * 4 + 16), arg1, arg2 + 30);
+        if (!snowboardInStory) {
+            if (snowboard->courseNumber) {
+                this->DrawBestTime((u32 *)((int)snowboard + snowboard->courseNumber * 4 + 16), x, y + 30);
             } else {
-                this->func_007234F3(0, arg1, arg2 + 30);
+                this->DrawBestTime(0, x, y + 30);
             }
         }
     }
 }
 
-/* @draft 0x007234F3 ff7 Object::func_007234F3 */
-void Object::func_007234F3(u32 *arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Draws the best time of a course below the clock.
+ * HOW: The digits are written into the text itself. Without a best time it draws dashes.
+ * Entry: the place of the best time, or 0, and the place on the screen.
+ * Exit: nothing. */
+/* @implements 0x007234F3 ff7 Object::DrawBestTime */
+void Object::DrawBestTime(u32 *time, s16 x, s16 y)
 {
-    int local_4i;
+    int white;
 
-    local_4i = -1;
-    this->func_00725BB4("BEST", arg1, arg2, local_4i, ((S_007234F3_m8 *)this)->f04);
-    if (arg0 && *arg0) {
-        this->func_00723645(arg0, (S_007235AA_C *)D_00DC9CC0);
-        this->func_007235AA("00'00\"000", (S_007235AA_C *)D_00DC9CC0, 48);
-        this->func_00725BB4("00'00\"000", arg1 + 72, arg2, local_4i, ((S_007234F3_m8 *)this)->f04);
+    white = -1;
+    this->DrawPanelText("BEST", x, y, white, ((BestTimePanel *)this)->raceLetters);
+    if (time && *time) {
+        this->SplitRaceTime(time, (RaceTimeDigits *)bestTimeDigits);
+        this->WriteTimeDigits("00'00\"000", (RaceTimeDigits *)bestTimeDigits, 48);
+        this->DrawPanelText("00'00\"000", x + 72, y, white, ((BestTimePanel *)this)->raceLetters);
     } else {
-        this->func_00725BB4(D_00947F90, arg1 + 72, arg2, local_4i, ((S_007234F3_m8 *)this)->f04);
+        this->DrawPanelText(emptyTimeText, x + 72, y, white, ((BestTimePanel *)this)->raceLetters);
     }
 }
 
-/* @draft 0x007235AA ff7 Object::func_007235AA */
-void Object::func_007235AA(char *arg0, S_007235AA_C *arg1, s8 arg2)
+/* WHAT IT DOES: Writes the digits of a time into a text.
+ * HOW: Leaves the marks between them alone. In the story the last digit, the thousandths, is
+ *      left out and the text ends there.
+ * Entry: the text, the seven digits and the number of the letter that stands for 0.
+ * Exit: nothing. */
+/* @implements 0x007235AA ff7 Object::WriteTimeDigits */
+void Object::WriteTimeDigits(char *text, RaceTimeDigits *digits, s8 zeroLetter)
 {
-    *(u8 *)arg0 = arg1->f00 + arg2;
-    *(u8 *)((char *)arg0 + 1) = arg1->f04 + arg2;
-    *(u8 *)((char *)arg0 + 3) = arg1->f08 + arg2;
-    *(u8 *)((char *)arg0 + 4) = arg1->f0C + arg2;
-    *(u8 *)((char *)arg0 + 6) = arg1->f10 + arg2;
-    *(u8 *)((char *)arg0 + 7) = arg1->f14 + arg2;
-    if (!D_00DC9C44) {
-        *(u8 *)((char *)arg0 + 8) = arg1->f18 + arg2;
+    *(u8 *)text = digits->tenMinutes + zeroLetter;
+    *(u8 *)(text + 1) = digits->minutes + zeroLetter;
+    *(u8 *)(text + 3) = digits->tenSeconds + zeroLetter;
+    *(u8 *)(text + 4) = digits->seconds + zeroLetter;
+    *(u8 *)(text + 6) = digits->tenths + zeroLetter;
+    *(u8 *)(text + 7) = digits->hundredths + zeroLetter;
+    if (!snowboardInStory) {
+        *(u8 *)(text + 8) = digits->thousandths + zeroLetter;
     } else {
-        *(u8 *)((char *)arg0 + 8) = 0;
+        *(u8 *)(text + 8) = 0;
     }
 }
 
-/* @draft 0x00723645 ff7 Object::func_00723645 */
-void Object::func_00723645(u32 *arg0, S_007235AA_C *arg1)
+/* WHAT IT DOES: Takes a time in thousandths of a second apart into seven digits.
+ * HOW: Two digits for the minutes, two for the seconds and three for the rest.
+ * Entry: the place of the time.
+ * Exit: the digits are set. */
+/* @implements 0x00723645 ff7 Object::SplitRaceTime */
+void Object::SplitRaceTime(u32 *time, RaceTimeDigits *digits)
 {
-    u32 local_Cb;
-    u32 local_8;
-    u32 local_4i;
+    u32 seconds;
+    u32 rest;
+    u32 theMinutes;
 
-    local_4i = *arg0 / 0xea60;
-    arg1->f00 = local_4i / 10;
-    arg1->f04 = local_4i - arg1->f00 * 10;
-    local_Cb = (*arg0 - local_4i * 1000 * 60) / 1000;
-    arg1->f08 = local_Cb / 10;
-    arg1->f0C = local_Cb - arg1->f08 * 10;
-    local_8 = *arg0 - local_4i * 1000 * 60 - local_Cb * 1000;
-    arg1->f10 = local_8 / 100;
-    arg1->f14 = (local_8 - arg1->f10 * 100) / 10;
-    arg1->f18 = local_8 - arg1->f10 * 100 - arg1->f14 * 10;
+    theMinutes = *time / 0xea60;
+    digits->tenMinutes = theMinutes / 10;
+    digits->minutes = theMinutes - digits->tenMinutes * 10;
+    seconds = (*time - theMinutes * 1000 * 60) / 1000;
+    digits->tenSeconds = seconds / 10;
+    digits->seconds = seconds - digits->tenSeconds * 10;
+    rest = *time - theMinutes * 1000 * 60 - seconds * 1000;
+    digits->tenths = rest / 100;
+    digits->hundredths = (rest - digits->tenths * 100) / 10;
+    digits->thousandths = rest - digits->tenths * 100 - digits->hundredths * 10;
 }
 
-/* @draft 0x0072373D ff7 Object::func_0072373D */
-void Object::func_0072373D(u16 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Draws the speed of the rider with its sign and its unit.
+ * HOW: Fills the digits into a ready text of eight letters; zeros in front stay blank.
+ * Entry: the speed and the place of the right end of the text.
+ * Exit: nothing. */
+/* @implements 0x0072373D ff7 Object::DrawRiderSpeed */
+void Object::DrawRiderSpeed(u16 speed, s16 x, s16 y)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g[1];
-    int local_4i;
+    int tens;
+    int myHundreds;
+    int colour;
+    int ones;
+    int ownText[1];
+    int textEnd;
 
-    local_8g[0] = D_00948468;
-    local_4i = D_0094846C;
-    local_10e = -1;
-    local_14g = arg0 / 100;
-    local_18 = (arg0 - local_14g * 100) / 10;
-    local_Cg = arg0 - local_14g * 100 - local_18 * 10;
-    if (D_00917950->f270 == 1) {
-        if (local_14g) {
-            *(u8 *)((char *)local_8g + 2) = local_14g + 16;
+    ownText[0] = speedTextStart;
+    textEnd = speedTextEnd;
+    colour = -1;
+    myHundreds = speed / 100;
+    tens = (speed - myHundreds * 100) / 10;
+    ones = speed - myHundreds * 100 - tens * 10;
+    if (snowboard->drawsFrame == 1) {
+        if (myHundreds) {
+            *(u8 *)((char *)ownText + 2) = myHundreds + 16;
         }
-        if (local_14g || local_18) {
-            *(u8 *)((char *)local_8g + 3) = local_18 + 16;
+        if (myHundreds || tens) {
+            *(u8 *)((char *)ownText + 3) = tens + 16;
         }
-        *(u8 *)&local_4i = local_Cg + 16;
-        this->func_00725BB4((char *)(int)local_8g, arg1 - 112, arg2, local_10e, ((S_0072373D_m1C *)this)->f04);
+        *(u8 *)&textEnd = ones + 16;
+        this->DrawPanelText((char *)ownText, x - 112, y, colour, ((RiderSpeedPanel *)this)->raceLetters);
     }
 }
 
-/* @draft 0x0072380E ff7 Object::func_0072380E */
-void Object::func_0072380E(void)
+/* WHAT IT DOES: Draws what was gathered for the menus of the snowboard game.
+ * HOW: Hands the work on to FlushMenuLists.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0072380E ff7 Object::DrawSnowboardMenus */
+void Object::DrawSnowboardMenus(void)
 {
-    this->func_007249BE();
+    this->FlushMenuLists();
 }
 
-/* @draft 0x00723821 ff7 Object::func_00723821 */
-void Object::func_00723821(void)
+/* WHAT IT DOES: Draws the sign of the pause in the story over a darkened picture.
+ * HOW: The sign is one letter of the set, in a flashing grey. The black lies at half strength.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00723821 ff7 Object::DrawStoryPause */
+void Object::DrawStoryPause(void)
 {
-    int local_8a;
-    s16 local_4i;
+    int colour;
+    s16 text;
 
-    local_4i = D_00948500;
-    if (D_00917950->f270 == 1) {
-        local_8a = this->func_007247AC();
-        this->func_00725BB4((char *)(int)&local_4i, 268, 229, local_8a, ((S_00723821_mC *)this)->f08);
-        this->func_00723F54(128);
-        this->func_007249BE();
+    text = storyPauseText;
+    if (snowboard->drawsFrame == 1) {
+        colour = this->GetFlashColour();
+        this->DrawPanelText((char *)&text, 268, 229, colour, ((StoryPausePanel *)this)->menuLetters);
+        this->DrawPanelBlackVeil(128);
+        this->FlushMenuLists();
     }
 }
 
-/* @draft 0x00723888 ff7 Object::func_00723888 */
-void Object::func_00723888(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Draws one of the menus of the snowboard game with its frame and its cursor.
+ * HOW: A menu is an entry of 20 bytes: the place of its first line, the number of lines, the
+ *      place and size of the frame and its texts. The lines are 32 apart; the chosen one and
+ *      the cursor flash.
+ * Entry: the number of the menu and of the chosen line.
+ * Exit: nothing. */
+/* @implements 0x00723888 ff7 Object::DrawPanelMenu */
+void Object::DrawPanelMenu(s16 menuNumber, s16 cursor)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    S_00723888_m4 *local_4i;
+    int myFlash;
+    int theLine;
+    int y;
+    int x;
+    PanelMenu *menu;
 
-    local_4i = (S_00723888_m4 *)(arg0 * 20 + (int)D_00947FE8);
-    local_8f = local_4i->f00;
-    local_Cf = local_4i->f02;
-    if (D_00917950->f270 == 1) {
-        local_14i = this->func_007247AC();
-        for (local_10d = 0; local_10d < local_4i->f04; local_10d++, local_Cf += 32) {
-            this->func_00725BB4((char *)local_4i->f10[local_10d], local_8f, local_Cf, local_10d == arg1 ? local_14i : -1, ((S_00723888_m18 *)this)->f08);
+    menu = (PanelMenu *)(menuNumber * 20 + (int)panelMenus);
+    x = menu->textX;
+    y = menu->textY;
+    if (snowboard->drawsFrame == 1) {
+        myFlash = this->GetFlashColour();
+        for (theLine = 0; theLine < menu->lineCount; theLine++, y += 32) {
+            this->DrawPanelText((char *)menu->lines[theLine], x, y, theLine == cursor ? myFlash : -1, ((PanelMenuPanel *)this)->menuLetters);
         }
-        this->func_00725BB4(D_00948504, local_8f - 18, arg1 * 32 + local_4i->f02, local_14i, ((S_00723888_m18 *)this)->f08);
-        this->func_00723A40(local_4i->f06, local_4i->f08, local_4i->f0A, local_4i->f0C);
+        this->DrawPanelText(menuCursorText, x - 18, cursor * 32 + menu->textY, myFlash, ((PanelMenuPanel *)this)->menuLetters);
+        this->DrawPanelFrame(menu->frameX, menu->frameY, menu->frameWidth, menu->frameHeight);
     }
 }
 
-/* @draft 0x00723998 ff7 Object::func_00723998 */
-void Object::func_00723998(s16 arg0)
+/* WHAT IT DOES: Draws the menu of the pause: go on, try again or leave.
+ * HOW: Asks DrawPanelMenu for menu 0.
+ * Entry: the number of the chosen line.
+ * Exit: nothing. */
+/* @implements 0x00723998 ff7 Object::DrawPauseMenu */
+void Object::DrawPauseMenu(s16 cursor)
 {
-    this->func_00723888(0, arg0);
+    this->DrawPanelMenu(0, cursor);
 }
 
-/* @draft 0x007239B4 ff7 Object::func_007239B4 */
-void Object::func_007239B4(s16 arg0)
+/* WHAT IT DOES: Draws the menu of the pause in a ride against the clock, which offers options
+ *      too.
+ * HOW: Asks DrawPanelMenu for menu 1.
+ * Entry: the number of the chosen line.
+ * Exit: nothing. */
+/* @implements 0x007239B4 ff7 Object::DrawTimeAttackPauseMenu */
+void Object::DrawTimeAttackPauseMenu(s16 cursor)
 {
-    this->func_00723888(1, arg0);
+    this->DrawPanelMenu(1, cursor);
 }
 
-/* @draft 0x007239D0 ff7 Object::func_007239D0 */
-void Object::func_007239D0(s16 arg0)
+/* WHAT IT DOES: Draws the menu of the options: the ghost or the look of the slope.
+ * HOW: Asks DrawPanelMenu for menu 2.
+ * Entry: the number of the chosen line.
+ * Exit: nothing. */
+/* @implements 0x007239D0 ff7 Object::DrawOptionMenu */
+void Object::DrawOptionMenu(s16 cursor)
 {
-    this->func_00723888(2, arg0);
+    this->DrawPanelMenu(2, cursor);
 }
 
-/* @draft 0x007239EC ff7 Object::func_007239EC */
-void Object::func_007239EC(s16 arg0)
+/* WHAT IT DOES: Draws the menu that chooses the ghost.
+ * HOW: Asks DrawPanelMenu for menu 3.
+ * Entry: the number of the chosen line.
+ * Exit: nothing. */
+/* @implements 0x007239EC ff7 Object::DrawGhostMenu */
+void Object::DrawGhostMenu(s16 cursor)
 {
-    this->func_00723888(3, arg0);
+    this->DrawPanelMenu(3, cursor);
 }
 
-/* @draft 0x00723A08 ff7 Object::func_00723A08 */
-void Object::func_00723A08(s16 arg0)
+/* WHAT IT DOES: Draws the menu that chooses snow or the checked slope.
+ * HOW: Asks DrawPanelMenu for menu 4.
+ * Entry: the number of the chosen line.
+ * Exit: nothing. */
+/* @implements 0x00723A08 ff7 Object::DrawSurfaceMenu */
+void Object::DrawSurfaceMenu(s16 cursor)
 {
-    this->func_00723888(4, arg0);
+    this->DrawPanelMenu(4, cursor);
 }
 
-/* @draft 0x00723A24 ff7 Object::func_00723A24 */
-void Object::func_00723A24(s16 arg0)
+/* WHAT IT DOES: Draws the menu at the end of a ride: try again or leave.
+ * HOW: Asks DrawPanelMenu for menu 5.
+ * Entry: the number of the chosen line.
+ * Exit: nothing. */
+/* @implements 0x00723A24 ff7 Object::DrawEndMenu */
+void Object::DrawEndMenu(s16 cursor)
 {
-    this->func_00723888(5, arg0);
+    this->DrawPanelMenu(5, cursor);
 }
 
-/* @draft 0x00723A40 ff7 Object::func_00723A40 */
-void Object::func_00723A40(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a frame with a dark field inside it.
+ * HOW: The picture of the frame is stretched to the size. The field is black at half strength,
+ *      4 smaller at the left and right and 2 at the top and bottom.
+ * Entry: the place and the size on the 640 by 480 grid.
+ * Exit: nothing. */
+/* @implements 0x00723A40 ff7 Object::DrawPanelFrame */
+void Object::DrawPanelFrame(int xArg, int yArg, int width, int height)
 {
-    S_00723A40_m14 *local_14i;
-    S_00723A40_m10 *local_10d;
-    S_00723A40_mC *local_Cf;
-    S_00723A40_m8 *local_8f;
-    u8 local_4i[4];
+    ScreenVertex *bottomRight;
+    ScreenVertex *theTopRight;
+    ScreenVertex *bottomLeft;
+    ScreenVertex *cornerA;
+    u8 colourBuffer[4];
 
-    func_0066DC3B(1, ((S_00723A40_m18 *)this)->f0C);
-    local_8f = (S_00723A40_m8 *)((S_00723A40_m18 *)this)->f0C->f70;
-    local_8f->f00 = (float)(arg0 / D_00DC9CBC) + (float)D_00DC9CDC;
-    local_8f->f04 = (float)(arg1 / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_8f->f08 = 0;
-    local_8f->f0C = 0x3f800000;
-    local_8f->f10 = -1;
-    local_8f->f14 = -0x1000000;
-    local_8f->f18 = 0;
-    local_8f->f1C = 0;
-    local_Cf = (S_00723A40_mC *)((int)((S_00723A40_m18 *)this)->f0C->f70 + 32);
-    local_Cf->f00 = (float)(arg0 / D_00DC9CBC) + (float)D_00DC9CDC;
-    local_Cf->f04 = (float)((arg1 + arg3) / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_Cf->f08 = 0;
-    local_Cf->f0C = 0x3f800000;
-    local_Cf->f10 = -1;
-    local_Cf->f14 = -0x1000000;
-    local_Cf->f18 = 0;
-    local_Cf->f1C = 0x3f800000;
-    local_10d = (S_00723A40_m10 *)((int)((S_00723A40_m18 *)this)->f0C->f70 + 64);
-    local_10d->f00 = (float)((arg0 + arg2) / D_00DC9CBC) + (float)D_00DC9CDC;
-    local_10d->f04 = (float)(arg1 / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_10d->f08 = 0;
-    local_10d->f0C = 0x3f800000;
-    local_10d->f10 = -1;
-    local_10d->f14 = -0x1000000;
-    local_10d->f18 = 0x3f800000;
-    local_10d->f1C = 0;
-    local_14i = (S_00723A40_m14 *)((int)((S_00723A40_m18 *)this)->f0C->f70 + 96);
-    local_14i->f00 = (float)((arg0 + arg2) / D_00DC9CBC) + (float)D_00DC9CDC;
-    local_14i->f04 = (float)((arg1 + arg3) / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_14i->f08 = 0;
-    local_14i->f0C = 0x3f800000;
-    local_14i->f10 = -1;
-    local_14i->f14 = -0x1000000;
-    local_14i->f18 = 0x3f800000;
-    local_14i->f1C = 0x3f800000;
-    local_4i[0] = 0;
-    local_4i[1] = 0;
-    local_4i[2] = 0;
-    local_4i[3] = 127;
-    this->func_00723FCE((int *)(int)local_4i, arg0 + 4, arg1 + 2, arg2 - 8, arg3 - 4, ((S_00723A40_m18 *)this)->f10);
+    ReserveSpritePrimitives(1, ((FramePanel *)this)->frameList);
+    cornerA = ((FramePanel *)this)->frameList->currentVertices;
+    cornerA->x = (float)(xArg / panelDivisorX) + (float)panelLeft;
+    cornerA->y = (float)(yArg / panelDivisorY) + (float)panelTop;
+    cornerA->z = 0;
+    cornerA->rhw = 0x3f800000;
+    cornerA->colour = -1;
+    cornerA->specular = -0x1000000;
+    cornerA->u = 0;
+    cornerA->v = 0;
+    bottomLeft = ((FramePanel *)this)->frameList->currentVertices + 1;
+    bottomLeft->x = (float)(xArg / panelDivisorX) + (float)panelLeft;
+    bottomLeft->y = (float)((yArg + height) / panelDivisorY) + (float)panelTop;
+    bottomLeft->z = 0;
+    bottomLeft->rhw = 0x3f800000;
+    bottomLeft->colour = -1;
+    bottomLeft->specular = -0x1000000;
+    bottomLeft->u = 0;
+    bottomLeft->v = 0x3f800000;
+    theTopRight = ((FramePanel *)this)->frameList->currentVertices + 2;
+    theTopRight->x = (float)((xArg + width) / panelDivisorX) + (float)panelLeft;
+    theTopRight->y = (float)(yArg / panelDivisorY) + (float)panelTop;
+    theTopRight->z = 0;
+    theTopRight->rhw = 0x3f800000;
+    theTopRight->colour = -1;
+    theTopRight->specular = -0x1000000;
+    theTopRight->u = 0x3f800000;
+    theTopRight->v = 0;
+    bottomRight = ((FramePanel *)this)->frameList->currentVertices + 3;
+    bottomRight->x = (float)((xArg + width) / panelDivisorX) + (float)panelLeft;
+    bottomRight->y = (float)((yArg + height) / panelDivisorY) + (float)panelTop;
+    bottomRight->z = 0;
+    bottomRight->rhw = 0x3f800000;
+    bottomRight->colour = -1;
+    bottomRight->specular = -0x1000000;
+    bottomRight->u = 0x3f800000;
+    bottomRight->v = 0x3f800000;
+    colourBuffer[0] = 0;
+    colourBuffer[1] = 0;
+    colourBuffer[2] = 0;
+    colourBuffer[3] = 127;
+    this->DrawPanelSquare((int *)colourBuffer, xArg + 4, yArg + 2, width - 8, height - 4, ((FramePanel *)this)->shadeList);
 }
 
-/* @draft 0x00723CB0 ff7 Object::func_00723CB0 */
-void Object::func_00723CB0(void)
+/* WHAT IT DOES: Draws the sky behind the slope and, in the story, the mountains.
+ * HOW: The tilt of the camera moves all up and down, its turn moves the mountains sideways. The
+ *      mountains go once round in 1024 steps of 64 pixels to a tile, and tiles are drawn until
+ *      the screen is filled. The sky is three bands of two colours at the Gold Saucer and the
+ *      last two of them in the story. All places are on the PSX grid of 320 by 240 with the
+ *      middle at 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00723CB0 ff7 Object::DrawSlopeBackground */
+void Object::DrawSlopeBackground(void)
 {
-    int local_4Cm;
-    int local_48g;
-    S_00723CB0_m44 *local_44e;
-    u8 local_40g;
-    s16 local_3Ch;
-    s16 local_38a;
-    int local_34p;
-    int local_30a[9];
-    s16 local_Cj;
-    s16 local_8h;
-    S_00723CB0_m4 *local_4i;
+    int bandPlace;
+    int bandCount;
+    SkyBand *band;
+    u8 textureX;
+    s16 theQuarter;
+    s16 tileX;
+    int thisHorizon;
+    int onePacketRoom[9];
+    s16 turn;
+    s16 theTilt;
+    BackgroundPacket *oneTile;
 
-    if (D_00917950->f270 == 1) {
-        local_4i = (S_00723CB0_m4 *)(int)local_30a;
-        local_8h = (int)(D_00DC9250 * 4096.0f / 6.28318530718);
-        local_Cj = (int)(D_00DC9254 * 4096.0f / 6.28318530718);
-        local_38a = local_8h;
-        if (local_38a >= 0x800) {
-            local_38a |= 0xf000;
+    if (snowboard->drawsFrame == 1) {
+        oneTile = (BackgroundPacket *)onePacketRoom;
+        theTilt = (int)(slopeCameraAngles * 4096.0f / 6.28318530718);
+        turn = (int)(slopeCameraAngleTurn * 4096.0f / 6.28318530718);
+        tileX = theTilt;
+        if (tileX >= 0x800) {
+            tileX |= 0xf000;
         }
-        local_34p = -(local_38a >> 2) - 64;
-        if (D_00DC9C44 == 1) {
-            local_38a = 0x400 - (local_Cj >> 2) & 0x3ff;
-            local_40g = local_38a & 0xc0;
-            local_3Ch = local_38a >> 8;
-            local_38a = -((local_38a & 0x3f) + 160);
+        thisHorizon = -(tileX >> 2) - 64;
+        if (snowboardInStory == 1) {
+            tileX = 0x400 - (turn >> 2) & 0x3ff;
+            textureX = tileX & 0xc0;
+            theQuarter = tileX >> 8;
+            tileX = -((tileX & 0x3f) + 160);
             while (1) {
-                local_4i->f04 = 0x65000000;
-                local_4i->f08 = local_34p << 16 | *(int *)&local_38a & 0xffff;
-                local_4i->f0C = local_40g;
-                local_4i->f10 = (int)D_00800040;
-                this->func_00724206((S_00724206_8 *)local_4i, local_3Ch);
-                local_38a += 64;
-                if (local_38a >= 160) {
+                oneTile->firstColour = 0x65000000;
+                oneTile->firstPlace = thisHorizon << 16 | *(int *)&tileX & 0xffff;
+                oneTile->secondColour = textureX;
+                oneTile->secondPlace = 0x800040;
+                this->DrawMountainTile((MountainTile *)oneTile, theQuarter);
+                tileX += 64;
+                if (tileX >= 160) {
                     break;
                 }
-                local_40g += 64;
-                if (!local_40g) {
-                    local_3Ch = local_3Ch + 1 & 3;
+                textureX += 64;
+                if (!textureX) {
+                    theQuarter = theQuarter + 1 & 3;
                 }
             }
         }
-        local_34p += 96;
-        if (!D_00DC9C44) {
-            local_48g = 3;
-            local_44e = (S_00723CB0_m44 *)D_00948598;
+        thisHorizon += 96;
+        if (!snowboardInStory) {
+            bandCount = 3;
+            band = (SkyBand *)saucerSkyBands;
         } else {
-            local_48g = 2;
-            local_44e = (S_00723CB0_m44 *)D_009485A4;
+            bandCount = 2;
+            band = (SkyBand *)storySkyBands;
         }
-        for (; local_48g--; local_44e++) {
-            local_4i->f0C = local_44e->f04;
-            local_4i->f04 = local_4i->f0C;
-            local_4i->f1C = local_44e->f08;
-            local_4i->f14 = local_4i->f1C;
-            local_4Cm = local_34p + local_44e->f00 << 16;
-            local_4i->f08 = local_4Cm | 0xff60;
-            local_4i->f10 = local_4Cm | 0xa0;
-            local_4Cm += local_44e->f02 << 16;
-            local_4i->f18 = local_4Cm | 0xff60;
-            local_4i->f20 = local_4Cm | 0xa0;
-            this->func_007244DF((S_007244DF_8 *)local_4i);
+        for (; bandCount--; band++) {
+            oneTile->secondColour = band->topColour;
+            oneTile->firstColour = oneTile->secondColour;
+            oneTile->fourthColour = band->bottomColour;
+            oneTile->thirdColour = oneTile->fourthColour;
+            bandPlace = thisHorizon + band->top << 16;
+            oneTile->firstPlace = bandPlace | 0xff60;
+            oneTile->secondPlace = bandPlace | 0xa0;
+            bandPlace += band->height << 16;
+            oneTile->thirdPlace = bandPlace | 0xff60;
+            oneTile->fourthPlace = bandPlace | 0xa0;
+            this->DrawSkyBand((SkyBandPacket *)oneTile);
         }
-        this->func_0072491A();
+        this->FlushBackgroundLists();
     }
 }
 
-/* @draft 0x00723F13 ff7 Object::func_00723F13 */
-void Object::func_00723F13(u8 arg0)
+/* WHAT IT DOES: Lays white over the whole screen.
+ * HOW: Draws a square of the full size with the given strength.
+ * Entry: the strength, 0 to 255.
+ * Exit: nothing. */
+/* @implements 0x00723F13 ff7 Object::DrawPanelWhiteVeil */
+void Object::DrawPanelWhiteVeil(u8 strength)
 {
-    u8 local_4i[4];
+    u8 colour[4];
 
-    local_4i[0] = 255;
-    local_4i[1] = 255;
-    local_4i[2] = 255;
-    local_4i[3] = arg0;
-    this->func_00723FCE((int *)(int)local_4i, 0, 0, 640, 480, (S_00428FFC_mC *)*(int *)this);
+    colour[0] = 255;
+    colour[1] = 255;
+    colour[2] = 255;
+    colour[3] = strength;
+    this->DrawPanelSquare((int *)colour, 0, 0, 640, 480, (DrawingList *)*(int *)this);
 }
 
-/* @draft 0x00723F54 ff7 Object::func_00723F54 */
-void Object::func_00723F54(u8 arg0)
+/* WHAT IT DOES: Lays black over the whole screen.
+ * HOW: Draws a square of the full size with the given strength.
+ * Entry: the strength, 0 to 255.
+ * Exit: nothing. */
+/* @implements 0x00723F54 ff7 Object::DrawPanelBlackVeil */
+void Object::DrawPanelBlackVeil(u8 strength)
 {
-    u8 local_4i[4];
+    u8 colour[4];
 
-    local_4i[0] = 0;
-    local_4i[1] = 0;
-    local_4i[2] = 0;
-    local_4i[3] = arg0;
-    this->func_00723FCE((int *)(int)local_4i, 0, 0, 640, 480, (S_00428FFC_mC *)*(int *)this);
+    colour[0] = 0;
+    colour[1] = 0;
+    colour[2] = 0;
+    colour[3] = strength;
+    this->DrawPanelSquare((int *)colour, 0, 0, 640, 480, (DrawingList *)*(int *)this);
 }
 
-/* @draft 0x00723F95 ff7 Object::func_00723F95 */
-void Object::func_00723F95(int arg0)
+/* WHAT IT DOES: Fills the whole screen with one colour.
+ * HOW: Sets the upper byte of the colour to 255 so that nothing shines through.
+ * Entry: the colour.
+ * Exit: nothing. */
+/* @implements 0x00723F95 ff7 Object::FillPanelScreen */
+void Object::FillPanelScreen(int colour)
 {
-    int local_4i[1];
+    int solidColour[1];
 
-    local_4i[0] = arg0;
-    *(u8 *)((char *)local_4i + 3) = 255;
-    this->func_00723FCE((int *)(int)local_4i, 0, 0, 640, 480, (S_00428FFC_mC *)*(int *)this);
+    solidColour[0] = colour;
+    *(u8 *)((char *)solidColour + 3) = 255;
+    this->DrawPanelSquare(solidColour, 0, 0, 640, 480, (DrawingList *)*(int *)this);
 }
 
-/* @draft 0x00723FCE ff7 Object::func_00723FCE */
-void Object::func_00723FCE(int *arg0, int arg1, int arg2, int arg3, int arg4, S_00428FFC_mC *arg5)
+/* WHAT IT DOES: Adds a square in one colour to a drawing list of the panel.
+ * HOW: Writes four corners at the front of the picture, the left ones first. Draws nothing in
+ *      the steps that only catch up with the clock.
+ * Entry: the colour, the place and the size on the 640 by 480 grid, and the list.
+ * Exit: nothing. */
+/* @implements 0x00723FCE ff7 Object::DrawPanelSquare */
+void Object::DrawPanelSquare(int *colourArg, int xArg, int yArg, int width, int height, DrawingList *list)
 {
-    S_00723FCE_m10 *local_10i;
-    S_00723FCE_mC *local_Cd;
-    S_00723FCE_m8 *local_8e;
-    S_00723FCE_m4 *local_4i;
+    ScreenVertex *bottomRight;
+    ScreenVertex *theTopRight;
+    ScreenVertex *bottomLeft;
+    ScreenVertex *cornerA;
 
-    if (D_00917950->f270 == 1) {
-        func_0066DC3B(1, arg5);
-        local_4i = (S_00723FCE_m4 *)arg5->f70;
-        local_4i->f00 = (float)(arg1 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_4i->f04 = (float)(arg2 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_4i->f08 = 0;
-        local_4i->f0C = 0x3f800000;
-        local_4i->f10 = *arg0;
-        local_4i->f14 = -0x1000000;
-        local_4i->f18 = 0;
-        local_4i->f1C = 0;
-        local_8e = (S_00723FCE_m8 *)((int)arg5->f70 + 32);
-        local_8e->f00 = (float)(arg1 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_8e->f04 = (float)((arg2 + arg4) / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_8e->f08 = 0;
-        local_8e->f0C = 0x3f800000;
-        local_8e->f10 = *arg0;
-        local_8e->f14 = -0x1000000;
-        local_8e->f18 = 0;
-        local_8e->f1C = 0x3f800000;
-        local_Cd = (S_00723FCE_mC *)((int)arg5->f70 + 64);
-        local_Cd->f00 = (float)((arg1 + arg3) / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_Cd->f04 = (float)(arg2 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_Cd->f08 = 0;
-        local_Cd->f0C = 0x3f800000;
-        local_Cd->f10 = *arg0;
-        local_Cd->f14 = -0x1000000;
-        local_Cd->f18 = 0x3f800000;
-        local_Cd->f1C = 0;
-        local_10i = (S_00723FCE_m10 *)((int)arg5->f70 + 96);
-        local_10i->f00 = (float)((arg1 + arg3) / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_10i->f04 = (float)((arg2 + arg4) / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_10i->f08 = 0;
-        local_10i->f0C = 0x3f800000;
-        local_10i->f10 = *arg0;
-        local_10i->f14 = -0x1000000;
-        local_10i->f18 = 0x3f800000;
-        local_10i->f1C = 0x3f800000;
+    if (snowboard->drawsFrame == 1) {
+        ReserveSpritePrimitives(1, list);
+        cornerA = list->currentVertices;
+        cornerA->x = (float)(xArg / panelDivisorX) + (float)panelLeft;
+        cornerA->y = (float)(yArg / panelDivisorY) + (float)panelTop;
+        cornerA->z = 0;
+        cornerA->rhw = 0x3f800000;
+        cornerA->colour = *colourArg;
+        cornerA->specular = -0x1000000;
+        cornerA->u = 0;
+        cornerA->v = 0;
+        bottomLeft = list->currentVertices + 1;
+        bottomLeft->x = (float)(xArg / panelDivisorX) + (float)panelLeft;
+        bottomLeft->y = (float)((yArg + height) / panelDivisorY) + (float)panelTop;
+        bottomLeft->z = 0;
+        bottomLeft->rhw = 0x3f800000;
+        bottomLeft->colour = *colourArg;
+        bottomLeft->specular = -0x1000000;
+        bottomLeft->u = 0;
+        bottomLeft->v = 0x3f800000;
+        theTopRight = list->currentVertices + 2;
+        theTopRight->x = (float)((xArg + width) / panelDivisorX) + (float)panelLeft;
+        theTopRight->y = (float)(yArg / panelDivisorY) + (float)panelTop;
+        theTopRight->z = 0;
+        theTopRight->rhw = 0x3f800000;
+        theTopRight->colour = *colourArg;
+        theTopRight->specular = -0x1000000;
+        theTopRight->u = 0x3f800000;
+        theTopRight->v = 0;
+        bottomRight = list->currentVertices + 3;
+        bottomRight->x = (float)((xArg + width) / panelDivisorX) + (float)panelLeft;
+        bottomRight->y = (float)((yArg + height) / panelDivisorY) + (float)panelTop;
+        bottomRight->z = 0;
+        bottomRight->rhw = 0x3f800000;
+        bottomRight->colour = *colourArg;
+        bottomRight->specular = -0x1000000;
+        bottomRight->u = 0x3f800000;
+        bottomRight->v = 0x3f800000;
     }
 }
 
-/* @draft 0x00724206 ff7 Object::func_00724206 */
-void Object::func_00724206(S_00724206_8 *arg0, int arg1)
+/* WHAT IT DOES: Draws one tile of the mountains behind the story's slope.
+ * HOW: There are two pictures of 128 pixels for each quarter of the way round, and a tile is
+ *      one half of a picture. The place is doubled from the PSX grid; the depth lies just
+ *      before the far end.
+ * Entry: the tile and the quarter from 0 to 3.
+ * Exit: nothing. */
+/* @implements 0x00724206 ff7 Object::DrawMountainTile */
+void Object::DrawMountainTile(MountainTile *tile, int quarter)
 {
-    S_00724206_m30 *local_30k;
-    S_00724206_m2C *local_2Ck;
-    S_00724206_m28 *local_28i;
-    S_00724206_m24 *local_24g;
-    S_00724206_m20 *local_20d;
-    int local_1Ch;
-    int local_18c;
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    ScreenVertex *bottomRight;
+    ScreenVertex *cornerCPointer;
+    ScreenVertex *oneBottomLeft;
+    ScreenVertex *topLeft;
+    HalfPictureCorners *halfPicture;
+    int theHeight;
+    int tileY;
+    int tileX;
+    int halfVal;
+    int whiteNow;
+    int picture;
+    int width;
 
-    local_20d = (S_00724206_m20 *)D_00948060;
-    local_Cj = -1;
-    local_8h = arg0->f0C / 128 + arg1 * 2;
-    local_10a = arg0->f0C / 64;
-    if (local_10a & 1) {
-        local_20d = (S_00724206_m20 *)D_00948080;
+    halfPicture = (HalfPictureCorners *)leftHalfCorners;
+    whiteNow = -1;
+    picture = tile->textureX / 128 + quarter * 2;
+    halfVal = tile->textureX / 64;
+    if (halfVal & 1) {
+        halfPicture = (HalfPictureCorners *)rightHalfCorners;
     }
-    func_0066DC3B(1, (S_00428FFC_mC *)((int *)this)[local_8h + 6]);
-    local_14p = arg0->f08 * 2 + 320;
-    local_18c = arg0->f0A * 2 + 240;
-    local_4i = arg0->f10 * 2;
-    local_1Ch = arg0->f12 * 2;
-    local_24g = (S_00724206_m24 *)*(int *)((char *)((int *)this)[local_8h + 6] + 112);
-    local_24g->f00 = (float)(local_14p / D_00DC9CBC) + (float)D_00DC9CDC;
-    local_24g->f04 = (float)(local_18c / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_24g->f08 = 0x3f7ff972;
-    local_24g->f0C = 0x3f800000;
-    local_24g->f10 = local_Cj;
-    local_24g->f14 = -0x1000000;
-    local_24g->f18 = local_20d->f00;
-    local_24g->f1C = local_20d->f04;
-    local_28i = (S_00724206_m28 *)(*(int *)((char *)((int *)this)[local_8h + 6] + 112) + 32);
-    local_28i->f00 = (float)(local_14p / D_00DC9CBC) + (float)D_00DC9CDC;
-    local_28i->f04 = (float)((local_18c + local_1Ch) / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_28i->f08 = 0x3f7ff972;
-    local_28i->f0C = 0x3f800000;
-    local_28i->f10 = local_Cj;
-    local_28i->f14 = -0x1000000;
-    local_28i->f18 = local_20d->f08;
-    local_28i->f1C = local_20d->f0C;
-    local_2Ck = (S_00724206_m2C *)(*(int *)((char *)((int *)this)[local_8h + 6] + 112) + 64);
-    local_2Ck->f00 = (float)((local_14p + local_4i) / D_00DC9CBC) + (float)D_00DC9CDC;
-    local_2Ck->f04 = (float)(local_18c / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_2Ck->f08 = 0x3f7ff972;
-    local_2Ck->f0C = 0x3f800000;
-    local_2Ck->f10 = local_Cj;
-    local_2Ck->f14 = -0x1000000;
-    local_2Ck->f18 = local_20d->f10;
-    local_2Ck->f1C = local_20d->f14;
-    local_30k = (S_00724206_m30 *)(*(int *)((char *)((int *)this)[local_8h + 6] + 112) + 96);
-    local_30k->f00 = (float)((local_14p + local_4i) / D_00DC9CBC) + (float)D_00DC9CDC;
-    local_30k->f04 = (float)((local_18c + local_1Ch) / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_30k->f08 = 0x3f7ff972;
-    local_30k->f0C = 0x3f800000;
-    local_30k->f10 = local_Cj;
-    local_30k->f14 = -0x1000000;
-    local_30k->f18 = local_20d->f18;
-    local_30k->f1C = local_20d->f1C;
+    ReserveSpritePrimitives(1, (DrawingList *)((int *)this)[picture + 6]);
+    tileX = tile->x * 2 + 320;
+    tileY = tile->y * 2 + 240;
+    width = tile->width * 2;
+    theHeight = tile->height * 2;
+    topLeft = (ScreenVertex *)*(int *)((char *)((int *)this)[picture + 6] + 112);
+    topLeft->x = (float)(tileX / panelDivisorX) + (float)panelLeft;
+    topLeft->y = (float)(tileY / panelDivisorY) + (float)panelTop;
+    topLeft->z = 0x3f7ff972;
+    topLeft->rhw = 0x3f800000;
+    topLeft->colour = whiteNow;
+    topLeft->specular = -0x1000000;
+    topLeft->u = halfPicture->topLeftU;
+    topLeft->v = halfPicture->topLeftV;
+    oneBottomLeft = (ScreenVertex *)(*(int *)((char *)((int *)this)[picture + 6] + 112) + 32);
+    oneBottomLeft->x = (float)(tileX / panelDivisorX) + (float)panelLeft;
+    oneBottomLeft->y = (float)((tileY + theHeight) / panelDivisorY) + (float)panelTop;
+    oneBottomLeft->z = 0x3f7ff972;
+    oneBottomLeft->rhw = 0x3f800000;
+    oneBottomLeft->colour = whiteNow;
+    oneBottomLeft->specular = -0x1000000;
+    oneBottomLeft->u = halfPicture->bottomLeftU;
+    oneBottomLeft->v = halfPicture->bottomLeftV;
+    cornerCPointer = (ScreenVertex *)(*(int *)((char *)((int *)this)[picture + 6] + 112) + 64);
+    cornerCPointer->x = (float)((tileX + width) / panelDivisorX) + (float)panelLeft;
+    cornerCPointer->y = (float)(tileY / panelDivisorY) + (float)panelTop;
+    cornerCPointer->z = 0x3f7ff972;
+    cornerCPointer->rhw = 0x3f800000;
+    cornerCPointer->colour = whiteNow;
+    cornerCPointer->specular = -0x1000000;
+    cornerCPointer->u = halfPicture->topRightU;
+    cornerCPointer->v = halfPicture->topRightV;
+    bottomRight = (ScreenVertex *)(*(int *)((char *)((int *)this)[picture + 6] + 112) + 96);
+    bottomRight->x = (float)((tileX + width) / panelDivisorX) + (float)panelLeft;
+    bottomRight->y = (float)((tileY + theHeight) / panelDivisorY) + (float)panelTop;
+    bottomRight->z = 0x3f7ff972;
+    bottomRight->rhw = 0x3f800000;
+    bottomRight->colour = whiteNow;
+    bottomRight->specular = -0x1000000;
+    bottomRight->u = halfPicture->bottomRightU;
+    bottomRight->v = halfPicture->bottomRightV;
 }
 
-/* @draft 0x007244DF ff7 Object::func_007244DF */
-void Object::func_007244DF(S_007244DF_8 *arg0)
+/* WHAT IT DOES: Draws one band of the sky that runs from one colour to another.
+ * HOW: The band always goes over the whole width; only the heights and the colours are read. It
+ *      lies behind the mountains, right before the far end.
+ * Entry: the band with a colour and a place for each of four corners.
+ * Exit: nothing. */
+/* @implements 0x007244DF ff7 Object::DrawSkyBand */
+void Object::DrawSkyBand(SkyBandPacket *band)
 {
-    S_007244DF_m10 *local_10i;
-    S_007244DF_mC *local_Cd;
-    S_007244DF_m8 *local_8e;
-    S_007244DF_m4 *local_4i;
+    ScreenVertex *bottomRight;
+    ScreenVertex *theTopRight;
+    ScreenVertex *bottomLeft;
+    ScreenVertex *cornerA;
 
-    func_0066DC3B(1, ((S_007244DF_m14 *)this)->f14);
-    local_4i = (S_007244DF_m4 *)((S_007244DF_m14 *)this)->f14->f70;
-    local_4i->f00 = (float)D_00DC9CDC + 0.0f;
-    local_4i->f04 = (float)((arg0->f0A * 2 + 240) / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_4i->f08 = 0x3f7fff58;
-    local_4i->f0C = 0x3f800000;
-    local_4i->f10 = arg0->f04 << 16 | ~0xffffff | arg0->f05 * 256 | arg0->f06;
-    local_4i->f14 = -0x1000000;
-    local_4i->f18 = 0;
-    local_4i->f1C = 0;
-    local_8e = (S_007244DF_m8 *)((int)((S_007244DF_m14 *)this)->f14->f70 + 32);
-    local_8e->f00 = (float)D_00DC9CDC + 0.0f;
-    local_8e->f04 = (float)((arg0->f1A * 2 + 240) / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_8e->f08 = 0x3f7fff58;
-    local_8e->f0C = 0x3f800000;
-    local_8e->f10 = arg0->f14 << 16 | ~0xffffff | arg0->f15 * 256 | arg0->f16;
-    local_8e->f14 = -0x1000000;
-    local_8e->f18 = 0;
-    local_8e->f1C = 0;
-    local_Cd = (S_007244DF_mC *)((int)((S_007244DF_m14 *)this)->f14->f70 + 64);
-    local_Cd->f00 = (float)(640 / D_00DC9CBC) + (float)D_00DC9CDC;
-    local_Cd->f04 = (float)((arg0->f12 * 2 + 240) / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_Cd->f08 = 0x3f7fff58;
-    local_Cd->f0C = 0x3f800000;
-    local_Cd->f10 = arg0->f0C << 16 | ~0xffffff | arg0->f0D * 256 | arg0->f0E;
-    local_Cd->f14 = -0x1000000;
-    local_Cd->f18 = 0;
-    local_Cd->f1C = 0;
-    local_10i = (S_007244DF_m10 *)((int)((S_007244DF_m14 *)this)->f14->f70 + 96);
-    local_10i->f00 = (float)(640 / D_00DC9CBC) + (float)D_00DC9CDC;
-    local_10i->f04 = (float)((arg0->f22 * 2 + 240) / D_00DC9CB4) + (float)D_00DC9CB8;
-    local_10i->f08 = 0x3f7fff58;
-    local_10i->f0C = 0x3f800000;
-    local_10i->f10 = arg0->f1C << 16 | ~0xffffff | arg0->f1D * 256 | arg0->f1E;
-    local_10i->f14 = -0x1000000;
-    local_10i->f18 = 0;
-    local_10i->f1C = 0;
+    ReserveSpritePrimitives(1, ((SkyPanel *)this)->skyList);
+    cornerA = ((SkyPanel *)this)->skyList->currentVertices;
+    cornerA->x = (float)panelLeft + 0.0f;
+    cornerA->y = (float)((band->topLeftY * 2 + 240) / panelDivisorY) + (float)panelTop;
+    cornerA->z = 0x3f7fff58;
+    cornerA->rhw = 0x3f800000;
+    cornerA->colour = band->topLeftRed << 16 | ~0xffffff | band->topLeftGreen * 256 | band->topLeftBlue;
+    cornerA->specular = -0x1000000;
+    cornerA->u = 0;
+    cornerA->v = 0;
+    bottomLeft = ((SkyPanel *)this)->skyList->currentVertices + 1;
+    bottomLeft->x = (float)panelLeft + 0.0f;
+    bottomLeft->y = (float)((band->bottomLeftY * 2 + 240) / panelDivisorY) + (float)panelTop;
+    bottomLeft->z = 0x3f7fff58;
+    bottomLeft->rhw = 0x3f800000;
+    bottomLeft->colour = band->bottomLeftRed << 16 | ~0xffffff | band->bottomLeftGreen * 256 | band->bottomLeftBlue;
+    bottomLeft->specular = -0x1000000;
+    bottomLeft->u = 0;
+    bottomLeft->v = 0;
+    theTopRight = ((SkyPanel *)this)->skyList->currentVertices + 2;
+    theTopRight->x = (float)(640 / panelDivisorX) + (float)panelLeft;
+    theTopRight->y = (float)((band->topRightY * 2 + 240) / panelDivisorY) + (float)panelTop;
+    theTopRight->z = 0x3f7fff58;
+    theTopRight->rhw = 0x3f800000;
+    theTopRight->colour = band->topRightRed << 16 | ~0xffffff | band->topRightGreen * 256 | band->topRightBlue;
+    theTopRight->specular = -0x1000000;
+    theTopRight->u = 0;
+    theTopRight->v = 0;
+    bottomRight = ((SkyPanel *)this)->skyList->currentVertices + 3;
+    bottomRight->x = (float)(640 / panelDivisorX) + (float)panelLeft;
+    bottomRight->y = (float)((band->bottomRightY * 2 + 240) / panelDivisorY) + (float)panelTop;
+    bottomRight->z = 0x3f7fff58;
+    bottomRight->rhw = 0x3f800000;
+    bottomRight->colour = band->bottomRightRed << 16 | ~0xffffff | band->bottomRightGreen * 256 | band->bottomRightBlue;
+    bottomRight->specular = -0x1000000;
+    bottomRight->u = 0;
+    bottomRight->v = 0;
 }
 
-/* @draft 0x007247AC ff7 Object::func_007247AC */
-int Object::func_007247AC(void)
+/* WHAT IT DOES: Gives a grey that swells and fades.
+ * HOW: Runs from 143 to 255 and back in 16 frames.
+ * Entry: nothing.
+ * Exit: returns the colour. */
+/* @implements 0x007247AC ff7 Object::GetFlashColour */
+int Object::GetFlashColour(void)
 {
-    int local_4i;
+    int grey;
 
-    local_4i = D_00917950->f0C & 0xf;
-    if (local_4i >= 8) {
-        local_4i = 15 - local_4i;
+    grey = snowboard->frameNumber & 0xf;
+    if (grey >= 8) {
+        grey = 15 - grey;
     }
-    local_4i = local_4i * 16 + 143;
-    return local_4i << 16 | ~0xffffff | local_4i * 256 | local_4i;
+    grey = grey * 16 + 143;
+    return grey << 16 | ~0xffffff | grey * 256 | grey;
 }
 
-/* @draft 0x007247FF ff7 Object::func_007247FF */
-void Object::func_007247FF(void)
+/* WHAT IT DOES: Sends the texts, the titles and the veil of the race to the screen.
+ * HOW: Render feature 2 is off meanwhile. The pictures without mixing come first; the title for
+ *      more speed and the veil are drawn in pass 1. Each list is marked as empty after it is
+ *      drawn.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007247FF ff7 Object::FlushRaceLists */
+void Object::FlushRaceLists(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    func_0066070A(2, 0, local_4i);
-    func_0066E00A(((S_007247FF_m8 *)this)->f04, local_4i);
-    func_0066DFF5((S_0066EFC8_8 *)((S_007247FF_m8 *)this)->f04);
-    func_0066E00A(D_00DC9C94, local_4i);
-    func_0066DFF5((S_0066EFC8_8 *)D_00DC9C94);
-    func_0066E00A(D_00DC9C90, local_4i);
-    func_0066DFF5((S_0066EFC8_8 *)D_00DC9C90);
-    func_0066E00A(((S_007247FF_m8 *)this)->f38, local_4i);
-    func_0066DFF5((S_0066EFC8_8 *)((S_007247FF_m8 *)this)->f38);
-    func_00660965(1, local_4i);
-    func_0066E00A(((S_007247FF_m8 *)this)->f3C, local_4i);
-    func_0066DFF5((S_0066EFC8_8 *)((S_007247FF_m8 *)this)->f3C);
-    func_0066E00A(((S_007247FF_m8 *)this)->f00, local_4i);
-    func_0066DFF5((S_0066EFC8_8 *)((S_007247FF_m8 *)this)->f00);
-    func_00660965(0, local_4i);
-    func_0066070A(2, 1, local_4i);
+    graphics = GetGraphicsState();
+    SetRenderFeature(2, 0, graphics);
+    DrawSpriteBlocks(((RaceListsPanel *)this)->raceLetters, graphics);
+    ForgetSpriteBlocks(((RaceListsPanel *)this)->raceLetters);
+    DrawSpriteBlocks(timeResultList, graphics);
+    ForgetSpriteBlocks(timeResultList);
+    DrawSpriteBlocks(scoreResultList, graphics);
+    ForgetSpriteBlocks(scoreResultList);
+    DrawSpriteBlocks(((RaceListsPanel *)this)->titleList, graphics);
+    ForgetSpriteBlocks(((RaceListsPanel *)this)->titleList);
+    StartDrawPass(1, graphics);
+    DrawSpriteBlocks(((RaceListsPanel *)this)->boostTitleList, graphics);
+    ForgetSpriteBlocks(((RaceListsPanel *)this)->boostTitleList);
+    DrawSpriteBlocks(((RaceListsPanel *)this)->veilList, graphics);
+    ForgetSpriteBlocks(((RaceListsPanel *)this)->veilList);
+    StartDrawPass(0, graphics);
+    SetRenderFeature(2, 1, graphics);
 }
 
-/* @draft 0x0072491A ff7 Object::func_0072491A */
-void Object::func_0072491A(void)
+/* WHAT IT DOES: Sends the sky and the mountains to the screen.
+ * HOW: Render feature 2 is off meanwhile, so that everything after it lies in front.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0072491A ff7 Object::FlushBackgroundLists */
+void Object::FlushBackgroundLists(void)
 {
-    int local_8a;
-    S_0040AA70_m8 *local_4i;
+    int index;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    func_0066070A(2, 0, local_4i);
-    func_0066E00A((S_00428FFC_mC *)((int *)this)[5], local_4i);
-    func_0066DFF5((S_0066EFC8_8 *)((int *)this)[5]);
-    if (D_00DC9C44 == 1) {
-        for (local_8a = 0; local_8a < 8; local_8a++) {
-            func_0066E00A((S_00428FFC_mC *)((int *)this)[local_8a + 6], local_4i);
-            func_0066DFF5((S_0066EFC8_8 *)((int *)this)[local_8a + 6]);
+    graphics = GetGraphicsState();
+    SetRenderFeature(2, 0, graphics);
+    DrawSpriteBlocks((DrawingList *)((int *)this)[5], graphics);
+    ForgetSpriteBlocks((DrawingList *)((int *)this)[5]);
+    if (snowboardInStory == 1) {
+        for (index = 0; index < 8; index++) {
+            DrawSpriteBlocks((DrawingList *)((int *)this)[index + 6], graphics);
+            ForgetSpriteBlocks((DrawingList *)((int *)this)[index + 6]);
         }
     }
-    func_0066070A(2, 1, local_4i);
+    SetRenderFeature(2, 1, graphics);
 }
 
-/* @draft 0x007249BE ff7 Object::func_007249BE */
-void Object::func_007249BE(void)
+/* WHAT IT DOES: Sends the menus of the snowboard game to the screen.
+ * HOW: First the dark field in pass 1, then the frame and the letters. At the Gold Saucer the
+ *      field is that of the frame, in the story it is the veil over the whole screen.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007249BE ff7 Object::FlushMenuLists */
+void Object::FlushMenuLists(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    func_0066070A(2, 0, local_4i);
-    func_00660965(1, local_4i);
-    if (!D_00DC9C44) {
-        func_0066E00A(((S_007249BE_m8 *)this)->f10, local_4i);
-        func_0066DFF5((S_0066EFC8_8 *)((S_007249BE_m8 *)this)->f10);
+    graphics = GetGraphicsState();
+    SetRenderFeature(2, 0, graphics);
+    StartDrawPass(1, graphics);
+    if (!snowboardInStory) {
+        DrawSpriteBlocks(((MenuListsPanel *)this)->shadeList, graphics);
+        ForgetSpriteBlocks(((MenuListsPanel *)this)->shadeList);
     } else {
-        func_0066E00A(((S_007249BE_m8 *)this)->f00, local_4i);
-        func_0066DFF5((S_0066EFC8_8 *)((S_007249BE_m8 *)this)->f00);
+        DrawSpriteBlocks(((MenuListsPanel *)this)->veilList, graphics);
+        ForgetSpriteBlocks(((MenuListsPanel *)this)->veilList);
     }
-    func_00660965(0, local_4i);
-    func_0066E00A(((S_007249BE_m8 *)this)->f0C, local_4i);
-    func_0066DFF5((S_0066EFC8_8 *)((S_007249BE_m8 *)this)->f0C);
-    func_0066E00A(((S_007249BE_m8 *)this)->f08, local_4i);
-    func_0066DFF5((S_0066EFC8_8 *)((S_007249BE_m8 *)this)->f08);
-    func_0066070A(2, 1, local_4i);
+    StartDrawPass(0, graphics);
+    DrawSpriteBlocks(((MenuListsPanel *)this)->frameList, graphics);
+    ForgetSpriteBlocks(((MenuListsPanel *)this)->frameList);
+    DrawSpriteBlocks(((MenuListsPanel *)this)->menuLetters, graphics);
+    ForgetSpriteBlocks(((MenuListsPanel *)this)->menuLetters);
+    SetRenderFeature(2, 1, graphics);
 }
 
-/* @draft 0x00724AA0 ff7 Object::func_00724AA0 */
-void Object::func_00724AA0(void)
+/* WHAT IT DOES: Draws the picture that shows when the rider has caught the balloon for more
+ *      speed.
+ * HOW: It flashes and lets a little of the slope shine through. It takes the upper left part of
+ *      the second title picture.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00724AA0 ff7 Object::DrawBoostTitle */
+void Object::DrawBoostTitle(void)
 {
-    S_00724AA0_m14 *local_14i;
-    S_00724AA0_m10 *local_10d;
-    S_00724AA0_mC *local_Cf;
-    S_00724AA0_m8 *local_8f;
-    int local_4i;
+    ScreenVertex *bottomRight;
+    ScreenVertex *theTopRight;
+    ScreenVertex *bottomLeft;
+    ScreenVertex *cornerA;
+    int colourVar;
 
-    if (D_00917950->f270 == 1) {
-        local_4i = this->func_007247AC() & ~0x2f000000;
-        func_0066DC3B(1, ((S_00724AA0_m18 *)this)->f3C);
-        local_8f = (S_00724AA0_m8 *)((S_00724AA0_m18 *)this)->f3C->f70;
-        local_8f->f00 = (float)(140 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_8f->f04 = (float)(124 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_8f->f08 = 0;
-        local_8f->f0C = 0x3f800000;
-        local_8f->f10 = local_4i;
-        local_8f->f14 = -0x1000000;
-        local_8f->f18 = 0;
-        local_8f->f1C = 0;
-        local_Cf = (S_00724AA0_mC *)((int)((S_00724AA0_m18 *)this)->f3C->f70 + 32);
-        local_Cf->f00 = (float)(140 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_Cf->f04 = (float)(196 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_Cf->f08 = 0;
-        local_Cf->f0C = 0x3f800000;
-        local_Cf->f10 = local_4i;
-        local_Cf->f14 = -0x1000000;
-        local_Cf->f18 = 0;
-        local_Cf->f1C = 0x3f100000;
-        local_10d = (S_00724AA0_m10 *)((int)((S_00724AA0_m18 *)this)->f3C->f70 + 64);
-        local_10d->f00 = (float)(500 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_10d->f04 = (float)(124 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_10d->f08 = 0;
-        local_10d->f0C = 0x3f800000;
-        local_10d->f10 = local_4i;
-        local_10d->f14 = -0x1000000;
-        local_10d->f18 = 0x3f340000;
-        local_10d->f1C = 0;
-        local_14i = (S_00724AA0_m14 *)((int)((S_00724AA0_m18 *)this)->f3C->f70 + 96);
-        local_14i->f00 = (float)(500 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_14i->f04 = (float)(196 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_14i->f08 = 0;
-        local_14i->f0C = 0x3f800000;
-        local_14i->f10 = local_4i;
-        local_14i->f14 = -0x1000000;
-        local_14i->f18 = 0x3f340000;
-        local_14i->f1C = 0x3f100000;
-    }
-}
-
-/* @draft 0x00724CF1 ff7 Object::func_00724CF1 */
-void Object::func_00724CF1(void)
-{
-    S_00724CF1_m14 *local_14i;
-    S_00724CF1_m10 *local_10d;
-    S_00724CF1_mC *local_Cf;
-    S_00724CF1_m8 *local_8f;
-    int local_4i;
-
-    if (D_00917950->f270 == 1) {
-        local_4i = this->func_007247AC() & ~0x2f000000;
-        func_0066DC3B(1, ((S_00724CF1_m18 *)this)->f38);
-        local_8f = (S_00724CF1_m8 *)((S_00724CF1_m18 *)this)->f38->f70;
-        local_8f->f00 = (float)(90 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_8f->f04 = (float)(134 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_8f->f08 = 0;
-        local_8f->f0C = 0x3f800000;
-        local_8f->f10 = local_4i;
-        local_8f->f14 = -0x1000000;
-        local_8f->f18 = 0;
-        local_8f->f1C = 0x3eca5295;
-        local_Cf = (S_00724CF1_mC *)((int)((S_00724CF1_m18 *)this)->f38->f70 + 32);
-        local_Cf->f00 = (float)(90 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_Cf->f04 = (float)(284 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_Cf->f08 = 0;
-        local_Cf->f0C = 0x3f800000;
-        local_Cf->f10 = local_4i;
-        local_Cf->f14 = -0x1000000;
-        local_Cf->f18 = 0;
-        local_Cf->f1C = 0x3f800000;
-        local_10d = (S_00724CF1_m10 *)((int)((S_00724CF1_m18 *)this)->f38->f70 + 64);
-        local_10d->f00 = (float)(550 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_10d->f04 = (float)(134 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_10d->f08 = 0;
-        local_10d->f0C = 0x3f800000;
-        local_10d->f10 = local_4i;
-        local_10d->f14 = -0x1000000;
-        local_10d->f18 = 0x3f800000;
-        local_10d->f1C = 0x3eca5295;
-        local_14i = (S_00724CF1_m14 *)((int)((S_00724CF1_m18 *)this)->f38->f70 + 96);
-        local_14i->f00 = (float)(550 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_14i->f04 = (float)(284 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_14i->f08 = 0;
-        local_14i->f0C = 0x3f800000;
-        local_14i->f10 = local_4i;
-        local_14i->f14 = -0x1000000;
-        local_14i->f18 = 0x3f800000;
-        local_14i->f1C = 0x3f800000;
+    if (snowboard->drawsFrame == 1) {
+        colourVar = this->GetFlashColour() & ~0x2f000000;
+        ReserveSpritePrimitives(1, ((BoostTitlePanel *)this)->boostTitleList);
+        cornerA = ((BoostTitlePanel *)this)->boostTitleList->currentVertices;
+        cornerA->x = (float)(140 / panelDivisorX) + (float)panelLeft;
+        cornerA->y = (float)(124 / panelDivisorY) + (float)panelTop;
+        cornerA->z = 0;
+        cornerA->rhw = 0x3f800000;
+        cornerA->colour = colourVar;
+        cornerA->specular = -0x1000000;
+        cornerA->u = 0;
+        cornerA->v = 0;
+        bottomLeft = ((BoostTitlePanel *)this)->boostTitleList->currentVertices + 1;
+        bottomLeft->x = (float)(140 / panelDivisorX) + (float)panelLeft;
+        bottomLeft->y = (float)(196 / panelDivisorY) + (float)panelTop;
+        bottomLeft->z = 0;
+        bottomLeft->rhw = 0x3f800000;
+        bottomLeft->colour = colourVar;
+        bottomLeft->specular = -0x1000000;
+        bottomLeft->u = 0;
+        bottomLeft->v = 0x3f100000;
+        theTopRight = ((BoostTitlePanel *)this)->boostTitleList->currentVertices + 2;
+        theTopRight->x = (float)(500 / panelDivisorX) + (float)panelLeft;
+        theTopRight->y = (float)(124 / panelDivisorY) + (float)panelTop;
+        theTopRight->z = 0;
+        theTopRight->rhw = 0x3f800000;
+        theTopRight->colour = colourVar;
+        theTopRight->specular = -0x1000000;
+        theTopRight->u = 0x3f340000;
+        theTopRight->v = 0;
+        bottomRight = ((BoostTitlePanel *)this)->boostTitleList->currentVertices + 3;
+        bottomRight->x = (float)(500 / panelDivisorX) + (float)panelLeft;
+        bottomRight->y = (float)(196 / panelDivisorY) + (float)panelTop;
+        bottomRight->z = 0;
+        bottomRight->rhw = 0x3f800000;
+        bottomRight->colour = colourVar;
+        bottomRight->specular = -0x1000000;
+        bottomRight->u = 0x3f340000;
+        bottomRight->v = 0x3f100000;
     }
 }
 
-/* @draft 0x00724F42 ff7 Object::func_00724F42 */
-void Object::func_00724F42(void)
+/* WHAT IT DOES: Draws the picture that shows when a ride against the clock has beaten the best
+ *      time.
+ * HOW: It flashes like the other titles and takes the lower part of the first title picture.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00724CF1 ff7 Object::DrawNewRecordTitle */
+void Object::DrawNewRecordTitle(void)
 {
-    S_00724F42_m14 *local_14i;
-    S_00724F42_m10 *local_10d;
-    S_00724F42_mC *local_Cf;
-    S_00724F42_m8 *local_8f;
-    int local_4i;
+    ScreenVertex *bottomRight;
+    ScreenVertex *theTopRight;
+    ScreenVertex *bottomLeft;
+    ScreenVertex *cornerA;
+    int colourVar;
 
-    if (D_00917950->f270 == 1) {
-        local_4i = this->func_007247AC() & ~0x2f000000;
-        func_0066DC3B(1, ((S_00724F42_m18 *)this)->f38);
-        local_8f = (S_00724F42_m8 *)((S_00724F42_m18 *)this)->f38->f70;
-        local_8f->f00 = (float)(132 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_8f->f04 = (float)(128 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_8f->f08 = 0;
-        local_8f->f0C = 0x3f800000;
-        local_8f->f10 = local_4i;
-        local_8f->f14 = -0x1000000;
-        local_8f->f18 = 0;
-        local_8f->f1C = 0;
-        local_Cf = (S_00724F42_mC *)((int)((S_00724F42_m18 *)this)->f38->f70 + 32);
-        local_Cf->f00 = (float)(132 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_Cf->f04 = (float)(226 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_Cf->f08 = 0;
-        local_Cf->f0C = 0x3f800000;
-        local_Cf->f10 = local_4i;
-        local_Cf->f14 = -0x1000000;
-        local_Cf->f18 = 0;
-        local_Cf->f1C = 0x3eca5295;
-        local_10d = (S_00724F42_m10 *)((int)((S_00724F42_m18 *)this)->f38->f70 + 64);
-        local_10d->f00 = (float)(508 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_10d->f04 = (float)(128 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_10d->f08 = 0;
-        local_10d->f0C = 0x3f800000;
-        local_10d->f10 = local_4i;
-        local_10d->f14 = -0x1000000;
-        local_10d->f18 = 0x3f51408e;
-        local_10d->f1C = 0;
-        local_14i = (S_00724F42_m14 *)((int)((S_00724F42_m18 *)this)->f38->f70 + 96);
-        local_14i->f00 = (float)(508 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_14i->f04 = (float)(226 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_14i->f08 = 0;
-        local_14i->f0C = 0x3f800000;
-        local_14i->f10 = local_4i;
-        local_14i->f14 = -0x1000000;
-        local_14i->f18 = 0x3f51408e;
-        local_14i->f1C = 0x3eca5295;
+    if (snowboard->drawsFrame == 1) {
+        colourVar = this->GetFlashColour() & ~0x2f000000;
+        ReserveSpritePrimitives(1, ((NewRecordPanel *)this)->titleList);
+        cornerA = ((NewRecordPanel *)this)->titleList->currentVertices;
+        cornerA->x = (float)(90 / panelDivisorX) + (float)panelLeft;
+        cornerA->y = (float)(134 / panelDivisorY) + (float)panelTop;
+        cornerA->z = 0;
+        cornerA->rhw = 0x3f800000;
+        cornerA->colour = colourVar;
+        cornerA->specular = -0x1000000;
+        cornerA->u = 0;
+        cornerA->v = 0x3eca5295;
+        bottomLeft = ((NewRecordPanel *)this)->titleList->currentVertices + 1;
+        bottomLeft->x = (float)(90 / panelDivisorX) + (float)panelLeft;
+        bottomLeft->y = (float)(284 / panelDivisorY) + (float)panelTop;
+        bottomLeft->z = 0;
+        bottomLeft->rhw = 0x3f800000;
+        bottomLeft->colour = colourVar;
+        bottomLeft->specular = -0x1000000;
+        bottomLeft->u = 0;
+        bottomLeft->v = 0x3f800000;
+        theTopRight = ((NewRecordPanel *)this)->titleList->currentVertices + 2;
+        theTopRight->x = (float)(550 / panelDivisorX) + (float)panelLeft;
+        theTopRight->y = (float)(134 / panelDivisorY) + (float)panelTop;
+        theTopRight->z = 0;
+        theTopRight->rhw = 0x3f800000;
+        theTopRight->colour = colourVar;
+        theTopRight->specular = -0x1000000;
+        theTopRight->u = 0x3f800000;
+        theTopRight->v = 0x3eca5295;
+        bottomRight = ((NewRecordPanel *)this)->titleList->currentVertices + 3;
+        bottomRight->x = (float)(550 / panelDivisorX) + (float)panelLeft;
+        bottomRight->y = (float)(284 / panelDivisorY) + (float)panelTop;
+        bottomRight->z = 0;
+        bottomRight->rhw = 0x3f800000;
+        bottomRight->colour = colourVar;
+        bottomRight->specular = -0x1000000;
+        bottomRight->u = 0x3f800000;
+        bottomRight->v = 0x3f800000;
     }
 }
 
-/* @draft 0x00725193 ff7 Object::func_00725193 */
-void Object::func_00725193(int arg0)
+/* WHAT IT DOES: Draws the picture that shows when the ride against the clock begins.
+ * HOW: It flashes like the other titles and takes the upper part of the first title picture.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00724F42 ff7 Object::DrawTimeAttackTitle */
+void Object::DrawTimeAttackTitle(void)
 {
-    S_00725193_m18 *local_18;
-    S_00725193_m14 *local_14g;
-    S_00725193_m10 *local_10e;
-    S_00725193_mC *local_Cg;
-    S_00725193_m8 *local_8g;
-    int local_4i;
+    ScreenVertex *bottomRight;
+    ScreenVertex *theTopRight;
+    ScreenVertex *bottomLeft;
+    ScreenVertex *cornerA;
+    int colourVar;
 
-    local_4i = -1;
-    if (D_00917950->f270 == 1 && arg0 < 12) {
-        local_8g = (S_00725193_m8 *)(arg0 * 36 + (int)D_00947DA0);
-        func_0066DC3B(1, (S_00428FFC_mC *)*local_8g->f20);
-        local_Cg = (S_00725193_mC *)*(int *)((char *)*local_8g->f20 + 112);
-        local_Cg->f00 = (float)(local_8g->f00 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_Cg->f04 = (float)(local_8g->f04 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_Cg->f08 = 0;
-        local_Cg->f0C = 0x3f800000;
-        local_Cg->f10 = local_4i;
-        local_Cg->f14 = -0x1000000;
-        local_Cg->f18 = local_8g->f10;
-        local_Cg->f1C = local_8g->f14;
-        local_10e = (S_00725193_m10 *)(*(int *)((char *)*local_8g->f20 + 112) + 32);
-        local_10e->f00 = (float)(local_8g->f00 / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_10e->f04 = (float)((local_8g->f04 + local_8g->f0C) / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_10e->f08 = 0;
-        local_10e->f0C = 0x3f800000;
-        local_10e->f10 = local_4i;
-        local_10e->f14 = -0x1000000;
-        local_10e->f18 = local_8g->f10;
-        local_10e->f1C = local_8g->f1C;
-        local_14g = (S_00725193_m14 *)(*(int *)((char *)*local_8g->f20 + 112) + 64);
-        local_14g->f00 = (float)((local_8g->f00 + local_8g->f08) / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_14g->f04 = (float)(local_8g->f04 / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_14g->f08 = 0;
-        local_14g->f0C = 0x3f800000;
-        local_14g->f10 = local_4i;
-        local_14g->f14 = -0x1000000;
-        local_14g->f18 = local_8g->f18;
-        local_14g->f1C = local_8g->f14;
-        local_18 = (S_00725193_m18 *)(*(int *)((char *)*local_8g->f20 + 112) + 96);
-        local_18->f00 = (float)((local_8g->f00 + local_8g->f08) / D_00DC9CBC) + (float)D_00DC9CDC;
-        local_18->f04 = (float)((local_8g->f04 + local_8g->f0C) / D_00DC9CB4) + (float)D_00DC9CB8;
-        local_18->f08 = 0;
-        local_18->f0C = 0x3f800000;
-        local_18->f10 = local_4i;
-        local_18->f14 = -0x1000000;
-        local_18->f18 = local_8g->f18;
-        local_18->f1C = local_8g->f1C;
+    if (snowboard->drawsFrame == 1) {
+        colourVar = this->GetFlashColour() & ~0x2f000000;
+        ReserveSpritePrimitives(1, ((TimeAttackPanel *)this)->titleList);
+        cornerA = ((TimeAttackPanel *)this)->titleList->currentVertices;
+        cornerA->x = (float)(132 / panelDivisorX) + (float)panelLeft;
+        cornerA->y = (float)(128 / panelDivisorY) + (float)panelTop;
+        cornerA->z = 0;
+        cornerA->rhw = 0x3f800000;
+        cornerA->colour = colourVar;
+        cornerA->specular = -0x1000000;
+        cornerA->u = 0;
+        cornerA->v = 0;
+        bottomLeft = ((TimeAttackPanel *)this)->titleList->currentVertices + 1;
+        bottomLeft->x = (float)(132 / panelDivisorX) + (float)panelLeft;
+        bottomLeft->y = (float)(226 / panelDivisorY) + (float)panelTop;
+        bottomLeft->z = 0;
+        bottomLeft->rhw = 0x3f800000;
+        bottomLeft->colour = colourVar;
+        bottomLeft->specular = -0x1000000;
+        bottomLeft->u = 0;
+        bottomLeft->v = 0x3eca5295;
+        theTopRight = ((TimeAttackPanel *)this)->titleList->currentVertices + 2;
+        theTopRight->x = (float)(508 / panelDivisorX) + (float)panelLeft;
+        theTopRight->y = (float)(128 / panelDivisorY) + (float)panelTop;
+        theTopRight->z = 0;
+        theTopRight->rhw = 0x3f800000;
+        theTopRight->colour = colourVar;
+        theTopRight->specular = -0x1000000;
+        theTopRight->u = 0x3f51408e;
+        theTopRight->v = 0;
+        bottomRight = ((TimeAttackPanel *)this)->titleList->currentVertices + 3;
+        bottomRight->x = (float)(508 / panelDivisorX) + (float)panelLeft;
+        bottomRight->y = (float)(226 / panelDivisorY) + (float)panelTop;
+        bottomRight->z = 0;
+        bottomRight->rhw = 0x3f800000;
+        bottomRight->colour = colourVar;
+        bottomRight->specular = -0x1000000;
+        bottomRight->u = 0x3f51408e;
+        bottomRight->v = 0x3eca5295;
     }
 }
 
-/* @draft 0x0072542C ff7 Object::func_0072542C */
-void Object::func_0072542C(P_00A21A58 *arg0, int arg1)
+/* WHAT IT DOES: Draws the picture that goes with the result of a ride.
+ * HOW: A table of twelve entries gives the place, the size, the part of the picture and the
+ *      drawing list. Pictures 0 to 7 belong to a ride against the clock, 8 to 11 to a score.
+ * Entry: the number of the picture; 12 and above draw nothing.
+ * Exit: nothing. */
+/* @implements 0x00725193 ff7 Object::DrawResultPicture */
+void Object::DrawResultPicture(int pictureNumber)
 {
-    int local_8a;
-    int local_4i;
+    ScreenVertex *bottomRight;
+    ScreenVertex *theTopRight;
+    ScreenVertex *bottomLeft;
+    ScreenVertex *cornerA;
+    ResultPicture *thisEntry;
+    int white;
 
-    if (D_00917950->f270 == 1) {
-        local_8a = arg1 * 16;
-        if (local_8a > 256) {
-            local_8a = 256;
+    white = -1;
+    if (snowboard->drawsFrame == 1 && pictureNumber < 12) {
+        thisEntry = (ResultPicture *)(pictureNumber * 36 + (int)resultPictures);
+        ReserveSpritePrimitives(1, (DrawingList *)*thisEntry->listPointer);
+        cornerA = (ScreenVertex *)*(int *)((char *)*thisEntry->listPointer + 112);
+        cornerA->x = (float)(thisEntry->x / panelDivisorX) + (float)panelLeft;
+        cornerA->y = (float)(thisEntry->y / panelDivisorY) + (float)panelTop;
+        cornerA->z = 0;
+        cornerA->rhw = 0x3f800000;
+        cornerA->colour = white;
+        cornerA->specular = -0x1000000;
+        cornerA->u = thisEntry->leftU;
+        cornerA->v = thisEntry->topV;
+        bottomLeft = (ScreenVertex *)(*(int *)((char *)*thisEntry->listPointer + 112) + 32);
+        bottomLeft->x = (float)(thisEntry->x / panelDivisorX) + (float)panelLeft;
+        bottomLeft->y = (float)((thisEntry->y + thisEntry->height) / panelDivisorY) + (float)panelTop;
+        bottomLeft->z = 0;
+        bottomLeft->rhw = 0x3f800000;
+        bottomLeft->colour = white;
+        bottomLeft->specular = -0x1000000;
+        bottomLeft->u = thisEntry->leftU;
+        bottomLeft->v = thisEntry->bottomV;
+        theTopRight = (ScreenVertex *)(*(int *)((char *)*thisEntry->listPointer + 112) + 64);
+        theTopRight->x = (float)((thisEntry->x + thisEntry->width) / panelDivisorX) + (float)panelLeft;
+        theTopRight->y = (float)(thisEntry->y / panelDivisorY) + (float)panelTop;
+        theTopRight->z = 0;
+        theTopRight->rhw = 0x3f800000;
+        theTopRight->colour = white;
+        theTopRight->specular = -0x1000000;
+        theTopRight->u = thisEntry->rightU;
+        theTopRight->v = thisEntry->topV;
+        bottomRight = (ScreenVertex *)(*(int *)((char *)*thisEntry->listPointer + 112) + 96);
+        bottomRight->x = (float)((thisEntry->x + thisEntry->width) / panelDivisorX) + (float)panelLeft;
+        bottomRight->y = (float)((thisEntry->y + thisEntry->height) / panelDivisorY) + (float)panelTop;
+        bottomRight->z = 0;
+        bottomRight->rhw = 0x3f800000;
+        bottomRight->colour = white;
+        bottomRight->specular = -0x1000000;
+        bottomRight->u = thisEntry->rightU;
+        bottomRight->v = thisEntry->bottomV;
+    }
+}
+
+/* WHAT IT DOES: Draws the panel with the points for technique, time and balloons, the sum and
+ *      the best score.
+ * HOW: The frame grows from its middle over 16 frames; then a line more shows every 16 frames.
+ *      The line of the sum flashes.
+ * Entry: the work area, which holds the counters, and the frames since the panel began to open.
+ * Exit: nothing. */
+/* @implements 0x0072542C ff7 Object::DrawScorePanel */
+void Object::DrawScorePanel(EffectScratchWork *work, int frames)
+{
+    int growth;
+    int flash;
+
+    if (snowboard->drawsFrame == 1) {
+        growth = frames * 16;
+        if (growth > 256) {
+            growth = 256;
         }
-        if (local_8a) {
-            this->func_00723A40(320 - (local_8a >> 4) * 11, 200 - (local_8a >> 4) * 6, (local_8a >> 4) * 22, (local_8a >> 4) * 12);
+        if (growth) {
+            this->DrawPanelFrame(320 - (growth >> 4) * 11, 200 - (growth >> 4) * 6, (growth >> 4) * 22, (growth >> 4) * 12);
         }
-        if (arg1 >= 16) {
-            arg0->f00 = (arg1 - 16 >> 4) + 1;
-            if (arg0->f00 > 5) {
-                arg0->f00 = 5;
+        if (frames >= 16) {
+            work->x = (frames - 16 >> 4) + 1;
+            if (work->x > 5) {
+                work->x = 5;
             }
-            for (arg0->f04 = 0; arg0->f04 < arg0->f00; arg0->f04++) {
-                switch (arg0->f04) {
+            for (work->y = 0; work->y < work->x; work->y++) {
+                switch (work->y) {
                 case 0:
-                    this->func_00725BB4((char *)D_009480A0[arg0->f04], 170, 124, -1, ((S_0072542C_mC *)this)->f08);
-                    this->func_0072578E(D_00917950->f72, 344, 124, -1);
-                    this->func_00725BB4((char *)D_009480B8[arg0->f04], 360, 124, -1, ((S_0072542C_mC *)this)->f08);
+                    this->DrawPanelText((char *)scoreLabels[work->y], 170, 124, -1, ((ScorePanel *)this)->menuLetters);
+                    this->DrawPoints(snowboard->techniquePoints, 344, 124, -1);
+                    this->DrawPanelText((char *)scoreUnits[work->y], 360, 124, -1, ((ScorePanel *)this)->menuLetters);
                     break;
                 case 1:
-                    this->func_00725BB4((char *)D_009480A0[arg0->f04], 170, 154, -1, ((S_0072542C_mC *)this)->f08);
-                    this->func_0072578E(D_00917950->f74, 344, 154, -1);
-                    this->func_00725BB4((char *)D_009480B8[arg0->f04], 360, 154, -1, ((S_0072542C_mC *)this)->f08);
+                    this->DrawPanelText((char *)scoreLabels[work->y], 170, 154, -1, ((ScorePanel *)this)->menuLetters);
+                    this->DrawPoints(snowboard->timePoints, 344, 154, -1);
+                    this->DrawPanelText((char *)scoreUnits[work->y], 360, 154, -1, ((ScorePanel *)this)->menuLetters);
                     break;
                 case 2:
-                    this->func_00725BB4((char *)D_009480A0[arg0->f04], 170, 184, -1, ((S_0072542C_mC *)this)->f08);
-                    this->func_0072578E(D_00917950->f76, 344, 184, -1);
-                    this->func_00725BB4((char *)D_009480B8[arg0->f04], 360, 184, -1, ((S_0072542C_mC *)this)->f08);
+                    this->DrawPanelText((char *)scoreLabels[work->y], 170, 184, -1, ((ScorePanel *)this)->menuLetters);
+                    this->DrawPoints(snowboard->countedBalloonPoints, 344, 184, -1);
+                    this->DrawPanelText((char *)scoreUnits[work->y], 360, 184, -1, ((ScorePanel *)this)->menuLetters);
                     break;
                 case 3:
-                    local_4i = this->func_007247AC();
-                    this->func_00725BB4((char *)D_009480A0[arg0->f04], 170, 224, local_4i, ((S_0072542C_mC *)this)->f08);
-                    this->func_0072578E(D_00917950->f78, 344, 224, local_4i);
-                    this->func_00725BB4((char *)D_009480B8[arg0->f04], 360, 224, local_4i, ((S_0072542C_mC *)this)->f08);
+                    flash = this->GetFlashColour();
+                    this->DrawPanelText((char *)scoreLabels[work->y], 170, 224, flash, ((ScorePanel *)this)->menuLetters);
+                    this->DrawPoints(snowboard->totalScore, 344, 224, flash);
+                    this->DrawPanelText((char *)scoreUnits[work->y], 360, 224, flash, ((ScorePanel *)this)->menuLetters);
                     break;
                 case 4:
-                    this->func_00725BB4((char *)D_009480A0[arg0->f04], 170, 254, -1, ((S_0072542C_mC *)this)->f08);
-                    this->func_0072578E(*(u8 *)((char *)D_00917950 + D_00917950->f7E + 31), 344, 254, -1);
-                    this->func_00725BB4((char *)D_009480B8[arg0->f04], 360, 254, -1, ((S_0072542C_mC *)this)->f08);
+                    this->DrawPanelText((char *)scoreLabels[work->y], 170, 254, -1, ((ScorePanel *)this)->menuLetters);
+                    this->DrawPoints(*(u8 *)((char *)snowboard + snowboard->courseNumber + 31), 344, 254, -1);
+                    this->DrawPanelText((char *)scoreUnits[work->y], 360, 254, -1, ((ScorePanel *)this)->menuLetters);
                 }
             }
         }
     }
 }
 
-/* @draft 0x0072578E ff7 Object::func_0072578E */
-void Object::func_0072578E(u16 arg0, s16 arg1, s16 arg2, int arg3)
+/* WHAT IT DOES: Draws a number of up to three digits.
+ * HOW: Zeros in front stay blank; the number ends at the given place.
+ * Entry: the number, the place of its right end and the colour.
+ * Exit: nothing. */
+/* @implements 0x0072578E ff7 Object::DrawPoints */
+void Object::DrawPoints(u16 points, s16 x, s16 y, int colour)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i[1];
+    int tens;
+    int myHundreds;
+    int ones;
+    int theText[1];
 
-    local_4i[0] = D_00948568;
-    local_Cd = arg0 / 100;
-    local_10i = (arg0 - local_Cd * 100) / 10;
-    local_8e = arg0 - local_Cd * 100 - local_10i * 10;
-    if (local_Cd) {
-        *(u8 *)local_4i = local_Cd + 48;
+    theText[0] = blankPointsText;
+    myHundreds = points / 100;
+    tens = (points - myHundreds * 100) / 10;
+    ones = points - myHundreds * 100 - tens * 10;
+    if (myHundreds) {
+        *(u8 *)theText = myHundreds + 48;
     }
-    if (local_Cd || local_10i) {
-        *(u8 *)((char *)local_4i + 1) = local_10i + 48;
+    if (myHundreds || tens) {
+        *(u8 *)((char *)theText + 1) = tens + 48;
     }
-    *(u8 *)((char *)local_4i + 2) = local_8e + 48;
-    this->func_00725BB4((char *)(int)local_4i, arg1 - 28, arg2, arg3, ((S_0072578E_m14 *)this)->f08);
+    *(u8 *)((char *)theText + 2) = ones + 48;
+    this->DrawPanelText((char *)theText, x - 28, y, colour, ((PointsPanel *)this)->menuLetters);
 }
 
-/* @draft 0x00725840 ff7 Object::func_00725840 */
-void Object::func_00725840(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws the panel with the five best times of a course.
+ * HOW: The frame grows from its middle over 16 frames; then a line more shows every 4 frames.
+ *      The letter of the course is written into the headline. The time that has just been put
+ *      in flashes.
+ * Entry: the course from 0 to 2, the place of the new time in the list, 5 for none, and the
+ *        frames since the panel began to open.
+ * Exit: nothing. */
+/* @implements 0x00725840 ff7 Object::DrawRecordPanel */
+void Object::DrawRecordPanel(int course, int rank, int frames)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int theLine;
+    int growthHere;
+    int curLineCount;
+    int firstColour;
+    int secondColour;
+    int thirdColourHeld;
+    int fourthColour;
+    int fifthColour;
 
-    local_14e = -1;
-    local_10c = -1;
-    local_Ch = -1;
-    local_8g = -1;
-    local_4i = -1;
-    if (D_00917950->f270 == 1) {
-        local_1Cl = arg2 * 16;
-        if (local_1Cl > 256) {
-            local_1Cl = 256;
+    firstColour = -1;
+    secondColour = -1;
+    thirdColourHeld = -1;
+    fourthColour = -1;
+    fifthColour = -1;
+    if (snowboard->drawsFrame == 1) {
+        growthHere = frames * 16;
+        if (growthHere > 256) {
+            growthHere = 256;
         }
-        if (local_1Cl) {
-            this->func_00723A40(320 - (local_1Cl >> 4) * 8, 200 - (local_1Cl >> 4) * 6, (local_1Cl >> 4) * 16, (local_1Cl >> 4) * 12);
+        if (growthHere) {
+            this->DrawPanelFrame(320 - (growthHere >> 4) * 8, 200 - (growthHere >> 4) * 6, (growthHere >> 4) * 16, (growthHere >> 4) * 12);
         }
-        local_18g = arg2 - 16 >> 2;
-        if (local_18g > 5) {
-            local_18g = 5;
+        curLineCount = frames - 16 >> 2;
+        if (curLineCount > 5) {
+            curLineCount = 5;
         }
-        if (local_18g > 0) {
-            D_009480D7 = arg0 + 65;
-            this->func_00725BB4("COURSE A RECORD", 216, 120, -1, ((S_00725840_m24 *)this)->f08);
-            if (arg1 <= 4) {
-                *(int *)((char *)&local_14e + arg1 * 4) = this->func_007247AC();
+        if (curLineCount > 0) {
+            recordCourseLetter = course + 65;
+            this->DrawPanelText("COURSE A RECORD", 216, 120, -1, ((RecordPanel *)this)->menuLetters);
+            if (rank <= 4) {
+                *(int *)((char *)&firstColour + rank * 4) = this->GetFlashColour();
             }
-            for (local_20k = 0; local_20k < local_18g; local_20k++) {
-                switch (local_20k) {
+            for (theLine = 0; theLine < curLineCount; theLine++) {
+                switch (theLine) {
                 case 0:
-                    this->func_00725BB4((char *)D_00948100[local_20k], 220, 150, local_14e, ((S_00725840_m24 *)this)->f08);
-                    this->func_00725B2E((u32 *)((int)D_00917950 + arg0 * 20 + 36), 284, 150, local_14e);
+                    this->DrawPanelText((char *)rankLabels[theLine], 220, 150, firstColour, ((RecordPanel *)this)->menuLetters);
+                    this->DrawListedTime((u32 *)((int)snowboard + course * 20 + 36), 284, 150, firstColour);
                     break;
                 case 1:
-                    this->func_00725BB4((char *)D_00948100[local_20k], 220, 178, local_10c, ((S_00725840_m24 *)this)->f08);
-                    this->func_00725B2E((u32 *)((int)D_00917950 + arg0 * 20 + 40), 284, 178, local_10c);
+                    this->DrawPanelText((char *)rankLabels[theLine], 220, 178, secondColour, ((RecordPanel *)this)->menuLetters);
+                    this->DrawListedTime((u32 *)((int)snowboard + course * 20 + 40), 284, 178, secondColour);
                     break;
                 case 2:
-                    this->func_00725BB4((char *)D_00948100[local_20k], 220, 206, local_Ch, ((S_00725840_m24 *)this)->f08);
-                    this->func_00725B2E((u32 *)((int)D_00917950 + arg0 * 20 + 44), 284, 206, local_Ch);
+                    this->DrawPanelText((char *)rankLabels[theLine], 220, 206, thirdColourHeld, ((RecordPanel *)this)->menuLetters);
+                    this->DrawListedTime((u32 *)((int)snowboard + course * 20 + 44), 284, 206, thirdColourHeld);
                     break;
                 case 3:
-                    this->func_00725BB4((char *)D_00948100[local_20k], 220, 234, local_8g, ((S_00725840_m24 *)this)->f08);
-                    this->func_00725B2E((u32 *)((int)D_00917950 + arg0 * 20 + 48), 284, 234, local_8g);
+                    this->DrawPanelText((char *)rankLabels[theLine], 220, 234, fourthColour, ((RecordPanel *)this)->menuLetters);
+                    this->DrawListedTime((u32 *)((int)snowboard + course * 20 + 48), 284, 234, fourthColour);
                     break;
                 case 4:
-                    this->func_00725BB4((char *)D_00948100[local_20k], 220, 262, local_4i, ((S_00725840_m24 *)this)->f08);
-                    this->func_00725B2E((u32 *)((int)D_00917950 + arg0 * 20 + 52), 284, 262, local_4i);
+                    this->DrawPanelText((char *)rankLabels[theLine], 220, 262, fifthColour, ((RecordPanel *)this)->menuLetters);
+                    this->DrawListedTime((u32 *)((int)snowboard + course * 20 + 52), 284, 262, fifthColour);
                 }
             }
         }
     }
 }
 
-/* @draft 0x00725B2E ff7 Object::func_00725B2E */
-void Object::func_00725B2E(u32 *arg0, s16 arg1, s16 arg2, int arg3)
+/* WHAT IT DOES: Draws one time of the list of best times.
+ * HOW: An empty entry is drawn as dashes.
+ * Entry: the place of the time, the place on the screen and the colour.
+ * Exit: nothing. */
+/* @implements 0x00725B2E ff7 Object::DrawListedTime */
+void Object::DrawListedTime(u32 *time, s16 x, s16 y, int colour)
 {
-    int local_20e[7];
-    S_007235AA_C *local_4i;
+    int digitRoom[7];
+    RaceTimeDigits *digits;
 
-    local_4i = (S_007235AA_C *)(int)local_20e;
-    this->func_00723645(arg0, local_4i);
-    if (*arg0) {
-        this->func_007235AA("00'00\"000", local_4i, 48);
-        this->func_00725BB4("00'00\"000", arg1, arg2, arg3, ((S_00725B2E_m24 *)this)->f08);
+    digits = (RaceTimeDigits *)digitRoom;
+    this->SplitRaceTime(time, digits);
+    if (*time) {
+        this->WriteTimeDigits("00'00\"000", digits, 48);
+        this->DrawPanelText("00'00\"000", x, y, colour, ((ListedTimePanel *)this)->menuLetters);
     } else {
-        this->func_00725BB4(D_00947F90, arg1, arg2, arg3, ((S_00725B2E_m24 *)this)->f08);
+        this->DrawPanelText(emptyTimeText, x, y, colour, ((ListedTimePanel *)this)->menuLetters);
     }
 }
 
 /* WHAT IT DOES: Draws a line of text on the screen.
- * HOW: Every letter takes 8 bytes of D_00948118: its place in the picture, its size and its step. A blank
- *      is 14 wide. The letters 40 to 43 are the accents and go over the letter before them.
- * Entry: arg0 = the text; arg1, arg2 = x, y; arg3 = the colour; arg4 = the picture with the letters
+ * HOW: Every letter takes 8 bytes of the table of letters: its place in the picture and its
+ *      size. A blank is 14 wide, and each letter overlaps the one before by 2. The letters 40
+ *      to 43 are the accents and go over the letter before them.
+ * Entry: text = the text; xArg, yArg = x, y; colourArg = the colour; letters = the picture with
+ *        the letters
  * Exit: four corners are written for each letter */
-/* @implements 0x00725BB4 ff7 Object::func_00725BB4 */
-void Object::func_00725BB4(char *arg0, int arg1, int arg2, int arg3, S_00428FFC_mC *arg4)
+/* @implements 0x00725BB4 ff7 Object::DrawPanelText */
+void Object::DrawPanelText(char *text, int xArg, int yArg, int colourArg, DrawingList *letters)
 {
-    S_00725BB4_m30 *local_30k;
-    S_00725BB4_m2C *local_2Ck;
-    S_00725BB4_m28 *local_28i;
-    S_00725BB4_m24 *local_24g;
-    u32 local_20d;
-    u32 local_1Ch;
-    S_00725BB4_m18 *local_18c;
-    float local_14p;
-    u8 local_10a;
-    float local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *bottomRight;
+    ScreenVertex *cornerCPointer;
+    ScreenVertex *oneBottomLeft;
+    ScreenVertex *topLeft;
+    u32 ownTop;
+    u32 letterXWord;
+    PanelGlyph *theGlyph;
+    float bottomV;
+    u8 oneLetter;
+    float rightU;
+    float theTextureLeft;
+    float topV;
 
-    if (!arg4) {
+    if (!letters) {
         return;
     }
-    while (local_10a = *(u8 *)arg0++) {
-        if (local_10a == 32) {
-            arg1 += 14;
+    while (oneLetter = *(u8 *)text++) {
+        if (oneLetter == 32) {
+            xArg += 14;
             continue;
         }
-        if (local_10a >= 40 && local_10a <= 43) {
-            local_1Ch = arg1 - ((local_18c->f04 & 0xff) >> 1) - 4;
-            local_20d = arg2 - 6;
-            local_18c = (S_00725BB4_m18 *)&((int *)D_00948118)[(local_10a - 16) * 2];
+        if (oneLetter >= 40 && oneLetter <= 43) {
+            letterXWord = xArg - ((theGlyph->size & 0xff) >> 1) - 4;
+            ownTop = yArg - 6;
+            theGlyph = (PanelGlyph *)&((int *)panelGlyphs)[(oneLetter - 16) * 2];
         } else {
-            local_1Ch = arg1;
-            local_20d = arg2;
-            local_18c = (S_00725BB4_m18 *)&((int *)D_00948118)[(local_10a - 16) * 2];
-            arg1 = arg1 + (local_18c->f04 & 0xff) + (-2);
+            letterXWord = xArg;
+            ownTop = yArg;
+            theGlyph = (PanelGlyph *)&((int *)panelGlyphs)[(oneLetter - 16) * 2];
+            xArg = xArg + (theGlyph->size & 0xff) + (-2);
         }
-        if (func_0066DC3B(1, arg4)) {
-            local_8h = (float)(local_18c->f00 & 0xff) / 256.0f;
-            local_Cj = (float)((local_18c->f00 & 0xff) + (local_18c->f04 & 0xffff)) / 256.0f;
-            local_4i = (float)(local_18c->f00 >> 8) / 256.0f;
-            local_14p = (float)((local_18c->f00 >> 8) + (local_18c->f04 >> 16)) / 256.0f;
-            local_24g = (S_00725BB4_m24 *)arg4->f70;
-            local_24g->f00 = (float)(local_1Ch / D_00DC9CBC) + (float)D_00DC9CDC;
-            local_24g->f04 = (float)(local_20d / D_00DC9CB4) + (float)D_00DC9CB8;
-            local_24g->f08 = 0;
-            local_24g->f0C = 0x3f800000;
-            local_24g->f10 = arg3;
-            local_24g->f14 = -0x1000000;
-            local_24g->f18 = *(int *)&local_8h;
-            local_24g->f1C = *(int *)&local_4i;
-            local_28i = (S_00725BB4_m28 *)((int)arg4->f70 + 32);
-            local_28i->f00 = (float)(local_1Ch / D_00DC9CBC) + (float)D_00DC9CDC;
-            local_28i->f04 = (float)((local_20d + (local_18c->f04 >> 16)) / D_00DC9CB4) + (float)D_00DC9CB8;
-            local_28i->f08 = 0;
-            local_28i->f0C = 0x3f800000;
-            local_28i->f10 = arg3;
-            local_28i->f14 = -0x1000000;
-            local_28i->f18 = *(int *)&local_8h;
-            local_28i->f1C = *(int *)&local_14p;
-            local_2Ck = (S_00725BB4_m2C *)((int)arg4->f70 + 64);
-            local_2Ck->f00 = (float)((local_1Ch + (local_18c->f04 & 0xffff)) / D_00DC9CBC) + (float)D_00DC9CDC;
-            local_2Ck->f04 = (float)(local_20d / D_00DC9CB4) + (float)D_00DC9CB8;
-            local_2Ck->f08 = 0;
-            local_2Ck->f0C = 0x3f800000;
-            local_2Ck->f10 = arg3;
-            local_2Ck->f14 = -0x1000000;
-            local_2Ck->f18 = *(int *)&local_Cj;
-            local_2Ck->f1C = *(int *)&local_4i;
-            local_30k = (S_00725BB4_m30 *)((int)arg4->f70 + 96);
-            local_30k->f00 = (float)((local_1Ch + (local_18c->f04 & 0xffff)) / D_00DC9CBC) + (float)D_00DC9CDC;
-            local_30k->f04 = (float)((local_20d + (local_18c->f04 >> 16)) / D_00DC9CB4) + (float)D_00DC9CB8;
-            local_30k->f08 = 0;
-            local_30k->f0C = 0x3f800000;
-            local_30k->f10 = arg3;
-            local_30k->f14 = -0x1000000;
-            local_30k->f18 = *(int *)&local_Cj;
-            local_30k->f1C = *(int *)&local_14p;
+        if (ReserveSpritePrimitives(1, letters)) {
+            theTextureLeft = (float)(theGlyph->picturePlace & 0xff) / 256.0f;
+            rightU = (float)((theGlyph->picturePlace & 0xff) + (theGlyph->size & 0xffff)) / 256.0f;
+            topV = (float)(theGlyph->picturePlace >> 8) / 256.0f;
+            bottomV = (float)((theGlyph->picturePlace >> 8) + (theGlyph->size >> 16)) / 256.0f;
+            topLeft = letters->currentVertices;
+            topLeft->x = (float)(letterXWord / panelDivisorX) + (float)panelLeft;
+            topLeft->y = (float)(ownTop / panelDivisorY) + (float)panelTop;
+            topLeft->z = 0;
+            topLeft->rhw = 0x3f800000;
+            topLeft->colour = colourArg;
+            topLeft->specular = -0x1000000;
+            topLeft->u = *(int *)&theTextureLeft;
+            topLeft->v = *(int *)&topV;
+            oneBottomLeft = letters->currentVertices + 1;
+            oneBottomLeft->x = (float)(letterXWord / panelDivisorX) + (float)panelLeft;
+            oneBottomLeft->y = (float)((ownTop + (theGlyph->size >> 16)) / panelDivisorY) + (float)panelTop;
+            oneBottomLeft->z = 0;
+            oneBottomLeft->rhw = 0x3f800000;
+            oneBottomLeft->colour = colourArg;
+            oneBottomLeft->specular = -0x1000000;
+            oneBottomLeft->u = *(int *)&theTextureLeft;
+            oneBottomLeft->v = *(int *)&bottomV;
+            cornerCPointer = letters->currentVertices + 2;
+            cornerCPointer->x = (float)((letterXWord + (theGlyph->size & 0xffff)) / panelDivisorX) + (float)panelLeft;
+            cornerCPointer->y = (float)(ownTop / panelDivisorY) + (float)panelTop;
+            cornerCPointer->z = 0;
+            cornerCPointer->rhw = 0x3f800000;
+            cornerCPointer->colour = colourArg;
+            cornerCPointer->specular = -0x1000000;
+            cornerCPointer->u = *(int *)&rightU;
+            cornerCPointer->v = *(int *)&topV;
+            bottomRight = letters->currentVertices + 3;
+            bottomRight->x = (float)((letterXWord + (theGlyph->size & 0xffff)) / panelDivisorX) + (float)panelLeft;
+            bottomRight->y = (float)((ownTop + (theGlyph->size >> 16)) / panelDivisorY) + (float)panelTop;
+            bottomRight->z = 0;
+            bottomRight->rhw = 0x3f800000;
+            bottomRight->colour = colourArg;
+            bottomRight->specular = -0x1000000;
+            bottomRight->u = *(int *)&rightU;
+            bottomRight->v = *(int *)&bottomV;
         }
     }
 }

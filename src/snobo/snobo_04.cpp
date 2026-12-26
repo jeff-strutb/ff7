@@ -1,742 +1,791 @@
 #include "game.h"
 
-/* @draft 0x00729520 ff7 Object::func_00729520 */
+/* WHAT IT DOES: Makes the object that draws the faces of the slope.
+ * HOW: Keeps the renderer, the camera and the projection, works out the reverse of the
+ *      projection, and makes two drawing lists without pictures, one for triangles and one for
+ *      squares.
+ * Entry: this = the drawer.
+ * Exit: returns the drawer. */
+/* @implements 0x00729520 ff7 Object::InitSlopeDrawer */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00729520_m78 *Object::func_00729520(void)
+SlopeDrawer *Object::InitSlopeDrawer(void)
 {
-    int local_74d;
-    int local_70l[28];
+    int loadFlags;
+    int loadRest[28];
 
-    local_74d = 0;
-    memset((char *)(int)local_70l, 0, 112);
-    ((S_00729520_m78 *)this)->f118 = func_00675C8B();
-    ((S_00729520_m78 *)this)->f11C = ((S_00729520_m78 *)this)->f118->f2E0;
-    ((S_00729520_m78 *)this)->f50 = ((S_00729520_m78 *)this)->f118->f2FC;
-    ((S_00729520_m78 *)this)->f94 = (float *)((int)((S_00729520_m78 *)this)->f118 + 0x890);
-    func_0067CEAA(((S_00729520_m78 *)this)->f94, (S_0067CD44_C *)((int)this + 216));
-    func_00673D06(4, (S_00673C7E_8 *)(int)&local_74d);
-    ((S_00729520_m78 *)this)->f00 = func_00670A6F(1, 2, (S_00673C7E_8 *)(int)&local_74d, 0, ((S_00729520_m78 *)this)->f118->f910);
-    ((S_00729520_m78 *)this)->f08 = func_00670A6F(1, 10, (S_00673C7E_8 *)(int)&local_74d, 0, ((S_00729520_m78 *)this)->f118->f910);
-    return (S_00729520_m78 *)this;
+    loadFlags = 0;
+    memset(loadRest, 0, 112);
+    ((SlopeDrawer *)this)->graphics = GetGraphicsState();
+    ((SlopeDrawer *)this)->device = ((SlopeDrawer *)this)->graphics->d3dDevice2;
+    ((SlopeDrawer *)this)->cameraMatrix = (int)((SlopeDrawer *)this)->graphics->cameraMatrix;
+    ((SlopeDrawer *)this)->projection = (float *)((int)((SlopeDrawer *)this)->graphics + 0x890);
+    InvertMatrix(((SlopeDrawer *)this)->projection, (Matrix4 *)((int)this + 216));
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)&loadFlags);
+    ((SlopeDrawer *)this)->triangleList = (int)CreateSprite(1, 2, (GraphicsLoadOptions *)&loadFlags, 0, (SoftwareRenderer *)((SlopeDrawer *)this)->graphics->spriteKit);
+    ((SlopeDrawer *)this)->quadList = (int)CreateSprite(1, 10, (GraphicsLoadOptions *)&loadFlags, 0, (SoftwareRenderer *)((SlopeDrawer *)this)->graphics->spriteKit);
+    return (SlopeDrawer *)this;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00729611 ff7 Object::func_00729611 */
-void Object::func_00729611(void)
+/* WHAT IT DOES: Frees the two drawing lists of the slope.
+ * HOW: Calls FreeSprite for each.
+ * Entry: this = the drawer.
+ * Exit: nothing. */
+/* @implements 0x00729611 ff7 Object::CloseSlopeDrawer */
+void Object::CloseSlopeDrawer(void)
 {
-    func_00670996(((S_00729611_m4 *)this)->f00);
-    func_00670996(((S_00729611_m4 *)this)->f08);
+    FreeSprite(((SlopeDrawerLists *)this)->triangleList);
+    FreeSprite(((SlopeDrawerLists *)this)->quadList);
 }
 
-/* @draft 0x00729639 ff7 Object::func_00729639 */
-void Object::func_00729639(int arg0)
+/* WHAT IT DOES: Sets the matrix with which the slope is drawn from now on.
+ * HOW: Keeps the matrix, joins it with the camera and joins the result with the projection.
+ * Entry: this = the drawer; the matrix.
+ * Exit: nothing. */
+/* @implements 0x00729639 ff7 Object::SetSlopeMatrix */
+void Object::SetSlopeMatrix(int matrix)
 {
-    *(Block64 *)((char *)this + 16) = *(Block64 *)arg0;
-    func_0066C3F4((int)this + 16, ((S_00729639_m4 *)this)->f50, (int)this + 84);
-    func_0066C3F4((int)this + 84, ((S_00729639_m4 *)this)->f94, (int)this + 152);
+    *(Block64 *)((char *)this + 16) = *(Block64 *)matrix;
+    MultiplyMatrix((int)this + 16, ((SlopeDrawerMatrices *)this)->cameraMatrix, (int)this + 84);
+    MultiplyMatrix((int)this + 84, ((SlopeDrawerMatrices *)this)->projection, (int)this + 152);
 }
 
 /* WHAT IT DOES: Multiplies a point by a matrix.
- * HOW: Each of the four results is the sum over a column of the matrix, with the last row added. Hand-
- *      written assembly in the original.
- * Entry: arg0 = the matrix, four rows of four; arg1 = x, y, z; arg2 = where the result goes
- * Exit: arg2 holds x, y, z, w */
-/* @draft 0x0072969A ff7 func_0072969A */
-void func_0072969A(int arg0, int arg1, int arg2)
+ * HOW: Each of the four results is the sum over a column of the matrix, with the last row
+ *      added. Hand-written assembly in the original.
+ * Entry: the matrix, four rows of four; the point x, y, z; where the result goes.
+ * Exit: the result holds x, y, z, w. */
+/* @draft 0x0072969A ff7 TransformSlopePoint */
+void TransformSlopePoint(int matrix, int pointIn, int result)
 {
-    float *local_Cf;
-    float *local_8c;
-    float *local_4h;
+    float *target;
+    float *source;
+    float *cells;
 
-    local_4h = (float *)arg0;
-    local_8c = (float *)arg1;
-    local_Cf = (float *)arg2;
-    local_Cf[0] = local_8c[0] * local_4h[0] + local_8c[1] * local_4h[4] + local_8c[2] * local_4h[8] + local_4h[12];
-    local_Cf[1] = local_8c[0] * local_4h[1] + local_8c[1] * local_4h[5] + local_8c[2] * local_4h[9] + local_4h[13];
-    local_Cf[2] = local_8c[0] * local_4h[2] + local_8c[1] * local_4h[6] + local_8c[2] * local_4h[10] + local_4h[14];
-    local_Cf[3] = local_8c[0] * local_4h[3] + local_8c[1] * local_4h[7] + local_8c[2] * local_4h[11] + local_4h[15];
+    cells = (float *)matrix;
+    source = (float *)pointIn;
+    target = (float *)result;
+    target[0] = source[0] * cells[0] + source[1] * cells[4] + source[2] * cells[8] + cells[12];
+    target[1] = source[0] * cells[1] + source[1] * cells[5] + source[2] * cells[9] + cells[13];
+    target[2] = source[0] * cells[2] + source[1] * cells[6] + source[2] * cells[10] + cells[14];
+    target[3] = source[0] * cells[3] + source[1] * cells[7] + source[2] * cells[11] + cells[15];
 }
 
-/* @draft 0x00729724 ff7 Object::func_00729724 */
-void Object::func_00729724(int arg0, int arg1)
+/* WHAT IT DOES: Takes a point of the slope into the view.
+ * HOW: Multiplies it by the matrix that SetSlopeMatrix has joined.
+ * Entry: this = the drawer; the point; where the result goes.
+ * Exit: the result holds x, y, z, w. */
+/* @implements 0x00729724 ff7 Object::ProjectSlopePoint */
+void Object::ProjectSlopePoint(int point, int result)
 {
-    func_0072969A((int)this + 152, arg0, arg1);
+    TransformSlopePoint((int)this + 152, point, result);
 }
 
 /* WHAT IT DOES: Divides a point by its depth.
  * HOW: Works out 1 / w once and multiplies by it. Hand-written assembly in the original.
- * Entry: arg0 = x, y, z, w; arg1 = where the result goes
- * Exit: arg1 holds x / w, y / w, z / w, 1 / w */
-/* @draft 0x0072974B ff7 Object::func_0072974B */
-void Object::func_0072974B(int arg0, int arg1)
+ * Entry: x, y, z, w; where the result goes.
+ * Exit: the result holds x / w, y / w, z / w, 1 / w. */
+/* @draft 0x0072974B ff7 Object::DivideByDepth */
+void Object::DivideByDepth(int point, int result)
 {
-    float local_Cf;
-    float *local_8c;
-    float *local_4h;
+    float perDepth;
+    float *out;
+    float *corner;
 
-    local_4h = (float *)arg0;
-    local_8c = (float *)arg1;
-    local_Cf = 1.0f / local_4h[3];
-    local_8c[0] = local_4h[0] * local_Cf;
-    local_8c[1] = local_4h[1] * local_Cf;
-    local_8c[2] = local_4h[2] * local_Cf;
-    local_8c[3] = local_Cf;
+    corner = (float *)point;
+    out = (float *)result;
+    perDepth = 1.0f / corner[3];
+    out[0] = corner[0] * perDepth;
+    out[1] = corner[1] * perDepth;
+    out[2] = corner[2] * perDepth;
+    out[3] = perDepth;
 }
 
-/* @draft 0x0072978C ff7 Object::func_0072978C */
-void Object::func_0072978C(int arg0, int arg1)
+/* WHAT IT DOES: Takes a point of the slope to its place on the screen.
+ * HOW: ProjectSlopePoint and then DivideByDepth.
+ * Entry: this = the drawer; the point; where the result goes.
+ * Exit: nothing. */
+/* @implements 0x0072978C ff7 Object::ProjectSlopePointToScreen */
+void Object::ProjectSlopePointToScreen(int point, int result)
 {
-    int local_10m[4];
+    int viewed[4];
 
-    this->func_00729724(arg0, (int)local_10m);
-    this->func_0072974B((int)local_10m, arg1);
+    this->ProjectSlopePoint(point, (int)viewed);
+    this->DivideByDepth((int)viewed, result);
 }
 
 /* WHAT IT DOES: Cuts a triangle at the near side of the view.
- * HOW: Counts the corners nearer than 0.5. With one or two of them outside, new corners are made on the
- *      edges that cross the limit, with a colour between those of the two ends.
- * Entry: arg0 = three corners; arg1 = their colours; arg2 = where the corners go; arg3 = where the colours
- *      go; arg4 = where 1 / w goes
- * Exit: returns the number of corners left: 0, 3 or 4 */
-/* @implements 0x007297BB ff7 Object::func_007297BB */
-int Object::func_007297BB(S_007297BB_8 *arg0, int *arg1, int arg2, int *arg3, int *arg4)
+ * HOW: Counts the corners nearer than 0.5. With one or two of them outside, new corners are
+ *      made on the edges that cross the limit, with a colour between those of the two ends.
+ *      With one corner outside, four corners are left and the values 1 / w are not written; the
+ *      caller works them out.
+ * Entry: three corners; their colours; where the corners go; where the colours go; where 1 / w
+ *        goes.
+ * Exit: returns the number of corners left: 0, 3 or 4. */
+/* @implements 0x007297BB ff7 Object::CutColouredSlopeTriangle */
+int Object::CutColouredSlopeTriangle(SlopeTriangle *corners, int *colours, int cornersOut, int *coloursOut, int *inverseDepths)
 {
-    float local_B8b;
-    float local_B4b;
-    float local_B0c;
-    float local_ACf;
-    float local_A8c;
-    float local_A4p;
-    float local_A0p;
-    float local_9Ci;
-    float local_98g;
-    int local_94g;
-    float local_90g;
-    float local_8Cg;
-    float local_88d;
-    float local_84d;
-    int local_80f;
-    float local_7C;
-    float local_78e;
-    float local_74;
-    int local_70c;
-    float local_6Cf;
-    int local_68d;
-    int local_64d;
-    int local_60d;
-    int local_5Cd;
-    float local_58a;
-    float local_54b;
-    float local_50b;
-    float local_4C;
-    int local_48o;
-    float local_44;
-    int local_40p;
-    int local_3Cd;
-    float local_38p;
-    float local_34a;
-    int local_30n;
-    float local_2Ca;
-    int local_28n;
-    int local_24o;
-    int local_20o;
-    float local_1C;
-    int local_18l;
-    int local_14;
-    int local_10l;
-    int local_Cl;
-    int local_8i;
-    int local_4i;
+    float thirdAKept;
+    float oneThirdC;
+    float oneThirdB;
+    float secondA;
+    float secondCValue;
+    float ownSecondB;
+    float inverseFirstA;
+    float firstCKept;
+    float curFirstB;
+    int inside_cur;
+    float partB;
+    float partA;
+    float newAX;
+    float newAYUsed;
+    int oneNewAZ;
+    float newAW;
+    float curNewBX;
+    float myNewBY;
+    int thisNewBZ;
+    float theNewBW;
+    int lostBNow;
+    int ownColourA;
+    int outsideAKept;
+    int oneCutColourB;
+    float lastPart;
+    float nextPartHeld;
+    float nextX;
+    float curOnNextY;
+    int oneNextZ;
+    float nextW;
+    int outside;
+    int lastCornerNow;
+    float theLastX;
+    float onLastY;
+    int onLastZ;
+    float onLastW;
+    int nextCorner;
+    int theOnNextColour;
+    int onLastColour;
+    float theInverse;
+    int copiedVar;
+    int outsideCount;
+    int theLostFirst;
+    int myIsOutside1;
+    int lostThird;
+    int testedWord;
 
-    local_14 = 0;
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        *(int *)((char *)&local_10l + local_4i * 4) = *(float *)((char *)arg0 + local_4i * 16 + 8) < 0.5f;
-        if (*(int *)((char *)&local_10l + local_4i * 4)) {
-            local_14++;
+    outsideCount = 0;
+    for (testedWord = 0; testedWord < 3; testedWord++) {
+        *(int *)((char *)&theLostFirst + testedWord * 4) = *(float *)((char *)corners + testedWord * 16 + 8) < 0.5f;
+        if (*(int *)((char *)&theLostFirst + testedWord * 4)) {
+            outsideCount++;
         }
     }
-    if (!local_14) {
-        for (local_18l = 0; local_18l < 3; local_18l++) {
-            local_1C = 1.0f / *(float *)((char *)arg0 + local_18l * 16 + 12);
-            *(Block16 *)((char *)arg2 + local_18l * 16) = *(Block16 *)((char *)arg0 + local_18l * 16);
-            arg3[local_18l] = arg1[local_18l];
-            arg4[local_18l] = *(int *)&local_1C;
+    if (!outsideCount) {
+        for (copiedVar = 0; copiedVar < 3; copiedVar++) {
+            theInverse = 1.0f / *(float *)((char *)corners + copiedVar * 16 + 12);
+            *(Block16 *)((char *)cornersOut + copiedVar * 16) = *(Block16 *)((char *)corners + copiedVar * 16);
+            coloursOut[copiedVar] = colours[copiedVar];
+            inverseDepths[copiedVar] = *(int *)&theInverse;
         }
         return 3;
     }
-    if (local_14 == 1) {
-        if (local_10l) {
-            local_40p = 0;
-            local_28n = 1;
-            local_3Cd = 2;
+    if (outsideCount == 1) {
+        if (theLostFirst) {
+            outside = 0;
+            nextCorner = 1;
+            lastCornerNow = 2;
         }
-        if (local_Cl) {
-            local_40p = 1;
-            local_28n = 2;
-            local_3Cd = 0;
+        if (myIsOutside1) {
+            outside = 1;
+            nextCorner = 2;
+            lastCornerNow = 0;
         }
-        if (local_8i) {
-            local_40p = 2;
-            local_28n = 0;
-            local_3Cd = 1;
+        if (lostThird) {
+            outside = 2;
+            nextCorner = 0;
+            lastCornerNow = 1;
         }
-        local_54b = (0.5f - *(float *)((char *)arg0 + local_40p * 16 + 8)) / (*(float *)((char *)arg0 + local_28n * 16 + 8) - *(float *)((char *)arg0 + local_40p * 16 + 8));
-        local_58a = (0.5f - *(float *)((char *)arg0 + local_40p * 16 + 8)) / (*(float *)((char *)arg0 + local_3Cd * 16 + 8) - *(float *)((char *)arg0 + local_40p * 16 + 8));
-        local_50b = *(float *)((char *)arg0 + local_40p * 16) + (*(float *)((char *)arg0 + local_28n * 16) - *(float *)((char *)arg0 + local_40p * 16)) * local_54b;
-        local_4C = *(float *)((char *)arg0 + local_40p * 16 + 4) + (*(float *)((char *)arg0 + local_28n * 16 + 4) - *(float *)((char *)arg0 + local_40p * 16 + 4)) * local_54b;
-        local_44 = *(float *)((char *)arg0 + local_40p * 16 + 12) + (*(float *)((char *)arg0 + local_28n * 16 + 12) - *(float *)((char *)arg0 + local_40p * 16 + 12)) * local_54b;
-        local_48o = 0x3f000000;
-        local_38p = *(float *)((char *)arg0 + local_40p * 16) + (*(float *)((char *)arg0 + local_3Cd * 16) - *(float *)((char *)arg0 + local_40p * 16)) * local_58a;
-        local_34a = *(float *)((char *)arg0 + local_40p * 16 + 4) + (*(float *)((char *)arg0 + local_3Cd * 16 + 4) - *(float *)((char *)arg0 + local_40p * 16 + 4)) * local_58a;
-        local_2Ca = *(float *)((char *)arg0 + local_40p * 16 + 12) + (*(float *)((char *)arg0 + local_3Cd * 16 + 12) - *(float *)((char *)arg0 + local_40p * 16 + 12)) * local_58a;
-        local_30n = 0x3f000000;
-        ((int (*)(int, int, int, int))func_0072A20C)(local_40p * 4 + (int)arg1, local_28n * 4 + (int)arg1, *(int *)&local_54b, (int)&local_24o);
-        ((int (*)(int, int, int, int))func_0072A20C)(local_40p * 4 + (int)arg1, local_3Cd * 4 + (int)arg1, *(int *)&local_58a, (int)&local_20o);
-        if (!local_40p) {
-            *(Block16 *)arg2 = *(Block16 *)&local_50b;
-            *arg3 = local_24o;
-            *(Block16 *)((char *)arg2 + 16) = *(Block16 *)((char *)arg0 + 16);
-            arg3[1] = arg1[1];
-            *(Block16 *)((char *)arg2 + 32) = *(Block16 *)((char *)arg0 + 32);
-            arg3[2] = arg1[2];
-            *(Block16 *)((char *)arg2 + 48) = *(Block16 *)&local_38p;
-            arg3[3] = local_20o;
+        nextPartHeld = (0.5f - *(float *)((char *)corners + outside * 16 + 8)) / (*(float *)((char *)corners + nextCorner * 16 + 8) - *(float *)((char *)corners + outside * 16 + 8));
+        lastPart = (0.5f - *(float *)((char *)corners + outside * 16 + 8)) / (*(float *)((char *)corners + lastCornerNow * 16 + 8) - *(float *)((char *)corners + outside * 16 + 8));
+        nextX = *(float *)((char *)corners + outside * 16) + (*(float *)((char *)corners + nextCorner * 16) - *(float *)((char *)corners + outside * 16)) * nextPartHeld;
+        curOnNextY = *(float *)((char *)corners + outside * 16 + 4) + (*(float *)((char *)corners + nextCorner * 16 + 4) - *(float *)((char *)corners + outside * 16 + 4)) * nextPartHeld;
+        nextW = *(float *)((char *)corners + outside * 16 + 12) + (*(float *)((char *)corners + nextCorner * 16 + 12) - *(float *)((char *)corners + outside * 16 + 12)) * nextPartHeld;
+        oneNextZ = 0x3f000000;
+        theLastX = *(float *)((char *)corners + outside * 16) + (*(float *)((char *)corners + lastCornerNow * 16) - *(float *)((char *)corners + outside * 16)) * lastPart;
+        onLastY = *(float *)((char *)corners + outside * 16 + 4) + (*(float *)((char *)corners + lastCornerNow * 16 + 4) - *(float *)((char *)corners + outside * 16 + 4)) * lastPart;
+        onLastW = *(float *)((char *)corners + outside * 16 + 12) + (*(float *)((char *)corners + lastCornerNow * 16 + 12) - *(float *)((char *)corners + outside * 16 + 12)) * lastPart;
+        onLastZ = 0x3f000000;
+        ((int (*)(int, int, int, int))BlendSlopeColours)(outside * 4 + (int)colours, nextCorner * 4 + (int)colours, *(int *)&nextPartHeld, (int)&theOnNextColour);
+        ((int (*)(int, int, int, int))BlendSlopeColours)(outside * 4 + (int)colours, lastCornerNow * 4 + (int)colours, *(int *)&lastPart, (int)&onLastColour);
+        if (!outside) {
+            *(Block16 *)cornersOut = *(Block16 *)&nextX;
+            *coloursOut = theOnNextColour;
+            *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)((char *)corners + 16);
+            coloursOut[1] = colours[1];
+            *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)((char *)corners + 32);
+            coloursOut[2] = colours[2];
+            *(Block16 *)((char *)cornersOut + 48) = *(Block16 *)&theLastX;
+            coloursOut[3] = onLastColour;
             return 4;
         }
-        if (local_40p == 1) {
-            *(Block16 *)arg2 = *(Block16 *)arg0;
-            *arg3 = *arg1;
-            *(Block16 *)((char *)arg2 + 16) = *(Block16 *)&local_38p;
-            arg3[1] = local_20o;
-            *(Block16 *)((char *)arg2 + 32) = *(Block16 *)&local_50b;
-            arg3[2] = local_24o;
-            *(Block16 *)((char *)arg2 + 48) = *(Block16 *)((char *)arg0 + 32);
-            arg3[3] = arg1[2];
+        if (outside == 1) {
+            *(Block16 *)cornersOut = *(Block16 *)corners;
+            *coloursOut = *colours;
+            *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)&theLastX;
+            coloursOut[1] = onLastColour;
+            *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)&nextX;
+            coloursOut[2] = theOnNextColour;
+            *(Block16 *)((char *)cornersOut + 48) = *(Block16 *)((char *)corners + 32);
+            coloursOut[3] = colours[2];
             return 4;
         }
-        *(Block16 *)arg2 = *(Block16 *)arg0;
-        *arg3 = *arg1;
-        *(Block16 *)((char *)arg2 + 16) = *(Block16 *)((char *)arg0 + 16);
-        arg3[1] = arg1[1];
-        *(Block16 *)((char *)arg2 + 32) = *(Block16 *)&local_38p;
-        arg3[2] = local_20o;
-        *(Block16 *)((char *)arg2 + 48) = *(Block16 *)&local_50b;
-        arg3[3] = local_24o;
+        *(Block16 *)cornersOut = *(Block16 *)corners;
+        *coloursOut = *colours;
+        *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)((char *)corners + 16);
+        coloursOut[1] = colours[1];
+        *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)&theLastX;
+        coloursOut[2] = onLastColour;
+        *(Block16 *)((char *)cornersOut + 48) = *(Block16 *)&nextX;
+        coloursOut[3] = theOnNextColour;
         return 4;
     }
-    if (local_14 == 2) {
-        if (!local_10l) {
-            local_94g = 0;
-            local_60d = 1;
-            local_68d = 2;
-        } else if (!local_Cl) {
-            local_94g = 1;
-            local_60d = 2;
-            local_68d = 0;
+    if (outsideCount == 2) {
+        if (!theLostFirst) {
+            inside_cur = 0;
+            outsideAKept = 1;
+            lostBNow = 2;
+        } else if (!myIsOutside1) {
+            inside_cur = 1;
+            outsideAKept = 2;
+            lostBNow = 0;
         } else {
-            local_94g = 2;
-            local_60d = 0;
-            local_68d = 1;
+            inside_cur = 2;
+            outsideAKept = 0;
+            lostBNow = 1;
         }
-        local_8Cg = (0.5f - *(float *)((char *)arg0 + local_60d * 16 + 8)) / (*(float *)((char *)arg0 + local_94g * 16 + 8) - *(float *)((char *)arg0 + local_60d * 16 + 8));
-        local_90g = (0.5f - *(float *)((char *)arg0 + local_68d * 16 + 8)) / (*(float *)((char *)arg0 + local_94g * 16 + 8) - *(float *)((char *)arg0 + local_68d * 16 + 8));
-        local_88d = *(float *)((char *)arg0 + local_60d * 16) + (*(float *)((char *)arg0 + local_94g * 16) - *(float *)((char *)arg0 + local_60d * 16)) * local_8Cg;
-        local_84d = *(float *)((char *)arg0 + local_60d * 16 + 4) + (*(float *)((char *)arg0 + local_94g * 16 + 4) - *(float *)((char *)arg0 + local_60d * 16 + 4)) * local_8Cg;
-        local_7C = *(float *)((char *)arg0 + local_60d * 16 + 12) + (*(float *)((char *)arg0 + local_94g * 16 + 12) - *(float *)((char *)arg0 + local_60d * 16 + 12)) * local_8Cg;
-        local_80f = 0x3f000000;
-        local_78e = *(float *)((char *)arg0 + local_68d * 16) + (*(float *)((char *)arg0 + local_94g * 16) - *(float *)((char *)arg0 + local_68d * 16)) * local_90g;
-        local_74 = *(float *)((char *)arg0 + local_68d * 16 + 4) + (*(float *)((char *)arg0 + local_94g * 16 + 4) - *(float *)((char *)arg0 + local_68d * 16 + 4)) * local_90g;
-        local_6Cf = *(float *)((char *)arg0 + local_68d * 16 + 12) + (*(float *)((char *)arg0 + local_94g * 16 + 12) - *(float *)((char *)arg0 + local_68d * 16 + 12)) * local_90g;
-        local_70c = 0x3f000000;
-        ((int (*)(int, int, int, int))func_0072A20C)(local_60d * 4 + (int)arg1, local_94g * 4 + (int)arg1, *(int *)&local_8Cg, (int)&local_64d);
-        ((int (*)(int, int, int, int))func_0072A20C)(local_68d * 4 + (int)arg1, local_94g * 4 + (int)arg1, *(int *)&local_90g, (int)&local_5Cd);
-        if (!local_94g) {
-            local_A0p = 1.0f / arg0->f0C;
-            local_98g = 1.0f / local_7C;
-            local_9Ci = 1.0f / local_6Cf;
-            *(Block16 *)arg2 = *(Block16 *)arg0;
-            *arg3 = *arg1;
-            *(Block16 *)((char *)arg2 + 16) = *(Block16 *)&local_88d;
-            arg3[1] = local_64d;
-            *(Block16 *)((char *)arg2 + 32) = *(Block16 *)&local_78e;
-            arg3[2] = local_5Cd;
-            *arg4 = *(int *)&local_A0p;
-            arg4[1] = *(int *)&local_98g;
-            arg4[2] = *(int *)&local_9Ci;
+        partA = (0.5f - *(float *)((char *)corners + outsideAKept * 16 + 8)) / (*(float *)((char *)corners + inside_cur * 16 + 8) - *(float *)((char *)corners + outsideAKept * 16 + 8));
+        partB = (0.5f - *(float *)((char *)corners + lostBNow * 16 + 8)) / (*(float *)((char *)corners + inside_cur * 16 + 8) - *(float *)((char *)corners + lostBNow * 16 + 8));
+        newAX = *(float *)((char *)corners + outsideAKept * 16) + (*(float *)((char *)corners + inside_cur * 16) - *(float *)((char *)corners + outsideAKept * 16)) * partA;
+        newAYUsed = *(float *)((char *)corners + outsideAKept * 16 + 4) + (*(float *)((char *)corners + inside_cur * 16 + 4) - *(float *)((char *)corners + outsideAKept * 16 + 4)) * partA;
+        newAW = *(float *)((char *)corners + outsideAKept * 16 + 12) + (*(float *)((char *)corners + inside_cur * 16 + 12) - *(float *)((char *)corners + outsideAKept * 16 + 12)) * partA;
+        oneNewAZ = 0x3f000000;
+        curNewBX = *(float *)((char *)corners + lostBNow * 16) + (*(float *)((char *)corners + inside_cur * 16) - *(float *)((char *)corners + lostBNow * 16)) * partB;
+        myNewBY = *(float *)((char *)corners + lostBNow * 16 + 4) + (*(float *)((char *)corners + inside_cur * 16 + 4) - *(float *)((char *)corners + lostBNow * 16 + 4)) * partB;
+        theNewBW = *(float *)((char *)corners + lostBNow * 16 + 12) + (*(float *)((char *)corners + inside_cur * 16 + 12) - *(float *)((char *)corners + lostBNow * 16 + 12)) * partB;
+        thisNewBZ = 0x3f000000;
+        ((int (*)(int, int, int, int))BlendSlopeColours)(outsideAKept * 4 + (int)colours, inside_cur * 4 + (int)colours, *(int *)&partA, (int)&ownColourA);
+        ((int (*)(int, int, int, int))BlendSlopeColours)(lostBNow * 4 + (int)colours, inside_cur * 4 + (int)colours, *(int *)&partB, (int)&oneCutColourB);
+        if (!inside_cur) {
+            inverseFirstA = 1.0f / corners->firstW;
+            curFirstB = 1.0f / newAW;
+            firstCKept = 1.0f / theNewBW;
+            *(Block16 *)cornersOut = *(Block16 *)corners;
+            *coloursOut = *colours;
+            *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)&newAX;
+            coloursOut[1] = ownColourA;
+            *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)&curNewBX;
+            coloursOut[2] = oneCutColourB;
+            *inverseDepths = *(int *)&inverseFirstA;
+            inverseDepths[1] = *(int *)&curFirstB;
+            inverseDepths[2] = *(int *)&firstCKept;
             return 3;
         }
-        if (local_94g == 1) {
-            local_ACf = 1.0f / local_6Cf;
-            local_A4p = 1.0f / arg0->f1C;
-            local_A8c = 1.0f / local_7C;
-            *(Block16 *)arg2 = *(Block16 *)&local_78e;
-            *arg3 = local_5Cd;
-            *(Block16 *)((char *)arg2 + 16) = *(Block16 *)((char *)arg0 + 16);
-            arg3[1] = arg1[1];
-            *(Block16 *)((char *)arg2 + 32) = *(Block16 *)&local_88d;
-            arg3[2] = local_64d;
-            *arg4 = *(int *)&local_ACf;
-            arg4[1] = *(int *)&local_A4p;
-            arg4[2] = *(int *)&local_A8c;
+        if (inside_cur == 1) {
+            secondA = 1.0f / theNewBW;
+            ownSecondB = 1.0f / corners->secondW;
+            secondCValue = 1.0f / newAW;
+            *(Block16 *)cornersOut = *(Block16 *)&curNewBX;
+            *coloursOut = oneCutColourB;
+            *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)((char *)corners + 16);
+            coloursOut[1] = colours[1];
+            *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)&newAX;
+            coloursOut[2] = ownColourA;
+            *inverseDepths = *(int *)&secondA;
+            inverseDepths[1] = *(int *)&ownSecondB;
+            inverseDepths[2] = *(int *)&secondCValue;
             return 3;
         }
-        local_B8b = 1.0f / local_7C;
-        local_B0c = 1.0f / local_6Cf;
-        local_B4b = 1.0f / arg0->f2C;
-        *(Block16 *)arg2 = *(Block16 *)&local_88d;
-        *arg3 = local_64d;
-        *(Block16 *)((char *)arg2 + 16) = *(Block16 *)&local_78e;
-        arg3[1] = local_5Cd;
-        *(Block16 *)((char *)arg2 + 32) = *(Block16 *)((char *)arg0 + 32);
-        arg3[2] = arg1[2];
-        *arg4 = *(int *)&local_B8b;
-        arg4[1] = *(int *)&local_B0c;
-        arg4[2] = *(int *)&local_B4b;
+        thirdAKept = 1.0f / newAW;
+        oneThirdB = 1.0f / theNewBW;
+        oneThirdC = 1.0f / corners->thirdW;
+        *(Block16 *)cornersOut = *(Block16 *)&newAX;
+        *coloursOut = ownColourA;
+        *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)&curNewBX;
+        coloursOut[1] = oneCutColourB;
+        *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)((char *)corners + 32);
+        coloursOut[2] = colours[2];
+        *inverseDepths = *(int *)&thirdAKept;
+        inverseDepths[1] = *(int *)&oneThirdB;
+        inverseDepths[2] = *(int *)&oneThirdC;
         return 3;
     }
     return 0;
 }
 
-/* @draft 0x0072A20C ff7 func_0072A20C */
-void func_0072A20C(int *arg0, int *arg1, float arg2, int *arg3)
+/* WHAT IT DOES: Mixes two colours.
+ * HOW: Each of the four bytes is taken on the straight line between the two.
+ * Entry: the first colour; the second colour; how far, 0 to 1; where the result goes.
+ * Exit: nothing. */
+/* @implements 0x0072A20C ff7 BlendSlopeColours */
+void BlendSlopeColours(int *first, int *second, float part, int *result)
 {
-    int local_2C;
-    int local_28i;
-    int local_24f;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    int local_14a;
-    int local_10n;
-    u8 local_Ck[8];
-    u8 local_4i[4];
+    int start3;
+    int oneSpan3;
+    int start2;
+    int theSpan2;
+    int start1;
+    int span1;
+    int blueStart;
+    int span0;
+    u8 thisBytes[8];
+    u8 curMixed[4];
 
-    *(int *)((char *)local_Ck + 4) = *arg0;
-    *(int *)local_Ck = *arg1;
-    local_10n = local_Ck[0] - local_Ck[4];
-    local_4i[0] = (int)((float)local_10n * arg2 + (float)(local_14a = local_Ck[4]));
-    local_18c = local_Ck[1] - local_Ck[5];
-    local_4i[1] = (int)((float)local_18c * arg2 + (float)(local_1Ch = local_Ck[5]));
-    local_20d = local_Ck[2] - local_Ck[6];
-    local_4i[2] = (int)((float)local_20d * arg2 + (float)(local_24f = local_Ck[6]));
-    local_28i = local_Ck[3] - local_Ck[7];
-    local_4i[3] = (int)((float)local_28i * arg2 + (float)(local_2C = local_Ck[7]));
-    *arg3 = *(int *)local_4i;
+    *(int *)((char *)thisBytes + 4) = *first;
+    *(int *)thisBytes = *second;
+    span0 = thisBytes[0] - thisBytes[4];
+    curMixed[0] = (int)((float)span0 * part + (float)(blueStart = thisBytes[4]));
+    span1 = thisBytes[1] - thisBytes[5];
+    curMixed[1] = (int)((float)span1 * part + (float)(start1 = thisBytes[5]));
+    theSpan2 = thisBytes[2] - thisBytes[6];
+    curMixed[2] = (int)((float)theSpan2 * part + (float)(start2 = thisBytes[6]));
+    oneSpan3 = thisBytes[3] - thisBytes[7];
+    curMixed[3] = (int)((float)oneSpan3 * part + (float)(start3 = thisBytes[7]));
+    *result = *(int *)curMixed;
 }
 
 /* WHAT IT DOES: Cuts a triangle of one colour at the near side of the view.
- * HOW: As func_007297BB does, but there are no colours to work out.
- * Entry: arg0 = three corners; arg1 = where the corners go
- * Exit: returns the number of corners left: 0, 3 or 4 */
-/* @implements 0x0072A2FA ff7 Object::func_0072A2FA */
-int Object::func_0072A2FA(S_0072A2FA_8 *arg0, int arg1)
+ * HOW: As CutColouredSlopeTriangle does, but there are no colours to work out. With two corners
+ *      outside, the new corners are given a depth of 0.6 instead of the 0.5 at which they were
+ *      cut.
+ * Entry: three corners; where the corners go.
+ * Exit: returns the number of corners left: 0, 3 or 4. */
+/* @implements 0x0072A2FA ff7 Object::CutPlainSlopeTriangle */
+int Object::CutPlainSlopeTriangle(SlopeCutCorner *corners, int cornersOut)
 {
-    int local_80i;
-    float local_7Cl;
-    float local_78i;
-    float local_74j;
-    float local_70;
-    int local_6Cj;
-    float local_68h;
-    float local_64h;
-    float local_60e;
-    int local_5Ch;
-    float local_58f;
-    int local_54f;
-    int local_50c;
-    float local_4Cf;
-    float local_48d;
-    float local_44d;
-    float local_40b;
-    int local_3Ce;
-    float local_38b;
-    int local_34c;
-    int local_30p;
-    float local_2Cc;
-    float local_28a;
-    int local_24a;
-    float local_20n;
-    int local_1Ca;
-    int local_18o;
-    int local_14o;
-    int local_10l;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int oneInside;
+    float partB;
+    float partA;
+    float newAX;
+    float newAYUsed;
+    int oneNewAZ;
+    float newAW;
+    float theNewBX;
+    float thisNewBY;
+    int cutBZ;
+    float cutBW;
+    int outsideB;
+    int lostA;
+    float myCrossLast;
+    float nextPart;
+    float onNextXHeld;
+    float onNextY;
+    int nextZNow;
+    float curNextW;
+    int curLostCorner;
+    int last;
+    float lastXHeld;
+    float on_last_y_kept;
+    int lastZHeld;
+    float onLastW;
+    int nextCorner;
+    int copiedVar;
+    int outsideCount;
+    int theLostFirst;
+    int myIsOutside1;
+    int lostThird;
+    int testedWord;
 
-    local_14o = 0;
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        *(int *)((char *)&local_10l + local_4i * 4) = arg0[local_4i].f08 < 0.5f;
-        if (*(int *)((char *)&local_10l + local_4i * 4)) {
-            local_14o++;
+    outsideCount = 0;
+    for (testedWord = 0; testedWord < 3; testedWord++) {
+        *(int *)((char *)&theLostFirst + testedWord * 4) = corners[testedWord].z < 0.5f;
+        if (*(int *)((char *)&theLostFirst + testedWord * 4)) {
+            outsideCount++;
         }
     }
-    if (!local_14o) {
-        for (local_18o = 0; local_18o < 3; local_18o++) {
-            *(Block16 *)((char *)arg1 + local_18o * 16) = *(Block16 *)((char *)arg0 + local_18o * 16);
+    if (!outsideCount) {
+        for (copiedVar = 0; copiedVar < 3; copiedVar++) {
+            *(Block16 *)((char *)cornersOut + copiedVar * 16) = *(Block16 *)((char *)corners + copiedVar * 16);
         }
         return 3;
     }
-    if (local_14o == 1) {
-        if (local_10l) {
-            local_34c = 0;
-            local_1Ca = 1;
-            local_30p = 2;
+    if (outsideCount == 1) {
+        if (theLostFirst) {
+            curLostCorner = 0;
+            nextCorner = 1;
+            last = 2;
         }
-        if (local_Ck) {
-            local_34c = 1;
-            local_1Ca = 2;
-            local_30p = 0;
+        if (myIsOutside1) {
+            curLostCorner = 1;
+            nextCorner = 2;
+            last = 0;
         }
-        if (local_8i) {
-            local_34c = 2;
-            local_1Ca = 0;
-            local_30p = 1;
+        if (lostThird) {
+            curLostCorner = 2;
+            nextCorner = 0;
+            last = 1;
         }
-        local_48d = (0.5f - arg0[local_34c].f08) / (arg0[local_1Ca].f08 - arg0[local_34c].f08);
-        local_4Cf = (0.5f - arg0[local_34c].f08) / (arg0[local_30p].f08 - arg0[local_34c].f08);
-        local_44d = arg0[local_34c].f00 + (arg0[local_1Ca].f00 - arg0[local_34c].f00) * local_48d;
-        local_40b = arg0[local_34c].f04 + (arg0[local_1Ca].f04 - arg0[local_34c].f04) * local_48d;
-        local_38b = arg0[local_34c].f0C + (arg0[local_1Ca].f0C - arg0[local_34c].f0C) * local_48d;
-        local_3Ce = 0x3f000000;
-        local_2Cc = arg0[local_34c].f00 + (arg0[local_30p].f00 - arg0[local_34c].f00) * local_4Cf;
-        local_28a = arg0[local_34c].f04 + (arg0[local_30p].f04 - arg0[local_34c].f04) * local_4Cf;
-        local_20n = arg0[local_34c].f0C + (arg0[local_30p].f0C - arg0[local_34c].f0C) * local_4Cf;
-        local_24a = 0x3f000000;
-        if (!local_34c) {
-            *(Block16 *)arg1 = *(Block16 *)&local_44d;
-            *(Block16 *)((char *)arg1 + 16) = *(Block16 *)((char *)arg0 + 16);
-            *(Block16 *)((char *)arg1 + 32) = *(Block16 *)((char *)arg0 + 32);
-            *(Block16 *)((char *)arg1 + 48) = *(Block16 *)&local_2Cc;
+        nextPart = (0.5f - corners[curLostCorner].z) / (corners[nextCorner].z - corners[curLostCorner].z);
+        myCrossLast = (0.5f - corners[curLostCorner].z) / (corners[last].z - corners[curLostCorner].z);
+        onNextXHeld = corners[curLostCorner].x + (corners[nextCorner].x - corners[curLostCorner].x) * nextPart;
+        onNextY = corners[curLostCorner].y + (corners[nextCorner].y - corners[curLostCorner].y) * nextPart;
+        curNextW = corners[curLostCorner].w + (corners[nextCorner].w - corners[curLostCorner].w) * nextPart;
+        nextZNow = 0x3f000000;
+        lastXHeld = corners[curLostCorner].x + (corners[last].x - corners[curLostCorner].x) * myCrossLast;
+        on_last_y_kept = corners[curLostCorner].y + (corners[last].y - corners[curLostCorner].y) * myCrossLast;
+        onLastW = corners[curLostCorner].w + (corners[last].w - corners[curLostCorner].w) * myCrossLast;
+        lastZHeld = 0x3f000000;
+        if (!curLostCorner) {
+            *(Block16 *)cornersOut = *(Block16 *)&onNextXHeld;
+            *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)((char *)corners + 16);
+            *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)((char *)corners + 32);
+            *(Block16 *)((char *)cornersOut + 48) = *(Block16 *)&lastXHeld;
             return 4;
         }
-        if (local_34c == 1) {
-            *(Block16 *)arg1 = *(Block16 *)arg0;
-            *(Block16 *)((char *)arg1 + 16) = *(Block16 *)&local_2Cc;
-            *(Block16 *)((char *)arg1 + 32) = *(Block16 *)&local_44d;
-            *(Block16 *)((char *)arg1 + 48) = *(Block16 *)((char *)arg0 + 32);
+        if (curLostCorner == 1) {
+            *(Block16 *)cornersOut = *(Block16 *)corners;
+            *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)&lastXHeld;
+            *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)&onNextXHeld;
+            *(Block16 *)((char *)cornersOut + 48) = *(Block16 *)((char *)corners + 32);
             return 4;
         }
-        *(Block16 *)arg1 = *(Block16 *)arg0;
-        *(Block16 *)((char *)arg1 + 16) = *(Block16 *)((char *)arg0 + 16);
-        *(Block16 *)((char *)arg1 + 32) = *(Block16 *)&local_2Cc;
-        *(Block16 *)((char *)arg1 + 48) = *(Block16 *)&local_44d;
+        *(Block16 *)cornersOut = *(Block16 *)corners;
+        *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)((char *)corners + 16);
+        *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)&lastXHeld;
+        *(Block16 *)((char *)cornersOut + 48) = *(Block16 *)&onNextXHeld;
         return 4;
     }
-    if (local_14o == 2) {
-        if (!local_10l) {
-            local_80i = 0;
-            local_50c = 1;
-            local_54f = 2;
-        } else if (!local_Ck) {
-            local_80i = 1;
-            local_50c = 2;
-            local_54f = 0;
+    if (outsideCount == 2) {
+        if (!theLostFirst) {
+            oneInside = 0;
+            lostA = 1;
+            outsideB = 2;
+        } else if (!myIsOutside1) {
+            oneInside = 1;
+            lostA = 2;
+            outsideB = 0;
         } else {
-            local_80i = 2;
-            local_50c = 0;
-            local_54f = 1;
+            oneInside = 2;
+            lostA = 0;
+            outsideB = 1;
         }
-        local_78i = (0.5f - arg0[local_50c].f08) / (arg0[local_80i].f08 - arg0[local_50c].f08);
-        local_7Cl = (0.5f - arg0[local_54f].f08) / (arg0[local_80i].f08 - arg0[local_54f].f08);
-        local_74j = arg0[local_50c].f00 + (arg0[local_80i].f00 - arg0[local_50c].f00) * local_78i;
-        local_70 = arg0[local_50c].f04 + (arg0[local_80i].f04 - arg0[local_50c].f04) * local_78i;
-        local_68h = arg0[local_50c].f0C + (arg0[local_80i].f0C - arg0[local_50c].f0C) * local_78i;
-        local_6Cj = 0x3f19999a;
-        local_64h = arg0[local_54f].f00 + (arg0[local_80i].f00 - arg0[local_54f].f00) * local_7Cl;
-        local_60e = arg0[local_54f].f04 + (arg0[local_80i].f04 - arg0[local_54f].f04) * local_7Cl;
-        local_58f = arg0[local_54f].f0C + (arg0[local_80i].f0C - arg0[local_54f].f0C) * local_7Cl;
-        local_5Ch = 0x3f19999a;
-        if (!local_80i) {
-            *(Block16 *)arg1 = *(Block16 *)arg0;
-            *(Block16 *)((char *)arg1 + 16) = *(Block16 *)&local_74j;
-            *(Block16 *)((char *)arg1 + 32) = *(Block16 *)&local_64h;
+        partA = (0.5f - corners[lostA].z) / (corners[oneInside].z - corners[lostA].z);
+        partB = (0.5f - corners[outsideB].z) / (corners[oneInside].z - corners[outsideB].z);
+        newAX = corners[lostA].x + (corners[oneInside].x - corners[lostA].x) * partA;
+        newAYUsed = corners[lostA].y + (corners[oneInside].y - corners[lostA].y) * partA;
+        newAW = corners[lostA].w + (corners[oneInside].w - corners[lostA].w) * partA;
+        oneNewAZ = 0x3f19999a;
+        theNewBX = corners[outsideB].x + (corners[oneInside].x - corners[outsideB].x) * partB;
+        thisNewBY = corners[outsideB].y + (corners[oneInside].y - corners[outsideB].y) * partB;
+        cutBW = corners[outsideB].w + (corners[oneInside].w - corners[outsideB].w) * partB;
+        cutBZ = 0x3f19999a;
+        if (!oneInside) {
+            *(Block16 *)cornersOut = *(Block16 *)corners;
+            *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)&newAX;
+            *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)&theNewBX;
             return 3;
         }
-        if (local_80i == 1) {
-            *(Block16 *)arg1 = *(Block16 *)&local_64h;
-            *(Block16 *)((char *)arg1 + 16) = *(Block16 *)((char *)arg0 + 16);
-            *(Block16 *)((char *)arg1 + 32) = *(Block16 *)&local_74j;
+        if (oneInside == 1) {
+            *(Block16 *)cornersOut = *(Block16 *)&theNewBX;
+            *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)((char *)corners + 16);
+            *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)&newAX;
             return 3;
         }
-        *(Block16 *)arg1 = *(Block16 *)&local_74j;
-        *(Block16 *)((char *)arg1 + 16) = *(Block16 *)&local_64h;
-        *(Block16 *)((char *)arg1 + 32) = *(Block16 *)((char *)arg0 + 32);
+        *(Block16 *)cornersOut = *(Block16 *)&newAX;
+        *(Block16 *)((char *)cornersOut + 16) = *(Block16 *)&theNewBX;
+        *(Block16 *)((char *)cornersOut + 32) = *(Block16 *)((char *)corners + 32);
         return 3;
     }
     return 0;
 }
 
-/* @draft 0x0072AA4D ff7 Object::func_0072AA4D */
-void Object::func_0072AA4D(S_007297BB_8 *arg0, int *arg1)
+/* WHAT IT DOES: Draws a triangle of the slope with a colour at each corner.
+ * HOW: Cuts it at the near side of the view first. Three corners left are written as one
+ *      triangle, four as two that share an edge. Each corner is divided by its depth.
+ * Entry: this = the drawer; three corners in the view; their colours.
+ * Exit: the triangle waits in the list until FlushSlopeLists. */
+/* @implements 0x0072AA4D ff7 Object::DrawSlopeTriangle */
+void Object::DrawSlopeTriangle(SlopeTriangle *triangle, int *colours)
 {
-    S_0072AA4D_mDC *local_DCd;
-    float local_D8a;
-    float local_D4b;
-    float local_D0c;
-    S_0072AA4D_mCC *local_CCc;
-    float local_C8o;
-    float local_C4a;
-    float local_C0;
-    S_0072AA4D_mBC *local_BCa;
-    float local_B8n;
-    float local_B4o;
-    float local_B0o;
-    float local_ACb;
-    int local_A8l;
-    float local_A4l;
-    int local_A0m;
-    int *local_9Cf;
-    int local_98p;
-    S_0072AA4D_m94 *local_94p;
-    int local_90a;
-    int local_8C;
-    int local_88n;
-    int local_84;
-    int local_80o;
-    int local_7Cc;
-    S_00428FFC_mC *local_78o;
-    float local_74m;
-    int local_70m;
-    S_0072AA4D_m94 *local_6Ca;
-    S_00428FFC_mC *local_68n;
-    int local_64k[3];
-    float local_58k[13];
-    int local_24m;
-    float local_20m[4];
-    int local_10m[4];
+    FloatVector *halfCornerHeld;
+    float theHalfZ;
+    float theScreenYC;
+    float halfXWord;
+    FloatVector *my_first_corner;
+    float myFirstZ;
+    float firstY;
+    float firstXValue;
+    FloatVector *cornerANow;
+    float screenZAValue;
+    float screenYHeld;
+    float oneScreenXA;
+    float curHalfInverse;
+    int theHalfIndex;
+    float curFirstInverse;
+    int firstIndexUsed;
+    int *order;
+    int n;
+    ScreenVertex *vertexB;
+    int pickA;
+    int order1;
+    int pickCValue;
+    int order3Used;
+    int ownPickE;
+    int order5Used;
+    DrawingList *squareList;
+    float inverse_here;
+    int k;
+    ScreenVertex *vertex;
+    DrawingList *listA;
+    int ownCutCorners[3];
+    float cutDepths[13];
+    int thisCornerCount;
+    float inverses[4];
+    int myCutColours[4];
 
-    local_24m = this->func_007297BB(arg0, arg1, (int)local_64k, (int *)(int)local_10m, (int *)(int)local_20m);
-    if (local_24m == 3) {
-        local_68n = ((S_0072AA4D_mE0 *)this)->f00;
-        if (func_0066DC3B(1, local_68n)) {
-            local_6Ca = (S_0072AA4D_m94 *)local_68n->f70;
-            local_70m = 0;
-            while (local_70m < 3) {
-                local_74m = local_20m[local_70m];
-                local_6Ca->f10 = local_10m[local_70m];
-                ((S_0072AA4D_mE0 *)this)->f04 = 1;
-                local_BCa = (S_0072AA4D_mBC *)((int)local_64k + local_70m * 16);
-                local_B0o = local_BCa->f00 * local_74m;
-                local_B4o = local_BCa->f04 * local_74m;
-                local_B8n = local_BCa->f08 * local_74m;
-                local_6Ca->f00 = *(int *)&local_B0o;
-                local_6Ca->f04 = *(int *)&local_B4o;
-                local_6Ca->f08 = *(int *)&local_B8n;
-                local_6Ca->f0C = *(int *)&local_74m;
-                local_70m++;
-                *(int *)&local_6Ca += 32;
+    thisCornerCount = this->CutColouredSlopeTriangle(triangle, colours, (int)ownCutCorners, myCutColours, (int *)inverses);
+    if (thisCornerCount == 3) {
+        listA = ((SlopeDrawerTriangles *)this)->triangleList;
+        if (ReserveSpritePrimitives(1, listA)) {
+            vertex = listA->currentVertices;
+            k = 0;
+            while (k < 3) {
+                inverse_here = inverses[k];
+                vertex->colour = myCutColours[k];
+                ((SlopeDrawerTriangles *)this)->hasTriangles = 1;
+                cornerANow = (FloatVector *)((int)ownCutCorners + k * 16);
+                oneScreenXA = cornerANow->x * inverse_here;
+                screenYHeld = cornerANow->y * inverse_here;
+                screenZAValue = cornerANow->z * inverse_here;
+                *(int *)&vertex->x = *(int *)&oneScreenXA;
+                *(int *)&vertex->y = *(int *)&screenYHeld;
+                vertex->z = *(int *)&screenZAValue;
+                vertex->rhw = *(int *)&inverse_here;
+                k++;
+                *(int *)&vertex += 32;
             }
         }
-    } else if (local_24m == 4) {
-        local_90a = 0;
-        local_8C = 1;
-        local_88n = 2;
-        local_84 = 0;
-        local_80o = 2;
-        local_7Cc = 3;
-        local_78o = ((S_0072AA4D_mE0 *)this)->f00;
-        if (func_0066DC3B(2, local_78o)) {
-            local_9Cf = (int *)(int)&local_90a;
-            local_94p = (S_0072AA4D_m94 *)local_78o->f70;
-            for (local_98p = 0; local_98p < 4; local_98p++) {
-                local_20m[local_98p] = 1.0f / *(float *)((char *)local_58k + local_98p * 16);
+    } else if (thisCornerCount == 4) {
+        pickA = 0;
+        order1 = 1;
+        pickCValue = 2;
+        order3Used = 0;
+        ownPickE = 2;
+        order5Used = 3;
+        squareList = ((SlopeDrawerTriangles *)this)->triangleList;
+        if (ReserveSpritePrimitives(2, squareList)) {
+            order = &pickA;
+            vertexB = squareList->currentVertices;
+            for (n = 0; n < 4; n++) {
+                inverses[n] = 1.0f / *(float *)((char *)cutDepths + n * 16);
             }
-            for (local_98p = 0; local_98p < 3; local_98p++) {
-                local_A0m = *local_9Cf;
-                local_9Cf++;
-                local_A4l = local_20m[local_A0m];
-                local_94p->f10 = local_10m[local_A0m];
-                local_CCc = (S_0072AA4D_mCC *)((int)local_64k + local_A0m * 16);
-                local_C0 = local_CCc->f00 * local_A4l;
-                local_C4a = local_CCc->f04 * local_A4l;
-                local_C8o = local_CCc->f08 * local_A4l;
-                local_94p->f00 = *(int *)&local_C0;
-                local_94p->f04 = *(int *)&local_C4a;
-                local_94p->f08 = *(int *)&local_C8o;
-                local_94p->f0C = *(int *)&local_A4l;
-                *(int *)&local_94p += 32;
+            for (n = 0; n < 3; n++) {
+                firstIndexUsed = *order;
+                order++;
+                curFirstInverse = inverses[firstIndexUsed];
+                vertexB->colour = myCutColours[firstIndexUsed];
+                my_first_corner = (FloatVector *)((int)ownCutCorners + firstIndexUsed * 16);
+                firstXValue = my_first_corner->x * curFirstInverse;
+                firstY = my_first_corner->y * curFirstInverse;
+                myFirstZ = my_first_corner->z * curFirstInverse;
+                *(int *)&vertexB->x = *(int *)&firstXValue;
+                *(int *)&vertexB->y = *(int *)&firstY;
+                vertexB->z = *(int *)&myFirstZ;
+                vertexB->rhw = *(int *)&curFirstInverse;
+                *(int *)&vertexB += 32;
             }
-            *(int *)((char *)local_78o + 112) += (int)local_78o->f40;
-            local_94p = (S_0072AA4D_m94 *)local_78o->f70;
-            for (local_98p = 0; local_98p < 3; local_98p++) {
-                local_A8l = *local_9Cf;
-                local_9Cf++;
-                local_ACb = local_20m[local_A8l];
-                local_94p->f10 = local_10m[local_A8l];
-                local_DCd = (S_0072AA4D_mDC *)((int)local_64k + local_A8l * 16);
-                local_D0c = local_DCd->f00 * local_ACb;
-                local_D4b = local_DCd->f04 * local_ACb;
-                local_D8a = local_DCd->f08 * local_ACb;
-                local_94p->f00 = *(int *)&local_D0c;
-                local_94p->f04 = *(int *)&local_D4b;
-                local_94p->f08 = *(int *)&local_D8a;
-                local_94p->f0C = *(int *)&local_ACb;
-                *(int *)&local_94p += 32;
+            *(int *)((char *)squareList + 112) += squareList->vertexBytes;
+            vertexB = squareList->currentVertices;
+            for (n = 0; n < 3; n++) {
+                theHalfIndex = *order;
+                order++;
+                curHalfInverse = inverses[theHalfIndex];
+                vertexB->colour = myCutColours[theHalfIndex];
+                halfCornerHeld = (FloatVector *)((int)ownCutCorners + theHalfIndex * 16);
+                halfXWord = halfCornerHeld->x * curHalfInverse;
+                theScreenYC = halfCornerHeld->y * curHalfInverse;
+                theHalfZ = halfCornerHeld->z * curHalfInverse;
+                *(int *)&vertexB->x = *(int *)&halfXWord;
+                *(int *)&vertexB->y = *(int *)&theScreenYC;
+                vertexB->z = *(int *)&theHalfZ;
+                vertexB->rhw = *(int *)&curHalfInverse;
+                *(int *)&vertexB += 32;
             }
-            ((S_0072AA4D_mE0 *)this)->f04 = 1;
+            ((SlopeDrawerTriangles *)this)->hasTriangles = 1;
         }
     }
 }
 
-/* @draft 0x0072AE6B ff7 Object::func_0072AE6B */
-void Object::func_0072AE6B(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
+/* WHAT IT DOES: Draws a triangle of the slope from three separate corners and colours.
+ * HOW: Copies them side by side and calls DrawSlopeTriangle.
+ * Entry: this = the drawer; three corners; their three colours.
+ * Exit: nothing. */
+/* @implements 0x0072AE6B ff7 Object::DrawSlopeTriangleFrom */
+void Object::DrawSlopeTriangleFrom(int first, int second, int third, int firstTint, int secondTint, int thirdTint)
 {
-    int local_3Cn;
-    int local_38g;
-    int local_34i;
-    int local_30f;
-    int local_2Cj;
-    int local_28;
-    int local_24e;
-    int local_20b;
-    int local_1Cf;
-    int local_18p;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int cornersUsed;
+    int firstY;
+    int firstCornerZWord;
+    int firstCornerWKept;
+    int mySecondCorner;
+    int secondCornerY;
+    int secondCornerZ;
+    int secondCornerWUsed;
+    int thirdCorner;
+    int thirdCornerY;
+    int thirdZ;
+    int thirdCornerW;
+    int colourA;
+    int secondColour;
+    int theThirdColour;
 
-    *(Block16 *)&local_3Cn = *(Block16 *)arg0;
-    *(Block16 *)&local_2Cj = *(Block16 *)arg1;
-    *(Block16 *)&local_1Cf = *(Block16 *)arg2;
-    local_Cj = arg3;
-    local_8h = arg4;
-    local_4i = arg5;
-    this->func_0072AA4D((S_007297BB_8 *)(int)&local_3Cn, (int *)(int)&local_Cj);
+    *(Block16 *)&cornersUsed = *(Block16 *)first;
+    *(Block16 *)&mySecondCorner = *(Block16 *)second;
+    *(Block16 *)&thirdCorner = *(Block16 *)third;
+    colourA = firstTint;
+    secondColour = secondTint;
+    theThirdColour = thirdTint;
+    this->DrawSlopeTriangle((SlopeTriangle *)&cornersUsed, &colourA);
 }
 
-/* @draft 0x0072AEEA ff7 Object::func_0072AEEA */
-void Object::func_0072AEEA(S_0072AEEA_8 *arg0, S_0072AEEA_C *arg1, S_0072AEEA_10 *arg2, S_0072AEEA_14 *arg3, int arg4)
+/* WHAT IT DOES: Draws a square of the slope in one colour.
+ * HOW: With all corners nearer than 0.5 nothing is drawn, with all farther the square is
+ *      written as it is. Else it is cut as two triangles, and each piece of three or four
+ *      corners is written with its corners in the right order.
+ * Entry: this = the drawer; four corners in the view, two and two along the slope; the colour.
+ * Exit: the square waits in the lists until FlushSlopeLists. */
+/* @implements 0x0072AEEA ff7 Object::DrawSlopeQuad */
+void Object::DrawSlopeQuad(SlopeFirstCorner *first, SlopeSecondCorner *second, SlopeThirdCorner *third, SlopeFourthCorner *fourth, int colour)
 {
-    S_0072AEEA_mDC *local_DCd;
-    int local_D8a;
-    int local_D4b;
-    int local_D0c;
-    int local_CCf;
-    int local_C8o;
-    int local_C4p;
-    S_0072AEEA_mC0 *local_C0;
-    int local_BCd;
-    int local_B8a;
-    int local_B4n;
-    int local_B0n;
-    int local_ACb;
-    int local_A8o;
-    int local_A4o;
-    int local_A0l[16];
-    int local_60c;
-    S_0072AEEA_m5C *local_5Cg;
-    int local_58d;
-    int local_54d;
-    int local_50a;
-    int local_4Cd;
-    int local_48b;
-    int local_44b;
-    int local_40c;
-    int local_3Cc;
-    int local_38;
-    int local_34a;
-    int local_30a;
-    int local_2Cd;
-    int local_28n;
-    int local_24n;
-    int local_20o;
-    int local_1C;
-    int local_18o;
-    int local_14;
-    int local_10l;
-    int local_Cl;
-    int local_8i;
-    int local_4i;
+    SlopePieceVertex *vertexC;
+    int curPieceCorner;
+    int screenXCNow;
+    int pieceYUsed;
+    int onePieceZ;
+    int myPieceInverse;
+    int n;
+    SlopeCutVertex *vertexB;
+    int theSlot;
+    int cutXNow;
+    int screenYB;
+    int myCutZ;
+    int ownCutInverse;
+    int cutNo;
+    int cornerCount;
+    int ownCutCorners[16];
+    int theHalf;
+    SlopeWholeVertex *vertex;
+    int screenXAKept;
+    int screenYWord;
+    int screenZAUsed;
+    int theInverseA;
+    int i;
+    int curCorners;
+    int firstCornerYHere;
+    int ownFirstZ;
+    int firstW;
+    int thisThirdCornerX;
+    int curThirdY;
+    int curThirdCornerZ;
+    int thirdCornerW;
+    int secondCornerX;
+    int secondCornerYNow;
+    int ownSecondCornerZ;
+    int secondW;
+    int curFourthX;
+    int fourthY;
+    int fourthZ;
+    int fourthW;
+    int seen;
 
-    if (arg0->f08 < 0.5f && (arg1->f08 < 0.5f && (arg2->f08 < 0.5f && arg3->f08 < 0.5f))) {
-        local_4i = 0;
-    } else if (arg0->f08 < 0.5f || (arg1->f08 < 0.5f || (arg2->f08 < 0.5f || arg3->f08 < 0.5f))) {
-        local_4i = 1;
+    if (first->z < 0.5f && (second->z < 0.5f && (third->z < 0.5f && fourth->z < 0.5f))) {
+        seen = 0;
+    } else if (first->z < 0.5f || (second->z < 0.5f || (third->z < 0.5f || fourth->z < 0.5f))) {
+        seen = 1;
     } else {
-        local_4i = 2;
+        seen = 2;
     }
-    if (!local_4i) {
+    if (!seen) {
     } else {
-        local_44b = arg0->f00;
-        local_40c = arg0->f04;
-        local_3Cc = *(int *)((char *)arg0 + 8);
-        local_38 = arg0->f0C;
-        local_34a = arg2->f00;
-        local_30a = arg2->f04;
-        local_2Cd = *(int *)((char *)arg2 + 8);
-        local_28n = arg2->f0C;
-        local_24n = arg1->f00;
-        local_20o = arg1->f04;
-        local_1C = *(int *)((char *)arg1 + 8);
-        local_18o = arg1->f0C;
-        local_14 = arg3->f00;
-        local_10l = arg3->f04;
-        local_Cl = *(int *)((char *)arg3 + 8);
-        local_8i = arg3->f0C;
-        if (local_4i == 2) {
-            if (func_0066DC3B(1, ((S_0072AEEA_mE0 *)this)->f08)) {
-                for (local_48b = 0; local_48b < 4; local_48b++) {
-                    this->func_0072974B((int)&local_44b + local_48b * 16, (int)&local_58d);
-                    local_5Cg = (S_0072AEEA_m5C *)((int)((S_0072AEEA_mE0 *)this)->f08->f70 + local_48b * 32);
-                    local_5Cg->f00 = local_58d;
-                    local_5Cg->f04 = local_54d;
-                    local_5Cg->f08 = local_50a;
-                    local_5Cg->f0C = local_4Cd;
-                    local_5Cg->f10 = arg4;
+        curCorners = first->x;
+        firstCornerYHere = first->y;
+        ownFirstZ = *(int *)((char *)first + 8);
+        firstW = first->w;
+        thisThirdCornerX = third->x;
+        curThirdY = third->y;
+        curThirdCornerZ = *(int *)((char *)third + 8);
+        thirdCornerW = third->w;
+        secondCornerX = second->x;
+        secondCornerYNow = second->y;
+        ownSecondCornerZ = *(int *)((char *)second + 8);
+        secondW = second->w;
+        curFourthX = fourth->x;
+        fourthY = fourth->y;
+        fourthZ = *(int *)((char *)fourth + 8);
+        fourthW = fourth->w;
+        if (seen == 2) {
+            if (ReserveSpritePrimitives(1, ((SlopeDrawerQuads *)this)->quadList)) {
+                for (i = 0; i < 4; i++) {
+                    this->DivideByDepth((int)&curCorners + i * 16, (int)&screenXAKept);
+                    vertex = (SlopeWholeVertex *)((int)((SlopeDrawerQuads *)this)->quadList->currentVertices + i * 32);
+                    vertex->x = screenXAKept;
+                    vertex->y = screenYWord;
+                    vertex->z = screenZAUsed;
+                    vertex->rhw = theInverseA;
+                    vertex->colour = colour;
                 }
-                ((S_0072AEEA_mE0 *)this)->f0C = 1;
+                ((SlopeDrawerQuads *)this)->hasQuads = 1;
             }
         } else {
-            for (local_60c = 0; local_60c < 2; local_60c++) {
-                local_A4o = this->func_0072A2FA((S_0072A2FA_8 *)((int)&local_44b + local_60c * 16), (int)local_A0l);
-                if (local_A4o == 3) {
-                    if (func_0066DC3B(1, ((S_0072AEEA_mE0 *)this)->f00)) {
-                        for (local_A8o = 0; local_A8o < 3; local_A8o++) {
-                            local_BCd = local_60c ? 2 - local_A8o : local_A8o;
-                            this->func_0072974B((int)local_A0l + local_A8o * 16, (int)&local_B8a);
-                            local_C0 = (S_0072AEEA_mC0 *)((int)((S_0072AEEA_mE0 *)this)->f00->f70 + local_BCd * 32);
-                            local_C0->f00 = local_B8a;
-                            local_C0->f04 = local_B4n;
-                            local_C0->f08 = local_B0n;
-                            local_C0->f0C = local_ACb;
-                            local_C0->f10 = arg4;
+            for (theHalf = 0; theHalf < 2; theHalf++) {
+                cornerCount = this->CutPlainSlopeTriangle((SlopeCutCorner *)((int)&curCorners + theHalf * 16), (int)ownCutCorners);
+                if (cornerCount == 3) {
+                    if (ReserveSpritePrimitives(1, ((SlopeDrawerQuads *)this)->triangleList)) {
+                        for (cutNo = 0; cutNo < 3; cutNo++) {
+                            theSlot = theHalf ? 2 - cutNo : cutNo;
+                            this->DivideByDepth((int)ownCutCorners + cutNo * 16, (int)&cutXNow);
+                            vertexB = (SlopeCutVertex *)((int)((SlopeDrawerQuads *)this)->triangleList->currentVertices + theSlot * 32);
+                            vertexB->x = cutXNow;
+                            vertexB->y = screenYB;
+                            vertexB->z = myCutZ;
+                            vertexB->rhw = ownCutInverse;
+                            vertexB->colour = colour;
                         }
                     }
-                    ((S_0072AEEA_mE0 *)this)->f04 = 1;
-                } else if (local_A4o == 4) {
-                    if (func_0066DC3B(1, ((S_0072AEEA_mE0 *)this)->f08)) {
-                        for (local_C4p = 0; local_C4p < 4; local_C4p++) {
-                            local_D8a = *(int *)((char *)D_00954200 + local_60c * 16 + local_C4p * 4);
-                            this->func_0072974B((int)local_A0l + local_D8a * 16, (int)&local_D4b);
-                            local_DCd = (S_0072AEEA_mDC *)((int)((S_0072AEEA_mE0 *)this)->f08->f70 + local_C4p * 32);
-                            local_DCd->f00 = local_D4b;
-                            local_DCd->f04 = local_D0c;
-                            local_DCd->f08 = local_CCf;
-                            local_DCd->f0C = local_C8o;
-                            local_DCd->f10 = arg4;
+                    ((SlopeDrawerQuads *)this)->hasTriangles = 1;
+                } else if (cornerCount == 4) {
+                    if (ReserveSpritePrimitives(1, ((SlopeDrawerQuads *)this)->quadList)) {
+                        for (n = 0; n < 4; n++) {
+                            curPieceCorner = *(int *)((char *)slopePieceOrder + theHalf * 16 + n * 4);
+                            this->DivideByDepth((int)ownCutCorners + curPieceCorner * 16, (int)&screenXCNow);
+                            vertexC = (SlopePieceVertex *)((int)((SlopeDrawerQuads *)this)->quadList->currentVertices + n * 32);
+                            vertexC->x = screenXCNow;
+                            vertexC->y = pieceYUsed;
+                            vertexC->z = onePieceZ;
+                            vertexC->rhw = myPieceInverse;
+                            vertexC->colour = colour;
                         }
                     }
-                    ((S_0072AEEA_mE0 *)this)->f0C = 1;
+                    ((SlopeDrawerQuads *)this)->hasQuads = 1;
                 }
             }
         }
     }
 }
 
-/* @draft 0x0072B352 ff7 Object::func_0072B352 */
-void Object::func_0072B352(void)
+/* WHAT IT DOES: Sends the faces of the slope that were gathered to the screen.
+ * HOW: Draws and empties each of the two lists if something waits in it.
+ * Entry: this = the drawer.
+ * Exit: nothing. */
+/* @implements 0x0072B352 ff7 Object::FlushSlopeLists */
+void Object::FlushSlopeLists(void)
 {
-    if (((S_0072B352_m4 *)this)->f04) {
-        func_0066E00A(((S_0072B352_m4 *)this)->f00, ((S_0072B352_m4 *)this)->f118);
-        func_0066DFF5((S_0066EFC8_8 *)((S_0072B352_m4 *)this)->f00);
-        ((S_0072B352_m4 *)this)->f04 = 0;
+    if (((SlopeDrawerFlush *)this)->hasTriangles) {
+        DrawSpriteBlocks(((SlopeDrawerFlush *)this)->triangleList, ((SlopeDrawerFlush *)this)->graphics);
+        ForgetSpriteBlocks(((SlopeDrawerFlush *)this)->triangleList);
+        ((SlopeDrawerFlush *)this)->hasTriangles = 0;
     }
-    if (((S_0072B352_m4 *)this)->f0C) {
-        func_0066E00A(((S_0072B352_m4 *)this)->f08, ((S_0072B352_m4 *)this)->f118);
-        func_0066DFF5((S_0066EFC8_8 *)((S_0072B352_m4 *)this)->f08);
-        ((S_0072B352_m4 *)this)->f0C = 0;
+    if (((SlopeDrawerFlush *)this)->hasQuads) {
+        DrawSpriteBlocks(((SlopeDrawerFlush *)this)->quadList, ((SlopeDrawerFlush *)this)->graphics);
+        ForgetSpriteBlocks(((SlopeDrawerFlush *)this)->quadList);
+        ((SlopeDrawerFlush *)this)->hasQuads = 0;
     }
 }

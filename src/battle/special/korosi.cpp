@@ -1,191 +1,231 @@
 #include "game.h"
 
-/* @draft 0x00519060 ff7 func_00519060 */
-void func_00519060(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KOROSI,
+ *      killing, unless they are there already.
+ * HOW: Asks for the 2 files of the folder SPECIAL/KOROSI with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00519060 ff7 LoadKorosiDrawings */
+void LoadKorosiDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B4BE78) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_008909F8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("special/korosi", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B4BE78, local_18e);
+    if (battleResources && !korosiSet) {
+        fileCount = 2;
+        drawings = korosiFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("special/korosi", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&korosiSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005190F0 ff7 func_005190F0 */
-void func_005190F0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that strikes its target three times and
+ *      wraps it in a glow. The game's name for its files is KOROSI, killing.
+ * HOW: Loads the drawings when needed and starts the tasks.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005190F0 ff7 StartKorosiEffect */
+void StartKorosiEffect(int targets, int attacker)
 {
-    func_00519060();
-    func_0051910A(arg0, arg1);
+    LoadKorosiDrawings();
+    StartKorosiTasks(targets, attacker);
 }
 
-/* @draft 0x0051910A ff7 func_0051910A */
-void func_0051910A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of the Korosi attack and notes its target.
+ * HOW: Starts the task that swaps the packet buffers. Only the first target of the mask is
+ *      used. Sets the mark that the matrix of the strikes is still to be made.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0051910A ff7 StartKorosiTasks */
+void StartKorosiTasks(int targets, int attacker)
 {
-    int local_8a;
-    int local_4i;
+    int found;
+    int i;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B4BE50 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    i = 0;
+    for (found = 0; i < 10; i++) {
+        if (targets & 1 << i) {
+            found++;
+            if (found == 1) {
+                korosiTarget = i;
             }
         }
     }
-    func_005BEBC0((int)func_00519194);
-    D_00B4BE54 = 1;
+    StartEffectTask((int)PlaceKorosi);
+    korosiMatrixWanted = 1;
 }
 
-/* @draft 0x00519194 ff7 func_00519194 */
-void func_00519194(void)
+/* WHAT IT DOES: Finds the place and the size for the Korosi attack and starts its main task.
+ * HOW: The size is the radius of the target plus 224, at most 1266. Brings the three directions
+ *      of the strikes to length 1. The task runs only once.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00519194 ff7 PlaceKorosi */
+void PlaceKorosi(void)
 {
-    S_00519194_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    MovingEffectTask *task;
+    int i;
+    int size;
 
-    local_Cb = (S_00519194_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb->f00 = 0xffff;
-    local_Cb = (S_00519194_mC *)(func_005BEBC0((int)func_005192A6) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(D_00B4BE50, D_00BD2828[D_00B4BE50].f2B, (P_00BADF18 *)((int)local_Cb + 4));
-    local_4i = D_00BD2828[D_00B4BE50].f12 + 224;
-    if (local_4i > 0x4f2) {
-        local_4i = 0x4f2;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKorosi)];
+    GetActorBonePosition(korosiTarget, battleActorStates[korosiTarget].centerPart, (PointWork *)((int)task + 4));
+    size = battleActorStates[korosiTarget].bodyRadius + 224;
+    if (size > 0x4f2) {
+        size = 0x4f2;
     }
-    local_Cb->f0C = local_4i;
-    local_Cb->f0E = local_4i * 2;
-    local_Cb->f10 = -(local_Cb->f06 >> 1);
-    local_Cb->f12 = local_Cb->f10 * 2;
-    local_Cb->f14 = 0;
-    for (local_8 = 0; local_8 < 3; local_8++) {
-        func_00663370((P_00A21A58 *)(local_8 * 16 + (int)&D_00890A30[0].f00), (P_00A21A58 *)(local_8 * 16 + (int)&D_00890A30[0].f00));
+    task->stepX = size;
+    task->stepY = size * 2;
+    task->stepZ = -(task->y >> 1);
+    task->valueB = task->stepZ * 2;
+    task->valueC = 0;
+    for (i = 0; i < 3; i++) {
+        PsxVectorNormal((EffectScratchWork *)(i * 16 + (int)&korosiStrikeDirections[0].x), (EffectScratchWork *)(i * 16 + (int)&korosiStrikeDirections[0].x));
     }
 }
 
-/* @draft 0x005192A6 ff7 func_005192A6 */
-void func_005192A6(void)
+/* WHAT IT DOES: Runs the Korosi attack frame by frame.
+ * HOW: Frames 2, 6 and 9 show a strike on three sides of the target, at a random distance and
+ *      in a random size. The first time a matrix is made that turns the strikes towards the
+ *      camera. Sound 421 comes on frame 2, the glow with sound 420 on frame 12, and the hit
+ *      with sound 424 on frame 35. The task ends on frame 40. Stands still while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005192A6 ff7 RunKorosi */
+void RunKorosi(void)
 {
-    S_005192A6_m4C *local_4Cm;
-    S_005192A6_m48 *local_48g;
-    s16 local_44h[2];
-    s16 local_40f;
-    int local_3Cg;
-    int local_38d;
-    int local_34b;
-    int unused_30m;
-    int local_2Cd;
-    int local_28n;
-    int local_24o[4];
-    int local_14[4];
-    int local_4i;
+    MovingEffectTask *task;
+    EffectTask *started;
+    s16 offset[2];
+    s16 offsetZVar;
+    int viewX;
+    int wayY;
+    int viewZNow;
+    int theUnused;
+    int baseSize;
+    int ownFactor;
+    int turnAxis[4];
+    int viewDirectionKept[4];
+    int angle;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4Cm = (S_005192A6_m4C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_4Cm->f02 == 2 || (local_4Cm->f02 == 6 || local_4Cm->f02 == 9)) {
-            if (D_00B4BE54) {
-                local_3Cg = D_00BE3808 - local_4Cm->f04;
-                local_38d = 0;
-                local_34b = D_00BE380C - local_4Cm->f08;
-                func_00663370((P_00A21A58 *)(int)&local_3Cg, (P_00A21A58 *)(int)local_14);
-                local_4i = func_005D31B0((P_00A97BB4 *)D_00890A20, (P_00A97BB4 *)(int)local_14, (P_00A21A58 *)(int)local_24o);
-                func_005D3261(local_4i, (S_005D3261_C *)D_00B4BE58, (S_005D3261_10 *)(int)local_24o);
-                D_00B4BE54 = 0;
+        task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (task->frame == 2 || (task->frame == 6 || task->frame == 9)) {
+            if (korosiMatrixWanted) {
+                viewX = cameraEyeX - task->x;
+                wayY = 0;
+                viewZNow = cameraEyeZ - task->z;
+                PsxVectorNormal((EffectScratchWork *)&viewX, (EffectScratchWork *)viewDirectionKept);
+                angle = AngleBetweenVectors((ScaleWork *)korosiForward, (ScaleWork *)viewDirectionKept, (EffectScratchWork *)turnAxis);
+                BuildAxisAngleMatrix(angle, (PsxMatrix *)korosiMatrix, (EffectScratchWork *)turnAxis);
+                korosiMatrixWanted = 0;
             }
-            local_48g = (S_005192A6_m48 *)(func_005BEBC0((int)func_005196C4) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_48g + 4) = *(Block8 *)((char *)local_4Cm + 4);
-            local_28n = rand() % (local_4Cm->f0C >> 1) + (local_4Cm->f0C >> 1);
-            local_44h[0] = D_00890A30[local_4Cm->f14].f00 * local_28n >> 12;
-            local_44h[1] = D_00890A30[local_4Cm->f14].f04 * local_28n >> 12;
-            local_40f = 0;
-            func_006617FF((S_005D2B8F_C *)D_00B4BE58, (P_009E5084 *)(int)local_44h, (P_00BADF18 *)(int)local_44h);
-            local_48g->f04 += local_44h[0];
-            local_48g->f06 += local_44h[1];
-            local_48g->f08 += local_40f;
-            local_28n = rand() % 0x800 + 0xa00;
-            local_2Cd = (local_4Cm->f0C << 12) / 350;
-            local_48g->f0C = local_2Cd * local_28n >> 12;
-            local_4Cm->f14++;
+            started = &effectTasks[StartEffectTask((int)DrawKorosiStrike)];
+            *(Block8 *)((char *)started + 4) = *(Block8 *)((char *)task + 4);
+            ownFactor = rand() % (task->stepX >> 1) + (task->stepX >> 1);
+            offset[0] = korosiStrikeDirections[task->valueC].x * ownFactor >> 12;
+            offset[1] = korosiStrikeDirections[task->valueC].y * ownFactor >> 12;
+            offsetZVar = 0;
+            PsxApplyMatrixSV((PsxMatrix *)korosiMatrix, (EffectScratchVector *)offset, (PointWork *)offset);
+            started->x += offset[0];
+            started->y += offset[1];
+            started->z += offsetZVar;
+            ownFactor = rand() % 0x800 + 0xa00;
+            baseSize = (task->stepX << 12) / 350;
+            started->stepX = baseSize * ownFactor >> 12;
+            task->valueC++;
         }
-        if (local_4Cm->f02 == 2) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4Cm + 4)), 421);
+        if (task->frame == 2) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 421);
         }
-        if (local_4Cm->f02 == 12) {
-            local_48g = (S_005192A6_m48 *)(func_005BEBC0((int)func_0051959A) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_48g + 4) = *(Block8 *)((char *)local_4Cm + 4);
-            local_48g->f0C = (local_4Cm->f0C << 12) / 800;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4Cm + 4)), 420);
+        if (task->frame == 12) {
+            started = &effectTasks[StartEffectTask((int)DrawKorosiGlow)];
+            *(Block8 *)((char *)started + 4) = *(Block8 *)((char *)task + 4);
+            started->stepX = (task->stepX << 12) / 800;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 420);
         }
-        if (local_4Cm->f02 == 35) {
-            func_005C00C8(D_00B4BE50);
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4Cm + 4)), 424);
+        if (task->frame == 35) {
+            ShowTargetHit(korosiTarget);
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 424);
         }
-        if (local_4Cm->f02 >= 40) {
-            local_4Cm->f00 = 0xffff;
+        if (task->frame >= 40) {
+            task->state = 0xffff;
         }
-        local_4Cm->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0051959A ff7 func_0051959A */
-void func_0051959A(void)
+/* WHAT IT DOES: Draws the glow round the target of the Korosi attack.
+ * HOW: One fixed picture is brought nearer to the camera by a quarter of its size. It gets
+ *      brighter for 6 frames, darker from frame 17 and ends on frame 25. Stands still while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0051959A ff7 DrawKorosiGlow */
+void DrawKorosiGlow(void)
 {
-    S_0051959A_mC *local_Cb;
-    S_00663133_8 *local_8;
-    u8 local_4i;
+    EffectTask *thisTask;
+    PsxTurnMatrix *pictureMatrix;
+    u8 brightness;
 
-    local_Cb = (S_0051959A_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_Cb->f02 < 6) {
-        local_4i = local_Cb->f02 * 16;
-    } else if (local_Cb->f02 >= 17) {
-        local_4i = 96 - (local_Cb->f02 - 17) * 12;
+    thisTask = &effectTasks[currentEffectTask];
+    if (thisTask->frame < 6) {
+        brightness = thisTask->frame * 16;
+    } else if (thisTask->frame >= 17) {
+        brightness = 96 - (thisTask->frame - 17) * 12;
     } else {
-        local_4i = 96;
+        brightness = 96;
     }
-    D_00890A6A = local_4i;
-    D_00890A69 = D_00890A6A;
-    D_00890A68 = D_00890A69;
-    D_00890A60 = func_00688985(1, D_00B4BE78);
-    D_00890A64 = func_00688945(1, D_00B4BE78);
-    local_8 = func_005D2AB4((P_009E5084 *)((int)local_Cb + 4), local_Cb->f0C, -(local_Cb->f0C >> 2));
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00890A60, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_Cb->f02 >= 25) {
-        local_Cb->f00 = 0xffff;
+    korosiGlowBlue = brightness;
+    korosiGlowGreen = korosiGlowBlue;
+    korosiGlowRed = korosiGlowGreen;
+    korosiGlowSprite = GetSecondOfSet(1, korosiSet);
+    korosiGlowTexture = GetSpriteOfSet(1, korosiSet);
+    pictureMatrix = PlaceScaledBillboard((EffectScratchVector *)((int)thisTask + 4), thisTask->stepX, -(thisTask->stepX >> 2));
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&korosiGlowSprite, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (thisTask->frame >= 25) {
+        thisTask->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_Cb->f02++;
+        thisTask->frame++;
     }
 }
 
-/* @draft 0x005196C4 ff7 func_005196C4 */
-void func_005196C4(void)
+/* WHAT IT DOES: Draws one strike on the target of the Korosi attack.
+ * HOW: The picture is brought nearer to the camera by a quarter of its size, shows one frame
+ *      after the other and ends on frame 11. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005196C4 ff7 DrawKorosiStrike */
+void DrawKorosiStrike(void)
 {
-    S_005196C4_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005196C4_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00890A7C = local_4i->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f0C, -(local_4i->f0C >> 2));
-    D_00890A70 = func_00688985(0, D_00B4BE78);
-    D_00890A74 = func_00688945(0, D_00B4BE78);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00890A70, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 11) {
-        local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    korosiStrikeFrame = task->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepX, -(task->stepX >> 2));
+    korosiStrikeSprite = GetSecondOfSet(0, korosiSet);
+    korosiStrikeTexture = GetSpriteOfSet(0, korosiSet);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&korosiStrikeSprite, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 11) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
+        task->frame++;
     }
 }

@@ -1,51 +1,75 @@
 #include "game.h"
 
-/* @draft 0x0065E730 ff7 func_0065E730 */
-void func_0065E730(void)
+/* WHAT IT DOES: Does nothing. It stands where the PlayStation game loads the letters for its
+ *      test text.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065E730 ff7 LoadSnowboardFont */
+void LoadSnowboardFont(void)
 {
 }
 
-/* @draft 0x0065E735 ff7 func_0065E735 */
-int func_0065E735(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
+/* WHAT IT DOES: Makes the memory for the lines of test text of the snowboard game.
+ * HOW: Keeps the six values and takes memory for columns times rows letters and a closing zero.
+ *      The place to write to is set to the start, and the text is made empty.
+ * Entry: left and top edge, columns, rows, and two more values in the way the PlayStation's
+ *        text stream takes them.
+ * Exit: returns 1. */
+/* @implements 0x0065E735 ff7 OpenSnowboardText */
+int OpenSnowboardText(int left, int top, int columns, int rows, int background, int letterLimit)
 {
-    D_00D7EAD0 = arg0;
-    D_00D7EAD4 = arg1;
-    D_00D7EAD8 = arg2;
-    D_00D7EADC = arg3;
-    D_00D7EAE0 = arg4;
-    D_00D7EAE4 = arg5;
-    D_00D7EAE8 = func_0065E6F0(arg2 * arg3 + 1);
-    D_00D7EAEC = D_00D7EAE8;
-    *(u8 *)D_00D7EAEC = 0;
+    snowboardTextLeft = left;
+    snowboardTextTop = top;
+    snowboardTextColumns = columns;
+    snowboardTextRows = rows;
+    snowboardTextBackground = background;
+    snowboardTextLimit = letterLimit;
+    snowboardTextStart = AllocSnowboardMemory(columns * rows + 1);
+    snowboardTextEnd = snowboardTextStart;
+    *(u8 *)snowboardTextEnd = 0;
     return 1;
 }
 
-/* @draft 0x0065E7A0 ff7 func_0065E7A0 */
-int func_0065E7A0(int arg0, int arg1)
+/* WHAT IT DOES: Adds a formatted line to the test text of the snowboard game.
+ * HOW: Writes with vsprintf at the place kept and moves the place on by the letters written.
+ *      Nothing looks whether there is still room.
+ * Entry: the format and its values.
+ * Exit: returns how many letters were written. */
+/* @implements 0x0065E7A0 ff7 AddSnowboardText */
+int AddSnowboardText(int format, int firstValue)
 {
-    int local_8a;
-    int local_4i;
+    int length;
+    int list;
 
-    local_4i = (int)&arg1;
-    local_8a = vsprintf((int)D_00D7EAEC, arg0, local_4i);
-    if (local_8a > 0) {
-        *(int *)&D_00D7EAEC += local_8a;
+    list = (int)&firstValue;
+    length = vsprintf((int)snowboardTextEnd, format, list);
+    if (length > 0) {
+        *(int *)&snowboardTextEnd += length;
     }
-    local_4i = 0;
-    return local_8a;
+    list = 0;
+    return length;
 }
 
-/* @draft 0x0065E7E8 ff7 func_0065E7E8 */
-void func_0065E7E8(int arg0)
+/* WHAT IT DOES: Empties the test text of the snowboard game.
+ * HOW: Sets the place to write to back to the start of the memory.
+ * Entry: the stream is not used.
+ * Exit: the next text begins at the start again. */
+/* @implements 0x0065E7E8 ff7 ClearSnowboardText */
+void ClearSnowboardText(int stream)
 {
-    D_00D7EAEC = D_00D7EAE8;
+    snowboardTextEnd = snowboardTextStart;
 }
 
-/* @draft 0x0065E7F7 ff7 func_0065E7F7 */
-void func_0065E7F7(void)
+/* WHAT IT DOES: Frees the memory for the test text of the snowboard game.
+ * HOW: Hands the start of the memory to FreeSnowboardMemory.
+ * Entry: nothing.
+ * Exit: the memory is given back; the pointer to it is not cleared. */
+/* @implements 0x0065E7F7 ff7 CloseSnowboardText */
+void CloseSnowboardText(void)
 {
-    S_005F42BB_m4 *local_4i;
+    MemoryBlock *memory;
 
-    local_4i = D_00D7EAE8;
-    func_0065E70A((int)local_4i);
+    memory = snowboardTextStart;
+    FreeSnowboardMemory((int)memory);
 }

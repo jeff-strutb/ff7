@@ -1,955 +1,1043 @@
 #include "game.h"
 
-/* @draft 0x0069EBC0 ff7 func_0069EBC0 */
-void func_0069EBC0(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Releases the viewport, the device and the interface of Direct3D 5.
+ * HOW: In that order; each address is cleared after its release. Nothing happens when the first
+ *      Direct3D interface is not open.
+ * Entry: graphics the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0069EBC0 ff7 ReleaseDirect3d2 */
+void ReleaseDirect3d2(GraphicsState *graphics)
 {
-    if (arg0 && arg0->f2C0) {
-        if (arg0->f2E4) {
-            ((Com2_0 *)arg0->f2E4)->m2();
-            arg0->f2E4 = 0;
+    if (graphics && graphics->direct3d) {
+        if (graphics->viewport2) {
+            ((Com2_0 *)graphics->viewport2)->m2();
+            graphics->viewport2 = 0;
         }
-        if (arg0->f2E0) {
-            ((Com2_0 *)arg0->f2E0)->m2();
-            arg0->f2E0 = 0;
+        if (graphics->d3dDevice2) {
+            ((Com2_0 *)graphics->d3dDevice2)->m2();
+            graphics->d3dDevice2 = 0;
         }
-        if (arg0->f2DC) {
-            ((Com2_0 *)arg0->f2DC)->m2();
-            arg0->f2DC = 0;
+        if (graphics->direct3d2) {
+            ((Com2_0 *)graphics->direct3d2)->m2();
+            graphics->direct3d2 = 0;
         }
     }
 }
 
-/* @draft 0x0069EC72 ff7 func_0069EC72 */
-int func_0069EC72(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Asks for the interface of Direct3D 5.
+ * HOW: The first Direct3D interface is asked for the newer one by its identifier; the answer is
+ *      stored at direct3d2. An error is logged.
+ * Entry: graphics the graphics record; useDirect3d2 must be set.
+ * Exit: 1 when the interface is there, else 0. */
+/* @implements 0x0069EC72 ff7 OpenDirect3d2Interface */
+int OpenDirect3d2Interface(GraphicsState *graphics)
 {
-    int local_8a;
-    int *local_4i;
+    int opened;
+    int *theDirect3d2;
 
-    local_8a = 0;
-    if (arg0 && (arg0->f984 && (arg0->f2C0 && func_006646C9(((Com0_2 *)arg0->f2C0)->m0((int)D_007AE150, (int)arg0 + 732), D_009088E8, 289)))) {
-        local_4i = arg0->f2DC;
-        if (local_4i) {
-            local_8a = 1;
+    opened = 0;
+    if (graphics && (graphics->useDirect3d2 && (graphics->direct3d && CheckDirectXResult(((Com0_2 *)graphics->direct3d)->m0((int)direct3D2InterfaceId, (int)graphics + 732), batchSourceName, 289)))) {
+        theDirect3d2 = graphics->direct3d2;
+        if (theDirect3d2) {
+            opened = 1;
         }
     }
-    return local_8a;
+    return opened;
 }
 
-/* @draft 0x0069ECFA ff7 func_0069ECFA */
-int func_0069ECFA(int arg0, int arg1, int *arg2, int *arg3, S_0040AA70_m8 *arg4)
+/* WHAT IT DOES: Sets the target surface and the viewport of the Direct3D 5 device.
+ * HOW: Each is set only when its switch is on. A viewport that was set well makes the answer 1
+ *      again, even after the surface has failed.
+ * Entry: setsSurface and setsViewport the two switches; surface the surface to draw to;
+ *        viewport the viewport, both have to be given; graphics the graphics record.
+ * Exit: 1 when it went well, else 0. */
+/* @implements 0x0069ECFA ff7 SetDirect3d2Targets */
+int SetDirect3d2Targets(int setsSurface, int setsViewport, int *surface, int *viewport, GraphicsState *graphicsArg)
 {
-    int *local_10i;
-    int local_Cd;
-    int *local_8e;
-    int local_4i;
+    int *device;
+    int good;
+    int *oneDirect3d2;
+    int flags;
 
-    local_Cd = 0;
-    if (arg2 && (arg3 && arg4)) {
-        local_8e = arg4->f2DC;
-        local_10i = arg4->f2E0;
-        if (local_8e && local_10i) {
-            local_Cd = 1;
-            local_4i = 0;
-            if (arg0) {
-                if (func_006646C9(((Com15_2 *)local_10i)->m15((int)arg2, local_4i), "C:\\lib\\src\\graphics\\dx_rend5.cpp", 322)) {
+    good = 0;
+    if (surface && (viewport && graphicsArg)) {
+        oneDirect3d2 = graphicsArg->direct3d2;
+        device = graphicsArg->d3dDevice2;
+        if (oneDirect3d2 && device) {
+            good = 1;
+            flags = 0;
+            if (setsSurface) {
+                if (CheckDirectXResult(((Com15_2 *)device)->m15((int)surface, flags), "C:\\lib\\src\\graphics\\dx_rend5.cpp", 322)) {
                 } else {
-                    local_Cd = 0;
+                    good = 0;
                 }
             }
-            if (arg1) {
-                local_Cd = 0;
-                if (func_006646C9(((Com13_1 *)local_10i)->m13((int)arg3), "C:\\lib\\src\\graphics\\dx_rend5.cpp", 335)) {
-                    local_Cd = 1;
+            if (setsViewport) {
+                good = 0;
+                if (CheckDirectXResult(((Com13_1 *)device)->m13((int)viewport), "C:\\lib\\src\\graphics\\dx_rend5.cpp", 335)) {
+                    good = 1;
                 }
             }
         }
     }
-    return local_Cd;
+    return good;
 }
 
-/* @draft 0x0069EDDB ff7 func_0069EDDB */
-void func_0069EDDB(S_0069EDDB_8 *arg0)
+/* WHAT IT DOES: Fills an indexed batch with its first settings.
+ * HOW: Clears the 40 bytes, sets the kind of drawing to a list of triangles (4) and the flags
+ *      to 8, by which the device does not keep track of the area drawn.
+ * Entry: batch the batch or 0.
+ * Exit: nothing. */
+/* @implements 0x0069EDDB ff7 InitPolygonBatch */
+void InitPolygonBatch(MemoryBlock *batch)
 {
-    if (arg0) {
-        func_0065FBC2(40, (int)arg0);
-        arg0->f08 = 4;
-        arg0->f20 = 8;
+    if (batch) {
+        ClearMemory(40, (int)batch);
+        batch->polygonCount = 4;
+        batch->useFlags = 8;
     }
 }
 
-/* @draft 0x0069EE08 ff7 func_0069EE08 */
-void func_0069EE08(int *arg0)
+/* WHAT IT DOES: Frees an indexed batch.
+ * HOW: Frees the memory of the vertices, the corner numbers and the batch.
+ * Entry: batch the batch or 0.
+ * Exit: nothing. */
+/* @implements 0x0069EE08 ff7 FreePolygonBatch */
+void FreePolygonBatch(int *batch)
 {
-    if (arg0) {
-        func_0065F610(arg0[9], "C:\\lib\\src\\graphics\\dx_rend5.cpp", 365);
-        func_0065F610(arg0[6], "C:\\lib\\src\\graphics\\dx_rend5.cpp", 366);
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 367);
+    if (batch) {
+        FreeMemory(batch[9], "C:\\lib\\src\\graphics\\dx_rend5.cpp", 365);
+        FreeMemory(batch[6], "C:\\lib\\src\\graphics\\dx_rend5.cpp", 366);
+        FreeMemory((int)batch, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 367);
     }
 }
 
-/* @draft 0x0069EE5B ff7 func_0069EE5B */
-S_005F42BB_m4 *func_0069EE5B(void)
+/* WHAT IT DOES: Allocates an empty indexed batch.
+ * HOW: Takes 40 bytes and lets InitPolygonBatch fill them.
+ * Entry: nothing.
+ * Exit: the batch, or 0 without memory. */
+/* @implements 0x0069EE5B ff7 NewPolygonBatch */
+MemoryBlock *NewPolygonBatch(void)
 {
-    S_005F42BB_m4 *local_4i;
+    MemoryBlock *batch;
 
-    local_4i = func_0065F871(40, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 375);
-    if (local_4i) {
-        func_0069EDDB((S_0069EDDB_8 *)local_4i);
+    batch = AllocateMemory(40, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 375);
+    if (batch) {
+        InitPolygonBatch(batch);
     }
-    return local_4i;
+    return batch;
 }
 
-/* @draft 0x0069EE8F ff7 func_0069EE8F */
-int *func_0069EE8F(int arg0, S_0069F135_14 *arg1)
+/* WHAT IT DOES: Makes the vertices and corner numbers with which the Direct3D 5 device draws
+ *      one part of a polygon file.
+ * HOW: A file with groups gives the vertices and polygons of the group, one without gives all
+ *      of them. The kind of vertex of the file, 0 to 2, becomes the vertex type 1 to 3 of the
+ *      device. One vertex more than needed is allocated, so that the vertices can begin at a
+ *      multiple of 32. The corner numbers of the polygons are copied one after the other, three
+ *      for each; they count from the first vertex of the group.
+ * Entry: part the number of the part; polygonFile the data.
+ * Exit: the batch, or 0 without memory or when there is no such group. */
+/* @implements 0x0069EE8F ff7 MakePolygonBatch */
+int *MakePolygonBatch(int part, PolygonFileParts *polygonFile)
 {
-    S_0069EE8F_m34 *local_34k;
-    int local_30;
-    int local_2Cl;
-    S_00428FFC_mC *local_28f;
-    S_0069F135_10 *local_24d;
-    int local_20e;
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    S_0069F52E_C *local_10n;
-    int local_Cj;
-    int local_8h;
-    int *local_4i;
+    BatchFilePolygon *cornersUsed;
+    int target;
+    int i;
+    void *vertexMemory;
+    BatchGroup *group;
+    int vertexCount;
+    int curPolygonCount;
+    int theFirstVertex;
+    int curFirstPolygon;
+    BatchAlphaState *theRenderState;
+    int noSuchGroupUsed;
+    int failed;
+    int *batchAt;
 
-    local_8h = 1;
-    local_4i = 0;
-    if (arg1) {
-        local_4i = (int *)func_0069EE5B();
-        if (local_4i) {
-            local_Cj = 0;
-            local_10n = 0;
-            local_24d = 0;
-            if (arg1->f34 > 0) {
-                if (arg0 < arg1->f34) {
-                    local_24d = (S_0069F135_10 *)(arg1->f6C + arg0 * 56);
-                    local_20e = local_24d->f10;
-                    local_1Ce = local_24d->f08;
-                    local_18c = local_24d->f0C;
-                    local_14a = local_24d->f04;
-                    if (arg1->f68) {
-                        local_10n = (S_0069F52E_C *)((int)arg1->f68 + arg0 * 100);
+    failed = 1;
+    batchAt = 0;
+    if (polygonFile) {
+        batchAt = (int *)NewPolygonBatch();
+        if (batchAt) {
+            noSuchGroupUsed = 0;
+            theRenderState = 0;
+            group = 0;
+            if (polygonFile->groupCount > 0) {
+                if (part < polygonFile->groupCount) {
+                    group = (BatchGroup *)(polygonFile->groups + part * 56);
+                    vertexCount = group->vertexCount;
+                    curPolygonCount = group->polygonCount;
+                    theFirstVertex = group->firstVertex;
+                    curFirstPolygon = group->firstPolygon;
+                    if (polygonFile->renderStates) {
+                        theRenderState = (BatchAlphaState *)(polygonFile->renderStates + part * 100);
                     } else {
-                        local_10n = 0;
+                        theRenderState = 0;
                     }
                 } else {
-                    local_Cj = 1;
+                    noSuchGroupUsed = 1;
                 }
             } else {
-                local_20e = arg1->f0C;
-                local_1Ce = arg1->f24;
-                local_18c = 0;
-                local_14a = 0;
-                local_10n = arg1->f68;
+                vertexCount = polygonFile->vertexCount;
+                curPolygonCount = polygonFile->polygonCount;
+                theFirstVertex = 0;
+                curFirstPolygon = 0;
+                theRenderState = (BatchAlphaState *)polygonFile->renderStates;
             }
-            if (!local_Cj) {
-                local_4i[1] = func_0069F565(arg1);
-                local_4i[2] = 4;
-                switch (arg1->f08) {
+            if (!noSuchGroupUsed) {
+                batchAt[1] = GetFileVertexSize(polygonFile);
+                batchAt[2] = 4;
+                switch (polygonFile->vertexKind) {
                 case 0:
-                    local_4i[3] = 1;
+                    batchAt[3] = 1;
                     break;
                 case 1:
-                    local_4i[3] = 2;
+                    batchAt[3] = 2;
                     break;
                 case 2:
-                    local_4i[3] = 3;
+                    batchAt[3] = 3;
                     break;
                 default:
-                    local_4i[3] = 1;
+                    batchAt[3] = 1;
                 }
-                local_4i[5] = local_20e;
-                local_4i[9] = (int)func_0065FA29(local_4i[5] + 1, local_4i[1], "C:\\lib\\src\\graphics\\dx_rend5.cpp", 470);
-                local_28f = (S_00428FFC_mC *)local_4i[9];
-                local_4i[4] = (int)local_28f + 31 & ~0x1f;
-                local_4i[7] = local_1Ce * 3;
-                local_4i[6] = (int)func_0065FA29(local_4i[7], 2, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 482);
-                if (local_4i[4] && local_4i[6]) {
-                    func_0069F135((S_0069F135_m28 *)local_4i[4], local_10n, local_24d, arg1);
-                    local_30 = 0;
-                    for (local_2Cl = local_14a; local_2Cl < local_14a + local_1Ce; local_2Cl++) {
-                        local_34k = (S_0069EE8F_m34 *)(arg1->f5C + local_2Cl * 24);
-                        *(s16 *)((char *)local_4i[6] + local_30 * 2) = local_34k->f02;
-                        *(s16 *)((char *)local_4i[6] + local_30 * 2 + 2) = local_34k->f04;
-                        *(s16 *)((char *)local_4i[6] + local_30 * 2 + 4) = local_34k->f06;
-                        local_30 += 3;
+                batchAt[5] = vertexCount;
+                batchAt[9] = (int)AllocateClearedMemory(batchAt[5] + 1, batchAt[1], "C:\\lib\\src\\graphics\\dx_rend5.cpp", 470);
+                vertexMemory = (void *)batchAt[9];
+                batchAt[4] = (int)vertexMemory + 31 & ~0x1f;
+                batchAt[7] = curPolygonCount * 3;
+                batchAt[6] = (int)AllocateClearedMemory(batchAt[7], 2, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 482);
+                if (batchAt[4] && batchAt[6]) {
+                    WriteBatchVertices((ScreenVertex *)batchAt[4], theRenderState, group, polygonFile);
+                    target = 0;
+                    for (i = curFirstPolygon; i < curFirstPolygon + curPolygonCount; i++) {
+                        cornersUsed = (BatchFilePolygon *)(polygonFile->polygons + i * 24);
+                        *(s16 *)((char *)batchAt[6] + target * 2) = cornersUsed->firstCorner;
+                        *(s16 *)((char *)batchAt[6] + target * 2 + 2) = cornersUsed->secondCorner;
+                        *(s16 *)((char *)batchAt[6] + target * 2 + 4) = cornersUsed->thirdCorner;
+                        target += 3;
                     }
-                    local_8h = 0;
+                    failed = 0;
                 }
             }
-            if (local_8h) {
-                func_0069EE08(local_4i);
-                local_4i = 0;
+            if (failed) {
+                FreePolygonBatch(batchAt);
+                batchAt = 0;
             }
         }
     }
-    return local_4i;
+    return batchAt;
 }
 
-/* @draft 0x0069F135 ff7 func_0069F135 */
-S_0069F135_m28 *func_0069F135(S_0069F135_m28 *arg0, S_0069F52E_C *arg1, S_0069F135_10 *arg2, S_0069F135_14 *arg3)
+/* WHAT IT DOES: Writes the vertices of a part into its indexed batch.
+ * HOW: The kind of vertex of the polygon file decides what stands beside the place and the
+ *      texture place. Kind 0, which the device lights, has the normal, or 1, 0, 0 when the file
+ *      has none. Kind 1, lit already, has the colour with the alpha of the render state and
+ *      black as added colour. Kind 2, on the screen, is the same with 1 for the division by the
+ *      distance. A part without texture places gets 0 for them.
+ * Entry: vertices where to write; renderState the render state or 0; group the group of the
+ *        part or 0 for the whole file; polygonFile the data.
+ * Exit: the place behind the vertices. */
+/* @implements 0x0069F135 ff7 WriteBatchVertices */
+ScreenVertex *WriteBatchVertices(ScreenVertex *vertices, BatchAlphaState *renderState, BatchGroup *group, PolygonFileParts *polygonFile)
 {
-    S_0069F135_m28 *local_28k;
-    float local_24i;
-    S_0069F135_m28 *local_20f;
-    S_0069F135_m28 *local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    ScreenVertex *screenVertex;
+    float theDistance;
+    ScreenVertex *coloured_vertex_used;
+    ScreenVertex *vertex;
+    int hasTexture;
+    int thePoint;
+    int vertexCount;
+    int myFirstVertex;
+    int texCoord;
+    int firstTexCoordNow;
 
-    local_18e = 0;
-    if (arg2) {
-        local_10a = arg2->f10;
-        local_Ci = arg2->f0C;
-        local_4i = arg2->f2C;
-        local_8h = local_4i;
-        local_18e = arg2->f30;
+    hasTexture = 0;
+    if (group) {
+        vertexCount = group->vertexCount;
+        myFirstVertex = group->firstVertex;
+        firstTexCoordNow = group->firstTexCoord;
+        texCoord = firstTexCoordNow;
+        hasTexture = group->hasTexture;
     } else {
-        local_10a = arg3->f0C;
-        local_Ci = 0;
-        local_4i = 0;
-        local_8h = local_4i;
-        local_18e = arg3->f18 > 0;
+        vertexCount = polygonFile->vertexCount;
+        myFirstVertex = 0;
+        firstTexCoordNow = 0;
+        texCoord = firstTexCoordNow;
+        hasTexture = polygonFile->texCoordCount > 0;
     }
-    switch (arg3->f08) {
+    switch (polygonFile->vertexKind) {
     case 0:
-        local_1Cg = arg0;
-        for (local_14c = local_Ci; local_14c < local_Ci + local_10a; local_14c++) {
-            *(int *)local_1Cg = (int)arg3->f40[local_14c].f00;
-            *(int *)((char *)local_1Cg + 4) = (int)arg3->f40[local_14c].f04;
-            *(int *)((char *)local_1Cg + 8) = (int)arg3->f40[local_14c].f08;
-            if (arg3->f10 > 0) {
-                *(int *)((char *)local_1Cg + 12) = (int)arg3->f44[local_14c].f00;
-                local_1Cg->f10 = arg3->f44[local_14c].f04;
-                local_1Cg->f14 = arg3->f44[local_14c].f08;
+        vertex = vertices;
+        for (thePoint = myFirstVertex; thePoint < myFirstVertex + vertexCount; thePoint++) {
+            *(int *)vertex = (int)((BatchFilePoint *)polygonFile->vertices)[thePoint].x;
+            *(int *)((char *)vertex + 4) = (int)((BatchFilePoint *)polygonFile->vertices)[thePoint].y;
+            *(int *)((char *)vertex + 8) = (int)((BatchFilePoint *)polygonFile->vertices)[thePoint].z;
+            if (polygonFile->normalCount > 0) {
+                *(int *)((char *)vertex + 12) = (int)((BatchFileNormal *)polygonFile->normals)[thePoint].x;
+                vertex->colour = ((BatchFileNormal *)polygonFile->normals)[thePoint].y;
+                vertex->specular = ((BatchFileNormal *)polygonFile->normals)[thePoint].z;
             } else {
-                local_1Cg->f0C = 1.0f;
-                local_1Cg->f10 = 0;
-                local_1Cg->f14 = 0;
+                *(float *)&vertex->rhw = 1.0f;
+                vertex->colour = 0;
+                vertex->specular = 0;
             }
-            if (local_18e && local_8h < arg3->f18) {
-                *(int *)((char *)local_1Cg + 24) = (int)arg3->f4C[local_8h].f00;
-                *(int *)((char *)local_1Cg + 28) = (int)arg3->f4C[local_8h].f04;
+            if (hasTexture && texCoord < polygonFile->texCoordCount) {
+                *(int *)((char *)vertex + 24) = (int)((BatchFileTexCoord *)polygonFile->texCoords)[texCoord].u;
+                *(int *)((char *)vertex + 28) = (int)((BatchFileTexCoord *)polygonFile->texCoords)[texCoord].v;
             } else {
-                local_1Cg->f18 = 0.0f;
-                local_1Cg->f1C = 0.0f;
+                *(float *)&vertex->u = 0.0f;
+                *(float *)&vertex->v = 0.0f;
             }
-            local_1Cg++;
-            local_8h++;
+            vertex++;
+            texCoord++;
         }
-        arg0 = local_1Cg;
+        vertices = vertex;
         break;
     case 1:
-        local_20f = arg0;
-        for (local_14c = local_Ci; local_14c < local_Ci + local_10a; local_14c++) {
-            *(int *)local_20f = (int)arg3->f40[local_14c].f00;
-            *(int *)((char *)local_20f + 4) = (int)arg3->f40[local_14c].f04;
-            *(int *)((char *)local_20f + 8) = (int)arg3->f40[local_14c].f08;
-            local_20f->f0C = 0.0f;
-            local_20f->f10 = (S_00428FFC_mC *)arg3->f50[local_14c];
-            func_0069F52E((int *)((int)local_20f + 16), arg1);
-            local_20f->f14 = -0x1000000;
-            if (local_18e > 0 && local_8h < arg3->f18) {
-                *(int *)((char *)local_20f + 24) = (int)arg3->f4C[local_8h].f00;
-                *(int *)((char *)local_20f + 28) = (int)arg3->f4C[local_8h].f04;
+        coloured_vertex_used = vertices;
+        for (thePoint = myFirstVertex; thePoint < myFirstVertex + vertexCount; thePoint++) {
+            *(int *)coloured_vertex_used = (int)((BatchFilePoint *)polygonFile->vertices)[thePoint].x;
+            *(int *)((char *)coloured_vertex_used + 4) = (int)((BatchFilePoint *)polygonFile->vertices)[thePoint].y;
+            *(int *)((char *)coloured_vertex_used + 8) = (int)((BatchFilePoint *)polygonFile->vertices)[thePoint].z;
+            *(float *)&coloured_vertex_used->rhw = 0.0f;
+            coloured_vertex_used->colour = polygonFile->vertexColours[thePoint];
+            SetBatchVertexAlpha((int *)((int)coloured_vertex_used + 16), renderState);
+            coloured_vertex_used->specular = -0x1000000;
+            if (hasTexture > 0 && texCoord < polygonFile->texCoordCount) {
+                *(int *)((char *)coloured_vertex_used + 24) = (int)((BatchFileTexCoord *)polygonFile->texCoords)[texCoord].u;
+                *(int *)((char *)coloured_vertex_used + 28) = (int)((BatchFileTexCoord *)polygonFile->texCoords)[texCoord].v;
             } else {
-                local_20f->f18 = 0.0f;
-                local_20f->f1C = 0.0f;
+                *(float *)&coloured_vertex_used->u = 0.0f;
+                *(float *)&coloured_vertex_used->v = 0.0f;
             }
-            local_20f++;
-            local_8h++;
+            coloured_vertex_used++;
+            texCoord++;
         }
-        arg0 = local_20f;
+        vertices = coloured_vertex_used;
         break;
     case 2:
-        local_28k = arg0;
-        for (local_14c = local_Ci; local_14c < local_Ci + local_10a; local_14c++) {
-            *(int *)local_28k = (int)arg3->f40[local_14c].f00;
-            *(int *)((char *)local_28k + 4) = (int)arg3->f40[local_14c].f04;
-            *(int *)((char *)local_28k + 8) = (int)arg3->f40[local_14c].f08;
-            local_24i = 1.0f;
-            local_28k->f0C = 1.0f / local_24i;
-            local_28k->f10 = (S_00428FFC_mC *)arg3->f50[local_14c];
-            func_0069F52E((int *)((int)local_28k + 16), arg1);
-            local_28k->f14 = -0x1000000;
-            if (local_18e > 0 && local_8h < arg3->f18) {
-                *(int *)((char *)local_28k + 24) = (int)arg3->f4C[local_8h].f00;
-                *(int *)((char *)local_28k + 28) = (int)arg3->f4C[local_8h].f04;
+        screenVertex = vertices;
+        for (thePoint = myFirstVertex; thePoint < myFirstVertex + vertexCount; thePoint++) {
+            *(int *)screenVertex = (int)((BatchFilePoint *)polygonFile->vertices)[thePoint].x;
+            *(int *)((char *)screenVertex + 4) = (int)((BatchFilePoint *)polygonFile->vertices)[thePoint].y;
+            *(int *)((char *)screenVertex + 8) = (int)((BatchFilePoint *)polygonFile->vertices)[thePoint].z;
+            theDistance = 1.0f;
+            *(float *)&screenVertex->rhw = 1.0f / theDistance;
+            screenVertex->colour = polygonFile->vertexColours[thePoint];
+            SetBatchVertexAlpha((int *)((int)screenVertex + 16), renderState);
+            screenVertex->specular = -0x1000000;
+            if (hasTexture > 0 && texCoord < polygonFile->texCoordCount) {
+                *(int *)((char *)screenVertex + 24) = (int)((BatchFileTexCoord *)polygonFile->texCoords)[texCoord].u;
+                *(int *)((char *)screenVertex + 28) = (int)((BatchFileTexCoord *)polygonFile->texCoords)[texCoord].v;
             } else {
-                local_28k->f18 = 0.0f;
-                local_28k->f1C = 0.0f;
+                *(float *)&screenVertex->u = 0.0f;
+                *(float *)&screenVertex->v = 0.0f;
             }
-            local_28k++;
-            local_8h++;
+            screenVertex++;
+            texCoord++;
         }
-        arg0 = local_28k;
+        vertices = screenVertex;
     }
-    return arg0;
+    return vertices;
 }
 
-/* @draft 0x0069F52E ff7 func_0069F52E */
-void func_0069F52E(int *arg0, S_0069F52E_C *arg1)
+/* WHAT IT DOES: Gives the colour of a vertex the alpha of its render state.
+ * HOW: Only when the render state has blending switched on (flag 0x400); the top byte of the
+ *      colour is replaced.
+ * Entry: colour the address of the colour; renderState the render state or 0.
+ * Exit: nothing. */
+/* @implements 0x0069F52E ff7 SetBatchVertexAlpha */
+void SetBatchVertexAlpha(int *colour, BatchAlphaState *renderState)
 {
-    int local_4i[1];
+    int newColour[1];
 
-    if (arg1 && arg1->f08 & 0x400) {
-        local_4i[0] = *arg0;
-        *(u8 *)((char *)local_4i + 3) = arg1->f5C;
-        *arg0 = local_4i[0];
+    if (renderState && renderState->flags & 0x400) {
+        newColour[0] = *colour;
+        *(u8 *)((char *)newColour + 3) = renderState->alpha;
+        *colour = newColour[0];
     }
 }
 
-/* @draft 0x0069F565 ff7 func_0069F565 */
-int func_0069F565(S_0069F135_14 *arg0)
+/* WHAT IT DOES: Gives the size of a vertex of the kind a polygon file uses.
+ * HOW: Asks GetVertexKindSize with the kind of the file.
+ * Entry: polygon file.
+ * Exit: 32. */
+/* @implements 0x0069F565 ff7 GetFileVertexSize */
+int GetFileVertexSize(PolygonFileParts *polygonFile)
 {
-    return func_0069F579(arg0->f08);
+    return GetVertexKindSize(polygonFile->vertexKind);
 }
 
-/* @draft 0x0069F579 ff7 func_0069F579 */
-int func_0069F579(int arg0)
+/* WHAT IT DOES: Gives the size of a vertex of a kind.
+ * HOW: The three kinds are told apart, but every one takes 32 bytes.
+ * Entry: vertex kind.
+ * Exit: 32. */
+/* @implements 0x0069F579 ff7 GetVertexKindSize */
+int GetVertexKindSize(int vertexKind)
 {
-    int local_4i;
+    int vertexSize;
 
-    switch (arg0) {
+    switch (vertexKind) {
     case 0:
-        local_4i = 32;
+        vertexSize = 32;
         break;
     case 1:
-        local_4i = 32;
+        vertexSize = 32;
         break;
     case 2:
-        local_4i = 32;
+        vertexSize = 32;
         break;
     default:
-        local_4i = 32;
+        vertexSize = 32;
     }
-    return local_4i;
+    return vertexSize;
 }
 
-/* @draft 0x0069F5C2 ff7 func_0069F5C2 */
-int func_0069F5C2(S_0069F5C2_8 *arg0)
+/* WHAT IT DOES: Makes the list of the indexed batches of a polygon set.
+ * HOW: One empty entry for each part.
+ * Entry: polygonSet the polygon set or 0.
+ * Exit: 1 when the list was made, else 0. */
+/* @implements 0x0069F5C2 ff7 AllocateDrawBatches */
+int AllocateDrawBatches(PolygonSetBatchCount *polygonSet)
 {
-    int local_4i;
+    int done;
 
-    local_4i = 0;
-    if (arg0) {
-        arg0->f50 = func_0065FA29(arg0->f10, 4, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 537);
-        if (arg0->f50) {
-            local_4i = 1;
+    done = 0;
+    if (polygonSet) {
+        polygonSet->batches = AllocateClearedMemory(polygonSet->numParts, 4, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 537);
+        if (polygonSet->batches) {
+            done = 1;
         }
     }
-    return local_4i;
+    return done;
 }
 
-/* @draft 0x0069F60B ff7 func_0069F60B */
-int func_0069F60B(int arg0, int arg1, int arg2, int arg3, S_0069F135_14 *arg4, S_0069F60B_1C *arg5, int arg6)
+/* WHAT IT DOES: Makes the indexed batch of one part of a polygon set.
+ * HOW: MakePolygonBatch does the work. A set without a polygon file needs no batch.
+ * Entry: part the number of the part; polygonFile the data or 0; polygonSet the set that gets
+ *        the batch. The matrix set, the render state, the group and the graphics record are
+ *        handed over by the driver but not used.
+ * Exit: 1 when the batch is there or none is needed, else 0. */
+/* @implements 0x0069F60B ff7 BuildDrawBatch */
+int BuildDrawBatch(int part, int matrixSet, int renderState, int group, PolygonFileParts *polygonFile, PolygonSetBatches *polygonSet, int graphics)
 {
-    int local_4i;
+    int done;
 
-    local_4i = 0;
-    if (arg4) {
-        if (arg5->f50) {
-            arg5->f50[arg0] = (int)func_0069EE8F(arg0, arg4);
-            if (arg5->f50[arg0]) {
-                local_4i = 1;
+    done = 0;
+    if (polygonFile) {
+        if (polygonSet->batches) {
+            polygonSet->batches[part] = (int)MakePolygonBatch(part, polygonFile);
+            if (polygonSet->batches[part]) {
+                done = 1;
             } else {
-                local_4i = 0;
+                done = 0;
             }
         }
     } else {
-        local_4i = 1;
+        done = 1;
     }
-    return local_4i;
+    return done;
 }
 
-/* @draft 0x0069F670 ff7 func_0069F670 */
-void func_0069F670(S_0069F670_8 *arg0, S_0069F670_C *arg1)
+/* WHAT IT DOES: Sends the changed settings of a render state to the Direct3D 5 device.
+ * HOW: Every bit of the changed settings stands for one or more states of the device, and the
+ *      flag of the same number tells which value they get: fill mode, texture and colour key,
+ *      dithering, texture filter, perspective, culling, depth test (less or equal) and writing,
+ *      blending, texture blending (always modulate), alpha test (greater, or always when off),
+ *      edge smoothing, fog, specular light, shade mode, light states and the repeating of the
+ *      texture. The colour key is on when the shown palette says so, or, without such a list,
+ *      when the image has one. Blending takes its factors from the forced blend state when
+ *      there is one. Shading is flat when it is forced or not asked for. When nothing but
+ *      texture, blending and shade mode changed, a shorter way sets only these.
+ * Entry: renderState the render state; graphics the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0069F670 ff7 ApplyDirect3dRenderState */
+void ApplyDirect3dRenderState(DeviceRenderState *renderState, DeviceStateSource *graphics)
 {
-    S_0069F670_m38 *local_38j;
-    S_0069F670_m34 *local_34h;
-    int local_30i;
-    S_0069F670_m2C *local_2Ci;
-    int local_28g;
-    int local_24d;
-    S_0069F670_m38 *local_20e;
-    S_0069F670_m34 *local_1Cf;
-    int local_18p;
-    S_0069F670_m2C *local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int *local_4i;
+    DeviceTexture *texture;
+    KeyedImage *image;
+    int textureHandle;
+    PaletteKeyList *paletteNow;
+    int ambientLight;
+    int alphaReference;
+    DeviceTexture *textureNow;
+    KeyedImage *imageNow;
+    int handleKept;
+    PaletteKeyList *thePalette;
+    int curSetting;
+    int switchedOn;
+    int changed;
+    int *device;
 
-    local_4i = arg1->f2E0;
-    if (arg0 && local_4i) {
-        local_8h = arg0->f0C;
-        if (local_8h & ~0x20402) {
-            if (local_8h & 1) {
-                if (arg0->f08 & 1) {
-                    local_10n = 2;
+    device = graphics->device;
+    if (renderState && device) {
+        changed = renderState->changedMask;
+        if (changed & ~0x20402) {
+            if (changed & 1) {
+                if (renderState->flags & 1) {
+                    curSetting = 2;
                 } else {
-                    local_10n = 3;
+                    curSetting = 3;
                 }
-                ((Com23_2 *)local_4i)->m23(8, local_10n);
+                ((Com23_2 *)device)->m23(8, curSetting);
             }
-            if (local_8h & 2) {
-                local_20e = arg0->f14;
-                if (local_20e && arg0->f08 & 2) {
-                    local_1Cf = local_20e->f84;
-                    local_18p = local_20e->f7C;
-                    local_14a = local_20e->f8C;
-                    if (local_14a) {
-                        if (local_14a->f1C) {
-                            if (local_14a->f20[local_20e->f88] & 1) {
-                                local_Cj = 1;
+            if (changed & 2) {
+                textureNow = renderState->texture;
+                if (textureNow && renderState->flags & 2) {
+                    imageNow = textureNow->image;
+                    handleKept = textureNow->textureHandle;
+                    thePalette = textureNow->palette;
+                    if (thePalette) {
+                        if (thePalette->hasKeyList) {
+                            if (thePalette->keyList[textureNow->shownPalette] & 1) {
+                                switchedOn = 1;
                             } else {
-                                local_Cj = 0;
+                                switchedOn = 0;
                             }
-                        } else if (local_1Cf->f08) {
-                            local_Cj = 1;
+                        } else if (imageNow->hasColourKey) {
+                            switchedOn = 1;
                         } else {
-                            local_Cj = 0;
+                            switchedOn = 0;
                         }
-                    } else if (local_1Cf->f08) {
-                        local_Cj = 1;
+                    } else if (imageNow->hasColourKey) {
+                        switchedOn = 1;
                     } else {
-                        local_Cj = 0;
+                        switchedOn = 0;
                     }
-                    ((Com23_2 *)local_4i)->m23(41, local_Cj);
+                    ((Com23_2 *)device)->m23(41, switchedOn);
                 } else {
-                    ((Com23_2 *)local_4i)->m23(41, 0);
-                    local_18p = 0;
+                    ((Com23_2 *)device)->m23(41, 0);
+                    handleKept = 0;
                 }
-                ((Com23_2 *)local_4i)->m23(1, local_18p);
+                ((Com23_2 *)device)->m23(1, handleKept);
             }
-            if (local_8h & 0x200) {
-                if (arg0->f08 & 0x200) {
-                    local_Cj = 1;
+            if (changed & 0x200) {
+                if (renderState->flags & 0x200) {
+                    switchedOn = 1;
                 } else {
-                    local_Cj = 0;
+                    switchedOn = 0;
                 }
-                ((Com23_2 *)local_4i)->m23(26, local_Cj);
+                ((Com23_2 *)device)->m23(26, switchedOn);
             }
-            if (local_8h & 4) {
-                if (arg0->f08 & 4) {
-                    if (arg1) {
-                        if (arg1->f988) {
-                            local_10n = 1;
+            if (changed & 4) {
+                if (renderState->flags & 4) {
+                    if (graphics) {
+                        if (graphics->useHardware3d) {
+                            curSetting = 1;
                         } else {
-                            local_10n = 2;
+                            curSetting = 2;
                         }
                     } else {
-                        local_10n = 1;
+                        curSetting = 1;
                     }
                 } else {
-                    local_10n = 1;
+                    curSetting = 1;
                 }
-                ((Com23_2 *)local_4i)->m23(17, local_10n);
-                ((Com23_2 *)local_4i)->m23(18, local_10n);
+                ((Com23_2 *)device)->m23(17, curSetting);
+                ((Com23_2 *)device)->m23(18, curSetting);
             }
-            if (local_8h & 8) {
-                if (arg0->f08 & 8) {
-                    local_Cj = 1;
+            if (changed & 8) {
+                if (renderState->flags & 8) {
+                    switchedOn = 1;
                 } else {
-                    local_Cj = 0;
+                    switchedOn = 0;
                 }
-                ((Com23_2 *)local_4i)->m23(4, local_Cj);
+                ((Com23_2 *)device)->m23(4, switchedOn);
             }
-            if (local_8h & 0x4000) {
-                if (arg0->f08 & 0x4000) {
-                    local_10n = 1;
-                    ((Com23_2 *)local_4i)->m23(22, local_10n);
-                } else if (local_8h & 0x2000) {
-                    if (arg0->f08 & 0x2000) {
-                        local_10n = 2;
+            if (changed & 0x4000) {
+                if (renderState->flags & 0x4000) {
+                    curSetting = 1;
+                    ((Com23_2 *)device)->m23(22, curSetting);
+                } else if (changed & 0x2000) {
+                    if (renderState->flags & 0x2000) {
+                        curSetting = 2;
                     } else {
-                        local_10n = 3;
+                        curSetting = 3;
                     }
-                    ((Com23_2 *)local_4i)->m23(22, local_10n);
+                    ((Com23_2 *)device)->m23(22, curSetting);
                 }
-            } else if (local_8h & 0x2000) {
-                if (arg0->f08 & 0x2000) {
-                    local_10n = 2;
+            } else if (changed & 0x2000) {
+                if (renderState->flags & 0x2000) {
+                    curSetting = 2;
                 } else {
-                    local_10n = 3;
+                    curSetting = 3;
                 }
-                ((Com23_2 *)local_4i)->m23(22, local_10n);
+                ((Com23_2 *)device)->m23(22, curSetting);
             }
-            if (local_8h & 0x8000) {
-                if (arg0->f08 & 0x8000) {
-                    local_Cj = 1;
+            if (changed & 0x8000) {
+                if (renderState->flags & 0x8000) {
+                    switchedOn = 1;
                 } else {
-                    local_Cj = 0;
+                    switchedOn = 0;
                 }
-                ((Com23_2 *)local_4i)->m23(7, local_Cj);
-                ((Com23_2 *)local_4i)->m23(23, 4);
+                ((Com23_2 *)device)->m23(7, switchedOn);
+                ((Com23_2 *)device)->m23(23, 4);
             }
-            if (local_8h & 0x10000) {
-                if (arg0->f08 & 0x10000) {
-                    local_Cj = 1;
+            if (changed & 0x10000) {
+                if (renderState->flags & 0x10000) {
+                    switchedOn = 1;
                 } else {
-                    local_Cj = 0;
+                    switchedOn = 0;
                 }
-                ((Com23_2 *)local_4i)->m23(14, local_Cj);
+                ((Com23_2 *)device)->m23(14, switchedOn);
             }
-            if (local_8h & 0x100) {
-                if (arg0->f08 & 0x100) {
-                    local_Cj = 1;
+            if (changed & 0x100) {
+                if (renderState->flags & 0x100) {
+                    switchedOn = 1;
                 } else {
-                    local_Cj = 0;
+                    switchedOn = 0;
                 }
-                ((Com23_2 *)local_4i)->m23(41, local_Cj);
+                ((Com23_2 *)device)->m23(41, switchedOn);
             }
-            if (local_8h & 0x400) {
-                if (arg0->f08 & 0x400) {
-                    local_Cj = 1;
+            if (changed & 0x400) {
+                if (renderState->flags & 0x400) {
+                    switchedOn = 1;
                 } else {
-                    local_Cj = 0;
+                    switchedOn = 0;
                 }
-                if (arg1->f94C) {
-                    ((Com23_2 *)local_4i)->m23(27, local_Cj);
+                if (graphics->blendOption) {
+                    ((Com23_2 *)device)->m23(27, switchedOn);
                 } else {
-                    ((Com23_2 *)local_4i)->m23(27, local_Cj);
+                    ((Com23_2 *)device)->m23(27, switchedOn);
                 }
-                if (local_Cj) {
-                    if (arg1->f93C) {
-                        local_10n = arg1->f940->f34;
-                        ((Com23_2 *)local_4i)->m23(19, local_10n);
-                        local_10n = arg1->f940->f38;
-                        ((Com23_2 *)local_4i)->m23(20, local_10n);
+                if (switchedOn) {
+                    if (graphics->blendStateForced) {
+                        curSetting = graphics->forcedBlendState->sourceBlend;
+                        ((Com23_2 *)device)->m23(19, curSetting);
+                        curSetting = graphics->forcedBlendState->targetBlend;
+                        ((Com23_2 *)device)->m23(20, curSetting);
                     } else {
-                        local_10n = arg0->f34;
-                        ((Com23_2 *)local_4i)->m23(19, local_10n);
-                        local_10n = arg0->f38;
-                        ((Com23_2 *)local_4i)->m23(20, local_10n);
+                        curSetting = renderState->sourceBlend;
+                        ((Com23_2 *)device)->m23(19, curSetting);
+                        curSetting = renderState->targetBlend;
+                        ((Com23_2 *)device)->m23(20, curSetting);
                     }
                 } else {
-                    local_10n = 2;
-                    ((Com23_2 *)local_4i)->m23(19, local_10n);
-                    local_10n = 1;
-                    ((Com23_2 *)local_4i)->m23(20, local_10n);
+                    curSetting = 2;
+                    ((Com23_2 *)device)->m23(19, curSetting);
+                    curSetting = 1;
+                    ((Com23_2 *)device)->m23(20, curSetting);
                 }
             }
-            if (local_8h & 0x10) {
-                if (arg0->f08 & 0x10) {
-                    local_10n = 2;
+            if (changed & 0x10) {
+                if (renderState->flags & 0x10) {
+                    curSetting = 2;
                 } else {
-                    local_10n = 2;
+                    curSetting = 2;
                 }
-                ((Com23_2 *)local_4i)->m23(21, local_10n);
+                ((Com23_2 *)device)->m23(21, curSetting);
             }
-            if (local_8h & 0x800) {
-                if (arg0->f08 & 0x800) {
-                    local_Cj = 1;
+            if (changed & 0x800) {
+                if (renderState->flags & 0x800) {
+                    switchedOn = 1;
                 } else {
-                    local_Cj = 0;
+                    switchedOn = 0;
                 }
-                ((Com23_2 *)local_4i)->m23(15, local_Cj);
-                if (local_Cj) {
-                    local_10n = 5;
-                    local_24d = arg0->f40;
-                    ((Com23_2 *)local_4i)->m23(25, local_10n);
-                    ((Com23_2 *)local_4i)->m23(24, local_24d);
+                ((Com23_2 *)device)->m23(15, switchedOn);
+                if (switchedOn) {
+                    curSetting = 5;
+                    alphaReference = renderState->alphaReference;
+                    ((Com23_2 *)device)->m23(25, curSetting);
+                    ((Com23_2 *)device)->m23(24, alphaReference);
                 } else {
-                    local_10n = 8;
-                    ((Com23_2 *)local_4i)->m23(25, local_10n);
-                    ((Com23_2 *)local_4i)->m23(24, arg0->f40);
-                }
-            }
-            if (local_8h & 0x1000) {
-                if (arg0->f08 & 0x1000) {
-                    local_Cj = 1;
-                } else {
-                    local_Cj = 0;
-                }
-                ((Com23_2 *)local_4i)->m23(2, local_Cj);
-            }
-            if (local_8h & 0x100000) {
-                if (arg0->f08 & 0x100000) {
-                    local_Cj = 1;
-                } else {
-                    local_Cj = 0;
-                }
-                ((Com23_2 *)local_4i)->m23(28, local_Cj);
-            }
-            if (local_8h & 0x40000) {
-                if (arg0->f08 & 0x40000) {
-                    local_Cj = 1;
-                } else {
-                    local_Cj = 0;
-                }
-                ((Com23_2 *)local_4i)->m23(29, local_Cj);
-            }
-            if (local_8h & 0x20000) {
-                if (arg0->f08 & 0x20000 && !arg1->f92C) {
-                    local_10n = arg0->f24;
-                } else {
-                    local_10n = 1;
-                }
-                ((Com23_2 *)local_4i)->m23(9, local_10n);
-            }
-            if (local_8h & 0x80000) {
-                local_28g = arg0->f28;
-                if (arg0->f30 && arg0->f08 & 0x80000) {
-                    ((Com25_2 *)local_4i)->m25(1, *arg0->f30);
-                    ((Com25_2 *)local_4i)->m25(2, local_28g);
-                } else {
-                    ((Com25_2 *)local_4i)->m25(1, 0);
-                    ((Com25_2 *)local_4i)->m25(2, local_28g);
+                    curSetting = 8;
+                    ((Com23_2 *)device)->m23(25, curSetting);
+                    ((Com23_2 *)device)->m23(24, renderState->alphaReference);
                 }
             }
-            if (local_8h & 0x20) {
-                if (arg0->f08 & 0x20) {
-                    ((Com23_2 *)local_4i)->m23(5, 1);
+            if (changed & 0x1000) {
+                if (renderState->flags & 0x1000) {
+                    switchedOn = 1;
                 } else {
-                    ((Com23_2 *)local_4i)->m23(5, 0);
+                    switchedOn = 0;
+                }
+                ((Com23_2 *)device)->m23(2, switchedOn);
+            }
+            if (changed & 0x100000) {
+                if (renderState->flags & 0x100000) {
+                    switchedOn = 1;
+                } else {
+                    switchedOn = 0;
+                }
+                ((Com23_2 *)device)->m23(28, switchedOn);
+            }
+            if (changed & 0x40000) {
+                if (renderState->flags & 0x40000) {
+                    switchedOn = 1;
+                } else {
+                    switchedOn = 0;
+                }
+                ((Com23_2 *)device)->m23(29, switchedOn);
+            }
+            if (changed & 0x20000) {
+                if (renderState->flags & 0x20000 && !graphics->flatShadingForced) {
+                    curSetting = renderState->shadeMode;
+                } else {
+                    curSetting = 1;
+                }
+                ((Com23_2 *)device)->m23(9, curSetting);
+            }
+            if (changed & 0x80000) {
+                ambientLight = renderState->ambientLight;
+                if (renderState->material && renderState->flags & 0x80000) {
+                    ((Com25_2 *)device)->m25(1, *renderState->material);
+                    ((Com25_2 *)device)->m25(2, ambientLight);
+                } else {
+                    ((Com25_2 *)device)->m25(1, 0);
+                    ((Com25_2 *)device)->m25(2, ambientLight);
                 }
             }
-            if (local_8h & 0x40) {
-                if (arg0->f08 & 0x40) {
-                    ((Com23_2 *)local_4i)->m23(6, 1);
+            if (changed & 0x20) {
+                if (renderState->flags & 0x20) {
+                    ((Com23_2 *)device)->m23(5, 1);
                 } else {
-                    ((Com23_2 *)local_4i)->m23(6, 0);
+                    ((Com23_2 *)device)->m23(5, 0);
+                }
+            }
+            if (changed & 0x40) {
+                if (renderState->flags & 0x40) {
+                    ((Com23_2 *)device)->m23(6, 1);
+                } else {
+                    ((Com23_2 *)device)->m23(6, 0);
                 }
             }
         } else {
-            if (local_8h & ~0x20002 && local_8h & 0x400) {
-                if (arg0->f08 & 0x400) {
-                    local_Cj = 1;
+            if (changed & ~0x20002 && changed & 0x400) {
+                if (renderState->flags & 0x400) {
+                    switchedOn = 1;
                 } else {
-                    local_Cj = 0;
+                    switchedOn = 0;
                 }
-                if (arg1->f94C) {
-                    ((Com23_2 *)local_4i)->m23(27, local_Cj);
+                if (graphics->blendOption) {
+                    ((Com23_2 *)device)->m23(27, switchedOn);
                 } else {
-                    ((Com23_2 *)local_4i)->m23(27, local_Cj);
+                    ((Com23_2 *)device)->m23(27, switchedOn);
                 }
-                if (local_Cj) {
-                    if (arg1->f93C) {
-                        local_10n = arg1->f940->f34;
-                        ((Com23_2 *)local_4i)->m23(19, local_10n);
-                        local_10n = arg1->f940->f38;
-                        ((Com23_2 *)local_4i)->m23(20, local_10n);
+                if (switchedOn) {
+                    if (graphics->blendStateForced) {
+                        curSetting = graphics->forcedBlendState->sourceBlend;
+                        ((Com23_2 *)device)->m23(19, curSetting);
+                        curSetting = graphics->forcedBlendState->targetBlend;
+                        ((Com23_2 *)device)->m23(20, curSetting);
                     } else {
-                        local_10n = arg0->f34;
-                        ((Com23_2 *)local_4i)->m23(19, local_10n);
-                        local_10n = arg0->f38;
-                        ((Com23_2 *)local_4i)->m23(20, local_10n);
+                        curSetting = renderState->sourceBlend;
+                        ((Com23_2 *)device)->m23(19, curSetting);
+                        curSetting = renderState->targetBlend;
+                        ((Com23_2 *)device)->m23(20, curSetting);
                     }
                 } else {
-                    local_10n = 2;
-                    ((Com23_2 *)local_4i)->m23(19, local_10n);
-                    local_10n = 1;
-                    ((Com23_2 *)local_4i)->m23(20, local_10n);
+                    curSetting = 2;
+                    ((Com23_2 *)device)->m23(19, curSetting);
+                    curSetting = 1;
+                    ((Com23_2 *)device)->m23(20, curSetting);
                 }
             }
-            if (local_8h & 2) {
-                local_38j = arg0->f14;
-                if (local_38j && arg0->f08 & 2) {
-                    local_34h = local_38j->f84;
-                    local_30i = local_38j->f7C;
-                    local_2Ci = local_38j->f8C;
-                    if (local_2Ci) {
-                        if (local_2Ci->f1C) {
-                            if (local_2Ci->f20[local_38j->f88] & 1) {
-                                local_Cj = 1;
+            if (changed & 2) {
+                texture = renderState->texture;
+                if (texture && renderState->flags & 2) {
+                    image = texture->image;
+                    textureHandle = texture->textureHandle;
+                    paletteNow = texture->palette;
+                    if (paletteNow) {
+                        if (paletteNow->hasKeyList) {
+                            if (paletteNow->keyList[texture->shownPalette] & 1) {
+                                switchedOn = 1;
                             } else {
-                                local_Cj = 0;
+                                switchedOn = 0;
                             }
-                        } else if (local_34h->f08) {
-                            local_Cj = 1;
+                        } else if (image->hasColourKey) {
+                            switchedOn = 1;
                         } else {
-                            local_Cj = 0;
+                            switchedOn = 0;
                         }
-                    } else if (local_34h->f08) {
-                        local_Cj = 1;
+                    } else if (image->hasColourKey) {
+                        switchedOn = 1;
                     } else {
-                        local_Cj = 0;
+                        switchedOn = 0;
                     }
-                    ((Com23_2 *)local_4i)->m23(41, local_Cj);
+                    ((Com23_2 *)device)->m23(41, switchedOn);
                 } else {
-                    ((Com23_2 *)local_4i)->m23(41, 0);
-                    local_30i = 0;
+                    ((Com23_2 *)device)->m23(41, 0);
+                    textureHandle = 0;
                 }
-                ((Com23_2 *)local_4i)->m23(1, local_30i);
+                ((Com23_2 *)device)->m23(1, textureHandle);
             }
-            if (local_8h & 0x20000) {
-                if (arg0->f08 & 0x20000 && !arg1->f92C) {
-                    local_10n = arg0->f24;
+            if (changed & 0x20000) {
+                if (renderState->flags & 0x20000 && !graphics->flatShadingForced) {
+                    curSetting = renderState->shadeMode;
                 } else {
-                    local_10n = 1;
+                    curSetting = 1;
                 }
-                ((Com23_2 *)local_4i)->m23(9, local_10n);
+                ((Com23_2 *)device)->m23(9, curSetting);
             }
         }
     }
 }
 
-/* @draft 0x006A00DC ff7 func_006A00DC */
-void func_006A00DC(int arg0, int arg1)
+/* WHAT IT DOES: Counts a draw that has to be tried again because the device was busy.
+ * HOW: Adds 1 to the counter; neither argument is looked at.
+ * Entry: count, graphics.
+ * Exit: nothing. */
+/* @implements 0x006A00DC ff7 CountBusyDraw */
+void CountBusyDraw(int count, int graphics)
 {
-    D_00DA4348++;
+    busyDrawCount++;
 }
 
-/* WHAT IT DOES: draws the objects of a layer from their vertex and index buffers.
- * HOW: The walk is the one of func_0069D377: arg0 0 draws the parts whose texture flags have none
- *      of the bits 0x410, arg0 1 the parts that have one. A texture whose surface reports itself
- *      lost is restored through func_00687155 first. The view and projection matrices of the
- *      object are set, then each part is drawn, once for each place in the list when the object
- *      has one. The second kind of place brings its own vertices or changes, which func_00671105
- *      writes in. A draw answered with 0x8876021C is counted by func_006A00DC and tried again; any
- *      other error is reported through func_006646C9 and ends the loop. The line that writes the
- *      count of the repeats is switched off.
- * Entry: arg0 the pass, 0 or 1. arg1 the layer. arg2 the graphics record; f2E0 is its device.
+/* WHAT IT DOES: Draws the polygon sets of a layer from their vertices and corner numbers with
+ *      the Direct3D 5 device.
+ * HOW: The walk is the one of DrawLayerByBuffer: pass 0 draws the parts whose flags have none
+ *      of the bits 0x410, pass 1 the parts that have one. A texture whose surface reports
+ *      itself lost is restored through RestoreLostTexture first. The view and projection
+ *      matrices of the set are given to the device, then each part is drawn, once for each
+ *      instance in the list when the set has one. An instance of a sprite, kind 2, brings its
+ *      own vertices or changes, which FillSpriteVertices writes in. A draw answered with
+ *      0x8876021C is counted by CountBusyDraw and tried again; any other error is reported
+ *      through CheckDirectXResult and ends the loop. The line that writes the count of the
+ *      repeats is switched off.
+ * Entry: pass the pass, 0 or 1; layer the layer; graphics the graphics record.
  * Exit: the parts of the pass are drawn. */
-/* @implements 0x006A00EE ff7 func_006A00EE */
-void func_006A00EE(int arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2)
+/* @implements 0x006A00EE ff7 DrawLayerByBatch */
+void DrawLayerByBatch(int pass, int layer, GraphicsState *graphicsArg)
 {
-    int local_12Ca[50];
-    int local_64j;
-    int local_60j;
-    S_0066585A_18 *local_5Cj;
-    S_00428FFC_mC *local_58h;
-    int local_54h;
-    int local_50e;
-    int local_4Ch;
-    S_006A00EE_m48 *local_48f;
-    int local_44c;
-    S_00428FFC_mC *local_40;
-    int local_3Ch;
-    int *local_38d;
-    int local_34b;
-    int local_30c;
-    int local_2Cf;
-    S_006A00EE_m28 *local_28p;
-    int local_24a;
-    S_00428FFC_mC *local_20a;
-    int local_1Ca;
-    S_006A00EE_m18 *local_18n;
-    int *local_14o;
-    S_006A00EE_m10 *local_10l;
-    S_006A00EE_mC *local_Ck;
-    int local_8i;
-    S_006A00EE_m4 *local_4i;
+    int curLogLine[50];
+    int resultVal;
+    int resultKept;
+    SpriteInstance *spriteKept;
+    int oneVertices;
+    int worldMatrixKept;
+    int resultHeld;
+    int worldMatrix;
+    Matrix4 *theInstance;
+    int oneSurfaceState;
+    int thisTexture;
+    int drawsNow;
+    int *theLights;
+    int specularOnValue;
+    int groupVar;
+    int part;
+    BatchInstanceList *instanceList;
+    int theIsCurrent;
+    int renderState;
+    int curHasInstances;
+    BatchMatrixSet *ownMatrixSet;
+    int *deviceLocal;
+    BatchLayerItem *layerItemPtr;
+    LayerBatch *batch;
+    int spare;
+    BatchLayerSet *polygonSet;
 
-    local_8i = 0;
-    local_14o = arg2->f2E0;
-    if (arg1 && (arg2 && local_14o)) {
-        local_10l = (S_006A00EE_m10 *)*(int *)((char *)arg1 + 12);
-        while (local_10l) {
-            local_4i = local_10l->f04;
-            if (local_4i && local_4i->f00) {
-                local_18n = local_4i->f40;
-                local_28p = (S_006A00EE_m28 *)((int)local_4i + 20);
-                local_1Ca = 0;
-                if (local_28p->f00) {
-                    local_1Ca = 1;
-                    if (*local_28p->f14 == local_28p->f0C) {
-                        local_24a = 1;
+    spare = 0;
+    deviceLocal = graphicsArg->d3dDevice2;
+    if (layer && (graphicsArg && deviceLocal)) {
+        layerItemPtr = (BatchLayerItem *)*(int *)((char *)layer + 12);
+        while (layerItemPtr) {
+            polygonSet = layerItemPtr->polygonSet;
+            if (polygonSet && polygonSet->shown) {
+                ownMatrixSet = polygonSet->matrixSet;
+                instanceList = (BatchInstanceList *)((int)polygonSet + 20);
+                curHasInstances = 0;
+                if (instanceList->inUse) {
+                    curHasInstances = 1;
+                    if (*instanceList->roundNow == instanceList->round) {
+                        theIsCurrent = 1;
                     } else {
-                        local_24a = 0;
+                        theIsCurrent = 0;
                     }
                 }
-                local_20a = local_4i->f34;
-                local_34b = 0;
-                local_38d = local_4i->f44;
-                if (local_38d && *local_38d & 2) {
-                    local_34b = 1;
+                renderState = polygonSet->ownStates;
+                specularOnValue = 0;
+                theLights = polygonSet->lights;
+                if (theLights && *theLights & 2) {
+                    specularOnValue = 1;
                 }
-                func_0066070A(18, local_34b, arg2);
-                local_30c = 0;
-                if (local_4i->f30) {
-                    local_30c = local_4i->f30->f6C;
+                SetRenderFeature(18, specularOnValue, graphicsArg);
+                groupVar = 0;
+                if (polygonSet->polygonFile) {
+                    groupVar = polygonSet->polygonFile->groups;
                 }
-                for (local_2Cf = 0; local_2Cf < local_4i->f10; local_2Cf++) {
-                    if (local_20a) {
-                        switch (arg0) {
+                for (part = 0; part < polygonSet->numParts; part++) {
+                    if (renderState) {
+                        switch (pass) {
                         case 0:
-                            local_3Ch = !(*(int *)((char *)local_20a + 8) & 0x410);
+                            drawsNow = !(*(int *)((char *)renderState + 8) & 0x410);
                             break;
                         case 1:
-                            local_3Ch = *(int *)((char *)local_20a + 8) & 0x410;
+                            drawsNow = *(int *)((char *)renderState + 8) & 0x410;
                             break;
                         default:
-                            local_3Ch = 0;
+                            drawsNow = 0;
                         }
                     } else {
-                        local_3Ch = 1;
+                        drawsNow = 1;
                     }
-                    if (local_3Ch) {
-                        if (local_20a) {
-                            local_40 = (S_00428FFC_mC *)*(int *)((char *)local_20a + 20);
-                            if (local_40 && *(int *)((char *)local_40 + 8)) {
-                                local_44c = ((Com24_0 *)*(int *)((char *)local_40 + 8))->m24();
-                                if (local_44c == -0x7789fe3e) {
-                                    *(int *)((char *)local_20a + 20) = (int)func_00687155(local_40);
-                                    if (!*(int *)((char *)local_20a + 20)) {
+                    if (drawsNow) {
+                        if (renderState) {
+                            thisTexture = *(int *)((char *)renderState + 20);
+                            if (thisTexture && *(int *)((char *)thisTexture + 8)) {
+                                oneSurfaceState = ((Com24_0 *)*(int *)((char *)thisTexture + 8))->m24();
+                                if (oneSurfaceState == -0x7789fe3e) {
+                                    *(int *)((char *)renderState + 20) = (int)RestoreLostTexture((TextureOrDeviceCaps *)thisTexture);
+                                    if (!*(int *)((char *)renderState + 20)) {
                                         break;
                                     }
                                 }
                             }
                         }
-                        func_00660816((int)local_20a, arg2);
-                        if (local_18n) {
-                            if (local_18n->f24) {
-                                ((Com26_2 *)local_14o)->m26(2, local_18n->f18);
+                        BindRenderState(renderState, graphicsArg);
+                        if (ownMatrixSet) {
+                            if (ownMatrixSet->setsView) {
+                                ((Com26_2 *)deviceLocal)->m26(2, ownMatrixSet->viewMatrix);
                             }
-                            if (local_18n->f28) {
-                                ((Com26_2 *)local_14o)->m26(3, local_18n->f1C);
+                            if (ownMatrixSet->setsProjection) {
+                                ((Com26_2 *)deviceLocal)->m26(3, ownMatrixSet->projectionMatrix);
                             }
                         }
-                        if (local_1Ca) {
-                            if (local_24a) {
-                                local_48f = local_28p->f10;
-                                if (local_48f) {
-                                    switch (local_48f->f04) {
+                        if (curHasInstances) {
+                            if (theIsCurrent) {
+                                theInstance = instanceList->first;
+                                if (theInstance) {
+                                    switch (*(int *)&theInstance->m01) {
                                     case 0:
                                         do {
-                                            switch (local_28p->f08) {
+                                            switch (instanceList->matrixUse) {
                                             case 0:
-                                                local_4Ch = 0;
+                                                worldMatrix = 0;
                                                 break;
                                             case 1:
-                                                local_4Ch = (int)local_48f + 12;
+                                                worldMatrix = (int)theInstance + 12;
                                                 break;
                                             case 2:
-                                                func_0066C6AB((int)local_48f + 12, (int)arg2->f2FC, (int)D_009088A8);
-                                                local_4Ch = (int)D_009088A8;
+                                                MultiplyMoveMatrix((int)theInstance + 12, (int)graphicsArg->cameraMatrix, (int)batchInstanceMatrix);
+                                                worldMatrix = (int)batchInstanceMatrix;
                                                 break;
                                             default:
-                                                local_4Ch = 0;
+                                                worldMatrix = 0;
                                             }
-                                            if (local_4Ch && (local_18n && local_18n->f20)) {
-                                                ((Com26_2 *)local_14o)->m26(1, local_4Ch);
+                                            if (worldMatrix && (ownMatrixSet && ownMatrixSet->setsWorld)) {
+                                                ((Com26_2 *)deviceLocal)->m26(1, worldMatrix);
                                             }
-                                            if (local_4i->f50) {
-                                                local_Ck = (S_006A00EE_mC *)local_4i->f50[local_2Cf];
-                                                if (local_Ck) {
-                                                    if (!local_4i->f04) {
-                                                        local_Ck->f20 |= 4;
+                                            if (polygonSet->batches) {
+                                                batch = (LayerBatch *)polygonSet->batches[part];
+                                                if (batch) {
+                                                    if (!polygonSet->clipOn) {
+                                                        batch->drawFlags |= 4;
                                                     } else {
-                                                        local_Ck->f20 &= ~0x4;
+                                                        batch->drawFlags &= ~0x4;
                                                     }
                                                     do {
-                                                        local_50e = ((Com30_7 *)local_14o)->m30(local_Ck->f08, local_Ck->f0C, (int)local_Ck->f10, local_Ck->f14, local_Ck->f18, local_Ck->f1C, local_Ck->f20);
-                                                        switch (local_50e) {
+                                                        resultHeld = ((Com30_7 *)deviceLocal)->m30(batch->drawKind, batch->vertexType, batch->vertices, batch->vertexCount, batch->cornerNumbers, batch->cornerCount, batch->drawFlags);
+                                                        switch (resultHeld) {
                                                         case 0:
                                                             break;
                                                         case -0x7789fde4:
-                                                            func_006A00DC(1, (int)arg2);
+                                                            CountBusyDraw(1, (int)graphicsArg);
                                                             break;
                                                         default:
-                                                            func_006646C9(local_50e, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 0x5c8);
-                                                            local_50e = 0;
+                                                            CheckDirectXResult(resultHeld, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 0x5c8);
+                                                            resultHeld = 0;
                                                         }
-                                                    } while (local_50e);
+                                                    } while (resultHeld);
                                                 }
                                             }
-                                            local_48f = local_48f->f00;
-                                        } while (local_48f);
+                                            theInstance = *(Matrix4 **)&theInstance->m00;
+                                        } while (theInstance);
                                         break;
                                     case 2:
                                         do {
-                                            switch (local_28p->f08) {
+                                            switch (instanceList->matrixUse) {
                                             case 0:
-                                                local_54h = 0;
+                                                worldMatrixKept = 0;
                                                 break;
                                             case 1:
-                                                local_54h = (int)local_48f + 12;
+                                                worldMatrixKept = (int)theInstance + 12;
                                                 break;
                                             case 2:
-                                                func_0066C6AB((int)local_48f + 12, (int)arg2->f2FC, (int)D_009088A8);
-                                                local_54h = (int)D_009088A8;
+                                                MultiplyMoveMatrix((int)theInstance + 12, (int)graphicsArg->cameraMatrix, (int)batchInstanceMatrix);
+                                                worldMatrixKept = (int)batchInstanceMatrix;
                                                 break;
                                             default:
-                                                local_54h = 0;
+                                                worldMatrixKept = 0;
                                             }
-                                            if (local_54h && (local_18n && local_18n->f20)) {
-                                                ((Com26_2 *)local_14o)->m26(1, local_54h);
+                                            if (worldMatrixKept && (ownMatrixSet && ownMatrixSet->setsWorld)) {
+                                                ((Com26_2 *)deviceLocal)->m26(1, worldMatrixKept);
                                             }
-                                            if (local_4i->f50) {
-                                                local_Ck = (S_006A00EE_mC *)local_4i->f50[local_2Cf];
-                                                if (local_Ck) {
-                                                    local_5Cj = local_48f->f08;
-                                                    if (local_5Cj->f04 == 17) {
-                                                        local_58h = local_5Cj->f7C;
+                                            if (polygonSet->batches) {
+                                                batch = (LayerBatch *)polygonSet->batches[part];
+                                                if (batch) {
+                                                    spriteKept = *(SpriteInstance **)&theInstance->m02;
+                                                    if (spriteKept->shapeKind == 17) {
+                                                        oneVertices = spriteKept->quadVertices;
                                                     } else {
-                                                        func_00671105(0, local_20a, local_5Cj);
-                                                        local_58h = local_Ck->f10;
+                                                        FillSpriteVertices(0, (RenderStateForm *)renderState, spriteKept);
+                                                        oneVertices = batch->vertices;
                                                     }
-                                                    if (!local_4i->f04) {
-                                                        local_Ck->f20 |= 4;
+                                                    if (!polygonSet->clipOn) {
+                                                        batch->drawFlags |= 4;
                                                     } else {
-                                                        local_Ck->f20 &= ~0x4;
+                                                        batch->drawFlags &= ~0x4;
                                                     }
                                                     do {
-                                                        local_60j = ((Com30_7 *)local_14o)->m30(local_Ck->f08, local_Ck->f0C, (int)local_58h, local_Ck->f14, local_Ck->f18, local_Ck->f1C, local_Ck->f20);
-                                                        switch (local_60j) {
+                                                        resultKept = ((Com30_7 *)deviceLocal)->m30(batch->drawKind, batch->vertexType, oneVertices, batch->vertexCount, batch->cornerNumbers, batch->cornerCount, batch->drawFlags);
+                                                        switch (resultKept) {
                                                         case 0:
                                                             break;
                                                         case -0x7789fde4:
-                                                            func_006A00DC(1, (int)arg2);
+                                                            CountBusyDraw(1, (int)graphicsArg);
                                                             break;
                                                         default:
-                                                            func_006646C9(local_60j, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 0x64f);
-                                                            local_60j = 0;
+                                                            CheckDirectXResult(resultKept, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 0x64f);
+                                                            resultKept = 0;
                                                         }
-                                                    } while (local_60j);
+                                                    } while (resultKept);
                                                 }
                                             }
-                                            local_48f = local_48f->f00;
-                                        } while (local_48f);
+                                            theInstance = *(Matrix4 **)&theInstance->m00;
+                                        } while (theInstance);
                                     }
                                 }
                             }
-                        } else if (local_4i->f50) {
-                            local_Ck = (S_006A00EE_mC *)local_4i->f50[local_2Cf];
-                            if (local_Ck) {
-                                if (local_18n && local_18n->f20) {
-                                    ((Com26_2 *)local_14o)->m26(1, local_18n->f14);
+                        } else if (polygonSet->batches) {
+                            batch = (LayerBatch *)polygonSet->batches[part];
+                            if (batch) {
+                                if (ownMatrixSet && ownMatrixSet->setsWorld) {
+                                    ((Com26_2 *)deviceLocal)->m26(1, ownMatrixSet->worldMatrix);
                                 }
-                                if (!local_4i->f04) {
-                                    local_Ck->f20 |= 4;
+                                if (!polygonSet->clipOn) {
+                                    batch->drawFlags |= 4;
                                 } else {
-                                    local_Ck->f20 &= ~0x4;
+                                    batch->drawFlags &= ~0x4;
                                 }
                                 do {
-                                    local_64j = ((Com30_7 *)local_14o)->m30(local_Ck->f08, local_Ck->f0C, (int)local_Ck->f10, local_Ck->f14, local_Ck->f18, local_Ck->f1C, local_Ck->f20);
-                                    switch (local_64j) {
+                                    resultVal = ((Com30_7 *)deviceLocal)->m30(batch->drawKind, batch->vertexType, batch->vertices, batch->vertexCount, batch->cornerNumbers, batch->cornerCount, batch->drawFlags);
+                                    switch (resultVal) {
                                     case 0:
                                         break;
                                     case -0x7789fde4:
-                                        func_006A00DC(1, (int)arg2);
+                                        CountBusyDraw(1, (int)graphicsArg);
                                         break;
                                     default:
-                                        func_006646C9(local_64j, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 0x6c8);
-                                        local_64j = 0;
+                                        CheckDirectXResult(resultVal, "C:\\lib\\src\\graphics\\dx_rend5.cpp", 0x6c8);
+                                        resultVal = 0;
                                     }
-                                } while (local_64j);
+                                } while (resultVal);
                             }
                         }
                     }
-                    if (local_20a) {
-                        *(int *)&local_20a += 100;
+                    if (renderState) {
+                        *(&renderState) += 100;
                     }
-                    if (local_30c) {
-                        local_30c += 56;
+                    if (groupVar) {
+                        groupVar += 56;
                     }
                 }
             }
-            local_10l = local_10l->f00;
+            layerItemPtr = layerItemPtr->next;
         }
     }
     if (0) {
-        sprintf((int)local_12Ca, (int)"ASYNC COUNT %d \n", D_00DA4348);
-        func_006648F0((char *)(int)local_12Ca);
-        D_00DA4348 = 0;
+        sprintf((int)curLogLine, (int)"ASYNC COUNT %d \n", busyDrawCount);
+        LogText((char *)curLogLine);
+        busyDrawCount = 0;
     }
 }

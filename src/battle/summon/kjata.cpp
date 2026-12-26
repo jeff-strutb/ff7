@@ -1,515 +1,578 @@
 #include "game.h"
 
-/* @draft 0x004F9760 ff7 func_004F9760 */
-void func_004F9760(void)
+/* WHAT IT DOES: Loads the models, pictures and sounds of the summon Kjata.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for 31 files of the folder SUMMON/KJATA with keep kind 0 and then for the sounds.
+ * Entry: nothing.
+ * Exit: the set of the summon is loaded. */
+/* @implements 0x004F9760 ff7 LoadKjataSummonFiles */
+void LoadKjataSummonFiles(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B3C9EC) {
-        local_E4o = 31;
-        local_4i = (S_00428FFC_mC *)D_00870B88;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SUMMON/KJATA", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B3C9EC, local_18e);
-        func_0073F54D(D_0084DCE0);
+    if (battleResources && !kjataSet) {
+        myDrawingCount = 31;
+        drawings = kjataFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SUMMON/KJATA", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&kjataSet, (void *)resourcePart);
+        LoadSoundSets(kjataSounds);
     }
 }
 
-/* @draft 0x004F9801 ff7 func_004F9801 */
+/* WHAT IT DOES: Starts the summon Kjata.
+ * HOW: Takes a fresh copy of the model of the shell, sets the place and the turns of the scene
+ *      and all counters of the lightning and the trails to 0, loads the files and starts the
+ *      scene.
+ * Entry: the mask of the targets and the actor that summons.
+ * Exit: 0 always. */
+/* @implements 0x004F9801 ff7 StartKjataSummon */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_004F9801(int arg0, int arg1)
+int StartKjataSummon(int targets, int summoner)
 {
-    memcpy((char *)&D_0084DCF8, D_0084F320, 0x1624);
-    D_00B3C9DA = 0;
-    D_00B3C9D6 = D_00B3C9DA;
-    D_00B3C9D2 = D_00B3C9D6;
-    D_00B3C124 = 0;
-    D_00B3C122 = D_00B3C124;
-    D_00B3C120 = D_00B3C122;
-    D_00B3C9E0 = 0;
-    D_00B3C0A8 = 0;
-    D_00B3C9E4 = 0;
-    D_00B3C0AC = 0;
-    D_00B3B4B0 = 0;
-    func_004F9760();
-    func_004F98A7(arg0, arg1);
+    memcpy(&kjataShellModel, (const void *)kjataShellOriginal, 0x1624);
+    kjataSceneZ = 0;
+    kjataSceneY = kjataSceneZ;
+    kjataSceneX = kjataSceneY;
+    kjataSceneRoll = 0;
+    kjataSceneYaw = kjataSceneRoll;
+    kjataScenePitch = kjataSceneYaw;
+    kjataNodeCount = 0;
+    kjataBoltCount = 0;
+    kjataNextTrailLight = 0;
+    kjataWavePacketSet = 0;
+    kjataBoltDirection = 0;
+    LoadKjataSummonFiles();
+    SetUpKjataScene(targets, summoner);
     return 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x004F98A7 ff7 func_004F98A7 */
-void func_004F98A7(int arg0, int arg1)
+/* WHAT IT DOES: Puts the scene of Kjata on the place of the targets and starts its tasks.
+ * HOW: The scene stands on the middle of the targets along z and is turned by half a turn when
+ *      the summoner is on the far side. Memory whose data is no longer needed holds the
+ *      directions of the shell's triangles. One of two camera scripts is taken by chance. The
+ *      backdrop of the stage is hidden.
+ * Entry: the mask of the targets and the actor that summons.
+ * Exit: nothing. */
+/* @implements 0x004F98A7 ff7 SetUpKjataScene */
+void SetUpKjataScene(int targets, int summoner)
 {
-    int local_8a;
-    s16 local_4i;
+    int middle;
+    s16 centreZ;
 
-    func_005BFE39(D_00B3C114 = arg0, (S_005BFE39_C *)(int)&local_8a);
-    if (local_4i < D_00BD2828[arg1].f16A) {
-        D_00B3C122 = 0x800;
+    GetTargetsCentre(kjataTargets = targets, (PointWork *)&middle);
+    if (centreZ < battleActorStates[summoner].z) {
+        kjataSceneYaw = 0x800;
     }
-    func_00662598((P_009E5084 *)&D_00B3C120, (S_005D2B8F_C *)&D_00B3C9C0);
-    D_00B3C9DA = local_4i;
-    D_00B3C12C = (S_004FEBB8_18 *)D_00850948;
-    D_00B3C1EC = (S_004FD556_18 *)((int)D_00B3C12C + 0x8c0);
+    PsxRotMatrixYXZ((EffectScratchVector *)&kjataScenePitch, (PsxMatrix *)&kjataSceneMatrix);
+    kjataSceneZ = centreZ;
+    kjataShellDirections = (KjataTriangleVector *)kjataDirectionMemory;
+    kjataScatterDirections = kjataShellDirections + 280;
     if (rand() & 0x100) {
-        func_004F997D((int)D_00870E80, (int)&D_00B3C9C0, arg1);
+        StartKjataCameraScript((int)kjataCameraScriptA, (int)&kjataSceneMatrix, summoner);
     } else {
-        func_004F997D((int)D_00871008, (int)&D_00B3C9C0, arg1);
+        StartKjataCameraScript((int)kjataCameraScriptB, (int)&kjataSceneMatrix, summoner);
     }
-    func_005BEBC0((int)func_004FAA1C);
-    D_00BEE214 |= 8;
+    StartEffectTask((int)RunKjataSummon);
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x004F997D ff7 func_004F997D */
-void func_004F997D(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that leads the camera through the summon Kjata.
+ * HOW: Gives the new task its script, the matrix of the scene and the actor that is used when
+ *      the script names none.
+ * Entry: the script, the matrix its places are turned by, and the actor.
+ * Exit: nothing. */
+/* @implements 0x004F997D ff7 StartKjataCameraScript */
+void StartKjataCameraScript(int scriptArg, int sceneMatrix, int summoner)
 {
-    S_004F997D_m4 *local_4i;
+    ScriptedEffectTask *cameraTask;
 
-    local_4i = (S_004F997D_m4 *)(func_005BEBC0((int)func_004F99BD) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunKjataCameraScript)];
+    cameraTask->script = (s16 *)scriptArg;
+    cameraTask->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    cameraTask->actorOrPage = summoner;
 }
 
-/* @draft 0x004F99BD ff7 func_004F99BD */
-void func_004F99BD(void)
+/* WHAT IT DOES: Leads the camera through the summon Kjata: moves its eye and the point it looks
+ *      at as a script tells.
+ * HOW: Eye and point looked at are two tracks, each with a command and the frames it still
+ *      lasts. When one of them has run out, commands are read until both are busy again; bit
+ *      0x40 of a command means the eye. 0 waits, 1 sets a place, 2 moves in a straight line, 3
+ *      moves and lets the distance to the other track change evenly, 4 moves with a steady
+ *      acceleration, 5 moves with a softened start or end, 6 ties the track to an actor or one
+ *      of its bones, 7 unties it, 8 sets the distance of the projection, 9 leaves the camera
+ *      alone for a time. Any other command ends the task. Then both tracks go one step on, and
+ *      the places are turned by the scene's matrix and given to the camera. Without a matrix
+ *      they are copied as they are. While the battle is paused nothing moves, but the camera is
+ *      still set.
+ * Entry: none; reads the running effect task. Its field for the texture page holds the actor
+ *        that is used when command 6 gives actor 0.
+ * Exit: the eye of the camera and the point it looks at are set. */
+/* @implements 0x004F99BD ff7 RunKjataCameraScript */
+void RunKjataCameraScript(void)
 {
-    s16 local_12C;
-    int unused_128l[66];
-    S_004F99BD_m20 *local_20f;
-    int unused_1Cc;
-    P_009E5084 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_004F99BD_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 opcode;
+    int curUnused[66];
+    PsxShortVector *targetPoint;
+    int notUsed;
+    EffectScratchVector *vectorHeld;
+    int track;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *rotated;
+    int eased;
 
-    local_Ci = (S_004F99BD_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_20f = (S_004F99BD_m20 *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_20f + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00B3C98A = 0;
-            D_00B3C0DA = 0;
-            D_00B3C994 = 0xffff;
-            D_00B3C0E4 = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    vectorHeld = (EffectScratchVector *)GetScratchpad(0);
+    targetPoint = (PsxShortVector *)((int)vectorHeld + 8);
+    rotated = (EffectScratchWork *)((int)targetPoint + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            kjataEyeFrames = 0;
+            kjataTargetFrames = 0;
+            kjataEyeActor = 0xffff;
+            kjataTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00B3C98A || !D_00B3C0DA) {
-            local_12C = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_12C & 0x40) {
-                D_00B3C134 = (P_00B3C134 *)&D_00B3C988;
-                D_00B3C160 = (P_00B3C160 *)&D_00B3C0D8;
+        while (!kjataEyeFrames || !kjataTargetFrames) {
+            opcode = *cameraTask->script;
+            cameraTask->script++;
+            if (opcode & 0x40) {
+                kjataCameraTrack = (KjataCameraTrack *)&kjataEyeTrack;
+                kjataOtherTrack = (KjataCameraTrack *)&kjataTargetTrack;
             } else {
-                D_00B3C134 = (P_00B3C134 *)&D_00B3C0D8;
-                D_00B3C160 = (P_00B3C160 *)&D_00B3C988;
+                kjataCameraTrack = (KjataCameraTrack *)&kjataTargetTrack;
+                kjataOtherTrack = (KjataCameraTrack *)&kjataEyeTrack;
             }
-            D_00B3C134->f00 = local_12C & ~0xc0;
-            switch ((u32)D_00B3C134->f00) {
+            kjataCameraTrack->command = opcode & ~0xc0;
+            switch ((u32)kjataCameraTrack->command) {
             case 0:
-                D_00B3C134->f02 = func_004FA903((int *)((int)local_Ci + 12));
+                kjataCameraTrack->framesLeft = ReadKjataCameraLength((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00B3C134->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B3C134->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B3C134->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                kjataCameraTrack->x = *cameraTask->script;
+                cameraTask->script++;
+                kjataCameraTrack->y = *cameraTask->script;
+                cameraTask->script++;
+                kjataCameraTrack->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00B3C134->f02 = func_004FA903((int *)((int)local_Ci + 12));
-                D_00B3C134->f20 = (*local_Ci->f0C - D_00B3C134->f10) / D_00B3C134->f02;
-                local_Ci->f0C++;
-                D_00B3C134->f22 = (*local_Ci->f0C - D_00B3C134->f12) / D_00B3C134->f02;
-                local_Ci->f0C++;
-                D_00B3C134->f24 = (*local_Ci->f0C - D_00B3C134->f14) / D_00B3C134->f02;
-                local_Ci->f0C++;
+                kjataCameraTrack->framesLeft = ReadKjataCameraLength((int *)((int)cameraTask + 12));
+                kjataCameraTrack->stepX = (*cameraTask->script - kjataCameraTrack->x) / kjataCameraTrack->framesLeft;
+                cameraTask->script++;
+                kjataCameraTrack->stepY = (*cameraTask->script - kjataCameraTrack->y) / kjataCameraTrack->framesLeft;
+                cameraTask->script++;
+                kjataCameraTrack->stepZ = (*cameraTask->script - kjataCameraTrack->z) / kjataCameraTrack->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00B3C160->f10 - D_00B3C134->f10;
-                local_18e->f02 = D_00B3C160->f12 - D_00B3C134->f12;
-                local_18e->f04 = D_00B3C160->f14 - D_00B3C134->f14;
-                D_00B3C134->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00B3C134 + 24) = *(Block8 *)((char *)D_00B3C134 + 16);
-                D_00B3C134->f02 = func_004FA903((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B3C134->f20 = (local_18e->f00 - D_00B3C134->f10) / D_00B3C134->f02;
-                D_00B3C134->f22 = (local_18e->f02 - D_00B3C134->f12) / D_00B3C134->f02;
-                D_00B3C134->f24 = (local_18e->f04 - D_00B3C134->f14) / D_00B3C134->f02;
-                switch (D_00B3C160->f00) {
+                vectorHeld->x = kjataOtherTrack->x - kjataCameraTrack->x;
+                vectorHeld->y = kjataOtherTrack->y - kjataCameraTrack->y;
+                vectorHeld->z = kjataOtherTrack->z - kjataCameraTrack->z;
+                kjataCameraTrack->distance = PsxSquareRoot0(vectorHeld->x * vectorHeld->x + vectorHeld->y * vectorHeld->y + vectorHeld->z * vectorHeld->z);
+                *(Block8 *)((char *)kjataCameraTrack + 24) = *(Block8 *)((char *)kjataCameraTrack + 16);
+                kjataCameraTrack->framesLeft = ReadKjataCameraLength((int *)((int)cameraTask + 12));
+                vectorHeld->x = *cameraTask->script;
+                cameraTask->script++;
+                vectorHeld->y = *cameraTask->script;
+                cameraTask->script++;
+                vectorHeld->z = *cameraTask->script;
+                cameraTask->script++;
+                kjataCameraTrack->stepX = (vectorHeld->x - kjataCameraTrack->x) / kjataCameraTrack->framesLeft;
+                kjataCameraTrack->stepY = (vectorHeld->y - kjataCameraTrack->y) / kjataCameraTrack->framesLeft;
+                kjataCameraTrack->stepZ = (vectorHeld->z - kjataCameraTrack->z) / kjataCameraTrack->framesLeft;
+                switch (kjataOtherTrack->command) {
                 case 2:
-                    local_20f->f00 = D_00B3C160->f10 + D_00B3C160->f20 * D_00B3C160->f02;
-                    local_20f->f02 = D_00B3C160->f12 + D_00B3C160->f22 * D_00B3C160->f02;
-                    local_20f->f04 = D_00B3C160->f14 + D_00B3C160->f24 * D_00B3C160->f02;
+                    targetPoint->x = kjataOtherTrack->x + kjataOtherTrack->stepX * kjataOtherTrack->framesLeft;
+                    targetPoint->y = kjataOtherTrack->y + kjataOtherTrack->stepY * kjataOtherTrack->framesLeft;
+                    targetPoint->z = kjataOtherTrack->z + kjataOtherTrack->stepZ * kjataOtherTrack->framesLeft;
                     break;
                 default:
-                    local_20f->f00 = D_00B3C160->f10;
-                    local_20f->f02 = D_00B3C160->f12;
-                    local_20f->f04 = D_00B3C160->f14;
+                    targetPoint->x = kjataOtherTrack->x;
+                    targetPoint->y = kjataOtherTrack->y;
+                    targetPoint->z = kjataOtherTrack->z;
                 }
-                local_18e->f00 -= local_20f->f00;
-                local_18e->f02 -= local_20f->f02;
-                local_18e->f04 -= local_20f->f04;
-                D_00B3C134->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00B3C134->f04) / D_00B3C134->f02;
+                vectorHeld->x -= targetPoint->x;
+                vectorHeld->y -= targetPoint->y;
+                vectorHeld->z -= targetPoint->z;
+                kjataCameraTrack->distanceStep = (PsxSquareRoot0(vectorHeld->x * vectorHeld->x + vectorHeld->y * vectorHeld->y + vectorHeld->z * vectorHeld->z) - kjataCameraTrack->distance) / kjataCameraTrack->framesLeft;
                 break;
             case 4:
-                D_00B3C134->f02 = func_004FA903((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00B3C134->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00B3C134->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00B3C134->f14;
-                local_Ci->f0C++;
-                D_00B3C134->f18 = (local_18e->f00 - D_00B3C134->f20 * D_00B3C134->f02) * 2 / (D_00B3C134->f02 * D_00B3C134->f02);
-                D_00B3C134->f1A = (local_18e->f02 - D_00B3C134->f22 * D_00B3C134->f02) * 2 / (D_00B3C134->f02 * D_00B3C134->f02);
-                D_00B3C134->f1C = (local_18e->f04 - D_00B3C134->f24 * D_00B3C134->f02) * 2 / (D_00B3C134->f02 * D_00B3C134->f02);
+                kjataCameraTrack->framesLeft = ReadKjataCameraLength((int *)((int)cameraTask + 12));
+                vectorHeld->x = *cameraTask->script - kjataCameraTrack->x;
+                cameraTask->script++;
+                vectorHeld->y = *cameraTask->script - kjataCameraTrack->y;
+                cameraTask->script++;
+                vectorHeld->z = *cameraTask->script - kjataCameraTrack->z;
+                cameraTask->script++;
+                kjataCameraTrack->baseX = (vectorHeld->x - kjataCameraTrack->stepX * kjataCameraTrack->framesLeft) * 2 / (kjataCameraTrack->framesLeft * kjataCameraTrack->framesLeft);
+                kjataCameraTrack->baseY = (vectorHeld->y - kjataCameraTrack->stepY * kjataCameraTrack->framesLeft) * 2 / (kjataCameraTrack->framesLeft * kjataCameraTrack->framesLeft);
+                kjataCameraTrack->baseZ = (vectorHeld->z - kjataCameraTrack->stepZ * kjataCameraTrack->framesLeft) * 2 / (kjataCameraTrack->framesLeft * kjataCameraTrack->framesLeft);
                 break;
             case 5:
-                D_00B3C134->f02 = func_004FA903((int *)((int)local_Ci + 12));
-                D_00B3C134->f28 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B3C134->f04 = 0;
-                D_00B3C134->f08 = 0x1000 / D_00B3C134->f02;
-                D_00B3C134->f18 = D_00B3C134->f10;
-                D_00B3C134->f1A = D_00B3C134->f12;
-                D_00B3C134->f1C = D_00B3C134->f14;
-                D_00B3C134->f20 = *local_Ci->f0C - D_00B3C134->f10;
-                local_Ci->f0C++;
-                D_00B3C134->f22 = *local_Ci->f0C - D_00B3C134->f12;
-                local_Ci->f0C++;
-                D_00B3C134->f24 = *local_Ci->f0C - D_00B3C134->f14;
-                local_Ci->f0C++;
+                kjataCameraTrack->framesLeft = ReadKjataCameraLength((int *)((int)cameraTask + 12));
+                kjataCameraTrack->easeStrength = *cameraTask->script;
+                cameraTask->script++;
+                kjataCameraTrack->distance = 0;
+                kjataCameraTrack->distanceStep = 0x1000 / kjataCameraTrack->framesLeft;
+                kjataCameraTrack->baseX = kjataCameraTrack->x;
+                kjataCameraTrack->baseY = kjataCameraTrack->y;
+                kjataCameraTrack->baseZ = kjataCameraTrack->z;
+                kjataCameraTrack->stepX = *cameraTask->script - kjataCameraTrack->x;
+                cameraTask->script++;
+                kjataCameraTrack->stepY = *cameraTask->script - kjataCameraTrack->y;
+                cameraTask->script++;
+                kjataCameraTrack->stepZ = *cameraTask->script - kjataCameraTrack->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00B3C134->f0C = *local_Ci->f0C++)) {
-                    D_00B3C134->f0C = local_Ci->f14;
+                if (!(kjataCameraTrack->actor = *cameraTask->script++)) {
+                    kjataCameraTrack->actor = cameraTask->actorOrPage;
                 }
-                D_00B3C134->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                kjataCameraTrack->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00B3C134->f0C = 0xffff;
+                kjataCameraTrack->actor = 0xffff;
                 break;
             case 9:
-                D_00B3C134->f02 = func_004FA903((int *)((int)local_Ci + 12));
+                kjataCameraTrack->framesLeft = ReadKjataCameraLength((int *)((int)cameraTask + 12));
                 break;
             case 8:
-                D_00BF762C = *local_Ci->f0C;
-                local_Ci->f0C++;
+                battleViewDistance = *cameraTask->script;
+                cameraTask->script++;
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00B3C134 = (P_00B3C134 *)&D_00B3C988;
-        D_00B3C160 = (P_00B3C160 *)&D_00B3C0D8;
-        for (local_14c = 0; local_14c < 2; local_14c++) {
-            switch ((u32)D_00B3C134->f00) {
+        kjataCameraTrack = (KjataCameraTrack *)&kjataEyeTrack;
+        kjataOtherTrack = (KjataCameraTrack *)&kjataTargetTrack;
+        for (track = 0; track < 2; track++) {
+            switch ((u32)kjataCameraTrack->command) {
             case 0:
                 break;
             case 4:
-                D_00B3C134->f20 += D_00B3C134->f18;
-                D_00B3C134->f22 += D_00B3C134->f1A;
-                D_00B3C134->f24 += D_00B3C134->f1C;
+                kjataCameraTrack->stepX += kjataCameraTrack->baseX;
+                kjataCameraTrack->stepY += kjataCameraTrack->baseY;
+                kjataCameraTrack->stepZ += kjataCameraTrack->baseZ;
             case 2:
-                D_00B3C134->f10 += D_00B3C134->f20;
-                D_00B3C134->f12 += D_00B3C134->f22;
-                D_00B3C134->f14 += D_00B3C134->f24;
+                kjataCameraTrack->x += kjataCameraTrack->stepX;
+                kjataCameraTrack->y += kjataCameraTrack->stepY;
+                kjataCameraTrack->z += kjataCameraTrack->stepZ;
                 break;
             case 3:
-                D_00B3C134->f18 += D_00B3C134->f20;
-                D_00B3C134->f1A += D_00B3C134->f22;
-                D_00B3C134->f1C += D_00B3C134->f24;
-                D_00B3C134->f04 += D_00B3C134->f08;
-                local_8h->f00 = D_00B3C160->f10 - D_00B3C134->f18;
-                local_8h->f04 = D_00B3C160->f12 - D_00B3C134->f1A;
-                local_8h->f08 = D_00B3C160->f14 - D_00B3C134->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00B3C134->f10 = D_00B3C160->f10 - (local_18e->f00 * D_00B3C134->f04 >> 12);
-                D_00B3C134->f12 = D_00B3C160->f12 - (local_18e->f02 * D_00B3C134->f04 >> 12);
-                D_00B3C134->f14 = D_00B3C160->f14 - (local_18e->f04 * D_00B3C134->f04 >> 12);
+                kjataCameraTrack->baseX += kjataCameraTrack->stepX;
+                kjataCameraTrack->baseY += kjataCameraTrack->stepY;
+                kjataCameraTrack->baseZ += kjataCameraTrack->stepZ;
+                kjataCameraTrack->distance += kjataCameraTrack->distanceStep;
+                rotated->x = kjataOtherTrack->x - kjataCameraTrack->baseX;
+                rotated->y = kjataOtherTrack->y - kjataCameraTrack->baseY;
+                rotated->z = kjataOtherTrack->z - kjataCameraTrack->baseZ;
+                PsxVectorNormalS(rotated, vectorHeld);
+                kjataCameraTrack->x = kjataOtherTrack->x - (vectorHeld->x * kjataCameraTrack->distance >> 12);
+                kjataCameraTrack->y = kjataOtherTrack->y - (vectorHeld->y * kjataCameraTrack->distance >> 12);
+                kjataCameraTrack->z = kjataOtherTrack->z - (vectorHeld->z * kjataCameraTrack->distance >> 12);
                 break;
             case 5:
-                D_00B3C134->f04 += D_00B3C134->f08;
-                local_4i = D_00B3C134->f04;
-                local_4i = func_004FA93D(local_4i, D_00B3C134->f28);
-                D_00B3C134->f10 = D_00B3C134->f18 + (D_00B3C134->f20 * local_4i >> 12);
-                D_00B3C134->f12 = D_00B3C134->f1A + (D_00B3C134->f22 * local_4i >> 12);
-                D_00B3C134->f14 = D_00B3C134->f1C + (D_00B3C134->f24 * local_4i >> 12);
+                kjataCameraTrack->distance += kjataCameraTrack->distanceStep;
+                eased = kjataCameraTrack->distance;
+                eased = EaseKjataValue(eased, kjataCameraTrack->easeStrength);
+                kjataCameraTrack->x = kjataCameraTrack->baseX + (kjataCameraTrack->stepX * eased >> 12);
+                kjataCameraTrack->y = kjataCameraTrack->baseY + (kjataCameraTrack->stepY * eased >> 12);
+                kjataCameraTrack->z = kjataCameraTrack->baseZ + (kjataCameraTrack->stepZ * eased >> 12);
             }
-            D_00B3C134->f02--;
-            D_00B3C134 = (P_00B3C134 *)&D_00B3C0D8;
-            D_00B3C160 = (P_00B3C160 *)&D_00B3C988;
+            kjataCameraTrack->framesLeft--;
+            kjataCameraTrack = (KjataCameraTrack *)&kjataTargetTrack;
+            kjataOtherTrack = (KjataCameraTrack *)&kjataEyeTrack;
         }
     }
-    if (local_Ci->f10) {
-        if (D_00B3C988 != 9) {
-            func_00663133(local_Ci->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-            if (D_00B3C994 == -1) {
-                func_0066298C((P_009E5084 *)&D_00B3C998, local_8h, (int *)(int)&local_10a);
-                D_00BE3808 = local_8h->f00;
-                D_00BE380A = local_8h->f04;
-                D_00BE380C = local_8h->f08;
+    if (cameraTask->parentMatrix) {
+        if (kjataEyeTrack != 9) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (kjataEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&kjataEyePoint, rotated, &projectionFlags);
+                cameraEyeX = rotated->x;
+                cameraEyeY = rotated->y;
+                cameraEyeZ = rotated->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00B3C998, local_8h);
-                if (D_00B3C996 != -1) {
-                    func_005D2D70(D_00B3C994, D_00B3C996, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&kjataEyePoint, rotated);
+                if (kjataEyeBone != -1) {
+                    GetActorBonePosition(kjataEyeActor, kjataEyeBone, (PointWork *)vectorHeld);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00B3C994].f166;
-                    local_18e->f02 = D_00BD2828[D_00B3C994].f168;
-                    local_18e->f04 = D_00BD2828[D_00B3C994].f16A;
+                    vectorHeld->x = battleActorStates[kjataEyeActor].x;
+                    vectorHeld->y = battleActorStates[kjataEyeActor].y;
+                    vectorHeld->z = battleActorStates[kjataEyeActor].z;
                 }
-                D_00BE3808 = local_8h->f00 + local_18e->f00;
-                D_00BE380A = local_8h->f04 + local_18e->f02;
-                D_00BE380C = local_8h->f08 + local_18e->f04;
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                cameraEyeX = rotated->x + vectorHeld->x;
+                cameraEyeY = rotated->y + vectorHeld->y;
+                cameraEyeZ = rotated->z + vectorHeld->z;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
             }
         }
-        if (D_00B3C0D8 != 9) {
-            if (D_00B3C0E4 == -1) {
-                func_0066298C((P_009E5084 *)&D_00B3C0E8, local_8h, (int *)(int)&local_10a);
-                D_00BEC850 = local_8h->f00;
-                D_00BEC852 = local_8h->f04;
-                D_00BEC854 = local_8h->f08;
+        if (kjataTargetTrack != 9) {
+            if (kjataTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&kjataTargetPoint, rotated, &projectionFlags);
+                cameraTargetX = rotated->x;
+                cameraTargetY = rotated->y;
+                cameraTargetZ = rotated->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00B3C0E8, local_8h);
-                if (D_00B3C0E6 != -1) {
-                    func_005D2D70(D_00B3C0E4, D_00B3C0E6, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&kjataTargetPoint, rotated);
+                if (kjataTargetBone != -1) {
+                    GetActorBonePosition(kjataTargetActor, kjataTargetBone, (PointWork *)vectorHeld);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00B3C0E4].f166;
-                    local_18e->f02 = D_00BD2828[D_00B3C0E4].f168;
-                    local_18e->f04 = D_00BD2828[D_00B3C0E4].f16A;
+                    vectorHeld->x = battleActorStates[kjataTargetActor].x;
+                    vectorHeld->y = battleActorStates[kjataTargetActor].y;
+                    vectorHeld->z = battleActorStates[kjataTargetActor].z;
                 }
-                D_00BEC850 = local_8h->f00 + local_18e->f00;
-                D_00BEC852 = local_8h->f04 + local_18e->f02;
-                D_00BEC854 = local_8h->f08 + local_18e->f04;
+                cameraTargetX = rotated->x + vectorHeld->x;
+                cameraTargetY = rotated->y + vectorHeld->y;
+                cameraTargetZ = rotated->z + vectorHeld->z;
             }
         }
     } else {
-        if (D_00B3C988 != 9) {
-            *(int *)&D_00BE3808 = D_00B3C998;
-            *(int *)&D_00BE380C = D_00B3C99C;
+        if (kjataEyeTrack != 9) {
+            *(int *)&cameraEyeX = kjataEyePoint;
+            *(int *)&cameraEyeZ = kjataEyePointZ;
         }
-        if (D_00B3C0D8 != 9) {
-            *(int *)&D_00BEC850 = D_00B3C0E8;
-            *(int *)&D_00BEC854 = D_00B3C0EC;
+        if (kjataTargetTrack != 9) {
+            *(int *)&cameraTargetX = kjataTargetPoint;
+            *(int *)&cameraTargetZ = kjataTargetPointZ;
         }
     }
 }
 
-/* @draft 0x004FA903 ff7 func_004FA903 */
-s16 func_004FA903(int *arg0)
+/* WHAT IT DOES: Reads how many frames a command of Kjata's camera script lasts.
+ * HOW: A number below 0 stands for a value from a list, taken with the number without its sign.
+ * Entry: where the pointer to the script is kept.
+ * Exit: the number of frames; the pointer stands behind the word. */
+/* @implements 0x004FA903 ff7 ReadKjataCameraLength */
+s16 ReadKjataCameraLength(int *scriptPointer)
 {
-    int local_4i;
+    int length;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00B3C07E[-local_4i];
+    length = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (length < 0) {
+        length = kjataCameraLengths[-length];
     }
-    return local_4i;
+    return length;
 }
 
-/* @draft 0x004FA93D ff7 func_004FA93D */
-int func_004FA93D(int arg0, int arg1)
+/* WHAT IT DOES: Softens the start or the end of a movement in the summon Kjata, of the camera
+ *      and of the effects.
+ * HOW: Puts the progress through a quarter of a sine wave as many times as the high byte of the
+ *      strength says: from the end when the strength is below 0, so that the start is soft, and
+ *      from the start otherwise, so that the end is soft. The low byte then mixes this with the
+ *      even progress.
+ * Entry: the progress from 0 to 0x1000 and the strength.
+ * Exit: the softened progress. */
+/* @implements 0x004FA93D ff7 EaseKjataValue */
+int EaseKjataValue(int progress, int strength)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int evenProgress;
+    int thisRounds;
+    int round;
 
-    local_Cb = arg0;
-    if (arg1 > 0) {
-        local_8 = arg1 >> 8;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    evenProgress = progress;
+    if (strength > 0) {
+        thisRounds = strength >> 8;
+        for (round = 0; round < thisRounds; round++) {
+            progress = PsxSin(progress / 4);
         }
     } else {
-        arg1 = -arg1;
-        local_8 = arg1 >> 8;
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+        strength = -strength;
+        thisRounds = strength >> 8;
+        progress = 0x1000 - progress;
+        for (round = 0; round < thisRounds; round++) {
+            progress = PsxSin(progress / 4);
         }
-        arg0 = 0x1000 - arg0;
+        progress = 0x1000 - progress;
     }
-    local_8 = (arg1 & 0xff) + 1;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    thisRounds = (strength & 0xff) + 1;
+    progress = progress * thisRounds + evenProgress * (256 - thisRounds) >> 8;
+    return progress;
 }
 
-/* @draft 0x004FAA1C ff7 func_004FAA1C */
-void func_004FAA1C(void)
+/* WHAT IT DOES: Leads the whole scene of the summon Kjata: starts each part on its frame.
+ * HOW: The stage goes dark yellow while the screen turns white for a moment. On frame 5
+ *      lightning starts to fall, on 65 it has become a shell of triangles, on 90 and 95 rays
+ *      and a flash come out of it, on 120 its lights run together, on 135 a glow turns on the
+ *      ground with bursts around it, on 165 ten lights jump away from it, on 215 the circle
+ *      opens and on 229 Kjata appears in it. On 260 the wave starts, with every enemy place
+ *      riding on it, and on 268 the ground shakes. On 305 the targets show the hit. Frame 335
+ *      brings the stage back, frees the picture of the ground and the sounds and ends the task.
+ *      Between the parts the colour the stage fades to is changed three times. Nothing starts
+ *      while the battle is paused, but the matrix of the scene is still worked out for the
+ *      other tasks.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FAA1C ff7 RunKjataSummon */
+void RunKjataSummon(void)
 {
-    int unused_24e;
-    S_004FAA1C_m20 *local_20i;
-    int unused_1C;
-    int local_18e;
-    S_004FAA1C_m14 *local_14c;
-    S_004FAA1C_m10 *local_10a;
-    int local_Cj;
-    int unused_8l[2];
+    int curNotUsed;
+    MovingEffectTask *newTask;
+    int ownUnused;
+    int actor;
+    ImpactRecord *message;
+    EffectTask *sceneTask;
+    int oneTime;
+    int unused[2];
 
-    local_10a = (S_004FAA1C_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3B4AC & 1)) {
-        D_00B3B4AC |= 1;
-        D_00B3C1FC = (P_00B3C1FC *)func_00660AC0(0);
+    sceneTask = &effectTasks[currentEffectTask];
+    if (!(kjataSceneWorkReady & 1)) {
+        kjataSceneWorkReady |= 1;
+        kjataSceneWork = GetScratchpad(0);
     }
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00B3C9C0, (S_00660E0B_8 *)D_00B3C138);
-    if (D_00DB2454) {
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&kjataSceneMatrix, (PsxMatrixNode *)kjataSceneView);
+    if (battlePaused) {
     } else {
-        local_Cj = local_10a->f02;
-        if (local_Cj < 5) {
-            if (!local_Cj) {
-                D_00BF7578 = 64;
-                D_00BF7579 = 64;
-                D_00BF757A = 0;
-                func_005BFBD5(0xa00, 5);
-                func_005BEBC0((int)func_005012E7);
+        oneTime = sceneTask->frame;
+        if (oneTime < 5) {
+            if (!oneTime) {
+                stageColourRed = 64;
+                stageColourGreen = 64;
+                stageColourBlue = 0;
+                FadeStageBrightness(0xa00, 5);
+                StartEffectTask((int)FlashKjataScreenWhite);
             }
         } else {
-            local_Cj -= 5;
-            if (local_Cj < 10) {
-                if (!local_Cj) {
-                    local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FB203) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_20i->f00 = 10;
-                    local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FB8D3) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FCB8C) * 32 + (int)&D_00BECDC8[0].f00);
+            oneTime -= 5;
+            if (oneTime < 10) {
+                if (!oneTime) {
+                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartKjataLightning)];
+                    newTask->state = 10;
+                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKjataLightning)];
+                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartKjataFlashes)];
                 }
-                if (local_Cj == 5) {
-                    func_005BFF63(34, 64, 1);
+                if (oneTime == 5) {
+                    PlayEffectSound(34, 64, 1);
                 }
             } else {
-                local_Cj -= 10;
-                if (local_Cj < 35) {
-                    if (!local_Cj) {
-                        func_005BEBC0((int)func_004FCDE1);
+                oneTime -= 10;
+                if (oneTime < 35) {
+                    if (!oneTime) {
+                        StartEffectTask((int)MeasureKjataShell);
                     }
                 } else {
-                    local_Cj -= 35;
-                    if (local_Cj < 30) {
-                        if (local_Cj == 15) {
-                            func_004FB0DF((int *)D_00871470, 5);
-                            local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FD098) * 32 + (int)&D_00BECDC8[0].f00);
+                    oneTime -= 35;
+                    if (oneTime < 30) {
+                        if (oneTime == 15) {
+                            StartKjataStageColour((int *)kjataShellStageColour, 5);
+                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKjataShell)];
                         }
                     } else {
-                        local_Cj -= 30;
-                        if (local_Cj < 20) {
-                            if (local_Cj == 10) {
-                                local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FE63C) * 32 + (int)&D_00BECDC8[0].f00);
-                                func_005BFF63(34, 64, 0);
+                        oneTime -= 30;
+                        if (oneTime < 20) {
+                            if (oneTime == 10) {
+                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartKjataRays)];
+                                PlayEffectSound(34, 64, 0);
                             }
-                            if (local_Cj == 15) {
-                                local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FE920) * 32 + (int)&D_00BECDC8[0].f00);
-                                local_20i->f04 = 0;
-                                local_20i->f06 = 0xfc18;
-                                local_20i->f08 = 0;
+                            if (oneTime == 15) {
+                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKjataShellFlash)];
+                                newTask->x = 0;
+                                newTask->y = 0xfc18;
+                                newTask->z = 0;
                             }
                         } else {
-                            local_Cj -= 20;
-                            if (local_Cj < 20) {
+                            oneTime -= 20;
+                            if (oneTime < 20) {
                             } else {
-                                local_Cj -= 20;
-                                if (local_Cj < 15) {
-                                    if (!local_Cj) {
-                                        func_004FB0DF((int *)D_00871474, 5);
-                                        local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FEA3E) * 32 + (int)&D_00BECDC8[0].f00);
+                                oneTime -= 20;
+                                if (oneTime < 15) {
+                                    if (!oneTime) {
+                                        StartKjataStageColour((int *)kjataGroundStageColour, 5);
+                                        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKjataGatheringLights)];
                                     }
                                 } else {
-                                    local_Cj -= 15;
-                                    if (local_Cj < 30) {
-                                        if (!local_Cj) {
-                                            local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FEECA) * 32 + (int)&D_00BECDC8[0].f00);
-                                            local_20i->f08 = 0;
-                                            local_20i->f06 = 0;
-                                            local_20i->f04 = 0;
-                                            local_20i->f10 = 0;
-                                            local_20i->f0E = 0;
-                                            local_20i->f0C = 0;
-                                            local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FF152) * 32 + (int)&D_00BECDC8[0].f00);
-                                            local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_00500283) * 32 + (int)&D_00BECDC8[0].f00);
+                                    oneTime -= 15;
+                                    if (oneTime < 30) {
+                                        if (!oneTime) {
+                                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKjataGroundGlow)];
+                                            newTask->z = 0;
+                                            newTask->y = 0;
+                                            newTask->x = 0;
+                                            newTask->stepZ = 0;
+                                            newTask->stepY = 0;
+                                            newTask->stepX = 0;
+                                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartKjataGroundBursts)];
+                                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartKjataGlints)];
                                         }
                                     } else {
-                                        local_Cj -= 30;
-                                        if (local_Cj < 25) {
-                                            if (!local_Cj) {
-                                                func_004FB0DF((int *)D_00B3CA14, 5);
-                                                func_004FF52E();
-                                                local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FF79E) * 32 + (int)&D_00BECDC8[0].f00);
+                                        oneTime -= 30;
+                                        if (oneTime < 25) {
+                                            if (!oneTime) {
+                                                StartKjataStageColour((int *)kjataJumperStageColour, 5);
+                                                ClearKjataTrailLights();
+                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartKjataJumpingLights)];
                                             }
-                                            if (local_Cj == 1) {
-                                                local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FF562) * 32 + (int)&D_00BECDC8[0].f00);
+                                            if (oneTime == 1) {
+                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKjataTrailLights)];
                                             }
-                                            if (!local_Cj) {
-                                                local_14c = func_005BFA10(7);
-                                                local_14c->f10 = 4;
-                                                local_14c->f0C = (int)D_00850948;
+                                            if (!oneTime) {
+                                                message = NewEffectMessage(7);
+                                                message->angle = 4;
+                                                message->pattern = (int)kjataDirectionMemory;
                                             }
-                                            if (local_Cj == 15) {
-                                                func_005BFF63(34, 64, 2);
-                                                func_0073BF7B(623, 1);
-                                                func_0073BF7B(624, 1);
-                                                func_0073BF7B(625, 1);
+                                            if (oneTime == 15) {
+                                                PlayEffectSound(34, 64, 2);
+                                                UnloadSoundEffect(623, 1);
+                                                UnloadSoundEffect(624, 1);
+                                                UnloadSoundEffect(625, 1);
                                             }
                                         } else {
-                                            local_Cj -= 25;
-                                            if (local_Cj < 25) {
+                                            oneTime -= 25;
+                                            if (oneTime < 25) {
                                             } else {
-                                                local_Cj -= 25;
-                                                if (local_Cj < 15) {
-                                                    if (!local_Cj) {
-                                                        local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FFC0A) * 32 + (int)&D_00BECDC8[0].f00);
-                                                        local_20i = (S_004FAA1C_m20 *)(func_005BEBC0((int)func_004FFF8F) * 32 + (int)&D_00BECDC8[0].f00);
+                                                oneTime -= 25;
+                                                if (oneTime < 15) {
+                                                    if (!oneTime) {
+                                                        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKjataCircle)];
+                                                        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartKjataCircleRays)];
                                                     }
-                                                    if (local_Cj == 14) {
-                                                        local_14c = func_005BFA10(1);
-                                                        func_00663133((S_00663133_8 *)&D_00B3C9C0);
-                                                        func_006631C7((S_00660E0B_8 *)&D_00B3C9C0);
-                                                        func_0066298C((P_009E5084 *)D_00871478, (P_00A21A58 *)D_00B3C1FC, (int *)((int)D_00B3C1FC + 16));
-                                                        local_14c->f04 = D_00B3C1FC->f00;
-                                                        local_14c->f06 = D_00B3C1FC->f04;
-                                                        local_14c->f08 = D_00B3C1FC->f08;
-                                                        local_14c->f10 = D_00B3C122 + 0x800;
-                                                        D_00BD78F2 = 0xd00;
+                                                    if (oneTime == 14) {
+                                                        message = NewEffectMessage(1);
+                                                        PsxSetRotMatrix((PsxTurnMatrix *)&kjataSceneMatrix);
+                                                        PsxSetTransMatrix((PsxMatrixNode *)&kjataSceneMatrix);
+                                                        PsxRotTrans((EffectScratchVector *)kjataAppearPlace, (EffectScratchWork *)kjataSceneWork, (int *)((int)kjataSceneWork + 16));
+                                                        message->x = kjataSceneWork->corner0X;
+                                                        message->y = kjataSceneWork->corner0Z;
+                                                        message->z = kjataSceneWork->corner1X;
+                                                        message->angle = kjataSceneYaw + 0x800;
+                                                        summonActorScale = 0xd00;
                                                     }
                                                 } else {
-                                                    local_Cj -= 15;
-                                                    if (local_Cj < 30) {
-                                                        if (!local_Cj) {
-                                                            func_005BFBD5(0, 10);
+                                                    oneTime -= 15;
+                                                    if (oneTime < 30) {
+                                                        if (!oneTime) {
+                                                            FadeStageBrightness(0, 10);
                                                         }
                                                     } else {
-                                                        local_Cj -= 30;
-                                                        if (local_Cj < 45) {
-                                                            if (!local_Cj) {
-                                                                func_005BEBC0((int)func_005004EF);
-                                                                func_005BFCAE(0x3f0, 0, 0, (int)func_00500F0F);
+                                                        oneTime -= 30;
+                                                        if (oneTime < 45) {
+                                                            if (!oneTime) {
+                                                                StartEffectTask((int)RunKjataGroundWave);
+                                                                ForEachTarget(0x3f0, 0, 0, (int)StartKjataWaveRider);
                                                             }
-                                                            if (local_Cj == 8) {
-                                                                func_0050116F(120, 0, 20, 10);
-                                                                func_005BFF63(34, 64, 3);
-                                                                func_0073BF7B(626, 0);
-                                                                func_0073BF7B(627, 0);
-                                                                func_0073BF7B(628, 0);
+                                                            if (oneTime == 8) {
+                                                                StartKjataShake(120, 0, 20, 10);
+                                                                PlayEffectSound(34, 64, 3);
+                                                                UnloadSoundEffect(626, 0);
+                                                                UnloadSoundEffect(627, 0);
+                                                                UnloadSoundEffect(628, 0);
                                                             }
                                                         }
                                                     }
@@ -524,33 +587,33 @@ void func_004FAA1C(void)
                 }
             }
         }
-        local_Cj -= 45;
-        if (local_Cj < 30) {
-            if (!local_Cj) {
-                for (local_18e = 0; local_18e < 10; local_18e++) {
-                    if (D_00B3C114 & 1 << local_18e) {
-                        func_005C00C8(local_18e);
+        oneTime -= 45;
+        if (oneTime < 30) {
+            if (!oneTime) {
+                for (actor = 0; actor < 10; actor++) {
+                    if (kjataTargets & 1 << actor) {
+                        ShowTargetHit(actor);
                     }
                 }
             }
-            if (local_Cj == 28) {
-                local_14c = func_005BFA10(2);
+            if (oneTime == 28) {
+                message = NewEffectMessage(2);
             }
         } else {
-            D_00BEE214 = 0;
-            local_10a->f00 = 0xffff;
-            if (D_00870E78 >= 0) {
-                func_00429868(D_00870E78);
-                D_00870E78 = -1;
+            stageHideFlags = 0;
+            sceneTask->state = 0xffff;
+            if (kjataGroundPictureSlot >= 0) {
+                ReleaseEffectTexture(kjataGroundPictureSlot);
+                kjataGroundPictureSlot = -1;
             }
-            func_0073BF7B(629, 2);
-            func_0073BF7B(630, 2);
-            func_0073BF7B(631, 2);
-            func_0073BF7B(632, 3);
-            func_0073BF7B(633, 3);
-            func_0073BF7B(634, 3);
+            UnloadSoundEffect(629, 2);
+            UnloadSoundEffect(630, 2);
+            UnloadSoundEffect(631, 2);
+            UnloadSoundEffect(632, 3);
+            UnloadSoundEffect(633, 3);
+            UnloadSoundEffect(634, 3);
         }
-        local_10a->f02++;
+        sceneTask->frame++;
     }
 }
 
@@ -560,2291 +623,2543 @@ struct TaskWord {
 };
 
 /* WHAT IT DOES: Starts a task that moves the shared colour to a new one.
- * HOW: The task gets the present colour, the new one as one word, and a step so that it takes the given
- *      number of frames.
- * Entry: the colour, the number of frames. Exit: nothing. */
-/* @implements 0x004FB0DF ff7 func_004FB0DF */
-void func_004FB0DF(int *arg0, int arg1)
+ * HOW: The task gets the present colour, the new one as one word, and a step so that it takes
+ *      the given number of frames. The shared colour is the one the stage fades to.
+ * Entry: the colour, the number of frames.
+ * Exit: nothing. */
+/* @implements 0x004FB0DF ff7 StartKjataStageColour */
+void StartKjataStageColour(int *goalColour, int frames)
 {
-    S_004FB0DF_m4 *local_4i;
+    SlashEffectTask *colourTask;
 
-    local_4i = (S_004FB0DF_m4 *)(func_005BEBC0((int)func_004FB149) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = D_00BF7578;
-    local_4i->f05 = D_00BF7579;
-    local_4i->f06 = D_00BF757A;
-    *(TaskWord *)&local_4i->f08 = *(TaskWord *)arg0;
-    local_4i->f0C = 0;
-    local_4i->f0E = 0x1000 / arg1;
+    colourTask = (SlashEffectTask *)&effectTasks[StartEffectTask((int)RunKjataStageColour)];
+    colourTask->red = stageColourRed;
+    colourTask->green = stageColourGreen;
+    colourTask->blue = stageColourBlue;
+    *(TaskWord *)&colourTask->goalColour = *(TaskWord *)goalColour;
+    colourTask->progress = 0;
+    colourTask->progressStep = 0x1000 / frames;
 }
 
-/* @draft 0x004FB149 ff7 func_004FB149 */
-void func_004FB149(void)
+/* WHAT IT DOES: Moves the colour the stage fades to one step on.
+ * HOW: Mixes the old colour with the new one. Ends when the new colour is reached.
+ * Entry: none; reads the running effect task.
+ * Exit: the colour the stage fades to is set. */
+/* @implements 0x004FB149 ff7 RunKjataStageColour */
+void RunKjataStageColour(void)
 {
-    u8 local_8a[4];
-    S_004FB149_m4 *local_4i;
+    u8 mixedColour[4];
+    RisingSpriteTask *colourTask;
 
-    local_4i = (S_004FB149_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    colourTask = (RisingSpriteTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i->f0C += local_4i->f0E;
-        if (local_4i->f0C >= 0x1000) {
-            local_4i->f0C = 0x1000;
-            local_4i->f00 = 0xffff;
+        colourTask->progress += colourTask->progressStep;
+        if (colourTask->progress >= 0x1000) {
+            colourTask->progress = 0x1000;
+            colourTask->state = 0xffff;
         }
-        func_00662E1F(local_4i->f08, local_4i->f09, local_4i->f0A);
-        func_0066BCF7((S_0066BCF7_8 *)((int)local_4i + 4), local_4i->f0C, (P_00A76A28 *)(int)local_8a);
-        D_00BF7578 = local_8a[0];
-        D_00BF7579 = local_8a[1];
-        D_00BF757A = local_8a[2];
+        PsxSetFarColour(colourTask->goalRed, colourTask->goalGreen, colourTask->goalBlue);
+        PsxDpqColour((ColourBytes *)((int)colourTask + 4), colourTask->progress, (ColourBytes *)mixedColour);
+        stageColourRed = mixedColour[0];
+        stageColourGreen = mixedColour[1];
+        stageColourBlue = mixedColour[2];
     }
 }
 
-/* @draft 0x004FB203 ff7 func_004FB203 */
-void func_004FB203(void)
+/* WHAT IT DOES: Starts the bolts of lightning that fall down.
+ * HOW: Two in each frame until ten have started; the count is kept in the word that ends the
+ *      task. Each starts 10,000 units up and falls 1000 a step. The direction it leans to goes
+ *      round by 512 to 1535 from one bolt to the next, and how far it leans is left to chance.
+ * Entry: none; reads the running effect task; its state is the number of bolts left.
+ * Exit: nothing. */
+/* @implements 0x004FB203 ff7 StartKjataLightning */
+void StartKjataLightning(void)
 {
-    int local_14i;
-    S_004FB203_m10 *local_10d;
-    int local_Cf;
-    S_004FB203_m8 *local_8f;
-    int local_4i;
+    int randomSlantWord;
+    MovingEffectTask *newTask;
+    int index;
+    EffectTask *starter;
+    int sideSpeed;
 
-    local_8f = (S_004FB203_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    starter = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (!(local_8f->f02 % 1)) {
-        for (local_Cf = 0; local_Cf < 2; local_Cf++) {
-            local_10d = (S_004FB203_m10 *)(func_005BEBC0((int)func_004FB36C) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10d->f08 = 0;
-            local_10d->f04 = 0;
-            local_10d->f06 = 0xd8f0;
-            D_00B3B4B0 = D_00B3B4B0 + (rand() & 0x3ff) + 512;
+    if (!(starter->frame % 1)) {
+        for (index = 0; index < 2; index++) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)GrowKjataLightning)];
+            newTask->z = 0;
+            newTask->x = 0;
+            newTask->y = 0xd8f0;
+            kjataBoltDirection = kjataBoltDirection + (rand() & 0x3ff) + 512;
             if (0) {
-                local_14i = 800;
+                randomSlantWord = 800;
             } else {
-                local_14i = rand() % 700 + 100;
+                randomSlantWord = rand() % 700 + 100;
             }
-            local_4i = local_14i;
-            local_10d->f0C = local_4i * func_00661FF8(D_00B3B4B0) >> 12;
-            local_10d->f0E = 1000;
-            local_10d->f10 = local_4i * func_00661FBD(D_00B3B4B0) >> 12;
-            local_10d->f16 = 10;
-            local_8f->f00--;
-            if (!local_8f->f00) {
-                local_8f->f00 = 0xffff;
+            sideSpeed = randomSlantWord;
+            newTask->stepX = sideSpeed * PsxSin(kjataBoltDirection) >> 12;
+            newTask->stepY = 1000;
+            newTask->stepZ = sideSpeed * PsxCos(kjataBoltDirection) >> 12;
+            newTask->stepC = 10;
+            starter->state--;
+            if (!starter->state) {
+                starter->state = 0xffff;
                 return;
             }
         }
     }
-    local_8f->f02++;
+    starter->frame++;
 }
 
-/* @draft 0x004FB36C ff7 func_004FB36C */
-void func_004FB36C(void)
+/* WHAT IT DOES: Lets one bolt of lightning grow by two pieces a frame.
+ * HOW: A bolt is a chain of nodes, each knowing the one before it. The first node gives the
+ *      bolt its own swing record. Each new node takes the bolt's place, which slows down
+ *      sideways by an eighth, and gets a chance picture, swing and width; the mark for a tip is
+ *      taken off the node before. When the tenth node touches the ground it starts to throw
+ *      sparks. Then, and each time a branch is finished, the bolt goes back a chance number of
+ *      nodes and grows on from there, turned to the side by a chance angle. It ends after 14
+ *      nodes behind the first. The word that ends the task holds the number of the last node.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FB36C ff7 GrowKjataLightning */
+void GrowKjataLightning(void)
 {
-    int local_2C;
-    int local_28h;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    int unused_18n;
-    int local_14p;
-    S_004FB36C_m10 *local_10a;
-    S_004FB36C_mC *local_Cj;
-    S_004FB36C_m8 *local_8h;
-    int local_4i;
+    int curSideTurn;
+    int nodeWidth;
+    int nodeSwing;
+    int firstWidthHere;
+    int startSwing;
+    int unused;
+    int piece;
+    KjataLightningNode *nodeHeld;
+    MovingEffectTask *ownBolt;
+    KjataNewSwing *swingRecord;
+    int nodesBackNow;
 
-    local_Cj = (S_004FB36C_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3B4A0 & 1)) {
-        D_00B3B4A0 |= 1;
-        D_00B3C204 = (P_00B3C204 *)func_00660AC0(0);
+    ownBolt = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(kjataGrowWorkReady & 1)) {
+        kjataGrowWorkReady |= 1;
+        kjataGrowWork = GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    local_10a = (S_004FB36C_m10 *)(D_00B3C9E0 * 20 + (int)&D_00B3B4B8[0].f00);
-    if (!local_Cj->f02) {
-        local_10a->f00 = 0;
-        local_10a->f01 = (rand() & 0xf) + 16;
-        local_10a->f02 = D_00B3C0A8;
-        local_10a->f0C = local_Cj->f04;
-        local_10a->f0E = local_Cj->f06;
-        local_10a->f10 = local_Cj->f08;
-        local_10a->f0A = 0;
-        local_10a->f08 = 0;
+    nodeHeld = &kjataLightningNodes[kjataNodeCount];
+    if (!ownBolt->frame) {
+        nodeHeld->previousNode = 0;
+        nodeHeld->picture = (rand() & 0xf) + 16;
+        nodeHeld->bolt = kjataBoltCount;
+        nodeHeld->x = ownBolt->x;
+        nodeHeld->y = ownBolt->y;
+        nodeHeld->z = ownBolt->z;
+        nodeHeld->swingAngleB = 0;
+        nodeHeld->swingAngleA = 0;
         if (0) {
-            local_1Ch = 500;
+            startSwing = 500;
         } else {
-            local_1Ch = rand() % 500;
+            startSwing = rand() % 500;
         }
-        local_10a->f04 = local_1Ch;
+        nodeHeld->swingDistance = startSwing;
         if (0) {
-            local_20g = 0x5dc;
+            firstWidthHere = 0x5dc;
         } else {
-            local_20g = rand() % 300 + 0x4b0;
+            firstWidthHere = rand() % 300 + 0x4b0;
         }
-        local_10a->f06 = local_20g;
-        local_10a->f03 = 0;
-        local_10a++;
-        local_8h = (S_004FB36C_m8 *)(D_00B3C0A8 * 12 + (int)D_00B3C170);
-        local_8h->f02 = 0;
-        local_8h->f00 = 0;
-        local_8h->f06 = 0;
-        local_8h->f0A = 0;
-        local_Cj->f00 = D_00B3C9E0;
-        D_00B3C9E0++;
-        D_00B3C0A8++;
+        nodeHeld->width = firstWidthHere;
+        nodeHeld->sparkTime = 0;
+        nodeHeld++;
+        swingRecord = (KjataNewSwing *)(kjataBoltCount * 12 + (int)kjataBoltSwings);
+        swingRecord->speedAngleB = 0;
+        swingRecord->speedAngleA = 0;
+        swingRecord->distanceSpeedAngle = 0;
+        swingRecord->widthSpeedAngle = 0;
+        ownBolt->state = kjataNodeCount;
+        kjataNodeCount++;
+        kjataBoltCount++;
     }
-    for (local_14p = 0; local_14p < 2; local_14p++) {
-        local_Cj->f04 += local_Cj->f0C;
-        local_Cj->f06 += local_Cj->f0E;
-        local_Cj->f08 += local_Cj->f10;
-        local_Cj->f0C = local_Cj->f0C * 0xe00 >> 12;
-        local_Cj->f10 = local_Cj->f10 * 0xe00 >> 12;
-        local_10a->f00 = local_Cj->f00;
-        local_10a->f01 = rand() & 0xf | 0x10;
-        local_10a->f0C = local_Cj->f04;
-        local_10a->f0E = local_Cj->f06;
-        local_10a->f10 = local_Cj->f08;
-        local_10a->f0A = 0;
-        local_10a->f08 = 0;
+    for (piece = 0; piece < 2; piece++) {
+        ownBolt->x += ownBolt->stepX;
+        ownBolt->y += ownBolt->stepY;
+        ownBolt->z += ownBolt->stepZ;
+        ownBolt->stepX = ownBolt->stepX * 0xe00 >> 12;
+        ownBolt->stepZ = ownBolt->stepZ * 0xe00 >> 12;
+        nodeHeld->previousNode = ownBolt->state;
+        nodeHeld->picture = rand() & 0xf | 0x10;
+        nodeHeld->x = ownBolt->x;
+        nodeHeld->y = ownBolt->y;
+        nodeHeld->z = ownBolt->z;
+        nodeHeld->swingAngleB = 0;
+        nodeHeld->swingAngleA = 0;
         if (0) {
-            local_24f = 500;
+            nodeSwing = 500;
         } else {
-            local_24f = rand() % 500;
+            nodeSwing = rand() % 500;
         }
-        local_10a->f04 = local_24f;
+        nodeHeld->swingDistance = nodeSwing;
         if (0) {
-            local_28h = 0x5dc;
+            nodeWidth = 0x5dc;
         } else {
-            local_28h = rand() % 300 + 0x4b0;
+            nodeWidth = rand() % 300 + 0x4b0;
         }
-        local_10a->f06 = local_28h;
-        local_10a->f03 = 0;
-        D_00B3B4B8[local_Cj->f00].f01 &= 0xf;
-        local_Cj->f00 = D_00B3C9E0;
-        D_00B3C9E0++;
-        local_Cj->f02++;
-        if (local_Cj->f02 >= 14) {
-            local_Cj->f00 = 0xffff;
+        nodeHeld->width = nodeWidth;
+        nodeHeld->sparkTime = 0;
+        kjataLightningNodes[ownBolt->state].picture &= 0xf;
+        ownBolt->state = kjataNodeCount;
+        kjataNodeCount++;
+        ownBolt->frame++;
+        if (ownBolt->frame >= 14) {
+            ownBolt->state = 0xffff;
             break;
         }
-        local_Cj->f16--;
-        if (!local_Cj->f16) {
-            if (local_Cj->f02 == 10) {
-                local_10a->f01 &= 0xf;
-                local_10a->f03 = 128;
+        ownBolt->stepC--;
+        if (!ownBolt->stepC) {
+            if (ownBolt->frame == 10) {
+                nodeHeld->picture &= 0xf;
+                nodeHeld->sparkTime = 128;
             }
-            local_4i = rand() % (14 - local_Cj->f02) + 1;
-            for (local_14p = 0; local_14p < local_4i + 1; local_14p++) {
-                local_Cj->f00 = D_00B3B4B8[local_Cj->f00].f00;
+            nodesBackNow = rand() % (14 - ownBolt->frame) + 1;
+            for (piece = 0; piece < nodesBackNow + 1; piece++) {
+                ownBolt->state = kjataLightningNodes[ownBolt->state].previousNode;
             }
-            local_Cj->f04 = D_00B3B4B8[local_Cj->f00].f0C;
-            local_Cj->f06 = D_00B3B4B8[local_Cj->f00].f0E;
-            local_Cj->f08 = D_00B3B4B8[local_Cj->f00].f10;
-            D_00B3C204->f00 = local_Cj->f04 - D_00B3B4B8[D_00B3B4B8[local_Cj->f00].f00].f0C;
-            D_00B3C204->f02 = local_Cj->f06 - D_00B3B4B8[D_00B3B4B8[local_Cj->f00].f00].f0E;
-            D_00B3C204->f04 = local_Cj->f08 - D_00B3B4B8[D_00B3B4B8[local_Cj->f00].f00].f10;
-            D_00B3C204->f08 = 0;
-            D_00B3C204->f0A = 0;
+            ownBolt->x = kjataLightningNodes[ownBolt->state].x;
+            ownBolt->y = kjataLightningNodes[ownBolt->state].y;
+            ownBolt->z = kjataLightningNodes[ownBolt->state].z;
+            kjataGrowWork->corner0X = ownBolt->x - kjataLightningNodes[kjataLightningNodes[ownBolt->state].previousNode].x;
+            kjataGrowWork->corner0Y = ownBolt->y - kjataLightningNodes[kjataLightningNodes[ownBolt->state].previousNode].y;
+            kjataGrowWork->corner0Z = ownBolt->z - kjataLightningNodes[kjataLightningNodes[ownBolt->state].previousNode].z;
+            kjataGrowWork->corner1X = 0;
+            kjataGrowWork->corner1Y = 0;
             if (0) {
-                local_2C = 512;
+                curSideTurn = 512;
             } else {
-                local_2C = rand() % 384 + 128;
+                curSideTurn = rand() % 384 + 128;
             }
-            D_00B3C204->f0C = local_2C;
-            if (D_00B3C204->f00 < 0) {
-                D_00B3C204->f0C = -D_00B3C204->f0C;
+            kjataGrowWork->corner1Z = curSideTurn;
+            if (kjataGrowWork->corner0X < 0) {
+                kjataGrowWork->corner1Z = -kjataGrowWork->corner1Z;
             }
-            func_00662598((P_009E5084 *)((int)D_00B3C204 + 8), (S_005D2B8F_C *)((int)D_00B3C204 + 16));
-            func_006617FF((S_005D2B8F_C *)((int)D_00B3C204 + 16), (P_009E5084 *)D_00B3C204, (P_00BADF18 *)((int)local_Cj + 12));
-            local_Cj->f16 = local_4i;
+            PsxRotMatrixYXZ((EffectScratchVector *)((int)kjataGrowWork + 8), (PsxMatrix *)((int)kjataGrowWork + 16));
+            PsxApplyMatrixSV((PsxMatrix *)((int)kjataGrowWork + 16), (EffectScratchVector *)kjataGrowWork, (PointWork *)((int)ownBolt + 12));
+            ownBolt->stepC = nodesBackNow;
         }
-        local_10a++;
+        nodeHeld++;
     }
 }
 
-/* @draft 0x004FB8D3 ff7 func_004FB8D3 */
-void func_004FB8D3(void)
+/* WHAT IT DOES: Draws the lightning and turns it into the shell.
+ * HOW: For 45 frames the bolts swing and are drawn. Then they are cut into triangles, which fly
+ *      to their places around the shell in 15 frames, turning once. While they fly, the picture
+ *      of the lightning fades and that of the shell comes; nothing is drawn in the first half
+ *      of this, before the change of the picture starts.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FB8D3 ff7 RunKjataLightning */
+void RunKjataLightning(void)
 {
-    int local_18;
-    int unused_14a;
-    int local_10e;
-    int local_Cg;
-    S_004FB8D3_m8 *local_8g;
-    int local_4i;
+    int blend;
+    int unused;
+    int progress;
+    int eased;
+    EffectTask *lightningAt;
+    int time;
 
-    local_8g = (S_004FB8D3_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C070 & 1)) {
-        D_00B3C070 |= 1;
-        D_00B3C164 = (P_009E5084 *)func_00660AC0(0);
+    lightningAt = &effectTasks[currentEffectTask];
+    if (!(kjataLightningWorkReady & 1)) {
+        kjataLightningWorkReady |= 1;
+        kjataLightningWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    local_4i = local_8g->f02;
-    if (local_4i < 45) {
-        if (!D_00DB2454) {
-            func_004FC651();
+    time = lightningAt->frame;
+    if (time < 45) {
+        if (!battlePaused) {
+            SwingKjataLightning();
         }
-        func_004FBFB8();
+        DrawKjataLightning();
     } else {
-        local_4i -= 45;
-        if (local_4i < 15) {
-            if (!local_4i) {
-                func_004FC8BD();
+        time -= 45;
+        if (time < 15) {
+            if (!time) {
+                CutKjataLightning();
             }
-            local_10e = (local_4i << 12) / 15;
-            local_Cg = func_004FA93D(local_10e, 960);
-            local_18 = local_10e < 0x800 ? 0 : local_10e - 0x800;
-            func_00661945((S_005D2B8F_C *)D_00B3C138, D_00870E48, (S_00660E0B_8 *)((int)D_00B3C164 + 24));
-            D_00B3C164->f00 = 0 * local_4i >> 12;
-            D_00B3C164->f02 = local_10e << 12 >> 12;
-            D_00B3C164->f04 = 0 * local_4i >> 12;
-            func_00662598(D_00B3C164, (S_005D2B8F_C *)((int)D_00B3C164 + 54));
-            D_00B3C164->f10 = (0 * local_4i >> 12) + 0x1000;
-            D_00B3C164->f0C = D_00B3C164->f10;
-            D_00B3C164->f08 = D_00B3C164->f0C;
-            func_00662E50((S_005D2B8F_C *)((int)D_00B3C164 + 54), (P_00A97BB4 *)((int)D_00B3C164 + 8));
-            func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(29, D_00B3C9EC));
-            func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(30, D_00B3C9EC));
-            D_00BEC990 = func_004FBB1C((S_004FBB1C_8 *)D_00870E38, D_00BD27D8 + 112, 12, (int)D_00BEC990, D_00B3B4B4, D_00B3C1EC, D_00B3C130, local_Cg, local_18, (S_005D2B8F_C *)((int)D_00B3C164 + 24), (S_005D2B8F_C *)((int)D_00B3C164 + 54));
+            progress = (time << 12) / 15;
+            eased = EaseKjataValue(progress, 960);
+            blend = progress < 0x800 ? 0 : progress - 0x800;
+            PsxCompMatrix((PsxMatrix *)kjataSceneView, kjataShellMatrix, (PsxMatrixNode *)((int)kjataLightningWork + 24));
+            kjataLightningWork->x = 0 * time >> 12;
+            kjataLightningWork->y = progress << 12 >> 12;
+            kjataLightningWork->z = 0 * time >> 12;
+            PsxRotMatrixYXZ(kjataLightningWork, (PsxMatrix *)((int)kjataLightningWork + 54));
+            kjataLightningWork->scaleZ = (0 * time >> 12) + 0x1000;
+            kjataLightningWork->scaleY = kjataLightningWork->scaleZ;
+            kjataLightningWork->scaleX = kjataLightningWork->scaleY;
+            PsxScaleMatrix((PsxMatrix *)((int)kjataLightningWork + 54), (ScaleWork *)((int)kjataLightningWork + 8));
+            SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(29, kjataSet));
+            SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(30, kjataSet));
+            battlePacketPointer = DrawKjataLightningShell((KjataMeshRequest *)kjataShellRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer, kjataBoltPlaces, kjataScatterDirections, kjataBoltTextures, eased, blend, (PsxMatrix *)((int)kjataLightningWork + 24), (PsxMatrix *)((int)kjataLightningWork + 54));
         } else {
-            local_8g->f00 = 0xffff;
+            lightningAt->state = 0xffff;
             return;
         }
     }
-    if (!D_00DB2454) {
-        local_8g->f02++;
+    if (!battlePaused) {
+        lightningAt->frame++;
     }
 }
 
-/* @draft 0x004FBB1C ff7 func_004FBB1C */
-S_0044246C_m50 *func_004FBB1C(S_004FBB1C_8 *arg0, int arg1, int arg2, int arg3, S_004FBB1C_18 *arg4, S_004FD556_18 *arg5, S_004FD556_1C *arg6, s16 arg7, s16 arg8, S_005D2B8F_C *arg9, S_005D2B8F_C *arg10)
+/* WHAT IT DOES: Draws the triangles of the shell on their way from the lightning.
+ * HOW: Each triangle is drawn round its own middle with one common turn. Its place is mixed
+ *      from its place in the lightning and its place at the shell with the direction added. It
+ *      is drawn twice, once with the picture of the lightning and once with its own, each as
+ *      bright as the change of the picture says. When that change is 0 the triangle is left out
+ *      altogether.
+ * Entry: the request, the depth table, the depth shift and the next packet, which are not used;
+ *        the places in the lightning, the directions, the texture places of the lightning, how
+ *        far the way and the change of the picture have gone, the matrix of the shell and the
+ *        matrix of one triangle.
+ * Exit: the place behind the last packet. */
+/* @implements 0x004FBB1C ff7 DrawKjataLightningShell */
+PsxTexturedPacket *DrawKjataLightningShell(KjataMeshRequest *request, int orderingTable, int depthShift, int nextPacket, KjataBoltPlace *boltPlaces, KjataTriangleVector *directions, KjataTriangleVector *boltTextures, s16 progress, s16 blend, PsxMatrix *shellMatrix, PsxMatrix *triangleMatrix)
 {
-    int local_48i;
-    S_00663133_8 *local_44j;
-    int unused_40;
-    S_0044246C_m50 *local_3Cl;
-    int local_38e;
-    P_00A9D7E0 *local_34g;
-    S_004FBB1C_m30 *local_30d;
-    int local_2Ch[2];
-    int local_24b[2];
-    int local_1Cf;
-    S_004FBB1C_m18 *local_18p;
-    int local_14a;
-    s16 local_10n;
-    S_004FBB1C_mC *local_Cj;
-    int unused_8k;
-    S_004FBB1C_m4 *local_4i;
+    int oneAverageDepth;
+    PsxTurnMatrix *matrix;
+    int notUsed;
+    PsxTexturedPacket *trianglePacket;
+    int triangleHeld;
+    ScratchCorners *cornersNow;
+    KjataFlyingTriangle *faceDataUsed;
+    int projectionFlags[2];
+    int ownColour[2];
+    int count;
+    PsxShortVector *corner2;
+    int cornerBase;
+    s16 onePage;
+    PsxShortVector *secondCorner;
+    int unusedNow;
+    PsxShortVector *corner0;
 
-    func_00662E1F(0, 0, 0);
-    local_34g = (P_00A9D7E0 *)func_00660AC0(192);
-    local_44j = (S_00663133_8 *)((int)local_34g + 40);
-    local_14a = (int)arg0->f00 + 4;
-    local_30d = (S_004FBB1C_m30 *)(local_14a + *arg0->f00);
-    local_3Cl = (S_0044246C_m50 *)func_00666D07();
-    local_1Cf = local_30d->f00;
-    *(int *)&local_30d += 2;
-    local_10n = local_30d->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_30d += 2;
-    local_4i = (S_004FBB1C_m4 *)(local_14a + local_30d->f00);
-    local_Cj = (S_004FBB1C_mC *)(local_14a + local_30d->f02);
-    local_18p = (S_004FBB1C_m18 *)(local_14a + local_30d->f04);
-    for (local_38e = 0; local_38e < local_1Cf; local_38e++) {
-        local_34g->f20 = (local_4i->f00 + local_Cj->f00 + local_18p->f00) / 3;
-        local_34g->f22 = (local_4i->f02 + local_Cj->f02 + local_18p->f02) / 3;
-        local_34g->f24 = (local_4i->f04 + local_Cj->f04 + local_18p->f04) / 3;
-        local_34g->f00 = local_4i->f00 - local_34g->f20;
-        local_34g->f02 = local_4i->f02 - local_34g->f22;
-        local_34g->f04 = local_4i->f04 - local_34g->f24;
-        local_34g->f08 = local_Cj->f00 - local_34g->f20;
-        local_34g->f0A = local_Cj->f02 - local_34g->f22;
-        local_34g->f0C = local_Cj->f04 - local_34g->f24;
-        local_34g->f10 = local_18p->f00 - local_34g->f20;
-        local_34g->f12 = local_18p->f02 - local_34g->f22;
-        local_34g->f14 = local_18p->f04 - local_34g->f24;
-        arg10->f12 = (local_34g->f20 + arg5->f00) * arg7 + arg4->f00 * (0x1000 - arg7) >> 12;
-        arg10->f16 = (local_34g->f22 + arg5->f02) * arg7 + arg4->f02 * (0x1000 - arg7) >> 12;
-        arg10->f1A = (local_34g->f24 + arg5->f04) * arg7 + arg4->f04 * (0x1000 - arg7) >> 12;
-        arg4++;
-        arg5++;
-        func_00661945(arg9, (char *)arg10, (S_00660E0B_8 *)local_44j);
-        func_00663133(local_44j);
-        func_006631C7((S_00660E0B_8 *)local_44j);
-        func_00666D40();
-        func_0066749B(local_34g, (P_00A488B4 *)((int)local_34g + 8), (P_00A488B4 *)((int)local_34g + 16));
-        func_006674CD();
-        local_4i = (S_004FBB1C_m4 *)(local_14a + local_30d->f10);
-        local_Cj = (S_004FBB1C_mC *)(local_14a + local_30d->f12);
-        local_18p = (S_004FBB1C_m18 *)(local_14a + local_30d->f14);
-        func_0066750E((int *)(int)local_2Ch);
-        if (!(local_2Ch[0] & 0x60000)) {
-            local_3Cl->f00 = 0x7000000;
-            func_0066752E((int *)(int)&local_48i);
-            local_3Cl->f16 = 44;
-            local_24b[0] = (int)D_00808080;
-            func_0066BCF7((S_0066BCF7_8 *)(int)local_24b, arg8, (P_00A76A28 *)(int)local_24b);
-            local_3Cl->f04 = local_24b[0] | 0x26000000;
-            local_3Cl->f0C = arg6->f00 | 0x78080000;
-            local_3Cl->f14 = arg6->f02;
-            local_3Cl->f1C = arg6->f04;
-            if (arg8) {
-                local_3Cl->f00 = 0x7000000;
-                func_00669EEE((S_00669EEE_m64 *)local_3Cl);
-                local_3Cl->f16 = local_10n;
-                local_24b[0] = local_30d->f06;
-                local_24b[0] = local_24b[0] | local_24b[0] * 256 | local_24b[0] << 16;
-                func_0066BCF7((S_0066BCF7_8 *)(int)local_24b, 0x1000 - arg8, (P_00A76A28 *)(int)local_24b);
-                local_3Cl->f04 = local_24b[0] | 0x26000000;
-                local_3Cl->f0C = local_30d->f08;
-                local_3Cl->f14 = local_30d->f0C;
-                local_3Cl->f1C = local_30d->f0E;
-                func_00669EEE((S_00669EEE_m64 *)local_3Cl);
+    PsxSetFarColour(0, 0, 0);
+    cornersNow = GetScratchpad(192);
+    matrix = (PsxTurnMatrix *)((int)cornersNow + 40);
+    cornerBase = (int)request->model + 4;
+    faceDataUsed = (KjataFlyingTriangle *)(cornerBase + *request->model);
+    trianglePacket = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = faceDataUsed->corner0;
+    *(int *)&faceDataUsed += 2;
+    onePage = faceDataUsed->corner0 & 0x19f | request->texturePage;
+    *(int *)&faceDataUsed += 2;
+    corner0 = (PsxShortVector *)(cornerBase + faceDataUsed->corner0);
+    secondCorner = (PsxShortVector *)(cornerBase + faceDataUsed->corner1);
+    corner2 = (PsxShortVector *)(cornerBase + faceDataUsed->corner2);
+    for (triangleHeld = 0; triangleHeld < count; triangleHeld++) {
+        cornersNow->centerX = (corner0->x + secondCorner->x + corner2->x) / 3;
+        cornersNow->centerY = (corner0->y + secondCorner->y + corner2->y) / 3;
+        cornersNow->centerZ = (corner0->z + secondCorner->z + corner2->z) / 3;
+        cornersNow->corner0X = corner0->x - cornersNow->centerX;
+        cornersNow->corner0Y = corner0->y - cornersNow->centerY;
+        cornersNow->corner0Z = corner0->z - cornersNow->centerZ;
+        cornersNow->corner1X = secondCorner->x - cornersNow->centerX;
+        cornersNow->corner1Y = secondCorner->y - cornersNow->centerY;
+        cornersNow->corner1Z = secondCorner->z - cornersNow->centerZ;
+        cornersNow->corner2X = corner2->x - cornersNow->centerX;
+        cornersNow->corner2Y = corner2->y - cornersNow->centerY;
+        cornersNow->corner2Z = corner2->z - cornersNow->centerZ;
+        triangleMatrix->transX = (cornersNow->centerX + directions->x) * progress + boltPlaces->x * (0x1000 - progress) >> 12;
+        triangleMatrix->transY = (cornersNow->centerY + directions->y) * progress + boltPlaces->y * (0x1000 - progress) >> 12;
+        triangleMatrix->transZ = (cornersNow->centerZ + directions->z) * progress + boltPlaces->z * (0x1000 - progress) >> 12;
+        boltPlaces++;
+        directions++;
+        PsxCompMatrix(shellMatrix, (char *)triangleMatrix, (PsxMatrixNode *)matrix);
+        PsxSetRotMatrix(matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        UpdateGteMatrices();
+        GteLoadVertices(cornersNow, (TracedPoint *)((int)cornersNow + 8), (TracedPoint *)((int)cornersNow + 16));
+        GteTransformTriangle();
+        corner0 = (PsxShortVector *)(cornerBase + faceDataUsed->nextCorner0);
+        secondCorner = (PsxShortVector *)(cornerBase + faceDataUsed->nextCorner1);
+        corner2 = (PsxShortVector *)(cornerBase + faceDataUsed->nextCorner2);
+        GteStoreFlag(projectionFlags);
+        if (!(projectionFlags[0] & 0x60000)) {
+            trianglePacket->tag = 0x7000000;
+            GteStoreAverageDepth(&oneAverageDepth);
+            trianglePacket->texturePage = 44;
+            ownColour[0] = 0x808080;
+            PsxDpqColour((ColourBytes *)ownColour, blend, (ColourBytes *)ownColour);
+            trianglePacket->colour = ownColour[0] | 0x26000000;
+            trianglePacket->uv0 = *(u16 *)&boltTextures->x | 0x78080000;
+            trianglePacket->uv1 = boltTextures->y;
+            trianglePacket->uv2 = boltTextures->z;
+            if (blend) {
+                trianglePacket->tag = 0x7000000;
+                DrawPsxPrimitive((PsxPacket *)trianglePacket);
+                trianglePacket->texturePage = onePage;
+                ownColour[0] = faceDataUsed->brightness;
+                ownColour[0] = ownColour[0] | ownColour[0] * 256 | ownColour[0] << 16;
+                PsxDpqColour((ColourBytes *)ownColour, 0x1000 - blend, (ColourBytes *)ownColour);
+                trianglePacket->colour = ownColour[0] | 0x26000000;
+                trianglePacket->uv0 = faceDataUsed->uv0;
+                trianglePacket->uv1 = faceDataUsed->uv1;
+                trianglePacket->uv2 = faceDataUsed->uv2;
+                DrawPsxPrimitive((PsxPacket *)trianglePacket);
             }
         }
-        *(int *)&local_30d += 16;
-        *(int *)&arg6 += 6;
+        *(int *)&faceDataUsed += 16;
+        *(int *)&boltTextures += 6;
     }
-    return local_3Cl;
+    return trianglePacket;
 }
 
-/* @draft 0x004FBFB8 ff7 func_004FBFB8 */
-void func_004FBFB8(void)
+/* WHAT IT DOES: Draws all bolts of lightning and lets their tips throw sparks.
+ * HOW: The middle of each node is moved by two circular swings and kept in a list of 150
+ *      places. A node with one before it is drawn as an upright textured quad between the two,
+ *      its picture taken from a table of 32. Every third frame a node that touches the ground
+ *      starts a spark at the end of its quad.
+ * Entry: none; reads the nodes.
+ * Exit: the next packet is set. */
+/* @implements 0x004FBFB8 ff7 DrawKjataLightning */
+void DrawKjataLightning(void)
 {
-    int local_4DCb;
-    S_004FBFB8_m4D8 *local_4D8l;
-    S_004FBFB8_m4D4 *local_4D4m;
-    int unused_4D0;
-    int local_4CCk;
-    int local_4C8i;
-    s16 local_4C4[2];
-    s16 local_4C0g[598];
-    u8 local_14a;
-    int local_10n;
-    u8 local_Cj;
-    S_004FBFB8_m8 *local_8h;
-    int local_4i;
+    int sparkSizeNow;
+    PsxFacePacket *packet;
+    ShownEffectTask *spark;
+    int notUsed;
+    int oneIndex;
+    int nodeBefore;
+    s16 myPlaces[2];
+    s16 swungPlacesZ[598];
+    u8 textureRow;
+    int picture;
+    u8 pictureColumnKept;
+    KjataLightningNode *nodeAt;
+    int previous;
 
-    if (!(D_00B3C128 & 1)) {
-        D_00B3C128 |= 1;
-        D_00B3C074 = (P_00A2AB88 *)func_00660AC0(0);
+    if (!(kjataBoltWorkReady & 1)) {
+        kjataBoltWorkReady |= 1;
+        kjataBoltWork = (QuadCorners *)GetScratchpad(0);
     }
-    local_4D8l = (S_004FBFB8_m4D8 *)func_00666D07();
-    func_00663133((S_00663133_8 *)D_00B3C138);
-    func_006631C7((S_00660E0B_8 *)D_00B3C138);
-    func_00666D40();
-    local_8h = (S_004FBFB8_m8 *)&D_00B3B4B8[0].f00;
-    for (local_4CCk = 0; local_4CCk < D_00B3C9E0; local_4CCk++) {
-        *(s16 *)((char *)local_4C4 + local_4CCk * 8) = local_8h->f0C + (func_00661FF8(local_8h->f08) * local_8h->f04 >> 12) + (func_00661FF8(local_8h->f0A) * local_8h->f04 >> 12);
-        *(s16 *)((char *)local_4C4 + local_4CCk * 8 + 2) = local_8h->f0E;
-        *(s16 *)((char *)local_4C0g + local_4CCk * 8) = local_8h->f10 + (func_00661FBD(local_8h->f08) * local_8h->f04 >> 12) + (func_00661FBD(local_8h->f0A) * local_8h->f04 >> 12);
-        local_4i = local_8h->f00;
-        if (local_4i) {
-            local_4C8i = local_4i * 20 + (int)&D_00B3B4B8[0].f00;
-            D_00B3C074->f00 = *(s16 *)((char *)local_4C4 + local_4i * 8) - local_8h->f06 / 2;
-            D_00B3C074->f08 = D_00B3C074->f00 + local_8h->f06;
-            D_00B3C074->f0A = *(s16 *)((char *)local_4C4 + local_4i * 8 + 2);
-            D_00B3C074->f02 = D_00B3C074->f0A;
-            D_00B3C074->f0C = *(s16 *)((char *)local_4C0g + local_4i * 8);
-            D_00B3C074->f04 = D_00B3C074->f0C;
-            D_00B3C074->f10 = *(s16 *)((char *)local_4C4 + local_4CCk * 8) - local_8h->f06 / 2;
-            D_00B3C074->f18 = D_00B3C074->f10 + local_8h->f06;
-            D_00B3C074->f1A = *(s16 *)((char *)local_4C4 + local_4CCk * 8 + 2);
-            D_00B3C074->f12 = D_00B3C074->f1A;
-            D_00B3C074->f1C = *(s16 *)((char *)local_4C0g + local_4CCk * 8);
-            D_00B3C074->f14 = D_00B3C074->f1C;
-            D_00B3C074->f50 = func_0066767F(D_00B3C074, (S_006672BF_C *)((int)D_00B3C074 + 8), (S_006672BF_10 *)((int)D_00B3C074 + 16), (S_006672BF_14 *)((int)D_00B3C074 + 24), (int)D_00B3C074 + 84, (int *)((int)D_00B3C074 + 88));
-            if (!(D_00B3C074->f58 & 0x60000)) {
-                local_10n = local_8h->f01;
-                local_Cj = (local_8h->f01 & 3) * 64;
-                local_14a = (local_8h->f01 & 4) * 16;
-                local_4D8l->f00 = 0x9000000;
-                local_4D8l->f04 = 0x2e808080;
-                local_4D8l->f0C = D_008711A0[local_10n].f00 | 0x78080000;
-                local_4D8l->f14 = D_008711A0[local_10n].f02 | 0x2c0000;
-                local_4D8l->f1C = D_008711A0[local_10n].f04;
-                local_4D8l->f24 = D_008711A0[local_10n].f06;
-                func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(28, D_00B3C9EC));
-                func_00669EEE((S_00669EEE_m64 *)local_4D8l);
+    packet = (PsxFacePacket *)GetPrimitiveBuffer();
+    PsxSetRotMatrix((PsxTurnMatrix *)kjataSceneView);
+    PsxSetTransMatrix((PsxMatrixNode *)kjataSceneView);
+    UpdateGteMatrices();
+    nodeAt = (KjataLightningNode *)&kjataLightningNodes[0].previousNode;
+    for (oneIndex = 0; oneIndex < kjataNodeCount; oneIndex++) {
+        *(s16 *)((char *)myPlaces + oneIndex * 8) = nodeAt->x + (PsxSin(nodeAt->swingAngleA) * nodeAt->swingDistance >> 12) + (PsxSin(nodeAt->swingAngleB) * nodeAt->swingDistance >> 12);
+        *(s16 *)((char *)myPlaces + oneIndex * 8 + 2) = nodeAt->y;
+        *(s16 *)((char *)swungPlacesZ + oneIndex * 8) = nodeAt->z + (PsxCos(nodeAt->swingAngleA) * nodeAt->swingDistance >> 12) + (PsxCos(nodeAt->swingAngleB) * nodeAt->swingDistance >> 12);
+        previous = nodeAt->previousNode;
+        if (previous) {
+            nodeBefore = previous * 20 + (int)&kjataLightningNodes[0].previousNode;
+            kjataBoltWork->corner0X = *(s16 *)((char *)myPlaces + previous * 8) - nodeAt->width / 2;
+            kjataBoltWork->corner1X = kjataBoltWork->corner0X + nodeAt->width;
+            kjataBoltWork->corner1Y = *(s16 *)((char *)myPlaces + previous * 8 + 2);
+            kjataBoltWork->corner0Y = kjataBoltWork->corner1Y;
+            kjataBoltWork->corner1Z = *(s16 *)((char *)swungPlacesZ + previous * 8);
+            kjataBoltWork->corner0Z = kjataBoltWork->corner1Z;
+            kjataBoltWork->corner2X = *(s16 *)((char *)myPlaces + oneIndex * 8) - nodeAt->width / 2;
+            kjataBoltWork->corner3X = kjataBoltWork->corner2X + nodeAt->width;
+            kjataBoltWork->corner3Y = *(s16 *)((char *)myPlaces + oneIndex * 8 + 2);
+            kjataBoltWork->corner2Y = kjataBoltWork->corner3Y;
+            kjataBoltWork->corner3Z = *(s16 *)((char *)swungPlacesZ + oneIndex * 8);
+            kjataBoltWork->corner2Z = kjataBoltWork->corner3Z;
+            kjataBoltWork->meanDepth = (int)PsxRotAverage4(kjataBoltWork, (SmokeEffectTask *)((int)kjataBoltWork + 8), (TrailEdge *)((int)kjataBoltWork + 16), (SmokeEffectTask *)((int)kjataBoltWork + 24), (int)kjataBoltWork + 84, (int *)((int)kjataBoltWork + 88));
+            if (!(kjataBoltWork->cornerFlags & 0x60000)) {
+                picture = nodeAt->picture;
+                pictureColumnKept = (nodeAt->picture & 3) * 64;
+                textureRow = (nodeAt->picture & 4) * 16;
+                packet->tag = 0x9000000;
+                packet->colour = 0x2e808080;
+                packet->uv0 = kjataLightningPictures[picture].uv0 | 0x78080000;
+                packet->uv1 = kjataLightningPictures[picture].uv1 | 0x2c0000;
+                packet->uv2 = kjataLightningPictures[picture].uv2;
+                packet->uv3 = kjataLightningPictures[picture].uv3;
+                SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(28, kjataSet));
+                DrawPsxPrimitive((PsxPacket *)packet);
             }
         }
-        if (local_8h->f03 && !D_00DB2454) {
-            if (!((local_8h->f03 & 0x7f) % 3)) {
-                local_4D4m = (S_004FBFB8_m4D4 *)(func_005BEBC0((int)func_004FC49C) * 32 + (int)&D_00BECDC8[0].f00);
-                local_4D4m->f04 = (D_00B3C074->f10 + D_00B3C074->f18) / 2;
-                local_4D4m->f06 = D_00B3C074->f12;
-                local_4D4m->f08 = D_00B3C074->f14;
+        if (nodeAt->sparkTime && !battlePaused) {
+            if (!((nodeAt->sparkTime & 0x7f) % 3)) {
+                spark = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunKjataSpark)];
+                spark->x = (kjataBoltWork->corner2X + kjataBoltWork->corner3X) / 2;
+                spark->y = kjataBoltWork->corner2Y;
+                spark->z = kjataBoltWork->corner2Z;
                 if (0) {
-                    local_4DCb = 0x7000;
+                    sparkSizeNow = 0x7000;
                 } else {
-                    local_4DCb = rand() % 0x1000 + 0x6000;
+                    sparkSizeNow = rand() % 0x1000 + 0x6000;
                 }
-                local_4D4m->f14 = local_4DCb;
+                spark->valueC = sparkSizeNow;
             }
-            local_8h->f03 = local_8h->f03 + 1 | 0x80;
+            nodeAt->sparkTime = nodeAt->sparkTime + 1 | 0x80;
         }
-        local_8h++;
+        nodeAt++;
     }
-    D_00BEC990 = (S_0044246C_m50 *)local_4D8l;
+    battlePacketPointer = (PsxTexturedPacket *)packet;
 }
 
-/* @draft 0x004FC49C ff7 func_004FC49C */
-void func_004FC49C(void)
+/* WHAT IT DOES: Draws a spark where lightning touches the ground.
+ * HOW: Shows each frame of picture 23 once with one of the battle's shared textures, 1000 units
+ *      nearer to the camera.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FC49C ff7 RunKjataSpark */
+void RunKjataSpark(void)
 {
-    S_004FC49C_m4 *local_4i;
+    ShownEffectTask *spark;
 
-    local_4i = (S_004FC49C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00871190 = func_00688985(23, D_00B3C9EC);
-    D_00871194 = func_00428470(3, D_0099F688);
-    func_004FC576((P_009E5084 *)((int)local_4i + 4), local_4i->f14, -1000);
-    D_0087119C = local_4i->f02 | 0x8000;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00871190, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_00871190) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_00871190->f00->f04) {
-            local_4i->f00 = 0xffff;
+    spark = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    kjataSparkRequest = GetSecondOfSet(23, kjataSet);
+    kjataSparkTexture = GetBattleTexture(3, battleResources);
+    PlaceKjataBillboard((EffectScratchVector *)((int)spark + 4), spark->valueC, -1000);
+    kjataSparkFrame = spark->frame | 0x8000;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kjataSparkRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && kjataSparkRequest) {
+        spark->frame++;
+        if (spark->frame >= kjataSparkRequest->kind->frameCount) {
+            spark->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004FC576 ff7 func_004FC576 */
-int func_004FC576(P_009E5084 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Sets the matrix for a picture that faces the camera at a point of the scene.
+ * HOW: The matrix has only the size on its middle line. The place can be moved along the line
+ *      to the camera; below 0 brings it nearer.
+ * Entry: the place in the scene, the size and how far to move it.
+ * Exit: the address of the matrix, which is also the present one. */
+/* @implements 0x004FC576 ff7 PlaceKjataBillboard */
+int PlaceKjataBillboard(EffectScratchVector *place, s16 size, int shift)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unused;
+    int flags;
 
-    D_00B3CA00 = arg1;
-    D_00B3C9F8 = D_00B3CA00;
-    D_00B3C9F0 = D_00B3C9F8;
-    func_00663133((S_00663133_8 *)D_00B3C138);
-    func_006631C7((S_00660E0B_8 *)D_00B3C138);
-    func_0066298C(arg0, (P_00A21A58 *)&D_00B3CA02, (int *)(int)&local_4i);
-    if (arg2) {
-        func_00663370((P_00A21A58 *)&D_00B3CA02, (P_00A21A58 *)(int)&local_14i);
-        D_00B3CA02 += local_14i * arg2 >> 12;
-        D_00B3CA06 += local_10d * arg2 >> 12;
-        D_00B3CA0A += local_Cf * arg2 >> 12;
+    kjataBillboardScaleZ = size;
+    kjataBillboardScaleY = kjataBillboardScaleZ;
+    kjataBillboardMatrix = kjataBillboardScaleY;
+    PsxSetRotMatrix((PsxTurnMatrix *)kjataSceneView);
+    PsxSetTransMatrix((PsxMatrixNode *)kjataSceneView);
+    PsxRotTrans(place, (EffectScratchWork *)&kjataBillboardX, &flags);
+    if (shift) {
+        PsxVectorNormal((EffectScratchWork *)&kjataBillboardX, (EffectScratchWork *)&directionX);
+        kjataBillboardX += directionX * shift >> 12;
+        kjataBillboardY += directionY * shift >> 12;
+        kjataBillboardZ += myDirectionZ * shift >> 12;
     }
-    func_00663133((S_00663133_8 *)&D_00B3C9F0);
-    func_006631C7((S_00660E0B_8 *)&D_00B3C9F0);
-    return (int)&D_00B3C9F0;
+    PsxSetRotMatrix((PsxTurnMatrix *)&kjataBillboardMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&kjataBillboardMatrix);
+    return (int)&kjataBillboardMatrix;
 }
 
-/* @draft 0x004FC651 ff7 func_004FC651 */
-void func_004FC651(void)
+/* WHAT IT DOES: Lets the bolts of lightning swing and flicker.
+ * HOW: Goes through the nodes from the last to the first. The first node of a bolt gets new
+ *      angles, distance and width from sine waves whose own angles wander by chance. Every
+ *      other node takes the values its forerunner had in the frame before, with 100 more
+ *      distance, so that the swing runs down the bolt and gets wider.
+ * Entry: nothing.
+ * Exit: the nodes are changed. */
+/* @implements 0x004FC651 ff7 SwingKjataLightning */
+void SwingKjataLightning(void)
 {
-    int local_14i;
-    S_004FC651_m10 *local_10d;
-    S_004FC651_mC *local_Cf;
-    S_004FC651_m8 *local_8f;
-    int local_4i;
+    int index;
+    KjataLightningNode *nodeBefore;
+    KjataLightningNode *lightningNode;
+    KjataBoltSwing *sway;
+    int previous;
 
-    local_Cf = (S_004FC651_mC *)(D_00B3C9E0 * 20 + (int)&D_00B3B4B8[0].f00);
-    for (local_14i = 0; local_14i < D_00B3C9E0; local_14i++) {
-        *(int *)&local_Cf -= 20;
-        local_4i = local_Cf->f00;
-        if (!local_4i) {
-            local_8f = (S_004FC651_m8 *)(local_Cf->f02 * 12 + (int)D_00B3C170);
-            local_8f->f00 += rand() % 512 - 256;
-            local_8f->f02 += rand() % 512 - 256;
-            local_8f->f06 += rand() % 512 - 256;
-            local_8f->f04 += func_00661FF8(local_8f->f06) * 256 >> 12;
-            local_8f->f0A += rand() % 32 - 16;
-            local_8f->f08 += func_00661FF8(local_8f->f0A) * 256 >> 12;
-            local_Cf->f01 = rand() & 0xf;
-            local_Cf->f08 += func_00661FF8(local_8f->f00) * 256 >> 12;
-            local_Cf->f0A += func_00661FF8(local_8f->f02) * 256 >> 12;
-            local_Cf->f04 = (func_00661FF8(local_8f->f04) * 250 >> 12) + 250;
-            local_Cf->f06 = (func_00661FF8(local_8f->f08) * 150 >> 12) + 0x546;
+    lightningNode = &kjataLightningNodes[kjataNodeCount];
+    for (index = 0; index < kjataNodeCount; index++) {
+        *(int *)&lightningNode -= 20;
+        previous = lightningNode->previousNode;
+        if (!previous) {
+            sway = (KjataBoltSwing *)(lightningNode->bolt * 12 + (int)kjataBoltSwings);
+            sway->speedAngleA += rand() % 512 - 256;
+            sway->speedAngleB += rand() % 512 - 256;
+            sway->distanceSpeedAngle += rand() % 512 - 256;
+            sway->distanceAngle += PsxSin(sway->distanceSpeedAngle) * 256 >> 12;
+            sway->widthSpeedAngle += rand() % 32 - 16;
+            sway->widthAngle += PsxSin(sway->widthSpeedAngle) * 256 >> 12;
+            lightningNode->picture = rand() & 0xf;
+            lightningNode->swingAngleA += PsxSin(sway->speedAngleA) * 256 >> 12;
+            lightningNode->swingAngleB += PsxSin(sway->speedAngleB) * 256 >> 12;
+            lightningNode->swingDistance = (PsxSin(sway->distanceAngle) * 250 >> 12) + 250;
+            lightningNode->width = (PsxSin(sway->widthAngle) * 150 >> 12) + 0x546;
         } else {
-            local_10d = (S_004FC651_m10 *)(local_4i * 20 + (int)&D_00B3B4B8[0].f00);
-            local_Cf->f08 = local_10d->f08;
-            local_Cf->f0A = local_10d->f0A;
-            local_Cf->f04 = local_10d->f04 + 100;
-            local_Cf->f06 = local_10d->f06;
-            local_Cf->f01 = local_Cf->f01 & 0x10 | local_10d->f01 & 0xf;
+            nodeBefore = &kjataLightningNodes[previous];
+            lightningNode->swingAngleA = nodeBefore->swingAngleA;
+            lightningNode->swingAngleB = nodeBefore->swingAngleB;
+            lightningNode->swingDistance = nodeBefore->swingDistance + 100;
+            lightningNode->width = nodeBefore->width;
+            lightningNode->picture = lightningNode->picture & 0x10 | nodeBefore->picture & 0xf;
         }
     }
 }
 
-/* @draft 0x004FC8BD ff7 func_004FC8BD */
-void func_004FC8BD(void)
+/* WHAT IT DOES: Cuts the lightning into the triangles that become the shell.
+ * HOW: Each node with one before it gives two triangles. For each it notes the place in the
+ *      lightning, the direction from the shell with a quarter of that place added, and the
+ *      texture places of the three corners. Eight more numbers are set that nothing in this
+ *      file reads.
+ * Entry: nothing.
+ * Exit: the lists of places, directions and texture places are filled in. */
+/* @implements 0x004FC8BD ff7 CutKjataLightning */
+void CutKjataLightning(void)
 {
-    S_004FD556_18 *local_4E0o;
-    int local_4DCo;
-    u16 local_4D8m;
-    int local_4D4k;
-    int local_4D0h;
-    int unused_4CCd[301];
-    s16 local_18c;
-    S_004FC8BD_m14 *local_14p;
-    S_004FBB1C_18 *local_10a;
-    S_004FEBB8_18 *local_Cj;
-    S_004FD556_1C *local_8h;
-    int unused_4m;
+    KjataTriangleVector *scatter;
+    int thisCorner;
+    u16 pictureBase;
+    int curHalf;
+    int nodeIndex;
+    int unused[301];
+    s16 picture;
+    KjataLightningNode *nodeHeld;
+    KjataBoltPlace *boltPlace;
+    KjataTriangleVector *theDirection;
+    KjataTriangleVector *texturePlaceNow;
+    int unusedKept;
 
-    D_00B3C0B8 = 0;
-    D_00B3C0BA = 0xfda8;
-    D_00B3C0BC = 0;
-    D_00B3C0BE = 600;
-    D_00B3C098 = 0xfc18;
-    D_00B3C09A = 0xfe0c;
-    D_00B3C09C = 0;
-    D_00B3C09E = 0xfe0c;
-    D_00B3B4B4 = (S_004FBB1C_18 *)D_00851208;
-    local_10a = D_00B3B4B4;
-    D_00B3C1EC = (S_004FD556_18 *)D_00851AC8;
-    local_4E0o = D_00B3C1EC;
-    local_Cj = D_00B3C12C;
-    D_00B3C130 = (S_004FD556_1C *)((int)D_00B3C1EC + 0x1a40);
-    local_8h = D_00B3C130;
-    local_14p = (S_004FC8BD_m14 *)&D_00B3B4B8[0].f00;
-    for (local_4D0h = 0; local_4D0h < D_00B3C9E0; local_4D0h++) {
-        if (local_14p->f00) {
-            for (local_4D4k = 0; local_4D4k < 2; local_4D4k++) {
-                local_10a->f00 = local_14p->f0C + (func_00661FF8(local_14p->f08) * local_14p->f04 >> 12) + (func_00661FF8(local_14p->f0A) * local_14p->f04 >> 12);
-                local_10a->f02 = local_14p->f0E;
-                local_10a->f04 = local_14p->f10 + (func_00661FBD(local_14p->f08) * local_14p->f04 >> 12) + (func_00661FBD(local_14p->f0A) * local_14p->f04 >> 12);
-                local_4E0o->f00 = local_Cj->f00 + (local_10a->f00 * 0x400 >> 12);
-                local_4E0o->f02 = local_Cj->f02 + (local_10a->f02 * 0x400 >> 12);
-                local_4E0o->f04 = local_Cj->f04 + (local_10a->f04 * 0x400 >> 12);
-                local_18c = D_00B3B4B8[local_4D0h].f01;
-                local_4D8m = (local_18c & 3) * 64 + ((local_18c & 4) << 12);
-                for (local_4DCo = 0; local_4DCo < 3; local_4DCo++) {
-                    local_8h->f00 = *(u16 *)((char *)D_008712A0 + local_4D4k * 6 + local_4DCo * 2) + local_4D8m;
-                    *(int *)&local_8h += 2;
+    kjataUnusedNumberA = 0;
+    kjataUnusedNumberB = 0xfda8;
+    kjataUnusedNumberC = 0;
+    kjataUnusedNumberD = 600;
+    kjataUnusedNumberE = 0xfc18;
+    kjataUnusedNumberF = 0xfe0c;
+    kjataUnusedNumberG = 0;
+    kjataUnusedNumberH = 0xfe0c;
+    kjataBoltPlaces = (KjataBoltPlace *)kjataBoltPlaceMemory;
+    boltPlace = kjataBoltPlaces;
+    kjataScatterDirections = (KjataTriangleVector *)kjataScatterMemory;
+    scatter = kjataScatterDirections;
+    theDirection = kjataShellDirections;
+    kjataBoltTextures = kjataScatterDirections + 840;
+    texturePlaceNow = kjataBoltTextures;
+    nodeHeld = (KjataLightningNode *)&kjataLightningNodes[0].previousNode;
+    for (nodeIndex = 0; nodeIndex < kjataNodeCount; nodeIndex++) {
+        if (nodeHeld->previousNode) {
+            for (curHalf = 0; curHalf < 2; curHalf++) {
+                boltPlace->x = nodeHeld->x + (PsxSin(nodeHeld->swingAngleA) * nodeHeld->swingDistance >> 12) + (PsxSin(nodeHeld->swingAngleB) * nodeHeld->swingDistance >> 12);
+                boltPlace->y = nodeHeld->y;
+                boltPlace->z = nodeHeld->z + (PsxCos(nodeHeld->swingAngleA) * nodeHeld->swingDistance >> 12) + (PsxCos(nodeHeld->swingAngleB) * nodeHeld->swingDistance >> 12);
+                scatter->x = theDirection->x + (boltPlace->x * 0x400 >> 12);
+                scatter->y = theDirection->y + (boltPlace->y * 0x400 >> 12);
+                scatter->z = theDirection->z + (boltPlace->z * 0x400 >> 12);
+                picture = kjataLightningNodes[nodeIndex].picture;
+                pictureBase = (picture & 3) * 64 + ((picture & 4) << 12);
+                for (thisCorner = 0; thisCorner < 3; thisCorner++) {
+                    texturePlaceNow->x = *(u16 *)((char *)kjataLightningCorners + curHalf * 6 + thisCorner * 2) + pictureBase;
+                    *(int *)&texturePlaceNow += 2;
                 }
-                local_10a++;
-                local_4E0o++;
-                local_Cj++;
+                boltPlace++;
+                scatter++;
+                theDirection++;
             }
         }
-        local_14p++;
+        nodeHeld++;
     }
 }
 
-/* @draft 0x004FCB8C ff7 func_004FCB8C */
-void func_004FCB8C(void)
+/* WHAT IT DOES: Starts the flashes in front of the picture while the lightning falls.
+ * HOW: Waits 10 frames, then starts one every second frame for 62 frames, at a chance place in
+ *      the middle of the picture and in a chance size.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FCB8C ff7 StartKjataFlashes */
+void StartKjataFlashes(void)
 {
-    int local_18;
-    S_004FCB8C_m14 *local_14g;
-    S_004FCB8C_m10 *local_10e;
-    int unused_Ck;
-    int local_8g;
-    int unused_4m;
+    int oneChanceSize;
+    ShownEffectTask *newTask;
+    EffectTask *starter;
+    int unused;
+    int time;
+    int unusedNow;
 
-    local_10e = (S_004FCB8C_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    starter = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_8g = local_10e->f02;
-    if (local_8g < 10) {
+    time = starter->frame;
+    if (time < 10) {
     } else {
-        local_8g -= 10;
-        if (local_8g < 62) {
-            if (!(local_8g % 2)) {
-                local_14g = (S_004FCB8C_m14 *)(func_005BEBC0((int)func_004FCC8D) * 32 + (int)&D_00BECDC8[0].f00);
-                local_14g->f04 = rand() % 400 - 200;
-                local_14g->f06 = rand() % 400 - 200;
+        time -= 10;
+        if (time < 62) {
+            if (!(time % 2)) {
+                newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunKjataFlash)];
+                newTask->x = rand() % 400 - 200;
+                newTask->y = rand() % 400 - 200;
                 if (0) {
-                    local_18 = 128;
+                    oneChanceSize = 128;
                 } else {
-                    local_18 = rand() % 96 + 32;
+                    oneChanceSize = rand() % 96 + 32;
                 }
-                local_14g->f14 = local_18;
+                newTask->valueC = oneChanceSize;
             }
         } else {
-            local_10e->f00 = 0xffff;
+            starter->state = 0xffff;
         }
     }
-    local_10e->f02++;
+    starter->frame++;
 }
 
-/* @draft 0x004FCC8D ff7 func_004FCC8D */
-void func_004FCC8D(void)
+/* WHAT IT DOES: Draws one flash in front of the picture.
+ * HOW: Its place is given before the camera, not in the scene. It is there from the second
+ *      frame and fades in the third.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FCC8D ff7 RunKjataFlash */
+void RunKjataFlash(void)
 {
-    int local_10i;
-    S_004FCC8D_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int part;
+    ShownEffectTask *flash;
+    int time;
+    int size;
 
-    local_Cd = (S_004FCC8D_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008712B8 = func_00688905(3, D_00B3C9EC);
-    local_8e = local_Cd->f02;
-    if (local_8e < 1) {
-        local_10i = local_8e << 12;
-        local_4i = local_Cd->f14 * local_10i >> 12;
-        D_008712C2 = 0;
+    flash = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    kjataFlashRequest = GetDrawingOfSet(3, kjataSet);
+    time = flash->frame;
+    if (time < 1) {
+        part = time << 12;
+        size = flash->valueC * part >> 12;
+        kjataFlashFade = 0;
     } else {
-        local_8e--;
-        if (local_8e < 2) {
-            local_10i = (local_8e << 12) / 2;
-            local_4i = local_Cd->f14;
-            D_008712C2 = local_10i;
+        time--;
+        if (time < 2) {
+            part = (time << 12) / 2;
+            size = flash->valueC;
+            kjataFlashFade = part;
         } else {
-            local_Cd->f00 = 0xffff;
+            flash->state = 0xffff;
             return;
         }
     }
-    D_008712D8 = local_4i;
-    D_008712D0 = D_008712D8;
-    D_008712C8 = D_008712D0;
-    D_008712DA = local_Cd->f04;
-    D_008712DE = local_Cd->f06;
-    func_00663133((S_00663133_8 *)&D_008712C8);
-    func_006631C7((S_00660E0B_8 *)&D_008712C8);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008712B8, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    kjataFlashScaleZ = size;
+    kjataFlashScaleY = kjataFlashScaleZ;
+    kjataFlashMatrix = kjataFlashScaleY;
+    kjataFlashX = flash->x;
+    kjataFlashY = flash->y;
+    PsxSetRotMatrix((PsxTurnMatrix *)&kjataFlashMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&kjataFlashMatrix);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&kjataFlashRequest, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    if (!battlePaused) {
+        flash->frame++;
     }
 }
 
-/* @draft 0x004FCDE1 ff7 func_004FCDE1 */
-void func_004FCDE1(void)
+/* WHAT IT DOES: Works out in which direction each triangle of the shell flies.
+ * HOW: Takes the outer product of two sides, halves it until it fits, and brings it to the
+ *      length 2000. Runs once.
+ * Entry: nothing.
+ * Exit: the list of directions is filled in. */
+/* @implements 0x004FCDE1 ff7 MeasureKjataShell */
+void MeasureKjataShell(void)
 {
-    int local_2C;
-    S_004FEBB8_18 *local_28h;
-    s16 local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    s16 *local_14p;
-    S_004FCDE1_m10 *local_10a;
-    S_004FCDE1_mC *local_Cj;
-    S_004FCDE1_m8 *local_8h;
-    S_004FCDE1_m4 *local_4i;
+    int fixedLength;
+    KjataTriangleVector *direction;
+    s16 myTriangleCount;
+    int length;
+    int vertices;
+    int thisIndex;
+    s16 *taskStateKept;
+    KjataShellTriangle *theFaceData;
+    PsxShortVector *corner2;
+    PsxShortVector *secondCorner;
+    PsxShortVector *corner0;
 
-    local_14p = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C0D0 & 1)) {
-        D_00B3C0D0 |= 1;
-        D_00B3C0CC = func_00660AC0(0);
+    taskStateKept = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    if (!(kjataMeasureWorkReady & 1)) {
+        kjataMeasureWorkReady |= 1;
+        kjataMeasureWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    local_1Ch = (int)D_0084DCFC;
-    local_10a = (S_004FCDE1_m10 *)(local_1Ch + D_0084DCF8);
-    D_00B3C12C = (S_004FEBB8_18 *)D_00850948;
-    local_28h = D_00B3C12C;
-    local_24f = local_10a->f00;
-    *(int *)&local_10a += 4;
-    for (local_18b = 0; local_18b < local_24f; local_18b++) {
-        local_4i = (S_004FCDE1_m4 *)(local_1Ch + local_10a->f00);
-        local_8h = (S_004FCDE1_m8 *)(local_1Ch + local_10a->f02);
-        local_Cj = (S_004FCDE1_mC *)(local_1Ch + local_10a->f04);
-        D_00B3C0CC->f00 = local_Cj->f00 - local_8h->f00;
-        D_00B3C0CC->f04 = local_Cj->f02 - local_8h->f02;
-        D_00B3C0CC->f08 = local_Cj->f04 - local_8h->f04;
-        D_00B3C0CC->f10 = (P_00824EA0 *)(local_8h->f00 - local_4i->f00);
-        D_00B3C0CC->f14 = local_8h->f02 - local_4i->f02;
-        D_00B3C0CC->f18 = (P_00824EA0 *)(local_8h->f04 - local_4i->f04);
-        func_006635F2(D_00B3C0CC, (P_00A21A58 *)((int)D_00B3C0CC + 16), (S_00660C64_8 *)((int)D_00B3C0CC + 32));
-        while ((int)D_00B3C0CC->f20 < -0x4000 || ((int)D_00B3C0CC->f20 > 0x4000 || (D_00B3C0CC->f24 < -0x4000 || (D_00B3C0CC->f24 > 0x4000 || (D_00B3C0CC->f28 < -0x4000 || D_00B3C0CC->f28 > 0x4000))))) {
-            *(int *)((char *)D_00B3C0CC + 32) >>= 1;
-            D_00B3C0CC->f24 >>= 1;
-            D_00B3C0CC->f28 >>= 1;
+    vertices = (int)kjataShellCorners;
+    theFaceData = (KjataShellTriangle *)(vertices + kjataShellModel);
+    kjataShellDirections = (KjataTriangleVector *)kjataDirectionMemory;
+    direction = kjataShellDirections;
+    myTriangleCount = theFaceData->corner0;
+    *(int *)&theFaceData += 4;
+    for (thisIndex = 0; thisIndex < myTriangleCount; thisIndex++) {
+        corner0 = (PsxShortVector *)(vertices + theFaceData->corner0);
+        secondCorner = (PsxShortVector *)(vertices + theFaceData->corner1);
+        corner2 = (PsxShortVector *)(vertices + theFaceData->corner2);
+        kjataMeasureWork->x = corner2->x - secondCorner->x;
+        kjataMeasureWork->y = corner2->y - secondCorner->y;
+        kjataMeasureWork->z = corner2->z - secondCorner->z;
+        kjataMeasureWork->secondX = secondCorner->x - corner0->x;
+        kjataMeasureWork->secondY = secondCorner->y - corner0->y;
+        kjataMeasureWork->secondZ = secondCorner->z - corner0->z;
+        PsxOuterProduct0(kjataMeasureWork, (EffectScratchWork *)((int)kjataMeasureWork + 16), (EffectScratchWork *)((int)kjataMeasureWork + 32));
+        while (kjataMeasureWork->thirdX < -0x4000 || (kjataMeasureWork->thirdX > 0x4000 || (kjataMeasureWork->thirdY < -0x4000 || (kjataMeasureWork->thirdY > 0x4000 || (kjataMeasureWork->thirdZ < -0x4000 || kjataMeasureWork->thirdZ > 0x4000))))) {
+            *(int *)((char *)kjataMeasureWork + 32) >>= 1;
+            kjataMeasureWork->thirdY >>= 1;
+            kjataMeasureWork->thirdZ >>= 1;
         }
-        func_00663370((P_00A21A58 *)((int)D_00B3C0CC + 32), (P_00A21A58 *)((int)D_00B3C0CC + 32));
+        PsxVectorNormal((EffectScratchWork *)((int)kjataMeasureWork + 32), (EffectScratchWork *)((int)kjataMeasureWork + 32));
         if (1) {
-            local_2C = 0x7d0;
+            fixedLength = 0x7d0;
         } else {
-            local_2C = rand() % 0 + 0x7d0;
+            fixedLength = rand() % 0 + 0x7d0;
         }
-        local_20g = local_2C;
-        local_28h->f00 = (int)D_00B3C0CC->f20 * local_20g >> 12;
-        local_28h->f02 = D_00B3C0CC->f24 * local_20g >> 12;
-        local_28h->f04 = D_00B3C0CC->f28 * local_20g >> 12;
-        local_10a += 2;
-        local_28h++;
+        length = fixedLength;
+        direction->x = kjataMeasureWork->thirdX * length >> 12;
+        direction->y = kjataMeasureWork->thirdY * length >> 12;
+        direction->z = kjataMeasureWork->thirdZ * length >> 12;
+        theFaceData += 2;
+        direction++;
     }
-    *local_14p = 0xffff;
+    *taskStateKept = 0xffff;
 }
 
-/* @draft 0x004FD098 ff7 func_004FD098 */
-void func_004FD098(void)
+/* WHAT IT DOES: Closes the shell, shows it whole and lets it burst.
+ * HOW: For 15 frames the triangles come together while they turn and lose the picture of the
+ *      lightning. For 20 frames the whole model is drawn. For 20 frames the triangles fly
+ *      apart, turn, get smaller and fade, and every second one becomes a light. In the frames
+ *      the shell is whole its matrix is taken as it is.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FD098 ff7 RunKjataShell */
+void RunKjataShell(void)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int unused_Cl;
-    S_004FD098_m8 *local_8g;
-    int local_4i;
+    int spin;
+    int fade;
+    int part;
+    int distanceHere;
+    int spare;
+    EffectTask *shell;
+    int time;
 
-    local_8g = (S_004FD098_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C078 & 1)) {
-        D_00B3C078 |= 1;
-        D_00B3B4A4 = (P_009E5084 *)func_00660AC0(0);
+    shell = &effectTasks[currentEffectTask];
+    if (!(kjataShellWorkReady & 1)) {
+        kjataShellWorkReady |= 1;
+        kjataShellWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    func_00661945((S_005D2B8F_C *)D_00B3C138, D_00870E48, (S_00660E0B_8 *)((int)D_00B3B4A4 + 24));
-    local_4i = local_8g->f02;
-    if (local_4i < 15) {
-        local_14d = (local_4i << 12) / 15;
-        local_10c = 0x1000 - func_004FA93D(local_14d, -767);
-        local_18f = local_14d < 0x800 ? 0x800 - local_14d : 0;
-        if (local_14d >= 0xc00) {
-            D_00B3B4A4->f04 = 0;
-            D_00B3B4A4->f02 = 0;
-            D_00B3B4A4->f00 = 0;
+    PsxCompMatrix((PsxMatrix *)kjataSceneView, kjataShellMatrix, (PsxMatrixNode *)((int)kjataShellWork + 24));
+    time = shell->frame;
+    if (time < 15) {
+        part = (time << 12) / 15;
+        distanceHere = 0x1000 - EaseKjataValue(part, -767);
+        fade = part < 0x800 ? 0x800 - part : 0;
+        if (part >= 0xc00) {
+            kjataShellWork->z = 0;
+            kjataShellWork->y = 0;
+            kjataShellWork->x = 0;
         } else {
-            local_1Ck = 0x800 - (local_14d << 12) / 0xc00;
-            D_00B3B4A4->f00 = 0 * local_4i >> 12;
-            D_00B3B4A4->f02 = local_1Ck << 12 >> 12;
-            D_00B3B4A4->f04 = 0 * local_4i >> 12;
+            spin = 0x800 - (part << 12) / 0xc00;
+            kjataShellWork->x = 0 * time >> 12;
+            kjataShellWork->y = spin << 12 >> 12;
+            kjataShellWork->z = 0 * time >> 12;
         }
-        func_00662598(D_00B3B4A4, (S_005D2B8F_C *)((int)D_00B3B4A4 + 54));
-        D_00B3B4A4->f10 = (0 * local_4i >> 12) + 0x1000;
-        D_00B3B4A4->f0C = D_00B3B4A4->f10;
-        D_00B3B4A4->f08 = D_00B3B4A4->f0C;
-        func_00662E50((S_005D2B8F_C *)((int)D_00B3B4A4 + 54), (P_00A97BB4 *)((int)D_00B3B4A4 + 8));
-        func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(24, D_00B3C9EC));
-        func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(25, D_00B3C9EC));
-        D_00BEC990 = func_004FD556((S_004FD556_8 *)D_00870E38, D_00BD27D8 + 112, 12, (int)D_00BEC990, D_00B3C1EC, D_00B3C130, local_10c, local_18f, (S_005D2B8F_C *)((int)D_00B3B4A4 + 24), (S_005D2B8F_C *)((int)D_00B3B4A4 + 54));
+        PsxRotMatrixYXZ(kjataShellWork, (PsxMatrix *)((int)kjataShellWork + 54));
+        kjataShellWork->scaleZ = (0 * time >> 12) + 0x1000;
+        kjataShellWork->scaleY = kjataShellWork->scaleZ;
+        kjataShellWork->scaleX = kjataShellWork->scaleY;
+        PsxScaleMatrix((PsxMatrix *)((int)kjataShellWork + 54), (ScaleWork *)((int)kjataShellWork + 8));
+        SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(24, kjataSet));
+        SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(25, kjataSet));
+        battlePacketPointer = DrawKjataClosingShell((KjataMeshRequest *)kjataShellRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer, kjataScatterDirections, kjataBoltTextures, distanceHere, fade, (PsxMatrix *)((int)kjataShellWork + 24), (PsxMatrix *)((int)kjataShellWork + 54));
     } else {
-        local_4i -= 15;
-        if (local_4i < 20) {
-            func_00663133((S_00663133_8 *)((int)D_00B3B4A4 + 24));
-            func_006631C7((S_00660E0B_8 *)((int)D_00B3B4A4 + 24));
-            func_00666D40();
-            func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(24, D_00B3C9EC));
-            func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(25, D_00B3C9EC));
-            func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(26, D_00B3C9EC));
-            func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(27, D_00B3C9EC));
-            D_00BEC990 = func_004FDE30((S_004FDE30_8 *)D_00870E38, D_00BD27D8 + 112, 12, (int)D_00BEC990);
+        time -= 15;
+        if (time < 20) {
+            PsxSetRotMatrix((PsxTurnMatrix *)((int)kjataShellWork + 24));
+            PsxSetTransMatrix((PsxMatrixNode *)((int)kjataShellWork + 24));
+            UpdateGteMatrices();
+            SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(24, kjataSet));
+            SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(25, kjataSet));
+            SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(26, kjataSet));
+            SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(27, kjataSet));
+            battlePacketPointer = (PsxTexturedPacket *)DrawKjataMesh((KjataMeshRequest *)kjataShellRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
         } else {
-            local_4i -= 20;
-            if (local_4i < 20) {
-                local_14d = (local_4i << 12) / 20;
-                local_10c = func_004FA93D(local_14d, 767);
-                local_18f = local_14d < 0x800 ? 0 : local_14d * 2 + (-0x1000);
-                D_00B3B4A4->f00 = local_14d << 12 >> 12;
-                D_00B3B4A4->f02 = local_14d << 13 >> 12;
-                D_00B3B4A4->f04 = 0 * local_4i >> 12;
-                func_00662598(D_00B3B4A4, (S_005D2B8F_C *)((int)D_00B3B4A4 + 54));
-                D_00B3B4A4->f10 = (local_18f * -0x800 >> 12) + 0x1000;
-                D_00B3B4A4->f0C = D_00B3B4A4->f10;
-                D_00B3B4A4->f08 = D_00B3B4A4->f0C;
-                func_00662E50((S_005D2B8F_C *)((int)D_00B3B4A4 + 54), (P_00A97BB4 *)((int)D_00B3B4A4 + 8));
-                func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(24, D_00B3C9EC));
-                func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(25, D_00B3C9EC));
-                D_00BEC990 = func_004FD99F((S_004FD99F_8 *)D_00870E38, D_00BD27D8 + 112, 12, (int)D_00BEC990, D_00B3C12C, local_10c, local_18f, (S_005D2B8F_C *)((int)D_00B3B4A4 + 24), (S_005D2B8F_C *)((int)D_00B3B4A4 + 54));
+            time -= 20;
+            if (time < 20) {
+                part = (time << 12) / 20;
+                distanceHere = EaseKjataValue(part, 767);
+                fade = part < 0x800 ? 0 : part * 2 + (-0x1000);
+                kjataShellWork->x = part << 12 >> 12;
+                kjataShellWork->y = part << 13 >> 12;
+                kjataShellWork->z = 0 * time >> 12;
+                PsxRotMatrixYXZ(kjataShellWork, (PsxMatrix *)((int)kjataShellWork + 54));
+                kjataShellWork->scaleZ = (fade * -0x800 >> 12) + 0x1000;
+                kjataShellWork->scaleY = kjataShellWork->scaleZ;
+                kjataShellWork->scaleX = kjataShellWork->scaleY;
+                PsxScaleMatrix((PsxMatrix *)((int)kjataShellWork + 54), (ScaleWork *)((int)kjataShellWork + 8));
+                SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(24, kjataSet));
+                SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(25, kjataSet));
+                battlePacketPointer = DrawKjataBurstingShell((KjataMeshRequest *)kjataShellRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer, kjataShellDirections, distanceHere, fade, (PsxMatrix *)((int)kjataShellWork + 24), (PsxMatrix *)((int)kjataShellWork + 54));
             } else {
-                local_8g->f00 = 0xffff;
+                shell->state = 0xffff;
                 return;
             }
         }
     }
-    if (!D_00DB2454) {
-        local_8g->f02++;
+    if (!battlePaused) {
+        shell->frame++;
     }
 }
 
-/* @draft 0x004FD556 ff7 func_004FD556 */
-S_0044246C_m50 *func_004FD556(S_004FD556_8 *arg0, int arg1, int arg2, int arg3, S_004FD556_18 *arg4, S_004FD556_1C *arg5, s16 arg6, s16 arg7, S_005D2B8F_C *arg8, S_005D2B8F_C *arg9)
+/* WHAT IT DOES: Draws the triangles of the shell while they come together.
+ * HOW: Each triangle is drawn round its own middle with one common turn, moved out along its
+ *      direction. While there is still some of the lightning's picture left, that picture is
+ *      drawn over it.
+ * Entry: the request, the depth table, the depth shift and the next packet, which are not used
+ *        but for the model; the directions, the texture places of the lightning, how far out
+ *        the triangles are, how much of the lightning is left, the matrix of the shell and the
+ *        matrix of one triangle.
+ * Exit: the place behind the last packet. */
+/* @implements 0x004FD556 ff7 DrawKjataClosingShell */
+PsxTexturedPacket *DrawKjataClosingShell(KjataMeshRequest *request, int orderingTable, int depthShift, int nextPacket, KjataTriangleVector *directions, KjataTriangleVector *boltTextures, s16 distance, s16 blend, PsxMatrix *shellMatrix, PsxMatrix *triangleMatrix)
 {
-    int local_48i;
-    S_00663133_8 *local_44j;
-    int unused_40;
-    S_0044246C_m50 *local_3Cl;
-    int local_38e;
-    P_00A9D7E0 *local_34g;
-    S_004FD556_m30 *local_30d;
-    int local_2Ch[2];
-    int local_24b[2];
-    int local_1Cf;
-    S_004FD556_m18 *local_18p;
-    int local_14a;
-    s16 local_10n;
-    S_004FD556_mC *local_Cj;
-    int unused_8k;
-    S_004FD556_m4 *local_4i;
+    int oneAverageDepth;
+    PsxTurnMatrix *matrix;
+    int notUsed;
+    PsxTexturedPacket *trianglePacket;
+    int triangleHeld;
+    ScratchCorners *cornersNow;
+    KjataClosingTriangle *faceDataUsed;
+    int projectionFlags[2];
+    int ownColour[2];
+    int count;
+    PsxShortVector *corner2;
+    int cornerBase;
+    s16 onePage;
+    PsxShortVector *secondCorner;
+    int unusedNow;
+    PsxShortVector *corner0;
 
-    func_00662E1F(0, 0, 0);
-    local_34g = (P_00A9D7E0 *)func_00660AC0(192);
-    local_44j = (S_00663133_8 *)((int)local_34g + 40);
-    local_14a = (int)arg0->f00 + 4;
-    local_30d = (S_004FD556_m30 *)(local_14a + *arg0->f00);
-    local_3Cl = (S_0044246C_m50 *)func_00666D07();
-    local_1Cf = local_30d->f00;
-    *(int *)&local_30d += 2;
-    local_10n = local_30d->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_30d += 2;
-    local_4i = (S_004FD556_m4 *)(local_14a + local_30d->f00);
-    local_Cj = (S_004FD556_mC *)(local_14a + local_30d->f02);
-    local_18p = (S_004FD556_m18 *)(local_14a + local_30d->f04);
-    for (local_38e = 0; local_38e < local_1Cf; local_38e++) {
-        local_34g->f20 = (local_4i->f00 + local_Cj->f00 + local_18p->f00) / 3;
-        local_34g->f22 = (local_4i->f02 + local_Cj->f02 + local_18p->f02) / 3;
-        local_34g->f24 = (local_4i->f04 + local_Cj->f04 + local_18p->f04) / 3;
-        local_34g->f00 = local_4i->f00 - local_34g->f20;
-        local_34g->f02 = local_4i->f02 - local_34g->f22;
-        local_34g->f04 = local_4i->f04 - local_34g->f24;
-        local_34g->f08 = local_Cj->f00 - local_34g->f20;
-        local_34g->f0A = local_Cj->f02 - local_34g->f22;
-        local_34g->f0C = local_Cj->f04 - local_34g->f24;
-        local_34g->f10 = local_18p->f00 - local_34g->f20;
-        local_34g->f12 = local_18p->f02 - local_34g->f22;
-        local_34g->f14 = local_18p->f04 - local_34g->f24;
-        arg9->f12 = local_34g->f20 + (arg4->f00 * arg6 >> 12);
-        arg9->f16 = local_34g->f22 + (arg4->f02 * arg6 >> 12);
-        arg9->f1A = local_34g->f24 + (arg4->f04 * arg6 >> 12);
-        arg4++;
-        func_00661945(arg8, (char *)arg9, (S_00660E0B_8 *)local_44j);
-        func_00663133(local_44j);
-        func_006631C7((S_00660E0B_8 *)local_44j);
-        func_00666D40();
-        func_0066749B(local_34g, (P_00A488B4 *)((int)local_34g + 8), (P_00A488B4 *)((int)local_34g + 16));
-        func_006674CD();
-        local_4i = (S_004FD556_m4 *)(local_14a + local_30d->f10);
-        local_Cj = (S_004FD556_mC *)(local_14a + local_30d->f12);
-        local_18p = (S_004FD556_m18 *)(local_14a + local_30d->f14);
-        func_0066750E((int *)(int)local_2Ch);
-        if (!(local_2Ch[0] & 0x60000)) {
-            local_3Cl->f00 = 0x7000000;
-            func_0066752E((int *)(int)&local_48i);
-            local_3Cl->f16 = local_10n;
-            local_24b[0] = local_30d->f06;
-            local_24b[0] = local_24b[0] | local_24b[0] * 256 | local_24b[0] << 16;
-            func_0066BCF7((S_0066BCF7_8 *)(int)local_24b, arg7, (P_00A76A28 *)(int)local_24b);
-            local_3Cl->f04 = local_24b[0] | 0x26000000;
-            local_3Cl->f0C = local_30d->f08;
-            local_3Cl->f14 = local_30d->f0C;
-            local_3Cl->f1C = local_30d->f0E;
-            func_00669EEE((S_00669EEE_m64 *)local_3Cl);
-            if (arg7) {
-                local_3Cl->f00 = 0x7000000;
-                local_3Cl->f16 = 44;
-                local_24b[0] = (int)D_00808080;
-                func_0066BCF7((S_0066BCF7_8 *)(int)local_24b, 0x1000 - arg7, (P_00A76A28 *)(int)local_24b);
-                local_3Cl->f04 = local_24b[0] | 0x26000000;
-                local_3Cl->f0C = arg5->f00 | 0x78080000;
-                local_3Cl->f14 = arg5->f02;
-                local_3Cl->f1C = arg5->f04;
-                func_00669EEE((S_00669EEE_m64 *)local_3Cl);
+    PsxSetFarColour(0, 0, 0);
+    cornersNow = GetScratchpad(192);
+    matrix = (PsxTurnMatrix *)((int)cornersNow + 40);
+    cornerBase = (int)request->model + 4;
+    faceDataUsed = (KjataClosingTriangle *)(cornerBase + *request->model);
+    trianglePacket = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = faceDataUsed->corner0;
+    *(int *)&faceDataUsed += 2;
+    onePage = faceDataUsed->corner0 & 0x19f | request->texturePage;
+    *(int *)&faceDataUsed += 2;
+    corner0 = (PsxShortVector *)(cornerBase + faceDataUsed->corner0);
+    secondCorner = (PsxShortVector *)(cornerBase + faceDataUsed->corner1);
+    corner2 = (PsxShortVector *)(cornerBase + faceDataUsed->corner2);
+    for (triangleHeld = 0; triangleHeld < count; triangleHeld++) {
+        cornersNow->centerX = (corner0->x + secondCorner->x + corner2->x) / 3;
+        cornersNow->centerY = (corner0->y + secondCorner->y + corner2->y) / 3;
+        cornersNow->centerZ = (corner0->z + secondCorner->z + corner2->z) / 3;
+        cornersNow->corner0X = corner0->x - cornersNow->centerX;
+        cornersNow->corner0Y = corner0->y - cornersNow->centerY;
+        cornersNow->corner0Z = corner0->z - cornersNow->centerZ;
+        cornersNow->corner1X = secondCorner->x - cornersNow->centerX;
+        cornersNow->corner1Y = secondCorner->y - cornersNow->centerY;
+        cornersNow->corner1Z = secondCorner->z - cornersNow->centerZ;
+        cornersNow->corner2X = corner2->x - cornersNow->centerX;
+        cornersNow->corner2Y = corner2->y - cornersNow->centerY;
+        cornersNow->corner2Z = corner2->z - cornersNow->centerZ;
+        triangleMatrix->transX = cornersNow->centerX + (directions->x * distance >> 12);
+        triangleMatrix->transY = cornersNow->centerY + (directions->y * distance >> 12);
+        triangleMatrix->transZ = cornersNow->centerZ + (directions->z * distance >> 12);
+        directions++;
+        PsxCompMatrix(shellMatrix, (char *)triangleMatrix, (PsxMatrixNode *)matrix);
+        PsxSetRotMatrix(matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        UpdateGteMatrices();
+        GteLoadVertices(cornersNow, (TracedPoint *)((int)cornersNow + 8), (TracedPoint *)((int)cornersNow + 16));
+        GteTransformTriangle();
+        corner0 = (PsxShortVector *)(cornerBase + faceDataUsed->nextCorner0);
+        secondCorner = (PsxShortVector *)(cornerBase + faceDataUsed->nextCorner1);
+        corner2 = (PsxShortVector *)(cornerBase + faceDataUsed->nextCorner2);
+        GteStoreFlag(projectionFlags);
+        if (!(projectionFlags[0] & 0x60000)) {
+            trianglePacket->tag = 0x7000000;
+            GteStoreAverageDepth(&oneAverageDepth);
+            trianglePacket->texturePage = onePage;
+            ownColour[0] = faceDataUsed->brightness;
+            ownColour[0] = ownColour[0] | ownColour[0] * 256 | ownColour[0] << 16;
+            PsxDpqColour((ColourBytes *)ownColour, blend, (ColourBytes *)ownColour);
+            trianglePacket->colour = ownColour[0] | 0x26000000;
+            trianglePacket->uv0 = faceDataUsed->uv0;
+            trianglePacket->uv1 = faceDataUsed->uv1;
+            trianglePacket->uv2 = faceDataUsed->uv2;
+            DrawPsxPrimitive((PsxPacket *)trianglePacket);
+            if (blend) {
+                trianglePacket->tag = 0x7000000;
+                trianglePacket->texturePage = 44;
+                ownColour[0] = 0x808080;
+                PsxDpqColour((ColourBytes *)ownColour, 0x1000 - blend, (ColourBytes *)ownColour);
+                trianglePacket->colour = ownColour[0] | 0x26000000;
+                trianglePacket->uv0 = *(u16 *)&boltTextures->x | 0x78080000;
+                trianglePacket->uv1 = boltTextures->y;
+                trianglePacket->uv2 = boltTextures->z;
+                DrawPsxPrimitive((PsxPacket *)trianglePacket);
             }
         }
-        *(int *)&local_30d += 16;
-        *(int *)&arg5 += 6;
+        *(int *)&faceDataUsed += 16;
+        *(int *)&boltTextures += 6;
     }
-    return local_3Cl;
+    return trianglePacket;
 }
 
-/* @draft 0x004FD99F ff7 func_004FD99F */
-S_0044246C_m50 *func_004FD99F(S_004FD99F_8 *arg0, int arg1, int arg2, int arg3, S_004FEBB8_18 *arg4, s16 arg5, s16 arg6, S_005D2B8F_C *arg7, S_005D2B8F_C *arg8)
+/* WHAT IT DOES: Draws the triangles of the shell while they fly apart.
+ * HOW: Each triangle is drawn round its own middle with one common turn, moved out along its
+ *      direction, and fades. Once the fading has begun, every second one also shows a picture
+ *      of light that faces the camera and grows.
+ * Entry: the request, the depth table, the depth shift and the next packet, which are not used
+ *        but for the model; the directions, how far out the triangles are, how far they are
+ *        faded, the matrix of the shell and the matrix of one triangle.
+ * Exit: the place behind the last packet. */
+/* @implements 0x004FD99F ff7 DrawKjataBurstingShell */
+PsxTexturedPacket *DrawKjataBurstingShell(KjataMeshRequest *request, int orderingTable, int depthShift, int nextPacket, KjataTriangleVector *directions, s16 distance, s16 fade, PsxMatrix *shellMatrix, PsxMatrix *triangleMatrix)
 {
-    int local_48i;
-    S_00663133_8 *local_44j;
-    int unused_40;
-    S_0044246C_m50 *local_3Cl;
-    int local_38e;
-    P_00A9D7E0 *local_34g;
-    S_004FD99F_m30 *local_30d;
-    int local_2Ch[2];
-    int local_24b[2];
-    int local_1Cf;
-    S_004FD99F_m18 *local_18p;
-    int local_14a;
-    s16 local_10n;
-    S_004FD99F_mC *local_Cj;
-    int unused_8k;
-    S_004FD99F_m4 *local_4i;
+    int oneAverageDepth;
+    PsxTurnMatrix *matrix;
+    int notUsed;
+    PsxTexturedPacket *trianglePacket;
+    int triangleHeld;
+    ScratchCorners *cornersNow;
+    KjataBurstingTriangle *faceDataUsed;
+    int projectionFlags[2];
+    int ownColour[2];
+    int count;
+    PsxShortVector *corner2;
+    int cornerBase;
+    s16 onePage;
+    PsxShortVector *secondCorner;
+    int unusedNow;
+    PsxShortVector *corner0;
 
-    D_00870E68 = func_00688985(7, D_00B3C9EC);
-    D_00870E6C = func_00688945(7, D_00B3C9EC);
-    func_00662E1F(0, 0, 0);
-    local_34g = (P_00A9D7E0 *)func_00660AC0(192);
-    local_44j = (S_00663133_8 *)((int)local_34g + 40);
-    local_14a = (int)arg0->f00 + 4;
-    local_30d = (S_004FD99F_m30 *)(local_14a + *arg0->f00);
-    local_3Cl = (S_0044246C_m50 *)func_00666D07();
-    local_1Cf = local_30d->f00;
-    *(int *)&local_30d += 2;
-    local_10n = local_30d->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_30d += 2;
-    local_4i = (S_004FD99F_m4 *)(local_14a + local_30d->f00);
-    local_Cj = (S_004FD99F_mC *)(local_14a + local_30d->f02);
-    local_18p = (S_004FD99F_m18 *)(local_14a + local_30d->f04);
-    for (local_38e = 0; local_38e < local_1Cf; local_38e++) {
-        local_34g->f20 = (local_4i->f00 + local_Cj->f00 + local_18p->f00) / 3;
-        local_34g->f22 = (local_4i->f02 + local_Cj->f02 + local_18p->f02) / 3;
-        local_34g->f24 = (local_4i->f04 + local_Cj->f04 + local_18p->f04) / 3;
-        local_34g->f00 = local_4i->f00 - local_34g->f20;
-        local_34g->f02 = local_4i->f02 - local_34g->f22;
-        local_34g->f04 = local_4i->f04 - local_34g->f24;
-        local_34g->f08 = local_Cj->f00 - local_34g->f20;
-        local_34g->f0A = local_Cj->f02 - local_34g->f22;
-        local_34g->f0C = local_Cj->f04 - local_34g->f24;
-        local_34g->f10 = local_18p->f00 - local_34g->f20;
-        local_34g->f12 = local_18p->f02 - local_34g->f22;
-        local_34g->f14 = local_18p->f04 - local_34g->f24;
-        arg8->f12 = local_34g->f20 + (arg4->f00 * arg5 >> 12);
-        arg8->f16 = local_34g->f22 + (arg4->f02 * arg5 >> 12);
-        arg8->f1A = local_34g->f24 + (arg4->f04 * arg5 >> 12);
-        arg4++;
-        func_00661945(arg7, (char *)arg8, (S_00660E0B_8 *)local_44j);
-        func_00663133(local_44j);
-        func_006631C7((S_00660E0B_8 *)local_44j);
-        func_00666D40();
-        func_0066749B(local_34g, (P_00A488B4 *)((int)local_34g + 8), (P_00A488B4 *)((int)local_34g + 16));
-        func_006674CD();
-        local_4i = (S_004FD99F_m4 *)(local_14a + local_30d->f10);
-        local_Cj = (S_004FD99F_mC *)(local_14a + local_30d->f12);
-        local_18p = (S_004FD99F_m18 *)(local_14a + local_30d->f14);
-        func_0066750E((int *)(int)local_2Ch);
-        if (!(local_2Ch[0] & 0x60000)) {
-            local_3Cl->f00 = 0x7000000;
-            func_0066752E((int *)(int)&local_48i);
-            local_3Cl->f16 = local_10n;
-            local_24b[0] = local_30d->f06;
-            local_24b[0] = local_24b[0] | local_24b[0] * 256 | local_24b[0] << 16;
-            func_0066BCF7((S_0066BCF7_8 *)(int)local_24b, arg6, (P_00A76A28 *)(int)local_24b);
-            local_3Cl->f04 = local_24b[0] | 0x26000000;
-            local_3Cl->f0C = local_30d->f08;
-            local_3Cl->f14 = local_30d->f0C;
-            local_3Cl->f1C = local_30d->f0E;
-            func_00669EEE((S_00669EEE_m64 *)local_3Cl);
-            if (arg6 && !(local_38e & 1)) {
-                local_44j->f10 = arg6 << 13 >> 12;
-                local_44j->f08 = local_44j->f10;
-                local_44j->f00 = local_44j->f08;
-                local_44j->f0E = 0;
-                local_44j->f0C = 0;
-                local_44j->f0A = 0;
-                local_44j->f06 = 0;
-                local_44j->f04 = 0;
-                local_44j->f02 = 0;
-                func_00663133(local_44j);
-                func_00666D40();
-                local_3Cl = func_005D1F6B((S_005D1F6B_8 *)&D_00870E68, D_00BD27D8 + 112, 12, local_3Cl);
+    kjataBurstLightRequest = GetSecondOfSet(7, kjataSet);
+    kjataBurstLightTexture = GetSpriteOfSet(7, kjataSet);
+    PsxSetFarColour(0, 0, 0);
+    cornersNow = GetScratchpad(192);
+    matrix = (PsxTurnMatrix *)((int)cornersNow + 40);
+    cornerBase = (int)request->model + 4;
+    faceDataUsed = (KjataBurstingTriangle *)(cornerBase + *request->model);
+    trianglePacket = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = faceDataUsed->corner0;
+    *(int *)&faceDataUsed += 2;
+    onePage = faceDataUsed->corner0 & 0x19f | request->texturePage;
+    *(int *)&faceDataUsed += 2;
+    corner0 = (PsxShortVector *)(cornerBase + faceDataUsed->corner0);
+    secondCorner = (PsxShortVector *)(cornerBase + faceDataUsed->corner1);
+    corner2 = (PsxShortVector *)(cornerBase + faceDataUsed->corner2);
+    for (triangleHeld = 0; triangleHeld < count; triangleHeld++) {
+        cornersNow->centerX = (corner0->x + secondCorner->x + corner2->x) / 3;
+        cornersNow->centerY = (corner0->y + secondCorner->y + corner2->y) / 3;
+        cornersNow->centerZ = (corner0->z + secondCorner->z + corner2->z) / 3;
+        cornersNow->corner0X = corner0->x - cornersNow->centerX;
+        cornersNow->corner0Y = corner0->y - cornersNow->centerY;
+        cornersNow->corner0Z = corner0->z - cornersNow->centerZ;
+        cornersNow->corner1X = secondCorner->x - cornersNow->centerX;
+        cornersNow->corner1Y = secondCorner->y - cornersNow->centerY;
+        cornersNow->corner1Z = secondCorner->z - cornersNow->centerZ;
+        cornersNow->corner2X = corner2->x - cornersNow->centerX;
+        cornersNow->corner2Y = corner2->y - cornersNow->centerY;
+        cornersNow->corner2Z = corner2->z - cornersNow->centerZ;
+        triangleMatrix->transX = cornersNow->centerX + (directions->x * distance >> 12);
+        triangleMatrix->transY = cornersNow->centerY + (directions->y * distance >> 12);
+        triangleMatrix->transZ = cornersNow->centerZ + (directions->z * distance >> 12);
+        directions++;
+        PsxCompMatrix(shellMatrix, (char *)triangleMatrix, (PsxMatrixNode *)matrix);
+        PsxSetRotMatrix(matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        UpdateGteMatrices();
+        GteLoadVertices(cornersNow, (TracedPoint *)((int)cornersNow + 8), (TracedPoint *)((int)cornersNow + 16));
+        GteTransformTriangle();
+        corner0 = (PsxShortVector *)(cornerBase + faceDataUsed->nextCorner0);
+        secondCorner = (PsxShortVector *)(cornerBase + faceDataUsed->nextCorner1);
+        corner2 = (PsxShortVector *)(cornerBase + faceDataUsed->nextCorner2);
+        GteStoreFlag(projectionFlags);
+        if (!(projectionFlags[0] & 0x60000)) {
+            trianglePacket->tag = 0x7000000;
+            GteStoreAverageDepth(&oneAverageDepth);
+            trianglePacket->texturePage = onePage;
+            ownColour[0] = faceDataUsed->brightness;
+            ownColour[0] = ownColour[0] | ownColour[0] * 256 | ownColour[0] << 16;
+            PsxDpqColour((ColourBytes *)ownColour, fade, (ColourBytes *)ownColour);
+            trianglePacket->colour = ownColour[0] | 0x26000000;
+            trianglePacket->uv0 = faceDataUsed->uv0;
+            trianglePacket->uv1 = faceDataUsed->uv1;
+            trianglePacket->uv2 = faceDataUsed->uv2;
+            DrawPsxPrimitive((PsxPacket *)trianglePacket);
+            if (fade && !(triangleHeld & 1)) {
+                matrix->m22 = fade << 13 >> 12;
+                matrix->m11 = matrix->m22;
+                matrix->m00 = matrix->m11;
+                matrix->m21 = 0;
+                matrix->m20 = 0;
+                matrix->m12 = 0;
+                matrix->m10 = 0;
+                matrix->m02 = 0;
+                matrix->m01 = 0;
+                PsxSetRotMatrix(matrix);
+                UpdateGteMatrices();
+                trianglePacket = DrawEffectSpriteFrame((SpriteFrameRequest *)&kjataBurstLightRequest, battleOrderingTable + 112, 12, trianglePacket);
             }
         }
-        *(int *)&local_30d += 16;
+        *(int *)&faceDataUsed += 16;
     }
-    return local_3Cl;
+    return trianglePacket;
 }
 
-/* @draft 0x004FDE30 ff7 func_004FDE30 */
-S_0044246C_m50 *func_004FDE30(S_004FDE30_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a model of the summon Kjata face by face as PSX primitives.
+ * HOW: The corners stand behind the size word of the model, the faces behind the corners. There
+ *      are four lists, each with its count in front: textured triangles, textured quads, shaded
+ *      triangles, shaded quads. A face outside the screen is left out, and one that looks away
+ *      too, unless flag 0x20 is set. With flag 0x80 a textured face has a brightness of its
+ *      own; the fade takes the colours to the far colour. Flag 8 makes the faces see-through.
+ *      The places of the next face's corners are read before the present one is drawn. A bug:
+ *      for textured triangles without flag 0x80 the colour is made from a value that has not
+ *      been set; the quads take it from the fade.
+ * Entry: the request, the depth table, the depth shift and the next packet; the last three are
+ *        not used, because the primitives are drawn at once.
+ * Exit: the place behind the last packet. */
+/* @implements 0x004FDE30 ff7 DrawKjataMesh */
+PsxShadedQuad *DrawKjataMesh(KjataMeshRequest *request, int orderingTable, int depthShift, int packet)
 {
-    int local_4Cl;
-    S_004FDE30_m48 *local_48j;
-    int unused_44c;
-    S_004FDE30_m40 *local_40i;
-    int local_3Ci;
-    S_004FDE30_m38 *local_38f;
-    S_004FDE30_m34 *local_34;
-    int local_30e;
-    int local_2Ch;
-    S_004FDE30_m28 *local_28b;
-    int local_24c[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int averageDepthHere;
+    PsxTexturedPacket *texturedQuad;
+    int notUsed;
+    PsxTexturedPacket *texturedTriangle;
+    int faceIndexHeld;
+    KjataMeshFace *curFaceData;
+    PsxShadedQuad *ownShadedPacket;
+    int thisFlags;
+    int facing;
+    PsxShadedQuad *shadedTriangle;
+    int ownColour[2];
+    int count;
+    TracedPoint *corner2;
+    int cornerBase;
+    s16 onePage;
+    TracedPoint *secondCorner;
+    int unusedNow;
+    ScratchCorners *corner0;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_004FDE30_m38 *)(local_14n + *arg0->f00);
-    local_40i = (S_004FDE30_m40 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    cornerBase = (int)request->model + 4;
+    curFaceData = (KjataMeshFace *)(cornerBase + *request->model);
+    texturedTriangle = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = curFaceData->corner0;
+    *(int *)&curFaceData += 2;
+    onePage = curFaceData->corner0 & 0x19f | request->texturePage;
+    *(int *)&curFaceData += 2;
+    corner0 = (ScratchCorners *)(cornerBase + curFaceData->corner0);
+    secondCorner = (TracedPoint *)(cornerBase + curFaceData->corner1);
+    corner2 = (TracedPoint *)(cornerBase + curFaceData->corner2);
+    for (faceIndexHeld = 0; faceIndexHeld < count; faceIndexHeld++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(cornerBase + *(s16 *)((char *)curFaceData + 16));
+        secondCorner = (TracedPoint *)(cornerBase + *(s16 *)((char *)curFaceData + 18));
+        corner2 = (TracedPoint *)(cornerBase + curFaceData->nextCornerA);
+        GteStoreFlag(&thisFlags);
+        if (!(thisFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                local_40i->f0C = local_38f->f08;
-                local_40i->f14 = local_38f->f0C;
-                local_40i->f1C = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = local_38f->f06 & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_40i + 4));
-                        *(u8 *)((char *)local_40i + 7) = 36;
+            if (facing > 0) {
+                texturedTriangle->tag = 0x7000000;
+                GteStoreAverageDepth(&averageDepthHere);
+                texturedTriangle->uv0 = curFaceData->uvOrColour0;
+                texturedTriangle->uv1 = curFaceData->uvOrColour1;
+                texturedTriangle->uv2 = *(s16 *)((char *)curFaceData + 14);
+                texturedTriangle->texturePage = onePage;
+                if (request->flags & 0x80) {
+                    ownColour[0] = curFaceData->corner3 & 0xff;
+                    ownColour[0] = ownColour[0] << 16 | 0x24000000 | ownColour[0] * 256 | ownColour[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)ownColour, request->fade, (ColourBytes *)((int)texturedTriangle + 4));
+                        *(u8 *)((char *)texturedTriangle + 7) = 36;
                     } else {
-                        local_40i->f04 = local_24c[0];
+                        texturedTriangle->colour = ownColour[0];
                     }
                 } else {
-                    local_40i->f04 = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
+                    texturedTriangle->colour = ownColour[0] << 16 | 0x24000000 | ownColour[0] * 256 | ownColour[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_40i + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)texturedTriangle);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&curFaceData += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = (S_004FDE30_m48 *)local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = curFaceData->corner0;
+    *(int *)&curFaceData += 4;
+    texturedQuad = texturedTriangle;
+    corner0 = (ScratchCorners *)(cornerBase + curFaceData->corner0);
+    secondCorner = (TracedPoint *)(cornerBase + curFaceData->corner1);
+    corner2 = (TracedPoint *)(cornerBase + curFaceData->corner2);
+    for (faceIndexHeld = 0; faceIndexHeld < count; faceIndexHeld++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(cornerBase + curFaceData->nextCornerA);
+        secondCorner = (TracedPoint *)(cornerBase + curFaceData->nextCornerB);
+        corner2 = (TracedPoint *)(cornerBase + curFaceData->nextCornerC);
+        GteStoreFlag(&thisFlags);
+        if (!(thisFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                local_48j->f0C = local_38f->f08;
-                local_48j->f14 = local_38f->f0C;
-                local_48j->f1C = *(s16 *)((char *)local_38f + 14);
-                local_48j->f24 = local_38f->f10;
-                local_48j->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_48j + 4));
-                        *(u8 *)((char *)local_48j + 7) = 44;
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(cornerBase + curFaceData->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&averageDepthHere);
+                texturedQuad->tag = 0x9000000;
+                texturedQuad->uv0 = curFaceData->uvOrColour0;
+                texturedQuad->uv1 = curFaceData->uvOrColour1;
+                texturedQuad->uv2 = *(s16 *)((char *)curFaceData + 14);
+                texturedQuad->uv3 = curFaceData->uvOrColour2;
+                texturedQuad->texturePage = onePage;
+                if (request->flags & 0x80) {
+                    ownColour[0] = *(s16 *)((char *)curFaceData + 18) & 0xff;
+                    ownColour[0] = ownColour[0] << 16 | 0x2c000000 | ownColour[0] * 256 | ownColour[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)ownColour, request->fade, (ColourBytes *)((int)texturedQuad + 4));
+                        *(u8 *)((char *)texturedQuad + 7) = 44;
                     } else {
-                        local_48j->f04 = local_24c[0];
+                        texturedQuad->colour = ownColour[0];
                     }
                 } else {
-                    local_24c[0] = arg0->f0A & 0xff;
-                    local_48j->f04 = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
+                    ownColour[0] = request->fade & 0xff;
+                    texturedQuad->colour = ownColour[0] << 16 | 0x2c000000 | ownColour[0] * 256 | ownColour[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_48j + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)texturedQuad);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&curFaceData += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_004FDE30_m28 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = curFaceData->corner0;
+    *(int *)&curFaceData += 4;
+    shadedTriangle = (PsxShadedQuad *)texturedQuad;
+    corner0 = (ScratchCorners *)(cornerBase + curFaceData->corner0);
+    secondCorner = (TracedPoint *)(cornerBase + curFaceData->corner1);
+    corner2 = (TracedPoint *)(cornerBase + curFaceData->corner2);
+    for (faceIndexHeld = 0; faceIndexHeld < count; faceIndexHeld++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(cornerBase + curFaceData->nextCornerA);
+        secondCorner = (TracedPoint *)(cornerBase + curFaceData->nextCornerB);
+        corner2 = (TracedPoint *)(cornerBase + curFaceData->nextCornerC);
+        GteStoreFlag(&thisFlags);
+        if (!(thisFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28b + 4), (P_00A76A28 *)((int)local_28b + 12), (P_00A76A28 *)((int)local_28b + 20));
+            if (facing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&averageDepthHere);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)curFaceData + 8), (ColourBytes *)((int)curFaceData + 12), (ColourBytes *)((int)curFaceData + 16), request->fade, (ColourBytes *)((int)shadedTriangle + 4), (ColourBytes *)((int)shadedTriangle + 12), (ColourBytes *)((int)shadedTriangle + 20));
                 } else {
-                    local_28b->f04 = local_38f->f08;
-                    local_28b->f0C = local_38f->f0C;
-                    local_28b->f14 = local_38f->f10;
+                    shadedTriangle->colour0 = curFaceData->uvOrColour0;
+                    shadedTriangle->colour1 = curFaceData->uvOrColour1;
+                    shadedTriangle->colour2 = curFaceData->uvOrColour2;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28b + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)shadedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&curFaceData += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_004FDE30_m34 *)local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = curFaceData->corner0;
+    *(int *)&curFaceData += 4;
+    ownShadedPacket = shadedTriangle;
+    corner0 = (ScratchCorners *)(cornerBase + curFaceData->corner0);
+    secondCorner = (TracedPoint *)(cornerBase + curFaceData->corner1);
+    corner2 = (TracedPoint *)(cornerBase + curFaceData->corner2);
+    for (faceIndexHeld = 0; faceIndexHeld < count; faceIndexHeld++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(cornerBase + curFaceData->nextCornerC);
+        secondCorner = (TracedPoint *)(cornerBase + curFaceData->nextCornerD);
+        corner2 = (TracedPoint *)(cornerBase + curFaceData->nextCornerE);
+        GteStoreFlag(&thisFlags);
+        if (!(thisFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 20), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(cornerBase + curFaceData->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&averageDepthHere);
+                ownShadedPacket->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)curFaceData + 8), (ColourBytes *)((int)curFaceData + 12), (ColourBytes *)((int)curFaceData + 16), request->fade, (ColourBytes *)((int)ownShadedPacket + 4), (ColourBytes *)((int)ownShadedPacket + 12), (ColourBytes *)((int)ownShadedPacket + 20));
+                    PsxDpqColour((ColourBytes *)((int)curFaceData + 20), request->fade, (ColourBytes *)((int)ownShadedPacket + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    ownShadedPacket->colour0 = curFaceData->uvOrColour0;
+                    ownShadedPacket->colour1 = curFaceData->uvOrColour1;
+                    ownShadedPacket->colour2 = curFaceData->uvOrColour2;
+                    ownShadedPacket->colour3 = *(int *)((char *)curFaceData + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)ownShadedPacket + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)ownShadedPacket);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&curFaceData += 24;
     }
-    return (S_0044246C_m50 *)local_34;
+    return ownShadedPacket;
 }
 
-/* @draft 0x004FE63C ff7 func_004FE63C */
-void func_004FE63C(void)
+/* WHAT IT DOES: Starts the rays that shoot out of the shell.
+ * HOW: Three a frame for 5 frames, 1000 units up, with chance turns.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FE63C ff7 StartKjataRays */
+void StartKjataRays(void)
 {
-    int local_10i;
-    S_004FE63C_mC *local_Cd;
-    int local_8e;
-    S_004FE63C_m4 *local_4i;
+    int tilt;
+    MovingEffectTask *ray;
+    int index;
+    EffectTask *starter;
 
-    local_4i = (S_004FE63C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    starter = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    for (local_8e = 0; local_8e < 3; local_8e++) {
-        local_Cd = (S_004FE63C_mC *)(func_005BEBC0((int)func_004FE735) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cd->f04 = 0;
-        local_Cd->f06 = 0xfc18;
-        local_Cd->f08 = 0;
+    for (index = 0; index < 3; index++) {
+        ray = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKjataRay)];
+        ray->x = 0;
+        ray->y = 0xfc18;
+        ray->z = 0;
         if (0) {
-            local_10i = 0x500;
+            tilt = 0x500;
         } else {
-            local_10i = rand() % 0x400 + 256;
+            tilt = rand() % 0x400 + 256;
         }
-        local_Cd->f0C = local_10i;
-        local_Cd->f0E = rand() & 0xfff;
-        local_Cd->f10 = 0;
+        ray->stepX = tilt;
+        ray->stepY = rand() & 0xfff;
+        ray->stepZ = 0;
     }
-    local_4i->f02++;
-    if (local_4i->f02 >= 5) {
-        local_4i->f00 = 0xffff;
+    starter->frame++;
+    if (starter->frame >= 5) {
+        starter->state = 0xffff;
     }
 }
 
-/* @draft 0x004FE735 ff7 func_004FE735 */
-void func_004FE735(void)
+/* WHAT IT DOES: Draws one ray that shoots out of the shell.
+ * HOW: Gets longer for 3 frames and fades for 3.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FE735 ff7 RunKjataRay */
+void RunKjataRay(void)
 {
-    int local_Cb;
-    S_004FE735_m8 *local_8;
-    int local_4i;
+    int theProgress;
+    EffectTask *ray;
+    int time;
 
-    local_8 = (S_004FE735_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C1E8 & 1)) {
-        D_00B3C1E8 |= 1;
-        D_00B3C0C0 = (P_00A97BB4 *)func_00660AC0(0);
+    ray = &effectTasks[currentEffectTask];
+    if (!(kjataRayWorkReady & 1)) {
+        kjataRayWorkReady |= 1;
+        kjataRayWork = (ScaleWork *)GetScratchpad(0);
     }
-    D_008712E8 = func_00688905(4, D_00B3C9EC);
-    D_00B3C0C0->f08 = 0x4000;
-    D_00B3C0C0->f04 = 0x4000;
-    local_4i = local_8->f02;
-    if (local_4i < 3) {
-        local_Cb = (local_4i << 12) / 3;
-        D_00B3C0C0->f00 = local_Cb << 14 >> 12;
-        D_008712F2 = 0;
+    kjataRayRequest = GetDrawingOfSet(4, kjataSet);
+    kjataRayWork->scaleZ = 0x4000;
+    kjataRayWork->scaleY = 0x4000;
+    time = ray->frame;
+    if (time < 3) {
+        theProgress = (time << 12) / 3;
+        kjataRayWork->scaleX = theProgress << 14 >> 12;
+        kjataRayFade = 0;
     } else {
-        local_4i -= 3;
-        if (local_4i < 3) {
-            local_Cb = (local_4i << 12) / 3;
-            D_00B3C0C0->f00 = 0x4000;
-            D_008712F2 = local_Cb;
+        time -= 3;
+        if (time < 3) {
+            theProgress = (time << 12) / 3;
+            kjataRayWork->scaleX = 0x4000;
+            kjataRayFade = theProgress;
         } else {
-            local_8->f00 = 0xffff;
+            ray->state = 0xffff;
             return;
         }
     }
-    func_00662598((P_009E5084 *)((int)local_8 + 12), (S_005D2B8F_C *)((int)D_00B3C0C0 + 16));
-    D_00B3C0C0->f22 = local_8->f04;
-    D_00B3C0C0->f26 = local_8->f06;
-    D_00B3C0C0->f2A = local_8->f08;
-    func_00662E50((S_005D2B8F_C *)((int)D_00B3C0C0 + 16), D_00B3C0C0);
-    func_00661945((S_005D2B8F_C *)D_00B3C138, (char *)((int)D_00B3C0C0 + 16), (S_00660E0B_8 *)((int)D_00B3C0C0 + 16));
-    func_00663133((S_00663133_8 *)((int)D_00B3C0C0 + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B3C0C0 + 16));
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008712E8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)ray + 12), (PsxMatrix *)((int)kjataRayWork + 16));
+    kjataRayWork->transX = ray->x;
+    kjataRayWork->transY = ray->y;
+    kjataRayWork->transZ = ray->z;
+    PsxScaleMatrix((PsxMatrix *)((int)kjataRayWork + 16), kjataRayWork);
+    PsxCompMatrix((PsxMatrix *)kjataSceneView, (char *)((int)kjataRayWork + 16), (PsxMatrixNode *)((int)kjataRayWork + 16));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)kjataRayWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)kjataRayWork + 16));
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&kjataRayRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        ray->frame++;
     }
 }
 
-/* @draft 0x004FE920 ff7 func_004FE920 */
-void func_004FE920(void)
+/* WHAT IT DOES: Draws the great flash when the shell bursts.
+ * HOW: Faces the camera, grows to 6 times its size in 5 frames and fades in 5. It is drawn in
+ *      front of everything else.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FE920 ff7 RunKjataShellFlash */
+void RunKjataShellFlash(void)
 {
-    int local_14i;
-    int local_10d;
-    S_004FE920_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    int fade;
+    int part;
+    EffectTask *flash;
+    int time;
+    int size;
 
-    local_Cf = (S_004FE920_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008712F8 = func_00688905(3, D_00B3C9EC);
-    local_8f = local_Cf->f02;
-    if (local_8f < 5) {
-        local_10d = (local_8f << 12) / 5;
-        local_4i = (local_10d * 0x5800 >> 12) + 0x800;
-        local_14i = 0;
+    flash = &effectTasks[currentEffectTask];
+    kjataShellFlashRequest = GetDrawingOfSet(3, kjataSet);
+    time = flash->frame;
+    if (time < 5) {
+        part = (time << 12) / 5;
+        size = (part * 0x5800 >> 12) + 0x800;
+        fade = 0;
     } else {
-        local_8f -= 5;
-        if (local_8f < 5) {
-            local_10d = (local_8f << 12) / 5;
-            local_4i = 0x6000;
-            local_14i = local_10d;
+        time -= 5;
+        if (time < 5) {
+            part = (time << 12) / 5;
+            size = 0x6000;
+            fade = part;
         } else {
-            local_Cf->f00 = 0xffff;
+            flash->state = 0xffff;
             return;
         }
     }
-    func_00662E1F(0, 0, 0);
-    D_00871302 = local_14i;
-    func_004FC576((P_009E5084 *)((int)local_Cf + 4), local_4i, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008712F8, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cf->f02++;
+    PsxSetFarColour(0, 0, 0);
+    kjataShellFlashFade = fade;
+    PlaceKjataBillboard((EffectScratchVector *)((int)flash + 4), size, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&kjataShellFlashRequest, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    if (!battlePaused) {
+        flash->frame++;
     }
 }
 
-/* @draft 0x004FEA3E ff7 func_004FEA3E */
-void func_004FEA3E(void)
+/* WHAT IT DOES: Lets the lights of the burst shell run together in the middle.
+ * HOW: Takes 25 frames, slowly at first.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FEA3E ff7 RunKjataGatheringLights */
+void RunKjataGatheringLights(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_004FEA3E_m8 *local_8e;
-    int local_4i;
+    int progress;
+    int distanceWord;
+    EffectTask *lights;
+    int time;
 
-    local_8e = (S_004FEA3E_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C1F0 & 1)) {
-        D_00B3C1F0 |= 1;
-        D_00B3C0C8 = (P_009E5084 *)func_00660AC0(0);
+    lights = &effectTasks[currentEffectTask];
+    if (!(kjataGatheringWorkReady & 1)) {
+        kjataGatheringWorkReady |= 1;
+        kjataGatheringWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_00871308 = func_00688985(7, D_00B3C9EC);
-    D_0087130C = func_00688945(7, D_00B3C9EC);
-    local_4i = local_8e->f02;
-    if (local_4i < 25) {
-        local_10i = (local_4i << 12) / 25;
-        local_Cd = 0x1000 - func_004FA93D(local_10i, -384);
+    kjataGatheringRequest = GetSecondOfSet(7, kjataSet);
+    kjataGatheringTexture = GetSpriteOfSet(7, kjataSet);
+    time = lights->frame;
+    if (time < 25) {
+        progress = (time << 12) / 25;
+        distanceWord = 0x1000 - EaseKjataValue(progress, -384);
     } else {
-        local_8e->f00 = 0xffff;
+        lights->state = 0xffff;
         return;
     }
-    func_00661945((S_005D2B8F_C *)D_00B3C138, D_00870E48, (S_00660E0B_8 *)((int)D_00B3C0C8 + 8));
-    D_00B3C0C8->f00 = 0;
-    D_00B3C0C8->f02 = 0;
-    D_00B3C0C8->f04 = 0;
-    func_00662598(D_00B3C0C8, (S_005D2B8F_C *)((int)D_00B3C0C8 + 38));
-    D_00BEC990 = func_004FEBB8((S_004FEBB8_8 *)D_00870E38, D_00BD27D8 + 112, 12, D_00BEC990, D_00B3C12C, local_Cd, (S_005D2B8F_C *)((int)D_00B3C0C8 + 8), (S_005D2B8F_C *)((int)D_00B3C0C8 + 38), (S_005D1F6B_8 *)&D_00871308);
-    if (!D_00DB2454) {
-        local_8e->f02++;
+    PsxCompMatrix((PsxMatrix *)kjataSceneView, kjataShellMatrix, (PsxMatrixNode *)((int)kjataGatheringWork + 8));
+    kjataGatheringWork->x = 0;
+    kjataGatheringWork->y = 0;
+    kjataGatheringWork->z = 0;
+    PsxRotMatrixYXZ(kjataGatheringWork, (PsxMatrix *)((int)kjataGatheringWork + 38));
+    battlePacketPointer = DrawKjataGatheringLights((KjataMeshRequest *)kjataShellRequest, battleOrderingTable + 112, 12, battlePacketPointer, kjataShellDirections, distanceWord, (PsxMatrix *)((int)kjataGatheringWork + 8), (PsxMatrix *)((int)kjataGatheringWork + 38), (SpriteFrameRequest *)&kjataGatheringRequest);
+    if (!battlePaused) {
+        lights->frame++;
     }
 }
 
-/* @draft 0x004FEBB8 ff7 func_004FEBB8 */
-S_0044246C_m50 *func_004FEBB8(S_004FEBB8_8 *arg0, int arg1, int arg2, S_0044246C_m50 *arg3, S_004FEBB8_18 *arg4, s16 arg5, S_005D2B8F_C *arg6, S_005D2B8F_C *arg7, S_005D1F6B_8 *arg8)
+/* WHAT IT DOES: Draws one light for every second triangle of the shell on its way to the
+ *      middle.
+ * HOW: The place is the middle of the triangle with its direction added, taken down with the
+ *      distance that is left. The picture always faces the camera at twice its size.
+ * Entry: the request, whose model gives the triangles; the depth table and the depth shift,
+ *        which are not used; the next packet, the directions, the distance left, the matrix of
+ *        the shell, the matrix of one light and the request of the picture.
+ * Exit: the place behind the last packet. */
+/* @implements 0x004FEBB8 ff7 DrawKjataGatheringLights */
+PsxTexturedPacket *DrawKjataGatheringLights(KjataMeshRequest *request, int orderingTable, int depthShift, PsxTexturedPacket *nextPacket, KjataTriangleVector *directions, s16 distance, PsxMatrix *shellMatrix, PsxMatrix *lightMatrix, SpriteFrameRequest *lightRequest)
 {
-    int unused_44d;
-    S_00663133_8 *local_40h;
-    int unused_3Cf;
-    int local_38e;
-    S_004FEBB8_m34 *local_34g;
-    S_004FEBB8_m30 *local_30d;
-    int unused_2Cb[4];
-    int local_1Cf;
-    S_004FEBB8_m18 *local_18p;
-    int local_14a;
-    s16 local_10n;
-    S_004FEBB8_mC *local_Cj;
-    int unused_8k;
-    S_004FEBB8_m4 *local_4i;
+    int unusedValue;
+    PsxTurnMatrix *ownDrawMatrix;
+    int thisUnused;
+    int theTriangle;
+    ScratchCorners *work;
+    KjataLightTriangle *theFaceData;
+    int unused[4];
+    int triangleCountUsed;
+    PsxShortVector *corner2;
+    int cornerBase;
+    s16 texturePage;
+    PsxShortVector *secondCornerHeld;
+    int unusedKept;
+    PsxShortVector *corner0;
 
-    local_34g = (S_004FEBB8_m34 *)func_00660AC0(192);
-    local_40h = (S_00663133_8 *)((int)local_34g + 40);
-    local_14a = (int)arg0->f00 + 4;
-    local_30d = (S_004FEBB8_m30 *)(local_14a + *arg0->f00);
-    local_1Cf = local_30d->f00;
-    *(int *)&local_30d += 2;
-    local_10n = local_30d->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_30d += 2;
-    for (local_38e = 0; local_38e < local_1Cf; local_38e += 2) {
-        local_4i = (S_004FEBB8_m4 *)(local_14a + local_30d->f00);
-        local_Cj = (S_004FEBB8_mC *)(local_14a + local_30d->f02);
-        local_18p = (S_004FEBB8_m18 *)(local_14a + local_30d->f04);
-        local_34g->f20 = (local_4i->f00 + local_Cj->f00 + local_18p->f00) / 3;
-        local_34g->f22 = (local_4i->f02 + local_Cj->f02 + local_18p->f02) / 3;
-        local_34g->f24 = (local_4i->f04 + local_Cj->f04 + local_18p->f04) / 3;
-        local_34g->f00 = local_4i->f00 - local_34g->f20;
-        local_34g->f02 = local_4i->f02 - local_34g->f22;
-        local_34g->f04 = local_4i->f04 - local_34g->f24;
-        local_34g->f08 = local_Cj->f00 - local_34g->f20;
-        local_34g->f0A = local_Cj->f02 - local_34g->f22;
-        local_34g->f0C = local_Cj->f04 - local_34g->f24;
-        local_34g->f10 = local_18p->f00 - local_34g->f20;
-        local_34g->f12 = local_18p->f02 - local_34g->f22;
-        local_34g->f14 = local_18p->f04 - local_34g->f24;
-        arg7->f12 = (local_34g->f20 + arg4->f00) * arg5 >> 12;
-        arg7->f16 = (local_34g->f22 + arg4->f02) * arg5 >> 12;
-        arg7->f1A = (local_34g->f24 + arg4->f04) * arg5 >> 12;
-        arg4 += 2;
-        func_00661945(arg6, (char *)arg7, (S_00660E0B_8 *)local_40h);
-        local_40h->f10 = 0x2000;
-        local_40h->f08 = 0x2000;
-        local_40h->f00 = 0x2000;
-        local_40h->f0E = 0;
-        local_40h->f0C = 0;
-        local_40h->f0A = 0;
-        local_40h->f06 = 0;
-        local_40h->f04 = 0;
-        local_40h->f02 = 0;
-        func_00663133(local_40h);
-        func_006631C7((S_00660E0B_8 *)local_40h);
-        func_00666D40();
-        arg3 = func_005D1F6B(arg8, D_00BD27D8 + 112, 12, arg3);
-        local_30d += 4;
+    work = GetScratchpad(192);
+    ownDrawMatrix = (PsxTurnMatrix *)((int)work + 40);
+    cornerBase = (int)request->model + 4;
+    theFaceData = (KjataLightTriangle *)(cornerBase + *request->model);
+    triangleCountUsed = theFaceData->corner0;
+    *(int *)&theFaceData += 2;
+    texturePage = theFaceData->corner0 & 0x19f | request->texturePage;
+    *(int *)&theFaceData += 2;
+    for (theTriangle = 0; theTriangle < triangleCountUsed; theTriangle += 2) {
+        corner0 = (PsxShortVector *)(cornerBase + theFaceData->corner0);
+        secondCornerHeld = (PsxShortVector *)(cornerBase + theFaceData->corner1);
+        corner2 = (PsxShortVector *)(cornerBase + theFaceData->corner2);
+        work->centerX = (corner0->x + secondCornerHeld->x + corner2->x) / 3;
+        work->centerY = (corner0->y + secondCornerHeld->y + corner2->y) / 3;
+        work->centerZ = (corner0->z + secondCornerHeld->z + corner2->z) / 3;
+        work->corner0X = corner0->x - work->centerX;
+        work->corner0Y = corner0->y - work->centerY;
+        work->corner0Z = corner0->z - work->centerZ;
+        work->corner1X = secondCornerHeld->x - work->centerX;
+        work->corner1Y = secondCornerHeld->y - work->centerY;
+        work->corner1Z = secondCornerHeld->z - work->centerZ;
+        work->corner2X = corner2->x - work->centerX;
+        work->corner2Y = corner2->y - work->centerY;
+        work->corner2Z = corner2->z - work->centerZ;
+        lightMatrix->transX = (work->centerX + directions->x) * distance >> 12;
+        lightMatrix->transY = (work->centerY + directions->y) * distance >> 12;
+        lightMatrix->transZ = (work->centerZ + directions->z) * distance >> 12;
+        directions += 2;
+        PsxCompMatrix(shellMatrix, (char *)lightMatrix, (PsxMatrixNode *)ownDrawMatrix);
+        ownDrawMatrix->m22 = 0x2000;
+        ownDrawMatrix->m11 = 0x2000;
+        ownDrawMatrix->m00 = 0x2000;
+        ownDrawMatrix->m21 = 0;
+        ownDrawMatrix->m20 = 0;
+        ownDrawMatrix->m12 = 0;
+        ownDrawMatrix->m10 = 0;
+        ownDrawMatrix->m02 = 0;
+        ownDrawMatrix->m01 = 0;
+        PsxSetRotMatrix(ownDrawMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)ownDrawMatrix);
+        UpdateGteMatrices();
+        nextPacket = DrawEffectSpriteFrame(lightRequest, battleOrderingTable + 112, 12, nextPacket);
+        theFaceData += 4;
     }
-    return arg3;
+    return nextPacket;
 }
 
-/* @draft 0x004FEECA ff7 func_004FEECA */
-void func_004FEECA(void)
+/* WHAT IT DOES: Draws the glow that turns on the ground after the shell has gone.
+ * HOW: Comes and grows in 10 frames, stays for 20 and fades in 10, turning by 80 a frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FEECA ff7 RunKjataGroundGlow */
+void RunKjataGroundGlow(void)
 {
-    int local_10i;
-    S_004FEECA_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int progress;
+    EffectTask *thisGlow;
+    int time;
+    int size;
 
-    local_Cd = (S_004FEECA_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C110 & 1)) {
-        D_00B3C110 |= 1;
-        D_00B3C0B0 = (P_00A97BB4 *)func_00660AC0(0);
+    thisGlow = &effectTasks[currentEffectTask];
+    if (!(kjataGlowWorkReady & 1)) {
+        kjataGlowWorkReady |= 1;
+        kjataGlowWork = (ScaleWork *)GetScratchpad(0);
     }
-    D_00871318 = func_00688905(1, D_00B3C9EC);
-    local_8e = local_Cd->f02;
-    if (local_8e < 10) {
-        local_10i = (local_8e << 12) / 10;
-        D_00871322 = 0x1000 - local_10i;
+    kjataGlowRequest = GetDrawingOfSet(1, kjataSet);
+    time = thisGlow->frame;
+    if (time < 10) {
+        progress = (time << 12) / 10;
+        kjataGlowFade = 0x1000 - progress;
     } else {
-        local_8e -= 10;
-        if (local_8e < 20) {
-            D_00871322 = 0;
+        time -= 10;
+        if (time < 20) {
+            kjataGlowFade = 0;
         } else {
-            local_8e -= 20;
-            if (local_8e < 10) {
-                local_10i = (local_8e << 12) / 10;
-                D_00871322 = local_10i;
+            time -= 20;
+            if (time < 10) {
+                progress = (time << 12) / 10;
+                kjataGlowFade = progress;
             } else {
-                local_Cd->f00 = 0xffff;
+                thisGlow->state = 0xffff;
                 return;
             }
         }
     }
-    local_8e = local_Cd->f02;
-    if (local_8e < 10) {
-        local_10i = (local_8e << 12) / 10;
-        local_4i = local_10i * 0x1200 >> 12;
+    time = thisGlow->frame;
+    if (time < 10) {
+        progress = (time << 12) / 10;
+        size = progress * 0x1200 >> 12;
     } else {
-        local_8e -= 10;
-        if (local_8e < 30) {
-            local_4i = 0x1200;
+        time -= 10;
+        if (time < 30) {
+            size = 0x1200;
         } else {
-            local_8e -= 30;
-            if (local_8e < 0) {
-                local_10i = (local_8e << 12) / 0;
-                local_4i = (local_10i * -0x1200 >> 12) + 0x1200;
+            time -= 30;
+            if (time < 0) {
+                progress = (time << 12) / 0;
+                size = (progress * -0x1200 >> 12) + 0x1200;
             }
         }
     }
-    func_00662598((P_009E5084 *)((int)local_Cd + 12), (S_005D2B8F_C *)((int)D_00B3C0B0 + 16));
-    D_00B3C0B0->f22 = local_Cd->f04;
-    D_00B3C0B0->f26 = local_Cd->f06;
-    D_00B3C0B0->f2A = local_Cd->f08;
-    D_00B3C0B0->f08 = local_4i;
-    D_00B3C0B0->f04 = local_4i;
-    D_00B3C0B0->f00 = local_4i;
-    func_00662E50((S_005D2B8F_C *)((int)D_00B3C0B0 + 16), D_00B3C0B0);
-    func_00661945((S_005D2B8F_C *)D_00B3C138, (char *)((int)D_00B3C0B0 + 16), (S_00660E0B_8 *)((int)D_00B3C0B0 + 16));
-    func_00663133((S_00663133_8 *)((int)D_00B3C0B0 + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B3C0B0 + 16));
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_00871318, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cd->f0E += 80;
-        local_Cd->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)thisGlow + 12), (PsxMatrix *)((int)kjataGlowWork + 16));
+    kjataGlowWork->transX = thisGlow->x;
+    kjataGlowWork->transY = thisGlow->y;
+    kjataGlowWork->transZ = thisGlow->z;
+    kjataGlowWork->scaleZ = size;
+    kjataGlowWork->scaleY = size;
+    kjataGlowWork->scaleX = size;
+    PsxScaleMatrix((PsxMatrix *)((int)kjataGlowWork + 16), kjataGlowWork);
+    PsxCompMatrix((PsxMatrix *)kjataSceneView, (char *)((int)kjataGlowWork + 16), (PsxMatrixNode *)((int)kjataGlowWork + 16));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)kjataGlowWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)kjataGlowWork + 16));
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&kjataGlowRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        thisGlow->stepY += 80;
+        thisGlow->frame++;
     }
 }
 
-/* @draft 0x004FF152 ff7 func_004FF152 */
-void func_004FF152(void)
+/* WHAT IT DOES: Starts the bursts around the glow on the ground.
+ * HOW: One every second frame for 30 frames, 1000 to 1500 units from the middle.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FF152 ff7 StartKjataGroundBursts */
+void StartKjataGroundBursts(void)
 {
-    int local_14i;
-    S_004FF152_m10 *local_10d;
-    S_004FF152_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    int chanceDistance;
+    MovingEffectTask *burst;
+    EffectTask *starter;
+    int distance;
+    int oneAngle;
 
-    local_Cf = (S_004FF152_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    starter = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (!(local_Cf->f02 % 2)) {
-        local_10d = (S_004FF152_m10 *)(func_005BEBC0((int)func_004FF281) * 32 + (int)&D_00BECDC8[0].f00);
-        local_4i = rand() & 0xfff;
+    if (!(starter->frame % 2)) {
+        burst = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKjataGroundBurst)];
+        oneAngle = rand() & 0xfff;
         if (0) {
-            local_14i = 0x5dc;
+            chanceDistance = 0x5dc;
         } else {
-            local_14i = rand() % 500 + 1000;
+            chanceDistance = rand() % 500 + 1000;
         }
-        local_8f = local_14i;
-        local_10d->f04 = local_8f * func_00661FF8(local_4i) >> 12;
-        local_10d->f06 = 0;
-        local_10d->f08 = local_8f * func_00661FBD(local_4i) >> 12;
-        local_10d->f10 = 0;
-        local_10d->f0E = 0;
-        local_10d->f0C = 0;
+        distance = chanceDistance;
+        burst->x = distance * PsxSin(oneAngle) >> 12;
+        burst->y = 0;
+        burst->z = distance * PsxCos(oneAngle) >> 12;
+        burst->stepZ = 0;
+        burst->stepY = 0;
+        burst->stepX = 0;
     }
-    local_Cf->f02++;
-    if (local_Cf->f02 >= 30) {
-        local_Cf->f0E += 64;
-        local_Cf->f00 = 0xffff;
+    starter->frame++;
+    if (starter->frame >= 30) {
+        starter->stepY += 64;
+        starter->state = 0xffff;
     }
 }
 
-/* @draft 0x004FF281 ff7 func_004FF281 */
-void func_004FF281(void)
+/* WHAT IT DOES: Draws one burst that comes out of the ground.
+ * HOW: Grows for all of its 15 frames, to twice its width and one and a half of its height, and
+ *      turns by 80 a frame. It comes in 5 frames, stays for 5 and fades in 5.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FF281 ff7 RunKjataGroundBurst */
+void RunKjataGroundBurst(void)
 {
-    int local_14i;
-    S_004FF281_m10 *local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    int theProgress;
+    EffectTask *burst;
+    int scaleUp;
+    int width;
+    int time;
 
-    local_10d = (S_004FF281_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C0C4 & 1)) {
-        D_00B3C0C4 |= 1;
-        D_00B3C10C = (P_00A97BB4 *)func_00660AC0(0);
+    burst = &effectTasks[currentEffectTask];
+    if (!(kjataBurstWorkReady & 1)) {
+        kjataBurstWorkReady |= 1;
+        kjataBurstWork = (ScaleWork *)GetScratchpad(0);
     }
-    D_00871328 = func_00688905(2, D_00B3C9EC);
-    local_4i = local_10d->f02;
-    if (local_4i < 5) {
-        local_14i = (local_4i << 12) / 5;
-        D_00871332 = 0x1000 - local_14i;
+    kjataBurstRequest = GetDrawingOfSet(2, kjataSet);
+    time = burst->frame;
+    if (time < 5) {
+        theProgress = (time << 12) / 5;
+        kjataBurstFade = 0x1000 - theProgress;
     } else {
-        local_4i -= 5;
-        if (local_4i < 5) {
-            D_00871332 = 0;
+        time -= 5;
+        if (time < 5) {
+            kjataBurstFade = 0;
         } else {
-            local_4i -= 5;
-            if (local_4i < 5) {
-                local_14i = (local_4i << 12) / 5;
-                D_00871332 = local_14i;
+            time -= 5;
+            if (time < 5) {
+                theProgress = (time << 12) / 5;
+                kjataBurstFade = theProgress;
             } else {
-                local_10d->f00 = 0xffff;
+                burst->state = 0xffff;
                 return;
             }
         }
     }
-    local_4i = local_10d->f02;
-    if (local_4i < 15) {
-        local_14i = (local_4i << 12) / 15;
-        local_8f = local_14i << 13 >> 12;
-        local_Cf = local_14i * 0x1800 >> 12;
+    time = burst->frame;
+    if (time < 15) {
+        theProgress = (time << 12) / 15;
+        width = theProgress << 13 >> 12;
+        scaleUp = theProgress * 0x1800 >> 12;
     } else {
-        local_4i -= 15;
-        if (local_4i < 0) {
-            local_8f = 0x2000;
-            local_Cf = 0x1800;
+        time -= 15;
+        if (time < 0) {
+            width = 0x2000;
+            scaleUp = 0x1800;
         } else {
-            local_4i = local_4i;
-            if (local_4i < 0) {
-                local_14i = (local_4i << 12) / 0;
-                local_8f = (local_14i * -0x2000 >> 12) + 0x2000;
-                local_Cf = (local_14i * -0x1800 >> 12) + 0x1800;
+            time = time;
+            if (time < 0) {
+                theProgress = (time << 12) / 0;
+                width = (theProgress * -0x2000 >> 12) + 0x2000;
+                scaleUp = (theProgress * -0x1800 >> 12) + 0x1800;
             }
         }
     }
-    func_00662598((P_009E5084 *)((int)local_10d + 12), (S_005D2B8F_C *)((int)D_00B3C10C + 16));
-    D_00B3C10C->f22 = local_10d->f04;
-    D_00B3C10C->f26 = local_10d->f06;
-    D_00B3C10C->f2A = local_10d->f08;
-    D_00B3C10C->f08 = local_8f;
-    D_00B3C10C->f00 = local_8f;
-    D_00B3C10C->f04 = local_Cf;
-    func_00662E50((S_005D2B8F_C *)((int)D_00B3C10C + 16), D_00B3C10C);
-    func_00661945((S_005D2B8F_C *)D_00B3C138, (char *)((int)D_00B3C10C + 16), (S_00660E0B_8 *)((int)D_00B3C10C + 16));
-    func_00663133((S_00663133_8 *)((int)D_00B3C10C + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B3C10C + 16));
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_00871328, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_10d->f0E += 80;
-        local_10d->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)burst + 12), (PsxMatrix *)((int)kjataBurstWork + 16));
+    kjataBurstWork->transX = burst->x;
+    kjataBurstWork->transY = burst->y;
+    kjataBurstWork->transZ = burst->z;
+    kjataBurstWork->scaleZ = width;
+    kjataBurstWork->scaleX = width;
+    kjataBurstWork->scaleY = scaleUp;
+    PsxScaleMatrix((PsxMatrix *)((int)kjataBurstWork + 16), kjataBurstWork);
+    PsxCompMatrix((PsxMatrix *)kjataSceneView, (char *)((int)kjataBurstWork + 16), (PsxMatrixNode *)((int)kjataBurstWork + 16));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)kjataBurstWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)kjataBurstWork + 16));
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&kjataBurstRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        burst->stepY += 80;
+        burst->frame++;
     }
 }
 
-/* @draft 0x004FF52E ff7 func_004FF52E */
-void func_004FF52E(void)
+/* WHAT IT DOES: Empties the 160 places for the lights that are left behind.
+ * HOW: Clears the first word of each record.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004FF52E ff7 ClearKjataTrailLights */
+void ClearKjataTrailLights(void)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 160; local_4i++) {
-        D_00B3C208[local_4i].f00 = 0;
+    for (index = 0; index < 160; index++) {
+        kjataTrailLights[index].active = 0;
     }
 }
 
-/* @draft 0x004FF562 ff7 func_004FF562 */
-void func_004FF562(void)
+/* WHAT IT DOES: Moves and draws the lights that the jumping lights leave behind.
+ * HOW: Each shows 16 pictures from a list, one a frame, faces the camera and rises by 50 a
+ *      frame. The task ends when none is left.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FF562 ff7 RunKjataTrailLights */
+void RunKjataTrailLights(void)
 {
-    int local_10i;
-    S_004FF562_mC *local_Cd;
-    int local_8e;
-    s16 *local_4i;
+    int liveCount;
+    KjataTrailLight *trailLight;
+    int index;
+    s16 *taskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C07C & 1)) {
-        D_00B3C07C |= 1;
-        D_00B3C108 = (P_00B3C108 *)func_00660AC0(0);
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    if (!(kjataTrailWorkReady & 1)) {
+        kjataTrailWorkReady |= 1;
+        kjataTrailWork = (KjataTrailWork *)GetScratchpad(0);
     }
-    D_00B3C108->f10 = 0x2800;
-    D_00B3C108->f08 = 0x2800;
-    D_00B3C108->f00 = 0x2800;
-    D_00B3C108->f0E = 0;
-    D_00B3C108->f0C = 0;
-    D_00B3C108->f0A = 0;
-    D_00B3C108->f06 = 0;
-    D_00B3C108->f04 = 0;
-    D_00B3C108->f02 = 0;
-    D_00B3C108->f2C = 0x2e808080;
-    D_00B3C108->f30 = 0;
-    local_10i = 0;
-    local_Cd = (S_004FF562_mC *)&D_00B3C208[0].f00;
-    for (local_8e = 0; local_8e < 160; local_8e++) {
-        if (local_Cd->f00) {
-            func_00663133((S_00663133_8 *)D_00B3C138);
-            func_006631C7((S_00660E0B_8 *)D_00B3C138);
-            func_0066298C((P_009E5084 *)((int)local_Cd + 4), (P_00A21A58 *)((int)D_00B3C108 + 18), (int *)((int)D_00B3C108 + 32));
-            func_00663133((S_00663133_8 *)D_00B3C108);
-            func_006631C7((S_00660E0B_8 *)D_00B3C108);
-            D_00B3C108->f24 = func_00688985(D_00870DF8[local_Cd->f02], D_00B3C9EC);
-            D_00B3C108->f28 = func_00688945(D_00870DF8[local_Cd->f02], D_00B3C9EC);
-            D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)((int)D_00B3C108 + 36), D_00BD27D8 + 112, 12, D_00BEC990);
-            if (!D_00DB2454) {
-                local_Cd->f02++;
-                if (local_Cd->f02 >= 16) {
-                    local_Cd->f00 = 0;
+    kjataTrailWork->m22 = 0x2800;
+    kjataTrailWork->m11 = 0x2800;
+    kjataTrailWork->m00 = 0x2800;
+    kjataTrailWork->m21 = 0;
+    kjataTrailWork->m20 = 0;
+    kjataTrailWork->m12 = 0;
+    kjataTrailWork->m10 = 0;
+    kjataTrailWork->m02 = 0;
+    kjataTrailWork->m01 = 0;
+    kjataTrailWork->colour = 0x2e808080;
+    kjataTrailWork->pictureFrame = 0;
+    liveCount = 0;
+    trailLight = (KjataTrailLight *)&kjataTrailLights[0].active;
+    for (index = 0; index < 160; index++) {
+        if (trailLight->active) {
+            PsxSetRotMatrix((PsxTurnMatrix *)kjataSceneView);
+            PsxSetTransMatrix((PsxMatrixNode *)kjataSceneView);
+            PsxRotTrans((EffectScratchVector *)((int)trailLight + 4), (EffectScratchWork *)((int)kjataTrailWork + 18), (int *)((int)kjataTrailWork + 32));
+            PsxSetRotMatrix((PsxTurnMatrix *)kjataTrailWork);
+            PsxSetTransMatrix((PsxMatrixNode *)kjataTrailWork);
+            kjataTrailWork->cutTable = (int)GetSecondOfSet(kjataTrailPictures[trailLight->frame], kjataSet);
+            kjataTrailWork->texture = (int)GetSpriteOfSet(kjataTrailPictures[trailLight->frame], kjataSet);
+            battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)((int)kjataTrailWork + 36), battleOrderingTable + 112, 12, battlePacketPointer);
+            if (!battlePaused) {
+                trailLight->frame++;
+                if (trailLight->frame >= 16) {
+                    trailLight->active = 0;
                 }
-                local_Cd->f06 -= 50;
+                trailLight->y -= 50;
             }
-            local_10i++;
+            liveCount++;
         }
-        *(int *)&local_Cd += 12;
+        *(int *)&trailLight += 12;
     }
-    if (!local_10i) {
-        *local_4i = 0xffff;
+    if (!liveCount) {
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x004FF79E ff7 func_004FF79E */
-void func_004FF79E(void)
+/* WHAT IT DOES: Starts the ten lights that jump away from the middle.
+ * HOW: One a frame, each in a chance direction.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FF79E ff7 StartKjataJumpingLights */
+void StartKjataJumpingLights(void)
 {
-    S_004FF79E_mC *local_Cb;
-    S_004FF79E_m8 *local_8;
-    int local_4i;
+    MovingEffectTask *newTask;
+    EffectTask *starter;
+    int angle;
 
-    local_8 = (S_004FF79E_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    starter = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!(local_8->f02 % 1)) {
-            local_Cb = (S_004FF79E_mC *)(func_005BEBC0((int)func_004FF882) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f00 = 0;
-            local_Cb->f08 = 0;
-            local_Cb->f06 = 0;
-            local_Cb->f04 = 0;
-            local_4i = rand() & 0xfff;
-            local_Cb->f0C = func_00661FF8(local_4i);
-            local_Cb->f0E = 0;
-            local_Cb->f10 = func_00661FBD(local_4i);
+        if (!(starter->frame % 1)) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKjataJumpingLight)];
+            newTask->state = 0;
+            newTask->z = 0;
+            newTask->y = 0;
+            newTask->x = 0;
+            angle = rand() & 0xfff;
+            newTask->stepX = PsxSin(angle);
+            newTask->stepY = 0;
+            newTask->stepZ = PsxCos(angle);
         }
-        local_8->f02++;
-        if (local_8->f02 >= 10) {
-            local_8->f00 = 0xffff;
+        starter->frame++;
+        if (starter->frame >= 10) {
+            starter->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004FF882 ff7 func_004FF882 */
-void func_004FF882(void)
+/* WHAT IT DOES: Moves and draws one light that jumps to the place where Kjata will appear.
+ * HOW: Three jumps of 10 frames with 2 on the ground between. The first goes in its own
+ *      direction, the second half towards the goal and the third straight to it, 5000 units
+ *      along the scene. The length of a jump is shared out so that the last one arrives. Its
+ *      height follows half a sine wave of 2000 to 3000. In each frame it leaves a light behind.
+ *      The word that ends the task counts the jumps.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FF882 ff7 RunKjataJumpingLight */
+void RunKjataJumpingLight(void)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    S_004FF882_m8 *local_8f;
-    int local_4i;
+    int chanceHeight;
+    int goalDistance;
+    int part;
+    MovingEffectTask *jumper;
+    int time;
 
-    local_8f = (S_004FF882_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C118 & 1)) {
-        D_00B3C118 |= 1;
-        D_00B3C1F8 = (P_009E5084 *)func_00660AC0(0);
+    jumper = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(kjataJumperWorkReady & 1)) {
+        kjataJumperWorkReady |= 1;
+        kjataJumperWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_00871338 = func_00688985(7, D_00B3C9EC);
-    D_0087133C = func_00688945(7, D_00B3C9EC);
-    if (!D_00DB2454) {
-        local_4i = local_8f->f02 % 12;
-        if (!local_4i) {
-            if (local_8f->f00 >= 3) {
-                local_8f->f00 = 0xffff;
+    kjataJumperRequest = GetSecondOfSet(7, kjataSet);
+    kjataJumperTexture = GetSpriteOfSet(7, kjataSet);
+    if (!battlePaused) {
+        time = jumper->frame % 12;
+        if (!time) {
+            if (jumper->state >= 3) {
+                jumper->state = 0xffff;
                 return;
             }
-            local_Cf = (local_8f->f00 << 12) / 2;
-            D_00B3C1F8->f08 = -local_8f->f04;
-            D_00B3C1F8->f0C = 0;
-            D_00B3C1F8->f10 = -0x1388 - local_8f->f08;
-            local_10d = func_006631F6(func_00663433((P_00A21A58 *)((int)D_00B3C1F8 + 8), D_00B3C1F8));
-            local_10d = local_10d * (0x2000 - local_Cf) >> 12;
-            local_8f->f0C = local_8f->f0C * (0x1000 - local_Cf) + D_00B3C1F8->f00 * local_Cf >> 12;
-            local_8f->f0E = local_8f->f0E * (0x1000 - local_Cf) + D_00B3C1F8->f02 * local_Cf >> 12;
-            local_8f->f10 = local_8f->f10 * (0x1000 - local_Cf) + D_00B3C1F8->f04 * local_Cf >> 12;
-            local_Cf = 0x1000 / (3 - local_8f->f00);
-            local_8f->f16 = local_10d * local_Cf / 10 >> 12;
+            part = (jumper->state << 12) / 2;
+            kjataJumperWork->scaleX = -jumper->x;
+            kjataJumperWork->scaleY = 0;
+            kjataJumperWork->scaleZ = -0x1388 - jumper->z;
+            goalDistance = PsxSquareRoot0(PsxVectorNormalS((EffectScratchWork *)((int)kjataJumperWork + 8), kjataJumperWork));
+            goalDistance = goalDistance * (0x2000 - part) >> 12;
+            jumper->stepX = jumper->stepX * (0x1000 - part) + kjataJumperWork->x * part >> 12;
+            jumper->stepY = jumper->stepY * (0x1000 - part) + kjataJumperWork->y * part >> 12;
+            jumper->stepZ = jumper->stepZ * (0x1000 - part) + kjataJumperWork->z * part >> 12;
+            part = 0x1000 / (3 - jumper->state);
+            jumper->stepC = goalDistance * part / 10 >> 12;
             if (0) {
-                local_14i = 0xbb8;
+                chanceHeight = 0xbb8;
             } else {
-                local_14i = rand() % 1000 + 0x7d0;
+                chanceHeight = rand() % 1000 + 0x7d0;
             }
-            local_8f->f14 = *(u16 *)&local_14i;
-            local_8f->f00++;
+            jumper->valueC = *(u16 *)&chanceHeight;
+            jumper->state++;
         }
-        if (local_4i < 10) {
-            local_Cf = (local_4i << 12) / 10;
-            local_8f->f04 += local_8f->f0C * local_8f->f16 >> 12;
-            local_8f->f06 = -local_8f->f14 * func_00661FF8(local_Cf / 2) >> 12;
-            local_8f->f08 += local_8f->f10 * local_8f->f16 >> 12;
+        if (time < 10) {
+            part = (time << 12) / 10;
+            jumper->x += jumper->stepX * jumper->stepC >> 12;
+            jumper->y = -jumper->valueC * PsxSin(part / 2) >> 12;
+            jumper->z += jumper->stepZ * jumper->stepC >> 12;
         } else {
-            local_8f->f06 = 0;
+            jumper->y = 0;
         }
-        func_004FFBAB((int)local_8f + 4);
+        AddKjataTrailLight((int)jumper + 4);
     }
-    func_004FC576((P_009E5084 *)((int)local_8f + 4), 0x2800, 0);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00871338, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8f->f02++;
+    PlaceKjataBillboard((EffectScratchVector *)((int)jumper + 4), 0x2800, 0);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kjataJumperRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        jumper->frame++;
     }
 }
 
-/* @draft 0x004FFBAB ff7 func_004FFBAB */
-S_004FFBAB_m4 *func_004FFBAB(int arg0)
+/* WHAT IT DOES: Leaves a light behind at a place.
+ * HOW: Takes the next of 160 records, round and round.
+ * Entry: the place, four short words.
+ * Exit: the record of the light. */
+/* @implements 0x004FFBAB ff7 AddKjataTrailLight */
+KjataTrailLight *AddKjataTrailLight(int place)
 {
-    S_004FFBAB_m4 *local_4i;
+    KjataTrailLight *light;
 
-    local_4i = (S_004FFBAB_m4 *)(D_00B3C9E4 * 12 + (int)&D_00B3C208[0].f00);
-    D_00B3C9E4++;
-    D_00B3C9E4 %= 160;
-    local_4i->f00 = 1;
-    local_4i->f02 = 0;
-    *(Block8 *)((char *)local_4i + 4) = *(Block8 *)arg0;
-    return local_4i;
+    light = &kjataTrailLights[kjataNextTrailLight];
+    kjataNextTrailLight++;
+    kjataNextTrailLight %= 160;
+    light->active = 1;
+    light->frame = 0;
+    *(Block8 *)((char *)light + 4) = *(Block8 *)place;
+    return light;
 }
 
-/* @draft 0x004FFC0A ff7 func_004FFC0A */
-void func_004FFC0A(void)
+/* WHAT IT DOES: Draws the circle on the ground out of which Kjata comes.
+ * HOW: Grows for 30 frames to 1.25 of its size, slower and slower, and fades in the last 10.
+ *      Three models are drawn, each with a matrix of its own: two are the same and turn by 64 a
+ *      frame in opposite ways, the second one darker; the third stands still. The size is kept
+ *      for the rays.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FFC0A ff7 RunKjataCircle */
+void RunKjataCircle(void)
 {
-    int local_18;
-    int local_14g;
-    int unused_10o;
-    S_004FFC0A_mC *local_Cg;
-    int local_8g;
-    int local_4i;
+    int fade;
+    int part;
+    int unused;
+    EffectTask *circleHere;
+    int time;
+    int size;
 
-    local_Cg = (S_004FFC0A_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C0A0 & 1)) {
-        D_00B3C0A0 |= 1;
-        D_00B3C15C = func_00660AC0(0);
+    circleHere = &effectTasks[currentEffectTask];
+    if (!(kjataCircleWorkReady & 1)) {
+        kjataCircleWorkReady |= 1;
+        kjataCircleWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_00871348 = func_00688905(0, D_00B3C9EC);
-    D_00871358 = func_00688905(6, D_00B3C9EC);
-    local_8g = local_Cg->f02;
-    if (local_8g < 0) {
-        local_14g = (local_8g << 12) / 0;
-        local_18 = 0x1000 - local_14g;
+    kjataCircleRequest = GetDrawingOfSet(0, kjataSet);
+    kjataInnerCircleRequest = GetDrawingOfSet(6, kjataSet);
+    time = circleHere->frame;
+    if (time < 0) {
+        part = (time << 12) / 0;
+        fade = 0x1000 - part;
     } else {
-        local_8g = local_8g;
-        if (local_8g < 20) {
-            local_18 = 0;
+        time = time;
+        if (time < 20) {
+            fade = 0;
         } else {
-            local_8g -= 20;
-            if (local_8g < 10) {
-                local_14g = (local_8g << 12) / 10;
-                local_18 = local_14g;
+            time -= 20;
+            if (time < 10) {
+                part = (time << 12) / 10;
+                fade = part;
             } else {
-                local_Cg->f00 = 0xffff;
+                circleHere->state = 0xffff;
                 return;
             }
         }
     }
-    local_8g = local_Cg->f02;
-    if (local_8g < 30) {
-        local_14g = (local_8g << 12) / 30;
-        local_14g = func_004FA93D(local_14g, 767);
-        local_4i = local_14g * 0x1400 >> 12;
+    time = circleHere->frame;
+    if (time < 30) {
+        part = (time << 12) / 30;
+        part = EaseKjataValue(part, 767);
+        size = part * 0x1400 >> 12;
     } else {
-        local_8g -= 30;
-        if (local_8g < 0) {
-            local_4i = 0x1400;
+        time -= 30;
+        if (time < 0) {
+            size = 0x1400;
         } else {
-            local_8g = local_8g;
-            if (local_8g < 0) {
-                local_14g = (local_8g << 12) / 0;
-                local_4i = (local_14g * -0x1400 >> 12) + 0x1400;
+            time = time;
+            if (time < 0) {
+                part = (time << 12) / 0;
+                size = (part * -0x1400 >> 12) + 0x1400;
             }
         }
     }
-    func_00662E1F(0, 0, 0);
-    D_00B3C15C->f08 = local_4i;
-    D_00B3C15C->f04 = local_4i;
-    D_00B3C15C->f00 = local_4i;
-    D_00B3C9B8 = local_4i;
-    func_00661945((S_005D2B8F_C *)D_00B3C138, D_00871368, (S_00660E0B_8 *)((int)D_00B3C15C + 16));
-    func_00662E50((S_005D2B8F_C *)((int)D_00B3C15C + 16), (P_00A97BB4 *)D_00B3C15C);
-    D_00871352 = local_18;
-    func_00663133((S_00663133_8 *)((int)D_00B3C15C + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B3C15C + 16));
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_00871348, D_00BD27D8 + 112, 12, D_00BEC990);
-    func_00661945((S_005D2B8F_C *)D_00B3C138, D_00871388, (S_00660E0B_8 *)((int)D_00B3C15C + 16));
-    func_00662E50((S_005D2B8F_C *)((int)D_00B3C15C + 16), (P_00A97BB4 *)D_00B3C15C);
-    D_00871352 = local_18 / 2 + 0x800;
-    func_00663133((S_00663133_8 *)((int)D_00B3C15C + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B3C15C + 16));
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_00871348, D_00BD27D8 + 112, 12, D_00BEC990);
-    func_00661945((S_005D2B8F_C *)D_00B3C138, D_008713A8, (S_00660E0B_8 *)((int)D_00B3C15C + 16));
-    func_00662E50((S_005D2B8F_C *)((int)D_00B3C15C + 16), (P_00A97BB4 *)D_00B3C15C);
-    D_00871362 = local_18;
-    func_00663133((S_00663133_8 *)((int)D_00B3C15C + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B3C15C + 16));
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_00871358, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        func_0066217C(64, (S_005D2B8F_C *)D_00871368);
-        func_0066217C(-64, (S_005D2B8F_C *)D_00871388);
-        local_Cg->f02++;
+    PsxSetFarColour(0, 0, 0);
+    kjataCircleWork->z = size;
+    kjataCircleWork->y = size;
+    kjataCircleWork->x = size;
+    kjataCircleSize = size;
+    PsxCompMatrix((PsxMatrix *)kjataSceneView, kjataCircleMatrixA, (PsxMatrixNode *)((int)kjataCircleWork + 16));
+    PsxScaleMatrix((PsxMatrix *)((int)kjataCircleWork + 16), (ScaleWork *)kjataCircleWork);
+    kjataCircleFade = fade;
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)kjataCircleWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)kjataCircleWork + 16));
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&kjataCircleRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    PsxCompMatrix((PsxMatrix *)kjataSceneView, kjataCircleMatrixB, (PsxMatrixNode *)((int)kjataCircleWork + 16));
+    PsxScaleMatrix((PsxMatrix *)((int)kjataCircleWork + 16), (ScaleWork *)kjataCircleWork);
+    kjataCircleFade = fade / 2 + 0x800;
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)kjataCircleWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)kjataCircleWork + 16));
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&kjataCircleRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    PsxCompMatrix((PsxMatrix *)kjataSceneView, kjataInnerCircleMatrix, (PsxMatrixNode *)((int)kjataCircleWork + 16));
+    PsxScaleMatrix((PsxMatrix *)((int)kjataCircleWork + 16), (ScaleWork *)kjataCircleWork);
+    kjataInnerCircleFade = fade;
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)kjataCircleWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)kjataCircleWork + 16));
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&kjataInnerCircleRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        PsxRotMatrixY(64, (PsxMatrix *)kjataCircleMatrixA);
+        PsxRotMatrixY(-64, (PsxMatrix *)kjataCircleMatrixB);
+        circleHere->frame++;
     }
 }
 
-/* @draft 0x004FFF8F ff7 func_004FFF8F */
-void func_004FFF8F(void)
+/* WHAT IT DOES: Starts the rays that stand up round the edge of the circle.
+ * HOW: One a frame for 20 frames, at a chance place on the edge, leaning outwards.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004FFF8F ff7 StartKjataCircleRays */
+void StartKjataCircleRays(void)
 {
-    S_004FFF8F_m10 *local_10i;
-    int local_Cd;
-    S_004FFF8F_m8 *local_8e;
-    int local_4i;
+    MovingEffectTask *ray;
+    int index;
+    EffectTask *starter;
+    int angle;
 
-    local_8e = (S_004FFF8F_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    starter = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        for (local_Cd = 0; local_Cd < 1; local_Cd++) {
-            local_10i = (S_004FFF8F_m10 *)(func_005BEBC0((int)func_00500080) * 32 + (int)&D_00BECDC8[0].f00);
-            local_4i = rand() & 0xfff;
-            local_10i->f04 = func_00661FF8(local_4i) * 0x111c >> 12;
-            local_10i->f08 = func_00661FBD(local_4i) * 0x111c >> 12;
-            local_10i->f0C = 0xff00;
-            local_10i->f0E = local_4i;
-            local_10i->f10 = 0;
+        for (index = 0; index < 1; index++) {
+            ray = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKjataCircleRay)];
+            angle = rand() & 0xfff;
+            ray->x = PsxSin(angle) * 0x111c >> 12;
+            ray->z = PsxCos(angle) * 0x111c >> 12;
+            ray->stepX = 0xff00;
+            ray->stepY = angle;
+            ray->stepZ = 0;
         }
-        local_8e->f02++;
-        if (local_8e->f02 >= 20) {
-            local_8e->f00 = 0xffff;
+        starter->frame++;
+        if (starter->frame >= 20) {
+            starter->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00500080 ff7 func_00500080 */
-void func_00500080(void)
+/* WHAT IT DOES: Draws one ray on the edge of the circle.
+ * HOW: Gets longer for 3 frames and fades for 5. Its place follows the size of the circle, 5000
+ *      units along the scene.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00500080 ff7 RunKjataCircleRay */
+void RunKjataCircleRay(void)
 {
-    int local_10i;
-    S_00500080_mC *local_Cd;
-    int local_8e;
-    int unused_4m;
+    int theProgress;
+    EffectTask *ray;
+    int theTime;
+    int unused;
 
-    local_Cd = (S_00500080_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C0A4 & 1)) {
-        D_00B3C0A4 |= 1;
-        D_00B3C168 = (P_00A97BB4 *)func_00660AC0(0);
+    ray = &effectTasks[currentEffectTask];
+    if (!(kjataCircleRayWorkReady & 1)) {
+        kjataCircleRayWorkReady |= 1;
+        kjataCircleRayWork = (ScaleWork *)GetScratchpad(0);
     }
-    D_008713C8 = func_00688905(5, D_00B3C9EC);
-    D_00B3C168->f08 = 0x2000;
-    D_00B3C168->f04 = 0x2000;
-    local_8e = local_Cd->f02;
-    if (local_8e < 3) {
-        local_10i = (local_8e << 12) / 3;
-        D_00B3C168->f00 = local_10i << 13 >> 12;
-        D_008713D2 = 0;
+    kjataCircleRayRequest = GetDrawingOfSet(5, kjataSet);
+    kjataCircleRayWork->scaleZ = 0x2000;
+    kjataCircleRayWork->scaleY = 0x2000;
+    theTime = ray->frame;
+    if (theTime < 3) {
+        theProgress = (theTime << 12) / 3;
+        kjataCircleRayWork->scaleX = theProgress << 13 >> 12;
+        kjataCircleRayFade = 0;
     } else {
-        local_8e -= 3;
-        if (local_8e < 5) {
-            local_10i = (local_8e << 12) / 5;
-            D_00B3C168->f00 = 0x2000;
-            D_008713D2 = local_10i;
+        theTime -= 3;
+        if (theTime < 5) {
+            theProgress = (theTime << 12) / 5;
+            kjataCircleRayWork->scaleX = 0x2000;
+            kjataCircleRayFade = theProgress;
         } else {
-            local_Cd->f00 = 0xffff;
+            ray->state = 0xffff;
             return;
         }
     }
-    func_00662598((P_009E5084 *)((int)local_Cd + 12), (S_005D2B8F_C *)((int)D_00B3C168 + 16));
-    D_00B3C168->f22 = local_Cd->f04 * D_00B3C9B8 >> 12;
-    D_00B3C168->f26 = 0;
-    D_00B3C168->f2A = (local_Cd->f08 * D_00B3C9B8 >> 12) - 0x1388;
-    func_00661945((S_005D2B8F_C *)D_00B3C138, (char *)((int)D_00B3C168 + 16), (S_00660E0B_8 *)((int)D_00B3C168 + 16));
-    func_00662E50((S_005D2B8F_C *)((int)D_00B3C168 + 16), D_00B3C168);
-    func_00663133((S_00663133_8 *)((int)D_00B3C168 + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B3C168 + 16));
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008713C8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)ray + 12), (PsxMatrix *)((int)kjataCircleRayWork + 16));
+    kjataCircleRayWork->transX = ray->x * kjataCircleSize >> 12;
+    kjataCircleRayWork->transY = 0;
+    kjataCircleRayWork->transZ = (ray->z * kjataCircleSize >> 12) - 0x1388;
+    PsxCompMatrix((PsxMatrix *)kjataSceneView, (char *)((int)kjataCircleRayWork + 16), (PsxMatrixNode *)((int)kjataCircleRayWork + 16));
+    PsxScaleMatrix((PsxMatrix *)((int)kjataCircleRayWork + 16), kjataCircleRayWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)kjataCircleRayWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)kjataCircleRayWork + 16));
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&kjataCircleRayRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        ray->frame++;
     }
 }
 
-/* @draft 0x00500283 ff7 func_00500283 */
-void func_00500283(void)
+/* WHAT IT DOES: Starts the glints above the glow on the ground.
+ * HOW: One every second frame for 30 frames, 500 to 1500 units from the middle and up to 1000
+ *      above the ground, in chance sizes.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00500283 ff7 StartKjataGlints */
+void StartKjataGlints(void)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    S_00500283_m10 *local_10c;
-    S_00500283_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    int sizeChance;
+    int chanceHeight;
+    int distanceChance;
+    ShownEffectTask *glint;
+    EffectTask *starter;
+    int distance;
+    int oneAngle;
 
-    local_Ch = (S_00500283_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    starter = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (!(local_Ch->f02 % 2)) {
-        local_10c = (S_00500283_m10 *)(func_005BEBC0((int)func_005003DC) * 32 + (int)&D_00BECDC8[0].f00);
-        local_4i = rand() & 0xfff;
+    if (!(starter->frame % 2)) {
+        glint = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunKjataGlint)];
+        oneAngle = rand() & 0xfff;
         if (0) {
-            local_14d = 0x5dc;
+            distanceChance = 0x5dc;
         } else {
-            local_14d = rand() % 1000 + 500;
+            distanceChance = rand() % 1000 + 500;
         }
-        local_8g = local_14d;
-        local_10c->f04 = local_8g * func_00661FF8(local_4i) >> 12;
+        distance = distanceChance;
+        glint->x = distance * PsxSin(oneAngle) >> 12;
         if (0) {
-            local_18f = 0;
+            chanceHeight = 0;
         } else {
-            local_18f = rand() % 1000 - 1000;
+            chanceHeight = rand() % 1000 - 1000;
         }
-        local_10c->f06 = *(u16 *)&local_18f;
-        local_10c->f08 = local_8g * func_00661FBD(local_4i) >> 12;
+        glint->y = *(u16 *)&chanceHeight;
+        glint->z = distance * PsxCos(oneAngle) >> 12;
         if (0) {
-            local_1Ck = 0x1000;
+            sizeChance = 0x1000;
         } else {
-            local_1Ck = rand() % 0xe00 + 512;
+            sizeChance = rand() % 0xe00 + 512;
         }
-        local_10c->f14 = local_1Ck;
+        glint->valueC = sizeChance;
     }
-    local_Ch->f02++;
-    if (local_Ch->f02 >= 30) {
-        local_Ch->f00 = 0xffff;
+    starter->frame++;
+    if (starter->frame >= 30) {
+        starter->state = 0xffff;
     }
 }
 
-/* @draft 0x005003DC ff7 func_005003DC */
-void func_005003DC(void)
+/* WHAT IT DOES: Draws one glint above the glow on the ground.
+ * HOW: Faces the camera, comes in 2 frames and fades in 4.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005003DC ff7 RunKjataGlint */
+void RunKjataGlint(void)
 {
-    int local_10i;
-    S_005003DC_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int progress;
+    ShownEffectTask *theGlint;
+    int time;
+    int size;
 
-    local_Cd = (S_005003DC_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008713D8 = func_00688905(3, D_00B3C9EC);
-    local_8e = local_Cd->f02;
-    if (local_8e < 2) {
-        local_10i = (local_8e << 12) / 2;
-        local_4i = local_Cd->f14 * local_10i >> 12;
-        D_008713E2 = 0;
+    theGlint = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    kjataGlintRequest = GetDrawingOfSet(3, kjataSet);
+    time = theGlint->frame;
+    if (time < 2) {
+        progress = (time << 12) / 2;
+        size = theGlint->valueC * progress >> 12;
+        kjataGlintFade = 0;
     } else {
-        local_8e -= 2;
-        if (local_8e < 4) {
-            local_10i = (local_8e << 12) / 4;
-            local_4i = local_Cd->f14;
-            D_008713E2 = local_10i;
+        time -= 2;
+        if (time < 4) {
+            progress = (time << 12) / 4;
+            size = theGlint->valueC;
+            kjataGlintFade = progress;
         } else {
-            local_Cd->f00 = 0xffff;
+            theGlint->state = 0xffff;
             return;
         }
     }
-    func_004FC576((P_009E5084 *)((int)local_Cd + 4), local_4i, 0);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008713D8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    PlaceKjataBillboard((EffectScratchVector *)((int)theGlint + 4), size, 0);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&kjataGlintRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        theGlint->frame++;
     }
 }
 
-/* The round surface at D_008713E8: 33 rings of 16 points, then one record of 24 words for each quad
+/* The round surface at kjataWaveMesh: 33 rings of 16 points, then one record of 24 words for each quad
  * between two rings. */
 struct WaveMesh {
     /* 0x0000 */ s16 points[33][16][4];
     /* 0x1080 */ int prims[32][16][24];
 };
 
-/* WHAT IT DOES: Draws a round surface whose waves die down.
- * HOW: Waits 13 frames, building the mesh on the first. Then the waves get lower over 30 frames and stay
- *      flat for 32 more. All 32 rings of 16 quads are drawn in one colour, from one of two sets of packets.
- * Entry: nothing. Exit: nothing; the task is ended or its frame count goes up. */
-/* @implements 0x005004EF ff7 func_005004EF */
-void func_005004EF(void)
+/* WHAT IT DOES: Draws a round surface whose waves die down: the ground that Kjata sets moving.
+ * HOW: Waits 13 frames, building the mesh on the first. Then the waves get lower over 30 frames
+ *      and stay flat for 32 more. All 32 rings of 16 quads are drawn in one colour, from one of
+ *      two sets of packets. The number of the set is put back to 0 before each drawing, so only
+ *      the first set is ever used. The surface shows a picture of the ground of the stage.
+ * Entry: nothing.
+ * Exit: nothing; the task is ended or its frame count goes up. */
+/* @implements 0x005004EF ff7 RunKjataGroundWave */
+void RunKjataGroundWave(void)
 {
-    int local_20k;
-    int local_1Cl;
-    S_005004EF_m18 *local_18g;
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    S_005004EF_m8 *local_8g;
-    int local_4i;
+    int colour;
+    int column;
+    KjataWaveQuad *waveQuad;
+    int ringHere;
+    int progress;
+    int curWaveHeight;
+    EffectTask *taskNow;
+    int time;
 
-    local_8g = (S_005004EF_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B3C9E8 & 1)) {
-        D_00B3C9E8 |= 1;
-        D_00B3C9B4 = func_00660AC0(0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!(kjataWaveWorkReady & 1)) {
+        kjataWaveWorkReady |= 1;
+        kjataWaveWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    local_4i = local_8g->f02;
-    if (local_4i < 13) {
-        if (!local_4i) {
-            func_005007C8();
-            func_005009CE();
+    time = taskNow->frame;
+    if (time < 13) {
+        if (!time) {
+            PrepareKjataGroundPicture();
+            BuildKjataWaveMesh();
         }
     } else {
-        if (!D_00DB2454) {
-            local_4i -= 13;
-            if (local_4i < 30) {
-                for (local_14e = 0; local_14e < 1; local_14e++) {
-                    local_10c = (local_4i + local_14e << 12) / 30;
-                    local_Ch = (local_10c * -1000 >> 12) + 1000;
-                    func_00500E76(-((func_00661FF8(local_10c * 5) + 0x1000) / 2) * local_Ch >> 12);
+        if (!battlePaused) {
+            time -= 13;
+            if (time < 30) {
+                for (ringHere = 0; ringHere < 1; ringHere++) {
+                    progress = (time + ringHere << 12) / 30;
+                    curWaveHeight = (progress * -1000 >> 12) + 1000;
+                    PushKjataWave(-((PsxSin(progress * 5) + 0x1000) / 2) * curWaveHeight >> 12);
                 }
             } else {
-                local_4i -= 30;
-                if (local_4i < 32) {
-                    for (local_14e = 0; local_14e < 1; local_14e++) {
-                        func_00500E76(0);
+                time -= 30;
+                if (time < 32) {
+                    for (ringHere = 0; ringHere < 1; ringHere++) {
+                        PushKjataWave(0);
                     }
                 } else {
-                    local_8g->f00 = 0xffff;
+                    taskNow->state = 0xffff;
                     return;
                 }
             }
         }
-        func_00662E1F(D_00BF7578, D_00BF7579, D_00BF757A);
-        func_0066BCF7((S_0066BCF7_8 *)D_00871438, D_00BF757C, (P_00A76A28 *)(int)&local_20k);
-        local_20k = local_20k & 0xffffff | 0x2c000000;
-        func_00663133((S_00663133_8 *)D_00B3C138);
-        func_006631C7((S_00660E0B_8 *)D_00B3C138);
-        D_00B3C0AC = 0;
-        func_00666D40();
-        func_00666D6A(11, 4, func_00429924(D_00870E78));
-        for (local_14e = 0; local_14e < 32; local_14e++) {
-            for (local_1Cl = 0; local_1Cl < 16; local_1Cl++) {
-                local_18g = (S_005004EF_m18 *)(((WaveMesh *)D_008713E8)->prims[local_14e][local_1Cl]);
-                D_00B3C9B4->f00 = (int)func_0066767F(local_18g->f00, local_18g->f04, local_18g->f08, local_18g->f0C, (int)D_00B3C9B4 + 4, (int *)((int)D_00B3C9B4 + 8));
-                if (!(D_00B3C9B4->f08 & 0x60000)) {
-                    local_18g[D_00B3C0AC].f14 = local_20k;
-                    func_00669EEE((S_00669EEE_m64 *)((int)local_18g + D_00B3C0AC * 40 + 16));
+        PsxSetFarColour(stageColourRed, stageColourGreen, stageColourBlue);
+        PsxDpqColour((ColourBytes *)kjataWaveColour, stageFadeLevel, (ColourBytes *)&colour);
+        colour = colour & 0xffffff | 0x2c000000;
+        PsxSetRotMatrix((PsxTurnMatrix *)kjataSceneView);
+        PsxSetTransMatrix((PsxMatrixNode *)kjataSceneView);
+        kjataWavePacketSet = 0;
+        UpdateGteMatrices();
+        SetPrimitiveSprite(11, 4, (int)GetEffectTexture(kjataGroundPictureSlot));
+        for (ringHere = 0; ringHere < 32; ringHere++) {
+            for (column = 0; column < 16; column++) {
+                waveQuad = (KjataWaveQuad *)((WaveMesh *)kjataWaveMesh)->prims[ringHere][column];
+                kjataWaveWork->x = (int)PsxRotAverage4((QuadCorners *)waveQuad->point0, (SmokeEffectTask *)waveQuad->point1, (TrailEdge *)waveQuad->point2, (SmokeEffectTask *)waveQuad->point3, (int)kjataWaveWork + 4, (int *)((int)kjataWaveWork + 8));
+                if (!(kjataWaveWork->z & 0x60000)) {
+                    waveQuad[kjataWavePacketSet].colour = colour;
+                    DrawPsxPrimitive((PsxPacket *)((int)waveQuad + kjataWavePacketSet * 40 + 16));
                 }
             }
         }
-        D_00B3C0AC ^= 1;
+        kjataWavePacketSet ^= 1;
     }
-    if (!D_00DB2454) {
-        local_8g->f02++;
+    if (!battlePaused) {
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x005007C8 ff7 func_005007C8 */
-void func_005007C8(void)
+/* WHAT IT DOES: Chooses how the picture of the ground is taken for the wave.
+ * HOW: 128 pixels wide and high, or 256 in the high screen mode. The ground is seen from
+ *      straight above, moved so that the scene is in the middle and turned with the scene.
+ * Entry: nothing.
+ * Exit: the picture is asked for. */
+/* @implements 0x005007C8 ff7 PrepareKjataGroundPicture */
+void PrepareKjataGroundPicture(void)
 {
-    int local_20m[8];
+    int groundMatrix[8];
 
-    if (D_0099E20C != 2) {
-        D_00871430 = D_0099C3FC;
-        D_00871432 = D_0099C400;
-        D_00871436 = 128;
-        D_00871434 = D_00871436;
+    if (battleResolutionMode != 2) {
+        kjataGroundPictureLeft = battleViewX;
+        kjataGroundPictureTop = battleViewY;
+        kjataGroundPictureHeight = 128;
+        kjataGroundPictureWidth = kjataGroundPictureHeight;
     } else {
-        D_00871430 = D_0099C3FC;
-        D_00871432 = D_0099C400;
-        D_00871436 = 256;
-        D_00871434 = D_00871436;
+        kjataGroundPictureLeft = battleViewX;
+        kjataGroundPictureTop = battleViewY;
+        kjataGroundPictureHeight = 256;
+        kjataGroundPictureWidth = kjataGroundPictureHeight;
     }
-    D_00871420 = D_00B3C9C0;
-    D_00871410 = D_00871420;
-    if (D_00B3C122) {
-        D_0087142A = D_00B3C9DA;
+    kjataGroundPictureScaleZ = kjataSceneMatrix;
+    kjataGroundPictureMatrix = kjataGroundPictureScaleZ;
+    if (kjataSceneYaw) {
+        kjataGroundPictureZ = kjataSceneZ;
     } else {
-        D_0087142A = -D_00B3C9DA;
+        kjataGroundPictureZ = -kjataSceneZ;
     }
-    func_00661945((S_005D2B8F_C *)D_008713F0, (char *)&D_00871410, (S_00660E0B_8 *)(int)local_20m);
-    func_005008A5((S_00663133_8 *)(int)local_20m, (S_005008A5_C *)&D_00871430);
+    PsxCompMatrix((PsxMatrix *)kjataGroundViewMatrix, (char *)&kjataGroundPictureMatrix, (PsxMatrixNode *)groundMatrix);
+    TakeKjataGroundPicture((PsxTurnMatrix *)groundMatrix, (PsxShortVector *)&kjataGroundPictureLeft);
 }
 
-/* @draft 0x005008A5 ff7 func_005008A5 */
-void func_005008A5(S_00663133_8 *arg0, S_005008A5_C *arg1)
+/* WHAT IT DOES: Asks for a texture with the ground of the stage as seen through a matrix.
+ * HOW: Does nothing when the battle's resources or its stage are missing. The texture is taken
+ *      from the four run-time places.
+ * Entry: the matrix and the part of the screen.
+ * Exit: the texture place is kept. */
+/* @implements 0x005008A5 ff7 TakeKjataGroundPicture */
+void TakeKjataGroundPicture(PsxTurnMatrix *groundMatrix, PsxShortVector *area)
 {
-    S_00428FFC_mC *local_8a;
-    S_004A9F41_m10 *local_4i;
+    int loadedStage;
+    PictureCopyRequest *copy;
 
-    func_00663133(arg0);
-    func_006631C7((S_00660E0B_8 *)arg0);
-    if (D_0099F688 && *(int *)D_0099F688) {
-        local_8a = (S_00428FFC_mC *)*(int *)D_0099F688;
-        local_4i = func_0042989E();
-        if (local_4i) {
-            local_4i->f00 = 1;
-            local_4i->f04 = func_005E37AE(1, local_8a);
-            func_006612A9(arg0, (S_006612A9_C *)((int)local_4i + 136));
-            local_4i->fC8 = 1;
-            local_4i->fCC = 12;
-            local_4i->fD0 = 1;
-            local_4i->fD0 = 4;
-            local_4i->fDC = arg1->f00;
-            local_4i->fE0 = arg1->f02;
-            local_4i->fE4 = arg1->f04;
-            local_4i->fE8 = arg1->f06;
-            local_4i->f10C = 1;
-            local_4i->f110 = 1;
-            D_00870E78 = local_4i->f114;
+    PsxSetRotMatrix(groundMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)groundMatrix);
+    if (battleResources && *(int *)battleResources) {
+        loadedStage = *(int *)battleResources;
+        copy = TakeEffectTexture();
+        if (copy) {
+            copy->source = 1;
+            copy->model = GetStagePart(1, loadedStage);
+            PsxMatrixToTransposedFloat(groundMatrix, (Matrix4 *)((int)copy + 136));
+            copy->colourKeyOn = 1;
+            copy->textureKind = 12;
+            copy->blendKind = 1;
+            copy->blendKind = 4;
+            copy->left = area->x;
+            copy->top = area->y;
+            copy->width = area->z;
+            copy->height = area->height;
+            copy->stepX = 1;
+            copy->stepY = 1;
+            kjataGroundPictureSlot = copy->slot;
         }
     }
 }
 
-/* WHAT IT DOES: Builds the mesh of the round surface: the quads of 32 rings and the points of 33.
- * HOW: Each quad gets the addresses of its four points and texture coordinates from a circle that grows
- *      with the ring. The coordinates are halved in low resolution. The points lie on circles in one plane,
- *      moved back by 5000.
- * Entry: nothing. Exit: nothing; the mesh is filled in. */
-/* @implements 0x005009CE ff7 func_005009CE */
-void func_005009CE(void)
+/* WHAT IT DOES: Builds the mesh of the round surface: the quads of 32 rings and the points of
+ *      33.
+ * HOW: Each quad gets the addresses of its four points and texture coordinates from a circle
+ *      that grows with the ring. The coordinates are halved in low resolution. The points lie
+ *      on circles in one plane, moved back by 5000.
+ * Entry: nothing.
+ * Exit: nothing; the mesh is filled in. */
+/* @implements 0x005009CE ff7 BuildKjataWaveMesh */
+void BuildKjataWaveMesh(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    S_005009CE_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int nextAngle;
+    int packetSet;
+    int angle;
+    int column;
+    KjataNewWaveQuad *waveQuad;
+    int ring;
+    int thisOuterRadius;
+    int innerRadiusKept;
 
-    for (local_Ch = 0; local_Ch < 32; local_Ch++) {
-        local_4i = local_Ch * 4;
-        local_8g = local_4i + 4 < 128 ? local_4i + 4 : 127;
-        for (local_14e = 0; local_14e < 16; local_14e++) {
-            local_10c = (S_005009CE_m10 *)(((WaveMesh *)D_008713E8)->prims[local_Ch][local_14e]);
-            local_10c->f00 = (int)D_008713E8 + local_Ch * 128 + local_14e * 8;
-            local_10c->f04 = (int)D_008713E8 + local_Ch * 128 + (local_14e + 1) % 16 * 8;
-            local_10c->f08 = (int)D_008713E8 + (local_Ch + 1) * 128 + local_14e * 8;
-            local_10c->f0C = (int)D_008713E8 + (local_Ch + 1) * 128 + (local_14e + 1) % 16 * 8;
-            local_18g = (local_14e << 12) / 16;
-            local_20k = (local_14e + 1 << 12) / 16;
-            for (local_1Cl = 0; local_1Cl < 1; local_1Cl++) {
-                *(int *)((char *)local_10c + local_1Cl * 40 + 16) = 0x9000000;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 28) = (local_4i * func_00661FF8(local_18g) >> 12) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 29) = (local_4i * func_00661FBD(local_18g) >> 12) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 36) = (local_4i * func_00661FF8(local_20k) >> 12) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 37) = (local_4i * func_00661FBD(local_20k) >> 12) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 44) = (local_8g * func_00661FF8(local_18g) >> 12) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 45) = (local_8g * func_00661FBD(local_18g) >> 12) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 52) = (local_8g * func_00661FF8(local_20k) >> 12) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 53) = (local_8g * func_00661FBD(local_20k) >> 12) + 128;
-                *(s16 *)((char *)local_10c + local_1Cl * 40 + 38) = 300;
-                if (D_0099E20C != 2) {
-                    *(u8 *)((char *)local_10c + local_1Cl * 40 + 28) >>= 1;
-                    *(u8 *)((char *)local_10c + local_1Cl * 40 + 29) >>= 1;
-                    *(u8 *)((char *)local_10c + local_1Cl * 40 + 36) >>= 1;
-                    *(u8 *)((char *)local_10c + local_1Cl * 40 + 37) >>= 1;
-                    *(u8 *)((char *)local_10c + local_1Cl * 40 + 44) >>= 1;
-                    *(u8 *)((char *)local_10c + local_1Cl * 40 + 45) >>= 1;
-                    *(u8 *)((char *)local_10c + local_1Cl * 40 + 52) >>= 1;
-                    *(u8 *)((char *)local_10c + local_1Cl * 40 + 53) >>= 1;
+    for (ring = 0; ring < 32; ring++) {
+        innerRadiusKept = ring * 4;
+        thisOuterRadius = innerRadiusKept + 4 < 128 ? innerRadiusKept + 4 : 127;
+        for (column = 0; column < 16; column++) {
+            waveQuad = (KjataNewWaveQuad *)((WaveMesh *)kjataWaveMesh)->prims[ring][column];
+            waveQuad->point0 = (int)kjataWaveMesh + ring * 128 + column * 8;
+            waveQuad->point1 = (int)kjataWaveMesh + ring * 128 + (column + 1) % 16 * 8;
+            waveQuad->point2 = (int)kjataWaveMesh + (ring + 1) * 128 + column * 8;
+            waveQuad->point3 = (int)kjataWaveMesh + (ring + 1) * 128 + (column + 1) % 16 * 8;
+            angle = (column << 12) / 16;
+            nextAngle = (column + 1 << 12) / 16;
+            for (packetSet = 0; packetSet < 1; packetSet++) {
+                *(int *)((char *)waveQuad + packetSet * 40 + 16) = 0x9000000;
+                *(u8 *)((char *)waveQuad + packetSet * 40 + 28) = (innerRadiusKept * PsxSin(angle) >> 12) + 128;
+                *(u8 *)((char *)waveQuad + packetSet * 40 + 29) = (innerRadiusKept * PsxCos(angle) >> 12) + 128;
+                *(u8 *)((char *)waveQuad + packetSet * 40 + 36) = (innerRadiusKept * PsxSin(nextAngle) >> 12) + 128;
+                *(u8 *)((char *)waveQuad + packetSet * 40 + 37) = (innerRadiusKept * PsxCos(nextAngle) >> 12) + 128;
+                *(u8 *)((char *)waveQuad + packetSet * 40 + 44) = (thisOuterRadius * PsxSin(angle) >> 12) + 128;
+                *(u8 *)((char *)waveQuad + packetSet * 40 + 45) = (thisOuterRadius * PsxCos(angle) >> 12) + 128;
+                *(u8 *)((char *)waveQuad + packetSet * 40 + 52) = (thisOuterRadius * PsxSin(nextAngle) >> 12) + 128;
+                *(u8 *)((char *)waveQuad + packetSet * 40 + 53) = (thisOuterRadius * PsxCos(nextAngle) >> 12) + 128;
+                *(s16 *)((char *)waveQuad + packetSet * 40 + 38) = 300;
+                if (battleResolutionMode != 2) {
+                    *(u8 *)((char *)waveQuad + packetSet * 40 + 28) >>= 1;
+                    *(u8 *)((char *)waveQuad + packetSet * 40 + 29) >>= 1;
+                    *(u8 *)((char *)waveQuad + packetSet * 40 + 36) >>= 1;
+                    *(u8 *)((char *)waveQuad + packetSet * 40 + 37) >>= 1;
+                    *(u8 *)((char *)waveQuad + packetSet * 40 + 44) >>= 1;
+                    *(u8 *)((char *)waveQuad + packetSet * 40 + 45) >>= 1;
+                    *(u8 *)((char *)waveQuad + packetSet * 40 + 52) >>= 1;
+                    *(u8 *)((char *)waveQuad + packetSet * 40 + 53) >>= 1;
                 }
             }
         }
     }
-    for (local_Ch = 0; local_Ch < 33; local_Ch++) {
-        local_4i = local_Ch < 32 ? local_Ch * 4 * 96 : 0x2fa0;
-        for (local_14e = 0; local_14e < 16; local_14e++) {
-            local_18g = (local_14e << 12) / 16;
-            *(s16 *)((char *)D_008713E8 + local_Ch * 128 + local_14e * 8) = local_4i * func_00661FF8(local_18g) >> 12;
-            *(s16 *)((char *)D_008713E8 + local_Ch * 128 + local_14e * 8 + 2) = 0;
-            *(s16 *)((char *)D_008713E8 + local_Ch * 128 + local_14e * 8 + 4) = (-local_4i * func_00661FBD(local_18g) >> 12) - 0x1388;
+    for (ring = 0; ring < 33; ring++) {
+        innerRadiusKept = ring < 32 ? ring * 4 * 96 : 0x2fa0;
+        for (column = 0; column < 16; column++) {
+            angle = (column << 12) / 16;
+            *(s16 *)((char *)kjataWaveMesh + ring * 128 + column * 8) = innerRadiusKept * PsxSin(angle) >> 12;
+            *(s16 *)((char *)kjataWaveMesh + ring * 128 + column * 8 + 2) = 0;
+            *(s16 *)((char *)kjataWaveMesh + ring * 128 + column * 8 + 4) = (-innerRadiusKept * PsxCos(angle) >> 12) - 0x1388;
         }
     }
 }
 
-/* @draft 0x00500E76 ff7 func_00500E76 */
-void func_00500E76(s16 arg0)
+/* WHAT IT DOES: Lets the waves of the surface run outwards by one ring.
+ * HOW: Each ring takes the heights of the ring inside it; the innermost one gets the new
+ *      height.
+ * Entry: the new height.
+ * Exit: nothing. */
+/* @implements 0x00500E76 ff7 PushKjataWave */
+void PushKjataWave(s16 height)
 {
-    int local_8a;
-    int local_4i;
+    int column;
+    int ring;
 
-    for (local_4i = 32; local_4i > 0; local_4i--) {
-        for (local_8a = 0; local_8a < 16; local_8a++) {
-            *(s16 *)((char *)D_008713E8 + local_4i * 128 + local_8a * 8 + 2) = *(s16 *)((char *)D_008713E8 + (local_4i - 1) * 128 + local_8a * 8 + 2);
+    for (ring = 32; ring > 0; ring--) {
+        for (column = 0; column < 16; column++) {
+            *(s16 *)((char *)kjataWaveMesh + ring * 128 + column * 8 + 2) = *(s16 *)((char *)kjataWaveMesh + (ring - 1) * 128 + column * 8 + 2);
         }
     }
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        *(s16 *)((char *)D_008713E8 + local_4i * 8 + 2) = arg0;
+    for (ring = 0; ring < 16; ring++) {
+        *(s16 *)((char *)kjataWaveMesh + ring * 8 + 2) = height;
     }
 }
 
-/* @draft 0x00500F0F ff7 func_00500F0F */
-void func_00500F0F(s16 arg0)
+/* WHAT IT DOES: Starts the task that lets one actor ride on the wave.
+ * HOW: The number of the actor is kept in the word that ends the task.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x00500F0F ff7 StartKjataWaveRider */
+void StartKjataWaveRider(s16 actor)
 {
-    s16 *local_4i;
+    s16 *riderState;
 
-    local_4i = (s16 *)(func_005BEBC0((int)func_00500F3C) * 32 + (int)&D_00BECDC8[0].f00);
-    *local_4i = arg0;
+    riderState = (s16 *)(StartEffectTask((int)RunKjataWaveRider) * 32 + (int)&effectTasks[0].state);
+    *riderState = actor;
 }
 
-/* @draft 0x00500F3C ff7 func_00500F3C */
-void func_00500F3C(void)
+/* WHAT IT DOES: Moves one actor up and down with the wave.
+ * HOW: Works out how far the actor stands from the middle of the wave and mixes the heights of
+ *      the two rings beside it, which are 384 units apart. The shadow is switched off as soon
+ *      as the height changes. After 75 frames height and shadow are put back.
+ * Entry: none; reads the running effect task; its state is the actor.
+ * Exit: the actor's height is set. */
+/* @implements 0x00500F3C ff7 RunKjataWaveRider */
+void RunKjataWaveRider(void)
 {
-    S_00500F3C_m10 *local_10i;
-    S_00500F3C_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    ActorState *actor;
+    EffectTask *riderTask;
+    int distance;
+    int fraction;
 
-    local_Cd = (S_00500F3C_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i = (S_00500F3C_m10 *)(local_Cd->f00 * 0x1aec + (int)&D_00BD2828[0].f00);
-    if (!(D_00B3C200 & 1)) {
-        D_00B3C200 |= 1;
-        D_00B3B4A8 = (P_009E5084 *)func_00660AC0(0);
+    riderTask = &effectTasks[currentEffectTask];
+    actor = &battleActorStates[riderTask->state];
+    if (!(kjataRiderWorkReady & 1)) {
+        kjataRiderWorkReady |= 1;
+        kjataRiderWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (!local_Cd->f02) {
-            local_Cd->f06 = local_10i->f168;
-            local_Cd->f04 = local_10i->f25;
+        if (!riderTask->frame) {
+            riderTask->y = actor->y;
+            riderTask->x = actor->displayFlags;
         }
-        D_00B3B4A8->f02 = 0;
-        D_00B3B4A8->f00 = 0;
-        D_00B3B4A8->f04 = 0xec78;
-        func_006617FF((S_005D2B8F_C *)&D_00B3C9C0, D_00B3B4A8, (P_00BADF18 *)D_00B3B4A8);
-        D_00B3B4A8->f08 = local_10i->f166 - (D_00B3B4A8->f00 + D_00B3C9D2);
-        D_00B3B4A8->f0C = 0;
-        D_00B3B4A8->f10 = local_10i->f16A - (D_00B3B4A8->f04 + D_00B3C9DA);
-        local_8e = func_006631F6(func_00663370((P_00A21A58 *)((int)D_00B3B4A8 + 8), (P_00A21A58 *)((int)D_00B3B4A8 + 8)));
-        local_4i = (local_8e % 384 << 12) / 384;
-        local_8e /= 384;
-        local_10i->f168 = D_008713E8[local_8e].f02 * (0x1000 - local_4i) + D_008713E8[local_8e + 1].f02 * local_4i >> 12;
-        if (local_10i->f168 != local_Cd->f06) {
-            local_10i->f25 |= 0x10;
+        kjataRiderWork->y = 0;
+        kjataRiderWork->x = 0;
+        kjataRiderWork->z = 0xec78;
+        PsxApplyMatrixSV((PsxMatrix *)&kjataSceneMatrix, kjataRiderWork, (PointWork *)kjataRiderWork);
+        kjataRiderWork->scaleX = actor->x - (kjataRiderWork->x + kjataSceneX);
+        kjataRiderWork->scaleY = 0;
+        kjataRiderWork->scaleZ = actor->z - (kjataRiderWork->z + kjataSceneZ);
+        distance = PsxSquareRoot0(PsxVectorNormal((EffectScratchWork *)((int)kjataRiderWork + 8), (EffectScratchWork *)((int)kjataRiderWork + 8)));
+        fraction = (distance % 384 << 12) / 384;
+        distance /= 384;
+        actor->y = kjataWaveMesh[distance].height * (0x1000 - fraction) + kjataWaveMesh[distance + 1].height * fraction >> 12;
+        if (actor->y != riderTask->y) {
+            actor->displayFlags |= 0x10;
         }
-        local_Cd->f02++;
-        if (local_Cd->f02 >= 75) {
-            local_10i->f168 = local_Cd->f06;
-            local_10i->f25 = local_10i->f25 & ~0x10 | local_Cd->f04 & 0x10;
-            local_Cd->f00 = 0xffff;
+        riderTask->frame++;
+        if (riderTask->frame >= 75) {
+            actor->y = riderTask->y;
+            actor->displayFlags = actor->displayFlags & ~0x10 | riderTask->x & 0x10;
+            riderTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0050116F ff7 func_0050116F */
-void func_0050116F(s16 arg0, s16 arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Starts a shake of the camera.
+ * HOW: Only notes the four values in the new task.
+ * Entry: how strong it is, and the frames it grows, stays and dies down.
+ * Exit: nothing. */
+/* @implements 0x0050116F ff7 StartKjataShake */
+void StartKjataShake(s16 strength, s16 growFrames, s16 holdFrames, s16 fadeFrames)
 {
-    S_0050116F_m4 *local_4i;
+    EffectTask *shake;
 
-    local_4i = (S_0050116F_m4 *)(func_005BEBC0((int)func_005011BE) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
-    local_4i->f08 = arg2;
-    local_4i->f0A = arg3;
+    shake = &effectTasks[StartEffectTask((int)RunKjataShake)];
+    shake->x = strength;
+    shake->y = growFrames;
+    shake->z = holdFrames;
+    shake->valueA = fadeFrames;
 }
 
-/* @draft 0x005011BE ff7 func_005011BE */
-void func_005011BE(void)
+/* WHAT IT DOES: Shakes the camera up and down.
+ * HOW: The strength grows, stays and dies down in the frames given; the direction changes in
+ *      every frame.
+ * Entry: none; reads the running effect task.
+ * Exit: the camera's shake is set, and 0 at the end. */
+/* @implements 0x005011BE ff7 RunKjataShake */
+void RunKjataShake(void)
 {
-    int local_10i;
-    S_005011BE_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int theProgress;
+    EffectTask *shake;
+    int time;
+    int theStrength;
 
-    local_Cd = (S_005011BE_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    shake = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_8e = local_Cd->f02;
-        if (local_8e < local_Cd->f06) {
-            local_10i = (local_8e << 12) / local_Cd->f06;
-            local_4i = local_Cd->f04 * local_10i >> 12;
+        time = shake->frame;
+        if (time < shake->y) {
+            theProgress = (time << 12) / shake->y;
+            theStrength = shake->x * theProgress >> 12;
         } else {
-            local_8e -= local_Cd->f06;
-            if (local_8e < local_Cd->f08) {
-                local_4i = local_Cd->f04;
+            time -= shake->y;
+            if (time < shake->z) {
+                theStrength = shake->x;
             } else {
-                local_8e -= local_Cd->f08;
-                if (local_8e < local_Cd->f0A) {
-                    local_10i = (local_8e << 12) / local_Cd->f0A;
-                    local_4i = local_Cd->f04 * (0x1000 - local_10i) >> 12;
+                time -= shake->z;
+                if (time < shake->valueA) {
+                    theProgress = (time << 12) / shake->valueA;
+                    theStrength = shake->x * (0x1000 - theProgress) >> 12;
                 } else {
-                    local_Cd->f00 = 0xffff;
-                    D_00BEE208 = 0;
+                    shake->state = 0xffff;
+                    cameraShakeY = 0;
                     return;
                 }
             }
         }
-        D_00BEE208 = local_Cd->f02 & 1 ? local_4i : -local_4i;
-        local_Cd->f02++;
+        cameraShakeY = shake->frame & 1 ? theStrength : -theStrength;
+        shake->frame++;
     }
 }
 
-/* @draft 0x005012E7 ff7 func_005012E7 */
-void func_005012E7(void)
+/* WHAT IT DOES: Turns the whole screen white for a moment at the start of the summon.
+ * HOW: The white comes in 7 frames and, from frame 12 on, goes again in 10.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005012E7 ff7 FlashKjataScreenWhite */
+void FlashKjataScreenWhite(void)
 {
-    S_005012E7_m4 *local_4i;
+    EffectTask *whitening;
 
-    local_4i = (S_005012E7_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    whitening = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_005BFAB7(7);
+        if (!whitening->frame) {
+            FadeScreenToWhite(7);
         }
-        if (local_4i->f02 == 12) {
-            func_005BFBAC(10);
-            local_4i->f00 = 0xffff;
+        if (whitening->frame == 12) {
+            FadeScreenFromWhite(10);
+            whitening->state = 0xffff;
         }
-        local_4i->f02++;
+        whitening->frame++;
     }
 }

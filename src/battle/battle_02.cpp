@@ -1,141 +1,158 @@
 #include "game.h"
 
-/* @draft 0x00431BF0 ff7 func_00431BF0 */
-void func_00431BF0(int arg0)
+/* WHAT IT DOES: Takes the answer the player gave to a question asked in battle.
+ * HOW: Bit 0 says that there is an answer, bit 1 that it is yes.
+ * Entry: not 0 for yes.
+ * Exit: nothing; battlePromptAnswer is set. */
+/* @implements 0x00431BF0 ff7 AnswerBattlePrompt */
+void AnswerBattlePrompt(int isYes)
 {
-    int local_4i;
+    int answer;
 
-    local_4i = 1;
-    if (arg0) {
-        local_4i |= 2;
+    answer = 1;
+    if (isYes) {
+        answer |= 2;
     }
-    D_0099F808 = local_4i;
+    battlePromptAnswer = answer;
 }
 
-/* @draft 0x00431C16 ff7 func_00431C16 */
-int func_00431C16(void)
+/* WHAT IT DOES: Asks between two battles of the arena whether the player goes on, and turns the
+ *      reels when he does.
+ * HOW: Goes on by one step in a call. The turn gauges stop, all members are taken out of the
+ *      line for commands, four rounds of animations are played, and window 28 opens. While the
+ *      player thinks the animations go on. A yes applies the handicap of the reels.
+ * Entry: nothing.
+ * Exit: 1 when the player goes on, 0 otherwise; arenaPromptDone is 1 after the last step. */
+/* @implements 0x00431C16 ff7 RunArenaPrompt */
+int RunArenaPrompt(void)
 {
-    int unused_Cj;
-    int local_8;
-    int local_4i;
+    int notUsed;
+    int member;
+    int goesOn;
 
-    local_4i = 0;
-    switch (D_0099F80C) {
+    goesOn = 0;
+    switch (arenaPromptStep) {
     case 0:
-        D_0099F808 = 0;
-        D_0099C77C |= 2;
-        for (local_8 = 0; local_8 < 3; local_8++) {
-            func_004350A9(0, local_8, 4, 0);
+        battlePromptAnswer = 0;
+        specialBattleFlags |= 2;
+        for (member = 0; member < 3; member++) {
+            QueueBattleEvent(0, member, 4, 0);
         }
-        D_0099F80C = 1;
+        arenaPromptStep = 1;
     case 1:
-        func_00436EDA();
-        if (D_0099E218) {
-            D_0099E218 = 0;
-            D_0099F810++;
-            if (D_0099F810 >= 4) {
-                D_0099F810 = 0;
-                D_0099F80C = 2;
+        RunBattleAnimations();
+        if (animationsDone) {
+            animationsDone = 0;
+            arenaPromptRound++;
+            if (arenaPromptRound >= 4) {
+                arenaPromptRound = 0;
+                arenaPromptStep = 2;
             }
         }
-        D_0099E230 = 1;
+        arenaPromptWaitFrame = 1;
         break;
     case 2:
-        D_0091065C = 28;
-        func_006C6CB9(-1, -1, 28);
-        D_0099F80C = 3;
+        battleInputWindow = 28;
+        OpenBattleWindow(-1, -1, 28);
+        arenaPromptStep = 3;
     case 3:
-        switch (D_0099F814) {
+        switch (arenaPromptAnimating) {
         case 0:
-            if (D_0099F808) {
-                D_0099F814 = 0;
-                D_0099F80C = 4;
+            if (battlePromptAnswer) {
+                arenaPromptAnimating = 0;
+                arenaPromptStep = 4;
                 break;
             }
-            D_0099F814 = 1;
+            arenaPromptAnimating = 1;
         case 1:
-            func_00436EDA();
-            if (D_0099E218) {
-                D_0099E218 = 0;
-                D_0099F814 = 0;
+            RunBattleAnimations();
+            if (animationsDone) {
+                animationsDone = 0;
+                arenaPromptAnimating = 0;
             }
-            D_0099E230 = 1;
+            arenaPromptWaitFrame = 1;
         }
         break;
     case 4:
-        if (D_0099F808 & 2) {
-            func_006DA50E();
-            local_4i = 1;
+        if (battlePromptAnswer & 2) {
+            ApplyArenaHandicap();
+            goesOn = 1;
         }
-        D_0099F80C = 0;
-        D_0099C748 = 1;
+        arenaPromptStep = 0;
+        arenaPromptDone = 1;
     }
-    return local_4i;
+    return goesOn;
 }
 
-/* @draft 0x00431DB9 ff7 func_00431DB9 */
-int func_00431DB9(void)
+/* WHAT IT DOES: Asks in a battle of several parties whether to change to another party.
+ * HOW: Works like RunArenaPrompt with window 9. At the end the turn gauges run again and the
+ *      members come back into the line for commands.
+ * Entry: nothing.
+ * Exit: 1 when the party is to change, 0 otherwise; partySwitchPromptDone is 1 after the last
+ *        step. */
+/* @implements 0x00431DB9 ff7 RunPartySwitchPrompt */
+int RunPartySwitchPrompt(void)
 {
-    int local_8a;
-    int local_4i;
+    int member;
+    int switches;
 
-    local_4i = 0;
-    switch (D_0099F818) {
+    switches = 0;
+    switch (partySwitchStep) {
     case 0:
-        D_0099F808 = 0;
-        D_0099C77C |= 2;
-        for (local_8a = 0; local_8a < 3; local_8a++) {
-            func_004350A9(0, local_8a, 4, 0);
+        battlePromptAnswer = 0;
+        specialBattleFlags |= 2;
+        for (member = 0; member < 3; member++) {
+            QueueBattleEvent(0, member, 4, 0);
         }
-        D_0099F818 = 1;
+        partySwitchStep = 1;
     case 1:
-        func_00436EDA();
-        if (D_0099E218) {
-            D_0099E218 = 0;
-            D_0099F81C++;
-            if (D_0099F81C > 3) {
-                D_0099F81C = 0;
-                D_0099F818 = 2;
+        RunBattleAnimations();
+        if (animationsDone) {
+            animationsDone = 0;
+            partySwitchRound++;
+            if (partySwitchRound > 3) {
+                partySwitchRound = 0;
+                partySwitchStep = 2;
             }
         }
         break;
     case 2:
-        D_0091065C = 9;
-        func_006C6CB9(-1, -1, 9);
-        D_0099F818 = 3;
+        battleInputWindow = 9;
+        OpenBattleWindow(-1, -1, 9);
+        partySwitchStep = 3;
     case 3:
-        switch (D_0099F820) {
+        switch (partySwitchAnimating) {
         case 0:
-            if (D_0099F808) {
-                D_0099F820 = 0;
-                D_0099F818 = 4;
+            if (battlePromptAnswer) {
+                partySwitchAnimating = 0;
+                partySwitchStep = 4;
                 break;
             }
-            D_0099F820 = 1;
+            partySwitchAnimating = 1;
         case 1:
-            func_00436EDA();
-            if (D_0099E218) {
-                D_0099E218 = 0;
-                D_0099F820 = 0;
+            RunBattleAnimations();
+            if (animationsDone) {
+                animationsDone = 0;
+                partySwitchAnimating = 0;
             }
         }
-        if (D_0099F818 != 4) {
+        if (partySwitchStep != 4) {
             break;
         }
     case 4:
-        D_0099C77C &= 0xfffd;
-        for (local_8a = 0; local_8a < 3; local_8a++) {
-            func_004350A9(0, local_8a, 6, 0);
+        specialBattleFlags &= 0xfffd;
+        for (member = 0; member < 3; member++) {
+            QueueBattleEvent(0, member, 6, 0);
         }
-        if (D_0099F808 & 2) {
-            local_4i = 1;
+        if (battlePromptAnswer & 2) {
+            switches = 1;
         }
-        D_0099F818 = 0;
-        D_0099D09C = 1;
+        partySwitchStep = 0;
+        partySwitchPromptDone = 1;
         break;
     default:
-        D_0099F818 = 0;
-        D_0099D09C = 1;
+        partySwitchStep = 0;
+        partySwitchPromptDone = 1;
     }
-    return local_4i;
+    return switches;
 }

@@ -1,414 +1,507 @@
 #include "game.h"
 
-/* WHAT IT DOES: Starts DirectInput and sets up its two devices.
+/* WHAT IT DOES: Starts DirectInput and sets up keyboard, mouse and joystick.
  * HOW: Makes the DirectInput object for the program. Each of the two set-up routines that
- * succeeds is followed by its acquire routine, and the last call's result is kept.
- * Entry: the game object, which holds the program instance.
+ *      succeeds is followed by its acquire routine. The joystick is not read by DirectInput;
+ *      the system is asked whether there is one.
+ * Entry: the main record, which holds the program instance.
  * Exit: returns 1, or 0 if DirectInput could not be made. */
-/* @implements 0x0041EE10 ff7 func_0041EE10 */
-int func_0041EE10(S_0040AA70_m8 *arg0)
+/* @implements 0x0041EE10 ff7 StartDirectInput */
+int StartDirectInput(GraphicsState *state)
 {
-    if (func_006646C9(DirectInputCreateA((int)arg0->f58, 0x300, (int)&D_0099F584, 0), "C:\\lib\\src\\input\\input.cpp", 15)) {
-        if (func_0041F30C(arg0)) {
-            func_0041F460();
+    if (CheckDirectXResult(DirectInputCreateA(state->programInstance, 0x300, (int)&directInput, 0), "C:\\lib\\src\\input\\input.cpp", 15)) {
+        if (SetUpKeyboard(state)) {
+            AcquireKeyboard();
         }
-        if (func_0041EEF9(arg0)) {
-            func_0041F03E();
+        if (SetUpMouse(state)) {
+            AcquireMouse();
         }
-        D_0099F570 = func_0041F90E();
+        joystickPresent = SetUpJoystick();
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x0041EE7E ff7 func_0041EE7E */
-void func_0041EE7E(void)
+/* WHAT IT DOES: Lets go of keyboard, mouse and DirectInput.
+ * HOW: Gives both devices back first, then releases the three objects.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041EE7E ff7 StopDirectInput */
+void StopDirectInput(void)
 {
-    func_0041F4A5();
-    func_0041F080();
-    if (D_0099F584) {
-        ((Com2_0 *)D_0099F584)->m2();
-        D_0099F584 = 0;
+    ReleaseKeyboard();
+    ReleaseMouse();
+    if (directInput) {
+        ((Com2_0 *)directInput)->m2();
+        directInput = 0;
     }
-    if (D_0099F2A0) {
-        ((Com2_0 *)D_0099F2A0)->m2();
-        D_0099F2A0 = 0;
+    if (mouseDevice) {
+        ((Com2_0 *)mouseDevice)->m2();
+        mouseDevice = 0;
     }
-    if (D_0099F140) {
-        ((Com2_0 *)D_0099F140)->m2();
-        D_0099F140 = 0;
+    if (keyboardDevice) {
+        ((Com2_0 *)keyboardDevice)->m2();
+        keyboardDevice = 0;
     }
 }
 
-/* @draft 0x0041EEF9 ff7 func_0041EEF9 */
-int func_0041EEF9(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes the DirectInput device of the mouse and sets it up.
+ * HOW: Sets the data format, takes the mouse for this program alone while its window is in
+ *      front, asks for a buffer of 64 events and reads the abilities.
+ * Entry: the main record, which holds the window.
+ * Exit: returns 1, or 0 at the first step that fails. */
+/* @implements 0x0041EEF9 ff7 SetUpMouse */
+int SetUpMouse(GraphicsState *state)
 {
-    if (!func_006646C9(((Com3_3 *)D_0099F584)->m3((int)D_007AE160, (int)&D_0099F2A0, 0), "C:\\lib\\src\\input\\input.cpp", 58)) {
+    if (!CheckDirectXResult(((Com3_3 *)directInput)->m3((int)systemMouseId, (int)&mouseDevice, 0), "C:\\lib\\src\\input\\input.cpp", 58)) {
         return 0;
     }
-    if (!func_006646C9(((Com11_1 *)D_0099F2A0)->m11((int)D_007A3910), "C:\\lib\\src\\input\\input.cpp", 60)) {
+    if (!CheckDirectXResult(((Com11_1 *)mouseDevice)->m11((int)mouseDataFormat), "C:\\lib\\src\\input\\input.cpp", 60)) {
         return 0;
     }
-    if (!func_006646C9(((Com13_2 *)D_0099F2A0)->m13(arg0->f5C, 5), "C:\\lib\\src\\input\\input.cpp", 62)) {
+    if (!CheckDirectXResult(((Com13_2 *)mouseDevice)->m13(state->window, 5), "C:\\lib\\src\\input\\input.cpp", 62)) {
         return 0;
     }
-    D_0099F2A4 = 20;
-    D_0099F2A8 = 16;
-    D_0099F2AC = 0;
-    D_0099F2B0 = 0;
-    D_0099F2B4 = 64;
-    if (!func_006646C9(((Com6_2 *)D_0099F2A0)->m6(1, (int)&D_0099F2A4), "C:\\lib\\src\\input\\input.cpp", 71)) {
+    mouseBufferProperty = 20;
+    mousePropertyHeaderSize = 16;
+    mousePropertyObject = 0;
+    mousePropertyMeaning = 0;
+    mouseBufferLength = 64;
+    if (!CheckDirectXResult(((Com6_2 *)mouseDevice)->m6(1, (int)&mouseBufferProperty), "C:\\lib\\src\\input\\input.cpp", 71)) {
         return 0;
     }
-    D_0099F2B8 = 44;
-    if (!func_006646C9(((Com3_1 *)D_0099F2A0)->m3((int)&D_0099F2B8), "C:\\lib\\src\\input\\input.cpp", 75)) {
+    mouseCaps = 44;
+    if (!CheckDirectXResult(((Com3_1 *)mouseDevice)->m3((int)&mouseCaps), "C:\\lib\\src\\input\\input.cpp", 75)) {
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x0041F03E ff7 func_0041F03E */
-int func_0041F03E(void)
+/* WHAT IT DOES: Takes the mouse for the program if it does not have it.
+ * HOW: Asks the device and notes the result.
+ * Entry: nothing.
+ * Exit: returns 1 when the program has the mouse, else 0. */
+/* @implements 0x0041F03E ff7 AcquireMouse */
+int AcquireMouse(void)
 {
-    if (D_0099F2A0 && !D_0099F304) {
-        D_0099F304 = func_006646C9(((Com7_0 *)D_0099F2A0)->m7(), "C:\\lib\\src\\input\\input.cpp", 84);
+    if (mouseDevice && !mouseAcquired) {
+        mouseAcquired = CheckDirectXResult(((Com7_0 *)mouseDevice)->m7(), "C:\\lib\\src\\input\\input.cpp", 84);
     }
-    return D_0099F304;
+    return mouseAcquired;
 }
 
-/* @draft 0x0041F080 ff7 func_0041F080 */
-void func_0041F080(void)
+/* WHAT IT DOES: Gives the mouse back to the system.
+ * HOW: Tells the device and clears the mark.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041F080 ff7 ReleaseMouse */
+void ReleaseMouse(void)
 {
-    if (D_0099F2A0) {
-        ((Com8_0 *)D_0099F2A0)->m8();
+    if (mouseDevice) {
+        ((Com8_0 *)mouseDevice)->m8();
     }
-    D_0099F304 = 0;
+    mouseAcquired = 0;
 }
 
-/* WHAT IT DOES: Reads the state of one input device, 16 bytes.
- * HOW: Asks the device for its state. If the device was lost, it is acquired again and asked
- * once more.
+/* WHAT IT DOES: Reads the mouse's movement and buttons.
+ * HOW: Asks the device for its state, 16 bytes. If the device was lost, it is acquired again
+ *      and asked once more.
  * Entry: nothing.
  * Exit: returns the state buffer, or 0 if there is no device or it could not be read. */
-/* @implements 0x0041F0A9 ff7 func_0041F0A9 */
-P_00999C8C *func_0041F0A9(void)
+/* @implements 0x0041F0A9 ff7 ReadMouseState */
+MouseState *ReadMouseState(void)
 {
-    int local_4i;
+    int result;
 
-    if (D_0099F2A0) {
-        local_4i = ((Com9_2 *)D_0099F2A0)->m9(16, (int)D_0099F2F4);
-        if (!local_4i) {
-            return (P_00999C8C *)D_0099F2F4;
+    if (mouseDevice) {
+        result = ((Com9_2 *)mouseDevice)->m9(16, (int)mouseStateBuffer);
+        if (!result) {
+            return (MouseState *)mouseStateBuffer;
         }
-        if (local_4i == -0x7ff8ffe2) {
-            D_0099F304 = 0;
-            if (func_0041F03E() && func_006646C9(((Com9_2 *)D_0099F2A0)->m9(16, (int)D_0099F2F4), "C:\\lib\\src\\input\\input.cpp", 114)) {
-                return (P_00999C8C *)D_0099F2F4;
+        if (result == -0x7ff8ffe2) {
+            mouseAcquired = 0;
+            if (AcquireMouse() && CheckDirectXResult(((Com9_2 *)mouseDevice)->m9(16, (int)mouseStateBuffer), "C:\\lib\\src\\input\\input.cpp", 114)) {
+                return (MouseState *)mouseStateBuffer;
             }
         }
     }
     return 0;
 }
 
-/* @draft 0x0041F133 ff7 func_0041F133 */
-S_0041ACBB_m14 *func_0041F133(void)
+/* WHAT IT DOES: Takes the next stored mouse event.
+ * HOW: Asks the device for one event and takes it out of the buffer. If the device was lost, it
+ *      is acquired again, but nothing is read this time.
+ * Entry: nothing.
+ * Exit: returns the event, or 0 when there is none. */
+/* @implements 0x0041F133 ff7 ReadMouseEvent */
+MouseInputEvent *ReadMouseEvent(void)
 {
-    int local_8a;
-    int local_4i;
+    int curResult;
+    int eventTotal;
 
-    local_4i = 1;
-    if (D_0099F2A0) {
-        local_8a = ((Com10_4 *)D_0099F2A0)->m10(16, (int)D_0099F2E4, (int)&local_4i, 0);
-        if (!local_8a || local_8a == 1) {
-            D_0099F308 = 0;
-            return (S_0041ACBB_m14 *)(local_4i ? D_0099F2E4 : 0);
+    eventTotal = 1;
+    if (mouseDevice) {
+        curResult = ((Com10_4 *)mouseDevice)->m10(16, (int)mouseEvent, (int)&eventTotal, 0);
+        if (!curResult || curResult == 1) {
+            mouseEventsLost = 0;
+            return eventTotal ? (MouseInputEvent *)mouseEvent : 0;
         }
-        if (local_8a == -0x7ff8ffe2) {
-            D_0099F304 = 0;
-            func_0041F03E();
+        if (curResult == -0x7ff8ffe2) {
+            mouseAcquired = 0;
+            AcquireMouse();
         }
     }
     return 0;
 }
 
-/* @draft 0x0041F1AC ff7 func_0041F1AC */
-int func_0041F1AC(void)
+/* WHAT IT DOES: Throws away the waiting mouse events and returns their number.
+ * HOW: Asks the device for all events without giving it room for them, which empties the
+ *      buffer. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: returns the number of events, 0 on an error. */
+/* @implements 0x0041F1AC ff7 ClearMouseEvents */
+int ClearMouseEvents(void)
 {
-    int local_8a;
-    int local_4i;
+    int curResult;
+    int eventTotal;
 
-    local_4i = -1;
-    if (D_0099F2A0) {
-        local_8a = ((Com10_4 *)D_0099F2A0)->m10(16, 0, (int)&local_4i, 0);
-        D_0099F308 = 0;
-        if (!local_8a || local_8a == 1) {
-            return local_4i;
+    eventTotal = -1;
+    if (mouseDevice) {
+        curResult = ((Com10_4 *)mouseDevice)->m10(16, 0, (int)&eventTotal, 0);
+        mouseEventsLost = 0;
+        if (!curResult || curResult == 1) {
+            return eventTotal;
         }
-        if (local_8a == -0x7ff8ffe2) {
-            D_0099F304 = 0;
-            func_0041F03E();
+        if (curResult == -0x7ff8ffe2) {
+            mouseAcquired = 0;
+            AcquireMouse();
         }
     }
     return 0;
 }
 
-/* @draft 0x0041F219 ff7 func_0041F219 */
-int func_0041F219(void)
+/* WHAT IT DOES: Tells whether mouse events were lost because the buffer was full.
+ * HOW: Returns 1 at once when this is known already; otherwise it asks the device for no events
+ *      and looks for its warning. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: returns 1 when events were lost, else 0. */
+/* @implements 0x0041F219 ff7 WereMouseEventsLost */
+int WereMouseEventsLost(void)
 {
-    int local_8a;
-    int local_4i;
+    int curResult;
+    int eventTotal;
 
-    local_4i = 0;
-    if (D_0099F2A0) {
-        if (D_0099F308) {
+    eventTotal = 0;
+    if (mouseDevice) {
+        if (mouseEventsLost) {
             return 1;
         }
-        local_8a = ((Com10_4 *)D_0099F2A0)->m10(16, 0, (int)&local_4i, 0);
-        D_0099F308 = local_8a == 1;
-        if (D_0099F308) {
+        curResult = ((Com10_4 *)mouseDevice)->m10(16, 0, (int)&eventTotal, 0);
+        mouseEventsLost = curResult == 1;
+        if (mouseEventsLost) {
             return 1;
         }
-        if (local_8a == -0x7ff8ffe2) {
-            D_0099F304 = 0;
-            func_0041F03E();
+        if (curResult == -0x7ff8ffe2) {
+            mouseAcquired = 0;
+            AcquireMouse();
         }
     }
     return 0;
 }
 
-/* @draft 0x0041F29A ff7 func_0041F29A */
-int func_0041F29A(void)
+/* WHAT IT DOES: Returns how many mouse events are waiting.
+ * HOW: Asks the device for all events without taking them out of the buffer. The warning that
+ *      events were lost is noted.
+ * Entry: nothing.
+ * Exit: returns the number, 0 on an error. */
+/* @implements 0x0041F29A ff7 CountMouseEvents */
+int CountMouseEvents(void)
 {
-    int local_8a;
-    int local_4i;
+    int curResult;
+    int eventTotal;
 
-    local_4i = -1;
-    if (D_0099F2A0) {
-        local_8a = ((Com10_4 *)D_0099F2A0)->m10(16, 0, (int)&local_4i, 1);
-        if (!local_8a) {
-            return local_4i;
+    eventTotal = -1;
+    if (mouseDevice) {
+        curResult = ((Com10_4 *)mouseDevice)->m10(16, 0, (int)&eventTotal, 1);
+        if (!curResult) {
+            return eventTotal;
         }
-        if (local_8a == 1) {
-            D_0099F308 = 1;
-            return local_4i;
+        if (curResult == 1) {
+            mouseEventsLost = 1;
+            return eventTotal;
         }
-        if (local_8a == -0x7ff8ffe2) {
-            D_0099F304 = 0;
-            func_0041F03E();
+        if (curResult == -0x7ff8ffe2) {
+            mouseAcquired = 0;
+            AcquireMouse();
         }
     }
     return 0;
 }
 
-/* @draft 0x0041F30C ff7 func_0041F30C */
-int func_0041F30C(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes the DirectInput device of the keyboard and sets it up.
+ * HOW: Sets the data format, shares the keyboard with other programs but reads it only while
+ *      the window is in front, asks for a buffer of 32 events and reads the abilities.
+ * Entry: the main record, which holds the window.
+ * Exit: returns 1, or 0 at the first step that fails. */
+/* @implements 0x0041F30C ff7 SetUpKeyboard */
+int SetUpKeyboard(GraphicsState *state)
 {
-    if (!func_006646C9(((Com3_3 *)D_0099F584)->m3((int)D_007AE170, (int)&D_0099F140, 0), "C:\\lib\\src\\input\\input.cpp", 230)) {
+    if (!CheckDirectXResult(((Com3_3 *)directInput)->m3((int)systemKeyboardId, (int)&keyboardDevice, 0), "C:\\lib\\src\\input\\input.cpp", 230)) {
         return 0;
     }
-    if (!func_006646C9(((Com11_1 *)D_0099F140)->m11((int)D_007A4930), "C:\\lib\\src\\input\\input.cpp", 232)) {
+    if (!CheckDirectXResult(((Com11_1 *)keyboardDevice)->m11((int)keyboardDataFormat), "C:\\lib\\src\\input\\input.cpp", 232)) {
         return 0;
     }
-    if (!func_006646C9(((Com13_2 *)D_0099F140)->m13(arg0->f5C, 6), "C:\\lib\\src\\input\\input.cpp", 234)) {
+    if (!CheckDirectXResult(((Com13_2 *)keyboardDevice)->m13(state->window, 6), "C:\\lib\\src\\input\\input.cpp", 234)) {
         return 0;
     }
-    D_0099F144 = 20;
-    D_0099F148 = 16;
-    D_0099F14C = 0;
-    D_0099F150 = 0;
-    D_0099F154 = 32;
-    if (!func_006646C9(((Com6_2 *)D_0099F140)->m6(1, (int)&D_0099F144), "C:\\lib\\src\\input\\input.cpp", 243)) {
+    keyboardBufferProperty = 20;
+    keyboardPropertyHeaderSize = 16;
+    keyboardPropertyObject = 0;
+    keyboardPropertyMeaning = 0;
+    keyboardBufferLength = 32;
+    if (!CheckDirectXResult(((Com6_2 *)keyboardDevice)->m6(1, (int)&keyboardBufferProperty), "C:\\lib\\src\\input\\input.cpp", 243)) {
         return 0;
     }
-    D_0099F158 = 44;
-    if (!func_006646C9(((Com3_1 *)D_0099F140)->m3((int)&D_0099F158), "C:\\lib\\src\\input\\input.cpp", 247)) {
+    keyboardCaps = 44;
+    if (!CheckDirectXResult(((Com3_1 *)keyboardDevice)->m3((int)&keyboardCaps), "C:\\lib\\src\\input\\input.cpp", 247)) {
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x0041F460 ff7 func_0041F460 */
-int func_0041F460(void)
+/* WHAT IT DOES: Takes the keyboard for the program if it does not have it.
+ * HOW: Asks the device and notes the result.
+ * Entry: nothing.
+ * Exit: returns 1 when the program has the keyboard, else 0. */
+/* @implements 0x0041F460 ff7 AcquireKeyboard */
+int AcquireKeyboard(void)
 {
-    if (D_0099F140 && !D_0099F294) {
-        D_0099F294 = func_006646C9(((Com7_0 *)D_0099F140)->m7(), "C:\\lib\\src\\input\\input.cpp", 256);
+    if (keyboardDevice && !keyboardAcquired) {
+        keyboardAcquired = CheckDirectXResult(((Com7_0 *)keyboardDevice)->m7(), "C:\\lib\\src\\input\\input.cpp", 256);
     }
-    return D_0099F294;
+    return keyboardAcquired;
 }
 
-/* @draft 0x0041F4A5 ff7 func_0041F4A5 */
-void func_0041F4A5(void)
+/* WHAT IT DOES: Gives the keyboard back to the system.
+ * HOW: Tells the device and clears the mark.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041F4A5 ff7 ReleaseKeyboard */
+void ReleaseKeyboard(void)
 {
-    if (D_0099F140) {
-        ((Com8_0 *)D_0099F140)->m8();
+    if (keyboardDevice) {
+        ((Com8_0 *)keyboardDevice)->m8();
     }
-    D_0099F294 = 0;
+    keyboardAcquired = 0;
 }
 
 /* WHAT IT DOES: Reads the state of all 256 keys.
  * HOW: Asks the keyboard for its state. If the device was lost, it is acquired again and asked
- * once more.
+ *      once more.
  * Entry: nothing.
  * Exit: returns the state buffer, or 0 if there is no device or it could not be read. */
-/* @implements 0x0041F4CE ff7 func_0041F4CE */
-u8 *func_0041F4CE(void)
+/* @implements 0x0041F4CE ff7 ReadKeyboardState */
+u8 *ReadKeyboardState(void)
 {
-    int local_4i;
+    int result;
 
-    if (D_0099F140) {
-        local_4i = ((Com9_2 *)D_0099F140)->m9(256, (int)D_0099F194);
-        if (!local_4i) {
-            return (u8 *)D_0099F194;
+    if (keyboardDevice) {
+        result = ((Com9_2 *)keyboardDevice)->m9(256, (int)keyboardStates);
+        if (!result) {
+            return (u8 *)keyboardStates;
         }
-        if (local_4i == -0x7ff8ffe2) {
-            D_0099F294 = 0;
-            if (func_0041F460() && func_006646C9(((Com9_2 *)D_0099F140)->m9(256, (int)D_0099F194), "C:\\lib\\src\\input\\input.cpp", 297)) {
-                return (u8 *)D_0099F194;
+        if (result == -0x7ff8ffe2) {
+            keyboardAcquired = 0;
+            if (AcquireKeyboard() && CheckDirectXResult(((Com9_2 *)keyboardDevice)->m9(256, (int)keyboardStates), "C:\\lib\\src\\input\\input.cpp", 297)) {
+                return (u8 *)keyboardStates;
             }
         }
     }
     return 0;
 }
 
-/* @draft 0x0041F565 ff7 func_0041F565 */
-S_0070E8D0_m14 *func_0041F565(void)
+/* WHAT IT DOES: Takes the next stored key event.
+ * HOW: Asks the device for one event and takes it out of the buffer. If the device was lost, it
+ *      is acquired again, but nothing is read this time.
+ * Entry: nothing.
+ * Exit: returns the event, or 0 when there is none. */
+/* @implements 0x0041F565 ff7 ReadKeyboardEvent */
+InputEvent *ReadKeyboardEvent(void)
 {
-    int local_8a;
-    int local_4i;
+    int curResult;
+    int eventTotal;
 
-    local_4i = 1;
-    if (D_0099F140) {
-        local_8a = ((Com10_4 *)D_0099F140)->m10(16, (int)D_0099F184, (int)&local_4i, 0);
-        if (!local_8a || local_8a == 1) {
-            if (!local_4i) {
+    eventTotal = 1;
+    if (keyboardDevice) {
+        curResult = ((Com10_4 *)keyboardDevice)->m10(16, (int)keyboardEvent, (int)&eventTotal, 0);
+        if (!curResult || curResult == 1) {
+            if (!eventTotal) {
                 return 0;
             }
-            D_0099F298 = 0;
-            return (S_0070E8D0_m14 *)(local_4i ? D_0099F184 : 0);
+            keyboardEventsLost = 0;
+            return eventTotal ? (InputEvent *)keyboardEvent : 0;
         }
-        if (local_8a == -0x7ff8ffe2) {
-            D_0099F294 = 0;
-            func_0041F460();
-        }
-    }
-    return 0;
-}
-
-/* @draft 0x0041F5E8 ff7 func_0041F5E8 */
-int func_0041F5E8(void)
-{
-    int local_8a;
-    int local_4i;
-
-    local_4i = -1;
-    if (D_0099F140) {
-        local_8a = ((Com10_4 *)D_0099F140)->m10(16, 0, (int)&local_4i, 0);
-        D_0099F298 = 0;
-        if (!local_8a || local_8a == 1) {
-            return local_4i;
-        }
-        if (local_8a == -0x7ff8ffe2) {
-            D_0099F294 = 0;
-            func_0041F460();
+        if (curResult == -0x7ff8ffe2) {
+            keyboardAcquired = 0;
+            AcquireKeyboard();
         }
     }
     return 0;
 }
 
-/* @draft 0x0041F655 ff7 func_0041F655 */
-int func_0041F655(void)
+/* WHAT IT DOES: Throws away the waiting key events and returns their number.
+ * HOW: Asks the device for all events without giving it room for them, which empties the
+ *      buffer.
+ * Entry: nothing.
+ * Exit: returns the number of events, 0 on an error. */
+/* @implements 0x0041F5E8 ff7 ClearKeyboardEvents */
+int ClearKeyboardEvents(void)
 {
-    int local_8a;
-    int local_4i;
+    int curResult;
+    int eventTotal;
 
-    local_4i = 0;
-    if (D_0099F140) {
-        if (D_0099F298) {
+    eventTotal = -1;
+    if (keyboardDevice) {
+        curResult = ((Com10_4 *)keyboardDevice)->m10(16, 0, (int)&eventTotal, 0);
+        keyboardEventsLost = 0;
+        if (!curResult || curResult == 1) {
+            return eventTotal;
+        }
+        if (curResult == -0x7ff8ffe2) {
+            keyboardAcquired = 0;
+            AcquireKeyboard();
+        }
+    }
+    return 0;
+}
+
+/* WHAT IT DOES: Tells whether key events were lost because the buffer was full.
+ * HOW: Returns 1 at once when this is known already; otherwise it asks the device for no events
+ *      and looks for its warning. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: returns 1 when events were lost, else 0. */
+/* @implements 0x0041F655 ff7 WereKeyboardEventsLost */
+int WereKeyboardEventsLost(void)
+{
+    int curResult;
+    int eventTotal;
+
+    eventTotal = 0;
+    if (keyboardDevice) {
+        if (keyboardEventsLost) {
             return 1;
         }
-        local_8a = ((Com10_4 *)D_0099F140)->m10(16, 0, (int)&local_4i, 0);
-        D_0099F298 = local_8a == 1;
-        if (D_0099F298) {
+        curResult = ((Com10_4 *)keyboardDevice)->m10(16, 0, (int)&eventTotal, 0);
+        keyboardEventsLost = curResult == 1;
+        if (keyboardEventsLost) {
             return 1;
         }
-        if (local_8a == -0x7ff8ffe2) {
-            D_0099F294 = 0;
-            func_0041F460();
+        if (curResult == -0x7ff8ffe2) {
+            keyboardAcquired = 0;
+            AcquireKeyboard();
         }
     }
     return 0;
 }
 
-/* @draft 0x0041F6D6 ff7 func_0041F6D6 */
-int func_0041F6D6(void)
+/* WHAT IT DOES: Returns how many key events are waiting.
+ * HOW: Asks the device for all events without taking them out of the buffer. The warning that
+ *      events were lost is noted.
+ * Entry: nothing.
+ * Exit: returns the number, 0 on an error. */
+/* @implements 0x0041F6D6 ff7 CountKeyboardEvents */
+int CountKeyboardEvents(void)
 {
-    int local_8a;
-    int local_4i;
+    int curResult;
+    int eventTotal;
 
-    local_4i = -1;
-    if (D_0099F140) {
-        local_8a = ((Com10_4 *)D_0099F140)->m10(16, 0, (int)&local_4i, 1);
-        if (!local_8a) {
-            return local_4i;
+    eventTotal = -1;
+    if (keyboardDevice) {
+        curResult = ((Com10_4 *)keyboardDevice)->m10(16, 0, (int)&eventTotal, 1);
+        if (!curResult) {
+            return eventTotal;
         }
-        if (local_8a == 1) {
-            D_0099F298 = 1;
-            return local_4i;
+        if (curResult == 1) {
+            keyboardEventsLost = 1;
+            return eventTotal;
         }
-        if (local_8a == -0x7ff8ffe2) {
-            D_0099F294 = 0;
-            func_0041F460();
+        if (curResult == -0x7ff8ffe2) {
+            keyboardAcquired = 0;
+            AcquireKeyboard();
         }
     }
     return 0;
 }
 
-/* @draft 0x0041F748 ff7 func_0041F748 */
-P_00999DCC *func_0041F748(void)
+/* WHAT IT DOES: Reads the joystick's directions and buttons.
+ * HOW: Asks the system for the place of the stick and the buttons of the first joystick. Each
+ *      of 16 buttons gets a value of its own. The stick counts as pushed when it is in the
+ *      outer 35 per cent of its way. For the direction to the right the limit for down is used
+ *      by mistake.
+ * Entry: nothing.
+ * Exit: returns the state, or 0 when there is no joystick or it could not be read. */
+/* @implements 0x0041F748 ff7 ReadJoystickState */
+JoystickState *ReadJoystickState(void)
 {
-    S_0041F748_m8 *local_8a;
-    int local_4i;
+    JoystickReport *report;
+    int result;
 
-    if (D_0099F570 && (local_8a = (S_0041F748_m8 *)D_0099F4A4, local_8a->f00 = 52, local_8a->f04 = 131, (local_4i = joyGetPosEx(0, (int)local_8a)) == 0)) {
-        D_0099F4F0 = local_8a->f20 & 1;
-        D_0099F4F4 = local_8a->f20 & 2;
-        D_0099F4F8 = local_8a->f20 & 4;
-        D_0099F4FC = local_8a->f20 & 8;
-        D_0099F500 = local_8a->f20 & 0x10;
-        D_0099F504 = local_8a->f20 & 0x20;
-        D_0099F508 = local_8a->f20 & 0x40;
-        D_0099F50C = local_8a->f20 & 0x80;
-        D_0099F510 = local_8a->f20 & 0x100;
-        D_0099F514 = local_8a->f20 & 0x200;
-        D_0099F518 = local_8a->f20 & 0x400;
-        D_0099F51C = local_8a->f20 & 0x800;
-        D_0099F520 = local_8a->f20 & 0x1000;
-        D_0099F524 = local_8a->f20 & 0x2000;
-        D_0099F528 = local_8a->f20 & 0x4000;
-        D_0099F52C = local_8a->f20 & 0x8000;
-        D_0099F4D8 = local_8a->f08;
-        D_0099F4DC = local_8a->f0C;
-        D_0099F4E0 = D_0099F4DC < D_0099F57C;
-        D_0099F4E4 = D_0099F4DC > D_0099F580;
-        D_0099F4E8 = D_0099F4D8 < D_0099F574;
-        D_0099F4EC = D_0099F4D8 > D_0099F580;
-        return (P_00999DCC *)&D_0099F4D8;
+    if (joystickPresent && (report = (JoystickReport *)joystickReportBuffer, report->recordSize = 52, report->wantedParts = 131, (result = joyGetPosEx(0, (int)report)) == 0)) {
+        joystickButton1 = report->buttonBits & 1;
+        joystickButton2 = report->buttonBits & 2;
+        joystickButton3 = report->buttonBits & 4;
+        joystickButton4 = report->buttonBits & 8;
+        joystickButton5 = report->buttonBits & 0x10;
+        joystickButton6 = report->buttonBits & 0x20;
+        joystickButton7 = report->buttonBits & 0x40;
+        joystickButton8 = report->buttonBits & 0x80;
+        joystickButton9 = report->buttonBits & 0x100;
+        joystickButton10 = report->buttonBits & 0x200;
+        joystickButton11 = report->buttonBits & 0x400;
+        joystickButton12 = report->buttonBits & 0x800;
+        joystickButton13 = report->buttonBits & 0x1000;
+        joystickButton14 = report->buttonBits & 0x2000;
+        joystickButton15 = report->buttonBits & 0x4000;
+        joystickButton16 = report->buttonBits & 0x8000;
+        joystickX = report->stickX;
+        joystickY = report->stickY;
+        joystickIsUp = joystickY < joystickUpLimit;
+        joystickIsDown = joystickY > joystickDownLimit;
+        joystickIsLeft = joystickX < joystickLeftLimit;
+        joystickIsRight = joystickX > joystickDownLimit;
+        return (JoystickState *)&joystickX;
     }
     return 0;
 }
 
-/* @draft 0x0041F90E ff7 func_0041F90E */
-int func_0041F90E(void)
+/* WHAT IT DOES: Looks for a joystick and works out from where on its stick counts as pushed.
+ * HOW: Asks the system for the abilities of the first joystick. The limits are 35 and 65 per
+ *      cent of the greatest value of each direction.
+ * Entry: nothing.
+ * Exit: returns 1 when there is a joystick, else 0. */
+/* @implements 0x0041F90E ff7 SetUpJoystick */
+int SetUpJoystick(void)
 {
-    int local_4i;
+    int result;
 
-    local_4i = joyGetDevCapsA(0, (int)D_0099F310, 404);
-    if (!local_4i) {
-        D_0099F574 = (int)((float)(u32)D_0099F338 * 0.35);
-        D_0099F578 = (int)((float)(u32)D_0099F338 * 0.65);
-        D_0099F57C = (int)((float)(u32)D_0099F340 * 0.35);
-        D_0099F580 = (int)((float)(u32)D_0099F340 * 0.65);
+    result = joyGetDevCapsA(0, (int)joystickCaps, 404);
+    if (!result) {
+        joystickLeftLimit = (int)((float)(u32)joystickMaxX * 0.35);
+        joystickRightLimit = (int)((float)(u32)joystickMaxX * 0.65);
+        joystickUpLimit = (int)((float)(u32)joystickMaxY * 0.35);
+        joystickDownLimit = (int)((float)(u32)joystickMaxY * 0.65);
         return 1;
     }
     return 0;
+}
+
+/* WHAT IT DOES: Gives a value that nothing in the battle sets.
+ * HOW: Reads one word. Nothing calls it; the purpose of the word is not known.
+ * Entry: nothing.
+ * Exit: the value. */
+/* @implements 0x0041F9CA ff7 GetUnreadBattleValue */
+int GetUnreadBattleValue(void)
+{
+    return unreadBattleValue;
 }

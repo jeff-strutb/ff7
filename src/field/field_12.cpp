@@ -1,98 +1,113 @@
 #include "game.h"
 
-/* @draft 0x0064F330 ff7 func_0064F330 */
-int func_0064F330(S_00428FFC_mC *arg0, s16 arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Adds a colour to all parts of a field model.
+ * HOW: Goes through the bones and the polygon sets of each bone.
+ * Entry: skeleton of the model, red, green and blue to add.
+ * Exit: always 1. */
+/* @implements 0x0064F330 ff7 AddColourToSkeleton */
+int AddColourToSkeleton(int skeleton, s16 red, s16 green, s16 blue)
 {
-    S_00428FFC_mC *local_14i;
-    int local_10d;
-    S_00428FFC_mC *local_Cf;
-    int local_8f;
-    S_00428FFC_mC *local_4i;
+    int ownPolygonSet;
+    int setIndex;
+    int boneModel;
+    int boneIndex;
+    int bone;
 
-    if (arg0) {
-        local_4i = (S_00428FFC_mC *)*(int *)((char *)arg0 + 20);
-        for (local_8f = 0; local_8f < *(int *)((char *)arg0 + 16); local_8f++) {
-            if (*(int *)((char *)local_4i + 16) > 0 && (local_Cf = (S_00428FFC_mC *)*(int *)((char *)local_4i + 24)) != 0) {
-                for (local_10d = 0; local_10d < *(int *)((char *)local_4i + 16); local_10d++) {
-                    if (*(int *)((char *)local_Cf + 4)) {
-                        local_14i = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_Cf + 4) + 4);
-                        func_0064F3ED(arg1, arg2, arg3, local_14i);
+    if (skeleton) {
+        bone = *(int *)((char *)skeleton + 20);
+        for (boneIndex = 0; boneIndex < *(int *)((char *)skeleton + 16); boneIndex++) {
+            if (*(int *)((char *)bone + 16) > 0 && (boneModel = *(int *)((char *)bone + 24)) != 0) {
+                for (setIndex = 0; setIndex < *(int *)((char *)bone + 16); setIndex++) {
+                    if (*(int *)((char *)boneModel + 4)) {
+                        ownPolygonSet = *(int *)((char *)*(int *)((char *)boneModel + 4) + 4);
+                        AddColourToPolygonSet(red, green, blue, (DrawnPolygonSet *)ownPolygonSet);
                     }
-                    *(int *)&local_Cf += 8;
+                    *(&boneModel) += 8;
                 }
             }
-            *(int *)&local_4i += 28;
+            *(&bone) += 28;
         }
     }
     return 1;
 }
 
-/* @draft 0x0064F3ED ff7 func_0064F3ED */
-void func_0064F3ED(s16 arg0, s16 arg1, s16 arg2, S_00428FFC_mC *arg3)
+/* WHAT IT DOES: Adds a colour to all vertices of a polygon set.
+ * HOW: Red is moved to its place in the packed colour, two bytes up, and green one byte up. The
+ *      sum is made from the colour before lighting and becomes the drawn colour, so that it
+ *      does not grow from frame to frame.
+ * Entry: red, green and blue to add, the polygon set.
+ * Exit: nothing; the drawn colours are changed. */
+/* @implements 0x0064F3ED ff7 AddColourToPolygonSet */
+void AddColourToPolygonSet(s16 red, s16 green, s16 blue, DrawnPolygonSet *polygonSet)
 {
-    int local_24k;
-    S_0069F135_m28 *local_20i;
-    S_0064F840_C *local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    S_0068DC65_m8 *local_Ci;
-    S_0040AA70_m8 *local_8h;
-    int local_4i;
+    int vertexIndex;
+    ScreenVertex *drawn;
+    LitVertex *theLitVertex;
+    int partIndex;
+    int blueAddLocal;
+    int redShare;
+    LockedVertices *lockedPartKept;
+    GraphicsState *graphics;
+    int greenAdd;
 
-    local_10 = arg0 << 16;
-    local_4i = arg1 * 256;
-    local_14b = arg2;
-    if (arg3) {
-        local_8h = func_00675C8B();
-        for (local_18e = 0; local_18e < *(int *)((char *)arg3 + 16); local_18e++) {
-            local_Ci = func_0066FB56(local_18e, arg3, local_8h);
-            if (local_Ci) {
-                local_20i = local_Ci->f08;
-                local_1Cj = local_Ci->f18;
-                if (local_20i && local_1Cj) {
-                    for (local_24k = 0; local_24k < local_Ci->f04; local_24k++) {
-                        func_0064F4F0(local_10, local_4i, local_14b, (int *)((int)local_1Cj + 20), (int *)((int)local_20i + 16));
-                        local_20i++;
-                        local_1Cj++;
+    redShare = red << 16;
+    greenAdd = green * 256;
+    blueAddLocal = blue;
+    if (polygonSet) {
+        graphics = GetGraphicsState();
+        for (partIndex = 0; partIndex < *(int *)((char *)polygonSet + 16); partIndex++) {
+            lockedPartKept = LockVertexBuffer(partIndex, polygonSet, graphics);
+            if (lockedPartKept) {
+                drawn = lockedPartKept->vertices;
+                theLitVertex = lockedPartKept->litVertices;
+                if (drawn && theLitVertex) {
+                    for (vertexIndex = 0; vertexIndex < lockedPartKept->numVertices; vertexIndex++) {
+                        AddToPackedColour(redShare, greenAdd, blueAddLocal, (int *)((int)theLitVertex + 20), (int *)((int)drawn + 16));
+                        drawn++;
+                        theLitVertex++;
                     }
                 }
-                func_0066FB04(local_18e, arg3, local_8h);
+                UnlockVertexBuffer(partIndex, polygonSet, graphics);
             }
         }
     }
 }
 
-/* @draft 0x0064F4F0 ff7 func_0064F4F0 */
-void func_0064F4F0(int arg0, int arg1, int arg2, int *arg3, int *arg4)
+/* WHAT IT DOES: Adds a colour to a packed one and holds each part between 0 and 255.
+ * HOW: Red, green and blue are masked out one after the other; the opacity stays as it is.
+ * Entry: red two bytes up, green one byte up, blue, address of the colour, address of the
+ *        result.
+ * Exit: nothing; the result is stored. */
+/* @implements 0x0064F4F0 ff7 AddToPackedColour */
+void AddToPackedColour(int red, int green, int blue, int *source, int *result)
 {
-    int local_8a;
-    int local_4i;
+    int partSum;
+    int colour;
 
-    local_4i = *arg3;
-    local_8a = (local_4i & 0xff0000) + arg0;
-    if (local_8a > 0xffffff) {
-        local_4i |= 0xff0000;
-    } else if (local_8a < 0) {
-        local_4i &= ~0xff0000;
+    colour = *source;
+    partSum = (colour & 0xff0000) + red;
+    if (partSum > 0xffffff) {
+        colour |= 0xff0000;
+    } else if (partSum < 0) {
+        colour &= ~0xff0000;
     } else {
-        local_4i = local_4i & ~0xff0000 | local_8a & 0xff0000;
+        colour = colour & ~0xff0000 | partSum & 0xff0000;
     }
-    local_8a = (local_4i & 0xff00) + arg1;
-    if (local_8a > 0xffff) {
-        local_4i |= 0xff00;
-    } else if (local_8a < 0) {
-        local_4i &= ~0xff00;
+    partSum = (colour & 0xff00) + green;
+    if (partSum > 0xffff) {
+        colour |= 0xff00;
+    } else if (partSum < 0) {
+        colour &= ~0xff00;
     } else {
-        local_4i = local_4i & ~0xff00 | local_8a & 0xff00;
+        colour = colour & ~0xff00 | partSum & 0xff00;
     }
-    local_8a = (local_4i & 0xff) + arg2;
-    if (local_8a > 255) {
-        local_4i |= 0xff;
-    } else if (local_8a < 0) {
-        local_4i &= ~0xff;
+    partSum = (colour & 0xff) + blue;
+    if (partSum > 255) {
+        colour |= 0xff;
+    } else if (partSum < 0) {
+        colour &= ~0xff;
     } else {
-        local_4i = local_4i & ~0xff | local_8a & 0xff;
+        colour = colour & ~0xff | partSum & 0xff;
     }
-    *arg4 = local_4i;
+    *result = colour;
 }

@@ -1,82 +1,109 @@
 #include "game.h"
 
-/* @draft 0x0069E230 ff7 func_0069E230 */
-void func_0069E230(S_0069E324_8 *arg0)
+/* WHAT IT DOES: Frees a stack of pointers.
+ * HOW: Frees the values, then the record.
+ * Entry: the stack; 0 is allowed.
+ * Exit: nothing. */
+/* @implements 0x0069E230 ff7 FreePointerStack */
+void FreePointerStack(PointerStack *stackArg)
 {
-    if (arg0) {
-        func_0065F610((int)arg0->f08, "C:\\lib\\src\\stack\\stack.cpp", 12);
-        func_0065F610((int)arg0, "C:\\lib\\src\\stack\\stack.cpp", 13);
+    if (stackArg) {
+        FreeMemory((int)stackArg->items, "C:\\lib\\src\\stack\\stack.cpp", 12);
+        FreeMemory((int)stackArg, "C:\\lib\\src\\stack\\stack.cpp", 13);
     }
 }
 
-/* @draft 0x0069E264 ff7 func_0069E264 */
-S_0069E324_8 *func_0069E264(int arg0)
+/* WHAT IT DOES: Makes a stack for a number of pointers.
+ * HOW: Takes the record and cleared room for the values.
+ * Entry: number of values.
+ * Exit: returns the empty stack, or 0. */
+/* @implements 0x0069E264 ff7 MakePointerStack */
+PointerStack *MakePointerStack(int valueTotal)
 {
-    S_0069E324_8 *local_4i;
+    PointerStack *record;
 
-    local_4i = (S_0069E324_8 *)func_0065FA29(1, 12, "C:\\lib\\src\\stack\\stack.cpp", 21);
-    if (local_4i) {
-        local_4i->f00 = arg0;
-        local_4i->f04 = 0;
-        local_4i->f08 = (int *)func_0065FA29(arg0, 4, "C:\\lib\\src\\stack\\stack.cpp", 26);
-        if (!local_4i->f08) {
-            func_0069E230(local_4i);
-            local_4i = 0;
+    record = (PointerStack *)AllocateClearedMemory(1, 12, "C:\\lib\\src\\stack\\stack.cpp", 21);
+    if (record) {
+        record->capacity = valueTotal;
+        record->usedCount = 0;
+        record->items = (int *)AllocateClearedMemory(valueTotal, 4, "C:\\lib\\src\\stack\\stack.cpp", 26);
+        if (!record->items) {
+            FreePointerStack(record);
+            record = 0;
         }
     }
-    return local_4i;
+    return record;
 }
 
-/* @draft 0x0069E2D4 ff7 func_0069E2D4 */
-void func_0069E2D4(int arg0, S_0069E2D4_C *arg1)
+/* WHAT IT DOES: Puts a value on a stack.
+ * HOW: Stores it in the next slot; a full stack only writes an error to the log. Nothing in the
+ *      program calls it.
+ * Entry: the value, the stack.
+ * Exit: nothing. */
+/* @implements 0x0069E2D4 ff7 PushPointerStack */
+void PushPointerStack(int value, PointerStack *stack)
 {
-    if (arg1 && arg1->f00) {
-        if (arg1->f04 < arg1->f00) {
-            arg1->f08[arg1->f04] = arg0;
-            arg1->f04++;
+    if (stack && stack->capacity) {
+        if (stack->usedCount < stack->capacity) {
+            stack->items[stack->usedCount] = value;
+            stack->usedCount++;
         } else {
-            func_006648F0("ERROR: STACK OVERFLOW \n");
+            LogText("ERROR: STACK OVERFLOW \n");
         }
     }
 }
 
-/* @draft 0x0069E324 ff7 func_0069E324 */
-void func_0069E324(S_0069E324_8 *arg0)
+/* WHAT IT DOES: Moves a stack up by one and leaves the value that is there.
+ * HOW: Raises the count, so that the slot's old value, room for a matrix for instance, is on
+ *      top. A full stack only writes an error to the log.
+ * Entry: the stack.
+ * Exit: nothing. */
+/* @implements 0x0069E324 ff7 PushStackSlot */
+void PushStackSlot(PointerStack *stack)
 {
-    if (arg0 && arg0->f00) {
-        if (arg0->f04 < arg0->f00) {
-            arg0->f04++;
+    if (stack && stack->capacity) {
+        if (stack->usedCount < stack->capacity) {
+            stack->usedCount++;
         } else {
-            func_006648F0("ERROR: STACK OVERFLOW \n");
+            LogText("ERROR: STACK OVERFLOW \n");
         }
     }
 }
 
-/* @draft 0x0069E362 ff7 func_0069E362 */
-int func_0069E362(S_0069E324_8 *arg0)
+/* WHAT IT DOES: Takes the top value off a stack.
+ * HOW: Lowers the count; the value stays in its slot. An empty stack writes an error to the
+ *      log.
+ * Entry: the stack.
+ * Exit: returns the value, or 0. */
+/* @implements 0x0069E362 ff7 PopPointerStack */
+int PopPointerStack(PointerStack *stack)
 {
-    int local_4i;
+    int topValue;
 
-    local_4i = 0;
-    if (arg0) {
-        if (arg0->f04 > 0) {
-            arg0->f04--;
-            local_4i = arg0->f08[arg0->f04];
+    topValue = 0;
+    if (stack) {
+        if (stack->usedCount > 0) {
+            stack->usedCount--;
+            topValue = stack->items[stack->usedCount];
         } else {
-            func_006648F0("ERROR: STACK UNDERFLOW \n");
+            LogText("ERROR: STACK UNDERFLOW \n");
         }
     }
-    return local_4i;
+    return topValue;
 }
 
-/* @draft 0x0069E3B3 ff7 func_0069E3B3 */
-S_005EF440_m4 *func_0069E3B3(S_0069E324_8 *arg0)
+/* WHAT IT DOES: Returns the top value of a stack without taking it.
+ * HOW: Reads the slot below the count.
+ * Entry: the stack.
+ * Exit: returns the value, or 0 when the stack is empty. */
+/* @implements 0x0069E3B3 ff7 PeekPointerStack */
+Matrix4 *PeekPointerStack(PointerStack *stack)
 {
-    S_005EF440_m4 *local_4i;
+    Matrix4 *topValue;
 
-    local_4i = 0;
-    if (arg0 && arg0->f04 > 0) {
-        local_4i = (S_005EF440_m4 *)arg0->f08[arg0->f04 - 1];
+    topValue = 0;
+    if (stack && stack->usedCount > 0) {
+        topValue = (Matrix4 *)stack->items[stack->usedCount - 1];
     }
-    return local_4i;
+    return topValue;
 }

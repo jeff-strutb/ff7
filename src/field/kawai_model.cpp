@@ -1,176 +1,199 @@
 #include "game.h"
 
-/* @draft 0x0064AB60 ff7 func_0064AB60 */
-void func_0064AB60(S_0064AB60_m4 *arg0, S_0064AB60_C *arg1)
+/* WHAT IT DOES: Adds one part of a field model to the list of its parts.
+ * HOW: ForEachSkeletonPart calls it for every polygon set. It notes two sizes of the part's
+ *      polygon data and marks the part as shown.
+ * Entry: the list, the part.
+ * Exit: nothing; the list is one longer. */
+/* @implements 0x0064AB60 ff7 ListModelPart */
+void ListModelPart(ModelPartListStart *listStart, ListedPolygonSet *part)
 {
-    S_0064AB60_m4 *local_4i;
+    ModelPartListStart *list;
 
-    local_4i = arg0;
-    *(int *)((char *)local_4i + local_4i->f00 * 12 + 12) = arg1->f30->f0C;
-    *(int *)((char *)local_4i + local_4i->f00 * 12 + 16) = arg1->f30->f24;
-    *(int *)((char *)local_4i + local_4i->f00 * 12 + 8) = 1;
-    local_4i->f00++;
+    list = listStart;
+    *(int *)((char *)list + list->count * 12 + 12) = part->polygonData->firstSize;
+    *(int *)((char *)list + list->count * 12 + 16) = part->polygonData->secondSize;
+    *(int *)((char *)list + list->count * 12 + 8) = 1;
+    list->count++;
 }
 
-/* @draft 0x0064ABBE ff7 func_0064ABBE */
-void func_0064ABBE(S_0064ABBE_m4 *arg0, int *arg1)
+/* WHAT IT DOES: Shows or hides one part of a field model as the list of its parts says.
+ * HOW: ForEachSkeletonPart calls it for every polygon set; it counts the parts itself and
+ *      starts again when the list asks for it.
+ * Entry: the list, the part.
+ * Exit: nothing; the first number of the part is 1 or 0. */
+/* @implements 0x0064ABBE ff7 ShowListedModelPart */
+void ShowListedModelPart(ShownPartList *listStart, int *partShown)
 {
-    S_0064ABBE_m4 *local_4i;
+    ShownPartList *list;
 
-    local_4i = arg0;
-    if (local_4i->f04) {
-        D_00D76610 = 0;
-        local_4i->f04 = 0;
+    list = listStart;
+    if (list->restart) {
+        listedPartNumber = 0;
+        list->restart = 0;
     }
-    if (local_4i[D_00D76610].f08) {
-        *arg1 = 1;
+    if (list[listedPartNumber].shown) {
+        *partShown = 1;
     } else {
-        *arg1 = 0;
+        *partShown = 0;
     }
-    D_00D76610++;
+    listedPartNumber++;
 }
 
-/* @draft 0x0064AC1E ff7 func_0064AC1E */
-void func_0064AC1E(int arg0, int *arg1)
+/* WHAT IT DOES: Shows one part of a field model.
+ * HOW: Sets the first number of the part to 1.
+ * Entry: a value that is not used, the part.
+ * Exit: nothing. */
+/* @implements 0x0064AC1E ff7 ShowModelPart */
+void ShowModelPart(int unusedList, int *partShown)
 {
-    *arg1 = 1;
+    *partShown = 1;
 }
 
-/* @draft 0x0064AC2C ff7 func_0064AC2C */
-void func_0064AC2C(int arg0, int *arg1)
+/* WHAT IT DOES: Hides one part of a field model.
+ * HOW: Sets the first number of the part to 0.
+ * Entry: a value that is not used, the part.
+ * Exit: nothing. */
+/* @implements 0x0064AC2C ff7 HideModelPart */
+void HideModelPart(int unusedList, int *partShown)
 {
-    *arg1 = 0;
+    *partShown = 0;
 }
 
-/* WHAT IT DOES: Lights the triangles of a field model with an even light and one point light.
- * HOW: For every triangle it takes the normal and the first corner through the model's matrix, makes the normal's
- *      length 1, multiplies the triangle's colour by the even light's colour, and adds the point light's part, which
- *      falls with the square of the distance. The result is stored with full opacity.
- * Entry: the light, the model. Exit: nothing; the triangles' colours are changed. */
-/* @implements 0x0064AC3A ff7 func_0064AC3A */
+/* WHAT IT DOES: Lights the vertices of a part of a field model with an even light and one point
+ *      light.
+ * HOW: For every vertex it takes the normal and the place through the model's matrix, makes the
+ *      normal's length 1, multiplies the vertex's colour by the even light's colour, and adds
+ *      the point light's part, which falls with the square of the distance. The vertex's own
+ *      colour is multiplied in twice. The point light's colour is read and then replaced by
+ *      full blue and green and no red. The result is stored with full opacity. Nothing calls
+ *      it.
+ * Entry: the light, the polygon set.
+ * Exit: nothing; the drawn colours are changed. */
+/* @implements 0x0064AC3A ff7 LightPolygonSetFromPoint */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0064AC3A(S_0064AC3A_m20 *arg0, S_0064AC3A_C *arg1)
+void LightPolygonSetFromPoint(SquareFalloffLight *lightArg, DrawnPolygonSet *polygonSet)
 {
-    float local_F0a;
-    int local_ECd;
-    int local_E8a;
-    int local_E4b;
-    int local_E0b[1];
-    float local_DCe;
-    float local_D8b;
-    float local_D4o;
-    int unused_D0k;
-    float local_CCc;
-    float local_C8o;
-    float local_C4a;
-    float local_C0;
-    float local_BCd;
-    float local_B8a;
-    float local_B4n;
-    float local_B0n;
-    float local_ACa;
-    int unused_A8i;
-    int local_A4o;
-    float local_A0o;
-    float local_9Ch;
-    float local_98b;
-    float local_94b;
-    int unused_90j;
-    S_0069F135_m28 *local_8Ce;
-    float local_88c;
-    float local_84c;
-    float local_80d;
-    float local_7Cg;
-    int local_78p;
-    float local_74a;
-    float local_70a;
-    float local_6Ce;
-    S_00428FFC_mC *local_68b;
-    S_00428FFC_mC *local_64b;
-    u8 *local_60b;
-    float local_5Cb;
-    S_0064F840_C *local_58o;
-    float local_54o;
-    int local_50;
-    float local_4Cc;
-    float local_48p;
-    float local_44p;
-    float local_40a;
-    float local_3Ca;
-    float local_38m;
-    float local_34n;
-    float local_30o;
-    float local_2Cb;
-    int unused_28h;
-    s16 local_24o;
-    S_0064AC3A_m20 *local_20;
-    S_0040AA70_m8 *local_1Co;
-    int local_18l;
-    S_0068DC65_m8 *local_14;
-    float local_10m;
-    float local_Cl;
-    float local_8i;
-    int unused_4m;
+    float lengthNow;
+    int wholeZ;
+    int wholeY;
+    int oneLightAcross;
+    int packed[1];
+    float sumBlue;
+    float greenSum;
+    float redSum;
+    int oneSpare;
+    float lengthInverseUsed;
+    float distanceY;
+    float theTurnedX;
+    float turnedY;
+    float thisTurnedZ;
+    float distanceX;
+    float evenBlueShare;
+    float greenEven;
+    float even_red_share_kept;
+    int unusedWord;
+    int verticesLeftHere;
+    float myFalloff;
+    float thisPointBlueShare;
+    float greenPoint;
+    float pointRedShareNow;
+    int notUsed;
+    ScreenVertex *drawnHere;
+    float slope;
+    float curVertexBlue;
+    float vertexGreen;
+    float vertexRedWord;
+    int ownOpacity;
+    float curNormalX;
+    float normalY;
+    float normalZHeld;
+    int thisVertexX;
+    int oneVertexY;
+    u8 *vertexZ;
+    float distanceSquareNow;
+    LitVertex *source;
+    float theAwayZ;
+    int own_part;
+    float lightX;
+    float lightYHeld;
+    float lightZKept;
+    float myLightViewX;
+    float thisTurnedLightY;
+    float turnedLightZ;
+    float thisPointBlue;
+    float point_green_used;
+    float onePointRed;
+    int unused;
+    s16 rangeHeld;
+    SquareFalloffLight *light;
+    GraphicsState *graphicsHere;
+    int worldMatrixValue;
+    LockedVertices *ownLockedPart;
+    float curEvenBlue;
+    float theEvenGreen;
+    float evenRed;
+    int unusedNow;
 
-    local_20 = arg0;
-    local_24o = local_20->f06;
-    local_18l = arg1->f40->f14;
-    local_E4b = local_20->f00;
-    local_4Cc = (float)local_E4b;
-    local_E8a = local_20->f02;
-    local_48p = (float)local_E8a;
-    local_ECd = local_20->f04;
-    local_44p = (float)local_ECd;
-    func_0069A610(local_20->f08, (S_0069A610_C *)(int)&local_10m);
-    func_0069A79F((S_0069A79F_8 *)(int)&local_10m);
-    func_0069A610(local_20->f0C, (S_0069A610_C *)(int)&local_34n);
-    func_0069A79F((S_0069A79F_8 *)(int)&local_34n);
-    local_2Cb = 0.0f;
-    local_30o = 1.0f;
-    local_34n = 1.0f;
-    func_0066C948(local_18l, (int)&local_4Cc, (int)&local_40a);
-    if (arg1 && arg1->f00) {
-        local_1Co = func_00675C8B();
-        for (local_50 = 0; local_50 < arg1->f10; local_50++) {
-            local_14 = func_0066FB56(local_50, (S_00428FFC_mC *)arg1, local_1Co);
-            if (local_14) {
-                local_58o = local_14->f18;
-                if (local_58o) {
-                    local_8Ce = local_14->f08;
-                    for (local_A4o = local_14->f04; local_A4o > 0; local_A4o--) {
-                        *(Block16 *)&local_84c = *(Block16 *)((char *)local_58o + 4);
-                        func_0069A79F((S_0069A79F_8 *)(int)&local_84c);
-                        local_ACa = local_7Cg * local_8i;
-                        local_B0n = local_80d * local_Cl;
-                        local_B4n = local_84c * local_10m;
-                        local_94b = local_7Cg * local_2Cb;
-                        local_98b = local_80d * local_30o;
-                        local_9Ch = local_84c * local_34n;
-                        local_68b = (S_00428FFC_mC *)*(int *)local_8Ce;
-                        local_64b = (S_00428FFC_mC *)*(int *)((char *)local_8Ce + 4);
-                        local_60b = (u8 *)*(int *)((char *)local_8Ce + 8);
-                        func_0066C948(local_18l, (int)&local_68b, (int)&local_C4a);
-                        func_0066C948(local_18l, local_58o->f00, (int)&local_74a);
-                        local_CCc = 1.0f / (local_F0a = pow(local_74a * local_74a + local_70a * local_70a + local_6Ce * local_6Ce, 0.5));
-                        local_74a *= local_CCc;
-                        local_70a *= local_CCc;
-                        local_6Ce *= local_CCc;
-                        local_B8a = local_C4a - local_40a;
-                        local_C8o = local_C0 - local_3Ca;
-                        local_54o = local_BCd - local_38m;
-                        local_5Cb = local_B8a * local_B8a + local_C8o * local_C8o + local_54o * local_54o;
-                        local_A0o = 1.0f / local_5Cb;
-                        local_88c = local_B8a * local_74a + local_C8o * local_70a + local_54o * local_6Ce;
-                        local_D4o = local_ACa * local_7Cg + local_A0o * local_94b * local_7Cg * local_88c;
-                        local_D8b = local_B0n * local_80d + local_A0o * local_98b * local_80d * local_88c;
-                        local_DCe = local_B4n * local_84c + local_A0o * local_9Ch * local_84c * local_88c;
-                        func_0069A6B2((S_0069A6B2_8 *)(int)local_E0b, (S_0069A6B2_C *)(int)&local_DCe);
-                        *(u8 *)((char *)local_E0b + 3) = 255;
-                        local_8Ce->f10 = (S_00428FFC_mC *)local_E0b[0];
-                        local_8Ce++;
-                        local_58o++;
+    light = lightArg;
+    rangeHeld = light->range;
+    worldMatrixValue = polygonSet->matrixSet->worldMatrix;
+    oneLightAcross = light->x;
+    lightX = (float)oneLightAcross;
+    wholeY = light->y;
+    lightYHeld = (float)wholeY;
+    wholeZ = light->z;
+    lightZKept = (float)wholeZ;
+    ColourToFloats(light->evenColour, (FloatColour *)&curEvenBlue);
+    ScaleColourToUnit((FloatColour *)&curEvenBlue);
+    ColourToFloats(light->lightColour, (FloatColour *)&thisPointBlue);
+    ScaleColourToUnit((FloatColour *)&thisPointBlue);
+    onePointRed = 0.0f;
+    point_green_used = 1.0f;
+    thisPointBlue = 1.0f;
+    TransformPoint(worldMatrixValue, (int)&lightX, (int)&myLightViewX);
+    if (polygonSet && polygonSet->shown) {
+        graphicsHere = GetGraphicsState();
+        for (own_part = 0; own_part < polygonSet->numParts; own_part++) {
+            ownLockedPart = LockVertexBuffer(own_part, polygonSet, graphicsHere);
+            if (ownLockedPart) {
+                source = ownLockedPart->litVertices;
+                if (source) {
+                    drawnHere = ownLockedPart->vertices;
+                    for (verticesLeftHere = ownLockedPart->numVertices; verticesLeftHere > 0; verticesLeftHere--) {
+                        *(Block16 *)&curVertexBlue = *(Block16 *)((char *)source + 4);
+                        ScaleColourToUnit((FloatColour *)&curVertexBlue);
+                        even_red_share_kept = vertexRedWord * evenRed;
+                        greenEven = vertexGreen * theEvenGreen;
+                        evenBlueShare = curVertexBlue * curEvenBlue;
+                        pointRedShareNow = vertexRedWord * onePointRed;
+                        greenPoint = vertexGreen * point_green_used;
+                        thisPointBlueShare = curVertexBlue * thisPointBlue;
+                        thisVertexX = *(int *)drawnHere;
+                        oneVertexY = *(int *)((char *)drawnHere + 4);
+                        vertexZ = (u8 *)*(int *)((char *)drawnHere + 8);
+                        TransformPoint(worldMatrixValue, (int)&thisVertexX, (int)&theTurnedX);
+                        TransformPoint(worldMatrixValue, source->normal, (int)&curNormalX);
+                        lengthInverseUsed = 1.0f / (lengthNow = pow(curNormalX * curNormalX + normalY * normalY + normalZHeld * normalZHeld, 0.5));
+                        curNormalX *= lengthInverseUsed;
+                        normalY *= lengthInverseUsed;
+                        normalZHeld *= lengthInverseUsed;
+                        distanceX = theTurnedX - myLightViewX;
+                        distanceY = turnedY - thisTurnedLightY;
+                        theAwayZ = thisTurnedZ - turnedLightZ;
+                        distanceSquareNow = distanceX * distanceX + distanceY * distanceY + theAwayZ * theAwayZ;
+                        myFalloff = 1.0f / distanceSquareNow;
+                        slope = distanceX * curNormalX + distanceY * normalY + theAwayZ * normalZHeld;
+                        redSum = even_red_share_kept * vertexRedWord + myFalloff * pointRedShareNow * vertexRedWord * slope;
+                        greenSum = greenEven * vertexGreen + myFalloff * greenPoint * vertexGreen * slope;
+                        sumBlue = evenBlueShare * curVertexBlue + myFalloff * thisPointBlueShare * curVertexBlue * slope;
+                        UnitFloatsToColour((ByteColour *)packed, (UnitColour *)&sumBlue);
+                        *(u8 *)((char *)packed + 3) = 255;
+                        drawnHere->colour = packed[0];
+                        drawnHere++;
+                        source++;
                     }
-                    func_0066FB04(local_50, (S_00428FFC_mC *)arg1, local_1Co);
+                    UnlockVertexBuffer(own_part, polygonSet, graphicsHere);
                 }
             }
         }
@@ -178,80 +201,95 @@ void func_0064AC3A(S_0064AC3A_m20 *arg0, S_0064AC3A_C *arg1)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0064B033 ff7 func_0064B033 */
-void func_0064B033(S_0068D051_C *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Lights one part of a field model.
+ * HOW: ForEachSkeletonPart calls it for every polygon set; it hands the call on with the values
+ *      the other way round.
+ * Entry: the lights, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x0064B033 ff7 LightModelPart */
+void LightModelPart(ModelLights *lightsArg, int polygonSet)
 {
-    S_0068D051_C *local_4i;
+    ModelLights *lights;
 
-    local_4i = arg0;
-    func_0068D051(arg1, local_4i);
+    lights = lightsArg;
+    LightVertexColours((DrawnPolygonSet *)polygonSet, lights);
 }
 
-/* @draft 0x0064B051 ff7 func_0064B051 */
-void func_0064B051(int arg0, S_0064B051_C *arg1)
+/* WHAT IT DOES: Adds a packed colour to all parts of a field model.
+ * HOW: Goes through the bones and the polygon sets of each bone. Nothing calls it.
+ * Entry: address of the colour, skeleton of the model.
+ * Exit: nothing. */
+/* @implements 0x0064B051 ff7 BrightenModel */
+void BrightenModel(int addedColour, BrightenSkeleton *skeleton)
 {
-    S_00428FFC_mC *local_14i;
-    int local_10d;
-    S_0064B051_mC *local_Cf;
-    int local_8f;
-    S_0064B051_m4 *local_4i;
+    int ownPolygonSet;
+    int setIndex;
+    BrightenBoneModel *boneModel;
+    int boneIndex;
+    BrightenBone *bone;
 
-    if (arg1) {
-        local_4i = arg1->f14;
-        for (local_8f = 0; local_8f < arg1->f10; local_8f++) {
-            if (local_4i->f10 > 0 && (local_Cf = local_4i->f18) != 0) {
-                for (local_10d = 0; local_10d < local_4i->f10; local_10d++) {
-                    if (local_Cf->f04) {
-                        local_14i = local_Cf->f04->f04;
-                        func_0064B0FE(arg0, local_14i);
+    if (skeleton) {
+        bone = skeleton->bones;
+        for (boneIndex = 0; boneIndex < skeleton->boneCount; boneIndex++) {
+            if (bone->modelCount > 0 && (boneModel = bone->models) != 0) {
+                for (setIndex = 0; setIndex < bone->modelCount; setIndex++) {
+                    if (boneModel->holder) {
+                        ownPolygonSet = boneModel->holder->polygonSet;
+                        BrightenPolygonSet(addedColour, (DrawnPolygonSet *)ownPolygonSet);
                     }
-                    local_Cf++;
+                    boneModel++;
                 }
             }
-            local_4i++;
+            bone++;
         }
     }
 }
 
-/* @draft 0x0064B0FE ff7 func_0064B0FE */
-void func_0064B0FE(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Adds a packed colour to every vertex of a polygon set.
+ * HOW: The drawn colours are changed themselves, so that the change adds up when it is done
+ *      again.
+ * Entry: address of the colour, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x0064B0FE ff7 BrightenPolygonSet */
+void BrightenPolygonSet(int addedColour, DrawnPolygonSet *polygonSet)
 {
-    int local_14i;
-    S_0069F135_m28 *local_10d;
-    int local_Cf;
-    S_0068DC65_m8 *local_8f;
-    S_0040AA70_m8 *local_4i;
+    int vertexIndex;
+    ScreenVertex *vertex;
+    int partIndex;
+    LockedVertices *lockedPartKept;
+    GraphicsState *graphics;
 
-    if (arg1) {
-        local_4i = func_00675C8B();
-        for (local_Cf = 0; local_Cf < *(int *)((char *)arg1 + 16); local_Cf++) {
-            local_8f = func_0066FB56(local_Cf, arg1, local_4i);
-            if (local_8f) {
-                local_10d = local_8f->f08;
-                for (local_14i = 0; local_14i < local_8f->f04; local_14i++) {
-                    func_0064B1B1(arg0, (int)local_10d + 16);
-                    local_10d++;
+    if (polygonSet) {
+        graphics = GetGraphicsState();
+        for (partIndex = 0; partIndex < *(int *)((char *)polygonSet + 16); partIndex++) {
+            lockedPartKept = LockVertexBuffer(partIndex, polygonSet, graphics);
+            if (lockedPartKept) {
+                vertex = lockedPartKept->vertices;
+                for (vertexIndex = 0; vertexIndex < lockedPartKept->numVertices; vertexIndex++) {
+                    AddToColourBytes(addedColour, (int)vertex + 16);
+                    vertex++;
                 }
-                func_0066FB04(local_Cf, arg1, local_4i);
+                UnlockVertexBuffer(partIndex, polygonSet, graphics);
             }
         }
     }
 }
 
 /* WHAT IT DOES: Adds one colour to another.
- * HOW: The bytes 2, 1 and 0 are added one by one and stop at 255. Byte 3 is not touched. It is hand-written assembly in
- *      the original, which tests the carry of each addition.
- * Entry: address of the colour to add, address of the colour that is changed. Exit: nothing. */
-/* @draft 0x0064B1B1 ff7 func_0064B1B1 */
-void func_0064B1B1(int arg0, int arg1)
+ * HOW: The bytes 2, 1 and 0 are added one by one and stop at 255. Byte 3 is not touched. It is
+ *      hand-written assembly in the original, which tests the carry of each addition.
+ * Entry: address of the colour to add, address of the colour that is changed.
+ * Exit: nothing. */
+/* @draft 0x0064B1B1 ff7 AddToColourBytes */
+void AddToColourBytes(int addedColour, int changedColour)
 {
     u8 *add;
     u8 *colour;
     int k;
     int sum;
 
-    add = (u8 *)arg0;
-    colour = (u8 *)arg1;
+    add = (u8 *)addedColour;
+    colour = (u8 *)changedColour;
     for (k = 2; k >= 0; k--) {
         sum = colour[k] + add[k];
         if (sum > 255) {
@@ -261,806 +299,875 @@ void func_0064B1B1(int arg0, int arg1)
     }
 }
 
-/* @draft 0x0064B1E9 ff7 func_0064B1E9 */
-void func_0064B1E9(s16 arg0, s16 arg1, s16 arg2, S_0064B1E9_14 *arg3)
+/* WHAT IT DOES: Adds red, green and blue, which may be negative, to all parts of a field model.
+ * HOW: Goes through the bones and the polygon sets of each bone. Nothing calls it.
+ * Entry: red, green, blue, skeleton of the model.
+ * Exit: nothing. */
+/* @implements 0x0064B1E9 ff7 ShiftModelColours */
+void ShiftModelColours(s16 red, s16 green, s16 blue, ShiftSkeleton *skeleton)
 {
-    S_00428FFC_mC *local_14i;
-    int local_10d;
-    S_0064B1E9_mC *local_Cf;
-    int local_8f;
-    S_0064B1E9_m4 *local_4i;
+    int ownPolygonSet;
+    int setIndex;
+    ShiftBoneModel *boneModel;
+    int boneIndex;
+    ShiftBone *bone;
 
-    if (arg3) {
-        local_4i = arg3->f14;
-        for (local_8f = 0; local_8f < arg3->f10; local_8f++) {
-            if (local_4i->f10 > 0 && (local_Cf = local_4i->f18) != 0) {
-                for (local_10d = 0; local_10d < local_4i->f10; local_10d++) {
-                    if (local_Cf->f04) {
-                        local_14i = local_Cf->f04->f04;
-                        func_0064B2A1(arg0, arg1, arg2, local_14i);
+    if (skeleton) {
+        bone = skeleton->bones;
+        for (boneIndex = 0; boneIndex < skeleton->boneCount; boneIndex++) {
+            if (bone->modelCount > 0 && (boneModel = bone->models) != 0) {
+                for (setIndex = 0; setIndex < bone->modelCount; setIndex++) {
+                    if (boneModel->holder) {
+                        ownPolygonSet = boneModel->holder->polygonSet;
+                        ShiftPolygonSetColours(red, green, blue, (DrawnPolygonSet *)ownPolygonSet);
                     }
-                    local_Cf++;
+                    boneModel++;
                 }
             }
-            local_4i++;
+            bone++;
         }
     }
 }
 
-/* @draft 0x0064B2A1 ff7 func_0064B2A1 */
-void func_0064B2A1(s16 arg0, s16 arg1, s16 arg2, S_00428FFC_mC *arg3)
+/* WHAT IT DOES: Adds red, green and blue, which may be negative, to every vertex of a polygon
+ *      set.
+ * HOW: The drawn colours are changed themselves, so that the change adds up when it is done
+ *      again.
+ * Entry: red, green, blue, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x0064B2A1 ff7 ShiftPolygonSetColours */
+void ShiftPolygonSetColours(s16 red, s16 green, s16 blue, DrawnPolygonSet *polygonSet)
 {
-    int local_14i;
-    S_0069F135_m28 *local_10d;
-    int local_Cf;
-    S_0068DC65_m8 *local_8f;
-    S_0040AA70_m8 *local_4i;
+    int vertexIndex;
+    ScreenVertex *vertex;
+    int partIndex;
+    LockedVertices *lockedPartKept;
+    GraphicsState *graphics;
 
-    if (arg3) {
-        local_4i = func_00675C8B();
-        for (local_Cf = 0; local_Cf < *(int *)((char *)arg3 + 16); local_Cf++) {
-            local_8f = func_0066FB56(local_Cf, arg3, local_4i);
-            if (local_8f) {
-                local_10d = local_8f->f08;
-                for (local_14i = 0; local_14i < local_8f->f04; local_14i++) {
-                    func_0064B363(arg0, arg1, arg2, (S_0064B363_14 *)((int)local_10d + 16));
-                    local_10d++;
+    if (polygonSet) {
+        graphics = GetGraphicsState();
+        for (partIndex = 0; partIndex < *(int *)((char *)polygonSet + 16); partIndex++) {
+            lockedPartKept = LockVertexBuffer(partIndex, polygonSet, graphics);
+            if (lockedPartKept) {
+                vertex = lockedPartKept->vertices;
+                for (vertexIndex = 0; vertexIndex < lockedPartKept->numVertices; vertexIndex++) {
+                    ShiftVertexColour(red, green, blue, (ShiftedColour *)((int)vertex + 16));
+                    vertex++;
                 }
-                func_0066FB04(local_Cf, arg3, local_4i);
+                UnlockVertexBuffer(partIndex, polygonSet, graphics);
             }
         }
     }
 }
 
-/* @draft 0x0064B363 ff7 func_0064B363 */
-void func_0064B363(s16 arg0, s16 arg1, s16 arg2, S_0064B363_14 *arg3)
+/* WHAT IT DOES: Adds red, green and blue to the colour of a vertex.
+ * HOW: Each sum is held between 0 and 255; the opacity stays as it is.
+ * Entry: red, green, blue, the colour.
+ * Exit: nothing; the colour is changed. */
+/* @implements 0x0064B363 ff7 ShiftVertexColour */
+void ShiftVertexColour(s16 red, s16 green, s16 blue, ShiftedColour *colour)
 {
-    s16 local_Cb;
-    s16 local_8;
-    s16 local_4i;
+    s16 redSum;
+    s16 greenSum;
+    s16 blueSum;
 
-    local_Cb = arg3->f02 + arg0;
-    local_8 = arg3->f01 + arg1;
-    local_4i = arg3->f00 + arg2;
-    if (local_Cb < 0) {
-        arg3->f02 = 0;
-    } else if (local_Cb > 255) {
-        arg3->f02 = 255;
+    redSum = colour->red + red;
+    greenSum = colour->green + green;
+    blueSum = colour->blue + blue;
+    if (redSum < 0) {
+        colour->red = 0;
+    } else if (redSum > 255) {
+        colour->red = 255;
     } else {
-        arg3->f02 = local_Cb;
+        colour->red = redSum;
     }
-    if (local_8 < 0) {
-        arg3->f01 = 0;
-    } else if (local_8 > 255) {
-        arg3->f01 = 255;
+    if (greenSum < 0) {
+        colour->green = 0;
+    } else if (greenSum > 255) {
+        colour->green = 255;
     } else {
-        arg3->f01 = local_8;
+        colour->green = greenSum;
     }
-    if (local_4i < 0) {
-        arg3->f00 = 0;
-    } else if (local_4i > 255) {
-        arg3->f00 = 255;
+    if (blueSum < 0) {
+        colour->blue = 0;
+    } else if (blueSum > 255) {
+        colour->blue = 255;
     } else {
-        arg3->f00 = local_4i;
+        colour->blue = blueSum;
     }
 }
 
-/* @draft 0x0064B42C ff7 func_0064B42C */
-void func_0064B42C(S_00428FFC_mC *arg0, int arg1)
+/* WHAT IT DOES: Makes a field model that is drawn late see-through.
+ * HOW: Goes through the bones and the polygon sets of each bone.
+ * Entry: skeleton of the model, a value that is not used.
+ * Exit: nothing. */
+/* @implements 0x0064B42C ff7 MakeModelSeeThrough */
+void MakeModelSeeThrough(int skeleton, int unusedGraphics)
 {
-    S_00428FFC_mC *local_14i;
-    int local_10d;
-    S_00428FFC_mC *local_Cf;
-    int local_8f;
-    S_00428FFC_mC *local_4i;
+    int ownPolygonSet;
+    int setIndex;
+    int boneModel;
+    int boneIndex;
+    int bone;
 
-    if (arg0) {
-        local_4i = (S_00428FFC_mC *)*(int *)((char *)arg0 + 20);
-        for (local_8f = 0; local_8f < *(int *)((char *)arg0 + 16); local_8f++) {
-            if (*(int *)((char *)local_4i + 16) > 0 && (local_Cf = (S_00428FFC_mC *)*(int *)((char *)local_4i + 24)) != 0) {
-                for (local_10d = 0; local_10d < *(int *)((char *)local_4i + 16); local_10d++) {
-                    if (*(int *)((char *)local_Cf + 4)) {
-                        local_14i = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_Cf + 4) + 4);
-                        func_0064B4D2(local_14i);
+    if (skeleton) {
+        bone = *(int *)((char *)skeleton + 20);
+        for (boneIndex = 0; boneIndex < *(int *)((char *)skeleton + 16); boneIndex++) {
+            if (*(int *)((char *)bone + 16) > 0 && (boneModel = *(int *)((char *)bone + 24)) != 0) {
+                for (setIndex = 0; setIndex < *(int *)((char *)bone + 16); setIndex++) {
+                    if (*(int *)((char *)boneModel + 4)) {
+                        ownPolygonSet = *(int *)((char *)*(int *)((char *)boneModel + 4) + 4);
+                        MakePolygonSetSeeThrough((DrawnPolygonSet *)ownPolygonSet);
                     }
-                    *(int *)&local_Cf += 8;
+                    *(&boneModel) += 8;
                 }
             }
-            *(int *)&local_4i += 28;
+            *(&bone) += 28;
         }
     }
 }
 
-/* @draft 0x0064B4D2 ff7 func_0064B4D2 */
-void func_0064B4D2(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Gives every vertex of a polygon set an opacity of three quarters.
+ * HOW: Keeps the lower three bytes of the drawn colour and sets the upper one to 0xC0.
+ * Entry: the polygon set.
+ * Exit: nothing. */
+/* @implements 0x0064B4D2 ff7 MakePolygonSetSeeThrough */
+void MakePolygonSetSeeThrough(DrawnPolygonSet *polygonSet)
 {
-    int local_14i;
-    S_0069F135_m28 *local_10d;
-    int local_Cf;
-    S_0068DC65_m8 *local_8f;
-    S_0040AA70_m8 *local_4i;
+    int vertexIndex;
+    ScreenVertex *vertex;
+    int partIndex;
+    LockedVertices *lockedPartKept;
+    GraphicsState *graphics;
 
-    if (arg0) {
-        local_4i = func_00675C8B();
-        for (local_Cf = 0; local_Cf < *(int *)((char *)arg0 + 16); local_Cf++) {
-            local_8f = func_0066FB56(local_Cf, arg0, local_4i);
-            if (local_8f) {
-                local_10d = local_8f->f08;
-                for (local_14i = 0; local_14i < local_8f->f04; local_14i++) {
-                    local_10d->f10 = (S_00428FFC_mC *)((u32)((int)local_10d->f10 * 256) >> 8 | ~0x3fffffff);
-                    local_10d++;
+    if (polygonSet) {
+        graphics = GetGraphicsState();
+        for (partIndex = 0; partIndex < *(int *)((char *)polygonSet + 16); partIndex++) {
+            lockedPartKept = LockVertexBuffer(partIndex, polygonSet, graphics);
+            if (lockedPartKept) {
+                vertex = lockedPartKept->vertices;
+                for (vertexIndex = 0; vertexIndex < lockedPartKept->numVertices; vertexIndex++) {
+                    vertex->colour = (u32)(vertex->colour * 256) >> 8 | ~0x3fffffff;
+                    vertex++;
                 }
-                func_0066FB04(local_Cf, arg0, local_4i);
+                UnlockVertexBuffer(partIndex, polygonSet, graphics);
             }
         }
     }
 }
 
-/* @draft 0x0064B589 ff7 func_0064B589 */
+/* WHAT IT DOES: Tints the vertices of a field model that lie below the water line.
+ * HOW: Every vertex first gets back its colour from before lighting. Its place in the view is
+ *      worked out, and its height is compared with a line that depends on the kind of water in
+ *      the field: 1 works the line out of the eight numbers of a table, 2 to 6 of fixed numbers
+ *      that fit one field each. For most kinds the first vertex of the model sets the base of
+ *      the line. Flag 4 takes the height from the second number of the place in place of the
+ *      third. Below the line the colour is added. For kind 6 the scale is always 1, and blue
+ *      grows by 30 with every vertex.
+ * Entry: the model, red, green, blue, scale of the water line, flags.
+ * Exit: nothing; the drawn colours are changed. */
+/* @implements 0x0064B589 ff7 TintModelBelowWater */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0064B589(S_0063922B_m4 *arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, int arg5)
+void TintModelBelowWater(ModelScene *model, s16 red, s16 green, s16 blue, s16 heightScale, int flags)
 {
-    int local_C8a;
-    S_00428FFC_mC *local_C4b;
-    int local_C0c;
-    S_00428FFC_mC *local_BCf;
-    int local_B8p;
-    S_00428FFC_mC *local_B4p;
-    int local_B0a;
-    int local_ACd;
-    int local_A8n;
-    S_00428FFC_mC *local_A4n;
-    float local_A0o;
-    S_0069F135_m28 *local_9Ch;
-    float local_98e;
-    int local_94b[16];
-    int local_54c;
-    int local_50d;
-    S_0040AA70_m8 *local_4Cg;
-    S_0064F840_C *local_48a;
-    S_0068DC65_m8 *local_44a;
-    int local_40c;
-    S_00428FFC_mC *local_3Cf;
-    float local_38;
-    float local_34p;
-    int local_30p;
-    int local_2Cd;
-    int local_28a;
-    int local_24n;
-    float local_20n;
-    float local_1C;
-    int local_18o;
-    float local_14;
-    float local_10l;
-    int local_Cl;
-    float local_8i;
-    int local_4i;
+    int ownPartMatrix;
+    DrawnPolygonSet *ownPolygonSet;
+    int setIndex;
+    int boneModel;
+    int i;
+    int bonePlace;
+    int part;
+    int thisGreenShare;
+    int oneVertexIndex;
+    int bones;
+    float waterLine;
+    ScreenVertex *theDrawnVertex;
+    float vertexHeight;
+    int curViewMatrix[16];
+    int lineIsSetUsed;
+    int curIsFarOff;
+    GraphicsState *oneGraphics;
+    LitVertex *curLitVertex;
+    LockedVertices *locked;
+    int blueTimes16Var;
+    int placeXNow;
+    float placeY;
+    float placeZValue;
+    int curRedShare;
+    int nearHeightWord;
+    int theFarHeight;
+    int tableScale;
+    float baseLineHeld;
+    float nearSlopeHeld;
+    int lowestLine;
+    float myScaleShare;
+    float farSlopeHeld;
+    int theViewX;
+    float viewYHere;
+    int thisViewZ;
 
-    local_A4n = arg0->fB4;
-    local_4Cg = func_00675C8B();
-    local_54c = 0;
-    local_50d = 0;
-    local_30p = arg1 * 16;
-    local_ACd = arg2 * 16;
-    local_40c = arg3 * 16;
-    if (D_00CF1158) {
-        memcpy((char *)(int)&local_2Cd, (char *)((D_00CF1158 - 1) * 32 + (int)D_008FF228), 32);
+    bones = (int)model->skeleton;
+    oneGraphics = GetGraphicsState();
+    lineIsSetUsed = 0;
+    curIsFarOff = 0;
+    curRedShare = red * 16;
+    thisGreenShare = green * 16;
+    blueTimes16Var = blue * 16;
+    if (splashFieldKind) {
+        memcpy(&nearHeightWord, (const void *)((splashFieldKind - 1) * 32 + (int)splashHeightTables), 32);
     }
-    if (local_A4n) {
-        local_B4p = (S_00428FFC_mC *)*(int *)((char *)local_A4n + 20);
-        for (local_B8p = 0; local_B8p < *(int *)((char *)local_A4n + 16); local_B8p++) {
-            if (*(int *)((char *)local_B4p + 16) > 0 && (local_BCf = (S_00428FFC_mC *)*(int *)((char *)local_B4p + 24)) != 0) {
-                for (local_C0c = 0; local_C0c < *(int *)((char *)local_B4p + 16); local_C0c++) {
-                    if (*(int *)((char *)local_BCf + 4) && (local_C4b = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_BCf + 4) + 4)) != 0) {
-                        for (local_B0a = 0; local_B0a < *(int *)((char *)local_C4b + 16); local_B0a++) {
-                            local_44a = func_0066FB56(local_B0a, local_C4b, local_4Cg);
-                            if (local_44a) {
-                                local_C8a = *(int *)((char *)local_C4b->f40 + 20);
-                                local_9Ch = local_44a->f08;
-                                local_48a = local_44a->f18;
-                                for (local_A8n = 0; local_A8n < local_44a->f04; local_A8n++) {
-                                    local_9Ch->f10 = local_48a->f14;
-                                    if (D_00CF1158) {
-                                        switch ((u32)D_00CF1158) {
+    if (bones) {
+        bonePlace = *(int *)((char *)bones + 20);
+        for (i = 0; i < *(int *)((char *)bones + 16); i++) {
+            if (*(int *)((char *)bonePlace + 16) > 0 && (boneModel = *(int *)((char *)bonePlace + 24)) != 0) {
+                for (setIndex = 0; setIndex < *(int *)((char *)bonePlace + 16); setIndex++) {
+                    if (*(int *)((char *)boneModel + 4) && (ownPolygonSet = (DrawnPolygonSet *)*(int *)((char *)*(int *)((char *)boneModel + 4) + 4)) != 0) {
+                        for (part = 0; part < *(int *)((char *)ownPolygonSet + 16); part++) {
+                            locked = LockVertexBuffer(part, ownPolygonSet, oneGraphics);
+                            if (locked) {
+                                ownPartMatrix = *(int *)((char *)ownPolygonSet->matrixSet + 20);
+                                theDrawnVertex = locked->vertices;
+                                curLitVertex = locked->litVertices;
+                                for (oneVertexIndex = 0; oneVertexIndex < locked->numVertices; oneVertexIndex++) {
+                                    theDrawnVertex->colour = curLitVertex->colour;
+                                    if (splashFieldKind) {
+                                        switch ((u32)splashFieldKind) {
                                         case 1:
-                                            local_3Cf = (S_00428FFC_mC *)*(int *)local_9Ch;
-                                            local_38 = local_9Ch->f04;
-                                            local_34p = local_9Ch->f08 / 4.0f;
-                                            func_0066C3F4(local_C8a, (int)D_00CF0F48, (int)local_94b);
-                                            func_0066C948((int)local_94b, (int)&local_3Cf, (int)&local_Cl);
-                                            if (arg5 & 4) {
-                                                local_98e = local_8i;
+                                            placeXNow = *(int *)theDrawnVertex;
+                                            placeY = theDrawnVertex->y;
+                                            placeZValue = *(float *)&theDrawnVertex->z / 4.0f;
+                                            MultiplyMatrix(ownPartMatrix, (int)axisSwapMatrix, (int)curViewMatrix);
+                                            TransformPoint((int)curViewMatrix, (int)&placeXNow, (int)&theViewX);
+                                            if (flags & 4) {
+                                                vertexHeight = viewYHere;
                                             } else {
-                                                *(int *)&local_98e = local_4i;
+                                                *(int *)&vertexHeight = thisViewZ;
                                             }
-                                            if (!local_54c) {
-                                                local_54c = 1;
-                                                if ((float)local_2Cd > local_98e) {
-                                                    D_008FF224 = local_20n;
+                                            if (!lineIsSetUsed) {
+                                                lineIsSetUsed = 1;
+                                                if ((float)nearHeightWord > vertexHeight) {
+                                                    tintBaseLine = baseLineHeld;
                                                 } else {
-                                                    D_008FF224 = (local_98e - (float)local_2Cd) * local_1C + local_20n;
+                                                    tintBaseLine = (vertexHeight - (float)nearHeightWord) * nearSlopeHeld + baseLineHeld;
                                                 }
                                             }
-                                            if ((float)local_28a > local_98e) {
-                                                *(int *)&local_A0o = local_18o;
+                                            if ((float)theFarHeight > vertexHeight) {
+                                                *(int *)&waterLine = lowestLine;
                                             } else {
-                                                local_A0o = (local_98e - (float)local_28a) * local_10l + D_008FF224;
+                                                waterLine = (vertexHeight - (float)theFarHeight) * farSlopeHeld + tintBaseLine;
                                             }
-                                            local_A0o = (float)local_24n * local_A0o / (float)abs(arg4) + (float)(arg4 + local_24n) * local_14;
+                                            waterLine = (float)tableScale * waterLine / (float)abs(heightScale) + (float)(heightScale + tableScale) * myScaleShare;
                                             break;
                                         case 2:
-                                            local_3Cf = (S_00428FFC_mC *)*(int *)local_9Ch;
-                                            local_38 = local_9Ch->f04;
-                                            local_34p = local_9Ch->f08 / 4.0f;
-                                            func_0066C3F4(local_C8a, (int)D_00CF0F48, (int)local_94b);
-                                            func_0066C948((int)local_94b, (int)&local_3Cf, (int)&local_Cl);
-                                            if (arg5 & 4) {
-                                                local_98e = local_8i;
+                                            placeXNow = *(int *)theDrawnVertex;
+                                            placeY = theDrawnVertex->y;
+                                            placeZValue = *(float *)&theDrawnVertex->z / 4.0f;
+                                            MultiplyMatrix(ownPartMatrix, (int)axisSwapMatrix, (int)curViewMatrix);
+                                            TransformPoint((int)curViewMatrix, (int)&placeXNow, (int)&theViewX);
+                                            if (flags & 4) {
+                                                vertexHeight = viewYHere;
                                             } else {
-                                                *(int *)&local_98e = local_4i;
+                                                *(int *)&vertexHeight = thisViewZ;
                                             }
-                                            if (!local_54c) {
-                                                local_54c = 1;
-                                                if (local_98e < 140.0f) {
-                                                    local_18o = 0x3fea233a;
-                                                    *(int *)&local_A0o = local_18o;
+                                            if (!lineIsSetUsed) {
+                                                lineIsSetUsed = 1;
+                                                if (vertexHeight < 140.0f) {
+                                                    lowestLine = 0x3fea233a;
+                                                    *(int *)&waterLine = lowestLine;
                                                 } else {
-                                                    local_A0o = (local_98e - 140.0f) * 0.0122589f + 1.8292f;
+                                                    waterLine = (vertexHeight - 140.0f) * 0.0122589f + 1.8292f;
                                                 }
-                                                D_00D7660C = local_A0o;
+                                                tintWaterLine = waterLine;
                                             }
-                                            local_A0o = D_00D7660C - 0.2786f;
+                                            waterLine = tintWaterLine - 0.2786f;
                                             break;
                                         case 3:
-                                            local_3Cf = (S_00428FFC_mC *)*(int *)local_9Ch;
-                                            local_38 = local_9Ch->f04;
-                                            local_34p = local_9Ch->f08 / 4.0f;
-                                            func_0066C3F4(local_C8a, (int)D_00CF0F48, (int)local_94b);
-                                            func_0066C948((int)local_94b, (int)&local_3Cf, (int)&local_Cl);
-                                            if (arg5 & 4) {
-                                                local_98e = local_8i;
+                                            placeXNow = *(int *)theDrawnVertex;
+                                            placeY = theDrawnVertex->y;
+                                            placeZValue = *(float *)&theDrawnVertex->z / 4.0f;
+                                            MultiplyMatrix(ownPartMatrix, (int)axisSwapMatrix, (int)curViewMatrix);
+                                            TransformPoint((int)curViewMatrix, (int)&placeXNow, (int)&theViewX);
+                                            if (flags & 4) {
+                                                vertexHeight = viewYHere;
                                             } else {
-                                                *(int *)&local_98e = local_4i;
+                                                *(int *)&vertexHeight = thisViewZ;
                                             }
-                                            if (!local_54c) {
-                                                local_54c = 1;
-                                                if (local_98e > -165.0f) {
-                                                    D_008FF224 = 70.0f;
+                                            if (!lineIsSetUsed) {
+                                                lineIsSetUsed = 1;
+                                                if (vertexHeight > -165.0f) {
+                                                    tintBaseLine = 70.0f;
                                                 } else {
-                                                    D_008FF224 = (local_98e + 286.0f) * 0.84f + -60.0f;
+                                                    tintBaseLine = (vertexHeight + 286.0f) * 0.84f + -60.0f;
                                                 }
                                             }
-                                            local_A0o = D_008FF224 * 0.11f + -32.0f;
-                                            local_A0o = 7.0f * local_A0o / (float)abs(arg4);
+                                            waterLine = tintBaseLine * 0.11f + -32.0f;
+                                            waterLine = 7.0f * waterLine / (float)abs(heightScale);
                                             break;
                                         case 4:
-                                            local_3Cf = (S_00428FFC_mC *)*(int *)local_9Ch;
-                                            local_38 = local_9Ch->f04;
-                                            local_34p = local_9Ch->f08 / 4.0f;
-                                            func_0066C3F4(local_C8a, (int)D_00CF0F48, (int)local_94b);
-                                            func_0066C948((int)local_94b, (int)&local_3Cf, (int)&local_Cl);
-                                            if (arg5 & 4) {
-                                                local_98e = local_8i;
+                                            placeXNow = *(int *)theDrawnVertex;
+                                            placeY = theDrawnVertex->y;
+                                            placeZValue = *(float *)&theDrawnVertex->z / 4.0f;
+                                            MultiplyMatrix(ownPartMatrix, (int)axisSwapMatrix, (int)curViewMatrix);
+                                            TransformPoint((int)curViewMatrix, (int)&placeXNow, (int)&theViewX);
+                                            if (flags & 4) {
+                                                vertexHeight = viewYHere;
                                             } else {
-                                                *(int *)&local_98e = local_4i;
+                                                *(int *)&vertexHeight = thisViewZ;
                                             }
-                                            if (!local_54c) {
-                                                local_54c = 1;
-                                                if (local_8i > -1350.0f) {
-                                                    local_50d = 1;
+                                            if (!lineIsSetUsed) {
+                                                lineIsSetUsed = 1;
+                                                if (viewYHere > -1350.0f) {
+                                                    curIsFarOff = 1;
                                                 }
-                                                if (local_98e < 0.0f) {
-                                                    if (local_98e <= -229.0f) {
-                                                        D_008FF224 = 33.0f;
+                                                if (vertexHeight < 0.0f) {
+                                                    if (vertexHeight <= -229.0f) {
+                                                        tintBaseLine = 33.0f;
                                                     } else {
-                                                        D_008FF224 = (local_98e + 229.0f) * -1.121f + 33.0f;
+                                                        tintBaseLine = (vertexHeight + 229.0f) * -1.121f + 33.0f;
                                                     }
                                                 } else {
-                                                    D_008FF224 = local_98e * -1.11f;
+                                                    tintBaseLine = vertexHeight * -1.11f;
                                                 }
                                             }
-                                            local_A0o = 200.0f + D_008FF224;
-                                            if (arg4 != 1 && !local_50d) {
-                                                local_A0o = 1000.0f;
+                                            waterLine = 200.0f + tintBaseLine;
+                                            if (heightScale != 1 && !curIsFarOff) {
+                                                waterLine = 1000.0f;
                                             }
                                             break;
                                         case 5:
-                                            local_3Cf = (S_00428FFC_mC *)*(int *)local_9Ch;
-                                            local_38 = local_9Ch->f04;
-                                            local_34p = local_9Ch->f08 / 4.0f;
-                                            func_0066C3F4(local_C8a, (int)D_00CF0F48, (int)local_94b);
-                                            func_0066C948((int)local_94b, (int)&local_3Cf, (int)&local_Cl);
-                                            if (arg5 & 4) {
-                                                local_98e = local_8i;
+                                            placeXNow = *(int *)theDrawnVertex;
+                                            placeY = theDrawnVertex->y;
+                                            placeZValue = *(float *)&theDrawnVertex->z / 4.0f;
+                                            MultiplyMatrix(ownPartMatrix, (int)axisSwapMatrix, (int)curViewMatrix);
+                                            TransformPoint((int)curViewMatrix, (int)&placeXNow, (int)&theViewX);
+                                            if (flags & 4) {
+                                                vertexHeight = viewYHere;
                                             } else {
-                                                *(int *)&local_98e = local_4i;
+                                                *(int *)&vertexHeight = thisViewZ;
                                             }
-                                            local_A0o = 9.55f;
-                                            local_A0o = 16.0f * local_A0o / (float)abs(arg4);
+                                            waterLine = 9.55f;
+                                            waterLine = 16.0f * waterLine / (float)abs(heightScale);
                                             break;
                                         case 6:
-                                            local_3Cf = (S_00428FFC_mC *)*(int *)local_9Ch;
-                                            local_38 = local_9Ch->f04 / 4.0f;
-                                            local_34p = local_9Ch->f08 / 4.0f;
-                                            func_0066C3F4(local_C8a, (int)D_00CF0F48, (int)local_94b);
-                                            func_0066C948((int)local_94b, (int)&local_3Cf, (int)&local_Cl);
-                                            *(int *)&local_98e = local_4i;
-                                            local_A0o = -543.0f;
-                                            arg4 = 1;
-                                            arg3 += 30;
+                                            placeXNow = *(int *)theDrawnVertex;
+                                            placeY = theDrawnVertex->y / 4.0f;
+                                            placeZValue = *(float *)&theDrawnVertex->z / 4.0f;
+                                            MultiplyMatrix(ownPartMatrix, (int)axisSwapMatrix, (int)curViewMatrix);
+                                            TransformPoint((int)curViewMatrix, (int)&placeXNow, (int)&theViewX);
+                                            *(int *)&vertexHeight = thisViewZ;
+                                            waterLine = -543.0f;
+                                            heightScale = 1;
+                                            blue += 30;
                                         }
-                                        if (-local_98e < (float)arg4 * local_A0o && !local_50d) {
-                                            func_0064F4F0(arg1 << 16, arg2 * 256, arg3, (int *)((int)local_48a + 20), (int *)((int)local_9Ch + 16));
+                                        if (-vertexHeight < (float)heightScale * waterLine && !curIsFarOff) {
+                                            AddToPackedColour(red << 16, green * 256, blue, (int *)((int)curLitVertex + 20), (int *)((int)theDrawnVertex + 16));
                                         }
                                     }
-                                    local_9Ch++;
-                                    local_48a++;
+                                    theDrawnVertex++;
+                                    curLitVertex++;
                                 }
-                                func_0066FB04(local_B0a, local_C4b, local_4Cg);
+                                UnlockVertexBuffer(part, ownPolygonSet, oneGraphics);
                             }
                         }
                     }
-                    *(int *)&local_BCf += 8;
+                    *(&boneModel) += 8;
                 }
             }
-            *(int *)&local_B4p += 28;
+            *(&bonePlace) += 28;
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0064BE34 ff7 func_0064BE34 */
-void func_0064BE34(S_0064BE52_C *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Lights one part of a field model from its first colours, if it was not tinted.
+ * HOW: ForEachSkeletonPart calls it for every polygon set; it hands the call on with the values
+ *      the other way round.
+ * Entry: the lights, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x0064BE34 ff7 LightUntintedModelPart */
+void LightUntintedModelPart(ModelLights *lightsArg, int polygonSet)
 {
-    S_0064BE52_C *local_4i;
+    ModelLights *lights;
 
-    local_4i = arg0;
-    func_0064BE52(arg1, local_4i);
+    lights = lightsArg;
+    LightUntintedPolygonSet((DrawnPolygonSet *)polygonSet, lights);
 }
 
-/* @draft 0x0064BE52 ff7 func_0064BE52 */
-void func_0064BE52(S_00428FFC_mC *arg0, S_0064BE52_C *arg1)
+/* WHAT IT DOES: Lights those parts of a polygon set whose drawn colour is still the first one,
+ *      and mixes in the fog.
+ * HOW: Flag 1 of the lights stands for light and flag 2 for fog. For light only the first
+ *      vertex of each part is compared; when its colour was changed the whole part is left as
+ *      it is. Flag 8 keeps the light from falling below the even light, and flag 4 multiplies
+ *      it with a tint. The fog is mixed in by one of a list of routines.
+ * Entry: the polygon set, the lights.
+ * Exit: nothing; the drawn colours are changed. */
+/* @implements 0x0064BE52 ff7 LightUntintedPolygonSet */
+void LightUntintedPolygonSet(DrawnPolygonSet *polygonSet, ModelLights *lights)
 {
-    int local_7Cl[4];
-    int local_6C[4];
-    int local_5Cj;
-    S_0069F135_m28 *local_58h;
-    S_0064F840_C *local_54e;
-    int local_50f;
-    S_0069F135_m28 *local_4Ci;
-    S_0064F840_C *local_48c;
-    int local_44d[4];
-    int local_34b[4];
-    int local_24c;
-    S_0069F135_m28 *local_20p;
-    S_0064F840_C *local_1Cc;
-    int local_18a;
-    int local_14n;
-    S_0069F135_m28 *local_10o;
-    int local_Ck;
-    S_0068DC65_m8 *local_8i;
-    S_0040AA70_m8 *local_4i;
+    int fogTintLowStore[4];
+    int fogTintHigh[4];
+    int myLitFogLeft;
+    ScreenVertex *bothDrawn;
+    LitVertex *litFogSource;
+    int fogCount;
+    ScreenVertex *fogDrawn;
+    LitVertex *ownFogSource;
+    int tint_floats_b[4];
+    int tintHighNow[4];
+    int verticesLeft;
+    ScreenVertex *drawn;
+    LitVertex *source;
+    int lightAndFog;
+    int thePart;
+    ScreenVertex *curFogTarget;
+    int myFogRoutine;
+    LockedVertices *locked;
+    GraphicsState *graphics_held;
 
-    if (arg0 && arg1) {
-        local_4i = func_00675C8B();
-        local_18a = arg1->f00 & 3;
-        switch (local_18a) {
+    if (polygonSet && lights) {
+        graphics_held = GetGraphicsState();
+        lightAndFog = lights->flags & 3;
+        switch (lightAndFog) {
         case 0:
             break;
         case 1:
-            for (local_14n = 0; local_14n < *(int *)((char *)arg0 + 16); local_14n++) {
-                local_8i = func_0066FB56(local_14n, arg0, local_4i);
-                if (local_8i) {
-                    local_1Cc = local_8i->f18;
-                    if (local_1Cc && (local_20p = local_8i->f08, (int)local_20p->f10 == (int)local_1Cc->f14)) {
-                        if (arg1->f00 & 8) {
-                            if (arg1->f00 & 4) {
-                                func_0069A610(arg1->f5A8, (S_0069A610_C *)(int)local_34b);
-                                func_0069A79F((S_0069A79F_8 *)(int)local_34b);
-                                for (local_24c = local_8i->f04; local_24c > 0; local_24c--) {
-                                    func_0068C5A5(arg1->f5A8, (int)local_34b, (int)arg1 + 248, local_1Cc->f00, (int)local_1Cc + 4, (int)local_1Cc + 20, (int)local_20p + 16);
-                                    local_20p++;
-                                    local_1Cc++;
+            for (thePart = 0; thePart < *(int *)((char *)polygonSet + 16); thePart++) {
+                locked = LockVertexBuffer(thePart, polygonSet, graphics_held);
+                if (locked) {
+                    source = locked->litVertices;
+                    if (source && (drawn = locked->vertices, drawn->colour == source->colour)) {
+                        if (lights->flags & 8) {
+                            if (lights->flags & 4) {
+                                ColourToFloats(lights->tintColour, (FloatColour *)tintHighNow);
+                                ScaleColourToUnit((FloatColour *)tintHighNow);
+                                for (verticesLeft = locked->numVertices; verticesLeft > 0; verticesLeft--) {
+                                    LightColouredVertexAboveAmbient(lights->tintColour, (int)tintHighNow, (int)lights + 248, source->normal, (int)source + 4, (int)source + 20, (int)drawn + 16);
+                                    drawn++;
+                                    source++;
                                 }
                             } else {
-                                for (local_24c = local_8i->f04; local_24c > 0; local_24c--) {
-                                    func_0068C45A((int)arg1 + 248, local_1Cc->f00, (int)local_1Cc + 4, (int)local_1Cc + 20, (int)local_20p + 16);
-                                    local_20p++;
-                                    local_1Cc++;
+                                for (verticesLeft = locked->numVertices; verticesLeft > 0; verticesLeft--) {
+                                    LightVertexAboveAmbient((int)lights + 248, source->normal, (int)source + 4, (int)source + 20, (int)drawn + 16);
+                                    drawn++;
+                                    source++;
                                 }
                             }
-                        } else if (arg1->f00 & 4) {
-                            func_0069A610(arg1->f5A8, (S_0069A610_C *)(int)local_44d);
-                            func_0069A79F((S_0069A79F_8 *)(int)local_44d);
-                            for (local_24c = local_8i->f04; local_24c > 0; local_24c--) {
-                                func_0068C33C(arg1->f5A8, (int)local_44d, (int)arg1 + 248, local_1Cc->f00, (int)local_1Cc + 4, (int)local_1Cc + 20, (int)local_20p + 16);
-                                local_20p++;
-                                local_1Cc++;
+                        } else if (lights->flags & 4) {
+                            ColourToFloats(lights->tintColour, (FloatColour *)tint_floats_b);
+                            ScaleColourToUnit((FloatColour *)tint_floats_b);
+                            for (verticesLeft = locked->numVertices; verticesLeft > 0; verticesLeft--) {
+                                LightColouredVertex(lights->tintColour, (int)tint_floats_b, (int)lights + 248, source->normal, (int)source + 4, (int)source + 20, (int)drawn + 16);
+                                drawn++;
+                                source++;
                             }
                         } else {
-                            for (local_24c = local_8i->f04; local_24c > 0; local_24c--) {
-                                func_0068C235((int)arg1 + 248, local_1Cc->f00, (int)local_1Cc + 4, (int)local_1Cc + 20, (int)local_20p + 16);
-                                local_20p++;
-                                local_1Cc++;
+                            for (verticesLeft = locked->numVertices; verticesLeft > 0; verticesLeft--) {
+                                LightVertex((int)lights + 248, source->normal, (int)source + 4, (int)source + 20, (int)drawn + 16);
+                                drawn++;
+                                source++;
                             }
                         }
                     }
-                    func_0066FB04(local_14n, arg0, local_4i);
+                    UnlockVertexBuffer(thePart, polygonSet, graphics_held);
                 }
             }
             break;
         case 2:
-            func_0068CFA4((int)arg1);
-            local_Ck = D_008FF210[arg1->f17C];
-            for (local_14n = 0; local_14n < *(int *)((char *)arg0 + 16); local_14n++) {
-                local_8i = func_0066FB56(local_14n, arg0, local_4i);
-                if (local_8i) {
-                    local_48c = local_8i->f18;
-                    if (local_48c) {
-                        local_4Ci = local_8i->f08;
-                        for (local_50f = local_8i->f04; local_50f > 0; local_50f--) {
-                            local_10o = local_4Ci;
-                            ((int (*)(int, int))local_Ck)((int)local_10o, (int)arg1);
-                            local_4Ci++;
-                            local_48c++;
+            UpdateFogColour((int)lights);
+            myFogRoutine = fieldFogRoutines[lights->fogKind];
+            for (thePart = 0; thePart < *(int *)((char *)polygonSet + 16); thePart++) {
+                locked = LockVertexBuffer(thePart, polygonSet, graphics_held);
+                if (locked) {
+                    ownFogSource = locked->litVertices;
+                    if (ownFogSource) {
+                        fogDrawn = locked->vertices;
+                        for (fogCount = locked->numVertices; fogCount > 0; fogCount--) {
+                            curFogTarget = fogDrawn;
+                            ((int (*)(int, int))myFogRoutine)((int)curFogTarget, (int)lights);
+                            fogDrawn++;
+                            ownFogSource++;
                         }
                     }
-                    func_0066FB04(local_14n, arg0, local_4i);
+                    UnlockVertexBuffer(thePart, polygonSet, graphics_held);
                 }
             }
             break;
         case 3:
-            func_0068CFA4((int)arg1);
-            local_Ck = D_008FF210[arg1->f17C];
-            for (local_14n = 0; local_14n < *(int *)((char *)arg0 + 16); local_14n++) {
-                local_8i = func_0066FB56(local_14n, arg0, local_4i);
-                if (local_8i) {
-                    local_54e = local_8i->f18;
-                    if (local_54e && (local_58h = local_8i->f08, (int)local_58h->f10 == (int)local_54e->f14)) {
-                        if (arg1->f00 & 8) {
-                            if (arg1->f00 & 4) {
-                                func_0069A610(arg1->f5A8, (S_0069A610_C *)(int)local_6C);
-                                func_0069A79F((S_0069A79F_8 *)(int)local_6C);
-                                for (local_5Cj = local_8i->f04; local_5Cj > 0; local_5Cj--) {
-                                    func_0068C5A5(arg1->f5A8, (int)local_6C, (int)arg1 + 248, local_54e->f00, (int)local_54e + 4, (int)local_54e + 20, (int)local_58h + 16);
-                                    local_10o = local_58h;
-                                    ((int (*)(int, int))local_Ck)((int)local_10o, (int)arg1);
-                                    local_58h++;
-                                    local_54e++;
+            UpdateFogColour((int)lights);
+            myFogRoutine = fieldFogRoutines[lights->fogKind];
+            for (thePart = 0; thePart < *(int *)((char *)polygonSet + 16); thePart++) {
+                locked = LockVertexBuffer(thePart, polygonSet, graphics_held);
+                if (locked) {
+                    litFogSource = locked->litVertices;
+                    if (litFogSource && (bothDrawn = locked->vertices, bothDrawn->colour == litFogSource->colour)) {
+                        if (lights->flags & 8) {
+                            if (lights->flags & 4) {
+                                ColourToFloats(lights->tintColour, (FloatColour *)fogTintHigh);
+                                ScaleColourToUnit((FloatColour *)fogTintHigh);
+                                for (myLitFogLeft = locked->numVertices; myLitFogLeft > 0; myLitFogLeft--) {
+                                    LightColouredVertexAboveAmbient(lights->tintColour, (int)fogTintHigh, (int)lights + 248, litFogSource->normal, (int)litFogSource + 4, (int)litFogSource + 20, (int)bothDrawn + 16);
+                                    curFogTarget = bothDrawn;
+                                    ((int (*)(int, int))myFogRoutine)((int)curFogTarget, (int)lights);
+                                    bothDrawn++;
+                                    litFogSource++;
                                 }
                             } else {
-                                for (local_5Cj = local_8i->f04; local_5Cj > 0; local_5Cj--) {
-                                    func_0068C45A((int)arg1 + 248, local_54e->f00, (int)local_54e + 4, (int)local_54e + 20, (int)local_58h + 16);
-                                    local_10o = local_58h;
-                                    ((int (*)(int, int))local_Ck)((int)local_10o, (int)arg1);
-                                    local_58h++;
-                                    local_54e++;
+                                for (myLitFogLeft = locked->numVertices; myLitFogLeft > 0; myLitFogLeft--) {
+                                    LightVertexAboveAmbient((int)lights + 248, litFogSource->normal, (int)litFogSource + 4, (int)litFogSource + 20, (int)bothDrawn + 16);
+                                    curFogTarget = bothDrawn;
+                                    ((int (*)(int, int))myFogRoutine)((int)curFogTarget, (int)lights);
+                                    bothDrawn++;
+                                    litFogSource++;
                                 }
                             }
-                        } else if (arg1->f00 & 4) {
-                            func_0069A610(arg1->f5A8, (S_0069A610_C *)(int)local_7Cl);
-                            func_0069A79F((S_0069A79F_8 *)(int)local_7Cl);
-                            for (local_5Cj = local_8i->f04; local_5Cj > 0; local_5Cj--) {
-                                func_0068C33C(arg1->f5A8, (int)local_7Cl, (int)arg1 + 248, local_54e->f00, (int)local_54e + 4, (int)local_54e + 20, (int)local_58h + 16);
-                                local_10o = local_58h;
-                                ((int (*)(int, int))local_Ck)((int)local_10o, (int)arg1);
-                                local_58h++;
-                                local_54e++;
+                        } else if (lights->flags & 4) {
+                            ColourToFloats(lights->tintColour, (FloatColour *)fogTintLowStore);
+                            ScaleColourToUnit((FloatColour *)fogTintLowStore);
+                            for (myLitFogLeft = locked->numVertices; myLitFogLeft > 0; myLitFogLeft--) {
+                                LightColouredVertex(lights->tintColour, (int)fogTintLowStore, (int)lights + 248, litFogSource->normal, (int)litFogSource + 4, (int)litFogSource + 20, (int)bothDrawn + 16);
+                                curFogTarget = bothDrawn;
+                                ((int (*)(int, int))myFogRoutine)((int)curFogTarget, (int)lights);
+                                bothDrawn++;
+                                litFogSource++;
                             }
                         } else {
-                            for (local_5Cj = local_8i->f04; local_5Cj > 0; local_5Cj--) {
-                                func_0068C235((int)arg1 + 248, local_54e->f00, (int)local_54e + 4, (int)local_54e + 20, (int)local_58h + 16);
-                                local_10o = local_58h;
-                                ((int (*)(int, int))local_Ck)((int)local_10o, (int)arg1);
-                                local_58h++;
-                                local_54e++;
+                            for (myLitFogLeft = locked->numVertices; myLitFogLeft > 0; myLitFogLeft--) {
+                                LightVertex((int)lights + 248, litFogSource->normal, (int)litFogSource + 4, (int)litFogSource + 20, (int)bothDrawn + 16);
+                                curFogTarget = bothDrawn;
+                                ((int (*)(int, int))myFogRoutine)((int)curFogTarget, (int)lights);
+                                bothDrawn++;
+                                litFogSource++;
                             }
                         }
                     }
-                    func_0066FB04(local_14n, arg0, local_4i);
+                    UnlockVertexBuffer(thePart, polygonSet, graphics_held);
                 }
             }
         }
     }
 }
 
-/* @draft 0x0064C517 ff7 func_0064C517 */
-void func_0064C517(S_0064C535_C *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Lights one part of a field model from the colours that are drawn now.
+ * HOW: ForEachSkeletonPart calls it for every polygon set; it hands the call on with the values
+ *      the other way round.
+ * Entry: the lights, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x0064C517 ff7 LightTintedModelPart */
+void LightTintedModelPart(ModelLights *lightsArg, int polygonSet)
 {
-    S_0064C535_C *local_4i;
+    ModelLights *lights;
 
-    local_4i = arg0;
-    func_0064C535(arg1, local_4i);
+    lights = lightsArg;
+    LightTintedPolygonSet((DrawnPolygonSet *)polygonSet, lights);
 }
 
-/* @draft 0x0064C535 ff7 func_0064C535 */
-void func_0064C535(S_00428FFC_mC *arg0, S_0064C535_C *arg1)
+/* WHAT IT DOES: Lights a polygon set from the colours it is drawn with now, such as an effect
+ *      has left them, and mixes in the fog.
+ * HOW: Works like LightUntintedPolygonSet but takes the drawn colour of every vertex, and not
+ *      the one from before lighting, as the colour that the light falls on.
+ * Entry: the polygon set, the lights.
+ * Exit: nothing; the drawn colours are changed. */
+/* @implements 0x0064C535 ff7 LightTintedPolygonSet */
+void LightTintedPolygonSet(DrawnPolygonSet *polygonSet, ModelLights *lights)
 {
-    S_00428FFC_mC *local_11Ca;
-    int local_118m[4];
-    S_00428FFC_mC *local_108o;
-    int local_104o[4];
-    int local_F4o[4];
-    S_00428FFC_mC *local_E4o;
-    int local_E0p[4];
-    S_00428FFC_mC *local_D0a;
-    int local_CCa[4];
-    int local_BCa[4];
-    int local_ACb;
-    S_0069F135_m28 *local_A8o;
-    S_0064F840_C *local_A4o;
-    int local_A0l;
-    S_0069F135_m28 *local_9Ce;
-    S_0064F840_C *local_98c;
-    S_00428FFC_mC *local_94c;
-    int local_90p[4];
-    S_00428FFC_mC *local_80a;
-    int local_7Ce[4];
-    int local_6Ce[4];
-    S_00428FFC_mC *local_5Cb;
-    int local_58o[4];
-    S_00428FFC_mC *local_48o;
-    int local_44p[4];
-    int local_34a[4];
-    int local_24n;
-    S_0069F135_m28 *local_20n;
-    S_0064F840_C *local_1C;
-    int local_18o;
-    int local_14;
-    S_0069F135_m28 *local_10l;
-    int local_Cl;
-    S_0068DC65_m8 *local_8i;
-    S_0040AA70_m8 *local_4i;
+    int fogColourDNow;
+    int thisFogFloatsD[4];
+    int oneFogColourC;
+    int theFogFloatsC[4];
+    int fogTintLowStore[4];
+    int foggedColourB;
+    int myFoggedFloatsB[4];
+    int theFogColourA;
+    int fogFloatsAUsed[4];
+    int fogTintHigh[4];
+    int myLitFogLeft;
+    ScreenVertex *bothDrawn;
+    LitVertex *litFogSource;
+    int fogCount;
+    ScreenVertex *fogDrawn;
+    LitVertex *ownFogSource;
+    int ownColourD;
+    int floats_d_here[4];
+    int colourC;
+    int floatsC[4];
+    int tintLow[4];
+    int ownColourB;
+    int limitedFloatsRoom[4];
+    int colourA;
+    int floatsA[4];
+    int thisTintHigh[4];
+    int thisVerticesLeft;
+    ScreenVertex *theDrawnVertex;
+    LitVertex *source;
+    int lightAndFog;
+    int thePart;
+    ScreenVertex *curFogTarget;
+    int myFogRoutine;
+    LockedVertices *locked;
+    GraphicsState *graphics_held;
 
-    if (arg0 && arg1) {
-        local_4i = func_00675C8B();
-        local_18o = arg1->f00 & 3;
-        switch (local_18o) {
+    if (polygonSet && lights) {
+        graphics_held = GetGraphicsState();
+        lightAndFog = lights->flags & 3;
+        switch (lightAndFog) {
         case 0:
             break;
         case 1:
-            for (local_14 = 0; local_14 < *(int *)((char *)arg0 + 16); local_14++) {
-                local_8i = func_0066FB56(local_14, arg0, local_4i);
-                if (local_8i) {
-                    local_1C = local_8i->f18;
-                    if (local_1C) {
-                        local_20n = local_8i->f08;
-                        if (arg1->f00 & 8) {
-                            if (arg1->f00 & 4) {
-                                func_0069A610(arg1->f5A8, (S_0069A610_C *)(int)local_34a);
-                                func_0069A79F((S_0069A79F_8 *)(int)local_34a);
-                                for (local_24n = local_8i->f04; local_24n > 0; local_24n--) {
-                                    local_48o = local_20n->f10;
-                                    func_0069A610((int)local_48o, (S_0069A610_C *)(int)local_44p);
-                                    func_0068C5A5(arg1->f5A8, (int)local_34a, (int)arg1 + 248, local_1C->f00, (int)local_44p, (int)&local_48o, (int)local_20n + 16);
-                                    local_20n++;
-                                    local_1C++;
+            for (thePart = 0; thePart < *(int *)((char *)polygonSet + 16); thePart++) {
+                locked = LockVertexBuffer(thePart, polygonSet, graphics_held);
+                if (locked) {
+                    source = locked->litVertices;
+                    if (source) {
+                        theDrawnVertex = locked->vertices;
+                        if (lights->flags & 8) {
+                            if (lights->flags & 4) {
+                                ColourToFloats(lights->tintColour, (FloatColour *)thisTintHigh);
+                                ScaleColourToUnit((FloatColour *)thisTintHigh);
+                                for (thisVerticesLeft = locked->numVertices; thisVerticesLeft > 0; thisVerticesLeft--) {
+                                    colourA = theDrawnVertex->colour;
+                                    ColourToFloats(colourA, (FloatColour *)floatsA);
+                                    LightColouredVertexAboveAmbient(lights->tintColour, (int)thisTintHigh, (int)lights + 248, source->normal, (int)floatsA, (int)&colourA, (int)theDrawnVertex + 16);
+                                    theDrawnVertex++;
+                                    source++;
                                 }
                             } else {
-                                for (local_24n = local_8i->f04; local_24n > 0; local_24n--) {
-                                    local_5Cb = local_20n->f10;
-                                    func_0069A610((int)local_5Cb, (S_0069A610_C *)(int)local_58o);
-                                    func_0068C45A((int)arg1 + 248, local_1C->f00, (int)local_58o, (int)&local_5Cb, (int)local_20n + 16);
-                                    local_20n++;
-                                    local_1C++;
+                                for (thisVerticesLeft = locked->numVertices; thisVerticesLeft > 0; thisVerticesLeft--) {
+                                    ownColourB = theDrawnVertex->colour;
+                                    ColourToFloats(ownColourB, (FloatColour *)limitedFloatsRoom);
+                                    LightVertexAboveAmbient((int)lights + 248, source->normal, (int)limitedFloatsRoom, (int)&ownColourB, (int)theDrawnVertex + 16);
+                                    theDrawnVertex++;
+                                    source++;
                                 }
                             }
-                        } else if (arg1->f00 & 4) {
-                            func_0069A610(arg1->f5A8, (S_0069A610_C *)(int)local_6Ce);
-                            func_0069A79F((S_0069A79F_8 *)(int)local_6Ce);
-                            for (local_24n = local_8i->f04; local_24n > 0; local_24n--) {
-                                local_80a = local_20n->f10;
-                                func_0069A610((int)local_80a, (S_0069A610_C *)(int)local_7Ce);
-                                func_0068C33C(arg1->f5A8, (int)local_6Ce, (int)arg1 + 248, local_1C->f00, (int)local_7Ce, (int)&local_80a, (int)local_20n + 16);
-                                local_20n++;
-                                local_1C++;
+                        } else if (lights->flags & 4) {
+                            ColourToFloats(lights->tintColour, (FloatColour *)tintLow);
+                            ScaleColourToUnit((FloatColour *)tintLow);
+                            for (thisVerticesLeft = locked->numVertices; thisVerticesLeft > 0; thisVerticesLeft--) {
+                                colourC = theDrawnVertex->colour;
+                                ColourToFloats(colourC, (FloatColour *)floatsC);
+                                LightColouredVertex(lights->tintColour, (int)tintLow, (int)lights + 248, source->normal, (int)floatsC, (int)&colourC, (int)theDrawnVertex + 16);
+                                theDrawnVertex++;
+                                source++;
                             }
                         } else {
-                            for (local_24n = local_8i->f04; local_24n > 0; local_24n--) {
-                                local_94c = local_20n->f10;
-                                func_0069A610((int)local_94c, (S_0069A610_C *)(int)local_90p);
-                                func_0068C235((int)arg1 + 248, local_1C->f00, (int)local_90p, (int)&local_94c, (int)local_20n + 16);
-                                local_20n++;
-                                local_1C++;
+                            for (thisVerticesLeft = locked->numVertices; thisVerticesLeft > 0; thisVerticesLeft--) {
+                                ownColourD = theDrawnVertex->colour;
+                                ColourToFloats(ownColourD, (FloatColour *)floats_d_here);
+                                LightVertex((int)lights + 248, source->normal, (int)floats_d_here, (int)&ownColourD, (int)theDrawnVertex + 16);
+                                theDrawnVertex++;
+                                source++;
                             }
                         }
                     }
-                    func_0066FB04(local_14, arg0, local_4i);
+                    UnlockVertexBuffer(thePart, polygonSet, graphics_held);
                 }
             }
             break;
         case 2:
-            func_0068CFA4((int)arg1);
-            local_Cl = D_008FF210[arg1->f17C];
-            for (local_14 = 0; local_14 < *(int *)((char *)arg0 + 16); local_14++) {
-                local_8i = func_0066FB56(local_14, arg0, local_4i);
-                if (local_8i) {
-                    local_98c = local_8i->f18;
-                    if (local_98c) {
-                        local_9Ce = local_8i->f08;
-                        for (local_A0l = local_8i->f04; local_A0l > 0; local_A0l--) {
-                            local_10l = local_9Ce;
-                            ((int (*)(int, int))local_Cl)((int)local_10l, (int)arg1);
-                            local_9Ce++;
-                            local_98c++;
+            UpdateFogColour((int)lights);
+            myFogRoutine = fieldFogRoutines[lights->fogKind];
+            for (thePart = 0; thePart < *(int *)((char *)polygonSet + 16); thePart++) {
+                locked = LockVertexBuffer(thePart, polygonSet, graphics_held);
+                if (locked) {
+                    ownFogSource = locked->litVertices;
+                    if (ownFogSource) {
+                        fogDrawn = locked->vertices;
+                        for (fogCount = locked->numVertices; fogCount > 0; fogCount--) {
+                            curFogTarget = fogDrawn;
+                            ((int (*)(int, int))myFogRoutine)((int)curFogTarget, (int)lights);
+                            fogDrawn++;
+                            ownFogSource++;
                         }
                     }
-                    func_0066FB04(local_14, arg0, local_4i);
+                    UnlockVertexBuffer(thePart, polygonSet, graphics_held);
                 }
             }
             break;
         case 3:
-            func_0068CFA4((int)arg1);
-            local_Cl = D_008FF210[arg1->f17C];
-            for (local_14 = 0; local_14 < *(int *)((char *)arg0 + 16); local_14++) {
-                local_8i = func_0066FB56(local_14, arg0, local_4i);
-                if (local_8i) {
-                    local_A4o = local_8i->f18;
-                    if (local_A4o) {
-                        local_A8o = local_8i->f08;
-                        if (arg1->f00 & 8) {
-                            if (arg1->f00 & 4) {
-                                func_0069A610(arg1->f5A8, (S_0069A610_C *)(int)local_BCa);
-                                func_0069A79F((S_0069A79F_8 *)(int)local_BCa);
-                                for (local_ACb = local_8i->f04; local_ACb > 0; local_ACb--) {
-                                    local_D0a = local_A8o->f10;
-                                    func_0069A610((int)local_D0a, (S_0069A610_C *)(int)local_CCa);
-                                    func_0068C5A5(arg1->f5A8, (int)local_BCa, (int)arg1 + 248, local_A4o->f00, (int)local_CCa, (int)&local_D0a, (int)local_A8o + 16);
-                                    local_10l = local_A8o;
-                                    ((int (*)(int, int))local_Cl)((int)local_10l, (int)arg1);
-                                    local_A8o++;
-                                    local_A4o++;
+            UpdateFogColour((int)lights);
+            myFogRoutine = fieldFogRoutines[lights->fogKind];
+            for (thePart = 0; thePart < *(int *)((char *)polygonSet + 16); thePart++) {
+                locked = LockVertexBuffer(thePart, polygonSet, graphics_held);
+                if (locked) {
+                    litFogSource = locked->litVertices;
+                    if (litFogSource) {
+                        bothDrawn = locked->vertices;
+                        if (lights->flags & 8) {
+                            if (lights->flags & 4) {
+                                ColourToFloats(lights->tintColour, (FloatColour *)fogTintHigh);
+                                ScaleColourToUnit((FloatColour *)fogTintHigh);
+                                for (myLitFogLeft = locked->numVertices; myLitFogLeft > 0; myLitFogLeft--) {
+                                    theFogColourA = bothDrawn->colour;
+                                    ColourToFloats(theFogColourA, (FloatColour *)fogFloatsAUsed);
+                                    LightColouredVertexAboveAmbient(lights->tintColour, (int)fogTintHigh, (int)lights + 248, litFogSource->normal, (int)fogFloatsAUsed, (int)&theFogColourA, (int)bothDrawn + 16);
+                                    curFogTarget = bothDrawn;
+                                    ((int (*)(int, int))myFogRoutine)((int)curFogTarget, (int)lights);
+                                    bothDrawn++;
+                                    litFogSource++;
                                 }
                             } else {
-                                for (local_ACb = local_8i->f04; local_ACb > 0; local_ACb--) {
-                                    local_E4o = local_A8o->f10;
-                                    func_0069A610((int)local_E4o, (S_0069A610_C *)(int)local_E0p);
-                                    func_0068C45A((int)arg1 + 248, local_A4o->f00, (int)local_E0p, (int)&local_E4o, (int)local_A8o + 16);
-                                    local_10l = local_A8o;
-                                    ((int (*)(int, int))local_Cl)((int)local_10l, (int)arg1);
-                                    local_A8o++;
-                                    local_A4o++;
+                                for (myLitFogLeft = locked->numVertices; myLitFogLeft > 0; myLitFogLeft--) {
+                                    foggedColourB = bothDrawn->colour;
+                                    ColourToFloats(foggedColourB, (FloatColour *)myFoggedFloatsB);
+                                    LightVertexAboveAmbient((int)lights + 248, litFogSource->normal, (int)myFoggedFloatsB, (int)&foggedColourB, (int)bothDrawn + 16);
+                                    curFogTarget = bothDrawn;
+                                    ((int (*)(int, int))myFogRoutine)((int)curFogTarget, (int)lights);
+                                    bothDrawn++;
+                                    litFogSource++;
                                 }
                             }
-                        } else if (arg1->f00 & 4) {
-                            func_0069A610(arg1->f5A8, (S_0069A610_C *)(int)local_F4o);
-                            func_0069A79F((S_0069A79F_8 *)(int)local_F4o);
-                            for (local_ACb = local_8i->f04; local_ACb > 0; local_ACb--) {
-                                local_108o = local_A8o->f10;
-                                func_0069A610((int)local_108o, (S_0069A610_C *)(int)local_104o);
-                                func_0068C33C(arg1->f5A8, (int)local_F4o, (int)arg1 + 248, local_A4o->f00, (int)local_104o, (int)&local_108o, (int)local_A8o + 16);
-                                local_10l = local_A8o;
-                                ((int (*)(int, int))local_Cl)((int)local_10l, (int)arg1);
-                                local_A8o++;
-                                local_A4o++;
+                        } else if (lights->flags & 4) {
+                            ColourToFloats(lights->tintColour, (FloatColour *)fogTintLowStore);
+                            ScaleColourToUnit((FloatColour *)fogTintLowStore);
+                            for (myLitFogLeft = locked->numVertices; myLitFogLeft > 0; myLitFogLeft--) {
+                                oneFogColourC = bothDrawn->colour;
+                                ColourToFloats(oneFogColourC, (FloatColour *)theFogFloatsC);
+                                LightColouredVertex(lights->tintColour, (int)fogTintLowStore, (int)lights + 248, litFogSource->normal, (int)theFogFloatsC, (int)&oneFogColourC, (int)bothDrawn + 16);
+                                curFogTarget = bothDrawn;
+                                ((int (*)(int, int))myFogRoutine)((int)curFogTarget, (int)lights);
+                                bothDrawn++;
+                                litFogSource++;
                             }
                         } else {
-                            for (local_ACb = local_8i->f04; local_ACb > 0; local_ACb--) {
-                                local_11Ca = local_A8o->f10;
-                                func_0069A610((int)local_11Ca, (S_0069A610_C *)(int)local_118m);
-                                func_0068C235((int)arg1 + 248, local_A4o->f00, (int)local_118m, (int)&local_11Ca, (int)local_A8o + 16);
-                                local_10l = local_A8o;
-                                ((int (*)(int, int))local_Cl)((int)local_10l, (int)arg1);
-                                local_A8o++;
-                                local_A4o++;
+                            for (myLitFogLeft = locked->numVertices; myLitFogLeft > 0; myLitFogLeft--) {
+                                fogColourDNow = bothDrawn->colour;
+                                ColourToFloats(fogColourDNow, (FloatColour *)thisFogFloatsD);
+                                LightVertex((int)lights + 248, litFogSource->normal, (int)thisFogFloatsD, (int)&fogColourDNow, (int)bothDrawn + 16);
+                                curFogTarget = bothDrawn;
+                                ((int (*)(int, int))myFogRoutine)((int)curFogTarget, (int)lights);
+                                bothDrawn++;
+                                litFogSource++;
                             }
                         }
                     }
-                    func_0066FB04(local_14, arg0, local_4i);
+                    UnlockVertexBuffer(thePart, polygonSet, graphics_held);
                 }
             }
         }
     }
 }
 
-/* @draft 0x0064CDB6 ff7 func_0064CDB6 */
-int func_0064CDB6(S_0064CDB6_8 *arg0, S_0063E1EB_m184 *arg1)
+/* WHAT IT DOES: Loads the four face pictures of a character.
+ * HOW: A picture without a name is left out. When one that has a name cannot be loaded, the
+ *      ones before it are freed again.
+ * Entry: the names of the pictures, the model of the field.
+ * Exit: 1, or 0 when the character has no pictures or one is missing. */
+/* @implements 0x0064CDB6 ff7 LoadModelEyeTextures */
+int LoadModelEyeTextures(EyeTextureNames *names, FieldModelSlot *model)
 {
-    int local_78i[9];
-    int local_54h;
-    int unused_50p[7];
-    int local_34e;
-    int local_30c;
-    int local_2Cd;
-    int unused_28h[9];
-    S_0040AA70_m8 *local_4i;
+    int myOptions[9];
+    int pictureFolder;
+    int notUsed[7];
+    int fromArchive;
+    int theArchiveKind;
+    int theArchiveValue;
+    int unused[9];
+    GraphicsState *oneGraphics;
 
-    local_4i = func_00675C8B();
-    func_00673C7E((S_00673C7E_8 *)(int)local_78i);
-    local_54h = (int)D_008FF268;
-    if (D_008FBAD8) {
-        local_34e = 1;
-        local_30c = 1;
-        local_2Cd = 0;
+    oneGraphics = GetGraphicsState();
+    InitLoadOptions((GraphicsLoadOptions *)myOptions);
+    pictureFolder = (int)eyeTexturePath;
+    if (fieldUsesArchives) {
+        fromArchive = 1;
+        theArchiveKind = 1;
+        theArchiveValue = 0;
     }
-    arg1->f180 = 0;
-    arg1->f184 = 0;
-    arg1->f188 = 0;
-    arg1->f18C = 0;
-    if (arg0->f00) {
-        if (arg0->f04) {
-            arg1->f180 = func_0066FE56(0, 0, arg0->f04, (S_00673C7E_8 *)(int)local_78i, local_4i);
+    model->firstEyeOpenPicture = 0;
+    model->firstEyeShutPicture = 0;
+    model->secondEyeOpenPicture = 0;
+    model->secondEyeShutPicture = 0;
+    if (names->hasPictures) {
+        if (names->firstEyeOpenName) {
+            model->firstEyeOpenPicture = LoadTexturedRenderState(0, 0, names->firstEyeOpenName, (GraphicsLoadOptions *)myOptions, oneGraphics);
         } else {
-            arg1->f180 = 0;
+            model->firstEyeOpenPicture = 0;
         }
-        if (arg1->f180 || !arg0->f04) {
-            if (arg0->f08) {
-                arg1->f184 = func_0066FE56(0, 0, arg0->f08, (S_00673C7E_8 *)(int)local_78i, local_4i);
+        if (model->firstEyeOpenPicture || !names->firstEyeOpenName) {
+            if (names->firstEyeShutName) {
+                model->firstEyeShutPicture = LoadTexturedRenderState(0, 0, names->firstEyeShutName, (GraphicsLoadOptions *)myOptions, oneGraphics);
             } else {
-                arg1->f184 = 0;
+                model->firstEyeShutPicture = 0;
             }
-            if (arg1->f184 || !arg0->f08) {
-                if (arg0->f0C) {
-                    arg1->f188 = func_0066FE56(0, 0, arg0->f0C, (S_00673C7E_8 *)(int)local_78i, local_4i);
+            if (model->firstEyeShutPicture || !names->firstEyeShutName) {
+                if (names->secondEyeOpenName) {
+                    model->secondEyeOpenPicture = LoadTexturedRenderState(0, 0, names->secondEyeOpenName, (GraphicsLoadOptions *)myOptions, oneGraphics);
                 } else {
-                    arg1->f188 = 0;
+                    model->secondEyeOpenPicture = 0;
                 }
-                if (arg1->f188 || !arg0->f0C) {
-                    if (arg0->f10) {
-                        arg1->f18C = func_0066FE56(0, 0, arg0->f10, (S_00673C7E_8 *)(int)local_78i, local_4i);
+                if (model->secondEyeOpenPicture || !names->secondEyeOpenName) {
+                    if (names->secondEyeShutName) {
+                        model->secondEyeShutPicture = LoadTexturedRenderState(0, 0, names->secondEyeShutName, (GraphicsLoadOptions *)myOptions, oneGraphics);
                     } else {
-                        arg1->f18C = 0;
+                        model->secondEyeShutPicture = 0;
                     }
-                    if (arg1->f18C || !arg0->f10) {
+                    if (model->secondEyeShutPicture || !names->secondEyeShutName) {
                         return 1;
                     }
-                    func_0066FE43(arg1->f188);
+                    FreeTexturedRenderState(model->secondEyeOpenPicture);
                 }
-                func_0066FE43(arg1->f184);
+                FreeTexturedRenderState(model->firstEyeShutPicture);
             }
-            func_0066FE43(arg1->f180);
+            FreeTexturedRenderState(model->firstEyeOpenPicture);
         }
     }
     return 0;
 }
 
-/* @draft 0x0064CFC6 ff7 func_0064CFC6 */
-void func_0064CFC6(S_0064CFC6_8 *arg0)
+/* WHAT IT DOES: Frees the face pictures of a model.
+ * HOW: Frees those that were loaded, then gives the head its own render states again.
+ * Entry: the model of the field.
+ * Exit: nothing. */
+/* @implements 0x0064CFC6 ff7 FreeModelEyeTextures */
+void FreeModelEyeTextures(EyeTextureModel *model)
 {
-    if (arg0->f180) {
-        func_0066FE43(arg0->f180);
-        arg0->f180 = 0;
+    if (model->firstEyeOpenPicture) {
+        FreeTexturedRenderState(model->firstEyeOpenPicture);
+        model->firstEyeOpenPicture = 0;
     }
-    if (arg0->f184) {
-        func_0066FE43(arg0->f184);
-        arg0->f184 = 0;
+    if (model->firstEyeShutPicture) {
+        FreeTexturedRenderState(model->firstEyeShutPicture);
+        model->firstEyeShutPicture = 0;
     }
-    if (arg0->f188) {
-        func_0066FE43(arg0->f188);
-        arg0->f188 = 0;
+    if (model->secondEyeOpenPicture) {
+        FreeTexturedRenderState(model->secondEyeOpenPicture);
+        model->secondEyeOpenPicture = 0;
     }
-    if (arg0->f18C) {
-        func_0066FE43(arg0->f18C);
-        arg0->f18C = 0;
+    if (model->secondEyeShutPicture) {
+        FreeTexturedRenderState(model->secondEyeShutPicture);
+        model->secondEyeShutPicture = 0;
     }
-    func_0064D083(arg0);
+    RestoreModelFace(model);
 }
 
-/* @draft 0x0064D083 ff7 func_0064D083 */
-void func_0064D083(S_0064CFC6_8 *arg0)
+/* WHAT IT DOES: Gives the head of a field model its own pictures again.
+ * HOW: Looks for the bone with the name head and resets the render states of its polygon set.
+ * Entry: the model of the field.
+ * Exit: nothing. */
+/* @implements 0x0064D083 ff7 RestoreModelFace */
+void RestoreModelFace(EyeTextureModel *model)
 {
-    int local_14i;
-    S_0064D083_m10 *local_10d;
-    S_00649620_m14 *local_Cf;
-    S_0064D083_m8 *local_8f;
-    S_0064D083_m4 *local_4i;
+    int boneIndex;
+    FaceBone *bone;
+    PolygonSetStates *headSet;
+    FaceSkeleton *curSkeleton;
+    FaceScene *thisScene;
 
-    local_4i = arg0->f178;
-    if (local_4i) {
-        local_8f = local_4i->fB4;
-        if (local_8f) {
-            local_14i = 0;
-            local_10d = local_4i->fB4->f14;
-            while (local_14i < local_8f->f10 && _strcmpi(local_10d->f00, (int)"head")) {
-                local_14i++;
-                local_10d++;
+    thisScene = model->scene;
+    if (thisScene) {
+        curSkeleton = thisScene->skeleton;
+        if (curSkeleton) {
+            boneIndex = 0;
+            bone = thisScene->skeleton->bones;
+            while (boneIndex < curSkeleton->boneCount && _strcmpi(bone->name, (int)"head")) {
+                boneIndex++;
+                bone++;
             }
-            if (local_14i == local_8f->f10) {
+            if (boneIndex == curSkeleton->boneCount) {
                 return;
             }
-            local_Cf = local_10d->f18->f04->f04;
-            func_0069E076(local_Cf);
-            local_Cf->f38 = 0;
+            headSet = bone->models->holder->polygonSet;
+            ResetPartRenderStates(headSet);
+            headSet->useStateList = 0;
         }
     }
 }

@@ -1,161 +1,185 @@
 #include "game.h"
 
-/* @draft 0x005E75F0 ff7 func_005E75F0 */
-int func_005E75F0(S_005E75F0_8 *arg0, S_00428FFC_mC *arg1, int arg2, S_005E75F0_mC *arg3)
+/* WHAT IT DOES: Unpacks the next frame of a packed battle animation: the place of the model and
+ *      the turn of every bone.
+ * HOW: The packed data has a header of five bytes: the size in bytes at 2 and the shift of the
+ *      angles at 4. The first frame holds whole values: 16 bits for each coordinate of the root
+ *      and 12 bits less the shift for each angle. Every later frame holds steps that are added
+ *      to the frame before. The place is kept a second time as floats, the angles a second time
+ *      as numbers from 0 to 4095, with 4096 added to a negative one.
+ * Entry: the state of the bones, the number of bones, the bit to go on from (0 for the first
+ *        frame), the packed data.
+ * Exit: the bit where the next frame starts, or 0 when the size in the header is reached; the
+ *        state holds the frame. */
+/* @implements 0x005E75F0 ff7 ReadAnimationFrame */
+int ReadAnimationFrame(AnimationBoneState *boneStates, int boneCount, int startBit, PackedAnimation *packed)
 {
-    float local_30k;
-    u16 local_2Ck;
-    int local_28i;
-    int local_24g;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    int local_14p;
-    S_00428FFC_mC *local_10a;
-    S_005E75F0_mC *local_Cj;
-    float local_8h;
-    float local_4i;
+    float rootX;
+    u16 byteSize;
+    int bitPosition;
+    int boneIndex;
+    int turnZ;
+    int turnY;
+    int turnX;
+    int shiftCur;
+    int boneTotalHeld;
+    PackedAnimation *stream;
+    float thePlaceZ;
+    float placeY;
 
-    local_28i = arg2;
-    local_10a = arg1;
-    local_Cj = arg3;
-    local_2Ck = local_Cj->f02;
-    local_14p = local_Cj->f04;
-    *(int *)&local_Cj += 5;
-    if (!local_28i) {
-        arg0->f08 = func_005E7BB0(local_Cj, (int *)(int)&local_28i, 16);
-        arg0->f0A = func_005E7BB0(local_Cj, (int *)(int)&local_28i, 16);
-        arg0->f0C = func_005E7BB0(local_Cj, (int *)(int)&local_28i, 16);
-        local_30k = (float)arg0->f08 / 1.0f;
-        local_4i = (float)arg0->f0A / 1.0f;
-        local_8h = (float)arg0->f0C / 1.0f;
-        arg0->f1C = *(int *)&local_30k;
-        arg0->f20 = *(int *)&local_4i;
-        arg0->f24 = *(int *)&local_8h;
-        for (local_24g = 0; local_24g < (int)local_10a; local_24g++) {
-            arg0[local_24g].f00 = func_005E7BB0(local_Cj, (int *)(int)&local_28i, 12 - local_14p) << local_14p;
-            arg0[local_24g].f02 = func_005E7BB0(local_Cj, (int *)(int)&local_28i, 12 - local_14p) << local_14p;
-            arg0[local_24g].f04 = func_005E7BB0(local_Cj, (int *)(int)&local_28i, 12 - local_14p) << local_14p;
-            if (arg0[local_24g].f00 < 0) {
-                local_18c = arg0[local_24g].f00 + 0x1000;
+    bitPosition = startBit;
+    boneTotalHeld = boneCount;
+    stream = packed;
+    byteSize = stream->streamSize;
+    shiftCur = stream->angleShift;
+    *(int *)&stream += 5;
+    if (!bitPosition) {
+        boneStates->packedPlaceX = ReadSignedBits(stream, &bitPosition, 16);
+        boneStates->packedPlaceY = ReadSignedBits(stream, &bitPosition, 16);
+        boneStates->packedPlaceZ = ReadSignedBits(stream, &bitPosition, 16);
+        rootX = (float)boneStates->packedPlaceX / 1.0f;
+        placeY = (float)boneStates->packedPlaceY / 1.0f;
+        thePlaceZ = (float)boneStates->packedPlaceZ / 1.0f;
+        boneStates->placeX = *(int *)&rootX;
+        boneStates->placeY = *(int *)&placeY;
+        boneStates->placeZ = *(int *)&thePlaceZ;
+        for (boneIndex = 0; boneIndex < boneTotalHeld; boneIndex++) {
+            boneStates[boneIndex].packedAngleX = ReadSignedBits(stream, &bitPosition, 12 - shiftCur) << shiftCur;
+            boneStates[boneIndex].packedAngleY = ReadSignedBits(stream, &bitPosition, 12 - shiftCur) << shiftCur;
+            boneStates[boneIndex].packedAngleZ = ReadSignedBits(stream, &bitPosition, 12 - shiftCur) << shiftCur;
+            if (boneStates[boneIndex].packedAngleX < 0) {
+                turnX = boneStates[boneIndex].packedAngleX + 0x1000;
             } else {
-                local_18c = arg0[local_24g].f00;
+                turnX = boneStates[boneIndex].packedAngleX;
             }
-            if (arg0[local_24g].f02 < 0) {
-                local_1Ch = arg0[local_24g].f02 + 0x1000;
+            if (boneStates[boneIndex].packedAngleY < 0) {
+                turnY = boneStates[boneIndex].packedAngleY + 0x1000;
             } else {
-                local_1Ch = arg0[local_24g].f02;
+                turnY = boneStates[boneIndex].packedAngleY;
             }
-            if (arg0[local_24g].f04 < 0) {
-                local_20d = arg0[local_24g].f04 + 0x1000;
+            if (boneStates[boneIndex].packedAngleZ < 0) {
+                turnZ = boneStates[boneIndex].packedAngleZ + 0x1000;
             } else {
-                local_20d = arg0[local_24g].f04;
+                turnZ = boneStates[boneIndex].packedAngleZ;
             }
-            arg0[local_24g].f10 = local_18c;
-            arg0[local_24g].f14 = local_1Ch;
-            arg0[local_24g].f18 = local_20d;
+            boneStates[boneIndex].angleX = turnX;
+            boneStates[boneIndex].angleY = turnY;
+            boneStates[boneIndex].angleZ = turnZ;
         }
     } else {
-        arg0->f08 += func_005E7AEB((u8 *)local_Cj, (int *)(int)&local_28i);
-        arg0->f0A += func_005E7AEB((u8 *)local_Cj, (int *)(int)&local_28i);
-        arg0->f0C += func_005E7AEB((u8 *)local_Cj, (int *)(int)&local_28i);
-        local_30k = (float)arg0->f08 / 1.0f;
-        local_4i = (float)arg0->f0A / 1.0f;
-        local_8h = (float)arg0->f0C / 1.0f;
-        arg0->f1C = *(int *)&local_30k;
-        arg0->f20 = *(int *)&local_4i;
-        arg0->f24 = *(int *)&local_8h;
-        for (local_24g = 0; local_24g < (int)local_10a; local_24g++) {
-            arg0[local_24g].f00 += func_005E7C54(local_Cj, (int *)(int)&local_28i, local_14p);
-            arg0[local_24g].f02 += func_005E7C54(local_Cj, (int *)(int)&local_28i, local_14p);
-            arg0[local_24g].f04 += func_005E7C54(local_Cj, (int *)(int)&local_28i, local_14p);
-            if (arg0[local_24g].f00 < 0) {
-                local_18c = arg0[local_24g].f00 + 0x1000;
+        boneStates->packedPlaceX += ReadRootStep((u8 *)stream, &bitPosition);
+        boneStates->packedPlaceY += ReadRootStep((u8 *)stream, &bitPosition);
+        boneStates->packedPlaceZ += ReadRootStep((u8 *)stream, &bitPosition);
+        rootX = (float)boneStates->packedPlaceX / 1.0f;
+        placeY = (float)boneStates->packedPlaceY / 1.0f;
+        thePlaceZ = (float)boneStates->packedPlaceZ / 1.0f;
+        boneStates->placeX = *(int *)&rootX;
+        boneStates->placeY = *(int *)&placeY;
+        boneStates->placeZ = *(int *)&thePlaceZ;
+        for (boneIndex = 0; boneIndex < boneTotalHeld; boneIndex++) {
+            boneStates[boneIndex].packedAngleX += ReadAngleStep(stream, &bitPosition, shiftCur);
+            boneStates[boneIndex].packedAngleY += ReadAngleStep(stream, &bitPosition, shiftCur);
+            boneStates[boneIndex].packedAngleZ += ReadAngleStep(stream, &bitPosition, shiftCur);
+            if (boneStates[boneIndex].packedAngleX < 0) {
+                turnX = boneStates[boneIndex].packedAngleX + 0x1000;
             } else {
-                local_18c = arg0[local_24g].f00;
+                turnX = boneStates[boneIndex].packedAngleX;
             }
-            if (arg0[local_24g].f02 < 0) {
-                local_1Ch = arg0[local_24g].f02 + 0x1000;
+            if (boneStates[boneIndex].packedAngleY < 0) {
+                turnY = boneStates[boneIndex].packedAngleY + 0x1000;
             } else {
-                local_1Ch = arg0[local_24g].f02;
+                turnY = boneStates[boneIndex].packedAngleY;
             }
-            if (arg0[local_24g].f04 < 0) {
-                local_20d = arg0[local_24g].f04 + 0x1000;
+            if (boneStates[boneIndex].packedAngleZ < 0) {
+                turnZ = boneStates[boneIndex].packedAngleZ + 0x1000;
             } else {
-                local_20d = arg0[local_24g].f04;
+                turnZ = boneStates[boneIndex].packedAngleZ;
             }
-            arg0[local_24g].f10 = local_18c;
-            arg0[local_24g].f14 = local_1Ch;
-            arg0[local_24g].f18 = local_20d;
+            boneStates[boneIndex].angleX = turnX;
+            boneStates[boneIndex].angleY = turnY;
+            boneStates[boneIndex].angleZ = turnZ;
         }
     }
-    if ((u16)((local_28i + 7) / 8) >= local_2Ck) {
+    if ((u16)((bitPosition + 7) / 8) >= byteSize) {
         return 0;
     }
-    return local_28i;
+    return bitPosition;
 }
 
-/* @draft 0x005E7AEB ff7 func_005E7AEB */
-s16 func_005E7AEB(u8 *arg0, int *arg1)
+/* WHAT IT DOES: Reads how far the root of a model moves along one axis from one frame of a
+ *      packed animation to the next.
+ * HOW: One bit gives the form. A clear bit is followed by a signed number of 7 bits, a set bit
+ *      by one of 16 bits. The step takes 8 or 17 bits in all.
+ * Entry: the bit stream, the place of the next bit.
+ * Exit: the step; the place is moved behind it. */
+/* @implements 0x005E7AEB ff7 ReadRootStep */
+s16 ReadRootStep(u8 *stream, int *bitPosition)
 {
-    int local_14i;
-    int local_10d;
-    s16 local_Cf;
-    int local_8f;
-    int local_4i;
+    int bits;
+    int bitsAfter;
+    s16 value;
+    int ownSkip;
+    int byteIndex;
 
-    local_4i = *arg1 / 8;
-    local_8f = *arg1 & 7;
-    local_10d = 7 - local_8f;
-    local_14i = arg0[local_4i] * 256 | arg0[local_4i + 1];
-    if (!(local_14i & 1 << local_10d + 8)) {
-        local_Cf = (s16)(local_14i << local_8f + 1) >> 9;
-        *arg1 += 8;
-        return local_Cf;
+    byteIndex = *bitPosition / 8;
+    ownSkip = *bitPosition & 7;
+    bitsAfter = 7 - ownSkip;
+    bits = stream[byteIndex] * 256 | stream[byteIndex + 1];
+    if (!(bits & 1 << bitsAfter + 8)) {
+        value = (s16)(bits << ownSkip + 1) >> 9;
+        *bitPosition += 8;
+        return value;
     }
-    local_14i = local_14i * 256 | arg0[local_4i + 2];
-    local_Cf = (u32)(local_14i << local_8f + 1) >> 8;
-    *arg1 += 17;
-    return local_Cf;
+    bits = bits * 256 | stream[byteIndex + 2];
+    value = (u32)(bits << ownSkip + 1) >> 8;
+    *bitPosition += 17;
+    return value;
 }
 
-/* @draft 0x005E7BB0 ff7 func_005E7BB0 */
-int func_005E7BB0(S_005E75F0_mC *arg0, int *arg1, int arg2)
+/* WHAT IT DOES: Reads a signed number of a given width from a bit stream.
+ * HOW: Takes one bit after the other, the highest bit of a byte first. Two shifts by 32 less
+ *      the width carry the sign up.
+ * Entry: the bit stream, the place of the next bit, the number of bits.
+ * Exit: the number; the place is moved behind it. */
+/* @implements 0x005E7BB0 ff7 ReadSignedBits */
+int ReadSignedBits(PackedAnimation *stream, int *bitPosition, int width)
 {
-    int local_8a;
-    int local_4i;
+    int count;
+    int value;
 
-    local_4i = 0;
-    for (local_8a = 0; local_8a < arg2; local_8a++) {
-        local_4i *= 2;
-        if (*(u8 *)((char *)arg0 + *arg1 / 8) & 1 << 7 - (*arg1 & 7)) {
-            local_4i++;
+    value = 0;
+    for (count = 0; count < width; count++) {
+        value *= 2;
+        if (*(u8 *)((char *)stream + *bitPosition / 8) & 1 << 7 - (*bitPosition & 7)) {
+            value++;
         }
-        (*arg1)++;
+        (*bitPosition)++;
     }
-    local_4i <<= 32 - arg2;
-    local_4i >>= 32 - arg2;
-    return local_4i;
+    value <<= 32 - width;
+    value >>= 32 - width;
+    return value;
 }
 
-/* WHAT IT DOES: Reads one packed value from a bit stream and scales it.
- * HOW: Reads one bit; a clear bit means the value is 0. Otherwise three bits give the form: 0 is minus one,
- *      1 to 6 are values of that many bits moved away from zero by a power of two, 7 is a value of 12 bits
- *      less the shift. Every form is shifted left by the shift.
- * Entry: the bit stream, its state, the shift. Exit: the value, 16 bits. */
-/* @implements 0x005E7C54 ff7 func_005E7C54 */
-s16 func_005E7C54(S_005E75F0_mC *arg0, int *arg1, int arg2)
+/* WHAT IT DOES: Reads how far a bone turns about one axis from one frame of a packed animation
+ *      to the next.
+ * HOW: Reads one bit; a clear bit means the value is 0. Otherwise three bits give the form: 0
+ *      is minus one, 1 to 6 are values of that many bits moved away from zero by a power of
+ *      two, 7 is a value of 12 bits less the shift. Every form is shifted left by the shift.
+ * Entry: the bit stream, the place of the next bit, the shift.
+ * Exit: the step, 16 bits; the place is moved behind it. */
+/* @implements 0x005E7C54 ff7 ReadAngleStep */
+s16 ReadAngleStep(PackedAnimation *stream, int *bitPosition, int shift)
 {
-    int local_8a;
-    int local_4i;
+    int form;
+    int value;
 
-    if (!func_005E7BB0(arg0, arg1, 1)) {
+    if (!ReadSignedBits(stream, bitPosition, 1)) {
         return 0;
     }
-    local_8a = func_005E7BB0(arg0, arg1, 3) & 7;
-    switch ((u32)local_8a) {
+    form = ReadSignedBits(stream, bitPosition, 3) & 7;
+    switch ((u32)form) {
     case 0:
-        return -1 << arg2;
+        return -1 << shift;
         break;
     case 1:
     case 2:
@@ -163,265 +187,328 @@ s16 func_005E7C54(S_005E75F0_mC *arg0, int *arg1, int arg2)
     case 4:
     case 5:
     case 6:
-        local_4i = func_005E7BB0(arg0, arg1, local_8a);
-        if (local_4i >= 0) {
-            local_4i += 1 << local_8a - 1;
+        value = ReadSignedBits(stream, bitPosition, form);
+        if (value >= 0) {
+            value += 1 << form - 1;
         } else {
-            local_4i -= 1 << local_8a - 1;
+            value -= 1 << form - 1;
         }
-        return local_4i << arg2;
+        return value << shift;
         break;
     case 7:
-        local_4i = func_005E7BB0(arg0, arg1, 12 - arg2);
-        return local_4i << arg2;
+        value = ReadSignedBits(stream, bitPosition, 12 - shift);
+        return value << shift;
         break;
     default:
         return 0;
     }
 }
 
-/* @draft 0x005E7D54 ff7 func_005E7D54 */
+/* WHAT IT DOES: Makes an animation out of a packed one, with all its frames in degrees.
+ * HOW: Creates an animation with room for the frames and unpacks frame after frame into it. A
+ *      full turn is 4096 in the packed form and 360 here. The first entry of the state is the
+ *      root, the others are the bones, so there is one bone less than entries. The turns are
+ *      done in the order given by the bytes 1, 0, 2. The height of the root changes its sign
+ *      when asked for. The state on the stack has room for fifty entries.
+ * Entry: 1 to change the sign of the height, the number of entries (bones and root), the number
+ *        of frames, the packed data.
+ * Exit: the animation, or 0 when there is no memory. */
+/* @implements 0x005E7D54 ff7 UnpackBattleAnimation */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_005E7D54(int arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2, S_005E75F0_mC *arg3)
+int UnpackBattleAnimation(int flipHeight, int entryCount, int frameCount, PackedAnimation *packed)
 {
-    float local_814c;
-    float local_810d;
-    float local_80Cg;
-    int local_808a;
-    float local_804b;
-    float local_800b;
-    float local_7FCe;
-    float local_7F8c;
-    int local_7F4c;
-    float local_7F0a;
-    int local_7ECi;
-    int local_7E8e;
-    int local_7E4c[1];
-    int local_7E0c[4];
-    int local_7D0d;
-    int local_7CCd;
-    int local_7C8a;
-    int local_7C4b;
-    float local_7C0;
-    int local_7BCb;
-    int unused_7B8d[490];
-    float local_10l;
-    S_00428FFC_mC *local_Ck;
-    int local_8i;
-    S_00428FFC_mC *local_4i;
+    float boneTurnX;
+    float boneTurnY;
+    float boneTurnZ;
+    int index;
+    float packedAngle;
+    float rootX;
+    float rootAngleY;
+    float oneRootTurnZ;
+    int x;
+    float thisPlaceY;
+    int placeZ;
+    int ownFrame;
+    int turnOrderKept[1];
+    int boneStates[4];
+    int stateAngleX;
+    int stateAngleY;
+    int stateAngleZ;
+    int firstPlaceX;
+    float stateY;
+    int statePlaceZKept;
+    int unusedKept[490];
+    float theFullTurn;
+    int ownFrameTotal;
+    int bitPositionHeld;
+    int result;
 
-    local_7E4c[0] = 0;
-    *(u8 *)local_7E4c = 1;
-    *(u8 *)((char *)local_7E4c + 1) = 0;
-    *(u8 *)((char *)local_7E4c + 2) = 2;
-    local_10l = 4096.0f;
-    memset((char *)(int)local_7E0c, 0, 0x7d0);
-    local_Ck = arg2;
-    local_4i = func_00690603(local_Ck, (S_00428FFC_mC *)((int)arg1 - 1), local_7E4c[0]);
-    if (local_4i) {
-        local_7E8e = 0;
-        local_8i = 0;
-        arg2 = 0;
+    turnOrderKept[0] = 0;
+    *(u8 *)turnOrderKept = 1;
+    *(u8 *)((char *)turnOrderKept + 1) = 0;
+    *(u8 *)((char *)turnOrderKept + 2) = 2;
+    theFullTurn = 4096.0f;
+    memset(boneStates, 0, 0x7d0);
+    ownFrameTotal = frameCount;
+    result = (int)CreateAnimation(ownFrameTotal, entryCount - 1, turnOrderKept[0]);
+    if (result) {
+        ownFrame = 0;
+        bitPositionHeld = 0;
+        frameCount = 0;
         do {
-            local_8i = func_005E75F0((S_005E75F0_8 *)(int)local_7E0c, arg1, local_8i, arg3);
-            local_7F4c = local_7C4b;
-            if (arg0) {
-                local_7F0a = -local_7C0;
+            bitPositionHeld = ReadAnimationFrame((AnimationBoneState *)boneStates, entryCount, bitPositionHeld, packed);
+            x = firstPlaceX;
+            if (flipHeight) {
+                thisPlaceY = -stateY;
             } else {
-                local_7F0a = local_7C0;
+                thisPlaceY = stateY;
             }
-            local_7ECi = local_7BCb;
-            local_804b = (float)local_7D0d;
-            local_800b = local_804b / local_10l * 360.0f;
-            local_804b = (float)local_7CCd;
-            local_7FCe = local_804b / local_10l * 360.0f;
-            local_804b = (float)local_7C8a;
-            local_7F8c = local_804b / local_10l * 360.0f;
-            func_00690720(6, local_7E8e, (S_00690720_10 *)(int)&local_800b, local_4i);
-            for (local_808a = 0; local_808a < (int)arg1 - 1; local_808a++) {
-                local_804b = (float)*(int *)((char *)&local_7D0d + (local_808a + 1) * 40);
-                local_814c = local_804b / local_10l * 360.0f;
-                local_804b = (float)*(int *)((char *)&local_7CCd + (local_808a + 1) * 40);
-                local_810d = local_804b / local_10l * 360.0f;
-                local_804b = (float)*(int *)((char *)&local_7C8a + (local_808a + 1) * 40);
-                local_80Cg = local_804b / local_10l * 360.0f;
-                func_0069080D(0, local_7E8e, local_808a, (S_0069080D_14 *)(int)&local_814c, local_4i);
-                func_0069080D(1, local_7E8e, local_808a, (S_0069080D_14 *)(int)&local_814c, local_4i);
-                func_0069080D(2, local_7E8e, local_808a, (S_0069080D_14 *)(int)&local_814c, local_4i);
+            placeZ = statePlaceZKept;
+            packedAngle = (float)stateAngleX;
+            rootX = packedAngle / theFullTurn * 360.0f;
+            packedAngle = (float)stateAngleY;
+            rootAngleY = packedAngle / theFullTurn * 360.0f;
+            packedAngle = (float)stateAngleZ;
+            oneRootTurnZ = packedAngle / theFullTurn * 360.0f;
+            SetAnimationRoot(6, ownFrame, (AnimationRoot *)&rootX, result);
+            for (index = 0; index < entryCount - 1; index++) {
+                packedAngle = (float)*(int *)((char *)&stateAngleX + (index + 1) * 40);
+                boneTurnX = packedAngle / theFullTurn * 360.0f;
+                packedAngle = (float)*(int *)((char *)&stateAngleY + (index + 1) * 40);
+                boneTurnY = packedAngle / theFullTurn * 360.0f;
+                packedAngle = (float)*(int *)((char *)&stateAngleZ + (index + 1) * 40);
+                boneTurnZ = packedAngle / theFullTurn * 360.0f;
+                SetAnimationBone(0, ownFrame, index, (AnimationVector *)&boneTurnX, result);
+                SetAnimationBone(1, ownFrame, index, (AnimationVector *)&boneTurnX, result);
+                SetAnimationBone(2, ownFrame, index, (AnimationVector *)&boneTurnX, result);
             }
-            (*(int *)&arg2)++;
-            local_7E8e++;
-        } while (local_8i);
+            (*(&frameCount))++;
+            ownFrame++;
+        } while (bitPositionHeld);
     }
-    return local_4i;
+    return result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005E7FDA ff7 func_005E7FDA */
+/* WHAT IT DOES: Turns one packed animation of a battle file into an animation, by way of a
+ *      converted file if asked.
+ * HOW: Runs through the packed data once just to count the frames, because the number in the
+ *      header is read but not used. Then it unpacks the animation, or writes it to a file of
+ *      its own and loads that file. All callers ask for the direct way.
+ * Entry: where the number of frames goes, 1 to change the sign of the height, the number of
+ *        bones and root, the size of the data, the data, 1 to go by way of a file, the number
+ *        of the animation, the name of the battle file.
+ * Exit: the animation, or 0; the number of frames is set. */
+/* @implements 0x005E7FDA ff7 ConvertPackedAnimation */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_005E7FDA(int *arg0, int arg1, S_00428FFC_mC *arg2, int arg3, u16 *arg4, int arg5, int arg6, S_00428FFC_mC *arg7)
+int ConvertPackedAnimation(int *frameCount, int flipHeight, int entryCount, int dataSize, u16 *packed, int throughFile, int animationNumber, MemoryBlock *fileName)
 {
-    int local_7F0e[4];
-    int local_7E0h[500];
-    int local_10e;
-    int local_Cg;
-    S_00428FFC_mC *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileSettingsHeld[4];
+    int states[500];
+    int headerFrames;
+    int bitPosition;
+    int frames;
+    int result;
 
-    local_4i = 0;
-    local_10e = *arg4;
-    memset((char *)(int)local_7E0h, 0, 0x7d0);
-    local_Cg = 0;
-    local_8g = 0;
+    result = 0;
+    headerFrames = *packed;
+    memset(states, 0, 0x7d0);
+    bitPosition = 0;
+    frames = 0;
     do {
-        local_Cg = func_005E75F0((S_005E75F0_8 *)(int)local_7E0h, arg2, local_Cg, (S_005E75F0_mC *)arg4);
-        (*(int *)&local_8g)++;
-    } while (local_Cg);
-    *arg0 = (int)local_8g;
-    if (arg5) {
-        func_005E8446(arg2, local_8g, arg3, arg4, arg6, arg7);
-        func_0067D5E6(0, (int *)(int)local_7F0e);
-        local_4i = func_005E837D(arg1, arg6, (S_0067D642_8 *)(int)local_7F0e, arg7);
+        bitPosition = ReadAnimationFrame((AnimationBoneState *)states, entryCount, bitPosition, (PackedAnimation *)packed);
+        (*(&frames))++;
+    } while (bitPosition);
+    *frameCount = frames;
+    if (throughFile) {
+        SaveSingleAnimationFile(entryCount, frames, dataSize, packed, animationNumber, (int)fileName);
+        InitFileSettings(0, fileSettingsHeld);
+        result = LoadSingleAnimationFile(flipHeight, animationNumber, (GraphicsLoadOptions *)fileSettingsHeld, (int)fileName);
     } else {
-        local_4i = func_005E7D54(arg1, arg2, local_8g, (S_005E75F0_mC *)arg4);
+        result = UnpackBattleAnimation(flipHeight, entryCount, frames, (PackedAnimation *)packed);
     }
-    return local_4i;
+    return result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005E80C2 ff7 func_005E80C2 */
-void func_005E80C2(void)
+/* WHAT IT DOES: Test routine that converts the animation in KNIGHT07.AMP and saves it as
+ *      KNIGHT12/ANM/IDLE.A. Nothing calls it.
+ * HOW: Reads the file, converts it for 42 bones and root, switches the conversion of source
+ *      files on while the result is saved and puts the switch back as it was.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005E80C2 ff7 TestAnimationConversion */
+void TestAnimationConversion(void)
 {
-    int local_1Ck;
-    S_00428FFC_mC *local_18f;
-    int local_14d;
-    S_00428FFC_mC *local_10c;
-    int local_Ch;
-    int local_8g;
-    S_005F42BB_m4 *local_4i;
+    int oneSavedConversion;
+    int theAnimation;
+    int entryCount;
+    int name;
+    int fileSize;
+    int frameCount;
+    MemoryBlock *fileData;
 
-    local_10c = (S_00428FFC_mC *)"KNIGHT07.AMP";
-    local_14d = 42;
-    local_4i = func_0067DF89((int *)(int)&local_Ch, (char *)local_10c);
-    if (local_4i) {
-        local_18f = func_005E7FDA((int *)(int)&local_8g, 0, (S_00428FFC_mC *)local_14d, local_Ch, (u16 *)local_4i, 0, 0, local_10c);
-        if (local_18f) {
-            local_1Ck = func_00673C50();
-            func_00673C5A(1);
-            func_00690A6E(local_18f, "KNIGHT12/ANM/IDLE.A");
-            func_00673C5A(local_1Ck);
-            func_0069058E(local_18f);
+    name = (int)"KNIGHT07.AMP";
+    entryCount = 42;
+    fileData = LoadWholeFile(&fileSize, (char *)name);
+    if (fileData) {
+        theAnimation = ConvertPackedAnimation(&frameCount, 0, entryCount, fileSize, (u16 *)fileData, 0, 0, (MemoryBlock *)name);
+        if (theAnimation) {
+            oneSavedConversion = GetSourceConversion();
+            SetSourceConversion(1);
+            SaveAnimation((SkeletonAnimation *)theAnimation, "KNIGHT12/ANM/IDLE.A");
+            SetSourceConversion(oneSavedConversion);
+            FreeAnimation(theAnimation);
         }
-        func_0065F610((int)local_4i, "C:\\FF7\\src\\battle\\battle3d\\amptoanm.cpp", 509);
+        FreeMemory((int)fileData, "C:\\FF7\\src\\battle\\battle3d\\amptoanm.cpp", 509);
     }
 }
 
-/* @draft 0x005E816F ff7 func_005E816F */
-S_00428FFC_mC *func_005E816F(int arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Creates the converted file that takes all animations of one model and writes
+ *      their number into it.
+ * HOW: The file has the name of the model with the extension A and two digits. It starts with
+ *      the number of animations.
+ * Entry: the number for the extension, the number of animations, the name of the model file.
+ * Exit: the open file, or 0. */
+/* @implements 0x005E816F ff7 CreateAnimationFile */
+int CreateAnimationFile(int fileNumber, int animationCount, MemoryBlock *modelName)
 {
-    S_00428FFC_mC *local_D0o;
-    S_00428FFC_mC *local_CCk;
-    int local_C8d[50];
+    WrittenGameFile *file;
+    int countToWrite;
+    int path[50];
 
-    func_005E81DA(arg0, arg2, (int)local_C8d);
-    local_D0o = func_0067DB47(3, (S_00428FFC_mC *)(int)local_C8d);
-    if (local_D0o) {
-        local_CCk = arg1;
-        func_0067DC95(4, (int)&local_CCk, (S_0067DC95_10 *)local_D0o);
+    MakeAnimationFileName(fileNumber, (int)modelName, (int)path);
+    file = (WrittenGameFile *)OpenGameFile(3, path);
+    if (file) {
+        countToWrite = animationCount;
+        WriteGameFile(4, (int)&countToWrite, file);
     }
-    return local_D0o;
+    return (int)file;
 }
 
-/* @draft 0x005E81DA ff7 func_005E81DA */
-void func_005E81DA(int arg0, S_00428FFC_mC *arg1, int arg2)
+/* WHAT IT DOES: Makes the name of a converted animation file.
+ * HOW: Gives the name of the model file an extension of the letter A and two digits.
+ * Entry: the number, the name of the model file, the place for the result.
+ * Exit: the name is written. */
+/* @implements 0x005E81DA ff7 MakeAnimationFileName */
+void MakeAnimationFileName(int fileNumber, int modelName, int result)
 {
-    func_0067E26A(65, arg0, arg1, arg2);
+    MakeNumberedFileName(65, fileNumber, (void *)modelName, result);
 }
 
-/* @draft 0x005E81F5 ff7 func_005E81F5 */
-void func_005E81F5(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Closes a converted animation file.
+ * HOW: Hands the file on to the routine that closes files.
+ * Entry: the open file.
+ * Exit: nothing. */
+/* @implements 0x005E81F5 ff7 CloseAnimationFile */
+void CloseAnimationFile(int file)
 {
-    func_0067D601(arg0);
+    CloseGameFile((void *)file);
 }
 
-/* @draft 0x005E8206 ff7 func_005E8206 */
-void func_005E8206(int arg0, int arg1, int arg2, u16 *arg3, S_0067DC95_10 *arg4)
+/* WHAT IT DOES: Adds one packed animation to a converted animation file.
+ * HOW: Writes a header of three numbers (bones and root, frames, size of the data) and the data
+ *      as it is.
+ * Entry: the number of frames, the number of bones and root, the size of the data, the data,
+ *        the open file; nothing happens without a file.
+ * Exit: nothing. */
+/* @implements 0x005E8206 ff7 WritePackedAnimation */
+void WritePackedAnimation(int frameCount, int entryCount, int dataSize, u16 *packed, WrittenGameFile *file)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int headerBones;
+    int headerFrames;
+    int size;
 
-    if (arg4) {
-        local_Cb = arg1;
-        local_8 = arg0;
-        local_4i = arg2;
-        func_0067DC95(12, (int)&local_Cb, arg4);
-        func_0067DC95(arg2, (int)arg3, arg4);
+    if (file) {
+        headerBones = entryCount;
+        headerFrames = frameCount;
+        size = dataSize;
+        WriteGameFile(12, (int)&headerBones, file);
+        WriteGameFile(dataSize, (int)packed, file);
     }
 }
 
-/* @draft 0x005E824E ff7 func_005E824E */
-void func_005E824E(int arg0, int arg1, int *arg2, S_0067D642_8 *arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Loads all animations of a model from its converted animation file.
+ * HOW: Reads the whole file and goes through it: the number of animations, then for each one a
+ *      header of three numbers and the packed data, which is unpacked into the table.
+ * Entry: 1 to change the sign of the height, the number for the extension, the table for the
+ *        animations, the settings for opening files, the name of the model file.
+ * Exit: the table holds the animations; it is left alone when there is no file. The table must
+ *        be long enough for the number in the file. */
+/* @implements 0x005E824E ff7 LoadAnimationFile */
+void LoadAnimationFile(int flipHeight, int fileNumber, int *animations, GraphicsLoadOptions *settings, MemoryBlock *modelName)
 {
-    int local_E4b;
-    S_00428FFC_mC *local_E0p;
-    S_00428FFC_mC *local_DCa;
-    S_00428FFC_mC *local_D8l;
-    int local_D4j;
-    S_00428FFC_mC *local_D0i;
-    S_00428FFC_mC *local_CCj;
-    int local_C8d[50];
+    int index;
+    void *reader;
+    void *record;
+    void *packedNow;
+    int length;
+    void *fileDataHeld;
+    void *count;
+    int path[50];
 
-    func_005E81DA(arg1, arg4, (int)local_C8d);
-    local_D0i = func_0067DF6E(arg3, (int *)(int)&local_D4j, (S_00428FFC_mC *)(int)local_C8d);
-    if (local_D0i) {
-        local_E0p = local_D0i;
-        local_CCj = local_E0p;
-        *(int *)&local_E0p += 4;
-        for (local_E4b = 0; local_E4b < *(int *)local_CCj; local_E4b++) {
-            local_DCa = local_E0p;
-            *(int *)&local_E0p += 12;
-            local_D8l = local_E0p;
-            arg2[local_E4b] = (int)func_005E7D54(arg0, (S_00428FFC_mC *)*(int *)local_DCa, (S_00428FFC_mC *)*(int *)((char *)local_DCa + 4), (S_005E75F0_mC *)local_D8l);
-            *(int *)&local_E0p += *(int *)((char *)local_DCa + 8);
+    MakeAnimationFileName(fileNumber, (int)modelName, (int)path);
+    fileDataHeld = LoadWholeFileWithSettings(settings, &length, path);
+    if (fileDataHeld) {
+        reader = fileDataHeld;
+        count = reader;
+        *(int *)&reader += 4;
+        for (index = 0; index < *(int *)count; index++) {
+            record = reader;
+            *(int *)&reader += 12;
+            packedNow = reader;
+            animations[index] = UnpackBattleAnimation(flipHeight, *(int *)record, *(int *)((char *)record + 4), (PackedAnimation *)packedNow);
+            *(int *)&reader += *(int *)((char *)record + 8);
         }
-        func_0065F610((int)local_D0i, "C:\\FF7\\src\\battle\\battle3d\\amptoanm.cpp", 595);
+        FreeMemory((int)fileDataHeld, "C:\\FF7\\src\\battle\\battle3d\\amptoanm.cpp", 595);
     }
 }
 
-/* @draft 0x005E837D ff7 func_005E837D */
-S_00428FFC_mC *func_005E837D(int arg0, int arg1, S_0067D642_8 *arg2, S_00428FFC_mC *arg3)
+/* WHAT IT DOES: Loads one animation from a converted file that holds nothing else.
+ * HOW: Reads the whole file; behind a header of three numbers (bones and root, frames, size) is
+ *      the packed data, which is unpacked.
+ * Entry: 1 to change the sign of the height, the number of the animation, the settings for
+ *        opening files, the name of the model file.
+ * Exit: the animation, or 0. */
+/* @implements 0x005E837D ff7 LoadSingleAnimationFile */
+int LoadSingleAnimationFile(int flipHeight, int animationNumber, GraphicsLoadOptions *settings, int modelName)
 {
-    S_00428FFC_mC *local_DCb;
-    S_00428FFC_mC *local_D8n;
-    int local_D4l;
-    S_00428FFC_mC *local_D0h;
-    S_00428FFC_mC *local_CCj;
-    int local_C8d[50];
+    void *thisHeader;
+    void *packed;
+    int fileSize;
+    int animation;
+    void *fileData;
+    int thisPath[50];
 
-    func_005E81DA(arg1, arg3, (int)local_C8d);
-    local_D0h = 0;
-    local_CCj = func_0067DF6E(arg2, (int *)(int)&local_D4l, (S_00428FFC_mC *)(int)local_C8d);
-    if (local_CCj) {
-        local_DCb = local_CCj;
-        local_D8n = local_CCj;
-        *(int *)&local_D8n += 12;
-        local_D0h = func_005E7D54(arg0, (S_00428FFC_mC *)*(int *)local_DCb, (S_00428FFC_mC *)*(int *)((char *)local_DCb + 4), (S_005E75F0_mC *)local_D8n);
-        func_0065F610((int)local_CCj, "C:\\FF7\\src\\battle\\battle3d\\amptoanm.cpp", 624);
+    MakeAnimationFileName(animationNumber, modelName, (int)thisPath);
+    animation = 0;
+    fileData = LoadWholeFileWithSettings(settings, &fileSize, thisPath);
+    if (fileData) {
+        thisHeader = fileData;
+        packed = fileData;
+        *(int *)&packed += 12;
+        animation = UnpackBattleAnimation(flipHeight, *(int *)thisHeader, *(int *)((char *)thisHeader + 4), (PackedAnimation *)packed);
+        FreeMemory((int)fileData, "C:\\FF7\\src\\battle\\battle3d\\amptoanm.cpp", 624);
     }
-    return local_D0h;
+    return animation;
 }
 
-/* @draft 0x005E8446 ff7 func_005E8446 */
-void func_005E8446(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, int arg2, u16 *arg3, int arg4, S_00428FFC_mC *arg5)
+/* WHAT IT DOES: Writes one packed animation to a converted file of its own.
+ * HOW: Makes the name out of the model file and the number of the animation, creates the file
+ *      and writes header and data.
+ * Entry: the number of bones and root, the number of frames, the size of the data, the data,
+ *        the number of the animation, the name of the model file.
+ * Exit: the file is written. */
+/* @implements 0x005E8446 ff7 SaveSingleAnimationFile */
+void SaveSingleAnimationFile(int entryCount, int frameCount, int dataSize, u16 *packed, int animationNumber, int modelName)
 {
-    S_00428FFC_mC *local_CCp;
-    int local_C8d[50];
+    int file;
+    int path[50];
 
-    func_005E81DA(arg4, arg5, (int)local_C8d);
-    local_CCp = func_0067DB47(3, (S_00428FFC_mC *)(int)local_C8d);
-    if (local_CCp) {
-        func_005E8206((int)arg1, (int)arg0, arg2, arg3, (S_0067DC95_10 *)local_CCp);
-        func_0067D601(local_CCp);
+    MakeAnimationFileName(animationNumber, modelName, (int)path);
+    file = (int)OpenGameFile(3, path);
+    if (file) {
+        WritePackedAnimation(frameCount, entryCount, dataSize, packed, (WrittenGameFile *)file);
+        CloseGameFile((void *)file);
     }
 }

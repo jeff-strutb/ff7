@@ -1,113 +1,141 @@
 #include "game.h"
 
-/* @draft 0x0073FB00 ff7 func_0073FB00 */
-void func_0073FB00(void)
+/* WHAT IT DOES: Loads the effects of one set; it runs as a thread of its own.
+ * HOW: Goes through the four places of the set in hand and loads every effect that is not 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073FB00 ff7 LoadSoundSetEffects */
+void LoadSoundSetEffects(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        if (*(int *)((char *)D_00DD7BA8 + D_00DD7BF4 * 16 + local_4i * 4)) {
-            func_0073BEB3(*(int *)((char *)D_00DD7BA8 + D_00DD7BF4 * 16 + local_4i * 4), 0);
+    for (i = 0; i < 4; i++) {
+        if (*(int *)((char *)soundSetList + soundSetInHand * 16 + i * 4)) {
+            LoadSoundEffect(*(int *)((char *)soundSetList + soundSetInHand * 16 + i * 4), 0);
         }
     }
 }
 
-/* @draft 0x0073FB5E ff7 func_0073FB5E */
-void func_0073FB5E(void)
+/* WHAT IT DOES: Frees the thread that loaded the set in hand.
+ * HOW: Frees its record and clears the set's place in the list, which marks the set as loaded.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073FB5E ff7 FreeSoundSetThread */
+void FreeSoundSetThread(void)
 {
-    func_00687AD5((S_00428FFC_mC *)D_00DD7BB0[D_00DD7BF4]);
-    D_00DD7BB0[D_00DD7BF4] = 0;
+    FreeThreadRecord((void *)soundSetThreads[soundSetInHand]);
+    soundSetThreads[soundSetInHand] = 0;
 }
 
-/* @draft 0x0073FB89 ff7 func_0073FB89 */
+/* WHAT IT DOES: Starts loading a list of sound sets in the background.
+ * HOW: Writes the first effect of each of the 16 sets into the list of threads as a mark that
+ *      the set waits, and leaves if any place is still in use. Then a thread is started for the
+ *      first set. If that fails all marks are cleared. Each empty if (0) is a test the compiler
+ *      left out: no code of it is left, only a gap in the order the registers are used.
+ * Entry: 16 sets of four effect numbers.
+ * Exit: nothing. */
+/* @implements 0x0073FB89 ff7 StartSoundSetLoading */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0073FB89(int *arg0)
+void StartSoundSetLoading(int *setList)
 {
-    int local_14e;
-    int local_10m[4];
+    int i;
+    int settings[4];
 
-    for (local_14e = 0; local_14e < 16; local_14e++) {
-        if (D_00DD7BB0[local_14e]) {
+    for (i = 0; i < 16; i++) {
+        if (soundSetThreads[i]) {
             if (0) {
                 OutputDebugStringA((int)"ERROR: SOUND THREAD ALREADY IN USE \n");
             }
             return;
         }
-        D_00DD7BB0[local_14e] = *(int *)((char *)arg0 + local_14e * 16);
+        soundSetThreads[i] = *(int *)((char *)setList + i * 16);
     }
-    D_00DD7BA8 = arg0;
-    func_00687AA0((int)func_0073FB00, (S_00687AA0_C *)(int)local_10m);
-    D_00DD7BF4 = 0;
-    D_00DD7BB0[0] = (int)func_00687AFC((int)local_10m);
-    if (D_00DD7BB0[0]) {
-        func_00687BFE((S_00687BFE_8 *)D_00DD7BB0[0]);
+    soundSetList = setList;
+    InitThreadSettings((int)LoadSoundSetEffects, (ThreadSettings *)settings);
+    soundSetInHand = 0;
+    soundSetThreads[0] = (int)MakeThreadRecord((int)settings);
+    if (soundSetThreads[0]) {
+        StartGameThread((ThreadRecord *)soundSetThreads[0]);
         if (0) {
             OutputDebugStringA((int)"SOUND THREAD START \n");
         }
-        D_00DD7BF0 = 1;
+        soundSetLoadingOn = 1;
     } else {
         if (0) {
             OutputDebugStringA((int)"ERROR: COULD NOT START SOUND THREAD \n");
         }
-        memset((char *)&D_00DD7BB0[0], 0, 64);
+        memset(&soundSetThreads[0], 0, 64);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073FC71 ff7 func_0073FC71 */
+/* WHAT IT DOES: Goes on to the next sound set when the present one is loaded.
+ * HOW: Looks whether the thread has ended. If so it is freed and a thread for the next set is
+ *      started. Loading ends after 16 sets or at a set without a first effect. Only the code
+ *      that waits for a set calls this, so sets nobody waits for stay in the list. Each empty
+ *      if (0) is a test the compiler left out: no code of it is left, only a gap in the order
+ *      the registers are used.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073FC71 ff7 ContinueSoundSetLoading */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0073FC71(void)
+void ContinueSoundSetLoading(void)
 {
-    int local_14e[4];
-    S_00428FFC_mC *local_4i;
+    int settingsRoom[4];
+    void *threadState;
 
-    if (D_00DD7BB0[D_00DD7BF4]) {
-        local_4i = func_00687B85((S_00428FFC_mC *)D_00DD7BB0[D_00DD7BF4]);
-        if ((int)local_4i == 3) {
+    if (soundSetThreads[soundSetInHand]) {
+        threadState = GetThreadState((void *)soundSetThreads[soundSetInHand]);
+        if ((int)threadState == 3) {
             if (0) {
                 OutputDebugStringA((int)"SOUND THREAD END \n");
             }
-            func_0073FB5E();
-            D_00DD7BF4++;
-            if (D_00DD7BF4 == 16) {
-                D_00DD7BF0 = 0;
-                D_00DD7BF4 = D_00DD7BF0;
-            } else if (*(int *)((char *)D_00DD7BA8 + D_00DD7BF4 * 16)) {
-                func_00687AA0((int)func_0073FB00, (S_00687AA0_C *)(int)local_14e);
-                D_00DD7BB0[D_00DD7BF4] = (int)func_00687AFC((int)local_14e);
-                if (D_00DD7BB0[D_00DD7BF4]) {
-                    func_00687BFE((S_00687BFE_8 *)D_00DD7BB0[D_00DD7BF4]);
+            FreeSoundSetThread();
+            soundSetInHand++;
+            if (soundSetInHand == 16) {
+                soundSetLoadingOn = 0;
+                soundSetInHand = soundSetLoadingOn;
+            } else if (*(int *)((char *)soundSetList + soundSetInHand * 16)) {
+                InitThreadSettings((int)LoadSoundSetEffects, (ThreadSettings *)settingsRoom);
+                soundSetThreads[soundSetInHand] = (int)MakeThreadRecord((int)settingsRoom);
+                if (soundSetThreads[soundSetInHand]) {
+                    StartGameThread((ThreadRecord *)soundSetThreads[soundSetInHand]);
                     if (0) {
                         OutputDebugStringA((int)"\tSOUND THREAD START \n");
                     }
-                    D_00DD7BF0 = 1;
+                    soundSetLoadingOn = 1;
                 } else {
                     if (0) {
                         OutputDebugStringA((int)"\tERROR: COULD NOT START SOUND THREAD \n");
                     }
-                    memset((char *)&D_00DD7BB0[0], 0, 64);
-                    D_00DD7BF0 = 0;
-                    D_00DD7BF4 = D_00DD7BF0;
+                    memset(&soundSetThreads[0], 0, 64);
+                    soundSetLoadingOn = 0;
+                    soundSetInHand = soundSetLoadingOn;
                 }
             } else {
-                D_00DD7BF0 = 0;
-                D_00DD7BF4 = D_00DD7BF0;
+                soundSetLoadingOn = 0;
+                soundSetInHand = soundSetLoadingOn;
             }
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073FDCD ff7 func_0073FDCD */
-void func_0073FDCD(int arg0)
+/* WHAT IT DOES: Waits until a set of effects is loaded.
+ * HOW: Leaves at once if the set was passed already or nothing is being loaded. Otherwise it
+ *      goes on with the loading again and again until the set's place in the list is empty.
+ * Entry: number of the set from 0; 15 waits for all.
+ * Exit: nothing. */
+/* @implements 0x0073FDCD ff7 WaitForSoundSet */
+void WaitForSoundSet(int setNumber)
 {
-    S_00428FFC_mC *local_4i;
+    void *waitingThread;
 
-    if (arg0 < D_00DD7BF4) {
-    } else if (!D_00DD7BF0) {
+    if (setNumber < soundSetInHand) {
+    } else if (!soundSetLoadingOn) {
     } else {
-        while ((local_4i = (S_00428FFC_mC *)D_00DD7BB0[arg0]) != 0) {
-            func_0073FC71();
+        while ((waitingThread = (void *)soundSetThreads[setNumber]) != 0) {
+            ContinueSoundSetLoading();
         }
     }
 }

@@ -1,414 +1,492 @@
 #include "game.h"
 
-/* @draft 0x0079FAA0 ff7 func_0079FAA0 */
-void func_0079FAA0(void)
+/* WHAT IT DOES: Loads the pictures of the opening and makes the sprite for black areas.
+ * HOW: That sprite has no picture. The options are filled twice; only the second time counts.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079FAA0 ff7 LoadCreditsOpening */
+void LoadCreditsOpening(void)
 {
-    int local_78e[28];
-    int local_8;
-    S_0040AA70_m8 *local_4i;
+    int loadOptions[28];
+    int imageFlagsUsed;
+    GraphicsState *state;
 
-    func_0079FFE8();
-    local_4i = func_00675C8B();
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_78e);
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_78e);
-    local_8 |= 0x4000;
-    D_00F40930 = func_00670A6F(0, 8, (S_00673C7E_8 *)(int)local_78e, 0, local_4i->f910);
+    LoadCreditsNames();
+    state = GetGraphicsState();
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)loadOptions);
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)loadOptions);
+    imageFlagsUsed |= 0x4000;
+    creditsCoverSprite = CreateSprite(0, 8, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)state->spriteKit);
 }
 
-/* @draft 0x0079FAFD ff7 func_0079FAFD */
-void func_0079FAFD(void)
+/* WHAT IT DOES: Loads the lines and the letters of the rolling names and makes the sprite for
+ *      black areas.
+ * HOW: people.bin has 539 lines of 64 bytes. When it was read, the place of each line is worked
+ *      out.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079FAFD ff7 LoadCreditsRoll */
+void LoadCreditsRoll(void)
 {
-    int local_7Ck[28];
-    int local_Cd;
-    S_0040AA70_m8 *local_8e;
-    int local_4i;
+    int loadOptions[28];
+    int imageFlagsUsed;
+    GraphicsState *state;
+    int failure;
 
-    local_8e = func_00675C8B();
-    D_00F40A14 = func_0065FA29(539, 64, "C:\\FF7\\src\\Credits\\credfile.cpp", 88);
-    local_4i = func_007A0708("people.bin", 0x86c0, D_00F40A14);
-    if (!local_4i) {
-        func_007A081A();
+    state = GetGraphicsState();
+    creditsLines = (int)AllocateClearedMemory(539, 64, "C:\\FF7\\src\\Credits\\credfile.cpp", 88);
+    failure = ReadCreditsFile("people.bin", 0x86c0, creditsLines);
+    if (!failure) {
+        PlaceCreditsLines();
     }
-    func_007A0615();
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_7Ck);
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_7Ck);
-    local_Cd |= 0x4000;
-    D_00F40930 = func_00670A6F(0, 8, (S_00673C7E_8 *)(int)local_7Ck, 0, local_8e->f910);
+    LoadCreditsFonts();
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)loadOptions);
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)loadOptions);
+    imageFlagsUsed |= 0x4000;
+    creditsCoverSprite = CreateSprite(0, 8, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)state->spriteKit);
 }
 
-/* @draft 0x0079FB9B ff7 func_0079FB9B */
-void func_0079FB9B(void)
+/* WHAT IT DOES: Frees the lines, the letters and the sprite for black areas after the rolling
+ *      names.
+ * HOW: Frees the lines when they are there, then the five sheets and the sprite.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079FB9B ff7 FreeCreditsRoll */
+void FreeCreditsRoll(void)
 {
-    int local_4i;
+    int sheet;
 
-    if (D_00F40A14) {
-        func_0065F610((int)D_00F40A14, "C:\\FF7\\src\\Credits\\credfile.cpp", 112);
-        D_00F40A14 = 0;
+    if (creditsLines) {
+        FreeMemory(creditsLines, "C:\\FF7\\src\\Credits\\credfile.cpp", 112);
+        creditsLines = 0;
     }
-    for (local_4i = 0; local_4i < 5; local_4i++) {
-        func_00670A45((int *)((int)&D_00F409DC[0] + local_4i * 4));
+    for (sheet = 0; sheet < 5; sheet++) {
+        FreeSpriteAt((int *)((int)&creditsFontSprites[0] + sheet * 4));
     }
-    func_00670A45((int *)&D_00F40930);
+    FreeSpriteAt((int *)&creditsCoverSprite);
 }
 
-/* @draft 0x0079FC05 ff7 func_0079FC05 */
-void func_0079FC05(void)
+/* WHAT IT DOES: Frees the pictures of the names, those behind them and those of the title.
+ * HOW: Does the same in both sizes. The sprite for black areas stays.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079FC05 ff7 FreeCreditsNames */
+void FreeCreditsNames(void)
 {
-    int local_4i;
+    int sheet;
 
-    if (func_00404D80() == 2) {
-        for (local_4i = 0; local_4i < 6; local_4i++) {
-            func_00670A45((int *)((int)&D_00F40934[0] + local_4i * 4));
+    if (ReadScreenSizeMode() == 2) {
+        for (sheet = 0; sheet < 6; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsBackSprites[0] + sheet * 4));
         }
-        for (local_4i = 0; local_4i < 16; local_4i++) {
-            func_00670A45((int *)((int)&D_00F4094C[0] + local_4i * 4));
-            func_00670A45((int *)((int)&D_00F4098C[0] + local_4i * 4));
+        for (sheet = 0; sheet < 16; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsNameSprites[0] + sheet * 4));
+            FreeSpriteAt((int *)((int)&creditsShadowSprites[0] + sheet * 4));
         }
-        func_0079FFB3();
+        FreeCreditsLogo();
     } else {
-        for (local_4i = 0; local_4i < 6; local_4i++) {
-            func_00670A45((int *)((int)&D_00F40934[0] + local_4i * 4));
+        for (sheet = 0; sheet < 6; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsBackSprites[0] + sheet * 4));
         }
-        for (local_4i = 0; local_4i < 16; local_4i++) {
-            func_00670A45((int *)((int)&D_00F4094C[0] + local_4i * 4));
-            func_00670A45((int *)((int)&D_00F4098C[0] + local_4i * 4));
+        for (sheet = 0; sheet < 16; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsNameSprites[0] + sheet * 4));
+            FreeSpriteAt((int *)((int)&creditsShadowSprites[0] + sheet * 4));
         }
-        func_0079FFB3();
+        FreeCreditsLogo();
     }
 }
 
-/* @draft 0x0079FCFD ff7 func_0079FCFD */
-void func_0079FCFD(void)
+/* WHAT IT DOES: Frees all pictures of the opening.
+ * HOW: Does the same in both sizes: the names, the pictures behind them, the title and the
+ *      sprite for black areas.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079FCFD ff7 FreeCreditsOpening */
+void FreeCreditsOpening(void)
 {
-    int local_4i;
+    int sheet;
 
-    if (func_00404D80() == 2) {
-        for (local_4i = 0; local_4i < 6; local_4i++) {
-            func_00670A45((int *)((int)&D_00F40934[0] + local_4i * 4));
+    if (ReadScreenSizeMode() == 2) {
+        for (sheet = 0; sheet < 6; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsBackSprites[0] + sheet * 4));
         }
-        for (local_4i = 0; local_4i < 16; local_4i++) {
-            func_00670A45((int *)((int)&D_00F4094C[0] + local_4i * 4));
-            func_00670A45((int *)((int)&D_00F4098C[0] + local_4i * 4));
+        for (sheet = 0; sheet < 16; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsNameSprites[0] + sheet * 4));
+            FreeSpriteAt((int *)((int)&creditsShadowSprites[0] + sheet * 4));
         }
-        func_0079FFB3();
+        FreeCreditsLogo();
     } else {
-        for (local_4i = 0; local_4i < 6; local_4i++) {
-            func_00670A45((int *)((int)&D_00F40934[0] + local_4i * 4));
+        for (sheet = 0; sheet < 6; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsBackSprites[0] + sheet * 4));
         }
-        for (local_4i = 0; local_4i < 16; local_4i++) {
-            func_00670A45((int *)((int)&D_00F4094C[0] + local_4i * 4));
-            func_00670A45((int *)((int)&D_00F4098C[0] + local_4i * 4));
+        for (sheet = 0; sheet < 16; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsNameSprites[0] + sheet * 4));
+            FreeSpriteAt((int *)((int)&creditsShadowSprites[0] + sheet * 4));
         }
-        func_0079FFB3();
+        FreeCreditsLogo();
     }
-    func_00670A45((int *)&D_00F40930);
+    FreeSpriteAt((int *)&creditsCoverSprite);
 }
 
-/* @draft 0x0079FE02 ff7 func_0079FE02 */
-void func_0079FE02(void)
+/* WHAT IT DOES: Loads the pictures of the title of the game.
+ * HOW: Frees the old ones first. The large size has four pictures, the small one a single one.
+ *      They come from archive 15, and converting models from source files is switched off for
+ *      that time.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079FE02 ff7 LoadCreditsLogo */
+void LoadCreditsLogo(void)
 {
-    int local_84i[9];
-    int local_60g;
-    int unused_5Ce[7];
-    int local_40g;
-    int local_3Cg;
-    int local_38d;
-    int unused_34l[8];
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    S_0040AA70_m8 *local_8h;
-    int local_4i;
+    int theLoadOptions[9];
+    int folder;
+    int notUsed[7];
+    int fromArchive;
+    int theArchiveNumber;
+    int nameRoutine;
+    int unusedNow[8];
+    int imageFlags;
+    int screenModeHeld;
+    int sheet;
+    GraphicsState *stateRef;
+    int theKeptSetting;
 
-    local_10a = func_00404D80();
-    local_8h = func_00675C8B();
-    if (local_10a == 2) {
-        for (local_Cj = 0; local_Cj < 4; local_Cj++) {
-            func_00670A45((int *)((int)&D_00F409CC[0] + local_Cj * 4));
-        }
-    } else {
-        for (local_Cj = 0; local_Cj < 4; local_Cj++) {
-            func_00670A45((int *)((int)&D_00F409CC[0] + local_Cj * 4));
-        }
-    }
-    local_4i = func_00673C50();
-    func_00673C5A(0);
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_84i);
-    local_40g = 1;
-    local_3Cg = 15;
-    local_38d = 0;
-    local_60g = (int)D_00F40B78;
-    local_84i[0] |= 0x10;
-    local_14p |= 0x20;
-    local_14p |= 0x400;
-    if (local_10a == 2) {
-        func_00673D79(0, (S_00673C7E_8 *)(int)local_84i);
-        for (local_Cj = 0; local_Cj < 4; local_Cj++) {
-            D_00F409CC[local_Cj] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_84i, (char *)D_0098DD88[local_Cj], local_8h->f910);
-        }
-    } else {
-        func_00673D79(0, (S_00673C7E_8 *)(int)local_84i);
-        D_00F409CC[0] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_84i, (char *)D_0098DDE0, local_8h->f910);
-        for (local_Cj = 1; local_Cj < 4; local_Cj++) {
-            D_00F409CC[local_Cj] = 0;
-        }
-    }
-    func_00673C5A(local_4i);
-}
-
-/* @draft 0x0079FFB3 ff7 func_0079FFB3 */
-void func_0079FFB3(void)
-{
-    int local_4i;
-
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        func_00670A45((int *)((int)&D_00F409CC[0] + local_4i * 4));
-    }
-}
-
-/* @draft 0x0079FFE8 ff7 func_0079FFE8 */
-void func_0079FFE8(void)
-{
-    int local_84i[9];
-    int local_60g;
-    int unused_5Ce[7];
-    int local_40f;
-    int local_3Cg;
-    int local_38d;
-    int local_34b;
-    int unused_30m[7];
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    S_0040AA70_m8 *local_8h;
-    int local_4i;
-
-    local_10n = func_00404D80();
-    local_8h = func_00675C8B();
-    if (local_10n == 2) {
-        for (local_Cj = 0; local_Cj < 6; local_Cj++) {
-            func_00670A45((int *)((int)&D_00F40934[0] + local_Cj * 4));
-        }
-        for (local_Cj = 0; local_Cj < 16; local_Cj++) {
-            func_00670A45((int *)((int)&D_00F4094C[0] + local_Cj * 4));
-            func_00670A45((int *)((int)&D_00F4098C[0] + local_Cj * 4));
+    screenModeHeld = ReadScreenSizeMode();
+    stateRef = GetGraphicsState();
+    if (screenModeHeld == 2) {
+        for (sheet = 0; sheet < 4; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsLogoSprites[0] + sheet * 4));
         }
     } else {
-        for (local_Cj = 0; local_Cj < 6; local_Cj++) {
-            func_00670A45((int *)((int)&D_00F40934[0] + local_Cj * 4));
-        }
-        for (local_Cj = 0; local_Cj < 16; local_Cj++) {
-            func_00670A45((int *)((int)&D_00F4094C[0] + local_Cj * 4));
-            func_00670A45((int *)((int)&D_00F4098C[0] + local_Cj * 4));
+        for (sheet = 0; sheet < 4; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsLogoSprites[0] + sheet * 4));
         }
     }
-    local_4i = func_00673C50();
-    func_00673C5A(0);
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_84i);
-    local_40f = 1;
-    local_3Cg = 15;
-    local_38d = 0;
-    local_60g = (int)D_00F40B7C;
-    local_84i[0] |= 0x10;
-    local_34b |= 1;
-    local_14a |= 0x20;
-    local_14a |= 0x400;
-    if (local_10n == 2) {
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_84i);
-        for (local_Cj = 0; local_Cj < 6; local_Cj++) {
-            D_00F40934[local_Cj] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_84i, (char *)D_0098DD70[local_Cj], local_8h->f910);
-        }
-        for (local_Cj = 0; local_Cj < 16; local_Cj++) {
-            func_00673D79(1, (S_00673C7E_8 *)(int)local_84i);
-            D_00F4094C[local_Cj] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_84i, (char *)D_0098DD98[local_Cj], local_8h->f910);
-            func_00673D79(0, (S_00673C7E_8 *)(int)local_84i);
-            D_00F4098C[local_Cj] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_84i, (char *)D_0098DD98[local_Cj], local_8h->f910);
+    theKeptSetting = GetSourceConversion();
+    SetSourceConversion(0);
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)theLoadOptions);
+    fromArchive = 1;
+    theArchiveNumber = 15;
+    nameRoutine = 0;
+    folder = (int)creditsLogoFolder;
+    theLoadOptions[0] |= 0x10;
+    imageFlags |= 0x20;
+    imageFlags |= 0x400;
+    if (screenModeHeld == 2) {
+        SetLoadBlendMode(0, (GraphicsLoadOptions *)theLoadOptions);
+        for (sheet = 0; sheet < 4; sheet++) {
+            creditsLogoSprites[sheet] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, (char *)creditsLogoNames[sheet], (SoftwareRenderer *)stateRef->spriteKit);
         }
     } else {
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_84i);
-        for (local_Cj = 0; local_Cj < 2; local_Cj++) {
-            D_00F40934[local_Cj] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_84i, (char *)D_0098DDD8[local_Cj], local_8h->f910);
-        }
-        for (local_Cj = 0; local_Cj < 8; local_Cj++) {
-            func_00673D79(1, (S_00673C7E_8 *)(int)local_84i);
-            D_00F4094C[local_Cj] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_84i, (char *)D_0098DDE8[local_Cj], local_8h->f910);
-            func_00673D79(0, (S_00673C7E_8 *)(int)local_84i);
-            D_00F4098C[local_Cj] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_84i, (char *)D_0098DDE8[local_Cj], local_8h->f910);
-        }
-        for (local_Cj = 2; local_Cj < 6; local_Cj++) {
-            D_00F40934[local_Cj] = 0;
-        }
-        for (local_Cj = 8; local_Cj < 16; local_Cj++) {
-            D_00F4094C[local_Cj] = 0;
-            D_00F4098C[local_Cj] = 0;
+        SetLoadBlendMode(0, (GraphicsLoadOptions *)theLoadOptions);
+        creditsLogoSprites[0] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, (char *)creditsSmallLogoName, (SoftwareRenderer *)stateRef->spriteKit);
+        for (sheet = 1; sheet < 4; sheet++) {
+            creditsLogoSprites[sheet] = 0;
         }
     }
-    func_00673C5A(local_4i);
+    SetSourceConversion(theKeptSetting);
 }
 
-/* @draft 0x007A03D0 ff7 func_007A03D0 */
-void func_007A03D0(void)
+/* WHAT IT DOES: Frees the four pictures of the title of the game.
+ * HOW: Frees each and clears its pointer.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079FFB3 ff7 FreeCreditsLogo */
+void FreeCreditsLogo(void)
 {
-    int local_4i;
+    int sheet;
 
-    D_00F40930 = 0;
-    D_00F40A14 = 0;
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        D_00F40934[local_4i] = 0;
+    for (sheet = 0; sheet < 4; sheet++) {
+        FreeSpriteAt((int *)((int)&creditsLogoSprites[0] + sheet * 4));
     }
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        D_00F4094C[local_4i] = 0;
-        D_00F4098C[local_4i] = 0;
-    }
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        D_00F409CC[local_4i] = 0;
-        D_00F409DC[local_4i] = 0;
-    }
-    D_00F409EC = 0;
-    D_00F409FC = 0;
-    D_00F409F8 = D_00F409FC;
-    D_00F409F0 = D_00F409F8;
-    D_00F409F4 = 0;
-    D_00F40A1C = 1;
-    D_00F40A20 = 0;
-    D_00F40A24 = D_00F40A20;
-    D_00F40A28 = 0;
-    D_00F40A38 = D_00F40A28;
-    D_00F40A34 = 0;
-    D_00F40A2C = D_00F40A34;
-    D_00F40A30 = D_00F40A2C;
 }
 
-/* @draft 0x007A050A ff7 func_007A050A */
-void func_007A050A(void)
+/* WHAT IT DOES: Loads the pictures of the names in the opening and those behind them.
+ * HOW: Frees the old ones first. The large size has 6 pictures for behind and 16 with names,
+ *      the small one 2 and 8. Each picture with names is loaded twice: with blend mode 1 for
+ *      the names themselves and with 0 for their shadows. All come from archive 15.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079FFE8 ff7 LoadCreditsNames */
+void LoadCreditsNames(void)
 {
-    D_00F40A28 = 0;
-    D_00F40A2C = 0;
-    D_00F40A30 = D_00F40A2C;
-    D_00F40A3C = 1;
-    *(int *)&D_00F40A70 = 0;
-    D_00F40A74 = 0x404e8000;
-    D_00F40A38 = 1;
-}
+    int theLoadOptions[9];
+    int folder;
+    int notUsed[7];
+    int fromArchive;
+    int theArchiveNumber;
+    int nameRoutine;
+    int modelFlags;
+    int unusedKept[7];
+    int imageFlags;
+    int screenModeHeld;
+    int sheet;
+    GraphicsState *stateRef;
+    int theKeptSetting;
 
-/* @draft 0x007A0555 ff7 func_007A0555 */
-void func_007A0555(void)
-{
-    D_00F40A38 = 1;
-    D_00F40A28 = 0;
-    D_00F40A2C = 0;
-    D_00F40A30 = D_00F40A2C;
-    D_00F40A34 = 1;
-    D_00F40A3C = 1;
-    *(int *)&D_00F40A70 = 0;
-    D_00F40A74 = 0x40438000;
-}
-
-/* @draft 0x007A05AA ff7 func_007A05AA */
-void func_007A05AA(int arg0)
-{
-    S_0040AA70_m8 *local_8a;
-    int local_4i;
-
-    local_8a = func_00675C8B();
-    if (arg0 < 0 || arg0 > 3) {
-        arg0 = 1;
+    screenModeHeld = ReadScreenSizeMode();
+    stateRef = GetGraphicsState();
+    if (screenModeHeld == 2) {
+        for (sheet = 0; sheet < 6; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsBackSprites[0] + sheet * 4));
+        }
+        for (sheet = 0; sheet < 16; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsNameSprites[0] + sheet * 4));
+            FreeSpriteAt((int *)((int)&creditsShadowSprites[0] + sheet * 4));
+        }
+    } else {
+        for (sheet = 0; sheet < 6; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsBackSprites[0] + sheet * 4));
+        }
+        for (sheet = 0; sheet < 16; sheet++) {
+            FreeSpriteAt((int *)((int)&creditsNameSprites[0] + sheet * 4));
+            FreeSpriteAt((int *)((int)&creditsShadowSprites[0] + sheet * 4));
+        }
     }
-    local_4i = D_0098DE20[arg0];
-    sprintf((int)D_00F40A78, (int)"%s%s", (int)D_00991D4C, local_4i);
-    func_00416A95((int)D_00F40A78, 0, local_8a->f74, local_8a->f78);
+    theKeptSetting = GetSourceConversion();
+    SetSourceConversion(0);
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)theLoadOptions);
+    fromArchive = 1;
+    theArchiveNumber = 15;
+    nameRoutine = 0;
+    folder = (int)creditsNameFolder;
+    theLoadOptions[0] |= 0x10;
+    modelFlags |= 1;
+    imageFlags |= 0x20;
+    imageFlags |= 0x400;
+    if (screenModeHeld == 2) {
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)theLoadOptions);
+        for (sheet = 0; sheet < 6; sheet++) {
+            creditsBackSprites[sheet] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, (char *)creditsBackNames[sheet], (SoftwareRenderer *)stateRef->spriteKit);
+        }
+        for (sheet = 0; sheet < 16; sheet++) {
+            SetLoadBlendMode(1, (GraphicsLoadOptions *)theLoadOptions);
+            creditsNameSprites[sheet] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, (char *)creditsNameFiles[sheet], (SoftwareRenderer *)stateRef->spriteKit);
+            SetLoadBlendMode(0, (GraphicsLoadOptions *)theLoadOptions);
+            creditsShadowSprites[sheet] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, (char *)creditsNameFiles[sheet], (SoftwareRenderer *)stateRef->spriteKit);
+        }
+    } else {
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)theLoadOptions);
+        for (sheet = 0; sheet < 2; sheet++) {
+            creditsBackSprites[sheet] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, (char *)creditsSmallBackNames[sheet], (SoftwareRenderer *)stateRef->spriteKit);
+        }
+        for (sheet = 0; sheet < 8; sheet++) {
+            SetLoadBlendMode(1, (GraphicsLoadOptions *)theLoadOptions);
+            creditsNameSprites[sheet] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, (char *)creditsSmallNameFiles[sheet], (SoftwareRenderer *)stateRef->spriteKit);
+            SetLoadBlendMode(0, (GraphicsLoadOptions *)theLoadOptions);
+            creditsShadowSprites[sheet] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, (char *)creditsSmallNameFiles[sheet], (SoftwareRenderer *)stateRef->spriteKit);
+        }
+        for (sheet = 2; sheet < 6; sheet++) {
+            creditsBackSprites[sheet] = 0;
+        }
+        for (sheet = 8; sheet < 16; sheet++) {
+            creditsNameSprites[sheet] = 0;
+            creditsShadowSprites[sheet] = 0;
+        }
+    }
+    SetSourceConversion(theKeptSetting);
 }
 
-/* @draft 0x007A0615 ff7 func_007A0615 */
-void func_007A0615(void)
+/* WHAT IT DOES: Clears all pointers and settings of this part of the game.
+ * HOW: Sets the pictures and the steps to 0 and the picture to the large size. Nothing calls
+ *      it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007A03D0 ff7 ResetCredits */
+void ResetCredits(void)
 {
-    int local_80j[9];
-    int local_5Cj;
-    int unused_58a[7];
-    int local_3C;
-    int local_38d;
-    int local_34b;
-    int unused_30l[8];
-    int local_10a;
-    int local_Cj;
-    S_0040AA70_m8 *local_8h;
-    int local_4i;
+    int sheet;
 
-    local_8h = func_00675C8B();
-    for (local_Cj = 0; local_Cj < 5; local_Cj++) {
-        func_00670A45((int *)((int)&D_00F409DC[0] + local_Cj * 4));
+    creditsCoverSprite = 0;
+    creditsLines = 0;
+    for (sheet = 0; sheet < 6; sheet++) {
+        creditsBackSprites[sheet] = 0;
     }
-    local_4i = func_00673C50();
-    func_00673C5A(0);
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_80j);
-    local_3C = 1;
-    local_38d = 15;
-    local_34b = 0;
-    local_5Cj = (int)D_00F40B80;
-    local_10a |= 0x20;
-    local_10a |= 0x400;
-    func_00673D79(4, (S_00673C7E_8 *)(int)local_80j);
-    for (local_Cj = 0; local_Cj < 5; local_Cj++) {
-        D_00F409DC[local_Cj] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80j, (char *)D_0098DE08[local_Cj], local_8h->f910);
+    for (sheet = 0; sheet < 16; sheet++) {
+        creditsNameSprites[sheet] = 0;
+        creditsShadowSprites[sheet] = 0;
     }
-    func_00673C5A(local_4i);
+    for (sheet = 0; sheet < 4; sheet++) {
+        creditsLogoSprites[sheet] = 0;
+        creditsFontSprites[sheet] = 0;
+    }
+    creditsLastSprite = 0;
+    creditsRollStep = 0;
+    creditsStep = creditsRollStep;
+    creditsPart = creditsStep;
+    creditsStartStep = 0;
+    creditsUnusedOne = 1;
+    creditsUnusedZero = 0;
+    creditsIsSmall = creditsUnusedZero;
+    creditsMoviePlays = 0;
+    creditsClearsPicture = creditsMoviePlays;
+    creditsLinesRoll = 0;
+    creditsIsOver = creditsLinesRoll;
+    creditsIsLeaving = creditsIsOver;
 }
 
-/* @draft 0x007A0708 ff7 func_007A0708 */
+/* WHAT IT DOES: Sets the values the opening starts with.
+ * HOW: No movie runs, the picture is cleared, and the speed is set to 61 frames a second. The
+ *      length of a frame is not worked out from it here.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007A050A ff7 ResetCreditsOpening */
+void ResetCreditsOpening(void)
+{
+    creditsMoviePlays = 0;
+    creditsIsOver = 0;
+    creditsIsLeaving = creditsIsOver;
+    creditsKeepsTime = 1;
+    *(int *)&creditsFrameRate = 0;
+    creditsFrameRateHigh = 0x404e8000;
+    creditsClearsPicture = 1;
+}
+
+/* WHAT IT DOES: Sets the values the rolling names start with.
+ * HOW: The names roll, no movie runs, the picture is cleared, and the speed is 39 frames a
+ *      second.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007A0555 ff7 ResetCreditsRoll */
+void ResetCreditsRoll(void)
+{
+    creditsClearsPicture = 1;
+    creditsMoviePlays = 0;
+    creditsIsOver = 0;
+    creditsIsLeaving = creditsIsOver;
+    creditsLinesRoll = 1;
+    creditsKeepsTime = 1;
+    *(int *)&creditsFrameRate = 0;
+    creditsFrameRateHigh = 0x40438000;
+}
+
+/* WHAT IT DOES: Opens one of the four movies of this part of the game.
+ * HOW: Puts the folder of the movies in front of the name.
+ * Entry: the number: 0 and 1 are the signs of the two companies, 2 the explosion before the
+ *        title, 3 the end after the rolling names. Any other number counts as 1.
+ * Exit: nothing. */
+/* @implements 0x007A05AA ff7 OpenCreditsMovie */
+void OpenCreditsMovie(int movie)
+{
+    GraphicsState *graphics;
+    int movieName;
+
+    graphics = GetGraphicsState();
+    if (movie < 0 || movie > 3) {
+        movie = 1;
+    }
+    movieName = creditsMovieNames[movie];
+    sprintf((int)creditsMoviePath, (int)"%s%s", (int)moviePath, movieName);
+    OpenMovie((int)creditsMoviePath, 0, graphics->directDraw, graphics->directDraw2);
+}
+
+/* WHAT IT DOES: Loads the sheets with letters and the last picture for the rolling names.
+ * HOW: Frees the old ones first. There are five, from archive 15, the same in both sizes.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007A0615 ff7 LoadCreditsFonts */
+void LoadCreditsFonts(void)
+{
+    int theLoadOptions[9];
+    int folder;
+    int notUsed[7];
+    int fromArchive;
+    int theArchiveNumber;
+    int nameRoutine;
+    int unusedNow[8];
+    int imageFlags;
+    int sheet;
+    GraphicsState *stateRef;
+    int theKeptSetting;
+
+    stateRef = GetGraphicsState();
+    for (sheet = 0; sheet < 5; sheet++) {
+        FreeSpriteAt((int *)((int)&creditsFontSprites[0] + sheet * 4));
+    }
+    theKeptSetting = GetSourceConversion();
+    SetSourceConversion(0);
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)theLoadOptions);
+    fromArchive = 1;
+    theArchiveNumber = 15;
+    nameRoutine = 0;
+    folder = (int)creditsFontFolder;
+    imageFlags |= 0x20;
+    imageFlags |= 0x400;
+    SetLoadBlendMode(4, (GraphicsLoadOptions *)theLoadOptions);
+    for (sheet = 0; sheet < 5; sheet++) {
+        creditsFontSprites[sheet] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, (char *)creditsFontNames[sheet], (SoftwareRenderer *)stateRef->spriteKit);
+    }
+    SetSourceConversion(theKeptSetting);
+}
+
+/* WHAT IT DOES: Reads a file from the archive of this part of the game.
+ * HOW: Takes only the name and the ending of the path and looks them up in archive 15.
+ * Entry: the path, the number of bytes and the place for them.
+ * Exit: 0, or 1 when there is no such file. */
+/* @implements 0x007A0708 ff7 ReadCreditsFile */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_007A0708(char *arg0, int arg1, S_00428FFC_mC *arg2)
+int ReadCreditsFile(char *filePath, int byteCount, int buffer)
 {
-    int local_308k;
-    int local_304[64];
-    int local_204f[64];
-    S_00428FFC_mC *local_104b;
-    int local_100a[64];
+    int driveName;
+    int folderName[64];
+    int fileEnding[64];
+    void *theArchiveFile;
+    int fileName[64];
 
-    _splitpath((int)arg0, (int)&local_308k, (int)local_304, (int)local_100a, (int)local_204f);
-    strcat((char *)(int)local_100a, (char *)(int)local_204f);
-    local_104b = func_006750F2((char *)(int)local_100a, 15);
-    if (local_104b) {
-        func_00675A5E(local_104b, 15, (int)arg2, arg1);
+    _splitpath((int)filePath, (int)&driveName, (int)folderName, (int)fileName, (int)fileEnding);
+    strcat((char *)fileName, (const char *)fileEnding);
+    theArchiveFile = (void *)FindArchiveFile((char *)fileName, 15);
+    if (theArchiveFile) {
+        ReadArchiveFile(theArchiveFile, 15, buffer, byteCount);
         return 0;
     }
     return 1;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x007A07BA ff7 func_007A07BA */
-void func_007A07BA(S_007A07BA_8 *arg0)
+/* WHAT IT DOES: Puts the word ERROR in place of a line with a font that does not exist.
+ * HOW: Writes the five letters with font 0 and palette 1.
+ * Entry: the line.
+ * Exit: nothing; the line is changed. */
+/* @implements 0x007A07BA ff7 SetCreditsErrorLine */
+void SetCreditsErrorLine(CreditsLine *textLine)
 {
-    arg0->f00 = 0;
-    arg0->f04 = 1;
-    arg0->f08 = -1;
-    arg0->f3C = 0x7fff;
-    arg0->f0C = 4;
-    arg0->f0D = 17;
-    arg0->f0E = 17;
-    arg0->f0F = 14;
-    arg0->f10 = 17;
-    arg0->f11 = 127;
-    arg0->f3C = 80;
+    textLine->font = 0;
+    textLine->palette = 1;
+    textLine->x = -1;
+    textLine->height = 0x7fff;
+    textLine->letter1 = 4;
+    textLine->letter2 = 17;
+    textLine->letter3 = 17;
+    textLine->letter4 = 14;
+    textLine->letter5 = 17;
+    textLine->letter6 = 127;
+    textLine->height = 80;
 }
 
-/* @draft 0x007A081A ff7 func_007A081A */
-void func_007A081A(void)
+/* WHAT IT DOES: Works out the place of each line of the rolling names.
+ * HOW: Each of the 539 lines is put to the middle of the picture by the width of its text. The
+ *      heights are halved for the small size. A line with a font that does not exist is
+ *      replaced, but its old number is still used for the width.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007A081A ff7 PlaceCreditsLines */
+void PlaceCreditsLines(void)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    int widthShift;
+    int lineNumber;
+    int smallSize;
+    int lineWidth;
+    int theFont;
 
-    local_Cf = func_00404D80() != 2;
-    for (local_10d = 0; local_10d < 539; local_10d++) {
-        local_4i = *(int *)((char *)D_00F40A14 + local_10d * 64);
-        if (local_4i < 0 || local_4i > 5) {
-            func_007A07BA((S_007A07BA_8 *)((int)D_00F40A14 + local_10d * 64));
+    smallSize = ReadScreenSizeMode() != 2;
+    for (lineNumber = 0; lineNumber < 539; lineNumber++) {
+        theFont = *(int *)((char *)creditsLines + lineNumber * 64);
+        if (theFont < 0 || theFont > 5) {
+            SetCreditsErrorLine((CreditsLine *)(creditsLines + lineNumber * 64));
         }
-        local_14i = local_4i / 3 + local_Cf;
-        local_8f = func_0079E300((s8 *)((int)D_00F40A14 + local_10d * 64 + 12), local_14i);
-        *(int *)((char *)D_00F40A14 + local_10d * 64 + 8) = D_00F40A08 - local_8f >> 1;
-        *(int *)((char *)D_00F40A14 + local_10d * 64 + 60) >>= local_Cf;
+        widthShift = theFont / 3 + smallSize;
+        lineWidth = GetCreditsTextWidth((s8 *)(creditsLines + lineNumber * 64 + 12), widthShift);
+        *(int *)((char *)creditsLines + lineNumber * 64 + 8) = creditsWidth - lineWidth >> 1;
+        *(int *)((char *)creditsLines + lineNumber * 64 + 60) >>= smallSize;
     }
 }

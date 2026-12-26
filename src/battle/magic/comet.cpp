@@ -1,425 +1,489 @@
 #include "game.h"
 
-/* @draft 0x005A6B60 ff7 func_005A6B60 */
-void func_005A6B60(void)
+/* WHAT IT DOES: Loads the models, the sprite and the sounds for the spell Comet.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for eight models and one sprite of the folder MAGIC/COMET with keep kind 0: the rock,
+ *      its second model, the blast, the shock wave, two stones, the same two stones for fading,
+ *      and the smoke.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded and its sounds are asked for. */
+/* @implements 0x005A6B60 ff7 LoadCometEffect */
+void LoadCometEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BC7200) {
-        local_E4o = 9;
-        local_4i = (S_00428FFC_mC *)D_008E7E80;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/COMET", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BC7200, local_18e);
-        func_0073F54D(D_008E7E78);
+    if (battleResources && !cometSet) {
+        myDrawingCount = 9;
+        drawings = cometFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/COMET", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&cometSet, (void *)resourcePart);
+        LoadSoundSets(cometSoundSets);
     }
 }
 
-/* @draft 0x005A6C01 ff7 func_005A6C01 */
-void func_005A6C01(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Comet on the targets.
+ * HOW: Sets the packet pointer to the packet memory of the effects, loads the set if needed and
+ *      starts the effect.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005A6C01 ff7 StartCometEffect */
+void StartCometEffect(int targets, int user)
 {
-    D_00BC71F8 = (S_0044246C_m50 *)D_00D7FB00;
-    func_005A6B60();
-    func_005A6C25(arg0, arg1);
+    cometPacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    LoadCometEffect();
+    StartCometOnTargets(targets, user);
 }
 
-/* WHAT IT DOES: Starts the comet effect.
- * HOW: Starts the task that loads it, keeps the target mask, and hands the real start to the
- *      shared starter. Each empty if (0) is a test the compiler left out: no code of it is
- *      left, only a gap in the order the registers are used.
- * Entry: the actor, the target mask.
- * Exit: nothing; D_00BC71FC is set. */
-/* @implements 0x005A6C25 ff7 func_005A6C25 */
-void func_005A6C25(int arg0, int arg1)
+/* WHAT IT DOES: Starts Comet for each target.
+ * HOW: Starts the task that gives the stage its light back at the end, keeps the caster, and
+ *      lets a comet fall on every target on the same frame. Each empty if (0) is a test the
+ *      compiler left out: no code of it is left, only a gap in the order the registers are
+ *      used.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing; the caster is kept. */
+/* @implements 0x005A6C25 ff7 StartCometOnTargets */
+void StartCometOnTargets(int targets, int user)
 {
-    func_005BEBC0((int)func_005A7CF2);
-    D_00BC71FC = arg1;
+    StartEffectTask((int)EndCometTask);
+    cometUser = user;
     if (0) {
         /* left out by the compiler */
     }
-    func_005BFCAE(arg0, arg1, 0, (int)func_005A6C56);
+    ForEachTarget(targets, user, 0, (int)StartCometOnTarget);
 }
 
-/* @draft 0x005A6C56 ff7 func_005A6C56 */
-void func_005A6C56(int arg0)
+/* WHAT IT DOES: Starts the fall of a comet on one actor.
+ * HOW: Keeps the actor in the state of the task, and the place of the body part that effects
+ *      are aimed at.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x005A6C56 ff7 StartCometOnTarget */
+void StartCometOnTarget(int target)
 {
-    s16 *local_4i;
+    s16 *effect;
 
-    local_4i = (s16 *)(func_005BEBC0((int)func_005A6CA7) * 32 + (int)&D_00BECDC8[0].f00);
-    *local_4i = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 4));
+    effect = (s16 *)(StartEffectTask((int)RunComet) * 32 + (int)&effectTasks[0].state);
+    *effect = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)effect + 4));
 }
 
-/* @draft 0x005A6CA7 ff7 func_005A6CA7 */
-void func_005A6CA7(void)
+/* WHAT IT DOES: Lets a comet fall on an actor, with the blast, the stones and the smoke, and
+ *      shows the hit.
+ * HOW: Darkens the stage to half in 4 frames. Then a comet starts 5000 above and 2000 behind
+ *      the caster, a further 300 back on its path, and needs 15 frames to reach the ground
+ *      under the target. There it starts a blast and ten stones with random movement, turn and
+ *      size, lays a grey over the screen for a moment and shows the hit. For the next 20 frames
+ *      one puff of smoke a frame rises at a random place within 1000. Then it ends and frees
+ *      two sounds. It halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A6CA7 ff7 RunComet */
+void RunComet(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int unused_14o;
-    S_005A6CA7_m10 *local_10c;
-    int local_Ch;
-    S_005A6CA7_m8 *local_8g;
-    int local_4i;
+    int theDirectionX;
+    int thisDirectionY;
+    int directionZ;
+    int notUsed;
+    DebrisEffectTask *thisPiece;
+    int i;
+    EffectTask *effect;
+    int age;
 
-    local_8g = (S_005A6CA7_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i = local_8g->f02;
-        if (!local_4i) {
-            func_005BFBD5(0x800, 4);
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
+        age = effect->frame;
+        if (!age) {
+            FadeStageBrightness(0x800, 4);
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
         }
-        local_4i -= 4;
-        if (!local_4i) {
-            local_10c = (S_005A6CA7_m10 *)(func_005BEBC0((int)func_005A7120) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10c->f04 = D_00BD2828[D_00BC71FC].f166 + (func_00661FF8(D_00BD2828[D_00BC71FC].f160) * 0x7d0 >> 12);
-            local_10c->f06 = 0xec78;
-            local_10c->f08 = D_00BD2828[D_00BC71FC].f16A + (func_00661FBD(D_00BD2828[D_00BC71FC].f160) * 0x7d0 >> 12);
-            local_10c->f0C = (local_8g->f04 - local_10c->f04) / 15;
-            local_20k = local_10c->f0C;
-            local_10c->f0E = (0 - local_10c->f06) / 15;
-            local_1Cl = local_10c->f0E;
-            local_10c->f10 = (local_8g->f08 - local_10c->f08) / 15;
-            local_18g = local_10c->f10;
-            func_00663370((P_00A21A58 *)(int)&local_20k, (P_00A21A58 *)(int)&local_20k);
-            local_10c->f04 -= local_20k * 300 >> 12;
-            local_10c->f06 -= local_1Cl * 300 >> 12;
-            local_10c->f08 -= local_18g * 300 >> 12;
-            func_005BFF63(33, 64, 0);
+        age -= 4;
+        if (!age) {
+            thisPiece = (DebrisEffectTask *)&effectTasks[StartEffectTask((int)DrawCometRock)];
+            thisPiece->x = battleActorStates[cometUser].x + (PsxSin(battleActorStates[cometUser].turnY) * 0x7d0 >> 12);
+            thisPiece->y = 0xec78;
+            thisPiece->z = battleActorStates[cometUser].z + (PsxCos(battleActorStates[cometUser].turnY) * 0x7d0 >> 12);
+            thisPiece->stepX = (effect->x - thisPiece->x) / 15;
+            theDirectionX = thisPiece->stepX;
+            thisPiece->stepY = (0 - thisPiece->y) / 15;
+            thisDirectionY = thisPiece->stepY;
+            thisPiece->stepZ = (effect->z - thisPiece->z) / 15;
+            directionZ = thisPiece->stepZ;
+            PsxVectorNormal((EffectScratchWork *)&theDirectionX, (EffectScratchWork *)&theDirectionX);
+            thisPiece->x -= theDirectionX * 300 >> 12;
+            thisPiece->y -= thisDirectionY * 300 >> 12;
+            thisPiece->z -= directionZ * 300 >> 12;
+            PlayEffectSound(33, 64, 0);
         }
-        if (local_4i == 15) {
-            local_10c = (S_005A6CA7_m10 *)(func_005BEBC0((int)func_005A7697) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10c->f04 = local_8g->f04;
-            local_10c->f06 = 0;
-            local_10c->f08 = local_8g->f08;
-            for (local_Ch = 0; local_Ch < 10; local_Ch++) {
-                local_10c = (S_005A6CA7_m10 *)(func_005BEBC0((int)func_005A7898) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_10c + 4) = *(Block8 *)((char *)local_8g + 4);
-                local_10c->f06 = 0;
-                local_10c->f0C = rand() % 500 - 250;
-                local_10c->f0E = -(rand() % 200 + 300);
-                local_10c->f10 = rand() % 500 - 250;
-                local_10c->f18 = (rand() & 0x3f) - 32;
-                local_10c->f19 = (rand() & 0x3f) - 32;
-                local_10c->f1A = (rand() & 0x3f) - 32;
-                local_10c->f1C = rand() % 0xc00 + 512;
-                local_10c->f00 = 0;
-                local_10c->f1E = rand() & 1;
+        if (age == 15) {
+            thisPiece = (DebrisEffectTask *)&effectTasks[StartEffectTask((int)DrawCometBlast)];
+            thisPiece->x = effect->x;
+            thisPiece->y = 0;
+            thisPiece->z = effect->z;
+            for (i = 0; i < 10; i++) {
+                thisPiece = (DebrisEffectTask *)&effectTasks[StartEffectTask((int)DrawCometStone)];
+                *(Block8 *)((char *)thisPiece + 4) = *(Block8 *)((char *)effect + 4);
+                thisPiece->y = 0;
+                thisPiece->stepX = rand() % 500 - 250;
+                thisPiece->stepY = -(rand() % 200 + 300);
+                thisPiece->stepZ = rand() % 500 - 250;
+                thisPiece->turnStepX = (rand() & 0x3f) - 32;
+                thisPiece->turnStepY = (rand() & 0x3f) - 32;
+                thisPiece->turnStepZ = (rand() & 0x3f) - 32;
+                thisPiece->size = rand() % 0xc00 + 512;
+                thisPiece->state = 0;
+                thisPiece->shapeIndex = rand() & 1;
             }
-            func_005BFAB7(1);
+            FadeScreenToWhite(1);
         }
-        if (local_4i == 16) {
-            func_005BFBAC(8);
+        if (age == 16) {
+            FadeScreenFromWhite(8);
         }
-        if (local_4i == 15) {
-            func_005C00C8(local_8g->f00);
+        if (age == 15) {
+            ShowTargetHit(effect->state);
         }
-        if (local_4i >= 15 && local_4i < 35) {
-            for (local_Ch = 0; local_Ch < 1; local_Ch++) {
-                local_10c = (S_005A6CA7_m10 *)(func_005BEBC0((int)func_005A7C21) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10c->f04 = local_8g->f04 + rand() % 0x7d0 + (-1000);
-                local_10c->f06 = 0 - rand() % 1000;
-                local_10c->f08 = local_8g->f08 + rand() % 0x7d0 + (-1000);
+        if (age >= 15 && age < 35) {
+            for (i = 0; i < 1; i++) {
+                thisPiece = (DebrisEffectTask *)&effectTasks[StartEffectTask((int)DrawCometSmoke)];
+                thisPiece->x = effect->x + rand() % 0x7d0 + (-1000);
+                thisPiece->y = 0 - rand() % 1000;
+                thisPiece->z = effect->z + rand() % 0x7d0 + (-1000);
             }
         }
-        if (local_4i == 35) {
-            local_8g->f00 = 0xffff;
-            func_0073BF7B(76, 15);
-            func_0073BF7B(77, 15);
+        if (age == 35) {
+            effect->state = 0xffff;
+            UnloadSoundEffect(76, 15);
+            UnloadSoundEffect(77, 15);
         }
-        local_8g->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x005A7120 ff7 func_005A7120 */
-void func_005A7120(void)
+/* WHAT IT DOES: Draws the comet with its shadow while it falls, and lets sparks fly from it.
+ * HOW: The second model points along the path; its texture jumps by half a sheet each frame.
+ *      The rock turns about three axes on top of that. The shadow is the common one of the
+ *      battle and lies on the ground under the comet, drawn far back in the depth table. Each
+ *      frame three sparks start on a circle of 1000 about the path and close in on it in 6
+ *      frames. After 15 frames the task ends.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A7120 ff7 DrawCometRock */
+void DrawCometRock(void)
 {
-    S_00663133_8 *local_30k;
-    S_00663133_8 *local_2Ck;
-    S_005A7120_m28 *local_28i;
-    S_00663133_8 *local_24g;
-    int local_20d;
-    P_009E5084 *local_1Ch;
-    s16 local_18c[2];
-    s16 local_14p;
-    int local_10a;
-    S_005A7120_mC *local_Cj;
-    S_005A7120_m8 *local_8h;
-    int local_4i;
+    PsxTurnMatrix *turnMatrix;
+    PsxTurnMatrix *ownScreenMatrix;
+    MovingEffectTask *thisSpark;
+    PsxTurnMatrix *flightMatrix;
+    int index;
+    EffectScratchVector *ringPoint;
+    s16 backward[2];
+    s16 backwardZ;
+    int gteFlags;
+    MovingEffectTask *theComet;
+    EffectScratchWork *sparkPlace;
+    int turn;
 
-    local_Cj = (S_005A7120_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E7F38 = func_00688905(0, D_00BC7200);
-    D_008E7F48 = func_00688905(1, D_00BC7200);
-    if (D_0099F688) {
-        D_008E7F88 = (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 8);
+    theComet = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    cometRockModel = GetDrawingOfSet(0, cometSet);
+    cometTailModel = GetDrawingOfSet(1, cometSet);
+    if (battleResources) {
+        cometShadowModel = *(int *)((char *)battleResources + 8);
     } else {
-        D_008E7F88 = 0;
+        cometShadowModel = 0;
     }
-    local_24g = (S_00663133_8 *)func_00660AC0(0);
-    local_2Ck = (S_00663133_8 *)((int)local_24g + 30);
-    local_30k = (S_00663133_8 *)((int)local_2Ck + 30);
-    local_1Ch = (P_009E5084 *)((int)local_30k + 30);
-    local_8h = (S_005A7120_m8 *)((int)local_1Ch + 8);
-    local_18c[0] = -local_Cj->f0C;
-    local_18c[1] = -local_Cj->f0E;
-    local_14p = -local_Cj->f10;
-    func_005D2B8F((P_00A76A1C *)(int)local_18c, (S_005D2B8F_C *)local_24g);
-    local_24g->f12 = local_Cj->f04;
-    local_24g->f16 = local_Cj->f06;
-    local_24g->f1A = local_Cj->f08;
-    func_00662E50((S_005D2B8F_C *)local_24g, (P_00A97BB4 *)D_008E7F58);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_24g, (S_00660E0B_8 *)local_2Ck);
-    func_00663133(local_2Ck);
-    func_006631C7((S_00660E0B_8 *)local_2Ck);
-    D_00BC71F8 = func_005D1B14((S_005D1B14_8 *)&D_008E7F48, D_00BD27D8 + 112, 12, D_00BC71F8);
-    func_00662598((P_009E5084 *)&D_00BC7208, (S_005D2B8F_C *)local_30k);
-    func_00661945((S_005D2B8F_C *)local_2Ck, (char *)local_30k, (S_00660E0B_8 *)local_30k);
-    func_00663133(local_30k);
-    D_00BC71F8 = func_005D1B14((S_005D1B14_8 *)&D_008E7F38, D_00BD27D8 + 112, 12, D_00BC71F8);
-    D_008E7F7A = local_Cj->f04;
-    D_008E7F82 = local_Cj->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_008E7F68, (S_00660E0B_8 *)local_2Ck);
-    func_00663133(local_2Ck);
-    func_006631C7((S_00660E0B_8 *)local_2Ck);
-    D_00BC71F8 = func_005D1B14((S_005D1B14_8 *)&D_008E7F88, D_00BD27D8 + 0x4078, 1, D_00BC71F8);
-    if (!D_00DB2454) {
-        func_00663133(local_24g);
-        func_006631C7((S_00660E0B_8 *)local_24g);
-        for (local_20d = 0; local_20d < 3; local_20d++) {
-            local_4i = (local_20d << 12) / 3 + rand() % 0x555;
-            local_1Ch->f00 = func_00661FF8(local_4i) * 1000 >> 12;
-            local_1Ch->f02 = func_00661FBD(local_4i) * 1000 >> 12;
-            local_1Ch->f04 = rand() % 1000;
-            func_0066298C(local_1Ch, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
-            local_28i = (S_005A7120_m28 *)(func_005BEBC0((int)func_005A7559) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28i->f04 = local_8h->f00;
-            local_28i->f06 = local_8h->f04;
-            local_28i->f08 = local_8h->f08;
-            local_1Ch->f04 = 0;
-            func_0066189E(local_1Ch, (P_00A21A58 *)local_8h);
-            local_28i->f0C = -local_8h->f00 / 6;
-            local_28i->f0E = -local_8h->f04 / 6;
-            local_28i->f10 = -local_8h->f08 / 6;
+    flightMatrix = (PsxTurnMatrix *)GetScratchpad(0);
+    ownScreenMatrix = (PsxTurnMatrix *)((int)flightMatrix + 30);
+    turnMatrix = (PsxTurnMatrix *)((int)ownScreenMatrix + 30);
+    ringPoint = (EffectScratchVector *)((int)turnMatrix + 30);
+    sparkPlace = (EffectScratchWork *)((int)ringPoint + 8);
+    backward[0] = -theComet->stepX;
+    backward[1] = -theComet->stepY;
+    backwardZ = -theComet->stepZ;
+    BuildDirectionMatrix((PsxMatrix *)backward, (PsxMatrix *)flightMatrix);
+    flightMatrix->transX = theComet->x;
+    flightMatrix->transY = theComet->y;
+    flightMatrix->transZ = theComet->z;
+    PsxScaleMatrix((PsxMatrix *)flightMatrix, (ScaleWork *)cometTailScale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)flightMatrix, (PsxMatrixNode *)ownScreenMatrix);
+    PsxSetRotMatrix(ownScreenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)ownScreenMatrix);
+    cometPacketPointer = DrawEffectModel((ModelDrawRequest *)&cometTailModel, battleOrderingTable + 112, 12, cometPacketPointer);
+    PsxRotMatrixYXZ((EffectScratchVector *)&cometTurnX, (PsxMatrix *)turnMatrix);
+    PsxCompMatrix((PsxMatrix *)ownScreenMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix(turnMatrix);
+    cometPacketPointer = DrawEffectModel((ModelDrawRequest *)&cometRockModel, battleOrderingTable + 112, 12, cometPacketPointer);
+    cometShadowX = theComet->x;
+    cometShadowZ = theComet->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, cometShadowMatrix, (PsxMatrixNode *)ownScreenMatrix);
+    PsxSetRotMatrix(ownScreenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)ownScreenMatrix);
+    cometPacketPointer = DrawEffectModel((ModelDrawRequest *)&cometShadowModel, battleOrderingTable + 0x4078, 1, cometPacketPointer);
+    if (!battlePaused) {
+        PsxSetRotMatrix(flightMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)flightMatrix);
+        for (index = 0; index < 3; index++) {
+            turn = (index << 12) / 3 + rand() % 0x555;
+            ringPoint->x = PsxSin(turn) * 1000 >> 12;
+            ringPoint->y = PsxCos(turn) * 1000 >> 12;
+            ringPoint->z = rand() % 1000;
+            PsxRotTrans(ringPoint, sparkPlace, &gteFlags);
+            thisSpark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawCometSpark)];
+            thisSpark->x = sparkPlace->x;
+            thisSpark->y = sparkPlace->y;
+            thisSpark->z = sparkPlace->z;
+            ringPoint->z = 0;
+            PsxApplyRotMatrix(ringPoint, sparkPlace);
+            thisSpark->stepX = -sparkPlace->x / 6;
+            thisSpark->stepY = -sparkPlace->y / 6;
+            thisSpark->stepZ = -sparkPlace->z / 6;
         }
-        D_008E7F50 ^= 0x80;
-        D_00BC7208 += 128;
-        D_00BC720A += 256;
-        D_00BC720C += 384;
-        local_Cj->f02++;
-        if (local_Cj->f02 >= 15) {
-            local_Cj->f00 = 0xffff;
+        cometTailScroll ^= 0x80;
+        cometTurnX += 128;
+        cometTurnY += 256;
+        cometTurnZ += 384;
+        theComet->frame++;
+        if (theComet->frame >= 15) {
+            theComet->state = 0xffff;
         }
-        local_Cj->f04 += local_Cj->f0C;
-        local_Cj->f06 += local_Cj->f0E;
-        local_Cj->f08 += local_Cj->f10;
-    }
-}
-
-/* @draft 0x005A7559 ff7 func_005A7559 */
-void func_005A7559(void)
-{
-    S_00669EEE_m64 *local_14i;
-    int local_10d;
-    int local_Cf;
-    S_005A7559_m8 *local_8f;
-    int local_4i;
-
-    local_8f = (S_005A7559_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i = (S_00669EEE_m64 *)D_00BC71F8;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    local_10d = func_00667605((P_00A9D7E0 *)((int)local_8f + 4), (int)&local_4i, (int *)(int)&local_Cf);
-    if (!(local_Cf & 0x60000)) {
-        local_14i->f00 = local_14i->f00 & 0xffffff | 0x2000000;
-        local_14i->f07 = 104;
-        local_14i->f07 |= 2;
-        local_14i->f04 = 255;
-        local_14i->f05 = rand() & 0xff;
-        local_14i->f06 = 0;
-        func_00669EEE(local_14i);
-    }
-    if (!D_00DB2454) {
-        if (local_8f->f02 < 6) {
-            local_8f->f04 += local_8f->f0C;
-            local_8f->f06 += local_8f->f0E;
-            local_8f->f08 += local_8f->f10;
-        }
-        local_8f->f02++;
-        if (local_8f->f02 >= 8) {
-            local_8f->f00 = 0xffff;
-        }
+        theComet->x += theComet->stepX;
+        theComet->y += theComet->stepY;
+        theComet->z += theComet->stepZ;
     }
 }
 
-/* @draft 0x005A7697 ff7 func_005A7697 */
-void func_005A7697(void)
+/* WHAT IT DOES: Draws one spark of the comet as a single dot.
+ * HOW: The colour is red with a random part of green, so that it flickers between red and
+ *      yellow. The spark moves for 6 frames and lives for 8. It is not drawn when its place
+ *      does not lie on the screen.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A7559 ff7 DrawCometSpark */
+void DrawCometSpark(void)
 {
-    P_00A21A58 *local_Cb;
-    S_005A7697_m8 *local_8;
-    int local_4i;
+    PsxPacket *packet;
+    int theDepth;
+    int theFlags;
+    MovingEffectTask *spark;
+    int perspective;
 
-    local_8 = (S_005A7697_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = func_00660AC0(0);
-    local_4i = local_8->f02;
-    if (local_4i < 10) {
-        D_008E7F9C = 136;
-        D_008E7FA2 = local_4i * -0x1000 / 10 + 0x1000;
-        func_00662E1F(255, 255, 255);
+    spark = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    packet = (PsxPacket *)cometPacketPointer;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    theDepth = PsxTransformCorner0((ScratchCorners *)((int)spark + 4), (int)&perspective, &theFlags);
+    if (!(theFlags & 0x60000)) {
+        packet->tag = packet->tag & 0xffffff | 0x2000000;
+        packet->code = 104;
+        packet->code |= 2;
+        packet->red = 255;
+        packet->green = rand() & 0xff;
+        packet->blue = 0;
+        DrawPsxPrimitive(packet);
+    }
+    if (!battlePaused) {
+        if (spark->frame < 6) {
+            spark->x += spark->stepX;
+            spark->y += spark->stepY;
+            spark->z += spark->stepZ;
+        }
+        spark->frame++;
+        if (spark->frame >= 8) {
+            spark->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the blast of the comet and its shock wave.
+ * HOW: The blast comes out of white in 10 frames and goes to black in 15 more. Both models grow
+ *      from five eighths to two; the shock wave is drawn with the same settings.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A7697 ff7 DrawCometBlast */
+void DrawCometBlast(void)
+{
+    EffectScratchWork *viewMatrix;
+    EffectTask *effect;
+    int age;
+
+    effect = &effectTasks[currentEffectTask];
+    viewMatrix = (EffectScratchWork *)GetScratchpad(0);
+    age = effect->frame;
+    if (age < 10) {
+        cometBlastFlags = 136;
+        cometBlastFade = age * -0x1000 / 10 + 0x1000;
+        PsxSetFarColour(255, 255, 255);
     } else {
-        local_4i -= 10;
-        if (local_4i < 0) {
-            D_008E7F9C = 136;
-            D_008E7FA2 = 0;
+        age -= 10;
+        if (age < 0) {
+            cometBlastFlags = 136;
+            cometBlastFade = 0;
         } else {
-            local_4i = local_4i;
-            if (local_4i < 15) {
-                D_008E7F9C = 136;
-                D_008E7FA2 = (local_4i << 12) / 15;
-                func_00662E1F(0, 0, 0);
+            age = age;
+            if (age < 15) {
+                cometBlastFlags = 136;
+                cometBlastFade = (age << 12) / 15;
+                PsxSetFarColour(0, 0, 0);
             } else {
-                local_8->f00 = 0xffff;
+                effect->state = 0xffff;
                 return;
             }
         }
     }
-    D_008E7FB8 = local_8->f02 * 0x1600 / 25 + 0xa00;
-    D_008E7FB0 = D_008E7FB8;
-    D_008E7FA8 = D_008E7FB0;
-    D_008E7FBA = local_8->f04;
-    D_008E7FC2 = local_8->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_008E7FA8, (S_00660E0B_8 *)local_Cb);
-    func_00663133((S_00663133_8 *)local_Cb);
-    func_006631C7((S_00660E0B_8 *)local_Cb);
-    D_008E7F98 = func_00688905(2, D_00BC7200);
-    D_00BC71F8 = func_005D1B14((S_005D1B14_8 *)&D_008E7F98, D_00BD27D8 + 112, 12, D_00BC71F8);
-    D_008E7F98 = func_00688905(3, D_00BC7200);
-    D_008E7F9C = 136;
-    D_00BC71F8 = func_005D1B14((S_005D1B14_8 *)&D_008E7F98, D_00BD27D8 + 112, 12, D_00BC71F8);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    cometBlastScaleZ = effect->frame * 0x1600 / 25 + 0xa00;
+    cometBlastScaleY = cometBlastScaleZ;
+    cometBlastScaleX = cometBlastScaleY;
+    cometBlastX = effect->x;
+    cometBlastZ = effect->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&cometBlastScaleX, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    cometBlastModel = GetDrawingOfSet(2, cometSet);
+    cometPacketPointer = DrawEffectModel((ModelDrawRequest *)&cometBlastModel, battleOrderingTable + 112, 12, cometPacketPointer);
+    cometBlastModel = GetDrawingOfSet(3, cometSet);
+    cometBlastFlags = 136;
+    cometPacketPointer = DrawEffectModel((ModelDrawRequest *)&cometBlastModel, battleOrderingTable + 112, 12, cometPacketPointer);
+    if (!battlePaused) {
+        effect->frame++;
     }
 }
 
-/* @draft 0x005A7898 ff7 func_005A7898 */
-void func_005A7898(void)
+/* WHAT IT DOES: Draws one stone that flies from the blast of the comet, bounces and fades.
+ * HOW: The stone falls by 50 more each frame. When it goes below the ground it is thrown up
+ *      again with a quarter of its fall, and its other movements are halved. The state counts
+ *      the bounces: from the second on the stone fades out in 8 frames, with the models made
+ *      for that. A shadow is asked for as well, but its model is never set, so none is seen.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A7898 ff7 DrawCometStone */
+void DrawCometStone(void)
 {
-    s16 local_3Cn[2];
-    s16 local_38h;
-    int local_34f[4];
-    int local_24d[2];
-    int local_1Ch[2];
-    S_005A7898_m14 *local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 angleZ;
+    int matrix[4];
+    int theShiftXY[2];
+    int placeZ[2];
+    DebrisEffectTask *curStone;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_14c = (S_005A7898_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!local_14c->f1E) {
-        D_008E7FC8 = func_00688905(4, D_00BC7200);
+    curStone = (DebrisEffectTask *)&effectTasks[currentEffectTask];
+    if (!curStone->shapeIndex) {
+        cometStoneModel = GetDrawingOfSet(4, cometSet);
     } else {
-        D_008E7FC8 = func_00688905(5, D_00BC7200);
+        cometStoneModel = GetDrawingOfSet(5, cometSet);
     }
-    if (local_14c->f00 < 2) {
-        D_008E7FCC = 128;
-        D_008E7FD2 = 0;
+    if (curStone->state < 2) {
+        cometStoneFlags = 128;
+        cometStoneFade = 0;
     } else {
-        D_008E7FCC = 136;
-        D_008E7FD2 = (local_14c->f02 << 12) / 8;
-        if (!local_14c->f1E) {
-            D_008E7FC8 = func_00688905(6, D_00BC7200);
+        cometStoneFlags = 136;
+        cometStoneFade = (curStone->frame << 12) / 8;
+        if (!curStone->shapeIndex) {
+            cometStoneModel = GetDrawingOfSet(6, cometSet);
         } else {
-            D_008E7FC8 = func_00688905(7, D_00BC7200);
+            cometStoneModel = GetDrawingOfSet(7, cometSet);
         }
     }
-    local_3Cn[0] = local_14c->f14 * 16;
-    local_3Cn[1] = local_14c->f15 * 16;
-    local_38h = local_14c->f16 * 16;
-    func_00662598((P_009E5084 *)(int)local_3Cn, (S_005D2B8F_C *)(int)local_34f);
-    *(int *)((char *)local_24d + 2) = local_14c->f04;
-    *(int *)((char *)local_24d + 6) = local_14c->f06;
-    *(int *)((char *)local_1Ch + 2) = local_14c->f08;
-    local_8h = local_14c->f1C;
-    local_Ci = local_8h;
-    local_10a = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_34f, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34f, (S_00660E0B_8 *)(int)local_34f);
-    func_00663133((S_00663133_8 *)(int)local_34f);
-    func_006631C7((S_00660E0B_8 *)(int)local_34f);
-    func_00662E1F(0, 0, 0);
-    D_00BC71F8 = func_005D1B14((S_005D1B14_8 *)&D_008E7FC8, D_00BD27D8 + 112, 12, D_00BC71F8);
-    D_008E7FEA = local_14c->f04;
-    D_008E7FEE = 0;
-    D_008E7FF2 = local_14c->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_008E7FD8, (S_00660E0B_8 *)(int)local_34f);
-    func_00663133((S_00663133_8 *)(int)local_34f);
-    func_006631C7((S_00660E0B_8 *)(int)local_34f);
-    D_00BC71F8 = func_005D1B14((S_005D1B14_8 *)D_008E7FF8, D_00BD27D8 + 0x4078, 1, D_00BC71F8);
-    if (!D_00DB2454) {
-        if (local_14c->f00 >= 2 && (++local_14c->f02) >= 8) {
-            local_14c->f00 = 0xffff;
+    theTurn[0] = curStone->turnX * 16;
+    theTurn[1] = curStone->turnY * 16;
+    angleZ = curStone->turnZ * 16;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)matrix);
+    *(int *)((char *)theShiftXY + 2) = curStone->x;
+    *(int *)((char *)theShiftXY + 6) = curStone->y;
+    *(int *)((char *)placeZ + 2) = curStone->z;
+    scaleZ = curStone->size;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    PsxSetFarColour(0, 0, 0);
+    cometPacketPointer = DrawEffectModel((ModelDrawRequest *)&cometStoneModel, battleOrderingTable + 112, 12, cometPacketPointer);
+    cometStoneShadowX = curStone->x;
+    cometStoneShadowY = 0;
+    cometStoneShadowZ = curStone->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, cometStoneShadowMatrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    cometPacketPointer = DrawEffectModel((ModelDrawRequest *)cometStoneShadowRequest, battleOrderingTable + 0x4078, 1, cometPacketPointer);
+    if (!battlePaused) {
+        if (curStone->state >= 2 && (++curStone->frame) >= 8) {
+            curStone->state = 0xffff;
         } else {
-            local_14c->f04 += local_14c->f0C;
-            local_14c->f06 += local_14c->f0E;
-            local_14c->f08 += local_14c->f10;
-            local_14c->f0E += 50;
-            if (local_14c->f06 > 0) {
-                local_14c->f06 = -local_14c->f06;
-                local_14c->f0E = -local_14c->f0E / 4;
-                local_14c->f0C >>= 1;
-                local_14c->f10 >>= 1;
-                local_14c->f18 >>= 1;
-                local_14c->f19 >>= 1;
-                local_14c->f1A >>= 1;
-                local_14c->f00++;
+            curStone->x += curStone->stepX;
+            curStone->y += curStone->stepY;
+            curStone->z += curStone->stepZ;
+            curStone->stepY += 50;
+            if (curStone->y > 0) {
+                curStone->y = -curStone->y;
+                curStone->stepY = -curStone->stepY / 4;
+                curStone->stepX >>= 1;
+                curStone->stepZ >>= 1;
+                curStone->turnStepX >>= 1;
+                curStone->turnStepY >>= 1;
+                curStone->turnStepZ >>= 1;
+                curStone->state++;
             }
-            local_14c->f14 += local_14c->f18;
-            local_14c->f15 += local_14c->f19;
-            local_14c->f16 += local_14c->f1A;
+            curStone->turnX += curStone->turnStepX;
+            curStone->turnY += curStone->turnStepY;
+            curStone->turnZ += curStone->turnStepZ;
         }
     }
 }
 
-/* @draft 0x005A7C21 ff7 func_005A7C21 */
-void func_005A7C21(void)
+/* WHAT IT DOES: Draws one puff of smoke of the comet.
+ * HOW: A picture that faces the camera at two and a half times its size. The task ends after
+ *      the last frame of the sprite; the frame stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A7C21 ff7 DrawCometSmoke */
+void DrawCometSmoke(void)
 {
-    S_005A7C21_m4 *local_4i;
+    EffectTask *puff;
 
-    local_4i = (S_005A7C21_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E8008 = func_00688985(8, D_00BC7200);
-    D_008E800C = func_00688945(8, D_00BC7200);
-    D_008E8014 = local_4i->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2800, 0);
-    D_00BC71F8 = func_005D1F6B((S_005D1F6B_8 *)&D_008E8008, D_00BD27D8 + 112, 12, D_00BC71F8);
-    if (!D_00DB2454 && D_008E8008) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_008E8008->f00->f04) {
-            local_4i->f00 = 0xffff;
+    puff = &effectTasks[currentEffectTask];
+    cometSmokeAnimation = GetSecondOfSet(8, cometSet);
+    cometSmokeTexture = GetSpriteOfSet(8, cometSet);
+    cometSmokeFrame = puff->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)puff + 4), 0x2800, 0);
+    cometPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&cometSmokeAnimation, battleOrderingTable + 112, 12, cometPacketPointer);
+    if (!battlePaused && cometSmokeAnimation) {
+        puff->frame++;
+        if (puff->frame >= cometSmokeAnimation->kind->frameCount) {
+            puff->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005A7CF2 ff7 func_005A7CF2 */
-void func_005A7CF2(void)
+/* WHAT IT DOES: Gives the stage its light back when Comet is over.
+ * HOW: Waits until it is the last effect task that runs, then lightens the stage in 4 frames
+ *      and ends. Its frame only goes to and fro between 0 and 1.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A7CF2 ff7 EndCometTask */
+void EndCometTask(void)
 {
-    S_005A7CF2_m4 *local_4i;
+    EffectTask *effect;
 
-    local_4i = (S_005A7CF2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f02 ^= 1;
-    if (D_00BF756C <= 1) {
-        func_005BFBD5(0, 4);
-        local_4i->f00 = 0xffff;
+    effect = &effectTasks[currentEffectTask];
+    effect->frame ^= 1;
+    if (effectTaskCount <= 1) {
+        FadeStageBrightness(0, 4);
+        effect->state = 0xffff;
     }
 }

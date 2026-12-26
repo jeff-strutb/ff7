@@ -1,362 +1,420 @@
 #include "game.h"
 
-/* @draft 0x00512550 ff7 func_00512550 */
-void func_00512550(void)
+/* WHAT IT DOES: Loads the drawings of the wave of sewage: 2 sprites and 2 pictures from the
+ *      folder SPECIAL/GESUI1.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x00512550 ff7 LoadSewageWaveDrawings */
+void LoadSewageWaveDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B4338C) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_00890048;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/GESUI1", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B4338C, local_18e);
+    if (battleResources && !sewageWaveDrawings) {
+        fileCount = 4;
+        files = sewageWaveFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SPECIAL/GESUI1", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&sewageWaveDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x005125E0 ff7 func_005125E0 */
-void func_005125E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the wave of sewage, an attack of an enemy: a wave of dirty water runs
+ *      over the battle from the attacker to the targets.
+ * HOW: Loads the drawings when needed and sets direction, brightness and speed to their first
+ *      values.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x005125E0 ff7 PlaySewageWave */
+void PlaySewageWave(int targetMask, int attacker)
 {
-    func_00512550();
-    D_00890098 = 1;
-    D_00B43388 = 0;
-    D_00B41380 = 400;
-    func_0051264A(arg0, arg1);
+    LoadSewageWaveDrawings();
+    sewageWaveDirection = 1;
+    sewageWaveBrightness = 0;
+    sewageWaveSpeed = 400;
+    StartSewageWave(targetMask, attacker);
 }
 
-/* @draft 0x00512615 ff7 func_00512615 */
-void func_00512615(int arg0, int arg1)
+/* WHAT IT DOES: Starts the wave of sewage so that it comes from behind the targets.
+ * HOW: The same as the other start, but the wave runs from the targets to the attacker.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00512615 ff7 PlaySewageWaveFromBehind */
+void PlaySewageWaveFromBehind(int targetMask, int attacker)
 {
-    func_00512550();
-    D_00890098 = 1;
-    D_00B43388 = 0;
-    D_00B41380 = 400;
-    func_0051343C(arg0, arg1);
+    LoadSewageWaveDrawings();
+    sewageWaveDirection = 1;
+    sewageWaveBrightness = 0;
+    sewageWaveSpeed = 400;
+    StartSewageWaveFromBehind(targetMask, attacker);
 }
 
-/* @draft 0x0051264A ff7 func_0051264A */
-void func_0051264A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task and the sound of the wave of sewage that runs to the targets.
+ * HOW: Fills the table of sines first. One task serves all targets. The direction along z is
+ *      turned round when the attacker stands further along z than the targets.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0051264A ff7 StartSewageWave */
+void StartSewageWave(int targetMask, int attacker)
 {
-    S_0051264A_m8 *local_8a;
-    s16 local_4i;
+    ShownEffectTask *task;
+    s16 angle;
 
-    D_00B4137C = arg0;
-    for (local_4i = 0; local_4i < 0x1000; local_4i++) {
-        D_00B41388[local_4i] = func_00661FF8(local_4i);
+    sewageWaveTargets = targetMask;
+    for (angle = 0; angle < 0x1000; angle++) {
+        sewageSines[angle] = PsxSin(angle);
     }
-    local_8a = (S_0051264A_m8 *)(func_005BEBC0((int)func_00512724) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_8a + 4));
-    func_005BFE39(arg0, (S_005BFE39_C *)((int)local_8a + 12));
-    if (local_8a->f08 > local_8a->f10) {
-        D_00890098 *= -1;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunSewageWave)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)task + 4));
+    GetTargetsCentre(targetMask, (PointWork *)((int)task + 12));
+    if (task->z > task->stepZ) {
+        sewageWaveDirection *= -1;
     }
-    func_00430CA2(306, arg1, 64);
+    PlayBattleSoundAtActor(306, attacker, 64);
 }
 
-/* @draft 0x00512724 ff7 func_00512724 */
-void func_00512724(void)
+/* WHAT IT DOES: Runs the wave of sewage frame by frame.
+ * HOW: Frame 0 starts the water and fades the stage to black in 4 frames; from frame 20 on it
+ *      gets light again. In frames 37 to 43 two splashes a frame show at every target. Frame 40
+ *      tells the battle of the hits; the task ends at 60.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00512724 ff7 RunSewageWave */
+void RunSewageWave(void)
 {
-    S_00512724_m14 *local_14i;
-    int unused_10o[2];
-    s16 local_8e;
-    S_00512724_m4 *local_4i;
+    EffectTask *newTask;
+    int ownUnused[2];
+    s16 index;
+    EffectTask *task;
 
-    local_4i = (S_00512724_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            func_005BFBD5(0x1000, 4);
+        if (!task->frame) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            FadeStageBrightness(0x1000, 4);
         }
-        if (local_4i->f02 == 20) {
-            func_005BFBD5(0, 8);
+        if (task->frame == 20) {
+            FadeStageBrightness(0, 8);
         }
-        if (!local_4i->f02) {
-            local_14i = (S_00512724_m14 *)(func_005BEBC0((int)func_00512B24) * 32 + (int)&D_00BECDC8[0].f00);
+        if (!task->frame) {
+            newTask = &effectTasks[StartEffectTask((int)DrawSewageWater)];
         }
-        if (local_4i->f02 > 36 && local_4i->f02 < 44) {
-            for (local_8e = 0; local_8e < 10; local_8e++) {
-                if (D_00B4137C & 1 << local_8e) {
-                    local_14i = (S_00512724_m14 *)(func_005BEBC0((int)func_00512A0F) * 32 + (int)&D_00BECDC8[0].f00);
-                    func_005D2D70(local_8e, D_00BD2828[local_8e].f2B, (P_00BADF18 *)((int)local_14i + 4));
-                    local_14i->f04 += rand() % 600 - 300;
-                    local_14i->f06 += rand() % 600 - 300;
-                    local_14i->f08 += rand() % 600 - 300;
-                    local_14i->f1A = 1;
-                    local_14i = (S_00512724_m14 *)(func_005BEBC0((int)func_00512A0F) * 32 + (int)&D_00BECDC8[0].f00);
-                    func_005D2D70(local_8e, D_00BD2828[local_8e].f2B, (P_00BADF18 *)((int)local_14i + 4));
-                    local_14i->f04 += rand() % 0x578 - 700;
-                    local_14i->f06 += rand() % 0x578 - 700;
-                    local_14i->f08 += rand() % 0x578 - 700;
-                    local_14i->f1A = 0;
+        if (task->frame > 36 && task->frame < 44) {
+            for (index = 0; index < 10; index++) {
+                if (sewageWaveTargets & 1 << index) {
+                    newTask = &effectTasks[StartEffectTask((int)DrawSewageWaveSplash)];
+                    GetActorBonePosition(index, battleActorStates[index].centerPart, (PointWork *)((int)newTask + 4));
+                    newTask->x += rand() % 600 - 300;
+                    newTask->y += rand() % 600 - 300;
+                    newTask->z += rand() % 600 - 300;
+                    newTask->pictureIndex = 1;
+                    newTask = &effectTasks[StartEffectTask((int)DrawSewageWaveSplash)];
+                    GetActorBonePosition(index, battleActorStates[index].centerPart, (PointWork *)((int)newTask + 4));
+                    newTask->x += rand() % 0x578 - 700;
+                    newTask->y += rand() % 0x578 - 700;
+                    newTask->z += rand() % 0x578 - 700;
+                    newTask->pictureIndex = 0;
                 }
             }
         }
-        if (local_4i->f02 == 40) {
-            for (local_8e = 0; local_8e < 10; local_8e++) {
-                if (D_00B4137C & 1 << local_8e) {
-                    func_005C00C8(local_8e);
+        if (task->frame == 40) {
+            for (index = 0; index < 10; index++) {
+                if (sewageWaveTargets & 1 << index) {
+                    ShowTargetHit(index);
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 60) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 60) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00512A0F ff7 func_00512A0F */
-void func_00512A0F(void)
+/* WHAT IT DOES: Draws a splash of the wave of sewage at a target.
+ * HOW: Picture 1 is the larger one and uses the third of the battle's effect sheets, picture 0
+ *      one of its own. Ends after the last frame of the sprite.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00512A0F ff7 DrawSewageWaveSplash */
+void DrawSewageWaveSplash(void)
 {
-    S_00512A0F_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00512A0F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f1A ? 0x2800 : 0x1800, 0);
-    D_008900AC = local_4i->f02;
-    D_008900A0 = func_00688985(D_008900B0[local_4i->f1A], D_00B4338C);
-    if (local_4i->f1A != 1) {
-        D_008900A4 = func_00688945(0, D_00B4338C);
+    task = &effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->pictureIndex ? 0x2800 : 0x1800, 0);
+    sewageSplashFrame = task->frame;
+    sewageSplashAnimation = GetSecondOfSet(sewageSplashDrawings[task->pictureIndex], sewageWaveDrawings);
+    if (task->pictureIndex != 1) {
+        sewageSplashTexture = GetSpriteOfSet(0, sewageWaveDrawings);
     } else {
-        D_008900A4 = func_00428470(3, D_0099F688);
+        sewageSplashTexture = GetBattleTexture(3, battleResources);
     }
-    D_00B41378 = func_005D1F6B((S_005D1F6B_8 *)&D_008900A0, D_00BD27D8 + 112, 12, D_00B41378);
-    if (D_00DB2454) {
-    } else if (D_008900A0) {
-        local_4i->f02++;
-        if (local_4i->f02 == D_008900A0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    sewageWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&sewageSplashAnimation, battleOrderingTable + 112, 12, sewageWavePacketPointer);
+    if (battlePaused) {
+    } else if (sewageSplashAnimation) {
+        task->frame++;
+        if (task->frame == sewageSplashAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00512B24 ff7 func_00512B24 */
-void func_00512B24(void)
+/* WHAT IT DOES: Draws the water of the wave as a net of faces that moves over the ground.
+ * HOW: The net is 16 columns wide and 20 rows long, each face 1000 wide. It moves on with the
+ *      frame; its rows stay in step with the picture of the water, which is mirrored in every
+ *      other half of 256 units. The corners get their height from the shape of the wave and lie
+ *      200 over the ground. While the brightness is 128 the faces are solid with one picture,
+ *      otherwise see-through with another. The water comes in for 4 frames, goes from frame 43
+ *      on and ends at 50. A second, flat layer of water stands behind a test that is never
+ *      true, so it is never drawn.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the packet pointer of the effect moves on. */
+/* @implements 0x00512B24 ff7 DrawSewageWater */
+void DrawSewageWater(void)
 {
-    P_00824EA0 *local_54i;
-    s16 local_50j;
-    int unused_4Cf;
-    int local_48h;
-    s16 local_44h;
-    int unused_40a;
-    S_00512B24_m3C *local_3C;
-    s16 local_38c[2];
-    s16 local_34;
-    s16 local_30e;
-    s16 local_2Ce[2];
-    s16 local_28c;
-    s16 local_24c;
-    s16 local_20p[2];
-    s16 local_1Cd;
-    s16 local_18n[2];
-    s16 local_14n;
-    S_00512B24_m10 *local_10o;
-    s16 local_Ck;
-    s16 local_8i;
-    int unused_4m;
+    DrawingList *texture;
+    s16 travel;
+    int oneNotUsed;
+    int faceDepth;
+    s16 myPalettePlace;
+    int spare;
+    PsxTexturedQuad *myPacket;
+    s16 cornerD[2];
+    s16 cornerDZNow;
+    s16 column;
+    s16 farLeft[2];
+    s16 farLeftZ;
+    s16 row;
+    s16 nearRight[2];
+    s16 curCornerBZ;
+    s16 cornerA[2];
+    s16 nearLeftZ;
+    EffectTask *oneTask;
+    s16 waterRow;
+    s16 theTexturePage;
+    int spareVar;
 
-    local_10o = (S_00512B24_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_50j = local_10o->f02 * D_00B41380 - 1000;
-    local_8i = 0;
-    local_44h = 0x7808;
-    local_3C = (S_00512B24_m3C *)func_00666D07();
-    *(u8 *)((char *)local_3C + 7) |= 2;
-    local_3C->f00 = local_3C->f00 & 0xffffff | 0x9000000;
-    *(u8 *)((char *)local_3C + 7) = 44;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    for (local_24c = 0xfffc; local_24c < 16; local_24c++) {
-        for (local_30e = 0; local_30e < 16; local_30e++) {
-            local_Ck = local_24c - local_50j / 1000;
-            local_18n[0] = (local_30e - 8) * 1000;
-            local_14n = (local_50j + (local_Ck - 8) * 1000) * D_00890098;
-            local_20p[0] = (local_30e - 8) * 1000 + 1000;
-            local_1Cd = (local_50j + (local_Ck - 8) * 1000) * D_00890098;
-            local_2Ce[0] = (local_30e - 8) * 1000;
-            local_28c = (local_50j + (local_Ck - 8) * 1000 + 1000) * D_00890098;
-            local_38c[0] = (local_30e - 8) * 1000 + 1000;
-            local_34 = (local_50j + (local_Ck - 8) * 1000 + 1000) * D_00890098;
-            local_18n[1] = func_005133DE(local_10o->f02 * 160 - local_Ck * 400, local_30e) - 200;
-            local_2Ce[1] = func_005133DE(local_10o->f02 * 160 - (local_Ck + 1) * 400, local_30e) - 200;
-            local_20p[1] = func_005133DE(local_10o->f02 * 160 - local_Ck * 400, local_30e + 1) - 200;
-            local_38c[1] = func_005133DE(local_10o->f02 * 160 - (local_Ck + 1) * 400, local_30e + 1) - 200;
-            func_0066749B((P_00A9D7E0 *)(int)local_18n, (P_00A488B4 *)(int)local_2Ce, (P_00A488B4 *)(int)local_20p);
-            func_006674CD();
-            func_006674EE((S_006670D7_8 *)(int)local_38c);
-            func_006674FB();
-            func_0066752E((int *)(int)&local_48h);
-            if (local_48h > 0) {
-                local_3C->f00 = 0x9000000;
-                local_3C->f04 = D_00B43388 * 0x10101 + (D_00B43388 - 128 ? 0x2e000000 : 0x2c000000);
-                local_3C->f0C = local_30e * 64;
-                local_3C->f0D = local_Ck * 64;
-                local_3C->f14 = (local_30e + 1) * 64;
-                local_3C->f15 = local_Ck * 64;
-                local_3C->f1C = local_30e * 64;
-                local_3C->f1D = (local_Ck + 1) * 64;
-                local_3C->f24 = (local_30e + 1) * 64;
-                local_3C->f25 = (local_Ck + 1) * 64;
-                if (!local_3C->f14) {
-                    local_3C->f24 = 255;
-                    local_3C->f14 = 255;
+    oneTask = &effectTasks[currentEffectTask];
+    travel = oneTask->frame * sewageWaveSpeed - 1000;
+    theTexturePage = 0;
+    myPalettePlace = 0x7808;
+    myPacket = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    *(u8 *)((char *)myPacket + 7) |= 2;
+    myPacket->tag = myPacket->tag & 0xffffff | 0x9000000;
+    *(u8 *)((char *)myPacket + 7) = 44;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    for (row = 0xfffc; row < 16; row++) {
+        for (column = 0; column < 16; column++) {
+            waterRow = row - travel / 1000;
+            cornerA[0] = (column - 8) * 1000;
+            nearLeftZ = (travel + (waterRow - 8) * 1000) * sewageWaveDirection;
+            nearRight[0] = (column - 8) * 1000 + 1000;
+            curCornerBZ = (travel + (waterRow - 8) * 1000) * sewageWaveDirection;
+            farLeft[0] = (column - 8) * 1000;
+            farLeftZ = (travel + (waterRow - 8) * 1000 + 1000) * sewageWaveDirection;
+            cornerD[0] = (column - 8) * 1000 + 1000;
+            cornerDZNow = (travel + (waterRow - 8) * 1000 + 1000) * sewageWaveDirection;
+            cornerA[1] = GetSewageWaveHeight(oneTask->frame * 160 - waterRow * 400, column) - 200;
+            farLeft[1] = GetSewageWaveHeight(oneTask->frame * 160 - (waterRow + 1) * 400, column) - 200;
+            nearRight[1] = GetSewageWaveHeight(oneTask->frame * 160 - waterRow * 400, column + 1) - 200;
+            cornerD[1] = GetSewageWaveHeight(oneTask->frame * 160 - (waterRow + 1) * 400, column + 1) - 200;
+            GteLoadVertices((ScratchCorners *)cornerA, (TracedPoint *)farLeft, (TracedPoint *)nearRight);
+            GteTransformTriangle();
+            GteLoadVertex3((ScratchCorners *)cornerD);
+            GteTransformVertex3();
+            GteStoreAverageDepth(&faceDepth);
+            if (faceDepth > 0) {
+                myPacket->tag = 0x9000000;
+                myPacket->colour = sewageWaveBrightness * 0x10101 + (sewageWaveBrightness - 128 ? 0x2e000000 : 0x2c000000);
+                myPacket->u0 = column * 64;
+                myPacket->v0 = waterRow * 64;
+                myPacket->u1 = (column + 1) * 64;
+                myPacket->v1 = waterRow * 64;
+                myPacket->u2 = column * 64;
+                myPacket->v2 = (waterRow + 1) * 64;
+                myPacket->u3 = (column + 1) * 64;
+                myPacket->v3 = (waterRow + 1) * 64;
+                if (!myPacket->u1) {
+                    myPacket->u3 = 255;
+                    myPacket->u1 = 255;
                 }
-                if (!local_3C->f1D) {
-                    local_3C->f25 = 255;
-                    local_3C->f1D = 255;
+                if (!myPacket->v2) {
+                    myPacket->v3 = 255;
+                    myPacket->v2 = 255;
                 }
-                if ((local_30e & 7) >= 4) {
-                    func_00513386((u8 *)((int)local_3C + 12), (u8 *)((int)local_3C + 20));
-                    func_00513386((u8 *)((int)local_3C + 28), (u8 *)((int)local_3C + 36));
+                if ((column & 7) >= 4) {
+                    MirrorSewageTexturePair((u8 *)((int)myPacket + 12), (u8 *)((int)myPacket + 20));
+                    MirrorSewageTexturePair((u8 *)((int)myPacket + 28), (u8 *)((int)myPacket + 36));
                 }
-                if ((local_Ck & 7) >= 4) {
-                    func_00513386((u8 *)((int)local_3C + 13), (u8 *)((int)local_3C + 29));
-                    func_00513386((u8 *)((int)local_3C + 21), (u8 *)((int)local_3C + 37));
+                if ((waterRow & 7) >= 4) {
+                    MirrorSewageTexturePair((u8 *)((int)myPacket + 13), (u8 *)((int)myPacket + 29));
+                    MirrorSewageTexturePair((u8 *)((int)myPacket + 21), (u8 *)((int)myPacket + 37));
                 }
-                local_3C->f16 = local_8i;
-                local_3C->f0E = local_44h;
-                if (D_00B43388 != 128) {
-                    local_54i = func_00688945(2, D_00B4338C);
-                    if (local_54i) {
-                        func_00666D6A(11, 1, (S_00428FFC_mC *)local_54i);
+                myPacket->texturePage = theTexturePage;
+                myPacket->palette = myPalettePlace;
+                if (sewageWaveBrightness != 128) {
+                    texture = GetSpriteOfSet(2, sewageWaveDrawings);
+                    if (texture) {
+                        SetPrimitiveSprite(11, 1, (int)texture);
                     }
                 } else {
-                    local_54i = func_00688945(3, D_00B4338C);
-                    if (local_54i) {
-                        func_00666D6A(11, 4, (S_00428FFC_mC *)local_54i);
+                    texture = GetSpriteOfSet(3, sewageWaveDrawings);
+                    if (texture) {
+                        SetPrimitiveSprite(11, 4, (int)texture);
                     }
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_3C);
+                DrawPsxPrimitive((PsxPacket *)myPacket);
             }
         }
     }
-    local_50j = local_10o->f02 * 25;
+    travel = oneTask->frame * 25;
     if (0) {
-        for (local_24c = 0xfffe; local_24c < 16; local_24c++) {
-            for (local_30e = 0; local_30e < 16; local_30e++) {
-                local_18n[0] = (local_30e - 8) * 1000;
-                local_14n = (local_50j + (local_24c - 8) * 1000) * D_00890098;
-                local_20p[0] = (local_30e - 8) * 1000 + 1000;
-                local_1Cd = (local_50j + (local_24c - 8) * 1000) * D_00890098;
-                local_2Ce[0] = (local_30e - 8) * 1000;
-                local_28c = (local_50j + (local_24c - 8) * 1000 + 1000) * D_00890098;
-                local_38c[0] = (local_30e - 8) * 1000 + 1000;
-                local_34 = (local_50j + (local_24c - 8) * 1000 + 1000) * D_00890098;
-                local_38c[1] = 0;
-                local_2Ce[1] = local_38c[1];
-                local_20p[1] = local_2Ce[1];
-                local_18n[1] = local_20p[1];
-                func_0066749B((P_00A9D7E0 *)(int)local_18n, (P_00A488B4 *)(int)local_20p, (P_00A488B4 *)(int)local_2Ce);
-                func_006674CD();
-                func_006674EE((S_006670D7_8 *)(int)local_38c);
-                func_006674FB();
-                func_0066752E((int *)(int)&local_48h);
-                if (local_48h > 0) {
-                    local_3C->f00 = 0x9000000;
-                    local_3C->f04 = D_00B43388 * 0x10101 + (D_00B43388 - 128 ? 0x2e000000 : 0x2c000000);
-                    local_3C->f0C = local_30e * 32;
-                    local_3C->f0D = local_24c * 32;
-                    local_3C->f14 = (local_30e + 1) * 32;
-                    local_3C->f15 = local_24c * 32;
-                    local_3C->f1C = local_30e * 32;
-                    local_3C->f1D = (local_24c + 1) * 32;
-                    local_3C->f24 = (local_30e + 1) * 32;
-                    local_3C->f25 = (local_24c + 1) * 32;
-                    if (!local_3C->f14) {
-                        local_3C->f24 = 255;
-                        local_3C->f14 = 255;
+        for (row = 0xfffe; row < 16; row++) {
+            for (column = 0; column < 16; column++) {
+                cornerA[0] = (column - 8) * 1000;
+                nearLeftZ = (travel + (row - 8) * 1000) * sewageWaveDirection;
+                nearRight[0] = (column - 8) * 1000 + 1000;
+                curCornerBZ = (travel + (row - 8) * 1000) * sewageWaveDirection;
+                farLeft[0] = (column - 8) * 1000;
+                farLeftZ = (travel + (row - 8) * 1000 + 1000) * sewageWaveDirection;
+                cornerD[0] = (column - 8) * 1000 + 1000;
+                cornerDZNow = (travel + (row - 8) * 1000 + 1000) * sewageWaveDirection;
+                cornerD[1] = 0;
+                farLeft[1] = cornerD[1];
+                nearRight[1] = farLeft[1];
+                cornerA[1] = nearRight[1];
+                GteLoadVertices((ScratchCorners *)cornerA, (TracedPoint *)nearRight, (TracedPoint *)farLeft);
+                GteTransformTriangle();
+                GteLoadVertex3((ScratchCorners *)cornerD);
+                GteTransformVertex3();
+                GteStoreAverageDepth(&faceDepth);
+                if (faceDepth > 0) {
+                    myPacket->tag = 0x9000000;
+                    myPacket->colour = sewageWaveBrightness * 0x10101 + (sewageWaveBrightness - 128 ? 0x2e000000 : 0x2c000000);
+                    myPacket->u0 = column * 32;
+                    myPacket->v0 = row * 32;
+                    myPacket->u1 = (column + 1) * 32;
+                    myPacket->v1 = row * 32;
+                    myPacket->u2 = column * 32;
+                    myPacket->v2 = (row + 1) * 32;
+                    myPacket->u3 = (column + 1) * 32;
+                    myPacket->v3 = (row + 1) * 32;
+                    if (!myPacket->u1) {
+                        myPacket->u3 = 255;
+                        myPacket->u1 = 255;
                     }
-                    if (!local_3C->f1D) {
-                        local_3C->f25 = 255;
-                        local_3C->f1D = 255;
+                    if (!myPacket->v2) {
+                        myPacket->v3 = 255;
+                        myPacket->v2 = 255;
                     }
-                    if ((local_30e & 7) >= 4) {
-                        func_00513386((u8 *)((int)local_3C + 12), (u8 *)((int)local_3C + 20));
-                        func_00513386((u8 *)((int)local_3C + 28), (u8 *)((int)local_3C + 36));
+                    if ((column & 7) >= 4) {
+                        MirrorSewageTexturePair((u8 *)((int)myPacket + 12), (u8 *)((int)myPacket + 20));
+                        MirrorSewageTexturePair((u8 *)((int)myPacket + 28), (u8 *)((int)myPacket + 36));
                     }
-                    if ((local_24c & 7) >= 4) {
-                        func_00513386((u8 *)((int)local_3C + 13), (u8 *)((int)local_3C + 29));
-                        func_00513386((u8 *)((int)local_3C + 21), (u8 *)((int)local_3C + 37));
+                    if ((row & 7) >= 4) {
+                        MirrorSewageTexturePair((u8 *)((int)myPacket + 13), (u8 *)((int)myPacket + 29));
+                        MirrorSewageTexturePair((u8 *)((int)myPacket + 21), (u8 *)((int)myPacket + 37));
                     }
-                    local_3C->f16 = local_8i;
-                    local_3C->f0E = local_44h;
-                    func_00669EEE((S_00669EEE_m64 *)local_3C);
+                    myPacket->texturePage = theTexturePage;
+                    myPacket->palette = myPalettePlace;
+                    DrawPsxPrimitive((PsxPacket *)myPacket);
                 }
             }
         }
     }
-    D_00B41378 = (S_0044246C_m50 *)local_3C;
-    if (D_00DB2454) {
+    sewageWavePacketPointer = (PsxTexturedPacket *)myPacket;
+    if (battlePaused) {
     } else {
-        D_00B41380 -= 3;
-        if (local_10o->f02 < 4) {
-            D_00B43388 += 32;
+        sewageWaveSpeed -= 3;
+        if (oneTask->frame < 4) {
+            sewageWaveBrightness += 32;
         }
-        if (local_10o->f02 > 42) {
-            D_00B43388 -= 16;
+        if (oneTask->frame > 42) {
+            sewageWaveBrightness -= 16;
         }
-        local_10o->f02++;
-        if (local_10o->f02 == 50) {
-            local_10o->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 50) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00513386 ff7 func_00513386 */
-void func_00513386(u8 *arg0, u8 *arg1)
+/* WHAT IT DOES: Mirrors two texture places of a face of the water.
+ * HOW: Each is taken from 256; 0 becomes 255 and, for the second one, 255 becomes 0.
+ * Entry: the addresses of the two texture places.
+ * Exit: nothing; both are changed. */
+/* @implements 0x00513386 ff7 MirrorSewageTexturePair */
+void MirrorSewageTexturePair(u8 *firstPlace, u8 *secondPlace)
 {
-    int unused_4m;
+    int unused;
 
-    if (!*arg0) {
-        *arg0 = 255;
+    if (!*firstPlace) {
+        *firstPlace = 255;
     } else {
-        *arg0 = 256 - *arg0;
+        *firstPlace = 256 - *firstPlace;
     }
-    if (*arg1 == 255) {
-        *arg1 = 0;
+    if (*secondPlace == 255) {
+        *secondPlace = 0;
     } else {
-        *arg1 = 256 - *arg1;
+        *secondPlace = 256 - *secondPlace;
     }
 }
 
-/* @draft 0x005133DE ff7 func_005133DE */
-s16 func_005133DE(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Gives the height of the wave at a place of the net.
+ * HOW: Along the way it is half a sine wave, 2500 high, and flat before and behind it. Across
+ *      the way it is multiplied by a sine that starts a sixteenth of a turn in and is highest
+ *      in the middle.
+ * Entry: the angle along the way and the column.
+ * Exit: the height, below 0 for up. */
+/* @implements 0x005133DE ff7 GetSewageWaveHeight */
+s16 GetSewageWaveHeight(s16 waveAngle, s16 column)
 {
-    s16 local_4i;
+    s16 height;
 
-    if (arg0 < 0 || arg0 > 0x800) {
-        arg0 = 0;
+    if (waveAngle < 0 || waveAngle > 0x800) {
+        waveAngle = 0;
     }
-    local_4i = -D_00B41388[arg0] * 0x9c4 >> 12;
-    local_4i = D_00B41588[arg1 * 96] * local_4i >> 12;
-    return local_4i;
+    height = -sewageSines[waveAngle] * 0x9c4 >> 12;
+    height = sewageSinesFromSixteenth[column * 96] * height >> 12;
+    return height;
 }
 
-/* @draft 0x0051343C ff7 func_0051343C */
-void func_0051343C(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task and the sound of the wave of sewage that comes from behind the
+ *      targets.
+ * HOW: Fills the table of sines first. One task serves all targets. The direction along z is
+ *      turned round when the targets stand further along z than the attacker.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0051343C ff7 StartSewageWaveFromBehind */
+void StartSewageWaveFromBehind(int targetMask, int attacker)
 {
-    S_0051343C_m8 *local_8a;
-    s16 local_4i;
+    ShownEffectTask *task;
+    s16 angle;
 
-    D_00B4137C = arg0;
-    for (local_4i = 0; local_4i < 0x1000; local_4i++) {
-        D_00B41388[local_4i] = func_00661FF8(local_4i);
+    sewageWaveTargets = targetMask;
+    for (angle = 0; angle < 0x1000; angle++) {
+        sewageSines[angle] = PsxSin(angle);
     }
-    local_8a = (S_0051343C_m8 *)(func_005BEBC0((int)func_00512724) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_8a + 4));
-    func_005BFE39(arg0, (S_005BFE39_C *)((int)local_8a + 12));
-    if (local_8a->f08 < local_8a->f10) {
-        D_00890098 *= -1;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunSewageWave)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)task + 4));
+    GetTargetsCentre(targetMask, (PointWork *)((int)task + 12));
+    if (task->z < task->stepZ) {
+        sewageWaveDirection *= -1;
     }
-    func_00430CA2(306, arg1, 64);
+    PlayBattleSoundAtActor(306, attacker, 64);
 }

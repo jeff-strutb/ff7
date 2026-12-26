@@ -1,17 +1,30 @@
 #include "game.h"
 
-/* @draft 0x00414FE0 ff7 func_00414FE0 */
-int func_00414FE0(char *arg0, ...)
+/* WHAT IT DOES: Takes the debug messages of the game and does nothing with them.
+ * HOW: It has the form of a routine that writes text with values in it, but only returns 0.
+ * Entry: the text and its values.
+ * Exit: returns 0. */
+/* @implements 0x00414FE0 ff7 IgnoreDebugText */
+int IgnoreDebugText(char *format, ...)
 {
     return 0;
 }
 
-/* @draft 0x00414FE7 ff7 func_00414FE7 */
-void func_00414FE7(void)
+/* WHAT IT DOES: Does nothing. The start of the program calls it once the field module is set
+ *      up.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00414FE7 ff7 DebugStartStub */
+void DebugStartStub(void)
 {
 }
 
-/* @draft 0x00414FEC ff7 func_00414FEC */
-void func_00414FEC(void)
+/* WHAT IT DOES: Does nothing. The end of the program calls it after everything else is closed.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00414FEC ff7 DebugEndStub */
+void DebugEndStub(void)
 {
 }

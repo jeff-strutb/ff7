@@ -1,279 +1,331 @@
 #include "game.h"
 
-/* @draft 0x00766110 ff7 func_00766110 */
-void func_00766110(S_0040AA70_m8 *arg0, S_00673C7E_8 *arg1)
+/* WHAT IT DOES: Makes the five lists that the shapes of the course are drawn from.
+ * HOW: Backdrop, solid triangles and solid shapes with four corners get blend kind 4 and the
+ *      first pass; triangles and shapes that shine through get blend kind 1 and the second
+ *      pass.
+ * Entry: the graphics record and options for loading.
+ * Exit: nothing. */
+/* @implements 0x00766110 ff7 CreateCourseLists */
+void CreateCourseLists(GraphicsState *graphics, GraphicsLoadOptions *options)
 {
-    func_00673D06(4, arg1);
-    arg1->f2C |= 2;
-    D_00E631BC = func_00670A6F(1, 2, arg1, 0, arg0->f910);
-    D_00E631CC = 1;
-    D_00E631D0 = 0;
-    D_00E631D4 = 0;
-    D_00E63210 = func_00670A6F(1, 2, arg1, 0, arg0->f910);
-    D_00E63220 = 1;
-    D_00E63224 = 0;
-    D_00E63228 = 0;
-    D_00E631D8 = func_00670A6F(1, 10, arg1, 0, arg0->f910);
-    D_00E631E8 = 1;
-    D_00E631EC = 0;
-    D_00E631F0 = 0;
-    func_00673D06(1, arg1);
-    arg1->f2C |= 2;
-    D_00E6322C = func_00670A6F(1, 2, arg1, 0, arg0->f910);
-    D_00E6323C = 1;
-    D_00E63240 = 0;
-    D_00E63244 = 1;
-    D_00E631F4 = func_00670A6F(1, 10, arg1, 0, arg0->f910);
-    D_00E63204 = 1;
-    D_00E63208 = 0;
-    D_00E6320C = 1;
+    InitBlendLoadOptions(4, options);
+    options->stateFlags |= 2;
+    backdropSprite = (int)CreateSprite(1, 2, options, 0, (SoftwareRenderer *)graphics->spriteKit);
+    backdropLoaded = 1;
+    backdropUsed = 0;
+    backdropLate = 0;
+    solidTriangleSprite = (int)CreateSprite(1, 2, options, 0, (SoftwareRenderer *)graphics->spriteKit);
+    solidTriangleLoaded = 1;
+    solidTriangleUsed = 0;
+    solidTriangleLate = 0;
+    solidQuadSprite = (int)CreateSprite(1, 10, options, 0, (SoftwareRenderer *)graphics->spriteKit);
+    solidQuadLoaded = 1;
+    solidQuadUsed = 0;
+    solidQuadLate = 0;
+    InitBlendLoadOptions(1, options);
+    options->stateFlags |= 2;
+    blendedTriangleSprite = (int)CreateSprite(1, 2, options, 0, (SoftwareRenderer *)graphics->spriteKit);
+    blendedTriangleLoaded = 1;
+    blendedTriangleUsed = 0;
+    blendedTriangleLate = 1;
+    blendedQuadSprite = (int)CreateSprite(1, 10, options, 0, (SoftwareRenderer *)graphics->spriteKit);
+    blendedQuadLoaded = 1;
+    blendedQuadUsed = 0;
+    blendedQuadLate = 1;
 }
 
-/* @draft 0x00766289 ff7 func_00766289 */
-void func_00766289(void)
+/* WHAT IT DOES: Frees the five lists of the shapes of the course.
+ * HOW: Frees each and forgets it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00766289 ff7 FreeCourseLists */
+void FreeCourseLists(void)
 {
-    func_00670996(D_00E631BC);
-    D_00E631BC = 0;
-    func_00670996(D_00E63210);
-    D_00E63210 = 0;
-    func_00670996(D_00E631D8);
-    D_00E631D8 = 0;
-    func_00670996(D_00E6322C);
-    D_00E6322C = 0;
-    func_00670996(D_00E631F4);
-    D_00E631F4 = 0;
+    FreeSprite((DrawingList *)backdropSprite);
+    backdropSprite = 0;
+    FreeSprite((DrawingList *)solidTriangleSprite);
+    solidTriangleSprite = 0;
+    FreeSprite((DrawingList *)solidQuadSprite);
+    solidQuadSprite = 0;
+    FreeSprite((DrawingList *)blendedTriangleSprite);
+    blendedTriangleSprite = 0;
+    FreeSprite((DrawingList *)blendedQuadSprite);
+    blendedQuadSprite = 0;
 }
 
-/* @draft 0x00766309 ff7 func_00766309 */
-void func_00766309(void)
+/* WHAT IT DOES: Empties the five lists of the shapes of the course for the next frame.
+ * HOW: Only those that were used are emptied.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00766309 ff7 ClearCourseLists */
+void ClearCourseLists(void)
 {
-    if (D_00E631D0) {
-        func_006710B8(D_00E631BC);
-        D_00E631D0 = 0;
+    if (backdropUsed) {
+        ResetSprite((DrawingList *)backdropSprite);
+        backdropUsed = 0;
     }
-    if (D_00E63224) {
-        func_006710B8(D_00E63210);
-        D_00E63224 = 0;
+    if (solidTriangleUsed) {
+        ResetSprite((DrawingList *)solidTriangleSprite);
+        solidTriangleUsed = 0;
     }
-    if (D_00E631EC) {
-        func_006710B8(D_00E631D8);
-        D_00E631EC = 0;
+    if (solidQuadUsed) {
+        ResetSprite((DrawingList *)solidQuadSprite);
+        solidQuadUsed = 0;
     }
-    if (D_00E63240) {
-        func_006710B8(D_00E6322C);
-        D_00E63240 = 0;
+    if (blendedTriangleUsed) {
+        ResetSprite((DrawingList *)blendedTriangleSprite);
+        blendedTriangleUsed = 0;
     }
-    if (D_00E63208) {
-        func_006710B8(D_00E631F4);
-        D_00E63208 = 0;
+    if (blendedQuadUsed) {
+        ResetSprite((DrawingList *)blendedQuadSprite);
+        blendedQuadUsed = 0;
     }
 }
 
-/* @draft 0x007663B6 ff7 func_007663B6 */
-void func_007663B6(void)
+/* WHAT IT DOES: Puts the triangles of the backdrop into their list.
+ * HOW: Takes all of them, whatever the camera sees.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007663B6 ff7 DrawBackdrop */
+void DrawBackdrop(void)
 {
-    S_00771D00_10 *local_Cb;
-    int local_8;
-    int local_4i;
+    CourseTriangle *triangle;
+    int triangleData;
+    int number;
 
-    D_00E63F70 = 1;
-    for (local_4i = 0; local_4i < D_00E62714->f24; local_4i++) {
-        local_8 = (int)D_00E62714->f28 + local_4i * 36;
-        local_Cb = (S_00771D00_10 *)((int)D_00E62714->f48 + local_4i * 48);
-        func_00771D00((int)D_00E64448, D_00E631BC, local_Cb);
+    drawingBackdrop = 1;
+    for (number = 0; number < raceCourse->backdropCount; number++) {
+        triangleData = raceCourse->backdrop + number * 36;
+        triangle = (CourseTriangle *)(raceCourse->backdropShapes + number * 48);
+        DrawReadyCourseTriangle((int)courseToScreen, (DrawingList *)backdropSprite, triangle);
     }
-    D_00E631D0 = 1;
-    D_00E63F70 = 0;
+    backdropUsed = 1;
+    drawingBackdrop = 0;
 }
 
-/* @draft 0x00766441 ff7 func_00766441 */
-void func_00766441(void)
+/* WHAT IT DOES: Draws the part of the course that the camera sees.
+ * HOW: Takes the first and the last segment that are drawn. When the view goes over the end of
+ *      the course, it draws two pieces.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00766441 ff7 DrawCourseInView */
+void DrawCourseInView(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int firstSegment;
+    int lastSegment;
+    int segmentCount;
 
-    D_00E626F0 = 0;
-    local_4i = D_00E62714->f00;
-    local_Cb = (D_00E6270C + local_4i) % local_4i;
-    local_8 = (D_00E625D0 + local_4i) % local_4i;
-    if (local_Cb > local_8) {
-        func_007664B5(0, local_8);
-        func_007664B5(local_Cb, local_4i);
+    raceDrawCount = 0;
+    segmentCount = raceCourse->segmentCount;
+    firstSegment = (courseViewStart + segmentCount) % segmentCount;
+    lastSegment = (courseViewEnd + segmentCount) % segmentCount;
+    if (firstSegment > lastSegment) {
+        DrawCourseSegments(0, lastSegment);
+        DrawCourseSegments(firstSegment, segmentCount);
     } else {
-        func_007664B5(local_Cb, local_8);
+        DrawCourseSegments(firstSegment, lastSegment);
     }
 }
 
-/* @draft 0x007664B5 ff7 func_007664B5 */
-void func_007664B5(int arg0, int arg1)
+/* WHAT IT DOES: Draws the shapes and the scenery of a range of segments.
+ * HOW: Begins at the place of the draw list that belongs to the first segment. An entry holds
+ *      the number of a shape and its kind: 0 triangle, 1 four corners, 33 scenery picture. The
+ *      top bit marks a new segment, -1 ends the list. The ground mark 0x80 of the segment is
+ *      read for the shapes, but as it never counts as below 0, it hides nothing.
+ * Entry: the first segment and the one behind the last.
+ * Exit: nothing. */
+/* @implements 0x007664B5 ff7 DrawCourseSegments */
+void DrawCourseSegments(int firstSegment, int endSegment)
 {
-    int local_1Ck[1];
-    int local_18f;
-    int local_14d;
-    int *local_10c;
-    int local_Ch;
-    s16 local_8g;
-    int local_4i;
+    int drawEntry[1];
+    int drawnCount;
+    int segmentNow;
+    int *place;
+    int segmentsLeft;
+    s16 theFirstEntry;
+    int hidden;
 
-    local_14d = arg0;
-    local_Ch = arg1 - arg0;
-    local_18f = D_00E626F0;
-    local_8g = *(s16 *)((char *)D_00E62714->f1C + arg0 * 2);
-    local_10c = (int *)((int)D_00E62714->f20 + local_8g * 4);
+    segmentNow = firstSegment;
+    segmentsLeft = endSegment - firstSegment;
+    drawnCount = raceDrawCount;
+    theFirstEntry = *(s16 *)((char *)raceCourse->drawStarts + firstSegment * 2);
+    place = (int *)(raceCourse->drawList + theFirstEntry * 4);
     for (;;) {
-        local_1Ck[0] = *local_10c;
-        if (local_1Ck[0] == -1) {
+        drawEntry[0] = *place;
+        if (drawEntry[0] == -1) {
             break;
         }
-        if (local_1Ck[0] < 0) {
-            local_Ch--;
-            if (local_Ch < 0) {
+        if (drawEntry[0] < 0) {
+            segmentsLeft--;
+            if (segmentsLeft < 0) {
                 break;
             }
-            local_14d++;
-            local_4i = D_00E62BE4[local_14d].f13 & 0x80;
+            segmentNow++;
+            hidden = courseSegments[segmentNow].terrain & 0x80;
         }
-        switch (*(u8 *)((char *)local_1Ck + 2)) {
+        switch (*(u8 *)((char *)drawEntry + 2)) {
         case 0:
-            local_18f += func_00766917((int)D_00E64448, *(s16 *)local_1Ck, local_18f, local_4i);
+            drawnCount += DrawCourseTriangleByNumber((int)courseToScreen, *(s16 *)drawEntry, drawnCount, hidden);
             break;
         case 1:
-            local_18f += func_00766887((int)D_00E64448, *(s16 *)local_1Ck, local_18f, local_4i);
+            drawnCount += DrawCourseQuadByNumber((int)courseToScreen, *(s16 *)drawEntry, drawnCount, hidden);
             break;
         case 33:
-            local_18f += func_007665E4((int)D_00E64448, local_1Ck[0], local_18f);
+            drawnCount += DrawCourseScenery((int)courseToScreen, drawEntry[0], drawnCount);
         }
-        local_10c++;
+        place++;
     }
-    D_00E626F0 = local_18f;
+    raceDrawCount = drawnCount;
 }
 
-/* @draft 0x007665E4 ff7 func_007665E4 */
-int func_007665E4(int arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Draws a picture that stands in the course.
+ * HOW: Brings its foot to the screen and leaves it out when it is too far, behind the camera or
+ *      off the screen. The width is divided by the distance; the other edge comes from a second
+ *      point that lies four times the height below. Some pictures are turned over from top to
+ *      bottom. A picture at distance 0 would use a width that was never set.
+ * Entry: the matrix to the screen, the number of the scenery place and the count of drawings,
+ *        which is not used.
+ * Exit: 1 when it was drawn, else 0. */
+/* @implements 0x007665E4 ff7 DrawCourseScenery */
+int DrawCourseScenery(int matrix, s16 sceneryNumber, int drawCount)
 {
-    s16 local_68j[4];
-    s16 local_60g[2];
-    s16 local_5Ck;
-    int unused_58a[2];
-    s16 local_50c[24];
-    S_00770F39_8 *local_20e;
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    int unused_10j;
-    s16 local_Cj;
-    s16 local_8h[2];
-    int local_4i;
+    s16 scenery[4];
+    s16 sizes[2];
+    s16 thePictureHeight;
+    int spare[2];
+    s16 screenPlace[24];
+    ScenerySprite *spriteHere;
+    int depthKept;
+    int flag;
+    int screenWidth;
+    int unused;
+    s16 theRight;
+    s16 corner[2];
+    int ownFogFactor;
 
-    *(Block22 *)local_68j = *(Block22 *)((char *)D_00E62714->f30 + arg1 * 22);
-    local_20e = (S_00770F39_8 *)(D_00E63F68[arg1] * 84 + (int)&D_00E63248[0].f00);
-    local_1Ce = func_00662B3D((P_009E5084 *)(int)local_68j, (S_00662B3D_C *)(int)local_50c, (int *)(int)&local_4i, (int *)(int)&local_18c);
-    if (local_1Ce > 0xfa0 || local_1Ce < 0) {
+    *(Block22 *)scenery = *(Block22 *)((char *)raceCourse->scenery + sceneryNumber * 22);
+    spriteHere = &scenerySprites[sceneryPictures[sceneryNumber]];
+    depthKept = PsxRotTransPers((EffectScratchVector *)scenery, (EffectScratchVector *)screenPlace, &ownFogFactor, &flag);
+    if (depthKept > 0xfa0 || depthKept < 0) {
         return 0;
     }
-    local_8h[0] = local_50c[0];
-    local_8h[1] = local_50c[1];
-    if (local_8h[0] < -40 || local_8h[1] < -40) {
+    corner[0] = screenPlace[0];
+    corner[1] = screenPlace[1];
+    if (corner[0] < -40 || corner[1] < -40) {
         return 0;
     }
-    if (local_8h[0] > 350 || local_8h[1] > 270) {
+    if (corner[0] > 350 || corner[1] > 270) {
         return 0;
     }
-    if (local_1Ce) {
-        local_14a = local_60g[1] * 270 / local_1Ce;
+    if (depthKept) {
+        screenWidth = sizes[1] * 270 / depthKept;
     }
-    local_8h[0] -= local_14a / 2;
-    local_Cj = local_8h[0] + local_14a;
-    local_20e->f04 = local_8h[0];
-    local_20e->f06 = local_8h[1];
-    local_20e->f08 = local_Cj;
-    local_20e->f0A = local_8h[1];
-    local_20e->f0C = local_8h[0];
-    local_20e->f10 = local_Cj;
-    local_68j[1] -= local_5Ck * 4;
-    func_00662B3D((P_009E5084 *)(int)local_68j, (S_00662B3D_C *)(int)local_50c, (int *)(int)&local_4i, (int *)(int)&local_18c);
-    local_20e->f12 = local_50c[1];
-    local_20e->f0E = local_50c[1];
-    local_20e->f34 = func_0077245C((S_0077245C_8 *)(int)local_68j, arg0);
-    if (func_00766835(arg1 + 1)) {
-        local_20e->f24 = 0x3cf5c28f;
-        local_20e->f28 = 0x3cf5c28f;
-        local_20e->f2C = 0x3f70a3d7;
-        local_20e->f30 = 0x3cf5c28f;
-        local_20e->f14 = 0x3cf5c28f;
-        local_20e->f18 = 0x3f70a3d7;
-        local_20e->f1C = 0x3f70a3d7;
-        local_20e->f20 = 0x3f70a3d7;
+    corner[0] -= screenWidth / 2;
+    theRight = corner[0] + screenWidth;
+    spriteHere->x0 = corner[0];
+    spriteHere->y0 = corner[1];
+    spriteHere->x1 = theRight;
+    spriteHere->y1 = corner[1];
+    spriteHere->x2 = corner[0];
+    spriteHere->x3 = theRight;
+    scenery[1] -= thePictureHeight * 4;
+    PsxRotTransPers((EffectScratchVector *)scenery, (EffectScratchVector *)screenPlace, &ownFogFactor, &flag);
+    spriteHere->y3 = screenPlace[1];
+    spriteHere->y2 = screenPlace[1];
+    spriteHere->depth = GetCoursePointDepth((EffectScratchVector *)scenery, matrix);
+    if (IsSceneryTurned(sceneryNumber + 1)) {
+        spriteHere->u2 = 0x3cf5c28f;
+        spriteHere->v2 = 0x3cf5c28f;
+        spriteHere->u3 = 0x3f70a3d7;
+        spriteHere->v3 = 0x3cf5c28f;
+        spriteHere->u0 = 0x3cf5c28f;
+        spriteHere->v0 = 0x3f70a3d7;
+        spriteHere->u1 = 0x3f70a3d7;
+        spriteHere->v1 = 0x3f70a3d7;
     } else {
-        local_20e->f14 = 0x3cf5c28f;
-        local_20e->f18 = 0x3cf5c28f;
-        local_20e->f1C = 0x3f70a3d7;
-        local_20e->f20 = 0x3cf5c28f;
-        local_20e->f24 = 0x3cf5c28f;
-        local_20e->f28 = 0x3f70a3d7;
-        local_20e->f2C = 0x3f70a3d7;
-        local_20e->f30 = 0x3f70a3d7;
+        spriteHere->u0 = 0x3cf5c28f;
+        spriteHere->v0 = 0x3cf5c28f;
+        spriteHere->u1 = 0x3f70a3d7;
+        spriteHere->v1 = 0x3cf5c28f;
+        spriteHere->u2 = 0x3cf5c28f;
+        spriteHere->v2 = 0x3f70a3d7;
+        spriteHere->u3 = 0x3f70a3d7;
+        spriteHere->v3 = 0x3f70a3d7;
     }
-    func_00770F39(local_20e);
+    DrawSceneryPicture(spriteHere);
     return 1;
 }
 
-/* @draft 0x00766835 ff7 func_00766835 */
-int func_00766835(int arg0)
+/* WHAT IT DOES: Tells whether the picture at a scenery place is turned over from top to bottom.
+ * HOW: On the long course a list of 53 places says so, on the short one all places but 73 are.
+ * Entry: the number of the place, counted from 1.
+ * Exit: 2 when it is turned over, else 0. */
+/* @implements 0x00766835 ff7 IsSceneryTurned */
+int IsSceneryTurned(int sceneryNumber)
 {
-    int local_4i;
+    int index;
 
-    if (!D_00E2CD34) {
-        for (local_4i = 0; local_4i < 53; local_4i++) {
-            if (D_009633C8[local_4i] == arg0) {
+    if (!raceOnShortCourse) {
+        for (index = 0; index < 53; index++) {
+            if (turnedSceneryPlaces[index] == sceneryNumber) {
                 return 2;
             }
         }
-    } else if (arg0 != 73) {
+    } else if (sceneryNumber != 73) {
         return 2;
     }
     return 0;
 }
 
-/* @draft 0x00766887 ff7 func_00766887 */
-int func_00766887(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a shape with four corners of the course.
+ * HOW: PSX kind 56 goes to the list of solid shapes, all others to those that shine through.
+ * Entry: the matrix to the screen, the number of the shape, the count of drawings, which is not
+ *        used, and a value below 0 to leave the shape out.
+ * Exit: 1 when it was drawn, else 0. */
+/* @implements 0x00766887 ff7 DrawCourseQuadByNumber */
+int DrawCourseQuadByNumber(int matrix, int quadNumber, int drawCount, int hidden)
 {
-    S_00772045_10 *local_8a;
-    S_00766887_m4 *local_4i;
+    CourseQuad *built;
+    CourseQuadKind *source;
 
-    local_4i = (S_00766887_m4 *)((int)D_00E62714->f10 + arg1 * 40);
-    local_8a = (S_00772045_10 *)((int)D_00E62714->f50 + arg1 * 64);
-    if (arg3 < 0) {
+    source = (CourseQuadKind *)(raceCourse->quads + quadNumber * 40);
+    built = (CourseQuad *)(raceCourse->quadShapes + quadNumber * 64);
+    if (hidden < 0) {
         return 0;
     }
-    if (local_4i->f27 == 56) {
-        func_00772045(arg0, D_00E631D8, local_8a);
-        D_00E631EC = 1;
+    if (source->kind == 56) {
+        DrawReadyCourseQuad(matrix, (DrawingList *)solidQuadSprite, built);
+        solidQuadUsed = 1;
     } else {
-        func_00772045(arg0, D_00E631F4, local_8a);
-        D_00E63208 = 1;
+        DrawReadyCourseQuad(matrix, (DrawingList *)blendedQuadSprite, built);
+        blendedQuadUsed = 1;
     }
     return 1;
 }
 
-/* @draft 0x00766917 ff7 func_00766917 */
-int func_00766917(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a shape with three corners of the course.
+ * HOW: PSX kind 48 goes to the list of solid shapes, all others to those that shine through.
+ * Entry: the matrix to the screen, the number of the shape, the count of drawings, which is not
+ *        used, and a value below 0 to leave the shape out.
+ * Exit: 1 when it was drawn, else 0. */
+/* @implements 0x00766917 ff7 DrawCourseTriangleByNumber */
+int DrawCourseTriangleByNumber(int matrix, int triangleNumber, int drawCount, int hidden)
 {
-    S_00771D00_10 *local_8a;
-    S_00766917_m4 *local_4i;
+    CourseTriangle *triangle;
+    CourseTriangleKind *source;
 
-    local_4i = (S_00766917_m4 *)((int)D_00E62714->f18 + arg1 * 28);
-    local_8a = (S_00771D00_10 *)((int)D_00E62714->f4C + arg1 * 48);
-    if (arg3 < 0) {
+    source = (CourseTriangleKind *)(raceCourse->triangles + triangleNumber * 28);
+    triangle = (CourseTriangle *)(raceCourse->triangleShapes + triangleNumber * 48);
+    if (hidden < 0) {
         return 0;
     }
-    if (local_4i->f1B == 48) {
-        func_00771D00(arg0, D_00E63210, local_8a);
-        D_00E63224 = 1;
+    if (source->kind == 48) {
+        DrawReadyCourseTriangle(matrix, (DrawingList *)solidTriangleSprite, triangle);
+        solidTriangleUsed = 1;
     } else {
-        func_00771D00(arg0, D_00E6322C, local_8a);
-        D_00E63240 = 1;
+        DrawReadyCourseTriangle(matrix, (DrawingList *)blendedTriangleSprite, triangle);
+        blendedTriangleUsed = 1;
     }
     return 1;
 }

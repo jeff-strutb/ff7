@@ -1,139 +1,168 @@
 #include "game.h"
 
-/* @draft 0x005B38E0 ff7 func_005B38E0 */
-void func_005B38E0(void)
+/* WHAT IT DOES: Loads the one model of the spell Reflect.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the files of the folder MAGIC/RIFREK with keep kind 0.
+ * Entry: nothing.
+ * Exit: the drawing set of Reflect is loaded. */
+/* @implements 0x005B38E0 ff7 LoadReflectEffect */
+void LoadReflectEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestRoom[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00BD1B2C) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_008F24B0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/RIFREK", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BD1B2C, local_18e);
+    if (battleResources && !reflectDrawings) {
+        fileCount = 1;
+        files = reflectFiles;
+        resourcePart = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("MAGIC/RIFREK", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&reflectDrawings, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005B3970 ff7 func_005B3970 */
-void func_005B3970(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Reflect.
+ * HOW: Loads the model if needed and starts the tasks.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005B3970 ff7 StartReflectEffect */
+void StartReflectEffect(int targets, int caster)
 {
-    func_005B38E0();
-    func_005B398A(arg0, arg1);
+    LoadReflectEffect();
+    StartReflectTasks(targets, caster);
 }
 
-/* @draft 0x005B398A ff7 func_005B398A */
-void func_005B398A(int arg0, int arg1)
+/* WHAT IT DOES: Starts Reflect on all targets at once and plays its sound in the middle.
+ * HOW: Sets the common size to twice the model and the lowest fade to none.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005B398A ff7 StartReflectTasks */
+void StartReflectTasks(int targets, int caster)
 {
-    D_00BD1B20 = 0x2000;
-    D_00BD1B24 = 0;
-    func_005BFCAE(arg0, arg1, 0, (int)func_005B39C8);
-    func_005BFF63(32, 64, 72);
+    reflectSize = 0x2000;
+    reflectFadeFloor = 0;
+    ForEachTarget(targets, caster, 0, (int)StartReflectOnTarget);
+    PlayEffectSound(32, 64, 72);
 }
 
-/* @draft 0x005B39C8 ff7 func_005B39C8 */
-void func_005B39C8(int arg0)
+/* WHAT IT DOES: Starts the shields of Reflect in front of one target.
+ * HOW: The place is the body part effects are aimed at, moved by the target's radius the way
+ *      the target looks. The shields take the target's turn.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x005B39C8 ff7 StartReflectOnTarget */
+void StartReflectOnTarget(int target)
 {
-    S_005B39C8_m8 *local_8a;
-    S_005B39C8_m4 *local_4i;
+    ShownEffectTask *task;
+    ActorState *state;
 
-    local_8a = (S_005B39C8_m8 *)(func_005BEBC0((int)func_005B3A9F) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = (S_005B39C8_m4 *)(arg0 * 0x1aec + (int)&D_00BD2828[0].f00);
-    func_005D2D70(arg0, local_4i->f2B, (P_00BADF18 *)((int)local_8a + 4));
-    local_8a->f04 -= func_00661FF8(local_4i->f160) * local_4i->f12 >> 12;
-    local_8a->f08 -= func_00661FBD(local_4i->f160) * local_4i->f12 >> 12;
-    *(Block8 *)((char *)local_8a + 12) = *(Block8 *)((char *)local_4i + 350);
-    local_8a->f18 = arg0;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunReflect)];
+    state = &battleActorStates[target];
+    GetActorBonePosition(target, state->centerPart, (PointWork *)((int)task + 4));
+    task->x -= PsxSin(state->turnY) * state->bodyRadius >> 12;
+    task->z -= PsxCos(state->turnY) * state->bodyRadius >> 12;
+    *(Block8 *)((char *)task + 12) = *(Block8 *)((char *)state + 350);
+    task->valueD = target;
 }
 
-/* @draft 0x005B3A9F ff7 func_005B3A9F */
-void func_005B3A9F(void)
+/* WHAT IT DOES: Starts three shields one after the other and shows the hit.
+ * HOW: Shields start on frames 0, 8 and 16, each one growing faster than the one before: by
+ *      352, 384 and 416 a frame. The hit is shown on frame 24 and the task ends. Halts while
+ *      the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B3A9F ff7 RunReflect */
+void RunReflect(void)
 {
-    S_005B3A9F_mC *local_Cb;
-    int unused_8g;
-    S_005B3A9F_m4 *local_4i;
+    ShownEffectTask *shield;
+    int notUsed;
+    ShownEffectTask *effect;
 
-    local_4i = (S_005B3A9F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_Cb = (S_005B3A9F_mC *)(func_005BEBC0((int)func_005B3C1A) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)((char *)local_4i + 4);
-            *(Block8 *)((char *)local_Cb + 12) = *(Block8 *)((char *)local_4i + 12);
-            local_Cb->f14 = 512;
-            local_Cb->f16 = 352;
+        if (!effect->frame) {
+            shield = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawReflectShield)];
+            *(Block8 *)((char *)shield + 4) = *(Block8 *)((char *)effect + 4);
+            *(Block8 *)((char *)shield + 12) = *(Block8 *)((char *)effect + 12);
+            shield->valueC = 512;
+            shield->stepC = 352;
         }
-        if (local_4i->f02 == 8) {
-            local_Cb = (S_005B3A9F_mC *)(func_005BEBC0((int)func_005B3C1A) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)((char *)local_4i + 4);
-            *(Block8 *)((char *)local_Cb + 12) = *(Block8 *)((char *)local_4i + 12);
-            local_Cb->f14 = 512;
-            local_Cb->f16 = 384;
+        if (effect->frame == 8) {
+            shield = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawReflectShield)];
+            *(Block8 *)((char *)shield + 4) = *(Block8 *)((char *)effect + 4);
+            *(Block8 *)((char *)shield + 12) = *(Block8 *)((char *)effect + 12);
+            shield->valueC = 512;
+            shield->stepC = 384;
         }
-        if (local_4i->f02 == 16) {
-            local_Cb = (S_005B3A9F_mC *)(func_005BEBC0((int)func_005B3C1A) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)((char *)local_4i + 4);
-            *(Block8 *)((char *)local_Cb + 12) = *(Block8 *)((char *)local_4i + 12);
-            local_Cb->f14 = 512;
-            local_Cb->f16 = 416;
+        if (effect->frame == 16) {
+            shield = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawReflectShield)];
+            *(Block8 *)((char *)shield + 4) = *(Block8 *)((char *)effect + 4);
+            *(Block8 *)((char *)shield + 12) = *(Block8 *)((char *)effect + 12);
+            shield->valueC = 512;
+            shield->stepC = 416;
         }
-        if (local_4i->f02 == 24) {
-            func_005C00C8(local_4i->f18);
-            local_4i->f00 = 0xffff;
+        if (effect->frame == 24) {
+            ShowTargetHit(effect->valueD);
+            effect->state = 0xffff;
         }
-        local_4i->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x005B3C1A ff7 func_005B3C1A */
-void func_005B3C1A(void)
+/* WHAT IT DOES: Draws one shield of Reflect, which grows and fades.
+ * HOW: Begins at an eighth of the common size. Fades to black from frame 8 and ends on frame
+ *      16.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B3C1A ff7 DrawReflectShield */
+void DrawReflectShield(void)
 {
-    int local_3Cn[4];
-    int local_2Cl[2];
-    int local_24f[2];
-    int local_1Cg;
-    S_005B3C1A_m18 *local_18e;
-    int unused_14m;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    int fadeLevel;
+    ShownEffectTask *shieldLocal;
+    int unused;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_18e = (S_005B3C1A_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F24C8 = func_00688905(0, D_00BD1B2C);
-    local_8h = local_18e->f14 * D_00BD1B20 >> 12;
-    local_Ci = local_8h;
-    local_10a = local_Ci;
-    if (local_18e->f02 < 8) {
-        local_1Cg = 0;
+    shieldLocal = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    reflectModel = GetDrawingOfSet(0, reflectDrawings);
+    scaleZ = shieldLocal->valueC * reflectSize >> 12;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    if (shieldLocal->frame < 8) {
+        fadeLevel = 0;
     } else {
-        local_1Cg = (local_18e->f02 - 8 << 12) / 8;
+        fadeLevel = (shieldLocal->frame - 8 << 12) / 8;
     }
-    local_1Cg += (0x1000 - local_1Cg) * D_00BD1B24 >> 12;
-    func_00662598((P_009E5084 *)((int)local_18e + 12), (S_005D2B8F_C *)(int)local_3Cn);
-    *(int *)((char *)local_2Cl + 2) = local_18e->f04;
-    *(int *)((char *)local_2Cl + 6) = local_18e->f06;
-    *(int *)((char *)local_24f + 2) = local_18e->f08;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Cn, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Cn, (S_00660E0B_8 *)(int)local_3Cn);
-    func_00663133((S_00663133_8 *)(int)local_3Cn);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Cn);
-    func_00662E1F(0, 0, 0);
-    D_008F24D2 = local_1Cg;
-    D_00BD1B28 = func_005D1B14((S_005D1B14_8 *)&D_008F24C8, D_00BD27D8 + 112, 12, D_00BD1B28);
-    if (!D_00DB2454) {
-        local_18e->f02++;
-        if (local_18e->f02 >= 16) {
-            local_18e->f00 = 0xffff;
+    fadeLevel += (0x1000 - fadeLevel) * reflectFadeFloor >> 12;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)shieldLocal + 12), (PsxMatrix *)myModelMatrix);
+    *(int *)((char *)shiftXY + 2) = shieldLocal->x;
+    *(int *)((char *)shiftXY + 6) = shieldLocal->y;
+    *(int *)((char *)matrixDepth + 2) = shieldLocal->z;
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    PsxSetFarColour(0, 0, 0);
+    reflectFade = fadeLevel;
+    reflectPacketPointer = DrawEffectModel((ModelDrawRequest *)&reflectModel, battleOrderingTable + 112, 12, reflectPacketPointer);
+    if (!battlePaused) {
+        shieldLocal->frame++;
+        if (shieldLocal->frame >= 16) {
+            shieldLocal->state = 0xffff;
         } else {
-            local_18e->f14 += local_18e->f16;
+            shieldLocal->valueC += shieldLocal->stepC;
         }
     }
 }

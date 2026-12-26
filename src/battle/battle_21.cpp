@@ -1,84 +1,104 @@
 #include "game.h"
 
-/* @draft 0x005C7F70 ff7 func_005C7F70 */
-void func_005C7F70(int *arg0, int *arg1, int arg2)
+/* WHAT IT DOES: Copies memory four bytes at a time.
+ * HOW: One to three bytes at the end that do not fill a word are left out.
+ * Entry: where to, where from, the number of bytes.
+ * Exit: nothing. */
+/* @implements 0x005C7F70 ff7 CopyWords */
+void CopyWords(int *target, int *source, int byteCount)
 {
-    int local_4i;
+    int index;
 
-    arg2 >>= 2;
-    for (local_4i = 0; local_4i < arg2; local_4i++) {
-        arg0[local_4i] = arg1[local_4i];
+    byteCount >>= 2;
+    for (index = 0; index < byteCount; index++) {
+        target[index] = source[index];
     }
 }
 
-/* @draft 0x005C7FB1 ff7 func_005C7FB1 */
-int func_005C7FB1(u32 arg0)
+/* WHAT IT DOES: Gives the place of the highest bit that is set.
+ * HOW: Shifts the value to the right until nothing is left.
+ * Entry: the value.
+ * Exit: the place; also 0 when no bit is set. */
+/* @implements 0x005C7FB1 ff7 GetHighestBit */
+int GetHighestBit(u32 bits)
 {
-    int local_4i;
+    int place;
 
-    local_4i = 0;
-    for (local_4i = 0; 1; local_4i++) {
-        arg0 >>= 1;
-        if (!arg0) {
+    place = 0;
+    for (place = 0; 1; place++) {
+        bits >>= 1;
+        if (!bits) {
             break;
         }
     }
-    return local_4i;
+    return place;
 }
 
-/* @draft 0x005C7FF0 ff7 func_005C7FF0 */
-int func_005C7FF0(u32 arg0)
+/* WHAT IT DOES: Counts the bits that are set, for instance how many targets a mask has.
+ * HOW: Looks at one bit after the other.
+ * Entry: the value.
+ * Exit: the number of bits. */
+/* @implements 0x005C7FF0 ff7 CountBits */
+int CountBits(u32 bits)
 {
-    int local_4i;
+    int count;
 
-    local_4i = 0;
-    while (arg0) {
-        if (arg0 & 1) {
-            local_4i++;
+    count = 0;
+    while (bits) {
+        if (bits & 1) {
+            count++;
         }
-        arg0 >>= 1;
+        bits >>= 1;
     }
-    return local_4i;
+    return count;
 }
 
-/* @draft 0x005C8025 ff7 func_005C8025 */
-int func_005C8025(int arg0)
+/* WHAT IT DOES: Picks one of the set bits at random, for instance one target out of several.
+ * HOW: Draws a number below the count of bits and goes to that bit.
+ * Entry: the mask.
+ * Exit: a mask with this one bit, or 0 when there is none. */
+/* @implements 0x005C8025 ff7 PickRandomBit */
+int PickRandomBit(int mask)
 {
-    int local_8a;
-    int local_4i;
+    int toSkip;
+    int bit;
 
-    local_4i = 0;
-    local_8a = func_005C7FF0(arg0);
-    if (local_8a) {
-        local_8a = func_005C8B11() * local_8a >> 8;
-        for (local_4i = 1; local_4i; local_4i *= 2) {
-            if (arg0 & local_4i && (--local_8a) < 0) {
+    bit = 0;
+    toSkip = CountBits(mask);
+    if (toSkip) {
+        toSkip = BattleRandomByte() * toSkip >> 8;
+        for (bit = 1; bit; bit *= 2) {
+            if (mask & bit && (--toSkip) < 0) {
                 break;
             }
         }
     }
-    return local_4i;
+    return bit;
 }
 
-/* @draft 0x005C8096 ff7 func_005C8096 */
-int func_005C8096(u32 arg0, int arg1, u32 arg2, int arg3)
+/* WHAT IT DOES: Adds or subtracts a value and keeps the result in its limits.
+ * HOW: Notices when the sum or the difference runs over. The lower limit is 0.
+ * Entry: the value, the change, the upper limit, 1 to add or 0 to subtract.
+ * Exit: the new value. */
+/* @implements 0x005C8096 ff7 AddOrSubtractClamped */
+int AddOrSubtractClamped(u32 value, int change, u32 limit, int isAdding)
 {
-    u32 local_4i;
+    u32 oldValue;
 
-    local_4i = arg0;
-    if (arg3) {
-        arg0 += arg1;
-        if (arg0 < local_4i) {
-            arg0 = arg2;
+    oldValue = value;
+    if (isAdding) {
+        value += change;
+        if (value < oldValue) {
+            value = limit;
         }
-        if (arg0 > arg2) {
-            arg0 = arg2;
+        if (value > limit) {
+            value = limit;
         }
     } else {
-        arg0 -= arg1;
-        if (arg0 > local_4i) {
-            arg0 = 0;
+        value -= change;
+        if (value > oldValue) {
+            value = 0;
         }
     }
-    return arg0;
+    return value;
 }

@@ -1,551 +1,596 @@
 #include "game.h"
 
-/* @draft 0x005D19A0 ff7 func_005D19A0 */
-int func_005D19A0(int arg0, S_005D19A0_C *arg1)
+/* WHAT IT DOES: Finds the picture of a texture in a set of polygons by the texture's number.
+ * HOW: Goes through the entries of 100 bytes and skips those without a texture. It counts the
+ *      ones that do not fit, but nothing reads the count.
+ * Entry: the number and the set of polygons.
+ * Exit: the picture, or 0. */
+/* @implements 0x005D19A0 ff7 FindTextureImageByNumber */
+int FindTextureImageByNumber(int textureNumber, TextureSettingsList *settingsList)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    S_005D19A0_m4 *local_4i;
+    int index;
+    int passed;
+    int image;
+    TextureSettingsEntry *entry;
 
-    local_8e = 0;
-    local_Cd = 0;
-    local_4i = arg1->f34;
-    for (local_10i = 0; local_10i < arg1->f10; local_10i++) {
-        if (local_4i->f14) {
-            if (local_4i->f10 == arg0) {
-                local_8e = local_4i->f14->f84;
+    image = 0;
+    passed = 0;
+    entry = settingsList->textures;
+    for (index = 0; index < settingsList->textureCount; index++) {
+        if (entry->texture) {
+            if (entry->textureNumber == textureNumber) {
+                image = entry->texture->image;
                 break;
             }
-            local_Cd++;
+            passed++;
         }
-        *(int *)&local_4i += 100;
+        *(int *)&entry += 100;
     }
-    return local_8e;
+    return image;
 }
 
-/* @draft 0x005D1A1A ff7 func_005D1A1A */
-S_00428FFC_mC *func_005D1A1A(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Finds the drawing settings of a texture in a set of polygons by the texture's
+ *      number.
+ * HOW: Goes through the entries of 100 bytes and skips those without a texture. It counts the
+ *      ones that do not fit, but nothing reads the count.
+ * Entry: the number and the set of polygons.
+ * Exit: the entry, or 0. */
+/* @implements 0x005D1A1A ff7 FindTextureByNumber */
+int FindTextureByNumber(int textureNumber, DrawnPolygonSet *polygonSet)
 {
-    int local_10i;
-    int local_Cd;
-    S_00428FFC_mC *local_8e;
-    S_00428FFC_mC *local_4i;
+    int index;
+    int passed;
+    int entry;
+    int result;
 
-    local_Cd = 0;
-    local_4i = 0;
-    local_8e = arg1->f34;
-    for (local_10i = 0; local_10i < *(int *)((char *)arg1 + 16); local_10i++) {
-        if (*(int *)((char *)local_8e + 20)) {
-            if (*(int *)((char *)local_8e + 16) == arg0) {
-                local_4i = local_8e;
+    passed = 0;
+    result = 0;
+    entry = (int)polygonSet->ownStates;
+    for (index = 0; index < *(int *)((char *)polygonSet + 16); index++) {
+        if (*(int *)((char *)entry + 20)) {
+            if (*(int *)((char *)entry + 16) == textureNumber) {
+                result = entry;
                 break;
             }
-            local_Cd++;
+            passed++;
         }
-        *(int *)&local_8e += 100;
+        *(&entry) += 100;
     }
-    return local_4i;
+    return result;
 }
 
-/* @draft 0x005D1A8B ff7 func_005D1A8B */
-void func_005D1A8B(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Puts three values in the draw state of the next effect model, where nothing
+ *      reads them. Their purpose is not known.
+ * HOW: Keeps the values and sets a mark that the next model clears.
+ * Entry: the three values.
+ * Exit: nothing; the values wait for the next model. */
+/* @implements 0x005D1A8B ff7 SetNextModelVector */
+void SetNextModelVector(int valueX, int valueY, int valueZ)
 {
-    D_00BF80B0 = arg0;
-    D_00BF80BC = arg1;
-    D_00BF80C8 = arg2;
-    D_00BF80CC = 1;
+    nextModelVectorX = valueX;
+    nextModelVectorY = valueY;
+    nextModelVectorZ = valueZ;
+    nextModelVectorSet = 1;
 }
 
-/* @draft 0x005D1AB4 ff7 func_005D1AB4 */
-void func_005D1AB4(int arg0, int arg1)
+/* WHAT IT DOES: Puts a mode and a value in the draw state of the next effect model, where
+ *      nothing reads them. Their purpose is not known.
+ * HOW: Keeps the two and sets a mark that the next model clears.
+ * Entry: the mode and the value.
+ * Exit: nothing; the two wait for the next model. */
+/* @implements 0x005D1AB4 ff7 SetNextModelMode */
+void SetNextModelMode(int mode, int modeValue)
 {
-    D_00BF80D4 = arg0;
-    D_00BF80B8 = arg1;
-    D_00BF80D0 = 1;
+    nextModelMode = mode;
+    nextModelModeValue = modeValue;
+    nextModelModeSet = 1;
 }
 
-/* @draft 0x005D1AD4 ff7 func_005D1AD4 */
-void func_005D1AD4(int arg0, int arg1)
+/* WHAT IT DOES: Makes the next effect model take its texture upside down, from a height that
+ *      can be given.
+ * HOW: Keeps the mode and the height, a float handed over as a whole word. The next model
+ *      clears the mode.
+ * Entry: the mode and the height.
+ * Exit: nothing; the two wait for the next model. */
+/* @implements 0x005D1AD4 ff7 SetNextModelTextureMirror */
+void SetNextModelTextureMirror(int mirrorMode, int mirrorHeight)
 {
-    D_00BF80C0 = arg0;
-    D_00BF80C4 = arg1;
+    nextModelMirrorMode = mirrorMode;
+    nextModelMirrorHeight = mirrorHeight;
 }
 
-/* @draft 0x005D1AEA ff7 func_005D1AEA */
-void func_005D1AEA(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Gives the next effect model another texture.
+ * HOW: Takes the drawing settings out of a loaded texture. Does nothing when there is no
+ *      texture or no settings.
+ * Entry: the texture.
+ * Exit: nothing; the settings wait for the next model. */
+/* @implements 0x005D1AEA ff7 SetNextModelTexture */
+void SetNextModelTexture(int texture)
 {
-    if (arg0 && *(int *)((char *)arg0 + 12)) {
-        D_00BF80B4 = (S_00428FFC_mC *)*(int *)((char *)arg0 + 12);
-        D_00BF80D8 = 1;
+    if (texture && *(int *)((char *)texture + 12)) {
+        nextModelTexture = *(int *)((char *)texture + 12);
+        nextModelTextureSet = 1;
     }
 }
 
-/* @draft 0x005D1B14 ff7 func_005D1B14 */
-S_0044246C_m50 *func_005D1B14(S_005D1B14_8 *arg0, int arg1, int arg2, S_0044246C_m50 *arg3)
+/* WHAT IT DOES: Draws a model of an effect with its fade, texture scroll, palette and mirror
+ *      settings.
+ * HOW: Adds an instance of the model to the drawing list with the present matrix. The fade is a
+ *      level of 4096 or a brightness up to 128 that is doubled. The far colour tints the model;
+ *      the software driver chooses its colour effect by that colour and by the fade. Then come
+ *      the settings left for the next model. Each is cleared once it is used, and all of them
+ *      are cleared while drawing is switched off. The low flags turn the axes of the matrix
+ *      round.
+ * Entry: the request, two values that are not read, and the packet pointer.
+ * Exit: the packet pointer as it came in. */
+/* @implements 0x005D1B14 ff7 DrawEffectModel */
+PsxTexturedPacket *DrawEffectModel(ModelDrawRequest *request, int depthTable, int depthShift, PsxTexturedPacket *packet)
 {
-    int local_40j;
-    S_005D1B14_m3C *local_3Cn;
-    float local_38g;
-    float local_34i;
-    int local_30f;
-    S_00428FFC_mC *local_2Cj;
-    S_005D1B14_m28 *local_28;
-    int local_24e;
-    int local_20b;
-    int local_1Cf;
-    int local_18p;
-    S_00663133_8 *local_14a;
-    S_00428FFC_mC *local_10n;
-    S_0040AA70_m8 *local_Cj;
-    S_00428FFC_mC *local_8h;
-    P_00824EA0 *local_4i;
+    int farColourKept;
+    Matrix4 *mirrored;
+    float scrollVWord;
+    float curScrollU;
+    int tintHeld;
+    int curTexture;
+    ModelDrawState *myDrawState;
+    int textureNumber;
+    int modelColour;
+    int oneAlpha;
+    int textureChoice;
+    PsxTurnMatrix *matrix;
+    Matrix4 *instance;
+    GraphicsState *driver;
+    DrawnPolygonSet *polygonSet;
+    DrawingList *ownModel;
 
-    if (!func_0066BE2F()) {
-        D_00BF80CC = 0;
-        D_00BF80D0 = 0;
-        D_00BF80C0 = 0;
-        D_00BF80D8 = 0;
-        return arg3;
+    if (!IsPrimitiveDrawingOn()) {
+        nextModelVectorSet = 0;
+        nextModelModeSet = 0;
+        nextModelMirrorMode = 0;
+        nextModelTextureSet = 0;
+        return packet;
     }
-    local_4i = arg0->f00;
-    if (local_4i && local_4i->f04) {
-        local_14a = func_00660ACD();
-        local_Cj = func_00675C8B();
-        local_8h = local_4i->f04;
-        local_10n = func_0068DF60((S_0068DF60_8 *)((int)local_8h + 20), (S_0068DF60_C *)*(int *)((char *)local_8h + 40));
-        if (local_10n) {
-            local_10n->f04 = 1e-45f;
-            local_24e = 0;
-            local_2Cj = func_005D1A1A(local_24e, local_8h);
-            local_28 = (S_005D1B14_m28 *)((int)local_10n + 76);
-            if (arg0->f04 & 0x80) {
-                local_1Cf = func_004292B3(arg0->f0A);
-            } else if (arg0->f0A < 128) {
-                local_1Cf = arg0->f0A * 2;
+    ownModel = request->model;
+    if (ownModel && ownModel->contents) {
+        matrix = PsxGetMatrix();
+        driver = GetGraphicsState();
+        polygonSet = (DrawnPolygonSet *)ownModel->contents;
+        instance = AddInstance((InstanceList *)((int)polygonSet + 20), (InstancePool *)*(int *)((char *)polygonSet + 40));
+        if (instance) {
+            *(int *)&instance->m01 = 1;
+            textureNumber = 0;
+            curTexture = FindTextureByNumber(textureNumber, polygonSet);
+            myDrawState = (ModelDrawState *)((int)instance + 76);
+            if (request->flags & 0x80) {
+                oneAlpha = FadeToAlpha(request->fade);
+            } else if (request->fade < 128) {
+                oneAlpha = request->fade * 2;
             } else {
-                local_1Cf = 255;
+                oneAlpha = 255;
             }
-            local_40j = func_00660ADA();
-            local_20b = local_40j;
-            if (local_Cj->fA60 == 1) {
-                local_30f = local_20b & 0xffffff;
-                if (arg0->f04 & 0x10) {
-                    if (local_30f) {
-                        func_0068B6D5(11, (S_0043033C_m14 *)local_28);
+            farColourKept = PsxGetFarColour();
+            modelColour = farColourKept;
+            if (driver->driverKind == 1) {
+                tintHeld = modelColour & 0xffffff;
+                if (request->flags & 0x10) {
+                    if (tintHeld) {
+                        InitVertexEffect(11, myDrawState);
                     } else {
-                        func_0068B6D5(12, (S_0043033C_m14 *)local_28);
+                        InitVertexEffect(12, myDrawState);
                     }
-                } else if (local_30f) {
-                    if (local_1Cf == 255) {
-                        func_0068B6D5(12, (S_0043033C_m14 *)local_28);
+                } else if (tintHeld) {
+                    if (oneAlpha == 255) {
+                        InitVertexEffect(12, myDrawState);
                     } else {
-                        func_0068B6D5(13, (S_0043033C_m14 *)local_28);
+                        InitVertexEffect(13, myDrawState);
                     }
                 } else {
-                    func_0068B6D5(12, (S_0043033C_m14 *)local_28);
+                    InitVertexEffect(12, myDrawState);
                 }
-                local_28->f08 = local_20b;
-                *(u8 *)((char *)local_28 + 11) = local_1Cf;
+                myDrawState->colour = modelColour;
+                *(u8 *)((char *)myDrawState + 11) = oneAlpha;
             } else {
-                if (local_20b == -0x1000000) {
-                    func_0068B6D5(10, (S_0043033C_m14 *)local_28);
+                if (modelColour == -0x1000000) {
+                    InitVertexEffect(10, myDrawState);
                 } else {
-                    func_0068B6D5(9, (S_0043033C_m14 *)local_28);
+                    InitVertexEffect(9, myDrawState);
                 }
-                local_28->f08 = local_20b;
-                *(u8 *)((char *)local_28 + 11) = local_1Cf;
+                myDrawState->colour = modelColour;
+                *(u8 *)((char *)myDrawState + 11) = oneAlpha;
             }
-            local_18p = arg0->f0C & ~0x20;
-            if (local_18p && local_18p < 2) {
-                local_28->f05 = 1;
-                local_2Cj = (S_00428FFC_mC *)*(int *)((char *)local_8h + local_18p * 4 + 156);
+            textureChoice = request->texturePage & ~0x20;
+            if (textureChoice && textureChoice < 2) {
+                myDrawState->textureOn = 1;
+                curTexture = *(int *)((char *)polygonSet + textureChoice * 4 + 156);
             }
-            if (D_00BF80D8) {
-                local_28->f05 = 1;
-                local_2Cj = D_00BF80B4;
-                D_00BF80D8 = 0;
+            if (nextModelTextureSet) {
+                myDrawState->textureOn = 1;
+                curTexture = nextModelTexture;
+                nextModelTextureSet = 0;
             }
-            if (arg0->f08) {
-                local_28->f02 = 2;
-                local_34i = (float)(*(u16 *)((char *)arg0 + 8) & 0xff);
-                local_38g = (float)(*(u16 *)((char *)arg0 + 8) >> 8);
-                local_28->f24 = local_34i * 0.00390625f;
-                local_28->f28 = local_38g * 0.00390625f;
+            if (request->textureScroll) {
+                myDrawState->scrollMode = 2;
+                curScrollU = (float)(*(u16 *)((char *)request + 8) & 0xff);
+                scrollVWord = (float)(*(u16 *)((char *)request + 8) >> 8);
+                myDrawState->scrollU = curScrollU * 0.00390625f;
+                myDrawState->scrollV = scrollVWord * 0.00390625f;
             } else {
-                local_28->f02 = 1;
+                myDrawState->scrollMode = 1;
             }
-            if (arg0->f0E) {
-                local_28->f04 = 1;
-                local_28->f2C = arg0->f0E >> 6;
+            if (request->palette) {
+                myDrawState->paletteOn = 1;
+                myDrawState->palette = request->palette >> 6;
             } else {
-                local_28->f04 = 0;
-                local_28->f2C = 0;
+                myDrawState->paletteOn = 0;
+                myDrawState->palette = 0;
             }
-            if (D_00BF80CC) {
-                local_28->f06 = 1;
-                local_28->f14 = D_00BF80B0;
-                local_28->f18 = D_00BF80BC;
-                local_28->f1C = D_00BF80C8;
-                D_00BF80CC = 0;
+            if (nextModelVectorSet) {
+                myDrawState->vectorOn = 1;
+                myDrawState->vectorX = nextModelVectorX;
+                myDrawState->vectorY = nextModelVectorY;
+                myDrawState->vectorZ = nextModelVectorZ;
+                nextModelVectorSet = 0;
             }
-            if (D_00BF80D0) {
-                local_28->f07 = D_00BF80D4;
-                local_28->f20 = D_00BF80B8;
-                D_00BF80D0 = 0;
+            if (nextModelModeSet) {
+                myDrawState->extraMode = nextModelMode;
+                myDrawState->extraModeValue = nextModelModeValue;
+                nextModelModeSet = 0;
             }
-            if (D_00BF80C0) {
-                local_28->f03 = D_00BF80C0;
-                *(int *)((char *)local_28 + 40) = D_00BF80C4;
-                D_00BF80C0 = 0;
+            if (nextModelMirrorMode) {
+                myDrawState->mirrorMode = nextModelMirrorMode;
+                *(int *)((char *)myDrawState + 40) = nextModelMirrorHeight;
+                nextModelMirrorMode = 0;
             }
-            local_28->f30 = local_2Cj;
-            func_006612A9(local_14a, (S_006612A9_C *)((int)local_10n + 12));
-            if (arg0->f04 & 7) {
-                local_3Cn = (S_005D1B14_m3C *)((int)local_10n + 12);
-                if (arg0->f04 & 1) {
-                    local_3Cn->f00 = -local_3Cn->f00;
-                    local_3Cn->f04 = -local_3Cn->f04;
-                    local_3Cn->f08 = -local_3Cn->f08;
+            myDrawState->texture = curTexture;
+            PsxMatrixToTransposedFloat(matrix, (Matrix4 *)((int)instance + 12));
+            if (request->flags & 7) {
+                mirrored = (Matrix4 *)((int)instance + 12);
+                if (request->flags & 1) {
+                    mirrored->m00 = -mirrored->m00;
+                    mirrored->m01 = -mirrored->m01;
+                    mirrored->m02 = -mirrored->m02;
                 }
-                if (arg0->f04 & 2) {
-                    local_3Cn->f10 = -local_3Cn->f10;
-                    local_3Cn->f14 = -local_3Cn->f14;
-                    local_3Cn->f18 = -local_3Cn->f18;
+                if (request->flags & 2) {
+                    mirrored->m10 = -mirrored->m10;
+                    mirrored->m11 = -mirrored->m11;
+                    mirrored->m12 = -mirrored->m12;
                 }
-                if (arg0->f04 & 4) {
-                    local_3Cn->f20 = -local_3Cn->f20;
-                    local_3Cn->f24 = -local_3Cn->f24;
-                    local_3Cn->f28 = -local_3Cn->f28;
+                if (request->flags & 4) {
+                    mirrored->m20 = -mirrored->m20;
+                    mirrored->m21 = -mirrored->m21;
+                    mirrored->m22 = -mirrored->m22;
                 }
             }
         }
     }
-    return arg3;
+    return packet;
 }
 
 /* WHAT IT DOES: Draws one frame of a sprite animation as textured quads.
- * HOW: Looks up the frame, clamping its number to the last one, and goes through its pieces. For each it
- *      finds the texture set, gets a quad, and writes position, colour and texture coordinates of the four
- *      corners, turned round where the piece asks for it. Each empty if (0) is a test the compiler left
- *      out: no code of it is left, only a gap in the order the registers are used.
- * Entry: the sprite record, two values that are not read, the packet pointer. Exit: the packet pointer as
- *      it came in. */
-/* @implements 0x005D1F6B ff7 func_005D1F6B */
-S_0044246C_m50 *func_005D1F6B(S_005D1F6B_8 *arg0, int arg1, int arg2, S_0044246C_m50 *arg3)
+ * HOW: Looks up the frame, clamping its number to the last one, and goes through its pieces.
+ *      For each it finds the texture set, gets a quad, and writes position, colour and texture
+ *      coordinates of the four corners, turned round where the piece asks for it. Colours of
+ *      128 and more become 255, others are doubled. Each empty if (0) is a test the compiler
+ *      left out: no code of it is left, only a gap in the order the registers are used.
+ * Entry: the sprite record, two values that are not read, the packet pointer.
+ * Exit: the packet pointer as it came in. */
+/* @implements 0x005D1F6B ff7 DrawEffectSpriteFrame */
+PsxTexturedPacket *DrawEffectSpriteFrame(SpriteFrameRequest *request, int depthTable, int depthShift, PsxTexturedPacket *packet)
 {
-    S_00428FFC_mC *local_90h;
-    S_005D1F6B_m8C *local_8Ck;
-    int local_88i;
-    int local_84i;
-    float local_80g;
-    S_00428FFC_mC *local_7Cj;
-    float local_78g;
-    int local_74h;
-    float local_70h;
-    int local_6Ch;
-    float local_68e;
-    int local_64f[1];
-    S_00428FFC_mC *local_60f;
-    int local_5Cf;
-    float local_58c;
-    float local_54d;
-    int local_50d;
-    float local_4Cg;
-    float local_48a;
-    float local_44a;
-    float local_40c;
-    float local_3Cf;
-    float local_38;
-    float local_34p;
-    float local_30a;
-    int local_2Cd;
-    int local_28a;
-    S_005D1F6B_m24 *local_24n;
-    S_005D1F6B_m20 *local_20n;
-    int local_1C;
-    int local_18o;
-    S_00428FFC_mC *local_14;
-    S_0040AA70_m8 *local_10l;
-    S_00663133_8 *local_Cl;
-    P_00824EA0 *local_8i;
-    P_00824EA0 *local_4i;
+    int myPaletteRow;
+    TextureImageData *imageHere;
+    int paletteYNow;
+    int ownPaletteX;
+    float thisUpperV;
+    SpriteFrameQuad *quadHere;
+    float height;
+    int index;
+    float secondUKept;
+    int blueHere;
+    float firstU;
+    int colour[1];
+    int depthHeld;
+    int ownGreen;
+    float x;
+    float myColumns;
+    int curRed;
+    float originV;
+    float originU;
+    float acrossU;
+    float yNow;
+    float oneWide;
+    float spanV;
+    float texelsDownWord;
+    float bottomV;
+    int textureIndex;
+    int piecesLeftHere;
+    SpriteAnimationPiece *piece;
+    SpriteAnimationFrame *frameRef;
+    int ownPaletteNow;
+    int myFrameNumber;
+    int added;
+    GraphicsState *theDriver;
+    PsxTurnMatrix *theMatrix;
+    DrawingList *sheet;
+    DrawingList *animationRef;
 
-    if (!func_0066BE2F()) {
-        return arg3;
+    if (!IsPrimitiveDrawingOn()) {
+        return packet;
     }
-    local_Cl = func_00660ACD();
-    local_4i = arg0->f00;
-    local_8i = arg0->f04;
-    if (local_4i && (local_8i && (local_8i->f0C && local_8i->f0C->f14))) {
-        local_18o = arg0->f0C;
-        local_1C = 0;
-        if (local_18o & 0x8000) {
-            local_1C = 1;
+    theMatrix = PsxGetMatrix();
+    animationRef = request->animation;
+    sheet = request->texture;
+    if (animationRef && (sheet && (sheet->renderSet && sheet->renderSet->texture))) {
+        myFrameNumber = request->frame;
+        ownPaletteNow = 0;
+        if (myFrameNumber & 0x8000) {
+            ownPaletteNow = 1;
         }
-        local_18o &= ~0x8000;
-        if (local_18o >= local_4i->f00->f04) {
-            local_18o = local_4i->f00->f04 - 1;
+        myFrameNumber &= ~0x8000;
+        if (myFrameNumber >= animationRef->kind->frameCount) {
+            myFrameNumber = animationRef->kind->frameCount - 1;
         }
-        if (local_18o >= 0 && local_18o < local_4i->f00->f04) {
-            local_10l = func_00675C8B();
-            local_20n = (S_005D1F6B_m20 *)((int)local_4i->f04 + local_18o * 8);
-            local_24n = local_20n->f04;
-            for (local_28a = local_20n->f00->f02; local_28a > 0; local_28a--) {
-                if ((int)local_4i->f0C > 1) {
-                    local_8i = 0;
-                    for (local_2Cd = 0; local_4i->f0C; local_2Cd++) {
-                        if (local_24n->f0C == *(int *)((char *)local_4i + local_2Cd * 4 + 16)) {
-                            local_8i = (P_00824EA0 *)*(int *)((char *)local_4i + local_2Cd * 4 + 32);
+        if (myFrameNumber >= 0 && myFrameNumber < animationRef->kind->frameCount) {
+            theDriver = GetGraphicsState();
+            frameRef = (SpriteAnimationFrame *)(animationRef->contents + myFrameNumber * 8);
+            piece = frameRef->pieces;
+            for (piecesLeftHere = frameRef->frameHeader->pieceCount; piecesLeftHere > 0; piecesLeftHere--) {
+                if ((int)animationRef->renderSet > 1) {
+                    sheet = 0;
+                    for (textureIndex = 0; animationRef->renderSet; textureIndex++) {
+                        if (piece->texturePage == *(int *)((char *)animationRef + textureIndex * 4 + 16)) {
+                            sheet = (DrawingList *)*(int *)((char *)animationRef + textureIndex * 4 + 32);
                             break;
                         }
                     }
                 }
-                local_14 = func_006715EB((S_00428FFC_mC *)local_8i);
-                if (local_14) {
-                    local_60f = 0;
-                    local_50d = arg0->f08;
-                    if (local_50d >= 128) {
-                        local_50d = 255;
+                added = (int)AddSpriteInstance(sheet);
+                if (added) {
+                    depthHeld = 0;
+                    curRed = request->red;
+                    if (curRed >= 128) {
+                        curRed = 255;
                     } else {
-                        local_50d *= 2;
+                        curRed *= 2;
                     }
-                    local_5Cf = arg0->f09;
-                    if (local_5Cf >= 128) {
-                        local_5Cf = 255;
+                    ownGreen = request->green;
+                    if (ownGreen >= 128) {
+                        ownGreen = 255;
                     } else {
-                        local_5Cf *= 2;
+                        ownGreen *= 2;
                     }
-                    local_6Ch = arg0->f0A;
-                    if (local_6Ch >= 128) {
-                        local_6Ch = 255;
+                    blueHere = request->blue;
+                    if (blueHere >= 128) {
+                        blueHere = 255;
                     } else {
-                        local_6Ch *= 2;
+                        blueHere *= 2;
                     }
-                    *(u8 *)((char *)local_64f + 2) = local_50d;
-                    *(u8 *)((char *)local_64f + 1) = local_5Cf;
-                    *(u8 *)local_64f = local_6Ch;
-                    *(u8 *)((char *)local_64f + 3) = local_8i->f14->f34->f5C;
-                    local_58c = (float)(local_24n->f04 * 8);
-                    local_40c = (float)(local_24n->f06 * 8);
-                    local_3Cf = (float)((local_24n->f10 & 0xff) * 8);
-                    local_78g = (float)((local_24n->f12 & 0xff) * 8);
-                    local_48a = (float)local_24n->f08 * local_8i->f24 + local_8i->f24 / 2.0f;
-                    local_4Cg = (float)local_24n->f0A * local_8i->f28 + local_8i->f28 / 2.0f;
-                    local_54d = (float)((local_24n->f10 & 0xff) - 1);
-                    local_34p = (float)((local_24n->f12 & 0xff) - 1);
-                    local_44a = local_8i->f24 * local_54d;
-                    local_38 = local_8i->f28 * local_34p;
-                    local_74h = 0;
-                    local_7Cj = (S_00428FFC_mC *)*(int *)((char *)local_14 + 8);
-                    if (local_24n->f00 & 1) {
-                        local_70h = local_48a;
-                        local_68e = local_48a + local_44a;
+                    *(u8 *)((char *)colour + 2) = curRed;
+                    *(u8 *)((char *)colour + 1) = ownGreen;
+                    *(u8 *)colour = blueHere;
+                    *(u8 *)((char *)colour + 3) = sheet->polygonSet->renderState->alpha;
+                    x = (float)(piece->x * 8);
+                    yNow = (float)(piece->y * 8);
+                    oneWide = (float)((piece->width & 0xff) * 8);
+                    height = (float)((piece->height & 0xff) * 8);
+                    originU = (float)piece->u * sheet->texelWidth + sheet->texelWidth / 2.0f;
+                    originV = (float)piece->v * sheet->texelHeight + sheet->texelHeight / 2.0f;
+                    myColumns = (float)((piece->width & 0xff) - 1);
+                    texelsDownWord = (float)((piece->height & 0xff) - 1);
+                    acrossU = sheet->texelWidth * myColumns;
+                    spanV = sheet->texelHeight * texelsDownWord;
+                    index = 0;
+                    quadHere = (SpriteFrameQuad *)*(int *)((char *)added + 8);
+                    if (piece->mirrorFlags & 1) {
+                        secondUKept = originU;
+                        firstU = originU + acrossU;
                     } else {
-                        local_68e = local_48a;
-                        local_70h = local_48a + local_44a;
+                        firstU = originU;
+                        secondUKept = originU + acrossU;
                     }
-                    if (local_24n->f00 & 2) {
-                        local_30a = local_4Cg;
-                        local_80g = local_4Cg + local_38;
+                    if (piece->mirrorFlags & 2) {
+                        bottomV = originV;
+                        thisUpperV = originV + spanV;
                     } else {
-                        local_80g = local_4Cg;
-                        local_30a = local_4Cg + local_38;
+                        thisUpperV = originV;
+                        bottomV = originV + spanV;
                     }
-                    *(int *)((char *)local_7Cj + local_74h * 12 + 12) = *(int *)&local_58c;
-                    *(int *)((char *)local_7Cj + local_74h * 12 + 16) = *(int *)&local_40c;
-                    *(int *)((char *)local_7Cj + local_74h * 12 + 20) = (int)local_60f;
-                    *(int *)((char *)local_7Cj + local_74h * 4 + 92) = local_64f[0];
-                    *(int *)((char *)local_7Cj + local_74h * 8 + 60) = *(int *)&local_68e;
-                    *(int *)((char *)local_7Cj + local_74h * 8 + 64) = *(int *)&local_80g;
-                    local_74h++;
-                    *(int *)((char *)local_7Cj + local_74h * 12 + 12) = *(int *)&local_58c;
-                    *(float *)((char *)local_7Cj + local_74h * 12 + 16) = local_40c + local_78g;
-                    *(int *)((char *)local_7Cj + local_74h * 12 + 20) = (int)local_60f;
-                    *(int *)((char *)local_7Cj + local_74h * 4 + 92) = local_64f[0];
-                    *(int *)((char *)local_7Cj + local_74h * 8 + 60) = *(int *)&local_68e;
-                    *(int *)((char *)local_7Cj + local_74h * 8 + 64) = *(int *)&local_30a;
-                    local_74h++;
-                    *(float *)((char *)local_7Cj + local_74h * 12 + 12) = local_58c + local_3Cf;
-                    *(int *)((char *)local_7Cj + local_74h * 12 + 16) = *(int *)&local_40c;
-                    *(int *)((char *)local_7Cj + local_74h * 12 + 20) = (int)local_60f;
-                    *(int *)((char *)local_7Cj + local_74h * 4 + 92) = local_64f[0];
-                    *(int *)((char *)local_7Cj + local_74h * 8 + 60) = *(int *)&local_70h;
-                    *(int *)((char *)local_7Cj + local_74h * 8 + 64) = *(int *)&local_80g;
-                    local_74h++;
-                    *(float *)((char *)local_7Cj + local_74h * 12 + 12) = local_58c + local_3Cf;
-                    *(float *)((char *)local_7Cj + local_74h * 12 + 16) = local_40c + local_78g;
-                    *(int *)((char *)local_7Cj + local_74h * 12 + 20) = (int)local_60f;
-                    *(int *)((char *)local_7Cj + local_74h * 4 + 92) = local_64f[0];
-                    *(int *)((char *)local_7Cj + local_74h * 8 + 60) = *(int *)&local_70h;
-                    *(int *)((char *)local_7Cj + local_74h * 8 + 64) = *(int *)&local_30a;
-                    if (local_1C) {
-                        local_7Cj->f80 = (S_00428FFC_mC *)(arg0->f0E >> 6);
+                    *(int *)((char *)quadHere + index * 12 + 12) = *(int *)&x;
+                    *(int *)((char *)quadHere + index * 12 + 16) = *(int *)&yNow;
+                    *(int *)((char *)quadHere + index * 12 + 20) = depthHeld;
+                    *(int *)((char *)quadHere + index * 4 + 92) = colour[0];
+                    *(int *)((char *)quadHere + index * 8 + 60) = *(int *)&firstU;
+                    *(int *)((char *)quadHere + index * 8 + 64) = *(int *)&thisUpperV;
+                    index++;
+                    *(int *)((char *)quadHere + index * 12 + 12) = *(int *)&x;
+                    *(float *)((char *)quadHere + index * 12 + 16) = yNow + height;
+                    *(int *)((char *)quadHere + index * 12 + 20) = depthHeld;
+                    *(int *)((char *)quadHere + index * 4 + 92) = colour[0];
+                    *(int *)((char *)quadHere + index * 8 + 60) = *(int *)&firstU;
+                    *(int *)((char *)quadHere + index * 8 + 64) = *(int *)&bottomV;
+                    index++;
+                    *(float *)((char *)quadHere + index * 12 + 12) = x + oneWide;
+                    *(int *)((char *)quadHere + index * 12 + 16) = *(int *)&yNow;
+                    *(int *)((char *)quadHere + index * 12 + 20) = depthHeld;
+                    *(int *)((char *)quadHere + index * 4 + 92) = colour[0];
+                    *(int *)((char *)quadHere + index * 8 + 60) = *(int *)&secondUKept;
+                    *(int *)((char *)quadHere + index * 8 + 64) = *(int *)&thisUpperV;
+                    index++;
+                    *(float *)((char *)quadHere + index * 12 + 12) = x + oneWide;
+                    *(float *)((char *)quadHere + index * 12 + 16) = yNow + height;
+                    *(int *)((char *)quadHere + index * 12 + 20) = depthHeld;
+                    *(int *)((char *)quadHere + index * 4 + 92) = colour[0];
+                    *(int *)((char *)quadHere + index * 8 + 60) = *(int *)&secondUKept;
+                    *(int *)((char *)quadHere + index * 8 + 64) = *(int *)&bottomV;
+                    if (ownPaletteNow) {
+                        quadHere->palette = request->palette >> 6;
                     } else {
-                        local_8Ck = local_8i->f0C->f14->f84;
-                        local_84i = (local_24n->f0E & 0x3f) * 16;
-                        local_88i = local_24n->f0E >> 6;
+                        imageHere = sheet->renderSet->texture->image;
+                        ownPaletteX = (piece->palette & 0x3f) * 16;
+                        paletteYNow = piece->palette >> 6;
                         if (0) {
                             /* left out by the compiler */
                         }
                         if (0) {
                             /* left out by the compiler */
                         }
-                        local_90h = (S_00428FFC_mC *)(local_88i - local_8Ck->fE0);
-                        if ((int)local_90h < 0) {
-                            local_90h = 0;
+                        myPaletteRow = paletteYNow - imageHere->firstPaletteRow;
+                        if (myPaletteRow < 0) {
+                            myPaletteRow = 0;
                         }
-                        local_7Cj->f80 = local_90h;
+                        quadHere->palette = myPaletteRow;
                     }
-                    func_006612A9(local_Cl, (S_006612A9_C *)((int)local_14 + 12));
+                    PsxMatrixToTransposedFloat(theMatrix, (Matrix4 *)(added + 12));
                 }
-                local_24n++;
+                piece++;
             }
         }
     }
-    return arg3;
+    return packet;
 }
 
 /* WHAT IT DOES: Draws one sprite as a textured quad.
- * HOW: Takes the texture page and the palette from the sprite record, gets a quad, and writes position,
- *      colour and texture coordinates of its four corners. Colours of 128 and more become 255, others are
- *      doubled. Each empty if (0) is a test the compiler left out: no code of it is left, only a gap in the
- *      order the registers are used.
- * Entry: the sprite record, two values that are not read, the packet pointer. Exit: the packet pointer as
- *      it came in. */
-/* @implements 0x005D2532 ff7 func_005D2532 */
-S_0044246C_m50 *func_005D2532(S_005D2532_8 *arg0, int arg1, int arg2, S_0044246C_m50 *arg3)
+ * HOW: Takes the texture page and the palette from the sprite record, gets a quad, and writes
+ *      position, colour and texture coordinates of its four corners. The palette counts from
+ *      the first one of the texture. The page is worked out for pictures of 4 and 8 bits, but
+ *      nothing reads it. Colours of 128 and more become 255, others are doubled. Each empty if
+ *      (0) is a test the compiler left out: no code of it is left, only a gap in the order the
+ *      registers are used.
+ * Entry: the sprite record, two values that are not read, the packet pointer.
+ * Exit: the packet pointer as it came in. */
+/* @implements 0x005D2532 ff7 DrawEffectSprite */
+PsxTexturedPacket *DrawEffectSprite(SpriteRectRequest *request, int depthTable, int depthShift, PsxTexturedPacket *packet)
 {
-    S_005F42BB_m4 *local_78h;
-    S_00428FFC_mC *local_74j;
-    float local_70j;
-    int local_6Cj;
-    float local_68g;
-    int local_64h;
-    S_00428FFC_mC *local_60h;
-    int local_5Ch[1];
-    S_00428FFC_mC *local_58e;
-    int local_54f;
-    float local_50f;
-    float local_4Cf;
-    int local_48c;
-    float local_44d;
-    float local_40e;
-    float local_3Ce;
-    float local_38b;
-    float local_34c;
-    float local_30p;
-    float local_2Cc;
-    float local_28a;
-    S_00428FFC_mC *local_24a;
-    int local_20n;
-    int local_1Ca;
-    S_00663133_8 *local_18o;
-    S_00428FFC_mC *local_14o;
-    S_00428FFC_mC *local_10l;
-    S_00428FFC_mC *local_Ck;
-    int local_8i;
-    int local_4i;
+    MemoryBlock *upperV;
+    SpriteRectQuad *thisQuad;
+    float height;
+    int index;
+    float secondUKept;
+    int blue;
+    int firstU;
+    int colourBytes[1];
+    int thisDepth;
+    int green;
+    float x;
+    float myColumns;
+    int red;
+    float originV;
+    float originU;
+    float acrossU;
+    float yNow;
+    float oneWide;
+    float spanV;
+    float texelsDownWord;
+    float bottomV;
+    SpriteSheetImage *myImage;
+    int paletteY;
+    int paletteX;
+    PsxTurnMatrix *matrixKept;
+    int paletteRowHere;
+    DrawingList *textureHere;
+    int instanceHere;
+    int blendMode;
+    int pageNumber;
 
-    if (!func_0066BE2F()) {
-        return arg3;
+    if (!IsPrimitiveDrawingOn()) {
+        return packet;
     }
-    local_10l = arg0->f10;
-    if (local_10l) {
-        local_24a = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)*(int *)((char *)local_10l + 12) + 20) + 132);
-        switch ((int)local_24a->f38) {
+    textureHere = request->texture;
+    if (textureHere) {
+        myImage = (SpriteSheetImage *)*(int *)((char *)*(int *)((char *)*(int *)((char *)textureHere + 12) + 20) + 132);
+        switch (myImage->bitsPerPixel) {
         case 4:
-            local_8i = (arg0->f0C & 0x60) >> 5;
-            local_4i = arg0->f0C & ~0x60;
+            blendMode = (request->texturePage & 0x60) >> 5;
+            pageNumber = request->texturePage & ~0x60;
             break;
         case 8:
-            local_8i = (arg0->f0C & 0x180) >> 7;
-            local_4i = arg0->f0C & ~0x180;
+            blendMode = (request->texturePage & 0x180) >> 7;
+            pageNumber = request->texturePage & ~0x180;
         }
-        local_1Ca = (arg0->f0E & 0x3f) * 16;
-        local_20n = arg0->f0E >> 6;
+        paletteX = (request->palette & 0x3f) * 16;
+        paletteY = request->palette >> 6;
         if (0) {
             /* left out by the compiler */
         }
         if (0) {
             /* left out by the compiler */
         }
-        local_14o = (S_00428FFC_mC *)(local_20n - (int)local_24a->fE0);
-        if ((int)local_14o < 0) {
-            local_14o = 0;
+        paletteRowHere = paletteY - (int)myImage->firstPaletteRow;
+        if (paletteRowHere < 0) {
+            paletteRowHere = 0;
         }
-        local_18o = func_00660ACD();
-        local_Ck = func_006715EB(local_10l);
-        if (local_Ck) {
-            local_58e = 0;
-            local_48c = arg0->f08;
-            if (local_48c >= 128) {
-                local_48c = 255;
+        matrixKept = PsxGetMatrix();
+        instanceHere = (int)AddSpriteInstance(textureHere);
+        if (instanceHere) {
+            thisDepth = 0;
+            red = request->red;
+            if (red >= 128) {
+                red = 255;
             } else {
-                local_48c *= 2;
+                red *= 2;
             }
-            local_54f = arg0->f09;
-            if (local_54f >= 128) {
-                local_54f = 255;
+            green = request->green;
+            if (green >= 128) {
+                green = 255;
             } else {
-                local_54f *= 2;
+                green *= 2;
             }
-            local_64h = arg0->f0A;
-            if (local_64h >= 128) {
-                local_64h = 255;
+            blue = request->blue;
+            if (blue >= 128) {
+                blue = 255;
             } else {
-                local_64h *= 2;
+                blue *= 2;
             }
-            *(u8 *)((char *)local_5Ch + 2) = local_48c;
-            *(u8 *)((char *)local_5Ch + 1) = local_54f;
-            *(u8 *)local_5Ch = local_64h;
-            *(u8 *)((char *)local_5Ch + 3) = *(u8 *)((char *)*(int *)((char *)*(int *)((char *)local_10l + 20) + 52) + 92);
-            local_50f = (float)(arg0->f00 * 8);
-            local_38b = (float)(arg0->f02 * 8);
-            local_34c = (float)((arg0->f06 & 0xff) * 8);
-            local_70j = (float)((arg0->f07 & 0xff) * 8);
-            local_40e = (float)arg0->f04 * local_10l->f24 + local_10l->f24 / 2.0f;
-            local_44d = (float)arg0->f05 * local_10l->f28 + local_10l->f28 / 2.0f;
-            local_4Cf = (float)(arg0->f06 - 1);
-            local_2Cc = (float)(arg0->f07 - 1);
-            local_3Ce = local_10l->f24 * local_4Cf;
-            local_30p = local_10l->f28 * local_2Cc;
-            local_6Cj = 0;
-            local_74j = (S_00428FFC_mC *)*(int *)((char *)local_Ck + 8);
-            local_60h = (S_00428FFC_mC *)*(int *)&local_40e;
-            local_68g = local_40e + local_3Ce;
-            local_78h = (S_005F42BB_m4 *)*(int *)&local_44d;
-            local_28a = local_44d + local_30p;
-            *(int *)((char *)local_74j + local_6Cj * 12 + 12) = *(int *)&local_50f;
-            *(int *)((char *)local_74j + local_6Cj * 12 + 16) = *(int *)&local_38b;
-            *(int *)((char *)local_74j + local_6Cj * 12 + 20) = (int)local_58e;
-            *(int *)((char *)local_74j + local_6Cj * 4 + 92) = local_5Ch[0];
-            *(int *)((char *)local_74j + local_6Cj * 8 + 60) = (int)local_60h;
-            *(int *)((char *)local_74j + local_6Cj * 8 + 64) = (int)local_78h;
-            local_6Cj++;
-            *(int *)((char *)local_74j + local_6Cj * 12 + 12) = *(int *)&local_50f;
-            *(float *)((char *)local_74j + local_6Cj * 12 + 16) = local_38b + local_70j;
-            *(int *)((char *)local_74j + local_6Cj * 12 + 20) = (int)local_58e;
-            *(int *)((char *)local_74j + local_6Cj * 4 + 92) = local_5Ch[0];
-            *(int *)((char *)local_74j + local_6Cj * 8 + 60) = (int)local_60h;
-            *(int *)((char *)local_74j + local_6Cj * 8 + 64) = *(int *)&local_28a;
-            local_6Cj++;
-            *(float *)((char *)local_74j + local_6Cj * 12 + 12) = local_50f + local_34c;
-            *(int *)((char *)local_74j + local_6Cj * 12 + 16) = *(int *)&local_38b;
-            *(int *)((char *)local_74j + local_6Cj * 12 + 20) = (int)local_58e;
-            *(int *)((char *)local_74j + local_6Cj * 4 + 92) = local_5Ch[0];
-            *(int *)((char *)local_74j + local_6Cj * 8 + 60) = *(int *)&local_68g;
-            *(int *)((char *)local_74j + local_6Cj * 8 + 64) = (int)local_78h;
-            local_6Cj++;
-            *(float *)((char *)local_74j + local_6Cj * 12 + 12) = local_50f + local_34c;
-            *(float *)((char *)local_74j + local_6Cj * 12 + 16) = local_38b + local_70j;
-            *(int *)((char *)local_74j + local_6Cj * 12 + 20) = (int)local_58e;
-            *(int *)((char *)local_74j + local_6Cj * 4 + 92) = local_5Ch[0];
-            *(int *)((char *)local_74j + local_6Cj * 8 + 60) = *(int *)&local_68g;
-            *(int *)((char *)local_74j + local_6Cj * 8 + 64) = *(int *)&local_28a;
-            local_74j->f80 = local_14o;
-            func_006612A9(local_18o, (S_006612A9_C *)((int)local_Ck + 12));
+            *(u8 *)((char *)colourBytes + 2) = red;
+            *(u8 *)((char *)colourBytes + 1) = green;
+            *(u8 *)colourBytes = blue;
+            *(u8 *)((char *)colourBytes + 3) = *(u8 *)((char *)*(int *)((char *)*(int *)((char *)textureHere + 20) + 52) + 92);
+            x = (float)(request->x * 8);
+            yNow = (float)(request->y * 8);
+            oneWide = (float)((request->width & 0xff) * 8);
+            height = (float)((request->height & 0xff) * 8);
+            originU = (float)request->u * textureHere->texelWidth + textureHere->texelWidth / 2.0f;
+            originV = (float)request->v * textureHere->texelHeight + textureHere->texelHeight / 2.0f;
+            myColumns = (float)(request->width - 1);
+            texelsDownWord = (float)(request->height - 1);
+            acrossU = textureHere->texelWidth * myColumns;
+            spanV = textureHere->texelHeight * texelsDownWord;
+            index = 0;
+            thisQuad = (SpriteRectQuad *)*(int *)((char *)instanceHere + 8);
+            firstU = *(int *)&originU;
+            secondUKept = originU + acrossU;
+            upperV = (MemoryBlock *)*(int *)&originV;
+            bottomV = originV + spanV;
+            *(int *)((char *)thisQuad + index * 12 + 12) = *(int *)&x;
+            *(int *)((char *)thisQuad + index * 12 + 16) = *(int *)&yNow;
+            *(int *)((char *)thisQuad + index * 12 + 20) = thisDepth;
+            *(int *)((char *)thisQuad + index * 4 + 92) = colourBytes[0];
+            *(int *)((char *)thisQuad + index * 8 + 60) = firstU;
+            *(int *)((char *)thisQuad + index * 8 + 64) = (int)upperV;
+            index++;
+            *(int *)((char *)thisQuad + index * 12 + 12) = *(int *)&x;
+            *(float *)((char *)thisQuad + index * 12 + 16) = yNow + height;
+            *(int *)((char *)thisQuad + index * 12 + 20) = thisDepth;
+            *(int *)((char *)thisQuad + index * 4 + 92) = colourBytes[0];
+            *(int *)((char *)thisQuad + index * 8 + 60) = firstU;
+            *(int *)((char *)thisQuad + index * 8 + 64) = *(int *)&bottomV;
+            index++;
+            *(float *)((char *)thisQuad + index * 12 + 12) = x + oneWide;
+            *(int *)((char *)thisQuad + index * 12 + 16) = *(int *)&yNow;
+            *(int *)((char *)thisQuad + index * 12 + 20) = thisDepth;
+            *(int *)((char *)thisQuad + index * 4 + 92) = colourBytes[0];
+            *(int *)((char *)thisQuad + index * 8 + 60) = *(int *)&secondUKept;
+            *(int *)((char *)thisQuad + index * 8 + 64) = (int)upperV;
+            index++;
+            *(float *)((char *)thisQuad + index * 12 + 12) = x + oneWide;
+            *(float *)((char *)thisQuad + index * 12 + 16) = yNow + height;
+            *(int *)((char *)thisQuad + index * 12 + 20) = thisDepth;
+            *(int *)((char *)thisQuad + index * 4 + 92) = colourBytes[0];
+            *(int *)((char *)thisQuad + index * 8 + 60) = *(int *)&secondUKept;
+            *(int *)((char *)thisQuad + index * 8 + 64) = *(int *)&bottomV;
+            thisQuad->palette = paletteRowHere;
+            PsxMatrixToTransposedFloat(matrixKept, (Matrix4 *)(instanceHere + 12));
         }
     }
-    return arg3;
+    return packet;
 }

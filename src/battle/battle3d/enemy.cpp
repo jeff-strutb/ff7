@@ -1,228 +1,240 @@
 #include "game.h"
 
-/* @draft 0x005E3870 ff7 func_005E3870 */
-S_00428FFC_mC *func_005E3870(S_005DFD30_8 *arg0, S_00673C7E_8 *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Reads the data file of an enemy or effect creature and makes a battle model of
+ *      it.
+ * HOW: The file starts with the number of its sections and their offsets. An enemy has the
+ *      skeleton, the header data with the scripts, the animations and at the end the picture,
+ *      which is written to a TIM file and loaded from there. When the count of sections less
+ *      three is 33, the enemy carries a weapon: 16 animations for the body, 16 for the weapon
+ *      and the weapon in the section before the picture; enemy 319 is left out of this rule. An
+ *      effect creature has offsets counted in words of four bytes, no picture, no header data
+ *      and one animation. When converted files are to be written, the parts and a summary of
+ *      kind 0 go to files as well. The texts for the log are never written.
+ * Entry: the options for the model, the options for the driver, the name of the file.
+ * Exit: the model, or 0 without a file or picture. */
+/* @implements 0x005E3870 ff7 LoadEnemyDatFile */
+int LoadEnemyDatFile(ModelLoadOptions *options, GraphicsLoadOptions *loadOptions, MemoryBlock *fileName)
 {
-    S_00428FFC_mC *local_3C4c;
-    int *local_3C0c;
-    int local_3BCg;
-    int local_3B8d;
-    u16 *local_3B4d;
-    S_00428FFC_mC *local_3B0b;
-    int local_3AC;
-    int local_3A8a;
-    u16 *local_3A4;
-    S_00428FFC_mC *local_3A0c;
-    int local_39Ch;
-    int *local_398a;
-    S_00428FFC_mC *local_394b;
-    int local_390c;
-    int local_38Cf;
-    int local_388c;
-    S_00428FFC_mC *local_384p;
-    int local_380p;
-    int local_37Cc;
-    int local_378;
-    int local_374a;
-    int local_370a;
-    int local_36Ca;
-    int local_368n[50];
-    int local_2A0n;
-    int local_29Cg;
-    int local_298c;
-    int *local_294a;
-    int local_290a[50];
-    int local_1C8k[50];
-    int local_100e;
-    int local_FCk;
-    int local_F8h;
-    int *local_F4e;
-    int local_F0e;
-    S_00428FFC_mC *local_ECi;
-    int local_E8f;
-    int local_E4f;
-    S_005F42BB_m4 *local_E0c;
-    S_00428FFC_mC *local_DCf;
-    S_00695761_mD0 *local_D8c;
-    int local_D4d;
-    S_005F42BB_m4 *local_D0e;
-    int local_CCh[51];
+    RenderState *summaryHeld;
+    int *weaponSourceNow;
+    int weaponStart;
+    int myWeaponEntries;
+    u16 *theWeaponPacked;
+    int ownWeaponAnimation;
+    int sectionStartNow;
+    int bodyEntries;
+    u16 *packed;
+    int bodyAnimation;
+    int headerData;
+    int *theBones;
+    int animationFile;
+    int lastSectionWord;
+    int bodySection;
+    int oneWeaponAnimationCount;
+    int built;
+    int bodyAnimationCount;
+    int theHasWeapon;
+    int weaponsInFile;
+    int imageSection;
+    int pictureSize;
+    int thisSection;
+    int baseNameHere[50];
+    int myScale;
+    int animationTotalUsed;
+    int sectionCount;
+    int *table;
+    int thePictureName[50];
+    int logText[50];
+    int myNoPicture;
+    int number;
+    int oneViaFile;
+    int *reader;
+    int sectionEnd;
+    int textures;
+    int fileSizeUsed;
+    int frames;
+    MemoryBlock *fileData;
+    int model;
+    TimImage *timImage;
+    int oneSectionSize;
+    MemoryBlock *thisBase;
+    int thisOldFolder[51];
 
-    local_F8h = 0;
-    local_D8c = 0;
-    local_DCf = 0;
-    func_005DFD78((int *)(int)local_CCh);
-    local_100e = 1;
-    local_E0c = func_0067DF89((int *)(int)&local_E8f, (char *)arg2);
-    if (local_E0c) {
-        local_D0e = local_E0c;
-        local_F4e = (int *)local_D0e;
-        local_298c = *local_F4e;
-        local_F4e++;
-        local_294a = local_F4e;
+    oneViaFile = 0;
+    timImage = 0;
+    model = 0;
+    EnterBattleDataDir(thisOldFolder);
+    myNoPicture = 1;
+    fileData = LoadWholeFile(&fileSizeUsed, (char *)fileName);
+    if (fileData) {
+        thisBase = fileData;
+        reader = (int *)thisBase;
+        sectionCount = *reader;
+        reader++;
+        table = reader;
         if (0) {
-            sprintf((int)local_1C8k, (int)"%s  TOTAL DATA %d \n", (int)arg2, local_298c);
-            func_006648F0((char *)(int)local_1C8k);
+            sprintf((int)logText, (int)"%s  TOTAL DATA %d \n", (int)fileName, sectionCount);
+            LogText((char *)logText);
         }
         if (0) {
-            for (local_36Ca = 0; local_36Ca < local_298c; local_36Ca++) {
-                sprintf((int)local_1C8k, (int)"OFFSET %d %d \n", local_36Ca, local_294a[local_36Ca]);
-                func_006648F0((char *)(int)local_1C8k);
+            for (thisSection = 0; thisSection < sectionCount; thisSection++) {
+                sprintf((int)logText, (int)"OFFSET %d %d \n", thisSection, table[thisSection]);
+                LogText((char *)logText);
             }
         }
-        *(int *)&local_F4e += local_298c * 4;
-        if (arg0->f24) {
-            local_2A0n = 4;
-            local_100e = 0;
+        *(int *)&reader += sectionCount * 4;
+        if (options->effectCreature) {
+            myScale = 4;
+            myNoPicture = 0;
         } else {
-            local_2A0n = 1;
-            func_0067E201(arg2, (s8 *)(int)local_368n);
-            sprintf((int)local_290a, (int)"%s.TIM", (int)local_368n);
-            local_374a = local_298c - 1;
-            local_370a = local_E8f - local_294a[local_374a] * local_2A0n;
-            func_0067DFA0(local_370a, (S_00428FFC_mC *)(int)local_290a, (S_00428FFC_mC *)((int)local_D0e + local_294a[local_374a]));
-            local_D8c = func_00695C58((S_00428FFC_mC *)(int)local_290a);
-            if (local_D8c) {
-                local_100e = 0;
+            myScale = 1;
+            RemoveFileExtension(fileName, (s8 *)baseNameHere);
+            sprintf((int)thePictureName, (int)"%s.TIM", (int)baseNameHere);
+            imageSection = sectionCount - 1;
+            pictureSize = fileSizeUsed - table[imageSection] * myScale;
+            SaveWholeFile(pictureSize, thePictureName, (int)thisBase + table[imageSection]);
+            timImage = LoadTimImage((MemoryBlock *)thePictureName);
+            if (timImage) {
+                myNoPicture = 0;
             }
         }
-        if (!local_100e) {
-            if (arg0->f24) {
-                local_37Cc = 0;
-                local_29Cg = 1;
-                local_378 = 0;
-                local_380p = local_29Cg;
-                local_388c = 0;
+        if (!myNoPicture) {
+            if (options->effectCreature) {
+                theHasWeapon = 0;
+                animationTotalUsed = 1;
+                weaponsInFile = 0;
+                bodyAnimationCount = animationTotalUsed;
+                oneWeaponAnimationCount = 0;
             } else {
-                local_29Cg = local_298c - 3;
-                local_37Cc = 0;
-                if (local_29Cg == 33) {
-                    local_37Cc = 1;
-                    if (arg0->f20) {
-                        local_37Cc = 0;
+                animationTotalUsed = sectionCount - 3;
+                theHasWeapon = 0;
+                if (animationTotalUsed == 33) {
+                    theHasWeapon = 1;
+                    if (options->allAnimationsOfBody) {
+                        theHasWeapon = 0;
                     }
                 }
-                if (local_37Cc) {
-                    local_378 = 1;
-                    local_380p = 16;
-                    local_388c = 16;
+                if (theHasWeapon) {
+                    weaponsInFile = 1;
+                    bodyAnimationCount = 16;
+                    oneWeaponAnimationCount = 16;
                 } else {
-                    local_378 = 0;
-                    local_380p = local_29Cg;
-                    local_388c = 0;
+                    weaponsInFile = 0;
+                    bodyAnimationCount = animationTotalUsed;
+                    oneWeaponAnimationCount = 0;
                 }
                 if (0) {
-                    sprintf((int)local_1C8k, (int)"TOTAL ANIMATIONS %d WEAPONS %d \n", local_380p, local_378);
-                    func_006648F0((char *)(int)local_1C8k);
+                    sprintf((int)logText, (int)"TOTAL ANIMATIONS %d WEAPONS %d \n", bodyAnimationCount, weaponsInFile);
+                    LogText((char *)logText);
                 }
             }
-            local_DCf = func_005E0259((S_00428FFC_mC *)(local_380p + local_388c), (S_00428FFC_mC *)local_378);
-            if (local_DCf) {
-                if (arg0->f28) {
-                    local_394b = func_005E816F(0, (S_00428FFC_mC *)(local_380p + local_388c), arg2);
+            model = CreateBattleModel(bodyAnimationCount + oneWeaponAnimationCount, weaponsInFile);
+            if (model) {
+                if (options->writeConverted) {
+                    animationFile = CreateAnimationFile(0, bodyAnimationCount + oneWeaponAnimationCount, fileName);
                 }
-                local_398a = (int *)((int)local_D0e + *local_294a * local_2A0n);
-                arg0->f30 = 0;
-                local_384p = func_005E84C0(arg0, arg0->f00, arg0->f04, local_398a, local_D8c, arg1, arg2);
-                *(int *)((char *)local_DCf + 4) = (int)local_384p;
-                local_ECi = arg0->f38;
-                if (arg0->f24) {
-                    local_38Cf = 1;
-                    local_390c = local_380p + local_38Cf;
+                theBones = (int *)((int)thisBase + *table * myScale);
+                options->readsWeapon = 0;
+                built = BuildBattleSkeleton(options, options->pagePerPolygon, options->longTexturedForm, theBones, timImage, loadOptions, (int)fileName);
+                *(int *)((char *)model + 4) = built;
+                textures = options->textureCount;
+                if (options->effectCreature) {
+                    bodySection = 1;
+                    lastSectionWord = bodyAnimationCount + bodySection;
                 } else {
-                    local_39Ch = (int)local_D0e + local_294a[1] * local_2A0n;
-                    local_D4d = local_294a[2] * local_2A0n - local_294a[1] * local_2A0n;
-                    *(int *)local_DCf = (int)func_0065FDCF(local_D4d, local_39Ch);
-                    if (arg0->f28) {
-                        func_005E13D3(local_D4d, (S_00428FFC_mC *)*(int *)local_DCf, arg2);
+                    headerData = (int)thisBase + table[1] * myScale;
+                    oneSectionSize = table[2] * myScale - table[1] * myScale;
+                    *(int *)model = (int)DuplicateMemory(oneSectionSize, headerData);
+                    if (options->writeConverted) {
+                        SaveModelHeaderFile(oneSectionSize, *(int *)model, (int)fileName);
                     }
-                    local_38Cf = 2;
-                    local_390c = local_380p + 2;
+                    bodySection = 2;
+                    lastSectionWord = bodyAnimationCount + 2;
                 }
-                if (local_384p) {
-                    for (local_36Ca = local_38Cf; local_36Ca < local_390c; local_36Ca++) {
-                        local_3AC = local_294a[local_36Ca] * local_2A0n;
-                        if (local_36Ca + 1 < local_298c) {
-                            local_F0e = local_294a[local_36Ca + 1] * local_2A0n;
+                if (built) {
+                    for (thisSection = bodySection; thisSection < lastSectionWord; thisSection++) {
+                        sectionStartNow = table[thisSection] * myScale;
+                        if (thisSection + 1 < sectionCount) {
+                            sectionEnd = table[thisSection + 1] * myScale;
                         } else {
-                            local_F0e = local_E8f;
+                            sectionEnd = fileSizeUsed;
                         }
-                        local_D4d = local_F0e - local_3AC;
-                        local_3A4 = (u16 *)((int)local_D0e + local_3AC);
-                        if (arg0->f1C) {
-                            local_3A8a = 1;
+                        oneSectionSize = sectionEnd - sectionStartNow;
+                        packed = (u16 *)((int)thisBase + sectionStartNow);
+                        if (options->animatesRootOnly) {
+                            bodyEntries = 1;
                         } else {
-                            local_3A8a = *(int *)((char *)local_384p + 16) + 1;
+                            bodyEntries = *(int *)((char *)built + 16) + 1;
                         }
-                        local_FCk = local_36Ca - local_38Cf;
-                        local_3A0c = func_005E7FDA((int *)(int)&local_E4f, arg0->f08, (S_00428FFC_mC *)local_3A8a, local_D4d, local_3A4, local_F8h, local_FCk, arg2);
-                        if (local_3A0c) {
-                            *(int *)((char *)*(int *)((char *)local_DCf + 12) + local_FCk * 4) = (int)local_3A0c;
-                            if (arg0->f28) {
-                                func_005E8206(local_E4f, local_3A8a, local_D4d, local_3A4, (S_0067DC95_10 *)local_394b);
+                        number = thisSection - bodySection;
+                        bodyAnimation = ConvertPackedAnimation(&frames, options->flipHeight, bodyEntries, oneSectionSize, packed, oneViaFile, number, fileName);
+                        if (bodyAnimation) {
+                            *(int *)((char *)*(int *)((char *)model + 12) + number * 4) = bodyAnimation;
+                            if (options->writeConverted) {
+                                WritePackedAnimation(frames, bodyEntries, oneSectionSize, packed, (WrittenGameFile *)animationFile);
                             }
                         }
                     }
-                    for (local_36Ca = local_380p + 2; local_36Ca < local_380p + local_388c + 2; local_36Ca++) {
-                        local_3BCg = local_294a[local_36Ca] * local_2A0n;
-                        if (local_36Ca + 1 < local_298c) {
-                            local_F0e = local_294a[local_36Ca + 1] * local_2A0n;
+                    for (thisSection = bodyAnimationCount + 2; thisSection < bodyAnimationCount + oneWeaponAnimationCount + 2; thisSection++) {
+                        weaponStart = table[thisSection] * myScale;
+                        if (thisSection + 1 < sectionCount) {
+                            sectionEnd = table[thisSection + 1] * myScale;
                         } else {
-                            local_F0e = local_E8f;
+                            sectionEnd = fileSizeUsed;
                         }
-                        local_D4d = local_F0e - local_3BCg;
-                        local_3B4d = (u16 *)((int)local_D0e + local_3BCg);
-                        local_3B8d = 1;
-                        local_FCk = local_36Ca - 2;
-                        local_3B0b = func_005E7FDA((int *)(int)&local_E4f, arg0->f08, (S_00428FFC_mC *)local_3B8d, local_D4d, local_3B4d, local_F8h, local_FCk, arg2);
-                        if (local_3B0b) {
-                            *(int *)((char *)*(int *)((char *)local_DCf + 12) + local_FCk * 4) = (int)local_3B0b;
-                            if (arg0->f28) {
-                                func_005E8206(local_E4f, local_3B8d, local_D4d, local_3B4d, (S_0067DC95_10 *)local_394b);
+                        oneSectionSize = sectionEnd - weaponStart;
+                        theWeaponPacked = (u16 *)((int)thisBase + weaponStart);
+                        myWeaponEntries = 1;
+                        number = thisSection - 2;
+                        ownWeaponAnimation = ConvertPackedAnimation(&frames, options->flipHeight, myWeaponEntries, oneSectionSize, theWeaponPacked, oneViaFile, number, fileName);
+                        if (ownWeaponAnimation) {
+                            *(int *)((char *)*(int *)((char *)model + 12) + number * 4) = ownWeaponAnimation;
+                            if (options->writeConverted) {
+                                WritePackedAnimation(frames, myWeaponEntries, oneSectionSize, theWeaponPacked, (WrittenGameFile *)animationFile);
                             }
                         }
                     }
-                    if (local_378 > 0) {
-                        local_36Ca = local_298c - 2;
-                        local_3C0c = (int *)((int)local_D0e + local_294a[local_36Ca] * local_2A0n);
-                        arg0->f30 = 1;
-                        arg0->f34 = 0;
-                        local_384p = func_005E84C0(arg0, arg0->f00, arg0->f04, local_3C0c, local_D8c, arg1, arg2);
-                        if (local_384p) {
-                            *(int *)*(int *)((char *)local_DCf + 28) = (int)local_384p;
+                    if (weaponsInFile > 0) {
+                        thisSection = sectionCount - 2;
+                        weaponSourceNow = (int *)((int)thisBase + table[thisSection] * myScale);
+                        options->readsWeapon = 1;
+                        options->partNumber = 0;
+                        built = BuildBattleSkeleton(options, options->pagePerPolygon, options->longTexturedForm, weaponSourceNow, timImage, loadOptions, (int)fileName);
+                        if (built) {
+                            *(int *)*(int *)((char *)model + 28) = built;
                         }
                     }
-                    if (arg0->f28) {
-                        local_3C4c = func_005E0ED7(0, (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_DCf + 4) + 16));
-                        if (local_3C4c) {
-                            if (arg0->f24) {
-                                local_3C4c->f04 = 0.0f;
+                    if (options->writeConverted) {
+                        summaryHeld = CreateModelSummary(0, *(int *)((char *)*(int *)((char *)model + 4) + 16));
+                        if (summaryHeld) {
+                            if (options->effectCreature) {
+                                summaryHeld->hasHeaderFile = 0.0f;
                             } else {
-                                local_3C4c->f04 = 1e-45f;
+                                summaryHeld->hasHeaderFile = 1;
                             }
-                            local_3C4c->f08 = 1e-45f;
-                            *(int *)((char *)local_3C4c + 12) = *(int *)((char *)*(int *)((char *)local_DCf + 4) + 16);
-                            local_3C4c->f10 = 0.0f;
-                            *(int *)((char *)local_3C4c + 24) = (int)local_ECi;
-                            *(int *)((char *)local_3C4c + 28) = local_380p;
-                            local_3C4c->f20 = (S_00428FFC_mC *)(local_380p + 2);
-                            *(int *)((char *)local_3C4c + 36) = local_378;
-                            *(int *)((char *)local_3C4c + 40) = local_388c;
-                            local_3C4c->f2C = 0.0f;
-                            func_005E10C5((S_005E10C5_8 *)local_3C4c->f30, (S_00428FFC_mC *)*(int *)((char *)local_DCf + 4));
-                            func_005E1029(local_3C4c, arg2);
-                            func_005E0E9D(local_3C4c);
+                            summaryHeld->stateBits = 1;
+                            *(int *)((char *)summaryHeld + 12) = *(int *)((char *)*(int *)((char *)model + 4) + 16);
+                            summaryHeld->summaryZero = 0.0f;
+                            *(int *)((char *)summaryHeld + 24) = textures;
+                            *(int *)((char *)summaryHeld + 28) = bodyAnimationCount;
+                            summaryHeld->valueA = bodyAnimationCount + 2;
+                            *(int *)((char *)summaryHeld + 36) = weaponsInFile;
+                            *(int *)((char *)summaryHeld + 40) = oneWeaponAnimationCount;
+                            summaryHeld->valueB = 0.0f;
+                            ListBonesInSummary((ModelSummaryBone *)summaryHeld->material, *(int *)((char *)model + 4));
+                            SaveModelSummary(summaryHeld, (int)fileName);
+                            FreeCreatedModelSummary(summaryHeld);
                         }
                     }
                 }
-                if (arg0->f28) {
-                    func_005E81F5(local_394b);
+                if (options->writeConverted) {
+                    CloseAnimationFile(animationFile);
                 }
             }
-            func_006956BA(local_D8c);
+            FreeTimImage(timImage);
         }
-        func_0065F610((int)local_E0c, "C:\\FF7\\src\\battle\\battle3d\\enemy.cpp", 418);
+        FreeMemory((int)fileData, "C:\\FF7\\src\\battle\\battle3d\\enemy.cpp", 418);
     }
-    func_005DFDC1((int *)(int)local_CCh);
-    return local_DCf;
+    LeaveBattleDataDir(thisOldFolder);
+    return model;
 }

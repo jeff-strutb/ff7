@@ -1,519 +1,625 @@
 #include "game.h"
 
-/* @draft 0x004067A0 ff7 func_004067A0 */
-int func_004067A0(void)
+/* WHAT IT DOES: Tells whether the program writes its log.
+ * HOW: Looks for a secret word under the value SSI_DEBUG in the registry key of the game.
+ *      Capital letters do not matter. The value must take 16 bytes in the registry, which is
+ *      the length of the word with its end.
+ * Entry: nothing.
+ * Exit: returns 1 when the word is there, else 0. */
+/* @implements 0x004067A0 ff7 IsLogWanted */
+int IsLogWanted(void)
 {
-    int local_110m[64];
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    int valueText[64];
+    int valueType;
+    int oneIsWanted;
+    int valueSize;
+    int thisRegistryKey;
 
-    local_Cf = 0;
-    if (!RegOpenKeyExA(-0x7ffffffe, (int)D_007AC390, 0, 1, (int)&local_4i)) {
-        local_8f = 16;
-        if (!RegQueryValueExA(local_4i, (int)D_007AC430, 0, (int)&local_10d, (int)local_110m, (int)&local_8f) && (local_8f == 16 && !_strcmpi((int)"SHOWMETHEAPPLOG", (int)local_110m))) {
-            local_Cf = 1;
+    oneIsWanted = 0;
+    if (!RegOpenKeyExA(-0x7ffffffe, (int)logSettingKey, 0, 1, (int)&thisRegistryKey)) {
+        valueSize = 16;
+        if (!RegQueryValueExA(thisRegistryKey, (int)logSettingValueName, 0, (int)&valueType, (int)valueText, (int)&valueSize) && (valueSize == 16 && !_strcmpi((int)("SHOWMETHEAPPLOG"), (int)valueText))) {
+            oneIsWanted = 1;
         }
-        RegCloseKey(local_4i);
+        RegCloseKey(thisRegistryKey);
     }
-    return local_Cf;
+    return oneIsWanted;
 }
 
-/* @draft 0x0040682D ff7 func_0040682D */
+/* WHAT IT DOES: Reads the settings of the graphics from the registry: display device, kind of
+ *      driver, picture size and options.
+ * HOW: The display device is 16 bytes; all zero stands for the first one. The path of the
+ *      driver is only read when the kind is 2 or more. It goes on after a value that is
+ *      missing.
+ * Entry: the record for the settings.
+ * Exit: returns 1 when every value was read, else 0. */
+/* @implements 0x0040682D ff7 ReadGraphicsSettings */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0040682D(S_0040682D_8 *arg0)
+int ReadGraphicsSettings(PathBuffer *settings)
 {
-    int local_124n;
-    int local_120m;
-    int local_11C;
-    int local_118h;
-    int local_114f[65];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int zeroDevice;
+    int theZeroIdSecond;
+    int zeroThird;
+    int zeroIdFourth;
+    int driverPath[65];
+    int result;
+    int valueTypeUsed;
+    int graphicsKey;
+    int valueSizeValue;
 
-    local_10 = 1;
-    if (!RegOpenKeyExA(-0x7ffffffe, (int)D_007AC3C0, 0, 0xf003f, (int)&local_8h)) {
-        local_4i = 16;
-        if (!RegQueryValueExA(local_8h, (int)D_007AC400, 0, (int)&local_Ci, (int)arg0, (int)&local_4i)) {
-            memset((char *)(int)&local_124n, 0, 16);
-            if (memcmp((char *)arg0, (char *)(int)&local_124n, 16)) {
-                arg0->f10 = 1;
+    result = 1;
+    if (!RegOpenKeyExA(-0x7ffffffe, (int)graphicsSettingsKey, 0, 0xf003f, (int)&graphicsKey)) {
+        valueSizeValue = 16;
+        if (!RegQueryValueExA(graphicsKey, (int)graphicsDeviceValueName, 0, (int)&valueTypeUsed, (int)settings, (int)&valueSizeValue)) {
+            memset(&zeroDevice, 0, 16);
+            if (memcmp((const void *)settings, (const void *)&zeroDevice, 16)) {
+                settings->hasDeviceId = 1;
             } else {
-                arg0->f10 = 0;
+                settings->hasDeviceId = 0;
             }
         } else {
-            local_10 = 0;
+            result = 0;
         }
-        local_4i = 4;
-        if (RegQueryValueExA(local_8h, (int)D_007AC408, 0, (int)&local_Ci, (int)arg0 + 20, (int)&local_4i)) {
-            local_10 = 0;
+        valueSizeValue = 4;
+        if (RegQueryValueExA(graphicsKey, (int)driverKindValueName, 0, (int)&valueTypeUsed, (int)settings + 20, (int)&valueSizeValue)) {
+            result = 0;
         }
-        if (arg0->f14 >= 2) {
-            local_4i = 260;
-            if (RegQueryValueExA(local_8h, (int)D_007AC410, 0, (int)&local_Ci, (int)local_114f, (int)&local_4i)) {
-                local_10 = 0;
-                arg0->f18 = 0;
+        if (settings->driverSetting >= 2) {
+            valueSizeValue = 260;
+            if (RegQueryValueExA(graphicsKey, (int)driverPathValueName, 0, (int)&valueTypeUsed, (int)driverPath, (int)&valueSizeValue)) {
+                result = 0;
+                settings->driverPath = 0;
             } else {
-                strcpy((char *)((int)arg0 + 24), (char *)(int)local_114f);
+                strcpy((char *)((int)settings + 24), (const char *)driverPath);
             }
         }
-        local_4i = 4;
-        if (RegQueryValueExA(local_8h, (int)D_007AC420, 0, (int)&local_Ci, (int)arg0 + 284, (int)&local_4i)) {
-            local_10 = 0;
+        valueSizeValue = 4;
+        if (RegQueryValueExA(graphicsKey, (int)pictureSizeValueName, 0, (int)&valueTypeUsed, (int)settings + 284, (int)&valueSizeValue)) {
+            result = 0;
         }
-        local_4i = 4;
-        if (RegQueryValueExA(local_8h, (int)D_007AC428, 0, (int)&local_Ci, (int)arg0 + 288, (int)&local_4i)) {
-            local_10 = 0;
+        valueSizeValue = 4;
+        if (RegQueryValueExA(graphicsKey, (int)graphicsOptionsValueName, 0, (int)&valueTypeUsed, (int)settings + 288, (int)&valueSizeValue)) {
+            result = 0;
         }
-        RegCloseKey(local_8h);
+        RegCloseKey(graphicsKey);
     } else {
-        local_10 = 0;
+        result = 0;
     }
-    return local_10;
+    return result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x004069FD ff7 func_004069FD */
-int func_004069FD(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Puts the graphics settings of the registry into the graphics record before the
+ *      graphics are opened.
+ * HOW: Picture size 0 asks for a screen of 320 by 240, sizes 1 and 2 for 640 by 480. Bit 0 of
+ *      the options keeps the drawing surface in system memory. Kind of driver 0 is the software
+ *      renderer, 1 Direct3D, 2 a driver in a DLL; when the DLL cannot be used, the software
+ *      renderer takes its place, as it does for any other number. The game always asks for the
+ *      full screen and the newer Direct3D interface. When a value is missing in the registry,
+ *      nothing is set at all.
+ * Entry: the graphics record.
+ * Exit: returns 1 when the settings were read, else 0. */
+/* @implements 0x004069FD ff7 ApplyGraphicsSettings */
+int ApplyGraphicsSettings(GraphicsState *graphics)
 {
-    int local_2D0e;
-    S_00428FFC_mC *local_2CCe;
-    int unused_2C8c[7];
-    int local_2ACe;
-    int local_2A8n;
-    int local_2A4p[4];
-    int local_294d;
-    int local_290a;
-    int local_28Ce[65];
-    int local_188a;
-    int local_184n;
-    int unused_180g[96];
+    int driverChoice;
+    void *chosenDriverName;
+    int spare[7];
+    int wantsLogWord;
+    int succeededHere;
+    int deviceId[4];
+    int hasDeviceId;
+    int driverSettingUsed;
+    int pathTextUsed[65];
+    int sizeMode;
+    int myOptionFlags;
+    int unused[96];
 
-    local_2A8n = func_0040682D((S_0040682D_8 *)(int)local_2A4p);
-    if (local_2A8n) {
-        switch (local_188a) {
+    succeededHere = ReadGraphicsSettings((PathBuffer *)deviceId);
+    if (succeededHere) {
+        switch (sizeMode) {
         case 0:
-            arg0->f954 = (S_00428FFC_mC *)320;
-            arg0->f958 = (S_00428FFC_mC *)240;
+            graphics->screenWidth = 320;
+            graphics->screenHeight = 240;
             break;
         case 1:
-            arg0->f954 = (S_00428FFC_mC *)640;
-            arg0->f958 = (S_00428FFC_mC *)480;
+            graphics->screenWidth = 640;
+            graphics->screenHeight = 480;
             break;
         case 2:
-            arg0->f954 = (S_00428FFC_mC *)640;
-            arg0->f958 = (S_00428FFC_mC *)480;
+            graphics->screenWidth = 640;
+            graphics->screenHeight = 480;
         }
-        switch (local_294d) {
+        switch (hasDeviceId) {
         case 0:
-            arg0->f968 = 1;
+            graphics->usePrimaryDevice = 1;
             break;
         case 1:
-            arg0->f968 = 0;
+            graphics->usePrimaryDevice = 0;
         }
-        arg0->f988 = 0;
-        if (local_184n & 1) {
-            arg0->f96C = 1;
+        graphics->useSoftware3d = 0;
+        if (myOptionFlags & 1) {
+            graphics->useSystemMemory = 1;
         } else {
-            arg0->f96C = 0;
+            graphics->useSystemMemory = 0;
         }
-        arg0->f964 = 1;
-        arg0->f948 = 0;
-        arg0->f94C = 1;
-        arg0->f984 = 1;
-        switch (local_290a) {
+        graphics->fullScreen = 1;
+        graphics->logCaps = 0;
+        graphics->blendOption = 1;
+        graphics->useDirect3d2 = 1;
+        switch (driverSettingUsed) {
         case 0:
-            arg0->fA60 = 1;
+            graphics->driverKind = 1;
             break;
         case 1:
-            arg0->fA60 = 0;
+            graphics->driverKind = 0;
             break;
         case 2:
-            arg0->fA60 = 2;
-            arg0->fA64 = func_0065FE14((s8 *)(int)local_28Ce);
-            func_00666570(2, (S_00666570_C *)(int)&local_2D0e);
-            local_2CCe = arg0->fA64;
-            if (func_00666595((S_00666595_8 *)(int)&local_2D0e, arg0)) {
+            graphics->driverKind = 2;
+            graphics->driverFileName = DuplicateString((s8 *)pathTextUsed);
+            InitDriverChoice(2, (GraphicsDriverChoice *)&driverChoice);
+            chosenDriverName = graphics->driverFileName;
+            if (ChooseGraphicsDriver((GraphicsDriverChoice *)&driverChoice, graphics)) {
             } else {
-                arg0->fA60 = 1;
+                graphics->driverKind = 1;
             }
             break;
         default:
-            arg0->fA60 = 1;
+            graphics->driverKind = 1;
         }
-        local_2ACe = func_004067A0();
-        arg0->f838 = local_2ACe;
-        arg0->f834 = local_2ACe;
-        arg0->fA30 = 1;
+        wantsLogWord = IsLogWanted();
+        graphics->logEnabled = wantsLogWord;
+        graphics->debugOutput = wantsLogWord;
+        graphics->lockDuringScene = 1;
     }
-    return local_2A8n;
+    return succeededHere;
 }
 
-/* @draft 0x00406C50 ff7 func_00406C50 */
+/* WHAT IT DOES: Works out where the files of the game lie and whether sound and music are
+ *      switched on.
+ * HOW: Takes nine blocks of 256 bytes for the paths and fills them from the registry key of the
+ *      game. Without a value it takes /ff7/ and folders below it. The files of the field, the
+ *      world map and the minigames are read from the data folder after a full install, else
+ *      from the folder ff7 of the disc. The folders for sound, music and MIDI lie in the data
+ *      folder. Sound and music count as on unless their value is there and is not ON. After
+ *      some of the calls the text of the last error is asked for and never used. When the key
+ *      cannot be opened, all paths stay empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00406C50 ff7 ReadGamePaths */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00406C50(void)
+void ReadGamePaths(void)
 {
-    int local_220n;
-    int local_21Co;
-    s16 local_218h;
-    int local_214g;
-    int local_210h;
-    u8 local_20C;
-    int local_208d;
-    int local_204a[64];
-    int local_104p[64];
-    int local_4i;
+    int gameKey;
+    int soundValueName;
+    s16 soundNameRest;
+    int errorCode;
+    int midiValueNameUsed;
+    u8 midiNameRest;
+    int dataType;
+    int myErrorText[64];
+    int theText[64];
+    int valueSizeValue;
 
-    local_21Co = D_007B0748;
-    local_218h = D_007B074C;
-    local_210h = D_007B0750;
-    local_20C = D_007B0754;
-    D_00991D48 = func_0065FA29(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 55);
-    D_00991D4C = func_0065FA29(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 56);
-    D_00991D70 = func_0065FA29(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 57);
-    D_00991D68 = func_0065FA29(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 58);
-    D_00991D58 = func_0065FA29(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 59);
-    D_00991D54 = func_0065FA29(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 60);
-    D_00991D5C = func_0065FA29(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 61);
-    D_00991D74 = func_0065FA29(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 62);
-    D_00991D64 = func_0065FA29(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 63);
-    local_214g = RegOpenKeyExA(-0x7ffffffe, (int)D_007AC440, 0, 0x20019, (int)&local_220n);
-    FormatMessageA(0x1000, 0, GetLastError(), 0, (int)local_204a, 256, 0);
-    if (!local_214g) {
-        local_4i = 256;
-        local_214g = RegQueryValueExA(local_220n, (int)D_007AC488, 0, (int)&local_208d, (int)local_104p, (int)&local_4i);
-        strcpy((char *)D_00991D70, (char *)(int)local_104p);
-        local_4i = 256;
-        local_214g = RegQueryValueExA(local_220n, (int)&local_21Co, 0, (int)&local_208d, (int)local_104p, (int)&local_4i);
-        if (!local_214g) {
-            if (!strcmp((char *)(int)local_104p, "ON")) {
-                D_00991D50 = 1;
+    soundValueName = soundSwitchName;
+    soundNameRest = soundSwitchNameEnd;
+    midiValueNameUsed = midiSwitchName;
+    midiNameRest = midiSwitchNameEnd;
+    installPath = AllocateClearedMemory(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 55);
+    moviePath = AllocateClearedMemory(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 56);
+    discDrive = (int)AllocateClearedMemory(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 57);
+    dataPath = AllocateClearedMemory(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 58);
+    soundPath = AllocateClearedMemory(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 59);
+    musicPath = AllocateClearedMemory(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 60);
+    midiPath = AllocateClearedMemory(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 61);
+    minigamePath = AllocateClearedMemory(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 62);
+    installDataPath = AllocateClearedMemory(256, 1, "C:\\FF7\\Src\\main\\initpath.cpp", 63);
+    errorCode = RegOpenKeyExA(-0x7ffffffe, (int)gamePathsKey, 0, 0x20019, (int)&gameKey);
+    FormatMessageA(0x1000, 0, GetLastError(), 0, (int)myErrorText, 256, 0);
+    if (!errorCode) {
+        valueSizeValue = 256;
+        errorCode = RegQueryValueExA(gameKey, (int)discDriveValueName, 0, (int)&dataType, (int)theText, (int)&valueSizeValue);
+        strcpy((char *)discDrive, (const char *)theText);
+        valueSizeValue = 256;
+        errorCode = RegQueryValueExA(gameKey, (int)&soundValueName, 0, (int)&dataType, (int)theText, (int)&valueSizeValue);
+        if (!errorCode) {
+            if (!strcmp((const char *)theText, (const char *)"ON")) {
+                isSoundOn = 1;
             } else {
-                D_00991D50 = 0;
+                isSoundOn = 0;
             }
         } else {
-            D_00991D50 = 1;
+            isSoundOn = 1;
         }
-        local_4i = 256;
-        local_214g = RegQueryValueExA(local_220n, (int)&local_210h, 0, (int)&local_208d, (int)local_104p, (int)&local_4i);
-        if (!local_214g) {
-            if (!strcmp((char *)(int)local_104p, "ON")) {
-                D_00991D60 = 1;
+        valueSizeValue = 256;
+        errorCode = RegQueryValueExA(gameKey, (int)&midiValueNameUsed, 0, (int)&dataType, (int)theText, (int)&valueSizeValue);
+        if (!errorCode) {
+            if (!strcmp((const char *)theText, (const char *)"ON")) {
+                isMidiOn = 1;
             } else {
-                D_00991D60 = 0;
+                isMidiOn = 0;
             }
         } else {
-            D_00991D60 = 1;
+            isMidiOn = 1;
         }
-        local_4i = 256;
-        local_214g = RegQueryValueExA(local_220n, (int)D_007AC470, 0, (int)&local_208d, (int)local_104p, (int)&local_4i);
-        FormatMessageA(0x1000, 0, GetLastError(), 0, (int)local_204a, 256, 0);
-        if (!local_214g) {
-            strcpy((char *)D_00991D48, (char *)(int)local_104p);
+        valueSizeValue = 256;
+        errorCode = RegQueryValueExA(gameKey, (int)installPathValueName, 0, (int)&dataType, (int)theText, (int)&valueSizeValue);
+        FormatMessageA(0x1000, 0, GetLastError(), 0, (int)myErrorText, 256, 0);
+        if (!errorCode) {
+            strcpy((char *)installPath, (const char *)theText);
         } else {
-            strcpy((char *)D_00991D48, "/ff7/");
+            strcpy((char *)installPath, (const char *)"/ff7/");
         }
-        local_4i = 256;
-        local_214g = RegQueryValueExA(local_220n, (int)D_007AC498, 0, (int)&local_208d, (int)local_104p, (int)&local_4i);
-        FormatMessageA(0x1000, 0, GetLastError(), 0, (int)local_204a, 256, 0);
-        if (!local_214g) {
-            strcpy((char *)D_00991D68, (char *)(int)local_104p);
+        valueSizeValue = 256;
+        errorCode = RegQueryValueExA(gameKey, (int)dataPathValueName, 0, (int)&dataType, (int)theText, (int)&valueSizeValue);
+        FormatMessageA(0x1000, 0, GetLastError(), 0, (int)myErrorText, 256, 0);
+        if (!errorCode) {
+            strcpy((char *)dataPath, (const char *)theText);
         } else {
-            strcpy((char *)D_00991D68, "/ff7/data/");
+            strcpy((char *)dataPath, (const char *)"/ff7/data/");
         }
-        local_4i = 256;
-        local_214g = RegQueryValueExA(local_220n, (int)D_007AC478, 0, (int)&local_208d, (int)local_104p, (int)&local_4i);
-        FormatMessageA(0x1000, 0, GetLastError(), 0, (int)local_204a, 256, 0);
-        if (!local_214g) {
-            strcpy((char *)D_00991D4C, (char *)(int)local_104p);
+        valueSizeValue = 256;
+        errorCode = RegQueryValueExA(gameKey, (int)moviePathValueName, 0, (int)&dataType, (int)theText, (int)&valueSizeValue);
+        FormatMessageA(0x1000, 0, GetLastError(), 0, (int)myErrorText, 256, 0);
+        if (!errorCode) {
+            strcpy((char *)moviePath, (const char *)theText);
         } else {
-            strcpy((char *)D_00991D4C, "/ff7/data/movies/");
+            strcpy((char *)moviePath, (const char *)"/ff7/data/movies/");
         }
-        local_4i = 4;
-        local_214g = RegQueryValueExA(local_220n, (int)D_007AC4C8, 0, (int)&local_208d, (int)&D_00991D6C, (int)&local_4i);
-        if (!local_214g) {
-            if (D_00991D6C) {
-                strcpy((char *)D_00991D64, (char *)D_00991D68);
+        valueSizeValue = 4;
+        errorCode = RegQueryValueExA(gameKey, (int)fullInstallValueName, 0, (int)&dataType, (int)&isFullInstall, (int)&valueSizeValue);
+        if (!errorCode) {
+            if (isFullInstall) {
+                strcpy((char *)installDataPath, (const char *)dataPath);
             } else {
-                strcpy((char *)D_00991D64, (char *)D_00991D70);
-                strcat((char *)D_00991D64, "ff7/");
+                strcpy((char *)installDataPath, (const char *)discDrive);
+                strcat((char *)installDataPath, (const char *)"ff7/");
             }
         } else {
-            strcpy((char *)D_00991D64, (char *)D_00991D70);
-            strcat((char *)D_00991D64, "ff7/");
+            strcpy((char *)installDataPath, (const char *)discDrive);
+            strcat((char *)installDataPath, (const char *)"ff7/");
         }
-        strcpy((char *)D_00991D58, (char *)D_00991D68);
-        strcat((char *)D_00991D58, "sound");
-        strcpy((char *)D_00991D54, (char *)D_00991D68);
-        strcat((char *)D_00991D54, "music");
-        strcpy((char *)D_00991D5C, (char *)D_00991D68);
-        strcat((char *)D_00991D5C, "midi");
-        local_214g = RegCloseKey(local_220n);
+        strcpy((char *)soundPath, (const char *)dataPath);
+        strcat((char *)soundPath, (const char *)"sound");
+        strcpy((char *)musicPath, (const char *)dataPath);
+        strcat((char *)musicPath, (const char *)"music");
+        strcpy((char *)midiPath, (const char *)dataPath);
+        strcat((char *)midiPath, (const char *)"midi");
+        errorCode = RegCloseKey(gameKey);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00407337 ff7 func_00407337 */
-void func_00407337(void)
+/* WHAT IT DOES: Frees the memory of the paths when the program ends.
+ * HOW: Frees the nine blocks. The pointers stay as they are.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00407337 ff7 FreeGamePaths */
+void FreeGamePaths(void)
 {
-    func_0065F610((int)D_00991D48, "C:\\FF7\\Src\\main\\initpath.cpp", 222);
-    func_0065F610((int)D_00991D4C, "C:\\FF7\\Src\\main\\initpath.cpp", 223);
-    func_0065F610((int)D_00991D70, "C:\\FF7\\Src\\main\\initpath.cpp", 224);
-    func_0065F610((int)D_00991D68, "C:\\FF7\\Src\\main\\initpath.cpp", 225);
-    func_0065F610((int)D_00991D58, "C:\\FF7\\Src\\main\\initpath.cpp", 226);
-    func_0065F610((int)D_00991D54, "C:\\FF7\\Src\\main\\initpath.cpp", 227);
-    func_0065F610((int)D_00991D5C, "C:\\FF7\\Src\\main\\initpath.cpp", 228);
-    func_0065F610((int)D_00991D74, "C:\\FF7\\Src\\main\\initpath.cpp", 229);
-    func_0065F610((int)D_00991D64, "C:\\FF7\\Src\\main\\initpath.cpp", 230);
+    FreeMemory((int)installPath, "C:\\FF7\\Src\\main\\initpath.cpp", 222);
+    FreeMemory((int)moviePath, "C:\\FF7\\Src\\main\\initpath.cpp", 223);
+    FreeMemory(discDrive, "C:\\FF7\\Src\\main\\initpath.cpp", 224);
+    FreeMemory((int)dataPath, "C:\\FF7\\Src\\main\\initpath.cpp", 225);
+    FreeMemory((int)soundPath, "C:\\FF7\\Src\\main\\initpath.cpp", 226);
+    FreeMemory((int)musicPath, "C:\\FF7\\Src\\main\\initpath.cpp", 227);
+    FreeMemory((int)midiPath, "C:\\FF7\\Src\\main\\initpath.cpp", 228);
+    FreeMemory((int)minigamePath, "C:\\FF7\\Src\\main\\initpath.cpp", 229);
+    FreeMemory((int)installDataPath, "C:\\FF7\\Src\\main\\initpath.cpp", 230);
 }
 
-/* @draft 0x0040741A ff7 func_0040741A */
-int func_0040741A(int arg0, int arg1)
+/* WHAT IT DOES: Writes the volume of the music and of the sound effects to the registry.
+ * HOW: Opens the MIDI key for the music and the sound key for the effects and writes one number
+ *      each. The answer only speaks for the second of the two whenever its key could be opened.
+ * Entry: the volume of the music and of the effects, 0 to 100 each.
+ * Exit: returns 0 when that worked, else 1. */
+/* @implements 0x0040741A ff7 SaveVolumeSettings */
+int SaveVolumeSettings(int musicVolume, int effectVolume)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int registryKey;
+    int failed;
+    int statusNow;
 
-    local_8 = 1;
-    local_4i = RegOpenKeyExA(-0x7ffffffe, (int)D_007AC510, 0, 0x20006, (int)&local_Cb);
-    if (!local_4i) {
-        local_8 = 1;
-        local_4i = RegSetValueExA(local_Cb, (int)D_007AC4A8, 0, 4, (int)&arg0, 4);
-        if (!local_4i) {
-            local_8 = 0;
+    failed = 1;
+    statusNow = RegOpenKeyExA(-0x7ffffffe, (int)musicVolumeKey, 0, 0x20006, (int)&registryKey);
+    if (!statusNow) {
+        failed = 1;
+        statusNow = RegSetValueExA(registryKey, (int)musicVolumeValueName, 0, 4, (int)&musicVolume, 4);
+        if (!statusNow) {
+            failed = 0;
         }
-        local_4i = RegCloseKey(local_Cb);
+        statusNow = RegCloseKey(registryKey);
     }
-    local_4i = RegOpenKeyExA(-0x7ffffffe, (int)D_007AC4D8, 0, 0x20006, (int)&local_Cb);
-    if (!local_4i) {
-        local_8 = 1;
-        local_4i = RegSetValueExA(local_Cb, (int)D_007AC4B8, 0, 4, (int)&arg1, 4);
-        if (!local_4i) {
-            local_8 = 0;
+    statusNow = RegOpenKeyExA(-0x7ffffffe, (int)effectVolumeKey, 0, 0x20006, (int)&registryKey);
+    if (!statusNow) {
+        failed = 1;
+        statusNow = RegSetValueExA(registryKey, (int)effectVolumeValueName, 0, 4, (int)&effectVolume, 4);
+        if (!statusNow) {
+            failed = 0;
         }
-        local_4i = RegCloseKey(local_Cb);
+        statusNow = RegCloseKey(registryKey);
     }
-    return local_8;
+    return failed;
 }
 
-/* @draft 0x004074F0 ff7 func_004074F0 */
-int func_004074F0(void)
+/* WHAT IT DOES: Reads the volume of the music and of the sound effects from the registry and
+ *      sets them.
+ * HOW: Keeps each number between 0 and 100. The volumes are only set when neither value was
+ *      missing. When a key itself cannot be opened, that is not noticed and the volume is
+ *      whatever was on the stack. A key whose value was read is closed twice.
+ * Entry: nothing.
+ * Exit: returns 1 when the volumes were set, else 0. */
+/* @implements 0x004074F0 ff7 LoadVolumeSettings */
+int LoadVolumeSettings(void)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int theOpenKey;
+    int succeeded;
+    int thisEffectVolume;
+    int status;
+    int valueType;
+    int oneMusicVolume;
+    int valueSize;
 
-    local_18f = 1;
-    local_10c = RegOpenKeyExA(-0x7ffffffe, (int)D_007AC510, 0, 1, (int)&local_1Ck);
-    if (!local_10c) {
-        local_4i = 4;
-        local_10c = RegQueryValueExA(local_1Ck, (int)D_007AC4A8, 0, (int)&local_Ch, (int)&local_8g, (int)&local_4i);
-        if (!local_10c) {
-            if (local_8g < 0) {
-                local_8g = 0;
+    succeeded = 1;
+    status = RegOpenKeyExA(-0x7ffffffe, (int)musicVolumeKey, 0, 1, (int)&theOpenKey);
+    if (!status) {
+        valueSize = 4;
+        status = RegQueryValueExA(theOpenKey, (int)musicVolumeValueName, 0, (int)&valueType, (int)&oneMusicVolume, (int)&valueSize);
+        if (!status) {
+            if (oneMusicVolume < 0) {
+                oneMusicVolume = 0;
             }
-            if (local_8g > 100) {
-                local_8g = 100;
+            if (oneMusicVolume > 100) {
+                oneMusicVolume = 100;
             }
-            local_10c = RegCloseKey(local_1Ck);
+            status = RegCloseKey(theOpenKey);
         } else {
-            local_18f = 0;
+            succeeded = 0;
         }
-        RegCloseKey(local_1Ck);
+        RegCloseKey(theOpenKey);
     }
-    local_10c = RegOpenKeyExA(-0x7ffffffe, (int)D_007AC4D8, 0, 1, (int)&local_1Ck);
-    if (!local_10c) {
-        local_4i = 4;
-        local_10c = RegQueryValueExA(local_1Ck, (int)D_007AC4B8, 0, (int)&local_Ch, (int)&local_14d, (int)&local_4i);
-        if (!local_10c) {
-            if (local_14d < 0) {
-                local_14d = 0;
+    status = RegOpenKeyExA(-0x7ffffffe, (int)effectVolumeKey, 0, 1, (int)&theOpenKey);
+    if (!status) {
+        valueSize = 4;
+        status = RegQueryValueExA(theOpenKey, (int)effectVolumeValueName, 0, (int)&valueType, (int)&thisEffectVolume, (int)&valueSize);
+        if (!status) {
+            if (thisEffectVolume < 0) {
+                thisEffectVolume = 0;
             }
-            if (local_14d > 100) {
-                local_14d = 100;
+            if (thisEffectVolume > 100) {
+                thisEffectVolume = 100;
             }
-            local_10c = RegCloseKey(local_1Ck);
+            status = RegCloseKey(theOpenKey);
         } else {
-            local_18f = 0;
+            succeeded = 0;
         }
-        RegCloseKey(local_1Ck);
+        RegCloseKey(theOpenKey);
     }
-    if (local_18f) {
-        func_006BAB06(local_8g, local_14d);
+    if (succeeded) {
+        SetGameVolumes(oneMusicVolume, thisEffectVolume);
     }
-    return local_18f;
+    return succeeded;
 }
 
-/* @draft 0x0040762A ff7 func_0040762A */
-S_00428FFC_mC *func_0040762A(void)
+/* WHAT IT DOES: Gives the folder with the data of the game on the hard disk.
+ * HOW: Returns the path that was read at the start.
+ * Entry: nothing.
+ * Exit: returns the path. */
+/* @implements 0x0040762A ff7 GetDataPath */
+void *GetDataPath(void)
 {
-    return D_00991D68;
+    return dataPath;
 }
 
-/* @draft 0x00407634 ff7 func_00407634 */
-S_00428FFC_mC *func_00407634(void)
+/* WHAT IT DOES: Gives the folder with the files of the field, the world map and the minigames.
+ *      No place in the program calls it.
+ * HOW: Returns the path that was worked out at the start: the hard disk after a full install,
+ *      else the disc.
+ * Entry: nothing.
+ * Exit: returns the path. */
+/* @implements 0x00407634 ff7 GetInstallDataPath */
+void *GetInstallDataPath(void)
 {
-    return D_00991D64;
+    return installDataPath;
 }
 
-/* @draft 0x0040763E ff7 func_0040763E */
+/* WHAT IT DOES: Gives the folder with the archive of the chocobo race.
+ * HOW: Puts minigame/ behind the folder that depends on the kind of install. The text lies in
+ *      one buffer that all the minigames share.
+ * Entry: nothing.
+ * Exit: returns the path. */
+/* @implements 0x0040763E ff7 GetChocoboPath */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_0040763E(void)
+void *GetChocoboPath(void)
 {
-    memset((char *)D_00991D74, 0, 256);
-    strcpy((char *)D_00991D74, (char *)D_00991D64);
-    strcat((char *)D_00991D74, "minigame/");
-    return D_00991D74;
+    memset(minigamePath, 0, 256);
+    strcpy((char *)minigamePath, (const char *)installDataPath);
+    strcat((char *)minigamePath, (const char *)"minigame/");
+    return minigamePath;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x004076AF ff7 func_004076AF */
+/* WHAT IT DOES: Gives the folder with the archive of the fort battle.
+ * HOW: Puts minigame/ behind the folder that depends on the kind of install. The text lies in
+ *      one buffer that all the minigames share.
+ * Entry: nothing.
+ * Exit: returns the path. */
+/* @implements 0x004076AF ff7 GetCondorPath */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_004076AF(void)
+void *GetCondorPath(void)
 {
-    memset((char *)D_00991D74, 0, 256);
-    strcpy((char *)D_00991D74, (char *)D_00991D64);
-    strcat((char *)D_00991D74, "minigame/");
-    return D_00991D74;
+    memset(minigamePath, 0, 256);
+    strcpy((char *)minigamePath, (const char *)installDataPath);
+    strcat((char *)minigamePath, (const char *)"minigame/");
+    return minigamePath;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00407720 ff7 func_00407720 */
+/* WHAT IT DOES: Gives the folder with the archive of the motorcycle chase.
+ * HOW: Puts minigame/ behind the folder that depends on the kind of install. The text lies in
+ *      one buffer that all the minigames share.
+ * Entry: nothing.
+ * Exit: returns the path. */
+/* @implements 0x00407720 ff7 GetHighwayPath */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_00407720(void)
+void *GetHighwayPath(void)
 {
-    memset((char *)D_00991D74, 0, 256);
-    strcpy((char *)D_00991D74, (char *)D_00991D64);
-    strcat((char *)D_00991D74, "minigame/");
-    return D_00991D74;
+    memset(minigamePath, 0, 256);
+    strcpy((char *)minigamePath, (const char *)installDataPath);
+    strcat((char *)minigamePath, (const char *)"minigame/");
+    return minigamePath;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00407791 ff7 func_00407791 */
+/* WHAT IT DOES: Gives the folder with the archive of the roller coaster.
+ * HOW: Puts minigame/ behind the folder that depends on the kind of install. The text lies in
+ *      one buffer that all the minigames share.
+ * Entry: nothing.
+ * Exit: returns the path. */
+/* @implements 0x00407791 ff7 GetCoasterPath */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_00407791(void)
+void *GetCoasterPath(void)
 {
-    memset((char *)D_00991D74, 0, 256);
-    strcpy((char *)D_00991D74, (char *)D_00991D64);
-    strcat((char *)D_00991D74, "minigame/");
-    return D_00991D74;
+    memset(minigamePath, 0, 256);
+    strcpy((char *)minigamePath, (const char *)installDataPath);
+    strcat((char *)minigamePath, (const char *)"minigame/");
+    return minigamePath;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00407802 ff7 func_00407802 */
+/* WHAT IT DOES: Gives the folder with the archive of the snowboard game.
+ * HOW: Puts minigame/ behind the folder that depends on the kind of install. The text lies in
+ *      one buffer that all the minigames share.
+ * Entry: nothing.
+ * Exit: returns the path. */
+/* @implements 0x00407802 ff7 GetSnowboardPath */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_00407802(void)
+void *GetSnowboardPath(void)
 {
-    memset((char *)D_00991D74, 0, 256);
-    strcpy((char *)D_00991D74, (char *)D_00991D64);
-    strcat((char *)D_00991D74, "minigame/");
-    return D_00991D74;
+    memset(minigamePath, 0, 256);
+    strcpy((char *)minigamePath, (const char *)installDataPath);
+    strcat((char *)minigamePath, (const char *)"minigame/");
+    return minigamePath;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00407873 ff7 func_00407873 */
+/* WHAT IT DOES: Gives the folder with the archive of the submarine game.
+ * HOW: Puts minigame/ behind the folder that depends on the kind of install. The text lies in
+ *      one buffer that all the minigames share.
+ * Entry: nothing.
+ * Exit: returns the path. */
+/* @implements 0x00407873 ff7 GetSubmarinePath */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_00407873(void)
+void *GetSubmarinePath(void)
 {
-    memset((char *)D_00991D74, 0, 256);
-    strcpy((char *)D_00991D74, (char *)D_00991D64);
-    strcat((char *)D_00991D74, "minigame/");
-    return D_00991D74;
+    memset(minigamePath, 0, 256);
+    strcpy((char *)minigamePath, (const char *)installDataPath);
+    strcat((char *)minigamePath, (const char *)"minigame/");
+    return minigamePath;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x004078E4 ff7 func_004078E4 */
-S_00428FFC_mC *func_004078E4(void)
+/* WHAT IT DOES: Gives the folder with the MIDI music. No place in the program calls it.
+ * HOW: Returns the path that was worked out at the start.
+ * Entry: nothing.
+ * Exit: returns the path. */
+/* @implements 0x004078E4 ff7 GetMidiFolder */
+void *GetMidiFolder(void)
 {
-    return D_00991D5C;
+    return midiPath;
 }
 
-/* @draft 0x004078EE ff7 func_004078EE */
-S_00428FFC_mC *func_004078EE(void)
+/* WHAT IT DOES: Gives the folder with the sound effects. No place in the program calls it.
+ * HOW: Returns the path that was worked out at the start.
+ * Entry: nothing.
+ * Exit: returns the path. */
+/* @implements 0x004078EE ff7 GetSoundFolder */
+void *GetSoundFolder(void)
 {
-    return D_00991D58;
+    return soundPath;
 }
 
-/* @draft 0x004078F8 ff7 func_004078F8 */
+/* WHAT IT DOES: Gives the path of an archive by the number it is opened under. No place in the
+ *      program calls it.
+ * HOW: The numbers are 0 models of the field, 1 fields, 2 battle, 3 magic, 4 menu, 5 world map,
+ *      6 fort battle, 7 chocobo race, 8 motorcycle chase, 9 roller coaster, 10 snowboard, 11
+ *      MIDI music, 14 cameras of the movies, 15 closing part, 16 disc change and game over, 17
+ *      submarine. For any other number the last path comes back.
+ * Entry: number of the archive.
+ * Exit: returns the path, in a buffer that the next call writes over. */
+/* @implements 0x004078F8 ff7 GetArchivePath */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_004078F8(int arg0)
+int GetArchivePath(int archiveNumber)
 {
-    int local_4i;
+    int midiArchive;
 
-    switch (arg0) {
+    switch (archiveNumber) {
     case 0:
-        strcpy(D_00991C48, (char *)D_00991D64);
-        strcat(D_00991C48, "field/char.lgp");
+        strcpy(archivePath, (const char *)installDataPath);
+        strcat(archivePath, (const char *)"field/char.lgp");
         break;
     case 1:
-        strcpy(D_00991C48, (char *)D_00991D64);
-        strcat(D_00991C48, "field/flevel.lgp");
+        strcpy(archivePath, (const char *)installDataPath);
+        strcat(archivePath, (const char *)"field/flevel.lgp");
         break;
     case 2:
-        strcpy(D_00991C48, (char *)D_00991D68);
-        strcat(D_00991C48, "battle/battle.lgp");
+        strcpy(archivePath, (const char *)dataPath);
+        strcat(archivePath, (const char *)"battle/battle.lgp");
         break;
     case 3:
-        strcpy(D_00991C48, (char *)D_00991D68);
-        strcat(D_00991C48, "battle/magic.lgp");
+        strcpy(archivePath, (const char *)dataPath);
+        strcat(archivePath, (const char *)"battle/magic.lgp");
         break;
     case 4:
-        strcpy(D_00991C48, (char *)D_00991D68);
-        strcat(D_00991C48, "menu/menu_us.lgp");
+        strcpy(archivePath, (const char *)dataPath);
+        strcat(archivePath, (const char *)"menu/menu_us.lgp");
         break;
     case 5:
-        strcpy(D_00991C48, (char *)D_00991D64);
-        strcat(D_00991C48, "wm/world_us.lgp");
+        strcpy(archivePath, (const char *)installDataPath);
+        strcat(archivePath, (const char *)"wm/world_us.lgp");
         break;
     case 6:
-        strcpy(D_00991C48, (char *)func_004076AF());
-        strcat(D_00991C48, "condor.lgp");
+        strcpy(archivePath, (const char *)GetCondorPath());
+        strcat(archivePath, (const char *)"condor.lgp");
         break;
     case 7:
-        strcpy(D_00991C48, (char *)func_0040763E());
-        strcat(D_00991C48, "chocobo.lgp");
+        strcpy(archivePath, (const char *)GetChocoboPath());
+        strcat(archivePath, (const char *)"chocobo.lgp");
         break;
     case 8:
-        strcpy(D_00991C48, (char *)func_00407720());
-        strcat(D_00991C48, "high-us.lgp");
+        strcpy(archivePath, (const char *)GetHighwayPath());
+        strcat(archivePath, (const char *)"high-us.lgp");
         break;
     case 9:
-        strcpy(D_00991C48, (char *)func_00407791());
-        strcat(D_00991C48, "coaster.lgp");
+        strcpy(archivePath, (const char *)GetCoasterPath());
+        strcat(archivePath, (const char *)"coaster.lgp");
         break;
     case 10:
-        strcpy(D_00991C48, (char *)func_00407802());
-        strcat(D_00991C48, "snowboard-us.lgp");
+        strcpy(archivePath, (const char *)GetSnowboardPath());
+        strcat(archivePath, (const char *)"snowboard-us.lgp");
         break;
     case 11:
-        local_4i = func_0073A5A7();
-        if (local_4i) {
-            strcpy(D_00991C48, (char *)local_4i);
+        midiArchive = GetMidiArchivePath();
+        if (midiArchive) {
+            strcpy(archivePath, (const char *)midiArchive);
         }
         break;
     case 14:
-        strcpy(D_00991C48, (char *)D_00991D68);
-        strcat(D_00991C48, "cd/moviecam.lgp");
+        strcpy(archivePath, (const char *)dataPath);
+        strcat(archivePath, (const char *)"cd/moviecam.lgp");
         break;
     case 15:
-        strcpy(D_00991C48, (char *)D_00991D68);
-        strcat(D_00991C48, "cd/cr_us.lgp");
+        strcpy(archivePath, (const char *)dataPath);
+        strcat(archivePath, (const char *)"cd/cr_us.lgp");
         break;
     case 16:
-        strcpy(D_00991C48, (char *)func_0040762A());
-        strcat(D_00991C48, "cd/disc_us.lgp");
+        strcpy(archivePath, (const char *)GetDataPath());
+        strcat(archivePath, (const char *)"cd/disc_us.lgp");
         break;
     case 17:
-        strcpy(D_00991C48, (char *)func_00407873());
-        strcat(D_00991C48, "sub.lgp");
+        strcpy(archivePath, (const char *)GetSubmarinePath());
+        strcat(archivePath, (const char *)"sub.lgp");
     }
-    return (int)D_00991C48;
+    return (int)archivePath;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)

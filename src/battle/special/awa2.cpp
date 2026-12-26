@@ -1,388 +1,454 @@
 #include "game.h"
 
-/* @draft 0x0053EE30 ff7 func_0053EE30 */
-void func_0053EE30(void)
+/* WHAT IT DOES: Loads the drawings of the jet of foam: 4 models and sprites from the folder
+ *      SPECIAL/AWA2.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x0053EE30 ff7 LoadFoamJetDrawings */
+void LoadFoamJetDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B5A698) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_00899EC8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/AWA2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5A698, local_18e);
+    if (battleResources && !foamJetDrawings) {
+        fileCount = 4;
+        files = foamJetFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SPECIAL/AWA2", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&foamJetDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x0053EEC0 ff7 func_0053EEC0 */
-void func_0053EEC0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the jet of foam, an attack of an enemy: a stream of bubbles runs to the
+ *      target and a bubble of water closes around it.
+ * HOW: Loads the drawings when needed, sets brightness, size and fade to their first values and
+ *      starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0053EEC0 ff7 PlayFoamJet */
+void PlayFoamJet(int targetMask, int attacker)
 {
-    func_0053EE30();
-    D_00B5A048 = 0;
-    D_00B5A04C = 0xa00;
-    D_00B5A054 = 0;
-    func_0053EEF5(arg0, arg1);
+    LoadFoamJetDrawings();
+    foamWaterBubbleBrightness = 0;
+    foamWaterBubbleSize = 0xa00;
+    foamSwirlBrightness = 0;
+    StartFoamJet(targetMask, attacker);
 }
 
-/* @draft 0x0053EEF5 ff7 func_0053EEF5 */
-void func_0053EEF5(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of every target and the sound of the jet of foam.
+ * HOW: The targets follow each other with a pause of 4. All 200 bubbles are marked as free.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0053EEF5 ff7 StartFoamJet */
+void StartFoamJet(int targetMask, int attacker)
 {
-    s16 local_4i;
+    s16 index;
 
-    func_005BFCAE(arg0, arg1, 4, (int)func_0053EF58);
-    func_00430CA2(287, arg1, 64);
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        D_00B5A058[local_4i].f00 = 0;
+    ForEachTarget(targetMask, attacker, 4, (int)StartFoamJetOnTarget);
+    PlayBattleSoundAtActor(287, attacker, 64);
+    for (index = 0; index < 200; index++) {
+        foamBubbles[index].active = 0;
     }
 }
 
-/* @draft 0x0053EF58 ff7 func_0053EF58 */
-void func_0053EF58(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of the jet of foam for one target.
+ * HOW: The task keeps the place where the jet leaves the attacker and, where other tasks hold
+ *      their movement, the middle of the target.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0053EF58 ff7 StartFoamJetOnTarget */
+void StartFoamJetOnTarget(int targetArg, int attacker)
 {
-    S_0053EF58_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0053EF58_m4 *)(func_005BEBC0((int)func_0053EFCE) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
+    task = &effectTasks[StartEffectTask((int)RunFoamJet)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)task + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)task + 12));
+    task->target = targetArg;
 }
 
-/* @draft 0x0053EFCE ff7 func_0053EFCE */
-void func_0053EFCE(void)
+/* WHAT IT DOES: Runs the jet of foam on one target frame by frame.
+ * HOW: Frame 0 starts the stream of bubbles, which needs 20 frames to the target, and the swirl
+ *      around it, stretched to the distance. Splashes come up around the target in frames 21 to
+ *      39. Frame 30 closes the bubble of water and turns the stage dark blue. Frame 60 tells
+ *      the battle of the hit; the task ends at 70 and the stage gets light again.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053EFCE ff7 RunFoamJet */
+void RunFoamJet(void)
 {
-    S_0053EFCE_m24 *local_24;
-    int unused_20b[3];
-    s16 local_14d;
-    S_0053EFCE_m10 *local_10c;
-    s16 local_Ch;
-    s16 local_8g;
-    s16 local_4i;
+    MovingEffectTask *newTask;
+    int ownUnused[3];
+    s16 theDistance;
+    MovingEffectTask *mainTask;
+    s16 distanceX;
+    s16 offsetZ;
+    s16 direction;
 
-    local_10c = (S_0053EFCE_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    mainTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_10c->f02) {
-            local_4i = func_00662033(local_10c->f0C - local_10c->f04, local_10c->f10 - local_10c->f08);
-            local_24 = (S_0053EFCE_m24 *)(func_005BEBC0((int)func_0053F7B0) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24->f04 = local_10c->f04;
-            local_24->f06 = local_10c->f06;
-            local_24->f08 = local_10c->f08;
-            local_24->f0C = (local_10c->f0C - local_10c->f04) / 20;
-            local_24->f0E = 0;
-            local_24->f10 = (local_10c->f10 - local_10c->f08) / 20;
-            local_24->f14 = local_4i;
-            local_24->f1A = 0;
-            local_24 = (S_0053EFCE_m24 *)(func_005BEBC0((int)func_0053FC56) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24->f04 = local_10c->f04;
-            local_24->f06 = local_10c->f06;
-            local_24->f08 = local_10c->f08;
-            local_24->f10 = 0x400;
-            local_24->f0E = local_4i - 0x400;
-            local_Ch = local_10c->f0C - local_10c->f04;
-            local_8g = local_10c->f10 - local_10c->f08;
-            local_14d = func_006631F6(local_Ch * local_Ch + local_8g * local_8g);
-            local_24->f18 = local_14d * 0x1500 / 0xaf0;
-            local_24->f1A = 0;
+        if (!mainTask->frame) {
+            direction = PsxArcTan(mainTask->stepX - mainTask->x, mainTask->stepZ - mainTask->z);
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunFoamBubbles)];
+            newTask->x = mainTask->x;
+            newTask->y = mainTask->y;
+            newTask->z = mainTask->z;
+            newTask->stepX = (mainTask->stepX - mainTask->x) / 20;
+            newTask->stepY = 0;
+            newTask->stepZ = (mainTask->stepZ - mainTask->z) / 20;
+            newTask->valueC = direction;
+            newTask->stepD = 0;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFoamSwirl)];
+            newTask->x = mainTask->x;
+            newTask->y = mainTask->y;
+            newTask->z = mainTask->z;
+            newTask->stepZ = 0x400;
+            newTask->stepY = direction - 0x400;
+            distanceX = mainTask->stepX - mainTask->x;
+            offsetZ = mainTask->stepZ - mainTask->z;
+            theDistance = PsxSquareRoot0(distanceX * distanceX + offsetZ * offsetZ);
+            newTask->valueD = theDistance * 0x1500 / 0xaf0;
+            newTask->stepD = 0;
         }
-        if (local_10c->f02 == 60) {
-            func_005C00C8(local_10c->f1C);
+        if (mainTask->frame == 60) {
+            ShowTargetHit(mainTask->target);
         }
-        if (local_10c->f02 == 30) {
-            local_24 = (S_0053EFCE_m24 *)(func_005BEBC0((int)func_0053F3F9) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24->f04 = local_10c->f0C;
-            local_24->f06 = local_10c->f0E;
-            local_24->f08 = local_10c->f10;
-            local_24->f18 = 0;
-            local_24->f16 = 0;
-            D_00BF7579 = 0;
-            D_00BF7578 = D_00BF7579;
-            D_00BF757A = 32;
-            func_005BFBD5(0x1000, 10);
+        if (mainTask->frame == 30) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunFoamWaterBubble)];
+            newTask->x = mainTask->stepX;
+            newTask->y = mainTask->stepY;
+            newTask->z = mainTask->stepZ;
+            newTask->valueD = 0;
+            newTask->stepC = 0;
+            stageColourGreen = 0;
+            stageColourRed = stageColourGreen;
+            stageColourBlue = 32;
+            FadeStageBrightness(0x1000, 10);
         }
-        if (local_10c->f02 > 20 && local_10c->f02 < 40) {
-            local_24 = (S_0053EFCE_m24 *)(func_005BEBC0((int)func_0053F328) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24->f04 = local_10c->f0C + rand() % 0x578 + (-700);
-            local_24->f06 = local_10c->f0E + rand() % 0x578 + (-700);
-            local_24->f08 = local_10c->f10 + rand() % 0x578 + (-700);
+        if (mainTask->frame > 20 && mainTask->frame < 40) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFoamSplash)];
+            newTask->x = mainTask->stepX + rand() % 0x578 + (-700);
+            newTask->y = mainTask->stepY + rand() % 0x578 + (-700);
+            newTask->z = mainTask->stepZ + rand() % 0x578 + (-700);
         }
-        local_10c->f02++;
-        if (local_10c->f02 == 70) {
-            func_005BFBD5(0, 10);
-            local_10c->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0053F328 ff7 func_0053F328 */
-void func_0053F328(void)
-{
-    S_0053F328_m4 *local_4i;
-
-    local_4i = (S_0053F328_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00899F18 = func_00688985(2, D_00B5A698);
-    D_00899F1C = func_00688945(2, D_00B5A698);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1000, 0);
-    D_00899F24 = local_4i->f02;
-    D_00B5A050 = func_005D1F6B((S_005D1F6B_8 *)&D_00899F18, D_00BD27D8 + 112, 12, D_00B5A050);
-    if (!D_00DB2454 && D_00899F18) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_00899F18->f00->f04) {
-            local_4i->f00 = 0xffff;
+        mainTask->frame++;
+        if (mainTask->frame == 70) {
+            FadeStageBrightness(0, 10);
+            mainTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053F3F9 ff7 func_0053F3F9 */
-void func_0053F3F9(void)
+/* WHAT IT DOES: Draws a splash of foam at the target.
+ * HOW: Plays the sprite frame by frame and ends after its last frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053F328 ff7 DrawFoamSplash */
+void DrawFoamSplash(void)
 {
-    S_0053F3F9_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0053F3F9_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), D_00B5A04C, -1000);
-    func_00666D40();
-    func_0053F4E2(8, local_4i->f16, 256, D_00B5A048);
-    local_4i->f16 += 256;
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    foamSplashAnimation = GetSecondOfSet(2, foamJetDrawings);
+    foamSplashTexture = GetSpriteOfSet(2, foamJetDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1000, 0);
+    foamSplashFrame = task->frame;
+    foamJetPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&foamSplashAnimation, battleOrderingTable + 112, 12, foamJetPacketPointer);
+    if (!battlePaused && foamSplashAnimation) {
+        task->frame++;
+        if (task->frame >= foamSplashAnimation->kind->frameCount) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the bubble of water around the target and makes it come and go.
+ * HOW: Its waves move on by 256 a frame. It gets brighter for 15 frames; from frame 33 on it
+ *      shrinks and gets darker, and ends at 40.
+ * Entry: none; reads the running effect task; stepC is where the waves are.
+ * Exit: nothing. */
+/* @implements 0x0053F3F9 ff7 RunFoamWaterBubble */
+void RunFoamWaterBubble(void)
+{
+    ShownEffectTask *task;
+
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), foamWaterBubbleSize, -1000);
+    UpdateGteMatrices();
+    DrawFoamWaterBubble(8, task->stepC, 256, foamWaterBubbleBrightness);
+    task->stepC += 256;
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 15) {
-            D_00B5A048 += 16;
+        if (task->frame < 15) {
+            foamWaterBubbleBrightness += 16;
         }
-        if (local_4i->f02 > 32) {
-            D_00B5A04C -= 300;
-            D_00B5A048 -= 30;
+        if (task->frame > 32) {
+            foamWaterBubbleSize -= 300;
+            foamWaterBubbleBrightness -= 30;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 40) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 40) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053F4E2 ff7 func_0053F4E2 */
-void func_0053F4E2(s16 arg0, s16 arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Draws a picture of the water as 32 strips that sway to the sides like waves.
+ * HOW: The picture is 240 wide and high, drawn at 8 times that size. Each strip is moved
+ *      sideways by a sine, its lower edge by the sine of the next strip, so that the strips
+ *      stay joined. The matrix must be set already.
+ * Entry: how far the strips sway, where the wave begins, the angle from strip to strip and the
+ *        brightness.
+ * Exit: nothing; the packet pointer of the effect moves on. */
+/* @implements 0x0053F4E2 ff7 DrawFoamWaterBubble */
+void DrawFoamWaterBubble(s16 swing, s16 phase, s16 phaseStep, s16 brightness)
 {
-    P_00824EA0 *local_4Cl;
-    int local_48j;
-    int local_44g;
-    s16 local_40i;
-    S_0053F4E2_m3C *local_3Ci;
-    s16 local_38f[2];
-    s16 local_34g;
-    s16 local_30d[2];
-    s16 local_2Ch;
-    s16 local_28b;
-    s16 local_24c[2];
-    s16 local_20p;
-    s16 local_1Cc[2];
-    s16 local_18a;
-    int local_14n;
-    s16 local_10o;
-    s16 local_Ck;
-    int local_8i;
-    s16 local_4i;
+    DrawingList *texture;
+    int projectionFlagsKept;
+    int depthHere;
+    s16 palettePlace;
+    PsxTexturedQuad *packet;
+    s16 lowerRight[2];
+    s16 cornerDZ;
+    s16 cornerC[2];
+    s16 lowerLeftZUsed;
+    s16 row;
+    s16 upperRight[2];
+    s16 oneCornerBZ;
+    s16 cornerA[2];
+    s16 theUpperLeftZ;
+    int colourVar;
+    s16 theTexturePage;
+    s16 lowerShiftKept;
+    int interpolation;
+    s16 myUpperShift;
 
-    local_14n = arg3 << 16 | 0x2e000000 | arg3 * 256 | arg3;
-    local_10o = 0;
-    local_40i = 0x7908;
-    local_3Ci = (S_0053F4E2_m3C *)func_00666D07();
-    *(u8 *)((char *)local_3Ci + 7) |= 2;
-    for (local_28b = 0; local_28b < 32; local_28b++) {
-        local_4i = func_00661FF8(arg1 + local_28b * arg2) * arg0 >> 12;
-        local_Ck = func_00661FF8(arg1 + (local_28b + 1) * arg2) * arg0 >> 12;
-        local_1Cc[0] = local_4i - 120;
-        local_24c[0] = local_4i + 120;
-        local_30d[0] = local_Ck - 120;
-        local_38f[0] = local_Ck + 120;
-        local_24c[1] = local_28b * 240 / 32 - 120;
-        local_1Cc[1] = local_24c[1];
-        local_38f[1] = (local_28b + 1) * 240 / 32 - 120;
-        local_30d[1] = local_38f[1];
-        local_1Cc[0] <<= 3;
-        local_24c[0] <<= 3;
-        local_30d[0] <<= 3;
-        local_38f[0] <<= 3;
-        local_1Cc[1] <<= 3;
-        local_24c[1] <<= 3;
-        local_30d[1] <<= 3;
-        local_38f[1] <<= 3;
-        local_34g = 0;
-        local_2Ch = local_34g;
-        local_20p = local_2Ch;
-        local_18a = local_20p;
-        local_44g = func_006679D7((P_00A2AB88 *)(int)local_1Cc, (S_006672BF_C *)(int)local_24c, (S_006672BF_10 *)(int)local_30d, (S_006672BF_14 *)(int)local_38f, (int *)((int)local_3Ci + 8), (int *)((int)local_3Ci + 16), (int *)((int)local_3Ci + 24), (int *)((int)local_3Ci + 32), (int)&local_8i, (int *)(int)&local_48j);
-        if (local_44g > 0) {
-            local_3Ci->f00 = 0x9000000;
-            local_3Ci->f04 = local_14n;
-            local_3Ci->f1C = 0;
-            local_3Ci->f0C = 0;
-            local_3Ci->f24 = 240;
-            local_3Ci->f14 = 240;
-            local_3Ci->f15 = local_28b * 240 / 32;
-            local_3Ci->f0D = local_3Ci->f15;
-            local_3Ci->f25 = (local_28b + 1) * 240 / 32;
-            local_3Ci->f1D = local_3Ci->f25;
-            local_3Ci->f16 = local_10o;
-            local_3Ci->f0E = local_40i;
-            local_4Cl = func_00688945(3, D_00B5A698);
-            if (local_4Cl) {
-                func_00666D6A(11, 1, (S_00428FFC_mC *)local_4Cl);
+    colourVar = brightness << 16 | 0x2e000000 | brightness * 256 | brightness;
+    theTexturePage = 0;
+    palettePlace = 0x7908;
+    packet = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    *(u8 *)((char *)packet + 7) |= 2;
+    for (row = 0; row < 32; row++) {
+        myUpperShift = PsxSin(phase + row * phaseStep) * swing >> 12;
+        lowerShiftKept = PsxSin(phase + (row + 1) * phaseStep) * swing >> 12;
+        cornerA[0] = myUpperShift - 120;
+        upperRight[0] = myUpperShift + 120;
+        cornerC[0] = lowerShiftKept - 120;
+        lowerRight[0] = lowerShiftKept + 120;
+        upperRight[1] = row * 240 / 32 - 120;
+        cornerA[1] = upperRight[1];
+        lowerRight[1] = (row + 1) * 240 / 32 - 120;
+        cornerC[1] = lowerRight[1];
+        cornerA[0] <<= 3;
+        upperRight[0] <<= 3;
+        cornerC[0] <<= 3;
+        lowerRight[0] <<= 3;
+        cornerA[1] <<= 3;
+        upperRight[1] <<= 3;
+        cornerC[1] <<= 3;
+        lowerRight[1] <<= 3;
+        cornerDZ = 0;
+        lowerLeftZUsed = cornerDZ;
+        oneCornerBZ = lowerLeftZUsed;
+        theUpperLeftZ = oneCornerBZ;
+        depthHere = PsxRotAverage4ToScreenAgain((QuadCorners *)cornerA, (SmokeEffectTask *)upperRight, (TrailEdge *)cornerC, (SmokeEffectTask *)lowerRight, (int *)((int)packet + 8), (int *)((int)packet + 16), (int *)((int)packet + 24), (int *)((int)packet + 32), (int)&interpolation, &projectionFlagsKept);
+        if (depthHere > 0) {
+            packet->tag = 0x9000000;
+            packet->colour = colourVar;
+            packet->u2 = 0;
+            packet->u0 = 0;
+            packet->u3 = 240;
+            packet->u1 = 240;
+            packet->v1 = row * 240 / 32;
+            packet->v0 = packet->v1;
+            packet->v3 = (row + 1) * 240 / 32;
+            packet->v2 = packet->v3;
+            packet->texturePage = theTexturePage;
+            packet->palette = palettePlace;
+            texture = GetSpriteOfSet(3, foamJetDrawings);
+            if (texture) {
+                SetPrimitiveSprite(11, 1, (int)texture);
             }
-            func_00669EEE((S_00669EEE_m64 *)local_3Ci);
+            DrawPsxPrimitive((PsxPacket *)packet);
         }
     }
-    D_00B5A050 = (S_0044246C_m50 *)local_3Ci;
+    foamJetPacketPointer = (PsxTexturedPacket *)packet;
 }
 
-/* @draft 0x0053F7B0 ff7 func_0053F7B0 */
-void func_0053F7B0(void)
+/* WHAT IT DOES: Runs the stream of bubbles from the attacker to the target.
+ * HOW: Draws them, then lets four more start in each of the frames 1 to 24, each at a random
+ *      angle and distance around the stream. A bubble lives 25 frames and turns by 128 a frame.
+ *      The task ends when no bubble is left. The whole stream gets wider by 8 a frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053F7B0 ff7 RunFoamBubbles */
+void RunFoamBubbles(void)
 {
-    S_0053F7B0_m10 *local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    S_0053F99E_8 *local_4i;
+    FoamBubble *bubble;
+    s16 bubbleCount;
+    s16 slot;
+    MovingEffectTask *stream;
 
-    local_4i = (S_0053F99E_8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_0053F99E(local_4i);
-    if (D_00DB2454) {
+    stream = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    DrawFoamBubbles(stream);
+    if (battlePaused) {
     } else {
-        local_4i->f1A += 8;
-        if (local_4i->f02 > 0 && local_4i->f02 < 25) {
-            for (local_8e = 0; local_8e < 4; local_8e++) {
-                local_10i = func_0053F939();
-                if (local_10i) {
-                    local_10i->f02 = rand() % 800;
-                    local_10i->f04 = rand() % 0x1000;
+        stream->stepD += 8;
+        if (stream->frame > 0 && stream->frame < 25) {
+            for (slot = 0; slot < 4; slot++) {
+                bubble = NewFoamBubble();
+                if (bubble) {
+                    bubble->radius = rand() % 800;
+                    bubble->angle = rand() % 0x1000;
                 }
             }
         }
-        local_8e = 0;
-        for (local_Cd = 0; local_8e < 200; local_8e++) {
-            if (D_00B5A058[local_8e].f00) {
-                local_Cd++;
-                D_00B5A058[local_8e].f04 -= 128;
-                D_00B5A058[local_8e].f06++;
-                if (D_00B5A058[local_8e].f06 == 25) {
-                    D_00B5A058[local_8e].f00 = 0;
+        slot = 0;
+        for (bubbleCount = 0; slot < 200; slot++) {
+            if (foamBubbles[slot].active) {
+                bubbleCount++;
+                foamBubbles[slot].angle -= 128;
+                foamBubbles[slot].age++;
+                if (foamBubbles[slot].age == 25) {
+                    foamBubbles[slot].active = 0;
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 > 25 && !local_Cd) {
-            local_4i->f00 = 0xffff;
+        stream->frame++;
+        if (stream->frame > 25 && !bubbleCount) {
+            stream->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053F939 ff7 func_0053F939 */
-S_0053F7B0_m10 *func_0053F939(void)
+/* WHAT IT DOES: Takes a free place in the list of bubbles.
+ * HOW: Looks through the 200 places, marks the first free one as used and sets its age to 0.
+ * Entry: nothing.
+ * Exit: the bubble, or 0 when all places are taken. */
+/* @implements 0x0053F939 ff7 NewFoamBubble */
+FoamBubble *NewFoamBubble(void)
 {
-    s16 local_4i;
+    s16 index;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (!D_00B5A058[local_4i].f00) {
-            D_00B5A058[local_4i].f00 = 1;
-            D_00B5A058[local_4i].f06 = 0;
-            return (S_0053F7B0_m10 *)((int)&D_00B5A058[0].f00 + local_4i * 8);
+    for (index = 0; index < 200; index++) {
+        if (!foamBubbles[index].active) {
+            foamBubbles[index].active = 1;
+            foamBubbles[index].age = 0;
+            return &foamBubbles[index];
         }
     }
     return 0;
 }
 
-/* @draft 0x0053F99E ff7 func_0053F99E */
-void func_0053F99E(S_0053F99E_8 *arg0)
+/* WHAT IT DOES: Draws all bubbles of the stream.
+ * HOW: A bubble is put on a circle that gets wider with its age, the circle is turned to face
+ *      the target, and the bubble moves along the stream with its age. It grows with its age
+ *      and fades from an age of 17 on.
+ * Entry: the task of the stream, with its start, its movement per frame and its direction.
+ * Exit: nothing. */
+/* @implements 0x0053F99E ff7 DrawFoamBubbles */
+void DrawFoamBubbles(MovingEffectTask *stream)
 {
-    s16 local_48j[2];
-    s16 local_44g;
-    int local_40i;
-    s16 local_3Ci[2];
-    s16 local_38c;
-    s16 local_34e;
-    int unused_30n;
-    s16 local_2Cf;
-    int local_28a[4];
-    int local_18n[2];
-    int local_10o[2];
-    s16 local_8h;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 angleZ;
+    int ownProjectionFlags;
+    s16 place[2];
+    s16 placeZ;
+    s16 bubbleCount;
+    int thisUnused;
+    s16 brightnessUsed;
+    int streamMatrix[4];
+    int matrixPlace[2];
+    int curShiftZ[2];
+    s16 slot;
+    int unused;
 
-    D_00899F28 = func_00688985(1, D_00B5A698);
-    D_00899F2C = func_00688945(1, D_00B5A698);
-    local_44g = 0;
-    local_48j[0] = local_44g;
-    local_48j[1] = arg0->f14;
-    func_00662598((P_009E5084 *)(int)local_48j, (S_005D2B8F_C *)(int)local_28a);
-    *(int *)((char *)local_10o + 2) = 0;
-    *(int *)((char *)local_18n + 6) = *(int *)((char *)local_10o + 2);
-    *(int *)((char *)local_18n + 2) = *(int *)((char *)local_18n + 6);
-    local_8h = 0;
-    for (local_34e = 0; local_8h < 200; local_8h++) {
-        if (D_00B5A058[local_8h].f00) {
-            local_34e++;
-            local_3Ci[0] = func_00661FBD(D_00B5A058[local_8h].f04) * D_00B5A058[local_8h].f02 * D_00B5A058[local_8h].f06 / 20 * (arg0->f1A + 256) >> 20;
-            local_3Ci[1] = func_00661FF8(D_00B5A058[local_8h].f04) * D_00B5A058[local_8h].f02 * D_00B5A058[local_8h].f06 / 20 * (arg0->f1A + 256) >> 20;
-            local_38c = 0;
-            func_00663133((S_00663133_8 *)(int)local_28a);
-            func_006631C7((S_00660E0B_8 *)(int)local_28a);
-            func_00662A63((P_009E5084 *)(int)local_3Ci, (S_00662A63_C *)(int)local_3Ci, (int *)(int)&local_40i);
-            local_3Ci[0] += arg0->f04 + arg0->f0C * D_00B5A058[local_8h].f06;
-            local_3Ci[1] += arg0->f06 + arg0->f0E * D_00B5A058[local_8h].f06;
-            local_38c += arg0->f08 + arg0->f10 * D_00B5A058[local_8h].f06;
-            local_2Cf = D_00B5A058[local_8h].f06 < 17 ? 8 : 25 - D_00B5A058[local_8h].f06;
-            func_005D2AB4((P_009E5084 *)(int)local_3Ci, D_00B5A058[local_8h].f06 * 64 + 0x800, 0);
-            D_00899F32 = local_2Cf * 16;
-            D_00899F31 = D_00899F32;
-            D_00899F30 = D_00899F31;
-            D_00B5A050 = func_005D1F6B((S_005D1F6B_8 *)&D_00899F28, D_00BD27D8 + 112, 12, D_00B5A050);
+    foamBubbleAnimation = GetSecondOfSet(1, foamJetDrawings);
+    foamBubbleTexture = GetSpriteOfSet(1, foamJetDrawings);
+    angleZ = 0;
+    theTurn[0] = angleZ;
+    theTurn[1] = stream->valueC;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)streamMatrix);
+    *(int *)((char *)curShiftZ + 2) = 0;
+    *(int *)((char *)matrixPlace + 6) = *(int *)((char *)curShiftZ + 2);
+    *(int *)((char *)matrixPlace + 2) = *(int *)((char *)matrixPlace + 6);
+    slot = 0;
+    for (bubbleCount = 0; slot < 200; slot++) {
+        if (foamBubbles[slot].active) {
+            bubbleCount++;
+            place[0] = PsxCos(foamBubbles[slot].angle) * foamBubbles[slot].radius * foamBubbles[slot].age / 20 * (stream->stepD + 256) >> 20;
+            place[1] = PsxSin(foamBubbles[slot].angle) * foamBubbles[slot].radius * foamBubbles[slot].age / 20 * (stream->stepD + 256) >> 20;
+            placeZ = 0;
+            PsxSetRotMatrix((PsxTurnMatrix *)streamMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)streamMatrix);
+            PsxRotTransSV((EffectScratchVector *)place, (EffectScratchVector *)place, &ownProjectionFlags);
+            place[0] += stream->x + stream->stepX * foamBubbles[slot].age;
+            place[1] += stream->y + stream->stepY * foamBubbles[slot].age;
+            placeZ += stream->z + stream->stepZ * foamBubbles[slot].age;
+            brightnessUsed = foamBubbles[slot].age < 17 ? 8 : 25 - foamBubbles[slot].age;
+            PlaceScaledBillboard((EffectScratchVector *)place, foamBubbles[slot].age * 64 + 0x800, 0);
+            foamBubbleBlue = brightnessUsed * 16;
+            foamBubbleGreen = foamBubbleBlue;
+            foamBubbleRed = foamBubbleGreen;
+            foamJetPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&foamBubbleAnimation, battleOrderingTable + 112, 12, foamJetPacketPointer);
         }
     }
 }
 
-/* @draft 0x0053FC56 ff7 func_0053FC56 */
-void func_0053FC56(void)
+/* WHAT IT DOES: Draws the swirl of water that lies around the stream of bubbles.
+ * HOW: Turns by 128 a frame and gets wider as the stream does. It fades in for 8 frames, fades
+ *      out from frame 38 on and ends at 45. Its size along the stream is the distance to the
+ *      target.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053FC56 ff7 DrawFoamSwirl */
+void DrawFoamSwirl(void)
 {
-    int local_54g[4];
-    int local_44f[2];
-    int local_3Ch[2];
-    int unused_34k[4];
-    S_0053FC56_m24 *local_24o;
-    int local_20m[8];
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    int curUnused[4];
+    MovingEffectTask *task;
+    int viewMatrix[8];
 
-    local_24o = (S_0053FC56_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00899F48 = func_00688905(0, D_00B5A698);
-    local_24o->f0C = -local_24o->f02 * 128;
-    func_00662598((P_009E5084 *)((int)local_24o + 12), (S_005D2B8F_C *)(int)local_54g);
-    D_00899F3C = local_24o->f18;
-    D_00899F40 = (local_24o->f1A + 256) * 0x1a00 >> 8;
-    D_00899F38 = D_00899F40;
-    func_00662E50((S_005D2B8F_C *)(int)local_54g, (P_00A97BB4 *)&D_00899F38);
-    *(int *)((char *)local_44f + 2) = local_24o->f04;
-    *(int *)((char *)local_44f + 6) = local_24o->f06;
-    *(int *)((char *)local_3Ch + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54g, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_00899F52 = D_00B5A054 * 16;
-    D_00B5A050 = func_005D1B14((S_005D1B14_8 *)&D_00899F48, D_00BD27D8 + 112, 12, D_00B5A050);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    foamSwirlModel = GetDrawingOfSet(0, foamJetDrawings);
+    task->stepX = -task->frame * 128;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)thisMatrix);
+    foamSwirlScaleY = task->valueD;
+    foamSwirlScaleZ = (task->stepD + 256) * 0x1a00 >> 8;
+    foamSwirlScaleX = foamSwirlScaleZ;
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)&foamSwirlScaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftZBuffer + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    foamSwirlFade = foamSwirlBrightness * 16;
+    foamJetPacketPointer = DrawEffectModel((ModelDrawRequest *)&foamSwirlModel, battleOrderingTable + 112, 12, foamJetPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f1A += 8;
-        if (local_24o->f02 < 8) {
-            D_00B5A054++;
+        task->stepD += 8;
+        if (task->frame < 8) {
+            foamSwirlBrightness++;
         }
-        if (local_24o->f02 > 37) {
-            D_00B5A054--;
+        if (task->frame > 37) {
+            foamSwirlBrightness--;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 45) {
-            local_24o->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 45) {
+            task->state = 0xffff;
         }
     }
 }

@@ -1,203 +1,239 @@
 #include "game.h"
 
-/* @draft 0x0055D9D0 ff7 func_0055D9D0 */
-void func_0055D9D0(void)
+/* WHAT IT DOES: Loads the drawings of the spray of needles: 2 models and 2 sprites from the
+ *      folder SPECIAL/HARI.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x0055D9D0 ff7 LoadNeedleSprayDrawings */
+void LoadNeedleSprayDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B645FC) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_0089E790;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/HARI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B645FC, local_18e);
+    if (battleResources && !needleSprayDrawings) {
+        fileCount = 4;
+        files = needleSprayFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SPECIAL/HARI", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&needleSprayDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x0055DA60 ff7 func_0055DA60 */
-void func_0055DA60(int arg0, int arg1)
+/* WHAT IT DOES: Starts the spray of needles, an attack of an enemy: thirty needles fly at the
+ *      target and bounce off it.
+ * HOW: Loads the drawings when needed, starts the effect for every target with a pause of 4 and
+ *      plays the sound.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0055DA60 ff7 PlayNeedleSpray */
+void PlayNeedleSpray(int targetMask, int attacker)
 {
-    func_0055D9D0();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0055DA92);
-    func_00430CA2(99, arg1, 64);
+    LoadNeedleSprayDrawings();
+    ForEachTarget(targetMask, attacker, 4, (int)StartNeedleSprayOnTarget);
+    PlayBattleSoundAtActor(99, attacker, 64);
 }
 
-/* @draft 0x0055DA92 ff7 func_0055DA92 */
-void func_0055DA92(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of the spray of needles for one target.
+ * HOW: The task keeps the middle of the attacker and, where other tasks hold their movement,
+ *      the middle of the target.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0055DA92 ff7 StartNeedleSprayOnTarget */
+void StartNeedleSprayOnTarget(int targetArg, int attacker)
 {
-    S_0055DA92_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0055DA92_m4 *)(func_005BEBC0((int)func_0055DB08) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f2B, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
+    task = &effectTasks[StartEffectTask((int)RunNeedleSpray)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].centerPart, (PointWork *)((int)task + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)task + 12));
+    task->target = targetArg;
 }
 
-/* @draft 0x0055DB08 ff7 func_0055DB08 */
-void func_0055DB08(void)
+/* WHAT IT DOES: Runs the spray of needles on one target frame by frame.
+ * HOW: Frame 0 starts all 30 needles on a disc that faces the target, each one further out than
+ *      the last and with a random shift along z that is smaller the further out it is. They
+ *      need 8 frames. Frame 8 tells the battle of the hit. In frames 9 to 11 a splash shows at
+ *      the target; its body part and its shift are read from the one target of the action, not
+ *      from this one. The task ends at 40.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055DB08 ff7 RunNeedleSpray */
+void RunNeedleSpray(void)
 {
-    s16 local_54i[2];
-    s16 local_50j;
-    int local_4Cj;
-    int local_48h[4];
-    int local_38e[2];
-    int local_30g[2];
-    S_0055DB08_m28 *local_28;
-    int unused_24o;
-    s16 local_20b;
-    s16 local_1Cf[2];
-    s16 local_18p;
-    S_0055DB08_m14 *local_14a;
-    int unused_10j;
-    s16 local_Cj[2];
-    s16 local_8h;
-    s16 local_4i;
+    s16 ownTurn[2];
+    s16 myTurnZ;
+    int projectionFlagsKept;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    MovingEffectTask *piecePointer;
+    int spareNow;
+    s16 index;
+    s16 stepNow[2];
+    s16 stepAlongZ;
+    MovingEffectTask *task;
+    int notUsed;
+    s16 place[2];
+    s16 placeZ;
+    s16 angle;
 
-    local_14a = (S_0055DB08_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_14a->f02) {
-            local_54i[1] = func_00662033(local_14a->f0C - local_14a->f04, local_14a->f10 - local_14a->f08);
-            local_50j = 0;
-            local_54i[0] = local_50j;
-            func_00662598((P_009E5084 *)(int)local_54i, (S_005D2B8F_C *)(int)local_48h);
-            *(int *)((char *)local_30g + 2) = 0;
-            *(int *)((char *)local_38e + 6) = *(int *)((char *)local_30g + 2);
-            *(int *)((char *)local_38e + 2) = *(int *)((char *)local_38e + 6);
-            func_00663133((S_00663133_8 *)(int)local_48h);
-            func_006631C7((S_00660E0B_8 *)(int)local_48h);
-            local_1Cf[0] = (local_14a->f0C - local_14a->f04) / 8;
-            local_1Cf[1] = (local_14a->f0E - local_14a->f06) / 8;
-            local_18p = (local_14a->f10 - local_14a->f08) / 8;
-            for (local_20b = 0; local_20b < 30; local_20b++) {
-                local_28 = (S_0055DB08_m28 *)(func_005BEBC0((int)func_0055DFA7) * 32 + (int)&D_00BECDC8[0].f00);
-                local_4i = rand() & 0xfff;
-                local_Cj[0] = func_00661FBD(local_4i) * local_20b / 30 * 320 >> 12;
-                local_Cj[1] = func_00661FF8(local_4i) * local_20b / 30 * 320 >> 12;
-                local_8h = rand() % (func_00661FBD(local_20b * 0x400 / 30) / 6);
-                local_8h = rand() & 1 ? local_8h : -local_8h;
-                func_00662A63((P_009E5084 *)(int)local_Cj, (S_00662A63_C *)(int)local_Cj, (int *)(int)&local_4Cj);
-                local_28->f04 = local_14a->f04 + local_Cj[0];
-                local_28->f06 = local_14a->f06 + local_Cj[1];
-                local_28->f08 = local_14a->f08 + local_8h;
-                local_28->f0C = local_1Cf[0];
-                local_28->f0E = local_1Cf[1];
-                local_28->f10 = local_18p;
-                local_28->f18 = local_54i[1];
-                local_28->f1A = 0xfc00;
+        if (!task->frame) {
+            ownTurn[1] = PsxArcTan(task->stepX - task->x, task->stepZ - task->z);
+            myTurnZ = 0;
+            ownTurn[0] = myTurnZ;
+            PsxRotMatrixYXZ((EffectScratchVector *)ownTurn, (PsxMatrix *)turnMatrix);
+            *(int *)((char *)shiftZBuffer + 2) = 0;
+            *(int *)((char *)shiftXY + 6) = *(int *)((char *)shiftZBuffer + 2);
+            *(int *)((char *)shiftXY + 2) = *(int *)((char *)shiftXY + 6);
+            PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+            stepNow[0] = (task->stepX - task->x) / 8;
+            stepNow[1] = (task->stepY - task->y) / 8;
+            stepAlongZ = (task->stepZ - task->z) / 8;
+            for (index = 0; index < 30; index++) {
+                piecePointer = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawNeedleSprayNeedle)];
+                angle = rand() & 0xfff;
+                place[0] = PsxCos(angle) * index / 30 * 320 >> 12;
+                place[1] = PsxSin(angle) * index / 30 * 320 >> 12;
+                placeZ = rand() % (PsxCos(index * 0x400 / 30) / 6);
+                placeZ = rand() & 1 ? placeZ : -placeZ;
+                PsxRotTransSV((EffectScratchVector *)place, (EffectScratchVector *)place, &projectionFlagsKept);
+                piecePointer->x = task->x + place[0];
+                piecePointer->y = task->y + place[1];
+                piecePointer->z = task->z + placeZ;
+                piecePointer->stepX = stepNow[0];
+                piecePointer->stepY = stepNow[1];
+                piecePointer->stepZ = stepAlongZ;
+                piecePointer->valueD = ownTurn[1];
+                piecePointer->stepD = 0xfc00;
             }
         }
-        if (local_14a->f02 == 8) {
-            func_005C00C8(local_14a->f1C);
+        if (task->frame == 8) {
+            ShowTargetHit(task->target);
         }
-        if (local_14a->f02 > 8 && local_14a->f02 < 12) {
-            local_28 = (S_0055DB08_m28 *)(func_005BEBC0((int)func_0055DECF) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_14a->f1C, D_00BD2828[D_00BEE490].f2B, (P_00BADF18 *)((int)local_28 + 4));
-            local_28->f04 += rand() % 1000 - 500;
-            local_28->f06 += rand() % 1000 - 500;
-            local_28->f08 += rand() % 1000 - 500;
-            local_28->f14 = 0x3000;
-            local_28->f16 = -D_00BD2828[D_00BEE490].f12;
+        if (task->frame > 8 && task->frame < 12) {
+            piecePointer = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawNeedleSpraySplash)];
+            GetActorBonePosition(task->target, battleActorStates[singleTargetActor].centerPart, (PointWork *)((int)piecePointer + 4));
+            piecePointer->x += rand() % 1000 - 500;
+            piecePointer->y += rand() % 1000 - 500;
+            piecePointer->z += rand() % 1000 - 500;
+            piecePointer->valueC = 0x3000;
+            piecePointer->stepC = -battleActorStates[singleTargetActor].bodyRadius;
         }
-        local_14a->f02++;
-        if (local_14a->f02 == 40) {
-            local_14a->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0055DECF ff7 func_0055DECF */
-void func_0055DECF(void)
-{
-    S_0055DECF_m4 *local_4i;
-
-    local_4i = (S_0055DECF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E7E0 = func_00688985(3, D_00B645FC);
-    D_0089E7E4 = func_00688945(3, D_00B645FC);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, local_4i->f16);
-    D_0089E7EC = local_4i->f02;
-    D_00B645F8 = func_005D1F6B((S_005D1F6B_8 *)&D_0089E7E0, D_00BD27D8 + 112, 12, D_00B645F8);
-    if (!D_00DB2454 && D_0089E7E0) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089E7E0->f00->f04) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 40) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055DFA7 ff7 func_0055DFA7 */
-void func_0055DFA7(void)
+/* WHAT IT DOES: Draws a splash at the target where the needles hit.
+ * HOW: Plays the sprite frame by frame and ends after its last frame.
+ * Entry: none; reads the running effect task; valueC is the size, stepC the shift towards the
+ *        camera.
+ * Exit: nothing. */
+/* @implements 0x0055DECF ff7 DrawNeedleSpraySplash */
+void DrawNeedleSpraySplash(void)
 {
-    s16 local_74j[2];
-    s16 local_70;
-    int local_6Ck[4];
-    int local_5Ch[2];
-    int local_54f[2];
-    int unused_4Cb[4];
-    S_0055DFA7_m3C *local_3Ch;
-    s16 local_38b;
-    int local_34p[8];
-    s16 local_14a;
-    P_00824EA0 *local_10n;
-    int local_Cj;
-    s16 local_8h[2];
-    s16 local_4i[2];
+    ShownEffectTask *task;
 
-    local_3Ch = (S_0055DFA7_m3C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10n = 0;
-    local_Cj = 0;
-    local_8h[0] = 0;
-    local_8h[1] = 128;
-    local_4i[0] = 32;
-    local_4i[1] = 0;
-    local_74j[0] = local_3Ch->f1A;
-    local_74j[1] = local_3Ch->f18;
-    local_70 = 0;
-    func_00662598((P_009E5084 *)(int)local_74j, (S_005D2B8F_C *)(int)local_6Ck);
-    func_00662E50((S_005D2B8F_C *)(int)local_6Ck, (P_00A97BB4 *)D_0089E800);
-    *(int *)((char *)local_5Ch + 2) = local_3Ch->f04;
-    *(int *)((char *)local_5Ch + 6) = local_3Ch->f06;
-    *(int *)((char *)local_54f + 2) = local_3Ch->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_6Ck, (S_00660E0B_8 *)(int)local_34p);
-    func_00663133((S_00663133_8 *)(int)local_34p);
-    func_006631C7((S_00660E0B_8 *)(int)local_34p);
-    if (local_3Ch->f02 >= 18) {
-        local_8h[1] = (26 - local_3Ch->f02) * 16;
-        local_Cj = 8;
-        local_10n = func_00688905(1, D_00B645FC);
-    } else {
-        local_10n = func_00688905(0, D_00B645FC);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    needleSpraySplashAnimation = GetSecondOfSet(3, needleSprayDrawings);
+    needleSpraySplashTexture = GetSpriteOfSet(3, needleSprayDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, task->stepC);
+    needleSpraySplashFrame = task->frame;
+    needleSprayPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&needleSpraySplashAnimation, battleOrderingTable + 112, 12, needleSprayPacketPointer);
+    if (!battlePaused && needleSpraySplashAnimation) {
+        task->frame++;
+        if (task->frame >= needleSpraySplashAnimation->kind->frameCount) {
+            task->state = 0xffff;
+        }
     }
-    D_00B645F8 = func_005D1B14((S_005D1B14_8 *)(int)&local_10n, D_00BD27D8 + 112, 12, D_00B645F8);
-    if (D_00DB2454) {
+}
+
+/* WHAT IT DOES: Moves and draws one needle.
+ * HOW: Flies straight for 8 frames, then gets a random way off the target, tumbles by 128 a
+ *      frame and falls, faster by 32 a frame. From frame 18 on a second model that can fade
+ *      takes its place. Ends at 26.
+ * Entry: none; reads the running effect task; stepD and valueD are the angles.
+ * Exit: nothing. */
+/* @implements 0x0055DFA7 ff7 DrawNeedleSprayNeedle */
+void DrawNeedleSprayNeedle(void)
+{
+    s16 theTurn[2];
+    s16 angleZ;
+    int matrix[4];
+    int theShiftXY[2];
+    int thisMatrixPlaceZ[2];
+    int theSpare[4];
+    MovingEffectTask *task;
+    s16 ownSpeed;
+    int viewMatrix[8];
+    s16 angle;
+    DrawingList *request;
+    int modelFlags;
+    s16 thisModelFade[2];
+    s16 texturePage[2];
+
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    request = 0;
+    modelFlags = 0;
+    thisModelFade[0] = 0;
+    thisModelFade[1] = 128;
+    texturePage[0] = 32;
+    texturePage[1] = 0;
+    theTurn[0] = task->stepD;
+    theTurn[1] = task->valueD;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)needleSprayNeedleScale);
+    *(int *)((char *)theShiftXY + 2) = task->x;
+    *(int *)((char *)theShiftXY + 6) = task->y;
+    *(int *)((char *)thisMatrixPlaceZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    if (task->frame >= 18) {
+        thisModelFade[1] = (26 - task->frame) * 16;
+        modelFlags = 8;
+        request = GetDrawingOfSet(1, needleSprayDrawings);
     } else {
-        if (local_3Ch->f02 == 8) {
-            local_14a = rand() & 0xfff;
-            local_38b = rand() % 16;
-            local_3Ch->f0C = func_00661FBD(local_14a) * local_38b >> 8;
-            local_3Ch->f10 = func_00661FF8(local_14a) * local_38b >> 8;
-            func_005D2F8C(-256, 50, (P_00BADF18 *)((int)local_3Ch + 12));
-            local_3Ch->f1A = rand() % 0x1000;
-            local_3Ch->f18 = rand() % 0x1000;
+        request = GetDrawingOfSet(0, needleSprayDrawings);
+    }
+    needleSprayPacketPointer = DrawEffectModel((ModelDrawRequest *)&request, battleOrderingTable + 112, 12, needleSprayPacketPointer);
+    if (battlePaused) {
+    } else {
+        if (task->frame == 8) {
+            angle = rand() & 0xfff;
+            ownSpeed = rand() % 16;
+            task->stepX = PsxCos(angle) * ownSpeed >> 8;
+            task->stepZ = PsxSin(angle) * ownSpeed >> 8;
+            RandomPointOnSphere(-256, 50, (PointWork *)((int)task + 12));
+            task->stepD = rand() % 0x1000;
+            task->valueD = rand() % 0x1000;
         }
-        if (local_3Ch->f02 > 8) {
-            local_3Ch->f1A += 128;
-            local_3Ch->f0E += 32;
+        if (task->frame > 8) {
+            task->stepD += 128;
+            task->stepY += 32;
         }
-        local_3Ch->f04 += local_3Ch->f0C;
-        local_3Ch->f06 += local_3Ch->f0E;
-        local_3Ch->f08 += local_3Ch->f10;
-        local_3Ch->f02++;
-        if (local_3Ch->f02 == 26) {
-            local_3Ch->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->frame++;
+        if (task->frame == 26) {
+            task->state = 0xffff;
         }
     }
 }

@@ -1,114 +1,126 @@
 #include "game.h"
 
-/* @draft 0x005DC300 ff7 func_005DC300 */
-void func_005DC300(void)
+/* WHAT IT DOES: Works out which actors the current attack really hits, from those chosen and
+ *      from the target rules.
+ * HOW: Actors that are gone are left out, and the one that took a place is aimed at in its
+ *      stead. Without rules the actor aims at itself; with one rule at everybody alive.
+ *      Confusion and manipulation turn the sides round, and confusion picks at random, except
+ *      for summons and limit breaks. Rules can also hold the attack to one side or to those not
+ *      covered. Several targets are filled up to the whole side, less the groups nobody was
+ *      chosen from. When nobody is left a new target is picked. A side that stands on both ends
+ *      of the field is only hit on one end, picked at random. The targets are kept as the ones
+ *      chosen at first when there were none.
+ * Entry: none; reads the current attack.
+ * Exit: nothing; the target mask is changed. */
+/* @implements 0x005DC300 ff7 ResolveAttackTargets */
+void ResolveAttackTargets(void)
 {
-    int local_28k;
-    int local_24i;
-    int local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int randomGroup;
+    int sideMask;
+    int curAtPartySide;
+    int confusedUsed;
+    int wantsAll;
+    int myActor;
+    int deadTargets;
+    int possible;
+    int rules;
+    int goneTargets;
 
-    local_Ci = D_00999F46;
-    local_8h = D_0098E4BC->f50;
-    if (!(D_0098E4BC->f90 & 0x1000000)) {
-        local_Ci &= D_00999F44;
-        if (!(D_0098E4BC->f6C & 0x100) || !(D_0098E4BC->f6C & 0x800)) {
-            local_10a = D_00999F52;
-            local_10a &= ~D_0099C3D4;
-            local_Ci |= local_10a;
+    possible = activeActors;
+    rules = currentAttack->targetFlags;
+    if (!(currentAttack->actionFlags & 0x1000000)) {
+        possible &= targetableActors;
+        if (!(currentAttack->attackFlags & 0x100) || !(currentAttack->attackFlags & 0x800)) {
+            deadTargets = deadActors;
+            deadTargets &= ~removedActors;
+            possible |= deadTargets;
         }
     } else {
-        local_Ci |= D_00999F52;
+        possible |= deadActors;
     }
-    local_4i = (D_0098E4BC->f18 ^ local_Ci) & D_0098E4BC->f18;
-    if (local_4i) {
-        for (local_14c = 0; local_14c < 10; local_14c++) {
-            if (local_4i & 1 << local_14c && D_0099A1C0[local_14c].f0C != 255) {
-                D_0098E4BC->f18 |= 1 << D_0099A1C0[local_14c].f0C;
+    goneTargets = (currentAttack->targetMask ^ possible) & currentAttack->targetMask;
+    if (goneTargets) {
+        for (myActor = 0; myActor < 10; myActor++) {
+            if (goneTargets & 1 << myActor && actorTimers[myActor].replacementActor != 255) {
+                currentAttack->targetMask |= 1 << actorTimers[myActor].replacementActor;
             }
         }
     }
-    if (!local_8h) {
-        D_0098E4BC->f18 = 1 << D_0098E4BC->f00;
-    } else if (local_8h & 0x40) {
-        D_0098E4BC->f18 = D_00999F44 & ~D_00999F52;
+    if (!rules) {
+        currentAttack->targetMask = 1 << currentAttack->attacker;
+    } else if (rules & 0x40) {
+        currentAttack->targetMask = targetableActors & ~deadActors;
     } else {
-        local_18e = 0;
-        local_20f = 0;
-        local_1Cg = 0;
-        if (local_8h & 2) {
-            local_20f ^= 1;
+        wantsAll = 0;
+        curAtPartySide = 0;
+        confusedUsed = 0;
+        if (rules & 2) {
+            curAtPartySide ^= 1;
         }
-        if (D_0098E4BC->f00 < 4) {
-            local_20f ^= 1;
+        if (currentAttack->attacker < 4) {
+            curAtPartySide ^= 1;
         }
-        switch (D_0098E4BC->f28) {
+        switch (currentAttack->effectKind) {
         case 3:
         case 20:
             break;
         default:
-            if (D_0099C78C[D_0098E4BC->f00].f00 & 0x400040) {
-                local_20f ^= 1;
+            if (battleActors[currentAttack->attacker].statuses & 0x400040) {
+                curAtPartySide ^= 1;
             }
-            if (D_0099C78C[D_0098E4BC->f00].f00 & 0x40) {
-                local_1Cg = 1;
-            }
-        }
-        if ((local_8h & 0xc) == 4) {
-            local_18e = 1;
-        }
-        if (D_0098E4BC->fAC) {
-            local_18e = 1;
-            local_8h |= 4;
-        }
-        local_24i = local_20f ? 15 : 0x3f0;
-        if (local_1Cg) {
-            D_0098E4BC->f18 = local_24i;
-            if (!(D_0098E4BC->f90 & 0x200)) {
-                D_0098E4BC->f18 = func_005C8025(D_0098E4BC->f18);
+            if (battleActors[currentAttack->attacker].statuses & 0x40) {
+                confusedUsed = 1;
             }
         }
-        if (local_8h & 0x10) {
-            local_Ci &= local_24i;
-        } else if (local_8h & 0x20) {
-            local_Ci &= D_00999F48;
+        if ((rules & 0xc) == 4) {
+            wantsAll = 1;
         }
-        D_0098E4BC->f18 &= local_Ci;
-        local_24i &= local_Ci;
-        if (!(D_0098E4BC->f90 & 0x200000)) {
-            if ((D_0098E4BC->f18 && func_005C7FF0(D_0098E4BC->f94) > 1) || local_18e) {
-                local_Ci &= D_0098E4BC->f18 & 0xf ? 15 : 0x3f0;
-                if (!(D_0098E4BC->f18 & D_00999F5A[0])) {
-                    local_Ci &= ~D_00999F5A[0];
+        if (currentAttack->repeatHitsLeft) {
+            wantsAll = 1;
+            rules |= 4;
+        }
+        sideMask = curAtPartySide ? 15 : 0x3f0;
+        if (confusedUsed) {
+            currentAttack->targetMask = sideMask;
+            if (!(currentAttack->actionFlags & 0x200)) {
+                currentAttack->targetMask = PickRandomBit(currentAttack->targetMask);
+            }
+        }
+        if (rules & 0x10) {
+            possible &= sideMask;
+        } else if (rules & 0x20) {
+            possible &= uncoveredTargets;
+        }
+        currentAttack->targetMask &= possible;
+        sideMask &= possible;
+        if (!(currentAttack->actionFlags & 0x200000)) {
+            if ((currentAttack->targetMask && CountBits(currentAttack->chosenTargets) > 1) || wantsAll) {
+                possible &= currentAttack->targetMask & 0xf ? 15 : 0x3f0;
+                if (!(currentAttack->targetMask & targetGroups[0])) {
+                    possible &= ~targetGroups[0];
                 }
-                if (!(D_0098E4BC->f18 & D_00999F5E)) {
-                    local_Ci &= ~D_00999F5E;
+                if (!(currentAttack->targetMask & targetGroupLast)) {
+                    possible &= ~targetGroupLast;
                 }
-                D_0098E4BC->f18 = local_Ci;
+                currentAttack->targetMask = possible;
             }
-            if (!D_0098E4BC->f18) {
-                if (local_8h & 4 && (local_8h & 8 && !(D_0098E4BC->f90 & 0x200))) {
-                    local_24i = func_005C8025(local_24i);
+            if (!currentAttack->targetMask) {
+                if (rules & 4 && (rules & 8 && !(currentAttack->actionFlags & 0x200))) {
+                    sideMask = PickRandomBit(sideMask);
                 }
-                D_0098E4BC->f18 = local_24i;
+                currentAttack->targetMask = sideMask;
             }
-            if (!(local_8h & 4) || (D_0098E4BC->f90 & 0x100200) == 0x100200) {
-                D_0098E4BC->f18 = func_005C8025(D_0098E4BC->f18);
+            if (!(rules & 4) || (currentAttack->actionFlags & 0x100200) == 0x100200) {
+                currentAttack->targetMask = PickRandomBit(currentAttack->targetMask);
             }
         }
-        if (D_0098E4BC->f18 & D_00999F5A[0] && D_0098E4BC->f18 & D_00999F5E) {
-            local_28k = func_005C8B11() & 2;
-            D_0098E4BC->f18 &= D_00999F5A[local_28k];
-            D_0098E4BC->fEC &= D_00999F5A[local_28k];
+        if (currentAttack->targetMask & targetGroups[0] && currentAttack->targetMask & targetGroupLast) {
+            randomGroup = BattleRandomByte() & 2;
+            currentAttack->targetMask &= targetGroups[randomGroup];
+            currentAttack->runTargets &= targetGroups[randomGroup];
         }
     }
-    if (!D_0098E4BC->f94) {
-        D_0098E4BC->f94 = D_0098E4BC->f18;
+    if (!currentAttack->chosenTargets) {
+        currentAttack->chosenTargets = currentAttack->targetMask;
     }
 }

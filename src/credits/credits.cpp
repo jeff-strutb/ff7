@@ -1,1093 +1,1211 @@
 #include "game.h"
 
-/* @draft 0x0079B210 ff7 func_0079B210 */
-void func_0079B210(double arg0, int arg1)
+/* WHAT IT DOES: Sets how long the present step of the opening waits.
+ * HOW: Turns the time into ticks of the clock.
+ * Entry: the time in thousandths of a second; the second value is not used.
+ * Exit: nothing. */
+/* @implements 0x0079B210 ff7 SetCreditsWait */
+void SetCreditsWait(double milliseconds, int unusedValue)
 {
-    D_00F40A68 = D_00F40A60 * arg0;
+    creditsWaitTicks = creditsTicksPerMillisecond * milliseconds;
 }
 
-/* @draft 0x0079B224 ff7 func_0079B224 */
-void func_0079B224(void)
+/* WHAT IT DOES: Is called when a name has arrived and changes nothing.
+ * HOW: Sets the fading of the name to 0 only when it is 0 already.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079B224 ff7 CheckCreditsNameFade */
+void CheckCreditsNameFade(void)
 {
-    if (!D_00F40920) {
-    } else if (!D_00F40924) {
-        D_00F40924 = 0;
+    if (!creditsHasArrived) {
+    } else if (!creditsNameFade) {
+        creditsNameFade = 0;
     }
 }
 
-/* @draft 0x0079B247 ff7 func_0079B247 */
-void func_0079B247(int arg0)
+/* WHAT IT DOES: Moves one piece of a picture with names and its shadow on by one step.
+ * HOW: The shadow starts first. The name itself starts when the shadow has as far to go as the
+ *      name, so both arrive together from different sides. Even pieces move sideways; odd ones
+ *      move up or down and start when the shadow of the piece before has as far to go as their
+ *      own. The four kinds differ only in the directions: in 0 the shadow goes left and then
+ *      up, in 1 right and up, in 2 left and down, in 3 right and down. The test whether both
+ *      pieces have arrived compares the second one first, so of the first piece only the shadow
+ *      counts.
+ * Entry: the number of the piece.
+ * Exit: nothing; places and state of the piece are changed. */
+/* @implements 0x0079B247 ff7 MoveCreditsPiece */
+void MoveCreditsPiece(int piece)
 {
-    switch (D_00F3ECD8[arg0].f50) {
+    switch (creditsPieces[piece].moveKind) {
     case 0:
-        D_00F3ECD8[arg0].f58 = 0;
-        D_00F3ECD8[arg0].f08 += D_00F3ECD8[arg0].f18;
-        if (D_00F3ECD8[arg0].f08 < D_00F3ECD8[arg0].f40) {
-            D_00F3ECD8[arg0].f08 = D_00F3ECD8[arg0].f40;
-            D_00F3ECD8[arg0].f58 = 1;
+        creditsPieces[piece].arrived = 0;
+        creditsPieces[piece].shadowX += creditsPieces[piece].shadowStepX;
+        if (creditsPieces[piece].shadowX < creditsPieces[piece].shadowEndX) {
+            creditsPieces[piece].shadowX = creditsPieces[piece].shadowEndX;
+            creditsPieces[piece].arrived = 1;
         }
-        if (D_00F3ECD8[arg0].f08 - D_00F3ECD8[arg0].f40 <= D_00F3ECD8[arg0].f48) {
-            D_00F3ECD8[arg0].f00 += D_00F3ECD8[arg0].f10;
-            if (D_00F3ECD8[arg0].f00 > D_00F3ECD8[arg0].f38) {
-                D_00F3ECD8[arg0].f00 = D_00F3ECD8[arg0].f38;
-                D_00F3ECD8[arg0].f58 |= 2;
+        if (creditsPieces[piece].shadowX - creditsPieces[piece].shadowEndX <= creditsPieces[piece].nameWay) {
+            creditsPieces[piece].nameX += creditsPieces[piece].nameStepX;
+            if (creditsPieces[piece].nameX > creditsPieces[piece].nameEndX) {
+                creditsPieces[piece].nameX = creditsPieces[piece].nameEndX;
+                creditsPieces[piece].arrived |= 2;
             }
         }
-        if (D_00F3ECD8[arg0].f54) {
-            D_00F3ECD8[arg0].f58 = 0;
-            if (D_00F3ECD8[arg0 - 1].f08 - D_00F3ECD8[arg0 - 1].f40 <= D_00F3ECD8[arg0].f4C) {
-                D_00F3ECD8[arg0].f0C += D_00F3ECD8[arg0].f1C;
-                if (D_00F3ECD8[arg0].f0C < D_00F3ECD8[arg0].f44) {
-                    D_00F3ECD8[arg0].f0C = D_00F3ECD8[arg0].f44;
-                    D_00F3ECD8[arg0].f58 = 1;
+        if (creditsPieces[piece].isSecond) {
+            creditsPieces[piece].arrived = 0;
+            if (creditsPieces[piece - 1].shadowX - creditsPieces[piece - 1].shadowEndX <= creditsPieces[piece].shadowWay) {
+                creditsPieces[piece].shadowY += creditsPieces[piece].shadowStepY;
+                if (creditsPieces[piece].shadowY < creditsPieces[piece].shadowEndY) {
+                    creditsPieces[piece].shadowY = creditsPieces[piece].shadowEndY;
+                    creditsPieces[piece].arrived = 1;
                 }
-                if (D_00F3ECD8[arg0].f44 - D_00F3ECD8[arg0].f0C >= D_00F3ECD8[arg0].f48) {
-                    D_00F3ECD8[arg0].f04 += D_00F3ECD8[arg0].f14;
-                    if (D_00F3ECD8[arg0].f04 > D_00F3ECD8[arg0].f3C) {
-                        D_00F3ECD8[arg0].f04 = D_00F3ECD8[arg0].f3C;
-                        D_00F3ECD8[arg0].f58 |= 2;
+                if (creditsPieces[piece].shadowEndY - creditsPieces[piece].shadowY >= creditsPieces[piece].nameWay) {
+                    creditsPieces[piece].nameY += creditsPieces[piece].nameStepY;
+                    if (creditsPieces[piece].nameY > creditsPieces[piece].nameEndY) {
+                        creditsPieces[piece].nameY = creditsPieces[piece].nameEndY;
+                        creditsPieces[piece].arrived |= 2;
                     }
                 }
-                if (D_00F3ECD8[arg0 - 1].f58 & D_00F3ECD8[arg0].f58 == 3) {
-                    D_00F40920 = 1;
-                    func_0079B224();
+                if (creditsPieces[piece - 1].arrived & creditsPieces[piece].arrived == 3) {
+                    creditsHasArrived = 1;
+                    CheckCreditsNameFade();
                 } else {
-                    D_00F40920 = 0;
+                    creditsHasArrived = 0;
                 }
             }
         }
         break;
     case 1:
-        D_00F3ECD8[arg0].f58 = 0;
-        D_00F3ECD8[arg0].f08 += D_00F3ECD8[arg0].f18;
-        if (D_00F3ECD8[arg0].f08 > D_00F3ECD8[arg0].f40) {
-            D_00F3ECD8[arg0].f08 = D_00F3ECD8[arg0].f40;
-            D_00F3ECD8[arg0].f58 = 1;
+        creditsPieces[piece].arrived = 0;
+        creditsPieces[piece].shadowX += creditsPieces[piece].shadowStepX;
+        if (creditsPieces[piece].shadowX > creditsPieces[piece].shadowEndX) {
+            creditsPieces[piece].shadowX = creditsPieces[piece].shadowEndX;
+            creditsPieces[piece].arrived = 1;
         }
-        if (D_00F3ECD8[arg0].f40 - D_00F3ECD8[arg0].f08 <= D_00F3ECD8[arg0].f48) {
-            D_00F3ECD8[arg0].f00 += D_00F3ECD8[arg0].f10;
-            if (D_00F3ECD8[arg0].f00 < D_00F3ECD8[arg0].f38) {
-                D_00F3ECD8[arg0].f00 = D_00F3ECD8[arg0].f38;
-                D_00F3ECD8[arg0].f58 |= 2;
+        if (creditsPieces[piece].shadowEndX - creditsPieces[piece].shadowX <= creditsPieces[piece].nameWay) {
+            creditsPieces[piece].nameX += creditsPieces[piece].nameStepX;
+            if (creditsPieces[piece].nameX < creditsPieces[piece].nameEndX) {
+                creditsPieces[piece].nameX = creditsPieces[piece].nameEndX;
+                creditsPieces[piece].arrived |= 2;
             }
         }
-        if (D_00F3ECD8[arg0].f54) {
-            D_00F3ECD8[arg0].f58 = 0;
-            if (D_00F3ECD8[arg0 - 1].f40 - D_00F3ECD8[arg0 - 1].f08 <= D_00F3ECD8[arg0].f4C) {
-                D_00F3ECD8[arg0].f0C += D_00F3ECD8[arg0].f1C;
-                if (D_00F3ECD8[arg0].f0C < D_00F3ECD8[arg0].f44) {
-                    D_00F3ECD8[arg0].f0C = D_00F3ECD8[arg0].f44;
-                    D_00F3ECD8[arg0].f58 = 1;
+        if (creditsPieces[piece].isSecond) {
+            creditsPieces[piece].arrived = 0;
+            if (creditsPieces[piece - 1].shadowEndX - creditsPieces[piece - 1].shadowX <= creditsPieces[piece].shadowWay) {
+                creditsPieces[piece].shadowY += creditsPieces[piece].shadowStepY;
+                if (creditsPieces[piece].shadowY < creditsPieces[piece].shadowEndY) {
+                    creditsPieces[piece].shadowY = creditsPieces[piece].shadowEndY;
+                    creditsPieces[piece].arrived = 1;
                 }
-                if (D_00F3ECD8[arg0].f44 - D_00F3ECD8[arg0].f0C >= D_00F3ECD8[arg0].f48) {
-                    D_00F3ECD8[arg0].f04 += D_00F3ECD8[arg0].f14;
-                    if (D_00F3ECD8[arg0].f04 > D_00F3ECD8[arg0].f3C) {
-                        D_00F3ECD8[arg0].f04 = D_00F3ECD8[arg0].f3C;
-                        D_00F3ECD8[arg0].f58 |= 2;
+                if (creditsPieces[piece].shadowEndY - creditsPieces[piece].shadowY >= creditsPieces[piece].nameWay) {
+                    creditsPieces[piece].nameY += creditsPieces[piece].nameStepY;
+                    if (creditsPieces[piece].nameY > creditsPieces[piece].nameEndY) {
+                        creditsPieces[piece].nameY = creditsPieces[piece].nameEndY;
+                        creditsPieces[piece].arrived |= 2;
                     }
                 }
-                if (D_00F3ECD8[arg0 - 1].f58 & D_00F3ECD8[arg0].f58 == 3) {
-                    D_00F40920 = 1;
-                    func_0079B224();
+                if (creditsPieces[piece - 1].arrived & creditsPieces[piece].arrived == 3) {
+                    creditsHasArrived = 1;
+                    CheckCreditsNameFade();
                 } else {
-                    D_00F40920 = 0;
+                    creditsHasArrived = 0;
                 }
             }
         }
         break;
     case 2:
-        D_00F3ECD8[arg0].f58 = 0;
-        D_00F3ECD8[arg0].f08 += D_00F3ECD8[arg0].f18;
-        if (D_00F3ECD8[arg0].f08 < D_00F3ECD8[arg0].f40) {
-            D_00F3ECD8[arg0].f08 = D_00F3ECD8[arg0].f40;
-            D_00F3ECD8[arg0].f58 = 1;
+        creditsPieces[piece].arrived = 0;
+        creditsPieces[piece].shadowX += creditsPieces[piece].shadowStepX;
+        if (creditsPieces[piece].shadowX < creditsPieces[piece].shadowEndX) {
+            creditsPieces[piece].shadowX = creditsPieces[piece].shadowEndX;
+            creditsPieces[piece].arrived = 1;
         }
-        if (D_00F3ECD8[arg0].f08 - D_00F3ECD8[arg0].f40 <= D_00F3ECD8[arg0].f48) {
-            D_00F3ECD8[arg0].f00 += D_00F3ECD8[arg0].f10;
-            if (D_00F3ECD8[arg0].f00 > D_00F3ECD8[arg0].f38) {
-                D_00F3ECD8[arg0].f00 = D_00F3ECD8[arg0].f38;
-                D_00F3ECD8[arg0].f58 |= 2;
+        if (creditsPieces[piece].shadowX - creditsPieces[piece].shadowEndX <= creditsPieces[piece].nameWay) {
+            creditsPieces[piece].nameX += creditsPieces[piece].nameStepX;
+            if (creditsPieces[piece].nameX > creditsPieces[piece].nameEndX) {
+                creditsPieces[piece].nameX = creditsPieces[piece].nameEndX;
+                creditsPieces[piece].arrived |= 2;
             }
         }
-        if (D_00F3ECD8[arg0].f54) {
-            D_00F3ECD8[arg0].f58 = 0;
-            if (D_00F3ECD8[arg0 - 1].f08 - D_00F3ECD8[arg0 - 1].f40 <= D_00F3ECD8[arg0].f4C) {
-                D_00F3ECD8[arg0].f0C += D_00F3ECD8[arg0].f1C;
-                if (D_00F3ECD8[arg0].f0C > D_00F3ECD8[arg0].f44) {
-                    D_00F3ECD8[arg0].f0C = D_00F3ECD8[arg0].f44;
-                    D_00F3ECD8[arg0].f58 = 1;
+        if (creditsPieces[piece].isSecond) {
+            creditsPieces[piece].arrived = 0;
+            if (creditsPieces[piece - 1].shadowX - creditsPieces[piece - 1].shadowEndX <= creditsPieces[piece].shadowWay) {
+                creditsPieces[piece].shadowY += creditsPieces[piece].shadowStepY;
+                if (creditsPieces[piece].shadowY > creditsPieces[piece].shadowEndY) {
+                    creditsPieces[piece].shadowY = creditsPieces[piece].shadowEndY;
+                    creditsPieces[piece].arrived = 1;
                 }
-                if (D_00F3ECD8[arg0].f44 - D_00F3ECD8[arg0].f0C <= D_00F3ECD8[arg0].f48) {
-                    D_00F3ECD8[arg0].f04 += D_00F3ECD8[arg0].f14;
-                    if (D_00F3ECD8[arg0].f04 < D_00F3ECD8[arg0].f3C) {
-                        D_00F3ECD8[arg0].f04 = D_00F3ECD8[arg0].f3C;
-                        D_00F3ECD8[arg0].f58 |= 2;
+                if (creditsPieces[piece].shadowEndY - creditsPieces[piece].shadowY <= creditsPieces[piece].nameWay) {
+                    creditsPieces[piece].nameY += creditsPieces[piece].nameStepY;
+                    if (creditsPieces[piece].nameY < creditsPieces[piece].nameEndY) {
+                        creditsPieces[piece].nameY = creditsPieces[piece].nameEndY;
+                        creditsPieces[piece].arrived |= 2;
                     }
                 }
-                if (D_00F3ECD8[arg0 - 1].f58 & D_00F3ECD8[arg0].f58 == 3) {
-                    D_00F40920 = 1;
-                    func_0079B224();
+                if (creditsPieces[piece - 1].arrived & creditsPieces[piece].arrived == 3) {
+                    creditsHasArrived = 1;
+                    CheckCreditsNameFade();
                 } else {
-                    D_00F40920 = 0;
+                    creditsHasArrived = 0;
                 }
             }
         }
         break;
     case 3:
-        D_00F3ECD8[arg0].f58 = 0;
-        D_00F3ECD8[arg0].f08 += D_00F3ECD8[arg0].f18;
-        if (D_00F3ECD8[arg0].f08 > D_00F3ECD8[arg0].f40) {
-            D_00F3ECD8[arg0].f08 = D_00F3ECD8[arg0].f40;
-            D_00F3ECD8[arg0].f58 = 1;
+        creditsPieces[piece].arrived = 0;
+        creditsPieces[piece].shadowX += creditsPieces[piece].shadowStepX;
+        if (creditsPieces[piece].shadowX > creditsPieces[piece].shadowEndX) {
+            creditsPieces[piece].shadowX = creditsPieces[piece].shadowEndX;
+            creditsPieces[piece].arrived = 1;
         }
-        if (D_00F3ECD8[arg0].f40 - D_00F3ECD8[arg0].f08 <= D_00F3ECD8[arg0].f48) {
-            D_00F3ECD8[arg0].f00 += D_00F3ECD8[arg0].f10;
-            if (D_00F3ECD8[arg0].f00 < D_00F3ECD8[arg0].f38) {
-                D_00F3ECD8[arg0].f00 = D_00F3ECD8[arg0].f38;
-                D_00F3ECD8[arg0].f58 |= 2;
+        if (creditsPieces[piece].shadowEndX - creditsPieces[piece].shadowX <= creditsPieces[piece].nameWay) {
+            creditsPieces[piece].nameX += creditsPieces[piece].nameStepX;
+            if (creditsPieces[piece].nameX < creditsPieces[piece].nameEndX) {
+                creditsPieces[piece].nameX = creditsPieces[piece].nameEndX;
+                creditsPieces[piece].arrived |= 2;
             }
         }
-        if (D_00F3ECD8[arg0].f54) {
-            D_00F3ECD8[arg0].f58 = 0;
-            if (D_00F3ECD8[arg0 - 1].f40 - D_00F3ECD8[arg0 - 1].f08 <= D_00F3ECD8[arg0].f4C) {
-                D_00F3ECD8[arg0].f0C += D_00F3ECD8[arg0].f1C;
-                if (D_00F3ECD8[arg0].f0C > D_00F3ECD8[arg0].f44) {
-                    D_00F3ECD8[arg0].f0C = D_00F3ECD8[arg0].f44;
-                    D_00F3ECD8[arg0].f58 = 1;
+        if (creditsPieces[piece].isSecond) {
+            creditsPieces[piece].arrived = 0;
+            if (creditsPieces[piece - 1].shadowEndX - creditsPieces[piece - 1].shadowX <= creditsPieces[piece].shadowWay) {
+                creditsPieces[piece].shadowY += creditsPieces[piece].shadowStepY;
+                if (creditsPieces[piece].shadowY > creditsPieces[piece].shadowEndY) {
+                    creditsPieces[piece].shadowY = creditsPieces[piece].shadowEndY;
+                    creditsPieces[piece].arrived = 1;
                 }
-                if (D_00F3ECD8[arg0].f44 - D_00F3ECD8[arg0].f0C <= D_00F3ECD8[arg0].f48) {
-                    D_00F3ECD8[arg0].f04 += D_00F3ECD8[arg0].f14;
-                    if (D_00F3ECD8[arg0].f04 < D_00F3ECD8[arg0].f3C) {
-                        D_00F3ECD8[arg0].f04 = D_00F3ECD8[arg0].f3C;
-                        D_00F3ECD8[arg0].f58 |= 2;
+                if (creditsPieces[piece].shadowEndY - creditsPieces[piece].shadowY <= creditsPieces[piece].nameWay) {
+                    creditsPieces[piece].nameY += creditsPieces[piece].nameStepY;
+                    if (creditsPieces[piece].nameY < creditsPieces[piece].nameEndY) {
+                        creditsPieces[piece].nameY = creditsPieces[piece].nameEndY;
+                        creditsPieces[piece].arrived |= 2;
                     }
                 }
-                if (D_00F3ECD8[arg0 - 1].f58 & D_00F3ECD8[arg0].f58 == 3) {
-                    D_00F40920 = 1;
-                    func_0079B224();
+                if (creditsPieces[piece - 1].arrived & creditsPieces[piece].arrived == 3) {
+                    creditsHasArrived = 1;
+                    CheckCreditsNameFade();
                 } else {
-                    D_00F40920 = 0;
+                    creditsHasArrived = 0;
                 }
             }
         }
     }
 }
 
-/* @draft 0x0079BD0A ff7 func_0079BD0A */
-void func_0079BD0A(int *arg0, int *arg1)
+/* WHAT IT DOES: Holds a picture with names and then lets it fade.
+ * HOW: Once both pieces have arrived it waits three more frames and then a whole second in one
+ *      go. Then the names lose 4 of 255 in a frame. The shadow keeps its strength until the
+ *      names are about as weak as it is. After 256 the next picture comes.
+ * Entry: the colour of the shadow and the colour of the names.
+ * Exit: nothing; both colours are changed. */
+/* @implements 0x0079BD0A ff7 FadeCreditsName */
+void FadeCreditsName(int *shadowColour, int *nameColour)
 {
-    u8 local_8a[4];
-    int local_4i[1];
+    u8 nameParts[4];
+    int shadowParts[1];
 
-    if (D_00F4091C > 3) {
-        D_00F40918 = 1;
+    if (creditsHoldFrames > 3) {
+        creditsNameFades = 1;
     }
-    if (!D_00F40920 && !D_00F40918) {
+    if (!creditsHasArrived && !creditsNameFades) {
     } else {
-        D_00F4091C++;
-        if (!D_00F40914 && D_00F40918) {
-            ((int (*)(int, int))func_0079D154)(0, 0x408f4000);
-            D_00F40914 = 1;
+        creditsHoldFrames++;
+        if (!creditsHasPaused && creditsNameFades) {
+            ((int (*)(int, int))WaitInCredits)(0, 0x408f4000);
+            creditsHasPaused = 1;
         }
-        local_4i[0] = *arg0;
-        *(int *)local_8a = *arg1;
-        if (D_00F40924 > 91) {
-            local_4i[0] = 0;
-            *(u8 *)((char *)local_4i + 3) -= D_00F40924;
+        shadowParts[0] = *shadowColour;
+        *(int *)nameParts = *nameColour;
+        if (creditsNameFade > 91) {
+            shadowParts[0] = 0;
+            *(u8 *)((char *)shadowParts + 3) -= creditsNameFade;
         }
-        local_8a[3] -= D_00F40924;
-        local_8a[0] = local_8a[3];
-        local_8a[1] = local_8a[0];
-        local_8a[2] = local_8a[1];
-        *arg0 = local_4i[0];
-        *arg1 = *(int *)local_8a;
-        D_00F40924 += 4;
-        if (D_00F40924 > 256) {
-            D_00F4090C++;
-            D_00F40924 = 0;
-            D_00F40920 = 0;
-            D_00F40918 = 0;
-            D_00F40914 = D_00F40918;
-            D_00F4091C = D_00F40914;
+        nameParts[3] -= creditsNameFade;
+        nameParts[0] = nameParts[3];
+        nameParts[1] = nameParts[0];
+        nameParts[2] = nameParts[1];
+        *shadowColour = shadowParts[0];
+        *nameColour = *(int *)nameParts;
+        creditsNameFade += 4;
+        if (creditsNameFade > 256) {
+            creditsPicture++;
+            creditsNameFade = 0;
+            creditsHasArrived = 0;
+            creditsNameFades = 0;
+            creditsHasPaused = creditsNameFades;
+            creditsHoldFrames = creditsHasPaused;
         }
     }
 }
 
-/* @draft 0x0079BE2E ff7 func_0079BE2E */
-void func_0079BE2E(void)
+/* WHAT IT DOES: Draws the present picture with names and moves its pieces on.
+ * HOW: Each piece is drawn twice from the same part of its sheet: a black shadow, a little
+ *      transparent, and in front of it the names.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079BE2E ff7 DrawCreditsNames */
+void DrawCreditsNames(void)
 {
-    S_0079BE2E_m58 *local_58i;
-    S_0079BE2E_m54 *local_54j;
-    S_0079BE2E_m50 *local_50g;
-    S_0079BE2E_m4C *local_4Cj;
-    S_0079BE2E_m48 *local_48h;
-    S_0079BE2E_m44 *local_44e;
-    S_0079BE2E_m40 *local_40g;
-    S_0079BE2E_m3C *local_3C;
-    float local_38c;
-    float local_34e;
-    int local_30e;
-    int local_2Ce;
-    int local_28c;
-    int local_24p;
-    int local_20p;
-    int local_1Cd;
-    int local_18n;
-    float local_14o;
-    float local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    ScreenVertex *lowerRightOfName;
+    ScreenVertex *corner7;
+    ScreenVertex *lowerLeftOfName;
+    ScreenVertex *upperLeftOfNamePointer;
+    ScreenVertex *corner4;
+    ScreenVertex *myUpperRightOfShadow;
+    ScreenVertex *lowerLeftOfShadow;
+    ScreenVertex *corner1Kept;
+    float myHeightV;
+    float widthU;
+    int picture;
+    int nameColour;
+    int thisShadowColour;
+    int depth;
+    int screenY;
+    int myScreenX;
+    int pieceHeight;
+    float topV;
+    float leftUCur;
+    int nameSheet;
+    int shadowSheetHere;
+    int pieceHeld;
 
-    local_28c = -0x60000000;
-    local_2Ce = -1;
-    func_0079BD0A((int *)(int)&local_28c, (int *)(int)&local_2Ce);
-    local_30e = D_00F4090C;
-    for (local_4i = D_0098CBC0[local_30e].f00; local_4i < D_0098CBC0[local_30e].f04; local_4i++) {
-        local_24p = 0x3dcccccd;
-        local_8i = D_00F3ECD8[local_4i].f24;
-        *(int *)&local_10o = D_00F3ECD8[local_4i].f64;
-        *(int *)&local_14o = D_00F3ECD8[local_4i].f68;
-        *(int *)&local_34e = D_00F3ECD8[local_4i].f6C;
-        *(int *)&local_38c = D_00F3ECD8[local_4i].f70;
-        local_18n = D_00F3ECD8[local_4i].f74;
-        if (func_0066DC3B(1, (S_00428FFC_mC *)D_00F4098C[local_8i])) {
-            local_1Cd = D_00F3ECD8[local_4i].f08 + D_00F40A00;
-            local_20p = D_00F3ECD8[local_4i].f0C + D_00F40A04;
-            local_3C = (S_0079BE2E_m3C *)*(int *)((char *)D_00F4098C[local_8i] + 112);
-            local_3C->f00 = (float)local_1Cd;
-            local_3C->f04 = (float)local_20p;
-            local_3C->f08 = local_24p;
-            local_3C->f0C = 0x3f800000;
-            local_3C->f10 = local_28c;
-            local_3C->f14 = -0x1000000;
-            local_3C->f18 = *(int *)&local_10o;
-            local_3C->f1C = *(int *)&local_14o;
-            local_40g = (S_0079BE2E_m40 *)(*(int *)((char *)D_00F4098C[local_8i] + 112) + 32);
-            local_40g->f00 = (float)local_1Cd;
-            local_40g->f04 = (float)local_20p + (float)local_18n;
-            local_40g->f08 = local_24p;
-            local_40g->f0C = 0x3f800000;
-            local_40g->f10 = local_28c;
-            local_40g->f14 = -0x1000000;
-            local_40g->f18 = *(int *)&local_10o;
-            local_40g->f1C = local_14o + local_38c;
-            local_44e = (S_0079BE2E_m44 *)(*(int *)((char *)D_00F4098C[local_8i] + 112) + 64);
-            local_44e->f00 = (float)local_1Cd + (float)D_0098CB90;
-            local_44e->f04 = (float)local_20p;
-            local_44e->f08 = local_24p;
-            local_44e->f0C = 0x3f800000;
-            local_44e->f10 = local_28c;
-            local_44e->f14 = -0x1000000;
-            local_44e->f18 = local_10o + local_34e;
-            local_44e->f1C = *(int *)&local_14o;
-            local_48h = (S_0079BE2E_m48 *)(*(int *)((char *)D_00F4098C[local_8i] + 112) + 96);
-            local_48h->f00 = (float)local_1Cd + (float)D_0098CB90;
-            local_48h->f04 = (float)local_20p + (float)local_18n;
-            local_48h->f08 = local_24p;
-            local_48h->f0C = 0x3f800000;
-            local_48h->f10 = local_28c;
-            local_48h->f14 = -0x1000000;
-            local_48h->f18 = local_10o + local_34e;
-            local_48h->f1C = local_14o + local_38c;
+    thisShadowColour = -0x60000000;
+    nameColour = -1;
+    FadeCreditsName(&thisShadowColour, &nameColour);
+    picture = creditsPicture;
+    for (pieceHeld = creditsPictures[picture].firstPiece; pieceHeld < creditsPictures[picture].endPiece; pieceHeld++) {
+        depth = 0x3dcccccd;
+        shadowSheetHere = creditsPieces[pieceHeld].shadowSheet;
+        *(int *)&leftUCur = creditsPieces[pieceHeld].textureLeft;
+        *(int *)&topV = creditsPieces[pieceHeld].textureTop;
+        *(int *)&widthU = creditsPieces[pieceHeld].textureWidth;
+        *(int *)&myHeightV = creditsPieces[pieceHeld].textureHeight;
+        pieceHeight = creditsPieces[pieceHeld].height;
+        if (ReserveSpritePrimitives(1, (DrawingList *)creditsShadowSprites[shadowSheetHere])) {
+            myScreenX = creditsPieces[pieceHeld].shadowX + creditsLeft;
+            screenY = creditsPieces[pieceHeld].shadowY + creditsTop;
+            corner1Kept = (ScreenVertex *)*(int *)((char *)creditsShadowSprites[shadowSheetHere] + 112);
+            corner1Kept->x = (float)myScreenX;
+            corner1Kept->y = (float)screenY;
+            corner1Kept->z = depth;
+            corner1Kept->rhw = 0x3f800000;
+            corner1Kept->colour = thisShadowColour;
+            corner1Kept->specular = -0x1000000;
+            corner1Kept->u = *(int *)&leftUCur;
+            corner1Kept->v = *(int *)&topV;
+            lowerLeftOfShadow = (ScreenVertex *)(*(int *)((char *)creditsShadowSprites[shadowSheetHere] + 112) + 32);
+            lowerLeftOfShadow->x = (float)myScreenX;
+            lowerLeftOfShadow->y = (float)screenY + (float)pieceHeight;
+            lowerLeftOfShadow->z = depth;
+            lowerLeftOfShadow->rhw = 0x3f800000;
+            lowerLeftOfShadow->colour = thisShadowColour;
+            lowerLeftOfShadow->specular = -0x1000000;
+            lowerLeftOfShadow->u = *(int *)&leftUCur;
+            *(float *)&lowerLeftOfShadow->v = topV + myHeightV;
+            myUpperRightOfShadow = (ScreenVertex *)(*(int *)((char *)creditsShadowSprites[shadowSheetHere] + 112) + 64);
+            myUpperRightOfShadow->x = (float)myScreenX + (float)creditsPieceWidth;
+            myUpperRightOfShadow->y = (float)screenY;
+            myUpperRightOfShadow->z = depth;
+            myUpperRightOfShadow->rhw = 0x3f800000;
+            myUpperRightOfShadow->colour = thisShadowColour;
+            myUpperRightOfShadow->specular = -0x1000000;
+            *(float *)&myUpperRightOfShadow->u = leftUCur + widthU;
+            myUpperRightOfShadow->v = *(int *)&topV;
+            corner4 = (ScreenVertex *)(*(int *)((char *)creditsShadowSprites[shadowSheetHere] + 112) + 96);
+            corner4->x = (float)myScreenX + (float)creditsPieceWidth;
+            corner4->y = (float)screenY + (float)pieceHeight;
+            corner4->z = depth;
+            corner4->rhw = 0x3f800000;
+            corner4->colour = thisShadowColour;
+            corner4->specular = -0x1000000;
+            *(float *)&corner4->u = leftUCur + widthU;
+            *(float *)&corner4->v = topV + myHeightV;
         }
-        local_Ck = D_00F3ECD8[local_4i].f20;
-        local_24p = 0;
-        if (func_0066DC3B(1, (S_00428FFC_mC *)D_00F4094C[local_Ck])) {
-            local_1Cd = D_00F3ECD8[local_4i].f00 + D_00F40A00;
-            local_20p = D_00F3ECD8[local_4i].f04 + D_00F40A04;
-            local_4Cj = (S_0079BE2E_m4C *)*(int *)((char *)D_00F4094C[local_Ck] + 112);
-            local_4Cj->f00 = (float)local_1Cd;
-            local_4Cj->f04 = (float)local_20p;
-            local_4Cj->f08 = local_24p;
-            local_4Cj->f0C = 0x3f800000;
-            local_4Cj->f10 = local_2Ce;
-            local_4Cj->f14 = -0x1000000;
-            local_4Cj->f18 = *(int *)&local_10o;
-            local_4Cj->f1C = *(int *)&local_14o;
-            local_50g = (S_0079BE2E_m50 *)(*(int *)((char *)D_00F4094C[local_Ck] + 112) + 32);
-            local_50g->f00 = (float)local_1Cd;
-            local_50g->f04 = (float)local_20p + (float)local_18n;
-            local_50g->f08 = local_24p;
-            local_50g->f0C = 0x3f800000;
-            local_50g->f10 = local_2Ce;
-            local_50g->f14 = -0x1000000;
-            local_50g->f18 = *(int *)&local_10o;
-            local_50g->f1C = local_14o + local_38c;
-            local_54j = (S_0079BE2E_m54 *)(*(int *)((char *)D_00F4094C[local_Ck] + 112) + 64);
-            local_54j->f00 = (float)local_1Cd + (float)D_0098CB90;
-            local_54j->f04 = (float)local_20p;
-            local_54j->f08 = local_24p;
-            local_54j->f0C = 0x3f800000;
-            local_54j->f10 = local_2Ce;
-            local_54j->f14 = -0x1000000;
-            local_54j->f18 = local_10o + local_34e;
-            local_54j->f1C = *(int *)&local_14o;
-            local_58i = (S_0079BE2E_m58 *)(*(int *)((char *)D_00F4094C[local_Ck] + 112) + 96);
-            local_58i->f00 = (float)local_1Cd + (float)D_0098CB90;
-            local_58i->f04 = (float)local_20p + (float)local_18n;
-            local_58i->f08 = local_24p;
-            local_58i->f0C = 0x3f800000;
-            local_58i->f10 = local_2Ce;
-            local_58i->f14 = -0x1000000;
-            local_58i->f18 = local_10o + local_34e;
-            local_58i->f1C = local_14o + local_38c;
+        nameSheet = creditsPieces[pieceHeld].nameSheet;
+        depth = 0;
+        if (ReserveSpritePrimitives(1, (DrawingList *)creditsNameSprites[nameSheet])) {
+            myScreenX = creditsPieces[pieceHeld].nameX + creditsLeft;
+            screenY = creditsPieces[pieceHeld].nameY + creditsTop;
+            upperLeftOfNamePointer = (ScreenVertex *)*(int *)((char *)creditsNameSprites[nameSheet] + 112);
+            upperLeftOfNamePointer->x = (float)myScreenX;
+            upperLeftOfNamePointer->y = (float)screenY;
+            upperLeftOfNamePointer->z = depth;
+            upperLeftOfNamePointer->rhw = 0x3f800000;
+            upperLeftOfNamePointer->colour = nameColour;
+            upperLeftOfNamePointer->specular = -0x1000000;
+            upperLeftOfNamePointer->u = *(int *)&leftUCur;
+            upperLeftOfNamePointer->v = *(int *)&topV;
+            lowerLeftOfName = (ScreenVertex *)(*(int *)((char *)creditsNameSprites[nameSheet] + 112) + 32);
+            lowerLeftOfName->x = (float)myScreenX;
+            lowerLeftOfName->y = (float)screenY + (float)pieceHeight;
+            lowerLeftOfName->z = depth;
+            lowerLeftOfName->rhw = 0x3f800000;
+            lowerLeftOfName->colour = nameColour;
+            lowerLeftOfName->specular = -0x1000000;
+            lowerLeftOfName->u = *(int *)&leftUCur;
+            *(float *)&lowerLeftOfName->v = topV + myHeightV;
+            corner7 = (ScreenVertex *)(*(int *)((char *)creditsNameSprites[nameSheet] + 112) + 64);
+            corner7->x = (float)myScreenX + (float)creditsPieceWidth;
+            corner7->y = (float)screenY;
+            corner7->z = depth;
+            corner7->rhw = 0x3f800000;
+            corner7->colour = nameColour;
+            corner7->specular = -0x1000000;
+            *(float *)&corner7->u = leftUCur + widthU;
+            corner7->v = *(int *)&topV;
+            lowerRightOfName = (ScreenVertex *)(*(int *)((char *)creditsNameSprites[nameSheet] + 112) + 96);
+            lowerRightOfName->x = (float)myScreenX + (float)creditsPieceWidth;
+            lowerRightOfName->y = (float)screenY + (float)pieceHeight;
+            lowerRightOfName->z = depth;
+            lowerRightOfName->rhw = 0x3f800000;
+            lowerRightOfName->colour = nameColour;
+            lowerRightOfName->specular = -0x1000000;
+            *(float *)&lowerRightOfName->u = leftUCur + widthU;
+            *(float *)&lowerRightOfName->v = topV + myHeightV;
         }
-        func_0079B247(local_4i);
+        MoveCreditsPiece(pieceHeld);
     }
 }
 
-/* WHAT IT DOES: Sets up the 60 picture pieces of the credits.
- * HOW: Each piece gets the number of its group, its place scaled by D_0098DC78, the distance to its second place (even
- *      pieces go sideways, odd ones up or down), its size and its corner in the texture. The high resolution
- *      has one set of tables, the low one (D_00F40A24 is 1) another at half the size. A few pieces have values of
- *      their own.
- * Entry: nothing. Exit: nothing; D_00F3ECD8 is filled, and D_0098DC78 is 1 in low resolution. */
-/* @implements 0x0079C2B6 ff7 func_0079C2B6 */
+/* WHAT IT DOES: Sets up the 60 pieces of the pictures with names.
+ * HOW: Each piece gets the number of its sheet, its place scaled by the size of the picture,
+ *      the length of its way to its last place (even pieces go sideways, odd ones up or down),
+ *      its steps, its size and its corner on the sheet. The large size has one set of tables;
+ *      the small one has another at half the size, and there the steps are halved and the scale
+ *      is set to 1. A few pieces have values of their own.
+ * Entry: nothing.
+ * Exit: nothing; the records of the pieces are filled. */
+/* @implements 0x0079C2B6 ff7 SetupCreditsPieces */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0079C2B6(void)
+void SetupCreditsPieces(void)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int hasOwnSizeSmall;
+    int thisStepEntrySmall;
+    int hasOwnSize;
+    int thisStepEntry;
+    int unusedZero;
+    int piece;
+    int sheet;
 
-    local_4i = 0;
-    local_Ch = 0;
-    if (D_00F40A24 != 1) {
-        for (local_8g = 0; local_8g < 60; local_8g++) {
-            if (!(local_8g % 4) & local_8g != 0) {
-                local_4i++;
+    sheet = 0;
+    unusedZero = 0;
+    if (creditsIsSmall != 1) {
+        for (piece = 0; piece < 60; piece++) {
+            if (!(piece % 4) & piece != 0) {
+                sheet++;
             }
-            D_00F3ECD8[local_8g].f20 = local_4i;
-            D_00F3ECD8[local_8g].f24 = local_4i;
-            if (local_8g == 54 || (local_8g == 58 || local_8g == 59)) {
-                D_00F3ECD8[local_8g].f20++;
-                D_00F3ECD8[local_8g].f24++;
+            creditsPieces[piece].nameSheet = sheet;
+            creditsPieces[piece].shadowSheet = sheet;
+            if (piece == 54 || (piece == 58 || piece == 59)) {
+                creditsPieces[piece].nameSheet++;
+                creditsPieces[piece].shadowSheet++;
             }
-            D_00F3ECD8[local_8g].f00 = D_00F3ECB0[local_8g].f00 * D_0098DC78;
-            D_00F3ECD8[local_8g].f04 = D_00F3ECB0[local_8g].f04 * D_0098DC78;
-            D_00F3ECD8[local_8g].f08 = D_00F3ECB0[local_8g].f08 * D_0098DC78 + 1;
-            D_00F3ECD8[local_8g].f0C = D_00F3ECB0[local_8g].f0C * D_0098DC78 + 1;
-            if (!(local_8g % 2)) {
-                D_00F3ECD8[local_8g].f48 = abs(D_00F3ECD8[local_8g].f00 - D_00F3ECB0[local_8g].f10 * D_0098DC78);
-                D_00F3ECD8[local_8g].f4C = abs(D_00F3ECD8[local_8g].f08 - D_00F3ECB0[local_8g].f18 * D_0098DC78);
-                D_00F3ECD8[local_8g].f38 = D_00F3ECB0[local_8g].f10 * D_0098DC78;
-                D_00F3ECD8[local_8g].f40 = D_00F3ECB0[local_8g].f18 * D_0098DC78;
-                D_00F3ECD8[local_8g].f3C = D_00F3ECD8[local_8g].f04;
-                D_00F3ECD8[local_8g].f44 = D_00F3ECD8[local_8g].f0C;
+            creditsPieces[piece].nameX = creditsWays[piece].nameX * creditsPlaceScale;
+            creditsPieces[piece].nameY = creditsWays[piece].nameY * creditsPlaceScale;
+            creditsPieces[piece].shadowX = creditsWays[piece].shadowX * creditsPlaceScale + 1;
+            creditsPieces[piece].shadowY = creditsWays[piece].shadowY * creditsPlaceScale + 1;
+            if (!(piece % 2)) {
+                creditsPieces[piece].nameWay = abs(creditsPieces[piece].nameX - creditsWays[piece].nameEndX * creditsPlaceScale);
+                creditsPieces[piece].shadowWay = abs(creditsPieces[piece].shadowX - creditsWays[piece].shadowEndX * creditsPlaceScale);
+                creditsPieces[piece].nameEndX = creditsWays[piece].nameEndX * creditsPlaceScale;
+                creditsPieces[piece].shadowEndX = creditsWays[piece].shadowEndX * creditsPlaceScale;
+                creditsPieces[piece].nameEndY = creditsPieces[piece].nameY;
+                creditsPieces[piece].shadowEndY = creditsPieces[piece].shadowY;
             } else {
-                if (local_8g % 4 == 1 || local_8g == 39) {
-                    D_00F3ECD8[local_8g].f48 = -abs(D_00F3ECD8[local_8g].f04 - D_00F3ECB0[local_8g].f14 * D_0098DC78);
+                if (piece % 4 == 1 || piece == 39) {
+                    creditsPieces[piece].nameWay = -abs(creditsPieces[piece].nameY - creditsWays[piece].nameEndY * creditsPlaceScale);
                 } else {
-                    D_00F3ECD8[local_8g].f48 = abs(D_00F3ECD8[local_8g].f04 - D_00F3ECB0[local_8g].f14 * D_0098DC78);
+                    creditsPieces[piece].nameWay = abs(creditsPieces[piece].nameY - creditsWays[piece].nameEndY * creditsPlaceScale);
                 }
-                D_00F3ECD8[local_8g].f4C = abs(D_00F3ECD8[local_8g].f0C - D_00F3ECB0[local_8g].f1C * D_0098DC78);
-                D_00F3ECD8[local_8g].f38 = D_00F3ECD8[local_8g].f00;
-                D_00F3ECD8[local_8g].f3C = D_00F3ECB0[local_8g].f14 * D_0098DC78;
-                D_00F3ECD8[local_8g].f40 = D_00F3ECD8[local_8g].f08;
-                D_00F3ECD8[local_8g].f44 = D_00F3ECB0[local_8g].f1C * D_0098DC78;
+                creditsPieces[piece].shadowWay = abs(creditsPieces[piece].shadowY - creditsWays[piece].shadowEndY * creditsPlaceScale);
+                creditsPieces[piece].nameEndX = creditsPieces[piece].nameX;
+                creditsPieces[piece].nameEndY = creditsWays[piece].nameEndY * creditsPlaceScale;
+                creditsPieces[piece].shadowEndX = creditsPieces[piece].shadowX;
+                creditsPieces[piece].shadowEndY = creditsWays[piece].shadowEndY * creditsPlaceScale;
             }
-            if (local_8g > 37 && local_8g < 40) {
-                local_10c = (local_8g == 39) + 4;
-                D_00F3ECD8[local_8g].f10 = D_0098DBF8[local_10c];
-                D_00F3ECD8[local_8g].f18 = D_0098DC18[local_10c];
-                D_00F3ECD8[local_8g].f14 = D_0098DC38[local_10c];
-                D_00F3ECD8[local_8g].f1C = D_0098DC58[local_10c];
-                D_00F3ECD8[local_8g].f64 = 0;
-                *(float *)&D_00F3ECD8[local_8g].f68 = local_8g == 39 ? 0.55078125f : 0.3984375f;
-                D_00F3ECD8[local_8g].f6C = 0x3f800000;
-                D_00F3ECD8[local_8g].f70 = 0x3e1c0000;
-                D_00F3ECD8[local_8g].f74 = 39;
-                D_00F3ECD8[local_8g].f50 = D_0098DBA8[local_10c];
-                D_00F3ECD8[local_8g].f54 = local_8g == 39;
+            if (piece > 37 && piece < 40) {
+                thisStepEntry = (piece == 39) + 4;
+                creditsPieces[piece].nameStepX = creditsNameStepsX[thisStepEntry];
+                creditsPieces[piece].shadowStepX = creditsShadowStepsX[thisStepEntry];
+                creditsPieces[piece].nameStepY = creditsNameStepsY[thisStepEntry];
+                creditsPieces[piece].shadowStepY = creditsShadowStepsY[thisStepEntry];
+                creditsPieces[piece].textureLeft = 0;
+                *(float *)&creditsPieces[piece].textureTop = piece == 39 ? 0.55078125f : 0.3984375f;
+                creditsPieces[piece].textureWidth = 0x3f800000;
+                creditsPieces[piece].textureHeight = 0x3e1c0000;
+                creditsPieces[piece].height = 39;
+                creditsPieces[piece].moveKind = creditsMoveKinds[thisStepEntry];
+                creditsPieces[piece].isSecond = piece == 39;
             } else {
-                local_14d = local_8g == 37 || (local_8g == 56 || (local_8g == 57 || local_8g == 58));
-                D_00F3ECD8[local_8g].f10 = D_0098DBF8[local_8g % 8];
-                D_00F3ECD8[local_8g].f18 = D_0098DC18[local_8g % 8];
-                D_00F3ECD8[local_8g].f14 = D_0098DC38[local_8g % 8];
-                D_00F3ECD8[local_8g].f1C = D_0098DC58[local_8g % 8];
-                D_00F3ECD8[local_8g].f64 = 0;
-                D_00F3ECD8[local_8g].f68 = D_0098DBC8[local_8g % 4];
-                D_00F3ECD8[local_8g].f6C = 0x3f800000;
-                if (local_8g == 54) {
-                    D_00F3ECD8[local_8g].f68 = 0;
+                hasOwnSize = piece == 37 || (piece == 56 || (piece == 57 || piece == 58));
+                creditsPieces[piece].nameStepX = creditsNameStepsX[piece % 8];
+                creditsPieces[piece].shadowStepX = creditsShadowStepsX[piece % 8];
+                creditsPieces[piece].nameStepY = creditsNameStepsY[piece % 8];
+                creditsPieces[piece].shadowStepY = creditsShadowStepsY[piece % 8];
+                creditsPieces[piece].textureLeft = 0;
+                creditsPieces[piece].textureTop = creditsTextureTops[piece % 4];
+                creditsPieces[piece].textureWidth = 0x3f800000;
+                if (piece == 54) {
+                    creditsPieces[piece].textureTop = 0;
                 }
-                if (local_8g == 56) {
-                    D_00F3ECD8[local_8g].f68 = 0x3f000000;
+                if (piece == 56) {
+                    creditsPieces[piece].textureTop = 0x3f000000;
                 }
-                if (local_8g == 57) {
-                    D_00F3ECD8[local_8g].f68 = 0x3f380000;
+                if (piece == 57) {
+                    creditsPieces[piece].textureTop = 0x3f380000;
                 }
-                if (local_8g == 58) {
-                    D_00F3ECD8[local_8g].f68 = 0x3f000000;
+                if (piece == 58) {
+                    creditsPieces[piece].textureTop = 0x3f000000;
                 }
-                if (local_8g == 59) {
-                    D_00F3ECD8[local_8g].f68 = 0x3e800000;
+                if (piece == 59) {
+                    creditsPieces[piece].textureTop = 0x3e800000;
                 }
-                if (local_14d) {
-                    switch ((u32)local_8g) {
+                if (hasOwnSize) {
+                    switch ((u32)piece) {
                     case 37:
-                        D_00F3ECD8[local_8g].f70 = 0x3e1c0000;
-                        D_00F3ECD8[local_8g].f74 = 39;
+                        creditsPieces[piece].textureHeight = 0x3e1c0000;
+                        creditsPieces[piece].height = 39;
                         break;
                     case 56:
-                        D_00F3ECD8[local_8g].f70 = 0x3e580000;
-                        D_00F3ECD8[local_8g].f74 = 54;
+                        creditsPieces[piece].textureHeight = 0x3e580000;
+                        creditsPieces[piece].height = 54;
                         break;
                     case 57:
                     case 58:
-                        D_00F3ECD8[local_8g].f70 = 0x3e900000;
-                        D_00F3ECD8[local_8g].f74 = 72;
+                        creditsPieces[piece].textureHeight = 0x3e900000;
+                        creditsPieces[piece].height = 72;
                     }
                 } else {
-                    D_00F3ECD8[local_8g].f70 = 0x3e800000;
-                    D_00F3ECD8[local_8g].f74 = 64;
+                    creditsPieces[piece].textureHeight = 0x3e800000;
+                    creditsPieces[piece].height = 64;
                 }
-                D_00F3ECD8[local_8g].f50 = D_0098DBA8[local_8g % 8];
-                D_00F3ECD8[local_8g].f54 = local_8g % 2 ? 1 : 0;
+                creditsPieces[piece].moveKind = creditsMoveKinds[piece % 8];
+                creditsPieces[piece].isSecond = piece % 2 ? 1 : 0;
             }
         }
     } else {
-        D_0098DC78 = 1;
-        for (local_8g = 0; local_8g < 60; local_8g++) {
-            if (!(local_8g % 8) & local_8g != 0) {
-                local_4i++;
+        creditsPlaceScale = 1;
+        for (piece = 0; piece < 60; piece++) {
+            if (!(piece % 8) & piece != 0) {
+                sheet++;
             }
-            D_00F3ECD8[local_8g].f20 = local_4i;
-            D_00F3ECD8[local_8g].f24 = local_4i;
-            if (local_8g == 54) {
-                D_00F3ECD8[local_8g].f20++;
-                D_00F3ECD8[local_8g].f24++;
+            creditsPieces[piece].nameSheet = sheet;
+            creditsPieces[piece].shadowSheet = sheet;
+            if (piece == 54) {
+                creditsPieces[piece].nameSheet++;
+                creditsPieces[piece].shadowSheet++;
             }
-            D_00F3ECD8[local_8g].f00 = D_00F3ECB0[local_8g].f00 * D_0098DC78;
-            D_00F3ECD8[local_8g].f04 = D_00F3ECB0[local_8g].f04 * D_0098DC78;
-            D_00F3ECD8[local_8g].f08 = D_00F3ECB0[local_8g].f08 * D_0098DC78 + 1;
-            D_00F3ECD8[local_8g].f0C = D_00F3ECB0[local_8g].f0C * D_0098DC78 + 1;
-            if (!(local_8g % 2)) {
-                D_00F3ECD8[local_8g].f48 = abs(D_00F3ECD8[local_8g].f00 - D_00F3ECB0[local_8g].f10 * D_0098DC78);
-                D_00F3ECD8[local_8g].f4C = abs(D_00F3ECD8[local_8g].f08 - D_00F3ECB0[local_8g].f18 * D_0098DC78);
-                D_00F3ECD8[local_8g].f38 = D_00F3ECB0[local_8g].f10 * D_0098DC78;
-                D_00F3ECD8[local_8g].f40 = D_00F3ECB0[local_8g].f18 * D_0098DC78;
-                D_00F3ECD8[local_8g].f3C = D_00F3ECD8[local_8g].f04;
-                D_00F3ECD8[local_8g].f44 = D_00F3ECD8[local_8g].f0C;
+            creditsPieces[piece].nameX = creditsWays[piece].nameX * creditsPlaceScale;
+            creditsPieces[piece].nameY = creditsWays[piece].nameY * creditsPlaceScale;
+            creditsPieces[piece].shadowX = creditsWays[piece].shadowX * creditsPlaceScale + 1;
+            creditsPieces[piece].shadowY = creditsWays[piece].shadowY * creditsPlaceScale + 1;
+            if (!(piece % 2)) {
+                creditsPieces[piece].nameWay = abs(creditsPieces[piece].nameX - creditsWays[piece].nameEndX * creditsPlaceScale);
+                creditsPieces[piece].shadowWay = abs(creditsPieces[piece].shadowX - creditsWays[piece].shadowEndX * creditsPlaceScale);
+                creditsPieces[piece].nameEndX = creditsWays[piece].nameEndX * creditsPlaceScale;
+                creditsPieces[piece].shadowEndX = creditsWays[piece].shadowEndX * creditsPlaceScale;
+                creditsPieces[piece].nameEndY = creditsPieces[piece].nameY;
+                creditsPieces[piece].shadowEndY = creditsPieces[piece].shadowY;
             } else {
-                if (local_8g % 4 == 1 || local_8g == 39) {
-                    D_00F3ECD8[local_8g].f48 = -abs(D_00F3ECD8[local_8g].f04 - D_00F3ECB0[local_8g].f14 * D_0098DC78);
+                if (piece % 4 == 1 || piece == 39) {
+                    creditsPieces[piece].nameWay = -abs(creditsPieces[piece].nameY - creditsWays[piece].nameEndY * creditsPlaceScale);
                 } else {
-                    D_00F3ECD8[local_8g].f48 = abs(D_00F3ECD8[local_8g].f04 - D_00F3ECB0[local_8g].f14 * D_0098DC78);
+                    creditsPieces[piece].nameWay = abs(creditsPieces[piece].nameY - creditsWays[piece].nameEndY * creditsPlaceScale);
                 }
-                D_00F3ECD8[local_8g].f4C = abs(D_00F3ECD8[local_8g].f0C - D_00F3ECB0[local_8g].f1C * D_0098DC78);
-                D_00F3ECD8[local_8g].f38 = D_00F3ECD8[local_8g].f00;
-                D_00F3ECD8[local_8g].f3C = D_00F3ECB0[local_8g].f14 * D_0098DC78;
-                D_00F3ECD8[local_8g].f40 = D_00F3ECD8[local_8g].f08;
-                D_00F3ECD8[local_8g].f44 = D_00F3ECB0[local_8g].f1C * D_0098DC78;
+                creditsPieces[piece].shadowWay = abs(creditsPieces[piece].shadowY - creditsWays[piece].shadowEndY * creditsPlaceScale);
+                creditsPieces[piece].nameEndX = creditsPieces[piece].nameX;
+                creditsPieces[piece].nameEndY = creditsWays[piece].nameEndY * creditsPlaceScale;
+                creditsPieces[piece].shadowEndX = creditsPieces[piece].shadowX;
+                creditsPieces[piece].shadowEndY = creditsWays[piece].shadowEndY * creditsPlaceScale;
             }
-            if (local_8g > 37 && local_8g < 40) {
-                local_18f = (local_8g == 39) + 4;
-                D_00F3ECD8[local_8g].f10 = D_0098DBF8[local_18f] >> 1;
-                D_00F3ECD8[local_8g].f18 = D_0098DC18[local_18f] >> 1;
-                D_00F3ECD8[local_8g].f14 = D_0098DC38[local_18f] >> 1;
-                D_00F3ECD8[local_8g].f1C = D_0098DC58[local_18f] >> 1;
-                D_00F3ECD8[local_8g].f64 = 0;
-                *(float *)&D_00F3ECD8[local_8g].f68 = local_8g == 39 ? 0.859375f : 0.7265625f;
-                D_00F3ECD8[local_8g].f6C = 0x3f800000;
-                D_00F3ECD8[local_8g].f70 = 0x3db00000;
-                D_00F3ECD8[local_8g].f74 = 22;
-                D_00F3ECD8[local_8g].f50 = D_0098DBA8[local_18f];
-                D_00F3ECD8[local_8g].f54 = local_8g == 39;
+            if (piece > 37 && piece < 40) {
+                thisStepEntrySmall = (piece == 39) + 4;
+                creditsPieces[piece].nameStepX = creditsNameStepsX[thisStepEntrySmall] >> 1;
+                creditsPieces[piece].shadowStepX = creditsShadowStepsX[thisStepEntrySmall] >> 1;
+                creditsPieces[piece].nameStepY = creditsNameStepsY[thisStepEntrySmall] >> 1;
+                creditsPieces[piece].shadowStepY = creditsShadowStepsY[thisStepEntrySmall] >> 1;
+                creditsPieces[piece].textureLeft = 0;
+                *(float *)&creditsPieces[piece].textureTop = piece == 39 ? 0.859375f : 0.7265625f;
+                creditsPieces[piece].textureWidth = 0x3f800000;
+                creditsPieces[piece].textureHeight = 0x3db00000;
+                creditsPieces[piece].height = 22;
+                creditsPieces[piece].moveKind = creditsMoveKinds[thisStepEntrySmall];
+                creditsPieces[piece].isSecond = piece == 39;
             } else {
-                local_1Ck = local_8g == 37 || (local_8g == 54 || (local_8g == 56 || (local_8g == 57 || local_8g == 58)));
-                D_00F3ECD8[local_8g].f10 = D_0098DBF8[local_8g % 8] >> 1;
-                D_00F3ECD8[local_8g].f18 = D_0098DC18[local_8g % 8] >> 1;
-                D_00F3ECD8[local_8g].f14 = D_0098DC38[local_8g % 8] >> 1;
-                D_00F3ECD8[local_8g].f1C = D_0098DC58[local_8g % 8] >> 1;
-                D_00F3ECD8[local_8g].f64 = 0;
-                D_00F3ECD8[local_8g].f68 = D_0098DBD8[local_8g % 8];
-                D_00F3ECD8[local_8g].f6C = 0x3f800000;
-                if (local_8g == 59) {
-                    D_00F3ECD8[local_8g].f68 = 0x3f200000;
+                hasOwnSizeSmall = piece == 37 || (piece == 54 || (piece == 56 || (piece == 57 || piece == 58)));
+                creditsPieces[piece].nameStepX = creditsNameStepsX[piece % 8] >> 1;
+                creditsPieces[piece].shadowStepX = creditsShadowStepsX[piece % 8] >> 1;
+                creditsPieces[piece].nameStepY = creditsNameStepsY[piece % 8] >> 1;
+                creditsPieces[piece].shadowStepY = creditsShadowStepsY[piece % 8] >> 1;
+                creditsPieces[piece].textureLeft = 0;
+                creditsPieces[piece].textureTop = creditsSmallTextureTops[piece % 8];
+                creditsPieces[piece].textureWidth = 0x3f800000;
+                if (piece == 59) {
+                    creditsPieces[piece].textureTop = 0x3f200000;
                 }
-                if (local_1Ck) {
-                    switch ((u32)local_8g) {
+                if (hasOwnSizeSmall) {
+                    switch ((u32)piece) {
                     case 37:
-                        D_00F3ECD8[local_8g].f70 = 0x3db00000;
-                        D_00F3ECD8[local_8g].f74 = 22;
+                        creditsPieces[piece].textureHeight = 0x3db00000;
+                        creditsPieces[piece].height = 22;
                         break;
                     case 54:
-                        D_00F3ECD8[local_8g].f68 = 0;
-                        D_00F3ECD8[local_8g].f70 = 0x3e180000;
-                        D_00F3ECD8[local_8g].f74 = 38;
+                        creditsPieces[piece].textureTop = 0;
+                        creditsPieces[piece].textureHeight = 0x3e180000;
+                        creditsPieces[piece].height = 38;
                         break;
                     case 56:
-                        D_00F3ECD8[local_8g].f68 = 0x3e800000;
-                        D_00F3ECD8[local_8g].f70 = 0x3dd00000;
-                        D_00F3ECD8[local_8g].f74 = 26;
+                        creditsPieces[piece].textureTop = 0x3e800000;
+                        creditsPieces[piece].textureHeight = 0x3dd00000;
+                        creditsPieces[piece].height = 26;
                         break;
                     case 57:
-                        D_00F3ECD8[local_8g].f68 = 0x3eb40000;
-                        D_00F3ECD8[local_8g].f70 = 0x3e300000;
-                        D_00F3ECD8[local_8g].f74 = 44;
+                        creditsPieces[piece].textureTop = 0x3eb40000;
+                        creditsPieces[piece].textureHeight = 0x3e300000;
+                        creditsPieces[piece].height = 44;
                         break;
                     case 58:
-                        D_00F3ECD8[local_8g].f68 = 0x3f400000;
-                        D_00F3ECD8[local_8g].f70 = 0x3e180000;
-                        D_00F3ECD8[local_8g].f74 = 38;
+                        creditsPieces[piece].textureTop = 0x3f400000;
+                        creditsPieces[piece].textureHeight = 0x3e180000;
+                        creditsPieces[piece].height = 38;
                     }
                 } else {
-                    D_00F3ECD8[local_8g].f70 = 0x3e000000;
-                    D_00F3ECD8[local_8g].f74 = 32;
+                    creditsPieces[piece].textureHeight = 0x3e000000;
+                    creditsPieces[piece].height = 32;
                 }
-                D_00F3ECD8[local_8g].f50 = D_0098DBA8[local_8g % 8];
-                D_00F3ECD8[local_8g].f54 = local_8g % 2 ? 1 : 0;
+                creditsPieces[piece].moveKind = creditsMoveKinds[piece % 8];
+                creditsPieces[piece].isSecond = piece % 2 ? 1 : 0;
             }
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0079D154 ff7 func_0079D154 */
-void func_0079D154(double arg0, int arg1)
+/* WHAT IT DOES: Waits for a given time and lets nothing else happen.
+ * HOW: Reads the clock again and again.
+ * Entry: the time in thousandths of a second; the second value is not used.
+ * Exit: nothing. */
+/* @implements 0x0079D154 ff7 WaitInCredits */
+void WaitInCredits(double milliseconds, int unusedValue)
 {
-    int local_34h[2];
-    double local_2Ci[1];
-    int local_24d[2];
-    double local_1Cf;
-    S_0040AA70_m8 *local_14a;
-    double local_10o[1];
-    int local_8i[2];
+    int elapsedClock[2];
+    double oneElapsedTicks[1];
+    int presentClock[2];
+    double theWaitTicks;
+    GraphicsState *graphics;
+    double tickRate[1];
+    int startClock[2];
 
-    local_14a = func_00675C8B();
-    *(int *)local_2Ci = 0;
-    *(int *)((char *)local_2Ci + 4) = 0;
-    *(int *)local_10o = *(int *)&D_00F40A60;
-    *(int *)((char *)local_10o + 4) = D_00F40A64;
-    local_1Cf = local_10o[0] * arg0;
-    func_0065FE40((int)local_8i);
+    graphics = GetGraphicsState();
+    *(int *)oneElapsedTicks = 0;
+    *(int *)((char *)oneElapsedTicks + 4) = 0;
+    *(int *)tickRate = *(int *)&creditsTicksPerMillisecond;
+    *(int *)((char *)tickRate + 4) = creditsTicksPerMillisecondHigh;
+    theWaitTicks = tickRate[0] * milliseconds;
+    ReadClockCounter((int)startClock);
     do {
-        func_0065FE40((int)local_24d);
-        func_0065FE70((int)local_24d, (int)local_8i, (int)local_34h);
-        local_2Ci[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_34h);
-    } while (local_2Ci[0] < local_1Cf);
+        ReadClockCounter((int)presentClock);
+        SubtractClockTime((int)presentClock, (int)startClock, (int)elapsedClock);
+        oneElapsedTicks[0] = ClockTimeToDouble((ClockReading *)elapsedClock);
+    } while (oneElapsedTicks[0] < theWaitTicks);
 }
 
-/* @draft 0x0079D1D6 ff7 func_0079D1D6 */
-void func_0079D1D6(void)
+/* WHAT IT DOES: Gets the opening ready to run once more.
+ * HOW: Opens the second movie, goes back to the first picture and loads the pictures again.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079D1D6 ff7 RestartCreditsOpening */
+void RestartCreditsOpening(void)
 {
-    func_007A05AA(1);
-    D_00F4090C = 0;
-    func_0079C2B6();
-    func_0079FFE8();
+    OpenCreditsMovie(1);
+    creditsPicture = 0;
+    SetupCreditsPieces();
+    LoadCreditsNames();
 }
 
-/* @draft 0x0079D1F9 ff7 func_0079D1F9 */
-void func_0079D1F9(void)
+/* WHAT IT DOES: Draws the picture behind the names.
+ * HOW: Takes the way for the large or the small size.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079D1F9 ff7 DrawCreditsBackground */
+void DrawCreditsBackground(void)
 {
-    if (D_00F40A24 != 1) {
-        func_007A0B3B();
+    if (creditsIsSmall != 1) {
+        DrawCreditsBackdrop();
     } else {
-        func_007A1549();
+        DrawSmallCreditsBackdrop();
     }
 }
 
-/* @draft 0x0079D213 ff7 func_0079D213 */
-void func_0079D213(void)
+/* WHAT IT DOES: Runs the opening: movies, the names over a picture, and the title of the game.
+ * HOW: 7 plays the first movie and 0 the second. 1 starts the music, waits 3 seconds and lets
+ *      the picture appear. 2 shows the 29 pictures with names. 3 plays the third movie while
+ *      the title gets stronger with the number of its frame times 8.5. 4 waits 3 seconds, then
+ *      lets the line below the title appear. 5 waits 16 seconds and starts to darken. 6 waits
+ *      for the dark and begins again at 0. While the opening is being left, the black area is
+ *      always the whole picture.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079D213 ff7 RunCreditsOpening */
+void RunCreditsOpening(void)
 {
-    switch (D_00F409F8) {
+    switch (creditsStep) {
     case 0:
-        if (!D_00F40A28) {
-            func_00417B85();
-            D_00F40A28 = 1;
+        if (!creditsMoviePlays) {
+            StartMovie();
+            creditsMoviePlays = 1;
         }
-        if (func_00418787()) {
-            func_00417841();
-            D_00F40A28 = 0;
-            D_00F409F8 = 1;
-            func_0079C2B6();
-            func_00736F40(192, 127, 0, 0, 0, 0, 0, 0, 0);
+        if (IsMovieFinished()) {
+            CloseMovie();
+            creditsMoviePlays = 0;
+            creditsStep = 1;
+            SetupCreditsPieces();
+            RunSoundCommand(192, 127, 0, 0, 0, 0, 0, 0, 0);
         }
         break;
     case 1:
-        func_00736F40(16, 95, 0, 0, 0, 0, 0, 0, 0);
-        ((int (*)(int, int))func_0079D154)(0, 0x40a77000);
-        func_007A0900(D_00F40A00, D_00F40A04, D_00F40A08, D_00F40A0C);
-        func_007A092D(10);
-        D_00F409F8 = 2;
-        D_00F40A38 = 0;
+        RunSoundCommand(16, 95, 0, 0, 0, 0, 0, 0, 0);
+        ((int (*)(int, int))WaitInCredits)(0, 0x40a77000);
+        SetCreditsCover(creditsLeft, creditsTop, creditsWidth, creditsHeight);
+        UncoverCredits(10);
+        creditsStep = 2;
+        creditsClearsPicture = 0;
         break;
     case 2:
-        if (D_00F4090C >= 29) {
-            func_007A05AA(2);
-            D_00F409F8 = 3;
-            D_00F40A38 = 1;
-            func_0079FC05();
-            func_0079FE02();
+        if (creditsPicture >= 29) {
+            OpenCreditsMovie(2);
+            creditsStep = 3;
+            creditsClearsPicture = 1;
+            FreeCreditsNames();
+            LoadCreditsLogo();
         } else {
-            func_0079D1F9();
-            func_0079BE2E();
+            DrawCreditsBackground();
+            DrawCreditsNames();
         }
         break;
     case 3:
-        if (!D_00F40A28) {
-            func_00417B85();
-            D_00F40A28 = 1;
+        if (!creditsMoviePlays) {
+            StartMovie();
+            creditsMoviePlays = 1;
         }
-        D_00F40A18 = func_004186D3();
-        D_00F40A10 = (int)((float)D_00F40A18 * 8.5f);
-        if (D_00F40A24 != 1) {
-            func_007A18FC(D_00F40A10);
+        creditsMovieFrame = GetMovieFrameNumber();
+        creditsLogoStrength = (int)((float)creditsMovieFrame * 8.5f);
+        if (creditsIsSmall != 1) {
+            DrawCreditsLogo(creditsLogoStrength);
         } else {
-            func_007A2197(D_00F40A10);
+            DrawSmallCreditsLogo(creditsLogoStrength);
         }
-        if (func_00418787()) {
-            func_00417841();
-            D_00F40A28 = 0;
-            D_00F409F8 = 4;
-            func_0065FE40((int)D_00F40A40);
-            ((int (*)(int, int))func_0079B210)(0, 0x40a77000);
+        if (IsMovieFinished()) {
+            CloseMovie();
+            creditsMoviePlays = 0;
+            creditsStep = 4;
+            ReadClockCounter((int)creditsWaitStart);
+            ((int (*)(int, int))SetCreditsWait)(0, 0x40a77000);
         }
         break;
     case 4:
-        func_0065FE40((int)D_00F40A48);
-        func_0065FE70((int)D_00F40A48, (int)D_00F40A40, (int)D_00F40A50);
-        D_00F40A58 = func_0065FEFD((S_0065FEFD_8 *)D_00F40A50);
-        if (D_00F40A24 != 1) {
-            func_007A18FC(255);
-            if (D_00F40A58 > D_00F40A68) {
-                func_007A0900(160, 408, 320, 32);
-                func_007A27D8();
-                func_007A092D(4);
-                D_00F409F8 = 5;
-                func_0065FE40((int)D_00F40A40);
-                ((int (*)(int, int))func_0079B210)(0, 0x40cf4000);
+        ReadClockCounter((int)creditsWaitNow);
+        SubtractClockTime((int)creditsWaitNow, (int)creditsWaitStart, (int)creditsWaitClock);
+        creditsWaitedTicks = ClockTimeToDouble((ClockReading *)creditsWaitClock);
+        if (creditsIsSmall != 1) {
+            DrawCreditsLogo(255);
+            if (creditsWaitedTicks > creditsWaitTicks) {
+                SetCreditsCover(160, 408, 320, 32);
+                DrawCreditsLowerLine();
+                UncoverCredits(4);
+                creditsStep = 5;
+                ReadClockCounter((int)creditsWaitStart);
+                ((int (*)(int, int))SetCreditsWait)(0, 0x40cf4000);
             }
         } else {
-            func_007A2197(255);
-            if (D_00F40A58 > D_00F40A68) {
-                func_007A0900(D_00F40A00 + 80, D_00F40A04 + 204, 160, 16);
-                func_007A2B6A();
-                func_007A092D(4);
-                D_00F409F8 = 5;
-                func_0065FE40((int)D_00F40A40);
-                ((int (*)(int, int))func_0079B210)(0, 0x40cf4000);
+            DrawSmallCreditsLogo(255);
+            if (creditsWaitedTicks > creditsWaitTicks) {
+                SetCreditsCover(creditsLeft + 80, creditsTop + 204, 160, 16);
+                DrawSmallCreditsLowerLine();
+                UncoverCredits(4);
+                creditsStep = 5;
+                ReadClockCounter((int)creditsWaitStart);
+                ((int (*)(int, int))SetCreditsWait)(0, 0x40cf4000);
             }
         }
         break;
     case 5:
-        func_0065FE40((int)D_00F40A48);
-        func_0065FE70((int)D_00F40A48, (int)D_00F40A40, (int)D_00F40A50);
-        D_00F40A58 = func_0065FEFD((S_0065FEFD_8 *)D_00F40A50);
-        if (D_00F40A24 != 1) {
-            func_007A18FC(255);
-            func_007A27D8();
+        ReadClockCounter((int)creditsWaitNow);
+        SubtractClockTime((int)creditsWaitNow, (int)creditsWaitStart, (int)creditsWaitClock);
+        creditsWaitedTicks = ClockTimeToDouble((ClockReading *)creditsWaitClock);
+        if (creditsIsSmall != 1) {
+            DrawCreditsLogo(255);
+            DrawCreditsLowerLine();
         } else {
-            func_007A2197(255);
-            func_007A2B6A();
+            DrawSmallCreditsLogo(255);
+            DrawSmallCreditsLowerLine();
         }
-        if (D_00F40A58 > D_00F40A68) {
-            func_007A0900(D_00F40A00, D_00F40A04, D_00F40A08, D_00F40A0C);
-            func_007A0950(10);
-            D_00F409F8 = 6;
-            func_00736F40(193, 60, 0, 0, 0, 0, 0, 0, 0);
+        if (creditsWaitedTicks > creditsWaitTicks) {
+            SetCreditsCover(creditsLeft, creditsTop, creditsWidth, creditsHeight);
+            CoverCredits(10);
+            creditsStep = 6;
+            RunSoundCommand(193, 60, 0, 0, 0, 0, 0, 0, 0);
         }
         break;
     case 6:
-        if (!func_007A0971()) {
-            func_00736F40(240, 0, 0, 0, 0, 0, 0, 0, 0);
-            func_0079FFB3();
-            func_0079D1D6();
-            D_00F409F8 = 0;
-        } else if (D_00F40A24 != 1) {
-            func_007A18FC(255);
-            func_007A27D8();
+        if (!IsCreditsCoverFading()) {
+            RunSoundCommand(240, 0, 0, 0, 0, 0, 0, 0, 0);
+            FreeCreditsLogo();
+            RestartCreditsOpening();
+            creditsStep = 0;
+        } else if (creditsIsSmall != 1) {
+            DrawCreditsLogo(255);
+            DrawCreditsLowerLine();
         } else {
-            func_007A2197(255);
-            func_007A2B6A();
+            DrawSmallCreditsLogo(255);
+            DrawSmallCreditsLowerLine();
         }
         break;
     case 7:
-        if (!D_00F40A28) {
-            func_00417B85();
-            D_00F40A28 = 1;
+        if (!creditsMoviePlays) {
+            StartMovie();
+            creditsMoviePlays = 1;
         }
-        if (func_00418787()) {
-            func_00417841();
-            D_00F40A28 = 0;
-            D_00F409F8 = 0;
-            func_007A05AA(1);
+        if (IsMovieFinished()) {
+            CloseMovie();
+            creditsMoviePlays = 0;
+            creditsStep = 0;
+            OpenCreditsMovie(1);
         }
     }
-    if (D_00F40A30 == 1) {
-        func_007A0900(D_00F40A00, D_00F40A04, D_00F40A08, D_00F40A0C);
-    }
-}
-
-/* @draft 0x0079D6EA ff7 func_0079D6EA */
-void func_0079D6EA(void)
-{
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
-
-    local_4i = func_00404D80() - 2 ? 3 : 0;
-    local_Cf = 0;
-    for (local_14i = 0; local_14i < 11; local_14i++) {
-        local_8f = *(int *)((char *)D_00F40A14 + (local_14i + D_00F40910) * 64) + local_4i;
-        local_10d = local_Cf;
-        ((int (*)(int, int, int, int))D_0098CB98[local_8f])(*(int *)((char *)D_00F40A14 + (local_14i + D_00F40910) * 64 + 8), local_10d + D_00F40928, (int)D_00F40A14 + (local_14i + D_00F40910) * 64 + 12, *(int *)((char *)D_00F40A14 + (local_14i + D_00F40910) * 64 + 4));
-        local_Cf += *(int *)((char *)D_00F40A14 + (local_14i + D_00F40910) * 64 + 60);
-        if (!local_14i) {
-            D_00F3ECA0 = (S_00428FFC_mC *)*(int *)((char *)D_00F40A14 + (local_14i + D_00F40910) * 64 + 60);
-        }
+    if (creditsIsLeaving == 1) {
+        SetCreditsCover(creditsLeft, creditsTop, creditsWidth, creditsHeight);
     }
 }
 
-/* @draft 0x0079D7E6 ff7 func_0079D7E6 */
-void func_0079D7E6(void)
+/* WHAT IT DOES: Draws the eleven lines of the rolling names that are in view.
+ * HOW: Each is drawn by the function its font has in a table; the small size begins three fonts
+ *      later in it. Notes the height of the first line, by which the rolling knows when it is
+ *      out of view.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079D6EA ff7 DrawCreditsLines */
+void DrawCreditsLines(void)
 {
-    switch ((u32)D_00F409FC) {
+    int index;
+    int top;
+    int nextY;
+    int letterDrawer;
+    int firstFont;
+
+    firstFont = ReadScreenSizeMode() - 2 ? 3 : 0;
+    nextY = 0;
+    for (index = 0; index < 11; index++) {
+        letterDrawer = *(int *)((char *)creditsLines + (index + creditsFirstLine) * 64) + firstFont;
+        top = nextY;
+        ((int (*)(int, int, int, int))creditsLetterDrawers[letterDrawer])(*(int *)((char *)creditsLines + (index + creditsFirstLine) * 64 + 8), top + creditsRollPlace, creditsLines + (index + creditsFirstLine) * 64 + 12, *(int *)((char *)creditsLines + (index + creditsFirstLine) * 64 + 4));
+        nextY += *(int *)((char *)creditsLines + (index + creditsFirstLine) * 64 + 60);
+        if (!index) {
+            creditsFirstLineHeight = *(int *)((char *)creditsLines + (index + creditsFirstLine) * 64 + 60);
+        }
+    }
+}
+
+/* WHAT IT DOES: Runs the part with the rolling names.
+ * HOW: 0 draws the lines. 1 uncovers the last picture with black strips. 2 darkens it. 3 plays
+ *      the last movie and then asks to leave.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079D7E6 ff7 RunCreditsRoll */
+void RunCreditsRoll(void)
+{
+    switch ((u32)creditsRollStep) {
     case 0:
-        func_0079D6EA();
+        DrawCreditsLines();
         break;
     case 1:
-        if (D_00F40A24 != 1) {
-            func_007A2D8D();
+        if (creditsIsSmall != 1) {
+            DrawCreditsLastPicture();
         } else {
-            func_007A3144();
+            DrawSmallCreditsLastPicture();
         }
-        if (func_007A3632()) {
-            D_00F40A3C = 0;
-            func_007A0900(D_00F40A00, D_00F40A04, D_00F40A08, D_00F40A0C);
-            func_007A0950(10);
-            D_00F409FC = 2;
+        if (DrawCreditsStrips()) {
+            creditsKeepsTime = 0;
+            SetCreditsCover(creditsLeft, creditsTop, creditsWidth, creditsHeight);
+            CoverCredits(10);
+            creditsRollStep = 2;
         }
         break;
     case 2:
-        if (!func_007A0971()) {
-            func_007A05AA(3);
-            D_00F409FC = 3;
-        } else if (D_00F40A24 != 1) {
-            func_007A2D8D();
+        if (!IsCreditsCoverFading()) {
+            OpenCreditsMovie(3);
+            creditsRollStep = 3;
+        } else if (creditsIsSmall != 1) {
+            DrawCreditsLastPicture();
         } else {
-            func_007A3144();
+            DrawSmallCreditsLastPicture();
         }
         break;
     case 3:
-        if (!D_00F40A28) {
-            func_00417B85();
-            D_00F40A28 = 1;
+        if (!creditsMoviePlays) {
+            StartMovie();
+            creditsMoviePlays = 1;
         }
-        if (func_00418787()) {
-            func_00417841();
-            D_00F40A28 = 0;
-            D_00F40A2C = 1;
+        if (IsMovieFinished()) {
+            CloseMovie();
+            creditsMoviePlays = 0;
+            creditsIsOver = 1;
         }
     }
 }
 
-/* @draft 0x0079D8F5 ff7 func_0079D8F5 */
-void func_0079D8F5(void)
+/* WHAT IT DOES: Runs the part that is chosen.
+ * HOW: 0 is the opening, 1 the rolling names.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079D8F5 ff7 RunCreditsPart */
+void RunCreditsPart(void)
 {
-    switch (D_00F409F0) {
+    switch (creditsPart) {
     case 0:
-        func_0079D213();
+        RunCreditsOpening();
         break;
     case 1:
-        func_0079D7E6();
+        RunCreditsRoll();
     }
 }
 
-/* @draft 0x0079D91F ff7 func_0079D91F */
-void func_0079D91F(S_0079D91F_8 *arg0)
+/* WHAT IT DOES: Sets up the opening of the game or the rolling names when that part is reached.
+ * HOW: Takes size and place of the picture from the screen mode: 320 by 240, the same in the
+ *      middle of 640 by 480, or the full 640 by 480. For the opening it opens the first or the
+ *      second movie and loads the pictures. For the rolling names the area is 356 lines high
+ *      from line 62 on; it loads the lines, works out the length of a frame and starts music
+ *      98.
+ * Entry: the graphics record, of which only the clock is used.
+ * Exit: nothing. */
+/* @implements 0x0079D91F ff7 EnterCredits */
+void EnterCredits(CreditsClockSource *graphics)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int isSmall;
+    int isSmallToo;
+    int screenModeHeld;
 
-    func_006648F0("START OF CREDITS!!!\n");
-    D_00F40A60 = arg0->f30 / 1000.0;
-    local_4i = func_00404D80();
-    D_00F40908 = 0;
-    if (!local_4i) {
-        D_00F40A00 = 0;
-        D_00F40A04 = 0;
-        D_00F40A08 = 320;
-        D_00F40A0C = 240;
-        D_00F40A24 = 1;
-    } else if (local_4i == 1) {
-        D_00F40A00 = 160;
-        D_00F40A04 = 120;
-        D_00F40A08 = 320;
-        D_00F40A0C = 240;
-        D_00F40A24 = 1;
+    LogText("START OF CREDITS!!!\n");
+    creditsTicksPerMillisecond = graphics->clockFrequency / 1000.0;
+    screenModeHeld = ReadScreenSizeMode();
+    creditsHasFrameStart = 0;
+    if (!screenModeHeld) {
+        creditsLeft = 0;
+        creditsTop = 0;
+        creditsWidth = 320;
+        creditsHeight = 240;
+        creditsIsSmall = 1;
+    } else if (screenModeHeld == 1) {
+        creditsLeft = 160;
+        creditsTop = 120;
+        creditsWidth = 320;
+        creditsHeight = 240;
+        creditsIsSmall = 1;
     } else {
-        D_00F40A00 = 0;
-        D_00F40A04 = 0;
-        D_00F40A08 = 640;
-        D_00F40A0C = 480;
-        D_00F40A24 = 0;
+        creditsLeft = 0;
+        creditsTop = 0;
+        creditsWidth = 640;
+        creditsHeight = 480;
+        creditsIsSmall = 0;
     }
-    if (!D_00F409F0) {
-        local_8 = local_4i != 2;
-        func_007A050A();
-        D_0098CB90 = 256 >> local_8;
-        if (D_00F40A24 != 1) {
-            D_00F3ECB0 = (P_00F3ECB0 *)D_0098CCA8;
+    if (!creditsPart) {
+        isSmallToo = screenModeHeld != 2;
+        ResetCreditsOpening();
+        creditsPieceWidth = 256 >> isSmallToo;
+        if (creditsIsSmall != 1) {
+            creditsWays = (CreditsWay *)creditsWayTable;
         } else {
-            D_00F3ECB0 = (P_00F3ECB0 *)D_0098CCA8;
+            creditsWays = (CreditsWay *)creditsWayTable;
         }
-        if (D_00F409F4 == 7) {
-            func_007A05AA(0);
+        if (creditsStartStep == 7) {
+            OpenCreditsMovie(0);
         } else {
-            func_007A05AA(1);
+            OpenCreditsMovie(1);
         }
-        func_0079FAA0();
-        D_00F40918 = 0;
-        D_00F40914 = D_00F40918;
-        D_00F4091C = D_00F40914;
-        D_00F4090C = 0;
-        D_00F409F8 = D_00F409F4;
+        LoadCreditsOpening();
+        creditsNameFades = 0;
+        creditsHasPaused = creditsNameFades;
+        creditsHoldFrames = creditsHasPaused;
+        creditsPicture = 0;
+        creditsStep = creditsStartStep;
     } else {
-        local_Cb = local_4i != 2;
-        D_00F40A04 += 62 >> local_Cb;
-        D_00F40A08 = 640 >> local_Cb;
-        D_00F40A0C = 356 >> local_Cb;
-        func_007A0555();
-        func_0079FAFD();
-        D_00F409FC = 0;
-        D_00F40910 = 0;
-        D_00F40928 = 0;
-        D_00F3EC90 = arg0->f30 / D_00F40A70;
-        D_0098CB94 = 2 >> local_Cb;
-        func_00736F40(192, 127, 0, 0, 0, 0, 0, 0, 0);
-        func_00736F40(16, 98, 0, 0, 0, 0, 0, 0, 0);
+        isSmall = screenModeHeld != 2;
+        creditsTop += 62 >> isSmall;
+        creditsWidth = 640 >> isSmall;
+        creditsHeight = 356 >> isSmall;
+        ResetCreditsRoll();
+        LoadCreditsRoll();
+        creditsRollStep = 0;
+        creditsFirstLine = 0;
+        creditsRollPlace = 0;
+        creditsFrameTicks = graphics->clockFrequency / creditsFrameRate;
+        creditsRollSpeed = 2 >> isSmall;
+        RunSoundCommand(192, 127, 0, 0, 0, 0, 0, 0, 0);
+        RunSoundCommand(16, 98, 0, 0, 0, 0, 0, 0, 0);
     }
 }
 
-/* @draft 0x0079DB6E ff7 func_0079DB6E */
-void func_0079DB6E(void)
+/* WHAT IT DOES: Ends this part of the game, frees it and sets what comes next.
+ * HOW: After the opening comes mode 20, the menu before the game. After the rolling names comes
+ *      mode 19, which closes the program. Closes the archive 15.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079DB6E ff7 LeaveCredits */
+void LeaveCredits(void)
 {
-    D_00F40A28 = 0;
-    func_00417841();
-    if (!D_00F409F0) {
-        func_0079FCFD();
-        D_00CB2434 = 27;
-        D_00CB108C = 20;
+    creditsMoviePlays = 0;
+    CloseMovie();
+    if (!creditsPart) {
+        FreeCreditsOpening();
+        previousModule = 27;
+        currentGameMode = 20;
     } else {
-        func_0079FB9B();
-        D_00CB2439 = 0;
-        D_00CB2434 = 28;
-        D_00CB108C = 19;
+        FreeCreditsRoll();
+        fieldRequest = 0;
+        previousModule = 28;
+        currentGameMode = 19;
     }
-    func_0067563D(15);
-    func_006648F0("END OF CREDITS!!!\n");
+    CloseArchive(15);
+    LogText("END OF CREDITS!!!\n");
 }
 
-/* @draft 0x0079DBD9 ff7 func_0079DBD9 */
-void func_0079DBD9(void)
+/* WHAT IT DOES: Does nothing with the mouse.
+ * HOW: The body is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079DBD9 ff7 OnCreditsMouse */
+void OnCreditsMouse(void)
 {
 }
 
-/* @draft 0x0079DBDE ff7 func_0079DBDE */
-void func_0079DBDE(void)
+/* WHAT IT DOES: Does nothing with the keys.
+ * HOW: The body is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079DBDE ff7 OnCreditsKey */
+void OnCreditsKey(void)
 {
 }
 
-/* WHAT IT DOES: Runs one frame of the credits.
- * HOW: Clears the screen, draws, and moves the state on. While D_00F40A34 is set the place D_00F40928 goes down by
- *      D_0098CB94, and each time it has passed a whole line the line number D_00F40910 grows. After line 528 the
- *      closing part starts. A last block is switched off in the source by a constant.
- * Entry: the renderer. Exit: nothing; the state in D_00F40908 to D_00F40A3C is moved on. */
-/* @implements 0x0079DBE3 ff7 func_0079DBE3 */
-void func_0079DBE3(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Runs one frame of the opening or of the rolling names.
+ * HOW: Waits for the time of the frame, clears the screen, draws, and moves the state on. Any
+ *      button darkens the opening within 64 frames and then ends it. While the names roll,
+ *      their place goes up by 2 lines in a frame, or 1 in the small size, and each time a whole
+ *      line is out of view the number of the first line grows. After line 528 the last picture
+ *      follows, with 10 frames a second. A last block, which would let a button end the rolling
+ *      names, is switched off in the source by a constant. When the part is over the main mode
+ *      is asked for.
+ * Entry: the graphics record.
+ * Exit: nothing; the state is moved on. */
+/* @implements 0x0079DBE3 ff7 RunCredits */
+void RunCredits(GraphicsState *graphics)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int sizeShift;
+    int theUnusedOne;
+    int backgroundRed;
+    int clearGreen;
+    int backgroundBlue;
+    int clearAlpha;
 
-    if (D_00F40A3C) {
-        if (D_00F40908) {
-            func_0079E17B((int)arg0);
+    if (creditsKeepsTime) {
+        if (creditsHasFrameStart) {
+            WaitForCreditsFrame((int)graphics);
         }
-        D_00F40908 = 1;
-        func_0065FE40((int)D_00F3ECA8);
+        creditsHasFrameStart = 1;
+        ReadClockCounter((int)creditsFrameStart);
     }
-    local_14g = 1;
-    func_0041A18E(0);
-    func_00666863(arg0);
-    func_00666880(arg0);
-    local_8g = 0;
-    local_Cg = 0;
-    local_10e = 0;
-    local_4i = 0x3f800000;
-    func_0066022C((int)&local_10e, arg0);
-    func_0066011A(D_00F40A38, 1, 0, arg0);
-    if (func_00660990(0, arg0)) {
-        func_0079D8F5();
-        if (D_00F40A28) {
-            func_0041800E(func_00676FBB(1));
+    theUnusedOne = 1;
+    ReadInputDevices(0);
+    ResetInstancePool(graphics);
+    ResetSpritePools(graphics);
+    backgroundBlue = 0;
+    clearGreen = 0;
+    backgroundRed = 0;
+    clearAlpha = 0x3f800000;
+    SetBackgroundColour((int)&backgroundRed, graphics);
+    ClearScreenParts(creditsClearsPicture, 1, 0, graphics);
+    if (BeginScene(0, graphics)) {
+        RunCreditsPart();
+        if (creditsMoviePlays) {
+            DrawMovieFrame(GetScreenSurface(1));
         }
-        func_007A097B();
-        if (D_00F40A30 == 1 && !func_007A0971()) {
-            D_00F40A2C = 1;
-            func_00736F40(240, 0, 0, 0, 0, 0, 0, 0, 0);
+        DrawCreditsCover();
+        if (creditsIsLeaving == 1 && !IsCreditsCoverFading()) {
+            creditsIsOver = 1;
+            RunSoundCommand(240, 0, 0, 0, 0, 0, 0, 0, 0);
         }
-        func_0079DF44(arg0);
-        func_006609BB(arg0);
+        DrawCreditsSprites(graphics);
+        EndScene(graphics);
     }
-    func_006847EB(arg0->f794);
-    if (!D_00F409F0) {
-        if (func_0041AAE4(-1) && D_00F40A30 != 1) {
-            func_007A0900(D_00F40A00, D_00F40A04, D_00F40A08, D_00F40A0C);
-            func_007A0950(4);
-            D_00F40A30 = 1;
-            func_00736F40(193, 60, 0, 0, 0, 0, 0, 0, 0);
+    ClearDrawStats(graphics->drawStats);
+    if (!creditsPart) {
+        if (AreButtonsPressed(-1) && creditsIsLeaving != 1) {
+            SetCreditsCover(creditsLeft, creditsTop, creditsWidth, creditsHeight);
+            CoverCredits(4);
+            creditsIsLeaving = 1;
+            RunSoundCommand(193, 60, 0, 0, 0, 0, 0, 0, 0);
         }
-    } else if (D_00F40A34) {
-        D_00F40928 -= D_0098CB94;
-        if (D_00F40928 <= -(int)D_00F3ECA0) {
-            D_00F40928 = 0;
-            if (D_00F40910 != 528) {
-                D_00F40910++;
+    } else if (creditsLinesRoll) {
+        creditsRollPlace -= creditsRollSpeed;
+        if (creditsRollPlace <= -creditsFirstLineHeight) {
+            creditsRollPlace = 0;
+            if (creditsFirstLine != 528) {
+                creditsFirstLine++;
             } else {
-                local_18 = func_00404D80() != 2;
-                D_00F409FC = 1;
-                D_00F40A34 = 0;
-                D_00F40A04 -= 62 >> local_18;
-                D_00F40A0C = 480 >> local_18;
-                func_007A3566();
-                func_0079E2C4(0, 0x40240000);
-                func_00736F40(193, 60, 0, 0, 0, 0, 0, 0, 0);
+                sizeShift = ReadScreenSizeMode() != 2;
+                creditsRollStep = 1;
+                creditsLinesRoll = 0;
+                creditsTop -= 62 >> sizeShift;
+                creditsHeight = 480 >> sizeShift;
+                SetupCreditsStrips();
+                SetCreditsFrameRate(0, 0x40240000);
+                RunSoundCommand(193, 60, 0, 0, 0, 0, 0, 0, 0);
             }
         }
     } else if (0) {
-        if (D_00F40A30 != 1) {
-            func_007A0900(D_00F40A00, D_00F40A04, D_00F40A08, D_00F40A0C);
-            func_007A0950(4);
-            D_00F40A30 = 1;
-            func_00736F40(240, 0, 0, 0, 0, 0, 0, 0, 0);
+        if (creditsIsLeaving != 1) {
+            SetCreditsCover(creditsLeft, creditsTop, creditsWidth, creditsHeight);
+            CoverCredits(4);
+            creditsIsLeaving = 1;
+            RunSoundCommand(240, 0, 0, 0, 0, 0, 0, 0, 0);
         }
     }
-    if (D_00F40A2C) {
-        func_00666807((S_00666807_8 *)D_00F3ECB8, arg0);
-        D_00F3ECC0 = (int)func_00408EE6;
-        D_00F3ECCC = (int)func_00409D31;
-        D_00F3ECD0 = (int)func_00409D79;
-        D_00F3ECC8 = (int)func_00409026;
-        D_00F3ECC4 = (int)func_00409007;
-        func_006667B2((int)D_00F3ECB8, arg0);
-        D_00F40A2C = 0;
+    if (creditsIsOver) {
+        ReadGameModeHandlers((GameModeRoutines *)creditsNextMode, graphics);
+        creditsNextEnter = (int)EnterMainMode;
+        creditsNextMouse = (int)OnMainMouseMove;
+        creditsNextKey = (int)OnMainKey;
+        creditsNextRun = (int)RunMainMode;
+        creditsNextLeave = (int)LeaveMainMode;
+        RequestGameMode((int)creditsNextMode, graphics);
+        creditsIsOver = 0;
     }
-    func_0073ACD3();
+    UpdateSound();
 }
 
-/* @draft 0x0079DF44 ff7 func_0079DF44 */
-void func_0079DF44(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws all that was collected for the frame.
+ * HOW: The opening draws the pictures behind first, then in a second pass each sheet of shadows
+ *      with the names in front of it and the title. The rolling names draw the sheets with
+ *      letters. The black areas come last. At the end the viewport is set to the area of the
+ *      picture.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0079DF44 ff7 DrawCreditsSprites */
+void DrawCreditsSprites(GraphicsState *graphics)
 {
-    int local_4i;
+    int sheet;
 
-    func_00660965(0, arg0);
-    func_0066070A(2, 0, arg0);
-    if (!D_00F409F0) {
-        if (D_00F40A24 != 1) {
-            for (local_4i = 0; local_4i < 6; local_4i++) {
-                func_0066E00A((S_00428FFC_mC *)D_00F40934[local_4i], arg0);
+    StartDrawPass(0, graphics);
+    SetRenderFeature(2, 0, graphics);
+    if (!creditsPart) {
+        if (creditsIsSmall != 1) {
+            for (sheet = 0; sheet < 6; sheet++) {
+                DrawSpriteBlocks((DrawingList *)creditsBackSprites[sheet], graphics);
             }
         } else {
-            for (local_4i = 0; local_4i < 2; local_4i++) {
-                func_0066E00A((S_00428FFC_mC *)D_00F40934[local_4i], arg0);
+            for (sheet = 0; sheet < 2; sheet++) {
+                DrawSpriteBlocks((DrawingList *)creditsBackSprites[sheet], graphics);
             }
         }
-        func_00660965(1, arg0);
-        func_0066070A(2, 0, arg0);
-        if (D_00F40A24 != 1) {
-            for (local_4i = 0; local_4i < 16; local_4i++) {
-                func_0066E00A((S_00428FFC_mC *)D_00F4098C[local_4i], arg0);
-                func_0066E00A((S_00428FFC_mC *)D_00F4094C[local_4i], arg0);
+        StartDrawPass(1, graphics);
+        SetRenderFeature(2, 0, graphics);
+        if (creditsIsSmall != 1) {
+            for (sheet = 0; sheet < 16; sheet++) {
+                DrawSpriteBlocks((DrawingList *)creditsShadowSprites[sheet], graphics);
+                DrawSpriteBlocks((DrawingList *)creditsNameSprites[sheet], graphics);
             }
-            for (local_4i = 0; local_4i < 4; local_4i++) {
-                func_0066E00A((S_00428FFC_mC *)D_00F409CC[local_4i], arg0);
+            for (sheet = 0; sheet < 4; sheet++) {
+                DrawSpriteBlocks((DrawingList *)creditsLogoSprites[sheet], graphics);
             }
         } else {
-            for (local_4i = 0; local_4i < 8; local_4i++) {
-                func_0066E00A((S_00428FFC_mC *)D_00F4098C[local_4i], arg0);
-                func_0066E00A((S_00428FFC_mC *)D_00F4094C[local_4i], arg0);
+            for (sheet = 0; sheet < 8; sheet++) {
+                DrawSpriteBlocks((DrawingList *)creditsShadowSprites[sheet], graphics);
+                DrawSpriteBlocks((DrawingList *)creditsNameSprites[sheet], graphics);
             }
-            func_0066E00A((S_00428FFC_mC *)D_00F409CC[0], arg0);
+            DrawSpriteBlocks((DrawingList *)creditsLogoSprites[0], graphics);
         }
     } else {
-        for (local_4i = 0; local_4i < 5; local_4i++) {
-            func_0066E00A((S_00428FFC_mC *)D_00F409DC[local_4i], arg0);
+        for (sheet = 0; sheet < 5; sheet++) {
+            DrawSpriteBlocks((DrawingList *)creditsFontSprites[sheet], graphics);
         }
-        func_00660965(1, arg0);
-        func_0066070A(2, 0, arg0);
+        StartDrawPass(1, graphics);
+        SetRenderFeature(2, 0, graphics);
     }
-    func_0066070A(9, 1, arg0);
-    func_0066E00A(D_00F40930, arg0);
-    func_0066014A(D_00F40A00, D_00F40A04, D_00F40A08, D_00F40A0C, arg0);
+    SetRenderFeature(9, 1, graphics);
+    DrawSpriteBlocks(creditsCoverSprite, graphics);
+    SetViewport(creditsLeft, creditsTop, creditsWidth, creditsHeight, graphics);
 }
 
-/* @draft 0x0079E17B ff7 func_0079E17B */
-void func_0079E17B(int arg0)
+/* WHAT IT DOES: Waits until the time of a frame has passed.
+ * HOW: Reads the clock again and again until the length of a frame has gone by. A second way
+ *      takes off the time by which a frame was late, but nothing ever sets the flag for it. The
+ *      opening does not work out the length of a frame, so there it does not wait.
+ * Entry: the graphics record, which is not used.
+ * Exit: nothing. */
+/* @implements 0x0079E17B ff7 WaitForCreditsFrame */
+void WaitForCreditsFrame(int graphics)
 {
-    int local_10e[2];
-    double local_8i[1];
+    int elapsedClock[2];
+    double elapsedTicks[1];
 
-    *(int *)local_8i = 0;
-    *(int *)((char *)local_8i + 4) = 0;
-    func_0065FE40((int)D_00F3EC98);
-    func_0065FE70((int)D_00F3EC98, (int)D_00F3ECA8, (int)local_10e);
-    local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
-    if (!D_00F408F8) {
-        if (local_8i[0] <= D_00F3EC90) {
-            while (local_8i[0] < D_00F3EC90) {
-                func_0065FE40((int)D_00F3EC98);
-                func_0065FE70((int)D_00F3EC98, (int)D_00F3ECA8, (int)local_10e);
-                local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+    *(int *)elapsedTicks = 0;
+    *(int *)((char *)elapsedTicks + 4) = 0;
+    ReadClockCounter((int)creditsClockNow);
+    SubtractClockTime((int)creditsClockNow, (int)creditsFrameStart, (int)elapsedClock);
+    elapsedTicks[0] = ClockTimeToDouble((ClockReading *)elapsedClock);
+    if (!creditsFrameWasLate) {
+        if (elapsedTicks[0] <= creditsFrameTicks) {
+            while (elapsedTicks[0] < creditsFrameTicks) {
+                ReadClockCounter((int)creditsClockNow);
+                SubtractClockTime((int)creditsClockNow, (int)creditsFrameStart, (int)elapsedClock);
+                elapsedTicks[0] = ClockTimeToDouble((ClockReading *)elapsedClock);
             }
-            D_00F408F8 = 0;
-            *(int *)&D_00F40900 = 0;
-            D_00F40904 = 0;
+            creditsFrameWasLate = 0;
+            *(int *)&creditsLateTicks = 0;
+            creditsLateTicksHigh = 0;
         }
     } else {
-        while (D_00F3EC90 - D_00F40900 > local_8i[0]) {
-            func_0065FE40((int)D_00F3EC98);
-            func_0065FE70((int)D_00F3EC98, (int)D_00F3ECA8, (int)local_10e);
-            local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+        while (creditsFrameTicks - creditsLateTicks > elapsedTicks[0]) {
+            ReadClockCounter((int)creditsClockNow);
+            SubtractClockTime((int)creditsClockNow, (int)creditsFrameStart, (int)elapsedClock);
+            elapsedTicks[0] = ClockTimeToDouble((ClockReading *)elapsedClock);
         }
-        D_00F408F8 = 0;
-        *(int *)&D_00F40900 = 0;
-        D_00F40904 = 0;
+        creditsFrameWasLate = 0;
+        *(int *)&creditsLateTicks = 0;
+        creditsLateTicksHigh = 0;
     }
 }
 
-/* @draft 0x0079E2AA ff7 func_0079E2AA */
-void func_0079E2AA(int arg0)
+/* WHAT IT DOES: Chooses the part to show.
+ * HOW: 0 is the opening of the game, 1 the rolling names.
+ * Entry: the part.
+ * Exit: nothing. */
+/* @implements 0x0079E2AA ff7 SetCreditsPart */
+void SetCreditsPart(int part)
 {
-    D_00F409F0 = arg0;
+    creditsPart = part;
 }
 
-/* @draft 0x0079E2B7 ff7 func_0079E2B7 */
-void func_0079E2B7(int arg0)
+/* WHAT IT DOES: Sets the step the opening starts with.
+ * HOW: 7 starts with the first movie, 0 with the second.
+ * Entry: the step.
+ * Exit: nothing. */
+/* @implements 0x0079E2B7 ff7 SetCreditsStart */
+void SetCreditsStart(int step)
 {
-    D_00F409F4 = arg0;
+    creditsStartStep = step;
 }
 
-/* @draft 0x0079E2C4 ff7 func_0079E2C4 */
-void func_0079E2C4(int arg0, int arg1)
+/* WHAT IT DOES: Sets how many frames are shown in a second.
+ * HOW: Keeps the number and works out the length of a frame in ticks of the clock.
+ * Entry: the two halves of the number.
+ * Exit: nothing. */
+/* @implements 0x0079E2C4 ff7 SetCreditsFrameRate */
+void SetCreditsFrameRate(int rateLow, int rateHigh)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    *(int *)&D_00F40A70 = arg0;
-    D_00F40A74 = arg1;
-    D_00F3EC90 = local_4i->f30 / D_00F40A70;
+    graphics = GetGraphicsState();
+    *(int *)&creditsFrameRate = rateLow;
+    creditsFrameRateHigh = rateHigh;
+    creditsFrameTicks = graphics->clockFrequency / creditsFrameRate;
 }

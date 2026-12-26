@@ -5,92 +5,111 @@ struct ColorWord {
     int word;
 };
 
-/* WHAT IT DOES: puts back the original colors of one palette.
- * HOW: The colors come from the copy in f28 when there is one. Otherwise they are made from the
- *      floats in f24, value by value.
- * Entry: arg0 the number of the palette, below f0C. arg1 the palette record, it may be 0.
- * Exit: the f10 colors of the palette in f18 are the original ones. */
-/* @implements 0x006A13B0 ff7 func_006A13B0 */
-void func_006A13B0(int arg0, S_006A13B0_C *arg1)
+/* WHAT IT DOES: Puts back the original colours of one palette. Nothing calls it.
+ * HOW: The colours come from the kept copy when there is one. Otherwise they are made from the
+ *      colours as floats, value by value.
+ * Entry: the number of the palette, and the palette record, which may be 0.
+ * Exit: the colours of the palette are the original ones. Nothing happens when the number is
+ *        too large. */
+/* @implements 0x006A13B0 ff7 RestorePaletteColours */
+void RestorePaletteColours(int paletteNumber, RestoredPalette *palette)
 {
-    S_006A13B0_m10 *local_10i;
-    int *local_Cd;
-    S_006A13B0_m8 *local_8e;
-    int local_4i;
+    PaletteFloatColour *floatColour;
+    int *original;
+    void *colourHere;
+    int indexKept;
 
-    if (arg1 && arg0 < arg1->f0C) {
-        local_8e = (S_006A13B0_m8 *)(arg0 * arg1->f10 * 4 + arg1->f18);
-        if (arg1->f28) {
-            local_Cd = (int *)(arg0 * arg1->f10 * 4 + arg1->f28);
-            for (local_4i = 0; local_4i < arg1->f10; local_4i++) {
-                *(ColorWord *)local_8e = *(ColorWord *)local_Cd;
-                local_Cd++;
-                local_8e++;
+    if (palette && paletteNumber < palette->paletteCount) {
+        colourHere = (void *)(paletteNumber * palette->coloursPerPalette * 4 + palette->colours);
+        if (palette->originalColours) {
+            original = (int *)(paletteNumber * palette->coloursPerPalette * 4 + palette->originalColours);
+            for (indexKept = 0; indexKept < palette->coloursPerPalette; indexKept++) {
+                *(ColorWord *)colourHere = *(ColorWord *)original;
+                original++;
+                (*(PaletteColourStep **)&colourHere)++;
             }
-        } else if (arg1->f24) {
-            local_10i = (S_006A13B0_m10 *)(arg1->f24 + arg0 * arg1->f10 * 16);
-            for (local_4i = 0; local_4i < arg1->f10; local_4i++) {
-                *(u8 *)((char *)local_8e + 2) = (int)local_10i->f08;
-                *(u8 *)((char *)local_8e + 1) = (int)local_10i->f04;
-                *(u8 *)local_8e = (int)local_10i->f00;
-                *(u8 *)((char *)local_8e + 3) = (int)local_10i->f0C;
-                local_10i++;
-                local_8e++;
+        } else if (palette->floatColours) {
+            floatColour = (PaletteFloatColour *)(palette->floatColours + paletteNumber * palette->coloursPerPalette * 16);
+            for (indexKept = 0; indexKept < palette->coloursPerPalette; indexKept++) {
+                *(u8 *)((char *)colourHere + 2) = (int)floatColour->red;
+                *(u8 *)((char *)colourHere + 1) = (int)floatColour->green;
+                *(u8 *)colourHere = (int)floatColour->blue;
+                *(u8 *)((char *)colourHere + 3) = (int)floatColour->opacity;
+                floatColour++;
+                (*(PaletteColourStep **)&colourHere)++;
             }
         }
     }
 }
 
-/* @draft 0x006A14E0 ff7 func_006A14E0 */
-void func_006A14E0(int arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Multiplies the colours of one palette by a number.
+ * HOW: Calls ScaleColourToBytes for each colour. The colours are taken from the floats and
+ *      stored as bytes; the opacity stays.
+ * Entry: the number as a float, the number of the palette and the palette record, which may be
+ *        0.
+ * Exit: nothing happens when the number is too large or the record keeps no floats. */
+/* @implements 0x006A14E0 ff7 ScalePaletteColours */
+void ScalePaletteColours(int factor, int paletteNumber, int palette)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int colour;
+    int colourIndex;
+    int floatColour;
 
-    if (arg2 && (arg1 < *(int *)((char *)arg2 + 12) && *(int *)((char *)arg2 + 36))) {
-        local_4i = *(int *)((char *)arg2 + 36) + arg1 * *(int *)((char *)arg2 + 16) * 16;
-        local_Cb = *(int *)((char *)arg2 + 24) + arg1 * *(int *)((char *)arg2 + 16) * 4;
-        for (local_8 = 0; local_8 < *(int *)((char *)arg2 + 16); local_8++) {
-            func_0068D6F2(arg0, local_4i, local_Cb);
-            local_4i += 16;
-            local_Cb += 4;
+    if (palette && (paletteNumber < *(int *)((char *)palette + 12) && *(int *)((char *)palette + 36))) {
+        floatColour = *(int *)((char *)palette + 36) + paletteNumber * *(int *)((char *)palette + 16) * 16;
+        colour = *(int *)((char *)palette + 24) + paletteNumber * *(int *)((char *)palette + 16) * 4;
+        for (colourIndex = 0; colourIndex < *(int *)((char *)palette + 16); colourIndex++) {
+            ScaleColourToBytes(factor, floatColour, colour);
+            floatColour += 16;
+            colour += 4;
         }
     }
 }
 
-/* @draft 0x006A157B ff7 func_006A157B */
-void func_006A157B(int arg0, int arg1, int arg2, int arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Mixes the colours of one palette with one colour.
+ * HOW: Calls MixColours for each colour. The colours are taken from the floats and stored as
+ *      bytes; the opacity stays.
+ * Entry: the factor of the palette and the one of the mixed colour, that colour as floats, the
+ *        number of the palette and the palette record, which may be 0.
+ * Exit: nothing happens when the number is too large or the record keeps no floats. */
+/* @implements 0x006A157B ff7 MixPaletteColours */
+void MixPaletteColours(int ownFactor, int mixFactor, int mixColour, int paletteNumber, int palette)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int colour;
+    int colourIndex;
+    int floatColour;
 
-    if (arg4 && (arg3 < *(int *)((char *)arg4 + 12) && *(int *)((char *)arg4 + 36))) {
-        local_4i = *(int *)((char *)arg4 + 36) + arg3 * *(int *)((char *)arg4 + 16) * 16;
-        local_Cb = *(int *)((char *)arg4 + 24) + arg3 * *(int *)((char *)arg4 + 16) * 4;
-        for (local_8 = 0; local_8 < *(int *)((char *)arg4 + 16); local_8++) {
-            ((int (*)(int, int, int, int, int))func_0068D79D)(arg0, arg1, arg2, local_4i, local_Cb);
-            local_4i += 16;
-            local_Cb += 4;
+    if (palette && (paletteNumber < *(int *)((char *)palette + 12) && *(int *)((char *)palette + 36))) {
+        floatColour = *(int *)((char *)palette + 36) + paletteNumber * *(int *)((char *)palette + 16) * 16;
+        colour = *(int *)((char *)palette + 24) + paletteNumber * *(int *)((char *)palette + 16) * 4;
+        for (colourIndex = 0; colourIndex < *(int *)((char *)palette + 16); colourIndex++) {
+            ((int (*)(int, int, int, int, int))MixColours)(ownFactor, mixFactor, mixColour, floatColour, colour);
+            floatColour += 16;
+            colour += 4;
         }
     }
 }
 
-/* @draft 0x006A1622 ff7 func_006A1622 */
-void func_006A1622(int arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Multiplies the colours of one palette by a colour.
+ * HOW: Calls MultiplyByteRangeColours for each colour. The colours are taken from the floats
+ *      and stored as bytes; the opacity stays.
+ * Entry: the colour as floats from 0 to 255, the number of the palette and the palette record,
+ *        which may be 0.
+ * Exit: nothing happens when the number is too large or the record keeps no floats. */
+/* @implements 0x006A1622 ff7 MultiplyPaletteColours */
+void MultiplyPaletteColours(int factorColour, int paletteNumber, int palette)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int colour;
+    int colourIndex;
+    int floatColour;
 
-    if (arg2 && (arg1 < *(int *)((char *)arg2 + 12) && *(int *)((char *)arg2 + 36))) {
-        local_4i = *(int *)((char *)arg2 + 36) + arg1 * *(int *)((char *)arg2 + 16) * 16;
-        local_Cb = *(int *)((char *)arg2 + 24) + arg1 * *(int *)((char *)arg2 + 16) * 4;
-        for (local_8 = 0; local_8 < *(int *)((char *)arg2 + 16); local_8++) {
-            func_0068C0A7(arg0, local_4i, local_Cb);
-            local_4i += 16;
-            local_Cb += 4;
+    if (palette && (paletteNumber < *(int *)((char *)palette + 12) && *(int *)((char *)palette + 36))) {
+        floatColour = *(int *)((char *)palette + 36) + paletteNumber * *(int *)((char *)palette + 16) * 16;
+        colour = *(int *)((char *)palette + 24) + paletteNumber * *(int *)((char *)palette + 16) * 4;
+        for (colourIndex = 0; colourIndex < *(int *)((char *)palette + 16); colourIndex++) {
+            MultiplyByteRangeColours(factorColour, floatColour, colour);
+            floatColour += 16;
+            colour += 4;
         }
     }
 }

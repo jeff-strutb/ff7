@@ -1,238 +1,282 @@
 #include "game.h"
 
-/* @draft 0x0055B9E0 ff7 func_0055B9E0 */
-void func_0055B9E0(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+ *      KIENGIRI, unless they are there already.
+ * HOW: Asks for the 8 files of the folder SPECIAL/KIENGIRI with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x0055B9E0 ff7 LoadKiengiriDrawings */
+void LoadKiengiriDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B6458C) {
-        local_E4o = 8;
-        local_4i = (S_00428FFC_mC *)D_0089E3B8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/KIENGIRI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B6458C, local_18e);
+    if (battleResources && !kiengiriSet) {
+        fileCount = 8;
+        drawings = kiengiriFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/KIENGIRI", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&kiengiriSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0055BA70 ff7 func_0055BA70 */
-void func_0055BA70(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that throws a spinning blade at its
+ *      target. The game's name for its files is KIENGIRI.
+ * HOW: Loads the drawings, sets the fading of the blade to 0, starts the effect on each target
+ *      with 4 frames between them and plays sound 103 where the attacker stands.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055BA70 ff7 StartKiengiriEffect */
+void StartKiengiriEffect(int targets, int attacker)
 {
-    func_0055B9E0();
-    D_00B645B0 = 0;
-    func_005BFCAE(arg0, arg1, 4, (int)func_0055BAAB);
-    func_00430CA2(103, arg1, 64);
+    LoadKiengiriDrawings();
+    kiengiriBladeFading = 0;
+    ForEachTarget(targets, attacker, 4, (int)StartKiengiriOnTarget);
+    PlayBattleSoundAtActor(103, attacker, 64);
 }
 
-/* @draft 0x0055BAAB ff7 func_0055BAAB */
-void func_0055BAAB(int arg0, int arg1)
+/* WHAT IT DOES: Starts the blade of the Kiengiri attack for one target.
+ * HOW: The task gets the place of the attacker's ninth attach part, the middle of the target
+ *      and both numbers.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055BAAB ff7 StartKiengiriOnTarget */
+void StartKiengiriOnTarget(int target, int attacker)
 {
-    S_0055BAAB_mC *local_Cd;
-    int unused_8l[2];
+    ShownEffectTask *started;
+    int unused[2];
 
-    local_Cd = (S_0055BAAB_mC *)(func_005BEBC0((int)func_0055BB2E) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_Cd + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_Cd + 12));
-    local_Cd->f14 = arg0;
-    local_Cd->f16 = arg1;
+    started = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunKiengiri)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)started + 4));
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)started + 12));
+    started->valueC = target;
+    started->stepC = attacker;
 }
 
-/* @draft 0x0055BB2E ff7 func_0055BB2E */
-void func_0055BB2E(void)
+/* WHAT IT DOES: Runs the Kiengiri attack on one target frame by frame.
+ * HOW: Frame 0 shows a flash 200 in front of the attacker's attach part, turned to the target.
+ *      Frame 2 throws the blade, which moves a twelfth of the way a frame. From frame 11 to 15
+ *      two sparks a frame appear at the target, which is hit on frame 16 with mark 9. Ends
+ *      after 40 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055BB2E ff7 RunKiengiri */
+void RunKiengiri(void)
 {
-    int local_48j;
-    s16 local_44g[2];
-    s16 local_40f;
-    int local_3C[4];
-    int local_2Ch[2];
-    int local_24b[2];
-    S_0055BB2E_m1C *local_1Cc;
-    int unused_18k;
-    s16 local_14o;
-    int unused_10h[3];
-    S_0055BB2E_m4 *local_4i;
+    int depthFlags;
+    s16 arm[2];
+    s16 offsetZNow;
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    int spare[3];
+    MovingEffectTask *current;
 
-    local_4i = (S_0055BB2E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_1Cc = (S_0055BB2E_m1C *)(func_005BEBC0((int)func_0055BE51) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Cc->f0C = 0;
-            local_1Cc->f0C = 0;
-            local_1Cc->f0E = func_00662033(local_4i->f0C - local_4i->f04, local_4i->f10 - local_4i->f08);
-            local_44g[1] = 0;
-            local_44g[0] = local_44g[1];
-            local_40f = 200;
-            func_00662598((P_009E5084 *)((int)local_1Cc + 12), (S_005D2B8F_C *)(int)local_3C);
-            *(int *)((char *)local_24b + 2) = 0;
-            *(int *)((char *)local_2Ch + 6) = *(int *)((char *)local_24b + 2);
-            *(int *)((char *)local_2Ch + 2) = *(int *)((char *)local_2Ch + 6);
-            func_00663133((S_00663133_8 *)(int)local_3C);
-            func_006631C7((S_00660E0B_8 *)(int)local_3C);
-            func_00662A63((P_009E5084 *)(int)local_44g, (S_00662A63_C *)(int)local_44g, (int *)(int)&local_48j);
-            local_1Cc->f04 = local_4i->f04 + local_44g[0];
-            local_1Cc->f06 = local_4i->f06 + local_44g[1];
-            local_1Cc->f08 = local_4i->f08 + local_40f;
+        if (!current->frame) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKiengiriFlash)];
+            child->stepX = 0;
+            child->stepX = 0;
+            child->stepY = PsxArcTan(current->stepX - current->x, current->stepZ - current->z);
+            arm[1] = 0;
+            arm[0] = arm[1];
+            offsetZNow = 200;
+            PsxRotMatrixYXZ((EffectScratchVector *)((int)child + 12), (PsxMatrix *)matrix);
+            *(int *)((char *)shiftDepth + 2) = 0;
+            *(int *)((char *)theShiftXY + 6) = *(int *)((char *)shiftDepth + 2);
+            *(int *)((char *)theShiftXY + 2) = *(int *)((char *)theShiftXY + 6);
+            PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+            PsxSetTransMatrix((PsxMatrixNode *)matrix);
+            PsxRotTransSV((EffectScratchVector *)arm, (EffectScratchVector *)arm, &depthFlags);
+            child->x = current->x + arm[0];
+            child->y = current->y + arm[1];
+            child->z = current->z + offsetZNow;
         }
-        if (local_4i->f02 == 2) {
-            local_1Cc = (S_0055BB2E_m1C *)(func_005BEBC0((int)func_0055C0ED) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Cc->f04 = local_4i->f04;
-            local_1Cc->f06 = local_4i->f06;
-            local_1Cc->f08 = local_4i->f08;
-            local_1Cc->f0C = (local_4i->f0C - local_4i->f04) / 12;
-            local_1Cc->f0E = (local_4i->f0E - local_4i->f06) / 12;
-            local_1Cc->f10 = (local_4i->f10 - local_4i->f08) / 12;
-            local_1Cc->f1A = func_00662033(local_4i->f0C - local_4i->f04, local_4i->f10 - local_4i->f08) + 0x400;
-            local_1Cc->f16 = local_4i->f16;
+        if (current->frame == 2) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKiengiriBlade)];
+            child->x = current->x;
+            child->y = current->y;
+            child->z = current->z;
+            child->stepX = (current->stepX - current->x) / 12;
+            child->stepY = (current->stepY - current->y) / 12;
+            child->stepZ = (current->stepZ - current->z) / 12;
+            child->stepD = PsxArcTan(current->stepX - current->x, current->stepZ - current->z) + 0x400;
+            child->stepC = current->stepC;
         }
-        if (local_4i->f02 == 16) {
-            func_00438B54(local_4i->f14, 9, 0x1000);
-            func_005C00C8(local_4i->f14);
+        if (current->frame == 16) {
+            StartHitMarkScaled(current->valueC, 9, 0x1000);
+            ShowTargetHit(current->valueC);
         }
-        if (local_4i->f02 > 10 && local_4i->f02 < 16) {
-            for (local_14o = 0; local_14o < 2; local_14o++) {
-                local_1Cc = (S_0055BB2E_m1C *)(func_005BEBC0((int)func_0055BFDD) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_4i->f14, D_00BD2828[local_4i->f14].f2B, (P_00BADF18 *)((int)local_1Cc + 4));
-                local_1Cc->f18 = rand() % 6;
+        if (current->frame > 10 && current->frame < 16) {
+            for (i = 0; i < 2; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKiengiriSpark)];
+                GetActorBonePosition(current->valueC, battleActorStates[current->valueC].centerPart, (PointWork *)((int)child + 4));
+                child->valueD = rand() % 6;
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 40) {
-            local_4i->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 40) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* WHAT IT DOES: Draws the pictures of the effect one after another, turned by three angles.
- * HOW: The picture is placed at f04 and turned by the angles at f0C with a size of 0x1600, then
- *      drawn with the frame number. The slot is freed after the last picture.
- * Entry: the task slot of the running effect (D_00BE3A68).
+/* WHAT IT DOES: Draws the pictures of the flash at the attacker in the Kiengiri attack one
+ *      after another, turned by three angles.
+ * HOW: The picture is placed at the point of the task and turned by the task's own angles with
+ *      a size of 0x1600, then drawn with the frame number. The slot is freed after the last
+ *      picture. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
  * Exit: nothing. */
-/* @implements 0x0055BE51 ff7 func_0055BE51 */
-void func_0055BE51(void)
+/* @implements 0x0055BE51 ff7 DrawKiengiriFlash */
+void DrawKiengiriFlash(void)
 {
-    S_0055BE51_m4 *local_4i;
+    FadeEffectTask *task;
 
-    local_4i = (S_0055BE51_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E458 = func_00688985(7, D_00B6458C);
-    D_0089E45C = func_00688945(7, D_00B6458C);
-    func_0055BF2B((P_009E5084 *)((int)local_4i + 4), *(Block8 *)&local_4i->f0C, 0x1600);
-    D_0089E464 = local_4i->f02;
-    D_00B64588 = func_005D1F6B((S_005D1F6B_8 *)&D_0089E458, D_00BD27D8 + 112, 12, D_00B64588);
-    if (!D_00DB2454 && D_0089E458) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089E458->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = (FadeEffectTask *)&effectTasks[currentEffectTask];
+    kiengiriFlashSprite = GetSecondOfSet(7, kiengiriSet);
+    kiengiriFlashTexture = GetSpriteOfSet(7, kiengiriSet);
+    PlaceKiengiriPicture((EffectScratchVector *)((int)task + 4), *(Block8 *)&task->script, 0x1600);
+    kiengiriFlashFrame = task->frame;
+    kiengiriPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kiengiriFlashSprite, battleOrderingTable + 112, 12, kiengiriPacketPointer);
+    if (!battlePaused && kiengiriFlashSprite) {
+        task->frame++;
+        if (task->frame >= kiengiriFlashSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055BF2B ff7 func_0055BF2B */
-int func_0055BF2B(P_009E5084 *arg0, Block8 arg1, s16 arg2)
+/* WHAT IT DOES: Sets the matrix for a picture of the Kiengiri attack that lies in space with
+ *      its own turn.
+ * HOW: Works out the place as the camera sees it, puts the size on the diagonal, turns that by
+ *      the camera and by the angles and makes the matrix the present one. Only the diagonal is
+ *      written; the other words of the matrix are taken as 0.
+ * Entry: the point, the three angles and the size with 0x1000 for 1.
+ * Exit: the matrix, which the next call uses again. */
+/* @implements 0x0055BF2B ff7 PlaceKiengiriPicture */
+int PlaceKiengiriPicture(EffectScratchVector *point, Block8 angles, s16 size)
 {
-    int unused_14o[4];
-    int local_4i;
+    int spare[4];
+    int projectionFlags;
 
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C(arg0, (P_00A21A58 *)D_00B645A2, (int *)(int)&local_4i);
-    D_00B645A0 = arg2;
-    D_00B64598 = D_00B645A0;
-    D_00B64590 = D_00B64598;
-    func_006619F6((S_00663133_8 *)&D_00B64590, (S_005D2B8F_C *)D_00BEE1E0);
-    func_00662598((P_009E5084 *)(int)&arg1, (S_005D2B8F_C *)D_00B64568);
-    func_006619F6((S_00663133_8 *)&D_00B64590, (S_005D2B8F_C *)D_00B64568);
-    func_00663133((S_00663133_8 *)&D_00B64590);
-    func_006631C7((S_00660E0B_8 *)&D_00B64590);
-    return (int)&D_00B64590;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans(point, (EffectScratchWork *)kiengiriPictureShift, &projectionFlags);
+    kiengiriPictureScaleZ = size;
+    kiengiriPictureScaleY = kiengiriPictureScaleZ;
+    kiengiriPictureMatrix = kiengiriPictureScaleY;
+    PsxMulMatrix((PsxTurnMatrix *)&kiengiriPictureMatrix, (PsxMatrix *)battleCameraMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)&angles, (PsxMatrix *)kiengiriTurnMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&kiengiriPictureMatrix, (PsxMatrix *)kiengiriTurnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&kiengiriPictureMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&kiengiriPictureMatrix);
+    return (int)&kiengiriPictureMatrix;
 }
 
-/* @draft 0x0055BFDD ff7 func_0055BFDD */
-void func_0055BFDD(void)
+/* WHAT IT DOES: Draws one spark at the target of the Kiengiri attack.
+ * HOW: Shows one of six animations, 1 to 6, at three times its size and ends after the last
+ *      frame. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055BFDD ff7 DrawKiengiriSpark */
+void DrawKiengiriSpark(void)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    S_0055BFDD_m4 *local_4i;
+    int firstDrawing;
+    int drawingB;
+    int thirdPicture;
+    int fourthPicture;
+    int drawingE;
+    int drawingF;
+    ShownEffectTask *oneTask;
 
-    local_4i = (S_0055BFDD_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ck = 1;
-    local_18f = 2;
-    local_14d = 3;
-    local_10c = 4;
-    local_Ch = 5;
-    local_8g = 6;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x3000, 0);
-    D_0089E474 = local_4i->f02;
-    D_0089E468 = func_00688985(*(int *)((char *)&local_1Ck + local_4i->f18 * 4), D_00B6458C);
-    D_0089E46C = func_00688945(*(int *)((char *)&local_1Ck + local_4i->f18 * 4), D_00B6458C);
-    D_00B64588 = func_005D1F6B((S_005D1F6B_8 *)&D_0089E468, D_00BD27D8 + 112, 12, D_00B64588);
-    if (!D_00DB2454 && D_0089E468) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089E468->f00->f04) {
-            local_4i->f00 = 0xffff;
+    oneTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    firstDrawing = 1;
+    drawingB = 2;
+    thirdPicture = 3;
+    fourthPicture = 4;
+    drawingE = 5;
+    drawingF = 6;
+    PlaceScaledBillboard((EffectScratchVector *)((int)oneTask + 4), 0x3000, 0);
+    kiengiriSparkFrame = oneTask->frame;
+    kiengiriSparkSprite = GetSecondOfSet(*(int *)((char *)&firstDrawing + oneTask->valueD * 4), kiengiriSet);
+    kiengiriSparkTexture = GetSpriteOfSet(*(int *)((char *)&firstDrawing + oneTask->valueD * 4), kiengiriSet);
+    kiengiriPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kiengiriSparkSprite, battleOrderingTable + 112, 12, kiengiriPacketPointer);
+    if (!battlePaused && kiengiriSparkSprite) {
+        oneTask->frame++;
+        if (oneTask->frame >= kiengiriSparkSprite->kind->frameCount) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055C0ED ff7 func_0055C0ED */
-void func_0055C0ED(void)
+/* WHAT IT DOES: Draws the blade of the Kiengiri attack and moves it on.
+ * HOW: The blade turns by an eighth a frame and leans over by a quarter turn in the first 12
+ *      frames, while it grows. Its size goes by the radius of the attacker. From frame 13 it
+ *      fades to black; it ends after 18 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055C0ED ff7 DrawKiengiriBlade */
+void DrawKiengiriBlade(void)
 {
-    s16 local_44j[2];
-    s16 local_40h;
-    int local_3Cl[4];
-    int local_2Cj[2];
-    int local_24d[2];
-    int unused_1Cb;
-    s16 local_18c;
-    S_0055C0ED_m14 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 spin[2];
+    s16 angleZ;
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    int notUsed;
+    s16 growth;
+    MovingEffectTask *current;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_14p = (S_0055C0ED_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E478 = func_00688905(0, D_00B6458C);
-    local_18c = local_14p->f02 < 12 ? local_14p->f02 : 12;
-    local_44j[0] = local_18c * 0x400 / 12 + 0x400;
-    local_44j[1] = local_14p->f1A;
-    local_40h = -local_14p->f02 * 512;
-    func_00662598((P_009E5084 *)(int)local_44j, (S_005D2B8F_C *)(int)local_3Cl);
-    local_8h = (local_18c * 256 + 0x800) * D_00BD2828[local_14p->f16].f12 / 600;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Cl, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_2Cj + 2) = local_14p->f04;
-    *(int *)((char *)local_2Cj + 6) = local_14p->f06;
-    *(int *)((char *)local_24d + 2) = local_14p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Cl, (S_00660E0B_8 *)(int)local_3Cl);
-    func_00663133((S_00663133_8 *)(int)local_3Cl);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Cl);
-    func_00662E1F(0, 0, 0);
-    D_0089E482 = D_00B645B0 * 600;
-    D_0089E47C = D_00B645B0 ? 136 : 128;
-    D_00B64588 = func_005D1B14((S_005D1B14_8 *)&D_0089E478, D_00BD27D8 + 112, 12, D_00B64588);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    kiengiriBladeModel = GetDrawingOfSet(0, kiengiriSet);
+    growth = current->frame < 12 ? current->frame : 12;
+    spin[0] = growth * 0x400 / 12 + 0x400;
+    spin[1] = current->stepD;
+    angleZ = -current->frame * 512;
+    PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)matrix);
+    scaleZ = (growth * 256 + 0x800) * battleActorStates[current->stepC].bodyRadius / 600;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)theShiftXY + 2) = current->x;
+    *(int *)((char *)theShiftXY + 6) = current->y;
+    *(int *)((char *)shiftDepth + 2) = current->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    PsxSetFarColour(0, 0, 0);
+    kiengiriBladeFade = kiengiriBladeFading * 600;
+    kiengiriBladeFlags = kiengiriBladeFading ? 136 : 128;
+    kiengiriPacketPointer = DrawEffectModel((ModelDrawRequest *)&kiengiriBladeModel, battleOrderingTable + 112, 12, kiengiriPacketPointer);
+    if (battlePaused) {
     } else {
-        local_14p->f04 += local_14p->f0C;
-        local_14p->f06 += local_14p->f0E;
-        local_14p->f08 += local_14p->f10;
-        if (local_14p->f02 > 12) {
-            D_00B645B0++;
+        current->x += current->stepX;
+        current->y += current->stepY;
+        current->z += current->stepZ;
+        if (current->frame > 12) {
+            kiengiriBladeFading++;
         }
-        local_14p->f02++;
-        if (local_14p->f02 == 18) {
-            local_14p->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 18) {
+            current->state = 0xffff;
         }
     }
 }

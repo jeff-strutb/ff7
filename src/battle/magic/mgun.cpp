@@ -1,240 +1,300 @@
 #include "game.h"
 
-/* @draft 0x00439060 ff7 func_00439060 */
-void func_00439060(void)
+/* WHAT IT DOES: Loads the two models for machine gun fire.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the cartridge case and the gun fire from the folder MAGIC/MGUN with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x00439060 ff7 LoadMachineGunEffect */
+void LoadMachineGunEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_009A01A4) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_007B92D0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/MGUN", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_009A01A4, local_18e);
+    if (battleResources && !machineGunSet) {
+        myDrawingCount = 2;
+        drawings = machineGunFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/MGUN", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&machineGunSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x004390F0 ff7 func_004390F0 */
-void func_004390F0(int arg0)
+/* WHAT IT DOES: Starts a weak light on the ground for one frame.
+ * HOW: Copies the place into a drawing task and marks it so that a quarter of the brightness is
+ *      used. Nothing calls it.
+ * Entry: the place.
+ * Exit: nothing. */
+/* @implements 0x004390F0 ff7 StartWeakGunLight */
+void StartWeakGunLight(int place)
 {
-    s16 *local_4i;
+    s16 *light;
 
-    local_4i = (s16 *)(func_005BED02((int)func_0043912C) * 32 + (int)&D_00BEDA50[0].f00);
-    *(Block8 *)((char *)local_4i + 8) = *(Block8 *)arg0;
-    *local_4i = 1;
+    light = (s16 *)(StartDrawTask((int)DrawGunLight) * 32 + (int)&drawTasks[0].state);
+    *(Block8 *)((char *)light + 8) = *(Block8 *)place;
+    *light = 1;
 }
 
-/* @draft 0x0043912C ff7 func_0043912C */
-void func_0043912C(void)
+/* WHAT IT DOES: Draws the light that gun fire throws on the ground, for one frame.
+ * HOW: A flat square of 2000 a side, a hair over the ground, below the place, with a random
+ *      turn up to a quarter of a circle. It adds to the picture, and is weaker when the state
+ *      of the task is not 0. The picture comes from the common sheet of the battle.
+ * Entry: none; reads the running drawing task.
+ * Exit: nothing. */
+/* @implements 0x0043912C ff7 DrawGunLight */
+void DrawGunLight(void)
 {
-    S_0043912C_m34 *local_34h;
-    P_00824EA0 *local_30g;
-    int local_2Ch[8];
-    int local_Cg;
-    S_0043912C_m8 *local_8g;
-    int local_4i;
+    PsxQuadShorts *packet;
+    DrawingList *theDepth;
+    int viewMatrix[8];
+    int gteFlags;
+    OverlayTask *light;
+    int perspective;
 
-    local_8g = (S_0043912C_m8 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_009A01AA = rand() & 0x3ff;
-    func_00662598((P_009E5084 *)D_009A01A8, (S_005D2B8F_C *)D_007B9328);
-    D_007B933A = local_8g->f08;
-    D_007B9342 = local_8g->f0C;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_007B9328, (S_00660E0B_8 *)(int)local_2Ch);
-    func_00663133((S_00663133_8 *)(int)local_2Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_2Ch);
-    func_00666D40();
-    func_00666D6A(11, 1, func_00428510(1, D_0099F688));
-    local_34h = D_009A01A0;
-    local_30g = func_0066767F((P_00A2AB88 *)D_007B9308, (S_006672BF_C *)D_007B9310, (S_006672BF_10 *)D_007B9318, (S_006672BF_14 *)D_007B9320, (int)&local_4i, (int *)(int)&local_Cg);
-    if ((int)local_30g > 0) {
-        local_34h->f00 = 0x9000000;
-        if (!local_8g->f00) {
-            local_34h->f04 = 0x2e808080;
+    light = &drawTasks[currentDrawTask];
+    gunLightTurnY = rand() & 0x3ff;
+    PsxRotMatrixYXZ((EffectScratchVector *)gunLightTurn, (PsxMatrix *)gunLightMatrix);
+    gunLightX = light->valueA;
+    gunLightZ = light->placeZ;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, gunLightMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    UpdateGteMatrices();
+    SetPrimitiveSprite(11, 1, GetEffectSheetSecondBlend(1, battleResources));
+    packet = machineGunPacketPointer;
+    theDepth = PsxRotAverage4((QuadCorners *)gunLightCorner0, (SmokeEffectTask *)gunLightCorner1, (TrailEdge *)gunLightCorner2, (SmokeEffectTask *)gunLightCorner3, (int)&perspective, &gteFlags);
+    if ((int)theDepth > 0) {
+        packet->tag = 0x9000000;
+        if (!light->state) {
+            packet->colour = 0x2e808080;
         } else {
-            local_34h->f04 = 0x2e202020;
+            packet->colour = 0x2e202020;
         }
-        local_34h->f0E = 0x78c7;
-        local_34h->f16 = 58;
-        local_34h->f0C = 0xc000;
-        local_34h->f14 = 0xc03f;
-        local_34h->f1C = 0xff00;
-        local_34h->f24 = 0xff3f;
-        func_00669EEE((S_00669EEE_m64 *)local_34h);
+        packet->palette = 0x78c7;
+        packet->texturePage = 58;
+        packet->uv0 = 0xc000;
+        packet->uv1 = 0xc03f;
+        packet->uv2 = 0xff00;
+        packet->uv3 = 0xff3f;
+        DrawPsxPrimitive((PsxPacket *)packet);
     }
-    local_8g->f00 = 0xffff;
+    light->state = 0xffff;
 }
 
-/* @draft 0x0043927D ff7 func_0043927D */
-void func_0043927D(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
+/* WHAT IT DOES: Lets an actor fire a machine gun for some frames.
+ * HOW: Takes the packet memory, loads the models if needed and keeps the values in a drawing
+ *      task.
+ * Entry: the target, which is only passed on; the actor; the body part with the gun, or -1 for
+ *        the weapon in its hand; the distance of the fire from it; the frames before the first
+ *        shot; the number of frames, with 0x80 added when no cases are to fly.
+ * Exit: nothing. */
+/* @implements 0x0043927D ff7 StartMachineGun */
+void StartMachineGun(int target, int shooter, int gunPart, int fireDistance, int delay, int frameCount)
 {
-    S_0043927D_m4 *local_4i;
+    OverlayTask *gun;
 
-    D_009A01A0 = (S_0043912C_m34 *)D_00D7FB00;
-    func_00439060();
-    local_4i = (S_0043927D_m4 *)(func_005BED02((int)func_004392EF) * 32 + (int)&D_00BEDA50[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
-    local_4i->f1C = arg2;
-    local_4i->f1A = arg3;
-    local_4i->f08 = arg4;
-    local_4i->f0A = arg5;
+    machineGunPacketPointer = (PsxQuadShorts *)psxPacketBuffer;
+    LoadMachineGunEffect();
+    gun = &drawTasks[StartDrawTask((int)RunMachineGun)];
+    gun->framesLeft = target;
+    gun->actor = shooter;
+    gun->followUp = gunPart;
+    gun->pictureIndex = fireDistance;
+    gun->valueA = delay;
+    gun->eventNumber = frameCount;
 }
 
-/* @draft 0x004392EF ff7 func_004392EF */
-void func_004392EF(void)
+/* WHAT IT DOES: Fires a machine gun: gun fire every second frame, and a cartridge case with a
+ *      puff of dust.
+ * HOW: Waits for the delay, then works on the frames that use the first drawing buffer. The
+ *      case starts at the gun and is thrown to one side and up, turned with the actor, at a
+ *      random speed. The task ends when the frames are over. It halts while the battle is
+ *      paused.
+ * Entry: none; reads the running drawing task.
+ * Exit: nothing. */
+/* @implements 0x004392EF ff7 RunMachineGun */
+void RunMachineGun(void)
 {
-    int local_34h[8];
-    S_004392EF_m14 *local_14g;
-    s16 local_10e[2];
-    s16 local_Cg;
-    S_004392EF_m8 *local_8g;
-    int local_4i;
+    int matrix[8];
+    GunShotTask *part;
+    s16 theSpeed[2];
+    s16 speedZ;
+    OverlayTask *gunNow;
+    int theAge;
 
-    local_8g = (S_004392EF_m8 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    if (D_00DB2454) {
+    gunNow = &drawTasks[currentDrawTask];
+    if (battlePaused) {
     } else {
-        local_4i = local_8g->f02;
-        if (local_4i < local_8g->f08) {
+        theAge = gunNow->frame;
+        if (theAge < gunNow->valueA) {
         } else {
-            local_4i -= local_8g->f08;
-            if (local_4i < (local_8g->f0A & ~0x80)) {
-                if (!D_00BE3EF8) {
-                    local_14g = (S_004392EF_m14 *)(func_005BED02((int)func_004396E4) * 32 + (int)&D_00BEDA50[0].f00);
-                    local_14g->f06 = local_8g->f06;
-                    local_14g->f04 = local_8g->f04;
-                    local_14g->f1C = local_8g->f1C;
-                    local_14g->f1A = local_8g->f1A;
-                    if (!(local_8g->f0A & 0x80)) {
-                        local_14g = (S_004392EF_m14 *)(func_005BED02((int)func_00439502) * 32 + (int)&D_00BEDA50[0].f00);
-                        if (local_8g->f1C != -1) {
-                            func_005D2D70(local_8g->f06, local_8g->f1C, (P_00BADF18 *)((int)local_14g + 8));
+            theAge -= gunNow->valueA;
+            if (theAge < (gunNow->eventNumber & ~0x80)) {
+                if (!drawBufferIndex) {
+                    part = (GunShotTask *)&drawTasks[StartDrawTask((int)DrawGunFire)];
+                    part->shooter = gunNow->actor;
+                    part->target = gunNow->framesLeft;
+                    part->gunPart = gunNow->followUp;
+                    part->fireDistance = gunNow->pictureIndex;
+                    if (!(gunNow->eventNumber & 0x80)) {
+                        part = (GunShotTask *)&drawTasks[StartDrawTask((int)DrawCartridgeCase)];
+                        if (gunNow->followUp != -1) {
+                            GetActorBonePosition(gunNow->actor, gunNow->followUp, (PointWork *)((int)part + 8));
                         } else {
-                            func_005D2E41((S_005D2E41_8 *)(local_8g->f06 * 64 + (int)D_00BD24E0), (P_00BADF18 *)((int)local_14g + 8));
+                            ViewMatrixToWorldPos((PsxTurnMatrix *)(gunNow->actor * 64 + (int)actorWeaponMatrices), (PointWork *)((int)part + 8));
                         }
-                        local_10e[0] = -60 - (rand() & 0xf);
-                        local_10e[1] = (rand() & 0x1f) - 150;
-                        local_Cg = (rand() & 0xf) + 20;
-                        func_00662598((P_009E5084 *)(local_8g->f06 * 0x1aec + (int)&D_00BD2828[0].f15E), (S_005D2B8F_C *)(int)local_34h);
-                        func_006617FF((S_005D2B8F_C *)(int)local_34h, (P_009E5084 *)(int)local_10e, (P_00BADF18 *)((int)local_14g + 16));
-                        local_14g->f06 = local_8g->f06;
-                        local_14g->f00 = 0;
-                        local_14g->f18 = D_00BD2828[local_8g->f06].f160;
-                        func_005BE686((int)local_14g + 8, 0x400, 0x800);
+                        theSpeed[0] = -60 - (rand() & 0xf);
+                        theSpeed[1] = (rand() & 0x1f) - 150;
+                        speedZ = (rand() & 0xf) + 20;
+                        PsxRotMatrixYXZ((EffectScratchVector *)(gunNow->actor * 0x1aec + (int)&battleActorStates[0].turnX), (PsxMatrix *)matrix);
+                        PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)theSpeed, (PointWork *)((int)part + 16));
+                        part->shooter = gunNow->actor;
+                        part->state = 0;
+                        part->turnY = battleActorStates[gunNow->actor].turnY;
+                        StartDustPuff((int)part + 8, 0x400, 0x800);
                     }
                 }
             } else {
-                local_8g->f00 = 0xffff;
+                gunNow->state = 0xffff;
             }
         }
-        local_8g->f02++;
+        gunNow->frame++;
     }
 }
 
-/* @draft 0x00439502 ff7 func_00439502 */
-void func_00439502(void)
+/* WHAT IT DOES: Moves and draws one cartridge case that falls to the ground.
+ * HOW: It falls faster by 30 a frame. When it meets the ground it springs up with a quarter of
+ *      its speed and a random part, and dust rises. The second time it is gone. It stands still
+ *      while the battle is paused.
+ * Entry: none; reads the running drawing task: place at its z, valueA and stepX, speed at its
+ *        stepZ, valueB and valueC.
+ * Exit: nothing. */
+/* @implements 0x00439502 ff7 DrawCartridgeCase */
+void DrawCartridgeCase(void)
 {
-    s16 local_2Ck[2];
-    s16 local_28g;
-    int local_24e[4];
-    int local_14p[2];
-    int local_Cj[2];
-    S_00439502_m4 *local_4i;
+    s16 ownTurn[2];
+    s16 myTurnZ;
+    int myMatrix[4];
+    int matrixShiftXY[2];
+    int matrixShiftZ[2];
+    MovingEffectTask *shell;
 
-    local_4i = (S_00439502_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    local_28g = 0;
-    local_2Ck[0] = local_28g;
-    local_2Ck[1] = local_4i->f18;
-    func_00662598((P_009E5084 *)(int)local_2Ck, (S_005D2B8F_C *)(int)local_24e);
-    *(int *)((char *)local_14p + 2) = local_4i->f08;
-    *(int *)((char *)local_14p + 6) = local_4i->f0A;
-    *(int *)((char *)local_Cj + 2) = local_4i->f0C;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_24e, (S_00660E0B_8 *)(int)local_24e);
-    func_00663133((S_00663133_8 *)(int)local_24e);
-    func_006631C7((S_00660E0B_8 *)(int)local_24e);
-    D_007B92F8 = func_00688905(0, D_009A01A4);
-    D_009A01A0 = (S_0043912C_m34 *)func_005D1B14((S_005D1B14_8 *)&D_007B92F8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_009A01A0);
-    if (!D_00DB2454) {
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0A += local_4i->f12;
-        local_4i->f0C += local_4i->f14;
-        local_4i->f12 += 30;
-        if (local_4i->f0A >= 0) {
-            local_4i->f12 = (-local_4i->f12 >> 2) - (rand() & 0x1f);
-            local_4i->f0A = -local_4i->f0A >> 2;
-            local_4i->f10 = (local_4i->f10 >> 2) + (rand() & 0x1f) + (-16);
-            local_4i->f14 = (local_4i->f14 >> 2) + (rand() & 0x1f) + (-16);
-            local_4i->f00++;
-            if (local_4i->f00 == 2) {
-                local_4i->f00 = 0xffff;
+    shell = (MovingEffectTask *)&drawTasks[currentDrawTask];
+    myTurnZ = 0;
+    ownTurn[0] = myTurnZ;
+    ownTurn[1] = shell->valueD;
+    PsxRotMatrixYXZ((EffectScratchVector *)ownTurn, (PsxMatrix *)myMatrix);
+    *(int *)((char *)matrixShiftXY + 2) = shell->z;
+    *(int *)((char *)matrixShiftXY + 6) = shell->valueA;
+    *(int *)((char *)matrixShiftZ + 2) = shell->stepX;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myMatrix, (PsxMatrixNode *)myMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myMatrix);
+    cartridgeCaseRequest = GetDrawingOfSet(0, machineGunSet);
+    machineGunPacketPointer = (PsxQuadShorts *)DrawEffectModel((ModelDrawRequest *)&cartridgeCaseRequest, battleOrderingTable + 112, 12, (PsxTexturedPacket *)machineGunPacketPointer);
+    if (!battlePaused) {
+        shell->z += shell->stepZ;
+        shell->valueA += shell->valueB;
+        shell->stepX += shell->valueC;
+        shell->valueB += 30;
+        if (shell->valueA >= 0) {
+            shell->valueB = (-shell->valueB >> 2) - (rand() & 0x1f);
+            shell->valueA = -shell->valueA >> 2;
+            shell->stepZ = (shell->stepZ >> 2) + (rand() & 0x1f) + (-16);
+            shell->valueC = (shell->valueC >> 2) + (rand() & 0x1f) + (-16);
+            shell->state++;
+            if (shell->state == 2) {
+                shell->state = 0xffff;
             }
-            func_005BE686((int)local_4i + 8, 512, 0x400);
+            StartDustPuff((int)shell + 8, 512, 0x400);
         }
     }
 }
 
-/* @draft 0x004396E4 ff7 func_004396E4 */
-void func_004396E4(void)
+/* WHAT IT DOES: Draws the fire at the mouth of a machine gun for one frame and starts its light
+ *      on the ground.
+ * HOW: The matrix of the body part or of the weapon is used, and the fire is moved away from it
+ *      by the distance. Its place on the screen is turned back into a place of the battle for
+ *      the light. While the battle is paused it goes on drawing.
+ * Entry: none; reads the running drawing task.
+ * Exit: nothing. */
+/* @implements 0x004396E4 ff7 DrawGunFire */
+void DrawGunFire(void)
 {
-    int local_4Cj[8];
-    S_00663133_8 *local_2Ci;
-    S_004396E4_m28 *local_28;
-    S_004396E4_m24 *local_24c;
-    int local_20a[4];
-    int local_10o[2];
-    int local_8i[2];
+    int thisBoneMatrix[8];
+    PsxTurnMatrix *matrix;
+    OverlayTask *part;
+    OverlayTask *fire;
+    int theFireMatrix[4];
+    int thisFireShiftXY[2];
+    int fireShiftZ[2];
 
-    local_24c = (S_004396E4_m24 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    if (!D_00DB2454 && local_24c->f02) {
-        local_24c->f00 = 0xffff;
+    fire = &drawTasks[currentDrawTask];
+    if (!battlePaused && fire->frame) {
+        fire->state = 0xffff;
     } else {
-        D_007B9362 = -local_24c->f1A;
-        if (local_24c->f1C != -1) {
-            local_2Ci = (S_00663133_8 *)(int)local_4Cj;
-            func_00429328(local_24c->f06, local_24c->f1C, local_2Ci);
+        gunFireShift = -fire->pictureIndex;
+        if (fire->followUp != -1) {
+            matrix = (PsxTurnMatrix *)thisBoneMatrix;
+            GetActorBoneMatrix(fire->actor, fire->followUp, matrix);
         } else {
-            local_2Ci = (S_00663133_8 *)(local_24c->f06 * 64 + (int)D_00BD24E0);
+            matrix = (PsxTurnMatrix *)(fire->actor * 64 + (int)actorWeaponMatrices);
         }
-        func_00661945((S_005D2B8F_C *)local_2Ci, D_007B9348, (S_00660E0B_8 *)(int)local_20a);
-        func_00663133((S_00663133_8 *)(int)local_20a);
-        func_006631C7((S_00660E0B_8 *)(int)local_20a);
-        D_007B9368 = func_00688905(1, D_009A01A4);
-        D_009A01A0 = (S_0043912C_m34 *)func_005D1B14((S_005D1B14_8 *)&D_007B9368, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_009A01A0);
-        if (!D_00DB2454) {
-            local_28 = (S_004396E4_m28 *)(func_005BED02((int)func_0043912C) * 32 + (int)&D_00BEDA50[0].f00);
-            local_28->f08 = *(int *)((char *)local_10o + 2) - D_00BEE1F2;
-            local_28->f0A = *(int *)((char *)local_10o + 6) - D_00BEE1F6;
-            local_28->f0C = *(int *)((char *)local_8i + 2) - D_00BEE1FA;
-            func_00663251((int)D_00BEE1E0, (S_00663133_8 *)(int)local_20a);
-            func_006617FF((S_005D2B8F_C *)(int)local_20a, (P_009E5084 *)((int)local_28 + 8), (P_00BADF18 *)((int)local_28 + 8));
-            local_28->f00 = 0;
-            local_24c->f02++;
+        PsxCompMatrix((PsxMatrix *)matrix, gunFireMatrix, (PsxMatrixNode *)theFireMatrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)theFireMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)theFireMatrix);
+        gunFireRequest = GetDrawingOfSet(1, machineGunSet);
+        machineGunPacketPointer = (PsxQuadShorts *)DrawEffectModel((ModelDrawRequest *)&gunFireRequest, battleOrderingTable + 112, 12, (PsxTexturedPacket *)machineGunPacketPointer);
+        if (!battlePaused) {
+            part = &drawTasks[StartDrawTask((int)DrawGunLight)];
+            part->valueA = *(int *)((char *)thisFireShiftXY + 2) - battleCameraTransX;
+            part->eventNumber = *(int *)((char *)thisFireShiftXY + 6) - battleCameraTransY;
+            part->placeZ = *(int *)((char *)fireShiftZ + 2) - battleCameraTransZ;
+            PsxTransposeMatrix((int)battleCameraMatrix, (PsxTurnMatrix *)theFireMatrix);
+            PsxApplyMatrixSV((PsxMatrix *)theFireMatrix, (EffectScratchVector *)((int)part + 8), (PointWork *)((int)part + 8));
+            part->state = 0;
+            fire->frame++;
         }
     }
 }
 
-/* @draft 0x00439877 ff7 func_00439877 */
-void func_00439877(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Lets an actor fire the gun on its first gun part.
+ * HOW: Takes the body part and the distance of the fire from the actor's record.
+ * Entry: the target, the actor, the frames before the first shot, and the number of frames with
+ *        the mark for no cases.
+ * Exit: nothing. */
+/* @implements 0x00439877 ff7 StartFirstMachineGun */
+void StartFirstMachineGun(int target, int shooter, int delay, int frameCount)
 {
-    func_0043927D(arg0, arg1, D_00BD2828[arg1].f31, D_00BD2828[arg1].f1A, arg2, arg3);
+    StartMachineGun(target, shooter, battleActorStates[shooter].attachPart6, battleActorStates[shooter].attachDistance, delay, frameCount);
 }
 
-/* @draft 0x004398B6 ff7 func_004398B6 */
-void func_004398B6(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Lets an actor fire the gun on its second gun part.
+ * HOW: Takes the body part and the distance of the fire from the actor's record.
+ * Entry: the target, the actor, the frames before the first shot, and the number of frames with
+ *        the mark for no cases.
+ * Exit: nothing. */
+/* @implements 0x004398B6 ff7 StartSecondMachineGun */
+void StartSecondMachineGun(int target, int shooter, int delay, int frameCount)
 {
-    func_0043927D(arg0, arg1, D_00BD2828[arg1].f32, D_00BD2828[arg1].f1C, arg2, arg3);
+    StartMachineGun(target, shooter, battleActorStates[shooter].attachPart7, battleActorStates[shooter].gunFireDistance7, delay, frameCount);
 }
 
-/* @draft 0x004398F5 ff7 func_004398F5 */
-void func_004398F5(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Lets an actor fire both of its guns at once.
+ * HOW: Starts the first and the second gun with the same values. Nothing calls it.
+ * Entry: the target, the actor, the frames before the first shot, and the number of frames with
+ *        the mark for no cases.
+ * Exit: nothing. */
+/* @implements 0x004398F5 ff7 StartBothMachineGuns */
+void StartBothMachineGuns(int target, int shooter, int delay, int frameCount)
 {
-    func_0043927D(arg0, arg1, D_00BD2828[arg1].f31, D_00BD2828[arg1].f1A, arg2, arg3);
-    func_0043927D(arg0, arg1, D_00BD2828[arg1].f32, D_00BD2828[arg1].f1C, arg2, arg3);
+    StartMachineGun(target, shooter, battleActorStates[shooter].attachPart6, battleActorStates[shooter].attachDistance, delay, frameCount);
+    StartMachineGun(target, shooter, battleActorStates[shooter].attachPart7, battleActorStates[shooter].gunFireDistance7, delay, frameCount);
 }

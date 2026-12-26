@@ -1,230 +1,288 @@
 #include "game.h"
 
-/* @draft 0x00687AA0 ff7 func_00687AA0 */
-void func_00687AA0(int arg0, S_00687AA0_C *arg1)
+/* WHAT IT DOES: Clears a thread's settings and sets its routine and stack size.
+ * HOW: The stack gets 65,536 bytes.
+ * Entry: the routine, the settings.
+ * Exit: nothing. */
+/* @implements 0x00687AA0 ff7 InitThreadSettings */
+void InitThreadSettings(int threadRoutine, ThreadSettings *settings)
 {
-    if (arg1) {
-        func_0065FBC2(16, (int)arg1);
-        arg1->f00 = 0;
-        arg1->f04 = 0x10000;
-        arg1->f08 = arg0;
+    if (settings) {
+        ClearMemory(16, (int)settings);
+        settings->threadKind = 0;
+        settings->stackSize = 0x10000;
+        settings->routine = threadRoutine;
     }
 }
 
-/* @draft 0x00687AD5 ff7 func_00687AD5 */
-void func_00687AD5(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Frees the record of a thread.
+ * HOW: Only a record with memory of its own is freed; one that is part of a thread system is
+ *      left alone.
+ * Entry: the record; 0 is allowed.
+ * Exit: nothing. */
+/* @implements 0x00687AD5 ff7 FreeThreadRecord */
+void FreeThreadRecord(void *threadArg)
 {
-    if (arg0 && *(int *)((char *)arg0 + 24)) {
-        func_0065F610((int)arg0, "C:\\lib\\src\\thread\\thread.cpp", 35);
+    if (threadArg && *(int *)((char *)threadArg + 24)) {
+        FreeMemory((int)threadArg, "C:\\lib\\src\\thread\\thread.cpp", 35);
     }
 }
 
-/* @draft 0x00687AFC ff7 func_00687AFC */
-S_00428FFC_mC *func_00687AFC(int arg0)
+/* WHAT IT DOES: Makes the record of a thread from its settings.
+ * HOW: Takes the memory, copies the settings and marks the record as one with memory of its
+ *      own. A lack of memory is not caught.
+ * Entry: the settings.
+ * Exit: returns the record, or 0 without settings. */
+/* @implements 0x00687AFC ff7 MakeThreadRecord */
+void *MakeThreadRecord(int settings)
 {
-    S_00428FFC_mC *local_4i;
+    NewThreadRecord *record;
 
-    local_4i = 0;
-    if (arg0) {
-        local_4i = func_0065FA29(1, 36, "C:\\lib\\src\\thread\\thread.cpp", 59);
-        if (local_4i) {
-            local_4i = func_00687B4D(local_4i, arg0);
-            local_4i->f18 = 1e-45f;
+    record = 0;
+    if (settings) {
+        record = (NewThreadRecord *)AllocateClearedMemory(1, 36, "C:\\lib\\src\\thread\\thread.cpp", 59);
+        if (record) {
+            record = (NewThreadRecord *)InitThreadRecord(record, settings);
+            record->isSeparate = 1;
         }
     }
-    return local_4i;
+    return record;
 }
 
-/* @draft 0x00687B4D ff7 func_00687B4D */
-S_00428FFC_mC *func_00687B4D(S_00428FFC_mC *arg0, int arg1)
+/* WHAT IT DOES: Clears the record of a thread and copies its settings to it.
+ * HOW: Clears 36 bytes and copies 16.
+ * Entry: the record, the settings.
+ * Exit: returns the record. */
+/* @implements 0x00687B4D ff7 InitThreadRecord */
+void *InitThreadRecord(void *threadArg, int settings)
 {
-    if (arg0) {
-        func_0065FBC2(36, (int)arg0);
-        *(Block16 *)arg0 = *(Block16 *)arg1;
+    if (threadArg) {
+        ClearMemory(36, (int)threadArg);
+        *(Block16 *)threadArg = *(Block16 *)settings;
     }
-    return arg0;
+    return threadArg;
 }
 
-/* @draft 0x00687B85 ff7 func_00687B85 */
-S_00428FFC_mC *func_00687B85(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Returns a thread's state.
+ * HOW: Reads it from the record: 0 new, 1 started, 2 running, 3 ended.
+ * Entry: the record.
+ * Exit: returns the state, 0 without a record. */
+/* @implements 0x00687B85 ff7 GetThreadState */
+void *GetThreadState(void *threadArg)
 {
-    S_00428FFC_mC *local_4i;
+    int state;
 
-    local_4i = 0;
-    if (arg0) {
-        local_4i = (S_00428FFC_mC *)*(int *)((char *)arg0 + 20);
+    state = 0;
+    if (threadArg) {
+        state = *(int *)((char *)threadArg + 20);
     }
-    return local_4i;
+    return (void *)state;
 }
 
-/* @draft 0x00687BA6 ff7 func_00687BA6 */
-void func_00687BA6(int arg0, S_00687BFE_8 *arg1)
+/* WHAT IT DOES: Sets a thread's state.
+ * HOW: Stores it in the record.
+ * Entry: the state, the record.
+ * Exit: nothing. */
+/* @implements 0x00687BA6 ff7 SetThreadState */
+void SetThreadState(int newState, ThreadRecord *threadArg)
 {
-    if (arg1) {
-        arg1->f14 = arg0;
+    if (threadArg) {
+        threadArg->threadState = newState;
     }
 }
 
-/* @draft 0x00687BBA ff7 func_00687BBA */
-void func_00687BBA(S_00687BFE_8 *arg0)
+/* WHAT IT DOES: The first routine of every new thread; it runs the thread's own routine.
+ * HOW: Sets the state to running, calls the routine without values, sets the state to ended and
+ *      ends the thread.
+ * Entry: the record of the thread.
+ * Exit: nothing. */
+/* @implements 0x00687BBA ff7 RunThread */
+void RunThread(ThreadRecord *passedThread)
 {
-    S_00687BFE_8 *local_4i;
+    ThreadRecord *record;
 
-    local_4i = arg0;
-    if (local_4i) {
-        if (local_4i->f08) {
-            func_00687BA6(2, local_4i);
-            ((int (*)())local_4i->f08)();
+    record = passedThread;
+    if (record) {
+        if (record->routine) {
+            SetThreadState(2, record);
+            ((int (*)())record->routine)();
         }
-        func_00687BA6(3, local_4i);
+        SetThreadState(3, record);
     }
     _endthread();
 }
 
-/* @draft 0x00687BFE ff7 func_00687BFE */
-int func_00687BFE(S_00687BFE_8 *arg0)
+/* WHAT IT DOES: Starts a thread from its record.
+ * HOW: Sets the state to started and lets the system begin the thread. When that fails, the log
+ *      gets an error and the state stays at started.
+ * Entry: the record.
+ * Exit: returns 1 when the thread was started, else 0. */
+/* @implements 0x00687BFE ff7 StartGameThread */
+int StartGameThread(ThreadRecord *threadArg)
 {
-    int local_8a;
-    int local_4i;
+    int newHandle;
+    int started;
 
-    local_4i = 0;
-    if (arg0) {
-        func_00687BA6(1, arg0);
-        switch (arg0->f00) {
+    started = 0;
+    if (threadArg) {
+        SetThreadState(1, threadArg);
+        switch (threadArg->threadKind) {
         case 0:
-            local_8a = _beginthread((int)func_00687BBA, arg0->f04, (int)arg0);
-            if (local_8a != -1) {
-                arg0->f1C = local_8a;
-                local_4i = 1;
+            newHandle = _beginthread((int)RunThread, threadArg->stackSize, (int)threadArg);
+            if (newHandle != -1) {
+                threadArg->handle = newHandle;
+                started = 1;
             } else {
-                func_006648F0("THREAD ERROR: THREAD COULD NOT BE CREATED \n");
+                LogText("THREAD ERROR: THREAD COULD NOT BE CREATED \n");
             }
         }
     }
-    return local_4i;
+    return started;
 }
 
-/* @draft 0x00687C76 ff7 func_00687C76 */
-void func_00687C76(S_00428FFC_mC *arg0, S_00687C76_C *arg1)
+/* WHAT IT DOES: Takes a thread out of a thread system.
+ * HOW: Only a thread that is new or has ended can go. Its place is cleared and its record goes
+ *      back to the pool. A running or foreign thread writes an error to the log.
+ * Entry: the record of the thread, the system.
+ * Exit: nothing. */
+/* @implements 0x00687C76 ff7 RemoveSystemThread */
+void RemoveSystemThread(void *threadArg, ThreadSystem *threadSystem)
 {
-    int local_D8p[50];
-    int local_10d;
-    int local_Cf;
-    S_00428FFC_mC *local_8f;
-    int local_4i;
+    int message[50];
+    int i;
+    int curWasFound;
+    void *freed;
+    int place;
 
-    if (arg0 && (arg1 && arg1->f00 > 0)) {
-        local_Cf = 0;
-        local_4i = 0;
-        for (local_10d = 0; local_10d < arg1->f04; local_10d++) {
-            if (arg1->f0C[local_10d] == (int)arg0) {
-                local_4i = local_10d;
-                local_Cf = 1;
+    if (threadArg && (threadSystem && threadSystem->threadCount > 0)) {
+        curWasFound = 0;
+        place = 0;
+        for (i = 0; i < threadSystem->capacity; i++) {
+            if (threadSystem->threads[i] == (int)threadArg) {
+                place = i;
+                curWasFound = 1;
                 break;
             }
         }
-        if (local_Cf) {
-            if (!func_00687B85(arg0) || (int)func_00687B85(arg0) == 3) {
-                arg1->f0C[local_4i] = 0;
-                func_00687AD5(arg0);
-                local_8f = arg0;
-                func_006A118A(local_8f, arg1->f08);
-                arg1->f00--;
+        if (curWasFound) {
+            if (!GetThreadState(threadArg) || (int)GetThreadState(threadArg) == 3) {
+                threadSystem->threads[place] = 0;
+                FreeThreadRecord(threadArg);
+                freed = threadArg;
+                ReturnPoolBlock(freed, threadSystem->recordPool);
+                threadSystem->threadCount--;
             } else {
-                sprintf((int)local_D8p, (int)"THREAD SYSTEM WARNING: ATTEMPTED TO FREE RUNNING THREAD %s \n", *(int *)((char *)arg0 + 12) ? *(int *)((char *)arg0 + 12) : (int)D_00DA4268);
-                func_006648F0((char *)(int)local_D8p);
+                sprintf((int)message, (int)"THREAD SYSTEM WARNING: ATTEMPTED TO FREE RUNNING THREAD %s \n", *(int *)((char *)threadArg + 12) ? *(int *)((char *)threadArg + 12) : (int)threadWithoutName);
+                LogText((char *)message);
             }
         } else {
-            func_006648F0("THREAD SYSTEM ERROR: ATTEMPTED TO FREE THREAD NOT IN THREAD SYSTEM \n");
+            LogText("THREAD SYSTEM ERROR: ATTEMPTED TO FREE THREAD NOT IN THREAD SYSTEM \n");
         }
     }
 }
 
-/* @draft 0x00687DB9 ff7 func_00687DB9 */
-void func_00687DB9(S_00687C76_C *arg0)
+/* WHAT IT DOES: Frees a thread system when all its threads have ended.
+ * HOW: Tries again and again to take every thread out, so it waits for running ones without
+ *      giving time away. Then the table, the pool and the record are freed. Nothing in the
+ *      program makes such a system.
+ * Entry: the system; 0 is allowed.
+ * Exit: nothing. */
+/* @implements 0x00687DB9 ff7 FreeThreadSystem */
+void FreeThreadSystem(ThreadSystem *threadSystem)
 {
-    S_00428FFC_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    void *oneThread;
+    int i;
+    int allGone;
 
-    if (arg0) {
-        if (arg0->f0C) {
-            if (arg0->f00 > 0) {
-                local_4i = 0;
-                while (!local_4i) {
-                    for (local_8 = 0; local_8 < arg0->f04; local_8++) {
-                        local_Cb = (S_00428FFC_mC *)arg0->f0C[local_8];
-                        if (local_Cb) {
-                            func_00687C76(local_Cb, arg0);
+    if (threadSystem) {
+        if (threadSystem->threads) {
+            if (threadSystem->threadCount > 0) {
+                allGone = 0;
+                while (!allGone) {
+                    for (i = 0; i < threadSystem->capacity; i++) {
+                        oneThread = (void *)threadSystem->threads[i];
+                        if (oneThread) {
+                            RemoveSystemThread(oneThread, threadSystem);
                         }
                     }
-                    if (!arg0->f00) {
-                        local_4i = 1;
+                    if (!threadSystem->threadCount) {
+                        allGone = 1;
                     }
                 }
             }
-            func_0065F610((int)arg0->f0C, "C:\\lib\\src\\thread\\thread.cpp", 306);
+            FreeMemory((int)threadSystem->threads, "C:\\lib\\src\\thread\\thread.cpp", 306);
         }
-        func_006A0D80(arg0->f08);
-        func_0065F610((int)arg0, "C:\\lib\\src\\thread\\thread.cpp", 311);
+        FreeBlockPool(threadSystem->recordPool);
+        FreeMemory((int)threadSystem, "C:\\lib\\src\\thread\\thread.cpp", 311);
     }
 }
 
-/* @draft 0x00687E82 ff7 func_00687E82 */
-S_00428FFC_mC *func_00687E82(int arg0)
+/* WHAT IT DOES: Makes a system for a number of threads.
+ * HOW: Takes the table of threads and a pool with 36 bytes for each. A failure goes to the log.
+ *      Nothing in the program calls it.
+ * Entry: greatest number of threads.
+ * Exit: returns the system, or 0. */
+/* @implements 0x00687E82 ff7 MakeThreadSystem */
+void *MakeThreadSystem(int threadTotal)
 {
-    int local_8a;
-    S_00428FFC_mC *local_4i;
+    int failed;
+    int curThreadSystem;
 
-    local_4i = func_0065FA29(1, 16, "C:\\lib\\src\\thread\\thread.cpp", 319);
-    if (local_4i) {
-        local_8a = 1;
-        *(int *)((char *)local_4i + 4) = arg0;
-        *(int *)((char *)local_4i + 12) = (int)func_0065FA29(arg0, 4, "C:\\lib\\src\\thread\\thread.cpp", 328);
-        if (*(int *)((char *)local_4i + 12)) {
-            *(int *)((char *)local_4i + 8) = (int)func_006A0F70(36, arg0 * 36, 0);
-            if (*(int *)((char *)local_4i + 8)) {
-                local_8a = 0;
+    curThreadSystem = (int)AllocateClearedMemory(1, 16, "C:\\lib\\src\\thread\\thread.cpp", 319);
+    if (curThreadSystem) {
+        failed = 1;
+        *(int *)((char *)curThreadSystem + 4) = threadTotal;
+        *(int *)((char *)curThreadSystem + 12) = (int)AllocateClearedMemory(threadTotal, 4, "C:\\lib\\src\\thread\\thread.cpp", 328);
+        if (*(int *)((char *)curThreadSystem + 12)) {
+            *(int *)((char *)curThreadSystem + 8) = (int)MakeBlockPool(36, threadTotal * 36, 0);
+            if (*(int *)((char *)curThreadSystem + 8)) {
+                failed = 0;
             }
         }
-        if (local_8a) {
-            func_006648F0("THREAD SYSTEM ERROR: THREAD SYSTEM COULD NOT BE CREATED \n");
-            func_00687DB9((S_00687C76_C *)local_4i);
-            local_4i = 0;
+        if (failed) {
+            LogText("THREAD SYSTEM ERROR: THREAD SYSTEM COULD NOT BE CREATED \n");
+            FreeThreadSystem((ThreadSystem *)curThreadSystem);
+            curThreadSystem = 0;
         }
     }
-    return local_4i;
+    return (void *)curThreadSystem;
 }
 
-/* @draft 0x00687F38 ff7 func_00687F38 */
-S_00428FFC_mC *func_00687F38(int arg0, S_00687F38_C *arg1)
+/* WHAT IT DOES: Adds a new thread to a thread system.
+ * HOW: Takes a record from the pool, copies the settings to it and puts it in the first free
+ *      place. The thread is not started. A full system writes an error to the log. Nothing in
+ *      the program calls it.
+ * Entry: the settings, the system.
+ * Exit: returns the record, or 0. */
+/* @implements 0x00687F38 ff7 AddSystemThread */
+void *AddSystemThread(int settings, ThreadSystemExtended *threadSystem)
 {
-    S_00428FFC_mC *local_10i;
-    int local_Cd;
-    S_00428FFC_mC *local_8e;
-    S_00428FFC_mC *local_4i;
+    int ownTakenBlock;
+    int i;
+    int thisNewRecord;
+    int record;
 
-    local_4i = 0;
-    if (arg0 && arg1) {
-        if (arg1->f00 < arg1->f04) {
-            local_10i = func_006A1035(arg1->f08);
-            local_8e = local_10i;
-            if (local_8e) {
-                local_4i = local_8e;
-                local_4i = func_00687B4D(local_4i, arg0);
-                if (local_4i) {
-                    for (local_Cd = 0; local_Cd < arg1->f04; local_Cd++) {
-                        if (!arg1->f0C[local_Cd]) {
-                            arg1->f0C[local_Cd] = (int)local_4i;
+    record = 0;
+    if (settings && threadSystem) {
+        if (threadSystem->threadCount < threadSystem->capacity) {
+            ownTakenBlock = (int)TakePoolBlock(threadSystem->recordPool);
+            thisNewRecord = ownTakenBlock;
+            if (thisNewRecord) {
+                record = thisNewRecord;
+                record = (int)InitThreadRecord((void *)record, settings);
+                if (record) {
+                    for (i = 0; i < threadSystem->capacity; i++) {
+                        if (!threadSystem->threads[i]) {
+                            threadSystem->threads[i] = record;
                             break;
                         }
                     }
-                    arg1->f00++;
+                    threadSystem->threadCount++;
                 }
             }
         } else {
-            func_006648F0("THREAD SYSTEM ERROR: OUT OF THREADS \n");
+            LogText("THREAD SYSTEM ERROR: OUT OF THREADS \n");
         }
     }
-    return local_4i;
+    return (void *)record;
 }

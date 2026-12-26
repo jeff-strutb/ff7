@@ -1,36 +1,48 @@
 #include "game.h"
 
-/* @draft 0x0063F050 ff7 func_0063F050 */
-int func_0063F050(u16 arg0)
+/* WHAT IT DOES: Turns a pixel with 6 bits of green into one with 5 bits of green.
+ * HOW: Moves red and green down by a bit. The lowest bit of green is not cut off, so it falls
+ *      on the highest bit of blue.
+ * Entry: the pixel.
+ * Exit: the pixel with 5 bits for each part. */
+/* @implements 0x0063F050 ff7 Convert565To555 */
+int Convert565To555(u16 pixel)
 {
-    return (arg0 & 0xf800) >> 1 | (arg0 & 0x7e0) >> 1 | arg0 & 0x1f;
+    return (pixel & 0xf800) >> 1 | (pixel & 0x7e0) >> 1 | pixel & 0x1f;
 }
 
-/* @draft 0x0063F085 ff7 func_0063F085 */
-void func_0063F085(void)
+/* WHAT IT DOES: Changes the texture pages without palettes when the screen has 5 bits of green,
+ *      as their pixels are kept with 6.
+ * HOW: Pixels of 0 get the colour black of the screen, and the darkest grey 0x821 becomes
+ *      0x403. The other pixels go through Convert565To555. On a screen with 6 bits nothing is
+ *      done.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0063F085 ff7 ConvertTilePagesTo555 */
+void ConvertTilePagesTo555(void)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    u16 *local_8f;
-    s16 local_4i;
+    int pixel;
+    int thisPage;
+    int black;
+    u16 *pixels;
+    s16 theBlackPixel;
 
-    if (D_00CF1468) {
+    if (screenIs565) {
     } else {
-        local_Cf = -0x1000000;
-        local_4i = func_006859E1(local_Cf, func_00675C8B());
-        for (local_10d = 0; local_10d < 42; local_10d++) {
-            if (*(int *)((char *)D_00CF1320[local_10d] + 12) && *(u16 *)((char *)D_00CF1320[local_10d] + 26) == 2) {
-                local_8f = (u16 *)*(int *)((char *)D_00CF1320[local_10d] + 4);
-                for (local_14i = 0; local_14i < 0x10000; local_14i++) {
-                    if (!local_8f[local_14i]) {
-                        local_8f[local_14i] = local_4i;
+        black = -0x1000000;
+        theBlackPixel = PackScreenColour(black, GetGraphicsState());
+        for (thisPage = 0; thisPage < 42; thisPage++) {
+            if (*(int *)((char *)tilePages[thisPage] + 12) && *(u16 *)((char *)tilePages[thisPage] + 26) == 2) {
+                pixels = (u16 *)*(int *)((char *)tilePages[thisPage] + 4);
+                for (pixel = 0; pixel < 0x10000; pixel++) {
+                    if (!pixels[pixel]) {
+                        pixels[pixel] = theBlackPixel;
                         continue;
                     }
-                    if (local_8f[local_14i] == 0x821) {
-                        local_8f[local_14i] = 0x403;
+                    if (pixels[pixel] == 0x821) {
+                        pixels[pixel] = 0x403;
                     } else {
-                        local_8f[local_14i] = func_0063F050(local_8f[local_14i]);
+                        pixels[pixel] = Convert565To555(pixels[pixel]);
                     }
                 }
             }
@@ -38,573 +50,670 @@ void func_0063F085(void)
     }
 }
 
-/* @draft 0x0063F194 ff7 func_0063F194 */
-int func_0063F194(void)
+/* WHAT IT DOES: Takes memory for the 42 texture pages of the background.
+ * HOW: Pages 0 to 25 have one byte for a pixel and use palettes, 26 to 41 have two bytes. When
+ *      the tiles are read ready made the pixels are taken later.
+ * Entry: nothing.
+ * Exit: 1, or 0 when there is no memory. */
+/* @implements 0x0063F194 ff7 AllocTilePages */
+int AllocTilePages(void)
 {
-    u16 local_4i;
+    u16 page;
 
-    D_00CF0940 = 0;
-    for (local_4i = 0; local_4i < 42; local_4i++) {
-        D_00CF1320[local_4i] = (int)func_0065FA29(1, 28, D_008FDC14, 89);
-        if (!D_00CF1320[local_4i]) {
+    splashHeightShift = 0;
+    for (page = 0; page < 42; page++) {
+        tilePages[page] = (int)AllocateClearedMemory(1, 28, tilePageSourceName, 89);
+        if (!tilePages[page]) {
             return 0;
         }
-        *(int *)((char *)D_00CF1320[local_4i] + 4) = 0;
-        if (!D_00CF1474) {
-            if (local_4i < 26) {
-                *(int *)((char *)D_00CF1320[local_4i] + 4) = (int)func_0065FA29(0x10000, 1, "C:\\FF7\\field\\src\\ad_tile.cpp", 97);
-                *(s16 *)((char *)D_00CF1320[local_4i] + 26) = 1;
+        *(int *)((char *)tilePages[page] + 4) = 0;
+        if (!tilesComeReady) {
+            if (page < 26) {
+                *(int *)((char *)tilePages[page] + 4) = (int)AllocateClearedMemory(0x10000, 1, "C:\\FF7\\field\\src\\ad_tile.cpp", 97);
+                *(s16 *)((char *)tilePages[page] + 26) = 1;
             } else {
-                *(int *)((char *)D_00CF1320[local_4i] + 4) = (int)func_0065FA29(0x10000, 2, "C:\\FF7\\field\\src\\ad_tile.cpp", 102);
-                *(s16 *)((char *)D_00CF1320[local_4i] + 26) = 2;
+                *(int *)((char *)tilePages[page] + 4) = (int)AllocateClearedMemory(0x10000, 2, "C:\\FF7\\field\\src\\ad_tile.cpp", 102);
+                *(s16 *)((char *)tilePages[page] + 26) = 2;
             }
-            if (!*(int *)((char *)D_00CF1320[local_4i] + 4)) {
+            if (!*(int *)((char *)tilePages[page] + 4)) {
                 return 0;
             }
         }
-        *(int *)((char *)D_00CF1320[local_4i] + 12) = 0;
-        *(int *)((char *)D_00CF1320[local_4i] + 16) = 0;
-        *(int *)((char *)D_00CF1320[local_4i] + 20) = 0;
-        *(s16 *)((char *)D_00CF1320[local_4i] + 24) = 0;
+        *(int *)((char *)tilePages[page] + 12) = 0;
+        *(int *)((char *)tilePages[page] + 16) = 0;
+        *(int *)((char *)tilePages[page] + 20) = 0;
+        *(s16 *)((char *)tilePages[page] + 24) = 0;
     }
     return 1;
 }
 
-/* @draft 0x0063F335 ff7 func_0063F335 */
-void func_0063F335(void)
+/* WHAT IT DOES: Gives the texture pages and their pixels back.
+ * HOW: Goes through the 42 pages and frees the pixels of each before the page itself.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0063F335 ff7 FreeTilePages */
+void FreeTilePages(void)
 {
-    u16 local_4i;
+    u16 page;
 
-    for (local_4i = 0; local_4i < 42; local_4i++) {
-        if (D_00CF1320[local_4i]) {
-            if (*(int *)((char *)D_00CF1320[local_4i] + 4)) {
-                func_0065F610(*(int *)((char *)D_00CF1320[local_4i] + 4), "C:\\FF7\\field\\src\\ad_tile.cpp", 128);
-                *(int *)((char *)D_00CF1320[local_4i] + 4) = 0;
+    for (page = 0; page < 42; page++) {
+        if (tilePages[page]) {
+            if (*(int *)((char *)tilePages[page] + 4)) {
+                FreeMemory(*(int *)((char *)tilePages[page] + 4), "C:\\FF7\\field\\src\\ad_tile.cpp", 128);
+                *(int *)((char *)tilePages[page] + 4) = 0;
             }
-            func_0065F610(D_00CF1320[local_4i], "C:\\FF7\\field\\src\\ad_tile.cpp", 131);
-            D_00CF1320[local_4i] = 0;
+            FreeMemory(tilePages[page], "C:\\FF7\\field\\src\\ad_tile.cpp", 131);
+            tilePages[page] = 0;
         }
     }
 }
 
-/* @draft 0x0063F407 ff7 func_0063F407 */
-void func_0063F407(void)
+/* WHAT IT DOES: Frees the textures and drawing lists made from the pages, and the pages
+ *      themselves.
+ * HOW: Does nothing when the background is drawn without textures. A page that became a texture
+ *      gives its pixels back with the texture; the pixels of the others are freed on their own.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0063F407 ff7 FreeTilePageTextures */
+void FreeTilePageTextures(void)
 {
-    u16 local_4i;
+    u16 page;
 
-    if (!D_00CF146C) {
+    if (!fieldUsesHardware) {
     } else {
-        for (local_4i = 0; local_4i < 42; local_4i++) {
-            if (D_00CF1320[local_4i]) {
-                if (*(int *)((char *)D_00CF1320[local_4i] + 12)) {
-                    if (*(int *)((char *)D_00CF1320[local_4i] + 8)) {
-                        func_00670996((S_00428FFC_mC *)*(int *)((char *)D_00CF1320[local_4i] + 8));
-                        *(int *)((char *)D_00CF1320[local_4i] + 8) = 0;
+        for (page = 0; page < 42; page++) {
+            if (tilePages[page]) {
+                if (*(int *)((char *)tilePages[page] + 12)) {
+                    if (*(int *)((char *)tilePages[page] + 8)) {
+                        FreeSprite((DrawingList *)*(int *)((char *)tilePages[page] + 8));
+                        *(int *)((char *)tilePages[page] + 8) = 0;
                     }
-                    func_00687398((S_00428FFC_mC *)*(int *)D_00CF1320[local_4i]);
-                    *(int *)((char *)D_00CF1320[local_4i] + 4) = 0;
-                    *(int *)((char *)D_00CF1320[local_4i] + 12) = 0;
-                } else if (*(int *)((char *)D_00CF1320[local_4i] + 4)) {
-                    func_0065F610(*(int *)((char *)D_00CF1320[local_4i] + 4), "C:\\FF7\\field\\src\\ad_tile.cpp", 163);
-                    *(int *)((char *)D_00CF1320[local_4i] + 4) = 0;
+                    ReleaseTextureImage(*(int *)tilePages[page]);
+                    *(int *)((char *)tilePages[page] + 4) = 0;
+                    *(int *)((char *)tilePages[page] + 12) = 0;
+                } else if (*(int *)((char *)tilePages[page] + 4)) {
+                    FreeMemory(*(int *)((char *)tilePages[page] + 4), "C:\\FF7\\field\\src\\ad_tile.cpp", 163);
+                    *(int *)((char *)tilePages[page] + 4) = 0;
                 }
-                func_0065F610(D_00CF1320[local_4i], "C:\\FF7\\field\\src\\ad_tile.cpp", 168);
-                D_00CF1320[local_4i] = 0;
+                FreeMemory(tilePages[page], "C:\\FF7\\field\\src\\ad_tile.cpp", 168);
+                tilePages[page] = 0;
             }
         }
     }
 }
 
-/* @draft 0x0063F592 ff7 func_0063F592 */
+/* WHAT IT DOES: Writes the red, green and blue of the field's palettes as text to the file
+ *      pal.tst. Nothing is known to call it.
+ * HOW: Takes 256 colours for each palette. The headline is written with 16 bytes, two more than
+ *      it has.
+ * Entry: the number of palettes.
+ * Exit: 1, or 0 when the file could not be opened. */
+/* @implements 0x0063F592 ff7 WritePaletteTestFile */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0063F592(int arg0)
+int WritePaletteTestFile(int count)
 {
-    u16 local_1F0;
-    u16 local_1ECb;
-    S_00428FFC_mC *local_1E8m;
-    int local_1E4i;
-    int local_1E0h[120];
+    u16 colour;
+    u16 palette;
+    void *fileAt;
+    int thisResult;
+    int line[120];
 
-    local_1E4i = 1;
-    local_1E8m = func_00620480("pal.tst", D_008FDCF4);
-    if (!local_1E8m) {
+    thisResult = 1;
+    fileAt = OpenFieldDataFile("pal.tst", paletteTestMode);
+    if (!fileAt) {
         return 0;
     }
-    func_00620623(local_1E8m, "Palette Data\n", 16);
-    for (local_1ECb = 0; local_1ECb < arg0; local_1ECb++) {
-        sprintf((int)local_1E0h, (int)D_008FDD10, local_1ECb);
-        func_00620623(local_1E8m, (char *)(int)local_1E0h, strlen((char *)(int)local_1E0h));
-        for (local_1F0 = 0; local_1F0 < 256; local_1F0++) {
-            sprintf((int)local_1E0h, (int)D_008FDD1C, D_00CF16F4[local_1ECb * 256 + local_1F0].f02, D_00CF16F4[local_1ECb * 256 + local_1F0].f03, D_00CF16F4[local_1ECb * 256 + local_1F0].f04);
-            func_00620623(local_1E8m, (char *)(int)local_1E0h, strlen((char *)(int)local_1E0h));
+    WriteFileBytes(fileAt, "Palette Data\n", 16);
+    for (palette = 0; palette < count; palette++) {
+        sprintf((int)line, (int)paletteTestHeadline, palette);
+        WriteFileBytes(fileAt, (char *)line, strlen((const char *)line));
+        for (colour = 0; colour < 256; colour++) {
+            sprintf((int)line, (int)paletteTestLine, paletteColours[palette * 256 + colour].red, paletteColours[palette * 256 + colour].green, paletteColours[palette * 256 + colour].blue);
+            WriteFileBytes(fileAt, (char *)line, strlen((const char *)line));
         }
     }
-    func_0062049E(local_1E8m);
+    CloseFieldDataFile(fileAt);
     return 1;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0063F778 ff7 func_0063F778 */
-void func_0063F778(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Fills the image record of a texture page without palettes: 256 by 256 pixels of
+ *      16 bits in the format of the screen.
+ * HOW: The masks of red, green and blue are those of the screen; with 5 bits of green the top
+ *      bit is the alpha.
+ * Entry: the image record.
+ * Exit: nothing. */
+/* @implements 0x0063F778 ff7 InitDirectPageImage */
+void InitDirectPageImage(TextureImage *image)
 {
-    int local_18;
-    int local_14g;
-    S_006854F2_1C *local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int thisBlueMask;
+    int greenMask;
+    TextureImage *pixelFormat;
+    int myRedMask;
+    int alphaMask;
+    int myBitsPerPixel;
 
-    local_10e = (S_006854F2_1C *)((int)arg0 + 60);
-    local_4i = 16;
-    local_Cg = D_00CF1450;
-    local_14g = D_00CF1454;
-    local_18 = D_00CF1458;
-    if (D_00CF1468) {
-        local_8g = 0;
+    pixelFormat = (TextureImage *)((int)image + 60);
+    myBitsPerPixel = 16;
+    myRedMask = screenRedMask;
+    greenMask = screenGreenMask;
+    thisBlueMask = screenBlueMask;
+    if (screenIs565) {
+        alphaMask = 0;
     } else {
-        local_8g = 0x8000;
+        alphaMask = 0x8000;
     }
-    func_006854F2(local_4i, local_Cg, local_14g, local_18, local_8g, local_10e);
-    arg0->f04 = 0.0f;
-    arg0->f08 = 1e-45f;
-    arg0->f0C = 0.0f;
-    arg0->f14 = 6e-45f;
-    arg0->f18 = 1.1e-44f;
-    arg0->f1C = 0.0f;
-    arg0->f20 = (S_00428FFC_mC *)8;
-    arg0->f24 = 2.2e-44f;
-    arg0->f28 = 4.5e-44f;
-    arg0->fCC = 1;
-    local_10e->f00 = 256;
-    local_10e->f04 = 256;
-    local_10e->f08 = 512;
-    local_10e->f10 = 0;
+    SetPixelFormatMasks(myBitsPerPixel, myRedMask, greenMask, thisBlueMask, alphaMask, pixelFormat);
+    *(float *)&image->unknownOrHeight = 0.0f;
+    image->hasClearColour = 1;
+    *(float *)&image->hasSeeThroughColour = 0.0f;
+    image->bitsPerIndex = 4;
+    image->paletteIsIndexed = 8;
+    image->paletteSize = 0.0f;
+    image->coloursPerPalette = 8;
+    *(int *)&image->paletteColours = 16;
+    *(int *)&image->bitsPerPixel = 32;
+    image->keepsBlack = 1;
+    pixelFormat->versionOrWidth = 256;
+    pixelFormat->unknownOrHeight = 256;
+    *(int *)&pixelFormat->hasClearColour = 512;
+    pixelFormat->isPaletted = 0;
 }
 
-/* @draft 0x0063F873 ff7 func_0063F873 */
-void func_0063F873(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Fills the image record of a texture page with palettes: 256 by 256 pixels of 8
+ *      bits and all palettes of the field.
+ * HOW: Two palettes are added behind those of the field: one that is all black and one that is
+ *      white at half strength. Each palette also tells whether its colour 0 stands for no
+ *      pixel; for the two added ones it does.
+ * Entry: the image record.
+ * Exit: nothing. */
+/* @implements 0x0063F873 ff7 InitPalettedPageImage */
+void InitPalettedPageImage(TextureImage *image)
 {
-    int local_20k;
-    u16 local_1Cl;
-    u16 local_18g;
-    int local_14e;
-    S_006854F2_1C *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int thisBlueMask;
+    u16 colour;
+    u16 thePalette;
+    int greenMaskHeld;
+    TextureImage *pixelFormat;
+    int myRedMask;
+    int alphaMask;
+    int myBitsPerPixel;
 
-    local_10c = (S_006854F2_1C *)((int)arg0 + 60);
-    local_4i = 8;
-    local_Ch = D_00CF1450;
-    local_14e = D_00CF1454;
-    local_20k = D_00CF1458;
-    if (D_00CF1468) {
-        local_8g = 0;
+    pixelFormat = (TextureImage *)((int)image + 60);
+    myBitsPerPixel = 8;
+    myRedMask = screenRedMask;
+    greenMaskHeld = screenGreenMask;
+    thisBlueMask = screenBlueMask;
+    if (screenIs565) {
+        alphaMask = 0;
     } else {
-        local_8g = 0x8000;
+        alphaMask = 0x8000;
     }
-    func_006854F2(local_4i, local_Ch, local_14e, local_20k, local_8g, local_10c);
-    arg0->f04 = 1e-45f;
-    arg0->fBC = (S_00428FFC_mC *)1;
-    arg0->f08 = 1e-45f;
-    arg0->f0C = 0.0f;
-    arg0->f14 = 6e-45f;
-    arg0->f18 = 1.1e-44f;
-    arg0->f1C = 0.0f;
-    arg0->f20 = (S_00428FFC_mC *)8;
-    arg0->f24 = 1.1e-44f;
-    arg0->f30 = (S_00428FFC_mC *)(D_00CF16F8 + 2);
-    arg0->f34 = (S_00428FFC_mC *)256;
-    arg0->f38 = (S_00428FFC_mC *)8;
-    arg0->f28 = 4.5e-44f;
-    local_10c->f00 = 256;
-    local_10c->f04 = 256;
-    local_10c->f08 = 512;
-    local_10c->f10 = 1;
-    local_10c->f14 = 8;
-    local_10c->f18 = 0;
-    local_10c->f1C = (S_00428FFC_mC *)((D_00CF16F8 + 2) * 256);
-    local_10c->f24 = (S_0063F873_m10_24 *)func_0065F871((int)local_10c->f1C * 4, "C:\\FF7\\field\\src\\ad_tile.cpp", 300);
-    arg0->fC0 = func_0065F871(D_00CF16F8 + 2, "C:\\FF7\\field\\src\\ad_tile.cpp", 302);
-    for (local_18g = 0; local_18g < D_00CF16F8; local_18g++) {
-        *(u8 *)((char *)arg0->fC0 + local_18g) = D_00CF1700[local_18g];
+    SetPixelFormatMasks(myBitsPerPixel, myRedMask, greenMaskHeld, thisBlueMask, alphaMask, pixelFormat);
+    image->unknownOrHeight = 1;
+    image->hasPaletteFlags = 1;
+    image->hasClearColour = 1;
+    *(float *)&image->hasSeeThroughColour = 0.0f;
+    image->bitsPerIndex = 4;
+    image->paletteIsIndexed = 8;
+    image->paletteSize = 0.0f;
+    image->coloursPerPalette = 8;
+    *(int *)&image->paletteColours = 8;
+    image->paletteCount = paletteCount + 2;
+    image->paletteLength = 256;
+    image->sourceBits = 8;
+    *(int *)&image->bitsPerPixel = 32;
+    pixelFormat->versionOrWidth = 256;
+    pixelFormat->unknownOrHeight = 256;
+    *(int *)&pixelFormat->hasClearColour = 512;
+    pixelFormat->isPaletted = 1;
+    pixelFormat->bitsPerIndex = 8;
+    pixelFormat->paletteIsIndexed = 0;
+    *(void **)&pixelFormat->paletteSize = (void *)((paletteCount + 2) * 256);
+    pixelFormat->paletteColours = (PaletteColour *)AllocateMemory((int)*(void **)&pixelFormat->paletteSize * 4, "C:\\FF7\\field\\src\\ad_tile.cpp", 300);
+    image->paletteFlags = (int)AllocateMemory(paletteCount + 2, "C:\\FF7\\field\\src\\ad_tile.cpp", 302);
+    for (thePalette = 0; thePalette < paletteCount; thePalette++) {
+        *(u8 *)((char *)image->paletteFlags + thePalette) = paletteHasBlack[thePalette];
     }
-    *(u8 *)((char *)arg0->fC0 + D_00CF16F8) = 1;
-    *(u8 *)((char *)arg0->fC0 + D_00CF16F8 + 1) = 1;
-    for (local_18g = 0; local_18g < D_00CF16F8; local_18g++) {
-        for (local_1Cl = 0; local_1Cl < 256; local_1Cl++) {
-            local_10c->f24[local_18g * 256 + local_1Cl].f02 = D_00CF16F4[local_18g * D_00CF16FA + local_1Cl].f02;
-            local_10c->f24[local_18g * 256 + local_1Cl].f01 = D_00CF16F4[local_18g * D_00CF16FA + local_1Cl].f03;
-            local_10c->f24[local_18g * 256 + local_1Cl].f00 = D_00CF16F4[local_18g * D_00CF16FA + local_1Cl].f04;
-            local_10c->f24[local_18g * 256 + local_1Cl].f03 = D_00CF16F4[local_18g * D_00CF16FA + local_1Cl].f05;
+    *(u8 *)((char *)image->paletteFlags + paletteCount) = 1;
+    *(u8 *)((char *)image->paletteFlags + paletteCount + 1) = 1;
+    for (thePalette = 0; thePalette < paletteCount; thePalette++) {
+        for (colour = 0; colour < 256; colour++) {
+            pixelFormat->paletteColours[thePalette * 256 + colour].red = paletteColours[thePalette * coloursPerPalette + colour].red;
+            pixelFormat->paletteColours[thePalette * 256 + colour].green = paletteColours[thePalette * coloursPerPalette + colour].green;
+            pixelFormat->paletteColours[thePalette * 256 + colour].blue = paletteColours[thePalette * coloursPerPalette + colour].blue;
+            pixelFormat->paletteColours[thePalette * 256 + colour].alpha = paletteColours[thePalette * coloursPerPalette + colour].alpha;
         }
     }
-    for (local_18g = 0; local_18g < 2; local_18g++) {
-        if (!local_18g) {
-            for (local_1Cl = 0; local_1Cl < 256; local_1Cl++) {
-                local_10c->f24[(D_00CF16F8 + local_18g) * 256 + local_1Cl].f02 = 0;
-                local_10c->f24[(D_00CF16F8 + local_18g) * 256 + local_1Cl].f01 = 0;
-                local_10c->f24[(D_00CF16F8 + local_18g) * 256 + local_1Cl].f00 = 0;
-                local_10c->f24[(D_00CF16F8 + local_18g) * 256 + local_1Cl].f03 = 255;
+    for (thePalette = 0; thePalette < 2; thePalette++) {
+        if (!thePalette) {
+            for (colour = 0; colour < 256; colour++) {
+                pixelFormat->paletteColours[(paletteCount + thePalette) * 256 + colour].red = 0;
+                pixelFormat->paletteColours[(paletteCount + thePalette) * 256 + colour].green = 0;
+                pixelFormat->paletteColours[(paletteCount + thePalette) * 256 + colour].blue = 0;
+                pixelFormat->paletteColours[(paletteCount + thePalette) * 256 + colour].alpha = 255;
             }
         } else {
-            for (local_1Cl = 0; local_1Cl < 256; local_1Cl++) {
-                local_10c->f24[(D_00CF16F8 + local_18g) * 256 + local_1Cl].f02 = 255;
-                local_10c->f24[(D_00CF16F8 + local_18g) * 256 + local_1Cl].f01 = 255;
-                local_10c->f24[(D_00CF16F8 + local_18g) * 256 + local_1Cl].f00 = 255;
-                local_10c->f24[(D_00CF16F8 + local_18g) * 256 + local_1Cl].f03 = 128;
+            for (colour = 0; colour < 256; colour++) {
+                pixelFormat->paletteColours[(paletteCount + thePalette) * 256 + colour].red = 255;
+                pixelFormat->paletteColours[(paletteCount + thePalette) * 256 + colour].green = 255;
+                pixelFormat->paletteColours[(paletteCount + thePalette) * 256 + colour].blue = 255;
+                pixelFormat->paletteColours[(paletteCount + thePalette) * 256 + colour].alpha = 128;
             }
         }
     }
 }
 
-/* @draft 0x0063FE0B ff7 func_0063FE0B */
-void func_0063FE0B(void)
+/* WHAT IT DOES: Empties the drawing lists of all texture pages for a new frame, and stops the
+ *      rain.
+ * HOW: Pages that did not become a texture are passed over. The marks that a page got tiles are
+ *      cleared too.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0063FE0B ff7 ResetTilePages */
+void ResetTilePages(void)
 {
-    u16 local_4i;
+    u16 page;
 
-    for (local_4i = 0; local_4i < 42; local_4i++) {
-        if (*(int *)((char *)D_00CF1320[local_4i] + 12)) {
-            func_0066DFF5((S_0066EFC8_8 *)*(int *)((char *)D_00CF1320[local_4i] + 8));
-            func_006710B8((S_00428FFC_mC *)*(int *)((char *)D_00CF1320[local_4i] + 8));
-            *(int *)((char *)D_00CF1320[local_4i] + 16) = 0;
-            *(int *)((char *)D_00CF1320[local_4i] + 20) = 0;
+    for (page = 0; page < 42; page++) {
+        if (*(int *)((char *)tilePages[page] + 12)) {
+            ForgetSpriteBlocks((DrawingList *)*(int *)((char *)tilePages[page] + 8));
+            ResetSprite((DrawingList *)*(int *)((char *)tilePages[page] + 8));
+            *(int *)((char *)tilePages[page] + 16) = 0;
+            *(int *)((char *)tilePages[page] + 20) = 0;
         }
     }
-    func_00644B62();
+    ResetFieldRain();
 }
 
-/* @draft 0x0063FEBE ff7 func_0063FEBE */
-void func_0063FEBE(S_0040AA70_m8 *arg0, s16 arg1, u16 arg2)
+/* WHAT IT DOES: Draws the tiles that were gathered on a range of texture pages.
+ * HOW: Pages that are not used or that got no tiles in this frame are left out.
+ * Entry: the graphics record, the first page, the page after the last.
+ * Exit: nothing. */
+/* @implements 0x0063FEBE ff7 DrawTilePages */
+void DrawTilePages(GraphicsState *graphicsState, s16 firstPage, u16 endPage)
 {
-    u16 local_4i;
+    u16 page;
 
-    for (local_4i = arg1; local_4i < arg2; local_4i++) {
-        if (*(int *)((char *)D_00CF1320[local_4i] + 12) && *(int *)((char *)D_00CF1320[local_4i] + 20)) {
-            func_0066E00A((S_00428FFC_mC *)*(int *)((char *)D_00CF1320[local_4i] + 8), arg0);
+    for (page = firstPage; page < endPage; page++) {
+        if (*(int *)((char *)tilePages[page] + 12) && *(int *)((char *)tilePages[page] + 20)) {
+            DrawSpriteBlocks((DrawingList *)*(int *)((char *)tilePages[page] + 8), graphicsState);
         }
     }
 }
 
-/* @draft 0x0063FF3D ff7 func_0063FF3D */
-int func_0063FF3D(S_0040AA70_m8 *arg0, S_00673C7E_8 *arg1)
+/* WHAT IT DOES: Makes a texture and a drawing list from each texture page that is used.
+ * HOW: The number of a page says how it is mixed with what lies behind it. With palettes: pages
+ *      0 to 14 solid, 15 to 23 added, 24 and 25 half and half. Without: 26 to 32 solid, 33 to
+ *      39 added, 40 and 41 half and half. One flag for loading differs between the screens of
+ *      640 and of 320 pixels.
+ * Entry: the graphics record, the options for loading, which are changed.
+ * Exit: 1, or 0 when a drawing list could not be made. */
+/* @implements 0x0063FF3D ff7 CreateTilePageTextures */
+int CreateTilePageTextures(GraphicsState *graphicsState, GraphicsLoadOptions *loadOptions)
 {
-    u16 local_Cb;
-    int local_8;
-    int local_4i;
+    u16 page;
+    int blendMode;
+    int theUnusedZero;
 
-    local_4i = 0;
-    func_0063F085();
-    for (local_Cb = 0; local_Cb < 42; local_Cb++) {
-        if (*(int *)((char *)D_00CF1320[local_Cb] + 12)) {
-            local_4i = 0;
-            if (*(u16 *)((char *)D_00CF1320[local_Cb] + 26) == 1) {
-                if (local_Cb >= 15) {
-                    if (local_Cb >= 24) {
-                        local_8 = 0;
+    theUnusedZero = 0;
+    ConvertTilePagesTo555();
+    for (page = 0; page < 42; page++) {
+        if (*(int *)((char *)tilePages[page] + 12)) {
+            theUnusedZero = 0;
+            if (*(u16 *)((char *)tilePages[page] + 26) == 1) {
+                if (page >= 15) {
+                    if (page >= 24) {
+                        blendMode = 0;
                     } else {
-                        local_8 = 1;
+                        blendMode = 1;
                     }
-                    func_00673D06(local_8, arg1);
-                    if (D_00CF088C == 2) {
-                        arg1->f70 |= 0x40;
+                    InitBlendLoadOptions(blendMode, loadOptions);
+                    if (fieldScreenMode == 2) {
+                        loadOptions->imageFlags |= 0x40;
                     } else {
-                        arg1->f70 |= 0x20;
+                        loadOptions->imageFlags |= 0x20;
                     }
                 } else {
-                    func_00673D06(4, arg1);
-                    arg1->f00 |= 0x20;
-                    if (D_00CF088C == 2) {
-                        arg1->f70 |= 0x40;
+                    InitBlendLoadOptions(4, loadOptions);
+                    loadOptions->flags |= 0x20;
+                    if (fieldScreenMode == 2) {
+                        loadOptions->imageFlags |= 0x40;
                     } else {
-                        arg1->f70 |= 0x20;
+                        loadOptions->imageFlags |= 0x20;
                     }
                 }
-            } else if (local_Cb >= 33) {
-                if (local_Cb >= 40) {
-                    local_8 = 0;
+            } else if (page >= 33) {
+                if (page >= 40) {
+                    blendMode = 0;
                 } else {
-                    local_8 = 1;
+                    blendMode = 1;
                 }
-                func_00673D06(local_8, arg1);
-                arg1->f00 |= 0x24;
-                if (D_00CF088C == 2) {
-                    arg1->f70 |= 0x40;
+                InitBlendLoadOptions(blendMode, loadOptions);
+                loadOptions->flags |= 0x24;
+                if (fieldScreenMode == 2) {
+                    loadOptions->imageFlags |= 0x40;
                 } else {
-                    arg1->f70 |= 0x20;
+                    loadOptions->imageFlags |= 0x20;
                 }
             } else {
-                func_00673D06(4, arg1);
-                arg1->f00 |= 0x24;
-                if (D_00CF088C == 2) {
-                    arg1->f70 |= 0x40;
+                InitBlendLoadOptions(4, loadOptions);
+                loadOptions->flags |= 0x24;
+                if (fieldScreenMode == 2) {
+                    loadOptions->imageFlags |= 0x40;
                 } else {
-                    arg1->f70 |= 0x20;
+                    loadOptions->imageFlags |= 0x20;
                 }
             }
-            *(int *)D_00CF1320[local_Cb] = (int)func_0068743A();
-            if (*(u16 *)((char *)D_00CF1320[local_Cb] + 26) == 1) {
-                func_0063F873((S_00428FFC_mC *)*(int *)D_00CF1320[local_Cb]);
+            *(int *)tilePages[page] = (int)NewTextureImage();
+            if (*(u16 *)((char *)tilePages[page] + 26) == 1) {
+                InitPalettedPageImage((TextureImage *)*(int *)tilePages[page]);
             } else {
-                func_0063F778((S_00428FFC_mC *)*(int *)D_00CF1320[local_Cb]);
+                InitDirectPageImage((TextureImage *)*(int *)tilePages[page]);
             }
-            *(int *)((char *)*(int *)D_00CF1320[local_Cb] + 212) = *(int *)((char *)D_00CF1320[local_Cb] + 4);
-            arg1->f28 = (S_00428FFC_mC *)*(int *)D_00CF1320[local_Cb];
-            if ((local_Cb >= 15 && *(u16 *)((char *)D_00CF1320[local_Cb] + 26) == 1) || (local_Cb >= 33 && *(u16 *)((char *)D_00CF1320[local_Cb] + 26) == 2)) {
-                arg1->f28->f0C = 1e-45f;
+            *(int *)((char *)*(int *)tilePages[page] + 212) = *(int *)((char *)tilePages[page] + 4);
+            loadOptions->readyImage = (TextureImage *)*(int *)tilePages[page];
+            if ((page >= 15 && *(u16 *)((char *)tilePages[page] + 26) == 1) || (page >= 33 && *(u16 *)((char *)tilePages[page] + 26) == 2)) {
+                *(int *)&loadOptions->readyImage->hasSeeThroughColour = 1;
             }
-            *(int *)((char *)D_00CF1320[local_Cb] + 8) = (int)func_00670A6F(1, 12, arg1, 0, arg0->f910);
-            if (!*(int *)((char *)D_00CF1320[local_Cb] + 8)) {
-                *(int *)((char *)D_00CF1320[local_Cb] + 8) = 0;
+            *(int *)((char *)tilePages[page] + 8) = (int)CreateSprite(1, 12, loadOptions, 0, (SoftwareRenderer *)graphicsState->spriteKit);
+            if (!*(int *)((char *)tilePages[page] + 8)) {
+                *(int *)((char *)tilePages[page] + 8) = 0;
                 return 0;
             }
-            if (D_00CF088C == 2) {
-                arg1->f70 &= ~0x40;
+            if (fieldScreenMode == 2) {
+                loadOptions->imageFlags &= ~0x40;
             } else {
-                arg1->f70 &= ~0x20;
+                loadOptions->imageFlags &= ~0x20;
             }
         }
     }
     return 1;
 }
 
-/* @draft 0x006402B8 ff7 func_006402B8 */
-int func_006402B8(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Puts the see-through tiles of the second layer at once on their drawing lists,
+ *      at twice their size. Nothing is known to call it.
+ * HOW: Takes each such tile once; the marks for it are not cleared here.
+ * Entry: the view.
+ * Exit: always 1. */
+/* @implements 0x006402B8 ff7 DrawMixedLayer2Tiles */
+int DrawMixedLayer2Tiles(s16 viewX, s16 viewY)
 {
-    s16 local_18;
-    u16 local_14g;
-    int local_10e;
-    int local_Cg;
-    S_0040AA70_m8 *local_8g;
-    s16 local_4i;
+    s16 y;
+    u16 tileNow;
+    int textureHeightHere;
+    int textureWidth;
+    GraphicsState *graphicsState;
+    s16 theX;
 
-    local_8g = func_00675C8B();
-    local_Cg = 0x3d800000;
-    local_10e = 0x3d800000;
-    for (local_14g = 0; local_14g < D_00CF14AC; local_14g++) {
-        if (*(int *)((char *)D_00CF14B0 + local_14g * 4188 + 0x103c) && !*(int *)((char *)D_00CF14B0 + local_14g * 4188 + 0x1048)) {
-            *(int *)((char *)D_00CF14B0 + local_14g * 4188 + 0x1040) = 1;
-            *(int *)((char *)D_00CF14B0 + local_14g * 4188 + 0x1048) = 1;
-            local_4i = (*(s16 *)((char *)D_00CF14B0 + local_14g * 4188) + 160 - arg0) * 2;
-            local_18 = (*(s16 *)((char *)D_00CF14B0 + local_14g * 4188 + 2) + 120 - arg1) * 2 + 16;
-            ((int (*)(int, float, float, int, int, int, int, int, int, int, int, int))func_00639C1B)(*(int *)((char *)D_00CF1320[*(u16 *)((char *)D_00CF14B0 + local_14g * 4188 + 0x1058)] + 8), (float)local_4i, (float)local_18, *(int *)((char *)D_00CF14B0 + local_14g * 4188 + 4), *(int *)((char *)D_00CF14B0 + local_14g * 4188 + 16), *(int *)((char *)D_00CF14B0 + local_14g * 4188 + 20), local_Cg, local_10e, *(u16 *)((char *)D_00CF14B0 + local_14g * 4188 + 48), 0x42000000, 0x42000000, *(u16 *)((char *)D_00CF1320[*(u16 *)((char *)D_00CF14B0 + local_14g * 4188 + 0x1058)] + 26));
-            *(int *)((char *)D_00CF1320[*(u16 *)((char *)D_00CF14B0 + local_14g * 4188 + 0x1058)] + 20) = 1;
+    graphicsState = GetGraphicsState();
+    textureWidth = 0x3d800000;
+    textureHeightHere = 0x3d800000;
+    for (tileNow = 0; tileNow < layer2TileCount; tileNow++) {
+        if (*(int *)((char *)layer2Tiles + tileNow * 4188 + 0x103c) && !*(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1048)) {
+            *(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1040) = 1;
+            *(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1048) = 1;
+            theX = (*(s16 *)((char *)layer2Tiles + tileNow * 4188) + 160 - viewX) * 2;
+            y = (*(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) + 120 - viewY) * 2 + 16;
+            ((int (*)(int, float, float, int, int, int, int, int, int, int, int, int))AddFieldQuad)(*(int *)((char *)tilePages[*(u16 *)((char *)layer2Tiles + tileNow * 4188 + 0x1058)] + 8), (float)theX, (float)y, *(int *)((char *)layer2Tiles + tileNow * 4188 + 4), *(int *)((char *)layer2Tiles + tileNow * 4188 + 16), *(int *)((char *)layer2Tiles + tileNow * 4188 + 20), textureWidth, textureHeightHere, *(u16 *)((char *)layer2Tiles + tileNow * 4188 + 48), 0x42000000, 0x42000000, *(u16 *)((char *)tilePages[*(u16 *)((char *)layer2Tiles + tileNow * 4188 + 0x1058)] + 26));
+            *(int *)((char *)tilePages[*(u16 *)((char *)layer2Tiles + tileNow * 4188 + 0x1058)] + 20) = 1;
         }
     }
     return 1;
 }
 
-/* @draft 0x00640507 ff7 func_00640507 */
-int func_00640507(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Puts the visible tiles of the second layer on the lists of their texture pages.
+ * HOW: Goes through the tiles in their order and takes those that lie in the view and whose
+ *      state is shown. Some fields shift the layers by a few rows; that shift is added while
+ *      the view is 8 or less down. On the one graphics driver with its own pages, tiles with
+ *      the white palette are left out. See-through tiles go to another page than solid ones.
+ * Entry: the view.
+ * Exit: always 1. */
+/* @implements 0x00640507 ff7 QueueLayer2Tiles */
+int QueueLayer2Tiles(s16 viewX, s16 viewY)
 {
-    u16 local_20k;
-    s16 local_1Cl;
-    u16 local_18g;
-    int local_14e;
-    int local_10c;
-    s16 local_Ch;
-    s16 local_8g;
-    s16 local_4i;
+    u16 index;
+    s16 oneScreenY;
+    u16 tileNow;
+    int textureHeightHere;
+    int textureWidth;
+    s16 shiftX;
+    s16 shiftY;
+    s16 theScreenX;
 
-    local_10c = 0x3d800000;
-    local_14e = 0x3d800000;
-    local_Ch = (320 - arg0) * D_00CF08A0;
-    local_8g = (224 - arg1) * D_00CF08A0;
-    if (D_00CF08FC > 0 && arg1 <= 8) {
-        local_8g -= D_00CF08FC * D_00CF08A0;
+    textureWidth = 0x3d800000;
+    textureHeightHere = 0x3d800000;
+    shiftX = (320 - viewX) * fieldPixelScale;
+    shiftY = (224 - viewY) * fieldPixelScale;
+    if (layerShiftY > 0 && viewY <= 8) {
+        shiftY -= layerShiftY * fieldPixelScale;
     }
-    for (local_20k = 0; local_20k < D_00CF14AC; local_20k++) {
-        local_18g = *(s16 *)((char *)D_00CF0AAC + local_20k * 4);
-        if (*(s16 *)((char *)D_00CF14B0 + local_18g * 4188 + 2) > arg1 - 256 && (*(s16 *)((char *)D_00CF14B0 + local_18g * 4188 + 2) < arg1 && (*(s16 *)((char *)D_00CF14B0 + local_18g * 4188) > arg0 - 336 && (*(s16 *)((char *)D_00CF14B0 + local_18g * 4188) < arg0 && (!*(u8 *)((char *)D_00CF14B0 + local_18g * 4188 + 52) || *(u8 *)((char *)D_00CF14B0 + local_18g * 4188 + 53) & D_00CB252A[*(u8 *)((char *)D_00CF14B0 + local_18g * 4188 + 52)]))))) {
-            *(int *)((char *)D_00CF14B0 + local_18g * 4188 + 0x1040) = 1;
-            local_4i = *(s16 *)((char *)D_00CF14B0 + local_18g * 4188) * D_00CF08A0 + local_Ch;
-            local_1Cl = *(s16 *)((char *)D_00CF14B0 + local_18g * 4188 + 2) * D_00CF08A0 + local_8g;
-            if (D_00CF0888 && *(u16 *)((char *)D_00CF14B0 + local_18g * 4188 + 48) == D_00CF16F8 + 1) {
+    for (index = 0; index < layer2TileCount; index++) {
+        tileNow = *(s16 *)((char *)layer2Order + index * 4);
+        if (*(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) > viewY - 256 && (*(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) < viewY && (*(s16 *)((char *)layer2Tiles + tileNow * 4188) > viewX - 336 && (*(s16 *)((char *)layer2Tiles + tileNow * 4188) < viewX && (!*(u8 *)((char *)layer2Tiles + tileNow * 4188 + 52) || *(u8 *)((char *)layer2Tiles + tileNow * 4188 + 53) & tileGroupStates[*(u8 *)((char *)layer2Tiles + tileNow * 4188 + 52)]))))) {
+            *(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1040) = 1;
+            theScreenX = *(s16 *)((char *)layer2Tiles + tileNow * 4188) * fieldPixelScale + shiftX;
+            oneScreenY = *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) * fieldPixelScale + shiftY;
+            if (fieldDriverKind && *(u16 *)((char *)layer2Tiles + tileNow * 4188 + 48) == paletteCount + 1) {
                 continue;
             }
-            if (!*(int *)((char *)D_00CF14B0 + local_18g * 4188 + 0x103c)) {
-                func_00646161((float)local_4i, (float)local_1Cl, *(int *)((char *)D_00CF14B0 + local_18g * 4188 + 4), (S_00428FFC_mC *)*(int *)((char *)D_00CF14B0 + local_18g * 4188 + 16), (S_00428FFC_mC *)*(int *)((char *)D_00CF14B0 + local_18g * 4188 + 20), (S_00428FFC_mC *)*(u16 *)((char *)D_00CF14B0 + local_18g * 4188 + 48), *(u16 *)((char *)D_00CF14B0 + local_18g * 4188 + 0x1056));
+            if (!*(int *)((char *)layer2Tiles + tileNow * 4188 + 0x103c)) {
+                QueueTile((float)theScreenX, (float)oneScreenY, *(int *)((char *)layer2Tiles + tileNow * 4188 + 4), *(int *)((char *)layer2Tiles + tileNow * 4188 + 16), *(int *)((char *)layer2Tiles + tileNow * 4188 + 20), (void *)*(u16 *)((char *)layer2Tiles + tileNow * 4188 + 48), *(u16 *)((char *)layer2Tiles + tileNow * 4188 + 0x1056));
             } else {
-                func_00646161((float)local_4i, (float)local_1Cl, *(int *)((char *)D_00CF14B0 + local_18g * 4188 + 4), (S_00428FFC_mC *)*(int *)((char *)D_00CF14B0 + local_18g * 4188 + 16), (S_00428FFC_mC *)*(int *)((char *)D_00CF14B0 + local_18g * 4188 + 20), (S_00428FFC_mC *)*(u16 *)((char *)D_00CF14B0 + local_18g * 4188 + 48), *(u16 *)((char *)D_00CF14B0 + local_18g * 4188 + 0x1058));
+                QueueTile((float)theScreenX, (float)oneScreenY, *(int *)((char *)layer2Tiles + tileNow * 4188 + 4), *(int *)((char *)layer2Tiles + tileNow * 4188 + 16), *(int *)((char *)layer2Tiles + tileNow * 4188 + 20), (void *)*(u16 *)((char *)layer2Tiles + tileNow * 4188 + 48), *(u16 *)((char *)layer2Tiles + tileNow * 4188 + 0x1058));
             }
         }
     }
     return 1;
 }
 
-/* @draft 0x006408F4 ff7 func_006408F4 */
-int func_006408F4(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Puts the visible tiles of the first layer on the lists of their texture pages.
+ * HOW: All of them lie at the depth 0.9997, behind the models. The shift of some fields is
+ *      added while the view is 6 or less down.
+ * Entry: the view.
+ * Exit: always 1. */
+/* @implements 0x006408F4 ff7 QueueLayer1Tiles */
+int QueueLayer1Tiles(s16 viewX, s16 viewY)
 {
-    u16 local_20k;
-    s16 local_1Cl;
-    u16 local_18g;
-    int local_14e;
-    int local_10c;
-    s16 local_Ch;
-    s16 local_8g;
-    s16 local_4i;
+    u16 index;
+    s16 oneScreenY;
+    u16 tileNow;
+    int textureHeightHere;
+    int textureWidth;
+    s16 shiftX;
+    s16 shiftY;
+    s16 theScreenX;
 
-    local_10c = 0x3d800000;
-    local_14e = 0x3d800000;
-    local_Ch = (320 - arg0) * D_00CF08A0;
-    local_8g = (224 - arg1) * D_00CF08A0;
-    if (D_00CF08FC > 0 && arg1 <= 6) {
-        local_8g -= D_00CF08FC * D_00CF08A0;
+    textureWidth = 0x3d800000;
+    textureHeightHere = 0x3d800000;
+    shiftX = (320 - viewX) * fieldPixelScale;
+    shiftY = (224 - viewY) * fieldPixelScale;
+    if (layerShiftY > 0 && viewY <= 6) {
+        shiftY -= layerShiftY * fieldPixelScale;
     }
-    for (local_20k = 0; local_20k < D_00CF150C; local_20k++) {
-        local_18g = *(s16 *)((char *)D_00CF0AA8 + local_20k * 4);
-        *(int *)((char *)D_00CF1504 + local_18g * 4188 + 0x1044) = 1;
-        if (*(s16 *)((char *)D_00CF1504 + local_18g * 4188 + 2) > arg1 - 256 && (*(s16 *)((char *)D_00CF1504 + local_18g * 4188 + 2) < arg1 && (*(s16 *)((char *)D_00CF1504 + local_18g * 4188) > arg0 - 336 && *(s16 *)((char *)D_00CF1504 + local_18g * 4188) < arg0))) {
-            local_4i = *(s16 *)((char *)D_00CF1504 + local_18g * 4188) * D_00CF08A0 + local_Ch;
-            local_1Cl = *(s16 *)((char *)D_00CF1504 + local_18g * 4188 + 2) * D_00CF08A0 + local_8g;
-            func_00646161((float)local_4i, (float)local_1Cl, 0x3f7fec57, (S_00428FFC_mC *)*(int *)((char *)D_00CF1504 + local_18g * 4188 + 16), (S_00428FFC_mC *)*(int *)((char *)D_00CF1504 + local_18g * 4188 + 20), (S_00428FFC_mC *)*(u16 *)((char *)D_00CF1504 + local_18g * 4188 + 48), *(u16 *)((char *)D_00CF1504 + local_18g * 4188 + 0x1056));
+    for (index = 0; index < layer1TileCount; index++) {
+        tileNow = *(s16 *)((char *)layer1Order + index * 4);
+        *(int *)((char *)layer1Tiles + tileNow * 4188 + 0x1044) = 1;
+        if (*(s16 *)((char *)layer1Tiles + tileNow * 4188 + 2) > viewY - 256 && (*(s16 *)((char *)layer1Tiles + tileNow * 4188 + 2) < viewY && (*(s16 *)((char *)layer1Tiles + tileNow * 4188) > viewX - 336 && *(s16 *)((char *)layer1Tiles + tileNow * 4188) < viewX))) {
+            theScreenX = *(s16 *)((char *)layer1Tiles + tileNow * 4188) * fieldPixelScale + shiftX;
+            oneScreenY = *(s16 *)((char *)layer1Tiles + tileNow * 4188 + 2) * fieldPixelScale + shiftY;
+            QueueTile((float)theScreenX, (float)oneScreenY, 0x3f7fec57, *(int *)((char *)layer1Tiles + tileNow * 4188 + 16), *(int *)((char *)layer1Tiles + tileNow * 4188 + 20), (void *)*(u16 *)((char *)layer1Tiles + tileNow * 4188 + 48), *(u16 *)((char *)layer1Tiles + tileNow * 4188 + 0x1056));
         }
     }
     return 1;
 }
 
-/* @draft 0x00640B58 ff7 func_00640B58 */
-int func_00640B58(void)
+/* WHAT IT DOES: Does nothing. Nothing is known to call it.
+ * HOW: The function only gives its result.
+ * Entry: nothing.
+ * Exit: always 1. */
+/* @implements 0x00640B58 ff7 TileStepStub */
+int TileStepStub(void)
 {
     return 1;
 }
 
-/* @draft 0x00640B62 ff7 func_00640B62 */
-void func_00640B62(void)
+/* WHAT IT DOES: Moves the middle of the screen when the shift of the screen has changed, as it
+ *      does while the screen shakes.
+ * HOW: Compares the shift with that of the frame before, stores it and sets the middle of the
+ *      view, times the size of a pixel of the field.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00640B62 ff7 ApplyFieldScreenShift */
+void ApplyFieldScreenShift(void)
 {
-    if (D_00CF0C10 != D_00CF0C18 || D_00CF0C14 != D_00CF0C1C) {
-        D_00CF0C10 = D_00CF0C18;
-        D_00CF0C14 = D_00CF0C1C;
-        func_00661628(D_00CF0C18 * D_00CF08A0, D_00CF0C1C * D_00CF08A0);
+    if (lastScreenShiftX != screenShiftX || lastScreenShiftY != screenShiftY) {
+        lastScreenShiftX = screenShiftX;
+        lastScreenShiftY = screenShiftY;
+        PsxSetScreenCentre(screenShiftX * fieldPixelScale, screenShiftY * fieldPixelScale);
     }
 }
 
-/* @draft 0x00640BCD ff7 func_00640BCD */
-int func_00640BCD(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Gathers the visible tiles of all four layers and puts them on the drawing lists
+ *      of their texture pages.
+ * HOW: Takes the layers in the order 3, 1, 2, 4. The third and the fourth have their own view.
+ * Entry: the view.
+ * Exit: always 1. */
+/* @implements 0x00640BCD ff7 BuildFieldTileLists */
+int BuildFieldTileLists(s16 viewX, s16 viewY)
 {
-    func_00640C40(D_00CB2CC8, D_00CB2CCC);
-    if (D_00CF1524) {
-        func_006408F4(arg0, arg1);
+    QueueLayer3Tiles(layer3ViewX, layer3ViewY);
+    if (layer1Loaded) {
+        QueueLayer1Tiles(viewX, viewY);
     }
-    if (D_00CF14B4) {
-        func_00640507(arg0, arg1);
+    if (layer2Loaded) {
+        QueueLayer2Tiles(viewX, viewY);
     }
-    func_00641003(D_00CB2CD0, D_00CB2CD4);
-    func_006462A2();
+    QueueLayer4Tiles(layer4ViewX, layer4ViewY);
+    WriteQueuedTiles();
     return 1;
 }
 
-/* @draft 0x00640C40 ff7 func_00640C40 */
-int func_00640C40(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Puts the tiles of the third layer, mostly a sky or another far background, on
+ *      the lists of their texture pages.
+ * HOW: The layer repeats: a tile outside the view is moved by the layer's width or height to
+ *      the other side. A depth of 0xFFF or more puts the layer behind everything. Tiles whose
+ *      state is hidden are left out; whether a tile is in the view is not looked at again.
+ * Entry: the view of this layer.
+ * Exit: 1, or 0 when there is no third layer; layer3Drawn is 1. */
+/* @implements 0x00640C40 ff7 QueueLayer3Tiles */
+int QueueLayer3Tiles(s16 viewX, s16 viewY)
 {
-    u16 local_24k;
-    s16 local_20i;
-    float local_1Cj;
-    u16 local_18e;
-    int local_14b;
-    int local_10;
-    s16 local_Ci;
-    s16 local_8h;
-    s16 local_4i;
+    u16 index;
+    s16 curY;
+    float thisDepth;
+    u16 ownTile;
+    int textureHeightHere;
+    int textureWidth;
+    s16 shiftX;
+    s16 shiftY;
+    s16 theX;
 
-    if (!D_00CF14EC) {
+    if (!layer3Loaded) {
         return 0;
     }
-    local_10 = 0x3e000000;
-    local_14b = 0x3e000000;
-    local_Ci = (320 - arg0) * D_00CF08A0;
-    local_8h = (224 - arg1) * D_00CF08A0;
-    if (D_00CB24E8 >= 0xfff) {
-        local_1Cj = 0.9998f;
+    textureWidth = 0x3e000000;
+    textureHeightHere = 0x3e000000;
+    shiftX = (320 - viewX) * fieldPixelScale;
+    shiftY = (224 - viewY) * fieldPixelScale;
+    if (layer3Depth >= 0xfff) {
+        thisDepth = 0.9998f;
     } else {
-        local_1Cj = func_00623B7F((S_00663133_8 *)&D_00CF0A88[0].f00, D_00CB24E8, 0, 0);
+        thisDepth = FieldDepthToZ((PsxTurnMatrix *)&fieldCamera[0].x, layer3Depth, 0, 0);
     }
-    for (local_24k = 0; local_24k < D_00CF14D8; local_24k++) {
-        local_18e = *(s16 *)((char *)D_00CF0AB4 + local_24k * 4);
-        local_4i = D_00CF14DC[local_18e].f00;
-        local_20i = D_00CF14DC[local_18e].f02;
-        if (local_20i <= arg1 - 256 || local_20i >= arg1) {
-            if (local_20i < arg1 - 112) {
-                local_20i += D_00CF0B04->f1A;
+    for (index = 0; index < layer3TileCount; index++) {
+        ownTile = *(s16 *)((char *)layer3Order + index * 4);
+        theX = layer3Tiles[ownTile].x;
+        curY = layer3Tiles[ownTile].y;
+        if (curY <= viewY - 256 || curY >= viewY) {
+            if (curY < viewY - 112) {
+                curY += fieldTriggers->layer3Height;
             } else {
-                local_20i -= D_00CF0B04->f1A;
+                curY -= fieldTriggers->layer3Height;
             }
         }
-        if (local_4i <= arg0 - 352 || local_4i >= arg0) {
-            if (local_4i < arg0 - 160) {
-                local_4i += D_00CF0B04->f18;
+        if (theX <= viewX - 352 || theX >= viewX) {
+            if (theX < viewX - 160) {
+                theX += fieldTriggers->layer3Width;
             } else {
-                local_4i -= D_00CF0B04->f18;
+                theX -= fieldTriggers->layer3Width;
             }
         }
-        if (!D_00CF14DC[local_18e].f34 || D_00CF14DC[local_18e].f35 & D_00CB252A[D_00CF14DC[local_18e].f34]) {
-            D_00CF14DC[local_18e].f1040 = 1;
-            local_4i = local_4i * D_00CF08A0 + local_Ci;
-            local_20i = local_20i * D_00CF08A0 + local_8h;
-            if (!D_00CF14DC[local_18e].f103C) {
-                func_00646161((float)local_4i, (float)local_20i, *(int *)&local_1Cj, (S_00428FFC_mC *)*(int *)((char *)D_00CF14DC + local_18e * 4188 + 16), (S_00428FFC_mC *)*(int *)((char *)D_00CF14DC + local_18e * 4188 + 20), (S_00428FFC_mC *)D_00CF14DC[local_18e].f30, D_00CF14DC[local_18e].f1056);
+        if (!layer3Tiles[ownTile].stateGroup || layer3Tiles[ownTile].stateMask & tileGroupStates[layer3Tiles[ownTile].stateGroup]) {
+            layer3Tiles[ownTile].drawn = 1;
+            theX = theX * fieldPixelScale + shiftX;
+            curY = curY * fieldPixelScale + shiftY;
+            if (!layer3Tiles[ownTile].blends) {
+                QueueTile((float)theX, (float)curY, *(int *)&thisDepth, *(int *)((char *)layer3Tiles + ownTile * 4188 + 16), *(int *)((char *)layer3Tiles + ownTile * 4188 + 20), (void *)layer3Tiles[ownTile].palette, layer3Tiles[ownTile].page);
             } else {
-                func_00646161((float)local_4i, (float)local_20i, *(int *)&local_1Cj, (S_00428FFC_mC *)*(int *)((char *)D_00CF14DC + local_18e * 4188 + 16), (S_00428FFC_mC *)*(int *)((char *)D_00CF14DC + local_18e * 4188 + 20), (S_00428FFC_mC *)D_00CF14DC[local_18e].f30, D_00CF14DC[local_18e].f1058);
+                QueueTile((float)theX, (float)curY, *(int *)&thisDepth, *(int *)((char *)layer3Tiles + ownTile * 4188 + 16), *(int *)((char *)layer3Tiles + ownTile * 4188 + 20), (void *)layer3Tiles[ownTile].palette, layer3Tiles[ownTile].blendPage);
             }
         }
     }
-    D_00CF14F0 = 1;
+    layer3Drawn = 1;
     return 1;
 }
 
-/* @draft 0x00641003 ff7 func_00641003 */
-int func_00641003(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Puts the tiles of the fourth layer, mostly light or mist in front, on the lists
+ *      of their texture pages.
+ * HOW: The layer repeats like the third one. Tiles that are still outside the view across, or
+ *      whose state is hidden, are left out, and on the one graphics driver with its own pages
+ *      those with the white palette.
+ * Entry: the view of this layer.
+ * Exit: 1, or 0 when there is no fourth layer; layer4Drawn is 1. */
+/* @implements 0x00641003 ff7 QueueLayer4Tiles */
+int QueueLayer4Tiles(s16 viewX, s16 viewY)
 {
-    u16 local_24k;
-    s16 local_20i;
-    float local_1Cj;
-    u16 local_18e;
-    int local_14b;
-    int local_10;
-    s16 local_Ci;
-    s16 local_8h;
-    s16 local_4i;
+    u16 index;
+    s16 curY;
+    float thisDepth;
+    u16 ownTile;
+    int textureHeightHere;
+    int textureWidth;
+    s16 shiftX;
+    s16 shiftY;
+    s16 theX;
 
-    if (!D_00CF1554) {
+    if (!layer4Loaded) {
         return 0;
     }
-    local_10 = 0x3e000000;
-    local_14b = 0x3e000000;
-    local_Ci = (320 - arg0) * D_00CF08A0;
-    local_8h = (224 - arg1) * D_00CF08A0;
-    local_1Cj = func_00623B7F((S_00663133_8 *)&D_00CF0A88[0].f00, D_00CB24E6, 0, 0);
-    for (local_24k = 0; local_24k < D_00CF1540; local_24k++) {
-        local_18e = *(s16 *)((char *)D_00CF0AB0 + local_24k * 4);
-        local_4i = D_00CF1544[local_18e].f00;
-        local_20i = D_00CF1544[local_18e].f02;
-        if (local_20i <= arg1 - 256 || local_20i >= arg1) {
-            if (local_20i < arg1) {
-                local_20i += D_00CF0B04->f1E;
+    textureWidth = 0x3e000000;
+    textureHeightHere = 0x3e000000;
+    shiftX = (320 - viewX) * fieldPixelScale;
+    shiftY = (224 - viewY) * fieldPixelScale;
+    thisDepth = FieldDepthToZ((PsxTurnMatrix *)&fieldCamera[0].x, layer4Depth, 0, 0);
+    for (index = 0; index < layer4TileCount; index++) {
+        ownTile = *(s16 *)((char *)layer4Order + index * 4);
+        theX = layer4Tiles[ownTile].x;
+        curY = layer4Tiles[ownTile].y;
+        if (curY <= viewY - 256 || curY >= viewY) {
+            if (curY < viewY) {
+                curY += fieldTriggers->layer4Height;
             } else {
-                local_20i -= D_00CF0B04->f1E;
+                curY -= fieldTriggers->layer4Height;
             }
         }
-        if (local_4i <= arg0 - 352 || local_4i >= arg0) {
-            if (local_4i < arg0 - 160) {
-                local_4i += D_00CF0B04->f1C;
+        if (theX <= viewX - 352 || theX >= viewX) {
+            if (theX < viewX - 160) {
+                theX += fieldTriggers->layer4Width;
             } else {
-                local_4i -= D_00CF0B04->f1C;
+                theX -= fieldTriggers->layer4Width;
             }
         }
-        if (local_4i > arg0 - 352 && (local_4i < arg0 && (!D_00CF1544[local_18e].f34 || D_00CF1544[local_18e].f35 & D_00CB252A[D_00CF1544[local_18e].f34]))) {
-            D_00CF1544[local_18e].f1040 = 1;
-            local_4i = local_4i * D_00CF08A0 + local_Ci;
-            local_20i = local_20i * D_00CF08A0 + local_8h;
-            if (D_00CF0888 && D_00CF1544[local_18e].f30 == D_00CF16F8 + 1) {
+        if (theX > viewX - 352 && (theX < viewX && (!layer4Tiles[ownTile].stateGroup || layer4Tiles[ownTile].stateMask & tileGroupStates[layer4Tiles[ownTile].stateGroup]))) {
+            layer4Tiles[ownTile].drawn = 1;
+            theX = theX * fieldPixelScale + shiftX;
+            curY = curY * fieldPixelScale + shiftY;
+            if (fieldDriverKind && layer4Tiles[ownTile].palette == paletteCount + 1) {
                 continue;
             }
-            if (!D_00CF1544[local_18e].f103C) {
-                func_00646161((float)local_4i, (float)local_20i, *(int *)&local_1Cj, (S_00428FFC_mC *)*(int *)((char *)D_00CF1544 + local_18e * 4188 + 16), (S_00428FFC_mC *)*(int *)((char *)D_00CF1544 + local_18e * 4188 + 20), (S_00428FFC_mC *)D_00CF1544[local_18e].f30, D_00CF1544[local_18e].f1056);
+            if (!layer4Tiles[ownTile].blends) {
+                QueueTile((float)theX, (float)curY, *(int *)&thisDepth, *(int *)((char *)layer4Tiles + ownTile * 4188 + 16), *(int *)((char *)layer4Tiles + ownTile * 4188 + 20), (void *)layer4Tiles[ownTile].palette, layer4Tiles[ownTile].page);
             } else {
-                func_00646161((float)local_4i, (float)local_20i, *(int *)&local_1Cj, (S_00428FFC_mC *)*(int *)((char *)D_00CF1544 + local_18e * 4188 + 16), (S_00428FFC_mC *)*(int *)((char *)D_00CF1544 + local_18e * 4188 + 20), (S_00428FFC_mC *)D_00CF1544[local_18e].f30, D_00CF1544[local_18e].f1058);
+                QueueTile((float)theX, (float)curY, *(int *)&thisDepth, *(int *)((char *)layer4Tiles + ownTile * 4188 + 16), *(int *)((char *)layer4Tiles + ownTile * 4188 + 20), (void *)layer4Tiles[ownTile].palette, layer4Tiles[ownTile].blendPage);
             }
         }
     }
-    D_00CF1558 = 1;
+    layer4Drawn = 1;
     return 1;
 }

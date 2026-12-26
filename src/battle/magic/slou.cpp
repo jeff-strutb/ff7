@@ -1,275 +1,309 @@
 #include "game.h"
 
-/* @draft 0x005B4CF0 ff7 func_005B4CF0 */
-void func_005B4CF0(void)
+/* WHAT IT DOES: Loads the clock and its hand, each in a solid and a see-through form, of the
+ *      spell Slow.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the files of the folder MAGIC/SLOU with keep kind 0.
+ * Entry: nothing.
+ * Exit: the drawing set of Slow is loaded. */
+/* @implements 0x005B4CF0 ff7 LoadSlowEffect */
+void LoadSlowEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestRoom[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00BD2410) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_008F3720;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/SLOU", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BD2410, local_18e);
+    if (battleResources && !slowDrawings) {
+        fileCount = 4;
+        files = slowFiles;
+        resourcePart = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("MAGIC/SLOU", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&slowDrawings, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005B4D80 ff7 func_005B4D80 */
-void func_005B4D80(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Slow.
+ * HOW: Loads the models if needed and starts the tasks.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005B4D80 ff7 StartSlowEffect */
+void StartSlowEffect(int targets, int caster)
 {
-    func_005B4CF0();
-    func_005B4E84(arg0, arg1);
+    LoadSlowEffect();
+    StartSlowTasks(targets, caster);
 }
 
-/* @draft 0x005B4D9A ff7 func_005B4D9A */
-void func_005B4D9A(int arg0, S_005B4D9A_C *arg1, S_005B4D9A_10 *arg2)
+/* WHAT IT DOES: Moves one corner of the clock of Slow while the clock changes its shape.
+ * HOW: The first 30 steps lead from the model's own place to the second shape. The next 15
+ *      steps add a part of the way to the third shape; that way is measured from where the
+ *      corner was drawn last, not from the second shape.
+ * Entry: the number of the corner, its place in the model, and the corner that is drawn.
+ * Exit: the corner that is drawn is moved. */
+/* @implements 0x005B4D9A ff7 BendSlowClockVertex */
+void BendSlowClockVertex(int vertexIndex, FloatVector *basePlace, FloatVector *shownPlace)
 {
-    S_005B4D9A_m10 *local_10i;
-    float local_Cd;
-    S_005B4D9A_m8 *local_8e;
-    float local_4i;
+    PsxShortVector *middleShape;
+    float lastPart;
+    PsxShortVector *thirdShape;
+    float theFirstPart;
 
-    local_4i = (float)D_00BD2414 / 30.0f;
-    local_Cd = (float)D_00BD2418 / 15.0f;
-    local_10i = (S_005B4D9A_m10 *)((int)D_008F2600 + arg0 * 8);
-    local_8e = (S_005B4D9A_m8 *)((int)D_008F2E90 + arg0 * 8);
-    arg2->f00 = ((float)local_10i->f00 - arg1->f00) * local_4i + arg1->f00 + ((float)local_8e->f00 - arg2->f00) * local_Cd;
-    arg2->f04 = ((float)local_10i->f02 - arg1->f04) * local_4i + arg1->f04 + ((float)local_8e->f02 - arg2->f04) * local_Cd;
-    arg2->f08 = ((float)local_10i->f04 - arg1->f08) * local_4i + arg1->f08 + ((float)local_8e->f04 - arg2->f08) * local_Cd;
+    theFirstPart = (float)slowSecondShapeStep / 30.0f;
+    lastPart = (float)slowThirdShapeStep / 15.0f;
+    middleShape = (PsxShortVector *)((int)slowClockSecondShape + vertexIndex * 8);
+    thirdShape = (PsxShortVector *)((int)slowClockThirdShape + vertexIndex * 8);
+    shownPlace->x = ((float)middleShape->x - basePlace->x) * theFirstPart + basePlace->x + ((float)thirdShape->x - shownPlace->x) * lastPart;
+    shownPlace->y = ((float)middleShape->y - basePlace->y) * theFirstPart + basePlace->y + ((float)thirdShape->y - shownPlace->y) * lastPart;
+    shownPlace->z = ((float)middleShape->z - basePlace->z) * theFirstPart + basePlace->z + ((float)thirdShape->z - shownPlace->z) * lastPart;
 }
 
-/* @draft 0x005B4E84 ff7 func_005B4E84 */
-void func_005B4E84(int arg0, int arg1)
+/* WHAT IT DOES: Starts the clock of Slow at the edge of the screen and plays its sound.
+ * HOW: Puts the clock back to its first shape. One clock serves all targets. It starts 2000 to
+ *      the side and 1000 up or down as the camera sees it, on the side of the screen the middle
+ *      of the targets is not on, and flies to 1000 above that middle in 30 frames. Its matrix
+ *      looks the way it flies.
+ * Entry: the mask of the targets and the actor that casts the spell; the actor is not used.
+ * Exit: nothing. */
+/* @implements 0x005B4E84 ff7 StartSlowTasks */
+void StartSlowTasks(int targets, int caster)
 {
-    P_00824EA0 *local_5Cm;
-    int unused_58c;
-    int local_54h[8];
-    int local_34f;
-    int local_30g;
-    int unused_2Cc[3];
-    S_005B4E84_m20 *local_20e;
-    int unused_1Cp;
-    s16 local_18p[2];
-    s16 local_14a;
-    int unused_10j;
-    int local_Cj;
-    s16 local_8h[2];
-    s16 local_4i;
+    DrawingList *clockModelNow;
+    int ownUnused;
+    int worldMatrix[8];
+    int thisSeenX;
+    int thisSeenY;
+    int notUsed[3];
+    MovingEffectTask *clock;
+    int oneNotUsed;
+    s16 flight[2];
+    s16 ownFlightZ;
+    int spare;
+    int flag;
+    s16 startPlace[2];
+    s16 startZ;
 
-    D_00BD2414 = 0;
-    D_00BD2418 = 0;
-    local_5Cm = func_00688905(0, D_00BD2410);
-    if (local_5Cm) {
-        func_006735AA((int)func_005B4D9A, local_5Cm->f04);
+    slowSecondShapeStep = 0;
+    slowThirdShapeStep = 0;
+    clockModelNow = GetDrawingOfSet(0, slowDrawings);
+    if (clockModelNow) {
+        ForEachVertexWithNormal((int)BendSlowClockVertex, (DrawnPolygonSet *)clockModelNow->contents);
     }
-    D_00BD1B54 = arg0;
-    func_005BFE39(arg0, (S_005BFE39_C *)&D_00BD2408);
-    local_20e = (S_005B4E84_m20 *)(func_005BEBC0((int)func_005B5042) * 32 + (int)&D_00BECDC8[0].f00);
-    func_0066298C((P_009E5084 *)&D_00BD2408, (P_00A21A58 *)(int)&local_34f, (int *)(int)&local_Cj);
-    if (local_34f < 0) {
-        local_8h[0] = 0x7d0;
+    slowTargets = targets;
+    GetTargetsCentre(targets, (PointWork *)&slowTargetsCentreX);
+    clock = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunSlowClock)];
+    PsxRotTrans((EffectScratchVector *)&slowTargetsCentreX, (EffectScratchWork *)&thisSeenX, &flag);
+    if (thisSeenX < 0) {
+        startPlace[0] = 0x7d0;
     } else {
-        local_8h[0] = 0xf830;
+        startPlace[0] = 0xf830;
     }
-    if (local_30g < 0) {
-        local_8h[1] = 1000;
+    if (thisSeenY < 0) {
+        startPlace[1] = 1000;
     } else {
-        local_8h[1] = 0xfc18;
+        startPlace[1] = 0xfc18;
     }
-    local_8h[0] -= D_00BEE1F2;
-    local_8h[1] -= D_00BEE1F6;
-    local_4i = -D_00BEE1FA;
-    func_00663251((int)D_00BEE1E0, (S_00663133_8 *)(int)local_54h);
-    func_006617FF((S_005D2B8F_C *)(int)local_54h, (P_009E5084 *)(int)local_8h, (P_00BADF18 *)((int)local_20e + 4));
-    local_20e->f0C = (D_00BD2408 - local_20e->f04) / 30;
-    local_18p[0] = local_20e->f0C;
-    local_20e->f0E = (D_00BD240A - 1000 - local_20e->f06) / 30;
-    local_18p[1] = local_20e->f0E;
-    local_20e->f10 = (D_00BD240C - local_20e->f08) / 30;
-    local_14a = local_20e->f10;
-    func_005D2B8F((P_00A76A1C *)(int)local_18p, (S_005D2B8F_C *)D_00BD23E8);
-    func_005BFF63(32, func_005C00A2(arg0), 65);
+    startPlace[0] -= battleCameraTransX;
+    startPlace[1] -= battleCameraTransY;
+    startZ = -battleCameraTransZ;
+    PsxTransposeMatrix((int)battleCameraMatrix, (PsxTurnMatrix *)worldMatrix);
+    PsxApplyMatrixSV((PsxMatrix *)worldMatrix, (EffectScratchVector *)startPlace, (PointWork *)((int)clock + 4));
+    clock->stepX = (slowTargetsCentreX - clock->x) / 30;
+    flight[0] = clock->stepX;
+    clock->stepY = (slowTargetsCentreY - 1000 - clock->y) / 30;
+    flight[1] = clock->stepY;
+    clock->stepZ = (slowTargetsCentreZ - clock->z) / 30;
+    ownFlightZ = clock->stepZ;
+    BuildDirectionMatrix((PsxMatrix *)flight, (PsxMatrix *)slowClockMatrix);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 65);
 }
 
-/* @draft 0x005B5042 ff7 func_005B5042 */
-void func_005B5042(void)
+/* WHAT IT DOES: Moves and draws the clock of Slow: it flies in, turns to the camera, then
+ *      spins, grows and fades.
+ * HOW: Frames 0 to 29 fly in and bend the clock into its second shape. Frames 30 to 44 lead the
+ *      turn over to one that faces the camera; the columns are brought back to full length and
+ *      the third one is made from the other two. On frame 45 the hits of all targets are shown.
+ *      Until frame 59 the clock spins about x and y, grows to four times its size, bends into
+ *      its third shape and fades to black, drawn with the see-through models. The hand is drawn
+ *      with the clock's matrix and goes round by a sixteenth of a circle each frame. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B5042 ff7 RunSlowClock */
+void RunSlowClock(void)
 {
-    int local_A0b;
-    int local_9Ck;
-    int local_98i;
-    int unused_94o;
-    int local_90f;
-    int local_8Ci;
-    int local_88g;
-    int unused_84m;
-    int local_80e;
-    s16 local_7Ch[2];
-    s16 local_78e[2];
-    s16 local_74f[2];
-    s16 local_70c[2];
-    s16 local_6Cf;
-    int unused_68m[3];
-    int local_5Cg;
-    int local_58a[4];
-    int local_48a[2];
-    int local_40c[2];
-    int unused_38l;
-    int local_34p;
-    s16 local_30p[2];
-    s16 local_2Cd;
-    S_005B5042_m28 *local_28a;
-    int local_24n;
-    int local_20n;
-    int local_1C;
-    int local_18o;
-    int unused_14h;
-    s16 local_10l;
-    s16 local_Cl;
-    s16 local_8i;
-    int unused_4m;
+    int columnYx;
+    int secondColumnY;
+    int secondColumnZ;
+    int notUsed;
+    int firstColumnX;
+    int firstColumnY;
+    int firstColumnZ;
+    int unusedValue;
+    int fadeLevel;
+    s16 theClockRow0[2];
+    s16 termsB[2];
+    s16 clockTerms2Local[2];
+    s16 clockTerms3Space[2];
+    s16 thisTermLast;
+    int thisUnused[3];
+    int drawFlagsWord;
+    int turnMatrixSpace[4];
+    int oneTurnMatrixShift[2];
+    int thisHandDepth[2];
+    int unused;
+    int slot;
+    s16 handAngles[2];
+    s16 handTurnZ;
+    MovingEffectTask *oneClock;
+    int time;
+    int curScaleX;
+    int myScaleY;
+    int scaleZ;
+    int ownSpare;
+    s16 thisColumnZx;
+    s16 thirdColumnYValue;
+    s16 columnZzValue;
+    int unusedKept;
 
-    local_28a = (S_005B5042_m28 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_24n = local_28a->f02;
-    if (local_24n < 30) {
-        if (!D_00DB2454) {
-            D_00BD2414 = local_24n + 1;
-            local_28a->f04 += local_28a->f0C;
-            local_28a->f06 += local_28a->f0E;
-            local_28a->f08 += local_28a->f10;
+    oneClock = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    time = oneClock->frame;
+    if (time < 30) {
+        if (!battlePaused) {
+            slowSecondShapeStep = time + 1;
+            oneClock->x += oneClock->stepX;
+            oneClock->y += oneClock->stepY;
+            oneClock->z += oneClock->stepZ;
         }
-        local_80e = 0;
-        local_5Cg = 0;
-        local_18o = 0x1000;
-        local_1C = local_18o;
-        local_20n = local_1C;
+        fadeLevel = 0;
+        drawFlagsWord = 0;
+        scaleZ = 0x1000;
+        myScaleY = scaleZ;
+        curScaleX = myScaleY;
     } else {
-        local_24n -= 30;
-        if (local_24n < 15) {
-            local_80e = 0;
-            local_5Cg = 0;
-            local_18o = 0x1000;
-            local_1C = local_18o;
-            local_20n = local_1C;
+        time -= 30;
+        if (time < 15) {
+            fadeLevel = 0;
+            drawFlagsWord = 0;
+            scaleZ = 0x1000;
+            myScaleY = scaleZ;
+            curScaleX = myScaleY;
         } else {
-            local_24n -= 15;
-            if (local_24n < 15) {
-                if (!D_00DB2454) {
-                    if (!local_24n) {
-                        for (local_34p = 0; local_34p < 10; local_34p++) {
-                            if (D_00BD1B54 & 1 << local_34p) {
-                                func_005C00C8(local_34p);
+            time -= 15;
+            if (time < 15) {
+                if (!battlePaused) {
+                    if (!time) {
+                        for (slot = 0; slot < 10; slot++) {
+                            if (slowTargets & 1 << slot) {
+                                ShowTargetHit(slot);
                             }
                         }
-                        D_00BD2424 = 0;
-                        D_00BD2422 = D_00BD2424;
-                        D_00BD2420 = D_00BD2422;
+                        slowClockSpinZ = 0;
+                        slowClockSpinY = slowClockSpinZ;
+                        slowClockSpinX = slowClockSpinY;
                     }
-                    D_00BD2418 = local_24n + 1;
-                    D_00BD2420 += 260;
-                    D_00BD2422 += 135;
+                    slowThirdShapeStep = time + 1;
+                    slowClockSpinX += 260;
+                    slowClockSpinY += 135;
                 }
-                local_80e = (local_24n << 12) / 15;
-                local_5Cg = 8;
-                local_18o = local_24n * 0x3000 / 15 + 0x1000;
-                local_1C = local_18o;
-                local_20n = local_1C;
+                fadeLevel = (time << 12) / 15;
+                drawFlagsWord = 8;
+                scaleZ = time * 0x3000 / 15 + 0x1000;
+                myScaleY = scaleZ;
+                curScaleX = myScaleY;
             } else {
-                local_28a->f00 = 0xffff;
+                oneClock->state = 0xffff;
                 return;
             }
         }
     }
-    D_00BD23FA = local_28a->f04;
-    D_00BD23FE = local_28a->f06;
-    D_00BD2402 = local_28a->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00BD23E8, (S_00660E0B_8 *)(int)local_7Ch);
-    local_24n = local_28a->f02;
-    if (local_24n < 30) {
+    slowClockMatrixX = oneClock->x;
+    slowClockMatrixY = oneClock->y;
+    slowClockMatrixZ = oneClock->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, slowClockMatrix, (PsxMatrixNode *)theClockRow0);
+    time = oneClock->frame;
+    if (time < 30) {
     } else {
-        local_24n -= 30;
-        if (local_24n < 15) {
-            local_90f = ((local_24n << 12) + local_7Ch[0] * (15 - local_24n)) / 15;
-            local_8Ci = local_78e[1] * (15 - local_24n) / 15;
-            local_88g = local_70c[0] * (15 - local_24n) / 15;
-            func_00663370((P_00A21A58 *)(int)&local_90f, (P_00A21A58 *)(int)&local_90f);
-            local_7Ch[0] = local_90f;
-            local_78e[1] = local_8Ci;
-            local_70c[0] = local_88g;
-            local_A0b = local_7Ch[1] * (15 - local_24n) / 15;
-            local_9Ck = local_74f[0];
-            local_98i = local_70c[1];
-            func_00663370((P_00A21A58 *)(int)&local_A0b, (P_00A21A58 *)(int)&local_A0b);
-            local_7Ch[1] = local_A0b;
-            local_74f[0] = local_9Ck;
-            local_70c[1] = local_98i;
-            func_0066365F((P_00A97BB4 *)(int)&local_90f, (P_00A97BB4 *)(int)&local_A0b, (P_00A21A58 *)(int)&local_10l);
-            func_00663370((P_00A21A58 *)(int)&local_10l, (P_00A21A58 *)(int)&local_10l);
-            local_78e[0] = local_10l;
-            local_74f[1] = local_Cl;
-            local_6Cf = local_8i;
+        time -= 30;
+        if (time < 15) {
+            firstColumnX = ((time << 12) + theClockRow0[0] * (15 - time)) / 15;
+            firstColumnY = termsB[1] * (15 - time) / 15;
+            firstColumnZ = clockTerms3Space[0] * (15 - time) / 15;
+            PsxVectorNormal((EffectScratchWork *)&firstColumnX, (EffectScratchWork *)&firstColumnX);
+            theClockRow0[0] = firstColumnX;
+            termsB[1] = firstColumnY;
+            clockTerms3Space[0] = firstColumnZ;
+            columnYx = theClockRow0[1] * (15 - time) / 15;
+            secondColumnY = clockTerms2Local[0];
+            secondColumnZ = clockTerms3Space[1];
+            PsxVectorNormal((EffectScratchWork *)&columnYx, (EffectScratchWork *)&columnYx);
+            theClockRow0[1] = columnYx;
+            clockTerms2Local[0] = secondColumnY;
+            clockTerms3Space[1] = secondColumnZ;
+            PsxOuterProduct12((ScaleWork *)&firstColumnX, (ScaleWork *)&columnYx, (EffectScratchWork *)&thisColumnZx);
+            PsxVectorNormal((EffectScratchWork *)&thisColumnZx, (EffectScratchWork *)&thisColumnZx);
+            termsB[0] = thisColumnZx;
+            clockTerms2Local[1] = thirdColumnYValue;
+            thisTermLast = columnZzValue;
         } else {
-            local_7Ch[0] = 0x1000;
-            local_90f = local_7Ch[0];
-            local_70c[0] = 0;
-            local_88g = local_70c[0];
-            local_78e[1] = local_88g;
-            local_8Ci = local_78e[1];
-            local_A0b = 0;
-            local_9Ck = local_74f[0];
-            local_98i = local_70c[1];
-            func_00663370((P_00A21A58 *)(int)&local_A0b, (P_00A21A58 *)(int)&local_A0b);
-            local_7Ch[1] = local_A0b;
-            local_74f[0] = local_9Ck;
-            local_70c[1] = local_98i;
-            func_0066365F((P_00A97BB4 *)(int)&local_90f, (P_00A97BB4 *)(int)&local_A0b, (P_00A21A58 *)(int)&local_10l);
-            func_00663370((P_00A21A58 *)(int)&local_10l, (P_00A21A58 *)(int)&local_10l);
-            local_78e[0] = local_10l;
-            local_74f[1] = local_Cl;
-            local_6Cf = local_8i;
-            func_00662598((P_009E5084 *)&D_00BD2420, (S_005D2B8F_C *)(int)local_58a);
-            func_006619F6((S_00663133_8 *)(int)local_7Ch, (S_005D2B8F_C *)(int)local_58a);
+            theClockRow0[0] = 0x1000;
+            firstColumnX = theClockRow0[0];
+            clockTerms3Space[0] = 0;
+            firstColumnZ = clockTerms3Space[0];
+            termsB[1] = firstColumnZ;
+            firstColumnY = termsB[1];
+            columnYx = 0;
+            secondColumnY = clockTerms2Local[0];
+            secondColumnZ = clockTerms3Space[1];
+            PsxVectorNormal((EffectScratchWork *)&columnYx, (EffectScratchWork *)&columnYx);
+            theClockRow0[1] = columnYx;
+            clockTerms2Local[0] = secondColumnY;
+            clockTerms3Space[1] = secondColumnZ;
+            PsxOuterProduct12((ScaleWork *)&firstColumnX, (ScaleWork *)&columnYx, (EffectScratchWork *)&thisColumnZx);
+            PsxVectorNormal((EffectScratchWork *)&thisColumnZx, (EffectScratchWork *)&thisColumnZx);
+            termsB[0] = thisColumnZx;
+            clockTerms2Local[1] = thirdColumnYValue;
+            thisTermLast = columnZzValue;
+            PsxRotMatrixYXZ((EffectScratchVector *)&slowClockSpinX, (PsxMatrix *)turnMatrixSpace);
+            PsxMulMatrix((PsxTurnMatrix *)theClockRow0, (PsxMatrix *)turnMatrixSpace);
         }
     }
-    func_00662E50((S_005D2B8F_C *)(int)local_7Ch, (P_00A97BB4 *)(int)&local_20n);
-    func_00663133((S_00663133_8 *)(int)local_7Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_7Ch);
-    func_00662E1F(0, 0, 0);
-    D_008F3774 = local_5Cg | 0x80;
-    D_008F377A = local_80e;
-    if (local_5Cg & 8) {
-        D_008F3770 = func_00688905(1, D_00BD2410);
-        D_008F3780 = func_00688905(3, D_00BD2410);
+    PsxScaleMatrix((PsxMatrix *)theClockRow0, (ScaleWork *)&curScaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)theClockRow0);
+    PsxSetTransMatrix((PsxMatrixNode *)theClockRow0);
+    PsxSetFarColour(0, 0, 0);
+    slowClockFlags = drawFlagsWord | 0x80;
+    slowClockFade = fadeLevel;
+    if (drawFlagsWord & 8) {
+        slowClockModel = GetDrawingOfSet(1, slowDrawings);
+        slowHandModel = GetDrawingOfSet(3, slowDrawings);
     } else {
-        D_008F3770 = func_00688905(0, D_00BD2410);
-        D_008F3780 = func_00688905(2, D_00BD2410);
+        slowClockModel = GetDrawingOfSet(0, slowDrawings);
+        slowHandModel = GetDrawingOfSet(2, slowDrawings);
     }
-    if (D_008F3770) {
-        func_006735AA((int)func_005B4D9A, D_008F3770->f04);
+    if (slowClockModel) {
+        ForEachVertexWithNormal((int)BendSlowClockVertex, (DrawnPolygonSet *)slowClockModel->contents);
     }
-    D_00BD1B50 = func_005D1B14((S_005D1B14_8 *)&D_008F3770, D_00BD27D8 + 112, 12, D_00BD1B50);
-    local_30p[1] = 0;
-    local_30p[0] = local_30p[1];
-    local_2Cd = -(local_28a->f02 * 256);
-    func_00662598((P_009E5084 *)(int)local_30p, (S_005D2B8F_C *)(int)local_58a);
-    *(int *)((char *)local_40c + 2) = 0;
-    *(int *)((char *)local_48a + 6) = *(int *)((char *)local_40c + 2);
-    *(int *)((char *)local_48a + 2) = *(int *)((char *)local_48a + 6);
-    func_00661945((S_005D2B8F_C *)(int)local_7Ch, (char *)(int)local_58a, (S_00660E0B_8 *)(int)local_58a);
-    func_00663133((S_00663133_8 *)(int)local_58a);
-    func_006631C7((S_00660E0B_8 *)(int)local_58a);
-    func_00662E1F(0, 0, 0);
-    D_008F3784 = local_5Cg | 0x80;
-    D_008F378A = local_80e;
-    D_00BD1B50 = func_005D1B14((S_005D1B14_8 *)&D_008F3780, D_00BD27D8 + 112, 12, D_00BD1B50);
-    if (!D_00DB2454) {
-        local_28a->f02++;
+    slowPacketPointer = DrawEffectModel((ModelDrawRequest *)&slowClockModel, battleOrderingTable + 112, 12, slowPacketPointer);
+    handAngles[1] = 0;
+    handAngles[0] = handAngles[1];
+    handTurnZ = -(oneClock->frame * 256);
+    PsxRotMatrixYXZ((EffectScratchVector *)handAngles, (PsxMatrix *)turnMatrixSpace);
+    *(int *)((char *)thisHandDepth + 2) = 0;
+    *(int *)((char *)oneTurnMatrixShift + 6) = *(int *)((char *)thisHandDepth + 2);
+    *(int *)((char *)oneTurnMatrixShift + 2) = *(int *)((char *)oneTurnMatrixShift + 6);
+    PsxCompMatrix((PsxMatrix *)theClockRow0, (char *)turnMatrixSpace, (PsxMatrixNode *)turnMatrixSpace);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrixSpace);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrixSpace);
+    PsxSetFarColour(0, 0, 0);
+    slowHandFlags = drawFlagsWord | 0x80;
+    slowHandFade = fadeLevel;
+    slowPacketPointer = DrawEffectModel((ModelDrawRequest *)&slowHandModel, battleOrderingTable + 112, 12, slowPacketPointer);
+    if (!battlePaused) {
+        oneClock->frame++;
     }
 }

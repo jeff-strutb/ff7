@@ -1,116 +1,138 @@
 #include "game.h"
 
-/* @draft 0x005D0FC0 ff7 func_005D0FC0 */
-void func_005D0FC0(int arg0, int arg1)
+/* WHAT IT DOES: Loads the scene of a battle: its three kinds of enemies, their attacks and
+ *      scripts, and the one formation of four that is wanted.
+ * HOW: Works in three steps, so that it can wait between frames. The first finds the block of 8
+ *      KB in scene.bin that holds the scene and reads it. The second calls the given routine
+ *      until the battle animations are done, or is passed over without one. The third unpacks
+ *      the scene and copies its parts to their places. A formation is one of the four of its
+ *      scene. When the battle allows a first strike and the formation has the flag for it, the
+ *      party strikes first. In the arena the stage is number 37, the opening camera is one of
+ *      96 to 99 by chance, the enemies have twice their HP, and their strength and magic grow
+ *      by a quarter. When flag 4 of the formation is clear, or the battle forbids it, the party
+ *      can not run away. After a first strike or an attack of kind 3 the escape counter is 1.
+ * Entry: the number of the battle, and a routine to run while waiting, or 0.
+ * Exit: nothing; sceneLoadDone is set when all is in place. */
+/* @implements 0x005D0FC0 ff7 LoadBattleScene */
+void LoadBattleScene(int battle, int waitRoutineArg)
 {
-    int local_1F60j[51];
-    int local_1E94i;
-    int local_1E90i[2];
-    int local_1E88g[20];
-    int local_1E38l[48];
-    int local_1D78k[96];
-    int local_1BF8d[138];
-    int local_19D0i[224];
-    int local_1650[16];
-    int local_1610g[256];
-    int local_1210[128];
-    int local_1010o[1024];
-    int *local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int theSavedFolder[51];
+    int myEnemyKind;
+    int sceneData[2];
+    int oneSetups[20];
+    int cameras[48];
+    int enemy_places_room[96];
+    int curEnemyRecords[138];
+    int attackRecords[224];
+    int myAttackIds[16];
+    int attackNames[256];
+    int ownFormationScripts[128];
+    int enemyScripts[1024];
+    int *theBlock;
+    int blockNumber;
+    int size;
+    int sceneNumberNow;
 
-    switch (D_00BF806C) {
+    switch (sceneLoadStep) {
     case 0:
-        local_4i = arg0 / 4;
-        local_Cj = func_005D1419(local_4i);
-        func_005DFD78((int *)(int)local_1F60j);
-        func_00414E90((S_00428FFC_mC *)D_008F5038, local_Cj << 13, 0x2000, (int *)&D_00992A5C, 0);
-        func_005DFDC1((int *)(int)local_1F60j);
-        D_00BF8068 = local_4i - D_0098F3DC[local_Cj];
-        D_00BF806C = 1;
+        sceneNumberNow = battle / 4;
+        blockNumber = FindSceneBlock(sceneNumberNow);
+        EnterBattleDataDir(theSavedFolder);
+        LoadFilePart(sceneFileName, blockNumber << 13, 0x2000, (int *)&battleFileData, 0);
+        LeaveBattleDataDir(theSavedFolder);
+        sceneLoadIndex = sceneNumberNow - sceneBlockFirsts[blockNumber];
+        sceneLoadStep = 1;
     case 1:
-        if (arg1) {
-            ((int (*)())arg1)();
-            if (D_0099E218) {
-                D_0099E218 = 0;
-                D_00BF806C = 2;
+        if (waitRoutineArg) {
+            ((int (*)())waitRoutineArg)();
+            if (animationsDone) {
+                animationsDone = 0;
+                sceneLoadStep = 2;
             }
             break;
         }
-        D_00BF806C = 2;
+        sceneLoadStep = 2;
     case 2:
-        local_10n = (int *)D_00992A5C;
-        D_00BF8068 = local_10n[D_00BF8068];
-        local_8h = func_0041D270((u8 *)((int)local_10n + D_00BF8068 * 4), (u8 *)(int)local_1E90i);
-        func_0065F610((int)D_00992A5C, "C:\\FF7\\src\\Battle\\yama\\inits.cpp", 154);
-        D_00992A5C = 0;
-        D_00BF8068 = arg0 % 4;
-        func_005C7F70((int *)&D_00999DF8[0], (int *)(int)local_1E90i, 8);
-        func_005C7F70((int *)&D_00999E00, (int *)((int)local_1E88g + D_00BF8068 * 20), 20);
-        func_005C7F70((int *)&D_00999E14[0].f00, (int *)((int)local_1E38l + D_00BF8068 * 48), 48);
-        func_005C7F70((int *)&D_00999E44[0].f00, (int *)((int)local_1D78k + D_00BF8068 * 96), 96);
-        func_005C7F70((int *)D_0099A54C, (int *)(int)local_1BF8d, 552);
-        func_005C7F70((int *)D_0099A774, (int *)(int)local_19D0i, 896);
-        func_005C7F70((int *)&D_0099AAF4[0], (int *)(int)local_1650, 64);
-        func_005C7F70((int *)D_0099AB34, (int *)(int)local_1610g, 0x400);
-        func_005C7F70((int *)D_0099B1AC, (int *)(int)local_1210, 512);
-        func_005C7F70((int *)D_0099B3AC, (int *)(int)local_1010o, 0x1000);
-        if (D_00999F56 & 4 && (D_00999E10 & 0x10 && !D_00999E12)) {
-            D_00999E12 = 1;
+        theBlock = (int *)battleFileData;
+        sceneLoadIndex = theBlock[sceneLoadIndex];
+        size = UnpackGzip((u8 *)((int)theBlock + sceneLoadIndex * 4), (u8 *)sceneData);
+        FreeMemory((int)battleFileData, "C:\\FF7\\src\\Battle\\yama\\inits.cpp", 154);
+        battleFileData = 0;
+        sceneLoadIndex = battle % 4;
+        CopyWords((int *)&sceneEnemyIds[0], sceneData, 8);
+        CopyWords((int *)&battleSetup, (int *)((int)oneSetups + sceneLoadIndex * 20), 20);
+        CopyWords((int *)&formationCameras[0].eyeX, (int *)((int)cameras + sceneLoadIndex * 48), 48);
+        CopyWords((int *)&formationEnemies[0].enemy, (int *)((int)enemy_places_room + sceneLoadIndex * 96), 96);
+        CopyWords((int *)sceneEnemies, curEnemyRecords, 552);
+        CopyWords((int *)sceneAttacks, attackRecords, 896);
+        CopyWords((int *)&sceneAttackIds[0], myAttackIds, 64);
+        CopyWords((int *)sceneAttackNames, attackNames, 0x400);
+        CopyWords((int *)formationAiScripts, ownFormationScripts, 512);
+        CopyWords((int *)enemyAiScripts, enemyScripts, 0x1000);
+        if (battleModeFlags & 4 && (formationFlags & 0x10 && !battleFormation)) {
+            battleFormation = 1;
         }
-        D_0099C3D0 = D_007AD5E0[D_00999E12];
-        if (D_00999F56 & 0x40) {
-            D_00999E10 |= 4;
-            D_00999E00 = 37;
-            D_00999E13 = (func_005C8B11() & 3) + 96;
-            D_00999E04 = 1;
-            for (local_1E94i = 0; local_1E94i < 3; local_1E94i++) {
-                D_0099A570[local_1E94i].f80 *= 2;
-                D_0099A570[local_1E94i].f00 = func_005D145B(D_0099A570[local_1E94i].f00);
-                D_0099A570[local_1E94i].f02 = func_005D145B(D_0099A570[local_1E94i].f02);
+        battleAttackType = battleAttackTypes[battleFormation];
+        if (battleModeFlags & 0x40) {
+            formationFlags |= 4;
+            battleSetup = 37;
+            openingCamera = (BattleRandomByte() & 3) + 96;
+            formationEscapeCounter = 1;
+            for (myEnemyKind = 0; myEnemyKind < 3; myEnemyKind++) {
+                sceneEnemyStats[myEnemyKind].maxHp *= 2;
+                sceneEnemyStats[myEnemyKind].strength = RaiseArenaEnemyStat(sceneEnemyStats[myEnemyKind].strength);
+                sceneEnemyStats[myEnemyKind].magic = RaiseArenaEnemyStat(sceneEnemyStats[myEnemyKind].magic);
             }
-        } else if (D_00999F56 & 8) {
-            D_00999E10 &= 0xfffb;
+        } else if (battleModeFlags & 8) {
+            formationFlags &= 0xfffb;
         }
-        if (!(D_00999E10 & 4)) {
-            D_00999F56 |= 8;
+        if (!(formationFlags & 4)) {
+            battleModeFlags |= 8;
         }
-        D_0099C3BA = D_00999E04;
-        if (D_0099C3D0 == 1 || D_0099C3D0 == 3) {
-            D_0099C3BA = 1;
+        escapeCounter = formationEscapeCounter;
+        if (battleAttackType == 1 || battleAttackType == 3) {
+            escapeCounter = 1;
         }
-        D_0099C3BE = D_0099C3BA;
-        D_00BF806C = 0;
-        D_0099A080 = 1;
+        escapeCounterSeen = escapeCounter;
+        sceneLoadStep = 0;
+        sceneLoadDone = 1;
         break;
     default:
-        D_00BF806C = 0;
-        D_0099A080 = 1;
+        sceneLoadStep = 0;
+        sceneLoadDone = 1;
     }
 }
 
-/* @draft 0x005D1419 ff7 func_005D1419 */
-int func_005D1419(int arg0)
+/* WHAT IT DOES: Finds the block of scene.bin that holds a scene.
+ * HOW: Goes through the 64 first scene numbers until one is higher than the scene wanted, and
+ *      takes the block before it.
+ * Entry: the number of the scene.
+ * Exit: the number of the block. */
+/* @implements 0x005D1419 ff7 FindSceneBlock */
+int FindSceneBlock(int scene)
 {
-    u32 local_8a;
-    int local_4i;
+    u32 block;
+    int found;
 
-    for (local_8a = 1; local_8a < 64; local_8a++) {
-        if (arg0 < D_0098F3DC[local_8a]) {
+    for (block = 1; block < 64; block++) {
+        if (scene < sceneBlockFirsts[block]) {
             break;
         }
     }
-    local_4i = local_8a - 1;
-    return local_4i;
+    found = block - 1;
+    return found;
 }
 
-/* @draft 0x005D145B ff7 func_005D145B */
-int func_005D145B(int arg0)
+/* WHAT IT DOES: Raises a strength or magic value of an enemy for the arena.
+ * HOW: Gives five quarters of the value, but not more than 255.
+ * Entry: the value.
+ * Exit: the raised value. */
+/* @implements 0x005D145B ff7 RaiseArenaEnemyStat */
+int RaiseArenaEnemyStat(int stat)
 {
-    arg0 = arg0 * 125 / 100;
-    if (arg0 > 255) {
-        arg0 = 255;
+    stat = stat * 125 / 100;
+    if (stat > 255) {
+        stat = 255;
     }
-    return arg0;
+    return stat;
 }

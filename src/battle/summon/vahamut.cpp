@@ -1,523 +1,586 @@
 #include "game.h"
 
-/* @draft 0x00497700 ff7 func_00497700 */
-void func_00497700(void)
+/* WHAT IT DOES: Loads the drawings of this summon: 28 drawings (flashes, sky, wind, breath,
+ *      rings of light and explosions) from the folder SUMMON/VAHAMUT.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0. The sounds of the summon are loaded as well.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x00497700 ff7 LoadBahamutDrawings */
+void LoadBahamutDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00AA1138) {
-        local_E4o = 28;
-        local_4i = (S_00428FFC_mC *)D_007F2638;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SUMMON/VAHAMUT", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AA1138, local_18e);
-        func_0073F54D(D_007F1D18);
+    if (battleResources && !bahamutDrawings) {
+        fileCount = 28;
+        files = bahamutDrawingFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SUMMON/VAHAMUT", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&bahamutDrawings, (void *)drawResources);
+        LoadSoundSets(bahamutSounds);
     }
 }
 
-/* @draft 0x004977A1 ff7 func_004977A1 */
-void func_004977A1(int arg0, S_004977A1_C *arg1, S_004977A1_10 *arg2)
+/* WHAT IT DOES: Moves one corner of the model of the sky towards its place in a second shape.
+ * HOW: The share of the way is a counter in 40ths, which goes up to 30. It starts from the
+ *      corner's own place each time. ForEachVertexWithNormal calls it for every corner.
+ * Entry: the number of the corner, its own place, and where the new place goes.
+ * Exit: nothing; the new place is set. */
+/* @implements 0x004977A1 ff7 BendBahamutSky */
+void BendBahamutSky(int corner, FloatVector *ownPlace, FloatVector *newPlace)
 {
-    float local_8a;
-    S_004977A1_m4 *local_4i;
+    float share;
+    PsxShortVector *goal;
 
-    local_8a = (float)D_00AA10E8 / 40.0f;
-    local_4i = (S_004977A1_m4 *)((int)D_007F1D30 + arg0 * 8);
-    arg2->f00 = ((float)local_4i->f00 - arg1->f00) * local_8a + arg1->f00;
-    arg2->f04 = ((float)local_4i->f02 - arg1->f04) * local_8a + arg1->f04;
-    arg2->f08 = ((float)local_4i->f04 - arg1->f08) * local_8a + arg1->f08;
+    share = (float)bahamutSkyBend / 40.0f;
+    goal = (PsxShortVector *)((int)bahamutSkyShape + corner * 8);
+    newPlace->x = ((float)goal->x - ownPlace->x) * share + ownPlace->x;
+    newPlace->y = ((float)goal->y - ownPlace->y) * share + ownPlace->y;
+    newPlace->z = ((float)goal->z - ownPlace->z) * share + ownPlace->z;
 }
 
-/* @draft 0x00497829 ff7 func_00497829 */
-int func_00497829(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and sounds of the summon Bahamut.
+ * HOW: Keeps the place for the next packet, loads the drawings when needed, puts the corners of
+ *      the sky back to their own places and starts the scene.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x00497829 ff7 StartBahamutSummon */
+int StartBahamutSummon(int targetMask, int actor)
 {
-    P_00824EA0 *local_4i;
+    DrawingList *skyModel;
 
-    D_00AA10DC = func_00666D07();
-    func_00497700();
-    local_4i = func_00688905(2, D_00AA1138);
-    if (local_4i) {
-        D_00AA10E8 = 0;
-        func_006735AA((int)func_004977A1, local_4i->f04);
+    bahamutPacketPointer = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    LoadBahamutDrawings();
+    skyModel = GetDrawingOfSet(2, bahamutDrawings);
+    if (skyModel) {
+        bahamutSkyBend = 0;
+        ForEachVertexWithNormal((int)BendBahamutSky, (DrawnPolygonSet *)skyModel->contents);
     }
-    func_00497889(arg0, arg1);
+    StartBahamutScene(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x00497889 ff7 func_00497889 */
-void func_00497889(int arg0, int arg1)
+/* WHAT IT DOES: Starts Bahamut himself, the scene and the camera.
+ * HOW: The scene has its middle on the line x = 0, 10000 units from the middle of the targets
+ *      on the actor's side, and is turned round when the actor has the larger z. The turn is
+ *      not put back to 0 in the other case. One of two camera scripts is taken at random. Bit 8
+ *      of the stage's hide flags is set.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing; the tasks run. */
+/* @implements 0x00497889 ff7 StartBahamutScene */
+void StartBahamutScene(int targetMask, int actor)
 {
-    int local_8a;
-    s16 local_4i;
+    int middle;
+    s16 centreZ;
 
-    func_005BFE39(D_00AA10D4 = arg0, (S_005BFE39_C *)(int)&local_8a);
-    if (local_4i < D_00BD2828[arg1].f16A) {
-        D_00AA1052 = local_4i + 0x2710;
-        D_00AA1142 = 0x800;
+    GetTargetsCentre(bahamutTargetMask = targetMask, (PointWork *)&middle);
+    if (centreZ < battleActorStates[actor].z) {
+        bahamutSceneZ = centreZ + 0x2710;
+        bahamutSceneTurnY = 0x800;
     } else {
-        D_00AA1052 = local_4i - 0x2710;
+        bahamutSceneZ = centreZ - 0x2710;
     }
-    func_00662598((P_009E5084 *)D_00AA1140, (S_005D2B8F_C *)D_00AA1038);
-    func_005BEBC0((int)func_0049AD5C);
-    func_005BEBC0((int)func_00498A06);
+    PsxRotMatrixYXZ((EffectScratchVector *)bahamutSceneTurn, (PsxMatrix *)bahamutSceneMatrix);
+    StartEffectTask((int)MoveBahamut);
+    StartEffectTask((int)RunBahamutScene);
     if (rand() & 0x100) {
-        func_00497967((int)D_007F2870, (int)D_00AA1038, arg1);
+        StartBahamutCamera((int)bahamutCameraScriptA, (int)bahamutSceneMatrix, actor);
     } else {
-        func_00497967((int)D_007F29A0, (int)D_00AA1038, arg1);
+        StartBahamutCamera((int)bahamutCameraScriptB, (int)bahamutSceneMatrix, actor);
     }
-    D_00BEE214 |= 8;
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x00497967 ff7 func_00497967 */
-void func_00497967(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera of Bahamut by a script.
+ * HOW: The number of the acting actor is kept in the texturePage of the task; the script uses
+ *      it where it names no actor.
+ * Entry: the script, the matrix the places of the script are seen from, and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00497967 ff7 StartBahamutCamera */
+void StartBahamutCamera(int scriptArg, int sceneMatrix, int actor)
 {
-    S_00497967_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_00497967_m4 *)(func_005BEBC0((int)func_004979A7) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunBahamutCamera)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = actor;
 }
 
-/* @draft 0x004979A7 ff7 func_004979A7 */
-void func_004979A7(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of Bahamut.
+ * HOW: Eye and target each have a record with a command that runs for some frames. When one has
+ *      no frames left, words are read from the script; bit 0x40 of a command is for the eye. 0
+ *      waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance to the other
+ *      point changes evenly, 4 goes there with a steady pull, 5 goes there along an ease curve,
+ *      6 hangs the point on an actor and a part of its body, 7 lets go of it, 8 sets the view
+ *      distance, 9 leaves the camera alone for some frames; any other word ends the task. Then
+ *      both points move on by a frame. The places are carried through the matrix of the scene;
+ *      a point that hangs on an actor is only turned by it and then added to the actor's place.
+ *      Without a matrix the places are used as they are.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing; cameraEye and cameraTarget are set. */
+/* @implements 0x004979A7 ff7 RunBahamutCamera */
+void RunBahamutCamera(void)
 {
-    s16 local_12C;
-    int unused_128l[66];
-    S_004979A7_m20 *local_20f;
-    int unused_1Cc;
-    P_009E5084 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_004979A7_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 word;
+    int curUnused[66];
+    PsxShortVector *otherEnd;
+    int notUsed;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *thisWide;
+    int progress;
 
-    local_Ci = (S_004979A7_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_20f = (S_004979A7_m20 *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_20f + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00AA110A = 0;
-            D_00AA10A2 = 0;
-            D_00AA1114 = 0xffff;
-            D_00AA10AC = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)place + 8);
+    thisWide = (EffectScratchWork *)((int)otherEnd + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            bahamutCameraEyeCommandFrames = 0;
+            bahamutCameraTargetCommandFrames = 0;
+            bahamutCameraEyeActor = 0xffff;
+            bahamutCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00AA110A || !D_00AA10A2) {
-            local_12C = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_12C & 0x40) {
-                D_00AA10EC = (P_00AA10EC *)&D_00AA1108;
-                D_00AA10F4 = (P_00AA10F4 *)&D_00AA10A0;
+        while (!bahamutCameraEyeCommandFrames || !bahamutCameraTargetCommandFrames) {
+            word = *cameraTask->script;
+            cameraTask->script++;
+            if (word & 0x40) {
+                bahamutMovingPoint = (BahamutCameraPoint *)&bahamutCameraEye;
+                bahamutOtherPoint = (BahamutCameraPoint *)&bahamutCameraTarget;
             } else {
-                D_00AA10EC = (P_00AA10EC *)&D_00AA10A0;
-                D_00AA10F4 = (P_00AA10F4 *)&D_00AA1108;
+                bahamutMovingPoint = (BahamutCameraPoint *)&bahamutCameraTarget;
+                bahamutOtherPoint = (BahamutCameraPoint *)&bahamutCameraEye;
             }
-            D_00AA10EC->f00 = local_12C & ~0xc0;
-            switch ((u32)D_00AA10EC->f00) {
+            bahamutMovingPoint->command = word & ~0xc0;
+            switch ((u32)bahamutMovingPoint->command) {
             case 0:
-                D_00AA10EC->f02 = func_004988ED((int *)((int)local_Ci + 12));
+                bahamutMovingPoint->framesLeft = ReadBahamutCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00AA10EC->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00AA10EC->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00AA10EC->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                bahamutMovingPoint->x = *cameraTask->script;
+                cameraTask->script++;
+                bahamutMovingPoint->y = *cameraTask->script;
+                cameraTask->script++;
+                bahamutMovingPoint->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00AA10EC->f02 = func_004988ED((int *)((int)local_Ci + 12));
-                D_00AA10EC->f20 = (*local_Ci->f0C - D_00AA10EC->f10) / D_00AA10EC->f02;
-                local_Ci->f0C++;
-                D_00AA10EC->f22 = (*local_Ci->f0C - D_00AA10EC->f12) / D_00AA10EC->f02;
-                local_Ci->f0C++;
-                D_00AA10EC->f24 = (*local_Ci->f0C - D_00AA10EC->f14) / D_00AA10EC->f02;
-                local_Ci->f0C++;
+                bahamutMovingPoint->framesLeft = ReadBahamutCameraFrames((int *)((int)cameraTask + 12));
+                bahamutMovingPoint->stepX = (*cameraTask->script - bahamutMovingPoint->x) / bahamutMovingPoint->framesLeft;
+                cameraTask->script++;
+                bahamutMovingPoint->stepY = (*cameraTask->script - bahamutMovingPoint->y) / bahamutMovingPoint->framesLeft;
+                cameraTask->script++;
+                bahamutMovingPoint->stepZ = (*cameraTask->script - bahamutMovingPoint->z) / bahamutMovingPoint->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00AA10F4->f10 - D_00AA10EC->f10;
-                local_18e->f02 = D_00AA10F4->f12 - D_00AA10EC->f12;
-                local_18e->f04 = D_00AA10F4->f14 - D_00AA10EC->f14;
-                D_00AA10EC->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00AA10EC + 24) = *(Block8 *)((char *)D_00AA10EC + 16);
-                D_00AA10EC->f02 = func_004988ED((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00AA10EC->f20 = (local_18e->f00 - D_00AA10EC->f10) / D_00AA10EC->f02;
-                D_00AA10EC->f22 = (local_18e->f02 - D_00AA10EC->f12) / D_00AA10EC->f02;
-                D_00AA10EC->f24 = (local_18e->f04 - D_00AA10EC->f14) / D_00AA10EC->f02;
-                switch (D_00AA10F4->f00) {
+                place->x = bahamutOtherPoint->x - bahamutMovingPoint->x;
+                place->y = bahamutOtherPoint->y - bahamutMovingPoint->y;
+                place->z = bahamutOtherPoint->z - bahamutMovingPoint->z;
+                bahamutMovingPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)bahamutMovingPoint + 24) = *(Block8 *)((char *)bahamutMovingPoint + 16);
+                bahamutMovingPoint->framesLeft = ReadBahamutCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script;
+                cameraTask->script++;
+                place->y = *cameraTask->script;
+                cameraTask->script++;
+                place->z = *cameraTask->script;
+                cameraTask->script++;
+                bahamutMovingPoint->stepX = (place->x - bahamutMovingPoint->x) / bahamutMovingPoint->framesLeft;
+                bahamutMovingPoint->stepY = (place->y - bahamutMovingPoint->y) / bahamutMovingPoint->framesLeft;
+                bahamutMovingPoint->stepZ = (place->z - bahamutMovingPoint->z) / bahamutMovingPoint->framesLeft;
+                switch (bahamutOtherPoint->command) {
                 case 2:
-                    local_20f->f00 = D_00AA10F4->f10 + D_00AA10F4->f20 * D_00AA10F4->f02;
-                    local_20f->f02 = D_00AA10F4->f12 + D_00AA10F4->f22 * D_00AA10F4->f02;
-                    local_20f->f04 = D_00AA10F4->f14 + D_00AA10F4->f24 * D_00AA10F4->f02;
+                    otherEnd->x = bahamutOtherPoint->x + bahamutOtherPoint->stepX * bahamutOtherPoint->framesLeft;
+                    otherEnd->y = bahamutOtherPoint->y + bahamutOtherPoint->stepY * bahamutOtherPoint->framesLeft;
+                    otherEnd->z = bahamutOtherPoint->z + bahamutOtherPoint->stepZ * bahamutOtherPoint->framesLeft;
                     break;
                 default:
-                    local_20f->f00 = D_00AA10F4->f10;
-                    local_20f->f02 = D_00AA10F4->f12;
-                    local_20f->f04 = D_00AA10F4->f14;
+                    otherEnd->x = bahamutOtherPoint->x;
+                    otherEnd->y = bahamutOtherPoint->y;
+                    otherEnd->z = bahamutOtherPoint->z;
                 }
-                local_18e->f00 -= local_20f->f00;
-                local_18e->f02 -= local_20f->f02;
-                local_18e->f04 -= local_20f->f04;
-                D_00AA10EC->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00AA10EC->f04) / D_00AA10EC->f02;
+                place->x -= otherEnd->x;
+                place->y -= otherEnd->y;
+                place->z -= otherEnd->z;
+                bahamutMovingPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - bahamutMovingPoint->progress) / bahamutMovingPoint->framesLeft;
                 break;
             case 4:
-                D_00AA10EC->f02 = func_004988ED((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00AA10EC->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00AA10EC->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00AA10EC->f14;
-                local_Ci->f0C++;
-                D_00AA10EC->f18 = (local_18e->f00 - D_00AA10EC->f20 * D_00AA10EC->f02) * 2 / (D_00AA10EC->f02 * D_00AA10EC->f02);
-                D_00AA10EC->f1A = (local_18e->f02 - D_00AA10EC->f22 * D_00AA10EC->f02) * 2 / (D_00AA10EC->f02 * D_00AA10EC->f02);
-                D_00AA10EC->f1C = (local_18e->f04 - D_00AA10EC->f24 * D_00AA10EC->f02) * 2 / (D_00AA10EC->f02 * D_00AA10EC->f02);
+                bahamutMovingPoint->framesLeft = ReadBahamutCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script - bahamutMovingPoint->x;
+                cameraTask->script++;
+                place->y = *cameraTask->script - bahamutMovingPoint->y;
+                cameraTask->script++;
+                place->z = *cameraTask->script - bahamutMovingPoint->z;
+                cameraTask->script++;
+                bahamutMovingPoint->baseX = (place->x - bahamutMovingPoint->stepX * bahamutMovingPoint->framesLeft) * 2 / (bahamutMovingPoint->framesLeft * bahamutMovingPoint->framesLeft);
+                bahamutMovingPoint->baseY = (place->y - bahamutMovingPoint->stepY * bahamutMovingPoint->framesLeft) * 2 / (bahamutMovingPoint->framesLeft * bahamutMovingPoint->framesLeft);
+                bahamutMovingPoint->baseZ = (place->z - bahamutMovingPoint->stepZ * bahamutMovingPoint->framesLeft) * 2 / (bahamutMovingPoint->framesLeft * bahamutMovingPoint->framesLeft);
                 break;
             case 5:
-                D_00AA10EC->f02 = func_004988ED((int *)((int)local_Ci + 12));
-                D_00AA10EC->f28 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00AA10EC->f04 = 0;
-                D_00AA10EC->f08 = 0x1000 / D_00AA10EC->f02;
-                D_00AA10EC->f18 = D_00AA10EC->f10;
-                D_00AA10EC->f1A = D_00AA10EC->f12;
-                D_00AA10EC->f1C = D_00AA10EC->f14;
-                D_00AA10EC->f20 = *local_Ci->f0C - D_00AA10EC->f10;
-                local_Ci->f0C++;
-                D_00AA10EC->f22 = *local_Ci->f0C - D_00AA10EC->f12;
-                local_Ci->f0C++;
-                D_00AA10EC->f24 = *local_Ci->f0C - D_00AA10EC->f14;
-                local_Ci->f0C++;
+                bahamutMovingPoint->framesLeft = ReadBahamutCameraFrames((int *)((int)cameraTask + 12));
+                bahamutMovingPoint->easeCurve = *cameraTask->script;
+                cameraTask->script++;
+                bahamutMovingPoint->progress = 0;
+                bahamutMovingPoint->progressStep = 0x1000 / bahamutMovingPoint->framesLeft;
+                bahamutMovingPoint->baseX = bahamutMovingPoint->x;
+                bahamutMovingPoint->baseY = bahamutMovingPoint->y;
+                bahamutMovingPoint->baseZ = bahamutMovingPoint->z;
+                bahamutMovingPoint->stepX = *cameraTask->script - bahamutMovingPoint->x;
+                cameraTask->script++;
+                bahamutMovingPoint->stepY = *cameraTask->script - bahamutMovingPoint->y;
+                cameraTask->script++;
+                bahamutMovingPoint->stepZ = *cameraTask->script - bahamutMovingPoint->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00AA10EC->f0C = *local_Ci->f0C++)) {
-                    D_00AA10EC->f0C = local_Ci->f14;
+                if (!(bahamutMovingPoint->actor = *cameraTask->script++)) {
+                    bahamutMovingPoint->actor = cameraTask->actorOrPage;
                 }
-                D_00AA10EC->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                bahamutMovingPoint->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00AA10EC->f0C = 0xffff;
+                bahamutMovingPoint->actor = 0xffff;
                 break;
             case 9:
-                D_00AA10EC->f02 = func_004988ED((int *)((int)local_Ci + 12));
+                bahamutMovingPoint->framesLeft = ReadBahamutCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 8:
-                D_00BF762C = *local_Ci->f0C;
-                local_Ci->f0C++;
+                battleViewDistance = *cameraTask->script;
+                cameraTask->script++;
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00AA10EC = (P_00AA10EC *)&D_00AA1108;
-        D_00AA10F4 = (P_00AA10F4 *)&D_00AA10A0;
-        for (local_14c = 0; local_14c < 2; local_14c++) {
-            switch ((u32)D_00AA10EC->f00) {
+        bahamutMovingPoint = (BahamutCameraPoint *)&bahamutCameraEye;
+        bahamutOtherPoint = (BahamutCameraPoint *)&bahamutCameraTarget;
+        for (side = 0; side < 2; side++) {
+            switch ((u32)bahamutMovingPoint->command) {
             case 0:
                 break;
             case 4:
-                D_00AA10EC->f20 += D_00AA10EC->f18;
-                D_00AA10EC->f22 += D_00AA10EC->f1A;
-                D_00AA10EC->f24 += D_00AA10EC->f1C;
+                bahamutMovingPoint->stepX += bahamutMovingPoint->baseX;
+                bahamutMovingPoint->stepY += bahamutMovingPoint->baseY;
+                bahamutMovingPoint->stepZ += bahamutMovingPoint->baseZ;
             case 2:
-                D_00AA10EC->f10 += D_00AA10EC->f20;
-                D_00AA10EC->f12 += D_00AA10EC->f22;
-                D_00AA10EC->f14 += D_00AA10EC->f24;
+                bahamutMovingPoint->x += bahamutMovingPoint->stepX;
+                bahamutMovingPoint->y += bahamutMovingPoint->stepY;
+                bahamutMovingPoint->z += bahamutMovingPoint->stepZ;
                 break;
             case 3:
-                D_00AA10EC->f18 += D_00AA10EC->f20;
-                D_00AA10EC->f1A += D_00AA10EC->f22;
-                D_00AA10EC->f1C += D_00AA10EC->f24;
-                D_00AA10EC->f04 += D_00AA10EC->f08;
-                local_8h->f00 = D_00AA10F4->f10 - D_00AA10EC->f18;
-                local_8h->f04 = D_00AA10F4->f12 - D_00AA10EC->f1A;
-                local_8h->f08 = D_00AA10F4->f14 - D_00AA10EC->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00AA10EC->f10 = D_00AA10F4->f10 - (local_18e->f00 * D_00AA10EC->f04 >> 12);
-                D_00AA10EC->f12 = D_00AA10F4->f12 - (local_18e->f02 * D_00AA10EC->f04 >> 12);
-                D_00AA10EC->f14 = D_00AA10F4->f14 - (local_18e->f04 * D_00AA10EC->f04 >> 12);
+                bahamutMovingPoint->baseX += bahamutMovingPoint->stepX;
+                bahamutMovingPoint->baseY += bahamutMovingPoint->stepY;
+                bahamutMovingPoint->baseZ += bahamutMovingPoint->stepZ;
+                bahamutMovingPoint->progress += bahamutMovingPoint->progressStep;
+                thisWide->x = bahamutOtherPoint->x - bahamutMovingPoint->baseX;
+                thisWide->y = bahamutOtherPoint->y - bahamutMovingPoint->baseY;
+                thisWide->z = bahamutOtherPoint->z - bahamutMovingPoint->baseZ;
+                PsxVectorNormalS(thisWide, place);
+                bahamutMovingPoint->x = bahamutOtherPoint->x - (place->x * bahamutMovingPoint->progress >> 12);
+                bahamutMovingPoint->y = bahamutOtherPoint->y - (place->y * bahamutMovingPoint->progress >> 12);
+                bahamutMovingPoint->z = bahamutOtherPoint->z - (place->z * bahamutMovingPoint->progress >> 12);
                 break;
             case 5:
-                D_00AA10EC->f04 += D_00AA10EC->f08;
-                local_4i = D_00AA10EC->f04;
-                local_4i = func_00498927(local_4i, D_00AA10EC->f28);
-                D_00AA10EC->f10 = D_00AA10EC->f18 + (D_00AA10EC->f20 * local_4i >> 12);
-                D_00AA10EC->f12 = D_00AA10EC->f1A + (D_00AA10EC->f22 * local_4i >> 12);
-                D_00AA10EC->f14 = D_00AA10EC->f1C + (D_00AA10EC->f24 * local_4i >> 12);
+                bahamutMovingPoint->progress += bahamutMovingPoint->progressStep;
+                progress = bahamutMovingPoint->progress;
+                progress = EaseBahamutMove(progress, bahamutMovingPoint->easeCurve);
+                bahamutMovingPoint->x = bahamutMovingPoint->baseX + (bahamutMovingPoint->stepX * progress >> 12);
+                bahamutMovingPoint->y = bahamutMovingPoint->baseY + (bahamutMovingPoint->stepY * progress >> 12);
+                bahamutMovingPoint->z = bahamutMovingPoint->baseZ + (bahamutMovingPoint->stepZ * progress >> 12);
             }
-            D_00AA10EC->f02--;
-            D_00AA10EC = (P_00AA10EC *)&D_00AA10A0;
-            D_00AA10F4 = (P_00AA10F4 *)&D_00AA1108;
+            bahamutMovingPoint->framesLeft--;
+            bahamutMovingPoint = (BahamutCameraPoint *)&bahamutCameraTarget;
+            bahamutOtherPoint = (BahamutCameraPoint *)&bahamutCameraEye;
         }
     }
-    if (local_Ci->f10) {
-        if (D_00AA1108 != 9) {
-            func_00663133(local_Ci->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-            if (D_00AA1114 == -1) {
-                func_0066298C((P_009E5084 *)&D_00AA1118, local_8h, (int *)(int)&local_10a);
-                D_00BE3808 = local_8h->f00;
-                D_00BE380A = local_8h->f04;
-                D_00BE380C = local_8h->f08;
+    if (cameraTask->parentMatrix) {
+        if (bahamutCameraEye != 9) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (bahamutCameraEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&bahamutCameraEyeX, thisWide, &projectionFlags);
+                cameraEyeX = thisWide->x;
+                cameraEyeY = thisWide->y;
+                cameraEyeZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00AA1118, local_8h);
-                if (D_00AA1116 != -1) {
-                    func_005D2D70(D_00AA1114, D_00AA1116, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&bahamutCameraEyeX, thisWide);
+                if (bahamutCameraEyeBone != -1) {
+                    GetActorBonePosition(bahamutCameraEyeActor, bahamutCameraEyeBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00AA1114].f166;
-                    local_18e->f02 = D_00BD2828[D_00AA1114].f168;
-                    local_18e->f04 = D_00BD2828[D_00AA1114].f16A;
+                    place->x = battleActorStates[bahamutCameraEyeActor].x;
+                    place->y = battleActorStates[bahamutCameraEyeActor].y;
+                    place->z = battleActorStates[bahamutCameraEyeActor].z;
                 }
-                D_00BE3808 = local_8h->f00 + local_18e->f00;
-                D_00BE380A = local_8h->f04 + local_18e->f02;
-                D_00BE380C = local_8h->f08 + local_18e->f04;
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                cameraEyeX = thisWide->x + place->x;
+                cameraEyeY = thisWide->y + place->y;
+                cameraEyeZ = thisWide->z + place->z;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
             }
         }
-        if (D_00AA10A0 != 9) {
-            if (D_00AA10AC == -1) {
-                func_0066298C((P_009E5084 *)&D_00AA10B0, local_8h, (int *)(int)&local_10a);
-                D_00BEC850 = local_8h->f00;
-                D_00BEC852 = local_8h->f04;
-                D_00BEC854 = local_8h->f08;
+        if (bahamutCameraTarget != 9) {
+            if (bahamutCameraTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&bahamutCameraTargetX, thisWide, &projectionFlags);
+                cameraTargetX = thisWide->x;
+                cameraTargetY = thisWide->y;
+                cameraTargetZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00AA10B0, local_8h);
-                if (D_00AA10AE != -1) {
-                    func_005D2D70(D_00AA10AC, D_00AA10AE, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&bahamutCameraTargetX, thisWide);
+                if (bahamutCameraTargetBone != -1) {
+                    GetActorBonePosition(bahamutCameraTargetActor, bahamutCameraTargetBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00AA10AC].f166;
-                    local_18e->f02 = D_00BD2828[D_00AA10AC].f168;
-                    local_18e->f04 = D_00BD2828[D_00AA10AC].f16A;
+                    place->x = battleActorStates[bahamutCameraTargetActor].x;
+                    place->y = battleActorStates[bahamutCameraTargetActor].y;
+                    place->z = battleActorStates[bahamutCameraTargetActor].z;
                 }
-                D_00BEC850 = local_8h->f00 + local_18e->f00;
-                D_00BEC852 = local_8h->f04 + local_18e->f02;
-                D_00BEC854 = local_8h->f08 + local_18e->f04;
+                cameraTargetX = thisWide->x + place->x;
+                cameraTargetY = thisWide->y + place->y;
+                cameraTargetZ = thisWide->z + place->z;
             }
         }
     } else {
-        if (D_00AA1108 != 9) {
-            *(int *)&D_00BE3808 = D_00AA1118;
-            *(int *)&D_00BE380C = D_00AA111C;
+        if (bahamutCameraEye != 9) {
+            *(int *)&cameraEyeX = bahamutCameraEyeX;
+            *(int *)&cameraEyeZ = bahamutCameraEyeZ;
         }
-        if (D_00AA10A0 != 9) {
-            *(int *)&D_00BEC850 = D_00AA10B0;
-            *(int *)&D_00BEC854 = D_00AA10B4;
+        if (bahamutCameraTarget != 9) {
+            *(int *)&cameraTargetX = bahamutCameraTargetX;
+            *(int *)&cameraTargetZ = bahamutCameraTargetZ;
         }
     }
 }
 
-/* @draft 0x004988ED ff7 func_004988ED */
-s16 func_004988ED(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table the effect can fill; the table is
+ *      not filled here.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x004988ED ff7 ReadBahamutCameraFrames */
+s16 ReadBahamutCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00AA1086[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = bahamutCameraFrames[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x00498927 ff7 func_00498927 */
-int func_00498927(int arg0, int arg1)
+/* WHAT IT DOES: Bends an even progress of 0 to 0x1000 into one that speeds up or slows down.
+ * HOW: The high byte of the curve says how often a quarter of a sine wave is put on it:
+ *      positive slows down at the end, negative is done from the other end and slows down at
+ *      the start. The low byte mixes the bent progress with the even one, in 256ths.
+ * Entry: the progress and the curve.
+ * Exit: the bent progress. */
+/* @implements 0x00498927 ff7 EaseBahamutMove */
+int EaseBahamutMove(int progress, int curve)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int evenProgress;
+    int thePasses;
+    int pass;
 
-    local_Cb = arg0;
-    if (arg1 > 0) {
-        local_8 = arg1 >> 8;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    evenProgress = progress;
+    if (curve > 0) {
+        thePasses = curve >> 8;
+        for (pass = 0; pass < thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
     } else {
-        arg1 = -arg1;
-        local_8 = arg1 >> 8;
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+        curve = -curve;
+        thePasses = curve >> 8;
+        progress = 0x1000 - progress;
+        for (pass = 0; pass < thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
-        arg0 = 0x1000 - arg0;
+        progress = 0x1000 - progress;
     }
-    local_8 = (arg1 & 0xff) + 1;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    thePasses = (curve & 0xff) + 1;
+    progress = progress * thePasses + evenProgress * (256 - thePasses) >> 8;
+    return progress;
 }
 
-/* @draft 0x00498A06 ff7 func_00498A06 */
-void func_00498A06(void)
+/* WHAT IT DOES: Runs the summon Bahamut frame by frame: he comes down from a dark sky, gathers
+ *      light and breathes a beam that ends in explosions.
+ * HOW: The stage goes black in frames 0 to 4 and is hidden from frame 9 on. Frame 10 starts the
+ *      flashes and the sky with the first sound, 85 the wind round Bahamut, 145 the second
+ *      sound. At 155 the stage is shown again and gets half light in 55 frames. At 250 streaks
+ *      of light run together before his mouth and at 255 a circle of light grows there, with
+ *      the third sound. At 285 he breathes. At 315 the explosions begin and the camera shakes;
+ *      in every other of ten frames a ball of fire, a ring and a light start at one random
+ *      place. At 330 the targets get their hits, and at 360 the stage is whole again and the
+ *      last sounds are freed.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00498A06 ff7 RunBahamutScene */
+void RunBahamutScene(void)
 {
-    S_00498A06_m20 *local_20k;
-    P_00A21A58 *local_1Cl;
-    int local_18g;
-    int unused_14o;
-    S_00498A06_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    S_00498A06_m4 *local_4i;
+    MovingEffectTask *newTask;
+    EffectScratchWork *theScratchPoint;
+    int index;
+    int curUnused;
+    EffectTask *task;
+    int spare;
+    int frames;
+    ShownEffectTask *ring;
 
-    local_10c = (S_00498A06_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AA10CC & 1)) {
-        D_00AA10CC |= 1;
-        D_00AA1100 = func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(bahamutSpareWorkReady & 1)) {
+        bahamutSpareWorkReady |= 1;
+        bahamutSpareWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00AA1038, (S_00660E0B_8 *)D_00AA1060);
-    if (D_00DB2454) {
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, bahamutSceneMatrix, (PsxMatrixNode *)bahamutViewMatrix);
+    if (battlePaused) {
     } else {
-        local_1Cl = func_00660AC0(0);
-        local_Ch = (int)local_1Cl + 8;
-        local_8g = local_10c->f02;
-        if (local_8g < 10) {
-            if (!local_8g) {
-                D_00BF757A = 0;
-                D_00BF7579 = D_00BF757A;
-                D_00BF7578 = D_00BF7579;
-                func_005BFBD5(0x1000, 5);
+        theScratchPoint = (EffectScratchWork *)GetScratchpad(0);
+        spare = (int)theScratchPoint + 8;
+        frames = task->frame;
+        if (frames < 10) {
+            if (!frames) {
+                stageColourBlue = 0;
+                stageColourGreen = stageColourBlue;
+                stageColourRed = stageColourGreen;
+                FadeStageBrightness(0x1000, 5);
             }
-            if (local_8g == 9) {
-                D_00BEE214 |= 7;
+            if (frames == 9) {
+                stageHideFlags |= 7;
             }
         } else {
-            local_8g -= 10;
-            if (local_8g < 45) {
-                if (!local_8g) {
-                    local_20k = (S_00498A06_m20 *)(func_005BEBC0((int)func_00499197) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_20k = (S_00498A06_m20 *)(func_005BEBC0((int)func_004994B0) * 32 + (int)&D_00BECDC8[0].f00);
+            frames -= 10;
+            if (frames < 45) {
+                if (!frames) {
+                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartBahamutFlashes)];
+                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutSky)];
                 }
-                if (!local_8g) {
-                    func_005BFF63(34, 64, 0);
+                if (!frames) {
+                    PlayEffectSound(34, 64, 0);
                 }
             } else {
-                local_8g -= 45;
-                if (local_8g < 30) {
+                frames -= 45;
+                if (frames < 30) {
                 } else {
-                    local_8g -= 30;
-                    if (local_8g < 10) {
-                        if (!local_8g) {
-                            local_20k = (S_00498A06_m20 *)(func_005BEBC0((int)func_0049A4CB) * 32 + (int)&D_00BECDC8[0].f00);
+                    frames -= 30;
+                    if (frames < 10) {
+                        if (!frames) {
+                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutWind)];
                         }
                     } else {
-                        local_8g -= 10;
-                        if (local_8g < 60) {
-                            if (local_8g == 50) {
-                                func_005BFF63(34, 64, 1);
+                        frames -= 10;
+                        if (frames < 60) {
+                            if (frames == 50) {
+                                PlayEffectSound(34, 64, 1);
                             }
                         } else {
-                            local_8g -= 60;
-                            if (local_8g < 55) {
-                                if (!local_8g) {
-                                    D_00BEE214 &= 0xf8;
-                                    func_005BFBD5(0x800, 55);
-                                    D_00BF7578 = 0;
-                                    D_00BF7579 = 0;
-                                    D_00BF757A = 0;
+                            frames -= 60;
+                            if (frames < 55) {
+                                if (!frames) {
+                                    stageHideFlags &= 0xf8;
+                                    FadeStageBrightness(0x800, 55);
+                                    stageColourRed = 0;
+                                    stageColourGreen = 0;
+                                    stageColourBlue = 0;
                                 }
                             } else {
-                                local_8g -= 55;
-                                if (local_8g < 35) {
+                                frames -= 55;
+                                if (frames < 35) {
                                 } else {
-                                    local_8g -= 35;
-                                    if (local_8g < 40) {
-                                        if (local_8g == 10) {
-                                            local_20k = (S_00498A06_m20 *)(func_005BEBC0((int)func_0049A029) * 32 + (int)&D_00BECDC8[0].f00);
+                                    frames -= 35;
+                                    if (frames < 40) {
+                                        if (frames == 10) {
+                                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutCharge)];
                                         }
-                                        if (local_8g == 5) {
-                                            local_20k = (S_00498A06_m20 *)(func_005BEBC0((int)func_0049A159) * 32 + (int)&D_00BECDC8[0].f00);
+                                        if (frames == 5) {
+                                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartBahamutStreaks)];
                                         }
-                                        if (local_8g == 10) {
-                                            func_005BFF63(34, 64, 2);
-                                            func_0073BF7B(636, 0);
-                                            func_0073BF7B(637, 0);
-                                            func_0073BF7B(638, 0);
+                                        if (frames == 10) {
+                                            PlayEffectSound(34, 64, 2);
+                                            UnloadSoundEffect(636, 0);
+                                            UnloadSoundEffect(637, 0);
+                                            UnloadSoundEffect(638, 0);
                                         }
                                     } else {
-                                        local_8g -= 40;
-                                        if (local_8g < 5) {
-                                            if (!local_8g) {
-                                                local_20k = (S_00498A06_m20 *)(func_005BEBC0((int)func_0049A71B) * 32 + (int)&D_00BECDC8[0].f00);
-                                                local_20k->f10 = 0;
-                                                local_20k->f0E = 0;
-                                                local_20k->f0C = 0;
+                                        frames -= 40;
+                                        if (frames < 5) {
+                                            if (!frames) {
+                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutBreath)];
+                                                newTask->stepZ = 0;
+                                                newTask->stepY = 0;
+                                                newTask->stepX = 0;
                                             }
                                         } else {
-                                            local_8g -= 5;
-                                            if (local_8g < 15) {
+                                            frames -= 5;
+                                            if (frames < 15) {
                                             } else {
-                                                local_8g -= 15;
-                                                if (local_8g < 10) {
+                                                frames -= 15;
+                                                if (frames < 10) {
                                                 } else {
-                                                    local_8g -= 10;
-                                                    if (local_8g < 15) {
-                                                        if (!local_8g) {
-                                                            local_20k = (S_00498A06_m20 *)(func_005BEBC0((int)func_00499DDD) * 32 + (int)&D_00BECDC8[0].f00);
-                                                            func_0049901F(100, 0, 15, 30);
+                                                    frames -= 10;
+                                                    if (frames < 15) {
+                                                        if (!frames) {
+                                                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartBahamutBombs)];
+                                                            StartBahamutCameraShake(100, 0, 15, 30);
                                                         }
-                                                        if (local_8g < 10 && !(local_8g % 2)) {
-                                                            local_20k = (S_00498A06_m20 *)(func_005BEBC0((int)func_00499BA3) * 32 + (int)&D_00BECDC8[0].f00);
-                                                            local_20k->f04 = rand() % 0x1770 - 0xbb8;
-                                                            local_20k->f06 = rand() % 0x1388 - 0x1388;
-                                                            local_20k->f08 = rand() % 0x1770 + 0x1b58;
-                                                            local_20k->f0C = rand() & 0xfff;
-                                                            local_20k->f0E = rand() & 0xfff;
-                                                            local_20k->f10 = rand() & 0xfff;
-                                                            local_20k->f16 = rand() % 128 + 256;
-                                                            local_20k->f14 = local_20k->f16;
-                                                            local_4i = (S_00498A06_m4 *)(func_005BEBC0((int)func_0049998A) * 32 + (int)&D_00BECDC8[0].f00);
-                                                            *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_20k + 4);
-                                                            *(Block8 *)((char *)local_4i + 12) = *(Block8 *)((char *)local_20k + 12);
-                                                            local_4i->f16 = rand() % 512 + 0x400;
-                                                            local_4i->f14 = local_4i->f16;
-                                                            local_4i = (S_00498A06_m4 *)(func_005BEBC0((int)func_00499793) * 32 + (int)&D_00BECDC8[0].f00);
-                                                            *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_20k + 4);
-                                                            local_4i->f14 = 0x1000;
+                                                        if (frames < 10 && !(frames % 2)) {
+                                                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutBlast)];
+                                                            newTask->x = rand() % 0x1770 - 0xbb8;
+                                                            newTask->y = rand() % 0x1388 - 0x1388;
+                                                            newTask->z = rand() % 0x1770 + 0x1b58;
+                                                            newTask->stepX = rand() & 0xfff;
+                                                            newTask->stepY = rand() & 0xfff;
+                                                            newTask->stepZ = rand() & 0xfff;
+                                                            newTask->stepC = rand() % 128 + 256;
+                                                            newTask->valueC = newTask->stepC;
+                                                            ring = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutBlastRing)];
+                                                            *(Block8 *)((char *)ring + 4) = *(Block8 *)((char *)newTask + 4);
+                                                            *(Block8 *)((char *)ring + 12) = *(Block8 *)((char *)newTask + 12);
+                                                            ring->stepC = rand() % 512 + 0x400;
+                                                            ring->valueC = ring->stepC;
+                                                            ring = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutLight)];
+                                                            *(Block8 *)((char *)ring + 4) = *(Block8 *)((char *)newTask + 4);
+                                                            ring->valueC = 0x1000;
                                                         }
-                                                        if (!local_8g) {
-                                                            func_005BFF63(34, 64, 3);
-                                                            func_0073BF7B(639, 1);
-                                                            func_0073BF7B(640, 1);
-                                                            func_0073BF7B(641, 1);
+                                                        if (!frames) {
+                                                            PlayEffectSound(34, 64, 3);
+                                                            UnloadSoundEffect(639, 1);
+                                                            UnloadSoundEffect(640, 1);
+                                                            UnloadSoundEffect(641, 1);
                                                         }
                                                     } else {
-                                                        local_8g -= 15;
-                                                        if (local_8g < 30) {
-                                                            if (!local_8g) {
-                                                                for (local_18g = 0; local_18g < 10; local_18g++) {
-                                                                    if (D_00AA10D4 & 1 << local_18g) {
-                                                                        func_005C00C8(local_18g);
+                                                        frames -= 15;
+                                                        if (frames < 30) {
+                                                            if (!frames) {
+                                                                for (index = 0; index < 10; index++) {
+                                                                    if (bahamutTargetMask & 1 << index) {
+                                                                        ShowTargetHit(index);
                                                                     }
                                                                 }
                                                             }
                                                         } else {
-                                                            func_005BFBD5(0, 5);
-                                                            D_00BEE214 = 0;
-                                                            local_10c->f00 = 0xffff;
-                                                            func_0073BF7B(642, 2);
-                                                            func_0073BF7B(643, 2);
-                                                            func_0073BF7B(644, 2);
-                                                            func_0073BF7B(645, 3);
-                                                            func_0073BF7B(646, 3);
-                                                            func_0073BF7B(647, 3);
+                                                            FadeStageBrightness(0, 5);
+                                                            stageHideFlags = 0;
+                                                            task->state = 0xffff;
+                                                            UnloadSoundEffect(642, 2);
+                                                            UnloadSoundEffect(643, 2);
+                                                            UnloadSoundEffect(644, 2);
+                                                            UnloadSoundEffect(645, 3);
+                                                            UnloadSoundEffect(646, 3);
+                                                            UnloadSoundEffect(647, 3);
                                                         }
                                                     }
                                                 }
@@ -531,804 +594,905 @@ void func_00498A06(void)
                 }
             }
         }
-        local_10c->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0049901F ff7 func_0049901F */
-void func_0049901F(s16 arg0, s16 arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Starts a shake of the camera.
+ * HOW: The four values are put in the task that shakes it.
+ * Entry: the strength, and the frames in which it grows, stays and dies away.
+ * Exit: nothing. */
+/* @implements 0x0049901F ff7 StartBahamutCameraShake */
+void StartBahamutCameraShake(s16 strength, s16 growFrames, s16 stayFrames, s16 fadeFrames)
 {
-    S_0049901F_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0049901F_m4 *)(func_005BEBC0((int)func_0049906E) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
-    local_4i->f08 = arg2;
-    local_4i->f0A = arg3;
+    task = &effectTasks[StartEffectTask((int)ShakeBahamutCamera)];
+    task->x = strength;
+    task->y = growFrames;
+    task->z = stayFrames;
+    task->valueA = fadeFrames;
 }
 
-/* @draft 0x0049906E ff7 func_0049906E */
-void func_0049906E(void)
+/* WHAT IT DOES: Shakes the camera up and down.
+ * HOW: x of the task is the strength, y, z and valueA are the frames in which it grows, stays
+ *      and dies away. The camera goes down in one frame and up in the next.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0049906E ff7 ShakeBahamutCamera */
+void ShakeBahamutCamera(void)
 {
-    int local_10i;
-    S_0049906E_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int theProgress;
+    EffectTask *task;
+    int frames;
+    int strengthNow;
 
-    local_Cd = (S_0049906E_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_8e = local_Cd->f02;
-        if (local_8e < local_Cd->f06) {
-            local_10i = (local_8e << 12) / local_Cd->f06;
-            local_4i = local_Cd->f04 * local_10i >> 12;
+        frames = task->frame;
+        if (frames < task->y) {
+            theProgress = (frames << 12) / task->y;
+            strengthNow = task->x * theProgress >> 12;
         } else {
-            local_8e -= local_Cd->f06;
-            if (local_8e < local_Cd->f08) {
-                local_4i = local_Cd->f04;
+            frames -= task->y;
+            if (frames < task->z) {
+                strengthNow = task->x;
             } else {
-                local_8e -= local_Cd->f08;
-                if (local_8e < local_Cd->f0A) {
-                    local_10i = (local_8e << 12) / local_Cd->f0A;
-                    local_4i = local_Cd->f04 * (0x1000 - local_10i) >> 12;
+                frames -= task->z;
+                if (frames < task->valueA) {
+                    theProgress = (frames << 12) / task->valueA;
+                    strengthNow = task->x * (0x1000 - theProgress) >> 12;
                 } else {
-                    local_Cd->f00 = 0xffff;
-                    D_00BEE208 = 0;
+                    task->state = 0xffff;
+                    cameraShakeY = 0;
                     return;
                 }
             }
         }
-        D_00BEE208 = local_Cd->f02 & 1 ? local_4i : -local_4i;
-        local_Cd->f02++;
+        cameraShakeY = task->frame & 1 ? strengthNow : -strengthNow;
+        task->frame++;
     }
 }
 
-/* @draft 0x00499197 ff7 func_00499197 */
-void func_00499197(void)
+/* WHAT IT DOES: Makes flashes high up over the scene, where Bahamut comes from.
+ * HOW: Two per frame for 41 frames, 20000 units up and within 1000 units of the middle, each
+ *      with a random size.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00499197 ff7 StartBahamutFlashes */
+void StartBahamutFlashes(void)
 {
-    S_00499197_m18 *local_18;
-    P_009E5084 *local_14g;
-    int local_10e;
-    int *local_Cg;
-    S_00499197_m8 *local_8g;
-    S_00499197_m4 *local_4i;
+    ShownEffectTask *newTask;
+    EffectScratchVector *scenePoint;
+    int flashIndex;
+    int *flags;
+    EffectTask *oneTask;
+    ScratchCorners *result;
 
-    local_8g = (S_00499197_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_14g = (P_009E5084 *)func_00660AC0(0);
-        local_4i = (S_00499197_m4 *)((int)local_14g + 8);
-        local_Cg = (int *)((int)local_4i + 16);
-        func_00663133((S_00663133_8 *)D_00AA1038);
-        func_006631C7((S_00660E0B_8 *)D_00AA1038);
-        for (local_10e = 0; local_10e < 2; local_10e++) {
-            local_18 = (S_00499197_m18 *)(func_005BEBC0((int)func_004992F8) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f00 = rand() % 0x7d0 - 1000;
-            local_14g->f02 = 0xb1e0;
-            local_14g->f04 = rand() % 0x7d0 - 1000;
-            func_0066298C(local_14g, (P_00A21A58 *)local_4i, local_Cg);
-            local_18->f04 = local_4i->f00;
-            local_18->f06 = local_4i->f04;
-            local_18->f08 = local_4i->f08;
-            local_18->f14 = rand() % 0x1000 + 0x1000;
+        scenePoint = (EffectScratchVector *)GetScratchpad(0);
+        result = (ScratchCorners *)((int)scenePoint + 8);
+        flags = (int *)((int)result + 16);
+        PsxSetRotMatrix((PsxTurnMatrix *)bahamutSceneMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)bahamutSceneMatrix);
+        for (flashIndex = 0; flashIndex < 2; flashIndex++) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutFlash)];
+            scenePoint->x = rand() % 0x7d0 - 1000;
+            scenePoint->y = 0xb1e0;
+            scenePoint->z = rand() % 0x7d0 - 1000;
+            PsxRotTrans(scenePoint, (EffectScratchWork *)result, flags);
+            newTask->x = result->corner0X;
+            newTask->y = result->corner0Z;
+            newTask->z = result->corner1X;
+            newTask->valueC = rand() % 0x1000 + 0x1000;
         }
-        local_8g->f02++;
-        if (local_8g->f02 >= 41) {
-            local_8g->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame >= 41) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004992F8 ff7 func_004992F8 */
-void func_004992F8(void)
+/* WHAT IT DOES: Draws one flash.
+ * HOW: It gets bright in 4 frames and dark in 4. The first picture is taken when the state is
+ *      0, that is when the task in slot 0 made it; otherwise the second.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004992F8 ff7 DrawBahamutFlash */
+void DrawBahamutFlash(void)
 {
-    S_004992F8_m8 *local_8a;
-    int local_4i;
+    ShownEffectTask *task;
+    int frames;
 
-    local_8a = (S_004992F8_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00AA10F8 = (S_005D1F6B_8 *)func_00660AC0(0);
-    local_4i = local_8a->f02;
-    if (local_4i < 4) {
-        D_00AA10F8->f0A = local_4i * 128 / 4;
-        D_00AA10F8->f09 = D_00AA10F8->f0A;
-        D_00AA10F8->f08 = D_00AA10F8->f09;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    bahamutFlashRequest = (SpriteFrameRequest *)GetScratchpad(0);
+    frames = task->frame;
+    if (frames < 4) {
+        bahamutFlashRequest->blue = frames * 128 / 4;
+        bahamutFlashRequest->green = bahamutFlashRequest->blue;
+        bahamutFlashRequest->red = bahamutFlashRequest->green;
     } else {
-        local_4i -= 4;
-        if (local_4i < 4) {
-            D_00AA10F8->f0A = local_4i * -128 / 4 + 128;
-            D_00AA10F8->f09 = D_00AA10F8->f0A;
-            D_00AA10F8->f08 = D_00AA10F8->f09;
+        frames -= 4;
+        if (frames < 4) {
+            bahamutFlashRequest->blue = frames * -128 / 4 + 128;
+            bahamutFlashRequest->green = bahamutFlashRequest->blue;
+            bahamutFlashRequest->red = bahamutFlashRequest->green;
         } else {
-            local_8a->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    if (!local_8a->f00) {
-        D_00AA10F8->f00 = func_00688985(0, D_00AA1138);
-        D_00AA10F8->f04 = func_00688945(0, D_00AA1138);
+    if (!task->state) {
+        bahamutFlashRequest->animation = GetSecondOfSet(0, bahamutDrawings);
+        bahamutFlashRequest->texture = GetSpriteOfSet(0, bahamutDrawings);
     } else {
-        D_00AA10F8->f00 = func_00688985(1, D_00AA1138);
-        D_00AA10F8->f04 = func_00688945(1, D_00AA1138);
+        bahamutFlashRequest->animation = GetSecondOfSet(1, bahamutDrawings);
+        bahamutFlashRequest->texture = GetSpriteOfSet(1, bahamutDrawings);
     }
-    D_00AA10F8->f0B = 46;
-    D_00AA10F8->f0C = 0;
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_8a->f14, 0);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1F6B(D_00AA10F8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00AA10DC);
-    if (!D_00DB2454) {
-        local_8a->f02++;
+    bahamutFlashRequest->code = 46;
+    bahamutFlashRequest->frame = 0;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, 0);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame(bahamutFlashRequest, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bahamutPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* WHAT IT DOES: Draws two layers of a model that turn against each other while they fade in and out.
- * HOW: The frame number gives the strength over four phases of 10, 25, 50 and 60 frames. Each layer gets
- *      its height, its angle and a scale of two. During 30 frames a further value goes up and is given to
- *      the textures. Each empty if (0) is a test the compiler left out: no code of it is left, only a gap
- *      in the order the registers are used.
- * Entry: nothing. Exit: nothing; the task is ended or its frame count goes up. */
-/* @implements 0x004994B0 ff7 func_004994B0 */
-void func_004994B0(void)
+/* WHAT IT DOES: Draws two layers of the sky that turn against each other while they fade in and
+ *      out.
+ * HOW: The frame number gives the strength over four phases: black for 10 frames, getting clear
+ *      in 25, clear for 50 and fading away in 60. Each layer gets its height, 20100 and 20000
+ *      units up, its angle and a scale of two; only the second is blended. During 30 frames a
+ *      counter goes up and bends the corners of the model towards a second shape. Each empty if
+ *      (0) is a test the compiler left out: no code of it is left, only a gap in the order the
+ *      registers are used.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing; the task is ended or its frame count goes up. */
+/* @implements 0x004994B0 ff7 DrawBahamutSky */
+void DrawBahamutSky(void)
 {
-    S_00663133_8 *local_1Ck;
-    S_005D2B8F_C *local_18f;
-    int unused_14p;
-    S_004994B0_m10 *local_10c;
-    P_00A97BB4 *local_Ch;
-    int local_8g;
-    int unused_4m;
+    PsxTurnMatrix *thisViewMatrix;
+    PsxMatrix *layerMatrix;
+    int curUnused;
+    EffectTask *task;
+    ScaleWork *layerScale;
+    int ownFrames;
+    int unused;
 
-    local_10c = (S_004994B0_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18f = (S_005D2B8F_C *)func_00660AC0(0);
-    local_1Ck = (S_00663133_8 *)((int)local_18f + 30);
-    local_Ch = (P_00A97BB4 *)((int)local_1Ck + 30);
+    task = &effectTasks[currentEffectTask];
+    layerMatrix = (PsxMatrix *)GetScratchpad(0);
+    thisViewMatrix = (PsxTurnMatrix *)((int)layerMatrix + 30);
+    layerScale = (ScaleWork *)((int)thisViewMatrix + 30);
     if (0) {
         /* left out by the compiler */
     }
     if (0) {
         /* left out by the compiler */
     }
-    local_8g = local_10c->f02;
-    if (local_8g < 10) {
-        D_007F2AE2 = 0x1000;
+    ownFrames = task->frame;
+    if (ownFrames < 10) {
+        bahamutSkyFade = 0x1000;
     } else {
-        local_8g -= 10;
-        if (local_8g < 25) {
-            D_007F2AE2 = local_8g * -0x1000 / 25 + 0x1000;
+        ownFrames -= 10;
+        if (ownFrames < 25) {
+            bahamutSkyFade = ownFrames * -0x1000 / 25 + 0x1000;
         } else {
-            local_8g -= 25;
-            if (local_8g < 50) {
-                D_007F2AE2 = 0;
+            ownFrames -= 25;
+            if (ownFrames < 50) {
+                bahamutSkyFade = 0;
             } else {
-                local_8g -= 50;
-                if (local_8g < 60) {
-                    D_007F2AE2 = (local_8g << 12) / 60;
+                ownFrames -= 50;
+                if (ownFrames < 60) {
+                    bahamutSkyFade = (ownFrames << 12) / 60;
                 } else {
-                    local_10c->f00 = 0xffff;
+                    task->state = 0xffff;
                     return;
                 }
             }
         }
     }
-    local_18f->f12 = 0;
-    local_18f->f16 = -0x4e84;
-    local_18f->f1A = 0;
-    D_00AA116A = local_10c->f02 * 16;
-    func_00662598((P_009E5084 *)D_00AA1168, local_18f);
-    local_Ch->f08 = 0x2000;
-    local_Ch->f04 = 0x2000;
-    local_Ch->f00 = 0x2000;
-    func_00662E50(local_18f, local_Ch);
-    func_00661945((S_005D2B8F_C *)D_00AA1038, (char *)local_18f, (S_00660E0B_8 *)local_1Ck);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_1Ck, (S_00660E0B_8 *)local_1Ck);
-    func_00663133(local_1Ck);
-    func_006631C7((S_00660E0B_8 *)local_1Ck);
-    D_007F2ADC = 160;
-    D_007F2AD8 = func_00688905(2, D_00AA1138);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007F2AD8, D_00BD27D8 + 0x406c, 0, (S_0044246C_m50 *)D_00AA10DC);
-    local_18f->f16 = -0x4e20;
-    D_00AA116A = local_10c->f02 * -16;
-    func_00662598((P_009E5084 *)D_00AA1168, local_18f);
-    local_Ch->f08 = 0x2000;
-    local_Ch->f04 = 0x2000;
-    local_Ch->f00 = 0x2000;
-    func_00662E50(local_18f, local_Ch);
-    func_00661945((S_005D2B8F_C *)D_00AA1060, (char *)local_18f, (S_00660E0B_8 *)local_1Ck);
-    func_00663133(local_1Ck);
-    func_006631C7((S_00660E0B_8 *)local_1Ck);
-    D_007F2ADC = 168;
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007F2AD8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00AA10DC);
-    if (!D_00DB2454) {
-        local_8g = local_10c->f02;
-        if (local_8g < 35) {
+    layerMatrix->transX = 0;
+    layerMatrix->transY = -0x4e84;
+    layerMatrix->transZ = 0;
+    bahamutSkyTurnY = task->frame * 16;
+    PsxRotMatrixYXZ((EffectScratchVector *)bahamutSkyTurn, layerMatrix);
+    layerScale->scaleZ = 0x2000;
+    layerScale->scaleY = 0x2000;
+    layerScale->scaleX = 0x2000;
+    PsxScaleMatrix(layerMatrix, layerScale);
+    PsxCompMatrix((PsxMatrix *)bahamutSceneMatrix, (char *)layerMatrix, (PsxMatrixNode *)thisViewMatrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisViewMatrix, (PsxMatrixNode *)thisViewMatrix);
+    PsxSetRotMatrix(thisViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisViewMatrix);
+    bahamutSkyFlags = 160;
+    bahamutSkyModel = GetDrawingOfSet(2, bahamutDrawings);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bahamutSkyModel, battleOrderingTable + 0x406c, 0, (PsxTexturedPacket *)bahamutPacketPointer);
+    layerMatrix->transY = -0x4e20;
+    bahamutSkyTurnY = task->frame * -16;
+    PsxRotMatrixYXZ((EffectScratchVector *)bahamutSkyTurn, layerMatrix);
+    layerScale->scaleZ = 0x2000;
+    layerScale->scaleY = 0x2000;
+    layerScale->scaleX = 0x2000;
+    PsxScaleMatrix(layerMatrix, layerScale);
+    PsxCompMatrix((PsxMatrix *)bahamutViewMatrix, (char *)layerMatrix, (PsxMatrixNode *)thisViewMatrix);
+    PsxSetRotMatrix(thisViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisViewMatrix);
+    bahamutSkyFlags = 168;
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bahamutSkyModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bahamutPacketPointer);
+    if (!battlePaused) {
+        ownFrames = task->frame;
+        if (ownFrames < 35) {
         } else {
-            local_8g -= 35;
-            if (local_8g < 30) {
-                D_00AA10E8 = local_8g + 1;
-                if (D_007F2AD8) {
-                    func_006735AA((int)func_004977A1, D_007F2AD8->f04);
+            ownFrames -= 35;
+            if (ownFrames < 30) {
+                bahamutSkyBend = ownFrames + 1;
+                if (bahamutSkyModel) {
+                    ForEachVertexWithNormal((int)BendBahamutSky, (DrawnPolygonSet *)bahamutSkyModel->contents);
                 }
             }
         }
-        local_10c->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00499793 ff7 func_00499793 */
-void func_00499793(void)
+/* WHAT IT DOES: Draws a light that bursts out and fades, for an explosion and for the end of
+ *      the beam.
+ * HOW: It grows in 4 frames and fades away in 4 more. The size is scaled by a value of the
+ *      task.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00499793 ff7 DrawBahamutLight */
+void DrawBahamutLight(void)
 {
-    S_00499793_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    ShownEffectTask *task;
+    int frames;
+    int size;
 
-    local_Cb = (S_00499793_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8 = local_Cb->f02;
-    if (local_8 < 4) {
-        local_4i = local_8 * 0x1600 / 4 + 512;
-        D_007F2AF2 = 0;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    frames = task->frame;
+    if (frames < 4) {
+        size = frames * 0x1600 / 4 + 512;
+        bahamutLightFade = 0;
     } else {
-        local_8 -= 4;
-        if (local_8 < 4) {
-            local_4i = 0x1800;
-            D_007F2AF2 = (local_8 << 12) / 4;
+        frames -= 4;
+        if (frames < 4) {
+            size = 0x1800;
+            bahamutLightFade = (frames << 12) / 4;
         } else {
-            local_Cb->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_4i = local_4i * local_Cb->f14 >> 12;
-    func_004998AF((P_009E5084 *)((int)local_Cb + 4), local_4i, 0);
-    func_00662E1F(0, 0, 0);
-    D_007F2AE8 = func_00688905(27, D_00AA1138);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007F2AE8, D_00BD27D8 + 0x4084, 0, (S_0044246C_m50 *)D_00AA10DC);
-    if (!D_00DB2454) {
-        local_Cb->f02++;
+    size = size * task->valueC >> 12;
+    PlaceBahamutBillboard((EffectScratchVector *)((int)task + 4), size, 0);
+    PsxSetFarColour(0, 0, 0);
+    bahamutLightModel = GetDrawingOfSet(27, bahamutDrawings);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bahamutLightModel, battleOrderingTable + 0x4084, 0, (PsxTexturedPacket *)bahamutPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004998AF ff7 func_004998AF */
-int func_004998AF(P_009E5084 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Sets the matrix for a picture that faces the camera at a point of the scene.
+ * HOW: The size goes into the diagonal, the point is carried to the camera, and it is moved
+ *      along the line from the camera when a shift is given.
+ * Entry: the point, the size and the shift along the line of sight.
+ * Exit: the matrix; it is also set for the next points. */
+/* @implements 0x004998AF ff7 PlaceBahamutBillboard */
+int PlaceBahamutBillboard(EffectScratchVector *place, s16 size, int depthShift)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int spare;
+    int projectionFlags;
 
-    D_00AA1158 = arg1;
-    D_00AA1150 = D_00AA1158;
-    D_00AA1148 = D_00AA1150;
-    func_00663133((S_00663133_8 *)D_00AA1060);
-    func_006631C7((S_00660E0B_8 *)D_00AA1060);
-    func_0066298C(arg0, (P_00A21A58 *)&D_00AA115A, (int *)(int)&local_4i);
-    if (arg2) {
-        func_00663370((P_00A21A58 *)&D_00AA115A, (P_00A21A58 *)(int)&local_14i);
-        D_00AA115A += local_14i * arg2 >> 12;
-        D_00AA115E += local_10d * arg2 >> 12;
-        D_00AA1162 += local_Cf * arg2 >> 12;
+    bahamutBillboardSizeZ = size;
+    bahamutBillboardSizeY = bahamutBillboardSizeZ;
+    bahamutBillboardMatrix = bahamutBillboardSizeY;
+    PsxSetRotMatrix((PsxTurnMatrix *)bahamutViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)bahamutViewMatrix);
+    PsxRotTrans(place, (EffectScratchWork *)&bahamutBillboardX, &projectionFlags);
+    if (depthShift) {
+        PsxVectorNormal((EffectScratchWork *)&bahamutBillboardX, (EffectScratchWork *)&directionX);
+        bahamutBillboardX += directionX * depthShift >> 12;
+        bahamutBillboardY += directionY * depthShift >> 12;
+        bahamutBillboardZ += myDirectionZ * depthShift >> 12;
     }
-    func_00663133((S_00663133_8 *)&D_00AA1148);
-    func_006631C7((S_00660E0B_8 *)&D_00AA1148);
-    return (int)&D_00AA1148;
+    PsxSetRotMatrix((PsxTurnMatrix *)&bahamutBillboardMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&bahamutBillboardMatrix);
+    return (int)&bahamutBillboardMatrix;
 }
 
-/* @draft 0x0049998A ff7 func_0049998A */
-void func_0049998A(void)
+/* WHAT IT DOES: Draws the ring that spreads from an explosion.
+ * HOW: It is there for 15 frames and fades away in the last 5. Its growth gets less by a 16th
+ *      each frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0049998A ff7 DrawBahamutBlastRing */
+void DrawBahamutBlastRing(void)
 {
-    S_00663133_8 *local_10i;
-    S_0049998A_mC *local_Cd;
-    P_00A97BB4 *local_8e;
-    int local_4i;
+    PsxTurnMatrix *ringMatrix;
+    ShownEffectTask *task;
+    ScaleWork *thisScale;
+    int frames;
 
-    local_Cd = (S_0049998A_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i = (S_00663133_8 *)func_00660AC0(0);
-    local_8e = (P_00A97BB4 *)((int)local_10i + 30);
-    local_4i = local_Cd->f02;
-    if (local_4i < 10) {
-        D_007F2B02 = 0;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    ringMatrix = (PsxTurnMatrix *)GetScratchpad(0);
+    thisScale = (ScaleWork *)((int)ringMatrix + 30);
+    frames = task->frame;
+    if (frames < 10) {
+        bahamutBlastRingFade = 0;
     } else {
-        local_4i -= 10;
-        if (local_4i < 5) {
-            D_007F2B02 = (local_4i << 12) / 5;
+        frames -= 10;
+        if (frames < 5) {
+            bahamutBlastRingFade = (frames << 12) / 5;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_8e->f08 = local_Cd->f14;
-    local_8e->f04 = local_8e->f08;
-    local_8e->f00 = local_8e->f04;
-    func_00499B4B((S_00499B4B_8 *)((int)local_Cd + 12), (S_005D2B8F_C *)local_10i);
-    local_10i->f12 = local_Cd->f04;
-    local_10i->f16 = local_Cd->f06;
-    local_10i->f1A = local_Cd->f08;
-    func_00662E50((S_005D2B8F_C *)local_10i, local_8e);
-    func_00661945((S_005D2B8F_C *)D_00AA1038, (char *)local_10i, (S_00660E0B_8 *)local_10i);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10i, (S_00660E0B_8 *)local_10i);
-    func_00663133(local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    func_00662E1F(0, 0, 0);
-    D_007F2AF8 = func_00688905(26, D_00AA1138);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007F2AF8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00AA10DC);
-    if (!D_00DB2454) {
-        local_Cd->f14 += local_Cd->f16;
-        local_Cd->f16 = local_Cd->f16 * 0xf00 >> 12;
-        local_Cd->f02++;
+    thisScale->scaleZ = task->valueC;
+    thisScale->scaleY = thisScale->scaleZ;
+    thisScale->scaleX = thisScale->scaleY;
+    TurnBahamutBlast((ShownEffectTask *)((int)task + 12), (PsxMatrix *)ringMatrix);
+    ringMatrix->transX = task->x;
+    ringMatrix->transY = task->y;
+    ringMatrix->transZ = task->z;
+    PsxScaleMatrix((PsxMatrix *)ringMatrix, thisScale);
+    PsxCompMatrix((PsxMatrix *)bahamutSceneMatrix, (char *)ringMatrix, (PsxMatrixNode *)ringMatrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)ringMatrix, (PsxMatrixNode *)ringMatrix);
+    PsxSetRotMatrix(ringMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)ringMatrix);
+    PsxSetFarColour(0, 0, 0);
+    bahamutBlastRingModel = GetDrawingOfSet(26, bahamutDrawings);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bahamutBlastRingModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bahamutPacketPointer);
+    if (!battlePaused) {
+        task->valueC += task->stepC;
+        task->stepC = task->stepC * 0xf00 >> 12;
+        task->frame++;
     }
 }
 
-/* @draft 0x00499B4B ff7 func_00499B4B */
-void func_00499B4B(S_00499B4B_8 *arg0, S_005D2B8F_C *arg1)
+/* WHAT IT DOES: Sets a matrix from the three turns of an explosion.
+ * HOW: Turns about y first, then about x, then about z. The place that comes in is that of the
+ *      three turns inside a task, seen as the start of a task: state is x, frame is y and x is
+ *      z.
+ * Entry: the three turns and the matrix.
+ * Exit: nothing; the matrix is set. */
+/* @implements 0x00499B4B ff7 TurnBahamutBlast */
+void TurnBahamutBlast(ShownEffectTask *turns, PsxMatrix *matrix)
 {
-    s16 local_8a[2];
-    s16 local_4i;
+    s16 firstTurn[2];
+    s16 turnZ;
 
-    local_8a[0] = 0;
-    local_8a[1] = arg0->f02;
-    local_4i = 0;
-    func_00662598((P_009E5084 *)(int)local_8a, arg1);
-    func_0066206B(arg0->f00, arg1);
-    func_0066228D(arg0->f04, arg1);
+    firstTurn[0] = 0;
+    firstTurn[1] = turns->frame;
+    turnZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)firstTurn, matrix);
+    PsxRotMatrixX(turns->state, matrix);
+    PsxRotMatrixZ(turns->x, matrix);
 }
 
-/* @draft 0x00499BA3 ff7 func_00499BA3 */
-void func_00499BA3(void)
+/* WHAT IT DOES: Draws the ball of fire of an explosion.
+ * HOW: In 15 frames its colour goes from orange to that of the model, then it goes black in 10.
+ *      It turns about y, and its growth gets less by a 16th each frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00499BA3 ff7 DrawBahamutBlast */
+void DrawBahamutBlast(void)
 {
-    int unused_10c;
-    S_00499BA3_mC *local_Cd;
-    int unused_8h;
-    int local_4i;
+    int curUnused;
+    ShownEffectTask *task;
+    int unused;
+    int frames;
 
-    local_Cd = (S_00499BA3_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AA1134 & 1)) {
-        D_00AA1134 |= 1;
-        D_00AA10E0 = (P_00AA10E0 *)func_00660AC0(0);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(bahamutBlastWorkReady & 1)) {
+        bahamutBlastWorkReady |= 1;
+        bahamutBlastWork = (BahamutBlastWork *)GetScratchpad(0);
     }
-    local_4i = local_Cd->f02;
-    if (local_4i < 15) {
-        func_00662E1F(255, 128, 0);
-        D_007F2B12 = local_4i * -0x1000 / 15 + 0x1000;
+    frames = task->frame;
+    if (frames < 15) {
+        PsxSetFarColour(255, 128, 0);
+        bahamutBlastFade = frames * -0x1000 / 15 + 0x1000;
     } else {
-        local_4i -= 15;
-        if (local_4i < 10) {
-            func_00662E1F(0, 0, 0);
-            D_007F2B12 = (local_4i << 12) / 10;
+        frames -= 15;
+        if (frames < 10) {
+            PsxSetFarColour(0, 0, 0);
+            bahamutBlastFade = (frames << 12) / 10;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_00499B4B((S_00499B4B_8 *)((int)local_Cd + 12), (S_005D2B8F_C *)((int)D_00AA10E0 + 24));
-    D_00AA10E0->f2A = local_Cd->f04;
-    D_00AA10E0->f2E = local_Cd->f06;
-    D_00AA10E0->f32 = local_Cd->f08;
-    D_00AA10E0->f10 = local_Cd->f14;
-    D_00AA10E0->f0C = D_00AA10E0->f10;
-    D_00AA10E0->f08 = D_00AA10E0->f0C;
-    func_00662E50((S_005D2B8F_C *)((int)D_00AA10E0 + 24), (P_00A97BB4 *)((int)D_00AA10E0 + 8));
-    func_00661945((S_005D2B8F_C *)D_00AA1060, (char *)((int)D_00AA10E0 + 24), (S_00660E0B_8 *)((int)D_00AA10E0 + 24));
-    func_00663133((S_00663133_8 *)((int)D_00AA10E0 + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00AA10E0 + 24));
-    D_007F2B08 = func_00688905(9, D_00AA1138);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007F2B08, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00AA10DC);
-    if (!D_00DB2454) {
-        local_Cd->f14 += local_Cd->f16;
-        local_Cd->f16 = local_Cd->f16 * 0xf00 >> 12;
-        local_Cd->f0E += 64;
-        local_Cd->f02++;
+    TurnBahamutBlast((ShownEffectTask *)((int)task + 12), (PsxMatrix *)((int)bahamutBlastWork + 24));
+    bahamutBlastWork->transX = task->x;
+    bahamutBlastWork->transY = task->y;
+    bahamutBlastWork->transZ = task->z;
+    bahamutBlastWork->scaleZ = task->valueC;
+    bahamutBlastWork->scaleY = bahamutBlastWork->scaleZ;
+    bahamutBlastWork->scaleX = bahamutBlastWork->scaleY;
+    PsxScaleMatrix((PsxMatrix *)((int)bahamutBlastWork + 24), (ScaleWork *)((int)bahamutBlastWork + 8));
+    PsxCompMatrix((PsxMatrix *)bahamutViewMatrix, (char *)((int)bahamutBlastWork + 24), (PsxMatrixNode *)((int)bahamutBlastWork + 24));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)bahamutBlastWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)bahamutBlastWork + 24));
+    bahamutBlastModel = GetDrawingOfSet(9, bahamutDrawings);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bahamutBlastModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bahamutPacketPointer);
+    if (!battlePaused) {
+        task->valueC += task->stepC;
+        task->stepC = task->stepC * 0xf00 >> 12;
+        task->stepY += 64;
+        task->frame++;
     }
 }
 
-/* @draft 0x00499DDD ff7 func_00499DDD */
-void func_00499DDD(void)
+/* WHAT IT DOES: Makes the small explosions round the balls of fire.
+ * HOW: Two per frame for 15 frames, at random places from 5000 to 14999 units before the middle
+ *      of the scene, each with a random size.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00499DDD ff7 StartBahamutBombs */
+void StartBahamutBombs(void)
 {
-    S_00499DDD_m18 *local_18;
-    P_009E5084 *local_14g;
-    int *local_10e;
-    S_00499DDD_mC *local_Cg;
-    S_00499DDD_m8 *local_8g;
-    int local_4i;
+    ShownEffectTask *newTask;
+    EffectScratchVector *scenePoint;
+    int *projectionFlags;
+    EffectTask *taskNow;
+    ScratchCorners *worldPoint;
+    int curBombCount;
 
-    local_Cg = (S_00499DDD_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskNow = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_14g = (P_009E5084 *)func_00660AC0(0);
-        local_8g = (S_00499DDD_m8 *)((int)local_14g + 8);
-        local_10e = (int *)((int)local_8g + 16);
-        func_00663133((S_00663133_8 *)D_00AA1038);
-        func_006631C7((S_00660E0B_8 *)D_00AA1038);
-        local_4i = (u8)(local_Cg->f02 * 512) + 512;
-        while (local_4i >= 256) {
-            local_4i -= 256;
-            local_18 = (S_00499DDD_m18 *)(func_005BEBC0((int)func_00499F5F) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f00 = rand() % 0x1f40 - 0xfa0;
-            local_14g->f02 = rand() % 0xfa0 - 0xfa0;
-            local_14g->f04 = rand() % 0x2710 + 0x1388;
-            func_0066298C(local_14g, (P_00A21A58 *)local_8g, local_10e);
-            local_18->f04 = local_8g->f00;
-            local_18->f06 = local_8g->f04;
-            local_18->f08 = local_8g->f08;
-            local_18->f14 = rand() % 0x3800 + 0x3000;
+        scenePoint = (EffectScratchVector *)GetScratchpad(0);
+        worldPoint = (ScratchCorners *)((int)scenePoint + 8);
+        projectionFlags = (int *)((int)worldPoint + 16);
+        PsxSetRotMatrix((PsxTurnMatrix *)bahamutSceneMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)bahamutSceneMatrix);
+        curBombCount = (u8)(taskNow->frame * 512) + 512;
+        while (curBombCount >= 256) {
+            curBombCount -= 256;
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutBomb)];
+            scenePoint->x = rand() % 0x1f40 - 0xfa0;
+            scenePoint->y = rand() % 0xfa0 - 0xfa0;
+            scenePoint->z = rand() % 0x2710 + 0x1388;
+            PsxRotTrans(scenePoint, (EffectScratchWork *)worldPoint, projectionFlags);
+            newTask->x = worldPoint->corner0X;
+            newTask->y = worldPoint->corner0Z;
+            newTask->z = worldPoint->corner1X;
+            newTask->valueC = rand() % 0x3800 + 0x3000;
         }
-        local_Cg->f02++;
-        if (local_Cg->f02 >= 15) {
-            local_Cg->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x00499F5F ff7 func_00499F5F */
-void func_00499F5F(void)
-{
-    S_00499F5F_m4 *local_4i;
-
-    local_4i = (S_00499F5F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, -256);
-    D_007F2B18 = func_00688985(local_4i->f02 + 10, D_00AA1138);
-    D_007F2B1C = func_00688945(local_4i->f02 + 10, D_00AA1138);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1F6B((S_005D1F6B_8 *)&D_007F2B18, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00AA10DC);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 16) {
-            local_4i->f00 = 0xffff;
+        taskNow->frame++;
+        if (taskNow->frame >= 15) {
+            taskNow->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0049A029 ff7 func_0049A029 */
-void func_0049A029(void)
+/* WHAT IT DOES: Draws one small explosion.
+ * HOW: Shows 16 pictures, one per frame, each from a sprite of its own, moved 256 units towards
+ *      the camera.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00499F5F ff7 DrawBahamutBomb */
+void DrawBahamutBomb(void)
 {
-    S_0049A029_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    ShownEffectTask *task;
 
-    local_Cb = (S_0049A029_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8 = local_Cb->f02;
-    if (local_8 < 25) {
-        local_4i = local_8 * 384 / 25;
-        D_007F2B32 = 0;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, -256);
+    bahamutBombAnimation = GetSecondOfSet(task->frame + 10, bahamutDrawings);
+    bahamutBombTexture = GetSpriteOfSet(task->frame + 10, bahamutDrawings);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)&bahamutBombAnimation, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bahamutPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 16) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the circle of light that grows before Bahamut's mouth.
+ * HOW: It grows in 25 frames, stays for 5, and then gets more than ten times larger and fades
+ *      away in 5.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0049A029 ff7 DrawBahamutCharge */
+void DrawBahamutCharge(void)
+{
+    EffectTask *task;
+    int frames;
+    int size;
+
+    task = &effectTasks[currentEffectTask];
+    frames = task->frame;
+    if (frames < 25) {
+        size = frames * 384 / 25;
+        bahamutChargeFade = 0;
     } else {
-        local_8 -= 25;
-        if (local_8 < 5) {
-            local_4i = 384;
-            D_007F2B32 = 0;
+        frames -= 25;
+        if (frames < 5) {
+            size = 384;
+            bahamutChargeFade = 0;
         } else {
-            local_8 -= 5;
-            if (local_8 < 5) {
-                local_4i = local_8 * 0xe80 / 5 + 384;
-                D_007F2B32 = (local_8 << 12) / 5;
+            frames -= 5;
+            if (frames < 5) {
+                size = frames * 0xe80 / 5 + 384;
+                bahamutChargeFade = (frames << 12) / 5;
             } else {
-                local_Cb->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    func_004998AF((P_009E5084 *)&D_007F2868, local_4i, 0);
-    func_00662E1F(0, 0, 0);
-    D_007F2B28 = func_00688905(5, D_00AA1138);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007F2B28, D_00BD27D8 + 0x4084, 0, (S_0044246C_m50 *)D_00AA10DC);
-    if (!D_00DB2454) {
-        local_Cb->f02++;
+    PlaceBahamutBillboard((EffectScratchVector *)&bahamutMouthX, size, 0);
+    PsxSetFarColour(0, 0, 0);
+    bahamutChargeModel = GetDrawingOfSet(5, bahamutDrawings);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bahamutChargeModel, battleOrderingTable + 0x4084, 0, (PsxTexturedPacket *)bahamutPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0049A159 ff7 func_0049A159 */
-void func_0049A159(void)
+/* WHAT IT DOES: Makes the streaks of light that run together before Bahamut's mouth.
+ * HOW: Four per frame for 30 frames, each with a random turn, starting 1000 to 1499 units away.
+ *      The speed is a tenth of the distance. Two tests of a constant 0 keep second, unused
+ *      values in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0049A159 ff7 StartBahamutStreaks */
+void StartBahamutStreaks(void)
 {
-    int local_14i;
-    int local_10d;
-    S_0049A159_mC *local_Cf;
-    int local_8f;
-    S_0049A159_m4 *local_4i;
+    int randomDistance;
+    int turnZ;
+    MovingEffectTask *newTaskHeld;
+    int streakCount;
+    EffectTask *oneTask;
 
-    local_4i = (S_0049A159_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_8f = (local_4i->f02 * 0x400 & 0xff) + 0x400;
-    while (local_8f >= 256) {
-        local_Cf = (S_0049A159_mC *)(func_005BEBC0((int)func_0049A293) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cf->f0C = rand() & 0xfff;
-        local_Cf->f0E = 0xfc00;
+    streakCount = (oneTask->frame * 0x400 & 0xff) + 0x400;
+    while (streakCount >= 256) {
+        newTaskHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutStreak)];
+        newTaskHeld->stepX = rand() & 0xfff;
+        newTaskHeld->stepY = 0xfc00;
         if (0) {
-            local_10d = 0x400;
+            turnZ = 0x400;
         } else {
-            local_10d = rand() % 0x800 - 0x400;
+            turnZ = rand() % 0x800 - 0x400;
         }
-        local_Cf->f10 = local_10d;
+        newTaskHeld->stepZ = turnZ;
         if (0) {
-            local_14i = 500;
+            randomDistance = 500;
         } else {
-            local_14i = rand() % -500 + 1000;
+            randomDistance = rand() % -500 + 1000;
         }
-        local_Cf->f04 = local_14i;
-        local_Cf->f06 = -local_Cf->f04 / 10;
-        local_8f -= 256;
+        newTaskHeld->x = randomDistance;
+        newTaskHeld->y = -newTaskHeld->x / 10;
+        streakCount -= 256;
     }
-    local_4i->f02++;
-    if (local_4i->f02 >= 30) {
-        local_4i->f00 = 0xffff;
+    oneTask->frame++;
+    if (oneTask->frame >= 30) {
+        oneTask->state = 0xffff;
     }
 }
 
-/* @draft 0x0049A293 ff7 func_0049A293 */
-void func_0049A293(void)
+/* WHAT IT DOES: Draws one streak of light that runs to the mouth.
+ * HOW: It is a yellow line along x in a turned matrix, 10 frames long. Its near end moves
+ *      evenly; the length goes from 500 to 0 along an ease curve.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0049A293 ff7 DrawBahamutStreak */
+void DrawBahamutStreak(void)
 {
-    S_0049A293_mC *local_Cb;
-    int local_8;
-    S_0049A293_m4 *local_4i;
+    PsxShadedQuad *packet;
+    int theProgress;
+    EffectTask *task;
 
-    local_4i = (S_0049A293_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AA10D8 & 1)) {
-        D_00AA10D8 |= 1;
-        D_00AA10FC = (P_00AA10FC *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(bahamutStreakWorkReady & 1)) {
+        bahamutStreakWorkReady |= 1;
+        bahamutStreakWork = (BahamutStreakWork *)GetScratchpad(0);
     }
-    if (!D_00DB2454) {
-        local_4i->f04 += local_4i->f06;
+    if (!battlePaused) {
+        task->x += task->y;
     }
-    func_00662598((P_009E5084 *)((int)local_4i + 12), (S_005D2B8F_C *)((int)D_00AA10FC + 16));
-    D_00AA10FC->f22 = D_007F2868;
-    D_00AA10FC->f26 = D_007F286A;
-    D_00AA10FC->f2A = D_007F286C;
-    func_00661945((S_005D2B8F_C *)D_00AA1060, (char *)((int)D_00AA10FC + 16), (S_00660E0B_8 *)((int)D_00AA10FC + 16));
-    func_00663133((S_00663133_8 *)((int)D_00AA10FC + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00AA10FC + 16));
-    func_00666D40();
-    local_Cb = (S_0049A293_mC *)D_00AA10DC;
-    local_8 = (local_4i->f02 << 12) / 10;
-    local_8 = func_00498927(local_8, 511);
-    D_00AA10FC->f00 = local_4i->f04;
-    D_00AA10FC->f02 = 0;
-    D_00AA10FC->f04 = 0;
-    D_00AA10FC->f08 = local_4i->f04 + ((0x1000 - local_8) * 500 >> 12);
-    D_00AA10FC->f0C = 0;
-    D_00AA10FC->f0A = 0;
-    D_00AA10FC->f30 = func_006678B3((P_00A9D7E0 *)D_00AA10FC, (P_00A488B4 *)((int)D_00AA10FC + 8), (P_00A488B4 *)((int)D_00AA10FC + 8), (int)D_00AA10FC + 52, (int *)((int)D_00AA10FC + 56));
-    if (!(D_00AA10FC->f38 & 0x60000)) {
-        local_Cb->f00 = 0x4000000;
-        local_Cb->f04 = 0x5200ffff;
-        local_Cb->f0C = 0x2008080;
-        func_00669EEE((S_00669EEE_m64 *)local_Cb);
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)((int)bahamutStreakWork + 16));
+    bahamutStreakWork->transX = bahamutMouthX;
+    bahamutStreakWork->transY = bahamutMouthY;
+    bahamutStreakWork->transZ = bahamutMouthZ;
+    PsxCompMatrix((PsxMatrix *)bahamutViewMatrix, (char *)((int)bahamutStreakWork + 16), (PsxMatrixNode *)((int)bahamutStreakWork + 16));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)bahamutStreakWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)bahamutStreakWork + 16));
+    UpdateGteMatrices();
+    packet = (PsxShadedQuad *)bahamutPacketPointer;
+    theProgress = (task->frame << 12) / 10;
+    theProgress = EaseBahamutMove(theProgress, 511);
+    bahamutStreakWork->nearX = task->x;
+    bahamutStreakWork->nearY = 0;
+    bahamutStreakWork->nearZ = 0;
+    bahamutStreakWork->farX = task->x + ((0x1000 - theProgress) * 500 >> 12);
+    bahamutStreakWork->farZ = 0;
+    bahamutStreakWork->farY = 0;
+    bahamutStreakWork->depth = (int)PsxRotAverage3Again((ScratchCorners *)bahamutStreakWork, (TracedPoint *)((int)bahamutStreakWork + 8), (TracedPoint *)((int)bahamutStreakWork + 8), (int)bahamutStreakWork + 52, (int *)((int)bahamutStreakWork + 56));
+    if (!(bahamutStreakWork->projectionFlags & 0x60000)) {
+        packet->tag = 0x4000000;
+        packet->colour0 = 0x5200ffff;
+        packet->colour1 = 0x2008080;
+        DrawPsxPrimitive((PsxPacket *)packet);
     }
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 10) {
-            local_4i->f00 = 0xffff;
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 10) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0049A4CB ff7 func_0049A4CB */
-void func_0049A4CB(void)
+/* WHAT IT DOES: Draws the wind round Bahamut while he comes down.
+ * HOW: Two models of wind turn at different speeds for 55 frames and fade away all the time.
+ *      The first is as high as the way he has come from 27500 units up; the second stands in
+ *      the scene and flickers, for its fade changes in every other frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0049A4CB ff7 DrawBahamutWind */
+void DrawBahamutWind(void)
 {
-    S_00663133_8 *local_14i;
-    int local_10d;
-    int local_Cf;
-    S_0049A4CB_m8 *local_8f;
-    int unused_4m;
+    PsxTurnMatrix *windMatrix;
+    int theProgress;
+    int stretch;
+    EffectTask *task;
+    int unused;
 
-    local_8f = (S_0049A4CB_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i = (S_00663133_8 *)func_00660AC0(0);
-    local_10d = (local_8f->f02 << 12) / 55;
-    local_Cf = (D_00BD7A54 + 0x6b6c << 12) / 0x7d0;
-    D_007F2B7C = local_Cf <= 0x7fff ? local_Cf : 0x7fff;
-    D_00AA1172 = local_8f->f02 * 128;
-    func_00662598((P_009E5084 *)D_00AA1170, (S_005D2B8F_C *)local_14i);
-    func_00662E50((S_005D2B8F_C *)local_14i, (P_00A97BB4 *)D_007F2B78);
-    local_14i->f12 = D_00BD7A52;
-    local_14i->f16 = D_00BD7A54 + 0x7d0;
-    local_14i->f1A = D_00BD7A56;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_14i, (S_00660E0B_8 *)local_14i);
-    func_00663133(local_14i);
-    func_006631C7((S_00660E0B_8 *)local_14i);
-    func_00662E1F(0, 0, 0);
-    D_007F2B42 = local_10d;
-    D_007F2B38 = func_00688905(3, D_00AA1138);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007F2B38, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00AA10DC);
-    func_00661AF5((S_005D2B8F_C *)D_00AA1060, (S_005D2B8F_C *)D_007F2B58, local_14i);
-    func_00663133(local_14i);
-    if (D_00AA1178) {
-        D_007F2B52 = local_10d + (0 * local_Cf >> 12);
+    task = &effectTasks[currentEffectTask];
+    windMatrix = (PsxTurnMatrix *)GetScratchpad(0);
+    theProgress = (task->frame << 12) / 55;
+    stretch = (summonActorY + 0x6b6c << 12) / 0x7d0;
+    bahamutWindHeight = stretch <= 0x7fff ? stretch : 0x7fff;
+    bahamutWindTurnY = task->frame * 128;
+    PsxRotMatrixYXZ((EffectScratchVector *)bahamutWindTurn, (PsxMatrix *)windMatrix);
+    PsxScaleMatrix((PsxMatrix *)windMatrix, (ScaleWork *)bahamutWindScale);
+    windMatrix->transX = summonActorX;
+    windMatrix->transY = summonActorY + 0x7d0;
+    windMatrix->transZ = summonActorZ;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)windMatrix, (PsxMatrixNode *)windMatrix);
+    PsxSetRotMatrix(windMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)windMatrix);
+    PsxSetFarColour(0, 0, 0);
+    bahamutWindFade = theProgress;
+    bahamutWindModel = GetDrawingOfSet(3, bahamutDrawings);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bahamutWindModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bahamutPacketPointer);
+    PsxMulMatrix0((PsxMatrix *)bahamutViewMatrix, (PsxMatrix *)bahamutSceneWindMatrix, windMatrix);
+    PsxSetRotMatrix(windMatrix);
+    if (bahamutWindFlicker) {
+        bahamutSceneWindFade = theProgress + (0 * stretch >> 12);
     } else {
-        D_007F2B52 = local_10d + ((0x1000 - local_10d) * 256 >> 12);
+        bahamutSceneWindFade = theProgress + ((0x1000 - theProgress) * 256 >> 12);
     }
-    D_00AA1178 ^= 1;
-    D_007F2B48 = func_00688905(4, D_00AA1138);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007F2B48, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00AA10DC);
-    if (!D_00DB2454) {
-        local_8f->f02++;
-        if (local_8f->f02 >= 55) {
-            local_8f->f00 = 0xffff;
+    bahamutWindFlicker ^= 1;
+    bahamutSceneWindModel = GetDrawingOfSet(4, bahamutDrawings);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bahamutSceneWindModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bahamutPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 55) {
+            task->state = 0xffff;
         }
-        local_8f->f06 += local_8f->f0E;
-        func_0066217C(-160, (S_005D2B8F_C *)D_007F2B58);
+        task->y += task->stepY;
+        PsxRotMatrixY(-160, (PsxMatrix *)bahamutSceneWindMatrix);
     }
 }
 
-/* @draft 0x0049A71B ff7 func_0049A71B */
-void func_0049A71B(void)
+/* WHAT IT DOES: Draws the beam of Bahamut's breath.
+ * HOW: The direction is set in the first frame. The beam gets 15000 units long in 30 frames,
+ *      with a ring at its front every 5 frames. Then its tail runs to the front in 5 frames
+ *      while it fades away, and a light bursts at the front. The front has a model of its own
+ *      that keeps facing the camera; the size that is worked out for it is not used, because
+ *      another matrix is set. The body is stretched to its length and turns about its axis.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0049A71B ff7 DrawBahamutBreath */
+void DrawBahamutBreath(void)
 {
-    int local_1Ck;
-    S_0049A71B_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    S_0049A71B_m8 *local_8g;
-    int local_4i;
+    int myBeamLength;
+    ScriptedEffectTask *newTask;
+    int thisFrontDistance;
+    int theProgress;
+    int stretch;
+    ShownEffectTask *task;
+    int frames;
 
-    local_8g = (S_0049A71B_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AA109C & 1)) {
-        D_00AA109C |= 1;
-        D_00AA10E4 = (P_009E5084 *)func_00660AC0(0);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(bahamutBreathWorkReady & 1)) {
+        bahamutBreathWorkReady |= 1;
+        bahamutBreathWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    func_00661945((S_005D2B8F_C *)D_00AA1060, D_007F2BD8, (S_00660E0B_8 *)((int)D_00AA10E4 + 8));
-    if (!local_8g->f02) {
-        D_00AA10E4->f00 = 0x630;
-        D_00AA10E4->f02 = 0;
-        D_00AA10E4->f04 = 0;
-        func_00662598(D_00AA10E4, (S_005D2B8F_C *)D_007F2BD8);
+    PsxCompMatrix((PsxMatrix *)bahamutViewMatrix, bahamutBreathMatrix, (PsxMatrixNode *)((int)bahamutBreathWork + 8));
+    if (!task->frame) {
+        bahamutBreathWork->x = 0x630;
+        bahamutBreathWork->y = 0;
+        bahamutBreathWork->z = 0;
+        PsxRotMatrixYXZ(bahamutBreathWork, (PsxMatrix *)bahamutBreathMatrix);
     }
-    local_4i = local_8g->f02;
-    if (local_4i < 30) {
-        local_10c = (local_4i << 12) / 30;
-        local_1Ck = local_10c * 0x3a98 >> 12;
-        local_14d = local_1Ck;
-        D_007F2BD2 = 0;
-        D_007F2BC2 = D_007F2BD2;
-        if (!D_00DB2454 && !(local_4i % 5)) {
-            local_18f = (S_0049A71B_m18 *)(func_005BEBC0((int)func_0049AB7A) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18f->f18 = (int)D_007F2BD8;
-            local_18f->f08 = local_14d;
+    frames = task->frame;
+    if (frames < 30) {
+        theProgress = (frames << 12) / 30;
+        myBeamLength = theProgress * 0x3a98 >> 12;
+        thisFrontDistance = myBeamLength;
+        bahamutBreathBeamFade = 0;
+        bahamutBreathFrontFade = bahamutBreathBeamFade;
+        if (!battlePaused && !(frames % 5)) {
+            newTask = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutBreathRing)];
+            newTask->beamMatrix = (PsxTurnMatrix *)bahamutBreathMatrix;
+            newTask->z = thisFrontDistance;
         }
     } else {
-        local_4i -= 30;
-        if (local_4i < 5) {
-            local_10c = (local_4i << 12) / 5;
-            local_14d = 0x3a98;
-            local_1Ck = (local_10c * -0x3a98 >> 12) + 0x3a98;
-            D_007F2BD2 = local_10c;
-            D_007F2BC2 = D_007F2BD2;
-            if (!D_00DB2454 && !local_4i) {
-                local_18f = (S_0049A71B_m18 *)(func_005BEBC0((int)func_00499793) * 32 + (int)&D_00BECDC8[0].f00);
-                D_00AA10E4->f00 = 0;
-                D_00AA10E4->f02 = 0;
-                D_00AA10E4->f04 = 0xc568;
-                func_006617FF((S_005D2B8F_C *)((int)D_00AA10E4 + 8), D_00AA10E4, (P_00BADF18 *)D_00AA10E4);
-                local_18f->f04 = D_00AA10E4->f00 + D_00AA10E4->f1A;
-                local_18f->f06 = D_00AA10E4->f02 + D_00AA10E4->f1E;
-                local_18f->f08 = D_00AA10E4->f04 + D_00AA10E4->f22;
-                local_18f->f14 = 0x2000;
+        frames -= 30;
+        if (frames < 5) {
+            theProgress = (frames << 12) / 5;
+            thisFrontDistance = 0x3a98;
+            myBeamLength = (theProgress * -0x3a98 >> 12) + 0x3a98;
+            bahamutBreathBeamFade = theProgress;
+            bahamutBreathFrontFade = bahamutBreathBeamFade;
+            if (!battlePaused && !frames) {
+                newTask = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)DrawBahamutLight)];
+                bahamutBreathWork->x = 0;
+                bahamutBreathWork->y = 0;
+                bahamutBreathWork->z = 0xc568;
+                PsxApplyMatrixSV((PsxMatrix *)((int)bahamutBreathWork + 8), bahamutBreathWork, (PointWork *)bahamutBreathWork);
+                newTask->x = bahamutBreathWork->x + bahamutBreathWork->nearMatrixX;
+                newTask->y = bahamutBreathWork->y + bahamutBreathWork->nearMatrixY;
+                newTask->z = bahamutBreathWork->z + bahamutBreathWork->nearMatrixZ;
+                newTask->actorOrPage = 0x2000;
             }
         } else {
-            local_8g->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    D_007F2C12 = -local_14d + 1000;
-    func_00661945((S_005D2B8F_C *)((int)D_00AA10E4 + 8), D_007F2BF8, (S_00660E0B_8 *)((int)D_00AA10E4 + 38));
-    func_00662E50((S_005D2B8F_C *)((int)D_00AA10E4 + 38), (P_00A97BB4 *)D_007F2C18);
-    func_00663133((S_00663133_8 *)D_007F2BF8);
-    func_006631C7((S_00660E0B_8 *)((int)D_00AA10E4 + 38));
-    func_00662E1F(0, 0, 0);
-    D_007F2BB8 = func_00688905(6, D_00AA1138);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007F2BB8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00AA10DC);
-    func_00662598((P_009E5084 *)((int)local_8g + 12), (S_005D2B8F_C *)((int)D_00AA10E4 + 38));
-    D_00AA10E4->f38 = 0;
-    D_00AA10E4->f3C = 0;
-    D_00AA10E4->f40 = -local_14d;
-    func_00661945((S_005D2B8F_C *)((int)D_00AA10E4 + 8), (char *)((int)D_00AA10E4 + 38), (S_00660E0B_8 *)((int)D_00AA10E4 + 38));
-    local_Ch = (local_1Ck << 12) / 0x708;
-    D_007F2C30 = local_Ch < 0x7fff ? local_Ch : 0x7fff;
-    func_00662E50((S_005D2B8F_C *)((int)D_00AA10E4 + 38), (P_00A97BB4 *)D_007F2C28);
-    func_00663133((S_00663133_8 *)((int)D_00AA10E4 + 38));
-    func_006631C7((S_00660E0B_8 *)((int)D_00AA10E4 + 38));
-    D_007F2BC8 = func_00688905(7, D_00AA1138);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007F2BC8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00AA10DC);
-    if (!D_00DB2454) {
-        local_8g->f02++;
-        local_8g->f10 += 128;
+    bahamutBreathFrontZ = -thisFrontDistance + 1000;
+    PsxCompMatrix((PsxMatrix *)((int)bahamutBreathWork + 8), bahamutBreathFrontMatrix, (PsxMatrixNode *)((int)bahamutBreathWork + 38));
+    PsxScaleMatrix((PsxMatrix *)((int)bahamutBreathWork + 38), (ScaleWork *)bahamutBreathFrontScale);
+    PsxSetRotMatrix((PsxTurnMatrix *)bahamutBreathFrontMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)((int)bahamutBreathWork + 38));
+    PsxSetFarColour(0, 0, 0);
+    bahamutBreathFrontModel = GetDrawingOfSet(6, bahamutDrawings);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bahamutBreathFrontModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bahamutPacketPointer);
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)((int)bahamutBreathWork + 38));
+    bahamutBreathWork->lastValueA = 0;
+    bahamutBreathWork->lastValueB = 0;
+    bahamutBreathWork->lastValueC = -thisFrontDistance;
+    PsxCompMatrix((PsxMatrix *)((int)bahamutBreathWork + 8), (char *)((int)bahamutBreathWork + 38), (PsxMatrixNode *)((int)bahamutBreathWork + 38));
+    stretch = (myBeamLength << 12) / 0x708;
+    bahamutBreathBeamLength = stretch < 0x7fff ? stretch : 0x7fff;
+    PsxScaleMatrix((PsxMatrix *)((int)bahamutBreathWork + 38), (ScaleWork *)bahamutBreathBeamScale);
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)bahamutBreathWork + 38));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)bahamutBreathWork + 38));
+    bahamutBreathBeamModel = GetDrawingOfSet(7, bahamutDrawings);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bahamutBreathBeamModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bahamutPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->stepZ += 128;
     }
 }
 
-/* @draft 0x0049AB7A ff7 func_0049AB7A */
-void func_0049AB7A(void)
+/* WHAT IT DOES: Draws one ring round the beam.
+ * HOW: It gets larger along an ease curve in 10 frames and fades away in the last 5. It stays
+ *      at the distance the front of the beam had when it was made.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0049AB7A ff7 DrawBahamutBreathRing */
+void DrawBahamutBreathRing(void)
 {
-    int local_Cb;
-    S_0049AB7A_m8 *local_8;
-    int local_4i;
+    int theProgress;
+    TargetSequenceTask *task;
+    int frames;
 
-    local_8 = (S_0049AB7A_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AA10D0 & 1)) {
-        D_00AA10D0 |= 1;
-        D_00AA1080 = func_00660AC0(0);
+    task = (TargetSequenceTask *)&effectTasks[currentEffectTask];
+    if (!(bahamutBreathRingWorkReady & 1)) {
+        bahamutBreathRingWorkReady |= 1;
+        bahamutBreathRingWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    local_4i = local_8->f02;
-    if (local_4i < 5) {
-        D_007F2B92 = 0;
+    frames = task->frame;
+    if (frames < 5) {
+        bahamutBreathRingFade = 0;
     } else {
-        local_4i -= 5;
-        if (local_4i < 5) {
-            D_007F2B92 = (local_4i << 12) / 5;
+        frames -= 5;
+        if (frames < 5) {
+            bahamutBreathRingFade = (frames << 12) / 5;
         } else {
-            local_8->f00 = 0xffff;
+            task->target = 0xffff;
             return;
         }
     }
-    func_00661945((S_005D2B8F_C *)D_00AA1060, (char *)local_8->f18, (S_00660E0B_8 *)((int)D_00AA1080 + 24));
-    D_007F2BB2 = -local_8->f08;
-    func_00661945((S_005D2B8F_C *)((int)D_00AA1080 + 24), D_007F2B98, (S_00660E0B_8 *)((int)D_00AA1080 + 24));
-    local_Cb = (local_8->f02 << 12) / 10;
-    local_Cb = func_00498927(local_Cb, 0x3ff);
-    D_00AA1080->f08 = local_Cb * 0x1200 >> 12;
-    D_00AA1080->f04 = D_00AA1080->f08;
-    D_00AA1080->f00 = D_00AA1080->f04;
-    func_00662E50((S_005D2B8F_C *)((int)D_00AA1080 + 24), (P_00A97BB4 *)D_00AA1080);
-    func_00663133((S_00663133_8 *)((int)D_00AA1080 + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00AA1080 + 24));
-    func_00662E1F(0, 0, 0);
-    D_007F2B88 = func_00688905(8, D_00AA1138);
-    D_00AA10DC = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007F2B88, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00AA10DC);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    PsxCompMatrix((PsxMatrix *)bahamutViewMatrix, (char *)task->texture, (PsxMatrixNode *)((int)bahamutBreathRingWork + 24));
+    bahamutBreathRingZ = -task->interval;
+    PsxCompMatrix((PsxMatrix *)((int)bahamutBreathRingWork + 24), bahamutBreathRingMatrix, (PsxMatrixNode *)((int)bahamutBreathRingWork + 24));
+    theProgress = (task->frame << 12) / 10;
+    theProgress = EaseBahamutMove(theProgress, 0x3ff);
+    bahamutBreathRingWork->z = theProgress * 0x1200 >> 12;
+    bahamutBreathRingWork->y = bahamutBreathRingWork->z;
+    bahamutBreathRingWork->x = bahamutBreathRingWork->y;
+    PsxScaleMatrix((PsxMatrix *)((int)bahamutBreathRingWork + 24), (ScaleWork *)bahamutBreathRingWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)bahamutBreathRingWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)bahamutBreathRingWork + 24));
+    PsxSetFarColour(0, 0, 0);
+    bahamutBreathRingModel = GetDrawingOfSet(8, bahamutDrawings);
+    bahamutPacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bahamutBreathRingModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bahamutPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0049AD5C ff7 func_0049AD5C */
-void func_0049AD5C(void)
+/* WHAT IT DOES: Moves Bahamut himself.
+ * HOW: At frame 84 the battle is asked for him, at three quarters of his size. He comes down
+ *      from 27500 units to 4000 in 60 frames, rises to 7000 in the next 65, and stays there for
+ *      105. Then he is taken away.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0049AD5C ff7 MoveBahamut */
+void MoveBahamut(void)
 {
-    int local_14i;
-    S_004FAA1C_m14 *local_10d;
-    S_0049AD5C_mC *local_Cf;
-    S_0049AD5C_m8 *local_8f;
-    int local_4i;
+    int theProgress;
+    ImpactRecord *ownMessage;
+    ShownActor *bahamut;
+    EffectTask *task;
+    int frames;
 
-    local_8f = (S_0049AD5C_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cf = (S_0049AD5C_mC *)D_00BD78EC;
-    if (!(D_00AA1058 & 1)) {
-        D_00AA1058 |= 1;
-        D_00AA10F0 = (P_00BADF18 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    bahamut = (ShownActor *)summonActor;
+    if (!(bahamutPlaceWorkReady & 1)) {
+        bahamutPlaceWorkReady |= 1;
+        bahamutPlaceWork = (PointWork *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i = local_8f->f02;
-        if (local_4i < 84) {
+        frames = task->frame;
+        if (frames < 84) {
         } else {
-            local_4i -= 84;
-            if (local_4i < 60) {
-                if (!local_4i) {
-                    local_10d = func_005BFA10(1);
-                    func_006617FF((S_005D2B8F_C *)D_00AA1038, (P_009E5084 *)D_007F2C40, D_00AA10F0);
-                    local_10d->f04 = D_00AA10F0->f00 + D_00AA104A;
-                    local_10d->f06 = D_00AA10F0->f02 + D_00AA104E;
-                    local_10d->f08 = D_00AA10F0->f04 + D_00AA1052;
-                    local_10d->f10 = D_00AA1142 + 0x800;
-                    local_Cf->f06 = 0xc00;
+            frames -= 84;
+            if (frames < 60) {
+                if (!frames) {
+                    ownMessage = NewEffectMessage(1);
+                    PsxApplyMatrixSV((PsxMatrix *)bahamutSceneMatrix, (EffectScratchVector *)bahamutPlace, bahamutPlaceWork);
+                    ownMessage->x = bahamutPlaceWork->x + bahamutSceneX;
+                    ownMessage->y = bahamutPlaceWork->y + bahamutSceneY;
+                    ownMessage->z = bahamutPlaceWork->z + bahamutSceneZ;
+                    ownMessage->angle = bahamutSceneTurnY + 0x800;
+                    bahamut->scale = 0xc00;
                 }
-                local_14i = (local_4i << 12) / 60;
-                local_14i = func_00498927(local_14i, 640);
-                D_007F2C42 = (local_14i * 0x5bcc >> 12) - 0x6b6c;
+                theProgress = (frames << 12) / 60;
+                theProgress = EaseBahamutMove(theProgress, 640);
+                bahamutPlaceY = (theProgress * 0x5bcc >> 12) - 0x6b6c;
             } else {
-                local_4i -= 60;
-                if (local_4i < 65) {
-                    local_14i = (local_4i << 12) / 65;
-                    local_14i = func_00498927(local_14i, -511);
-                    D_007F2C42 = (local_14i * -0xbb8 >> 12) - 0xfa0;
+                frames -= 60;
+                if (frames < 65) {
+                    theProgress = (frames << 12) / 65;
+                    theProgress = EaseBahamutMove(theProgress, -511);
+                    bahamutPlaceY = (theProgress * -0xbb8 >> 12) - 0xfa0;
                 } else {
-                    local_4i -= 65;
-                    if (local_4i < 105) {
-                        if (!local_4i) {
-                            D_007F2C42 = 0xe4a8;
+                    frames -= 65;
+                    if (frames < 105) {
+                        if (!frames) {
+                            bahamutPlaceY = 0xe4a8;
                         }
-                        if (local_4i == 104) {
-                            func_005BFA10(2);
-                            local_8f->f00 = 0xffff;
+                        if (frames == 104) {
+                            NewEffectMessage(2);
+                            task->state = 0xffff;
                         }
                     }
                 }
             }
         }
-        func_006617FF((S_005D2B8F_C *)D_00AA1038, (P_009E5084 *)D_007F2C40, D_00AA10F0);
-        local_Cf->f166 = D_00AA10F0->f00 + D_00AA104A;
-        local_Cf->f168 = D_00AA10F0->f02 + D_00AA104E;
-        local_Cf->f16A = D_00AA10F0->f04 + D_00AA1052;
-        local_8f->f02++;
+        PsxApplyMatrixSV((PsxMatrix *)bahamutSceneMatrix, (EffectScratchVector *)bahamutPlace, bahamutPlaceWork);
+        bahamut->x = bahamutPlaceWork->x + bahamutSceneX;
+        bahamut->y = bahamutPlaceWork->y + bahamutSceneY;
+        bahamut->z = bahamutPlaceWork->z + bahamutSceneZ;
+        task->frame++;
     }
 }

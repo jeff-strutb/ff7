@@ -1,297 +1,350 @@
 #include "game.h"
 
-/* @draft 0x00525100 ff7 func_00525100 */
-void func_00525100(void)
+/* WHAT IT DOES: Loads the model and pictures of the enemy attack that pours poison over the
+ *      target.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the six files of the folder SPECIAL/SHOWER with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the poison shower is loaded. */
+/* @implements 0x00525100 ff7 LoadPoisonShowerEffect */
+void LoadPoisonShowerEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B4F434) {
-        local_E4o = 6;
-        local_4i = (S_00428FFC_mC *)D_008944F8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/SHOWER", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B4F434, local_18e);
+    if (battleResources && !poisonShowerSet) {
+        myDrawingCount = 6;
+        drawings = poisonShowerFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/SHOWER", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&poisonShowerSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00525190 ff7 func_00525190 */
-void func_00525190(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that pours poison over the target.
+ * HOW: Only passes on what it is given.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00525190 ff7 StartPoisonShowerEffect */
+void StartPoisonShowerEffect(int targets, int attacker)
 {
-    func_005251A5(arg0, arg1);
+    StartPoisonShowerOnTargets(targets, attacker);
 }
 
-/* @draft 0x005251A5 ff7 func_005251A5 */
-void func_005251A5(int arg0, int arg1)
+/* WHAT IT DOES: Loads the poison shower and starts it for every target.
+ * HOW: Starts one attack for each target, four frames apart.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005251A5 ff7 StartPoisonShowerOnTargets */
+void StartPoisonShowerOnTargets(int targets, int attacker)
 {
-    func_00525100();
-    func_005BFCAE(arg0, arg1, 4, (int)func_005251C6);
+    LoadPoisonShowerEffect();
+    ForEachTarget(targets, attacker, 4, (int)StartPoisonShowerOnTarget);
 }
 
-/* @draft 0x005251C6 ff7 func_005251C6 */
-void func_005251C6(int arg0, int arg1)
+/* WHAT IT DOES: Starts the poison shower for one target, with its sound.
+ * HOW: Notes a point on the attacker and the middle of the target.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005251C6 ff7 StartPoisonShowerOnTarget */
+void StartPoisonShowerOnTarget(int targetArg, int attacker)
 {
-    S_005251C6_m8 *local_8a;
-    int unused_4m;
+    EffectTask *newTask;
+    int unused;
 
-    local_8a = (S_005251C6_m8 *)(func_005BEBC0((int)func_00525252) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_8a + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_8a + 12));
-    local_8a->f1C = arg0;
-    func_00430CA2(287, arg1, 0);
+    newTask = &effectTasks[StartEffectTask((int)RunPoisonShower)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)newTask + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)newTask + 12));
+    newTask->target = targetArg;
+    PlayBattleSoundAtActor(287, attacker, 0);
 }
 
-/* @draft 0x00525252 ff7 func_00525252 */
-void func_00525252(void)
+/* WHAT IT DOES: Directs the stream of poison, the splashes, the fountain and the hit.
+ * HOW: Frame 0 starts the stream from the attacker, frame 32 plays a sound at the target.
+ *      Frames 41 to 47 show two splashes a frame: one on an arc 800 around the target, one at a
+ *      random place close to it. Frame 48 starts the light with its fountain, frame 90 shows
+ *      the hit. Ends on frame 100; halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00525252 ff7 RunPoisonShower */
+void RunPoisonShower(void)
 {
-    int unused_48c[11];
-    S_00525252_m1C *local_1Ci;
-    int unused_18p[2];
-    s16 local_10c;
-    S_00525252_mC *local_Ch;
-    s16 local_8g;
-    s16 local_4i;
+    int ownUnused[11];
+    ShownEffectTask *newTask;
+    int notUsed[2];
+    s16 curAngle;
+    MovingEffectTask *ownTask;
+    s16 wayX;
+    s16 depthWay;
 
-    local_Ch = (S_00525252_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_Ch->f02) {
-            local_1Ci = (S_00525252_m1C *)(func_005BEBC0((int)func_00525A8F) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Ci->f14 = func_00662033(local_Ch->f0C - local_Ch->f04, local_Ch->f10 - local_Ch->f08);
-            local_1Ci->f04 = local_Ch->f04;
-            local_1Ci->f06 = local_Ch->f06;
-            local_1Ci->f08 = local_Ch->f08;
-            local_8g = local_Ch->f0C - local_1Ci->f04;
-            local_4i = local_Ch->f10 - local_1Ci->f08;
-            local_1Ci->f18 = func_006631F6(local_8g * local_8g + local_4i * local_4i) / 24;
+        if (!ownTask->frame) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunPoisonShowerStream)];
+            newTask->valueC = PsxArcTan(ownTask->stepX - ownTask->x, ownTask->stepZ - ownTask->z);
+            newTask->x = ownTask->x;
+            newTask->y = ownTask->y;
+            newTask->z = ownTask->z;
+            wayX = ownTask->stepX - newTask->x;
+            depthWay = ownTask->stepZ - newTask->z;
+            newTask->valueD = PsxSquareRoot0(wayX * wayX + depthWay * depthWay) / 24;
         }
-        if (local_Ch->f02 == 32) {
-            func_00430CA2(267, local_Ch->f1C, 0);
+        if (ownTask->frame == 32) {
+            PlayBattleSoundAtActor(267, ownTask->target, 0);
         }
-        if (local_Ch->f02 == 48) {
-            local_1Ci = (S_00525252_m1C *)(func_005BEBC0((int)func_005256C6) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Ci->f04 = local_Ch->f0C;
-            local_1Ci->f06 = local_Ch->f0E;
-            local_1Ci->f08 = local_Ch->f10;
+        if (ownTask->frame == 48) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawPoisonShowerLight)];
+            newTask->x = ownTask->stepX;
+            newTask->y = ownTask->stepY;
+            newTask->z = ownTask->stepZ;
         }
-        if (local_Ch->f02 > 40 && local_Ch->f02 < 48) {
-            local_10c = (local_Ch->f02 - 40) * 512 - 0x400;
-            local_1Ci = (S_00525252_m1C *)(func_005BEBC0((int)func_005255A5) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_Ch->f1C, D_00BD2828[local_Ch->f1C].f2B, (P_00BADF18 *)((int)local_1Ci + 4));
-            local_1Ci->f04 += func_00661FBD(local_10c) * 800 >> 12;
-            local_1Ci->f06 += func_00661FF8(local_10c) * 800 >> 12;
-            local_1Ci->f1A = 1;
-            local_1Ci = (S_00525252_m1C *)(func_005BEBC0((int)func_005255A5) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_Ch->f1C, D_00BD2828[local_Ch->f1C].f2B, (P_00BADF18 *)((int)local_1Ci + 4));
-            local_1Ci->f04 += rand() % 600 - 300;
-            local_1Ci->f06 += rand() % 600 - 300;
-            local_1Ci->f08 += rand() % 600 - 300;
-            local_1Ci->f1A = 0;
+        if (ownTask->frame > 40 && ownTask->frame < 48) {
+            curAngle = (ownTask->frame - 40) * 512 - 0x400;
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawPoisonShowerSplash)];
+            GetActorBonePosition(ownTask->target, battleActorStates[ownTask->target].centerPart, (PointWork *)((int)newTask + 4));
+            newTask->x += PsxCos(curAngle) * 800 >> 12;
+            newTask->y += PsxSin(curAngle) * 800 >> 12;
+            newTask->stepD = 1;
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawPoisonShowerSplash)];
+            GetActorBonePosition(ownTask->target, battleActorStates[ownTask->target].centerPart, (PointWork *)((int)newTask + 4));
+            newTask->x += rand() % 600 - 300;
+            newTask->y += rand() % 600 - 300;
+            newTask->z += rand() % 600 - 300;
+            newTask->stepD = 0;
         }
-        if (local_Ch->f02 == 90) {
-            func_005C00C8(local_Ch->f1C);
+        if (ownTask->frame == 90) {
+            ShowTargetHit(ownTask->target);
         }
-        local_Ch->f02++;
-        if (local_Ch->f02 == 100) {
-            local_Ch->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x005255A5 ff7 func_005255A5 */
-void func_005255A5(void)
-{
-    S_005255A5_m4 *local_4i;
-
-    local_4i = (S_005255A5_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f1A ? 0x3000 : 0x2000, 0);
-    D_0089457C = local_4i->f02;
-    D_00894570 = func_00688985(D_00894580[local_4i->f1A], D_00B4F434);
-    if (local_4i->f1A) {
-        D_00894574 = func_00688945(D_00894580[local_4i->f1A], D_00B4F434);
-    } else {
-        D_00894574 = func_00428470(3, D_0099F688);
-    }
-    D_00B4F430 = func_005D1F6B((S_005D1F6B_8 *)&D_00894570, D_00BD27D8 + 112, 12, D_00B4F430);
-    if (D_00DB2454) {
-    } else if (D_00894570) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_00894570->f00->f04) {
-            local_4i->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 100) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005256C6 ff7 func_005256C6 */
-void func_005256C6(void)
+/* WHAT IT DOES: Draws one splash at the target of the poison shower.
+ * HOW: The kind picks one of two sprites and its size; the smaller one uses a shared texture of
+ *      the battle. The task ends after the last frame of the sprite.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005255A5 ff7 DrawPoisonShowerSplash */
+void DrawPoisonShowerSplash(void)
 {
-    int local_60j;
-    int local_5Cj[9];
-    s16 local_38h;
-    s16 local_34f[2];
-    s16 local_30d;
-    s16 local_2Ch;
-    s16 local_28b[8];
-    S_005256C6_m18 *local_18c;
-    s16 local_14a;
-    int unused_10j;
-    S_005256C6_mC *local_Cj;
-    int unused_8k;
-    s16 local_4i;
+    EffectTask *task;
 
-    local_Cj = (S_005256C6_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00894598 = func_00688905(0, D_00B4F434);
-    for (local_14a = 0; local_14a < 3; local_14a++) {
-        *(s16 *)((char *)&local_2Ch + local_14a * 2) = 0;
-        local_34f[local_14a + 1] = 0;
-        *(s16 *)((char *)&local_38h + local_14a * 2) = 0;
-    }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_Cj + 4), (P_00A21A58 *)(int)(char *)((char *)local_28b + 2), (int *)(int)&local_60j);
-    local_28b[0] = local_Cj->f02 * 200 + 0x800;
-    local_30d = local_28b[0];
-    local_38h = local_30d;
-    func_00662598((P_009E5084 *)D_008945A8, (S_005D2B8F_C *)(int)local_5Cj);
-    func_006619F6((S_00663133_8 *)(int)&local_38h, (S_005D2B8F_C *)(int)local_5Cj);
-    func_00663133((S_00663133_8 *)(int)&local_38h);
-    func_006631C7((S_00660E0B_8 *)(int)&local_38h);
-    func_00662E1F(0, 0, 0);
-    D_008945A2 = local_Cj->f02 * 64;
-    D_00B4F430 = func_005D1B14((S_005D1B14_8 *)&D_00894598, D_00BD27D8 + 112, 12, D_00B4F430);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->pictureIndex ? 0x3000 : 0x2000, 0);
+    poisonShowerSplashFrame = task->frame;
+    poisonShowerSplashAnimation = GetSecondOfSet(poisonShowerSplashSprites[task->pictureIndex], poisonShowerSet);
+    if (task->pictureIndex) {
+        poisonShowerSplashTexture = GetSpriteOfSet(poisonShowerSplashSprites[task->pictureIndex], poisonShowerSet);
     } else {
-        if (local_Cj->f02 < 35) {
-            for (local_14a = 0; local_14a < 2; local_14a++) {
-                local_18c = (S_005256C6_m18 *)(func_005BEBC0((int)func_0052593D) * 32 + (int)&D_00BECDC8[0].f00);
-                local_18c->f04 = local_Cj->f04;
-                local_18c->f06 = 0;
-                local_18c->f08 = local_Cj->f08;
-                local_4i = rand() % 0x1000;
-                local_18c->f0C = func_00661FF8(local_4i) * 60 >> 12;
-                local_18c->f10 = func_00661FBD(local_4i) * 60 >> 12;
-                local_18c->f0E = -150 - rand() % 50;
-                local_18c->f18 = rand() % 3 * 256 + 0x600;
+        poisonShowerSplashTexture = GetBattleTexture(3, battleResources);
+    }
+    poisonShowerPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&poisonShowerSplashAnimation, battleOrderingTable + 112, 12, poisonShowerPacketPointer);
+    if (battlePaused) {
+    } else if (poisonShowerSplashAnimation) {
+        task->frame++;
+        if (task->frame >= poisonShowerSplashAnimation->kind->frameCount) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the light in the poisoned target and lets drops spray out of the ground
+ *      under it.
+ * HOW: The model faces the camera, grows by 200 and fades by 64 a frame. The matrix is set up
+ *      by hand: its turn is cleared to the size on the diagonal. For 35 frames two drops a
+ *      frame go up in random directions, in three sizes. Ends on frame 60.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005256C6 ff7 DrawPoisonShowerLight */
+void DrawPoisonShowerLight(void)
+{
+    int curDepthFlag;
+    int turnMatrix[9];
+    s16 matrix;
+    s16 matrixRowLocal[2];
+    s16 ownMiddleScale;
+    s16 lastRow;
+    s16 lastScale[8];
+    MovingEffectTask *dropUsed;
+    s16 i;
+    int notUsed;
+    EffectTask *ownTask;
+    int spare;
+    s16 angle;
+
+    ownTask = &effectTasks[currentEffectTask];
+    poisonShowerLightModel = GetDrawingOfSet(0, poisonShowerSet);
+    for (i = 0; i < 3; i++) {
+        *(s16 *)((char *)&lastRow + i * 2) = 0;
+        matrixRowLocal[i + 1] = 0;
+        *(s16 *)((char *)&matrix + i * 2) = 0;
+    }
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)ownTask + 4), (EffectScratchWork *)((char *)lastScale + 2), &curDepthFlag);
+    lastScale[0] = ownTask->frame * 200 + 0x800;
+    ownMiddleScale = lastScale[0];
+    matrix = ownMiddleScale;
+    PsxRotMatrixYXZ((EffectScratchVector *)poisonShowerLightAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&matrix, (PsxMatrix *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&matrix);
+    PsxSetFarColour(0, 0, 0);
+    poisonShowerLightFade = ownTask->frame * 64;
+    poisonShowerPacketPointer = DrawEffectModel((ModelDrawRequest *)&poisonShowerLightModel, battleOrderingTable + 112, 12, poisonShowerPacketPointer);
+    if (battlePaused) {
+    } else {
+        if (ownTask->frame < 35) {
+            for (i = 0; i < 2; i++) {
+                dropUsed = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawPoisonShowerDrop)];
+                dropUsed->x = ownTask->x;
+                dropUsed->y = 0;
+                dropUsed->z = ownTask->z;
+                angle = rand() % 0x1000;
+                dropUsed->stepX = PsxSin(angle) * 60 >> 12;
+                dropUsed->stepZ = PsxCos(angle) * 60 >> 12;
+                dropUsed->stepY = -150 - rand() % 50;
+                dropUsed->valueD = rand() % 3 * 256 + 0x600;
             }
         }
-        local_Cj->f02++;
-        if (local_Cj->f02 == 60) {
-            local_Cj->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 60) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0052593D ff7 func_0052593D */
-void func_0052593D(void)
+/* WHAT IT DOES: Draws one drop of the poison fountain.
+ * HOW: The drop is pulled down by 10 a frame and fades in the last eight of its 30 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052593D ff7 DrawPoisonShowerDrop */
+void DrawPoisonShowerDrop(void)
 {
-    S_0052593D_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_0052593D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00894588 = func_00688985(2, D_00B4F434);
-    D_0089458C = func_00688945(2, D_00B4F434);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f18, 0);
-    D_00894592 = (local_4i->f02 < 22 ? 8 : 30 - local_4i->f02) * 16;
-    D_00894591 = D_00894592;
-    D_00894590 = D_00894591;
-    D_00B4F430 = func_005D1F6B((S_005D1F6B_8 *)&D_00894588, D_00BD27D8 + 112, 12, D_00B4F430);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    poisonShowerDropAnimation = GetSecondOfSet(2, poisonShowerSet);
+    poisonShowerDropTexture = GetSpriteOfSet(2, poisonShowerSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueD, 0);
+    poisonShowerDropBlue = (task->frame < 22 ? 8 : 30 - task->frame) * 16;
+    poisonShowerDropGreen = poisonShowerDropBlue;
+    poisonShowerDropRed = poisonShowerDropGreen;
+    poisonShowerPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&poisonShowerDropAnimation, battleOrderingTable + 112, 12, poisonShowerPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0E += 10;
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->stepY += 10;
+        task->frame++;
+        if (task->frame == 30) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00525A8F ff7 func_00525A8F */
-void func_00525A8F(void)
+/* WHAT IT DOES: Pours the stream of poison out of the attacker.
+ * HOW: Every frame starts one bubble that needs 24 frames for the way along the ground. The
+ *      direction swings to and fro, and the circle of water around a bubble gets wider and
+ *      narrower, both with a sine. Ends after 32 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00525A8F ff7 RunPoisonShowerStream */
+void RunPoisonShowerStream(void)
 {
-    s16 local_40k[2];
-    s16 local_3Ck;
-    int local_38e;
-    s16 local_34g[2];
-    s16 local_30e;
-    int local_2Ce[4];
-    int local_1Cc[2];
-    int local_14a[2];
-    S_00525A8F_mC *local_Cj;
-    s16 local_8h;
-    S_00525A8F_m4 *local_4i;
+    s16 swingAnglesArea[2];
+    s16 swingAngleZ;
+    int flag;
+    s16 bubbleSpeed[2];
+    s16 speedZ;
+    int swingMatrixUsed[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    ShownEffectTask *ownBubble;
+    s16 ownRadius;
+    ShownEffectTask *oneTask;
 
-    local_4i = (S_00525A8F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_8h = (func_00661FF8(local_4i->f02 * 64) * 320 >> 12) + 320;
-        local_Cj = (S_00525A8F_mC *)(func_005BEBC0((int)func_00525C3E) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cj->f04 = local_4i->f04;
-        local_Cj->f06 = local_4i->f06;
-        local_Cj->f08 = local_4i->f08;
-        local_Cj->f1A = local_4i->f02 >> 1;
-        local_Cj->f18 = local_8h * 5;
-        local_Cj->f16 = local_8h;
-        local_Cj->f14 = rand() % 0x1000;
-        local_34g[0] = 0;
-        local_34g[1] = 0;
-        local_30e = local_4i->f18;
-        local_40k[0] = 0;
-        local_40k[1] = -func_00661FF8(local_4i->f02 * 136) / 16;
-        local_3Ck = 512;
-        func_00662792((S_00662792_8 *)(int)local_40k, (S_00660E0B_8 *)(int)local_2Ce);
-        func_0066217C(local_4i->f14, (S_005D2B8F_C *)(int)local_2Ce);
-        *(int *)((char *)local_14a + 2) = 0;
-        *(int *)((char *)local_1Cc + 6) = *(int *)((char *)local_14a + 2);
-        *(int *)((char *)local_1Cc + 2) = *(int *)((char *)local_1Cc + 6);
-        func_00663133((S_00663133_8 *)(int)local_2Ce);
-        func_006631C7((S_00660E0B_8 *)(int)local_2Ce);
-        func_00662A63((P_009E5084 *)(int)local_34g, (S_00662A63_C *)((int)local_Cj + 12), (int *)(int)&local_38e);
-        local_4i->f02++;
-        if (local_4i->f02 == 32) {
-            local_4i->f00 = 0xffff;
+        ownRadius = (PsxSin(oneTask->frame * 64) * 320 >> 12) + 320;
+        ownBubble = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawPoisonShowerBubble)];
+        ownBubble->x = oneTask->x;
+        ownBubble->y = oneTask->y;
+        ownBubble->z = oneTask->z;
+        ownBubble->stepD = oneTask->frame >> 1;
+        ownBubble->valueD = ownRadius * 5;
+        ownBubble->stepC = ownRadius;
+        ownBubble->valueC = rand() % 0x1000;
+        bubbleSpeed[0] = 0;
+        bubbleSpeed[1] = 0;
+        speedZ = oneTask->valueD;
+        swingAnglesArea[0] = 0;
+        swingAnglesArea[1] = -PsxSin(oneTask->frame * 136) / 16;
+        swingAngleZ = 512;
+        PsxRotMatrixZYX((ShownEffectTask *)swingAnglesArea, (PsxMatrixNode *)swingMatrixUsed);
+        PsxRotMatrixY(oneTask->valueC, (PsxMatrix *)swingMatrixUsed);
+        *(int *)((char *)shiftZ + 2) = 0;
+        *(int *)((char *)matrixShift + 6) = *(int *)((char *)shiftZ + 2);
+        *(int *)((char *)matrixShift + 2) = *(int *)((char *)matrixShift + 6);
+        PsxSetRotMatrix((PsxTurnMatrix *)swingMatrixUsed);
+        PsxSetTransMatrix((PsxMatrixNode *)swingMatrixUsed);
+        PsxRotTransSV((EffectScratchVector *)bubbleSpeed, (EffectScratchVector *)((int)ownBubble + 12), &flag);
+        oneTask->frame++;
+        if (oneTask->frame == 32) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00525C3E ff7 func_00525C3E */
-void func_00525C3E(void)
+/* WHAT IT DOES: Draws one bubble of poison with water that circles around it.
+ * HOW: The bubble keeps to the picture it was given. The water circles at the distance of the
+ *      bubble's radius, in the plane of the screen's width and height. Both move on together
+ *      and end when the number of frames is twice that of the sprite.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00525C3E ff7 DrawPoisonShowerBubble */
+void DrawPoisonShowerBubble(void)
 {
-    s16 local_Cb[2];
-    s16 local_8;
-    S_00525C3E_m4 *local_4i;
+    s16 waterPlace[2];
+    s16 thisWaterPlaceZ;
+    MovingEffectTask *task;
 
-    local_4i = (S_00525C3E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008945B0 = func_00688985(1, D_00B4F434);
-    D_008945B4 = func_00688945(1, D_00B4F434);
-    D_008945C0 = func_00688985(3, D_00B4F434);
-    D_008945C4 = func_00688945(3, D_00B4F434);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_008945BC = local_4i->f1A;
-    D_00B4F430 = func_005D1F6B((S_005D1F6B_8 *)&D_008945B0, D_00BD27D8 + 112, 12, D_00B4F430);
-    local_Cb[0] = local_4i->f04 + (func_00661FBD(local_4i->f14) * local_4i->f16 >> 12);
-    local_Cb[1] = local_4i->f06 + (func_00661FF8(local_4i->f14) * local_4i->f16 >> 12);
-    local_8 = local_4i->f08;
-    func_005D2AB4((P_009E5084 *)(int)local_Cb, local_4i->f18, 0);
-    D_00B4F430 = func_005D1F6B((S_005D1F6B_8 *)&D_008945C0, D_00BD27D8 + 112, 12, D_00B4F430);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    poisonShowerBubbleAnimation = GetSecondOfSet(1, poisonShowerSet);
+    poisonShowerBubbleTexture = GetSpriteOfSet(1, poisonShowerSet);
+    poisonShowerWaterAnimation = GetSecondOfSet(3, poisonShowerSet);
+    poisonShowerWaterTexture = GetSpriteOfSet(3, poisonShowerSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    poisonShowerBubbleFrame = task->stepD;
+    poisonShowerPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&poisonShowerBubbleAnimation, battleOrderingTable + 112, 12, poisonShowerPacketPointer);
+    waterPlace[0] = task->x + (PsxCos(task->valueC) * task->stepC >> 12);
+    waterPlace[1] = task->y + (PsxSin(task->valueC) * task->stepC >> 12);
+    thisWaterPlaceZ = task->z;
+    PlaceScaledBillboard((EffectScratchVector *)waterPlace, task->valueD, 0);
+    poisonShowerPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&poisonShowerWaterAnimation, battleOrderingTable + 112, 12, poisonShowerPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f14 += 256;
-        if (D_008945B0) {
-            local_4i->f02++;
-            if (local_4i->f02 >> 1 >= D_008945B0->f00->f04) {
-                local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->valueC += 256;
+        if (poisonShowerBubbleAnimation) {
+            task->frame++;
+            if (task->frame >> 1 >= poisonShowerBubbleAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }

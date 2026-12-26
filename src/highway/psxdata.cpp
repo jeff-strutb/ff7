@@ -1,100 +1,121 @@
 #include "game.h"
 
-/* @draft 0x00651E80 ff7 Object::func_00651E80 */
-S_005F42BB_m4 *Object::func_00651E80(int *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Loads a whole file of the chase.
+ * HOW: Goes to the folder of the chase first. With the archive open it finds the file there,
+ *      takes memory for it and reads it; otherwise it reads the single file from the disk. A
+ *      failed read frees the memory again.
+ * Entry: the place for the size; the name of the file.
+ * Exit: returns the data, or 0; the size is stored. */
+/* @implements 0x00651E80 ff7 Object::LoadHighwayFile */
+MemoryBlock *Object::LoadHighwayFile(int *sizeResult, void *fileName)
 {
-    S_005F42BB_m4 *local_18;
-    S_00428FFC_mC *local_14g;
-    S_00428FFC_mC *local_10e;
-    S_00428FFC_mC *local_Cg;
-    int local_8g;
-    S_005F42BB_m4 *local_4i;
+    MemoryBlock *block;
+    void *name;
+    void *archiveName;
+    void *entry;
+    int thisSize;
+    MemoryBlock *data;
 
-    func_0068E7FC(D_00D76F54, 0);
-    if (D_008FF2B8) {
-        local_10e = arg1;
-        local_Cg = func_006750F2((char *)local_10e, 8);
-        if (!local_Cg) {
+    ChangeDiskDirectory(highwayDirectory, 0);
+    if (highwayUsesArchive) {
+        archiveName = fileName;
+        entry = (void *)FindArchiveFile((char *)archiveName, 8);
+        if (!entry) {
             return 0;
         }
-        local_8g = func_00675A0A(local_Cg, 8);
-        local_4i = func_0065E6F0(local_8g);
-        if (!local_4i) {
+        thisSize = GetArchiveFileSize(entry, 8);
+        data = AllocSnowboardMemory(thisSize);
+        if (!data) {
             return 0;
         }
-        if (!func_00675A5E(local_Cg, 8, (int)local_4i, local_8g)) {
-            local_18 = local_4i;
-            func_0065E70A((int)local_18);
+        if (!ReadArchiveFile(entry, 8, (int)data, thisSize)) {
+            block = data;
+            FreeSnowboardMemory((int)block);
             return 0;
         }
-        *arg0 = local_8g;
+        *sizeResult = thisSize;
     } else {
-        local_14g = arg1;
-        local_4i = func_0067DF89(arg0, (char *)local_14g);
+        name = fileName;
+        data = LoadWholeFile(sizeResult, (char *)name);
     }
-    return local_4i;
+    return data;
 }
 
-/* @draft 0x00651F53 ff7 Object::func_00651F53 */
-int Object::func_00651F53(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Loads the data file of the chase and the list of the places in it.
+ * HOW: Reads the data and then the list. The first word of the list is the address the data
+ *      once stood at; it is taken from every word, so that they count from the start of the
+ *      data. Does nothing when they are loaded already.
+ * Entry: the name of the list, the name of the data.
+ * Exit: returns 1, or 0 when a file is missing. */
+/* @implements 0x00651F53 ff7 Object::LoadHighwayData */
+int Object::LoadHighwayData(void *listName, void *dataName)
 {
-    u32 local_8a;
-    u32 local_4i;
+    u32 i;
+    u32 listSize;
 
-    if (!((S_00651F53_mC *)this)->f10) {
-        local_4i = 0;
-        ((S_00651F53_mC *)this)->f00 = this->func_00651E80((int *)((int)this + 4), arg1);
-        if (!((S_00651F53_mC *)this)->f00) {
+    if (!((HighwayDataFile *)this)->isLoaded) {
+        listSize = 0;
+        ((HighwayDataFile *)this)->data = (int)this->LoadHighwayFile((int *)((int)this + 4), dataName);
+        if (!((HighwayDataFile *)this)->data) {
             return 0;
         }
-        ((S_00651F53_mC *)this)->f0C = (int *)this->func_00651E80((int *)(int)&local_4i, arg0);
-        if (!((S_00651F53_mC *)this)->f0C) {
-            func_0065F610((int)((S_00651F53_mC *)this)->f00, "C:\\FF7\\highway\\psxdata.cpp", 83);
-            ((S_00651F53_mC *)this)->f00 = 0;
+        ((HighwayDataFile *)this)->blockStarts = (int *)this->LoadHighwayFile((int *)&listSize, listName);
+        if (!((HighwayDataFile *)this)->blockStarts) {
+            FreeMemory(((HighwayDataFile *)this)->data, "C:\\FF7\\highway\\psxdata.cpp", 83);
+            ((HighwayDataFile *)this)->data = 0;
             return 0;
         }
-        ((S_00651F53_mC *)this)->f08 = *((S_00651F53_mC *)this)->f0C;
-        for (local_8a = 0; local_8a < local_4i >> 2; local_8a++) {
-            ((S_00651F53_mC *)this)->f0C[local_8a] -= ((S_00651F53_mC *)this)->f08;
+        ((HighwayDataFile *)this)->oldAddress = *((HighwayDataFile *)this)->blockStarts;
+        for (i = 0; i < listSize >> 2; i++) {
+            ((HighwayDataFile *)this)->blockStarts[i] -= ((HighwayDataFile *)this)->oldAddress;
         }
-        ((S_00651F53_mC *)this)->f10 = 1;
+        ((HighwayDataFile *)this)->isLoaded = 1;
     }
-    return ((S_00651F53_mC *)this)->f10;
+    return ((HighwayDataFile *)this)->isLoaded;
 }
 
-/* @draft 0x00652039 ff7 Object::func_00652039 */
-void Object::func_00652039(void)
+/* WHAT IT DOES: Frees the data file of the chase.
+ * HOW: Frees the list and the data, in the way they were taken: from the memory of the chase
+ *      with the archive, otherwise with a check. Then marks them as not loaded.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00652039 ff7 Object::FreeHighwayData */
+void Object::FreeHighwayData(void)
 {
-    int local_8a;
-    int local_4i;
+    int block;
+    int list;
 
-    if (D_008FF2B8) {
-        local_4i = ((S_00652039_mC *)this)->f0C;
-        func_0065E70A(local_4i);
-        local_8a = ((S_00652039_mC *)this)->f00;
-        func_0065E70A(local_8a);
+    if (highwayUsesArchive) {
+        list = ((HighwayDataFree *)this)->blockStarts;
+        FreeSnowboardMemory(list);
+        block = ((HighwayDataFree *)this)->data;
+        FreeSnowboardMemory(block);
     } else {
-        if (((S_00652039_mC *)this)->f0C) {
-            func_0065F610(((S_00652039_mC *)this)->f0C, "C:\\FF7\\highway\\psxdata.cpp", 116);
+        if (((HighwayDataFree *)this)->blockStarts) {
+            FreeMemory(((HighwayDataFree *)this)->blockStarts, "C:\\FF7\\highway\\psxdata.cpp", 116);
         }
-        if (((S_00652039_mC *)this)->f00) {
-            func_0065F610(((S_00652039_mC *)this)->f00, "C:\\FF7\\highway\\psxdata.cpp", 118);
+        if (((HighwayDataFree *)this)->data) {
+            FreeMemory(((HighwayDataFree *)this)->data, "C:\\FF7\\highway\\psxdata.cpp", 118);
         }
     }
-    ((S_00652039_mC *)this)->f0C = 0;
-    ((S_00652039_mC *)this)->f00 = 0;
-    ((S_00652039_mC *)this)->f10 = 0;
+    ((HighwayDataFree *)this)->blockStarts = 0;
+    ((HighwayDataFree *)this)->data = 0;
+    ((HighwayDataFree *)this)->isLoaded = 0;
 }
 
-/* @draft 0x006520D5 ff7 Object::func_006520D5 */
-void Object::func_006520D5(void)
+/* WHAT IT DOES: Frees what is left of the data file when the program ends.
+ * HOW: Frees the list and the data if they are still there, and forgets them.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006520D5 ff7 Object::DestroyHighwayData */
+void Object::DestroyHighwayData(void)
 {
-    if (((S_006520D5_m4 *)this)->f0C) {
-        func_0065F610(((S_006520D5_m4 *)this)->f0C, "C:\\FF7\\highway\\psxdata.cpp", 132);
+    if (((HighwayDataEnd *)this)->blockStarts) {
+        FreeMemory(((HighwayDataEnd *)this)->blockStarts, "C:\\FF7\\highway\\psxdata.cpp", 132);
     }
-    if (((S_006520D5_m4 *)this)->f00) {
-        func_0065F610(((S_006520D5_m4 *)this)->f00, "C:\\FF7\\highway\\psxdata.cpp", 134);
+    if (((HighwayDataEnd *)this)->data) {
+        FreeMemory(((HighwayDataEnd *)this)->data, "C:\\FF7\\highway\\psxdata.cpp", 134);
     }
-    ((S_006520D5_m4 *)this)->f0C = 0;
-    ((S_006520D5_m4 *)this)->f00 = 0;
+    ((HighwayDataEnd *)this)->blockStarts = 0;
+    ((HighwayDataEnd *)this)->data = 0;
 }

@@ -1,90 +1,119 @@
 #include "game.h"
 
-/* @draft 0x006A21B0 ff7 func_006A21B0 */
-void func_006A21B0(int *arg0)
+/* WHAT IT DOES: Frees a registry with its list.
+ * HOW: The list hands each object to the routine that frees it.
+ * Entry: the registry; 0 is allowed.
+ * Exit: nothing. */
+/* @implements 0x006A21B0 ff7 FreeObjectRegistry */
+void FreeObjectRegistry(int *registryArg)
 {
-    if (arg0) {
-        func_006997EA((S_00699940_C *)*arg0);
-        func_0065F610((int)arg0, "C:\\lib\\src\\file\\registry.cpp", 14);
+    if (registryArg) {
+        FreeLinkedList((TextureImage *)*registryArg);
+        FreeMemory((int)registryArg, "C:\\lib\\src\\file\\registry.cpp", 14);
     }
 }
 
-/* @draft 0x006A21DC ff7 func_006A21DC */
-int *func_006A21DC(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Makes an empty registry of objects.
+ * HOW: A registry is only the address of a linked list. If the list cannot be made, the
+ *      registry is freed again.
+ * Entry: the routine that frees an object.
+ * Exit: returns the registry, or 0. */
+/* @implements 0x006A21DC ff7 MakeObjectRegistry */
+int *MakeObjectRegistry(void *freeRoutine)
 {
-    int local_8a;
-    int *local_4i;
+    int noList;
+    int *record;
 
-    local_8a = 1;
-    local_4i = (int *)func_0065FA29(1, 4, "C:\\lib\\src\\file\\registry.cpp", 24);
-    if (local_4i) {
-        *local_4i = (int)func_006997B0(arg0);
-        if (*local_4i) {
-            local_8a = 0;
+    noList = 1;
+    record = (int *)AllocateClearedMemory(1, 4, "C:\\lib\\src\\file\\registry.cpp", 24);
+    if (record) {
+        *record = (int)MakeLinkedList((int)freeRoutine);
+        if (*record) {
+            noList = 0;
         }
     }
-    if (local_8a) {
-        func_006A21B0(local_4i);
-        local_4i = 0;
+    if (noList) {
+        FreeObjectRegistry(record);
+        record = 0;
     }
-    return local_4i;
+    return record;
 }
 
-/* @draft 0x006A2245 ff7 func_006A2245 */
-S_0065F610_mD8 *func_006A2245(S_00428FFC_mC *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Finds an object in a registry with a compare routine.
+ * HOW: Searches its list from the start; the place in the list is not kept.
+ * Entry: the value to compare with, the compare routine, the registry.
+ * Exit: returns the first object that fits, or 0. */
+/* @implements 0x006A2245 ff7 FindInRegistry */
+PolygonSet *FindInRegistry(void *searchKey, int compareRoutine, int *registry)
 {
-    S_0065F610_mD8 *local_Cb;
-    S_0065F610_mD8 *local_8;
-    int local_4i;
+    PolygonSet *found;
+    PolygonSet *curResult;
+    int foundPlace;
 
-    local_8 = 0;
-    if (arg2) {
-        local_Cb = func_00699B93((int *)(int)&local_4i, arg1, (int)arg0, (S_00699940_C *)*arg2);
-        local_8 = local_Cb;
+    curResult = 0;
+    if (registry) {
+        found = FindListItem(&foundPlace, compareRoutine, (int)searchKey, (TextureImage *)*registry);
+        curResult = found;
     }
-    return local_8;
+    return curResult;
 }
 
-/* @draft 0x006A2282 ff7 func_006A2282 */
-S_0065F610_mD8 *func_006A2282(int arg0, int arg1, int arg2, int *arg3)
+/* WHAT IT DOES: Finds an object in a registry with a routine that takes two values.
+ * HOW: Calls the routine for each object from the start of the list until it answers yes.
+ * Entry: the two values, the routine, the registry.
+ * Exit: returns the first object that fits, or 0. */
+/* @implements 0x006A2282 ff7 FindInRegistryByKeys */
+PolygonSet *FindInRegistryByKeys(int firstKey, int secondKey, int testRoutine, int *registry)
 {
-    S_00699940_m8 *local_8a;
-    S_0065F610_mD8 *local_4i;
+    ListNode *node;
+    PolygonSet *result;
 
-    local_4i = 0;
-    if (arg3) {
-        local_8a = (S_00699940_m8 *)*(int *)((char *)*arg3 + 12);
-        while (local_8a) {
-            if (((int (*)(int, int, int))arg2)(arg0, arg1, (int)local_8a->f04)) {
-                local_4i = local_8a->f04;
+    result = 0;
+    if (registry) {
+        node = (ListNode *)*(int *)((char *)*registry + 12);
+        while (node) {
+            if (((int (*)(int, int, int))testRoutine)(firstKey, secondKey, (int)node->item)) {
+                result = node->item;
                 break;
             }
-            local_8a = local_8a->f00;
+            node = node->nextNode;
         }
     }
-    return local_4i;
+    return result;
 }
 
-/* @draft 0x006A22DB ff7 func_006A22DB */
-void func_006A22DB(S_00428FFC_mC *arg0, int *arg1)
+/* WHAT IT DOES: Adds an object to a registry.
+ * HOW: Puts it at the end of the list.
+ * Entry: the object, the registry.
+ * Exit: nothing. */
+/* @implements 0x006A22DB ff7 AddToRegistry */
+void AddToRegistry(void *newObject, int *registry)
 {
-    if (arg1) {
-        func_006998CF((int)arg0, (S_00428FFC_mC *)*arg1);
+    if (registry) {
+        AddListItemLast((int)newObject, *registry);
     }
 }
 
-/* @draft 0x006A22F8 ff7 func_006A22F8 */
-void func_006A22F8(S_0065F610_mD8 *arg0, int *arg1)
+/* WHAT IT DOES: Takes an object out of a registry.
+ * HOW: The list frees the object with its routine.
+ * Entry: the object, the registry.
+ * Exit: nothing. */
+/* @implements 0x006A22F8 ff7 RemoveFromRegistry */
+void RemoveFromRegistry(PolygonSet *oldObject, int *registry)
 {
-    if (arg1) {
-        func_00699940(arg0, (S_00699940_C *)*arg1);
+    if (registry) {
+        RemoveListItem(oldObject, (TextureImage *)*registry);
     }
 }
 
-/* @draft 0x006A2315 ff7 func_006A2315 */
-void func_006A2315(int arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Calls a routine for each object of a registry.
+ * HOW: Goes through the list from the start until the routine returns 0.
+ * Entry: the routine, a value it gets as well, the registry.
+ * Exit: nothing. */
+/* @implements 0x006A2315 ff7 ForEachInRegistry */
+void ForEachInRegistry(int routine, int passedValue, int *registry)
 {
-    if (arg2) {
-        func_00699A61(arg0, arg1, (S_00699940_C *)*arg2);
+    if (registry) {
+        ForEachListItem(routine, passedValue, (TextureImage *)*registry);
     }
 }

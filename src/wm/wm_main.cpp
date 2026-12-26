@@ -1,1587 +1,1908 @@
 /* @flags /Od /Ob1 */
 #include "game.h"
 
-/* @draft 0x00742B60 ff7 func_00742B60 */
-void func_00742B60(int arg0)
+/* WHAT IT DOES: Gets the number of an error in the world map and drops it.
+ * HOW: Empty here; the numbers come from the time the game was made. The code after a report
+ *      goes on as if nothing were wrong.
+ * Entry: the number of the error.
+ * Exit: nothing. */
+/* @implements 0x00742B60 ff7 ReportWorldError */
+void ReportWorldError(int errorNumber)
 {
 }
 
-/* @draft 0x00742B65 ff7 func_00742B65 */
-int func_00742B65(void)
+/* WHAT IT DOES: Gives which of the two drawing buffers is in use.
+ * HOW: Reads the variable, which changes with each frame.
+ * Entry: nothing.
+ * Exit: 0 or 1. */
+/* @implements 0x00742B65 ff7 GetWorldBufferIndex */
+int GetWorldBufferIndex(void)
 {
-    return D_00DD8004;
+    return worldBufferIndex;
 }
 
-/* @draft 0x00742B6F ff7 func_00742B6F */
-int func_00742B6F(int arg0)
+/* WHAT IT DOES: Gives room for a number of primitives.
+ * HOW: Each takes 40 bytes of the present buffer of 133120 bytes. When it is full error 1 is
+ *      reported, and the answer is what happens to lie on the stack.
+ * Entry: how many.
+ * Exit: the address of the first one. */
+/* @implements 0x00742B6F ff7 AllocWorldPrims */
+int AllocWorldPrims(int count)
 {
-    int local_4i;
+    int firstPrim;
 
-    if ((u32)(D_00DD7FF8 + arg0 * 40) < D_00DE6A2C + 0x20800) {
-        local_4i = D_00DD7FF8;
-        D_00DD7FF8 += arg0 * 40;
+    if ((u32)(worldPrimNext + count * 40) < worldPrimStart + 0x20800) {
+        firstPrim = worldPrimNext;
+        worldPrimNext += count * 40;
     } else {
-        func_00742B60(1);
+        ReportWorldError(1);
     }
-    return local_4i;
+    return firstPrim;
 }
 
-/* @draft 0x00742BC0 ff7 func_00742BC0 */
+/* WHAT IT DOES: Makes the path of a file of the world map.
+ * HOW: Folder and name start are fixed; then come the kind of map as one letter or digit and
+ *      the ending.
+ * Entry: the number of the ending and the kind of map.
+ * Exit: the path, which lasts until the next call. */
+/* @implements 0x00742BC0 ff7 GetWorldFilePath */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_00742BC0(int arg0, int arg1)
+void *GetWorldFilePath(int ending, int mapKind)
 {
-    u8 local_4i[4];
+    u8 kindLetter[4];
 
-    strcpy(D_00DD8030, (char *)D_00991D68);
-    strcat(D_00DD8030, "wm/WM");
-    local_4i[0] = arg1 < 10 ? arg1 + 48 : arg1 + 55;
-    local_4i[1] = 0;
-    strcat(D_00DD8030, (char *)(int)local_4i);
-    strcat(D_00DD8030, (char *)D_0095B0D0[arg0]);
-    return (S_00428FFC_mC *)D_00DD8030;
+    strcpy(worldFilePath, (const char *)dataPath);
+    strcat(worldFilePath, (const char *)"wm/WM");
+    kindLetter[0] = mapKind < 10 ? mapKind + 48 : mapKind + 55;
+    kindLetter[1] = 0;
+    strcat(worldFilePath, (const char *)kindLetter);
+    strcat(worldFilePath, (const char *)worldFileEndings[ending]);
+    return worldFilePath;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00742CAC ff7 func_00742CAC */
+/* WHAT IT DOES: Makes the name of a file of the world map inside its archive.
+ * HOW: The same name as in GetWorldFilePath without the folder.
+ * Entry: the number of the ending and the kind of map.
+ * Exit: the name, which lasts until the next call. */
+/* @implements 0x00742CAC ff7 GetWorldArchiveName */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00742CAC(int arg0, int arg1)
+int GetWorldArchiveName(int ending, int mapKind)
 {
-    u8 local_4i[4];
+    u8 kindLetter[4];
 
-    strcpy(D_00DEDAA8, "WM");
-    local_4i[0] = arg1 < 10 ? arg1 + 48 : arg1 + 55;
-    local_4i[1] = 0;
-    strcat(D_00DEDAA8, (char *)(int)local_4i);
-    strcat(D_00DEDAA8, (char *)D_0095B0E8[arg0]);
-    return (int)D_00DEDAA8;
+    strcpy(worldArchiveName, (const char *)"WM");
+    kindLetter[0] = mapKind < 10 ? mapKind + 48 : mapKind + 55;
+    kindLetter[1] = 0;
+    strcat(worldArchiveName, (const char *)kindLetter);
+    strcat(worldArchiveName, (const char *)worldArchiveEndings[ending]);
+    return (int)worldArchiveName;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00742D75 ff7 func_00742D75 */
-void func_00742D75(int arg0)
+/* WHAT IT DOES: Lets the picture of the world map shake, or stops it.
+ * HOW: A script sets it.
+ * Entry: 1 or 0.
+ * Exit: nothing. */
+/* @implements 0x00742D75 ff7 SetWorldShake */
+void SetWorldShake(int isShaking)
 {
-    D_00DEDA88 = arg0;
+    isWorldShaking = isShaking;
 }
 
-/* @draft 0x00742D82 ff7 func_00742D82 */
-int func_00742D82(void)
+/* WHAT IT DOES: Gives the entry of the order table in which the sky is hung.
+ * HOW: The depth is always 2500 and is held below 4096. Without a sky the answer is 0.
+ * Entry: nothing.
+ * Exit: the address of the entry or 0. */
+/* @implements 0x00742D82 ff7 GetWorldSkyOrderEntry */
+int GetWorldSkyOrderEntry(void)
 {
-    int local_4i;
+    int depth;
 
-    local_4i = 0x9c4;
-    if (local_4i > 0xfff) {
-        local_4i = 0xfff;
+    depth = 0x9c4;
+    if (depth > 0xfff) {
+        depth = 0xfff;
     }
-    return D_00DEDA94 ? D_00E276FC + local_4i * 4 : 0;
+    return isWorldSkyShown ? worldOrderTable + depth * 4 : 0;
 }
 
-/* @draft 0x00742DC7 ff7 func_00742DC7 */
-int func_00742DC7(S_007480BC_m4 *arg0, int arg1, S_00742DC7_m14 *arg2, s16 *arg3, int *arg4, s16 *arg5, u8 arg6)
+/* WHAT IT DOES: Finds the triangle under a place that a model may stand on.
+ * HOW: First tries the up to six triangles found last. When none of them lies under the place
+ *      it goes through the whole mesh. Of several triangles over each other it takes the one
+ *      nearest to the present height, but for the airship, the Tiny Bronco and under water the
+ *      lowest. A new find moves the kept ones on by one. When a triangle is there but the model
+ *      may not stand on it, nothing counts as found.
+ * Entry: the mesh, the place inside it, the kept triangles or 0, the present height, and the
+ *        model.
+ * Exit: 1 when ground was found, else 0; height, triangle and kind of ground are written where
+ *        asked for. */
+/* @implements 0x00742DC7 ff7 FindWorldGround */
+int FindWorldGround(WorldMesh *mesh, int place, WorldGroundCache *keptGround, s16 *heightInOut, int *triangleOut, s16 *infoOut, u8 model)
 {
-    int local_38j;
-    int local_34h;
-    int local_30i;
-    int local_2Ci;
-    S_00756FCD_m4 *local_28g;
-    int local_24d;
-    S_00756FCD_m4 *local_20e;
-    int local_1Cf;
-    S_00756A0F_C *local_18p;
-    S_00742DC7_m14 *local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int thisCloseness;
+    int thisHeightGap;
+    int groundInfo;
+    int found_height_val;
+    WorldTriangle *found;
+    int mySmallest;
+    WorldTriangle *triangle;
+    int info;
+    PsxShortVector *placeInside;
+    WorldGroundCache *kept;
+    int distance;
+    int hits;
+    int oldHeightHere;
+    int curHeight;
 
-    local_18p = (S_00756A0F_C *)D_00E1EBC0;
-    *(Block8 *)local_18p = *(Block8 *)arg1;
-    local_8h = *arg3;
-    local_24d = 0x7fffffff;
-    local_Cj = 0;
-    local_28g = 0;
-    if (arg2) {
-        for (local_14a = arg2; (u32)(int)local_14a < (int)arg2 + 48 && local_Cj <= 0; local_14a++) {
-            if (local_14a->f00 && (local_14a->f04 == arg0->f10 && (local_14a->f06 == arg0->f12 && func_00756A0F(local_14a->f00, local_18p, (int *)(int)&local_4i)))) {
-                local_30i = local_14a->f00->f03 | local_14a->f00->f0B * 256;
-                local_2Ci = local_4i;
-                local_Cj = -1;
-                if (func_0074308A(local_30i, arg6)) {
-                    local_28g = local_14a->f00;
-                    local_Cj = 1;
+    placeInside = (PsxShortVector *)worldScratch;
+    *(Block8 *)placeInside = *(Block8 *)place;
+    oldHeightHere = *heightInOut;
+    mySmallest = 0x7fffffff;
+    hits = 0;
+    found = 0;
+    if (keptGround) {
+        for (kept = keptGround; (u32)kept < (int)keptGround + 48 && hits <= 0; kept++) {
+            if (kept->triangle && (kept->column == mesh->column && (kept->row == mesh->row && GetTriangleHeight(kept->triangle, placeInside, &curHeight)))) {
+                groundInfo = kept->triangle->groundLow | kept->triangle->groundHigh * 256;
+                found_height_val = curHeight;
+                hits = -1;
+                if (CanModelStandOnGround(groundInfo, model)) {
+                    found = kept->triangle;
+                    hits = 1;
                 }
             }
         }
     }
-    if (!local_Cj) {
-        for (local_20e = arg0->f04; (u32)(int)local_20e < (int)arg0->f04 + arg0->f14 * 12; local_20e++) {
-            if (func_00756A0F(local_20e, local_18p, (int *)(int)&local_4i)) {
-                local_1Cf = local_20e->f03 | local_20e->f0B * 256;
-                if (arg6 != 3 && (arg6 != 5 && D_00DF5BD0 != 2)) {
-                    if (local_4i - local_8h > 0) {
-                        local_34h = local_4i - local_8h;
+    if (!hits) {
+        for (triangle = mesh->triangles; (u32)triangle < (int)mesh->triangles + mesh->triangleCount * 12; triangle++) {
+            if (GetTriangleHeight(triangle, placeInside, &curHeight)) {
+                info = triangle->groundLow | triangle->groundHigh * 256;
+                if (model != 3 && (model != 5 && worldMapKind != 2)) {
+                    if (curHeight - oldHeightHere > 0) {
+                        thisHeightGap = curHeight - oldHeightHere;
                     } else {
-                        local_34h = -(local_4i - local_8h);
+                        thisHeightGap = -(curHeight - oldHeightHere);
                     }
-                    local_38j = local_34h;
+                    thisCloseness = thisHeightGap;
                 } else {
-                    local_38j = local_4i;
+                    thisCloseness = curHeight;
                 }
-                local_10n = local_38j;
-                if (local_24d > local_10n) {
-                    local_Cj++;
-                    local_24d = local_10n;
-                    local_28g = local_20e;
-                    local_30i = local_1Cf;
-                    local_2Ci = local_4i;
+                distance = thisCloseness;
+                if (mySmallest > distance) {
+                    hits++;
+                    mySmallest = distance;
+                    found = triangle;
+                    groundInfo = info;
+                    found_height_val = curHeight;
                 }
             }
         }
-        if (local_Cj) {
-            if (arg2 && local_28g) {
-                for (local_14a = (S_00742DC7_m14 *)((int)arg2 + 32); (u32)(int)local_14a >= (int)arg2; local_14a--) {
-                    *(Block8 *)((char *)local_14a + 8) = *(Block8 *)local_14a;
+        if (hits) {
+            if (keptGround && found) {
+                for (kept = keptGround + 4; (u32)kept >= (int)keptGround; kept--) {
+                    *(Block8 *)((char *)kept + 8) = *(Block8 *)kept;
                 }
-                arg2->f00 = local_28g;
-                arg2->f04 = arg0->f10;
-                arg2->f06 = arg0->f12;
+                keptGround->triangle = found;
+                keptGround->column = mesh->column;
+                keptGround->row = mesh->row;
             }
-            if (!func_0074308A(local_30i, arg6)) {
-                local_28g = 0;
-                local_Cj = 0;
+            if (!CanModelStandOnGround(groundInfo, model)) {
+                found = 0;
+                hits = 0;
             }
         }
     }
-    if (arg5) {
-        *arg5 = local_30i;
+    if (infoOut) {
+        *infoOut = groundInfo;
     }
-    if (arg3) {
-        *arg3 = local_2Ci;
+    if (heightInOut) {
+        *heightInOut = found_height_val;
     }
-    if (arg4) {
-        *arg4 = (int)local_28g;
+    if (triangleOut) {
+        *triangleOut = (int)found;
     }
-    return local_Cj > 0;
+    return hits > 0;
 }
 
-/* @draft 0x0074308A ff7 func_0074308A */
-int func_0074308A(int arg0, u8 arg1)
+/* WHAT IT DOES: Tells whether a model may stand on a kind of ground.
+ * HOW: Each model has a mask with one bit for each of the 32 kinds. A player who is on a rope
+ *      bridge, ground 13 or 14, may only go on along it. The masks are others while something
+ *      is being left, and then ground with trigger 7 is no place to stand. The player's own
+ *      chocobo has a mask for each colour. The airship can go everywhere in the air but land
+ *      only on grass. Model number 100 stands for the great snake, which stays in the swamp.
+ * Entry: the bits of the ground and the model.
+ * Exit: 1 or 0. */
+/* @implements 0x0074308A ff7 CanModelStandOnGround */
+int CanModelStandOnGround(int groundInfo, u8 model)
 {
-    int local_8a;
-    int local_4i;
+    int isOpenGround;
+    int isOnBridge;
 
-    local_8a = (arg0 & 0xe0) != 224;
-    local_4i = (func_007582E6() == 13 || func_007582E6() == 14) && func_007578E5() == arg1;
-    switch (arg1) {
+    isOpenGround = (groundInfo & 0xe0) != 224;
+    isOnBridge = (GetPlayerTerrain() == 13 || GetPlayerTerrain() == 14) && GetPlayerEntityModel() == model;
+    switch (model) {
     case 0:
     case 1:
     case 2:
-        return (local_4i ? 0x20006000 : 0x721b6f83) >> (arg0 & 0x1f) & 1;
+        return (isOnBridge ? 0x20006000 : 0x721b6f83) >> (groundInfo & 0x1f) & 1;
         break;
     case 4:
-        if (func_0075CD03() == 2) {
-            return (local_4i ? 0x20006000 : 0x321b6f83) >> (arg0 & 0x1f) & 1 && local_8a;
+        if (GetWorldDismountStep() == 2) {
+            return (isOnBridge ? 0x20006000 : 0x321b6f83) >> (groundInfo & 0x1f) & 1 && isOpenGround;
             break;
         }
-        return (local_4i ? 0x20006000 : 0x321b6f83) >> (arg0 & 0x1f) & 1;
+        return (isOnBridge ? 0x20006000 : 0x321b6f83) >> (groundInfo & 0x1f) & 1;
         break;
     case 19:
-        if (func_0075CD03() == 2) {
-            return (local_4i ? 0x20006000 : 0x321b6f83) >> (arg0 & 0x1f) & 1 && local_8a;
+        if (GetWorldDismountStep() == 2) {
+            return (isOnBridge ? 0x20006000 : 0x321b6f83) >> (groundInfo & 0x1f) & 1 && isOpenGround;
             break;
         }
-        return (local_4i ? 0x20006000 : D_0095B100[func_00743D12()]) >> (arg0 & 0x1f) & 1;
+        return (isOnBridge ? 0x20006000 : chocoboGroundMasks[GetWorldChocoboColour()]) >> (groundInfo & 0x1f) & 1;
         break;
     case 3:
-        if (func_0075CD03() == 2) {
-            return 0x21b6f83 >> (arg0 & 0x1f) & 1 && local_8a;
+        if (GetWorldDismountStep() == 2) {
+            return 0x21b6f83 >> (groundInfo & 0x1f) & 1 && isOpenGround;
             break;
         }
-        return D_00DD7FF0 >= 0 ? 1 : !(arg0 & 0x1f);
+        return worldLiftDirection >= 0 ? 1 : !(groundInfo & 0x1f);
         break;
     case 5:
-        if (func_00758198()) {
-            if (func_0075CD03() == 2) {
-                return 112 >> (arg0 & 0x1f) & 1;
+        if (HasPlayerEntityFreeHeight()) {
+            if (GetWorldDismountStep() == 2) {
+                return 112 >> (groundInfo & 0x1f) & 1;
                 break;
             }
-            return D_00DD7FF0 >= 0 ? 1 : 112 >> (arg0 & 0x1f) & 1;
+            return worldLiftDirection >= 0 ? 1 : 112 >> (groundInfo & 0x1f) & 1;
             break;
         }
-        if (func_0075CD03() == 2) {
-            return 0x20800 >> (arg0 & 0x1f) & 1;
+        if (GetWorldDismountStep() == 2) {
+            return 0x20800 >> (groundInfo & 0x1f) & 1;
             break;
         }
-        return 112 >> (arg0 & 0x1f) & 1;
+        return 112 >> (groundInfo & 0x1f) & 1;
         break;
     case 6:
-        if (func_0075CD03() == 2) {
-            return 0x21b6f83 >> (arg0 & 0x1f) & 1 && local_8a;
+        if (GetWorldDismountStep() == 2) {
+            return 0x21b6f83 >> (groundInfo & 0x1f) & 1 && isOpenGround;
             break;
         }
-        return 0x331b6f13 >> (arg0 & 0x1f) & 1;
+        return 0x331b6f13 >> (groundInfo & 0x1f) & 1;
         break;
     case 13:
-        if (func_0075CD03() == 2) {
-            return 0x21b6f83 >> (arg0 & 0x1f) & 1 && local_8a;
+        if (GetWorldDismountStep() == 2) {
+            return 0x21b6f83 >> (groundInfo & 0x1f) & 1 && isOpenGround;
             break;
         }
-        return 0x4048008 >> (arg0 & 0x1f) & 1;
+        return 0x4048008 >> (groundInfo & 0x1f) & 1;
         break;
     case 8:
-        return 0x4040008 >> (arg0 & 0x1f) & 1;
+        return 0x4040008 >> (groundInfo & 0x1f) & 1;
         break;
     case 100:
-        return (arg0 & 0x1f) == 7;
+        return (groundInfo & 0x1f) == 7;
         break;
     default:
         return 1;
     }
 }
 
-/* @draft 0x0074344E ff7 func_0074344E */
-int func_0074344E(void)
+/* WHAT IT DOES: Gives the way the map is looked at.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 0 and 1 from above with north up, 2 from behind, 3 in flight. */
+/* @implements 0x0074344E ff7 GetWorldViewMode */
+int GetWorldViewMode(void)
 {
-    return D_00DEDA9C;
+    return worldViewMode;
 }
 
-/* @draft 0x00743458 ff7 func_00743458 */
-int func_00743458(void)
+/* WHAT IT DOES: Gives the angle the view is turned to.
+ * HOW: Brings it into one turn of 4096.
+ * Entry: nothing.
+ * Exit: the angle. */
+/* @implements 0x00743458 ff7 GetWorldViewAngle */
+int GetWorldViewAngle(void)
 {
-    return D_00DEDA5C & 0xfff;
+    return worldViewAngle & 0xfff;
 }
 
-/* @draft 0x00743467 ff7 func_00743467 */
-void func_00743467(int arg0)
+/* WHAT IT DOES: Sets the angle the view turns to.
+ * HOW: The shown angle follows over some frames.
+ * Entry: the angle.
+ * Exit: nothing. */
+/* @implements 0x00743467 ff7 SetWorldViewAngleTarget */
+void SetWorldViewAngleTarget(int angle)
 {
-    D_00DEDA6C = arg0 & 0xfff;
+    worldViewAngleTarget = angle & 0xfff;
 }
 
-/* @draft 0x00743479 ff7 func_00743479 */
-void func_00743479(int arg0)
+/* WHAT IT DOES: Turns the view at once.
+ * HOW: Sets the shown and the wanted angle.
+ * Entry: the angle.
+ * Exit: nothing. */
+/* @implements 0x00743479 ff7 SetWorldViewAngle */
+void SetWorldViewAngle(int angle)
 {
-    D_00DEDA6C = arg0 & 0xfff;
-    D_00DEDA5C = D_00DEDA6C;
+    worldViewAngleTarget = angle & 0xfff;
+    worldViewAngle = worldViewAngleTarget;
 }
 
-/* @draft 0x00743497 ff7 func_00743497 */
-void func_00743497(int arg0)
+/* WHAT IT DOES: Sets whether scripts lead the camera.
+ * HOW: Mode 1 starts from the distance and pitch of the present way of looking.
+ * Entry: 0 normal, 1 scripts change angle, distance and pitch, 2 the centre is kept.
+ * Exit: nothing. */
+/* @implements 0x00743497 ff7 SetWorldCameraMode */
+void SetWorldCameraMode(int cameraMode)
 {
-    D_00DEDA74 = arg0;
-    if (arg0 == 1) {
-        D_00DEDA64 = D_0095B128[D_00DEDA9C];
-        D_00DD7FF4 = D_0095B118[D_00DEDA9C];
+    worldCameraMode = cameraMode;
+    if (cameraMode == 1) {
+        forcedViewDistance = worldViewDistances[worldViewMode];
+        forcedViewPitch = worldViewPitches[worldViewMode];
     }
 }
 
-/* @draft 0x007434CF ff7 func_007434CF */
-int func_007434CF(void)
+/* WHAT IT DOES: Tells whether scripts lead the camera or the centre is kept.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 0 to 2. */
+/* @implements 0x007434CF ff7 GetWorldCameraMode */
+int GetWorldCameraMode(void)
 {
-    return D_00DEDA74;
+    return worldCameraMode;
 }
 
-/* @draft 0x007434D9 ff7 func_007434D9 */
-int func_007434D9(void)
+/* WHAT IT DOES: Gives how far the view leans to the side.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: the angle. */
+/* @implements 0x007434D9 ff7 GetWorldViewRoll */
+int GetWorldViewRoll(void)
 {
-    return D_00DD8158;
+    return worldViewRoll;
 }
 
-/* @draft 0x007434E3 ff7 func_007434E3 */
-void func_007434E3(int arg0)
+/* WHAT IT DOES: Sets how far the view leans to the side.
+ * HOW: Writes the variable.
+ * Entry: the angle.
+ * Exit: nothing. */
+/* @implements 0x007434E3 ff7 SetWorldViewRoll */
+void SetWorldViewRoll(int roll)
 {
-    D_00DD8158 = arg0;
+    worldViewRoll = roll;
 }
 
-/* @draft 0x007434F0 ff7 func_007434F0 */
-int func_007434F0(void)
+/* WHAT IT DOES: Gives the kind of map.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 0 the overworld, 2 under water, 3 the snowfield. */
+/* @implements 0x007434F0 ff7 GetWorldMapKind */
+int GetWorldMapKind(void)
 {
-    return D_00DF5BD0;
+    return worldMapKind;
 }
 
-/* @draft 0x007434FA ff7 func_007434FA */
-void func_007434FA(int arg0)
+/* WHAT IT DOES: Makes the matrix that leads from things at a place to the view.
+ * HOW: Turns the place with the view and adds the shift of the view. The height is always that
+ *      of the view, whatever comes in.
+ * Entry: the place from the centre of the view.
+ * Exit: the matrix is the present one of the library. */
+/* @implements 0x007434FA ff7 SetWorldPointMatrix */
+void SetWorldPointMatrix(int place)
 {
-    int local_3Cl[8];
-    int local_1Cg[4];
-    int local_Cf;
-    s16 local_8f[2];
-    int local_4i;
+    int matrix[8];
+    int moved[4];
+    int flags;
+    s16 oneOffset[2];
+    int offsetZHeld;
 
-    *(Block8 *)local_8f = *(Block8 *)arg0;
-    local_8f[1] = -D_00DD7FEC;
-    func_00663133((S_00663133_8 *)D_00DEDA30);
-    func_006631C7((S_00660E0B_8 *)D_00DD8008);
-    func_0066298C((P_009E5084 *)(int)local_8f, (P_00A21A58 *)(int)local_1Cg, (int *)(int)&local_Cf);
-    func_00663226((S_00660E0B_8 *)(int)local_3Cl, (S_00663226_C *)(int)local_1Cg);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Cl);
+    *(Block8 *)oneOffset = *(Block8 *)place;
+    oneOffset[1] = -worldViewHeight;
+    PsxSetRotMatrix((PsxTurnMatrix *)worldViewTurn);
+    PsxSetTransMatrix((PsxMatrixNode *)worldViewShift);
+    PsxRotTrans((EffectScratchVector *)oneOffset, (EffectScratchWork *)moved, &flags);
+    PsxTransMatrix((PsxMatrixNode *)matrix, (EffectScratchWork *)moved);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
 }
 
-/* @draft 0x00743567 ff7 func_00743567 */
-void func_00743567(void)
+/* WHAT IT DOES: Makes the matrix of the view the present one.
+ * HOW: Sets its turn and its shift.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00743567 ff7 SetWorldViewMatrix */
+void SetWorldViewMatrix(void)
 {
-    func_00663133((S_00663133_8 *)D_00DEDA30);
-    func_006631C7((S_00660E0B_8 *)D_00DD8008);
+    PsxSetRotMatrix((PsxTurnMatrix *)worldViewTurn);
+    PsxSetTransMatrix((PsxMatrixNode *)worldViewShift);
 }
 
-/* @draft 0x00743586 ff7 func_00743586 */
-s16 func_00743586(void)
+/* WHAT IT DOES: Gives the pitch of the view as it was worked out last.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: the angle. */
+/* @implements 0x00743586 ff7 GetWorldViewPitch */
+s16 GetWorldViewPitch(void)
 {
-    return D_00DD8A00;
+    return worldViewPitch;
 }
 
-/* @draft 0x00743591 ff7 func_00743591 */
-void func_00743591(int arg0)
+/* WHAT IT DOES: Sets the way the map is looked at.
+ * HOW: Remembers the old one. From above the view turns back to north, but not in the
+ *      snowfield. The middle of the picture goes to 120, or to 160 for the other ways.
+ * Entry: 0 and 1 from above, 2 from behind, 3 in flight.
+ * Exit: nothing. */
+/* @implements 0x00743591 ff7 SetWorldViewMode */
+void SetWorldViewMode(int mode)
 {
-    D_00DF5BC4 = D_00DEDA9C;
-    D_00DEDA9C = arg0;
-    if ((!D_00DEDA9C || D_00DEDA9C == 1) && D_00DF5BD0 != 3) {
-        D_00DEDA6C = 0;
+    lastWorldViewMode = worldViewMode;
+    worldViewMode = mode;
+    if ((!worldViewMode || worldViewMode == 1) && worldMapKind != 3) {
+        worldViewAngleTarget = 0;
     }
-    D_00DE6A14 = D_00DEDA9C ? 160 : 120;
-    D_00DD8A04 = (D_00DEDA9C != 3) * 120;
+    worldScreenCentreTarget = worldViewMode ? 160 : 120;
+    viewModeUnreadValue = (worldViewMode != 3) * 120;
 }
 
-/* @draft 0x007435F8 ff7 func_007435F8 */
-void func_007435F8(int arg0, int arg1)
+/* WHAT IT DOES: Takes the control over the player away, or gives it back.
+ * HOW: Only the one who took it can give it back, unless number 6 took it. Then the view starts
+ *      to glide back to the player.
+ * Entry: 1 to give it back, 0 to take it, and a number for the one who asks.
+ * Exit: nothing. */
+/* @implements 0x007435F8 ff7 SetWorldPlayerControl */
+void SetWorldPlayerControl(int hasControl, int owner)
 {
-    int local_10m[4];
+    int place[4];
 
-    if (arg0) {
-        if (arg1 == D_00DEDA90 || D_00DEDA90 == 6) {
-            D_00DD8144 = 1;
-            func_00758948((int)local_10m);
-            func_0074643C((S_007480BC_mEC *)(int)local_10m, arg1 != 3 || D_00DEDA90 == 6);
+    if (hasControl) {
+        if (owner == worldControlOwner || worldControlOwner == 6) {
+            worldPlayerControl = 1;
+            GetPlayerEntityPosition((int)place);
+            MoveWorldViewCentre((WorldProbe *)place, owner != 3 || worldControlOwner == 6);
         }
     } else {
-        D_00DD8144 = 0;
-        D_00DEDA90 = arg1;
+        worldPlayerControl = 0;
+        worldControlOwner = owner;
     }
 }
 
-/* @draft 0x00743676 ff7 func_00743676 */
-int func_00743676(void)
+/* WHAT IT DOES: Tells whether the player may move.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x00743676 ff7 HasWorldPlayerControl */
+int HasWorldPlayerControl(void)
 {
-    return D_00DD8144;
+    return worldPlayerControl;
 }
 
-/* @draft 0x00743680 ff7 func_00743680 */
-void func_00743680(s16 arg0)
+/* WHAT IT DOES: Sets the angle the player's figure turns to when no button is held.
+ * HOW: It is kept from the direction of the view, not from north.
+ * Entry: the angle.
+ * Exit: nothing. */
+/* @implements 0x00743680 ff7 SetWorldWalkAngle */
+void SetWorldWalkAngle(s16 angle)
 {
-    D_00DE6A1C = arg0 + D_00DEDA6C + (-0x800);
+    worldWalkAngle = angle + worldViewAngleTarget + (-0x800);
 }
 
-/* @draft 0x0074369C ff7 func_0074369C */
-int func_0074369C(void)
+/* WHAT IT DOES: Tells whether the place on the map is to be shown as text.
+ * HOW: The variable behind it is never changed, so the answer is always 1.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x0074369C ff7 ShowsWorldPositionText */
+int ShowsWorldPositionText(void)
 {
-    return !D_00DEDAA0;
+    return !isPositionTextHidden;
 }
 
-/* @draft 0x007436AD ff7 func_007436AD */
-int func_007436AD(void)
+/* WHAT IT DOES: Gives the distance from which the ground curves down.
+ * HOW: Reads the variable; it gets smaller while the airship rises.
+ * Entry: nothing.
+ * Exit: the distance. */
+/* @implements 0x007436AD ff7 GetWorldCurveStart */
+int GetWorldCurveStart(void)
 {
-    return D_00DF5BC0;
+    return worldCurveStart;
 }
 
-/* @draft 0x007436B7 ff7 func_007436B7 */
-void func_007436B7(int arg0)
+/* WHAT IT DOES: Lets the airship take off or land.
+ * HOW: Writes the variable.
+ * Entry: 1 to take off, -1 to land.
+ * Exit: nothing. */
+/* @implements 0x007436B7 ff7 SetWorldLiftDirection */
+void SetWorldLiftDirection(int direction)
 {
-    D_00DD7FF0 = arg0;
+    worldLiftDirection = direction;
 }
 
-/* @draft 0x007436C4 ff7 func_007436C4 */
-int func_007436C4(void)
+/* WHAT IT DOES: Tells whether the airship takes off or lands.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 1 takes off, -1 lands, 0 neither. */
+/* @implements 0x007436C4 ff7 GetWorldLiftDirection */
+int GetWorldLiftDirection(void)
 {
-    return D_00DD7FF0;
+    return worldLiftDirection;
 }
 
-/* @draft 0x007436CE ff7 func_007436CE */
-void func_007436CE(S_0075426A_8 *arg0, S_007436CE_C *arg1, S_00660E0B_8 *arg2, int arg3)
+/* WHAT IT DOES: Works out turn and place of a model in the view.
+ * HOW: Turns the model around x, z and y and then with the view. For 30 frames after a battle
+ *      that could not start, the player's model lies at half the shift, which brings it near;
+ *      at the end the old music starts again. The place of the model is moved over into the
+ *      matrix.
+ * Entry: the model with its place from the centre of the view, the angles, the matrix and
+ *        whether it is the player's.
+ * Exit: the matrix is set; the place in the model is 0. */
+/* @implements 0x007436CE ff7 PlaceWorldModelInView */
+void PlaceWorldModelInView(WorldModelSlot *model, EffectScratchVector *angles, PsxMatrixNode *matrix, int isPlayer)
 {
-    s16 local_3Cn[2];
-    s16 local_38g[2];
-    s16 local_34i[2];
-    s16 local_30f[2];
-    s16 local_2Cg;
-    int unused_28n[3];
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    int local_10n;
-    int unused_Cb;
-    s16 local_8h[2];
-    s16 local_4i;
+    s16 thisMatrix[2];
+    s16 thisMatrixB[2];
+    s16 thisMatrixC[2];
+    s16 theMatrixD[2];
+    s16 rowD;
+    int spare[3];
+    int flag;
+    int shiftX;
+    int shiftYWord;
+    int shiftZ;
+    int unusedKept;
+    s16 curPlace[2];
+    s16 placeZHeld;
 
-    local_2Cg = 0x1000;
-    local_34i[0] = local_2Cg;
-    local_3Cn[0] = local_34i[0];
-    local_30f[1] = 0;
-    local_30f[0] = local_30f[1];
-    local_34i[1] = local_30f[0];
-    local_38g[1] = local_34i[1];
-    local_38g[0] = local_38g[1];
-    local_3Cn[1] = local_38g[0];
-    func_0066206B(arg1->f00, (S_005D2B8F_C *)(int)local_3Cn);
-    func_0066228D(arg1->f04, (S_005D2B8F_C *)(int)local_3Cn);
-    func_0066217C(arg1->f02, (S_005D2B8F_C *)(int)local_3Cn);
-    func_00661AF5((S_005D2B8F_C *)D_00DEDA30, (S_005D2B8F_C *)(int)local_3Cn, (S_00663133_8 *)arg2);
-    func_00663133((S_00663133_8 *)D_00DEDA30);
-    if (D_00DEDA54 > 0 && arg3) {
-        local_18c = D_00DD801A / 2;
-        local_14a = D_00DD801E / 2;
-        local_10n = D_00DD8022 / 2;
-        D_00DEDA54--;
-        if (!D_00DEDA54) {
-            func_00754770(D_00E26C34);
+    rowD = 0x1000;
+    thisMatrixC[0] = rowD;
+    thisMatrix[0] = thisMatrixC[0];
+    theMatrixD[1] = 0;
+    theMatrixD[0] = theMatrixD[1];
+    thisMatrixC[1] = theMatrixD[0];
+    thisMatrixB[1] = thisMatrixC[1];
+    thisMatrixB[0] = thisMatrixB[1];
+    thisMatrix[1] = thisMatrixB[0];
+    PsxRotMatrixX(angles->x, (PsxMatrix *)thisMatrix);
+    PsxRotMatrixZ(angles->z, (PsxMatrix *)thisMatrix);
+    PsxRotMatrixY(angles->y, (PsxMatrix *)thisMatrix);
+    PsxMulMatrix0((PsxMatrix *)worldViewTurn, (PsxMatrix *)thisMatrix, (PsxTurnMatrix *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)worldViewTurn);
+    if (lockedBattleFrames > 0 && isPlayer) {
+        shiftX = worldViewShiftX / 2;
+        shiftYWord = worldViewShiftY / 2;
+        shiftZ = worldViewShiftZ / 2;
+        lockedBattleFrames--;
+        if (!lockedBattleFrames) {
+            PlayWorldMusic(lastWorldMusic);
         }
     } else {
-        local_18c = D_00DD801A;
-        local_14a = D_00DD801E;
-        local_10n = D_00DD8022;
+        shiftX = worldViewShiftX;
+        shiftYWord = worldViewShiftY;
+        shiftZ = worldViewShiftZ;
     }
-    func_00663226(arg2, (S_00663226_C *)(int)&local_18c);
-    func_006631C7(arg2);
-    local_8h[0] = (int)arg0->f48;
-    local_8h[1] = (int)arg0->f4C;
-    local_4i = (int)arg0->f50;
-    func_0066298C((P_009E5084 *)(int)local_8h, (P_00A21A58 *)(int)&local_18c, (int *)(int)&local_1Ce);
-    arg0->f50 = 0.0f;
-    arg0->f4C = 0.0f;
-    arg0->f48 = 0.0f;
-    func_00663226(arg2, (S_00663226_C *)(int)&local_18c);
+    PsxTransMatrix(matrix, (EffectScratchWork *)&shiftX);
+    PsxSetTransMatrix(matrix);
+    curPlace[0] = (int)model->x;
+    curPlace[1] = (int)model->y;
+    placeZHeld = (int)model->z;
+    PsxRotTrans((EffectScratchVector *)curPlace, (EffectScratchWork *)&shiftX, &flag);
+    model->z = 0.0f;
+    model->y = 0.0f;
+    model->x = 0.0f;
+    PsxTransMatrix(matrix, (EffectScratchWork *)&shiftX);
 }
 
-/* @draft 0x0074387B ff7 func_0074387B */
-void func_0074387B(void)
+/* WHAT IT DOES: Lets the submarine come up to the overworld.
+ * HOW: Takes the control away and fades out; the submarine rises faster and faster.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074387B ff7 StartSubmarineRise */
+void StartSubmarineRise(void)
 {
-    D_00DF5BCC = 5;
-    D_00DEDA78 = 20;
-    func_0075D2A9(0);
-    func_007435F8(0, 0);
-    func_0074BD49(16, 1);
+    worldMapState = 5;
+    submarineSpeed = 20;
+    SetWorldFieldEntry(0);
+    SetWorldPlayerControl(0, 0);
+    StartWorldFadeOut(16, 1);
 }
 
-/* @draft 0x007438B6 ff7 func_007438B6 */
-void func_007438B6(void)
+/* WHAT IT DOES: Lets the submarine go down to the underwater map.
+ * HOW: Takes the control away and fades out; the submarine sinks faster and faster.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007438B6 ff7 StartSubmarineDive */
+void StartSubmarineDive(void)
 {
-    D_00DF5BCC = 4;
-    D_00DEDA78 = -20;
-    func_0075D2A9(0);
-    func_007435F8(0, 0);
-    func_0074BD49(16, 1);
+    worldMapState = 4;
+    submarineSpeed = -20;
+    SetWorldFieldEntry(0);
+    SetWorldPlayerControl(0, 0);
+    StartWorldFadeOut(16, 1);
 }
 
-/* @draft 0x007438F1 ff7 func_007438F1 */
-void func_007438F1(int arg0)
+/* WHAT IT DOES: Leaves the map for a field at once, without a fade.
+ * HOW: Sets the place in the field and ends the map in this frame.
+ * Entry: the entry number of the place.
+ * Exit: nothing. */
+/* @implements 0x007438F1 ff7 LeaveWorldForField */
+void LeaveWorldForField(int entryNumber)
 {
-    func_0075D2A9(arg0);
-    D_00DF5BCC = 8;
+    SetWorldFieldEntry(entryNumber);
+    worldMapState = 8;
 }
 
-/* @draft 0x0074390C ff7 func_0074390C */
-void func_0074390C(int arg0)
+/* WHAT IT DOES: Leaves the map for a field with a fade.
+ * HOW: When the map is still starting its start is ended first. Does nothing when the map ends
+ *      already.
+ * Entry: the entry number of the place.
+ * Exit: nothing. */
+/* @implements 0x0074390C ff7 EnterFieldFromWorld */
+void EnterFieldFromWorld(int entryNumber)
 {
-    if (D_00DF5BCC < 1) {
-        D_00DD7FF4 = 0;
-        D_00DEDA64 = D_00DD7FF4;
-        D_00DEDA94 = 1;
-        D_00DF5BCC = 1;
+    if (worldMapState < 1) {
+        forcedViewPitch = 0;
+        forcedViewDistance = forcedViewPitch;
+        isWorldSkyShown = 1;
+        worldMapState = 1;
     }
-    if (D_00DF5BCC == 1) {
-        D_00DF5BCC = 2;
-        func_007435F8(0, 0);
-        func_0075D2A9(arg0);
-        func_0074BD49(16, 1);
-        D_00DF5BD8 = 1;
-        func_00742B40(0);
+    if (worldMapState == 1) {
+        worldMapState = 2;
+        SetWorldPlayerControl(0, 0);
+        SetWorldFieldEntry(entryNumber);
+        StartWorldFadeOut(16, 1);
+        isWorldLeavingForField = 1;
+        SetWorldFrameSkipOn(0);
     }
 }
 
-/* @draft 0x0074398D ff7 func_0074398D */
-void func_0074398D(int arg0)
+/* WHAT IT DOES: Ends the map with a battle.
+ * HOW: When the map is still starting its start is ended first. While battles are locked
+ *      nothing starts: for 30 frames the player's model comes near to the view instead, and the
+ *      next battle is put off.
+ * Entry: the battle with its flags.
+ * Exit: nothing. */
+/* @implements 0x0074398D ff7 StartWorldBattle */
+void StartWorldBattle(int battle)
 {
-    if (D_00DF5BCC < 1) {
-        D_00DD7FF4 = 0;
-        D_00DEDA64 = D_00DD7FF4;
-        D_00DEDA94 = 1;
-        D_00DF5BCC = 1;
+    if (worldMapState < 1) {
+        forcedViewPitch = 0;
+        forcedViewDistance = forcedViewPitch;
+        isWorldSkyShown = 1;
+        worldMapState = 1;
     }
-    if (D_00DF5BCC == 1 || D_00DF5BCC == 2) {
-        if (!D_00CB121C) {
-            D_00DF5BCC = 3;
-            func_007435F8(0, 0);
-            func_0075D32C(arg0);
-            if (func_00749A70()) {
-                func_00749A5C();
+    if (worldMapState == 1 || worldMapState == 2) {
+        if (!battlesLocked) {
+            worldMapState = 3;
+            SetWorldPlayerControl(0, 0);
+            SetWorldBattle(battle);
+            if (WasMarkedWorldFlashStarted()) {
+                ClearMarkedWorldFlash();
             }
-            func_00742B33(1);
-            func_00742B40(0);
+            SetWorldDrawingOn(1);
+            SetWorldFrameSkipOn(0);
         } else {
-            D_00DEDA54 = 30;
-            func_0075D6C5();
+            lockedBattleFrames = 30;
+            DelayWorldEncounters();
         }
     }
 }
 
-/* @draft 0x00743A35 ff7 func_00743A35 */
-void func_00743A35(void)
+/* WHAT IT DOES: Ends the map with reason 2, after which the program goes on to the ending.
+ * HOW: When the map is still starting its start is ended first.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00743A35 ff7 LeaveWorldForEnding */
+void LeaveWorldForEnding(void)
 {
-    if (D_00DF5BCC < 1) {
-        D_00DD7FF4 = 0;
-        D_00DEDA64 = D_00DD7FF4;
-        D_00DEDA94 = 1;
-        D_00DF5BCC = 1;
+    if (worldMapState < 1) {
+        forcedViewPitch = 0;
+        forcedViewDistance = forcedViewPitch;
+        isWorldSkyShown = 1;
+        worldMapState = 1;
     }
-    if (D_00DF5BCC == 1) {
-        D_00DF5BCC = 3;
-        func_007435F8(0, 0);
-        func_0075D391();
+    if (worldMapState == 1) {
+        worldMapState = 3;
+        SetWorldPlayerControl(0, 0);
+        SetWorldExitKindTwo();
     }
 }
 
-/* WHAT IT DOES: Packs the view mode and one more setting into four bits.
- * HOW: Bits 0 and 1 are D_00DEDA9C, bits 2 and 3 come from func_0075E4F3.
- * Entry: none.
+/* WHAT IT DOES: Packs the way of looking and the choice of the map picture into four bits.
+ * HOW: Bits 0 and 1 are the way of looking, bits 2 and 3 come from GetWorldRadarMode.
+ * Entry: nothing.
  * Exit: the packed value. */
-/* @implements 0x00743A8F ff7 func_00743A8F */
-int func_00743A8F(void)
+/* @implements 0x00743A8F ff7 GetWorldMapOptions */
+int GetWorldMapOptions(void)
 {
-    return D_00DEDA9C & 3 | func_0075E4F3() * 4 & 0xc;
+    return worldViewMode & 3 | GetWorldRadarMode() * 4 & 0xc;
 }
 
-/* @draft 0x00743AAF ff7 func_00743AAF */
-void func_00743AAF(int arg0)
+/* WHAT IT DOES: Sets the way of looking and the choice of the map picture from four bits.
+ * HOW: Bits 0 and 1 are the way of looking, bits 2 and 3 the map picture.
+ * Entry: the bits.
+ * Exit: nothing. */
+/* @implements 0x00743AAF ff7 SetWorldMapOptions */
+void SetWorldMapOptions(int options)
 {
-    func_00743591(arg0 & 3);
-    func_0075E4CF(arg0 >> 2 & 3);
+    SetWorldViewMode(options & 3);
+    SetWorldRadarMode(options >> 2 & 3);
 }
 
-/* @draft 0x00743AD5 ff7 func_00743AD5 */
-u8 *func_00743AD5(s16 arg0)
+/* WHAT IT DOES: Gives the text of a message number.
+ * HOW: The file starts with the number of texts, then come their places from the start of the
+ *      file.
+ * Entry: the number.
+ * Exit: the text, or 0 for a wrong number. */
+/* @implements 0x00743AD5 ff7 GetWorldMessageText */
+u8 *GetWorldMessageText(s16 textNumber)
 {
-    if (arg0 >= 0 && arg0 < D_00E27708) {
-        return (u8 *)(D_00E2770A[arg0] + (int)&D_00E27708);
+    if (textNumber >= 0 && textNumber < worldMessageCount) {
+        return (u8 *)(worldMessageOffsets[textNumber] + (int)&worldMessageCount);
     }
     return 0;
 }
 
-/* @draft 0x00743B06 ff7 func_00743B06 */
-void func_00743B06(void)
+/* WHAT IT DOES: Clears the wait for blocks of the map.
+ * HOW: Sets its stage to 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00743B06 ff7 ResetWorldLoadWait */
+void ResetWorldLoadWait(void)
 {
-    D_00DEDA7C = 0;
+    worldLoadWaitStage = 0;
 }
 
-/* @draft 0x00743B15 ff7 func_00743B15 */
-void func_00743B15(int arg0)
+/* WHAT IT DOES: Holds the map while blocks are missing, or lets it go on.
+ * HOW: 1 takes the control away and fades out, 4 gives it back and fades in.
+ * Entry: 1 or 4.
+ * Exit: nothing. */
+/* @implements 0x00743B15 ff7 SetWorldLoadWait */
+void SetWorldLoadWait(int stage)
 {
-    switch (arg0) {
+    switch (stage) {
     case 1:
-        func_007435F8(0, 4);
-        func_0074BD49(4, 1);
+        SetWorldPlayerControl(0, 4);
+        StartWorldFadeOut(4, 1);
         break;
     case 4:
-        func_007435F8(1, 4);
-        func_0074BD22(16, 1);
-        arg0 = 0;
+        SetWorldPlayerControl(1, 4);
+        StartWorldFadeIn(16, 1);
+        stage = 0;
     }
-    D_00DEDA7C = arg0;
+    worldLoadWaitStage = stage;
 }
 
-/* @draft 0x00743B73 ff7 func_00743B73 */
-void func_00743B73(void)
+/* WHAT IT DOES: Moves the wait for blocks on.
+ * HOW: Stage 1 waits for the end of the fade, stage 2 until the game's timer moves by 4 or 5
+ *      between two frames; stage 3 waits for the blocks.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00743B73 ff7 UpdateWorldLoadWait */
+void UpdateWorldLoadWait(void)
 {
-    int local_8a;
-    int local_4i;
+    int now;
+    int bufferIndex;
 
-    local_4i = func_00742B65();
-    switch (D_00DEDA7C) {
+    bufferIndex = GetWorldBufferIndex();
+    switch (worldLoadWaitStage) {
     case 1:
-        if (func_0074BDE1()) {
-            D_00DEDA7C = 2;
+        if (IsWorldFadeDone()) {
+            worldLoadWaitStage = 2;
         }
         break;
     case 2:
-        local_8a = func_0040AC44();
-        if (local_8a - D_00DE6A10 > 3 && local_8a - D_00DE6A10 < 6) {
-            D_00DEDA7C = 3;
+        now = GetGameTimerTicks();
+        if (now - worldLoadWaitTicks > 3 && now - worldLoadWaitTicks < 6) {
+            worldLoadWaitStage = 3;
         }
-        D_00DE6A10 = local_8a;
+        worldLoadWaitTicks = now;
     }
 }
 
-/* @draft 0x00743BE6 ff7 func_00743BE6 */
-void func_00743BE6(int arg0)
+/* WHAT IT DOES: Sets how fast a script turns the view.
+ * HOW: Counts in camera mode 0 and 1.
+ * Entry: the angle for each frame.
+ * Exit: nothing. */
+/* @implements 0x00743BE6 ff7 SetWorldViewTurnSpeed */
+void SetWorldViewTurnSpeed(int speed)
 {
-    D_00DE6A0C = arg0;
+    worldViewTurnSpeed = speed;
 }
 
-/* @draft 0x00743BF3 ff7 func_00743BF3 */
-void func_00743BF3(int arg0)
+/* WHAT IT DOES: Sets how fast a script raises or lowers the view.
+ * HOW: Counts in camera mode 1.
+ * Entry: the angle for each frame.
+ * Exit: nothing. */
+/* @implements 0x00743BF3 ff7 SetWorldViewPitchSpeed */
+void SetWorldViewPitchSpeed(int speed)
 {
-    D_00DD8148 = arg0;
+    worldViewPitchSpeed = speed;
 }
 
-/* @draft 0x00743C00 ff7 func_00743C00 */
-void func_00743C00(int arg0)
+/* WHAT IT DOES: Sets how fast a script moves the view away or nearer.
+ * HOW: Counts in camera mode 1.
+ * Entry: the distance for each frame.
+ * Exit: nothing. */
+/* @implements 0x00743C00 ff7 SetWorldViewZoomSpeed */
+void SetWorldViewZoomSpeed(int speed)
 {
-    D_00DEDA80 = arg0;
+    worldViewZoomSpeed = speed;
 }
 
-/* @draft 0x00743C0D ff7 func_00743C0D */
-void func_00743C0D(void)
+/* WHAT IT DOES: Moves the view as the scripts asked.
+ * HOW: In camera mode 0 only the angle changes and the forced distance and pitch are cleared.
+ *      In mode 1 the distance is held between 1000 and 15000 and the pitch between 1152 and
+ *      1920.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00743C0D ff7 UpdateWorldCameraMode */
+void UpdateWorldCameraMode(void)
 {
-    switch (D_00DEDA74) {
+    switch (worldCameraMode) {
     case 0:
-        D_00DEDA6C += D_00DE6A0C;
-        D_00DD7FF4 = 0;
-        D_00DEDA64 = D_00DD7FF4;
+        worldViewAngleTarget += worldViewTurnSpeed;
+        forcedViewPitch = 0;
+        forcedViewDistance = forcedViewPitch;
         break;
     case 1:
-        D_00DEDA6C += D_00DE6A0C;
-        D_00DEDA64 += D_00DEDA80;
-        if (D_00DEDA64 > 0x3a98) {
-            D_00DEDA64 = 0x3a98;
-        } else if (D_00DEDA64 < 1000) {
-            D_00DEDA64 = 1000;
+        worldViewAngleTarget += worldViewTurnSpeed;
+        forcedViewDistance += worldViewZoomSpeed;
+        if (forcedViewDistance > 0x3a98) {
+            forcedViewDistance = 0x3a98;
+        } else if (forcedViewDistance < 1000) {
+            forcedViewDistance = 1000;
         }
-        D_00DD7FF4 += D_00DD8148;
-        if (D_00DD7FF4 > 0x780) {
-            D_00DD7FF4 = 0x780;
-        } else if (D_00DD7FF4 < 0x480) {
-            D_00DD7FF4 = 0x480;
+        forcedViewPitch += worldViewPitchSpeed;
+        if (forcedViewPitch > 0x780) {
+            forcedViewPitch = 0x780;
+        } else if (forcedViewPitch < 0x480) {
+            forcedViewPitch = 0x480;
         }
     }
 }
 
-/* @draft 0x00743CEB ff7 func_00743CEB */
-void func_00743CEB(int arg0)
+/* WHAT IT DOES: Sets a distance of the view that replaces the normal one.
+ * HOW: 0 gives the normal one back.
+ * Entry: the distance.
+ * Exit: nothing. */
+/* @implements 0x00743CEB ff7 SetForcedViewDistance */
+void SetForcedViewDistance(int distance)
 {
-    D_00DEDA64 = arg0;
+    forcedViewDistance = distance;
 }
 
-/* @draft 0x00743CF8 ff7 func_00743CF8 */
-void func_00743CF8(int arg0)
+/* WHAT IT DOES: Sets a pitch of the view that replaces the normal one.
+ * HOW: 0 gives the normal one back.
+ * Entry: the angle.
+ * Exit: nothing. */
+/* @implements 0x00743CF8 ff7 SetForcedViewPitch */
+void SetForcedViewPitch(int pitch)
 {
-    D_00DD7FF4 = arg0;
+    forcedViewPitch = pitch;
 }
 
-/* @draft 0x00743D05 ff7 func_00743D05 */
-void func_00743D05(int arg0)
+/* WHAT IT DOES: Sets the colour of the player's chocobo.
+ * HOW: The colour decides where it can go.
+ * Entry: 0 to 4.
+ * Exit: nothing. */
+/* @implements 0x00743D05 ff7 SetWorldChocoboColour */
+void SetWorldChocoboColour(int colour)
 {
-    D_00DD813C = arg0;
+    worldChocoboColour = colour;
 }
 
-/* @draft 0x00743D12 ff7 func_00743D12 */
-int func_00743D12(void)
+/* WHAT IT DOES: Gives the colour of the player's chocobo.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 0 to 4. */
+/* @implements 0x00743D12 ff7 GetWorldChocoboColour */
+int GetWorldChocoboColour(void)
 {
-    return D_00DD813C;
+    return worldChocoboColour;
 }
 
-/* @draft 0x00743D1C ff7 func_00743D1C */
-void func_00743D1C(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: Its purpose is not known.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00743D1C ff7 WorldFrameIdle */
+void WorldFrameIdle(void)
 {
 }
 
-/* @draft 0x00743D21 ff7 func_00743D21 */
-void func_00743D21(void)
+/* WHAT IT DOES: Clears the state of the map when it runs for the first time after the module
+ *      was entered.
+ * HOW: A second variable remembers that this was done.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00743D21 ff7 ResetWorldStateOnce */
+void ResetWorldStateOnce(void)
 {
-    if (!D_00DD7FC8 && !D_00DD7FCC) {
-        D_00DF5BCC = 0;
-        D_00DD7FCC = 1;
+    if (!isWorldMapStarted && !isWorldStateReset) {
+        worldMapState = 0;
+        isWorldStateReset = 1;
     }
 }
 
-/* @draft 0x00743D4C ff7 func_00743D4C */
-int func_00743D4C(int *arg0, int *arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Runs the world map for one frame, with its start and its end.
+ * HOW: On the first frame it works out the kind of map from the way it was entered: 2 under
+ *      water for entries 30, 31, 42 and 56 or after a dive, 3 the snowfield from entry 60 on,
+ *      and else 0; when it goes on after a battle the kind is the saved one. The story stage
+ *      gives the set of music and models. Then everything is reset, the scripts of the start
+ *      run and the first blocks are read. A normal frame moves the player, runs the scripts,
+ *      draws the ground and all else, and holds the airship and the submarine at least 200
+ *      above the ground. The height of the view follows the player slowly. While the menu is
+ *      open only the state goes on. From state 6 on the scripts for the end run, the state is
+ *      saved and the map is done.
+ * Entry: the reason why the map ended last, the place it is entered from and the battle, all
+ *        changed at the end, and a number that nothing reads.
+ * Exit: which of the two buffers was drawn. */
+/* @implements 0x00743D4C ff7 RunWorldMapFrame */
+int RunWorldMapFrame(int *exitKind, int *startPlace, int *battle, int keptArgument)
 {
-    int local_28k;
-    int local_24i;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    int local_14p;
-    int unused_10j[2];
-    int local_8h;
-    int local_4i;
+    int curKindByEntry;
+    int myLandKind;
+    int theMapKind;
+    int groundHeight;
+    int thePlayerPlace;
+    int playerHeight;
+    int notUsed[2];
+    int storyStage;
+    int heightGap;
 
-    func_00743D21();
-    D_00DEDA70 = 0;
-    D_00DEDA70 = arg3;
-    if (D_00DF5BCC < 9) {
-        if (!D_00DD7FC8) {
-            if (*arg0) {
-                local_20g = func_0075CE1E();
+    ResetWorldStateOnce();
+    worldFrameArgument = 0;
+    worldFrameArgument = keptArgument;
+    if (worldMapState < 9) {
+        if (!isWorldMapStarted) {
+            if (*exitKind) {
+                theMapKind = GetSavedWorldMapKind();
             } else {
-                if (D_00DF5BCC != 6 && (*arg1 != 30 && (*arg1 != 31 && (*arg1 != 42 && *arg1 != 56)))) {
-                    if (D_00DF5BCC != 7 && *arg1 >= 60) {
-                        local_24i = 3;
+                if (worldMapState != 6 && (*startPlace != 30 && (*startPlace != 31 && (*startPlace != 42 && *startPlace != 56)))) {
+                    if (worldMapState != 7 && *startPlace >= 60) {
+                        myLandKind = 3;
                     } else {
-                        local_24i = 0;
+                        myLandKind = 0;
                     }
-                    local_28k = local_24i;
+                    curKindByEntry = myLandKind;
                 } else {
-                    local_28k = 2;
+                    curKindByEntry = 2;
                 }
-                local_20g = local_28k;
+                theMapKind = curKindByEntry;
             }
-            D_00DF5BD0 = local_20g;
-            local_8h = func_0075CD4F();
-            func_007443A9(!*arg0 && (*arg1 >= 36 && *arg1 <= 39) ? (local_8h > 0) + 9 : !D_00DF5BD0 ? local_8h : D_00DF5BD0 + 9);
-            func_00754833();
-            func_0075EDFC(local_8h == 3 || (local_8h == 4 || (local_8h == 6 || local_8h == 8)));
-            D_00DEDA9C = 0;
-            func_0075DEF0();
-            func_00746633();
-            func_0075CE2A(arg0, arg1, D_00DF5BD0 != 3);
-            if (D_00DF5BD0 == 2) {
-                func_00743591(2);
+            worldMapKind = theMapKind;
+            storyStage = GetWorldStoryStage();
+            LoadWorldMapData(!*exitKind && (*startPlace >= 36 && *startPlace <= 39) ? (storyStage > 0) + 9 : !worldMapKind ? storyStage : worldMapKind + 9);
+            StopWorldSounds();
+            SetHighwindUpgraded(storyStage == 3 || (storyStage == 4 || (storyStage == 6 || storyStage == 8)));
+            worldViewMode = 0;
+            InitWorldRadar();
+            ResetWorldBlocks();
+            LoadWorldState(exitKind, startPlace, worldMapKind != 3);
+            if (worldMapKind == 2) {
+                SetWorldViewMode(2);
             }
-            D_00DD8A04 = 0;
-            func_00745A3D();
-            func_0074464A();
-            func_00749A7A();
-            func_0074AFCF();
-            func_0074B647();
-            func_0074CC47();
-            func_0075D6B1();
-            func_0075D6E3(1);
-            func_00743B06();
-            func_00755000((P_00CB0C98 *)D_00E27700);
-            func_0074C147();
-            func_0074A593();
-            func_00750E30();
-            func_007572BB();
-            func_0075C590();
-            func_00754847(127);
-            func_00759DE5((int)D_00DE6A30);
-            func_0075A26C(0);
-            func_0075A357();
-            D_00DE6A08 = func_007578E5() - 3 ? 0x7d0 : 0xfa0;
-            if (*arg0 == 1 || (*arg0 == 2 || (D_00DF5BCC == 7 || D_00DF5BCC == 6))) {
-                func_0075D247();
+            viewModeUnreadValue = 0;
+            SetWorldFlightCamera();
+            ResetWorldPrims();
+            ResetWorldLoader();
+            ResetWorldPoints();
+            ResetWorldFadeLayers();
+            ResetChocoboPath();
+            ResetWorldEncounters();
+            SetWorldEncountersOn(1);
+            ResetWorldLoadWait();
+            StartWorldMessages((FieldSection *)worldMessageFile);
+            InitMidgarZolom();
+            InitWorldClouds();
+            ResetWorldEffects();
+            ClearWorldEntityDrawKinds();
+            ResetWorldBoarding();
+            SetWorldMusicVolume(127);
+            StartWorldScripts((int)worldScriptFile);
+            CallWorldSystemScript(0);
+            RunWorldScripts();
+            worldFlightHeight = GetPlayerEntityModel() - 3 ? 0x7d0 : 0xfa0;
+            if (*exitKind == 1 || (*exitKind == 2 || (worldMapState == 7 || worldMapState == 6))) {
+                BoardSavedVehicle();
             }
-            if (D_00DF5BCC == 7 || D_00DF5BCC == 6) {
-                func_0074994A(0xbb8);
+            if (worldMapState == 7 || worldMapState == 6) {
+                SetWorldStepOut(0xbb8);
             }
-            if (D_00DF5BD0 == 2) {
-                func_0075815A(1);
-                func_007588B2(-0xbb8);
+            if (worldMapKind == 2) {
+                SetPlayerEntityFreeHeight(1);
+                SetPlayerEntityHeight(-0xbb8);
             }
-            func_0074956F();
-            func_0075EBE7(func_0075D51E());
-            if (func_007547FD() < 6) {
-                func_00754763(1);
+            LoadFirstWorldBlocks();
+            GetWorldModel(GetPartyLeaderModel());
+            if (GetWorldMusic() < 6) {
+                SetWorldMusicChangeOn(1);
             }
-            if (func_007547FD()) {
-                func_007547EA();
+            if (GetWorldMusic()) {
+                RestartWorldMusic();
             } else {
-                func_00754770(1);
+                PlayWorldMusic(1);
             }
-            func_00744C08();
-            D_00DF5BCC = -15;
-            D_00DD7FC8 = 1;
+            MoveWorldPlayer();
+            worldMapState = -15;
+            isWorldMapStarted = 1;
         }
-        if (D_00DF5BCC < 6) {
-            if (!D_00DF5BD4) {
-                func_007446C5();
-                func_007449C2(D_00DEDA68 - (D_00DEDA68 == 1));
-                D_00E28B08 = 0;
-                func_0075930C();
-                func_00758948((int)&local_18b);
-                local_4i = local_14p - D_00DD7FEC > 0 ? local_14p - D_00DD7FEC : -(local_14p - D_00DD7FEC);
-                if (D_00DEDA74 != 2) {
-                    D_00DD7FEC = !func_00758127() && local_4i <= 200 ? local_4i > 50 ? D_00DD7FEC + (local_14p > D_00DD7FEC ? 50 : -50) : local_14p : D_00DD7FEC * 7 + local_14p >> 3;
+        if (worldMapState < 6) {
+            if (!worldMenuOpen) {
+                SetWorldScreenOffset();
+                AnimateWorldTextures(worldFrameStep - (worldFrameStep == 1));
+                worldViewBlocked = 0;
+                StartWorldEntityFrame();
+                GetPlayerEntityPosition((int)&thePlayerPlace);
+                heightGap = playerHeight - worldViewHeight > 0 ? playerHeight - worldViewHeight : -(playerHeight - worldViewHeight);
+                if (worldCameraMode != 2) {
+                    worldViewHeight = !IsPlayerEntityMoving() && heightGap <= 200 ? heightGap > 50 ? worldViewHeight + (playerHeight > worldViewHeight ? 50 : -50) : playerHeight : worldViewHeight * 7 + playerHeight >> 3;
                 }
-                func_00744C08();
-                func_00743C0D();
-                func_00758948((int)&local_18b);
-                func_0074B259((S_00749DE3_8 *)(int)&local_18b);
-                func_0075A357();
-                func_00744A8E(D_00DEDA5C);
-                func_0074695D(D_00DEDA5C, 1);
-                func_0075C111();
-                func_00746049();
+                MoveWorldPlayer();
+                UpdateWorldCameraMode();
+                GetPlayerEntityPosition((int)&thePlayerPlace);
+                UpdateWorldPointLight((WorldProbe *)&thePlayerPlace);
+                RunWorldScripts();
+                MakeWorldViewMatrix(worldViewAngle);
+                UpdateWorldBlocks(worldViewAngle, 1);
+                CallTerrainScript();
+                LiftBlockedWorldView();
             }
-            func_00745DAC();
-            if (!D_00DF5BD4) {
-                if (D_00DF5BCC < 9) {
-                    func_007550F6();
+            UpdateWorldMapState();
+            if (!worldMenuOpen) {
+                if (worldMapState < 9) {
+                    UpdateWorldMessages();
                 }
-                func_0074F3A5();
-                if ((D_00DEDA9C == 3 && !D_00DD7FF0) || (D_00DF5BD0 == 2 && func_0074951C())) {
-                    func_00758948((int)&local_18b);
-                    local_1Ch = func_007581CE();
-                    D_00DD7FFC = local_14p > local_1Ch + 200;
-                    if (!D_00DD7FFC && !D_00DD7FF0) {
-                        if (func_00757919(0x2000)) {
-                            func_007588B2(local_1Ch + 200 > -0xbb8 ? -0xbb8 : local_1Ch + 200);
+                UpdateRopeBridges();
+                if ((worldViewMode == 3 && !worldLiftDirection) || (worldMapKind == 2 && IsWorldGroundFound())) {
+                    GetPlayerEntityPosition((int)&thePlayerPlace);
+                    groundHeight = GetPlayerGroundHeight();
+                    isPlayerClearOfGround = playerHeight > groundHeight + 200;
+                    if (!isPlayerClearOfGround && !worldLiftDirection) {
+                        if (IsPlayerModelInMask(0x2000)) {
+                            SetPlayerEntityHeight(groundHeight + 200 > -0xbb8 ? -0xbb8 : groundHeight + 200);
                         } else {
-                            if (func_007578E5() == 3 || local_1Ch < 0x7d0) {
-                                func_007588B2(local_1Ch + 200);
+                            if (GetPlayerEntityModel() == 3 || groundHeight < 0x7d0) {
+                                SetPlayerEntityHeight(groundHeight + 200);
                             } else {
-                                func_00758A65();
+                                RestorePlayerEntityPosition();
                             }
                         }
                     }
                 }
-                func_0074A2C0(D_00DEDA5C);
-                func_0074A958(D_00DEDA5C);
-                func_00743B73();
-                func_0074B6CC();
-                if (D_00DF5BCC < 9 && D_00DF5BD0 != 3) {
-                    func_0075DF18(D_00DEDA5C);
+                PlaceWorldSky(worldViewAngle);
+                DrawWorldClouds(worldViewAngle);
+                UpdateWorldLoadWait();
+                UpdateWorldFadeLayers();
+                if (worldMapState < 9 && worldMapKind != 3) {
+                    DrawWorldRadar(worldViewAngle);
                 }
-                func_0075C962(0);
-                func_0074D58B();
-                func_006614DC(D_0095B0A0);
-                if (D_00DF5BCC >= 0) {
-                    func_007593EA();
+                UpdateWorldBoarding(0);
+                UpdateChocoboPath();
+                PsxSetGeomScreen(worldLensDistance);
+                if (worldMapState >= 0) {
+                    DrawWorldEntities();
                 }
-                func_007521DB();
-                func_0074C4B1();
-                func_0075EBA7();
-                if (D_00DF5BCC == 1) {
-                    func_0075D6F0();
+                UpdateWorldEffects();
+                UpdateMidgarZolom();
+                UpdateWorldModelLoad();
+                if (worldMapState == 1) {
+                    UpdateWorldEncounters();
                 }
-                func_007447F3(D_00DEDA68 - (D_00DEDA68 == 1));
+                DrawWorldSkyColour(worldFrameStep - (worldFrameStep == 1));
             }
         }
-        if (D_00DF5BCC >= 6) {
-            func_0075A26C(1);
-            while (func_0075C1EF()) {
-                func_0075A357();
+        if (worldMapState >= 6) {
+            CallWorldSystemScript(1);
+            while (AreWorldScriptsRunning()) {
+                RunWorldScripts();
             }
-            func_00746876();
-            func_0075D1E9(arg0, arg1, arg2);
-            if (*arg0 == 1) {
-                func_00749A89(3);
-                func_00745D8A();
+            FinishWorldBlockLoad();
+            EndWorldMap(exitKind, startPlace, battle);
+            if (*exitKind == 1) {
+                ClaimWorldLoader(3);
+                RefreshWorldPartyStats();
             }
-            func_00754833();
-            if (D_00DF5BCC == 9) {
-                D_00DD7FC4 = 1;
+            StopWorldSounds();
+            if (worldMapState == 9) {
+                isWorldMapDone = 1;
             }
-            D_00DD7FC8 = 0;
+            isWorldMapStarted = 0;
         }
     }
-    return func_00742B65();
+    return GetWorldBufferIndex();
 }
 
-/* @draft 0x007443A9 ff7 func_007443A9 */
-void func_007443A9(s16 arg0)
+/* WHAT IT DOES: Reads the files of a map and gives all variables their first values.
+ * HOW: Reads models, pictures, moving textures, scripts, texts, the entries to the fields, the
+ *      angle table and the battle tables. Moving textures only belong to the overworld. Under
+ *      water the fog is made as well.
+ * Entry: the set: 0 to 8 by the story, 9 and 10 for the entries 36 to 39, 11 under water, 12
+ *        the snowfield. The model set is given the same number.
+ * Exit: nothing. */
+/* @implements 0x007443A9 ff7 LoadWorldMapData */
+void LoadWorldMapData(s16 mapSet)
 {
-    int unused_28b;
-    int local_24d;
-    int unused_20m[2];
-    int local_18n;
-    int unused_14g[5];
+    int notUsed;
+    int i;
+    int spare[2];
+    int theNotSet;
+    int unused[5];
 
-    D_00DF1B48[0].f00 = D_00E1EBE4;
-    D_00DF5BBC = D_00E1EBE4 + 0x20800;
-    if (arg0 > 10) {
-        D_00DEDA70 = 0;
+    worldBuffers[0].primStart = worldPrimMemory;
+    worldSecondBufferStart = worldPrimMemory + 0x20800;
+    if (mapSet > 10) {
+        worldFrameArgument = 0;
     }
-    func_00750376(arg0);
-    func_0075474A(local_18n);
-    func_007548D0(arg0);
-    func_0075EA90();
-    func_0075ED92(arg0);
-    func_0074F4CB("wm.ta", 0xe000, (int)&D_00DD8A08, 0);
-    if (D_00DF5BD0 > 1) {
-        D_00DD8A08 = 0;
+    LoadWorldGraphics(mapSet);
+    ResetWorldMusic(theNotSet);
+    ChooseWorldMusicList(mapSet);
+    ResetWorldModels();
+    SetWorldModelSet(mapSet);
+    ReadWorldArchiveFile("wm.ta", 0xe000, (int)&textureAnimationCount, 0);
+    if (worldMapKind > 1) {
+        textureAnimationCount = 0;
     }
-    func_0074F4CB((char *)func_00742CAC(3, D_00DF5BD0), 0x7000, (int)D_00DE6A30, 0);
-    func_0074F4CB("mes", 0x1000, (int)&D_00E27708, 0);
-    func_0074F4CB("field.tbl", 0x600, (int)D_00E29318, 0);
-    func_0074F4CB("atn.tbl", 0x400, (int)&D_00E28708[0], 0);
-    func_0074F4CB("enc_w.bin", 0x8a0, (int)&D_00DD8160[0].f00, 0);
-    if (D_00DF5BD0 == 2) {
-        func_0074BDF2();
-        for (local_24d = 1; local_24d < 2; local_24d++) {
-            func_0074BEB1(local_24d);
+    ReadWorldArchiveFile((char *)GetWorldArchiveName(3, worldMapKind), 0x7000, (int)worldScriptFile, 0);
+    ReadWorldArchiveFile("mes", 0x1000, (int)&worldMessageCount, 0);
+    ReadWorldArchiveFile("field.tbl", 0x600, (int)worldFieldEntries, 0);
+    ReadWorldArchiveFile("atn.tbl", 0x400, (int)&worldAngleTable[0], 0);
+    ReadWorldArchiveFile("enc_w.bin", 0x8a0, (int)&yuffieEncounters[0].level, 0);
+    if (worldMapKind == 2) {
+        InitUnderwaterFog();
+        for (i = 1; i < 2; i++) {
+            MakeUnderwaterFog(i);
         }
     }
-    D_00DEDA68 = 2;
-    D_00DD8144 = 1;
-    D_00DEDA90 = 0;
-    D_00DEDA94 = 0;
-    D_00DD7FFC = 0;
-    D_00DEDAA0 = 0;
-    D_00DD7FF4 = 0;
-    D_00DE6A14 = 160;
-    D_00DD8134 = D_00DE6A14;
-    D_00DD7FF0 = 0;
-    D_00DEDA84 = 0;
-    D_00DD8028 = 0;
-    D_00DD8158 = 0;
-    D_00DD8A04 = 0;
-    D_00DEDA5C = 0;
-    D_00DEDA6C = D_00DEDA5C;
-    D_00DD7FEC = 0;
-    D_00DE6A20 = 0;
-    D_00E276F8 = 0;
-    D_00DEDA50 = 0x5dc;
-    D_00DEDA60 = 0x2710;
-    D_00DEDA80 = 0;
-    D_00DD8148 = D_00DEDA80;
-    D_00DE6A0C = D_00DD8148;
-    D_00DE6A1C = 0;
-    D_00DEDA54 = 0;
-    D_00DD813C = 0;
-    D_00DF5BC0 = 0x1388;
-    D_00DEDA88 = 0;
-    D_00DD8004 = 0;
-    D_00DEDA74 = 0;
-    D_00DF5BD8 = 0;
+    worldFrameStep = 2;
+    worldPlayerControl = 1;
+    worldControlOwner = 0;
+    isWorldSkyShown = 0;
+    isPlayerClearOfGround = 0;
+    isPositionTextHidden = 0;
+    forcedViewPitch = 0;
+    worldScreenCentreTarget = 160;
+    worldScreenCentreY = worldScreenCentreTarget;
+    worldLiftDirection = 0;
+    worldLiftSpeed = 0;
+    worldLiftProgress = 0;
+    worldViewRoll = 0;
+    viewModeUnreadValue = 0;
+    worldViewAngle = 0;
+    worldViewAngleTarget = worldViewAngle;
+    worldViewHeight = 0;
+    viewLiftPitch = 0;
+    worldPathTriangle = 0;
+    presentViewPitch = 0x5dc;
+    presentViewDistance = 0x2710;
+    worldViewZoomSpeed = 0;
+    worldViewPitchSpeed = worldViewZoomSpeed;
+    worldViewTurnSpeed = worldViewPitchSpeed;
+    worldWalkAngle = 0;
+    lockedBattleFrames = 0;
+    worldChocoboColour = 0;
+    worldCurveStart = 0x1388;
+    isWorldShaking = 0;
+    worldBufferIndex = 0;
+    worldCameraMode = 0;
+    isWorldLeavingForField = 0;
 }
 
-/* @draft 0x0074464A ff7 func_0074464A */
-void func_0074464A(void)
+/* WHAT IT DOES: Gives all primitives of both buffers their fixed parts.
+ * HOW: Each buffer has 3328 of 40 bytes. All get length 9 and the code 52, a triangle with
+ *      colours and texture. Also resets the sky.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074464A ff7 ResetWorldPrims */
+void ResetWorldPrims(void)
 {
-    int local_Cb;
-    int local_8;
-    S_0074464A_m4 *local_4i;
+    int index;
+    int buffer;
+    WorldPrim *prim;
 
-    for (local_8 = 0; local_8 < 2; local_8++) {
-        for (local_Cb = 0; local_Cb < 0xd00; local_Cb++) {
-            local_4i = (S_0074464A_m4 *)(D_00DF1B48[local_8].f00 + local_Cb * 40);
-            local_4i->f00 = local_4i->f00 & 0xffffff | 0x9000000;
-            local_4i->f07 = 52;
+    for (buffer = 0; buffer < 2; buffer++) {
+        for (index = 0; index < 0xd00; index++) {
+            prim = (WorldPrim *)(worldBuffers[buffer].primStart + index * 40);
+            prim->link = prim->link & 0xffffff | 0x9000000;
+            prim->code = 52;
         }
     }
-    func_0074A113();
+    ResetWorldSky();
 }
 
 /* WHAT IT DOES: Sets the offset of the world map's picture on the screen.
- * HOW: Takes the height from D_00DD8134 and doubles it unless D_00DD7FC0 is 1. While D_00DEDA88 is set, two
- *      random values from func_00749DA8 are added, so that the picture shakes.
- * Entry: none.
+ * HOW: Changes to the other buffer first. Takes the height from worldScreenCentreY and doubles
+ *      it unless worldScreenScale is 1. While isWorldShaking is set, two random values from
+ *      GetWorldRandom are added, so that the picture shakes.
+ * Entry: nothing.
  * Exit: nothing. */
-/* @implements 0x007446C5 ff7 func_007446C5 */
-void func_007446C5(void)
+/* @implements 0x007446C5 ff7 SetWorldScreenOffset */
+void SetWorldScreenOffset(void)
 {
-    int local_8a;
-    int local_4i;
+    int offsetY;
+    int offsetX;
 
-    func_0074478B();
-    func_006614DC(D_0095B0A0);
-    if (D_00DEDA88) {
-        if (D_00DD7FC0 == 1) {
-            local_4i = (func_00749DA8() >> 6) - 2;
-            local_8a = D_00DD8134 + (func_00749DA8() >> 6) + (-122);
+    SwapWorldBuffers();
+    PsxSetGeomScreen(worldLensDistance);
+    if (isWorldShaking) {
+        if (worldScreenScale == 1) {
+            offsetX = (GetWorldRandom() >> 6) - 2;
+            offsetY = worldScreenCentreY + (GetWorldRandom() >> 6) + (-122);
         } else {
-            local_4i = (func_00749DA8() >> 6) * 2 + (-4);
-            local_8a = (D_00DD8134 - 122 + (func_00749DA8() >> 6)) * 2;
+            offsetX = (GetWorldRandom() >> 6) * 2 + (-4);
+            offsetY = (worldScreenCentreY - 122 + (GetWorldRandom() >> 6)) * 2;
         }
-        func_00661628(local_4i, local_8a);
+        PsxSetScreenCentre(offsetX, offsetY);
     } else {
-        local_8a = D_00DD7FC0 == 1 ? D_00DD8134 - 120 : D_00DD8134 * 2 + (-240);
-        func_00661628(0, local_8a);
+        offsetY = worldScreenScale == 1 ? worldScreenCentreY - 120 : worldScreenCentreY * 2 + (-240);
+        PsxSetScreenCentre(0, offsetY);
     }
 }
 
-/* @draft 0x0074478B ff7 func_0074478B */
-void func_0074478B(void)
+/* WHAT IT DOES: Changes to the other of the two buffers.
+ * HOW: Starts its room for primitives anew and points to its order table and its table for the
+ *      frame.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074478B ff7 SwapWorldBuffers */
+void SwapWorldBuffers(void)
 {
-    D_00DD8004 = !D_00DD8004;
-    D_00DE6A2C = D_00DF1B48[D_00DD8004].f00;
-    D_00DD7FF8 = D_00DE6A2C;
-    D_00E276FC = D_00DD8004 * 0x4074 + (int)D_00DEDB48;
-    D_00DE6A24 = D_00DD8004 * 0x4074 + (int)D_00DEDAD8;
+    worldBufferIndex = !worldBufferIndex;
+    worldPrimStart = worldBuffers[worldBufferIndex].primStart;
+    worldPrimNext = worldPrimStart;
+    worldOrderTable = worldBufferIndex * 0x4074 + (int)worldOrderTables;
+    worldFrameTable = worldBufferIndex * 0x4074 + (int)worldFrameTables;
 }
 
-/* @draft 0x007447F3 ff7 func_007447F3 */
-void func_007447F3(int arg0)
+/* WHAT IT DOES: Draws the colour of the sky behind the ground.
+ * HOW: Takes the polygon of four corners that was made for this frame and draws it farther away
+ *      than all else.
+ * Entry: the frames gone by, which are not used.
+ * Exit: nothing. */
+/* @implements 0x007447F3 ff7 DrawWorldSkyColour */
+void DrawWorldSkyColour(int frames)
 {
-    S_007447F3_m18 *local_18;
-    S_007447F3_m14 *local_14g;
-    S_007447F3_m10 *local_10e;
-    S_007447F3_mC *local_Cg;
-    S_007447F3_m8 *local_8g;
-    int local_4i;
+    ScreenVertex *theFourthVertex;
+    ScreenVertex *thirdVertex;
+    ScreenVertex *secondVertex;
+    ScreenVertex *firstVertex;
+    WorldSkyPolygon *polygon;
+    int depth;
 
-    local_4i = 0x9c4;
-    if (local_4i > 0xfff) {
-        local_4i = 0xfff;
+    depth = 0x9c4;
+    if (depth > 0xfff) {
+        depth = 0xfff;
     }
-    if (D_00DEDA94 && (func_0066DC3B(1, D_00E1D9D0) && func_00742B29())) {
-        local_8g = func_0074A2A5();
-        local_Cg = (S_007447F3_mC *)D_00E1D9D0->f70;
-        local_Cg->f00 = (float)local_8g->f08;
-        local_Cg->f04 = (float)local_8g->f0A;
-        local_Cg->f08 = 0x3f7ff972;
-        local_Cg->f0C = 0x3f800000;
-        local_Cg->f10 = local_8g->f24;
-        local_Cg->f14 = -0x1000000;
-        local_10e = (S_007447F3_m10 *)((int)D_00E1D9D0->f70 + 32);
-        local_10e->f00 = (float)local_8g->f10;
-        local_10e->f04 = (float)local_8g->f12;
-        local_10e->f08 = 0x3f7ff972;
-        local_10e->f0C = 0x3f800000;
-        local_10e->f10 = local_8g->f28;
-        local_10e->f14 = -0x1000000;
-        local_14g = (S_007447F3_m14 *)((int)D_00E1D9D0->f70 + 64);
-        local_14g->f00 = (float)local_8g->f18;
-        local_14g->f04 = (float)local_8g->f1A;
-        local_14g->f08 = 0x3f7ff972;
-        local_14g->f0C = 0x3f800000;
-        local_14g->f10 = local_8g->f2C;
-        local_14g->f14 = -0x1000000;
-        local_18 = (S_007447F3_m18 *)((int)D_00E1D9D0->f70 + 96);
-        local_18->f00 = (float)local_8g->f20;
-        local_18->f04 = (float)local_8g->f22;
-        local_18->f08 = 0x3f7ff972;
-        local_18->f0C = 0x3f800000;
-        local_18->f10 = local_8g->f30;
-        local_18->f14 = -0x1000000;
-    }
-}
-
-/* @draft 0x007449C2 ff7 func_007449C2 */
-void func_007449C2(int arg0)
-{
-    int unused_14c;
-    u32 local_10d;
-    int unused_C;
-    int local_8f;
-    S_007449C2_m4 *local_4i;
-
-    local_4i = (S_007449C2_m4 *)D_00DD8A0C;
-    for (local_10d = 0; local_10d < D_00DD8A08; local_10d++) {
-        local_8f = (int)&D_00DD8A08 + (local_4i->f00 >> 2) * 4 + (local_4i->f04 >> 2) * ((u32)func_0040AC44() / local_4i->f07 % local_4i->f06) * 4;
-        D_00E1D1C0[D_0095EAA8[local_10d]] = D_00E1DC40[D_0095B070[local_10d] + (u32)func_0040AC44() / local_4i->f07 % local_4i->f06];
-        local_4i++;
+    if (isWorldSkyShown && (ReserveSpritePrimitives(1, worldSkyList) && IsWorldDrawingOn())) {
+        polygon = GetWorldSkyPolygon();
+        firstVertex = worldSkyList->currentVertices;
+        firstVertex->x = (float)polygon->cornerXa;
+        firstVertex->y = (float)polygon->cornerYa;
+        firstVertex->z = 0x3f7ff972;
+        firstVertex->rhw = 0x3f800000;
+        firstVertex->colour = polygon->colourA;
+        firstVertex->specular = -0x1000000;
+        secondVertex = worldSkyList->currentVertices + 1;
+        secondVertex->x = (float)polygon->cornerXb;
+        secondVertex->y = (float)polygon->cornerYb;
+        secondVertex->z = 0x3f7ff972;
+        secondVertex->rhw = 0x3f800000;
+        secondVertex->colour = polygon->colourB;
+        secondVertex->specular = -0x1000000;
+        thirdVertex = worldSkyList->currentVertices + 2;
+        thirdVertex->x = (float)polygon->cornerXc;
+        thirdVertex->y = (float)polygon->cornerYc;
+        thirdVertex->z = 0x3f7ff972;
+        thirdVertex->rhw = 0x3f800000;
+        thirdVertex->colour = polygon->colourC;
+        thirdVertex->specular = -0x1000000;
+        theFourthVertex = worldSkyList->currentVertices + 3;
+        theFourthVertex->x = (float)polygon->cornerXd;
+        theFourthVertex->y = (float)polygon->cornerYd;
+        theFourthVertex->z = 0x3f7ff972;
+        theFourthVertex->rhw = 0x3f800000;
+        theFourthVertex->colour = polygon->colourD;
+        theFourthVertex->specular = -0x1000000;
     }
 }
 
-/* @draft 0x00744A8E ff7 func_00744A8E */
-void func_00744A8E(s16 arg0)
+/* WHAT IT DOES: Shows the next picture of water and other moving ground.
+ * HOW: Each has its number of pictures and the time for one; the game's timer gives the
+ *      picture. The address of the raw picture is still worked out but not used.
+ * Entry: the frames gone by, which are not used.
+ * Exit: nothing. */
+/* @implements 0x007449C2 ff7 AnimateWorldTextures */
+void AnimateWorldTextures(int frames)
 {
-    int local_6C[8];
-    int local_4Cj[8];
-    int local_2Cl;
-    int local_28f;
-    int local_24d;
-    int unused_20o;
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    int unused_10j;
-    s16 local_Cj[2];
-    s16 local_8h;
-    int local_4i;
+    int unusedWord;
+    u32 i;
+    int notUsed;
+    int rawPicture;
+    TextureAnimation *animation;
 
-    local_Cj[0] = func_00745AD6();
-    local_8h = 0;
-    local_Cj[1] = local_8h;
-    func_0066239E((P_00B3F1F0 *)(int)local_Cj, (S_00663133_8 *)(int)local_6C);
-    local_24d = 0;
-    local_28f = local_24d;
-    local_2Cl = local_28f;
-    func_00663226((S_00660E0B_8 *)(int)local_6C, (S_00663226_C *)(int)&local_2Cl);
-    func_00663133((S_00663133_8 *)(int)local_6C);
-    func_006631C7((S_00660E0B_8 *)(int)local_6C);
-    local_Cj[1] = 0;
-    local_Cj[0] = local_Cj[1];
-    local_8h = D_00DEDA60;
-    func_0066298C((P_009E5084 *)(int)local_Cj, (P_00A21A58 *)(int)&local_1Ce, (int *)(int)&local_4i);
-    local_2Cl = 0;
-    local_28f = 0;
-    local_4i = local_18c * 16 - D_00DD7FEC;
-    local_24d = D_00DEDA60;
-    func_00663226((S_00660E0B_8 *)D_00DD8008, (S_00663226_C *)(int)&local_2Cl);
-    local_4i = local_4i * 256 / (local_14a * 16);
-    if (local_4i < 0) {
-        local_4i = 0;
-    } else if (local_4i >= 512) {
-        local_4i = 511;
+    animation = (TextureAnimation *)textureAnimations;
+    for (i = 0; i < textureAnimationCount; i++) {
+        rawPicture = (int)&textureAnimationCount + (animation->picturesStart >> 2) * 4 + (animation->pictureSize >> 2) * ((u32)GetGameTimerTicks() / animation->pictureTime % animation->pictureCount) * 4;
+        worldTextures[movingTextureNumbers[i]] = movingTexturePictures[movingTextureStarts[i] + (u32)GetGameTimerTicks() / animation->pictureTime % animation->pictureCount];
+        animation++;
     }
-    local_Cj[0] = D_00E28708[local_4i] + 0x800;
-    D_00DD8A00 = local_Cj[0];
-    local_Cj[1] = arg0;
-    local_8h = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_Cj, (S_00663133_8 *)(int)local_6C);
-    local_Cj[1] = 0;
-    local_Cj[0] = local_Cj[1];
-    local_8h = D_00DD8158;
-    func_0066239E((P_00B3F1F0 *)(int)local_Cj, (S_00663133_8 *)(int)local_4Cj);
-    func_00661AF5((S_005D2B8F_C *)(int)local_4Cj, (S_005D2B8F_C *)(int)local_6C, (S_00663133_8 *)D_00DEDA30);
 }
 
-/* The angle D_00DEDA5C one step nearer to D_00DEDA6C: a small step, or a large one when arg0 is 0.
- * The steps are halved when D_00DEDA68 is 1. */
-inline int FollowAngle(int arg0)
+/* WHAT IT DOES: Makes the matrix of the view from pitch, distance, angle and roll.
+ * HOW: Turns the distance by the pitch to find where the camera stands, takes away the height
+ *      of the view and reads the new pitch from a table of angles, so that the camera looks at
+ *      the player. Then joins the angle and the roll.
+ * Entry: the angle of the view.
+ * Exit: the turn and shift of the view and its pitch are set. */
+/* @implements 0x00744A8E ff7 MakeWorldViewMatrix */
+void MakeWorldViewMatrix(s16 angle)
 {
-    return arg0 ? (D_00DEDA68 == 1 ? D_00DEDA5C * 31 + D_00DEDA6C >> 5 : D_00DEDA5C * 15 + D_00DEDA6C >> 4)
-                : (D_00DEDA68 == 1 ? D_00DEDA5C * 7 + D_00DEDA6C >> 3 : D_00DEDA5C * 3 + D_00DEDA6C >> 2);
+    int turnMatrix[8];
+    int rollMatrix[8];
+    int shiftXWord;
+    int shift_y_cur;
+    int shiftZValue;
+    int notUsed;
+    int camera;
+    int cameraY;
+    int cameraZ;
+    int unusedNow;
+    s16 angles[2];
+    s16 anglesZUsed;
+    int ratioValue;
+
+    angles[0] = UpdateWorldLift();
+    anglesZUsed = 0;
+    angles[1] = anglesZUsed;
+    PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)turnMatrix);
+    shiftZValue = 0;
+    shift_y_cur = shiftZValue;
+    shiftXWord = shift_y_cur;
+    PsxTransMatrix((PsxMatrixNode *)turnMatrix, (EffectScratchWork *)&shiftXWord);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    angles[1] = 0;
+    angles[0] = angles[1];
+    anglesZUsed = presentViewDistance;
+    PsxRotTrans((EffectScratchVector *)angles, (EffectScratchWork *)&camera, &ratioValue);
+    shiftXWord = 0;
+    shift_y_cur = 0;
+    ratioValue = cameraY * 16 - worldViewHeight;
+    shiftZValue = presentViewDistance;
+    PsxTransMatrix((PsxMatrixNode *)worldViewShift, (EffectScratchWork *)&shiftXWord);
+    ratioValue = ratioValue * 256 / (cameraZ * 16);
+    if (ratioValue < 0) {
+        ratioValue = 0;
+    } else if (ratioValue >= 512) {
+        ratioValue = 511;
+    }
+    angles[0] = worldAngleTable[ratioValue] + 0x800;
+    worldViewPitch = angles[0];
+    angles[1] = angle;
+    anglesZUsed = 0;
+    PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)turnMatrix);
+    angles[1] = 0;
+    angles[0] = angles[1];
+    anglesZUsed = worldViewRoll;
+    PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)rollMatrix);
+    PsxMulMatrix0((PsxMatrix *)rollMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)worldViewTurn);
+}
+
+/* The angle worldViewAngle one step nearer to worldViewAngleTarget: a small step, or a large one when slowly is 0.
+ * The steps are halved when worldFrameStep is 1. */
+inline int FollowAngle(int slowly)
+{
+    return slowly ? worldFrameStep == 1 ? worldViewAngle * 31 + worldViewAngleTarget >> 5 : worldViewAngle * 15 + worldViewAngleTarget >> 4
+                : worldFrameStep == 1 ? worldViewAngle * 7 + worldViewAngleTarget >> 3 : worldViewAngle * 3 + worldViewAngleTarget >> 2;
 }
 
 /* WHAT IT DOES: Moves the player on the world map from the buttons, and turns the view.
- * HOW: Reads the buttons unless movement is off. The player's model gives the speed, the direction buttons
- *      the movement and the heading, and two other buttons turn the view. The movement is turned by the
- *      angle of the view before use. In view mode 3 and in state 2 the player also rises and sinks. The
- *      other buttons count when they are newly pressed. In the end the shown angle follows the wanted
- *      one by the shorter way.
- * Entry: none.
+ * HOW: Reads the buttons unless movement is off. The player's model gives the speed, the
+ *      direction buttons the movement and the heading, and two other buttons turn the view. The
+ *      movement is turned by the angle of the view before use. In view mode 3 and under water
+ *      the player also rises and sinks. The other buttons count when they are newly pressed:
+ *      they change the way of looking and the map picture, open the menu and let the submarine
+ *      dive or rise. On a rope bridge the step is led along the bridge. In the end the shown
+ *      angle follows the wanted one by the shorter way.
+ * Entry: nothing.
  * Exit: nothing. */
-/* @implements 0x00744C08 ff7 func_00744C08 */
-void func_00744C08(void)
+/* @implements 0x00744C08 ff7 MoveWorldPlayer */
+void MoveWorldPlayer(void)
 {
-    int local_80e;
-    int local_7Ch;
-    int local_78e[2];
-    int local_70f;
-    int unused_6Cb;
-    int local_68;
-    int local_64d;
-    int local_60d;
-    int local_5Cd[8];
-    int local_3Ce;
-    int local_38b;
-    s16 local_34c[2];
-    s16 local_30p;
-    int local_2Cc;
-    int local_28a;
-    int local_24a;
-    int local_20n;
-    int local_1Ca;
-    int unused_18i;
-    s16 local_14o[2];
-    s16 local_10l;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int thisWantedSpeed;
+    int theTurnSteps;
+    int theTurnedStep[2];
+    int turnedStepZ;
+    int notUsed;
+    int stepX;
+    int smoothShift;
+    int climb;
+    int matrixRoom[8];
+    int isStrafingNow;
+    int buttons;
+    s16 oneStep[2];
+    s16 stepVectorZNow;
+    int flagsHere;
+    int model;
+    int placeXNow;
+    int placeY;
+    int vectorZ;
+    int unusedKept;
+    s16 anglesHeld[2];
+    s16 anglesZKept;
+    int fullSpeed;
+    int leanWord;
+    int theStepZ;
 
-    local_4i = 0;
-    local_68 = local_4i;
-    func_00757863();
-    local_28a = func_007578E5();
-    if (D_00DD8144 && (D_00DEDAA0 <= 0 && func_0074951C())) {
-        local_38b = func_0070E879();
-        if (D_00DEDA9C != 2 && (D_00DEDA9C != 3 && (D_00DF5BD0 != 3 && local_38b & 0xc))) {
-            func_00743591(2);
+    theStepZ = 0;
+    stepX = theStepZ;
+    SelectPlayerEntity();
+    model = GetPlayerEntityModel();
+    if (worldPlayerControl && (isPositionTextHidden <= 0 && IsWorldGroundFound())) {
+        buttons = GetButtonsHeld();
+        if (worldViewMode != 2 && (worldViewMode != 3 && (worldMapKind != 3 && buttons & 0xc))) {
+            SetWorldViewMode(2);
         }
-        if (local_28a == 5 && local_38b & 0x40) {
-            local_38b &= ~0xf000;
+        if (model == 5 && buttons & 0x40) {
+            buttons &= ~0xf000;
         }
-        if (func_00757919(0x2000) && (D_00DEDA9C == 2 && (D_00DF5BD0 != 2 && local_38b & 0x20))) {
-            local_38b &= ~0x4000;
+        if (IsPlayerModelInMask(0x2000) && (worldViewMode == 2 && (worldMapKind != 2 && buttons & 0x20))) {
+            buttons &= ~0x4000;
         }
-        if (func_007579F4()) {
-            local_Ck = D_00DEDA68 * 60;
+        if (IsPlayerOnChocobo()) {
+            fullSpeed = worldFrameStep * 60;
         } else {
-            switch (local_28a) {
+            switch (model) {
             case 3:
-                local_Ck = D_00DEDA68 * 120;
+                fullSpeed = worldFrameStep * 120;
                 break;
             case 5:
-                local_Ck = D_00DEDA68 * 60;
+                fullSpeed = worldFrameStep * 60;
                 break;
             case 6:
-                local_Ck = D_00DEDA68 * 45;
+                fullSpeed = worldFrameStep * 45;
                 break;
             default:
-                local_Ck = D_00DEDA68 * 30;
+                fullSpeed = worldFrameStep * 30;
             }
         }
-        if (((local_38b & 1 && !(D_00DEDA58 & 1)) || (local_38b & 2 && !(D_00DEDA58 & 2))) && (D_00DEDA9C != 3 && (!D_00DD7FF4 && (D_00DF5BD0 != 2 && D_00DF5BD0 != 3)))) {
-            func_00743591(D_00DEDA9C ? 0 : 2);
-            D_00DE6A14 = D_00DEDA9C ? 160 : 120;
+        if (((buttons & 1 && !(lastWorldButtons & 1)) || (buttons & 2 && !(lastWorldButtons & 2))) && (worldViewMode != 3 && (!forcedViewPitch && (worldMapKind != 2 && worldMapKind != 3)))) {
+            SetWorldViewMode(worldViewMode ? 0 : 2);
+            worldScreenCentreTarget = worldViewMode ? 160 : 120;
         }
-        if (func_00757919(0x2000) && (D_00DEDA9C == 2 && (D_00DF5BD0 != 2 && local_38b & 0x20))) {
-            local_38b |= 0x1000;
+        if (IsPlayerModelInMask(0x2000) && (worldViewMode == 2 && (worldMapKind != 2 && buttons & 0x20))) {
+            buttons |= 0x1000;
         }
-        D_00DE6A18 = 0xffff;
-        if (local_38b & 0x8000) {
-            local_68 = -local_Ck;
-            D_00DE6A18 = 0xfc00;
+        worldPadAngle = 0xffff;
+        if (buttons & 0x8000) {
+            stepX = -fullSpeed;
+            worldPadAngle = 0xfc00;
         }
-        if (local_38b & 0x2000) {
-            local_68 = local_Ck;
-            D_00DE6A18 = 0x400;
+        if (buttons & 0x2000) {
+            stepX = fullSpeed;
+            worldPadAngle = 0x400;
         }
-        if (local_38b & 0x1000) {
-            if (D_00DE6A18 == -1) {
-                local_4i = -local_Ck;
-                D_00DE6A18 = 0x800;
+        if (buttons & 0x1000) {
+            if (worldPadAngle == -1) {
+                theStepZ = -fullSpeed;
+                worldPadAngle = 0x800;
             } else {
-                local_68 = local_68 * 3 >> 2;
-                local_4i = local_Ck * -3 >> 2;
-                D_00DE6A18 += D_00DE6A18 >> 1;
+                stepX = stepX * 3 >> 2;
+                theStepZ = fullSpeed * -3 >> 2;
+                worldPadAngle += worldPadAngle >> 1;
             }
         }
-        if (local_38b & 0x4000) {
-            if (D_00DE6A18 == -1) {
-                local_4i = local_Ck;
-                D_00DE6A18 = 0;
+        if (buttons & 0x4000) {
+            if (worldPadAngle == -1) {
+                theStepZ = fullSpeed;
+                worldPadAngle = 0;
             } else {
-                local_68 = local_68 * 3 >> 2;
-                local_4i = local_Ck * 3 >> 2;
-                D_00DE6A18 -= D_00DE6A18 >> 1;
+                stepX = stepX * 3 >> 2;
+                theStepZ = fullSpeed * 3 >> 2;
+                worldPadAngle -= worldPadAngle >> 1;
             }
         }
-        if (D_00DEDA9C == 2 || (D_00DEDA9C == 3 || D_00DF5BD0 == 3)) {
-            local_3Ce = D_00DEDA9C == 3 && local_38b & 0x80;
-            if (D_00DF5BD0 == 3) {
-                D_00DEDA6C += func_0074ECC4(local_38b & 0xf000, local_38b & 0x20 && !(D_00DEDA58 & 0x20));
-            } else if (!local_3Ce) {
-                local_7Ch = (local_38b & 4 ? 1 : 0) + (local_38b & (D_00DEDA9C == 2 && (D_00DF5BD0 != 2 && local_38b & 0x4000) ? 0x2000 : 0x8000) ? 1 : 0);
-                if (local_7Ch) {
-                    D_00DEDA6C -= D_00DEDA68 * 8 * local_7Ch * (local_38b & 0x5000 ? 1 : 2) >> (D_00DF5BD0 == 2 && !(local_38b & 4));
+        if (worldViewMode == 2 || (worldViewMode == 3 || worldMapKind == 3)) {
+            isStrafingNow = worldViewMode == 3 && buttons & 0x80;
+            if (worldMapKind == 3) {
+                worldViewAngleTarget += UpdateSnowfield(buttons & 0xf000, buttons & 0x20 && !(lastWorldButtons & 0x20));
+            } else if (!isStrafingNow) {
+                theTurnSteps = (buttons & 4 ? 1 : 0) + (buttons & (worldViewMode == 2 && (worldMapKind != 2 && buttons & 0x4000) ? 0x2000 : 0x8000) ? 1 : 0);
+                if (theTurnSteps) {
+                    worldViewAngleTarget -= worldFrameStep * 8 * theTurnSteps * (buttons & 0x5000 ? 1 : 2) >> (worldMapKind == 2 && !(buttons & 4));
                 }
-                local_7Ch = (local_38b & 8 ? 1 : 0) + (local_38b & (D_00DEDA9C == 2 && (D_00DF5BD0 != 2 && local_38b & 0x4000) ? 0x8000 : 0x2000) ? 1 : 0);
-                if (local_7Ch) {
-                    D_00DEDA6C += D_00DEDA68 * 8 * local_7Ch * (local_38b & 0x5000 ? 1 : 2) >> (D_00DF5BD0 == 2 && !(local_38b & 8));
+                theTurnSteps = (buttons & 8 ? 1 : 0) + (buttons & (worldViewMode == 2 && (worldMapKind != 2 && buttons & 0x4000) ? 0x8000 : 0x2000) ? 1 : 0);
+                if (theTurnSteps) {
+                    worldViewAngleTarget += worldFrameStep * 8 * theTurnSteps * (buttons & 0x5000 ? 1 : 2) >> (worldMapKind == 2 && !(buttons & 8));
                 }
             }
-            if (D_00DEDA6C < 0) {
-                D_00DEDA6C += 0x1000;
-            } else if (D_00DEDA6C >= 0x1000) {
-                D_00DEDA6C -= 0x1000;
+            if (worldViewAngleTarget < 0) {
+                worldViewAngleTarget += 0x1000;
+            } else if (worldViewAngleTarget >= 0x1000) {
+                worldViewAngleTarget -= 0x1000;
             }
-            local_8i = 0;
-            if (local_38b & 0x8000) {
-                local_8i = 128;
-            } else if (local_38b & 0x2000) {
-                local_8i = -128;
+            leanWord = 0;
+            if (buttons & 0x8000) {
+                leanWord = 128;
+            } else if (buttons & 0x2000) {
+                leanWord = -128;
             }
-            if (D_00DEDA9C == 3 || D_00DF5BD0 == 2) {
-                local_80e = local_38b & (local_3Ce ? 0xf000 : 32) ? local_Ck : 0;
-                D_00DD8000 = D_00DF5BD0 == 2 ? local_80e : D_00DD8000 * 3 + local_80e >> 2;
-                if (local_3Ce) {
-                    local_68 = local_38b & 0x8000 ? -D_00DD8000 : local_38b & 0x2000 ? D_00DD8000 : 0;
-                    local_4i = local_38b & 0x1000 ? -D_00DD8000 : local_38b & 0x4000 ? D_00DD8000 : 0;
+            if (worldViewMode == 3 || worldMapKind == 2) {
+                thisWantedSpeed = buttons & (isStrafingNow ? 0xf000 : 32) ? fullSpeed : 0;
+                worldForwardSpeed = worldMapKind == 2 ? thisWantedSpeed : worldForwardSpeed * 3 + thisWantedSpeed >> 2;
+                if (isStrafingNow) {
+                    stepX = buttons & 0x8000 ? -worldForwardSpeed : buttons & 0x2000 ? worldForwardSpeed : 0;
+                    theStepZ = buttons & 0x1000 ? -worldForwardSpeed : buttons & 0x4000 ? worldForwardSpeed : 0;
                 } else {
-                    local_68 = 0;
-                    local_4i = -D_00DD8000;
+                    stepX = 0;
+                    theStepZ = -worldForwardSpeed;
                 }
-                if (!(local_38b & 0x20)) {
-                    local_8i = 0;
+                if (!(buttons & 0x20)) {
+                    leanWord = 0;
                 }
-            } else if (D_00DE6A18 != -1) {
-                func_00757D33(D_00DE6A18 - D_00DEDA6C);
+            } else if (worldPadAngle != -1) {
+                TurnActiveEntity(worldPadAngle - worldViewAngleTarget);
             }
-            local_34c[0] = local_68;
-            local_34c[1] = 0;
-            local_30p = local_4i;
-            local_10l = 0;
-            local_14o[0] = local_10l;
-            local_14o[1] = -D_00DEDA6C;
-            func_0066239E((P_00B3F1F0 *)(int)local_14o, (S_00663133_8 *)(int)local_5Cd);
-            local_1Ca = 0;
-            local_20n = local_1Ca;
-            local_24a = local_20n;
-            func_00663226((S_00660E0B_8 *)(int)local_5Cd, (S_00663226_C *)(int)&local_24a);
-            func_00663133((S_00663133_8 *)(int)local_5Cd);
-            func_006631C7((S_00660E0B_8 *)(int)local_5Cd);
-            func_0066298C((P_009E5084 *)(int)local_34c, (P_00A21A58 *)(int)local_78e, (int *)(int)&local_2Cc);
-            local_68 = local_78e[0];
-            local_4i = local_70f;
-            local_60d = 0;
-            if (D_00DEDA9C == 3 && !local_3Ce) {
-                func_00758948((int)&local_24a);
-                if ((local_38b & 0x1000 && (local_20n > 500 && (D_00DD7FFC && func_007582E6() != 27))) || local_20n > D_00DE6A08) {
-                    func_007580D2(D_00DEDA68 * -50);
-                    local_60d = 10;
-                } else if (local_38b & 0x4000 && local_20n < D_00DE6A08 - D_00DEDA68 * 50) {
-                    func_007580D2(D_00DEDA68 * 50);
-                    local_60d = -10;
-                }
-            }
-            if (D_00DF5BD0 == 2) {
-                func_00758948((int)&local_24a);
-                if (local_38b & 0x1000 && (local_20n > -0x1388 && D_00DD7FFC)) {
-                    func_007580D2(D_00DEDA68 * -30);
-                    local_60d = 10;
-                }
-                if (local_38b & 0x4000 && local_20n < -0xbb8) {
-                    func_007580D2(D_00DEDA68 * 30);
-                    local_60d = -10;
+            oneStep[0] = stepX;
+            oneStep[1] = 0;
+            stepVectorZNow = theStepZ;
+            anglesZKept = 0;
+            anglesHeld[0] = anglesZKept;
+            anglesHeld[1] = -worldViewAngleTarget;
+            PsxRotMatrix((EffectScratchVector *)anglesHeld, (PsxTurnMatrix *)matrixRoom);
+            vectorZ = 0;
+            placeY = vectorZ;
+            placeXNow = placeY;
+            PsxTransMatrix((PsxMatrixNode *)matrixRoom, (EffectScratchWork *)&placeXNow);
+            PsxSetRotMatrix((PsxTurnMatrix *)matrixRoom);
+            PsxSetTransMatrix((PsxMatrixNode *)matrixRoom);
+            PsxRotTrans((EffectScratchVector *)oneStep, (EffectScratchWork *)theTurnedStep, &flagsHere);
+            stepX = theTurnedStep[0];
+            theStepZ = turnedStepZ;
+            climb = 0;
+            if (worldViewMode == 3 && !isStrafingNow) {
+                GetPlayerEntityPosition((int)&placeXNow);
+                if ((buttons & 0x1000 && (placeY > 500 && (isPlayerClearOfGround && GetPlayerTerrain() != 27))) || placeY > worldFlightHeight) {
+                    RaiseActiveEntity(worldFrameStep * -50);
+                    climb = 10;
+                } else if (buttons & 0x4000 && placeY < worldFlightHeight - worldFrameStep * 50) {
+                    RaiseActiveEntity(worldFrameStep * 50);
+                    climb = -10;
                 }
             }
-            if (D_00DEDA9C == 3) {
-                local_64d = (((func_007580F4() && (D_00DD8158 > 0 ? D_00DD8158 : -D_00DD8158) >= 16) || local_8i) * 2 | D_00DEDA68 == 1) + 3;
-                D_00DD8158 = ((1 << local_64d) - 1) * D_00DD8158 + local_8i + (1 << local_64d - 1) >> local_64d;
-                D_00DF5BC8 = D_00DF5BC8 * 3 + local_60d >> 2;
-                func_00759125(D_00DF5BC8 + 4, D_00DD8158 * 4, -D_00DD8158 * 2);
+            if (worldMapKind == 2) {
+                GetPlayerEntityPosition((int)&placeXNow);
+                if (buttons & 0x1000 && (placeY > -0x1388 && isPlayerClearOfGround)) {
+                    RaiseActiveEntity(worldFrameStep * -30);
+                    climb = 10;
+                }
+                if (buttons & 0x4000 && placeY < -0xbb8) {
+                    RaiseActiveEntity(worldFrameStep * 30);
+                    climb = -10;
+                }
             }
-            if (!local_8i && (D_00DD8158 > 0 ? D_00DD8158 : -D_00DD8158) <= 4) {
-                D_00DD8158 = 0;
+            if (worldViewMode == 3) {
+                smoothShift = (((IsActiveEntityMoving() && (worldViewRoll > 0 ? worldViewRoll : -worldViewRoll) >= 16) || leanWord) * 2 | worldFrameStep == 1) + 3;
+                worldViewRoll = ((1 << smoothShift) - 1) * worldViewRoll + leanWord + (1 << smoothShift - 1) >> smoothShift;
+                worldFlightClimb = worldFlightClimb * 3 + climb >> 2;
+                SetPlayerEntityTilt(worldFlightClimb + 4, worldViewRoll * 4, -worldViewRoll * 2);
             }
-            if (D_00DF5BD0 == 3) {
+            if (!leanWord && (worldViewRoll > 0 ? worldViewRoll : -worldViewRoll) <= 4) {
+                worldViewRoll = 0;
+            }
+            if (worldMapKind == 3) {
             } else {
-                if (D_00DE6A18 != -1) {
-                    D_00DE6A18 += 0x800;
-                    if (D_00DE6A18 > 0x800) {
-                        D_00DE6A18 -= 0x1000;
+                if (worldPadAngle != -1) {
+                    worldPadAngle += 0x800;
+                    if (worldPadAngle > 0x800) {
+                        worldPadAngle -= 0x1000;
                     }
-                    if (!(local_38b & 0x4000)) {
-                        D_00DE6A18 >>= 1;
+                    if (!(buttons & 0x4000)) {
+                        worldPadAngle >>= 1;
                     }
-                    D_00DE6A1C = D_00DE6A18;
+                    worldWalkAngle = worldPadAngle;
                 } else {
-                    D_00DE6A18 = D_00DE6A1C;
+                    worldPadAngle = worldWalkAngle;
                 }
-                func_00757D33(0x800 - D_00DEDA6C + (D_00DEDA9C == 2 && D_00DF5BD0 != 2 ? D_00DE6A18 : 0));
+                TurnActiveEntity(0x800 - worldViewAngleTarget + (worldViewMode == 2 && worldMapKind != 2 ? worldPadAngle : 0));
             }
         } else {
-            D_00DD8158 >>= 1;
-            if (D_00DE6A18 != -1) {
-                func_00757D33(D_00DE6A18);
+            worldViewRoll >>= 1;
+            if (worldPadAngle != -1) {
+                TurnActiveEntity(worldPadAngle);
             }
         }
-        if (local_28a == 6) {
-            if (local_38b & 0xf000 && !(D_00DEDA58 & 0xf000)) {
-                func_00754858(8, 32);
+        if (model == 6) {
+            if (buttons & 0xf000 && !(lastWorldButtons & 0xf000)) {
+                SlideWorldVehiclePitch(8, 32);
             }
-            if (!(local_38b & 0xf000) && D_00DEDA58 & 0xf000) {
-                func_00754858(8, 0);
+            if (!(buttons & 0xf000) && lastWorldButtons & 0xf000) {
+                SlideWorldVehiclePitch(8, 0);
             }
         }
-        if (func_00757919(0x2000) && (local_38b & 0x40 && !(D_00DEDA58 & 0x40))) {
-            if (D_00DF5BD0 == 2 && func_007582E6() == 3) {
-                func_0074387B();
+        if (IsPlayerModelInMask(0x2000) && (buttons & 0x40 && !(lastWorldButtons & 0x40))) {
+            if (worldMapKind == 2 && GetPlayerTerrain() == 3) {
+                StartSubmarineRise();
             } else {
-                if (func_007582E6() == 3) {
-                    func_007438B6();
+                if (GetPlayerTerrain() == 3) {
+                    StartSubmarineDive();
                 }
             }
         }
-        if ((local_38b & 0x800 && !(D_00DEDA58 & 0x800)) || (local_38b & 0x100 && !(D_00DEDA58 & 0x100))) {
-            func_0075E4CF(!D_00DF5BD0 ? (func_0075E4F3() + 1) % 3 : !func_0075E4F3() * 2);
+        if ((buttons & 0x800 && !(lastWorldButtons & 0x800)) || (buttons & 0x100 && !(lastWorldButtons & 0x100))) {
+            SetWorldRadarMode(!worldMapKind ? (GetWorldRadarMode() + 1) % 3 : !GetWorldRadarMode() * 2);
         }
-        if (local_38b & 0x10 && (!(D_00DEDA58 & 0x10) && D_00DF5BCC == 1)) {
-            if (local_28a == 3) {
-                func_0075A26C(6);
+        if (buttons & 0x10 && (!(lastWorldButtons & 0x10) && worldMapState == 1)) {
+            if (model == 3) {
+                CallWorldSystemScript(6);
             } else {
-                if (func_00757919(71) && func_007582E6() != 14) {
-                    func_0074BD49(16, 1);
-                    func_007435F8(0, 1);
-                    D_00DF5BCC = 2;
-                    func_00742B40(0);
+                if (IsPlayerModelInMask(71) && GetPlayerTerrain() != 14) {
+                    StartWorldFadeOut(16, 1);
+                    SetWorldPlayerControl(0, 1);
+                    worldMapState = 2;
+                    SetWorldFrameSkipOn(0);
                 }
             }
         }
-        if (local_38b & 0xa00c) {
-            func_00749DA8();
+        if (buttons & 0xa00c) {
+            GetWorldRandom();
         }
-        D_00DEDA58 = local_38b;
-        if (func_007582E6() == 14) {
-            func_0074F374((int *)(int)&local_68, (int *)(int)&local_4i);
+        lastWorldButtons = buttons;
+        if (GetPlayerTerrain() == 14) {
+            AddRopeBridgePush(&stepX, &theStepZ);
         }
-        if (local_28a == 5) {
-            func_0075487C(local_68 | local_4i ? 493 : -493);
+        if (model == 5) {
+            SetWorldVehicleSound(stepX | theStepZ ? 493 : -493);
         }
-        func_00759037(local_68, local_4i);
-        func_00758B1E();
+        MoveActiveEntity(stepX, theStepZ);
+        StopActiveEntityAtOthers();
     }
-    if (!D_00DD8144 && func_007582E6() == 14) {
-        func_0074F374((int *)(int)&local_68, (int *)(int)&local_4i);
-        func_00759037(local_68, local_4i);
-        func_00758B1E();
+    if (!worldPlayerControl && GetPlayerTerrain() == 14) {
+        AddRopeBridgePush(&stepX, &theStepZ);
+        MoveActiveEntity(stepX, theStepZ);
+        StopActiveEntityAtOthers();
     }
-    if (D_00DEDA9C != 3) {
-        D_00DD8134 = D_00DD8134 * 3 + D_00DE6A14 >> 2;
+    if (worldViewMode != 3) {
+        worldScreenCentreY = worldScreenCentreY * 3 + worldScreenCentreTarget >> 2;
     }
-    if (D_00DEDA5C < D_00DEDA6C - 0x800) {
-        D_00DEDA5C += 0x1000;
-    } else if (D_00DEDA5C > D_00DEDA6C + 0x800) {
-        D_00DEDA5C -= 0x1000;
+    if (worldViewAngle < worldViewAngleTarget - 0x800) {
+        worldViewAngle += 0x1000;
+    } else if (worldViewAngle > worldViewAngleTarget + 0x800) {
+        worldViewAngle -= 0x1000;
     }
-    D_00DEDA5C = FollowAngle(3);
+    worldViewAngle = FollowAngle(3);
 }
 
-/* @draft 0x00745A3D ff7 func_00745A3D */
-void func_00745A3D(void)
+/* WHAT IT DOES: Sets the camera for the point reached in taking off or landing.
+ * HOW: From the ground to the full height the picture moves up, the lens gets wider, the
+ *      distance goes from 10000 to 4000, and the ground curves down from 2500 on instead of
+ *      5000.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00745A3D ff7 SetWorldFlightCamera */
+void SetWorldFlightCamera(void)
 {
-    D_00DD8134 = !D_00DF5BC4 ? 120 - (D_00DD8028 * 30 >> 8) : 160 - (D_00DD8028 * 70 >> 8);
-    D_0095B0A0 = 400 - (D_00DD8028 * 200 >> 8);
-    D_00DEDA60 = 0x2710 - (D_00DD8028 * 0x1770 >> 8);
-    D_00DF5BC0 = 0x1388 - (D_00DD8028 * 0x9c4 >> 8);
+    worldScreenCentreY = !lastWorldViewMode ? 120 - (worldLiftProgress * 30 >> 8) : 160 - (worldLiftProgress * 70 >> 8);
+    worldLensDistance = 400 - (worldLiftProgress * 200 >> 8);
+    presentViewDistance = 0x2710 - (worldLiftProgress * 0x1770 >> 8);
+    worldCurveStart = 0x1388 - (worldLiftProgress * 0x9c4 >> 8);
 }
 
-/* @draft 0x00745AD6 ff7 func_00745AD6 */
-int func_00745AD6(void)
+/* WHAT IT DOES: Moves taking off and landing on and gives the pitch of the camera.
+ * HOW: The speed grows in the first half and falls in the second, until 0 is reached. The
+ *      player's height goes between the ground and the height of flight. After landing the old
+ *      way of looking comes back. Distance and pitch of the view then follow their wanted
+ *      values, the forced ones when there are any.
+ * Entry: nothing.
+ * Exit: the pitch, mixed with the one for flying. */
+/* @implements 0x00745AD6 ff7 UpdateWorldLift */
+int UpdateWorldLift(void)
 {
-    int local_2Ck;
-    int local_28f;
-    int local_24d;
-    int unused_20m[2];
-    int local_18a;
-    int local_14o[4];
-    int local_4i;
+    int mode;
+    int myLastPlace;
+    int lastPlaceY;
+    int unusedHeld[2];
+    int groundHeight;
+    int myPlace[4];
+    int wanted;
 
-    if (D_00DD7FF0) {
-        if (!D_00DEDA84) {
-            if (D_00DD7FF0 > 0) {
-                func_00743591(3);
-                D_00DE6A08 = func_007578E5() - 3 ? 0x7d0 : 0xfa0;
+    if (worldLiftDirection) {
+        if (!worldLiftSpeed) {
+            if (worldLiftDirection > 0) {
+                SetWorldViewMode(3);
+                worldFlightHeight = GetPlayerEntityModel() - 3 ? 0x7d0 : 0xfa0;
             }
-            D_00DD8130 = D_00DEDA6C;
-            if (D_00DD8130 >= 0x800) {
-                D_00DD8130 -= 0x1000;
+            worldLiftAngle = worldViewAngleTarget;
+            if (worldLiftAngle >= 0x800) {
+                worldLiftAngle -= 0x1000;
             }
         }
-        D_00DEDA84 += D_00DEDA68 * ((D_00DD8028 < 128) * 2 + (-1));
-        if (D_00DEDA84) {
-            D_00DD8028 += D_00DEDA84;
-            if (D_00DD8028 < 0) {
-                D_00DD8028 = 0;
-            } else if (D_00DD8028 > 256) {
-                D_00DD8028 = 256;
+        worldLiftSpeed += worldFrameStep * ((worldLiftProgress < 128) * 2 + (-1));
+        if (worldLiftSpeed) {
+            worldLiftProgress += worldLiftSpeed;
+            if (worldLiftProgress < 0) {
+                worldLiftProgress = 0;
+            } else if (worldLiftProgress > 256) {
+                worldLiftProgress = 256;
             }
-            func_00745A3D();
-            func_00758948((int)local_14o);
-            func_007589B2((int)&local_28f);
-            local_18a = func_007581CE();
-            func_007588CB(local_18a + (((D_00DD7FF0 > 0 ? D_00DE6A08 : local_24d) - local_18a) * D_00DD8028 >> 8));
-            if (!D_00DF5BC4 || D_00DF5BC4 == 1) {
-                D_00DEDA6C = D_00DD8028 * D_00DD8130 >> 8;
+            SetWorldFlightCamera();
+            GetPlayerEntityPosition((int)myPlace);
+            GetPlayerEntityLastPosition((int)&myLastPlace);
+            groundHeight = GetPlayerGroundHeight();
+            HoldPlayerEntityHeight(groundHeight + (((worldLiftDirection > 0 ? worldFlightHeight : lastPlaceY) - groundHeight) * worldLiftProgress >> 8));
+            if (!lastWorldViewMode || lastWorldViewMode == 1) {
+                worldViewAngleTarget = worldLiftProgress * worldLiftAngle >> 8;
             }
         } else {
-            if (D_00DD7FF0 < 0) {
-                func_00743591(D_00DF5BC4);
-                func_007435F8(0, 2);
+            if (worldLiftDirection < 0) {
+                SetWorldViewMode(lastWorldViewMode);
+                SetWorldPlayerControl(0, 2);
             }
-            D_00DD7FF0 = 0;
+            worldLiftDirection = 0;
         }
     }
-    local_2Ck = D_00DD7FF0 < 0 && !D_00DF5BC4 ? 0 : D_00DEDA9C;
-    local_4i = D_00DD7FF4 ? D_00DD7FF4 : D_0095B118[local_2Ck] + D_00DE6A20;
-    D_00DEDA50 = D_00DEDA68 == 1 ? D_00DEDA50 * 7 + local_4i >> 3 : D_00DEDA50 * 3 + local_4i >> 2;
-    local_4i = D_00DEDA64 ? D_00DEDA64 : D_0095B128[local_2Ck];
-    D_00DEDA60 = D_00DEDA68 == 1 ? D_00DEDA60 * 7 + local_4i >> 3 : D_00DEDA60 * 3 + local_4i >> 2;
-    return D_00DD8028 * ((D_00DD7FEC >> 5) + 0x6d6) + (256 - D_00DD8028) * D_00DEDA50 >> 8;
+    mode = worldLiftDirection < 0 && !lastWorldViewMode ? 0 : worldViewMode;
+    wanted = forcedViewPitch ? forcedViewPitch : worldViewPitches[mode] + viewLiftPitch;
+    presentViewPitch = worldFrameStep == 1 ? presentViewPitch * 7 + wanted >> 3 : presentViewPitch * 3 + wanted >> 2;
+    wanted = forcedViewDistance ? forcedViewDistance : worldViewDistances[mode];
+    presentViewDistance = worldFrameStep == 1 ? presentViewDistance * 7 + wanted >> 3 : presentViewDistance * 3 + wanted >> 2;
+    return worldLiftProgress * ((worldViewHeight >> 5) + 0x6d6) + (256 - worldLiftProgress) * presentViewPitch >> 8;
 }
 
-/* @draft 0x00745D8A ff7 func_00745D8A */
-void func_00745D8A(void)
+/* WHAT IT DOES: Works out the values of the characters again when the party changed.
+ * HOW: Does so before a battle and before the menu.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00745D8A ff7 RefreshWorldPartyStats */
+void RefreshWorldPartyStats(void)
 {
-    if (D_00CB1F38 == 1) {
-        func_006C25A8();
-        func_006C1EDE();
-        D_00CB1F38 = 0;
+    if (isPartyChanged == 1) {
+        ComputePartyStats();
+        UpdatePartyLimits();
+        isPartyChanged = 0;
     }
 }
 
-/* @draft 0x00745DAC ff7 func_00745DAC */
-void func_00745DAC(void)
+/* WHAT IT DOES: Moves the state of the map on by one frame.
+ * HOW: State 0 moves the view from its forced distance and pitch to the normal ones. State 2
+ *      waits for the fade and then leaves for the field or opens and closes the menu. States 4
+ *      and 5 move the submarine down or up and end in 6 or 7. State 3 ends the map. Below 0 the
+ *      frames until the map starts are counted up.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00745DAC ff7 UpdateWorldMapState */
+void UpdateWorldMapState(void)
 {
-    int local_10g;
-    int local_Cg;
-    int unused_8l[2];
+    int place;
+    int theHeight;
+    int unused[2];
 
-    switch (D_00DF5BCC) {
+    switch (worldMapState) {
     case 0:
-        if (D_00DEDA64) {
-            D_00DEDA64 += 80;
-            if (D_00DEDA64 >= D_0095B128[D_00DEDA9C] >> 1 && (D_00DF5BD0 != 2 && D_00DF5BD0 != 3)) {
-                D_00DEDA94 = 1;
+        if (forcedViewDistance) {
+            forcedViewDistance += 80;
+            if (forcedViewDistance >= worldViewDistances[worldViewMode] >> 1 && (worldMapKind != 2 && worldMapKind != 3)) {
+                isWorldSkyShown = 1;
             }
-            if (D_00DEDA64 >= D_0095B128[D_00DEDA9C]) {
-                D_00DEDA64 = 0;
-                if (!D_00DD7FF4) {
-                    D_00DF5BCC = 1;
+            if (forcedViewDistance >= worldViewDistances[worldViewMode]) {
+                forcedViewDistance = 0;
+                if (!forcedViewPitch) {
+                    worldMapState = 1;
                 }
             }
         }
-        if (D_00DD7FF4) {
-            D_00DD7FF4 += 3;
-            if (D_00DD7FF4 >= D_0095B118[D_00DEDA9C]) {
-                D_00DD7FF4 = 0;
-                if (D_00DF5BD0 != 2 && D_00DF5BD0 != 3) {
-                    D_00DEDA94 = 1;
+        if (forcedViewPitch) {
+            forcedViewPitch += 3;
+            if (forcedViewPitch >= worldViewPitches[worldViewMode]) {
+                forcedViewPitch = 0;
+                if (worldMapKind != 2 && worldMapKind != 3) {
+                    isWorldSkyShown = 1;
                 }
-                if (!D_00DEDA64) {
-                    D_00DF5BCC = 1;
+                if (!forcedViewDistance) {
+                    worldMapState = 1;
                 }
             }
         }
         break;
     case 2:
-        if (func_0074BDE1()) {
-            if (D_00DF5BD8) {
-                D_00DF5BCC = 3;
-                D_00DF5BD8 = 0;
-            } else if (!D_00DF5BD4) {
-                func_0075D623(func_00758312());
-                func_0075D07B();
-                func_00749A89(3);
-                func_00745D8A();
-                func_00746044();
-                D_00DF5BD4 = 1;
-                func_0074B6CC();
+        if (IsWorldFadeDone()) {
+            if (isWorldLeavingForField) {
+                worldMapState = 3;
+                isWorldLeavingForField = 0;
+            } else if (!worldMenuOpen) {
+                SaveWorldPlaceName(GetPlayerRegion());
+                SaveWorldState();
+                ClaimWorldLoader(3);
+                RefreshWorldPartyStats();
+                WorldMenuIdle();
+                worldMenuOpen = 1;
+                UpdateWorldFadeLayers();
             } else {
-                func_00749B1E(3);
-                func_007435F8(1, 1);
-                func_0075D5CC();
-                func_0074464A();
-                func_007446C5();
-                func_0074BD22(16, 1);
-                D_00DF5BCC = 1;
-                D_00DF5BD4 = 0;
-                func_00742B40(1);
+                ReleaseWorldLoader(3);
+                SetWorldPlayerControl(1, 1);
+                UpdateWorldPartyAfterMenu();
+                ResetWorldPrims();
+                SetWorldScreenOffset();
+                StartWorldFadeIn(16, 1);
+                worldMapState = 1;
+                worldMenuOpen = 0;
+                SetWorldFrameSkipOn(1);
             }
         }
         break;
     case 4:
     case 5:
-        func_00758948((int)&local_10g);
-        func_007588B2(local_Cg + D_00DEDA78);
-        D_00DEDA78 += D_00DEDA78 >> 2;
-        if (func_0074BDE1()) {
-            D_00DF5BCC = (D_00DF5BCC != 4) + 6;
+        GetPlayerEntityPosition((int)&place);
+        SetPlayerEntityHeight(theHeight + submarineSpeed);
+        submarineSpeed += submarineSpeed >> 2;
+        if (IsWorldFadeDone()) {
+            worldMapState = (worldMapState != 4) + 6;
         }
         break;
     case 3:
-        D_00DF5BCC = 9;
+        worldMapState = 9;
         break;
     default:
-        if (D_00DF5BCC < 0) {
-            D_00DF5BCC++;
-            if (!D_00DF5BCC) {
-                if (D_00DF5BD0 != 2 && D_00DF5BD0 != 3) {
-                    D_00DEDA94 = 1;
+        if (worldMapState < 0) {
+            worldMapState++;
+            if (!worldMapState) {
+                if (worldMapKind != 2 && worldMapKind != 3) {
+                    isWorldSkyShown = 1;
                 }
-                D_00DF5BCC = 1;
-                func_0074BD22(16, 1);
+                worldMapState = 1;
+                StartWorldFadeIn(16, 1);
             }
         }
     }
 }
 
-/* @draft 0x00746044 ff7 func_00746044 */
-void func_00746044(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: It is called just before the menu opens.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00746044 ff7 WorldMenuIdle */
+void WorldMenuIdle(void)
 {
 }
 
-/* @draft 0x00746049 ff7 func_00746049 */
-void func_00746049(void)
+/* WHAT IT DOES: Looks at the player from farther above when ground is in the way.
+ * HOW: Takes the mean of the last frames, so that a short block does not count. After 15
+ *      frames, and while the player moves or the block has lasted 15 frames, the pitch goes
+ *      down by 5 a frame to -350 at most, and back again when the way is free. Not under water.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00746049 ff7 LiftBlockedWorldView */
+void LiftBlockedWorldView(void)
 {
-    if (D_00DF5BCC == 1 && D_00DF5BD0 != 2) {
-        D_00DD8154 = D_00DD8154 * 7 + D_00E28B08 * 256 >> 3;
-        D_00DD8140 = D_00DD8154 > 128;
-        D_00DD814C = D_00DD8140 ? D_00DD814C + 1 : 0;
-        if (D_00DE6A28 != D_00DD8140) {
-            D_00DEDAA4 = 0;
-            D_00DEDA8C = 15;
+    if (worldMapState == 1 && worldMapKind != 2) {
+        viewBlockedLevel = viewBlockedLevel * 7 + worldViewBlocked * 256 >> 3;
+        isViewBlocked = viewBlockedLevel > 128;
+        viewBlockedFrames = isViewBlocked ? viewBlockedFrames + 1 : 0;
+        if (wasViewBlocked != isViewBlocked) {
+            isViewLiftOn = 0;
+            viewLiftWait = 15;
         }
-        if ((func_00758127() || D_00DD814C >= 15) && D_00DEDA8C-- < 0) {
-            D_00DEDAA4 = 1;
+        if ((IsPlayerEntityMoving() || viewBlockedFrames >= 15) && viewLiftWait-- < 0) {
+            isViewLiftOn = 1;
         }
-        if (D_00DEDAA4) {
-            if (D_00DD8140) {
-                if (D_00DE6A20 > -350) {
-                    D_00DE6A20 -= 5;
+        if (isViewLiftOn) {
+            if (isViewBlocked) {
+                if (viewLiftPitch > -350) {
+                    viewLiftPitch -= 5;
                 }
-            } else if (D_00DE6A20 < 0) {
-                D_00DE6A20 += 5;
+            } else if (viewLiftPitch < 0) {
+                viewLiftPitch += 5;
             }
         }
-        D_00DE6A28 = D_00DD8140;
+        wasViewBlocked = isViewBlocked;
     }
 }
 
-/* @draft 0x00746168 ff7 func_00746168 */
-int func_00746168(void)
+/* WHAT IT DOES: Gives the state of the map.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: below 0 before the start, 0 opening, 1 running, 2 fading out for the menu or a field, 3
+ *        leaving, 4 diving, 5 rising, 6 to 8 leaving for the underwater map, the overworld or a
+ *        field at once, 9 done. */
+/* @implements 0x00746168 ff7 GetWorldMapState */
+int GetWorldMapState(void)
 {
-    return D_00DF5BCC;
+    return worldMapState;
 }

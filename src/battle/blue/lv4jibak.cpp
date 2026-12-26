@@ -1,368 +1,424 @@
 #include "game.h"
 
-/* @draft 0x00569610 ff7 func_00569610 */
-void func_00569610(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill L4 Suicide, unless they are loaded
+ *      already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      blue/lv4jibak and asks for 2 drawings; level4SuicideDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; level4SuicideDrawings holds the set. */
+/* @implements 0x00569610 ff7 LoadLevel4SuicideDrawings */
+void LoadLevel4SuicideDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B6F6A0) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_0089EEE8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("blue/lv4jibak", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B6F6A0, local_18e);
+    if (battleResources && !level4SuicideDrawings) {
+        fileCount = 2;
+        theFileList = level4SuicideFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("blue/lv4jibak", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&level4SuicideDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x005696A0 ff7 func_005696A0 */
-void func_005696A0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill L4 Suicide.
+ * HOW: Loads the drawings first, then starts the tasks.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x005696A0 ff7 StartLevel4SuicideEffect */
+void StartLevel4SuicideEffect(int targets, int attacker)
 {
-    func_00569610();
-    func_005696BA(arg0, arg1);
+    LoadLevel4SuicideDrawings();
+    BeginLevel4Suicide(targets, attacker);
 }
 
-/* @draft 0x005696BA ff7 func_005696BA */
-void func_005696BA(int arg0, int arg1)
+/* WHAT IT DOES: Starts a fuse for each target of L4 Suicide and plays the sound.
+ * HOW: The first task changes the packet buffer each frame. The targets follow each other by
+ *      one frame.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x005696BA ff7 BeginLevel4Suicide */
+void BeginLevel4Suicide(int targets, int attacker)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFCAE(arg0, arg1, 1, (int)func_00569722);
-    D_00B6D5B6 = 0;
-    D_00B6D5A8 = 0;
-    func_005BFF63(32, func_005C00A2(arg0), 278);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    ForEachTarget(targets, attacker, 1, (int)LayLevel4SuicideFuse);
+    level4SuicideStartKnown = 0;
+    level4SuicideFuseCount = 0;
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 278);
 }
 
-/* @draft 0x00569722 ff7 func_00569722 */
-void func_00569722(int arg0, int arg1)
+/* WHAT IT DOES: Lays a winding fuse along the ground from the attacker to one target and starts
+ *      the task that burns it.
+ * HOW: Takes the next place for a fuse, 1404 bytes each. The straight way is cut into steps of
+ *      a random length, at most 32 in all, and each point is moved sideways by a sine with a
+ *      random height and speed. The side is chosen at random too. For each point the direction
+ *      from the one before is kept as an axis and an angle; the first point takes those of the
+ *      second.
+ * Entry: the target and the attacker.
+ * Exit: nothing; the fuse is stored and its task is started. */
+/* @implements 0x00569722 ff7 LayLevel4SuicideFuse */
+void LayLevel4SuicideFuse(int target, int attacker)
 {
-    S_00569722_m20 *local_20k;
-    int local_1Cl;
-    int local_18g;
-    S_00569722_m14 *local_14e;
-    int local_10c;
-    int local_Ch;
-    S_00569722_m8 *local_8g;
-    int local_4i;
+    MovingEffectTask *fuseTask;
+    int thisSway;
+    int randomValue;
+    ScratchCorners *work;
+    int pointCount;
+    int swayBase;
+    Level4SuicideFuse *fuseKept;
+    int ownRadius;
 
-    local_20k = (S_00569722_m20 *)(func_005BEBC0((int)func_00569C1B) * 32 + (int)&D_00BECDC8[0].f00);
-    local_14e = (S_00569722_m14 *)func_00660AC0(0);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_20k + 4));
-    local_4i = D_00BD2828[arg0].f12 + 224;
-    if (local_4i > 0x4f2) {
-        local_4i = 0x4f2;
+    fuseTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLevel4SuicideFuse)];
+    work = GetScratchpad(0);
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)fuseTask + 4));
+    ownRadius = battleActorStates[target].bodyRadius + 224;
+    if (ownRadius > 0x4f2) {
+        ownRadius = 0x4f2;
     }
-    local_20k->f0C = local_4i;
-    local_20k->f0E = (local_4i << 12) / 300;
-    local_20k->f10 = D_00B6D5A8;
-    local_20k->f12 = 0;
-    local_20k->f14 = 0;
-    local_20k->f16 = arg0;
-    local_8g = (S_00569722_m8 *)(D_00B6D5A8 * 0x57c + (int)D_00B6D5B8);
-    D_00B6D5A8++;
-    if (!D_00B6D5B6) {
-        func_005D2D70(arg1, D_00BD2828[arg1].f2B, (P_00BADF18 *)&D_00B6D5B0);
-        D_00B6D5B2 = 0;
-        D_00B6D5B6 = 1;
+    fuseTask->stepX = ownRadius;
+    fuseTask->stepY = (ownRadius << 12) / 300;
+    fuseTask->stepZ = level4SuicideFuseCount;
+    fuseTask->valueB = 0;
+    fuseTask->valueC = 0;
+    fuseTask->stepC = target;
+    fuseKept = (Level4SuicideFuse *)(level4SuicideFuseCount * 0x57c + (int)level4SuicideFuses);
+    level4SuicideFuseCount++;
+    if (!level4SuicideStartKnown) {
+        GetActorBonePosition(attacker, battleActorStates[attacker].centerPart, (PointWork *)&level4SuicideStartX);
+        level4SuicideStartY = 0;
+        level4SuicideStartKnown = 1;
     }
-    local_18g = rand();
-    local_8g->f14 = local_20k->f04 - D_00B6D5B0;
-    local_8g->f18 = 0;
-    local_8g->f1C = local_20k->f08 - D_00B6D5B4;
-    if (local_18g & 1) {
-        local_8g->f24 = -local_8g->f1C;
-        local_8g->f2C = local_8g->f14;
+    randomValue = rand();
+    fuseKept->wayX = fuseTask->x - level4SuicideStartX;
+    fuseKept->wayY = 0;
+    fuseKept->wayZ = fuseTask->z - level4SuicideStartZ;
+    if (randomValue & 1) {
+        fuseKept->sideX = -fuseKept->wayZ;
+        fuseKept->sideZ = fuseKept->wayX;
     } else {
-        local_8g->f24 = local_8g->f1C;
-        local_8g->f2C = -local_8g->f14;
+        fuseKept->sideX = fuseKept->wayZ;
+        fuseKept->sideZ = -fuseKept->wayX;
     }
-    local_8g->f28 = 0;
-    local_1Cl = func_00663370((P_00A21A58 *)((int)local_8g + 20), (P_00A21A58 *)((int)local_8g + 20));
-    func_00663370((P_00A21A58 *)((int)local_8g + 36), (P_00A21A58 *)((int)local_8g + 36));
-    local_1Cl = func_006631F6(local_1Cl);
-    local_14e->f60 = local_18g % 140 + 200;
-    local_Ch = local_4i / 3;
-    local_14e->f64 = local_Ch + local_18g % local_Ch;
-    local_14e->f78 = 0x1000 / (local_18g % 12 + 16);
-    local_14e->f68 = local_14e->f78;
-    *(Block8 *)((char *)local_14e + 16) = *(Block8 *)&D_00B6D5B0;
-    *(Block8 *)((char *)local_14e + 24) = *(Block8 *)((char *)local_20k + 4);
-    local_14e->fCC = local_8g->f14 * local_14e->f60 >> 12;
-    local_14e->fD0 = 0;
-    local_14e->fD4 = local_8g->f1C * local_14e->f60 >> 12;
-    *(Block16 *)((char *)local_14e + 220) = *(Block16 *)((char *)local_8g + 36);
-    local_10c = local_1Cl / local_14e->f60 + 1;
-    if (local_10c > 32) {
-        local_10c = 32;
+    fuseKept->sideY = 0;
+    thisSway = PsxVectorNormal((EffectScratchWork *)((int)fuseKept + 20), (EffectScratchWork *)((int)fuseKept + 20));
+    PsxVectorNormal((EffectScratchWork *)((int)fuseKept + 36), (EffectScratchWork *)((int)fuseKept + 36));
+    thisSway = PsxSquareRoot0(thisSway);
+    work->fuseStepLength = randomValue % 140 + 200;
+    swayBase = ownRadius / 3;
+    work->fuseSwayWidth = swayBase + randomValue % swayBase;
+    work->fuseSwayStep = 0x1000 / (randomValue % 12 + 16);
+    work->fuseSwayAngle = work->fuseSwayStep;
+    *(Block8 *)((char *)work + 16) = *(Block8 *)&level4SuicideStartX;
+    *(Block8 *)((char *)work + 24) = *(Block8 *)((char *)fuseTask + 4);
+    work->fuseStepX = fuseKept->wayX * work->fuseStepLength >> 12;
+    work->fuseStepY = 0;
+    work->fuseStepZ = fuseKept->wayZ * work->fuseStepLength >> 12;
+    *(Block16 *)((char *)work + 220) = *(Block16 *)((char *)fuseKept + 36);
+    pointCount = thisSway / work->fuseStepLength + 1;
+    if (pointCount > 32) {
+        pointCount = 32;
     }
-    local_8g->f04 = local_10c;
-    local_10c++;
-    *(Block8 *)((char *)local_8g + 60) = *(Block8 *)((char *)local_14e + 16);
-    for (local_Ch = 1; local_Ch < local_10c; local_Ch++) {
-        local_14e->f10 += local_14e->fCC;
-        local_14e->f14 += local_14e->fD4;
-        local_1Cl = func_00661FF8(local_14e->f68) * local_14e->f64 >> 12;
-        local_14e->f20 = local_14e->f10 + (local_14e->fDC * local_1Cl >> 12);
-        local_14e->f22 = 0;
-        local_14e->f24 = local_14e->f14 + (local_14e->fE4 * local_1Cl >> 12);
-        *(Block8 *)((char *)local_8g + local_Ch * 28 + 60) = *(Block8 *)((char *)local_14e + 32);
-        local_14e->fBC = local_14e->f20 - *(s16 *)((char *)local_8g + (local_Ch - 1) * 28 + 60);
-        local_14e->fC0 = 0;
-        local_14e->fC4 = local_14e->f24 - *(s16 *)((char *)local_8g + (local_Ch - 1) * 28 + 64);
-        func_00663370((P_00A21A58 *)((int)local_14e + 188), (P_00A21A58 *)((int)local_14e + 188));
-        *(int *)((char *)local_8g + local_Ch * 28 + 84) = func_005D31B0((P_00A97BB4 *)D_0089EF10, (P_00A97BB4 *)((int)local_14e + 188), (P_00A21A58 *)((int)local_14e + 236));
-        *(Block16 *)((char *)local_8g + local_Ch * 28 + 68) = *(Block16 *)((char *)local_14e + 236);
-        local_14e->f68 += local_14e->f78;
+    fuseKept->lastPoint = pointCount;
+    pointCount++;
+    *(Block8 *)((char *)fuseKept + 60) = *(Block8 *)((char *)work + 16);
+    for (swayBase = 1; swayBase < pointCount; swayBase++) {
+        work->corner2X += work->fuseStepX;
+        work->corner2Z += work->fuseStepZ;
+        thisSway = PsxSin(work->fuseSwayAngle) * work->fuseSwayWidth >> 12;
+        work->centerX = work->corner2X + (work->fuseSideX * thisSway >> 12);
+        work->centerY = 0;
+        work->centerZ = work->corner2Z + (work->fuseSideZ * thisSway >> 12);
+        *(Block8 *)((char *)fuseKept + swayBase * 28 + 60) = *(Block8 *)((char *)work + 32);
+        work->fusePieceX = work->centerX - *(s16 *)((char *)fuseKept + (swayBase - 1) * 28 + 60);
+        work->fusePieceY = 0;
+        work->fusePieceZ = work->centerZ - *(s16 *)((char *)fuseKept + (swayBase - 1) * 28 + 64);
+        PsxVectorNormal((EffectScratchWork *)((int)work + 188), (EffectScratchWork *)((int)work + 188));
+        *(int *)((char *)fuseKept + swayBase * 28 + 84) = AngleBetweenVectors((ScaleWork *)level4SuicideForward, (ScaleWork *)((int)work + 188), (EffectScratchWork *)((int)work + 236));
+        *(Block16 *)((char *)fuseKept + swayBase * 28 + 68) = *(Block16 *)((char *)work + 236);
+        work->fuseSwayAngle += work->fuseSwayStep;
     }
-    *(Block16 *)((char *)local_8g + 68) = *(Block16 *)((char *)local_8g + 96);
-    local_8g->f54 = local_8g->f70;
+    *(Block16 *)((char *)fuseKept + 68) = *(Block16 *)((char *)fuseKept + 96);
+    fuseKept->firstAngle = fuseKept->secondAngle;
 }
 
-/* @draft 0x00569C1B ff7 func_00569C1B */
-void func_00569C1B(void)
+/* WHAT IT DOES: Runs the fuse to one target of L4 Suicide: shows it, burns it down, blows the
+ *      target up and shows the hit.
+ * HOW: Works in steps: the fuse appears over 7 frames; it rests until frame 11; it burns down
+ *      by one point a frame with sparks at its burning end; at the end the sound of the blast
+ *      is played and two blasts a frame start for a few frames; after a short wait the hit is
+ *      shown; after 8 more frames the task ends.
+ * Entry: the running task, with the number of the fuse and the target.
+ * Exit: nothing. */
+/* @implements 0x00569C1B ff7 RunLevel4SuicideFuse */
+void RunLevel4SuicideFuse(void)
 {
-    S_00569C1B_m28 *local_28k;
-    S_00569C1B_m24 *local_24i;
-    int local_20f;
-    int local_1Cg;
-    P_00A21A58 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_0056A308_C *local_Ci;
-    int unused_8k;
-    int local_4i;
+    MovingEffectTask *task;
+    EffectTask *blastTask;
+    int sizeFactorNow;
+    int spreadWidth;
+    EffectScratchWork *area;
+    int spread;
+    int iNow;
+    Level4SuicideBurningFuse *curFuse;
+    int unused;
+    int fuseColour;
 
-    local_28k = (S_00569C1B_m28 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Ci = (S_0056A308_C *)(local_28k->f10 * 0x57c + (int)D_00B6D5B8);
-    local_18e = func_00660AC0(0);
-    switch (local_28k->f14) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curFuse = (Level4SuicideBurningFuse *)(task->stepZ * 0x57c + (int)level4SuicideFuses);
+    area = (EffectScratchWork *)GetScratchpad(0);
+    switch (task->valueC) {
     case 0:
-        local_Ci->f08 = 0;
-        local_4i = local_28k->f02 * 0x60606;
-        if (local_28k->f02 >= 7) {
-            local_28k->f14 = 1;
+        curFuse->burntPoint = 0;
+        fuseColour = task->frame * 0x60606;
+        if (task->frame >= 7) {
+            task->valueC = 1;
         }
         break;
     case 1:
-        local_Ci->f08 = 0;
-        local_4i = 0x303030;
-        if (local_28k->f02 >= 11) {
-            local_28k->f14 = 2;
+        curFuse->burntPoint = 0;
+        fuseColour = 0x303030;
+        if (task->frame >= 11) {
+            task->valueC = 2;
         }
         break;
     case 2:
-        local_Ci->f08 = local_28k->f02 - 11;
-        local_4i = 0x303030;
-        if (local_Ci->f04 == local_Ci->f08) {
-            local_28k->f14 = 3;
-            local_28k->f12 = local_28k->f02 + 4;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_28k + 4)), 250);
+        curFuse->burntPoint = task->frame - 11;
+        fuseColour = 0x303030;
+        if (curFuse->lastPoint == curFuse->burntPoint) {
+            task->valueC = 3;
+            task->valueB = task->frame + 4;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 250);
         }
         break;
     case 3:
-        if (!D_00DB2454) {
-            local_14c = local_28k->f0C;
-            local_1Cg = local_14c * 2;
-            for (local_10a = 0; local_10a < 2; local_10a++) {
-                local_24i = (S_00569C1B_m24 *)(func_005BEBC0((int)func_00569F4A) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_24i + 4) = *(Block8 *)((char *)local_28k + 4);
-                local_24i->f04 += rand() % local_1Cg - local_14c;
-                local_24i->f06 += rand() % local_1Cg - local_14c;
-                local_24i->f08 += rand() % local_1Cg - local_14c;
-                local_20f = rand() % 0x1000 + 0x800;
-                local_24i->f0C = local_28k->f0E * local_20f >> 12;
+        if (!battlePaused) {
+            spread = task->stepX;
+            spreadWidth = spread * 2;
+            for (iNow = 0; iNow < 2; iNow++) {
+                blastTask = &effectTasks[StartEffectTask((int)DrawLevel4SuicideBlast)];
+                *(Block8 *)((char *)blastTask + 4) = *(Block8 *)((char *)task + 4);
+                blastTask->x += rand() % spreadWidth - spread;
+                blastTask->y += rand() % spreadWidth - spread;
+                blastTask->z += rand() % spreadWidth - spread;
+                sizeFactorNow = rand() % 0x1000 + 0x800;
+                blastTask->stepX = task->stepY * sizeFactorNow >> 12;
             }
         }
-        if (local_28k->f02 >= local_28k->f12) {
-            local_28k->f14 = 4;
-            local_28k->f12 += 5;
+        if (task->frame >= task->valueB) {
+            task->valueC = 4;
+            task->valueB += 5;
         }
         break;
     case 4:
-        if (local_28k->f02 >= local_28k->f12) {
-            local_28k->f14 = 5;
+        if (task->frame >= task->valueB) {
+            task->valueC = 5;
         }
         break;
     case 5:
-        if (!D_00DB2454) {
-            func_005C00C8(local_28k->f16);
-            local_28k->f14 = 6;
-            local_28k->f12 += 8;
+        if (!battlePaused) {
+            ShowTargetHit(task->stepC);
+            task->valueC = 6;
+            task->valueB += 8;
         }
         break;
     case 6:
-        if (local_28k->f02 >= local_28k->f12) {
-            local_28k->f00 = 0xffff;
+        if (task->frame >= task->valueB) {
+            task->state = 0xffff;
         }
     }
-    if (local_Ci->f04 != local_Ci->f08) {
-        func_0056A308((S_0056A554_8 *)local_18e, local_Ci, local_4i);
-        if (local_28k->f14 == 2) {
-            func_0056A019((S_0056A019_8 *)local_18e, local_Ci);
+    if (curFuse->lastPoint != curFuse->burntPoint) {
+        DrawLevel4SuicideFuse((Level4SuicideFuseWork *)area, curFuse, fuseColour);
+        if (task->valueC == 2) {
+            DrawLevel4SuicideSparks((Level4SuicideSparkWork *)area, curFuse);
         }
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_28k->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00569F4A ff7 func_00569F4A */
-void func_00569F4A(void)
+/* WHAT IT DOES: Draws one blast at a target of L4 Suicide.
+ * HOW: Plays one frame of the animation each frame and ends at frame 11.
+ * Entry: the running task, with the size.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x00569F4A ff7 DrawLevel4SuicideBlast */
+void DrawLevel4SuicideBlast(void)
 {
-    S_00569F4A_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00569F4A_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089EF3C = local_4i->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f0C, -(local_4i->f0C >> 3));
-    D_0089EF30 = func_00688985(1, D_00B6F6A0);
-    D_0089EF34 = func_00688945(1, D_00B6F6A0);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_0089EF30, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 11) {
-        local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    level4SuicideBlastFrame = task->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepX, -(task->stepX >> 3));
+    level4SuicideBlastAnimation = GetSecondOfSet(1, level4SuicideDrawings);
+    level4SuicideBlastTexture = GetSpriteOfSet(1, level4SuicideDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&level4SuicideBlastAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 11) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0056A019 ff7 func_0056A019 */
-void func_0056A019(S_0056A019_8 *arg0, S_0056A308_C *arg1)
+/* WHAT IT DOES: Draws the sparks at the burning end of a fuse of L4 Suicide.
+ * HOW: Forty shaded triangles go from the burning point in random directions upwards, 400 to
+ *      579 long and an eighth as wide. They are new each frame and half transparent.
+ * Entry: the work area and the fuse.
+ * Exit: nothing; the triangles are drawn. */
+/* @implements 0x0056A019 ff7 DrawLevel4SuicideSparks */
+void DrawLevel4SuicideSparks(Level4SuicideSparkWork *work, Level4SuicideBurningFuse *fuse)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    S_0056A019_m4 *local_4i;
+    int burntPoint;
+    int theLength;
+    int index;
+    PsxShadedQuad *triangle;
 
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    local_4i = (S_0056A019_m4 *)func_00666D07();
-    local_10i = arg1->f08;
-    for (local_8e = 0; local_8e < 40; local_8e++) {
-        arg0->fBC = rand() % 0x1000 - 0x800;
-        arg0->fC0 = -(rand() % 0x800);
-        arg0->fC4 = rand() % 0x1000 - 0x800;
-        arg0->fCC = -arg0->fC0 - arg0->fC4;
-        arg0->fD0 = arg0->fBC - arg0->fC4;
-        arg0->fD4 = arg0->fBC + arg0->fC0;
-        func_00663370((P_00A21A58 *)((int)arg0 + 188), (P_00A21A58 *)((int)arg0 + 188));
-        func_00663370((P_00A21A58 *)((int)arg0 + 204), (P_00A21A58 *)((int)arg0 + 204));
-        local_Cd = rand() % 180 + 400;
-        *(Block8 *)((char *)arg0 + 16) = *(Block8 *)((char *)arg1 + local_10i * 28 + 60);
-        arg0->f10 += arg0->fBC * local_Cd >> 12;
-        arg0->f12 += arg0->fC0 * local_Cd >> 12;
-        arg0->f14 += arg0->fC4 * local_Cd >> 12;
-        local_Cd >>= 3;
-        *(Block8 *)((char *)arg0 + 24) = *(Block8 *)((char *)arg1 + local_10i * 28 + 60);
-        arg0->f18 += arg0->fCC * local_Cd >> 12;
-        arg0->f1A += arg0->fD0 * local_Cd >> 12;
-        arg0->f1C += arg0->fD4 * local_Cd >> 12;
-        arg0->f08 = func_006678B3((P_00A9D7E0 *)((int)arg0 + 16), (P_00A488B4 *)((int)arg0 + 24), (P_00A488B4 *)((int)arg1 + local_10i * 28 + 60), (int)arg0 + 4, (int *)((int)arg0 + 12));
-        local_4i->f04 = 0x2030a;
-        local_4i->f0C = arg0->fBC & 0x1f1f3f;
-        local_4i->f14 = 0xe0e24;
-        local_4i->f00 = local_4i->f00 & 0xffffff | 0x6000000;
-        *(u8 *)((char *)local_4i + 7) = 50;
-        func_00669EEE((S_00669EEE_m64 *)local_4i);
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    triangle = GetPrimitiveBuffer();
+    burntPoint = fuse->burntPoint;
+    for (index = 0; index < 40; index++) {
+        work->directionX = rand() % 0x1000 - 0x800;
+        work->directionY = -(rand() % 0x800);
+        work->directionZ = rand() % 0x1000 - 0x800;
+        work->acrossX = -work->directionY - work->directionZ;
+        work->acrossY = work->directionX - work->directionZ;
+        work->acrossZ = work->directionX + work->directionY;
+        PsxVectorNormal((EffectScratchWork *)((int)work + 188), (EffectScratchWork *)((int)work + 188));
+        PsxVectorNormal((EffectScratchWork *)((int)work + 204), (EffectScratchWork *)((int)work + 204));
+        theLength = rand() % 180 + 400;
+        *(Block8 *)((char *)work + 16) = *(Block8 *)((char *)fuse + burntPoint * 28 + 60);
+        work->tipX += work->directionX * theLength >> 12;
+        work->tipY += work->directionY * theLength >> 12;
+        work->tipZ += work->directionZ * theLength >> 12;
+        theLength >>= 3;
+        *(Block8 *)((char *)work + 24) = *(Block8 *)((char *)fuse + burntPoint * 28 + 60);
+        work->sideX += work->acrossX * theLength >> 12;
+        work->sideY += work->acrossY * theLength >> 12;
+        work->sideZ += work->acrossZ * theLength >> 12;
+        work->depth = (int)PsxRotAverage3Again((ScratchCorners *)((int)work + 16), (TracedPoint *)((int)work + 24), (TracedPoint *)((int)fuse + burntPoint * 28 + 60), (int)work + 4, (int *)((int)work + 12));
+        triangle->colour0 = 0x2030a;
+        triangle->colour1 = work->directionX & 0x1f1f3f;
+        triangle->colour2 = 0xe0e24;
+        triangle->tag = triangle->tag & 0xffffff | 0x6000000;
+        *(u8 *)((char *)triangle + 7) = 50;
+        DrawPsxPrimitive((PsxPacket *)triangle);
     }
-    D_00C10118 = (S_0044246C_m50 *)local_4i;
+    effectPacketPointer = (PsxTexturedPacket *)triangle;
 }
 
-/* @draft 0x0056A308 ff7 func_0056A308 */
-void func_0056A308(S_0056A554_8 *arg0, S_0056A308_C *arg1, int arg2)
+/* WHAT IT DOES: Draws the part of a fuse of L4 Suicide that is not burnt yet.
+ * HOW: Works out the cross section at the first point left. For each point after it, it moves
+ *      the old section aside, works out the new one and draws the piece between them.
+ * Entry: the work area, the fuse and its colour.
+ * Exit: nothing; the pieces are drawn. */
+/* @implements 0x0056A308 ff7 DrawLevel4SuicideFuse */
+void DrawLevel4SuicideFuse(Level4SuicideFuseWork *work, Level4SuicideBurningFuse *fuse, int colour)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int curCorner;
+    int nextPoint;
+    int thePoint;
 
-    func_0056A554(arg0, (S_0056A554_C *)((int)arg1 + arg1->f08 * 28 + 60), 26);
-    for (local_4i = arg1->f08; local_4i < arg1->f04; local_4i++) {
-        local_8 = local_4i + 1;
-        for (local_Cb = 0; local_Cb < 4; local_Cb++) {
-            *(int *)((char *)arg0 + local_Cb * 4 + 80) = *(int *)((char *)arg0 + local_Cb * 4 + 64);
-            *(int *)((char *)arg0 + local_Cb * 4 + 284) = *(int *)((char *)arg0 + local_Cb * 4 + 252);
-            *(int *)((char *)arg0 + local_Cb * 4 + 300) = *(int *)((char *)arg0 + local_Cb * 4 + 268);
+    PlaceLevel4SuicideFuseSection(work, (Level4SuicideFusePoint *)((int)fuse + fuse->burntPoint * 28 + 60), 26);
+    for (thePoint = fuse->burntPoint; thePoint < fuse->lastPoint; thePoint++) {
+        nextPoint = thePoint + 1;
+        for (curCorner = 0; curCorner < 4; curCorner++) {
+            *(int *)((char *)work + curCorner * 4 + 80) = *(int *)((char *)work + curCorner * 4 + 64);
+            *(int *)((char *)work + curCorner * 4 + 284) = *(int *)((char *)work + curCorner * 4 + 252);
+            *(int *)((char *)work + curCorner * 4 + 300) = *(int *)((char *)work + curCorner * 4 + 268);
         }
-        arg0->f60 = arg0->f08;
-        func_0056A554(arg0, (S_0056A554_C *)((int)arg1 + local_8 * 28 + 60), 26);
-        func_0056A40C(arg0, (int)arg1 + local_8 * 28 + 60, arg2);
+        work->previousDepth = work->depth;
+        PlaceLevel4SuicideFuseSection(work, (Level4SuicideFusePoint *)((int)fuse + nextPoint * 28 + 60), 26);
+        DrawLevel4SuicideFusePiece(work, (int)fuse + nextPoint * 28 + 60, colour);
     }
 }
 
-/* @draft 0x0056A40C ff7 func_0056A40C */
-void func_0056A40C(S_0056A554_8 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws one piece of a fuse of L4 Suicide between two cross sections.
+ * HOW: Four flat half transparent quads join the corners of the two sections. Nothing is drawn
+ *      when the average depth is below zero. The point is not used.
+ * Entry: the work area with the two sections, the point and the colour.
+ * Exit: nothing; the quads are drawn. */
+/* @implements 0x0056A40C ff7 DrawLevel4SuicideFusePiece */
+void DrawLevel4SuicideFusePiece(Level4SuicideFuseWork *work, int point, int colour)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    S_0056A40C_m4 *local_4i;
+    int pieceDepth;
+    int nextCorner;
+    int corner;
+    PsxShadedQuad *quad;
 
-    local_10i = arg0->f60 + arg0->f08 >> 1 >> 2;
-    if (local_10i < 0) {
+    pieceDepth = work->previousDepth + work->depth >> 1 >> 2;
+    if (pieceDepth < 0) {
     } else {
-        local_4i = (S_0056A40C_m4 *)func_00666D07();
-        for (local_8e = 0; local_8e < 4; local_8e++) {
-            local_Cd = local_8e + 1 & 3;
-            local_4i->f08 = *(int *)((char *)arg0 + local_8e * 4 + 64);
-            local_4i->f0C = *(int *)((char *)arg0 + local_Cd * 4 + 64);
-            local_4i->f10 = *(int *)((char *)arg0 + local_8e * 4 + 80);
-            local_4i->f14 = *(int *)((char *)arg0 + local_Cd * 4 + 80);
-            local_4i->f04 = arg2;
-            local_4i->f00 = local_4i->f00 & 0xffffff | 0x5000000;
-            *(u8 *)((char *)local_4i + 7) = 42;
-            func_00666A17(*(int *)((char *)arg0 + local_8e * 4 + 252), *(int *)((char *)arg0 + local_8e * 4 + 268), *(int *)((char *)arg0 + local_Cd * 4 + 252), *(int *)((char *)arg0 + local_Cd * 4 + 268), *(int *)((char *)arg0 + local_8e * 4 + 284), *(int *)((char *)arg0 + local_8e * 4 + 300), *(int *)((char *)arg0 + local_Cd * 4 + 284), *(int *)((char *)arg0 + local_Cd * 4 + 300));
-            func_00669EEE((S_00669EEE_m64 *)local_4i);
+        quad = GetPrimitiveBuffer();
+        for (corner = 0; corner < 4; corner++) {
+            nextCorner = corner + 1 & 3;
+            quad->point0 = *(int *)((char *)work + corner * 4 + 64);
+            quad->colour1 = *(int *)((char *)work + nextCorner * 4 + 64);
+            quad->point1 = *(int *)((char *)work + corner * 4 + 80);
+            quad->colour2 = *(int *)((char *)work + nextCorner * 4 + 80);
+            quad->colour0 = colour;
+            quad->tag = quad->tag & 0xffffff | 0x5000000;
+            *(u8 *)((char *)quad + 7) = 42;
+            SetPrimitiveCornerDepths(*(int *)((char *)work + corner * 4 + 252), *(int *)((char *)work + corner * 4 + 268), *(int *)((char *)work + nextCorner * 4 + 252), *(int *)((char *)work + nextCorner * 4 + 268), *(int *)((char *)work + corner * 4 + 284), *(int *)((char *)work + corner * 4 + 300), *(int *)((char *)work + nextCorner * 4 + 284), *(int *)((char *)work + nextCorner * 4 + 300));
+            DrawPsxPrimitive((PsxPacket *)quad);
         }
     }
 }
 
-/* @draft 0x0056A554 ff7 func_0056A554 */
-void func_0056A554(S_0056A554_8 *arg0, S_0056A554_C *arg1, int arg2)
+/* WHAT IT DOES: Works out the four corners of a fuse of L4 Suicide at one point.
+ * HOW: Turns a small square the way the fuse goes there, moves it to the point and projects it.
+ *      Keeps the places on the screen, the depths and the inverse of the fourth numbers.
+ * Entry: the work area, the point, and half the width of the fuse.
+ * Exit: nothing; the section in the work area is set. */
+/* @implements 0x0056A554 ff7 PlaceLevel4SuicideFuseSection */
+void PlaceLevel4SuicideFuseSection(Level4SuicideFuseWork *work, Level4SuicideFusePoint *point, int halfWidth)
 {
-    int local_10i;
-    int local_Cd;
-    S_005BA91C_m1C *local_8e;
-    int unused_4m;
+    int projectionFlags;
+    int ownInterpolation;
+    ScreenPoint *screenCorner;
+    int unused;
 
-    func_005D3261(arg1->f18, (S_005D3261_C *)((int)arg0 + 128), (S_005D3261_10 *)((int)arg1 + 8));
-    arg0->f92 = arg1->f00;
-    arg0->f96 = arg1->f02;
-    arg0->f9A = arg1->f04;
-    arg0->f10 = 0;
-    arg0->f12 = -arg2;
-    arg0->f14 = 0;
-    arg0->f18 = arg2;
-    arg0->f1A = 0;
-    arg0->f1C = 0;
-    arg0->f20 = 0;
-    arg0->f22 = arg2;
-    arg0->f24 = 0;
-    arg0->f28 = -arg2;
-    arg0->f2A = 0;
-    arg0->f2C = 0;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)((int)arg0 + 128), (S_00660E0B_8 *)((int)arg0 + 158));
-    func_00663133((S_00663133_8 *)((int)arg0 + 158));
-    func_006631C7((S_00660E0B_8 *)((int)arg0 + 158));
-    func_00666D40();
-    arg0->f08 = func_006679D7((P_00A2AB88 *)((int)arg0 + 16), (S_006672BF_C *)((int)arg0 + 24), (S_006672BF_10 *)((int)arg0 + 32), (S_006672BF_14 *)((int)arg0 + 40), (int *)((int)arg0 + 64), (int *)((int)arg0 + 68), (int *)((int)arg0 + 72), (int *)((int)arg0 + 76), (int)&local_Cd, (int *)(int)&local_10i);
-    local_8e = func_00666A75(0);
-    arg0->fFC = local_8e->f08;
-    arg0->f10C = local_8e->f0C;
-    local_8e = func_00666A75(1);
-    arg0->f100 = local_8e->f08;
-    arg0->f110 = local_8e->f0C;
-    local_8e = func_00666A75(2);
-    arg0->f104 = local_8e->f08;
-    arg0->f114 = local_8e->f0C;
-    local_8e = func_00666A75(3);
-    arg0->f108 = local_8e->f08;
-    arg0->f118 = local_8e->f0C;
+    BuildAxisAngleMatrix(point->angle, (PsxMatrix *)((int)work + 128), (EffectScratchWork *)((int)point + 8));
+    work->placeX = point->x;
+    work->placeY = point->y;
+    work->placeZ = point->z;
+    work->corner0X = 0;
+    work->corner0Y = -halfWidth;
+    work->corner0Z = 0;
+    work->corner1X = halfWidth;
+    work->corner1Y = 0;
+    work->corner1Z = 0;
+    work->corner2X = 0;
+    work->corner2Y = halfWidth;
+    work->corner2Z = 0;
+    work->corner3X = -halfWidth;
+    work->corner3Y = 0;
+    work->corner3Z = 0;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)((int)work + 128), (PsxMatrixNode *)((int)work + 158));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 158));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)work + 158));
+    UpdateGteMatrices();
+    work->depth = PsxRotAverage4ToScreenAgain((QuadCorners *)((int)work + 16), (SmokeEffectTask *)((int)work + 24), (TrailEdge *)((int)work + 32), (SmokeEffectTask *)((int)work + 40), (int *)((int)work + 64), (int *)((int)work + 68), (int *)((int)work + 72), (int *)((int)work + 76), (int)&ownInterpolation, &projectionFlags);
+    screenCorner = GetScreenCorner(0);
+    work->screenZ0 = screenCorner->screenZ;
+    work->inverseW0 = screenCorner->inverseW;
+    screenCorner = GetScreenCorner(1);
+    work->screenZ1 = screenCorner->screenZ;
+    work->inverseW1 = screenCorner->inverseW;
+    screenCorner = GetScreenCorner(2);
+    work->screenZ2 = screenCorner->screenZ;
+    work->inverseW2 = screenCorner->inverseW;
+    screenCorner = GetScreenCorner(3);
+    work->screenZ3 = screenCorner->screenZ;
+    work->inverseW3 = screenCorner->inverseW;
 }

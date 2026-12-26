@@ -1,202 +1,250 @@
 #include "game.h"
 
-/* @draft 0x006A0D80 ff7 func_006A0D80 */
-void func_006A0D80(S_006A118A_C *arg0)
+/* WHAT IT DOES: Frees a pool of blocks and the pools added to it.
+ * HOW: Frees the next pool of the chain first, then the list of returned blocks, the memory and
+ *      the record.
+ * Entry: the pool; 0 is allowed.
+ * Exit: nothing. */
+/* @implements 0x006A0D80 ff7 FreeBlockPool */
+void FreeBlockPool(BlockPool *pool)
 {
-    if (arg0) {
-        func_006A0D80(arg0->f00);
-        func_0065F610((int)arg0->f30, "C:\\lib\\src\\mem\\heap.cpp", 17);
-        func_0065F610(arg0->f14, "C:\\lib\\src\\mem\\heap.cpp", 18);
-        func_0065F610((int)arg0, "C:\\lib\\src\\mem\\heap.cpp", 19);
+    if (pool) {
+        FreeBlockPool((BlockPool *)pool->nextPool);
+        FreeMemory((int)pool->returnedBlocks, "C:\\lib\\src\\mem\\heap.cpp", 17);
+        FreeMemory(pool->memoryStart, "C:\\lib\\src\\mem\\heap.cpp", 18);
+        FreeMemory((int)pool, "C:\\lib\\src\\mem\\heap.cpp", 19);
     }
 }
 
-/* @draft 0x006A0DD8 ff7 func_006A0DD8 */
-S_00428FFC_mC *func_006A0DD8(int arg0, int arg1, S_00428FFC_mC *arg2, S_00428FFC_mC *arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Makes a pool of equal blocks and calls a set-up routine for it.
+ * HOW: Takes 32 bytes more than needed and lets the blocks begin at the next multiple of 32.
+ *      The list of returned blocks uses numbers of one, two or four bytes, as the count of
+ *      blocks needs.
+ * Entry: size of a block, size of all blocks, number of the pool in its chain, a value for the
+ *        set-up routine, the routine or 0.
+ * Exit: returns the pool, or 0 without memory. Whether there was memory for the list of
+ *        returned blocks is not checked. */
+/* @implements 0x006A0DD8 ff7 MakeBlockPoolWithSetup */
+void *MakeBlockPoolWithSetup(int blockBytes, int poolBytes, int level, void *routineValue, int routine)
 {
-    S_00428FFC_mC *local_8a;
-    S_00428FFC_mC *local_4i;
+    int rawMemory;
+    BlockPool *pool;
 
-    local_4i = 0;
-    if (arg0 > 0 && arg1 > 0) {
-        local_4i = func_0065FA29(1, 60, "C:\\lib\\src\\mem\\heap.cpp", 30);
-        if (local_4i) {
-            *(int *)((char *)local_4i + 4) = (int)arg2;
-            local_4i->f34 = arg3;
-            local_4i->f38 = arg4;
-            local_4i->f08 = 0.0f;
-            *(int *)((char *)local_4i + 12) = arg1;
-            *(int *)((char *)local_4i + 20) = (int)func_0065FA29(arg1 + 32, 1, "C:\\lib\\src\\mem\\heap.cpp", 40);
-            if (*(int *)((char *)local_4i + 20)) {
-                local_8a = (S_00428FFC_mC *)*(int *)((char *)local_4i + 20);
-                *(int *)((char *)local_4i + 16) = (int)local_8a + 31 & ~0x1f;
-                *(int *)((char *)local_4i + 24) = arg0;
-                local_4i->f20 = (S_00428FFC_mC *)(arg1 / arg0);
-                local_4i->f24 = local_4i->f10;
-                if ((int)local_4i->f20 <= 256) {
-                    local_4i->f28 = 0.0f;
-                    local_4i->f30 = func_0065FA29((int)local_4i->f20, 1, "C:\\lib\\src\\mem\\heap.cpp", 59);
-                } else if ((int)local_4i->f20 <= 0x10000) {
-                    local_4i->f28 = 1e-45f;
-                    local_4i->f30 = func_0065FA29((int)local_4i->f20, 2, "C:\\lib\\src\\mem\\heap.cpp", 66);
+    pool = 0;
+    if (blockBytes > 0 && poolBytes > 0) {
+        pool = (BlockPool *)AllocateClearedMemory(1, 60, "C:\\lib\\src\\mem\\heap.cpp", 30);
+        if (pool) {
+            *(int *)((char *)pool + 4) = level;
+            pool->setUpValue = routineValue;
+            pool->setUpRoutine = (void *)routine;
+            pool->clearedValue = 0.0f;
+            *(int *)((char *)pool + 12) = poolBytes;
+            *(int *)((char *)pool + 20) = (int)AllocateClearedMemory(poolBytes + 32, 1, "C:\\lib\\src\\mem\\heap.cpp", 40);
+            if (*(int *)((char *)pool + 20)) {
+                rawMemory = *(int *)((char *)pool + 20);
+                *(int *)((char *)pool + 16) = rawMemory + 31 & ~0x1f;
+                *(int *)((char *)pool + 24) = blockBytes;
+                pool->blockCount = poolBytes / blockBytes;
+                pool->nextBlock = pool->firstBlock;
+                if (pool->blockCount <= 256) {
+                    pool->indexKind = 0.0f;
+                    pool->returnedBlocks = (int *)AllocateClearedMemory(pool->blockCount, 1, "C:\\lib\\src\\mem\\heap.cpp", 59);
+                } else if (pool->blockCount <= 0x10000) {
+                    pool->indexKind = 1;
+                    pool->returnedBlocks = (int *)AllocateClearedMemory(pool->blockCount, 2, "C:\\lib\\src\\mem\\heap.cpp", 66);
                 } else {
-                    local_4i->f28 = 3e-45f;
-                    local_4i->f30 = func_0065FA29((int)local_4i->f20, 4, "C:\\lib\\src\\mem\\heap.cpp", 71);
+                    pool->indexKind = 2;
+                    pool->returnedBlocks = (int *)AllocateClearedMemory(pool->blockCount, 4, "C:\\lib\\src\\mem\\heap.cpp", 71);
                 }
-                if (arg4) {
-                    ((int (*)(int, int))(int)arg4)((int)arg3, (int)local_4i);
+                if (routine) {
+                    ((int (*)(int, int))routine)((int)routineValue, (int)pool);
                 }
             } else {
-                func_006A0D80((S_006A118A_C *)local_4i);
-                local_4i = 0;
+                FreeBlockPool(pool);
+                pool = 0;
             }
         }
     }
-    return local_4i;
+    return pool;
 }
 
-/* @draft 0x006A0F70 ff7 func_006A0F70 */
-S_00428FFC_mC *func_006A0F70(int arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Makes a pool of equal blocks from the size of a block and of the whole.
+ * HOW: Does so without a set-up routine.
+ * Entry: size of a block, size of all blocks, number of the pool in its chain.
+ * Exit: returns the pool, or 0. */
+/* @implements 0x006A0F70 ff7 MakeBlockPool */
+void *MakeBlockPool(int blockBytes, int poolBytes, int level)
 {
-    S_00428FFC_mC *local_4i;
+    int noValue;
 
-    local_4i = 0;
-    return func_006A0DD8(arg0, arg1, arg2, local_4i, 0);
+    noValue = 0;
+    return MakeBlockPoolWithSetup(blockBytes, poolBytes, level, (void *)noValue, 0);
 }
 
-/* @draft 0x006A0F99 ff7 func_006A0F99 */
-S_00428FFC_mC *func_006A0F99(int arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Makes a pool for a number of equal blocks.
+ * HOW: Works out the size of the whole and makes the pool without a set-up routine.
+ * Entry: number of blocks, size of a block, number of the pool in its chain.
+ * Exit: returns the pool, or 0. */
+/* @implements 0x006A0F99 ff7 MakeBlockPoolForCount */
+void *MakeBlockPoolForCount(int blockTotal, int blockBytes, int level)
 {
-    S_00428FFC_mC *local_4i;
+    int noValue;
 
-    local_4i = 0;
-    return func_006A0DD8(arg1, arg0 * arg1, arg2, local_4i, 0);
+    noValue = 0;
+    return MakeBlockPoolWithSetup(blockBytes, blockTotal * blockBytes, level, (void *)noValue, 0);
 }
 
-/* @draft 0x006A0FC6 ff7 func_006A0FC6 */
-void func_006A0FC6(S_006A118A_C *arg0)
+/* WHAT IT DOES: Marks all blocks of a pool and its added pools as free.
+ * HOW: Starts again at the first block and forgets the returned ones. The blocks are not
+ *      cleared.
+ * Entry: the pool.
+ * Exit: nothing. */
+/* @implements 0x006A0FC6 ff7 ResetBlockPool */
+void ResetBlockPool(BlockPool *pool)
 {
-    if (arg0) {
-        arg0->f1C = 0;
-        arg0->f24 = arg0->f10;
-        arg0->f2C = 0;
-        if (arg0->f00) {
-            func_006A0FC6(arg0->f00);
+    if (pool) {
+        pool->takenCount = 0;
+        *(void **)&pool->nextBlock = *(void **)&pool->firstBlock;
+        pool->returnedCount = 0;
+        if (pool->nextPool) {
+            ResetBlockPool((BlockPool *)pool->nextPool);
         }
     }
 }
 
-/* @draft 0x006A1007 ff7 func_006A1007 */
-void func_006A1007(S_006A118A_C *arg0)
+/* WHAT IT DOES: Frees the added pools and marks all blocks as free.
+ * HOW: Frees the chain behind the first pool and resets that one.
+ * Entry: the pool.
+ * Exit: nothing. */
+/* @implements 0x006A1007 ff7 TrimBlockPool */
+void TrimBlockPool(BlockPool *pool)
 {
-    if (arg0) {
-        func_006A0D80(arg0->f00);
-        arg0->f00 = 0;
-        func_006A0FC6(arg0);
+    if (pool) {
+        FreeBlockPool((BlockPool *)pool->nextPool);
+        pool->nextPool = 0;
+        ResetBlockPool(pool);
     }
 }
 
-/* @draft 0x006A1035 ff7 func_006A1035 */
-S_00428FFC_mC *func_006A1035(S_006A118A_C *arg0)
+/* WHAT IT DOES: Takes one block and adds another pool when none is left.
+ * HOW: The block that was returned last comes first, then the next one that was never taken,
+ *      then one of the next pool. When there is no next pool, one of the same size is made.
+ * Entry: the pool.
+ * Exit: returns the block, or 0. It still holds what was in it before. */
+/* @implements 0x006A1035 ff7 TakePoolBlock */
+void *TakePoolBlock(BlockPool *pool)
 {
-    S_00428FFC_mC *local_10i;
-    S_00428FFC_mC *local_Cd;
-    int local_8e;
-    S_00428FFC_mC *local_4i;
+    int thisNewPoolBlock;
+    int nextPoolBlock;
+    int number;
+    int taken;
 
-    local_4i = 0;
-    if (arg0) {
-        if (arg0->f2C > 0) {
-            arg0->f2C--;
-            switch (arg0->f28) {
+    taken = 0;
+    if (pool) {
+        if (pool->returnedCount > 0) {
+            pool->returnedCount--;
+            switch (*(int *)&pool->indexKind) {
             case 0:
-                local_8e = *(u8 *)((char *)arg0->f30 + arg0->f2C);
+                number = *(u8 *)((char *)pool->returnedBlocks + pool->returnedCount);
                 break;
             case 1:
-                local_8e = *(u16 *)((char *)arg0->f30 + arg0->f2C * 2);
+                number = *(u16 *)((char *)pool->returnedBlocks + pool->returnedCount * 2);
                 break;
             case 2:
-                local_8e = arg0->f30[arg0->f2C];
+                number = pool->returnedBlocks[pool->returnedCount];
             }
-            local_4i = (S_00428FFC_mC *)((int)arg0->f10 + arg0->f18 * local_8e);
-        } else if (arg0->f1C < arg0->f20) {
-            local_4i = arg0->f24;
-            *(int *)((char *)arg0 + 36) += arg0->f18;
-            arg0->f1C++;
-        } else if (arg0->f00) {
-            local_Cd = func_006A1035(arg0->f00);
-            local_4i = local_Cd;
+            taken = (int)*(void **)&pool->firstBlock + pool->blockSize * number;
+        } else if (pool->takenCount < pool->blockCount) {
+            taken = *(int *)&pool->nextBlock;
+            *(int *)((char *)pool + 36) += pool->blockSize;
+            pool->takenCount++;
+        } else if (pool->nextPool) {
+            nextPoolBlock = (int)TakePoolBlock((BlockPool *)pool->nextPool);
+            taken = nextPoolBlock;
         } else {
-            arg0->f00 = (S_006A118A_C *)func_006A0DD8(arg0->f18, arg0->f0C, (S_00428FFC_mC *)(arg0->f04 + 1), arg0->f34, arg0->f38);
-            local_10i = func_006A1035(arg0->f00);
-            local_4i = local_10i;
+            pool->nextPool = (int)MakeBlockPoolWithSetup(pool->blockSize, pool->byteSize, pool->poolLevel + 1, pool->setUpValue, (int)pool->setUpRoutine);
+            thisNewPoolBlock = (int)TakePoolBlock((BlockPool *)pool->nextPool);
+            taken = thisNewPoolBlock;
         }
     }
-    return local_4i;
+    return (void *)taken;
 }
 
-/* @draft 0x006A118A ff7 func_006A118A */
-int func_006A118A(S_00428FFC_mC *arg0, S_006A118A_C *arg1)
+/* WHAT IT DOES: Gives one block back to its pool.
+ * HOW: Finds the pool of the chain by the address. The block's number goes on the list of
+ *      returned ones. For the block that was taken last the next free block should go back by
+ *      one instead, but the test for it compares the distance from the start with the distance
+ *      from the next free block, which is below 0, so it is never true.
+ * Entry: the block, the pool.
+ * Exit: returns 1, or 0 when the block belongs to no pool of the chain. */
+/* @implements 0x006A118A ff7 ReturnPoolBlock */
+int ReturnPoolBlock(void *block, BlockPool *pool)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int blockNumber;
+    int distanceToNext;
+    int theBlockOffset;
+    int result;
 
-    local_4i = 0;
-    if (arg1) {
-        local_8e = (int)arg0 - (int)arg1->f10;
-        if (local_8e >= 0 && local_8e < arg1->f0C) {
-            local_Cd = (int)arg0 - (int)arg1->f24;
-            if (local_8e + arg1->f18 == local_Cd) {
-                *(int *)((char *)arg1 + 36) -= arg1->f18;
+    result = 0;
+    if (pool) {
+        theBlockOffset = (int)block - (int)*(void **)&pool->firstBlock;
+        if (theBlockOffset >= 0 && theBlockOffset < pool->byteSize) {
+            distanceToNext = (int)block - (int)*(void **)&pool->nextBlock;
+            if (theBlockOffset + pool->blockSize == distanceToNext) {
+                *(int *)((char *)pool + 36) -= pool->blockSize;
             } else {
-                local_10i = local_8e / arg1->f18;
-                switch (arg1->f28) {
+                blockNumber = theBlockOffset / pool->blockSize;
+                switch (*(int *)&pool->indexKind) {
                 case 0:
-                    *(u8 *)((char *)arg1->f30 + arg1->f2C) = local_10i;
+                    *(u8 *)((char *)pool->returnedBlocks + pool->returnedCount) = blockNumber;
                     break;
                 case 1:
-                    *(s16 *)((char *)arg1->f30 + arg1->f2C * 2) = local_10i;
+                    *(s16 *)((char *)pool->returnedBlocks + pool->returnedCount * 2) = blockNumber;
                     break;
                 case 2:
-                    arg1->f30[arg1->f2C] = local_10i;
+                    pool->returnedBlocks[pool->returnedCount] = blockNumber;
                 }
-                arg1->f2C++;
+                pool->returnedCount++;
             }
-            local_4i = 1;
+            result = 1;
         } else {
-            return func_006A118A(arg0, arg1->f00);
+            return ReturnPoolBlock(block, (BlockPool *)pool->nextPool);
         }
     }
-    return local_4i;
+    return result;
 }
 
-/* @draft 0x006A128D ff7 func_006A128D */
-S_00428FFC_mC *func_006A128D(int arg0, S_006A118A_C *arg1)
+/* WHAT IT DOES: Takes a run of blocks that lie side by side.
+ * HOW: Takes them from the part that was never used. If it is too short, the next pool of the
+ *      chain is asked; when there is none, one is made that is big enough. Returned blocks are
+ *      not used.
+ * Entry: number of blocks, the pool.
+ * Exit: returns the first block, or 0. */
+/* @implements 0x006A128D ff7 TakePoolBlocks */
+void *TakePoolBlocks(int blockTotal, BlockPool *pool)
 {
-    S_00428FFC_mC *local_Cb;
-    S_00428FFC_mC *local_8;
-    S_00428FFC_mC *local_4i;
+    int newPoolBlocks;
+    int further;
+    int firstTaken;
 
-    local_4i = 0;
-    if (arg1) {
-        if (arg1->f1C + arg0 <= arg1->f20) {
-            local_4i = arg1->f24;
-            *(int *)((char *)arg1 + 36) += arg0 * arg1->f18;
-            arg1->f1C += arg0;
-        } else if (arg1->f00) {
-            local_8 = func_006A128D(arg0, arg1->f00);
-            local_4i = local_8;
+    firstTaken = 0;
+    if (pool) {
+        if (pool->takenCount + blockTotal <= pool->blockCount) {
+            firstTaken = *(int *)&pool->nextBlock;
+            *(int *)((char *)pool + 36) += blockTotal * pool->blockSize;
+            pool->takenCount += blockTotal;
+        } else if (pool->nextPool) {
+            further = (int)TakePoolBlocks(blockTotal, (BlockPool *)pool->nextPool);
+            firstTaken = further;
         } else {
-            if (arg0 > arg1->f20) {
-                arg1->f00 = (S_006A118A_C *)func_006A0DD8(arg1->f18, arg0 * arg1->f18, (S_00428FFC_mC *)(arg1->f04 + 1), arg1->f34, arg1->f38);
+            if (blockTotal > pool->blockCount) {
+                pool->nextPool = (int)MakeBlockPoolWithSetup(pool->blockSize, blockTotal * pool->blockSize, pool->poolLevel + 1, pool->setUpValue, (int)pool->setUpRoutine);
             } else {
-                arg1->f00 = (S_006A118A_C *)func_006A0DD8(arg1->f18, arg1->f0C, (S_00428FFC_mC *)(arg1->f04 + 1), arg1->f34, arg1->f38);
+                pool->nextPool = (int)MakeBlockPoolWithSetup(pool->blockSize, pool->byteSize, pool->poolLevel + 1, pool->setUpValue, (int)pool->setUpRoutine);
             }
-            local_Cb = func_006A128D(arg0, arg1->f00);
-            local_4i = local_Cb;
+            newPoolBlocks = (int)TakePoolBlocks(blockTotal, (BlockPool *)pool->nextPool);
+            firstTaken = newPoolBlocks;
         }
     }
-    return local_4i;
+    return (void *)firstTaken;
 }

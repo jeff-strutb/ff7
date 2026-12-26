@@ -1,526 +1,586 @@
 #include "game.h"
 
-/* @draft 0x00592690 ff7 func_00592690 */
-void func_00592690(void)
+/* WHAT IT DOES: Loads the models, pictures and sounds of the summon Ifrit.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for 23 files of the folder SUMMON/IFU with keep kind 0 and then for the sounds.
+ * Entry: nothing.
+ * Exit: the set of the summon is loaded. */
+/* @implements 0x00592690 ff7 LoadIfritSummonFiles */
+void LoadIfritSummonFiles(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BBDE3C) {
-        local_E4o = 23;
-        local_4i = (S_00428FFC_mC *)D_008B5EE8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SUMMON/IFU", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BBDE3C, local_18e);
-        func_0073F54D(D_008AE690);
+    if (battleResources && !ifritSet) {
+        myDrawingCount = 23;
+        drawings = ifritFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SUMMON/IFU", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&ifritSet, (void *)resourcePart);
+        LoadSoundSets(ifritSounds);
     }
 }
 
-/* @draft 0x00592731 ff7 func_00592731 */
+/* WHAT IT DOES: Starts the summon Ifrit.
+ * HOW: Takes a fresh copy of the mesh that changes its shape, because the effect moves its
+ *      corners. Then sets the turns, places and matrices of the scene, loads the files and
+ *      starts the scene.
+ * Entry: the mask of the targets and the actor that summons.
+ * Exit: 0 always. */
+/* @implements 0x00592731 ff7 StartIfritSummon */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00592731(int arg0, int arg1)
+int StartIfritSummon(int targets, int summoner)
 {
-    memcpy(D_008AE6A8, D_008AF9B0, 0x1308);
-    D_00BBDE44 = 0;
-    D_00BBDE42 = D_00BBDE44;
-    D_00BBDE40 = D_00BBDE42;
-    memset((char *)&D_00BBDDB8, 0, 30);
-    D_00BBDDC8 = 0xfd00;
-    D_00BBDDB8 = D_00BBDDC8;
-    D_00BBDDC0 = 768;
-    D_00BBDDCE = -1000;
-    D_00BBDE14 = 0;
-    D_00BBDE12 = D_00BBDE14;
-    D_00BBDE10 = D_00BBDE12;
-    D_00BBDDA4 = 0x400;
-    D_00BBDDA0 = D_00BBDDA4;
-    D_00BBDDA8 = 256;
-    D_00BBDD68 = 256;
-    D_00BBDD6A = 0x800;
-    D_00BBDD6C = 0;
-    memset((char *)&D_00BBD650, 0, 30);
-    D_00BBD660 = 0x400;
-    D_00BBD658 = D_00BBD660;
-    D_00BBD650 = D_00BBD658;
-    D_00BBD662 = 0;
-    D_00BBD666 = -0x9c4;
-    D_00BBD66A = 0x5dc;
-    func_00592690();
-    func_0059286E(arg0, arg1);
+    memcpy(ifritFlameMesh, (const void *)ifritFlameMeshOriginal, 0x1308);
+    ifritSceneRoll = 0;
+    ifritSceneYaw = ifritSceneRoll;
+    ifritScenePitch = ifritSceneYaw;
+    memset(&ifritRushMatrix, 0, 30);
+    ifritRushScaleZ = 0xfd00;
+    ifritRushMatrix = ifritRushScaleZ;
+    ifritRushScaleY = 768;
+    ifritRushY = -1000;
+    ifritZ = 0;
+    ifritY = ifritZ;
+    ifritX = ifritY;
+    ifritGatheringSizeY = 0x400;
+    ifritGatheringSizeX = ifritGatheringSizeY;
+    ifritGatheringSizeZ = 256;
+    ifritGatheringPitch = 256;
+    ifritGatheringYaw = 0x800;
+    ifritGatheringRoll = 0;
+    memset(&ifritGatheringMatrix, 0, 30);
+    ifritGatheringScaleZ = 0x400;
+    ifritGatheringScaleY = ifritGatheringScaleZ;
+    ifritGatheringMatrix = ifritGatheringScaleY;
+    ifritGatheringX = 0;
+    ifritGatheringY = -0x9c4;
+    ifritGatheringZ = 0x5dc;
+    LoadIfritSummonFiles();
+    SetUpIfritScene(targets, summoner);
     return 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0059286E ff7 func_0059286E */
-void func_0059286E(int arg0, int arg1)
+/* WHAT IT DOES: Puts the scene of Ifrit before the targets and starts its tasks.
+ * HOW: The middle of the scene is on the ground, 5000 units from the middle of the targets
+ *      towards the summoner. The scene is turned by half a turn when the summoner stands on the
+ *      far side. One of two camera scripts is taken by chance. The backdrop of the stage is
+ *      hidden.
+ * Entry: the mask of the targets and the actor that summons.
+ * Exit: nothing. */
+/* @implements 0x0059286E ff7 SetUpIfritScene */
+void SetUpIfritScene(int targets, int summoner)
 {
-    S_005BFE39_C *local_4i;
+    PointWork *centre;
 
-    local_4i = (S_005BFE39_C *)func_00660AC0(0);
-    D_00BBDE2E = 0;
-    D_00BBDE2A = D_00BBDE2E;
-    func_005BFE39(D_00BBDD60 = arg0, local_4i);
-    if (local_4i->f04 < D_00BD2828[arg1].f16A) {
-        D_00BBDE32 = local_4i->f04 + 0x1388;
-        D_00BBDE42 = 0x800;
+    centre = (PointWork *)GetScratchpad(0);
+    ifritSceneY = 0;
+    ifritSceneX = ifritSceneY;
+    GetTargetsCentre(ifritTargets = targets, centre);
+    if (centre->z < battleActorStates[summoner].z) {
+        ifritSceneZ = centre->z + 0x1388;
+        ifritSceneYaw = 0x800;
     } else {
-        D_00BBDE32 = local_4i->f04 - 0x1388;
+        ifritSceneZ = centre->z - 0x1388;
     }
-    func_00662598((P_009E5084 *)&D_00BBDE40, (S_005D2B8F_C *)D_00BBDE18);
-    func_005BEBC0((int)func_00593A05);
+    PsxRotMatrixYXZ((EffectScratchVector *)&ifritScenePitch, (PsxMatrix *)ifritSceneMatrix);
+    StartEffectTask((int)RunIfritSummon);
     if (rand() & 0x100) {
-        func_00592966((int)D_008B60C0, (int)D_00BBDE18, arg1);
+        StartIfritCameraScript((int)ifritCameraScriptA, (int)ifritSceneMatrix, summoner);
     } else {
-        func_00592966((int)D_008B61A8, (int)D_00BBDE18, arg1);
+        StartIfritCameraScript((int)ifritCameraScriptB, (int)ifritSceneMatrix, summoner);
     }
-    D_00BEE214 |= 8;
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x00592966 ff7 func_00592966 */
-void func_00592966(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that leads the camera through the summon Ifrit.
+ * HOW: Gives the new task its script, the matrix of the scene and the actor that is used when
+ *      the script names none.
+ * Entry: the script, the matrix its places are turned by, and the actor.
+ * Exit: nothing. */
+/* @implements 0x00592966 ff7 StartIfritCameraScript */
+void StartIfritCameraScript(int scriptArg, int sceneMatrix, int summoner)
 {
-    S_00592966_m4 *local_4i;
+    ScriptedEffectTask *cameraTask;
 
-    local_4i = (S_00592966_m4 *)(func_005BEBC0((int)func_005929A6) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunIfritCameraScript)];
+    cameraTask->script = (s16 *)scriptArg;
+    cameraTask->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    cameraTask->actorOrPage = summoner;
 }
 
-/* @draft 0x005929A6 ff7 func_005929A6 */
-void func_005929A6(void)
+/* WHAT IT DOES: Leads the camera through the summon Ifrit: moves its eye and the point it looks
+ *      at as a script tells.
+ * HOW: Eye and point looked at are two tracks, each with a command and the frames it still
+ *      lasts. When one of them has run out, commands are read until both are busy again; bit
+ *      0x40 of a command means the eye. 0 waits, 1 sets a place, 2 moves in a straight line, 3
+ *      moves and lets the distance to the other track change evenly, 4 moves with a steady
+ *      acceleration, 5 moves with a softened start or end, 6 ties the track to an actor or one
+ *      of its bones, 7 unties it, 8 sets the distance of the projection, 9 leaves the camera
+ *      alone for a time. Any other command ends the task. Then both tracks go one step on, and
+ *      the places are turned by the scene's matrix and given to the camera. Without a matrix
+ *      they are copied as they are. While the battle is paused nothing moves, but the camera is
+ *      still set.
+ * Entry: none; reads the running effect task. Its field for the texture page holds the actor
+ *        that is used when command 6 gives actor 0.
+ * Exit: the eye of the camera and the point it looks at are set. */
+/* @implements 0x005929A6 ff7 RunIfritCameraScript */
+void RunIfritCameraScript(void)
 {
-    s16 local_12C;
-    int unused_128l[66];
-    S_005929A6_m20 *local_20f;
-    int unused_1Cc;
-    P_009E5084 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_005929A6_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 opcode;
+    int curUnused[66];
+    PsxShortVector *targetPoint;
+    int notUsed;
+    EffectScratchVector *vectorHeld;
+    int track;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *rotated;
+    int eased;
 
-    local_Ci = (S_005929A6_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_20f = (S_005929A6_m20 *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_20f + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00BBDDE2 = 0;
-            D_00BBDD2A = 0;
-            D_00BBDDEC = 0xffff;
-            D_00BBDD34 = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    vectorHeld = (EffectScratchVector *)GetScratchpad(0);
+    targetPoint = (PsxShortVector *)((int)vectorHeld + 8);
+    rotated = (EffectScratchWork *)((int)targetPoint + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            ifritEyeFrames = 0;
+            ifritTargetFrames = 0;
+            ifritEyeActor = 0xffff;
+            ifritTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00BBDDE2 || !D_00BBDD2A) {
-            local_12C = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_12C & 0x40) {
-                D_00BBDD98 = (P_00BBDD98 *)&D_00BBDDE0;
-                D_00BBDD9C = (P_00BBDD9C *)&D_00BBDD28;
+        while (!ifritEyeFrames || !ifritTargetFrames) {
+            opcode = *cameraTask->script;
+            cameraTask->script++;
+            if (opcode & 0x40) {
+                ifritCameraTrack = (IfritCameraTrack *)&ifritEyeTrack;
+                ifritOtherTrack = (IfritCameraTrack *)&ifritTargetTrack;
             } else {
-                D_00BBDD98 = (P_00BBDD98 *)&D_00BBDD28;
-                D_00BBDD9C = (P_00BBDD9C *)&D_00BBDDE0;
+                ifritCameraTrack = (IfritCameraTrack *)&ifritTargetTrack;
+                ifritOtherTrack = (IfritCameraTrack *)&ifritEyeTrack;
             }
-            D_00BBDD98->f00 = local_12C & ~0xc0;
-            switch ((u32)D_00BBDD98->f00) {
+            ifritCameraTrack->command = opcode & ~0xc0;
+            switch ((u32)ifritCameraTrack->command) {
             case 0:
-                D_00BBDD98->f02 = func_005938EC((int *)((int)local_Ci + 12));
+                ifritCameraTrack->framesLeft = ReadIfritCameraLength((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00BBDD98->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00BBDD98->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00BBDD98->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                ifritCameraTrack->x = *cameraTask->script;
+                cameraTask->script++;
+                ifritCameraTrack->y = *cameraTask->script;
+                cameraTask->script++;
+                ifritCameraTrack->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00BBDD98->f02 = func_005938EC((int *)((int)local_Ci + 12));
-                D_00BBDD98->f20 = (*local_Ci->f0C - D_00BBDD98->f10) / D_00BBDD98->f02;
-                local_Ci->f0C++;
-                D_00BBDD98->f22 = (*local_Ci->f0C - D_00BBDD98->f12) / D_00BBDD98->f02;
-                local_Ci->f0C++;
-                D_00BBDD98->f24 = (*local_Ci->f0C - D_00BBDD98->f14) / D_00BBDD98->f02;
-                local_Ci->f0C++;
+                ifritCameraTrack->framesLeft = ReadIfritCameraLength((int *)((int)cameraTask + 12));
+                ifritCameraTrack->stepX = (*cameraTask->script - ifritCameraTrack->x) / ifritCameraTrack->framesLeft;
+                cameraTask->script++;
+                ifritCameraTrack->stepY = (*cameraTask->script - ifritCameraTrack->y) / ifritCameraTrack->framesLeft;
+                cameraTask->script++;
+                ifritCameraTrack->stepZ = (*cameraTask->script - ifritCameraTrack->z) / ifritCameraTrack->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00BBDD9C->f10 - D_00BBDD98->f10;
-                local_18e->f02 = D_00BBDD9C->f12 - D_00BBDD98->f12;
-                local_18e->f04 = D_00BBDD9C->f14 - D_00BBDD98->f14;
-                D_00BBDD98->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00BBDD98 + 24) = *(Block8 *)((char *)D_00BBDD98 + 16);
-                D_00BBDD98->f02 = func_005938EC((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00BBDD98->f20 = (local_18e->f00 - D_00BBDD98->f10) / D_00BBDD98->f02;
-                D_00BBDD98->f22 = (local_18e->f02 - D_00BBDD98->f12) / D_00BBDD98->f02;
-                D_00BBDD98->f24 = (local_18e->f04 - D_00BBDD98->f14) / D_00BBDD98->f02;
-                switch (D_00BBDD9C->f00) {
+                vectorHeld->x = ifritOtherTrack->x - ifritCameraTrack->x;
+                vectorHeld->y = ifritOtherTrack->y - ifritCameraTrack->y;
+                vectorHeld->z = ifritOtherTrack->z - ifritCameraTrack->z;
+                ifritCameraTrack->distance = PsxSquareRoot0(vectorHeld->x * vectorHeld->x + vectorHeld->y * vectorHeld->y + vectorHeld->z * vectorHeld->z);
+                *(Block8 *)((char *)ifritCameraTrack + 24) = *(Block8 *)((char *)ifritCameraTrack + 16);
+                ifritCameraTrack->framesLeft = ReadIfritCameraLength((int *)((int)cameraTask + 12));
+                vectorHeld->x = *cameraTask->script;
+                cameraTask->script++;
+                vectorHeld->y = *cameraTask->script;
+                cameraTask->script++;
+                vectorHeld->z = *cameraTask->script;
+                cameraTask->script++;
+                ifritCameraTrack->stepX = (vectorHeld->x - ifritCameraTrack->x) / ifritCameraTrack->framesLeft;
+                ifritCameraTrack->stepY = (vectorHeld->y - ifritCameraTrack->y) / ifritCameraTrack->framesLeft;
+                ifritCameraTrack->stepZ = (vectorHeld->z - ifritCameraTrack->z) / ifritCameraTrack->framesLeft;
+                switch (ifritOtherTrack->command) {
                 case 2:
-                    local_20f->f00 = D_00BBDD9C->f10 + D_00BBDD9C->f20 * D_00BBDD9C->f02;
-                    local_20f->f02 = D_00BBDD9C->f12 + D_00BBDD9C->f22 * D_00BBDD9C->f02;
-                    local_20f->f04 = D_00BBDD9C->f14 + D_00BBDD9C->f24 * D_00BBDD9C->f02;
+                    targetPoint->x = ifritOtherTrack->x + ifritOtherTrack->stepX * ifritOtherTrack->framesLeft;
+                    targetPoint->y = ifritOtherTrack->y + ifritOtherTrack->stepY * ifritOtherTrack->framesLeft;
+                    targetPoint->z = ifritOtherTrack->z + ifritOtherTrack->stepZ * ifritOtherTrack->framesLeft;
                     break;
                 default:
-                    local_20f->f00 = D_00BBDD9C->f10;
-                    local_20f->f02 = D_00BBDD9C->f12;
-                    local_20f->f04 = D_00BBDD9C->f14;
+                    targetPoint->x = ifritOtherTrack->x;
+                    targetPoint->y = ifritOtherTrack->y;
+                    targetPoint->z = ifritOtherTrack->z;
                 }
-                local_18e->f00 -= local_20f->f00;
-                local_18e->f02 -= local_20f->f02;
-                local_18e->f04 -= local_20f->f04;
-                D_00BBDD98->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00BBDD98->f04) / D_00BBDD98->f02;
+                vectorHeld->x -= targetPoint->x;
+                vectorHeld->y -= targetPoint->y;
+                vectorHeld->z -= targetPoint->z;
+                ifritCameraTrack->distanceStep = (PsxSquareRoot0(vectorHeld->x * vectorHeld->x + vectorHeld->y * vectorHeld->y + vectorHeld->z * vectorHeld->z) - ifritCameraTrack->distance) / ifritCameraTrack->framesLeft;
                 break;
             case 4:
-                D_00BBDD98->f02 = func_005938EC((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00BBDD98->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00BBDD98->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00BBDD98->f14;
-                local_Ci->f0C++;
-                D_00BBDD98->f18 = (local_18e->f00 - D_00BBDD98->f20 * D_00BBDD98->f02) * 2 / (D_00BBDD98->f02 * D_00BBDD98->f02);
-                D_00BBDD98->f1A = (local_18e->f02 - D_00BBDD98->f22 * D_00BBDD98->f02) * 2 / (D_00BBDD98->f02 * D_00BBDD98->f02);
-                D_00BBDD98->f1C = (local_18e->f04 - D_00BBDD98->f24 * D_00BBDD98->f02) * 2 / (D_00BBDD98->f02 * D_00BBDD98->f02);
+                ifritCameraTrack->framesLeft = ReadIfritCameraLength((int *)((int)cameraTask + 12));
+                vectorHeld->x = *cameraTask->script - ifritCameraTrack->x;
+                cameraTask->script++;
+                vectorHeld->y = *cameraTask->script - ifritCameraTrack->y;
+                cameraTask->script++;
+                vectorHeld->z = *cameraTask->script - ifritCameraTrack->z;
+                cameraTask->script++;
+                ifritCameraTrack->baseX = (vectorHeld->x - ifritCameraTrack->stepX * ifritCameraTrack->framesLeft) * 2 / (ifritCameraTrack->framesLeft * ifritCameraTrack->framesLeft);
+                ifritCameraTrack->baseY = (vectorHeld->y - ifritCameraTrack->stepY * ifritCameraTrack->framesLeft) * 2 / (ifritCameraTrack->framesLeft * ifritCameraTrack->framesLeft);
+                ifritCameraTrack->baseZ = (vectorHeld->z - ifritCameraTrack->stepZ * ifritCameraTrack->framesLeft) * 2 / (ifritCameraTrack->framesLeft * ifritCameraTrack->framesLeft);
                 break;
             case 5:
-                D_00BBDD98->f02 = func_005938EC((int *)((int)local_Ci + 12));
-                D_00BBDD98->f28 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00BBDD98->f04 = 0;
-                D_00BBDD98->f08 = 0x1000 / D_00BBDD98->f02;
-                D_00BBDD98->f18 = D_00BBDD98->f10;
-                D_00BBDD98->f1A = D_00BBDD98->f12;
-                D_00BBDD98->f1C = D_00BBDD98->f14;
-                D_00BBDD98->f20 = *local_Ci->f0C - D_00BBDD98->f10;
-                local_Ci->f0C++;
-                D_00BBDD98->f22 = *local_Ci->f0C - D_00BBDD98->f12;
-                local_Ci->f0C++;
-                D_00BBDD98->f24 = *local_Ci->f0C - D_00BBDD98->f14;
-                local_Ci->f0C++;
+                ifritCameraTrack->framesLeft = ReadIfritCameraLength((int *)((int)cameraTask + 12));
+                ifritCameraTrack->easeStrength = *cameraTask->script;
+                cameraTask->script++;
+                ifritCameraTrack->distance = 0;
+                ifritCameraTrack->distanceStep = 0x1000 / ifritCameraTrack->framesLeft;
+                ifritCameraTrack->baseX = ifritCameraTrack->x;
+                ifritCameraTrack->baseY = ifritCameraTrack->y;
+                ifritCameraTrack->baseZ = ifritCameraTrack->z;
+                ifritCameraTrack->stepX = *cameraTask->script - ifritCameraTrack->x;
+                cameraTask->script++;
+                ifritCameraTrack->stepY = *cameraTask->script - ifritCameraTrack->y;
+                cameraTask->script++;
+                ifritCameraTrack->stepZ = *cameraTask->script - ifritCameraTrack->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00BBDD98->f0C = *local_Ci->f0C++)) {
-                    D_00BBDD98->f0C = local_Ci->f14;
+                if (!(ifritCameraTrack->actor = *cameraTask->script++)) {
+                    ifritCameraTrack->actor = cameraTask->actorOrPage;
                 }
-                D_00BBDD98->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                ifritCameraTrack->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00BBDD98->f0C = 0xffff;
+                ifritCameraTrack->actor = 0xffff;
                 break;
             case 9:
-                D_00BBDD98->f02 = func_005938EC((int *)((int)local_Ci + 12));
+                ifritCameraTrack->framesLeft = ReadIfritCameraLength((int *)((int)cameraTask + 12));
                 break;
             case 8:
-                D_00BF762C = *local_Ci->f0C;
-                local_Ci->f0C++;
+                battleViewDistance = *cameraTask->script;
+                cameraTask->script++;
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00BBDD98 = (P_00BBDD98 *)&D_00BBDDE0;
-        D_00BBDD9C = (P_00BBDD9C *)&D_00BBDD28;
-        for (local_14c = 0; local_14c < 2; local_14c++) {
-            switch ((u32)D_00BBDD98->f00) {
+        ifritCameraTrack = (IfritCameraTrack *)&ifritEyeTrack;
+        ifritOtherTrack = (IfritCameraTrack *)&ifritTargetTrack;
+        for (track = 0; track < 2; track++) {
+            switch ((u32)ifritCameraTrack->command) {
             case 0:
                 break;
             case 4:
-                D_00BBDD98->f20 += D_00BBDD98->f18;
-                D_00BBDD98->f22 += D_00BBDD98->f1A;
-                D_00BBDD98->f24 += D_00BBDD98->f1C;
+                ifritCameraTrack->stepX += ifritCameraTrack->baseX;
+                ifritCameraTrack->stepY += ifritCameraTrack->baseY;
+                ifritCameraTrack->stepZ += ifritCameraTrack->baseZ;
             case 2:
-                D_00BBDD98->f10 += D_00BBDD98->f20;
-                D_00BBDD98->f12 += D_00BBDD98->f22;
-                D_00BBDD98->f14 += D_00BBDD98->f24;
+                ifritCameraTrack->x += ifritCameraTrack->stepX;
+                ifritCameraTrack->y += ifritCameraTrack->stepY;
+                ifritCameraTrack->z += ifritCameraTrack->stepZ;
                 break;
             case 3:
-                D_00BBDD98->f18 += D_00BBDD98->f20;
-                D_00BBDD98->f1A += D_00BBDD98->f22;
-                D_00BBDD98->f1C += D_00BBDD98->f24;
-                D_00BBDD98->f04 += D_00BBDD98->f08;
-                local_8h->f00 = D_00BBDD9C->f10 - D_00BBDD98->f18;
-                local_8h->f04 = D_00BBDD9C->f12 - D_00BBDD98->f1A;
-                local_8h->f08 = D_00BBDD9C->f14 - D_00BBDD98->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00BBDD98->f10 = D_00BBDD9C->f10 - (local_18e->f00 * D_00BBDD98->f04 >> 12);
-                D_00BBDD98->f12 = D_00BBDD9C->f12 - (local_18e->f02 * D_00BBDD98->f04 >> 12);
-                D_00BBDD98->f14 = D_00BBDD9C->f14 - (local_18e->f04 * D_00BBDD98->f04 >> 12);
+                ifritCameraTrack->baseX += ifritCameraTrack->stepX;
+                ifritCameraTrack->baseY += ifritCameraTrack->stepY;
+                ifritCameraTrack->baseZ += ifritCameraTrack->stepZ;
+                ifritCameraTrack->distance += ifritCameraTrack->distanceStep;
+                rotated->x = ifritOtherTrack->x - ifritCameraTrack->baseX;
+                rotated->y = ifritOtherTrack->y - ifritCameraTrack->baseY;
+                rotated->z = ifritOtherTrack->z - ifritCameraTrack->baseZ;
+                PsxVectorNormalS(rotated, vectorHeld);
+                ifritCameraTrack->x = ifritOtherTrack->x - (vectorHeld->x * ifritCameraTrack->distance >> 12);
+                ifritCameraTrack->y = ifritOtherTrack->y - (vectorHeld->y * ifritCameraTrack->distance >> 12);
+                ifritCameraTrack->z = ifritOtherTrack->z - (vectorHeld->z * ifritCameraTrack->distance >> 12);
                 break;
             case 5:
-                D_00BBDD98->f04 += D_00BBDD98->f08;
-                local_4i = D_00BBDD98->f04;
-                local_4i = func_00593926(local_4i, D_00BBDD98->f28);
-                D_00BBDD98->f10 = D_00BBDD98->f18 + (D_00BBDD98->f20 * local_4i >> 12);
-                D_00BBDD98->f12 = D_00BBDD98->f1A + (D_00BBDD98->f22 * local_4i >> 12);
-                D_00BBDD98->f14 = D_00BBDD98->f1C + (D_00BBDD98->f24 * local_4i >> 12);
+                ifritCameraTrack->distance += ifritCameraTrack->distanceStep;
+                eased = ifritCameraTrack->distance;
+                eased = EaseIfritCamera(eased, ifritCameraTrack->easeStrength);
+                ifritCameraTrack->x = ifritCameraTrack->baseX + (ifritCameraTrack->stepX * eased >> 12);
+                ifritCameraTrack->y = ifritCameraTrack->baseY + (ifritCameraTrack->stepY * eased >> 12);
+                ifritCameraTrack->z = ifritCameraTrack->baseZ + (ifritCameraTrack->stepZ * eased >> 12);
             }
-            D_00BBDD98->f02--;
-            D_00BBDD98 = (P_00BBDD98 *)&D_00BBDD28;
-            D_00BBDD9C = (P_00BBDD9C *)&D_00BBDDE0;
+            ifritCameraTrack->framesLeft--;
+            ifritCameraTrack = (IfritCameraTrack *)&ifritTargetTrack;
+            ifritOtherTrack = (IfritCameraTrack *)&ifritEyeTrack;
         }
     }
-    if (local_Ci->f10) {
-        if (D_00BBDDE0 != 9) {
-            func_00663133(local_Ci->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-            if (D_00BBDDEC == -1) {
-                func_0066298C((P_009E5084 *)&D_00BBDDF0, local_8h, (int *)(int)&local_10a);
-                D_00BE3808 = local_8h->f00;
-                D_00BE380A = local_8h->f04;
-                D_00BE380C = local_8h->f08;
+    if (cameraTask->parentMatrix) {
+        if (ifritEyeTrack != 9) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (ifritEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&ifritEyePoint, rotated, &projectionFlags);
+                cameraEyeX = rotated->x;
+                cameraEyeY = rotated->y;
+                cameraEyeZ = rotated->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00BBDDF0, local_8h);
-                if (D_00BBDDEE != -1) {
-                    func_005D2D70(D_00BBDDEC, D_00BBDDEE, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&ifritEyePoint, rotated);
+                if (ifritEyeBone != -1) {
+                    GetActorBonePosition(ifritEyeActor, ifritEyeBone, (PointWork *)vectorHeld);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00BBDDEC].f166;
-                    local_18e->f02 = D_00BD2828[D_00BBDDEC].f168;
-                    local_18e->f04 = D_00BD2828[D_00BBDDEC].f16A;
+                    vectorHeld->x = battleActorStates[ifritEyeActor].x;
+                    vectorHeld->y = battleActorStates[ifritEyeActor].y;
+                    vectorHeld->z = battleActorStates[ifritEyeActor].z;
                 }
-                D_00BE3808 = local_8h->f00 + local_18e->f00;
-                D_00BE380A = local_8h->f04 + local_18e->f02;
-                D_00BE380C = local_8h->f08 + local_18e->f04;
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                cameraEyeX = rotated->x + vectorHeld->x;
+                cameraEyeY = rotated->y + vectorHeld->y;
+                cameraEyeZ = rotated->z + vectorHeld->z;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
             }
         }
-        if (D_00BBDD28 != 9) {
-            if (D_00BBDD34 == -1) {
-                func_0066298C((P_009E5084 *)&D_00BBDD38, local_8h, (int *)(int)&local_10a);
-                D_00BEC850 = local_8h->f00;
-                D_00BEC852 = local_8h->f04;
-                D_00BEC854 = local_8h->f08;
+        if (ifritTargetTrack != 9) {
+            if (ifritTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&ifritTargetPoint, rotated, &projectionFlags);
+                cameraTargetX = rotated->x;
+                cameraTargetY = rotated->y;
+                cameraTargetZ = rotated->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00BBDD38, local_8h);
-                if (D_00BBDD36 != -1) {
-                    func_005D2D70(D_00BBDD34, D_00BBDD36, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&ifritTargetPoint, rotated);
+                if (ifritTargetBone != -1) {
+                    GetActorBonePosition(ifritTargetActor, ifritTargetBone, (PointWork *)vectorHeld);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00BBDD34].f166;
-                    local_18e->f02 = D_00BD2828[D_00BBDD34].f168;
-                    local_18e->f04 = D_00BD2828[D_00BBDD34].f16A;
+                    vectorHeld->x = battleActorStates[ifritTargetActor].x;
+                    vectorHeld->y = battleActorStates[ifritTargetActor].y;
+                    vectorHeld->z = battleActorStates[ifritTargetActor].z;
                 }
-                D_00BEC850 = local_8h->f00 + local_18e->f00;
-                D_00BEC852 = local_8h->f04 + local_18e->f02;
-                D_00BEC854 = local_8h->f08 + local_18e->f04;
+                cameraTargetX = rotated->x + vectorHeld->x;
+                cameraTargetY = rotated->y + vectorHeld->y;
+                cameraTargetZ = rotated->z + vectorHeld->z;
             }
         }
     } else {
-        if (D_00BBDDE0 != 9) {
-            *(int *)&D_00BE3808 = D_00BBDDF0;
-            *(int *)&D_00BE380C = D_00BBDDF4;
+        if (ifritEyeTrack != 9) {
+            *(int *)&cameraEyeX = ifritEyePoint;
+            *(int *)&cameraEyeZ = ifritEyePointZ;
         }
-        if (D_00BBDD28 != 9) {
-            *(int *)&D_00BEC850 = D_00BBDD38;
-            *(int *)&D_00BEC854 = D_00BBDD3C;
+        if (ifritTargetTrack != 9) {
+            *(int *)&cameraTargetX = ifritTargetPoint;
+            *(int *)&cameraTargetZ = ifritTargetPointZ;
         }
     }
 }
 
-/* @draft 0x005938EC ff7 func_005938EC */
-s16 func_005938EC(int *arg0)
+/* WHAT IT DOES: Reads how many frames a command of Ifrit's camera script lasts.
+ * HOW: A number below 0 stands for a value from a list, taken with the number without its sign.
+ * Entry: where the pointer to the script is kept.
+ * Exit: the number of frames; the pointer stands behind the word. */
+/* @implements 0x005938EC ff7 ReadIfritCameraLength */
+s16 ReadIfritCameraLength(int *scriptPointer)
 {
-    int local_4i;
+    int length;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00BBD66E[-local_4i];
+    length = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (length < 0) {
+        length = ifritCameraLengths[-length];
     }
-    return local_4i;
+    return length;
 }
 
-/* @draft 0x00593926 ff7 func_00593926 */
-int func_00593926(int arg0, int arg1)
+/* WHAT IT DOES: Softens the start or the end of a movement of Ifrit's camera.
+ * HOW: Puts the progress through a quarter of a sine wave as many times as the high byte of the
+ *      strength says: from the end when the strength is below 0, so that the start is soft, and
+ *      from the start otherwise, so that the end is soft. The low byte then mixes this with the
+ *      even progress.
+ * Entry: the progress from 0 to 0x1000 and the strength.
+ * Exit: the softened progress. */
+/* @implements 0x00593926 ff7 EaseIfritCamera */
+int EaseIfritCamera(int progress, int strength)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int evenProgress;
+    int thisRounds;
+    int round;
 
-    local_Cb = arg0;
-    if (arg1 > 0) {
-        local_8 = arg1 >> 8;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    evenProgress = progress;
+    if (strength > 0) {
+        thisRounds = strength >> 8;
+        for (round = 0; round < thisRounds; round++) {
+            progress = PsxSin(progress / 4);
         }
     } else {
-        arg1 = -arg1;
-        local_8 = arg1 >> 8;
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+        strength = -strength;
+        thisRounds = strength >> 8;
+        progress = 0x1000 - progress;
+        for (round = 0; round < thisRounds; round++) {
+            progress = PsxSin(progress / 4);
         }
-        arg0 = 0x1000 - arg0;
+        progress = 0x1000 - progress;
     }
-    local_8 = (arg1 & 0xff) + 1;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    thisRounds = (strength & 0xff) + 1;
+    progress = progress * thisRounds + evenProgress * (256 - thisRounds) >> 8;
+    return progress;
 }
 
-/* @draft 0x00593A05 ff7 func_00593A05 */
-void func_00593A05(void)
+/* WHAT IT DOES: Leads the whole scene of the summon Ifrit: starts each part on its frame.
+ * HOW: The stage goes dark red in 4 frames. Then the opening flame starts with the first sound.
+ *      On frame 14 Ifrit appears and starts to move, with a column of fire and turning flames.
+ *      From frame 44 five flames start round him, from frame 115 two sparks a frame come out of
+ *      his bone 5, on frame 144 the fire gathers, on frame 162 it runs at the targets, on frame
+ *      182 pillars of fire start, and on frame 197 the targets show the hit while the picture
+ *      of the screen waves. Frame 212 brings the stage back, frees the three copies of the
+ *      screen and the sounds, and ends the task. Nothing moves while the battle is paused, but
+ *      the matrix of the scene is still worked out for the other tasks.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00593A05 ff7 RunIfritSummon */
+void RunIfritSummon(void)
 {
-    S_00593A05_m14 *local_14i;
-    int local_10d;
-    S_004FAA1C_m14 *local_Cf;
-    S_00593A05_m8 *local_8f;
-    int local_4i;
+    MovingEffectTask *newTask;
+    int index;
+    ImpactRecord *message;
+    EffectTask *sceneTask;
+    int time;
 
-    local_8f = (S_00593A05_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00BBDD54 & 1)) {
-        D_00BBDD54 |= 1;
-        D_00BBDDB0 = (S_00663133_8 *)func_00660AC0(0);
+    sceneTask = &effectTasks[currentEffectTask];
+    if (!(ifritSceneWorkReady & 1)) {
+        ifritSceneWorkReady |= 1;
+        ifritSceneWork = (PsxTurnMatrix *)GetScratchpad(0);
     }
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00BBDE18, (S_00660E0B_8 *)D_00BBDD78);
-    if (D_00DB2454) {
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, ifritSceneMatrix, (PsxMatrixNode *)ifritSceneView);
+    if (battlePaused) {
     } else {
-        local_4i = local_8f->f02;
-        if (local_4i < 4) {
-            if (!local_4i) {
-                func_005BFBD5(0x400, 4);
-                D_00BF7578 = 128;
-                D_00BF7579 = 0;
-                D_00BF757A = 0;
+        time = sceneTask->frame;
+        if (time < 4) {
+            if (!time) {
+                FadeStageBrightness(0x400, 4);
+                stageColourRed = 128;
+                stageColourGreen = 0;
+                stageColourBlue = 0;
             }
         } else {
-            local_4i -= 4;
-            if (local_4i < 10) {
-                if (!local_4i) {
-                    func_005BEBC0((int)func_00594022);
-                    func_005BFF63(34, 64, 0);
+            time -= 4;
+            if (time < 10) {
+                if (!time) {
+                    StartEffectTask((int)RunIfritOpeningFlame);
+                    PlayEffectSound(34, 64, 0);
                 }
             } else {
-                local_4i -= 10;
-                if (local_4i < 10) {
-                    if (!local_4i) {
-                        local_Cf = func_005BFA10(1);
-                        local_Cf->f04 = D_00BBDE2A;
-                        local_Cf->f06 = D_00BBDE2E;
-                        local_Cf->f08 = D_00BBDE32;
-                        local_Cf->f10 = D_00BBDE42 ^ 0x800;
-                        func_005BEBC0((int)func_00594B77);
-                        func_005BEBC0((int)func_00594CF2);
-                        func_005BEBC0((int)func_00596672);
+                time -= 10;
+                if (time < 10) {
+                    if (!time) {
+                        message = NewEffectMessage(1);
+                        message->x = ifritSceneX;
+                        message->y = ifritSceneY;
+                        message->z = ifritSceneZ;
+                        message->angle = ifritSceneYaw ^ 0x800;
+                        StartEffectTask((int)RunIfritFireColumn);
+                        StartEffectTask((int)RunIfritTurningFlames);
+                        StartEffectTask((int)MoveIfrit);
                     }
                 } else {
-                    local_4i -= 10;
-                    if (local_4i < 20) {
+                    time -= 10;
+                    if (time < 20) {
                     } else {
-                        local_4i -= 20;
-                        if (local_4i < 50) {
-                            if (!local_4i) {
-                                func_005BFF63(34, 64, 1);
+                        time -= 20;
+                        if (time < 50) {
+                            if (!time) {
+                                PlayEffectSound(34, 64, 1);
                             }
-                            if (local_4i < 5) {
-                                local_14i = (S_00593A05_m14 *)(func_005BEBC0((int)func_00596AEE) * 32 + (int)&D_00BECDC8[0].f00);
-                                local_14i->f04 = 0;
-                                local_14i->f06 = rand() % 1000 - 0xdac;
-                                local_14i->f08 = 0;
-                                local_14i->f0C = 0;
-                                local_14i->f0E = rand() & 0xfff;
-                                local_14i->f10 = 0;
-                                local_14i->f14 = rand() % 128 + 384;
+                            if (time < 5) {
+                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunIfritFlameRing)];
+                                newTask->x = 0;
+                                newTask->y = rand() % 1000 - 0xdac;
+                                newTask->z = 0;
+                                newTask->stepX = 0;
+                                newTask->stepY = rand() & 0xfff;
+                                newTask->stepZ = 0;
+                                newTask->valueC = rand() % 128 + 384;
                             }
                         } else {
-                            local_4i -= 50;
-                            if (local_4i < 21) {
-                                if (!local_4i) {
-                                    func_005BFF63(34, 64, 2);
-                                    func_0073BF7B(428, 0);
-                                    func_0073BF7B(429, 0);
-                                    func_0073BF7B(430, 0);
+                            time -= 50;
+                            if (time < 21) {
+                                if (!time) {
+                                    PlayEffectSound(34, 64, 2);
+                                    UnloadSoundEffect(428, 0);
+                                    UnloadSoundEffect(429, 0);
+                                    UnloadSoundEffect(430, 0);
                                 }
                             } else {
-                                local_4i -= 21;
-                                if (local_4i < 29) {
-                                    func_00429328(3, 5, (S_00663133_8 *)D_00BD7B64);
-                                    func_005D29A0((S_005D29A0_8 *)D_00BEE1E0, (S_00663133_8 *)D_00BD7B64, D_00BBDDB0);
-                                    func_00663133(D_00BBDDB0);
-                                    func_006631C7((S_00660E0B_8 *)D_00BBDDB0);
-                                    func_0066298C((P_009E5084 *)D_008B63F0, (P_00A21A58 *)((int)D_00BBDDB0 + 30), (int *)((int)D_00BBDDB0 + 48));
-                                    for (local_10d = 0; local_10d < 2; local_10d++) {
-                                        local_14i = (S_00593A05_m14 *)(func_005BEBC0((int)func_00596D15) * 32 + (int)&D_00BECDC8[0].f00);
-                                        local_14i->f04 = D_00BBDDB0->f1E;
-                                        local_14i->f06 = D_00BBDDB0->f22;
-                                        local_14i->f08 = D_00BBDDB0->f26;
-                                        local_14i->f0C = D_008B63E0[local_10d].f00 + rand() % 10 + (-5);
-                                        local_14i->f0E = D_008B63E0[local_10d].f02 + rand() % 10 + (-5);
-                                        local_14i->f10 = D_008B63E0[local_10d].f04 + rand() % 10 + (-5);
-                                        local_14i->f14 = rand() % 512 + 512;
+                                time -= 21;
+                                if (time < 29) {
+                                    GetActorBoneMatrix(3, 5, (PsxTurnMatrix *)ifritBoneMatrix);
+                                    MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)ifritBoneMatrix, ifritSceneWork);
+                                    PsxSetRotMatrix(ifritSceneWork);
+                                    PsxSetTransMatrix((PsxMatrixNode *)ifritSceneWork);
+                                    PsxRotTrans((EffectScratchVector *)ifritSparkOrigin, (EffectScratchWork *)((int)ifritSceneWork + 30), (int *)((int)ifritSceneWork + 48));
+                                    for (index = 0; index < 2; index++) {
+                                        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunIfritBreathSpark)];
+                                        newTask->x = ifritSceneWork->pointX;
+                                        newTask->y = ifritSceneWork->pointY;
+                                        newTask->z = ifritSceneWork->pointZ;
+                                        newTask->stepX = ifritSparkSpeeds[index].x + rand() % 10 + (-5);
+                                        newTask->stepY = ifritSparkSpeeds[index].y + rand() % 10 + (-5);
+                                        newTask->stepZ = ifritSparkSpeeds[index].z + rand() % 10 + (-5);
+                                        newTask->valueC = rand() % 512 + 512;
                                     }
                                 } else {
-                                    local_4i -= 29;
-                                    if (local_4i < 18) {
-                                        if (!local_4i) {
-                                            func_005BEBC0((int)func_00596853);
+                                    time -= 29;
+                                    if (time < 18) {
+                                        if (!time) {
+                                            StartEffectTask((int)RunIfritGatheringFire);
                                         }
                                     } else {
-                                        local_4i -= 18;
-                                        if (local_4i < 20) {
-                                            if (!local_4i) {
-                                                func_005BEBC0((int)func_00595002);
+                                        time -= 18;
+                                        if (time < 20) {
+                                            if (!time) {
+                                                StartEffectTask((int)RunIfritFireRush);
                                             }
-                                            if (!local_4i) {
-                                                func_005BFF63(34, 64, 3);
-                                                func_0073BF7B(431, 1);
-                                                func_0073BF7B(432, 1);
-                                                func_0073BF7B(433, 1);
+                                            if (!time) {
+                                                PlayEffectSound(34, 64, 3);
+                                                UnloadSoundEffect(431, 1);
+                                                UnloadSoundEffect(432, 1);
+                                                UnloadSoundEffect(433, 1);
                                             }
                                         } else {
-                                            local_4i -= 20;
-                                            if (local_4i < 15) {
-                                                if (!local_4i) {
-                                                    func_005BEBC0((int)func_00595701);
-                                                    local_Cf = func_005BFA10(2);
+                                            time -= 20;
+                                            if (time < 15) {
+                                                if (!time) {
+                                                    StartEffectTask((int)RunIfritFirePillars);
+                                                    message = NewEffectMessage(2);
                                                 }
                                             } else {
-                                                local_4i -= 15;
-                                                if (local_4i < 15) {
-                                                    if (!local_4i) {
-                                                        for (local_10d = 0; local_10d < 10; local_10d++) {
-                                                            if (D_00BBDD60 & 1 << local_10d) {
-                                                                func_005C00C8(local_10d);
+                                                time -= 15;
+                                                if (time < 15) {
+                                                    if (!time) {
+                                                        for (index = 0; index < 10; index++) {
+                                                            if (ifritTargets & 1 << index) {
+                                                                ShowTargetHit(index);
                                                             }
                                                         }
-                                                        func_005BEBC0((int)func_00595975);
+                                                        StartEffectTask((int)RunIfritScreenWave);
                                                     }
                                                 } else {
-                                                    func_005BFBD5(0, 4);
-                                                    D_00BEE214 = 0;
-                                                    local_8f->f00 = 0xffff;
-                                                    if (D_008B60B4 >= 0) {
-                                                        func_00429868(D_008B60B4);
-                                                        D_008B60B4 = -1;
+                                                    FadeStageBrightness(0, 4);
+                                                    stageHideFlags = 0;
+                                                    sceneTask->state = 0xffff;
+                                                    if (ifritLeftCopySlot >= 0) {
+                                                        ReleaseEffectTexture(ifritLeftCopySlot);
+                                                        ifritLeftCopySlot = -1;
                                                     }
-                                                    if (D_008B60B8 >= 0) {
-                                                        func_00429868(D_008B60B8);
-                                                        D_008B60B8 = -1;
+                                                    if (ifritUpperCopySlot >= 0) {
+                                                        ReleaseEffectTexture(ifritUpperCopySlot);
+                                                        ifritUpperCopySlot = -1;
                                                     }
-                                                    if (D_008B60BC >= 0) {
-                                                        func_00429868(D_008B60BC);
-                                                        D_008B60BC = -1;
+                                                    if (ifritLowerCopySlot >= 0) {
+                                                        ReleaseEffectTexture(ifritLowerCopySlot);
+                                                        ifritLowerCopySlot = -1;
                                                     }
-                                                    func_0073BF7B(434, 2);
-                                                    func_0073BF7B(435, 2);
-                                                    func_0073BF7B(436, 2);
-                                                    func_0073BF7B(437, 3);
-                                                    func_0073BF7B(438, 3);
-                                                    func_0073BF7B(439, 3);
+                                                    UnloadSoundEffect(434, 2);
+                                                    UnloadSoundEffect(435, 2);
+                                                    UnloadSoundEffect(436, 2);
+                                                    UnloadSoundEffect(437, 3);
+                                                    UnloadSoundEffect(438, 3);
+                                                    UnloadSoundEffect(439, 3);
                                                 }
                                             }
                                         }
@@ -532,1040 +592,1125 @@ void func_00593A05(void)
                 }
             }
         }
-        local_8f->f02++;
+        sceneTask->frame++;
     }
 }
 
-/* @draft 0x00594022 ff7 func_00594022 */
-void func_00594022(void)
+/* WHAT IT DOES: Draws the flame at the start of the summon Ifrit: a mesh that changes its shape
+ *      and a model around it.
+ * HOW: Both grow from nothing in 10 frames and stay for 30. Every fourth frame of the first 36
+ *      the next of nine shapes is taken, and the 202 corners of the mesh go a quarter of the
+ *      way to it in each frame. The shape is not updated while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00594022 ff7 RunIfritOpeningFlame */
+void RunIfritOpeningFlame(void)
 {
-    S_00594022_m18 *local_18;
-    P_00A21A58 *local_14g;
-    S_00594022_m10 *local_10e;
-    int local_Cg;
-    S_00594022_m8 *local_8g;
-    int local_4i;
+    IfritFlameCorner *oneCorner;
+    EffectScratchWork *thisMatrix;
+    IfritFlameShapeCorner *shape;
+    int index;
+    EffectTask *flame;
+    int time;
 
-    local_8g = (S_00594022_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14g = func_00660AC0(0);
-    local_4i = local_8g->f02;
-    if (local_4i < 10) {
-        D_008B62C8 = (local_4i << 12) / 10;
-        D_008B62C0 = D_008B62C8;
-        D_008B62B8 = D_008B62C0;
+    flame = &effectTasks[currentEffectTask];
+    thisMatrix = (EffectScratchWork *)GetScratchpad(0);
+    time = flame->frame;
+    if (time < 10) {
+        ifritFlameScaleZ = (time << 12) / 10;
+        ifritFlameScaleY = ifritFlameScaleZ;
+        ifritFlameScaleX = ifritFlameScaleY;
     } else {
-        local_4i -= 10;
-        if (local_4i < 30) {
-            D_008B62C8 = 0x1000;
-            D_008B62C0 = D_008B62C8;
-            D_008B62B8 = D_008B62C0;
+        time -= 10;
+        if (time < 30) {
+            ifritFlameScaleZ = 0x1000;
+            ifritFlameScaleY = ifritFlameScaleZ;
+            ifritFlameScaleX = ifritFlameScaleY;
         } else {
-            local_8g->f00 = 0xffff;
+            flame->state = 0xffff;
             return;
         }
     }
-    func_00661945((S_005D2B8F_C *)D_00BBDE18, (char *)&D_008B62B8, (S_00660E0B_8 *)local_14g);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_14g, (S_00660E0B_8 *)local_14g);
-    func_00663133((S_00663133_8 *)local_14g);
-    func_006631C7((S_00660E0B_8 *)local_14g);
-    D_008B62A8 = func_00688905(0, D_00BBDE3C);
-    func_00666D40();
-    func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(19, D_00BBDE3C));
-    func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(20, D_00BBDE3C));
-    func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(21, D_00BBDE3C));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(22, D_00BBDE3C));
-    D_00BEC990 = func_0059436B((S_0059436B_8 *)D_008B6298, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008B62A8, D_00BD27D8 + 0x406c, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i = local_8g->f02;
-        if (local_4i < 36) {
-            if (!(local_4i % 4)) {
-                local_10e = (S_00594022_m10 *)D_008B62D8[local_4i / 4];
-                local_18 = (S_00594022_m18 *)D_008AE6AC;
-                for (local_Cg = 0; local_Cg < 202; local_Cg++) {
-                    D_00BBCFF8[local_Cg].f00 = (local_10e->f00 - local_18->f00) / 4;
-                    D_00BBCFF8[local_Cg].f02 = (local_10e->f02 - local_18->f02) / 4;
-                    D_00BBCFF8[local_Cg].f04 = (local_10e->f04 - local_18->f04) / 4;
-                    local_10e++;
-                    local_18++;
+    PsxCompMatrix((PsxMatrix *)ifritSceneMatrix, (char *)&ifritFlameScaleX, (PsxMatrixNode *)thisMatrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)thisMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisMatrix);
+    ifritFlameModelRequest = GetDrawingOfSet(0, ifritSet);
+    UpdateGteMatrices();
+    SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(19, ifritSet));
+    SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(20, ifritSet));
+    SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(21, ifritSet));
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(22, ifritSet));
+    battlePacketPointer = (PsxTexturedPacket *)DrawIfritMesh((IfritMeshRequest *)ifritFlameMeshRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&ifritFlameModelRequest, battleOrderingTable + 0x406c, 0, battlePacketPointer);
+    if (!battlePaused) {
+        time = flame->frame;
+        if (time < 36) {
+            if (!(time % 4)) {
+                shape = (IfritFlameShapeCorner *)ifritFlameShapes[time / 4];
+                oneCorner = (IfritFlameCorner *)ifritFlameCorners;
+                for (index = 0; index < 202; index++) {
+                    ifritFlameCornerSteps[index].x = (shape->x - oneCorner->x) / 4;
+                    ifritFlameCornerSteps[index].y = (shape->y - oneCorner->y) / 4;
+                    ifritFlameCornerSteps[index].z = (shape->z - oneCorner->z) / 4;
+                    shape++;
+                    oneCorner++;
                 }
             }
-            local_18 = (S_00594022_m18 *)D_008AE6AC;
-            for (local_Cg = 0; local_Cg < 202; local_Cg++) {
-                local_18->f00 += D_00BBCFF8[local_Cg].f00;
-                local_18->f02 += D_00BBCFF8[local_Cg].f02;
-                local_18->f04 += D_00BBCFF8[local_Cg].f04;
-                local_18++;
+            oneCorner = (IfritFlameCorner *)ifritFlameCorners;
+            for (index = 0; index < 202; index++) {
+                oneCorner->x += ifritFlameCornerSteps[index].x;
+                oneCorner->y += ifritFlameCornerSteps[index].y;
+                oneCorner->z += ifritFlameCornerSteps[index].z;
+                oneCorner++;
             }
         }
-        local_8g->f02++;
+        flame->frame++;
     }
 }
 
-/* @draft 0x0059436B ff7 func_0059436B */
-S_0044246C_m50 *func_0059436B(S_0059436B_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a model of the summon Ifrit face by face as PSX primitives.
+ * HOW: The corners stand behind the size word of the model, the faces behind the corners. There
+ *      are four lists, each with its count in front: textured triangles, textured quads, shaded
+ *      triangles, shaded quads. A face outside the screen is left out, and one that looks away
+ *      too, unless flag 0x20 is set. With flag 0x80 a textured face has a brightness of its
+ *      own; the fade takes the colours to the far colour. Flag 8 makes the faces see-through.
+ *      The places of the next face's corners are read before the present one is drawn. A bug:
+ *      for textured triangles without flag 0x80 the colour is made from a value that has not
+ *      been set; the quads take it from the fade.
+ * Entry: the request, the depth table, the depth shift and the next packet; the last three are
+ *        not used, because the primitives are drawn at once.
+ * Exit: the place behind the last packet. */
+/* @implements 0x0059436B ff7 DrawIfritMesh */
+PsxShadedQuad *DrawIfritMesh(IfritMeshRequest *request, int orderingTable, int depthShift, int packet)
 {
-    int local_4Cl;
-    S_0059436B_m48 *local_48j;
-    int unused_44c;
-    S_0059436B_m40 *local_40i;
-    int local_3Ci;
-    S_0059436B_m38 *local_38f;
-    S_0059436B_m34 *local_34;
-    int local_30e;
-    int local_2Ch;
-    S_0059436B_m28 *local_28b;
-    int local_24c[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int averageDepthHere;
+    PsxTexturedPacket *texturedQuad;
+    int notUsed;
+    PsxTexturedPacket *texturedTriangle;
+    int faceIndexHeld;
+    IfritMeshFace *curFaceData;
+    PsxShadedQuad *ownShadedPacket;
+    int thisFlags;
+    int facing;
+    PsxShadedQuad *shadedTriangle;
+    int ownColour[2];
+    int count;
+    TracedPoint *corner2;
+    int cornerBase;
+    s16 onePage;
+    TracedPoint *secondCorner;
+    int unusedNow;
+    ScratchCorners *corner0;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_0059436B_m38 *)(local_14n + *arg0->f00);
-    local_40i = (S_0059436B_m40 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    cornerBase = (int)request->model + 4;
+    curFaceData = (IfritMeshFace *)(cornerBase + *request->model);
+    texturedTriangle = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = curFaceData->corner0;
+    *(int *)&curFaceData += 2;
+    onePage = curFaceData->corner0 & 0x19f | request->texturePage;
+    *(int *)&curFaceData += 2;
+    corner0 = (ScratchCorners *)(cornerBase + curFaceData->corner0);
+    secondCorner = (TracedPoint *)(cornerBase + curFaceData->corner1);
+    corner2 = (TracedPoint *)(cornerBase + curFaceData->corner2);
+    for (faceIndexHeld = 0; faceIndexHeld < count; faceIndexHeld++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(cornerBase + *(s16 *)((char *)curFaceData + 16));
+        secondCorner = (TracedPoint *)(cornerBase + *(s16 *)((char *)curFaceData + 18));
+        corner2 = (TracedPoint *)(cornerBase + curFaceData->nextCornerA);
+        GteStoreFlag(&thisFlags);
+        if (!(thisFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                local_40i->f0C = local_38f->f08;
-                local_40i->f14 = local_38f->f0C;
-                local_40i->f1C = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = local_38f->f06 & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_40i + 4));
-                        *(u8 *)((char *)local_40i + 7) = 36;
+            if (facing > 0) {
+                texturedTriangle->tag = 0x7000000;
+                GteStoreAverageDepth(&averageDepthHere);
+                texturedTriangle->uv0 = curFaceData->uvOrColour0;
+                texturedTriangle->uv1 = curFaceData->uvOrColour1;
+                texturedTriangle->uv2 = *(s16 *)((char *)curFaceData + 14);
+                texturedTriangle->texturePage = onePage;
+                if (request->flags & 0x80) {
+                    ownColour[0] = curFaceData->corner3 & 0xff;
+                    ownColour[0] = ownColour[0] << 16 | 0x24000000 | ownColour[0] * 256 | ownColour[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)ownColour, request->fade, (ColourBytes *)((int)texturedTriangle + 4));
+                        *(u8 *)((char *)texturedTriangle + 7) = 36;
                     } else {
-                        local_40i->f04 = local_24c[0];
+                        texturedTriangle->colour = ownColour[0];
                     }
                 } else {
-                    local_40i->f04 = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
+                    texturedTriangle->colour = ownColour[0] << 16 | 0x24000000 | ownColour[0] * 256 | ownColour[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_40i + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)texturedTriangle);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&curFaceData += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = (S_0059436B_m48 *)local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = curFaceData->corner0;
+    *(int *)&curFaceData += 4;
+    texturedQuad = texturedTriangle;
+    corner0 = (ScratchCorners *)(cornerBase + curFaceData->corner0);
+    secondCorner = (TracedPoint *)(cornerBase + curFaceData->corner1);
+    corner2 = (TracedPoint *)(cornerBase + curFaceData->corner2);
+    for (faceIndexHeld = 0; faceIndexHeld < count; faceIndexHeld++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(cornerBase + curFaceData->nextCornerA);
+        secondCorner = (TracedPoint *)(cornerBase + curFaceData->nextCornerB);
+        corner2 = (TracedPoint *)(cornerBase + curFaceData->nextCornerC);
+        GteStoreFlag(&thisFlags);
+        if (!(thisFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                local_48j->f0C = local_38f->f08;
-                local_48j->f14 = local_38f->f0C;
-                local_48j->f1C = *(s16 *)((char *)local_38f + 14);
-                local_48j->f24 = local_38f->f10;
-                local_48j->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_48j + 4));
-                        *(u8 *)((char *)local_48j + 7) = 44;
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(cornerBase + curFaceData->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&averageDepthHere);
+                texturedQuad->tag = 0x9000000;
+                texturedQuad->uv0 = curFaceData->uvOrColour0;
+                texturedQuad->uv1 = curFaceData->uvOrColour1;
+                texturedQuad->uv2 = *(s16 *)((char *)curFaceData + 14);
+                texturedQuad->uv3 = curFaceData->uvOrColour2;
+                texturedQuad->texturePage = onePage;
+                if (request->flags & 0x80) {
+                    ownColour[0] = *(s16 *)((char *)curFaceData + 18) & 0xff;
+                    ownColour[0] = ownColour[0] << 16 | 0x2c000000 | ownColour[0] * 256 | ownColour[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)ownColour, request->fade, (ColourBytes *)((int)texturedQuad + 4));
+                        *(u8 *)((char *)texturedQuad + 7) = 44;
                     } else {
-                        local_48j->f04 = local_24c[0];
+                        texturedQuad->colour = ownColour[0];
                     }
                 } else {
-                    local_24c[0] = arg0->f0A & 0xff;
-                    local_48j->f04 = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
+                    ownColour[0] = request->fade & 0xff;
+                    texturedQuad->colour = ownColour[0] << 16 | 0x2c000000 | ownColour[0] * 256 | ownColour[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_48j + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)texturedQuad);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&curFaceData += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_0059436B_m28 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = curFaceData->corner0;
+    *(int *)&curFaceData += 4;
+    shadedTriangle = (PsxShadedQuad *)texturedQuad;
+    corner0 = (ScratchCorners *)(cornerBase + curFaceData->corner0);
+    secondCorner = (TracedPoint *)(cornerBase + curFaceData->corner1);
+    corner2 = (TracedPoint *)(cornerBase + curFaceData->corner2);
+    for (faceIndexHeld = 0; faceIndexHeld < count; faceIndexHeld++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(cornerBase + curFaceData->nextCornerA);
+        secondCorner = (TracedPoint *)(cornerBase + curFaceData->nextCornerB);
+        corner2 = (TracedPoint *)(cornerBase + curFaceData->nextCornerC);
+        GteStoreFlag(&thisFlags);
+        if (!(thisFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28b + 4), (P_00A76A28 *)((int)local_28b + 12), (P_00A76A28 *)((int)local_28b + 20));
+            if (facing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&averageDepthHere);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)curFaceData + 8), (ColourBytes *)((int)curFaceData + 12), (ColourBytes *)((int)curFaceData + 16), request->fade, (ColourBytes *)((int)shadedTriangle + 4), (ColourBytes *)((int)shadedTriangle + 12), (ColourBytes *)((int)shadedTriangle + 20));
                 } else {
-                    local_28b->f04 = local_38f->f08;
-                    local_28b->f0C = local_38f->f0C;
-                    local_28b->f14 = local_38f->f10;
+                    shadedTriangle->colour0 = curFaceData->uvOrColour0;
+                    shadedTriangle->colour1 = curFaceData->uvOrColour1;
+                    shadedTriangle->colour2 = curFaceData->uvOrColour2;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28b + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)shadedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&curFaceData += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_0059436B_m34 *)local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = curFaceData->corner0;
+    *(int *)&curFaceData += 4;
+    ownShadedPacket = shadedTriangle;
+    corner0 = (ScratchCorners *)(cornerBase + curFaceData->corner0);
+    secondCorner = (TracedPoint *)(cornerBase + curFaceData->corner1);
+    corner2 = (TracedPoint *)(cornerBase + curFaceData->corner2);
+    for (faceIndexHeld = 0; faceIndexHeld < count; faceIndexHeld++) {
+        GteLoadVertices(corner0, secondCorner, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(cornerBase + curFaceData->nextCornerC);
+        secondCorner = (TracedPoint *)(cornerBase + curFaceData->nextCornerD);
+        corner2 = (TracedPoint *)(cornerBase + curFaceData->nextCornerE);
+        GteStoreFlag(&thisFlags);
+        if (!(thisFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 20), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(cornerBase + curFaceData->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&averageDepthHere);
+                ownShadedPacket->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)curFaceData + 8), (ColourBytes *)((int)curFaceData + 12), (ColourBytes *)((int)curFaceData + 16), request->fade, (ColourBytes *)((int)ownShadedPacket + 4), (ColourBytes *)((int)ownShadedPacket + 12), (ColourBytes *)((int)ownShadedPacket + 20));
+                    PsxDpqColour((ColourBytes *)((int)curFaceData + 20), request->fade, (ColourBytes *)((int)ownShadedPacket + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    ownShadedPacket->colour0 = curFaceData->uvOrColour0;
+                    ownShadedPacket->colour1 = curFaceData->uvOrColour1;
+                    ownShadedPacket->colour2 = curFaceData->uvOrColour2;
+                    ownShadedPacket->colour3 = *(int *)((char *)curFaceData + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)ownShadedPacket + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)ownShadedPacket);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&curFaceData += 24;
     }
-    return (S_0044246C_m50 *)local_34;
+    return ownShadedPacket;
 }
 
-/* @draft 0x00594B77 ff7 func_00594B77 */
-void func_00594B77(void)
+/* WHAT IT DOES: Draws the column of fire that comes out of the ground when Ifrit appears.
+ * HOW: Rises to three times its height and grows a little wider in 10 frames, then fades to
+ *      black in 5.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00594B77 ff7 RunIfritFireColumn */
+void RunIfritFireColumn(void)
 {
-    P_00A21A58 *local_Cb;
-    S_00594B77_m8 *local_8;
-    int local_4i;
+    EffectScratchWork *matrix;
+    EffectTask *column;
+    int time;
 
-    local_8 = (S_00594B77_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = func_00660AC0(0);
-    D_008B6300 = func_00688905(1, D_00BBDE3C);
-    local_4i = local_8->f02;
-    if (local_4i < 10) {
-        D_008B6320 = local_4i * 0x800 / 10 + 0x2000;
-        D_008B6310 = D_008B6320;
-        D_008B6318 = local_4i * 0x3000 / 10;
-        D_008B630A = 0;
+    column = &effectTasks[currentEffectTask];
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    ifritColumnRequest = GetDrawingOfSet(1, ifritSet);
+    time = column->frame;
+    if (time < 10) {
+        ifritColumnScaleZ = time * 0x800 / 10 + 0x2000;
+        ifritColumnScaleX = ifritColumnScaleZ;
+        ifritColumnScaleY = time * 0x3000 / 10;
+        ifritColumnFade = 0;
     } else {
-        local_4i -= 10;
-        if (local_4i < 5) {
-            D_008B6320 = 0x2800;
-            D_008B6310 = D_008B6320;
-            D_008B6318 = 0x3000;
-            D_008B630A = (local_4i << 12) / 5;
+        time -= 10;
+        if (time < 5) {
+            ifritColumnScaleZ = 0x2800;
+            ifritColumnScaleX = ifritColumnScaleZ;
+            ifritColumnScaleY = 0x3000;
+            ifritColumnFade = (time << 12) / 5;
         } else {
-            local_8->f00 = 0xffff;
+            column->state = 0xffff;
             return;
         }
     }
-    func_00661945((S_005D2B8F_C *)D_00BBDE18, (char *)&D_008B6310, (S_00660E0B_8 *)local_Cb);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_Cb, (S_00660E0B_8 *)local_Cb);
-    func_00663133((S_00663133_8 *)local_Cb);
-    func_006631C7((S_00660E0B_8 *)local_Cb);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008B6300, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    PsxCompMatrix((PsxMatrix *)ifritSceneMatrix, (char *)&ifritColumnScaleX, (PsxMatrixNode *)matrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&ifritColumnRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        column->frame++;
     }
 }
 
-/* @draft 0x00594CF2 ff7 func_00594CF2 */
-void func_00594CF2(void)
+/* WHAT IT DOES: Draws the flames that turn around Ifrit while he rises.
+ * HOW: One model is drawn twice in slightly different sizes, turned by 64 a frame. For 30
+ *      frames both go up with Ifrit from 1200 to 3200. Then they burst for 50 frames while they
+ *      fade: the first grows up to 6 times along y, the second along x.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00594CF2 ff7 RunIfritTurningFlames */
+void RunIfritTurningFlames(void)
 {
-    S_00663133_8 *local_18;
-    S_00594CF2_m14 *local_14g;
-    P_00A97BB4 *local_10e;
-    P_00A97BB4 *local_Cg;
-    int local_8g;
-    int local_4i;
+    PsxTurnMatrix *matrix;
+    EffectTask *flames;
+    ScaleWork *outerScaleHeld;
+    ScaleWork *innerScale;
+    int flameY;
+    int time;
 
-    local_14g = (S_00594CF2_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008B6330 = func_00688905(2, D_00BBDE3C);
-    local_18 = (S_00663133_8 *)func_00660AC0(0);
-    local_Cg = (P_00A97BB4 *)((int)local_18 + 30);
-    local_10e = (P_00A97BB4 *)((int)local_Cg + 16);
-    local_4i = local_14g->f02;
-    if (local_4i < 30) {
-        local_Cg->f08 = 0x1a00;
-        local_Cg->f04 = 0x1a00;
-        local_Cg->f00 = 0x1a00;
-        local_10e->f08 = 0x1c00;
-        local_10e->f04 = 0x1c00;
-        local_10e->f00 = 0x1c00;
-        D_008B633A = 0;
-        local_8g = local_4i * -0x7d0 / 30 - 0x4b0;
+    flames = &effectTasks[currentEffectTask];
+    ifritTurningFlamesRequest = GetDrawingOfSet(2, ifritSet);
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    innerScale = (ScaleWork *)((int)matrix + 30);
+    outerScaleHeld = (ScaleWork *)((int)innerScale + 16);
+    time = flames->frame;
+    if (time < 30) {
+        innerScale->scaleZ = 0x1a00;
+        innerScale->scaleY = 0x1a00;
+        innerScale->scaleX = 0x1a00;
+        outerScaleHeld->scaleZ = 0x1c00;
+        outerScaleHeld->scaleY = 0x1c00;
+        outerScaleHeld->scaleX = 0x1c00;
+        ifritTurningFlamesFade = 0;
+        flameY = time * -0x7d0 / 30 - 0x4b0;
     } else {
-        local_4i -= 30;
-        if (local_4i < 50) {
-            local_Cg->f04 = (local_4i * 0x5000 / 50 + 0x1000) * 0x1a00 >> 12;
-            local_Cg->f08 = ((local_4i << 12) / 50 + 0x1000) * 0x1a00 >> 12;
-            local_Cg->f00 = local_Cg->f08;
-            local_10e->f00 = (local_4i * 0x5000 / 50 + 0x1000) * 0x1c00 >> 12;
-            local_10e->f08 = ((local_4i << 12) / 50 + 0x1000) * 0x1c00 >> 12;
-            local_10e->f04 = local_10e->f08;
-            D_008B633A = (local_4i << 12) / 50;
-            local_8g = -0xc80;
+        time -= 30;
+        if (time < 50) {
+            innerScale->scaleY = (time * 0x5000 / 50 + 0x1000) * 0x1a00 >> 12;
+            innerScale->scaleZ = ((time << 12) / 50 + 0x1000) * 0x1a00 >> 12;
+            innerScale->scaleX = innerScale->scaleZ;
+            outerScaleHeld->scaleX = (time * 0x5000 / 50 + 0x1000) * 0x1c00 >> 12;
+            outerScaleHeld->scaleZ = ((time << 12) / 50 + 0x1000) * 0x1c00 >> 12;
+            outerScaleHeld->scaleY = outerScaleHeld->scaleZ;
+            ifritTurningFlamesFade = (time << 12) / 50;
+            flameY = -0xc80;
         } else {
-            local_14g->f00 = 0xffff;
+            flames->state = 0xffff;
             return;
         }
     }
-    func_00662E1F(0, 0, 0);
-    D_00BBDE4A = local_14g->f02 * 64;
-    func_00662598((P_009E5084 *)D_00BBDE48, (S_005D2B8F_C *)local_18);
-    func_00662F73((S_005D2B8F_C *)local_18, local_Cg);
-    local_18->f12 = 0;
-    local_18->f16 = local_8g;
-    local_18->f1A = 0;
-    func_00661945((S_005D2B8F_C *)D_00BBDD78, (char *)local_18, (S_00660E0B_8 *)local_18);
-    func_00663133(local_18);
-    func_006631C7((S_00660E0B_8 *)local_18);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008B6330, D_00BD27D8 + 112, 12, D_00BEC990);
-    D_00BBDE4A = local_14g->f02 * 64;
-    func_00662598((P_009E5084 *)D_00BBDE48, (S_005D2B8F_C *)local_18);
-    func_00662F73((S_005D2B8F_C *)local_18, local_10e);
-    local_18->f12 = 0;
-    local_18->f16 = local_8g;
-    local_18->f1A = 0;
-    func_00661945((S_005D2B8F_C *)D_00BBDD78, (char *)local_18, (S_00660E0B_8 *)local_18);
-    func_00663133(local_18);
-    func_006631C7((S_00660E0B_8 *)local_18);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008B6330, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_14g->f02++;
+    PsxSetFarColour(0, 0, 0);
+    ifritTurningFlamesYaw = flames->frame * 64;
+    PsxRotMatrixYXZ((EffectScratchVector *)ifritTurningFlamesTurn, (PsxMatrix *)matrix);
+    PsxScaleMatrixL((PsxMatrix *)matrix, innerScale);
+    matrix->transX = 0;
+    matrix->transY = flameY;
+    matrix->transZ = 0;
+    PsxCompMatrix((PsxMatrix *)ifritSceneView, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&ifritTurningFlamesRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    ifritTurningFlamesYaw = flames->frame * 64;
+    PsxRotMatrixYXZ((EffectScratchVector *)ifritTurningFlamesTurn, (PsxMatrix *)matrix);
+    PsxScaleMatrixL((PsxMatrix *)matrix, outerScaleHeld);
+    matrix->transX = 0;
+    matrix->transY = flameY;
+    matrix->transZ = 0;
+    PsxCompMatrix((PsxMatrix *)ifritSceneView, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&ifritTurningFlamesRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        flames->frame++;
     }
 }
 
-/* @draft 0x00595002 ff7 func_00595002 */
-void func_00595002(void)
+/* WHAT IT DOES: Moves and draws the fire that runs through the targets.
+ * HOW: For 20 frames it goes 30,000 units along the scene and gets longer. Every second frame
+ *      leaves a puff of fire behind it, and every frame throws 15 sparks from corners of the
+ *      mesh taken by chance, moving away from its middle.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00595002 ff7 RunIfritFireRush */
+void RunIfritFireRush(void)
 {
-    S_00663133_8 *local_28k;
-    S_00595002_m24 *local_24i;
-    P_00A21A58 *local_20f;
-    int local_1Cg;
-    P_009E5084 *local_18e;
-    P_009E5084 *local_14c;
-    int local_10a;
-    S_00595002_mC *local_Ci;
-    S_00595002_m8 *local_8h;
-    int local_4i;
+    PsxTurnMatrix *cameraMatrix;
+    MovingEffectTask *spark;
+    EffectScratchWork *matrix;
+    int myIndex;
+    EffectScratchVector *direction;
+    EffectScratchVector *curCorner;
+    int projectionFlags;
+    EffectTask *rushHere;
+    ScratchCorners *turned;
+    int time;
 
-    local_Ci = (S_00595002_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_20f = func_00660AC0(0);
-    local_28k = (S_00663133_8 *)((int)local_20f + 30);
-    local_18e = (P_009E5084 *)((int)local_28k + 30);
-    local_8h = (S_00595002_m8 *)((int)local_18e + 8);
-    local_4i = local_Ci->f02;
-    if (local_4i < 20) {
-        D_00BBDDC8 = -(local_4i * 0x1500 / 20 + 768);
-        D_00BBDDD2 = local_4i * 0x7530 / 20 - 0x1388;
+    rushHere = &effectTasks[currentEffectTask];
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    cameraMatrix = (PsxTurnMatrix *)((int)matrix + 30);
+    direction = (EffectScratchVector *)((int)cameraMatrix + 30);
+    turned = (ScratchCorners *)((int)direction + 8);
+    time = rushHere->frame;
+    if (time < 20) {
+        ifritRushScaleZ = -(time * 0x1500 / 20 + 768);
+        ifritRushZ = time * 0x7530 / 20 - 0x1388;
     } else {
-        local_Ci->f00 = 0xffff;
+        rushHere->state = 0xffff;
         return;
     }
-    func_00661945((S_005D2B8F_C *)D_00BBDE18, (char *)&D_00BBDDB8, (S_00660E0B_8 *)local_20f);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_20f, (S_00660E0B_8 *)local_28k);
-    func_00663133(local_28k);
-    func_006631C7((S_00660E0B_8 *)local_28k);
-    func_00666D40();
-    func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(15, D_00BBDE3C));
-    func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(16, D_00BBDE3C));
-    func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(17, D_00BBDE3C));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(18, D_00BBDE3C));
-    D_00BEC990 = func_0059436B((S_0059436B_8 *)D_008B6370, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    if (!D_00DB2454) {
-        if (!(local_Ci->f02 % 2)) {
-            local_24i = (S_00595002_m24 *)(func_005BEBC0((int)func_00595571) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24i->f04 = D_00BBDDCA;
-            local_24i->f06 = D_00BBDDCE;
-            local_24i->f08 = D_00BBDDD2 - 1000;
-            local_24i->f0C = rand() % 256 + 768;
-            local_24i->f0E = rand() % 512 + 0x400;
+    PsxCompMatrix((PsxMatrix *)ifritSceneMatrix, (char *)&ifritRushMatrix, (PsxMatrixNode *)matrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)cameraMatrix);
+    PsxSetRotMatrix(cameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)cameraMatrix);
+    UpdateGteMatrices();
+    SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(15, ifritSet));
+    SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(16, ifritSet));
+    SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(17, ifritSet));
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(18, ifritSet));
+    battlePacketPointer = (PsxTexturedPacket *)DrawIfritMesh((IfritMeshRequest *)ifritRushRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    if (!battlePaused) {
+        if (!(rushHere->frame % 2)) {
+            spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunIfritFirePuff)];
+            spark->x = ifritRushX;
+            spark->y = ifritRushY;
+            spark->z = ifritRushZ - 1000;
+            spark->stepX = rand() % 256 + 768;
+            spark->stepY = rand() % 512 + 0x400;
         }
-        func_00663133((S_00663133_8 *)local_20f);
-        func_006631C7((S_00660E0B_8 *)local_20f);
-        for (local_1Cg = 0; local_1Cg < 15; local_1Cg++) {
-            local_24i = (S_00595002_m24 *)(func_005BEBC0((int)func_0059536D) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14c = (P_009E5084 *)D_008B458C;
-            *(int *)&local_14c += rand() % 137 * 8;
-            func_0066298C(local_14c, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
-            local_24i->f04 = local_8h->f00;
-            local_24i->f06 = local_8h->f04;
-            local_24i->f08 = local_8h->f08;
-            local_18e->f00 = local_14c->f00 / 2;
-            local_18e->f02 = local_14c->f02 / 2;
-            local_18e->f04 = rand() % 50;
-            func_0066189E(local_18e, (P_00A21A58 *)local_8h);
-            local_24i->f0C = local_8h->f00;
-            local_24i->f0E = local_8h->f04;
-            local_24i->f10 = local_8h->f08;
-            local_24i->f02 = 15;
+        PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        for (myIndex = 0; myIndex < 15; myIndex++) {
+            spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunIfritSpark)];
+            curCorner = (EffectScratchVector *)ifritRushCorners;
+            *(int *)&curCorner += rand() % 137 * 8;
+            PsxRotTrans(curCorner, (EffectScratchWork *)turned, &projectionFlags);
+            spark->x = turned->corner0X;
+            spark->y = turned->corner0Z;
+            spark->z = turned->corner1X;
+            direction->x = curCorner->x / 2;
+            direction->y = curCorner->y / 2;
+            direction->z = rand() % 50;
+            PsxApplyRotMatrix(direction, (EffectScratchWork *)turned);
+            spark->stepX = turned->corner0X;
+            spark->stepY = turned->corner0Z;
+            spark->stepZ = turned->corner1X;
+            spark->frame = 15;
         }
-        local_Ci->f02++;
+        rushHere->frame++;
     }
 }
 
-/* @draft 0x0059536D ff7 func_0059536D */
-void func_0059536D(void)
+/* WHAT IT DOES: Moves and draws one spark of the fire that runs through the targets.
+ * HOW: A single pixel, red with a chance amount of green in each frame. Its speed falls by an
+ *      eighth a frame. It ends after 15 frames, or as soon as it is outside the battle picture.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0059536D ff7 RunIfritSpark */
+void RunIfritSpark(void)
 {
-    S_00669EEE_m64 *local_18;
-    int local_14g;
-    P_00A21A58 *local_10e;
-    int local_Cg;
-    S_0059536D_m8 *local_8g;
-    int local_4i;
+    PsxPacket *pixel;
+    int averageDepth;
+    EffectScratchWork *work;
+    int flags;
+    MovingEffectTask *theSpark;
+    int interpolation;
 
-    local_8g = (S_0059536D_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10e = func_00660AC0(0);
-    local_18 = (S_00669EEE_m64 *)func_00666D07();
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    local_14g = func_00662D3E((P_009E5084 *)((int)local_8g + 4), (S_004A9F41_10 *)((int)local_18 + 8), (P_00A21A58 *)(int)&local_4i, (int *)(int)&local_Cg);
-    if (local_18->f08 < *(int *)&D_0099C3FC || (local_18->f08 > D_0099D7B8 || (local_18->f0A < *(int *)&D_0099C400 || local_18->f0A > D_0099E848))) {
-        local_8g->f00 = 0xffff;
+    theSpark = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    work = (EffectScratchWork *)GetScratchpad(0);
+    pixel = (PsxPacket *)GetPrimitiveBuffer();
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    averageDepth = PsxRotTransPersKeepDepth((EffectScratchVector *)((int)theSpark + 4), (ScratchCorners *)((int)pixel + 8), (EffectScratchWork *)&interpolation, &flags);
+    if (pixel->x0 < *(int *)&battleViewX || (pixel->x0 > battleViewRight || (pixel->y0 < *(int *)&battleViewY || pixel->y0 > battleViewBottom))) {
+        theSpark->state = 0xffff;
     } else {
-        if (!(local_Cg & 0x60000)) {
-            func_006669F7(func_00660AE7(), func_00660AF4());
-            local_18->f00 = local_18->f00 & 0xffffff | 0x3000000;
-            local_18->f07 = 96;
-            local_18->f04 = 255;
-            local_18->f05 = rand() & 0xff;
-            local_18->f06 = 0;
-            local_18->f0C = D_0099E858;
-            local_18->f0E = D_0099E858;
-            func_00669EEE(local_18);
-            D_00BEC990 = (S_0044246C_m50 *)local_18;
+        if (!(flags & 0x60000)) {
+            SetPrimitiveDepth(PsxGetLastDepth(), PsxGetLastInverseW());
+            pixel->tag = pixel->tag & 0xffffff | 0x3000000;
+            pixel->code = 96;
+            pixel->red = 255;
+            pixel->green = rand() & 0xff;
+            pixel->blue = 0;
+            pixel->x1 = battlePixelScale;
+            pixel->y1 = battlePixelScale;
+            DrawPsxPrimitive(pixel);
+            battlePacketPointer = (PsxTexturedPacket *)pixel;
         }
-        if (!D_00DB2454) {
-            local_8g->f04 += local_8g->f0C;
-            local_8g->f06 += local_8g->f0E;
-            local_8g->f08 += local_8g->f10;
-            local_8g->f0C = local_8g->f0C * 0xe00 >> 12;
-            local_8g->f0E = local_8g->f0E * 0xe00 >> 12;
-            local_8g->f10 = local_8g->f10 * 0xe00 >> 12;
-            local_8g->f02--;
-            if (!local_8g->f02) {
-                local_8g->f00 = 0xffff;
+        if (!battlePaused) {
+            theSpark->x += theSpark->stepX;
+            theSpark->y += theSpark->stepY;
+            theSpark->z += theSpark->stepZ;
+            theSpark->stepX = theSpark->stepX * 0xe00 >> 12;
+            theSpark->stepY = theSpark->stepY * 0xe00 >> 12;
+            theSpark->stepZ = theSpark->stepZ * 0xe00 >> 12;
+            theSpark->frame--;
+            if (!theSpark->frame) {
+                theSpark->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x00595571 ff7 func_00595571 */
-void func_00595571(void)
+/* WHAT IT DOES: Draws a puff of fire that the running fire leaves behind.
+ * HOW: Grows from a size of 768 to its own width and depth in 10 frames and fades to black in
+ *      the last 5.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00595571 ff7 RunIfritFirePuff */
+void RunIfritFirePuff(void)
 {
-    P_00A21A58 *local_Cb;
-    S_00595571_m8 *local_8;
-    int local_4i;
+    EffectScratchWork *matrix;
+    EffectTask *task;
+    int time;
 
-    local_8 = (S_00595571_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = func_00660AC0(0);
-    D_008B6340 = func_00688905(3, D_00BBDE3C);
-    local_4i = local_8->f02;
-    if (local_4i < 5) {
-        D_008B634A = 0;
+    task = &effectTasks[currentEffectTask];
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    ifritPuffRequest = GetDrawingOfSet(3, ifritSet);
+    time = task->frame;
+    if (time < 5) {
+        ifritPuffFade = 0;
     } else {
-        local_4i -= 5;
-        if (local_4i < 5) {
-            D_008B634A = (local_4i << 12) / 5;
+        time -= 5;
+        if (time < 5) {
+            ifritPuffFade = (time << 12) / 5;
         } else {
-            local_8->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    D_008B6358 = (local_8->f0C - 768) * local_8->f02 / 10 + 768;
-    D_008B6350 = D_008B6358;
-    D_008B6360 = (local_8->f0E - 768) * local_8->f02 / 10 + 768;
-    D_008B6362 = local_8->f04;
-    D_008B6366 = local_8->f06;
-    D_008B636A = local_8->f08;
-    func_00661945((S_005D2B8F_C *)D_00BBDD78, (char *)&D_008B6350, (S_00660E0B_8 *)local_Cb);
-    func_00663133((S_00663133_8 *)local_Cb);
-    func_006631C7((S_00660E0B_8 *)local_Cb);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008B6340, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    ifritPuffScaleY = (task->stepX - 768) * task->frame / 10 + 768;
+    ifritPuffScaleX = ifritPuffScaleY;
+    ifritPuffScaleZ = (task->stepY - 768) * task->frame / 10 + 768;
+    ifritPuffX = task->x;
+    ifritPuffY = task->y;
+    ifritPuffZ = task->z;
+    PsxCompMatrix((PsxMatrix *)ifritSceneView, (char *)&ifritPuffScaleX, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&ifritPuffRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00595701 ff7 func_00595701 */
-void func_00595701(void)
+/* WHAT IT DOES: Starts the pillars of fire over the ground of the targets.
+ * HOW: Three a frame for 6 frames, at chance places and in chance sizes.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00595701 ff7 RunIfritFirePillars */
+void RunIfritFirePillars(void)
 {
-    S_00595701_mC *local_Cb;
-    int local_8;
-    S_00595701_m4 *local_4i;
+    EffectTask *pillar;
+    int index;
+    EffectTask *pillars;
 
-    local_4i = (S_00595701_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    pillars = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        for (local_8 = 0; local_8 < 3; local_8++) {
-            local_Cb = (S_00595701_mC *)(func_005BEBC0((int)func_005957FC) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = rand() % 0x1770 - 0xbb8;
-            local_Cb->f08 = rand() % 0x2710;
-            local_Cb->f0C = rand() % 0x1000 + 0x1800;
-            local_Cb->f0E = rand() % 0x1000 + 0x1800;
+        for (index = 0; index < 3; index++) {
+            pillar = &effectTasks[StartEffectTask((int)RunIfritFirePillar)];
+            pillar->x = rand() % 0x1770 - 0xbb8;
+            pillar->z = rand() % 0x2710;
+            pillar->stepX = rand() % 0x1000 + 0x1800;
+            pillar->stepY = rand() % 0x1000 + 0x1800;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 6) {
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x005957FC ff7 func_005957FC */
-void func_005957FC(void)
-{
-    P_00A21A58 *local_2C;
-    int local_28h;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    S_005957FC_m4 *local_4i;
-
-    local_4i = (S_005957FC_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_28h = 4;
-    local_24f = 5;
-    local_20g = 6;
-    local_1Ch = 7;
-    local_18b = 8;
-    local_14p = 9;
-    local_10a = 10;
-    local_Cj = 11;
-    local_8h = 12;
-    local_2C = func_00660AC0(0);
-    D_008B63A2 = local_4i->f04;
-    D_008B63A6 = 0;
-    D_008B63AA = local_4i->f08;
-    D_008B639C = local_4i->f0C;
-    D_008B6398 = local_4i->f0E;
-    func_00661945((S_005D2B8F_C *)D_00BBDD78, D_008B6390, (S_00660E0B_8 *)local_2C);
-    func_00663133((S_00663133_8 *)local_2C);
-    func_006631C7((S_00660E0B_8 *)local_2C);
-    D_008B6380 = func_00688985(*(int *)((char *)&local_28h + (local_4i->f02 % 9) * 4), D_00BBDE3C);
-    D_008B6384 = func_00688945(*(int *)((char *)&local_28h + (local_4i->f02 % 9) * 4), D_00BBDE3C);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008B6380, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 9) {
-            local_4i->f00 = 0xffff;
+        pillars->frame++;
+        if (pillars->frame >= 6) {
+            pillars->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00595975 ff7 func_00595975 */
-void func_00595975(void)
+/* WHAT IT DOES: Draws one pillar of fire.
+ * HOW: Shows the pictures 4 to 12 of the set, one a frame, standing across the scene, then
+ *      ends. The picture numbers are nine locals in a row that are read as a list.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005957FC ff7 RunIfritFirePillar */
+void RunIfritFirePillar(void)
 {
-    S_004A9F41_m10 *local_38j;
-    s16 local_34h[2];
-    s16 local_30i[2];
-    s16 local_2Ci[2];
-    s16 local_28g[2];
-    s16 local_24d[2];
-    s16 local_20e[2];
-    s8 local_1Cf;
-    int local_18p;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    S_00595975_m8 *local_8h;
-    int local_4i;
+    EffectScratchWork *matrix;
+    int picture0;
+    int secondPicture;
+    int thirdPicture;
+    int fourthPicture;
+    int fifthPicture;
+    int picture5Now;
+    int picture6;
+    int thePicture7;
+    int picture8Value;
+    EffectTask *pillarRef;
 
-    local_8h = (S_00595975_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!local_8h->f02) {
-        D_00BBDD20 = (P_00BBDD20 *)D_00BBD690;
-        for (local_10n = 0; local_10n < 21; local_10n++) {
-            local_14a = local_10n * 8;
-            local_18p = local_10n < 20 ? local_10n * 8 + 8 : 166;
-            D_00BBDD20->f00 = 0x9000000;
-            D_00BBDD20->f04 = 0x2e8080ff;
-            D_00BBDD20->f16 = 268;
-            D_00BBDD20->f1C = 1;
-            D_00BBDD20->f0C = 1;
-            D_00BBDD20->f24 = 254;
-            D_00BBDD20->f14 = 254;
-            D_00BBDD20->f15 = local_14a;
-            D_00BBDD20->f0D = local_14a;
-            D_00BBDD20->f25 = local_18p;
-            D_00BBDD20->f1D = local_18p;
-            D_00BBDD20->f12 = local_14a * D_0099E858 + *(int *)&D_0099C400;
-            D_00BBDD20->f0A = D_00BBDD20->f12;
-            D_00BBDD20->f22 = local_18p * D_0099E858 + *(int *)&D_0099C400;
-            D_00BBDD20->f1A = D_00BBDD20->f22;
-            D_00BBDD20++;
+    pillarRef = &effectTasks[currentEffectTask];
+    picture0 = 4;
+    secondPicture = 5;
+    thirdPicture = 6;
+    fourthPicture = 7;
+    fifthPicture = 8;
+    picture5Now = 9;
+    picture6 = 10;
+    thePicture7 = 11;
+    picture8Value = 12;
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    ifritPillarX = pillarRef->x;
+    ifritPillarY = 0;
+    ifritPillarZ = pillarRef->z;
+    ifritPillarWidth = pillarRef->stepX;
+    ifritPillarHeight = pillarRef->stepY;
+    PsxCompMatrix((PsxMatrix *)ifritSceneView, ifritPillarMatrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    ifritPillarRequest = GetSecondOfSet(*(int *)((char *)&picture0 + (pillarRef->frame % 9) * 4), ifritSet);
+    ifritPillarTexture = GetSpriteOfSet(*(int *)((char *)&picture0 + (pillarRef->frame % 9) * 4), ifritSet);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ifritPillarRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        pillarRef->frame++;
+        if (pillarRef->frame >= 9) {
+            pillarRef->state = 0xffff;
         }
-        for (local_10n = 0; local_10n < 11; local_10n++) {
-            local_14a = local_10n * 8;
-            local_18p = local_10n * 8 + 8;
-            D_00BBDD20->f00 = 0x9000000;
-            D_00BBDD20->f04 = 0x2e8080ff;
-            D_00BBDD20->f16 = 268;
-            D_00BBDD20->f1C = 1;
-            D_00BBDD20->f0C = 1;
-            D_00BBDD20->f24 = 64;
-            D_00BBDD20->f14 = 64;
-            if (!local_10n) {
-                D_00BBDD20->f15 = 1;
-                D_00BBDD20->f0D = 1;
+    }
+}
+
+/* WHAT IT DOES: Makes the picture of the screen wave and glow red when Ifrit's fire hits.
+ * HOW: On the first frame three copies of the screen are asked for, the left 256 columns and
+ *      the rest in an upper and a lower part, and 42 strips of 8 rows are made for them. The
+ *      places of the copies depend on the screen mode. From the second frame on each strip is
+ *      shifted sideways by a sine wave of up to 4 pixels that runs down the picture. The red
+ *      grows for 5 frames and falls for 5; the whole screen is brightened with it.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00595975 ff7 RunIfritScreenWave */
+void RunIfritScreenWave(void)
+{
+    PictureCopyRequest *ownCopy;
+    s16 lowerPlace[2];
+    s16 lowerSize[2];
+    s16 theUpperPlace[2];
+    s16 upperSize[2];
+    s16 leftCorner[2];
+    s16 leftSize[2];
+    s8 red;
+    int bottomRow;
+    int row;
+    int stripNow;
+    int drawnStrip;
+    EffectTask *ownWave;
+    int thisTime;
+
+    ownWave = &effectTasks[currentEffectTask];
+    if (!ownWave->frame) {
+        ifritStripPointer = (IfritScreenStrip *)ifritScreenStrips;
+        for (stripNow = 0; stripNow < 21; stripNow++) {
+            row = stripNow * 8;
+            bottomRow = stripNow < 20 ? stripNow * 8 + 8 : 166;
+            ifritStripPointer->tag = 0x9000000;
+            ifritStripPointer->colour = 0x2e8080ff;
+            ifritStripPointer->texturePage = 268;
+            ifritStripPointer->u2 = 1;
+            ifritStripPointer->u0 = 1;
+            ifritStripPointer->u3 = 254;
+            ifritStripPointer->u1 = 254;
+            ifritStripPointer->v1 = row;
+            ifritStripPointer->v0 = row;
+            ifritStripPointer->v3 = bottomRow;
+            ifritStripPointer->v2 = bottomRow;
+            ifritStripPointer->y1 = row * battlePixelScale + *(int *)&battleViewY;
+            ifritStripPointer->y0 = ifritStripPointer->y1;
+            ifritStripPointer->y3 = bottomRow * battlePixelScale + *(int *)&battleViewY;
+            ifritStripPointer->y2 = ifritStripPointer->y3;
+            ifritStripPointer++;
+        }
+        for (stripNow = 0; stripNow < 11; stripNow++) {
+            row = stripNow * 8;
+            bottomRow = stripNow * 8 + 8;
+            ifritStripPointer->tag = 0x9000000;
+            ifritStripPointer->colour = 0x2e8080ff;
+            ifritStripPointer->texturePage = 268;
+            ifritStripPointer->u2 = 1;
+            ifritStripPointer->u0 = 1;
+            ifritStripPointer->u3 = 64;
+            ifritStripPointer->u1 = 64;
+            if (!stripNow) {
+                ifritStripPointer->v1 = 1;
+                ifritStripPointer->v0 = 1;
             } else {
-                D_00BBDD20->f15 = local_14a;
-                D_00BBDD20->f0D = local_14a;
+                ifritStripPointer->v1 = row;
+                ifritStripPointer->v0 = row;
             }
-            D_00BBDD20->f25 = local_18p;
-            D_00BBDD20->f1D = local_18p;
-            D_00BBDD20->f12 = local_14a * D_0099E858 + *(int *)&D_0099C400;
-            D_00BBDD20->f0A = D_00BBDD20->f12;
-            D_00BBDD20->f22 = local_18p * D_0099E858 + *(int *)&D_0099C400;
-            D_00BBDD20->f1A = D_00BBDD20->f22;
-            D_00BBDD20++;
+            ifritStripPointer->v3 = bottomRow;
+            ifritStripPointer->v2 = bottomRow;
+            ifritStripPointer->y1 = row * battlePixelScale + *(int *)&battleViewY;
+            ifritStripPointer->y0 = ifritStripPointer->y1;
+            ifritStripPointer->y3 = bottomRow * battlePixelScale + *(int *)&battleViewY;
+            ifritStripPointer->y2 = ifritStripPointer->y3;
+            ifritStripPointer++;
         }
-        for (local_10n = 0; local_10n < 10; local_10n++) {
-            local_14a = local_10n * 8;
-            local_18p = local_10n < 9 ? local_10n * 8 + 8 : 78;
-            D_00BBDD20->f00 = 0x9000000;
-            D_00BBDD20->f04 = 0x2e8080ff;
-            D_00BBDD20->f16 = 268;
-            D_00BBDD20->f1C = 1;
-            D_00BBDD20->f0C = 1;
-            D_00BBDD20->f24 = 64;
-            D_00BBDD20->f14 = 64;
-            if (!local_10n) {
-                D_00BBDD20->f15 = 1;
-                D_00BBDD20->f0D = 1;
+        for (stripNow = 0; stripNow < 10; stripNow++) {
+            row = stripNow * 8;
+            bottomRow = stripNow < 9 ? stripNow * 8 + 8 : 78;
+            ifritStripPointer->tag = 0x9000000;
+            ifritStripPointer->colour = 0x2e8080ff;
+            ifritStripPointer->texturePage = 268;
+            ifritStripPointer->u2 = 1;
+            ifritStripPointer->u0 = 1;
+            ifritStripPointer->u3 = 64;
+            ifritStripPointer->u1 = 64;
+            if (!stripNow) {
+                ifritStripPointer->v1 = 1;
+                ifritStripPointer->v0 = 1;
             } else {
-                D_00BBDD20->f15 = local_14a;
-                D_00BBDD20->f0D = local_14a;
+                ifritStripPointer->v1 = row;
+                ifritStripPointer->v0 = row;
             }
-            D_00BBDD20->f25 = local_18p;
-            D_00BBDD20->f1D = local_18p;
-            D_00BBDD20->f12 = (local_14a + 88) * D_0099E858 + *(int *)&D_0099C400;
-            D_00BBDD20->f0A = D_00BBDD20->f12;
-            D_00BBDD20->f22 = (local_18p + 88) * D_0099E858 + *(int *)&D_0099C400;
-            D_00BBDD20->f1A = D_00BBDD20->f22;
-            D_00BBDD20++;
+            ifritStripPointer->v3 = bottomRow;
+            ifritStripPointer->v2 = bottomRow;
+            ifritStripPointer->y1 = (row + 88) * battlePixelScale + *(int *)&battleViewY;
+            ifritStripPointer->y0 = ifritStripPointer->y1;
+            ifritStripPointer->y3 = (bottomRow + 88) * battlePixelScale + *(int *)&battleViewY;
+            ifritStripPointer->y2 = ifritStripPointer->y3;
+            ifritStripPointer++;
         }
-        local_24d[0] = 0;
-        local_24d[1] = 0;
-        local_20e[0] = 256;
-        local_20e[1] = 166;
-        local_2Ci[0] = 512;
-        local_2Ci[1] = 0;
-        local_28g[0] = 65;
-        local_28g[1] = 88;
-        local_34h[0] = 512;
-        local_34h[1] = 176;
-        local_30i[0] = 65;
-        local_30i[1] = 88;
-        switch (D_0099E20C) {
+        leftCorner[0] = 0;
+        leftCorner[1] = 0;
+        leftSize[0] = 256;
+        leftSize[1] = 166;
+        theUpperPlace[0] = 512;
+        theUpperPlace[1] = 0;
+        upperSize[0] = 65;
+        upperSize[1] = 88;
+        lowerPlace[0] = 512;
+        lowerPlace[1] = 176;
+        lowerSize[0] = 65;
+        lowerSize[1] = 88;
+        switch (battleResolutionMode) {
         case 0:
-            local_2Ci[0] = 256;
-            local_34h[0] = 256;
-            local_34h[1] = 88;
+            theUpperPlace[0] = 256;
+            lowerPlace[0] = 256;
+            lowerPlace[1] = 88;
             break;
         case 1:
-            local_24d[0] = D_0099C3FC;
-            local_24d[1] = D_0099C400;
-            local_2Ci[0] = *(int *)&D_0099C3FC + 256;
-            local_2Ci[1] = D_0099C400;
-            local_34h[0] = *(int *)&D_0099C3FC + 256;
-            local_34h[1] = *(int *)&D_0099C400 + 88;
+            leftCorner[0] = battleViewX;
+            leftCorner[1] = battleViewY;
+            theUpperPlace[0] = *(int *)&battleViewX + 256;
+            theUpperPlace[1] = battleViewY;
+            lowerPlace[0] = *(int *)&battleViewX + 256;
+            lowerPlace[1] = *(int *)&battleViewY + 88;
             break;
         default:
-            local_24d[0] = 0;
-            local_24d[1] = 0;
-            local_2Ci[0] = 512;
-            local_2Ci[1] = 0;
-            local_34h[0] = 512;
-            local_34h[1] = 176;
+            leftCorner[0] = 0;
+            leftCorner[1] = 0;
+            theUpperPlace[0] = 512;
+            theUpperPlace[1] = 0;
+            lowerPlace[0] = 512;
+            lowerPlace[1] = 176;
         }
-        if (D_0099F688) {
-            local_38j = func_0042989E();
-            if (local_38j) {
-                if (!D_0099E240) {
-                    local_38j->f108 = 0;
+        if (battleResources) {
+            ownCopy = TakeEffectTexture();
+            if (ownCopy) {
+                if (!battleScreenCopyOption) {
+                    ownCopy->copyKind = 0;
                 }
-                local_38j->f00 = 0;
-                local_38j->fC8 = 1;
-                local_38j->fCC = 12;
-                local_38j->fD0 = 4;
-                local_38j->fDC = local_24d[0];
-                local_38j->fE0 = local_24d[1];
-                local_38j->fE4 = local_20e[0];
-                local_38j->fE8 = local_20e[1];
-                local_38j->f10C = D_0099E858;
-                local_38j->f110 = D_0099E858;
-                D_008B60B4 = local_38j->f114;
+                ownCopy->source = 0;
+                ownCopy->colourKeyOn = 1;
+                ownCopy->textureKind = 12;
+                ownCopy->blendKind = 4;
+                ownCopy->left = leftCorner[0];
+                ownCopy->top = leftCorner[1];
+                ownCopy->width = leftSize[0];
+                ownCopy->height = leftSize[1];
+                ownCopy->stepX = battlePixelScale;
+                ownCopy->stepY = battlePixelScale;
+                ifritLeftCopySlot = ownCopy->slot;
             }
-            local_38j = func_0042989E();
-            if (local_38j) {
-                local_38j->f108 = 0;
-                local_38j->f00 = 0;
-                local_38j->fC8 = 1;
-                local_38j->fCC = 12;
-                local_38j->fD0 = 4;
-                local_38j->fDC = local_2Ci[0];
-                local_38j->fE0 = local_2Ci[1];
-                local_38j->fE4 = local_28g[0];
-                local_38j->fE8 = local_28g[1];
-                local_38j->f10C = D_0099E858;
-                local_38j->f110 = D_0099E858;
-                D_008B60B8 = local_38j->f114;
+            ownCopy = TakeEffectTexture();
+            if (ownCopy) {
+                ownCopy->copyKind = 0;
+                ownCopy->source = 0;
+                ownCopy->colourKeyOn = 1;
+                ownCopy->textureKind = 12;
+                ownCopy->blendKind = 4;
+                ownCopy->left = theUpperPlace[0];
+                ownCopy->top = theUpperPlace[1];
+                ownCopy->width = upperSize[0];
+                ownCopy->height = upperSize[1];
+                ownCopy->stepX = battlePixelScale;
+                ownCopy->stepY = battlePixelScale;
+                ifritUpperCopySlot = ownCopy->slot;
             }
-            local_38j = func_0042989E();
-            if (local_38j) {
-                local_38j->f108 = 0;
-                local_38j->f00 = 0;
-                local_38j->fC8 = 1;
-                local_38j->fCC = 12;
-                local_38j->fD0 = 1;
-                local_38j->fD0 = 4;
-                local_38j->fDC = local_34h[0];
-                local_38j->fE0 = local_34h[1];
-                local_38j->fE4 = local_30i[0];
-                local_38j->fE8 = local_30i[1];
-                local_38j->f10C = D_0099E858;
-                local_38j->f110 = D_0099E858;
-                D_008B60BC = local_38j->f114;
+            ownCopy = TakeEffectTexture();
+            if (ownCopy) {
+                ownCopy->copyKind = 0;
+                ownCopy->source = 0;
+                ownCopy->colourKeyOn = 1;
+                ownCopy->textureKind = 12;
+                ownCopy->blendKind = 1;
+                ownCopy->blendKind = 4;
+                ownCopy->left = lowerPlace[0];
+                ownCopy->top = lowerPlace[1];
+                ownCopy->width = lowerSize[0];
+                ownCopy->height = lowerSize[1];
+                ownCopy->stepX = battlePixelScale;
+                ownCopy->stepY = battlePixelScale;
+                ifritLowerCopySlot = ownCopy->slot;
             }
         }
     }
-    local_4i = local_8h->f02;
-    if (local_4i < 5) {
-        local_1Cf = local_4i * 127 / 5 + 128;
+    thisTime = ownWave->frame;
+    if (thisTime < 5) {
+        red = thisTime * 127 / 5 + 128;
     } else {
-        local_4i -= 5;
-        if (local_4i < 5) {
-            local_1Cf = local_4i * -127 / 5 + 255;
+        thisTime -= 5;
+        if (thisTime < 5) {
+            red = thisTime * -127 / 5 + 255;
         } else {
-            local_8h->f00 = 0xffff;
+            ownWave->state = 0xffff;
             return;
         }
     }
-    if (local_8h->f02) {
-        func_005BD3A6(local_1Cf - 128, 0, 0);
-        D_00BBDD20 = (P_00BBDD20 *)D_00BBD690;
-        for (local_Cj = 0; local_Cj < 21; local_Cj++) {
-            local_14a = local_Cj * 8;
-            local_18p = local_Cj < 20 ? local_Cj * 8 + 8 : 166;
-            *(u8 *)((char *)D_00BBDD20 + 4) = local_1Cf;
-            D_00BBDD20->f08 = func_00661FF8((local_14a + local_8h->f02 * 8) * 64) + 512 >> 10;
-            D_00BBDD20->f10 = D_00BBDD20->f08 + 255;
-            D_00BBDD20->f18 = func_00661FF8((local_18p + local_8h->f02 * 8) * 64) + 512 >> 10;
-            D_00BBDD20->f20 = D_00BBDD20->f18 + 255;
-            D_00BBDD20->f08 = D_00BBDD20->f08 * D_0099E858 + *(int *)&D_0099C3FC;
-            D_00BBDD20->f10 = D_00BBDD20->f10 * D_0099E858 + *(int *)&D_0099C3FC;
-            D_00BBDD20->f18 = D_00BBDD20->f18 * D_0099E858 + *(int *)&D_0099C3FC;
-            D_00BBDD20->f20 = D_00BBDD20->f20 * D_0099E858 + *(int *)&D_0099C3FC;
-            func_00666D6A(11, 4, func_00429924(D_008B60B4));
-            func_00666D6A(11, 1, func_00429924(D_008B60B4));
-            func_006669F7(0.1f, 1.0f);
-            func_00669EEE((S_00669EEE_m64 *)D_00BBDD20);
-            D_00BBDD20++;
+    if (ownWave->frame) {
+        AddScreenColour(red - 128, 0, 0);
+        ifritStripPointer = (IfritScreenStrip *)ifritScreenStrips;
+        for (drawnStrip = 0; drawnStrip < 21; drawnStrip++) {
+            row = drawnStrip * 8;
+            bottomRow = drawnStrip < 20 ? drawnStrip * 8 + 8 : 166;
+            *(u8 *)((char *)ifritStripPointer + 4) = red;
+            ifritStripPointer->x0 = PsxSin((row + ownWave->frame * 8) * 64) + 512 >> 10;
+            ifritStripPointer->x1 = ifritStripPointer->x0 + 255;
+            ifritStripPointer->x2 = PsxSin((bottomRow + ownWave->frame * 8) * 64) + 512 >> 10;
+            ifritStripPointer->x3 = ifritStripPointer->x2 + 255;
+            ifritStripPointer->x0 = ifritStripPointer->x0 * battlePixelScale + *(int *)&battleViewX;
+            ifritStripPointer->x1 = ifritStripPointer->x1 * battlePixelScale + *(int *)&battleViewX;
+            ifritStripPointer->x2 = ifritStripPointer->x2 * battlePixelScale + *(int *)&battleViewX;
+            ifritStripPointer->x3 = ifritStripPointer->x3 * battlePixelScale + *(int *)&battleViewX;
+            SetPrimitiveSprite(11, 4, (int)GetEffectTexture(ifritLeftCopySlot));
+            SetPrimitiveSprite(11, 1, (int)GetEffectTexture(ifritLeftCopySlot));
+            SetPrimitiveDepth(0.1f, 1.0f);
+            DrawPsxPrimitive((PsxPacket *)ifritStripPointer);
+            ifritStripPointer++;
         }
-        for (local_Cj = 0; local_Cj < 11; local_Cj++) {
-            local_14a = local_Cj * 8;
-            local_18p = local_Cj * 8 + 8;
-            *(u8 *)((char *)D_00BBDD20 + 4) = local_1Cf;
-            D_00BBDD20->f08 = (func_00661FF8((local_14a + local_8h->f02 * 8) * 64) + 512 >> 10) + 255;
-            D_00BBDD20->f10 = D_00BBDD20->f08 + 65;
-            D_00BBDD20->f18 = (func_00661FF8((local_18p + local_8h->f02 * 8) * 64) + 512 >> 10) + 255;
-            D_00BBDD20->f20 = D_00BBDD20->f18 + 65;
-            D_00BBDD20->f08 = D_00BBDD20->f08 * D_0099E858 + *(int *)&D_0099C3FC;
-            D_00BBDD20->f10 = D_00BBDD20->f10 * D_0099E858 + *(int *)&D_0099C3FC;
-            D_00BBDD20->f18 = D_00BBDD20->f18 * D_0099E858 + *(int *)&D_0099C3FC;
-            D_00BBDD20->f20 = D_00BBDD20->f20 * D_0099E858 + *(int *)&D_0099C3FC;
-            func_00666D6A(11, 4, func_00429924(D_008B60B8));
-            func_00666D6A(11, 1, func_00429924(D_008B60B8));
-            func_006669F7(0.1f, 1.0f);
-            func_00669EEE((S_00669EEE_m64 *)D_00BBDD20);
-            D_00BBDD20++;
+        for (drawnStrip = 0; drawnStrip < 11; drawnStrip++) {
+            row = drawnStrip * 8;
+            bottomRow = drawnStrip * 8 + 8;
+            *(u8 *)((char *)ifritStripPointer + 4) = red;
+            ifritStripPointer->x0 = (PsxSin((row + ownWave->frame * 8) * 64) + 512 >> 10) + 255;
+            ifritStripPointer->x1 = ifritStripPointer->x0 + 65;
+            ifritStripPointer->x2 = (PsxSin((bottomRow + ownWave->frame * 8) * 64) + 512 >> 10) + 255;
+            ifritStripPointer->x3 = ifritStripPointer->x2 + 65;
+            ifritStripPointer->x0 = ifritStripPointer->x0 * battlePixelScale + *(int *)&battleViewX;
+            ifritStripPointer->x1 = ifritStripPointer->x1 * battlePixelScale + *(int *)&battleViewX;
+            ifritStripPointer->x2 = ifritStripPointer->x2 * battlePixelScale + *(int *)&battleViewX;
+            ifritStripPointer->x3 = ifritStripPointer->x3 * battlePixelScale + *(int *)&battleViewX;
+            SetPrimitiveSprite(11, 4, (int)GetEffectTexture(ifritUpperCopySlot));
+            SetPrimitiveSprite(11, 1, (int)GetEffectTexture(ifritUpperCopySlot));
+            SetPrimitiveDepth(0.1f, 1.0f);
+            DrawPsxPrimitive((PsxPacket *)ifritStripPointer);
+            ifritStripPointer++;
         }
-        for (local_Cj = 0; local_Cj < 10; local_Cj++) {
-            local_14a = local_Cj * 8 + 88;
-            local_18p = local_Cj < 9 ? local_Cj * 8 + 96 : 166;
-            *(u8 *)((char *)D_00BBDD20 + 4) = local_1Cf;
-            D_00BBDD20->f08 = (func_00661FF8((local_14a + local_8h->f02 * 8) * 64) + 512 >> 10) + 255;
-            D_00BBDD20->f10 = D_00BBDD20->f08 + 65;
-            D_00BBDD20->f18 = (func_00661FF8((local_18p + local_8h->f02 * 8) * 64) + 512 >> 10) + 255;
-            D_00BBDD20->f20 = D_00BBDD20->f18 + 65;
-            D_00BBDD20->f08 = D_00BBDD20->f08 * D_0099E858 + *(int *)&D_0099C3FC;
-            D_00BBDD20->f10 = D_00BBDD20->f10 * D_0099E858 + *(int *)&D_0099C3FC;
-            D_00BBDD20->f18 = D_00BBDD20->f18 * D_0099E858 + *(int *)&D_0099C3FC;
-            D_00BBDD20->f20 = D_00BBDD20->f20 * D_0099E858 + *(int *)&D_0099C3FC;
-            func_00666D6A(11, 4, func_00429924(D_008B60BC));
-            func_00666D6A(11, 1, func_00429924(D_008B60BC));
-            func_006669F7(0.1f, 1.0f);
-            func_00669EEE((S_00669EEE_m64 *)D_00BBDD20);
-            D_00BBDD20++;
+        for (drawnStrip = 0; drawnStrip < 10; drawnStrip++) {
+            row = drawnStrip * 8 + 88;
+            bottomRow = drawnStrip < 9 ? drawnStrip * 8 + 96 : 166;
+            *(u8 *)((char *)ifritStripPointer + 4) = red;
+            ifritStripPointer->x0 = (PsxSin((row + ownWave->frame * 8) * 64) + 512 >> 10) + 255;
+            ifritStripPointer->x1 = ifritStripPointer->x0 + 65;
+            ifritStripPointer->x2 = (PsxSin((bottomRow + ownWave->frame * 8) * 64) + 512 >> 10) + 255;
+            ifritStripPointer->x3 = ifritStripPointer->x2 + 65;
+            ifritStripPointer->x0 = ifritStripPointer->x0 * battlePixelScale + *(int *)&battleViewX;
+            ifritStripPointer->x1 = ifritStripPointer->x1 * battlePixelScale + *(int *)&battleViewX;
+            ifritStripPointer->x2 = ifritStripPointer->x2 * battlePixelScale + *(int *)&battleViewX;
+            ifritStripPointer->x3 = ifritStripPointer->x3 * battlePixelScale + *(int *)&battleViewX;
+            SetPrimitiveSprite(11, 4, (int)GetEffectTexture(ifritLowerCopySlot));
+            SetPrimitiveSprite(11, 1, (int)GetEffectTexture(ifritLowerCopySlot));
+            SetPrimitiveDepth(0.1f, 1.0f);
+            DrawPsxPrimitive((PsxPacket *)ifritStripPointer);
+            ifritStripPointer++;
         }
     }
-    if (!D_00DB2454) {
-        local_8h->f02++;
+    if (!battlePaused) {
+        ownWave->frame++;
     }
 }
 
-/* @draft 0x00596672 ff7 func_00596672 */
-void func_00596672(void)
+/* WHAT IT DOES: Moves Ifrit through his scene.
+ * HOW: He rises 2000 units in 30 frames and waits for 100. For 15 frames he draws back a
+ *      little, for 3 he throws himself forward and down, and for 20 he runs 30,000 units
+ *      through the targets together with the fire. The place is turned by the scene's matrix.
+ * Entry: none; reads the running effect task.
+ * Exit: the place of the summon is set. */
+/* @implements 0x00596672 ff7 MoveIfrit */
+void MoveIfrit(void)
 {
-    S_00596672_m8 *local_8a;
-    int local_4i;
+    EffectTask *movement;
+    int time;
 
-    local_8a = (S_00596672_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00BBDE38 & 1)) {
-        D_00BBDE38 |= 1;
-        D_00BBDD58 = (P_00BBDD58 *)func_00660AC0(0);
+    movement = &effectTasks[currentEffectTask];
+    if (!(ifritMoveWorkReady & 1)) {
+        ifritMoveWorkReady |= 1;
+        ifritMoveWork = GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i = local_8a->f02;
-        if (local_4i < 30) {
-            D_00BBDE12 = local_4i * -0x7d0 / 30;
+        time = movement->frame;
+        if (time < 30) {
+            ifritY = time * -0x7d0 / 30;
         } else {
-            local_4i -= 30;
-            if (local_4i < 100) {
+            time -= 30;
+            if (time < 100) {
             } else {
-                local_4i -= 100;
-                if (local_4i < 15) {
-                    D_00BBDE10 = D_00BBDE10;
-                    D_00BBDE12 += -10;
-                    D_00BBDE14 += 0xffec;
+                time -= 100;
+                if (time < 15) {
+                    ifritX = ifritX;
+                    ifritY += -10;
+                    ifritZ += 0xffec;
                 } else {
-                    local_4i -= 15;
-                    if (local_4i < 3) {
-                        D_00BBDE10 = D_00BBDE10;
-                        D_00BBDE12 += 1000;
-                        D_00BBDE14 += 0x7d0;
+                    time -= 15;
+                    if (time < 3) {
+                        ifritX = ifritX;
+                        ifritY += 1000;
+                        ifritZ += 0x7d0;
                     } else {
-                        local_4i -= 3;
-                        if (local_4i < 20) {
-                            D_00BBDE10 = 0;
-                            D_00BBDE12 = 500;
-                            D_00BBDE14 = local_4i * 0x7530 / 20 - 0x1388;
+                        time -= 3;
+                        if (time < 20) {
+                            ifritX = 0;
+                            ifritY = 500;
+                            ifritZ = time * 0x7530 / 20 - 0x1388;
                         } else {
-                            local_8a->f00 = 0xffff;
+                            movement->state = 0xffff;
                             return;
                         }
                     }
                 }
             }
         }
-        func_00663133((S_00663133_8 *)D_00BBDE18);
-        func_006631C7((S_00660E0B_8 *)D_00BBDE18);
-        func_0066298C((P_009E5084 *)&D_00BBDE10, (P_00A21A58 *)D_00BBDD58, (int *)((int)D_00BBDD58 + 16));
-        D_00BD7A52 = D_00BBDD58->f00;
-        D_00BD7A54 = D_00BBDD58->f04;
-        D_00BD7A56 = D_00BBDD58->f08;
-        local_8a->f02++;
+        PsxSetRotMatrix((PsxTurnMatrix *)ifritSceneMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)ifritSceneMatrix);
+        PsxRotTrans((EffectScratchVector *)&ifritX, (EffectScratchWork *)ifritMoveWork, (int *)((int)ifritMoveWork + 16));
+        summonActorX = ifritMoveWork->corner0X;
+        summonActorY = ifritMoveWork->corner0Z;
+        summonActorZ = ifritMoveWork->corner1X;
+        movement->frame++;
     }
 }
 
-/* @draft 0x00596853 ff7 func_00596853 */
-void func_00596853(void)
+/* WHAT IT DOES: Draws the fire that gathers around Ifrit before he runs at the targets.
+ * HOW: For 15 frames it draws back with him and gets brighter, for 3 it goes forward with him.
+ *      It turns faster and faster and gets longer. Every second frame is drawn darker, which
+ *      makes it flicker.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00596853 ff7 RunIfritGatheringFire */
+void RunIfritGatheringFire(void)
 {
-    int local_Cb;
-    S_00596853_m8 *local_8;
-    int local_4i;
+    int fade;
+    EffectTask *fire;
+    int time;
 
-    local_8 = (S_00596853_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00BBD684 & 1)) {
-        D_00BBD684 |= 1;
-        D_00BBDD74 = func_00660AC0(0);
+    fire = &effectTasks[currentEffectTask];
+    if (!(ifritGatheringWorkReady & 1)) {
+        ifritGatheringWorkReady |= 1;
+        ifritGatheringWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    local_Cb = local_8->f02 & 1 ? 0 : 0x800;
-    local_4i = local_8->f02;
-    if (local_4i < 15) {
-        local_Cb = (local_Cb - 0x1000) * local_4i / 15 + 0x1000;
-        if (!D_00DB2454) {
-            D_00BBD662 = D_00BBD662;
-            D_00BBD666 -= 10;
-            D_00BBD66A -= 20;
+    fade = fire->frame & 1 ? 0 : 0x800;
+    time = fire->frame;
+    if (time < 15) {
+        fade = (fade - 0x1000) * time / 15 + 0x1000;
+        if (!battlePaused) {
+            ifritGatheringX = ifritGatheringX;
+            ifritGatheringY -= 10;
+            ifritGatheringZ -= 20;
         }
     } else {
-        local_4i -= 15;
-        if (local_4i < 3) {
-            local_Cb = 0;
-            if (!D_00DB2454) {
-                D_00BBD662 = D_00BBD662;
-                D_00BBD666 += 1000;
-                D_00BBD66A += 0x7d0;
+        time -= 15;
+        if (time < 3) {
+            fade = 0;
+            if (!battlePaused) {
+                ifritGatheringX = ifritGatheringX;
+                ifritGatheringY += 1000;
+                ifritGatheringZ += 0x7d0;
             }
         } else {
-            local_8->f00 = 0xffff;
+            fire->state = 0xffff;
             return;
         }
     }
-    func_00662598((P_009E5084 *)&D_00BBDD68, (S_005D2B8F_C *)&D_00BBD650);
-    func_00662E50((S_005D2B8F_C *)&D_00BBD650, (P_00A97BB4 *)&D_00BBDDA0);
-    func_00661945((S_005D2B8F_C *)D_00BBDD78, (char *)&D_00BBD650, (S_00660E0B_8 *)D_00BBDD74);
-    func_00663133((S_00663133_8 *)D_00BBDD74);
-    func_006631C7((S_00660E0B_8 *)D_00BBDD74);
-    func_00662E1F(0, 0, 0);
-    D_008B63BA = local_Cb;
-    func_00666D40();
-    func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(15, D_00BBDE3C));
-    func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(16, D_00BBDE3C));
-    func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(17, D_00BBDE3C));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(18, D_00BBDE3C));
-    D_00BEC990 = func_0059436B((S_0059436B_8 *)D_008B63B0, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f02++;
-        D_00BBDD6C += local_8->f02 * 48 / 18 + 16;
-        D_00BBDDA8 = local_8->f02 * 0x700 / 15 + 256;
+    PsxRotMatrixYXZ((EffectScratchVector *)&ifritGatheringPitch, (PsxMatrix *)&ifritGatheringMatrix);
+    PsxScaleMatrix((PsxMatrix *)&ifritGatheringMatrix, (ScaleWork *)&ifritGatheringSizeX);
+    PsxCompMatrix((PsxMatrix *)ifritSceneView, (char *)&ifritGatheringMatrix, (PsxMatrixNode *)ifritGatheringWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)ifritGatheringWork);
+    PsxSetTransMatrix((PsxMatrixNode *)ifritGatheringWork);
+    PsxSetFarColour(0, 0, 0);
+    ifritGatheringFade = fade;
+    UpdateGteMatrices();
+    SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(15, ifritSet));
+    SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(16, ifritSet));
+    SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(17, ifritSet));
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(18, ifritSet));
+    battlePacketPointer = (PsxTexturedPacket *)DrawIfritMesh((IfritMeshRequest *)ifritGatheringRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    if (!battlePaused) {
+        fire->frame++;
+        ifritGatheringRoll += fire->frame * 48 / 18 + 16;
+        ifritGatheringSizeZ = fire->frame * 0x700 / 15 + 256;
     }
 }
 
-/* @draft 0x00596AEE ff7 func_00596AEE */
-void func_00596AEE(void)
+/* WHAT IT DOES: Draws one of the five flames that turn at Ifrit's height.
+ * HOW: Gets brighter for 10 frames and fades for 10. Its width follows half a sine wave up to
+ *      four times its size, its height stays. It turns by 128 a frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00596AEE ff7 RunIfritFlameRing */
+void RunIfritFlameRing(void)
 {
-    int local_Cb;
-    S_00596AEE_m8 *local_8;
-    int local_4i;
+    int theProgress;
+    ShownEffectTask *flame;
+    int time;
 
-    local_8 = (S_00596AEE_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00BBDDD8 & 1)) {
-        D_00BBDDD8 |= 1;
-        D_00BBDD5C = (S_00660E0B_8 *)func_00660AC0(0);
+    flame = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(ifritRingWorkReady & 1)) {
+        ifritRingWorkReady |= 1;
+        ifritRingWork = (PsxMatrixNode *)GetScratchpad(0);
     }
-    D_008B63C0 = func_00688905(13, D_00BBDE3C);
-    local_4i = local_8->f02;
-    if (local_4i < 10) {
-        D_008B63CA = local_4i * -0x1000 / 10 + 0x1000;
+    ifritRingRequest = GetDrawingOfSet(13, ifritSet);
+    time = flame->frame;
+    if (time < 10) {
+        ifritRingFade = time * -0x1000 / 10 + 0x1000;
     } else {
-        local_4i -= 10;
-        if (local_4i < 10) {
-            D_008B63CA = (local_4i << 12) / 10;
+        time -= 10;
+        if (time < 10) {
+            ifritRingFade = (time << 12) / 10;
         } else {
-            local_8->f00 = 0xffff;
+            flame->state = 0xffff;
             return;
         }
     }
-    local_Cb = (local_8->f02 << 12) / 20;
-    D_00BBDD5C->f26 = local_8->f14 * ((func_00661FF8(local_Cb / 4) * 0x3000 >> 12) + 0x1000) >> 12;
-    D_00BBDD5C->f1E = D_00BBDD5C->f26;
-    D_00BBDD5C->f22 = local_8->f14;
-    func_00662598((P_009E5084 *)((int)local_8 + 12), (S_005D2B8F_C *)D_00BBDD5C);
-    D_00BBDD5C->f12 = local_8->f04;
-    D_00BBDD5C->f16 = local_8->f06;
-    D_00BBDD5C->f1A = local_8->f08;
-    func_00662E50((S_005D2B8F_C *)D_00BBDD5C, (P_00A97BB4 *)((int)D_00BBDD5C + 30));
-    func_00661945((S_005D2B8F_C *)D_00BBDD78, (char *)D_00BBDD5C, D_00BBDD5C);
-    func_00663133((S_00663133_8 *)D_00BBDD5C);
-    func_006631C7(D_00BBDD5C);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008B63C0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f02++;
-        local_8->f0E += 128;
+    theProgress = (flame->frame << 12) / 20;
+    ifritRingWork->scaleZ = flame->valueC * ((PsxSin(theProgress / 4) * 0x3000 >> 12) + 0x1000) >> 12;
+    ifritRingWork->scaleX = ifritRingWork->scaleZ;
+    ifritRingWork->scaleY = flame->valueC;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)flame + 12), (PsxMatrix *)ifritRingWork);
+    ifritRingWork->transX = flame->x;
+    ifritRingWork->transY = flame->y;
+    ifritRingWork->transZ = flame->z;
+    PsxScaleMatrix((PsxMatrix *)ifritRingWork, (ScaleWork *)((int)ifritRingWork + 30));
+    PsxCompMatrix((PsxMatrix *)ifritSceneView, (char *)ifritRingWork, ifritRingWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)ifritRingWork);
+    PsxSetTransMatrix(ifritRingWork);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&ifritRingRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        flame->frame++;
+        flame->stepY += 128;
     }
 }
 
-/* @draft 0x00596D15 ff7 func_00596D15 */
-void func_00596D15(void)
+/* WHAT IT DOES: Moves and draws a spark of fire that comes out of Ifrit.
+ * HOW: A picture of 16 frames that faces the camera. Its movement is turned by the scene's
+ *      matrix, loses a sixteenth a frame and is pushed a little along z.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00596D15 ff7 RunIfritBreathSpark */
+void RunIfritBreathSpark(void)
 {
-    S_00596D15_m4 *local_4i;
+    MovingEffectTask *spark;
 
-    local_4i = (S_00596D15_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00BBDD64 & 1)) {
-        D_00BBDD64 |= 1;
-        D_00BBDD70 = (P_00BADF18 *)func_00660AC0(0);
+    spark = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(ifritSparkWorkReady & 1)) {
+        ifritSparkWorkReady |= 1;
+        ifritSparkWork = (PointWork *)GetScratchpad(0);
     }
-    D_008B63D0 = func_00688985(14, D_00BBDE3C);
-    D_008B63D4 = func_00688945(14, D_00BBDE3C);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, 0);
-    D_008B63DC = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008B63D0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 16) {
-            local_4i->f00 = 0xffff;
+    ifritSparkRequest = GetSecondOfSet(14, ifritSet);
+    ifritSparkTexture = GetSpriteOfSet(14, ifritSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)spark + 4), spark->valueC, 0);
+    ifritSparkFrame = spark->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ifritSparkRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        spark->frame++;
+        if (spark->frame >= 16) {
+            spark->state = 0xffff;
         } else {
-            func_006617FF((S_005D2B8F_C *)D_00BBDE18, (P_009E5084 *)((int)local_4i + 12), D_00BBDD70);
-            local_4i->f04 -= D_00BBDD70->f00;
-            local_4i->f06 += D_00BBDD70->f02;
-            local_4i->f08 -= D_00BBDD70->f04;
-            local_4i->f0C = local_4i->f0C * 0xf00 >> 12;
-            local_4i->f0E = local_4i->f0E * 0xf00 >> 12;
-            local_4i->f10 = (local_4i->f10 * 0xf00 >> 12) + 5;
+            PsxApplyMatrixSV((PsxMatrix *)ifritSceneMatrix, (EffectScratchVector *)((int)spark + 12), ifritSparkWork);
+            spark->x -= ifritSparkWork->x;
+            spark->y += ifritSparkWork->y;
+            spark->z -= ifritSparkWork->z;
+            spark->stepX = spark->stepX * 0xf00 >> 12;
+            spark->stepY = spark->stepY * 0xf00 >> 12;
+            spark->stepZ = (spark->stepZ * 0xf00 >> 12) + 5;
         }
     }
 }

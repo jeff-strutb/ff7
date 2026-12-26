@@ -1,636 +1,730 @@
 #include "game.h"
 
-/* @draft 0x004F5240 ff7 func_004F5240 */
-void func_004F5240(void)
+/* WHAT IT DOES: Loads the drawings of the second heart card: 2 models, 2 sprites and a picture
+ *      from the folder special/heart2.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x004F5240 ff7 LoadHeartVortexDrawings */
+void LoadHeartVortexDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B3B3D4) {
-        local_E4o = 5;
-        local_4i = (S_00428FFC_mC *)D_0084D9F0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("special/heart2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B3B3D4, local_18e);
+    if (battleResources && !heartVortexDrawings) {
+        fileCount = 5;
+        files = heartVortexFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("special/heart2", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&heartVortexDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x004F52D0 ff7 func_004F52D0 */
-void func_004F52D0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the second heart card, an attack of an enemy that throws a playing card:
+ *      after the hit a vortex on the ground swallows the targets.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004F52D0 ff7 PlayHeartVortex */
+void PlayHeartVortex(int targetMask, int attacker)
 {
-    func_004F5240();
-    func_004F52EA(arg0, arg1);
+    LoadHeartVortexDrawings();
+    StartHeartVortex(targetMask, attacker);
 }
 
-/* @draft 0x004F52EA ff7 func_004F52EA */
-void func_004F52EA(int arg0, int arg1)
+/* WHAT IT DOES: Remembers who throws the card at whom and starts the first task of the second
+ *      heart card.
+ * HOW: Starts the task that changes the packet buffer of the effects each frame. The card is
+ *      thrown at the lowest slot of the mask only.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004F52EA ff7 StartHeartVortex */
+void StartHeartVortex(int targetMask, int attacker)
 {
-    int local_8a;
-    int local_4i;
+    int found;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    D_00B3AFE8 = arg0;
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B3AFB8 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    heartVortexTargets = targetMask;
+    slot = 0;
+    for (found = 0; slot < 10; slot++) {
+        if (targetMask & 1 << slot) {
+            found++;
+            if (found == 1) {
+                heartVortexTarget = slot;
             }
         }
     }
-    D_00B3AFF4 = arg1;
-    func_005BEBC0((int)func_004F537B);
+    heartVortexAttacker = attacker;
+    StartEffectTask((int)BeginHeartVortex);
 }
 
-/* @draft 0x004F537B ff7 func_004F537B */
-void func_004F537B(void)
+/* WHAT IT DOES: Starts the task that throws the card and the task that waits for its end.
+ * HOW: Runs once and ends itself. Both tasks get the place of the target; the places at the
+ *      attacker are noted as well.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F537B ff7 BeginHeartVortex */
+void BeginHeartVortex(void)
 {
-    s16 *local_Cb;
-    int local_8;
-    int local_4i;
+    s16 *newTask;
+    int targetPlace;
+    int targetPlaceZ;
 
-    local_Cb = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    *local_Cb = 0xffff;
-    func_005D2D70(D_00B3AFB8, D_00BD2828[D_00B3AFB8].f2B, (P_00BADF18 *)(int)&local_8);
-    local_Cb = (s16 *)(func_005BEBC0((int)func_004F541F) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)&local_8;
-    func_004F5DCC();
-    local_Cb = (s16 *)(func_005BEBC0((int)func_004F5E79) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)&local_8;
+    newTask = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    *newTask = 0xffff;
+    GetActorBonePosition(heartVortexTarget, battleActorStates[heartVortexTarget].centerPart, (PointWork *)&targetPlace);
+    newTask = (s16 *)(StartEffectTask((int)RunHeartVortexCard) * 32 + (int)&effectTasks[0].state);
+    *(Block8 *)((char *)newTask + 4) = *(Block8 *)&targetPlace;
+    NoteHeartVortexPlaces();
+    newTask = (s16 *)(StartEffectTask((int)AwaitHeartVortexEnd) * 32 + (int)&effectTasks[0].state);
+    *(Block8 *)((char *)newTask + 4) = *(Block8 *)&targetPlace;
 }
 
-/* @draft 0x004F541F ff7 func_004F541F */
-void func_004F541F(void)
+/* WHAT IT DOES: Runs the throw of the card of the second heart card.
+ * HOW: Frame 2 shows the card at the attacker, frame 24 brings it before the camera, frame 72
+ *      sends it from the camera to the target. The way from the camera to the target gives the
+ *      turn of the card and a step of a twelfth of the distance. Each part has its own sound.
+ *      The task ends at 90.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F541F ff7 RunHeartVortexCard */
+void RunHeartVortexCard(void)
 {
-    S_004F541F_m5C *local_5Cm;
-    int local_58[8];
-    S_004F541F_m38 *local_38h;
-    int local_34f;
-    int local_30d;
-    int local_2Ch;
-    int unused_28m[2];
-    int local_20c;
-    int local_1Cd;
-    int unused_18j[2];
-    int local_10o;
-    int local_Ck;
-    int unused_8l[2];
+    MovingEffectTask *newTask;
+    int turnMatrix[8];
+    EffectTask *task;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unusedStore[2];
+    int angle;
+    int distance_word;
+    int spare[2];
+    int turnAxis;
+    int oneAxisY;
+    int unused[2];
 
-    local_38h = (S_004F541F_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_38h->f02 == 2) {
-            local_5Cm = (S_004F541F_m5C *)(func_005BEBC0((int)func_004F56F0) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_5Cm + 4) = *(Block8 *)D_00B3AFD0;
-            local_1Cd = D_00BD2828[D_00B3AFF4].f168 - D_00B3AFD2;
-            if (local_1Cd < 0) {
-                local_1Cd *= -1;
+        if (task->frame == 2) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHeartVortexDrawnCard)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)heartVortexHandX;
+            distance_word = battleActorStates[heartVortexAttacker].y - heartVortexHandY;
+            if (distance_word < 0) {
+                distance_word *= -1;
             }
-            local_5Cm->f0A = local_1Cd;
-            local_5Cm->f0E = 0xfed4;
-            local_5Cm->f18 = 0x2000;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)D_00B3AFD0), 469);
+            newTask->valueA = distance_word;
+            newTask->stepY = 0xfed4;
+            newTask->valueD = 0x2000;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)heartVortexHandX), 469);
         }
-        if (local_38h->f02 == 24) {
-            local_5Cm = (S_004F541F_m5C *)(func_005BEBC0((int)func_004F5945) * 32 + (int)&D_00BECDC8[0].f00);
-            local_5Cm->f06 = 0xfef6;
-            local_5Cm->f0E = 33;
-            local_5Cm->f14 = 0;
-            func_005BFF63(32, 64, 470);
+        if (task->frame == 24) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHeartVortexScreenCard)];
+            newTask->y = 0xfef6;
+            newTask->stepY = 33;
+            newTask->valueC = 0;
+            PlayEffectSound(32, 64, 470);
         }
-        if (local_38h->f02 == 72) {
-            func_005D2D70(D_00B3AFB8, D_00BD2828[D_00B3AFB8].f2B, (P_00BADF18 *)((int)local_38h + 4));
-            local_34f = local_38h->f04 - D_00BE3808;
-            local_30d = 0;
-            local_2Ch = local_38h->f08 - D_00BE380C;
-            local_1Cd = func_00663370((P_00A21A58 *)(int)&local_34f, (P_00A21A58 *)(int)&local_34f);
-            local_1Cd = func_006631F6(local_1Cd) / 12;
-            local_20c = func_005D31B0((P_00A97BB4 *)D_0084DA58, (P_00A97BB4 *)(int)&local_34f, (P_00A21A58 *)(int)&local_10o);
-            func_005D3261(local_20c, (S_005D3261_C *)(int)local_58, (S_005D3261_10 *)(int)&local_10o);
-            func_00661763((S_005D2B8F_C *)(int)local_58, (P_00A21A58 *)D_0084DA58, (S_00661763_10 *)(int)&local_34f);
-            if (local_Ck < 0) {
-                local_20c *= -1;
+        if (task->frame == 72) {
+            GetActorBonePosition(heartVortexTarget, battleActorStates[heartVortexTarget].centerPart, (PointWork *)((int)task + 4));
+            directionX = task->x - cameraEyeX;
+            directionY = 0;
+            myDirectionZ = task->z - cameraEyeZ;
+            distance_word = PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+            distance_word = PsxSquareRoot0(distance_word) / 12;
+            angle = AngleBetweenVectors((ScaleWork *)heartVortexFrontVector, (ScaleWork *)&directionX, (EffectScratchWork *)&turnAxis);
+            BuildAxisAngleMatrix(angle, (PsxMatrix *)turnMatrix, (EffectScratchWork *)&turnAxis);
+            PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)heartVortexFrontVector, (EffectScratchWork *)&directionX);
+            if (oneAxisY < 0) {
+                angle *= -1;
             }
-            local_5Cm = (S_004F541F_m5C *)(func_005BEBC0((int)func_004F5B80) * 32 + (int)&D_00BECDC8[0].f00);
-            local_5Cm->f04 = D_00BE3808;
-            local_5Cm->f06 = local_38h->f06;
-            local_5Cm->f08 = D_00BE380C;
-            local_5Cm->f0C = local_1Cd * local_34f >> 12;
-            local_5Cm->f0E = 0;
-            local_5Cm->f10 = local_1Cd * local_2Ch >> 12;
-            local_5Cm->f14 = local_20c;
-            local_5Cm->f18 = 0x2666;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_38h + 4)), 471);
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHeartVortexFlyingCard)];
+            newTask->x = cameraEyeX;
+            newTask->y = task->y;
+            newTask->z = cameraEyeZ;
+            newTask->stepX = distance_word * directionX >> 12;
+            newTask->stepY = 0;
+            newTask->stepZ = distance_word * myDirectionZ >> 12;
+            newTask->valueC = angle;
+            newTask->valueD = 0x2666;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 471);
         }
-        if (local_38h->f02 >= 90) {
-            local_38h->f00 = 0xffff;
+        if (task->frame >= 90) {
+            task->state = 0xffff;
         }
-        local_38h->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F56F0 ff7 func_004F56F0 */
-void func_004F56F0(void)
+/* WHAT IT DOES: Draws the card that the attacker brings up and throws into the air.
+ * HOW: For 8 frames the card swings up from the ground under the hand of the attacker by a
+ *      quarter turn around the hand. Then it flies up, faster by a sixth each frame. Ends at
+ *      18.
+ * Entry: none; reads the running effect task; valueA is the height of the hand over the ground.
+ * Exit: nothing. */
+/* @implements 0x004F56F0 ff7 DrawHeartVortexDrawnCard */
+void DrawHeartVortexDrawnCard(void)
 {
-    S_004F56F0_m78 *local_78h;
-    s16 local_74j[2];
-    s16 local_70;
-    s16 local_6Ck[2];
-    s16 local_68e;
-    int unused_64p;
-    int local_60c;
-    int local_5Cg[8];
-    int local_3Ch[4];
-    int local_2Ce[2];
-    int local_24c[2];
-    s16 local_1Cc[2];
-    s16 local_18a;
-    S_005D1B14_8 *local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    ShownEffectTask *card;
+    s16 rollKept[2];
+    s16 rollZ;
+    s16 offsetNow[2];
+    s16 liftZ;
+    int notUsed;
+    int tipAngle;
+    int swingMatrix[8];
+    int matrixNow[4];
+    int matrixPlace[2];
+    int shiftZ[2];
+    s16 angles[2];
+    s16 oneTurnZ;
+    ModelDrawRequest *modelRequestNow;
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
 
-    local_78h = (S_004F56F0_m78 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_78h->f02 <= 8) {
-        local_60c = local_78h->f02 * 128;
+    card = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (card->frame <= 8) {
+        tipAngle = card->frame * 128;
     } else {
-        local_60c = 0x400;
+        tipAngle = 0x400;
     }
-    local_1Cc[0] = 0;
-    local_1Cc[1] = D_00B3AFD6;
-    local_18a = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Cc, (S_00663133_8 *)(int)local_3Ch);
-    func_005D3261(-local_60c, (S_005D3261_C *)(int)local_5Cg, (S_005D3261_10 *)D_0084DA68);
-    func_00661BF4((S_005D2B8F_C *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_5Cg);
-    local_6Ck[0] = 0;
-    local_6Ck[1] = local_78h->f0A;
-    local_68e = 0;
-    func_006617FF((S_005D2B8F_C *)(int)local_5Cg, (P_009E5084 *)(int)local_6Ck, (P_00BADF18 *)(int)local_6Ck);
-    local_74j[0] = 0;
-    local_74j[1] = 0;
-    local_70 = 0x800;
-    func_0066239E((P_00B3F1F0 *)(int)local_74j, (S_00663133_8 *)(int)local_3Ch);
-    func_00661BF4((S_005D2B8F_C *)(int)local_5Cg, (S_00660E0B_8 *)(int)local_3Ch);
-    *(int *)((char *)local_2Ce + 2) = local_78h->f04 + local_6Ck[0];
-    *(int *)((char *)local_2Ce + 6) = local_78h->f06 + local_6Ck[1];
-    *(int *)((char *)local_24c + 2) = local_78h->f08 + local_68e;
-    local_8i = local_78h->f18;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Ch, (P_00A97BB4 *)(int)&local_10o);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_3Ch);
-    func_00663133((S_00663133_8 *)(int)local_3Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ch);
-    local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14n->f00 = func_00688905(0, D_00B3B3D4);
-    local_14n->f04 = 0;
-    local_14n->f08 = 0;
-    local_14n->f0A = 128;
-    local_14n->f0C = 32;
-    local_14n->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14n, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_78h->f02 >= 18) {
-        local_78h->f00 = 0xffff;
+    angles[0] = 0;
+    angles[1] = heartVortexAttackerTurn;
+    oneTurnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)matrixNow);
+    BuildAxisAngleMatrix(-tipAngle, (PsxMatrix *)swingMatrix, (EffectScratchWork *)heartVortexSideVector);
+    PsxMulMatrix2((PsxMatrix *)matrixNow, (PsxMatrixNode *)swingMatrix);
+    offsetNow[0] = 0;
+    offsetNow[1] = card->valueA;
+    liftZ = 0;
+    PsxApplyMatrixSV((PsxMatrix *)swingMatrix, (EffectScratchVector *)offsetNow, (PointWork *)offsetNow);
+    rollKept[0] = 0;
+    rollKept[1] = 0;
+    rollZ = 0x800;
+    PsxRotMatrix((EffectScratchVector *)rollKept, (PsxTurnMatrix *)matrixNow);
+    PsxMulMatrix2((PsxMatrix *)swingMatrix, (PsxMatrixNode *)matrixNow);
+    *(int *)((char *)matrixPlace + 2) = card->x + offsetNow[0];
+    *(int *)((char *)matrixPlace + 6) = card->y + offsetNow[1];
+    *(int *)((char *)shiftZ + 2) = card->z + liftZ;
+    curScaleZ = card->valueD;
+    scaleY = curScaleZ;
+    scale = scaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixNow, (ScaleWork *)&scale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrixNow, (PsxMatrixNode *)matrixNow);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+    modelRequestNow = (ModelDrawRequest *)GetScratchpad(0);
+    modelRequestNow->model = GetDrawingOfSet(0, heartVortexDrawings);
+    modelRequestNow->flags = 0;
+    modelRequestNow->textureScroll = 0;
+    modelRequestNow->fade = 128;
+    modelRequestNow->texturePage = 32;
+    modelRequestNow->palette = 0;
+    effectPacketPointer = DrawEffectModel(modelRequestNow, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (card->frame >= 18) {
+        card->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_78h->f02 >= 8) {
-            local_78h->f06 += local_78h->f0E;
-            local_78h->f0E += local_78h->f0E / 6;
+        if (card->frame >= 8) {
+            card->y += card->stepY;
+            card->stepY += card->stepY / 6;
         }
-        local_78h->f02++;
+        card->frame++;
     }
 }
 
-/* @draft 0x004F5945 ff7 func_004F5945 */
-void func_004F5945(void)
+/* WHAT IT DOES: Draws the card large in front of the camera and turns it over.
+ * HOW: The place is counted from the camera, not from the battle. The card comes down from the
+ *      top in 8 frames, hangs swaying for 32 frames, turns half around in twelve of them, then
+ *      falls out of the picture faster and faster. Ends at 48.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F5945 ff7 DrawHeartVortexScreenCard */
+void DrawHeartVortexScreenCard(void)
 {
-    S_004F5945_m78 *local_78i;
-    s16 local_74g[2];
-    s16 local_70h;
-    int unused_6Cd[3];
-    int local_60c;
-    int local_5Cg[8];
-    int local_3Ce[4];
-    int local_2Cf[2];
-    int local_24a[2];
-    s16 local_1Ca[2];
-    s16 local_18o;
-    S_005D1B14_8 *local_14;
-    int unused_10g[4];
+    ShownEffectTask *card;
+    s16 tilt[2];
+    s16 tiltAngleZ;
+    int oneSpare[3];
+    int swayAngleNow;
+    int turnMatrixHere[8];
+    int cardMatrix[4];
+    int shiftXY[2];
+    int theShiftZ[2];
+    s16 curTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int unused[4];
 
-    local_78i = (S_004F5945_m78 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_74g[0] = 0x400;
-    local_74g[1] = 0;
-    local_70h = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_74g, (S_00663133_8 *)(int)local_3Ce);
-    *(int *)((char *)local_2Cf + 2) = 0;
-    *(int *)((char *)local_2Cf + 6) = local_78i->f06 - 40;
-    *(int *)((char *)local_24a + 2) = 896;
-    local_1Ca[0] = 0;
-    local_1Ca[1] = local_78i->f14;
-    local_18o = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ca, (S_00663133_8 *)(int)local_5Cg);
-    func_00661BF4((S_005D2B8F_C *)(int)local_5Cg, (S_00660E0B_8 *)(int)local_3Ce);
-    func_00663133((S_00663133_8 *)(int)local_3Ce);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ce);
-    local_14 = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14->f00 = func_00688905(0, D_00B3B3D4);
-    local_14->f04 = 0;
-    local_14->f08 = 0;
-    local_14->f0A = 128;
-    local_14->f0C = 32;
-    local_14->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_78i->f02 >= 48) {
-        local_78i->f00 = 0xffff;
+    card = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    tilt[0] = 0x400;
+    tilt[1] = 0;
+    tiltAngleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)tilt, (PsxTurnMatrix *)cardMatrix);
+    *(int *)((char *)shiftXY + 2) = 0;
+    *(int *)((char *)shiftXY + 6) = card->y - 40;
+    *(int *)((char *)theShiftZ + 2) = 896;
+    curTurn[0] = 0;
+    curTurn[1] = card->valueC;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curTurn, (PsxTurnMatrix *)turnMatrixHere);
+    PsxMulMatrix2((PsxMatrix *)turnMatrixHere, (PsxMatrixNode *)cardMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)cardMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)cardMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, heartVortexDrawings);
+    request->flags = 0;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (card->frame >= 48) {
+        card->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_78i->f02 < 8) {
-            local_78i->f06 += local_78i->f0E;
-            local_78i->f0E -= local_78i->f0E >> 5;
-            if (local_78i->f0E < 2) {
-                local_78i->f0E = 1;
+        if (card->frame < 8) {
+            card->y += card->stepY;
+            card->stepY -= card->stepY >> 5;
+            if (card->stepY < 2) {
+                card->stepY = 1;
             }
-        } else if (local_78i->f02 < 40) {
-            local_60c = (local_78i->f02 - 8) * 128;
-            local_78i->f06 = func_00661FF8(local_60c) * 24 >> 12;
-            if (local_78i->f02 >= 22 && local_78i->f02 < 34) {
-                local_78i->f14 -= 170;
+        } else if (card->frame < 40) {
+            swayAngleNow = (card->frame - 8) * 128;
+            card->y = PsxSin(swayAngleNow) * 24 >> 12;
+            if (card->frame >= 22 && card->frame < 34) {
+                card->valueC -= 170;
             }
         } else {
-            local_78i->f06 += local_78i->f0E;
-            local_78i->f0E += local_78i->f0E >> 2;
+            card->y += card->stepY;
+            card->stepY += card->stepY >> 2;
         }
-        local_78i->f02++;
+        card->frame++;
     }
 }
 
-/* @draft 0x004F5B80 ff7 func_004F5B80 */
-void func_004F5B80(void)
+/* WHAT IT DOES: Draws the card that flies from the camera to the target.
+ * HOW: Its step grows by a sixteenth each frame. In frame 10 the hit mark shows, 280 or 24
+ *      depending on the side of the screen, with its sound. The card fades from frame 12 on and
+ *      ends at 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F5B80 ff7 DrawHeartVortexFlyingCard */
+void DrawHeartVortexFlyingCard(void)
 {
-    S_004F5B80_m78 *local_78i;
-    s16 local_74g[2];
-    s16 local_70h;
-    int unused_6Cd[3];
-    int local_60f;
-    int unused_5Cb[8];
-    int local_3Ch[4];
-    int local_2Ce[2];
-    int local_24c[2];
-    int unused_1Co[2];
-    S_005D1B14_8 *local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    MovingEffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
+    int curSpare[3];
+    int soundPan;
+    int thisUnused[8];
+    int matrixSpace[4];
+    int matrixPlace[2];
+    int curShiftZ[2];
+    int unused[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_78i = (S_004F5B80_m78 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_74g[0] = 0;
-    local_74g[1] = local_78i->f14;
-    local_70h = 0x800;
-    func_0066239E((P_00B3F1F0 *)(int)local_74g, (S_00663133_8 *)(int)local_3Ch);
-    *(int *)((char *)local_2Ce + 2) = local_78i->f04;
-    *(int *)((char *)local_2Ce + 6) = local_78i->f06;
-    *(int *)((char *)local_24c + 2) = local_78i->f08;
-    local_8h = local_78i->f18;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Ch, (P_00A97BB4 *)(int)&local_10n);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_3Ch);
-    func_00663133((S_00663133_8 *)(int)local_3Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ch);
-    local_14a = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14a->f00 = func_00688905(0, D_00B3B3D4);
-    local_14a->f04 = 0;
-    local_14a->f08 = 0;
-    local_14a->f0A = 128;
-    local_14a->f0C = 32;
-    local_14a->f0E = 0;
-    if (local_78i->f02 >= 12) {
-        local_14a->f04 = 8;
-        local_14a->f0A = 128 - (local_78i->f02 - 12) * 16;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = 0;
+    thisTurn[1] = task->valueC;
+    turnZ = 0x800;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)matrixSpace);
+    *(int *)((char *)matrixPlace + 2) = task->x;
+    *(int *)((char *)matrixPlace + 6) = task->y;
+    *(int *)((char *)curShiftZ + 2) = task->z;
+    scaleZ = task->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixSpace, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrixSpace, (PsxMatrixNode *)matrixSpace);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixSpace);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixSpace);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, heartVortexDrawings);
+    request->flags = 0;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame >= 12) {
+        request->flags = 8;
+        request->fade = 128 - (task->frame - 12) * 16;
     }
-    D_00C10118 = func_005D1B14(local_14a, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_78i->f02 >= 20) {
-        local_78i->f00 = 0xffff;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 20) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_78i->f02 == 10) {
-            local_60f = func_005C0035((P_009E5084 *)((int)local_78i + 4));
-            if (local_60f > 64) {
-                func_00438BA6(D_00B3AFB8, 280);
+        if (task->frame == 10) {
+            soundPan = GetSoundPan((EffectScratchVector *)((int)task + 4));
+            if (soundPan > 64) {
+                StartHitMark(heartVortexTarget, 280);
             } else {
-                func_00438BA6(D_00B3AFB8, 24);
+                StartHitMark(heartVortexTarget, 24);
             }
-            func_005BFF63(32, local_60f, 472);
+            PlayEffectSound(32, soundPan, 472);
         }
-        local_78i->f04 += local_78i->f0C;
-        local_78i->f08 += local_78i->f10;
-        local_78i->f0C += local_78i->f0C >> 4;
-        local_78i->f10 += local_78i->f10 >> 4;
-        local_78i->f02++;
+        task->x += task->stepX;
+        task->z += task->stepZ;
+        task->stepX += task->stepX >> 4;
+        task->stepZ += task->stepZ >> 4;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F5DCC ff7 func_004F5DCC */
-void func_004F5DCC(void)
+/* WHAT IT DOES: Notes where the attacker holds the card and which way the attacker faces.
+ * HOW: The place lies 224 over a body part of the attacker. The axes to the front and to the
+ *      side are turned with the attacker; nothing reads those two again.
+ * Entry: none; reads who the attacker is.
+ * Exit: nothing; the places are in globals. */
+/* @implements 0x004F5DCC ff7 NoteHeartVortexPlaces */
+void NoteHeartVortexPlaces(void)
 {
-    int local_28g[8];
-    s16 local_8[2];
-    s16 local_4i;
+    int turnMatrix[8];
+    s16 theTurn[2];
+    s16 turnZ;
 
-    func_005D2D70(D_00B3AFF4, D_00BD2828[D_00B3AFF4].f35, (P_00BADF18 *)D_00B3AFD0);
-    D_00B3AFD2 -= 224;
-    D_00B3AFD6 = D_00BD2828[D_00B3AFF4].f160;
-    local_8[0] = 0;
-    local_8[1] = D_00B3AFD6;
-    local_4i = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_8, (S_00663133_8 *)(int)local_28g);
-    func_00661763((S_005D2B8F_C *)(int)local_28g, (P_00A21A58 *)D_0084DA58, (S_00661763_10 *)D_00B3AFD8);
-    func_00661763((S_005D2B8F_C *)(int)local_28g, (P_00A21A58 *)D_0084DA68, (S_00661763_10 *)D_00B3AFC0);
+    GetActorBonePosition(heartVortexAttacker, battleActorStates[heartVortexAttacker].attachPart10, (PointWork *)heartVortexHandX);
+    heartVortexHandY -= 224;
+    heartVortexAttackerTurn = battleActorStates[heartVortexAttacker].turnY;
+    theTurn[0] = 0;
+    theTurn[1] = heartVortexAttackerTurn;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)turnMatrix);
+    PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)heartVortexFrontVector, (EffectScratchWork *)heartVortexFrontAxis);
+    PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)heartVortexSideVector, (EffectScratchWork *)heartVortexSideAxis);
 }
 
-/* @draft 0x004F5E79 ff7 func_004F5E79 */
-void func_004F5E79(void)
+/* WHAT IT DOES: Waits until the card has hit, works out the sizes of the vortex and starts it.
+ * HOW: In frame 90 the size of the target's body and 224 more, but not over 1900, gives the
+ *      size of the vortex, the space it draws lights from, the size of the lights and that of
+ *      the model on it. Then the task ends.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the sizes are in globals. */
+/* @implements 0x004F5E79 ff7 AwaitHeartVortexEnd */
+void AwaitHeartVortexEnd(void)
 {
-    S_004F5E79_m8 *local_8a;
-    int local_4i;
+    EffectTask *task;
+    int thisRadius;
 
-    local_8a = (S_004F5E79_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_8a->f02 == 90) {
-            local_4i = D_00BD2828[D_00B3AFB8].f12 + 224;
-            if (local_4i > 0x76c) {
-                local_4i = 0x76c;
+        if (task->frame == 90) {
+            thisRadius = battleActorStates[heartVortexTarget].bodyRadius + 224;
+            if (thisRadius > 0x76c) {
+                thisRadius = 0x76c;
             }
-            D_00B3AFF8 = (local_4i << 12) / 560;
-            D_00B3B3C0 = local_4i * 0x1388 / 0x50f;
-            D_00B3B3D0 = D_00B3AFF8 * 0x3000 / 0x2500;
-            D_00B3AFEC = D_00B3AFF8 * 0x500 / 0x2500;
-            D_00B3AFF0 = D_00B3AFF8 * 0x1200 / 0x2500;
-            func_004F5F82(D_00B3AFB8, D_00B3AFF4);
-            local_8a->f00 = 0xffff;
+            heartVortexSize = (thisRadius << 12) / 560;
+            heartVortexReach = thisRadius * 0x1388 / 0x50f;
+            heartVortexColumnSize = heartVortexSize * 0x3000 / 0x2500;
+            heartVortexSmallestLight = heartVortexSize * 0x500 / 0x2500;
+            heartVortexLargestLight = heartVortexSize * 0x1200 / 0x2500;
+            OpenHeartVortex(heartVortexTarget, heartVortexAttacker);
+            task->state = 0xffff;
         }
-        local_8a->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F5F82 ff7 func_004F5F82 */
-void func_004F5F82(int arg0, int arg1)
+/* WHAT IT DOES: Prepares the turning colours of the vortex and starts its task and its sound.
+ * HOW: Reads the palette of the vortex' second sprite and writes 14 palettes, in each of which
+ *      14 colours stand one place further round; the first two colours stay the same. The
+ *      vortex lies at the middle of the targets.
+ * Entry: the target and the acting actor, who are not used.
+ * Exit: nothing. */
+/* @implements 0x004F5F82 ff7 OpenHeartVortex */
+void OpenHeartVortex(int target, int attacker)
 {
-    S_005AC3BA_m18 *local_18;
-    P_00824EA0 *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    PaletteColourPair *colourPair;
+    DrawingList *drawing;
+    int column;
+    int row;
+    int movingColour;
+    int oneFixedColour;
 
-    func_005BFE39(D_00B3AFE8, (S_005BFE39_C *)&D_00B3B3C8);
-    local_14g = func_00688945(2, D_00B3B3D4);
-    local_18 = local_14g->f0C->f14->f8C->f18;
-    local_4i = local_18->f04;
-    local_18++;
-    for (local_Cg = 0; local_Cg < 14; local_Cg++) {
-        local_8g = local_18->f00;
-        *(int *)&local_18 += 4;
-        D_00B3B000[local_Cg].f00 = 0;
-        D_00B3B000[local_Cg].f04 = local_4i;
-        for (local_10e = 0; local_10e < 14; local_10e++) {
-            *(int *)((char *)D_00B3B000 + local_10e * 64 + ((local_10e + local_Cg) % 14) * 4 + 8) = local_8g;
+    GetTargetsCentre(heartVortexTargets, (PointWork *)&heartVortexMiddleX);
+    drawing = GetSpriteOfSet(2, heartVortexDrawings);
+    colourPair = drawing->renderSet->texture->textureData->palette;
+    oneFixedColour = colourPair->nextColour;
+    colourPair++;
+    for (row = 0; row < 14; row++) {
+        movingColour = colourPair->colour;
+        *(int *)&colourPair += 4;
+        heartVortexPalettes[row].clearColour = 0;
+        heartVortexPalettes[row].fixedColour = oneFixedColour;
+        for (column = 0; column < 14; column++) {
+            *(int *)((char *)heartVortexPalettes + column * 64 + ((column + row) % 14) * 4 + 8) = movingColour;
         }
     }
-    func_005BEBC0((int)func_004F6087);
-    func_005BFF63(32, func_005C00A2(D_00B3AFE8), 79);
+    StartEffectTask((int)RunHeartVortex);
+    PlayEffectSound(32, GetTargetsSoundPan(heartVortexTargets), 79);
 }
 
-/* @draft 0x004F6087 ff7 func_004F6087 */
-void func_004F6087(void)
+/* WHAT IT DOES: Runs the vortex frame by frame.
+ * HOW: Frame 0 opens the vortex, frame 2 the model that turns on it. For 30 frames three lights
+ *      a frame start at random places around it and are drawn in within 32 frames. In frame 20
+ *      every target that the action hits is drawn in too; for the others the battle is told at
+ *      once. The task ends at 30.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F6087 ff7 RunHeartVortex */
+void RunHeartVortex(void)
 {
-    S_004F6087_m10 *local_10i;
-    int local_Cd;
-    int unused_8h;
-    S_004F6087_m4 *local_4i;
+    MovingEffectTask *newTask;
+    int index;
+    int curUnused;
+    EffectTask *task;
 
-    local_4i = (S_004F6087_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_10i = (S_004F6087_m10 *)(func_005BEBC0((int)func_004F63C0) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 4) = *(Block8 *)&D_00B3B3C8;
+        if (!task->frame) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHeartVortex)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)&heartVortexMiddleX;
         }
-        if (local_4i->f02 >= 0 && local_4i->f02 < 30) {
-            for (local_Cd = 0; local_Cd < 3; local_Cd++) {
-                local_10i = (S_004F6087_m10 *)(func_005BEBC0((int)func_004F65B9) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10i->f04 = D_00B3B3C8 + rand() % (D_00B3B3C0 * 2) - D_00B3B3C0;
-                local_10i->f06 = -rand() % D_00B3B3C0;
-                local_10i->f08 = D_00B3B3CC + rand() % (D_00B3B3C0 * 2) - D_00B3B3C0;
-                local_10i->f0C = (D_00B3B3C8 - local_10i->f04) / 32;
-                local_10i->f0E = -local_10i->f06 / 32;
-                local_10i->f10 = (D_00B3B3CC - local_10i->f08) / 32;
-                local_10i->f14 = D_00B3AFEC + rand() % (D_00B3AFF0 - D_00B3AFEC);
+        if (task->frame >= 0 && task->frame < 30) {
+            for (index = 0; index < 3; index++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHeartVortexLight)];
+                newTask->x = heartVortexMiddleX + rand() % (heartVortexReach * 2) - heartVortexReach;
+                newTask->y = -rand() % heartVortexReach;
+                newTask->z = heartVortexMiddleZ + rand() % (heartVortexReach * 2) - heartVortexReach;
+                newTask->stepX = (heartVortexMiddleX - newTask->x) / 32;
+                newTask->stepY = -newTask->y / 32;
+                newTask->stepZ = (heartVortexMiddleZ - newTask->z) / 32;
+                newTask->valueC = heartVortexSmallestLight + rand() % (heartVortexLargestLight - heartVortexSmallestLight);
             }
         }
-        if (local_4i->f02 == 2) {
-            local_10i = (S_004F6087_m10 *)(func_005BEBC0((int)func_004F673E) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 4) = *(Block8 *)&D_00B3B3C8;
-            local_10i->f06 = 0;
+        if (task->frame == 2) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHeartVortexColumn)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)&heartVortexMiddleX;
+            newTask->y = 0;
         }
-        if (local_4i->f02 == 20) {
-            for (local_Cd = 0; local_Cd < 10; local_Cd++) {
-                if (D_00B3AFE8 & 1 << local_Cd) {
-                    if (D_00BEE73C & 1 << local_Cd) {
-                        local_10i = (S_004F6087_m10 *)(func_005BEBC0((int)func_004F68ED) * 32 + (int)&D_00BECDC8[0].f00);
-                        *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)D_00BD2828 + local_Cd * 6892 + 358);
-                        local_10i->f14 = D_00BD2828[local_Cd].f06;
-                        local_10i->f16 = local_Cd;
-                        local_10i->f0C = (D_00B3B3C8 - local_10i->f04) / 30;
-                        local_10i->f0E = (D_00B3B3CA - local_10i->f06) / 30;
-                        local_10i->f10 = (D_00B3B3CC - local_10i->f08) / 30;
+        if (task->frame == 20) {
+            for (index = 0; index < 10; index++) {
+                if (heartVortexTargets & 1 << index) {
+                    if (hitTargetMask & 1 << index) {
+                        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)PullTargetIntoHeartVortex)];
+                        *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)battleActorStates + index * 6892 + 358);
+                        newTask->valueC = battleActorStates[index].scale;
+                        newTask->stepC = index;
+                        newTask->stepX = (heartVortexMiddleX - newTask->x) / 30;
+                        newTask->stepY = (heartVortexMiddleY - newTask->y) / 30;
+                        newTask->stepZ = (heartVortexMiddleZ - newTask->z) / 30;
                     } else {
-                        func_005C00C8(local_Cd);
+                        ShowTargetHit(index);
                     }
                 }
             }
         }
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        if (task->frame == 30) {
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F63C0 ff7 func_004F63C0 */
-void func_004F63C0(void)
+/* WHAT IT DOES: Draws the vortex on the ground.
+ * HOW: Two sprites laid flat by a matrix that is written by hand. The palettes with the turning
+ *      colours are put into the second one after the other, one a frame, so that it seems to
+ *      spin. Opens for 20 frames, stays 40 and closes in 10.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F63C0 ff7 DrawHeartVortex */
+void DrawHeartVortex(void)
 {
-    int local_2Cl[8];
-    S_004F63C0_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int viewMatrix[8];
+    EffectTask *task;
+    int phaseFrame;
+    int size;
 
-    local_Cd = (S_004F63C0_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8e = local_Cd->f02;
-    if (local_8e < 20) {
-        local_4i = D_00B3AFF8 * local_8e / 20;
+    task = &effectTasks[currentEffectTask];
+    phaseFrame = task->frame;
+    if (phaseFrame < 20) {
+        size = heartVortexSize * phaseFrame / 20;
     } else {
-        local_8e -= 20;
-        if (local_8e < 40) {
-            local_4i = D_00B3AFF8;
+        phaseFrame -= 20;
+        if (phaseFrame < 40) {
+            size = heartVortexSize;
         } else {
-            local_8e -= 40;
-            if (local_8e < 10) {
-                local_4i = D_00B3AFF8 + (0 - D_00B3AFF8) * local_8e / 10;
+            phaseFrame -= 40;
+            if (phaseFrame < 10) {
+                size = heartVortexSize + (0 - heartVortexSize) * phaseFrame / 10;
             } else {
-                local_Cd->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    D_0084DAA6 = local_4i;
-    D_0084DA98 = D_0084DAA6;
-    D_0084DAA2 = -local_4i;
-    D_0084DAAA = local_Cd->f04;
-    D_0084DAAE = 0;
-    D_0084DAB2 = local_Cd->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_0084DA98, (S_00660E0B_8 *)(int)local_2Cl);
-    func_00663133((S_00663133_8 *)(int)local_2Cl);
-    func_006631C7((S_00660E0B_8 *)(int)local_2Cl);
-    D_0084DA78 = func_00688985(1, D_00B3B3D4);
-    D_0084DA7C = func_00688945(1, D_00B3B3D4);
-    D_0084DA88 = func_00688985(2, D_00B3B3D4);
-    D_0084DA8C = func_00688945(2, D_00B3B3D4);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_0084DA88, D_00BD27D8 + 112, 12, D_00C10118);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_0084DA78, D_00BD27D8 + 112, 12, D_00C10118);
-    func_0067334D(0, 16, (S_00428FFC_mC *)(local_Cd->f02 % 14 * 64 + (int)&D_00B3B000[0].f00), 0, (S_00428FFC_mC *)D_0084DA8C);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    heartVortexSizeAcross = size;
+    heartVortexMatrix = heartVortexSizeAcross;
+    heartVortexSizeUp = -size;
+    heartVortexPlaceX = task->x;
+    heartVortexPlaceY = 0;
+    heartVortexPlaceZ = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&heartVortexMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    heartVortexStillAnimation = GetSecondOfSet(1, heartVortexDrawings);
+    heartVortexStillTexture = GetSpriteOfSet(1, heartVortexDrawings);
+    heartVortexAnimation = GetSecondOfSet(2, heartVortexDrawings);
+    heartVortexTexture = GetSpriteOfSet(2, heartVortexDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&heartVortexAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&heartVortexStillAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    WriteSpritePalette(0, 16, &heartVortexPalettes[task->frame % 14], 0, (int)heartVortexTexture);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004F65B9 ff7 func_004F65B9 */
-void func_004F65B9(void)
+/* WHAT IT DOES: Moves and draws a light that is drawn into the vortex.
+ * HOW: Goes straight to the middle in 32 frames, but is shown higher by half a sine wave, up to
+ *      1000, so that it flies in a bow.
+ * Entry: none; reads the running effect task; valueC is the size.
+ * Exit: nothing. */
+/* @implements 0x004F65B9 ff7 DrawHeartVortexLight */
+void DrawHeartVortexLight(void)
 {
-    S_004F65B9_m10 *local_10i;
-    s16 local_Cd[2];
-    s16 local_8e;
-    int local_4i;
+    MovingEffectTask *task;
+    s16 place[2];
+    s16 pointZ;
+    int curStep;
 
-    local_10i = (S_004F65B9_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = local_10i->f02;
-    if (local_4i < 2) {
-        D_0084DAD2 = local_4i * 128 / 2;
-        D_0084DAD1 = D_0084DAD2;
-        D_0084DAD0 = D_0084DAD1;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curStep = task->frame;
+    if (curStep < 2) {
+        heartVortexLightBlue = curStep * 128 / 2;
+        heartVortexLightGreen = heartVortexLightBlue;
+        heartVortexLightRed = heartVortexLightGreen;
     } else {
-        local_4i -= 2;
-        if (local_4i < 30) {
-            D_0084DAD2 = 128;
-            D_0084DAD1 = D_0084DAD2;
-            D_0084DAD0 = D_0084DAD1;
+        curStep -= 2;
+        if (curStep < 30) {
+            heartVortexLightBlue = 128;
+            heartVortexLightGreen = heartVortexLightBlue;
+            heartVortexLightRed = heartVortexLightGreen;
         } else {
-            local_10i->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_Cd[0] = local_10i->f04;
-    local_Cd[1] = local_10i->f06 - (func_00661FF8(local_10i->f02 * 0x800 / 32) * 1000 >> 12);
-    local_8e = local_10i->f08;
-    D_0084DAD8 = func_00688945(4, D_00B3B3D4);
-    func_005D2AB4((P_009E5084 *)(int)local_Cd, local_10i->f14, 0);
-    D_00C10118 = func_005D2532((S_005D2532_8 *)D_0084DAC8, D_00BD27D8 + 112, 12, D_00C10118);
-    if (!D_00DB2454) {
-        local_10i->f02++;
-        local_10i->f04 += local_10i->f0C;
-        local_10i->f06 += local_10i->f0E;
-        local_10i->f08 += local_10i->f10;
+    place[0] = task->x;
+    place[1] = task->y - (PsxSin(task->frame * 0x800 / 32) * 1000 >> 12);
+    pointZ = task->z;
+    heartVortexLightTexture = GetSpriteOfSet(4, heartVortexDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)place, task->valueC, 0);
+    effectPacketPointer = DrawEffectSprite((SpriteRectRequest *)heartVortexLightPictureRequest, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
     }
 }
 
-/* @draft 0x004F673E ff7 func_004F673E */
-void func_004F673E(void)
+/* WHAT IT DOES: Draws the model that stands on the vortex.
+ * HOW: Gets wider for 20 frames, stays 30 and gets dark in 10; its height stays the same. Turns
+ *      by 32 a frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F673E ff7 DrawHeartVortexColumn */
+void DrawHeartVortexColumn(void)
 {
-    int local_48g[4];
-    int local_38f[2];
-    int local_30e[2];
-    S_004F673E_m28 *local_28p;
-    int local_24o[8];
-    int local_4i;
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int phaseFrame;
 
-    local_28p = (S_004F673E_m28 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = local_28p->f02;
-    if (local_4i < 20) {
-        D_0084DAE8 = D_00B3B3D0 * local_4i / 20;
-        D_0084DAE0 = D_0084DAE8;
-        D_0084DAFA = 128;
+    task = &effectTasks[currentEffectTask];
+    phaseFrame = task->frame;
+    if (phaseFrame < 20) {
+        heartVortexColumnScaleZ = heartVortexColumnSize * phaseFrame / 20;
+        heartVortexColumnScaleX = heartVortexColumnScaleZ;
+        heartVortexColumnFade = 128;
     } else {
-        local_4i -= 20;
-        if (local_4i < 30) {
-            D_0084DAE8 = D_00B3B3D0;
-            D_0084DAE0 = D_0084DAE8;
-            D_0084DAFA = 128;
+        phaseFrame -= 20;
+        if (phaseFrame < 30) {
+            heartVortexColumnScaleZ = heartVortexColumnSize;
+            heartVortexColumnScaleX = heartVortexColumnScaleZ;
+            heartVortexColumnFade = 128;
         } else {
-            local_4i -= 30;
-            if (local_4i < 10) {
-                D_0084DAE8 = D_00B3B3D0;
-                D_0084DAE0 = D_0084DAE8;
-                D_0084DAFA = local_4i * -128 / 10 + 128;
+            phaseFrame -= 30;
+            if (phaseFrame < 10) {
+                heartVortexColumnScaleZ = heartVortexColumnSize;
+                heartVortexColumnScaleX = heartVortexColumnScaleZ;
+                heartVortexColumnFade = phaseFrame * -128 / 10 + 128;
             } else {
-                local_28p->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    D_00B3B3DA = local_28p->f02 * 32;
-    func_00662598((P_009E5084 *)D_00B3B3D8, (S_005D2B8F_C *)(int)local_48g);
-    func_00662E50((S_005D2B8F_C *)(int)local_48g, (P_00A97BB4 *)&D_0084DAE0);
-    *(int *)((char *)local_38f + 2) = local_28p->f04;
-    *(int *)((char *)local_38f + 6) = 0;
-    *(int *)((char *)local_30e + 2) = local_28p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48g, (S_00660E0B_8 *)(int)local_24o);
-    func_00663133((S_00663133_8 *)(int)local_24o);
-    func_006631C7((S_00660E0B_8 *)(int)local_24o);
-    D_0084DAF0 = func_00688905(3, D_00B3B3D4);
-    D_00C10118 = func_005D1B14((S_005D1B14_8 *)&D_0084DAF0, D_00BD27D8 + 112, 12, D_00C10118);
-    if (!D_00DB2454) {
-        local_28p->f02++;
+    heartVortexColumnTurnY = task->frame * 32;
+    PsxRotMatrixYXZ((EffectScratchVector *)heartVortexColumnTurn, (PsxMatrix *)thisMatrix);
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)&heartVortexColumnScaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = 0;
+    *(int *)((char *)shiftZBuffer + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    heartVortexColumnModel = GetDrawingOfSet(3, heartVortexDrawings);
+    effectPacketPointer = DrawEffectModel((ModelDrawRequest *)&heartVortexColumnModel, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004F68ED ff7 func_004F68ED */
-void func_004F68ED(void)
+/* WHAT IT DOES: Draws a target into the vortex.
+ * HOW: For 30 frames the actor moves to the middle of the vortex and shrinks to nothing. Then
+ *      place and size are set back to what they were and the special look of the actor is
+ *      ended.
+ * Entry: none; reads the running effect task; stepC is the actor, valueC its size, x, y and z
+ *        its old place.
+ * Exit: nothing; the state of the actor is changed. */
+/* @implements 0x004F68ED ff7 PullTargetIntoHeartVortex */
+void PullTargetIntoHeartVortex(void)
 {
-    int unused_Cj;
-    S_004F68ED_m8 *local_8;
-    int local_4i;
+    int curUnused;
+    MovingEffectTask *task;
+    int phaseFrame;
 
-    local_8 = (S_004F68ED_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_4i = local_8->f02;
-    if (local_4i < 30) {
-        D_00BD2828[local_8->f16].f06 = local_8->f14 + (0 - local_8->f14) * local_4i / 30;
+    phaseFrame = task->frame;
+    if (phaseFrame < 30) {
+        battleActorStates[task->stepC].scale = task->valueC + (0 - task->valueC) * phaseFrame / 30;
     } else {
-        *(Block8 *)((char *)D_00BD2828 + local_8->f16 * 6892 + 358) = *(Block8 *)((char *)local_8 + 4);
-        D_00BD2828[local_8->f16].f06 = local_8->f14;
-        func_0042E189(local_8->f16);
-        local_8->f00 = 0xffff;
+        *(Block8 *)((char *)battleActorStates + task->stepC * 6892 + 358) = *(Block8 *)((char *)task + 4);
+        battleActorStates[task->stepC].scale = task->valueC;
+        EndActorSpecialLook(task->stepC);
+        task->state = 0xffff;
         return;
     }
-    D_00BD2828[local_8->f16].f166 += local_8->f0C;
-    D_00BD2828[local_8->f16].f168 += local_8->f0E;
-    D_00BD2828[local_8->f16].f16A += local_8->f10;
-    local_8->f02++;
+    battleActorStates[task->stepC].x += task->stepX;
+    battleActorStates[task->stepC].y += task->stepY;
+    battleActorStates[task->stepC].z += task->stepZ;
+    task->frame++;
 }

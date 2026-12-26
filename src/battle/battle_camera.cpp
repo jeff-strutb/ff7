@@ -1,1601 +1,1825 @@
 #include "game.h"
 
-/* @draft 0x005C0C10 ff7 func_005C0C10 */
-S_00428FFC_mC *func_005C0C10(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Loads the model of an effect creature, such as a summon.
+ * HOW: Fills in the options for the fifth kind of model and reads the data file, or builds the
+ *      model from its converted files when those are used.
+ * Entry: the blend mode for its pictures and the name of its file, 0 for none.
+ * Exit: the model, or 0 without a file. */
+/* @implements 0x005C0C10 ff7 LoadEffectCreatureModel */
+int LoadEffectCreatureModel(int blendMode, int fileName)
 {
-    S_00428FFC_mC *local_D0c;
-    int local_CCd;
-    S_00673C7E_8 *local_C8n;
-    int local_C4;
-    int local_C0k[17];
-    S_00428FFC_mC *local_7Cc;
-    S_005DFD30_8 *local_78m;
-    int local_74l[29];
+    RenderState *summary;
+    int part;
+    GraphicsLoadOptions *loadOptions;
+    int modelKind;
+    int modelOptionData[17];
+    int model;
+    ModelLoadOptions *options;
+    int ownLoadOptionData[29];
 
-    local_C4 = 0;
-    local_7Cc = 0;
-    if (arg1) {
-        local_78m = (S_005DFD30_8 *)(int)local_C0k;
-        local_C8n = (S_00673C7E_8 *)(int)local_74l;
-        func_005DFD30(local_78m);
-        func_00673C7E(local_C8n);
-        func_00673D79(arg0, local_C8n);
-        func_00429982(local_C4, 5, local_78m, local_C8n);
-        local_C8n->f00 |= 0x100000;
-        local_C8n->f00 |= 0x2000;
-        local_C8n->f00 |= 0x4000;
-        local_C8n->f00 |= 0x800;
-        local_C8n->f00 |= 0x2000000;
-        if (local_78m->f28 || !local_78m->f2C) {
-            local_7Cc = func_005E3870(local_78m, local_C8n, arg1);
+    modelKind = 0;
+    model = 0;
+    if (fileName) {
+        options = (ModelLoadOptions *)modelOptionData;
+        loadOptions = (GraphicsLoadOptions *)ownLoadOptionData;
+        InitModelOptions(options);
+        InitLoadOptions(loadOptions);
+        SetLoadBlendMode(blendMode, loadOptions);
+        SetModelLoadKind(modelKind, 5, options, loadOptions);
+        loadOptions->flags |= 0x100000;
+        loadOptions->flags |= 0x2000;
+        loadOptions->flags |= 0x4000;
+        loadOptions->flags |= 0x800;
+        loadOptions->flags |= 0x2000000;
+        if (options->writeConverted || !options->useConverted) {
+            model = LoadEnemyDatFile(options, loadOptions, (MemoryBlock *)fileName);
         }
-        if (local_78m->f2C) {
-            local_CCd = 0;
-            local_D0c = func_005E0F30(1, (S_0067D642_8 *)((int)local_C8n + 64), arg1);
-            if (local_D0c) {
-                func_005E0170((int *)local_7Cc);
-                local_7Cc = func_005E140A(1, local_CCd, local_D0c, local_78m, local_C8n, arg1);
-                func_005E0E5D(0, local_D0c);
+        if (options->useConverted) {
+            part = 0;
+            summary = LoadModelSummary(1, (GraphicsLoadOptions *)((int)loadOptions + 64), (MemoryBlock *)fileName);
+            if (summary) {
+                FreeBattleModel((int *)model);
+                model = BuildModelFromSummary(1, part, summary, options, loadOptions, (MemoryBlock *)fileName);
+                FreeModelSummary(0, summary);
             }
         }
     }
-    return local_7Cc;
+    return model;
 }
 
-/* @draft 0x005C0DA9 ff7 func_005C0DA9 */
-void func_005C0DA9(void)
+/* WHAT IT DOES: Starts the task that leads in a summon.
+ * HOW: Puts it in the list of effect tasks.
+ * Entry: nothing.
+ * Exit: nothing; the task runs from the next frame on. */
+/* @implements 0x005C0DA9 ff7 StartSummonIntro */
+void StartSummonIntro(void)
 {
-    func_005BEBC0((int)func_005C0DBB);
+    StartEffectTask((int)RunSummonIntroTask);
 }
 
-/* @draft 0x005C0DBB ff7 func_005C0DBB */
-void func_005C0DBB(void)
+/* WHAT IT DOES: Task that hides the party and then starts a summon.
+ * HOW: On the first frame it plays sound 41 and asks the three party members to fade out in 14
+ *      frames. When the enemies stand on both sides, the ones not aimed at fade out as well.
+ *      After the wait it marks that an effect has the camera, stops the party's scripts, loads
+ *      the creature of the summon and starts its effect. The knights of the round table come
+ *      with their own creatures, so for them the creature is not set up.
+ * Entry: nothing.
+ * Exit: nothing; the task ends itself. */
+/* @implements 0x005C0DBB ff7 RunSummonIntroTask */
+void RunSummonIntroTask(void)
 {
-    int local_14i;
-    int local_10d;
-    S_00428FFC_mC *local_Cf;
-    S_00428FFC_mC *local_8f;
-    int local_4i;
+    int summon;
+    int blendMode;
+    int model;
+    int fileName;
+    int member_val;
 
-    D_00BE3560 = 0;
-    switch (D_00BECDC8[D_00BE3A68].f02) {
+    specialActionRunning = 0;
+    switch (effectTasks[currentEffectTask].frame) {
     case 0:
-        D_00BECDC8[D_00BE3A68].f02++;
-        D_00BECDC8[D_00BE3A68].f04 = 14;
-        D_00BEE7A0 = 14;
-        func_0073F14F(41);
-        for (local_4i = 0; local_4i < 3; local_4i++) {
-            D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E | 2;
+        effectTasks[currentEffectTask].frame++;
+        effectTasks[currentEffectTask].x = 14;
+        actorFadeFrames = 14;
+        RestartSoundEffect(41);
+        for (member_val = 0; member_val < 3; member_val++) {
+            battleActorStates[member_val].requestFlags = battleActorStates[member_val].requestFlags | 2;
         }
-        if (D_00BEE790 == 4) {
-            func_005C12AF();
+        if (shownFormation == 4) {
+            FadeOutOtherEnemies();
         }
         break;
     case 1:
-        if (!D_00BECDC8[D_00BE3A68].f04) {
-            D_00BEC99C = 1;
-            D_00BD2828[0].f25 = D_00BD2828[0].f25 | 2;
-            D_00BD4339 = D_00BD4339 | 2;
-            D_00BD5E25 = D_00BD5E25 | 2;
-            D_00BECDC8[D_00BE3A68].f02++;
-            D_00BECDC8[D_00BE3A68].f04 = 45;
-            if (D_007B70D8) {
+        if (!effectTasks[currentEffectTask].x) {
+            cinematicEffectActive = 1;
+            battleActorStates[0].displayFlags = battleActorStates[0].displayFlags | 2;
+            secondMemberDisplayFlags = secondMemberDisplayFlags | 2;
+            thirdMemberDisplayFlags = thirdMemberDisplayFlags | 2;
+            effectTasks[currentEffectTask].frame++;
+            effectTasks[currentEffectTask].x = 45;
+            if (keepRenderListAtEffects) {
             } else {
-                func_00429292();
+                DropFirstLayerTextures();
             }
-            local_14i = D_00BD2828[D_00BD2820].f22;
-            local_8f = (S_00428FFC_mC *)D_008F4BA0[local_14i].f00;
-            local_10d = D_008F4BA0[local_14i].f04;
-            local_Cf = func_005C0C10(local_10d, local_8f);
-            func_00429308((int *)local_Cf, D_0099F688);
-            switch ((u32)D_00BD2828[D_00BD2820].f22) {
+            summon = battleActorStates[actingActor].actionIndex;
+            fileName = summonModelFiles[summon].fileName;
+            blendMode = summonModelFiles[summon].blendMode;
+            model = LoadEffectCreatureModel(blendMode, fileName);
+            SetEffectCreatureModel((int *)model, battleResources);
+            switch ((u32)battleActorStates[actingActor].actionIndex) {
             case 7:
-                D_00BEE79C = func_00497829(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartBahamutSummon(actionTargets, actingActor);
                 break;
             case 0:
-                D_00BEE79C = func_00509946(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartChocoboMogSummon(actionTargets, actingActor);
                 break;
             case 16:
-                D_00BEE79C = func_00507B01(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartFatChocoboSummon(actionTargets, actingActor);
                 break;
             case 1:
-                D_00BEE79C = func_0058E381(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartShivaSummon(actionTargets, actingActor);
                 break;
             case 12:
-                D_00BEE79C = func_004B62C1(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartHadesSummon(actionTargets, actingActor);
                 break;
             case 10:
-                D_00BEE79C = func_00515071(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartPhoenixSummon(actionTargets, actingActor);
                 break;
             case 9:
-                D_00BEE79C = func_00501401(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartAlexanderSummon(actionTargets, actingActor);
                 break;
             case 8:
-                D_00BEE79C = func_004F9801(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartKjataSummon(actionTargets, actingActor);
                 break;
             case 3:
-                D_00BEE79C = func_00596F61(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartRamuhSummon(actionTargets, actingActor);
                 break;
             case 6:
-                D_00BEE79C = func_005B03FB(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartLeviathanSummon(actionTargets, actingActor);
                 break;
             case 4:
-                D_00BEE79C = func_0059B14A(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartTitanSummon(actionTargets, actingActor);
                 break;
             case 11:
-                D_00BEE79C = func_0048C211(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartNeoBahamutSummon(actionTargets, actingActor);
                 break;
             case 14:
-                D_00BEE79C = func_00483531(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartBahamutZeroSummon(actionTargets, actingActor);
                 break;
             case 5:
-                D_00BEE79C = func_004A5AD1(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartOdinSwordSummon(actionTargets, actingActor);
                 break;
             case 17:
-                D_00BEE79C = func_004A0A51(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartOdinLanceSummon(actionTargets, actingActor);
                 break;
             case 2:
-                D_00BEE79C = func_00592731(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartIfritSummon(actionTargets, actingActor);
                 break;
             case 13:
-                D_00BEE79C = func_004D56C1(D_00BEE7A8, D_00BD2820);
+                effectStartResult = StartTyphonSummon(actionTargets, actingActor);
                 break;
             case 15:
-                func_004767B2(D_00BEE7A8, D_00BD2820);
-                D_00BECDC8[D_00BE3A68].f00 = 0xffff;
+                StartKnightsOfTheRoundSummon(actionTargets, actingActor);
+                effectTasks[currentEffectTask].state = 0xffff;
                 return;
             }
-            func_005C1D60();
-            D_00BD7911 = D_00BD7911 | 0x10;
-            D_00BECDC8[D_00BE3A68].f00 = 0xffff;
+            InitEffectCreature();
+            creatureDisplayFlags = creatureDisplayFlags | 0x10;
+            effectTasks[currentEffectTask].state = 0xffff;
         } else {
-            D_00BECDC8[D_00BE3A68].f04--;
+            effectTasks[currentEffectTask].x--;
         }
     }
 }
 
-/* @draft 0x005C12AF ff7 func_005C12AF */
-void func_005C12AF(void)
+/* WHAT IT DOES: Lets the enemies fade out that a summon is not aimed at.
+ * HOW: Keeps the display flags of the six enemies and asks all of them to fade out. The request
+ *      is taken back for hidden enemies and for all that start at the same place as a target.
+ * Entry: nothing.
+ * Exit: nothing; the fade requests and the kept flags are set. */
+/* @implements 0x005C12AF ff7 FadeOutOtherEnemies */
+void FadeOutOtherEnemies(void)
 {
-    int local_8a;
-    int local_4i;
+    int neighbour;
+    int enemy;
 
-    for (local_4i = 4; local_4i < 10; local_4i++) {
-        D_00BD2758[local_4i] = D_00BD2828[local_4i].f25;
-        D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E | 2;
+    for (enemy = 4; enemy < 10; enemy++) {
+        savedActorDrawFlags[enemy] = battleActorStates[enemy].displayFlags;
+        battleActorStates[enemy].requestFlags = battleActorStates[enemy].requestFlags | 2;
     }
-    for (local_4i = 4; local_4i < 10; local_4i++) {
-        if (D_00BD2758[local_4i] & 4) {
-            D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E & ~0x2;
+    for (enemy = 4; enemy < 10; enemy++) {
+        if (savedActorDrawFlags[enemy] & 4) {
+            battleActorStates[enemy].requestFlags = battleActorStates[enemy].requestFlags & ~0x2;
         }
-        if (D_00BEE7A8 & 1 << local_4i) {
-            for (local_8a = 4; local_8a < 10; local_8a++) {
-                if (D_00BEE750[local_4i].f00 == D_00BEE750[local_8a].f00 && D_00BEE750[local_4i].f04 == D_00BEE750[local_8a].f04) {
-                    D_00BD2828[local_8a].f3E = D_00BD2828[local_8a].f3E & ~0x2;
+        if (actionTargets & 1 << enemy) {
+            for (neighbour = 4; neighbour < 10; neighbour++) {
+                if (actorStartPlaces[enemy].x == actorStartPlaces[neighbour].x && actorStartPlaces[enemy].z == actorStartPlaces[neighbour].z) {
+                    battleActorStates[neighbour].requestFlags = battleActorStates[neighbour].requestFlags & ~0x2;
                 }
             }
         }
     }
 }
 
-/* @draft 0x005C13F4 ff7 func_005C13F4 */
-void func_005C13F4(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of a limit break, enemy skill, enemy attack, spell or item
+ *      that shows a creature.
+ * HOW: The kind and the number of the action choose the effect and one of six creature files.
+ *      The creature is loaded, gets no shadow and counts as busy, so the battle waits for it.
+ * Entry: mask of the targets, and a value that is not read.
+ * Exit: nothing; the effect runs and the creature is ready. */
+/* @implements 0x005C13F4 ff7 StartSpecialActionEffect */
+void StartSpecialActionEffect(int targets, int unusedActor)
 {
-    int local_10i;
-    S_00428FFC_mC *local_Cd;
-    S_00428FFC_mC *local_8e;
-    int local_4i;
+    int blendMode;
+    int model;
+    int fileName;
+    int creatureNumber;
 
-    local_4i = -1;
-    if (D_007B70D8) {
+    creatureNumber = -1;
+    if (keepRenderListAtEffects) {
     } else {
-        func_00429292();
+        DropFirstLayerTextures();
     }
-    D_00BE3560 = 1;
-    switch (D_00BD2828[D_00BD2820].f23) {
+    specialActionRunning = 1;
+    switch (battleActorStates[actingActor].actionKind) {
     case 20:
-        switch (D_00BD2828[D_00BD2820].f22) {
+        switch (battleActorStates[actingActor].actionIndex) {
         case 61:
-            D_00BEE79C = func_00561B90(arg0, D_00BD2820);
-            local_4i = 0;
+            effectStartResult = StartDeathEffect(targets, actingActor);
+            creatureNumber = 0;
             break;
         case 58:
-            D_00BEE79C = func_005D7690(arg0, D_00BD2820);
-            local_4i = 1;
+            effectStartResult = StartLimitEffect58(targets, actingActor);
+            creatureNumber = 1;
             break;
         case 57:
-            D_00BEE79C = func_005D70F0(arg0, D_00BD2820);
-            local_4i = 2;
+            effectStartResult = StartLimitEffect57(targets, actingActor);
+            creatureNumber = 2;
         }
         break;
     case 13:
-        switch (D_00BD2828[D_00BD2820].f22) {
+        switch (battleActorStates[actingActor].actionIndex) {
         case 18:
-            D_00BEE79C = func_0055FDEE(arg0, D_00BD2820);
-            local_4i = 5;
+            effectStartResult = StartChocobuckleEffect(targets, actingActor);
+            creatureNumber = 5;
             break;
         case 20:
-            D_00BEE79C = func_00565EC0(arg0, D_00BD2820);
-            local_4i = 3;
+            effectStartResult = StartDeathSentenceEffect(targets, actingActor);
+            creatureNumber = 3;
             break;
         case 21:
-            D_00BEE79C = func_00565EE6(arg0, D_00BD2820);
-            local_4i = 3;
+            effectStartResult = StartRouletteEffect(targets, actingActor);
+            creatureNumber = 3;
             break;
         case 5:
-            D_00BEE79C = func_005643DC(arg0, D_00BD2820);
-            local_4i = 4;
+            effectStartResult = StartAngelWhisperEffect(targets, actingActor);
+            creatureNumber = 4;
         }
         break;
     case 32:
-        switch (D_00BD2828[D_00BD2820].f22) {
+        switch (battleActorStates[actingActor].actionIndex) {
         case 50:
-            D_00BEE79C = func_004EE870(arg0, D_00BD2820);
-            local_4i = 3;
+            effectStartResult = StartJokerEffect(targets, actingActor);
+            creatureNumber = 3;
             break;
         case 144:
-            D_00BEE79C = func_00564402(arg0, D_00BD2820);
-            local_4i = 4;
+            effectStartResult = StartEnemyReviveEffect(targets, actingActor);
+            creatureNumber = 4;
         }
         break;
     case 2:
-        switch (D_00BD2828[D_00BD2820].f22) {
+        switch (battleActorStates[actingActor].actionIndex) {
         case 7:
-            D_00BEE79C = func_00564390(arg0, D_00BD2820);
-            local_4i = 4;
+            effectStartResult = StartLifeEffect(targets, actingActor);
+            creatureNumber = 4;
             break;
         case 8:
-            D_00BEE79C = func_005643B6(arg0, D_00BD2820);
-            local_4i = 4;
+            effectStartResult = StartLife2Effect(targets, actingActor);
+            creatureNumber = 4;
             break;
         case 24:
-            D_00BEE79C = func_00561B90(arg0, D_00BD2820);
-            local_4i = 0;
+            effectStartResult = StartDeathEffect(targets, actingActor);
+            creatureNumber = 0;
             break;
         case 12:
-            D_00BEE79C = func_0055FDD0(arg0, D_00BD2820);
-            local_4i = 5;
+            effectStartResult = StartConfusionEffect(targets, actingActor);
+            creatureNumber = 5;
         }
         break;
     case 4:
-        switch (D_00BD2828[D_00BD2820].f22) {
+        switch (battleActorStates[actingActor].actionIndex) {
         case 24:
-            D_00BEE79C = func_00561B90(arg0, D_00BD2820);
-            local_4i = 0;
+            effectStartResult = StartDeathEffect(targets, actingActor);
+            creatureNumber = 0;
             break;
         case 29:
-            D_00BEE79C = func_0055FDD0(arg0, D_00BD2820);
-            local_4i = 5;
+            effectStartResult = StartConfusionEffect(targets, actingActor);
+            creatureNumber = 5;
         }
     }
-    if (local_4i >= 0 && local_4i < 6) {
-        local_8e = (S_00428FFC_mC *)D_008F4C30[local_4i];
-        local_10i = 6;
-        local_Cd = func_005C0C10(local_10i, local_8e);
-        func_00429308((int *)local_Cd, D_0099F688);
+    if (creatureNumber >= 0 && creatureNumber < 6) {
+        fileName = specialModelFiles[creatureNumber];
+        blendMode = 6;
+        model = LoadEffectCreatureModel(blendMode, fileName);
+        SetEffectCreatureModel((int *)model, battleResources);
     }
-    D_00BD7912 = 0;
-    func_005C1D60();
-    D_00BD7911 = D_00BD7911 | 0x10;
+    creatureScriptIdle = 0;
+    InitEffectCreature();
+    creatureDisplayFlags = creatureDisplayFlags | 0x10;
 }
 
-/* @draft 0x005C182C ff7 func_005C182C */
-void func_005C182C(void)
+/* WHAT IT DOES: Task that brings the party back after a summon and lets the camera go.
+ * HOW: Waits until no effect task runs. Then it asks the party to fade in within 14 frames and
+ *      lets the scripts of the members in use go on. Enemies that were faded out come back as
+ *      well. After 14 frames the camera is free and the creature counts as finished.
+ * Entry: nothing.
+ * Exit: nothing; the task ends itself. */
+/* @implements 0x005C182C ff7 EndSpecialActionTask */
+void EndSpecialActionTask(void)
 {
-    int local_4i;
+    int member;
 
-    switch (D_00BEDA50[D_00BE44A4].f02) {
+    switch (drawTasks[currentDrawTask].frame) {
     case 0:
-        if (!D_00BF756C) {
-            for (local_4i = 0; local_4i < 3; local_4i++) {
-                D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E | 4;
-                if (D_00DB1818[local_4i] != 255) {
-                    D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 & ~0x2;
+        if (!effectTaskCount) {
+            for (member = 0; member < 3; member++) {
+                battleActorStates[member].requestFlags = battleActorStates[member].requestFlags | 4;
+                if (partyMembers[member] != 255) {
+                    battleActorStates[member].displayFlags = battleActorStates[member].displayFlags & ~0x2;
                 }
             }
-            if (D_00BEE790 == 4) {
-                func_005C1975();
+            if (shownFormation == 4) {
+                FadeInOtherEnemies();
             }
-            D_00BEDA50[D_00BE44A4].f02 = 1;
-            D_00BEDA50[D_00BE44A4].f04 = 14;
-            D_00BEE7A0 = 14;
+            drawTasks[currentDrawTask].frame = 1;
+            drawTasks[currentDrawTask].framesLeft = 14;
+            actorFadeFrames = 14;
         }
         break;
     default:
-        if (!D_00BEDA50[D_00BE44A4].f04) {
-            D_00BEDA50[D_00BE44A4].f00 = 0xffff;
-            D_00BEC99C = 0;
-            D_00BD7912 = 1;
+        if (!drawTasks[currentDrawTask].framesLeft) {
+            drawTasks[currentDrawTask].state = 0xffff;
+            cinematicEffectActive = 0;
+            creatureScriptIdle = 1;
         } else {
-            D_00BEDA50[D_00BE44A4].f04--;
+            drawTasks[currentDrawTask].framesLeft--;
         }
     }
 }
 
-/* @draft 0x005C1975 ff7 func_005C1975 */
-void func_005C1975(void)
+/* WHAT IT DOES: Brings back the enemies that were faded out for a summon.
+ * HOW: Asks all enemies that were not aimed at and not hidden before to fade in. Those that
+ *      start at the same place as a target were never faded out, so their request is taken
+ *      back.
+ * Entry: nothing.
+ * Exit: nothing; the fade requests and display flags are set. */
+/* @implements 0x005C1975 ff7 FadeInOtherEnemies */
+void FadeInOtherEnemies(void)
 {
-    int local_8a;
-    int local_4i;
+    int neighbour;
+    int enemy;
 
-    for (local_4i = 4; local_4i < 10; local_4i++) {
-        if (!(D_00BEE7A8 & 1 << local_4i) && !(D_00BD2758[local_4i] & 4)) {
-            D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E | 4;
-            D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 & ~0x4;
+    for (enemy = 4; enemy < 10; enemy++) {
+        if (!(actionTargets & 1 << enemy) && !(savedActorDrawFlags[enemy] & 4)) {
+            battleActorStates[enemy].requestFlags = battleActorStates[enemy].requestFlags | 4;
+            battleActorStates[enemy].displayFlags = battleActorStates[enemy].displayFlags & ~0x4;
         }
     }
-    for (local_4i = 4; local_4i < 10; local_4i++) {
-        if (D_00BEE7A8 & 1 << local_4i) {
-            for (local_8a = 4; local_8a < 10; local_8a++) {
-                if (local_4i != local_8a && (D_00BEE750[local_4i].f00 == D_00BEE750[local_8a].f00 && D_00BEE750[local_4i].f04 == D_00BEE750[local_8a].f04)) {
-                    D_00BD2828[local_8a].f3E = D_00BD2828[local_8a].f3E & ~0x4;
-                    D_00BD2828[local_8a].f25 = D_00BD2828[local_8a].f25 & ~0x4;
+    for (enemy = 4; enemy < 10; enemy++) {
+        if (actionTargets & 1 << enemy) {
+            for (neighbour = 4; neighbour < 10; neighbour++) {
+                if (enemy != neighbour && (actorStartPlaces[enemy].x == actorStartPlaces[neighbour].x && actorStartPlaces[enemy].z == actorStartPlaces[neighbour].z)) {
+                    battleActorStates[neighbour].requestFlags = battleActorStates[neighbour].requestFlags & ~0x4;
+                    battleActorStates[neighbour].displayFlags = battleActorStates[neighbour].displayFlags & ~0x4;
                 }
             }
         }
     }
 }
 
-/* WHAT IT DOES: Runs the camera of an effect for one frame.
- * HOW: At the end marker the task stops itself and starts the one that follows. On the first frame it keeps
- *      the camera position. Then it moves the camera and chooses how the view is set. Each empty if (0) is
- *      a test the compiler left out: no code of it is left, only a gap in the order the registers are used.
- * Entry: nothing. Exit: nothing; the camera state is changed. */
-/* @implements 0x005C1AF1 ff7 func_005C1AF1 */
-void func_005C1AF1(void)
+/* WHAT IT DOES: Task that runs and shows the creature of an effect.
+ * HOW: At the end marker the task stops itself and starts the one that follows: the end of a
+ *      summon, or the fading of the creature. On the first frame it puts the creature at the
+ *      place the effect gave and lets the camera glide back later. Then it handles fades, runs
+ *      the creature's script and asks for the model to be drawn, except in the first frame of a
+ *      special action. Each empty if (0) is a test the compiler left out: no code of it is
+ *      left, only a gap in the order the registers are used.
+ * Entry: nothing.
+ * Exit: nothing; the creature and the draw list are changed. */
+/* @implements 0x005C1AF1 ff7 RunEffectCreatureTask */
+void RunEffectCreatureTask(void)
 {
-    if (D_00BEE498 == 255) {
-        D_00BECDC8[D_00BE3A68].f00 = 0xffff;
-        if (!D_00BE3560) {
-            func_005BED02((int)func_005C182C);
+    if (creatureStep == 255) {
+        effectTasks[currentEffectTask].state = 0xffff;
+        if (!specialActionRunning) {
+            StartDrawTask((int)EndSpecialActionTask);
         } else {
-            func_005BED02((int)func_005C1BFF);
+            StartDrawTask((int)FadeOutEffectCreatureTask);
         }
     }
-    if (!*(s8 *)&D_00BEE498) {
-        D_00BD7A52 = D_00BEE4B0;
-        D_00BD7A54 = D_00BEE4B2;
-        D_00BD7A56 = D_00BEE4B4;
-        D_00BD7A4C = D_00BEE1DC;
-        D_00BEE498 = 1;
-        D_00BEC98C = 1;
+    if (!*(s8 *)&creatureStep) {
+        summonActorX = creatureStartX;
+        summonActorY = creatureStartY;
+        summonActorZ = creatureStartZ;
+        effectCreatureTurnY = creatureStartTurn;
+        creatureStep = 1;
+        cameraGlideOn = 1;
     }
-    func_0042C28C(3);
-    func_005C1D0A();
-    if (D_00BE3560 && !D_00BECDC8[D_00BE3A68].f02) {
-        D_00BECDC8[D_00BE3A68].f02 = 1;
+    StartRequestedFades(3);
+    RunEffectCreatureScript();
+    if (specialActionRunning && !effectTasks[currentEffectTask].frame) {
+        effectTasks[currentEffectTask].frame = 1;
         if (0) {
             /* left out by the compiler */
         }
-    } else if (D_00BEE498 == 255) {
-        func_0042976D(0, 0, 3);
+    } else if (creatureStep == 255) {
+        QueueActorModel(0, 0, 3);
     } else {
-        func_0042976D(1, 0, 3);
+        QueueActorModel(1, 0, 3);
     }
 }
 
-/* @draft 0x005C1BFF ff7 func_005C1BFF */
-void func_005C1BFF(void)
+/* WHAT IT DOES: Task that lets the creature of a special action fade away.
+ * HOW: Asks for a fade of 14 frames and goes on running and drawing the creature. When the time
+ *      is over its script stops, it gets its shadow flag back and is no longer drawn.
+ * Entry: nothing.
+ * Exit: nothing; the task ends itself. */
+/* @implements 0x005C1BFF ff7 FadeOutEffectCreatureTask */
+void FadeOutEffectCreatureTask(void)
 {
-    switch (D_00BEDA50[D_00BE44A4].f02) {
+    switch (drawTasks[currentDrawTask].frame) {
     case 0:
-        D_00BD792A = D_00BD792A | 2;
-        D_00BEDA50[D_00BE44A4].f02 = 1;
-        D_00BEDA50[D_00BE44A4].f04 = 14;
-        D_00BEE7A0 = 14;
+        creatureRequestFlags = creatureRequestFlags | 2;
+        drawTasks[currentDrawTask].frame = 1;
+        drawTasks[currentDrawTask].framesLeft = 14;
+        actorFadeFrames = 14;
         break;
     default:
-        if (!D_00BEDA50[D_00BE44A4].f04) {
-            D_00BD7911 = D_00BD7911 | 2;
-            D_00BD7911 = D_00BD7911 & ~0x10;
-            D_00BEDA50[D_00BE44A4].f00 = 0xffff;
-            D_00BD7912 = 1;
-            func_0042976D(0, 0, 3);
+        if (!drawTasks[currentDrawTask].framesLeft) {
+            creatureDisplayFlags = creatureDisplayFlags | 2;
+            creatureDisplayFlags = creatureDisplayFlags & ~0x10;
+            drawTasks[currentDrawTask].state = 0xffff;
+            creatureScriptIdle = 1;
+            QueueActorModel(0, 0, 3);
             return;
         }
-        D_00BEDA50[D_00BE44A4].f04--;
+        drawTasks[currentDrawTask].framesLeft--;
     }
-    func_0042C28C(3);
-    func_005C1D0A();
-    func_0042976D(1, 0, 3);
+    StartRequestedFades(3);
+    RunEffectCreatureScript();
+    QueueActorModel(1, 0, 3);
 }
 
-/* @draft 0x005C1D0A ff7 func_005C1D0A */
-void func_005C1D0A(void)
+/* WHAT IT DOES: Runs the animation script of the effect creature.
+ * HOW: Does so only when the creature's script is not halted and a model is loaded.
+ * Entry: nothing.
+ * Exit: nothing; the creature moves on. */
+/* @implements 0x005C1D0A ff7 RunEffectCreatureScript */
+void RunEffectCreatureScript(void)
 {
-    int *local_8a;
-    int *local_4i;
+    int *creature;
+    int *scripts;
 
-    if (!(D_00BD7911 & 2) && D_0099F688) {
-        local_8a = D_0099F688->f50;
-        if (local_8a) {
-            local_4i = (int *)*local_8a;
-            D_00BD8494 = local_8a;
-            RunActorScript(3, (int)local_4i, 0, 0);
+    if (!(creatureDisplayFlags & 2) && battleResources) {
+        creature = battleResources->creatureModel;
+        if (creature) {
+            scripts = (int *)*creature;
+            summonActorModel = creature;
+            RunActorScript(3, (u8 **)scripts, 0, 0);
         }
     }
 }
 
-/* @draft 0x005C1D60 ff7 func_005C1D60 */
-void func_005C1D60(void)
+/* WHAT IT DOES: Makes a newly loaded effect creature ready to be shown.
+ * HOW: Turns the first eight offsets of its file into addresses. Then it sets normal size, no
+ *      turn, place 0, no fading, no shadow, no body parts and the start values for the camera
+ *      around it, and asks for its script to start.
+ * Entry: nothing.
+ * Exit: nothing; the actor record in slot 3 is set. */
+/* @implements 0x005C1D60 ff7 InitEffectCreature */
+void InitEffectCreature(void)
 {
-    int *local_10i;
-    int local_Cd;
-    int *local_8e;
-    int local_4i;
+    int *creature;
+    int i;
+    int *scriptOffsets;
+    int result;
 
-    local_4i = D_00BEE79C;
-    if (D_0099F688) {
-        local_10i = D_0099F688->f50;
-        if (local_10i) {
-            local_8e = (int *)*local_10i;
-            for (local_Cd = 0; local_Cd < 8; local_Cd++) {
-                local_8e[local_Cd] += *local_10i;
+    result = effectStartResult;
+    if (battleResources) {
+        creature = battleResources->creatureModel;
+        if (creature) {
+            scriptOffsets = (int *)*creature;
+            for (i = 0; i < 8; i++) {
+                scriptOffsets[i] += *creature;
             }
         }
-        func_004308F1(3, 0, 0);
+        ResetActorMatrices(3, 0, 0);
     }
-    D_00BD78F4 = 0;
-    D_00BD78F6 = 0;
-    D_00BD7913 = 0;
-    D_00BD78F2 = 0x1000;
-    D_00BE3BFF = 0;
-    D_00BE3BFC = 0;
-    D_00BE3BD0 = 448;
-    D_00BE3BD2 = 512;
-    D_00BE3BD4 = 448;
-    D_00BE3BD6 = 0;
-    for (local_Cd = 0; local_Cd < 6; local_Cd++) {
-        D_00BE3BDA[local_Cd] = D_008F4C48[local_Cd];
-        D_00BE3BE6[local_Cd] = D_008F4C54[local_Cd];
+    creatureShadowScaleX = 0;
+    creatureShadowScaleZ = 0;
+    creatureModelFlags = 0;
+    summonActorScale = 0x1000;
+    creatureSpeedState = 0;
+    creatureCameraLift = 0;
+    creatureCameraScaleX = 448;
+    creatureCameraScaleY = 512;
+    creatureCameraScaleZ = 448;
+    creatureScaleSpare = 0;
+    for (i = 0; i < 6; i++) {
+        creatureCameraPlaceA[i] = creatureCameraNear[i];
+        creatureCameraPlaceB[i] = creatureCameraFar[i];
     }
-    D_00BD7902 = 0;
-    D_00BD7900 = D_00BD7902;
-    D_00BE3BFA = D_00BD7900;
-    D_00BD7A56 = 0;
-    D_00BD7A54 = D_00BD7A56;
-    D_00BD7A52 = D_00BD7A54;
-    D_00BD7A4E = 0;
-    D_00BD7A4A = D_00BD7A4E;
-    D_00BD7A4C = 0;
-    for (local_Cd = 0; local_Cd < 16; local_Cd++) {
-        D_00BD7917[local_Cd] = 0;
+    creatureSlotOffset = 0;
+    summonActorTransparency = creatureSlotOffset;
+    creatureTextureScroll = summonActorTransparency;
+    summonActorZ = 0;
+    summonActorY = summonActorZ;
+    summonActorX = summonActorY;
+    effectCreatureTurnZ = 0;
+    summonActorTurnX = effectCreatureTurnZ;
+    effectCreatureTurnY = 0;
+    for (i = 0; i < 16; i++) {
+        creatureParts[i] = 0;
     }
-    D_00BD7911 = 128;
-    D_00BD792A = 0;
-    D_00BD792A = D_00BD792A | 1;
-    D_00BE44AB = 0;
-    D_00BD78EE = D_00BE44AB;
+    creatureDisplayFlags = 128;
+    creatureRequestFlags = 0;
+    creatureRequestFlags = creatureRequestFlags | 1;
+    creatureStartScript = 0;
+    creatureActionScript = creatureStartScript;
 }
 
-/* @draft 0x005C1F2C ff7 func_005C1F2C */
-void func_005C1F2C(void)
+/* WHAT IT DOES: Loads the models of all eighteen summons one after the other and frees each at
+ *      once.
+ * HOW: Uses the table of summon files. It serves no battle; nothing in the source calls it by
+ *      name.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005C1F2C ff7 LoadAndFreeSummonModels */
+void LoadAndFreeSummonModels(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_00428FFC_mC *local_8e;
-    S_00428FFC_mC *local_4i;
+    int summon;
+    int blendMode;
+    int model;
+    int fileName;
 
-    for (local_10i = 0; local_10i < 18; local_10i++) {
-        local_4i = (S_00428FFC_mC *)D_008F4BA0[local_10i].f00;
-        local_Cd = D_008F4BA0[local_10i].f04;
-        local_8e = func_005C0C10(local_Cd, local_4i);
-        func_005E0170((int *)local_8e);
-    }
-}
-
-/* @draft 0x005C1F89 ff7 func_005C1F89 */
-void func_005C1F89(void)
-{
-    int local_10i;
-    int local_Cd;
-    S_00428FFC_mC *local_8e;
-    S_00428FFC_mC *local_4i;
-
-    for (local_10i = 0; local_10i < 6; local_10i++) {
-        local_4i = (S_00428FFC_mC *)D_008F4C30[local_10i];
-        local_Cd = 6;
-        local_8e = func_005C0C10(local_Cd, local_4i);
-        func_005E0170((int *)local_8e);
+    for (summon = 0; summon < 18; summon++) {
+        fileName = summonModelFiles[summon].fileName;
+        blendMode = summonModelFiles[summon].blendMode;
+        model = LoadEffectCreatureModel(blendMode, fileName);
+        FreeBattleModel((int *)model);
     }
 }
 
-/* @draft 0x005C1FE0 ff7 func_005C1FE0 */
-void func_005C1FE0(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Loads the six creature models of special actions one after the other and frees
+ *      each at once.
+ * HOW: Uses the table of their files. It serves no battle; nothing in the source calls it by
+ *      name.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005C1F89 ff7 LoadAndFreeSpecialModels */
+void LoadAndFreeSpecialModels(void)
 {
-    int local_4i;
+    int i;
+    int blendMode;
+    int model;
+    int fileName;
 
-    if (!D_00BE40DC) {
-        for (local_4i = 0; local_4i < 3; local_4i++) {
-            func_005C3F45(local_4i, arg1, arg0);
-            func_005C2341(local_4i, arg1, arg0);
+    for (i = 0; i < 6; i++) {
+        fileName = specialModelFiles[i];
+        blendMode = 6;
+        model = LoadEffectCreatureModel(blendMode, fileName);
+        FreeBattleModel((int *)model);
+    }
+}
+
+/* WHAT IT DOES: Moves the three camera views on by one frame.
+ * HOW: For each view it runs the script of the point looked at and then the script of the eye.
+ *      The camera tasks they started follow. Nothing happens while the camera is held.
+ * Entry: number of the camera movement and number of the action.
+ * Exit: nothing; the views are changed. */
+/* @implements 0x005C1FE0 ff7 RunCameraScripts */
+void RunCameraScripts(s16 movement, s16 actionNumber)
+{
+    int view;
+
+    if (!cameraScriptsHeld) {
+        for (view = 0; view < 3; view++) {
+            RunCameraTargetScript(view, actionNumber, movement);
+            RunCameraEyeScript(view, actionNumber, movement);
         }
-        func_005BF1ED();
+        RunCameraTasks();
     }
 }
 
-/* WHAT IT DOES: Chooses where the camera starts from for an action.
- * HOW: The setting for camera movement, battle 78 and the number of the camera decide between the camera of
- *      the battle, the entry of the camera table in use, and entry 3 of that table. Seven camera numbers do
- *      not take the camera of the battle even when the movement is turned off.
- * Entry: the camera number, or -1 or -2 for a fixed choice. Exit: nothing; the camera state is changed. */
-/* @implements 0x005C203E ff7 func_005C203E */
-void func_005C203E(s16 arg0)
+/* WHAT IT DOES: Chooses which camera the battle picture is seen with.
+ * HOW: The setting for camera movement, stage 78 and the number of the camera movement decide
+ *      between the fixed camera of the formation, the view in use, and the fourth view, which
+ *      glides back to the fixed camera. After the win the view in use is taken, or the fixed
+ *      camera when movement is turned off. Seven camera numbers do not take the fixed camera
+ *      even when the movement is turned off. Stage 78 always sets the first camera setting.
+ * Entry: the number of the movement, or -1 or -2 for a fixed choice.
+ * Exit: nothing; the eye and the point looked at are set. */
+/* @implements 0x005C203E ff7 ChooseBattleCamera */
+void ChooseBattleCamera(s16 movement)
 {
-    if (D_00999E00 == 78) {
-        D_00DB23FA = D_00DB23FA & ~0x100;
-        D_00DB23FA = D_00DB23FA & ~0x200;
+    if (battleSetup == 78) {
+        optionFlags = optionFlags & ~0x100;
+        optionFlags = optionFlags & ~0x200;
     }
-    if (D_00BE44B4 == 100) {
-        if ((D_00DB23FA & 0x300) == 256) {
-            func_005C222D();
+    if (victoryShown == 100) {
+        if ((optionFlags & 0x300) == 256) {
+            UseFixedCamera();
             return;
         }
-        D_00BEC98C = 1;
-        func_005C22C0(D_00BF7628);
-    } else if (!D_0091065C && !D_00BEC99C) {
-        func_005C2219();
+        cameraGlideOn = 1;
+        UseCameraView(cameraViewNumber);
+    } else if (!battleInputWindow && !cinematicEffectActive) {
+        UseGlidingCamera();
     } else {
-        switch (arg0) {
+        switch (movement) {
         case -1:
-            if ((D_00DB23FA & 0x300) == 256) {
-                func_005C222D();
+            if ((optionFlags & 0x300) == 256) {
+                UseFixedCamera();
             } else {
-                func_005C2219();
+                UseGlidingCamera();
             }
             break;
         case -2:
-            D_00BEC98C = 1;
-            func_005C22C0(D_00BF7628);
+            cameraGlideOn = 1;
+            UseCameraView(cameraViewNumber);
             break;
         default:
-            if ((D_00DB23FA & 0x300) == 256) {
-                if (arg0 == 59 || (arg0 == 60 || (arg0 == 69 || (arg0 == 89 || (arg0 == 109 || (arg0 == 119 || arg0 == 203)))))) {
-                    if (D_00BE37D8 == 1) {
-                        func_005C2219();
+            if ((optionFlags & 0x300) == 256) {
+                if (movement == 59 || (movement == 60 || (movement == 69 || (movement == 89 || (movement == 109 || (movement == 119 || movement == 203)))))) {
+                    if (battleShowIdle == 1) {
+                        UseGlidingCamera();
                     } else {
-                        D_00BEC98C = 1;
-                        func_005C22C0(D_00BF7628);
+                        cameraGlideOn = 1;
+                        UseCameraView(cameraViewNumber);
                     }
                 } else {
-                    func_005C222D();
+                    UseFixedCamera();
                 }
-            } else if (D_00BE37D8 == 1) {
-                if (D_00999E00 == 78) {
-                    D_00BEC98C = 1;
-                    func_005C22C0(D_00BF7628);
+            } else if (battleShowIdle == 1) {
+                if (battleSetup == 78) {
+                    cameraGlideOn = 1;
+                    UseCameraView(cameraViewNumber);
                 } else {
-                    func_005C2219();
+                    UseGlidingCamera();
                 }
             } else {
-                D_00BEC98C = 1;
-                func_005C22C0(D_00BF7628);
+                cameraGlideOn = 1;
+                UseCameraView(cameraViewNumber);
             }
         }
     }
 }
 
-/* @draft 0x005C2219 ff7 func_005C2219 */
-void func_005C2219(void)
+/* WHAT IT DOES: Shows the battle through the view that glides back to the fixed camera.
+ * HOW: Moves the fourth view on and takes it over.
+ * Entry: nothing.
+ * Exit: nothing; the eye and the point looked at are set. */
+/* @implements 0x005C2219 ff7 UseGlidingCamera */
+void UseGlidingCamera(void)
 {
-    func_005C64CC();
-    func_005C22C0(3);
+    GlideCameraTowardsFixed();
+    UseCameraView(3);
 }
 
-/* @draft 0x005C222D ff7 func_005C222D */
-void func_005C222D(void)
+/* WHAT IT DOES: Shows the battle through the fixed camera in use.
+ * HOW: Copies its eye and the point it looks at from the formation.
+ * Entry: nothing.
+ * Exit: nothing; the eye and the point looked at are set. */
+/* @implements 0x005C222D ff7 UseFixedCamera */
+void UseFixedCamera(void)
 {
-    D_00BE3808 = D_00999E14[D_00BEE1D8].f00;
-    D_00BE380A = D_00999E14[D_00BEE1D8].f02;
-    D_00BE380C = D_00999E14[D_00BEE1D8].f04;
-    D_00BEC850 = D_00999E14[D_00BEE1D8].f06;
-    D_00BEC852 = D_00999E14[D_00BEE1D8].f08;
-    D_00BEC854 = D_00999E14[D_00BEE1D8].f0A;
+    cameraEyeX = formationCameras[fixedCameraNumber].eyeX;
+    cameraEyeY = formationCameras[fixedCameraNumber].eyeY;
+    cameraEyeZ = formationCameras[fixedCameraNumber].eyeZ;
+    cameraTargetX = formationCameras[fixedCameraNumber].targetX;
+    cameraTargetY = formationCameras[fixedCameraNumber].targetY;
+    cameraTargetZ = formationCameras[fixedCameraNumber].targetZ;
 }
 
-/* @draft 0x005C22C0 ff7 func_005C22C0 */
-void func_005C22C0(s16 arg0)
+/* WHAT IT DOES: Shows the battle through one of the four camera views.
+ * HOW: Copies the eye and the point looked at from their tracks.
+ * Entry: number of the view, 3 being the gliding one.
+ * Exit: nothing; the eye and the point looked at are set. */
+/* @implements 0x005C22C0 ff7 UseCameraView */
+void UseCameraView(s16 view)
 {
-    D_00BE3808 = D_00BD27A0[arg0].f00;
-    D_00BE380A = D_00BD27A0[arg0].f02;
-    D_00BE380C = D_00BD27A0[arg0].f04;
-    D_00BEC850 = D_00BD27E0[arg0].f00;
-    D_00BEC852 = D_00BD27E0[arg0].f02;
-    D_00BEC854 = D_00BD27E0[arg0].f04;
+    cameraEyeX = cameraEyeTracks[view].x;
+    cameraEyeY = cameraEyeTracks[view].y;
+    cameraEyeZ = cameraEyeTracks[view].z;
+    cameraTargetX = cameraTargetTracks[view].x;
+    cameraTargetY = cameraTargetTracks[view].y;
+    cameraTargetZ = cameraTargetTracks[view].z;
 }
 
-/* @draft 0x005C2341 ff7 func_005C2341 */
-void func_005C2341(s8 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Runs the script that moves the eye of one camera view, up to its next pause.
+ * HOW: The movement number and the view choose the script in the camera file; -1 takes an empty
+ *      script, -2 one of the opening scripts and -3 the scripts of the third list in the file.
+ *      Offsets in the file lose the address the file was made for. Each byte above 212 is a
+ *      command: set the eye, move it in some frames, circle, follow an actor or a body part,
+ *      place it before the target or the acting one, take a fixed camera, choose even or eased
+ *      speed, wait, play a sound, flash the screen. Command 254 with 192 behind it starts the
+ *      script again once the wait is over. Command 255 ends it and stays there.
+ * Entry: the view, the number of the action, which is not read, and the number of the movement.
+ * Exit: nothing; the eye of the view and the camera tasks are changed. */
+/* @implements 0x005C2341 ff7 RunCameraEyeScript */
+void RunCameraEyeScript(s8 view, s16 actionNumber, s16 movement)
 {
-    S_005C2341_m18 *local_18;
-    int local_14g;
-    S_005C3F45_mC *local_10e;
-    int local_Cg;
-    int *local_8g;
-    S_005C2341_m4 *local_4i;
+    ScriptWork *theWork;
+    int fileOffset;
+    CameraFileHeader *theCameraFile;
+    int taskSlot;
+    int *scripts;
+    CameraMoveTask *theMove;
 
-    local_18 = (S_005C2341_m18 *)D_008F42AC;
-    local_18->f00 = 1;
-    local_10e = D_00992A6C;
-    local_14g = local_10e->f00 - D_007AD360;
-    local_8g = (int *)((int)D_00992A6C + local_14g);
-    local_14g = local_8g[(arg2 * 3 + arg0)] - D_007AD360;
-    local_18->f04 = (s8 *)((int)D_00992A6C + local_14g);
-    if (arg2 == -3) {
-        local_10e = D_00992A6C;
-        local_14g = local_10e->f08 - D_007AD360;
-        local_8g = (int *)((int)D_00992A6C + local_14g);
-        local_14g = local_8g[arg0] - D_007AD360;
-        local_18->f04 = (s8 *)((int)D_00992A6C + local_14g);
+    theWork = (ScriptWork *)battleWorkArea;
+    theWork->isRunning = 1;
+    theCameraFile = battleCameraFile;
+    fileOffset = theCameraFile->eyeScripts - cameraFileBase;
+    scripts = (int *)((int)battleCameraFile + fileOffset);
+    fileOffset = scripts[(movement * 3 + view)] - cameraFileBase;
+    theWork->script = (s8 *)((int)battleCameraFile + fileOffset);
+    if (movement == -3) {
+        theCameraFile = battleCameraFile;
+        fileOffset = theCameraFile->victoryEyeScripts - cameraFileBase;
+        scripts = (int *)((int)battleCameraFile + fileOffset);
+        fileOffset = scripts[view] - cameraFileBase;
+        theWork->script = (s8 *)((int)battleCameraFile + fileOffset);
     }
-    if (arg2 == -1) {
-        local_18->f04 = (s8 *)D_008F4E2C;
+    if (movement == -1) {
+        theWork->script = (s8 *)stillEyeScript;
     }
-    if (arg2 == -2) {
-        local_18->f04 = (s8 *)D_008F70D0[D_00BE37CC];
+    if (movement == -2) {
+        theWork->script = (s8 *)openingEyeScripts[openingMovement];
     }
-    if (D_00BD27A0[arg0].f08 == 255) {
-        D_00BD27A0[arg0].f0C = 0;
-        D_00BD27A0[arg0].f08 = 0;
-        D_00BD27A0[arg0].f0A = 0;
-        D_00BD27A0[arg0].f0D = 0;
+    if (cameraEyeTracks[view].scriptPlace == 255) {
+        cameraEyeTracks[view].turnOffsets = 0;
+        cameraEyeTracks[view].scriptPlace = 0;
+        cameraEyeTracks[view].waitFrames = 0;
+        cameraEyeTracks[view].evenSpeed = 0;
     }
-    while (local_18->f00) {
-        local_18->f01 = local_18->f04[D_00BD27A0[arg0].f08];
-        D_00BD27A0[arg0].f08++;
-        switch (*(u8 *)((char *)local_18 + 1)) {
+    while (theWork->isRunning) {
+        theWork->opcode = theWork->script[cameraEyeTracks[view].scriptPlace];
+        cameraEyeTracks[view].scriptPlace++;
+        switch (*(u8 *)((char *)theWork + 1)) {
         case 254:
-            if (!D_00BD27A0[arg0].f0A) {
-                local_18->f01 = local_18->f04[D_00BD27A0[arg0].f08];
-                if (local_18->f01 == 192) {
-                    D_00BD27A0[arg0].f08 = 0;
-                    D_00BD27A0[arg0].f0A = 0;
+            if (!cameraEyeTracks[view].waitFrames) {
+                theWork->opcode = theWork->script[cameraEyeTracks[view].scriptPlace];
+                if (theWork->opcode == 192) {
+                    cameraEyeTracks[view].scriptPlace = 0;
+                    cameraEyeTracks[view].waitFrames = 0;
                 }
             }
             break;
         case 215:
-            *D_00BF7698 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            *D_00BF769C = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            D_00BEE4A0[*D_00BF7698] = *D_00BF769C;
-            FUN_00425458();
+            *battleWorkA = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            *battleWorkB = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            scriptSwitches[*battleWorkA] = *battleWorkB;
+            UpdateScriptGaugeHold();
             break;
         case 213:
-            *D_00BF7698 = func_005C53DB(local_18->f04, arg0);
-            func_00430CA2(*D_00BF7698, -1, 64);
+            *battleWorkA = ReadCameraEyeWord(theWork->script, view);
+            PlayBattleSoundAtActor(*battleWorkA, -1, 64);
             break;
         case 214:
-            func_00430CA2(268, -1, 64);
-            D_00BEC990 = func_005BD3A6(250, 250, 250);
+            PlayBattleSoundAtActor(268, -1, 64);
+            battlePacketPointer = AddScreenColour(250, 250, 250);
             break;
         case 217:
-            D_00BD27A0[arg0].f00 = D_00BE3808;
-            D_00BD27A0[arg0].f02 = D_00BE380A;
-            D_00BD27A0[arg0].f04 = D_00BE380C;
+            cameraEyeTracks[view].x = cameraEyeX;
+            cameraEyeTracks[view].y = cameraEyeY;
+            cameraEyeTracks[view].z = cameraEyeZ;
             break;
         case 225:
-            D_00BD27A0[arg0].f00 = D_00999E14[D_00BEE1D8].f00;
-            D_00BD27A0[arg0].f02 = D_00999E14[D_00BEE1D8].f02;
-            D_00BD27A0[arg0].f04 = D_00999E14[D_00BEE1D8].f04;
+            cameraEyeTracks[view].x = formationCameras[fixedCameraNumber].eyeX;
+            cameraEyeTracks[view].y = formationCameras[fixedCameraNumber].eyeY;
+            cameraEyeTracks[view].z = formationCameras[fixedCameraNumber].eyeZ;
             break;
         case 221:
-            D_00BEE1D8 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
+            fixedCameraNumber = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
             break;
         case 226:
-            local_Cg = func_005BEDA3((int)func_005C5B0C);
-            local_4i = (S_005C2341_m4 *)(local_Cg * 40 + (int)&D_00BEE4B8[0].f00);
-            local_4i->f06 = D_00999E14[D_00BEE1D8].f00;
-            local_4i->f08 = D_00999E14[D_00BEE1D8].f02;
-            local_4i->f0A = D_00999E14[D_00BEE1D8].f04;
-            local_4i->f04 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            local_4i->f0C = D_00BD27A0[arg0].f00;
-            local_4i->f0E = D_00BD27A0[arg0].f02;
-            local_4i->f10 = D_00BD27A0[arg0].f04;
-            local_4i->f12 = arg0;
+            taskSlot = StartCameraTask((int)MoveEyeTask);
+            theMove = (CameraMoveTask *)&cameraTasks[taskSlot];
+            theMove->goalX = formationCameras[fixedCameraNumber].eyeX;
+            theMove->goalY = formationCameras[fixedCameraNumber].eyeY;
+            theMove->goalZ = formationCameras[fixedCameraNumber].eyeZ;
+            theMove->framesLeft = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            theMove->startX = cameraEyeTracks[view].x;
+            theMove->startY = cameraEyeTracks[view].y;
+            theMove->startZ = cameraEyeTracks[view].z;
+            theMove->view = view;
             break;
         case 218:
-            D_00BD27A0[arg0].f0D = 0;
+            cameraEyeTracks[view].evenSpeed = 0;
             break;
         case 219:
-            D_00BD27A0[arg0].f0D = 1;
+            cameraEyeTracks[view].evenSpeed = 1;
             break;
         case 222:
-            if (local_18->f04[D_00BD27A0[arg0].f08++]) {
-                D_00BE40E4 = 3;
+            if (theWork->script[cameraEyeTracks[view].scriptPlace++]) {
+                cameraSubject = 3;
             }
             break;
         case 249:
-            D_00BD27A0[arg0].f00 = func_005C53DB(local_18->f04, arg0);
-            D_00BD27A0[arg0].f02 = func_005C53DB(local_18->f04, arg0);
-            D_00BD27A0[arg0].f04 = func_005C53DB(local_18->f04, arg0);
+            cameraEyeTracks[view].x = ReadCameraEyeWord(theWork->script, view);
+            cameraEyeTracks[view].y = ReadCameraEyeWord(theWork->script, view);
+            cameraEyeTracks[view].z = ReadCameraEyeWord(theWork->script, view);
             break;
         case 248:
-            local_Cg = func_005BEDA3((int)func_005C3C7D);
-            D_00BEE4B8[local_Cg].f08 = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_Cg].f0A = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_Cg].f0C = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_Cg].f0E = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_Cg].f06 = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_Cg].f04 = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_Cg].f18 = arg0;
+            taskSlot = StartCameraTask((int)CircleCameraEyeTask);
+            cameraTasks[taskSlot].valueB = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[taskSlot].valueC = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[taskSlot].valueD = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[taskSlot].valueE = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[taskSlot].valueA = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[taskSlot].framesLeft = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[taskSlot].valueF = view;
             break;
         case 245:
-            D_00BD27A0[arg0].f0A = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
+            cameraEyeTracks[view].waitFrames = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
             break;
         case 244:
-            if (D_00BD27A0[arg0].f0A) {
-                D_00BD27A0[arg0].f0A--;
-                D_00BD27A0[arg0].f08--;
-                local_18->f00 = 0;
+            if (cameraEyeTracks[view].waitFrames) {
+                cameraEyeTracks[view].waitFrames--;
+                cameraEyeTracks[view].scriptPlace--;
+                theWork->isRunning = 0;
             }
             break;
         case 220:
-            D_00BD27A0[arg0].f0C = 1;
+            cameraEyeTracks[view].turnOffsets = 1;
             break;
         case 241:
-            D_00BD27A0[arg0].f0C = 0;
+            cameraEyeTracks[view].turnOffsets = 0;
             break;
         case 223:
-            D_00BE40E4 = 15;
+            cameraSubject = 15;
             break;
         case 243:
-            *D_00BF76A4 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            *D_00BF76A0 = func_005C53DB(local_18->f04, arg0);
-            local_18->f0A = 0x1000 - (D_00BD2828[D_00BE40E4].f160 + 0x800) + *D_00BF76A0;
-            local_18->f08 = (D_00BD2828[D_00BD2820].f12 * D_00BD2828[D_00BD2820].f06 >> 12) + (D_00BD2828[D_00BE40E4].f12 * D_00BD2828[D_00BE40E4].f06 >> 12);
-            D_00BD27A0[arg0].f00 = D_00BD2828[D_00BE40E4].f166 - (func_00661FF8(local_18->f0A) * local_18->f08 / 0x1000 << *D_00BF76A4);
-            D_00BD27A0[arg0].f04 = D_00BD2828[D_00BE40E4].f16A + (func_00661FBD(local_18->f0A) * local_18->f08 / 0x1000 << *D_00BF76A4);
-            D_00BD27A0[arg0].f02 = D_00BD27E0[arg0].f02 - func_005C53DB(local_18->f04, arg0);
+            *battleWorkD = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            *battleWorkC = ReadCameraEyeWord(theWork->script, view);
+            theWork->valueB = 0x1000 - (battleActorStates[cameraSubject].turnY + 0x800) + *battleWorkC;
+            theWork->valueA = (battleActorStates[actingActor].bodyRadius * battleActorStates[actingActor].scale >> 12) + (battleActorStates[cameraSubject].bodyRadius * battleActorStates[cameraSubject].scale >> 12);
+            cameraEyeTracks[view].x = battleActorStates[cameraSubject].x - (PsxSin(theWork->valueB) * theWork->valueA / 0x1000 << *battleWorkD);
+            cameraEyeTracks[view].z = battleActorStates[cameraSubject].z + (PsxCos(theWork->valueB) * theWork->valueA / 0x1000 << *battleWorkD);
+            cameraEyeTracks[view].y = cameraTargetTracks[view].y - ReadCameraEyeWord(theWork->script, view);
             break;
         case 242:
-            *D_00BF76A4 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            *D_00BF76A0 = func_005C53DB(local_18->f04, arg0);
-            local_18->f0A = 0x1000 - (D_00BD2828[D_00BD2820].f160 + 0x800) + *D_00BF76A0;
-            local_18->f08 = (D_00BD2828[D_00BD2820].f12 * D_00BD2828[D_00BD2820].f06 >> 12) + (D_00BD2828[D_00BE40E4].f12 * D_00BD2828[D_00BE40E4].f06 >> 12);
-            D_00BD27A0[arg0].f00 = D_00BD2828[D_00BD2820].f166 - (func_00661FF8(local_18->f0A) * local_18->f08 / 0x1000 << *D_00BF76A4);
-            D_00BD27A0[arg0].f04 = D_00BD2828[D_00BD2820].f16A + (func_00661FBD(local_18->f0A) * local_18->f08 / 0x1000 << *D_00BF76A4);
-            D_00BD27A0[arg0].f02 = D_00BD27E0[arg0].f02 - func_005C53DB(local_18->f04, arg0);
+            *battleWorkD = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            *battleWorkC = ReadCameraEyeWord(theWork->script, view);
+            theWork->valueB = 0x1000 - (battleActorStates[actingActor].turnY + 0x800) + *battleWorkC;
+            theWork->valueA = (battleActorStates[actingActor].bodyRadius * battleActorStates[actingActor].scale >> 12) + (battleActorStates[cameraSubject].bodyRadius * battleActorStates[cameraSubject].scale >> 12);
+            cameraEyeTracks[view].x = battleActorStates[actingActor].x - (PsxSin(theWork->valueB) * theWork->valueA / 0x1000 << *battleWorkD);
+            cameraEyeTracks[view].z = battleActorStates[actingActor].z + (PsxCos(theWork->valueB) * theWork->valueA / 0x1000 << *battleWorkD);
+            cameraEyeTracks[view].y = cameraTargetTracks[view].y - ReadCameraEyeWord(theWork->script, view);
             break;
         case 239:
-            *D_00BF76A4 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + *D_00BF76A4 * 6892 + local_18->f04[D_00BD27A0[arg0].f08] + 43);
-            D_00BD27A0[arg0].f08++;
-            *D_00BF7698 = func_005C53DB(local_18->f04, arg0);
-            *D_00BF769C = func_005C53DB(local_18->f04, arg0);
-            *D_00BF76A0 = func_005C53DB(local_18->f04, arg0);
-            func_005C580A(*D_00BF76A4, *D_00BF76AC, arg0, 0);
-            local_18->f00 = 0;
+            *battleWorkD = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            *battleWorkF = *(s8 *)((char *)battleActorStates + *battleWorkD * 6892 + theWork->script[cameraEyeTracks[view].scriptPlace] + 43);
+            cameraEyeTracks[view].scriptPlace++;
+            *battleWorkA = ReadCameraEyeWord(theWork->script, view);
+            *battleWorkB = ReadCameraEyeWord(theWork->script, view);
+            *battleWorkC = ReadCameraEyeWord(theWork->script, view);
+            PutEyeAtActor(*battleWorkD, *battleWorkF, view, 0);
+            theWork->isRunning = 0;
             break;
         case 247:
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + D_00BE40E4 * 6892 + local_18->f04[D_00BD27A0[arg0].f08] + 43);
-            D_00BD27A0[arg0].f08++;
-            *D_00BF7698 = func_005C53DB(local_18->f04, arg0);
-            *D_00BF769C = func_005C53DB(local_18->f04, arg0);
-            *D_00BF76A0 = func_005C53DB(local_18->f04, arg0);
-            func_005C580A(D_00BE40E4, *D_00BF76AC, arg0, 1);
-            local_18->f00 = 0;
+            *battleWorkF = *(s8 *)((char *)battleActorStates + cameraSubject * 6892 + theWork->script[cameraEyeTracks[view].scriptPlace] + 43);
+            cameraEyeTracks[view].scriptPlace++;
+            *battleWorkA = ReadCameraEyeWord(theWork->script, view);
+            *battleWorkB = ReadCameraEyeWord(theWork->script, view);
+            *battleWorkC = ReadCameraEyeWord(theWork->script, view);
+            PutEyeAtActor(cameraSubject, *battleWorkF, view, 1);
+            theWork->isRunning = 0;
             break;
         case 240:
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + D_00BD2820 * 6892 + local_18->f04[D_00BD27A0[arg0].f08] + 43);
-            D_00BD27A0[arg0].f08++;
-            *D_00BF7698 = func_005C53DB(local_18->f04, arg0);
-            *D_00BF769C = func_005C53DB(local_18->f04, arg0);
-            *D_00BF76A0 = func_005C53DB(local_18->f04, arg0);
-            func_005C580A(D_00BD2820, *D_00BF76AC, arg0, 0);
-            local_18->f00 = 0;
+            *battleWorkF = *(s8 *)((char *)battleActorStates + actingActor * 6892 + theWork->script[cameraEyeTracks[view].scriptPlace] + 43);
+            cameraEyeTracks[view].scriptPlace++;
+            *battleWorkA = ReadCameraEyeWord(theWork->script, view);
+            *battleWorkB = ReadCameraEyeWord(theWork->script, view);
+            *battleWorkC = ReadCameraEyeWord(theWork->script, view);
+            PutEyeAtActor(actingActor, *battleWorkF, view, 0);
+            theWork->isRunning = 0;
             break;
         case 235:
-            local_18->f08 = func_005BEDA3((int)func_005C54ED);
-            D_00BEE4B8[local_18->f08].f08 = local_18->f04[D_00BD27A0[arg0].f08];
-            *D_00BF76A4 = D_00BEE4B8[local_18->f08].f08;
-            D_00BD27A0[arg0].f08++;
-            D_00BEE4B8[local_18->f08].f0A = *(s8 *)((char *)D_00BD2828 + *D_00BF76A4 * 6892 + local_18->f04[D_00BD27A0[arg0].f08] + 43);
-            D_00BD27A0[arg0].f08++;
-            D_00BEE4B8[local_18->f08].f0E = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_18->f08].f10 = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_18->f08].f06 = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_18->f08].f04 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            D_00BEE4B8[local_18->f08].f0C = arg0;
-            D_00BEE4B8[local_18->f08].f18 = 0;
+            theWork->valueA = StartCameraTask((int)FollowActorWithEyeTask);
+            cameraTasks[theWork->valueA].valueB = theWork->script[cameraEyeTracks[view].scriptPlace];
+            *battleWorkD = cameraTasks[theWork->valueA].valueB;
+            cameraEyeTracks[view].scriptPlace++;
+            cameraTasks[theWork->valueA].valueC = *(s8 *)((char *)battleActorStates + *battleWorkD * 6892 + theWork->script[cameraEyeTracks[view].scriptPlace] + 43);
+            cameraEyeTracks[view].scriptPlace++;
+            cameraTasks[theWork->valueA].valueE = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[theWork->valueA].offsetY = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[theWork->valueA].valueA = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[theWork->valueA].framesLeft = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            cameraTasks[theWork->valueA].valueD = view;
+            cameraTasks[theWork->valueA].valueF = 0;
             break;
         case 233:
-            local_18->f08 = func_005BEDA3((int)func_005C54ED);
-            D_00BEE4B8[local_18->f08].f08 = D_00BE40E4;
-            D_00BEE4B8[local_18->f08].f0A = *(s8 *)((char *)D_00BD2828 + D_00BE40E4 * 6892 + local_18->f04[D_00BD27A0[arg0].f08] + 43);
-            D_00BD27A0[arg0].f08++;
-            D_00BEE4B8[local_18->f08].f0E = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_18->f08].f10 = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_18->f08].f06 = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_18->f08].f04 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            D_00BEE4B8[local_18->f08].f0C = arg0;
-            D_00BEE4B8[local_18->f08].f18 = 1;
+            theWork->valueA = StartCameraTask((int)FollowActorWithEyeTask);
+            cameraTasks[theWork->valueA].valueB = cameraSubject;
+            cameraTasks[theWork->valueA].valueC = *(s8 *)((char *)battleActorStates + cameraSubject * 6892 + theWork->script[cameraEyeTracks[view].scriptPlace] + 43);
+            cameraEyeTracks[view].scriptPlace++;
+            cameraTasks[theWork->valueA].valueE = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[theWork->valueA].offsetY = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[theWork->valueA].valueA = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[theWork->valueA].framesLeft = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            cameraTasks[theWork->valueA].valueD = view;
+            cameraTasks[theWork->valueA].valueF = 1;
             break;
         case 231:
-            local_18->f08 = func_005BEDA3((int)func_005C54ED);
-            D_00BEE4B8[local_18->f08].f08 = D_00BD2820;
-            D_00BEE4B8[local_18->f08].f0A = *(s8 *)((char *)D_00BD2828 + D_00BD2820 * 6892 + local_18->f04[D_00BD27A0[arg0].f08] + 43);
-            D_00BD27A0[arg0].f08++;
-            D_00BEE4B8[local_18->f08].f0E = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_18->f08].f10 = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_18->f08].f06 = func_005C53DB(local_18->f04, arg0);
-            D_00BEE4B8[local_18->f08].f04 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            D_00BEE4B8[local_18->f08].f0C = arg0;
-            D_00BEE4B8[local_18->f08].f18 = 0;
+            theWork->valueA = StartCameraTask((int)FollowActorWithEyeTask);
+            cameraTasks[theWork->valueA].valueB = actingActor;
+            cameraTasks[theWork->valueA].valueC = *(s8 *)((char *)battleActorStates + actingActor * 6892 + theWork->script[cameraEyeTracks[view].scriptPlace] + 43);
+            cameraEyeTracks[view].scriptPlace++;
+            cameraTasks[theWork->valueA].valueE = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[theWork->valueA].offsetY = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[theWork->valueA].valueA = ReadCameraEyeWord(theWork->script, view);
+            cameraTasks[theWork->valueA].framesLeft = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            cameraTasks[theWork->valueA].valueD = view;
+            cameraTasks[theWork->valueA].valueF = 0;
             break;
         case 230:
-            local_Cg = func_005BEDA3((int)func_005C5B0C);
-            local_4i = (S_005C2341_m4 *)(local_Cg * 40 + (int)&D_00BEE4B8[0].f00);
-            local_4i->f06 = func_005C53DB(local_18->f04, arg0);
-            local_4i->f08 = func_005C53DB(local_18->f04, arg0);
-            local_4i->f0A = func_005C53DB(local_18->f04, arg0);
-            local_4i->f04 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            local_4i->f0C = D_00BD27A0[arg0].f00;
-            local_4i->f0E = D_00BD27A0[arg0].f02;
-            local_4i->f10 = D_00BD27A0[arg0].f04;
-            local_4i->f12 = arg0;
+            taskSlot = StartCameraTask((int)MoveEyeTask);
+            theMove = (CameraMoveTask *)&cameraTasks[taskSlot];
+            theMove->goalX = ReadCameraEyeWord(theWork->script, view);
+            theMove->goalY = ReadCameraEyeWord(theWork->script, view);
+            theMove->goalZ = ReadCameraEyeWord(theWork->script, view);
+            theMove->framesLeft = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            theMove->startX = cameraEyeTracks[view].x;
+            theMove->startY = cameraEyeTracks[view].y;
+            theMove->startZ = cameraEyeTracks[view].z;
+            theMove->view = view;
             break;
         case 224:
-            *D_00BF76AC = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            *D_00BF76A4 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            *D_00BF7698 = *(s16 *)((char *)D_00BE3A70 + D_00BE40E4 * 116 + *D_00BF76AC * 12 + 14) + D_00BD2828[D_00BE40E4].f166;
-            *D_00BF76A0 = *(s16 *)((char *)D_00BE3A70 + D_00BE40E4 * 116 + *D_00BF76AC * 12 + 18) + D_00BD2828[D_00BE40E4].f16A;
-            if (!*D_00BF76AC) {
-                *D_00BF769C = *(s16 *)((char *)D_00BE3A70 + D_00BE40E4 * 116 + *D_00BF76AC * 12 + 16);
+            *battleWorkF = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            *battleWorkD = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            *battleWorkA = *(s16 *)((char *)actorLooks + cameraSubject * 116 + *battleWorkF * 12 + 14) + battleActorStates[cameraSubject].x;
+            *battleWorkC = *(s16 *)((char *)actorLooks + cameraSubject * 116 + *battleWorkF * 12 + 18) + battleActorStates[cameraSubject].z;
+            if (!*battleWorkF) {
+                *battleWorkB = *(s16 *)((char *)actorLooks + cameraSubject * 116 + *battleWorkF * 12 + 16);
             } else {
-                *D_00BF769C = *(s16 *)((char *)D_00BE3A70 + D_00BE40E4 * 116 + *D_00BF76AC * 12 + 16) + D_00BD2828[D_00BE40E4].f168;
+                *battleWorkB = *(s16 *)((char *)actorLooks + cameraSubject * 116 + *battleWorkF * 12 + 16) + battleActorStates[cameraSubject].y;
             }
-            local_Cg = func_005BEDA3((int)func_005C5B0C);
-            local_4i = (S_005C2341_m4 *)(local_Cg * 40 + (int)&D_00BEE4B8[0].f00);
-            local_4i->f06 = *D_00BF7698;
-            local_4i->f08 = *D_00BF769C;
-            local_4i->f0A = *D_00BF76A0;
-            local_4i->f04 = *D_00BF76A4;
-            local_4i->f0C = D_00BD27A0[arg0].f00;
-            local_4i->f0E = D_00BD27A0[arg0].f02;
-            local_4i->f10 = D_00BD27A0[arg0].f04;
-            local_4i->f12 = arg0;
+            taskSlot = StartCameraTask((int)MoveEyeTask);
+            theMove = (CameraMoveTask *)&cameraTasks[taskSlot];
+            theMove->goalX = *battleWorkA;
+            theMove->goalY = *battleWorkB;
+            theMove->goalZ = *battleWorkC;
+            theMove->framesLeft = *battleWorkD;
+            theMove->startX = cameraEyeTracks[view].x;
+            theMove->startY = cameraEyeTracks[view].y;
+            theMove->startZ = cameraEyeTracks[view].z;
+            theMove->view = view;
             break;
         case 216:
-            *D_00BF76B4 = D_00BF7518[local_18->f04[D_00BD27A0[arg0].f08]];
-            D_00BD27A0[arg0].f08++;
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + *D_00BF76B4 * 6892 + local_18->f04[D_00BD27A0[arg0].f08] + 43);
-            D_00BD27A0[arg0].f08++;
-            func_005C3DDF(*D_00BF76B4, arg0, local_18->f04, 1);
+            *battleWorkH = effectTargetList[theWork->script[cameraEyeTracks[view].scriptPlace]];
+            cameraEyeTracks[view].scriptPlace++;
+            *battleWorkF = *(s8 *)((char *)battleActorStates + *battleWorkH * 6892 + theWork->script[cameraEyeTracks[view].scriptPlace] + 43);
+            cameraEyeTracks[view].scriptPlace++;
+            StartEyeMoveToActor(*battleWorkH, view, theWork->script, 1);
             break;
         case 229:
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + D_00BE40E4 * 6892 + local_18->f04[D_00BD27A0[arg0].f08] + 43);
-            D_00BD27A0[arg0].f08++;
-            func_005C3DDF(D_00BE40E4, arg0, local_18->f04, 1);
+            *battleWorkF = *(s8 *)((char *)battleActorStates + cameraSubject * 6892 + theWork->script[cameraEyeTracks[view].scriptPlace] + 43);
+            cameraEyeTracks[view].scriptPlace++;
+            StartEyeMoveToActor(cameraSubject, view, theWork->script, 1);
             break;
         case 228:
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + D_00BD2820 * 6892 + local_18->f04[D_00BD27A0[arg0].f08] + 43);
-            D_00BD27A0[arg0].f08++;
-            func_005C3DDF(D_00BD2820, arg0, local_18->f04, 0);
+            *battleWorkF = *(s8 *)((char *)battleActorStates + actingActor * 6892 + theWork->script[cameraEyeTracks[view].scriptPlace] + 43);
+            cameraEyeTracks[view].scriptPlace++;
+            StartEyeMoveToActor(actingActor, view, theWork->script, 0);
             break;
         case 227:
-            *D_00BF76A8 = local_18->f04[D_00BD27A0[arg0].f08];
-            D_00BD27A0[arg0].f08++;
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + *D_00BF76A8 * 6892 + local_18->f04[D_00BD27A0[arg0].f08] + 43);
-            D_00BD27A0[arg0].f08++;
-            func_005C3DDF(*D_00BF76A8, arg0, local_18->f04, 0);
+            *battleWorkE = theWork->script[cameraEyeTracks[view].scriptPlace];
+            cameraEyeTracks[view].scriptPlace++;
+            *battleWorkF = *(s8 *)((char *)battleActorStates + *battleWorkE * 6892 + theWork->script[cameraEyeTracks[view].scriptPlace] + 43);
+            cameraEyeTracks[view].scriptPlace++;
+            StartEyeMoveToActor(*battleWorkE, view, theWork->script, 0);
             break;
         case 255:
-            D_00BD27A0[arg0].f08--;
-            local_18->f00 = 0;
+            cameraEyeTracks[view].scriptPlace--;
+            theWork->isRunning = 0;
             break;
         default:
-            local_18->f00 = 0;
+            theWork->isRunning = 0;
         }
     }
 }
 
-/* @draft 0x005C3C7D ff7 func_005C3C7D */
-void func_005C3C7D(void)
+/* WHAT IT DOES: Task that moves the eye of a view in a circle around the point it looks at.
+ * HOW: Each frame the angle, the distance and the height change by their steps. The distance is
+ *      kept in eighths.
+ * Entry: nothing.
+ * Exit: nothing; the eye of the view is moved, and the task ends with its last frame. */
+/* @implements 0x005C3C7D ff7 CircleCameraEyeTask */
+void CircleCameraEyeTask(void)
 {
-    int local_8a;
-    int local_4i;
+    int current;
+    int view;
 
-    local_8a = D_00BD2768;
-    local_4i = D_00BEE4B8[local_8a].f18;
-    if (D_00BEE4B8[local_8a].f04 == 1) {
-        D_00BEE4B8[local_8a].f00 = 0xffff;
+    current = currentCameraTask;
+    view = cameraTasks[current].valueF;
+    if (cameraTasks[current].framesLeft == 1) {
+        cameraTasks[current].state = 0xffff;
     }
-    D_00BEE4B8[local_8a].f0C += D_00BEE4B8[local_8a].f08;
-    D_00BD27A0[local_4i].f00 = (func_00661FF8(D_00BEE4B8[local_8a].f0C) * D_00BEE4B8[local_8a].f0A >> 9) + D_00BD27E0[local_4i].f00;
-    D_00BD27A0[local_4i].f04 = (func_00661FBD(D_00BEE4B8[local_8a].f0C) * D_00BEE4B8[local_8a].f0A >> 9) + D_00BD27E0[local_4i].f04;
-    D_00BD27A0[local_4i].f02 += D_00BEE4B8[local_8a].f06;
-    D_00BEE4B8[local_8a].f0A += D_00BEE4B8[local_8a].f0E;
-    D_00BEE4B8[local_8a].f04--;
+    cameraTasks[current].valueD += cameraTasks[current].valueB;
+    cameraEyeTracks[view].x = (PsxSin(cameraTasks[current].valueD) * cameraTasks[current].valueC >> 9) + cameraTargetTracks[view].x;
+    cameraEyeTracks[view].z = (PsxCos(cameraTasks[current].valueD) * cameraTasks[current].valueC >> 9) + cameraTargetTracks[view].z;
+    cameraEyeTracks[view].y += cameraTasks[current].valueA;
+    cameraTasks[current].valueC += cameraTasks[current].valueE;
+    cameraTasks[current].framesLeft--;
 }
 
-/* @draft 0x005C3DDF ff7 func_005C3DDF */
-void func_005C3DDF(s16 arg0, s8 arg1, s8 *arg2, u8 arg3)
+/* WHAT IT DOES: Starts to move the eye of a view to a place beside an actor.
+ * HOW: Reads an offset of three words and the number of frames from the script, adds the place
+ *      of the actor's body part and starts the move.
+ * Entry: the actor or 15 for all targets, the view, the script, and whether the offset follows
+ *        the actor's way at rest. The body part is in the sixth shared number.
+ * Exit: nothing; a camera task is started. */
+/* @implements 0x005C3DDF ff7 StartEyeMoveToActor */
+void StartEyeMoveToActor(s16 actor, s8 view, s8 *script, u8 useRestTurn)
 {
-    int local_8a;
-    S_005C3DDF_m4 *local_4i;
+    int newTask;
+    CameraMoveTask *move;
 
-    *D_00BF7698 = func_005C53DB(arg2, arg1);
-    *D_00BF769C = func_005C53DB(arg2, arg1);
-    *D_00BF76A0 = func_005C53DB(arg2, arg1);
-    *D_00BF76A4 = *(u8 *)((char *)arg2 + D_00BD27A0[arg1].f08);
-    D_00BD27A0[arg1].f08++;
-    func_005C5953(arg0, *D_00BF76AC, arg1, arg3);
-    local_8a = func_005BEDA3((int)func_005C5B0C);
-    local_4i = (S_005C3DDF_m4 *)(local_8a * 40 + (int)&D_00BEE4B8[0].f00);
-    local_4i->f06 = *D_00BF7698;
-    local_4i->f08 = *D_00BF769C;
-    local_4i->f0A = *D_00BF76A0;
-    local_4i->f04 = *D_00BF76A4;
-    local_4i->f0C = D_00BD27A0[arg1].f00;
-    local_4i->f0E = D_00BD27A0[arg1].f02;
-    local_4i->f10 = D_00BD27A0[arg1].f04;
-    local_4i->f12 = arg1;
+    *battleWorkA = ReadCameraEyeWord(script, view);
+    *battleWorkB = ReadCameraEyeWord(script, view);
+    *battleWorkC = ReadCameraEyeWord(script, view);
+    *battleWorkD = *(u8 *)((char *)script + cameraEyeTracks[view].scriptPlace);
+    cameraEyeTracks[view].scriptPlace++;
+    FindEyePlaceAtActor(actor, *battleWorkF, view, useRestTurn);
+    newTask = StartCameraTask((int)MoveEyeTask);
+    move = (CameraMoveTask *)&cameraTasks[newTask];
+    move->goalX = *battleWorkA;
+    move->goalY = *battleWorkB;
+    move->goalZ = *battleWorkC;
+    move->framesLeft = *battleWorkD;
+    move->startX = cameraEyeTracks[view].x;
+    move->startY = cameraEyeTracks[view].y;
+    move->startZ = cameraEyeTracks[view].z;
+    move->view = view;
 }
 
-/* @draft 0x005C3F45 ff7 func_005C3F45 */
-void func_005C3F45(s8 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Runs the script that moves the point one camera view looks at, up to its next
+ *      pause.
+ * HOW: Works as the script of the eye does, with its own lists in the camera file. The commands
+ *      set the point, move it in some frames, follow an actor or a body part, take the point of
+ *      a fixed camera, choose even or eased speed and wait. Command 216 also makes the moves of
+ *      this script end at height 0.
+ * Entry: the view, the number of the action, which is not read, and the number of the movement.
+ * Exit: nothing; the point of the view and the camera tasks are changed. */
+/* @implements 0x005C3F45 ff7 RunCameraTargetScript */
+void RunCameraTargetScript(s8 view, s16 actionNumber, s16 movement)
 {
-    int *local_18;
-    S_005C3F45_m14 *local_14g;
-    int local_10e;
-    S_005C3F45_mC *local_Cg;
-    int local_8g;
-    S_005C3F45_m4 *local_4i;
+    int *scriptList;
+    ScriptWork *work;
+    int theFileOffset;
+    CameraFileHeader *cameraFile;
+    int myTaskSlot;
+    CameraMoveTask *theMove;
 
-    local_14g = (S_005C3F45_m14 *)D_008F42AC;
-    local_14g->f00 = 1;
-    local_Cg = D_00992A6C;
-    local_10e = local_Cg->f04 - D_007AD360;
-    local_18 = (int *)((int)D_00992A6C + local_10e);
-    local_10e = local_18[(arg2 * 3 + arg0)] - D_007AD360;
-    local_14g->f04 = (s8 *)((int)D_00992A6C + local_10e);
-    if (arg2 == -3) {
-        local_Cg = D_00992A6C;
-        local_10e = local_Cg->f0C - D_007AD360;
-        local_18 = (int *)((int)D_00992A6C + local_10e);
-        local_10e = local_18[arg0] - D_007AD360;
-        local_14g->f04 = (s8 *)((int)D_00992A6C + local_10e);
+    work = (ScriptWork *)battleWorkArea;
+    work->isRunning = 1;
+    cameraFile = battleCameraFile;
+    theFileOffset = cameraFile->targetScripts - cameraFileBase;
+    scriptList = (int *)((int)battleCameraFile + theFileOffset);
+    theFileOffset = scriptList[(movement * 3 + view)] - cameraFileBase;
+    work->script = (s8 *)((int)battleCameraFile + theFileOffset);
+    if (movement == -3) {
+        cameraFile = battleCameraFile;
+        theFileOffset = cameraFile->victoryTargetScripts - cameraFileBase;
+        scriptList = (int *)((int)battleCameraFile + theFileOffset);
+        theFileOffset = scriptList[view] - cameraFileBase;
+        work->script = (s8 *)((int)battleCameraFile + theFileOffset);
     }
-    if (arg2 == -1) {
-        local_14g->f04 = (s8 *)D_008F4E30;
+    if (movement == -1) {
+        work->script = (s8 *)stillTargetScript;
     }
-    if (arg2 == -2) {
-        local_14g->f04 = (s8 *)D_008F7270[D_00BE37CC];
+    if (movement == -2) {
+        work->script = (s8 *)openingTargetScripts[openingMovement];
     }
-    if (D_00BD27E0[arg0].f08 == 255) {
-        D_00BD27E0[arg0].f08 = 0;
-        D_00BD27E0[arg0].f0A = 0;
-        D_00BD27E0[arg0].f0C = 0;
-        D_00BF7CCC = 0;
+    if (cameraTargetTracks[view].scriptPlace == 255) {
+        cameraTargetTracks[view].scriptPlace = 0;
+        cameraTargetTracks[view].waitFrames = 0;
+        cameraTargetTracks[view].evenSpeed = 0;
+        targetMovesToFloor = 0;
     }
-    while (local_14g->f00) {
-        local_14g->f01 = local_14g->f04[D_00BD27E0[arg0].f08];
-        D_00BD27E0[arg0].f08++;
-        switch (*(u8 *)((char *)local_14g + 1)) {
+    while (work->isRunning) {
+        work->opcode = work->script[cameraTargetTracks[view].scriptPlace];
+        cameraTargetTracks[view].scriptPlace++;
+        switch (*(u8 *)((char *)work + 1)) {
         case 254:
-            if (!D_00BD27E0[arg0].f0A) {
-                local_14g->f01 = local_14g->f04[D_00BD27E0[arg0].f08];
-                if (local_14g->f01 == 192) {
-                    D_00BD27E0[arg0].f08 = 0;
-                    D_00BD27E0[arg0].f0A = 0;
+            if (!cameraTargetTracks[view].waitFrames) {
+                work->opcode = work->script[cameraTargetTracks[view].scriptPlace];
+                if (work->opcode == 192) {
+                    cameraTargetTracks[view].scriptPlace = 0;
+                    cameraTargetTracks[view].waitFrames = 0;
                 }
             }
             break;
         case 250:
-            D_00BD27E0[arg0].f00 = func_005C5464(local_14g->f04, arg0);
-            D_00BD27E0[arg0].f02 = func_005C5464(local_14g->f04, arg0);
-            D_00BD27E0[arg0].f04 = func_005C5464(local_14g->f04, arg0);
+            cameraTargetTracks[view].x = ReadCameraTargetWord(work->script, view);
+            cameraTargetTracks[view].y = ReadCameraTargetWord(work->script, view);
+            cameraTargetTracks[view].z = ReadCameraTargetWord(work->script, view);
             break;
         case 245:
-            D_00BD27E0[arg0].f0A = local_14g->f04[D_00BD27E0[arg0].f08];
-            D_00BD27E0[arg0].f08++;
+            cameraTargetTracks[view].waitFrames = work->script[cameraTargetTracks[view].scriptPlace];
+            cameraTargetTracks[view].scriptPlace++;
             break;
         case 244:
-            if (D_00BD27E0[arg0].f0A) {
-                D_00BD27E0[arg0].f0A--;
-                D_00BD27E0[arg0].f08--;
-                local_14g->f00 = 0;
+            if (cameraTargetTracks[view].waitFrames) {
+                cameraTargetTracks[view].waitFrames--;
+                cameraTargetTracks[view].scriptPlace--;
+                work->isRunning = 0;
             }
             break;
         case 219:
-            D_00BD27E0[arg0].f0C = 0;
+            cameraTargetTracks[view].evenSpeed = 0;
             break;
         case 220:
-            D_00BD27E0[arg0].f0C = 1;
+            cameraTargetTracks[view].evenSpeed = 1;
             break;
         case 240:
-            *D_00BF76A4 = local_14g->f04[D_00BD27E0[arg0].f08];
-            D_00BD27E0[arg0].f08++;
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + *D_00BF76A4 * 6892 + local_14g->f04[D_00BD27E0[arg0].f08] + 43);
-            D_00BD27E0[arg0].f08++;
-            *D_00BF7698 = func_005C5464(local_14g->f04, arg0);
-            *D_00BF769C = func_005C5464(local_14g->f04, arg0);
-            *D_00BF76A0 = func_005C5464(local_14g->f04, arg0);
-            func_005C58AC(*D_00BF76A4, *D_00BF76AC, arg0);
-            local_14g->f00 = 0;
+            *battleWorkD = work->script[cameraTargetTracks[view].scriptPlace];
+            cameraTargetTracks[view].scriptPlace++;
+            *battleWorkF = *(s8 *)((char *)battleActorStates + *battleWorkD * 6892 + work->script[cameraTargetTracks[view].scriptPlace] + 43);
+            cameraTargetTracks[view].scriptPlace++;
+            *battleWorkA = ReadCameraTargetWord(work->script, view);
+            *battleWorkB = ReadCameraTargetWord(work->script, view);
+            *battleWorkC = ReadCameraTargetWord(work->script, view);
+            PutTargetAtActor(*battleWorkD, *battleWorkF, view);
+            work->isRunning = 0;
             break;
         case 248:
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + D_00BE40E4 * 6892 + local_14g->f04[D_00BD27E0[arg0].f08] + 43);
-            D_00BD27E0[arg0].f08++;
-            *D_00BF7698 = func_005C5464(local_14g->f04, arg0);
-            *D_00BF769C = func_005C5464(local_14g->f04, arg0);
-            *D_00BF76A0 = func_005C5464(local_14g->f04, arg0);
-            func_005C58AC(D_00BE40E4, *D_00BF76AC, arg0);
-            local_14g->f00 = 0;
+            *battleWorkF = *(s8 *)((char *)battleActorStates + cameraSubject * 6892 + work->script[cameraTargetTracks[view].scriptPlace] + 43);
+            cameraTargetTracks[view].scriptPlace++;
+            *battleWorkA = ReadCameraTargetWord(work->script, view);
+            *battleWorkB = ReadCameraTargetWord(work->script, view);
+            *battleWorkC = ReadCameraTargetWord(work->script, view);
+            PutTargetAtActor(cameraSubject, *battleWorkF, view);
+            work->isRunning = 0;
             break;
         case 222:
-            if (local_14g->f04[D_00BD27E0[arg0].f08++]) {
-                D_00BE40E4 = 3;
+            if (work->script[cameraTargetTracks[view].scriptPlace++]) {
+                cameraSubject = 3;
             }
             break;
         case 223:
-            D_00BE40E4 = 15;
+            cameraSubject = 15;
             break;
         case 249:
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + D_00BD2820 * 6892 + local_14g->f04[D_00BD27E0[arg0].f08] + 43);
-            D_00BD27E0[arg0].f08++;
-            *D_00BF7698 = func_005C5464(local_14g->f04, arg0);
-            *D_00BF769C = func_005C5464(local_14g->f04, arg0);
-            *D_00BF76A0 = func_005C5464(local_14g->f04, arg0);
-            func_005C58AC(D_00BD2820, *D_00BF76AC, arg0);
-            local_14g->f00 = 0;
+            *battleWorkF = *(s8 *)((char *)battleActorStates + actingActor * 6892 + work->script[cameraTargetTracks[view].scriptPlace] + 43);
+            cameraTargetTracks[view].scriptPlace++;
+            *battleWorkA = ReadCameraTargetWord(work->script, view);
+            *battleWorkB = ReadCameraTargetWord(work->script, view);
+            *battleWorkC = ReadCameraTargetWord(work->script, view);
+            PutTargetAtActor(actingActor, *battleWorkF, view);
+            work->isRunning = 0;
             break;
         case 236:
-            local_14g->f08 = func_005BEDA3((int)func_005C5684);
-            D_00BEE4B8[local_14g->f08].f08 = local_14g->f04[D_00BD27E0[arg0].f08];
-            *D_00BF76A4 = D_00BEE4B8[local_14g->f08].f08;
-            D_00BD27E0[arg0].f08++;
-            D_00BEE4B8[local_14g->f08].f0A = *(s8 *)((char *)D_00BD2828 + *D_00BF76A4 * 6892 + local_14g->f04[D_00BD27E0[arg0].f08] + 43);
-            D_00BD27E0[arg0].f08++;
-            D_00BEE4B8[local_14g->f08].f0E = func_005C5464(local_14g->f04, arg0);
-            D_00BEE4B8[local_14g->f08].f10 = func_005C5464(local_14g->f04, arg0);
-            D_00BEE4B8[local_14g->f08].f06 = func_005C5464(local_14g->f04, arg0);
-            D_00BEE4B8[local_14g->f08].f04 = local_14g->f04[D_00BD27E0[arg0].f08];
-            D_00BD27E0[arg0].f08++;
-            D_00BEE4B8[local_14g->f08].f0C = arg0;
+            work->valueA = StartCameraTask((int)FollowActorWithTargetTask);
+            cameraTasks[work->valueA].valueB = work->script[cameraTargetTracks[view].scriptPlace];
+            *battleWorkD = cameraTasks[work->valueA].valueB;
+            cameraTargetTracks[view].scriptPlace++;
+            cameraTasks[work->valueA].valueC = *(s8 *)((char *)battleActorStates + *battleWorkD * 6892 + work->script[cameraTargetTracks[view].scriptPlace] + 43);
+            cameraTargetTracks[view].scriptPlace++;
+            cameraTasks[work->valueA].valueE = ReadCameraTargetWord(work->script, view);
+            cameraTasks[work->valueA].offsetY = ReadCameraTargetWord(work->script, view);
+            cameraTasks[work->valueA].valueA = ReadCameraTargetWord(work->script, view);
+            cameraTasks[work->valueA].framesLeft = work->script[cameraTargetTracks[view].scriptPlace];
+            cameraTargetTracks[view].scriptPlace++;
+            cameraTasks[work->valueA].valueD = view;
             break;
         case 234:
-            local_14g->f08 = func_005BEDA3((int)func_005C5684);
-            D_00BEE4B8[local_14g->f08].f08 = D_00BE40E4;
-            D_00BEE4B8[local_14g->f08].f0A = *(s8 *)((char *)D_00BD2828 + D_00BE40E4 * 6892 + local_14g->f04[D_00BD27E0[arg0].f08] + 43);
-            D_00BD27E0[arg0].f08++;
-            D_00BEE4B8[local_14g->f08].f0E = func_005C5464(local_14g->f04, arg0);
-            D_00BEE4B8[local_14g->f08].f10 = func_005C5464(local_14g->f04, arg0);
-            D_00BEE4B8[local_14g->f08].f06 = func_005C5464(local_14g->f04, arg0);
-            D_00BEE4B8[local_14g->f08].f04 = local_14g->f04[D_00BD27E0[arg0].f08];
-            D_00BD27E0[arg0].f08++;
-            D_00BEE4B8[local_14g->f08].f0C = arg0;
+            work->valueA = StartCameraTask((int)FollowActorWithTargetTask);
+            cameraTasks[work->valueA].valueB = cameraSubject;
+            cameraTasks[work->valueA].valueC = *(s8 *)((char *)battleActorStates + cameraSubject * 6892 + work->script[cameraTargetTracks[view].scriptPlace] + 43);
+            cameraTargetTracks[view].scriptPlace++;
+            cameraTasks[work->valueA].valueE = ReadCameraTargetWord(work->script, view);
+            cameraTasks[work->valueA].offsetY = ReadCameraTargetWord(work->script, view);
+            cameraTasks[work->valueA].valueA = ReadCameraTargetWord(work->script, view);
+            cameraTasks[work->valueA].framesLeft = work->script[cameraTargetTracks[view].scriptPlace];
+            cameraTargetTracks[view].scriptPlace++;
+            cameraTasks[work->valueA].valueD = view;
             break;
         case 232:
-            local_14g->f08 = func_005BEDA3((int)func_005C5684);
-            D_00BEE4B8[local_14g->f08].f08 = D_00BD2820;
-            D_00BEE4B8[local_14g->f08].f0A = *(s8 *)((char *)D_00BD2828 + D_00BD2820 * 6892 + local_14g->f04[D_00BD27E0[arg0].f08] + 43);
-            D_00BD27E0[arg0].f08++;
-            D_00BEE4B8[local_14g->f08].f0E = func_005C5464(local_14g->f04, arg0);
-            D_00BEE4B8[local_14g->f08].f10 = func_005C5464(local_14g->f04, arg0);
-            D_00BEE4B8[local_14g->f08].f06 = func_005C5464(local_14g->f04, arg0);
-            D_00BEE4B8[local_14g->f08].f04 = local_14g->f04[D_00BD27E0[arg0].f08];
-            D_00BD27E0[arg0].f08++;
-            D_00BEE4B8[local_14g->f08].f0C = arg0;
+            work->valueA = StartCameraTask((int)FollowActorWithTargetTask);
+            cameraTasks[work->valueA].valueB = actingActor;
+            cameraTasks[work->valueA].valueC = *(s8 *)((char *)battleActorStates + actingActor * 6892 + work->script[cameraTargetTracks[view].scriptPlace] + 43);
+            cameraTargetTracks[view].scriptPlace++;
+            cameraTasks[work->valueA].valueE = ReadCameraTargetWord(work->script, view);
+            cameraTasks[work->valueA].offsetY = ReadCameraTargetWord(work->script, view);
+            cameraTasks[work->valueA].valueA = ReadCameraTargetWord(work->script, view);
+            cameraTasks[work->valueA].framesLeft = work->script[cameraTargetTracks[view].scriptPlace];
+            cameraTargetTracks[view].scriptPlace++;
+            cameraTasks[work->valueA].valueD = view;
             break;
         case 217:
-            D_00BD27E0[arg0].f00 = D_00BEC850;
-            D_00BD27E0[arg0].f02 = D_00BEC852;
-            D_00BD27E0[arg0].f04 = D_00BEC854;
+            cameraTargetTracks[view].x = cameraTargetX;
+            cameraTargetTracks[view].y = cameraTargetY;
+            cameraTargetTracks[view].z = cameraTargetZ;
             break;
         case 221:
-            D_00BEE1D8 = local_14g->f04[D_00BD27E0[arg0].f08];
-            D_00BD27E0[arg0].f08++;
+            fixedCameraNumber = work->script[cameraTargetTracks[view].scriptPlace];
+            cameraTargetTracks[view].scriptPlace++;
             break;
         case 225:
-            D_00BD27E0[arg0].f00 = D_00999E14[D_00BEE1D8].f06;
-            D_00BD27E0[arg0].f02 = D_00999E14[D_00BEE1D8].f08;
-            D_00BD27E0[arg0].f04 = D_00999E14[D_00BEE1D8].f0A;
+            cameraTargetTracks[view].x = formationCameras[fixedCameraNumber].targetX;
+            cameraTargetTracks[view].y = formationCameras[fixedCameraNumber].targetY;
+            cameraTargetTracks[view].z = formationCameras[fixedCameraNumber].targetZ;
             break;
         case 226:
-            local_8g = func_005BEDA3((int)func_005C5ECE);
-            local_4i = (S_005C3F45_m4 *)(local_8g * 40 + (int)&D_00BEE4B8[0].f00);
-            local_4i->f06 = D_00999E14[D_00BEE1D8].f06;
-            local_4i->f08 = D_00999E14[D_00BEE1D8].f08;
-            local_4i->f0A = D_00999E14[D_00BEE1D8].f0A;
-            local_4i->f04 = local_14g->f04[D_00BD27E0[arg0].f08];
-            D_00BD27E0[arg0].f08++;
-            local_4i->f0C = D_00BD27E0[arg0].f00;
-            local_4i->f0E = D_00BD27E0[arg0].f02;
-            local_4i->f10 = D_00BD27E0[arg0].f04;
-            local_4i->f12 = arg0;
+            myTaskSlot = StartCameraTask((int)MoveTargetTask);
+            theMove = (CameraMoveTask *)&cameraTasks[myTaskSlot];
+            theMove->goalX = formationCameras[fixedCameraNumber].targetX;
+            theMove->goalY = formationCameras[fixedCameraNumber].targetY;
+            theMove->goalZ = formationCameras[fixedCameraNumber].targetZ;
+            theMove->framesLeft = work->script[cameraTargetTracks[view].scriptPlace];
+            cameraTargetTracks[view].scriptPlace++;
+            theMove->startX = cameraTargetTracks[view].x;
+            theMove->startY = cameraTargetTracks[view].y;
+            theMove->startZ = cameraTargetTracks[view].z;
+            theMove->view = view;
             break;
         case 230:
-            local_8g = func_005BEDA3((int)func_005C5ECE);
-            local_4i = (S_005C3F45_m4 *)(local_8g * 40 + (int)&D_00BEE4B8[0].f00);
-            local_4i->f06 = func_005C5464(local_14g->f04, arg0);
-            local_4i->f08 = func_005C5464(local_14g->f04, arg0);
-            local_4i->f0A = func_005C5464(local_14g->f04, arg0);
-            local_4i->f04 = local_14g->f04[D_00BD27E0[arg0].f08];
-            D_00BD27E0[arg0].f08++;
-            local_4i->f0C = D_00BD27E0[arg0].f00;
-            local_4i->f0E = D_00BD27E0[arg0].f02;
-            local_4i->f10 = D_00BD27E0[arg0].f04;
-            local_4i->f12 = arg0;
+            myTaskSlot = StartCameraTask((int)MoveTargetTask);
+            theMove = (CameraMoveTask *)&cameraTasks[myTaskSlot];
+            theMove->goalX = ReadCameraTargetWord(work->script, view);
+            theMove->goalY = ReadCameraTargetWord(work->script, view);
+            theMove->goalZ = ReadCameraTargetWord(work->script, view);
+            theMove->framesLeft = work->script[cameraTargetTracks[view].scriptPlace];
+            cameraTargetTracks[view].scriptPlace++;
+            theMove->startX = cameraTargetTracks[view].x;
+            theMove->startY = cameraTargetTracks[view].y;
+            theMove->startZ = cameraTargetTracks[view].z;
+            theMove->view = view;
             break;
         case 224:
-            *D_00BF76AC = local_14g->f04[D_00BD27E0[arg0].f08];
-            D_00BD27E0[arg0].f08++;
-            *D_00BF76A4 = local_14g->f04[D_00BD27E0[arg0].f08];
-            D_00BD27E0[arg0].f08++;
-            *D_00BF7698 = *(s16 *)((char *)D_00BE3A70 + D_00BE40E4 * 116 + *D_00BF76AC * 12 + 20) + D_00BD2828[D_00BE40E4].f166;
-            *D_00BF76A0 = *(s16 *)((char *)D_00BE3A70 + D_00BE40E4 * 116 + *D_00BF76AC * 12 + 24) + D_00BD2828[D_00BE40E4].f16A;
-            if (!*D_00BF76AC) {
-                *D_00BF769C = *(s16 *)((char *)D_00BE3A70 + D_00BE40E4 * 116 + *D_00BF76AC * 12 + 22);
+            *battleWorkF = work->script[cameraTargetTracks[view].scriptPlace];
+            cameraTargetTracks[view].scriptPlace++;
+            *battleWorkD = work->script[cameraTargetTracks[view].scriptPlace];
+            cameraTargetTracks[view].scriptPlace++;
+            *battleWorkA = *(s16 *)((char *)actorLooks + cameraSubject * 116 + *battleWorkF * 12 + 20) + battleActorStates[cameraSubject].x;
+            *battleWorkC = *(s16 *)((char *)actorLooks + cameraSubject * 116 + *battleWorkF * 12 + 24) + battleActorStates[cameraSubject].z;
+            if (!*battleWorkF) {
+                *battleWorkB = *(s16 *)((char *)actorLooks + cameraSubject * 116 + *battleWorkF * 12 + 22);
             } else {
-                *D_00BF769C = *(s16 *)((char *)D_00BE3A70 + D_00BE40E4 * 116 + *D_00BF76AC * 12 + 22) + D_00BD2828[D_00BE40E4].f168;
+                *battleWorkB = *(s16 *)((char *)actorLooks + cameraSubject * 116 + *battleWorkF * 12 + 22) + battleActorStates[cameraSubject].y;
             }
-            local_8g = func_005BEDA3((int)func_005C5ECE);
-            local_4i = (S_005C3F45_m4 *)(local_8g * 40 + (int)&D_00BEE4B8[0].f00);
-            local_4i->f06 = *D_00BF7698;
-            local_4i->f08 = *D_00BF769C;
-            local_4i->f0A = *D_00BF76A0;
-            local_4i->f04 = *D_00BF76A4;
-            local_4i->f0C = D_00BD27E0[arg0].f00;
-            local_4i->f0E = D_00BD27E0[arg0].f02;
-            local_4i->f10 = D_00BD27E0[arg0].f04;
-            local_4i->f12 = arg0;
+            myTaskSlot = StartCameraTask((int)MoveTargetTask);
+            theMove = (CameraMoveTask *)&cameraTasks[myTaskSlot];
+            theMove->goalX = *battleWorkA;
+            theMove->goalY = *battleWorkB;
+            theMove->goalZ = *battleWorkC;
+            theMove->framesLeft = *battleWorkD;
+            theMove->startX = cameraTargetTracks[view].x;
+            theMove->startY = cameraTargetTracks[view].y;
+            theMove->startZ = cameraTargetTracks[view].z;
+            theMove->view = view;
             break;
         case 216:
-            D_00BF7CCC = 1;
-            *D_00BF76B4 = D_00BF7518[local_14g->f04[D_00BD27E0[arg0].f08]];
-            D_00BD27E0[arg0].f08++;
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + *D_00BF76B4 * 6892 + local_14g->f04[D_00BD27E0[arg0].f08] + 43);
-            D_00BD27E0[arg0].f08++;
-            func_005C5268(*D_00BF76B4, arg0, local_14g->f04);
+            targetMovesToFloor = 1;
+            *battleWorkH = effectTargetList[work->script[cameraTargetTracks[view].scriptPlace]];
+            cameraTargetTracks[view].scriptPlace++;
+            *battleWorkF = *(s8 *)((char *)battleActorStates + *battleWorkH * 6892 + work->script[cameraTargetTracks[view].scriptPlace] + 43);
+            cameraTargetTracks[view].scriptPlace++;
+            StartTargetMoveToActor(*battleWorkH, view, work->script);
             break;
         case 229:
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + D_00BE40E4 * 6892 + local_14g->f04[D_00BD27E0[arg0].f08] + 43);
-            D_00BD27E0[arg0].f08++;
-            func_005C5268(D_00BE40E4, arg0, local_14g->f04);
+            *battleWorkF = *(s8 *)((char *)battleActorStates + cameraSubject * 6892 + work->script[cameraTargetTracks[view].scriptPlace] + 43);
+            cameraTargetTracks[view].scriptPlace++;
+            StartTargetMoveToActor(cameraSubject, view, work->script);
             break;
         case 228:
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + D_00BD2820 * 6892 + local_14g->f04[D_00BD27E0[arg0].f08] + 43);
-            D_00BD27E0[arg0].f08++;
-            func_005C5268(D_00BD2820, arg0, local_14g->f04);
+            *battleWorkF = *(s8 *)((char *)battleActorStates + actingActor * 6892 + work->script[cameraTargetTracks[view].scriptPlace] + 43);
+            cameraTargetTracks[view].scriptPlace++;
+            StartTargetMoveToActor(actingActor, view, work->script);
             break;
         case 227:
-            *D_00BF76A8 = local_14g->f04[D_00BD27E0[arg0].f08];
-            D_00BD27E0[arg0].f08++;
-            *D_00BF76AC = *(s8 *)((char *)D_00BD2828 + *D_00BF76A8 * 6892 + local_14g->f04[D_00BD27E0[arg0].f08] + 43);
-            D_00BD27E0[arg0].f08++;
-            func_005C5268(*D_00BF76A8, arg0, local_14g->f04);
+            *battleWorkE = work->script[cameraTargetTracks[view].scriptPlace];
+            cameraTargetTracks[view].scriptPlace++;
+            *battleWorkF = *(s8 *)((char *)battleActorStates + *battleWorkE * 6892 + work->script[cameraTargetTracks[view].scriptPlace] + 43);
+            cameraTargetTracks[view].scriptPlace++;
+            StartTargetMoveToActor(*battleWorkE, view, work->script);
             break;
         case 255:
-            D_00BD27E0[arg0].f08--;
-            local_14g->f00 = 0;
+            cameraTargetTracks[view].scriptPlace--;
+            work->isRunning = 0;
             break;
         default:
-            local_14g->f00 = 0;
+            work->isRunning = 0;
         }
     }
 }
 
-/* @draft 0x005C5268 ff7 func_005C5268 */
-void func_005C5268(s16 arg0, s8 arg1, s8 *arg2)
+/* WHAT IT DOES: Starts to move the point a view looks at to a place beside an actor.
+ * HOW: Reads an offset of three words and the number of frames from the script, adds the place
+ *      of the actor's body part and starts the move. The height is 0 when the script asked for
+ *      the floor.
+ * Entry: the actor or 15 for all targets, the view and the script. The body part is in the
+ *        sixth shared number.
+ * Exit: nothing; a camera task is started. */
+/* @implements 0x005C5268 ff7 StartTargetMoveToActor */
+void StartTargetMoveToActor(s16 actor, s8 view, s8 *script)
 {
-    int local_8a;
-    S_005C5268_m4 *local_4i;
+    int newTask;
+    CameraMoveTask *move;
 
-    *D_00BF7698 = func_005C5464(arg2, arg1);
-    *D_00BF769C = func_005C5464(arg2, arg1);
-    *D_00BF76A0 = func_005C5464(arg2, arg1);
-    *D_00BF76A4 = *(u8 *)((char *)arg2 + D_00BD27E0[arg1].f08);
-    D_00BD27E0[arg1].f08++;
-    func_005C59E3(arg0, *D_00BF76AC);
-    local_8a = func_005BEDA3((int)func_005C5ECE);
-    local_4i = (S_005C5268_m4 *)(local_8a * 40 + (int)&D_00BEE4B8[0].f00);
-    local_4i->f06 = *D_00BF7698;
-    if (D_00BF7CCC) {
-        local_4i->f08 = 0;
+    *battleWorkA = ReadCameraTargetWord(script, view);
+    *battleWorkB = ReadCameraTargetWord(script, view);
+    *battleWorkC = ReadCameraTargetWord(script, view);
+    *battleWorkD = *(u8 *)((char *)script + cameraTargetTracks[view].scriptPlace);
+    cameraTargetTracks[view].scriptPlace++;
+    FindTargetPlaceAtActor(actor, *battleWorkF);
+    newTask = StartCameraTask((int)MoveTargetTask);
+    move = (CameraMoveTask *)&cameraTasks[newTask];
+    move->goalX = *battleWorkA;
+    if (targetMovesToFloor) {
+        move->goalY = 0;
     } else {
-        local_4i->f08 = *D_00BF769C;
+        move->goalY = *battleWorkB;
     }
-    local_4i->f0A = *D_00BF76A0;
-    local_4i->f04 = *D_00BF76A4;
-    local_4i->f0C = D_00BD27E0[arg1].f00;
-    local_4i->f0E = D_00BD27E0[arg1].f02;
-    local_4i->f10 = D_00BD27E0[arg1].f04;
-    local_4i->f12 = arg1;
+    move->goalZ = *battleWorkC;
+    move->framesLeft = *battleWorkD;
+    move->startX = cameraTargetTracks[view].x;
+    move->startY = cameraTargetTracks[view].y;
+    move->startZ = cameraTargetTracks[view].z;
+    move->view = view;
 }
 
-/* @draft 0x005C53DB ff7 func_005C53DB */
-s16 func_005C53DB(s8 *arg0, s8 arg1)
+/* WHAT IT DOES: Reads the next word of an eye script.
+ * HOW: Puts two bytes together, the low one first, and moves the place in the script on by two.
+ * Entry: the script and the view.
+ * Exit: the word. */
+/* @implements 0x005C53DB ff7 ReadCameraEyeWord */
+s16 ReadCameraEyeWord(s8 *script, s8 view)
 {
-    int local_8a;
-    int local_4i;
+    int highByte;
+    int lowByte;
 
-    local_4i = *(u8 *)((char *)arg0 + D_00BD27A0[arg1].f08);
-    D_00BD27A0[arg1].f08++;
-    local_8a = *(u8 *)((char *)arg0 + D_00BD27A0[arg1].f08);
-    D_00BD27A0[arg1].f08++;
-    return local_8a * 256 + local_4i;
+    lowByte = *(u8 *)((char *)script + cameraEyeTracks[view].scriptPlace);
+    cameraEyeTracks[view].scriptPlace++;
+    highByte = *(u8 *)((char *)script + cameraEyeTracks[view].scriptPlace);
+    cameraEyeTracks[view].scriptPlace++;
+    return highByte * 256 + lowByte;
 }
 
-/* @draft 0x005C5464 ff7 func_005C5464 */
-s16 func_005C5464(s8 *arg0, s8 arg1)
+/* WHAT IT DOES: Reads the next word of a script for the point looked at.
+ * HOW: Puts two bytes together, the low one first, and moves the place in the script on by two.
+ * Entry: the script and the view.
+ * Exit: the word. */
+/* @implements 0x005C5464 ff7 ReadCameraTargetWord */
+s16 ReadCameraTargetWord(s8 *script, s8 view)
 {
-    int local_8a;
-    int local_4i;
+    int highByte;
+    int lowByte;
 
-    local_4i = *(u8 *)((char *)arg0 + D_00BD27E0[arg1].f08);
-    D_00BD27E0[arg1].f08++;
-    local_8a = *(u8 *)((char *)arg0 + D_00BD27E0[arg1].f08);
-    D_00BD27E0[arg1].f08++;
-    return local_8a * 256 + local_4i;
+    lowByte = *(u8 *)((char *)script + cameraTargetTracks[view].scriptPlace);
+    cameraTargetTracks[view].scriptPlace++;
+    highByte = *(u8 *)((char *)script + cameraTargetTracks[view].scriptPlace);
+    cameraTargetTracks[view].scriptPlace++;
+    return highByte * 256 + lowByte;
 }
 
-/* @draft 0x005C54ED ff7 func_005C54ED */
-void func_005C54ED(void)
+/* WHAT IT DOES: Task that keeps the eye of a view beside a body part of an actor.
+ * HOW: Each frame it finds the body part and adds the offset, which is fitted to the size and
+ *      the way of the actor.
+ * Entry: nothing.
+ * Exit: nothing; the eye of the view is set, and the task ends with its last frame. */
+/* @implements 0x005C54ED ff7 FollowActorWithEyeTask */
+void FollowActorWithEyeTask(void)
 {
-    s16 local_8a[2];
-    s16 local_4i;
+    s16 partPlace[2];
+    s16 partZ;
 
-    if (D_00BEE4B8[D_00BD2768].f04 == 1) {
-        D_00BEE4B8[D_00BD2768].f00 = 0xffff;
+    if (cameraTasks[currentCameraTask].framesLeft == 1) {
+        cameraTasks[currentCameraTask].state = 0xffff;
     }
-    *D_00BF76A4 = D_00BEE4B8[D_00BD2768].f08;
-    *D_00BF76AC = D_00BEE4B8[D_00BD2768].f0A;
-    *D_00BF76B0 = D_00BEE4B8[D_00BD2768].f0C;
-    func_005D2D70(*D_00BF76A4, *D_00BF76AC, (P_00BADF18 *)(int)local_8a);
-    *D_00BF7698 = D_00BEE4B8[D_00BD2768].f0E;
-    *D_00BF769C = *(s16 *)((char *)D_00BEE4B8 + D_00BD2768 * 40 + 16);
-    *D_00BF76A0 = D_00BEE4B8[D_00BD2768].f06;
-    func_005C6290(*D_00BF76A4, D_00BEE4B8[D_00BD2768].f0C, D_00BEE4B8[D_00BD2768].f18);
-    D_00BD27A0[*D_00BF76B0].f00 = local_8a[0] + *D_00BF7698;
-    D_00BD27A0[*D_00BF76B0].f02 = local_8a[1] + *D_00BF769C;
-    D_00BD27A0[*D_00BF76B0].f04 = local_4i + *D_00BF76A0;
-    D_00BEE4B8[D_00BD2768].f04--;
+    *battleWorkD = cameraTasks[currentCameraTask].valueB;
+    *battleWorkF = cameraTasks[currentCameraTask].valueC;
+    *battleWorkG = cameraTasks[currentCameraTask].valueD;
+    GetActorBonePosition(*battleWorkD, *battleWorkF, (PointWork *)partPlace);
+    *battleWorkA = cameraTasks[currentCameraTask].valueE;
+    *battleWorkB = *(s16 *)((char *)cameraTasks + currentCameraTask * 40 + 16);
+    *battleWorkC = cameraTasks[currentCameraTask].valueA;
+    FitCameraOffsetToActor(*battleWorkD, cameraTasks[currentCameraTask].valueD, cameraTasks[currentCameraTask].valueF);
+    cameraEyeTracks[*battleWorkG].x = partPlace[0] + *battleWorkA;
+    cameraEyeTracks[*battleWorkG].y = partPlace[1] + *battleWorkB;
+    cameraEyeTracks[*battleWorkG].z = partZ + *battleWorkC;
+    cameraTasks[currentCameraTask].framesLeft--;
 }
 
-/* @draft 0x005C5684 ff7 func_005C5684 */
-void func_005C5684(void)
+/* WHAT IT DOES: Task that keeps the point a view looks at beside a body part of an actor.
+ * HOW: Each frame it finds the body part and adds the offset. The actor's own shift of the
+ *      height is worked out too, but it is overwritten before it is used.
+ * Entry: nothing.
+ * Exit: nothing; the point of the view is set, and the task ends with its last frame. */
+/* @implements 0x005C5684 ff7 FollowActorWithTargetTask */
+void FollowActorWithTargetTask(void)
 {
-    s16 local_8a[2];
-    s16 local_4i;
+    s16 partPlace[2];
+    s16 partZ;
 
-    if (D_00BEE4B8[D_00BD2768].f04 == 1) {
-        D_00BEE4B8[D_00BD2768].f00 = 0xffff;
+    if (cameraTasks[currentCameraTask].framesLeft == 1) {
+        cameraTasks[currentCameraTask].state = 0xffff;
     }
-    *D_00BF76A4 = D_00BEE4B8[D_00BD2768].f08;
-    *D_00BF76AC = D_00BEE4B8[D_00BD2768].f0A;
-    *D_00BF76B0 = D_00BEE4B8[D_00BD2768].f0C;
-    func_005D2D70(*D_00BF76A4, *D_00BF76AC, (P_00BADF18 *)(int)local_8a);
-    *D_00BF769C = func_005C5A78(*D_00BF769C, *D_00BF76A4);
-    *D_00BF7698 = D_00BEE4B8[D_00BD2768].f0E;
-    *D_00BF769C = *(s16 *)((char *)D_00BEE4B8 + D_00BD2768 * 40 + 16);
-    *D_00BF76A0 = D_00BEE4B8[D_00BD2768].f06;
-    D_00BD27E0[*D_00BF76B0].f00 = local_8a[0] + *D_00BF7698;
-    D_00BD27E0[*D_00BF76B0].f02 = local_8a[1] + *D_00BF769C;
-    D_00BD27E0[*D_00BF76B0].f04 = local_4i + *D_00BF76A0;
-    D_00BEE4B8[D_00BD2768].f04--;
+    *battleWorkD = cameraTasks[currentCameraTask].valueB;
+    *battleWorkF = cameraTasks[currentCameraTask].valueC;
+    *battleWorkG = cameraTasks[currentCameraTask].valueD;
+    GetActorBonePosition(*battleWorkD, *battleWorkF, (PointWork *)partPlace);
+    *battleWorkB = AddActorCameraLift(*battleWorkB, *battleWorkD);
+    *battleWorkA = cameraTasks[currentCameraTask].valueE;
+    *battleWorkB = *(s16 *)((char *)cameraTasks + currentCameraTask * 40 + 16);
+    *battleWorkC = cameraTasks[currentCameraTask].valueA;
+    cameraTargetTracks[*battleWorkG].x = partPlace[0] + *battleWorkA;
+    cameraTargetTracks[*battleWorkG].y = partPlace[1] + *battleWorkB;
+    cameraTargetTracks[*battleWorkG].z = partZ + *battleWorkC;
+    cameraTasks[currentCameraTask].framesLeft--;
 }
 
-/* @draft 0x005C580A ff7 func_005C580A */
-void func_005C580A(s16 arg0, s16 arg1, s16 arg2, u8 arg3)
+/* WHAT IT DOES: Puts the eye of a view beside an actor at once.
+ * HOW: Adds the offset in the first three shared numbers to the actor's body part, after
+ *      fitting it to the size and the way of the actor. Actor 15 stands for the middle of all
+ *      targets, and then the offset is taken as it is.
+ * Entry: the actor, the body part, the view, and whether the offset follows the actor's way at
+ *        rest.
+ * Exit: nothing; the eye of the view is set. */
+/* @implements 0x005C580A ff7 PutEyeAtActor */
+void PutEyeAtActor(s16 actor, s16 part, s16 view, u8 useRestTurn)
 {
-    s16 local_8a[2];
-    s16 local_4i;
+    s16 partPlace[2];
+    s16 partZ;
 
-    if (arg0 == 15) {
-        func_005BFE39(D_00BEE7A8, (S_005BFE39_C *)(int)local_8a);
+    if (actor == 15) {
+        GetTargetsCentre(actionTargets, (PointWork *)partPlace);
     } else {
-        func_005D2D70(arg0, arg1, (P_00BADF18 *)(int)local_8a);
-        func_005C6290(arg0, arg2, arg3);
+        GetActorBonePosition(actor, part, (PointWork *)partPlace);
+        FitCameraOffsetToActor(actor, view, useRestTurn);
     }
-    D_00BD27A0[arg2].f00 = local_8a[0] + *D_00BF7698;
-    D_00BD27A0[arg2].f02 = local_8a[1] + *D_00BF769C;
-    D_00BD27A0[arg2].f04 = local_4i + *D_00BF76A0;
+    cameraEyeTracks[view].x = partPlace[0] + *battleWorkA;
+    cameraEyeTracks[view].y = partPlace[1] + *battleWorkB;
+    cameraEyeTracks[view].z = partZ + *battleWorkC;
 }
 
-/* @draft 0x005C58AC ff7 func_005C58AC */
-void func_005C58AC(s16 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Puts the point a view looks at beside an actor at once.
+ * HOW: Adds the offset in the first three shared numbers to the actor's body part, with the
+ *      actor's own shift of the height. Actor 15 stands for the middle of all targets.
+ * Entry: the actor, the body part and the view.
+ * Exit: nothing; the point of the view is set. */
+/* @implements 0x005C58AC ff7 PutTargetAtActor */
+void PutTargetAtActor(s16 actor, s16 part, s16 view)
 {
-    s16 local_8a[2];
-    s16 local_4i;
+    s16 partPlace[2];
+    s16 partZ;
 
-    if (arg0 == 15) {
-        func_005BFE39(D_00BEE7A8, (S_005BFE39_C *)(int)local_8a);
+    if (actor == 15) {
+        GetTargetsCentre(actionTargets, (PointWork *)partPlace);
     } else {
-        func_005D2D70(arg0, arg1, (P_00BADF18 *)(int)local_8a);
-        *D_00BF769C = func_005C5A78(*D_00BF769C, arg0);
+        GetActorBonePosition(actor, part, (PointWork *)partPlace);
+        *battleWorkB = AddActorCameraLift(*battleWorkB, actor);
     }
-    D_00BD27E0[arg2].f00 = local_8a[0] + *D_00BF7698;
-    D_00BD27E0[arg2].f02 = local_8a[1] + *D_00BF769C;
-    D_00BD27E0[arg2].f04 = local_4i + *D_00BF76A0;
+    cameraTargetTracks[view].x = partPlace[0] + *battleWorkA;
+    cameraTargetTracks[view].y = partPlace[1] + *battleWorkB;
+    cameraTargetTracks[view].z = partZ + *battleWorkC;
 }
 
-/* @draft 0x005C5953 ff7 func_005C5953 */
-void func_005C5953(s16 arg0, s16 arg1, u8 arg2, u8 arg3)
+/* WHAT IT DOES: Works out the place beside an actor that an eye is to move to.
+ * HOW: Turns the offset in the first three shared numbers into a place, fitted to the size and
+ *      the way of the actor. Actor 15 stands for the middle of all targets.
+ * Entry: the actor, the body part, the view, and whether the offset follows the actor's way at
+ *        rest.
+ * Exit: nothing; the place is in the first three shared numbers. */
+/* @implements 0x005C5953 ff7 FindEyePlaceAtActor */
+void FindEyePlaceAtActor(s16 actor, s16 part, u8 view, u8 useRestTurn)
 {
-    s16 local_8a[2];
-    s16 local_4i;
+    s16 partPlace[2];
+    s16 partZ;
 
-    if (arg0 == 15) {
-        func_005BFE39(D_00BEE7A8, (S_005BFE39_C *)(int)local_8a);
+    if (actor == 15) {
+        GetTargetsCentre(actionTargets, (PointWork *)partPlace);
     } else {
-        func_005D2D70(arg0, arg1, (P_00BADF18 *)(int)local_8a);
-        func_005C6290(arg0, arg2, arg3);
+        GetActorBonePosition(actor, part, (PointWork *)partPlace);
+        FitCameraOffsetToActor(actor, view, useRestTurn);
     }
-    *D_00BF7698 = local_8a[0] + *D_00BF7698;
-    *D_00BF769C = local_8a[1] + *D_00BF769C;
-    *D_00BF76A0 = local_4i + *D_00BF76A0;
+    *battleWorkA = partPlace[0] + *battleWorkA;
+    *battleWorkB = partPlace[1] + *battleWorkB;
+    *battleWorkC = partZ + *battleWorkC;
 }
 
-/* @draft 0x005C59E3 ff7 func_005C59E3 */
-void func_005C59E3(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Works out the place beside an actor that a camera is to look at.
+ * HOW: Turns the offset in the first three shared numbers into a place, with the actor's own
+ *      shift of the height. Actor 15 stands for the middle of all targets.
+ * Entry: the actor and the body part.
+ * Exit: nothing; the place is in the first three shared numbers. */
+/* @implements 0x005C59E3 ff7 FindTargetPlaceAtActor */
+void FindTargetPlaceAtActor(s16 actor, s16 part)
 {
-    s16 local_8a[2];
-    s16 local_4i;
+    s16 partPlace[2];
+    s16 partZ;
 
-    if (arg0 == 15) {
-        func_005BFE39(D_00BEE7A8, (S_005BFE39_C *)(int)local_8a);
+    if (actor == 15) {
+        GetTargetsCentre(actionTargets, (PointWork *)partPlace);
     } else {
-        func_005D2D70(arg0, arg1, (P_00BADF18 *)(int)local_8a);
-        *D_00BF769C = func_005C5A78(*D_00BF769C, arg0);
+        GetActorBonePosition(actor, part, (PointWork *)partPlace);
+        *battleWorkB = AddActorCameraLift(*battleWorkB, actor);
     }
-    *D_00BF7698 = local_8a[0] + *D_00BF7698;
-    *D_00BF769C = local_8a[1] + *D_00BF769C;
-    *D_00BF76A0 = local_4i + *D_00BF76A0;
+    *battleWorkA = partPlace[0] + *battleWorkA;
+    *battleWorkB = partPlace[1] + *battleWorkB;
+    *battleWorkC = partZ + *battleWorkC;
 }
 
-/* @draft 0x005C5A78 ff7 func_005C5A78 */
-int func_005C5A78(int arg0, s8 arg1)
+/* WHAT IT DOES: Adds an actor's own shift to the height a camera looks at.
+ * HOW: An actor that plays script 1 gets no shift when the shift is above 0.
+ * Entry: the height and the actor.
+ * Exit: the changed height. */
+/* @implements 0x005C5A78 ff7 AddActorCameraLift */
+int AddActorCameraLift(int height, s8 actor)
 {
-    if (D_00BD2828[arg1].f02 == 1 && D_00BE3A70[arg1].f30 > 0) {
-        return arg0;
+    if (battleActorStates[actor].actionScript == 1 && actorLooks[actor].cameraLift > 0) {
+        return height;
     }
-    return arg0 + D_00BE3A70[arg1].f30;
+    return height + actorLooks[actor].cameraLift;
 }
 
-/* @draft 0x005C5ABD ff7 func_005C5ABD */
-s16 func_005C5ABD(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Gives how far two places are apart along one axis.
+ * HOW: Squares the difference and takes the square root.
+ * Entry: the two places.
+ * Exit: the distance, never below 0. */
+/* @implements 0x005C5ABD ff7 GetCameraAxisDistance */
+s16 GetCameraAxisDistance(s16 placeA, s16 placeB)
 {
-    int local_4i;
+    int squared;
 
-    local_4i = (arg0 - arg1) * (arg0 - arg1);
-    return func_006631F6(local_4i);
+    squared = (placeA - placeB) * (placeA - placeB);
+    return PsxSquareRoot0(squared);
 }
 
-/* @draft 0x005C5AEB ff7 func_005C5AEB */
-int func_005C5AEB(int arg0, int arg1)
+/* WHAT IT DOES: Gives a distance the sign of a difference.
+ * HOW: Turns the distance round when the difference is below 0.
+ * Entry: the difference and the distance.
+ * Exit: the distance with its sign. */
+/* @implements 0x005C5AEB ff7 GiveCameraStepSign */
+int GiveCameraStepSign(int difference, int distance)
 {
-    return arg0 < 0 ? -arg1 : arg1;
+    return difference < 0 ? -distance : distance;
 }
 
-/* @draft 0x005C5B0C ff7 func_005C5B0C */
-void func_005C5B0C(void)
+/* WHAT IT DOES: Task that moves the eye of a view from one place to another.
+ * HOW: Prepares the move in its first frame and takes a step in every frame.
+ * Entry: nothing.
+ * Exit: nothing; the eye of the view is moved. */
+/* @implements 0x005C5B0C ff7 MoveEyeTask */
+void MoveEyeTask(void)
 {
-    switch (D_00BEE4B8[D_00BD2768].f02) {
+    switch (cameraTasks[currentCameraTask].phase) {
     case 0:
-        func_005C5B67(D_00BD2768);
-        func_005C5CA6(D_00BD2768);
+        BeginEyeMove(currentCameraTask);
+        StepEyeMove(currentCameraTask);
         break;
     case 1:
-        func_005C5CA6(D_00BD2768);
+        StepEyeMove(currentCameraTask);
     }
 }
 
-/* @draft 0x005C5B67 ff7 func_005C5B67 */
-void func_005C5B67(s16 arg0)
+/* WHAT IT DOES: Prepares a move of the eye.
+ * HOW: For an eased move it notes the number of frames. For an even one it works out the step
+ *      along each axis in sixteenths.
+ * Entry: slot of the camera task.
+ * Exit: nothing; the task is ready. */
+/* @implements 0x005C5B67 ff7 BeginEyeMove */
+void BeginEyeMove(s16 taskSlot)
 {
-    S_005C5B67_m4 *local_4i;
+    CameraMoveTask *move;
 
-    local_4i = (S_005C5B67_m4 *)(arg0 * 40 + (int)&D_00BEE4B8[0].f00);
-    local_4i->f02++;
-    if (!D_00BD27A0[local_4i->f12].f0D) {
-        local_4i->f1E = 0;
-        local_4i->f1A = local_4i->f04;
+    move = (CameraMoveTask *)&cameraTasks[taskSlot];
+    move->phase++;
+    if (!cameraEyeTracks[move->view].evenSpeed) {
+        move->frame = 0;
+        move->frameCount = move->framesLeft;
     } else {
-        local_4i->f14 = (func_005C5AEB(local_4i->f06 - local_4i->f0C, func_005C5ABD(local_4i->f06, local_4i->f0C)) + 1) * 16 / local_4i->f04;
-        local_4i->f16 = (func_005C5AEB(local_4i->f08 - local_4i->f0E, func_005C5ABD(local_4i->f08, local_4i->f0E)) + 1) * 16 / local_4i->f04;
-        local_4i->f18 = (func_005C5AEB(local_4i->f0A - local_4i->f10, func_005C5ABD(local_4i->f0A, local_4i->f10)) + 1) * 16 / local_4i->f04;
+        move->stepX = (GiveCameraStepSign(move->goalX - move->startX, GetCameraAxisDistance(move->goalX, move->startX)) + 1) * 16 / move->framesLeft;
+        move->stepY = (GiveCameraStepSign(move->goalY - move->startY, GetCameraAxisDistance(move->goalY, move->startY)) + 1) * 16 / move->framesLeft;
+        move->stepZ = (GiveCameraStepSign(move->goalZ - move->startZ, GetCameraAxisDistance(move->goalZ, move->startZ)) + 1) * 16 / move->framesLeft;
     }
 }
 
-/* @draft 0x005C5CA6 ff7 func_005C5CA6 */
-void func_005C5CA6(s16 arg0)
+/* WHAT IT DOES: Takes one step of a move of the eye.
+ * HOW: The last frame puts the eye exactly at the goal and ends the task. Before that an eased
+ *      move follows a cosine curve, and an even one adds its step in sixteenths.
+ * Entry: slot of the camera task.
+ * Exit: nothing; the eye of the view is moved. */
+/* @implements 0x005C5CA6 ff7 StepEyeMove */
+void StepEyeMove(s16 taskSlot)
 {
-    S_005C5CA6_m4 *local_4i;
+    CameraMoveTask *move;
 
-    local_4i = (S_005C5CA6_m4 *)(arg0 * 40 + (int)&D_00BEE4B8[0].f00);
-    if (local_4i->f04 == 1) {
-        local_4i->f00 = 0xffff;
-        D_00BD27A0[local_4i->f12].f00 = local_4i->f06;
-        D_00BD27A0[local_4i->f12].f02 = local_4i->f08;
-        D_00BD27A0[local_4i->f12].f04 = local_4i->f0A;
+    move = (CameraMoveTask *)&cameraTasks[taskSlot];
+    if (move->framesLeft == 1) {
+        move->state = 0xffff;
+        cameraEyeTracks[move->view].x = move->goalX;
+        cameraEyeTracks[move->view].y = move->goalY;
+        cameraEyeTracks[move->view].z = move->goalZ;
     } else {
-        if (!D_00BD27A0[local_4i->f12].f0D) {
-            D_00BD27A0[local_4i->f12].f00 = func_005C66B8(local_4i->f0C, local_4i->f06, local_4i->f1A, local_4i->f1E);
-            D_00BD27A0[local_4i->f12].f02 = func_005C66B8(local_4i->f0E, local_4i->f08, local_4i->f1A, local_4i->f1E);
-            D_00BD27A0[local_4i->f12].f04 = func_005C66B8(local_4i->f10, local_4i->f0A, local_4i->f1A, local_4i->f1E);
-            local_4i->f1E++;
+        if (!cameraEyeTracks[move->view].evenSpeed) {
+            cameraEyeTracks[move->view].x = EaseCameraValue(move->startX, move->goalX, move->frameCount, move->frame);
+            cameraEyeTracks[move->view].y = EaseCameraValue(move->startY, move->goalY, move->frameCount, move->frame);
+            cameraEyeTracks[move->view].z = EaseCameraValue(move->startZ, move->goalZ, move->frameCount, move->frame);
+            move->frame++;
         } else {
-            *D_00BF7698 = D_00BD27A0[local_4i->f12].f00 * 16;
-            *D_00BF769C = D_00BD27A0[local_4i->f12].f02 * 16;
-            *D_00BF76A0 = D_00BD27A0[local_4i->f12].f04 * 16;
-            D_00BD27A0[local_4i->f12].f00 = *D_00BF7698 + local_4i->f14 >> 4;
-            D_00BD27A0[local_4i->f12].f02 = *D_00BF769C + local_4i->f16 >> 4;
-            D_00BD27A0[local_4i->f12].f04 = *D_00BF76A0 + local_4i->f18 >> 4;
+            *battleWorkA = cameraEyeTracks[move->view].x * 16;
+            *battleWorkB = cameraEyeTracks[move->view].y * 16;
+            *battleWorkC = cameraEyeTracks[move->view].z * 16;
+            cameraEyeTracks[move->view].x = *battleWorkA + move->stepX >> 4;
+            cameraEyeTracks[move->view].y = *battleWorkB + move->stepY >> 4;
+            cameraEyeTracks[move->view].z = *battleWorkC + move->stepZ >> 4;
         }
-        local_4i->f04--;
+        move->framesLeft--;
     }
 }
 
-/* @draft 0x005C5ECE ff7 func_005C5ECE */
-void func_005C5ECE(void)
+/* WHAT IT DOES: Task that moves the point a view looks at from one place to another.
+ * HOW: Prepares the move in its first frame and takes a step in every frame.
+ * Entry: nothing.
+ * Exit: nothing; the point of the view is moved. */
+/* @implements 0x005C5ECE ff7 MoveTargetTask */
+void MoveTargetTask(void)
 {
-    switch (D_00BEE4B8[D_00BD2768].f02) {
+    switch (cameraTasks[currentCameraTask].phase) {
     case 0:
-        func_005C5F29(D_00BD2768);
-        func_005C6068(D_00BD2768);
+        BeginTargetMove(currentCameraTask);
+        StepTargetMove(currentCameraTask);
         break;
     case 1:
-        func_005C6068(D_00BD2768);
+        StepTargetMove(currentCameraTask);
     }
 }
 
-/* @draft 0x005C5F29 ff7 func_005C5F29 */
-void func_005C5F29(s16 arg0)
+/* WHAT IT DOES: Prepares a move of the point a view looks at.
+ * HOW: For an eased move it notes the number of frames. For an even one it works out the step
+ *      along each axis in sixteenths.
+ * Entry: slot of the camera task.
+ * Exit: nothing; the task is ready. */
+/* @implements 0x005C5F29 ff7 BeginTargetMove */
+void BeginTargetMove(s16 taskSlot)
 {
-    S_005C5F29_m4 *local_4i;
+    CameraMoveTask *move;
 
-    local_4i = (S_005C5F29_m4 *)(arg0 * 40 + (int)&D_00BEE4B8[0].f00);
-    local_4i->f02++;
-    if (!D_00BD27E0[local_4i->f12].f0C) {
-        local_4i->f1E = 0;
-        local_4i->f1A = local_4i->f04;
+    move = (CameraMoveTask *)&cameraTasks[taskSlot];
+    move->phase++;
+    if (!cameraTargetTracks[move->view].evenSpeed) {
+        move->frame = 0;
+        move->frameCount = move->framesLeft;
     } else {
-        local_4i->f14 = (func_005C5AEB(local_4i->f06 - local_4i->f0C, func_005C5ABD(local_4i->f06, local_4i->f0C)) + 1) * 16 / local_4i->f04;
-        local_4i->f16 = (func_005C5AEB(local_4i->f08 - local_4i->f0E, func_005C5ABD(local_4i->f08, local_4i->f0E)) + 1) * 16 / local_4i->f04;
-        local_4i->f18 = (func_005C5AEB(local_4i->f0A - local_4i->f10, func_005C5ABD(local_4i->f0A, local_4i->f10)) + 1) * 16 / local_4i->f04;
+        move->stepX = (GiveCameraStepSign(move->goalX - move->startX, GetCameraAxisDistance(move->goalX, move->startX)) + 1) * 16 / move->framesLeft;
+        move->stepY = (GiveCameraStepSign(move->goalY - move->startY, GetCameraAxisDistance(move->goalY, move->startY)) + 1) * 16 / move->framesLeft;
+        move->stepZ = (GiveCameraStepSign(move->goalZ - move->startZ, GetCameraAxisDistance(move->goalZ, move->startZ)) + 1) * 16 / move->framesLeft;
     }
 }
 
-/* @draft 0x005C6068 ff7 func_005C6068 */
-void func_005C6068(s16 arg0)
+/* WHAT IT DOES: Takes one step of a move of the point a view looks at.
+ * HOW: The last frame puts the point exactly at the goal and ends the task. Before that an
+ *      eased move follows a cosine curve, and an even one adds its step in sixteenths.
+ * Entry: slot of the camera task.
+ * Exit: nothing; the point of the view is moved. */
+/* @implements 0x005C6068 ff7 StepTargetMove */
+void StepTargetMove(s16 taskSlot)
 {
-    S_005C6068_m4 *local_4i;
+    CameraMoveTask *move;
 
-    local_4i = (S_005C6068_m4 *)(arg0 * 40 + (int)&D_00BEE4B8[0].f00);
-    if (local_4i->f04 == 1) {
-        local_4i->f00 = 0xffff;
-        D_00BD27E0[local_4i->f12].f00 = local_4i->f06;
-        D_00BD27E0[local_4i->f12].f02 = local_4i->f08;
-        D_00BD27E0[local_4i->f12].f04 = local_4i->f0A;
+    move = (CameraMoveTask *)&cameraTasks[taskSlot];
+    if (move->framesLeft == 1) {
+        move->state = 0xffff;
+        cameraTargetTracks[move->view].x = move->goalX;
+        cameraTargetTracks[move->view].y = move->goalY;
+        cameraTargetTracks[move->view].z = move->goalZ;
     } else {
-        if (!D_00BD27E0[local_4i->f12].f0C) {
-            D_00BD27E0[local_4i->f12].f00 = func_005C66B8(local_4i->f0C, local_4i->f06, local_4i->f1A, local_4i->f1E);
-            D_00BD27E0[local_4i->f12].f02 = func_005C66B8(local_4i->f0E, local_4i->f08, local_4i->f1A, local_4i->f1E);
-            D_00BD27E0[local_4i->f12].f04 = func_005C66B8(local_4i->f10, local_4i->f0A, local_4i->f1A, local_4i->f1E);
+        if (!cameraTargetTracks[move->view].evenSpeed) {
+            cameraTargetTracks[move->view].x = EaseCameraValue(move->startX, move->goalX, move->frameCount, move->frame);
+            cameraTargetTracks[move->view].y = EaseCameraValue(move->startY, move->goalY, move->frameCount, move->frame);
+            cameraTargetTracks[move->view].z = EaseCameraValue(move->startZ, move->goalZ, move->frameCount, move->frame);
         } else {
-            *D_00BF7698 = D_00BD27E0[local_4i->f12].f00 * 16;
-            *D_00BF769C = D_00BD27E0[local_4i->f12].f02 * 16;
-            *D_00BF76A0 = D_00BD27E0[local_4i->f12].f04 * 16;
-            D_00BD27E0[local_4i->f12].f00 = *D_00BF7698 + local_4i->f14 >> 4;
-            D_00BD27E0[local_4i->f12].f02 = *D_00BF769C + local_4i->f16 >> 4;
-            D_00BD27E0[local_4i->f12].f04 = *D_00BF76A0 + local_4i->f18 >> 4;
+            *battleWorkA = cameraTargetTracks[move->view].x * 16;
+            *battleWorkB = cameraTargetTracks[move->view].y * 16;
+            *battleWorkC = cameraTargetTracks[move->view].z * 16;
+            cameraTargetTracks[move->view].x = *battleWorkA + move->stepX >> 4;
+            cameraTargetTracks[move->view].y = *battleWorkB + move->stepY >> 4;
+            cameraTargetTracks[move->view].z = *battleWorkC + move->stepZ >> 4;
         }
-        local_4i->f1E++;
-        local_4i->f04--;
+        move->frame++;
+        move->framesLeft--;
     }
 }
 
-/* @draft 0x005C6290 ff7 func_005C6290 */
-void func_005C6290(s16 arg0, s8 arg1, s8 arg2)
+/* WHAT IT DOES: Fits a camera offset to the size of an actor and to the way it faces.
+ * HOW: Multiplies the three shared numbers by the actor's own factors, 256 being 1. An actor
+ *      smaller than normal uses half the factor, but not less than 1. When the view asks for it
+ *      the offset is then turned by the actor's present way or its way at rest.
+ * Entry: the actor, the view, and whether the way at rest counts. The offset is in the first
+ *        three shared numbers.
+ * Exit: nothing; the offset is changed. */
+/* @implements 0x005C6290 ff7 FitCameraOffsetToActor */
+void FitCameraOffsetToActor(s16 actor, s8 view, s8 useRestTurn)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int product;
+    int sizeFactor;
+    int angle;
+    int distance;
 
-    local_Cd = D_00BE3A70[arg0].f04;
-    if (D_00BD2828[arg0].f06 < 0x1000) {
-        local_Cd = D_00BE3A70[arg0].f04 / 2;
-        if (local_Cd < 256) {
-            local_Cd = 256;
+    sizeFactor = actorLooks[actor].cameraScaleX;
+    if (battleActorStates[actor].scale < 0x1000) {
+        sizeFactor = actorLooks[actor].cameraScaleX / 2;
+        if (sizeFactor < 256) {
+            sizeFactor = 256;
         }
     }
-    local_10i = *D_00BF7698 * local_Cd;
-    *D_00BF7698 = local_10i >> 8;
-    local_Cd = D_00BE3A70[arg0].f06;
-    if (D_00BD2828[arg0].f06 < 0x1000) {
-        local_Cd = D_00BE3A70[arg0].f06 / 2;
-        if (local_Cd < 256) {
-            local_Cd = 256;
+    product = *battleWorkA * sizeFactor;
+    *battleWorkA = product >> 8;
+    sizeFactor = actorLooks[actor].cameraScaleY;
+    if (battleActorStates[actor].scale < 0x1000) {
+        sizeFactor = actorLooks[actor].cameraScaleY / 2;
+        if (sizeFactor < 256) {
+            sizeFactor = 256;
         }
     }
-    local_10i = *D_00BF769C * local_Cd;
-    *D_00BF769C = local_10i >> 8;
-    local_Cd = D_00BE3A70[arg0].f08;
-    if (D_00BD2828[arg0].f06 < 0x1000) {
-        local_Cd = D_00BE3A70[arg0].f08 / 2;
-        if (local_Cd < 256) {
-            local_Cd = 256;
+    product = *battleWorkB * sizeFactor;
+    *battleWorkB = product >> 8;
+    sizeFactor = actorLooks[actor].cameraScaleZ;
+    if (battleActorStates[actor].scale < 0x1000) {
+        sizeFactor = actorLooks[actor].cameraScaleZ / 2;
+        if (sizeFactor < 256) {
+            sizeFactor = 256;
         }
     }
-    local_10i = *D_00BF76A0 * local_Cd;
-    *D_00BF76A0 = local_10i >> 8;
-    if (!D_00BD27A0[arg1].f0C) {
+    product = *battleWorkC * sizeFactor;
+    *battleWorkC = product >> 8;
+    if (!cameraEyeTracks[view].turnOffsets) {
     } else {
-        local_4i = func_006631F6(*D_00BF7698 * *D_00BF7698 + *D_00BF76A0 * *D_00BF76A0);
-        if (arg2) {
-            local_8e = func_00662033(*D_00BF7698, *D_00BF76A0) + D_00BE3A70[arg0].f2C;
+        distance = PsxSquareRoot0(*battleWorkA * *battleWorkA + *battleWorkC * *battleWorkC);
+        if (useRestTurn) {
+            angle = PsxArcTan(*battleWorkA, *battleWorkC) + actorLooks[actor].restTurn;
         } else {
-            local_8e = func_00662033(*D_00BF7698, *D_00BF76A0) + D_00BD2828[arg0].f160;
+            angle = PsxArcTan(*battleWorkA, *battleWorkC) + battleActorStates[actor].turnY;
         }
-        *D_00BF7698 = func_00661FF8(local_8e) * local_4i >> 12;
-        *D_00BF76A0 = func_00661FBD(local_8e) * local_4i >> 12;
+        *battleWorkA = PsxSin(angle) * distance >> 12;
+        *battleWorkC = PsxCos(angle) * distance >> 12;
     }
 }
 
-/* @draft 0x005C64CC ff7 func_005C64CC */
-void func_005C64CC(void)
+/* WHAT IT DOES: Brings the fourth camera view nearer to the fixed camera.
+ * HOW: Starts at the present camera. While the glide is on it covers half of what is left along
+ *      each axis. When nothing is left to cover the glide is over.
+ * Entry: nothing.
+ * Exit: nothing; the fourth view is changed. */
+/* @implements 0x005C64CC ff7 GlideCameraTowardsFixed */
+void GlideCameraTowardsFixed(void)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int targetGapX;
+    int eyeGapZ;
+    int myTargetGapZ;
+    int eyeGapY;
+    int gapX;
+    int targetStepYUsed;
 
-    D_00BD27CA = D_00BE3808;
-    D_00BD27CC = D_00BE380A;
-    D_00BD27CE = D_00BE380C;
-    D_00BD280A = D_00BEC850;
-    D_00BD280C = D_00BEC852;
-    D_00BD280E = D_00BEC854;
-    if (D_00BEC98C) {
-        local_8g = D_00999E14[D_00BEE1D8].f00 - D_00BD27CA;
-        local_8g /= 2;
-        D_00BD27CA += local_8g;
-        local_Cg = D_00999E14[D_00BEE1D8].f02 - D_00BD27CC;
-        local_Cg /= 2;
-        D_00BD27CC += local_Cg;
-        local_14g = D_00999E14[D_00BEE1D8].f04 - D_00BD27CE;
-        local_14g /= 2;
-        D_00BD27CE += local_14g;
-        local_18 = D_00999E14[D_00BEE1D8].f06 - D_00BD280A;
-        local_18 /= 2;
-        D_00BD280A += local_18;
-        local_4i = D_00999E14[D_00BEE1D8].f08 - D_00BD280C;
-        local_4i /= 2;
-        D_00BD280C += local_4i;
-        local_10e = D_00999E14[D_00BEE1D8].f0A - D_00BD280E;
-        local_10e /= 2;
-        D_00BD280E += local_10e;
-        if (!local_8g && (!local_Cg && (!local_14g && (!local_18 && (!local_4i && !local_10e))))) {
-            D_00BEC98C = 0;
+    glideEyeX = cameraEyeX;
+    glideEyeY = cameraEyeY;
+    glideEyeZ = cameraEyeZ;
+    glideTargetX = cameraTargetX;
+    glideTargetY = cameraTargetY;
+    glideTargetZ = cameraTargetZ;
+    if (cameraGlideOn) {
+        gapX = formationCameras[fixedCameraNumber].eyeX - glideEyeX;
+        gapX /= 2;
+        glideEyeX += gapX;
+        eyeGapY = formationCameras[fixedCameraNumber].eyeY - glideEyeY;
+        eyeGapY /= 2;
+        glideEyeY += eyeGapY;
+        eyeGapZ = formationCameras[fixedCameraNumber].eyeZ - glideEyeZ;
+        eyeGapZ /= 2;
+        glideEyeZ += eyeGapZ;
+        targetGapX = formationCameras[fixedCameraNumber].targetX - glideTargetX;
+        targetGapX /= 2;
+        glideTargetX += targetGapX;
+        targetStepYUsed = formationCameras[fixedCameraNumber].targetY - glideTargetY;
+        targetStepYUsed /= 2;
+        glideTargetY += targetStepYUsed;
+        myTargetGapZ = formationCameras[fixedCameraNumber].targetZ - glideTargetZ;
+        myTargetGapZ /= 2;
+        glideTargetZ += myTargetGapZ;
+        if (!gapX && (!eyeGapY && (!eyeGapZ && (!targetGapX && (!targetStepYUsed && !myTargetGapZ))))) {
+            cameraGlideOn = 0;
         }
     }
 }
 
-/* @draft 0x005C66B8 ff7 func_005C66B8 */
-int func_005C66B8(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Gives a value on its way between two others, slow at both ends.
+ * HOW: Runs through half a turn of the cosine.
+ * Entry: the first value, the last value, the number of frames and the frame.
+ * Exit: the value for that frame. */
+/* @implements 0x005C66B8 ff7 EaseCameraValue */
+int EaseCameraValue(int from, int to, int frameCount, int frame)
 {
-    s16 local_8a;
-    int local_4i;
+    s16 angle;
+    int difference;
 
-    local_8a = arg3 * 0x800 / arg2 + 0x800;
-    local_4i = arg1 - arg0;
-    arg0 += (func_00661FBD(local_8a) + 0x1000) * local_4i / 0x2000;
-    return arg0;
+    angle = frame * 0x800 / frameCount + 0x800;
+    difference = to - from;
+    from += (PsxCos(angle) + 0x1000) * difference / 0x2000;
+    return from;
 }

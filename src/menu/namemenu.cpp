@@ -1,537 +1,595 @@
 #include "game.h"
 
-/* @draft 0x0070E8D0 ff7 func_0070E8D0 */
-void func_0070E8D0(void)
+/* WHAT IT DOES: Lets the player type a name on the keyboard.
+ * HOW: Takes all waiting key events. The space bar adds a space and the back space key takes a
+ *      letter away. For the other keys a table gives column and row on the page of letters;
+ *      with shift the capital is three rows higher, and the keys for semicolon and equals sign
+ *      have steps of their own, to colon and plus. The state of shift stays from the last event
+ *      when the keyboard cannot be read, and is not set at first.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070E8D0 ff7 ReadNameKeys */
+void ReadNameKeys(void)
 {
-    S_0070E8D0_m14 *local_14i;
-    int local_10d;
-    int local_Cf;
-    u8 *local_8f;
-    u8 local_4i;
+    InputEvent *keyEvent;
+    int rowShift;
+    int columnMove;
+    u8 *keyStates;
+    u8 myShiftHeld;
 
-    local_8f = func_0041F4CE();
-    local_Cf = 0;
-    local_10d = 0;
+    keyStates = ReadKeyboardState();
+    columnMove = 0;
+    rowShift = 0;
     do {
-        local_14i = func_0041F565();
-        if (local_14i && (local_14i->f04 & 0x80 && local_14i->f00 < 59)) {
-            if (local_8f) {
-                local_4i = local_8f[42] & 0x80 || local_8f[54] & 0x80;
+        keyEvent = ReadKeyboardEvent();
+        if (keyEvent && (keyEvent->inputValue & 0x80 && keyEvent->inputCode < 59)) {
+            if (keyStates) {
+                myShiftHeld = keyStates[42] & 0x80 || keyStates[54] & 0x80;
             }
-            if (D_00913BF0[local_14i->f00].f08) {
-                switch (local_14i->f00) {
+            if (keyLetterCells[keyEvent->inputCode].keyUse) {
+                switch (keyEvent->inputCode) {
                 case 57:
-                    func_0073B9CA(1);
-                    func_0070EDC4(0);
+                    PlaySoundEffect(1);
+                    AddNameLetter(0);
                     break;
                 case 14:
-                    func_0073B9CA(4);
-                    func_0070EE83();
+                    PlaySoundEffect(4);
+                    DeleteNameLetter();
                     break;
                 default:
-                    if (local_4i && D_00913BF0[local_14i->f00].f08 & 2) {
-                        switch (local_14i->f00) {
+                    if (myShiftHeld && keyLetterCells[keyEvent->inputCode].keyUse & 2) {
+                        switch (keyEvent->inputCode) {
                         case 39:
-                            local_Cf = -1;
-                            local_10d = 0;
+                            columnMove = -1;
+                            rowShift = 0;
                             break;
                         case 13:
-                            local_Cf = 8;
-                            local_10d = 2;
+                            columnMove = 8;
+                            rowShift = 2;
                             break;
                         default:
-                            local_Cf = 0;
-                            local_10d = -3;
+                            columnMove = 0;
+                            rowShift = -3;
                         }
-                        D_00DC5B20[0].f00 = D_00913BF0[local_14i->f00].f00 + local_Cf;
-                        D_00DC5B20[0].f04 = D_00913BF0[local_14i->f00].f04 + local_10d;
-                        func_0073B9CA(1);
-                        func_0070EDC4(func_0070ED5A(D_00DC5CDC, D_00DC5B20[0].f00, D_00DC5B20[0].f04));
-                    } else if (D_00913BF0[local_14i->f00].f08 & 1 && !local_4i) {
-                        D_00DC5B20[0].f00 = D_00913BF0[local_14i->f00].f00 + local_Cf;
-                        D_00DC5B20[0].f04 = D_00913BF0[local_14i->f00].f04 + local_10d;
-                        func_0073B9CA(1);
-                        func_0070EDC4(func_0070ED5A(D_00DC5CDC, D_00DC5B20[0].f00, D_00DC5B20[0].f04));
+                        nameCursors[0].column = keyLetterCells[keyEvent->inputCode].column + columnMove;
+                        nameCursors[0].row = keyLetterCells[keyEvent->inputCode].row + rowShift;
+                        PlaySoundEffect(1);
+                        AddNameLetter(GetPageLetter(letterPage, nameCursors[0].column, nameCursors[0].row));
+                    } else if (keyLetterCells[keyEvent->inputCode].keyUse & 1 && !myShiftHeld) {
+                        nameCursors[0].column = keyLetterCells[keyEvent->inputCode].column + columnMove;
+                        nameCursors[0].row = keyLetterCells[keyEvent->inputCode].row + rowShift;
+                        PlaySoundEffect(1);
+                        AddNameLetter(GetPageLetter(letterPage, nameCursors[0].column, nameCursors[0].row));
                     }
                 }
             }
         }
-    } while (local_14i);
+    } while (keyEvent);
 }
 
-/* @draft 0x0070EB0B ff7 func_0070EB0B */
-void func_0070EB0B(void)
+/* WHAT IT DOES: Sets the start values of the screen that names a character.
+ * HOW: Two cursors, one for ten columns and nine rows of letters and one for four choices. For
+ *      Cait Sith and Vincent the record of the start of the game is put back first, as young
+ *      Cloud and Sephiroth have used it. Numbers from 100 on are a chocobo, which gets the
+ *      number 9. Then the portraits, the first name and the standard keys are set.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070EB0B ff7 OpenNameScreen */
+void OpenNameScreen(void)
 {
-    D_00913594 = 0;
-    D_00DC5CDC = 2;
-    D_00DC5B20[0].f00 = 0;
-    D_00DC5B20[0].f04 = 0;
-    D_00DC5B20[0].f10 = 0;
-    D_00DC5B20[0].f14 = 0;
-    D_00DC5B20[0].f08 = 10;
-    D_00DC5B20[0].f0C = 9;
-    D_00DC5B20[0].f18 = 10;
-    D_00DC5B20[0].f1C = 9;
-    D_00DC5B20[0].f28 = 0;
-    D_00DC5B20[0].f2C = 0;
-    D_00DC5B20[0].f20 = 0;
-    D_00DC5B20[0].f24 = 0;
-    D_00DC5B20[0].f30 = 0;
-    D_00DC5B20[0].f34 = 0;
-    D_00DC5B58 = 0;
-    D_00DC5B5C = 0;
-    D_00DC5B68 = 0;
-    D_00DC5B6C = 0;
-    D_00DC5B60 = 1;
-    D_00DC5B64 = 4;
-    D_00DC5B70 = 1;
-    D_00DC5B74 = 4;
-    D_00DC5B80 = 0;
-    D_00DC5B84 = 1;
-    D_00DC5B78 = 0;
-    D_00DC5B7C = 0;
-    D_00DC5B88 = 0;
-    D_00DC5B8C = 0;
-    if (D_00DC5CE0 == 6) {
-        func_0070EC9A(6);
+    nameCursorNumber = 0;
+    letterPage = 2;
+    nameCursors[0].column = 0;
+    nameCursors[0].row = 0;
+    nameCursors[0].firstColumn = 0;
+    nameCursors[0].firstRow = 0;
+    nameCursors[0].visibleColumns = 10;
+    nameCursors[0].visibleRows = 9;
+    nameCursors[0].totalColumns = 10;
+    nameCursors[0].totalRows = 9;
+    nameCursors[0].columnWrap = 0;
+    nameCursors[0].rowWrap = 0;
+    nameCursors[0].columnStep = 0;
+    nameCursors[0].rowStep = 0;
+    nameCursors[0].scrollState = 0;
+    nameCursors[0].turnsPages = 0;
+    nameChoiceColumn = 0;
+    nameChoiceRow = 0;
+    nameChoiceFirstColumn = 0;
+    nameChoiceFirstRow = 0;
+    nameChoiceVisibleColumns = 1;
+    nameChoiceVisibleRows = 4;
+    nameChoiceTotalColumns = 1;
+    nameChoiceTotalRows = 4;
+    nameChoiceColumnWrap = 0;
+    nameChoiceRowWrap = 1;
+    nameChoiceColumnStep = 0;
+    nameChoiceRowStep = 0;
+    nameChoiceScrollState = 0;
+    nameChoiceTurnsPages = 0;
+    if (namedCharacter == 6) {
+        ResetSharedRecord(6);
     }
-    if (D_00DC5CE0 == 7) {
-        func_0070EC9A(7);
+    if (namedCharacter == 7) {
+        ResetSharedRecord(7);
     }
-    if (D_00DC5CE0 >= 100) {
-        D_00DC5CE0 = 9;
-        func_006B7D53(1);
+    if (namedCharacter >= 100) {
+        namedCharacter = 9;
+        LoadCharacterPortraits(1);
     } else {
-        func_006B7D53(0);
+        LoadCharacterPortraits(0);
     }
-    func_0070ECD1();
-    func_0041F5E8();
-    func_0070FE9E();
+    SetDefaultName();
+    ClearKeyboardEvents();
+    UseStandardKeys();
 }
 
-/* @draft 0x0070EC9A ff7 func_0070EC9A */
-void func_0070EC9A(int arg0)
+/* WHAT IT DOES: Puts back the record a character has at the start of the game.
+ * HOW: Copies 132 bytes.
+ * Entry: number of the record.
+ * Exit: nothing. */
+/* @implements 0x0070EC9A ff7 ResetSharedRecord */
+void ResetSharedRecord(int record)
 {
-    int local_4i;
+    int startRecords;
 
-    local_4i = (int)D_009135B8;
-    *(Block132 *)((char *)D_00DB1374 + arg0 * 132) = *(Block132 *)((char *)local_4i + arg0 * 132);
+    startRecords = (int)startCharacterRecords;
+    *(Block132 *)((char *)characterRecords + record * 132) = *(Block132 *)((char *)startRecords + record * 132);
 }
 
-/* @draft 0x0070ECD1 ff7 func_0070ECD1 */
-void func_0070ECD1(void)
+/* WHAT IT DOES: Puts the first name of the character in the line that is typed.
+ * HOW: Copies the letters up to 255 and counts them; the count is held at 8.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070ECD1 ff7 SetDefaultName */
+void SetDefaultName(void)
 {
-    int local_4i;
+    int letter;
 
-    local_4i = 0;
-    for (D_00DC5CD8 = local_4i; local_4i < 15; local_4i++, D_00DC5CD8++) {
-        D_00DC5BD8[local_4i] = *(u8 *)((char *)D_00913378 + D_00DC5CE0 * 12 + local_4i);
-        if (*(u8 *)((char *)D_00913378 + D_00DC5CE0 * 12 + local_4i) == 255) {
-            D_00DC5BD9[local_4i] = 255;
-            if (local_4i > 8) {
-                D_00DC5CD8 = 8;
+    letter = 0;
+    for (typedNameLength = letter; letter < 15; letter++, typedNameLength++) {
+        typedName[letter] = *(u8 *)((char *)defaultNames + namedCharacter * 12 + letter);
+        if (*(u8 *)((char *)defaultNames + namedCharacter * 12 + letter) == 255) {
+            typedNameSecond[letter] = 255;
+            if (letter > 8) {
+                typedNameLength = 8;
             }
             break;
         }
     }
 }
 
-/* @draft 0x0070ED5A ff7 func_0070ED5A */
-int func_0070ED5A(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Gives the letter at a place on one of the three pages.
+ * HOW: Pages 0 and 1 have Japanese letters, page 2 the Latin ones. Ten letters are in a row.
+ * Entry: page, column, row.
+ * Exit: the letter; not set for any other page. */
+/* @implements 0x0070ED5A ff7 GetPageLetter */
+int GetPageLetter(int page, int column, int row)
 {
-    int local_4i;
+    int letter;
 
-    switch (arg0) {
+    switch (page) {
     case 0:
-        local_4i = *(u8 *)((char *)D_009134D8 + arg1 + arg2 * 10);
+        letter = *(u8 *)((char *)kanaLetterPageOne + column + row * 10);
         break;
     case 1:
-        local_4i = *(u8 *)((char *)D_00913538 + arg1 + arg2 * 10);
+        letter = *(u8 *)((char *)kanaLetterPageTwo + column + row * 10);
         break;
     case 2:
-        local_4i = *(u8 *)((char *)D_00913430 + arg1 + arg2 * 10);
+        letter = *(u8 *)((char *)latinLetterPage + column + row * 10);
     }
-    return local_4i;
+    return letter;
 }
 
-/* @draft 0x0070EDC4 ff7 func_0070EDC4 */
-void func_0070EDC4(u8 arg0)
+/* WHAT IT DOES: Adds a letter to the name that is typed.
+ * HOW: A character has room for nine letters, a chocobo for six. At the last place a new letter
+ *      replaces the one there.
+ * Entry: the letter.
+ * Exit: nothing. */
+/* @implements 0x0070EDC4 ff7 AddNameLetter */
+void AddNameLetter(u8 letter)
 {
-    if (D_00DC5CE0 != 9) {
-        if (D_00DC5CD8 != 8) {
-            D_00DC5BD8[D_00DC5CD8] = arg0;
-            D_00DC5CD8++;
-            D_00DC5BD8[D_00DC5CD8] = 255;
+    if (namedCharacter != 9) {
+        if (typedNameLength != 8) {
+            typedName[typedNameLength] = letter;
+            typedNameLength++;
+            typedName[typedNameLength] = 255;
         } else {
-            D_00DC5BD8[D_00DC5CD8] = arg0;
-            D_00DC5BD9[D_00DC5CD8] = 255;
+            typedName[typedNameLength] = letter;
+            typedNameSecond[typedNameLength] = 255;
         }
-    } else if (D_00DC5CD8 != 5) {
-        D_00DC5BD8[D_00DC5CD8] = arg0;
-        D_00DC5CD8++;
-        D_00DC5BD8[D_00DC5CD8] = 255;
+    } else if (typedNameLength != 5) {
+        typedName[typedNameLength] = letter;
+        typedNameLength++;
+        typedName[typedNameLength] = 255;
     } else {
-        D_00DC5BD8[D_00DC5CD8] = arg0;
-        D_00DC5BD9[D_00DC5CD8] = 255;
+        typedName[typedNameLength] = letter;
+        typedNameSecond[typedNameLength] = 255;
     }
 }
 
-/* @draft 0x0070EE83 ff7 func_0070EE83 */
-void func_0070EE83(void)
+/* WHAT IT DOES: Takes the last letter off the name that is typed.
+ * HOW: At the last place it clears that letter first and only then goes back a place.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070EE83 ff7 DeleteNameLetter */
+void DeleteNameLetter(void)
 {
-    if (!D_00DC5CD8) {
-    } else if (D_00DC5CE0 != 9) {
-        if (D_00DC5CD8 != 8) {
-            D_00DC5CD8--;
-            D_00DC5BD8[D_00DC5CD8] = 255;
-        } else if (D_00DC5BD8[D_00DC5CD8] == 255) {
-            D_00DC5CD8--;
-            D_00DC5BD8[D_00DC5CD8] = 255;
+    if (!typedNameLength) {
+    } else if (namedCharacter != 9) {
+        if (typedNameLength != 8) {
+            typedNameLength--;
+            typedName[typedNameLength] = 255;
+        } else if (typedName[typedNameLength] == 255) {
+            typedNameLength--;
+            typedName[typedNameLength] = 255;
         } else {
-            D_00DC5BD8[D_00DC5CD8] = 255;
+            typedName[typedNameLength] = 255;
         }
-    } else if (D_00DC5CD8 != 5) {
-        D_00DC5CD8--;
-        D_00DC5BD8[D_00DC5CD8] = 255;
-    } else if (D_00DC5BD8[D_00DC5CD8] == 255) {
-        D_00DC5CD8--;
-        D_00DC5BD8[D_00DC5CD8] = 255;
+    } else if (typedNameLength != 5) {
+        typedNameLength--;
+        typedName[typedNameLength] = 255;
+    } else if (typedName[typedNameLength] == 255) {
+        typedNameLength--;
+        typedName[typedNameLength] = 255;
     } else {
-        D_00DC5BD8[D_00DC5CD8] = 255;
+        typedName[typedNameLength] = 255;
     }
 }
 
 /* WHAT IT DOES: Draws the screen where a name is typed in and handles its input, for one frame.
- * HOW: Fades in and out, moves the cursor over the letters or over the four choices beside them, and
- *      draws both for the 640 by 480 or the 320 by 240 screen. The choice that ends it copies the name to
- *      the character's record, or to D_00DB20C4 for number 9.
- * Entry: frame counter, for the blinking. Exit: nothing; D_00DC5BD0 becomes -1 when the screen has faded
- *      out. */
-/* @implements 0x0070EF7E ff7 func_0070EF7E */
-void func_0070EF7E(int arg0)
+ * HOW: Fades in and out, moves the cursor over the letters or over the four choices beside
+ *      them, and draws both for the 640 by 480 or the 320 by 240 screen. The choices are a
+ *      space, taking a letter away, the end, and the first name again; the start button goes to
+ *      the end. The choice that ends it copies the name to the character's record, or to that
+ *      of the chocobo for number 9, and does so only when there is a letter. The name of Cloud
+ *      also goes to the record young Cloud uses.
+ * Entry: frame counter, for the blinking.
+ * Exit: nothing; the state becomes -1 when the screen has faded out. */
+/* @implements 0x0070EF7E ff7 StepNameScreen */
+void StepNameScreen(int frame)
 {
-    int local_10g;
-    int local_Cg;
-    int local_8i[2];
+    int theRow;
+    int column;
+    int window[2];
 
-    if (!D_00DC5BD0) {
-        if (!func_00718D70(-10)) {
-            D_00DC5BD0 = 1;
+    if (!nameScreenState) {
+        if (!StepScreenFade(-10)) {
+            nameScreenState = 1;
         }
     } else {
-        if (D_00DC5BD0 == 2 && func_00718D70(10) == 255) {
-            D_00DC5BD0 = -1;
+        if (nameScreenState == 2 && StepScreenFade(10) == 255) {
+            nameScreenState = -1;
         }
     }
-    if (D_00DB28F4 != 1) {
-        if (D_00DC5BD0 == 1) {
-            local_Cg = D_00DC5B20[D_00913594].f00;
-            func_006EAF72((S_006EAF72_8 *)(D_00913594 * 56 + (int)&D_00DC5B20[0].f00));
-            if (D_00DC59E8) {
-                func_0070E8D0();
+    if (isLowResolution != 1) {
+        if (nameScreenState == 1) {
+            column = nameCursors[nameCursorNumber].column;
+            MoveMenuCursor((MenuCursor *)(nameCursorNumber * 56 + (int)&nameCursors[0].column));
+            if (readsNameKeys) {
+                ReadNameKeys();
             }
-            if (func_006EB5B1(4)) {
-                func_0073B9CA(1);
+            if (IsMenuButtonRepeated(4)) {
+                PlaySoundEffect(1);
             } else {
-                if (func_006EB5B1(8)) {
-                    func_0073B9CA(1);
+                if (IsMenuButtonRepeated(8)) {
+                    PlaySoundEffect(1);
                 }
             }
-            if (D_00DC5CDC == 2 && D_00DC5B20[0].f04 > 6) {
-                D_00DC5B20[0].f04 = 6;
+            if (letterPage == 2 && nameCursors[0].row > 6) {
+                nameCursors[0].row = 6;
             }
-            switch (D_00913594) {
+            switch (nameCursorNumber) {
             case 0:
-                func_006E1578(D_00DC5B20[D_00913594].f00 * 33 + 33, D_00DC5B20[D_00913594].f04 * 34 + 214, 0x3dcccccd);
-                if (func_006EB572(0x2000, 4) && (local_Cg == D_00DC5B20[D_00913594].f00 && !func_006EB4D7(0x5000, 3))) {
-                    func_0073B9CA(1);
-                    D_00913594 = 1;
+                DrawMenuHand(nameCursors[nameCursorNumber].column * 33 + 33, nameCursors[nameCursorNumber].row * 34 + 214, 0x3dcccccd);
+                if (IsMenuInputRepeated(0x2000, 4) && (column == nameCursors[nameCursorNumber].column && !IsMenuInputHeld(0x5000, 3))) {
+                    PlaySoundEffect(1);
+                    nameCursorNumber = 1;
                 } else {
-                    if (func_006EB5B1(32)) {
-                        func_0073B9CA(1);
-                        func_0070EDC4(func_0070ED5A(D_00DC5CDC, D_00DC5B20[0].f00, D_00DC5B20[0].f04));
+                    if (IsMenuButtonRepeated(32)) {
+                        PlaySoundEffect(1);
+                        AddNameLetter(GetPageLetter(letterPage, nameCursors[0].column, nameCursors[0].row));
                     } else {
-                        if (func_006EB5B1(64)) {
-                            func_0073B9CA(4);
-                            func_0070EE83();
+                        if (IsMenuButtonRepeated(64)) {
+                            PlaySoundEffect(4);
+                            DeleteNameLetter();
                         }
                     }
                 }
                 break;
             case 1:
-                func_006E1578(460, D_00DC5B20[D_00913594].f04 * 34 + 332, 0x3dced917);
-                if (func_006EB572(0x8000, 8) && local_Cg == D_00DC5B20[D_00913594].f00) {
-                    func_0073B9CA(1);
-                    D_00913594 = 0;
+                DrawMenuHand(460, nameCursors[nameCursorNumber].row * 34 + 332, 0x3dced917);
+                if (IsMenuInputRepeated(0x8000, 8) && column == nameCursors[nameCursorNumber].column) {
+                    PlaySoundEffect(1);
+                    nameCursorNumber = 0;
                 }
-                if (func_006EB5B1(32)) {
-                    func_0073B9CA(1);
-                    switch ((u32)D_00DC5B20[D_00913594].f04) {
+                if (IsMenuButtonRepeated(32)) {
+                    PlaySoundEffect(1);
+                    switch ((u32)nameCursors[nameCursorNumber].row) {
                     case 0:
-                        func_0070EDC4(0);
+                        AddNameLetter(0);
                         break;
                     case 1:
-                        func_0070EE83();
+                        DeleteNameLetter();
                         break;
                     case 2:
-                        if (D_00DC5CD8) {
-                            if (D_00DC5CE0 != 9) {
-                                for (local_Cg = 0; local_Cg < 9; local_Cg++) {
-                                    *(u8 *)((char *)D_00DB1374 + D_00DC5CE0 * 132 + local_Cg + 16) = D_00DC5BD8[local_Cg];
-                                    if (!D_00DC5CE0) {
-                                        D_00DB169C[local_Cg] = D_00DC5BD8[local_Cg];
+                        if (typedNameLength) {
+                            if (namedCharacter != 9) {
+                                for (column = 0; column < 9; column++) {
+                                    *(u8 *)((char *)characterRecords + namedCharacter * 132 + column + 16) = typedName[column];
+                                    if (!namedCharacter) {
+                                        caitSithRecordName[column] = typedName[column];
                                     }
                                 }
-                                *(u8 *)((char *)D_00DB1374 + D_00DC5CE0 * 132 + local_Cg + 16) = 255;
+                                *(u8 *)((char *)characterRecords + namedCharacter * 132 + column + 16) = 255;
                             } else {
-                                for (local_Cg = 0; local_Cg < 6; local_Cg++) {
-                                    D_00DB20C4[local_Cg] = D_00DC5BD8[local_Cg];
+                                for (column = 0; column < 6; column++) {
+                                    chocoboName[column] = typedName[column];
                                 }
-                                D_00DB20C4[local_Cg] = 255;
+                                chocoboName[column] = 255;
                             }
-                            D_00DC5BD0 = 2;
-                            func_006C3DC9(0);
+                            nameScreenState = 2;
+                            SetMenuFrameSkip(0);
                         }
                         break;
                     case 3:
-                        func_0070ECD1();
+                        SetDefaultName();
                     }
                 }
             }
-            if (func_006EB5B1(0x800)) {
-                D_00913594 = 1;
-                D_00DC5B20[D_00913594].f04 = 2;
-                func_0073B9CA(1);
+            if (IsMenuButtonRepeated(0x800)) {
+                nameCursorNumber = 1;
+                nameCursors[nameCursorNumber].row = 2;
+                PlaySoundEffect(1);
             }
         }
-        for (local_10g = 0; local_10g < 9; local_10g++) {
-            for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-                switch (D_00DC5CDC) {
+        for (theRow = 0; theRow < 9; theRow++) {
+            for (column = 0; column < 10; column++) {
+                switch (letterPage) {
                 case 0:
                     break;
                 case 2:
-                    if (local_10g < 7) {
-                        func_006EB80E(local_Cg * 33 + 80, local_10g * 34 + 210, 7, *(u8 *)((char *)D_00913430 + local_Cg + local_10g * 10), 0x3dced917);
+                    if (theRow < 7) {
+                        DrawMenuLetter(column * 33 + 80, theRow * 34 + 210, 7, *(u8 *)((char *)latinLetterPage + column + theRow * 10), 0x3dced917);
                     }
                 }
             }
         }
-        for (local_10g = 0; local_10g < 4; local_10g++) {
-            func_006EBCC3(507, local_10g * 34 + 330, (char *)((int)D_00913408 + local_10g * 8), 7, 0x3dcccccd);
+        for (theRow = 0; theRow < 4; theRow++) {
+            DrawMenuText(507, theRow * 34 + 330, (char *)((int)nameChoiceTexts + theRow * 8), 7, 0x3dcccccd);
         }
-        if (D_00DC5CE0 != 9) {
-            for (local_Cg = 0; local_Cg < 9; local_Cg++) {
-                if (local_Cg == D_00DC5CD8) {
-                    func_006DDD2A(local_Cg * 22 + 167, local_Cg * 22 + 185, 141, arg0 & 4 ? 0xa0ffff00 : 0xa0808000);
+        if (namedCharacter != 9) {
+            for (column = 0; column < 9; column++) {
+                if (column == typedNameLength) {
+                    DrawNameUnderline(column * 22 + 167, column * 22 + 185, 141, frame & 4 ? 0xa0ffff00 : 0xa0808000);
                 } else {
-                    func_006DDD2A(local_Cg * 22 + 167, local_Cg * 22 + 185, 141, -0x5f000001);
+                    DrawNameUnderline(column * 22 + 167, column * 22 + 185, 141, -0x5f000001);
                 }
             }
         } else {
-            for (local_Cg = 0; local_Cg < 6; local_Cg++) {
-                if (local_Cg == D_00DC5CD8) {
-                    func_006DDD2A(local_Cg * 22 + 167, local_Cg * 22 + 185, 141, arg0 & 4 ? 0xa0ffff00 : 0xa0808000);
+            for (column = 0; column < 6; column++) {
+                if (column == typedNameLength) {
+                    DrawNameUnderline(column * 22 + 167, column * 22 + 185, 141, frame & 4 ? 0xa0ffff00 : 0xa0808000);
                 } else {
-                    func_006DDD2A(local_Cg * 22 + 167, local_Cg * 22 + 185, 141, -0x5f000001);
+                    DrawNameUnderline(column * 22 + 167, column * 22 + 185, 141, -0x5f000001);
                 }
             }
         }
-        for (local_Cg = 0; local_Cg < 9; local_Cg++) {
-            if (D_00DC5BD8[local_Cg] == 255) {
+        for (column = 0; column < 9; column++) {
+            if (typedName[column] == 255) {
                 break;
             }
-            func_006EB80E(local_Cg * 22 + 167, 111, 7, D_00DC5BD8[local_Cg], 0x3dcccccd);
+            DrawMenuLetter(column * 22 + 167, 111, 7, typedName[column], 0x3dcccccd);
         }
-        func_006EBCC3(53, 30, (char *)func_004195AC(8, 10, 8), 7, 0x3dced917);
-        func_006DD026(37, 77, 80, 96, D_00DC5CE0, 0x3dced917);
-        func_006DDD61((S_006DDD61_8 *)(int)local_8i, 0, 0, 640, 67);
-        func_006DDEE0((P_00DC5CF8 *)(int)local_8i, 0.101f);
-        func_006DDD61((S_006DDD61_8 *)(int)local_8i, 0, 67, 640, 120);
-        func_006DDEE0((P_00DC5CF8 *)(int)local_8i, 0.2f);
-        func_006DDD61((S_006DDD61_8 *)(int)local_8i, 0, 187, 473, 293);
-        func_006DDEE0((P_00DC5CF8 *)(int)local_8i, 0.2f);
-        func_006DDD61((S_006DDD61_8 *)(int)local_8i, 467, 187, 173, 293);
-        func_006DDEE0((P_00DC5CF8 *)(int)local_8i, 0.3f);
+        DrawMenuText(53, 30, (char *)GetKernelText(8, 10, 8), 7, 0x3dced917);
+        DrawCharacterPortrait(37, 77, 80, 96, namedCharacter, 0x3dced917);
+        SetMenuRect((MenuRects *)window, 0, 0, 640, 67);
+        DrawMenuWindow((MenuRects *)window, 0.101f);
+        SetMenuRect((MenuRects *)window, 0, 67, 640, 120);
+        DrawMenuWindow((MenuRects *)window, 0.2f);
+        SetMenuRect((MenuRects *)window, 0, 187, 473, 293);
+        DrawMenuWindow((MenuRects *)window, 0.2f);
+        SetMenuRect((MenuRects *)window, 467, 187, 173, 293);
+        DrawMenuWindow((MenuRects *)window, 0.3f);
     } else {
-        if (D_00DC5BD0 == 1) {
-            local_Cg = D_00DC5B20[D_00913594].f00;
-            func_006EAF72((S_006EAF72_8 *)(D_00913594 * 56 + (int)&D_00DC5B20[0].f00));
-            if (D_00DC59E8) {
-                func_0070E8D0();
+        if (nameScreenState == 1) {
+            column = nameCursors[nameCursorNumber].column;
+            MoveMenuCursor((MenuCursor *)(nameCursorNumber * 56 + (int)&nameCursors[0].column));
+            if (readsNameKeys) {
+                ReadNameKeys();
             }
-            if (func_006EB5B1(4)) {
-                func_0073B9CA(1);
+            if (IsMenuButtonRepeated(4)) {
+                PlaySoundEffect(1);
             } else {
-                if (func_006EB5B1(8)) {
-                    func_0073B9CA(1);
+                if (IsMenuButtonRepeated(8)) {
+                    PlaySoundEffect(1);
                 }
             }
-            if (D_00DC5CDC == 2 && D_00DC5B20[0].f04 > 6) {
-                D_00DC5B20[0].f04 = 6;
+            if (letterPage == 2 && nameCursors[0].row > 6) {
+                nameCursors[0].row = 6;
             }
-            switch (D_00913594) {
+            switch (nameCursorNumber) {
             case 0:
-                func_006E6F3D(D_00DC5B20[D_00913594].f00 * 17 + 17, D_00DC5B20[D_00913594].f04 * 17 + 107, 0x3dcccccd);
-                if (func_006EB572(0x2000, 4) && (local_Cg == D_00DC5B20[D_00913594].f00 && !func_006EB4D7(0x5000, 3))) {
-                    func_0073B9CA(1);
-                    D_00913594 = 1;
+                DrawMenuHandLow(nameCursors[nameCursorNumber].column * 17 + 17, nameCursors[nameCursorNumber].row * 17 + 107, 0x3dcccccd);
+                if (IsMenuInputRepeated(0x2000, 4) && (column == nameCursors[nameCursorNumber].column && !IsMenuInputHeld(0x5000, 3))) {
+                    PlaySoundEffect(1);
+                    nameCursorNumber = 1;
                 } else {
-                    if (func_006EB5B1(32)) {
-                        func_0073B9CA(1);
-                        func_0070EDC4(func_0070ED5A(D_00DC5CDC, D_00DC5B20[0].f00, D_00DC5B20[0].f04));
+                    if (IsMenuButtonRepeated(32)) {
+                        PlaySoundEffect(1);
+                        AddNameLetter(GetPageLetter(letterPage, nameCursors[0].column, nameCursors[0].row));
                     } else {
-                        if (func_006EB5B1(64)) {
-                            func_0073B9CA(4);
-                            func_0070EE83();
+                        if (IsMenuButtonRepeated(64)) {
+                            PlaySoundEffect(4);
+                            DeleteNameLetter();
                         }
                     }
                 }
                 break;
             case 1:
-                func_006E6F3D(230, D_00DC5B20[D_00913594].f04 * 17 + 166, 0x3dced917);
-                if (func_006EB572(0x8000, 8) && local_Cg == D_00DC5B20[D_00913594].f00) {
-                    func_0073B9CA(1);
-                    D_00913594 = 0;
+                DrawMenuHandLow(230, nameCursors[nameCursorNumber].row * 17 + 166, 0x3dced917);
+                if (IsMenuInputRepeated(0x8000, 8) && column == nameCursors[nameCursorNumber].column) {
+                    PlaySoundEffect(1);
+                    nameCursorNumber = 0;
                 }
-                if (func_006EB5B1(32)) {
-                    func_0073B9CA(1);
-                    switch ((u32)D_00DC5B20[D_00913594].f04) {
+                if (IsMenuButtonRepeated(32)) {
+                    PlaySoundEffect(1);
+                    switch ((u32)nameCursors[nameCursorNumber].row) {
                     case 0:
-                        func_0070EDC4(0);
+                        AddNameLetter(0);
                         break;
                     case 1:
-                        func_0070EE83();
+                        DeleteNameLetter();
                         break;
                     case 2:
-                        if (D_00DC5CD8) {
-                            if (D_00DC5CE0 != 9) {
-                                for (local_Cg = 0; local_Cg < 9; local_Cg++) {
-                                    *(u8 *)((char *)D_00DB1374 + D_00DC5CE0 * 132 + local_Cg + 16) = D_00DC5BD8[local_Cg];
-                                    if (!D_00DC5CE0) {
-                                        D_00DB169C[local_Cg] = D_00DC5BD8[local_Cg];
+                        if (typedNameLength) {
+                            if (namedCharacter != 9) {
+                                for (column = 0; column < 9; column++) {
+                                    *(u8 *)((char *)characterRecords + namedCharacter * 132 + column + 16) = typedName[column];
+                                    if (!namedCharacter) {
+                                        caitSithRecordName[column] = typedName[column];
                                     }
                                 }
-                                *(u8 *)((char *)D_00DB1374 + D_00DC5CE0 * 132 + local_Cg + 16) = 255;
+                                *(u8 *)((char *)characterRecords + namedCharacter * 132 + column + 16) = 255;
                             } else {
-                                for (local_Cg = 0; local_Cg < 6; local_Cg++) {
-                                    D_00DB20C4[local_Cg] = D_00DC5BD8[local_Cg];
+                                for (column = 0; column < 6; column++) {
+                                    chocoboName[column] = typedName[column];
                                 }
-                                D_00DB20C4[local_Cg] = 255;
+                                chocoboName[column] = 255;
                             }
-                            D_00DC5BD0 = 2;
-                            func_006C3DC9(0);
+                            nameScreenState = 2;
+                            SetMenuFrameSkip(0);
                         }
                         break;
                     case 3:
-                        func_0070ECD1();
+                        SetDefaultName();
                     }
                 }
             }
-            if (func_006EB5B1(0x800)) {
-                D_00913594 = 1;
-                D_00DC5B20[D_00913594].f04 = 2;
-                func_0073B9CA(1);
+            if (IsMenuButtonRepeated(0x800)) {
+                nameCursorNumber = 1;
+                nameCursors[nameCursorNumber].row = 2;
+                PlaySoundEffect(1);
             }
         }
-        for (local_10g = 0; local_10g < 9; local_10g++) {
-            for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-                switch (D_00DC5CDC) {
+        for (theRow = 0; theRow < 9; theRow++) {
+            for (column = 0; column < 10; column++) {
+                switch (letterPage) {
                 case 0:
                     break;
                 case 2:
-                    if (local_10g < 7) {
-                        func_006F08C1(local_Cg * 17 + 40, local_10g * 17 + 105, 7, *(u8 *)((char *)D_00913430 + local_Cg + local_10g * 10), 0x3dced917);
+                    if (theRow < 7) {
+                        DrawMenuLetterLow(column * 17 + 40, theRow * 17 + 105, 7, *(u8 *)((char *)latinLetterPage + column + theRow * 10), 0x3dced917);
                     }
                 }
             }
         }
-        for (local_10g = 0; local_10g < 4; local_10g++) {
-            func_006F0CEA(254, local_10g * 17 + 165, (char *)((int)D_00913408 + local_10g * 8), 7, 0x3dcccccd);
+        for (theRow = 0; theRow < 4; theRow++) {
+            DrawMenuTextLow(254, theRow * 17 + 165, (char *)((int)nameChoiceTexts + theRow * 8), 7, 0x3dcccccd);
         }
-        if (D_00DC5CE0 != 9) {
-            for (local_Cg = 0; local_Cg < 9; local_Cg++) {
-                if (local_Cg == D_00DC5CD8) {
-                    func_006E3F2F(local_Cg * 11 + 84, local_Cg * 11 + 93, 71, arg0 & 4 ? 0xa0ffff00 : 0xa0808000);
+        if (namedCharacter != 9) {
+            for (column = 0; column < 9; column++) {
+                if (column == typedNameLength) {
+                    DrawNameUnderlineLow(column * 11 + 84, column * 11 + 93, 71, frame & 4 ? 0xa0ffff00 : 0xa0808000);
                 } else {
-                    func_006E3F2F(local_Cg * 11 + 84, local_Cg * 11 + 93, 71, -0x5f000001);
+                    DrawNameUnderlineLow(column * 11 + 84, column * 11 + 93, 71, -0x5f000001);
                 }
             }
         } else {
-            for (local_Cg = 0; local_Cg < 6; local_Cg++) {
-                if (local_Cg == D_00DC5CD8) {
-                    func_006E3F2F(local_Cg * 11 + 84, local_Cg * 11 + 93, 71, arg0 & 4 ? 0xa0ffff00 : 0xa0808000);
+            for (column = 0; column < 6; column++) {
+                if (column == typedNameLength) {
+                    DrawNameUnderlineLow(column * 11 + 84, column * 11 + 93, 71, frame & 4 ? 0xa0ffff00 : 0xa0808000);
                 } else {
-                    func_006E3F2F(local_Cg * 11 + 84, local_Cg * 11 + 93, 71, -0x5f000001);
+                    DrawNameUnderlineLow(column * 11 + 84, column * 11 + 93, 71, -0x5f000001);
                 }
             }
         }
-        for (local_Cg = 0; local_Cg < 9; local_Cg++) {
-            if (D_00DC5BD8[local_Cg] == 255) {
+        for (column = 0; column < 9; column++) {
+            if (typedName[column] == 255) {
                 break;
             }
-            func_006F08C1(local_Cg * 11 + 84, 56, 7, D_00DC5BD8[local_Cg], 0x3dcccccd);
+            DrawMenuLetterLow(column * 11 + 84, 56, 7, typedName[column], 0x3dcccccd);
         }
-        func_006F0CEA(27, 15, (char *)func_004195AC(8, 10, 8), 7, 0x3dced917);
-        func_006E32AC(19, 39, 40, 48, D_00DC5CE0, 0x3dced917);
-        func_006DDD61((S_006DDD61_8 *)(int)local_8i, 0, 0, 320, 34);
-        func_006E3FDD((P_00DC5CF8 *)(int)local_8i, 0.101f);
-        func_006DDD61((S_006DDD61_8 *)(int)local_8i, 0, 34, 320, 60);
-        func_006E3FDD((P_00DC5CF8 *)(int)local_8i, 0.2f);
-        func_006DDD61((S_006DDD61_8 *)(int)local_8i, 0, 92, 236, 147);
-        func_006E3FDD((P_00DC5CF8 *)(int)local_8i, 0.2f);
-        func_006DDD61((S_006DDD61_8 *)(int)local_8i, 233, 92, 87, 147);
-        func_006E3FDD((P_00DC5CF8 *)(int)local_8i, 0.3f);
+        DrawMenuTextLow(27, 15, (char *)GetKernelText(8, 10, 8), 7, 0x3dced917);
+        DrawCharacterPortraitLow(19, 39, 40, 48, namedCharacter, 0x3dced917);
+        SetMenuRect((MenuRects *)window, 0, 0, 320, 34);
+        DrawMenuWindowLow((MenuRects *)window, 0.101f);
+        SetMenuRect((MenuRects *)window, 0, 34, 320, 60);
+        DrawMenuWindowLow((MenuRects *)window, 0.2f);
+        SetMenuRect((MenuRects *)window, 0, 92, 236, 147);
+        DrawMenuWindowLow((MenuRects *)window, 0.2f);
+        SetMenuRect((MenuRects *)window, 233, 92, 87, 147);
+        DrawMenuWindowLow((MenuRects *)window, 0.3f);
     }
 }
 
-/* @draft 0x0070FD3B ff7 func_0070FD3B */
-void func_0070FD3B(void)
+/* WHAT IT DOES: Makes a character who just got a name ready to join, and puts the keys back.
+ * HOW: All but Cloud and the chocobo are brought to the level of the party and get all their
+ *      hit points and magic points.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070FD3B ff7 FinishNaming */
+void FinishNaming(void)
 {
-    if (D_00DC5CE0 != 9 && D_00DC5CE0) {
-        func_005C72A6((S_005C7542_C *)(D_0090AFE8[D_00DC5CE0] * 132 + (int)&D_00DB1374[0].f00));
-        D_00DB1374[D_00DC5CE0].f2C = D_00DB1374[D_00DC5CE0].f2E;
-        D_00DB1374[D_00DC5CE0].f30 = D_00DB1374[D_00DC5CE0].f32;
+    if (namedCharacter != 9 && namedCharacter) {
+        LevelUpToParty(&characterRecords[characterRecordNumbers[namedCharacter]]);
+        characterRecords[namedCharacter].hp = characterRecords[namedCharacter].baseHp;
+        characterRecords[namedCharacter].mp = characterRecords[namedCharacter].baseMp;
     }
-    func_0070FEBD();
+    RestorePlayerKeys();
 }
 
-/* @draft 0x0070FDC2 ff7 func_0070FDC2 */
-void func_0070FDC2(int arg0)
+/* WHAT IT DOES: Runs the screen that names a character for one frame.
+ * HOW: The first call sets the start values. When the screen has faded out, the character is
+ *      made ready and the menu is finished.
+ * Entry: number of the character, 100 or more for a chocobo.
+ * Exit: nothing. */
+/* @implements 0x0070FDC2 ff7 RunNameMenu */
+void RunNameMenu(int character)
 {
-    if (!D_00DC5CE4) {
-        D_00DC5CE0 = arg0;
-        D_00DC5BD0 = 0;
-        D_00DC5C18 = D_00DC5BD0;
-        func_0070EB0B();
-        D_00DC59E8 = 0;
-        func_0041B048(200, 50);
-        D_00DB28CC = 1;
-        D_00DC5CE4 = D_00DB28CC;
+    if (!nameScreenOpen) {
+        namedCharacter = character;
+        nameScreenState = 0;
+        nameScreenFrames = nameScreenState;
+        OpenNameScreen();
+        readsNameKeys = 0;
+        SetInputRepeat(200, 50);
+        separateScreenOpen = 1;
+        nameScreenOpen = separateScreenOpen;
     }
-    if (D_00DC5BD0 != -1 && D_00DC5CE4 == 1) {
-        func_0070EF7E(D_00DC5C18);
-        if (D_00DC5BD0 == -1) {
-            D_00DB28CC = 0;
-            D_00DC5CE4 = D_00DB28CC;
+    if (nameScreenState != -1 && nameScreenOpen == 1) {
+        StepNameScreen(nameScreenFrames);
+        if (nameScreenState == -1) {
+            separateScreenOpen = 0;
+            nameScreenOpen = separateScreenOpen;
         }
-        D_00DC59E8 ^= 1;
-        D_00DC5C18++;
+        readsNameKeys ^= 1;
+        nameScreenFrames++;
     }
-    if (D_00DC5CE4 != 1 && D_00DC5BD0 == -1) {
-        func_0070FD3B();
-        D_00DB28DC = 1;
+    if (nameScreenOpen != 1 && nameScreenState == -1) {
+        FinishNaming();
+        menuIsFinished = 1;
     }
 }
 
-/* @draft 0x0070FE9E ff7 func_0070FE9E */
-void func_0070FE9E(void)
+/* WHAT IT DOES: Keeps the assignment of keys and buttons aside and takes the standard one while
+ *      a name is typed.
+ * HOW: Copies 300 bytes.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070FE9E ff7 UseStandardKeys */
+void UseStandardKeys(void)
 {
-    *(Block300 *)D_00DC59F0 = *(Block300 *)((char *)D_00999C94 + 4);
-    func_0041A8DD();
+    *(Block300 *)bindingsBeforeName = *(Block300 *)((char *)inputBindings + 4);
+    SetDefaultKeyBindings();
 }
 
-/* @draft 0x0070FEBD ff7 func_0070FEBD */
-void func_0070FEBD(void)
+/* WHAT IT DOES: Puts back the assignment of keys and buttons after a name was typed.
+ * HOW: Copies 300 bytes.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070FEBD ff7 RestorePlayerKeys */
+void RestorePlayerKeys(void)
 {
-    *(Block300 *)((char *)D_00999C94 + 4) = *(Block300 *)D_00DC59F0;
+    *(Block300 *)((char *)inputBindings + 4) = *(Block300 *)bindingsBeforeName;
 }

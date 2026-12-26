@@ -1,461 +1,604 @@
 #include "game.h"
 
-/* @draft 0x0069A610 ff7 func_0069A610 */
-void func_0069A610(int arg0, S_0069A610_C *arg1)
+/* WHAT IT DOES: Turns a colour of four bytes into four floats from 0 to 255.
+ * HOW: Each byte becomes a float.
+ * Entry: the colour and the place for the floats.
+ * Exit: nothing. */
+/* @implements 0x0069A610 ff7 ColourToFloats */
+void ColourToFloats(int colour, FloatColour *floats)
 {
-    arg1->f08 = (float)(*(int *)((char *)&arg0 + 2) & 0xff);
-    arg1->f04 = (float)(*(int *)((char *)&arg0 + 1) & 0xff);
-    arg1->f00 = (float)(arg0 & 0xff);
-    arg1->f0C = (float)(*(int *)((char *)&arg0 + 3) & 0xff);
+    floats->red = (float)(*(int *)((char *)&colour + 2) & 0xff);
+    floats->green = (float)(*(int *)((char *)&colour + 1) & 0xff);
+    floats->blue = (float)(colour & 0xff);
+    floats->opacity = (float)(*(int *)((char *)&colour + 3) & 0xff);
 }
 
-/* @draft 0x0069A66B ff7 func_0069A66B */
-void func_0069A66B(S_0069A66B_8 *arg0, S_0069A66B_C *arg1)
+/* WHAT IT DOES: Turns four floats from 0 to 255 into a colour of four bytes. Nothing calls it.
+ * HOW: The fractions are cut off.
+ * Entry: the place for the bytes and the floats.
+ * Exit: nothing. */
+/* @implements 0x0069A66B ff7 FloatsToColour */
+void FloatsToColour(CutColour *colour, CutColourSource *floats)
 {
-    arg0->f02 = (int)arg1->f08;
-    arg0->f01 = (int)arg1->f04;
-    arg0->f00 = (int)arg1->f00;
-    arg0->f03 = (int)arg1->f0C;
+    colour->red = (int)floats->red;
+    colour->green = (int)floats->green;
+    colour->blue = (int)floats->blue;
+    colour->opacity = (int)floats->opacity;
 }
 
-/* @draft 0x0069A6B2 ff7 func_0069A6B2 */
-void func_0069A6B2(S_0069A6B2_8 *arg0, S_0069A6B2_C *arg1)
+/* WHAT IT DOES: Turns four floats from 0 to 1 into a colour of four bytes.
+ * HOW: Multiplies by 255 and cuts off the fractions.
+ * Entry: the place for the bytes and the floats.
+ * Exit: nothing. */
+/* @implements 0x0069A6B2 ff7 UnitFloatsToColour */
+void UnitFloatsToColour(ByteColour *colour, UnitColour *floats)
 {
-    arg0->f02 = (int)(arg1->f08 * 255.0f);
-    arg0->f01 = (int)(arg1->f04 * 255.0f);
-    arg0->f00 = (int)(arg1->f00 * 255.0f);
-    arg0->f03 = (int)(arg1->f0C * 255.0f);
+    colour->red = (int)(floats->red * 255.0f);
+    colour->green = (int)(floats->green * 255.0f);
+    colour->blue = (int)(floats->blue * 255.0f);
+    colour->opacity = (int)(floats->opacity * 255.0f);
 }
 
-/* @draft 0x0069A711 ff7 func_0069A711 */
-void func_0069A711(u8 arg0, S_0069A711_C *arg1)
+/* WHAT IT DOES: Turns a colour of bytes into floats from 0 to 255 and makes it opaque. Nothing
+ *      calls it.
+ * HOW: The fourth float is always 255.
+ * Entry: the colour and the place for the floats.
+ * Exit: nothing. */
+/* @implements 0x0069A711 ff7 ColourToOpaqueFloats */
+void ColourToOpaqueFloats(u8 colour, OpaqueFloatColour *floats)
 {
-    arg1->f08 = (float)(*(int *)((char *)&arg0 + 2) & 0xff);
-    arg1->f04 = (float)(*(int *)((char *)&arg0 + 1) & 0xff);
-    arg1->f00 = (float)arg0;
-    arg1->f0C = 0x437f0000;
+    floats->red = (float)(*(int *)((char *)&colour + 2) & 0xff);
+    floats->green = (float)(*(int *)((char *)&colour + 1) & 0xff);
+    floats->blue = (float)colour;
+    floats->opacity = 0x437f0000;
 }
 
-/* @draft 0x0069A762 ff7 func_0069A762 */
-void func_0069A762(S_0069A762_8 *arg0, S_0069A762_C *arg1)
+/* WHAT IT DOES: Turns three floats from 0 to 255 into an opaque colour of four bytes. Nothing
+ *      calls it.
+ * HOW: The fractions are cut off and the fourth byte is 255.
+ * Entry: the place for the bytes and the floats.
+ * Exit: nothing. */
+/* @implements 0x0069A762 ff7 FloatsToOpaqueColour */
+void FloatsToOpaqueColour(OpaqueByteColour *colour, FloatVector *floats)
 {
-    arg0->f02 = (int)arg1->f08;
-    arg0->f01 = (int)arg1->f04;
-    arg0->f00 = (int)arg1->f00;
-    arg0->f03 = 255;
+    colour->red = (int)floats->z;
+    colour->green = (int)floats->y;
+    colour->blue = (int)floats->x;
+    colour->opacity = 255;
 }
 
-/* @draft 0x0069A79F ff7 func_0069A79F */
-void func_0069A79F(S_0069A79F_8 *arg0)
+/* WHAT IT DOES: Changes a colour from the range 0 to 255 to the range 0 to 1.
+ * HOW: Multiplies the four floats by 1 / 255.
+ * Entry: the colour.
+ * Exit: nothing. */
+/* @implements 0x0069A79F ff7 ScaleColourToUnit */
+void ScaleColourToUnit(FloatColour *floats)
 {
-    arg0->f08 *= 0.003921569f;
-    arg0->f04 *= 0.003921569f;
-    arg0->f00 *= 0.003921569f;
-    arg0->f0C *= 0.003921569f;
+    floats->red *= 0.003921569f;
+    floats->green *= 0.003921569f;
+    floats->blue *= 0.003921569f;
+    floats->opacity *= 0.003921569f;
 }
 
-/* @draft 0x0069A7EA ff7 func_0069A7EA */
-void func_0069A7EA(S_0069A7EA_8 *arg0, S_0069A7EA_C *arg1)
+/* WHAT IT DOES: Copies a colour and changes it to the range 0 to 1.
+ * HOW: Multiplies the four floats by 1 / 255.
+ * Entry: the colour and the place for the copy.
+ * Exit: nothing. */
+/* @implements 0x0069A7EA ff7 CopyColourToUnit */
+void CopyColourToUnit(FloatColour *floats, FourFloatColour *unitFloats)
 {
-    arg1->f08 = arg0->f08 * 0.003921569f;
-    arg1->f04 = arg0->f04 * 0.003921569f;
-    arg1->f00 = arg0->f00 * 0.003921569f;
-    arg1->f0C = arg0->f0C * 0.003921569f;
+    unitFloats->red = floats->red * 0.003921569f;
+    unitFloats->green = floats->green * 0.003921569f;
+    unitFloats->blue = floats->blue * 0.003921569f;
+    unitFloats->opacity = floats->opacity * 0.003921569f;
 }
 
-/* @draft 0x0069A835 ff7 func_0069A835 */
-void func_0069A835(P_00E276DC_C *arg0)
+/* WHAT IT DOES: Frees a light.
+ * HOW: Hands the memory back.
+ * Entry: the light; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069A835 ff7 FreeLight */
+void FreeLight(LightSource *oneLight)
 {
-    if (arg0) {
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\light.cpp", 73);
+    if (oneLight) {
+        FreeMemory((int)oneLight, "C:\\lib\\src\\graphics\\light.cpp", 73);
     }
 }
 
-/* @draft 0x0069A853 ff7 func_0069A853 */
-S_00428FFC_mC *func_0069A853(void)
+/* WHAT IT DOES: Takes the memory for a light.
+ * HOW: Takes 36 cleared bytes.
+ * Entry: nothing.
+ * Exit: the light, or 0 when there is no memory. */
+/* @implements 0x0069A853 ff7 NewLight */
+LightSource *NewLight(void)
 {
-    S_00428FFC_mC *local_4i;
+    void *made;
 
-    local_4i = func_0065FA29(1, 36, "C:\\lib\\src\\graphics\\light.cpp", 81);
-    return local_4i;
+    made = AllocateClearedMemory(1, 36, "C:\\lib\\src\\graphics\\light.cpp", 81);
+    return (LightSource *)made;
 }
 
-/* @draft 0x0069A874 ff7 func_0069A874 */
-P_00E276DC_C *func_0069A874(int arg0, int arg1)
+/* WHAT IT DOES: Makes a light with a colour and a direction.
+ * HOW: Keeps the colour as bytes and as floats from 0 to 1.
+ * Entry: the colour and the direction of three floats.
+ * Exit: the light, or 0 when there is no memory. */
+/* @implements 0x0069A874 ff7 CreateLight */
+LightSource *CreateLight(int packedColour, int direction)
 {
-    P_00E276DC_C *local_4i;
+    LightSource *light;
 
-    local_4i = (P_00E276DC_C *)func_0069A853();
-    if (local_4i) {
-        local_4i->f00 = 0;
-        local_4i->f04 = arg0;
-        *(Block12 *)((char *)local_4i + 8) = *(Block12 *)arg1;
-        func_0069A610(arg0, (S_0069A610_C *)((int)local_4i + 20));
-        func_0069A79F((S_0069A79F_8 *)((int)local_4i + 20));
+    light = NewLight();
+    if (light) {
+        light->clearedValue = 0;
+        light->colour = packedColour;
+        *(Block12 *)((char *)light + 8) = *(Block12 *)direction;
+        ColourToFloats(packedColour, (FloatColour *)((int)light + 20));
+        ScaleColourToUnit((FloatColour *)((int)light + 20));
     }
-    return local_4i;
+    return light;
 }
 
-/* @draft 0x0069A8DA ff7 func_0069A8DA */
-void func_0069A8DA(P_00E276DC_C *arg0, P_00E276DC_C *arg1, P_00E276DC_C *arg2, S_005EF440_m4 *arg3)
+/* WHAT IT DOES: Writes the directions of three lights into a matrix.
+ * HOW: Each direction is a row. A light that is missing leaves the row of the identity.
+ * Entry: the three lights, any of them may be 0, and the place for the matrix.
+ * Exit: nothing. */
+/* @implements 0x0069A8DA ff7 MakeLightDirections */
+void MakeLightDirections(LightSource *firstLight, LightSource *secondLight, LightSource *thirdLight, Matrix4 *matrix)
 {
-    func_0066BF60(arg3);
-    if (arg0) {
-        *(int *)arg3 = arg0->f08;
-        *(int *)((char *)arg3 + 4) = arg0->f0C;
-        *(int *)((char *)arg3 + 8) = arg0->f10;
+    MakeIdentityMatrix(matrix);
+    if (firstLight) {
+        *(int *)matrix = firstLight->directionX;
+        *(int *)((char *)matrix + 4) = firstLight->directionY;
+        *(int *)((char *)matrix + 8) = firstLight->directionZ;
     }
-    if (arg1) {
-        *(int *)((char *)arg3 + 16) = arg1->f08;
-        *(int *)((char *)arg3 + 20) = arg1->f0C;
-        *(int *)((char *)arg3 + 24) = arg1->f10;
+    if (secondLight) {
+        *(int *)((char *)matrix + 16) = secondLight->directionX;
+        *(int *)((char *)matrix + 20) = secondLight->directionY;
+        *(int *)((char *)matrix + 24) = secondLight->directionZ;
     }
-    if (arg2) {
-        *(int *)((char *)arg3 + 32) = arg2->f08;
-        *(int *)((char *)arg3 + 36) = arg2->f0C;
-        *(int *)((char *)arg3 + 40) = arg2->f10;
-    }
-}
-
-/* @draft 0x0069A968 ff7 func_0069A968 */
-void func_0069A968(P_00E276DC_C *arg0, P_00E276DC_C *arg1, P_00E276DC_C *arg2, S_005EF440_m4 *arg3)
-{
-    func_0066BF60(arg3);
-    if (arg0) {
-        *(int *)arg3 = arg0->f1C;
-        *(int *)((char *)arg3 + 16) = arg0->f18;
-        *(int *)((char *)arg3 + 32) = arg0->f14;
-    }
-    if (arg1) {
-        *(int *)((char *)arg3 + 4) = arg1->f1C;
-        *(int *)((char *)arg3 + 20) = arg1->f18;
-        *(int *)((char *)arg3 + 36) = arg1->f14;
-    }
-    if (arg2) {
-        *(int *)((char *)arg3 + 8) = arg2->f1C;
-        *(int *)((char *)arg3 + 24) = arg2->f18;
-        *(int *)((char *)arg3 + 40) = arg2->f14;
+    if (thirdLight) {
+        *(int *)((char *)matrix + 32) = thirdLight->directionX;
+        *(int *)((char *)matrix + 36) = thirdLight->directionY;
+        *(int *)((char *)matrix + 40) = thirdLight->directionZ;
     }
 }
 
-/* @draft 0x0069A9F6 ff7 func_0069A9F6 */
-void func_0069A9F6(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Writes the colours of three lights into a matrix.
+ * HOW: Each light is a column: red in the first row, green in the second, blue in the third. A
+ *      light that is missing leaves the column of the identity.
+ * Entry: the three lights, any of them may be 0, and the place for the matrix.
+ * Exit: nothing. */
+/* @implements 0x0069A968 ff7 MakeLightColours */
+void MakeLightColours(LightSource *firstLight, LightSource *secondLight, LightSource *thirdLight, Matrix4 *matrix)
 {
-    func_0066BFDE(arg0, arg1, arg2);
+    MakeIdentityMatrix(matrix);
+    if (firstLight) {
+        *(int *)matrix = firstLight->red;
+        *(int *)((char *)matrix + 16) = firstLight->green;
+        *(int *)((char *)matrix + 32) = firstLight->blue;
+    }
+    if (secondLight) {
+        *(int *)((char *)matrix + 4) = secondLight->red;
+        *(int *)((char *)matrix + 20) = secondLight->green;
+        *(int *)((char *)matrix + 36) = secondLight->blue;
+    }
+    if (thirdLight) {
+        *(int *)((char *)matrix + 8) = thirdLight->red;
+        *(int *)((char *)matrix + 24) = thirdLight->green;
+        *(int *)((char *)matrix + 40) = thirdLight->blue;
+    }
 }
 
-/* @draft 0x0069AA0F ff7 func_0069AA0F */
-void func_0069AA0F(int arg0, int arg1, S_0069AA0F_10 *arg2, S_00679C4F_10 *arg3)
+/* WHAT IT DOES: Multiplies the matrix of the light colours by the one of the directions.
+ * HOW: Calls MultiplyRotation.
+ * Entry: the matrix of the colours, the one of the directions and the place for the product.
+ * Exit: nothing. */
+/* @implements 0x0069A9F6 ff7 JoinLightMatrices */
+void JoinLightMatrices(int colours, int directions, int result)
 {
-    func_0066BFDE(arg0, arg1, (int)arg3);
-    func_0067B2CE(arg3);
-    arg3->f0C = arg2->f08;
-    arg3->f1C = arg2->f04;
-    arg3->f2C = arg2->f00;
+    MultiplyRotation(colours, directions, result);
 }
 
-/* @draft 0x0069AA57 ff7 func_0069AA57 */
-void func_0069AA57(S_00679C4F_8 *arg0, S_005EF440_m4 *arg1, S_0069AA57_10 *arg2, S_00679C4F_10 *arg3)
+/* WHAT IT DOES: Makes the matrix that lights normals.
+ * HOW: Multiplies the light matrix by the matrix of the model and puts the ambient light into
+ *      the fourth column: red in the first row, green in the second, blue in the third.
+ * Entry: the joined light matrix, the matrix of the model, the ambient light and the place for
+ *        the result.
+ * Exit: nothing. */
+/* @implements 0x0069AA0F ff7 MakeLightMatrix */
+void MakeLightMatrix(int lightMatrix, int modelMatrix, AmbientColour *ambient, Matrix4 *result)
 {
-    func_00679C4F(arg0, arg1, arg3);
-    func_0067B2CE(arg3);
-    arg3->f0C = arg2->f08;
-    arg3->f1C = arg2->f04;
-    arg3->f2C = arg2->f00;
+    MultiplyRotation(lightMatrix, modelMatrix, (int)result);
+    ClearMatrixMove(result);
+    result->m03 = ambient->red;
+    result->m13 = ambient->green;
+    result->m23 = ambient->blue;
 }
 
-/* @draft 0x0069AA9F ff7 func_0069AA9F */
-S_00428FFC_mC *func_0069AA9F(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Makes the matrix that lights normals, with the lights turned back into the
+ *      space of the model.
+ * HOW: Multiplies the light matrix by the transposed matrix of the model, so that the normals
+ *      need not be turned one by one. The ambient light goes into the fourth column: red in the
+ *      first row, green in the second, blue in the third.
+ * Entry: the joined light matrix, the matrix of the model, the ambient light and the place for
+ *        the result. The third argument is the ambient light alone, not a whole light record.
+ * Exit: nothing. */
+/* @implements 0x0069AA57 ff7 MakeBackLightMatrix */
+void MakeBackLightMatrix(RowRotation *lightMatrix, Matrix4 *modelMatrix, SceneLights *ambient, Matrix4 *result)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int *local_28f;
-    S_0069AA9F_m24 *local_24d;
-    int local_20e;
-    u16 *local_1Ce;
-    int local_18c;
-    S_00428FFC_mC *local_14a;
-    S_00428FFC_mC *local_10n;
-    S_00428FFC_mC *local_Cj;
-    S_00428FFC_mC *local_8h;
-    S_00428FFC_mC *local_4i;
+    MultiplyByTransposedRotation(lightMatrix, modelMatrix, result);
+    ClearMatrixMove(result);
+    result->m03 = (int)ambient->firstLight;
+    result->m13 = ambient->lightCount;
+    result->m23 = ambient->flags;
+}
 
-    local_4i = 0;
-    if (arg1) {
-        if (arg0) {
-            local_10n = (S_00428FFC_mC *)*(int *)((char *)arg0 + 12);
-            local_8h = (S_00428FFC_mC *)*(int *)((char *)arg0 + 4);
-            local_14a = (S_00428FFC_mC *)*(int *)((char *)arg0 + 16);
-            local_Cj = (S_00428FFC_mC *)*(int *)((char *)arg0 + 8);
+/* WHAT IT DOES: Makes the list of normals and colours that the lighting of a part works from.
+ * HOW: Goes through the triangles of the part. Each corner gives its vertex the normal and the
+ *      colour of the point; the first normal that a vertex gets is kept. A message about
+ *      vertices with two different normals is switched off.
+ * Entry: the group, or 0 for the whole file, and the polygon data.
+ * Exit: one record of 24 bytes for each vertex, or 0. */
+/* @implements 0x0069AA9F ff7 MakeLitVertices */
+int MakeLitVertices(PreparedGroup *group, PreparedPolygonData *polygonFile)
+{
+    int normal;
+    int normalIndex;
+    int triangle;
+    int *colour;
+    CollectedVertex *litVertexNow;
+    int vertexNumber;
+    u16 *polygon;
+    int cornerIndex;
+    int vertexCount;
+    int myFirstVertex;
+    int curPolygonCount;
+    int curFirstPolygon;
+    int theLitVertices;
+
+    theLitVertices = 0;
+    if (polygonFile) {
+        if (group) {
+            myFirstVertex = *(int *)((char *)group + 12);
+            curFirstPolygon = *(int *)((char *)group + 4);
+            vertexCount = *(int *)((char *)group + 16);
+            curPolygonCount = *(int *)((char *)group + 8);
         } else {
-            local_10n = 0;
-            local_8h = 0;
-            local_14a = (S_00428FFC_mC *)*(int *)((char *)arg1 + 12);
-            local_Cj = (S_00428FFC_mC *)*(int *)((char *)arg1 + 36);
+            myFirstVertex = 0;
+            curFirstPolygon = 0;
+            vertexCount = *(int *)((char *)polygonFile + 12);
+            curPolygonCount = *(int *)((char *)polygonFile + 36);
         }
-        local_4i = func_0065FA29((int)local_14a, 24, "C:\\lib\\src\\graphics\\light.cpp", 241);
-        if (local_4i) {
-            for (local_2Cl = 0; local_2Cl < (int)local_Cj; local_2Cl++) {
-                local_1Ce = (u16 *)((int)arg1->f5C + ((int)local_8h + local_2Cl) * 24);
-                for (local_18c = 0; local_18c < 3; local_18c++) {
-                    local_20e = local_1Ce[local_18c + 1];
-                    local_24d = (S_0069AA9F_m24 *)((int)local_4i + local_20e * 24);
-                    if (arg1->f44) {
-                        local_30 = local_1Ce[local_18c + 4];
-                        local_34k = (int)arg1->f44 + local_30 * 12;
-                        if (!local_24d->f00) {
-                            local_24d->f00 = local_34k;
-                            local_28f = (int *)arg1->f50[((int)local_10n + local_20e)];
-                            local_24d->f14 = local_28f;
-                            func_0069A610((int)local_24d->f14, (S_0069A610_C *)((int)local_24d + 4));
-                        } else if (local_34k != local_24d->f00 && 0) {
-                            func_006648F0("VERTEX NORMAL CONFLICT \n");
+        theLitVertices = (int)AllocateClearedMemory(vertexCount, 24, "C:\\lib\\src\\graphics\\light.cpp", 241);
+        if (theLitVertices) {
+            for (triangle = 0; triangle < curPolygonCount; triangle++) {
+                polygon = (u16 *)((int)polygonFile->polygons + (curFirstPolygon + triangle) * 24);
+                for (cornerIndex = 0; cornerIndex < 3; cornerIndex++) {
+                    vertexNumber = polygon[cornerIndex + 1];
+                    litVertexNow = (CollectedVertex *)(theLitVertices + vertexNumber * 24);
+                    if (polygonFile->normals) {
+                        normalIndex = polygon[cornerIndex + 4];
+                        normal = (int)polygonFile->normals + normalIndex * 12;
+                        if (!litVertexNow->normal) {
+                            litVertexNow->normal = normal;
+                            colour = (int *)polygonFile->pointColours[(myFirstVertex + vertexNumber)];
+                            litVertexNow->colour = colour;
+                            ColourToFloats((int)litVertexNow->colour, (FloatColour *)((int)litVertexNow + 4));
+                        } else if (normal != litVertexNow->normal && 0) {
+                            LogText("VERTEX NORMAL CONFLICT \n");
                         }
                     } else {
-                        local_24d->f00 = 0;
-                        local_28f = (int *)arg1->f50[((int)local_10n + local_20e)];
-                        local_24d->f14 = local_28f;
-                        func_0069A610((int)local_24d->f14, (S_0069A610_C *)((int)local_24d + 4));
+                        litVertexNow->normal = 0;
+                        colour = (int *)polygonFile->pointColours[(myFirstVertex + vertexNumber)];
+                        litVertexNow->colour = colour;
+                        ColourToFloats((int)litVertexNow->colour, (FloatColour *)((int)litVertexNow + 4));
                     }
                 }
             }
         }
     }
-    return local_4i;
+    return theLitVertices;
 }
 
-/* @draft 0x0069AC6E ff7 func_0069AC6E */
-void func_0069AC6E(S_0069AF9A_18 *arg0)
+/* WHAT IT DOES: Works out the matrices of a set of lights again.
+ * HOW: Makes the matrix of the directions and the one of the colours from the three lights and
+ *      multiplies them.
+ * Entry: the set of lights; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069AC6E ff7 UpdateLightMatrices */
+void UpdateLightMatrices(SceneLights *lights)
 {
-    P_00E276DC_C *local_Cb;
-    P_00E276DC_C *local_8;
-    P_00E276DC_C *local_4i;
+    LightSource *third;
+    LightSource *lightOne;
+    LightSource *second;
 
-    if (arg0) {
-        local_8 = arg0->f08;
-        local_4i = arg0->f0C;
-        local_Cb = arg0->f10;
-        func_0069A8DA(local_8, local_4i, local_Cb, (S_005EF440_m4 *)((int)arg0 + 56));
-        func_0069A968(local_8, local_4i, local_Cb, (S_005EF440_m4 *)((int)arg0 + 120));
-        func_0069A9F6((int)arg0 + 120, (int)arg0 + 56, (int)arg0 + 184);
+    if (lights) {
+        lightOne = lights->firstLight;
+        second = lights->secondLight;
+        third = lights->thirdLight;
+        MakeLightDirections(lightOne, second, third, (Matrix4 *)((int)lights + 56));
+        MakeLightColours(lightOne, second, third, (Matrix4 *)((int)lights + 120));
+        JoinLightMatrices((int)lights + 120, (int)lights + 56, (int)lights + 184);
     }
 }
 
-/* @draft 0x0069ACEF ff7 func_0069ACEF */
-void func_0069ACEF(int arg0, int arg1)
+/* WHAT IT DOES: Makes the matrix that lights the normals of a model, without turning the lights
+ *      back. Nothing calls it.
+ * HOW: Calls MakeLightMatrix with the matrices of the set.
+ * Entry: the matrix of the model and the set of lights, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069ACEF ff7 PrepareLightMatrixForward */
+void PrepareLightMatrixForward(int modelMatrix, int lights)
 {
-    if (arg1) {
-        func_0069AA0F(arg1 + 184, arg0, (S_0069AA0F_10 *)(arg1 + 36), (S_00679C4F_10 *)(arg1 + 248));
+    if (lights) {
+        MakeLightMatrix(lights + 184, modelMatrix, (AmbientColour *)(lights + 36), (Matrix4 *)(lights + 248));
     }
 }
 
-/* @draft 0x0069AD1F ff7 func_0069AD1F */
-void func_0069AD1F(S_005EF440_m4 *arg0, int arg1)
+/* WHAT IT DOES: Makes the matrix that lights the normals of a model.
+ * HOW: Calls MakeBackLightMatrix with the matrices of the set.
+ * Entry: the matrix of the model and the set of lights, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069AD1F ff7 PrepareLightMatrix */
+void PrepareLightMatrix(Matrix4 *modelMatrix, int lights)
 {
-    if (arg1) {
-        func_0069AA57((S_00679C4F_8 *)(arg1 + 184), arg0, (S_0069AA57_10 *)(arg1 + 36), (S_00679C4F_10 *)(arg1 + 248));
+    if (lights) {
+        MakeBackLightMatrix((RowRotation *)(lights + 184), modelMatrix, (SceneLights *)(lights + 36), (Matrix4 *)(lights + 248));
     }
 }
 
-/* @draft 0x0069AD4F ff7 func_0069AD4F */
-void func_0069AD4F(int arg0, S_0069AF9A_18 *arg1)
+/* WHAT IT DOES: Frees a set of lights.
+ * HOW: Frees the lights themselves too when that is asked for.
+ * Entry: not 0 to free the lights, and the set, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069AD4F ff7 FreeLightSet */
+void FreeLightSet(int freeLights, SceneLights *lights)
 {
-    int local_4i;
+    int index;
 
-    if (arg1) {
-        if (arg0) {
-            for (local_4i = 0; local_4i < arg1->f04; local_4i++) {
-                func_0069A835((P_00E276DC_C *)*(int *)((char *)arg1 + local_4i * 4 + 8));
+    if (lights) {
+        if (freeLights) {
+            for (index = 0; index < lights->lightCount; index++) {
+                FreeLight((LightSource *)*(int *)((char *)lights + index * 4 + 8));
             }
         }
-        func_0065F610((int)arg1, "C:\\lib\\src\\graphics\\light.cpp", 356);
+        FreeMemory((int)lights, "C:\\lib\\src\\graphics\\light.cpp", 356);
     }
 }
 
-/* @draft 0x0069ADAB ff7 func_0069ADAB */
-S_0069AF9A_18 *func_0069ADAB(P_00E276DC_C *arg0, P_00E276DC_C *arg1, P_00E276DC_C *arg2, int arg3)
+/* WHAT IT DOES: Makes a set of three lights with an ambient light.
+ * HOW: Takes 0x5AC bytes. The flags are 9: light, and no channel below the ambient light. The
+ *      matrices are worked out at once.
+ * Entry: the three lights and the colour of the ambient light.
+ * Exit: the set, or 0 when there is no memory. */
+/* @implements 0x0069ADAB ff7 MakeLightSet */
+SceneLights *MakeLightSet(LightSource *first, LightSource *second, LightSource *third, int ambientColour)
 {
-    S_0069AF9A_18 *local_4i;
+    SceneLights *lights;
 
-    local_4i = (S_0069AF9A_18 *)func_0065FA29(1, 0x5ac, "C:\\lib\\src\\graphics\\light.cpp", 364);
-    if (local_4i) {
-        local_4i->f00 = 9;
-        local_4i->f04 = 3;
-        local_4i->f08 = arg0;
-        local_4i->f0C = arg1;
-        local_4i->f10 = arg2;
-        local_4i->f34 = arg3;
-        func_0069A610(arg3, (S_0069A610_C *)((int)local_4i + 20));
-        func_0069A7EA((S_0069A7EA_8 *)((int)local_4i + 20), (S_0069A7EA_C *)((int)local_4i + 36));
-        func_0069AC6E(local_4i);
-        local_4i->f138 = 0;
-        func_0066BF60((S_005EF440_m4 *)((int)local_4i + 316));
-        local_4i->f180 = -0x1000000;
+    lights = (SceneLights *)AllocateClearedMemory(1, 0x5ac, "C:\\lib\\src\\graphics\\light.cpp", 364);
+    if (lights) {
+        lights->flags = 9;
+        lights->lightCount = 3;
+        lights->firstLight = first;
+        lights->secondLight = second;
+        lights->thirdLight = third;
+        lights->ambientColour = ambientColour;
+        ColourToFloats(ambientColour, (FloatColour *)((int)lights + 20));
+        CopyColourToUnit((FloatColour *)((int)lights + 20), (FourFloatColour *)((int)lights + 36));
+        UpdateLightMatrices(lights);
+        lights->hasOwnMatrix = 0;
+        MakeIdentityMatrix((Matrix4 *)((int)lights + 316));
+        lights->fogColour = -0x1000000;
     }
-    return local_4i;
+    return lights;
 }
 
-/* @draft 0x0069AE74 ff7 func_0069AE74 */
-void func_0069AE74(S_0069AE74_8 *arg0, S_0068376A_m1DC *arg1)
+/* WHAT IT DOES: Lights a model.
+ * HOW: Calls LightPolygonSet with its polygon set.
+ * Entry: the model and the lights; either may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069AE74 ff7 LightModel */
+void LightModel(LitModelRecord *model, SceneLights *lights)
 {
-    if (arg0 && arg1) {
-        func_00660A8B(arg0->f04, arg1);
+    if (model && lights) {
+        LightPolygonSet((PolygonSet *)model->polygonSet, lights);
     }
 }
 
-/* @draft 0x0069AE98 ff7 func_0069AE98 */
-void func_0069AE98(S_0069AE98_8 *arg0, S_0068376A_m1DC *arg1)
+/* WHAT IT DOES: Lights all models of a list. Nothing calls it.
+ * HOW: Calls LightModel for each.
+ * Entry: the list and the lights; either may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069AE98 ff7 LightModelList */
+void LightModelList(LitModelList *modelList, SceneLights *lights)
 {
-    int local_4i;
+    int index;
 
-    if (arg0 && arg1) {
-        for (local_4i = 0; local_4i < arg0->f00; local_4i++) {
-            func_0069AE74((S_0069AE74_8 *)arg0->f04[local_4i], arg1);
+    if (modelList && lights) {
+        for (index = 0; index < modelList->modelCount; index++) {
+            LightModel((LitModelRecord *)modelList->models[index], lights);
         }
     }
 }
 
-/* @draft 0x0069AEE3 ff7 func_0069AEE3 */
-void func_0069AEE3(int arg0, S_0069AEE3_C *arg1)
+/* WHAT IT DOES: Sets the matrix that gives the depth for the fog. Nothing calls it.
+ * HOW: Keeps the address of the matrix.
+ * Entry: the matrix and the set of lights, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069AEE3 ff7 SetFogMatrix */
+void SetFogMatrix(int matrix, FogMatrixOwner *lights)
 {
-    if (arg1) {
-        arg1->f19C = arg0;
+    if (lights) {
+        lights->fogMatrix = matrix;
     }
 }
 
-/* @draft 0x0069AEFA ff7 func_0069AEFA */
-void func_0069AEFA(S_0069AF9A_18 *arg0)
+/* WHAT IT DOES: Switches the fog of a set of lights off.
+ * HOW: Sets the kind of fog to 0 and the fog value to the one without fog.
+ * Entry: the set of lights; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069AEFA ff7 ClearFog */
+void ClearFog(SceneLights *lights)
 {
-    if (arg0) {
-        arg0->f17C = 0;
-        arg0->f180 = -0x1000000;
+    if (lights) {
+        lights->fogKind = 0;
+        lights->fogColour = -0x1000000;
     }
 }
 
-/* @draft 0x0069AF1F ff7 func_0069AF1F */
-void func_0069AF1F(int arg0, S_0069AF1F_C *arg1)
+/* WHAT IT DOES: Gives all vertices the same fog. Nothing calls it.
+ * HOW: Sets the kind of fog to 1.
+ * Entry: the fog value and the set of lights, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069AF1F ff7 SetFixedFog */
+void SetFixedFog(int colour, FixedFogSetting *lights)
 {
-    if (arg1) {
-        arg1->f17C = 1;
-        arg1->f180 = arg0;
+    if (lights) {
+        lights->fogKind = 1;
+        lights->fogColour = colour;
     }
 }
 
-/* @draft 0x0069AF43 ff7 func_0069AF43 */
-void func_0069AF43(int arg0, S_0069AF43_C *arg1)
+/* WHAT IT DOES: Sets the depth that the fog of a whole model is taken from. Nothing calls it.
+ * HOW: It counts for the second kind of fog.
+ * Entry: the depth as a float and the set of lights, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069AF43 ff7 SetFogDepth */
+void SetFogDepth(int depth, FogDepthSetting *lights)
 {
-    if (arg1) {
-        arg1->f184 = arg0;
+    if (lights) {
+        lights->heldDepth = depth;
     }
 }
 
-/* @draft 0x0069AF5A ff7 func_0069AF5A */
-void func_0069AF5A(int arg0, int arg1, int arg2, S_0067B8F1_C *arg3, int arg4, S_0069AF9A_18 *arg5)
+/* WHAT IT DOES: Gives a whole model the fog that belongs to one depth. Nothing calls it.
+ * HOW: Makes the table with SetDepthFog and then sets the kind of fog to 2.
+ * Entry: the depth, the near and the far depth, the matrix that gives the depth, the fog colour
+ *        and the set of lights, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069AF5A ff7 SetHeldDepthFog */
+void SetHeldDepthFog(int depth, int nearValue, int farValue, Matrix4 *matrix, int colour, SceneLights *lights)
 {
-    if (arg5) {
-        func_0069AF9A(arg1, arg2, arg3, arg4, arg5);
-        arg5->f17C = 2;
-        arg5->f184 = arg0;
+    if (lights) {
+        SetDepthFog(nearValue, farValue, matrix, colour, lights);
+        lights->fogKind = 2;
+        lights->heldDepth = depth;
     }
 }
 
-/* @draft 0x0069AF9A ff7 func_0069AF9A */
-void func_0069AF9A(int arg0, int arg1, S_0067B8F1_C *arg2, int arg3, S_0069AF9A_18 *arg4)
+/* WHAT IT DOES: Gives each vertex the fog that belongs to its own depth.
+ * HOW: Sets the kind of fog to 3 and makes a table of 256 steps from black to the fog colour. A
+ *      depth is turned into a step by the difference of the far and the near depth; the near
+ *      depth is not taken off first.
+ * Entry: the near and the far depth as floats, the matrix that gives the depth, the fog colour
+ *        and the set of lights, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0069AF9A ff7 SetDepthFog */
+void SetDepthFog(int nearValue, int farValue, Matrix4 *matrix, int colour, SceneLights *lights)
 {
-    int local_Cb;
-    S_0069AF9A_m8 *local_8;
-    float local_4i;
+    int stepIndex;
+    FogTableColour *fogStep;
+    float share;
 
-    if (arg4) {
-        arg4->f17C = 3;
-        arg4->f180 = arg3;
-        *(int *)((char *)arg4 + 396) = arg0;
-        *(int *)((char *)arg4 + 400) = arg1;
-        arg4->f194 = arg4->f190 - arg4->f18C;
-        arg4->f198 = 1.0f / arg4->f194;
-        arg4->f19C = arg2;
-        local_8 = (S_0069AF9A_m8 *)((int)arg4 + 420);
-        for (local_Cb = 0; local_Cb < 256; local_Cb++) {
-            local_4i = (float)local_Cb / 255.0f;
-            local_8->f02 = (int)((float)(*(int *)((char *)&arg3 + 2) & 0xff) * local_4i);
-            local_8->f01 = (int)((float)(*(int *)((char *)&arg3 + 1) & 0xff) * local_4i);
-            local_8->f00 = (int)((float)(arg3 & 0xff) * local_4i);
-            local_8->f03 = 255;
-            local_8++;
+    if (lights) {
+        lights->fogKind = 3;
+        lights->fogColour = colour;
+        *(int *)((char *)lights + 396) = nearValue;
+        *(int *)((char *)lights + 400) = farValue;
+        lights->depthRange = lights->farDepth - lights->nearDepth;
+        lights->depthRangeInverse = 1.0f / lights->depthRange;
+        lights->fogMatrix = (int)matrix;
+        fogStep = (FogTableColour *)((int)lights + 420);
+        for (stepIndex = 0; stepIndex < 256; stepIndex++) {
+            share = (float)stepIndex / 255.0f;
+            fogStep->red = (int)((float)(*(int *)((char *)&colour + 2) & 0xff) * share);
+            fogStep->green = (int)((float)(*(int *)((char *)&colour + 1) & 0xff) * share);
+            fogStep->blue = (int)((float)(colour & 0xff) * share);
+            fogStep->opacity = 255;
+            fogStep++;
         }
-        arg4->f1A0 = 255.0f / arg4->f194;
+        lights->fogScale = 255.0f / lights->depthRange;
     }
 }
 
-/* @draft 0x0069B0D3 ff7 func_0069B0D3 */
-S_0069AF9A_18 *func_0069B0D3(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6)
+/* WHAT IT DOES: Makes a set of three lights with an ambient light and no fog.
+ * HOW: Makes the lights one by one and then the set.
+ * Entry: the three directions, the three colours and the colour of the ambient light.
+ * Exit: the set, or 0 when there is no memory. */
+/* @implements 0x0069B0D3 ff7 CreateLightSet */
+SceneLights *CreateLightSet(int firstDirection, int secondDirection, int thirdDirection, int firstColour, int secondColour, int thirdColour, int ambientColour)
 {
-    S_0069AF9A_18 *local_10i;
-    P_00E276DC_C *local_Cd;
-    P_00E276DC_C *local_8e;
-    P_00E276DC_C *local_4i;
+    SceneLights *lightsHeld;
+    LightSource *third;
+    LightSource *lightOne;
+    LightSource *second;
 
-    local_8e = func_0069A874(arg3, arg0);
-    local_4i = func_0069A874(arg4, arg1);
-    local_Cd = func_0069A874(arg5, arg2);
-    local_10i = func_0069ADAB(local_8e, local_4i, local_Cd, arg6);
-    if (local_10i) {
-        func_0069AEFA(local_10i);
+    lightOne = CreateLight(firstColour, firstDirection);
+    second = CreateLight(secondColour, secondDirection);
+    third = CreateLight(thirdColour, thirdDirection);
+    lightsHeld = MakeLightSet(lightOne, second, third, ambientColour);
+    if (lightsHeld) {
+        ClearFog(lightsHeld);
     }
-    return local_10i;
+    return lightsHeld;
 }
 
-/* @draft 0x0069B146 ff7 func_0069B146 */
-S_0069AF9A_18 *func_0069B146(void)
+/* WHAT IT DOES: Makes a set of lights with fixed values. Nothing calls it.
+ * HOW: The directions, the colours and the ambient light are written in the routine. The fog is
+ *      grey and goes from the near to the far plane of the view.
+ * Entry: nothing.
+ * Exit: the set, or 0 when there is no memory. */
+/* @implements 0x0069B146 ff7 CreateTestLightSet */
+SceneLights *CreateTestLightSet(void)
 {
-    S_0040AA70_m8 *local_40j;
-    int local_3Cn;
-    int local_38g;
-    int local_34i;
-    int local_30f;
-    int local_2Cj;
-    int local_28;
-    int local_24e;
-    S_0069AF9A_18 *local_20b;
-    int local_1Cf;
-    int local_18p;
-    int local_14a;
-    int local_10n[1];
-    u8 local_Cj[4];
-    int local_8h[1];
-    int local_4i[1];
+    GraphicsState *state;
+    int fogColour;
+    int curSecondX;
+    int secondY;
+    int ownSecondZ;
+    int thirdX;
+    int thirdYNow;
+    int oneThirdZ;
+    SceneLights *thisLights;
+    int firstXHere;
+    int directionY1;
+    int firstZHere;
+    int curFirstColour[1];
+    u8 ambientColour[4];
+    int myThirdColour[1];
+    int curSecondColour[1];
 
-    local_1Cf = 0x3e9b4000;
-    local_18p = 0x3ea90000;
-    local_14a = 0x3f657000;
-    local_38g = 0x3dc00000;
-    local_34i = 0x3e8ca000;
-    local_30f = -0x408ab000;
-    local_2Cj = -0x40c76000;
-    local_28 = -0x41492000;
-    local_24e = -0x40e67000;
-    local_10n[0] = -1;
-    local_4i[0] = -1;
-    local_8h[0] = -1;
-    *(u8 *)((char *)local_10n + 2) = 171;
-    *(u8 *)((char *)local_10n + 1) = 112;
-    *(u8 *)local_10n = 113;
-    *(u8 *)((char *)local_4i + 2) = 110;
-    *(u8 *)((char *)local_4i + 1) = 57;
-    *(u8 *)local_4i = 59;
-    *(u8 *)((char *)local_8h + 2) = 77;
-    *(u8 *)((char *)local_8h + 1) = 77;
-    *(u8 *)local_8h = 77;
-    local_Cj[2] = 116;
-    local_Cj[1] = 115;
-    local_Cj[0] = 114;
-    local_Cj[3] = 255;
-    local_20b = func_0069B0D3((int)&local_1Cf, (int)&local_38g, (int)&local_2Cj, local_10n[0], local_4i[0], local_8h[0], *(int *)local_Cj);
-    if (local_20b) {
-        local_40j = func_00675C8B();
-        local_3Cn = -0x7f7f80;
-        func_0069AF9A(local_40j->f9A0, *(int *)((char *)local_40j + 0x9a4), local_40j->f2FC, local_3Cn, local_20b);
+    firstXHere = 0x3e9b4000;
+    directionY1 = 0x3ea90000;
+    firstZHere = 0x3f657000;
+    curSecondX = 0x3dc00000;
+    secondY = 0x3e8ca000;
+    ownSecondZ = -0x408ab000;
+    thirdX = -0x40c76000;
+    thirdYNow = -0x41492000;
+    oneThirdZ = -0x40e67000;
+    curFirstColour[0] = -1;
+    curSecondColour[0] = -1;
+    myThirdColour[0] = -1;
+    *(u8 *)((char *)curFirstColour + 2) = 171;
+    *(u8 *)((char *)curFirstColour + 1) = 112;
+    *(u8 *)curFirstColour = 113;
+    *(u8 *)((char *)curSecondColour + 2) = 110;
+    *(u8 *)((char *)curSecondColour + 1) = 57;
+    *(u8 *)curSecondColour = 59;
+    *(u8 *)((char *)myThirdColour + 2) = 77;
+    *(u8 *)((char *)myThirdColour + 1) = 77;
+    *(u8 *)myThirdColour = 77;
+    ambientColour[2] = 116;
+    ambientColour[1] = 115;
+    ambientColour[0] = 114;
+    ambientColour[3] = 255;
+    thisLights = CreateLightSet((int)&firstXHere, (int)&curSecondX, (int)&thirdX, curFirstColour[0], curSecondColour[0], myThirdColour[0], *(int *)ambientColour);
+    if (thisLights) {
+        state = GetGraphicsState();
+        fogColour = -0x7f7f80;
+        SetDepthFog(state->nearPlane, *(int *)((char *)state + 0x9a4), state->cameraMatrix, fogColour, thisLights);
     }
-    return local_20b;
+    return thisLights;
 }

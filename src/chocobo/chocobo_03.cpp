@@ -1,286 +1,306 @@
 #include "game.h"
 
-/* @draft 0x007669B0 ff7 func_007669B0 */
+/* WHAT IT DOES: Loads the sprites of the betting, race and result screens.
+ * HOW: Ten pictures belong to the class of the race, four to all classes, eleven to the display
+ *      over the race; the names depend on the class, the size of the screen, and whether single
+ *      files or the archive are read. Only the course map of the present course is loaded, and
+ *      the signs for riding and the stamina bar only when the player rides. In the classes B
+ *      and A two panel pictures are half transparent and drawn in the second pass, and one is
+ *      loaded a second time as a solid one. Two sprites without a picture follow for plain
+ *      rectangles, and one for the shades of the cards with the software driver.
+ * Entry: the graphics record, options for loading, nonzero when the player rides, and the class
+ *        of the race.
+ * Exit: nothing. */
+/* @implements 0x007669B0 ff7 LoadRaceSprites */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_007669B0(S_0040AA70_m8 *arg0, S_00673C7E_8 *arg1, int arg2, int arg3)
+void LoadRaceSprites(GraphicsState *graphics, GraphicsLoadOptions *options, int playerRides, int classNumber)
 {
-    u16 local_118k;
-    int *local_114j;
-    int local_110;
-    int local_10C;
-    int *local_108e;
-    int *local_104c;
-    int local_100a[64];
+    u16 pictureUsed;
+    int *sharedNames;
+    int seeThrough;
+    int blend;
+    int *theClassNames;
+    int *screenNames;
+    int folderPath[64];
 
-    D_00E643F4 = 0;
-    switch (arg3) {
+    raceSpriteIndex = 0;
+    switch (classNumber) {
     case 0:
-        if (!D_00963834) {
-            if (D_00E2D054 == 2) {
-                local_108e = (int *)D_00963508;
+        if (!raceUsesArchive) {
+            if (raceScreenSize == 2) {
+                theClassNames = (int *)betPicturesCClassLarge;
             } else {
-                local_108e = (int *)D_009636C8;
+                theClassNames = (int *)betPicturesCClassSmall;
             }
-        } else if (D_00E2D054 == 2) {
-            local_108e = (int *)D_009635E8;
+        } else if (raceScreenSize == 2) {
+            theClassNames = (int *)betArchiveCClassLarge;
         } else {
-            local_108e = (int *)D_009637A8;
+            theClassNames = (int *)betArchiveCClassSmall;
         }
-        local_110 = 0;
+        seeThrough = 0;
         break;
     case 1:
-        if (!D_00963834) {
-            if (D_00E2D054 == 2) {
-                local_108e = (int *)D_009634E0;
+        if (!raceUsesArchive) {
+            if (raceScreenSize == 2) {
+                theClassNames = (int *)betPicturesBClassLarge;
             } else {
-                local_108e = (int *)D_009636A0;
+                theClassNames = (int *)betPicturesBClassSmall;
             }
-        } else if (D_00E2D054 == 2) {
-            local_108e = (int *)D_009635C0;
+        } else if (raceScreenSize == 2) {
+            theClassNames = (int *)betArchiveBClassLarge;
         } else {
-            local_108e = (int *)D_00963780;
+            theClassNames = (int *)betArchiveBClassSmall;
         }
-        local_110 = 1;
+        seeThrough = 1;
         break;
     case 2:
-        if (!D_00963834) {
-            if (D_00E2D054 == 2) {
-                local_108e = (int *)D_009634B8;
+        if (!raceUsesArchive) {
+            if (raceScreenSize == 2) {
+                theClassNames = (int *)betPicturesAClassLarge;
             } else {
-                local_108e = (int *)D_00963678;
+                theClassNames = (int *)betPicturesAClassSmall;
             }
-        } else if (D_00E2D054 == 2) {
-            local_108e = (int *)D_00963598;
+        } else if (raceScreenSize == 2) {
+            theClassNames = (int *)betArchiveAClassLarge;
         } else {
-            local_108e = (int *)D_00963758;
+            theClassNames = (int *)betArchiveAClassSmall;
         }
-        local_110 = 1;
+        seeThrough = 1;
         break;
     case 3:
-        if (!D_00963834) {
-            if (D_00E2D054 == 2) {
-                local_108e = (int *)D_00963530;
+        if (!raceUsesArchive) {
+            if (raceScreenSize == 2) {
+                theClassNames = (int *)betPicturesSClassLarge;
             } else {
-                local_108e = (int *)D_009636F0;
+                theClassNames = (int *)betPicturesSClassSmall;
             }
-        } else if (D_00E2D054 == 2) {
-            local_108e = (int *)D_00963610;
+        } else if (raceScreenSize == 2) {
+            theClassNames = (int *)betArchiveSClassLarge;
         } else {
-            local_108e = (int *)D_009637D0;
+            theClassNames = (int *)betArchiveSClassSmall;
         }
-        local_110 = 0;
+        seeThrough = 0;
     }
-    strcpy((char *)(int)local_100a, D_00E2CC28);
-    strcat((char *)(int)local_100a, (char *)D_009634A0[arg3]);
-    arg1->f24 = (S_00428FFC_mC *)(int)local_100a;
-    arg1->f00 |= 0x10;
-    for (local_118k = 0; local_118k < 10; local_118k++) {
-        if (D_00E2D054 != 2 && local_118k == 7) {
-            D_00E643F4++;
+    strcpy((char *)folderPath, (const char *)raceFilePath);
+    strcat((char *)folderPath, (const char *)betFolderNames[classNumber]);
+    options->path = folderPath;
+    options->flags |= 0x10;
+    for (pictureUsed = 0; pictureUsed < 10; pictureUsed++) {
+        if (raceScreenSize != 2 && pictureUsed == 7) {
+            raceSpriteIndex++;
             continue;
         }
-        D_00E63F78[D_00E643F4].f18 = 0;
-        if ((local_118k != 2 && local_118k != 3) || !local_110) {
-            local_10C = 4;
-            func_00673D06(local_10C, arg1);
-            if (D_00963834) {
-                arg1->f44 = 1;
-                arg1->f48 = 7;
-                arg1->f4C = 0;
+        raceSprites[raceSpriteIndex].drawnLate = 0;
+        if ((pictureUsed != 2 && pictureUsed != 3) || !seeThrough) {
+            blend = 4;
+            InitBlendLoadOptions(blend, options);
+            if (raceUsesArchive) {
+                options->fromArchive = 1;
+                options->archiveNumber = 7;
+                options->nameRoutine = 0;
             }
-            strcpy((char *)(int)local_100a, D_00E2CC28);
-            strcat((char *)(int)local_100a, (char *)D_009634A0[arg3]);
-            arg1->f24 = (S_00428FFC_mC *)(int)local_100a;
-            arg1->f00 |= 0x10;
+            strcpy((char *)folderPath, (const char *)raceFilePath);
+            strcat((char *)folderPath, (const char *)betFolderNames[classNumber]);
+            options->path = folderPath;
+            options->flags |= 0x10;
         } else {
-            D_00E63F78[D_00E643F4].f18 = 1;
-            local_10C = 0;
-            func_00673D06(local_10C, arg1);
-            if (D_00963834) {
-                arg1->f44 = 1;
-                arg1->f48 = 7;
-                arg1->f4C = 0;
+            raceSprites[raceSpriteIndex].drawnLate = 1;
+            blend = 0;
+            InitBlendLoadOptions(blend, options);
+            if (raceUsesArchive) {
+                options->fromArchive = 1;
+                options->archiveNumber = 7;
+                options->nameRoutine = 0;
             }
-            strcpy((char *)(int)local_100a, D_00E2CC28);
-            strcat((char *)(int)local_100a, (char *)D_009634A0[arg3]);
-            arg1->f24 = (S_00428FFC_mC *)(int)local_100a;
-            arg1->f00 |= 0x10;
+            strcpy((char *)folderPath, (const char *)raceFilePath);
+            strcat((char *)folderPath, (const char *)betFolderNames[classNumber]);
+            options->path = folderPath;
+            options->flags |= 0x10;
         }
-        D_00E63F78[D_00E643F4].f00 = (int)func_00670A6F(1, 12, arg1, (char *)local_108e[local_118k], arg0->f910);
-        D_00E63F78[D_00E643F4].f10 = 1;
-        D_00E63F78[D_00E643F4].f14 = 0;
-        D_00E643F4++;
+        raceSprites[raceSpriteIndex].drawings = (int)CreateSprite(1, 12, options, (char *)theClassNames[pictureUsed], (SoftwareRenderer *)graphics->spriteKit);
+        raceSprites[raceSpriteIndex].loaded = 1;
+        raceSprites[raceSpriteIndex].used = 0;
+        raceSpriteIndex++;
     }
-    if (local_110) {
-        local_10C = 4;
-        func_00673D06(local_10C, arg1);
-        if (D_00963834) {
-            arg1->f44 = 1;
-            arg1->f48 = 7;
-            arg1->f4C = 0;
+    if (seeThrough) {
+        blend = 4;
+        InitBlendLoadOptions(blend, options);
+        if (raceUsesArchive) {
+            options->fromArchive = 1;
+            options->archiveNumber = 7;
+            options->nameRoutine = 0;
         }
-        strcpy((char *)(int)local_100a, D_00E2CC28);
-        strcat((char *)(int)local_100a, (char *)D_009634A0[arg3]);
-        arg1->f24 = (S_00428FFC_mC *)(int)local_100a;
-        arg1->f00 |= 0x10;
-        D_00E64268 = 0;
-        D_00E64250 = func_00670A6F(1, 12, arg1, (char *)local_108e[3], arg0->f910);
-        D_00E64260 = 1;
-        D_00E64264 = 0;
+        strcpy((char *)folderPath, (const char *)raceFilePath);
+        strcat((char *)folderPath, (const char *)betFolderNames[classNumber]);
+        options->path = folderPath;
+        options->flags |= 0x10;
+        betPanelSolidLate = 0;
+        betPanelSolidSprite = (int)CreateSprite(1, 12, options, (char *)theClassNames[3], (SoftwareRenderer *)graphics->spriteKit);
+        betPanelSolidLoaded = 1;
+        betPanelSolidUsed = 0;
     }
-    strcpy((char *)(int)local_100a, D_00E2CC28);
-    strcat((char *)(int)local_100a, (char *)D_009634B0);
-    arg1->f24 = (S_00428FFC_mC *)(int)local_100a;
-    arg1->f00 |= 0x10;
-    if (!D_00963834) {
-        if (D_00E2D054 == 2) {
-            local_114j = (int *)D_00963558;
+    strcpy((char *)folderPath, (const char *)raceFilePath);
+    strcat((char *)folderPath, (const char *)betCommonFolder);
+    options->path = folderPath;
+    options->flags |= 0x10;
+    if (!raceUsesArchive) {
+        if (raceScreenSize == 2) {
+            sharedNames = (int *)betCommonPicturesLarge;
         } else {
-            local_114j = (int *)D_00963718;
+            sharedNames = (int *)betCommonPicturesSmall;
         }
-    } else if (D_00E2D054 == 2) {
-        local_114j = (int *)D_00963638;
+    } else if (raceScreenSize == 2) {
+        sharedNames = (int *)betCommonArchiveLarge;
     } else {
-        local_114j = (int *)D_009637F8;
+        sharedNames = (int *)betCommonArchiveSmall;
     }
-    for (local_118k = 0; local_118k < 4; local_118k++) {
-        D_00E63F78[D_00E643F4].f18 = 0;
-        D_00E63F78[D_00E643F4].f00 = (int)func_00670A6F(1, 12, arg1, (char *)local_114j[local_118k], arg0->f910);
-        D_00E63F78[D_00E643F4].f10 = 1;
-        D_00E63F78[D_00E643F4].f14 = 0;
-        D_00E643F4++;
+    for (pictureUsed = 0; pictureUsed < 4; pictureUsed++) {
+        raceSprites[raceSpriteIndex].drawnLate = 0;
+        raceSprites[raceSpriteIndex].drawings = (int)CreateSprite(1, 12, options, (char *)sharedNames[pictureUsed], (SoftwareRenderer *)graphics->spriteKit);
+        raceSprites[raceSpriteIndex].loaded = 1;
+        raceSprites[raceSpriteIndex].used = 0;
+        raceSpriteIndex++;
     }
-    strcpy((char *)(int)local_100a, D_00E2CC28);
-    strcat((char *)(int)local_100a, (char *)D_009634B4);
-    arg1->f24 = (S_00428FFC_mC *)(int)local_100a;
-    arg1->f00 |= 0x10;
-    if (!D_00963834) {
-        if (D_00E2D054 == 2) {
-            local_104c = (int *)D_00963568;
+    strcpy((char *)folderPath, (const char *)raceFilePath);
+    strcat((char *)folderPath, (const char *)raceScreenFolder);
+    options->path = folderPath;
+    options->flags |= 0x10;
+    if (!raceUsesArchive) {
+        if (raceScreenSize == 2) {
+            screenNames = (int *)raceScreenPicturesLarge;
         } else {
-            local_104c = (int *)D_00963728;
+            screenNames = (int *)raceScreenPicturesSmall;
         }
-    } else if (D_00E2D054 == 2) {
-        local_104c = (int *)D_00963648;
+    } else if (raceScreenSize == 2) {
+        screenNames = (int *)raceScreenArchiveLarge;
     } else {
-        local_104c = (int *)D_00963808;
+        screenNames = (int *)raceScreenArchiveSmall;
     }
-    for (local_118k = 0; local_118k < 11; local_118k++) {
-        if (local_118k == 4) {
-            D_00E643F4++;
+    for (pictureUsed = 0; pictureUsed < 11; pictureUsed++) {
+        if (pictureUsed == 4) {
+            raceSpriteIndex++;
             continue;
         }
-        D_00E63F78[D_00E643F4].f18 = 0;
-        if (!D_00E2CD34 && local_118k == 6) {
+        raceSprites[raceSpriteIndex].drawnLate = 0;
+        if (!raceOnShortCourse && pictureUsed == 6) {
             continue;
         }
-        if (D_00E2CD34 == 1 && local_118k == 5) {
+        if (raceOnShortCourse == 1 && pictureUsed == 5) {
             continue;
         }
-        if (local_118k != 6 && local_118k != 5) {
-            local_10C = 4;
-            func_00673D06(local_10C, arg1);
-            if (D_00963834) {
-                arg1->f44 = 1;
-                arg1->f48 = 7;
-                arg1->f4C = 0;
+        if (pictureUsed != 6 && pictureUsed != 5) {
+            blend = 4;
+            InitBlendLoadOptions(blend, options);
+            if (raceUsesArchive) {
+                options->fromArchive = 1;
+                options->archiveNumber = 7;
+                options->nameRoutine = 0;
             }
-            strcpy((char *)(int)local_100a, D_00E2CC28);
-            strcat((char *)(int)local_100a, (char *)D_009634B4);
-            arg1->f24 = (S_00428FFC_mC *)(int)local_100a;
-            arg1->f00 |= 0x10;
+            strcpy((char *)folderPath, (const char *)raceFilePath);
+            strcat((char *)folderPath, (const char *)raceScreenFolder);
+            options->path = folderPath;
+            options->flags |= 0x10;
         } else {
-            D_00E63F78[D_00E643F4].f18 = 1;
-            local_10C = 0;
-            func_00673D06(local_10C, arg1);
-            if (D_00963834) {
-                arg1->f44 = 1;
-                arg1->f48 = 7;
-                arg1->f4C = 0;
+            raceSprites[raceSpriteIndex].drawnLate = 1;
+            blend = 0;
+            InitBlendLoadOptions(blend, options);
+            if (raceUsesArchive) {
+                options->fromArchive = 1;
+                options->archiveNumber = 7;
+                options->nameRoutine = 0;
             }
-            strcpy((char *)(int)local_100a, D_00E2CC28);
-            strcat((char *)(int)local_100a, (char *)D_009634B4);
-            arg1->f24 = (S_00428FFC_mC *)(int)local_100a;
-            arg1->f00 |= 0x10;
+            strcpy((char *)folderPath, (const char *)raceFilePath);
+            strcat((char *)folderPath, (const char *)raceScreenFolder);
+            options->path = folderPath;
+            options->flags |= 0x10;
         }
-        if (local_118k < 7 || arg2) {
-            if (local_118k == 10 || local_118k == 9) {
-                if (D_00E2D054 == 2) {
-                    arg1->f70 |= 0x40;
+        if (pictureUsed < 7 || playerRides) {
+            if (pictureUsed == 10 || pictureUsed == 9) {
+                if (raceScreenSize == 2) {
+                    options->imageFlags |= 0x40;
                 } else {
-                    arg1->f70 |= 0x20;
+                    options->imageFlags |= 0x20;
                 }
             }
-            if (local_118k == 8 || local_118k == 7) {
-                arg1->f70 |= 0x20;
+            if (pictureUsed == 8 || pictureUsed == 7) {
+                options->imageFlags |= 0x20;
             }
-            D_00E63F78[D_00E643F4].f00 = (int)func_00670A6F(1, 12, arg1, (char *)local_104c[local_118k], arg0->f910);
-            D_00E63F78[D_00E643F4].f10 = 1;
-            D_00E63F78[D_00E643F4].f14 = 0;
-            D_00E643F4++;
+            raceSprites[raceSpriteIndex].drawings = (int)CreateSprite(1, 12, options, (char *)screenNames[pictureUsed], (SoftwareRenderer *)graphics->spriteKit);
+            raceSprites[raceSpriteIndex].loaded = 1;
+            raceSprites[raceSpriteIndex].used = 0;
+            raceSpriteIndex++;
         }
     }
-    D_00E643F4 = 24;
-    D_00E64218 = func_00670A6F(1, 8, arg1, 0, arg0->f910);
-    D_00E64228 = 1;
-    D_00E6422C = 0;
-    D_00E643F4++;
-    local_10C = 0;
-    func_00673D06(local_10C, arg1);
-    arg1->f70 |= 0x4000;
-    if (D_00963834) {
-        arg1->f44 = 1;
-        arg1->f48 = 7;
-        arg1->f4C = 0;
+    raceSpriteIndex = 24;
+    flatRaceSprite = (int)CreateSprite(1, 8, options, 0, (SoftwareRenderer *)graphics->spriteKit);
+    flatRaceSpriteLoaded = 1;
+    flatRaceSpriteUsed = 0;
+    raceSpriteIndex++;
+    blend = 0;
+    InitBlendLoadOptions(blend, options);
+    options->imageFlags |= 0x4000;
+    if (raceUsesArchive) {
+        options->fromArchive = 1;
+        options->archiveNumber = 7;
+        options->nameRoutine = 0;
     }
-    D_00E63F78[D_00E643F4].f00 = (int)func_00670A6F(1, 8, arg1, 0, arg0->f910);
-    D_00E63F78[D_00E643F4].f10 = 1;
-    D_00E63F78[D_00E643F4].f14 = 0;
-    D_00E63F78[D_00E643F4].f18 = 1;
-    D_00E643F4++;
-    if (D_00E2D050) {
-        local_10C = 1;
-        func_00673D06(local_10C, arg1);
-        arg1->f70 |= 0x4000;
-        D_00E643D8 = func_00670A6F(1, 8, arg1, 0, arg0->f910);
-        D_00E643EC = 0;
-        D_00E643E8 = 1;
+    raceSprites[raceSpriteIndex].drawings = (int)CreateSprite(1, 8, options, 0, (SoftwareRenderer *)graphics->spriteKit);
+    raceSprites[raceSpriteIndex].loaded = 1;
+    raceSprites[raceSpriteIndex].used = 0;
+    raceSprites[raceSpriteIndex].drawnLate = 1;
+    raceSpriteIndex++;
+    if (raceSoftwareCards) {
+        blend = 1;
+        InitBlendLoadOptions(blend, options);
+        options->imageFlags |= 0x4000;
+        cardShadeSprite = (int)CreateSprite(1, 8, options, 0, (SoftwareRenderer *)graphics->spriteKit);
+        cardShadeUsed = 0;
+        cardShadeLoaded = 1;
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00767699 ff7 func_00767699 */
-void func_00767699(void)
+/* WHAT IT DOES: Frees the sprites of the betting, race and result screens.
+ * HOW: Goes through 40 places and frees those that were loaded, then the sprite of the card
+ *      shades.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00767699 ff7 FreeRaceSprites */
+void FreeRaceSprites(void)
 {
-    u16 local_4i;
+    u16 sprite;
 
-    for (local_4i = 0; local_4i < 40; local_4i++) {
-        if (D_00E63F78[local_4i].f10) {
-            func_00670996((S_00428FFC_mC *)D_00E63F78[local_4i].f00);
-            D_00E63F78[local_4i].f00 = 0;
-            D_00E63F78[local_4i].f10 = 0;
+    for (sprite = 0; sprite < 40; sprite++) {
+        if (raceSprites[sprite].loaded) {
+            FreeSprite((DrawingList *)raceSprites[sprite].drawings);
+            raceSprites[sprite].drawings = 0;
+            raceSprites[sprite].loaded = 0;
         }
     }
-    if (D_00E2D050 && D_00E643E8) {
-        func_00670996(D_00E643D8);
-        D_00E643D8 = 0;
-        D_00E643E8 = 0;
+    if (raceSoftwareCards && cardShadeLoaded) {
+        FreeSprite((DrawingList *)cardShadeSprite);
+        cardShadeSprite = 0;
+        cardShadeLoaded = 0;
     }
 }
 
-/* @draft 0x00767754 ff7 func_00767754 */
-void func_00767754(void)
+/* WHAT IT DOES: Empties the sprites of the screens for the next frame.
+ * HOW: Only those that were used are emptied, and the sprite of the card shades.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00767754 ff7 ClearRaceSprites */
+void ClearRaceSprites(void)
 {
-    u16 local_4i;
+    u16 sprite;
 
-    for (local_4i = 0; local_4i < 40; local_4i++) {
-        if (D_00E63F78[local_4i].f10 && D_00E63F78[local_4i].f14) {
-            func_006710B8((S_00428FFC_mC *)D_00E63F78[local_4i].f00);
-            D_00E63F78[local_4i].f14 = 0;
+    for (sprite = 0; sprite < 40; sprite++) {
+        if (raceSprites[sprite].loaded && raceSprites[sprite].used) {
+            ResetSprite((DrawingList *)raceSprites[sprite].drawings);
+            raceSprites[sprite].used = 0;
         }
     }
-    if (D_00E2D050 && D_00E643EC) {
-        func_006710B8(D_00E643D8);
-        D_00E643EC = 0;
+    if (raceSoftwareCards && cardShadeUsed) {
+        ResetSprite((DrawingList *)cardShadeSprite);
+        cardShadeUsed = 0;
     }
 }

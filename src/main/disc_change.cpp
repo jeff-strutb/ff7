@@ -1,837 +1,904 @@
 #include "game.h"
 
-/* @draft 0x00402EF0 ff7 func_00402EF0 */
-void func_00402EF0(u8 arg0)
+/* WHAT IT DOES: Sets the black sheet that fades the screen for a change of disc in and out.
+ * HOW: Fills one shape over the whole picture with black of the given strength.
+ * Entry: how strong the black is, 0 to 255.
+ * Exit: nothing. */
+/* @implements 0x00402EF0 ff7 FillDiscFadeSheet */
+void FillDiscFadeSheet(u8 blackness)
 {
-    S_00402EF0_m18 *local_18;
-    S_00402EF0_m14 *local_14g;
-    S_00402EF0_m10 *local_10e;
-    S_00428FFC_mC *local_Cg;
-    S_00428FFC_mC *local_8g;
-    int local_4i[1];
+    ScreenVertex *bottomRight;
+    ScreenVertex *theTopRight;
+    ScreenVertex *bottomLeft;
+    ScreenVertex *upperLeft;
+    int depth;
+    int thisColourBytes[1];
 
-    *(u8 *)local_4i = 0;
-    *(u8 *)((char *)local_4i + 1) = local_4i[0];
-    *(u8 *)((char *)local_4i + 2) = *(u8 *)((char *)local_4i + 1);
-    *(u8 *)((char *)local_4i + 3) = arg0;
-    local_8g = 0;
-    if (func_0066DC3B(1, D_00991BE0)) {
-        local_Cg = D_00991BE0->f70;
-        local_Cg->f00 = (float)D_00991BB4;
-        local_Cg->f04 = (float)D_00991BEC;
-        *(int *)((char *)local_Cg + 8) = (int)local_8g;
-        local_Cg->f0C = 1.0f;
-        *(int *)((char *)local_Cg + 16) = local_4i[0];
-        local_Cg->f14 = -1.7014118e+38f;
-        local_10e = (S_00402EF0_m10 *)((int)D_00991BE0->f70 + 32);
-        local_10e->f00 = (float)D_00991BB4;
-        local_10e->f04 = (float)D_00991BEC + (float)D_00991BB0;
-        local_10e->f08 = local_8g;
-        local_10e->f0C = 0x3f800000;
-        local_10e->f10 = (S_00428FFC_mC *)local_4i[0];
-        local_10e->f14 = -0x1000000;
-        local_14g = (S_00402EF0_m14 *)((int)D_00991BE0->f70 + 64);
-        local_14g->f00 = (float)D_00991BB4 + (float)D_00991BB8;
-        local_14g->f04 = (float)D_00991BEC;
-        local_14g->f08 = local_8g;
-        local_14g->f0C = 0x3f800000;
-        local_14g->f10 = (S_00428FFC_mC *)local_4i[0];
-        local_14g->f14 = -0x1000000;
-        local_18 = (S_00402EF0_m18 *)((int)D_00991BE0->f70 + 96);
-        local_18->f00 = (float)D_00991BB4 + (float)D_00991BB8;
-        local_18->f04 = (float)D_00991BEC + (float)D_00991BB0;
-        local_18->f08 = local_8g;
-        local_18->f0C = 0x3f800000;
-        local_18->f10 = (S_00428FFC_mC *)local_4i[0];
-        local_18->f14 = -0x1000000;
+    *(u8 *)thisColourBytes = 0;
+    *(u8 *)((char *)thisColourBytes + 1) = thisColourBytes[0];
+    *(u8 *)((char *)thisColourBytes + 2) = *(u8 *)((char *)thisColourBytes + 1);
+    *(u8 *)((char *)thisColourBytes + 3) = blackness;
+    depth = 0;
+    if (ReserveSpritePrimitives(1, discFadeSheet)) {
+        upperLeft = discFadeSheet->currentVertices;
+        upperLeft->x = (float)discScreenLeft;
+        upperLeft->y = (float)discScreenTop;
+        *(int *)((char *)upperLeft + 8) = depth;
+        *(float *)&upperLeft->rhw = 1.0f;
+        *(int *)((char *)upperLeft + 16) = thisColourBytes[0];
+        *(float *)&upperLeft->specular = -1.7014118e+38f;
+        bottomLeft = discFadeSheet->currentVertices + 1;
+        bottomLeft->x = (float)discScreenLeft;
+        bottomLeft->y = (float)discScreenTop + (float)discScreenHeight;
+        bottomLeft->z = depth;
+        bottomLeft->rhw = 0x3f800000;
+        bottomLeft->colour = thisColourBytes[0];
+        bottomLeft->specular = -0x1000000;
+        theTopRight = discFadeSheet->currentVertices + 2;
+        theTopRight->x = (float)discScreenLeft + (float)discScreenWidth;
+        theTopRight->y = (float)discScreenTop;
+        theTopRight->z = depth;
+        theTopRight->rhw = 0x3f800000;
+        theTopRight->colour = thisColourBytes[0];
+        theTopRight->specular = -0x1000000;
+        bottomRight = discFadeSheet->currentVertices + 3;
+        bottomRight->x = (float)discScreenLeft + (float)discScreenWidth;
+        bottomRight->y = (float)discScreenTop + (float)discScreenHeight;
+        bottomRight->z = depth;
+        bottomRight->rhw = 0x3f800000;
+        bottomRight->colour = thisColourBytes[0];
+        bottomRight->specular = -0x1000000;
     }
 }
 
-/* @draft 0x00403073 ff7 func_00403073 */
-void func_00403073(void)
+/* WHAT IT DOES: Places the picture and the message for a change of disc on a screen of 320 by
+ *      240.
+ * HOW: The picture of a character is 200 by 150 and starts at 60, 8; the message with the
+ *      number of the disc is 200 by 74 and lies right below it. Only part of each texture is
+ *      shown.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00403073 ff7 FillDiscPictureSmall */
+void FillDiscPictureSmall(void)
 {
-    S_00403073_m34 *local_34k;
-    S_00403073_m30 *local_30;
-    S_00403073_m2C *local_2Cl;
-    S_00428FFC_mC *local_28f;
-    S_00403073_m24 *local_24d;
-    S_00403073_m20 *local_20e;
-    S_00403073_m1C *local_1Ce;
-    S_00428FFC_mC *local_18c;
-    float local_14a;
-    float local_10n;
-    float local_Cj;
-    float local_8h;
-    int local_4i;
+    ScreenVertex *messageLowerRight;
+    ScreenVertex *messageUpperRight;
+    ScreenVertex *messageLowerLeft;
+    ScreenVertex *messageTopLeft;
+    ScreenVertex *pictureBottomRight;
+    ScreenVertex *thisPictureTopRight;
+    ScreenVertex *myPictureBottomLeft;
+    ScreenVertex *pictureUpperLeft;
+    float heightInTextureValue;
+    float widthInTexture;
+    float textureTopUsed;
+    float textureLeftNow;
+    int depth;
 
-    local_8h = 0.0f;
-    local_Cj = 0.0f;
-    local_10n = 0.78125f;
-    local_14a = 0.5859375f;
-    local_4i = 0x3c23d70a;
-    if (func_0066DC3B(1, D_00991BD8)) {
-        local_18c = D_00991BD8->f70;
-        local_18c->f00 = 60.0f;
-        local_18c->f04 = 8.0f;
-        *(int *)((char *)local_18c + 8) = local_4i;
-        local_18c->f0C = 1.0f;
-        local_18c->f10 = -2.3509886e-38f;
-        local_18c->f14 = -1.7014118e+38f;
-        local_18c->f18 = local_8h;
-        local_18c->f1C = local_Cj;
-        local_1Ce = (S_00403073_m1C *)((int)D_00991BD8->f70 + 32);
-        local_1Ce->f00 = 0x42700000;
-        local_1Ce->f04 = 0x431e0000;
-        local_1Ce->f08 = local_4i;
-        local_1Ce->f0C = 0x3f800000;
-        local_1Ce->f10 = -0x7f000001;
-        local_1Ce->f14 = -0x1000000;
-        local_1Ce->f18 = (S_00428FFC_mC *)*(int *)&local_8h;
-        local_1Ce->f1C = local_Cj + local_14a;
-        local_20e = (S_00403073_m20 *)((int)D_00991BD8->f70 + 64);
-        local_20e->f00 = 0x43820000;
-        local_20e->f04 = 0x41000000;
-        local_20e->f08 = local_4i;
-        local_20e->f0C = 0x3f800000;
-        local_20e->f10 = -0x7f000001;
-        local_20e->f14 = -0x1000000;
-        local_20e->f18 = local_8h + local_10n;
-        local_20e->f1C = (S_00428FFC_mC *)*(int *)&local_Cj;
-        local_24d = (S_00403073_m24 *)((int)D_00991BD8->f70 + 96);
-        local_24d->f00 = 0x43820000;
-        local_24d->f04 = 0x431e0000;
-        local_24d->f08 = local_4i;
-        local_24d->f0C = 0x3f800000;
-        local_24d->f10 = -0x7f000001;
-        local_24d->f14 = -0x1000000;
-        local_24d->f18 = local_8h + local_10n;
-        local_24d->f1C = local_Cj + local_14a;
+    textureLeftNow = 0.0f;
+    textureTopUsed = 0.0f;
+    widthInTexture = 0.78125f;
+    heightInTextureValue = 0.5859375f;
+    depth = 0x3c23d70a;
+    if (ReserveSpritePrimitives(1, discPictureSmall)) {
+        pictureUpperLeft = discPictureSmall->currentVertices;
+        pictureUpperLeft->x = 60.0f;
+        pictureUpperLeft->y = 8.0f;
+        *(int *)((char *)pictureUpperLeft + 8) = depth;
+        *(float *)&pictureUpperLeft->rhw = 1.0f;
+        pictureUpperLeft->colour = 0x80ffffff;
+        *(float *)&pictureUpperLeft->specular = -1.7014118e+38f;
+        *(float *)&pictureUpperLeft->u = textureLeftNow;
+        *(float *)&pictureUpperLeft->v = textureTopUsed;
+        myPictureBottomLeft = discPictureSmall->currentVertices + 1;
+        *(int *)&myPictureBottomLeft->x = 0x42700000;
+        *(int *)&myPictureBottomLeft->y = 0x431e0000;
+        myPictureBottomLeft->z = depth;
+        myPictureBottomLeft->rhw = 0x3f800000;
+        myPictureBottomLeft->colour = -0x7f000001;
+        myPictureBottomLeft->specular = -0x1000000;
+        myPictureBottomLeft->u = *(int *)&textureLeftNow;
+        *(float *)&myPictureBottomLeft->v = textureTopUsed + heightInTextureValue;
+        thisPictureTopRight = discPictureSmall->currentVertices + 2;
+        *(int *)&thisPictureTopRight->x = 0x43820000;
+        *(int *)&thisPictureTopRight->y = 0x41000000;
+        thisPictureTopRight->z = depth;
+        thisPictureTopRight->rhw = 0x3f800000;
+        thisPictureTopRight->colour = -0x7f000001;
+        thisPictureTopRight->specular = -0x1000000;
+        *(float *)&thisPictureTopRight->u = textureLeftNow + widthInTexture;
+        thisPictureTopRight->v = *(int *)&textureTopUsed;
+        pictureBottomRight = discPictureSmall->currentVertices + 3;
+        *(int *)&pictureBottomRight->x = 0x43820000;
+        *(int *)&pictureBottomRight->y = 0x431e0000;
+        pictureBottomRight->z = depth;
+        pictureBottomRight->rhw = 0x3f800000;
+        pictureBottomRight->colour = -0x7f000001;
+        pictureBottomRight->specular = -0x1000000;
+        *(float *)&pictureBottomRight->u = textureLeftNow + widthInTexture;
+        *(float *)&pictureBottomRight->v = textureTopUsed + heightInTextureValue;
     }
-    local_14a = 0.578125f;
-    if (func_0066DC3B(1, D_00991BDC)) {
-        local_28f = D_00991BDC->f70;
-        local_28f->f00 = 60.0f;
-        local_28f->f04 = 158.0f;
-        *(int *)((char *)local_28f + 8) = local_4i;
-        local_28f->f0C = 1.0f;
-        local_28f->f10 = -2.3509886e-38f;
-        local_28f->f14 = -1.7014118e+38f;
-        local_28f->f18 = local_8h;
-        local_28f->f1C = local_Cj;
-        local_2Cl = (S_00403073_m2C *)((int)D_00991BDC->f70 + 32);
-        local_2Cl->f00 = 0x42700000;
-        local_2Cl->f04 = 0x43680000;
-        local_2Cl->f08 = local_4i;
-        local_2Cl->f0C = 0x3f800000;
-        local_2Cl->f10 = -0x7f000001;
-        local_2Cl->f14 = -0x1000000;
-        local_2Cl->f18 = (S_00428FFC_mC *)*(int *)&local_8h;
-        local_2Cl->f1C = local_Cj + local_14a;
-        local_30 = (S_00403073_m30 *)((int)D_00991BDC->f70 + 64);
-        local_30->f00 = 0x43820000;
-        local_30->f04 = 0x431e0000;
-        local_30->f08 = local_4i;
-        local_30->f0C = 0x3f800000;
-        local_30->f10 = -0x7f000001;
-        local_30->f14 = -0x1000000;
-        local_30->f18 = local_8h + local_10n;
-        local_30->f1C = (S_00428FFC_mC *)*(int *)&local_Cj;
-        local_34k = (S_00403073_m34 *)((int)D_00991BDC->f70 + 96);
-        local_34k->f00 = 0x43820000;
-        local_34k->f04 = 0x43680000;
-        local_34k->f08 = local_4i;
-        local_34k->f0C = 0x3f800000;
-        local_34k->f10 = -0x7f000001;
-        local_34k->f14 = -0x1000000;
-        local_34k->f18 = local_8h + local_10n;
-        local_34k->f1C = local_Cj + local_14a;
+    heightInTextureValue = 0.578125f;
+    if (ReserveSpritePrimitives(1, discMessageSmall)) {
+        messageTopLeft = discMessageSmall->currentVertices;
+        messageTopLeft->x = 60.0f;
+        messageTopLeft->y = 158.0f;
+        *(int *)((char *)messageTopLeft + 8) = depth;
+        *(float *)&messageTopLeft->rhw = 1.0f;
+        messageTopLeft->colour = 0x80ffffff;
+        *(float *)&messageTopLeft->specular = -1.7014118e+38f;
+        *(float *)&messageTopLeft->u = textureLeftNow;
+        *(float *)&messageTopLeft->v = textureTopUsed;
+        messageLowerLeft = discMessageSmall->currentVertices + 1;
+        *(int *)&messageLowerLeft->x = 0x42700000;
+        *(int *)&messageLowerLeft->y = 0x43680000;
+        messageLowerLeft->z = depth;
+        messageLowerLeft->rhw = 0x3f800000;
+        messageLowerLeft->colour = -0x7f000001;
+        messageLowerLeft->specular = -0x1000000;
+        messageLowerLeft->u = *(int *)&textureLeftNow;
+        *(float *)&messageLowerLeft->v = textureTopUsed + heightInTextureValue;
+        messageUpperRight = discMessageSmall->currentVertices + 2;
+        *(int *)&messageUpperRight->x = 0x43820000;
+        *(int *)&messageUpperRight->y = 0x431e0000;
+        messageUpperRight->z = depth;
+        messageUpperRight->rhw = 0x3f800000;
+        messageUpperRight->colour = -0x7f000001;
+        messageUpperRight->specular = -0x1000000;
+        *(float *)&messageUpperRight->u = textureLeftNow + widthInTexture;
+        messageUpperRight->v = *(int *)&textureTopUsed;
+        messageLowerRight = discMessageSmall->currentVertices + 3;
+        *(int *)&messageLowerRight->x = 0x43820000;
+        *(int *)&messageLowerRight->y = 0x43680000;
+        messageLowerRight->z = depth;
+        messageLowerRight->rhw = 0x3f800000;
+        messageLowerRight->colour = -0x7f000001;
+        messageLowerRight->specular = -0x1000000;
+        *(float *)&messageLowerRight->u = textureLeftNow + widthInTexture;
+        *(float *)&messageLowerRight->v = textureTopUsed + heightInTextureValue;
     }
 }
 
-/* @draft 0x004033BF ff7 func_004033BF */
-void func_004033BF(void)
+/* WHAT IT DOES: Places the picture and the message for a change of disc in the middle of a
+ *      screen of 640 by 480, at the small size.
+ * HOW: The same shapes as on the small screen, 160 further right and 120 further down.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004033BF ff7 FillDiscPictureCentred */
+void FillDiscPictureCentred(void)
 {
-    S_004033BF_m34 *local_34k;
-    S_004033BF_m30 *local_30;
-    S_004033BF_m2C *local_2Cl;
-    S_00428FFC_mC *local_28f;
-    S_004033BF_m24 *local_24d;
-    S_004033BF_m20 *local_20e;
-    S_004033BF_m1C *local_1Ce;
-    S_00428FFC_mC *local_18c;
-    float local_14a;
-    float local_10n;
-    float local_Cj;
-    float local_8h;
-    int local_4i;
+    ScreenVertex *messageLowerRight;
+    ScreenVertex *messageUpperRight;
+    ScreenVertex *messageLowerLeft;
+    ScreenVertex *messageTopLeft;
+    ScreenVertex *pictureBottomRight;
+    ScreenVertex *thisPictureTopRight;
+    ScreenVertex *myPictureBottomLeft;
+    ScreenVertex *pictureUpperLeft;
+    float heightInTextureValue;
+    float widthInTexture;
+    float textureTopUsed;
+    float textureLeftNow;
+    int depth;
 
-    local_8h = 0.0f;
-    local_Cj = 0.0f;
-    local_10n = 0.78125f;
-    local_14a = 0.5859375f;
-    local_4i = 0x3c23d70a;
-    if (func_0066DC3B(1, D_00991BD8)) {
-        local_18c = D_00991BD8->f70;
-        local_18c->f00 = 220.0f;
-        local_18c->f04 = 128.0f;
-        *(int *)((char *)local_18c + 8) = local_4i;
-        local_18c->f0C = 1.0f;
-        local_18c->f10 = -2.3509886e-38f;
-        local_18c->f14 = -1.7014118e+38f;
-        local_18c->f18 = local_8h;
-        local_18c->f1C = local_Cj;
-        local_1Ce = (S_004033BF_m1C *)((int)D_00991BD8->f70 + 32);
-        local_1Ce->f00 = 0x435c0000;
-        local_1Ce->f04 = 0x438b0000;
-        local_1Ce->f08 = local_4i;
-        local_1Ce->f0C = 0x3f800000;
-        local_1Ce->f10 = -0x7f000001;
-        local_1Ce->f14 = -0x1000000;
-        local_1Ce->f18 = (S_00428FFC_mC *)*(int *)&local_8h;
-        local_1Ce->f1C = local_Cj + local_14a;
-        local_20e = (S_004033BF_m20 *)((int)D_00991BD8->f70 + 64);
-        local_20e->f00 = 0x43d20000;
-        local_20e->f04 = 0x43000000;
-        local_20e->f08 = local_4i;
-        local_20e->f0C = 0x3f800000;
-        local_20e->f10 = -0x7f000001;
-        local_20e->f14 = -0x1000000;
-        local_20e->f18 = local_8h + local_10n;
-        local_20e->f1C = (S_00428FFC_mC *)*(int *)&local_Cj;
-        local_24d = (S_004033BF_m24 *)((int)D_00991BD8->f70 + 96);
-        local_24d->f00 = 0x43d20000;
-        local_24d->f04 = 0x438b0000;
-        local_24d->f08 = local_4i;
-        local_24d->f0C = 0x3f800000;
-        local_24d->f10 = -0x7f000001;
-        local_24d->f14 = -0x1000000;
-        local_24d->f18 = local_8h + local_10n;
-        local_24d->f1C = local_Cj + local_14a;
+    textureLeftNow = 0.0f;
+    textureTopUsed = 0.0f;
+    widthInTexture = 0.78125f;
+    heightInTextureValue = 0.5859375f;
+    depth = 0x3c23d70a;
+    if (ReserveSpritePrimitives(1, discPictureSmall)) {
+        pictureUpperLeft = discPictureSmall->currentVertices;
+        pictureUpperLeft->x = 220.0f;
+        pictureUpperLeft->y = 128.0f;
+        *(int *)((char *)pictureUpperLeft + 8) = depth;
+        *(float *)&pictureUpperLeft->rhw = 1.0f;
+        pictureUpperLeft->colour = 0x80ffffff;
+        *(float *)&pictureUpperLeft->specular = -1.7014118e+38f;
+        *(float *)&pictureUpperLeft->u = textureLeftNow;
+        *(float *)&pictureUpperLeft->v = textureTopUsed;
+        myPictureBottomLeft = discPictureSmall->currentVertices + 1;
+        *(int *)&myPictureBottomLeft->x = 0x435c0000;
+        *(int *)&myPictureBottomLeft->y = 0x438b0000;
+        myPictureBottomLeft->z = depth;
+        myPictureBottomLeft->rhw = 0x3f800000;
+        myPictureBottomLeft->colour = -0x7f000001;
+        myPictureBottomLeft->specular = -0x1000000;
+        myPictureBottomLeft->u = *(int *)&textureLeftNow;
+        *(float *)&myPictureBottomLeft->v = textureTopUsed + heightInTextureValue;
+        thisPictureTopRight = discPictureSmall->currentVertices + 2;
+        *(int *)&thisPictureTopRight->x = 0x43d20000;
+        *(int *)&thisPictureTopRight->y = 0x43000000;
+        thisPictureTopRight->z = depth;
+        thisPictureTopRight->rhw = 0x3f800000;
+        thisPictureTopRight->colour = -0x7f000001;
+        thisPictureTopRight->specular = -0x1000000;
+        *(float *)&thisPictureTopRight->u = textureLeftNow + widthInTexture;
+        thisPictureTopRight->v = *(int *)&textureTopUsed;
+        pictureBottomRight = discPictureSmall->currentVertices + 3;
+        *(int *)&pictureBottomRight->x = 0x43d20000;
+        *(int *)&pictureBottomRight->y = 0x438b0000;
+        pictureBottomRight->z = depth;
+        pictureBottomRight->rhw = 0x3f800000;
+        pictureBottomRight->colour = -0x7f000001;
+        pictureBottomRight->specular = -0x1000000;
+        *(float *)&pictureBottomRight->u = textureLeftNow + widthInTexture;
+        *(float *)&pictureBottomRight->v = textureTopUsed + heightInTextureValue;
     }
-    local_14a = 0.578125f;
-    if (func_0066DC3B(1, D_00991BDC)) {
-        local_28f = D_00991BDC->f70;
-        local_28f->f00 = 220.0f;
-        local_28f->f04 = 278.0f;
-        *(int *)((char *)local_28f + 8) = local_4i;
-        local_28f->f0C = 1.0f;
-        local_28f->f10 = -2.3509886e-38f;
-        local_28f->f14 = -1.7014118e+38f;
-        local_28f->f18 = local_8h;
-        local_28f->f1C = local_Cj;
-        local_2Cl = (S_004033BF_m2C *)((int)D_00991BDC->f70 + 32);
-        local_2Cl->f00 = 0x435c0000;
-        local_2Cl->f04 = 0x43b00000;
-        local_2Cl->f08 = local_4i;
-        local_2Cl->f0C = 0x3f800000;
-        local_2Cl->f10 = -0x7f000001;
-        local_2Cl->f14 = -0x1000000;
-        local_2Cl->f18 = (S_00428FFC_mC *)*(int *)&local_8h;
-        local_2Cl->f1C = local_Cj + local_14a;
-        local_30 = (S_004033BF_m30 *)((int)D_00991BDC->f70 + 64);
-        local_30->f00 = 0x43d20000;
-        local_30->f04 = 0x438b0000;
-        local_30->f08 = local_4i;
-        local_30->f0C = 0x3f800000;
-        local_30->f10 = -0x7f000001;
-        local_30->f14 = -0x1000000;
-        local_30->f18 = local_8h + local_10n;
-        local_30->f1C = (S_00428FFC_mC *)*(int *)&local_Cj;
-        local_34k = (S_004033BF_m34 *)((int)D_00991BDC->f70 + 96);
-        local_34k->f00 = 0x43d20000;
-        local_34k->f04 = 0x43b00000;
-        local_34k->f08 = local_4i;
-        local_34k->f0C = 0x3f800000;
-        local_34k->f10 = -0x7f000001;
-        local_34k->f14 = -0x1000000;
-        local_34k->f18 = local_8h + local_10n;
-        local_34k->f1C = local_Cj + local_14a;
+    heightInTextureValue = 0.578125f;
+    if (ReserveSpritePrimitives(1, discMessageSmall)) {
+        messageTopLeft = discMessageSmall->currentVertices;
+        messageTopLeft->x = 220.0f;
+        messageTopLeft->y = 278.0f;
+        *(int *)((char *)messageTopLeft + 8) = depth;
+        *(float *)&messageTopLeft->rhw = 1.0f;
+        messageTopLeft->colour = 0x80ffffff;
+        *(float *)&messageTopLeft->specular = -1.7014118e+38f;
+        *(float *)&messageTopLeft->u = textureLeftNow;
+        *(float *)&messageTopLeft->v = textureTopUsed;
+        messageLowerLeft = discMessageSmall->currentVertices + 1;
+        *(int *)&messageLowerLeft->x = 0x435c0000;
+        *(int *)&messageLowerLeft->y = 0x43b00000;
+        messageLowerLeft->z = depth;
+        messageLowerLeft->rhw = 0x3f800000;
+        messageLowerLeft->colour = -0x7f000001;
+        messageLowerLeft->specular = -0x1000000;
+        messageLowerLeft->u = *(int *)&textureLeftNow;
+        *(float *)&messageLowerLeft->v = textureTopUsed + heightInTextureValue;
+        messageUpperRight = discMessageSmall->currentVertices + 2;
+        *(int *)&messageUpperRight->x = 0x43d20000;
+        *(int *)&messageUpperRight->y = 0x438b0000;
+        messageUpperRight->z = depth;
+        messageUpperRight->rhw = 0x3f800000;
+        messageUpperRight->colour = -0x7f000001;
+        messageUpperRight->specular = -0x1000000;
+        *(float *)&messageUpperRight->u = textureLeftNow + widthInTexture;
+        messageUpperRight->v = *(int *)&textureTopUsed;
+        messageLowerRight = discMessageSmall->currentVertices + 3;
+        *(int *)&messageLowerRight->x = 0x43d20000;
+        *(int *)&messageLowerRight->y = 0x43b00000;
+        messageLowerRight->z = depth;
+        messageLowerRight->rhw = 0x3f800000;
+        messageLowerRight->colour = -0x7f000001;
+        messageLowerRight->specular = -0x1000000;
+        *(float *)&messageLowerRight->u = textureLeftNow + widthInTexture;
+        *(float *)&messageLowerRight->v = textureTopUsed + heightInTextureValue;
     }
 }
 
-/* @draft 0x0040370B ff7 func_0040370B */
-void func_0040370B(void)
+/* WHAT IT DOES: Places the picture and the message for a change of disc on a screen of 640 by
+ *      480.
+ * HOW: Six textures in two columns make the picture, 400 wide from 120 on. The four upper ones
+ *      show the character, 300 high; the two lower ones the message with the number of the
+ *      disc, 148 high.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0040370B ff7 FillDiscPictureLarge */
+void FillDiscPictureLarge(void)
 {
-    S_0040370B_m78 *local_78h;
-    S_0040370B_m74 *local_74j;
-    S_0040370B_m70 *local_70j;
-    S_00428FFC_mC *local_6Cj;
-    S_0040370B_m68 *local_68g;
-    S_0040370B_m64 *local_64h;
-    S_0040370B_m60 *local_60h;
-    S_00428FFC_mC *local_5Ch;
-    S_0040370B_m58 *local_58e;
-    S_0040370B_m54 *local_54f;
-    S_0040370B_m50 *local_50f;
-    S_00428FFC_mC *local_4Cf;
-    S_0040370B_m48 *local_48c;
-    S_0040370B_m44 *local_44d;
-    S_0040370B_m40 *local_40e;
-    S_00428FFC_mC *local_3Ce;
-    S_0040370B_m38 *local_38b;
-    S_0040370B_m34 *local_34c;
-    S_0040370B_m30 *local_30p;
-    S_00428FFC_mC *local_2Cc;
-    S_0040370B_m28 *local_28a;
-    S_0040370B_m24 *local_24a;
-    S_0040370B_m20 *local_20n;
-    S_00428FFC_mC *local_1Ca;
-    float local_18o;
-    float local_14o;
-    float local_10l;
-    float local_Ck;
-    int local_8i;
-    int local_4i;
+    ScreenVertex *bottomTwoBottomRightUsed;
+    ScreenVertex *thisBottomTwoTopRight;
+    ScreenVertex *bottomTwoBottomLeft;
+    ScreenVertex *theBottomTwoTopLeft;
+    ScreenVertex *bottomOneLowerRight;
+    ScreenVertex *thisBottomOneTopRight;
+    ScreenVertex *bottomOneBottomLeft;
+    ScreenVertex *thisBottomOneTopLeft;
+    ScreenVertex *middleTwoLowerRight;
+    ScreenVertex *middleTwoTopRight;
+    ScreenVertex *middleTwoBottomLeft;
+    ScreenVertex *curMiddleTwoTopLeft;
+    ScreenVertex *middleOneBottomRight;
+    ScreenVertex *middleOneTopRight;
+    ScreenVertex *middleOneBottomLeftNow;
+    ScreenVertex *middleOneUpperLeft;
+    ScreenVertex *topTwoBottomRight;
+    ScreenVertex *myTopTwoTopRight;
+    ScreenVertex *curTopTwoLowerLeft;
+    ScreenVertex *topTwoUpperLeft;
+    ScreenVertex *top_one_bottom_right;
+    ScreenVertex *topOneTopRight;
+    ScreenVertex *thisTopOneBottomLeft;
+    ScreenVertex *theTopOneUpperLeft;
+    float textureBottomValue;
+    float widthInTextureKept;
+    float topV;
+    float leftUCur;
+    int depthValue;
+    int curPictureTop;
 
-    local_4i = 24;
-    local_Ck = 0.0f;
-    local_10l = 0.0f;
-    local_14o = 1.0f;
-    local_18o = 1.0f;
-    local_8i = 0x3c23d70a;
-    if (func_0066DC3B(1, D_00991BC0)) {
-        local_1Ca = D_00991BC0->f70;
-        local_1Ca->f00 = 120.0f;
-        local_1Ca->f04 = (float)local_4i;
-        *(int *)((char *)local_1Ca + 8) = local_8i;
-        local_1Ca->f0C = 1.0f;
-        local_1Ca->f10 = -2.3509886e-38f;
-        local_1Ca->f14 = -1.7014118e+38f;
-        local_1Ca->f18 = local_Ck;
-        local_1Ca->f1C = local_10l;
-        local_20n = (S_0040370B_m20 *)((int)D_00991BC0->f70 + 32);
-        local_20n->f00 = 0x42f00000;
-        local_20n->f04 = (float)local_4i + 256.0f;
-        local_20n->f08 = local_8i;
-        local_20n->f0C = 0x3f800000;
-        local_20n->f10 = -0x7f000001;
-        local_20n->f14 = -0x1000000;
-        local_20n->f18 = (S_00428FFC_mC *)*(int *)&local_Ck;
-        local_20n->f1C = local_10l + local_18o;
-        local_24a = (S_0040370B_m24 *)((int)D_00991BC0->f70 + 64);
-        local_24a->f00 = 0x43bc0000;
-        local_24a->f04 = (float)local_4i;
-        local_24a->f08 = local_8i;
-        local_24a->f0C = 0x3f800000;
-        local_24a->f10 = -0x7f000001;
-        local_24a->f14 = -0x1000000;
-        local_24a->f18 = local_Ck + local_14o;
-        local_24a->f1C = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_28a = (S_0040370B_m28 *)((int)D_00991BC0->f70 + 96);
-        local_28a->f00 = 0x43bc0000;
-        local_28a->f04 = (float)local_4i + 256.0f;
-        local_28a->f08 = local_8i;
-        local_28a->f0C = 0x3f800000;
-        local_28a->f10 = -0x7f000001;
-        local_28a->f14 = -0x1000000;
-        local_28a->f18 = local_Ck + local_14o;
-        local_28a->f1C = local_10l + local_18o;
+    curPictureTop = 24;
+    leftUCur = 0.0f;
+    topV = 0.0f;
+    widthInTextureKept = 1.0f;
+    textureBottomValue = 1.0f;
+    depthValue = 0x3c23d70a;
+    if (ReserveSpritePrimitives(1, discPictureTopLeft)) {
+        theTopOneUpperLeft = discPictureTopLeft->currentVertices;
+        theTopOneUpperLeft->x = 120.0f;
+        theTopOneUpperLeft->y = (float)curPictureTop;
+        *(int *)((char *)theTopOneUpperLeft + 8) = depthValue;
+        *(float *)&theTopOneUpperLeft->rhw = 1.0f;
+        theTopOneUpperLeft->colour = 0x80ffffff;
+        *(float *)&theTopOneUpperLeft->specular = -1.7014118e+38f;
+        *(float *)&theTopOneUpperLeft->u = leftUCur;
+        *(float *)&theTopOneUpperLeft->v = topV;
+        thisTopOneBottomLeft = discPictureTopLeft->currentVertices + 1;
+        *(int *)&thisTopOneBottomLeft->x = 0x42f00000;
+        thisTopOneBottomLeft->y = (float)curPictureTop + 256.0f;
+        thisTopOneBottomLeft->z = depthValue;
+        thisTopOneBottomLeft->rhw = 0x3f800000;
+        thisTopOneBottomLeft->colour = -0x7f000001;
+        thisTopOneBottomLeft->specular = -0x1000000;
+        thisTopOneBottomLeft->u = *(int *)&leftUCur;
+        *(float *)&thisTopOneBottomLeft->v = topV + textureBottomValue;
+        topOneTopRight = discPictureTopLeft->currentVertices + 2;
+        *(int *)&topOneTopRight->x = 0x43bc0000;
+        topOneTopRight->y = (float)curPictureTop;
+        topOneTopRight->z = depthValue;
+        topOneTopRight->rhw = 0x3f800000;
+        topOneTopRight->colour = -0x7f000001;
+        topOneTopRight->specular = -0x1000000;
+        *(float *)&topOneTopRight->u = leftUCur + widthInTextureKept;
+        topOneTopRight->v = *(int *)&topV;
+        top_one_bottom_right = discPictureTopLeft->currentVertices + 3;
+        *(int *)&top_one_bottom_right->x = 0x43bc0000;
+        top_one_bottom_right->y = (float)curPictureTop + 256.0f;
+        top_one_bottom_right->z = depthValue;
+        top_one_bottom_right->rhw = 0x3f800000;
+        top_one_bottom_right->colour = -0x7f000001;
+        top_one_bottom_right->specular = -0x1000000;
+        *(float *)&top_one_bottom_right->u = leftUCur + widthInTextureKept;
+        *(float *)&top_one_bottom_right->v = topV + textureBottomValue;
     }
-    local_14o = 0.5625f;
-    if (func_0066DC3B(1, D_00991BC4)) {
-        local_2Cc = D_00991BC4->f70;
-        local_2Cc->f00 = 376.0f;
-        local_2Cc->f04 = (float)local_4i;
-        *(int *)((char *)local_2Cc + 8) = local_8i;
-        local_2Cc->f0C = 1.0f;
-        local_2Cc->f10 = -2.3509886e-38f;
-        local_2Cc->f14 = -1.7014118e+38f;
-        local_2Cc->f18 = local_Ck;
-        local_2Cc->f1C = local_10l;
-        local_30p = (S_0040370B_m30 *)((int)D_00991BC4->f70 + 32);
-        local_30p->f00 = 0x43bc0000;
-        local_30p->f04 = (float)local_4i + 256.0f;
-        local_30p->f08 = local_8i;
-        local_30p->f0C = 0x3f800000;
-        local_30p->f10 = -0x7f000001;
-        local_30p->f14 = -0x1000000;
-        local_30p->f18 = (S_00428FFC_mC *)*(int *)&local_Ck;
-        local_30p->f1C = local_10l + local_18o;
-        local_34c = (S_0040370B_m34 *)((int)D_00991BC4->f70 + 64);
-        local_34c->f00 = 0x44020000;
-        local_34c->f04 = (float)local_4i;
-        local_34c->f08 = local_8i;
-        local_34c->f0C = 0x3f800000;
-        local_34c->f10 = -0x7f000001;
-        local_34c->f14 = -0x1000000;
-        local_34c->f18 = local_Ck + local_14o;
-        local_34c->f1C = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_38b = (S_0040370B_m38 *)((int)D_00991BC4->f70 + 96);
-        local_38b->f00 = 0x44020000;
-        local_38b->f04 = (float)local_4i + 256.0f;
-        local_38b->f08 = local_8i;
-        local_38b->f0C = 0x3f800000;
-        local_38b->f10 = -0x7f000001;
-        local_38b->f14 = -0x1000000;
-        local_38b->f18 = local_Ck + local_14o;
-        local_38b->f1C = local_10l + local_18o;
+    widthInTextureKept = 0.5625f;
+    if (ReserveSpritePrimitives(1, discPictureTopRight)) {
+        topTwoUpperLeft = discPictureTopRight->currentVertices;
+        topTwoUpperLeft->x = 376.0f;
+        topTwoUpperLeft->y = (float)curPictureTop;
+        *(int *)((char *)topTwoUpperLeft + 8) = depthValue;
+        *(float *)&topTwoUpperLeft->rhw = 1.0f;
+        topTwoUpperLeft->colour = 0x80ffffff;
+        *(float *)&topTwoUpperLeft->specular = -1.7014118e+38f;
+        *(float *)&topTwoUpperLeft->u = leftUCur;
+        *(float *)&topTwoUpperLeft->v = topV;
+        curTopTwoLowerLeft = discPictureTopRight->currentVertices + 1;
+        *(int *)&curTopTwoLowerLeft->x = 0x43bc0000;
+        curTopTwoLowerLeft->y = (float)curPictureTop + 256.0f;
+        curTopTwoLowerLeft->z = depthValue;
+        curTopTwoLowerLeft->rhw = 0x3f800000;
+        curTopTwoLowerLeft->colour = -0x7f000001;
+        curTopTwoLowerLeft->specular = -0x1000000;
+        curTopTwoLowerLeft->u = *(int *)&leftUCur;
+        *(float *)&curTopTwoLowerLeft->v = topV + textureBottomValue;
+        myTopTwoTopRight = discPictureTopRight->currentVertices + 2;
+        *(int *)&myTopTwoTopRight->x = 0x44020000;
+        myTopTwoTopRight->y = (float)curPictureTop;
+        myTopTwoTopRight->z = depthValue;
+        myTopTwoTopRight->rhw = 0x3f800000;
+        myTopTwoTopRight->colour = -0x7f000001;
+        myTopTwoTopRight->specular = -0x1000000;
+        *(float *)&myTopTwoTopRight->u = leftUCur + widthInTextureKept;
+        myTopTwoTopRight->v = *(int *)&topV;
+        topTwoBottomRight = discPictureTopRight->currentVertices + 3;
+        *(int *)&topTwoBottomRight->x = 0x44020000;
+        topTwoBottomRight->y = (float)curPictureTop + 256.0f;
+        topTwoBottomRight->z = depthValue;
+        topTwoBottomRight->rhw = 0x3f800000;
+        topTwoBottomRight->colour = -0x7f000001;
+        topTwoBottomRight->specular = -0x1000000;
+        *(float *)&topTwoBottomRight->u = leftUCur + widthInTextureKept;
+        *(float *)&topTwoBottomRight->v = topV + textureBottomValue;
     }
-    local_18o = 0.6875f;
-    local_14o = 1.0f;
-    if (func_0066DC3B(1, D_00991BC8)) {
-        local_3Ce = D_00991BC8->f70;
-        local_3Ce->f00 = 120.0f;
-        local_3Ce->f04 = (float)local_4i + 256.0f;
-        *(int *)((char *)local_3Ce + 8) = local_8i;
-        local_3Ce->f0C = 1.0f;
-        local_3Ce->f10 = -2.3509886e-38f;
-        local_3Ce->f14 = -1.7014118e+38f;
-        local_3Ce->f18 = local_Ck;
-        local_3Ce->f1C = local_10l;
-        local_40e = (S_0040370B_m40 *)((int)D_00991BC8->f70 + 32);
-        local_40e->f00 = 0x42f00000;
-        local_40e->f04 = (float)local_4i + 256.0f + 44.0f;
-        local_40e->f08 = local_8i;
-        local_40e->f0C = 0x3f800000;
-        local_40e->f10 = -0x7f000001;
-        local_40e->f14 = -0x1000000;
-        local_40e->f18 = (S_00428FFC_mC *)*(int *)&local_Ck;
-        local_40e->f1C = local_10l + local_18o;
-        local_44d = (S_0040370B_m44 *)((int)D_00991BC8->f70 + 64);
-        local_44d->f00 = 0x43bc0000;
-        local_44d->f04 = (float)local_4i + 256.0f;
-        local_44d->f08 = local_8i;
-        local_44d->f0C = 0x3f800000;
-        local_44d->f10 = -0x7f000001;
-        local_44d->f14 = -0x1000000;
-        local_44d->f18 = local_Ck + local_14o;
-        local_44d->f1C = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_48c = (S_0040370B_m48 *)((int)D_00991BC8->f70 + 96);
-        local_48c->f00 = 0x43bc0000;
-        local_48c->f04 = (float)local_4i + 256.0f + 44.0f;
-        local_48c->f08 = local_8i;
-        local_48c->f0C = 0x3f800000;
-        local_48c->f10 = -0x7f000001;
-        local_48c->f14 = -0x1000000;
-        local_48c->f18 = local_Ck + local_14o;
-        local_48c->f1C = local_10l + local_18o;
+    textureBottomValue = 0.6875f;
+    widthInTextureKept = 1.0f;
+    if (ReserveSpritePrimitives(1, discPictureBottomLeft)) {
+        middleOneUpperLeft = discPictureBottomLeft->currentVertices;
+        middleOneUpperLeft->x = 120.0f;
+        middleOneUpperLeft->y = (float)curPictureTop + 256.0f;
+        *(int *)((char *)middleOneUpperLeft + 8) = depthValue;
+        *(float *)&middleOneUpperLeft->rhw = 1.0f;
+        middleOneUpperLeft->colour = 0x80ffffff;
+        *(float *)&middleOneUpperLeft->specular = -1.7014118e+38f;
+        *(float *)&middleOneUpperLeft->u = leftUCur;
+        *(float *)&middleOneUpperLeft->v = topV;
+        middleOneBottomLeftNow = discPictureBottomLeft->currentVertices + 1;
+        *(int *)&middleOneBottomLeftNow->x = 0x42f00000;
+        middleOneBottomLeftNow->y = (float)curPictureTop + 256.0f + 44.0f;
+        middleOneBottomLeftNow->z = depthValue;
+        middleOneBottomLeftNow->rhw = 0x3f800000;
+        middleOneBottomLeftNow->colour = -0x7f000001;
+        middleOneBottomLeftNow->specular = -0x1000000;
+        middleOneBottomLeftNow->u = *(int *)&leftUCur;
+        *(float *)&middleOneBottomLeftNow->v = topV + textureBottomValue;
+        middleOneTopRight = discPictureBottomLeft->currentVertices + 2;
+        *(int *)&middleOneTopRight->x = 0x43bc0000;
+        middleOneTopRight->y = (float)curPictureTop + 256.0f;
+        middleOneTopRight->z = depthValue;
+        middleOneTopRight->rhw = 0x3f800000;
+        middleOneTopRight->colour = -0x7f000001;
+        middleOneTopRight->specular = -0x1000000;
+        *(float *)&middleOneTopRight->u = leftUCur + widthInTextureKept;
+        middleOneTopRight->v = *(int *)&topV;
+        middleOneBottomRight = discPictureBottomLeft->currentVertices + 3;
+        *(int *)&middleOneBottomRight->x = 0x43bc0000;
+        middleOneBottomRight->y = (float)curPictureTop + 256.0f + 44.0f;
+        middleOneBottomRight->z = depthValue;
+        middleOneBottomRight->rhw = 0x3f800000;
+        middleOneBottomRight->colour = -0x7f000001;
+        middleOneBottomRight->specular = -0x1000000;
+        *(float *)&middleOneBottomRight->u = leftUCur + widthInTextureKept;
+        *(float *)&middleOneBottomRight->v = topV + textureBottomValue;
     }
-    local_14o = 0.5625f;
-    if (func_0066DC3B(1, D_00991BCC)) {
-        local_4Cf = D_00991BCC->f70;
-        local_4Cf->f00 = 376.0f;
-        local_4Cf->f04 = (float)local_4i + 256.0f;
-        *(int *)((char *)local_4Cf + 8) = local_8i;
-        local_4Cf->f0C = 1.0f;
-        local_4Cf->f10 = -2.3509886e-38f;
-        local_4Cf->f14 = -1.7014118e+38f;
-        local_4Cf->f18 = local_Ck;
-        local_4Cf->f1C = local_10l;
-        local_50f = (S_0040370B_m50 *)((int)D_00991BCC->f70 + 32);
-        local_50f->f00 = 0x43bc0000;
-        local_50f->f04 = (float)local_4i + 256.0f + 44.0f;
-        local_50f->f08 = local_8i;
-        local_50f->f0C = 0x3f800000;
-        local_50f->f10 = -0x7f000001;
-        local_50f->f14 = -0x1000000;
-        local_50f->f18 = (S_00428FFC_mC *)*(int *)&local_Ck;
-        local_50f->f1C = local_10l + local_18o;
-        local_54f = (S_0040370B_m54 *)((int)D_00991BCC->f70 + 64);
-        local_54f->f00 = 0x44020000;
-        local_54f->f04 = (float)local_4i + 256.0f;
-        local_54f->f08 = local_8i;
-        local_54f->f0C = 0x3f800000;
-        local_54f->f10 = -0x7f000001;
-        local_54f->f14 = -0x1000000;
-        local_54f->f18 = local_Ck + local_14o;
-        local_54f->f1C = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_58e = (S_0040370B_m58 *)((int)D_00991BCC->f70 + 96);
-        local_58e->f00 = 0x44020000;
-        local_58e->f04 = (float)local_4i + 256.0f + 44.0f;
-        local_58e->f08 = local_8i;
-        local_58e->f0C = 0x3f800000;
-        local_58e->f10 = -0x7f000001;
-        local_58e->f14 = -0x1000000;
-        local_58e->f18 = local_Ck + local_14o;
-        local_58e->f1C = local_10l + local_18o;
+    widthInTextureKept = 0.5625f;
+    if (ReserveSpritePrimitives(1, discPictureBottomRight)) {
+        curMiddleTwoTopLeft = discPictureBottomRight->currentVertices;
+        curMiddleTwoTopLeft->x = 376.0f;
+        curMiddleTwoTopLeft->y = (float)curPictureTop + 256.0f;
+        *(int *)((char *)curMiddleTwoTopLeft + 8) = depthValue;
+        *(float *)&curMiddleTwoTopLeft->rhw = 1.0f;
+        curMiddleTwoTopLeft->colour = 0x80ffffff;
+        *(float *)&curMiddleTwoTopLeft->specular = -1.7014118e+38f;
+        *(float *)&curMiddleTwoTopLeft->u = leftUCur;
+        *(float *)&curMiddleTwoTopLeft->v = topV;
+        middleTwoBottomLeft = discPictureBottomRight->currentVertices + 1;
+        *(int *)&middleTwoBottomLeft->x = 0x43bc0000;
+        middleTwoBottomLeft->y = (float)curPictureTop + 256.0f + 44.0f;
+        middleTwoBottomLeft->z = depthValue;
+        middleTwoBottomLeft->rhw = 0x3f800000;
+        middleTwoBottomLeft->colour = -0x7f000001;
+        middleTwoBottomLeft->specular = -0x1000000;
+        middleTwoBottomLeft->u = *(int *)&leftUCur;
+        *(float *)&middleTwoBottomLeft->v = topV + textureBottomValue;
+        middleTwoTopRight = discPictureBottomRight->currentVertices + 2;
+        *(int *)&middleTwoTopRight->x = 0x44020000;
+        middleTwoTopRight->y = (float)curPictureTop + 256.0f;
+        middleTwoTopRight->z = depthValue;
+        middleTwoTopRight->rhw = 0x3f800000;
+        middleTwoTopRight->colour = -0x7f000001;
+        middleTwoTopRight->specular = -0x1000000;
+        *(float *)&middleTwoTopRight->u = leftUCur + widthInTextureKept;
+        middleTwoTopRight->v = *(int *)&topV;
+        middleTwoLowerRight = discPictureBottomRight->currentVertices + 3;
+        *(int *)&middleTwoLowerRight->x = 0x44020000;
+        middleTwoLowerRight->y = (float)curPictureTop + 256.0f + 44.0f;
+        middleTwoLowerRight->z = depthValue;
+        middleTwoLowerRight->rhw = 0x3f800000;
+        middleTwoLowerRight->colour = -0x7f000001;
+        middleTwoLowerRight->specular = -0x1000000;
+        *(float *)&middleTwoLowerRight->u = leftUCur + widthInTextureKept;
+        *(float *)&middleTwoLowerRight->v = topV + textureBottomValue;
     }
-    local_18o = 0.578125f;
-    local_14o = 1.0f;
-    if (func_0066DC3B(1, D_00991BD0)) {
-        local_5Ch = D_00991BD0->f70;
-        local_5Ch->f00 = 120.0f;
-        local_5Ch->f04 = (float)local_4i + 300.0f;
-        *(int *)((char *)local_5Ch + 8) = local_8i;
-        local_5Ch->f0C = 1.0f;
-        local_5Ch->f10 = -2.3509886e-38f;
-        local_5Ch->f14 = -1.7014118e+38f;
-        local_5Ch->f18 = local_Ck;
-        local_5Ch->f1C = local_10l;
-        local_60h = (S_0040370B_m60 *)((int)D_00991BD0->f70 + 32);
-        local_60h->f00 = 0x42f00000;
-        local_60h->f04 = (float)local_4i + 300.0f + 148.0f;
-        local_60h->f08 = local_8i;
-        local_60h->f0C = 0x3f800000;
-        local_60h->f10 = -0x7f000001;
-        local_60h->f14 = -0x1000000;
-        local_60h->f18 = (S_00428FFC_mC *)*(int *)&local_Ck;
-        local_60h->f1C = local_10l + local_18o;
-        local_64h = (S_0040370B_m64 *)((int)D_00991BD0->f70 + 64);
-        local_64h->f00 = 0x43bc0000;
-        local_64h->f04 = (float)local_4i + 300.0f;
-        local_64h->f08 = local_8i;
-        local_64h->f0C = 0x3f800000;
-        local_64h->f10 = -0x7f000001;
-        local_64h->f14 = -0x1000000;
-        local_64h->f18 = local_Ck + local_14o;
-        local_64h->f1C = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_68g = (S_0040370B_m68 *)((int)D_00991BD0->f70 + 96);
-        local_68g->f00 = 0x43bc0000;
-        local_68g->f04 = (float)local_4i + 300.0f + 148.0f;
-        local_68g->f08 = local_8i;
-        local_68g->f0C = 0x3f800000;
-        local_68g->f10 = -0x7f000001;
-        local_68g->f14 = -0x1000000;
-        local_68g->f18 = local_Ck + local_14o;
-        local_68g->f1C = local_10l + local_18o;
+    textureBottomValue = 0.578125f;
+    widthInTextureKept = 1.0f;
+    if (ReserveSpritePrimitives(1, discMessageLeft)) {
+        thisBottomOneTopLeft = discMessageLeft->currentVertices;
+        thisBottomOneTopLeft->x = 120.0f;
+        thisBottomOneTopLeft->y = (float)curPictureTop + 300.0f;
+        *(int *)((char *)thisBottomOneTopLeft + 8) = depthValue;
+        *(float *)&thisBottomOneTopLeft->rhw = 1.0f;
+        thisBottomOneTopLeft->colour = 0x80ffffff;
+        *(float *)&thisBottomOneTopLeft->specular = -1.7014118e+38f;
+        *(float *)&thisBottomOneTopLeft->u = leftUCur;
+        *(float *)&thisBottomOneTopLeft->v = topV;
+        bottomOneBottomLeft = discMessageLeft->currentVertices + 1;
+        *(int *)&bottomOneBottomLeft->x = 0x42f00000;
+        bottomOneBottomLeft->y = (float)curPictureTop + 300.0f + 148.0f;
+        bottomOneBottomLeft->z = depthValue;
+        bottomOneBottomLeft->rhw = 0x3f800000;
+        bottomOneBottomLeft->colour = -0x7f000001;
+        bottomOneBottomLeft->specular = -0x1000000;
+        bottomOneBottomLeft->u = *(int *)&leftUCur;
+        *(float *)&bottomOneBottomLeft->v = topV + textureBottomValue;
+        thisBottomOneTopRight = discMessageLeft->currentVertices + 2;
+        *(int *)&thisBottomOneTopRight->x = 0x43bc0000;
+        thisBottomOneTopRight->y = (float)curPictureTop + 300.0f;
+        thisBottomOneTopRight->z = depthValue;
+        thisBottomOneTopRight->rhw = 0x3f800000;
+        thisBottomOneTopRight->colour = -0x7f000001;
+        thisBottomOneTopRight->specular = -0x1000000;
+        *(float *)&thisBottomOneTopRight->u = leftUCur + widthInTextureKept;
+        thisBottomOneTopRight->v = *(int *)&topV;
+        bottomOneLowerRight = discMessageLeft->currentVertices + 3;
+        *(int *)&bottomOneLowerRight->x = 0x43bc0000;
+        bottomOneLowerRight->y = (float)curPictureTop + 300.0f + 148.0f;
+        bottomOneLowerRight->z = depthValue;
+        bottomOneLowerRight->rhw = 0x3f800000;
+        bottomOneLowerRight->colour = -0x7f000001;
+        bottomOneLowerRight->specular = -0x1000000;
+        *(float *)&bottomOneLowerRight->u = leftUCur + widthInTextureKept;
+        *(float *)&bottomOneLowerRight->v = topV + textureBottomValue;
     }
-    local_14o = 0.5625f;
-    if (func_0066DC3B(1, D_00991BD4)) {
-        local_6Cj = D_00991BD4->f70;
-        local_6Cj->f00 = 376.0f;
-        local_6Cj->f04 = (float)local_4i + 300.0f;
-        *(int *)((char *)local_6Cj + 8) = local_8i;
-        local_6Cj->f0C = 1.0f;
-        local_6Cj->f10 = -2.3509886e-38f;
-        local_6Cj->f14 = -1.7014118e+38f;
-        local_6Cj->f18 = local_Ck;
-        local_6Cj->f1C = local_10l;
-        local_70j = (S_0040370B_m70 *)((int)D_00991BD4->f70 + 32);
-        local_70j->f00 = 0x43bc0000;
-        local_70j->f04 = (float)local_4i + 300.0f + 148.0f;
-        local_70j->f08 = local_8i;
-        local_70j->f0C = 0x3f800000;
-        local_70j->f10 = -0x7f000001;
-        local_70j->f14 = -0x1000000;
-        local_70j->f18 = (S_00428FFC_mC *)*(int *)&local_Ck;
-        local_70j->f1C = local_10l + local_18o;
-        local_74j = (S_0040370B_m74 *)((int)D_00991BD4->f70 + 64);
-        local_74j->f00 = 0x44020000;
-        local_74j->f04 = (float)local_4i + 300.0f;
-        local_74j->f08 = local_8i;
-        local_74j->f0C = 0x3f800000;
-        local_74j->f10 = -0x7f000001;
-        local_74j->f14 = -0x1000000;
-        local_74j->f18 = local_Ck + local_14o;
-        local_74j->f1C = (S_00428FFC_mC *)*(int *)&local_10l;
-        local_78h = (S_0040370B_m78 *)((int)D_00991BD4->f70 + 96);
-        local_78h->f00 = 0x44020000;
-        local_78h->f04 = (float)local_4i + 300.0f + 148.0f;
-        local_78h->f08 = local_8i;
-        local_78h->f0C = 0x3f800000;
-        local_78h->f10 = -0x7f000001;
-        local_78h->f14 = -0x1000000;
-        local_78h->f18 = local_Ck + local_14o;
-        local_78h->f1C = local_10l + local_18o;
+    widthInTextureKept = 0.5625f;
+    if (ReserveSpritePrimitives(1, discMessageRight)) {
+        theBottomTwoTopLeft = discMessageRight->currentVertices;
+        theBottomTwoTopLeft->x = 376.0f;
+        theBottomTwoTopLeft->y = (float)curPictureTop + 300.0f;
+        *(int *)((char *)theBottomTwoTopLeft + 8) = depthValue;
+        *(float *)&theBottomTwoTopLeft->rhw = 1.0f;
+        theBottomTwoTopLeft->colour = 0x80ffffff;
+        *(float *)&theBottomTwoTopLeft->specular = -1.7014118e+38f;
+        *(float *)&theBottomTwoTopLeft->u = leftUCur;
+        *(float *)&theBottomTwoTopLeft->v = topV;
+        bottomTwoBottomLeft = discMessageRight->currentVertices + 1;
+        *(int *)&bottomTwoBottomLeft->x = 0x43bc0000;
+        bottomTwoBottomLeft->y = (float)curPictureTop + 300.0f + 148.0f;
+        bottomTwoBottomLeft->z = depthValue;
+        bottomTwoBottomLeft->rhw = 0x3f800000;
+        bottomTwoBottomLeft->colour = -0x7f000001;
+        bottomTwoBottomLeft->specular = -0x1000000;
+        bottomTwoBottomLeft->u = *(int *)&leftUCur;
+        *(float *)&bottomTwoBottomLeft->v = topV + textureBottomValue;
+        thisBottomTwoTopRight = discMessageRight->currentVertices + 2;
+        *(int *)&thisBottomTwoTopRight->x = 0x44020000;
+        thisBottomTwoTopRight->y = (float)curPictureTop + 300.0f;
+        thisBottomTwoTopRight->z = depthValue;
+        thisBottomTwoTopRight->rhw = 0x3f800000;
+        thisBottomTwoTopRight->colour = -0x7f000001;
+        thisBottomTwoTopRight->specular = -0x1000000;
+        *(float *)&thisBottomTwoTopRight->u = leftUCur + widthInTextureKept;
+        thisBottomTwoTopRight->v = *(int *)&topV;
+        bottomTwoBottomRightUsed = discMessageRight->currentVertices + 3;
+        *(int *)&bottomTwoBottomRightUsed->x = 0x44020000;
+        bottomTwoBottomRightUsed->y = (float)curPictureTop + 300.0f + 148.0f;
+        bottomTwoBottomRightUsed->z = depthValue;
+        bottomTwoBottomRightUsed->rhw = 0x3f800000;
+        bottomTwoBottomRightUsed->colour = -0x7f000001;
+        bottomTwoBottomRightUsed->specular = -0x1000000;
+        *(float *)&bottomTwoBottomRightUsed->u = leftUCur + widthInTextureKept;
+        *(float *)&bottomTwoBottomRightUsed->v = topV + textureBottomValue;
     }
 }
 
-/* @draft 0x0040414A ff7 func_0040414A */
+/* WHAT IT DOES: Loads the picture and the message that ask for another disc.
+ * HOW: Chooses one of nine characters by the timer of the game. At the full size the picture
+ *      has four parts and the message for the wanted disc two; else one each. They come from
+ *      the archive cd/disc_us.lgp. A plain shape without a texture is made for the fade.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0040414A ff7 LoadDiscPictures */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0040414A(void)
+void LoadDiscPictures(void)
 {
-    int local_288k;
-    int local_284l;
-    u32 local_280i;
-    int local_27Cm[9];
-    int local_258g;
-    int unused_254l[7];
-    int local_238;
-    int local_234g;
-    int local_230d;
-    int local_22Ci;
-    int local_228;
-    int unused_224c[6];
-    int local_20Cd;
-    int local_208b;
-    S_0040AA70_m8 *local_204o;
-    int local_200p[64];
-    int local_100a[64];
+    int screenMode;
+    int thisTextureName;
+    u32 timerTicks;
+    int myOptions[9];
+    int textureFolder;
+    int notUsed[7];
+    int isFromArchive;
+    int thisArchive;
+    int changesNameHeld;
+    int textureFlags;
+    int shapeColour;
+    int unused[6];
+    int pictureFlagsUsed;
+    int curCharacterIndex;
+    GraphicsState *graphicsState;
+    int messageUsed[64];
+    int path[64];
 
-    local_204o = func_00675C8B();
-    local_288k = func_00404D80();
-    local_280i = func_0040AC44();
-    local_208b = local_280i % 9;
-    strcpy((char *)(int)local_100a, (char *)func_0040762A());
-    strcat((char *)(int)local_100a, "cd/disc_us.lgp");
-    if (!func_00674C31((char *)(int)local_100a, 16)) {
-        sprintf((int)local_200p, (int)"Failed to load: %s\n", (int)local_100a);
-        func_006648F0((char *)(int)local_200p);
+    graphicsState = GetGraphicsState();
+    screenMode = ReadScreenSizeMode();
+    timerTicks = GetGameTimerTicks();
+    curCharacterIndex = timerTicks % 9;
+    strcpy((char *)path, (const char *)GetDataPath());
+    strcat((char *)path, (const char *)"cd/disc_us.lgp");
+    if (!OpenArchive((char *)path, 16)) {
+        sprintf((int)messageUsed, (int)"Failed to load: %s\n", (int)path);
+        LogText((char *)messageUsed);
     }
-    func_00673C5A(0);
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_27Cm);
-    local_238 = 1;
-    local_234g = 16;
-    local_230d = 0;
-    local_258g = (int)D_00991BF8;
-    if (local_288k == 2) {
-        local_208b *= 4;
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_27Cm);
-        local_284l = D_007B02A8[local_208b];
-        local_208b++;
-        D_00991BC0 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
-        local_284l = D_007B02A8[local_208b];
-        local_208b++;
-        D_00991BC4 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
-        local_284l = D_007B02A8[local_208b];
-        local_208b++;
-        D_00991BC8 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
-        local_284l = D_007B02A8[local_208b];
-        local_208b++;
-        D_00991BCC = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
-        local_22Ci |= 1;
-        local_228 = -0xebebec;
-        if (D_00DB21C4 == 1) {
-            local_284l = D_007B0280;
-            D_00991BD0 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
-            local_284l = D_007B0284;
-            D_00991BD4 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
-        } else if (D_00DB21C4 == 2) {
-            local_284l = D_007B0288;
-            D_00991BD0 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
-            local_284l = D_007B028C;
-            D_00991BD4 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
-        } else if (D_00DB21C4 == 3) {
-            local_284l = D_007B0290;
-            D_00991BD0 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
-            local_284l = D_007B0294;
-            D_00991BD4 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
+    SetSourceConversion(0);
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)myOptions);
+    isFromArchive = 1;
+    thisArchive = 16;
+    changesNameHeld = 0;
+    textureFolder = (int)discTextureFolder;
+    if (screenMode == 2) {
+        curCharacterIndex *= 4;
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)myOptions);
+        thisTextureName = discPictureNames[curCharacterIndex];
+        curCharacterIndex++;
+        discPictureTopLeft = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
+        thisTextureName = discPictureNames[curCharacterIndex];
+        curCharacterIndex++;
+        discPictureTopRight = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
+        thisTextureName = discPictureNames[curCharacterIndex];
+        curCharacterIndex++;
+        discPictureBottomLeft = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
+        thisTextureName = discPictureNames[curCharacterIndex];
+        curCharacterIndex++;
+        discPictureBottomRight = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
+        textureFlags |= 1;
+        shapeColour = -0xebebec;
+        if (requiredDisc == 1) {
+            thisTextureName = discOneMessageLeft;
+            discMessageLeft = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
+            thisTextureName = discOneMessageRight;
+            discMessageRight = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
+        } else if (requiredDisc == 2) {
+            thisTextureName = discTwoMessageLeft;
+            discMessageLeft = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
+            thisTextureName = discTwoMessageRight;
+            discMessageRight = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
+        } else if (requiredDisc == 3) {
+            thisTextureName = discThreeMessageLeft;
+            discMessageLeft = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
+            thisTextureName = discThreeMessageRight;
+            discMessageRight = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
         }
     } else {
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_27Cm);
-        local_284l = D_007B0338[local_208b];
-        D_00991BD8 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
-        if (D_00DB21C4 == 1) {
-            local_284l = D_007B0298;
-        } else if (D_00DB21C4 == 2) {
-            local_284l = D_007B029C;
-        } else if (D_00DB21C4 == 3) {
-            local_284l = D_007B02A0;
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)myOptions);
+        thisTextureName = discPictureNamesSmall[curCharacterIndex];
+        discPictureSmall = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
+        if (requiredDisc == 1) {
+            thisTextureName = discOneMessageSmall;
+        } else if (requiredDisc == 2) {
+            thisTextureName = discTwoMessageSmall;
+        } else if (requiredDisc == 3) {
+            thisTextureName = discThreeMessageSmall;
         }
-        D_00991BDC = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_27Cm, (char *)local_284l, local_204o->f910);
+        discMessageSmall = CreateSprite(1, 12, (GraphicsLoadOptions *)myOptions, (char *)thisTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
     }
-    local_20Cd |= 0x4000;
-    func_00673D79(0, (S_00673C7E_8 *)(int)local_27Cm);
-    D_00991BE0 = func_00670A6F(0, 8, (S_00673C7E_8 *)(int)local_27Cm, 0, local_204o->f910);
+    pictureFlagsUsed |= 0x4000;
+    SetLoadBlendMode(0, (GraphicsLoadOptions *)myOptions);
+    discFadeSheet = CreateSprite(0, 8, (GraphicsLoadOptions *)myOptions, 0, (SoftwareRenderer *)graphicsState->spriteKit);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00404688 ff7 func_00404688 */
-void func_00404688(void)
+/* WHAT IT DOES: Begins the screen that asks for another disc.
+ * HOW: Sets the edges of the picture for its size, asks for a fade in and a later fade out and
+ *      loads the pictures. While this screen is there, the message box for a removed disc stays
+ *      away.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00404688 ff7 EnterDiscChange */
+void EnterDiscChange(void)
 {
-    int local_4i;
+    int screenMode;
 
-    local_4i = func_00404D80();
-    strncpy((int)D_00991BA8, (int)D_00991D70, 2);
-    D_00991BF0 = 1;
-    D_00991BE4 = 1;
-    D_00991BAC = 1;
-    D_00991BF4 = 0;
-    D_007B0278 = 255;
-    if (!local_4i) {
-        D_00991BB4 = 0;
-        D_00991BEC = 0;
-        D_00991BB8 = 320;
-        D_00991BB0 = 240;
-    } else if (local_4i == 1) {
-        D_00991BB4 = 160;
-        D_00991BEC = 120;
-        D_00991BB8 = 320;
-        D_00991BB0 = 240;
+    screenMode = ReadScreenSizeMode();
+    strncpy((int)discDriveLetter, discDrive, 2);
+    discFadeInRunning = 1;
+    discFadeOutPending = 1;
+    isDiscChangeOpen = 1;
+    discFadeOutBlackness = 0;
+    discFadeInBlackness = 255;
+    if (!screenMode) {
+        discScreenLeft = 0;
+        discScreenTop = 0;
+        discScreenWidth = 320;
+        discScreenHeight = 240;
+    } else if (screenMode == 1) {
+        discScreenLeft = 160;
+        discScreenTop = 120;
+        discScreenWidth = 320;
+        discScreenHeight = 240;
     } else {
-        D_00991BB4 = 0;
-        D_00991BEC = 0;
-        D_00991BB8 = 640;
-        D_00991BB0 = 480;
+        discScreenLeft = 0;
+        discScreenTop = 0;
+        discScreenWidth = 640;
+        discScreenHeight = 480;
     }
-    func_0040414A();
+    LoadDiscPictures();
 }
 
-/* @draft 0x0040476C ff7 func_0040476C */
-void func_0040476C(void)
+/* WHAT IT DOES: Ends the screen that asks for another disc.
+ * HOW: Opens the archives on the new disc again, frees the pictures and goes back to the mode
+ *      that was interrupted.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0040476C ff7 LeaveDiscChange */
+void LeaveDiscChange(void)
 {
-    int local_4i;
+    int partIndex;
 
-    func_004081FF();
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        func_00670A45((int *)((int)&D_00991BC0 + local_4i * 4));
+    OpenGameArchives();
+    for (partIndex = 0; partIndex < 6; partIndex++) {
+        FreeSpriteAt((int *)((int)&discPictureTopLeft + partIndex * 4));
     }
-    func_00670A45((int *)&D_00991BD8);
-    func_00670A45((int *)&D_00991BDC);
-    func_00670A45((int *)&D_00991BE0);
-    D_00CB108C = D_00CB2434;
-    D_00CB2434 = 12;
-    func_0067563D(16);
-    D_00991BAC = 0;
+    FreeSpriteAt((int *)&discPictureSmall);
+    FreeSpriteAt((int *)&discMessageSmall);
+    FreeSpriteAt((int *)&discFadeSheet);
+    currentGameMode = previousModule;
+    previousModule = 12;
+    CloseArchive(16);
+    isDiscChangeOpen = 0;
 }
 
-/* @draft 0x004047F6 ff7 func_004047F6 */
-void func_004047F6(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Shows the request for another disc for one frame and looks whether the disc is
+ *      there.
+ * HOW: Clears the screen and draws the picture for its size. The fade in takes five frames. As
+ *      soon as the right disc is found, the screen fades out in six frames and then asks for
+ *      the main mode.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x004047F6 ff7 RunDiscChange */
+void RunDiscChange(GraphicsState *graphics)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28g;
-    int local_24d;
-    int local_20e;
-    int local_1Cf[2];
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int backgroundRed;
+    int green;
+    int theBackgroundBlue;
+    int backgroundAlpha;
+    int sizeMode;
+    int myDrawPass;
+    int thisRoutines[2];
+    int enterRoutine;
+    int leaveRoutine;
+    int theFrameRoutine;
+    int mouseRoutine;
+    int keyRoutineHere;
 
-    local_24d = func_00404D80();
-    func_00666863(arg0);
-    func_00666880(arg0);
-    local_2Cl = 0;
-    local_30 = 0;
-    local_34k = 0;
-    local_28g = 0x3f800000;
-    func_0066022C((int)&local_34k, arg0);
-    func_006600F6(arg0);
-    local_20e = 0;
-    func_0066070A(2, 0, arg0);
-    if (func_00660990(local_20e, arg0)) {
-        if (local_24d == 2) {
-            func_0040370B();
-            func_0066E00A(D_00991BC0, arg0);
-            func_0066E00A(D_00991BC4, arg0);
-            func_0066E00A(D_00991BC8, arg0);
-            func_0066E00A(D_00991BCC, arg0);
-            func_0066E00A(D_00991BD0, arg0);
-            func_0066E00A(D_00991BD4, arg0);
-        } else if (!local_24d) {
-            func_00403073();
-            func_0066E00A(D_00991BD8, arg0);
-            func_0066E00A(D_00991BDC, arg0);
-        } else if (local_24d == 1) {
-            func_004033BF();
-            func_0066E00A(D_00991BD8, arg0);
-            func_0066E00A(D_00991BDC, arg0);
+    sizeMode = ReadScreenSizeMode();
+    ResetInstancePool(graphics);
+    ResetSpritePools(graphics);
+    theBackgroundBlue = 0;
+    green = 0;
+    backgroundRed = 0;
+    backgroundAlpha = 0x3f800000;
+    SetBackgroundColour((int)&backgroundRed, graphics);
+    ClearScreen(graphics);
+    myDrawPass = 0;
+    SetRenderFeature(2, 0, graphics);
+    if (BeginScene(myDrawPass, graphics)) {
+        if (sizeMode == 2) {
+            FillDiscPictureLarge();
+            DrawSpriteBlocks(discPictureTopLeft, graphics);
+            DrawSpriteBlocks(discPictureTopRight, graphics);
+            DrawSpriteBlocks(discPictureBottomLeft, graphics);
+            DrawSpriteBlocks(discPictureBottomRight, graphics);
+            DrawSpriteBlocks(discMessageLeft, graphics);
+            DrawSpriteBlocks(discMessageRight, graphics);
+        } else if (!sizeMode) {
+            FillDiscPictureSmall();
+            DrawSpriteBlocks(discPictureSmall, graphics);
+            DrawSpriteBlocks(discMessageSmall, graphics);
+        } else if (sizeMode == 1) {
+            FillDiscPictureCentred();
+            DrawSpriteBlocks(discPictureSmall, graphics);
+            DrawSpriteBlocks(discMessageSmall, graphics);
         }
-        if (func_00404A7D() == D_00DB21C4 && D_00991BE4) {
-            func_00402EF0(D_00991BF4);
-            func_00660965(1, arg0);
-            func_0066E00A(D_00991BE0, arg0);
-            D_00991BF4 += 51;
-            if (D_00991BF4 > 255) {
-                D_00991BE4 = 0;
-                local_14p = (int)func_00408EE6;
-                local_Cj = (int)func_00409026;
-                local_8h = (int)func_00409D31;
-                local_4i = (int)func_00409D79;
-                local_10a = (int)func_00409007;
-                func_006667B2((int)local_1Cf, arg0);
+        if (GetInsertedDisc() == requiredDisc && discFadeOutPending) {
+            FillDiscFadeSheet(discFadeOutBlackness);
+            StartDrawPass(1, graphics);
+            DrawSpriteBlocks(discFadeSheet, graphics);
+            discFadeOutBlackness += 51;
+            if (discFadeOutBlackness > 255) {
+                discFadeOutPending = 0;
+                enterRoutine = (int)EnterMainMode;
+                theFrameRoutine = (int)RunMainMode;
+                mouseRoutine = (int)OnMainMouseMove;
+                keyRoutineHere = (int)OnMainKey;
+                leaveRoutine = (int)LeaveMainMode;
+                RequestGameMode((int)thisRoutines, graphics);
             }
         }
-        if (D_00991BF0) {
-            func_00402EF0(D_007B0278);
-            func_00660965(1, arg0);
-            func_0066E00A(D_00991BE0, arg0);
-            D_007B0278 -= 51;
-            if (D_007B0278 <= 0) {
-                D_00991BF0 = 0;
+        if (discFadeInRunning) {
+            FillDiscFadeSheet(discFadeInBlackness);
+            StartDrawPass(1, graphics);
+            DrawSpriteBlocks(discFadeSheet, graphics);
+            discFadeInBlackness -= 51;
+            if (discFadeInBlackness <= 0) {
+                discFadeInRunning = 0;
             }
         }
-        func_006609BB(arg0);
+        EndScene(graphics);
     }
 }
 
-/* @draft 0x00404A73 ff7 func_00404A73 */
-void func_00404A73(void)
+/* WHAT IT DOES: Does nothing with the keys while the game asks for another disc.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00404A73 ff7 OnDiscChangeKey */
+void OnDiscChangeKey(void)
 {
 }
 
-/* @draft 0x00404A78 ff7 func_00404A78 */
-void func_00404A78(void)
+/* WHAT IT DOES: Does nothing with the mouse while the game asks for another disc.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00404A78 ff7 OnDiscChangeMouse */
+void OnDiscChangeMouse(void)
 {
 }
 
-/* @draft 0x00404A7D ff7 func_00404A7D */
+/* WHAT IT DOES: Tells which disc of the game lies in the drive.
+ * HOW: Compares the name of the disc with those of the three game discs. Windows is told not to
+ *      show its own message for an empty drive.
+ * Entry: nothing.
+ * Exit: returns 1 to 3, or 0 for another disc or none. */
+/* @implements 0x00404A7D ff7 GetInsertedDisc */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00404A7D(void)
+int GetInsertedDisc(void)
 {
-    int unused_304m[64];
-    int local_204c[128];
-    int local_4i;
+    int unused[64];
+    int discName[128];
+    int wasRead;
 
-    D_00991BE8 = 0;
-    strncpy((int)D_00991BA8, (int)D_00991D70, 2);
+    insertedDisc = 0;
+    strncpy((int)discDriveLetter, discDrive, 2);
     SetErrorMode(1);
-    local_4i = GetVolumeInformationA((int)D_00991D70, (int)local_204c, 256, 0, 0, 0, 0, 0);
-    if (local_4i) {
-        if (!strcmp((char *)(int)local_204c, "FF7DISC1")) {
-            D_00991BE8 = 1;
-        } else if (!strcmp((char *)(int)local_204c, "FF7DISC2")) {
-            D_00991BE8 = 2;
-        } else if (!strcmp((char *)(int)local_204c, "FF7DISC3")) {
-            D_00991BE8 = 3;
+    wasRead = GetVolumeInformationA(discDrive, (int)discName, 256, 0, 0, 0, 0, 0);
+    if (wasRead) {
+        if (!strcmp((const char *)discName, (const char *)"FF7DISC1")) {
+            insertedDisc = 1;
+        } else if (!strcmp((const char *)discName, (const char *)"FF7DISC2")) {
+            insertedDisc = 2;
+        } else if (!strcmp((const char *)discName, (const char *)"FF7DISC3")) {
+            insertedDisc = 3;
         }
     }
-    return D_00991BE8;
+    return insertedDisc;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00404B4A ff7 func_00404B4A */
+/* WHAT IT DOES: Asks for the game disc again when it is taken out in the middle of the game.
+ * HOW: Only the message for a removed device, 0x8004, counts, and only while the screen for a
+ *      change of disc is not up. It shows a box that names the disc, writes its number to the
+ *      registry and runs cdcheck.exe until that ends, which holds the whole game. The record
+ *      for the start of that program is cleared and gets its size.
+ * Entry: the kind of change; the graphics record, which is not used.
+ * Exit: nothing. */
+/* @implements 0x00404B4A ff7 OnDiscMessage */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00404B4A(int arg0, int arg1)
+void OnDiscMessage(int changeKind, int graphics)
 {
-    int local_270k;
-    int local_26C;
-    int local_268i;
-    int local_264j;
-    int local_260k;
-    int unused_25Cn[8];
-    int local_23Cl;
-    s16 local_238[2];
-    int local_234f;
-    int unused_230o[3];
-    int local_224d;
-    int local_220f;
-    int local_21Ci;
-    s16 local_218b[2];
-    int unused_214c;
-    int local_210a[64];
-    int local_110b;
-    int local_10Cf;
-    int local_108p;
-    int local_104a;
-    int local_100a[64];
+    int registryKey;
+    int theWantedDisc;
+    int startupInfo;
+    int startupReservedWord;
+    int startupDesktop;
+    int notUsed[8];
+    int startupFlags;
+    s16 showWords[2];
+    int theStartupReservedEnd;
+    int thisUnused[3];
+    int thisFailed;
+    int statusHeld;
+    int theValueName;
+    s16 valueNameEndUsed[2];
+    int unused;
+    int messageUsed[64];
+    int theCheckProcess;
+    int checkThread;
+    int theCheckProcessId;
+    int checkThreadIdUsed;
+    int oneProgramPath[64];
 
-    if (D_00991BAC || arg0 == 0x8000) {
-    } else if (arg0 == 0x8004) {
-        local_268i = 0;
-        memset((char *)(int)&local_264j, 0, 64);
-        local_110b = 0;
-        memset((char *)(int)&local_10Cf, 0, 12);
-        local_224d = 1;
-        local_21Ci = D_007B062C;
-        local_218b[0] = D_007B0630;
-        *(u8 *)((char *)local_218b + 2) = D_007B0632;
-        D_00991BAC = 0;
-        sprintf((int)local_210a, (int)"Please insert Disc %i to continue.", D_00DB21C4);
-        func_006B6B80((s8 *)(int)local_210a);
-        local_220f = RegOpenKeyExA(-0x7ffffffe, (int)D_007AC2F8, 0, 0x20006, (int)&local_270k);
-        if (!local_220f) {
-            local_224d = 1;
-            local_26C = D_00DB21C4;
-            local_220f = RegSetValueExA(local_270k, (int)&local_21Ci, 0, 4, (int)&local_26C, 4);
-            if (!local_220f) {
-                local_224d = 0;
+    if (isDiscChangeOpen || changeKind == 0x8000) {
+    } else if (changeKind == 0x8004) {
+        startupInfo = 0;
+        memset(&startupReservedWord, 0, 64);
+        theCheckProcess = 0;
+        memset(&checkThread, 0, 12);
+        thisFailed = 1;
+        theValueName = wantedDiscValueName;
+        valueNameEndUsed[0] = wantedDiscValueNameRest;
+        *(u8 *)((char *)valueNameEndUsed + 2) = wantedDiscValueNameEnd;
+        isDiscChangeOpen = 0;
+        sprintf((int)messageUsed, (int)"Please insert Disc %i to continue.", requiredDisc);
+        ShowNoticeBox((s8 *)messageUsed);
+        statusHeld = RegOpenKeyExA(-0x7ffffffe, (int)wantedDiscKey, 0, 0x20006, (int)&registryKey);
+        if (!statusHeld) {
+            thisFailed = 1;
+            theWantedDisc = requiredDisc;
+            statusHeld = RegSetValueExA(registryKey, (int)&theValueName, 0, 4, (int)&theWantedDisc, 4);
+            if (!statusHeld) {
+                thisFailed = 0;
             }
-            local_220f = RegCloseKey(local_270k);
+            statusHeld = RegCloseKey(registryKey);
         }
-        local_268i = 68;
-        local_264j = 0;
-        local_234f = 0;
-        local_238[1] = 0;
-        local_260k = 0;
-        local_23Cl = 0;
-        strcpy((char *)(int)local_100a, (char *)D_00991D48);
-        strcat((char *)(int)local_100a, "cdcheck.exe");
-        CreateProcessA(0, (int)local_100a, 0, 0, 1, 32, 0, 0, (int)&local_268i, (int)&local_110b);
-        WaitForSingleObject(local_110b, -1);
+        startupInfo = 68;
+        startupReservedWord = 0;
+        theStartupReservedEnd = 0;
+        showWords[1] = 0;
+        startupDesktop = 0;
+        startupFlags = 0;
+        strcpy((char *)oneProgramPath, (const char *)installPath);
+        strcat((char *)oneProgramPath, (const char *)"cdcheck.exe");
+        CreateProcessA(0, (int)oneProgramPath, 0, 0, 1, 32, 0, 0, (int)&startupInfo, (int)&theCheckProcess);
+        WaitForSingleObject(theCheckProcess, -1);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)

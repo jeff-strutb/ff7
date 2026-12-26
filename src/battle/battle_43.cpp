@@ -1,97 +1,122 @@
 #include "game.h"
 
-/* @draft 0x005D69E0 ff7 func_005D69E0 */
-void func_005D69E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of a Remedy.
+ * HOW: Hands its values on.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the effect is started. */
+/* @implements 0x005D69E0 ff7 StartRemedyEffect */
+void StartRemedyEffect(int targets, int actor)
 {
-    func_005D69F5(arg0, arg1);
+    StartRemedyTargets(targets, actor);
 }
 
-/* @draft 0x005D69F5 ff7 func_005D69F5 */
-void func_005D69F5(int arg0, int arg1)
+/* WHAT IT DOES: Starts the bursts of a Remedy on every target.
+ * HOW: A single target gets six sparkles a frame, several get three each. With more than three
+ *      targets there is a pause of 10 frames between them. No target counts as having a
+ *      barrier.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D69F5 ff7 StartRemedyTargets */
+void StartRemedyTargets(int targets, int actor)
 {
-    int local_4i;
+    int count;
 
-    local_4i = func_005BFDEF(arg0);
-    D_00C30968 = local_4i - 1 ? 3 : 6;
-    func_005BFCAE(arg0, arg1, local_4i <= 3 ? 0 : 10, (int)func_005D6A51);
-    D_00BF7620 = 0;
+    count = CountTargets(targets);
+    remedySparkleCount = count - 1 ? 3 : 6;
+    ForEachTarget(targets, actor, count <= 3 ? 0 : 10, (int)StartRemedyBurst);
+    barrierTargets = 0;
 }
 
-/* @draft 0x005D6A51 ff7 func_005D6A51 */
-void func_005D6A51(int arg0)
+/* WHAT IT DOES: Starts the burst of a Remedy on one target and plays its sound.
+ * HOW: Keeps the target and the place of its middle in the task.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D6A51 ff7 StartRemedyBurst */
+void StartRemedyBurst(int target)
 {
-    S_005D6A51_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005D6A51_m4 *)(func_005BEBC0((int)func_005D6ACB) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 8));
-    local_4i->f0A = 0;
-    func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 8)), 139);
+    task = &effectTasks[StartEffectTask((int)ThrowRemedySparkles)];
+    task->x = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 8));
+    task->valueA = 0;
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 8)), 139);
 }
 
-/* @draft 0x005D6ACB ff7 func_005D6ACB */
-void func_005D6ACB(void)
+/* WHAT IT DOES: Throws sparkles out of the middle of a target for 10 frames.
+ * HOW: The sparkles of one frame are spread evenly around the circle from a random angle on.
+ *      Size, speed and spin are random. Then the target is told that it was hit.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task and new sparkle tasks are changed. */
+/* @implements 0x005D6ACB ff7 ThrowRemedySparkles */
+void ThrowRemedySparkles(void)
 {
-    S_005D6ACB_m14 *local_14i;
-    P_00A21A58 *local_10d;
-    int local_Cf;
-    int unused_8m;
-    S_005D6ACB_m4 *local_4i;
+    ShownEffectTask *sparkle;
+    EffectScratchWork *notUsed;
+    int i;
+    int unused;
+    EffectTask *oneTask;
 
-    local_4i = (S_005D6ACB_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10d = func_00660AC0(0);
-    if (D_00DB2454) {
+    oneTask = &effectTasks[currentEffectTask];
+    notUsed = (EffectScratchWork *)GetScratchpad(0);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 10) {
-            D_00C30972 = rand() & 0xfff;
-            for (local_Cf = 0; local_Cf < D_00C30968; local_Cf++) {
-                local_14i = (S_005D6ACB_m14 *)(func_005BEBC0((int)func_005D6C26) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_14i + 8) = *(Block8 *)((char *)local_4i + 8);
-                local_14i->f1A = rand() % 0x2000 + 0x1000;
-                *(Block8 *)((char *)local_14i + 16) = *(Block8 *)D_00C30970;
-                local_14i->f18 = (rand() % 400 + 100) * 16;
-                local_14i->f1C = rand() % 100 - 50;
-                D_00C30972 += 0x1000 / D_00C30968;
+        if (oneTask->frame < 10) {
+            remedySparkleAngleY = rand() & 0xfff;
+            for (i = 0; i < remedySparkleCount; i++) {
+                sparkle = (ShownEffectTask *)&effectTasks[StartEffectTask((int)MoveRemedySparkle)];
+                *(Block8 *)((char *)sparkle + 8) = *(Block8 *)((char *)oneTask + 8);
+                sparkle->stepD = rand() % 0x2000 + 0x1000;
+                *(Block8 *)((char *)sparkle + 16) = *(Block8 *)remedySparkleAngles;
+                sparkle->valueD = (rand() % 400 + 100) * 16;
+                sparkle->valueE = rand() % 100 - 50;
+                remedySparkleAngleY += 0x1000 / remedySparkleCount;
             }
         } else {
-            func_005C00C8(local_4i->f04);
-            local_4i->f00 = 0xffff;
+            ShowTargetHit(oneTask->x);
+            oneTask->state = 0xffff;
         }
-        local_4i->f02++;
+        oneTask->frame++;
     }
 }
 
-/* @draft 0x005D6C26 ff7 func_005D6C26 */
-void func_005D6C26(void)
+/* WHAT IT DOES: Draws one sparkle of a Remedy and moves it on.
+ * HOW: Draws the picture of the frame, then turns the speed by the angles of the sparkle and
+ *      adds a sixteenth of it to the place. The speed goes down by an eighth each frame, and
+ *      one angle swings towards a quarter turn, so the way bends. Ends after 17 frames.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the sparkle is drawn and moved. */
+/* @implements 0x005D6C26 ff7 MoveRemedySparkle */
+void MoveRemedySparkle(void)
 {
-    S_005D2B8F_C *local_10i;
-    P_00BADF18 *local_Cd;
-    S_005D6C26_m8 *local_8e;
-    int unused_4m;
+    PsxMatrix *turnMatrix;
+    PointWork *step;
+    MovingEffectTask *task;
+    int unused;
 
-    local_8e = (S_005D6C26_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cd = (P_00BADF18 *)func_00660AC0(0);
-    local_10i = (S_005D2B8F_C *)((int)local_Cd + 8);
-    D_008F5104 = D_008F5118[local_8e->f02];
-    func_005D2AB4((P_009E5084 *)((int)local_8e + 8), local_8e->f1A, 0);
-    D_008F5110 = func_00428470(1, D_0099F688);
-    func_005D2532((S_005D2532_8 *)D_008F5100, D_00BD27D8 + 112, 12, 0);
-    if (!D_00DB2454) {
-        local_8e->f02++;
-        if (local_8e->f02 >= 17) {
-            local_8e->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    step = (PointWork *)GetScratchpad(0);
+    turnMatrix = (PsxMatrix *)((int)step + 8);
+    remedySpriteColumn = remedySparkleColumns[task->frame];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), task->stepD, 0);
+    remedySpriteTexture = GetBattleTexture(1, battleResources);
+    DrawEffectSprite((SpriteRectRequest *)remedySprite, battleOrderingTable + 112, 12, 0);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 17) {
+            task->state = 0xffff;
         } else {
-            local_Cd->f00 = local_8e->f18;
-            local_Cd->f02 = 0;
-            local_Cd->f04 = 0;
-            func_00662598((P_009E5084 *)((int)local_8e + 16), local_10i);
-            func_006617FF(local_10i, (P_009E5084 *)local_Cd, local_Cd);
-            local_8e->f08 += local_Cd->f00 >> 4;
-            local_8e->f0A += local_Cd->f02 >> 4;
-            local_8e->f0C += local_Cd->f04 >> 4;
-            local_8e->f18 -= local_8e->f18 >> 3;
-            local_8e->f14 += -0x400 - local_8e->f14 >> 2;
-            local_8e->f10 += local_8e->f1C;
+            step->x = task->valueD;
+            step->y = 0;
+            step->z = 0;
+            PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 16), turnMatrix);
+            PsxApplyMatrixSV(turnMatrix, (EffectScratchVector *)step, step);
+            task->z += step->x >> 4;
+            task->valueA += step->y >> 4;
+            task->stepX += step->z >> 4;
+            task->valueD -= task->valueD >> 3;
+            task->valueC += -0x400 - task->valueC >> 2;
+            task->stepZ += task->target;
         }
     }
 }

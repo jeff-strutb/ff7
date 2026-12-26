@@ -1,43 +1,59 @@
 #include "game.h"
 
-/* @draft 0x006F97D0 ff7 func_006F97D0 */
-void func_006F97D0(void)
+/* WHAT IT DOES: Sets the start values of the sixth menu screen, Order, which is never opened:
+ *      the order is changed in the main menu itself.
+ * HOW: Fills two cursors with three visible rows each; the second list has nine.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F97D0 ff7 OpenOrderScreen */
+void OpenOrderScreen(void)
 {
-    int unused_20g[8];
+    int unused[8];
 
-    func_006EAEF0((S_006EAEF0_8 *)D_00DBB9B8, 0, 0, 1, 3, 0, 0, 1, 3, 0, 0, 0, 1, 0, 0);
-    func_006EAEF0((S_006EAEF0_8 *)D_00DBB9F0, 0, 0, 1, 3, 0, 0, 1, 9, 0, 0, 0, 0, 0, 0);
-    D_00911BE0 = 0;
+    InitMenuCursor((MenuCursor *)orderScreenCursor, 0, 0, 1, 3, 0, 0, 1, 3, 0, 0, 0, 1, 0, 0);
+    InitMenuCursor((MenuCursor *)orderListCursor, 0, 0, 1, 3, 0, 0, 1, 9, 0, 0, 0, 0, 0, 0);
+    orderCursorNumber = 0;
 }
 
-/* @draft 0x006F9836 ff7 func_006F9836 */
-void func_006F9836(void)
+/* WHAT IT DOES: Runs the unused order screen for one frame.
+ * HOW: Draws the title, two windows and a hand that moves over three rows. The button that
+ *      chooses does nothing; the one that cancels goes back to the main menu. It is drawn only
+ *      for the 640 by 480 screen.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F9836 ff7 RunOrderScreen */
+void RunOrderScreen(void)
 {
-    int unused_30a[4];
-    int local_20p;
-    int unused_1Cj[7];
+    int notUsed[4];
+    int i;
+    int unused[7];
 
-    func_006BFA66(D_00DB27F8);
-    switch (D_00911BE0) {
+    DrawMenuTitle(menuTitleNumber);
+    switch (orderCursorNumber) {
     case 0:
-        func_006E1578(0, D_00911BF2 + D_00DBB9BC * 64 + 32, 0);
+        DrawMenuHand(0, orderListTop + orderScreenCursorRow * 64 + 32, 0);
     }
-    func_006EBCC3(16, 11, D_00911BF8, 7, 0);
-    for (local_20p = 0; local_20p < 2; local_20p++) {
-        func_006DDEE0((P_00DC5CF8 *)((int)D_00911BE8 + local_20p * 8), 0.0f);
+    DrawMenuText(16, 11, orderTitleText, 7, 0);
+    for (i = 0; i < 2; i++) {
+        DrawMenuWindow((MenuRects *)((int)orderWindows + i * 8), 0.0f);
     }
-    func_006EAF72((S_006EAF72_8 *)(D_00911BE0 * 56 + (int)D_00DBB9B8));
-    switch (D_00911BE0) {
+    MoveMenuCursor((MenuCursor *)(orderCursorNumber * 56 + (int)orderScreenCursor));
+    switch (orderCursorNumber) {
     case 0:
-        func_0041AAE4(32);
+        AreButtonsPressed(32);
     }
-    if (func_006EB5B1(64)) {
-        func_006BF9D2(5, 0);
-        func_006BCCAE(0);
+    if (IsMenuButtonRepeated(64)) {
+        StartMenuTransition(5, 0);
+        SetMenuScreen(0);
     }
 }
 
-/* @draft 0x006F9919 ff7 func_006F9919 */
-void func_006F9919(void)
+/* WHAT IT DOES: Does nothing. It stands behind the two routines of the order screen; purpose
+ *      not known.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F9919 ff7 IdleOrderScreen */
+void IdleOrderScreen(void)
 {
 }

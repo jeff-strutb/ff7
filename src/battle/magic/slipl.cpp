@@ -1,207 +1,247 @@
 #include "game.h"
 
-/* @draft 0x00588C80 ff7 func_00588C80 */
-void func_00588C80(void)
+/* WHAT IT DOES: Loads the one model of the spell Sleepel.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the files of the folder MAGIC/SLIPL with keep kind 0.
+ * Entry: nothing.
+ * Exit: the drawing set of Sleepel is loaded. */
+/* @implements 0x00588C80 ff7 LoadSleepelEffect */
+void LoadSleepelEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestRoom[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00BA383C) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_008A9F30;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/SLIPL", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BA383C, local_18e);
+    if (battleResources && !sleepelDrawings) {
+        fileCount = 1;
+        files = sleepelFiles;
+        resourcePart = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("MAGIC/SLIPL", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&sleepelDrawings, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00588D10 ff7 func_00588D10 */
-void func_00588D10(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Sleepel.
+ * HOW: Hands over to the routine that starts the tasks.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x00588D10 ff7 StartSleepelEffect */
+void StartSleepelEffect(int targets, int caster)
 {
-    func_00588D25(arg0, arg1);
+    StartSleepelTasks(targets, caster);
 }
 
-/* @draft 0x00588D25 ff7 func_00588D25 */
-void func_00588D25(int arg0, int arg1)
+/* WHAT IT DOES: Starts Sleepel on every target of the spell and plays its sound.
+ * HOW: Loads the model if needed. The targets follow each other with a pause of one frame. One
+ *      task changes the packet buffer of the effects each frame. The sound comes from the side
+ *      where the targets stand.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x00588D25 ff7 StartSleepelTasks */
+void StartSleepelTasks(int targets, int caster)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_00588C80();
-    func_005BFCAE(arg0, arg1, 1, (int)func_00588D7C);
-    func_005BFF63(32, func_005C00A2(arg0), 73);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    LoadSleepelEffect();
+    ForEachTarget(targets, caster, 1, (int)StartSleepelOnTarget);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 73);
 }
 
-/* @draft 0x00588D7C ff7 func_00588D7C */
-void func_00588D7C(int arg0)
+/* WHAT IT DOES: Starts the rising sign and the sparkles of Sleepel for one target.
+ * HOW: The sign starts at half the height of the body part effects are aimed at, twice the
+ *      target's radius away, 1900 at most. It comes in by a 38th of that each frame and rises
+ *      by at least 22. It begins at a quarter of its size and grows by 188 each frame. The
+ *      sparkles are as large as the two sizes of the target's shadow together, 0x1000 at least.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x00588D7C ff7 StartSleepelOnTarget */
+void StartSleepelOnTarget(int target)
 {
-    S_00588D7C_m18 *local_18i;
-    S_00588D7C_m14 *local_14e;
-    int unused_10k[3];
-    int local_4i;
+    MovingEffectTask *sign;
+    ShownEffectTask *sparkles;
+    int unused[3];
+    int value;
 
-    local_18i = (S_00588D7C_m18 *)(func_005BEBC0((int)func_00588F75) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_18i + 4));
-    local_18i->f06 -= local_18i->f06 >> 1;
-    local_18i->f0E = 0;
-    local_18i->f0C = 0;
-    local_18i->f10 = D_00BD2828[arg0].f12 * 2;
-    if (local_18i->f10 > 0x76c) {
-        local_18i->f10 = 0x76c;
+    sign = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSleepelSign)];
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)sign + 4));
+    sign->y -= sign->y >> 1;
+    sign->stepY = 0;
+    sign->stepX = 0;
+    sign->stepZ = battleActorStates[target].bodyRadius * 2;
+    if (sign->stepZ > 0x76c) {
+        sign->stepZ = 0x76c;
     }
-    local_4i = local_18i->f10 / 38;
-    local_18i->f12 = local_4i <= 0 ? 1 : local_4i;
-    local_4i = -(local_18i->f06 * 3 / 55);
-    local_18i->f14 = local_4i < 22 ? 22 : local_4i;
-    local_18i->f16 = 0x400;
-    local_4i = 188;
-    local_18i->f18 = local_4i < 32 ? 32 : local_4i;
-    local_18i->f1A = arg0;
-    local_14e = (S_00588D7C_m14 *)(func_005BEBC0((int)func_0058929B) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_14e + 4) = *(Block8 *)((char *)local_18i + 4);
-    local_14e->f10 = D_00BD2828[arg0].f12;
-    local_14e->f12 = local_14e->f10 * 2;
-    local_14e->f14 = D_00BD2828[arg0].f08 + D_00BD2828[arg0].f0A;
-    local_14e->f14 = local_14e->f14 < 0x1000 ? 0x1000 : local_14e->f14;
+    value = sign->stepZ / 38;
+    sign->valueB = value <= 0 ? 1 : value;
+    value = -(sign->y * 3 / 55);
+    sign->valueC = value < 22 ? 22 : value;
+    sign->stepC = 0x400;
+    value = 188;
+    sign->valueD = value < 32 ? 32 : value;
+    sign->stepD = target;
+    sparkles = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunSleepelSparkles)];
+    *(Block8 *)((char *)sparkles + 4) = *(Block8 *)((char *)sign + 4);
+    sparkles->stepZ = battleActorStates[target].bodyRadius;
+    sparkles->valueB = sparkles->stepZ * 2;
+    sparkles->valueC = battleActorStates[target].shadowScaleX + battleActorStates[target].shadowScaleZ;
+    sparkles->valueC = sparkles->valueC < 0x1000 ? 0x1000 : sparkles->valueC;
 }
 
-/* @draft 0x00588F75 ff7 func_00588F75 */
-void func_00588F75(void)
+/* WHAT IT DOES: Draws the sign of Sleepel, which circles the target, comes nearer and rises
+ *      above it.
+ * HOW: Goes round by a sixteenth of a circle each frame and turns about itself as fast, more
+ *      slowly from frame 32. Gets brighter over the first 6 frames. From frame 38, when the hit
+ *      is shown, it rises twice as fast, grows faster and fades. The task ends on frame 55.
+ *      Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00588F75 ff7 DrawSleepelSign */
+void DrawSleepelSign(void)
 {
-    s16 local_70i[2];
-    s16 local_6C;
-    S_00588F75_m68 *local_68g;
-    s16 local_64h[2];
-    s16 local_60e;
-    int local_5Ci[8];
-    int local_3Cg[4];
-    int local_2Ch[1];
-    int local_28b[2];
-    int unused_20m;
-    s16 local_1Cc[2];
-    s16 local_18a;
-    S_005D1B14_8 *local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    s16 offsetHere[2];
+    s16 offsetZ;
+    int orbitMatrix[8];
+    int modelMatrix[4];
+    int theMatrixShift[1];
+    int theShiftYZ[2];
+    int unused;
+    s16 thisOrbitTurn[2];
+    s16 orbitTurnZHeld;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_68g = (S_00588F75_m68 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_70i[0] = 0x800;
-    local_70i[1] = local_68g->f0C + 0x400;
-    local_6C = 0;
-    func_00662598((P_009E5084 *)(int)local_70i, (S_005D2B8F_C *)(int)local_3Cg);
-    local_1Cc[0] = 0;
-    local_1Cc[1] = local_68g->f0E;
-    local_18a = 0;
-    func_00662598((P_009E5084 *)(int)local_1Cc, (S_005D2B8F_C *)(int)local_5Ci);
-    local_64h[0] = local_68g->f10;
-    local_64h[1] = 0;
-    local_60e = 0;
-    func_006616C7((S_005D2B8F_C *)(int)local_5Ci, (P_009E5084 *)(int)local_64h, (S_006616C7_10 *)(int)(char *)((char *)local_2Ch + 2));
-    *(int *)((char *)local_2Ch + 2) += local_68g->f04;
-    *(int *)((char *)local_28b + 2) += local_68g->f06;
-    *(int *)((char *)local_28b + 6) += local_68g->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Cg, (S_00660E0B_8 *)(int)local_5Ci);
-    local_8i = local_68g->f16;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_5Ci, (P_00A97BB4 *)(int)&local_10o);
-    func_00663133((S_00663133_8 *)(int)local_5Ci);
-    func_006631C7((S_00660E0B_8 *)(int)local_5Ci);
-    local_14n->f00 = func_00688905(0, D_00BA383C);
-    local_14n->f04 = 8;
-    local_14n->f08 = 0;
-    local_14n->f0A = 128;
-    local_14n->f0C = 32;
-    local_14n->f0E = 0;
-    if (local_68g->f02 < 6) {
-        local_14n->f0A -= (6 - local_68g->f02) * 21;
-    } else if (local_68g->f02 >= 38) {
-        local_14n->f0A -= (local_68g->f02 - 38) * 7;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    theTurn[0] = 0x800;
+    theTurn[1] = task->stepX + 0x400;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)modelMatrix);
+    thisOrbitTurn[0] = 0;
+    thisOrbitTurn[1] = task->stepY;
+    orbitTurnZHeld = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)thisOrbitTurn, (PsxMatrix *)orbitMatrix);
+    offsetHere[0] = task->stepZ;
+    offsetHere[1] = 0;
+    offsetZ = 0;
+    PsxApplyMatrix((PsxMatrix *)orbitMatrix, (EffectScratchVector *)offsetHere, (PsxVectorResult *)((char *)theMatrixShift + 2));
+    *(int *)((char *)theMatrixShift + 2) += task->x;
+    *(int *)((char *)theShiftYZ + 2) += task->y;
+    *(int *)((char *)theShiftYZ + 6) += task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)orbitMatrix);
+    scaleZ = task->stepC;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)orbitMatrix, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)orbitMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)orbitMatrix);
+    request->model = GetDrawingOfSet(0, sleepelDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame < 6) {
+        request->fade -= (6 - task->frame) * 21;
+    } else if (task->frame >= 38) {
+        request->fade -= (task->frame - 38) * 7;
     }
-    D_00C10118 = func_005D1B14(local_14n, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_68g->f02 >= 55) {
-        local_68g->f00 = 0xffff;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 55) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_68g->f02 == 38) {
-            func_005C00C8(local_68g->f1A);
+        if (task->frame == 38) {
+            ShowTargetHit(task->stepD);
         }
-        local_68g->f0C -= 256;
-        if (local_68g->f02 >= 32) {
-            local_68g->f0C += (local_68g->f02 - 32) * 11;
+        task->stepX -= 256;
+        if (task->frame >= 32) {
+            task->stepX += (task->frame - 32) * 11;
         }
-        local_68g->f0E -= 256;
-        local_68g->f10 -= local_68g->f12;
-        if (local_68g->f10 <= 0) {
-            local_68g->f10 = 0;
+        task->stepY -= 256;
+        task->stepZ -= task->valueB;
+        if (task->stepZ <= 0) {
+            task->stepZ = 0;
         }
-        local_68g->f06 -= local_68g->f14;
-        if (local_68g->f02 >= 38) {
-            local_68g->f06 -= local_68g->f14;
+        task->y -= task->valueC;
+        if (task->frame >= 38) {
+            task->y -= task->valueC;
         }
-        local_68g->f16 += local_68g->f18;
-        if (local_68g->f02 >= 38) {
-            local_68g->f16 += local_68g->f18 >> 1;
+        task->stepC += task->valueD;
+        if (task->frame >= 38) {
+            task->stepC += task->valueD >> 1;
         }
-        local_68g->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0058929B ff7 func_0058929B */
-void func_0058929B(void)
+/* WHAT IT DOES: Starts the sparkles of Sleepel round the target.
+ * HOW: From frame 9 to 31 it starts two sparkles a frame at random places within the target's
+ *      radius, then it ends. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058929B ff7 RunSleepelSparkles */
+void RunSleepelSparkles(void)
 {
-    S_0058929B_mC *local_Cb;
-    S_0058929B_m8 *local_8;
-    int local_4i;
+    ShownEffectTask *thisTask;
+    ShownEffectTask *sparkle;
+    int index;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_Cb = (S_0058929B_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_Cb->f02 > 8) {
-            for (local_4i = 0; local_4i < 2; local_4i++) {
-                local_8 = (S_0058929B_m8 *)(func_005BEBC0((int)func_005893D1) * 32 + (int)&D_00BECDC8[0].f00);
-                local_8->f04 = local_Cb->f04 + rand() % local_Cb->f12 - local_Cb->f10;
-                local_8->f06 = local_Cb->f06 + rand() % local_Cb->f12 - local_Cb->f10;
-                local_8->f08 = local_Cb->f08 + rand() % local_Cb->f12 - local_Cb->f10;
-                local_8->f14 = local_Cb->f14;
-                local_8->f12 = local_8->f14;
+        thisTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        if (thisTask->frame > 8) {
+            for (index = 0; index < 2; index++) {
+                sparkle = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawSleepelSparkle)];
+                sparkle->x = thisTask->x + rand() % thisTask->valueB - thisTask->stepZ;
+                sparkle->y = thisTask->y + rand() % thisTask->valueB - thisTask->stepZ;
+                sparkle->z = thisTask->z + rand() % thisTask->valueB - thisTask->stepZ;
+                sparkle->valueC = thisTask->valueC;
+                sparkle->valueB = sparkle->valueC;
             }
         }
-        if (local_Cb->f02 > 30) {
-            local_Cb->f00 = 0xffff;
+        if (thisTask->frame > 30) {
+            thisTask->state = 0xffff;
         }
-        local_Cb->f02++;
+        thisTask->frame++;
     }
 }
 
-/* @draft 0x005893D1 ff7 func_005893D1 */
-void func_005893D1(void)
+/* WHAT IT DOES: Draws one sparkle of Sleepel.
+ * HOW: Shows seven pictures of the first effect sheet, one each frame, each 32 to the right of
+ *      the last. The picture faces the camera.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005893D1 ff7 DrawSleepelSparkle */
+void DrawSleepelSparkle(void)
 {
-    S_005893D1_m8 *local_8a;
-    int unused_4m;
+    ShownEffectTask *sparkle;
+    int unused;
 
-    local_8a = (S_005893D1_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008A9F4C = local_8a->f02 * 32;
-    D_008A9F60 = local_8a->f12;
-    D_008A9F68 = local_8a->f14;
-    func_005D2A15((P_009E5084 *)((int)local_8a + 4), -(local_8a->f12 >> 4), (S_005D2B8F_C *)&D_008A9F60);
-    func_00663133((S_00663133_8 *)&D_008A9F60);
-    func_006631C7((S_00660E0B_8 *)&D_008A9F60);
-    D_008A9F58 = func_00428470(1, D_0099F688);
-    func_005D2532((S_005D2532_8 *)D_008A9F48, D_00BD27D8 + 112, 12, 0);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        if (local_8a->f02 >= 7) {
-            local_8a->f00 = 0xffff;
+    sparkle = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    sleepelSparkleTextureLeft = sparkle->frame * 32;
+    sleepelSparkleMatrix = sparkle->valueB;
+    sleepelSparkleHeight = sparkle->valueC;
+    PlaceBillboard((EffectScratchVector *)((int)sparkle + 4), -(sparkle->valueB >> 4), (PsxMatrix *)&sleepelSparkleMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&sleepelSparkleMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&sleepelSparkleMatrix);
+    sleepelSparkleTexture = GetBattleTexture(1, battleResources);
+    DrawEffectSprite((SpriteRectRequest *)sleepelSparkleRequest, battleOrderingTable + 112, 12, 0);
+    if (!battlePaused) {
+        sparkle->frame++;
+        if (sparkle->frame >= 7) {
+            sparkle->state = 0xffff;
         }
     }
 }

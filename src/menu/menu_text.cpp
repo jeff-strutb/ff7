@@ -1,90 +1,108 @@
 #include "game.h"
 
-/* @draft 0x006C3DE0 ff7 func_006C3DE0 */
-void func_006C3DE0(u8 *arg0, s8 *arg1)
+/* WHAT IT DOES: Turns the plain name of a key into letters of the menu.
+ * HOW: Each letter is 32 less than in ASCII; 255 ends the text.
+ * Entry: place for the letters, the plain text.
+ * Exit: nothing. */
+/* @implements 0x006C3DE0 ff7 EncodeInputName */
+void EncodeInputName(u8 *letters, s8 *plainText)
 {
-    int local_4i;
+    int letter;
 
-    local_4i = 0;
-    while (arg1[local_4i]) {
-        arg0[local_4i] = *(u8 *)((char *)arg1 + local_4i) - 32;
-        local_4i++;
+    letter = 0;
+    while (plainText[letter]) {
+        letters[letter] = *(u8 *)((char *)plainText + letter) - 32;
+        letter++;
     }
-    arg0[local_4i] = 255;
+    letters[letter] = 255;
 }
 
-/* @draft 0x006C3E25 ff7 func_006C3E25 */
-void func_006C3E25(void)
+/* WHAT IT DOES: Copies the current assignment of keys and buttons to the one that is changed.
+ * HOW: 300 bytes from the second number on.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006C3E25 ff7 StartBindingEdit */
+void StartBindingEdit(void)
 {
-    *(Block300 *)((char *)D_00DB2B6C + 4) = *(Block300 *)((char *)D_00999C94 + 4);
+    *(Block300 *)((char *)editedBindings + 4) = *(Block300 *)((char *)inputBindings + 4);
 }
 
-/* @draft 0x006C3E3F ff7 func_006C3E3F */
-void func_006C3E3F(void)
+/* WHAT IT DOES: Makes the changed assignment the current one and the player's own.
+ * HOW: Copies 300 bytes to both.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006C3E3F ff7 ApplyBindingEdit */
+void ApplyBindingEdit(void)
 {
-    *(Block300 *)((char *)D_00999C94 + 4) = *(Block300 *)((char *)D_00DB2B6C + 4);
-    *(Block300 *)D_00DB2970 = *(Block300 *)((char *)D_00DB2B6C + 4);
+    *(Block300 *)((char *)inputBindings + 4) = *(Block300 *)((char *)editedBindings + 4);
+    *(Block300 *)customBindings = *(Block300 *)((char *)editedBindings + 4);
 }
 
-/* @draft 0x006C3E6A ff7 func_006C3E6A */
-int func_006C3E6A(int arg0)
+/* WHAT IT DOES: Reads the key or pad button the player wants to assign.
+ * HOW: For the keyboard it takes the first key that went down among the waiting events. For the
+ *      pad it asks two buttons through the current assignment and the four directions and
+ *      buttons 2 to 10 from the state of the joystick. Codes of the pad begin at 227.
+ * Entry: 1 for the keyboard, 2 for the pad.
+ * Exit: the code, or 0 when nothing was pressed. */
+/* @implements 0x006C3E6A ff7 ReadBindingInput */
+int ReadBindingInput(int device)
 {
-    P_00999DCC *local_Cb;
-    S_0070E8D0_m14 *local_8;
-    int local_4i;
+    JoystickState *joystick;
+    InputEvent *keyEvent;
+    int eventNumber;
 
-    switch (arg0) {
+    switch (device) {
     case 1:
-        for (local_4i = 0; local_4i < func_0041F6D6(); local_4i++) {
-            local_8 = func_0041F565();
-            if (local_8 && local_8->f04 & 0x80) {
-                return local_8->f00;
+        for (eventNumber = 0; eventNumber < CountKeyboardEvents(); eventNumber++) {
+            keyEvent = ReadKeyboardEvent();
+            if (keyEvent && keyEvent->inputValue & 0x80) {
+                return keyEvent->inputCode;
             }
         }
         break;
     case 2:
-        local_Cb = func_0041F748();
-        if (func_0041AAE4((int)D_00800000)) {
+        joystick = ReadJoystickState();
+        if (AreButtonsPressed(0x800000)) {
             return 235;
         }
-        if (func_0041AAE4(0x1000000)) {
+        if (AreButtonsPressed(0x1000000)) {
             return 237;
         }
-        if (local_Cb) {
-            if (local_Cb->f08) {
+        if (joystick) {
+            if (joystick->isUp) {
                 return 227;
             }
-            if (local_Cb->f0C) {
+            if (joystick->isDown) {
                 return 228;
             }
-            if (local_Cb->f10) {
+            if (joystick->isLeft) {
                 return 229;
             }
-            if (local_Cb->f14) {
+            if (joystick->isRight) {
                 return 230;
             }
-            if (local_Cb->f1C) {
+            if (joystick->button2) {
                 return 236;
             }
-            if (local_Cb->f24) {
+            if (joystick->button4) {
                 return 238;
             }
-            if (local_Cb->f28) {
+            if (joystick->button5) {
                 return 239;
             }
-            if (local_Cb->f2C) {
+            if (joystick->button6) {
                 return 240;
             }
-            if (local_Cb->f30) {
+            if (joystick->button7) {
                 return 241;
             }
-            if (local_Cb->f34) {
+            if (joystick->button8) {
                 return 242;
             }
-            if (local_Cb->f38) {
+            if (joystick->button9) {
                 return 243;
             }
-            if (local_Cb->f3C) {
+            if (joystick->button10) {
                 return 244;
             }
         }
@@ -92,142 +110,154 @@ int func_006C3E6A(int arg0)
     return 0;
 }
 
-/* @draft 0x006C3FEB ff7 func_006C3FEB */
-void func_006C3FEB(void)
+/* WHAT IT DOES: Sets the start values of the screen that assigns keys and pad buttons.
+ * HOW: A cursor of two columns and 14 rows, and a copy of the current assignment.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006C3FEB ff7 OpenButtonScreen */
+void OpenButtonScreen(void)
 {
-    func_006EAEF0((S_006EAEF0_8 *)&D_00DB2938, 0, 0, 2, 14, 0, 0, 2, 14, 0, 0, 0, 1, 0, 0);
-    D_00DB2C9C = 0;
-    D_00DB2CA0 = 0;
-    func_006C3E25();
+    InitMenuCursor((MenuCursor *)&bindingCursorColumn, 0, 0, 2, 14, 0, 0, 2, 14, 0, 0, 0, 1, 0, 0);
+    bindingState = 0;
+    bindingFrames = 0;
+    StartBindingEdit();
 }
 
-/* @draft 0x006C4032 ff7 func_006C4032 */
-void func_006C4032(int *arg0)
+/* WHAT IT DOES: Draws the screen that assigns keys and pad buttons and reads its input.
+ * HOW: For each of the 14 buttons it shows the name of the key and of the pad button; the one
+ *      that waits for input has a raised box. The button that confirms starts waiting; the next
+ *      key or pad button is taken. When that code belonged to another button already, the two
+ *      are exchanged, and both columns are searched for it. The button that cancels takes the
+ *      assignment over and leaves. The number of a button is found by shifting its bit down.
+ * Entry: place for the answer.
+ * Exit: nothing; the answer is set to 1 when the screen is left. */
+/* @implements 0x006C4032 ff7 RunButtonScreen */
+void RunButtonScreen(int *isFinished)
 {
-    int local_5Cl;
-    int local_58j;
-    int local_54g;
-    int local_50h;
-    int local_4Ch;
-    int local_48f;
-    int local_44c;
-    int local_40e;
-    int local_3Ce;
-    int local_38b[7];
-    int local_1Cc;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    s16 local_8i[2];
-    s16 local_4i[2];
+    int otherRow;
+    int myOtherButton;
+    int rowLow;
+    int lowLabel;
+    int columnLow;
+    int cellRow;
+    int labelNow;
+    int column;
+    int pressedCode;
+    int nameLettersUsed[7];
+    int labelX;
+    int curButton;
+    int curUnusedMargin;
+    int oneNameWidth;
+    int window;
+    s16 boxPlace[2];
+    s16 boxSizeKept[2];
 
-    local_1Cc = 50;
-    local_14n = 50;
-    if (D_00DB28F4 != 1) {
-        for (local_Ck = 0; local_Ck < 2; local_Ck++) {
-            func_006DDEE0((P_00DC5CF8 *)((int)D_0090CC78 + local_Ck * 8), 0.2f);
+    labelX = 50;
+    curUnusedMargin = 50;
+    if (isLowResolution != 1) {
+        for (window = 0; window < 2; window++) {
+            DrawMenuWindow((MenuRects *)((int)buttonScreenWindows + window * 8), 0.2f);
         }
-        func_006EBCC3(200, 75, D_0090C6C2, 4, 0x3dcccccd);
-        func_006EBCC3(400, 75, D_0090C6F4, 4, 0x3dcccccd);
-        for (local_44c = 0; local_44c < 14; local_44c++) {
-            func_006EBCC3(local_1Cc, local_44c * 24 + 124, (char *)((local_44c + 3) * 50 + (int)"0RESS"), 3, 0x3dcccccd);
+        DrawMenuText(200, 75, keyboardColumnTitle, 4, 0x3dcccccd);
+        DrawMenuText(400, 75, joystickColumnTitle, 4, 0x3dcccccd);
+        for (labelNow = 0; labelNow < 14; labelNow++) {
+            DrawMenuText(labelX, labelNow * 24 + 124, (char *)((labelNow + 3) * 50 + (int)("0RESS")), 3, 0x3dcccccd);
         }
-        for (local_40e = 0; local_40e < 2; local_40e++) {
-            for (local_48f = 0; local_48f < 14; local_48f++) {
-                local_18a = 0;
-                while (*(int *)((char *)D_0090CB00 + local_40e * 168 + local_48f * 12 + 8) >> local_18a) {
-                    local_18a++;
+        for (column = 0; column < 2; column++) {
+            for (cellRow = 0; cellRow < 14; cellRow++) {
+                curButton = 0;
+                while (*(int *)((char *)bindingCells + column * 168 + cellRow * 12 + 8) >> curButton) {
+                    curButton++;
                 }
-                func_006C3DE0((u8 *)(int)local_38b, (s8 *)D_0090C728[*(int *)((char *)D_00DB2B6C + local_40e * 100 + local_18a * 4)]);
-                if (local_40e == D_00DB2938 && (local_48f == D_00DB293C && D_00DB2C9C)) {
-                    local_10o = func_006EB662((char *)(int)local_38b);
-                    local_8i[0] = *(int *)((char *)D_0090CB00 + local_40e * 168 + local_48f * 12) - 4;
-                    local_8i[1] = local_48f * 24 + 122;
-                    local_4i[0] = local_10o + 6;
-                    local_4i[1] = 26;
-                    func_006ED2FB((S_006ED2FB_8 *)(int)local_8i, 0x3dcccccd);
+                EncodeInputName((u8 *)nameLettersUsed, (s8 *)inputNames[*(int *)((char *)editedBindings + column * 100 + curButton * 4)]);
+                if (column == bindingCursorColumn && (cellRow == bindingCursorRow && bindingState)) {
+                    oneNameWidth = GetTextWidth((char *)nameLettersUsed);
+                    boxPlace[0] = *(int *)((char *)bindingCells + column * 168 + cellRow * 12) - 4;
+                    boxPlace[1] = cellRow * 24 + 122;
+                    boxSizeKept[0] = oneNameWidth + 6;
+                    boxSizeKept[1] = 26;
+                    DrawRaisedBox((PsxShortVector *)boxPlace, 0x3dcccccd);
                 }
-                func_006EBCC3(*(int *)((char *)D_0090CB00 + local_40e * 168 + local_48f * 12), local_48f * 24 + 124, (char *)(int)local_38b, 7, 0x3dcccccd);
+                DrawMenuText(*(int *)((char *)bindingCells + column * 168 + cellRow * 12), cellRow * 24 + 124, (char *)nameLettersUsed, 7, 0x3dcccccd);
             }
         }
-        func_006E1578(D_00DB2938 * 200 + 155, D_00DB293C * 24 + 129, 0);
-        switch (D_00DB2C9C) {
+        DrawMenuHand(bindingCursorColumn * 200 + 155, bindingCursorRow * 24 + 129, 0);
+        switch (bindingState) {
         case 0:
-            if (D_00DB2CA0 & 0x80) {
-                func_006EBCC3(26, 13, "0RESS", 7, 0x3dcccccd);
+            if (bindingFrames & 0x80) {
+                DrawMenuText(26, 13, "0RESS", 7, 0x3dcccccd);
             } else {
-                func_006EBCC3(26, 13, "0RESS", 7, 0x3dcccccd);
+                DrawMenuText(26, 13, "0RESS", 7, 0x3dcccccd);
             }
             break;
         case 1:
         case 2:
-            func_006EBCC3(26, 13, ".OW", 7, 0x3dcccccd);
+            DrawMenuText(26, 13, ".OW", 7, 0x3dcccccd);
         }
     } else {
-        for (local_Ck = 0; local_Ck < 2; local_Ck++) {
-            func_006E3FDD((P_00DC5CF8 *)((int)D_0090CC88 + local_Ck * 8), 0.2f);
+        for (window = 0; window < 2; window++) {
+            DrawMenuWindowLow((MenuRects *)((int)buttonScreenWindowsLow + window * 8), 0.2f);
         }
-        func_006F0CEA(100, 38, D_0090C6C2, 4, 0x3dcccccd);
-        func_006F0CEA(200, 38, D_0090C6F4, 4, 0x3dcccccd);
-        for (local_50h = 0; local_50h < 14; local_50h++) {
-            func_006F0CEA(local_1Cc >> 1, local_50h * 12 + 58, (char *)((local_50h + 3) * 50 + (int)"0RESS"), 3, 0x3dcccccd);
+        DrawMenuTextLow(100, 38, keyboardColumnTitle, 4, 0x3dcccccd);
+        DrawMenuTextLow(200, 38, joystickColumnTitle, 4, 0x3dcccccd);
+        for (lowLabel = 0; lowLabel < 14; lowLabel++) {
+            DrawMenuTextLow(labelX >> 1, lowLabel * 12 + 58, (char *)((lowLabel + 3) * 50 + (int)("0RESS")), 3, 0x3dcccccd);
         }
-        for (local_4Ch = 0; local_4Ch < 2; local_4Ch++) {
-            for (local_54g = 0; local_54g < 14; local_54g++) {
-                local_18a = 0;
-                while (*(int *)((char *)D_0090CB00 + local_4Ch * 168 + local_54g * 12 + 8) >> local_18a) {
-                    local_18a++;
+        for (columnLow = 0; columnLow < 2; columnLow++) {
+            for (rowLow = 0; rowLow < 14; rowLow++) {
+                curButton = 0;
+                while (*(int *)((char *)bindingCells + columnLow * 168 + rowLow * 12 + 8) >> curButton) {
+                    curButton++;
                 }
-                func_006C3DE0((u8 *)(int)local_38b, (s8 *)D_0090C728[*(int *)((char *)D_00DB2B6C + local_4Ch * 100 + local_18a * 4)]);
-                if (local_4Ch == D_00DB2938 && (local_54g == D_00DB293C && D_00DB2C9C)) {
-                    local_10o = func_006F0718((char *)(int)local_38b);
-                    local_8i[0] = (*(int *)((char *)D_0090CB00 + local_4Ch * 168 + local_54g * 12) >> 1) - 2;
-                    local_8i[1] = local_54g * 12 + 57;
-                    local_4i[0] = local_10o + 3;
-                    local_4i[1] = 13;
-                    func_006F23D3((S_006F23D3_8 *)(int)local_8i, 0x3dcccccd);
+                EncodeInputName((u8 *)nameLettersUsed, (s8 *)inputNames[*(int *)((char *)editedBindings + columnLow * 100 + curButton * 4)]);
+                if (columnLow == bindingCursorColumn && (rowLow == bindingCursorRow && bindingState)) {
+                    oneNameWidth = GetTextWidthLow((char *)nameLettersUsed);
+                    boxPlace[0] = (*(int *)((char *)bindingCells + columnLow * 168 + rowLow * 12) >> 1) - 2;
+                    boxPlace[1] = rowLow * 12 + 57;
+                    boxSizeKept[0] = oneNameWidth + 3;
+                    boxSizeKept[1] = 13;
+                    DrawRaisedBoxLow((PsxShortVector *)boxPlace, 0x3dcccccd);
                 }
-                func_006F0CEA(*(int *)((char *)D_0090CB00 + local_4Ch * 168 + local_54g * 12) >> 1, local_54g * 12 + 58, (char *)(int)local_38b, 7, 0x3dcccccd);
+                DrawMenuTextLow(*(int *)((char *)bindingCells + columnLow * 168 + rowLow * 12) >> 1, rowLow * 12 + 58, (char *)nameLettersUsed, 7, 0x3dcccccd);
             }
         }
-        func_006E6F3D(D_00DB2938 * 100 + 77, D_00DB293C * 12 + 61, 0);
-        switch (D_00DB2C9C) {
+        DrawMenuHandLow(bindingCursorColumn * 100 + 77, bindingCursorRow * 12 + 61, 0);
+        switch (bindingState) {
         case 0:
-            if (D_00DB2CA0 & 0x80) {
-                func_006F0CEA(13, 7, "0RESS", 7, 0x3dcccccd);
+            if (bindingFrames & 0x80) {
+                DrawMenuTextLow(13, 7, "0RESS", 7, 0x3dcccccd);
             } else {
-                func_006F0CEA(13, 7, "0RESS", 7, 0x3dcccccd);
+                DrawMenuTextLow(13, 7, "0RESS", 7, 0x3dcccccd);
             }
             break;
         case 1:
         case 2:
-            func_006F0CEA(13, 7, ".OW", 7, 0x3dcccccd);
+            DrawMenuTextLow(13, 7, ".OW", 7, 0x3dcccccd);
         }
     }
-    switch (D_00DB2C9C) {
+    switch (bindingState) {
     case 0:
-        func_006EAF72((S_006EAF72_8 *)&D_00DB2938);
-        if (func_0041AAE4(32)) {
-            func_0073B9CA(1);
-            D_00DB2C9C = D_00DB2938 ? 2 : 1;
-            func_0041F5E8();
-            func_0041A18E(0);
+        MoveMenuCursor((MenuCursor *)&bindingCursorColumn);
+        if (AreButtonsPressed(32)) {
+            PlaySoundEffect(1);
+            bindingState = bindingCursorColumn ? 2 : 1;
+            ClearKeyboardEvents();
+            ReadInputDevices(0);
         } else {
-            if (func_0041AAE4(32)) {
-                func_0073B9CA(1);
-                D_00DB2C9C = D_00DB2938 ? 2 : 1;
-                func_0041F5E8();
-                func_0041A18E(0);
+            if (AreButtonsPressed(32)) {
+                PlaySoundEffect(1);
+                bindingState = bindingCursorColumn ? 2 : 1;
+                ClearKeyboardEvents();
+                ReadInputDevices(0);
             } else {
-                if (func_0041AAE4(64)) {
+                if (AreButtonsPressed(64)) {
                     if (1) {
-                        *arg0 = 1;
-                        func_0073B9CA(4);
-                        func_006C3E3F();
-                        func_0041A18E(0);
+                        *isFinished = 1;
+                        PlaySoundEffect(4);
+                        ApplyBindingEdit();
+                        ReadInputDevices(0);
                     } else {
-                        func_0073B9CA(3);
+                        PlaySoundEffect(3);
                     }
                 }
             }
@@ -235,93 +265,112 @@ void func_006C4032(int *arg0)
         break;
     case 1:
     case 2:
-        local_3Ce = func_006C3E6A(D_00DB2C9C);
-        if (local_3Ce) {
-            local_18a = 0;
-            while (*(int *)((char *)D_0090CB00 + D_00DB2938 * 168 + D_00DB293C * 12 + 8) >> local_18a) {
-                local_18a++;
+        pressedCode = ReadBindingInput(bindingState);
+        if (pressedCode) {
+            curButton = 0;
+            while (*(int *)((char *)bindingCells + bindingCursorColumn * 168 + bindingCursorRow * 12 + 8) >> curButton) {
+                curButton++;
             }
-            local_18a--;
-            for (local_5Cl = 0; local_5Cl < 14; local_5Cl++) {
-                local_58j = 0;
-                while (*(int *)((char *)D_0090CB00 + local_5Cl * 12 + 8) >> local_58j) {
-                    local_58j++;
+            curButton--;
+            for (otherRow = 0; otherRow < 14; otherRow++) {
+                myOtherButton = 0;
+                while (*(int *)((char *)bindingCells + otherRow * 12 + 8) >> myOtherButton) {
+                    myOtherButton++;
                 }
-                local_58j--;
-                if (*(int *)((char *)D_00DB2B6C + local_58j * 4 + 4) == local_3Ce) {
-                    *(int *)((char *)D_00DB2B6C + local_58j * 4 + 4) = *(int *)((char *)D_00DB2B6C + D_00DB2938 * 100 + local_18a * 4 + 4);
+                myOtherButton--;
+                if (*(int *)((char *)editedBindings + myOtherButton * 4 + 4) == pressedCode) {
+                    *(int *)((char *)editedBindings + myOtherButton * 4 + 4) = *(int *)((char *)editedBindings + bindingCursorColumn * 100 + curButton * 4 + 4);
                 }
-                local_58j = 0;
-                while (D_0090CBB0[local_5Cl].f00 >> local_58j) {
-                    local_58j++;
+                myOtherButton = 0;
+                while (joystickBindingButtons[otherRow].buttonMask >> myOtherButton) {
+                    myOtherButton++;
                 }
-                local_58j--;
-                if (D_00DB2BD4[local_58j] == local_3Ce) {
-                    D_00DB2BD4[local_58j] = *(int *)((char *)D_00DB2B6C + D_00DB2938 * 100 + local_18a * 4 + 4);
+                myOtherButton--;
+                if (editedPadBindings[myOtherButton] == pressedCode) {
+                    editedPadBindings[myOtherButton] = *(int *)((char *)editedBindings + bindingCursorColumn * 100 + curButton * 4 + 4);
                 }
             }
-            *(int *)((char *)D_00DB2B6C + D_00DB2938 * 100 + local_18a * 4 + 4) = local_3Ce;
-            func_0041F5E8();
-            func_0041A18E(0);
-            D_00DB2C9C = 0;
-            D_00DB2CA8 = 1;
-            func_0073B9CA(2);
-            D_00DB2CA0 = 0;
+            *(int *)((char *)editedBindings + bindingCursorColumn * 100 + curButton * 4 + 4) = pressedCode;
+            ClearKeyboardEvents();
+            ReadInputDevices(0);
+            bindingState = 0;
+            bindingsChanged = 1;
+            PlaySoundEffect(2);
+            bindingFrames = 0;
         }
     }
-    D_00DB2CA0++;
+    bindingFrames++;
 }
 
-/* @draft 0x006C480B ff7 func_006C480B */
-void func_006C480B(void)
+/* WHAT IT DOES: Makes the player's own assignment of keys and buttons the current one.
+ * HOW: Copies 300 bytes.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006C480B ff7 UseCustomButtons */
+void UseCustomButtons(void)
 {
-    *(Block300 *)((char *)D_00999C94 + 4) = *(Block300 *)D_00DB2970;
+    *(Block300 *)((char *)inputBindings + 4) = *(Block300 *)customBindings;
 }
 
-/* @draft 0x006C4825 ff7 func_006C4825 */
-void func_006C4825(void)
+/* WHAT IT DOES: Writes the assignment of keys and buttons to ff7input.cfg.
+ * HOW: First one byte with the button option, then the 300 bytes. When the file cannot be
+ *      opened nothing happens.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006C4825 ff7 SaveButtonFile */
+void SaveButtonFile(void)
 {
-    u8 local_8a;
-    S_00428FFC_mC *local_4i;
+    u8 buttonMode;
+    int gameFile;
 
-    local_4i = 0;
-    local_8a = D_00DB23FA >> 2 & 3;
-    sprintf((int)D_00DC8AD0, (int)"%sff7input.cfg", (int)D_00991D48);
-    local_4i = func_0067DB47(3, (S_00428FFC_mC *)D_00DC8AD0);
-    if (local_4i) {
-        func_0067DC95(1, (int)&local_8a, (S_0067DC95_10 *)local_4i);
-        func_0067DC95(300, (int)&D_00999C94[0].f04, (S_0067DC95_10 *)local_4i);
-        func_0067D601(local_4i);
+    gameFile = 0;
+    buttonMode = optionFlags >> 2 & 3;
+    sprintf((int)menuFilePath, (int)"%sff7input.cfg", (int)installPath);
+    gameFile = (int)OpenGameFile(3, menuFilePath);
+    if (gameFile) {
+        WriteGameFile(1, (int)&buttonMode, (WrittenGameFile *)gameFile);
+        WriteGameFile(300, (int)&inputBindings[0].buttonCodes, (WrittenGameFile *)gameFile);
+        CloseGameFile((void *)gameFile);
     }
 }
 
-/* @draft 0x006C48AC ff7 func_006C48AC */
-void func_006C48AC(void)
+/* WHAT IT DOES: Reads the assignment of keys and buttons from ff7input.cfg, or takes the
+ *      standard one.
+ * HOW: The file counts only when its first byte is 1. Either way a copy is kept as the player's
+ *      own.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006C48AC ff7 LoadButtonFile */
+void LoadButtonFile(void)
 {
-    u8 local_8a;
-    S_00428FFC_mC *local_4i;
+    u8 buttonMode;
+    int gameFile;
 
-    local_4i = 0;
-    sprintf((int)D_00DC8AD0, (int)"%sff7input.cfg", (int)D_00991D48);
-    local_4i = func_0067DB47(0, (S_00428FFC_mC *)D_00DC8AD0);
-    if (local_4i) {
-        func_0067DB71(1, (int)&local_8a, (S_0067DB71_10 *)local_4i);
-        if (local_8a == 1) {
-            func_0067DB71(300, (int)&D_00999C94[0].f04, (S_0067DB71_10 *)local_4i);
-            D_00DB2CA4 = 1;
+    gameFile = 0;
+    sprintf((int)menuFilePath, (int)"%sff7input.cfg", (int)installPath);
+    gameFile = (int)OpenGameFile(0, menuFilePath);
+    if (gameFile) {
+        ReadGameFile(1, (int)&buttonMode, (GameFile *)gameFile);
+        if (buttonMode == 1) {
+            ReadGameFile(300, (int)&inputBindings[0].buttonCodes, (GameFile *)gameFile);
+            customButtonsLoaded = 1;
         } else {
-            func_0041A8DD();
+            SetDefaultKeyBindings();
         }
-        func_0067D601(local_4i);
+        CloseGameFile((void *)gameFile);
     } else {
-        func_0041A8DD();
+        SetDefaultKeyBindings();
     }
-    *(Block300 *)D_00DB2970 = *(Block300 *)((char *)D_00999C94 + 4);
+    *(Block300 *)customBindings = *(Block300 *)((char *)inputBindings + 4);
 }
 
-/* @draft 0x006C495B ff7 func_006C495B */
-void func_006C495B(void)
+/* WHAT IT DOES: Sets the option for standard or own buttons from what the file said.
+ * HOW: Two bits of the options.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006C495B ff7 ApplyButtonMode */
+void ApplyButtonMode(void)
 {
-    D_00DB23FA &= 0xfff3;
-    D_00DB23FA |= D_00DB2CA4 * 4;
+    optionFlags &= 0xfff3;
+    optionFlags |= customButtonsLoaded * 4;
 }

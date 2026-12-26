@@ -1,629 +1,726 @@
 #include "game.h"
 
-/* @draft 0x0060D780 ff7 func_0060D780 */
-void func_0060D780(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Stores where the field is drawn on the screen and how large.
+ * HOW: Copies the left and upper edge, the width and the height into the view globals.
+ * Entry: left edge, upper edge, width and height in screen pixels.
+ * Exit: nothing. */
+/* @implements 0x0060D780 ff7 SetFieldViewRectangle */
+void SetFieldViewRectangle(int left, int top, int width, int height)
 {
-    D_00CF0890 = arg0;
-    D_00CF0898 = arg2;
-    D_00CF0894 = arg1;
-    D_00CF089C = arg3;
+    fieldViewX = left;
+    fieldViewWidth = width;
+    fieldViewY = top;
+    fieldViewHeight = height;
 }
 
-/* @draft 0x0060D7A7 ff7 func_0060D7A7 */
+/* WHAT IT DOES: Stores the driver kind and the screen mode and works out the field's view,
+ *      scale and middle.
+ * HOW: Mode 2 draws the field at double size, 640 by 448, with the large picture of the
+ *      pointing hand. Mode 0 draws it at 320 by 224 on a screen of that size. Every other mode
+ *      draws it at 320 by 224 in the middle of a 640 by 480 screen, from 160, 120. The size of
+ *      the pointing hand and the place where it is mirrored go with the mode.
+ * Entry: the driver kind and the screen mode.
+ * Exit: nothing. */
+/* @implements 0x0060D7A7 ff7 SetFieldScreenMode */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0060D7A7(int arg0, int arg1)
+void SetFieldScreenMode(int driverKind, int screenMode)
 {
-    D_00CF0888 = arg0;
-    D_008FBAD0 = 1;
-    D_00CF088C = arg1;
-    if (arg1 == 2) {
-        func_0060D780(0, 0, 640, 448);
-        D_00CF08A0 = 2;
-        D_00CF08A4 = 320;
-        D_00CF08A8 = 240;
-        D_00CF08AC = 320;
-        D_00CF08B0 = 224;
-        D_00CF08C8 = 224.0f;
-        D_00CF08CC = 32.0f;
-        D_00CF08C4 = 31.0f;
-        D_00CF08D0 = 0.125f;
-        D_00CF08D4 = 0.969f;
-        D_00CF08B4 = 0;
-        D_00CF08B8 = 0;
-        D_00CF08BC = 580;
-        D_00CF08C0 = 34;
-        strcpy(D_00CF08D8, "hand_1.tim");
+    fieldDriverKind = driverKind;
+    fieldScreenModeSet = 1;
+    fieldScreenMode = screenMode;
+    if (screenMode == 2) {
+        SetFieldViewRectangle(0, 0, 640, 448);
+        fieldPixelScale = 2;
+        projectionCentreX = 320;
+        projectionCentreY = 240;
+        fieldHalfWidth = 320;
+        fieldHalfHeight = 224;
+        fieldProjectionSize = 224.0f;
+        fieldTileSize = 32.0f;
+        pointerSize = 31.0f;
+        pointerTextureWidth = 0.125f;
+        pointerTextureHeight = 0.969f;
+        fieldOriginX = 0;
+        fieldOriginY = 0;
+        pointerFlipX = 580;
+        pointerFlipY = 34;
+        strcpy(pointerTextureName, (const char *)"hand_1.tim");
     } else {
-        D_00CF08A0 = 1;
-        D_00CF08CC = 16.0f;
-        strcpy(D_00CF08D8, "hand.tim");
-        D_00CF08A4 = 160;
-        D_00CF08A8 = 120;
-        D_00CF08AC = 160;
-        D_00CF08B0 = 112;
-        D_00CF08C8 = 224.0f;
-        D_00CF08C4 = 15.0f;
-        D_00CF08D0 = 0.125f;
-        D_00CF08D4 = 0.934f;
-        if (!arg1) {
-            func_0060D780(0, 0, 320, 224);
-            D_00CF08B4 = 0;
-            D_00CF08B8 = 0;
-            D_00CF08BC = 290;
-            D_00CF08C0 = 17;
+        fieldPixelScale = 1;
+        fieldTileSize = 16.0f;
+        strcpy(pointerTextureName, (const char *)"hand.tim");
+        projectionCentreX = 160;
+        projectionCentreY = 120;
+        fieldHalfWidth = 160;
+        fieldHalfHeight = 112;
+        fieldProjectionSize = 224.0f;
+        pointerSize = 15.0f;
+        pointerTextureWidth = 0.125f;
+        pointerTextureHeight = 0.934f;
+        if (!screenMode) {
+            SetFieldViewRectangle(0, 0, 320, 224);
+            fieldOriginX = 0;
+            fieldOriginY = 0;
+            pointerFlipX = 290;
+            pointerFlipY = 17;
         } else {
-            D_00CF08A4 = 320;
-            D_00CF08A8 = 240;
-            func_0060D780(160, 120, 320, 224);
-            D_00CF08B4 = 160;
-            D_00CF08B8 = 120;
-            D_00CF08BC = 450;
-            D_00CF08C0 = 137;
+            projectionCentreX = 320;
+            projectionCentreY = 240;
+            SetFieldViewRectangle(160, 120, 320, 224);
+            fieldOriginX = 160;
+            fieldOriginY = 120;
+            pointerFlipX = 450;
+            pointerFlipY = 137;
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0060D9C9 ff7 func_0060D9C9 */
-void func_0060D9C9(S_0060D9C9_8 *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Frees a small record together with the model it holds.
+ * HOW: Does nothing when there is no record. Nothing is known to call it.
+ * Entry: the record and the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0060D9C9 ff7 FreeFieldModelHolder */
+void FreeFieldModelHolder(FieldModelHolder *holder, GraphicsState *graphicsState)
 {
-    if (arg0) {
-        func_00673D8D(arg0->f0C, arg1);
-        func_0065F610((int)arg0, "C:\\FF7\\field\\src\\ad_app.cpp", 241);
+    if (holder) {
+        FreeModel(holder->model, graphicsState);
+        FreeMemory((int)holder, "C:\\FF7\\field\\src\\ad_app.cpp", 241);
     }
 }
 
-/* @draft 0x0060D9FD ff7 func_0060D9FD */
-S_00428FFC_mC *func_0060D9FD(void)
+/* WHAT IT DOES: Makes a small record of 16 bytes and fills its first three values.
+ * HOW: The memory is cleared, then the three values become the whole numbers 1, 1 and 4,
+ *      written here as the tiny floats with the same bits. The fourth value, the model, stays
+ *      0. Nothing is known to call it.
+ * Entry: nothing.
+ * Exit: the record, or 0 when there is no memory. */
+/* @implements 0x0060D9FD ff7 NewFieldModelHolder */
+FloatVector *NewFieldModelHolder(void)
 {
-    S_00428FFC_mC *local_4i;
+    FloatVector *holder;
 
-    local_4i = func_0065FA29(1, 16, "C:\\FF7\\field\\src\\ad_app.cpp", 249);
-    if (local_4i) {
-        local_4i->f00 = 1e-45f;
-        local_4i->f04 = 1e-45f;
-        local_4i->f08 = 6e-45f;
+    holder = (FloatVector *)AllocateClearedMemory(1, 16, "C:\\FF7\\field\\src\\ad_app.cpp", 249);
+    if (holder) {
+        *(int *)&holder->x = 1;
+        *(int *)&holder->y = 1;
+        *(int *)&holder->z = 4;
     }
-    return local_4i;
+    return holder;
 }
 
-/* @draft 0x0060DA44 ff7 func_0060DA44 */
-void func_0060DA44(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Copies the current field's own drawing settings out of the table of all fields.
+ * HOW: Takes the nearest depth, the light flag, the shifts of the layers and of each of the 18
+ *      models, which models may show, and the colour that clears the screen. It also marks the
+ *      effects of all models as new, holds the flipping back for one frame, sets the tint of
+ *      the fade to black and loads the field's tutorial. Field 389 also stops every sound
+ *      effect.
+ * Entry: the graphics record; fieldNumber says which field.
+ * Exit: nothing. */
+/* @implements 0x0060DA44 ff7 LoadFieldDrawSettings */
+void LoadFieldDrawSettings(GraphicsState *graphicsState)
 {
-    int local_4i;
+    int model;
 
-    for (local_4i = 0; local_4i < 18; local_4i++) {
-        D_00CF0830[local_4i] = 1;
+    for (model = 0; model < 18; model++) {
+        modelEffectNew[model] = 1;
     }
-    arg0->f9A0 = D_00CB3930[D_00CF0B18].f04;
-    *(int *)&D_00CB3928 = arg0->f9A0;
-    D_008FBACC = 1;
-    D_00CF090C = D_00CB3930[D_00CF0B18].f00;
-    D_00CF08F8 = D_00CB3930[D_00CF0B18].f98;
-    D_00CF08FC = D_00CB3930[D_00CF0B18].fA4;
-    D_008FBADC = D_00CB3930[D_00CF0B18].f9C;
-    D_00CF093C = D_00CB3930[D_00CF0B18].fA0;
-    D_00CF1168 = 0;
-    D_00CF116C = D_00CF1168;
-    D_00CF1164 = D_00CF116C;
-    for (local_4i = 0; local_4i < 18; local_4i++) {
-        D_00CF0FE0[local_4i] = *(int *)((char *)D_00CB3930 + D_00CF0B18 * 208 + local_4i * 4 + 8);
-        D_00CF0F98[local_4i] = *(int *)((char *)D_00CB3930 + D_00CF0B18 * 208 + local_4i * 4 + 80);
-        D_00CF10F8[local_4i] = *(s8 *)((char *)D_00CB3930 + D_00CF0B18 * 208 + local_4i + 168);
+    graphicsState->nearPlane = fieldDrawSettings[fieldNumber].nearPlane;
+    *(int *)&fieldNearPlane = graphicsState->nearPlane;
+    fieldFlipHeld = 1;
+    modelLightFlagOff = fieldDrawSettings[fieldNumber].lightFlagOff;
+    layer2ShiftY = fieldDrawSettings[fieldNumber].layer2ShiftDown;
+    layerShiftY = fieldDrawSettings[fieldNumber].layersShiftDown;
+    noCatchUpModel = fieldDrawSettings[fieldNumber].standingModel;
+    keepLastAnimFrame = fieldDrawSettings[fieldNumber].holdsLastFrame;
+    fadeColourBlue = 0;
+    fadeColourGreen = fadeColourBlue;
+    fadeColourRed = fadeColourGreen;
+    for (model = 0; model < 18; model++) {
+        modelShiftY[model] = *(int *)((char *)fieldDrawSettings + fieldNumber * 208 + model * 4 + 8);
+        modelShiftZ[model] = *(int *)((char *)fieldDrawSettings + fieldNumber * 208 + model * 4 + 80);
+        modelMayShow[model] = *(s8 *)((char *)fieldDrawSettings + fieldNumber * 208 + model + 168);
     }
-    D_00CF0910 = D_00CB3930[D_00CF0B18].fBA;
-    D_00CF0C48 = D_00CB3930[D_00CF0B18].fBC;
-    *(Block16 *)&D_00CF0878 = *(Block16 *)((char *)D_00CB3930 + D_00CF0B18 * 208 + 192);
-    func_0063A820(D_00CF0B18);
-    if (D_00CF0B18 == 389) {
-        func_0073BD24();
+    linesStopWhenLocked = fieldDrawSettings[fieldNumber].linesStopLocked;
+    fieldFileRoom = fieldDrawSettings[fieldNumber].unpackedSize;
+    *(Block16 *)&fieldClearBlue = *(Block16 *)((char *)fieldDrawSettings + fieldNumber * 208 + 192);
+    LoadFieldTutorial(fieldNumber);
+    if (fieldNumber == 389) {
+        StopAllSoundEffects();
     }
 }
 
-/* @draft 0x0060DC5D ff7 func_0060DC5D */
-int func_0060DC5D(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes everything a loaded field needs before its first frame: rain, background,
+ *      textures and models.
+ * HOW: Reads the palettes (with both images when no archives are used), takes memory for the
+ *      texture pages, reads the finished background, makes textures from the pages, loads the
+ *      models and lets the player enter. Pages of a field without palettes get two more load
+ *      flags. The condition around the last part is always true.
+ * Entry: the graphics record; the sections of the field are found already.
+ * Exit: 1, or 0 when the models cannot be loaded. */
+/* @implements 0x0060DC5D ff7 SetupFieldScene */
+int SetupFieldScene(GraphicsState *graphicsState)
 {
-    S_00673C7E_8 *local_7C;
-    int unused_78f;
-    int local_74l[29];
+    GraphicsLoadOptions *loadOptions;
+    int unused;
+    int optionRoom[29];
 
-    local_7C = (S_00673C7E_8 *)(int)local_74l;
-    func_00644730(arg0, local_7C);
-    D_00CF0C10 = 0;
-    D_00CF0C14 = 0;
-    D_00CF0C18 = 0;
-    D_00CF0C1C = 0;
-    D_00CF157C = 1;
-    D_008FCA60 = -0x7f000001;
-    D_00CF0938 = 0;
-    if (!D_008FBAD8) {
-        func_0062FA53((int *)D_00CF0AF8);
+    loadOptions = (GraphicsLoadOptions *)optionRoom;
+    InitFieldRain(graphicsState, loadOptions);
+    lastScreenShiftX = 0;
+    lastScreenShiftY = 0;
+    screenShiftX = 0;
+    screenShiftY = 0;
+    fieldSceneMark = 1;
+    fieldTintColour = -0x7f000001;
+    movieViewUsed = 0;
+    if (!fieldUsesArchives) {
+        LoadFieldPaletteAndImages((int *)fieldPaletteSection);
     } else {
-        func_0062F942((int *)D_00CF0AF8);
+        LoadFieldPaletteHeader((int *)fieldPaletteSection);
     }
-    func_0063F194();
-    func_0062B661();
-    func_00661628(0, 0);
-    D_00991DC8 = 0;
-    D_00CB1AC4 = 0x7fff;
-    D_00CB1AC0 = 0x7fff;
-    func_00675C7E(arg0);
+    AllocTilePages();
+    LoadFieldBackground();
+    PsxSetScreenCentre(0, 0);
+    fieldShownUnderMovie = 0;
+    pointerScreenX = 0x7fff;
+    pointerScreenY = 0x7fff;
+    SetGraphicsState(graphicsState);
     if (1) {
-        func_0062088B();
-        func_00673D06(4, local_7C);
-        if (D_00CF1470 == 2) {
-            local_7C->f00 |= 0x24;
+        FindLayer3MixedPages();
+        InitBlendLoadOptions(4, loadOptions);
+        if (fieldImageKind == 2) {
+            loadOptions->flags |= 0x24;
         }
-        func_0063FF3D(arg0, local_7C);
-        func_00673C7E(local_7C);
-        local_7C->f00 |= 0x2000000;
-        func_00673D79(6, local_7C);
-        if (D_008FBAD8) {
-            local_7C->f44 = 1;
-            local_7C->f48 = 0;
-            local_7C->f4C = 0;
+        CreateTilePageTextures(graphicsState, loadOptions);
+        InitLoadOptions(loadOptions);
+        loadOptions->flags |= 0x2000000;
+        SetLoadBlendMode(6, loadOptions);
+        if (fieldUsesArchives) {
+            loadOptions->fromArchive = 1;
+            loadOptions->archiveNumber = 0;
+            loadOptions->nameRoutine = 0;
         }
-        if (!func_0063E1EB(local_7C, arg0)) {
+        if (!LoadFieldModels(loadOptions, graphicsState)) {
             return 0;
         }
-        func_0063BB98();
+        EnterField();
     } else {
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x0060DDE9 ff7 func_0060DDE9 */
-void func_0060DDE9(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes the four pictures of a water splash.
+ * HOW: Loads sibuki1.tim to sibuki4.tim as drawing lists for up to 12 squares each, from
+ *      archive 1 when archives are used.
+ * Entry: the graphics record.
+ * Exit: the four drawing lists are set. */
+/* @implements 0x0060DDE9 ff7 LoadFieldSplashQuads */
+void LoadFieldSplashQuads(GraphicsState *graphicsState)
 {
-    int local_74g[9];
-    int local_50e;
-    int unused_4Cb[7];
-    int local_30c;
-    int local_2Cd;
-    int local_28o;
-    int unused_24g[9];
+    int theLoadOptions[9];
+    int folderPath;
+    int unused[7];
+    int inArchive;
+    int curArchiveNumber;
+    int nameRoutine;
+    int unusedNow[9];
 
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_74g);
-    if (D_008FBAD8) {
-        local_30c = 1;
-        local_2Cd = 1;
-        local_28o = 0;
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)theLoadOptions);
+    if (fieldUsesArchives) {
+        inArchive = 1;
+        curArchiveNumber = 1;
+        nameRoutine = 0;
     }
-    local_50e = (int)D_008FBCAC;
-    D_00CF15B0[0] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_74g, "sibuki1.tim", arg0->f910);
-    D_00CF15B4 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_74g, "sibuki2.tim", arg0->f910);
-    D_00CF15B8 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_74g, "sibuki3.tim", arg0->f910);
-    D_00CF15BC = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_74g, "sibuki4.tim", arg0->f910);
+    folderPath = (int)splashFolderPath;
+    splashQuads[0] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, "sibuki1.tim", (SoftwareRenderer *)graphicsState->spriteKit);
+    splashQuadTwo = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, "sibuki2.tim", (SoftwareRenderer *)graphicsState->spriteKit);
+    splashQuadThree = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, "sibuki3.tim", (SoftwareRenderer *)graphicsState->spriteKit);
+    splashQuadFour = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)theLoadOptions, "sibuki4.tim", (SoftwareRenderer *)graphicsState->spriteKit);
 }
 
-/* @draft 0x0060DEB6 ff7 func_0060DEB6 */
-void func_0060DEB6(void)
+/* WHAT IT DOES: Gives back the four pictures of a water splash.
+ * HOW: Frees each drawing list that is there and forgets it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0060DEB6 ff7 FreeFieldSplashQuads */
+void FreeFieldSplashQuads(void)
 {
-    int local_4i;
+    int quad;
 
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        if (D_00CF15B0[local_4i]) {
-            func_00670996((S_00428FFC_mC *)D_00CF15B0[local_4i]);
-            D_00CF15B0[local_4i] = 0;
+    for (quad = 0; quad < 4; quad++) {
+        if (splashQuads[quad]) {
+            FreeSprite((DrawingList *)splashQuads[quad]);
+            splashQuads[quad] = 0;
         }
     }
 }
 
-/* @draft 0x0060DF06 ff7 func_0060DF06 */
-void func_0060DF06(S_0040AA70_m8 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Sets up what the field module needs once, when the program starts.
+ * HOW: Takes the surfaces over from the graphics record, fills the table of drawing settings,
+ *      takes memory for tile lists and movement, loads the list of field names, and makes the
+ *      pointing hand, the splashes and the fade rectangles. The hand's picture comes from
+ *      archive 1.
+ * Entry: the graphics record, the folder of the fields and the folder of the models.
+ * Exit: nothing. */
+/* @implements 0x0060DF06 ff7 InitFieldSystem */
+void InitFieldSystem(GraphicsState *graphicsState, int fieldPath, int modelPath)
 {
-    int local_74h[17];
-    int local_30d;
-    int local_2Cf;
-    int local_28n;
-    int unused_24g[9];
+    int loadOptions[17];
+    int fromArchive;
+    int theArchiveNumber;
+    int nameRoutine;
+    int unusedNow[9];
 
-    D_00CF0918 = 0;
-    D_00CF0C44 = 0;
-    func_0064141A(arg0);
-    func_0060EE22();
-    func_006460A0();
-    func_00620B4D(arg1);
-    func_0063CCA2(arg2);
-    func_00620D26();
-    func_00633930();
-    func_00645FCF();
-    D_00CF146C = 1;
-    func_00673C7E((S_00673C7E_8 *)(int)local_74h);
-    func_00673D79(4, (S_00673C7E_8 *)(int)local_74h);
-    local_30d = 1;
-    local_2Cf = 1;
-    local_28n = 0;
-    func_0060D435(arg0, (S_00673C7E_8 *)(int)local_74h);
-    func_0060DDE9(arg0);
-    func_0063AA56(arg0);
-    D_00CB2484 = 0;
-    D_00CF0904 = 0;
-    D_00CB0C98 = 0;
+    fieldFileKept = 0;
+    fieldFileData = 0;
+    TakeFieldSurfaces(graphicsState);
+    InitFieldDrawSettings();
+    AllocTileLists();
+    SetFieldFolder(fieldPath);
+    SetFieldModelPath(modelPath);
+    LoadFieldNameList();
+    AllocFieldMoveVectors();
+    SetSoundStateBuffer();
+    fieldUsesHardware = 1;
+    InitLoadOptions((GraphicsLoadOptions *)loadOptions);
+    SetLoadBlendMode(4, (GraphicsLoadOptions *)loadOptions);
+    fromArchive = 1;
+    theArchiveNumber = 1;
+    nameRoutine = 0;
+    CreateFieldPointer(graphicsState, (GraphicsLoadOptions *)loadOptions);
+    LoadFieldSplashQuads(graphicsState);
+    CreateFieldFadeQuads(graphicsState);
+    fadeMode = 0;
+    fieldReady = 0;
+    fieldScript = 0;
 }
 
-/* @draft 0x0060DFDF ff7 func_0060DFDF */
-void func_0060DFDF(void)
+/* WHAT IT DOES: Gives back what the field module took when the program started.
+ * HOW: Frees the list of field names, the tile lists, the palettes, the movement vectors, the
+ *      pointing hand, the fade rectangles and the splashes.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0060DFDF ff7 FreeFieldSystem */
+void FreeFieldSystem(void)
 {
-    func_00620E94();
-    func_006460F3();
-    func_00648707();
-    func_00633999();
-    if (D_00CF0B40) {
-        func_00670996(D_00CF0B40);
-        D_00CF0B40 = 0;
+    FreeFieldNameList();
+    FreeTileLists();
+    FreeFieldPalettes();
+    FreeFieldMoveVectors();
+    if (pointerQuad) {
+        FreeSprite((DrawingList *)pointerQuad);
+        pointerQuad = 0;
     }
-    func_0063AB37();
-    func_0060DEB6();
-    D_00CF0918 = 0;
+    FreeFieldFadeQuads();
+    FreeFieldSplashQuads();
+    fieldFileKept = 0;
 }
 
-/* WHAT IT DOES: Starts the field module when the game enters it.
- * HOW: Coming back from another module (D_00CB2434 is 5 or 13) it only sets the renderer up again and, for 5, the
- *      fade's values. Otherwise it builds the path NAME\NAME.ate of the field D_00CB2C80, loads it and sets up what the
- *      field needs. The condition around the last part is always true.
- * Entry: the renderer. Exit: nothing; the field globals and the renderer are set. */
-/* @implements 0x0060E02D ff7 func_0060E02D */
+/* WHAT IT DOES: Starts the field module when the game enters it: loads the field and sets up
+ *      drawing, models and sound.
+ * HOW: Coming back from another module (previousModule is 5 or 13) it only sets the renderer up
+ *      again and, for 5, the fade's values. Otherwise it builds the path NAME\NAME.ate of the
+ *      field currentFieldId, loads it and sets up what the field needs. After a battle (2) a
+ *      field file that is still in memory is used again. A frame is set to a thirtieth of a
+ *      second less 10,000 ticks of the clock. The condition around the last part is always
+ *      true.
+ * Entry: the graphics record.
+ * Exit: nothing; the field globals and the renderer are set. */
+/* @implements 0x0060E02D ff7 StartFieldModule */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0060E02D(S_0040AA70_m8 *arg0)
+void StartFieldModule(GraphicsState *graphicsState)
 {
-    int local_384d;
-    int local_380c[32];
-    int local_300g[32];
-    int local_280[95];
-    int local_104c;
-    int local_100a[64];
+    int skeletonFlags;
+    int fieldPath[32];
+    int mapName[32];
+    int flagRoom[95];
+    int ready;
+    int thisWorkFolder[64];
 
-    D_00CF122C = 0;
-    D_00CF1144 = 0;
-    func_006648F0("Field Start\n");
-    func_006491B0();
-    if (D_00CB2434 == 2 && D_00CF0C44) {
-        D_00CF0918 = 1;
+    fieldLeaveState = 0;
+    fieldFrameCounter = 0;
+    LogText("Field Start\n");
+    InitModelEffectTables();
+    if (previousModule == 2 && fieldFileData) {
+        fieldFileKept = 1;
     } else {
-        D_00CF0918 = 0;
+        fieldFileKept = 0;
     }
-    D_008FBAC8 = 1;
-    if (D_00CB2434 == 5 || D_00CB2434 == 13) {
-        arg0->f9A0 = 0x42480000;
-        arg0->f9A4 = 32000.0f;
-        ((int (*)(double))func_0066146A)(D_00CF08C8);
-        func_0060DA44(arg0);
-        func_00682A60((int *)(int)local_280);
-        local_280[0] = 0x4051;
-        func_00682A6E((int *)(int)local_280);
-        func_0066014A(D_00CF0890, D_00CF0894, D_00CF0898, D_00CF089C, arg0);
-        if (D_00CB2434 != 13) {
-            D_00CF11A0 = 0;
-            D_00CB2484 = 1;
-            D_00CB2488 = 16;
-            D_00CB2486 = 256;
-            D_00CB248A = 0;
-            D_00CB248C = 0;
-            D_00CB248E = 0;
+    fieldChangeAllowed = 1;
+    if (previousModule == 5 || previousModule == 13) {
+        graphicsState->nearPlane = 0x42480000;
+        graphicsState->farPlane = 32000.0f;
+        ((int (*)(double))PsxSetViewSize)(fieldProjectionSize);
+        LoadFieldDrawSettings(graphicsState);
+        GetDefaultSkeletonFlags(flagRoom);
+        flagRoom[0] = 0x4051;
+        SetSkeletonFlags(flagRoom);
+        SetViewport(fieldViewX, fieldViewY, fieldViewWidth, fieldViewHeight, graphicsState);
+        if (previousModule != 13) {
+            fadeTintsField = 0;
+            fadeMode = 1;
+            fadeSpeed = 16;
+            fadeAmount = 256;
+            fadeRed = 0;
+            fadeGreen = 0;
+            fadeBlue = 0;
         }
     } else {
-        func_00620EC4(D_00CB2C80, (S_00620EC4_C *)(int)local_300g);
-        strcpy((char *)(int)local_380c, (char *)(int)local_300g);
-        strcat((char *)(int)local_380c, "\\");
-        strcat((char *)(int)local_380c, (char *)(int)local_300g);
-        strcat((char *)(int)local_380c, ".ate");
-        D_00CF0B18 = D_00CB2C80;
-        if (func_0060B940((int)local_380c)) {
-            func_0062117E();
-            if (!D_00CF0ADC) {
-                func_0060E491(arg0, 1);
+        GetFieldName(currentFieldId, (PathBuffer *)mapName);
+        strcpy((char *)fieldPath, (const char *)mapName);
+        strcat((char *)fieldPath, (const char *)"\\");
+        strcat((char *)fieldPath, (const char *)mapName);
+        strcat((char *)fieldPath, (const char *)".ate");
+        fieldNumber = currentFieldId;
+        if (OpenFieldFile((int)fieldPath)) {
+            FindFieldSections();
+            if (!fieldSectionsFound) {
+                ReturnFromFieldToMain(graphicsState, 1);
             }
-            D_00CF0908 = 1;
+            fieldFileLoaded = 1;
         }
-        D_008FBAD8 = 1;
-        local_104c = 0;
+        fieldUsesArchives = 1;
+        ready = 0;
         if (1) {
-            arg0->f9A0 = 0x42480000;
-            arg0->f9A4 = 32000.0f;
-            ((int (*)(double))func_0066146A)(D_00CF08C8);
-            func_00682A60((int *)(int)&local_384d);
-            local_384d = 0x4051;
-            func_00682A6E((int *)(int)&local_384d);
-            func_0060DA44(arg0);
-            func_00673C71(0x100000);
-            func_00660965(0, arg0);
-            func_006390C7(arg0);
-            local_104c = 1;
-            func_0064160B(arg0);
-            GetCurrentDirectoryA(256, (int)local_100a);
-            if (D_008FBAD8) {
-                func_00673C5A(0);
+            graphicsState->nearPlane = 0x42480000;
+            graphicsState->farPlane = 32000.0f;
+            ((int (*)(double))PsxSetViewSize)(fieldProjectionSize);
+            GetDefaultSkeletonFlags(&skeletonFlags);
+            skeletonFlags = 0x4051;
+            SetSkeletonFlags(&skeletonFlags);
+            LoadFieldDrawSettings(graphicsState);
+            SetDefaultLoadFlags(0x100000);
+            StartDrawPass(0, graphicsState);
+            SetFieldCameraMatrices(graphicsState);
+            ready = 1;
+            ReadScreenPixelFormat(graphicsState);
+            GetCurrentDirectoryA(256, (int)thisWorkFolder);
+            if (fieldUsesArchives) {
+                SetSourceConversion(0);
             }
-            func_00645FC0();
-            func_00642A80();
-            func_0066014A(D_00CF0890, D_00CF0894, D_00CF0898, D_00CF089C, arg0);
-            D_00CF0F40 = arg0->f30 / 30.0 - 10000.0;
-            local_104c = func_0060DC5D(arg0);
-            D_00CF0904 = 1;
+            SetSoundCommandBuffer();
+            FreeFieldBackground();
+            SetViewport(fieldViewX, fieldViewY, fieldViewWidth, fieldViewHeight, graphicsState);
+            fieldFrameTicks = graphicsState->clockFrequency / 30.0 - 10000.0;
+            ready = SetupFieldScene(graphicsState);
+            fieldReady = 1;
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0060E3CD ff7 func_0060E3CD */
-void func_0060E3CD(int arg0)
+/* WHAT IT DOES: Leaves the field module and frees its models, textures and images.
+ * HOW: Frees everything of the field, but keeps the unpacked field file when a battle comes
+ *      next (game mode 23 or 2), so that the field need not be read again after it.
+ * Entry: the graphics record, which is not used.
+ * Exit: nothing. */
+/* @implements 0x0060E3CD ff7 QuitFieldModule */
+void QuitFieldModule(int graphicsState)
 {
-    if (D_00CB108C == 23 || D_00CB108C == 2) {
-        D_00CF0918 = 1;
+    if (currentGameMode == 23 || currentGameMode == 2) {
+        fieldFileKept = 1;
     } else {
-        D_00CF0918 = 0;
+        fieldFileKept = 0;
     }
-    func_0063A9B8();
-    func_00642A80();
-    func_00646FD0();
-    func_00648707();
-    func_0063DED8();
-    func_006207DB();
-    func_006447F3();
-    if (!D_00CF0918) {
-        func_0062116F();
+    FreeFieldTutorial();
+    FreeFieldBackground();
+    FreePaletteBlackLists();
+    FreeFieldPalettes();
+    FreeFieldModels();
+    FreeFieldTileLists();
+    FreeFieldRain();
+    if (!fieldFileKept) {
+        FreeFieldFileAndModelList();
     }
-    D_00CF0918 = 0;
-    func_00641486();
-    func_006648F0("Field Quit\n");
+    fieldFileKept = 0;
+    FieldGraphicsStub();
+    LogText("Field Quit\n");
 }
 
-/* @draft 0x0060E44D ff7 func_0060E44D */
-void func_0060E44D(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Writes a line of text on a window in yellow on blue.
+ * HOW: Sets the two colours of the device context and writes the text with its whole length.
+ *      Nothing is known to call it.
+ * Entry: place across, place down, the text and the device context.
+ * Exit: nothing. */
+/* @implements 0x0060E44D ff7 DrawFieldDebugText */
+void DrawFieldDebugText(int x, int y, int text, int deviceContext)
 {
-    SetBkColor(arg3, 0xff0000);
-    SetTextColor(arg3, 0xffff);
-    TextOutA(arg3, arg0, arg1, arg2, lstrlenA(arg2));
+    SetBkColor(deviceContext, 0xff0000);
+    SetTextColor(deviceContext, 0xffff);
+    TextOutA(deviceContext, x, y, text, lstrlenA(text));
 }
 
-/* @draft 0x0060E491 ff7 func_0060E491 */
-void func_0060E491(S_0040AA70_m8 *arg0, int arg1)
+/* WHAT IT DOES: Hands the program back from the field to the main mode.
+ * HOW: Leaves the field module first when asked to, notes that the field (1) ran last, forgets
+ *      the pressed buttons and asks for the main mode with its five routines: start, end,
+ *      frame, mouse and keys.
+ * Entry: the graphics record; not 0 to free the field as well.
+ * Exit: nothing. */
+/* @implements 0x0060E491 ff7 ReturnFromFieldToMain */
+void ReturnFromFieldToMain(GraphicsState *graphicsState, int freesField)
 {
-    int local_1Ck[2];
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int handlers[2];
+    int startRoutine;
+    int leaveRoutine;
+    int theFrameRoutine;
+    int mouseRoutine;
+    int keyRoutineHere;
 
-    if (arg1 && (int)func_0060E3CD) {
-        func_0060E3CD((int)arg0);
+    if (freesField && (int)QuitFieldModule) {
+        QuitFieldModule((int)graphicsState);
     }
-    D_00CB2434 = 1;
-    func_00642D4C();
-    func_00649240();
-    local_Cg = (int)func_00409026;
-    local_8g = (int)func_00409D31;
-    local_4i = (int)func_00409D79;
-    local_14g = (int)func_00408EE6;
-    local_10e = (int)func_00409007;
-    func_006667B2((int)local_1Ck, arg0);
+    previousModule = 1;
+    FieldBackgroundStub();
+    ClearFieldKeys();
+    theFrameRoutine = (int)RunMainMode;
+    mouseRoutine = (int)OnMainMouseMove;
+    keyRoutineHere = (int)OnMainKey;
+    startRoutine = (int)EnterMainMode;
+    leaveRoutine = (int)LeaveMainMode;
+    RequestGameMode((int)handlers, graphicsState);
 }
 
-/* @draft 0x0060E4FC ff7 func_0060E4FC */
-void func_0060E4FC(S_0040AA70_m8 *arg0, int arg1)
+/* WHAT IT DOES: Ends the game when a field cannot go on, as when its file cannot be loaded.
+ * HOW: Sets the game mode to 19, which ends the program, frees the field and goes back to the
+ *      main mode. The message is not shown.
+ * Entry: the graphics record and a message that is not used.
+ * Exit: nothing. */
+/* @implements 0x0060E4FC ff7 QuitGameFromField */
+void QuitGameFromField(GraphicsState *graphicsState, int message)
 {
-    D_00CB108C = 19;
-    func_0060E491(arg0, 1);
+    currentGameMode = 19;
+    ReturnFromFieldToMain(graphicsState, 1);
 }
 
-/* @draft 0x0060E518 ff7 func_0060E518 */
-void func_0060E518(void)
+/* WHAT IT DOES: Sets the field's frame counter to 0.
+ * HOW: Clears the one value.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0060E518 ff7 ResetFieldFrameCounter */
+void ResetFieldFrameCounter(void)
 {
-    D_00CF1144 = 0;
+    fieldFrameCounter = 0;
 }
 
 /* WHAT IT DOES: Runs one frame of the field: either draws it or changes to the next field.
- * HOW: While func_0063BF6F says no it runs the field, and leaves when func_0063BA8D says so. Otherwise it clears the
- *      screen, to a colour when D_00CF1164 to D_00CF116C are all 200 or more, frees the old field, builds the path of
- *      the new one from its number D_00CB243A, loads it and starts it. When loading fails the module is left.
- * Entry: the renderer. Exit: nothing; the field globals are changed. */
-/* @implements 0x0060E527 ff7 func_0060E527 */
+ * HOW: While UpdateField says no it runs the field, and leaves when GetFieldExitMode says so;
+ *      exit mode 1 keeps the field in memory. Otherwise it clears the screen, to a colour when
+ *      red, green and blue of the fade are all 200 or more, frees the old field, builds the
+ *      path of the new one from its number fieldRequestValue, loads it and starts it. The
+ *      division by 255 is one of whole numbers, so a colour is only full or nothing. When
+ *      loading fails the game is left.
+ * Entry: the graphics record.
+ * Exit: nothing; the field globals are changed. */
+/* @implements 0x0060E527 ff7 RunFieldFrame */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0060E527(S_0040AA70_m8 *arg0)
+void RunFieldFrame(GraphicsState *graphicsState)
 {
-    int local_194m[32];
-    int local_114m[32];
-    int local_94e[32];
-    int local_14e;
-    float local_10c;
-    float local_Ch;
-    float local_8g;
-    int local_4i;
+    int filePathHere[32];
+    int ownErrorText[32];
+    int nameText[32];
+    int leaveMode;
+    float ownBlue;
+    float green;
+    float red;
+    int alpha;
 
-    local_14e = 0;
-    func_0065FE40((int)D_00CF0F88);
-    if (!D_008FBACC) {
-        arg0->fA48 = 1;
+    leaveMode = 0;
+    ReadClockCounter((int)fieldFrameStart);
+    if (!fieldFlipHeld) {
+        graphicsState->flipOn = 1;
     } else {
-        D_008FBACC = 0;
+        fieldFlipHeld = 0;
     }
-    if (D_00CF1144 < 10) {
-        D_00CF1144++;
+    if (fieldFrameCounter < 10) {
+        fieldFrameCounter++;
     }
-    if (!func_0063BF6F()) {
-        local_14e = func_0063BA8D();
-        if (local_14e) {
-            if (local_14e == 1) {
-                func_0060E491(arg0, 0);
+    if (!UpdateField()) {
+        leaveMode = GetFieldExitMode();
+        if (leaveMode) {
+            if (leaveMode == 1) {
+                ReturnFromFieldToMain(graphicsState, 0);
             } else {
-                func_0060E491(arg0, 1);
+                ReturnFromFieldToMain(graphicsState, 1);
             }
             return;
         }
-        D_00CF092C = 0;
-        func_0066689D(arg0);
-        *(int *)&local_10c = D_00CF0878;
-        *(int *)&local_Ch = D_00CF087C;
-        *(int *)&local_8g = D_00CF0880;
-        local_4i = D_00CF0884;
-        func_0066022C((int)&local_10c, arg0);
-        func_006600F6(arg0);
-        func_00649167();
-        func_0063922B();
-        func_0063885E(arg0);
+        fieldJustChanged = 0;
+        ResetDeferredDrawings(graphicsState);
+        *(int *)&ownBlue = fieldClearBlue;
+        *(int *)&green = fieldClearGreen;
+        *(int *)&red = fieldClearRed;
+        alpha = fieldClearAlpha;
+        SetBackgroundColour((int)&ownBlue, graphicsState);
+        ClearScreen(graphicsState);
+        LatchPaletteChange();
+        PlaceFieldModels();
+        ShowFieldFrame(graphicsState);
     } else {
-        D_00CF0914 = 1;
-        D_00CF0918 = 0;
-        if (D_00CF1164 >= 200 && (D_00CF116C >= 200 && D_00CF1168 >= 200)) {
-            local_8g = (float)(D_00CF1164 / 255);
-            local_Ch = (float)(D_00CF116C / 255);
-            local_10c = (float)(D_00CF1168 / 255);
-            local_4i = 0x3f800000;
+        fieldChangedInFrame = 1;
+        fieldFileKept = 0;
+        if (fadeColourRed >= 200 && (fadeColourGreen >= 200 && fadeColourBlue >= 200)) {
+            red = (float)(fadeColourRed / 255);
+            green = (float)(fadeColourGreen / 255);
+            ownBlue = (float)(fadeColourBlue / 255);
+            alpha = 0x3f800000;
         } else {
-            local_8g = 0.0f;
-            local_Ch = 0.0f;
-            local_10c = 0.0f;
-            local_4i = 0x3f800000;
+            red = 0.0f;
+            green = 0.0f;
+            ownBlue = 0.0f;
+            alpha = 0x3f800000;
         }
-        D_00CF1164 = 0;
-        D_00CF116C = 0;
-        D_00CF1168 = 0;
-        func_0066022C((int)&local_10c, arg0);
-        func_006600F6(arg0);
-        func_00641677();
-        func_006600F6(arg0);
-        func_0063A9B8();
-        func_00648707();
-        func_00646FD0();
-        func_00642A80();
-        func_0063DED8();
-        func_0062116F();
-        func_006207DB();
-        func_006447F3();
-        if (!D_008FBAC8) {
-            func_0060E4FC(arg0, (int)&D_00CF11A8);
+        fadeColourRed = 0;
+        fadeColourGreen = 0;
+        fadeColourBlue = 0;
+        SetBackgroundColour((int)&ownBlue, graphicsState);
+        ClearScreen(graphicsState);
+        FlipFieldScreen();
+        ClearScreen(graphicsState);
+        FreeFieldTutorial();
+        FreeFieldPalettes();
+        FreePaletteBlackLists();
+        FreeFieldBackground();
+        FreeFieldModels();
+        FreeFieldFileAndModelList();
+        FreeFieldTileLists();
+        FreeFieldRain();
+        if (!fieldChangeAllowed) {
+            QuitGameFromField(graphicsState, (int)&fieldExitText);
         } else {
-            D_00CF1148 = 0;
-            func_0066689D(arg0);
-            func_00620EC4(D_00CB243A, (S_00620EC4_C *)(int)local_94e);
-            strcpy((char *)(int)local_194m, (char *)(int)local_94e);
-            strcat((char *)(int)local_194m, "\\");
-            strcat((char *)(int)local_194m, (char *)(int)local_94e);
-            strcat((char *)(int)local_194m, ".ate");
-            D_00CF0B18 = D_00CB243A;
-            if (func_0060B940((int)local_194m)) {
-                func_0062117E();
-                if (!D_00CF0ADC) {
-                    func_0060E4FC(arg0, (int)local_114m);
+            fieldFrameLate = 0;
+            ResetDeferredDrawings(graphicsState);
+            GetFieldName(fieldRequestValue, (PathBuffer *)nameText);
+            strcpy((char *)filePathHere, (const char *)nameText);
+            strcat((char *)filePathHere, (const char *)"\\");
+            strcat((char *)filePathHere, (const char *)nameText);
+            strcat((char *)filePathHere, (const char *)".ate");
+            fieldNumber = fieldRequestValue;
+            if (OpenFieldFile((int)filePathHere)) {
+                FindFieldSections();
+                if (!fieldSectionsFound) {
+                    QuitGameFromField(graphicsState, (int)ownErrorText);
                 } else {
-                    D_00CF0904 = 1;
-                    func_006390C7(arg0);
-                    func_0060DC5D(arg0);
-                    D_00CF092C = 1;
-                    arg0->fA48 = 0;
+                    fieldReady = 1;
+                    SetFieldCameraMatrices(graphicsState);
+                    SetupFieldScene(graphicsState);
+                    fieldJustChanged = 1;
+                    graphicsState->flipOn = 0;
                 }
             } else {
-                func_0060E4FC(arg0, (int)local_114m);
+                QuitGameFromField(graphicsState, (int)ownErrorText);
             }
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* WHAT IT DOES: Runs one frame of the field , or changes to the next field, and tells whether the field goes on.
- * HOW: The same steps as func_0060E527, but the screen is cleared before func_0063BA8D is asked.
- * Entry: the renderer. Exit: 1 when the field goes on, 0 when the field module is left. */
-/* @implements 0x0060E8DC ff7 func_0060E8DC */
+/* WHAT IT DOES: Runs one more frame of the field without showing it when the field is late, or
+ *      changes to the next field, and tells whether the field goes on.
+ * HOW: The same steps as RunFieldFrame, but the screen is cleared and the models are placed
+ *      before GetFieldExitMode is asked, the frame is not shown, and a frame that is still
+ *      being drawn is finished before the field is left.
+ * Entry: the graphics record.
+ * Exit: 1 when the field goes on, 0 when the field module is left. */
+/* @implements 0x0060E8DC ff7 RunCatchUpFieldFrame */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0060E8DC(S_0040AA70_m8 *arg0)
+int RunCatchUpFieldFrame(GraphicsState *graphicsState)
 {
-    int local_194m[32];
-    int local_114m[32];
-    int local_94e[32];
-    int local_14e;
-    float local_10c;
-    float local_Ch;
-    float local_8g;
-    int local_4i;
+    int filePathHere[32];
+    int ownErrorText[32];
+    int nameText[32];
+    int leaveMode;
+    float ownBlue;
+    float green;
+    float red;
+    int alpha;
 
-    local_14e = 0;
-    func_0065FE40((int)D_00CF0F88);
-    if (!D_008FBACC) {
-        arg0->fA48 = 1;
+    leaveMode = 0;
+    ReadClockCounter((int)fieldFrameStart);
+    if (!fieldFlipHeld) {
+        graphicsState->flipOn = 1;
     } else {
-        D_008FBACC = 0;
+        fieldFlipHeld = 0;
     }
-    if (D_00CF1144 < 10) {
-        D_00CF1144++;
+    if (fieldFrameCounter < 10) {
+        fieldFrameCounter++;
     }
-    if (!func_0063BF6F()) {
-        D_00CF092C = 0;
-        func_0066689D(arg0);
-        *(int *)&local_10c = D_00CF0878;
-        *(int *)&local_Ch = D_00CF087C;
-        *(int *)&local_8g = D_00CF0880;
-        local_4i = D_00CF0884;
-        func_0066022C((int)&local_10c, arg0);
-        func_006600F6(arg0);
-        func_00649167();
-        func_0063922B();
-        local_14e = func_0063BA8D();
-        if (local_14e) {
-            if (local_14e == 1) {
-                func_0060E491(arg0, 0);
+    if (!UpdateField()) {
+        fieldJustChanged = 0;
+        ResetDeferredDrawings(graphicsState);
+        *(int *)&ownBlue = fieldClearBlue;
+        *(int *)&green = fieldClearGreen;
+        *(int *)&red = fieldClearRed;
+        alpha = fieldClearAlpha;
+        SetBackgroundColour((int)&ownBlue, graphicsState);
+        ClearScreen(graphicsState);
+        LatchPaletteChange();
+        PlaceFieldModels();
+        leaveMode = GetFieldExitMode();
+        if (leaveMode) {
+            if (leaveMode == 1) {
+                ReturnFromFieldToMain(graphicsState, 0);
             } else {
-                func_00638771(arg0);
-                func_0060E491(arg0, 1);
+                FinishLastFieldFrame(graphicsState);
+                ReturnFromFieldToMain(graphicsState, 1);
             }
             return 0;
         }
     } else {
-        D_00CF0914 = 2;
-        D_00CF0918 = 0;
-        if (D_00CF1164 >= 200 && (D_00CF116C >= 200 && D_00CF1168 >= 200)) {
-            local_8g = (float)(D_00CF1164 / 255);
-            local_Ch = (float)(D_00CF116C / 255);
-            local_10c = (float)(D_00CF1168 / 255);
-            local_4i = 0x3f800000;
+        fieldChangedInFrame = 2;
+        fieldFileKept = 0;
+        if (fadeColourRed >= 200 && (fadeColourGreen >= 200 && fadeColourBlue >= 200)) {
+            red = (float)(fadeColourRed / 255);
+            green = (float)(fadeColourGreen / 255);
+            ownBlue = (float)(fadeColourBlue / 255);
+            alpha = 0x3f800000;
         } else {
-            local_8g = 0.0f;
-            local_Ch = 0.0f;
-            local_10c = 0.0f;
-            local_4i = 0x3f800000;
+            red = 0.0f;
+            green = 0.0f;
+            ownBlue = 0.0f;
+            alpha = 0x3f800000;
         }
-        D_00CF1164 = 0;
-        D_00CF116C = 0;
-        D_00CF1168 = 0;
-        func_0066022C((int)&local_10c, arg0);
-        func_006600F6(arg0);
-        func_00641677();
-        func_006600F6(arg0);
-        func_0063A9B8();
-        func_00648707();
-        func_00646FD0();
-        func_00642A80();
-        func_0063DED8();
-        func_0062116F();
-        func_006207DB();
-        func_006447F3();
-        if (!D_008FBAC8) {
-            func_0060E4FC(arg0, (int)&D_00CF11A8);
+        fadeColourRed = 0;
+        fadeColourGreen = 0;
+        fadeColourBlue = 0;
+        SetBackgroundColour((int)&ownBlue, graphicsState);
+        ClearScreen(graphicsState);
+        FlipFieldScreen();
+        ClearScreen(graphicsState);
+        FreeFieldTutorial();
+        FreeFieldPalettes();
+        FreePaletteBlackLists();
+        FreeFieldBackground();
+        FreeFieldModels();
+        FreeFieldFileAndModelList();
+        FreeFieldTileLists();
+        FreeFieldRain();
+        if (!fieldChangeAllowed) {
+            QuitGameFromField(graphicsState, (int)&fieldExitText);
             return 0;
         }
-        D_00CF1148 = 0;
-        func_0066689D(arg0);
-        func_00620EC4(D_00CB243A, (S_00620EC4_C *)(int)local_94e);
-        strcpy((char *)(int)local_194m, (char *)(int)local_94e);
-        strcat((char *)(int)local_194m, "\\");
-        strcat((char *)(int)local_194m, (char *)(int)local_94e);
-        strcat((char *)(int)local_194m, ".ate");
-        D_00CF0B18 = D_00CB243A;
-        if (func_0060B940((int)local_194m)) {
-            func_0062117E();
-            if (!D_00CF0ADC) {
-                func_0060E4FC(arg0, (int)local_114m);
+        fieldFrameLate = 0;
+        ResetDeferredDrawings(graphicsState);
+        GetFieldName(fieldRequestValue, (PathBuffer *)nameText);
+        strcpy((char *)filePathHere, (const char *)nameText);
+        strcat((char *)filePathHere, (const char *)"\\");
+        strcat((char *)filePathHere, (const char *)nameText);
+        strcat((char *)filePathHere, (const char *)".ate");
+        fieldNumber = fieldRequestValue;
+        if (OpenFieldFile((int)filePathHere)) {
+            FindFieldSections();
+            if (!fieldSectionsFound) {
+                QuitGameFromField(graphicsState, (int)ownErrorText);
                 return 0;
             }
-            D_00CF0904 = 1;
-            func_006390C7(arg0);
-            func_0060DC5D(arg0);
-            D_00CF092C = 1;
-            arg0->fA48 = 0;
+            fieldReady = 1;
+            SetFieldCameraMatrices(graphicsState);
+            SetupFieldScene(graphicsState);
+            fieldJustChanged = 1;
+            graphicsState->flipOn = 0;
         } else {
-            func_0060E4FC(arg0, (int)local_114m);
+            QuitGameFromField(graphicsState, (int)ownErrorText);
             return 0;
         }
     }
@@ -631,245 +728,277 @@ int func_0060E8DC(S_0040AA70_m8 *arg0)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0060ECA1 ff7 func_0060ECA1 */
-void func_0060ECA1(int arg0, int arg1, u16 arg2, S_0060ECA1_14 *arg3)
+/* WHAT IT DOES: Keeps the place of the mouse that a window message brings.
+ * HOW: The lower half of the message's value is the place across, the upper half the place
+ *      down.
+ * Entry: the window and the message, which are not used, the value of the message and the
+ *        record that keeps the place.
+ * Exit: nothing. */
+/* @implements 0x0060ECA1 ff7 StoreFieldMousePoint */
+void StoreFieldMousePoint(int windowHandle, int message, u16 pointValue, FieldMouseRecord *mouseRecord)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int unusedWindow;
+    int mouseY;
+    int mouseX;
 
-    local_4i = arg2;
-    local_8 = (u16)((u32)*(int *)&arg2 >> 16 & 0xffff);
-    arg3->f840 = local_4i;
-    arg3->f844 = local_8;
-    local_Cb = arg0;
+    mouseX = pointValue;
+    mouseY = (u16)((u32)*(int *)&pointValue >> 16 & 0xffff);
+    mouseRecord->mouseX = mouseX;
+    mouseRecord->mouseY = mouseY;
+    unusedWindow = windowHandle;
 }
 
-/* @draft 0x0060ECE9 ff7 func_0060ECE9 */
-void func_0060ECE9(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: Puts the name TEST.A into a local that is never used.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0060ECE9 ff7 FieldTestStub */
+void FieldTestStub(void)
 {
-    int unused_18o[5];
-    int local_4i;
+    int unused[5];
+    int fileName;
 
-    local_4i = (int)"TEST.A";
+    fileName = (int)"TEST.A";
 }
 
-/* @draft 0x0060ECFA ff7 func_0060ECFA */
-void func_0060ECFA(int arg0, int arg1)
+/* WHAT IT DOES: Makes a graphics record with the settings for drawing a field.
+ * HOW: Asks for a full screen of 16 bits per pixel, a hardware device on the first display and
+ *      the Direct3D 5 interface, sets the depths and the skeleton flags, then lets the file
+ *      APP.CFG change the display settings. Turns the record of taken memory off.
+ * Entry: two values that are not used.
+ * Exit: nothing; the program's graphics record is set. */
+/* @implements 0x0060ECFA ff7 ConfigureFieldRenderer */
+void ConfigureFieldRenderer(int unusedFirst, int unusedSecond)
 {
-    S_00428FFC_mC *local_Cb;
-    int local_8;
-    S_0040AA70_m8 *local_4i;
+    void *configName;
+    int ownSkeletonFlags;
+    GraphicsState *graphicsState;
 
-    func_0065FD91(0);
-    local_4i = func_00676571();
-    if (local_4i) {
-        local_4i->f95C = 16;
-        local_4i->f964 = 1;
-        local_4i->f968 = 1;
-        local_4i->f96C = 0;
-        local_4i->f988 = 1;
-        if (local_4i->f988) {
-            local_4i->f994 = 1;
+    SetMemoryTracking(0);
+    graphicsState = NewDefaultGraphicsState();
+    if (graphicsState) {
+        graphicsState->screenBits = 16;
+        graphicsState->fullScreen = 1;
+        graphicsState->usePrimaryDevice = 1;
+        graphicsState->useSystemMemory = 0;
+        graphicsState->useSoftware3d = 1;
+        if (graphicsState->useSoftware3d) {
+            graphicsState->useRgbColourModel = 1;
         }
-        local_4i->f948 = 0;
-        local_4i->f974 = 1;
-        local_4i->f9A0 = 0x42480000;
-        local_4i->f9A4 = 32000.0f;
-        local_4i->f984 = 1;
-        ((int (*)(double))func_0066146A)(D_00CF08C8);
-        func_00682A60((int *)(int)&local_8);
-        local_8 = 0x4051;
-        func_00682A6E((int *)(int)&local_8);
-        local_Cb = (S_00428FFC_mC *)"APP.CFG";
-        func_00699D60(local_Cb, local_4i);
-        func_00675C7E(local_4i);
+        graphicsState->logCaps = 0;
+        graphicsState->showCursor = 1;
+        graphicsState->nearPlane = 0x42480000;
+        graphicsState->farPlane = 32000.0f;
+        graphicsState->useDirect3d2 = 1;
+        ((int (*)(double))PsxSetViewSize)(fieldProjectionSize);
+        GetDefaultSkeletonFlags(&ownSkeletonFlags);
+        ownSkeletonFlags = 0x4051;
+        SetSkeletonFlags(&ownSkeletonFlags);
+        configName = (void *)"APP.CFG";
+        LoadDisplayConfigFile(configName, graphicsState);
+        SetGraphicsState(graphicsState);
     }
 }
 
-/* WHAT IT DOES: Nothing.
- * HOW: The body is empty but for a 212 byte local that is never used. The original also saves and restores ESI and
- *      EDI, so its source had a statement that used both and made no code. What it said cannot be told from the
- *      program, so it is not written here.
- * Entry: one value that is not used. Exit: nothing. */
-/* @draft 0x0060EE11 ff7 func_0060EE11 */
-void func_0060EE11(int arg0)
+/* WHAT IT DOES: Does nothing.
+ * HOW: The body is empty but for a 212 byte local that is never used. The original also saves
+ *      and restores ESI and EDI, so its source had a statement that used both and made no code.
+ *      What it said cannot be told from the program, so it is not written here.
+ * Entry: one value that is not used.
+ * Exit: nothing. */
+/* @draft 0x0060EE11 ff7 FieldFrameStub */
+void FieldFrameStub(int unusedValue)
 {
-    int unused_D4n[53];
+    int unused[53];
 }
 
-/* @draft 0x0060EE22 ff7 func_0060EE22 */
-void func_0060EE22(void)
+/* WHAT IT DOES: Fills the table of drawing settings for all 1200 field numbers.
+ * HOW: Every field gets the defaults: nearest depth 50, no shifts, all 18 models shown, a black
+ *      screen behind the field, which is dark blue for field 90. After that single fields get
+ *      values of their own, by number: models moved along or up, models hidden, a last frame
+ *      that is held, another nearest depth. Lists at the end set the nearest depth 512 for 55
+ *      fields, the missing light flag for 12, the shift of the second layer for one field, the
+ *      shift of all layers for one, the model that stands still in a repeated frame for 9, and
+ *      lines that stop with the player for 5. Last it reads the sizes of the unpacked fields.
+ * Entry: nothing.
+ * Exit: the table is filled. */
+/* @implements 0x0060EE22 ff7 InitFieldDrawSettings */
+void InitFieldDrawSettings(void)
 {
-    int local_8a;
-    int local_4i;
+    int slot;
+    int field;
 
-    D_00CF093C = 0;
-    for (local_4i = 0; local_4i < 0x4b0; local_4i++) {
-        D_00CB3930[local_4i].f04 = 0x42480000;
-        D_00CB3930[local_4i].f98 = 0;
-        D_00CB3930[local_4i].fA4 = 0;
-        D_00CB3930[local_4i].f9C = -1;
-        D_00CB3930[local_4i].fA0 = 0;
-        D_00CB3930[local_4i].fBA = 0;
-        if (local_4i != 90) {
-            D_00CB3930[local_4i].fC8 = 0;
-            D_00CB3930[local_4i].fC4 = 0;
-            D_00CB3930[local_4i].fC0 = 0;
-            D_00CB3930[local_4i].fCC = 0x3f800000;
+    keepLastAnimFrame = 0;
+    for (field = 0; field < 0x4b0; field++) {
+        fieldDrawSettings[field].nearPlane = 0x42480000;
+        fieldDrawSettings[field].layer2ShiftDown = 0;
+        fieldDrawSettings[field].layersShiftDown = 0;
+        fieldDrawSettings[field].standingModel = -1;
+        fieldDrawSettings[field].holdsLastFrame = 0;
+        fieldDrawSettings[field].linesStopLocked = 0;
+        if (field != 90) {
+            fieldDrawSettings[field].clearRed = 0;
+            fieldDrawSettings[field].clearGreen = 0;
+            fieldDrawSettings[field].clearBlue = 0;
+            fieldDrawSettings[field].clearAlpha = 0x3f800000;
         } else {
-            D_00CB3930[local_4i].fC8 = 0;
-            D_00CB3930[local_4i].fC4 = 0x3d408312;
-            D_00CB3930[local_4i].fC0 = 0x3dc00000;
-            D_00CB3930[local_4i].fCC = 0x3f800000;
+            fieldDrawSettings[field].clearRed = 0;
+            fieldDrawSettings[field].clearGreen = 0x3d408312;
+            fieldDrawSettings[field].clearBlue = 0x3dc00000;
+            fieldDrawSettings[field].clearAlpha = 0x3f800000;
         }
-        D_00CB3930[local_4i].f00 = 0;
-        for (local_8a = 0; local_8a < 18; local_8a++) {
-            *(int *)((char *)D_00CB3930 + local_4i * 208 + local_8a * 4 + 8) = 0;
-            *(int *)((char *)D_00CB3930 + local_4i * 208 + local_8a * 4 + 80) = 0;
-            *(u8 *)((char *)D_00CB3930 + local_4i * 208 + local_8a + 168) = 1;
+        fieldDrawSettings[field].lightFlagOff = 0;
+        for (slot = 0; slot < 18; slot++) {
+            *(int *)((char *)fieldDrawSettings + field * 208 + slot * 4 + 8) = 0;
+            *(int *)((char *)fieldDrawSettings + field * 208 + slot * 4 + 80) = 0;
+            *(u8 *)((char *)fieldDrawSettings + field * 208 + slot + 168) = 1;
         }
-        if (local_4i == 466) {
-            D_00CB3930[local_4i].f04 = 0x3f800000;
-            for (local_8a = 0; local_8a < 18; local_8a++) {
-                *(int *)((char *)D_00CB3930 + local_4i * 208 + local_8a * 4 + 8) = 31;
-                *(int *)((char *)D_00CB3930 + local_4i * 208 + local_8a * 4 + 80) = -16;
+        if (field == 466) {
+            fieldDrawSettings[field].nearPlane = 0x3f800000;
+            for (slot = 0; slot < 18; slot++) {
+                *(int *)((char *)fieldDrawSettings + field * 208 + slot * 4 + 8) = 31;
+                *(int *)((char *)fieldDrawSettings + field * 208 + slot * 4 + 80) = -16;
             }
         }
-        if (local_4i == 154) {
-            D_00CB3930[local_4i].f50 = 9;
-            D_00CB3930[local_4i].f54 = 7;
+        if (field == 154) {
+            fieldDrawSettings[field].model0ShiftZ = 9;
+            fieldDrawSettings[field].model1ShiftZ = 7;
         }
-        if (local_4i == 155) {
-            D_00CB3930[local_4i].f50 = 9;
+        if (field == 155) {
+            fieldDrawSettings[field].model0ShiftZ = 9;
         }
-        if (local_4i == 204) {
-            D_00CB3930[local_4i].f20 = 11;
-            D_00CB3930[local_4i].f24 = 11;
-            D_00CB3930[local_4i].f6C = -34;
-            D_00CB3930[local_4i].f68 = -34;
+        if (field == 204) {
+            fieldDrawSettings[field].model6ShiftY = 11;
+            fieldDrawSettings[field].model7ShiftY = 11;
+            fieldDrawSettings[field].model7ShiftZ = -34;
+            fieldDrawSettings[field].model6ShiftZ = -34;
         }
-        if (local_4i == 294) {
-            D_00CB3930[local_4i].f50 = 4;
-            D_00CB3930[local_4i].f08 = -10;
-            D_00CB3930[local_4i].f54 = 4;
-            D_00CB3930[local_4i].f0C = -10;
-            D_00CB3930[local_4i].f58 = 4;
-            D_00CB3930[local_4i].f10 = -10;
-            D_00CB3930[local_4i].f5C = 0;
-            D_00CB3930[local_4i].f14 = -10;
+        if (field == 294) {
+            fieldDrawSettings[field].model0ShiftZ = 4;
+            fieldDrawSettings[field].model0ShiftY = -10;
+            fieldDrawSettings[field].model1ShiftZ = 4;
+            fieldDrawSettings[field].model1ShiftY = -10;
+            fieldDrawSettings[field].model2ShiftZ = 4;
+            fieldDrawSettings[field].model2ShiftY = -10;
+            fieldDrawSettings[field].model3ShiftZ = 0;
+            fieldDrawSettings[field].model3ShiftY = -10;
         }
-        if (local_4i == 295) {
-            D_00CB3930[local_4i].f50 = 8;
-            D_00CB3930[local_4i].f08 = -10;
-            D_00CB3930[local_4i].f54 = 2;
-            D_00CB3930[local_4i].f0C = -12;
-            D_00CB3930[local_4i].f58 = 4;
-            D_00CB3930[local_4i].f10 = -10;
-            D_00CB3930[local_4i].f5C = 0;
-            D_00CB3930[local_4i].f14 = -10;
+        if (field == 295) {
+            fieldDrawSettings[field].model0ShiftZ = 8;
+            fieldDrawSettings[field].model0ShiftY = -10;
+            fieldDrawSettings[field].model1ShiftZ = 2;
+            fieldDrawSettings[field].model1ShiftY = -12;
+            fieldDrawSettings[field].model2ShiftZ = 4;
+            fieldDrawSettings[field].model2ShiftY = -10;
+            fieldDrawSettings[field].model3ShiftZ = 0;
+            fieldDrawSettings[field].model3ShiftY = -10;
         }
-        if (local_4i == 322) {
-            D_00CB3930[local_4i].f60 = 25;
-            D_00CB3930[local_4i].f64 = 25;
+        if (field == 322) {
+            fieldDrawSettings[field].model4ShiftZ = 25;
+            fieldDrawSettings[field].model5ShiftZ = 25;
         }
-        if (local_4i == 141) {
-            for (local_8a = 0; local_8a < 18; local_8a++) {
-                if (local_8a == 1) {
-                    *(int *)((char *)D_00CB3930 + local_4i * 208 + local_8a * 4 + 8) = 22;
+        if (field == 141) {
+            for (slot = 0; slot < 18; slot++) {
+                if (slot == 1) {
+                    *(int *)((char *)fieldDrawSettings + field * 208 + slot * 4 + 8) = 22;
                 } else {
-                    *(int *)((char *)D_00CB3930 + local_4i * 208 + local_8a * 4 + 8) = 0;
+                    *(int *)((char *)fieldDrawSettings + field * 208 + slot * 4 + 8) = 0;
                 }
-                *(int *)((char *)D_00CB3930 + local_4i * 208 + local_8a * 4 + 80) = 0;
+                *(int *)((char *)fieldDrawSettings + field * 208 + slot * 4 + 80) = 0;
             }
         }
-        if (local_4i == 202) {
-            for (local_8a = 0; local_8a < 18; local_8a++) {
-                *(int *)((char *)D_00CB3930 + local_4i * 208 + local_8a * 4 + 80) = 11;
+        if (field == 202) {
+            for (slot = 0; slot < 18; slot++) {
+                *(int *)((char *)fieldDrawSettings + field * 208 + slot * 4 + 80) = 11;
             }
         }
-        if (local_4i == 704) {
-            D_00CB3930[local_4i].fA9 = 0;
-            D_00CB3930[local_4i].fAA = 0;
+        if (field == 704) {
+            fieldDrawSettings[field].model1Shown = 0;
+            fieldDrawSettings[field].model2Shown = 0;
         }
-        if (local_4i == 444) {
-            for (local_8a = 0; local_8a < 18; local_8a++) {
-                *(int *)((char *)D_00CB3930 + local_4i * 208 + local_8a * 4 + 80) = 10;
+        if (field == 444) {
+            for (slot = 0; slot < 18; slot++) {
+                *(int *)((char *)fieldDrawSettings + field * 208 + slot * 4 + 80) = 10;
             }
         }
-        if (local_4i == 323 || local_4i == 324) {
-            for (local_8a = 0; local_8a < 18; local_8a++) {
-                *(int *)((char *)D_00CB3930 + local_4i * 208 + local_8a * 4 + 80) = 12;
+        if (field == 323 || field == 324) {
+            for (slot = 0; slot < 18; slot++) {
+                *(int *)((char *)fieldDrawSettings + field * 208 + slot * 4 + 80) = 12;
             }
         }
-        if (local_4i == 258) {
-            for (local_8a = 0; local_8a < 18; local_8a++) {
-                *(int *)((char *)D_00CB3930 + local_4i * 208 + local_8a * 4 + 80) = 28;
+        if (field == 258) {
+            for (slot = 0; slot < 18; slot++) {
+                *(int *)((char *)fieldDrawSettings + field * 208 + slot * 4 + 80) = 28;
             }
         }
-        if (local_4i == 138) {
-            D_00CB3930[local_4i].f04 = 0x41800000;
+        if (field == 138) {
+            fieldDrawSettings[field].nearPlane = 0x41800000;
         }
-        if (local_4i == 139) {
-            D_00CB3930[local_4i].f04 = 0x41f00000;
+        if (field == 139) {
+            fieldDrawSettings[field].nearPlane = 0x41f00000;
         }
-        if (local_4i == 253) {
-            D_00CB3930[local_4i].fA0 = 1;
-            D_00CB3930[local_4i].f04 = 0x42600000;
+        if (field == 253) {
+            fieldDrawSettings[field].holdsLastFrame = 1;
+            fieldDrawSettings[field].nearPlane = 0x42600000;
         }
-        if (local_4i == 697) {
-            D_00CB3930[local_4i].fA0 = 1;
+        if (field == 697) {
+            fieldDrawSettings[field].holdsLastFrame = 1;
         }
-        if (local_4i == 414) {
-            D_00CB3930[local_4i].fA0 = 1;
+        if (field == 414) {
+            fieldDrawSettings[field].holdsLastFrame = 1;
         }
     }
-    for (local_4i = 0; local_4i < 55; local_4i++) {
-        D_00CB3930[D_008FBB80[local_4i]].f04 = 0x44000000;
+    for (field = 0; field < 55; field++) {
+        fieldDrawSettings[farNearPlaneFields[field]].nearPlane = 0x44000000;
     }
-    for (local_4i = 0; local_4i < 12; local_4i++) {
-        D_00CB3930[D_008FBAE0[local_4i]].f00 = 1;
+    for (field = 0; field < 12; field++) {
+        fieldDrawSettings[fieldsWithoutLightFlag[field]].lightFlagOff = 1;
     }
-    for (local_4i = 0; local_4i < 1; local_4i++) {
-        D_00CB3930[D_008FBB10[local_4i]].f98 = D_008FBB18[local_4i];
+    for (field = 0; field < 1; field++) {
+        fieldDrawSettings[shiftedLayerFields[field]].layer2ShiftDown = shiftedLayerDistances[field];
     }
-    for (local_4i = 1; local_4i < 2; local_4i++) {
-        D_00CB3930[D_008FBB10[local_4i]].fA4 = D_008FBB18[local_4i];
+    for (field = 1; field < 2; field++) {
+        fieldDrawSettings[shiftedLayerFields[field]].layersShiftDown = shiftedLayerDistances[field];
     }
-    for (local_4i = 0; local_4i < 9; local_4i++) {
-        D_00CB3930[D_008FBB20[local_4i]].f9C = D_008FBB44[local_4i];
+    for (field = 0; field < 9; field++) {
+        fieldDrawSettings[standingModelFields[field]].standingModel = standingModelNumbers[field];
     }
-    for (local_4i = 0; local_4i < 5; local_4i++) {
-        D_00CB3930[D_008FBB68[local_4i]].fBA = 1;
+    for (field = 0; field < 5; field++) {
+        fieldDrawSettings[linesStopFields[field]].linesStopLocked = 1;
     }
-    func_0060F5CA();
+    ReadFieldFileSizes();
 }
 
-/* @draft 0x0060F5CA ff7 func_0060F5CA */
-int func_0060F5CA(void)
+/* WHAT IT DOES: Reads how much memory each unpacked field file needs.
+ * HOW: Reads the 787 sizes of flevel.siz from archive 1 and stores each with 2,000,000 bytes to
+ *      spare. Does nothing when no archives are used.
+ * Entry: nothing.
+ * Exit: 1, or 0 when the file is not in the archive. */
+/* @implements 0x0060F5CA ff7 ReadFieldFileSizes */
+int ReadFieldFileSizes(void)
 {
-    int local_18;
-    int unused_14a;
-    S_00428FFC_mC *local_10e;
-    int *local_Cg;
-    S_005F42BB_m4 *local_8g;
-    int local_4i;
+    int index;
+    int unused;
+    void *sizeFile;
+    int *mySizes;
+    MemoryBlock *fileData;
+    int fileSizeNow;
 
-    if (!D_008FBAD8) {
+    if (!fieldUsesArchives) {
         return 1;
     }
-    local_10e = func_006750F2("flevel.siz", 1);
-    if (local_10e) {
-        local_4i = func_00675A0A(local_10e, 1);
-        local_8g = func_0065F871(local_4i, "C:\\FF7\\field\\src\\ad_app.cpp", 0x781);
-        func_00675A5E(local_10e, 1, (int)local_8g, local_4i);
-        local_Cg = (int *)local_8g;
-        for (local_18 = 0; local_18 < 787; local_18++) {
-            D_00CB3930[local_18].fBC = local_Cg[local_18] + 0x1e8480;
+    sizeFile = (void *)FindArchiveFile("flevel.siz", 1);
+    if (sizeFile) {
+        fileSizeNow = GetArchiveFileSize(sizeFile, 1);
+        fileData = AllocateMemory(fileSizeNow, "C:\\FF7\\field\\src\\ad_app.cpp", 0x781);
+        ReadArchiveFile(sizeFile, 1, (int)fileData, fileSizeNow);
+        mySizes = (int *)fileData;
+        for (index = 0; index < 787; index++) {
+            fieldDrawSettings[index].unpackedSize = mySizes[index] + 0x1e8480;
         }
-        if (local_8g) {
-            func_0065F610((int)local_8g, "C:\\FF7\\field\\src\\ad_app.cpp", 0x78e);
-            local_8g = 0;
+        if (fileData) {
+            FreeMemory((int)fileData, "C:\\FF7\\field\\src\\ad_app.cpp", 0x78e);
+            fileData = 0;
         }
     } else {
         return 0;

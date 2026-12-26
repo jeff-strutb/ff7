@@ -1,112 +1,138 @@
 #include "game.h"
 
-/* @draft 0x00581940 ff7 func_00581940 */
-void func_00581940(void)
+/* WHAT IT DOES: Loads the one model of the spell Quake.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the files of the folder magic/queik with keep kind 0.
+ * Entry: nothing.
+ * Exit: the drawing set of Quake is loaded. */
+/* @implements 0x00581940 ff7 LoadQuake1Effect */
+void LoadQuake1Effect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestRoom[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00BA1EF0) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_008A6340;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("magic/queik", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BA1EF0, local_18e);
+    if (battleResources && !quake1Drawings) {
+        fileCount = 1;
+        files = quake1Files;
+        resourcePart = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("magic/queik", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&quake1Drawings, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005819D0 ff7 func_005819D0 */
-void func_005819D0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Quake.
+ * HOW: Loads the model if needed and starts the tasks.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005819D0 ff7 StartQuake1Effect */
+void StartQuake1Effect(int targets, int caster)
 {
-    func_00581940();
-    func_005819EA(arg0, arg1);
+    LoadQuake1Effect();
+    StartQuake1Tasks(targets, caster);
 }
 
-/* @draft 0x005819EA ff7 func_005819EA */
-void func_005819EA(int arg0, int arg1)
+/* WHAT IT DOES: Starts Quake on every target of the spell and plays its sound.
+ * HOW: The targets follow each other with a pause of one frame. One task changes the packet
+ *      buffer of the effects each frame. The sound comes from the side where the targets stand.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005819EA ff7 StartQuake1Tasks */
+void StartQuake1Tasks(int targets, int caster)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFCAE(arg0, arg1, 1, (int)func_00581A3C);
-    func_005BFF63(32, func_005C00A2(arg0), 71);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    ForEachTarget(targets, caster, 1, (int)StartQuake1OnTarget);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 71);
 }
 
-/* @draft 0x00581A3C ff7 func_00581A3C */
-void func_00581A3C(int arg0)
+/* WHAT IT DOES: Starts the ground breaking up under one target.
+ * HOW: Puts the task on the ground below the body part effects are aimed at. The full size is
+ *      the target's radius plus 224, 1900 at most, and is reached in eight steps.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x00581A3C ff7 StartQuake1OnTarget */
+void StartQuake1OnTarget(int target)
 {
-    S_00581A3C_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00581A3C_m4 *)(func_005BEBC0((int)func_00581AEC) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 4));
-    local_4i->f06 = 0;
-    local_4i->f0C = 0;
-    local_4i->f0E = D_00BD2828[arg0].f12 + 224;
-    if (local_4i->f0E > 0x76c) {
-        local_4i->f0E = 0x76c;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawQuake1Ground)];
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 4));
+    task->y = 0;
+    task->stepX = 0;
+    task->stepY = battleActorStates[target].bodyRadius + 224;
+    if (task->stepY > 0x76c) {
+        task->stepY = 0x76c;
     }
-    local_4i->f0E = local_4i->f0E / 8;
-    local_4i->f10 = arg0;
+    task->stepY = task->stepY / 8;
+    task->stepZ = target;
 }
 
-/* @draft 0x00581AEC ff7 func_00581AEC */
-void func_00581AEC(void)
+/* WHAT IT DOES: Draws the broken ground of Quake, which swells up under the target and sinks
+ *      back.
+ * HOW: Grows for 8 frames, stands still until frame 14, then shrinks at the same speed. The hit
+ *      is shown on frame 14 and the task ends on frame 22. A size of 600 draws the model as it
+ *      is. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00581AEC ff7 DrawQuake1Ground */
+void DrawQuake1Ground(void)
 {
-    s16 local_44j[2];
-    s16 local_40h;
-    S_00581AEC_m3C *local_3Cl;
-    int local_38f;
-    int local_34[4];
-    int local_24e[2];
-    int local_1Cf[2];
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 angleZ;
+    MovingEffectTask *ground;
+    int myScale;
+    int thisModelMatrix[4];
+    int oneMatrixShift[2];
+    int matrixDepth[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_3Cl = (S_00581AEC_m3C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_44j[0] = 0;
-    local_44j[1] = 0;
-    local_40h = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_44j, (S_00663133_8 *)(int)local_34);
-    *(int *)((char *)local_24e + 2) = local_3Cl->f04;
-    *(int *)((char *)local_24e + 6) = local_3Cl->f06;
-    *(int *)((char *)local_1Cf + 2) = local_3Cl->f08;
-    local_38f = (local_3Cl->f0C << 12) / 600;
-    local_8h = local_38f;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34, (S_00660E0B_8 *)(int)local_34);
-    func_00663133((S_00663133_8 *)(int)local_34);
-    func_006631C7((S_00660E0B_8 *)(int)local_34);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(0, D_00BA1EF0);
-    local_14p->f04 = 0;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_3Cl->f02 >= 22) {
-        local_3Cl->f00 = 0xffff;
+    ground = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    theTurn[0] = 0;
+    theTurn[1] = 0;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)thisModelMatrix);
+    *(int *)((char *)oneMatrixShift + 2) = ground->x;
+    *(int *)((char *)oneMatrixShift + 6) = ground->y;
+    *(int *)((char *)matrixDepth + 2) = ground->z;
+    myScale = (ground->stepX << 12) / 600;
+    scaleZ = myScale;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)thisModelMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisModelMatrix, (PsxMatrixNode *)thisModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)thisModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisModelMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, quake1Drawings);
+    request->flags = 0;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 0;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (ground->frame >= 22) {
+        ground->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_3Cl->f02 == 14) {
-            func_005C00C8(local_3Cl->f10);
+        if (ground->frame == 14) {
+            ShowTargetHit(ground->stepZ);
         }
-        if (local_3Cl->f02 < 8) {
-            local_3Cl->f0C += local_3Cl->f0E;
-        } else if (local_3Cl->f02 >= 14) {
-            local_3Cl->f0C -= local_3Cl->f0E;
+        if (ground->frame < 8) {
+            ground->stepX += ground->stepY;
+        } else if (ground->frame >= 14) {
+            ground->stepX -= ground->stepY;
         }
-        local_3Cl->f02++;
+        ground->frame++;
     }
 }

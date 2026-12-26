@@ -1,88 +1,114 @@
 #include "game.h"
 
-/* @draft 0x00552960 ff7 func_00552960 */
-void func_00552960(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+ *      JIBAKU1, blowing oneself up, unless they are there already.
+ * HOW: Asks for the one file of the folder SPECIAL/JIBAKU1 with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00552960 ff7 LoadJibaku1Drawings */
+void LoadJibaku1Drawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B6075C) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_0089D200;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/JIBAKU1", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B6075C, local_18e);
+    if (battleResources && !jibaku1Set) {
+        fileCount = 1;
+        drawings = jibaku1Files;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/JIBAKU1", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&jibaku1Set, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005529F0 ff7 func_005529F0 */
-void func_005529F0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy that blows itself up. The game's name for its
+ *      files is JIBAKU1, blowing oneself up.
+ * HOW: Loads the drawing, starts the effect on each target with 4 frames between them and plays
+ *      sound 124 where the attacker stands.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005529F0 ff7 StartJibaku1Effect */
+void StartJibaku1Effect(int targets, int attacker)
 {
-    func_00552960();
-    func_005BFCAE(arg0, arg1, 4, (int)func_00552A22);
-    func_00430CA2(124, arg1, 0);
+    LoadJibaku1Drawings();
+    ForEachTarget(targets, attacker, 4, (int)StartJibaku1OnTarget);
+    PlayBattleSoundAtActor(124, attacker, 0);
 }
 
-/* @draft 0x00552A22 ff7 func_00552A22 */
-void func_00552A22(s16 arg0, int arg1)
+/* WHAT IT DOES: Starts the blast of the Jibaku1 attack for one target.
+ * HOW: The task gets the middle of the attacker and the number of the target.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00552A22 ff7 StartJibaku1OnTarget */
+void StartJibaku1OnTarget(s16 target, int attacker)
 {
-    S_00552A22_m4 *local_4i;
+    ShownEffectTask *started;
 
-    local_4i = (S_00552A22_m4 *)(func_005BEBC0((int)func_00552A74) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f2B, (P_00BADF18 *)((int)local_4i + 4));
-    local_4i->f14 = arg0;
+    started = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunJibaku1)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].centerPart, (PointWork *)((int)started + 4));
+    started->valueC = target;
 }
 
-/* @draft 0x00552A74 ff7 func_00552A74 */
-void func_00552A74(void)
+/* WHAT IT DOES: Runs the Jibaku1 attack on one target frame by frame.
+ * HOW: The target is hit at once. For 10 frames one blast a frame appears round the attacker.
+ *      Ends after 20 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00552A74 ff7 RunJibaku1 */
+void RunJibaku1(void)
 {
-    S_00552A74_m14 *local_14i;
-    int unused_10o[2];
-    S_00552A74_m8 *local_8e;
-    int unused_4m;
+    EffectTask *started;
+    int spare[2];
+    ShownEffectTask *current;
+    int unused;
 
-    local_8e = (S_00552A74_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_8e->f02 >= 0 && local_8e->f02 < 10) {
-            local_14i = (S_00552A74_m14 *)(func_005BEBC0((int)func_00552B84) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14i->f04 = local_8e->f04 + rand() % 1000 + (-500);
-            local_14i->f06 = local_8e->f06 + rand() % 1000 + (-500);
-            local_14i->f08 = local_8e->f08 + rand() % 1000 + (-500);
+        if (current->frame >= 0 && current->frame < 10) {
+            started = &effectTasks[StartEffectTask((int)DrawJibaku1Blast)];
+            started->x = current->x + rand() % 1000 + (-500);
+            started->y = current->y + rand() % 1000 + (-500);
+            started->z = current->z + rand() % 1000 + (-500);
         }
-        if (!local_8e->f02) {
-            func_005C00C8(local_8e->f14);
+        if (!current->frame) {
+            ShowTargetHit(current->valueC);
         }
-        local_8e->f02++;
-        if (local_8e->f02 == 20) {
-            local_8e->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 20) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00552B84 ff7 func_00552B84 */
-void func_00552B84(void)
+/* WHAT IT DOES: Draws one blast of the Jibaku1 attack.
+ * HOW: The picture faces the camera at twice its size, shows one frame after the other and ends
+ *      after the last. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00552B84 ff7 DrawJibaku1Blast */
+void DrawJibaku1Blast(void)
 {
-    S_00552B84_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00552B84_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089D218 = func_00688985(0, D_00B6075C);
-    D_0089D21C = func_00688945(0, D_00B6075C);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_0089D224 = local_4i->f02;
-    D_00B60758 = func_005D1F6B((S_005D1F6B_8 *)&D_0089D218, D_00BD27D8 + 112, 12, D_00B60758);
-    if (D_00DB2454) {
-    } else if (D_0089D218) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089D218->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    jibaku1BlastSprite = GetSecondOfSet(0, jibaku1Set);
+    jibaku1BlastTexture = GetSpriteOfSet(0, jibaku1Set);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    jibaku1BlastFrame = task->frame;
+    jibaku1PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&jibaku1BlastSprite, battleOrderingTable + 112, 12, jibaku1PacketPointer);
+    if (battlePaused) {
+    } else if (jibaku1BlastSprite) {
+        task->frame++;
+        if (task->frame >= jibaku1BlastSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }

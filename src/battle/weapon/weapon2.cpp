@@ -1,1107 +1,1246 @@
 #include "game.h"
 
-/* @draft 0x0044EB80 ff7 func_0044EB80 */
-void func_0044EB80(void)
+/* WHAT IT DOES: Loads the pictures and sounds of the attack Whirlsand.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two textures of the folder WEAPON/WEAPON2 with keep kind 0: the same picture for two
+ *      ways of drawing.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded, with its three sound sets. */
+/* @implements 0x0044EB80 ff7 LoadWhirlsandEffect */
+void LoadWhirlsandEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00A0EA4C) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_007D8B78;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("WEAPON/WEAPON2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A0EA4C, local_18e);
-        func_0073F54D(D_007D8B70);
+    if (battleResources && !whirlsandSet) {
+        myDrawingCount = 2;
+        drawings = whirlsandFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("WEAPON/WEAPON2", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&whirlsandSet, (void *)resourcePart);
+        LoadSoundSets(whirlsandSounds);
     }
 }
 
-/* @draft 0x0044EC21 ff7 func_0044EC21 */
+/* WHAT IT DOES: Starts the effect of the attack Whirlsand of Ruby Weapon.
+ * HOW: Sets the turn of the scene and its matrix to 0, loads the set if needed and starts it.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0044EC21 ff7 StartWhirlsandEffect */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0044EC21(int arg0, int arg1)
+void StartWhirlsandEffect(int targets, int user)
 {
-    D_00A0EA44 = 0;
-    D_00A0EA42 = D_00A0EA44;
-    D_00A0EA40 = D_00A0EA42;
-    memset((char *)&D_009F9918, 0, 30);
-    func_0044EB80();
-    func_0044EC70(arg0, arg1);
+    whirlsandSceneTurnZ = 0;
+    whirlsandSceneTurnY = whirlsandSceneTurnZ;
+    whirlsandSceneTurnX = whirlsandSceneTurnY;
+    memset(&whirlsandSceneMatrix, 0, 30);
+    LoadWhirlsandEffect();
+    StartWhirlsand(targets, user);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0044EC70 ff7 func_0044EC70 */
-void func_0044EC70(int arg0, int arg1)
+/* WHAT IT DOES: Starts the camera and the main task of Whirlsand.
+ * HOW: Puts the middle of the pit on the ground 2000 units toward negative z. A random number
+ *      chooses between two ways, but both start the same camera script. The effect takes the
+ *      camera.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: the targets are noted. */
+/* @implements 0x0044EC70 ff7 StartWhirlsand */
+void StartWhirlsand(int targets, int user)
 {
-    int unused_Cp[3];
+    int unused[3];
 
-    D_009F98E0 = arg0;
-    D_009F9932 = -0x7d0;
-    func_00662598((P_009E5084 *)&D_00A0EA40, (S_005D2B8F_C *)&D_009F9918);
+    whirlsandTargets = targets;
+    whirlsandSceneZ = -0x7d0;
+    PsxRotMatrixYXZ((EffectScratchVector *)&whirlsandSceneTurnX, (PsxMatrix *)&whirlsandSceneMatrix);
     if (rand() & 0x100) {
-        func_0044ECF0((int)D_007D8BA8, (int)&D_009F9918, arg1);
+        StartWhirlsandCamera((int)whirlsandCameraScript, (int)&whirlsandSceneMatrix, user);
     } else {
-        func_0044ECF0((int)D_007D8BA8, (int)&D_009F9918, arg1);
+        StartWhirlsandCamera((int)whirlsandCameraScript, (int)&whirlsandSceneMatrix, user);
     }
-    func_005BEBC0((int)func_0044FED3);
-    D_00BEC99C = 1;
+    StartEffectTask((int)RunWhirlsand);
+    cinematicEffectActive = 1;
 }
 
-/* @draft 0x0044ECF0 ff7 func_0044ECF0 */
-void func_0044ECF0(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera by a script.
+ * HOW: The actor is kept in the texturePage of the task; the script uses it where it names no
+ *      actor.
+ * Entry: the script, the matrix the places of the script are seen from, and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0044ECF0 ff7 StartWhirlsandCamera */
+void StartWhirlsandCamera(int scriptArg, int sceneMatrix, int user)
 {
-    S_0044ECF0_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_0044ECF0_m4 *)(func_005BEBC0((int)func_0044ED30) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunWhirlsandCamera)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = user;
 }
 
-/* @draft 0x0044ED30 ff7 func_0044ED30 */
-void func_0044ED30(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of
+ *      Whirlsand.
+ * HOW: Eye and target each have a record with a command that runs for some frames. When one has
+ *      no frames left, words are read from the script; bit 0x40 of a command is for the eye. 0
+ *      waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance to the other
+ *      point changes evenly, 4 goes there with a steady pull, 5 goes there along an ease curve,
+ *      6 hangs the point on an actor and a part of its body, 7 lets go of it, 8 sets the
+ *      distance of the projection, 9 leaves the camera alone; any other word ends the task.
+ *      Then both points move on by a frame. The places are carried through the matrix of the
+ *      scene, with the place of the actor added first for a point that hangs on one. Without a
+ *      matrix the places are used as they are.
+ * Entry: none; reads the running effect task.
+ * Exit: cameraEye and cameraTarget are set. */
+/* @implements 0x0044ED30 ff7 RunWhirlsandCamera */
+void RunWhirlsandCamera(void)
 {
-    s16 local_130n;
-    int unused_12Cn[66];
-    int local_24f;
-    S_0044ED30_m20 *local_20g;
-    int unused_1Cb;
-    P_009E5084 *local_18b;
-    int local_14p;
-    int local_10a;
-    S_0044ED30_mC *local_Cj;
-    S_0044ED30_m8 *local_8h;
-    int local_4i;
+    s16 word;
+    int curUnused[66];
+    int spareWork;
+    PsxShortVector *otherEnd;
+    int notUsed;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    ScratchCorners *thisWide;
+    int progress;
 
-    local_Cj = (S_0044ED30_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18b = (P_009E5084 *)func_00660AC0(0);
-    local_20g = (S_0044ED30_m20 *)((int)local_18b + 8);
-    local_8h = (S_0044ED30_m8 *)((int)local_20g + 8);
-    local_24f = (int)local_8h + 16;
-    if (!D_00DB2454) {
-        if (!local_Cj->f02) {
-            D_009F9942 = 0;
-            D_009E50AA = 0;
-            D_009F994C = 0xffff;
-            D_009E50B4 = 0xffff;
-            local_Cj->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)place + 8);
+    thisWide = (ScratchCorners *)((int)otherEnd + 8);
+    spareWork = (int)thisWide + 16;
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            whirlsandCameraEyeFrames = 0;
+            whirlsandCameraTargetFrames = 0;
+            whirlsandCameraEyeActor = 0xffff;
+            whirlsandCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_009F9942 || !D_009E50AA) {
-            local_130n = *local_Cj->f0C;
-            local_Cj->f0C++;
-            if (local_130n & 0x40) {
-                D_009F98EC = (P_009F98EC *)&D_009F9940;
-                D_009F9910 = (P_009F9910 *)&D_009E50A8;
+        while (!whirlsandCameraEyeFrames || !whirlsandCameraTargetFrames) {
+            word = *cameraTask->script;
+            cameraTask->script++;
+            if (word & 0x40) {
+                whirlsandCameraPoint = (WhirlsandCameraPoint *)&whirlsandCameraEye;
+                whirlsandOtherCameraPoint = (WhirlsandCameraPoint *)&whirlsandCameraTarget;
             } else {
-                D_009F98EC = (P_009F98EC *)&D_009E50A8;
-                D_009F9910 = (P_009F9910 *)&D_009F9940;
+                whirlsandCameraPoint = (WhirlsandCameraPoint *)&whirlsandCameraTarget;
+                whirlsandOtherCameraPoint = (WhirlsandCameraPoint *)&whirlsandCameraEye;
             }
-            D_009F98EC->f00 = local_130n & ~0xc0;
-            switch ((u32)D_009F98EC->f00) {
+            whirlsandCameraPoint->command = word & ~0xc0;
+            switch ((u32)whirlsandCameraPoint->command) {
             case 0:
-                D_009F98EC->f02 = func_0044FCE2((int *)((int)local_Cj + 12));
+                whirlsandCameraPoint->framesLeft = ReadWhirlsandCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_009F98EC->f10 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_009F98EC->f12 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_009F98EC->f14 = *local_Cj->f0C;
-                local_Cj->f0C++;
+                whirlsandCameraPoint->x = *cameraTask->script;
+                cameraTask->script++;
+                whirlsandCameraPoint->y = *cameraTask->script;
+                cameraTask->script++;
+                whirlsandCameraPoint->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_009F98EC->f02 = func_0044FCE2((int *)((int)local_Cj + 12));
-                D_009F98EC->f20 = (*local_Cj->f0C - D_009F98EC->f10) / D_009F98EC->f02;
-                local_Cj->f0C++;
-                D_009F98EC->f22 = (*local_Cj->f0C - D_009F98EC->f12) / D_009F98EC->f02;
-                local_Cj->f0C++;
-                D_009F98EC->f24 = (*local_Cj->f0C - D_009F98EC->f14) / D_009F98EC->f02;
-                local_Cj->f0C++;
+                whirlsandCameraPoint->framesLeft = ReadWhirlsandCameraFrames((int *)((int)cameraTask + 12));
+                whirlsandCameraPoint->stepX = (*cameraTask->script - whirlsandCameraPoint->x) / whirlsandCameraPoint->framesLeft;
+                cameraTask->script++;
+                whirlsandCameraPoint->stepY = (*cameraTask->script - whirlsandCameraPoint->y) / whirlsandCameraPoint->framesLeft;
+                cameraTask->script++;
+                whirlsandCameraPoint->stepZ = (*cameraTask->script - whirlsandCameraPoint->z) / whirlsandCameraPoint->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18b->f00 = D_009F9910->f10 - D_009F98EC->f10;
-                local_18b->f02 = D_009F9910->f12 - D_009F98EC->f12;
-                local_18b->f04 = D_009F9910->f14 - D_009F98EC->f14;
-                D_009F98EC->f04 = func_006631F6(local_18b->f00 * local_18b->f00 + local_18b->f02 * local_18b->f02 + local_18b->f04 * local_18b->f04);
-                *(Block8 *)((char *)D_009F98EC + 24) = *(Block8 *)((char *)D_009F98EC + 16);
-                D_009F98EC->f02 = func_0044FCE2((int *)((int)local_Cj + 12));
-                local_18b->f00 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                local_18b->f02 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                local_18b->f04 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_009F98EC->f20 = (local_18b->f00 - D_009F98EC->f10) / D_009F98EC->f02;
-                D_009F98EC->f22 = (local_18b->f02 - D_009F98EC->f12) / D_009F98EC->f02;
-                D_009F98EC->f24 = (local_18b->f04 - D_009F98EC->f14) / D_009F98EC->f02;
-                switch (D_009F9910->f00) {
+                place->x = whirlsandOtherCameraPoint->x - whirlsandCameraPoint->x;
+                place->y = whirlsandOtherCameraPoint->y - whirlsandCameraPoint->y;
+                place->z = whirlsandOtherCameraPoint->z - whirlsandCameraPoint->z;
+                whirlsandCameraPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)whirlsandCameraPoint + 24) = *(Block8 *)((char *)whirlsandCameraPoint + 16);
+                whirlsandCameraPoint->framesLeft = ReadWhirlsandCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script;
+                cameraTask->script++;
+                place->y = *cameraTask->script;
+                cameraTask->script++;
+                place->z = *cameraTask->script;
+                cameraTask->script++;
+                whirlsandCameraPoint->stepX = (place->x - whirlsandCameraPoint->x) / whirlsandCameraPoint->framesLeft;
+                whirlsandCameraPoint->stepY = (place->y - whirlsandCameraPoint->y) / whirlsandCameraPoint->framesLeft;
+                whirlsandCameraPoint->stepZ = (place->z - whirlsandCameraPoint->z) / whirlsandCameraPoint->framesLeft;
+                switch (whirlsandOtherCameraPoint->command) {
                 case 2:
-                    local_20g->f00 = D_009F9910->f10 + D_009F9910->f20 * D_009F98EC->f02;
-                    local_20g->f02 = D_009F9910->f12 + D_009F9910->f22 * D_009F98EC->f02;
-                    local_20g->f04 = D_009F9910->f14 + D_009F9910->f24 * D_009F98EC->f02;
+                    otherEnd->x = whirlsandOtherCameraPoint->x + whirlsandOtherCameraPoint->stepX * whirlsandCameraPoint->framesLeft;
+                    otherEnd->y = whirlsandOtherCameraPoint->y + whirlsandOtherCameraPoint->stepY * whirlsandCameraPoint->framesLeft;
+                    otherEnd->z = whirlsandOtherCameraPoint->z + whirlsandOtherCameraPoint->stepZ * whirlsandCameraPoint->framesLeft;
                     break;
                 default:
-                    local_20g->f00 = D_009F9910->f10;
-                    local_20g->f02 = D_009F9910->f12;
-                    local_20g->f04 = D_009F9910->f14;
+                    otherEnd->x = whirlsandOtherCameraPoint->x;
+                    otherEnd->y = whirlsandOtherCameraPoint->y;
+                    otherEnd->z = whirlsandOtherCameraPoint->z;
                 }
-                local_18b->f00 -= local_20g->f00;
-                local_18b->f02 -= local_20g->f02;
-                local_18b->f04 -= local_20g->f04;
-                D_009F98EC->f08 = (func_006631F6(local_18b->f00 * local_18b->f00 + local_18b->f02 * local_18b->f02 + local_18b->f04 * local_18b->f04) - D_009F98EC->f04) / D_009F98EC->f02;
+                place->x -= otherEnd->x;
+                place->y -= otherEnd->y;
+                place->z -= otherEnd->z;
+                whirlsandCameraPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - whirlsandCameraPoint->progress) / whirlsandCameraPoint->framesLeft;
                 break;
             case 4:
-                D_009F98EC->f02 = func_0044FCE2((int *)((int)local_Cj + 12));
-                local_18b->f00 = *local_Cj->f0C - D_009F98EC->f10;
-                local_Cj->f0C++;
-                local_18b->f02 = *local_Cj->f0C - D_009F98EC->f12;
-                local_Cj->f0C++;
-                local_18b->f04 = *local_Cj->f0C - D_009F98EC->f14;
-                local_Cj->f0C++;
-                D_009F98EC->f18 = (local_18b->f00 - D_009F98EC->f20 * D_009F98EC->f02) * 2 / (D_009F98EC->f02 * D_009F98EC->f02);
-                D_009F98EC->f1A = (local_18b->f02 - D_009F98EC->f22 * D_009F98EC->f02) * 2 / (D_009F98EC->f02 * D_009F98EC->f02);
-                D_009F98EC->f1C = (local_18b->f04 - D_009F98EC->f24 * D_009F98EC->f02) * 2 / (D_009F98EC->f02 * D_009F98EC->f02);
+                whirlsandCameraPoint->framesLeft = ReadWhirlsandCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script - whirlsandCameraPoint->x;
+                cameraTask->script++;
+                place->y = *cameraTask->script - whirlsandCameraPoint->y;
+                cameraTask->script++;
+                place->z = *cameraTask->script - whirlsandCameraPoint->z;
+                cameraTask->script++;
+                whirlsandCameraPoint->baseX = (place->x - whirlsandCameraPoint->stepX * whirlsandCameraPoint->framesLeft) * 2 / (whirlsandCameraPoint->framesLeft * whirlsandCameraPoint->framesLeft);
+                whirlsandCameraPoint->baseY = (place->y - whirlsandCameraPoint->stepY * whirlsandCameraPoint->framesLeft) * 2 / (whirlsandCameraPoint->framesLeft * whirlsandCameraPoint->framesLeft);
+                whirlsandCameraPoint->baseZ = (place->z - whirlsandCameraPoint->stepZ * whirlsandCameraPoint->framesLeft) * 2 / (whirlsandCameraPoint->framesLeft * whirlsandCameraPoint->framesLeft);
                 break;
             case 5:
-                D_009F98EC->f02 = func_0044FCE2((int *)((int)local_Cj + 12));
-                D_009F98EC->f28 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_009F98EC->f04 = 0;
-                D_009F98EC->f08 = 0x1000 / D_009F98EC->f02;
-                D_009F98EC->f18 = D_009F98EC->f10;
-                D_009F98EC->f1A = D_009F98EC->f12;
-                D_009F98EC->f1C = D_009F98EC->f14;
-                D_009F98EC->f20 = *local_Cj->f0C - D_009F98EC->f10;
-                local_Cj->f0C++;
-                D_009F98EC->f22 = *local_Cj->f0C - D_009F98EC->f12;
-                local_Cj->f0C++;
-                D_009F98EC->f24 = *local_Cj->f0C - D_009F98EC->f14;
-                local_Cj->f0C++;
+                whirlsandCameraPoint->framesLeft = ReadWhirlsandCameraFrames((int *)((int)cameraTask + 12));
+                whirlsandCameraPoint->easeCurve = *cameraTask->script;
+                cameraTask->script++;
+                whirlsandCameraPoint->progress = 0;
+                whirlsandCameraPoint->progressStep = 0x1000 / whirlsandCameraPoint->framesLeft;
+                whirlsandCameraPoint->baseX = whirlsandCameraPoint->x;
+                whirlsandCameraPoint->baseY = whirlsandCameraPoint->y;
+                whirlsandCameraPoint->baseZ = whirlsandCameraPoint->z;
+                whirlsandCameraPoint->stepX = *cameraTask->script - whirlsandCameraPoint->x;
+                cameraTask->script++;
+                whirlsandCameraPoint->stepY = *cameraTask->script - whirlsandCameraPoint->y;
+                cameraTask->script++;
+                whirlsandCameraPoint->stepZ = *cameraTask->script - whirlsandCameraPoint->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_009F98EC->f0C = *local_Cj->f0C++)) {
-                    D_009F98EC->f0C = local_Cj->f14;
+                if (!(whirlsandCameraPoint->actor = *cameraTask->script++)) {
+                    whirlsandCameraPoint->actor = cameraTask->actorOrPage;
                 }
-                D_009F98EC->f0E = *local_Cj->f0C;
-                local_Cj->f0C++;
-                func_0044FE08(D_009F98EC->f0C, D_009F98EC->f0E, (S_0044FE08_10 *)local_Cj->f10, local_18b);
-                D_009F98EC->f10 -= local_18b->f00;
-                D_009F98EC->f12 -= local_18b->f02;
-                D_009F98EC->f14 -= local_18b->f04;
+                whirlsandCameraPoint->bone = *cameraTask->script;
+                cameraTask->script++;
+                GetWhirlsandActorPlace(whirlsandCameraPoint->actor, whirlsandCameraPoint->bone, (WhirlsandSceneMatrix *)cameraTask->parentMatrix, place);
+                whirlsandCameraPoint->x -= place->x;
+                whirlsandCameraPoint->y -= place->y;
+                whirlsandCameraPoint->z -= place->z;
                 break;
             case 7:
-                func_0044FE08(D_009F98EC->f0C, D_009F98EC->f0E, (S_0044FE08_10 *)local_Cj->f10, local_18b);
-                D_009F98EC->f10 += local_18b->f00;
-                D_009F98EC->f12 += local_18b->f02;
-                D_009F98EC->f14 += local_18b->f04;
-                D_009F98EC->f0C = 0xffff;
+                GetWhirlsandActorPlace(whirlsandCameraPoint->actor, whirlsandCameraPoint->bone, (WhirlsandSceneMatrix *)cameraTask->parentMatrix, place);
+                whirlsandCameraPoint->x += place->x;
+                whirlsandCameraPoint->y += place->y;
+                whirlsandCameraPoint->z += place->z;
+                whirlsandCameraPoint->actor = 0xffff;
                 break;
             case 9:
-                D_009F98EC->f02 = func_0044FCE2((int *)((int)local_Cj + 12));
+                whirlsandCameraPoint->framesLeft = ReadWhirlsandCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 8:
-                D_00BF762C = *local_Cj->f0C;
-                local_Cj->f0C++;
+                battleViewDistance = *cameraTask->script;
+                cameraTask->script++;
                 break;
             default:
-                local_Cj->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_009F98EC = (P_009F98EC *)&D_009F9940;
-        D_009F9910 = (P_009F9910 *)&D_009E50A8;
-        for (local_14p = 0; local_14p < 2; local_14p++) {
-            switch ((u32)D_009F98EC->f00) {
+        whirlsandCameraPoint = (WhirlsandCameraPoint *)&whirlsandCameraEye;
+        whirlsandOtherCameraPoint = (WhirlsandCameraPoint *)&whirlsandCameraTarget;
+        for (side = 0; side < 2; side++) {
+            switch ((u32)whirlsandCameraPoint->command) {
             case 0:
                 break;
             case 4:
-                D_009F98EC->f20 += D_009F98EC->f18;
-                D_009F98EC->f22 += D_009F98EC->f1A;
-                D_009F98EC->f24 += D_009F98EC->f1C;
+                whirlsandCameraPoint->stepX += whirlsandCameraPoint->baseX;
+                whirlsandCameraPoint->stepY += whirlsandCameraPoint->baseY;
+                whirlsandCameraPoint->stepZ += whirlsandCameraPoint->baseZ;
             case 2:
-                D_009F98EC->f10 += D_009F98EC->f20;
-                D_009F98EC->f12 += D_009F98EC->f22;
-                D_009F98EC->f14 += D_009F98EC->f24;
+                whirlsandCameraPoint->x += whirlsandCameraPoint->stepX;
+                whirlsandCameraPoint->y += whirlsandCameraPoint->stepY;
+                whirlsandCameraPoint->z += whirlsandCameraPoint->stepZ;
                 break;
             case 3:
-                D_009F98EC->f18 += D_009F98EC->f20;
-                D_009F98EC->f1A += D_009F98EC->f22;
-                D_009F98EC->f1C += D_009F98EC->f24;
-                D_009F98EC->f04 += D_009F98EC->f08;
-                *(int *)local_8h = D_009F9910->f10 - D_009F98EC->f18;
-                *(int *)((char *)local_8h + 4) = D_009F9910->f12 - D_009F98EC->f1A;
-                *(int *)((char *)local_8h + 8) = D_009F9910->f14 - D_009F98EC->f1C;
-                func_00663433((P_00A21A58 *)local_8h, local_18b);
-                D_009F98EC->f10 = D_009F9910->f10 - (local_18b->f00 * D_009F98EC->f04 >> 12);
-                D_009F98EC->f12 = D_009F9910->f12 - (local_18b->f02 * D_009F98EC->f04 >> 12);
-                D_009F98EC->f14 = D_009F9910->f14 - (local_18b->f04 * D_009F98EC->f04 >> 12);
+                whirlsandCameraPoint->baseX += whirlsandCameraPoint->stepX;
+                whirlsandCameraPoint->baseY += whirlsandCameraPoint->stepY;
+                whirlsandCameraPoint->baseZ += whirlsandCameraPoint->stepZ;
+                whirlsandCameraPoint->progress += whirlsandCameraPoint->progressStep;
+                *(int *)thisWide = whirlsandOtherCameraPoint->x - whirlsandCameraPoint->baseX;
+                *(int *)((char *)thisWide + 4) = whirlsandOtherCameraPoint->y - whirlsandCameraPoint->baseY;
+                *(int *)((char *)thisWide + 8) = whirlsandOtherCameraPoint->z - whirlsandCameraPoint->baseZ;
+                PsxVectorNormalS((EffectScratchWork *)thisWide, place);
+                whirlsandCameraPoint->x = whirlsandOtherCameraPoint->x - (place->x * whirlsandCameraPoint->progress >> 12);
+                whirlsandCameraPoint->y = whirlsandOtherCameraPoint->y - (place->y * whirlsandCameraPoint->progress >> 12);
+                whirlsandCameraPoint->z = whirlsandOtherCameraPoint->z - (place->z * whirlsandCameraPoint->progress >> 12);
                 break;
             case 5:
-                D_009F98EC->f04 += D_009F98EC->f08;
-                local_4i = D_009F98EC->f04;
-                local_4i = func_0044FD1C(local_4i, D_009F98EC->f28);
-                D_009F98EC->f10 = D_009F98EC->f18 + (D_009F98EC->f20 * local_4i >> 12);
-                D_009F98EC->f12 = D_009F98EC->f1A + (D_009F98EC->f22 * local_4i >> 12);
-                D_009F98EC->f14 = D_009F98EC->f1C + (D_009F98EC->f24 * local_4i >> 12);
+                whirlsandCameraPoint->progress += whirlsandCameraPoint->progressStep;
+                progress = whirlsandCameraPoint->progress;
+                progress = EaseWhirlsandShare(progress, whirlsandCameraPoint->easeCurve);
+                whirlsandCameraPoint->x = whirlsandCameraPoint->baseX + (whirlsandCameraPoint->stepX * progress >> 12);
+                whirlsandCameraPoint->y = whirlsandCameraPoint->baseY + (whirlsandCameraPoint->stepY * progress >> 12);
+                whirlsandCameraPoint->z = whirlsandCameraPoint->baseZ + (whirlsandCameraPoint->stepZ * progress >> 12);
             }
-            D_009F98EC->f02--;
-            D_009F98EC = (P_009F98EC *)&D_009E50A8;
-            D_009F9910 = (P_009F9910 *)&D_009F9940;
+            whirlsandCameraPoint->framesLeft--;
+            whirlsandCameraPoint = (WhirlsandCameraPoint *)&whirlsandCameraTarget;
+            whirlsandOtherCameraPoint = (WhirlsandCameraPoint *)&whirlsandCameraEye;
         }
     }
-    if (local_Cj->f10) {
-        if (D_009F9940 != 9) {
-            func_00663133(local_Cj->f10);
-            func_006631C7((S_00660E0B_8 *)local_Cj->f10);
-            if (D_009F994C == -1) {
-                func_0066298C((P_009E5084 *)&D_009F9950, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+    if (cameraTask->parentMatrix) {
+        if (whirlsandCameraEye != 9) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (whirlsandCameraEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&whirlsandCameraEyeX, (EffectScratchWork *)thisWide, &projectionFlags);
             } else {
-                func_0044FE08(D_009F994C, D_009F994E, (S_0044FE08_10 *)local_Cj->f10, local_18b);
-                local_18b->f00 += D_009F9950;
-                local_18b->f02 += D_009F9952;
-                local_18b->f04 += D_009F9954;
-                func_00663133(local_Cj->f10);
-                func_006631C7((S_00660E0B_8 *)local_Cj->f10);
-                func_0066298C(local_18b, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+                GetWhirlsandActorPlace(whirlsandCameraEyeActor, whirlsandCameraEyePart, (WhirlsandSceneMatrix *)cameraTask->parentMatrix, place);
+                place->x += whirlsandCameraEyeX;
+                place->y += whirlsandCameraEyeY;
+                place->z += whirlsandCameraEyeZ;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+                PsxRotTrans(place, (EffectScratchWork *)thisWide, &projectionFlags);
             }
-            D_00BE3808 = local_8h->f00;
-            D_00BE380A = local_8h->f04;
-            D_00BE380C = local_8h->f08;
+            cameraEyeX = thisWide->corner0X;
+            cameraEyeY = thisWide->corner0Z;
+            cameraEyeZ = thisWide->corner1X;
         }
-        if (D_009E50A8 != 9) {
-            if (D_009E50B4 == -1) {
-                func_0066298C((P_009E5084 *)&D_009E50B8, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+        if (whirlsandCameraTarget != 9) {
+            if (whirlsandCameraTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&whirlsandCameraTargetX, (EffectScratchWork *)thisWide, &projectionFlags);
             } else {
-                func_0044FE08(D_009E50B4, D_009E50B6, (S_0044FE08_10 *)local_Cj->f10, local_18b);
-                local_18b->f00 += D_009E50B8;
-                local_18b->f02 += D_009E50BA;
-                local_18b->f04 += D_009E50BC;
-                func_00663133(local_Cj->f10);
-                func_006631C7((S_00660E0B_8 *)local_Cj->f10);
-                func_0066298C(local_18b, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+                GetWhirlsandActorPlace(whirlsandCameraTargetActor, whirlsandCameraTargetPart, (WhirlsandSceneMatrix *)cameraTask->parentMatrix, place);
+                place->x += whirlsandCameraTargetX;
+                place->y += whirlsandCameraTargetY;
+                place->z += whirlsandCameraTargetZ;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+                PsxRotTrans(place, (EffectScratchWork *)thisWide, &projectionFlags);
             }
-            D_00BEC850 = local_8h->f00;
-            D_00BEC852 = local_8h->f04;
-            D_00BEC854 = local_8h->f08;
+            cameraTargetX = thisWide->corner0X;
+            cameraTargetY = thisWide->corner0Z;
+            cameraTargetZ = thisWide->corner1X;
         }
     } else {
-        if (D_009F9940 != 9) {
-            *(int *)&D_00BE3808 = D_009F9950;
-            *(int *)&D_00BE380C = D_009F9954;
+        if (whirlsandCameraEye != 9) {
+            *(int *)&cameraEyeX = whirlsandCameraEyeX;
+            *(int *)&cameraEyeZ = whirlsandCameraEyeZ;
         }
-        if (D_009E50A8 != 9) {
-            *(int *)&D_00BEC850 = D_009E50B8;
-            *(int *)&D_00BEC854 = D_009E50BC;
+        if (whirlsandCameraTarget != 9) {
+            *(int *)&cameraTargetX = whirlsandCameraTargetX;
+            *(int *)&cameraTargetZ = whirlsandCameraTargetZ;
         }
     }
 }
 
-/* @draft 0x0044FCE2 ff7 func_0044FCE2 */
-s16 func_0044FCE2(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table the effect can fill; the table is
+ *      not filled here.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x0044FCE2 ff7 ReadWhirlsandCameraFrames */
+s16 ReadWhirlsandCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_009E5086[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = whirlsandCameraFrames[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x0044FD1C ff7 func_0044FD1C */
-int func_0044FD1C(int arg0, int arg1)
+/* WHAT IT DOES: Bends an even share of 0 to 0x1000 into one that speeds up or slows down.
+ * HOW: The high byte of the curve says how often a quarter of a sine wave is put on it:
+ *      positive slows down at the end, negative is done from the other end and slows down at
+ *      the start. The low byte mixes the bent share with the even one, in 256ths. A curve of 0
+ *      changes nothing.
+ * Entry: the share and the curve.
+ * Exit: the bent share. */
+/* @implements 0x0044FD1C ff7 EaseWhirlsandShare */
+int EaseWhirlsandShare(int progress, int curve)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int evenProgress;
+    int thePasses;
+    int pass;
 
-    local_Cb = arg0;
-    if (arg1 > 0) {
-        local_8 = arg1 >> 8;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    evenProgress = progress;
+    if (curve > 0) {
+        thePasses = curve >> 8;
+        for (pass = 0; pass < thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
-    } else if (arg1 < 0) {
-        arg1 = -arg1;
-        local_8 = arg1 >> 8;
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    } else if (curve < 0) {
+        curve = -curve;
+        thePasses = curve >> 8;
+        progress = 0x1000 - progress;
+        for (pass = 0; pass < thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
-        arg0 = 0x1000 - arg0;
+        progress = 0x1000 - progress;
     } else {
-        return arg0;
+        return progress;
     }
-    local_8 = (arg1 & 0xff) + 1;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    thePasses = (curve & 0xff) + 1;
+    progress = progress * thePasses + evenProgress * (256 - thePasses) >> 8;
+    return progress;
 }
 
-/* @draft 0x0044FE08 ff7 func_0044FE08 */
-void func_0044FE08(int arg0, int arg1, S_0044FE08_10 *arg2, P_009E5084 *arg3)
+/* WHAT IT DOES: Gives the place of an actor or of one of its body parts as the scene sees it.
+ * HOW: With the part -1 it is the place of the actor itself. The shift of the scene is taken
+ *      away and the turn is undone.
+ * Entry: the actor, the part or -1, the matrix of the scene and the vector to fill.
+ * Exit: nothing; the vector holds the place in the scene. */
+/* @implements 0x0044FE08 ff7 GetWhirlsandActorPlace */
+void GetWhirlsandActorPlace(int actor, int part, WhirlsandSceneMatrix *sceneMatrix, EffectScratchVector *result)
 {
-    int local_20m[8];
+    int turnBack[8];
 
-    if (arg1 != -1) {
-        func_005D2D70(arg0, arg1, (P_00BADF18 *)arg3);
+    if (part != -1) {
+        GetActorBonePosition(actor, part, (PointWork *)result);
     } else {
-        arg3->f00 = D_00BD2828[arg0].f166;
-        arg3->f02 = D_00BD2828[arg0].f168;
-        arg3->f04 = D_00BD2828[arg0].f16A;
+        result->x = battleActorStates[actor].x;
+        result->y = battleActorStates[actor].y;
+        result->z = battleActorStates[actor].z;
     }
-    arg3->f00 -= arg2->f12;
-    arg3->f02 -= arg2->f16;
-    arg3->f04 -= arg2->f1A;
-    func_00663251((int)arg2, (S_00663133_8 *)(int)local_20m);
-    func_006617FF((S_005D2B8F_C *)(int)local_20m, arg3, (P_00BADF18 *)arg3);
+    result->x -= sceneMatrix->shiftX;
+    result->y -= sceneMatrix->shiftY;
+    result->z -= sceneMatrix->shiftZ;
+    PsxTransposeMatrix((int)sceneMatrix, (PsxTurnMatrix *)turnBack);
+    PsxApplyMatrixSV((PsxMatrix *)turnBack, result, (PointWork *)result);
 }
 
-/* @draft 0x0044FED3 ff7 func_0044FED3 */
-void func_0044FED3(void)
+/* WHAT IT DOES: Runs Whirlsand and cleans up after it.
+ * HOW: Each frame joins the matrix of the scene to that of the camera. After 5 frames it starts
+ *      the tasks for the pit, the sand in it, the ground around it, the three party members and
+ *      the grains, and plays the sound. After 120 more frames it gives the camera back, frees
+ *      the picture of the ground and the three sounds, and ends. Halts while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0044FED3 ff7 RunWhirlsand */
+void RunWhirlsand(void)
 {
-    int unused_Cj;
-    S_0044FED3_m8 *local_8;
-    int local_4i;
+    int curUnused;
+    EffectTask *task;
+    int frames;
 
-    local_8 = (S_0044FED3_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_009F9918, (S_00660E0B_8 *)D_009F98F0);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&whirlsandSceneMatrix, (PsxMatrixNode *)whirlsandViewMatrix);
+    if (battlePaused) {
     } else {
-        local_4i = local_8->f02;
-        if (local_4i < 5) {
+        frames = task->frame;
+        if (frames < 5) {
         } else {
-            local_4i -= 5;
-            if (local_4i < 30) {
-                if (!local_4i) {
-                    func_005BEBC0((int)func_0045002D);
-                    func_005BEBC0((int)func_00450EB2);
-                    func_005BEBC0((int)func_00450909);
-                    func_005BFCAE(7, 0, 0, (int)func_0045185A);
-                    func_005BEBC0((int)func_004512F1);
-                    func_005BFF63(34, 64, 0);
+            frames -= 5;
+            if (frames < 30) {
+                if (!frames) {
+                    StartEffectTask((int)RunWhirlsandPit);
+                    StartEffectTask((int)RunWhirlsandSand);
+                    StartEffectTask((int)RunWhirlsandGround);
+                    ForEachTarget(7, 0, 0, (int)StartWhirlsandActor);
+                    StartEffectTask((int)StartWhirlsandGrains);
+                    PlayEffectSound(34, 64, 0);
                 }
             } else {
-                local_4i -= 30;
-                if (local_4i < 60) {
+                frames -= 30;
+                if (frames < 60) {
                 } else {
-                    local_4i -= 60;
-                    if (local_4i < 30) {
+                    frames -= 60;
+                    if (frames < 30) {
                     } else {
-                        D_00BEC99C = 0;
-                        local_8->f00 = 0xffff;
-                        if (D_007D8BA0 >= 0) {
-                            func_00429868(D_007D8BA0);
-                            D_007D8BA0 = -1;
+                        cinematicEffectActive = 0;
+                        task->state = 0xffff;
+                        if (whirlsandGroundTexture >= 0) {
+                            ReleaseEffectTexture(whirlsandGroundTexture);
+                            whirlsandGroundTexture = -1;
                         }
-                        func_0073BF7B(261, 15);
-                        func_0073BF7B(383, 15);
-                        func_0073BF7B(638, 15);
+                        UnloadSoundEffect(261, 15);
+                        UnloadSoundEffect(383, 15);
+                        UnloadSoundEffect(638, 15);
                     }
                 }
             }
         }
-        local_8->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0045002D ff7 func_0045002D */
-void func_0045002D(void)
+/* WHAT IT DOES: Opens the pit in the ground, keeps it open and closes it.
+ * HOW: On the first frame it takes the picture of the ground and builds the mesh. For 30 frames
+ *      the pit gets wider and deeper, down to 1000 units, and its middle gets darker, from 128
+ *      to 48; the depth follows an ease curve. It stays for 60 frames and goes back in 30.
+ *      Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0045002D ff7 RunWhirlsandPit */
+void RunWhirlsandPit(void)
 {
-    int local_1Ck;
-    int unused_18a[2];
-    int local_10e;
-    int local_Cg;
-    S_0045002D_m8 *local_8g;
-    int local_4i;
+    int outerBrightness;
+    int notUsed[2];
+    int thisProgress;
+    int middleLight;
+    EffectTask *pit;
+    int frames;
 
-    local_8g = (S_0045002D_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A0EA34 & 1)) {
-        D_00A0EA34 |= 1;
-        D_009F98E8 = func_00660AC0(0);
+    pit = &effectTasks[currentEffectTask];
+    if (!(whirlsandPitWorkReady & 1)) {
+        whirlsandPitWorkReady |= 1;
+        whirlsandPitWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    if (!local_8g->f02) {
-        func_004501E6();
-        func_004503E6();
-        local_8g->f02++;
+    if (!pit->frame) {
+        TakeWhirlsandGround();
+        BuildWhirlsandPit();
+        pit->frame++;
     } else {
-        local_4i = local_8g->f02;
-        if (local_4i < 30) {
-            local_10e = (local_4i << 12) / 30;
-            D_009E50A0 = local_10e;
-            local_10e = func_0044FD1C(local_10e, 0x3ff);
-            local_1Ck = (0 * local_4i >> 12) + 128;
-            local_Cg = (local_10e * -80 >> 12) + 128;
-            func_00450821(local_10e * 1000 >> 12, local_Cg, local_1Ck);
+        frames = pit->frame;
+        if (frames < 30) {
+            thisProgress = (frames << 12) / 30;
+            whirlsandPitWidth = thisProgress;
+            thisProgress = EaseWhirlsandShare(thisProgress, 0x3ff);
+            outerBrightness = (0 * frames >> 12) + 128;
+            middleLight = (thisProgress * -80 >> 12) + 128;
+            SetWhirlsandPit(thisProgress * 1000 >> 12, middleLight, outerBrightness);
         } else {
-            local_4i -= 30;
-            if (local_4i < 60) {
-                D_009E50A0 = 0x1000;
+            frames -= 30;
+            if (frames < 60) {
+                whirlsandPitWidth = 0x1000;
             } else {
-                local_4i -= 60;
-                if (local_4i < 30) {
-                    local_10e = (30 - local_4i << 12) / 30;
-                    D_009E50A0 = local_10e;
-                    local_10e = func_0044FD1C(local_10e, 0);
-                    local_1Ck = (0 * local_4i >> 12) + 128;
-                    local_Cg = (local_10e * -80 >> 12) + 128;
-                    func_00450821(local_10e * 1000 >> 12, local_Cg, local_1Ck);
+                frames -= 60;
+                if (frames < 30) {
+                    thisProgress = (30 - frames << 12) / 30;
+                    whirlsandPitWidth = thisProgress;
+                    thisProgress = EaseWhirlsandShare(thisProgress, 0);
+                    outerBrightness = (0 * frames >> 12) + 128;
+                    middleLight = (thisProgress * -80 >> 12) + 128;
+                    SetWhirlsandPit(thisProgress * 1000 >> 12, middleLight, outerBrightness);
                 } else {
-                    local_8g->f00 = 0xffff;
+                    pit->state = 0xffff;
                     return;
                 }
             }
         }
-        if (!D_00DB2454) {
-            local_8g->f02++;
+        if (!battlePaused) {
+            pit->frame++;
         }
     }
 }
 
-/* @draft 0x004501E6 ff7 func_004501E6 */
-void func_004501E6(void)
-{
-    int local_20m[8];
-
-    if (D_0099E20C == 2) {
-        D_007D8C40 = D_0099C3FC;
-        D_007D8C42 = D_0099C400;
-        D_007D8C44 = 128;
-        D_007D8C46 = 255;
-    } else {
-        D_007D8C40 = D_0099C3FC;
-        D_007D8C42 = D_0099C400;
-        D_007D8C44 = 64;
-        D_007D8C46 = 128;
-    }
-    D_007D8C30 = D_009F9918;
-    D_007D8C20 = D_007D8C30;
-    if (D_00A0EA42) {
-        D_007D8C3A = D_009F9932;
-    } else {
-        D_007D8C3A = -D_009F9932;
-    }
-    func_00661945((S_005D2B8F_C *)D_007D8C00, (char *)&D_007D8C20, (S_00660E0B_8 *)(int)local_20m);
-    func_004502BD((S_00663133_8 *)(int)local_20m, (S_004502BD_C *)&D_007D8C40);
-}
-
-/* @draft 0x004502BD ff7 func_004502BD */
-void func_004502BD(S_00663133_8 *arg0, S_004502BD_C *arg1)
-{
-    S_00428FFC_mC *local_8a;
-    S_004A9F41_m10 *local_4i;
-
-    func_00663133(arg0);
-    func_006631C7((S_00660E0B_8 *)arg0);
-    if (D_0099F688 && *(int *)D_0099F688) {
-        local_8a = (S_00428FFC_mC *)*(int *)D_0099F688;
-        local_4i = func_0042989E();
-        if (local_4i) {
-            local_4i->f00 = 1;
-            local_4i->f04 = func_005E37AE(1, local_8a);
-            func_006612A9(arg0, (S_006612A9_C *)((int)local_4i + 136));
-            local_4i->fC8 = 0;
-            local_4i->fCC = 12;
-            local_4i->fD0 = 1;
-            local_4i->fD0 = 4;
-            local_4i->fDC = arg1->f00;
-            local_4i->fE0 = arg1->f02;
-            local_4i->fE4 = arg1->f04;
-            local_4i->fE8 = arg1->f06;
-            local_4i->f10C = 1;
-            local_4i->f110 = 1;
-            D_007D8BA0 = local_4i->f114;
-        }
-    }
-}
-
-/* WHAT IT DOES: Builds the mesh of the shock wave: 16 rings of 16 pieces.
- * HOW: Each piece keeps pointers to its four points and two primitives, whose texture places
- *      are the points themselves, 128 in the middle. The points stand on 17 flat circles, 256
- *      units apart, and each ring gets its colour.
+/* WHAT IT DOES: Asks for the picture of the ground that is put on the pit.
+ * HOW: The ground is seen straight from above, with the middle of the pit in the middle. The
+ *      picture is 128 by 255 in resolution mode 2 and 64 by 128 otherwise. When the scene is
+ *      turned round, the shift is turned round too; here it never is.
  * Entry: nothing.
- * Exit: D_007D8BFC is filled and the radius D_009E50A0 is 0. */
-/* @implements 0x004503E6 ff7 func_004503E6 */
-void func_004503E6(void)
+ * Exit: nothing. */
+/* @implements 0x004501E6 ff7 TakeWhirlsandGround */
+void TakeWhirlsandGround(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    S_004503E6_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int viewMatrix[8];
 
-    for (local_Ch = 0; local_Ch < 16; local_Ch++) {
-        local_4i = local_Ch * 4;
-        local_8g = local_4i + 4 < 64 ? local_4i + 4 : 63;
-        for (local_14e = 0; local_14e < 16; local_14e++) {
-            local_10c = (S_004503E6_m10 *)((int)D_007D8BFC + 0x880 + local_Ch * 0x1480 + local_14e * 328);
-            local_10c->f00 = (int)D_007D8BFC + local_Ch * 128 + local_14e * 8;
-            local_10c->f04 = (int)D_007D8BFC + local_Ch * 128 + (local_14e + 1) % 16 * 8;
-            local_10c->f08 = (int)D_007D8BFC + (local_Ch + 1) * 128 + local_14e * 8;
-            local_10c->f0C = (int)D_007D8BFC + (local_Ch + 1) * 128 + (local_14e + 1) % 16 * 8;
-            local_18g = (local_14e << 12) / 16;
-            local_20k = (local_14e + 1 << 12) / 16;
-            for (local_1Cl = 0; local_1Cl < 1; local_1Cl++) {
-                *(int *)((char *)local_10c + local_1Cl * 52 + 16) = 0xc000000;
-                *(s16 *)((char *)local_10c + local_1Cl * 52 + 42) = 302;
-            }
-            for (local_1Cl = 0; local_1Cl < 1; local_1Cl++) {
-                *(int *)((char *)local_10c + local_1Cl * 52 + 120) = 0xc000000;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 132) = (local_4i * func_00661FF8(local_18g) >> 11) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 133) = (local_4i * func_00661FBD(local_18g) >> 11) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 144) = (local_4i * func_00661FF8(local_20k) >> 11) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 145) = (local_4i * func_00661FBD(local_20k) >> 11) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 156) = (local_8g * func_00661FF8(local_18g) >> 11) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 157) = (local_8g * func_00661FBD(local_18g) >> 11) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 168) = (local_8g * func_00661FF8(local_20k) >> 11) + 128;
-                *(u8 *)((char *)local_10c + local_1Cl * 52 + 169) = (local_8g * func_00661FBD(local_20k) >> 11) + 128;
-                *(s16 *)((char *)local_10c + local_1Cl * 52 + 146) = 172;
-                *(s16 *)((char *)local_10c + local_1Cl * 52 + 134) = 0x3ff0;
-            }
-        }
-    }
-    for (local_Ch = 0; local_Ch < 17; local_Ch++) {
-        local_4i = local_Ch < 16 ? local_Ch * 4 * 64 : 0xfc0;
-        for (local_14e = 0; local_14e < 16; local_14e++) {
-            local_18g = (local_14e << 12) / 16;
-            *(s16 *)((char *)D_007D8BFC + local_Ch * 128 + local_14e * 8) = local_4i * func_00661FF8(local_18g) >> 12;
-            *(s16 *)((char *)D_007D8BFC + local_Ch * 128 + local_14e * 8 + 2) = 0;
-            *(s16 *)((char *)D_007D8BFC + local_Ch * 128 + local_14e * 8 + 4) = -local_4i * func_00661FBD(local_18g) >> 12;
-        }
-        *(int *)((char *)D_007D8BFC + local_Ch * 4 + 0x15080) = 0x3c808080;
-    }
-    D_009E50A0 = 0;
-}
-
-/* @draft 0x00450821 ff7 func_00450821 */
-void func_00450821(int arg0, int arg1, int arg2)
-{
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
-
-    local_8f = (arg0 << 12) / 1000;
-    for (local_Cf = 0; local_Cf < 16; local_Cf++) {
-        local_14i = (local_Cf << 12) / 15;
-        local_14i = func_0044FD1C(local_14i, -0x3ff);
-        for (local_10d = 0; local_10d < 16; local_10d++) {
-            *(s16 *)((char *)D_007D8BFC + local_Cf * 128 + local_10d * 8 + 2) = arg0 * (0x1000 - local_14i) >> 12;
-        }
-        local_4i = arg1 + ((arg2 - arg1) * (local_8f * local_14i >> 12) >> 12);
-        *(int *)((char *)D_007D8BFC + local_Cf * 4 + 0x15080) = local_4i | 0x3c000000 | local_4i * 256 | local_4i << 16;
-    }
-}
-
-/* @draft 0x00450909 ff7 func_00450909 */
-void func_00450909(void)
-{
-    S_00450909_m4 *local_4i;
-
-    local_4i = (S_00450909_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_4i->f02 < 120) {
-        func_00450966((int)D_009F98F0);
+    if (battleResolutionMode == 2) {
+        whirlsandGroundLeft = battleViewX;
+        whirlsandGroundTop = battleViewY;
+        whirlsandGroundWidth = 128;
+        whirlsandGroundHeight = 255;
     } else {
-        local_4i->f00 = 0xffff;
+        whirlsandGroundLeft = battleViewX;
+        whirlsandGroundTop = battleViewY;
+        whirlsandGroundWidth = 64;
+        whirlsandGroundHeight = 128;
+    }
+    whirlsandGroundMatrixLast = whirlsandSceneMatrix;
+    whirlsandGroundMatrix = whirlsandGroundMatrixLast;
+    if (whirlsandSceneTurnY) {
+        whirlsandGroundShiftZ = whirlsandSceneZ;
+    } else {
+        whirlsandGroundShiftZ = -whirlsandSceneZ;
+    }
+    PsxCompMatrix((PsxMatrix *)whirlsandTopView, (char *)&whirlsandGroundMatrix, (PsxMatrixNode *)viewMatrix);
+    TakeWhirlsandGroundPicture((PsxTurnMatrix *)viewMatrix, (PsxShortVector *)&whirlsandGroundLeft);
+}
+
+/* WHAT IT DOES: Has the ground of the stage drawn into a texture.
+ * HOW: Asks for part 1 of the stage. The first keep kind that is set, 1, is replaced by 4 at
+ *      once. Nothing happens when the stage is not loaded.
+ * Entry: the matrix to look with and the part of the screen: left, top, width and height.
+ * Exit: nothing; the number of the texture is remembered. */
+/* @implements 0x004502BD ff7 TakeWhirlsandGroundPicture */
+void TakeWhirlsandGroundPicture(PsxTurnMatrix *viewMatrix, PsxShortVector *screenPart)
+{
+    int stageModel;
+    PictureCopyRequest *copy;
+
+    PsxSetRotMatrix(viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    if (battleResources && *(int *)battleResources) {
+        stageModel = *(int *)battleResources;
+        copy = TakeEffectTexture();
+        if (copy) {
+            copy->source = 1;
+            copy->model = GetStagePart(1, stageModel);
+            PsxMatrixToTransposedFloat(viewMatrix, (Matrix4 *)((int)copy + 136));
+            copy->colourKeyOn = 0;
+            copy->textureKind = 12;
+            copy->blendKind = 1;
+            copy->blendKind = 4;
+            copy->left = screenPart->x;
+            copy->top = screenPart->y;
+            copy->width = screenPart->z;
+            copy->height = screenPart->height;
+            copy->stepX = 1;
+            copy->stepY = 1;
+            whirlsandGroundTexture = copy->slot;
+        }
+    }
+}
+
+/* WHAT IT DOES: Builds the mesh of the pit: 16 rings of 16 pieces.
+ * HOW: Each piece keeps the addresses of its four points and two primitives. The first is for
+ *      the picture of the ground, whose texture places are set when it is drawn. The second is
+ *      for the picture of the sand; its texture places lie on a circle around 128 that grows by
+ *      eight with each ring. The points stand on 17 flat circles, 256 units apart, and each
+ *      ring gets its colour.
+ * Entry: nothing.
+ * Exit: the mesh is filled and the width of the pit is 0. */
+/* @implements 0x004503E6 ff7 BuildWhirlsandPit */
+void BuildWhirlsandPit(void)
+{
+    int nextAngle;
+    int packetSet;
+    int angle;
+    int column;
+    WhirlsandPiece *piece;
+    int ring;
+    int thisOuterRadius;
+    int thisRadius;
+
+    for (ring = 0; ring < 16; ring++) {
+        thisRadius = ring * 4;
+        thisOuterRadius = thisRadius + 4 < 64 ? thisRadius + 4 : 63;
+        for (column = 0; column < 16; column++) {
+            piece = (WhirlsandPiece *)((int)whirlsandMesh + 0x880 + ring * 0x1480 + column * 328);
+            piece->innerPoint = (int)whirlsandMesh + ring * 128 + column * 8;
+            piece->innerNextPoint = (int)whirlsandMesh + ring * 128 + (column + 1) % 16 * 8;
+            piece->outerPoint = (int)whirlsandMesh + (ring + 1) * 128 + column * 8;
+            piece->outerNextPoint = (int)whirlsandMesh + (ring + 1) * 128 + (column + 1) % 16 * 8;
+            angle = (column << 12) / 16;
+            nextAngle = (column + 1 << 12) / 16;
+            for (packetSet = 0; packetSet < 1; packetSet++) {
+                *(int *)((char *)piece + packetSet * 52 + 16) = 0xc000000;
+                *(s16 *)((char *)piece + packetSet * 52 + 42) = 302;
+            }
+            for (packetSet = 0; packetSet < 1; packetSet++) {
+                *(int *)((char *)piece + packetSet * 52 + 120) = 0xc000000;
+                *(u8 *)((char *)piece + packetSet * 52 + 132) = (thisRadius * PsxSin(angle) >> 11) + 128;
+                *(u8 *)((char *)piece + packetSet * 52 + 133) = (thisRadius * PsxCos(angle) >> 11) + 128;
+                *(u8 *)((char *)piece + packetSet * 52 + 144) = (thisRadius * PsxSin(nextAngle) >> 11) + 128;
+                *(u8 *)((char *)piece + packetSet * 52 + 145) = (thisRadius * PsxCos(nextAngle) >> 11) + 128;
+                *(u8 *)((char *)piece + packetSet * 52 + 156) = (thisOuterRadius * PsxSin(angle) >> 11) + 128;
+                *(u8 *)((char *)piece + packetSet * 52 + 157) = (thisOuterRadius * PsxCos(angle) >> 11) + 128;
+                *(u8 *)((char *)piece + packetSet * 52 + 168) = (thisOuterRadius * PsxSin(nextAngle) >> 11) + 128;
+                *(u8 *)((char *)piece + packetSet * 52 + 169) = (thisOuterRadius * PsxCos(nextAngle) >> 11) + 128;
+                *(s16 *)((char *)piece + packetSet * 52 + 146) = 172;
+                *(s16 *)((char *)piece + packetSet * 52 + 134) = 0x3ff0;
+            }
+        }
+    }
+    for (ring = 0; ring < 17; ring++) {
+        thisRadius = ring < 16 ? ring * 4 * 64 : 0xfc0;
+        for (column = 0; column < 16; column++) {
+            angle = (column << 12) / 16;
+            *(s16 *)((char *)whirlsandMesh + ring * 128 + column * 8) = thisRadius * PsxSin(angle) >> 12;
+            *(s16 *)((char *)whirlsandMesh + ring * 128 + column * 8 + 2) = 0;
+            *(s16 *)((char *)whirlsandMesh + ring * 128 + column * 8 + 4) = -thisRadius * PsxCos(angle) >> 12;
+        }
+        *(int *)((char *)whirlsandMesh + ring * 4 + 0x15080) = 0x3c808080;
+    }
+    whirlsandPitWidth = 0;
+}
+
+/* WHAT IT DOES: Sets the depth and the colours of the pit.
+ * HOW: The middle is deepest; the way up to the edge is bent by a sine put on three times. The
+ *      brightness goes from the first value to the second with the ring and with the depth, of
+ *      which 1000 counts as full. The last ring of points is not changed.
+ * Entry: the depth of the middle, the brightness in the middle and at the edge.
+ * Exit: nothing; points and colours are set. */
+/* @implements 0x00450821 ff7 SetWhirlsandPit */
+void SetWhirlsandPit(int depth, int innerBrightness, int outerBrightness)
+{
+    int share;
+    int column;
+    int ring;
+    int theDepthShare;
+    int brightnessNow;
+
+    theDepthShare = (depth << 12) / 1000;
+    for (ring = 0; ring < 16; ring++) {
+        share = (ring << 12) / 15;
+        share = EaseWhirlsandShare(share, -0x3ff);
+        for (column = 0; column < 16; column++) {
+            *(s16 *)((char *)whirlsandMesh + ring * 128 + column * 8 + 2) = depth * (0x1000 - share) >> 12;
+        }
+        brightnessNow = innerBrightness + ((outerBrightness - innerBrightness) * (theDepthShare * share >> 12) >> 12);
+        *(int *)((char *)whirlsandMesh + ring * 4 + 0x15080) = brightnessNow | 0x3c000000 | brightnessNow * 256 | brightnessNow << 16;
+    }
+}
+
+/* WHAT IT DOES: Draws the pit with the picture of the ground for 120 frames.
+ * HOW: Hands the matrix of the scene as the camera sees it to the routine that draws. Nothing
+ *      moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00450909 ff7 RunWhirlsandGround */
+void RunWhirlsandGround(void)
+{
+    EffectTask *task;
+
+    task = &effectTasks[currentEffectTask];
+    if (task->frame < 120) {
+        DrawWhirlsandGround((int)whirlsandViewMatrix);
+    } else {
+        task->state = 0xffff;
         return;
     }
-    if (!D_00DB2454) {
-        local_4i->f02++;
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* WHAT IT DOES: Draws the shock wave with the texture D_007D8BA0.
- * HOW: The matrix is copied and stretched by the radius D_009E50A0. Each piece is projected,
- *      takes its texture place from its own points, scaled by the radius, and the colours of
- *      its ring. Outside of screen mode 2 the texture place is halved.
- * Entry: the matrix of the wave.
+/* WHAT IT DOES: Draws the pit with the picture of the ground.
+ * HOW: The matrix is copied and stretched by the width of the pit in all directions. Each piece
+ *      is projected, takes its texture place from its place on the ground and the width of the
+ *      pit, and the colours of its ring. Outside of resolution mode 2 the texture place is
+ *      halved.
+ * Entry: the matrix of the scene as the camera sees it.
  * Exit: nothing. */
-/* @implements 0x00450966 ff7 func_00450966 */
+/* @implements 0x00450966 ff7 DrawWhirlsandGround */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00450966(int arg0)
+void DrawWhirlsandGround(int viewMatrix)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    S_00450966_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int nextAngle;
+    int angle;
+    int column;
+    WhirlsandGroundPiece *piece;
+    int ring;
+    int thisOuterRadius;
+    int thisRadius;
 
-    if (!(D_009F9938 & 1)) {
-        D_009F9938 |= 1;
-        D_009F98DC = func_00660AC0(0);
+    if (!(whirlsandGroundWorkReady & 1)) {
+        whirlsandGroundWorkReady |= 1;
+        whirlsandGroundWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_009F98DC->f4A = D_009E50A0;
-    D_009F98DC->f46 = D_009E50A0;
-    D_009F98DC->f42 = D_009E50A0;
-    *(Block30 *)((int)D_009F98DC + 36) = *(Block30 *)arg0;
-    func_00662E50((S_005D2B8F_C *)((int)D_009F98DC + 36), (P_00A97BB4 *)((int)D_009F98DC + 66));
-    func_00663133((S_00663133_8 *)((int)D_009F98DC + 36));
-    func_006631C7((S_00660E0B_8 *)((int)D_009F98DC + 36));
-    func_00666D40();
-    for (local_Ch = 0; local_Ch < 16; local_Ch++) {
-        local_4i = local_Ch * 4;
-        local_8g = local_4i + 4 < 64 ? local_4i + 4 : 63;
-        for (local_14d = 0; local_14d < 16; local_14d++) {
-            local_10c = (S_00450966_m10 *)((int)D_007D8BFC + 0x880 + local_Ch * 0x1480 + local_14d * 328);
-            D_009F98DC->f18 = func_0066767F(local_10c->f00, local_10c->f04, local_10c->f08, local_10c->f0C, (int)D_009F98DC + 28, (int *)((int)D_009F98DC + 32));
-            if (!((int)D_009F98DC->f20 & 0x60000)) {
-                local_18f = (local_14d << 12) / 16;
-                local_1Ck = (local_14d + 1 << 12) / 16;
-                *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 28) = ((local_4i * func_00661FF8(local_18f) >> 12) * D_009E50A0 >> 12) + 64;
-                *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 29) = ((local_4i * func_00661FBD(local_18f) >> 11) * D_009E50A0 >> 12) + 128;
-                *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 40) = ((local_4i * func_00661FF8(local_1Ck) >> 12) * D_009E50A0 >> 12) + 64;
-                *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 41) = ((local_4i * func_00661FBD(local_1Ck) >> 11) * D_009E50A0 >> 12) + 128;
-                *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 52) = ((local_8g * func_00661FF8(local_18f) >> 12) * D_009E50A0 >> 12) + 64;
-                *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 53) = ((local_8g * func_00661FBD(local_18f) >> 11) * D_009E50A0 >> 12) + 128;
-                *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 64) = ((local_8g * func_00661FF8(local_1Ck) >> 12) * D_009E50A0 >> 12) + 64;
-                *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 65) = ((local_8g * func_00661FBD(local_1Ck) >> 11) * D_009E50A0 >> 12) + 128;
-                if (D_0099E20C != 2) {
-                    *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 28) >>= 1;
-                    *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 29) >>= 1;
-                    *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 40) >>= 1;
-                    *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 41) >>= 1;
-                    *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 52) >>= 1;
-                    *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 53) >>= 1;
-                    *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 64) >>= 1;
-                    *(u8 *)((char *)local_10c + D_00A0EA50 * 52 + 65) >>= 1;
+    whirlsandGroundWork->stretchZ = whirlsandPitWidth;
+    whirlsandGroundWork->stretchY = whirlsandPitWidth;
+    whirlsandGroundWork->stretchX = whirlsandPitWidth;
+    *(Block30 *)((int)whirlsandGroundWork + 36) = *(Block30 *)viewMatrix;
+    PsxScaleMatrix((PsxMatrix *)((int)whirlsandGroundWork + 36), (ScaleWork *)((int)whirlsandGroundWork + 66));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)whirlsandGroundWork + 36));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)whirlsandGroundWork + 36));
+    UpdateGteMatrices();
+    for (ring = 0; ring < 16; ring++) {
+        thisRadius = ring * 4;
+        thisOuterRadius = thisRadius + 4 < 64 ? thisRadius + 4 : 63;
+        for (column = 0; column < 16; column++) {
+            piece = (WhirlsandGroundPiece *)((int)whirlsandMesh + 0x880 + ring * 0x1480 + column * 328);
+            whirlsandGroundWork->secondZ = (int)PsxRotAverage4((QuadCorners *)piece->innerPoint, (SmokeEffectTask *)piece->innerNextPoint, (TrailEdge *)piece->outerPoint, (SmokeEffectTask *)piece->outerNextPoint, (int)whirlsandGroundWork + 28, (int *)((int)whirlsandGroundWork + 32));
+            if (!(whirlsandGroundWork->thirdX & 0x60000)) {
+                angle = (column << 12) / 16;
+                nextAngle = (column + 1 << 12) / 16;
+                *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 28) = ((thisRadius * PsxSin(angle) >> 12) * whirlsandPitWidth >> 12) + 64;
+                *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 29) = ((thisRadius * PsxCos(angle) >> 11) * whirlsandPitWidth >> 12) + 128;
+                *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 40) = ((thisRadius * PsxSin(nextAngle) >> 12) * whirlsandPitWidth >> 12) + 64;
+                *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 41) = ((thisRadius * PsxCos(nextAngle) >> 11) * whirlsandPitWidth >> 12) + 128;
+                *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 52) = ((thisOuterRadius * PsxSin(angle) >> 12) * whirlsandPitWidth >> 12) + 64;
+                *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 53) = ((thisOuterRadius * PsxCos(angle) >> 11) * whirlsandPitWidth >> 12) + 128;
+                *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 64) = ((thisOuterRadius * PsxSin(nextAngle) >> 12) * whirlsandPitWidth >> 12) + 64;
+                *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 65) = ((thisOuterRadius * PsxCos(nextAngle) >> 11) * whirlsandPitWidth >> 12) + 128;
+                if (battleResolutionMode != 2) {
+                    *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 28) >>= 1;
+                    *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 29) >>= 1;
+                    *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 40) >>= 1;
+                    *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 41) >>= 1;
+                    *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 52) >>= 1;
+                    *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 53) >>= 1;
+                    *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 64) >>= 1;
+                    *(u8 *)((char *)piece + whirlsandGroundCopy * 52 + 65) >>= 1;
                 }
-                *(int *)((char *)local_10c + D_00A0EA50 * 52 + 32) = *(int *)((char *)D_007D8BFC + local_Ch * 4 + 0x15080);
-                *(int *)((char *)local_10c + D_00A0EA50 * 52 + 20) = *(int *)((char *)local_10c + D_00A0EA50 * 52 + 32);
-                *(int *)((char *)local_10c + D_00A0EA50 * 52 + 56) = *(int *)((char *)D_007D8BFC + local_Ch * 4 + 0x15084);
-                *(int *)((char *)local_10c + D_00A0EA50 * 52 + 44) = *(int *)((char *)local_10c + D_00A0EA50 * 52 + 56);
-                func_00666D6A(15, 4, func_00429924(D_007D8BA0));
-                func_00666D6A(15, 1, func_00429924(D_007D8BA0));
-                func_00669EEE((S_00669EEE_m64 *)((int)local_10c + D_00A0EA50 * 52 + 16));
+                *(int *)((char *)piece + whirlsandGroundCopy * 52 + 32) = *(int *)((char *)whirlsandMesh + ring * 4 + 0x15080);
+                *(int *)((char *)piece + whirlsandGroundCopy * 52 + 20) = *(int *)((char *)piece + whirlsandGroundCopy * 52 + 32);
+                *(int *)((char *)piece + whirlsandGroundCopy * 52 + 56) = *(int *)((char *)whirlsandMesh + ring * 4 + 0x15084);
+                *(int *)((char *)piece + whirlsandGroundCopy * 52 + 44) = *(int *)((char *)piece + whirlsandGroundCopy * 52 + 56);
+                SetPrimitiveSprite(15, 4, (int)GetEffectTexture(whirlsandGroundTexture));
+                SetPrimitiveSprite(15, 1, (int)GetEffectTexture(whirlsandGroundTexture));
+                DrawPsxPrimitive((PsxPacket *)((int)piece + whirlsandGroundCopy * 52 + 16));
             }
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00450EB2 ff7 func_00450EB2 */
-void func_00450EB2(void)
+/* WHAT IT DOES: Draws two layers of sand that turn in the pit.
+ * HOW: They are added over 30 frames up to half their light, stay for 60 and fade in 30. One
+ *      turns by 256 a frame and the other by 128, also while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00450EB2 ff7 RunWhirlsandSand */
+void RunWhirlsandSand(void)
 {
-    int local_40k[4];
-    int local_30i[2];
-    int local_28g[2];
-    int unused_20o[2];
-    int local_18b;
-    int unused_14[2];
-    int local_Ci;
-    S_00450EB2_m8 *local_8h;
-    int local_4i;
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    int spare[2];
+    int share;
+    int unused[2];
+    int thisDarkness;
+    EffectTask *thisRunning;
+    int frames;
 
-    local_8h = (S_00450EB2_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = local_8h->f02;
-    if (local_4i < 30) {
-        local_18b = (local_4i << 12) / 30;
-        local_Ci = 0x1000 - local_18b;
+    thisRunning = &effectTasks[currentEffectTask];
+    frames = thisRunning->frame;
+    if (frames < 30) {
+        share = (frames << 12) / 30;
+        thisDarkness = 0x1000 - share;
     } else {
-        local_4i -= 30;
-        if (local_4i < 60) {
-            local_Ci = 0;
+        frames -= 30;
+        if (frames < 60) {
+            thisDarkness = 0;
         } else {
-            local_4i -= 60;
-            if (local_4i < 30) {
-                local_18b = (local_4i << 12) / 30;
-                local_Ci = local_18b;
+            frames -= 60;
+            if (frames < 30) {
+                share = (frames << 12) / 30;
+                thisDarkness = share;
             } else {
-                local_8h->f00 = 0xffff;
+                thisRunning->state = 0xffff;
                 return;
             }
         }
     }
-    func_0066239E((P_00B3F1F0 *)D_00A0EA58, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_28g + 2) = 0;
-    *(int *)((char *)local_30i + 6) = *(int *)((char *)local_28g + 2);
-    *(int *)((char *)local_30i + 2) = *(int *)((char *)local_30i + 6);
-    func_00661945((S_005D2B8F_C *)D_009F98F0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00451041((int)local_40k, ((local_Ci - 0x1000) * 0x800 >> 12) + 0x1000);
-    D_00A0EA5A += 256;
-    func_0066239E((P_00B3F1F0 *)D_00A0EA60, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_28g + 2) = 0;
-    *(int *)((char *)local_30i + 6) = *(int *)((char *)local_28g + 2);
-    *(int *)((char *)local_30i + 2) = *(int *)((char *)local_30i + 6);
-    func_00661945((S_005D2B8F_C *)D_009F98F0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00451041((int)local_40k, ((local_Ci - 0x1000) * 0x800 >> 12) + 0x1000);
-    D_00A0EA62 += 128;
-    if (!D_00DB2454) {
-        local_8h->f02++;
+    PsxRotMatrix((EffectScratchVector *)whirlsandFastAngles, (PsxTurnMatrix *)matrix);
+    *(int *)((char *)placeZ + 2) = 0;
+    *(int *)((char *)placeXY + 6) = *(int *)((char *)placeZ + 2);
+    *(int *)((char *)placeXY + 2) = *(int *)((char *)placeXY + 6);
+    PsxCompMatrix((PsxMatrix *)whirlsandViewMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    DrawWhirlsandSand((int)matrix, ((thisDarkness - 0x1000) * 0x800 >> 12) + 0x1000);
+    whirlsandFastAngleY += 256;
+    PsxRotMatrix((EffectScratchVector *)whirlsandSlowAngles, (PsxTurnMatrix *)matrix);
+    *(int *)((char *)placeZ + 2) = 0;
+    *(int *)((char *)placeXY + 6) = *(int *)((char *)placeZ + 2);
+    *(int *)((char *)placeXY + 2) = *(int *)((char *)placeXY + 6);
+    PsxCompMatrix((PsxMatrix *)whirlsandViewMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    DrawWhirlsandSand((int)matrix, ((thisDarkness - 0x1000) * 0x800 >> 12) + 0x1000);
+    whirlsandSlowAngleY += 128;
+    if (!battlePaused) {
+        thisRunning->frame++;
     }
 }
 
-/* WHAT IT DOES: Draws the coloured layer of the shock wave.
- * HOW: The matrix is copied and stretched by the radius D_009E50A0. Each piece is projected,
- *      and the colours of its ring are mixed with black by the strength.
- * Entry: the matrix of the wave, the strength (0x1000 is black).
+/* WHAT IT DOES: Draws one layer of sand in the pit.
+ * HOW: The matrix is copied and stretched by the width of the pit. Each piece is projected, and
+ *      the colours of its ring are mixed with black by the strength.
+ * Entry: the matrix of the layer, the strength (0x1000 is black).
  * Exit: nothing. */
-/* @implements 0x00451041 ff7 func_00451041 */
+/* @implements 0x00451041 ff7 DrawWhirlsandSand */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00451041(int arg0, int arg1)
+void DrawWhirlsandSand(int viewMatrix, int darkness)
 {
-    int local_Cb;
-    S_00451041_m8 *local_8;
-    int local_4i;
+    int column;
+    WhirlsandSandPiece *piece;
+    int ring;
 
-    if (!(D_009F9914 & 1)) {
-        D_009F9914 |= 1;
-        D_009E509C = func_00660AC0(0);
+    if (!(whirlsandSandWorkReady & 1)) {
+        whirlsandSandWorkReady |= 1;
+        whirlsandSandWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_009E509C->f4A = D_009E50A0;
-    D_009E509C->f46 = D_009E50A0;
-    D_009E509C->f42 = D_009E50A0;
-    *(Block30 *)((int)D_009E509C + 36) = *(Block30 *)arg0;
-    func_00662E50((S_005D2B8F_C *)((int)D_009E509C + 36), (P_00A97BB4 *)((int)D_009E509C + 66));
-    func_00663133((S_00663133_8 *)((int)D_009E509C + 36));
-    func_006631C7((S_00660E0B_8 *)((int)D_009E509C + 36));
-    func_00666D40();
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        for (local_Cb = 0; local_Cb < 16; local_Cb++) {
-            local_8 = (S_00451041_m8 *)((int)D_007D8BFC + 0x880 + local_4i * 0x1480 + local_Cb * 328);
-            D_009E509C->f18 = func_0066767F(local_8->f00, local_8->f04, local_8->f08, local_8->f0C, (int)D_009E509C + 28, (int *)((int)D_009E509C + 32));
-            if (!((int)D_009E509C->f20 & 0x60000)) {
-                func_00662E1F(0, 0, 0);
-                func_0066BCF7((S_0066BCF7_8 *)(local_4i * 4 + (int)D_007D8BFC + 0x15080), arg1, (P_00A76A28 *)((int)D_009E509C + 82));
-                *(u8 *)((char *)D_009E509C + 85) = 62;
-                *(int *)((char *)local_8 + D_00A0EA54 * 52 + 136) = D_009E509C->f52;
-                *(int *)((char *)local_8 + D_00A0EA54 * 52 + 124) = *(int *)((char *)local_8 + D_00A0EA54 * 52 + 136);
-                func_0066BCF7((S_0066BCF7_8 *)(local_4i * 4 + (int)D_007D8BFC + 0x15084), arg1, (P_00A76A28 *)((int)D_009E509C + 82));
-                *(int *)((char *)local_8 + D_00A0EA54 * 52 + 160) = D_009E509C->f52;
-                *(int *)((char *)local_8 + D_00A0EA54 * 52 + 148) = *(int *)((char *)local_8 + D_00A0EA54 * 52 + 160);
-                func_00666D6A(15, 4, (S_00428FFC_mC *)func_00688945(0, D_00A0EA4C));
-                func_00666D6A(15, 1, (S_00428FFC_mC *)func_00688945(1, D_00A0EA4C));
-                func_00669EEE((S_00669EEE_m64 *)((int)local_8 + D_00A0EA54 * 52 + 120));
+    whirlsandSandWork->stretchZ = whirlsandPitWidth;
+    whirlsandSandWork->stretchY = whirlsandPitWidth;
+    whirlsandSandWork->stretchX = whirlsandPitWidth;
+    *(Block30 *)((int)whirlsandSandWork + 36) = *(Block30 *)viewMatrix;
+    PsxScaleMatrix((PsxMatrix *)((int)whirlsandSandWork + 36), (ScaleWork *)((int)whirlsandSandWork + 66));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)whirlsandSandWork + 36));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)whirlsandSandWork + 36));
+    UpdateGteMatrices();
+    for (ring = 0; ring < 16; ring++) {
+        for (column = 0; column < 16; column++) {
+            piece = (WhirlsandSandPiece *)((int)whirlsandMesh + 0x880 + ring * 0x1480 + column * 328);
+            whirlsandSandWork->secondZ = (int)PsxRotAverage4((QuadCorners *)piece->innerPoint, (SmokeEffectTask *)piece->innerNextPoint, (TrailEdge *)piece->outerPoint, (SmokeEffectTask *)piece->outerNextPoint, (int)whirlsandSandWork + 28, (int *)((int)whirlsandSandWork + 32));
+            if (!(whirlsandSandWork->thirdX & 0x60000)) {
+                PsxSetFarColour(0, 0, 0);
+                PsxDpqColour((ColourBytes *)(ring * 4 + (int)whirlsandMesh + 0x15080), darkness, (ColourBytes *)((int)whirlsandSandWork + 82));
+                *(u8 *)((char *)whirlsandSandWork + 85) = 62;
+                *(int *)((char *)piece + whirlsandSandCopy * 52 + 136) = whirlsandSandWork->mixedColour;
+                *(int *)((char *)piece + whirlsandSandCopy * 52 + 124) = *(int *)((char *)piece + whirlsandSandCopy * 52 + 136);
+                PsxDpqColour((ColourBytes *)(ring * 4 + (int)whirlsandMesh + 0x15084), darkness, (ColourBytes *)((int)whirlsandSandWork + 82));
+                *(int *)((char *)piece + whirlsandSandCopy * 52 + 160) = whirlsandSandWork->mixedColour;
+                *(int *)((char *)piece + whirlsandSandCopy * 52 + 148) = *(int *)((char *)piece + whirlsandSandCopy * 52 + 160);
+                SetPrimitiveSprite(15, 4, (int)GetSpriteOfSet(0, whirlsandSet));
+                SetPrimitiveSprite(15, 1, (int)GetSpriteOfSet(1, whirlsandSet));
+                DrawPsxPrimitive((PsxPacket *)((int)piece + whirlsandSandCopy * 52 + 120));
             }
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x004512F1 ff7 func_004512F1 */
-void func_004512F1(void)
+/* WHAT IT DOES: Starts grains of sand that jump out of the pit.
+ * HOW: The number rises to three a frame in 30 frames, stays for 60 and falls in 30. Each grain
+ *      starts at a random place in the pit, on its surface, with 200 to 299 units a frame
+ *      upward. A test of a constant 0 keeps a second, fixed speed in the code. Halts while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004512F1 ff7 StartWhirlsandGrains */
+void StartWhirlsandGrains(void)
 {
-    int local_20k;
-    S_004512F1_m1C *local_1Cl;
-    int local_18g;
-    int local_14e;
-    S_004512F1_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int thisSpeed;
+    EffectTask *grain;
+    int rate;
+    int progress;
+    EffectTask *taskNow;
+    int distance;
+    int myFrames;
+    int oneAngle;
 
-    local_10c = (S_004512F1_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskNow = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_8g = local_10c->f02;
-    if (local_8g < 30) {
-        local_14e = (local_8g << 12) / 30;
-        local_18g = local_14e * 768 >> 12;
+    myFrames = taskNow->frame;
+    if (myFrames < 30) {
+        progress = (myFrames << 12) / 30;
+        rate = progress * 768 >> 12;
     } else {
-        local_8g -= 30;
-        if (local_8g < 60) {
-            local_18g = 768;
+        myFrames -= 30;
+        if (myFrames < 60) {
+            rate = 768;
         } else {
-            local_8g -= 60;
-            if (local_8g < 30) {
-                local_14e = (local_8g << 12) / 30;
-                local_18g = (0x1000 - local_14e) * 768 >> 12;
+            myFrames -= 60;
+            if (myFrames < 30) {
+                progress = (myFrames << 12) / 30;
+                rate = (0x1000 - progress) * 768 >> 12;
             } else {
-                local_10c->f00 = 0xffff;
+                taskNow->state = 0xffff;
                 return;
             }
         }
     }
-    D_00A0EA70 += local_18g;
-    while (local_18g >= 256) {
-        local_1Cl = (S_004512F1_m1C *)(func_005BEBC0((int)func_00451598) * 32 + (int)&D_00BECDC8[0].f00);
-        local_4i = rand() & 0xfff;
-        local_Ch = (D_009E50A0 << 12 >> 12) * (rand() & 0xfff) >> 12;
-        local_1Cl->f04 = func_00661FF8(local_4i) * local_Ch >> 12;
-        local_1Cl->f08 = func_00661FBD(local_4i) * local_Ch >> 12;
-        local_1Cl->f06 = func_004514AF((S_004514AF_8 *)((int)local_1Cl + 4));
+    whirlsandGrainTotal += rate;
+    while (rate >= 256) {
+        grain = &effectTasks[StartEffectTask((int)DrawWhirlsandGrain)];
+        oneAngle = rand() & 0xfff;
+        distance = (whirlsandPitWidth << 12 >> 12) * (rand() & 0xfff) >> 12;
+        grain->x = PsxSin(oneAngle) * distance >> 12;
+        grain->z = PsxCos(oneAngle) * distance >> 12;
+        grain->y = GetWhirlsandDepth((WhirlsandPlace *)((int)grain + 4));
         if (0) {
-            local_20k = 300;
+            thisSpeed = 300;
         } else {
-            local_20k = rand() % 100 + 200;
+            thisSpeed = rand() % 100 + 200;
         }
-        local_1Cl->f0E = -local_20k;
-        local_18g -= 256;
+        grain->stepY = -thisSpeed;
+        rate -= 256;
     }
-    local_10c->f02++;
+    taskNow->frame++;
 }
 
-/* WHAT IT DOES: Tells how high the shock wave stands at a place on the ground.
- * HOW: The distance from the middle is divided by the radius, which gives the ring and the part
- *      of the way to the next one. The height is mixed from the two rings.
- * Entry: a place (x at +0, z at +4).
- * Exit: the height, 0 outside the wave or with no wave. */
-/* @implements 0x004514AF ff7 func_004514AF */
-int func_004514AF(S_004514AF_8 *arg0)
+/* WHAT IT DOES: Tells how deep the pit is at a place on the ground.
+ * HOW: The distance from the middle is divided by the width of the pit, which gives the ring
+ *      and the part of the way to the next one. The depth is mixed from the two rings. The
+ *      place is meant on the stage. The grains hand over a place seen from the middle of the
+ *      pit, so for them the depth is that of a place 2000 units further on.
+ * Entry: a place on the ground.
+ * Exit: the depth along y, 0 outside the pit or with no pit. */
+/* @implements 0x004514AF ff7 GetWhirlsandDepth */
+int GetWhirlsandDepth(WhirlsandPlace *place)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    int theNextDepth;
+    int theDepth;
+    int offsetZ;
+    int part;
+    int ringPlace;
 
-    if (!D_009E50A0) {
+    if (!whirlsandPitWidth) {
         return 0;
     }
-    local_Cf = arg0->f04 - D_009F9932;
-    local_4i = func_006631F6(arg0->f00 * arg0->f00 + local_Cf * local_Cf) / 64;
-    local_4i = (local_4i << 12) / D_009E50A0;
-    if (local_4i / 4 < 16) {
-        local_10d = *(s16 *)((char *)D_007D8BFC + (local_4i / 4) * 128 + 2);
-        local_14i = *(s16 *)((char *)D_007D8BFC + (local_4i / 4 + 1) * 128 + 2);
-        local_8f = (local_4i % 4 << 12) / 4;
-        return local_10d + ((local_14i - local_10d) * local_8f >> 12);
+    offsetZ = place->z - whirlsandSceneZ;
+    ringPlace = PsxSquareRoot0(place->x * place->x + offsetZ * offsetZ) / 64;
+    ringPlace = (ringPlace << 12) / whirlsandPitWidth;
+    if (ringPlace / 4 < 16) {
+        theDepth = *(s16 *)((char *)whirlsandMesh + (ringPlace / 4) * 128 + 2);
+        theNextDepth = *(s16 *)((char *)whirlsandMesh + (ringPlace / 4 + 1) * 128 + 2);
+        part = (ringPlace % 4 << 12) / 4;
+        return theDepth + ((theNextDepth - theDepth) * part >> 12);
     }
     return 0;
 }
 
-/* @draft 0x00451598 ff7 func_00451598 */
-void func_00451598(void)
+/* WHAT IT DOES: Moves and draws one grain of sand.
+ * HOW: A square of 2 by 2 pixels: ten frames in one colour, then five frames blended and
+ *      fading. It circles around the middle of the pit by 128 a frame and rises, losing an
+ *      eighth of its speed each frame. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00451598 ff7 DrawWhirlsandGrain */
+void DrawWhirlsandGrain(void)
 {
-    S_00451598_m58 *local_58i;
-    int unused_54d[2];
-    float local_4Cj;
-    float local_48h;
-    int unused_44a[2];
-    int local_3C;
-    int local_38c;
-    int local_34e;
-    int unused_30o[2];
-    int local_28b;
-    int local_24c;
-    int unused_20[2];
-    int local_18a;
-    int local_14n;
-    int unused_10i;
-    S_00451598_mC *local_Ck;
-    int local_8i;
-    int local_4i;
+    PsxQuadShorts *packet;
+    int notUsed[2];
+    float lastDepth;
+    float lastInverse;
+    int spareRoom[2];
+    int depth1Here;
+    int inverseB;
+    int fadeUsed;
+    int unusedStore[2];
+    int depth2Used;
+    int inverseC;
+    int spare[2];
+    int depthAUsed;
+    int inverse0Now;
+    int unused;
+    EffectTask *curGrain;
+    int frames;
+    int size;
 
-    local_Ck = (S_00451598_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_009F98D8 & 1)) {
-        D_009F98D8 |= 1;
-        D_009E5080 = (P_009E5080 *)func_00660AC0(0);
+    curGrain = &effectTasks[currentEffectTask];
+    if (!(whirlsandGrainWorkReady & 1)) {
+        whirlsandGrainWorkReady |= 1;
+        whirlsandGrainWork = GetScratchpad(0);
     }
-    local_58i = (S_00451598_m58 *)func_00666D07();
-    local_8i = local_Ck->f02;
-    if (local_8i < 10) {
-        local_58i->f04 = D_007D8C58;
+    packet = (PsxQuadShorts *)GetPrimitiveBuffer();
+    frames = curGrain->frame;
+    if (frames < 10) {
+        packet->colour = whirlsandGrainColour;
     } else {
-        local_8i -= 10;
-        if (local_8i < 5) {
-            local_34e = (local_8i << 12) / 5;
-            func_0066BCF7((S_0066BCF7_8 *)&D_007D8C58, local_34e, (P_00A76A28 *)((int)local_58i + 4));
-            *(u8 *)((char *)local_58i + 7) = 42;
+        frames -= 10;
+        if (frames < 5) {
+            fadeUsed = (frames << 12) / 5;
+            PsxDpqColour((ColourBytes *)&whirlsandGrainColour, fadeUsed, (ColourBytes *)((int)packet + 4));
+            *(u8 *)((char *)packet + 7) = 42;
         } else {
-            local_Ck->f00 = 0xffff;
+            curGrain->state = 0xffff;
             return;
         }
     }
-    func_00663133((S_00663133_8 *)D_009F98F0);
-    func_006631C7((S_00660E0B_8 *)D_009F98F0);
-    func_00666D40();
-    D_009E5080->f28 = func_00662D3E((P_009E5084 *)((int)local_Ck + 4), (S_004A9F41_10 *)((int)local_58i + 8), (P_00A21A58 *)((int)D_009E5080 + 44), (int *)((int)D_009E5080 + 48));
-    if (!(D_009E5080->f30 & 0x60000)) {
-        local_4i = 2;
-        local_58i->f00 = 0x5000000;
-        local_58i->f10 = local_58i->f08;
-        local_58i->f14 = local_58i->f10 + local_4i;
-        local_58i->f0C = local_58i->f14;
-        local_58i->f0E = local_58i->f0A;
-        local_58i->f16 = local_58i->f0E + local_4i;
-        local_58i->f12 = local_58i->f16;
-        local_4Cj = func_00660AE7();
-        local_3C = *(int *)&local_4Cj;
-        local_28b = local_3C;
-        local_18a = local_28b;
-        local_48h = func_00660AF4();
-        local_38c = *(int *)&local_48h;
-        local_24c = local_38c;
-        local_14n = local_24c;
-        func_00666A17(local_18a, local_14n, local_3C, local_38c, local_28b, local_24c, *(int *)&local_4Cj, *(int *)&local_48h);
-        func_00669EEE((S_00669EEE_m64 *)local_58i);
+    PsxSetRotMatrix((PsxTurnMatrix *)whirlsandViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)whirlsandViewMatrix);
+    UpdateGteMatrices();
+    whirlsandGrainWork->wideAX = PsxRotTransPersKeepDepth((EffectScratchVector *)((int)curGrain + 4), (ScratchCorners *)((int)packet + 8), (EffectScratchWork *)((int)whirlsandGrainWork + 44), (int *)((int)whirlsandGrainWork + 48));
+    if (!(whirlsandGrainWork->wideAZ & 0x60000)) {
+        size = 2;
+        packet->tag = 0x5000000;
+        packet->x1 = packet->x0;
+        packet->uv1 = packet->x1 + size;
+        packet->uv0 = packet->uv1;
+        packet->palette = packet->y0;
+        packet->texturePage = packet->palette + size;
+        packet->y1 = packet->texturePage;
+        lastDepth = PsxGetLastDepth();
+        depth1Here = *(int *)&lastDepth;
+        depth2Used = depth1Here;
+        depthAUsed = depth2Used;
+        lastInverse = PsxGetLastInverseW();
+        inverseB = *(int *)&lastInverse;
+        inverseC = inverseB;
+        inverse0Now = inverseC;
+        SetPrimitiveCornerDepths(depthAUsed, inverse0Now, depth1Here, inverseB, depth2Used, inverseC, *(int *)&lastDepth, *(int *)&lastInverse);
+        DrawPsxPrimitive((PsxPacket *)packet);
     }
-    if (!D_00DB2454) {
-        local_Ck->f02++;
-        D_009E5080->f00 = 0;
-        D_009E5080->f02 = 128;
-        D_009E5080->f04 = 0;
-        func_0066239E((P_00B3F1F0 *)D_009E5080, (S_00663133_8 *)((int)D_009E5080 + 8));
-        D_009E5080->f00 = local_Ck->f04;
-        D_009E5080->f02 = local_Ck->f06 + local_Ck->f0E;
-        D_009E5080->f04 = local_Ck->f08;
-        func_006617FF((S_005D2B8F_C *)((int)D_009E5080 + 8), (P_009E5084 *)D_009E5080, (P_00BADF18 *)((int)local_Ck + 4));
-        local_Ck->f0E = local_Ck->f0E * 0xe00 >> 12;
-    }
-}
-
-/* @draft 0x0045185A ff7 func_0045185A */
-void func_0045185A(int arg0)
-{
-    if (D_00BD2828[arg0].f25 & 0x80 && (!(D_00BD2828[arg0].f25 & 4) && !(D_00BD2828[arg0].f25 & 2))) {
-        *(s16 *)(D_009F98E0 & 1 << arg0 ? func_005BEBC0((int)func_00451C14) * 32 + (int)&D_00BECDC8[0].f00 : func_005BEBC0((int)func_0045190B) * 32 + (int)&D_00BECDC8[0].f00) = arg0;
+    if (!battlePaused) {
+        curGrain->frame++;
+        whirlsandGrainWork->corner0X = 0;
+        whirlsandGrainWork->corner0Y = 128;
+        whirlsandGrainWork->corner0Z = 0;
+        PsxRotMatrix((EffectScratchVector *)whirlsandGrainWork, (PsxTurnMatrix *)((int)whirlsandGrainWork + 8));
+        whirlsandGrainWork->corner0X = curGrain->x;
+        whirlsandGrainWork->corner0Y = curGrain->y + curGrain->stepY;
+        whirlsandGrainWork->corner0Z = curGrain->z;
+        PsxApplyMatrixSV((PsxMatrix *)((int)whirlsandGrainWork + 8), (EffectScratchVector *)whirlsandGrainWork, (PointWork *)((int)curGrain + 4));
+        curGrain->stepY = curGrain->stepY * 0xe00 >> 12;
     }
 }
 
-/* @draft 0x0045190B ff7 func_0045190B */
-void func_0045190B(void)
+/* WHAT IT DOES: Starts the task that moves one party member on the pit.
+ * HOW: Does nothing for one whose display flags lack 0x80 or say halted or hidden. A target is
+ *      swallowed; the others only sink with the ground and come up again.
+ * Entry: the actor.
+ * Exit: the new task holds the actor. */
+/* @implements 0x0045185A ff7 StartWhirlsandActor */
+void StartWhirlsandActor(int actor)
 {
-    S_00451C14_m1C *local_10i;
-    int unused_Ch;
-    S_00451C14_m8 *local_8e;
-    int local_4i;
+    if (battleActorStates[actor].displayFlags & 0x80 && (!(battleActorStates[actor].displayFlags & 4) && !(battleActorStates[actor].displayFlags & 2))) {
+        *(s16 *)(whirlsandTargets & 1 << actor ? StartEffectTask((int)RunWhirlsandVictim) * 32 + (int)&effectTasks[0].state : StartEffectTask((int)RunWhirlsandBystander) * 32 + (int)&effectTasks[0].state) = actor;
+    }
+}
 
-    local_8e = (S_00451C14_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i = (S_00451C14_m1C *)(local_8e->f00 * 0x1aec + (int)&D_00BD2828[0].f00);
-    if (D_00DB2454) {
-    } else if (!local_8e->f02) {
-        *(Block8 *)((char *)local_8e + 4) = *(Block8 *)((char *)local_10i + 358);
-        local_8e->f14 = local_10i->f25;
-        local_10i->f25 |= 0x10;
-        local_8e->f02++;
+/* WHAT IT DOES: Lets a party member who is not a target sink with the ground and come up again.
+ * HOW: On the first frame it keeps the place and the flags of the actor and takes away the
+ *      shadow. For 120 frames the actor stands on the surface of the pit. On the last of them
+ *      its height and flags are set back. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0045190B ff7 RunWhirlsandBystander */
+void RunWhirlsandBystander(void)
+{
+    ActorState *actor;
+    int unused;
+    ShownEffectTask *bystander;
+    int frames;
+
+    bystander = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    actor = &battleActorStates[bystander->state];
+    if (battlePaused) {
+    } else if (!bystander->frame) {
+        *(Block8 *)((char *)bystander + 4) = *(Block8 *)((char *)actor + 358);
+        bystander->valueC = actor->displayFlags;
+        actor->displayFlags |= 0x10;
+        bystander->frame++;
     } else {
-        local_4i = local_8e->f02;
-        if (local_4i < 120) {
-            func_00451A12(local_10i, local_8e);
-            if (local_4i == 119) {
-                local_10i->f168 = local_8e->f06;
-                local_10i->f25 = local_10i->f25 & ~0x14 | local_8e->f14 & 0x14;
+        frames = bystander->frame;
+        if (frames < 120) {
+            PlaceWhirlsandActor(actor, bystander);
+            if (frames == 119) {
+                actor->y = bystander->y;
+                actor->displayFlags = actor->displayFlags & ~0x14 | bystander->valueC & 0x14;
             }
         } else {
-            local_8e->f00 = 0xffff;
+            bystander->state = 0xffff;
             return;
         }
-        local_8e->f02++;
+        bystander->frame++;
     }
 }
 
-/* @draft 0x00451A12 ff7 func_00451A12 */
-void func_00451A12(S_00451C14_m1C *arg0, S_00451C14_m8 *arg1)
+/* WHAT IT DOES: Puts an actor on the surface of the pit and draws its shadow there.
+ * HOW: The height is that of the actor at the start and the depth of the pit at its place. An
+ *      actor that had no shadow before gets none. The shadow is a flat model, as wide as the
+ *      actor asks for, under its first body part. When the actor has no shift for the shadow,
+ *      the height it is moved by is used as the shift along x too.
+ * Entry: the actor and the task that keeps its first place and flags.
+ * Exit: nothing. */
+/* @implements 0x00451A12 ff7 PlaceWhirlsandActor */
+void PlaceWhirlsandActor(ActorState *actor, ShownEffectTask *task)
 {
-    if (!(D_00A0EA48 & 1)) {
-        D_00A0EA48 |= 1;
-        D_009E5084 = (P_009E5084 *)func_00660AC0(0);
+    if (!(whirlsandShadowWorkReady & 1)) {
+        whirlsandShadowWorkReady |= 1;
+        whirlsandShadowWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    if (D_0099F688) {
-        D_007D8C48 = (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 8);
+    if (battleResources) {
+        whirlsandShadowRequest = *(int *)((char *)battleResources + 8);
     } else {
-        D_007D8C48 = 0;
+        whirlsandShadowRequest = 0;
     }
-    arg0->f168 = arg1->f06 + func_004514AF((S_004514AF_8 *)((int)arg0 + 358));
-    if (!(arg1->f14 & 0x10)) {
-        D_009E5084->f04 = 0;
-        D_009E5084->f02 = 0;
-        D_009E5084->f00 = 0;
-        func_00662598(D_009E5084, (S_005D2B8F_C *)((int)D_009E5084 + 24));
-        if (arg0->f0C == -1) {
-            D_009E5084->f2E = -arg1->f06;
-            D_009E5084->f2A = D_009E5084->f2E;
-            D_009E5084->f32 = 0;
+    actor->y = task->y + GetWhirlsandDepth((WhirlsandPlace *)((int)actor + 358));
+    if (!(task->valueC & 0x10)) {
+        whirlsandShadowWork->z = 0;
+        whirlsandShadowWork->y = 0;
+        whirlsandShadowWork->x = 0;
+        PsxRotMatrixYXZ(whirlsandShadowWork, (PsxMatrix *)((int)whirlsandShadowWork + 24));
+        if (actor->shadowOffsetZ == -1) {
+            whirlsandShadowWork->farMatrixY = -task->y;
+            whirlsandShadowWork->farMatrixX = whirlsandShadowWork->farMatrixY;
+            whirlsandShadowWork->farMatrixZ = 0;
         } else {
-            D_009E5084->f2A = arg0->f19A;
-            D_009E5084->f2E = -arg1->f06;
-            D_009E5084->f32 = arg0->f19E + arg0->f0C;
+            whirlsandShadowWork->farMatrixX = actor->firstPartX;
+            whirlsandShadowWork->farMatrixY = -task->y;
+            whirlsandShadowWork->farMatrixZ = actor->firstPartZ + actor->shadowOffsetZ;
         }
-        D_009E5084->f08 = arg0->f08;
-        D_009E5084->f0C = 0;
-        D_009E5084->f10 = arg0->f0A;
-        func_00662E50((S_005D2B8F_C *)((int)D_009E5084 + 24), (P_00A97BB4 *)((int)D_009E5084 + 8));
-        func_00661945((S_005D2B8F_C *)((int)arg0 + 320), (char *)((int)D_009E5084 + 24), (S_00660E0B_8 *)((int)D_009E5084 + 24));
-        func_00663133((S_00663133_8 *)((int)D_009E5084 + 24));
-        func_006631C7((S_00660E0B_8 *)((int)D_009E5084 + 24));
-        D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007D8C48, D_00BD27D8 + 0x406c, 0, D_00BEC990);
+        whirlsandShadowWork->scaleX = actor->shadowScaleX;
+        whirlsandShadowWork->scaleY = 0;
+        whirlsandShadowWork->scaleZ = actor->shadowScaleZ;
+        PsxScaleMatrix((PsxMatrix *)((int)whirlsandShadowWork + 24), (ScaleWork *)((int)whirlsandShadowWork + 8));
+        PsxCompMatrix((PsxMatrix *)((int)actor + 320), (char *)((int)whirlsandShadowWork + 24), (PsxMatrixNode *)((int)whirlsandShadowWork + 24));
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)whirlsandShadowWork + 24));
+        PsxSetTransMatrix((PsxMatrixNode *)((int)whirlsandShadowWork + 24));
+        battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&whirlsandShadowRequest, battleOrderingTable + 0x406c, 0, battlePacketPointer);
     }
 }
 
-/* @draft 0x00451C14 ff7 func_00451C14 */
-void func_00451C14(void)
+/* WHAT IT DOES: Lets the pit swallow a target.
+ * HOW: On the first frame it keeps the place, the turn and the flags of the actor and takes
+ *      away the shadow. The actor stands on the surface of the pit. After 15 frames it shows
+ *      its hit and is drawn to the middle in 60 frames, first slowly and then faster, on a way
+ *      that winds around the middle, while it spins by 256 a frame. The angle of that way is
+ *      shared by all targets and never set back to 0. In the next 15 frames the body and the
+ *      weapon are blended out. After 90 frames place and turn are set back, and the actor stays
+ *      hidden and halted. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00451C14 ff7 RunWhirlsandVictim */
+void RunWhirlsandVictim(void)
 {
-    S_00451C14_m1C *local_1Ck;
-    S_00451C14_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    S_00451C14_m8 *local_8g;
-    int local_4i;
+    ActorState *actor;
+    WhirlsandWeaponRecord *weapon;
+    int progress;
+    int thePart;
+    int pullHeld;
+    ShownEffectTask *victim;
+    int frames;
 
-    local_8g = (S_00451C14_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ck = (S_00451C14_m1C *)(local_8g->f00 * 0x1aec + (int)&D_00BD2828[0].f00);
-    local_18f = (S_00451C14_m18 *)(local_8g->f00 * 64 + (int)D_00BD24D8);
-    if (!(D_009F98E4 & 1)) {
-        D_009F98E4 |= 1;
-        D_00A0EA38 = (P_00A0EA38 *)func_00660AC0(0);
+    victim = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    actor = &battleActorStates[victim->state];
+    weapon = (WhirlsandWeaponRecord *)(victim->state * 64 + (int)actorWeaponRecords);
+    if (!(whirlsandVictimWorkReady & 1)) {
+        whirlsandVictimWorkReady |= 1;
+        whirlsandVictimWork = GetScratchpad(0);
     }
-    if (D_00DB2454) {
-    } else if (!local_8g->f02) {
-        *(Block8 *)((char *)local_8g + 4) = *(Block8 *)((char *)local_1Ck + 358);
-        *(Block8 *)((char *)local_8g + 12) = *(Block8 *)((char *)local_1Ck + 350);
-        local_8g->f14 = local_1Ck->f25;
-        local_1Ck->f25 |= 0x10;
-        local_8g->f02++;
+    if (battlePaused) {
+    } else if (!victim->frame) {
+        *(Block8 *)((char *)victim + 4) = *(Block8 *)((char *)actor + 358);
+        *(Block8 *)((char *)victim + 12) = *(Block8 *)((char *)actor + 350);
+        victim->valueC = actor->displayFlags;
+        actor->displayFlags |= 0x10;
+        victim->frame++;
     } else {
-        local_4i = local_8g->f02;
-        if (local_4i < 90) {
-            func_00451A12(local_1Ck, local_8g);
-            if (local_4i < 15) {
+        frames = victim->frame;
+        if (frames < 90) {
+            PlaceWhirlsandActor(actor, victim);
+            if (frames < 15) {
             } else {
-                local_4i -= 15;
-                if (local_4i < 60) {
-                    if (!local_4i) {
-                        func_005C00C8(local_8g->f00);
+                frames -= 15;
+                if (frames < 60) {
+                    if (!frames) {
+                        ShowTargetHit(victim->state);
                     }
-                    local_14d = (local_4i << 12) / 60;
-                    local_Ch = func_0044FD1C(local_14d, -767);
-                    D_00A0EA6A += local_14d * 256 >> 12;
-                    func_0066239E((P_00B3F1F0 *)D_00A0EA68, (S_00663133_8 *)((int)D_00A0EA38 + 16));
-                    D_00A0EA38->f00 = local_8g->f04 * (0x1000 - local_Ch) >> 12;
-                    D_00A0EA38->f02 = 0;
-                    D_00A0EA38->f04 = (local_8g->f08 - D_009F9932) * (0x1000 - local_Ch) >> 12;
-                    func_006617FF((S_005D2B8F_C *)((int)D_00A0EA38 + 16), (P_009E5084 *)D_00A0EA38, (P_00BADF18 *)((int)D_00A0EA38 + 8));
-                    local_1Ck->f166 = D_00A0EA38->f08;
-                    local_1Ck->f16A = D_00A0EA38->f0C + D_009F9932;
-                    local_1Ck->f160 += 256;
+                    progress = (frames << 12) / 60;
+                    pullHeld = EaseWhirlsandShare(progress, -767);
+                    whirlsandVictimAngleY += progress * 256 >> 12;
+                    PsxRotMatrix((EffectScratchVector *)whirlsandVictimAngles, (PsxTurnMatrix *)((int)whirlsandVictimWork + 16));
+                    whirlsandVictimWork->corner0X = victim->x * (0x1000 - pullHeld) >> 12;
+                    whirlsandVictimWork->corner0Y = 0;
+                    whirlsandVictimWork->corner0Z = (victim->z - whirlsandSceneZ) * (0x1000 - pullHeld) >> 12;
+                    PsxApplyMatrixSV((PsxMatrix *)((int)whirlsandVictimWork + 16), (EffectScratchVector *)whirlsandVictimWork, (PointWork *)((int)whirlsandVictimWork + 8));
+                    actor->x = whirlsandVictimWork->corner1X;
+                    actor->z = whirlsandVictimWork->corner1Z + whirlsandSceneZ;
+                    actor->turnY += 256;
                 } else {
-                    local_4i -= 60;
-                    if (local_4i < 15) {
-                        local_14d = (local_4i << 12) / 15;
-                        local_1Ck->f2A = 0;
-                        local_1Ck->f29 = 0;
-                        local_1Ck->f28 = 0;
-                        local_1Ck->f14 = local_14d;
-                        for (local_10c = 0; local_10c < local_1Ck->f10; local_10c++) {
-                            *(u8 *)((char *)local_1Ck + local_10c + 63) |= 8;
+                    frames -= 60;
+                    if (frames < 15) {
+                        progress = (frames << 12) / 15;
+                        actor->blue = 0;
+                        actor->green = 0;
+                        actor->red = 0;
+                        actor->transparency = progress;
+                        for (thePart = 0; thePart < actor->partCount; thePart++) {
+                            *(u8 *)((char *)actor + thePart + 63) |= 8;
                         }
-                        for (local_10c = 0; local_10c < local_18f->f3C; local_10c++) {
-                            *(u8 *)((char *)local_18f + local_10c + 62) |= 8;
+                        for (thePart = 0; thePart < weapon->partCount; thePart++) {
+                            *(u8 *)((char *)weapon + thePart + 62) |= 8;
                         }
-                        local_1Ck->f160 += 256;
+                        actor->turnY += 256;
                     }
                 }
             }
         } else {
-            *(Block8 *)((char *)local_1Ck + 358) = *(Block8 *)((char *)local_8g + 4);
-            *(Block8 *)((char *)local_1Ck + 350) = *(Block8 *)((char *)local_8g + 12);
-            local_1Ck->f25 |= 6;
-            local_8g->f00 = 0xffff;
+            *(Block8 *)((char *)actor + 358) = *(Block8 *)((char *)victim + 4);
+            *(Block8 *)((char *)actor + 350) = *(Block8 *)((char *)victim + 12);
+            actor->displayFlags |= 6;
+            victim->state = 0xffff;
             return;
         }
-        local_8g->f02++;
+        victim->frame++;
     }
 }

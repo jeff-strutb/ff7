@@ -1,662 +1,765 @@
 #include "game.h"
 
-/* @draft 0x004DB250 ff7 func_004DB250 */
-void func_004DB250(void)
+/* WHAT IT DOES: Loads the models and sprites of the attacks Ultima Beam and Beam Cannon.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for fourteen models and five sprites of the folder SPECIAL/TYOKYU with keep kind 0: the
+ *      wave, the ball, the rings, the flash, the glow, four rocks, two inner models, the light,
+ *      smoke, splinters, an explosion and the sparks.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded. */
+/* @implements 0x004DB250 ff7 LoadUltimaBeamEffect */
+void LoadUltimaBeamEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B3656C) {
-        local_E4o = 19;
-        local_4i = (S_00428FFC_mC *)D_00825C90;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/TYOKYU", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B3656C, local_18e);
+    if (battleResources && !ultimaBeamSet) {
+        myDrawingCount = 19;
+        drawings = ultimaBeamFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/TYOKYU", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&ultimaBeamSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x004DB2E0 ff7 func_004DB2E0 */
-void func_004DB2E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the attacks Ultima Beam of the Ultimate Weapon, Beam
+ *      Cannon of the Proud Clod and Pale Horse of Safer Sephiroth.
+ * HOW: Loads the set if needed and aims the shot. Unlike the attack with the red tint it does
+ *      not set its fade levels back, so a second shot in the same battle starts with the levels
+ *      the first one left.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004DB2E0 ff7 StartUltimaBeamEffect */
+void StartUltimaBeamEffect(int targets, int user)
 {
-    func_004DB250();
-    func_004DB2FA(arg0, arg1);
+    LoadUltimaBeamEffect();
+    AimUltimaBeam(targets, user);
 }
 
-/* @draft 0x004DB2FA ff7 func_004DB2FA */
-void func_004DB2FA(int arg0, int arg1)
+/* WHAT IT DOES: Aims the shot and starts the task that runs the effect.
+ * HOW: Takes the way from the last attach part of the attacker to the middle of the aim points
+ *      of the targets. It keeps a turn matrix that points along this way, and gives the shot a
+ *      speed of 600 units a frame. The stage goes dark over 16 frames.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: the task has the place of the muzzle and the speed of the shot. */
+/* @implements 0x004DB2FA ff7 AimUltimaBeam */
+void AimUltimaBeam(int targets, int user)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int unused_10m;
-    S_004DB2FA_mC *local_Ch;
-    s16 local_8g[2];
-    s16 local_4i;
+    int theDirectionX;
+    int thisDirectionY;
+    int directionZ;
+    int ownUnused;
+    MovingEffectTask *running;
+    s16 way[2];
+    s16 wayZ;
 
-    D_00B36554 = arg0;
-    local_Ch = (S_004DB2FA_mC *)(func_005BEBC0((int)func_004DB442) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f3A, (P_00BADF18 *)((int)local_Ch + 4));
-    func_005D2EB0(arg0, (S_005D2EB0_C *)&D_00B36548);
-    local_8g[0] = D_00B36548 - local_Ch->f04;
-    local_1Ck = local_8g[0];
-    local_8g[1] = D_00B3654A - local_Ch->f06;
-    local_18f = local_8g[1];
-    local_4i = D_00B3654C - local_Ch->f08;
-    local_14d = local_4i;
-    func_005D2B8F((P_00A76A1C *)(int)local_8g, (S_005D2B8F_C *)D_00B36510);
-    func_00663370((P_00A21A58 *)(int)&local_1Ck, (P_00A21A58 *)(int)&local_1Ck);
-    local_Ch->f0C = local_1Ck * 600 >> 12;
-    local_Ch->f0E = local_18f * 600 >> 12;
-    local_Ch->f10 = local_14d * 600 >> 12;
-    local_Ch->f1E = arg1;
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    func_005BFBD5(0x1000, 16);
+    ultimaBeamTargets = targets;
+    running = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunUltimaBeam)];
+    GetActorBonePosition(user, battleActorStates[user].attachPart15, (PointWork *)((int)running + 4));
+    GetTargetsAimCentre(targets, (MovingEffectTask *)&ultimaBeamAimX);
+    way[0] = ultimaBeamAimX - running->x;
+    theDirectionX = way[0];
+    way[1] = ultimaBeamAimY - running->y;
+    thisDirectionY = way[1];
+    wayZ = ultimaBeamAimZ - running->z;
+    directionZ = wayZ;
+    BuildDirectionMatrix((PsxMatrix *)way, (PsxMatrix *)ultimaBeamDirection);
+    PsxVectorNormal((EffectScratchWork *)&theDirectionX, (EffectScratchWork *)&theDirectionX);
+    running->stepX = theDirectionX * 600 >> 12;
+    running->stepY = thisDirectionY * 600 >> 12;
+    running->stepZ = directionZ * 600 >> 12;
+    running->otherActor = user;
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    FadeStageBrightness(0x1000, 16);
 }
 
-/* @draft 0x004DB442 ff7 func_004DB442 */
-void func_004DB442(void)
+/* WHAT IT DOES: Runs the shot from the charging to the hits.
+ * HOW: On the first frame the flash, the light and the glow at the muzzle start with their
+ *      sound. For 16 frames four sparks a frame start on a circle of 2000 units before the
+ *      muzzle and are drawn into it. On frame 20 the ball and the wave leave with a second
+ *      sound, and the screen turns blue. From frame 21 on the camera shakes up and down by 16.
+ *      Between frames 37 and 43 one explosion a frame flies out of each target in a random
+ *      direction, 100 units a frame. On frame 40 all targets show their hit, with a sound in
+ *      the middle. The stage gets its light back from frame 54 on, and the task ends on frame
+ *      70. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DB442 ff7 RunUltimaBeam */
+void RunUltimaBeam(void)
 {
-    s16 local_48j[2];
-    s16 local_44g;
-    int local_40i;
-    s16 local_3Ci[2];
-    s16 local_38c;
-    int local_34e[4];
-    int local_24b[2];
-    int local_1Cf[2];
-    S_004DB442_m14 *local_14a;
-    int unused_10j;
-    s16 local_Cj;
-    s16 local_8h;
-    S_004DB442_m4 *local_4i;
+    s16 turns[2];
+    s16 angleZ;
+    int projectionFlagsNow;
+    s16 pushStore[2];
+    s16 pushZ;
+    int matrix[4];
+    int matrixEnd[2];
+    int thisShiftZ[2];
+    MovingEffectTask *part;
+    int spare;
+    s16 theActor;
+    s16 angle;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_004DB442_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_14a = (S_004DB442_m14 *)(func_005BEBC0((int)func_004DBB62) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            local_14a = (S_004DB442_m14 *)(func_005BEBC0((int)func_004DBDB8) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            local_14a = (S_004DB442_m14 *)(func_005BEBC0((int)func_004DB9E8) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            func_00430CA2(395, local_4i->f1E, 64);
+        if (!oneTask->frame) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawUltimaBeamMuzzleFlash)];
+            part->x = oneTask->x;
+            part->y = oneTask->y;
+            part->z = oneTask->z;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawUltimaBeamMuzzleLight)];
+            part->x = oneTask->x;
+            part->y = oneTask->y;
+            part->z = oneTask->z;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawUltimaBeamMuzzleGlow)];
+            part->x = oneTask->x;
+            part->y = oneTask->y;
+            part->z = oneTask->z;
+            PlayBattleSoundAtActor(395, oneTask->otherActor, 64);
         }
-        if (local_4i->f02 < 16) {
-            for (local_Cj = 0; local_Cj < 4; local_Cj++) {
-                local_14a = (S_004DB442_m14 *)(func_005BEBC0((int)func_004DCC94) * 32 + (int)&D_00BECDC8[0].f00);
-                local_14a->f04 = local_4i->f04;
-                local_14a->f06 = local_4i->f06;
-                local_14a->f08 = local_4i->f08;
-                local_8h = rand() % 0x1000;
-                local_14a->f0C = func_00661FBD(local_8h) * 0x7d0 >> 12;
-                local_14a->f0E = func_00661FF8(local_8h) * 0x7d0 >> 12;
-                local_14a->f10 = 0x7d0;
+        if (oneTask->frame < 16) {
+            for (theActor = 0; theActor < 4; theActor++) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawUltimaBeamSpark)];
+                part->x = oneTask->x;
+                part->y = oneTask->y;
+                part->z = oneTask->z;
+                angle = rand() % 0x1000;
+                part->stepX = PsxCos(angle) * 0x7d0 >> 12;
+                part->stepY = PsxSin(angle) * 0x7d0 >> 12;
+                part->stepZ = 0x7d0;
             }
         }
-        if (local_4i->f02 == 20) {
-            local_14a = (S_004DB442_m14 *)(func_005BEBC0((int)func_004DC07C) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            local_14a = (S_004DB442_m14 *)(func_005BEBC0((int)func_004DC22F) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a->f04 = local_4i->f04;
-            local_14a->f06 = local_4i->f06;
-            local_14a->f08 = local_4i->f08;
-            local_14a->f0C = local_4i->f0C;
-            local_14a->f0E = local_4i->f0E;
-            local_14a->f10 = local_4i->f10;
-            func_00430CA2(374, local_4i->f1E, 64);
+        if (oneTask->frame == 20) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawUltimaBeamWave)];
+            part->x = oneTask->x;
+            part->y = oneTask->y;
+            part->z = oneTask->z;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunUltimaBeamBall)];
+            part->x = oneTask->x;
+            part->y = oneTask->y;
+            part->z = oneTask->z;
+            part->stepX = oneTask->stepX;
+            part->stepY = oneTask->stepY;
+            part->stepZ = oneTask->stepZ;
+            PlayBattleSoundAtActor(374, oneTask->otherActor, 64);
         }
-        if (local_4i->f02 == 20) {
-            func_005BEBC0((int)func_004DB946);
+        if (oneTask->frame == 20) {
+            StartEffectTask((int)RunUltimaBeamScreenFlash);
         }
-        if (local_4i->f02 == 54) {
-            func_005BFBD5(0, 16);
+        if (oneTask->frame == 54) {
+            FadeStageBrightness(0, 16);
         }
-        if (local_4i->f02 > 36 && local_4i->f02 < 44) {
-            for (local_Cj = 0; local_Cj < 10; local_Cj++) {
-                if (D_00B36554 & 1 << local_Cj) {
-                    local_14a = (S_004DB442_m14 *)(func_005BED02((int)func_004DBCA8) * 32 + (int)&D_00BEDA50[0].f00);
-                    func_005D2D70(local_Cj, D_00BD2828[local_Cj].f2B, (P_00BADF18 *)((int)local_14a + 4));
-                    local_3Ci[1] = 100;
-                    local_38c = 0;
-                    local_3Ci[0] = local_38c;
-                    local_48j[0] = rand() % 0x1000;
-                    local_44g = rand() % 0x1000;
-                    local_48j[1] = 0;
-                    func_00662598((P_009E5084 *)(int)local_48j, (S_005D2B8F_C *)(int)local_34e);
-                    *(int *)((char *)local_1Cf + 2) = 0;
-                    *(int *)((char *)local_24b + 6) = *(int *)((char *)local_1Cf + 2);
-                    *(int *)((char *)local_24b + 2) = *(int *)((char *)local_24b + 6);
-                    func_00663133((S_00663133_8 *)(int)local_34e);
-                    func_006631C7((S_00660E0B_8 *)(int)local_34e);
-                    func_00662A63((P_009E5084 *)(int)local_3Ci, (S_00662A63_C *)((int)local_14a + 12), (int *)(int)&local_40i);
+        if (oneTask->frame > 36 && oneTask->frame < 44) {
+            for (theActor = 0; theActor < 10; theActor++) {
+                if (ultimaBeamTargets & 1 << theActor) {
+                    part = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawUltimaBeamExplosion)];
+                    GetActorBonePosition(theActor, battleActorStates[theActor].centerPart, (PointWork *)((int)part + 4));
+                    pushStore[1] = 100;
+                    pushZ = 0;
+                    pushStore[0] = pushZ;
+                    turns[0] = rand() % 0x1000;
+                    angleZ = rand() % 0x1000;
+                    turns[1] = 0;
+                    PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+                    *(int *)((char *)thisShiftZ + 2) = 0;
+                    *(int *)((char *)matrixEnd + 6) = *(int *)((char *)thisShiftZ + 2);
+                    *(int *)((char *)matrixEnd + 2) = *(int *)((char *)matrixEnd + 6);
+                    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+                    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+                    PsxRotTransSV((EffectScratchVector *)pushStore, (EffectScratchVector *)((int)part + 12), &projectionFlagsNow);
                 }
             }
         }
-        if (local_4i->f02 == 40) {
-            for (local_Cj = 0; local_Cj < 10; local_Cj++) {
-                if (D_00B36554 & 1 << local_Cj) {
-                    func_005C00C8(local_Cj);
+        if (oneTask->frame == 40) {
+            for (theActor = 0; theActor < 10; theActor++) {
+                if (ultimaBeamTargets & 1 << theActor) {
+                    ShowTargetHit(theActor);
                 }
             }
-            func_00430CA2(250, -1, 64);
+            PlayBattleSoundAtActor(250, -1, 64);
         }
-        if (local_4i->f02 > 20) {
-            D_00BEC852 += 16 - local_4i->f02 % 2 * 32;
+        if (oneTask->frame > 20) {
+            cameraTargetY += 16 - oneTask->frame % 2 * 32;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 70) {
-            local_4i->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 70) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DB946 ff7 func_004DB946 */
-void func_004DB946(void)
+/* WHAT IT DOES: Tints the whole screen blue while the shot flies.
+ * HOW: Adds the colour to the picture. The level rises by 15 in each of the first 16 frames and
+ *      falls by 15 a frame after frame 34, so that 15 is left when the task ends on frame 50.
+ *      Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DB946 ff7 RunUltimaBeamScreenFlash */
+void RunUltimaBeamScreenFlash(void)
 {
-    S_004DB946_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004DB946_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BEC990 = func_005BD3A6(0, 0, D_00B36570);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    battlePacketPointer = AddScreenColour(0, 0, ultimaBeamBlueLevel);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 16) {
-            D_00B36570 += 15;
+        if (task->frame < 16) {
+            ultimaBeamBlueLevel += 15;
         }
-        if (local_4i->f02 > 34) {
-            D_00B36570 -= 15;
+        if (task->frame > 34) {
+            ultimaBeamBlueLevel -= 15;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 50) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 50) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DB9E8 ff7 func_004DB9E8 */
-void func_004DB9E8(void)
+/* WHAT IT DOES: Draws the glow at the muzzle, which grows and fades.
+ * HOW: The model faces the viewer. Its size starts at 1 and grows by 800 of 4096 a frame, while
+ *      it is faded by 256 a frame. It ends after 20 frames. Nothing moves while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DB9E8 ff7 DrawUltimaBeamMuzzleGlow */
+void DrawUltimaBeamMuzzleGlow(void)
 {
-    int local_5Cm;
-    int local_58[9];
-    s16 local_34f;
-    s16 local_30g[2];
-    s16 local_2Ch;
-    s16 local_28b;
-    s16 local_24p[8];
-    s16 local_14a;
-    int unused_10i;
-    S_004DB9E8_mC *local_Ck;
-    int unused_8l[2];
+    int projectionFlagsKept;
+    int turnMatrix[9];
+    s16 thisMatrix;
+    s16 myMatrixRow1[2];
+    s16 scaleYY;
+    s16 scaleRow2;
+    s16 scaleZZ[8];
+    s16 column;
+    int spare;
+    EffectTask *taskUsed;
+    int unused[2];
 
-    local_Ck = (S_004DB9E8_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00825E20 = func_00688905(7, D_00B3656C);
-    for (local_14a = 0; local_14a < 3; local_14a++) {
-        *(s16 *)((char *)&local_28b + local_14a * 2) = 0;
-        local_30g[local_14a + 1] = 0;
-        *(s16 *)((char *)&local_34f + local_14a * 2) = 0;
+    taskUsed = &effectTasks[currentEffectTask];
+    ultimaBeamGlowRequest = GetDrawingOfSet(7, ultimaBeamSet);
+    for (column = 0; column < 3; column++) {
+        *(s16 *)((char *)&scaleRow2 + column * 2) = 0;
+        myMatrixRow1[column + 1] = 0;
+        *(s16 *)((char *)&thisMatrix + column * 2) = 0;
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_Ck + 4), (P_00A21A58 *)(int)(char *)((char *)local_24p + 2), (int *)(int)&local_5Cm);
-    local_24p[0] = local_Ck->f02 * 800 + 0x1000;
-    local_2Ch = local_24p[0];
-    local_34f = local_2Ch;
-    func_00662598((P_009E5084 *)D_00825E30, (S_005D2B8F_C *)(int)local_58);
-    func_006619F6((S_00663133_8 *)(int)&local_34f, (S_005D2B8F_C *)(int)local_58);
-    func_00663133((S_00663133_8 *)(int)&local_34f);
-    func_006631C7((S_00660E0B_8 *)(int)&local_34f);
-    func_00662E1F(0, 0, 0);
-    D_00825E2A = local_Ck->f02 * 256;
-    D_00B36550 = func_005D1B14((S_005D1B14_8 *)&D_00825E20, D_00BD27D8 + 112, 12, D_00B36550);
-    if (D_00DB2454) {
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)taskUsed + 4), (EffectScratchWork *)((char *)scaleZZ + 2), &projectionFlagsKept);
+    scaleZZ[0] = taskUsed->frame * 800 + 0x1000;
+    scaleYY = scaleZZ[0];
+    thisMatrix = scaleYY;
+    PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamGlowAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&thisMatrix, (PsxMatrix *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&thisMatrix);
+    PsxSetFarColour(0, 0, 0);
+    ultimaBeamGlowFade = taskUsed->frame * 256;
+    ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamGlowRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    if (battlePaused) {
     } else {
-        local_Ck->f02++;
-        if (local_Ck->f02 == 20) {
-            local_Ck->f00 = 0xffff;
+        taskUsed->frame++;
+        if (taskUsed->frame == 20) {
+            taskUsed->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DBB62 ff7 func_004DBB62 */
-void func_004DBB62(void)
+/* WHAT IT DOES: Draws the flash that spreads from the muzzle when the attack begins.
+ * HOW: The model stands across the way of the shot, grows from nothing by 1500 of 4096 a frame
+ *      and is faded by 256 a frame. It ends after 20 frames. Nothing moves while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DBB62 ff7 DrawUltimaBeamMuzzleFlash */
+void DrawUltimaBeamMuzzleFlash(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004DBB62_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int thisPlaceZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_004DBB62_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00825E70 = func_00688905(6, D_00B3656C);
-    func_00662598((P_009E5084 *)D_00825E68, (S_005D2B8F_C *)(int)local_54j);
-    func_00661AF5((S_005D2B8F_C *)D_00B36510, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-    local_8h = local_34e->f02 * 0x5dc;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_00825E7A = local_34e->f02 * 256;
-    D_00B36550 = func_005D1B14((S_005D1B14_8 *)&D_00825E70, D_00BD27D8 + 112, 12, D_00B36550);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    ultimaBeamFlashRequest = GetDrawingOfSet(6, ultimaBeamSet);
+    PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamFlashAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)ultimaBeamDirection, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = task->frame * 0x5dc;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)thisPlaceZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    ultimaBeamFlashFade = task->frame * 256;
+    ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamFlashRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DBCA8 ff7 func_004DBCA8 */
-void func_004DBCA8(void)
+/* WHAT IT DOES: Draws one explosion that flies away from a target.
+ * HOW: A sprite that faces the camera, six times its size. It moves by its speed each frame and
+ *      ends after its last picture. Nothing moves while the battle is paused.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x004DBCA8 ff7 DrawUltimaBeamExplosion */
+void DrawUltimaBeamExplosion(void)
 {
-    S_004DBCA8_m4 *local_4i;
+    SmokeEffectTask *task;
 
-    local_4i = (S_004DBCA8_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_00825E98 = func_00688985(17, D_00B3656C);
-    D_00825E9C = func_00688945(17, D_00B3656C);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x6000, 0);
-    D_00825EA4 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00825E98, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (D_00825E98) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_00825E98->f00->f04) {
-                local_4i->f00 = 0xffff;
+    task = (SmokeEffectTask *)&drawTasks[currentDrawTask];
+    ultimaBeamExplosionAnimation = GetSecondOfSet(17, ultimaBeamSet);
+    ultimaBeamExplosionTexture = GetSpriteOfSet(17, ultimaBeamSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x6000, 0);
+    ultimaBeamExplosionFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ultimaBeamExplosionAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        if (ultimaBeamExplosionAnimation) {
+            task->frame++;
+            if (task->frame >= ultimaBeamExplosionAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x004DBDB8 ff7 func_004DBDB8 */
-void func_004DBDB8(void)
+/* WHAT IT DOES: Draws the light and the two turning models at the muzzle while the attack
+ *      charges.
+ * HOW: Two pictures of the light take turns. The size follows half a sine wave over 40 frames,
+ *      from 1 to 5 and back. Two models of the same size stand along the way of the shot and
+ *      turn against each other by 256 a frame. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DBDB8 ff7 DrawUltimaBeamMuzzleLight */
+void DrawUltimaBeamMuzzleLight(void)
 {
-    int local_48g[4];
-    int local_38f[2];
-    int local_30e[2];
-    s16 local_28p;
-    S_004DBDB8_m24 *local_24o;
-    int local_20m[8];
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    s16 swell;
+    EffectTask *light;
+    int curViewMatrix[8];
 
-    local_24o = (S_004DBDB8_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00825EA8 = func_00688985(14, D_00B3656C);
-    D_00825EAC = func_00688945(14, D_00B3656C);
-    local_28p = func_00661FF8(local_24o->f02 * 51) * 128 >> 12;
-    func_005D2AB4((P_009E5084 *)((int)local_24o + 4), local_28p * 128 + 0x1000, 0);
-    D_00825EB4 = local_24o->f02 % 2;
-    D_00B36550 = func_005D1F6B((S_005D1F6B_8 *)&D_00825EA8, D_00BD27D8 + 112, 12, D_00B36550);
-    D_00B36540 = local_28p * 128 + 0x1000;
-    D_00B3653C = D_00B36540;
-    D_00B36538 = D_00B3653C;
-    D_00B3657C = local_24o->f02 * 256;
-    func_00662598((P_009E5084 *)D_00B36578, (S_005D2B8F_C *)(int)local_48g);
-    func_00661AF5((S_005D2B8F_C *)D_00B36510, (S_005D2B8F_C *)(int)local_48g, (S_00663133_8 *)(int)local_48g);
-    func_00662E50((S_005D2B8F_C *)(int)local_48g, (P_00A97BB4 *)&D_00B36538);
-    *(int *)((char *)local_38f + 2) = local_24o->f04;
-    *(int *)((char *)local_38f + 6) = local_24o->f06;
-    *(int *)((char *)local_30e + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48g, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_00825EB8 = func_00688905(12, D_00B3656C);
-    func_00662E1F(0, 0, 0);
-    D_00B36550 = func_005D1B14((S_005D1B14_8 *)&D_00825EB8, D_00BD27D8 + 112, 12, D_00B36550);
-    D_00B3657C = -local_24o->f02 * 256;
-    func_00662598((P_009E5084 *)D_00B36578, (S_005D2B8F_C *)(int)local_48g);
-    func_00661AF5((S_005D2B8F_C *)D_00B36510, (S_005D2B8F_C *)(int)local_48g, (S_00663133_8 *)(int)local_48g);
-    func_00662E50((S_005D2B8F_C *)(int)local_48g, (P_00A97BB4 *)&D_00B36538);
-    *(int *)((char *)local_38f + 2) = local_24o->f04;
-    *(int *)((char *)local_38f + 6) = local_24o->f06;
-    *(int *)((char *)local_30e + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48g, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_00825EB8 = func_00688905(13, D_00B3656C);
-    D_00B36550 = func_005D1B14((S_005D1B14_8 *)&D_00825EB8, D_00BD27D8 + 112, 12, D_00B36550);
-    if (!D_00DB2454) {
-        local_24o->f02++;
-        if (local_24o->f02 == 40) {
-            local_24o->f00 = 0xffff;
+    light = &effectTasks[currentEffectTask];
+    ultimaBeamLightAnimation = GetSecondOfSet(14, ultimaBeamSet);
+    ultimaBeamLightTexture = GetSpriteOfSet(14, ultimaBeamSet);
+    swell = PsxSin(light->frame * 51) * 128 >> 12;
+    PlaceScaledBillboard((EffectScratchVector *)((int)light + 4), swell * 128 + 0x1000, 0);
+    ultimaBeamLightFrame = light->frame % 2;
+    ultimaBeamPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ultimaBeamLightAnimation, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    ultimaBeamCoreScaleZ = swell * 128 + 0x1000;
+    ultimaBeamCoreScaleY = ultimaBeamCoreScaleZ;
+    ultimaBeamCoreScaleX = ultimaBeamCoreScaleY;
+    ultimaBeamCoreAngleZ = light->frame * 256;
+    PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamCoreAngles, (PsxMatrix *)matrix);
+    PsxMulMatrix0((PsxMatrix *)ultimaBeamDirection, (PsxMatrix *)matrix, (PsxTurnMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&ultimaBeamCoreScaleX);
+    *(int *)((char *)placeXY + 2) = light->x;
+    *(int *)((char *)placeXY + 6) = light->y;
+    *(int *)((char *)placeZ + 2) = light->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)curViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curViewMatrix);
+    ultimaBeamCoreRequest = GetDrawingOfSet(12, ultimaBeamSet);
+    PsxSetFarColour(0, 0, 0);
+    ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamCoreRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    ultimaBeamCoreAngleZ = -light->frame * 256;
+    PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamCoreAngles, (PsxMatrix *)matrix);
+    PsxMulMatrix0((PsxMatrix *)ultimaBeamDirection, (PsxMatrix *)matrix, (PsxTurnMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&ultimaBeamCoreScaleX);
+    *(int *)((char *)placeXY + 2) = light->x;
+    *(int *)((char *)placeXY + 6) = light->y;
+    *(int *)((char *)placeZ + 2) = light->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)curViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curViewMatrix);
+    ultimaBeamCoreRequest = GetDrawingOfSet(13, ultimaBeamSet);
+    ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamCoreRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    if (!battlePaused) {
+        light->frame++;
+        if (light->frame == 40) {
+            light->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DC07C ff7 func_004DC07C */
-void func_004DC07C(void)
+/* WHAT IT DOES: Draws the wave that shoots out of the muzzle with the ball.
+ * HOW: Two models along the way of the shot. They grow by 900 of 4096 a frame along the way and
+ *      lose 300 a frame of their width, which starts at 4. They begin half faded, and fade out
+ *      from frame 13 on. The task ends after 20 frames. The fade level is one value of the
+ *      program and is set only in the data of the program. Nothing moves while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DC07C ff7 DrawUltimaBeamWave */
+void DrawUltimaBeamWave(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004DC07C_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int thisPlaceZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_004DC07C_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662598((P_009E5084 *)D_00825EE0, (S_005D2B8F_C *)(int)local_54j);
-    func_00661AF5((S_005D2B8F_C *)D_00B36510, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-    local_8h = 0x4000 - local_34e->f02 * 300;
-    local_10 = local_8h;
-    local_Ci = local_34e->f02 * 900;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_00825EDA = 0x1000 - D_00825EC8 * 256;
-    D_00825ED0 = func_00688905(0, D_00B3656C);
-    D_00B36550 = func_005D1B14((S_005D1B14_8 *)&D_00825ED0, D_00BD27D8 + 112, 12, D_00B36550);
-    D_00825ED0 = func_00688905(1, D_00B3656C);
-    D_00B36550 = func_005D1B14((S_005D1B14_8 *)&D_00825ED0, D_00BD27D8 + 112, 12, D_00B36550);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamWaveAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)ultimaBeamDirection, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = 0x4000 - task->frame * 300;
+    scaleX = scaleZ;
+    curScaleY = task->frame * 900;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)thisPlaceZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    ultimaBeamWaveFade = 0x1000 - ultimaBeamWaveLevel * 256;
+    ultimaBeamWaveRequest = GetDrawingOfSet(0, ultimaBeamSet);
+    ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamWaveRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    ultimaBeamWaveRequest = GetDrawingOfSet(1, ultimaBeamSet);
+    ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamWaveRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_34e->f02 > 12) {
-            D_00825EC8--;
+        if (task->frame > 12) {
+            ultimaBeamWaveLevel--;
         }
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DC22F ff7 func_004DC22F */
-void func_004DC22F(void)
+/* WHAT IT DOES: Moves and draws the ball of the shot and stirs up what it passes.
+ * HOW: Draws the three models of the ball at three times their size, and the light on top at
+ *      four times. All get darker from frame 13 on. The ball moves 600 units a frame. Each
+ *      frame it sets a hit mark at a random point of a circle of 1200 units around it, and
+ *      every second frame it leaves a ring. While it is above the ground it also throws up one
+ *      splinter a frame, and every third frame a rock rises within 2000 units. The task ends
+ *      after 20 frames. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DC22F ff7 RunUltimaBeamBall */
+void RunUltimaBeamBall(void)
 {
-    int local_54j;
-    s16 local_50h[2];
-    s16 local_4Ci;
-    int local_48d[4];
-    int local_38a[2];
-    int local_30p[2];
-    S_004DC22F_m28 *local_28n;
-    S_004DC22F_m24 *local_24l;
-    int local_20m[8];
+    int projectionFlagsKept;
+    s16 rimPointNow[2];
+    s16 thisMarkPlaceZ;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int thisPlaceZ[2];
+    MovingEffectTask *child;
+    MovingEffectTask *task;
+    int viewMatrix[8];
 
-    local_24l = (S_004DC22F_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00825F10 = func_00688985(14, D_00B3656C);
-    D_00825F14 = func_00688945(14, D_00B3656C);
-    func_00662598((P_009E5084 *)D_00825F20, (S_005D2B8F_C *)(int)local_48d);
-    func_00661AF5((S_005D2B8F_C *)D_00B36510, (S_005D2B8F_C *)(int)local_48d, (S_00663133_8 *)(int)local_48d);
-    func_00662E50((S_005D2B8F_C *)(int)local_48d, (P_00A97BB4 *)D_00825EF0);
-    *(int *)((char *)local_38a + 2) = local_24l->f04;
-    *(int *)((char *)local_38a + 6) = local_24l->f06;
-    *(int *)((char *)local_30p + 2) = local_24l->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48d, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_00825F0A = D_00825EE8 * 16;
-    D_00825F00 = func_00688905(2, D_00B3656C);
-    D_00B36550 = func_005D1B14((S_005D1B14_8 *)&D_00825F00, D_00BD27D8 + 112, 12, D_00B36550);
-    D_00825F00 = func_00688905(3, D_00B3656C);
-    D_00B36550 = func_005D1B14((S_005D1B14_8 *)&D_00825F00, D_00BD27D8 + 112, 12, D_00B36550);
-    D_00825F00 = func_00688905(4, D_00B3656C);
-    D_00B36550 = func_005D1B14((S_005D1B14_8 *)&D_00825F00, D_00BD27D8 + 112, 12, D_00B36550);
-    func_005D2AB4((P_009E5084 *)((int)local_24l + 4), 0x4000, 0);
-    D_00825F1A = D_00825EE8 * 20;
-    D_00825F19 = D_00825F1A;
-    D_00825F18 = D_00825F19;
-    D_00825F1C = local_24l->f02 % 2;
-    D_00B36550 = func_005D1F6B((S_005D1F6B_8 *)&D_00825F10, D_00BD27D8 + 112, 12, D_00B36550);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    ultimaBeamBallLightAnimation = GetSecondOfSet(14, ultimaBeamSet);
+    ultimaBeamBallLightTexture = GetSpriteOfSet(14, ultimaBeamSet);
+    PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamBallAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)ultimaBeamDirection, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)ultimaBeamBallScale);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)thisPlaceZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    ultimaBeamBallFade = ultimaBeamBallLevel * 16;
+    ultimaBeamBallRequest = GetDrawingOfSet(2, ultimaBeamSet);
+    ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamBallRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    ultimaBeamBallRequest = GetDrawingOfSet(3, ultimaBeamSet);
+    ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamBallRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    ultimaBeamBallRequest = GetDrawingOfSet(4, ultimaBeamSet);
+    ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamBallRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x4000, 0);
+    ultimaBeamBallLightBlue = ultimaBeamBallLevel * 20;
+    ultimaBeamBallLightGreen = ultimaBeamBallLightBlue;
+    ultimaBeamBallLightRed = ultimaBeamBallLightGreen;
+    ultimaBeamBallLightFrame = task->frame % 2;
+    ultimaBeamPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ultimaBeamBallLightAnimation, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24l->f04 += local_24l->f0C;
-        local_24l->f06 += local_24l->f0E;
-        local_24l->f08 += local_24l->f10;
-        D_00B36522 = local_24l->f04;
-        D_00B36526 = local_24l->f06;
-        D_00B3652A = local_24l->f08;
-        func_00663133((S_00663133_8 *)D_00B36510);
-        func_006631C7((S_00660E0B_8 *)D_00B36510);
-        D_00B36568 = rand() % 0x1000;
-        local_50h[0] = func_00661FBD(D_00B36568) * 0x4b0 >> 12;
-        local_50h[1] = func_00661FF8(D_00B36568) * 0x4b0 >> 12;
-        local_4Ci = 0;
-        func_00662A63((P_009E5084 *)(int)local_50h, (S_00662A63_C *)(int)local_50h, (int *)(int)&local_54j);
-        func_00438BC5((int)local_50h, 68, 0);
-        if (!(local_24l->f02 % 2)) {
-            local_28n = (S_004DC22F_m28 *)(func_005BEBC0((int)func_004DCB34) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28n->f04 = local_24l->f04;
-            local_28n->f06 = local_24l->f06;
-            local_28n->f08 = local_24l->f08;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        ultimaBeamShiftX = task->x;
+        ultimaBeamShiftY = task->y;
+        ultimaBeamShiftZ = task->z;
+        PsxSetRotMatrix((PsxTurnMatrix *)ultimaBeamDirection);
+        PsxSetTransMatrix((PsxMatrixNode *)ultimaBeamDirection);
+        ultimaBeamRandomAngle = rand() % 0x1000;
+        rimPointNow[0] = PsxCos(ultimaBeamRandomAngle) * 0x4b0 >> 12;
+        rimPointNow[1] = PsxSin(ultimaBeamRandomAngle) * 0x4b0 >> 12;
+        thisMarkPlaceZ = 0;
+        PsxRotTransSV((EffectScratchVector *)rimPointNow, (EffectScratchVector *)rimPointNow, &projectionFlagsKept);
+        StartHitMarkAt((int)rimPointNow, 68, 0);
+        if (!(task->frame % 2)) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawUltimaBeamTrailRing)];
+            child->x = task->x;
+            child->y = task->y;
+            child->z = task->z;
         }
-        if (local_24l->f06 < 0) {
-            local_28n = (S_004DC22F_m28 *)(func_005BEBC0((int)func_004DC747) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28n->f04 = local_24l->f04;
-            local_28n->f08 = local_24l->f08;
-            local_28n->f06 = 0;
-            D_00B36568 = rand() % 0x1000;
-            local_28n->f0C = func_00661FBD(D_00B36568) * 120 >> 12;
-            local_28n->f10 = func_00661FF8(D_00B36568) * 120 >> 12;
-            local_28n->f0E = -rand() % 300 - 50;
-            local_28n->f16 = rand() % 7;
-            if (!(local_24l->f02 % 3)) {
-                local_28n = (S_004DC22F_m28 *)(func_005BEBC0((int)func_004DC9C1) * 32 + (int)&D_00BECDC8[0].f00);
-                local_28n->f04 = local_24l->f04 + rand() % 0xfa0 + (-0x7d0);
-                local_28n->f08 = local_24l->f08 + rand() % 0xfa0 + (-0x7d0);
-                local_28n->f06 = 0;
-                local_28n->f16 = rand() % 4;
+        if (task->y < 0) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawUltimaBeamFragment)];
+            child->x = task->x;
+            child->z = task->z;
+            child->y = 0;
+            ultimaBeamRandomAngle = rand() % 0x1000;
+            child->stepX = PsxCos(ultimaBeamRandomAngle) * 120 >> 12;
+            child->stepZ = PsxSin(ultimaBeamRandomAngle) * 120 >> 12;
+            child->stepY = -rand() % 300 - 50;
+            child->stepC = rand() % 7;
+            if (!(task->frame % 3)) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawUltimaBeamRock)];
+                child->x = task->x + rand() % 0xfa0 + (-0x7d0);
+                child->z = task->z + rand() % 0xfa0 + (-0x7d0);
+                child->y = 0;
+                child->stepC = rand() % 4;
             }
         }
-        if (local_24l->f02 > 12) {
-            D_00825EE8--;
+        if (task->frame > 12) {
+            ultimaBeamBallLevel--;
         }
-        local_24l->f02++;
-        if (local_24l->f02 == 20) {
-            local_24l->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x004DC747 ff7 func_004DC747 */
-void func_004DC747(void)
-{
-    s16 local_58j[2];
-    s16 local_54g;
-    int local_50h[8];
-    s16 local_30g;
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c;
-    s16 local_20p;
-    s16 local_1Cd[8];
-    s16 local_Cj;
-    int local_8h;
-    S_004DC747_m4 *local_4i;
-
-    local_4i = (S_004DC747_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00825E38 = func_00688985(16, D_00B3656C);
-    D_00825E3C = func_00688945(16, D_00B3656C);
-    for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-        *(s16 *)((char *)&local_20p + local_Cj * 2) = 0;
-        local_28e[local_Cj + 1] = 0;
-        *(s16 *)((char *)&local_2Cg + local_Cj * 2) = 0;
-    }
-    local_30g = local_4i->f02 < 12 ? 8 : 20 - local_4i->f02;
-    local_58j[1] = 0;
-    local_58j[0] = local_58j[1];
-    local_54g = local_4i->f14;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cd + 2), (int *)(int)&local_8h);
-    local_1Cd[0] = 0x2000;
-    local_24c = local_1Cd[0];
-    local_2Cg = local_24c;
-    func_00662598((P_009E5084 *)(int)local_58j, (S_005D2B8F_C *)(int)local_50h);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cg, (S_005D2B8F_C *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)&local_2Cg);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cg);
-    D_00825E44 = local_4i->f16;
-    D_00825E43 = local_30g - 8 ? 46 : 44;
-    D_00825E42 = local_30g * 16;
-    D_00825E41 = D_00825E42;
-    D_00825E40 = D_00825E41;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00825E38, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0) {
-            local_4i->f06 = 0;
-            local_4i->f0E *= -1;
-        }
-        local_4i->f0E += 20;
-        local_4i->f14 += 512;
-        local_4i->f02++;
-        if (local_4i->f02 == 20) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DC9C1 ff7 func_004DC9C1 */
-void func_004DC9C1(void)
+/* WHAT IT DOES: Draws one splinter that jumps from the ground.
+ * HOW: The sprite faces the camera and spins by 512 a frame. It falls by 20 more each frame and
+ *      bounces off the ground with its full speed. From frame 12 on it gets darker and is
+ *      blended with the picture. It ends after 20 frames. Nothing moves while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DC747 ff7 DrawUltimaBeamFragment */
+void DrawUltimaBeamFragment(void)
 {
-    s16 local_5Cm[2];
-    s16 local_58;
-    int local_54e[4];
-    int local_44f[2];
-    int local_3Ch[2];
-    int local_34b;
-    int local_30p;
-    int local_2Cd;
-    int local_28o;
-    S_004DC9C1_m24 *local_24l;
-    int local_20m[8];
+    s16 turns[2];
+    s16 angleZ;
+    int turnMatrixKept[8];
+    s16 curBrightness;
+    s16 matrix;
+    s16 theMatrixRow1[2];
+    s16 scaleYYKept;
+    s16 scaleRow2;
+    s16 scaleZZ[8];
+    s16 column;
+    int projectionFlags;
+    MovingEffectTask *oneTask;
 
-    local_24l = (S_004DC9C1_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_34b = 8;
-    local_30p = 9;
-    local_2Cd = 10;
-    local_28o = 11;
-    local_5Cm[1] = 0;
-    local_5Cm[0] = local_5Cm[1];
-    local_58 = local_24l->f14;
-    func_0066239E((P_00B3F1F0 *)(int)local_5Cm, (S_00663133_8 *)(int)local_54e);
-    func_00662E50((S_005D2B8F_C *)(int)local_54e, (P_00A97BB4 *)D_00825E48);
-    *(int *)((char *)local_44f + 2) = local_24l->f04;
-    *(int *)((char *)local_44f + 6) = local_24l->f06;
-    *(int *)((char *)local_3Ch + 2) = local_24l->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54e, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_00825E62 = 128 - local_24l->f02 * 6;
-    D_00825E58 = func_00688905(*(int *)((char *)&local_34b + local_24l->f16 * 4), D_00B3656C);
-    D_00B36550 = func_005D1B14((S_005D1B14_8 *)&D_00825E58, D_00BD27D8 + 112, 12, D_00B36550);
-    if (D_00DB2454) {
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    ultimaBeamFragmentAnimation = GetSecondOfSet(16, ultimaBeamSet);
+    ultimaBeamFragmentTexture = GetSpriteOfSet(16, ultimaBeamSet);
+    for (column = 0; column < 3; column++) {
+        *(s16 *)((char *)&scaleRow2 + column * 2) = 0;
+        theMatrixRow1[column + 1] = 0;
+        *(s16 *)((char *)&matrix + column * 2) = 0;
+    }
+    curBrightness = oneTask->frame < 12 ? 8 : 20 - oneTask->frame;
+    turns[1] = 0;
+    turns[0] = turns[1];
+    angleZ = oneTask->valueC;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)oneTask + 4), (EffectScratchWork *)((char *)scaleZZ + 2), &projectionFlags);
+    scaleZZ[0] = 0x2000;
+    scaleYYKept = scaleZZ[0];
+    matrix = scaleYYKept;
+    PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)turnMatrixKept);
+    PsxMulMatrix((PsxTurnMatrix *)&matrix, (PsxMatrix *)turnMatrixKept);
+    PsxSetRotMatrix((PsxTurnMatrix *)&matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&matrix);
+    ultimaBeamFragmentFrame = oneTask->stepC;
+    ultimaBeamFragmentCode = curBrightness - 8 ? 46 : 44;
+    ultimaBeamFragmentBlue = curBrightness * 16;
+    ultimaBeamFragmentGreen = ultimaBeamFragmentBlue;
+    ultimaBeamFragmentRed = ultimaBeamFragmentGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ultimaBeamFragmentAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_24l->f06 -= 200;
-        local_24l->f14 += 256;
-        local_24l->f02++;
-        if (local_24l->f02 == 20) {
-            local_24l->f00 = 0xffff;
+        oneTask->x += oneTask->stepX;
+        oneTask->y += oneTask->stepY;
+        oneTask->z += oneTask->stepZ;
+        if (oneTask->y > 0) {
+            oneTask->y = 0;
+            oneTask->stepY *= -1;
+        }
+        oneTask->stepY += 20;
+        oneTask->valueC += 512;
+        oneTask->frame++;
+        if (oneTask->frame == 20) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DCB34 ff7 func_004DCB34 */
-void func_004DCB34(void)
+/* WHAT IT DOES: Draws one stone that rises from the ground.
+ * HOW: One of four models at half its size. It rises by 200 a frame, turns by 256 and gets
+ *      darker by 6. It ends after 20 frames. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DC9C1 ff7 DrawUltimaBeamRock */
+void DrawUltimaBeamRock(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004DCB34_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    int firstModelHere;
+    int secondModelWord;
+    int thirdModel;
+    int theFourthModel;
+    ShownEffectTask *taskNow;
+    int curViewMatrix[8];
 
-    local_34e = (S_004DCB34_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00825E88 = func_00688905(5, D_00B3656C);
-    if (local_34e->f02 > 2) {
-        func_00662598((P_009E5084 *)D_00825E80, (S_005D2B8F_C *)(int)local_54j);
-        func_00661AF5((S_005D2B8F_C *)D_00B36510, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-        local_8h = 0x4000 - local_34e->f02 * 400;
-        local_Ci = local_8h;
-        local_10 = local_Ci;
-        func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-        *(int *)((char *)local_44h + 2) = local_34e->f04;
-        *(int *)((char *)local_44h + 6) = local_34e->f06;
-        *(int *)((char *)local_3C + 2) = local_34e->f08;
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-        func_00663133((S_00663133_8 *)(int)local_30b);
-        func_006631C7((S_00660E0B_8 *)(int)local_30b);
-        D_00825E92 = local_34e->f02 * 200;
-        func_00662E1F(0, 0, 0);
-        D_00B36550 = func_005D1B14((S_005D1B14_8 *)&D_00825E88, D_00BD27D8 + 112, 12, D_00B36550);
-    }
-    if (D_00DB2454) {
+    taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    firstModelHere = 8;
+    secondModelWord = 9;
+    thirdModel = 10;
+    theFourthModel = 11;
+    turns[1] = 0;
+    turns[0] = turns[1];
+    angleZ = taskNow->valueC;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)ultimaBeamRockScale);
+    *(int *)((char *)placeXY + 2) = taskNow->x;
+    *(int *)((char *)placeXY + 6) = taskNow->y;
+    *(int *)((char *)placeZ + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)curViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curViewMatrix);
+    ultimaBeamRockFade = 128 - taskNow->frame * 6;
+    ultimaBeamRockRequest = GetDrawingOfSet(*(int *)((char *)&firstModelHere + taskNow->stepC * 4), ultimaBeamSet);
+    ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamRockRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        taskNow->y -= 200;
+        taskNow->valueC += 256;
+        taskNow->frame++;
+        if (taskNow->frame == 20) {
+            taskNow->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004DCC94 ff7 func_004DCC94 */
-void func_004DCC94(void)
+/* WHAT IT DOES: Draws one ring that the ball leaves behind.
+ * HOW: The ring stands across the way of the shot. It is not drawn for the first three frames,
+ *      so that the ball is ahead of it. It starts at four times its size, shrinks by 400 of
+ *      4096 a frame and is faded by 200 a frame. It ends after 20 frames. Nothing moves while
+ *      the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DCB34 ff7 DrawUltimaBeamTrailRing */
+void DrawUltimaBeamTrailRing(void)
 {
-    int local_10g;
-    int local_Cg[2];
-    S_004DCC94_m4 *local_4i;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int thisPlaceZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_4i = (S_004DCC94_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00825F28 = func_00688985(18, D_00B3656C);
-    D_00825F2C = func_00688945(18, D_00B3656C);
-    D_00B36522 = local_4i->f04;
-    D_00B36526 = local_4i->f06;
-    D_00B3652A = local_4i->f08;
-    func_00663133((S_00663133_8 *)D_00B36510);
-    func_006631C7((S_00660E0B_8 *)D_00B36510);
-    func_00662A63((P_009E5084 *)((int)local_4i + 12), (S_00662A63_C *)(int)local_Cg, (int *)(int)&local_10g);
-    func_005D2AB4((P_009E5084 *)(int)local_Cg, 0x2000, 0);
-    D_00825F34 = local_4i->f02 % 2;
-    D_00B36550 = func_005D1F6B((S_005D1F6B_8 *)&D_00825F28, D_00BD27D8 + 112, 12, D_00B36550);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    ultimaBeamRingRequest = GetDrawingOfSet(5, ultimaBeamSet);
+    if (task->frame > 2) {
+        PsxRotMatrixYXZ((EffectScratchVector *)ultimaBeamRingAngles, (PsxMatrix *)turnMatrix);
+        PsxMulMatrix0((PsxMatrix *)ultimaBeamDirection, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+        scaleZ = 0x4000 - task->frame * 400;
+        curScaleY = scaleZ;
+        scaleX = curScaleY;
+        PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+        *(int *)((char *)shiftXY + 2) = task->x;
+        *(int *)((char *)shiftXY + 6) = task->y;
+        *(int *)((char *)thisPlaceZ + 2) = task->z;
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+        ultimaBeamRingFade = task->frame * 200;
+        PsxSetFarColour(0, 0, 0);
+        ultimaBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&ultimaBeamRingRequest, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    }
+    if (battlePaused) {
     } else {
-        local_4i->f0C += (0 - local_4i->f0C) / 4;
-        local_4i->f0E += (0 - local_4i->f0E) / 4;
-        local_4i->f10 -= 200;
-        local_4i->f02++;
-        if (local_4i->f02 == 10) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws one spark that is drawn into the muzzle.
+ * HOW: The place of the spark is kept along the way of the shot: across it loses a quarter of
+ *      its distance each frame, and along the way it comes back by 200 a frame. Two pictures
+ *      take turns. It ends after 10 frames. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004DCC94 ff7 DrawUltimaBeamSpark */
+void DrawUltimaBeamSpark(void)
+{
+    int projectionFlags;
+    int sparkPlace[2];
+    MovingEffectTask *oneTask;
+
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    ultimaBeamSparkAnimation = GetSecondOfSet(18, ultimaBeamSet);
+    ultimaBeamSparkTexture = GetSpriteOfSet(18, ultimaBeamSet);
+    ultimaBeamShiftX = oneTask->x;
+    ultimaBeamShiftY = oneTask->y;
+    ultimaBeamShiftZ = oneTask->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)ultimaBeamDirection);
+    PsxSetTransMatrix((PsxMatrixNode *)ultimaBeamDirection);
+    PsxRotTransSV((EffectScratchVector *)((int)oneTask + 12), (EffectScratchVector *)sparkPlace, &projectionFlags);
+    PlaceScaledBillboard((EffectScratchVector *)sparkPlace, 0x2000, 0);
+    ultimaBeamSparkFrame = oneTask->frame % 2;
+    ultimaBeamPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ultimaBeamSparkAnimation, battleOrderingTable + 112, 12, ultimaBeamPacketPointer);
+    if (battlePaused) {
+    } else {
+        oneTask->stepX += (0 - oneTask->stepX) / 4;
+        oneTask->stepY += (0 - oneTask->stepY) / 4;
+        oneTask->stepZ -= 200;
+        oneTask->frame++;
+        if (oneTask->frame == 10) {
+            oneTask->state = 0xffff;
         }
     }
 }

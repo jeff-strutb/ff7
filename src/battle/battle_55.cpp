@@ -1,255 +1,292 @@
 #include "game.h"
 
-/* @draft 0x005DF3D0 ff7 func_005DF3D0 */
-void func_005DF3D0(void)
+/* WHAT IT DOES: Finds the attack that the three slot reels stand for.
+ * HOW: Compares the reels with seven combinations. Combination 1 to 6 gives attack 105 to 110,
+ *      and no match gives 111. The first combination chooses a toy instead: four random numbers
+ *      below 10 and the attacker's level over 21 are added to 4, halved and lowered by 4, which
+ *      gives 0 to 15, and attack 56 and up is used with the summon picture. The data of the
+ *      attack is then loaded again, with the attacker's script kept and the cost set to 0.
+ * Entry: none; reads the reels and the attack being worked out.
+ * Exit: nothing; the attack is replaced. */
+/* @implements 0x005DF3D0 ff7 RollSlotsLimit */
+void RollSlotsLimit(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int toyNumber;
+    int index;
+    int script;
 
-    for (local_8 = 0; local_8 < 7; local_8++) {
-        if (D_00999F60[0] == D_008F5278[local_8].f00 && (D_00999F61 == D_008F5278[local_8].f01 && D_00999F62 == D_008F5278[local_8].f02)) {
+    for (index = 0; index < 7; index++) {
+        if (slotResults[0] == slotCombinations[index].firstReel && (secondSlotResult == slotCombinations[index].secondReel && thirdSlotResult == slotCombinations[index].thirdReel)) {
             break;
         }
     }
-    if (local_8) {
-        D_0098E4BC->f2C = local_8 + 104;
+    if (index) {
+        currentAttack->attackId = index + 104;
     } else {
-        local_Cb = 4;
-        for (local_8 = 0; local_8 < 4; local_8++) {
-            local_Cb += func_005C8B4C(10);
-            func_005C8AF0();
+        toyNumber = 4;
+        for (index = 0; index < 4; index++) {
+            toyNumber += BattleRandomBelow(10);
+            NextRandomStream();
         }
-        local_Cb += D_0098E4BC->f04 / 21;
-        local_Cb /= 2;
-        local_Cb -= 4;
-        if (local_Cb < 0) {
-            local_Cb = 0;
+        toyNumber += currentAttack->attackerLevel / 21;
+        toyNumber /= 2;
+        toyNumber -= 4;
+        if (toyNumber < 0) {
+            toyNumber = 0;
         }
-        if (local_Cb > 15) {
-            local_Cb = 15;
+        if (toyNumber > 15) {
+            toyNumber = 15;
         }
-        D_0098E4BC->f2C = local_Cb + 56;
-        D_0098E4BC->f28 = 3;
+        currentAttack->attackId = toyNumber + 56;
+        currentAttack->effectKind = 3;
     }
-    D_0098E4BC->f50 = 255;
-    D_0098E4BC->f98 = D_0098E4BC->f2C;
-    local_4i = D_0098E4BC->f20;
-    func_005CA777();
-    D_0098E4BC->f20 = local_4i;
-    D_0098E4BC->f38 = 0;
+    currentAttack->targetFlags = 255;
+    currentAttack->actionNameId = currentAttack->attackId;
+    script = currentAttack->attackerScript;
+    LoadAttackData();
+    currentAttack->attackerScript = script;
+    currentAttack->mpCost = 0;
 }
 
-/* WHAT IT DOES: Gives the acting unit the combined values of the whole party.
- * HOW: Adds up eight attributes, HP and MP of the party slots in use. The attributes are averaged, raised
- *      by a percentage from a table and cut off at 255. The totals are cut off at the maximum values of the
- *      unit. An action is queued for every other member.
- * Entry: nothing. Exit: nothing; the record of the acting unit is changed. */
-/* @implements 0x005DF547 ff7 func_005DF547 */
-void func_005DF547(void)
+/* WHAT IT DOES: Gives the acting party member the combined values of the whole party.
+ * HOW: Adds up eight attributes, HP and MP of the party slots in use. The attributes are
+ *      averaged, raised by a percentage from a table and cut off at 255. The totals are cut off
+ *      at the highest values the actor may have. An event is queued for every other member, and
+ *      all members in use are marked as merged.
+ * Entry: nothing.
+ * Exit: nothing; the record of the acting party member is changed and it has no limit level any
+ *        more. */
+/* @implements 0x005DF547 ff7 MergePartyStats */
+void MergePartyStats(void)
 {
-    int local_44i;
-    int local_40k;
-    int local_3Ck;
-    int local_38h;
-    int local_34f;
-    int local_30g;
-    int local_2Cg;
-    int local_28e;
-    int local_24b;
-    int local_20c;
-    int local_1Cc;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int actor;
+    int joined;
+    int maxHpTotalUsed;
+    int mpSum;
+    int mpLimitHeld;
+    int index;
+    int theAttackSum;
+    int magicAttackSum;
+    int defenceSum;
+    int magicDefence;
+    int evadeSum;
+    int thisMagicEvade;
+    int speedSum;
+    int theLuckSum;
+    int hpSum;
+    int oneMaxMpTotal;
+    int thisHpLimit;
 
-    local_40k = 0;
-    local_44i = D_0098E4BC->f00;
-    local_Ck = 0;
-    local_38h = 0;
-    local_3Ck = 0;
-    local_8i = 0;
-    local_4i = D_0099A468[local_44i].f16;
-    local_34f = D_0099A468[local_44i].f14;
-    for (local_30g = 0; local_30g < 8; local_30g++) {
-        *(int *)((char *)&local_2Cg + local_30g * 4) = 0;
+    joined = 0;
+    actor = currentAttack->attacker;
+    hpSum = 0;
+    mpSum = 0;
+    maxHpTotalUsed = 0;
+    oneMaxMpTotal = 0;
+    thisHpLimit = partyActors[actor].hpLimit;
+    mpLimitHeld = *(u16 *)&partyActors[actor].mpLimit;
+    for (index = 0; index < 8; index++) {
+        *(int *)((char *)&theAttackSum + index * 4) = 0;
     }
-    for (local_30g = 0; local_30g < 3; local_30g++) {
-        if (D_0099C78C[local_30g].f08 != -1) {
-            local_2Cg += D_0099C78C[local_30g].f0D;
-            local_28e += D_0099C78C[local_30g].f0E;
-            local_24b += D_0099C78C[local_30g].f20;
-            local_20c += D_0099C78C[local_30g].f22;
-            local_1Cc += D_0099C78C[local_30g].f0F;
-            local_18a += D_0099C78C[local_30g].f4D;
-            local_14n += D_0099C78C[local_30g].f14;
-            local_10o += D_0099C78C[local_30g].f15;
-            local_Ck += D_0099C78C[local_30g].f2C;
-            local_38h += D_0099C78C[local_30g].f28;
-            local_3Ck += D_0099C78C[local_30g].f30;
-            local_8i += D_0099C78C[local_30g].f2A;
-            if (local_44i != local_30g) {
-                func_004350A9(2, local_30g, 19, 1 << local_30g);
+    for (index = 0; index < 3; index++) {
+        if (battleActors[index].kind != -1) {
+            theAttackSum += battleActors[index].attack;
+            magicAttackSum += battleActors[index].magicAttack;
+            defenceSum += battleActors[index].defense;
+            magicDefence += battleActors[index].magicDefense;
+            evadeSum += battleActors[index].evade;
+            thisMagicEvade += battleActors[index].magicEvade;
+            speedSum += battleActors[index].speed;
+            theLuckSum += battleActors[index].luck;
+            hpSum += (u32)battleActors[index].hp;
+            mpSum += battleActors[index].mp;
+            maxHpTotalUsed += (u32)battleActors[index].maxHp;
+            oneMaxMpTotal += battleActors[index].maxMp;
+            if (actor != index) {
+                QueueBattleEvent(2, index, 19, 1 << index);
             }
-            D_0099C3DA |= 1 << local_30g;
-            local_40k++;
+            mergedActors |= 1 << index;
+            joined++;
         }
     }
-    for (local_30g = 0; local_30g < 8; local_30g++) {
-        *(int *)((char *)&local_2Cg + local_30g * 4) /= local_40k;
-        *(int *)((char *)&local_2Cg + local_30g * 4) += *(int *)((char *)&local_2Cg + local_30g * 4) * D_007AD6B8[local_30g] / 100;
-        if (*(int *)((char *)&local_2Cg + local_30g * 4) > 255) {
-            *(int *)((char *)&local_2Cg + local_30g * 4) = 255;
+    for (index = 0; index < 8; index++) {
+        *(int *)((char *)&theAttackSum + index * 4) /= joined;
+        *(int *)((char *)&theAttackSum + index * 4) += *(int *)((char *)&theAttackSum + index * 4) * mergedStatBonuses[index] / 100;
+        if (*(int *)((char *)&theAttackSum + index * 4) > 255) {
+            *(int *)((char *)&theAttackSum + index * 4) = 255;
         }
     }
-    if (local_Ck > local_4i) {
-        local_Ck = local_4i;
+    if (hpSum > thisHpLimit) {
+        hpSum = thisHpLimit;
     }
-    if (local_3Ck > local_4i) {
-        local_3Ck = local_4i;
+    if (maxHpTotalUsed > thisHpLimit) {
+        maxHpTotalUsed = thisHpLimit;
     }
-    if (local_38h > local_34f) {
-        local_38h = local_34f;
+    if (mpSum > mpLimitHeld) {
+        mpSum = mpLimitHeld;
     }
-    if (local_8i > local_34f) {
-        local_8i = local_34f;
+    if (oneMaxMpTotal > mpLimitHeld) {
+        oneMaxMpTotal = mpLimitHeld;
     }
-    D_0099C78C[local_44i].f0D = local_2Cg;
-    D_0099C78C[local_44i].f0E = local_28e;
-    D_0099C78C[local_44i].f20 = local_24b;
-    D_0099C78C[local_44i].f22 = local_20c;
-    D_0099C78C[local_44i].f0F = local_1Cc;
-    D_0099C78C[local_44i].f4D = local_18a;
-    D_0099C78C[local_44i].f14 = local_14n;
-    D_0099C78C[local_44i].f15 = local_10o;
-    D_0099C78C[local_44i].f2C = local_Ck;
-    D_0099C78C[local_44i].f28 = local_38h;
-    D_0099C78C[local_44i].f30 = local_3Ck;
-    D_0099C78C[local_44i].f2A = local_8i;
-    func_004350A9(2, local_44i, 24, 1);
-    D_0099A468[local_44i].f05 = 255;
+    battleActors[actor].attack = theAttackSum;
+    battleActors[actor].magicAttack = magicAttackSum;
+    battleActors[actor].defense = defenceSum;
+    battleActors[actor].magicDefense = magicDefence;
+    battleActors[actor].evade = evadeSum;
+    battleActors[actor].magicEvade = thisMagicEvade;
+    battleActors[actor].speed = speedSum;
+    battleActors[actor].luck = theLuckSum;
+    battleActors[actor].hp = hpSum;
+    battleActors[actor].mp = mpSum;
+    battleActors[actor].maxHp = maxHpTotalUsed;
+    battleActors[actor].maxMp = oneMaxMpTotal;
+    QueueBattleEvent(2, actor, 24, 1);
+    partyActors[actor].limitLevel = 255;
 }
 
-/* @draft 0x005DF8CA ff7 func_005DF8CA */
-void func_005DF8CA(void)
+/* WHAT IT DOES: Turns Vincent into the monster of his limit break.
+ * HOW: Takes confusion, frog and berserk from his statuses, marks him as changed and drops his
+ *      command. The number of the monster decides which bonuses he gets and, for the first two,
+ *      how much his most HP grows. He is then healed completely.
+ * Entry: none; the attacker and the special value of the attack.
+ * Exit: nothing; the actor is changed and an event for the new picture is queued. */
+/* @implements 0x005DF8CA ff7 StartVincentTransform */
+void StartVincentTransform(void)
 {
-    int local_4i;
+    int actor;
 
-    local_4i = D_0098E4BC->f00;
-    D_0099C78C[local_4i].f04 |= 0x10;
-    D_0099C78C[local_4i].f00 &= ~0x800840;
-    D_0099A1C0[local_4i].f29 |= 8;
-    func_004325F7(local_4i, 0, -1, 0, 0);
-    D_0099C757 = D_0098E4BC->fC0;
-    switch (D_0098E4BC->fC0) {
+    actor = currentAttack->attacker;
+    battleActors[actor].flags |= 0x10;
+    battleActors[actor].statuses &= ~0x800840;
+    actorTimers[actor].flags |= 8;
+    QueueBattleCommand(actor, 0, -1, 0, 0);
+    vincentForm = currentAttack->specialParameter;
+    switch (currentAttack->specialParameter) {
     case 0:
-        func_005C7E55(local_4i, 20, 16);
-        func_005C7E55(local_4i, 50, 32);
-        D_0099C78C[local_4i].f30 = D_0099C78C[local_4i].f30 * 13 / 10;
+        ChangeStatBonus(actor, 20, 16);
+        ChangeStatBonus(actor, 50, 32);
+        battleActors[actor].maxHp = (u32)battleActors[actor].maxHp * 13 / 10;
         break;
     case 1:
-        func_005C7E55(local_4i, 50, 4);
-        func_005C7E55(local_4i, -70, 8);
-        func_005C7E55(local_4i, -20, 32);
-        D_0099C78C[local_4i].f30 *= 2;
+        ChangeStatBonus(actor, 50, 4);
+        ChangeStatBonus(actor, -70, 8);
+        ChangeStatBonus(actor, -20, 32);
+        battleActors[actor].maxHp *= 2;
         break;
     case 2:
-        func_005C7E55(local_4i, 50, 4);
-        func_005C7E55(local_4i, 50, 16);
+        ChangeStatBonus(actor, 50, 4);
+        ChangeStatBonus(actor, 50, 16);
         break;
     case 3:
-        func_005C7E55(local_4i, 100, 4);
-        func_005C7E55(local_4i, 100, 8);
+        ChangeStatBonus(actor, 100, 4);
+        ChangeStatBonus(actor, 100, 8);
     }
-    if (D_0099C78C[local_4i].f30 > D_0099A468[local_4i].f16) {
-        D_0099C78C[local_4i].f30 = D_0099A468[local_4i].f16;
+    if ((u32)battleActors[actor].maxHp > partyActors[actor].hpLimit) {
+        battleActors[actor].maxHp = partyActors[actor].hpLimit;
     }
-    D_0099C78C[local_4i].f2C = D_0099C78C[local_4i].f30;
-    func_00433932(local_4i);
-    func_004350A9(2, local_4i, 24, 1);
+    battleActors[actor].hp = battleActors[actor].maxHp;
+    UpdateActorTimeSteps(actor);
+    QueueBattleEvent(2, actor, 24, 1);
 }
 
-/* @draft 0x005DFACC ff7 func_005DFACC */
-void func_005DFACC(void)
+/* WHAT IT DOES: Multiplies damage by the number of bad statuses the attacker has.
+ * HOW: Near death, poison, sadness, silence, slow and darkness count once. Slow numb and death
+ *      sentence count twice. The damage is multiplied by the sum plus one.
+ * Entry: none; reads the attack being worked out.
+ * Exit: nothing; the damage of the attack is changed. */
+/* @implements 0x005DFACC ff7 ScaleDamageByOwnStatuses */
+void ScaleDamageByOwnStatuses(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int ownStatuses;
+    int bits;
+    int factor;
 
-    local_Cb = D_0098E4BC->fC8;
-    if (func_005C7D37(D_0098E4BC->f00)) {
-        local_Cb |= 2;
+    ownStatuses = currentAttack->attackerStatus;
+    if (IsActorNearDeath(currentAttack->attacker)) {
+        ownStatuses |= 2;
     }
-    local_8 = func_005C7FF0(local_Cb & 0x400029a);
-    local_4i = local_8;
-    local_8 = func_005C7FF0(local_Cb & 0x202000);
-    local_4i += local_8 * 2;
-    D_0098E4BC->f214 *= local_4i + 1;
+    bits = CountBits(ownStatuses & 0x400029a);
+    factor = bits;
+    bits = CountBits(ownStatuses & 0x202000);
+    factor += bits * 2;
+    currentAttack->damage *= factor + 1;
 }
 
-/* @draft 0x005DFB5E ff7 func_005DFB5E */
-void func_005DFB5E(void)
+/* WHAT IT DOES: Raises damage when the attacker is in danger.
+ * HOW: Near death doubles it and a death sentence makes it four times as high; both together
+ *      give eight.
+ * Entry: none; reads the attack being worked out.
+ * Exit: nothing; the damage of the attack is changed. */
+/* @implements 0x005DFB5E ff7 ScaleDamageByDanger */
+void ScaleDamageByDanger(void)
 {
-    int local_4i;
+    int factor;
 
-    local_4i = 1;
-    if (func_005C7D37(D_0098E4BC->f00)) {
-        local_4i *= 2;
+    factor = 1;
+    if (IsActorNearDeath(currentAttack->attacker)) {
+        factor *= 2;
     }
-    if (D_0098E4BC->fC8 & 0x200000) {
-        local_4i *= 4;
+    if (currentAttack->attackerStatus & 0x200000) {
+        factor *= 4;
     }
-    D_0098E4BC->f214 *= local_4i;
+    currentAttack->damage *= factor;
 }
 
-/* @draft 0x005DFBC2 ff7 func_005DFBC2 */
-void func_005DFBC2(void)
+/* WHAT IT DOES: Sets the power of an attack by the AP on the materia in the attacker's weapon.
+ * HOW: Goes through the eight places of the weapon. The AP of a materia counts at most as much
+ *      as its last level needs. The sum in ten thousands times the weapon's power, divided by
+ *      16, plus 1 is the new power.
+ * Entry: none; reads the attack being worked out.
+ * Exit: nothing; the power of the attack is set. */
+/* @implements 0x005DFBC2 ff7 ScaleDamageByWeaponAp */
+void ScaleDamageByWeaponAp(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    S_005DEF4D_m10 *local_14e;
-    int local_10c;
-    u32 local_Ch;
-    int local_8g;
-    int local_4i;
+    int thisMateriaId;
+    int ap;
+    int mostApNow;
+    SavedCharacter *thisPerson;
+    int j;
+    u32 materia;
+    int i;
+    int apTotal;
 
-    local_4i = 0;
-    local_14e = (S_005DEF4D_m10 *)D_0099A468[D_0098E4BC->f00].f00;
-    for (local_8g = 0; local_8g < 8; local_8g++) {
-        local_Ch = *(int *)((char *)local_14e + local_8g * 4 + 64);
-        if (local_Ch != -1) {
-            local_20k = local_Ch & 0xff;
-            local_1Cl = local_Ch >> 8;
-            local_18g = 0;
-            for (local_10c = 0; local_10c < 4; local_10c++) {
-                if (*(u16 *)((char *)D_00DAF546 + local_20k * 20 + local_10c * 2 + 2) != 0xffff) {
-                    local_18g = *(u16 *)((char *)D_00DAF546 + local_20k * 20 + local_10c * 2 + 2) * 100;
+    apTotal = 0;
+    thisPerson = partyActors[currentAttack->attacker].character;
+    for (i = 0; i < 8; i++) {
+        materia = *(int *)((char *)thisPerson + i * 4 + 64);
+        if (materia != -1) {
+            thisMateriaId = materia & 0xff;
+            ap = materia >> 8;
+            mostApNow = 0;
+            for (j = 0; j < 4; j++) {
+                if (*(u16 *)((char *)materiaRecords + thisMateriaId * 20 + j * 2 + 2) != 0xffff) {
+                    mostApNow = *(u16 *)((char *)materiaRecords + thisMateriaId * 20 + j * 2 + 2) * 100;
                 }
             }
-            if (local_1Cl > local_18g) {
-                local_1Cl = local_18g;
+            if (ap > mostApNow) {
+                ap = mostApNow;
             }
-            local_4i += local_1Cl;
+            apTotal += ap;
         }
     }
-    D_0098E4BC->f48 = local_4i / 0x2710 * D_0098E4BC->fC4 / 16 + 1;
+    currentAttack->power = apTotal / 0x2710 * currentAttack->basePower / 16 + 1;
 }
 
-/* @draft 0x005DFCCB ff7 func_005DFCCB */
-void func_005DFCCB(void)
+/* WHAT IT DOES: Raises damage with the number of dead party members.
+ * HOW: Multiplies by one plus the number of dead members.
+ * Entry: none; reads the attack being worked out.
+ * Exit: nothing; the damage of the attack is changed. */
+/* @implements 0x005DFCCB ff7 ScaleDamageByDeadAllies */
+void ScaleDamageByDeadAllies(void)
 {
-    int local_8a;
-    int local_4i;
+    int times;
+    int member;
 
-    local_8a = 1;
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (D_0099C78C[local_4i].f00 & 1) {
-            local_8a++;
+    times = 1;
+    for (member = 0; member < 3; member++) {
+        if (battleActors[member].statuses & 1) {
+            times++;
         }
     }
-    D_0098E4BC->f214 *= local_8a;
+    currentAttack->damage *= times;
 }

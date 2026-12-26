@@ -1,194 +1,198 @@
 #include "game.h"
 
 /* WHAT IT DOES: Multiplies two integers and divides by a third.
- * HOW: Hand-written assembly in the original: the product has 64 bits, so that it cannot run over.
+ * HOW: Hand-written assembly in the original: the product has 64 bits, so that it cannot run
+ *      over.
  * Entry: the two factors and the divisor.
  * Exit: the quotient without its remainder. */
-/* @draft 0x006A3200 ff7 func_006A3200 */
-int func_006A3200(int value, int factor, int divisor)
+/* @draft 0x006A3200 ff7 MultiplyDivide */
+int MultiplyDivide(int value, int factor, int divisor)
 {
-    return (int)((__int64)value * factor / divisor);
+    return (__int64)value * factor / divisor;
 }
 
-/* WHAT IT DOES: clips a line to the viewport and prepares it for drawing.
- * HOW: A line that goes up is turned round first. A line outside is turned away. One that crosses
- *      an edge is moved to it, and func_006A3200 gives the change of the other coordinate from the
- *      slope. Lines without a height or a width need no slope. The test for far coordinates at the
- *      start is switched off.
- * Entry: arg0 and arg1 the first point, arg2 and arg3 the second. arg4 the line record. arg5 the
- *      graphics record; f848, f84C, f858 and f85C are the edges.
- * Exit: f00 of the record is 0 when the line can be drawn, with its ends in f08 to f14, the
- *      differences in f18 and f1C, the height in f20 and the number of rows in f24. It is 1 when
- *      nothing is left. */
-/* @implements 0x006A3221 ff7 func_006A3221 */
-void func_006A3221(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2, S_00428FFC_mC *arg3, S_006A3221_18 *arg4, S_0040AA70_m8 *arg5)
+/* WHAT IT DOES: Clips a line to the viewport and prepares it for drawing.
+ * HOW: A line that goes up is turned round first. A line outside is turned away. One that
+ *      crosses an edge is moved to it, and MultiplyDivide gives the change of the other
+ *      coordinate from the slope. Lines without a height or a width need no slope. The test for
+ *      far coordinates at the start is switched off.
+ * Entry: the first point, the second point, the line record, and the graphics record with the
+ *        edges of the viewport.
+ * Exit: the state of the record is 0 when the line can be drawn, with its ends, the two
+ *        differences, the height and the number of rows. It is 1 when nothing is left. */
+/* @implements 0x006A3221 ff7 ClipLineToViewport */
+void ClipLineToViewport(int x1, int y1, int x2, int y2, ClippedLine *line, GraphicsState *state)
 {
-    int local_28k;
-    S_00428FFC_mC *local_24i;
-    int local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int beyondRight;
+    int swapped;
+    int curAboveTop;
+    int belowBottom;
+    int theAcrossTotal;
+    int downTotal;
+    int heightTotal;
+    int shiftX;
+    int theMoveY;
+    int overLeft;
 
-    arg4->f00 = 1;
+    line->isOutside = 1;
     /* Switched off: far coordinates are not turned away. */
     if (0) {
-        if ((int)arg0 > 0x10000 || (int)arg0 < -0x10000 || (int)arg2 > 0x10000 || (int)arg2 < -0x10000 || (int)arg1 > 0x10000 || (int)arg1 < -0x10000 || (int)arg3 > 0x10000 || (int)arg3 < -0x10000) {
+        if (x1 > 0x10000 || x1 < -0x10000 || x2 > 0x10000 || x2 < -0x10000 || y1 > 0x10000 || y1 < -0x10000 || y2 > 0x10000 || y2 < -0x10000) {
             return;
         }
     }
-    local_14c = (int)arg3 - (int)arg1;
-    arg4->f1C = local_14c;
-    if (local_14c) {
-        if (local_14c < 0) {
-            local_24i = arg0;
-            arg0 = arg2;
-            arg2 = local_24i;
-            local_24i = arg1;
-            arg1 = arg3;
-            arg3 = local_24i;
-            local_10a = -local_14c;
+    downTotal = y2 - y1;
+    line->deltaY = downTotal;
+    if (downTotal) {
+        if (downTotal < 0) {
+            swapped = x1;
+            x1 = x2;
+            x2 = swapped;
+            swapped = y1;
+            y1 = y2;
+            y2 = swapped;
+            heightTotal = -downTotal;
         } else {
-            local_10a = local_14c;
+            heightTotal = downTotal;
         }
-        arg4->f20 = local_10a;
-        if ((int)arg1 <= (int)arg5->f85C && (int)arg3 >= (int)arg5->f84C) {
-            local_18e = (int)arg2 - (int)arg0;
-            arg4->f18 = local_18e;
-            if (local_18e) {
-                if (local_18e < 0) {
-                    if ((int)arg0 >= (int)arg5->f848 && (int)arg2 <= (int)arg5->f858) {
-                        local_20f = (int)arg5->f84C - (int)arg1;
-                        if (local_20f > 0 && (arg1 = arg5->f84C, local_Ci = func_006A3200(local_20f, local_18e, local_10a), *(int *)&arg0 += local_Ci, (int)arg0 < (int)arg5->f848)) {
+        line->height = heightTotal;
+        if (y1 <= state->viewportBottom && y2 >= state->viewportY) {
+            theAcrossTotal = x2 - x1;
+            line->deltaX = theAcrossTotal;
+            if (theAcrossTotal) {
+                if (theAcrossTotal < 0) {
+                    if (x1 >= state->viewportX && x2 <= state->viewportRight) {
+                        curAboveTop = state->viewportY - y1;
+                        if (curAboveTop > 0 && (y1 = state->viewportY, shiftX = MultiplyDivide(curAboveTop, theAcrossTotal, heightTotal), *(&x1) += shiftX, x1 < state->viewportX)) {
                             return;
                         }
-                        local_1Cg = (int)arg3 - (int)arg5->f85C;
-                        if (local_1Cg > 0 && (arg3 = arg5->f85C, local_Ci = func_006A3200(local_1Cg, local_18e, local_10a), *(int *)&arg2 -= local_Ci, (int)arg2 > (int)arg5->f858)) {
+                        belowBottom = y2 - state->viewportBottom;
+                        if (belowBottom > 0 && (y2 = state->viewportBottom, shiftX = MultiplyDivide(belowBottom, theAcrossTotal, heightTotal), *(&x2) -= shiftX, x2 > state->viewportRight)) {
                             return;
                         }
-                        local_4i = (int)arg5->f848 - (int)arg2;
-                        if (local_4i > 0 && (arg2 = arg5->f848, local_8h = func_006A3200(local_4i, local_10a, local_18e), *(int *)&arg3 += local_8h, (int)arg3 < (int)arg5->f84C)) {
+                        overLeft = state->viewportX - x2;
+                        if (overLeft > 0 && (x2 = state->viewportX, theMoveY = MultiplyDivide(overLeft, heightTotal, theAcrossTotal), *(&y2) += theMoveY, y2 < state->viewportY)) {
                             return;
                         }
-                        local_28k = (int)arg0 - (int)arg5->f858;
-                        if (local_28k > 0 && (arg0 = arg5->f858, local_8h = func_006A3200(local_28k, local_10a, local_18e), *(int *)&arg1 -= local_8h, (int)arg1 > (int)arg5->f85C)) {
+                        beyondRight = x1 - state->viewportRight;
+                        if (beyondRight > 0 && (x1 = state->viewportRight, theMoveY = MultiplyDivide(beyondRight, heightTotal, theAcrossTotal), *(&y1) -= theMoveY, y1 > state->viewportBottom)) {
                             return;
                         }
-                        arg4->f24 = (int)arg3 - (int)arg1 + 1;
-                        arg4->f08 = arg0;
-                        arg4->f0C = arg1;
-                        arg4->f10 = arg2;
-                        arg4->f14 = arg3;
-                        arg4->f00 = 0;
+                        line->rowCount = y2 - y1 + 1;
+                        line->startX = x1;
+                        line->startY = y1;
+                        line->endX = x2;
+                        line->endY = y2;
+                        line->isOutside = 0;
                     }
-                } else if ((int)arg2 >= (int)arg5->f848 && (int)arg0 <= (int)arg5->f858) {
-                    local_20f = (int)arg5->f84C - (int)arg1;
-                    if (local_20f > 0 && (arg1 = arg5->f84C, local_Ci = func_006A3200(local_20f, local_18e, local_10a), *(int *)&arg0 += local_Ci, (int)arg0 > (int)arg5->f858)) {
+                } else if (x2 >= state->viewportX && x1 <= state->viewportRight) {
+                    curAboveTop = state->viewportY - y1;
+                    if (curAboveTop > 0 && (y1 = state->viewportY, shiftX = MultiplyDivide(curAboveTop, theAcrossTotal, heightTotal), *(&x1) += shiftX, x1 > state->viewportRight)) {
                         return;
                     }
-                    local_1Cg = (int)arg3 - (int)arg5->f85C;
-                    if (local_1Cg > 0 && (arg3 = arg5->f85C, local_Ci = func_006A3200(local_1Cg, local_18e, local_10a), *(int *)&arg2 -= local_Ci, (int)arg2 < (int)arg5->f848)) {
+                    belowBottom = y2 - state->viewportBottom;
+                    if (belowBottom > 0 && (y2 = state->viewportBottom, shiftX = MultiplyDivide(belowBottom, theAcrossTotal, heightTotal), *(&x2) -= shiftX, x2 < state->viewportX)) {
                         return;
                     }
-                    local_4i = (int)arg5->f848 - (int)arg0;
-                    if (local_4i > 0 && (arg0 = arg5->f848, local_8h = func_006A3200(local_4i, local_10a, local_18e), *(int *)&arg1 += local_8h, (int)arg1 > (int)arg5->f85C)) {
+                    overLeft = state->viewportX - x1;
+                    if (overLeft > 0 && (x1 = state->viewportX, theMoveY = MultiplyDivide(overLeft, heightTotal, theAcrossTotal), *(&y1) += theMoveY, y1 > state->viewportBottom)) {
                         return;
                     }
-                    local_28k = (int)arg2 - (int)arg5->f858;
-                    if (local_28k > 0 && (arg2 = arg5->f858, local_8h = func_006A3200(local_28k, local_10a, local_18e), *(int *)&arg3 -= local_8h, (int)arg3 < (int)arg5->f84C)) {
+                    beyondRight = x2 - state->viewportRight;
+                    if (beyondRight > 0 && (x2 = state->viewportRight, theMoveY = MultiplyDivide(beyondRight, heightTotal, theAcrossTotal), *(&y2) -= theMoveY, y2 < state->viewportY)) {
                         return;
                     }
-                    arg4->f24 = (int)arg3 - (int)arg1 + 1;
-                    arg4->f08 = arg0;
-                    arg4->f0C = arg1;
-                    arg4->f10 = arg2;
-                    arg4->f14 = arg3;
-                    arg4->f00 = 0;
+                    line->rowCount = y2 - y1 + 1;
+                    line->startX = x1;
+                    line->startY = y1;
+                    line->endX = x2;
+                    line->endY = y2;
+                    line->isOutside = 0;
                 }
-            } else if ((int)arg0 >= (int)arg5->f848 && ((int)arg2 <= (int)arg5->f858 && ((int)arg1 <= (int)arg5->f85C && (int)arg3 >= (int)arg5->f84C))) {
-                local_20f = (int)arg5->f84C - (int)arg1;
-                if (local_20f > 0) {
-                    arg1 = arg5->f84C;
+            } else if (x1 >= state->viewportX && (x2 <= state->viewportRight && (y1 <= state->viewportBottom && y2 >= state->viewportY))) {
+                curAboveTop = state->viewportY - y1;
+                if (curAboveTop > 0) {
+                    y1 = state->viewportY;
                 }
-                local_1Cg = (int)arg3 - (int)arg5->f85C;
-                if (local_1Cg > 0) {
-                    arg3 = arg5->f85C;
+                belowBottom = y2 - state->viewportBottom;
+                if (belowBottom > 0) {
+                    y2 = state->viewportBottom;
                 }
-                arg4->f24 = (int)arg3 - (int)arg1 + 1;
-                arg4->f08 = arg0;
-                arg4->f0C = arg1;
-                arg4->f10 = arg2;
-                arg4->f14 = arg3;
-                arg4->f00 = 0;
+                line->rowCount = y2 - y1 + 1;
+                line->startX = x1;
+                line->startY = y1;
+                line->endX = x2;
+                line->endY = y2;
+                line->isOutside = 0;
             }
         }
     } else {
-        arg4->f20 = 0;
-        if ((int)arg1 <= (int)arg5->f85C && (int)arg1 >= (int)arg5->f84C) {
-            local_18e = (int)arg2 - (int)arg0;
-            arg4->f18 = local_18e;
-            if (local_18e) {
-                if (local_18e < 0) {
-                    if ((int)arg0 >= (int)arg5->f848 && (int)arg2 <= (int)arg5->f858) {
-                        local_4i = (int)arg5->f848 - (int)arg2;
-                        if (local_4i > 0) {
-                            arg2 = arg5->f848;
+        line->height = 0;
+        if (y1 <= state->viewportBottom && y1 >= state->viewportY) {
+            theAcrossTotal = x2 - x1;
+            line->deltaX = theAcrossTotal;
+            if (theAcrossTotal) {
+                if (theAcrossTotal < 0) {
+                    if (x1 >= state->viewportX && x2 <= state->viewportRight) {
+                        overLeft = state->viewportX - x2;
+                        if (overLeft > 0) {
+                            x2 = state->viewportX;
                         }
-                        local_28k = (int)arg0 - (int)arg5->f858;
-                        if (local_28k > 0) {
-                            arg0 = arg5->f858;
+                        beyondRight = x1 - state->viewportRight;
+                        if (beyondRight > 0) {
+                            x1 = state->viewportRight;
                         }
-                        arg4->f24 = (int)arg3 - (int)arg1 + 1;
-                        arg4->f08 = arg0;
-                        arg4->f0C = arg1;
-                        arg4->f10 = arg2;
-                        arg4->f14 = arg3;
-                        arg4->f00 = 0;
+                        line->rowCount = y2 - y1 + 1;
+                        line->startX = x1;
+                        line->startY = y1;
+                        line->endX = x2;
+                        line->endY = y2;
+                        line->isOutside = 0;
                     }
-                } else if ((int)arg2 >= (int)arg5->f848 && (int)arg0 <= (int)arg5->f858) {
-                    local_4i = (int)arg5->f848 - (int)arg0;
-                    if (local_4i > 0) {
-                        arg0 = arg5->f848;
+                } else if (x2 >= state->viewportX && x1 <= state->viewportRight) {
+                    overLeft = state->viewportX - x1;
+                    if (overLeft > 0) {
+                        x1 = state->viewportX;
                     }
-                    local_28k = (int)arg2 - (int)arg5->f858;
-                    if (local_28k > 0) {
-                        arg2 = arg5->f858;
+                    beyondRight = x2 - state->viewportRight;
+                    if (beyondRight > 0) {
+                        x2 = state->viewportRight;
                     }
-                    arg4->f24 = 1;
-                    arg4->f08 = arg0;
-                    arg4->f0C = arg1;
-                    arg4->f10 = arg2;
-                    arg4->f14 = arg3;
-                    arg4->f00 = 0;
+                    line->rowCount = 1;
+                    line->startX = x1;
+                    line->startY = y1;
+                    line->endX = x2;
+                    line->endY = y2;
+                    line->isOutside = 0;
                 }
-            } else if ((int)arg0 >= (int)arg5->f848 && (int)arg2 <= (int)arg5->f858) {
-                arg4->f24 = 1;
-                arg4->f08 = arg0;
-                arg4->f0C = arg1;
-                arg4->f10 = arg2;
-                arg4->f14 = arg3;
-                arg4->f00 = 0;
+            } else if (x1 >= state->viewportX && x2 <= state->viewportRight) {
+                line->rowCount = 1;
+                line->startX = x1;
+                line->startY = y1;
+                line->endX = x2;
+                line->endY = y2;
+                line->isOutside = 0;
             }
         }
     }
 }
 
-/* @draft 0x006A3946 ff7 func_006A3946 */
-void func_006A3946(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2, S_00428FFC_mC *arg3, int arg4, S_0040AA70_m8 *arg5)
+/* WHAT IT DOES: Draws a line, clipped to the viewport.
+ * HOW: ClipLineToViewport fills the record; DrawUnclippedLine draws what is left.
+ * Entry: the first point, the second point, the colour and the graphics record.
+ * Exit: nothing. */
+/* @implements 0x006A3946 ff7 DrawClippedLine */
+void DrawClippedLine(int x1, int y1, int x2, int y2, int colour, GraphicsState *state)
 {
-    int local_28h[2];
-    int local_20g;
-    int local_1Ch;
-    int local_18p;
-    int local_14o;
-    int unused_10g[4];
+    int clippedLine[2];
+    int clippedX1;
+    int leftYHere;
+    int rightX;
+    int clippedY2Here;
+    int unused[4];
 
-    func_006A3221(arg0, arg1, arg2, arg3, (S_006A3221_18 *)(int)local_28h, arg5);
-    if (!local_28h[0]) {
-        func_006A3BD7(local_20g, local_1Ch, local_18p, local_14o, arg4, arg5);
+    ClipLineToViewport(x1, y1, x2, y2, (ClippedLine *)clippedLine, state);
+    if (!clippedLine[0]) {
+        DrawUnclippedLine(clippedX1, leftYHere, rightX, clippedY2Here, colour, state);
     }
 }

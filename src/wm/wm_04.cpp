@@ -1,309 +1,349 @@
 #include "game.h"
 
-/* @draft 0x0075DEF0 ff7 func_0075DEF0 */
-void func_0075DEF0(void)
+/* WHAT IT DOES: Starts the small map in the corner of the world map.
+ * HOW: Mode 0, the small one, with 8 points of the picture for each block.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075DEF0 ff7 InitWorldRadar */
+void InitWorldRadar(void)
 {
-    D_00E2BE88 = 0;
-    D_00E2BE80 = D_00E2BE88;
-    D_00E2BE84 = D_00DD7FC0 * 8;
+    keptWorldRadarMode = 0;
+    worldRadarMode = keptWorldRadarMode;
+    worldRadarBlockSize = worldScreenScale * 8;
 }
 
-/* @draft 0x0075DF18 ff7 func_0075DF18 */
-void func_0075DF18(s16 arg0)
+/* WHAT IT DOES: Draws the small map or the large one with its markers.
+ * HOW: Nothing is drawn in mode 2. The large map has three times the size and is only there on
+ *      the overworld. It lies in the lower right corner and has 11 by 8 blocks of room for its
+ *      9 by 7. The player and five models each get a blinking marker of their own colour; the
+ *      player's blinks at half the pace. In the ways of looking 2 and 3 a triangle shows where
+ *      the view points. The map picture itself comes last.
+ * Entry: the angle of the view.
+ * Exit: nothing. */
+/* @implements 0x0075DF18 ff7 DrawWorldRadar */
+void DrawWorldRadar(s16 viewAngle)
 {
-    S_0075DF18_m84 *local_84h;
-    S_0075DF18_m80 *local_80j;
-    S_0075DF18_m7C *local_7Cm;
-    s16 local_78f[2];
-    s16 local_74h[2];
-    s16 local_70h[2];
-    int unused_6Cd;
-    int local_68f[8];
-    int local_48f;
-    int local_44c;
-    int local_40e;
-    int local_3Ch;
-    int local_38a[2];
-    int local_30b;
-    int unused_2C;
-    s16 local_28p[2];
-    s16 local_24p[2];
-    int local_20a;
-    int local_1Ca;
-    int local_18n;
-    int local_14o;
-    int local_10l;
-    int unused_Co;
-    s16 local_8i[2];
-    s16 local_4i;
+    ScreenVertex *thirdVertex;
+    ScreenVertex *secondVertexUsed;
+    ScreenVertex *firstVertexNow;
+    s16 top[2];
+    s16 leftEndHere[2];
+    s16 rightEndUsed[2];
+    int curUnused;
+    int matrix[8];
+    int i;
+    int theMapTop;
+    int bufferIndex;
+    int oneMapLeft;
+    int place[2];
+    int placeZ;
+    int spare;
+    s16 screenPlace[2];
+    s16 pictureRowRoom[2];
+    int flag;
+    int playerModel;
+    int myTurnedX;
+    int resultY;
+    int turned_z_var;
+    int unused;
+    s16 corner[2];
+    s16 theCornerAngle;
 
-    if (D_00E2BE80 < 2) {
-        D_00E2BE84 = D_00E2BE80 == 1 && !func_007434F0() ? D_00DD7FC0 * 24 : D_00DD7FC0 * 8;
-        local_3Ch = D_00DD7FC0 * 316 - D_00E2BE84 * 11;
-        local_44c = D_00DD7FC0 * 220 - D_00E2BE84 * 8;
-        local_40e = func_00742B65();
-        local_1Ca = func_007578E5();
-        for (local_48f = 0; local_48f < 6; local_48f++) {
-            if (local_48f ? D_0095F5C8[local_48f] != local_1Ca && func_007581F7(D_0095F5C8[local_48f]) : (func_00757863(), 1)) {
-                func_00758913((int)local_38a);
-                local_28p[0] = local_3Ch + (D_00E2BE84 * local_38a[0] >> 15) - D_00DD7FC0 * 4 + D_00E1DA0C;
-                local_28p[1] = local_44c + (D_00E2BE84 * local_30b >> 15) - D_00DD7FC0 * 4 + D_00E1DA10;
-                local_24p[1] = (((u32)(func_0040AC44() + local_48f * 4) >> (local_48f != 0) & 0x10) << (D_00E2BE84 > D_00DD7FC0 * 8)) + 4;
-                func_0075E8AA((float)local_28p[0], (float)local_28p[1], (float)local_24p[1], D_0095F5B0[local_48f], D_00E1D9CC);
+    if (worldRadarMode < 2) {
+        worldRadarBlockSize = worldRadarMode == 1 && !GetWorldMapKind() ? worldScreenScale * 24 : worldScreenScale * 8;
+        oneMapLeft = worldScreenScale * 316 - worldRadarBlockSize * 11;
+        theMapTop = worldScreenScale * 220 - worldRadarBlockSize * 8;
+        bufferIndex = GetWorldBufferIndex();
+        playerModel = GetPlayerEntityModel();
+        for (i = 0; i < 6; i++) {
+            if (i ? radarMarkerModels[i] != playerModel && SelectEntityByModel(radarMarkerModels[i]) : (SelectPlayerEntity(), 1)) {
+                GetActiveEntityPosition((int)place);
+                screenPlace[0] = oneMapLeft + (worldRadarBlockSize * place[0] >> 15) - worldScreenScale * 4 + worldScreenLeft;
+                screenPlace[1] = theMapTop + (worldRadarBlockSize * placeZ >> 15) - worldScreenScale * 4 + worldScreenTop;
+                pictureRowRoom[1] = (((u32)(GetGameTimerTicks() + i * 4) >> (i != 0) & 0x10) << (worldRadarBlockSize > worldScreenScale * 8)) + 4;
+                DrawRadarMarker((float)screenPlace[0], (float)screenPlace[1], (float)pictureRowRoom[1], radarMarkerColours[i], radarMarkers);
             }
         }
-        if (func_0074344E() == 2 || func_0074344E() == 3) {
-            func_00758948((int)local_38a);
-            local_78f[0] = local_3Ch + (D_00E2BE84 * local_38a[0] >> 15) + D_00E1DA0C;
-            local_78f[1] = local_44c + (D_00E2BE84 * local_30b >> 15) + D_00E1DA10;
-            local_8i[1] = 0;
-            local_8i[0] = local_8i[1];
-            local_4i = arg0;
-            func_0066239E((P_00B3F1F0 *)(int)local_8i, (S_00663133_8 *)(int)local_68f);
-            local_10l = 0;
-            local_14o = local_10l;
-            local_18n = local_14o;
-            func_00663226((S_00660E0B_8 *)(int)local_68f, (S_00663226_C *)(int)&local_18n);
-            func_00663133((S_00663133_8 *)(int)local_68f);
-            func_006631C7((S_00660E0B_8 *)(int)local_68f);
-            local_48f = D_00E2BE84 == D_00DD7FC0 * 8 ? D_00DD7FC0 * -8 : D_00DD7FC0 * -16;
-            local_8i[0] = local_48f >> 1;
-            local_8i[1] = local_48f;
-            func_0066298C((P_009E5084 *)(int)local_8i, (P_00A21A58 *)(int)&local_18n, (int *)(int)&local_20a);
-            local_74h[0] = local_78f[0] + local_18n;
-            local_74h[1] = local_78f[1] + local_14o;
-            local_8i[0] = -local_8i[0];
-            func_0066298C((P_009E5084 *)(int)local_8i, (P_00A21A58 *)(int)&local_18n, (int *)(int)&local_20a);
-            local_70h[0] = local_78f[0] + local_18n;
-            local_70h[1] = local_78f[1] + local_14o;
-            if (func_0066DC3B(1, D_00E1D9C8) && func_00742B29()) {
-                local_7Cm = (S_0075DF18_m7C *)D_00E1D9C8->f70;
-                local_7Cm->f00 = (float)local_78f[0];
-                local_7Cm->f04 = (float)local_78f[1];
-                local_7Cm->f08 = 0x3c23d70a;
-                local_7Cm->f0C = 0x3f800000;
-                local_7Cm->f10 = -0x7f9fa000;
-                local_7Cm->f14 = -0x1000000;
-                local_80j = (S_0075DF18_m80 *)((int)D_00E1D9C8->f70 + 32);
-                local_80j->f00 = (float)local_74h[0];
-                local_80j->f04 = (float)local_74h[1];
-                local_80j->f08 = 0x3c23d70a;
-                local_80j->f0C = 0x3f800000;
-                local_80j->f10 = -0x7feff000;
-                local_80j->f14 = -0x1000000;
-                local_84h = (S_0075DF18_m84 *)((int)D_00E1D9C8->f70 + 64);
-                local_84h->f00 = (float)local_70h[0];
-                local_84h->f04 = (float)local_70h[1];
-                local_84h->f08 = 0x3c23d70a;
-                local_84h->f0C = 0x3f800000;
-                local_84h->f10 = -0x7feff000;
-                local_84h->f14 = -0x1000000;
+        if (GetWorldViewMode() == 2 || GetWorldViewMode() == 3) {
+            GetPlayerEntityPosition((int)place);
+            top[0] = oneMapLeft + (worldRadarBlockSize * place[0] >> 15) + worldScreenLeft;
+            top[1] = theMapTop + (worldRadarBlockSize * placeZ >> 15) + worldScreenTop;
+            corner[1] = 0;
+            corner[0] = corner[1];
+            theCornerAngle = viewAngle;
+            PsxRotMatrix((EffectScratchVector *)corner, (PsxTurnMatrix *)matrix);
+            turned_z_var = 0;
+            resultY = turned_z_var;
+            myTurnedX = resultY;
+            PsxTransMatrix((PsxMatrixNode *)matrix, (EffectScratchWork *)&myTurnedX);
+            PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+            PsxSetTransMatrix((PsxMatrixNode *)matrix);
+            i = worldRadarBlockSize == worldScreenScale * 8 ? worldScreenScale * -8 : worldScreenScale * -16;
+            corner[0] = i >> 1;
+            corner[1] = i;
+            PsxRotTrans((EffectScratchVector *)corner, (EffectScratchWork *)&myTurnedX, &flag);
+            leftEndHere[0] = top[0] + myTurnedX;
+            leftEndHere[1] = top[1] + resultY;
+            corner[0] = -corner[0];
+            PsxRotTrans((EffectScratchVector *)corner, (EffectScratchWork *)&myTurnedX, &flag);
+            rightEndUsed[0] = top[0] + myTurnedX;
+            rightEndUsed[1] = top[1] + resultY;
+            if (ReserveSpritePrimitives(1, radarViewCone) && IsWorldDrawingOn()) {
+                firstVertexNow = radarViewCone->currentVertices;
+                firstVertexNow->x = (float)top[0];
+                firstVertexNow->y = (float)top[1];
+                firstVertexNow->z = 0x3c23d70a;
+                firstVertexNow->rhw = 0x3f800000;
+                firstVertexNow->colour = -0x7f9fa000;
+                firstVertexNow->specular = -0x1000000;
+                secondVertexUsed = radarViewCone->currentVertices + 1;
+                secondVertexUsed->x = (float)leftEndHere[0];
+                secondVertexUsed->y = (float)leftEndHere[1];
+                secondVertexUsed->z = 0x3c23d70a;
+                secondVertexUsed->rhw = 0x3f800000;
+                secondVertexUsed->colour = -0x7feff000;
+                secondVertexUsed->specular = -0x1000000;
+                thirdVertex = radarViewCone->currentVertices + 2;
+                thirdVertex->x = (float)rightEndUsed[0];
+                thirdVertex->y = (float)rightEndUsed[1];
+                thirdVertex->z = 0x3c23d70a;
+                thirdVertex->rhw = 0x3f800000;
+                thirdVertex->colour = -0x7feff000;
+                thirdVertex->specular = -0x1000000;
             }
         }
-        if (D_00E2BE84 == D_00DD7FC0 * 8) {
-            func_0075E6E0((float)(local_3Ch + D_00E1DA0C), (float)(local_44c + D_00E1DA10), (float)(D_00DD7FC0 * 72), (float)(D_00DD7FC0 * 56));
+        if (worldRadarBlockSize == worldScreenScale * 8) {
+            DrawSmallWorldMap((float)(oneMapLeft + worldScreenLeft), (float)(theMapTop + worldScreenTop), (float)(worldScreenScale * 72), (float)(worldScreenScale * 56));
         } else {
-            func_0075E516((float)(local_3Ch + D_00E1DA0C), (float)(local_44c + D_00E1DA10), (float)(D_00E2BE84 * 9), (float)(D_00E2BE84 * 7));
+            DrawLargeWorldMap((float)(oneMapLeft + worldScreenLeft), (float)(theMapTop + worldScreenTop), (float)(worldRadarBlockSize * 9), (float)(worldRadarBlockSize * 7));
         }
     }
 }
 
-/* @draft 0x0075E4CF ff7 func_0075E4CF */
-void func_0075E4CF(s16 arg0)
+/* WHAT IT DOES: Chooses the small map, the large one or none.
+ * HOW: Outside the airship the choice is also kept for later.
+ * Entry: 0 small, 1 large, 2 none.
+ * Exit: nothing. */
+/* @implements 0x0075E4CF ff7 SetWorldRadarMode */
+void SetWorldRadarMode(s16 mode)
 {
-    D_00E2BE80 = arg0;
-    if (func_007578E5() != 3) {
-        D_00E2BE88 = D_00E2BE80;
+    worldRadarMode = mode;
+    if (GetPlayerEntityModel() != 3) {
+        keptWorldRadarMode = worldRadarMode;
     }
 }
 
-/* @draft 0x0075E4F3 ff7 func_0075E4F3 */
-s16 func_0075E4F3(void)
+/* WHAT IT DOES: Tells which map picture is shown.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 0 small, 1 large, 2 none. */
+/* @implements 0x0075E4F3 ff7 GetWorldRadarMode */
+s16 GetWorldRadarMode(void)
 {
-    return D_00E2BE80;
+    return worldRadarMode;
 }
 
-/* @draft 0x0075E4FE ff7 func_0075E4FE */
-void func_0075E4FE(void)
+/* WHAT IT DOES: Goes from the large map back to the choice the player made last.
+ * HOW: Does nothing when the large map is not shown.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075E4FE ff7 RestoreWorldRadarMode */
+void RestoreWorldRadarMode(void)
 {
-    if (D_00E2BE80 == 1) {
-        D_00E2BE80 = D_00E2BE88;
+    if (worldRadarMode == 1) {
+        worldRadarMode = keptWorldRadarMode;
     }
 }
 
-/* @draft 0x0075E516 ff7 func_0075E516 */
-void func_0075E516(float arg0, float arg1, float arg2, float arg3)
+/* WHAT IT DOES: Draws the picture of the large map.
+ * HOW: Takes 214 by 166 points of the picture of 256 by 256, from the point 1, 1 on, half
+ *      transparent.
+ * Entry: left edge, upper edge, width and height on the screen.
+ * Exit: nothing. */
+/* @implements 0x0075E516 ff7 DrawLargeWorldMap */
+void DrawLargeWorldMap(float left, float top, float width, float height)
 {
-    S_0075E516_m24 *local_24k;
-    S_0075E516_m20 *local_20i;
-    S_0075E516_m1C *local_1Cj;
-    S_0075E516_m18 *local_18e;
-    float local_14b;
-    float local_10;
-    int local_Ci;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *theFourthVertex;
+    ScreenVertex *thirdVertex;
+    ScreenVertex *secondVertex;
+    ScreenVertex *firstVertex;
+    float theHeightV;
+    float widthU;
+    int depth;
+    float topV;
+    float leftUCur;
 
-    if (func_0066DC3B(1, D_00E1D9C4) && func_00742B29()) {
-        local_Ci = 0x3a83126f;
-        local_4i = 0.00390625f;
-        local_8h = 0.00390625f;
-        local_10 = 0.8359375f;
-        local_14b = 0.6484375f;
-        local_18e = (S_0075E516_m18 *)D_00E1D9C4->f70;
-        local_18e->f00 = *(int *)&arg0;
-        local_18e->f04 = *(int *)&arg1;
-        local_18e->f08 = local_Ci;
-        local_18e->f0C = 0x3f800000;
-        local_18e->f10 = -0x7f000001;
-        local_18e->f14 = -0x1000000;
-        local_18e->f18 = *(int *)&local_4i;
-        local_18e->f1C = *(int *)&local_8h;
-        local_1Cj = (S_0075E516_m1C *)((int)D_00E1D9C4->f70 + 32);
-        local_1Cj->f00 = *(int *)&arg0;
-        local_1Cj->f04 = arg1 + arg3;
-        local_1Cj->f08 = local_Ci;
-        local_1Cj->f0C = 0x3f800000;
-        local_1Cj->f10 = -0x7f000001;
-        local_1Cj->f14 = -0x1000000;
-        local_1Cj->f18 = *(int *)&local_4i;
-        local_1Cj->f1C = local_8h + local_14b;
-        local_20i = (S_0075E516_m20 *)((int)D_00E1D9C4->f70 + 64);
-        local_20i->f00 = arg0 + arg2;
-        local_20i->f04 = *(int *)&arg1;
-        local_20i->f08 = local_Ci;
-        local_20i->f0C = 0x3f800000;
-        local_20i->f10 = -0x7f000001;
-        local_20i->f14 = -0x1000000;
-        local_20i->f18 = local_4i + local_10;
-        local_20i->f1C = *(int *)&local_8h;
-        local_24k = (S_0075E516_m24 *)((int)D_00E1D9C4->f70 + 96);
-        local_24k->f00 = arg0 + arg2;
-        local_24k->f04 = arg1 + arg3;
-        local_24k->f08 = local_Ci;
-        local_24k->f0C = 0x3f800000;
-        local_24k->f10 = -0x7f000001;
-        local_24k->f14 = -0x1000000;
-        local_24k->f18 = local_4i + local_10;
-        local_24k->f1C = local_8h + local_14b;
+    if (ReserveSpritePrimitives(1, worldMapPicture) && IsWorldDrawingOn()) {
+        depth = 0x3a83126f;
+        leftUCur = 0.00390625f;
+        topV = 0.00390625f;
+        widthU = 0.8359375f;
+        theHeightV = 0.6484375f;
+        firstVertex = worldMapPicture->currentVertices;
+        *(int *)&firstVertex->x = *(int *)&left;
+        *(int *)&firstVertex->y = *(int *)&top;
+        firstVertex->z = depth;
+        firstVertex->rhw = 0x3f800000;
+        firstVertex->colour = -0x7f000001;
+        firstVertex->specular = -0x1000000;
+        firstVertex->u = *(int *)&leftUCur;
+        firstVertex->v = *(int *)&topV;
+        secondVertex = worldMapPicture->currentVertices + 1;
+        *(int *)&secondVertex->x = *(int *)&left;
+        secondVertex->y = top + height;
+        secondVertex->z = depth;
+        secondVertex->rhw = 0x3f800000;
+        secondVertex->colour = -0x7f000001;
+        secondVertex->specular = -0x1000000;
+        secondVertex->u = *(int *)&leftUCur;
+        *(float *)&secondVertex->v = topV + theHeightV;
+        thirdVertex = worldMapPicture->currentVertices + 2;
+        thirdVertex->x = left + width;
+        *(int *)&thirdVertex->y = *(int *)&top;
+        thirdVertex->z = depth;
+        thirdVertex->rhw = 0x3f800000;
+        thirdVertex->colour = -0x7f000001;
+        thirdVertex->specular = -0x1000000;
+        *(float *)&thirdVertex->u = leftUCur + widthU;
+        thirdVertex->v = *(int *)&topV;
+        theFourthVertex = worldMapPicture->currentVertices + 3;
+        theFourthVertex->x = left + width;
+        theFourthVertex->y = top + height;
+        theFourthVertex->z = depth;
+        theFourthVertex->rhw = 0x3f800000;
+        theFourthVertex->colour = -0x7f000001;
+        theFourthVertex->specular = -0x1000000;
+        *(float *)&theFourthVertex->u = leftUCur + widthU;
+        *(float *)&theFourthVertex->v = topV + theHeightV;
     }
 }
 
-/* @draft 0x0075E6E0 ff7 func_0075E6E0 */
-void func_0075E6E0(float arg0, float arg1, float arg2, float arg3)
+/* WHAT IT DOES: Draws the picture of the small map.
+ * HOW: Takes 70 of 128 points across and 54 of 64 down, from the point 1, 1 on, half
+ *      transparent.
+ * Entry: left edge, upper edge, width and height on the screen.
+ * Exit: nothing. */
+/* @implements 0x0075E6E0 ff7 DrawSmallWorldMap */
+void DrawSmallWorldMap(float left, float top, float width, float height)
 {
-    S_0075E6E0_m24 *local_24k;
-    S_0075E6E0_m20 *local_20i;
-    S_0075E6E0_m1C *local_1Cj;
-    S_0075E6E0_m18 *local_18e;
-    float local_14b;
-    float local_10;
-    int local_Ci;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *theFourthVertex;
+    ScreenVertex *thirdVertex;
+    ScreenVertex *secondVertex;
+    ScreenVertex *firstVertex;
+    float theHeightV;
+    float widthU;
+    int depth;
+    float topV;
+    float leftUCur;
 
-    if (func_0066DC3B(1, D_00E1D9C0) && func_00742B29()) {
-        local_Ci = 0x3a83126f;
-        local_4i = 0.0078125f;
-        local_8h = 0.015625f;
-        local_10 = 0.546875f;
-        local_14b = 0.84375f;
-        local_18e = (S_0075E6E0_m18 *)D_00E1D9C0->f70;
-        local_18e->f00 = *(int *)&arg0;
-        local_18e->f04 = *(int *)&arg1;
-        local_18e->f08 = local_Ci;
-        local_18e->f0C = 0x3f800000;
-        local_18e->f10 = -0x7f000001;
-        local_18e->f14 = -0x1000000;
-        local_18e->f18 = *(int *)&local_4i;
-        local_18e->f1C = *(int *)&local_8h;
-        local_1Cj = (S_0075E6E0_m1C *)((int)D_00E1D9C0->f70 + 32);
-        local_1Cj->f00 = *(int *)&arg0;
-        local_1Cj->f04 = arg1 + arg3;
-        local_1Cj->f08 = local_Ci;
-        local_1Cj->f0C = 0x3f800000;
-        local_1Cj->f10 = -0x7f000001;
-        local_1Cj->f14 = -0x1000000;
-        local_1Cj->f18 = *(int *)&local_4i;
-        local_1Cj->f1C = local_8h + local_14b;
-        local_20i = (S_0075E6E0_m20 *)((int)D_00E1D9C0->f70 + 64);
-        local_20i->f00 = arg0 + arg2;
-        local_20i->f04 = *(int *)&arg1;
-        local_20i->f08 = local_Ci;
-        local_20i->f0C = 0x3f800000;
-        local_20i->f10 = -0x7f000001;
-        local_20i->f14 = -0x1000000;
-        local_20i->f18 = local_4i + local_10;
-        local_20i->f1C = *(int *)&local_8h;
-        local_24k = (S_0075E6E0_m24 *)((int)D_00E1D9C0->f70 + 96);
-        local_24k->f00 = arg0 + arg2;
-        local_24k->f04 = arg1 + arg3;
-        local_24k->f08 = local_Ci;
-        local_24k->f0C = 0x3f800000;
-        local_24k->f10 = -0x7f000001;
-        local_24k->f14 = -0x1000000;
-        local_24k->f18 = local_4i + local_10;
-        local_24k->f1C = local_8h + local_14b;
+    if (ReserveSpritePrimitives(1, radarPicture) && IsWorldDrawingOn()) {
+        depth = 0x3a83126f;
+        leftUCur = 0.0078125f;
+        topV = 0.015625f;
+        widthU = 0.546875f;
+        theHeightV = 0.84375f;
+        firstVertex = radarPicture->currentVertices;
+        *(int *)&firstVertex->x = *(int *)&left;
+        *(int *)&firstVertex->y = *(int *)&top;
+        firstVertex->z = depth;
+        firstVertex->rhw = 0x3f800000;
+        firstVertex->colour = -0x7f000001;
+        firstVertex->specular = -0x1000000;
+        firstVertex->u = *(int *)&leftUCur;
+        firstVertex->v = *(int *)&topV;
+        secondVertex = radarPicture->currentVertices + 1;
+        *(int *)&secondVertex->x = *(int *)&left;
+        secondVertex->y = top + height;
+        secondVertex->z = depth;
+        secondVertex->rhw = 0x3f800000;
+        secondVertex->colour = -0x7f000001;
+        secondVertex->specular = -0x1000000;
+        secondVertex->u = *(int *)&leftUCur;
+        *(float *)&secondVertex->v = topV + theHeightV;
+        thirdVertex = radarPicture->currentVertices + 2;
+        thirdVertex->x = left + width;
+        *(int *)&thirdVertex->y = *(int *)&top;
+        thirdVertex->z = depth;
+        thirdVertex->rhw = 0x3f800000;
+        thirdVertex->colour = -0x7f000001;
+        thirdVertex->specular = -0x1000000;
+        *(float *)&thirdVertex->u = leftUCur + widthU;
+        thirdVertex->v = *(int *)&topV;
+        theFourthVertex = radarPicture->currentVertices + 3;
+        theFourthVertex->x = left + width;
+        theFourthVertex->y = top + height;
+        theFourthVertex->z = depth;
+        theFourthVertex->rhw = 0x3f800000;
+        theFourthVertex->colour = -0x7f000001;
+        theFourthVertex->specular = -0x1000000;
+        *(float *)&theFourthVertex->u = leftUCur + widthU;
+        *(float *)&theFourthVertex->v = topV + theHeightV;
     }
 }
 
-/* @draft 0x0075E8AA ff7 func_0075E8AA */
-void func_0075E8AA(float arg0, float arg1, float arg2, int arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Draws one marker on the small or the large map.
+ * HOW: It is 8 units wide and high. The picture has the steps of the blinking one below the
+ *      other.
+ * Entry: left edge, upper edge, the row in the picture in points, the colour and the drawing
+ *        list.
+ * Exit: nothing. */
+/* @implements 0x0075E8AA ff7 DrawRadarMarker */
+void DrawRadarMarker(float left, float top, float pictureRow, int colourArg, DrawingList *list)
 {
-    S_0075E8AA_m28 *local_28k;
-    S_0075E8AA_m24 *local_24i;
-    S_0075E8AA_m20 *local_20f;
-    S_0075E8AA_m1C *local_1Cg;
-    float local_18e;
-    float local_14c;
-    int local_10a;
-    float local_Ci;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *theFourthVertex;
+    ScreenVertex *thirdVertex;
+    ScreenVertex *secondVertex;
+    ScreenVertex *firstVertex;
+    float theHeightV;
+    float widthU;
+    int depth;
+    float heightNow;
+    float width;
+    float leftUNow;
 
-    if (func_0066DC3B(1, arg4) && func_00742B29()) {
-        local_10a = 0;
-        local_8h = (float)D_00DD7FC0 * 8.0f;
-        local_Ci = (float)D_00DD7FC0 * 8.0f;
-        local_4i = 0.03125f;
-        arg2 /= 64.0f;
-        local_14c = 0.0625f;
-        local_18e = 0.125f;
-        local_1Cg = (S_0075E8AA_m1C *)arg4->f70;
-        local_1Cg->f00 = *(int *)&arg0;
-        local_1Cg->f04 = *(int *)&arg1;
-        local_1Cg->f08 = local_10a;
-        local_1Cg->f0C = 0x3f800000;
-        local_1Cg->f10 = arg3;
-        local_1Cg->f14 = -0x1000000;
-        local_1Cg->f18 = *(int *)&local_4i;
-        local_1Cg->f1C = *(int *)&arg2;
-        local_20f = (S_0075E8AA_m20 *)((int)arg4->f70 + 32);
-        local_20f->f00 = *(int *)&arg0;
-        local_20f->f04 = arg1 + local_Ci;
-        local_20f->f08 = local_10a;
-        local_20f->f0C = 0x3f800000;
-        local_20f->f10 = arg3;
-        local_20f->f14 = -0x1000000;
-        local_20f->f18 = *(int *)&local_4i;
-        local_20f->f1C = arg2 + local_18e;
-        local_24i = (S_0075E8AA_m24 *)((int)arg4->f70 + 64);
-        local_24i->f00 = arg0 + local_8h;
-        local_24i->f04 = *(int *)&arg1;
-        local_24i->f08 = local_10a;
-        local_24i->f0C = 0x3f800000;
-        local_24i->f10 = arg3;
-        local_24i->f14 = -0x1000000;
-        local_24i->f18 = local_4i + local_14c;
-        local_24i->f1C = *(int *)&arg2;
-        local_28k = (S_0075E8AA_m28 *)((int)arg4->f70 + 96);
-        local_28k->f00 = arg0 + local_8h;
-        local_28k->f04 = arg1 + local_Ci;
-        local_28k->f08 = local_10a;
-        local_28k->f0C = 0x3f800000;
-        local_28k->f10 = arg3;
-        local_28k->f14 = -0x1000000;
-        local_28k->f18 = local_4i + local_14c;
-        local_28k->f1C = arg2 + local_18e;
+    if (ReserveSpritePrimitives(1, list) && IsWorldDrawingOn()) {
+        depth = 0;
+        width = (float)worldScreenScale * 8.0f;
+        heightNow = (float)worldScreenScale * 8.0f;
+        leftUNow = 0.03125f;
+        pictureRow /= 64.0f;
+        widthU = 0.0625f;
+        theHeightV = 0.125f;
+        firstVertex = list->currentVertices;
+        *(int *)&firstVertex->x = *(int *)&left;
+        *(int *)&firstVertex->y = *(int *)&top;
+        firstVertex->z = depth;
+        firstVertex->rhw = 0x3f800000;
+        firstVertex->colour = colourArg;
+        firstVertex->specular = -0x1000000;
+        firstVertex->u = *(int *)&leftUNow;
+        firstVertex->v = *(int *)&pictureRow;
+        secondVertex = list->currentVertices + 1;
+        *(int *)&secondVertex->x = *(int *)&left;
+        secondVertex->y = top + heightNow;
+        secondVertex->z = depth;
+        secondVertex->rhw = 0x3f800000;
+        secondVertex->colour = colourArg;
+        secondVertex->specular = -0x1000000;
+        secondVertex->u = *(int *)&leftUNow;
+        *(float *)&secondVertex->v = pictureRow + theHeightV;
+        thirdVertex = list->currentVertices + 2;
+        thirdVertex->x = left + width;
+        *(int *)&thirdVertex->y = *(int *)&top;
+        thirdVertex->z = depth;
+        thirdVertex->rhw = 0x3f800000;
+        thirdVertex->colour = colourArg;
+        thirdVertex->specular = -0x1000000;
+        *(float *)&thirdVertex->u = leftUNow + widthU;
+        thirdVertex->v = *(int *)&pictureRow;
+        theFourthVertex = list->currentVertices + 3;
+        theFourthVertex->x = left + width;
+        theFourthVertex->y = top + heightNow;
+        theFourthVertex->z = depth;
+        theFourthVertex->rhw = 0x3f800000;
+        theFourthVertex->colour = colourArg;
+        theFourthVertex->specular = -0x1000000;
+        *(float *)&theFourthVertex->u = leftUNow + widthU;
+        *(float *)&theFourthVertex->v = pictureRow + theHeightV;
     }
 }

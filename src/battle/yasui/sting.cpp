@@ -1,1727 +1,1939 @@
 #include "game.h"
 
-/* @draft 0x0044A480 ff7 func_0044A480 */
-void func_0044A480(void)
+/* WHAT IT DOES: Loads the sprite of the smoke of the coming of Ruby WEAPON's tentacles.
+ * HOW: Loads the set of drawings from the folder weapon/weapon1, with keep kind 0, unless it is
+ *      there already or the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the set is noted. */
+/* @implements 0x0044A480 ff7 LoadRubyTentacleDrawings */
+void LoadRubyTentacleDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int entryCount;
+    int pathBuffer[50];
+    int pool;
+    int optionWords[3];
+    TextureSetOptions *options;
+    void *tableHeld;
 
-    if (D_0099F688 && !D_009E5004) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_007D8918;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("weapon/weapon1", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_009E5004, local_18e);
+    if (battleResources && !rubyTentacleDrawings) {
+        entryCount = 1;
+        tableHeld = rubyTentacleDrawingFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)optionWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("weapon/weapon1", pathBuffer);
+        LoadDrawingSet((void *)entryCount, tableHeld, options, (int *)&rubyTentacleDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x0044A510 ff7 func_0044A510 */
+/* WHAT IT DOES: Starts the scene in which the two tentacles of Ruby WEAPON come out of the
+ *      ground.
+ * HOW: Puts a fresh copy of the ground's mesh in its place, because the scene bulges it, clears
+ *      turns and counters, and starts the scene. The meshes of the tentacle are loaded last.
+ * Entry: the mask of the targets, the slot of the attacker.
+ * Exit: nothing; the scene is running. */
+/* @implements 0x0044A510 ff7 StartRubyTentacleRise */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0044A510(int arg0, int arg1)
+void StartRubyTentacleRise(int targetMask, int attacker)
 {
-    memcpy(D_007CE6B8, D_007D6288, 0x268c);
-    D_009E5034 = 0;
-    D_009E5032 = D_009E5034;
-    D_009E5030 = D_009E5032;
-    D_009E5038 = 0;
-    D_009E503C = 0;
-    D_009E5040 = 0;
-    D_009E5044 = 0;
-    D_009E5048 = 0;
-    D_009E504C = 0;
-    memset((char *)&D_009E5008, 0, 30);
-    D_009E502C = 0;
-    D_009E502A = D_009E502C;
-    D_009E5028 = D_009E502A;
-    func_0044A689(arg0, arg1);
-    D_009E4FCC = func_0044E8E2();
+    memcpy(rubyTentacleGroundMesh, (const void *)rubyTentacleGroundCopy, 0x268c);
+    rubyTentacleGroundTurnZ = 0;
+    rubyTentacleGroundTurnY = rubyTentacleGroundTurnZ;
+    rubyTentacleGroundTurnX = rubyTentacleGroundTurnY;
+    rubyTentacleGroundDebt = 0;
+    rubyTentacleOtherSide = 0;
+    rubyTentacleRiseDebt = 0;
+    rubyTentacleSinkDebt = 0;
+    rubyTentacleFirstDebt = 0;
+    rubyTentacleLastDebt = 0;
+    memset(&rubyTentacleSceneMatrix, 0, 30);
+    rubyTentacleSceneTurnZ = 0;
+    rubyTentacleSceneTurnY = rubyTentacleSceneTurnZ;
+    rubyTentacleSceneTurnX = rubyTentacleSceneTurnY;
+    StageRubyTentacleRise(targetMask, attacker);
+    rubyTentacleMeshes = LoadRubyTentacleMeshes();
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0044A5D6 ff7 func_0044A5D6 */
+/* WHAT IT DOES: Starts the scene in which the two tentacles of Ruby WEAPON go back into the
+ *      ground.
+ * HOW: Clears turns and counters, starts the scene and loads the meshes of the tentacle.
+ * Entry: the mask of the targets, the slot of the attacker.
+ * Exit: nothing; the scene is running. */
+/* @implements 0x0044A5D6 ff7 StartRubyTentacleSink */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0044A5D6(int arg0, int arg1)
+void StartRubyTentacleSink(int targetMask, int attacker)
 {
-    D_009E5034 = 0;
-    D_009E5032 = D_009E5034;
-    D_009E5030 = D_009E5032;
-    D_009E5038 = 0;
-    D_009E503C = 0;
-    D_009E5040 = 0;
-    D_009E5044 = 0;
-    D_009E5048 = 0;
-    D_009E504C = 0;
-    memset((char *)&D_009E5008, 0, 30);
-    D_009E502C = 0;
-    D_009E502A = D_009E502C;
-    D_009E5028 = D_009E502A;
-    func_0044E4A8(arg0, arg1);
-    D_009E4FCC = func_0044E8E2();
+    rubyTentacleGroundTurnZ = 0;
+    rubyTentacleGroundTurnY = rubyTentacleGroundTurnZ;
+    rubyTentacleGroundTurnX = rubyTentacleGroundTurnY;
+    rubyTentacleGroundDebt = 0;
+    rubyTentacleOtherSide = 0;
+    rubyTentacleRiseDebt = 0;
+    rubyTentacleSinkDebt = 0;
+    rubyTentacleFirstDebt = 0;
+    rubyTentacleLastDebt = 0;
+    memset(&rubyTentacleSceneMatrix, 0, 30);
+    rubyTentacleSceneTurnZ = 0;
+    rubyTentacleSceneTurnY = rubyTentacleSceneTurnZ;
+    rubyTentacleSceneTurnX = rubyTentacleSceneTurnY;
+    StageRubyTentacleSink(targetMask, attacker);
+    rubyTentacleMeshes = LoadRubyTentacleMeshes();
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0044A689 ff7 func_0044A689 */
-void func_0044A689(int arg0, int arg1)
+/* WHAT IT DOES: Starts the camera and the leading task of the tentacles' coming.
+ * HOW: The scene is the battle itself, without a turn. Two camera scripts would be picked from
+ *      at random, but both are the same one. The menu text goes away.
+ * Entry: the mask of the targets, which is not used, the slot of the attacker.
+ * Exit: nothing; the tasks are running. */
+/* @implements 0x0044A689 ff7 StageRubyTentacleRise */
+void StageRubyTentacleRise(int targetMask, int attacker)
 {
-    int unused_4m;
+    int unused;
 
-    D_00BEC990 = (S_0044246C_m50 *)func_00666D07();
-    func_0044A480();
-    func_00662598((P_009E5084 *)&D_009E5028, (S_005D2B8F_C *)&D_009E5008);
+    battlePacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    LoadRubyTentacleDrawings();
+    PsxRotMatrixYXZ((EffectScratchVector *)&rubyTentacleSceneTurnX, (PsxMatrix *)&rubyTentacleSceneMatrix);
     if (rand() & 0x100) {
-        func_0044A702((int)D_007D8938, (int)&D_009E5008, arg1);
+        StartRubyTentacleCameraScript((int)rubyTentacleCameraScript, (int)&rubyTentacleSceneMatrix, attacker);
     } else {
-        func_0044A702((int)D_007D8938, (int)&D_009E5008, arg1);
+        StartRubyTentacleCameraScript((int)rubyTentacleCameraScript, (int)&rubyTentacleSceneMatrix, attacker);
     }
-    func_005BEBC0((int)func_0044B8E5);
-    D_00BEC99C = 1;
+    StartEffectTask((int)LeadRubyTentacleRise);
+    cinematicEffectActive = 1;
 }
 
-/* @draft 0x0044A702 ff7 func_0044A702 */
-void func_0044A702(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera through the coming of Ruby WEAPON's
+ *      tentacles.
+ * HOW: Gives the task the script, the matrix that turns the scene's own places into battle
+ *      places, and the slot of the attacker.
+ * Entry: the script, the matrix, the slot of the attacker.
+ * Exit: nothing; the task is running. */
+/* @implements 0x0044A702 ff7 StartRubyTentacleCameraScript */
+void StartRubyTentacleCameraScript(int scriptArg, int sceneMatrix, int attacker)
 {
-    S_0044A702_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_0044A702_m4 *)(func_005BEBC0((int)func_0044A742) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunRubyTentacleCameraScript)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = attacker;
 }
 
-/* @draft 0x0044A742 ff7 func_0044A742 */
-void func_0044A742(void)
+/* WHAT IT DOES: Task that moves the camera and the point it looks at through the coming of Ruby
+ *      WEAPON's tentacles, after a script.
+ * HOW: The eye and the point looked at each have a track. Words are read until both tracks have
+ *      frames left; bit 0x40 of a command picks the eye. Commands: 0 wait, 1 set the place, 2
+ *      move in a straight line, 3 move so that the distance to the other point changes evenly,
+ *      4 move with a constant change of speed so that the goal is reached, 5 move with a soft
+ *      start or end, 6 follow an actor or one of its bones (actor 0 stands for the attacker),
+ *      counting the place from there without a jump, 7 follow nothing, 8 set the distance of
+ *      the projection, 9 leave the point alone for a time. Any other word ends the task. At
+ *      last both places are turned by the scene's matrix and handed to the battle camera, with
+ *      the followed actor's place added. While the battle is paused the script stands still,
+ *      but the camera is still set.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the camera of the battle is set. */
+/* @implements 0x0044A742 ff7 RunRubyTentacleCameraScript */
+void RunRubyTentacleCameraScript(void)
 {
-    s16 local_130n;
-    int unused_12Cn[66];
-    int local_24f;
-    S_0044A742_m20 *local_20g;
-    int unused_1Cb;
-    P_009E5084 *local_18b;
-    int local_14p;
-    int local_10a;
-    S_0044A742_mC *local_Cj;
-    S_0044A742_m8 *local_8h;
-    int local_4i;
+    s16 scriptWord;
+    int curUnused[66];
+    int flagPlace;
+    PsxShortVector *otherEnd;
+    int notUsed;
+    EffectScratchVector *direction;
+    int trackIndex;
+    int flag;
+    ScriptedEffectTask *cameraTask;
+    ScratchCorners *turned;
+    int progress;
 
-    local_Cj = (S_0044A742_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18b = (P_009E5084 *)func_00660AC0(0);
-    local_20g = (S_0044A742_m20 *)((int)local_18b + 8);
-    local_8h = (S_0044A742_m8 *)((int)local_20g + 8);
-    local_24f = (int)local_8h + 16;
-    if (!D_00DB2454) {
-        if (!local_Cj->f02) {
-            D_009E4FDA = 0;
-            D_009E4FA2 = 0;
-            D_009E4FE4 = 0xffff;
-            D_009E4FAC = 0xffff;
-            local_Cj->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    direction = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)direction + 8);
+    turned = (ScratchCorners *)((int)otherEnd + 8);
+    flagPlace = (int)turned + 16;
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            rubyTentacleCameraEyeFramesLeft = 0;
+            rubyTentacleCameraTargetFramesLeft = 0;
+            rubyTentacleCameraEyeActor = 0xffff;
+            rubyTentacleCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_009E4FDA || !D_009E4FA2) {
-            local_130n = *local_Cj->f0C;
-            local_Cj->f0C++;
-            if (local_130n & 0x40) {
-                D_009E4FD0 = (P_009E4FD0 *)&D_009E4FD8;
-                D_009E4FD4 = (P_009E4FD4 *)&D_009E4FA0;
+        while (!rubyTentacleCameraEyeFramesLeft || !rubyTentacleCameraTargetFramesLeft) {
+            scriptWord = *cameraTask->script;
+            cameraTask->script++;
+            if (scriptWord & 0x40) {
+                rubyTentacleCameraTrack = (RubyTentacleCameraTrack *)&rubyTentacleCameraEyeCommand;
+                rubyTentacleOtherCameraTrack = (RubyTentacleCameraTrack *)&rubyTentacleCameraTargetCommand;
             } else {
-                D_009E4FD0 = (P_009E4FD0 *)&D_009E4FA0;
-                D_009E4FD4 = (P_009E4FD4 *)&D_009E4FD8;
+                rubyTentacleCameraTrack = (RubyTentacleCameraTrack *)&rubyTentacleCameraTargetCommand;
+                rubyTentacleOtherCameraTrack = (RubyTentacleCameraTrack *)&rubyTentacleCameraEyeCommand;
             }
-            D_009E4FD0->f00 = local_130n & ~0xc0;
-            switch ((u32)D_009E4FD0->f00) {
+            rubyTentacleCameraTrack->command = scriptWord & ~0xc0;
+            switch ((u32)rubyTentacleCameraTrack->command) {
             case 0:
-                D_009E4FD0->f02 = func_0044B6F4((int *)((int)local_Cj + 12));
+                rubyTentacleCameraTrack->framesLeft = ReadRubyTentacleCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_009E4FD0->f10 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_009E4FD0->f12 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_009E4FD0->f14 = *local_Cj->f0C;
-                local_Cj->f0C++;
+                rubyTentacleCameraTrack->x = *cameraTask->script;
+                cameraTask->script++;
+                rubyTentacleCameraTrack->y = *cameraTask->script;
+                cameraTask->script++;
+                rubyTentacleCameraTrack->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_009E4FD0->f02 = func_0044B6F4((int *)((int)local_Cj + 12));
-                D_009E4FD0->f20 = (*local_Cj->f0C - D_009E4FD0->f10) / D_009E4FD0->f02;
-                local_Cj->f0C++;
-                D_009E4FD0->f22 = (*local_Cj->f0C - D_009E4FD0->f12) / D_009E4FD0->f02;
-                local_Cj->f0C++;
-                D_009E4FD0->f24 = (*local_Cj->f0C - D_009E4FD0->f14) / D_009E4FD0->f02;
-                local_Cj->f0C++;
+                rubyTentacleCameraTrack->framesLeft = ReadRubyTentacleCameraFrames((int *)((int)cameraTask + 12));
+                rubyTentacleCameraTrack->stepX = (*cameraTask->script - rubyTentacleCameraTrack->x) / rubyTentacleCameraTrack->framesLeft;
+                cameraTask->script++;
+                rubyTentacleCameraTrack->stepY = (*cameraTask->script - rubyTentacleCameraTrack->y) / rubyTentacleCameraTrack->framesLeft;
+                cameraTask->script++;
+                rubyTentacleCameraTrack->stepZ = (*cameraTask->script - rubyTentacleCameraTrack->z) / rubyTentacleCameraTrack->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18b->f00 = D_009E4FD4->f10 - D_009E4FD0->f10;
-                local_18b->f02 = D_009E4FD4->f12 - D_009E4FD0->f12;
-                local_18b->f04 = D_009E4FD4->f14 - D_009E4FD0->f14;
-                D_009E4FD0->f04 = func_006631F6(local_18b->f00 * local_18b->f00 + local_18b->f02 * local_18b->f02 + local_18b->f04 * local_18b->f04);
-                *(Block8 *)((char *)D_009E4FD0 + 24) = *(Block8 *)((char *)D_009E4FD0 + 16);
-                D_009E4FD0->f02 = func_0044B6F4((int *)((int)local_Cj + 12));
-                local_18b->f00 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                local_18b->f02 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                local_18b->f04 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_009E4FD0->f20 = (local_18b->f00 - D_009E4FD0->f10) / D_009E4FD0->f02;
-                D_009E4FD0->f22 = (local_18b->f02 - D_009E4FD0->f12) / D_009E4FD0->f02;
-                D_009E4FD0->f24 = (local_18b->f04 - D_009E4FD0->f14) / D_009E4FD0->f02;
-                switch (D_009E4FD4->f00) {
+                direction->x = rubyTentacleOtherCameraTrack->x - rubyTentacleCameraTrack->x;
+                direction->y = rubyTentacleOtherCameraTrack->y - rubyTentacleCameraTrack->y;
+                direction->z = rubyTentacleOtherCameraTrack->z - rubyTentacleCameraTrack->z;
+                rubyTentacleCameraTrack->progress = PsxSquareRoot0(direction->x * direction->x + direction->y * direction->y + direction->z * direction->z);
+                *(Block8 *)((char *)rubyTentacleCameraTrack + 24) = *(Block8 *)((char *)rubyTentacleCameraTrack + 16);
+                rubyTentacleCameraTrack->framesLeft = ReadRubyTentacleCameraFrames((int *)((int)cameraTask + 12));
+                direction->x = *cameraTask->script;
+                cameraTask->script++;
+                direction->y = *cameraTask->script;
+                cameraTask->script++;
+                direction->z = *cameraTask->script;
+                cameraTask->script++;
+                rubyTentacleCameraTrack->stepX = (direction->x - rubyTentacleCameraTrack->x) / rubyTentacleCameraTrack->framesLeft;
+                rubyTentacleCameraTrack->stepY = (direction->y - rubyTentacleCameraTrack->y) / rubyTentacleCameraTrack->framesLeft;
+                rubyTentacleCameraTrack->stepZ = (direction->z - rubyTentacleCameraTrack->z) / rubyTentacleCameraTrack->framesLeft;
+                switch (rubyTentacleOtherCameraTrack->command) {
                 case 2:
-                    local_20g->f00 = D_009E4FD4->f10 + D_009E4FD4->f20 * D_009E4FD0->f02;
-                    local_20g->f02 = D_009E4FD4->f12 + D_009E4FD4->f22 * D_009E4FD0->f02;
-                    local_20g->f04 = D_009E4FD4->f14 + D_009E4FD4->f24 * D_009E4FD0->f02;
+                    otherEnd->x = rubyTentacleOtherCameraTrack->x + rubyTentacleOtherCameraTrack->stepX * rubyTentacleCameraTrack->framesLeft;
+                    otherEnd->y = rubyTentacleOtherCameraTrack->y + rubyTentacleOtherCameraTrack->stepY * rubyTentacleCameraTrack->framesLeft;
+                    otherEnd->z = rubyTentacleOtherCameraTrack->z + rubyTentacleOtherCameraTrack->stepZ * rubyTentacleCameraTrack->framesLeft;
                     break;
                 default:
-                    local_20g->f00 = D_009E4FD4->f10;
-                    local_20g->f02 = D_009E4FD4->f12;
-                    local_20g->f04 = D_009E4FD4->f14;
+                    otherEnd->x = rubyTentacleOtherCameraTrack->x;
+                    otherEnd->y = rubyTentacleOtherCameraTrack->y;
+                    otherEnd->z = rubyTentacleOtherCameraTrack->z;
                 }
-                local_18b->f00 -= local_20g->f00;
-                local_18b->f02 -= local_20g->f02;
-                local_18b->f04 -= local_20g->f04;
-                D_009E4FD0->f08 = (func_006631F6(local_18b->f00 * local_18b->f00 + local_18b->f02 * local_18b->f02 + local_18b->f04 * local_18b->f04) - D_009E4FD0->f04) / D_009E4FD0->f02;
+                direction->x -= otherEnd->x;
+                direction->y -= otherEnd->y;
+                direction->z -= otherEnd->z;
+                rubyTentacleCameraTrack->progressStep = (PsxSquareRoot0(direction->x * direction->x + direction->y * direction->y + direction->z * direction->z) - rubyTentacleCameraTrack->progress) / rubyTentacleCameraTrack->framesLeft;
                 break;
             case 4:
-                D_009E4FD0->f02 = func_0044B6F4((int *)((int)local_Cj + 12));
-                local_18b->f00 = *local_Cj->f0C - D_009E4FD0->f10;
-                local_Cj->f0C++;
-                local_18b->f02 = *local_Cj->f0C - D_009E4FD0->f12;
-                local_Cj->f0C++;
-                local_18b->f04 = *local_Cj->f0C - D_009E4FD0->f14;
-                local_Cj->f0C++;
-                D_009E4FD0->f18 = (local_18b->f00 - D_009E4FD0->f20 * D_009E4FD0->f02) * 2 / (D_009E4FD0->f02 * D_009E4FD0->f02);
-                D_009E4FD0->f1A = (local_18b->f02 - D_009E4FD0->f22 * D_009E4FD0->f02) * 2 / (D_009E4FD0->f02 * D_009E4FD0->f02);
-                D_009E4FD0->f1C = (local_18b->f04 - D_009E4FD0->f24 * D_009E4FD0->f02) * 2 / (D_009E4FD0->f02 * D_009E4FD0->f02);
+                rubyTentacleCameraTrack->framesLeft = ReadRubyTentacleCameraFrames((int *)((int)cameraTask + 12));
+                direction->x = *cameraTask->script - rubyTentacleCameraTrack->x;
+                cameraTask->script++;
+                direction->y = *cameraTask->script - rubyTentacleCameraTrack->y;
+                cameraTask->script++;
+                direction->z = *cameraTask->script - rubyTentacleCameraTrack->z;
+                cameraTask->script++;
+                rubyTentacleCameraTrack->baseX = (direction->x - rubyTentacleCameraTrack->stepX * rubyTentacleCameraTrack->framesLeft) * 2 / (rubyTentacleCameraTrack->framesLeft * rubyTentacleCameraTrack->framesLeft);
+                rubyTentacleCameraTrack->baseY = (direction->y - rubyTentacleCameraTrack->stepY * rubyTentacleCameraTrack->framesLeft) * 2 / (rubyTentacleCameraTrack->framesLeft * rubyTentacleCameraTrack->framesLeft);
+                rubyTentacleCameraTrack->baseZ = (direction->z - rubyTentacleCameraTrack->stepZ * rubyTentacleCameraTrack->framesLeft) * 2 / (rubyTentacleCameraTrack->framesLeft * rubyTentacleCameraTrack->framesLeft);
                 break;
             case 5:
-                D_009E4FD0->f02 = func_0044B6F4((int *)((int)local_Cj + 12));
-                D_009E4FD0->f28 = *local_Cj->f0C;
-                local_Cj->f0C++;
-                D_009E4FD0->f04 = 0;
-                D_009E4FD0->f08 = 0x1000 / D_009E4FD0->f02;
-                D_009E4FD0->f18 = D_009E4FD0->f10;
-                D_009E4FD0->f1A = D_009E4FD0->f12;
-                D_009E4FD0->f1C = D_009E4FD0->f14;
-                D_009E4FD0->f20 = *local_Cj->f0C - D_009E4FD0->f10;
-                local_Cj->f0C++;
-                D_009E4FD0->f22 = *local_Cj->f0C - D_009E4FD0->f12;
-                local_Cj->f0C++;
-                D_009E4FD0->f24 = *local_Cj->f0C - D_009E4FD0->f14;
-                local_Cj->f0C++;
+                rubyTentacleCameraTrack->framesLeft = ReadRubyTentacleCameraFrames((int *)((int)cameraTask + 12));
+                rubyTentacleCameraTrack->easing = *cameraTask->script;
+                cameraTask->script++;
+                rubyTentacleCameraTrack->progress = 0;
+                rubyTentacleCameraTrack->progressStep = 0x1000 / rubyTentacleCameraTrack->framesLeft;
+                rubyTentacleCameraTrack->baseX = rubyTentacleCameraTrack->x;
+                rubyTentacleCameraTrack->baseY = rubyTentacleCameraTrack->y;
+                rubyTentacleCameraTrack->baseZ = rubyTentacleCameraTrack->z;
+                rubyTentacleCameraTrack->stepX = *cameraTask->script - rubyTentacleCameraTrack->x;
+                cameraTask->script++;
+                rubyTentacleCameraTrack->stepY = *cameraTask->script - rubyTentacleCameraTrack->y;
+                cameraTask->script++;
+                rubyTentacleCameraTrack->stepZ = *cameraTask->script - rubyTentacleCameraTrack->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_009E4FD0->f0C = *local_Cj->f0C++)) {
-                    D_009E4FD0->f0C = local_Cj->f14;
+                if (!(rubyTentacleCameraTrack->actor = *cameraTask->script++)) {
+                    rubyTentacleCameraTrack->actor = cameraTask->actorOrPage;
                 }
-                D_009E4FD0->f0E = *local_Cj->f0C;
-                local_Cj->f0C++;
-                func_0044B81A(D_009E4FD0->f0C, D_009E4FD0->f0E, (S_0044B81A_10 *)local_Cj->f10, (P_00BADF18 *)local_18b);
-                D_009E4FD0->f10 -= local_18b->f00;
-                D_009E4FD0->f12 -= local_18b->f02;
-                D_009E4FD0->f14 -= local_18b->f04;
+                rubyTentacleCameraTrack->bone = *cameraTask->script;
+                cameraTask->script++;
+                GetRubyTentacleScenePlace(rubyTentacleCameraTrack->actor, rubyTentacleCameraTrack->bone, (RubyTentacleSceneMatrix *)cameraTask->parentMatrix, (PointWork *)direction);
+                rubyTentacleCameraTrack->x -= direction->x;
+                rubyTentacleCameraTrack->y -= direction->y;
+                rubyTentacleCameraTrack->z -= direction->z;
                 break;
             case 7:
-                func_0044B81A(D_009E4FD0->f0C, D_009E4FD0->f0E, (S_0044B81A_10 *)local_Cj->f10, (P_00BADF18 *)local_18b);
-                D_009E4FD0->f10 += local_18b->f00;
-                D_009E4FD0->f12 += local_18b->f02;
-                D_009E4FD0->f14 += local_18b->f04;
-                D_009E4FD0->f0C = 0xffff;
+                GetRubyTentacleScenePlace(rubyTentacleCameraTrack->actor, rubyTentacleCameraTrack->bone, (RubyTentacleSceneMatrix *)cameraTask->parentMatrix, (PointWork *)direction);
+                rubyTentacleCameraTrack->x += direction->x;
+                rubyTentacleCameraTrack->y += direction->y;
+                rubyTentacleCameraTrack->z += direction->z;
+                rubyTentacleCameraTrack->actor = 0xffff;
                 break;
             case 9:
-                D_009E4FD0->f02 = func_0044B6F4((int *)((int)local_Cj + 12));
+                rubyTentacleCameraTrack->framesLeft = ReadRubyTentacleCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 8:
-                D_00BF762C = *local_Cj->f0C;
-                local_Cj->f0C++;
+                battleViewDistance = *cameraTask->script;
+                cameraTask->script++;
                 break;
             default:
-                local_Cj->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_009E4FD0 = (P_009E4FD0 *)&D_009E4FD8;
-        D_009E4FD4 = (P_009E4FD4 *)&D_009E4FA0;
-        for (local_14p = 0; local_14p < 2; local_14p++) {
-            switch ((u32)D_009E4FD0->f00) {
+        rubyTentacleCameraTrack = (RubyTentacleCameraTrack *)&rubyTentacleCameraEyeCommand;
+        rubyTentacleOtherCameraTrack = (RubyTentacleCameraTrack *)&rubyTentacleCameraTargetCommand;
+        for (trackIndex = 0; trackIndex < 2; trackIndex++) {
+            switch ((u32)rubyTentacleCameraTrack->command) {
             case 0:
                 break;
             case 4:
-                D_009E4FD0->f20 += D_009E4FD0->f18;
-                D_009E4FD0->f22 += D_009E4FD0->f1A;
-                D_009E4FD0->f24 += D_009E4FD0->f1C;
+                rubyTentacleCameraTrack->stepX += rubyTentacleCameraTrack->baseX;
+                rubyTentacleCameraTrack->stepY += rubyTentacleCameraTrack->baseY;
+                rubyTentacleCameraTrack->stepZ += rubyTentacleCameraTrack->baseZ;
             case 2:
-                D_009E4FD0->f10 += D_009E4FD0->f20;
-                D_009E4FD0->f12 += D_009E4FD0->f22;
-                D_009E4FD0->f14 += D_009E4FD0->f24;
+                rubyTentacleCameraTrack->x += rubyTentacleCameraTrack->stepX;
+                rubyTentacleCameraTrack->y += rubyTentacleCameraTrack->stepY;
+                rubyTentacleCameraTrack->z += rubyTentacleCameraTrack->stepZ;
                 break;
             case 3:
-                D_009E4FD0->f18 += D_009E4FD0->f20;
-                D_009E4FD0->f1A += D_009E4FD0->f22;
-                D_009E4FD0->f1C += D_009E4FD0->f24;
-                D_009E4FD0->f04 += D_009E4FD0->f08;
-                *(int *)local_8h = D_009E4FD4->f10 - D_009E4FD0->f18;
-                *(int *)((char *)local_8h + 4) = D_009E4FD4->f12 - D_009E4FD0->f1A;
-                *(int *)((char *)local_8h + 8) = D_009E4FD4->f14 - D_009E4FD0->f1C;
-                func_00663433((P_00A21A58 *)local_8h, local_18b);
-                D_009E4FD0->f10 = D_009E4FD4->f10 - (local_18b->f00 * D_009E4FD0->f04 >> 12);
-                D_009E4FD0->f12 = D_009E4FD4->f12 - (local_18b->f02 * D_009E4FD0->f04 >> 12);
-                D_009E4FD0->f14 = D_009E4FD4->f14 - (local_18b->f04 * D_009E4FD0->f04 >> 12);
+                rubyTentacleCameraTrack->baseX += rubyTentacleCameraTrack->stepX;
+                rubyTentacleCameraTrack->baseY += rubyTentacleCameraTrack->stepY;
+                rubyTentacleCameraTrack->baseZ += rubyTentacleCameraTrack->stepZ;
+                rubyTentacleCameraTrack->progress += rubyTentacleCameraTrack->progressStep;
+                *(int *)turned = rubyTentacleOtherCameraTrack->x - rubyTentacleCameraTrack->baseX;
+                *(int *)((char *)turned + 4) = rubyTentacleOtherCameraTrack->y - rubyTentacleCameraTrack->baseY;
+                *(int *)((char *)turned + 8) = rubyTentacleOtherCameraTrack->z - rubyTentacleCameraTrack->baseZ;
+                PsxVectorNormalS((EffectScratchWork *)turned, direction);
+                rubyTentacleCameraTrack->x = rubyTentacleOtherCameraTrack->x - (direction->x * rubyTentacleCameraTrack->progress >> 12);
+                rubyTentacleCameraTrack->y = rubyTentacleOtherCameraTrack->y - (direction->y * rubyTentacleCameraTrack->progress >> 12);
+                rubyTentacleCameraTrack->z = rubyTentacleOtherCameraTrack->z - (direction->z * rubyTentacleCameraTrack->progress >> 12);
                 break;
             case 5:
-                D_009E4FD0->f04 += D_009E4FD0->f08;
-                local_4i = D_009E4FD0->f04;
-                local_4i = func_0044B72E(local_4i, D_009E4FD0->f28);
-                D_009E4FD0->f10 = D_009E4FD0->f18 + (D_009E4FD0->f20 * local_4i >> 12);
-                D_009E4FD0->f12 = D_009E4FD0->f1A + (D_009E4FD0->f22 * local_4i >> 12);
-                D_009E4FD0->f14 = D_009E4FD0->f1C + (D_009E4FD0->f24 * local_4i >> 12);
+                rubyTentacleCameraTrack->progress += rubyTentacleCameraTrack->progressStep;
+                progress = rubyTentacleCameraTrack->progress;
+                progress = EaseRubyTentacleProgress(progress, rubyTentacleCameraTrack->easing);
+                rubyTentacleCameraTrack->x = rubyTentacleCameraTrack->baseX + (rubyTentacleCameraTrack->stepX * progress >> 12);
+                rubyTentacleCameraTrack->y = rubyTentacleCameraTrack->baseY + (rubyTentacleCameraTrack->stepY * progress >> 12);
+                rubyTentacleCameraTrack->z = rubyTentacleCameraTrack->baseZ + (rubyTentacleCameraTrack->stepZ * progress >> 12);
             }
-            D_009E4FD0->f02--;
-            D_009E4FD0 = (P_009E4FD0 *)&D_009E4FA0;
-            D_009E4FD4 = (P_009E4FD4 *)&D_009E4FD8;
+            rubyTentacleCameraTrack->framesLeft--;
+            rubyTentacleCameraTrack = (RubyTentacleCameraTrack *)&rubyTentacleCameraTargetCommand;
+            rubyTentacleOtherCameraTrack = (RubyTentacleCameraTrack *)&rubyTentacleCameraEyeCommand;
         }
     }
-    if (local_Cj->f10) {
-        if (D_009E4FD8 != 9) {
-            func_00663133(local_Cj->f10);
-            func_006631C7((S_00660E0B_8 *)local_Cj->f10);
-            if (D_009E4FE4 == -1) {
-                func_0066298C((P_009E5084 *)&D_009E4FE8, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+    if (cameraTask->parentMatrix) {
+        if (rubyTentacleCameraEyeCommand != 9) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (rubyTentacleCameraEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&rubyTentacleCameraEyeX, (EffectScratchWork *)turned, &flag);
             } else {
-                func_0044B81A(D_009E4FE4, D_009E4FE6, (S_0044B81A_10 *)local_Cj->f10, (P_00BADF18 *)local_18b);
-                local_18b->f00 += D_009E4FE8;
-                local_18b->f02 += D_009E4FEA;
-                local_18b->f04 += D_009E4FEC;
-                func_00663133(local_Cj->f10);
-                func_006631C7((S_00660E0B_8 *)local_Cj->f10);
-                func_0066298C(local_18b, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+                GetRubyTentacleScenePlace(rubyTentacleCameraEyeActor, rubyTentacleCameraEyeBone, (RubyTentacleSceneMatrix *)cameraTask->parentMatrix, (PointWork *)direction);
+                direction->x += rubyTentacleCameraEyeX;
+                direction->y += rubyTentacleCameraEyeY;
+                direction->z += rubyTentacleCameraEyeZ;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+                PsxRotTrans(direction, (EffectScratchWork *)turned, &flag);
             }
-            D_00BE3808 = local_8h->f00;
-            D_00BE380A = local_8h->f04;
-            D_00BE380C = local_8h->f08;
+            cameraEyeX = turned->corner0X;
+            cameraEyeY = turned->corner0Z;
+            cameraEyeZ = turned->corner1X;
         }
-        if (D_009E4FA0 != 9) {
-            if (D_009E4FAC == -1) {
-                func_0066298C((P_009E5084 *)&D_009E4FB0, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+        if (rubyTentacleCameraTargetCommand != 9) {
+            if (rubyTentacleCameraTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&rubyTentacleCameraTargetX, (EffectScratchWork *)turned, &flag);
             } else {
-                func_0044B81A(D_009E4FAC, D_009E4FAE, (S_0044B81A_10 *)local_Cj->f10, (P_00BADF18 *)local_18b);
-                local_18b->f00 += D_009E4FB0;
-                local_18b->f02 += D_009E4FB2;
-                local_18b->f04 += D_009E4FB4;
-                func_00663133(local_Cj->f10);
-                func_006631C7((S_00660E0B_8 *)local_Cj->f10);
-                func_0066298C(local_18b, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
+                GetRubyTentacleScenePlace(rubyTentacleCameraTargetActor, rubyTentacleCameraTargetBone, (RubyTentacleSceneMatrix *)cameraTask->parentMatrix, (PointWork *)direction);
+                direction->x += rubyTentacleCameraTargetX;
+                direction->y += rubyTentacleCameraTargetY;
+                direction->z += rubyTentacleCameraTargetZ;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+                PsxRotTrans(direction, (EffectScratchWork *)turned, &flag);
             }
-            D_00BEC850 = local_8h->f00;
-            D_00BEC852 = local_8h->f04;
-            D_00BEC854 = local_8h->f08;
+            cameraTargetX = turned->corner0X;
+            cameraTargetY = turned->corner0Z;
+            cameraTargetZ = turned->corner1X;
         }
     } else {
-        if (D_009E4FD8 != 9) {
-            *(int *)&D_00BE3808 = D_009E4FE8;
-            *(int *)&D_00BE380C = D_009E4FEC;
+        if (rubyTentacleCameraEyeCommand != 9) {
+            *(int *)&cameraEyeX = rubyTentacleCameraEyeX;
+            *(int *)&cameraEyeZ = rubyTentacleCameraEyeZ;
         }
-        if (D_009E4FA0 != 9) {
-            *(int *)&D_00BEC850 = D_009E4FB0;
-            *(int *)&D_00BEC854 = D_009E4FB4;
+        if (rubyTentacleCameraTargetCommand != 9) {
+            *(int *)&cameraTargetX = rubyTentacleCameraTargetX;
+            *(int *)&cameraTargetZ = rubyTentacleCameraTargetZ;
         }
     }
 }
 
-/* @draft 0x0044B6F4 ff7 func_0044B6F4 */
-s16 func_0044B6F4(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script of the coming of Ruby WEAPON's
+ *      tentacles.
+ * HOW: A word below 0 is not the number itself but picks one of the values kept for the script.
+ *      Nothing sets those values.
+ * Entry: the address of the script pointer, which moves on by one word.
+ * Exit: the number of frames. */
+/* @implements 0x0044B6F4 ff7 ReadRubyTentacleCameraFrames */
+s16 ReadRubyTentacleCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_009E4F86[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = rubyTentacleCameraScriptValues[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x0044B72E ff7 func_0044B72E */
-int func_0044B72E(int arg0, int arg1)
+/* WHAT IT DOES: Bends an even progress so that a movement of the coming of Ruby WEAPON's
+ *      tentacles ends or starts softly.
+ * HOW: Puts the progress through a quarter of a sine as often as the high byte of the strength
+ *      says, and mixes the result with the even progress by the low byte. Above 0 the movement
+ *      slows down at its end, below 0 it starts slowly. With strength 0 the part comes back as
+ *      it is.
+ * Entry: the progress, 0x1000 being the whole; the strength.
+ * Exit: the new progress. */
+/* @implements 0x0044B72E ff7 EaseRubyTentacleProgress */
+int EaseRubyTentacleProgress(int progress, int strength)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int evenProgress;
+    int weight;
+    int i;
 
-    local_Cb = arg0;
-    if (arg1 > 0) {
-        local_8 = arg1 >> 8;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    evenProgress = progress;
+    if (strength > 0) {
+        weight = strength >> 8;
+        for (i = 0; i < weight; i++) {
+            progress = PsxSin(progress / 4);
         }
-    } else if (arg1 < 0) {
-        arg1 = -arg1;
-        local_8 = arg1 >> 8;
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    } else if (strength < 0) {
+        strength = -strength;
+        weight = strength >> 8;
+        progress = 0x1000 - progress;
+        for (i = 0; i < weight; i++) {
+            progress = PsxSin(progress / 4);
         }
-        arg0 = 0x1000 - arg0;
+        progress = 0x1000 - progress;
     } else {
-        return arg0;
+        return progress;
     }
-    local_8 = (arg1 & 0xff) + 1;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    weight = (strength & 0xff) + 1;
+    progress = progress * weight + evenProgress * (256 - weight) >> 8;
+    return progress;
 }
 
-/* @draft 0x0044B81A ff7 func_0044B81A */
-void func_0044B81A(int arg0, int arg1, S_0044B81A_10 *arg2, P_00BADF18 *arg3)
+/* WHAT IT DOES: Gives the place of an actor, or of one of its bones, as seen from the
+ *      tentacles' scene.
+ * HOW: Takes off the place of the scene and turns the rest back by the scene's matrix. The
+ *      shift of the matrix is read as short words.
+ * Entry: the actor, the bone or -1 for the actor's own place, the matrix of the scene, the
+ *        vector for the result.
+ * Exit: nothing; the vector is set. */
+/* @implements 0x0044B81A ff7 GetRubyTentacleScenePlace */
+void GetRubyTentacleScenePlace(int actor, int bone, RubyTentacleSceneMatrix *sceneMatrix, PointWork *place)
 {
-    int local_20m[8];
+    int inverse[8];
 
-    if (arg1 != -1) {
-        func_005D2D70(arg0, arg1, arg3);
+    if (bone != -1) {
+        GetActorBonePosition(actor, bone, place);
     } else {
-        arg3->f00 = D_00BD2828[arg0].f166;
-        arg3->f02 = D_00BD2828[arg0].f168;
-        arg3->f04 = D_00BD2828[arg0].f16A;
+        place->x = battleActorStates[actor].x;
+        place->y = battleActorStates[actor].y;
+        place->z = battleActorStates[actor].z;
     }
-    arg3->f00 -= arg2->f12;
-    arg3->f02 -= arg2->f16;
-    arg3->f04 -= arg2->f1A;
-    func_00663251((int)arg2, (S_00663133_8 *)(int)local_20m);
-    func_006617FF((S_005D2B8F_C *)(int)local_20m, (P_009E5084 *)arg3, arg3);
+    place->x -= sceneMatrix->shiftX;
+    place->y -= sceneMatrix->shiftY;
+    place->z -= sceneMatrix->shiftZ;
+    PsxTransposeMatrix((int)sceneMatrix, (PsxTurnMatrix *)inverse);
+    PsxApplyMatrixSV((PsxMatrix *)inverse, (EffectScratchVector *)place, place);
 }
 
-/* @draft 0x0044B8E5 ff7 func_0044B8E5 */
-void func_0044B8E5(void)
+/* WHAT IT DOES: Task that leads the coming of the tentacles: it starts every part of the scene
+ *      at its time.
+ * HOW: Frame 0: the ground of the stage is copied into textures. Frame 1: the camera shakes and
+ *      smoke rises at the two places. Frame 11: the ground bulges. Frame 39: actors 5 and 6
+ *      shoot up. Frame 84: the camera goes to its first fixed place, and textures and model
+ *      file are freed. It stands still while the battle is paused. The part in if (0) is left
+ *      out by the compiler: it would show the copied ground on the screen for testing.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the parts of the scene are started. */
+/* @implements 0x0044B8E5 ff7 LeadRubyTentacleRise */
+void LeadRubyTentacleRise(void)
 {
-    int local_2C;
-    int local_28h;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    int local_14p;
-    int local_10a;
-    S_0044B8E5_mC *local_Cj;
-    S_0044B8E5_m8 *local_8h;
-    int local_4i;
+    int testHeight;
+    int testTopHeld;
+    int testY;
+    int testX;
+    int thisTestLeft;
+    int ownTestCorner;
+    int testColour;
+    int curTestWidth;
+    EffectTask *mySmoke;
+    EffectTask *theScene;
+    int time;
 
-    local_8h = (S_0044B8E5_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_009E5008, (S_00660E0B_8 *)D_009E4F68);
-    if (D_00DB2454) {
+    theScene = &effectTasks[currentEffectTask];
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&rubyTentacleSceneMatrix, (PsxMatrixNode *)rubyTentacleToCamera);
+    if (battlePaused) {
         return;
     }
     if (0) {
-        local_20g = D_009E5070 % 512;
-        D_009E5070++;
-        local_24f = 100;
-        local_10a = 256;
-        local_2C = 256;
-        local_18b = 0;
-        local_1Ch = 0;
-        local_28h = 0;
-        local_14p = -1;
-        if (func_00429924(D_007D8930)) {
-            func_00669D29(local_20g, local_24f, local_10a, local_2C, local_18b, local_1Ch, local_28h, 0x3f800000, local_14p, 0, func_00429924(D_007D8930));
+        testX = rubyTentacleTestStep % 512;
+        rubyTentacleTestStep++;
+        testY = 100;
+        curTestWidth = 256;
+        testHeight = 256;
+        ownTestCorner = 0;
+        thisTestLeft = 0;
+        testTopHeld = 0;
+        testColour = -1;
+        if (GetEffectTexture(rubyTentacleQuadTexture)) {
+            AddFlatTexturedRect(testX, testY, curTestWidth, testHeight, ownTestCorner, thisTestLeft, testTopHeld, 0x3f800000, testColour, 0, GetEffectTexture(rubyTentacleQuadTexture));
         }
     }
-    local_4i = local_8h->f02;
-    if (local_4i < 1) {
-        if (!local_4i) {
-            func_0044BD56();
+    time = theScene->frame;
+    if (time < 1) {
+        if (!time) {
+            ViewRubyTentacleGround();
         }
     } else {
-        local_4i--;
-        if (local_4i < 10) {
-            if (!local_4i) {
-                func_0044BBDE(50, 0, 10, 0);
-                local_Cj = (S_0044B8E5_mC *)(func_005BEBC0((int)func_0044E343) * 32 + (int)&D_00BECDC8[0].f00);
-                local_Cj->f04 = 0x9c4;
-                local_Cj->f08 = 0xf254;
-                local_Cj = (S_0044B8E5_mC *)(func_005BEBC0((int)func_0044E343) * 32 + (int)&D_00BECDC8[0].f00);
-                local_Cj->f04 = 0xf63c;
-                local_Cj->f08 = 0xf254;
-                func_005BFF63(32, 64, 332);
+        time--;
+        if (time < 10) {
+            if (!time) {
+                ShakeRubyTentacleCamera(50, 0, 10, 0);
+                mySmoke = &effectTasks[StartEffectTask((int)SmokeRubyTentacleRiseTask)];
+                mySmoke->x = 0x9c4;
+                mySmoke->z = 0xf254;
+                mySmoke = &effectTasks[StartEffectTask((int)SmokeRubyTentacleRiseTask)];
+                mySmoke->x = 0xf63c;
+                mySmoke->z = 0xf254;
+                PlayEffectSound(32, 64, 332);
             }
         } else {
-            local_4i -= 10;
-            if (local_4i < 28) {
-                if (!local_4i) {
-                    local_Cj = (S_0044B8E5_mC *)(func_005BEBC0((int)func_0044C035) * 32 + (int)&D_00BECDC8[0].f00);
-                    func_0044BBDE(20, 0, 28, 15);
+            time -= 10;
+            if (time < 28) {
+                if (!time) {
+                    mySmoke = &effectTasks[StartEffectTask((int)BulgeRubyTentacleGroundTask)];
+                    ShakeRubyTentacleCamera(20, 0, 28, 15);
                 }
             } else {
-                local_4i -= 28;
-                if (local_4i < 15) {
-                    if (!local_4i) {
-                        func_005BFCAE(96, 0, 0, (int)func_0044DB0B);
-                        func_005BFF63(32, 64, 338);
+                time -= 28;
+                if (time < 15) {
+                    if (!time) {
+                        ForEachTarget(96, 0, 0, (int)RaiseRubyTentacle);
+                        PlayEffectSound(32, 64, 338);
                     }
                 } else {
-                    local_4i -= 15;
-                    if (local_4i < 30) {
+                    time -= 15;
+                    if (time < 30) {
                     } else {
-                        local_8h->f00 = 0xffff;
-                        D_00BEC99C = 0;
-                        D_00BEE1D8 = 1;
-                        if (D_007D892C >= 0) {
-                            func_00429868(D_007D892C);
-                            D_007D892C = -1;
+                        theScene->state = 0xffff;
+                        cinematicEffectActive = 0;
+                        fixedCameraNumber = 1;
+                        if (rubyTentacleTriangleTexture >= 0) {
+                            ReleaseEffectTexture(rubyTentacleTriangleTexture);
+                            rubyTentacleTriangleTexture = -1;
                         }
-                        if (D_007D8930 >= 0) {
-                            func_00429868(D_007D8930);
-                            D_007D8930 = -1;
+                        if (rubyTentacleQuadTexture >= 0) {
+                            ReleaseEffectTexture(rubyTentacleQuadTexture);
+                            rubyTentacleQuadTexture = -1;
                         }
-                        func_0065F610((int)D_009E4FCC, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 838);
-                        func_0065F610((int)D_009E4F9C, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 839);
-                        D_009E4FCC = 0;
-                        D_009E4F9C = 0;
+                        FreeMemory(rubyTentacleMeshes, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 838);
+                        FreeMemory((int)rubyTentacleFile, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 839);
+                        rubyTentacleMeshes = 0;
+                        rubyTentacleFile = 0;
                         return;
                     }
                 }
             }
         }
     }
-    local_8h->f02++;
+    theScene->frame++;
 }
 
-/* @draft 0x0044BBDE ff7 func_0044BBDE */
-void func_0044BBDE(s16 arg0, s16 arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Starts a shaking of the camera in the tentacles' scenes.
+ * HOW: Starts a task and gives it the four values.
+ * Entry: the strength, the frames it grows, the frames it stays, the frames it dies down.
+ * Exit: nothing; the task is running. */
+/* @implements 0x0044BBDE ff7 ShakeRubyTentacleCamera */
+void ShakeRubyTentacleCamera(s16 strength, s16 growFrames, s16 holdFrames, s16 fadeFrames)
 {
-    S_0044BBDE_m4 *local_4i;
+    EffectTask *shake;
 
-    local_4i = (S_0044BBDE_m4 *)(func_005BEBC0((int)func_0044BC2D) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
-    local_4i->f08 = arg2;
-    local_4i->f0A = arg3;
+    shake = &effectTasks[StartEffectTask((int)ShakeRubyTentacleCameraTask)];
+    shake->x = strength;
+    shake->y = growFrames;
+    shake->z = holdFrames;
+    shake->valueA = fadeFrames;
 }
 
-/* @draft 0x0044BC2D ff7 func_0044BC2D */
-void func_0044BC2D(void)
+/* WHAT IT DOES: Task that shakes the camera up and down.
+ * HOW: The strength grows evenly, stays and dies down evenly. The offset of the camera is plus
+ *      the strength in odd frames and minus in even ones, and 0 at the end.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the offset of the camera is set. */
+/* @implements 0x0044BC2D ff7 ShakeRubyTentacleCameraTask */
+void ShakeRubyTentacleCameraTask(void)
 {
-    int local_10i;
-    S_0044BC2D_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int theProgress;
+    EffectTask *shake;
+    int time;
+    int strengthNow;
 
-    local_Cd = (S_0044BC2D_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    shake = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_8e = local_Cd->f02;
-        if (local_8e < local_Cd->f06) {
-            local_10i = (local_8e << 12) / local_Cd->f06;
-            local_4i = local_Cd->f04 * local_10i >> 12;
+        time = shake->frame;
+        if (time < shake->y) {
+            theProgress = (time << 12) / shake->y;
+            strengthNow = shake->x * theProgress >> 12;
         } else {
-            local_8e -= local_Cd->f06;
-            if (local_8e < local_Cd->f08) {
-                local_4i = local_Cd->f04;
+            time -= shake->y;
+            if (time < shake->z) {
+                strengthNow = shake->x;
             } else {
-                local_8e -= local_Cd->f08;
-                if (local_8e < local_Cd->f0A) {
-                    local_10i = (local_8e << 12) / local_Cd->f0A;
-                    local_4i = local_Cd->f04 * (0x1000 - local_10i) >> 12;
+                time -= shake->z;
+                if (time < shake->valueA) {
+                    theProgress = (time << 12) / shake->valueA;
+                    strengthNow = shake->x * (0x1000 - theProgress) >> 12;
                 } else {
-                    local_Cd->f00 = 0xffff;
-                    D_00BEE208 = 0;
+                    shake->state = 0xffff;
+                    cameraShakeY = 0;
                     return;
                 }
             }
         }
-        D_00BEE208 = local_Cd->f02 & 1 ? local_4i : -local_4i;
-        local_Cd->f02++;
+        cameraShakeY = shake->frame & 1 ? strengthNow : -strengthNow;
+        shake->frame++;
     }
 }
 
-/* @draft 0x0044BD56 ff7 func_0044BD56 */
-void func_0044BD56(void)
+/* WHAT IT DOES: Sets the view for the picture of the ground from above that is laid on the
+ *      bulging ground.
+ * HOW: Copies a part of the screen of 64 by 128 pixels, or 128 by 255 in the high resolution.
+ *      The view is moved by the scene's place along z, whose sign depends on the turn of the
+ *      scene.
+ * Entry: nothing.
+ * Exit: nothing; the copy is asked for. */
+/* @implements 0x0044BD56 ff7 ViewRubyTentacleGround */
+void ViewRubyTentacleGround(void)
 {
-    int local_20m[8];
+    int view[8];
 
-    if (D_0099E20C != 2) {
-        D_007D89F0 = D_0099C3FC;
-        D_007D89F2 = D_0099C400;
-        D_007D89F4 = 64;
-        D_007D89F6 = 128;
+    if (battleResolutionMode != 2) {
+        rubyTentacleCopyLeft = battleViewX;
+        rubyTentacleCopyTop = battleViewY;
+        rubyTentacleCopyWidth = 64;
+        rubyTentacleCopyHeight = 128;
     } else {
-        D_007D89F0 = D_0099C3FC;
-        D_007D89F2 = D_0099C400;
-        D_007D89F4 = 128;
-        D_007D89F6 = 255;
+        rubyTentacleCopyLeft = battleViewX;
+        rubyTentacleCopyTop = battleViewY;
+        rubyTentacleCopyWidth = 128;
+        rubyTentacleCopyHeight = 255;
     }
-    D_007D89E0 = D_009E5008;
-    D_007D89D0 = D_007D89E0;
-    if (*(s16 *)&D_009E502A) {
-        D_007D89EA = D_009E5022;
+    rubyTentacleViewScaleZ = rubyTentacleSceneMatrix;
+    rubyTentacleViewScaleX = rubyTentacleViewScaleZ;
+    if (*(s16 *)&rubyTentacleSceneTurnY) {
+        rubyTentacleViewZ = rubyTentacleSceneZ;
     } else {
-        D_007D89EA = -D_009E5022;
+        rubyTentacleViewZ = -rubyTentacleSceneZ;
     }
-    func_00661945((S_005D2B8F_C *)D_007D89B0, (char *)&D_007D89D0, (S_00660E0B_8 *)(int)local_20m);
-    func_0044BE2D((S_00663133_8 *)(int)local_20m, (S_0044BE2D_C *)&D_007D89F0);
+    PsxCompMatrix((PsxMatrix *)rubyTentacleDownView, (char *)&rubyTentacleViewScaleX, (PsxMatrixNode *)view);
+    CopyRubyTentacleGround((PsxTurnMatrix *)view, (PsxShortVector *)&rubyTentacleCopyLeft);
 }
 
-/* @draft 0x0044BE2D ff7 func_0044BE2D */
-void func_0044BE2D(S_00663133_8 *arg0, S_0044BE2D_C *arg1)
+/* WHAT IT DOES: Asks for two textures with the ground of the stage as seen from above.
+ * HOW: Draws the second part of the stage into two texture places, one for triangles and one
+ *      for quads. The first keep kind that is set is replaced at once.
+ * Entry: the matrix of the view, the part of the screen to copy.
+ * Exit: nothing; the numbers of the textures are noted. */
+/* @implements 0x0044BE2D ff7 CopyRubyTentacleGround */
+void CopyRubyTentacleGround(PsxTurnMatrix *viewMatrix, PsxShortVector *copyArea)
 {
-    S_00428FFC_mC *local_8a;
-    S_004A9F41_m10 *local_4i;
+    int theStage;
+    PictureCopyRequest *request;
 
-    func_00663133(arg0);
-    func_006631C7((S_00660E0B_8 *)arg0);
-    if (D_0099F688 && *(int *)D_0099F688) {
-        local_8a = (S_00428FFC_mC *)*(int *)D_0099F688;
-        local_4i = func_0042989E();
-        if (local_4i) {
-            local_4i->f00 = 1;
-            local_4i->f04 = func_005E37AE(1, local_8a);
-            func_006612A9(arg0, (S_006612A9_C *)((int)local_4i + 136));
-            local_4i->fC8 = 0;
-            local_4i->fCC = 4;
-            local_4i->fD0 = 1;
-            local_4i->fD0 = 4;
-            local_4i->fDC = arg1->f00;
-            local_4i->fE0 = arg1->f02;
-            local_4i->fE4 = arg1->f04;
-            local_4i->fE8 = arg1->f06;
-            local_4i->f10C = 1;
-            local_4i->f110 = 1;
-            D_007D892C = local_4i->f114;
+    PsxSetRotMatrix(viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    if (battleResources && *(int *)battleResources) {
+        theStage = *(int *)battleResources;
+        request = TakeEffectTexture();
+        if (request) {
+            request->source = 1;
+            request->model = GetStagePart(1, theStage);
+            PsxMatrixToTransposedFloat(viewMatrix, (Matrix4 *)((int)request + 136));
+            request->colourKeyOn = 0;
+            request->textureKind = 4;
+            request->blendKind = 1;
+            request->blendKind = 4;
+            request->left = copyArea->x;
+            request->top = copyArea->y;
+            request->width = copyArea->z;
+            request->height = copyArea->height;
+            request->stepX = 1;
+            request->stepY = 1;
+            rubyTentacleTriangleTexture = request->slot;
         }
-        local_4i = func_0042989E();
-        if (local_4i) {
-            local_4i->f00 = 1;
-            local_4i->f04 = func_005E37AE(1, local_8a);
-            func_006612A9(arg0, (S_006612A9_C *)((int)local_4i + 136));
-            local_4i->fC8 = 0;
-            local_4i->fCC = 12;
-            local_4i->fD0 = 1;
-            local_4i->fD0 = 4;
-            local_4i->fDC = arg1->f00;
-            local_4i->fE0 = arg1->f02;
-            local_4i->fE4 = arg1->f04;
-            local_4i->fE8 = arg1->f06;
-            local_4i->f10C = 1;
-            local_4i->f110 = 1;
-            D_007D8930 = local_4i->f114;
+        request = TakeEffectTexture();
+        if (request) {
+            request->source = 1;
+            request->model = GetStagePart(1, theStage);
+            PsxMatrixToTransposedFloat(viewMatrix, (Matrix4 *)((int)request + 136));
+            request->colourKeyOn = 0;
+            request->textureKind = 12;
+            request->blendKind = 1;
+            request->blendKind = 4;
+            request->left = copyArea->x;
+            request->top = copyArea->y;
+            request->width = copyArea->z;
+            request->height = copyArea->height;
+            request->stepX = 1;
+            request->stepY = 1;
+            rubyTentacleQuadTexture = request->slot;
         }
     }
 }
 
-/* @draft 0x0044C035 ff7 func_0044C035 */
-void func_0044C035(void)
+/* WHAT IT DOES: Task that draws the ground as it bulges where the two tentacles will break
+ *      through.
+ * HOW: For 28 frames the corners go through seven shapes, four frames for each, and come out of
+ *      a grey fade while smoke rises from them; then the last shape stays for 45 frames. The
+ *      mesh is drawn twice, once on each side of the middle, the first one mirrored and turned
+ *      the other way.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the ground is drawn. */
+/* @implements 0x0044C035 ff7 BulgeRubyTentacleGroundTask */
+void BulgeRubyTentacleGroundTask(void)
 {
-    s16 local_30k;
-    s16 local_2Cl[2];
-    int unused_28a;
-    s16 local_24d;
-    int local_20e[2];
-    int local_18c[2];
-    int local_10a;
-    S_0044C035_mC *local_Ci;
-    int local_8h;
-    int local_4i;
+    s16 matrix;
+    s16 theMatrixTurn[2];
+    int notUsed;
+    s16 matrixCornerUsed;
+    int placeXY[2];
+    int placeZ[2];
+    int progress;
+    EffectTask *taskNow;
+    int time;
+    int curStep;
 
-    local_Ci = (S_0044C035_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_00DB2454) {
-        local_8h = local_Ci->f02;
-        if (local_8h < 28) {
-            local_10a = (local_8h << 12) / 28;
-            local_4i = local_8h % 4;
-            if (!local_4i) {
-                func_0044D5FE((int *)D_007CE6B8, (S_0044D69B_C *)D_007D8A24[local_8h / 4], (S_0044D5FE_10 *)D_009E44C0);
+    taskNow = &effectTasks[currentEffectTask];
+    if (!battlePaused) {
+        time = taskNow->frame;
+        if (time < 28) {
+            progress = (time << 12) / 28;
+            curStep = time % 4;
+            if (!curStep) {
+                StartRubyTentacleShape((int *)rubyTentacleGroundMesh, (RubyTentacleShapeCorner *)rubyTentacleShapes[time / 4], (RubyTentacleShapeDifference *)rubyTentacleDifferences);
             }
-            func_0044D69B((int *)D_007CE6B8, (S_0044D69B_C *)D_007D8A24[local_8h / 4], (S_0044D69B_10 *)D_009E44C0, (local_4i + 1 << 12) / 4);
-            D_007D8A1A = 0x1000 - local_10a;
-            func_0044D75B();
+            MixRubyTentacleShape((int *)rubyTentacleGroundMesh, (RubyTentacleShapeCorner *)rubyTentacleShapes[time / 4], (RubyTentacleShapeDifference *)rubyTentacleDifferences, (curStep + 1 << 12) / 4);
+            rubyTentacleGroundFade = 0x1000 - progress;
+            SmokeRubyTentacleGround();
         } else {
-            local_8h -= 28;
-            if (local_8h < 45) {
-                D_007D8A1A = 0;
+            time -= 28;
+            if (time < 45) {
+                rubyTentacleGroundFade = 0;
             } else {
-                local_Ci->f00 = 0xffff;
+                taskNow->state = 0xffff;
                 return;
             }
         }
-        local_Ci->f02++;
+        taskNow->frame++;
     }
-    func_00662E1F(128, 128, 128);
-    D_009E5032 = 128;
-    func_00662598((P_009E5084 *)&D_009E5030, (S_005D2B8F_C *)(int)&local_30k);
-    func_00662E50((S_005D2B8F_C *)(int)&local_30k, (P_00A97BB4 *)D_007D8A40);
-    *(int *)((char *)local_20e + 2) = -1000;
-    *(int *)((char *)local_20e + 6) = 0;
-    *(int *)((char *)local_18c + 2) = 0;
-    func_00661945((S_005D2B8F_C *)D_009E4F68, (char *)(int)&local_30k, (S_00660E0B_8 *)(int)&local_30k);
-    local_30k = -local_30k;
-    local_2Cl[1] = -local_2Cl[1];
-    local_24d = -local_24d;
-    func_00663133((S_00663133_8 *)(int)&local_30k);
-    func_006631C7((S_00660E0B_8 *)(int)&local_30k);
-    D_007D8A14 |= 1;
-    func_00666D40();
-    func_00666D6A(9, 4, func_00429924(D_007D892C));
-    func_00666D6A(9, 1, func_00429924(D_007D892C));
-    func_00666D6A(11, 4, func_00429924(D_007D8930));
-    func_00666D6A(11, 1, func_00429924(D_007D8930));
-    D_00BEC990 = func_0044C3A9((S_0044C3A9_8 *)D_007D8A10, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    D_009E5032 = 0xff80;
-    func_00662598((P_009E5084 *)&D_009E5030, (S_005D2B8F_C *)(int)&local_30k);
-    func_00662E50((S_005D2B8F_C *)(int)&local_30k, (P_00A97BB4 *)D_007D8A40);
-    *(int *)((char *)local_20e + 2) = 1000;
-    *(int *)((char *)local_20e + 6) = 0;
-    *(int *)((char *)local_18c + 2) = 0;
-    func_00661945((S_005D2B8F_C *)D_009E4F68, (char *)(int)&local_30k, (S_00660E0B_8 *)(int)&local_30k);
-    func_00663133((S_00663133_8 *)(int)&local_30k);
-    func_006631C7((S_00660E0B_8 *)(int)&local_30k);
-    D_007D8A14 &= ~0x1;
-    func_00666D40();
-    func_00666D6A(9, 4, func_00429924(D_007D892C));
-    func_00666D6A(9, 1, func_00429924(D_007D892C));
-    func_00666D6A(11, 4, func_00429924(D_007D8930));
-    func_00666D6A(11, 1, func_00429924(D_007D8930));
-    D_00BEC990 = func_0044CC8B((S_0044CC8B_8 *)D_007D8A10, D_00BD27D8 + 112, 12, (int)D_00BEC990);
+    PsxSetFarColour(128, 128, 128);
+    rubyTentacleGroundTurnY = 128;
+    PsxRotMatrixYXZ((EffectScratchVector *)&rubyTentacleGroundTurnX, (PsxMatrix *)&matrix);
+    PsxScaleMatrix((PsxMatrix *)&matrix, (ScaleWork *)rubyTentacleGroundScale);
+    *(int *)((char *)placeXY + 2) = -1000;
+    *(int *)((char *)placeXY + 6) = 0;
+    *(int *)((char *)placeZ + 2) = 0;
+    PsxCompMatrix((PsxMatrix *)rubyTentacleToCamera, (char *)&matrix, (PsxMatrixNode *)&matrix);
+    matrix = -matrix;
+    theMatrixTurn[1] = -theMatrixTurn[1];
+    matrixCornerUsed = -matrixCornerUsed;
+    PsxSetRotMatrix((PsxTurnMatrix *)&matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&matrix);
+    rubyTentacleGroundFlags |= 1;
+    UpdateGteMatrices();
+    SetPrimitiveSprite(9, 4, (int)GetEffectTexture(rubyTentacleTriangleTexture));
+    SetPrimitiveSprite(9, 1, (int)GetEffectTexture(rubyTentacleTriangleTexture));
+    SetPrimitiveSprite(11, 4, (int)GetEffectTexture(rubyTentacleQuadTexture));
+    SetPrimitiveSprite(11, 1, (int)GetEffectTexture(rubyTentacleQuadTexture));
+    battlePacketPointer = (PsxTexturedPacket *)DrawRubyTentacleGround((RubyTentacleGroundRequest *)rubyTentacleGroundRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    rubyTentacleGroundTurnY = 0xff80;
+    PsxRotMatrixYXZ((EffectScratchVector *)&rubyTentacleGroundTurnX, (PsxMatrix *)&matrix);
+    PsxScaleMatrix((PsxMatrix *)&matrix, (ScaleWork *)rubyTentacleGroundScale);
+    *(int *)((char *)placeXY + 2) = 1000;
+    *(int *)((char *)placeXY + 6) = 0;
+    *(int *)((char *)placeZ + 2) = 0;
+    PsxCompMatrix((PsxMatrix *)rubyTentacleToCamera, (char *)&matrix, (PsxMatrixNode *)&matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&matrix);
+    rubyTentacleGroundFlags &= ~0x1;
+    UpdateGteMatrices();
+    SetPrimitiveSprite(9, 4, (int)GetEffectTexture(rubyTentacleTriangleTexture));
+    SetPrimitiveSprite(9, 1, (int)GetEffectTexture(rubyTentacleTriangleTexture));
+    SetPrimitiveSprite(11, 4, (int)GetEffectTexture(rubyTentacleQuadTexture));
+    SetPrimitiveSprite(11, 1, (int)GetEffectTexture(rubyTentacleQuadTexture));
+    battlePacketPointer = (PsxTexturedPacket *)DrawMirroredRubyTentacleGround((RubyTentacleGroundRequest *)rubyTentacleGroundRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
 }
 
-/* @draft 0x0044C3A9 ff7 func_0044C3A9 */
-S_0044246C_m50 *func_0044C3A9(S_0044C3A9_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws the bulging ground's mesh with the copied ground on it.
+ * HOW: The mesh holds four lists: textured triangles, textured quads, shaded triangles and
+ *      shaded quads. The corners of the next face are read ahead. In the low resolutions the
+ *      texture places are halved. The fade brings the colours nearer to the far colour. A
+ *      textured triangle without a shade of its own takes a shade that is not set yet.
+ * Entry: the request, three values that are not used.
+ * Exit: the buffer of the last packet. */
+/* @implements 0x0044C3A9 ff7 DrawRubyTentacleGround */
+PsxShadedQuad *DrawRubyTentacleGround(RubyTentacleGroundRequest *request, int depthTable, int depthShift, int packets)
 {
-    int local_4Cl;
-    S_0044C3A9_m48 *local_48j;
-    int unused_44c;
-    S_0044C3A9_m40 *local_40i;
-    int local_3Ci;
-    S_0044C3A9_m38 *local_38f;
-    S_0044C3A9_m34 *local_34;
-    int local_30e;
-    int local_2Ch;
-    S_0044C3A9_m28 *local_28b;
-    int local_24c[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth;
+    PsxTexturedQuad *quadPacket;
+    int notUsed;
+    PsxTexturedQuad *trianglePacketHere;
+    int i;
+    RubyTentacleGroundFace *thisFace;
+    PsxShadedQuad *shaded_quad_at;
+    int thisFlag;
+    int facing;
+    PsxShadedQuad *shadedTriangle;
+    int shadeHere[2];
+    int count;
+    TracedPoint *corner2;
+    int corners;
+    s16 pageNow;
+    TracedPoint *theCorner1;
+    int unusedNow;
+    ScratchCorners *corner0;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_0044C3A9_m38 *)(local_14n + *arg0->f00);
-    local_40i = (S_0044C3A9_m40 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    corners = (int)request->mesh + 4;
+    thisFace = (RubyTentacleGroundFace *)(corners + *request->mesh);
+    trianglePacketHere = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    count = thisFace->corner0;
+    *(int *)&thisFace += 2;
+    pageNow = thisFace->corner0 & 0x19f | request->texturePage;
+    *(int *)&thisFace += 2;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + *(s16 *)((char *)thisFace + 16));
+        theCorner1 = (TracedPoint *)(corners + *(s16 *)((char *)thisFace + 18));
+        corner2 = (TracedPoint *)(corners + thisFace->aheadA);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                *(int *)((char *)local_40i + 12) = local_38f->f08;
-                *(s16 *)((char *)local_40i + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_40i + 28) = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                if (D_0099E20C != 2) {
-                    local_40i->f0C >>= 1;
-                    local_40i->f0D >>= 1;
-                    local_40i->f14 >>= 1;
-                    local_40i->f15 >>= 1;
-                    local_40i->f1C >>= 1;
-                    local_40i->f1D >>= 1;
+            if (facing > 0) {
+                trianglePacketHere->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                *(int *)((char *)trianglePacketHere + 12) = thisFace->uv0OrColour0;
+                *(s16 *)((char *)trianglePacketHere + 20) = thisFace->uv1OrColour1;
+                *(s16 *)((char *)trianglePacketHere + 28) = *(s16 *)((char *)thisFace + 14);
+                trianglePacketHere->texturePage = pageNow;
+                if (battleResolutionMode != 2) {
+                    trianglePacketHere->u0 >>= 1;
+                    trianglePacketHere->v0 >>= 1;
+                    trianglePacketHere->u1 >>= 1;
+                    trianglePacketHere->v1 >>= 1;
+                    trianglePacketHere->u2 >>= 1;
+                    trianglePacketHere->v2 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = local_38f->f06 & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_40i + 4));
-                        *(u8 *)((char *)local_40i + 7) = 36;
+                if (request->flags & 0x80) {
+                    shadeHere[0] = thisFace->corner3OrShade & 0xff;
+                    shadeHere[0] = shadeHere[0] << 16 | 0x24000000 | shadeHere[0] * 256 | shadeHere[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)shadeHere, request->fade, (ColourBytes *)((int)trianglePacketHere + 4));
+                        *(u8 *)((char *)trianglePacketHere + 7) = 36;
                     } else {
-                        local_40i->f04 = local_24c[0];
+                        trianglePacketHere->colour = shadeHere[0];
                     }
                 } else {
-                    local_40i->f04 = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
+                    trianglePacketHere->colour = shadeHere[0] << 16 | 0x24000000 | shadeHere[0] * 256 | shadeHere[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_40i + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)trianglePacketHere + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)trianglePacketHere);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&thisFace += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = (S_0044C3A9_m48 *)local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    quadPacket = trianglePacketHere;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + thisFace->aheadA);
+        theCorner1 = (TracedPoint *)(corners + thisFace->aheadB);
+        corner2 = (TracedPoint *)(corners + thisFace->aheadC);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                *(int *)((char *)local_48j + 12) = local_38f->f08;
-                *(s16 *)((char *)local_48j + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_48j + 28) = *(s16 *)((char *)local_38f + 14);
-                *(s16 *)((char *)local_48j + 36) = local_38f->f10;
-                local_48j->f16 = local_10o;
-                if (D_0099E20C != 2) {
-                    local_48j->f0C >>= 1;
-                    local_48j->f0D >>= 1;
-                    local_48j->f14 >>= 1;
-                    local_48j->f15 >>= 1;
-                    local_48j->f1C >>= 1;
-                    local_48j->f1D >>= 1;
-                    local_48j->f24 >>= 1;
-                    local_48j->f25 >>= 1;
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(corners + thisFace->corner3OrShade));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                quadPacket->tag = 0x9000000;
+                *(int *)((char *)quadPacket + 12) = thisFace->uv0OrColour0;
+                *(s16 *)((char *)quadPacket + 20) = thisFace->uv1OrColour1;
+                *(s16 *)((char *)quadPacket + 28) = *(s16 *)((char *)thisFace + 14);
+                *(s16 *)((char *)quadPacket + 36) = thisFace->uv3OrColour2;
+                quadPacket->texturePage = pageNow;
+                if (battleResolutionMode != 2) {
+                    quadPacket->u0 >>= 1;
+                    quadPacket->v0 >>= 1;
+                    quadPacket->u1 >>= 1;
+                    quadPacket->v1 >>= 1;
+                    quadPacket->u2 >>= 1;
+                    quadPacket->v2 >>= 1;
+                    quadPacket->u3 >>= 1;
+                    quadPacket->v3 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_48j + 4));
-                        *(u8 *)((char *)local_48j + 7) = 44;
+                if (request->flags & 0x80) {
+                    shadeHere[0] = *(s16 *)((char *)thisFace + 18) & 0xff;
+                    shadeHere[0] = shadeHere[0] << 16 | 0x2c000000 | shadeHere[0] * 256 | shadeHere[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)shadeHere, request->fade, (ColourBytes *)((int)quadPacket + 4));
+                        *(u8 *)((char *)quadPacket + 7) = 44;
                     } else {
-                        local_48j->f04 = local_24c[0];
+                        quadPacket->colour = shadeHere[0];
                     }
                 } else {
-                    local_24c[0] = arg0->f0A & 0xff;
-                    local_48j->f04 = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
+                    shadeHere[0] = request->fade & 0xff;
+                    quadPacket->colour = shadeHere[0] << 16 | 0x2c000000 | shadeHere[0] * 256 | shadeHere[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_48j + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)quadPacket + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)quadPacket);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&thisFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_0044C3A9_m28 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    shadedTriangle = (PsxShadedQuad *)quadPacket;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + thisFace->aheadA);
+        theCorner1 = (TracedPoint *)(corners + thisFace->aheadB);
+        corner2 = (TracedPoint *)(corners + thisFace->aheadC);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28b + 4), (P_00A76A28 *)((int)local_28b + 12), (P_00A76A28 *)((int)local_28b + 20));
+            if (facing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)thisFace + 8), (ColourBytes *)((int)thisFace + 12), (ColourBytes *)((int)thisFace + 16), request->fade, (ColourBytes *)((int)shadedTriangle + 4), (ColourBytes *)((int)shadedTriangle + 12), (ColourBytes *)((int)shadedTriangle + 20));
                 } else {
-                    local_28b->f04 = local_38f->f08;
-                    local_28b->f0C = local_38f->f0C;
-                    local_28b->f14 = local_38f->f10;
+                    shadedTriangle->colour0 = thisFace->uv0OrColour0;
+                    shadedTriangle->colour1 = thisFace->uv1OrColour1;
+                    shadedTriangle->colour2 = thisFace->uv3OrColour2;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28b + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)shadedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&thisFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_0044C3A9_m34 *)local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    shaded_quad_at = shadedTriangle;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + thisFace->aheadC);
+        theCorner1 = (TracedPoint *)(corners + thisFace->aheadD);
+        corner2 = (TracedPoint *)(corners + thisFace->aheadE);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 20), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(corners + thisFace->corner3OrShade));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                shaded_quad_at->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)thisFace + 8), (ColourBytes *)((int)thisFace + 12), (ColourBytes *)((int)thisFace + 16), request->fade, (ColourBytes *)((int)shaded_quad_at + 4), (ColourBytes *)((int)shaded_quad_at + 12), (ColourBytes *)((int)shaded_quad_at + 20));
+                    PsxDpqColour((ColourBytes *)((int)thisFace + 20), request->fade, (ColourBytes *)((int)shaded_quad_at + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    shaded_quad_at->colour0 = thisFace->uv0OrColour0;
+                    shaded_quad_at->colour1 = thisFace->uv1OrColour1;
+                    shaded_quad_at->colour2 = thisFace->uv3OrColour2;
+                    shaded_quad_at->colour3 = *(int *)((char *)thisFace + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)shaded_quad_at + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)shaded_quad_at);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&thisFace += 24;
     }
-    return (S_0044246C_m50 *)local_34;
+    return shaded_quad_at;
 }
 
-/* @draft 0x0044CC8B ff7 func_0044CC8B */
-S_0044246C_m50 *func_0044CC8B(S_0044CC8B_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws the bulging ground's mesh with the copied ground upside down on it, for
+ *      the second place.
+ * HOW: The same as DrawRubyTentacleGround, but the rows of the texture are counted from the
+ *      other end (254 less the row).
+ * Entry: the request, three values that are not used.
+ * Exit: the buffer of the last packet. */
+/* @implements 0x0044CC8B ff7 DrawMirroredRubyTentacleGround */
+PsxShadedQuad *DrawMirroredRubyTentacleGround(RubyTentacleGroundRequest *request, int depthTable, int depthShift, int packets)
 {
-    int local_4Cl;
-    S_0044CC8B_m48 *local_48j;
-    int unused_44c;
-    S_0044CC8B_m40 *local_40i;
-    int local_3Ci;
-    S_0044CC8B_m38 *local_38f;
-    S_0044CC8B_m34 *local_34;
-    int local_30e;
-    int local_2Ch;
-    S_0044CC8B_m28 *local_28b;
-    int local_24c[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth;
+    PsxTexturedQuad *quadPacket;
+    int notUsed;
+    PsxTexturedQuad *trianglePacketHere;
+    int i;
+    MirroredTentacleGroundFace *thisFace;
+    PsxShadedQuad *shaded_quad_at;
+    int thisFlag;
+    int facing;
+    PsxShadedQuad *shadedTriangle;
+    int shadeHere[2];
+    int count;
+    TracedPoint *corner2;
+    int corners;
+    s16 pageNow;
+    TracedPoint *theCorner1;
+    int unusedNow;
+    ScratchCorners *corner0;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_0044CC8B_m38 *)(local_14n + *arg0->f00);
-    local_40i = (S_0044CC8B_m40 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    corners = (int)request->mesh + 4;
+    thisFace = (MirroredTentacleGroundFace *)(corners + *request->mesh);
+    trianglePacketHere = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    count = thisFace->corner0;
+    *(int *)&thisFace += 2;
+    pageNow = thisFace->corner0 & 0x19f | request->texturePage;
+    *(int *)&thisFace += 2;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + *(s16 *)((char *)thisFace + 16));
+        theCorner1 = (TracedPoint *)(corners + *(s16 *)((char *)thisFace + 18));
+        corner2 = (TracedPoint *)(corners + thisFace->aheadA);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                *(int *)((char *)local_40i + 12) = local_38f->f08;
-                *(s16 *)((char *)local_40i + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_40i + 28) = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                local_40i->f0D = 254 - local_40i->f0D;
-                local_40i->f15 = 254 - local_40i->f15;
-                local_40i->f1D = 254 - local_40i->f1D;
-                if (D_0099E20C != 2) {
-                    local_40i->f0C >>= 1;
-                    local_40i->f0D >>= 1;
-                    local_40i->f14 >>= 1;
-                    local_40i->f15 >>= 1;
-                    local_40i->f1C >>= 1;
-                    local_40i->f1D >>= 1;
+            if (facing > 0) {
+                trianglePacketHere->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                *(int *)((char *)trianglePacketHere + 12) = thisFace->uv0OrColour0;
+                *(s16 *)((char *)trianglePacketHere + 20) = thisFace->uv1OrColour1;
+                *(s16 *)((char *)trianglePacketHere + 28) = *(s16 *)((char *)thisFace + 14);
+                trianglePacketHere->texturePage = pageNow;
+                trianglePacketHere->v0 = 254 - trianglePacketHere->v0;
+                trianglePacketHere->v1 = 254 - trianglePacketHere->v1;
+                trianglePacketHere->v2 = 254 - trianglePacketHere->v2;
+                if (battleResolutionMode != 2) {
+                    trianglePacketHere->u0 >>= 1;
+                    trianglePacketHere->v0 >>= 1;
+                    trianglePacketHere->u1 >>= 1;
+                    trianglePacketHere->v1 >>= 1;
+                    trianglePacketHere->u2 >>= 1;
+                    trianglePacketHere->v2 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = local_38f->f06 & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_40i + 4));
-                        *(u8 *)((char *)local_40i + 7) = 36;
+                if (request->flags & 0x80) {
+                    shadeHere[0] = thisFace->corner3OrShade & 0xff;
+                    shadeHere[0] = shadeHere[0] << 16 | 0x24000000 | shadeHere[0] * 256 | shadeHere[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)shadeHere, request->fade, (ColourBytes *)((int)trianglePacketHere + 4));
+                        *(u8 *)((char *)trianglePacketHere + 7) = 36;
                     } else {
-                        local_40i->f04 = local_24c[0];
+                        trianglePacketHere->colour = shadeHere[0];
                     }
                 } else {
-                    local_40i->f04 = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
+                    trianglePacketHere->colour = shadeHere[0] << 16 | 0x24000000 | shadeHere[0] * 256 | shadeHere[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_40i + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)trianglePacketHere + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)trianglePacketHere);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&thisFace += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = (S_0044CC8B_m48 *)local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    quadPacket = trianglePacketHere;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + thisFace->aheadA);
+        theCorner1 = (TracedPoint *)(corners + thisFace->aheadB);
+        corner2 = (TracedPoint *)(corners + thisFace->aheadC);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                *(int *)((char *)local_48j + 12) = local_38f->f08;
-                *(s16 *)((char *)local_48j + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_48j + 28) = *(s16 *)((char *)local_38f + 14);
-                *(s16 *)((char *)local_48j + 36) = local_38f->f10;
-                local_48j->f16 = local_10o;
-                local_48j->f0D = 254 - local_48j->f0D;
-                local_48j->f15 = 254 - local_48j->f15;
-                local_48j->f1D = 254 - local_48j->f1D;
-                local_48j->f25 = 254 - local_48j->f25;
-                if (D_0099E20C != 2) {
-                    local_48j->f0C >>= 1;
-                    local_48j->f0D >>= 1;
-                    local_48j->f14 >>= 1;
-                    local_48j->f15 >>= 1;
-                    local_48j->f1C >>= 1;
-                    local_48j->f1D >>= 1;
-                    local_48j->f24 >>= 1;
-                    local_48j->f25 >>= 1;
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(corners + thisFace->corner3OrShade));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                quadPacket->tag = 0x9000000;
+                *(int *)((char *)quadPacket + 12) = thisFace->uv0OrColour0;
+                *(s16 *)((char *)quadPacket + 20) = thisFace->uv1OrColour1;
+                *(s16 *)((char *)quadPacket + 28) = *(s16 *)((char *)thisFace + 14);
+                *(s16 *)((char *)quadPacket + 36) = thisFace->uv3OrColour2;
+                quadPacket->texturePage = pageNow;
+                quadPacket->v0 = 254 - quadPacket->v0;
+                quadPacket->v1 = 254 - quadPacket->v1;
+                quadPacket->v2 = 254 - quadPacket->v2;
+                quadPacket->v3 = 254 - quadPacket->v3;
+                if (battleResolutionMode != 2) {
+                    quadPacket->u0 >>= 1;
+                    quadPacket->v0 >>= 1;
+                    quadPacket->u1 >>= 1;
+                    quadPacket->v1 >>= 1;
+                    quadPacket->u2 >>= 1;
+                    quadPacket->v2 >>= 1;
+                    quadPacket->u3 >>= 1;
+                    quadPacket->v3 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_48j + 4));
-                        *(u8 *)((char *)local_48j + 7) = 44;
+                if (request->flags & 0x80) {
+                    shadeHere[0] = *(s16 *)((char *)thisFace + 18) & 0xff;
+                    shadeHere[0] = shadeHere[0] << 16 | 0x2c000000 | shadeHere[0] * 256 | shadeHere[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)shadeHere, request->fade, (ColourBytes *)((int)quadPacket + 4));
+                        *(u8 *)((char *)quadPacket + 7) = 44;
                     } else {
-                        local_48j->f04 = local_24c[0];
+                        quadPacket->colour = shadeHere[0];
                     }
                 } else {
-                    local_24c[0] = arg0->f0A & 0xff;
-                    local_48j->f04 = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
+                    shadeHere[0] = request->fade & 0xff;
+                    quadPacket->colour = shadeHere[0] << 16 | 0x2c000000 | shadeHere[0] * 256 | shadeHere[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_48j + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)quadPacket + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)quadPacket);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&thisFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_0044CC8B_m28 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    shadedTriangle = (PsxShadedQuad *)quadPacket;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + thisFace->aheadA);
+        theCorner1 = (TracedPoint *)(corners + thisFace->aheadB);
+        corner2 = (TracedPoint *)(corners + thisFace->aheadC);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28b + 4), (P_00A76A28 *)((int)local_28b + 12), (P_00A76A28 *)((int)local_28b + 20));
+            if (facing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)thisFace + 8), (ColourBytes *)((int)thisFace + 12), (ColourBytes *)((int)thisFace + 16), request->fade, (ColourBytes *)((int)shadedTriangle + 4), (ColourBytes *)((int)shadedTriangle + 12), (ColourBytes *)((int)shadedTriangle + 20));
                 } else {
-                    local_28b->f04 = local_38f->f08;
-                    local_28b->f0C = local_38f->f0C;
-                    local_28b->f14 = local_38f->f10;
+                    shadedTriangle->colour0 = thisFace->uv0OrColour0;
+                    shadedTriangle->colour1 = thisFace->uv1OrColour1;
+                    shadedTriangle->colour2 = thisFace->uv3OrColour2;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28b + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)shadedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&thisFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_0044CC8B_m34 *)local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    shaded_quad_at = shadedTriangle;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + thisFace->aheadC);
+        theCorner1 = (TracedPoint *)(corners + thisFace->aheadD);
+        corner2 = (TracedPoint *)(corners + thisFace->aheadE);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&facing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 20), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(corners + thisFace->corner3OrShade));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                shaded_quad_at->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)thisFace + 8), (ColourBytes *)((int)thisFace + 12), (ColourBytes *)((int)thisFace + 16), request->fade, (ColourBytes *)((int)shaded_quad_at + 4), (ColourBytes *)((int)shaded_quad_at + 12), (ColourBytes *)((int)shaded_quad_at + 20));
+                    PsxDpqColour((ColourBytes *)((int)thisFace + 20), request->fade, (ColourBytes *)((int)shaded_quad_at + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    shaded_quad_at->colour0 = thisFace->uv0OrColour0;
+                    shaded_quad_at->colour1 = thisFace->uv1OrColour1;
+                    shaded_quad_at->colour2 = thisFace->uv3OrColour2;
+                    shaded_quad_at->colour3 = *(int *)((char *)thisFace + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)shaded_quad_at + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)shaded_quad_at);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&thisFace += 24;
     }
-    return (S_0044246C_m50 *)local_34;
+    return shaded_quad_at;
 }
 
-/* @draft 0x0044D5FE ff7 func_0044D5FE */
-void func_0044D5FE(int *arg0, S_0044D69B_C *arg1, S_0044D5FE_10 *arg2)
+/* WHAT IT DOES: Notes how far the corners of the ground are from the next shape.
+ * HOW: Takes the shape off the present place of each corner.
+ * Entry: the mesh, the shape to change to, the list for the differences.
+ * Exit: nothing; the differences are set. */
+/* @implements 0x0044D5FE ff7 StartRubyTentacleShape */
+void StartRubyTentacleShape(int *mesh, RubyTentacleShapeCorner *shape, RubyTentacleShapeDifference *difference)
 {
-    int local_Cb;
-    int local_8;
-    S_0044D5FE_m4 *local_4i;
+    int index;
+    int cornerCount;
+    RubyTentacleGroundCorner *corner;
 
-    local_8 = *arg0 / 8;
-    local_4i = (S_0044D5FE_m4 *)((int)arg0 + 4);
-    for (local_Cb = 0; local_Cb < local_8; local_Cb++) {
-        arg2->f00 = local_4i->f00 - arg1->f00;
-        arg2->f02 = local_4i->f02 - arg1->f02;
-        arg2->f04 = local_4i->f04 - arg1->f04;
-        local_4i++;
-        arg1++;
-        arg2++;
-    }
-}
-
-/* @draft 0x0044D69B ff7 func_0044D69B */
-void func_0044D69B(int *arg0, S_0044D69B_C *arg1, S_0044D69B_10 *arg2, int arg3)
-{
-    int local_Cb;
-    int local_8;
-    S_0044D69B_m4 *local_4i;
-
-    local_8 = *arg0 / 8;
-    local_4i = (S_0044D69B_m4 *)((int)arg0 + 4);
-    arg3 = 0x1000 - arg3;
-    for (local_Cb = 0; local_Cb < local_8; local_Cb++) {
-        local_4i->f00 = arg1->f00 + (arg2->f00 * arg3 >> 12);
-        local_4i->f02 = arg1->f02 + (arg2->f02 * arg3 >> 12);
-        local_4i->f04 = arg1->f04 + (arg2->f04 * arg3 >> 12);
-        local_4i++;
-        arg1++;
-        arg2++;
+    cornerCount = *mesh / 8;
+    corner = (RubyTentacleGroundCorner *)((int)mesh + 4);
+    for (index = 0; index < cornerCount; index++) {
+        difference->x = corner->x - shape->x;
+        difference->y = corner->y - shape->y;
+        difference->z = corner->z - shape->z;
+        corner++;
+        shape++;
+        difference++;
     }
 }
 
-/* @draft 0x0044D75B ff7 func_0044D75B */
-void func_0044D75B(void)
+/* WHAT IT DOES: Moves the corners of the ground part of the way to the next shape.
+ * HOW: Adds to the shape the part of the noted difference that is still left.
+ * Entry: the mesh, the shape, the differences, the part of the way that is done (0x1000 is
+ *        all).
+ * Exit: nothing; the corners of the mesh are set. */
+/* @implements 0x0044D69B ff7 MixRubyTentacleShape */
+void MixRubyTentacleShape(int *mesh, RubyTentacleShapeCorner *shape, RubyTentacleShapeDifference *difference, int part)
 {
-    int local_4Cm;
-    int local_48g;
-    int local_44h[4];
-    int local_34f[2];
-    int local_2Cj[2];
-    s16 local_24d;
-    s16 local_20e;
-    s16 local_1Cf;
-    int unused_18l;
-    int local_14a;
-    S_0044D75B_m10 *local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int index;
+    int cornerCount;
+    MovedTentacleGroundCorner *corner;
 
-    local_4i = (int)D_007CE6BC;
-    func_0066239E((P_00B3F1F0 *)D_007D89F8, (S_00663133_8 *)(int)local_44h);
-    func_00662E50((S_005D2B8F_C *)(int)local_44h, (P_00A97BB4 *)D_007D8A00);
-    *(int *)((char *)local_34f + 2) = 1000;
-    *(int *)((char *)local_34f + 6) = 0;
-    *(int *)((char *)local_2Cj + 2) = 0;
-    func_00663133((S_00663133_8 *)(int)local_44h);
-    func_006631C7((S_00660E0B_8 *)(int)local_44h);
-    D_009E5038 += 768;
-    while (D_009E5038 >= 256) {
-        local_48g = rand() % 341;
-        for (local_Cj = 0; local_Cj < 341; local_Cj++) {
-            local_14a = (local_48g + local_Cj) % 341;
-            local_14a = (local_48g + local_Cj) % 341;
-            if (D_009E44C2[local_14a].f00 > 0) {
-                local_10n = (S_0044D75B_m10 *)(func_005BEBC0((int)func_0044D913) * 32 + (int)&D_00BECDC8[0].f00);
-                func_0066298C((P_009E5084 *)(local_14a * 8 + local_4i), (P_00A21A58 *)(int)&local_24d, (int *)(int)&local_8h);
-                local_10n->f04 = local_24d;
-                local_10n->f06 = local_20e;
-                local_10n->f08 = local_1Cf;
-                if (D_009E503C) {
-                    local_10n->f04 = -local_10n->f04;
+    cornerCount = *mesh / 8;
+    corner = (MovedTentacleGroundCorner *)((int)mesh + 4);
+    part = 0x1000 - part;
+    for (index = 0; index < cornerCount; index++) {
+        corner->x = shape->x + (difference->x * part >> 12);
+        corner->y = shape->y + (difference->y * part >> 12);
+        corner->z = shape->z + (difference->z * part >> 12);
+        corner++;
+        shape++;
+        difference++;
+    }
+}
+
+/* WHAT IT DOES: Lets smoke rise from the parts of the ground that are going up.
+ * HOW: Three puffs a frame. For each it looks from a random corner on for one that rises to the
+ *      next shape. Every second puff goes to the mirrored place. The branches of if (0) are
+ *      left out by the compiler; they hold fixed values in place of the random ones.
+ * Entry: nothing.
+ * Exit: nothing; the tasks of the puffs are started. */
+/* @implements 0x0044D75B ff7 SmokeRubyTentacleGround */
+void SmokeRubyTentacleGround(void)
+{
+    int theSize;
+    int firstCorner;
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    s16 turned;
+    s16 turnedYHere;
+    s16 turned_z_var;
+    int unused;
+    int corner;
+    EffectTask *puff;
+    int theI;
+    int transformFlag;
+    int ownCorners;
+
+    ownCorners = (int)rubyTentacleGroundCorners;
+    PsxRotMatrix((EffectScratchVector *)rubyTentacleSmokeAngles, (PsxTurnMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)rubyTentacleSmokeScale);
+    *(int *)((char *)placeXY + 2) = 1000;
+    *(int *)((char *)placeXY + 6) = 0;
+    *(int *)((char *)placeZ + 2) = 0;
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    rubyTentacleGroundDebt += 768;
+    while (rubyTentacleGroundDebt >= 256) {
+        firstCorner = rand() % 341;
+        for (theI = 0; theI < 341; theI++) {
+            corner = (firstCorner + theI) % 341;
+            corner = (firstCorner + theI) % 341;
+            if (rubyTentacleRiseAmounts[corner].height > 0) {
+                puff = &effectTasks[StartEffectTask((int)DrawRubyTentacleSmokeTask)];
+                PsxRotTrans((EffectScratchVector *)(corner * 8 + ownCorners), (EffectScratchWork *)&turned, &transformFlag);
+                puff->x = turned;
+                puff->y = turnedYHere;
+                puff->z = turned_z_var;
+                if (rubyTentacleOtherSide) {
+                    puff->x = -puff->x;
                 }
-                D_009E503C ^= 1;
+                rubyTentacleOtherSide ^= 1;
                 if (0) {
-                    local_4Cm = 0x2000;
+                    theSize = 0x2000;
                 } else {
-                    local_4Cm = rand() % 0x800 + 0x1800;
+                    theSize = rand() % 0x800 + 0x1800;
                 }
-                local_10n->f0C = local_4Cm;
+                puff->stepX = theSize;
                 break;
             }
         }
-        D_009E5038 -= 256;
+        rubyTentacleGroundDebt -= 256;
     }
 }
 
-/* @draft 0x0044D913 ff7 func_0044D913 */
-void func_0044D913(void)
+/* WHAT IT DOES: Task that plays one puff of smoke in the tentacles' scenes.
+ * HOW: Draws one frame of the sprite after the other with the size of the puff, until the last
+ *      one.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the puff is drawn. */
+/* @implements 0x0044D913 ff7 DrawRubyTentacleSmokeTask */
+void DrawRubyTentacleSmokeTask(void)
 {
-    S_0044D913_m4 *local_4i;
+    EffectTask *puff;
 
-    local_4i = (S_0044D913_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D89A0 = func_00688985(0, D_009E5004);
-    D_007D89A4 = func_00688945(0, D_009E5004);
-    func_0044D9BB((P_009E5084 *)((int)local_4i + 4), local_4i->f02, local_4i->f0C);
-    if (!D_00DB2454 && D_007D89A0) {
-        local_4i->f02++;
-        if (local_4i->f02 == D_007D89A0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    puff = &effectTasks[currentEffectTask];
+    rubyTentaclePuffAnimation = GetSecondOfSet(0, rubyTentacleDrawings);
+    rubyTentaclePuffTexture = GetSpriteOfSet(0, rubyTentacleDrawings);
+    DrawRubyTentacleSmoke((EffectScratchVector *)((int)puff + 4), puff->frame, puff->stepX);
+    if (!battlePaused && rubyTentaclePuffAnimation) {
+        puff->frame++;
+        if (puff->frame == rubyTentaclePuffAnimation->kind->frameCount) {
+            puff->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0044D9BB ff7 func_0044D9BB */
-void func_0044D9BB(P_009E5084 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws one frame of the smoke.
+ * HOW: The picture faces the camera and is moved 1000 nearer to it.
+ * Entry: the place, the frame, the size.
+ * Exit: nothing; the frame is drawn. */
+/* @implements 0x0044D9BB ff7 DrawRubyTentacleSmoke */
+void DrawRubyTentacleSmoke(EffectScratchVector *place, int frame, int size)
 {
-    D_007D8990 = func_00688985(0, D_009E5004);
-    D_007D8994 = func_00688945(0, D_009E5004);
-    func_0044DA30(arg0, arg2, -1000);
-    D_007D899C = arg1;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007D8990, D_00BD27D8 + 112, 12, D_00BEC990);
+    rubyTentacleSmokeAnimation = GetSecondOfSet(0, rubyTentacleDrawings);
+    rubyTentacleSmokeTexture = GetSpriteOfSet(0, rubyTentacleDrawings);
+    PlaceRubyTentacleSprite(place, size, -1000);
+    rubyTentacleSmokeFrame = frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&rubyTentacleSmokeAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
 }
 
-/* @draft 0x0044DA30 ff7 func_0044DA30 */
-int func_0044DA30(P_009E5084 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Sets the matrix for a picture of the tentacles' scenes that faces the camera.
+ * HOW: Puts the size in the matrix, turns the point by the matrix from the scene to the camera
+ *      and moves it along the line of sight by the given depth.
+ * Entry: the point, the size (0x1000 is 1), the depth to add, 0 for none.
+ * Exit: the address of the matrix, which is also set for the drawing. */
+/* @implements 0x0044DA30 ff7 PlaceRubyTentacleSprite */
+int PlaceRubyTentacleSprite(EffectScratchVector *point, s16 size, int depth)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int oneSightZ;
+    int unused;
+    int unusedFlag;
 
-    D_009E5060 = arg1;
-    D_009E5058 = D_009E5060;
-    D_009E5050 = D_009E5058;
-    func_00663133((S_00663133_8 *)D_009E4F68);
-    func_006631C7((S_00660E0B_8 *)D_009E4F68);
-    func_0066298C(arg0, (P_00A21A58 *)&D_009E5062, (int *)(int)&local_4i);
-    if (arg2) {
-        func_00663370((P_00A21A58 *)&D_009E5062, (P_00A21A58 *)(int)&local_14i);
-        D_009E5062 += local_14i * arg2 >> 12;
-        D_009E5066 += local_10d * arg2 >> 12;
-        D_009E506A += local_Cf * arg2 >> 12;
+    rubyTentacleSpriteScaleZ = size;
+    rubyTentacleSpriteScaleY = rubyTentacleSpriteScaleZ;
+    rubyTentacleSpriteScaleX = rubyTentacleSpriteScaleY;
+    PsxSetRotMatrix((PsxTurnMatrix *)rubyTentacleToCamera);
+    PsxSetTransMatrix((PsxMatrixNode *)rubyTentacleToCamera);
+    PsxRotTrans(point, (EffectScratchWork *)&rubyTentacleSpriteX, &unusedFlag);
+    if (depth) {
+        PsxVectorNormal((EffectScratchWork *)&rubyTentacleSpriteX, (EffectScratchWork *)&directionX);
+        rubyTentacleSpriteX += directionX * depth >> 12;
+        rubyTentacleSpriteY += directionY * depth >> 12;
+        rubyTentacleSpriteZ += oneSightZ * depth >> 12;
     }
-    func_00663133((S_00663133_8 *)&D_009E5050);
-    func_006631C7((S_00660E0B_8 *)&D_009E5050);
-    return (int)&D_009E5050;
+    PsxSetRotMatrix((PsxTurnMatrix *)&rubyTentacleSpriteScaleX);
+    PsxSetTransMatrix((PsxMatrixNode *)&rubyTentacleSpriteScaleX);
+    return (int)&rubyTentacleSpriteScaleX;
 }
 
-/* @draft 0x0044DB0B ff7 func_0044DB0B */
-void func_0044DB0B(s16 arg0)
+/* WHAT IT DOES: Starts the task that raises one tentacle.
+ * HOW: Is called once for each of actors 5 and 6. The slot of the actor goes in the state of
+ *      the task.
+ * Entry: the slot of the tentacle.
+ * Exit: nothing; the task is running. */
+/* @implements 0x0044DB0B ff7 RaiseRubyTentacle */
+void RaiseRubyTentacle(s16 tentacle)
 {
-    s16 *local_4i;
+    s16 *taskState;
 
-    local_4i = (s16 *)(func_005BEBC0((int)func_0044DB38) * 32 + (int)&D_00BECDC8[0].f00);
-    *local_4i = arg0;
+    taskState = (s16 *)(StartEffectTask((int)RaiseRubyTentacleTask) * 32 + (int)&effectTasks[0].state);
+    *taskState = tentacle;
 }
 
-/* @draft 0x0044DB38 ff7 func_0044DB38 */
-void func_0044DB38(void)
+/* WHAT IT DOES: Task that lets one tentacle shoot out of the ground.
+ * HOW: Puts the actor 5000 under the ground and raises it by 333 a frame for 14 frames; then it
+ *      stands on the ground and is shown in the usual way. Until then the task draws it itself.
+ *      One puff of smoke a frame rises round it.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the tentacle is moved and drawn. */
+/* @implements 0x0044DB38 ff7 RaiseRubyTentacleTask */
+void RaiseRubyTentacleTask(void)
 {
-    S_0044DB38_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0044DB38_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_00DB2454) {
-        if (!local_4i->f02) {
-            D_00BD2828[local_4i->f00].f168 = 0x1388;
-            local_4i->f02++;
+    task = &effectTasks[currentEffectTask];
+    if (!battlePaused) {
+        if (!task->frame) {
+            battleActorStates[task->state].y = 0x1388;
+            task->frame++;
             return;
         }
-        if (local_4i->f02 < 15) {
-            D_00BD2828[local_4i->f00].f168 -= 333;
-            if (local_4i->f02 == 14) {
-                D_00BD2828[local_4i->f00].f25 &= 0xfb;
-                D_00BD2828[local_4i->f00].f168 = 0;
+        if (task->frame < 15) {
+            battleActorStates[task->state].y -= 333;
+            if (task->frame == 14) {
+                battleActorStates[task->state].displayFlags &= 0xfb;
+                battleActorStates[task->state].y = 0;
             }
-            D_009E5040 += 256;
-            D_009E5040 = func_0044E240((S_0044E240_8 *)(local_4i->f00 * 0x1aec + (int)&D_00BD2828[0].f166), D_009E5040);
+            rubyTentacleRiseDebt += 256;
+            rubyTentacleRiseDebt = SmokeRoundRubyTentacle((RubyTentaclePlace *)(task->state * 0x1aec + (int)&battleActorStates[0].x), rubyTentacleRiseDebt);
         } else {
-            local_4i->f00 = 0xffff;
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
-    D_00BEC990 = func_0044DC97(local_4i->f00, D_00BD27D8 + 112, 12, (S_0044DD8C_m38 *)D_00BEC990);
+    battlePacketPointer = DrawRubyTentacle(task->state, battleOrderingTable + 112, 12, (PsxShadedQuad *)battlePacketPointer);
 }
 
-/* @draft 0x0044DC97 ff7 func_0044DC97 */
-S_0044246C_m50 *func_0044DC97(int arg0, int arg1, int arg2, S_0044DD8C_m38 *arg3)
+/* WHAT IT DOES: Draws a tentacle that is partly in the ground.
+ * HOW: Draws each body part from the meshes of the model file, with the matrix of its bone.
+ * Entry: the slot of the tentacle, two values that are passed on, the packet pointer.
+ * Exit: the packet pointer. */
+/* @implements 0x0044DC97 ff7 DrawRubyTentacle */
+PsxTexturedPacket *DrawRubyTentacle(int tentacle, int depthTable, int depthShift, PsxShadedQuad *packets)
 {
-    S_0044DC97_m38 *local_38g;
-    int local_34f[8];
-    int local_14d;
-    S_00428FFC_mC *local_10c;
-    int local_Ch;
-    s16 local_8g[2];
-    s16 local_4i[2];
+    ActorState *actor;
+    int matrix[8];
+    int part;
+    int requestMesh;
+    int requestFlagsHere;
+    s16 requestFade[2];
+    s16 pageAndPalette[2];
 
-    local_38g = (S_0044DC97_m38 *)(arg0 * 0x1aec + (int)&D_00BD2828[0].f00);
-    for (local_14d = 0; local_14d < local_38g->f10; local_14d++) {
-        if (*(int *)((char *)D_009E4FCC + local_14d * 4)) {
-            func_00429328(arg0, local_14d + 1, (S_00663133_8 *)((int)local_38g + local_14d * 52 + 372));
-            func_005D29A0((S_005D29A0_8 *)D_00BEE1E0, (S_00663133_8 *)((int)local_38g + local_14d * 52 + 372), (S_00663133_8 *)(int)local_34f);
-            local_10c = (S_00428FFC_mC *)*(int *)((char *)D_009E4FCC + local_14d * 4);
-            local_Ch = 128;
-            local_8g[0] = 0;
-            local_8g[1] = 0;
-            local_4i[0] = 32;
-            local_4i[1] = local_38g->f16;
-            arg3 = func_0044DD8C((S_0044DD8C_8 *)(int)&local_10c, arg1, arg2, (int)arg3, (S_00663133_8 *)(int)local_34f, (S_00663133_8 *)D_00BEE1E0);
+    actor = &battleActorStates[tentacle];
+    for (part = 0; part < actor->partCount; part++) {
+        if (*(int *)((char *)rubyTentacleMeshes + part * 4)) {
+            GetActorBoneMatrix(tentacle, part + 1, (PsxTurnMatrix *)((int)actor + part * 52 + 372));
+            MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)((int)actor + part * 52 + 372), (PsxTurnMatrix *)matrix);
+            requestMesh = *(int *)((char *)rubyTentacleMeshes + part * 4);
+            requestFlagsHere = 128;
+            requestFade[0] = 0;
+            requestFade[1] = 0;
+            pageAndPalette[0] = 32;
+            pageAndPalette[1] = actor->slotOffset;
+            packets = DrawRubyTentaclePart((RubyTentaclePartRequest *)&requestMesh, depthTable, depthShift, (int)packets, (PsxTurnMatrix *)matrix, (PsxTurnMatrix *)battleCameraMatrix);
         }
     }
-    return (S_0044246C_m50 *)arg3;
+    return (PsxTexturedPacket *)packets;
 }
 
-/* @draft 0x0044DD8C ff7 func_0044DD8C */
-S_0044DD8C_m38 *func_0044DD8C(S_0044DD8C_8 *arg0, int arg1, int arg2, int arg3, S_00663133_8 *arg4, S_00663133_8 *arg5)
+/* WHAT IT DOES: Draws one body part of a tentacle, cut off at the ground.
+ * HOW: Turns all corners into the battle first, and sets every corner that is under the ground
+ *      to the height of the ground. Then draws the shaded triangles and the shaded quads; the
+ *      lists of textured faces are taken for empty. There is room for about 1000 corners less
+ *      two.
+ * Entry: the request with the mesh, three values that are not used, the matrix from the part to
+ *        the battle, the matrix of the camera.
+ * Exit: the buffer of the last packet. */
+/* @implements 0x0044DD8C ff7 DrawRubyTentaclePart */
+PsxShadedQuad *DrawRubyTentaclePart(RubyTentaclePartRequest *request, int depthTable, int depthShift, int packets, PsxTurnMatrix *partMatrix, PsxTurnMatrix *cameraMatrix)
 {
-    int local_1050i[4];
-    int local_1040h[1024];
-    int local_40h;
-    S_0044DD8C_m3C *local_3Cl;
-    S_0044DD8C_m38 *local_38e;
-    int local_34g;
-    int local_30d;
-    S_0044DD8C_m2C *local_2Ch;
-    int unused_28m[2];
-    S_0044DD8C_m20 *local_20c;
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    P_009E5084 *local_14n;
-    int unused_10i;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth[4];
+    int cornerSpace[1024];
+    int i;
+    RubyTentacleFace *thisFace;
+    PsxShadedQuad *quadPacket;
+    int thisFlag;
+    int facing;
+    PsxShadedQuad *trianglePacket;
+    int unused[2];
+    RubyTentacleTurnedCorner *turned;
+    int thisFaceCount;
+    TracedPoint *corner2;
+    EffectScratchVector *corners;
+    int spareHere;
+    TracedPoint *theCorner1;
+    int unusedNow;
+    ScratchCorners *corner0;
 
-    local_20c = (S_0044DD8C_m20 *)(int)local_1040h;
-    local_14n = (P_009E5084 *)((int)arg0->f00 + 4);
-    local_3Cl = (S_0044DD8C_m3C *)((int)local_14n + *arg0->f00);
-    func_00663133(arg4);
-    func_006631C7((S_00660E0B_8 *)arg4);
-    for (local_40h = 0; local_40h < *arg0->f00 / 8; local_40h++) {
-        func_0066298C(local_14n, (P_00A21A58 *)local_20c, (int *)(int)&local_34g);
-        *(s16 *)((char *)local_20c + local_40h * 8 + 16) = local_20c->f00;
-        *(s16 *)((char *)local_20c + local_40h * 8 + 18) = local_20c->f04 < 0 ? local_20c->f04 : 0;
-        *(s16 *)((char *)local_20c + local_40h * 8 + 20) = local_20c->f08;
-        *(int *)&local_14n += 8;
+    turned = (RubyTentacleTurnedCorner *)cornerSpace;
+    corners = (EffectScratchVector *)((int)request->mesh + 4);
+    thisFace = (RubyTentacleFace *)((int)corners + *request->mesh);
+    PsxSetRotMatrix(partMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)partMatrix);
+    for (i = 0; i < *request->mesh / 8; i++) {
+        PsxRotTrans(corners, (EffectScratchWork *)turned, &thisFlag);
+        *(s16 *)((char *)turned + i * 8 + 16) = turned->x;
+        *(s16 *)((char *)turned + i * 8 + 18) = turned->y < 0 ? turned->y : 0;
+        *(s16 *)((char *)turned + i * 8 + 20) = turned->z;
+        *(int *)&corners += 8;
     }
-    local_14n = (P_009E5084 *)((int)local_20c + 16);
-    *(int *)&local_3Cl += 8;
-    func_00663133(arg5);
-    func_006631C7((S_00660E0B_8 *)arg5);
-    local_1Cc = local_3Cl->f00;
-    *(int *)&local_3Cl += 4;
-    func_00666D40();
-    local_2Ch = (S_0044DD8C_m2C *)func_00666D07();
-    local_4i = (P_00A9D7E0 *)((int)local_14n + local_3Cl->f00);
-    local_Ck = (P_00A488B4 *)((int)local_14n + local_3Cl->f02);
-    local_18a = (P_00A488B4 *)((int)local_14n + local_3Cl->f04);
-    for (local_40h = 0; local_40h < local_1Cc; local_40h++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)((int)local_14n + *(s16 *)((char *)local_3Cl + 20));
-        local_Ck = (P_00A488B4 *)((int)local_14n + *(s16 *)((char *)local_3Cl + 22));
-        local_18a = (P_00A488B4 *)((int)local_14n + local_3Cl->f18);
-        func_0066750E((int *)(int)&local_34g);
-        if (!(local_34g & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_30d = 1;
+    corners = (EffectScratchVector *)((int)turned + 16);
+    *(int *)&thisFace += 8;
+    PsxSetRotMatrix(cameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)cameraMatrix);
+    thisFaceCount = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    UpdateGteMatrices();
+    trianglePacket = GetPrimitiveBuffer();
+    corner0 = (ScratchCorners *)((int)corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)((int)corners + thisFace->corner1);
+    corner2 = (TracedPoint *)((int)corners + thisFace->corner2);
+    for (i = 0; i < thisFaceCount; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)((int)corners + *(s16 *)((char *)thisFace + 20));
+        theCorner1 = (TracedPoint *)((int)corners + *(s16 *)((char *)thisFace + 22));
+        corner2 = (TracedPoint *)((int)corners + thisFace->aheadA);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_30d);
+                GteStoreFacing(&facing);
             }
-            if (local_30d > 0) {
-                local_2Ch->f00 = 0x6000000;
-                func_0066752E((int *)(int)local_1050i);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_3Cl + 8), (S_0066BCF7_8 *)((int)local_3Cl + 12), (S_0066BCF7_8 *)((int)local_3Cl + 16), arg0->f0A, (P_00A76A28 *)((int)local_2Ch + 4), (P_00A76A28 *)((int)local_2Ch + 12), (P_00A76A28 *)((int)local_2Ch + 20));
+            if (facing > 0) {
+                trianglePacket->tag = 0x6000000;
+                GteStoreAverageDepth(theDepth);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)thisFace + 8), (ColourBytes *)((int)thisFace + 12), (ColourBytes *)((int)thisFace + 16), request->fade, (ColourBytes *)((int)trianglePacket + 4), (ColourBytes *)((int)trianglePacket + 12), (ColourBytes *)((int)trianglePacket + 20));
                 } else {
-                    local_2Ch->f04 = local_3Cl->f08;
-                    local_2Ch->f0C = local_3Cl->f0C;
-                    local_2Ch->f14 = local_3Cl->f10;
+                    trianglePacket->colour0 = thisFace->colour0;
+                    trianglePacket->colour1 = thisFace->colour1;
+                    trianglePacket->colour2 = thisFace->colour2;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_2Ch + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)trianglePacket + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_2Ch);
+                DrawPsxPrimitive((PsxPacket *)trianglePacket);
             }
         }
-        *(int *)&local_3Cl += 20;
+        *(int *)&thisFace += 20;
     }
-    local_1Cc = local_3Cl->f00;
-    *(int *)&local_3Cl += 4;
-    local_38e = (S_0044DD8C_m38 *)local_2Ch;
-    local_4i = (P_00A9D7E0 *)((int)local_14n + local_3Cl->f00);
-    local_Ck = (P_00A488B4 *)((int)local_14n + local_3Cl->f02);
-    local_18a = (P_00A488B4 *)((int)local_14n + local_3Cl->f04);
-    for (local_40h = 0; local_40h < local_1Cc; local_40h++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)((int)local_14n + local_3Cl->f18);
-        local_Ck = (P_00A488B4 *)((int)local_14n + local_3Cl->f1A);
-        local_18a = (P_00A488B4 *)((int)local_14n + local_3Cl->f1C);
-        func_0066750E((int *)(int)&local_34g);
-        if (!(local_34g & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_30d = 1;
+    thisFaceCount = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    quadPacket = trianglePacket;
+    corner0 = (ScratchCorners *)((int)corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)((int)corners + thisFace->corner1);
+    corner2 = (TracedPoint *)((int)corners + thisFace->corner2);
+    for (i = 0; i < thisFaceCount; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)((int)corners + thisFace->aheadA);
+        theCorner1 = (TracedPoint *)((int)corners + thisFace->aheadB);
+        corner2 = (TracedPoint *)((int)corners + thisFace->aheadC);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            if (request->flags & 0x20) {
+                facing = 1;
             } else {
-                func_00667540((int *)(int)&local_30d);
+                GteStoreFacing(&facing);
             }
-            if (local_30d > 0) {
-                func_006674EE((S_006670D7_8 *)((int)local_14n + local_3Cl->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)local_1050i);
-                local_38e->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_3Cl + 8), (S_0066BCF7_8 *)((int)local_3Cl + 12), (S_0066BCF7_8 *)((int)local_3Cl + 16), arg0->f0A, (P_00A76A28 *)((int)local_38e + 4), (P_00A76A28 *)((int)local_38e + 12), (P_00A76A28 *)((int)local_38e + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_3Cl + 20), arg0->f0A, (P_00A76A28 *)((int)local_38e + 28));
+            if (facing > 0) {
+                GteLoadVertex3((ScratchCorners *)((int)corners + thisFace->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(theDepth);
+                quadPacket->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)thisFace + 8), (ColourBytes *)((int)thisFace + 12), (ColourBytes *)((int)thisFace + 16), request->fade, (ColourBytes *)((int)quadPacket + 4), (ColourBytes *)((int)quadPacket + 12), (ColourBytes *)((int)quadPacket + 20));
+                    PsxDpqColour((ColourBytes *)((int)thisFace + 20), request->fade, (ColourBytes *)((int)quadPacket + 28));
                 } else {
-                    local_38e->f04 = local_3Cl->f08;
-                    local_38e->f0C = local_3Cl->f0C;
-                    local_38e->f14 = local_3Cl->f10;
-                    local_38e->f1C = local_3Cl->f14;
+                    quadPacket->colour0 = thisFace->colour0;
+                    quadPacket->colour1 = thisFace->colour1;
+                    quadPacket->colour2 = thisFace->colour2;
+                    quadPacket->colour3 = thisFace->colour3;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_38e + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)quadPacket + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_38e);
+                DrawPsxPrimitive((PsxPacket *)quadPacket);
             }
         }
-        *(int *)&local_3Cl += 24;
+        *(int *)&thisFace += 24;
     }
-    return local_38e;
+    return quadPacket;
 }
 
-/* @draft 0x0044E240 ff7 func_0044E240 */
-int func_0044E240(S_0044E240_8 *arg0, int arg1)
+/* WHAT IT DOES: Lets smoke rise round a tentacle.
+ * HOW: Starts one puff for each 256 in the counter, at a random direction 300 to 799 from the
+ *      place. The branches of if (0) are left out by the compiler; they hold fixed values in
+ *      place of the random ones.
+ * Entry: the place, the counter.
+ * Exit: what is left of the counter. */
+/* @implements 0x0044E240 ff7 SmokeRoundRubyTentacle */
+int SmokeRoundRubyTentacle(RubyTentaclePlace *place, int debt)
 {
-    int local_14i;
-    int local_10d;
-    S_0044E240_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    int theSize;
+    int randomDistance;
+    EffectTask *thisPuff;
+    int distance;
+    int oneAngle;
 
-    while (arg1 >= 256) {
-        local_4i = rand() & 0xfff;
+    while (debt >= 256) {
+        oneAngle = rand() & 0xfff;
         if (0) {
-            local_10d = 800;
+            randomDistance = 800;
         } else {
-            local_10d = rand() % 500 + 300;
+            randomDistance = rand() % 500 + 300;
         }
-        local_8f = local_10d;
-        local_Cf = (S_0044E240_mC *)(func_005BEBC0((int)func_0044D913) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cf->f04 = arg0->f00 + (func_00661FF8(local_4i) * local_8f >> 12);
-        local_Cf->f06 = 0;
-        local_Cf->f08 = arg0->f04 + (func_00661FBD(local_4i) * local_8f >> 12);
+        distance = randomDistance;
+        thisPuff = &effectTasks[StartEffectTask((int)DrawRubyTentacleSmokeTask)];
+        thisPuff->x = place->x + (PsxSin(oneAngle) * distance >> 12);
+        thisPuff->y = 0;
+        thisPuff->z = place->z + (PsxCos(oneAngle) * distance >> 12);
         if (0) {
-            local_14i = 0x2000;
+            theSize = 0x2000;
         } else {
-            local_14i = rand() % 0x800 + 0x1800;
+            theSize = rand() % 0x800 + 0x1800;
         }
-        local_Cf->f0C = local_14i;
-        arg1 -= 256;
+        thisPuff->stepX = theSize;
+        debt -= 256;
     }
-    return arg1;
+    return debt;
 }
 
-/* @draft 0x0044E343 ff7 func_0044E343 */
-void func_0044E343(void)
+/* WHAT IT DOES: Task that lets smoke rise where a tentacle will come out.
+ * HOW: For 10 frames two puffs a frame, 500 to 999 from the place in a random direction. The
+ *      counter is shared by both places. The branches of if (0) are left out by the compiler;
+ *      they hold fixed values in place of the random ones.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the tasks of the puffs are started. */
+/* @implements 0x0044E343 ff7 SmokeRubyTentacleRiseTask */
+void SmokeRubyTentacleRiseTask(void)
 {
-    int local_18;
-    int local_14g;
-    S_0044E343_m10 *local_10e;
-    S_0044E343_mC *local_Cg;
-    int local_8g;
-    int local_4i;
+    int theSize;
+    int randomDistance;
+    EffectTask *curPuff;
+    EffectTask *theTask;
+    int distance;
+    int oneAngle;
 
-    local_Cg = (S_0044E343_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    theTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    D_009E5048 += 512;
-    while (D_009E5048 >= 256) {
-        local_4i = rand() & 0xfff;
+    rubyTentacleFirstDebt += 512;
+    while (rubyTentacleFirstDebt >= 256) {
+        oneAngle = rand() & 0xfff;
         if (0) {
-            local_14g = 1000;
+            randomDistance = 1000;
         } else {
-            local_14g = rand() % 500 + 500;
+            randomDistance = rand() % 500 + 500;
         }
-        local_8g = local_14g;
-        local_10e = (S_0044E343_m10 *)(func_005BEBC0((int)func_0044D913) * 32 + (int)&D_00BECDC8[0].f00);
-        local_10e->f04 = local_Cg->f04 + (func_00661FF8(local_4i) * local_8g >> 12);
-        local_10e->f06 = 0;
-        local_10e->f08 = local_Cg->f08 + (func_00661FBD(local_4i) * local_8g >> 12);
+        distance = randomDistance;
+        curPuff = &effectTasks[StartEffectTask((int)DrawRubyTentacleSmokeTask)];
+        curPuff->x = theTask->x + (PsxSin(oneAngle) * distance >> 12);
+        curPuff->y = 0;
+        curPuff->z = theTask->z + (PsxCos(oneAngle) * distance >> 12);
         if (0) {
-            local_18 = 0x2800;
+            theSize = 0x2800;
         } else {
-            local_18 = rand() % 0x1000 + 0x1800;
+            theSize = rand() % 0x1000 + 0x1800;
         }
-        local_10e->f0C = local_18;
-        D_009E5048 -= 256;
+        curPuff->stepX = theSize;
+        rubyTentacleFirstDebt -= 256;
     }
-    local_Cg->f02++;
-    if (local_Cg->f02 >= 10) {
-        local_Cg->f00 = 0xffff;
+    theTask->frame++;
+    if (theTask->frame >= 10) {
+        theTask->state = 0xffff;
     }
 }
 
-/* @draft 0x0044E4A8 ff7 func_0044E4A8 */
-void func_0044E4A8(int arg0, int arg1)
+/* WHAT IT DOES: Starts the leading task of the tentacles' going.
+ * HOW: Loads the smoke and sets the matrix of the scene. The camera is left alone.
+ * Entry: two values that are not used.
+ * Exit: nothing; the task is running. */
+/* @implements 0x0044E4A8 ff7 StageRubyTentacleSink */
+void StageRubyTentacleSink(int targetMask, int attacker)
 {
-    D_00BEC990 = (S_0044246C_m50 *)func_00666D07();
-    func_0044A480();
-    func_00662598((P_009E5084 *)&D_009E5028, (S_005D2B8F_C *)&D_009E5008);
-    func_005BEBC0((int)func_0044E4DB);
+    battlePacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    LoadRubyTentacleDrawings();
+    PsxRotMatrixYXZ((EffectScratchVector *)&rubyTentacleSceneTurnX, (PsxMatrix *)&rubyTentacleSceneMatrix);
+    StartEffectTask((int)LeadRubyTentacleSink);
 }
 
-/* @draft 0x0044E4DB ff7 func_0044E4DB */
-void func_0044E4DB(void)
+/* WHAT IT DOES: Task that leads the going of the tentacles.
+ * HOW: In the first frame the camera shakes, smoke rises at the two places, actors 5 and 6
+ *      begin to sink and a sound is played. After 46 frames the model file is freed. It stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the parts of the scene are started. */
+/* @implements 0x0044E4DB ff7 LeadRubyTentacleSink */
+void LeadRubyTentacleSink(void)
 {
-    S_0044E4DB_mC *local_Cb;
-    S_0044E4DB_m8 *local_8;
-    int unused_4m;
+    EffectTask *newTask;
+    EffectTask *scene;
+    int unused;
 
-    local_8 = (S_0044E4DB_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_009E5008, (S_00660E0B_8 *)D_009E4F68);
-    if (D_00DB2454) {
+    scene = &effectTasks[currentEffectTask];
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&rubyTentacleSceneMatrix, (PsxMatrixNode *)rubyTentacleToCamera);
+    if (battlePaused) {
         return;
     }
-    if (!local_8->f02) {
-        func_0044BBDE(20, 0, 30, 10);
-        local_Cb = (S_0044E4DB_mC *)(func_005BEBC0((int)func_0044E77D) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cb->f04 = 0x9c4;
-        local_Cb->f08 = 0xf254;
-        local_Cb = (S_0044E4DB_mC *)(func_005BEBC0((int)func_0044E77D) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cb->f04 = 0xf63c;
-        local_Cb->f08 = 0xf254;
-        func_005BFCAE(96, 0, 0, (int)func_0044E62C);
-        func_005BFF63(32, 64, 632);
+    if (!scene->frame) {
+        ShakeRubyTentacleCamera(20, 0, 30, 10);
+        newTask = &effectTasks[StartEffectTask((int)SmokeRubyTentacleSinkTask)];
+        newTask->x = 0x9c4;
+        newTask->z = 0xf254;
+        newTask = &effectTasks[StartEffectTask((int)SmokeRubyTentacleSinkTask)];
+        newTask->x = 0xf63c;
+        newTask->z = 0xf254;
+        ForEachTarget(96, 0, 0, (int)SinkRubyTentacle);
+        PlayEffectSound(32, 64, 632);
     }
-    if (local_8->f02 >= 46) {
-        local_8->f00 = 0xffff;
-        func_0065F610((int)D_009E4FCC, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 874);
-        func_0065F610((int)D_009E4F9C, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 875);
-        D_009E4FCC = 0;
-        D_009E4F9C = 0;
+    if (scene->frame >= 46) {
+        scene->state = 0xffff;
+        FreeMemory(rubyTentacleMeshes, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 874);
+        FreeMemory((int)rubyTentacleFile, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 875);
+        rubyTentacleMeshes = 0;
+        rubyTentacleFile = 0;
     } else {
-        local_8->f02++;
+        scene->frame++;
     }
 }
 
-/* @draft 0x0044E62C ff7 func_0044E62C */
-void func_0044E62C(s16 arg0)
+/* WHAT IT DOES: Starts the task that sinks one tentacle.
+ * HOW: Is called once for each of actors 5 and 6. The slot of the actor goes in the state of
+ *      the task.
+ * Entry: the slot of the tentacle.
+ * Exit: nothing; the task is running. */
+/* @implements 0x0044E62C ff7 SinkRubyTentacle */
+void SinkRubyTentacle(s16 tentacle)
 {
-    s16 *local_4i;
+    s16 *taskState;
 
-    local_4i = (s16 *)(func_005BEBC0((int)func_0044E659) * 32 + (int)&D_00BECDC8[0].f00);
-    *local_4i = arg0;
+    taskState = (s16 *)(StartEffectTask((int)SinkRubyTentacleTask) * 32 + (int)&effectTasks[0].state);
+    *taskState = tentacle;
 }
 
-/* @draft 0x0044E659 ff7 func_0044E659 */
-void func_0044E659(void)
+/* WHAT IT DOES: Task that lets one tentacle sink into the ground.
+ * HOW: Hides the actor and draws it itself while it goes down by 166 a frame for 29 frames,
+ *      with one puff of smoke a frame round it.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the tentacle is moved and drawn. */
+/* @implements 0x0044E659 ff7 SinkRubyTentacleTask */
+void SinkRubyTentacleTask(void)
 {
-    S_0044E659_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0044E659_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_00DB2454) {
-        if (!local_4i->f02) {
-            D_00BD2828[local_4i->f00].f25 |= 4;
-            local_4i->f02++;
+    task = &effectTasks[currentEffectTask];
+    if (!battlePaused) {
+        if (!task->frame) {
+            battleActorStates[task->state].displayFlags |= 4;
+            task->frame++;
             return;
         }
-        if (local_4i->f02 < 30) {
-            D_00BD2828[local_4i->f00].f168 += 166;
-            D_009E5044 += 256;
-            D_009E5044 = func_0044E240((S_0044E240_8 *)(local_4i->f00 * 0x1aec + (int)&D_00BD2828[0].f166), D_009E5044);
+        if (task->frame < 30) {
+            battleActorStates[task->state].y += 166;
+            rubyTentacleSinkDebt += 256;
+            rubyTentacleSinkDebt = SmokeRoundRubyTentacle((RubyTentaclePlace *)(task->state * 0x1aec + (int)&battleActorStates[0].x), rubyTentacleSinkDebt);
         } else {
-            local_4i->f00 = 0xffff;
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
-    D_00BEC990 = func_0044DC97(local_4i->f00, D_00BD27D8 + 112, 12, (S_0044DD8C_m38 *)D_00BEC990);
+    battlePacketPointer = DrawRubyTentacle(task->state, battleOrderingTable + 112, 12, (PsxShadedQuad *)battlePacketPointer);
 }
 
-/* @draft 0x0044E77D ff7 func_0044E77D */
-void func_0044E77D(void)
+/* WHAT IT DOES: Task that lets smoke rise where a tentacle goes into the ground.
+ * HOW: For 40 frames one puff a frame, 500 to 999 from the place in a random direction. The
+ *      branches of if (0) are left out by the compiler; they hold fixed values in place of the
+ *      random ones.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the tasks of the puffs are started. */
+/* @implements 0x0044E77D ff7 SmokeRubyTentacleSinkTask */
+void SmokeRubyTentacleSinkTask(void)
 {
-    int local_18;
-    int local_14g;
-    S_0044E77D_m10 *local_10e;
-    S_0044E77D_mC *local_Cg;
-    int local_8g;
-    int local_4i;
+    int theSize;
+    int randomDistance;
+    EffectTask *curPuff;
+    EffectTask *theTask;
+    int distance;
+    int oneAngle;
 
-    local_Cg = (S_0044E77D_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    theTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    D_009E504C += 256;
-    while (D_009E504C >= 256) {
-        local_4i = rand() & 0xfff;
+    rubyTentacleLastDebt += 256;
+    while (rubyTentacleLastDebt >= 256) {
+        oneAngle = rand() & 0xfff;
         if (0) {
-            local_14g = 1000;
+            randomDistance = 1000;
         } else {
-            local_14g = rand() % 500 + 500;
+            randomDistance = rand() % 500 + 500;
         }
-        local_8g = local_14g;
-        local_10e = (S_0044E77D_m10 *)(func_005BEBC0((int)func_0044D913) * 32 + (int)&D_00BECDC8[0].f00);
-        local_10e->f04 = local_Cg->f04 + (func_00661FF8(local_4i) * local_8g >> 12);
-        local_10e->f06 = 0;
-        local_10e->f08 = local_Cg->f08 + (func_00661FBD(local_4i) * local_8g >> 12);
+        distance = randomDistance;
+        curPuff = &effectTasks[StartEffectTask((int)DrawRubyTentacleSmokeTask)];
+        curPuff->x = theTask->x + (PsxSin(oneAngle) * distance >> 12);
+        curPuff->y = 0;
+        curPuff->z = theTask->z + (PsxCos(oneAngle) * distance >> 12);
         if (0) {
-            local_18 = 0x2800;
+            theSize = 0x2800;
         } else {
-            local_18 = rand() % 0x1000 + 0x1800;
+            theSize = rand() % 0x1000 + 0x1800;
         }
-        local_10e->f0C = local_18;
-        D_009E504C -= 256;
+        curPuff->stepX = theSize;
+        rubyTentacleLastDebt -= 256;
     }
-    local_Cg->f02++;
-    if (local_Cg->f02 >= 40) {
-        local_Cg->f00 = 0xffff;
+    theTask->frame++;
+    if (theTask->frame >= 40) {
+        theTask->state = 0xffff;
     }
 }
 
-/* @draft 0x0044E8E2 ff7 func_0044E8E2 */
-S_00428FFC_mC *func_0044E8E2(void)
+/* WHAT IT DOES: Loads the model file of Ruby WEAPON's tentacle and finds the mesh of each body
+ *      part in it.
+ * HOW: Reads ENEMY012.DAT from the battle data. Its first part is the skeleton: the number of
+ *      bones, then for each bone two short words that are skipped and the offset of its mesh, 0
+ *      for none. A model without bones has one mesh. When the file cannot be read the answer is
+ *      not set.
+ * Entry: nothing.
+ * Exit: a list with the address of each part's mesh, 0 for a part without one; the file stays
+ *        in memory. */
+/* @implements 0x0044E8E2 ff7 LoadRubyTentacleMeshes */
+int LoadRubyTentacleMeshes(void)
 {
-    int unused_360b;
-    int *local_35Co;
-    int *local_358h;
-    int local_354j;
-    int local_350g;
-    int *local_34Ck;
-    int local_348e;
-    int unused_344j[50];
-    int local_27Ci;
-    int local_278c;
-    int *local_274d;
-    int unused_270[100];
-    S_00428FFC_mC *local_E0;
-    int local_DCh;
-    int *local_D8f;
-    int local_D4c;
-    S_005F42BB_m4 *local_D0e;
-    int local_CCh[51];
+    int unusedWord;
+    int *oneFirstBone;
+    int *entry;
+    int thisOffset;
+    int bones_cur;
+    int *skeletonData;
+    int i;
+    int notUsed[50];
+    int theWordSize;
+    int sectionCount;
+    int *offsets;
+    int spare[100];
+    int meshList;
+    int unusedFlag;
+    int *cursor;
+    int fileSizeUsed;
+    MemoryBlock *fileData;
+    int ownSavedFolder[51];
 
-    func_005DFD78((int *)(int)local_CCh);
-    local_DCh = 1;
-    D_009E4F9C = func_0067DF89((int *)(int)&local_D4c, "ENEMY012.DAT");
-    if (D_009E4F9C) {
-        local_D0e = D_009E4F9C;
-        local_D8f = (int *)local_D0e;
-        local_278c = *local_D8f;
-        local_D8f++;
-        local_274d = local_D8f;
-        *(int *)&local_D8f += local_278c * 4;
-        local_27Ci = 1;
-        local_34Ck = (int *)((int)local_D0e + *local_274d * local_27Ci);
-        local_358h = local_34Ck;
-        local_350g = *local_358h;
-        local_358h++;
-        if (local_350g > 0) {
-            local_E0 = func_0065FA29(local_350g, 4, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 976);
+    EnterBattleDataDir(ownSavedFolder);
+    unusedFlag = 1;
+    rubyTentacleFile = LoadWholeFile(&fileSizeUsed, "ENEMY012.DAT");
+    if (rubyTentacleFile) {
+        fileData = rubyTentacleFile;
+        cursor = (int *)fileData;
+        sectionCount = *cursor;
+        cursor++;
+        offsets = cursor;
+        *(int *)&cursor += sectionCount * 4;
+        theWordSize = 1;
+        skeletonData = (int *)((int)fileData + *offsets * theWordSize);
+        entry = skeletonData;
+        bones_cur = *entry;
+        entry++;
+        if (bones_cur > 0) {
+            meshList = (int)AllocateClearedMemory(bones_cur, 4, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 976);
         } else {
-            local_E0 = func_0065FA29(local_350g + 1, 4, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 980);
+            meshList = (int)AllocateClearedMemory(bones_cur + 1, 4, "C:\\FF7\\src\\battle\\yasui\\sting.cpp", 980);
         }
-        if (local_350g > 0) {
-            *(int *)&local_358h += 2;
-            *(int *)&local_358h += 2;
-            local_354j = *local_358h;
-            local_358h++;
-            local_35Co = local_358h;
-            for (local_348e = 0; local_348e < local_350g; local_348e++) {
-                *(int *)&local_358h += 2;
-                *(int *)&local_358h += 2;
-                local_354j = *local_358h;
-                local_358h++;
-                if (local_354j) {
-                    *(int *)((char *)local_E0 + local_348e * 4) = (int)local_34Ck + local_354j;
+        if (bones_cur > 0) {
+            *(int *)&entry += 2;
+            *(int *)&entry += 2;
+            thisOffset = *entry;
+            entry++;
+            oneFirstBone = entry;
+            for (i = 0; i < bones_cur; i++) {
+                *(int *)&entry += 2;
+                *(int *)&entry += 2;
+                thisOffset = *entry;
+                entry++;
+                if (thisOffset) {
+                    *(int *)((char *)meshList + i * 4) = (int)skeletonData + thisOffset;
                 }
             }
         } else {
-            *(int *)&local_358h += 2;
-            *(int *)&local_358h += 2;
-            local_354j = *local_358h;
-            local_358h++;
-            if (local_354j) {
-                *(int *)local_E0 = (int)local_34Ck + local_354j;
+            *(int *)&entry += 2;
+            *(int *)&entry += 2;
+            thisOffset = *entry;
+            entry++;
+            if (thisOffset) {
+                *(int *)meshList = (int)skeletonData + thisOffset;
             }
         }
     }
-    func_005DFDC1((int *)(int)local_CCh);
-    return local_E0;
+    LeaveBattleDataDir(ownSavedFolder);
+    return meshList;
 }

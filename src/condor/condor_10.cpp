@@ -1,422 +1,502 @@
 #include "game.h"
 
-/* @draft 0x006069C0 ff7 func_006069C0 */
-void func_006069C0(S_00607093_8 *arg0)
+/* WHAT IT DOES: Gives a new unit the number that is shown after its name.
+ * HOW: Each kind counts for itself from 1 to 99 and then begins at 1 again.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x006069C0 ff7 NumberFortUnit */
+void NumberFortUnit(FortUnit *unit)
 {
-    u8 local_4i;
+    u8 unitNumber;
 
-    local_4i = D_00CADE98[arg0->f06];
-    arg0->f21 = local_4i;
-    local_4i++;
-    if (local_4i >= 100) {
-        local_4i = 1;
+    unitNumber = nextFortUnitNumbers[unit->kind];
+    unit->titleNumber = unitNumber;
+    unitNumber++;
+    if (unitNumber >= 100) {
+        unitNumber = 1;
     }
-    D_00CADE98[arg0->f06] = local_4i;
+    nextFortUnitNumbers[unit->kind] = unitNumber;
 }
 
-/* @draft 0x00606A0F ff7 func_00606A0F */
-void func_00606A0F(int arg0, int arg1)
+/* WHAT IT DOES: Is called for the markers of a unit and does nothing.
+ * HOW: The body is empty.
+ * Entry: the marker and a number, 1 or 2; what it stood for is not known.
+ * Exit: nothing. */
+/* @implements 0x00606A0F ff7 DoNothingForFortMarker */
+void DoNothingForFortMarker(int marker, int unusedNumber)
 {
 }
 
-/* @draft 0x00606A14 ff7 func_00606A14 */
-void func_00606A14(int arg0)
+/* WHAT IT DOES: Counts how often a unit has changed its pose.
+ * HOW: Adds 1 to a counter; the unit is not used.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x00606A14 ff7 CountFortPoseChange */
+void CountFortPoseChange(int unit)
 {
-    D_00C66370++;
+    fortPoseChanges++;
 }
 
-/* @draft 0x00606A26 ff7 func_00606A26 */
-void func_00606A26(S_00607093_8 *arg0)
+/* WHAT IT DOES: Sets a unit to its common size and depth.
+ * HOW: The size is the distance of the camera divided by the divisor for models, the same in
+ *      all three directions.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x00606A26 ff7 SetFortUnitScale */
+void SetFortUnitScale(FortUnit *unit)
 {
-    int local_4i;
+    int scale;
 
-    local_4i = D_00C66958 / D_00C644E8;
-    arg0->f68 = local_4i;
-    arg0->f6C = local_4i;
-    arg0->f70 = local_4i;
-    arg0->f54 = D_00C66958;
+    scale = fortCameraDistance / fortModelDivisor;
+    unit->scaleX = scale;
+    unit->scaleY = scale;
+    unit->scaleZ = scale;
+    unit->viewZ = fortCameraDistance;
 }
 
-/* @draft 0x00606A6B ff7 func_00606A6B */
-void func_00606A6B(S_00607093_8 *arg0)
+/* WHAT IT DOES: Tilts a unit like the piece of ground it stands on.
+ * HOW: Takes both angles from the record of the piece, 76 bytes each.
+ * Entry: the unit.
+ * Exit: nothing; tilt, lean and depth of the unit are set. */
+/* @implements 0x00606A6B ff7 TiltFortUnit */
+void TiltFortUnit(FortUnit *unit)
 {
-    S_00606A6B_m4 *local_4i;
+    FortGroundTilt *groundPiece;
 
-    local_4i = (S_00606A6B_m4 *)(arg0->f0A * 76 + (int)D_00C53C98);
-    arg0->f60 = local_4i->f48;
-    arg0->f64 = local_4i->f4A;
-    arg0->f54 = D_00C66958;
+    groundPiece = (FortGroundTilt *)(unit->groundPiece * 76 + (int)fortGround);
+    unit->pitch = groundPiece->pitch;
+    unit->roll = groundPiece->roll;
+    unit->viewZ = fortCameraDistance;
 }
 
-/* @draft 0x00606AB1 ff7 func_00606AB1 */
-void func_00606AB1(S_00607093_8 *arg0)
+/* WHAT IT DOES: Sends an enemy to the next point of its route.
+ * HOW: A route in the loaded data is a list of points with a byte each for x and y in steps of
+ *      16; y counts from the lower edge of the map. A point with 255 ends it: the enemy then
+ *      stands and looks up the map. A unit of the player has no route; it stands and looks down
+ *      the map.
+ * Entry: the unit.
+ * Exit: nothing; goal, step, angle and the place in the route are set. */
+/* @implements 0x00606AB1 ff7 TakeNextFortRoutePoint */
+void TakeNextFortRoutePoint(FortUnit *unit)
 {
-    u16 *local_10i;
-    u16 local_Cd;
-    s16 local_8e[2];
-    int unused_4m;
+    u16 *reader;
+    u16 myRoutePoint;
+    s16 theGoal[2];
+    int unused;
 
-    arg0->f3A = 0;
-    arg0->f3B = 0;
-    arg0->f58 = 0;
-    arg0->f5A = 0;
-    arg0->f5C = 0;
-    if (arg0->f06 <= 15) {
-        arg0->f5A = 256;
-        arg0->f26 = 0;
-        arg0->f28 = 0;
-        arg0->f24 = 0;
-        arg0->f34 = func_005FC5F4((S_005FC5F4_8 *)((int)arg0 + 88));
+    unit->fractionX = 0;
+    unit->fractionY = 0;
+    unit->stepX = 0;
+    unit->stepY = 0;
+    unit->stepZ = 0;
+    if (unit->kind <= 15) {
+        unit->stepY = 256;
+        unit->targetX = 0;
+        unit->targetY = 0;
+        unit->routeStep = 0;
+        unit->facing = GetFortStepAngle((FortStep *)((int)unit + 88));
     } else {
-        local_10i = (u16 *)((int)D_00C51DA0 + 4);
-        local_10i = (u16 *)((int)D_00C51DA0 + (*local_10i & 0xffff));
-        local_10i = (u16 *)((arg0->f24 >> 8) * 2 + (int)local_10i);
-        local_10i = (u16 *)((int)D_00C51DA0 + (*local_10i & 0xffff));
-        local_10i = (u16 *)((arg0->f24 & 0xff) * 2 + (int)local_10i);
-        local_Cd = *local_10i & 0xffff;
-        if ((local_Cd & 0xff) != 255) {
-            arg0->f24++;
-            arg0->f26 = (local_Cd & 0xff) * 16;
-            local_8e[0] = arg0->f26;
-            arg0->f28 = 0x400 - (local_Cd >> 8 & 0xff) * 16;
-            local_8e[1] = arg0->f28;
-            func_005FC49B(arg0->f48, arg0->f4A, local_8e[0], local_8e[1]);
-            arg0->f58 = D_00C6697C;
-            arg0->f5A = D_00C66980;
-            arg0->f34 = func_005FC5F4((S_005FC5F4_8 *)((int)arg0 + 88));
+        reader = (u16 *)((int)fortData + 4);
+        reader = (u16 *)((int)fortData + (*reader & 0xffff));
+        reader = (u16 *)((unit->routeStep >> 8) * 2 + (int)reader);
+        reader = (u16 *)((int)fortData + (*reader & 0xffff));
+        reader = (u16 *)((unit->routeStep & 0xff) * 2 + (int)reader);
+        myRoutePoint = *reader & 0xffff;
+        if ((myRoutePoint & 0xff) != 255) {
+            unit->routeStep++;
+            unit->targetX = (myRoutePoint & 0xff) * 16;
+            theGoal[0] = unit->targetX;
+            unit->targetY = 0x400 - (myRoutePoint >> 8 & 0xff) * 16;
+            theGoal[1] = unit->targetY;
+            SetFortStep(unit->x, unit->y, theGoal[0], theGoal[1]);
+            unit->stepX = fortStepX;
+            unit->stepY = fortStepY;
+            unit->facing = GetFortStepAngle((FortStep *)((int)unit + 88));
         } else {
-            arg0->f04 = arg0->f04 & 0xfe;
-            arg0->f34 = 0x800;
+            unit->actionFlags = unit->actionFlags & 0xfe;
+            unit->facing = 0x800;
         }
     }
-    arg0->f38 = 0;
-    arg0->f36 = 0;
+    unit->sway = 0;
+    unit->drawnFacing = 0;
 }
 
-/* @draft 0x00606CAC ff7 func_00606CAC */
-u16 func_00606CAC(S_00607093_8 *arg0)
+/* WHAT IT DOES: Takes the next step of the animation of a unit.
+ * HOW: Each step is one word: the upper byte is the time and the lower one the pose. 0xFFFF
+ *      ends the animation, which sets the time to 255; 0xFFFE starts it anew. With bit 7 set
+ *      the pose is always 0.
+ * Entry: the unit.
+ * Exit: the word of the step, or 0 at the end. */
+/* @implements 0x00606CAC ff7 NextFortAnimationStep */
+u16 NextFortAnimationStep(FortUnit *unit)
 {
-    s16 *local_Cb;
-    s16 local_8;
-    u16 local_4i;
+    s16 *stepPlace;
+    s16 poseNumber;
+    u16 stepWord;
 
-    local_4i = arg0->f30 + arg0->f32;
-    local_Cb = (s16 *)(local_4i + (int)D_00C51DA0);
-    local_4i = *local_Cb;
-    if (local_4i == 0xffff) {
-        arg0->f2C = 255;
-        func_00606A14((int)arg0);
+    stepWord = unit->animationStart + unit->animationOffset;
+    stepPlace = (s16 *)(stepWord + (int)fortData);
+    stepWord = *stepPlace;
+    if (stepWord == 0xffff) {
+        unit->poseTime = 255;
+        CountFortPoseChange((int)unit);
         return 0;
     }
-    if (local_4i == 0xfffe) {
-        arg0->f32 = 0;
-        local_4i = arg0->f30;
-        local_Cb = (s16 *)(local_4i + (int)D_00C51DA0);
-        local_4i = *local_Cb;
+    if (stepWord == 0xfffe) {
+        unit->animationOffset = 0;
+        stepWord = unit->animationStart;
+        stepPlace = (s16 *)(stepWord + (int)fortData);
+        stepWord = *stepPlace;
     }
-    local_8 = local_4i & 0xff;
-    if (local_4i & 0x80) {
-        local_8 &= 0x7f;
-        local_8 = 0;
+    poseNumber = stepWord & 0xff;
+    if (stepWord & 0x80) {
+        poseNumber &= 0x7f;
+        poseNumber = 0;
     }
-    arg0->f2B = local_8;
-    arg0->f2C = local_4i >> 8;
-    if (!(local_4i & 0x80)) {
-        func_00606A14((int)arg0);
+    unit->pose = poseNumber;
+    unit->poseTime = stepWord >> 8;
+    if (!(stepWord & 0x80)) {
+        CountFortPoseChange((int)unit);
     }
-    arg0->f32 += 2;
-    return local_4i;
+    unit->animationOffset += 2;
+    return stepWord;
 }
 
 /* WHAT IT DOES: Starts an animation of a unit from its beginning.
- * HOW: Clears the animation counters, takes the script number from the loaded data, 8 to a unit kind,
- *      and runs the first step unless the number is 255.
- * Entry: the unit.
- * Exit: the result of the first step, or 0 when there is no script. */
-/* @implements 0x00606DDB ff7 func_00606DDB */
-u16 func_00606DDB(S_00607093_8 *arg0)
+ * HOW: Clears the animation counters, takes the place of the animation from the loaded data, 8
+ *      to a unit kind, and runs the first step unless its lower byte is 255.
+ * Entry: the unit, with the number of the animation in it.
+ * Exit: the result of the first step, or 0 when there is no animation. */
+/* @implements 0x00606DDB ff7 StartFortAnimation */
+u16 StartFortAnimation(FortUnit *unit)
 {
-    u16 *local_8a;
-    u16 local_4i;
+    u16 *tablePlace;
+    u16 animationStart;
 
-    arg0->f2B = 0;
-    arg0->f32 = 0;
-    arg0->f2C = 0;
-    arg0->f2D = 0;
-    arg0->f2E = 0;
-    arg0->f2F = 0;
-    local_8a = (u16 *)((int)D_00C51DA0 + 6);
-    local_8a = (u16 *)((*local_8a & 0xffff) + arg0->f06 * 16 + arg0->f2A * 2 + (int)D_00C51DA0);
-    local_4i = *local_8a;
-    arg0->f30 = local_4i;
-    if ((local_4i & 0xff) == 255) {
+    unit->pose = 0;
+    unit->animationOffset = 0;
+    unit->poseTime = 0;
+    unit->hitStep = 0;
+    unit->hitValue = 0;
+    unit->unusedCounter = 0;
+    tablePlace = (u16 *)((int)fortData + 6);
+    tablePlace = (u16 *)((*tablePlace & 0xffff) + unit->kind * 16 + unit->action * 2 + (int)fortData);
+    animationStart = *tablePlace;
+    unit->animationStart = animationStart;
+    if ((animationStart & 0xff) == 255) {
         return 0;
     }
-    local_4i = func_00606CAC(arg0);
-    return local_4i;
+    animationStart = NextFortAnimationStep(unit);
+    return animationStart;
 }
 
-/* @draft 0x00606E90 ff7 func_00606E90 */
-s16 func_00606E90(s16 arg0, S_00606E90_C *arg1)
+/* WHAT IT DOES: Tells whether a unit cannot be put to a place.
+ * HOW: Builds a unit of that kind for the test and looks for units that stand in the way and
+ *      for ground below it. The slots 0 to 38 are looked at, so an enemy in the last slot is
+ *      not seen.
+ * Entry: the kind and the place, with its height counted from the lower edge of the map.
+ * Exit: 1 when it cannot stand there, else 0. */
+/* @implements 0x00606E90 ff7 IsFortPlaceBlocked */
+s16 IsFortPlaceBlocked(s16 kind, FortPlace *place)
 {
-    u16 *local_88g;
-    s16 local_84b;
-    int local_80b[30];
-    S_00606E90_m8 *local_8f;
-    S_00607093_8 *local_4i;
+    u16 *offsetPlace;
+    s16 groundPieceKept;
+    int testStore[30];
+    FortBlockedSize *kindEntry;
+    FortUnit *unit;
 
-    local_88g = (u16 *)D_00C51DA0;
-    local_8f = (S_00606E90_m8 *)((int)D_00C51DA0 + (*local_88g & 0xffff));
-    *(int *)&local_8f += arg0 * 32;
-    local_4i = (S_00607093_8 *)(int)local_80b;
-    local_4i->f48 = arg1->f00;
-    local_4i->f4A = 0x400 - arg1->f02;
-    local_4i->f4C = D_00C66958;
-    local_4i->f50 = arg1->f00 - 256;
-    local_4i->f52 = 0x400 - arg1->f02 - 512;
-    local_4i->f54 = D_00C66958;
-    local_4i->f22 = local_8f->f0D;
-    local_4i->f23 = local_8f->f0E;
-    func_00602EED(local_4i, 0, 39);
-    if (D_00CAE348) {
+    offsetPlace = (u16 *)fortData;
+    kindEntry = (FortBlockedSize *)((int)fortData + (*offsetPlace & 0xffff));
+    *(int *)&kindEntry += kind * 32;
+    unit = (FortUnit *)testStore;
+    unit->x = place->x;
+    unit->y = 0x400 - place->y;
+    unit->depth = fortCameraDistance;
+    unit->viewX = place->x - 256;
+    unit->viewY = 0x400 - place->y - 512;
+    unit->viewZ = fortCameraDistance;
+    unit->width = kindEntry->width;
+    unit->height = kindEntry->height;
+    CountFortUnitsTouching(unit, 0, 39);
+    if (foundFortUnitCount) {
         return 1;
     }
-    local_84b = func_0060A5F2(local_4i);
-    if (local_84b == -1) {
-        return 1;
-    }
-    return 0;
-}
-
-/* @draft 0x00606FA2 ff7 func_00606FA2 */
-s16 func_00606FA2(s16 arg0, S_00606FA2_C *arg1)
-{
-    u16 *local_88g;
-    s16 local_84b;
-    int local_80b[30];
-    S_00606FA2_m8 *local_8f;
-    S_00607093_8 *local_4i;
-
-    local_88g = (u16 *)D_00C51DA0;
-    local_8f = (S_00606FA2_m8 *)((int)D_00C51DA0 + (*local_88g & 0xffff));
-    *(int *)&local_8f += arg0 * 32;
-    local_4i = (S_00607093_8 *)(int)local_80b;
-    local_4i->f48 = arg1->f00;
-    local_4i->f4A = 0x400 - arg1->f02;
-    local_4i->f4C = D_00C66958;
-    local_4i->f50 = arg1->f00 - 256;
-    local_4i->f52 = 0x400 - arg1->f02 - 512;
-    local_4i->f54 = D_00C66958;
-    local_4i->f22 = local_8f->f0D;
-    local_4i->f23 = local_8f->f0E;
-    local_84b = func_0060A5F2(local_4i);
-    if (local_84b == -1) {
+    groundPieceKept = FindFortGround(unit);
+    if (groundPieceKept == -1) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x00607093 ff7 func_00607093 */
-s16 func_00607093(S_00607093_8 *arg0, P_00CADD48 *arg1, int arg2, S_00607093_14 *arg3)
+/* WHAT IT DOES: Tells whether a place has no ground a unit could walk to.
+ * HOW: Builds a unit of that kind for the test and looks for the ground below it. Units that
+ *      stand there do not matter.
+ * Entry: the kind and the place, with its height counted from the lower edge of the map.
+ * Exit: 1 when there is no ground, else 0. */
+/* @implements 0x00606FA2 ff7 IsFortGroundMissing */
+s16 IsFortGroundMissing(s16 kind, FortTargetPlace *place)
 {
-    u16 *local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    S_00607093_m4 *local_4i;
+    u16 *offsetPlace;
+    s16 groundPieceKept;
+    int testStore[30];
+    FortGroundSize *kindEntry;
+    FortUnit *unit;
 
-    local_10i = (u16 *)D_00C51DA0;
-    local_4i = (S_00607093_m4 *)((int)D_00C51DA0 + (*local_10i & 0xffff));
-    *(int *)&local_4i += arg1->f00 * 32;
-    local_8e = arg2 & 0x7f;
-    arg0->f48 = arg3->f00;
-    arg0->f4A = 0x400 - arg3->f02;
-    arg0->f4C = D_00C66958;
-    arg0->f50 = arg3->f00 - 256;
-    arg0->f52 = 0x400 - arg3->f02 - 512;
-    arg0->f54 = D_00C66958;
-    arg0->f22 = local_4i->f0D;
-    arg0->f23 = local_4i->f0E;
-    arg0->f60 = 0;
-    arg0->f62 = 0;
-    arg0->f64 = 0;
-    if (local_8e < 40 || arg2 & 0x80) {
-        func_00602EED(arg0, 0, 39);
-        if (D_00CAE348) {
+    offsetPlace = (u16 *)fortData;
+    kindEntry = (FortGroundSize *)((int)fortData + (*offsetPlace & 0xffff));
+    *(int *)&kindEntry += kind * 32;
+    unit = (FortUnit *)testStore;
+    unit->x = place->x;
+    unit->y = 0x400 - place->y;
+    unit->depth = fortCameraDistance;
+    unit->viewX = place->x - 256;
+    unit->viewY = 0x400 - place->y - 512;
+    unit->viewZ = fortCameraDistance;
+    unit->width = kindEntry->width;
+    unit->height = kindEntry->height;
+    groundPieceKept = FindFortGround(unit);
+    if (groundPieceKept == -1) {
+        return 1;
+    }
+    return 0;
+}
+
+/* WHAT IT DOES: Makes a unit in a slot from its kind and its place.
+ * HOW: Takes health, strength, role, range, sight, speed, size and waiting times from the table
+ *      of kinds in the loaded data. Units of both sides need a free place with ground; others
+ *      do not. Starts the animation for standing, a little shifted by the slot so that not all
+ *      units move alike, and takes the first point of the route, or the second when the unit
+ *      stands on the first. Only units of the player keep their price.
+ * Entry: the unit, the record that describes it, its slot with 0x80 added when the place has to
+ *        be tested in any case, and the place, with its height counted from the lower edge of
+ *        the map.
+ * Exit: 0, or 1 when it cannot stand there. */
+/* @implements 0x00607093 ff7 CreateFortUnit */
+s16 CreateFortUnit(FortUnit *unit, NewFortUnit *description, int slotAndFlag, FortStartPlace *place)
+{
+    u16 *dataOffset;
+    s16 piece;
+    s16 slotNumber;
+    FortKindValues *kindValues;
+
+    dataOffset = (u16 *)fortData;
+    kindValues = (FortKindValues *)((int)fortData + (*dataOffset & 0xffff));
+    *(int *)&kindValues += description->kind * 32;
+    slotNumber = slotAndFlag & 0x7f;
+    unit->x = place->x;
+    unit->y = 0x400 - place->y;
+    unit->depth = fortCameraDistance;
+    unit->viewX = place->x - 256;
+    unit->viewY = 0x400 - place->y - 512;
+    unit->viewZ = fortCameraDistance;
+    unit->width = kindValues->width;
+    unit->height = kindValues->height;
+    unit->pitch = 0;
+    unit->yaw = 0;
+    unit->roll = 0;
+    if (slotNumber < 40 || slotAndFlag & 0x80) {
+        CountFortUnitsTouching(unit, 0, 39);
+        if (foundFortUnitCount) {
             return 1;
         }
-        local_Cd = func_0060A5F2(arg0);
-        arg0->f0A = local_Cd;
-        if (local_Cd == -1) {
+        piece = FindFortGround(unit);
+        unit->groundPiece = piece;
+        if (piece == -1) {
             return 1;
         }
-        func_00606A6B(arg0);
+        TiltFortUnit(unit);
     }
-    func_00606A26(arg0);
-    arg0->f00 = 1;
-    arg0->f02 = 0;
-    arg0->f03 = 0;
-    arg0->f04 = 0;
-    arg0->f05 = 0;
-    arg0->f08 = local_8e;
-    arg0->f06 = arg1->f00;
-    arg0->f0C = arg1->f04;
-    arg0->f0E = local_4i->f00;
-    arg0->f10 = local_4i->f02;
-    arg0->f11 = local_4i->f02;
-    arg0->f12 = local_4i->f05;
-    arg0->f13 = local_4i->f06;
-    arg0->f14 = local_4i->f07 * 16;
-    arg0->f16 = local_4i->f0A;
-    arg0->f17 = local_4i->f0B;
-    arg0->f18 = local_4i->f0C + local_8e + 1;
-    arg0->f20 = arg1->f06;
-    arg0->f1E = 0;
-    arg0->f21 = D_00CADE98[arg0->f06];
-    arg0->f1C = 0;
-    arg0->f1A = local_4i->f0C;
-    arg0->f24 = arg1->f03 * 256;
-    arg0->f38 = rand() & 0x3ff;
-    arg0->f2A = 0;
-    func_00606DDB(arg0);
-    arg0->f2C += local_8e & 7;
-    arg0->f3C = local_4i->f0F;
-    arg0->f3D = local_4i->f10;
-    arg0->f3E = local_4i->f10;
-    arg0->f40 = 255;
-    arg0->f41 = 255;
-    arg0->f43 = arg0->f06;
-    func_00606AB1(arg0);
-    if (arg0->f26 == arg0->f48 && arg0->f28 == arg0->f4A) {
-        func_00606AB1(arg0);
+    SetFortUnitScale(unit);
+    unit->flags = 1;
+    unit->task = 0;
+    unit->lastOrder = 0;
+    unit->actionFlags = 0;
+    unit->fadeTime = 0;
+    unit->slot = slotNumber;
+    unit->kind = description->kind;
+    unit->arrivalTime = description->arrivalTime;
+    unit->priceOrFallSpeed = kindValues->price;
+    unit->health = kindValues->health;
+    unit->fullHealth = kindValues->health;
+    unit->attack = kindValues->attack;
+    unit->role = kindValues->role;
+    unit->range = kindValues->range * 16;
+    unit->sight = kindValues->sight;
+    unit->unusedStat = kindValues->unusedStat;
+    unit->waitTime = kindValues->moveDelay + slotNumber + 1;
+    unit->searchMode = description->searchMode;
+    unit->searchPause = 0;
+    unit->titleNumber = nextFortUnitNumbers[unit->kind];
+    unit->stunTime = 0;
+    unit->moveDelay = kindValues->moveDelay;
+    unit->routeStep = description->route * 256;
+    unit->sway = rand() & 0x3ff;
+    unit->action = 0;
+    StartFortAnimation(unit);
+    unit->poseTime += slotNumber & 7;
+    unit->pauseAfter = kindValues->pauseAfter;
+    unit->pauseBefore = kindValues->pauseBefore;
+    unit->pauseTime = kindValues->pauseBefore;
+    unit->targetSlot = 255;
+    unit->opponent = 255;
+    unit->attackKind = unit->kind;
+    TakeNextFortRoutePoint(unit);
+    if (unit->targetX == unit->x && unit->targetY == unit->y) {
+        TakeNextFortRoutePoint(unit);
     }
-    if (((int)arg0 - (int)&D_00CAE388[0].f00) / 120 >= 20) {
-        arg0->f0E = 0;
+    if (((int)unit - (int)&fortUnits[0].flags) / 120 >= 20) {
+        unit->priceOrFallSpeed = 0;
     }
     return 0;
 }
 
-/* @draft 0x006073EC ff7 func_006073EC */
-s16 func_006073EC(S_00607093_8 *arg0, S_006073EC_C *arg1, int arg2)
+/* WHAT IT DOES: Makes a unit from an entry of a list in the loaded data.
+ * HOW: Copies the entry to the common record and multiplies its place by 16.
+ * Entry: the unit, the entry and the slot.
+ * Exit: 0, or 1 when it cannot stand there. */
+/* @implements 0x006073EC ff7 CreateFortUnitFromList */
+s16 CreateFortUnitFromList(FortUnit *unit, FortListedUnit *entry, int slot)
 {
-    s16 local_8i[4];
+    s16 place[4];
 
-    D_00CADD48->f00 = arg1->f00;
-    D_00CADD48->f01 = arg1->f01;
-    D_00CADD48->f02 = arg1->f02;
-    D_00CADD48->f03 = arg1->f03;
-    D_00CADD48->f04 = arg1->f04;
-    D_00CADD48->f06 = arg1->f06;
-    local_8i[0] = D_00CADD48->f01 * 16;
-    local_8i[1] = D_00CADD48->f02 * 16;
-    return func_00607093(arg0, D_00CADD48, arg2, (S_00607093_14 *)(int)local_8i);
+    newFortUnit->kind = entry->kind;
+    newFortUnit->cellX = entry->cellX;
+    newFortUnit->cellY = entry->cellY;
+    newFortUnit->route = entry->route;
+    newFortUnit->arrivalTime = entry->arrivalTime;
+    newFortUnit->searchMode = entry->searchMode;
+    place[0] = newFortUnit->cellX * 16;
+    place[1] = newFortUnit->cellY * 16;
+    return CreateFortUnit(unit, newFortUnit, slot, (FortStartPlace *)place);
 }
 
-/* @draft 0x00607487 ff7 func_00607487 */
-s16 func_00607487(int arg0, int arg1)
+/* WHAT IT DOES: Finds a free slot for a unit.
+ * HOW: Looks for the first one without any bits set.
+ * Entry: the first slot and the one behind the last.
+ * Exit: the slot, or -1. */
+/* @implements 0x00607487 ff7 FindFreeFortSlot */
+s16 FindFreeFortSlot(int firstSlot, int endSlot)
 {
-    int local_Cb;
-    int local_8;
-    u16 *local_4i;
+    int index;
+    int notFound;
+    u16 *unitFlags;
 
-    local_4i = (u16 *)(arg0 * 120 + (int)&D_00CAE388[0].f00);
-    for (local_Cb = arg0; local_Cb < arg1; local_Cb++) {
-        if (!*local_4i) {
-            return local_Cb;
+    unitFlags = (u16 *)(firstSlot * 120 + (int)&fortUnits[0].flags);
+    for (index = firstSlot; index < endSlot; index++) {
+        if (!*unitFlags) {
+            return index;
         }
-        local_4i += 60;
+        unitFlags += 60;
     }
-    local_8 = 0xffff;
-    return local_8;
+    notFound = 0xffff;
+    return notFound;
 }
 
-/* @draft 0x006074E0 ff7 func_006074E0 */
-void func_006074E0(void)
+/* WHAT IT DOES: Puts the player's first units on the field.
+ * HOW: In phase 0 they come from a list in the loaded data, in phase 2 from the places that
+ *      were kept when the placing was confirmed. A unit that cannot stand at its place is left
+ *      out.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006074E0 ff7 PlaceFirstFortUnits */
+void PlaceFirstFortUnits(void)
 {
-    u16 *local_10i;
-    S_006073EC_C *local_Cd;
-    S_006075EE_C *local_8e;
-    S_00607093_8 *local_4i;
+    u16 *dataOffset;
+    FortListedUnit *entry;
+    FortPlacedUnit *saved;
+    FortUnit *unit;
 
-    if (!D_00C53C84) {
-        local_10i = (u16 *)((int)D_00C51DA0 + 8);
-        local_Cd = (S_006073EC_C *)((int)D_00C51DA0 + (*local_10i & 0xffff));
-        local_4i = (S_00607093_8 *)&D_00CAE388[0].f00;
-        while (local_Cd->f00 != 255) {
-            if (!func_006073EC(local_4i, local_Cd, D_00C52180)) {
-                func_006069C0(local_4i);
-                D_00C52180++;
-                *(int *)&local_4i += 120;
+    if (!fortPhase) {
+        dataOffset = (u16 *)((int)fortData + 8);
+        entry = (FortListedUnit *)((int)fortData + (*dataOffset & 0xffff));
+        unit = (FortUnit *)&fortUnits[0].flags;
+        while (entry->kind != 255) {
+            if (!CreateFortUnitFromList(unit, entry, fortAllyCount)) {
+                NumberFortUnit(unit);
+                fortAllyCount++;
+                *(int *)&unit += 120;
             }
-            local_Cd++;
+            entry++;
         }
     }
-    if (D_00C53C84 == 2) {
-        local_4i = (S_00607093_8 *)&D_00CAE388[0].f00;
-        local_8e = (S_006075EE_C *)D_00C532A8;
-        while (local_8e->f00 != -1) {
-            if (!func_006075EE(local_4i, local_8e, D_00C52180)) {
-                func_006069C0(local_4i);
-                D_00C52180++;
-                *(int *)&local_4i += 120;
+    if (fortPhase == 2) {
+        unit = (FortUnit *)&fortUnits[0].flags;
+        saved = (FortPlacedUnit *)fortSavedUnits;
+        while (saved->x != -1) {
+            if (!CreateSavedFortUnit(unit, saved, fortAllyCount)) {
+                NumberFortUnit(unit);
+                fortAllyCount++;
+                *(int *)&unit += 120;
             }
-            local_8e++;
+            saved++;
         }
     }
-    func_0060916C();
+    UpdateFortUnitCounts();
 }
 
-/* @draft 0x006075EE ff7 func_006075EE */
-s16 func_006075EE(S_00607093_8 *arg0, S_006075EE_C *arg1, int arg2)
+/* WHAT IT DOES: Makes a unit of the player from its kept place.
+ * HOW: Gives it its kind, its place and the angle it was turned to.
+ * Entry: the unit, the kept place and the slot.
+ * Exit: 0, or 1 when it cannot stand there. */
+/* @implements 0x006075EE ff7 CreateSavedFortUnit */
+s16 CreateSavedFortUnit(FortUnit *unit, FortPlacedUnit *savedUnit, int slot)
 {
-    s16 local_Cd;
-    s16 local_8i[4];
+    s16 isBlocked;
+    s16 place[4];
 
-    D_00CADD48->f00 = arg1->f04;
-    D_00CADD48->f01 = 0;
-    D_00CADD48->f02 = 0;
-    D_00CADD48->f03 = 0;
-    D_00CADD48->f04 = 0;
-    D_00CADD48->f06 = 0;
-    local_8i[0] = arg1->f00;
-    local_8i[1] = arg1->f02;
-    local_Cd = func_00607093(arg0, D_00CADD48, arg2, (S_00607093_14 *)(int)local_8i);
-    if (arg0->f00) {
-        arg0->f34 = arg1->f06;
-        arg0->f36 = arg0->f34;
+    newFortUnit->kind = savedUnit->kind;
+    newFortUnit->cellX = 0;
+    newFortUnit->cellY = 0;
+    newFortUnit->route = 0;
+    newFortUnit->arrivalTime = 0;
+    newFortUnit->searchMode = 0;
+    place[0] = savedUnit->x;
+    place[1] = savedUnit->y;
+    isBlocked = CreateFortUnit(unit, newFortUnit, slot, (FortStartPlace *)place);
+    if (unit->flags) {
+        unit->facing = savedUnit->facing;
+        unit->drawnFacing = unit->facing;
     }
-    return local_Cd;
+    return isBlocked;
 }
 
-/* @draft 0x00607697 ff7 func_00607697 */
-void func_00607697(void)
+/* WHAT IT DOES: Lets the next enemy come when its time has come.
+ * HOW: Each battle has its list of enemies in the loaded data with 8 bytes each. The time of
+ *      the battle grows by its speed in each frame, 60 to a second. Not more than 20 enemies
+ *      are on the field at once. When the place of an enemy is taken it tries again in the next
+ *      frame. No enemy comes while units are placed.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00607697 ff7 SendFortEnemies */
+void SendFortEnemies(void)
 {
-    u16 *local_14i;
-    u16 local_10d;
-    int local_Cf;
-    S_006073EC_C *local_8f;
-    S_00607093_8 *local_4i;
+    u16 *dataOffset;
+    u16 slot;
+    int seconds;
+    FortListedUnit *curEntry;
+    FortUnit *unit;
 
-    if (D_00C53C84 != 1) {
-        local_14i = (u16 *)((int)D_00C51DA0 + D_00CB0488 * 2 + 10);
-        local_8f = (S_006073EC_C *)((int)D_00C51DA0 + (*local_14i & 0xffff));
-        *(int *)&local_8f += D_00CAE33C * 8;
-        if (local_8f->f00 != 255 && D_00CADE54 < 20) {
-            D_00C53C58 += D_00C66964;
-            local_Cf = D_00C53C58;
-            if (local_Cf) {
-                local_Cf /= 60;
+    if (fortPhase != 1) {
+        dataOffset = (u16 *)((int)fortData + fortBattleNumber * 2 + 10);
+        curEntry = (FortListedUnit *)((int)fortData + (*dataOffset & 0xffff));
+        *(int *)&curEntry += fortEnemiesSent * 8;
+        if (curEntry->kind != 255 && fortEnemyCount < 20) {
+            fortWaveTime += fortSpeed;
+            seconds = fortWaveTime;
+            if (seconds) {
+                seconds /= 60;
             }
-            D_00C6635C = local_Cf;
-            D_00C644F8 = local_8f->f04;
-            if (local_8f->f04 <= local_Cf) {
-                local_10d = func_00607487(20, 40);
-                if (local_10d != 0xffff) {
-                    local_4i = (S_00607093_8 *)(local_10d * 120 + (int)&D_00CAE388[0].f00);
-                    if (!func_006073EC(local_4i, local_8f, local_10d)) {
-                        D_00CADE54++;
-                        func_0060916C();
-                        func_006069C0(local_4i);
-                        D_00CAE33C++;
+            fortWaveSeconds = seconds;
+            nextEnemyTime = curEntry->arrivalTime;
+            if (curEntry->arrivalTime <= seconds) {
+                slot = FindFreeFortSlot(20, 40);
+                if (slot != 0xffff) {
+                    unit = &fortUnits[slot];
+                    if (!CreateFortUnitFromList(unit, curEntry, slot)) {
+                        fortEnemyCount++;
+                        UpdateFortUnitCounts();
+                        NumberFortUnit(unit);
+                        fortEnemiesSent++;
                     }
                 }
             }

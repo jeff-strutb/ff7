@@ -1,9 +1,13 @@
 #include "game.h"
 
-/* @draft 0x00663C20 ff7 func_00663C20 */
-int func_00663C20(int arg0)
+/* WHAT IT DOES: Gives the text that explains an error of DirectDraw or Direct3D.
+ * HOW: Compares the code with a long list; most errors of Direct3D have only their name.
+ * Entry: the code that a DirectX call answered.
+ * Exit: the address of the text; an unknown code has a text of its own. */
+/* @implements 0x00663C20 ff7 GetDirectXErrorText */
+int GetDirectXErrorText(int errorCode)
 {
-    switch (arg0) {
+    switch (errorCode) {
     case 0:
         return (int)"No error.";
         break;
@@ -360,106 +364,138 @@ int func_00663C20(int arg0)
     }
 }
 
-/* @draft 0x006646C9 ff7 func_006646C9 */
-int func_006646C9(int arg0, char *arg1, int arg2)
+/* WHAT IT DOES: Tells whether a DirectX call went well and logs the error when it did not.
+ * HOW: Any code but 0 is an error. The code, its text and the place in the source go to the
+ *      log, and to a message box when the game runs in a window.
+ * Entry: what the call answered, and the file and line it stands in.
+ * Exit: 1 when it went well, 0 otherwise. */
+/* @implements 0x006646C9 ff7 CheckDirectXResult */
+int CheckDirectXResult(int result, char *sourceFile, int sourceLine)
 {
-    int local_208j;
-    S_0040AA70_m8 *local_204c;
-    int local_200p[128];
+    int succeeded;
+    GraphicsState *graphics;
+    int message[128];
 
-    local_208j = 1;
-    if (arg0) {
-        local_204c = func_00675C8B();
-        sprintf((int)local_200p, (int)"ERROR: %X %s in FILE %s LINE %d \n", arg0, func_00663C20(arg0), (int)arg1, arg2);
-        func_00676349(local_204c, (char *)(int)local_200p, "DD ERROR", 0);
-        local_208j = 0;
+    succeeded = 1;
+    if (result) {
+        graphics = GetGraphicsState();
+        sprintf((int)message, (int)"ERROR: %X %s in FILE %s LINE %d \n", result, GetDirectXErrorText(result), (int)sourceFile, sourceLine);
+        ShowGraphicsMessage(graphics, (char *)message, "DD ERROR", 0);
+        succeeded = 0;
     }
-    return local_208j;
+    return succeeded;
 }
 
-/* @draft 0x0066474B ff7 func_0066474B */
-void func_0066474B(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Closes a log file and frees its record.
+ * HOW: A file that is opened anew for each text is closed already; only one that stays open is
+ *      closed here.
+ * Entry: the record; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0066474B ff7 CloseLogFile */
+void CloseLogFile(LogFile *logFile)
 {
-    if (arg0) {
-        if (*(int *)((char *)arg0 + 8)) {
-        } else if (*(int *)((char *)arg0 + 16)) {
-            fclose(*(int *)((char *)arg0 + 16));
+    if (logFile) {
+        if (*(int *)((char *)logFile + 8)) {
+        } else if (*(int *)((char *)logFile + 16)) {
+            fclose(*(int *)((char *)logFile + 16));
         }
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\dx_dbg.cpp", 320);
+        FreeMemory((int)logFile, "C:\\lib\\src\\graphics\\dx_dbg.cpp", 320);
     }
 }
 
-/* @draft 0x0066478F ff7 func_0066478F */
-S_00428FFC_mC *func_0066478F(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Makes the record of a log file and empties the file on the disk.
+ * HOW: Opens the file for writing, which empties it. When it is to be opened anew for each text
+ *      it is closed at once, otherwise it stays open.
+ * Entry: 1 to open the file anew for each text, 0 to keep it open; and its name, of which only
+ *        the address is kept.
+ * Exit: the record, or 0 when the file could not be opened. */
+/* @implements 0x0066478F ff7 MakeLogFile */
+LogFile *MakeLogFile(int reopens, void *fileName)
 {
-    S_00428FFC_mC *local_8a;
-    S_00428FFC_mC *local_4i;
+    void *openFile;
+    LogFile *record;
 
-    local_4i = func_0065FA29(1, 20, "C:\\lib\\src\\graphics\\dx_dbg.cpp", 329);
-    if (local_4i) {
-        local_4i->f00 = 1e-45f;
-        local_4i->f04 = 1e-45f;
-        *(int *)((char *)local_4i + 8) = arg0;
-        *(int *)((char *)local_4i + 12) = (int)arg1;
-        local_8a = (S_00428FFC_mC *)fopen(*(int *)((char *)local_4i + 12), (int)"w+");
-        if (local_8a) {
-            if (*(int *)((char *)local_4i + 8)) {
-                fclose((int)local_8a);
+    record = (LogFile *)AllocateClearedMemory(1, 20, "C:\\lib\\src\\graphics\\dx_dbg.cpp", 329);
+    if (record) {
+        record->writesFile = 1;
+        record->debugOutput = 1;
+        *(int *)((char *)record + 8) = reopens;
+        *(int *)((char *)record + 12) = (int)fileName;
+        openFile = (void *)fopen(*(int *)((char *)record + 12), (int)"w+");
+        if (openFile) {
+            if (*(int *)((char *)record + 8)) {
+                fclose((int)openFile);
             } else {
-                *(int *)((char *)local_4i + 16) = (int)local_8a;
+                *(int *)((char *)record + 16) = (int)openFile;
             }
         } else {
-            func_0065F610((int)local_4i, "C:\\lib\\src\\graphics\\dx_dbg.cpp", 351);
-            local_4i = 0;
+            FreeMemory((int)record, "C:\\lib\\src\\graphics\\dx_dbg.cpp", 351);
+            record = 0;
         }
     }
-    return local_4i;
+    return record;
 }
 
-/* @draft 0x00664840 ff7 func_00664840 */
-S_00428FFC_mC *func_00664840(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Opens a log file.
+ * HOW: The file is opened anew for each text, so that nothing is lost when the program breaks
+ *      off.
+ * Entry: the name of the file.
+ * Exit: the record of the log file, or 0. */
+/* @implements 0x00664840 ff7 OpenLogFile */
+LogFile *OpenLogFile(void *fileName)
 {
-    return func_0066478F(1, arg0);
+    return MakeLogFile(1, fileName);
 }
 
-/* @draft 0x00664853 ff7 func_00664853 */
-void func_00664853(int arg0, S_00664853_C *arg1)
+/* WHAT IT DOES: Writes a text to a log file and to the debugger.
+ * HOW: The text is used as a format, so a percent sign in it does harm. The debugger gets it
+ *      when both the log file and the graphics record ask for that, or when there is no log
+ *      file.
+ * Entry: the text and the log file, which may be 0.
+ * Exit: the text is written. */
+/* @implements 0x00664853 ff7 WriteLogFile */
+void WriteLogFile(int text, LogFile *logFile)
 {
-    S_00428FFC_mC *local_4i;
+    void *stream;
 
-    if (arg1) {
-        if (arg1->f00) {
-            if (arg1->f08) {
-                local_4i = (S_00428FFC_mC *)fopen(arg1->f0C, (int)"a+");
+    if (logFile) {
+        if (*(int *)&logFile->writesFile) {
+            if (logFile->reopens) {
+                stream = (void *)fopen(logFile->fileName, (int)"a+");
             } else {
-                local_4i = arg1->f10;
+                stream = logFile->openStream;
             }
-            if (local_4i) {
-                fprintf((int)local_4i, arg0);
-                if (arg1->f08) {
-                    fclose((int)local_4i);
+            if (stream) {
+                fprintf((int)stream, text);
+                if (logFile->reopens) {
+                    fclose((int)stream);
                 }
             }
         }
-        if (arg1->f04 && func_00675C8B()->f834) {
-            OutputDebugStringA(arg0);
+        if (*(int *)&logFile->debugOutput && GetGraphicsState()->debugOutput) {
+            OutputDebugStringA(text);
         }
     } else {
-        OutputDebugStringA(arg0);
+        OutputDebugStringA(text);
     }
 }
 
-/* @draft 0x006648F0 ff7 func_006648F0 */
-void func_006648F0(char *arg0)
+/* WHAT IT DOES: Writes a text to the log of the program.
+ * HOW: Goes to the log file when the log is on, and only to the debugger when that alone is
+ *      asked for.
+ * Entry: the text.
+ * Exit: nothing is written without a graphics record. */
+/* @implements 0x006648F0 ff7 LogText */
+void LogText(char *text)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    if (local_4i) {
-        if (local_4i->f838) {
-            func_00664853((int)arg0, (S_00664853_C *)local_4i->f83C);
-        } else if (local_4i->f834) {
-            func_00664853((int)arg0, 0);
+    state = GetGraphicsState();
+    if (state) {
+        if (state->logEnabled) {
+            WriteLogFile((int)text, state->logFile);
+        } else if (state->debugOutput) {
+            WriteLogFile((int)text, 0);
         }
     }
 }

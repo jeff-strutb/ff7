@@ -1,449 +1,522 @@
 #include "game.h"
 
-/* @draft 0x00549CC0 ff7 func_00549CC0 */
-void func_00549CC0(void)
+/* WHAT IT DOES: Loads the models and pictures of the enemy attack that throws abuse at the
+ *      target as letters.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the eight files of the folder SPECIAL/NONOSI with keep kind 0; five of them are
+ *      letters.
+ * Entry: nothing.
+ * Exit: the set of the letters is loaded. */
+/* @implements 0x00549CC0 ff7 LoadCurseLettersEffect */
+void LoadCurseLettersEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B5FF70) {
-        local_E4o = 8;
-        local_4i = (S_00428FFC_mC *)D_0089BE40;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/NONOSI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5FF70, local_18e);
+    if (battleResources && !curseLettersSet) {
+        myDrawingCount = 8;
+        drawings = curseLettersFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/NONOSI", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&curseLettersSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00549D50 ff7 func_00549D50 */
-void func_00549D50(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that throws abuse at the target as letters.
+ * HOW: Loads the files, marks the letters as not burst and starts the attack.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00549D50 ff7 StartCurseLettersEffect */
+void StartCurseLettersEffect(int targets, int attacker)
 {
-    func_00549CC0();
-    D_00B5FF74 = 0;
-    func_00549D73(arg0, arg1);
+    LoadCurseLettersEffect();
+    curseLettersBurst = 0;
+    StartCurseLettersOnTargets(targets, attacker);
 }
 
-/* @draft 0x00549D73 ff7 func_00549D73 */
-void func_00549D73(int arg0, int arg1)
+/* WHAT IT DOES: Sends the letters to every target with the sound of the abuse.
+ * HOW: Starts the attack for each target four frames apart and makes the pieces of the burst
+ *      ready.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00549D73 ff7 StartCurseLettersOnTargets */
+void StartCurseLettersOnTargets(int targets, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_00549E19);
-    func_00430CA2(289, arg1, 64);
-    func_00549DA8();
+    ForEachTarget(targets, attacker, 4, (int)StartCurseLettersOnTarget);
+    PlayBattleSoundAtActor(289, attacker, 64);
+    ResetCurseLetterPieces();
 }
 
-/* @draft 0x00549DA8 ff7 func_00549DA8 */
-void func_00549DA8(void)
+/* WHAT IT DOES: Makes the 128 pieces ready into which a letter bursts.
+ * HOW: Sets each piece back to its own place and gives it a random speed on the upper part of a
+ *      ball.
+ * Entry: nothing.
+ * Exit: places and speeds of the pieces are set. */
+/* @implements 0x00549DA8 ff7 ResetCurseLetterPieces */
+void ResetCurseLetterPieces(void)
 {
-    s16 local_Cd;
-    int unused_8l[2];
+    s16 i;
+    int unused[2];
 
-    for (local_Cd = 0; local_Cd < 128; local_Cd++) {
-        D_00B5FB68[local_Cd].f04 = 0;
-        D_00B5FB68[local_Cd].f02 = 0;
-        D_00B5FB68[local_Cd].f00 = 0;
-        func_005D2F8C(-150, 50, (P_00BADF18 *)((int)&D_00B5F768[0].f00 + local_Cd * 8));
+    for (i = 0; i < 128; i++) {
+        curseLetterPieces[i].movedZ = 0;
+        curseLetterPieces[i].movedY = 0;
+        curseLetterPieces[i].movedX = 0;
+        RandomPointOnSphere(-150, 50, (PointWork *)((int)&curseLetterPieceSpeeds[0].speedX + i * 8));
     }
 }
 
-/* @draft 0x00549E19 ff7 func_00549E19 */
-void func_00549E19(int arg0, int arg1)
+/* WHAT IT DOES: Starts the letters for one target.
+ * HOW: Notes a point on the attacker, where the letters come out, and the middle of the target.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00549E19 ff7 StartCurseLettersOnTarget */
+void StartCurseLettersOnTarget(int targetArg, int attacker)
 {
-    S_00549E19_m8 *local_8a;
-    int unused_4m;
+    EffectTask *newTask;
+    int unused;
 
-    local_8a = (S_00549E19_m8 *)(func_005BEBC0((int)func_00549E91) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_8a + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_8a + 12));
-    local_8a->f1C = arg0;
+    newTask = &effectTasks[StartEffectTask((int)RunCurseLetters)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)newTask + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)newTask + 12));
+    newTask->target = targetArg;
 }
 
-/* @draft 0x00549E91 ff7 func_00549E91 */
-void func_00549E91(void)
+/* WHAT IT DOES: Directs the five letters from the attacker to the target.
+ * HOW: Every third frame up to frame 14 one letter flies off, with a spark at the attacker.
+ *      Frames 41 to 47 show sparks around the target, but the place is taken from the body part
+ *      number of the one target of the action, not of this target. Frame 50 starts the ring and
+ *      shows the hit. Ends on frame 80; halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00549E91 ff7 RunCurseLetters */
+void RunCurseLetters(void)
 {
-    S_00549E91_m1C *local_1Ck;
-    int unused_18a;
-    s16 local_14e;
-    int unused_10l;
-    S_00549E91_mC *local_Cj;
-    int unused_8l[2];
+    MovingEffectTask *newTask;
+    int unusedWord;
+    s16 i;
+    int notUsed;
+    MovingEffectTask *ownTask;
+    int unused[2];
 
-    local_Cj = (S_00549E91_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_Cj->f02 < 15 && !(local_Cj->f02 % 3)) {
-            local_1Ck = (S_00549E91_m1C *)(func_005BEBC0((int)func_0054A4BD) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Ck->f04 = local_Cj->f04;
-            local_1Ck->f06 = local_Cj->f06;
-            local_1Ck->f08 = local_Cj->f08;
-            local_1Ck->f0C = (local_Cj->f0C - local_Cj->f04) / 20;
-            local_1Ck->f0E = (local_Cj->f0E - local_Cj->f06) / 20;
-            local_1Ck->f10 = (local_Cj->f10 - local_Cj->f08) / 20;
-            local_1Ck->f14 = 0;
-            local_1Ck->f18 = 0;
-            local_1Ck->f1A = 0x400;
-            local_1Ck->f1C = 0;
-            local_1Ck->f16 = local_Cj->f02 / 3;
-            local_1Ck = (S_00549E91_m1C *)(func_005BED02((int)func_0054A2A3) * 32 + (int)&D_00BEDA50[0].f00);
-            local_1Ck->f04 = local_Cj->f04 + rand() % 400 + (-200);
-            local_1Ck->f06 = local_Cj->f06 + rand() % 400 + (-200);
-            local_1Ck->f08 = local_Cj->f08 + rand() % 400 + (-200);
+        if (ownTask->frame < 15 && !(ownTask->frame % 3)) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawCurseLetter)];
+            newTask->x = ownTask->x;
+            newTask->y = ownTask->y;
+            newTask->z = ownTask->z;
+            newTask->stepX = (ownTask->stepX - ownTask->x) / 20;
+            newTask->stepY = (ownTask->stepY - ownTask->y) / 20;
+            newTask->stepZ = (ownTask->stepZ - ownTask->z) / 20;
+            newTask->valueC = 0;
+            newTask->valueD = 0;
+            newTask->stepD = 0x400;
+            newTask->target = 0;
+            newTask->stepC = ownTask->frame / 3;
+            newTask = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawCurseMouthSpark)];
+            newTask->x = ownTask->x + rand() % 400 + (-200);
+            newTask->y = ownTask->y + rand() % 400 + (-200);
+            newTask->z = ownTask->z + rand() % 400 + (-200);
         }
-        if (local_Cj->f02 == 50) {
-            local_1Ck = (S_00549E91_m1C *)(func_005BEBC0((int)func_0054A386) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Ck->f04 = local_Cj->f0C;
-            local_1Ck->f06 = local_Cj->f0E;
-            local_1Ck->f08 = local_Cj->f10;
+        if (ownTask->frame == 50) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawCurseRing)];
+            newTask->x = ownTask->stepX;
+            newTask->y = ownTask->stepY;
+            newTask->z = ownTask->stepZ;
         }
-        if (local_Cj->f02 == 50) {
-            func_005C00C8(local_Cj->f1C);
+        if (ownTask->frame == 50) {
+            ShowTargetHit(ownTask->target);
         }
-        if (local_Cj->f02 > 40 && local_Cj->f02 < 48) {
-            for (local_14e = 0; local_14e < 2; local_14e++) {
-                local_1Ck = (S_00549E91_m1C *)(func_005BED02((int)func_0054A1D2) * 32 + (int)&D_00BEDA50[0].f00);
-                func_005D2D70(local_Cj->f1C, D_00BD2828[D_00BEE490].f2B, (P_00BADF18 *)((int)local_1Ck + 4));
-                local_1Ck->f04 += rand() % 1000 - 500;
-                local_1Ck->f06 += rand() % 1000 - 500;
-                local_1Ck->f08 += rand() % 1000 - 500;
+        if (ownTask->frame > 40 && ownTask->frame < 48) {
+            for (i = 0; i < 2; i++) {
+                newTask = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawCurseHitSpark)];
+                GetActorBonePosition(ownTask->target, battleActorStates[singleTargetActor].centerPart, (PointWork *)((int)newTask + 4));
+                newTask->x += rand() % 1000 - 500;
+                newTask->y += rand() % 1000 - 500;
+                newTask->z += rand() % 1000 - 500;
             }
         }
-        local_Cj->f02++;
-        if (local_Cj->f02 == 80) {
-            local_Cj->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 80) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0054A1D2 ff7 func_0054A1D2 */
-void func_0054A1D2(void)
+/* WHAT IT DOES: Draws a spark on the target of the letters.
+ * HOW: Shows the sprite once with a shared texture of the battle; the task ends after its last
+ *      frame.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x0054A1D2 ff7 DrawCurseHitSpark */
+void DrawCurseHitSpark(void)
 {
-    S_0054A1D2_m4 *local_4i;
+    OverlayTask *task;
 
-    local_4i = (S_0054A1D2_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_0089BEE0 = func_00688985(7, D_00B5FF70);
-    D_0089BEE4 = func_00428470(3, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1000, 0);
-    D_0089BEEC = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0089BEE0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_0089BEE0) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089BEE0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &drawTasks[currentDrawTask];
+    curseHitSparkAnimation = GetSecondOfSet(7, curseLettersSet);
+    curseHitSparkTexture = GetBattleTexture(3, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1000, 0);
+    curseHitSparkFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&curseHitSparkAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && curseHitSparkAnimation) {
+        task->frame++;
+        if (task->frame >= curseHitSparkAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0054A2A3 ff7 func_0054A2A3 */
-void func_0054A2A3(void)
+/* WHAT IT DOES: Draws a spark at the attacker when a letter flies off.
+ * HOW: Shows the sprite once while it rises by 20 a frame; the task ends after its last frame.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x0054A2A3 ff7 DrawCurseMouthSpark */
+void DrawCurseMouthSpark(void)
 {
-    S_0054A2A3_m4 *local_4i;
+    OverlayTask *task;
 
-    local_4i = (S_0054A2A3_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_0089BEF0 = func_00688985(6, D_00B5FF70);
-    D_0089BEF4 = func_00688945(6, D_00B5FF70);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1800, 0);
-    D_0089BEFC = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0089BEF0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f06 -= 20;
-        if (D_0089BEF0) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_0089BEF0->f00->f04) {
-                local_4i->f00 = 0xffff;
+    task = &drawTasks[currentDrawTask];
+    curseMouthSparkAnimation = GetSecondOfSet(6, curseLettersSet);
+    curseMouthSparkTexture = GetSpriteOfSet(6, curseLettersSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1800, 0);
+    curseMouthSparkFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&curseMouthSparkAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->actor -= 20;
+        if (curseMouthSparkAnimation) {
+            task->frame++;
+            if (task->frame >= curseMouthSparkAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x0054A386 ff7 func_0054A386 */
-void func_0054A386(void)
+/* WHAT IT DOES: Draws the ring that spreads from the target when the letters hit.
+ * HOW: The ring grows with the frames, fades by 6 a frame and is gone after 20 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054A386 ff7 DrawCurseRing */
+void DrawCurseRing(void)
 {
-    int local_5Cm[4];
-    int local_4Ck[2];
-    int local_44e[2];
-    int unused_3Cc[2];
-    S_0054A386_m34 *local_34e;
-    int local_30c[8];
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    int notUsed[2];
+    EffectTask *ownTask;
+    int screenMatrix[8];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
 
-    local_34e = (S_0054A386_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089BF00 = func_00688905(5, D_00B5FF70);
-    func_00662598((P_009E5084 *)D_00B5FF78, (S_005D2B8F_C *)(int)local_5Cm);
-    local_8h = local_34e->f02 * 0x640;
-    local_Ci = local_8h;
-    local_10a = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_5Cm, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_4Ck + 2) = local_34e->f04;
-    *(int *)((char *)local_4Ck + 6) = local_34e->f06;
-    *(int *)((char *)local_44e + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_5Cm, (S_00660E0B_8 *)(int)local_30c);
-    func_00663133((S_00663133_8 *)(int)local_30c);
-    func_006631C7((S_00660E0B_8 *)(int)local_30c);
-    func_00662E1F(0, 0, 0);
-    D_0089BF0A = 128 - local_34e->f02 * 6;
-    D_00B5FF6C = func_005D1B14((S_005D1B14_8 *)&D_0089BF00, D_00BD27D8 + 112, 12, D_00B5FF6C);
-    if (D_00DB2454) {
+    ownTask = &effectTasks[currentEffectTask];
+    curseRingModel = GetDrawingOfSet(5, curseLettersSet);
+    PsxRotMatrixYXZ((EffectScratchVector *)curseRingAngles, (PsxMatrix *)turnMatrix);
+    curScaleZ = ownTask->frame * 0x640;
+    scaleY = curScaleZ;
+    scale = scaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scale);
+    *(int *)((char *)myShift + 2) = ownTask->x;
+    *(int *)((char *)myShift + 6) = ownTask->y;
+    *(int *)((char *)matrixShiftZ + 2) = ownTask->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    curseRingFade = 128 - ownTask->frame * 6;
+    curseLettersPacketPointer = DrawEffectModel((ModelDrawRequest *)&curseRingModel, battleOrderingTable + 112, 12, curseLettersPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 20) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0054A4BD ff7 func_0054A4BD */
-void func_0054A4BD(void)
+/* WHAT IT DOES: Draws one letter on its way to the target.
+ * HOW: The letter flies in a spiral, turns and grows for 20 frames, then closes in on the
+ *      target. On frame 40 the fifth letter starts the burst; from then on all letters end.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054A4BD ff7 DrawCurseLetter */
+void DrawCurseLetter(void)
 {
-    s16 local_94h[2];
-    s16 local_90i;
-    s16 local_8Ci;
-    s16 local_88g;
-    int unused_84l[8];
-    int local_64f[4];
-    int local_54c[2];
-    int local_4Cg[2];
-    S_0054A4BD_m44 *local_44a;
-    int unused_40l[3];
-    S_0054A4BD_m34 *local_34p;
-    int local_30a[8];
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turnAngles[2];
+    s16 angleZ;
+    s16 offsetX;
+    s16 thisSpiralZ;
+    int spare[8];
+    int modelMatrix[4];
+    int shift[2];
+    int curShiftZ[2];
+    EffectTask *theBurst;
+    int unused[3];
+    MovingEffectTask *taskNow;
+    int screenMatrix[8];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
 
-    local_34p = (S_0054A4BD_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8Ci = func_00661FF8(local_34p->f14) * local_34p->f18 >> 12;
-    local_88g = func_00661FBD(local_34p->f14) * local_34p->f18 >> 12;
-    local_94h[0] = local_34p->f1C;
-    local_94h[1] = local_34p->f14;
-    local_90i = 0;
-    func_00662598((P_009E5084 *)(int)local_94h, (S_005D2B8F_C *)(int)local_64f);
-    local_8h = local_34p->f1A;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_64f, (P_00A97BB4 *)(int)&local_10n);
-    *(int *)((char *)local_54c + 2) = local_34p->f04 + local_8Ci;
-    *(int *)((char *)local_54c + 6) = local_34p->f06;
-    *(int *)((char *)local_4Cg + 2) = local_34p->f08 + local_88g;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_64f, (S_00660E0B_8 *)(int)local_30a);
-    func_00662E1F(0, 0, 0);
-    D_0089BF30 = func_00688905(D_0089BF40[local_34p->f16], D_00B5FF70);
-    func_00663133((S_00663133_8 *)(int)local_30a);
-    func_006631C7((S_00660E0B_8 *)(int)local_30a);
-    D_00B5FF6C = func_005D1B14((S_005D1B14_8 *)&D_0089BF30, D_00BD27D8 + 112, 12, D_00B5FF6C);
-    if (D_00DB2454) {
+    taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    offsetX = PsxSin(taskNow->valueC) * taskNow->valueD >> 12;
+    thisSpiralZ = PsxCos(taskNow->valueC) * taskNow->valueD >> 12;
+    turnAngles[0] = taskNow->target;
+    turnAngles[1] = taskNow->valueC;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)modelMatrix);
+    curScaleZ = taskNow->stepD;
+    scaleY = curScaleZ;
+    scale = scaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&scale);
+    *(int *)((char *)shift + 2) = taskNow->x + offsetX;
+    *(int *)((char *)shift + 6) = taskNow->y;
+    *(int *)((char *)curShiftZ + 2) = taskNow->z + thisSpiralZ;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    curseLetterModel = GetDrawingOfSet(curseLetterModels[taskNow->stepC], curseLettersSet);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    curseLettersPacketPointer = DrawEffectModel((ModelDrawRequest *)&curseLetterModel, battleOrderingTable + 112, 12, curseLettersPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_34p->f02 < 20) {
-            local_34p->f04 += local_34p->f0C;
-            local_34p->f06 += local_34p->f0E;
-            local_34p->f08 += local_34p->f10;
-            local_34p->f1A += 192;
-            local_34p->f18 = func_00661FF8(local_34p->f02 * 60) * 1000 >> 12;
-            local_34p->f1C += 190;
+        if (taskNow->frame < 20) {
+            taskNow->x += taskNow->stepX;
+            taskNow->y += taskNow->stepY;
+            taskNow->z += taskNow->stepZ;
+            taskNow->stepD += 192;
+            taskNow->valueD = PsxSin(taskNow->frame * 60) * 1000 >> 12;
+            taskNow->target += 190;
         }
-        if (local_34p->f02 >= 20 && local_34p->f02 <= 40) {
-            local_34p->f18 -= 30;
+        if (taskNow->frame >= 20 && taskNow->frame <= 40) {
+            taskNow->valueD -= 30;
         }
-        if (local_34p->f02 == 40 && local_34p->f16 == 4) {
-            local_44a = (S_0054A4BD_m44 *)(func_005BEBC0((int)func_0054A7B6) * 32 + (int)&D_00BECDC8[0].f00);
-            local_44a->f04 = local_34p->f04;
-            local_44a->f06 = local_34p->f06;
-            local_44a->f08 = local_34p->f08;
-            local_44a->f06 += 200;
-            D_00B5FF74 = 1;
+        if (taskNow->frame == 40 && taskNow->stepC == 4) {
+            theBurst = &effectTasks[StartEffectTask((int)DrawCurseBurst)];
+            theBurst->x = taskNow->x;
+            theBurst->y = taskNow->y;
+            theBurst->z = taskNow->z;
+            theBurst->y += 200;
+            curseLettersBurst = 1;
         }
-        if (D_00B5FF74 == 1) {
-            local_34p->f00 = 0xffff;
+        if (curseLettersBurst == 1) {
+            taskNow->state = 0xffff;
         }
-        local_34p->f14 += 256;
-        local_34p->f02++;
+        taskNow->valueC += 256;
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x0054A7B6 ff7 func_0054A7B6 */
-void func_0054A7B6(void)
+/* WHAT IT DOES: Draws the letters as they burst into pieces.
+ * HOW: Draws the faces of a model one by one at the places of the pieces, each face turning
+ *      around its own middle, and moves the pieces on. The fade grows by 200 a frame; ends on
+ *      frame 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054A7B6 ff7 DrawCurseBurst */
+void DrawCurseBurst(void)
 {
-    int local_6C[8];
-    int local_4Ck[4];
-    int local_3C[2];
-    int local_34e[2];
-    s16 local_2Cf[2];
-    s16 local_28a;
-    S_0054A7B6_m24 *local_24o;
-    int local_20m[8];
+    int spinMatrix[8];
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    s16 spinAnglesNow[2];
+    s16 spinAngleZ;
+    EffectTask *task;
+    int screenMatrix[8];
 
-    local_24o = (S_0054A7B6_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662598((P_009E5084 *)D_00B5FF80, (S_005D2B8F_C *)(int)local_4Ck);
-    func_00662E50((S_005D2B8F_C *)(int)local_4Ck, (P_00A97BB4 *)D_0089BF20);
-    *(int *)((char *)local_3C + 2) = local_24o->f04;
-    *(int *)((char *)local_3C + 6) = local_24o->f06;
-    *(int *)((char *)local_34e + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_4Ck, (S_00660E0B_8 *)(int)local_20m);
-    func_00662E1F(0, 0, 0);
-    local_2Cf[0] = local_24o->f02 * 512;
-    local_28a = 0;
-    local_2Cf[1] = local_28a;
-    func_00662598((P_009E5084 *)(int)local_2Cf, (S_005D2B8F_C *)(int)local_6C);
-    D_0089BF1A = local_24o->f02 * 200;
-    D_00B5FF6C = func_0054A8DF((S_0054A8DF_8 *)D_0089BF10, D_00BD27D8 + 112, 12, (int)D_00B5FF6C, (S_0054A8DF_18 *)&D_00B5FB68[0].f00, (S_005D2B8F_C *)(int)local_20m, (S_005D2B8F_C *)(int)local_6C);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    PsxRotMatrixYXZ((EffectScratchVector *)curseBurstAngles, (PsxMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)curseBurstScale);
+    *(int *)((char *)myShift + 2) = task->x;
+    *(int *)((char *)myShift + 6) = task->y;
+    *(int *)((char *)matrixShiftZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    spinAnglesNow[0] = task->frame * 512;
+    spinAngleZ = 0;
+    spinAnglesNow[1] = spinAngleZ;
+    PsxRotMatrixYXZ((EffectScratchVector *)spinAnglesNow, (PsxMatrix *)spinMatrix);
+    curseBurstFade = task->frame * 200;
+    curseLettersPacketPointer = DrawCurseModelPieces((CurseBurstRequest *)curseBurstRequest, battleOrderingTable + 112, 12, (int)curseLettersPacketPointer, (CurseLetterPiece *)&curseLetterPieces[0].movedX, (PsxMatrix *)screenMatrix, (PsxMatrix *)spinMatrix);
+    if (battlePaused) {
     } else {
-        func_0054AFC5();
-        local_24o->f02++;
-        if (local_24o->f02 == 20) {
-            local_24o->f00 = 0xffff;
+        MoveCurseLetterPieces();
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0054A8DF ff7 func_0054A8DF */
-S_0044246C_m50 *func_0054A8DF(S_0054A8DF_8 *arg0, int arg1, int arg2, int arg3, S_0054A8DF_18 *arg4, S_005D2B8F_C *arg5, S_005D2B8F_C *arg6)
+/* WHAT IT DOES: Draws a model as loose faces, each one moved and turned by itself.
+ * HOW: Goes through the textured triangles of the model and then through its shaded ones. For
+ *      each face it takes the middle, moves the corners so that the middle is the origin, adds
+ *      the place of the piece to the middle and projects the corners with the turn of the
+ *      pieces. Faces that the projection marks as bad are left out. The colour is the fade
+ *      value, or the brightness of the face when flag 0x80 is set. A face may take one record
+ *      more than there are if the model has over 128 faces; nothing checks it.
+ * Entry: the request with the model, its flags, fade and texture page; the depth table, the
+ *        shift of the depth and the packet buffer, which are not used; the places of the
+ *        pieces; the matrix of the model; the matrix of a piece.
+ * Exit: where the next packet goes. */
+/* @implements 0x0054A8DF ff7 DrawCurseModelPieces */
+PsxTexturedPacket *DrawCurseModelPieces(CurseBurstRequest *request, int orderingTable, int depthShift, int packetBuffer, CurseLetterPiece *pieces, PsxMatrix *modelMatrix, PsxMatrix *pieceMatrix)
 {
-    int local_4Cl;
-    S_00663133_8 *local_48j;
-    int unused_44c;
-    S_0054A8DF_m40 *local_40i;
-    int local_3Ci;
-    P_00A9D7E0 *local_38f;
-    S_0054A8DF_m34 *local_34;
-    s16 local_30e;
-    int local_2Ch[2];
-    S_0054A8DF_m40 *local_24b;
-    int unused_20m;
-    int local_1Cc;
-    S_0054A8DF_m18 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    S_0054A8DF_mC *local_Ck;
-    int unused_8l;
-    S_0054A8DF_m4 *local_4i;
+    int theDepth;
+    PsxTurnMatrix *matrix;
+    int curUnused;
+    PsxTexturedPacket *texturedPacket;
+    int i;
+    ScratchCorners *curCorners;
+    CurseFaceCursor *faceRecord;
+    s16 theGrey;
+    int flag[2];
+    PsxTexturedPacket *nextPacketKept;
+    int spare;
+    int count;
+    PsxShortVector *curVertexC;
+    int vertices;
+    s16 myTexturePage;
+    PsxShortVector *theVertexB;
+    int unused;
+    PsxShortVector *vertexANow;
 
-    local_38f = (P_00A9D7E0 *)func_00660AC0(192);
-    local_48j = (S_00663133_8 *)((int)local_38f + 40);
-    local_14n = (int)arg0->f00 + 4;
-    local_34 = (S_0054A8DF_m34 *)(local_14n + *arg0->f00);
-    local_40i = (S_0054A8DF_m40 *)func_00666D07();
-    local_1Cc = local_34->f00;
-    *(int *)&local_34 += 2;
-    local_10o = local_34->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_34 += 2;
-    local_4i = (S_0054A8DF_m4 *)(local_14n + local_34->f00);
-    local_Ck = (S_0054A8DF_mC *)(local_14n + local_34->f02);
-    local_18a = (S_0054A8DF_m18 *)(local_14n + local_34->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        local_38f->f20 = (local_4i->f00 + local_Ck->f00 + local_18a->f00) / 3;
-        local_38f->f22 = (local_4i->f02 + local_Ck->f02 + local_18a->f02) / 3;
-        local_38f->f24 = (local_4i->f04 + local_Ck->f04 + local_18a->f04) / 3;
-        local_38f->f00 = local_4i->f00 - local_38f->f20;
-        local_38f->f02 = local_4i->f02 - local_38f->f22;
-        local_38f->f04 = local_4i->f04 - local_38f->f24;
-        local_38f->f08 = local_Ck->f00 - local_38f->f20;
-        local_38f->f0A = local_Ck->f02 - local_38f->f22;
-        local_38f->f0C = local_Ck->f04 - local_38f->f24;
-        local_38f->f10 = local_18a->f00 - local_38f->f20;
-        local_38f->f12 = local_18a->f02 - local_38f->f22;
-        local_38f->f14 = local_18a->f04 - local_38f->f24;
-        arg6->f12 = local_38f->f20 + arg4->f00;
-        arg6->f16 = local_38f->f22 + arg4->f02;
-        arg6->f1A = local_38f->f24 + arg4->f04;
-        arg4++;
-        func_00661945(arg5, (char *)arg6, (S_00660E0B_8 *)local_48j);
-        func_00663133(local_48j);
-        func_006631C7((S_00660E0B_8 *)local_48j);
-        func_00666D40();
-        func_0066749B(local_38f, (P_00A488B4 *)((int)local_38f + 8), (P_00A488B4 *)((int)local_38f + 16));
-        func_006674CD();
-        local_4i = (S_0054A8DF_m4 *)(local_14n + local_34->f10);
-        local_Ck = (S_0054A8DF_mC *)(local_14n + local_34->f12);
-        local_18a = (S_0054A8DF_m18 *)(local_14n + local_34->f14);
-        func_0066750E((int *)(int)local_2Ch);
-        if (!(local_2Ch[0] & 0x60000)) {
-            local_40i->f00 = 0x7000000;
-            func_0066752E((int *)(int)&local_4Cl);
-            local_40i->f0C = local_34->f08;
-            local_40i->f14 = local_34->f0C;
-            local_40i->f1C = local_34->f0E;
-            local_40i->f16 = local_10o;
-            if (arg0->f04 & 0x80) {
-                local_30e = local_34->f06 & 0xff;
-                local_40i->f04 = local_30e << 16 | 0x24000000 | local_30e * 256 | local_30e;
+    curCorners = GetScratchpad(192);
+    matrix = (PsxTurnMatrix *)((int)curCorners + 40);
+    vertices = (int)request->modelData + 4;
+    faceRecord = (CurseFaceCursor *)(vertices + *request->modelData);
+    texturedPacket = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = faceRecord->cornerA;
+    *(int *)&faceRecord += 2;
+    myTexturePage = faceRecord->cornerA & 0x19f | request->texturePageBits;
+    *(int *)&faceRecord += 2;
+    vertexANow = (PsxShortVector *)(vertices + faceRecord->cornerA);
+    theVertexB = (PsxShortVector *)(vertices + faceRecord->cornerB);
+    curVertexC = (PsxShortVector *)(vertices + faceRecord->cornerC);
+    for (i = 0; i < count; i++) {
+        curCorners->centerX = (vertexANow->x + theVertexB->x + curVertexC->x) / 3;
+        curCorners->centerY = (vertexANow->y + theVertexB->y + curVertexC->y) / 3;
+        curCorners->centerZ = (vertexANow->z + theVertexB->z + curVertexC->z) / 3;
+        curCorners->corner0X = vertexANow->x - curCorners->centerX;
+        curCorners->corner0Y = vertexANow->y - curCorners->centerY;
+        curCorners->corner0Z = vertexANow->z - curCorners->centerZ;
+        curCorners->corner1X = theVertexB->x - curCorners->centerX;
+        curCorners->corner1Y = theVertexB->y - curCorners->centerY;
+        curCorners->corner1Z = theVertexB->z - curCorners->centerZ;
+        curCorners->corner2X = curVertexC->x - curCorners->centerX;
+        curCorners->corner2Y = curVertexC->y - curCorners->centerY;
+        curCorners->corner2Z = curVertexC->z - curCorners->centerZ;
+        pieceMatrix->transX = curCorners->centerX + pieces->movedX;
+        pieceMatrix->transY = curCorners->centerY + pieces->movedY;
+        pieceMatrix->transZ = curCorners->centerZ + pieces->movedZ;
+        pieces++;
+        PsxCompMatrix(modelMatrix, (char *)pieceMatrix, (PsxMatrixNode *)matrix);
+        PsxSetRotMatrix(matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        UpdateGteMatrices();
+        GteLoadVertices(curCorners, (TracedPoint *)((int)curCorners + 8), (TracedPoint *)((int)curCorners + 16));
+        GteTransformTriangle();
+        vertexANow = (PsxShortVector *)(vertices + faceRecord->nextCornerA);
+        theVertexB = (PsxShortVector *)(vertices + faceRecord->nextCornerB);
+        curVertexC = (PsxShortVector *)(vertices + faceRecord->nextCornerC);
+        GteStoreFlag(flag);
+        if (!(flag[0] & 0x60000)) {
+            texturedPacket->tag = 0x7000000;
+            GteStoreAverageDepth(&theDepth);
+            texturedPacket->uv0 = faceRecord->textureA;
+            texturedPacket->uv1 = faceRecord->textureB;
+            texturedPacket->uv2 = faceRecord->textureC;
+            texturedPacket->texturePage = myTexturePage;
+            if (request->flags & 0x80) {
+                theGrey = faceRecord->shade & 0xff;
+                texturedPacket->colour = theGrey << 16 | 0x24000000 | theGrey * 256 | theGrey;
             } else {
-                local_30e = arg0->f0A;
-                local_40i->f04 = local_30e << 16 | 0x24000000 | local_30e * 256 | local_30e;
+                theGrey = request->fade;
+                texturedPacket->colour = theGrey << 16 | 0x24000000 | theGrey * 256 | theGrey;
             }
-            *(u8 *)((char *)local_40i + 7) |= arg0->f04 & 8 ? 2 : 0;
-            func_00669EEE((S_00669EEE_m64 *)local_40i);
+            *(u8 *)((char *)texturedPacket + 7) |= request->flags & 8 ? 2 : 0;
+            DrawPsxPrimitive((PsxPacket *)texturedPacket);
         }
-        *(int *)&local_34 += 16;
+        *(int *)&faceRecord += 16;
     }
-    *(int *)&local_34 += 4;
-    local_1Cc = local_34->f00;
-    *(int *)&local_34 += 4;
-    local_24b = local_40i;
-    local_4i = (S_0054A8DF_m4 *)(local_14n + local_34->f00);
-    local_Ck = (S_0054A8DF_mC *)(local_14n + local_34->f02);
-    local_18a = (S_0054A8DF_m18 *)(local_14n + local_34->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        local_38f->f20 = (local_4i->f00 + local_Ck->f00 + local_18a->f00) / 3;
-        local_38f->f22 = (local_4i->f02 + local_Ck->f02 + local_18a->f02) / 3;
-        local_38f->f24 = (local_4i->f04 + local_Ck->f04 + local_18a->f04) / 3;
-        local_38f->f00 = local_4i->f00 - local_38f->f20;
-        local_38f->f02 = local_4i->f02 - local_38f->f22;
-        local_38f->f04 = local_4i->f04 - local_38f->f24;
-        local_38f->f08 = local_Ck->f00 - local_38f->f20;
-        local_38f->f0A = local_Ck->f02 - local_38f->f22;
-        local_38f->f0C = local_Ck->f04 - local_38f->f24;
-        local_38f->f10 = local_18a->f00 - local_38f->f20;
-        local_38f->f12 = local_18a->f02 - local_38f->f22;
-        local_38f->f14 = local_18a->f04 - local_38f->f24;
-        arg6->f12 = local_38f->f20 + arg4->f00;
-        arg6->f16 = local_38f->f22 + arg4->f02;
-        arg6->f1A = local_38f->f24 + arg4->f04;
-        arg4++;
-        func_00661945(arg5, (char *)arg6, (S_00660E0B_8 *)local_48j);
-        func_00663133(local_48j);
-        func_006631C7((S_00660E0B_8 *)local_48j);
-        func_00666D40();
-        func_0066749B(local_38f, (P_00A488B4 *)((int)local_38f + 8), (P_00A488B4 *)((int)local_38f + 16));
-        func_006674CD();
-        local_4i = (S_0054A8DF_m4 *)(local_14n + local_34->f14);
-        local_Ck = (S_0054A8DF_mC *)(local_14n + local_34->f16);
-        local_18a = (S_0054A8DF_m18 *)(local_14n + local_34->f18);
-        func_0066750E((int *)(int)local_2Ch);
-        if (!(local_2Ch[0] & 0x60000)) {
-            local_24b->f00 = 0x6000000;
-            func_0066752E((int *)(int)&local_4Cl);
-            func_0066BDE1((S_0066BCF7_8 *)((int)local_34 + 8), (S_0066BCF7_8 *)((int)local_34 + 12), (S_0066BCF7_8 *)((int)local_34 + 16), arg0->f0A, (P_00A76A28 *)((int)local_24b + 4), (P_00A76A28 *)((int)local_24b + 12), (P_00A76A28 *)((int)local_24b + 20));
-            *(u8 *)((char *)local_24b + 7) = arg0->f04 & 8 ? 50 : 48;
-            func_00669EEE((S_00669EEE_m64 *)local_24b);
+    *(int *)&faceRecord += 4;
+    count = faceRecord->cornerA;
+    *(int *)&faceRecord += 4;
+    nextPacketKept = texturedPacket;
+    vertexANow = (PsxShortVector *)(vertices + faceRecord->cornerA);
+    theVertexB = (PsxShortVector *)(vertices + faceRecord->cornerB);
+    curVertexC = (PsxShortVector *)(vertices + faceRecord->cornerC);
+    for (i = 0; i < count; i++) {
+        curCorners->centerX = (vertexANow->x + theVertexB->x + curVertexC->x) / 3;
+        curCorners->centerY = (vertexANow->y + theVertexB->y + curVertexC->y) / 3;
+        curCorners->centerZ = (vertexANow->z + theVertexB->z + curVertexC->z) / 3;
+        curCorners->corner0X = vertexANow->x - curCorners->centerX;
+        curCorners->corner0Y = vertexANow->y - curCorners->centerY;
+        curCorners->corner0Z = vertexANow->z - curCorners->centerZ;
+        curCorners->corner1X = theVertexB->x - curCorners->centerX;
+        curCorners->corner1Y = theVertexB->y - curCorners->centerY;
+        curCorners->corner1Z = theVertexB->z - curCorners->centerZ;
+        curCorners->corner2X = curVertexC->x - curCorners->centerX;
+        curCorners->corner2Y = curVertexC->y - curCorners->centerY;
+        curCorners->corner2Z = curVertexC->z - curCorners->centerZ;
+        pieceMatrix->transX = curCorners->centerX + pieces->movedX;
+        pieceMatrix->transY = curCorners->centerY + pieces->movedY;
+        pieceMatrix->transZ = curCorners->centerZ + pieces->movedZ;
+        pieces++;
+        PsxCompMatrix(modelMatrix, (char *)pieceMatrix, (PsxMatrixNode *)matrix);
+        PsxSetRotMatrix(matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        UpdateGteMatrices();
+        GteLoadVertices(curCorners, (TracedPoint *)((int)curCorners + 8), (TracedPoint *)((int)curCorners + 16));
+        GteTransformTriangle();
+        vertexANow = (PsxShortVector *)(vertices + faceRecord->nextCornerC);
+        theVertexB = (PsxShortVector *)(vertices + faceRecord->nextShadedB);
+        curVertexC = (PsxShortVector *)(vertices + faceRecord->nextShadedC);
+        GteStoreFlag(flag);
+        if (!(flag[0] & 0x60000)) {
+            nextPacketKept->tag = 0x6000000;
+            GteStoreAverageDepth(&theDepth);
+            PsxDpqColour3((ColourBytes *)((int)faceRecord + 8), (ColourBytes *)((int)faceRecord + 12), (ColourBytes *)((int)faceRecord + 16), request->fade, (ColourBytes *)((int)nextPacketKept + 4), (ColourBytes *)((int)nextPacketKept + 12), (ColourBytes *)((int)nextPacketKept + 20));
+            *(u8 *)((char *)nextPacketKept + 7) = request->flags & 8 ? 50 : 48;
+            DrawPsxPrimitive((PsxPacket *)nextPacketKept);
         }
-        *(int *)&local_34 += 20;
+        *(int *)&faceRecord += 20;
     }
-    return (S_0044246C_m50 *)local_24b;
+    return nextPacketKept;
 }
 
-/* @draft 0x0054AFC5 ff7 func_0054AFC5 */
-void func_0054AFC5(void)
+/* WHAT IT DOES: Moves the pieces of the burst letters by one frame.
+ * HOW: Adds the speed to each of the 128 places, pulls the pieces down by 20 a frame and lets
+ *      them bounce off the ground at their full speed. The ground is counted from each piece's
+ *      own place at the start.
+ * Entry: nothing.
+ * Exit: places and speeds of the pieces are changed. */
+/* @implements 0x0054AFC5 ff7 MoveCurseLetterPieces */
+void MoveCurseLetterPieces(void)
 {
-    s16 local_4i;
+    s16 piece;
 
-    for (local_4i = 0; local_4i < 128; local_4i++) {
-        D_00B5FB68[local_4i].f00 += D_00B5F768[local_4i].f00;
-        D_00B5FB68[local_4i].f02 += D_00B5F768[local_4i].f02;
-        D_00B5FB68[local_4i].f04 += D_00B5F768[local_4i].f04;
-        D_00B5F768[local_4i].f02 += 20;
-        if (D_00B5FB68[local_4i].f02 > 0) {
-            D_00B5FB68[local_4i].f02 = 0;
-            D_00B5F768[local_4i].f02 = -D_00B5F768[local_4i].f02;
+    for (piece = 0; piece < 128; piece++) {
+        curseLetterPieces[piece].movedX += curseLetterPieceSpeeds[piece].speedX;
+        curseLetterPieces[piece].movedY += curseLetterPieceSpeeds[piece].speedY;
+        curseLetterPieces[piece].movedZ += curseLetterPieceSpeeds[piece].speedZ;
+        curseLetterPieceSpeeds[piece].speedY += 20;
+        if (curseLetterPieces[piece].movedY > 0) {
+            curseLetterPieces[piece].movedY = 0;
+            curseLetterPieceSpeeds[piece].speedY = -curseLetterPieceSpeeds[piece].speedY;
         }
     }
 }

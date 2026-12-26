@@ -1,56 +1,81 @@
 #include "game.h"
 
-/* @draft 0x0063BA80 ff7 func_0063BA80 */
-void func_0063BA80(int arg0)
+/* WHAT IT DOES: Sets what the program does after this frame of the field.
+ * HOW: Stores the number.
+ * Entry: 0 to go on, 1 to wait for the end of the fade, 2 to change to another module.
+ * Exit: nothing. */
+/* @implements 0x0063BA80 ff7 SetFieldExitMode */
+void SetFieldExitMode(int exitMode)
 {
-    D_00CF123C = arg0;
+    fieldExitMode = exitMode;
 }
 
-/* @draft 0x0063BA8D ff7 func_0063BA8D */
-int func_0063BA8D(void)
+/* WHAT IT DOES: Gives what the program has to do after this frame of the field.
+ * HOW: Returns the stored number.
+ * Entry: nothing.
+ * Exit: 0 to go on, 1 to wait for the end of the fade, 2 to change to another module. */
+/* @implements 0x0063BA8D ff7 GetFieldExitMode */
+int GetFieldExitMode(void)
 {
-    return D_00CF123C;
+    return fieldExitMode;
 }
 
-/* @draft 0x0063BA97 ff7 func_0063BA97 */
-void func_0063BA97(void)
+/* WHAT IT DOES: Starts the events of the field with the states of its models.
+ * HOW: Hands the list of model states to InitFieldEvents.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0063BA97 ff7 StartFieldEvents */
+void StartFieldEvents(void)
 {
-    func_0060BA3F((P_00CB2210 *)&D_00CB2D20[0].f00);
+    InitFieldEvents((FieldModelState *)&fieldModelStates[0].effectState);
 }
 
-/* @draft 0x0063BAA9 ff7 func_0063BAA9 */
-void func_0063BAA9(void)
+/* WHAT IT DOES: Forgets the present field and the one that is read ahead.
+ * HOW: Sets both numbers to 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0063BAA9 ff7 ForgetCurrentField */
+void ForgetCurrentField(void)
 {
-    D_00CB2C80 = 0;
-    D_00CB2C8C = 0;
+    currentFieldId = 0;
+    preloadState = 0;
 }
 
-/* @draft 0x0063BAC0 ff7 func_0063BAC0 */
-void func_0063BAC0(void)
+/* WHAT IT DOES: Notes the number of the field that is entered.
+ * HOW: Copies currentFieldId; nothing reads the copy.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0063BAC0 ff7 KeepEnteredField */
+void KeepEnteredField(void)
 {
-    D_00CB2C90 = D_00CB2C80;
+    enteredField = currentFieldId;
 }
 
-/* @draft 0x0063BAD1 ff7 func_0063BAD1 */
-void func_0063BAD1(void)
+/* WHAT IT DOES: Lets only the models of characters who are in the party show in field 502.
+ * HOW: The first nine models are hidden, then those of the three members are allowed again,
+ *      found by way of the character's entity. Other fields are left alone.
+ * Entry: nothing.
+ * Exit: nothing; modelMayShow is changed. */
+/* @implements 0x0063BAD1 ff7 HideAbsentPartyModels */
+void HideAbsentPartyModels(void)
 {
-    int local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    s16 local_4i;
+    int i;
+    s16 entity;
+    s16 memberModel;
+    s16 character;
 
-    if (D_00CF0B18 == 502) {
-        for (local_10i = 0; local_10i <= 8; local_10i++) {
-            D_00CF10F8[local_10i] = 0;
+    if (fieldNumber == 502) {
+        for (i = 0; i <= 8; i++) {
+            modelMayShow[i] = 0;
         }
-        for (local_10i = 0; local_10i < 3; local_10i++) {
-            local_4i = D_00DB1FCD[local_10i];
-            if (local_4i != 255) {
-                local_Cd = D_00CB2048[local_4i];
-                if (local_Cd != 255) {
-                    local_8e = D_00CB1220[local_Cd];
-                    if (local_8e != 255 && local_8e <= 8) {
-                        D_00CF10F8[local_8e] = 1;
+        for (i = 0; i < 3; i++) {
+            character = fieldParty[i];
+            if (character != 255) {
+                entity = characterEntity[character];
+                if (entity != 255) {
+                    memberModel = entityModel[entity];
+                    if (memberModel != 255 && memberModel <= 8) {
+                        modelMayShow[memberModel] = 1;
                     }
                 }
             }
@@ -58,365 +83,387 @@ void func_0063BAD1(void)
     }
 }
 
-/* @draft 0x0063BB98 ff7 func_0063BB98 */
-void func_0063BB98(void)
+/* WHAT IT DOES: Sets up the state of the field for the way it was entered and starts its
+ *      events.
+ * HOW: After a battle the windows are closed, a battle that came by chance is cleared, the
+ *      lasting sounds and the music come back. Unless the menu was open the picture is cleared
+ *      from black. Coming from the start, from another field, the world map or a mini-game sets
+ *      everything anew: view, layers, keys, events, rain, shine of the models, the player's
+ *      place and the background triggers. After a battle or the menu only the messages and the
+ *      walkmesh are found again and the scripts are told that their request is done.
+ * Entry: nothing.
+ * Exit: nothing; the state of the field is set. */
+/* @implements 0x0063BB98 ff7 EnterField */
+void EnterField(void)
 {
-    int local_8a;
-    int local_4i;
+    int triangles;
+    int model;
 
-    func_0063BAC0();
-    D_00CF1234 = 0;
-    D_00CF1140 = 0;
-    D_00CB2CE8 = 0;
-    D_00CB1F20 = 0;
-    D_00CF1230 = 0;
-    if (D_00CB2434 == 2) {
-        D_00CB0D68 = 1;
-        if (D_00CB2D08 == 1) {
-            D_00CB2D08 = 0;
-            D_00CB2D14 = 0;
-            D_00CB2D18 = 0;
-            D_00CB2439 = 0;
+    KeepEnteredField();
+    fieldCameraReplaced = 0;
+    movieCameraActive = 0;
+    moviePlaying = 0;
+    playerSlideOff = 0;
+    fadeFromBlackOnEntry = 0;
+    if (previousModule == 2) {
+        closeWindowsPending = 1;
+        if (randomBattlePending == 1) {
+            randomBattlePending = 0;
+            encounterStepCount = 0;
+            encounterDanger = 0;
+            fieldRequest = 0;
         }
-        func_0073FA6F();
-        D_00CF15C8->f00 = 24;
-        if (D_00CB2480 != 0x157c0) {
-            D_00CF15C8->f04 = D_00CB2480;
+        RestoreLoopingSounds();
+        soundCommand->command = 24;
+        if (chosenFieldMusic != 0x157c0) {
+            soundCommand->firstParam = chosenFieldMusic;
         } else {
-            D_00CF15C8->f04 = D_00CF0958;
+            soundCommand->firstParam = currentFieldMusic;
         }
-        D_00CF15C8->f08 = 4;
-        func_00736F40(D_00CF15C8->f00, D_00CF15C8->f04, D_00CF15C8->f08, 0, 0, 0, 0, 0, 0);
+        soundCommand->secondParam = 4;
+        RunSoundCommand(soundCommand->command, soundCommand->firstParam, soundCommand->secondParam, 0, 0, 0, 0, 0, 0);
     }
-    if (D_00CB2434 != 13) {
-        D_00CF1230 = 1;
-        D_00CF11A0 = 0;
-        D_00CB2484 = 1;
-        D_00CB2488 = 16;
-        D_00CB2486 = 256;
-        D_00CB248A = 0;
-        D_00CB248C = 0;
-        D_00CB248E = 0;
+    if (previousModule != 13) {
+        fadeFromBlackOnEntry = 1;
+        fadeTintsField = 0;
+        fadeMode = 1;
+        fadeSpeed = 16;
+        fadeAmount = 256;
+        fadeRed = 0;
+        fadeGreen = 0;
+        fadeBlue = 0;
     }
-    if (!D_00CB2434 || (D_00CB2434 == 1 || (D_00CB2434 == 3 || (D_00CB2434 == 6 || (D_00CB2434 == 8 || (D_00CB2434 == 7 || (D_00CB2434 == 9 || (D_00CB2434 == 11 || (D_00CB2434 == 10 || (!D_00CB1088 || !D_00CB2210)))))))))) {
-        D_00CB2C94 = 0;
-        D_00CB2CA0 = 0;
-        D_00CB2CA4 = 0;
-        D_00CB2CB8 = 160;
-        D_00CB2CBC = 120;
-        func_0073FABA();
-        D_00CB24DE = 0;
-        D_00CB24E0 = 0;
-        D_00CB24E2 = 0;
-        D_00CB24E4 = 0;
-        D_00CB24A4 = 0;
-        D_00CB24A0 = 0;
-        D_00CB24A8 = 0;
-        D_00CB24AC = 0;
-        D_00CB24B4 = 0;
-        D_00CB24B0 = 0;
-        D_00CB24B8 = 0;
-        D_00CB24BC = 0;
-        D_00CB24E6 = 1;
-        D_00CB24E8 = 0xfff;
-        D_00CB244E = D_00CF0B04->f0A;
-        D_00CB108C = 1;
-        func_0063BA97();
-        func_0064365F();
-        func_0064918B();
-        func_00642D4C();
-        D_00CB121C = 0;
-        D_00CB1070 = 0;
-        D_00CB2218 = 0;
-        func_00649240();
-        D_00CB2CDC = D_00CB2462;
-        D_00CB2D20[D_00CB2CDC].f38 = D_00CB245C;
-        if (!(D_00DB2347 & 0x80)) {
-            D_00CB1F10 = 0;
+    if (!previousModule || (previousModule == 1 || (previousModule == 3 || (previousModule == 6 || (previousModule == 8 || (previousModule == 7 || (previousModule == 9 || (previousModule == 11 || (previousModule == 10 || (!fieldState || !scriptModels)))))))))) {
+        scriptScrolls = 0;
+        fieldScrollX = 0;
+        fieldScrollY = 0;
+        screenCentreX = 160;
+        screenCentreY = 120;
+        ForgetLoopingSounds();
+        layer3ScrollSpeedX = 0;
+        layer3ScrollSpeedY = 0;
+        layer4ScrollSpeedX = 0;
+        layer4ScrollSpeedY = 0;
+        heldKeysBefore = 0;
+        heldKeys = 0;
+        newKeys = 0;
+        releasedKeys = 0;
+        fieldKeysHeldBefore = 0;
+        fieldKeysHeld = 0;
+        fieldKeysPressed = 0;
+        fieldKeysReleased = 0;
+        layer4Depth = 1;
+        layer3Depth = 0xfff;
+        cameraFocusHeight = fieldTriggers->focusHeight;
+        currentGameMode = 1;
+        StartFieldEvents();
+        ResetLayerScrollSteps();
+        ClearPaletteChange();
+        FieldBackgroundStub();
+        battlesLocked = 0;
+        musicLocked = 0;
+        moviesLocked = 0;
+        ClearFieldKeys();
+        playerModelSlot = playerModel;
+        fieldModelStates[playerModelSlot].direction = entryDirection;
+        if (!(rainSetting & 0x80)) {
+            rainAmount = 0;
         } else {
-            D_00CB1F10 = 255;
+            rainAmount = 255;
         }
-        D_00CB2D14 = 0;
-        func_00633B9F();
-        for (local_4i = 0; local_4i < 16; local_4i++) {
-            D_00CB1078[local_4i] = 255;
+        encounterStepCount = 0;
+        PlacePlayerOnWalkmesh();
+        for (model = 0; model < 16; model++) {
+            modelShineStates[model] = 255;
         }
-        func_00638390((S_006380E7_C *)((int)D_00CF0B04 + 344));
+        ResetBackgroundTriggers((FieldLine *)((int)fieldTriggers + 344));
     } else {
-        func_0063091A();
-        func_00649240();
-        D_00CB108C = 1;
-        local_8a = *D_00CF0AE4;
-        D_00CF0DF4 = (P_00CF0DF4 *)((int)D_00CF0AE4 + 4);
-        D_00CF0DF8 = (s16 *)((int)D_00CF0AE4 + local_8a * 24 + 4);
-        D_00CB245E = 2;
+        FindFieldTexts();
+        ClearFieldKeys();
+        currentGameMode = 1;
+        triangles = *walkmeshSection;
+        walkTriangles = (void *)((int)walkmeshSection + 4);
+        walkNeighbours = (s16 *)((int)walkmeshSection + triangles * 24 + 4);
+        fieldRequestState = 2;
     }
-    func_0063BAD1();
-    func_00637DF8((S_00637DF8_8 *)&D_00CB3620[0].f00);
-    D_00CB2CFC = 0;
-    D_00CF11A8 = 0;
-    D_00CF122C = 0;
+    HideAbsentPartyModels();
+    ClearFieldLineFacing((FieldLine *)&fieldLines[0].startX);
+    preemptiveBattle = 0;
+    fieldExitText = 0;
+    fieldLeaveState = 0;
 }
 
-/* @draft 0x0063BF6F ff7 func_0063BF6F */
+/* WHAT IT DOES: Runs one frame of the field and answers what its scripts ask of the program.
+ * HOW: First does the menu orders that need no picture. Then it reads the keys and runs sound,
+ *      movie, events, view and shaking. The number a script asked for chooses the next game
+ *      mode: 5 the menu in one of its forms, 23 a battle, 12 a change of disc, 13 a menu order
+ *      without a picture, 19 the end after a lost game, 16 and 25 for the orders 25 and 5,
+ *      whose meaning is not known here, and one for each of the seven mini-games. The menu
+ *      button opens the menu unless it is locked or a movie plays. Models, lines, talk, rain,
+ *      marks and the fade follow. A change of field waits until the picture is dark; field
+ *      numbers 1 to 64 lead to the world map, for which the screen is cleared on both pages. In
+ *      field 116 frame 0x6E0 of the movie starts song 2.
+ * Entry: nothing.
+ * Exit: 1 when another field has to be loaded, else 0. */
+/* @implements 0x0063BF6F ff7 UpdateField */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0063BF6F(void)
+int UpdateField(void)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    S_0040AA70_m8 *local_4i;
+    int keys;
+    int blackStart;
+    int clearSecond;
+    int clearThird;
+    int theClearOpacity;
+    GraphicsState *oneGraphics;
 
-    local_4i = func_00675C8B();
-    func_006EAED5(0);
-    if (D_00CB108C == 13) {
-        func_00408056();
-        switch (D_00CB2439) {
+    oneGraphics = GetGraphicsState();
+    EnableFieldWindowFade(0);
+    if (currentGameMode == 13) {
+        StorePositionInSavemap();
+        switch (fieldRequest) {
         case 15:
-            func_006C1F42();
+            RunStealMateria();
             break;
         case 16:
-            func_006C1F4C();
+            RunReturnMateria();
             break;
         case 17:
-            func_006C1F56(D_00CB243A);
+            RunUnequipCharacter(fieldRequestValue);
             break;
         case 21:
-            func_006C1FF3();
+            RunScaleHitPoints();
             break;
         case 22:
-            func_006C1FFD(D_00CB243A);
+            RunCheckMasteredMateria(fieldRequestValue);
             break;
         case 23:
-            func_006C200E(D_00CB243A);
+            RunTradeMasteredMateria(fieldRequestValue);
             break;
         case 24:
-            func_006C1F8E();
+            StoreCharacterLevels();
         }
-        if (D_00CB2439 != 25) {
-            func_0061C4E7();
+        if (fieldRequest != 25) {
+            SyncFieldParty();
         }
-        D_00CB245E = 2;
-        D_00CB2434 = 13;
-        D_00CB108C = 1;
+        fieldRequestState = 2;
+        previousModule = 13;
+        currentGameMode = 1;
     }
-    func_0073ACD3();
-    func_0063BA80(0);
-    D_00CB2024 = D_00CB2024 & 1;
-    func_0040B23B();
-    D_00CB2438 = D_00CB2024;
-    func_0063A2B6();
-    local_18 = func_006494C7((int)&D_00CB2CA0, (int)&D_00CB2CA4);
-    D_00CB24C0 = func_004186D3();
-    if (D_00CF0B18 == 116 && D_00CB24C0 == 0x6e0) {
-        func_00738215(2, 0, 0);
-        D_00CB1088->f48 = 2;
-        D_00CF0958 = 2;
+    UpdateSound();
+    SetFieldExitMode(0);
+    fieldDrawBuffer = fieldDrawBuffer & 1;
+    UpdateFieldMovie();
+    fieldStateBuffer = fieldDrawBuffer;
+    UseMovieCamera();
+    keys = ReadFieldKeys((int)&fieldScrollX, (int)&fieldScrollY);
+    fieldMovieFrame = GetMovieFrameNumber();
+    if (fieldNumber == 116 && fieldMovieFrame == 0x6e0) {
+        PlayMidiSong(2, 0, 0);
+        fieldState->fieldMusic = 2;
+        currentFieldMusic = 2;
     }
-    if (D_00CB108C != 5) {
-        func_0060BAC8();
+    if (currentGameMode != 5) {
+        RunFieldEvents();
     }
-    D_00CB2CDC = D_00CB2462;
-    func_006430CC();
-    func_006439D2();
-    func_00642E6B((S_00642E6B_8 *)D_00CB24C2);
-    func_00642E6B((S_00642E6B_8 *)D_00CB24D0);
-    func_00643D25();
-    if (D_00CB2439 == 13) {
-        D_00CB108C = 12;
-        func_0063BA80(2);
+    playerModelSlot = playerModel;
+    StartFieldScroll();
+    UpdateFieldScroll();
+    UpdateFieldShake((ShakeState *)fieldShakeAcross);
+    UpdateFieldShake((ShakeState *)fieldShakeDown);
+    PlaceFieldLayers();
+    if (fieldRequest == 13) {
+        currentGameMode = 12;
+        SetFieldExitMode(2);
     }
-    if (D_00CB2439 == 25) {
-        D_00CB2434 = 1;
-        D_00CB108C = 16;
-        func_0063BA80(2);
+    if (fieldRequest == 25) {
+        previousModule = 1;
+        currentGameMode = 16;
+        SetFieldExitMode(2);
     }
-    if (D_00CB2439 == 15 || (D_00CB2439 == 16 || (D_00CB2439 == 17 || (D_00CB2439 == 21 || (D_00CB2439 == 22 || (D_00CB2439 == 23 || D_00CB2439 == 24)))))) {
-        D_00CB2434 = 1;
-        D_00CB108C = 13;
+    if (fieldRequest == 15 || (fieldRequest == 16 || (fieldRequest == 17 || (fieldRequest == 21 || (fieldRequest == 22 || (fieldRequest == 23 || fieldRequest == 24)))))) {
+        previousModule = 1;
+        currentGameMode = 13;
     }
-    if (D_00CB2439 == 6 || (D_00CB2439 == 7 || (D_00CB2439 == 9 || (D_00CB2439 == 14 || (D_00CB2439 == 8 || (D_00CB2439 == 18 || D_00CB2439 == 19)))))) {
-        D_00CB2434 = 1;
-        D_00CB108C = 5;
+    if (fieldRequest == 6 || (fieldRequest == 7 || (fieldRequest == 9 || (fieldRequest == 14 || (fieldRequest == 8 || (fieldRequest == 18 || fieldRequest == 19)))))) {
+        previousModule = 1;
+        currentGameMode = 5;
     }
-    if (D_00CB2439 == 26) {
-        D_00CB2434 = 1;
-        D_00CB108C = 19;
-        func_0063BA80(2);
+    if (fieldRequest == 26) {
+        previousModule = 1;
+        currentGameMode = 19;
+        SetFieldExitMode(2);
         return 0;
     }
-    if (local_18 & 0x10 && (!D_00CB246C && !D_00CB2CE8)) {
-        D_00CB2434 = 1;
-        D_00CB108C = 5;
-        D_00CB2439 = 9;
-        D_00CB243A = 0;
+    if (keys & 0x10 && (!fieldMenuLocked && !moviePlaying)) {
+        previousModule = 1;
+        currentGameMode = 5;
+        fieldRequest = 9;
+        fieldRequestValue = 0;
     }
-    if (D_00CB2439 == 5) {
-        D_00CB2434 = 1;
-        D_00CB108C = 25;
-        func_0063BA80(2);
+    if (fieldRequest == 5) {
+        previousModule = 1;
+        currentGameMode = 25;
+        SetFieldExitMode(2);
         return 0;
     }
-    if (D_00CB2439 == 2) {
-        D_00CB243C = D_00CB2D20[D_00CB2CDC].f0C / 0x1000;
-        D_00CB243E = D_00CB2D20[D_00CB2CDC].f10 / 0x1000;
-        D_00CB245A = D_00CB2D20[D_00CB2CDC].f78;
-        D_00CB2434 = 1;
-        D_00CB108C = 23;
-        func_0063BA80(2);
-        local_4i->fA48 = 0;
+    if (fieldRequest == 2) {
+        entryX = fieldModelStates[playerModelSlot].x / 0x1000;
+        entryY = fieldModelStates[playerModelSlot].y / 0x1000;
+        entryTriangle = fieldModelStates[playerModelSlot].triangle;
+        previousModule = 1;
+        currentGameMode = 23;
+        SetFieldExitMode(2);
+        oneGraphics->flipOn = 0;
     }
-    if (D_00CB2439 == 12) {
-        D_00CB249C = D_00CB2C80;
-        D_00CB2C80 = D_00CB243A;
-        D_00CB2434 = 1;
-        switch (D_00CB252A[0]) {
+    if (fieldRequest == 12) {
+        previousField = currentFieldId;
+        currentFieldId = fieldRequestValue;
+        previousModule = 1;
+        switch (tileGroupStates[0]) {
         case 0:
-            D_00CB108C = 6;
-            strcpy((char *)&D_00CF11A8, "Event completes -- Highway");
+            currentGameMode = 6;
+            strcpy((char *)&fieldExitText, (const char *)"Event completes -- Highway");
             break;
         case 1:
-            D_00CB108C = 7;
-            strcpy((char *)&D_00CF11A8, "Event completes -- Chocobo");
+            currentGameMode = 7;
+            strcpy((char *)&fieldExitText, (const char *)"Event completes -- Chocobo");
             break;
         case 2:
-            D_00CB108C = 8;
-            strcpy((char *)&D_00CF11A8, "Event completes -- Snow Board");
+            currentGameMode = 8;
+            strcpy((char *)&fieldExitText, (const char *)"Event completes -- Snow Board");
             break;
         case 3:
-            D_00CB108C = 9;
-            strcpy((char *)&D_00CF11A8, "Event completes -- Condor War");
+            currentGameMode = 9;
+            strcpy((char *)&fieldExitText, (const char *)"Event completes -- Condor War");
             break;
         case 4:
-            D_00CB108C = 10;
-            strcpy((char *)&D_00CF11A8, "Event completes -- Sub Marine");
+            currentGameMode = 10;
+            strcpy((char *)&fieldExitText, (const char *)"Event completes -- Sub Marine");
             break;
         case 5:
-            D_00CB108C = 11;
-            strcpy((char *)&D_00CF11A8, "Event completes -- Jet");
+            currentGameMode = 11;
+            strcpy((char *)&fieldExitText, (const char *)"Event completes -- Jet");
             break;
         case 6:
-            D_00CB108C = 14;
-            strcpy((char *)&D_00CF11A8, "Event completes -- Snow Board 2");
+            currentGameMode = 14;
+            strcpy((char *)&fieldExitText, (const char *)"Event completes -- Snow Board 2");
         }
-        func_0063BA80(2);
+        SetFieldExitMode(2);
     }
-    if (D_00CB108C == 1 && D_00CB2439 != 1) {
-        func_00634236(local_18);
+    if (currentGameMode == 1 && fieldRequest != 1) {
+        UpdateFieldModels(keys);
     }
-    func_00637CA5((S_00637CA5_8 *)(D_00CB2CDC * 136 + (int)&D_00CB2D20[0].f00), (S_006380E7_C *)&D_00CB3620[0].f00);
-    func_006361F4();
-    func_00644B97();
-    func_0064499C((S_00663133_8 *)&D_00CF0A88[0].f00);
-    func_0064D50B((S_00663133_8 *)&D_00CF0A88[0].f00, (S_0064D50B_C *)((int)D_00CF0B04 + 56));
-    func_0063B63B();
-    if (D_00CB108C == 5) {
-        if (D_00CB2484 && !D_00CF122C) {
-            func_0063BA80(1);
+    UpdateFieldLines(&fieldModelStates[playerModelSlot], (FieldLine *)&fieldLines[0].startX);
+    CheckTalkToModel();
+    UpdateFieldRain();
+    BuildFieldRain((PsxTurnMatrix *)&fieldCamera[0].x);
+    BuildExitMarkers((PsxTurnMatrix *)&fieldCamera[0].x, (FieldExitLine *)((int)fieldTriggers + 56));
+    UpdateFieldFade();
+    if (currentGameMode == 5) {
+        if (fadeMode && !fieldLeaveState) {
+            SetFieldExitMode(1);
         } else {
-            func_006EAED5(1);
-            if (!D_00CB2484 && !D_00CF122C) {
-                D_00CB2484 = 13;
-                D_00CB1F44 = 13;
-                D_00CB2486 = 0;
-                D_00CB1ED8 = 1;
-                D_00CF122C = 1;
-            } else if (!D_00CB2484) {
-                func_0063BA80(1);
+            EnableFieldWindowFade(1);
+            if (!fadeMode && !fieldLeaveState) {
+                fadeMode = 13;
+                leaveFadeMode = 13;
+                fadeAmount = 0;
+                screenChangeStep = 1;
+                fieldLeaveState = 1;
+            } else if (!fadeMode) {
+                SetFieldExitMode(1);
             }
         }
     }
-    if (D_00CB2439 == 1) {
-        func_006EAED5(1);
-        if (D_00CF122C == 3) {
-            D_00CF122C = 0;
-            D_00CB2434 = 1;
-            D_00CB249C = D_00CB2C80;
-            D_00CB2C80 = D_00CB243A;
-            if (D_00CB2C80 > 0 && D_00CB2C80 < 65) {
-                D_00CB108C = 3;
-                func_0063BA80(2);
-                D_00CB2210 = 0;
-                local_Cg = 0;
-                local_10e = 0;
-                local_14g = 0;
-                local_8g = 0x3f800000;
-                func_0066022C((int)&local_14g, local_4i);
-                func_006600F6(local_4i);
-                func_00641677();
-                local_4i->fA48 = 0;
-                func_006600F6(local_4i);
+    if (fieldRequest == 1) {
+        EnableFieldWindowFade(1);
+        if (fieldLeaveState == 3) {
+            fieldLeaveState = 0;
+            previousModule = 1;
+            previousField = currentFieldId;
+            currentFieldId = fieldRequestValue;
+            if (currentFieldId > 0 && currentFieldId < 65) {
+                currentGameMode = 3;
+                SetFieldExitMode(2);
+                scriptModels = 0;
+                clearThird = 0;
+                clearSecond = 0;
+                blackStart = 0;
+                theClearOpacity = 0x3f800000;
+                SetBackgroundColour((int)&blackStart, oneGraphics);
+                ClearScreen(oneGraphics);
+                FlipFieldScreen();
+                oneGraphics->flipOn = 0;
+                ClearScreen(oneGraphics);
                 return 0;
             }
             return 1;
         }
-        if (D_00CB2434 == 13) {
-            D_00CB2434 = 1;
-            D_00CB249C = D_00CB2C80;
-            D_00CB2C80 = D_00CB243A;
-            if (D_00CB2C80 > 0 && D_00CB2C80 < 65) {
-                D_00CB108C = 3;
-                func_0063BA80(2);
-                D_00CB2210 = 0;
-                local_Cg = 0;
-                local_10e = 0;
-                local_14g = 0;
-                local_8g = 0x3f800000;
-                func_0066022C((int)&local_14g, local_4i);
-                func_006600F6(local_4i);
-                func_00641677();
-                local_4i->fA48 = 0;
-                func_006600F6(local_4i);
+        if (previousModule == 13) {
+            previousModule = 1;
+            previousField = currentFieldId;
+            currentFieldId = fieldRequestValue;
+            if (currentFieldId > 0 && currentFieldId < 65) {
+                currentGameMode = 3;
+                SetFieldExitMode(2);
+                scriptModels = 0;
+                clearThird = 0;
+                clearSecond = 0;
+                blackStart = 0;
+                theClearOpacity = 0x3f800000;
+                SetBackgroundColour((int)&blackStart, oneGraphics);
+                ClearScreen(oneGraphics);
+                FlipFieldScreen();
+                oneGraphics->flipOn = 0;
+                ClearScreen(oneGraphics);
                 return 0;
             }
             return 1;
         }
-        if (D_00CB2484 != 3 && D_00CB2484) {
-            D_00CB2434 = 1;
-            D_00CB249C = D_00CB2C80;
-            D_00CB2C80 = D_00CB243A;
-            if (D_00CB2C80 > 0 && D_00CB2C80 < 65) {
-                D_00CB108C = 3;
-                func_0063BA80(2);
-                D_00CB2210 = 0;
-                local_Cg = 0;
-                local_10e = 0;
-                local_14g = 0;
-                local_8g = 0x3f800000;
-                func_0066022C((int)&local_14g, local_4i);
-                func_006600F6(local_4i);
-                func_00641677();
-                local_4i->fA48 = 0;
-                func_006600F6(local_4i);
+        if (fadeMode != 3 && fadeMode) {
+            previousModule = 1;
+            previousField = currentFieldId;
+            currentFieldId = fieldRequestValue;
+            if (currentFieldId > 0 && currentFieldId < 65) {
+                currentGameMode = 3;
+                SetFieldExitMode(2);
+                scriptModels = 0;
+                clearThird = 0;
+                clearSecond = 0;
+                blackStart = 0;
+                theClearOpacity = 0x3f800000;
+                SetBackgroundColour((int)&blackStart, oneGraphics);
+                ClearScreen(oneGraphics);
+                FlipFieldScreen();
+                oneGraphics->flipOn = 0;
+                ClearScreen(oneGraphics);
                 return 0;
             }
             return 1;
         }
-        if (!D_00CB2484 && !D_00CF122C) {
-            D_00CB2484 = 3;
-            D_00CB1F44 = 3;
-            D_00CB2486 = 0;
-            D_00CB1ED8 = 1;
-            D_00CF122C = 1;
-        } else if (!D_00CB2484) {
-            D_00CB2434 = 1;
-            D_00CB249C = D_00CB2C80;
-            D_00CB2C80 = D_00CB243A;
-            if (D_00CB2C80 > 0 && D_00CB2C80 < 65) {
-                D_00CB108C = 3;
-                func_0063BA80(2);
-                D_00CB2210 = 0;
-                local_Cg = 0;
-                local_10e = 0;
-                local_14g = 0;
-                local_8g = 0x3f800000;
-                func_0066022C((int)&local_14g, local_4i);
-                func_006600F6(local_4i);
-                func_00641677();
-                local_4i->fA48 = 0;
-                func_006600F6(local_4i);
+        if (!fadeMode && !fieldLeaveState) {
+            fadeMode = 3;
+            leaveFadeMode = 3;
+            fadeAmount = 0;
+            screenChangeStep = 1;
+            fieldLeaveState = 1;
+        } else if (!fadeMode) {
+            previousModule = 1;
+            previousField = currentFieldId;
+            currentFieldId = fieldRequestValue;
+            if (currentFieldId > 0 && currentFieldId < 65) {
+                currentGameMode = 3;
+                SetFieldExitMode(2);
+                scriptModels = 0;
+                clearThird = 0;
+                clearSecond = 0;
+                blackStart = 0;
+                theClearOpacity = 0x3f800000;
+                SetBackgroundColour((int)&blackStart, oneGraphics);
+                ClearScreen(oneGraphics);
+                FlipFieldScreen();
+                oneGraphics->flipOn = 0;
+                ClearScreen(oneGraphics);
                 return 0;
             }
             return 1;

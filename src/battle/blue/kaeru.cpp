@@ -1,231 +1,275 @@
 #include "game.h"
 
-/* @draft 0x0056FF40 ff7 func_0056FF40 */
-void func_0056FF40(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill Frog Song, unless they are loaded
+ *      already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      blue/kaeru and asks for 2 drawings; frogSongDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; frogSongDrawings holds the set. */
+/* @implements 0x0056FF40 ff7 LoadFrogSongDrawings */
+void LoadFrogSongDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B96820) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_008A0DC0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("blue/kaeru", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B96820, local_18e);
+    if (battleResources && !frogSongDrawings) {
+        fileCount = 2;
+        theFileList = frogSongFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("blue/kaeru", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&frogSongDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x0056FFD0 ff7 func_0056FFD0 */
-void func_0056FFD0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill Frog Song.
+ * HOW: Loads the drawings first, then starts the tasks.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x0056FFD0 ff7 StartFrogSongEffect */
+void StartFrogSongEffect(int targets, int attacker)
 {
-    func_0056FF40();
-    func_0056FFEA(arg0, arg1);
+    LoadFrogSongDrawings();
+    BeginFrogSong(targets, attacker);
 }
 
-/* @draft 0x0056FFEA ff7 func_0056FFEA */
-void func_0056FFEA(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Frog Song, takes its target and plays its sound.
+ * HOW: The first task changes the packet buffer each frame. The first actor of the mask is the
+ *      target. The ring of pictures begins again at its first place.
+ * Entry: the mask of the targets and the actor that uses the skill, which is not used.
+ * Exit: nothing; frogSongTarget is set. */
+/* @implements 0x0056FFEA ff7 BeginFrogSong */
+void BeginFrogSong(int targets, int attacker)
 {
-    int local_8a;
-    int local_4i;
+    int count;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B96108 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    slot = 0;
+    for (count = 0; slot < 10; slot++) {
+        if (targets & 1 << slot) {
+            count++;
+            if (count == 1) {
+                frogSongTarget = slot;
             }
         }
     }
-    func_005BEBC0((int)func_00570090);
-    D_00B9610C = 0;
-    func_005BFF63(32, func_005C00A2(arg0), 155);
+    StartEffectTask((int)SetUpFrogSong);
+    frogSongNextPicture = 0;
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 155);
 }
 
-/* @draft 0x00570090 ff7 func_00570090 */
-void func_00570090(void)
+/* WHAT IT DOES: Sets up the two tasks of Frog Song at the target: the one for the pictures
+ *      around it and the one for the notes.
+ * HOW: Ends itself at once. The sizes come from the radius of the target, at most 1266. The
+ *      pictures reach up to twice the height of the middle of the target.
+ * Entry: frogSongTarget.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x00570090 ff7 SetUpFrogSong */
+void SetUpFrogSong(void)
 {
-    S_00570090_mC *local_Cb;
-    S_00570090_m8 *local_8;
-    int local_4i;
+    MovingEffectTask *task;
+    EffectTask *noteTask;
+    int size;
 
-    local_Cb = (S_00570090_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb->f00 = 0xffff;
-    local_Cb = (S_00570090_mC *)(func_005BEBC0((int)func_005701B4) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(D_00B96108, D_00BD2828[D_00B96108].f2B, (P_00BADF18 *)((int)local_Cb + 4));
-    local_4i = D_00BD2828[D_00B96108].f12 + 224;
-    if (local_4i > 0x4f2) {
-        local_4i = 0x4f2;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunFrogSong)];
+    GetActorBonePosition(frogSongTarget, battleActorStates[frogSongTarget].centerPart, (PointWork *)((int)task + 4));
+    size = battleActorStates[frogSongTarget].bodyRadius + 224;
+    if (size > 0x4f2) {
+        size = 0x4f2;
     }
-    local_Cb->f0C = local_4i;
-    local_Cb->f0E = local_Cb->f0C * 2;
-    local_Cb->f10 = -(local_Cb->f06 * 2);
-    local_Cb->f14 = (local_4i << 12) / 450;
-    local_8 = (S_00570090_m8 *)(func_005BEBC0((int)func_005704A1) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_8 + 4) = *(Block8 *)((char *)local_Cb + 4);
-    local_8->f0C = (local_4i << 12) / 0x5dc;
-    local_8->f0E = local_4i;
+    task->stepX = size;
+    task->stepY = task->stepX * 2;
+    task->stepZ = -(task->y * 2);
+    task->valueC = (size << 12) / 450;
+    noteTask = &effectTasks[StartEffectTask((int)StartFrogSongNotes)];
+    *(Block8 *)((char *)noteTask + 4) = *(Block8 *)((char *)task + 4);
+    noteTask->stepX = (size << 12) / 0x5dc;
+    noteTask->stepY = size;
 }
 
-/* @draft 0x005701B4 ff7 func_005701B4 */
-void func_005701B4(void)
+/* WHAT IT DOES: Runs Frog Song: puts pictures at random places around the target and shows the
+ *      hit.
+ * HOW: Frames 18 to 53 each write four pictures into the ring of 222 and start a task that
+ *      draws them. Frame 17 plays the second sound, frame 30 shows the hit, and frame 60 ends
+ *      the effect.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x005701B4 ff7 RunFrogSong */
+void RunFrogSong(void)
 {
-    S_005701B4_m18 *local_18;
-    S_005701B4_m14 *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int unused_4m;
+    MovingEffectTask *running;
+    ShownEffectTask *pictureTask;
+    int sizeFactor;
+    int place;
+    int number;
+    int unused;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_18 = (S_005701B4_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_18->f02 > 17 && local_18->f02 < 54) {
-            local_Cg = D_00B9610C;
-            local_14g = (S_005701B4_m14 *)(func_005BEBC0((int)func_00570387) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f18 = local_Cg;
-            for (local_8g = 0; local_8g < 4; local_8g++) {
-                local_10e = rand() % 0x1000 + 0x800;
-                D_00B96110[local_Cg].f00 = local_18->f04 + rand() % local_18->f0E - local_18->f0C;
-                D_00B96110[local_Cg].f02 = -(rand() % local_18->f10);
-                D_00B96110[local_Cg].f04 = local_18->f08 + rand() % local_18->f0E - local_18->f0C;
-                D_00B96110[local_Cg].f06 = local_18->f14 * local_10e >> 12;
-                local_Cg++;
-                if (local_Cg >= 222) {
-                    local_Cg = 0;
+        running = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (running->frame > 17 && running->frame < 54) {
+            place = frogSongNextPicture;
+            pictureTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFrogSongPictures)];
+            pictureTask->valueD = place;
+            for (number = 0; number < 4; number++) {
+                sizeFactor = rand() % 0x1000 + 0x800;
+                frogSongPictures[place].x = running->x + rand() % running->stepY - running->stepX;
+                frogSongPictures[place].y = -(rand() % running->stepZ);
+                frogSongPictures[place].z = running->z + rand() % running->stepY - running->stepX;
+                frogSongPictures[place].size = running->valueC * sizeFactor >> 12;
+                place++;
+                if (place >= 222) {
+                    place = 0;
                 }
             }
-            D_00B9610C = local_Cg;
+            frogSongNextPicture = place;
         }
-        if (local_18->f02 == 17) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_18 + 4)), 308);
+        if (running->frame == 17) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)running + 4)), 308);
         }
-        if (local_18->f02 == 30) {
-            func_005C00C8(D_00B96108);
+        if (running->frame == 30) {
+            ShowTargetHit(frogSongTarget);
         }
-        if (local_18->f02 >= 60) {
-            local_18->f00 = 0xffff;
+        if (running->frame >= 60) {
+            running->state = 0xffff;
         }
-        local_18->f02++;
+        running->frame++;
     }
 }
 
-/* @draft 0x00570387 ff7 func_00570387 */
-void func_00570387(void)
+/* WHAT IT DOES: Draws the four pictures of one frame of Frog Song.
+ * HOW: Plays one frame of the animation each frame and ends at frame 11.
+ * Entry: the running task, which holds the first of its pictures.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x00570387 ff7 DrawFrogSongPictures */
+void DrawFrogSongPictures(void)
 {
-    S_00570387_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    ShownEffectTask *task;
+    int place;
+    int number;
 
-    local_Cb = (S_00570387_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008A0DF4 = local_Cb->f02;
-    local_8 = local_Cb->f18;
-    D_008A0DE8 = func_00688985(0, D_00B96820);
-    D_008A0DEC = func_00688945(0, D_00B96820);
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        func_005D2AB4((P_009E5084 *)((int)&D_00B96110[0].f00 + local_8 * 8), D_00B96110[local_8].f06, -(D_00B96110[local_8].f06 >> 2));
-        D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_008A0DE8, D_00BD27D8 + 112, 12, D_00C10118);
-        local_8++;
-        if (local_8 >= 222) {
-            local_8 = 0;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    frogSongPictureFrame = task->frame;
+    place = task->valueD;
+    frogSongPictureAnimation = GetSecondOfSet(0, frogSongDrawings);
+    frogSongPictureTexture = GetSpriteOfSet(0, frogSongDrawings);
+    for (number = 0; number < 4; number++) {
+        PlaceScaledBillboard((EffectScratchVector *)((int)&frogSongPictures[0].x + place * 8), frogSongPictures[place].size, -(frogSongPictures[place].size >> 2));
+        effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&frogSongPictureAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+        place++;
+        if (place >= 222) {
+            place = 0;
         }
     }
-    if (local_Cb->f02 >= 11) {
-        local_Cb->f00 = 0xffff;
+    if (task->frame >= 11) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_Cb->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005704A1 ff7 func_005704A1 */
-void func_005704A1(void)
+/* WHAT IT DOES: Sends out the notes of Frog Song and works out the turn that makes their circle
+ *      face the camera.
+ * HOW: Turns the front vector to the level direction of the camera and keeps the matrix. Frames
+ *      1 to 20 each start a note, an eighth of a turn from the one before.
+ * Entry: the running task, with the size and the speed.
+ * Exit: nothing; frogSongNoteMatrix is set. */
+/* @implements 0x005704A1 ff7 StartFrogSongNotes */
+void StartFrogSongNotes(void)
 {
-    S_005704A1_m40 *local_40k;
-    S_005704A1_m3C *local_3Cl;
-    int local_38f;
-    int local_34e;
-    int local_30b;
-    int unused_2Co[2];
-    int local_24n[4];
-    int local_14[4];
-    int local_4i;
+    EffectTask *task;
+    MovingEffectTask *noteTask;
+    int theToCameraX;
+    int theToCameraY;
+    int toCameraZ;
+    int unused[2];
+    int theAxis[4];
+    int myCameraDirection[4];
+    int turnAngle;
 
-    local_40k = (S_005704A1_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_38f = D_00BE3808 - local_40k->f04;
-    local_34e = 0;
-    local_30b = D_00BE380C - local_40k->f08;
-    func_00663370((P_00A21A58 *)(int)&local_38f, (P_00A21A58 *)(int)local_14);
-    local_4i = func_005D31B0((P_00A97BB4 *)D_008A0E08, (P_00A97BB4 *)(int)local_14, (P_00A21A58 *)(int)local_24n);
-    func_005D3261(local_4i, (S_005D3261_C *)D_00B96800, (S_005D3261_10 *)(int)local_24n);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    theToCameraX = cameraEyeX - task->x;
+    theToCameraY = 0;
+    toCameraZ = cameraEyeZ - task->z;
+    PsxVectorNormal((EffectScratchWork *)&theToCameraX, (EffectScratchWork *)myCameraDirection);
+    turnAngle = AngleBetweenVectors((ScaleWork *)frogSongForward, (ScaleWork *)myCameraDirection, (EffectScratchWork *)theAxis);
+    BuildAxisAngleMatrix(turnAngle, (PsxMatrix *)frogSongNoteMatrix, (EffectScratchWork *)theAxis);
+    if (battlePaused) {
     } else {
-        if (local_40k->f02 >= 1 && local_40k->f02 <= 20) {
-            local_3Cl = (S_005704A1_m3C *)(func_005BEBC0((int)func_005705F8) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_3Cl + 4) = *(Block8 *)((char *)local_40k + 4);
-            local_3Cl->f0C = local_40k->f0C;
-            local_3Cl->f10 = (7 - (local_40k->f02 & 7)) * 512;
-            local_3Cl->f12 = 96;
-            local_3Cl->f16 = local_40k->f0E >> 2;
-            local_3Cl->f14 = local_3Cl->f16;
+        if (task->frame >= 1 && task->frame <= 20) {
+            noteTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFrogSongNote)];
+            *(Block8 *)((char *)noteTask + 4) = *(Block8 *)((char *)task + 4);
+            noteTask->stepX = task->stepX;
+            noteTask->stepZ = (7 - (task->frame & 7)) * 512;
+            noteTask->valueB = 96;
+            noteTask->stepC = task->stepY >> 2;
+            noteTask->valueC = noteTask->stepC;
         }
-        if (local_40k->f02 > 20) {
-            local_40k->f00 = 0xffff;
+        if (task->frame > 20) {
+            task->state = 0xffff;
         }
-        local_40k->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005705F8 ff7 func_005705F8 */
-void func_005705F8(void)
+/* WHAT IT DOES: Draws one note of Frog Song as it winds outwards.
+ * HOW: The distance grows by the same step and the angle by 96 each frame. The colour is only
+ *      set from frame 8, when the note gets dark; a younger note takes the one that was set
+ *      last. The task ends at frame 12.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x005705F8 ff7 DrawFrogSongNote */
+void DrawFrogSongNote(void)
 {
-    int local_38g[8];
-    S_005705F8_m18 *local_18f;
-    s16 local_14d[2];
-    s16 local_10c;
-    s16 local_Ch[2];
-    s16 local_8g;
-    u8 local_4i;
+    int matrix[8];
+    MovingEffectTask *task;
+    s16 place[2];
+    s16 placeZ;
+    s16 angles[2];
+    s16 oneTurnZ;
+    u8 level;
 
-    local_18f = (S_005705F8_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Ch[0] = 0;
-    local_Ch[1] = 0;
-    local_8g = local_18f->f10;
-    local_14d[0] = 0;
-    local_14d[1] = -local_18f->f14;
-    local_10c = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_Ch, (S_00663133_8 *)(int)local_38g);
-    func_006617FF((S_005D2B8F_C *)(int)local_38g, (P_009E5084 *)(int)local_14d, (P_00BADF18 *)(int)local_14d);
-    func_006617FF((S_005D2B8F_C *)D_00B96800, (P_009E5084 *)(int)local_14d, (P_00BADF18 *)(int)local_14d);
-    local_14d[0] += local_18f->f04;
-    local_14d[1] += local_18f->f06;
-    local_10c += local_18f->f08;
-    if (local_18f->f02 >= 8) {
-        local_4i = 128 - (local_18f->f02 - 8) * 32;
-        D_008A0E02 = local_4i;
-        D_008A0E01 = D_008A0E02;
-        D_008A0E00 = D_008A0E01;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    angles[0] = 0;
+    angles[1] = 0;
+    oneTurnZ = task->stepZ;
+    place[0] = 0;
+    place[1] = -task->valueC;
+    placeZ = 0;
+    PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)matrix);
+    PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)place, (PointWork *)place);
+    PsxApplyMatrixSV((PsxMatrix *)frogSongNoteMatrix, (EffectScratchVector *)place, (PointWork *)place);
+    place[0] += task->x;
+    place[1] += task->y;
+    placeZ += task->z;
+    if (task->frame >= 8) {
+        level = 128 - (task->frame - 8) * 32;
+        frogSongNoteBlue = level;
+        frogSongNoteGreen = frogSongNoteBlue;
+        frogSongNoteRed = frogSongNoteGreen;
     }
-    func_005D2AB4((P_009E5084 *)(int)local_14d, local_18f->f0C, -(local_18f->f0C >> 2));
-    D_008A0DF8 = func_00688985(1, D_00B96820);
-    D_008A0DFC = func_00688945(1, D_00B96820);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_008A0DF8, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_18f->f02 >= 12) {
-        local_18f->f00 = 0xffff;
+    PlaceScaledBillboard((EffectScratchVector *)place, task->stepX, -(task->stepX >> 2));
+    frogSongNoteAnimation = GetSecondOfSet(1, frogSongDrawings);
+    frogSongNoteTexture = GetSpriteOfSet(1, frogSongDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&frogSongNoteAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 12) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_18f->f10 += local_18f->f12;
-        local_18f->f14 += local_18f->f16;
-        local_18f->f02++;
+        task->stepZ += task->valueB;
+        task->valueC += task->stepC;
+        task->frame++;
     }
 }

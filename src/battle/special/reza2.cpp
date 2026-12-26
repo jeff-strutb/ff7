@@ -1,366 +1,436 @@
 #include "game.h"
 
-/* @draft 0x00558630 ff7 func_00558630 */
-void func_00558630(void)
+/* WHAT IT DOES: Loads the pictures of the enemy attack that shoots a bundle of blue rays.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the two files of the folder SPECIAL/REZA2 with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the blue laser is loaded. */
+/* @implements 0x00558630 ff7 LoadBlueLaserEffect */
+void LoadBlueLaserEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B62F24) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_0089DFB8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/REZA2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B62F24, local_18e);
+    if (battleResources && !blueLaserSet) {
+        myDrawingCount = 2;
+        drawings = blueLaserFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/REZA2", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&blueLaserSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005586C0 ff7 func_005586C0 */
-void func_005586C0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that shoots a bundle of blue rays.
+ * HOW: Loads the pictures, sets the packet pointer to the start of the packet buffer and starts
+ *      the attack.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005586C0 ff7 StartBlueLaserEffect */
+void StartBlueLaserEffect(int targets, int attacker)
 {
-    func_00558630();
-    D_00B62F20 = (S_005588D2_mC *)D_00D7FB00;
-    func_005586E4(arg0, arg1);
+    LoadBlueLaserEffect();
+    blueLaserPacketPointer = (PsxShadedQuadBytes *)psxPacketBuffer;
+    StartBlueLaserOnTargets(targets, attacker);
 }
 
-/* @draft 0x005586E4 ff7 func_005586E4 */
-void func_005586E4(int arg0, int arg1)
+/* WHAT IT DOES: Shoots the rays at every target, with their sound, and frees all pieces of
+ *      rays.
+ * HOW: Starts the attack for each target four frames apart, then marks the 500 pieces as not
+ *      used.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005586E4 ff7 StartBlueLaserOnTargets */
+void StartBlueLaserOnTargets(int targets, int attacker)
 {
-    s16 local_4i;
+    s16 piece;
 
-    func_005BFCAE(arg0, arg1, 4, (int)func_00558746);
-    func_00430CA2(108, arg1, 64);
-    for (local_4i = 0; local_4i < 500; local_4i++) {
-        D_00B60810[local_4i].f00 = 0;
+    ForEachTarget(targets, attacker, 4, (int)StartBlueLaserOnTarget);
+    PlayBattleSoundAtActor(108, attacker, 64);
+    for (piece = 0; piece < 500; piece++) {
+        blueLaserPieces[piece].used = 0;
     }
 }
 
-/* @draft 0x00558746 ff7 func_00558746 */
-void func_00558746(int arg0, int arg1)
+/* WHAT IT DOES: Starts the rays for one target.
+ * HOW: Notes a point on the attacker and the middle of the target, starts the task that directs
+ *      the rays and the one that draws their pieces. When the attacker stands further along z
+ *      than the target the rays turn the other way; nothing sets that back, so all later uses
+ *      turn that way too.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00558746 ff7 StartBlueLaserOnTarget */
+void StartBlueLaserOnTarget(int target, int attacker)
 {
-    S_00558746_m4 *local_4i;
+    ShownEffectTask *newTask;
 
-    local_4i = (S_00558746_m4 *)(func_005BEBC0((int)func_00558B74) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
-    if (local_4i->f08 > local_4i->f10) {
-        D_0089DFE0 = 0xffff;
+    newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunBlueLaserEffect)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)newTask + 4));
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)newTask + 12));
+    newTask->valueE = target;
+    if (newTask->z > newTask->stepZ) {
+        blueLaserTurnSide = 0xffff;
     }
-    local_4i = (S_00558746_m4 *)(func_005BEBC0((int)func_005587F2) * 32 + (int)&D_00BECDC8[0].f00);
+    newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunBlueLaserPieces)];
 }
 
-/* @draft 0x005587F2 ff7 func_005587F2 */
-void func_005587F2(void)
+/* WHAT IT DOES: Draws the pieces of the rays and lets them grow old.
+ * HOW: Every used piece is freed after eight frames. The number of pieces in use is counted but
+ *      not used. Ends on frame 30.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005587F2 ff7 RunBlueLaserPieces */
+void RunBlueLaserPieces(void)
 {
-    s16 local_Cb;
-    s16 local_8;
-    S_005587F2_m4 *local_4i;
+    s16 liveCount;
+    s16 i;
+    EffectTask *ownTask;
 
-    local_4i = (S_005587F2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005588D2();
-    if (D_00DB2454) {
+    ownTask = &effectTasks[currentEffectTask];
+    DrawBlueLaserPieces();
+    if (battlePaused) {
     } else {
-        local_8 = 0;
-        for (local_Cb = 0; local_8 < 500; local_8++) {
-            if (D_00B60810[local_8].f00) {
-                local_Cb++;
-                D_00B60810[local_8].f02++;
-                if (D_00B60810[local_8].f02 == 8) {
-                    D_00B60810[local_8].f00 = 0;
+        i = 0;
+        for (liveCount = 0; i < 500; i++) {
+            if (blueLaserPieces[i].used) {
+                liveCount++;
+                blueLaserPieces[i].age++;
+                if (blueLaserPieces[i].age == 8) {
+                    blueLaserPieces[i].used = 0;
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 30) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005588D2 ff7 func_005588D2 */
-void func_005588D2(void)
+/* WHAT IT DOES: Draws all pieces of the rays as upright blue strips.
+ * HOW: Each piece joins the old and the new place of a ray by a face 40 high. Its colour is
+ *      blue with half as much green, and gets darker by 16 with each frame of its age. The
+ *      depth of every corner is given to the drawing. All pieces use the same packet memory.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x005588D2 ff7 DrawBlueLaserPieces */
+void DrawBlueLaserPieces(void)
 {
-    int local_84h[2];
-    int local_7Cm;
-    u8 local_78i;
-    int unused_74n[2];
-    int local_6Cj;
-    int local_68h;
-    s16 local_64h[2];
-    s16 local_60e;
-    int unused_5C[2];
-    int local_54f;
-    int local_50c;
-    s16 local_4Cf;
-    s16 local_48d[2];
-    s16 local_44d;
-    int unused_40m[2];
-    int local_38b;
-    int local_34c;
-    s16 local_30p[2];
-    s16 local_2Cc;
-    int unused_28j[2];
-    int local_20a;
-    int local_1Ca;
-    s16 local_18o[2];
-    s16 local_14o;
-    int local_10l;
-    S_005588D2_mC *local_Ck;
-    S_005588D2_m8 *local_8i;
-    S_005BA91C_m1C *local_4i;
+    int thisFlag[2];
+    int averageDepth;
+    u8 brightness;
+    int spare[2];
+    int cornerDepthD;
+    int inverseD;
+    s16 ownNewTop[2];
+    s16 newTopZ;
+    int curSpare[2];
+    int cornerDepthC;
+    int theCornerInverseC;
+    s16 ownI;
+    s16 thisCornerC[2];
+    s16 oldTopZ;
+    int thisUnused[2];
+    int corner_depth_b_var;
+    int oneInverseB;
+    s16 newBottom[2];
+    s16 cornerBZKept;
+    int unused[2];
+    int cornerDepthAUsed;
+    int curInverseA;
+    s16 oldBottom[2];
+    s16 myCornerAZ;
+    int interpolationUsed;
+    PsxShadedQuadBytes *ownPacket;
+    BlueLaserPiece *piece;
+    ScreenPoint *corner;
 
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    for (local_4Cf = 0; local_4Cf < 500; local_4Cf++) {
-        if (D_00B60810[local_4Cf].f00) {
-            local_8i = (S_005588D2_m8 *)(local_4Cf * 20 + (int)&D_00B60810[0].f00);
-            local_Ck = D_00B62F20;
-            local_18o[0] = local_8i->f04;
-            local_18o[1] = local_8i->f06 + 20;
-            local_14o = local_8i->f08;
-            local_48d[0] = local_8i->f04;
-            local_48d[1] = local_8i->f06 - 20;
-            local_44d = local_8i->f08;
-            local_30p[0] = local_8i->f0C;
-            local_30p[1] = local_8i->f0E + 20;
-            local_2Cc = local_8i->f10;
-            local_64h[0] = local_8i->f0C;
-            local_64h[1] = local_8i->f0E - 20;
-            local_60e = local_8i->f10;
-            local_7Cm = func_006677B9((P_00A2AB88 *)(int)local_18o, (S_006672BF_C *)(int)local_30p, (S_006672BF_10 *)(int)local_48d, (S_006672BF_14 *)(int)local_64h, (int *)((int)local_Ck + 8), (int *)((int)local_Ck + 16), (int *)((int)local_Ck + 24), (int *)((int)local_Ck + 32), (int)&local_10l, (int *)(int)local_84h);
-            local_4i = func_00666A75(0);
-            local_20a = local_4i->f08;
-            local_1Ca = local_4i->f0C;
-            local_4i = func_00666A75(1);
-            local_38b = local_4i->f08;
-            local_34c = local_4i->f0C;
-            local_4i = func_00666A75(2);
-            local_54f = local_4i->f08;
-            local_50c = local_4i->f0C;
-            local_4i = func_00666A75(3);
-            local_6Cj = local_4i->f08;
-            local_68h = local_4i->f0C;
-            func_00666A17(local_20a, local_1Ca, local_38b, local_34c, local_54f, local_50c, local_6Cj, local_68h);
-            local_Ck->f07 = 58;
-            local_Ck->f00 = 0x8000000;
-            *(s16 *)&local_78i = 128 - D_00B60810[local_4Cf].f02 * 16;
-            local_Ck->f1C = 0;
-            local_Ck->f14 = 0;
-            local_Ck->f0C = 0;
-            local_Ck->f04 = 0;
-            local_Ck->f1D = *(s16 *)&local_78i >> 1;
-            local_Ck->f15 = local_Ck->f1D;
-            local_Ck->f0D = local_Ck->f15;
-            local_Ck->f05 = local_Ck->f0D;
-            local_Ck->f1E = local_78i;
-            local_Ck->f16 = local_78i;
-            local_Ck->f0E = local_78i;
-            local_Ck->f06 = local_78i;
-            func_00669EEE((S_00669EEE_m64 *)local_Ck);
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    for (ownI = 0; ownI < 500; ownI++) {
+        if (blueLaserPieces[ownI].used) {
+            piece = &blueLaserPieces[ownI];
+            ownPacket = blueLaserPacketPointer;
+            oldBottom[0] = piece->oldX;
+            oldBottom[1] = piece->oldY + 20;
+            myCornerAZ = piece->oldZ;
+            thisCornerC[0] = piece->oldX;
+            thisCornerC[1] = piece->oldY - 20;
+            oldTopZ = piece->oldZ;
+            newBottom[0] = piece->newX;
+            newBottom[1] = piece->newY + 20;
+            cornerBZKept = piece->newZ;
+            ownNewTop[0] = piece->newX;
+            ownNewTop[1] = piece->newY - 20;
+            newTopZ = piece->newZ;
+            averageDepth = PsxRotAverage4ToScreen((QuadCorners *)oldBottom, (SmokeEffectTask *)newBottom, (TrailEdge *)thisCornerC, (SmokeEffectTask *)ownNewTop, (int *)((int)ownPacket + 8), (int *)((int)ownPacket + 16), (int *)((int)ownPacket + 24), (int *)((int)ownPacket + 32), (int)&interpolationUsed, thisFlag);
+            corner = GetScreenCorner(0);
+            cornerDepthAUsed = corner->screenZ;
+            curInverseA = corner->inverseW;
+            corner = GetScreenCorner(1);
+            corner_depth_b_var = corner->screenZ;
+            oneInverseB = corner->inverseW;
+            corner = GetScreenCorner(2);
+            cornerDepthC = corner->screenZ;
+            theCornerInverseC = corner->inverseW;
+            corner = GetScreenCorner(3);
+            cornerDepthD = corner->screenZ;
+            inverseD = corner->inverseW;
+            SetPrimitiveCornerDepths(cornerDepthAUsed, curInverseA, corner_depth_b_var, oneInverseB, cornerDepthC, theCornerInverseC, cornerDepthD, inverseD);
+            ownPacket->code = 58;
+            ownPacket->tag = 0x8000000;
+            *(s16 *)&brightness = 128 - blueLaserPieces[ownI].age * 16;
+            ownPacket->red3 = 0;
+            ownPacket->red2 = 0;
+            ownPacket->red1 = 0;
+            ownPacket->red0 = 0;
+            ownPacket->green3 = *(s16 *)&brightness >> 1;
+            ownPacket->green2 = ownPacket->green3;
+            ownPacket->green1 = ownPacket->green2;
+            ownPacket->green0 = ownPacket->green1;
+            ownPacket->blue3 = brightness;
+            ownPacket->blue2 = brightness;
+            ownPacket->blue1 = brightness;
+            ownPacket->blue0 = brightness;
+            DrawPsxPrimitive((PsxPacket *)ownPacket);
         }
     }
 }
 
-/* @draft 0x00558B74 ff7 func_00558B74 */
-void func_00558B74(void)
+/* WHAT IT DOES: Directs the light at the attacker, the ten rays and the hit.
+ * HOW: Frame 0 starts the light 400 in front of the attacker and ten rays towards the target,
+ *      each to a height of its own. The rays take turns between two sides and two directions of
+ *      turning, and the middle ones swing out furthest. Frame 10 shows the hit; frames 11 to 14
+ *      show a spark each around the target, but the place is taken from the body part number of
+ *      the one target of the action, not of this target. Ends on frame 30; halts while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00558B74 ff7 RunBlueLaserEffect */
+void RunBlueLaserEffect(void)
 {
-    int local_48j;
-    s16 local_44g[2];
-    s16 local_40i;
-    int local_3C[4];
-    int local_2Cg[2];
-    int local_24e[2];
-    S_00558B74_m1C *local_1Cf;
-    int unused_18l;
-    s16 local_14a;
-    s16 local_10o;
-    S_00558B74_mC *local_Ck;
-    s16 local_8i[4];
+    int depthFlag;
+    s16 muzzleShift[2];
+    s16 forwardZ;
+    int modelMatrix[4];
+    int shift[2];
+    int curShiftZ[2];
+    MovingEffectTask *newTaskHeld;
+    int unused;
+    s16 rayKept;
+    s16 topY;
+    MovingEffectTask *taskNow;
+    s16 theFootPlace[4];
 
-    local_Ck = (S_00558B74_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_Ck->f02) {
-            local_1Cf = (S_00558B74_m1C *)(func_005BEBC0((int)func_00558FA3) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Cf->f10 = 0;
-            local_1Cf->f0C = 0;
-            local_1Cf->f0E = func_00662033(local_Ck->f0C - local_Ck->f04, local_Ck->f10 - local_Ck->f08);
-            local_44g[1] = 0;
-            local_44g[0] = local_44g[1];
-            local_40i = 400;
-            func_00662598((P_009E5084 *)((int)local_1Cf + 12), (S_005D2B8F_C *)(int)local_3C);
-            *(int *)((char *)local_24e + 2) = 0;
-            *(int *)((char *)local_2Cg + 6) = *(int *)((char *)local_24e + 2);
-            *(int *)((char *)local_2Cg + 2) = *(int *)((char *)local_2Cg + 6);
-            func_00663133((S_00663133_8 *)(int)local_3C);
-            func_006631C7((S_00660E0B_8 *)(int)local_3C);
-            func_00662A63((P_009E5084 *)(int)local_44g, (S_00662A63_C *)(int)local_44g, (int *)(int)&local_48j);
-            local_1Cf->f04 = local_Ck->f04 + local_44g[0];
-            local_1Cf->f06 = local_Ck->f06 + local_44g[1];
-            local_1Cf->f08 = local_Ck->f08 + local_40i;
-            local_1Cf->f0E -= 0x400;
-            func_005D2D70(local_Ck->f1C, D_00BD2828[local_Ck->f1C].f35, (P_00BADF18 *)(int)local_8i);
-            local_10o = local_8i[1] - 200;
-            for (local_14a = 0; local_14a < 10; local_14a++) {
-                local_1Cf = (S_00558B74_m1C *)(func_005BEBC0((int)func_005591C9) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Cf->f04 = local_Ck->f04 + local_44g[0];
-                local_1Cf->f06 = local_Ck->f06 + local_44g[1];
-                local_1Cf->f08 = local_Ck->f08 + local_40i;
-                local_1Cf->f0C = (local_Ck->f0C - local_1Cf->f04) / 10;
-                local_1Cf->f0E = (local_10o / 10 * local_14a - local_1Cf->f06) / 10;
-                local_1Cf->f10 = (local_Ck->f10 - local_1Cf->f08) / 10;
-                if (!(local_14a % 2)) {
-                    local_1Cf->f14 = rand() % 512 - 256;
-                    local_1Cf->f16 = D_0089DFE0 * 384;
+        if (!taskNow->frame) {
+            newTaskHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlueLaserLight)];
+            newTaskHeld->stepZ = 0;
+            newTaskHeld->stepX = 0;
+            newTaskHeld->stepY = PsxArcTan(taskNow->stepX - taskNow->x, taskNow->stepZ - taskNow->z);
+            muzzleShift[1] = 0;
+            muzzleShift[0] = muzzleShift[1];
+            forwardZ = 400;
+            PsxRotMatrixYXZ((EffectScratchVector *)((int)newTaskHeld + 12), (PsxMatrix *)modelMatrix);
+            *(int *)((char *)curShiftZ + 2) = 0;
+            *(int *)((char *)shift + 6) = *(int *)((char *)curShiftZ + 2);
+            *(int *)((char *)shift + 2) = *(int *)((char *)shift + 6);
+            PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+            PsxRotTransSV((EffectScratchVector *)muzzleShift, (EffectScratchVector *)muzzleShift, &depthFlag);
+            newTaskHeld->x = taskNow->x + muzzleShift[0];
+            newTaskHeld->y = taskNow->y + muzzleShift[1];
+            newTaskHeld->z = taskNow->z + forwardZ;
+            newTaskHeld->stepY -= 0x400;
+            GetActorBonePosition(taskNow->target, battleActorStates[taskNow->target].attachPart10, (PointWork *)theFootPlace);
+            topY = theFootPlace[1] - 200;
+            for (rayKept = 0; rayKept < 10; rayKept++) {
+                newTaskHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)MoveBlueLaserRay)];
+                newTaskHeld->x = taskNow->x + muzzleShift[0];
+                newTaskHeld->y = taskNow->y + muzzleShift[1];
+                newTaskHeld->z = taskNow->z + forwardZ;
+                newTaskHeld->stepX = (taskNow->stepX - newTaskHeld->x) / 10;
+                newTaskHeld->stepY = (topY / 10 * rayKept - newTaskHeld->y) / 10;
+                newTaskHeld->stepZ = (taskNow->stepZ - newTaskHeld->z) / 10;
+                if (!(rayKept % 2)) {
+                    newTaskHeld->valueC = rand() % 512 - 256;
+                    newTaskHeld->stepC = blueLaserTurnSide * 384;
                 } else {
-                    local_1Cf->f14 = rand() % 512 + 0x700;
-                    local_1Cf->f16 = D_0089DFE0 * -384;
+                    newTaskHeld->valueC = rand() % 512 + 0x700;
+                    newTaskHeld->stepC = blueLaserTurnSide * -384;
                 }
-                local_1Cf->f18 = 0;
-                local_1Cf->f1A = (func_00661FF8(local_14a * 204) * 900 >> 12) + 300;
+                newTaskHeld->valueD = 0;
+                newTaskHeld->stepD = (PsxSin(rayKept * 204) * 900 >> 12) + 300;
             }
         }
-        if (local_Ck->f02 == 10) {
-            func_005C00C8(local_Ck->f1C);
+        if (taskNow->frame == 10) {
+            ShowTargetHit(taskNow->target);
         }
-        if (local_Ck->f02 > 10 && local_Ck->f02 < 15) {
-            local_1Cf = (S_00558B74_m1C *)(func_005BEBC0((int)func_005590F8) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_Ck->f1C, D_00BD2828[D_00BEE490].f2B, (P_00BADF18 *)((int)local_1Cf + 4));
-            local_1Cf->f04 += rand() % 1000 - 500;
-            local_1Cf->f06 += rand() % 1000 - 500;
-            local_1Cf->f08 += rand() % 1000 - 500;
+        if (taskNow->frame > 10 && taskNow->frame < 15) {
+            newTaskHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBlueLaserSpark)];
+            GetActorBonePosition(taskNow->target, battleActorStates[singleTargetActor].centerPart, (PointWork *)((int)newTaskHeld + 4));
+            newTaskHeld->x += rand() % 1000 - 500;
+            newTaskHeld->y += rand() % 1000 - 500;
+            newTaskHeld->z += rand() % 1000 - 500;
         }
-        local_Ck->f02++;
-        if (local_Ck->f02 == 30) {
-            local_Ck->f00 = 0xffff;
+        taskNow->frame++;
+        if (taskNow->frame == 30) {
+            taskNow->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00558FA3 ff7 func_00558FA3 */
+/* WHAT IT DOES: Draws the light at the attacker where the blue rays come out.
+ * HOW: The sprite stands across the way to the target and repeats its frames until eight frames
+ *      have passed.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00558FA3 ff7 DrawBlueLaserLight */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00558FA3(void)
+void DrawBlueLaserLight(void)
 {
-    int local_34k[4];
-    int local_24i[2];
-    int local_1Cj[2];
-    S_00558FA3_m14 *local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int screenMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    EffectTask *oneTask;
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int ownScaleEnd;
 
-    local_14e = (S_00558FA3_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10c = 0x1800;
-    local_Ch = 0x1800;
-    local_8g = 0x1800;
-    memset((char *)(int)&local_4i, 0, 4);
-    D_0089DFE8 = func_00688985(0, D_00B62F24);
-    D_0089DFEC = func_00688945(0, D_00B62F24);
-    func_00662598((P_009E5084 *)((int)local_14e + 12), (S_005D2B8F_C *)(int)local_34k);
-    func_00662E50((S_005D2B8F_C *)(int)local_34k, (P_00A97BB4 *)(int)&local_10c);
-    *(int *)((char *)local_24i + 2) = local_14e->f04;
-    *(int *)((char *)local_24i + 6) = local_14e->f06;
-    *(int *)((char *)local_1Cj + 2) = local_14e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34k, (S_00660E0B_8 *)(int)local_34k);
-    func_00663133((S_00663133_8 *)(int)local_34k);
-    func_006631C7((S_00660E0B_8 *)(int)local_34k);
-    if (D_0089DFE8) {
-        D_0089DFF4 = local_14e->f02 % D_0089DFE8->f00->f04;
+    oneTask = &effectTasks[currentEffectTask];
+    scale = 0x1800;
+    scaleY = 0x1800;
+    curScaleZ = 0x1800;
+    memset(&ownScaleEnd, 0, 4);
+    blueLaserLightAnimation = GetSecondOfSet(0, blueLaserSet);
+    blueLaserLightTexture = GetSpriteOfSet(0, blueLaserSet);
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)oneTask + 12), (PsxMatrix *)screenMatrix);
+    PsxScaleMatrix((PsxMatrix *)screenMatrix, (ScaleWork *)&scale);
+    *(int *)((char *)matrixShift + 2) = oneTask->x;
+    *(int *)((char *)matrixShift + 6) = oneTask->y;
+    *(int *)((char *)shiftZ + 2) = oneTask->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)screenMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    if (blueLaserLightAnimation) {
+        blueLaserLightFrame = oneTask->frame % blueLaserLightAnimation->kind->frameCount;
     } else {
-        D_0089DFF4 = 0;
+        blueLaserLightFrame = 0;
     }
-    D_00B62F20 = (S_005588D2_mC *)func_005D1F6B((S_005D1F6B_8 *)&D_0089DFE8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B62F20);
-    if (D_00DB2454) {
+    blueLaserPacketPointer = (PsxShadedQuadBytes *)DrawEffectSpriteFrame((SpriteFrameRequest *)&blueLaserLightAnimation, battleOrderingTable + 112, 12, (PsxTexturedPacket *)blueLaserPacketPointer);
+    if (battlePaused) {
     } else {
-        local_14e->f02++;
-        if (local_14e->f02 == 8) {
-            local_14e->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 8) {
+            oneTask->state = 0xffff;
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005590F8 ff7 func_005590F8 */
-void func_005590F8(void)
+/* WHAT IT DOES: Draws one spark on the target of the blue rays.
+ * HOW: Shows the sprite once with a shared texture of the battle; the task ends after its last
+ *      frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005590F8 ff7 DrawBlueLaserSpark */
+void DrawBlueLaserSpark(void)
 {
-    S_005590F8_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005590F8_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089DFF8 = func_00688985(1, D_00B62F24);
-    D_0089DFFC = func_00428470(3, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_0089E004 = local_4i->f02;
-    D_00B62F20 = (S_005588D2_mC *)func_005D1F6B((S_005D1F6B_8 *)&D_0089DFF8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B62F20);
-    if (!D_00DB2454 && D_0089DFF8) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089DFF8->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    blueLaserSparkAnimation = GetSecondOfSet(1, blueLaserSet);
+    blueLaserSparkTexture = GetBattleTexture(3, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    blueLaserSparkFrame = task->frame;
+    blueLaserPacketPointer = (PsxShadedQuadBytes *)DrawEffectSpriteFrame((SpriteFrameRequest *)&blueLaserSparkAnimation, battleOrderingTable + 112, 12, (PsxTexturedPacket *)blueLaserPacketPointer);
+    if (!battlePaused && blueLaserSparkAnimation) {
+        task->frame++;
+        if (task->frame >= blueLaserSparkAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005591C9 ff7 func_005591C9 */
-void func_005591C9(void)
+/* WHAT IT DOES: Moves the head of one blue ray and leaves a piece of the ray behind it.
+ * HOW: Takes a free piece and notes the place before and after the step in it. For ten frames
+ *      the ray flies to the target and swings out and in again with a sine; after that it
+ *      circles around the target and closes in by a sixteenth on each frame. Ends after 16
+ *      frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005591C9 ff7 MoveBlueLaserRay */
+void MoveBlueLaserRay(void)
 {
-    int unused_18a[4];
-    S_005591C9_m8 *local_8;
-    int local_4i;
+    int ownUnused[4];
+    MovingEffectTask *ray;
+    int piece;
 
-    local_8 = (S_005591C9_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ray = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i = func_00559303();
-        if (local_4i) {
-            func_0055936F(local_8, (S_0055936F_C *)(local_4i + 4));
+        piece = TakeBlueLaserPiece();
+        if (piece) {
+            GetBlueLaserRayPlace(ray, (PsxShortVector *)(piece + 4));
         }
-        if (local_8->f02 < 10) {
-            local_8->f04 += local_8->f0C;
-            local_8->f06 += local_8->f0E;
-            local_8->f08 += local_8->f10;
-            local_8->f18 = func_00661FF8(local_8->f02 * 200) * local_8->f1A >> 12;
+        if (ray->frame < 10) {
+            ray->x += ray->stepX;
+            ray->y += ray->stepY;
+            ray->z += ray->stepZ;
+            ray->valueD = PsxSin(ray->frame * 200) * ray->stepD >> 12;
         } else {
-            local_8->f14 += local_8->f16;
-            local_8->f18 -= local_8->f18 / 16;
+            ray->valueC += ray->stepC;
+            ray->valueD -= ray->valueD / 16;
         }
-        if (local_4i) {
-            func_0055936F(local_8, (S_0055936F_C *)(local_4i + 12));
+        if (piece) {
+            GetBlueLaserRayPlace(ray, (PsxShortVector *)(piece + 12));
         }
-        local_8->f02++;
-        if (local_8->f02 == 16) {
-            local_8->f00 = 0xffff;
+        ray->frame++;
+        if (ray->frame == 16) {
+            ray->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00559303 ff7 func_00559303 */
-int func_00559303(void)
+/* WHAT IT DOES: Finds a free piece of a ray and takes it.
+ * HOW: Looks through the 500 pieces from the start, marks the first free one as used and clears
+ *      its age.
+ * Entry: none.
+ * Exit: the address of the piece, or 0 when all are in use. */
+/* @implements 0x00559303 ff7 TakeBlueLaserPiece */
+int TakeBlueLaserPiece(void)
 {
-    s16 local_4i;
+    s16 piece;
 
-    for (local_4i = 0; local_4i < 500; local_4i++) {
-        if (!D_00B60810[local_4i].f00) {
-            D_00B60810[local_4i].f00 = 1;
-            D_00B60810[local_4i].f02 = 0;
-            return local_4i * 20 + (int)&D_00B60810[0].f00;
+    for (piece = 0; piece < 500; piece++) {
+        if (!blueLaserPieces[piece].used) {
+            blueLaserPieces[piece].used = 1;
+            blueLaserPieces[piece].age = 0;
+            return piece * 20 + (int)&blueLaserPieces[0].used;
         }
     }
     return 0;
 }
 
-/* @draft 0x0055936F ff7 func_0055936F */
-void func_0055936F(S_005591C9_m8 *arg0, S_0055936F_C *arg1)
+/* WHAT IT DOES: Gives the place of the head of a blue ray.
+ * HOW: Adds the turn of the ray around its way to the place on the way, by its angle and its
+ *      distance.
+ * Entry: the task of the ray, and where the place goes.
+ * Exit: the place is stored. */
+/* @implements 0x0055936F ff7 GetBlueLaserRayPlace */
+void GetBlueLaserRayPlace(MovingEffectTask *ray, PsxShortVector *place)
 {
-    arg1->f00 = arg0->f04 + (func_00661FBD(arg0->f14) * arg0->f18 >> 12);
-    arg1->f02 = arg0->f06;
-    arg1->f04 = arg0->f08 + (func_00661FF8(arg0->f14) * arg0->f18 >> 12);
+    place->x = ray->x + (PsxCos(ray->valueC) * ray->valueD >> 12);
+    place->y = ray->y;
+    place->z = ray->z + (PsxSin(ray->valueC) * ray->valueD >> 12);
 }

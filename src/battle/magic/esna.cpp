@@ -1,132 +1,166 @@
 #include "game.h"
 
-/* @draft 0x005A17C0 ff7 func_005A17C0 */
-void func_005A17C0(void)
+/* WHAT IT DOES: Loads the picture for the spell Esuna.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the one sprite of the folder MAGIC/ESNA with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x005A17C0 ff7 LoadEsunaEffect */
+void LoadEsunaEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BC717C) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_008BF818;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/ESNA", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BC717C, local_18e);
+    if (battleResources && !esunaSet) {
+        myDrawingCount = 1;
+        drawings = esunaFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/ESNA", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&esunaSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005A1850 ff7 func_005A1850 */
-void func_005A1850(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Esuna on the targets.
+ * HOW: Loads the picture if needed and starts the effect.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005A1850 ff7 StartEsunaEffect */
+void StartEsunaEffect(int targets, int user)
 {
-    func_005A17C0();
-    func_005A186A(arg0, arg1);
+    LoadEsunaEffect();
+    StartEsunaOnTargets(targets, user);
 }
 
-/* @draft 0x005A186A ff7 func_005A186A */
-void func_005A186A(int arg0, int arg1)
+/* WHAT IT DOES: Starts Esuna for each target.
+ * HOW: A single target gets 6 sparks a frame, each of several gets 3. Up to three targets begin
+ *      on the same frame with one sound at the middle of them; with more they begin 10 frames
+ *      apart and each plays its own sound.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing; the number of targets and of sparks is kept. */
+/* @implements 0x005A186A ff7 StartEsunaOnTargets */
+void StartEsunaOnTargets(int targets, int user)
 {
-    D_00BC7178 = func_005BFDEF(arg0);
-    D_00BC7170 = D_00BC7178 - 1 ? 3 : 6;
-    func_005BFCAE(arg0, arg1, D_00BC7178 <= 3 ? 0 : 10, (int)func_005A18E7);
-    if (D_00BC7178 <= 3) {
-        func_005BFF63(32, func_005C00A2(arg0), 139);
+    esunaTargetCount = CountTargets(targets);
+    esunaSparksPerFrame = esunaTargetCount - 1 ? 3 : 6;
+    ForEachTarget(targets, user, esunaTargetCount <= 3 ? 0 : 10, (int)StartEsunaOnTarget);
+    if (esunaTargetCount <= 3) {
+        PlayEffectSound(32, GetTargetsSoundPan(targets), 139);
     }
 }
 
-/* @draft 0x005A18E7 ff7 func_005A18E7 */
-void func_005A18E7(int arg0)
+/* WHAT IT DOES: Starts Esuna on one actor.
+ * HOW: Keeps the actor and the place of the body part that effects are aimed at, with its
+ *      height set to 0, the ground. Plays the sound when there are more than three targets.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x005A18E7 ff7 StartEsunaOnTarget */
+void StartEsunaOnTarget(int target)
 {
-    S_005A18E7_m4 *local_4i;
+    EffectTask *effect;
 
-    local_4i = (S_005A18E7_m4 *)(func_005BEBC0((int)func_005A196A) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 8));
-    local_4i->f0A = 0;
-    if (D_00BC7178 > 3) {
-        func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 8)), 139);
+    effect = &effectTasks[StartEffectTask((int)RunEsuna)];
+    effect->x = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)effect + 8));
+    effect->valueA = 0;
+    if (esunaTargetCount > 3) {
+        PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)effect + 8)), 139);
     }
 }
 
-/* @draft 0x005A196A ff7 func_005A196A */
-void func_005A196A(void)
+/* WHAT IT DOES: Lets rings of sparks rise from the ground under an actor for 10 frames, then
+ *      shows the hit of Esuna.
+ * HOW: Each frame a ring starts from a random angle, its sparks spread evenly round it. Each
+ *      spark has a random size from half to one, a random speed and a random turn. It halts
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A196A ff7 RunEsuna */
+void RunEsuna(void)
 {
-    S_005A196A_m10 *local_10i;
-    P_00A21A58 *local_Cd;
-    int local_8e;
-    S_005A196A_m4 *local_4i;
+    ShownEffectTask *spark;
+    EffectScratchWork *theWork;
+    int i;
+    EffectTask *effect;
 
-    local_4i = (S_005A196A_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cd = func_00660AC0(0);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    theWork = (EffectScratchWork *)GetScratchpad(0);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 10) {
-            D_00BC7182 = rand() & 0xfff;
-            for (local_8e = 0; local_8e < D_00BC7170; local_8e++) {
-                local_10i = (S_005A196A_m10 *)(func_005BEBC0((int)func_005A1AC5) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_10i + 8) = *(Block8 *)((char *)local_4i + 8);
-                local_10i->f1A = rand() % 0x800 + 0x800;
-                *(Block8 *)((char *)local_10i + 16) = *(Block8 *)D_00BC7180;
-                local_10i->f18 = (rand() % 400 + 100) * 16;
-                local_10i->f1C = rand() % 100 - 50;
-                D_00BC7182 += 0x1000 / D_00BC7170;
+        if (effect->frame < 10) {
+            esunaSparkTurnY = rand() & 0xfff;
+            for (i = 0; i < esunaSparksPerFrame; i++) {
+                spark = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawEsunaSpark)];
+                *(Block8 *)((char *)spark + 8) = *(Block8 *)((char *)effect + 8);
+                spark->stepD = rand() % 0x800 + 0x800;
+                *(Block8 *)((char *)spark + 16) = *(Block8 *)esunaSparkTurn;
+                spark->valueD = (rand() % 400 + 100) * 16;
+                spark->valueE = rand() % 100 - 50;
+                esunaSparkTurnY += 0x1000 / esunaSparksPerFrame;
             }
         } else {
-            func_005C00C8(local_4i->f04);
-            local_4i->f00 = 0xffff;
+            ShowTargetHit(effect->x);
+            effect->state = 0xffff;
         }
-        local_4i->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x005A1AC5 ff7 func_005A1AC5 */
-void func_005A1AC5(void)
+/* WHAT IT DOES: Moves and draws one spark of Esuna.
+ * HOW: It is bright for 13 frames and fades in 4. It flies along its own direction, which is
+ *      brought upwards by a quarter of what is missing each frame, while the speed loses an
+ *      eighth; so it runs out along the ground and then climbs. The place stands in the words
+ *      after the frame and the actor.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A1AC5 ff7 DrawEsunaSpark */
+void DrawEsunaSpark(void)
 {
-    S_005D2B8F_C *local_10i;
-    P_00BADF18 *local_Cd;
-    S_005A1AC5_m8 *local_8e;
-    int local_4i;
+    PsxMatrix *matrix;
+    PointWork *movement;
+    MovingEffectTask *effect;
+    int age;
 
-    local_8e = (S_005A1AC5_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BF840 = func_00688945(0, D_00BC717C);
-    local_Cd = (P_00BADF18 *)func_00660AC0(0);
-    local_10i = (S_005D2B8F_C *)((int)local_Cd + 8);
-    local_4i = local_8e->f02;
-    if (local_4i < 13) {
-        D_008BF83A = 128;
-        D_008BF839 = D_008BF83A;
-        D_008BF838 = D_008BF839;
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    esunaSparkTexture = GetSpriteOfSet(0, esunaSet);
+    movement = (PointWork *)GetScratchpad(0);
+    matrix = (PsxMatrix *)((int)movement + 8);
+    age = effect->frame;
+    if (age < 13) {
+        esunaSparkBlue = 128;
+        esunaSparkGreen = esunaSparkBlue;
+        esunaSparkRed = esunaSparkGreen;
     } else {
-        local_4i -= 13;
-        if (local_4i < 4) {
-            D_008BF83A = local_4i * -128 / 4 + 128;
-            D_008BF839 = D_008BF83A;
-            D_008BF838 = D_008BF839;
+        age -= 13;
+        if (age < 4) {
+            esunaSparkBlue = age * -128 / 4 + 128;
+            esunaSparkGreen = esunaSparkBlue;
+            esunaSparkRed = esunaSparkGreen;
         } else {
-            local_8e->f00 = 0xffff;
+            effect->state = 0xffff;
             return;
         }
     }
-    func_005D2AB4((P_009E5084 *)((int)local_8e + 8), local_8e->f1A, 0);
-    D_00BC7174 = func_005D2532((S_005D2532_8 *)D_008BF830, D_00BD27D8 + 112, 12, D_00BC7174);
-    if (!D_00DB2454) {
-        local_8e->f02++;
-        local_Cd->f00 = local_8e->f18;
-        local_Cd->f02 = 0;
-        local_Cd->f04 = 0;
-        func_00662598((P_009E5084 *)((int)local_8e + 16), local_10i);
-        func_006617FF(local_10i, (P_009E5084 *)local_Cd, local_Cd);
-        local_8e->f08 += local_Cd->f00 >> 4;
-        local_8e->f0A += local_Cd->f02 >> 4;
-        local_8e->f0C += local_Cd->f04 >> 4;
-        local_8e->f18 -= local_8e->f18 >> 3;
-        local_8e->f14 += -0x400 - local_8e->f14 >> 2;
-        local_8e->f10 += local_8e->f1C;
+    PlaceScaledBillboard((EffectScratchVector *)((int)effect + 8), effect->stepD, 0);
+    esunaPacketPointer = DrawEffectSprite((SpriteRectRequest *)esunaSparkRequest, battleOrderingTable + 112, 12, esunaPacketPointer);
+    if (!battlePaused) {
+        effect->frame++;
+        movement->x = effect->valueD;
+        movement->y = 0;
+        movement->z = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)((int)effect + 16), matrix);
+        PsxApplyMatrixSV(matrix, (EffectScratchVector *)movement, movement);
+        effect->z += movement->x >> 4;
+        effect->valueA += movement->y >> 4;
+        effect->stepX += movement->z >> 4;
+        effect->valueD -= effect->valueD >> 3;
+        effect->valueC += -0x400 - effect->valueC >> 2;
+        effect->stepZ += effect->target;
     }
 }

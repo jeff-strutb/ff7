@@ -1,347 +1,406 @@
 #include "game.h"
 
-/* @draft 0x00528170 ff7 func_00528170 */
-void func_00528170(void)
+/* WHAT IT DOES: Loads the drawings of the electric shock: 5 sprites and pictures from the
+ *      folder SPECIAL/DENGEKI.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x00528170 ff7 LoadElectricShockDrawings */
+void LoadElectricShockDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B4F484) {
-        local_E4o = 5;
-        local_4i = (S_00428FFC_mC *)D_00894A80;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/DENGEKI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B4F484, local_18e);
+    if (battleResources && !electricShockDrawings) {
+        fileCount = 5;
+        files = electricShockFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SPECIAL/DENGEKI", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&electricShockDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x00528200 ff7 func_00528200 */
-void func_00528200(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Starts the electric shock, an attack of an enemy: the attacker crackles, then a
+ *      bolt flies to every target and wraps it in electricity.
+ * HOW: Loads the drawings when needed and starts the main task, which keeps the targets and the
+ *      attacker.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00528200 ff7 PlayElectricShock */
+void PlayElectricShock(s16 targetMask, s16 attacker)
 {
-    S_00528200_m4 *local_4i;
+    EffectTask *task;
 
-    func_00528170();
-    local_4i = (S_00528200_m4 *)(func_005BEBC0((int)func_0052823E) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
+    LoadElectricShockDrawings();
+    task = &effectTasks[StartEffectTask((int)RunElectricShock)];
+    task->x = targetMask;
+    task->y = attacker;
 }
 
-/* @draft 0x0052823E ff7 func_0052823E */
-void func_0052823E(void)
+/* WHAT IT DOES: Runs the first part of the electric shock at the attacker.
+ * HOW: Frame 0 starts the electricity at the attacker with its sound. Frame 15 starts the shock
+ *      at all targets at once and ends the task.
+ * Entry: none; reads the running effect task; x holds the mask of the targets, y the attacker.
+ * Exit: nothing. */
+/* @implements 0x0052823E ff7 RunElectricShock */
+void RunElectricShock(void)
 {
-    S_0052823E_m8 *local_8a;
-    S_0052823E_m4 *local_4i;
+    ShownEffectTask *newTask;
+    EffectTask *task;
 
-    local_4i = (S_0052823E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_8a = (S_0052823E_m8 *)(func_005BEBC0((int)func_00528D9A) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_4i->f06, D_00BD2828[local_4i->f06].f33, (P_00BADF18 *)((int)local_8a + 8));
-            local_8a->f18 = -D_00BD2828[local_4i->f06].f12;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_8a + 8)), 319);
+        if (!task->frame) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawElectricShockCharge)];
+            GetActorBonePosition(task->y, battleActorStates[task->y].attachPart8, (PointWork *)((int)newTask + 8));
+            newTask->valueD = -battleActorStates[task->y].bodyRadius;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)newTask + 8)), 319);
         }
-        if (local_4i->f02 == 15) {
-            func_005BFCAE(local_4i->f04, local_4i->f06, 0, (int)func_00528343);
-            local_4i->f00 = 0xffff;
+        if (task->frame == 15) {
+            ForEachTarget(task->x, task->y, 0, (int)StartElectricShockOnTarget);
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00528343 ff7 func_00528343 */
-void func_00528343(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Starts the task of the electric shock for one target.
+ * HOW: The task keeps the target in x and the attacker in y.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00528343 ff7 StartElectricShockOnTarget */
+void StartElectricShockOnTarget(s16 target, s16 attacker)
 {
-    S_00528343_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00528343_m4 *)(func_005BEBC0((int)func_0052837C) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
+    task = &effectTasks[StartEffectTask((int)RunElectricShockOnTarget)];
+    task->x = target;
+    task->y = attacker;
 }
 
-/* @draft 0x0052837C ff7 func_0052837C */
-void func_0052837C(void)
+/* WHAT IT DOES: Runs the electric shock on one target.
+ * HOW: Frame 0 sends out the bolt, which needs 8 frames to the target. Frame 8 starts the glow,
+ *      two rings of sparks across each other and the electricity at the target, tells the
+ *      battle of the hit and ends the task. All of it is shifted towards the camera by the size
+ *      of the body. The place of the bolt lies in z, valueA and stepX, its movement in the
+ *      three values after them.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052837C ff7 RunElectricShockOnTarget */
+void RunElectricShockOnTarget(void)
 {
-    S_0052837C_m10 *local_10i;
-    S_0052837C_mC *local_Cd;
-    s16 local_8e[2];
-    s16 local_4i;
+    MovingEffectTask *newTask;
+    EffectTask *task;
+    s16 place[2];
+    s16 targetPlaceZ;
 
-    local_Cd = (S_0052837C_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_Cd->f02) {
-            local_10i = (S_0052837C_m10 *)(func_005BEBC0((int)func_005286DE) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_Cd->f06, D_00BD2828[local_Cd->f06].f33, (P_00BADF18 *)((int)local_10i + 8));
-            func_005D2D70(local_Cd->f04, D_00BD2828[local_Cd->f04].f2B, (P_00BADF18 *)(int)local_8e);
-            local_10i->f10 = (local_8e[0] - local_10i->f08) / 8;
-            local_10i->f12 = (local_8e[1] - local_10i->f0A) / 8;
-            local_10i->f14 = (local_4i - local_10i->f0C) / 8;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_10i + 8)), 80);
+        if (!task->frame) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunElectricShockBolt)];
+            GetActorBonePosition(task->y, battleActorStates[task->y].attachPart8, (PointWork *)((int)newTask + 8));
+            GetActorBonePosition(task->x, battleActorStates[task->x].centerPart, (PointWork *)place);
+            newTask->stepZ = (place[0] - newTask->z) / 8;
+            newTask->valueB = (place[1] - newTask->valueA) / 8;
+            newTask->valueC = (targetPlaceZ - newTask->stepX) / 8;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)newTask + 8)), 80);
         }
-        if (local_Cd->f02 == 8) {
-            local_10i = (S_0052837C_m10 *)(func_005BEBC0((int)func_0052886B) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_Cd->f04, D_00BD2828[local_Cd->f04].f2B, (P_00BADF18 *)((int)local_10i + 8));
-            local_10i->f18 = -D_00BD2828[local_Cd->f04].f12;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_10i + 8)), 75);
+        if (task->frame == 8) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawElectricShockGlow)];
+            GetActorBonePosition(task->x, battleActorStates[task->x].centerPart, (PointWork *)((int)newTask + 8));
+            newTask->valueD = -battleActorStates[task->x].bodyRadius;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)newTask + 8)), 75);
         }
-        if (local_Cd->f02 == 8) {
-            func_005D2D70(local_Cd->f04, D_00BD2828[local_Cd->f04].f2B, (P_00BADF18 *)(int)local_8e);
-            local_10i = (S_0052837C_m10 *)(func_005BEBC0((int)func_00528997) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 8) = *(Block8 *)local_8e;
-            local_10i->f18 = -D_00BD2828[local_Cd->f04].f12;
-            local_10i->f14 = 0;
-            local_10i->f12 = 0;
-            local_10i->f10 = 0;
-            local_10i = (S_0052837C_m10 *)(func_005BEBC0((int)func_00528997) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 8) = *(Block8 *)local_8e;
-            local_10i->f18 = -D_00BD2828[local_Cd->f04].f12;
-            local_10i->f10 = 0;
-            local_10i->f12 = 0x400;
-            local_10i->f14 = 0;
+        if (task->frame == 8) {
+            GetActorBonePosition(task->x, battleActorStates[task->x].centerPart, (PointWork *)place);
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawElectricShockSparkRing)];
+            *(Block8 *)((char *)newTask + 8) = *(Block8 *)place;
+            newTask->valueD = -battleActorStates[task->x].bodyRadius;
+            newTask->valueC = 0;
+            newTask->valueB = 0;
+            newTask->stepZ = 0;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawElectricShockSparkRing)];
+            *(Block8 *)((char *)newTask + 8) = *(Block8 *)place;
+            newTask->valueD = -battleActorStates[task->x].bodyRadius;
+            newTask->stepZ = 0;
+            newTask->valueB = 0x400;
+            newTask->valueC = 0;
         }
-        if (local_Cd->f02 == 8) {
-            local_10i = (S_0052837C_m10 *)(func_005BEBC0((int)func_00528BD4) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_Cd->f04, D_00BD2828[local_Cd->f04].f2B, (P_00BADF18 *)((int)local_10i + 8));
-            local_10i->f18 = -D_00BD2828[local_Cd->f04].f12;
+        if (task->frame == 8) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawElectricShockCrackle)];
+            GetActorBonePosition(task->x, battleActorStates[task->x].centerPart, (PointWork *)((int)newTask + 8));
+            newTask->valueD = -battleActorStates[task->x].bodyRadius;
         }
-        if (local_Cd->f02 == 8) {
-            func_005C00C8(local_Cd->f04);
+        if (task->frame == 8) {
+            ShowTargetHit(task->x);
         }
-        if (local_Cd->f02 >= 8) {
-            local_Cd->f00 = 0xffff;
+        if (task->frame >= 8) {
+            task->state = 0xffff;
         }
-        local_Cd->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005286DE ff7 func_005286DE */
-void func_005286DE(void)
+/* WHAT IT DOES: Moves the head of the bolt from the attacker to the target.
+ * HOW: Leaves a spark behind at every step. Ends after 8 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005286DE ff7 RunElectricShockBolt */
+void RunElectricShockBolt(void)
 {
-    int local_8a;
-    S_005286DE_m4 *local_4i;
+    int spark;
+    MovingEffectTask *task;
 
-    local_4i = (S_005286DE_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0A += local_4i->f12;
-        local_4i->f0C += local_4i->f14;
-        local_8a = func_005BEBC0((int)func_0052879E) * 32 + (int)&D_00BECDC8[0].f00;
-        *(Block8 *)((char *)local_8a + 8) = *(Block8 *)((char *)local_4i + 8);
-        local_4i->f02++;
-        if (local_4i->f02 >= 8) {
-            local_4i->f00 = 0xffff;
+        task->z += task->stepZ;
+        task->valueA += task->valueB;
+        task->stepX += task->valueC;
+        spark = StartEffectTask((int)DrawElectricShockBoltSpark) * 32 + (int)&effectTasks[0].state;
+        *(Block8 *)((char *)spark + 8) = *(Block8 *)((char *)task + 8);
+        task->frame++;
+        if (task->frame >= 8) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0052879E ff7 func_0052879E */
-void func_0052879E(void)
+/* WHAT IT DOES: Draws a spark of the bolt.
+ * HOW: Plays the first 5 frames of the sprite. Only shown in front of the camera.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052879E ff7 DrawElectricShockBoltSpark */
+void DrawElectricShockBoltSpark(void)
 {
-    S_00663133_8 *local_8a;
-    S_0052879E_m4 *local_4i;
+    PsxTurnMatrix *matrix;
+    EffectTask *task;
 
-    local_4i = (S_0052879E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00894AE8 = func_00688985(0, D_00B4F484);
-    D_00894AEC = func_00688945(0, D_00B4F484);
-    local_8a = func_005D2AB4((P_009E5084 *)((int)local_4i + 8), 0xd00, 0);
-    if (local_8a->f1A > 0) {
-        D_00894AF4 = local_4i->f02;
-        D_00B4F480 = func_005D1F6B((S_005D1F6B_8 *)&D_00894AE8, D_00BD27D8 + 112, 12, D_00B4F480);
+    task = &effectTasks[currentEffectTask];
+    electricShockBoltSparkAnimation = GetSecondOfSet(0, electricShockDrawings);
+    electricShockBoltSparkTexture = GetSpriteOfSet(0, electricShockDrawings);
+    matrix = PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), 0xd00, 0);
+    if (matrix->transZ > 0) {
+        electricShockBoltSparkFrame = task->frame;
+        electricShockPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&electricShockBoltSparkAnimation, battleOrderingTable + 112, 12, electricShockPacketPointer);
     }
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 5) {
-            local_4i->f00 = 0xffff;
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 5) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0052886B ff7 func_0052886B */
-void func_0052886B(void)
+/* WHAT IT DOES: Draws the glow behind the electricity at the target.
+ * HOW: Gets brighter for 20 frames and smaller for 40, then ends. Only shown in front of the
+ *      camera.
+ * Entry: none; reads the running effect task; valueD is the shift towards the camera.
+ * Exit: nothing. */
+/* @implements 0x0052886B ff7 DrawElectricShockGlow */
+void DrawElectricShockGlow(void)
 {
-    S_00663133_8 *local_10i;
-    S_0052886B_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    PsxTurnMatrix *matrix;
+    ShownEffectTask *task;
+    int phaseFrame;
+    int size;
 
-    local_Cd = (S_0052886B_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00894B08 = func_00688945(4, D_00B4F484);
-    local_4i = local_Cd->f02 * -0x3000 / 40 + 0x3000;
-    local_8e = local_Cd->f02;
-    if (local_8e < 20) {
-        D_00894B02 = local_8e * 128 / 20;
-        D_00894B01 = D_00894B02;
-        D_00894B00 = D_00894B01;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    electricShockGlowTexture = GetSpriteOfSet(4, electricShockDrawings);
+    size = task->frame * -0x3000 / 40 + 0x3000;
+    phaseFrame = task->frame;
+    if (phaseFrame < 20) {
+        electricShockGlowBlue = phaseFrame * 128 / 20;
+        electricShockGlowGreen = electricShockGlowBlue;
+        electricShockGlowRed = electricShockGlowGreen;
     } else {
-        local_8e -= 20;
-        if (local_8e < 20) {
-            D_00894B02 = 128;
-            D_00894B01 = D_00894B02;
-            D_00894B00 = D_00894B01;
+        phaseFrame -= 20;
+        if (phaseFrame < 20) {
+            electricShockGlowBlue = 128;
+            electricShockGlowGreen = electricShockGlowBlue;
+            electricShockGlowRed = electricShockGlowGreen;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_10i = func_005D2AB4((P_009E5084 *)((int)local_Cd + 8), local_4i, local_Cd->f18);
-    if (local_10i->f1A > 0) {
-        D_00B4F480 = func_005D2532((S_005D2532_8 *)D_00894AF8, D_00BD27D8 + 112, 12, D_00B4F480);
+    matrix = PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), size, task->valueD);
+    if (matrix->transZ > 0) {
+        electricShockPacketPointer = DrawEffectSprite((SpriteRectRequest *)electricShockGlowPictureRequest, battleOrderingTable + 112, 12, electricShockPacketPointer);
     }
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00528997 ff7 func_00528997 */
-void func_00528997(void)
+/* WHAT IT DOES: Draws a ring of 16 sparks that tumbles around the target.
+ * HOW: The ring has a radius of 500 and turns about all three axes. It comes in for 5 frames,
+ *      stays 15 and goes in 5.
+ * Entry: none; reads the running effect task; stepZ, valueB and valueC are the angles, valueD
+ *        is the shift towards the camera.
+ * Exit: nothing. */
+/* @implements 0x00528997 ff7 DrawElectricShockSparkRing */
+void DrawElectricShockSparkRing(void)
 {
-    int local_34h[8];
-    int local_14g;
-    S_00528997_m10 *local_10e;
-    s16 local_Cg[2];
-    s16 local_8g;
-    int local_4i;
+    int matrix[8];
+    int spark;
+    MovingEffectTask *task;
+    s16 place[2];
+    s16 pointZ;
+    int curStep;
 
-    local_10e = (S_00528997_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00894B20 = func_00688945(4, D_00B4F484);
-    local_4i = local_10e->f02;
-    if (local_4i < 5) {
-        D_00894B1A = local_4i * 128 / 5;
-        D_00894B19 = D_00894B1A;
-        D_00894B18 = D_00894B19;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    electricShockRingSparkTexture = GetSpriteOfSet(4, electricShockDrawings);
+    curStep = task->frame;
+    if (curStep < 5) {
+        electricShockRingSparkBlue = curStep * 128 / 5;
+        electricShockRingSparkGreen = electricShockRingSparkBlue;
+        electricShockRingSparkRed = electricShockRingSparkGreen;
     } else {
-        local_4i -= 5;
-        if (local_4i < 15) {
-            D_00894B1A = 128;
-            D_00894B19 = D_00894B1A;
-            D_00894B18 = D_00894B19;
+        curStep -= 5;
+        if (curStep < 15) {
+            electricShockRingSparkBlue = 128;
+            electricShockRingSparkGreen = electricShockRingSparkBlue;
+            electricShockRingSparkRed = electricShockRingSparkGreen;
         } else {
-            local_4i -= 15;
-            if (local_4i < 5) {
-                D_00894B1A = local_4i * -128 / 5 + 128;
-                D_00894B19 = D_00894B1A;
-                D_00894B18 = D_00894B19;
+            curStep -= 15;
+            if (curStep < 5) {
+                electricShockRingSparkBlue = curStep * -128 / 5 + 128;
+                electricShockRingSparkGreen = electricShockRingSparkBlue;
+                electricShockRingSparkRed = electricShockRingSparkGreen;
             } else {
-                local_10e->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    for (local_14g = 0; local_14g < 16; local_14g++) {
-        local_Cg[0] = func_00661FF8((local_14g << 12) / 16) * 500 >> 12;
-        local_Cg[1] = func_00661FBD((local_14g << 12) / 16) * 500 >> 12;
-        local_8g = 0;
-        func_00662598((P_009E5084 *)((int)local_10e + 16), (S_005D2B8F_C *)(int)local_34h);
-        func_006617FF((S_005D2B8F_C *)(int)local_34h, (P_009E5084 *)(int)local_Cg, (P_00BADF18 *)(int)local_Cg);
-        local_Cg[0] += local_10e->f08;
-        local_Cg[1] += local_10e->f0A;
-        local_8g += local_10e->f0C;
-        func_005D2AB4((P_009E5084 *)(int)local_Cg, 0x600, local_10e->f18);
-        D_00B4F480 = func_005D2532((S_005D2532_8 *)D_00894B10, D_00BD27D8 + 112, 12, D_00B4F480);
+    for (spark = 0; spark < 16; spark++) {
+        place[0] = PsxSin((spark << 12) / 16) * 500 >> 12;
+        place[1] = PsxCos((spark << 12) / 16) * 500 >> 12;
+        pointZ = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 16), (PsxMatrix *)matrix);
+        PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)place, (PointWork *)place);
+        place[0] += task->z;
+        place[1] += task->valueA;
+        pointZ += task->stepX;
+        PlaceScaledBillboard((EffectScratchVector *)place, 0x600, task->valueD);
+        electricShockPacketPointer = DrawEffectSprite((SpriteRectRequest *)electricShockRingSparkPictureRequest, battleOrderingTable + 112, 12, electricShockPacketPointer);
     }
-    if (!D_00DB2454) {
-        local_10e->f10 += 80;
-        local_10e->f12 += 64;
-        local_10e->f14 += 80;
-        local_10e->f02++;
+    if (!battlePaused) {
+        task->stepZ += 80;
+        task->valueB += 64;
+        task->valueC += 80;
+        task->frame++;
     }
 }
 
-/* @draft 0x00528BD4 ff7 func_00528BD4 */
-void func_00528BD4(void)
+/* WHAT IT DOES: Draws the electricity that wraps the target.
+ * HOW: Plays the 12 frames of the sprite over and over. The pictures of the sprite are spread
+ *      over three textures, which are put into the sprite each frame. Comes in for 5 frames,
+ *      stays 35 and goes in 5.
+ * Entry: none; reads the running effect task; valueD is the shift towards the camera.
+ * Exit: nothing. */
+/* @implements 0x00528BD4 ff7 DrawElectricShockCrackle */
+void DrawElectricShockCrackle(void)
 {
-    S_00528BD4_m8 *local_8a;
-    int local_4i;
+    ShownEffectTask *task;
+    int phaseFrame;
 
-    local_8a = (S_00528BD4_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = local_8a->f02;
-    if (local_4i < 5) {
-        D_00894B32 = local_4i * 128 / 5;
-        D_00894B31 = D_00894B32;
-        D_00894B30 = D_00894B31;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    phaseFrame = task->frame;
+    if (phaseFrame < 5) {
+        electricShockCrackleBlue = phaseFrame * 128 / 5;
+        electricShockCrackleGreen = electricShockCrackleBlue;
+        electricShockCrackleRed = electricShockCrackleGreen;
     } else {
-        local_4i -= 5;
-        if (local_4i < 35) {
-            D_00894B32 = 128;
-            D_00894B31 = D_00894B32;
-            D_00894B30 = D_00894B31;
+        phaseFrame -= 5;
+        if (phaseFrame < 35) {
+            electricShockCrackleBlue = 128;
+            electricShockCrackleGreen = electricShockCrackleBlue;
+            electricShockCrackleRed = electricShockCrackleGreen;
         } else {
-            local_4i -= 35;
-            if (local_4i < 5) {
-                D_00894B32 = local_4i * -128 / 5 + 128;
-                D_00894B31 = D_00894B32;
-                D_00894B30 = D_00894B31;
+            phaseFrame -= 35;
+            if (phaseFrame < 5) {
+                electricShockCrackleBlue = phaseFrame * -128 / 5 + 128;
+                electricShockCrackleGreen = electricShockCrackleBlue;
+                electricShockCrackleRed = electricShockCrackleGreen;
             } else {
-                local_8a->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    D_00894B34 = local_8a->f02 % 12;
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 8), 0x2000, local_8a->f18);
-    D_00894B28 = func_00688985(1, D_00B4F484);
-    D_00894B2C = func_00688945(1, D_00B4F484);
-    if (D_00894B28) {
-        D_00894B28->f20 = func_00688945(1, D_00B4F484);
-        *(int *)((char *)D_00894B28 + 36) = (int)func_00688945(2, D_00B4F484);
-        *(int *)((char *)D_00894B28 + 40) = (int)func_00688945(3, D_00B4F484);
+    electricShockCrackleFrame = task->frame % 12;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), 0x2000, task->valueD);
+    electricShockCrackleAnimation = GetSecondOfSet(1, electricShockDrawings);
+    electricShockCrackleTexture = GetSpriteOfSet(1, electricShockDrawings);
+    if (electricShockCrackleAnimation) {
+        electricShockCrackleAnimation->cornerStore = (PictureCorner *)GetSpriteOfSet(1, electricShockDrawings);
+        *(int *)((char *)electricShockCrackleAnimation + 36) = (int)GetSpriteOfSet(2, electricShockDrawings);
+        *(int *)((char *)electricShockCrackleAnimation + 40) = (int)GetSpriteOfSet(3, electricShockDrawings);
     }
-    D_00B4F480 = func_005D1F6B((S_005D1F6B_8 *)&D_00894B28, D_00BD27D8 + 112, 12, D_00B4F480);
-    if (!D_00DB2454) {
-        local_8a->f02++;
+    electricShockPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&electricShockCrackleAnimation, battleOrderingTable + 112, 12, electricShockPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00528D9A ff7 func_00528D9A */
-void func_00528D9A(void)
+/* WHAT IT DOES: Draws the electricity at the attacker before the bolt.
+ * HOW: The same sprite as at the target at half the size. Comes in for 5 frames, stays 10 and
+ *      goes in 5.
+ * Entry: none; reads the running effect task; valueD is the shift towards the camera.
+ * Exit: nothing. */
+/* @implements 0x00528D9A ff7 DrawElectricShockCharge */
+void DrawElectricShockCharge(void)
 {
-    S_00528D9A_m8 *local_8a;
-    int local_4i;
+    ShownEffectTask *task;
+    int phaseFrame;
 
-    local_8a = (S_00528D9A_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = local_8a->f02;
-    if (local_4i < 5) {
-        D_00894B42 = local_4i * 128 / 5;
-        D_00894B41 = D_00894B42;
-        D_00894B40 = D_00894B41;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    phaseFrame = task->frame;
+    if (phaseFrame < 5) {
+        electricShockChargeBlue = phaseFrame * 128 / 5;
+        electricShockChargeGreen = electricShockChargeBlue;
+        electricShockChargeRed = electricShockChargeGreen;
     } else {
-        local_4i -= 5;
-        if (local_4i < 10) {
-            D_00894B42 = 128;
-            D_00894B41 = D_00894B42;
-            D_00894B40 = D_00894B41;
+        phaseFrame -= 5;
+        if (phaseFrame < 10) {
+            electricShockChargeBlue = 128;
+            electricShockChargeGreen = electricShockChargeBlue;
+            electricShockChargeRed = electricShockChargeGreen;
         } else {
-            local_4i -= 10;
-            if (local_4i < 5) {
-                D_00894B42 = local_4i * -128 / 5 + 128;
-                D_00894B41 = D_00894B42;
-                D_00894B40 = D_00894B41;
+            phaseFrame -= 10;
+            if (phaseFrame < 5) {
+                electricShockChargeBlue = phaseFrame * -128 / 5 + 128;
+                electricShockChargeGreen = electricShockChargeBlue;
+                electricShockChargeRed = electricShockChargeGreen;
             } else {
-                local_8a->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    D_00894B44 = local_8a->f02 % 12;
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 8), 0x1000, local_8a->f18);
-    D_00894B38 = func_00688985(1, D_00B4F484);
-    D_00894B3C = func_00688945(1, D_00B4F484);
-    if (D_00894B38) {
-        D_00894B38->f20 = func_00688945(1, D_00B4F484);
-        *(int *)((char *)D_00894B38 + 36) = (int)func_00688945(2, D_00B4F484);
-        *(int *)((char *)D_00894B38 + 40) = (int)func_00688945(3, D_00B4F484);
+    electricShockChargeFrame = task->frame % 12;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), 0x1000, task->valueD);
+    electricShockChargeAnimation = GetSecondOfSet(1, electricShockDrawings);
+    electricShockChargeTexture = GetSpriteOfSet(1, electricShockDrawings);
+    if (electricShockChargeAnimation) {
+        electricShockChargeAnimation->cornerStore = (PictureCorner *)GetSpriteOfSet(1, electricShockDrawings);
+        *(int *)((char *)electricShockChargeAnimation + 36) = (int)GetSpriteOfSet(2, electricShockDrawings);
+        *(int *)((char *)electricShockChargeAnimation + 40) = (int)GetSpriteOfSet(3, electricShockDrawings);
     }
-    D_00B4F480 = func_005D1F6B((S_005D1F6B_8 *)&D_00894B38, D_00BD27D8 + 112, 12, D_00B4F480);
-    if (!D_00DB2454) {
-        local_8a->f02++;
+    electricShockPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&electricShockChargeAnimation, battleOrderingTable + 112, 12, electricShockPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }

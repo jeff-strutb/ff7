@@ -1,278 +1,324 @@
 #include "game.h"
 
-/* @draft 0x00535BA0 ff7 func_00535BA0 */
-void func_00535BA0(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KAEN2,
+ *      flame, unless they are there already.
+ * HOW: Asks for the 13 files of the folder SPECIAL/KAEN2 with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00535BA0 ff7 LoadKaen2Drawings */
+void LoadKaen2Drawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B56678) {
-        local_E4o = 13;
-        local_4i = (S_00428FFC_mC *)D_00898930;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/KAEN2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B56678, local_18e);
+    if (battleResources && !kaen2Set) {
+        fileCount = 13;
+        drawings = kaen2Files;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/KAEN2", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&kaen2Set, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00535C30 ff7 func_00535C30 */
-void func_00535C30(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that shoots three balls of fire at its
+ *      target. The game's name for its files is KAEN2, flame.
+ * HOW: Only calls the next routine.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00535C30 ff7 StartKaen2Effect */
+void StartKaen2Effect(int targets, int attacker)
 {
-    func_00535C45(arg0, arg1);
+    StartKaen2Targets(targets, attacker);
 }
 
-/* @draft 0x00535C45 ff7 func_00535C45 */
-void func_00535C45(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Kaen2 attack on all its targets.
+ * HOW: Loads the drawings and starts the effect on each target with 4 frames between them.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00535C45 ff7 StartKaen2Targets */
+void StartKaen2Targets(int targets, int attacker)
 {
-    func_00535BA0();
-    func_005BFCAE(arg0, arg1, 4, (int)func_00535C66);
+    LoadKaen2Drawings();
+    ForEachTarget(targets, attacker, 4, (int)StartKaen2OnTarget);
 }
 
-/* @draft 0x00535C66 ff7 func_00535C66 */
-void func_00535C66(int arg0, int arg1)
+/* WHAT IT DOES: Starts the balls of fire of the Kaen2 attack for one target.
+ * HOW: The task gets the place of the attacker's ninth attach part, the middle of the target
+ *      and both numbers.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00535C66 ff7 StartKaen2OnTarget */
+void StartKaen2OnTarget(int victim, int attacker)
 {
-    S_00535C66_m4 *local_4i;
+    EffectTask *started;
 
-    local_4i = (S_00535C66_m4 *)(func_005BEBC0((int)func_00535CE7) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
-    local_4i->f1E = arg1;
+    started = &effectTasks[StartEffectTask((int)RunKaen2)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)started + 4));
+    GetActorBonePosition(victim, battleActorStates[victim].centerPart, (PointWork *)((int)started + 12));
+    started->target = victim;
+    started->otherActor = attacker;
 }
 
-/* @draft 0x00535CE7 ff7 func_00535CE7 */
-void func_00535CE7(void)
+/* WHAT IT DOES: Runs the Kaen2 attack on one target frame by frame.
+ * HOW: Frames 0, 4 and 8 show a flash at the attacker and send off a ball with sound 355; each
+ *      takes 8 frames. Frame 14 throws up 8 stones at the target with sound 124. From frame 12
+ *      to 18 two flames a frame fly up round the target in random directions; the target is hit
+ *      on frame 15. Ends after 40 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00535CE7 ff7 RunKaen2 */
+void RunKaen2(void)
 {
-    s16 local_48j[2];
-    s16 local_44g;
-    int unused_40a;
-    s16 local_3C[2];
-    s16 local_38d;
-    int local_34b[8];
-    S_00535CE7_m14 *local_14p;
-    int unused_10k;
-    s16 local_Cj;
-    int unused_8k;
-    S_00535CE7_m4 *local_4i;
+    s16 spin[2];
+    s16 angleZ;
+    int curUnused;
+    s16 offsetNow[2];
+    s16 offsetZNow;
+    int matrix[8];
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    int spare;
+    MovingEffectTask *current;
 
-    local_4i = (S_00535CE7_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 12 && !(local_4i->f02 % 4)) {
-            local_14p = (S_00535CE7_m14 *)(func_005BED02((int)func_005360A9) * 32 + (int)&D_00BEDA50[0].f00);
-            local_14p->f04 = local_4i->f04;
-            local_14p->f06 = local_4i->f06;
-            local_14p->f08 = local_4i->f08;
-            local_14p->f16 = 2;
-            local_14p = (S_00535CE7_m14 *)(func_005BEBC0((int)func_00536505) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14p->f04 = local_4i->f04;
-            local_14p->f06 = local_4i->f06;
-            local_14p->f08 = local_4i->f08;
-            local_14p->f0C = (local_4i->f0C - local_4i->f04) / 8;
-            local_14p->f0E = (local_4i->f0E - local_4i->f06) / 8;
-            local_14p->f10 = (local_4i->f10 - local_4i->f08) / 8;
-            func_00430CA2(355, local_4i->f1E, 0);
+        if (current->frame < 12 && !(current->frame % 4)) {
+            child = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawKaen2Flame)];
+            child->x = current->x;
+            child->y = current->y;
+            child->z = current->z;
+            child->stepC = 2;
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKaen2Ball)];
+            child->x = current->x;
+            child->y = current->y;
+            child->z = current->z;
+            child->stepX = (current->stepX - current->x) / 8;
+            child->stepY = (current->stepY - current->y) / 8;
+            child->stepZ = (current->stepZ - current->z) / 8;
+            PlayBattleSoundAtActor(355, current->otherActor, 0);
         }
-        if (local_4i->f02 == 14) {
-            for (local_Cj = 0; local_Cj < 8; local_Cj++) {
-                local_14p = (S_00535CE7_m14 *)(func_005BEBC0((int)func_00536271) * 32 + (int)&D_00BECDC8[0].f00);
-                local_14p->f04 = local_4i->f0C + rand() % 400 + (-200);
-                local_14p->f08 = local_4i->f10 + rand() % 400 + (-200);
-                local_14p->f06 = 0;
-                func_005D2F8C(-250, 100, (P_00BADF18 *)((int)local_14p + 12));
-                local_14p->f16 = rand() % 20;
+        if (current->frame == 14) {
+            for (i = 0; i < 8; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKaen2Stone)];
+                child->x = current->stepX + rand() % 400 + (-200);
+                child->z = current->stepZ + rand() % 400 + (-200);
+                child->y = 0;
+                RandomPointOnSphere(-250, 100, (PointWork *)((int)child + 12));
+                child->stepC = rand() % 20;
             }
-            func_00430CA2(124, local_4i->f1C, 0);
+            PlayBattleSoundAtActor(124, current->target, 0);
         }
-        if (local_4i->f02 > 11 && local_4i->f02 < 19) {
-            for (local_Cj = 0; local_Cj < 2; local_Cj++) {
-                local_14p = (S_00535CE7_m14 *)(func_005BED02((int)func_005360A9) * 32 + (int)&D_00BEDA50[0].f00);
-                local_14p->f04 = local_4i->f0C + rand() % 0x4b0 + (-600);
-                local_14p->f06 = local_4i->f0E + rand() % 0x4b0 + (-600);
-                local_14p->f08 = local_4i->f10 + rand() % 0x4b0 + (-600);
-                local_48j[0] = rand() % 0x4b0 - 600;
-                local_48j[1] = 0;
-                local_44g = rand() % 0x4b0 - 600;
-                local_3C[0] = 0;
-                local_3C[1] = 0xff60;
-                local_38d = 0;
-                func_00662598((P_009E5084 *)(int)local_48j, (S_005D2B8F_C *)(int)local_34b);
-                func_006617FF((S_005D2B8F_C *)(int)local_34b, (P_009E5084 *)(int)local_3C, (P_00BADF18 *)((int)local_14p + 12));
-                local_14p->f16 = 1;
-            }
-        }
-        if (local_4i->f02 == 15) {
-            func_005C00C8(local_4i->f1C);
-        }
-        local_4i->f02++;
-        if (local_4i->f02 == 40) {
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x005360A9 ff7 func_005360A9 */
-void func_005360A9(void)
-{
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    S_005360A9_m4 *local_4i;
-
-    local_4i = (S_005360A9_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    local_10i = 10;
-    local_Cd = 11;
-    local_8e = 8;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f16 - 2 ? 0x3000 : 0x2000, 0);
-    D_00898A38 = func_00688985(*(int *)((char *)&local_10i + local_4i->f16 * 4), D_00B56678);
-    D_00898A3C = func_00688945(*(int *)((char *)&local_10i + local_4i->f16 * 4), D_00B56678);
-    D_00898A44 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00898A38, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        if (local_4i->f16 == 1) {
-            local_4i->f04 += local_4i->f0C;
-            local_4i->f06 += local_4i->f0E;
-            local_4i->f08 += local_4i->f10;
-            local_4i->f0C -= local_4i->f0C / 8;
-            local_4i->f0E -= local_4i->f0E / 8;
-            local_4i->f10 -= local_4i->f10 / 8;
-        }
-        if (D_00898A38) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_00898A38->f00->f04) {
-                local_4i->f00 = 0xffff;
+        if (current->frame > 11 && current->frame < 19) {
+            for (i = 0; i < 2; i++) {
+                child = (MovingEffectTask *)&drawTasks[StartDrawTask((int)DrawKaen2Flame)];
+                child->x = current->stepX + rand() % 0x4b0 + (-600);
+                child->y = current->stepY + rand() % 0x4b0 + (-600);
+                child->z = current->stepZ + rand() % 0x4b0 + (-600);
+                spin[0] = rand() % 0x4b0 - 600;
+                spin[1] = 0;
+                angleZ = rand() % 0x4b0 - 600;
+                offsetNow[0] = 0;
+                offsetNow[1] = 0xff60;
+                offsetZNow = 0;
+                PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)matrix);
+                PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)offsetNow, (PointWork *)((int)child + 12));
+                child->stepC = 1;
             }
         }
-    }
-}
-
-/* @draft 0x00536271 ff7 func_00536271 */
-void func_00536271(void)
-{
-    s16 local_58j[2];
-    s16 local_54g;
-    int local_50h[8];
-    s16 local_30g;
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c;
-    s16 local_20p;
-    s16 local_1Cd[8];
-    s16 local_Cj;
-    int local_8h;
-    S_00536271_m4 *local_4i;
-
-    local_4i = (S_00536271_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00898A48 = func_00688985(12, D_00B56678);
-    D_00898A4C = func_00688945(12, D_00B56678);
-    for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-        *(s16 *)((char *)&local_20p + local_Cj * 2) = 0;
-        local_28e[local_Cj + 1] = 0;
-        *(s16 *)((char *)&local_2Cg + local_Cj * 2) = 0;
-    }
-    local_30g = local_4i->f02 < 12 ? 8 : 20 - local_4i->f02;
-    local_58j[1] = 0;
-    local_58j[0] = local_58j[1];
-    local_54g = local_4i->f14;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cd + 2), (int *)(int)&local_8h);
-    local_1Cd[0] = local_4i->f16 < 4 ? 0x1400 : 0x2000;
-    local_24c = local_1Cd[0];
-    local_2Cg = local_24c;
-    func_00662598((P_009E5084 *)(int)local_58j, (S_005D2B8F_C *)(int)local_50h);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cg, (S_005D2B8F_C *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)&local_2Cg);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cg);
-    D_00898A54 = local_4i->f16;
-    D_00898A53 = local_30g - 8 ? 46 : 44;
-    D_00898A52 = local_30g * 16;
-    D_00898A51 = D_00898A52;
-    D_00898A50 = D_00898A51;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00898A48, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0) {
-            local_4i->f06 = 0;
-            local_4i->f0E *= -1;
+        if (current->frame == 15) {
+            ShowTargetHit(current->target);
         }
-        local_4i->f0E += 20;
-        local_4i->f14 += 512;
-        local_4i->f02++;
-        if (local_4i->f02 == 20) {
-            local_4i->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 40) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00536505 ff7 func_00536505 */
-void func_00536505(void)
+/* WHAT IT DOES: Draws one flame or flash of the Kaen2 attack.
+ * HOW: Shows one of three animations: 10 for the ball that bursts, 11 for a flame at the target
+ *      and 8 for the flash at the attacker. The flash is twice its size, the others three
+ *      times. Only the flame moves, slower by an eighth a frame. Ends after the last frame.
+ *      Stands still while the battle is paused.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x005360A9 ff7 DrawKaen2Flame */
+void DrawKaen2Flame(void)
 {
-    int local_90h[4];
-    int local_80j[2];
-    int local_78f[2];
-    S_00536505_m70 *local_70h;
-    int local_6Ch;
-    int local_68f;
-    int local_64c;
-    int local_60d;
-    int local_5Cd;
-    int local_58b;
-    int local_54o;
-    int local_50p;
-    int unused_4Cl[2];
-    S_00536505_m44 *local_44n;
-    int local_40l[8];
-    int local_20m[8];
+    int firstDrawing;
+    int drawingB;
+    int thirdDrawing;
+    MovingEffectTask *oneTask;
 
-    local_44n = (S_00536505_m44 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00898A80 = func_00688985(9, D_00B56678);
-    D_00898A84 = func_00688945(9, D_00B56678);
-    local_6Ch = 0;
-    local_68f = 1;
-    local_64c = 2;
-    local_60d = 3;
-    local_5Cd = 4;
-    local_58b = 5;
-    local_54o = 6;
-    local_50p = 7;
-    func_005D2B8F((P_00A76A1C *)((int)local_44n + 12), (S_005D2B8F_C *)(int)local_40l);
-    func_00662598((P_009E5084 *)D_00898A58, (S_005D2B8F_C *)(int)local_90h);
-    func_00661AF5((S_005D2B8F_C *)(int)local_40l, (S_005D2B8F_C *)(int)local_90h, (S_00663133_8 *)(int)local_90h);
-    func_00662E50((S_005D2B8F_C *)(int)local_90h, (P_00A97BB4 *)D_00898A60);
-    *(int *)((char *)local_80j + 2) = local_44n->f04;
-    *(int *)((char *)local_80j + 6) = local_44n->f06;
-    *(int *)((char *)local_78f + 2) = local_44n->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_90h, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_00898A70 = func_00688905(*(int *)((char *)&local_6Ch + (local_44n->f02 % 8) * 4), D_00B56678);
-    D_00B56674 = func_005D1B14((S_005D1B14_8 *)&D_00898A70, D_00BD27D8 + 112, 12, D_00B56674);
-    func_005D2AB4((P_009E5084 *)((int)local_44n + 4), 0x1000, 0);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00898A80, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    oneTask = (MovingEffectTask *)&drawTasks[currentDrawTask];
+    firstDrawing = 10;
+    drawingB = 11;
+    thirdDrawing = 8;
+    PlaceScaledBillboard((EffectScratchVector *)((int)oneTask + 4), oneTask->stepC - 2 ? 0x3000 : 0x2000, 0);
+    kaen2FlameSprite = GetSecondOfSet(*(int *)((char *)&firstDrawing + oneTask->stepC * 4), kaen2Set);
+    kaen2FlameTexture = GetSpriteOfSet(*(int *)((char *)&firstDrawing + oneTask->stepC * 4), kaen2Set);
+    kaen2FlameFrame = oneTask->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kaen2FlameSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        if (oneTask->stepC == 1) {
+            oneTask->x += oneTask->stepX;
+            oneTask->y += oneTask->stepY;
+            oneTask->z += oneTask->stepZ;
+            oneTask->stepX -= oneTask->stepX / 8;
+            oneTask->stepY -= oneTask->stepY / 8;
+            oneTask->stepZ -= oneTask->stepZ / 8;
+        }
+        if (kaen2FlameSprite) {
+            oneTask->frame++;
+            if (oneTask->frame >= kaen2FlameSprite->kind->frameCount) {
+                oneTask->state = 0xffff;
+            }
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws one stone that the Kaen2 attack throws up and moves it on.
+ * HOW: Shows one of 20 pictures, the first four a little smaller. The stone spins, falls and
+ *      springs off the ground. From frame 12 it gets darker and is drawn see-through; it ends
+ *      after 20 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00536271 ff7 DrawKaen2Stone */
+void DrawKaen2Stone(void)
+{
+    s16 spin[2];
+    s16 angleZ;
+    int rotation[8];
+    s16 curBrightness;
+    s16 faceMatrixHere;
+    s16 matrix[2];
+    s16 upperCells;
+    s16 ownMatrixMiddle;
+    s16 matrixEnd[8];
+    s16 column;
+    int projectionFlags;
+    MovingEffectTask *current;
+
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    kaen2StoneSprite = GetSecondOfSet(12, kaen2Set);
+    kaen2StoneTexture = GetSpriteOfSet(12, kaen2Set);
+    for (column = 0; column < 3; column++) {
+        *(s16 *)((char *)&ownMatrixMiddle + column * 2) = 0;
+        matrix[column + 1] = 0;
+        *(s16 *)((char *)&faceMatrixHere + column * 2) = 0;
+    }
+    curBrightness = current->frame < 12 ? 8 : 20 - current->frame;
+    spin[1] = 0;
+    spin[0] = spin[1];
+    angleZ = current->valueC;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)current + 4), (EffectScratchWork *)((char *)matrixEnd + 2), &projectionFlags);
+    matrixEnd[0] = current->stepC < 4 ? 0x1400 : 0x2000;
+    upperCells = matrixEnd[0];
+    faceMatrixHere = upperCells;
+    PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)rotation);
+    PsxMulMatrix((PsxTurnMatrix *)&faceMatrixHere, (PsxMatrix *)rotation);
+    PsxSetRotMatrix((PsxTurnMatrix *)&faceMatrixHere);
+    PsxSetTransMatrix((PsxMatrixNode *)&faceMatrixHere);
+    kaen2StoneFrame = current->stepC;
+    kaen2StoneCode = curBrightness - 8 ? 46 : 44;
+    kaen2StoneBlue = curBrightness * 16;
+    kaen2StoneGreen = kaen2StoneBlue;
+    kaen2StoneRed = kaen2StoneGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kaen2StoneSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_44n->f04 += local_44n->f0C;
-        local_44n->f06 += local_44n->f0E;
-        local_44n->f08 += local_44n->f10;
-        local_44n->f02++;
-        if (local_44n->f02 == 8) {
-            local_70h = (S_00536505_m70 *)(func_005BED02((int)func_005360A9) * 32 + (int)&D_00BEDA50[0].f00);
-            local_70h->f04 = local_44n->f04 + rand() % 800 + (-400);
-            local_70h->f06 = local_44n->f06 + rand() % 800 + (-400);
-            local_70h->f08 = local_44n->f08 + rand() % 800 + (-400);
-            local_70h->f16 = 0;
-            local_44n->f00 = 0xffff;
+        current->x += current->stepX;
+        current->y += current->stepY;
+        current->z += current->stepZ;
+        if (current->y > 0) {
+            current->y = 0;
+            current->stepY *= -1;
+        }
+        current->stepY += 20;
+        current->valueC += 512;
+        current->frame++;
+        if (current->frame == 20) {
+            current->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws one ball of fire of the Kaen2 attack and moves it on.
+ * HOW: Runs through eight models that point along the way and lays a glow over them. After 8
+ *      frames the ball bursts near where it is and the task ends. Stands still while the battle
+ *      is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00536505 ff7 DrawKaen2Ball */
+void DrawKaen2Ball(void)
+{
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    PictureEffectTask *burst;
+    int firstDrawing;
+    int drawingB;
+    int thirdPicture;
+    int fourthPicture;
+    int drawingE;
+    int drawingF;
+    int oneSeventhDrawing;
+    int pictureH;
+    int unusedNow[2];
+    MovingEffectTask *taskNow;
+    int wayMatrixHere[8];
+    int screenMatrix[8];
+
+    taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    kaen2GlowSprite = GetSecondOfSet(9, kaen2Set);
+    kaen2GlowTexture = GetSpriteOfSet(9, kaen2Set);
+    firstDrawing = 0;
+    drawingB = 1;
+    thirdPicture = 2;
+    fourthPicture = 3;
+    drawingE = 4;
+    drawingF = 5;
+    oneSeventhDrawing = 6;
+    pictureH = 7;
+    BuildDirectionMatrix((PsxMatrix *)((int)taskNow + 12), (PsxMatrix *)wayMatrixHere);
+    PsxRotMatrixYXZ((EffectScratchVector *)kaen2BallTurn, (PsxMatrix *)matrix);
+    PsxMulMatrix0((PsxMatrix *)wayMatrixHere, (PsxMatrix *)matrix, (PsxTurnMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)kaen2BallScale);
+    *(int *)((char *)theShiftXY + 2) = taskNow->x;
+    *(int *)((char *)theShiftXY + 6) = taskNow->y;
+    *(int *)((char *)shiftDepth + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    kaen2BallModel = GetDrawingOfSet(*(int *)((char *)&firstDrawing + (taskNow->frame % 8) * 4), kaen2Set);
+    kaen2PacketPointer = DrawEffectModel((ModelDrawRequest *)&kaen2BallModel, battleOrderingTable + 112, 12, kaen2PacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)((int)taskNow + 4), 0x1000, 0);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kaen2GlowSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
+    } else {
+        taskNow->x += taskNow->stepX;
+        taskNow->y += taskNow->stepY;
+        taskNow->z += taskNow->stepZ;
+        taskNow->frame++;
+        if (taskNow->frame == 8) {
+            burst = (PictureEffectTask *)&drawTasks[StartDrawTask((int)DrawKaen2Flame)];
+            burst->x = taskNow->x + rand() % 800 + (-400);
+            burst->y = taskNow->y + rand() % 800 + (-400);
+            burst->z = taskNow->z + rand() % 800 + (-400);
+            burst->pictureIndex = 0;
+            taskNow->state = 0xffff;
         }
     }
 }

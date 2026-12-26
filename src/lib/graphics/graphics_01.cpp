@@ -1,204 +1,242 @@
 #include "game.h"
 
-/* @draft 0x00682410 ff7 func_00682410 */
-void func_00682410(S_004A9F41_m10 *arg0)
+/* WHAT IT DOES: Empties a request for a picture of the scene.
+ * HOW: Clears its 280 bytes, sets the place of the model to its start values and the way of
+ *      copying to 1.
+ * Entry: the request.
+ * Exit: nothing. */
+/* @implements 0x00682410 ff7 ClearSceneShotRequest */
+void ClearSceneShotRequest(PictureCopyRequest *request)
 {
-    func_0065FBC2(280, (int)arg0);
-    func_00694048((S_00694048_8 *)((int)arg0 + 20));
-    arg0->f108 = 1;
+    ClearMemory(280, (int)request);
+    InitModelPlacement((ModelPlacement *)((int)request + 20));
+    request->copyKind = 1;
 }
 
-/* @draft 0x00682442 ff7 func_00682442 */
-S_00428FFC_mC *func_00682442(S_00682442_8 *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Makes a sprite from a part of the screen, after drawing one model there when
+ *      asked.
+ * HOW: For a model the whole screen is cleared to black, the centre and the height of the
+ *      projection are set, and the view is the rectangle of the picture or one of its own.
+ *      Source 1 draws a model, source 2 one frame of a skeleton with its colours as they are.
+ *      The parts that wait for later are drawn as well. Then the rectangle is copied, its width
+ *      and height raised to the next power of two, and a sprite is made of it.
+ * Entry: the request and the graphics record.
+ * Exit: the sprite, or 0. */
+/* @implements 0x00682442 ff7 RenderSceneShot */
+int RenderSceneShot(SceneShotRequest *request, GraphicsState *state)
 {
-    S_00428FFC_mC *local_118m;
-    int local_114o[17];
-    S_0043033C_m14 *local_D0p;
-    S_00428FFC_mC *local_CCd;
-    int local_C8m;
-    int local_C4o;
-    int local_C0l;
-    int local_BCp;
-    int local_B8j;
-    int local_B4k;
-    int local_B0h;
-    int local_ACl;
-    int unused_A8b[38];
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int thisKeptActive;
+    int thisEffectMemory[17];
+    ModelDrawState *effectUsed;
+    int spriteKept;
+    int sourceKind;
+    int copyLeftHere;
+    int copyYKept;
+    int pictureWidth;
+    int thisCopyHeight;
+    int pixelStepX;
+    int copyStepY;
+    int theCopyColourKey;
+    int notUsed[38];
+    int backBlue;
+    int greenUsed;
+    int red;
+    int opacity;
 
-    local_CCd = 0;
-    if (arg0) {
-        if (arg0->f00) {
-            func_0066014A(0, 0, (int)arg1->f954, (int)arg1->f958, arg1);
-            local_8i = 0;
-            local_Ck = 0;
-            local_10o = 0;
-            local_4i = 0x3f800000;
-            func_0066022C((int)&local_10o, arg1);
-            func_0066011A(1, 1, 1, arg1);
-            func_006615E3(arg0->fEC, arg0->fF0);
-            arg1->f860 = arg0->f104;
-            if (!arg0->fF4 && (!arg0->fF8 && (!arg0->fFC && !arg0->f100))) {
-                func_0066014A(arg0->fDC, arg0->fE0, arg0->fE4, arg0->fE8, arg1);
+    spriteKept = 0;
+    if (request) {
+        if (request->sceneSource) {
+            SetViewport(0, 0, state->screenWidth, state->screenHeight, state);
+            red = 0;
+            greenUsed = 0;
+            backBlue = 0;
+            opacity = 0x3f800000;
+            SetBackgroundColour((int)&backBlue, state);
+            ClearScreenParts(1, 1, 1, state);
+            PsxStoreScreenCentre(request->centreX, request->centreY);
+            state->projectionHeight = request->projectionHeight;
+            if (!request->viewX && (!request->viewY && (!request->viewWidth && !request->viewHeight))) {
+                SetViewport(request->copyX, request->copyY, request->copyWidth, request->copyHeight, state);
             } else {
-                func_0066014A(arg0->fF4, arg0->fF8, arg0->fFC, arg0->f100, arg1);
+                SetViewport(request->viewX, request->viewY, request->viewWidth, request->viewHeight, state);
             }
-            func_00665164(arg1);
-            func_0066689D(arg1);
-            if (func_00660990(0, arg1)) {
-                switch (arg0->f00) {
+            ResetDepthSortedDrawings(state);
+            ResetDeferredDrawings(state);
+            if (BeginScene(0, state)) {
+                switch (request->sceneSource) {
                 case 0:
                     break;
                 case 1:
-                    func_006741A6((int)arg0 + 136, (int *)arg0->f04, arg1);
-                    func_0068B135(arg0->f04, arg1);
+                    SetModelMatrix((int)request + 136, (int *)request->model, state);
+                    DrawModelPolygonSet(request->model, state);
                     break;
                 case 2:
-                    local_D0p = (S_0043033C_m14 *)(int)local_114o;
-                    func_0068B6D5(15, local_D0p);
-                    func_00684603((S_0042F358_m48 *)local_D0p, arg0->f10);
-                    func_0067C291((int)arg0 + 136, arg1);
-                    local_118m = (S_00428FFC_mC *)*(int *)((char *)arg0->f10 + 4);
-                    arg0->f10->f04 = 1e-45f;
-                    func_0068376A(arg0->f08, arg0->f0C, (S_0068376A_10 *)((int)arg0 + 20), arg0->f10, arg1);
-                    *(int *)((char *)arg0->f10 + 4) = (int)local_118m;
+                    effectUsed = (ModelDrawState *)thisEffectMemory;
+                    InitVertexEffect(15, effectUsed);
+                    SetSkeletonColourEffect(effectUsed, request->skeleton);
+                    SetCameraMatrix((int)request + 136, state);
+                    thisKeptActive = *(int *)((char *)request->skeleton + 4);
+                    request->skeleton->isActive = 1;
+                    DrawSkeletonFrame(request->animationFrame, request->animation, (ModelStance *)((int)request + 20), request->skeleton, state);
+                    *(int *)((char *)request->skeleton + 4) = thisKeptActive;
                 }
-                func_00660965(1, arg1);
-                func_006668B4(arg1);
-                func_006609BB(arg1);
+                StartDrawPass(1, state);
+                DrawDeferredDrawings(state);
+                EndScene(state);
             }
         }
-        func_00673B65((int)&local_C8m);
-        local_C8m = arg0->f108;
-        local_C4o = arg0->fDC;
-        local_C0l = arg0->fE0;
-        local_BCp = arg0->fE4;
-        if (func_0068E940(local_BCp)) {
+        ClearPictureRequest((int)&sourceKind);
+        sourceKind = request->copyKind;
+        copyLeftHere = request->copyX;
+        copyYKept = request->copyY;
+        pictureWidth = request->copyWidth;
+        if (IsPowerOfTwo(pictureWidth)) {
         } else {
-            local_BCp = func_0068E970(local_BCp);
+            pictureWidth = NextPowerOfTwo(pictureWidth);
         }
-        local_B8j = arg0->fE8;
-        if (func_0068E940(local_B8j)) {
+        thisCopyHeight = request->copyHeight;
+        if (IsPowerOfTwo(thisCopyHeight)) {
         } else {
-            local_B8j = func_0068E970(local_B8j);
+            thisCopyHeight = NextPowerOfTwo(thisCopyHeight);
         }
-        local_B4k = arg0->f10C;
-        local_B0h = arg0->f110;
-        local_ACl = arg0->fC8;
-        local_CCd = func_00673B7B(arg0->fCC, arg0->fD0, 1, (S_006736A0_8 *)(int)&local_C8m, arg0->fD4, arg0->fD8);
+        pixelStepX = request->stepX;
+        copyStepY = request->stepY;
+        theCopyColourKey = request->colourKeyOn;
+        spriteKept = (int)CreatePictureSprite(request->textureKind, request->blendKind, 1, (PictureRequest *)&sourceKind, request->frameCounter, (SoftwareRenderer *)request->spriteKit);
     }
-    return local_CCd;
+    return spriteKept;
 }
 
-/* @draft 0x0068280E ff7 func_0068280E */
-void func_0068280E(S_0068280E_8 *arg0)
+/* WHAT IT DOES: Frees a picture of the scene.
+ * HOW: Frees the sprite and marks the entry as free.
+ * Entry: the entry; it may be 0.
+ * Exit: nothing. */
+/* @implements 0x0068280E ff7 FreeSceneShot */
+void FreeSceneShot(BattleResources *entry)
 {
-    if (arg0) {
-        arg0->f00 = 0;
-        func_00670996(arg0->f08);
-        arg0->f08 = 0;
-    }
-}
-
-/* @draft 0x0068283B ff7 func_0068283B */
-void func_0068283B(int arg0, S_0068280E_8 *arg1)
-{
-    int local_8a;
-    S_0068280E_8 *local_4i;
-
-    local_4i = arg1;
-    for (local_8a = 0; local_8a < arg0; local_8a++) {
-        func_0068280E(local_4i);
-        *(int *)&local_4i += 292;
+    if (entry) {
+        entry->stageOrState = 0;
+        FreeSprite((DrawingList *)entry->shadowOrPicture);
+        entry->shadowOrPicture = 0;
     }
 }
 
-/* @draft 0x0068287F ff7 func_0068287F */
-S_0068287F_m8 *func_0068287F(int arg0, S_0068287F_m8 *arg1)
+/* WHAT IT DOES: Frees all pictures of a table.
+ * HOW: Walks the entries of 292 bytes.
+ * Entry: the number of entries and the first one.
+ * Exit: nothing. */
+/* @implements 0x0068283B ff7 FreeSceneShots */
+void FreeSceneShots(int entryCount, BattleResources *entries)
 {
-    int local_Cb;
-    S_0068287F_m8 *local_8;
-    S_0068287F_m8 *local_4i;
+    int index;
+    BattleResources *entry;
 
-    local_8 = 0;
-    local_4i = arg1;
-    for (local_Cb = 0; local_Cb < arg0; local_Cb++) {
-        if (!local_4i->f00) {
-            local_8 = local_4i;
-            func_0065FBC2(292, (int)local_8);
-            local_8->f00 = 1;
-            local_8->f04 = local_Cb;
+    entry = entries;
+    for (index = 0; index < entryCount; index++) {
+        FreeSceneShot(entry);
+        *(int *)&entry += 292;
+    }
+}
+
+/* WHAT IT DOES: Takes a free entry from a table of pictures.
+ * HOW: The first entry in state 0 is cleared, gets state 1 for a picture that is asked for, and
+ *      its own number.
+ * Entry: the number of entries and the first one.
+ * Exit: the entry, or 0 when all are taken. */
+/* @implements 0x0068287F ff7 TakeSceneShotSlot */
+BattleResources *TakeSceneShotSlot(int entryCount, BattleResources *entries)
+{
+    int index;
+    BattleResources *freeEntry;
+    BattleResources *entry;
+
+    freeEntry = 0;
+    entry = entries;
+    for (index = 0; index < entryCount; index++) {
+        if (!entry->stageOrState) {
+            freeEntry = entry;
+            ClearMemory(292, (int)freeEntry);
+            freeEntry->stageOrState = 1;
+            freeEntry->shadowOrNumber = index;
             break;
         }
-        *(int *)&local_4i += 292;
+        *(int *)&entry += 292;
     }
-    return local_8;
+    return freeEntry;
 }
 
-/* @draft 0x006828F3 ff7 func_006828F3 */
-void func_006828F3(int arg0, S_0068280E_8 *arg1)
+/* WHAT IT DOES: Makes the pictures that were asked for and frees those no longer wanted.
+ * HOW: An entry in state 1 is drawn by RenderSceneShot; state 2 says that its picture is there.
+ *      When that fails the entry is freed, and so is one in state 3.
+ * Entry: the number of entries and the first one.
+ * Exit: nothing. */
+/* @implements 0x006828F3 ff7 RenderSceneShots */
+void RenderSceneShots(int entryCount, BattleResources *entries)
 {
-    int local_10i;
-    S_00682442_8 *local_Cd;
-    S_0068280E_8 *local_8e;
-    S_0040AA70_m8 *local_4i;
+    int index;
+    SceneShotRequest *theRequest;
+    BattleResources *entry;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    local_8e = arg1;
-    for (local_10i = 0; local_10i < arg0; local_10i++) {
-        switch (local_8e->f00) {
+    state = GetGraphicsState();
+    entry = entries;
+    for (index = 0; index < entryCount; index++) {
+        switch (entry->stageOrState) {
         case 0:
             break;
         case 1:
-            local_Cd = (S_00682442_8 *)((int)local_8e + 12);
-            local_8e->f08 = func_00682442(local_Cd, local_4i);
-            if (local_8e->f08) {
-                local_8e->f00 = 2;
+            theRequest = (SceneShotRequest *)((int)entry + 12);
+            entry->shadowOrPicture = (int *)RenderSceneShot(theRequest, state);
+            if (entry->shadowOrPicture) {
+                entry->stageOrState = 2;
             } else {
-                func_0068280E(local_8e);
+                FreeSceneShot(entry);
             }
             break;
         case 3:
-            func_0068280E(local_8e);
+            FreeSceneShot(entry);
         }
-        *(int *)&local_8e += 292;
+        *(int *)&entry += 292;
     }
 }
 
-/* @draft 0x006829A1 ff7 func_006829A1 */
-void func_006829A1(int arg0, int arg1, S_006829A1_m8 *arg2)
+/* WHAT IT DOES: Draws the sprites made from pictures of the scene.
+ * HOW: A picture that is not blended is drawn when the first argument is 0, a blended one when
+ *      it is not 0.
+ * Entry: 0 for the pictures without blending or not 0 for the others, the number of entries and
+ *        the first one.
+ * Exit: nothing. */
+/* @implements 0x006829A1 ff7 DrawSceneShots */
+void DrawSceneShots(int blendedPass, int entryCount, BattleResources *entries)
 {
-    int local_10i;
-    int local_Cd;
-    S_006829A1_m8 *local_8e;
-    S_0040AA70_m8 *local_4i;
+    int index;
+    int drawNow;
+    BattleResources *entry;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    local_8e = arg2;
-    for (local_10i = 0; local_10i < arg1; local_10i++) {
-        switch (local_8e->f00) {
+    state = GetGraphicsState();
+    entry = entries;
+    for (index = 0; index < entryCount; index++) {
+        switch (entry->stageOrState) {
         case 0:
             break;
         case 2:
         case 3:
-            if (local_8e->fDC == 4) {
-                if (arg0) {
-                    local_Cd = 0;
+            if (entry->sceneBlendKind == 4) {
+                if (blendedPass) {
+                    drawNow = 0;
                 } else {
-                    local_Cd = 1;
+                    drawNow = 1;
                 }
-            } else if (arg0) {
-                local_Cd = 1;
+            } else if (blendedPass) {
+                drawNow = 1;
             } else {
-                local_Cd = 0;
+                drawNow = 0;
             }
-            if (local_Cd) {
-                func_0066E00A(local_8e->f08, local_4i);
+            if (drawNow) {
+                DrawSpriteBlocks((DrawingList *)entry->shadowOrPicture, state);
             }
         }
-        *(int *)&local_8e += 292;
+        *(int *)&entry += 292;
     }
 }

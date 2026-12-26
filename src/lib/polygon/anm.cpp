@@ -1,852 +1,932 @@
 #include "game.h"
 
-/* @draft 0x00682A60 ff7 func_00682A60 */
-void func_00682A60(int *arg0)
+/* WHAT IT DOES: Gives the default flags for building skeleton matrices.
+ * HOW: Stores 0x807B: angles on, x and z of the angles turned round, positions on with x and y
+ *      turned round, and the camera matrix applied here.
+ * Entry: where to put the flags.
+ * Exit: nothing. */
+/* @implements 0x00682A60 ff7 GetDefaultSkeletonFlags */
+void GetDefaultSkeletonFlags(int *flags)
 {
-    *arg0 = 0x807b;
+    *flags = 0x807b;
 }
 
-/* @draft 0x00682A6E ff7 func_00682A6E */
-void func_00682A6E(int *arg0)
+/* WHAT IT DOES: Sets the flags for building skeleton matrices.
+ * HOW: Copies the flags.
+ * Entry: address of the flags.
+ * Exit: nothing. */
+/* @implements 0x00682A6E ff7 SetSkeletonFlags */
+void SetSkeletonFlags(int *flags)
 {
-    D_00905908 = *arg0;
+    skeletonMatrixFlags = *flags;
 }
 
-/* @draft 0x00682A7E ff7 func_00682A7E */
-int func_00682A7E(void)
+/* WHAT IT DOES: Gives the place where the flags for building skeleton matrices are kept.
+ * HOW: Returns the address.
+ * Entry: nothing.
+ * Exit: returns the address of the flags. */
+/* @implements 0x00682A7E ff7 GetSkeletonFlagsPlace */
+int GetSkeletonFlagsPlace(void)
 {
-    return (int)&D_00905908;
+    return (int)&skeletonMatrixFlags;
 }
 
-/* @draft 0x00682A88 ff7 func_00682A88 */
-void func_00682A88(S_005EF440_m4 *arg0, S_00682A88_C *arg1, S_006840A0_C *arg2, int arg3)
+/* WHAT IT DOES: Builds the matrix of the root of a skeleton for one frame.
+ * HOW: Takes the ready matrix if the animation has them. Otherwise it makes one matrix for each
+ *      angle that is not 0, in the animation's order of axes, and multiplies them. The skeleton
+ *      flags switch angles and position on and turn their signs round.
+ * Entry: the matrix to fill, the frame, the animation, the skeleton, which is not used.
+ * Exit: the matrix is filled. */
+/* @implements 0x00682A88 ff7 BuildRootMatrix */
+void BuildRootMatrix(Matrix4 *matrix, RootFrame *frame, SkeletonAnimation *animation, int skeleton)
 {
-    int local_110o;
-    int local_10Cp[16];
-    int local_CCb;
-    S_005EF440_m4 *local_C8l;
-    int local_C4k[16];
-    int local_84o[16];
-    int local_44n[16];
-    S_00682A88_m4 *local_4i;
+    int axisAt;
+    int firstTwo[16];
+    int matrixCountUsed;
+    Matrix4 *theNextMatrix;
+    int firstTurn[16];
+    int secondTurn[16];
+    int thirdTurn[16];
+    FloatVector *rootPosition;
 
-    if (arg2->f18) {
-        *(Block64 *)arg0 = *(Block64 *)arg2->f20;
+    if (animation->hasMatrices) {
+        *(Block64 *)matrix = *(Block64 *)animation->frameMatrices;
     } else {
-        local_CCb = 0;
-        if (D_00905908 & 1) {
-            local_C8l = (S_005EF440_m4 *)(int)local_C4k;
-            for (local_110o = 0; local_110o < 3; local_110o++) {
-                switch (*(u8 *)((char *)arg2 + local_110o + 12)) {
+        matrixCountUsed = 0;
+        if (skeletonMatrixFlags & 1) {
+            theNextMatrix = (Matrix4 *)firstTurn;
+            for (axisAt = 0; axisAt < 3; axisAt++) {
+                switch (*(u8 *)((char *)animation + axisAt + 12)) {
                 case 0:
-                    if (arg1->f00->f00 != 0.0f) {
-                        if (D_00905908 & 2) {
-                            func_0067B4B3(-arg1->f00->f00, local_C8l);
+                    if (frame->rootAngles->x != 0.0f) {
+                        if (skeletonMatrixFlags & 2) {
+                            MakeRotationMatrixX(-frame->rootAngles->x, theNextMatrix);
                         } else {
-                            ((int (*)(int, int))func_0067B4B3)(*(int *)arg1->f00, (int)local_C8l);
+                            ((int (*)(int, int))MakeRotationMatrixX)(*(int *)frame->rootAngles, (int)theNextMatrix);
                         }
-                        local_CCb++;
-                        *(int *)&local_C8l += 64;
+                        matrixCountUsed++;
+                        *(int *)&theNextMatrix += 64;
                     }
                     break;
                 case 1:
-                    if (arg1->f00->f04 != 0.0f) {
-                        if (D_00905908 & 4) {
-                            func_0067B511(-arg1->f00->f04, local_C8l);
+                    if (frame->rootAngles->y != 0.0f) {
+                        if (skeletonMatrixFlags & 4) {
+                            MakeRotationMatrixY(-frame->rootAngles->y, theNextMatrix);
                         } else {
-                            ((int (*)(int, int))func_0067B511)(*(int *)((char *)arg1->f00 + 4), (int)local_C8l);
+                            ((int (*)(int, int))MakeRotationMatrixY)(*(int *)((char *)frame->rootAngles + 4), (int)theNextMatrix);
                         }
-                        local_CCb++;
-                        *(int *)&local_C8l += 64;
+                        matrixCountUsed++;
+                        *(int *)&theNextMatrix += 64;
                     }
                     break;
                 case 2:
-                    if (arg1->f00->f08 != 0.0f) {
-                        if (D_00905908 & 8) {
-                            func_0067B56E(-arg1->f00->f08, local_C8l);
+                    if (frame->rootAngles->z != 0.0f) {
+                        if (skeletonMatrixFlags & 8) {
+                            MakeRotationMatrixZ(-frame->rootAngles->z, theNextMatrix);
                         } else {
-                            ((int (*)(int, int))func_0067B56E)(*(int *)((char *)arg1->f00 + 8), (int)local_C8l);
+                            ((int (*)(int, int))MakeRotationMatrixZ)(*(int *)((char *)frame->rootAngles + 8), (int)theNextMatrix);
                         }
-                        local_CCb++;
-                        *(int *)&local_C8l += 64;
+                        matrixCountUsed++;
+                        *(int *)&theNextMatrix += 64;
                     }
                 }
             }
         }
-        switch (local_CCb) {
+        switch (matrixCountUsed) {
         case 0:
-            func_0066BF60(arg0);
+            MakeIdentityMatrix(matrix);
             break;
         case 1:
-            *(Block64 *)arg0 = *(Block64 *)local_C4k;
+            *(Block64 *)matrix = *(Block64 *)firstTurn;
             break;
         case 2:
-            func_0066BFDE((int)local_84o, (int)local_C4k, (int)arg0);
+            MultiplyRotation((int)secondTurn, (int)firstTurn, (int)matrix);
             break;
         case 3:
-            func_0066BFDE((int)local_84o, (int)local_C4k, (int)local_10Cp);
-            func_0066BFDE((int)local_44n, (int)local_10Cp, (int)arg0);
+            MultiplyRotation((int)secondTurn, (int)firstTurn, (int)firstTwo);
+            MultiplyRotation((int)thirdTurn, (int)firstTwo, (int)matrix);
         }
-        if (D_00905908 & 0x10) {
-            local_4i = (S_00682A88_m4 *)((int)arg1->f00 + 12);
-            if (D_00905908 & 0x20) {
-                arg0->f30 = -local_4i->f00;
+        if (skeletonMatrixFlags & 0x10) {
+            rootPosition = frame->rootAngles + 1;
+            if (skeletonMatrixFlags & 0x20) {
+                matrix->m30 = -rootPosition->x;
             } else {
-                arg0->f30 = local_4i->f00;
+                matrix->m30 = rootPosition->x;
             }
-            if (D_00905908 & 0x40) {
-                arg0->f34 = -local_4i->f04;
+            if (skeletonMatrixFlags & 0x40) {
+                matrix->m31 = -rootPosition->y;
             } else {
-                arg0->f34 = local_4i->f04;
+                matrix->m31 = rootPosition->y;
             }
-            if (D_00905908 & 0x80) {
-                arg0->f38 = -local_4i->f08;
+            if (skeletonMatrixFlags & 0x80) {
+                matrix->m32 = -rootPosition->z;
             } else {
-                arg0->f38 = local_4i->f08;
+                matrix->m32 = rootPosition->z;
             }
         }
     }
 }
 
-/* WHAT IT DOES: Builds the root matrix of a skeleton for one frame.
- * HOW: Takes the ready matrix if the frame has one. Otherwise it adds the skeleton's own
- * angles to the frame's, makes one matrix for each angle that is not 0 in the animation's
- * order of axes, and multiplies them. The bits of a debug word turn the rotation and the
- * position on and turn their signs round. The skeleton's own offset is added last. The casts
- * to double make the offset load before the sum's place, as in the original.
+/* WHAT IT DOES: Builds the matrix of the root of a skeleton for one frame, with the turn and
+ *      move of an effect added.
+ * HOW: Takes the ready matrix if the animation has them. Otherwise it adds the effect's angles
+ *      to the frame's, makes one matrix for each sum that is not 0 in the animation's order of
+ *      axes, and multiplies them. The skeleton flags switch angles and position on and turn
+ *      their signs round. The effect's move is added last. The casts to double make the move
+ *      load before the sum's place, as in the original.
  * Entry: the matrix to fill, the frame, the animation, the skeleton.
  * Exit: the matrix is filled. */
-/* @implements 0x00682DE5 ff7 func_00682DE5 */
+/* @implements 0x00682DE5 ff7 BuildRootMatrixWithEffect */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00682DE5(S_005EF440_m4 *arg0, int *arg1, S_00682DE5_10 *arg2, S_00682DE5_14 *arg3)
+void BuildRootMatrixWithEffect(Matrix4 *matrix, int *frame, EffectRootAnimation *animation, EffectRootSkeleton *skeleton)
 {
-    S_00682DE5_m120 *local_120o;
-    int local_11Co;
-    int local_118l[16];
-    int local_D8n;
-    float local_D4k;
-    float local_D0;
-    float local_CCn;
-    S_005EF440_m4 *local_C8g;
-    int local_C4i[16];
-    int local_84m[16];
-    int local_44k[16];
-    S_00682DE5_m4 *local_4i;
+    RootPoseEffect *ownEffect;
+    int axisAt;
+    int firstTwo[16];
+    int ownMatrixCount;
+    float angleZ;
+    float angleY;
+    float oneAngleX;
+    Matrix4 *myTurnMatrix;
+    int firstTurn[16];
+    int secondTurn[16];
+    int thirdTurn[16];
+    FloatVector *rootPosition;
 
-    if (arg2->f18) {
-        memcpy((char *)arg0, (char *)arg2->f20, 64);
+    if (animation->hasMatrices) {
+        memcpy(matrix, (const void *)animation->frameMatrices, 64);
     } else {
-        local_120o = arg3->fA4;
-        local_D8n = 0;
-        if (D_00905908 & 1) {
-            local_C8g = (S_005EF440_m4 *)(int)local_C4i;
-            for (local_11Co = 0; local_11Co < 3; local_11Co++) {
-                switch (*(u8 *)((char *)arg2 + local_11Co + 12)) {
+        ownEffect = skeleton->poseEffect;
+        ownMatrixCount = 0;
+        if (skeletonMatrixFlags & 1) {
+            myTurnMatrix = (Matrix4 *)firstTurn;
+            for (axisAt = 0; axisAt < 3; axisAt++) {
+                switch (*(u8 *)((char *)animation + axisAt + 12)) {
                 case 0:
-                    local_CCn = *(float *)*arg1 + local_120o->f04;
-                    if (local_CCn != 0.0f) {
-                        if (D_00905908 & 2) {
-                            func_0067B4B3(-local_CCn, local_C8g);
+                    oneAngleX = *(float *)*frame + ownEffect->angleX;
+                    if (oneAngleX != 0.0f) {
+                        if (skeletonMatrixFlags & 2) {
+                            MakeRotationMatrixX(-oneAngleX, myTurnMatrix);
                         } else {
-                            ((int (*)(int, int))func_0067B4B3)(*(int *)&local_CCn, (int)local_C8g);
+                            ((int (*)(int, int))MakeRotationMatrixX)(*(int *)&oneAngleX, (int)myTurnMatrix);
                         }
-                        local_D8n++;
-                        *(int *)&local_C8g += 64;
+                        ownMatrixCount++;
+                        *(int *)&myTurnMatrix += 64;
                     }
                     break;
                 case 1:
-                    local_D0 = *(float *)((char *)*arg1 + 4) + local_120o->f08;
-                    if (local_D0 != 0.0f) {
-                        if (D_00905908 & 4) {
-                            func_0067B511(-local_D0, local_C8g);
+                    angleY = *(float *)((char *)*frame + 4) + ownEffect->angleY;
+                    if (angleY != 0.0f) {
+                        if (skeletonMatrixFlags & 4) {
+                            MakeRotationMatrixY(-angleY, myTurnMatrix);
                         } else {
-                            ((int (*)(int, int))func_0067B511)(*(int *)&local_D0, (int)local_C8g);
+                            ((int (*)(int, int))MakeRotationMatrixY)(*(int *)&angleY, (int)myTurnMatrix);
                         }
-                        local_D8n++;
-                        *(int *)&local_C8g += 64;
+                        ownMatrixCount++;
+                        *(int *)&myTurnMatrix += 64;
                     }
                     break;
                 case 2:
-                    local_D4k = *(float *)((char *)*arg1 + 8) + local_120o->f0C;
-                    if (local_D4k != 0.0f) {
-                        if (D_00905908 & 8) {
-                            func_0067B56E(-local_D4k, local_C8g);
+                    angleZ = *(float *)((char *)*frame + 8) + ownEffect->angleZ;
+                    if (angleZ != 0.0f) {
+                        if (skeletonMatrixFlags & 8) {
+                            MakeRotationMatrixZ(-angleZ, myTurnMatrix);
                         } else {
-                            ((int (*)(int, int))func_0067B56E)(*(int *)&local_D4k, (int)local_C8g);
+                            ((int (*)(int, int))MakeRotationMatrixZ)(*(int *)&angleZ, (int)myTurnMatrix);
                         }
-                        local_D8n++;
-                        *(int *)&local_C8g += 64;
+                        ownMatrixCount++;
+                        *(int *)&myTurnMatrix += 64;
                     }
                 }
             }
         }
-        switch ((u32)local_D8n) {
+        switch ((u32)ownMatrixCount) {
         case 0:
-            func_0066BF60(arg0);
+            MakeIdentityMatrix(matrix);
             break;
         case 1:
-            memcpy((char *)arg0, (char *)(int)local_C4i, 64);
+            memcpy(matrix, (const void *)firstTurn, 64);
             break;
         case 2:
-            func_0066BFDE((int)local_84m, (int)local_C4i, (int)arg0);
+            MultiplyRotation((int)secondTurn, (int)firstTurn, (int)matrix);
             break;
         case 3:
-            func_0066BFDE((int)local_84m, (int)local_C4i, (int)local_118l);
-            func_0066BFDE((int)local_44k, (int)local_118l, (int)arg0);
+            MultiplyRotation((int)secondTurn, (int)firstTurn, (int)firstTwo);
+            MultiplyRotation((int)thirdTurn, (int)firstTwo, (int)matrix);
         }
-        if (D_00905908 & 0x10) {
-            local_4i = (S_00682DE5_m4 *)(*arg1 + 12);
-            if (D_00905908 & 0x20) {
-                arg0->f30 = -local_4i->f00;
+        if (skeletonMatrixFlags & 0x10) {
+            rootPosition = (FloatVector *)(*frame + 12);
+            if (skeletonMatrixFlags & 0x20) {
+                matrix->m30 = -rootPosition->x;
             } else {
-                arg0->f30 = local_4i->f00;
+                matrix->m30 = rootPosition->x;
             }
-            if (D_00905908 & 0x40) {
-                arg0->f34 = -local_4i->f04;
+            if (skeletonMatrixFlags & 0x40) {
+                matrix->m31 = -rootPosition->y;
             } else {
-                arg0->f34 = local_4i->f04;
+                matrix->m31 = rootPosition->y;
             }
-            if (D_00905908 & 0x80) {
-                arg0->f38 = -local_4i->f08;
+            if (skeletonMatrixFlags & 0x80) {
+                matrix->m32 = -rootPosition->z;
             } else {
-                arg0->f38 = local_4i->f08;
+                matrix->m32 = rootPosition->z;
             }
         }
-        arg0->f30 = (float)((double)local_120o->f10 + arg0->f30);
-        arg0->f34 = (float)((double)local_120o->f14 + arg0->f34);
-        arg0->f38 = (float)((double)local_120o->f18 + arg0->f38);
+        matrix->m30 = (float)((double)ownEffect->moveX + matrix->m30);
+        matrix->m31 = (float)((double)ownEffect->moveY + matrix->m31);
+        matrix->m32 = (float)((double)ownEffect->moveZ + matrix->m32);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* WHAT IT DOES: Builds the matrix of one bone from its three angles.
  * HOW: Takes the ready matrix if the animation has one. Otherwise it makes one matrix for each
- * angle that is not 0, in the animation's order of axes, and multiplies them. A bone with a
- * parent is moved along z by the parent's length. The cast to double makes the length load
- * before the sum's place, as in the original.
+ *      angle that is not 0, in the animation's order of axes, and multiplies them. A bone with
+ *      a parent is moved along z by the parent's length. The cast to double makes the length
+ *      load before the sum's place, as in the original.
  * Entry: number of the bone, matrix to fill, the angles, one value that is not used, the
- * animation, the bone, the skeleton.
+ *        animation, the bone, the skeleton.
  * Exit: returns the matrix that holds the result. */
-/* @implements 0x006831C3 ff7 func_006831C3 */
+/* @implements 0x006831C3 ff7 BuildBoneMatrix */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_005EF440_m4 *func_006831C3(int arg0, S_005EF440_m4 *arg1, S_006831C3_mCC *arg2, int arg3, S_006840A0_C *arg4, S_006831C3_1C *arg5, S_00428FFC_mC *arg6)
+Matrix4 *BuildBoneMatrix(int boneIndex, Matrix4 *matrix, FloatVector *givenAngles, int frame, SkeletonAnimation *animation, MatrixBone *bone, int skeleton)
 {
-    int local_114o;
-    int local_110m;
-    int local_10Cn[16];
-    S_006831C3_mCC *local_CCp;
-    int local_C8i;
-    S_005EF440_m4 *local_C4h;
-    int local_C0f[16];
-    int local_80k[16];
-    int local_40m[16];
+    int thisAxis;
+    int axisAt;
+    int firstTwo[16];
+    FloatVector *boneAngles;
+    int myMatrixCount;
+    Matrix4 *myTurnMatrix;
+    int firstTurn[16];
+    int secondTurn[16];
+    int thirdTurn[16];
 
-    if (arg4->f18) {
-        arg1 = (S_005EF440_m4 *)(arg4->f20 + (arg0 + 1) * 64);
+    if (animation->hasMatrices) {
+        matrix = (Matrix4 *)(animation->frameMatrices + (boneIndex + 1) * 64);
     } else {
-        local_CCp = arg2;
-        local_C8i = 0;
-        local_C4h = (S_005EF440_m4 *)(int)local_C0f;
-        for (local_110m = 0; local_110m < 3; local_110m++) {
-            local_114o = *(s8 *)((char *)arg4 + local_110m + 12);
-            switch (local_114o) {
+        boneAngles = givenAngles;
+        myMatrixCount = 0;
+        myTurnMatrix = (Matrix4 *)firstTurn;
+        for (axisAt = 0; axisAt < 3; axisAt++) {
+            thisAxis = *(s8 *)((char *)animation + axisAt + 12);
+            switch (thisAxis) {
             case 0:
-                if (local_CCp->f00 != 0.0f) {
-                    ((int (*)(int, int))func_0067B4B3)(*(int *)local_CCp, (int)local_C4h);
-                    local_C8i++;
-                    *(int *)&local_C4h += 64;
+                if (boneAngles->x != 0.0f) {
+                    ((int (*)(int, int))MakeRotationMatrixX)(*(int *)boneAngles, (int)myTurnMatrix);
+                    myMatrixCount++;
+                    *(int *)&myTurnMatrix += 64;
                 }
                 break;
             case 1:
-                if (local_CCp->f04 != 0.0f) {
-                    ((int (*)(int, int))func_0067B511)(*(int *)((char *)local_CCp + 4), (int)local_C4h);
-                    local_C8i++;
-                    *(int *)&local_C4h += 64;
+                if (boneAngles->y != 0.0f) {
+                    ((int (*)(int, int))MakeRotationMatrixY)(*(int *)((char *)boneAngles + 4), (int)myTurnMatrix);
+                    myMatrixCount++;
+                    *(int *)&myTurnMatrix += 64;
                 }
                 break;
             case 2:
-                if (local_CCp->f08 != 0.0f) {
-                    ((int (*)(int, int))func_0067B56E)(*(int *)((char *)local_CCp + 8), (int)local_C4h);
-                    local_C8i++;
-                    *(int *)&local_C4h += 64;
+                if (boneAngles->z != 0.0f) {
+                    ((int (*)(int, int))MakeRotationMatrixZ)(*(int *)((char *)boneAngles + 8), (int)myTurnMatrix);
+                    myMatrixCount++;
+                    *(int *)&myTurnMatrix += 64;
                 }
             }
         }
-        switch ((u32)local_C8i) {
+        switch ((u32)myMatrixCount) {
         case 0:
-            func_0066BF60(arg1);
+            MakeIdentityMatrix(matrix);
             break;
         case 1:
-            memcpy((char *)arg1, (char *)(int)local_C0f, 64);
+            memcpy(matrix, (const void *)firstTurn, 64);
             break;
         case 2:
-            func_0066BFAC(arg1);
-            func_0066BFDE((int)local_80k, (int)local_C0f, (int)arg1);
+            KeepMatrixRotation(matrix);
+            MultiplyRotation((int)secondTurn, (int)firstTurn, (int)matrix);
             break;
         case 3:
-            func_0066BFAC(arg1);
-            func_0066BFDE((int)local_80k, (int)local_C0f, (int)local_10Cn);
-            func_0066BFDE((int)local_40m, (int)local_10Cn, (int)arg1);
+            KeepMatrixRotation(matrix);
+            MultiplyRotation((int)secondTurn, (int)firstTurn, (int)firstTwo);
+            MultiplyRotation((int)thirdTurn, (int)firstTwo, (int)matrix);
         }
-        if (arg5->f08 >= 0) {
-            arg1->f38 = (float)((double)*(float *)((char *)*(int *)((char *)arg6 + 20) + arg5->f08 * 28 + 12) + arg1->f38);
+        if (bone->parent >= 0) {
+            matrix->m32 = (float)((double)*(float *)((char *)*(int *)((char *)skeleton + 20) + bone->parent * 28 + 12) + matrix->m32);
         }
     }
-    return arg1;
+    return matrix;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* WHAT IT DOES: Builds the matrix of one bone from its three angles, with the skeleton's own
- * angles and offset added.
+/* WHAT IT DOES: Builds the matrix of one bone from its three angles, with the turn and move of
+ *      an effect added.
  * HOW: Takes the ready matrix if the animation has one. Otherwise it adds the two sets of
- * angles, makes one matrix for each sum that is not 0, in the animation's order of axes, and
- * multiplies them. A bone with a parent is moved along z by the parent's length and then by
- * the offset. The casts to double make each number load before the sum's place, as in the
- * original.
+ *      angles, makes one matrix for each sum that is not 0, in the animation's order of axes,
+ *      and multiplies them. A bone with a parent is moved along z by the parent's length and
+ *      then by the effect's move. The casts to double make each number load before the sum's
+ *      place, as in the original.
  * Entry: number of the bone, matrix to fill, the angles, one value that is not used, the
- * animation, the bone, the skeleton.
+ *        animation, the bone, the skeleton.
  * Exit: returns the matrix that holds the result. */
-/* @implements 0x00683454 ff7 func_00683454 */
+/* @implements 0x00683454 ff7 BuildBoneMatrixWithEffect */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_005EF440_m4 *func_00683454(int arg0, S_005EF440_m4 *arg1, S_00683454_mD8 *arg2, int arg3, S_00683454_18 *arg4, S_00683454_1C *arg5, S_00683454_20 *arg6)
+Matrix4 *BuildBoneMatrixWithEffect(int boneIndex, Matrix4 *matrix, FloatVector *givenAngles, int frame, EffectBoneAnimation *animation, EffectMatrixBone *bone, EffectBoneSkeleton *skeleton)
 {
-    int local_124n;
-    S_00683454_m120 *local_120;
-    int local_11Cp;
-    int local_118i[16];
-    S_00683454_mD8 *local_D8k;
-    int local_D4l;
-    float local_D0j;
-    float local_CCn;
-    float local_C8;
-    S_005EF440_m4 *local_C4f;
-    int local_C0g[16];
-    int local_80k[16];
-    int local_40m[16];
+    int thisAxis;
+    BonePoseEffect *ownEffect;
+    int axisAt;
+    int firstTwo[16];
+    FloatVector *boneAngles;
+    int ownMatrixCount;
+    float angleZ;
+    float angleY;
+    float oneAngleX;
+    Matrix4 *myTurnMatrix;
+    int firstTurn[16];
+    int secondTurn[16];
+    int thirdTurn[16];
 
-    if (arg4->f18) {
-        arg1 = (S_005EF440_m4 *)(arg4->f20 + (arg0 + 1) * 64);
+    if (animation->hasMatrices) {
+        matrix = (Matrix4 *)(animation->frameMatrices + (boneIndex + 1) * 64);
     } else {
-        local_120 = arg6->fA4;
-        local_D8k = arg2;
-        local_D4l = 0;
-        local_C4f = (S_005EF440_m4 *)(int)local_C0g;
-        for (local_11Cp = 0; local_11Cp < 3; local_11Cp++) {
-            local_124n = *(s8 *)((char *)arg4 + local_11Cp + 12);
-            switch (local_124n) {
+        ownEffect = skeleton->poseEffect;
+        boneAngles = givenAngles;
+        ownMatrixCount = 0;
+        myTurnMatrix = (Matrix4 *)firstTurn;
+        for (axisAt = 0; axisAt < 3; axisAt++) {
+            thisAxis = *(s8 *)((char *)animation + axisAt + 12);
+            switch (thisAxis) {
             case 0:
-                local_C8 = local_D8k->f00 + local_120->f04;
-                if (local_C8 != 0.0f) {
-                    ((int (*)(int, int))func_0067B4B3)(*(int *)&local_C8, (int)local_C4f);
-                    local_D4l++;
-                    *(int *)&local_C4f += 64;
+                oneAngleX = boneAngles->x + ownEffect->angleX;
+                if (oneAngleX != 0.0f) {
+                    ((int (*)(int, int))MakeRotationMatrixX)(*(int *)&oneAngleX, (int)myTurnMatrix);
+                    ownMatrixCount++;
+                    *(int *)&myTurnMatrix += 64;
                 }
                 break;
             case 1:
-                local_CCn = local_D8k->f04 + local_120->f08;
-                if (local_CCn != 0.0f) {
-                    ((int (*)(int, int))func_0067B511)(*(int *)&local_CCn, (int)local_C4f);
-                    local_D4l++;
-                    *(int *)&local_C4f += 64;
+                angleY = boneAngles->y + ownEffect->angleY;
+                if (angleY != 0.0f) {
+                    ((int (*)(int, int))MakeRotationMatrixY)(*(int *)&angleY, (int)myTurnMatrix);
+                    ownMatrixCount++;
+                    *(int *)&myTurnMatrix += 64;
                 }
                 break;
             case 2:
-                local_D0j = local_D8k->f08 + local_120->f0C;
-                if (local_D0j != 0.0f) {
-                    ((int (*)(int, int))func_0067B56E)(*(int *)&local_D0j, (int)local_C4f);
-                    local_D4l++;
-                    *(int *)&local_C4f += 64;
+                angleZ = boneAngles->z + ownEffect->angleZ;
+                if (angleZ != 0.0f) {
+                    ((int (*)(int, int))MakeRotationMatrixZ)(*(int *)&angleZ, (int)myTurnMatrix);
+                    ownMatrixCount++;
+                    *(int *)&myTurnMatrix += 64;
                 }
             }
         }
-        switch ((u32)local_D4l) {
+        switch ((u32)ownMatrixCount) {
         case 0:
-            func_0066BF60(arg1);
+            MakeIdentityMatrix(matrix);
             break;
         case 1:
-            memcpy((char *)arg1, (char *)(int)local_C0g, 64);
+            memcpy(matrix, (const void *)firstTurn, 64);
             break;
         case 2:
-            func_0066BFAC(arg1);
-            func_0066BFDE((int)local_80k, (int)local_C0g, (int)arg1);
+            KeepMatrixRotation(matrix);
+            MultiplyRotation((int)secondTurn, (int)firstTurn, (int)matrix);
             break;
         case 3:
-            func_0066BFAC(arg1);
-            func_0066BFDE((int)local_80k, (int)local_C0g, (int)local_118i);
-            func_0066BFDE((int)local_40m, (int)local_118i, (int)arg1);
+            KeepMatrixRotation(matrix);
+            MultiplyRotation((int)secondTurn, (int)firstTurn, (int)firstTwo);
+            MultiplyRotation((int)thirdTurn, (int)firstTwo, (int)matrix);
         }
-        if (arg5->f08 >= 0) {
-            arg1->f38 = (float)((double)arg6->f14[arg5->f08].f0C + arg1->f38);
-            arg1->f30 = (float)((double)local_120->f10 + arg1->f30);
-            arg1->f34 = (float)((double)local_120->f14 + arg1->f34);
-            arg1->f38 = (float)((double)local_120->f18 + arg1->f38);
+        if (bone->parent >= 0) {
+            matrix->m32 = (float)((double)((EffectParentBone *)skeleton->bones)[bone->parent].boneLength + matrix->m32);
+            matrix->m30 = (float)((double)ownEffect->moveX + matrix->m30);
+            matrix->m31 = (float)((double)ownEffect->moveY + matrix->m31);
+            matrix->m32 = (float)((double)ownEffect->moveZ + matrix->m32);
         }
     }
-    return arg1;
+    return matrix;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0068376A ff7 func_0068376A */
-void func_0068376A(int arg0, S_006908CE_m8 *arg1, S_0068376A_10 *arg2, S_00428FFC_mC *arg3, S_0040AA70_m8 *arg4)
+/* WHAT IT DOES: Builds the matrices of all bones for one frame of an animation and hands them
+ *      to the polygon sets of the parts, which are lit and drawn if the skeleton's flags ask
+ *      for it.
+ * HOW: The root matrix gets the scales, the turns and the place of the stance. Then the command
+ *      list of the skeleton is followed: a push multiplies the matrix of a bone with the one on
+ *      top of the stack, a pop goes back. An effect on the pose switches to the builders that
+ *      add it. Flags of the skeleton say what is kept or done: 0x400 the root matrix before the
+ *      stance, 0x800 after it, 0x2000 the places of the bones, 0x4000 their matrices, 0x100000
+ *      drawing, 0x2000000 lighting. Flags for the matrices: 0x400 turns the place with the
+ *      model, 0x4000 applies the matrix of the stance, 0x8000 applies the camera matrix here.
+ *      An animation without bones uses angles of 0.
+ * Entry: number of the frame, the animation, the stance or 0, the skeleton, the graphics
+ *        record.
+ * Exit: the world matrices of the parts are set; the places and matrices of the bones are
+ *        stored if asked for. */
+/* @implements 0x0068376A ff7 DrawSkeletonFrame */
+void DrawSkeletonFrame(int frameIndex, SkeletonAnimation *animation, ModelStance *stance, Skeleton *skeleton, GraphicsState *graphics)
 {
-    int local_230l;
-    int local_22Cp;
-    S_005EF440_m4 *local_228m;
-    S_005EF440_m4 *local_224m;
-    S_005EF440_m4 *local_220n;
-    int local_21Cn[16];
-    S_0068376A_m1DC *local_1DCf;
-    S_0068376A_m1D8 *local_1D8;
-    int local_1D4d;
-    S_0068376A_m1D0 *local_1D0d;
-    int local_1CCd;
-    int local_1C8a;
-    int local_1C4a[16];
-    S_0068376A_m184 *local_184i;
-    int local_180i[1];
-    int local_17Ci;
-    S_0068376A_m178 *local_178;
-    float local_174f;
-    float local_170g;
-    float local_16Ck;
-    int local_168g[16];
-    int local_128e[16];
-    int local_E8i[16];
-    S_005EF440_m4 *local_A8k;
-    S_005EF440_m4 *local_A4k;
-    S_005EF440_m4 *local_A0k;
-    int local_9Ca;
-    int local_98n[3];
-    int local_8Cb;
-    int unused_88[3];
-    int local_7Cc;
-    int unused_78d[3];
-    int local_6Cp;
-    int unused_68h[3];
-    int local_5C;
-    float local_58n;
-    int local_54[16];
-    S_0068376A_m14 *local_14;
-    S_0069E324_8 *local_10l;
-    S_005EF440_m4 *local_Cl;
-    int local_8i;
-    int local_4i;
+    int droppedRoot;
+    int poppedMatrix;
+    Matrix4 *theNewTop;
+    Matrix4 *theStackTop;
+    Matrix4 *firstTop;
+    int theLightTurn[16];
+    SceneLights *partLights;
+    PolygonSet *polygon_set_now;
+    int partIndex;
+    DrawnBonePart *partAt;
+    int anglesUsed;
+    int builtMatrix;
+    int boneSpace[16];
+    DrawMatrixCommand *thisCommand;
+    int curCommandWords[1];
+    int boneIndex;
+    DrawnBone *boneAt;
+    float thisTurnedX;
+    float movedY;
+    float movedZNow;
+    int angleMatrix[16];
+    int beforeAxes[16];
+    int beforeScale[16];
+    Matrix4 *root;
+    Matrix4 *curMatrixOfBone;
+    Matrix4 *oneParentMatrix;
+    int curBuildRoot;
+    int viewMatrixRoom[3];
+    int ownRowEnd0;
+    int curSpare[3];
+    int rowEnd1Held;
+    int thisUnused[3];
+    int ownViewM23;
+    int unused[3];
+    int viewM33;
+    float thisModelScale;
+    int sizeMatrixStore[16];
+    DrawnFrame *myFrame;
+    PointerStack *oneStack;
+    Matrix4 *matrixToDraw;
+    int buildBone;
+    int isScaled;
 
-    if (arg1 && (arg3 && (arg0 >= 0 && arg0 < (int)arg1->f04))) {
-        local_4i = 0;
-        local_58n = 1.0f;
-        local_14 = (S_0068376A_m14 *)((int)arg1->f14 + arg0 * 8);
-        if (arg1->f18) {
-            arg1->f20 = arg1->f1C + arg0 * ((int)arg1->f08 + 1) * 64;
+    if (animation && (skeleton && (frameIndex >= 0 && frameIndex < animation->frameCount))) {
+        isScaled = 0;
+        thisModelScale = 1.0f;
+        myFrame = (DrawnFrame *)((int)animation->frames + frameIndex * 8);
+        if (animation->hasMatrices) {
+            animation->frameMatrices = animation->matrices + frameIndex * (animation->boneCount + 1) * 64;
         }
-        local_10l = arg4->f2F4;
-        func_0069E324(local_10l);
-        local_220n = func_0069E3B3(local_10l);
-        local_A8k = local_220n;
-        if (arg3->fA4 && *arg3->fA4) {
-            local_9Ca = (int)func_00682DE5;
-            local_8i = (int)func_00683454;
+        oneStack = graphics->matrixStack;
+        PushStackSlot(oneStack);
+        firstTop = PeekPointerStack(oneStack);
+        root = firstTop;
+        if (skeleton->poseEffect && *skeleton->poseEffect) {
+            curBuildRoot = (int)BuildRootMatrixWithEffect;
+            buildBone = (int)BuildBoneMatrixWithEffect;
         } else {
-            local_9Ca = (int)func_00682A88;
-            local_8i = (int)func_006831C3;
+            curBuildRoot = (int)BuildRootMatrix;
+            buildBone = (int)BuildBoneMatrix;
         }
-        ((int (*)(int, int, int, int))local_9Ca)((int)local_A8k, (int)local_14, (int)arg1, (int)arg3);
-        if (*(int *)((char *)arg3 + 12) & 0x400) {
-            *(Block64 *)((char *)arg3 + 36) = *(Block64 *)local_A8k;
+        ((int (*)(int, int, int, int))curBuildRoot)((int)root, (int)myFrame, (int)animation, (int)skeleton);
+        if (*(int *)((char *)skeleton + 12) & 0x400) {
+            *(Block64 *)((char *)skeleton + 36) = *(Block64 *)root;
         }
-        if (arg2) {
-            if (arg2->f28 != 1.0f) {
-                local_58n = arg2->f28;
-                local_A8k->f30 *= local_58n;
-                local_A8k->f34 *= local_58n;
-                local_A8k->f38 *= local_58n;
-                local_4i = 1;
+        if (stance) {
+            if (stance->scale != 1.0f) {
+                thisModelScale = stance->scale;
+                root->m30 *= thisModelScale;
+                root->m31 *= thisModelScale;
+                root->m32 *= thisModelScale;
+                isScaled = 1;
             }
-            if (local_4i) {
-                *(Block64 *)local_E8i = *(Block64 *)local_A8k;
-                func_0067B373(*(int *)&local_58n, (S_005EF440_m4 *)(int)local_54);
-                func_0066C6AB((int)local_54, (int)local_E8i, (int)local_A8k);
+            if (isScaled) {
+                *(Block64 *)beforeScale = *(Block64 *)root;
+                MakeUniformScaleMatrix(*(int *)&thisModelScale, (Matrix4 *)sizeMatrixStore);
+                MultiplyMoveMatrix((int)sizeMatrixStore, (int)beforeScale, (int)root);
             }
-            if (arg2->f1C != 1.0f || (arg2->f20 != 1.0f || arg2->f24 != 1.0f)) {
-                *(Block64 *)local_128e = *(Block64 *)local_A8k;
-                func_0067B39E((S_0067B39E_8 *)((int)arg2 + 28), (S_005EF440_m4 *)(int)local_54);
-                func_0066C6AB((int)local_54, (int)local_128e, (int)local_A8k);
-                local_A8k->f30 *= arg2->f1C;
-                local_A8k->f34 *= arg2->f20;
-                local_A8k->f38 *= arg2->f24;
+            if (stance->scaleX != 1.0f || (stance->scaleY != 1.0f || stance->scaleZ != 1.0f)) {
+                *(Block64 *)beforeAxes = *(Block64 *)root;
+                MakeScaleMatrix((DrawVertex *)((int)stance + 28), (Matrix4 *)sizeMatrixStore);
+                MultiplyMoveMatrix((int)sizeMatrixStore, (int)beforeAxes, (int)root);
+                root->m30 *= stance->scaleX;
+                root->m31 *= stance->scaleY;
+                root->m32 *= stance->scaleZ;
             }
-            if (D_00905908 & 0x4000) {
-                func_0067A615((S_006612A9_C *)((int)arg2 + 44), local_A8k);
+            if (skeletonMatrixFlags & 0x4000) {
+                MultiplyMatrixInPlace((Matrix4 *)((int)stance + 44), root);
             }
-            if (arg2->f14 != 0.0f) {
-                ((int (*)(int, int))func_0067B511)(*(int *)((char *)arg2 + 20), (int)local_168g);
-                func_0067B81F(1, *(int *)((char *)arg2 + 20), local_A8k);
+            if (stance->angleY != 0.0f) {
+                ((int (*)(int, int))MakeRotationMatrixY)(*(int *)((char *)stance + 20), (int)angleMatrix);
+                RotateMatrixOnAxis(1, *(int *)((char *)stance + 20), root);
             } else {
-                func_0066BF60((S_005EF440_m4 *)(int)local_168g);
+                MakeIdentityMatrix((Matrix4 *)angleMatrix);
             }
-            if (arg2->f10 != 0.0f) {
-                func_0067B81F(0, *(int *)((char *)arg2 + 16), local_A8k);
+            if (stance->angleX != 0.0f) {
+                RotateMatrixOnAxis(0, *(int *)((char *)stance + 16), root);
             }
-            if (arg2->f18 != 0.0f) {
-                func_0067B81F(2, *(int *)((char *)arg2 + 24), local_A8k);
+            if (stance->angleZ != 0.0f) {
+                RotateMatrixOnAxis(2, *(int *)((char *)stance + 24), root);
             }
-            if (D_00905908 & 0x400) {
-                func_0066C846((int)local_168g, (int)arg2 + 4, (int)&local_174f);
-                local_A8k->f30 += local_174f;
-                local_A8k->f34 += local_170g;
-                local_A8k->f38 += local_16Ck;
+            if (skeletonMatrixFlags & 0x400) {
+                RotateVector((int)angleMatrix, (int)stance + 4, (int)&thisTurnedX);
+                root->m30 += thisTurnedX;
+                root->m31 += movedY;
+                root->m32 += movedZNow;
             } else {
-                local_A8k->f30 += arg2->f04;
-                local_A8k->f34 += arg2->f08;
-                local_A8k->f38 += arg2->f0C;
+                root->m30 += stance->x;
+                root->m31 += stance->y;
+                root->m32 += stance->z;
             }
         }
-        if (*(int *)((char *)arg3 + 12) & 0x800) {
-            *(Block64 *)((char *)arg3 + 100) = *(Block64 *)local_A8k;
+        if (*(int *)((char *)skeleton + 12) & 0x800) {
+            *(Block64 *)((char *)skeleton + 100) = *(Block64 *)root;
         }
-        if (*(int *)((char *)arg3 + 12) & 0x2000 && arg2->f6C) {
-            arg2->f6C->f00 = *(int *)((char *)local_A8k + 48);
-            arg2->f6C->f04 = *(int *)((char *)local_A8k + 52);
-            arg2->f6C->f08 = *(int *)((char *)local_A8k + 56);
+        if (*(int *)((char *)skeleton + 12) & 0x2000 && stance->bonePlaces) {
+            stance->bonePlaces->x = *(int *)((char *)root + 48);
+            stance->bonePlaces->y = *(int *)((char *)root + 52);
+            stance->bonePlaces->z = *(int *)((char *)root + 56);
         }
-        if (*(int *)((char *)arg3 + 28)) {
-            local_184i = (S_0068376A_m184 *)*(int *)((char *)*(int *)((char *)arg3 + 28) + 12);
-            while (local_184i) {
-                local_180i[0] = local_184i->f04;
-                switch (*(s16 *)local_180i) {
+        if (*(int *)((char *)skeleton + 28)) {
+            thisCommand = (DrawMatrixCommand *)*(int *)((char *)*(int *)((char *)skeleton + 28) + 12);
+            while (thisCommand) {
+                curCommandWords[0] = thisCommand->command;
+                switch (*(s16 *)curCommandWords) {
                 case 0:
                     break;
                 case 1:
-                    local_17Ci = *(s16 *)((char *)local_180i + 2);
-                    local_178 = (S_0068376A_m178 *)(*(int *)((char *)arg3 + 20) + local_17Ci * 28);
-                    local_224m = func_0069E3B3(local_10l);
-                    local_A0k = local_224m;
-                    func_0069E324(local_10l);
-                    local_228m = func_0069E3B3(local_10l);
-                    local_A4k = local_228m;
-                    if ((int)arg1->f08 > 0) {
-                        local_1CCd = local_14->f04 + local_17Ci * 12;
+                    boneIndex = *(s16 *)((char *)curCommandWords + 2);
+                    boneAt = (DrawnBone *)(*(int *)((char *)skeleton + 20) + boneIndex * 28);
+                    theStackTop = PeekPointerStack(oneStack);
+                    oneParentMatrix = theStackTop;
+                    PushStackSlot(oneStack);
+                    theNewTop = PeekPointerStack(oneStack);
+                    curMatrixOfBone = theNewTop;
+                    if (animation->boneCount > 0) {
+                        anglesUsed = myFrame->boneAngles + boneIndex * 12;
                     } else {
-                        local_1CCd = (int)D_00DA4248;
+                        anglesUsed = (int)drawnZeroAngles;
                     }
-                    local_1C8a = ((int (*)(int, int, int, int, int, int, int))local_8i)(local_17Ci, (int)local_1C4a, local_1CCd, (int)local_14, (int)arg1, (int)local_178, (int)arg3);
-                    func_0066C6AB(local_1C8a, (int)local_A0k, (int)local_A4k);
-                    if (D_00905908 & 0x8000) {
-                        if (*(int *)((char *)arg3 + 12) & 0x4000 && arg2->f70) {
-                            local_Cl = (S_005EF440_m4 *)(arg2->f70 + (local_17Ci + 1) * 64);
-                            func_0066C6AB((int)local_A4k, (int)arg4->f2FC, (int)local_Cl);
-                            local_Cl->f0C = 0;
-                            local_Cl->f1C = 0;
-                            local_Cl->f2C = 0.0f;
-                            local_Cl->f3C = 0x3f800000;
+                    builtMatrix = ((int (*)(int, int, int, int, int, int, int))buildBone)(boneIndex, (int)boneSpace, anglesUsed, (int)myFrame, (int)animation, (int)boneAt, (int)skeleton);
+                    MultiplyMoveMatrix(builtMatrix, (int)oneParentMatrix, (int)curMatrixOfBone);
+                    if (skeletonMatrixFlags & 0x8000) {
+                        if (*(int *)((char *)skeleton + 12) & 0x4000 && stance->boneMatrices) {
+                            matrixToDraw = (Matrix4 *)(stance->boneMatrices + (boneIndex + 1) * 64);
+                            MultiplyMoveMatrix((int)curMatrixOfBone, (int)graphics->cameraMatrix, (int)matrixToDraw);
+                            matrixToDraw->m03 = 0;
+                            matrixToDraw->m13 = 0;
+                            *(float *)&matrixToDraw->m23 = 0.0f;
+                            matrixToDraw->m33 = 0x3f800000;
                         } else {
-                            local_8Cb = 0;
-                            local_7Cc = 0;
-                            local_6Cp = 0;
-                            local_5C = 0x3f800000;
-                            local_Cl = (S_005EF440_m4 *)(int)local_98n;
-                            func_0066C6AB((int)local_A4k, (int)arg4->f2FC, (int)local_Cl);
+                            ownRowEnd0 = 0;
+                            rowEnd1Held = 0;
+                            ownViewM23 = 0;
+                            viewM33 = 0x3f800000;
+                            matrixToDraw = (Matrix4 *)viewMatrixRoom;
+                            MultiplyMoveMatrix((int)curMatrixOfBone, (int)graphics->cameraMatrix, (int)matrixToDraw);
                         }
-                        if (*(int *)((char *)arg3 + 12) & 0x2000 && arg2->f6C) {
-                            arg2->f6C[local_17Ci + 1].f00 = *(int *)((char *)local_A4k + 48);
-                            arg2->f6C[local_17Ci + 1].f04 = *(int *)((char *)local_A4k + 52);
-                            arg2->f6C[local_17Ci + 1].f08 = *(int *)((char *)local_A4k + 56);
+                        if (*(int *)((char *)skeleton + 12) & 0x2000 && stance->bonePlaces) {
+                            stance->bonePlaces[boneIndex + 1].x = *(int *)((char *)curMatrixOfBone + 48);
+                            stance->bonePlaces[boneIndex + 1].y = *(int *)((char *)curMatrixOfBone + 52);
+                            stance->bonePlaces[boneIndex + 1].z = *(int *)((char *)curMatrixOfBone + 56);
                         }
                     } else {
-                        local_Cl = local_A4k;
+                        matrixToDraw = curMatrixOfBone;
                     }
-                    if (local_178->f10 > 0 && local_178->f18) {
-                        local_1D0d = local_178->f18;
-                        for (local_1D4d = 0; local_1D4d < local_178->f10; local_1D4d++) {
-                            if (local_1D0d->f04) {
-                                local_1D8 = local_1D0d->f04->f04;
-                                if (local_1D8) {
-                                    func_006606B3(0, (int)local_Cl, (int)local_1D8->f40, arg4);
-                                    if (*(int *)((char *)arg3 + 12) & 0x2000000) {
-                                        local_1DCf = local_1D8->f44;
-                                        if (local_1DCf) {
-                                            local_1DCf->f19C = func_0067C05E(0, local_1D8->f40);
-                                            if (local_1DCf->f138) {
-                                                func_0066BFDE((int)local_A4k, (int)local_1DCf + 316, (int)local_21Cn);
-                                                func_0069AD1F((S_005EF440_m4 *)(int)local_21Cn, (int)local_1DCf);
+                    if (boneAt->partCount > 0 && boneAt->parts) {
+                        partAt = boneAt->parts;
+                        for (partIndex = 0; partIndex < boneAt->partCount; partIndex++) {
+                            if (partAt->model) {
+                                polygon_set_now = partAt->model->polygonSet;
+                                if (polygon_set_now) {
+                                    SetTransformMatrix(0, (int)matrixToDraw, (int)polygon_set_now->matrixSet, graphics);
+                                    if (*(int *)((char *)skeleton + 12) & 0x2000000) {
+                                        partLights = polygon_set_now->lights;
+                                        if (partLights) {
+                                            partLights->fogMatrix = (int)GetMatrixOfKind(0, polygon_set_now->matrixSet);
+                                            if (partLights->hasOwnMatrix) {
+                                                MultiplyRotation((int)curMatrixOfBone, (int)partLights + 316, (int)theLightTurn);
+                                                PrepareLightMatrix((Matrix4 *)theLightTurn, (int)partLights);
                                             } else {
-                                                func_0069AD1F(local_A4k, (int)local_1DCf);
+                                                PrepareLightMatrix(curMatrixOfBone, (int)partLights);
                                             }
-                                            func_00660A8B(local_1D8, local_1DCf);
+                                            LightPolygonSet(polygon_set_now, partLights);
                                         }
                                     }
-                                    if (*(int *)((char *)arg3 + 4) && *(int *)((char *)arg3 + 12) & 0x100000) {
-                                        func_0066083E((int)local_1D8, arg4);
+                                    if (*(int *)((char *)skeleton + 4) && *(int *)((char *)skeleton + 12) & 0x100000) {
+                                        DrawPolygonSet((int)polygon_set_now, graphics);
                                     }
                                 }
                             }
-                            local_1D0d++;
+                            partAt++;
                         }
                     }
                     break;
                 case 2:
-                    local_22Cp = func_0069E362(local_10l);
+                    poppedMatrix = PopPointerStack(oneStack);
                 }
-                local_184i = local_184i->f00;
+                thisCommand = thisCommand->next;
             }
         }
-        local_230l = func_0069E362(local_10l);
+        droppedRoot = PopPointerStack(oneStack);
     }
 }
 
-/* @draft 0x006840A0 ff7 func_006840A0 */
-void func_006840A0(int arg0, S_006840A0_C *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Works out the matrices of the root and all bones for one frame and keeps them
+ *      in the animation.
+ * HOW: Points the animation at the place of the frame in its table and follows the command list
+ *      of the skeleton. Each bone's own matrix is stored, not yet multiplied with that of its
+ *      parent.
+ * Entry: number of the frame, the animation, the skeleton.
+ * Exit: the matrices of the frame are filled. */
+/* @implements 0x006840A0 ff7 StoreFrameMatrices */
+void StoreFrameMatrices(int frameIndex, SkeletonAnimation *animation, int skeleton)
 {
-    int local_80i;
-    int local_7Cm;
-    S_005EF440_m4 *local_78f;
-    S_005EF440_m4 *local_74h;
-    S_005EF440_m4 *local_70e;
-    S_006831C3_mCC *local_6Ci;
-    S_005EF440_m4 *local_68;
-    int local_64d[16];
-    S_006840A0_m24 *local_24b;
-    int local_20c[1];
-    int local_1Cc;
-    S_006831C3_1C *local_18a;
-    S_005EF440_m4 *local_14n;
-    S_005EF440_m4 *local_10o;
-    S_005EF440_m4 *local_Ck;
-    S_00682A88_C *local_8i;
-    S_0069E324_8 *local_4i;
+    int droppedRoot;
+    int poppedMatrix;
+    Matrix4 *theNewTop;
+    Matrix4 *theStackTop;
+    Matrix4 *firstTop;
+    FloatVector *anglesHere;
+    Matrix4 *builtMatrix;
+    int boneSpace[16];
+    StoreMatrixCommand *thisCommand;
+    int curCommandWords[1];
+    int boneIndex;
+    MatrixBone *thisBone;
+    Matrix4 *rootMatrix;
+    Matrix4 *boneMatrix;
+    Matrix4 *ownParentMatrix;
+    RootFrame *curFrame;
+    PointerStack *ownStack;
 
-    if (arg1 && (arg2 && (arg0 >= 0 && arg0 < arg1->f04))) {
-        local_8i = (S_00682A88_C *)(arg1->f14 + arg0 * 8);
-        arg1->f20 = arg1->f1C + arg0 * (arg1->f08 + 1) * 64;
-        local_4i = func_00675C8B()->f2F4;
-        func_0069E324(local_4i);
-        local_70e = func_0069E3B3(local_4i);
-        local_14n = local_70e;
-        func_00682A88(local_14n, local_8i, arg1, (int)arg2);
-        if (*(int *)((char *)arg2 + 12) & 0x400) {
-            *(Block64 *)((char *)arg2 + 36) = *(Block64 *)local_14n;
+    if (animation && (skeleton && (frameIndex >= 0 && frameIndex < animation->frameCount))) {
+        curFrame = (RootFrame *)((int)animation->frames + frameIndex * 8);
+        animation->frameMatrices = animation->matrices + frameIndex * (animation->boneCount + 1) * 64;
+        ownStack = GetGraphicsState()->matrixStack;
+        PushStackSlot(ownStack);
+        firstTop = PeekPointerStack(ownStack);
+        rootMatrix = firstTop;
+        BuildRootMatrix(rootMatrix, curFrame, animation, skeleton);
+        if (*(int *)((char *)skeleton + 12) & 0x400) {
+            *(Block64 *)((char *)skeleton + 36) = *(Block64 *)rootMatrix;
         }
-        *(Block64 *)arg1->f20 = *(Block64 *)local_14n;
-        if (*(int *)((char *)arg2 + 28)) {
-            local_24b = (S_006840A0_m24 *)*(int *)((char *)*(int *)((char *)arg2 + 28) + 12);
-            while (local_24b) {
-                local_20c[0] = local_24b->f04;
-                switch (*(s16 *)local_20c) {
+        *(Block64 *)animation->frameMatrices = *(Block64 *)rootMatrix;
+        if (*(int *)((char *)skeleton + 28)) {
+            thisCommand = (StoreMatrixCommand *)*(int *)((char *)*(int *)((char *)skeleton + 28) + 12);
+            while (thisCommand) {
+                curCommandWords[0] = thisCommand->command;
+                switch (*(s16 *)curCommandWords) {
                 case 0:
                     break;
                 case 1:
-                    local_1Cc = *(s16 *)((char *)local_20c + 2);
-                    local_18a = (S_006831C3_1C *)(*(int *)((char *)arg2 + 20) + local_1Cc * 28);
-                    local_74h = func_0069E3B3(local_4i);
-                    local_Ck = local_74h;
-                    func_0069E324(local_4i);
-                    local_78f = func_0069E3B3(local_4i);
-                    local_10o = local_78f;
-                    if (arg1->f08 > 0) {
-                        local_6Ci = (S_006831C3_mCC *)(local_8i->f04 + local_1Cc * 12);
+                    boneIndex = *(s16 *)((char *)curCommandWords + 2);
+                    thisBone = (MatrixBone *)(*(int *)((char *)skeleton + 20) + boneIndex * 28);
+                    theStackTop = PeekPointerStack(ownStack);
+                    ownParentMatrix = theStackTop;
+                    PushStackSlot(ownStack);
+                    theNewTop = PeekPointerStack(ownStack);
+                    boneMatrix = theNewTop;
+                    if (animation->boneCount > 0) {
+                        anglesHere = (FloatVector *)(curFrame->boneAngles + boneIndex * 12);
                     } else {
-                        local_6Ci = (S_006831C3_mCC *)D_00DA4258;
+                        anglesHere = (FloatVector *)storedZeroAngles;
                     }
-                    local_68 = func_006831C3(local_1Cc, (S_005EF440_m4 *)(int)local_64d, local_6Ci, (int)local_8i, arg1, local_18a, arg2);
-                    *(Block64 *)((char *)arg1->f20 + (local_1Cc + 1) * 64) = *(Block64 *)local_68;
+                    builtMatrix = BuildBoneMatrix(boneIndex, (Matrix4 *)boneSpace, anglesHere, (int)curFrame, animation, thisBone, skeleton);
+                    *(Block64 *)((char *)animation->frameMatrices + (boneIndex + 1) * 64) = *(Block64 *)builtMatrix;
                     break;
                 case 2:
-                    local_7Cm = func_0069E362(local_4i);
+                    poppedMatrix = PopPointerStack(ownStack);
                 }
-                local_24b = local_24b->f00;
+                thisCommand = thisCommand->next;
             }
         }
-        local_80i = func_0069E362(local_4i);
+        droppedRoot = PopPointerStack(ownStack);
     }
 }
 
-/* @draft 0x006842C2 ff7 func_006842C2 */
-void func_006842C2(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Works out the matrices of all frames of an animation ahead.
+ * HOW: Allocates a matrix for the root and each bone of every frame and fills them frame by
+ *      frame. Then the animation is marked as having them.
+ * Entry: the animation, the skeleton. Nothing is done if the matrices are there already.
+ * Exit: nothing. */
+/* @implements 0x006842C2 ff7 StoreAnimationMatrices */
+void StoreAnimationMatrices(SkeletonAnimation *animation, int skeleton)
 {
-    int local_4i;
+    int frameIndex;
 
-    if (arg0 && (arg1 && !*(int *)((char *)arg0 + 24))) {
-        *(int *)((char *)arg0 + 28) = (int)func_0065FA29(*(int *)((char *)arg0 + 4) * (*(int *)((char *)arg0 + 8) + 1), 64, "C:\\lib\\src\\polygon\\anm.cpp", 0x404);
-        if (*(int *)((char *)arg0 + 28)) {
-            for (local_4i = 0; local_4i < *(int *)((char *)arg0 + 4); local_4i++) {
-                func_006840A0(local_4i, (S_006840A0_C *)arg0, arg1);
+    if (animation && (skeleton && !*(int *)((char *)animation + 24))) {
+        *(int *)((char *)animation + 28) = (int)AllocateClearedMemory(*(int *)((char *)animation + 4) * (*(int *)((char *)animation + 8) + 1), 64, "C:\\lib\\src\\polygon\\anm.cpp", 0x404);
+        if (*(int *)((char *)animation + 28)) {
+            for (frameIndex = 0; frameIndex < *(int *)((char *)animation + 4); frameIndex++) {
+                StoreFrameMatrices(frameIndex, animation, skeleton);
             }
-            arg0->f18 = 1e-45f;
+            animation->hasMatrices = 1;
         }
     }
 }
 
-/* @draft 0x00684356 ff7 func_00684356 */
-void func_00684356(S_00684356_8 *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Draws the polygon set of every part of a skeleton.
+ * HOW: Goes through the bones and their parts and leaves out parts without a model.
+ * Entry: the skeleton or 0, the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00684356 ff7 DrawSkeletonParts */
+void DrawSkeletonParts(Skeleton *skeleton, GraphicsState *graphics)
 {
-    int local_14i;
-    int local_10d;
-    S_00684356_mC *local_Cf;
-    int local_8f;
-    S_00684356_m4 *local_4i;
+    int ownPolygonSet;
+    int partIndex;
+    SkeletonPart *part;
+    int boneIndex;
+    SkeletonPartsBone *bone;
 
-    if (arg0) {
-        local_4i = arg0->f14;
-        for (local_8f = 0; local_8f < arg0->f10; local_8f++) {
-            if (local_4i->f10 > 0 && (local_Cf = local_4i->f18) != 0) {
-                for (local_10d = 0; local_10d < local_4i->f10; local_10d++) {
-                    if (local_Cf->f04) {
-                        local_14i = local_Cf->f04->f04;
-                        func_0066083E(local_14i, arg1);
+    if (skeleton) {
+        bone = skeleton->bones;
+        for (boneIndex = 0; boneIndex < skeleton->boneCount; boneIndex++) {
+            if (bone->partCount > 0 && (part = bone->parts) != 0) {
+                for (partIndex = 0; partIndex < bone->partCount; partIndex++) {
+                    if (part->model) {
+                        ownPolygonSet = part->model->polygonSet;
+                        DrawPolygonSet(ownPolygonSet, graphics);
                     }
-                    local_Cf++;
+                    part++;
                 }
             }
-            local_4i++;
+            bone++;
         }
     }
 }
 
-/* @draft 0x00684403 ff7 func_00684403 */
-void func_00684403(int arg0, S_00684403_C *arg1)
+/* WHAT IT DOES: Multiplies the vertex colours of every part of a skeleton by a colour.
+ * HOW: Goes through the bones and their parts and leaves out parts without a model.
+ * Entry: the colour, the skeleton or 0.
+ * Exit: nothing. */
+/* @implements 0x00684403 ff7 MultiplySkeletonColour */
+void MultiplySkeletonColour(int colour, MultipliedSkeleton *skeleton)
 {
-    S_00428FFC_mC *local_14i;
-    int local_10d;
-    S_00684403_mC *local_Cf;
-    int local_8f;
-    S_00684403_m4 *local_4i;
+    int ownPolygonSet;
+    int partIndex;
+    MultipliedPart *part;
+    int boneIndex;
+    MultipliedBone *bone;
 
-    if (arg1) {
-        local_4i = arg1->f14;
-        for (local_8f = 0; local_8f < arg1->f10; local_8f++) {
-            if (local_4i->f10 > 0 && (local_Cf = local_4i->f18) != 0) {
-                for (local_10d = 0; local_10d < local_4i->f10; local_10d++) {
-                    if (local_Cf->f04) {
-                        local_14i = local_Cf->f04->f04;
-                        func_0068CC89(arg0, local_14i);
+    if (skeleton) {
+        bone = skeleton->bones;
+        for (boneIndex = 0; boneIndex < skeleton->boneCount; boneIndex++) {
+            if (bone->partCount > 0 && (part = bone->parts) != 0) {
+                for (partIndex = 0; partIndex < bone->partCount; partIndex++) {
+                    if (part->model) {
+                        ownPolygonSet = part->model->polygonSet;
+                        MultiplyPolygonSetColour(colour, (DrawnPolygonSet *)ownPolygonSet);
                     }
-                    local_Cf++;
+                    part++;
                 }
             }
-            local_4i++;
+            bone++;
         }
     }
 }
 
-/* @draft 0x006844B0 ff7 func_006844B0 */
-void func_006844B0(int arg0, S_00428FFC_mC *arg1, int arg2)
+/* WHAT IT DOES: Adds a colour to the vertex colours of every part of a skeleton.
+ * HOW: Goes through the bones and their parts and leaves out parts without a model.
+ * Entry: the colour, the skeleton or 0, one value that is not used.
+ * Exit: nothing. */
+/* @implements 0x006844B0 ff7 AddSkeletonColour */
+void AddSkeletonColour(int colour, int skeleton, int unusedValue)
 {
-    S_00428FFC_mC *local_14i;
-    int local_10d;
-    S_00428FFC_mC *local_Cf;
-    int local_8f;
-    S_00428FFC_mC *local_4i;
+    int ownPolygonSet;
+    int partIndex;
+    int part;
+    int boneIndex;
+    int bone;
 
-    if (arg1) {
-        local_4i = (S_00428FFC_mC *)*(int *)((char *)arg1 + 20);
-        for (local_8f = 0; local_8f < *(int *)((char *)arg1 + 16); local_8f++) {
-            if (*(int *)((char *)local_4i + 16) > 0 && (local_Cf = (S_00428FFC_mC *)*(int *)((char *)local_4i + 24)) != 0) {
-                for (local_10d = 0; local_10d < *(int *)((char *)local_4i + 16); local_10d++) {
-                    if (*(int *)((char *)local_Cf + 4)) {
-                        local_14i = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_Cf + 4) + 4);
-                        func_0068CD7F(arg0, local_14i);
+    if (skeleton) {
+        bone = *(int *)((char *)skeleton + 20);
+        for (boneIndex = 0; boneIndex < *(int *)((char *)skeleton + 16); boneIndex++) {
+            if (*(int *)((char *)bone + 16) > 0 && (part = *(int *)((char *)bone + 24)) != 0) {
+                for (partIndex = 0; partIndex < *(int *)((char *)bone + 16); partIndex++) {
+                    if (*(int *)((char *)part + 4)) {
+                        ownPolygonSet = *(int *)((char *)*(int *)((char *)part + 4) + 4);
+                        AddPolygonSetColour(colour, (DrawnPolygonSet *)ownPolygonSet);
                     }
-                    *(int *)&local_Cf += 8;
+                    *(&part) += 8;
                 }
             }
-            *(int *)&local_4i += 28;
+            *(&bone) += 28;
         }
     }
 }
 
-/* @draft 0x0068455D ff7 func_0068455D */
-void func_0068455D(S_00428FFC_mC *arg0, int arg1)
+/* WHAT IT DOES: Gives every part of a skeleton its kept vertex colours back.
+ * HOW: Goes through the bones and their parts and leaves out parts without a model.
+ * Entry: the skeleton or 0, one value that is not used.
+ * Exit: nothing. */
+/* @implements 0x0068455D ff7 RestoreSkeletonColours */
+void RestoreSkeletonColours(int skeleton, int unusedValue)
 {
-    S_00428FFC_mC *local_14i;
-    int local_10d;
-    S_00428FFC_mC *local_Cf;
-    int local_8f;
-    S_00428FFC_mC *local_4i;
+    int ownPolygonSet;
+    int partIndex;
+    int part;
+    int boneIndex;
+    int bone;
 
-    if (arg0) {
-        local_4i = (S_00428FFC_mC *)*(int *)((char *)arg0 + 20);
-        for (local_8f = 0; local_8f < *(int *)((char *)arg0 + 16); local_8f++) {
-            if (*(int *)((char *)local_4i + 16) > 0 && (local_Cf = (S_00428FFC_mC *)*(int *)((char *)local_4i + 24)) != 0) {
-                for (local_10d = 0; local_10d < *(int *)((char *)local_4i + 16); local_10d++) {
-                    if (*(int *)((char *)local_Cf + 4)) {
-                        local_14i = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_Cf + 4) + 4);
-                        func_0068CE59(local_14i);
+    if (skeleton) {
+        bone = *(int *)((char *)skeleton + 20);
+        for (boneIndex = 0; boneIndex < *(int *)((char *)skeleton + 16); boneIndex++) {
+            if (*(int *)((char *)bone + 16) > 0 && (part = *(int *)((char *)bone + 24)) != 0) {
+                for (partIndex = 0; partIndex < *(int *)((char *)bone + 16); partIndex++) {
+                    if (*(int *)((char *)part + 4)) {
+                        ownPolygonSet = *(int *)((char *)*(int *)((char *)part + 4) + 4);
+                        RestorePolygonSetColours(ownPolygonSet);
                     }
-                    *(int *)&local_Cf += 8;
+                    *(&part) += 8;
                 }
             }
-            *(int *)&local_4i += 28;
+            *(&bone) += 28;
         }
     }
 }
 
-/* @draft 0x00684603 ff7 func_00684603 */
-void func_00684603(S_0042F358_m48 *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Gives every part of a skeleton a colour effect and applies it.
+ * HOW: Goes through the bones and their parts and leaves out parts without a model.
+ * Entry: the effect, the skeleton or 0.
+ * Exit: nothing. */
+/* @implements 0x00684603 ff7 SetSkeletonColourEffect */
+void SetSkeletonColourEffect(ModelDrawState *effect, Skeleton *skeleton)
 {
-    S_00428FFC_mC *local_18;
-    int local_14g;
-    S_00428FFC_mC *local_10e;
-    int local_Cg;
-    S_00428FFC_mC *local_8g;
-    S_0040AA70_m8 *local_4i;
+    int ownPolygonSet;
+    int partIndex;
+    int part;
+    int boneIndex;
+    int thisBone;
+    GraphicsState *graphicsState;
 
-    if (arg1) {
-        local_4i = func_00675C8B();
-        local_8g = (S_00428FFC_mC *)*(int *)((char *)arg1 + 20);
-        for (local_Cg = 0; local_Cg < *(int *)((char *)arg1 + 16); local_Cg++) {
-            if (*(int *)((char *)local_8g + 16) > 0 && (local_10e = (S_00428FFC_mC *)*(int *)((char *)local_8g + 24)) != 0) {
-                for (local_14g = 0; local_14g < *(int *)((char *)local_8g + 16); local_14g++) {
-                    if (*(int *)((char *)local_10e + 4)) {
-                        local_18 = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_10e + 4) + 4);
-                        func_0068BDEF(arg0, local_18);
+    if (skeleton) {
+        graphicsState = GetGraphicsState();
+        thisBone = *(int *)((char *)skeleton + 20);
+        for (boneIndex = 0; boneIndex < *(int *)((char *)skeleton + 16); boneIndex++) {
+            if (*(int *)((char *)thisBone + 16) > 0 && (part = *(int *)((char *)thisBone + 24)) != 0) {
+                for (partIndex = 0; partIndex < *(int *)((char *)thisBone + 16); partIndex++) {
+                    if (*(int *)((char *)part + 4)) {
+                        ownPolygonSet = *(int *)((char *)*(int *)((char *)part + 4) + 4);
+                        ApplyPolygonSetEffect(effect, (DrawnPolygonSet *)ownPolygonSet);
                     }
-                    *(int *)&local_10e += 8;
+                    *(&part) += 8;
                 }
             }
-            *(int *)&local_8g += 28;
+            *(&thisBone) += 28;
         }
     }
 }
 
-/* @draft 0x006846B8 ff7 func_006846B8 */
-void func_006846B8(int arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Calls a routine for the polygon set of every part of a skeleton.
+ * HOW: The routine gets the value that is handed on and the polygon set.
+ * Entry: the value to hand on, the routine, the skeleton or 0.
+ * Exit: nothing. */
+/* @implements 0x006846B8 ff7 ForEachSkeletonPart */
+void ForEachSkeletonPart(int passedValue, int routine, Skeleton *skeleton)
 {
-    S_00428FFC_mC *local_18;
-    int local_14g;
-    S_00428FFC_mC *local_10e;
-    int local_Cg;
-    S_00428FFC_mC *local_8g;
-    S_0040AA70_m8 *local_4i;
+    int ownPolygonSet;
+    int partIndex;
+    int part;
+    int boneIndex;
+    int thisBone;
+    GraphicsState *graphicsState;
 
-    if (arg2) {
-        local_4i = func_00675C8B();
-        local_8g = (S_00428FFC_mC *)*(int *)((char *)arg2 + 20);
-        for (local_Cg = 0; local_Cg < *(int *)((char *)arg2 + 16); local_Cg++) {
-            if (*(int *)((char *)local_8g + 16) > 0 && (local_10e = (S_00428FFC_mC *)*(int *)((char *)local_8g + 24)) != 0) {
-                for (local_14g = 0; local_14g < *(int *)((char *)local_8g + 16); local_14g++) {
-                    if (*(int *)((char *)local_10e + 4)) {
-                        local_18 = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_10e + 4) + 4);
-                        ((int (*)(int, int))arg1)(arg0, (int)local_18);
+    if (skeleton) {
+        graphicsState = GetGraphicsState();
+        thisBone = *(int *)((char *)skeleton + 20);
+        for (boneIndex = 0; boneIndex < *(int *)((char *)skeleton + 16); boneIndex++) {
+            if (*(int *)((char *)thisBone + 16) > 0 && (part = *(int *)((char *)thisBone + 24)) != 0) {
+                for (partIndex = 0; partIndex < *(int *)((char *)thisBone + 16); partIndex++) {
+                    if (*(int *)((char *)part + 4)) {
+                        ownPolygonSet = *(int *)((char *)*(int *)((char *)part + 4) + 4);
+                        ((int (*)(int, int))routine)(passedValue, ownPolygonSet);
                     }
-                    *(int *)&local_10e += 8;
+                    *(&part) += 8;
                 }
             }
-            *(int *)&local_8g += 28;
+            *(&thisBone) += 28;
         }
     }
 }
 
-/* @draft 0x0068476B ff7 func_0068476B */
-void func_0068476B(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Keeps the present vertex colours of every part of a skeleton as the ones to
+ *      restore.
+ * HOW: Calls the routine for one polygon set for all parts.
+ * Entry: the skeleton or 0.
+ * Exit: nothing. */
+/* @implements 0x0068476B ff7 KeepSkeletonColours */
+void KeepSkeletonColours(int skeleton)
 {
-    int local_4i;
+    int passedValue;
 
-    local_4i = 0;
-    func_006846B8(local_4i, (int)func_0068478F, arg0);
+    passedValue = 0;
+    ForEachSkeletonPart(passedValue, (int)KeepSkeletonPartColours, (Skeleton *)skeleton);
 }
 
-/* @draft 0x0068478F ff7 func_0068478F */
-void func_0068478F(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Keeps the present vertex colours of one part of a skeleton.
+ * HOW: Hands the polygon set on.
+ * Entry: a value that is not used, the polygon set.
+ * Exit: nothing. */
+/* @implements 0x0068478F ff7 KeepSkeletonPartColours */
+void KeepSkeletonPartColours(int unusedValue, int polygonSet)
 {
-    func_0068CE96(arg1);
+    KeepPolygonSetColours(polygonSet);
 }

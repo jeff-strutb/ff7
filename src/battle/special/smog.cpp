@@ -1,287 +1,334 @@
 #include "game.h"
 
-/* @draft 0x00540A80 ff7 func_00540A80 */
-void func_00540A80(void)
+/* WHAT IT DOES: Loads the pictures of the enemy attack that blows smog at the target.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the ten files of the folder SPECIAL/SMOG with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the smog is loaded. */
+/* @implements 0x00540A80 ff7 LoadSmogEffect */
+void LoadSmogEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B5C2E8) {
-        local_E4o = 10;
-        local_4i = (S_00428FFC_mC *)D_0089A078;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/SMOG", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5C2E8, local_18e);
+    if (battleResources && !smogSet) {
+        myDrawingCount = 10;
+        drawings = smogFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/SMOG", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&smogSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00540B10 ff7 func_00540B10 */
-void func_00540B10(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that blows smog at the target.
+ * HOW: Loads the pictures and starts the attack.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00540B10 ff7 StartSmogEffect */
+void StartSmogEffect(int targets, int attacker)
 {
-    func_00540A80();
-    func_00540B2A(arg0, arg1);
+    LoadSmogEffect();
+    StartSmogOnTargets(targets, attacker);
 }
 
-/* @draft 0x00540B2A ff7 func_00540B2A */
-void func_00540B2A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the smog for every target, with its sound.
+ * HOW: Starts one attack for each target, four frames apart.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00540B2A ff7 StartSmogOnTargets */
+void StartSmogOnTargets(int targets, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_00540B5A);
-    func_00430CA2(138, arg1, 64);
+    ForEachTarget(targets, attacker, 4, (int)StartSmogOnTarget);
+    PlayBattleSoundAtActor(138, attacker, 64);
 }
 
-/* @draft 0x00540B5A ff7 func_00540B5A */
-void func_00540B5A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the smog for one target.
+ * HOW: Notes a point on the attacker and the middle of the target.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00540B5A ff7 StartSmogOnTarget */
+void StartSmogOnTarget(int target, int attacker)
 {
-    S_00540B5A_m4 *local_4i;
+    ShownEffectTask *newTask;
 
-    local_4i = (S_00540B5A_m4 *)(func_005BEBC0((int)func_00540BD0) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f18 = arg0;
+    newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunSmogEffect)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)newTask + 4));
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)newTask + 12));
+    newTask->valueD = target;
 }
 
-/* @draft 0x00540BD0 ff7 func_00540BD0 */
-void func_00540BD0(void)
+/* WHAT IT DOES: Directs the smog from the attacker to the hit.
+ * HOW: Frame 0 starts six puffs in a row before the attacker, 300 apart, that fly towards the
+ *      target. Frame 8 shows one burst and four explosions at the target and blows twelve
+ *      swaying clouds out in random directions. Frames 9 to 27 show two electric sparks a
+ *      frame. Frame 25 shows the hit. Ends on frame 30; halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00540BD0 ff7 RunSmogEffect */
+void RunSmogEffect(void)
 {
-    int unused_4C;
-    s16 local_48g[2];
-    s16 local_44e;
-    S_00540BD0_m40 *local_40g;
-    int unused_3Cb;
-    s16 local_38a;
-    s16 local_34p[2];
-    s16 local_30a;
-    S_00540BD0_m2C *local_2Cb;
-    int unused_28g;
-    int local_24m[9];
+    int ownUnused;
+    s16 step[2];
+    s16 stepLength;
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    s16 ownWay[2];
+    s16 wayZ;
+    MovingEffectTask *ownTask;
+    int unused;
+    int theTurnMatrix[9];
 
-    local_2Cb = (S_00540BD0_m2C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_2Cb->f02) {
-            local_34p[0] = local_2Cb->f0C - local_2Cb->f04;
-            local_34p[1] = local_2Cb->f0E - local_2Cb->f06;
-            local_30a = local_2Cb->f10 - local_2Cb->f08;
-            func_005D2B8F((P_00A76A1C *)(int)local_34p, (S_005D2B8F_C *)(int)local_24m);
-            local_48g[0] = 0;
-            local_48g[1] = 0;
-            local_44e = 300;
-            func_006617FF((S_005D2B8F_C *)(int)local_24m, (P_009E5084 *)(int)local_48g, (P_00BADF18 *)(int)local_48g);
-            for (local_38a = 0; local_38a < 6; local_38a++) {
-                local_40g = (S_00540BD0_m40 *)(func_005BEBC0((int)func_00541649) * 32 + (int)&D_00BECDC8[0].f00);
-                local_40g->f0C = local_34p[0] / 14;
-                local_40g->f0E = local_34p[1] / 14;
-                local_40g->f10 = local_30a / 14;
-                local_40g->f04 = local_2Cb->f04 + local_48g[0] * (6 - local_38a);
-                local_40g->f06 = local_2Cb->f06 + local_48g[1] * (6 - local_38a);
-                local_40g->f08 = local_2Cb->f08 + local_44e * (6 - local_38a);
-                local_40g->f14 = local_38a;
+        if (!ownTask->frame) {
+            ownWay[0] = ownTask->stepX - ownTask->x;
+            ownWay[1] = ownTask->stepY - ownTask->y;
+            wayZ = ownTask->stepZ - ownTask->z;
+            BuildDirectionMatrix((PsxMatrix *)ownWay, (PsxMatrix *)theTurnMatrix);
+            step[0] = 0;
+            step[1] = 0;
+            stepLength = 300;
+            PsxApplyMatrixSV((PsxMatrix *)theTurnMatrix, (EffectScratchVector *)step, (PointWork *)step);
+            for (i = 0; i < 6; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSmogPuff)];
+                child->stepX = ownWay[0] / 14;
+                child->stepY = ownWay[1] / 14;
+                child->stepZ = wayZ / 14;
+                child->x = ownTask->x + step[0] * (6 - i);
+                child->y = ownTask->y + step[1] * (6 - i);
+                child->z = ownTask->z + stepLength * (6 - i);
+                child->valueC = i;
             }
         }
-        if (local_2Cb->f02 == 8) {
-            local_40g = (S_00540BD0_m40 *)(func_005BEBC0((int)func_00541123) * 32 + (int)&D_00BECDC8[0].f00);
-            local_40g->f04 = local_2Cb->f0C + rand() % 600 + (-300);
-            local_40g->f06 = local_2Cb->f0E + rand() % 600 + (-300);
-            local_40g->f08 = local_2Cb->f10 + rand() % 600 + (-300);
-            local_40g->f16 = 1;
-            for (local_38a = 0; local_38a < 4; local_38a++) {
-                local_40g = (S_00540BD0_m40 *)(func_005BEBC0((int)func_00541123) * 32 + (int)&D_00BECDC8[0].f00);
-                local_40g->f04 = local_2Cb->f0C + rand() % 0x4b0 + (-600);
-                local_40g->f06 = local_2Cb->f0E + rand() % 0x4b0 + (-600);
-                local_40g->f08 = local_2Cb->f10 + rand() % 0x4b0 + (-600);
-                local_40g->f16 = 0;
+        if (ownTask->frame == 8) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSmogBurst)];
+            child->x = ownTask->stepX + rand() % 600 + (-300);
+            child->y = ownTask->stepY + rand() % 600 + (-300);
+            child->z = ownTask->stepZ + rand() % 600 + (-300);
+            child->stepC = 1;
+            for (i = 0; i < 4; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSmogBurst)];
+                child->x = ownTask->stepX + rand() % 0x4b0 + (-600);
+                child->y = ownTask->stepY + rand() % 0x4b0 + (-600);
+                child->z = ownTask->stepZ + rand() % 0x4b0 + (-600);
+                child->stepC = 0;
             }
-            for (local_38a = 0; local_38a < 12; local_38a++) {
-                local_40g = (S_00540BD0_m40 *)(func_005BEBC0((int)func_0054123C) * 32 + (int)&D_00BECDC8[0].f00);
-                local_40g->f04 = local_2Cb->f0C;
-                local_40g->f06 = local_2Cb->f0E;
-                local_40g->f08 = local_2Cb->f10;
-                local_48g[0] = 0;
-                local_48g[1] = 0;
-                local_44e = 200;
-                local_34p[0] = rand() % 0x1000;
-                local_34p[1] = rand() % 0x1000;
-                local_30a = 0;
-                func_00662598((P_009E5084 *)(int)local_34p, (S_005D2B8F_C *)(int)local_24m);
-                func_006617FF((S_005D2B8F_C *)(int)local_24m, (P_009E5084 *)(int)local_48g, (P_00BADF18 *)((int)local_40g + 12));
-                local_40g->f16 = 0;
+            for (i = 0; i < 12; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSmogCloud)];
+                child->x = ownTask->stepX;
+                child->y = ownTask->stepY;
+                child->z = ownTask->stepZ;
+                step[0] = 0;
+                step[1] = 0;
+                stepLength = 200;
+                ownWay[0] = rand() % 0x1000;
+                ownWay[1] = rand() % 0x1000;
+                wayZ = 0;
+                PsxRotMatrixYXZ((EffectScratchVector *)ownWay, (PsxMatrix *)theTurnMatrix);
+                PsxApplyMatrixSV((PsxMatrix *)theTurnMatrix, (EffectScratchVector *)step, (PointWork *)((int)child + 12));
+                child->stepC = 0;
             }
         }
-        if (local_2Cb->f02 > 8 && local_2Cb->f02 < 28) {
-            local_40g = (S_00540BD0_m40 *)(func_005BEBC0((int)func_00541123) * 32 + (int)&D_00BECDC8[0].f00);
-            local_40g->f04 = local_2Cb->f0C + rand() % 1000 + (-500);
-            local_40g->f06 = local_2Cb->f0E + rand() % 1000 + (-500);
-            local_40g->f08 = local_2Cb->f10 + rand() % 1000 + (-500);
-            local_40g->f16 = 6;
-            local_40g = (S_00540BD0_m40 *)(func_005BEBC0((int)func_00541123) * 32 + (int)&D_00BECDC8[0].f00);
-            local_40g->f04 = local_2Cb->f0C + rand() % 1000 + (-500);
-            local_40g->f06 = local_2Cb->f0E + rand() % 1000 + (-500);
-            local_40g->f08 = local_2Cb->f10 + rand() % 1000 + (-500);
-            local_40g->f16 = rand() % 4 + 2;
+        if (ownTask->frame > 8 && ownTask->frame < 28) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSmogBurst)];
+            child->x = ownTask->stepX + rand() % 1000 + (-500);
+            child->y = ownTask->stepY + rand() % 1000 + (-500);
+            child->z = ownTask->stepZ + rand() % 1000 + (-500);
+            child->stepC = 6;
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSmogBurst)];
+            child->x = ownTask->stepX + rand() % 1000 + (-500);
+            child->y = ownTask->stepY + rand() % 1000 + (-500);
+            child->z = ownTask->stepZ + rand() % 1000 + (-500);
+            child->stepC = rand() % 4 + 2;
         }
-        if (local_2Cb->f02 == 25) {
-            func_005C00C8(local_2Cb->f18);
+        if (ownTask->frame == 25) {
+            ShowTargetHit(ownTask->valueD);
         }
-        local_2Cb->f02++;
-        if (local_2Cb->f02 == 30) {
-            local_2Cb->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 30) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00541123 ff7 func_00541123 */
-void func_00541123(void)
+/* WHAT IT DOES: Draws one burst, explosion or spark at the target of the smog.
+ * HOW: The kind picks one of seven sprites and its size; the last kind uses a shared texture of
+ *      the battle. The task ends after the last frame of the sprite.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00541123 ff7 DrawSmogBurst */
+void DrawSmogBurst(void)
 {
-    S_00541123_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_00541123_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), D_0089A150[local_4i->f16], 0);
-    D_0089A14C = local_4i->f02;
-    D_0089A140 = func_00688985(D_0089A160[local_4i->f16], D_00B5C2E8);
-    if (local_4i->f16 != 6) {
-        D_0089A144 = func_00688945(D_0089A160[local_4i->f16], D_00B5C2E8);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), smogBurstSizes[task->stepC], 0);
+    smogBurstFrame = task->frame;
+    smogBurstAnimation = GetSecondOfSet(smogBurstSprites[task->stepC], smogSet);
+    if (task->stepC != 6) {
+        smogBurstTexture = GetSpriteOfSet(smogBurstSprites[task->stepC], smogSet);
     } else {
-        D_0089A144 = func_00428470(3, D_0099F688);
+        smogBurstTexture = GetBattleTexture(3, battleResources);
     }
-    D_00B5C2E4 = func_005D1F6B((S_005D1F6B_8 *)&D_0089A140, D_00BD27D8 + 112, 12, D_00B5C2E4);
-    if (!D_00DB2454 && D_0089A140) {
-        local_4i->f02++;
-        if (local_4i->f02 == D_0089A140->f00->f04) {
-            local_4i->f00 = 0xffff;
+    smogPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&smogBurstAnimation, battleOrderingTable + 112, 12, smogPacketPointer);
+    if (!battlePaused && smogBurstAnimation) {
+        task->frame++;
+        if (task->frame == smogBurstAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0054123C ff7 func_0054123C */
-void func_0054123C(void)
+/* WHAT IT DOES: Draws one swaying cloud of smog that is blown out of the target.
+ * HOW: The cloud loses an eighth of its speed and gets darker by six on every frame. The wave
+ *      in it runs on even while the battle is paused. Ends after 20 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054123C ff7 DrawSmogCloud */
+void DrawSmogCloud(void)
 {
-    S_0054123C_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_0054123C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1800, 0);
-    func_00666D40();
-    func_00541386(8, local_4i->f16, 800, 120 - local_4i->f02 * 6);
-    local_4i->f16 += 256;
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1800, 0);
+    UpdateGteMatrices();
+    DrawSmogRibbon(8, task->stepC, 800, 120 - task->frame * 6);
+    task->stepC += 256;
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0C -= local_4i->f0C / 8;
-        local_4i->f0E -= local_4i->f0E / 8;
-        local_4i->f10 -= local_4i->f10 / 8;
-        local_4i->f02++;
-        if (local_4i->f02 == 20) {
-            local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->stepX -= task->stepX / 8;
+        task->stepY -= task->stepY / 8;
+        task->stepZ -= task->stepZ / 8;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00541386 ff7 func_00541386 */
-void func_00541386(s16 arg0, s16 arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Draws a square picture as eight strips that sway like a wave.
+ * HOW: Each strip has its left and right edges moved by the sine of its place in the wave, so
+ *      that the strips join. The corners go from -64 to 64 and are then taken eight times as
+ *      large. A strip behind the camera is left out. The flag for blending is set in the first
+ *      packet before its colour word is written, which already holds it.
+ * Entry: how far the wave goes, where it starts, how much it moves on per strip, and the
+ *        brightness.
+ * Exit: the packet pointer of the smog is set. */
+/* @implements 0x00541386 ff7 DrawSmogRibbon */
+void DrawSmogRibbon(s16 swing, s16 phase, s16 phaseStep, s16 brightness)
 {
-    P_00824EA0 *local_4Cl;
-    int local_48j;
-    int local_44g;
-    s16 local_40i;
-    S_00541386_m3C *local_3Ci;
-    s16 local_38f[2];
-    s16 local_34g;
-    s16 local_30d[2];
-    s16 local_2Ch;
-    s16 local_28b;
-    s16 local_24c[2];
-    s16 local_20p;
-    s16 local_1Cc[2];
-    s16 local_18a;
-    int local_14n;
-    s16 local_10o;
-    s16 local_Ck;
-    int local_8i;
-    s16 local_4i;
+    DrawingList *drawing;
+    int flag;
+    int depthKept;
+    s16 onePaletteWord;
+    PsxTexturedQuad *myPacket;
+    s16 cornerD[2];
+    s16 cornerDZNow;
+    s16 lowLeft[2];
+    s16 theCornerCZ;
+    s16 theStrip;
+    s16 cornerB[2];
+    s16 curCornerBZ;
+    s16 theCornerA[2];
+    s16 topLeftZ;
+    int colourWord;
+    s16 pageNow;
+    s16 thisLowShift;
+    int interpolation;
+    s16 topShift;
 
-    local_14n = arg3 << 16 | 0x2e000000 | arg3 * 256 | arg3;
-    local_10o = 0;
-    local_40i = 0x78c8;
-    local_3Ci = (S_00541386_m3C *)func_00666D07();
-    *(u8 *)((char *)local_3Ci + 7) |= 2;
-    local_3Ci->f00 = local_3Ci->f00 & 0xffffff | 0x9000000;
-    *(u8 *)((char *)local_3Ci + 7) = 44;
-    local_4Cl = func_00688945(9, D_00B5C2E8);
-    if (local_4Cl) {
-        func_00666D6A(11, 1, (S_00428FFC_mC *)local_4Cl);
+    colourWord = brightness << 16 | 0x2e000000 | brightness * 256 | brightness;
+    pageNow = 0;
+    onePaletteWord = 0x78c8;
+    myPacket = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    *(u8 *)((char *)myPacket + 7) |= 2;
+    myPacket->tag = myPacket->tag & 0xffffff | 0x9000000;
+    *(u8 *)((char *)myPacket + 7) = 44;
+    drawing = GetSpriteOfSet(9, smogSet);
+    if (drawing) {
+        SetPrimitiveSprite(11, 1, (int)drawing);
     }
-    for (local_28b = 0; local_28b < 8; local_28b++) {
-        local_4i = func_00661FF8(arg1 + local_28b * arg2) * arg0 >> 12;
-        local_Ck = func_00661FF8(arg1 + (local_28b + 1) * arg2) * arg0 >> 12;
-        local_1Cc[0] = local_4i - 64;
-        local_24c[0] = local_4i + 64;
-        local_30d[0] = local_Ck - 64;
-        local_38f[0] = local_Ck + 64;
-        local_24c[1] = local_28b * 128 / 8 - 64;
-        local_1Cc[1] = local_24c[1];
-        local_38f[1] = (local_28b + 1) * 128 / 8 - 64;
-        local_30d[1] = local_38f[1];
-        local_1Cc[0] <<= 3;
-        local_24c[0] <<= 3;
-        local_30d[0] <<= 3;
-        local_38f[0] <<= 3;
-        local_1Cc[1] <<= 3;
-        local_24c[1] <<= 3;
-        local_30d[1] <<= 3;
-        local_38f[1] <<= 3;
-        local_34g = 0;
-        local_2Ch = local_34g;
-        local_20p = local_2Ch;
-        local_18a = local_20p;
-        local_44g = func_006679A5((P_00A2AB88 *)(int)local_1Cc, (S_006672BF_C *)(int)local_24c, (S_006672BF_10 *)(int)local_30d, (S_006672BF_14 *)(int)local_38f, (int)&local_8i, (int *)(int)&local_48j);
-        if (local_44g > 0) {
-            local_3Ci->f00 = 0x9000000;
-            local_3Ci->f04 = local_14n;
-            local_3Ci->f1C = 0;
-            local_3Ci->f0C = 0;
-            local_3Ci->f24 = 128;
-            local_3Ci->f14 = 128;
-            local_3Ci->f15 = local_28b * 128 / 8;
-            local_3Ci->f0D = local_3Ci->f15;
-            local_3Ci->f25 = (local_28b + 1) * 128 / 8;
-            local_3Ci->f1D = local_3Ci->f25;
-            local_3Ci->f16 = local_10o;
-            local_3Ci->f0E = local_40i;
-            func_00669EEE((S_00669EEE_m64 *)local_3Ci);
+    for (theStrip = 0; theStrip < 8; theStrip++) {
+        topShift = PsxSin(phase + theStrip * phaseStep) * swing >> 12;
+        thisLowShift = PsxSin(phase + (theStrip + 1) * phaseStep) * swing >> 12;
+        theCornerA[0] = topShift - 64;
+        cornerB[0] = topShift + 64;
+        lowLeft[0] = thisLowShift - 64;
+        cornerD[0] = thisLowShift + 64;
+        cornerB[1] = theStrip * 128 / 8 - 64;
+        theCornerA[1] = cornerB[1];
+        cornerD[1] = (theStrip + 1) * 128 / 8 - 64;
+        lowLeft[1] = cornerD[1];
+        theCornerA[0] <<= 3;
+        cornerB[0] <<= 3;
+        lowLeft[0] <<= 3;
+        cornerD[0] <<= 3;
+        theCornerA[1] <<= 3;
+        cornerB[1] <<= 3;
+        lowLeft[1] <<= 3;
+        cornerD[1] <<= 3;
+        cornerDZNow = 0;
+        theCornerCZ = cornerDZNow;
+        curCornerBZ = theCornerCZ;
+        topLeftZ = curCornerBZ;
+        depthKept = PsxRotAverage4Again((QuadCorners *)theCornerA, (SmokeEffectTask *)cornerB, (TrailEdge *)lowLeft, (SmokeEffectTask *)cornerD, (int)&interpolation, &flag);
+        if (depthKept > 0) {
+            myPacket->tag = 0x9000000;
+            myPacket->colour = colourWord;
+            myPacket->u2 = 0;
+            myPacket->u0 = 0;
+            myPacket->u3 = 128;
+            myPacket->u1 = 128;
+            myPacket->v1 = theStrip * 128 / 8;
+            myPacket->v0 = myPacket->v1;
+            myPacket->v3 = (theStrip + 1) * 128 / 8;
+            myPacket->v2 = myPacket->v3;
+            myPacket->texturePage = pageNow;
+            myPacket->palette = onePaletteWord;
+            DrawPsxPrimitive((PsxPacket *)myPacket);
         }
     }
-    D_00B5C2E4 = (S_0044246C_m50 *)local_3Ci;
+    smogPacketPointer = (PsxTexturedPacket *)myPacket;
 }
 
-/* @draft 0x00541649 ff7 func_00541649 */
-void func_00541649(void)
+/* WHAT IT DOES: Draws one puff of smog on its way to the target.
+ * HOW: Its place in the row gives its size. The puff gets darker by four a frame and ends after
+ *      eight frames, before it reaches the target.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00541649 ff7 DrawSmogPuff */
+void DrawSmogPuff(void)
 {
-    S_00541649_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00541649_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089A180 = func_00688985(0, D_00B5C2E8);
-    D_0089A184 = func_00688945(0, D_00B5C2E8);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), D_0089A190[local_4i->f14] * 6 >> 2, 0);
-    D_0089A18A = 128 - local_4i->f02 * 4;
-    D_0089A189 = D_0089A18A;
-    D_0089A188 = D_0089A189;
-    D_00B5C2E4 = func_005D1F6B((S_005D1F6B_8 *)&D_0089A180, D_00BD27D8 + 112, 12, D_00B5C2E4);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    smogPuffAnimation = GetSecondOfSet(0, smogSet);
+    smogPuffTexture = GetSpriteOfSet(0, smogSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), smogPuffSizes[task->valueC] * 6 >> 2, 0);
+    smogPuffBlue = 128 - task->frame * 4;
+    smogPuffGreen = smogPuffBlue;
+    smogPuffRed = smogPuffGreen;
+    smogPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&smogPuffAnimation, battleOrderingTable + 112, 12, smogPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f02++;
-        if (local_4i->f02 == 8) {
-            local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->frame++;
+        if (task->frame == 8) {
+            task->state = 0xffff;
         }
     }
 }

@@ -1,99 +1,129 @@
 #include "game.h"
 
-/* @draft 0x005396E0 ff7 func_005396E0 */
-void func_005396E0(void)
+/* WHAT IT DOES: Loads the drawings of the crackle of destruction: 2 sprites from the folder
+ *      SPECIAL/HAKAI.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x005396E0 ff7 LoadDestructionCrackleDrawings */
+void LoadDestructionCrackleDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B5672C) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_00899280;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/HAKAI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5672C, local_18e);
+    if (battleResources && !destructionCrackleDrawings) {
+        fileCount = 2;
+        files = destructionCrackleFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SPECIAL/HAKAI", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&destructionCrackleDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x00539770 ff7 func_00539770 */
-void func_00539770(int arg0, int arg1)
+/* WHAT IT DOES: Starts the crackle of destruction, an attack of an enemy: electricity crackles
+ *      all over the target while the screen flickers blue.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00539770 ff7 PlayDestructionCrackle */
+void PlayDestructionCrackle(int targetMask, int attacker)
 {
-    func_005396E0();
-    func_0053978A(arg0, arg1);
+    LoadDestructionCrackleDrawings();
+    StartDestructionCrackle(targetMask, attacker);
 }
 
-/* @draft 0x0053978A ff7 func_0053978A */
-void func_0053978A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of every target and the sound of the crackle of destruction.
+ * HOW: The targets follow each other with a pause of 4.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0053978A ff7 StartDestructionCrackle */
+void StartDestructionCrackle(int targetMask, int attacker)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_005397BA);
-    func_00430CA2(390, arg1, 0);
+    ForEachTarget(targetMask, attacker, 4, (int)StartDestructionCrackleOnTarget);
+    PlayBattleSoundAtActor(390, attacker, 0);
 }
 
-/* @draft 0x005397BA ff7 func_005397BA */
-void func_005397BA(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Starts the task of the crackle of destruction for one target.
+ * HOW: The task keeps the target and the attacker.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x005397BA ff7 StartDestructionCrackleOnTarget */
+void StartDestructionCrackleOnTarget(s16 targetArg, s16 attacker)
 {
-    S_005397BA_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005397BA_m4 *)(func_005BEBC0((int)func_005397F3) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f1C = arg0;
-    local_4i->f1E = arg1;
+    task = &effectTasks[StartEffectTask((int)RunDestructionCrackle)];
+    task->target = targetArg;
+    task->otherActor = attacker;
 }
 
-/* @draft 0x005397F3 ff7 func_005397F3 */
-void func_005397F3(void)
+/* WHAT IT DOES: Runs the crackle of destruction on one target frame by frame.
+ * HOW: Brightens the screen with blue, 32 and 64 in turn, also while the battle is paused. In
+ *      each of the first 22 frames a spark of random size starts near a random body part of the
+ *      target. Frame 30 tells the battle of the hit and ends the task.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005397F3 ff7 RunDestructionCrackle */
+void RunDestructionCrackle(void)
 {
-    s16 local_Cb;
-    S_005397F3_m8 *local_8;
-    S_005397F3_m4 *local_4i;
+    s16 theBlueLight;
+    ShownEffectTask *spark;
+    EffectTask *task;
 
-    local_4i = (S_005397F3_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = local_4i->f02 % 2 * 32 + 32;
-    D_00BEC990 = func_005BD3A6(0, 0, local_Cb);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    theBlueLight = task->frame % 2 * 32 + 32;
+    battlePacketPointer = AddScreenColour(0, 0, theBlueLight);
+    if (battlePaused) {
         return;
     }
-    if (local_4i->f02 < 22) {
-        local_8 = (S_005397F3_m8 *)(func_005BEBC0((int)func_00539989) * 32 + (int)&D_00BECDC8[0].f00);
-        func_005D2D70(local_4i->f1C, rand() % D_00BD2828[local_4i->f1C].f10, (P_00BADF18 *)((int)local_8 + 4));
-        local_8->f04 += rand() % 400 - 200;
-        local_8->f06 += rand() % 400 - 200;
-        local_8->f08 += rand() % 400 - 200;
-        local_8->f18 = rand() % 0x1000 + 0x1800;
-        local_8->f16 = rand() % 2;
+    if (task->frame < 22) {
+        spark = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawDestructionCrackleSpark)];
+        GetActorBonePosition(task->target, rand() % battleActorStates[task->target].partCount, (PointWork *)((int)spark + 4));
+        spark->x += rand() % 400 - 200;
+        spark->y += rand() % 400 - 200;
+        spark->z += rand() % 400 - 200;
+        spark->valueD = rand() % 0x1000 + 0x1800;
+        spark->stepC = rand() % 2;
     }
-    local_4i->f02++;
-    if (local_4i->f02 == 30) {
-        func_005C00C8(local_4i->f1C);
-        local_4i->f00 = 0xffff;
+    task->frame++;
+    if (task->frame == 30) {
+        ShowTargetHit(task->target);
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x00539989 ff7 func_00539989 */
-void func_00539989(void)
+/* WHAT IT DOES: Draws one spark of electricity on the target.
+ * HOW: One of two sprites. Goes on even while the battle is paused. Ends after the last frame
+ *      of the sprite.
+ * Entry: none; reads the running effect task; valueD is the size, stepC the sprite.
+ * Exit: nothing. */
+/* @implements 0x00539989 ff7 DrawDestructionCrackleSpark */
+void DrawDestructionCrackleSpark(void)
 {
-    int local_Cb;
-    int local_8;
-    S_00539989_m4 *local_4i;
+    int pictures;
+    int secondPicture;
+    ShownEffectTask *theTask;
 
-    local_4i = (S_00539989_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = 0;
-    local_8 = 1;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f18, 0);
-    D_008992A8 = func_00688985(*(int *)((char *)&local_Cb + local_4i->f16 * 4), D_00B5672C);
-    D_008992AC = func_00688945(*(int *)((char *)&local_Cb + local_4i->f16 * 4), D_00B5672C);
-    D_008992B4 = local_4i->f02;
-    D_00B56728 = func_005D1F6B((S_005D1F6B_8 *)&D_008992A8, D_00BD27D8 + 112, 12, D_00B56728);
-    if (D_008992A8) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_008992A8->f00->f04) {
-            local_4i->f00 = 0xffff;
+    theTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    pictures = 0;
+    secondPicture = 1;
+    PlaceScaledBillboard((EffectScratchVector *)((int)theTask + 4), theTask->valueD, 0);
+    destructionCrackleSparkAnimation = GetSecondOfSet(*(int *)((char *)&pictures + theTask->stepC * 4), destructionCrackleDrawings);
+    destructionCrackleSparkTexture = GetSpriteOfSet(*(int *)((char *)&pictures + theTask->stepC * 4), destructionCrackleDrawings);
+    destructionCrackleSparkFrame = theTask->frame;
+    destructionCracklePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&destructionCrackleSparkAnimation, battleOrderingTable + 112, 12, destructionCracklePacketPointer);
+    if (destructionCrackleSparkAnimation) {
+        theTask->frame++;
+        if (theTask->frame >= destructionCrackleSparkAnimation->kind->frameCount) {
+            theTask->state = 0xffff;
         }
     }
 }

@@ -1,499 +1,563 @@
 /* @flags /Od /Ob1 */
 #include "game.h"
 
-/* @draft 0x00659E70 ff7 Object::func_00659E70 */
-S_00659E70_m90 *Object::func_00659E70(void)
+/* WHAT IT DOES: Makes the camera of the chase and sets the view.
+ * HOW: Puts the camera to its start, moves it to its place, and sets a view angle of 56.15
+ *      degrees with planes at 50 and 40000. The depth of the display is set very close to 0.
+ * Entry: nothing.
+ * Exit: returns this. */
+/* @implements 0x00659E70 ff7 Object::MakeHighwayCamera */
+HighwayCameraStart *Object::MakeHighwayCamera(void)
 {
-    int local_8Cj[16];
-    float local_4Cf;
-    float local_48b;
-    float local_44m;
-    int local_40m[16];
+    int cameraMatrix[16];
+    float cameraMove;
+    float moveY;
+    float ownMoveZ;
+    int view[16];
 
-    ((S_00659E70_m90 *)this)->f00 = func_00675C8B();
-    this->func_0065A033();
-    local_4Cf = (float)-((S_00659E70_m90 *)this)->f18 * 1.0f;
-    local_48b = (float)-((S_00659E70_m90 *)this)->f1C * 1.0f;
-    local_44m = (float)-((S_00659E70_m90 *)this)->f20 * 1.0f;
-    func_0066BF60((S_005EF440_m4 *)(int)local_8Cj);
-    func_0067B421((S_0067B3D1_8 *)(int)&local_4Cf, (S_005EF440_m4 *)(int)local_8Cj);
-    func_0067C291((int)local_8Cj, ((S_00659E70_m90 *)this)->f00);
-    func_0066BF60((S_005EF440_m4 *)(int)local_40m);
-    func_0067C30C((int)local_40m, ((S_00659E70_m90 *)this)->f00);
-    func_00719020(((S_00659E70_m90 *)this)->f00);
-    ((S_00659E70_m90 *)this)->fB0 = (float)(int)((S_00659E70_m90 *)this)->f00->f850;
-    ((S_00659E70_m90 *)this)->fB4 = (float)(int)((S_00659E70_m90 *)this)->f00->f854;
-    ((S_00659E70_m90 *)this)->fA8 = (float)(int)((S_00659E70_m90 *)this)->f00->f848;
-    ((S_00659E70_m90 *)this)->fAC = (float)(int)((S_00659E70_m90 *)this)->f00->f84C;
-    ((int (*)(int, int, int, int, int, int, int, int))func_0067C37E)(0x4260999a, 0x42480000, 0x471c4000, 0, 0, *(int *)((char *)this + 176), *(int *)((char *)this + 176), (int)((S_00659E70_m90 *)this)->f00);
-    ((S_00659E70_m90 *)this)->fB8 = 0x471c0e00;
-    ((S_00659E70_m90 *)this)->fBC = 0x38000000;
-    return (S_00659E70_m90 *)this;
+    ((HighwayCameraStart *)this)->graphics = GetGraphicsState();
+    this->ResetHighwayCamera();
+    cameraMove = (float)-((HighwayCameraStart *)this)->eyeX * 1.0f;
+    moveY = (float)-((HighwayCameraStart *)this)->eyeY * 1.0f;
+    ownMoveZ = (float)-((HighwayCameraStart *)this)->eyeZ * 1.0f;
+    MakeIdentityMatrix((Matrix4 *)cameraMatrix);
+    MakeMoveMatrix((MoveVector *)&cameraMove, (Matrix4 *)cameraMatrix);
+    SetCameraMatrix((int)cameraMatrix, ((HighwayCameraStart *)this)->graphics);
+    MakeIdentityMatrix((Matrix4 *)view);
+    SetViewMatrix((int)view, ((HighwayCameraStart *)this)->graphics);
+    SetSnowboardView(((HighwayCameraStart *)this)->graphics);
+    ((HighwayCameraStart *)this)->viewWidth = (float)((HighwayCameraStart *)this)->graphics->viewportWidth;
+    ((HighwayCameraStart *)this)->viewHeight = (float)((HighwayCameraStart *)this)->graphics->viewportHeight;
+    ((HighwayCameraStart *)this)->viewLeft = (float)((HighwayCameraStart *)this)->graphics->viewportX;
+    ((HighwayCameraStart *)this)->viewTop = (float)((HighwayCameraStart *)this)->graphics->viewportY;
+    ((int (*)(int, int, int, int, int, int, int, int))SetProjection)(0x4260999a, 0x42480000, 0x471c4000, 0, 0, *(int *)((char *)this + 176), *(int *)((char *)this + 176), (int)((HighwayCameraStart *)this)->graphics);
+    ((HighwayCameraStart *)this)->depthRange = 0x471c0e00;
+    ((HighwayCameraStart *)this)->flatDepth = 0x38000000;
+    return (HighwayCameraStart *)this;
 }
 
 /* WHAT IT DOES: Puts the camera back to its start.
- * HOW: Finds blocks 32 and 33 of the game file, takes camera kind 7, 6 or 1 from the low bits of D_00D76FE0
- *      and clears the places.
+ * HOW: Finds blocks 32 and 33 of the game file, takes camera kind 7, 6 or 1 from the low bits
+ *      of the view flags and clears the places.
  * Entry: this = the camera
  * Exit: nothing */
-/* @implements 0x0065A033 ff7 Object::func_0065A033 */
-void Object::func_0065A033(void)
+/* @implements 0x0065A033 ff7 Object::ResetHighwayCamera */
+void Object::ResetHighwayCamera(void)
 {
-    ((S_0065A033_m14 *)this)->f58 = Block_00D76F64(32);
-    ((S_0065A033_m14 *)this)->f5C = Block_00D76F64(33);
-    if (D_00D76FE0 & 1) {
-        ((S_0065A033_m14 *)this)->f04 = 7;
-    } else if (D_00D76FE0 & 2) {
-        ((S_0065A033_m14 *)this)->f04 = 6;
+    ((HighwayCameraReset *)this)->pathLengths = HighwayBlock(32);
+    ((HighwayCameraReset *)this)->pathStarts = HighwayBlock(33);
+    if (highwayViewFlags & 1) {
+        ((HighwayCameraReset *)this)->kind = 7;
+    } else if (highwayViewFlags & 2) {
+        ((HighwayCameraReset *)this)->kind = 6;
     } else {
-        ((S_0065A033_m14 *)this)->f04 = 1;
+        ((HighwayCameraReset *)this)->kind = 1;
     }
-    ((S_0065A033_m14 *)this)->f18 = 0;
-    ((S_0065A033_m14 *)this)->f1C = 0;
-    ((S_0065A033_m14 *)this)->f20 = -0x7d0;
-    ((S_0065A033_m14 *)this)->f08 = 0;
-    ((S_0065A033_m14 *)this)->f0C = 0;
-    ((S_0065A033_m14 *)this)->f10 = 0;
-    ((S_0065A033_m14 *)this)->f28 = 0;
-    ((S_0065A033_m14 *)this)->f2C = 0;
-    ((S_0065A033_m14 *)this)->f30 = 0;
-    ((S_0065A033_m14 *)this)->f38 = 0;
-    ((S_0065A033_m14 *)this)->f3C = 0;
-    ((S_0065A033_m14 *)this)->f40 = 0;
-    ((S_0065A033_m14 *)this)->f48 = 0;
-    ((S_0065A033_m14 *)this)->f4C = 0;
-    ((S_0065A033_m14 *)this)->f50 = -500;
-    ((S_0065A033_m14 *)this)->f88 = 0;
-    ((S_0065A033_m14 *)this)->f9C = 0;
-    ((S_0065A033_m14 *)this)->fA0 = 0;
-    ((S_0065A033_m14 *)this)->fA2 = 0;
-    ((S_0065A033_m14 *)this)->fA4 = 0;
+    ((HighwayCameraReset *)this)->eyeX = 0;
+    ((HighwayCameraReset *)this)->eyeY = 0;
+    ((HighwayCameraReset *)this)->eyeZ = -0x7d0;
+    ((HighwayCameraReset *)this)->originX = 0;
+    ((HighwayCameraReset *)this)->originY = 0;
+    ((HighwayCameraReset *)this)->originZ = 0;
+    ((HighwayCameraReset *)this)->targetX = 0;
+    ((HighwayCameraReset *)this)->targetY = 0;
+    ((HighwayCameraReset *)this)->targetZ = 0;
+    ((HighwayCameraReset *)this)->targetSide = 0;
+    ((HighwayCameraReset *)this)->targetHeight = 0;
+    ((HighwayCameraReset *)this)->targetForward = 0;
+    ((HighwayCameraReset *)this)->eyeSide = 0;
+    ((HighwayCameraReset *)this)->eyeHeight = 0;
+    ((HighwayCameraReset *)this)->eyeForward = -500;
+    ((HighwayCameraReset *)this)->lift = 0;
+    ((HighwayCameraReset *)this)->roadsideDistance = 0;
+    ((HighwayCameraReset *)this)->roadsideSide = 0;
+    ((HighwayCameraReset *)this)->roadsideHeight = 0;
+    ((HighwayCameraReset *)this)->spareZero = 0;
 }
 
-/* @draft 0x0065A1CA ff7 Object::func_0065A1CA */
-void Object::func_0065A1CA(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Moves the camera by a step.
+ * HOW: Multiplies the camera matrix by the matrix of the move. Nothing calls it.
+ * Entry: the step x, y, z, floats handed on as whole words.
+ * Exit: nothing. */
+/* @implements 0x0065A1CA ff7 Object::ShiftHighwayCamera */
+void Object::ShiftHighwayCamera(int stepX, int stepY, int stepZ)
 {
-    int local_4Ck;
-    int local_48d;
-    int local_44p;
-    int local_40m[16];
+    int step;
+    int moveY;
+    int thisStepZ;
+    int ownMoveMatrix[16];
 
-    local_4Ck = arg0;
-    local_48d = arg1;
-    local_44p = arg2;
-    func_0067B421((S_0067B3D1_8 *)(int)&local_4Ck, (S_005EF440_m4 *)(int)local_40m);
-    func_0067C2BF((int)local_40m, (S_0067C2BF_C *)*(int *)this);
+    step = stepX;
+    moveY = stepY;
+    thisStepZ = stepZ;
+    MakeMoveMatrix((MoveVector *)&step, (Matrix4 *)ownMoveMatrix);
+    MultiplyCameraMatrix((int)ownMoveMatrix, (ViewOwner *)*(int *)this);
 }
 
-/* @draft 0x0065A20D ff7 Object::func_0065A20D */
-void Object::func_0065A20D(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Sets the place in the camera matrix.
+ * HOW: Writes the three values into the fourth row. Nothing calls it.
+ * Entry: x, y, z, floats handed on as whole words.
+ * Exit: nothing. */
+/* @implements 0x0065A20D ff7 Object::SetHighwayCameraShift */
+void Object::SetHighwayCameraShift(int shiftX, int shiftY, int shiftZ)
 {
-    S_006612A9_C *local_4i;
+    Matrix4 *matrix;
 
-    local_4i = D_00D76F50->f00;
-    *(int *)((char *)local_4i + 48) = arg0;
-    *(int *)((char *)local_4i + 52) = arg1;
-    *(int *)((char *)local_4i + 56) = arg2;
+    matrix = highwayMatrices->cameraMatrix;
+    *(int *)((char *)matrix + 48) = shiftX;
+    *(int *)((char *)matrix + 52) = shiftY;
+    *(int *)((char *)matrix + 56) = shiftZ;
 }
 
-/* @draft 0x0065A241 ff7 Object::func_0065A241 */
-void Object::func_0065A241(int arg0, int arg1)
+/* WHAT IT DOES: Turns the camera about one axis.
+ * HOW: Multiplies the camera matrix by the matrix of the turn. Nothing calls it.
+ * Entry: the axis, 0 for x, 1 for y, 2 for z; the angle in degrees, a float handed on as a
+ *        whole word.
+ * Exit: nothing. */
+/* @implements 0x0065A241 ff7 Object::TurnHighwayCamera */
+void Object::TurnHighwayCamera(int axis, int angle)
 {
-    int local_40m[16];
+    int turnMatrix[16];
 
-    if (!arg0) {
-        ((int (*)(int, int))func_0067B4B3)(arg1, (int)local_40m);
-    } else if (arg0 == 1) {
-        ((int (*)(int, int))func_0067B511)(arg1, (int)local_40m);
-    } else if (arg0 == 2) {
-        ((int (*)(int, int))func_0067B56E)(arg1, (int)local_40m);
+    if (!axis) {
+        ((int (*)(int, int))MakeRotationMatrixX)(angle, (int)turnMatrix);
+    } else if (axis == 1) {
+        ((int (*)(int, int))MakeRotationMatrixY)(angle, (int)turnMatrix);
+    } else if (axis == 2) {
+        ((int (*)(int, int))MakeRotationMatrixZ)(angle, (int)turnMatrix);
     }
-    func_0067C2BF((int)local_40m, (S_0067C2BF_C *)*(int *)this);
+    MultiplyCameraMatrix((int)turnMatrix, (ViewOwner *)*(int *)this);
 }
 
-/* @draft 0x0065A2A8 ff7 Object::func_0065A2A8 */
-void Object::func_0065A2A8(void)
+/* WHAT IT DOES: Moves the camera in the way that is chosen.
+ * HOW: Kind 7 rides on the middle of the road, 180 above it, and looks along it. Kind 6 leaves
+ *      the camera where it is. All others are worked out by AimHighwayCamera.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065A2A8 ff7 Object::RunHighwayCamera */
+void Object::RunHighwayCamera(void)
 {
-    int local_90i;
-    int local_8Ci;
-    int local_88g;
-    int unused_84l;
-    int local_80[8];
-    int local_60d[16];
-    float local_20b;
-    float local_1Cf;
-    float local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i[2];
+    int eyePlace;
+    int eyePlaceY;
+    int theEyePlaceZ;
+    int unusedHeld;
+    int turnMatrix[8];
+    int viewMatrix[16];
+    float eyeMove;
+    float ownEyeMoveY;
+    float eyeMoveZ;
+    int turned;
+    int thisTurnedMoveY;
+    int theTurnedMoveZ;
+    int angles[2];
 
-    if (((S_0065A2A8_m94 *)this)->f04 == 7) {
-        ((Object *)D_00D7EAB0)->func_00657ABB(D_00D76FF4 + 0x2300, 0, (S_006523B4_m20 *)(int)&local_90i, (S_00657ABB_14 *)(int)local_8i);
-        func_0066239E((P_00B3F1F0 *)(int)local_8i, (S_00663133_8 *)(int)local_80);
-        func_00660CBB((S_005D2B8F_C *)(int)local_80, (S_00660CBB_C *)(int)local_60d);
-        func_0066BFAC((S_005EF440_m4 *)(int)local_60d);
-        local_20b = (float)-local_90i * 1.0f;
-        local_1Cf = (float)-(local_8Ci - 180) * 1.0f;
-        local_18a = (float)-local_88g * 1.0f;
-        func_0066C948((int)local_60d, (int)&local_20b, (int)&local_14n);
-        *(Block64 *)D_00D76F50->f00 = *(Block64 *)local_60d;
-        *(int *)((char *)D_00D76F50->f00 + 48) = local_14n;
-        *(int *)((char *)D_00D76F50->f00 + 52) = local_10o;
-        *(int *)((char *)D_00D76F50->f00 + 56) = local_Ck;
-    } else if (((S_0065A2A8_m94 *)this)->f04 == 6) {
+    if (((HighwayCameraKind *)this)->kind == 7) {
+        ((Object *)highwayRoad)->HighwayPlaceAt(highwayDistance + 0x2300, 0, (HighwayEffect *)&eyePlace, (EffectScratchVector *)angles);
+        PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)turnMatrix);
+        PsxMatrixToFloat((PsxMatrix *)turnMatrix, (Matrix4 *)viewMatrix);
+        KeepMatrixRotation((Matrix4 *)viewMatrix);
+        eyeMove = (float)-eyePlace * 1.0f;
+        ownEyeMoveY = (float)-(eyePlaceY - 180) * 1.0f;
+        eyeMoveZ = (float)-theEyePlaceZ * 1.0f;
+        TransformPoint((int)viewMatrix, (int)&eyeMove, (int)&turned);
+        *(Block64 *)highwayMatrices->cameraMatrix = *(Block64 *)viewMatrix;
+        *(int *)((char *)highwayMatrices->cameraMatrix + 48) = turned;
+        *(int *)((char *)highwayMatrices->cameraMatrix + 52) = thisTurnedMoveY;
+        *(int *)((char *)highwayMatrices->cameraMatrix + 56) = theTurnedMoveZ;
+    } else if (((HighwayCameraKind *)this)->kind == 6) {
     } else {
-        this->func_0065A3EC(D_00D76FE8);
+        this->AimHighwayCamera(highwayViewDistance);
     }
 }
 
 /* WHAT IT DOES: Moves the camera, and sets how loud and from which side the others are heard.
- * HOW: For each of the actors on the road it works out the way to the camera and its length. Entry 0 and
- *      the nearest of the others set volume and side of their sounds. Then the place and the target of the
- *      camera are set by its kind, the camera is lifted when an actor is close, and the angles come from the
- *      line between the two points.
- * Entry: this = the camera; arg0 = the place along the road
+ * HOW: For each of the actors on the road it works out the way to the camera and its length.
+ *      Cloud and the nearest of the others set volume and side of their sounds; the volume is
+ *      127 less a thirty-second part of the distance, 37 at least. Then the place and the
+ *      target of the camera are set by its kind, the camera is lifted when an actor is closer
+ *      than 800 or Cloud is far ahead, and the angles come from the line between the two
+ *      points. Kind 1 stands behind Cloud and moves against him to the side, kind 4 adds a path
+ *      to that and ends as kind 1, kind 5 stands beside the road, kind 0 has fixed steps. The
+ *      roll of the road is taken over. Everything is drawn around the target.
+ * Entry: this = the camera; viewDistance = the place along the road
  * Exit: the camera and the matrices made from it are set */
-/* @implements 0x0065A3EC ff7 Object::func_0065A3EC */
+/* @implements 0x0065A3EC ff7 Object::AimHighwayCamera */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void Object::func_0065A3EC(int arg0)
+void Object::AimHighwayCamera(int viewDistance)
 {
-    u8 local_424f;
-    S_00650C1E_m18 *local_420g;
-    int local_41Co[4];
-    int local_40Co[2];
-    int local_404i[2];
-    int local_3FCo;
-    int local_3F8l;
-    int local_3F4m[78];
-    S_0065A3EC_m2B4 *local_2B4p;
-    int local_2B0a[20];
-    int local_258e[8];
-    int local_238[2];
-    int local_230f[78];
-    int local_F8;
-    int local_F4l;
-    S_005D2B8F_C *local_D8g;
-    int local_7Cp[8];
-    int local_44l;
-    int local_40m[8];
-    int local_20m[8];
-    s16 local_2BCf[4] = {0, 0, 0};
-    int local_F0i[4] = {0, 0, 0};
-    int local_5Cp[4] = {0, 0, 0};
-    s16 local_D4[4] = {0, 0, 0};
-    s16 local_E0j[4] = {0, 0, 0};
-    s16 local_260i[4] = {0, 0, 0};
-    s16 local_4Cn[4] = {0, 0, 0};
-    int local_CCl[20];
+    u8 myRolls;
+    HighwayBackdropFlags *ownBackdrop;
+    int moveMatrix[4];
+    int theMoveShift[2];
+    int shiftZArea[2];
+    int theWayX;
+    int myWayY;
+    int wayZSpace[78];
+    HighwayFilmedActor *theState;
+    int thisQuietness[20];
+    int rolledMatrixStore[8];
+    int myDirection[2];
+    int ownDirectionZ[78];
+    int theFrontLift;
+    int i;
+    PsxMatrix *root;
+    int distancesNow[20];
+    int levelMatrixSpace[8];
+    int mySide;
+    int roll[8];
+    s16 rollTurnSpace[4] = {0, 0, 0};
+    int toTarget[4] = {0, 0, 0};
+    int unit_line_kept[4] = {0, 0, 0};
+    s16 cameraAnglesHeld[4] = {0, 0, 0};
+    s16 roadAngles[4] = {0, 0, 0};
+    s16 eyeShift[4] = {0, 0, 0};
+    s16 curTargetStep[4] = {0, 0, 0};
+    int turn_matrix_cur[8];
 
-    local_2B4p = 0;
-    local_D8g = 0;
-    local_F4l = 0;
-    local_2B4p = (S_0065A3EC_m2B4 *)(local_F4l * 424 + (int)&D_00D7C9B8[0].f40);
-    local_D8g = (S_005D2B8F_C *)D_00D7C9B8[local_F4l].f18;
-    *(int *)((char *)&local_3FCo + local_F4l * 16) = local_D8g->f12 - ((S_0065A3EC_m428 *)this)->f18;
-    *(int *)((char *)&local_3F8l + local_F4l * 16) = local_D8g->f16 - ((S_0065A3EC_m428 *)this)->f1C;
-    *(int *)((char *)local_3F4m + local_F4l * 16) = local_D8g->f1A - ((S_0065A3EC_m428 *)this)->f20;
-    local_CCl[local_F4l] = func_0065B409(*(int *)((char *)&local_3FCo + local_F4l * 16) * *(int *)((char *)&local_3FCo + local_F4l * 16) + *(int *)((char *)&local_3F8l + local_F4l * 16) * *(int *)((char *)&local_3F8l + local_F4l * 16) + *(int *)((char *)local_3F4m + local_F4l * 16) * *(int *)((char *)local_3F4m + local_F4l * 16));
-    local_2B0a[local_F4l] = local_CCl[local_F4l] >> 5;
-    func_00663370((P_00A21A58 *)((int)&local_3FCo + local_F4l * 16), (P_00A21A58 *)((int)local_238 + local_F4l * 16));
-    local_44l = D_00D7EACC - (func_00662033(*(int *)((char *)local_230f + local_F4l * 16), *(int *)((char *)local_238 + local_F4l * 16)) - 0x400);
-    if (local_44l > 0x800) {
-        local_44l -= 0x1000;
+    theState = 0;
+    root = 0;
+    i = 0;
+    theState = (HighwayFilmedActor *)(i * 424 + (int)&highwayActors[0].mode);
+    root = highwayActors[i].rootPart;
+    *(int *)((char *)&theWayX + i * 16) = root->transX - ((HighwayCameraWork *)this)->eyeX;
+    *(int *)((char *)&myWayY + i * 16) = root->transY - ((HighwayCameraWork *)this)->eyeY;
+    *(int *)((char *)wayZSpace + i * 16) = root->transZ - ((HighwayCameraWork *)this)->eyeZ;
+    distancesNow[i] = HighwayRoot(*(int *)((char *)&theWayX + i * 16) * *(int *)((char *)&theWayX + i * 16) + *(int *)((char *)&myWayY + i * 16) * *(int *)((char *)&myWayY + i * 16) + *(int *)((char *)wayZSpace + i * 16) * *(int *)((char *)wayZSpace + i * 16));
+    thisQuietness[i] = distancesNow[i] >> 5;
+    PsxVectorNormal((EffectScratchWork *)((int)&theWayX + i * 16), (EffectScratchWork *)((int)myDirection + i * 16));
+    mySide = highwayCameraHeading - (PsxArcTan(*(int *)((char *)ownDirectionZ + i * 16), *(int *)((char *)myDirection + i * 16)) - 0x400);
+    if (mySide > 0x800) {
+        mySide -= 0x1000;
     }
-    if (local_44l < -0x800) {
-        local_44l += 0x1000;
+    if (mySide < -0x800) {
+        mySide += 0x1000;
     }
-    local_44l >>= 2;
-    local_44l += 64;
-    if (local_44l > 127) {
-        local_44l = 127;
+    mySide >>= 2;
+    mySide += 64;
+    if (mySide > 127) {
+        mySide = 127;
     }
-    if (local_44l < 0) {
-        local_44l = 0;
+    if (mySide < 0) {
+        mySide = 0;
     }
-    if (local_2B0a[local_F4l] > 90) {
-        local_2B0a[local_F4l] = 90;
+    if (thisQuietness[i] > 90) {
+        thisQuietness[i] = 90;
     }
-    if (local_2B0a[local_F4l] < 0) {
-        local_2B0a[local_F4l] = 0;
+    if (thisQuietness[i] < 0) {
+        thisQuietness[i] = 0;
     }
-    D_00D76F80 = 127 - local_2B0a[local_F4l];
-    D_00D76F74 = 127 - local_2B0a[local_F4l];
-    func_006519C6(local_44l, 2);
-    func_006519C6(local_44l, 4);
-    func_0065193D(D_00D76F80, 1);
-    func_0065193D(D_00D76F80, 4);
-    ((S_0065A3EC_m428 *)this)->f8C = local_CCl[0];
-    ((S_0065A3EC_m428 *)this)->f94 = 0x7fffffff;
-    ((S_0065A3EC_m428 *)this)->f98 = 0;
-    for (local_F4l = 1; local_F4l <= 5; local_F4l++) {
-        local_2B4p = (S_0065A3EC_m2B4 *)(local_F4l * 424 + (int)&D_00D7C9B8[0].f40);
-        if (!D_00D7C9B8[local_F4l].f18) {
+    cloudLoudness = 127 - thisQuietness[i];
+    cloudLoudnessCopy = 127 - thisQuietness[i];
+    SetHighwaySoundSide(mySide, 2);
+    SetHighwaySoundSide(mySide, 4);
+    SetHighwaySoundVolume(cloudLoudness, 1);
+    SetHighwaySoundVolume(cloudLoudness, 4);
+    ((HighwayCameraWork *)this)->nearestDistance = distancesNow[0];
+    ((HighwayCameraWork *)this)->nearestEnemyDistance = 0x7fffffff;
+    ((HighwayCameraWork *)this)->nearestEnemy = 0;
+    for (i = 1; i <= 5; i++) {
+        theState = (HighwayFilmedActor *)(i * 424 + (int)&highwayActors[0].mode);
+        if (!highwayActors[i].rootPart) {
             continue;
         }
-        local_D8g = (S_005D2B8F_C *)D_00D7C9B8[local_F4l].f18;
-        *(int *)((char *)&local_3FCo + local_F4l * 16) = local_D8g->f12 - ((S_0065A3EC_m428 *)this)->f18;
-        *(int *)((char *)&local_3F8l + local_F4l * 16) = local_D8g->f16 - ((S_0065A3EC_m428 *)this)->f1C;
-        *(int *)((char *)local_3F4m + local_F4l * 16) = local_D8g->f1A - ((S_0065A3EC_m428 *)this)->f20;
-        local_CCl[local_F4l] = func_0065B409(*(int *)((char *)&local_3FCo + local_F4l * 16) * *(int *)((char *)&local_3FCo + local_F4l * 16) + *(int *)((char *)&local_3F8l + local_F4l * 16) * *(int *)((char *)&local_3F8l + local_F4l * 16) + *(int *)((char *)local_3F4m + local_F4l * 16) * *(int *)((char *)local_3F4m + local_F4l * 16));
-        local_2B0a[local_F4l] = local_CCl[local_F4l] >> 5;
-        if (local_CCl[local_F4l] < ((S_0065A3EC_m428 *)this)->f8C && (local_F4l >= 1 && local_2B4p->f00 != 5)) {
-            ((S_0065A3EC_m428 *)this)->f8C = local_CCl[local_F4l];
+        root = highwayActors[i].rootPart;
+        *(int *)((char *)&theWayX + i * 16) = root->transX - ((HighwayCameraWork *)this)->eyeX;
+        *(int *)((char *)&myWayY + i * 16) = root->transY - ((HighwayCameraWork *)this)->eyeY;
+        *(int *)((char *)wayZSpace + i * 16) = root->transZ - ((HighwayCameraWork *)this)->eyeZ;
+        distancesNow[i] = HighwayRoot(*(int *)((char *)&theWayX + i * 16) * *(int *)((char *)&theWayX + i * 16) + *(int *)((char *)&myWayY + i * 16) * *(int *)((char *)&myWayY + i * 16) + *(int *)((char *)wayZSpace + i * 16) * *(int *)((char *)wayZSpace + i * 16));
+        thisQuietness[i] = distancesNow[i] >> 5;
+        if (distancesNow[i] < ((HighwayCameraWork *)this)->nearestDistance && (i >= 1 && theState->mode != 5)) {
+            ((HighwayCameraWork *)this)->nearestDistance = distancesNow[i];
         }
-        if (local_CCl[local_F4l] < ((S_0065A3EC_m428 *)this)->f94 && (local_F4l >= 2 && local_2B4p->f00 != 5)) {
-            ((S_0065A3EC_m428 *)this)->f98 = local_F4l;
-            ((S_0065A3EC_m428 *)this)->f94 = local_CCl[local_F4l];
+        if (distancesNow[i] < ((HighwayCameraWork *)this)->nearestEnemyDistance && (i >= 2 && theState->mode != 5)) {
+            ((HighwayCameraWork *)this)->nearestEnemy = i;
+            ((HighwayCameraWork *)this)->nearestEnemyDistance = distancesNow[i];
         }
     }
-    if (((S_0065A3EC_m428 *)this)->f98) {
-        func_00663370((P_00A21A58 *)((int)&local_3FCo + ((S_0065A3EC_m428 *)this)->f98 * 16), (P_00A21A58 *)((int)local_238 + ((S_0065A3EC_m428 *)this)->f98 * 16));
-        local_44l = D_00D7EACC - (func_00662033(*(int *)((char *)local_230f + ((S_0065A3EC_m428 *)this)->f98 * 16), *(int *)((char *)local_238 + ((S_0065A3EC_m428 *)this)->f98 * 16)) - 0x400);
-        if (local_44l > 0x800) {
-            local_44l -= 0x1000;
+    if (((HighwayCameraWork *)this)->nearestEnemy) {
+        PsxVectorNormal((EffectScratchWork *)((int)&theWayX + ((HighwayCameraWork *)this)->nearestEnemy * 16), (EffectScratchWork *)((int)myDirection + ((HighwayCameraWork *)this)->nearestEnemy * 16));
+        mySide = highwayCameraHeading - (PsxArcTan(*(int *)((char *)ownDirectionZ + ((HighwayCameraWork *)this)->nearestEnemy * 16), *(int *)((char *)myDirection + ((HighwayCameraWork *)this)->nearestEnemy * 16)) - 0x400);
+        if (mySide > 0x800) {
+            mySide -= 0x1000;
         }
-        if (local_44l < -0x800) {
-            local_44l += 0x1000;
+        if (mySide < -0x800) {
+            mySide += 0x1000;
         }
-        local_44l >>= 2;
-        local_44l += 64;
-        if (local_44l > 127) {
-            local_44l = 127;
+        mySide >>= 2;
+        mySide += 64;
+        if (mySide > 127) {
+            mySide = 127;
         }
-        if (local_44l < 0) {
-            local_44l = 0;
+        if (mySide < 0) {
+            mySide = 0;
         }
-        if (local_2B0a[((S_0065A3EC_m428 *)this)->f98] > 90) {
-            local_2B0a[((S_0065A3EC_m428 *)this)->f98] = 90;
+        if (thisQuietness[((HighwayCameraWork *)this)->nearestEnemy] > 90) {
+            thisQuietness[((HighwayCameraWork *)this)->nearestEnemy] = 90;
         }
-        if (local_2B0a[((S_0065A3EC_m428 *)this)->f98] < 0) {
-            local_2B0a[((S_0065A3EC_m428 *)this)->f98] = 0;
+        if (thisQuietness[((HighwayCameraWork *)this)->nearestEnemy] < 0) {
+            thisQuietness[((HighwayCameraWork *)this)->nearestEnemy] = 0;
         }
-        D_00D76FB0 = 127 - local_2B0a[((S_0065A3EC_m428 *)this)->f98];
-        func_006519C6(local_44l, 3);
-        func_0065193D(D_00D76FB0, 3);
+        nearestEnemyLoudness = 127 - thisQuietness[((HighwayCameraWork *)this)->nearestEnemy];
+        SetHighwaySoundSide(mySide, 3);
+        SetHighwaySoundVolume(nearestEnemyLoudness, 3);
     } else {
-        func_0065193D(0, 3);
+        SetHighwaySoundVolume(0, 3);
     }
-    local_2B4p = (S_0065A3EC_m2B4 *)&D_00D7C9B8[0].f40;
-    ((S_0065A3EC_m428 *)this)->f88 = 0;
-    if (((S_0065A3EC_m428 *)this)->f8C < 800) {
-        ((S_0065A3EC_m428 *)this)->f88 = (800 - ((S_0065A3EC_m428 *)this)->f8C) / 4;
+    theState = (HighwayFilmedActor *)&highwayActors[0].mode;
+    ((HighwayCameraWork *)this)->lift = 0;
+    if (((HighwayCameraWork *)this)->nearestDistance < 800) {
+        ((HighwayCameraWork *)this)->lift = (800 - ((HighwayCameraWork *)this)->nearestDistance) / 4;
     }
-    local_F8 = (local_2B4p->f20 - 0x55730) / 0x800;
-    if (local_F8 < 0) {
-        local_F8 = 0;
+    theFrontLift = (theState->forward - 0x55730) / 0x800;
+    if (theFrontLift < 0) {
+        theFrontLift = 0;
     }
-    if (local_F8 > ((S_0065A3EC_m428 *)this)->f88) {
-        ((S_0065A3EC_m428 *)this)->f88 = local_F8;
+    if (theFrontLift > ((HighwayCameraWork *)this)->lift) {
+        ((HighwayCameraWork *)this)->lift = theFrontLift;
     }
-    switch ((u32)((S_0065A3EC_m428 *)this)->f04) {
+    switch ((u32)((HighwayCameraWork *)this)->kind) {
     case 1:
-        local_260i[0] = -(local_2B4p->f18 >> 9) * 4 / 3;
-        local_260i[1] = 85;
-        local_260i[2] = local_2B4p->f20 >> 9;
-        local_4Cn[0] = local_2B4p->f18 >> 8;
-        local_4Cn[1] = 120;
-        local_4Cn[2] = local_2B4p->f20 >> 8;
-        ((Object *)D_00D7EAB0)->func_00657ABB(arg0 + local_260i[2], local_260i[0], (S_006523B4_m20 *)((int)this + 24), (S_00657ABB_14 *)(int)local_E0j);
-        ((Object *)D_00D7EAB0)->func_0065792F(arg0 + local_4Cn[2], local_4Cn[0], (S_0065792F_10 *)((int)this + 40));
-        ((S_0065A3EC_m428 *)this)->f1C -= local_260i[1];
-        ((S_0065A3EC_m428 *)this)->f2C -= local_4Cn[1];
-        ((S_0065A3EC_m428 *)this)->f2C += local_F8 * 2;
+        eyeShift[0] = -(theState->sideways >> 9) * 4 / 3;
+        eyeShift[1] = 85;
+        eyeShift[2] = theState->forward >> 9;
+        curTargetStep[0] = theState->sideways >> 8;
+        curTargetStep[1] = 120;
+        curTargetStep[2] = theState->forward >> 8;
+        ((Object *)highwayRoad)->HighwayPlaceAt(viewDistance + eyeShift[2], eyeShift[0], (HighwayEffect *)((int)this + 24), (EffectScratchVector *)roadAngles);
+        ((Object *)highwayRoad)->HighwayPointAt(viewDistance + curTargetStep[2], curTargetStep[0], (HighwayPoint *)((int)this + 40));
+        ((HighwayCameraWork *)this)->eyeY -= eyeShift[1];
+        ((HighwayCameraWork *)this)->targetY -= curTargetStep[1];
+        ((HighwayCameraWork *)this)->targetY += theFrontLift * 2;
         break;
     case 4:
-        this->func_0065B556(((S_0065A3EC_m428 *)this)->f70, ((S_0065A3EC_m428 *)this)->f68, (S_0065B556_10 *)((int)this + 116), 1);
-        local_260i[0] = -(local_2B4p->f18 >> 9) * 4 / 3 + ((S_0065A3EC_m428 *)this)->f74;
-        local_260i[1] = 85;
-        local_260i[2] = (local_2B4p->f20 >> 9) + ((S_0065A3EC_m428 *)this)->f7C;
-        local_4Cn[0] = local_2B4p->f18 >> 8;
-        local_4Cn[1] = 120;
-        local_4Cn[2] = local_2B4p->f20 >> 8;
-        ((Object *)D_00D7EAB0)->func_00657ABB(arg0 + local_260i[2], local_260i[0], (S_006523B4_m20 *)((int)this + 24), (S_00657ABB_14 *)(int)local_E0j);
-        ((Object *)D_00D7EAB0)->func_0065792F(arg0 + local_4Cn[2], local_4Cn[0], (S_0065792F_10 *)((int)this + 40));
-        ((S_0065A3EC_m428 *)this)->f1C -= local_260i[1];
-        ((S_0065A3EC_m428 *)this)->f1C -= ((S_0065A3EC_m428 *)this)->f78;
-        ((S_0065A3EC_m428 *)this)->f2C -= local_4Cn[1];
-        ((S_0065A3EC_m428 *)this)->f2C += local_F8 * 2;
-        ((S_0065A3EC_m428 *)this)->f70 += ((S_0065A3EC_m428 *)this)->f84;
-        if (((S_0065A3EC_m428 *)this)->f70 > ((S_0065A3EC_m428 *)this)->f6C) {
-            ((S_0065A3EC_m428 *)this)->f04 = 1;
+        this->HighwayPathPoint(((HighwayCameraWork *)this)->pathPosition, (void *)((HighwayCameraWork *)this)->path, (HighwayPathPlace *)((int)this + 116), 1);
+        eyeShift[0] = -(theState->sideways >> 9) * 4 / 3 + ((HighwayCameraWork *)this)->pathSide;
+        eyeShift[1] = 85;
+        eyeShift[2] = (theState->forward >> 9) + ((HighwayCameraWork *)this)->pathForward;
+        curTargetStep[0] = theState->sideways >> 8;
+        curTargetStep[1] = 120;
+        curTargetStep[2] = theState->forward >> 8;
+        ((Object *)highwayRoad)->HighwayPlaceAt(viewDistance + eyeShift[2], eyeShift[0], (HighwayEffect *)((int)this + 24), (EffectScratchVector *)roadAngles);
+        ((Object *)highwayRoad)->HighwayPointAt(viewDistance + curTargetStep[2], curTargetStep[0], (HighwayPoint *)((int)this + 40));
+        ((HighwayCameraWork *)this)->eyeY -= eyeShift[1];
+        ((HighwayCameraWork *)this)->eyeY -= ((HighwayCameraWork *)this)->pathHeight;
+        ((HighwayCameraWork *)this)->targetY -= curTargetStep[1];
+        ((HighwayCameraWork *)this)->targetY += theFrontLift * 2;
+        ((HighwayCameraWork *)this)->pathPosition += ((HighwayCameraWork *)this)->pathStep;
+        if (((HighwayCameraWork *)this)->pathPosition > ((HighwayCameraWork *)this)->pathEnd) {
+            ((HighwayCameraWork *)this)->kind = 1;
         }
         break;
     case 5:
-        ((Object *)D_00D7EAB0)->func_00657ABB(((S_0065A3EC_m428 *)this)->f9C, ((S_0065A3EC_m428 *)this)->f48 + ((S_0065A3EC_m428 *)this)->fA0, (S_006523B4_m20 *)((int)this + 24), (S_00657ABB_14 *)(int)local_E0j);
-        ((Object *)D_00D7EAB0)->func_0065792F(arg0 + (local_2B4p->f20 >> 8), local_2B4p->f18 >> 8, (S_0065792F_10 *)((int)this + 40));
-        ((S_0065A3EC_m428 *)this)->f1C -= ((S_0065A3EC_m428 *)this)->fA2;
-        ((S_0065A3EC_m428 *)this)->f74 = ((S_0065A3EC_m428 *)this)->f48;
-        ((S_0065A3EC_m428 *)this)->f78 = ((S_0065A3EC_m428 *)this)->f4C;
-        ((S_0065A3EC_m428 *)this)->f7C = ((S_0065A3EC_m428 *)this)->f50;
+        ((Object *)highwayRoad)->HighwayPlaceAt(((HighwayCameraWork *)this)->roadsideDistance, ((HighwayCameraWork *)this)->eyeSide + ((HighwayCameraWork *)this)->roadsideSide, (HighwayEffect *)((int)this + 24), (EffectScratchVector *)roadAngles);
+        ((Object *)highwayRoad)->HighwayPointAt(viewDistance + (theState->forward >> 8), theState->sideways >> 8, (HighwayPoint *)((int)this + 40));
+        ((HighwayCameraWork *)this)->eyeY -= ((HighwayCameraWork *)this)->roadsideHeight;
+        ((HighwayCameraWork *)this)->pathSide = ((HighwayCameraWork *)this)->eyeSide;
+        ((HighwayCameraWork *)this)->pathHeight = ((HighwayCameraWork *)this)->eyeHeight;
+        ((HighwayCameraWork *)this)->pathForward = ((HighwayCameraWork *)this)->eyeForward;
         break;
     case 0:
-        ((Object *)D_00D7EAB0)->func_00657ABB(arg0 + ((S_0065A3EC_m428 *)this)->f50, ((S_0065A3EC_m428 *)this)->f48, (S_006523B4_m20 *)((int)this + 24), (S_00657ABB_14 *)(int)local_E0j);
-        ((Object *)D_00D7EAB0)->func_0065792F(arg0 + ((S_0065A3EC_m428 *)this)->f40 + (local_2B4p->f20 >> 8), ((S_0065A3EC_m428 *)this)->f38, (S_0065792F_10 *)((int)this + 40));
-        ((S_0065A3EC_m428 *)this)->f2C += ((S_0065A3EC_m428 *)this)->f3C;
-        ((S_0065A3EC_m428 *)this)->f1C += ((S_0065A3EC_m428 *)this)->f4C;
-        ((S_0065A3EC_m428 *)this)->f74 = ((S_0065A3EC_m428 *)this)->f48;
-        ((S_0065A3EC_m428 *)this)->f78 = ((S_0065A3EC_m428 *)this)->f4C;
-        ((S_0065A3EC_m428 *)this)->f7C = ((S_0065A3EC_m428 *)this)->f50;
+        ((Object *)highwayRoad)->HighwayPlaceAt(viewDistance + ((HighwayCameraWork *)this)->eyeForward, ((HighwayCameraWork *)this)->eyeSide, (HighwayEffect *)((int)this + 24), (EffectScratchVector *)roadAngles);
+        ((Object *)highwayRoad)->HighwayPointAt(viewDistance + ((HighwayCameraWork *)this)->targetForward + (theState->forward >> 8), ((HighwayCameraWork *)this)->targetSide, (HighwayPoint *)((int)this + 40));
+        ((HighwayCameraWork *)this)->targetY += ((HighwayCameraWork *)this)->targetHeight;
+        ((HighwayCameraWork *)this)->eyeY += ((HighwayCameraWork *)this)->eyeHeight;
+        ((HighwayCameraWork *)this)->pathSide = ((HighwayCameraWork *)this)->eyeSide;
+        ((HighwayCameraWork *)this)->pathHeight = ((HighwayCameraWork *)this)->eyeHeight;
+        ((HighwayCameraWork *)this)->pathForward = ((HighwayCameraWork *)this)->eyeForward;
     }
-    local_F0i[0] = ((S_0065A3EC_m428 *)this)->f28 - ((S_0065A3EC_m428 *)this)->f18;
-    local_F0i[1] = ((S_0065A3EC_m428 *)this)->f2C - (((S_0065A3EC_m428 *)this)->f1C - ((S_0065A3EC_m428 *)this)->f88);
-    local_F0i[2] = ((S_0065A3EC_m428 *)this)->f30 - ((S_0065A3EC_m428 *)this)->f20;
-    ((S_0065A3EC_m428 *)this)->f08 = ((S_0065A3EC_m428 *)this)->f28;
-    ((S_0065A3EC_m428 *)this)->f0C = ((S_0065A3EC_m428 *)this)->f2C - (((S_0065A3EC_m428 *)this)->f88 >> 1);
-    ((S_0065A3EC_m428 *)this)->f10 = ((S_0065A3EC_m428 *)this)->f30;
-    if (func_0065B409(local_F0i[0] * local_F0i[0] + local_F0i[1] * local_F0i[1] + local_F0i[2] * local_F0i[2]) > 0x1000) {
-        func_00663370((P_00A21A58 *)(int)local_F0i, (P_00A21A58 *)(int)local_5Cp);
-        local_D4[0] = func_0065B3E8(local_5Cp[1], func_0065B409(local_5Cp[0] * local_5Cp[0] + local_5Cp[2] * local_5Cp[2]));
-        local_D4[1] = func_0065B3E8(local_5Cp[2], local_5Cp[0]) - 0x400;
-        local_D4[2] = 0;
+    toTarget[0] = ((HighwayCameraWork *)this)->targetX - ((HighwayCameraWork *)this)->eyeX;
+    toTarget[1] = ((HighwayCameraWork *)this)->targetY - (((HighwayCameraWork *)this)->eyeY - ((HighwayCameraWork *)this)->lift);
+    toTarget[2] = ((HighwayCameraWork *)this)->targetZ - ((HighwayCameraWork *)this)->eyeZ;
+    ((HighwayCameraWork *)this)->originX = ((HighwayCameraWork *)this)->targetX;
+    ((HighwayCameraWork *)this)->originY = ((HighwayCameraWork *)this)->targetY - (((HighwayCameraWork *)this)->lift >> 1);
+    ((HighwayCameraWork *)this)->originZ = ((HighwayCameraWork *)this)->targetZ;
+    if (HighwayRoot(toTarget[0] * toTarget[0] + toTarget[1] * toTarget[1] + toTarget[2] * toTarget[2]) > 0x1000) {
+        PsxVectorNormal((EffectScratchWork *)toTarget, (EffectScratchWork *)unit_line_kept);
+        cameraAnglesHeld[0] = HighwayArcTan(unit_line_kept[1], HighwayRoot(unit_line_kept[0] * unit_line_kept[0] + unit_line_kept[2] * unit_line_kept[2]));
+        cameraAnglesHeld[1] = HighwayArcTan(unit_line_kept[2], unit_line_kept[0]) - 0x400;
+        cameraAnglesHeld[2] = 0;
     } else {
-        local_D4[0] = func_0065B3E8(local_F0i[1], func_0065B409(local_F0i[0] * local_F0i[0] + local_F0i[2] * local_F0i[2]));
-        local_D4[1] = func_0065B3E8(local_F0i[2], local_F0i[0]) - 0x400;
-        local_D4[2] = 0;
+        cameraAnglesHeld[0] = HighwayArcTan(toTarget[1], HighwayRoot(toTarget[0] * toTarget[0] + toTarget[2] * toTarget[2]));
+        cameraAnglesHeld[1] = HighwayArcTan(toTarget[2], toTarget[0]) - 0x400;
+        cameraAnglesHeld[2] = 0;
     }
-    func_006613F9((S_006613F9_8 *)(int)local_258e);
-    func_006613F9((S_006613F9_8 *)(int)local_41Co);
-    func_006613F9((S_006613F9_8 *)(int)local_20m);
-    func_006613F9((S_006613F9_8 *)(int)local_40m);
-    func_006613F9((S_006613F9_8 *)(int)local_7Cp);
-    *(int *)((char *)local_40Co + 2) = local_F0i[0];
-    *(int *)((char *)local_40Co + 6) = local_F0i[1];
-    *(int *)((char *)local_404i + 2) = local_F0i[2];
-    local_2BCf[2] = local_E0j[2];
-    local_424f = local_2BCf[2] ? 1 : 0;
-    local_420g = D_00D7EAB8;
-    local_420g->f00 = local_424f;
-    func_0065F0CA(local_2BCf[2], (S_0065EE1B_8 *)(int)local_40m);
-    func_0065F157((S_0065F157_8 *)(int)local_D4, (s16 *)(int)local_20m);
-    func_0065F2B5((S_0065EA66_8 *)(int)local_20m, (S_0065F2B5_C *)(int)local_41Co, (S_0065EE85_8 *)(int)local_258e);
-    func_0065F2B5((S_0065EA66_8 *)(int)local_20m, (S_0065F2B5_C *)(int)local_41Co, (S_0065EE85_8 *)(int)local_7Cp);
-    func_0065F2B5((S_0065EA66_8 *)(int)local_40m, (S_0065F2B5_C *)(int)local_258e, (S_0065EE85_8 *)(int)local_258e);
-    func_006612A9((S_00663133_8 *)(int)local_258e, D_00D76F50->f00);
-    func_006612A9((S_00663133_8 *)(int)local_41Co, D_00D76F50->f04);
-    func_006612A9((S_00663133_8 *)(int)local_20m, D_00D76F50->f08);
-    func_006612A9((S_00663133_8 *)(int)local_40m, D_00D76F50->f0C);
-    func_006612A9((S_00663133_8 *)(int)local_7Cp, D_00D76F50->f10);
-    D_00D7EACC = local_D4[1];
+    PsxSetIdentityMatrix((PsxTurnMatrix *)rolledMatrixStore);
+    PsxSetIdentityMatrix((PsxTurnMatrix *)moveMatrix);
+    PsxSetIdentityMatrix((PsxTurnMatrix *)turn_matrix_cur);
+    PsxSetIdentityMatrix((PsxTurnMatrix *)roll);
+    PsxSetIdentityMatrix((PsxTurnMatrix *)levelMatrixSpace);
+    *(int *)((char *)theMoveShift + 2) = toTarget[0];
+    *(int *)((char *)theMoveShift + 6) = toTarget[1];
+    *(int *)((char *)shiftZArea + 2) = toTarget[2];
+    rollTurnSpace[2] = roadAngles[2];
+    myRolls = rollTurnSpace[2] ? 1 : 0;
+    ownBackdrop = highwayBackdrop;
+    ownBackdrop->roadRolls = myRolls;
+    PsxMakeTurnZ(rollTurnSpace[2], (PsxTurnMatrix *)roll);
+    PsxMakeTurnXYZ((PsxShortVector *)cameraAnglesHeld, (s16 *)turn_matrix_cur);
+    PsxJoinMatrices((PsxTurnMatrix *)turn_matrix_cur, (PsxSecondMatrix *)moveMatrix, (PsxTurnMatrix *)rolledMatrixStore);
+    PsxJoinMatrices((PsxTurnMatrix *)turn_matrix_cur, (PsxSecondMatrix *)moveMatrix, (PsxTurnMatrix *)levelMatrixSpace);
+    PsxJoinMatrices((PsxTurnMatrix *)roll, (PsxSecondMatrix *)rolledMatrixStore, (PsxTurnMatrix *)rolledMatrixStore);
+    PsxMatrixToTransposedFloat((PsxTurnMatrix *)rolledMatrixStore, highwayMatrices->cameraMatrix);
+    PsxMatrixToTransposedFloat((PsxTurnMatrix *)moveMatrix, highwayMatrices->moveMatrix);
+    PsxMatrixToTransposedFloat((PsxTurnMatrix *)turn_matrix_cur, highwayMatrices->turnMatrix);
+    PsxMatrixToTransposedFloat((PsxTurnMatrix *)roll, highwayMatrices->rollMatrix);
+    PsxMatrixToTransposedFloat((PsxTurnMatrix *)levelMatrixSpace, highwayMatrices->levelMatrix);
+    highwayCameraHeading = cameraAnglesHeld[1];
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0065B3E8 ff7 func_0065B3E8 */
+/* WHAT IT DOES: Gives the angle of a direction.
+ * HOW: Takes the arc tangent in floating point; 4096 is a full turn.
+ * Entry: the two parts of the direction, the opposite one first.
+ * Exit: returns the angle. */
+/* @implements 0x0065B3E8 ff7 HighwayArcTan */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0065B3E8(int arg0, int arg1)
+int HighwayArcTan(int opposite, int adjacent)
 {
-    return (int)(atan2((float)arg0, (float)arg1) * 4096.0 / 6.28318530718);
+    return (int)(atan2((float)opposite, (float)adjacent) * 4096.0 / 6.28318530718);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0065B409 ff7 func_0065B409 */
+/* WHAT IT DOES: Gives the square root of a whole number.
+ * HOW: Works in floating point and cuts the fraction off. The number is taken as one without a
+ *      sign.
+ * Entry: the number.
+ * Exit: returns the root. */
+/* @implements 0x0065B409 ff7 HighwayRoot */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0065B409(int arg0)
+int HighwayRoot(int value)
 {
-    return (int)sqrt((float)(u32)arg0);
+    return (int)sqrt((float)(u32)value);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0065B42D ff7 Object::func_0065B42D */
-void Object::func_0065B42D(u8 arg0, int arg1, int arg2)
+/* WHAT IT DOES: Lets the camera follow a path.
+ * HOW: Sets the kind of the camera, finds the path and starts at its beginning. The path ends
+ *      just before its last point.
+ * Entry: the number of the path; the kind, always 4; the step for each frame, 0x10000 being one
+ *        point.
+ * Exit: nothing. */
+/* @implements 0x0065B42D ff7 Object::StartHighwayCameraPath */
+void Object::StartHighwayCameraPath(u8 pathNumber, int kind, int step)
 {
-    ((S_0065B42D_m4 *)this)->f04 = arg1;
-    this->func_0065B486(arg0);
-    ((S_0065B42D_m4 *)this)->f68 = ((S_0065B42D_m4 *)this)->f60;
-    ((S_0065B42D_m4 *)this)->f70 = 0;
-    ((S_0065B42D_m4 *)this)->f6C = (((S_0065B42D_m4 *)this)->f64 - 1 << 16) - 1;
-    ((S_0065B42D_m4 *)this)->f84 = arg2;
+    ((HighwayCameraPath *)this)->kind = kind;
+    this->FindHighwayPath(pathNumber);
+    ((HighwayCameraPath *)this)->path = ((HighwayCameraPath *)this)->foundPath;
+    ((HighwayCameraPath *)this)->pathPosition = 0;
+    ((HighwayCameraPath *)this)->pathEnd = (((HighwayCameraPath *)this)->foundLength - 1 << 16) - 1;
+    ((HighwayCameraPath *)this)->pathStep = step;
 }
 
-/* WHAT IT DOES: Starts one of the camera flights of the game file.
+/* WHAT IT DOES: Finds one of the paths of the game file, for the camera or for an actor.
  * HOW: Block 32 gives the length and block 33 the start inside block 34.
- * Entry: this = the camera; arg0 = the number of the flight
- * Exit: f64 = the length, f60 = the first entry */
-/* @implements 0x0065B486 ff7 Object::func_0065B486 */
-void Object::func_0065B486(s8 arg0)
+ * Entry: this = the camera; pathNumber = the number of the path
+ * Exit: the camera holds the length and the first entry */
+/* @implements 0x0065B486 ff7 Object::FindHighwayPath */
+void Object::FindHighwayPath(s8 pathNumber)
 {
-    int *local_Ch;
-    int *local_8g;
-    int local_4i;
+    int *lengths;
+    int *starts;
+    int theStart;
 
-    local_Ch = (int *)Block_00D76F64(32);
-    local_8g = (int *)Block_00D76F64(33);
-    ((S_0065B486_m20 *)this)->f64 = local_Ch[arg0];
-    local_4i = local_8g[arg0];
-    ((S_0065B486_m20 *)this)->f60 = Block_00D76F64(34) + local_4i;
+    lengths = (int *)HighwayBlock(32);
+    starts = (int *)HighwayBlock(33);
+    ((HighwayFoundPath *)this)->foundLength = lengths[pathNumber];
+    theStart = starts[pathNumber];
+    ((HighwayFoundPath *)this)->foundPath = HighwayBlock(34) + theStart;
 }
 
-/* @draft 0x0065B556 ff7 Object::func_0065B556 */
-void Object::func_0065B556(int arg0, S_0065B556_C *arg1, S_0065B556_10 *arg2, s8 arg3)
+/* WHAT IT DOES: Finds the point of a path for a position.
+ * HOW: The upper half of the position is the number of the point, the lower half lies between
+ *      it and the next. The points have 8 bytes, three short numbers and an empty one. The side
+ *      is turned round; without the mark height and depth are turned round as well.
+ * Entry: the position; the path; the place for the point; the mark that only the side is turned
+ *        round.
+ * Exit: the point is set. */
+/* @implements 0x0065B556 ff7 Object::HighwayPathPoint */
+void Object::HighwayPathPoint(int position, void *path, HighwayPathPlace *result, s8 onlySide)
 {
-    s16 local_28k[2];
-    s16 local_24i;
-    int local_20f;
-    s16 local_1Cg[2];
-    s16 local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int unused_8k;
-    int local_4i;
+    s16 next[2];
+    s16 nextZ;
+    int theFraction;
+    s16 thisPointNow[2];
+    s16 thisZNow;
+    int stepX;
+    int changeY;
+    int changeZ;
+    int theUnused;
+    int pointNumber;
 
-    local_4i = (u32)(arg0 & ~0xffff) >> 16;
-    local_20f = arg0 & 0xffff;
-    local_1Cg[0] = *(s16 *)((char *)arg1 + local_4i * 8);
-    local_1Cg[1] = *(s16 *)((char *)arg1 + local_4i * 8 + 2);
-    local_18e = *(s16 *)((char *)arg1 + local_4i * 8 + 4);
-    local_28k[0] = *(s16 *)((char *)arg1 + local_4i * 8 + 8);
-    local_28k[1] = *(s16 *)((char *)arg1 + local_4i * 8 + 10);
-    local_24i = *(s16 *)((char *)arg1 + local_4i * 8 + 12);
-    local_14c = local_28k[0] - local_1Cg[0];
-    local_10a = local_28k[1] - local_1Cg[1];
-    local_Ci = local_24i - local_18e;
-    local_14c *= local_20f;
-    local_10a *= local_20f;
-    local_Ci *= local_20f;
-    local_14c >>= 16;
-    local_10a >>= 16;
-    local_Ci >>= 16;
-    if (!arg3) {
-        arg2->f00 = -*(s16 *)((char *)arg1 + local_4i * 8) - local_14c;
-        arg2->f04 = -*(s16 *)((char *)arg1 + local_4i * 8 + 2) - local_10a;
-        arg2->f08 = -*(s16 *)((char *)arg1 + local_4i * 8 + 4) - local_Ci;
+    pointNumber = (u32)(position & ~0xffff) >> 16;
+    theFraction = position & 0xffff;
+    thisPointNow[0] = *(s16 *)((char *)path + pointNumber * 8);
+    thisPointNow[1] = *(s16 *)((char *)path + pointNumber * 8 + 2);
+    thisZNow = *(s16 *)((char *)path + pointNumber * 8 + 4);
+    next[0] = *(s16 *)((char *)path + pointNumber * 8 + 8);
+    next[1] = *(s16 *)((char *)path + pointNumber * 8 + 10);
+    nextZ = *(s16 *)((char *)path + pointNumber * 8 + 12);
+    stepX = next[0] - thisPointNow[0];
+    changeY = next[1] - thisPointNow[1];
+    changeZ = nextZ - thisZNow;
+    stepX *= theFraction;
+    changeY *= theFraction;
+    changeZ *= theFraction;
+    stepX >>= 16;
+    changeY >>= 16;
+    changeZ >>= 16;
+    if (!onlySide) {
+        result->side = -*(s16 *)((char *)path + pointNumber * 8) - stepX;
+        result->height = -*(s16 *)((char *)path + pointNumber * 8 + 2) - changeY;
+        result->forward = -*(s16 *)((char *)path + pointNumber * 8 + 4) - changeZ;
     } else {
-        arg2->f00 = -*(s16 *)((char *)arg1 + local_4i * 8) - local_14c;
-        arg2->f04 = *(s16 *)((char *)arg1 + local_4i * 8 + 2) + local_10a;
-        arg2->f08 = *(s16 *)((char *)arg1 + local_4i * 8 + 4) + local_Ci;
+        result->side = -*(s16 *)((char *)path + pointNumber * 8) - stepX;
+        result->height = *(s16 *)((char *)path + pointNumber * 8 + 2) + changeY;
+        result->forward = *(s16 *)((char *)path + pointNumber * 8 + 4) + changeZ;
     }
 }
 
-/* @draft 0x0065B6BE ff7 Object::func_0065B6BE */
-void Object::func_0065B6BE(void)
+/* WHAT IT DOES: Puts the camera beside the road, far ahead.
+ * HOW: It stands 0x29E0 ahead of the actors, 90 to the side and 180 up, and turns after Cloud
+ *      as he passes.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065B6BE ff7 Object::SetHighwayFarRoadsideCamera */
+void Object::SetHighwayFarRoadsideCamera(void)
 {
-    ((S_0065B6BE_m4 *)this)->fA0 = 90;
-    ((S_0065B6BE_m4 *)this)->fA2 = 180;
-    ((S_0065B6BE_m4 *)this)->f9C = D_00D76FE8 + 0x29e0;
-    ((S_0065B6BE_m4 *)this)->f04 = 5;
+    ((HighwayFarCamera *)this)->roadsideSide = 90;
+    ((HighwayFarCamera *)this)->roadsideHeight = 180;
+    ((HighwayFarCamera *)this)->roadsideDistance = highwayViewDistance + 0x29e0;
+    ((HighwayFarCamera *)this)->kind = 5;
 }
 
-/* @draft 0x0065B700 ff7 Object::func_0065B700 */
-void Object::func_0065B700(void)
+/* WHAT IT DOES: Puts the camera beside the road, not so far ahead.
+ * HOW: It stands 0x14F0 ahead of the actors, 90 to the side and 180 up, and turns after Cloud
+ *      as he passes.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065B700 ff7 Object::SetHighwayNearRoadsideCamera */
+void Object::SetHighwayNearRoadsideCamera(void)
 {
-    ((S_0065B700_m4 *)this)->fA0 = 90;
-    ((S_0065B700_m4 *)this)->fA2 = 180;
-    ((S_0065B700_m4 *)this)->f9C = D_00D76FE8 + 0x14f0;
-    ((S_0065B700_m4 *)this)->f04 = 5;
+    ((HighwayNearCamera *)this)->roadsideSide = 90;
+    ((HighwayNearCamera *)this)->roadsideHeight = 180;
+    ((HighwayNearCamera *)this)->roadsideDistance = highwayViewDistance + 0x14f0;
+    ((HighwayNearCamera *)this)->kind = 5;
 }
 
-/* @draft 0x0065B742 ff7 Object::func_0065B742 */
-void Object::func_0065B742(int arg0, u8 arg1)
+/* WHAT IT DOES: Lets an actor follow a path.
+ * HOW: Finds the path in the same way as for the camera and starts the actor at its beginning.
+ *      The camera keeps what it needs of its own path elsewhere, so it is not disturbed.
+ * Entry: the number of the actor; the number of the path.
+ * Exit: nothing. */
+/* @implements 0x0065B742 ff7 Object::LeadHighwayActor */
+void Object::LeadHighwayActor(int actorNumber, u8 pathNumber)
 {
-    S_0065B742_m4 *local_4i;
+    HighwayLedActor *actor;
 
-    local_4i = (S_0065B742_m4 *)(arg0 * 424 + (int)&D_00D7C9B8[0].f40);
-    this->func_0065B486(arg1);
-    local_4i->fCC = 1;
-    local_4i->fD0 = ((S_0065B742_m8 *)this)->f60;
-    local_4i->fD8 = 0;
-    local_4i->fD4 = (((S_0065B742_m8 *)this)->f64 - 1 << 16) - 1;
+    actor = (HighwayLedActor *)(actorNumber * 424 + (int)&highwayActors[0].mode);
+    this->FindHighwayPath(pathNumber);
+    actor->pathState = 1;
+    actor->path = ((HighwayPathSource *)this)->foundPath;
+    actor->pathPosition = 0;
+    actor->pathEnd = (((HighwayPathSource *)this)->foundLength - 1 << 16) - 1;
 }

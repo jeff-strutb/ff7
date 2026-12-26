@@ -1,588 +1,645 @@
 #include "game.h"
 
 /* WHAT IT DOES: Rounds a float to the nearest whole number.
- * HOW: A half goes to the even neighbour. Written out here as plain C++; hand-written assembly in the
- *      original, which lets the floating point unit do it in one step.
+ * HOW: A half goes to the even neighbour. Written out here as plain C++; hand-written assembly
+ *      in the original, which lets the floating point unit do it in one step.
  * Entry: the float.
  * Exit: the whole number. */
-/* @draft 0x00755240 ff7 func_00755240 */
-int func_00755240(float arg0)
+/* @draft 0x00755240 ff7 RoundToNearest */
+int RoundToNearest(float number)
 {
-    __int64 whole = (__int64)arg0;
-    double rest = arg0 - (double)whole;
+    __int64 whole = (__int64)number;
+    double rest = number - (double)whole;
 
     if (rest < 1.0 && (rest > 0.5 || (rest == 0.5 && whole & 1))) {
         whole++;
     } else if (rest > -1.0 && (rest < -0.5 || (rest == -0.5 && whole & 1))) {
         whole--;
     }
-    return (int)whole;
+    return whole;
 }
 
-/* @draft 0x0075525D ff7 func_0075525D */
-void func_0075525D(S_0075525D_8 *arg0, int arg1)
+/* WHAT IT DOES: Turns the corner points of one ground mesh to the view and lets the far ground
+ *      sink, so that the world looks round.
+ * HOW: Takes the present PSX matrix as the view matrix and joins it with the lights and with
+ *      the projection. Copies the points to worldVertices as floats and works out the depth of
+ *      each. A point beyond the start of the curve sinks by the square of its distance beyond
+ *      it divided by 64 plus its distance from the middle of the screen divided by 32. The sum
+ *      for a point is done one turn of the loop later, so the loop runs 122 times.
+ * Entry: the points of the mesh and the distance from which the ground curves down.
+ * Exit: worldVertices, the two matrices and the depths are set. */
+/* @implements 0x0075525D ff7 TurnWorldMeshVertices */
+void TurnWorldMeshVertices(WorldVertex *vertices, int curveStart)
 {
-    float local_28k;
-    float local_24i;
-    float local_20g[3];
-    float local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    float drop;
+    float sidePart;
+    float curClipPoint[3];
+    float clipW;
+    int ownVertex;
+    int centreX;
+    int thisDistance;
+    int theScreenX;
 
-    func_006612A9(func_00660ACD(), (S_006612A9_C *)D_00E2AD60);
-    func_0069AD1F((S_005EF440_m4 *)D_00E2AD60, (int)D_00E276DC);
-    func_0067C95F((int)D_00E2AD60, (int)D_00E2AD20);
-    local_Ch = (D_00DD7EE0 >> 1) + D_00E1DA0C;
-    local_8g = 0;
-    local_10c = 0;
+    PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)worldGroundMatrix);
+    PrepareLightMatrix((Matrix4 *)worldGroundMatrix, (int)worldGroundLight);
+    MakePointToScreenMatrix((int)worldGroundMatrix, (int)worldScreenMatrix);
+    centreX = (worldScreenWidth >> 1) + worldScreenLeft;
+    thisDistance = 0;
+    ownVertex = 0;
     do {
-        D_00E29920[local_10c].f00 = (float)arg0->f00;
-        D_00E29920[local_10c].f04 = (float)arg0->f02;
-        D_00E29920[local_10c].f08 = (float)arg0->f04;
-        func_0066C8B0((int)D_00E2AD20, local_10c * 12 + (int)&D_00E29920[0].f00, (int)local_20g);
-        func_0066C9BD((int)D_00E2AD60, local_10c * 12 + (int)&D_00E29920[0].f00, local_10c * 12 + (int)&D_00E29F20[0].f00);
-        arg0++;
-        local_8g -= arg1;
-        local_10c++;
-        if (local_8g > 0) {
-            local_28k = (float)local_8g * 0.015625f;
-            local_4i += -local_Ch;
-            if (local_4i < 0) {
-                local_4i = 0 - local_4i;
+        worldVertices[ownVertex].x = (float)vertices->x;
+        worldVertices[ownVertex].y = (float)vertices->y;
+        worldVertices[ownVertex].z = (float)vertices->z;
+        TransformPointToClip((int)worldScreenMatrix, ownVertex * 12 + (int)&worldVertices[0].x, (int)curClipPoint);
+        TransformPointDepth((int)worldGroundMatrix, ownVertex * 12 + (int)&worldVertices[0].x, ownVertex * 12 + (int)&worldScreenPoints[0].x);
+        vertices++;
+        thisDistance -= curveStart;
+        ownVertex++;
+        if (thisDistance > 0) {
+            drop = (float)thisDistance * 0.015625f;
+            theScreenX += -centreX;
+            if (theScreenX < 0) {
+                theScreenX = 0 - theScreenX;
             }
-            local_24i = (float)local_4i * 0.03125f;
-            local_28k += local_24i;
-            local_28k *= local_28k;
-            D_00E29920[local_10c - 2].f04 -= local_28k;
+            sidePart = (float)theScreenX * 0.03125f;
+            drop += sidePart;
+            drop *= drop;
+            worldVertices[ownVertex - 2].y -= drop;
         }
-        local_8g = ((int (*)(int))func_00755240)(*(int *)((char *)D_00E29F20 + (local_10c - 1) * 12 + 8));
-        local_4i = func_00755240(local_20g[0] / local_14e);
-        local_8g >>= 2;
-    } while (local_10c < 122);
+        thisDistance = ((int (*)(int))RoundToNearest)(*(int *)((char *)worldScreenPoints + (ownVertex - 1) * 12 + 8));
+        theScreenX = RoundToNearest(curClipPoint[0] / clipW);
+        thisDistance >>= 2;
+    } while (ownVertex < 122);
 }
 
-/* @draft 0x00755413 ff7 func_00755413 */
-void func_00755413(void)
+/* WHAT IT DOES: Projects the turned points of a ground mesh to the screen and notes which of
+ *      them are inside the picture.
+ * HOW: Works on three points at a time, 42 groups in all. The clip coordinates go to one table,
+ *      the screen places to another. The mark of a point has bit 0 set when it is inside from
+ *      left to right and bit 8 when it is inside from top to bottom.
+ * Entry: none; uses worldVertices and the screen matrix.
+ * Exit: the clip points, screen points and marks are set. */
+/* @implements 0x00755413 ff7 ProjectWorldMeshVertices */
+void ProjectWorldMeshVertices(void)
 {
-    float local_40j;
-    float local_3Cn;
-    float local_38g;
-    int local_34i;
-    int local_30f;
-    int local_2Cj;
-    int local_28;
-    int local_24e;
-    int local_20b;
-    int local_1Cf;
-    int local_18p;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    float thirdRhw;
+    float inverseBHere;
+    float thisInverseA;
+    int indexNow;
+    int yC;
+    int groups;
+    int yB;
+    int yA;
+    int xC;
+    int theInside;
+    int xB;
+    int xA;
+    int bottomHere;
+    int theTop;
+    int right;
+    int thisLeft;
 
-    local_34i = 0;
-    local_4i = D_00E1DA0C;
-    local_Cj = D_00E1DA10;
-    local_8h = D_00DD7EE0 + D_00E1DA0C;
-    local_10n = D_00DD7DD0 + D_00E1DA10;
-    func_0066C8B0((int)D_00E2AD20, local_34i * 12 + (int)&D_00E29920[0].f00, local_34i * 16 + (int)&D_00E2A520[0].f00);
-    func_0066C8B0((int)D_00E2AD20, (local_34i + 1) * 12 + (int)&D_00E29920[0].f00, (local_34i + 1) * 16 + (int)&D_00E2A520[0].f00);
-    func_0066C8B0((int)D_00E2AD20, (local_34i + 2) * 12 + (int)&D_00E29920[0].f00, (local_34i + 2) * 16 + (int)&D_00E2A520[0].f00);
-    local_2Cj = 41;
-    for (local_34i = 3; local_2Cj > 0; local_2Cj--, local_34i += 3) {
-        func_0066C8B0((int)D_00E2AD20, local_34i * 12 + (int)&D_00E29920[0].f00, local_34i * 16 + (int)&D_00E2A520[0].f00);
-        func_0066C8B0((int)D_00E2AD20, (local_34i + 1) * 12 + (int)&D_00E29920[0].f00, (local_34i + 1) * 16 + (int)&D_00E2A520[0].f00);
-        func_0066C8B0((int)D_00E2AD20, (local_34i + 2) * 12 + (int)&D_00E29920[0].f00, (local_34i + 2) * 16 + (int)&D_00E2A520[0].f00);
-        local_38g = 1.0f / D_00E2A520[local_34i - 3].f0C;
-        local_3Cn = 1.0f / D_00E2A520[local_34i - 2].f0C;
-        local_40j = 1.0f / D_00E2A520[local_34i - 1].f0C;
-        D_00E29F20[local_34i - 3].f00 = D_00E2A520[local_34i - 3].f00 * local_38g;
-        D_00E29F20[local_34i - 3].f04 = D_00E2A520[local_34i - 3].f04 * local_38g;
-        D_00E29F20[local_34i - 2].f00 = D_00E2A520[local_34i - 2].f00 * local_3Cn;
-        D_00E29F20[local_34i - 2].f04 = D_00E2A520[local_34i - 2].f04 * local_3Cn;
-        D_00E29F20[local_34i - 1].f00 = D_00E2A520[local_34i - 1].f00 * local_40j;
-        D_00E29F20[local_34i - 1].f04 = D_00E2A520[local_34i - 1].f04 * local_40j;
-        local_14a = ((int (*)(int))func_00755240)(*(int *)((char *)D_00E29F20 + (local_34i - 3) * 12));
-        local_24e = ((int (*)(int))func_00755240)(*(int *)((char *)D_00E29F20 + (local_34i - 3) * 12 + 4));
-        local_18p = ((int (*)(int))func_00755240)(*(int *)((char *)D_00E29F20 + (local_34i - 2) * 12));
-        local_28 = ((int (*)(int))func_00755240)(*(int *)((char *)D_00E29F20 + (local_34i - 2) * 12 + 4));
-        local_20b = ((int (*)(int))func_00755240)(*(int *)((char *)D_00E29F20 + (local_34i - 1) * 12));
-        local_30f = ((int (*)(int))func_00755240)(*(int *)((char *)D_00E29F20 + (local_34i - 1) * 12 + 4));
-        D_00E2AD94[local_34i] = local_14a < local_8h & local_14a >= local_4i;
-        local_1Cf = local_24e < local_10n & local_24e >= local_Cj;
-        D_00E2AD94[local_34i] |= local_1Cf * 256;
-        D_00E2AD98[local_34i] = local_18p < local_8h & local_18p >= local_4i;
-        local_1Cf = local_28 < local_10n & local_28 >= local_Cj;
-        D_00E2AD98[local_34i] |= local_1Cf * 256;
-        D_00E2AD9C[local_34i] = local_20b < local_8h & local_20b >= local_4i;
-        local_1Cf = local_30f < local_10n & local_30f >= local_Cj;
-        D_00E2AD9C[local_34i] |= local_1Cf * 256;
+    indexNow = 0;
+    thisLeft = worldScreenLeft;
+    theTop = worldScreenTop;
+    right = worldScreenWidth + worldScreenLeft;
+    bottomHere = worldScreenHeight + worldScreenTop;
+    TransformPointToClip((int)worldScreenMatrix, indexNow * 12 + (int)&worldVertices[0].x, indexNow * 16 + (int)&worldClipPoints[0].x);
+    TransformPointToClip((int)worldScreenMatrix, (indexNow + 1) * 12 + (int)&worldVertices[0].x, (indexNow + 1) * 16 + (int)&worldClipPoints[0].x);
+    TransformPointToClip((int)worldScreenMatrix, (indexNow + 2) * 12 + (int)&worldVertices[0].x, (indexNow + 2) * 16 + (int)&worldClipPoints[0].x);
+    groups = 41;
+    for (indexNow = 3; groups > 0; groups--, indexNow += 3) {
+        TransformPointToClip((int)worldScreenMatrix, indexNow * 12 + (int)&worldVertices[0].x, indexNow * 16 + (int)&worldClipPoints[0].x);
+        TransformPointToClip((int)worldScreenMatrix, (indexNow + 1) * 12 + (int)&worldVertices[0].x, (indexNow + 1) * 16 + (int)&worldClipPoints[0].x);
+        TransformPointToClip((int)worldScreenMatrix, (indexNow + 2) * 12 + (int)&worldVertices[0].x, (indexNow + 2) * 16 + (int)&worldClipPoints[0].x);
+        thisInverseA = 1.0f / worldClipPoints[indexNow - 3].w;
+        inverseBHere = 1.0f / worldClipPoints[indexNow - 2].w;
+        thirdRhw = 1.0f / worldClipPoints[indexNow - 1].w;
+        worldScreenPoints[indexNow - 3].x = worldClipPoints[indexNow - 3].x * thisInverseA;
+        worldScreenPoints[indexNow - 3].y = worldClipPoints[indexNow - 3].y * thisInverseA;
+        worldScreenPoints[indexNow - 2].x = worldClipPoints[indexNow - 2].x * inverseBHere;
+        worldScreenPoints[indexNow - 2].y = worldClipPoints[indexNow - 2].y * inverseBHere;
+        worldScreenPoints[indexNow - 1].x = worldClipPoints[indexNow - 1].x * thirdRhw;
+        worldScreenPoints[indexNow - 1].y = worldClipPoints[indexNow - 1].y * thirdRhw;
+        xA = ((int (*)(int))RoundToNearest)(*(int *)((char *)worldScreenPoints + (indexNow - 3) * 12));
+        yA = ((int (*)(int))RoundToNearest)(*(int *)((char *)worldScreenPoints + (indexNow - 3) * 12 + 4));
+        xB = ((int (*)(int))RoundToNearest)(*(int *)((char *)worldScreenPoints + (indexNow - 2) * 12));
+        yB = ((int (*)(int))RoundToNearest)(*(int *)((char *)worldScreenPoints + (indexNow - 2) * 12 + 4));
+        xC = ((int (*)(int))RoundToNearest)(*(int *)((char *)worldScreenPoints + (indexNow - 1) * 12));
+        yC = ((int (*)(int))RoundToNearest)(*(int *)((char *)worldScreenPoints + (indexNow - 1) * 12 + 4));
+        worldVertexMarksBackThree[indexNow] = xA < right & xA >= thisLeft;
+        theInside = yA < bottomHere & yA >= theTop;
+        worldVertexMarksBackThree[indexNow] |= theInside * 256;
+        worldVertexMarksBackTwo[indexNow] = xB < right & xB >= thisLeft;
+        theInside = yB < bottomHere & yB >= theTop;
+        worldVertexMarksBackTwo[indexNow] |= theInside * 256;
+        worldVertexMarksBackOne[indexNow] = xC < right & xC >= thisLeft;
+        theInside = yC < bottomHere & yC >= theTop;
+        worldVertexMarksBackOne[indexNow] |= theInside * 256;
     }
 }
 
-/* @draft 0x0075583C ff7 func_0075583C */
-void func_0075583C(S_00756FCD_m4 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Lights and draws the triangles of one ground mesh.
+ * HOW: Leaves out a triangle whose corners are all beyond the same border of the picture, that
+ *      faces away, or that has a corner behind the view. A triangle nearer than
+ *      worldBlockedDistance that covers the middle of the screen sets worldViewBlocked; the
+ *      test from top to bottom compares with the middle of the width, too. Under water each
+ *      corner gets its colour from the fog table by the depth of the triangle, in steps, and
+ *      the last entry beyond the end. Then each corner is lit with its normal and written to
+ *      the drawing list of the triangle's texture. The room for primitives handed in is counted
+ *      up but not written.
+ * Entry: the first triangle, the end of the triangles, the normals and the room for primitives.
+ * Exit: the triangles are in the drawing lists of their textures; worldPathTriangle is cleared
+ *        when it was met. */
+/* @implements 0x0075583C ff7 DrawWorldMeshTriangles */
+void DrawWorldMeshTriangles(WorldTriangle *triangles, int trianglesEnd, int normals, int primitives)
 {
-    S_0075583C_mFC *local_FCd;
-    float local_F8a;
-    S_0075583C_mF4 *local_F4a;
-    float local_F0b;
-    S_0075583C_mEC *local_ECe;
-    float local_E8b;
-    int local_E4b;
-    u8 local_E0o;
-    int local_DCb;
-    int local_D8o;
-    float local_D4o;
-    u8 local_D0a;
-    int local_CCd;
-    int local_C8p;
-    int local_C4a;
-    int local_C0n;
-    int local_BCa;
-    int local_B8n;
-    int local_B4n;
-    int local_B0o;
-    int local_ACb;
-    int local_A8o;
-    int local_A4o;
-    int local_A0l;
-    int local_9Ce;
-    float local_98b;
-    u8 local_94b;
-    float local_90c;
-    float local_8Cf;
-    S_0075583C_m88 *local_88c;
-    int local_84c;
-    float local_80a;
-    float local_7Cd;
-    float local_78p;
-    float local_74a;
-    int local_70b;
-    S_0075583C_m6C *local_6Ce;
-    u8 local_68b;
-    float local_64b;
-    float local_60o;
-    float local_5Cb;
-    float local_58o;
-    float local_54o;
-    S_0075583C_m50 *local_50p;
-    int local_4Cc;
-    int local_48p;
-    int local_44p;
-    float local_40n;
-    float local_3Ca;
-    float local_38m;
-    float local_34n;
-    float local_30o;
-    float local_2Cb;
-    int local_28o;
-    float local_24o;
-    int local_20;
-    int local_1Co;
-    int local_18l;
-    int *local_14;
-    int local_10m;
-    int local_Cl;
-    int local_8i;
-    S_00756FCD_m4 *local_4i;
+    GroundCornerThird *curThirdCorner;
+    float thirdRhw;
+    GroundCornerSecond *thisSecondCorner;
+    float curSecondRhw;
+    GroundCornerFirst *firstCorner;
+    float ownFirstRhw;
+    int ownFirstLit;
+    u8 isBeyond;
+    int farthest;
+    int thirdLit;
+    float ownSecondToThird;
+    u8 myAnyBeyond;
+    int litB;
+    int firstBlue;
+    int theFirstGreen;
+    int redAHere;
+    int firstAlpha;
+    int thisSecondBlue;
+    int greenB;
+    int redB;
+    int alphaB;
+    int thirdBlueHere;
+    int greenCNow;
+    int redCVar;
+    int thirdAlphaValue;
+    float firstToThird;
+    u8 theBeforeAny;
+    float textureVc;
+    float oneDepthRest;
+    PsxShortVector *thirdNormalNow;
+    int textureCur;
+    float textureVbNow;
+    float normalXc;
+    float thirdNormalYHeld;
+    float normalZcHeld;
+    int marksWord;
+    PsxShortVector *normalBLocal;
+    u8 before;
+    float textureVaHeld;
+    float secondNormalX;
+    float secondNormalY;
+    float secondNormalZKept;
+    float centreX;
+    PsxShortVector *normalAPtr;
+    int stepValue;
+    int ownNearCorner;
+    int middleCornerKept;
+    float normalXaVar;
+    float theFirstNormalY;
+    float ownNormalZa;
+    float thisTextureUc;
+    float secondU;
+    float ownArea;
+    int deepestHeld;
+    float firstUCur;
+    int firstPixelHere;
+    int secondPixelNow;
+    int thirdPixelHere;
+    int *myInfo;
+    int distanceNow;
+    int oneFogEntry;
+    int ownSpare;
+    WorldTriangle *oneTriangle;
 
-    local_8i = 0;
-    local_18l = -1;
-    local_1Co = local_18l;
-    local_20 = local_1Co;
-    local_A0l = 0x437f0000;
-    local_B0o = local_A0l;
-    local_C0n = local_B0o;
-    local_A4o = 0x437f0000;
-    local_B4n = local_A4o;
-    local_C4a = local_B4n;
-    local_A8o = 0x437f0000;
-    local_B8n = local_A8o;
-    local_C8p = local_B8n;
-    local_9Ce = 0x437f0000;
-    local_ACb = local_9Ce;
-    local_BCa = local_ACb;
-    local_54o = (float)((D_00DD7EE0 >> 1) + D_00E1DA0C);
-    local_4i = arg0;
+    ownSpare = 0;
+    thirdPixelHere = -1;
+    secondPixelNow = thirdPixelHere;
+    firstPixelHere = secondPixelNow;
+    redCVar = 0x437f0000;
+    redB = redCVar;
+    redAHere = redB;
+    greenCNow = 0x437f0000;
+    greenB = greenCNow;
+    theFirstGreen = greenB;
+    thirdBlueHere = 0x437f0000;
+    thisSecondBlue = thirdBlueHere;
+    firstBlue = thisSecondBlue;
+    thirdAlphaValue = 0x437f0000;
+    alphaB = thirdAlphaValue;
+    firstAlpha = alphaB;
+    centreX = (float)((worldScreenWidth >> 1) + worldScreenLeft);
+    oneTriangle = triangles;
     do {
-        local_70b = D_00E2ADA0[local_4i->f00] | D_00E2ADA0[local_4i->f01] | D_00E2ADA0[local_4i->f02];
-        if (!(local_70b & 0xff) | !(local_70b & 0xff00)) {
-            goto L_007569B3;
+        marksWord = worldVertexMarks[oneTriangle->vertexA] | worldVertexMarks[oneTriangle->vertexB] | worldVertexMarks[oneTriangle->vertexC];
+        if (!(marksWord & 0xff) | !(marksWord & 0xff00)) {
+            goto nextTriangle;
         }
-        local_8Cf = D_00E29F20[local_4i->f00].f08 - D_00E29F20[local_4i->f01].f08;
-        local_28o = *(int *)((char *)D_00E29F20 + local_4i->f02 * 12 + 8);
-        local_2Cb = func_00756E74((S_00756E74_8 *)(local_4i->f00 * 12 + (int)&D_00E29F20[0].f00), (S_00756E74_C *)(local_4i->f01 * 12 + (int)&D_00E29F20[0].f00), (S_00756E74_10 *)(local_4i->f02 * 12 + (int)&D_00E29F20[0].f00));
-        if (!D_00E276F8) {
-            goto L_00755A16;
+        oneDepthRest = worldScreenPoints[oneTriangle->vertexA].z - worldScreenPoints[oneTriangle->vertexB].z;
+        deepestHeld = *(int *)((char *)worldScreenPoints + oneTriangle->vertexC * 12 + 8);
+        ownArea = GetScreenTriangleArea(&worldScreenPoints[oneTriangle->vertexA], &worldScreenPoints[oneTriangle->vertexB], &worldScreenPoints[oneTriangle->vertexC]);
+        if (!worldPathTriangle) {
+            goto testThirdCorner;
         }
-        if (((int)D_00E276F8 - (int)local_4i) / 12) {
-            goto L_00755A16;
+        if (((int)worldPathTriangle - (int)oneTriangle) / 12) {
+            goto testThirdCorner;
         }
-        D_00E276F8 = 0;
-L_00755A16:
-        local_98b = D_00E29F20[local_4i->f00].f08 - D_00E29F20[local_4i->f02].f08;
-        local_50p = (S_0075583C_m50 *)(arg2 + local_4i->f00 * 8);
-        if (((int (*)(int))func_00755240)(*(int *)&local_2Cb) < 0) {
-            goto L_007569B3;
+        worldPathTriangle = 0;
+testThirdCorner:
+        firstToThird = worldScreenPoints[oneTriangle->vertexA].z - worldScreenPoints[oneTriangle->vertexC].z;
+        normalAPtr = (PsxShortVector *)(normals + oneTriangle->vertexA * 8);
+        if (((int (*)(int))RoundToNearest)(*(int *)&ownArea) < 0) {
+            goto nextTriangle;
         }
-        local_6Ce = (S_0075583C_m6C *)(arg2 + local_4i->f01 * 8);
-        if (((int (*)(int))func_00755240)(*(int *)&local_8Cf) < 0) {
-            goto L_00755ACF;
+        normalBLocal = (PsxShortVector *)(normals + oneTriangle->vertexB * 8);
+        if (((int (*)(int))RoundToNearest)(*(int *)&oneDepthRest) < 0) {
+            goto testOtherEdge;
         }
-        local_88c = (S_0075583C_m88 *)(arg2 + local_4i->f02 * 8);
-        if (((int (*)(int))func_00755240)(*(int *)&local_98b) < 0) {
-            goto L_00755B37;
+        thirdNormalNow = (PsxShortVector *)(normals + oneTriangle->vertexC * 8);
+        if (((int (*)(int))RoundToNearest)(*(int *)&firstToThird) < 0) {
+            goto testDistance;
         }
-        local_28o = *(int *)((char *)D_00E29F20 + local_4i->f00 * 12 + 8);
-        goto L_00755B37;
-L_00755ACF:
-        local_D4o = D_00E29F20[local_4i->f01].f08 - D_00E29F20[local_4i->f02].f08;
-        local_88c = (S_0075583C_m88 *)(arg2 + local_4i->f02 * 8);
-        if (((int (*)(int))func_00755240)(*(int *)&local_D4o) < 0) {
-            goto L_00755B37;
+        deepestHeld = *(int *)((char *)worldScreenPoints + oneTriangle->vertexA * 12 + 8);
+        goto testDistance;
+testOtherEdge:
+        ownSecondToThird = worldScreenPoints[oneTriangle->vertexB].z - worldScreenPoints[oneTriangle->vertexC].z;
+        thirdNormalNow = (PsxShortVector *)(normals + oneTriangle->vertexC * 8);
+        if (((int (*)(int))RoundToNearest)(*(int *)&ownSecondToThird) < 0) {
+            goto testDistance;
         }
-        local_28o = *(int *)((char *)D_00E29F20 + local_4i->f01 * 12 + 8);
-L_00755B37:
-        local_10m = ((int (*)(int))func_00755240)(local_28o) - D_00E29310;
-        if (local_10m > 0) {
-            goto L_00755EFD;
+        deepestHeld = *(int *)((char *)worldScreenPoints + oneTriangle->vertexB * 12 + 8);
+testDistance:
+        distanceNow = ((int (*)(int))RoundToNearest)(deepestHeld) - worldBlockedDistance;
+        if (distanceNow > 0) {
+            goto testNearPlane;
         }
-        local_94b = D_00E29F20[local_4i->f00].f00 < local_54o;
-        local_D0a = local_54o < D_00E29F20[local_4i->f00].f00;
-        local_68b = D_00E29F20[local_4i->f01].f00 < local_54o;
-        local_E0o = local_54o < D_00E29F20[local_4i->f01].f00;
-        local_94b |= local_68b;
-        local_D0a |= local_E0o;
-        local_68b = D_00E29F20[local_4i->f02].f00 < local_54o;
-        local_E0o = local_54o < D_00E29F20[local_4i->f02].f00;
-        local_94b |= local_68b;
-        local_D0a |= local_E0o;
-        local_94b &= local_D0a;
-        if (!local_94b) {
-            goto L_00755EFD;
+        theBeforeAny = worldScreenPoints[oneTriangle->vertexA].x < centreX;
+        myAnyBeyond = centreX < worldScreenPoints[oneTriangle->vertexA].x;
+        before = worldScreenPoints[oneTriangle->vertexB].x < centreX;
+        isBeyond = centreX < worldScreenPoints[oneTriangle->vertexB].x;
+        theBeforeAny |= before;
+        myAnyBeyond |= isBeyond;
+        before = worldScreenPoints[oneTriangle->vertexC].x < centreX;
+        isBeyond = centreX < worldScreenPoints[oneTriangle->vertexC].x;
+        theBeforeAny |= before;
+        myAnyBeyond |= isBeyond;
+        theBeforeAny &= myAnyBeyond;
+        if (!theBeforeAny) {
+            goto testNearPlane;
         }
-        local_94b = D_00E29F20[local_4i->f00].f04 < local_54o;
-        local_D0a = local_54o < D_00E29F20[local_4i->f00].f04;
-        local_68b = D_00E29F20[local_4i->f01].f04 < local_54o;
-        local_E0o = local_54o < D_00E29F20[local_4i->f01].f04;
-        local_94b |= local_68b;
-        local_D0a |= local_E0o;
-        local_68b = D_00E29F20[local_4i->f02].f04 < local_54o;
-        local_E0o = local_54o < D_00E29F20[local_4i->f02].f04;
-        local_94b |= local_68b;
-        local_D0a |= local_E0o;
-        local_94b &= local_D0a;
-        if (!local_94b) {
-            goto L_00755EFD;
+        theBeforeAny = worldScreenPoints[oneTriangle->vertexA].y < centreX;
+        myAnyBeyond = centreX < worldScreenPoints[oneTriangle->vertexA].y;
+        before = worldScreenPoints[oneTriangle->vertexB].y < centreX;
+        isBeyond = centreX < worldScreenPoints[oneTriangle->vertexB].y;
+        theBeforeAny |= before;
+        myAnyBeyond |= isBeyond;
+        before = worldScreenPoints[oneTriangle->vertexC].y < centreX;
+        isBeyond = centreX < worldScreenPoints[oneTriangle->vertexC].y;
+        theBeforeAny |= before;
+        myAnyBeyond |= isBeyond;
+        theBeforeAny &= myAnyBeyond;
+        if (!theBeforeAny) {
+            goto testNearPlane;
         }
-        D_00E28B08 = 1;
-L_00755EFD:
-        if (((int (*)(int))func_00755240)(*(int *)((char *)D_00E2A520 + local_4i->f00 * 16 + 12)) > 0 && (((int (*)(int))func_00755240)(*(int *)((char *)D_00E2A520 + local_4i->f01 * 16 + 12)) > 0 && ((int (*)(int))func_00755240)(*(int *)((char *)D_00E2A520 + local_4i->f02 * 16 + 12)) > 0)) {
-            local_4Cc = 0;
-            if (!D_00E28B0C) {
-                goto L_007563F3;
+        worldViewBlocked = 1;
+testNearPlane:
+        if (((int (*)(int))RoundToNearest)(*(int *)((char *)worldClipPoints + oneTriangle->vertexA * 16 + 12)) > 0 && (((int (*)(int))RoundToNearest)(*(int *)((char *)worldClipPoints + oneTriangle->vertexB * 16 + 12)) > 0 && ((int (*)(int))RoundToNearest)(*(int *)((char *)worldClipPoints + oneTriangle->vertexC * 16 + 12)) > 0)) {
+            stepValue = 0;
+            if (!underwaterFogStart) {
+                goto writeTriangle;
             }
-            func_00756ECB((int *)(local_4i->f00 * 12 + (int)&D_00E29F20[0].f08), (int *)(local_4i->f01 * 12 + (int)&D_00E29F20[0].f08), (int *)(local_4i->f02 * 12 + (int)&D_00E29F20[0].f08), (int *)(int)&local_48p, (int *)(int)&local_44p, (int *)(int)&local_DCb);
-            *(int *)((char *)&local_20 + local_48p * 4) = D_00E1CD60[0];
-            *(int *)((char *)&local_20 + local_44p * 4) = D_00E1CD70;
-            *(int *)((char *)&local_20 + local_DCb * 4) = D_00E1CD80;
-            *(int *)((char *)&local_C0n + local_48p * 16) = *(int *)((char *)D_00E1A528 + 8);
-            *(int *)((char *)&local_C0n + local_44p * 16) = D_00E1A570;
-            *(int *)((char *)&local_C0n + local_DCb * 16) = D_00E1A5B0;
-            *(int *)((char *)&local_C4a + local_48p * 16) = *(int *)((char *)D_00E1A528 + 4);
-            *(int *)((char *)&local_C4a + local_44p * 16) = D_00E1A56C;
-            *(int *)((char *)&local_C4a + local_DCb * 16) = D_00E1A5AC;
-            *(int *)((char *)&local_C8p + local_48p * 16) = *(int *)D_00E1A528;
-            *(int *)((char *)&local_C8p + local_44p * 16) = D_00E1A568;
-            *(int *)((char *)&local_C8p + local_DCb * 16) = D_00E1A5A8;
-            local_9Ce = 0x437f0000;
-            local_ACb = local_9Ce;
-            local_BCa = local_ACb;
-            local_10m = ((int (*)(int))func_00755240)(local_28o) - D_00E28B0C;
-            if (local_10m <= 0) {
-                goto L_007563F3;
+            SortCornersByDepth((int *)(oneTriangle->vertexA * 12 + (int)&worldScreenPoints[0].z), (int *)(oneTriangle->vertexB * 12 + (int)&worldScreenPoints[0].z), (int *)(oneTriangle->vertexC * 12 + (int)&worldScreenPoints[0].z), &ownNearCorner, &middleCornerKept, &farthest);
+            *(int *)((char *)&firstPixelHere + ownNearCorner * 4) = underwaterFogPixels[0];
+            *(int *)((char *)&firstPixelHere + middleCornerKept * 4) = underwaterFogPixelMiddle;
+            *(int *)((char *)&firstPixelHere + farthest * 4) = underwaterFogPixelFar;
+            *(int *)((char *)&redAHere + ownNearCorner * 16) = *(int *)((char *)underwaterFogColours + 8);
+            *(int *)((char *)&redAHere + middleCornerKept * 16) = underwaterFogMiddleRed;
+            *(int *)((char *)&redAHere + farthest * 16) = underwaterFogFarRed;
+            *(int *)((char *)&theFirstGreen + ownNearCorner * 16) = *(int *)((char *)underwaterFogColours + 4);
+            *(int *)((char *)&theFirstGreen + middleCornerKept * 16) = underwaterFogMiddleGreen;
+            *(int *)((char *)&theFirstGreen + farthest * 16) = underwaterFogFarGreen;
+            *(int *)((char *)&firstBlue + ownNearCorner * 16) = *(int *)underwaterFogColours;
+            *(int *)((char *)&firstBlue + middleCornerKept * 16) = underwaterFogMiddleBlue;
+            *(int *)((char *)&firstBlue + farthest * 16) = underwaterFogFarBlue;
+            thirdAlphaValue = 0x437f0000;
+            alphaB = thirdAlphaValue;
+            firstAlpha = alphaB;
+            distanceNow = ((int (*)(int))RoundToNearest)(deepestHeld) - underwaterFogStart;
+            if (distanceNow <= 0) {
+                goto writeTriangle;
             }
-            local_10m = (u32)local_10m >> 3;
-            local_10m &= 0xffc0;
-            local_4Cc = local_10m;
-            local_Cl = (u32)(local_4Cc + 64) >> 2;
-            *(int *)((char *)&local_20 + local_48p * 4) = D_00E1CD40[local_Cl];
-            *(int *)((char *)&local_20 + local_44p * 4) = D_00E1CD50[local_Cl];
-            *(int *)((char *)&local_20 + local_DCb * 4) = D_00E1CD60[local_Cl];
-            *(int *)((char *)&local_C8p + local_48p * 16) = *(int *)((char *)D_00E1A528 + (local_Cl - 8) * 16);
-            *(int *)((char *)&local_C4a + local_48p * 16) = *(int *)((char *)D_00E1A528 + (local_Cl - 4) * 16 + 4);
-            *(int *)((char *)&local_C0n + local_48p * 16) = *(int *)((char *)D_00E1A528 + local_Cl * 16 + 8);
-            *(int *)((char *)&local_BCa + local_48p * 16) = 0x437f0000;
-            *(int *)((char *)&local_C8p + local_44p * 16) = *(int *)((char *)D_00E1A528 + (local_Cl - 8) * 16);
-            *(int *)((char *)&local_C4a + local_44p * 16) = *(int *)((char *)D_00E1A528 + (local_Cl - 4) * 16 + 4);
-            *(int *)((char *)&local_C0n + local_44p * 16) = *(int *)((char *)D_00E1A528 + local_Cl * 16 + 8);
-            *(int *)((char *)&local_BCa + local_44p * 16) = 0x437f0000;
-            *(int *)((char *)&local_C8p + local_DCb * 16) = *(int *)((char *)D_00E1A528 + (local_Cl - 8) * 16);
-            *(int *)((char *)&local_C4a + local_DCb * 16) = *(int *)((char *)D_00E1A528 + (local_Cl - 4) * 16 + 4);
-            *(int *)((char *)&local_C0n + local_DCb * 16) = *(int *)((char *)D_00E1A528 + local_Cl * 16 + 8);
-            *(int *)((char *)&local_BCa + local_DCb * 16) = 0x437f0000;
-            local_10m -= 960;
-            if (local_10m <= 0) {
-                goto L_007563F3;
+            distanceNow = (u32)distanceNow >> 3;
+            distanceNow &= 0xffc0;
+            stepValue = distanceNow;
+            oneFogEntry = (u32)(stepValue + 64) >> 2;
+            *(int *)((char *)&firstPixelHere + ownNearCorner * 4) = underwaterFogPixelsBackEight[oneFogEntry];
+            *(int *)((char *)&firstPixelHere + middleCornerKept * 4) = fadeLayerHoldTimes[oneFogEntry];
+            *(int *)((char *)&firstPixelHere + farthest * 4) = underwaterFogPixels[oneFogEntry];
+            *(int *)((char *)&firstBlue + ownNearCorner * 16) = *(int *)((char *)underwaterFogColours + (oneFogEntry - 8) * 16);
+            *(int *)((char *)&theFirstGreen + ownNearCorner * 16) = *(int *)((char *)underwaterFogColours + (oneFogEntry - 4) * 16 + 4);
+            *(int *)((char *)&redAHere + ownNearCorner * 16) = *(int *)((char *)underwaterFogColours + oneFogEntry * 16 + 8);
+            *(int *)((char *)&firstAlpha + ownNearCorner * 16) = 0x437f0000;
+            *(int *)((char *)&firstBlue + middleCornerKept * 16) = *(int *)((char *)underwaterFogColours + (oneFogEntry - 8) * 16);
+            *(int *)((char *)&theFirstGreen + middleCornerKept * 16) = *(int *)((char *)underwaterFogColours + (oneFogEntry - 4) * 16 + 4);
+            *(int *)((char *)&redAHere + middleCornerKept * 16) = *(int *)((char *)underwaterFogColours + oneFogEntry * 16 + 8);
+            *(int *)((char *)&firstAlpha + middleCornerKept * 16) = 0x437f0000;
+            *(int *)((char *)&firstBlue + farthest * 16) = *(int *)((char *)underwaterFogColours + (oneFogEntry - 8) * 16);
+            *(int *)((char *)&theFirstGreen + farthest * 16) = *(int *)((char *)underwaterFogColours + (oneFogEntry - 4) * 16 + 4);
+            *(int *)((char *)&redAHere + farthest * 16) = *(int *)((char *)underwaterFogColours + oneFogEntry * 16 + 8);
+            *(int *)((char *)&firstAlpha + farthest * 16) = 0x437f0000;
+            distanceNow -= 960;
+            if (distanceNow <= 0) {
+                goto writeTriangle;
             }
-            local_4Cc = 255;
-            *(int *)((char *)&local_20 + local_48p * 4) = D_00E1CD40[local_4Cc];
-            *(int *)((char *)&local_20 + local_44p * 4) = D_00E1CD50[local_4Cc];
-            *(int *)((char *)&local_20 + local_DCb * 4) = D_00E1CD60[local_4Cc];
-            *(int *)((char *)&local_C8p + local_48p * 16) = *(int *)((char *)D_00E1A528 + (local_4Cc - 8) * 16);
-            *(int *)((char *)&local_C4a + local_48p * 16) = *(int *)((char *)D_00E1A528 + (local_4Cc - 4) * 16 + 4);
-            *(int *)((char *)&local_C0n + local_48p * 16) = *(int *)((char *)D_00E1A528 + local_4Cc * 16 + 8);
-            *(int *)((char *)&local_BCa + local_48p * 16) = 0x437f0000;
-            *(int *)((char *)&local_C8p + local_44p * 16) = *(int *)((char *)D_00E1A528 + (local_4Cc - 8) * 16);
-            *(int *)((char *)&local_C4a + local_44p * 16) = *(int *)((char *)D_00E1A528 + (local_4Cc - 4) * 16 + 4);
-            *(int *)((char *)&local_C0n + local_44p * 16) = *(int *)((char *)D_00E1A528 + local_4Cc * 16 + 8);
-            *(int *)((char *)&local_BCa + local_44p * 16) = 0x437f0000;
-            *(int *)((char *)&local_C8p + local_DCb * 16) = *(int *)((char *)D_00E1A528 + (local_4Cc - 8) * 16);
-            *(int *)((char *)&local_C4a + local_DCb * 16) = *(int *)((char *)D_00E1A528 + (local_4Cc - 4) * 16 + 4);
-            *(int *)((char *)&local_C0n + local_DCb * 16) = *(int *)((char *)D_00E1A528 + local_4Cc * 16 + 8);
-            *(int *)((char *)&local_BCa + local_DCb * 16) = 0x437f0000;
-L_007563F3:
-            local_14 = (int *)((int)local_4i + 8);
-            local_84c = *local_14;
-            local_84c >>= 14;
-            local_84c &= 0x7fc;
-            local_84c >>= 2;
-            if (func_0066DC3B(1, (S_00428FFC_mC *)D_00E1D1C0[local_84c]) && func_00742B29()) {
-                local_24o = (float)(local_4i->f04 - D_00E1E7A8[local_84c].f00) * *(float *)((char *)D_00E1D1C0[local_84c] + 36);
-                local_64b = (float)(local_4i->f05 - D_00E1E7A8[local_84c].f02) * *(float *)((char *)D_00E1D1C0[local_84c] + 40);
-                local_30o = (float)(local_4i->f06 - D_00E1E7A8[local_84c].f00) * *(float *)((char *)D_00E1D1C0[local_84c] + 36);
-                local_80a = (float)(local_4i->f07 - D_00E1E7A8[local_84c].f02) * *(float *)((char *)D_00E1D1C0[local_84c] + 40);
-                local_34n = (float)(local_4i->f08 - D_00E1E7A8[local_84c].f00) * *(float *)((char *)D_00E1D1C0[local_84c] + 36);
-                local_90c = (float)(local_4i->f09 - D_00E1E7A8[local_84c].f02) * *(float *)((char *)D_00E1D1C0[local_84c] + 40);
-                local_40n = (float)local_50p->f00 * 0.00024414062f;
-                local_3Ca = (float)local_50p->f02 * 0.00024414062f;
-                local_38m = (float)local_50p->f04 * 0.00024414062f;
-                local_60o = (float)local_6Ce->f00 * 0.00024414062f;
-                local_5Cb = (float)local_6Ce->f02 * 0.00024414062f;
-                local_58o = (float)local_6Ce->f04 * 0.00024414062f;
-                local_7Cd = (float)local_88c->f00 * 0.00024414062f;
-                local_78p = (float)local_88c->f02 * 0.00024414062f;
-                local_74a = (float)local_88c->f04 * 0.00024414062f;
-                func_0068C235((int)D_00E276DC + 248, (int)&local_40n, (int)&local_C8p, (int)&local_20, (int)&local_E4b);
-                func_0068C235((int)D_00E276DC + 248, (int)&local_60o, (int)&local_B8n, (int)&local_1Co, (int)&local_CCd);
-                func_0068C235((int)D_00E276DC + 248, (int)&local_7Cd, (int)&local_A8o, (int)&local_18l, (int)&local_D8o);
-                local_E8b = 1.0f / D_00E2A520[local_4i->f00].f0C;
-                local_ECe = (S_0075583C_mEC *)*(int *)((char *)D_00E1D1C0[local_84c] + 112);
-                local_ECe->f00 = D_00E2A520[local_4i->f00].f00 * local_E8b;
-                local_ECe->f04 = D_00E2A520[local_4i->f00].f04 * local_E8b;
-                local_ECe->f08 = D_00E2A520[local_4i->f00].f08 * local_E8b;
-                local_ECe->f0C = *(int *)&local_E8b;
-                local_ECe->f10 = local_E4b;
-                local_ECe->f18 = *(int *)&local_24o;
-                local_ECe->f1C = *(int *)&local_64b;
-                local_F0b = 1.0f / D_00E2A520[local_4i->f01].f0C;
-                local_F4a = (S_0075583C_mF4 *)(*(int *)((char *)D_00E1D1C0[local_84c] + 112) + 32);
-                local_F4a->f00 = D_00E2A520[local_4i->f01].f00 * local_F0b;
-                local_F4a->f04 = D_00E2A520[local_4i->f01].f04 * local_F0b;
-                local_F4a->f08 = D_00E2A520[local_4i->f01].f08 * local_F0b;
-                local_F4a->f0C = *(int *)&local_F0b;
-                local_F4a->f10 = local_CCd;
-                local_F4a->f18 = *(int *)&local_30o;
-                local_F4a->f1C = *(int *)&local_80a;
-                local_F8a = 1.0f / D_00E2A520[local_4i->f02].f0C;
-                local_FCd = (S_0075583C_mFC *)(*(int *)((char *)D_00E1D1C0[local_84c] + 112) + 64);
-                local_FCd->f00 = D_00E2A520[local_4i->f02].f00 * local_F8a;
-                local_FCd->f04 = D_00E2A520[local_4i->f02].f04 * local_F8a;
-                local_FCd->f08 = D_00E2A520[local_4i->f02].f08 * local_F8a;
-                local_FCd->f0C = *(int *)&local_F8a;
-                local_FCd->f10 = local_D8o;
-                local_FCd->f18 = *(int *)&local_34n;
-                local_FCd->f1C = *(int *)&local_90c;
+            stepValue = 255;
+            *(int *)((char *)&firstPixelHere + ownNearCorner * 4) = underwaterFogPixelsBackEight[stepValue];
+            *(int *)((char *)&firstPixelHere + middleCornerKept * 4) = fadeLayerHoldTimes[stepValue];
+            *(int *)((char *)&firstPixelHere + farthest * 4) = underwaterFogPixels[stepValue];
+            *(int *)((char *)&firstBlue + ownNearCorner * 16) = *(int *)((char *)underwaterFogColours + (stepValue - 8) * 16);
+            *(int *)((char *)&theFirstGreen + ownNearCorner * 16) = *(int *)((char *)underwaterFogColours + (stepValue - 4) * 16 + 4);
+            *(int *)((char *)&redAHere + ownNearCorner * 16) = *(int *)((char *)underwaterFogColours + stepValue * 16 + 8);
+            *(int *)((char *)&firstAlpha + ownNearCorner * 16) = 0x437f0000;
+            *(int *)((char *)&firstBlue + middleCornerKept * 16) = *(int *)((char *)underwaterFogColours + (stepValue - 8) * 16);
+            *(int *)((char *)&theFirstGreen + middleCornerKept * 16) = *(int *)((char *)underwaterFogColours + (stepValue - 4) * 16 + 4);
+            *(int *)((char *)&redAHere + middleCornerKept * 16) = *(int *)((char *)underwaterFogColours + stepValue * 16 + 8);
+            *(int *)((char *)&firstAlpha + middleCornerKept * 16) = 0x437f0000;
+            *(int *)((char *)&firstBlue + farthest * 16) = *(int *)((char *)underwaterFogColours + (stepValue - 8) * 16);
+            *(int *)((char *)&theFirstGreen + farthest * 16) = *(int *)((char *)underwaterFogColours + (stepValue - 4) * 16 + 4);
+            *(int *)((char *)&redAHere + farthest * 16) = *(int *)((char *)underwaterFogColours + stepValue * 16 + 8);
+            *(int *)((char *)&firstAlpha + farthest * 16) = 0x437f0000;
+writeTriangle:
+            myInfo = (int *)((int)oneTriangle + 8);
+            textureCur = *myInfo;
+            textureCur >>= 14;
+            textureCur &= 0x7fc;
+            textureCur >>= 2;
+            if (ReserveSpritePrimitives(1, (DrawingList *)worldTextures[textureCur]) && IsWorldDrawingOn()) {
+                firstUCur = (float)(oneTriangle->textureUa - worldTextureOrigins[textureCur].left) * *(float *)((char *)worldTextures[textureCur] + 36);
+                textureVaHeld = (float)(oneTriangle->textureVa - worldTextureOrigins[textureCur].top) * *(float *)((char *)worldTextures[textureCur] + 40);
+                secondU = (float)(oneTriangle->textureUb - worldTextureOrigins[textureCur].left) * *(float *)((char *)worldTextures[textureCur] + 36);
+                textureVbNow = (float)(oneTriangle->textureVb - worldTextureOrigins[textureCur].top) * *(float *)((char *)worldTextures[textureCur] + 40);
+                thisTextureUc = (float)(oneTriangle->textureUc - worldTextureOrigins[textureCur].left) * *(float *)((char *)worldTextures[textureCur] + 36);
+                textureVc = (float)(oneTriangle->textureVc - worldTextureOrigins[textureCur].top) * *(float *)((char *)worldTextures[textureCur] + 40);
+                normalXaVar = (float)normalAPtr->x * 0.00024414062f;
+                theFirstNormalY = (float)normalAPtr->y * 0.00024414062f;
+                ownNormalZa = (float)normalAPtr->z * 0.00024414062f;
+                secondNormalX = (float)normalBLocal->x * 0.00024414062f;
+                secondNormalY = (float)normalBLocal->y * 0.00024414062f;
+                secondNormalZKept = (float)normalBLocal->z * 0.00024414062f;
+                normalXc = (float)thirdNormalNow->x * 0.00024414062f;
+                thirdNormalYHeld = (float)thirdNormalNow->y * 0.00024414062f;
+                normalZcHeld = (float)thirdNormalNow->z * 0.00024414062f;
+                LightVertex((int)worldGroundLight + 248, (int)&normalXaVar, (int)&firstBlue, (int)&firstPixelHere, (int)&ownFirstLit);
+                LightVertex((int)worldGroundLight + 248, (int)&secondNormalX, (int)&thisSecondBlue, (int)&secondPixelNow, (int)&litB);
+                LightVertex((int)worldGroundLight + 248, (int)&normalXc, (int)&thirdBlueHere, (int)&thirdPixelHere, (int)&thirdLit);
+                ownFirstRhw = 1.0f / worldClipPoints[oneTriangle->vertexA].w;
+                firstCorner = (GroundCornerFirst *)*(int *)((char *)worldTextures[textureCur] + 112);
+                firstCorner->x = worldClipPoints[oneTriangle->vertexA].x * ownFirstRhw;
+                firstCorner->y = worldClipPoints[oneTriangle->vertexA].y * ownFirstRhw;
+                firstCorner->z = worldClipPoints[oneTriangle->vertexA].z * ownFirstRhw;
+                firstCorner->rhw = *(int *)&ownFirstRhw;
+                firstCorner->colour = ownFirstLit;
+                firstCorner->u = *(int *)&firstUCur;
+                firstCorner->v = *(int *)&textureVaHeld;
+                curSecondRhw = 1.0f / worldClipPoints[oneTriangle->vertexB].w;
+                thisSecondCorner = (GroundCornerSecond *)(*(int *)((char *)worldTextures[textureCur] + 112) + 32);
+                thisSecondCorner->x = worldClipPoints[oneTriangle->vertexB].x * curSecondRhw;
+                thisSecondCorner->y = worldClipPoints[oneTriangle->vertexB].y * curSecondRhw;
+                thisSecondCorner->z = worldClipPoints[oneTriangle->vertexB].z * curSecondRhw;
+                thisSecondCorner->rhw = *(int *)&curSecondRhw;
+                thisSecondCorner->colour = litB;
+                thisSecondCorner->u = *(int *)&secondU;
+                thisSecondCorner->v = *(int *)&textureVbNow;
+                thirdRhw = 1.0f / worldClipPoints[oneTriangle->vertexC].w;
+                curThirdCorner = (GroundCornerThird *)(*(int *)((char *)worldTextures[textureCur] + 112) + 64);
+                curThirdCorner->x = worldClipPoints[oneTriangle->vertexC].x * thirdRhw;
+                curThirdCorner->y = worldClipPoints[oneTriangle->vertexC].y * thirdRhw;
+                curThirdCorner->z = worldClipPoints[oneTriangle->vertexC].z * thirdRhw;
+                curThirdCorner->rhw = *(int *)&thirdRhw;
+                curThirdCorner->colour = thirdLit;
+                curThirdCorner->u = *(int *)&thisTextureUc;
+                curThirdCorner->v = *(int *)&textureVc;
             }
         }
-        arg3 += 40;
-L_007569B3:
-        local_4i++;
-    } while ((int)local_4i != arg1);
+        primitives += 40;
+nextTriangle:
+        oneTriangle++;
+    } while ((int)oneTriangle != trianglesEnd);
 }
 
-/* @draft 0x00756A0F ff7 func_00756A0F */
-int func_00756A0F(S_00756FCD_m4 *arg0, S_00756A0F_C *arg1, int *arg2)
+/* WHAT IT DOES: Tells whether a place lies in a ground triangle and gives the height of the
+ *      ground there.
+ * HOW: The place must be on the inner side of all three edges, seen from above. The height
+ *      comes from the plane of the triangle. For a triangle that stands upright it is the mean
+ *      height of the corners.
+ * Entry: the triangle, the place inside the mesh and where the height goes. The corners are
+ *        read from worldVertices.
+ * Exit: 1 when the place is inside, else 0; the height is only written when it is inside. */
+/* @implements 0x00756A0F ff7 GetTriangleHeight */
+int GetTriangleHeight(WorldTriangle *triangle, PsxShortVector *place, int *heightOut)
 {
-    float local_40j;
-    float local_3Cn;
-    float local_38g;
-    float local_34i;
-    float local_30f;
-    float local_2Cj;
-    float local_28;
-    float local_24e;
-    float local_20b;
-    float local_1Cf;
-    float local_18p;
-    float local_14a;
-    float local_10n;
-    float local_Cj;
-    float local_8h;
-    float local_4i;
+    float thisEdgeX;
+    float thisEdgeY;
+    float edgeZUsed;
+    float height;
+    float myPartZ;
+    float slopeX;
+    float total;
+    float curNormalX;
+    float normalY;
+    float normalZHeld;
+    float curPlaceX;
+    float placeYWord;
+    float placeZ;
+    float otherXWord;
+    float toPlaceY;
+    float otherZ;
 
-    local_18p = (float)arg1->f00;
-    local_14a = (float)arg1->f02;
-    local_10n = (float)arg1->f04;
-    local_8h = 0.0f;
-    local_3Cn = local_8h;
-    local_40j = D_00E29920[arg0->f01].f00 - D_00E29920[arg0->f00].f00;
-    local_38g = D_00E29920[arg0->f01].f08 - D_00E29920[arg0->f00].f08;
-    local_4i = local_10n - D_00E29920[arg0->f00].f08;
-    local_Cj = local_18p - D_00E29920[arg0->f00].f00;
-    local_20b = local_38g * local_Cj - local_40j * local_4i;
-    if (((int (*)(int))func_00755240)(*(int *)&local_20b) > 0) {
-        goto L_00756E02;
+    curPlaceX = (float)place->x;
+    placeYWord = (float)place->y;
+    placeZ = (float)place->z;
+    toPlaceY = 0.0f;
+    thisEdgeY = toPlaceY;
+    thisEdgeX = worldVertices[triangle->vertexB].x - worldVertices[triangle->vertexA].x;
+    edgeZUsed = worldVertices[triangle->vertexB].z - worldVertices[triangle->vertexA].z;
+    otherZ = placeZ - worldVertices[triangle->vertexA].z;
+    otherXWord = curPlaceX - worldVertices[triangle->vertexA].x;
+    normalY = edgeZUsed * otherXWord - thisEdgeX * otherZ;
+    if (((int (*)(int))RoundToNearest)(*(int *)&normalY) > 0) {
+        goto noTriangle;
     }
-    local_40j = D_00E29920[arg0->f02].f00 - D_00E29920[arg0->f01].f00;
-    local_38g = D_00E29920[arg0->f02].f08 - D_00E29920[arg0->f01].f08;
-    local_4i = local_10n - D_00E29920[arg0->f01].f08;
-    local_Cj = local_18p - D_00E29920[arg0->f01].f00;
-    local_20b = local_38g * local_Cj - local_40j * local_4i;
-    if (((int (*)(int))func_00755240)(*(int *)&local_20b) > 0) {
-        goto L_00756E02;
+    thisEdgeX = worldVertices[triangle->vertexC].x - worldVertices[triangle->vertexB].x;
+    edgeZUsed = worldVertices[triangle->vertexC].z - worldVertices[triangle->vertexB].z;
+    otherZ = placeZ - worldVertices[triangle->vertexB].z;
+    otherXWord = curPlaceX - worldVertices[triangle->vertexB].x;
+    normalY = edgeZUsed * otherXWord - thisEdgeX * otherZ;
+    if (((int (*)(int))RoundToNearest)(*(int *)&normalY) > 0) {
+        goto noTriangle;
     }
-    local_40j = D_00E29920[arg0->f00].f00 - D_00E29920[arg0->f02].f00;
-    local_38g = D_00E29920[arg0->f00].f08 - D_00E29920[arg0->f02].f08;
-    local_4i = local_10n - D_00E29920[arg0->f02].f08;
-    local_Cj = local_18p - D_00E29920[arg0->f02].f00;
-    local_20b = local_38g * local_Cj - local_40j * local_4i;
-    if (((int (*)(int))func_00755240)(*(int *)&local_20b) > 0) {
-        goto L_00756E02;
+    thisEdgeX = worldVertices[triangle->vertexA].x - worldVertices[triangle->vertexC].x;
+    edgeZUsed = worldVertices[triangle->vertexA].z - worldVertices[triangle->vertexC].z;
+    otherZ = placeZ - worldVertices[triangle->vertexC].z;
+    otherXWord = curPlaceX - worldVertices[triangle->vertexC].x;
+    normalY = edgeZUsed * otherXWord - thisEdgeX * otherZ;
+    if (((int (*)(int))RoundToNearest)(*(int *)&normalY) > 0) {
+        goto noTriangle;
     }
-    local_40j = D_00E29920[arg0->f01].f00 - D_00E29920[arg0->f00].f00;
-    local_3Cn = D_00E29920[arg0->f01].f04 - D_00E29920[arg0->f00].f04;
-    local_Cj = D_00E29920[arg0->f02].f00 - D_00E29920[arg0->f00].f00;
-    local_8h = D_00E29920[arg0->f02].f04 - D_00E29920[arg0->f00].f04;
-    local_38g = D_00E29920[arg0->f01].f08 - D_00E29920[arg0->f00].f08;
-    local_4i = D_00E29920[arg0->f02].f08 - D_00E29920[arg0->f00].f08;
-    func_00756E14((S_00756E14_8 *)(int)&local_40j, (S_00756E14_C *)(int)&local_Cj, (S_00756E14_10 *)(int)&local_24e);
-    local_20b *= 0.00390625f;
-    if (!((int (*)(int))func_00755240)(*(int *)&local_20b)) {
-        goto L_00756DAC;
+    thisEdgeX = worldVertices[triangle->vertexB].x - worldVertices[triangle->vertexA].x;
+    thisEdgeY = worldVertices[triangle->vertexB].y - worldVertices[triangle->vertexA].y;
+    otherXWord = worldVertices[triangle->vertexC].x - worldVertices[triangle->vertexA].x;
+    toPlaceY = worldVertices[triangle->vertexC].y - worldVertices[triangle->vertexA].y;
+    edgeZUsed = worldVertices[triangle->vertexB].z - worldVertices[triangle->vertexA].z;
+    otherZ = worldVertices[triangle->vertexC].z - worldVertices[triangle->vertexA].z;
+    CrossWorldVectors((FloatVector *)&thisEdgeX, (FloatVector *)&otherXWord, (FloatVector *)&curNormalX);
+    normalY *= 0.00390625f;
+    if (!((int (*)(int))RoundToNearest)(*(int *)&normalY)) {
+        goto takeMeanHeight;
     }
-    local_28 = local_20b * D_00E29920[arg0->f00].f04;
-    local_24e *= 0.00390625f;
-    local_2Cj = D_00E29920[arg0->f00].f00 - local_18p;
-    local_2Cj *= local_24e;
-    local_1Cf *= 0.00390625f;
-    local_30f = D_00E29920[arg0->f00].f08 - local_10n;
-    local_30f *= local_1Cf;
-    local_28 = local_2Cj + local_30f + local_28;
-    local_34i = local_28 / local_20b;
-    goto L_00756DEA;
-L_00756DAC:
-    local_28 = D_00E29920[arg0->f00].f04 + D_00E29920[arg0->f01].f04 + D_00E29920[arg0->f02].f04;
-    local_34i = local_28 * 0.33333334f;
-L_00756DEA:
-    *arg2 = ((int (*)(int))func_00755240)(*(int *)&local_34i);
+    total = normalY * worldVertices[triangle->vertexA].y;
+    curNormalX *= 0.00390625f;
+    slopeX = worldVertices[triangle->vertexA].x - curPlaceX;
+    slopeX *= curNormalX;
+    normalZHeld *= 0.00390625f;
+    myPartZ = worldVertices[triangle->vertexA].z - placeZ;
+    myPartZ *= normalZHeld;
+    total = slopeX + myPartZ + total;
+    height = total / normalY;
+    goto giveHeight;
+takeMeanHeight:
+    total = worldVertices[triangle->vertexA].y + worldVertices[triangle->vertexB].y + worldVertices[triangle->vertexC].y;
+    height = total * 0.33333334f;
+giveHeight:
+    *heightOut = ((int (*)(int))RoundToNearest)(*(int *)&height);
     return 1;
-L_00756E02:
+noTriangle:
     return 0;
 }
 
-/* @draft 0x00756E14 ff7 func_00756E14 */
-void func_00756E14(S_00756E14_8 *arg0, S_00756E14_C *arg1, S_00756E14_10 *arg2)
+/* WHAT IT DOES: Gives the outer product of two vectors of floats.
+ * HOW: The result stands upright on both. It must not go to the place of one of the two
+ *      vectors.
+ * Entry: the two vectors and where the result goes.
+ * Exit: the result is written. */
+/* @implements 0x00756E14 ff7 CrossWorldVectors */
+void CrossWorldVectors(FloatVector *first, FloatVector *second, FloatVector *result)
 {
-    arg2->f00 = arg0->f04 * arg1->f08 - arg0->f08 * arg1->f04;
-    arg2->f04 = arg0->f08 * arg1->f00 - arg0->f00 * arg1->f08;
-    arg2->f08 = arg0->f00 * arg1->f04 - arg0->f04 * arg1->f00;
+    result->x = first->y * second->z - first->z * second->y;
+    result->y = first->z * second->x - first->x * second->z;
+    result->z = first->x * second->y - first->y * second->x;
 }
 
-/* @draft 0x00756E74 ff7 func_00756E74 */
-float func_00756E74(S_00756E74_8 *arg0, S_00756E74_C *arg1, S_00756E74_10 *arg2)
+/* WHAT IT DOES: Gives twice the area of a triangle on the screen; its sign tells which side is
+ *      seen.
+ * HOW: Uses only x and y of the three corners.
+ * Entry: the three corners.
+ * Exit: the value; below 0 for a triangle that faces away. */
+/* @implements 0x00756E74 ff7 GetScreenTriangleArea */
+float GetScreenTriangleArea(FloatVector *cornerA, FloatVector *cornerB, FloatVector *cornerC)
 {
-    float local_4i;
+    float area;
 
-    local_4i = arg0->f00 * arg1->f04 + arg1->f00 * arg2->f04 + arg2->f00 * arg0->f04 - arg0->f00 * arg2->f04 - arg1->f00 * arg0->f04 - arg2->f00 * arg1->f04;
-    return local_4i;
+    area = cornerA->x * cornerB->y + cornerB->x * cornerC->y + cornerC->x * cornerA->y - cornerA->x * cornerC->y - cornerB->x * cornerA->y - cornerC->x * cornerB->y;
+    return area;
 }
 
-/* @draft 0x00756ECB ff7 func_00756ECB */
-void func_00756ECB(int *arg0, int *arg1, int *arg2, int *arg3, int *arg4, int *arg5)
+/* WHAT IT DOES: Puts the three corners of a triangle in the order of their depth.
+ * HOW: Finds the number of the corner with the greatest depth, then compares the other two.
+ * Entry: the three depths and where the numbers of the nearest, the middle and the farthest
+ *        corner go.
+ * Exit: the three numbers, each 0 to 2. */
+/* @implements 0x00756ECB ff7 SortCornersByDepth */
+void SortCornersByDepth(int *firstAt, int *secondAt, int *thirdAt, int *nearestOut, int *middleOut, int *farthestOut)
 {
-    int local_14i;
-    float local_10d;
-    float local_Cf;
-    float local_8f;
-    int local_4i;
+    int myOther;
+    float depthA;
+    float theDepthB;
+    float depthC;
+    int curFarCorner;
 
-    *(int *)&local_10d = *arg0;
-    *(int *)&local_Cf = *arg1;
-    *(int *)&local_8f = *arg2;
-    local_14i = local_10d < local_Cf;
-    local_4i = *(float *)((char *)&local_10d + local_14i * 4) < local_8f ? 2 : local_14i;
-    if (local_4i) {
-        *arg5 = local_4i;
-        if (local_4i == 1) {
-            local_14i = 2;
+    *(int *)&depthA = *firstAt;
+    *(int *)&theDepthB = *secondAt;
+    *(int *)&depthC = *thirdAt;
+    myOther = depthA < theDepthB;
+    curFarCorner = *(float *)((char *)&depthA + myOther * 4) < depthC ? 2 : myOther;
+    if (curFarCorner) {
+        *farthestOut = curFarCorner;
+        if (curFarCorner == 1) {
+            myOther = 2;
         } else {
-            local_14i = 1;
+            myOther = 1;
         }
-        if (local_10d < *(float *)((char *)&local_10d + local_14i * 4)) {
-            *arg3 = 0;
-            *arg4 = local_14i;
+        if (depthA < *(float *)((char *)&depthA + myOther * 4)) {
+            *nearestOut = 0;
+            *middleOut = myOther;
         } else {
-            *arg3 = local_14i;
-            *arg4 = 0;
+            *nearestOut = myOther;
+            *middleOut = 0;
         }
     } else {
-        *arg5 = 0;
-        if (local_Cf < local_8f) {
-            *arg3 = 1;
-            *arg4 = 2;
+        *farthestOut = 0;
+        if (theDepthB < depthC) {
+            *nearestOut = 1;
+            *middleOut = 2;
         } else {
-            *arg3 = 2;
-            *arg4 = 1;
+            *nearestOut = 2;
+            *middleOut = 1;
         }
     }
 }
 
-/* @draft 0x00756FCD ff7 func_00756FCD */
-void func_00756FCD(S_00756FCD_m4 *arg0, int arg1, u8 arg2)
+/* WHAT IT DOES: Moves the texture corners of ground triangles a little towards the middle, so
+ *      that no strip of the neighbour picture shows at the edges.
+ * HOW: Takes the mean of the three corners, once for each direction, and changes each corner by
+ *      the same amount. A corner that lies on the mean is moved away, too.
+ * Entry: the first triangle, the end of the triangles and the number of pixels.
+ * Exit: the texture corners are changed. */
+/* @implements 0x00756FCD ff7 ShrinkWorldTextureCorners */
+void ShrinkWorldTextureCorners(WorldTriangle *triangles, int trianglesEnd, u8 inset)
 {
-    int local_Cb;
-    int local_8;
-    S_00756FCD_m4 *local_4i;
+    int meanV;
+    int meanU;
+    WorldTriangle *theTriangle;
 
-    local_4i = arg0;
-    while ((int)local_4i != arg1) {
-        local_8 = (local_4i->f04 + local_4i->f06 + local_4i->f08) / 3;
-        local_Cb = (local_4i->f05 + local_4i->f07 + local_4i->f09) / 3;
-        if (local_8 < local_4i->f04) {
-            local_4i->f04 -= arg2;
+    theTriangle = triangles;
+    while ((int)theTriangle != trianglesEnd) {
+        meanU = (theTriangle->textureUa + theTriangle->textureUb + theTriangle->textureUc) / 3;
+        meanV = (theTriangle->textureVa + theTriangle->textureVb + theTriangle->textureVc) / 3;
+        if (meanU < theTriangle->textureUa) {
+            theTriangle->textureUa -= inset;
         } else {
-            local_4i->f04 += arg2;
+            theTriangle->textureUa += inset;
         }
-        if (local_8 < local_4i->f06) {
-            local_4i->f06 -= arg2;
+        if (meanU < theTriangle->textureUb) {
+            theTriangle->textureUb -= inset;
         } else {
-            local_4i->f06 += arg2;
+            theTriangle->textureUb += inset;
         }
-        if (local_8 < local_4i->f08) {
-            local_4i->f08 -= arg2;
+        if (meanU < theTriangle->textureUc) {
+            theTriangle->textureUc -= inset;
         } else {
-            local_4i->f08 += arg2;
+            theTriangle->textureUc += inset;
         }
-        if (local_Cb < local_4i->f05) {
-            local_4i->f05 -= arg2;
+        if (meanV < theTriangle->textureVa) {
+            theTriangle->textureVa -= inset;
         } else {
-            local_4i->f05 += arg2;
+            theTriangle->textureVa += inset;
         }
-        if (local_Cb < local_4i->f07) {
-            local_4i->f07 -= arg2;
+        if (meanV < theTriangle->textureVb) {
+            theTriangle->textureVb -= inset;
         } else {
-            local_4i->f07 += arg2;
+            theTriangle->textureVb += inset;
         }
-        if (local_Cb < local_4i->f09) {
-            local_4i->f09 -= arg2;
+        if (meanV < theTriangle->textureVc) {
+            theTriangle->textureVc -= inset;
         } else {
-            local_4i->f09 += arg2;
+            theTriangle->textureVc += inset;
         }
-        local_4i++;
+        theTriangle++;
     }
 }

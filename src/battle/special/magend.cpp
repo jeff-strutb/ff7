@@ -1,111 +1,142 @@
 #include "game.h"
 
-/* @draft 0x00456FB0 ff7 func_00456FB0 */
-void func_00456FB0(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named MAGEND,
+ *      unless they are there already.
+ * HOW: Asks for the one file of the folder SPECIAL/MAGEND with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00456FB0 ff7 LoadMagendDrawings */
+void LoadMagendDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00A2A140) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_007D91A8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/MAGEND", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A2A140, local_18e);
+    if (battleResources && !magendSet) {
+        fileCount = 1;
+        drawings = magendFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/MAGEND", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&magendSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00457040 ff7 func_00457040 */
-void func_00457040(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that throws small pieces off the
+ *      attacker. The game's name for its files is MAGEND; what it means is not known.
+ * HOW: Clears the mark that ends the pieces and starts the targets.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00457040 ff7 StartMagendEffect */
+void StartMagendEffect(int targets, int attacker)
 {
-    D_00A2A13C = 0;
-    func_0045705E(arg0, arg1);
+    magendOver = 0;
+    StartMagendTargets(targets, attacker);
 }
 
-/* @draft 0x0045705E ff7 func_0045705E */
-void func_0045705E(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Magend attack on all its targets.
+ * HOW: Loads the drawing and starts the effect on each target with 4 frames between them. No
+ *      sound is played.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0045705E ff7 StartMagendTargets */
+void StartMagendTargets(int targets, int attacker)
 {
-    func_00456FB0();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0045707F);
+    LoadMagendDrawings();
+    ForEachTarget(targets, attacker, 4, (int)StartMagendOnTarget);
 }
 
-/* @draft 0x0045707F ff7 func_0045707F */
-void func_0045707F(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Starts the Magend attack for one target.
+ * HOW: The task gets the numbers of the target and the attacker.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0045707F ff7 StartMagendOnTarget */
+void StartMagendOnTarget(s16 victim, s16 attacker)
 {
-    S_0045707F_m4 *local_4i;
+    EffectTask *started;
 
-    local_4i = (S_0045707F_m4 *)(func_005BEBC0((int)func_004570B8) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f1C = arg0;
-    local_4i->f1E = arg1;
+    started = &effectTasks[StartEffectTask((int)RunMagend)];
+    started->target = victim;
+    started->otherActor = attacker;
 }
 
-/* @draft 0x004570B8 ff7 func_004570B8 */
-void func_004570B8(void)
+/* WHAT IT DOES: Runs the Magend attack on one target frame by frame.
+ * HOW: For 56 frames one piece a frame flies off the middle of the attacker, on a fixed way
+ *      that is turned by random angles. Then the target is hit, the mark is set that ends all
+ *      pieces, and the task ends. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004570B8 ff7 RunMagend */
+void RunMagend(void)
 {
-    s16 local_38j[2];
-    s16 local_34i;
-    int local_30g[2];
-    int local_28e[4];
-    int local_18c[2];
-    int local_10a[2];
-    S_004570B8_m8 *local_8g;
-    S_004570B8_m4 *local_4i;
+    s16 spin[2];
+    s16 angleZ;
+    int depthFlagsNow[2];
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    EffectTask *started;
+    EffectTask *effect;
 
-    local_4i = (S_004570B8_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (local_4i->f02 < 56) {
-        local_8g = (S_004570B8_m8 *)(func_005BEBC0((int)func_00457266) * 32 + (int)&D_00BECDC8[0].f00);
-        func_005D2D70(local_4i->f1E, D_00BD2828[local_4i->f1E].f2B, (P_00BADF18 *)((int)local_8g + 4));
-        local_8g->f04 += rand() % 200 - 100;
-        local_8g->f06 += rand() % 200 - 100;
-        local_8g->f08 += rand() % 200 - 100;
-        local_38j[0] = rand() % 500 + 350;
-        local_38j[1] = rand() % 500 - 250;
-        local_34i = 0;
-        func_00662598((P_009E5084 *)(int)local_38j, (S_005D2B8F_C *)(int)local_28e);
-        *(int *)((char *)local_10a + 2) = 0;
-        *(int *)((char *)local_18c + 6) = *(int *)((char *)local_10a + 2);
-        *(int *)((char *)local_18c + 2) = *(int *)((char *)local_18c + 6);
-        func_00663133((S_00663133_8 *)(int)local_28e);
-        func_006631C7((S_00660E0B_8 *)(int)local_28e);
-        func_00662A63((P_009E5084 *)D_007D91D0, (S_00662A63_C *)((int)local_8g + 12), (int *)(int)local_30g);
+    if (effect->frame < 56) {
+        started = &effectTasks[StartEffectTask((int)DrawMagendPiece)];
+        GetActorBonePosition(effect->otherActor, battleActorStates[effect->otherActor].centerPart, (PointWork *)((int)started + 4));
+        started->x += rand() % 200 - 100;
+        started->y += rand() % 200 - 100;
+        started->z += rand() % 200 - 100;
+        spin[0] = rand() % 500 + 350;
+        spin[1] = rand() % 500 - 250;
+        angleZ = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)matrix);
+        *(int *)((char *)shiftDepth + 2) = 0;
+        *(int *)((char *)theShiftXY + 6) = *(int *)((char *)shiftDepth + 2);
+        *(int *)((char *)theShiftXY + 2) = *(int *)((char *)theShiftXY + 6);
+        PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        PsxRotTransSV((EffectScratchVector *)magendPieceWay, (EffectScratchVector *)((int)started + 12), depthFlagsNow);
     }
-    local_4i->f02++;
-    if (local_4i->f02 == 56) {
-        func_005C00C8(local_4i->f1C);
-        D_00A2A13C = 1;
-        local_4i->f00 = 0xffff;
+    effect->frame++;
+    if (effect->frame == 56) {
+        ShowTargetHit(effect->target);
+        magendOver = 1;
+        effect->state = 0xffff;
     }
 }
 
-/* @draft 0x00457266 ff7 func_00457266 */
-void func_00457266(void)
+/* WHAT IT DOES: Draws one piece of the Magend attack and moves it on.
+ * HOW: The picture is an eighth of its size and falls 3 faster each frame. The piece ends at
+ *      the ground or once the target was hit. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00457266 ff7 DrawMagendPiece */
+void DrawMagendPiece(void)
 {
-    S_00457266_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00457266_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D91C0 = func_00688985(0, D_00A2A140);
-    D_007D91C4 = func_00688945(0, D_00A2A140);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 512, 0);
-    D_00A2A138 = func_005D1F6B((S_005D1F6B_8 *)&D_007D91C0, D_00BD27D8 + 112, 12, D_00A2A138);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    magendPieceSprite = GetSecondOfSet(0, magendSet);
+    magendPieceTexture = GetSpriteOfSet(0, magendSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 512, 0);
+    magendPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&magendPieceSprite, battleOrderingTable + 112, 12, magendPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f0E += 3;
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0 || D_00A2A13C == 1) {
-            local_4i->f00 = 0xffff;
+        task->stepY += 3;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        if (task->y > 0 || magendOver == 1) {
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }

@@ -1,1000 +1,1109 @@
 #include "game.h"
 
-/* @draft 0x004C1530 ff7 func_004C1530 */
-void func_004C1530(void)
+/* WHAT IT DOES: Loads the models and pictures of Meteorain into the battle's drawings, unless
+ *      they are there already.
+ * HOW: Fills a load request with the attack's own folder and hands it over with the table of
+ *      file names and the place that keeps the finished set. Does nothing while the battle has
+ *      no resources.
+ * Entry: none; reads the battle's resources.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x004C1530 ff7 LoadMeteorainDrawings */
+void LoadMeteorainDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int setSize;
+    int pathText[50];
+    int owner;
+    int requestRoom[3];
+    TextureSetOptions *request;
+    void *fileTable;
 
-    if (D_0099F688 && !D_00AF4F68) {
-        local_E4o = 11;
-        local_4i = (S_00428FFC_mC *)D_00822100;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("limit2/meteo_r", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AF4F68, local_18e);
+    if (battleResources && !meteorainDrawings) {
+        setSize = 11;
+        fileTable = meteorainFiles;
+        owner = battleResources->drawingPool;
+        request = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(request);
+        request->keepKind = 0;
+        request->folder = MakeBattleDataPath("limit2/meteo_r", pathText);
+        LoadDrawingSet((void *)setSize, fileTable, request, (int *)&meteorainDrawings, (void *)owner);
     }
 }
 
-/* @draft 0x004C15C0 ff7 func_004C15C0 */
-int func_004C15C0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Meteorain, the limit break in which meteors fly from the
+ *      attacker down on the targets.
+ * HOW: Loads the drawings, then starts the tasks.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: 0. */
+/* @implements 0x004C15C0 ff7 StartMeteorain */
+int StartMeteorain(int targetMask, int actor)
 {
-    func_004C1530();
-    func_004C15DC(arg0, arg1);
+    LoadMeteorainDrawings();
+    StartMeteorainTasks(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004C15DC ff7 func_004C15DC */
-void func_004C15DC(int arg0, int arg1)
+/* WHAT IT DOES: Starts the two tasks that Meteorain needs and notes who attacks whom.
+ * HOW: One task changes the packet buffer of the effects each frame, the other sets the attack
+ *      up.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004C15DC ff7 StartMeteorainTasks */
+void StartMeteorainTasks(int targetMask, int actor)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_004C161D);
-    D_00AF4F00 = arg0;
-    D_00AF4F04 = arg1;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)SetUpMeteorain);
+    meteorainTargets = targetMask;
+    meteorainActor = actor;
 }
 
-/* @draft 0x004C161D ff7 func_004C161D */
-void func_004C161D(void)
+/* WHAT IT DOES: Task that sets Meteorain up in one frame and starts the task that runs it.
+ * HOW: Ends itself, notes the place and the size of the attacker, and lays the picture of the
+ *      wind round the model of the whirl.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C161D ff7 SetUpMeteorain */
+void SetUpMeteorain(void)
 {
-    S_004C161D_m8 *local_8a;
-    P_00A21A58 *local_4i;
+    EffectTask *task;
+    EffectScratchWork *work;
 
-    local_8a = (S_004C161D_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a->f00 = 0xffff;
-    func_005D2D70(D_00AF4F04, D_00BD2828[D_00AF4F04].f2B, (P_00BADF18 *)D_00AF4EF8);
-    D_00AF4EFE = D_00BD2828[D_00AF4F04].f12;
-    local_8a = (S_004C161D_m8 *)(func_005BEBC0((int)func_004C1B12) * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a->f1C = 0;
-    local_4i = func_00660AC0(0);
-    local_4i->f00 = (int)D_00821D88;
-    func_004C16C9((S_004C1721_8 *)local_4i);
+    task = &effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetActorBonePosition(meteorainActor, battleActorStates[meteorainActor].centerPart, (PointWork *)meteorainActorPlace);
+    meteorainActorRadius = battleActorStates[meteorainActor].bodyRadius;
+    task = &effectTasks[StartEffectTask((int)RunMeteorain)];
+    task->target = 0;
+    work = (EffectScratchWork *)GetScratchpad(0);
+    work->x = (int)meteorainWhirlModel;
+    PrepareMeteorainWind((MeteorainWindWork *)work);
 }
 
-/* @draft 0x004C16C9 ff7 func_004C16C9 */
-int func_004C16C9(S_004C1721_8 *arg0)
+/* WHAT IT DOES: Lays the picture of the wind round the model of the whirl of Meteorain.
+ * HOW: The faces stand after the points; the length word at the start of the model tells where.
+ *      The upper half of the first face word is the texture page.
+ * Entry: the work area with the model.
+ * Exit: the packet word of the work area, which nothing uses. */
+/* @implements 0x004C16C9 ff7 PrepareMeteorainWind */
+int PrepareMeteorainWind(MeteorainWindWork *work)
 {
-    int local_8a;
-    int *local_4i;
+    int points;
+    int *faces;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f10 = *local_4i & ~0xffff;
-    local_4i++;
-    local_4i = func_004C1721(arg0, local_8a, local_4i);
-    return arg0->f0C;
+    points = (int)work->model + 4;
+    faces = (int *)(points + *work->model);
+    work->textureBits = *faces & ~0xffff;
+    faces++;
+    faces = MapMeteorainWindFaces(work, points, faces);
+    return work->packet;
 }
 
-/* @draft 0x004C1721 ff7 func_004C1721 */
-int *func_004C1721(S_004C1721_8 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Gives every face of the whirl of Meteorain its strip of the picture of the
+ *      wind, so that the picture goes once round.
+ * HOW: Works out the angle of the middle of each face round the axis, sorts the faces by it,
+ *      and deals the 256 columns of the picture out from the right edge in equal strips; the
+ *      last strips take one column more when the division leaves a rest. The rows are 255 and
+ *      128.
+ * Entry: the work area, the points and the list of faces, with the number of faces first.
+ * Exit: the start of the first face; the texture places of all faces are set. */
+/* @implements 0x004C1721 ff7 MapMeteorainWindFaces */
+int *MapMeteorainWindFaces(MeteorainWindWork *work, int points, int *faces)
 {
-    int local_2C;
-    int local_28h;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    S_004C1721_m14 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    S_004C1721_m4 *local_4i;
+    int myFaceCount;
+    int oneSpareColumns;
+    int ownSortedCount;
+    int myAngle;
+    int columnUsed;
+    int indexNow;
+    PsxShortVector *point;
+    int middleZ;
+    int middleY;
+    int sumX;
+    MeteorainWindFace *face;
 
-    arg0->f98 = 0;
-    arg0->f9C = 0;
-    arg0->fA0 = -0x1000;
-    local_2C = *arg2;
-    local_1Ch = 0;
-    local_24f = 0;
-    local_4i = (S_004C1721_m4 *)((int)arg2 + 4);
-    for (local_18b = 0; local_18b < local_2C; local_18b++, local_4i++) {
-        local_14p = (S_004C1721_m14 *)(arg1 + local_4i->f00);
-        local_8h = local_14p->f00;
-        local_Cj = local_14p->f02;
-        local_10a = local_14p->f04;
-        local_14p = (S_004C1721_m14 *)(arg1 + local_4i->f02);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_14p = (S_004C1721_m14 *)(arg1 + local_4i->f04);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_14p = (S_004C1721_m14 *)(arg1 + local_4i->f06);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_4i->f10 = 0;
-        local_4i->f0E = 0;
-        local_4i->f0C = 0;
-        local_4i->f08 = 0;
-        local_8h /= 4;
-        local_Cj /= 4;
-        local_10a /= 4;
-        arg0->fA8 = local_8h;
-        arg0->fAC = 0;
-        arg0->fB0 = local_10a;
-        func_00663370((P_00A21A58 *)((int)arg0 + 168), (P_00A21A58 *)((int)arg0 + 168));
-        local_20g = func_005D31B0((P_00A97BB4 *)((int)arg0 + 152), (P_00A97BB4 *)((int)arg0 + 168), (P_00A21A58 *)((int)arg0 + 184));
-        if (arg0->fBC > 0) {
-            local_20g = 0x1000 - local_20g;
+    work->startDirectionX = 0;
+    work->startDirectionY = 0;
+    work->startDirectionZ = -0x1000;
+    myFaceCount = *faces;
+    columnUsed = 0;
+    ownSortedCount = 0;
+    face = (MeteorainWindFace *)((int)faces + 4);
+    for (indexNow = 0; indexNow < myFaceCount; indexNow++, face++) {
+        point = (PsxShortVector *)(points + face->corner0);
+        sumX = point->x;
+        middleY = point->y;
+        middleZ = point->z;
+        point = (PsxShortVector *)(points + face->corner1);
+        sumX += point->x;
+        middleY += point->y;
+        middleZ += point->z;
+        point = (PsxShortVector *)(points + face->corner2);
+        sumX += point->x;
+        middleY += point->y;
+        middleZ += point->z;
+        point = (PsxShortVector *)(points + face->corner3);
+        sumX += point->x;
+        middleY += point->y;
+        middleZ += point->z;
+        face->u3 = 0;
+        face->u2 = 0;
+        face->u1 = 0;
+        face->u0 = 0;
+        sumX /= 4;
+        middleY /= 4;
+        middleZ /= 4;
+        work->faceDirectionX = sumX;
+        work->faceDirectionY = 0;
+        work->faceDirectionZ = middleZ;
+        PsxVectorNormal((EffectScratchWork *)((int)work + 168), (EffectScratchWork *)((int)work + 168));
+        myAngle = AngleBetweenVectors((ScaleWork *)((int)work + 152), (ScaleWork *)((int)work + 168), (EffectScratchWork *)((int)work + 184));
+        if (work->axisY > 0) {
+            myAngle = 0x1000 - myAngle;
         }
-        *(s16 *)((char *)D_00AF4F08 + local_24f * 4) = local_20g;
-        *(u8 *)((char *)D_00AF4F08 + local_24f * 4 + 2) = local_18b;
-        *(u8 *)((char *)D_00AF4F08 + local_24f * 4 + 3) = 0;
-        local_24f++;
+        *(s16 *)((char *)meteorainWindOrder + ownSortedCount * 4) = myAngle;
+        *(u8 *)((char *)meteorainWindOrder + ownSortedCount * 4 + 2) = indexNow;
+        *(u8 *)((char *)meteorainWindOrder + ownSortedCount * 4 + 3) = 0;
+        ownSortedCount++;
     }
-    local_20g = local_2C;
-    for (local_18b = 0; local_18b < local_20g - 1; local_18b++) {
-        for (local_1Ch = local_18b + 1; local_1Ch < local_20g; local_1Ch++) {
-            if (*(s16 *)((char *)D_00AF4F08 + local_18b * 4) > *(s16 *)((char *)D_00AF4F08 + local_1Ch * 4)) {
-                local_24f = D_00AF4F08[local_18b];
-                D_00AF4F08[local_18b] = D_00AF4F08[local_1Ch];
-                D_00AF4F08[local_1Ch] = local_24f;
+    myAngle = myFaceCount;
+    for (indexNow = 0; indexNow < myAngle - 1; indexNow++) {
+        for (columnUsed = indexNow + 1; columnUsed < myAngle; columnUsed++) {
+            if (*(s16 *)((char *)meteorainWindOrder + indexNow * 4) > *(s16 *)((char *)meteorainWindOrder + columnUsed * 4)) {
+                ownSortedCount = meteorainWindOrder[indexNow];
+                meteorainWindOrder[indexNow] = meteorainWindOrder[columnUsed];
+                meteorainWindOrder[columnUsed] = ownSortedCount;
             }
         }
     }
-    local_1Ch = 255;
-    local_28h = 256 % local_20g;
-    local_4i = (S_004C1721_m4 *)((int)arg2 + 4);
-    for (local_18b = 0; local_18b < local_20g; local_18b++) {
-        local_Cj = *(u8 *)((char *)D_00AF4F08 + local_18b * 4 + 2);
-        if (local_18b < local_20g - local_28h) {
-            local_24f = local_1Ch - 256 / local_20g;
+    columnUsed = 255;
+    oneSpareColumns = 256 % myAngle;
+    face = (MeteorainWindFace *)((int)faces + 4);
+    for (indexNow = 0; indexNow < myAngle; indexNow++) {
+        middleY = *(u8 *)((char *)meteorainWindOrder + indexNow * 4 + 2);
+        if (indexNow < myAngle - oneSpareColumns) {
+            ownSortedCount = columnUsed - 256 / myAngle;
         } else {
-            local_24f = local_1Ch - 256 / local_20g - 1;
-            if (local_24f < 0) {
-                local_24f = 0;
+            ownSortedCount = columnUsed - 256 / myAngle - 1;
+            if (ownSortedCount < 0) {
+                ownSortedCount = 0;
             }
         }
-        local_4i[local_Cj].f0C = local_1Ch;
-        local_4i[local_Cj].f08 = local_1Ch;
-        local_4i[local_Cj].f10 = local_24f;
-        local_4i[local_Cj].f0E = local_24f;
-        local_4i[local_Cj].f0F = 255;
-        local_4i[local_Cj].f09 = 255;
-        local_4i[local_Cj].f11 = 128;
-        local_4i[local_Cj].f0D = 128;
-        local_1Ch = local_24f;
+        face[middleY].u1 = columnUsed;
+        face[middleY].u0 = columnUsed;
+        face[middleY].u3 = ownSortedCount;
+        face[middleY].u2 = ownSortedCount;
+        face[middleY].v2 = 255;
+        face[middleY].v0 = 255;
+        face[middleY].v3 = 128;
+        face[middleY].v1 = 128;
+        columnUsed = ownSortedCount;
     }
-    return (int *)local_4i;
+    return (int *)face;
 }
 
-/* @draft 0x004C1B12 ff7 func_004C1B12 */
-void func_004C1B12(void)
+/* WHAT IT DOES: Task that runs Meteorain from the first wind to the end.
+ * HOW: Frame 1: the whirl starts at the feet of the attacker. Frame 25: eight lights near the
+ *      attacker. Frame 28: a flash that shrinks to the attacker. Frame 40: one meteor for each
+ *      entry of the target list, eight at most, aimed at a chance point near the target. From
+ *      frame 50 the targets in the list show a hit every third frame. The stage goes to a dark
+ *      orange until frame 16 and back from frame 67. At frame 75 the sounds are freed and the
+ *      task ends.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C1B12 ff7 RunMeteorain */
+void RunMeteorain(void)
 {
-    S_004C1B12_m1C *local_1Ck;
-    S_004C1B12_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    S_004FAA1C_m14 *local_8g;
-    s16 local_4i;
+    EffectTask *task;
+    MovingEffectTask *started;
+    int spread;
+    int targetHere;
+    int size;
+    ImpactRecord *impactHere;
+    s16 darkness;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_1Ck = (S_004C1B12_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (!local_1Ck->f02) {
-            func_0073BEB3(392, 0);
-            func_0073BEB3(250, 0);
+        task = &effectTasks[currentEffectTask];
+        if (!task->frame) {
+            LoadSoundEffect(392, 0);
+            LoadSoundEffect(250, 0);
         }
-        if (local_1Ck->f02 == 1) {
-            local_Ch = D_00AF4EFE + 288;
-            local_18f = (S_004C1B12_m18 *)(func_005BEBC0((int)func_004C2265) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)D_00AF4EF8;
-            local_18f->f06 = 0;
-            local_18f->f0C = 0;
-            local_18f->f0E = 0xfee0;
-            local_18f->f10 = (local_Ch << 12) / 750;
-            local_18f->f12 = local_18f->f10 / 9;
-            local_18f->f14 = 0;
-            local_18f->f16 = local_18f->f10 / 9 * 2;
-            func_0073BEB3(48, 0);
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_1Ck + 4)), 539);
+        if (task->frame == 1) {
+            size = meteorainActorRadius + 288;
+            started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateMeteorainWhirl)];
+            *(Block8 *)((char *)started + 4) = *(Block8 *)meteorainActorPlace;
+            started->y = 0;
+            started->stepX = 0;
+            started->stepY = 0xfee0;
+            started->stepZ = (size << 12) / 750;
+            started->valueB = started->stepZ / 9;
+            started->valueC = 0;
+            started->stepC = started->stepZ / 9 * 2;
+            LoadSoundEffect(48, 0);
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 539);
         }
-        if (local_1Ck->f02 == 25) {
-            func_005D2D70(D_00AF4F04, D_00BD2828[D_00AF4F04].f2B, (P_00BADF18 *)D_00AF4EF8);
-            for (local_Ch = 0; local_Ch < 8; local_Ch++) {
-                local_18f = (S_004C1B12_m18 *)(func_005BEBC0((int)func_004C2CCF) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18f + 4) = *(Block8 *)D_00AF4EF8;
-                local_18f->f04 += rand() % 400 - 200;
-                local_18f->f08 += rand() % 400 - 200;
-                D_00AF4EFA += rand() % 60 + local_Ch * 4 + 150;
-                local_18f->f18 = 0x2000 - local_Ch * 512;
-                local_18f->f1A = rand() % 30 + local_Ch + 80;
+        if (task->frame == 25) {
+            GetActorBonePosition(meteorainActor, battleActorStates[meteorainActor].centerPart, (PointWork *)meteorainActorPlace);
+            for (size = 0; size < 8; size++) {
+                started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateMeteorainLight)];
+                *(Block8 *)((char *)started + 4) = *(Block8 *)meteorainActorPlace;
+                started->x += rand() % 400 - 200;
+                started->z += rand() % 400 - 200;
+                meteorainActorY += rand() % 60 + size * 4 + 150;
+                started->valueD = 0x2000 - size * 512;
+                started->stepD = rand() % 30 + size + 80;
             }
-            func_005BFF63(41, func_005C0035((P_009E5084 *)((int)local_1Ck + 4)), 48);
+            PlayEffectSound(41, GetSoundPan((EffectScratchVector *)((int)task + 4)), 48);
         }
-        if (local_1Ck->f02 == 28) {
-            local_Ch = D_00AF4EFE + 576;
-            local_10c = local_Ch * 8;
-            local_18f = (S_004C1B12_m18 *)(func_005BEBC0((int)func_004C20FF) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(D_00AF4F04, D_00BD2828[D_00AF4F04].f2B, (P_00BADF18 *)((int)local_18f + 4));
-            local_18f->f18 = (local_10c << 12) / 1000;
-            local_18f->f1A = (local_10c - local_Ch << 12) / 1000 / 8;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_1Ck + 4)), 392);
+        if (task->frame == 28) {
+            size = meteorainActorRadius + 576;
+            targetHere = size * 8;
+            started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateMeteorainFlash)];
+            GetActorBonePosition(meteorainActor, battleActorStates[meteorainActor].centerPart, (PointWork *)((int)started + 4));
+            started->valueD = (targetHere << 12) / 1000;
+            started->stepD = (targetHere - size << 12) / 1000 / 8;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 392);
         }
-        if (local_1Ck->f02 == 40) {
-            func_005D2D70(D_00AF4F04, D_00BD2828[D_00AF4F04].f2B, (P_00BADF18 *)D_00AF4EF8);
-            for (local_Ch = 0; local_Ch < 8; local_Ch++) {
-                local_10c = D_00BF7518[local_Ch];
-                if (local_10c == 255) {
+        if (task->frame == 40) {
+            GetActorBonePosition(meteorainActor, battleActorStates[meteorainActor].centerPart, (PointWork *)meteorainActorPlace);
+            for (size = 0; size < 8; size++) {
+                targetHere = effectTargetList[size];
+                if (targetHere == 255) {
                     break;
                 }
-                local_18f = (S_004C1B12_m18 *)(func_005BEBC0((int)func_004C2DBB) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_10c, D_00BD2828[local_10c].f2B, (P_00BADF18 *)((int)local_18f + 4));
-                local_14d = D_00BD2828[local_10c].f12 + 288;
-                if (local_14d > 0x76c) {
-                    local_14d = 0x76c;
+                started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunMeteorainMeteor)];
+                GetActorBonePosition(targetHere, battleActorStates[targetHere].centerPart, (PointWork *)((int)started + 4));
+                spread = battleActorStates[targetHere].bodyRadius + 288;
+                if (spread > 0x76c) {
+                    spread = 0x76c;
                 }
-                local_18f->f04 += rand() % (local_14d * 2) - local_14d;
-                local_18f->f06 = 0;
-                local_18f->f08 += rand() % (local_14d * 2) - local_14d;
-                local_18f->f0A = rand() % 9 + (local_Ch >> 1) + 1;
-                local_18f->f0C = local_Ch;
-                local_18f->f0E = local_10c;
-                local_18f->f18 = rand() % 768 + 0x500;
-                local_18f->f1C = 0;
+                started->x += rand() % (spread * 2) - spread;
+                started->y = 0;
+                started->z += rand() % (spread * 2) - spread;
+                started->valueA = rand() % 9 + (size >> 1) + 1;
+                started->stepX = size;
+                started->stepY = targetHere;
+                started->valueD = rand() % 768 + 0x500;
+                started->target = 0;
             }
         }
-        if (local_1Ck->f02 < 16) {
-            D_00BF7578 = 84;
-            D_00BF7579 = 28;
-            D_00BF757A = 4;
-            local_4i = local_1Ck->f02 * 144;
-        } else if (local_1Ck->f02 >= 67) {
-            local_4i = 0x900 - (local_1Ck->f02 - 67) * 288;
+        if (task->frame < 16) {
+            stageColourRed = 84;
+            stageColourGreen = 28;
+            stageColourBlue = 4;
+            darkness = task->frame * 144;
+        } else if (task->frame >= 67) {
+            darkness = 0x900 - (task->frame - 67) * 288;
         } else {
-            local_4i = 0x900;
+            darkness = 0x900;
         }
-        if (local_1Ck->f02 >= 50 && !(local_1Ck->f02 % 3)) {
-            local_Ch = D_00BF7518[local_1Ck->f1C];
-            if (local_Ch != 255) {
-                local_8g = func_005BFA10(10);
-                local_8g->f00 = local_Ch;
-                local_8g->f10 = local_1Ck->f1C;
-                local_1Ck->f1C++;
+        if (task->frame >= 50 && !(task->frame % 3)) {
+            size = effectTargetList[task->target];
+            if (size != 255) {
+                impactHere = NewEffectMessage(10);
+                impactHere->target = size;
+                impactHere->angle = task->target;
+                task->target++;
             }
         }
-        if (local_1Ck->f02 >= 75) {
-            local_4i = 0;
-            local_1Ck->f00 = 0xffff;
-            func_0073BF7B(48, 15);
-            func_0073BF7B(392, 15);
-            func_0073BF7B(250, 15);
+        if (task->frame >= 75) {
+            darkness = 0;
+            task->state = 0xffff;
+            UnloadSoundEffect(48, 15);
+            UnloadSoundEffect(392, 15);
+            UnloadSoundEffect(250, 15);
         }
-        D_00BF757C = local_4i;
-        local_1Ck->f02++;
+        stageFadeLevel = darkness;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C20FF ff7 func_004C20FF */
-void func_004C20FF(void)
+/* WHAT IT DOES: Task of the flash at the attacker before the meteors of Meteorain fly.
+ * HOW: The model faces the camera, starts eight times as large as it ends and gets smaller for
+ *      8 frames. It comes up from black in 6 frames and goes back from frame 17; the task ends
+ *      at 27.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C20FF ff7 UpdateMeteorainFlash */
+void UpdateMeteorainFlash(void)
 {
-    int unused_40b[8];
-    S_004C20FF_m20 *local_20d;
-    int unused_1Cp[2];
-    S_005D1B14_8 *local_14n;
-    int unused_10g[4];
+    int notUsed[8];
+    ShownEffectTask *flash;
+    int thisUnused[2];
+    ModelDrawRequest *request;
+    int unused[4];
 
-    local_20d = (S_004C20FF_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_20d + 4), local_20d->f18, -576);
-    local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14n->f00 = func_00688905(4, D_00AF4F68);
-    local_14n->f04 = 136;
-    local_14n->f08 = 0;
-    local_14n->f0A = 0;
-    local_14n->f0C = 0;
-    local_14n->f0E = 0;
-    if (local_20d->f02 < 6) {
-        local_14n->f0A = 0x1000 - local_20d->f02 * 682;
-    } else if (local_20d->f02 >= 17) {
-        local_14n->f0A = (local_20d->f02 - 17) * 409;
+    flash = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)flash + 4), flash->valueD, -576);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(4, meteorainDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (flash->frame < 6) {
+        request->fade = 0x1000 - flash->frame * 682;
+    } else if (flash->frame >= 17) {
+        request->fade = (flash->frame - 17) * 409;
     } else {
-        local_14n->f0A = 0;
+        request->fade = 0;
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14n, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_20d->f02 >= 27) {
-        local_20d->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (flash->frame >= 27) {
+        flash->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_20d->f02 < 8) {
-            local_20d->f18 -= local_20d->f1A;
+        if (flash->frame < 8) {
+            flash->valueD -= flash->stepD;
         }
-        local_20d->f02++;
+        flash->frame++;
     }
 }
 
-/* @draft 0x004C2265 ff7 func_004C2265 */
-void func_004C2265(void)
+/* WHAT IT DOES: Task of the whirl of wind round the attacker of Meteorain.
+ * HOW: The model turns, gets wider each frame, and higher for the first 9 frames. The picture
+ *      of the wind is set for all four kinds of blended face. It fades from frame 12 and ends
+ *      at 20.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C2265 ff7 UpdateMeteorainWhirl */
+void UpdateMeteorainWhirl(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004C2265_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_004C2265_m14 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    MovingEffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004C2265_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = local_20g->f0C;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f10;
-    local_10a = local_8h;
-    local_Cj = local_20g->f14;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    func_00666D40();
-    func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(7, D_00AF4F68));
-    func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(8, D_00AF4F68));
-    func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(9, D_00AF4F68));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(10, D_00AF4F68));
-    local_14p = (S_004C2265_m14 *)func_00660AC0(0);
-    local_14p->f00 = (int *)D_00821D88;
-    local_14p->f04 = 40;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= 12) {
-        local_14p->f0A -= (local_20g->f02 - 12) * 16;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = 0;
+    thisTurn[1] = task->stepX;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    scaleZ = task->stepZ;
+    scaleX = scaleZ;
+    curScaleY = task->valueC;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    UpdateGteMatrices();
+    SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(7, meteorainDrawings));
+    SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(8, meteorainDrawings));
+    SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(9, meteorainDrawings));
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(10, meteorainDrawings));
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = (DrawingList *)meteorainWhirlModel;
+    request->flags = 40;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame >= 12) {
+        request->fade -= (task->frame - 12) * 16;
     }
-    D_00C10118 = func_004C24C3(local_14p, D_00BD27D8 + 112, 12, (int)D_00C10118);
-    if (local_20g->f02 >= 20) {
-        local_20g->f00 = 0xffff;
+    effectPacketPointer = (PsxTexturedPacket *)DrawMeteorainWind(request, battleOrderingTable + 112, 12, (int)effectPacketPointer);
+    if (task->frame >= 20) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f0E -= local_20g->f0E >> 6;
-        local_20g->f10 += local_20g->f12;
-        if (local_20g->f02 < 9) {
-            local_20g->f14 += local_20g->f16;
+        task->stepX += task->stepY;
+        task->stepY -= task->stepY >> 6;
+        task->stepZ += task->valueB;
+        if (task->frame < 9) {
+            task->valueC += task->stepC;
         }
-        local_20g->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C24C3 ff7 func_004C24C3 */
-S_0044246C_m50 *func_004C24C3(S_004C2265_m14 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a model with options for its colours, used for the whirl of Meteorain.
+ * HOW: Goes through the four lists of the model: textured triangles, textured faces with four
+ *      corners, coloured triangles and coloured faces with four corners. With option 0x20 both
+ *      sides are seen. With 0x80 the brightness comes from the model and is faded by the
+ *      request; otherwise faces with four corners take the brightness of the request, and
+ *      textured triangles whatever the last face left. With 8 the packets are blended.
+ * Entry: the request; the depth table, the depth shift and the packet, none of them used.
+ * Exit: the packet that was used last. */
+/* @implements 0x004C24C3 ff7 DrawMeteorainWind */
+PsxShadedQuad *DrawMeteorainWind(ModelDrawRequest *request, int depthTable, int depthShiftBits, int packetPlace)
 {
-    int local_4Cl;
-    S_004C24C3_m48 *local_48j;
-    int unused_44c;
-    S_004C24C3_m40 *local_40i;
-    int local_3Ci;
-    S_004C24C3_m38 *local_38f;
-    S_004C24C3_m34 *local_34;
-    int local_30e;
-    int local_2Ch;
-    S_004C24C3_m28 *local_28b;
-    int local_24c[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth;
+    PsxTexturedPacket *texturedQuad;
+    int oneSpare;
+    PsxTexturedPacket *trianglePacketUsed;
+    int index;
+    MeteorainFace *myFace;
+    PsxShadedQuad *colourQuad;
+    int theProjection;
+    int thisFacing;
+    PsxShadedQuad *theColourTriangle;
+    int shade[2];
+    int theFaceCount;
+    TracedPoint *pointC;
+    int points;
+    s16 pageBits;
+    TracedPoint *thePointB;
+    int spare;
+    ScratchCorners *pointA;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_004C24C3_m38 *)(local_14n + *arg0->f00);
-    local_40i = (S_004C24C3_m40 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    points = (int)request->model + 4;
+    myFace = (MeteorainFace *)(points + *(int *)request->model);
+    trianglePacketUsed = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    theFaceCount = myFace->corner0;
+    *(int *)&myFace += 2;
+    pageBits = myFace->corner0 & 0x19f | request->texturePage;
+    *(int *)&myFace += 2;
+    pointA = (ScratchCorners *)(points + myFace->corner0);
+    thePointB = (TracedPoint *)(points + myFace->corner1);
+    pointC = (TracedPoint *)(points + myFace->corner2);
+    for (index = 0; index < theFaceCount; index++) {
+        GteLoadVertices(pointA, thePointB, pointC);
+        GteTransformTriangle();
+        pointA = (ScratchCorners *)(points + *(s16 *)((char *)myFace + 16));
+        thePointB = (TracedPoint *)(points + *(s16 *)((char *)myFace + 18));
+        pointC = (TracedPoint *)(points + myFace->nextCornerA);
+        GteStoreFlag(&theProjection);
+        if (!(theProjection & 0x60000)) {
+            if (request->flags & 0x20) {
+                thisFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&thisFacing);
             }
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                local_40i->f0C = local_38f->f08;
-                local_40i->f14 = local_38f->f0C;
-                local_40i->f1C = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = local_38f->f06 & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_40i + 4));
-                        *(u8 *)((char *)local_40i + 7) = 36;
+            if (thisFacing > 0) {
+                trianglePacketUsed->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                trianglePacketUsed->uv0 = myFace->colour0;
+                trianglePacketUsed->uv1 = myFace->colour1;
+                trianglePacketUsed->uv2 = *(s16 *)((char *)myFace + 14);
+                trianglePacketUsed->texturePage = pageBits;
+                if (request->flags & 0x80) {
+                    shade[0] = myFace->corner3 & 0xff;
+                    shade[0] = shade[0] << 16 | 0x24000000 | shade[0] * 256 | shade[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)shade, request->fade, (ColourBytes *)((int)trianglePacketUsed + 4));
+                        *(u8 *)((char *)trianglePacketUsed + 7) = 36;
                     } else {
-                        local_40i->f04 = local_24c[0];
+                        trianglePacketUsed->colour = shade[0];
                     }
                 } else {
-                    local_40i->f04 = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
+                    trianglePacketUsed->colour = shade[0] << 16 | 0x24000000 | shade[0] * 256 | shade[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_40i + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)trianglePacketUsed + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)trianglePacketUsed);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&myFace += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = (S_004C24C3_m48 *)local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    theFaceCount = myFace->corner0;
+    *(int *)&myFace += 4;
+    texturedQuad = trianglePacketUsed;
+    pointA = (ScratchCorners *)(points + myFace->corner0);
+    thePointB = (TracedPoint *)(points + myFace->corner1);
+    pointC = (TracedPoint *)(points + myFace->corner2);
+    for (index = 0; index < theFaceCount; index++) {
+        GteLoadVertices(pointA, thePointB, pointC);
+        GteTransformTriangle();
+        pointA = (ScratchCorners *)(points + myFace->nextCornerA);
+        thePointB = (TracedPoint *)(points + myFace->nextCornerB);
+        pointC = (TracedPoint *)(points + myFace->nextCornerC);
+        GteStoreFlag(&theProjection);
+        if (!(theProjection & 0x60000)) {
+            if (request->flags & 0x20) {
+                thisFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&thisFacing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                local_48j->f0C = local_38f->f08;
-                local_48j->f14 = local_38f->f0C;
-                local_48j->f1C = *(s16 *)((char *)local_38f + 14);
-                local_48j->f24 = local_38f->f10;
-                local_48j->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_48j + 4));
-                        *(u8 *)((char *)local_48j + 7) = 44;
+            if (thisFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(points + myFace->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                texturedQuad->tag = 0x9000000;
+                texturedQuad->uv0 = myFace->colour0;
+                texturedQuad->uv1 = myFace->colour1;
+                texturedQuad->uv2 = *(s16 *)((char *)myFace + 14);
+                texturedQuad->uv3 = myFace->colour2;
+                texturedQuad->texturePage = pageBits;
+                if (request->flags & 0x80) {
+                    shade[0] = *(s16 *)((char *)myFace + 18) & 0xff;
+                    shade[0] = shade[0] << 16 | 0x2c000000 | shade[0] * 256 | shade[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)shade, request->fade, (ColourBytes *)((int)texturedQuad + 4));
+                        *(u8 *)((char *)texturedQuad + 7) = 44;
                     } else {
-                        local_48j->f04 = local_24c[0];
+                        texturedQuad->colour = shade[0];
                     }
                 } else {
-                    local_24c[0] = arg0->f0A & 0xff;
-                    local_48j->f04 = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
+                    shade[0] = request->fade & 0xff;
+                    texturedQuad->colour = shade[0] << 16 | 0x2c000000 | shade[0] * 256 | shade[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_48j + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)texturedQuad);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&myFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_004C24C3_m28 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    theFaceCount = myFace->corner0;
+    *(int *)&myFace += 4;
+    theColourTriangle = (PsxShadedQuad *)texturedQuad;
+    pointA = (ScratchCorners *)(points + myFace->corner0);
+    thePointB = (TracedPoint *)(points + myFace->corner1);
+    pointC = (TracedPoint *)(points + myFace->corner2);
+    for (index = 0; index < theFaceCount; index++) {
+        GteLoadVertices(pointA, thePointB, pointC);
+        GteTransformTriangle();
+        pointA = (ScratchCorners *)(points + myFace->nextCornerA);
+        thePointB = (TracedPoint *)(points + myFace->nextCornerB);
+        pointC = (TracedPoint *)(points + myFace->nextCornerC);
+        GteStoreFlag(&theProjection);
+        if (!(theProjection & 0x60000)) {
+            if (request->flags & 0x20) {
+                thisFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&thisFacing);
             }
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28b + 4), (P_00A76A28 *)((int)local_28b + 12), (P_00A76A28 *)((int)local_28b + 20));
+            if (thisFacing >= 0) {
+                theColourTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)myFace + 8), (ColourBytes *)((int)myFace + 12), (ColourBytes *)((int)myFace + 16), request->fade, (ColourBytes *)((int)theColourTriangle + 4), (ColourBytes *)((int)theColourTriangle + 12), (ColourBytes *)((int)theColourTriangle + 20));
                 } else {
-                    local_28b->f04 = local_38f->f08;
-                    local_28b->f0C = local_38f->f0C;
-                    local_28b->f14 = local_38f->f10;
+                    theColourTriangle->colour0 = myFace->colour0;
+                    theColourTriangle->colour1 = myFace->colour1;
+                    theColourTriangle->colour2 = myFace->colour2;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28b + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)theColourTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+                DrawPsxPrimitive((PsxPacket *)theColourTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&myFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_004C24C3_m34 *)local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    theFaceCount = myFace->corner0;
+    *(int *)&myFace += 4;
+    colourQuad = theColourTriangle;
+    pointA = (ScratchCorners *)(points + myFace->corner0);
+    thePointB = (TracedPoint *)(points + myFace->corner1);
+    pointC = (TracedPoint *)(points + myFace->corner2);
+    for (index = 0; index < theFaceCount; index++) {
+        GteLoadVertices(pointA, thePointB, pointC);
+        GteTransformTriangle();
+        pointA = (ScratchCorners *)(points + myFace->nextCornerC);
+        thePointB = (TracedPoint *)(points + myFace->nextCornerD);
+        pointC = (TracedPoint *)(points + myFace->nextCornerE);
+        GteStoreFlag(&theProjection);
+        if (!(theProjection & 0x60000)) {
+            if (request->flags & 0x20) {
+                thisFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&thisFacing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 20), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (thisFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(points + myFace->corner3));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                colourQuad->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)myFace + 8), (ColourBytes *)((int)myFace + 12), (ColourBytes *)((int)myFace + 16), request->fade, (ColourBytes *)((int)colourQuad + 4), (ColourBytes *)((int)colourQuad + 12), (ColourBytes *)((int)colourQuad + 20));
+                    PsxDpqColour((ColourBytes *)((int)myFace + 20), request->fade, (ColourBytes *)((int)colourQuad + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    colourQuad->colour0 = myFace->colour0;
+                    colourQuad->colour1 = myFace->colour1;
+                    colourQuad->colour2 = myFace->colour2;
+                    colourQuad->colour3 = *(int *)((char *)myFace + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)colourQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)colourQuad);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&myFace += 24;
     }
-    return (S_0044246C_m50 *)local_34;
+    return colourQuad;
 }
 
-/* @draft 0x004C2CCF ff7 func_004C2CCF */
-void func_004C2CCF(void)
+/* WHAT IT DOES: Task of one of the eight lights near the attacker of Meteorain.
+ * HOW: Shows eight pictures of the first effect sheet, one per frame, side by side in the
+ *      texture, while the place moves along y and slows down.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C2CCF ff7 UpdateMeteorainLight */
+void UpdateMeteorainLight(void)
 {
-    S_004C2CCF_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_004C2CCF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00822264 = local_4i->f02 * 32;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f18, -(local_4i->f18 >> 3));
-    D_00822270 = func_00428470(1, D_0099F688);
-    D_00C10118 = func_005D2532((S_005D2532_8 *)D_00822260, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 7) {
-        local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    meteorainLightColumn = task->frame * 32;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueD, -(task->valueD >> 3));
+    meteorainLightTexture = GetBattleTexture(1, battleResources);
+    effectPacketPointer = DrawEffectSprite((SpriteRectRequest *)meteorainLightRequest, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 7) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f06 += local_4i->f1A;
-        local_4i->f1A -= local_4i->f1A >> 4;
-        local_4i->f02++;
+        task->y += task->stepD;
+        task->stepD -= task->stepD >> 4;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C2DBB ff7 func_004C2DBB */
-void func_004C2DBB(void)
+/* WHAT IT DOES: Task that runs one meteor of Meteorain: its flight, its blast and its smoke.
+ * HOW: After its delay it starts a meteor that needs 6 frames to the chosen point. On frame 5
+ *      come two blast models that turn against each other, a flash and the sound; on frame 7
+ *      the smoke. The later meteors keep the task longer, by 3 frames each.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C2DBB ff7 RunMeteorainMeteor */
+void RunMeteorainMeteor(void)
 {
-    S_004C2DBB_m1C *local_1Ck;
-    S_004C2DBB_m18 *local_18g;
-    int unused_14o[2];
-    int local_Cg;
-    S_004C2DBB_m8 *local_8g;
-    int unused_4m;
+    MovingEffectTask *task;
+    MovingEffectTask *theBlast;
+    int notUsed[2];
+    int myBlastSize;
+    MovingEffectTask *meteor;
+    int unused;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_1Ck = (S_004C2DBB_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_1Ck->f1C < local_1Ck->f0A) {
-            local_1Ck->f1C++;
+        task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (task->target < task->valueA) {
+            task->target++;
         } else {
-            if (!local_1Ck->f02) {
-                local_8g = (S_004C2DBB_m8 *)(func_005BEBC0((int)func_004C3108) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_8g + 4) = *(Block8 *)D_00AF4EF8;
-                local_8g->f0C = (local_1Ck->f04 - local_8g->f04) / 6;
-                local_8g->f0E = (local_1Ck->f06 - local_8g->f06) / 6;
-                local_8g->f10 = (local_1Ck->f08 - local_8g->f08) / 6;
-                local_8g->f1C = local_1Ck->f18;
+            if (!task->frame) {
+                meteor = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateMeteorainRock)];
+                *(Block8 *)((char *)meteor + 4) = *(Block8 *)meteorainActorPlace;
+                meteor->stepX = (task->x - meteor->x) / 6;
+                meteor->stepY = (task->y - meteor->y) / 6;
+                meteor->stepZ = (task->z - meteor->z) / 6;
+                meteor->target = task->valueD;
             }
-            if (local_1Ck->f02 == 5) {
-                local_Cg = local_1Ck->f18 * 700 / 0xa00;
-                local_Cg += local_Cg >> 1;
-                local_18g = (S_004C2DBB_m18 *)(func_005BEBC0((int)func_004C3977) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18g + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18g->f0C = rand() % 0x1000;
-                local_18g->f0E = rand() % 240 + 300;
-                local_18g->f18 = 0;
-                local_18g->f1A = (local_Cg << 12) / 600 / 2;
-                local_18g = (S_004C2DBB_m18 *)(func_005BEBC0((int)func_004C3B5F) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18g + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18g->f0C = rand() % 0x1000;
-                local_18g->f0E = -(rand() % 240 + 300);
-                local_18g->f18 = 0;
-                local_18g->f1A = (local_Cg << 12) / 600 / 2;
-                local_18g = (S_004C2DBB_m18 *)(func_005BEBC0((int)func_004C3D47) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18g + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18g->f1A = (local_Cg << 12) / 700 / 3;
-                local_18g->f18 = local_18g->f1A;
-                func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_1Ck + 4)), 250);
+            if (task->frame == 5) {
+                myBlastSize = task->valueD * 700 / 0xa00;
+                myBlastSize += myBlastSize >> 1;
+                theBlast = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateMeteorainOuterBlast)];
+                *(Block8 *)((char *)theBlast + 4) = *(Block8 *)((char *)task + 4);
+                theBlast->stepX = rand() % 0x1000;
+                theBlast->stepY = rand() % 240 + 300;
+                theBlast->valueD = 0;
+                theBlast->stepD = (myBlastSize << 12) / 600 / 2;
+                theBlast = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateMeteorainInnerBlast)];
+                *(Block8 *)((char *)theBlast + 4) = *(Block8 *)((char *)task + 4);
+                theBlast->stepX = rand() % 0x1000;
+                theBlast->stepY = -(rand() % 240 + 300);
+                theBlast->valueD = 0;
+                theBlast->stepD = (myBlastSize << 12) / 600 / 2;
+                theBlast = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateMeteorainBlastFlash)];
+                *(Block8 *)((char *)theBlast + 4) = *(Block8 *)((char *)task + 4);
+                theBlast->stepD = (myBlastSize << 12) / 700 / 3;
+                theBlast->valueD = theBlast->stepD;
+                PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 250);
             }
-            if (local_1Ck->f02 == 7) {
-                local_18g = (S_004C2DBB_m18 *)(func_005BEBC0((int)func_004C36C7) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18g + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18g->f18 = local_1Ck->f18 * 0x500 / 0xa00;
-                local_18g->f1C = local_1Ck->f0C;
+            if (task->frame == 7) {
+                theBlast = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateMeteorainSmoke)];
+                *(Block8 *)((char *)theBlast + 4) = *(Block8 *)((char *)task + 4);
+                theBlast->valueD = task->valueD * 0x500 / 0xa00;
+                theBlast->target = task->stepX;
             }
-            if (local_1Ck->f02 >= local_1Ck->f0C * 3 + 20) {
-                local_1Ck->f00 = 0xffff;
+            if (task->frame >= task->stepX * 3 + 20) {
+                task->state = 0xffff;
             }
-            local_1Ck->f02++;
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x004C3108 ff7 func_004C3108 */
-void func_004C3108(void)
+/* WHAT IT DOES: Task of a meteor of Meteorain in flight, with its tail, its shadow and its
+ *      sparks.
+ * HOW: The tail points along the way of flight and its picture jumps by half each frame; the
+ *      rock itself turns about all three axes. The shadow is the battle's own shadow model at
+ *      height 0 under the meteor. Each frame one spark starts on a circle round the tail and
+ *      goes towards the middle. The task ends after 6 frames.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C3108 ff7 UpdateMeteorainRock */
+void UpdateMeteorainRock(void)
 {
-    s16 local_34k;
-    S_00663133_8 *local_30;
-    S_00663133_8 *local_2Cl;
-    S_004C3108_m28 *local_28f;
-    S_00663133_8 *local_24d;
-    P_009E5084 *local_20e;
-    int local_1Ce;
-    s16 local_18c[2];
-    s16 local_14a;
-    int local_10n;
-    S_004C3108_mC *local_Cj;
-    S_004C3108_m8 *local_8h;
-    int local_4i;
+    s16 shadowScale;
+    PsxTurnMatrix *theRockMatrix;
+    PsxTurnMatrix *cameraTurn;
+    MovingEffectTask *spark;
+    PsxTurnMatrix *matrix;
+    EffectScratchVector *ringPoint;
+    int i;
+    s16 backwardsKept[2];
+    s16 backwardsZ;
+    int projectionHere;
+    MovingEffectTask *taskHere;
+    EffectScratchWork *place;
+    int angle;
 
-    local_Cj = (S_004C3108_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00822208 = local_Cj->f1C;
-    D_00822204 = D_00822208;
-    D_00822200 = D_00822204;
-    local_34k = (local_Cj->f1C << 12) / 0xa00;
-    D_00822220 = local_34k;
-    D_00822218 = D_00822220;
-    D_00822210 = D_00822218;
-    local_24d = (S_00663133_8 *)func_00660AC0(0);
-    local_2Cl = (S_00663133_8 *)((int)local_24d + 30);
-    local_30 = (S_00663133_8 *)((int)local_2Cl + 30);
-    local_20e = (P_009E5084 *)((int)local_30 + 30);
-    local_8h = (S_004C3108_m8 *)((int)local_20e + 8);
-    local_18c[0] = -local_Cj->f0C;
-    local_18c[1] = -local_Cj->f0E;
-    local_14a = -local_Cj->f10;
-    func_005D2B8F((P_00A76A1C *)(int)local_18c, (S_005D2B8F_C *)local_24d);
-    local_24d->f12 = local_Cj->f04;
-    local_24d->f16 = local_Cj->f06;
-    local_24d->f1A = local_Cj->f08;
-    func_00662E50((S_005D2B8F_C *)local_24d, (P_00A97BB4 *)&D_00822200);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_24d, (S_00660E0B_8 *)local_2Cl);
-    func_00663133(local_2Cl);
-    func_006631C7((S_00660E0B_8 *)local_2Cl);
-    D_008221F0 = func_00688905(6, D_00AF4F68);
-    D_00C10118 = func_005D1B14((S_005D1B14_8 *)&D_008221F0, D_00BD27D8 + 112, 12, D_00C10118);
-    func_00662598((P_009E5084 *)&D_00AF4F70, (S_005D2B8F_C *)local_30);
-    func_00661945((S_005D2B8F_C *)local_2Cl, (char *)local_30, (S_00660E0B_8 *)local_30);
-    func_00663133(local_30);
-    D_008221E0 = func_00688905(5, D_00AF4F68);
-    D_00C10118 = func_005D1B14((S_005D1B14_8 *)&D_008221E0, D_00BD27D8 + 112, 12, D_00C10118);
-    D_00822222 = local_Cj->f04;
-    D_0082222A = local_Cj->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00822210, (S_00660E0B_8 *)local_2Cl);
-    func_00663133(local_2Cl);
-    func_006631C7((S_00660E0B_8 *)local_2Cl);
-    if (D_0099F688) {
-        D_00822230 = (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 8);
+    taskHere = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    meteorainRockScaleZ = taskHere->target;
+    meteorainRockScaleY = meteorainRockScaleZ;
+    meteorainRockScaleX = meteorainRockScaleY;
+    shadowScale = (taskHere->target << 12) / 0xa00;
+    meteorainShadowScaleZ = shadowScale;
+    meteorainShadowScaleY = meteorainShadowScaleZ;
+    meteorainShadowMatrix = meteorainShadowScaleY;
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    cameraTurn = (PsxTurnMatrix *)((int)matrix + 30);
+    theRockMatrix = (PsxTurnMatrix *)((int)cameraTurn + 30);
+    ringPoint = (EffectScratchVector *)((int)theRockMatrix + 30);
+    place = (EffectScratchWork *)((int)ringPoint + 8);
+    backwardsKept[0] = -taskHere->stepX;
+    backwardsKept[1] = -taskHere->stepY;
+    backwardsZ = -taskHere->stepZ;
+    BuildDirectionMatrix((PsxMatrix *)backwardsKept, (PsxMatrix *)matrix);
+    matrix->transX = taskHere->x;
+    matrix->transY = taskHere->y;
+    matrix->transZ = taskHere->z;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&meteorainRockScaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)cameraTurn);
+    PsxSetRotMatrix(cameraTurn);
+    PsxSetTransMatrix((PsxMatrixNode *)cameraTurn);
+    meteorainTailRequest = GetDrawingOfSet(6, meteorainDrawings);
+    effectPacketPointer = DrawEffectModel((ModelDrawRequest *)&meteorainTailRequest, battleOrderingTable + 112, 12, effectPacketPointer);
+    PsxRotMatrixYXZ((EffectScratchVector *)&meteorainRockTurnX, (PsxMatrix *)theRockMatrix);
+    PsxCompMatrix((PsxMatrix *)cameraTurn, (char *)theRockMatrix, (PsxMatrixNode *)theRockMatrix);
+    PsxSetRotMatrix(theRockMatrix);
+    meteorainRockRequest = GetDrawingOfSet(5, meteorainDrawings);
+    effectPacketPointer = DrawEffectModel((ModelDrawRequest *)&meteorainRockRequest, battleOrderingTable + 112, 12, effectPacketPointer);
+    meteorainShadowX = taskHere->x;
+    meteorainShadowZ = taskHere->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&meteorainShadowMatrix, (PsxMatrixNode *)cameraTurn);
+    PsxSetRotMatrix(cameraTurn);
+    PsxSetTransMatrix((PsxMatrixNode *)cameraTurn);
+    if (battleResources) {
+        meteorainShadowRequest = *(int *)((char *)battleResources + 8);
     } else {
-        D_00822230 = 0;
+        meteorainShadowRequest = 0;
     }
-    D_00C10118 = func_005D1B14((S_005D1B14_8 *)&D_00822230, D_00BD27D8 + 0x4078, 1, D_00C10118);
-    if (!D_00DB2454) {
-        func_00663133(local_24d);
-        func_006631C7((S_00660E0B_8 *)local_24d);
-        for (local_1Ce = 0; local_1Ce < 1; local_1Ce++) {
-            local_4i = (local_1Ce << 12) + rand() % 0x1000;
-            local_20e->f00 = func_00661FF8(local_4i) * 1000 >> 12;
-            local_20e->f02 = func_00661FBD(local_4i) * 1000 >> 12;
-            local_20e->f04 = rand() % 1000;
-            func_0066298C(local_20e, (P_00A21A58 *)local_8h, (int *)(int)&local_10n);
-            local_28f = (S_004C3108_m28 *)(func_005BEBC0((int)func_004C359B) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28f->f04 = local_8h->f00;
-            local_28f->f06 = local_8h->f04;
-            local_28f->f08 = local_8h->f08;
-            local_20e->f04 = 0;
-            func_0066189E(local_20e, (P_00A21A58 *)local_8h);
-            local_28f->f0C = -local_8h->f00 / 3;
-            local_28f->f0E = -local_8h->f04 / 3;
-            local_28f->f10 = -local_8h->f08 / 3;
+    effectPacketPointer = DrawEffectModel((ModelDrawRequest *)&meteorainShadowRequest, battleOrderingTable + 0x4078, 1, effectPacketPointer);
+    if (!battlePaused) {
+        PsxSetRotMatrix(matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        for (i = 0; i < 1; i++) {
+            angle = (i << 12) + rand() % 0x1000;
+            ringPoint->x = PsxSin(angle) * 1000 >> 12;
+            ringPoint->y = PsxCos(angle) * 1000 >> 12;
+            ringPoint->z = rand() % 1000;
+            PsxRotTrans(ringPoint, place, &projectionHere);
+            spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateMeteorainSpark)];
+            spark->x = place->x;
+            spark->y = place->y;
+            spark->z = place->z;
+            ringPoint->z = 0;
+            PsxApplyRotMatrix(ringPoint, place);
+            spark->stepX = -place->x / 3;
+            spark->stepY = -place->y / 3;
+            spark->stepZ = -place->z / 3;
         }
-        D_008221F8 ^= 0x80;
-        D_00AF4F70 += 128;
-        D_00AF4F72 += 256;
-        D_00AF4F74 += 384;
-        local_Cj->f02++;
-        if (local_Cj->f02 >= 6) {
-            local_Cj->f00 = 0xffff;
+        meteorainTailScroll ^= 0x80;
+        meteorainRockTurnX += 128;
+        meteorainRockTurnY += 256;
+        meteorainRockTurnZ += 384;
+        taskHere->frame++;
+        if (taskHere->frame >= 6) {
+            taskHere->state = 0xffff;
         }
-        local_Cj->f04 += local_Cj->f0C;
-        local_Cj->f06 += local_Cj->f0E;
-        local_Cj->f08 += local_Cj->f10;
-    }
-}
-
-/* @draft 0x004C359B ff7 func_004C359B */
-void func_004C359B(void)
-{
-    S_00669EEE_m64 *local_14i;
-    int local_10d;
-    int local_Cf;
-    S_004C359B_m8 *local_8f;
-    int local_4i;
-
-    local_8f = (S_004C359B_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i = (S_00669EEE_m64 *)func_00666D07();
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    local_10d = func_00667605((P_00A9D7E0 *)((int)local_8f + 4), (int)&local_4i, (int *)(int)&local_Cf);
-    if (!(local_Cf & 0x60000)) {
-        local_14i->f00 = local_14i->f00 & 0xffffff | 0x2000000;
-        local_14i->f07 = 104;
-        local_14i->f04 = 255;
-        local_14i->f05 = rand() & 0xff;
-        local_14i->f06 = 0;
-        func_00669EEE(local_14i);
-    }
-    if (!D_00DB2454) {
-        if (local_8f->f02 < 3) {
-            local_8f->f04 += local_8f->f0C;
-            local_8f->f06 += local_8f->f0E;
-            local_8f->f08 += local_8f->f10;
-        }
-        local_8f->f02++;
-        if (local_8f->f02 >= 5) {
-            local_8f->f00 = 0xffff;
-        }
+        taskHere->x += taskHere->stepX;
+        taskHere->y += taskHere->stepY;
+        taskHere->z += taskHere->stepZ;
     }
 }
 
-/* @draft 0x004C36C7 ff7 func_004C36C7 */
-void func_004C36C7(void)
+/* WHAT IT DOES: Task of a spark at the tail of a meteor of Meteorain, a single dot.
+ * HOW: The dot is red with a chance amount of green, new each frame. It moves for 3 frames and
+ *      ends after 5.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C359B ff7 UpdateMeteorainSpark */
+void UpdateMeteorainSpark(void)
 {
-    S_004C36C7_m20 *local_20k;
-    int local_1Cl;
-    int local_18g;
-    int unused_14o;
-    int local_10c;
-    int unused_Cl;
-    S_004C36C7_m8 *local_8g;
-    int local_4i;
+    PsxPacket *packet;
+    int averageDepth;
+    int projectionFlags;
+    MovingEffectTask *taskUsed;
+    int screenPlace;
 
-    local_20k = (S_004C36C7_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8g = (S_004C36C7_m8 *)(local_20k->f1C * 0x600 + (int)D_00AF2AF8);
-    D_00822250 = func_00688985(0, D_00AF4F68);
-    D_00822254 = func_00688945(0, D_00AF4F68);
-    for (local_4i = 0; local_4i < 64; local_4i++) {
-        if (local_8g[local_4i].f00) {
-            D_0082225C = local_8g[local_4i].f02;
-            func_005D2AB4((P_009E5084 *)((int)local_8g + local_4i * 24 + 4), local_8g[local_4i].f16, -(local_8g[local_4i].f16 >> 3));
-            D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00822250, D_00BD27D8 + 112, 12, D_00C10118);
-            if (!D_00DB2454) {
-                if (local_8g[local_4i].f02 >= 7) {
-                    local_8g[local_4i].f00 = 0;
+    taskUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    packet = (PsxPacket *)GetPrimitiveBuffer();
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    averageDepth = PsxTransformCorner0((ScratchCorners *)((int)taskUsed + 4), (int)&screenPlace, &projectionFlags);
+    if (!(projectionFlags & 0x60000)) {
+        packet->tag = packet->tag & 0xffffff | 0x2000000;
+        packet->code = 104;
+        packet->red = 255;
+        packet->green = rand() & 0xff;
+        packet->blue = 0;
+        DrawPsxPrimitive(packet);
+    }
+    if (!battlePaused) {
+        if (taskUsed->frame < 3) {
+            taskUsed->x += taskUsed->stepX;
+            taskUsed->y += taskUsed->stepY;
+            taskUsed->z += taskUsed->stepZ;
+        }
+        taskUsed->frame++;
+        if (taskUsed->frame >= 5) {
+            taskUsed->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Task of the smoke where a meteor of Meteorain has come down.
+ * HOW: Each meteor has 64 places for puffs. For 6 frames two new puffs a frame start at chance
+ *      points round the blast; each one stands still and shows its 8 pictures. The task ends at
+ *      frame 16.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C36C7 ff7 UpdateMeteorainSmoke */
+void UpdateMeteorainSmoke(void)
+{
+    ShownEffectTask *task;
+    int spread;
+    int thisReach;
+    int thisUnused;
+    int slot;
+    int unused;
+    MeteorainPuff *curPuffs;
+    int indexKept;
+
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    curPuffs = (MeteorainPuff *)(task->valueE * 0x600 + (int)meteorainPuffs);
+    meteorainPuffSprite = GetSecondOfSet(0, meteorainDrawings);
+    meteorainPuffTexture = GetSpriteOfSet(0, meteorainDrawings);
+    for (indexKept = 0; indexKept < 64; indexKept++) {
+        if (curPuffs[indexKept].used) {
+            meteorainPuffFrame = curPuffs[indexKept].age;
+            PlaceScaledBillboard((EffectScratchVector *)((int)curPuffs + indexKept * 24 + 4), curPuffs[indexKept].size, -(curPuffs[indexKept].size >> 3));
+            effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&meteorainPuffSprite, battleOrderingTable + 112, 12, effectPacketPointer);
+            if (!battlePaused) {
+                if (curPuffs[indexKept].age >= 7) {
+                    curPuffs[indexKept].used = 0;
                 }
-                local_8g[local_4i].f02++;
+                curPuffs[indexKept].age++;
             }
         }
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_20k->f02 >= 16) {
-            local_20k->f00 = 0xffff;
+        if (task->frame >= 16) {
+            task->state = 0xffff;
         }
-        if (local_20k->f02 < 6) {
-            local_18g = local_20k->f18;
-            local_1Cl = local_18g * 2;
-            for (local_4i = 0; local_4i < 2; local_4i++) {
-                for (local_10c = 0; local_10c < 64 && local_8g[local_10c].f00; local_10c++) {
+        if (task->frame < 6) {
+            thisReach = task->valueD;
+            spread = thisReach * 2;
+            for (indexKept = 0; indexKept < 2; indexKept++) {
+                for (slot = 0; slot < 64 && curPuffs[slot].used; slot++) {
                 }
-                if (local_10c >= 64) {
+                if (slot >= 64) {
                     break;
                 }
-                local_8g[local_10c].f00 = 1;
-                local_8g[local_10c].f02 = 0;
-                local_8g[local_10c].f04 = local_20k->f04 + (rand() % local_1Cl - local_18g);
-                local_8g[local_10c].f06 = local_20k->f06 - rand() % local_18g;
-                local_8g[local_10c].f08 = local_20k->f08 + (rand() % local_1Cl - local_18g);
-                local_8g[local_10c].f16 = rand() % 0x800 + 0x2000;
+                curPuffs[slot].used = 1;
+                curPuffs[slot].age = 0;
+                curPuffs[slot].x = task->x + (rand() % spread - thisReach);
+                curPuffs[slot].y = task->y - rand() % thisReach;
+                curPuffs[slot].z = task->z + (rand() % spread - thisReach);
+                curPuffs[slot].size = rand() % 0x800 + 0x2000;
             }
         }
-        local_20k->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C3977 ff7 func_004C3977 */
-void func_004C3977(void)
+/* WHAT IT DOES: Task of the first of the two blast models of a meteor of Meteorain.
+ * HOW: The model turns and grows, both more slowly each frame. It fades from frame 8 and ends
+ *      at 16.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C3977 ff7 UpdateMeteorainOuterBlast */
+void UpdateMeteorainOuterBlast(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004C3977_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    MovingEffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004C3977_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = local_20g->f0C;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f18;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(1, D_00AF4F68);
-    local_14p->f04 = 8;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= 8) {
-        local_14p->f0A = 128 - (local_20g->f02 - 8) * 16;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = 0;
+    thisTurn[1] = task->stepX;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    scaleZ = task->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(1, meteorainDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame >= 8) {
+        request->fade = 128 - (task->frame - 8) * 16;
     }
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_20g->f02 >= 16) {
-        local_20g->f00 = 0xffff;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 16) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f0E -= local_20g->f0E / 5;
-        local_20g->f18 += local_20g->f1A;
-        local_20g->f1A -= local_20g->f1A >> 2;
-        local_20g->f02++;
+        task->stepX += task->stepY;
+        task->stepY -= task->stepY / 5;
+        task->valueD += task->stepD;
+        task->stepD -= task->stepD >> 2;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C3B5F ff7 func_004C3B5F */
-void func_004C3B5F(void)
+/* WHAT IT DOES: Task of the second blast model of a meteor of Meteorain, which turns the other
+ *      way.
+ * HOW: The model turns and grows, both more slowly each frame. It fades from frame 8 and ends
+ *      at 16. The turn against the first one comes from the step the task was started with.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C3B5F ff7 UpdateMeteorainInnerBlast */
+void UpdateMeteorainInnerBlast(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004C3B5F_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    MovingEffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004C3B5F_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = local_20g->f0C;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f18;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(2, D_00AF4F68);
-    local_14p->f04 = 8;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= 8) {
-        local_14p->f0A = 128 - (local_20g->f02 - 8) * 16;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = 0;
+    thisTurn[1] = task->stepX;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    scaleZ = task->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(2, meteorainDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame >= 8) {
+        request->fade = 128 - (task->frame - 8) * 16;
     }
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_20g->f02 >= 16) {
-        local_20g->f00 = 0xffff;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 16) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f0E -= local_20g->f0E / 5;
-        local_20g->f18 += local_20g->f1A;
-        local_20g->f1A -= local_20g->f1A >> 2;
-        local_20g->f02++;
+        task->stepX += task->stepY;
+        task->stepY -= task->stepY / 5;
+        task->valueD += task->stepD;
+        task->stepD -= task->stepD >> 2;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C3D47 ff7 func_004C3D47 */
-void func_004C3D47(void)
+/* WHAT IT DOES: Task of the flash in the blast of a meteor of Meteorain.
+ * HOW: The model does not turn. It grows evenly, fades to black from frame 4 and ends at 12.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C3D47 ff7 UpdateMeteorainBlastFlash */
+void UpdateMeteorainBlastFlash(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004C3D47_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    ShownEffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004C3D47_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = 0;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f18;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(3, D_00AF4F68);
-    local_14p->f04 = 136;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= 4) {
-        local_14p->f0A = (local_20g->f02 - 4) * 512;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = 0;
+    thisTurn[1] = 0;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    scaleZ = task->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(3, meteorainDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (task->frame >= 4) {
+        request->fade = (task->frame - 4) * 512;
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_20g->f02 >= 12) {
-        local_20g->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 12) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f18 += local_20g->f1A;
-        local_20g->f02++;
+        task->valueD += task->stepD;
+        task->frame++;
     }
 }

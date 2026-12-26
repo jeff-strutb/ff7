@@ -1,20 +1,26 @@
 #include "game.h"
 
-/* @draft 0x0076FA00 ff7 func_0076FA00 */
-void func_0076FA00(void)
+/* WHAT IT DOES: Puts together the colours of the ten kinds of chocobo.
+ * HOW: Joins four bytes each to one number, eight numbers for a palette of sixteen colours. The
+ *      first byte becomes the highest, so the colours come out with their bytes the other way
+ *      round; nothing in the race reads them.
+ * Entry: nothing.
+ * Exit: nothing; ten palettes are filled. */
+/* @implements 0x0076FA00 ff7 BuildChocoboColours */
+void BuildChocoboColours(void)
 {
-    u16 local_4i;
+    u16 index;
 
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        D_00E65238[local_4i] = D_0096DE28[local_4i].f00 << 24 | D_0096DE28[local_4i].f01 << 16 | D_0096DE28[local_4i].f02 * 256 | D_0096DE28[local_4i].f03;
-        D_00E65338[local_4i] = D_0096DE48[local_4i].f00 << 24 | D_0096DE48[local_4i].f01 << 16 | D_0096DE48[local_4i].f02 * 256 | D_0096DE48[local_4i].f03;
-        D_00E65278[local_4i] = D_0096DE68[local_4i].f00 << 24 | D_0096DE68[local_4i].f01 << 16 | D_0096DE68[local_4i].f02 * 256 | D_0096DE68[local_4i].f03;
-        D_00E652F8[local_4i] = D_0096DE88[local_4i].f00 << 24 | D_0096DE88[local_4i].f01 << 16 | D_0096DE88[local_4i].f02 * 256 | D_0096DE88[local_4i].f03;
-        D_00E652D8[local_4i] = D_0096DEA8[local_4i].f00 << 24 | D_0096DEA8[local_4i].f01 << 16 | D_0096DEA8[local_4i].f02 * 256 | D_0096DEA8[local_4i].f03;
-        D_00E65218[local_4i] = D_0096DEC8[local_4i].f00 << 24 | D_0096DEC8[local_4i].f01 << 16 | D_0096DEC8[local_4i].f02 * 256 | D_0096DEC8[local_4i].f03;
-        D_00E65298[local_4i] = D_0096DEE8[local_4i].f00 << 24 | D_0096DEE8[local_4i].f01 << 16 | D_0096DEE8[local_4i].f02 * 256 | D_0096DEE8[local_4i].f03;
-        D_00E65318[local_4i] = D_0096DF08[local_4i].f00 << 24 | D_0096DF08[local_4i].f01 << 16 | D_0096DF08[local_4i].f02 * 256 | D_0096DF08[local_4i].f03;
-        D_00E652B8[local_4i] = D_0096DF28[local_4i].f00 << 24 | D_0096DF28[local_4i].f01 << 16 | D_0096DF28[local_4i].f02 * 256 | D_0096DF28[local_4i].f03;
-        D_00E65258[local_4i] = D_0096DF48[local_4i].f00 << 24 | D_0096DF48[local_4i].f01 << 16 | D_0096DF48[local_4i].f02 * 256 | D_0096DF48[local_4i].f03;
+    for (index = 0; index < 8; index++) {
+        chocoboGreenPalette[index] = chocoboGreenBytes[index].byte0 << 24 | chocoboGreenBytes[index].byte1 << 16 | chocoboGreenBytes[index].byte2 * 256 | chocoboGreenBytes[index].byte3;
+        chocoboWhitePalette[index] = chocoboWhiteBytes[index].byte0 << 24 | chocoboWhiteBytes[index].byte1 << 16 | chocoboWhiteBytes[index].byte2 * 256 | chocoboWhiteBytes[index].byte3;
+        chocoboPinkPalette[index] = chocoboPinkBytes[index].byte0 << 24 | chocoboPinkBytes[index].byte1 << 16 | chocoboPinkBytes[index].byte2 * 256 | chocoboPinkBytes[index].byte3;
+        chocoboRedPalette[index] = chocoboRedBytes[index].byte0 << 24 | chocoboRedBytes[index].byte1 << 16 | chocoboRedBytes[index].byte2 * 256 | chocoboRedBytes[index].byte3;
+        chocoboPurplePalette[index] = chocoboPurpleBytes[index].byte0 << 24 | chocoboPurpleBytes[index].byte1 << 16 | chocoboPurpleBytes[index].byte2 * 256 | chocoboPurpleBytes[index].byte3;
+        chocoboCreamPalette[index] = chocoboCreamBytes[index].byte0 << 24 | chocoboCreamBytes[index].byte1 << 16 | chocoboCreamBytes[index].byte2 * 256 | chocoboCreamBytes[index].byte3;
+        chocoboSlatePalette[index] = chocoboSlateBytes[index].byte0 << 24 | chocoboSlateBytes[index].byte1 << 16 | chocoboSlateBytes[index].byte2 * 256 | chocoboSlateBytes[index].byte3;
+        chocoboBluePalette[index] = chocoboBlueBytes[index].byte0 << 24 | chocoboBlueBytes[index].byte1 << 16 | chocoboBlueBytes[index].byte2 * 256 | chocoboBlueBytes[index].byte3;
+        chocoboSecondGreenPalette[index] = chocoboSecondGreenBytes[index].byte0 << 24 | chocoboSecondGreenBytes[index].byte1 << 16 | chocoboSecondGreenBytes[index].byte2 * 256 | chocoboSecondGreenBytes[index].byte3;
+        chocoboYellowPalette[index] = chocoboYellowBytes[index].byte0 << 24 | chocoboYellowBytes[index].byte1 << 16 | chocoboYellowBytes[index].byte2 * 256 | chocoboYellowBytes[index].byte3;
     }
 }

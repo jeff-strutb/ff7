@@ -2,50 +2,50 @@
 #include "game.h"
 
 /* The parts of the motorcycle game that are made at its start and thrown away at its end. */
-struct C_00651A4F {
+struct HighwayMatrixSet {
     char _00[24];
 
-    C_00651A4F();
-    ~C_00651A4F();
+    HighwayMatrixSet();
+    ~HighwayMatrixSet();
 };
 
-struct C_00659E70 {
+struct HighwayCameraObject {
     char _00[192];
 
-    C_00659E70();
+    HighwayCameraObject();
 };
 
-struct C_00659A20 {
+struct HighwayModelList {
     char _00[8];
 
-    C_00659A20();
-    ~C_00659A20();
+    HighwayModelList();
+    ~HighwayModelList();
 };
 
-struct C_0065977D {
+struct HighwayNodeList {
     char _00[51324];
 
-    C_0065977D();
+    HighwayNodeList();
 };
 
-struct C_006590B0 {
+struct HighwayBackdropObject {
     char _00[24];
 
-    C_006590B0();
+    HighwayBackdropObject();
 };
 
-struct C_0065825E {
+struct HighwayDisplayObject {
     char _00[120];
 
-    C_0065825E();
-    ~C_0065825E();
+    HighwayDisplayObject();
+    ~HighwayDisplayObject();
 };
 
-struct C_00656C73 {
+struct HighwayRoadObject {
     char _00[284];
 
-    C_00656C73();
-    ~C_00656C73();
+    HighwayRoadObject();
+    ~HighwayRoadObject();
 };
 
 /* One part of a colour, cut off at full. */
@@ -57,838 +57,973 @@ inline u8 ColourPart(float v)
     return (int)v;
 }
 
-/* @draft 0x0064FF90 ff7 func_0064FF90 */
-void func_0064FF90(void)
+/* WHAT IT DOES: Sets up the holder of the chase's data file before the program starts.
+ * HOW: Clears the holder, then registers the routine that frees it at the end of the program.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0064FF90 ff7 InitHighwayDataObject */
+void InitHighwayDataObject(void)
 {
-    func_0064FF9F();
-    func_0064FFB8();
+    ClearHighwayDataObject();
+    RegisterHighwayDataExit();
 }
 
-/* @draft 0x0064FF9F ff7 func_0064FF9F */
-void func_0064FF9F(void)
+/* WHAT IT DOES: Clears the holder of the chase's data file.
+ * HOW: Sets the pointer to the data and the mark that it is loaded to 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0064FF9F ff7 ClearHighwayDataObject */
+void ClearHighwayDataObject(void)
 {
-    D_00D76F58 = 0;
-    D_00D76F68 = 0;
+    highwayData = 0;
+    highwayDataLoaded = 0;
 }
 
-/* @draft 0x0064FFB8 ff7 func_0064FFB8 */
-void func_0064FFB8(void)
+/* WHAT IT DOES: Sees to it that the data file is freed when the program ends.
+ * HOW: Hands FreeHighwayDataAtExit to atexit.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0064FFB8 ff7 RegisterHighwayDataExit */
+void RegisterHighwayDataExit(void)
 {
-    atexit((void (__cdecl *)())(int)func_0064FFCA);
+    atexit((void (*)())FreeHighwayDataAtExit);
 }
 
-/* @draft 0x0064FFCA ff7 func_0064FFCA */
-void func_0064FFCA(void)
+/* WHAT IT DOES: Frees the data file of the chase when the program ends.
+ * HOW: Calls the destructor of the holder.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0064FFCA ff7 FreeHighwayDataAtExit */
+void FreeHighwayDataAtExit(void)
 {
-    ((Object *)&D_00D76F58)->func_006520D5();
+    ((Object *)&highwayData)->DestroyHighwayData();
 }
 
-/* @draft 0x0064FFD9 ff7 func_0064FFD9 */
-void func_0064FFD9(void)
+/* WHAT IT DOES: Sets every value of the chase back to its start.
+ * HOW: Reads whether this is the story or the minigame, and the best score from its two bytes
+ *      in the save data. Sets the distances of the fog to 3000 and 6000 and the speed to 122.
+ *      Gives Cloud, Barret, Aerith, Tifa and Red XIII 65535 hit points each. Finds the list of
+ *      events: block 17 of the data file for the story, 31 for the minigame. Bit 2 of the view
+ *      flags sets the speed to 0.
+ * Entry: nothing.
+ * Exit: all counters are 0 and the first event is next. */
+/* @implements 0x0064FFD9 ff7 ResetHighwayGame */
+void ResetHighwayGame(void)
 {
-    int local_10i;
-    P_00D77008 *local_Cd;
-    int local_8e;
-    int local_4i;
+    int eventBlock;
+    HighwayEvent *eventList;
+    int myStoryBlock;
+    int theI;
 
-    D_00D76FDC = D_00DB2037;
-    D_00D77000 = 0;
-    D_00D77004 = 0;
-    D_00D77004 += D_00DB2132 * 256;
-    D_00D77004 += D_00DB2131;
-    D_00D76FC8 = 0xbb8;
-    D_00D76F6C = 0x1770;
-    D_00D76F78 = 0x41a0;
-    D_00D76FC4 = 0x4f4c;
-    D_00D76FF0 = 122;
-    D_00D77010 = 0;
-    D_00D77014 = 0;
-    D_00D77018 = 0;
-    D_00D76FF4 = 0;
-    D_00D76FF8 = 0;
-    D_00D76FEC = 0;
-    D_00D76F7C = 0;
-    D_00D76F70 = 128;
-    D_00D76F80 = 0;
-    D_00D76FC0 = 0;
-    D_00D76FB0 = 0;
-    D_00D76F74 = 0;
-    D_00D76F4C = 0;
-    D_00D76FAC = 0;
-    D_00D76F18[0].f00 = 0xffff;
-    D_00D76F2C = 0xffff;
-    D_00D76F40 = 0xffff;
-    D_00D76F22 = 0xffff;
-    D_00D76F36 = 0xffff;
-    for (local_4i = 0; local_4i < 5; local_4i++) {
-        D_00D76F18[local_4i].f04 = 0;
-        D_00D76F18[local_4i].f06 = 0;
-        D_00D76F18[local_4i].f08 = 0;
-        D_00D76F18[local_4i].f02 = D_00D76F18[local_4i].f00;
-        D_00D76F18[local_4i].f09 = 1;
+    isHighwayMinigame = savedHighwayKind;
+    highwayScore = 0;
+    highwayBestScore = 0;
+    highwayBestScore += savedHighwayBestHigh * 256;
+    highwayBestScore += savedHighwayBestLow;
+    highwayFogNear = 0xbb8;
+    highwayFogFar = 0x1770;
+    highwaySpare16800 = 0x41a0;
+    highwaySpare20300 = 0x4f4c;
+    highwaySpeed = 122;
+    highwayIsOver = 0;
+    highwaySpareFlag = 0;
+    highwayEnemiesLeave = 0;
+    highwayDistance = 0;
+    highwayPieceCount = 0;
+    highwayPieceRest = 0;
+    highwaySpareZero = 0;
+    highwaySpare128 = 128;
+    cloudLoudness = 0;
+    highwaySpareCounter = 0;
+    nearestEnemyLoudness = 0;
+    cloudLoudnessCopy = 0;
+    highwayChannel1Lock = 0;
+    highwayChannel2Lock = 0;
+    highwayParty[0].maxHp = 0xffff;
+    aerithChaseMaxHp = 0xffff;
+    redXiiiChaseMaxHp = 0xffff;
+    barretChaseMaxHp = 0xffff;
+    tifaChaseMaxHp = 0xffff;
+    for (theI = 0; theI < 5; theI++) {
+        highwayParty[theI].damageSum = 0;
+        highwayParty[theI].spareZero = 0;
+        highwayParty[theI].flash = 0;
+        highwayParty[theI].hp = highwayParty[theI].maxHp;
+        highwayParty[theI].faceFrame = 1;
     }
-    D_00D7701C = 0;
-    D_00D77020 = 0;
-    D_00D77028 = 1;
-    if (D_00D76FE0 & 2) {
-        D_00D76FF0 = 0;
+    highwayBossEnding = 0;
+    highwaySpinEnding = 0;
+    highwayStage = 1;
+    if (highwayViewFlags & 2) {
+        highwaySpeed = 0;
     }
-    if (!D_00D76FDC) {
-        local_8e = Entry_00D76F64(17);
-        if (local_8e >= D_00D76F5C) {
-            local_Cd = 0;
+    if (!isHighwayMinigame) {
+        myStoryBlock = HighwayBlockOffset(17);
+        if (myStoryBlock >= highwayDataSize) {
+            eventList = 0;
         } else {
-            local_Cd = (P_00D77008 *)(D_00D76F58 + local_8e);
+            eventList = (HighwayEvent *)(highwayData + myStoryBlock);
         }
-        D_00D77008 = local_Cd;
+        highwayEvents = eventList;
     } else {
-        local_10i = Entry_00D76F64(31);
-        D_00D77008 = (P_00D77008 *)(local_10i >= D_00D76F5C ? 0 : D_00D76F58 + local_10i);
+        eventBlock = HighwayBlockOffset(31);
+        highwayEvents = eventBlock >= highwayDataSize ? 0 : (HighwayEvent *)(highwayData + eventBlock);
     }
-    D_00D7700C = 0;
+    nextHighwayEvent = 0;
 }
 
 /* WHAT IT DOES: Starts the motorcycle game.
- * HOW: Opens the archive high-us.lgp, reads aaaa.adr and baaa.bin, makes the parts of the game one after
- *      the other and runs the set-up functions. If a constructor throws, the memory it was to fill is freed by
- *      code the compiler adds.
+ * HOW: Opens the archive high-us.lgp, reads aaaa.adr and baaa.bin, makes the parts of the game
+ *      one after the other and runs the set-up functions. Loads ten sound effects and starts
+ *      the music; the sounds 179 and 299 run on channels 4 and 3 from the start. If a
+ *      constructor throws, the memory it was to fill is freed by code the compiler adds.
  * Entry: nothing
- * Exit: returns 1, or 0 when a file or a part is missing; D_00D76FE4 = 1 on success */
-/* @draft 0x0065023D ff7 func_0065023D */
-int func_0065023D(void)
+ * Exit: returns 1, or 0 when a file or a part is missing; highwayRunning = 1 on success */
+/* @implements 0x0065023D ff7 StartHighwayGame */
+int StartHighwayGame(void)
 {
-    S_0040AA70_m8 *local_18f;
-    int local_14c;
-    int local_10l;
+    GraphicsState *graphics;
+    int i;
+    int result;
 
-    D_00D76FE4 = 0;
-    local_18f = func_00675C8B();
-    func_00661426(1);
-    func_00673C5A(D_00D76FD8);
-    D_00D76F54 = (s8 *)func_00407720();
-    if (D_008FF2B8 && !func_00674C31("high-us.lgp", 8)) {
+    highwayRunning = 0;
+    graphics = GetGraphicsState();
+    PsxSetColumnOrder(1);
+    SetSourceConversion(highwayConvertsSource);
+    highwayDirectory = (s8 *)GetHighwayPath();
+    if (highwayUsesArchive && !OpenArchive("high-us.lgp", 8)) {
         return 0;
     }
-    if (!((Object *)&D_00D76F58)->func_00651F53((S_00428FFC_mC *)"aaaa.adr", (S_00428FFC_mC *)"baaa.bin")) {
+    if (!((Object *)&highwayData)->LoadHighwayData((void *)"aaaa.adr", (void *)"baaa.bin")) {
         return 0;
     }
-    D_00D76F50 = (S_006505A5_m44 *)new C_00651A4F;
-    func_0064FFD9();
-    D_00D7EAC8 = (S_00650C1E_mC *)new C_00659E70;
-    if (!D_00D7EAC8) {
+    highwayMatrices = (HighwayMatrixPointers *)(new HighwayMatrixSet);
+    ResetHighwayGame();
+    highwayCamera = (HighwayCameraView *)(new HighwayCameraObject);
+    if (!highwayCamera) {
         return 0;
     }
-    D_00D7EAC0 = (int)new C_00659A20;
-    if (!D_00D7EAC0) {
+    highwayModels = (int)(new HighwayModelList);
+    if (!highwayModels) {
         return 0;
     }
-    ((Object *)D_00D7EAC0)->func_00659B72();
-    D_00D7EABC = (S_006592CD_8 *)new C_0065977D;
-    D_00D7EAB8 = (S_00650C1E_m18 *)new C_006590B0;
-    ((Object *)D_00D7EAB8)->func_006590F8();
-    D_00D7EAB4 = (S_00650C1E_m40 *)new C_0065825E;
-    D_00D7EAB0 = (S_006505A5_m38 *)new C_00656C73;
-    if (!D_00D7EAB0) {
+    ((Object *)highwayModels)->LoadHighwayModels();
+    highwayNodes = (PsxTurnMatrix *)(new HighwayNodeList);
+    highwayBackdrop = (HighwayBackdropFlags *)(new HighwayBackdropObject);
+    ((Object *)highwayBackdrop)->MakeHighwayBackdrop();
+    highwayDisplay = (HighwayDisplaySwitches *)(new HighwayDisplayObject);
+    highwayRoad = (HighwayRoadPieces *)(new HighwayRoadObject);
+    if (!highwayRoad) {
         return 0;
     }
-    local_10l = ((int (*)(S_0040AA70_m8 *))func_0065281F)(func_00675C8B());
-    func_00652140();
-    func_0065E735(24, 240, 640, 240, 0, 0);
-    func_00651B90();
-    for (local_14c = 9; local_14c >= 0; local_14c--) {
-        func_0073BEB3(D_008FF290[local_14c], 0);
+    result = ((int (*)(GraphicsState *))StartHighwayActors)(GetGraphicsState());
+    ResetHighwayEffects();
+    OpenSnowboardText(24, 240, 640, 240, 0, 0);
+    ClearHighwayInput();
+    for (i = 9; i >= 0; i--) {
+        LoadSoundEffect(highwaySoundList[i], 0);
     }
-    func_00651678();
-    func_006516CC(179, 4, 0);
-    func_006516CC(299, 3, 0);
-    D_00D76FE4 = 1;
+    StartHighwayMusic();
+    PlayHighwaySound(179, 4, 0);
+    PlayHighwaySound(299, 3, 0);
+    highwayRunning = 1;
     return 1;
 }
 
 /* WHAT IT DOES: Ends the motorcycle game.
- * HOW: Writes the results into the save data (the best score, or the state of the actors), then frees the
- *      parts of the game and closes the archive.
+ * HOW: Silences music and sounds. Writes the results into the save data: the last and the best
+ *      score in the minigame, or the hit points of the five in the story. The five go into the
+ *      saved script variables from 372 on, low byte first: Cloud, Barret, Tifa, Aerith, Red
+ *      XIII. Then frees the parts of the game and closes the archive.
  * Entry: nothing
  * Exit: nothing */
-/* @implements 0x006505A5 ff7 func_006505A5 */
-void func_006505A5(void)
+/* @implements 0x006505A5 ff7 EndHighwayGame */
+void EndHighwayGame(void)
 {
-    int local_8i;
-    int local_4i;
+    int place;
+    int theI;
 
-    func_00738FEB();
-    D_008FF2C0->f00 = 184;
-    D_008FF2C0->f04 = 0;
-    func_00736F40(D_008FF2C0->f00, D_008FF2C0->f04, 0, 0, 0, 0, 0, 0, 0);
-    for (local_4i = 9; local_4i >= 0; local_4i--) {
-        func_0073BF7B(D_008FF290[local_4i], 15);
+    StopMidi();
+    highwaySoundRequest->command = 184;
+    highwaySoundRequest->firstValue = 0;
+    RunSoundCommand(highwaySoundRequest->command, highwaySoundRequest->firstValue, 0, 0, 0, 0, 0, 0, 0);
+    for (theI = 9; theI >= 0; theI--) {
+        UnloadSoundEffect(highwaySoundList[theI], 15);
     }
-    func_0065E7F7();
-    if (D_00D76FDC == 1) {
-        if (D_00D77000 > D_00D77004) {
-            D_00D77004 = D_00D77000;
+    CloseSnowboardText();
+    if (isHighwayMinigame == 1) {
+        if (highwayScore > highwayBestScore) {
+            highwayBestScore = highwayScore;
         }
-        D_00DB2132 = (D_00D77004 & 0xff00) >> 8;
-        D_00DB2131 = D_00D77004 & 0xff;
-        D_00DB2130 = (D_00D77000 & 0xff00) >> 8;
-        D_00DB212F = D_00D77000 & 0xff;
+        savedHighwayBestHigh = (highwayBestScore & 0xff00) >> 8;
+        savedHighwayBestLow = highwayBestScore & 0xff;
+        savedHighwayScoreHigh = (highwayScore & 0xff00) >> 8;
+        savedHighwayScoreLow = highwayScore & 0xff;
     } else {
-        local_8i = 372;
-        D_00DB1EC4[local_8i] = D_00D76F18[0].f02 & 0xff;
-        local_8i++;
-        D_00DB1EC4[local_8i] = (D_00D76F18[0].f02 & 0xff00) >> 8;
-        local_8i++;
-        D_00DB1EC4[local_8i] = D_00D76F24 & 0xff;
-        local_8i++;
-        D_00DB1EC4[local_8i] = (D_00D76F24 & 0xff00) >> 8;
-        local_8i++;
-        D_00DB1EC4[local_8i] = D_00D76F38 & 0xff;
-        local_8i++;
-        D_00DB1EC4[local_8i] = (D_00D76F38 & 0xff00) >> 8;
-        local_8i++;
-        D_00DB1EC4[local_8i] = D_00D76F2E & 0xff;
-        local_8i++;
-        D_00DB1EC4[local_8i] = (D_00D76F2E & 0xff00) >> 8;
-        local_8i++;
-        D_00DB1EC4[local_8i] = D_00D76F42 & 0xff;
-        local_8i++;
-        D_00DB1EC4[local_8i] = (D_00D76F42 & 0xff00) >> 8;
-        local_8i++;
+        place = 372;
+        savedVars[place] = highwayParty[0].hp & 0xff;
+        place++;
+        savedVars[place] = (highwayParty[0].hp & 0xff00) >> 8;
+        place++;
+        savedVars[place] = barretChaseHp & 0xff;
+        place++;
+        savedVars[place] = (barretChaseHp & 0xff00) >> 8;
+        place++;
+        savedVars[place] = tifaChaseHp & 0xff;
+        place++;
+        savedVars[place] = (tifaChaseHp & 0xff00) >> 8;
+        place++;
+        savedVars[place] = aerithChaseHp & 0xff;
+        place++;
+        savedVars[place] = (aerithChaseHp & 0xff00) >> 8;
+        place++;
+        savedVars[place] = redXiiiChaseHp & 0xff;
+        place++;
+        savedVars[place] = (redXiiiChaseHp & 0xff00) >> 8;
+        place++;
     }
-    func_00652B37();
-    delete (C_00659E70 *)D_00D7EAC8;
-    delete (C_00656C73 *)D_00D7EAB0;
-    delete (C_0065825E *)D_00D7EAB4;
-    delete (C_006590B0 *)D_00D7EAB8;
-    delete (C_0065977D *)D_00D7EABC;
-    delete (C_00659A20 *)D_00D7EAC0;
-    delete (C_00651A4F *)D_00D76F50;
-    ((Object *)&D_00D76F58)->func_00652039();
-    if (D_008FF2B8) {
-        func_0067563D(8);
+    FreeHighwayActors();
+    delete (HighwayCameraObject *)highwayCamera;
+    delete (HighwayRoadObject *)highwayRoad;
+    delete (HighwayDisplayObject *)highwayDisplay;
+    delete (HighwayBackdropObject *)highwayBackdrop;
+    delete (HighwayNodeList *)highwayNodes;
+    delete (HighwayModelList *)highwayModels;
+    delete (HighwayMatrixSet *)highwayMatrices;
+    ((Object *)&highwayData)->FreeHighwayData();
+    if (highwayUsesArchive) {
+        CloseArchive(8);
     }
 }
 
-/* @draft 0x00650958 ff7 func_00650958 */
-void func_00650958(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Measures how long a frame takes.
+ * HOW: The first call only reads the clock and works out the length of one tick. Every later
+ *      call takes the difference from the last reading, turns it into parts of 1/25 second and
+ *      holds it at 16. Nothing reads the result: the chase goes on by one step a frame.
+ * Entry: the graphics record, for the frequency of the clock.
+ * Exit: highwayFrameTicks is set. */
+/* @implements 0x00650958 ff7 MeasureHighwayFrameTime */
+void MeasureHighwayFrameTime(GraphicsState *graphics)
 {
-    int local_18i;
-    int local_14e;
-    double local_10a;
-    int local_8i[2];
+    int timeNow;
+    int theTimeNowHigh;
+    double seconds;
+    int elapsed[2];
 
-    if (D_008FF2C4) {
-        func_0065FE40((int)&D_00D76FD0);
-        D_00D76FB8 = 1.0 / arg0->f30;
-        D_008FF2C4 = 0;
+    if (highwayClockIsNew) {
+        ReadClockCounter((int)&highwayLastClock);
+        highwaySecondsPerTick = 1.0 / graphics->clockFrequency;
+        highwayClockIsNew = 0;
     } else {
-        func_0065FE40((int)&local_18i);
-        func_0065FE70((int)&local_18i, (int)&D_00D76FD0, (int)local_8i);
-        local_10a = func_0065FEFD((S_0065FEFD_8 *)(int)local_8i) * D_00D76FB8;
-        D_008FF2BC = local_10a * 25.0;
-        if (D_008FF2BC >= 16.0f) {
-            D_008FF2BC = 16.0f;
+        ReadClockCounter((int)&timeNow);
+        SubtractClockTime((int)&timeNow, (int)&highwayLastClock, (int)elapsed);
+        seconds = ClockTimeToDouble((ClockReading *)elapsed) * highwaySecondsPerTick;
+        highwayFrameTicks = seconds * 25.0;
+        if (highwayFrameTicks >= 16.0f) {
+            highwayFrameTicks = 16.0f;
         }
-        D_00D76FD0 = local_18i;
-        D_00D76FD4 = local_14e;
+        highwayLastClock = timeNow;
+        highwayLastClockHigh = theTimeNowHigh;
     }
 }
 
-/* @draft 0x00650A06 ff7 func_00650A06 */
-void func_00650A06(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Moves and draws one frame of the chase.
+ * HOW: Inside one scene it sets the renderer, runs the events, measures the time, moves the
+ *      road on, runs the bikes and the truck, then draws backdrop, road, effects and display
+ *      and moves the camera. The camera moves last, so all is drawn with the camera of the
+ *      frame before. The fade to black is drawn over everything.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00650A06 ff7 DrawHighwayFrame */
+void DrawHighwayFrame(GraphicsState *graphics)
 {
-    int local_4i;
+    int feature;
 
-    if (func_00660990(0, arg0)) {
-        func_00666863(arg0);
-        func_00666880(arg0);
-        func_0066689D(arg0);
-        for (local_4i = 0; local_4i < 22; local_4i++) {
-            func_0066070A(local_4i, 0, arg0);
+    if (BeginScene(0, graphics)) {
+        ResetInstancePool(graphics);
+        ResetSpritePools(graphics);
+        ResetDeferredDrawings(graphics);
+        for (feature = 0; feature < 22; feature++) {
+            SetRenderFeature(feature, 0, graphics);
         }
-        func_0066070A(15, 1, arg0);
-        func_0066070A(16, 1, arg0);
-        func_0066070A(3, 1, arg0);
-        func_0066070A(2, 1, arg0);
-        func_0066070A(9, 1, arg0);
-        func_00650C1E();
-        func_00650958(arg0);
-        func_00650B41();
-        func_006528AA(D_00D76FE8, arg0);
-        func_00650BFE();
-        func_00650BEE();
-        func_006523B4();
-        func_00650C0E();
-        func_00650BDE();
-        func_0065E7E8(-1);
-        func_00660965(1, arg0);
-        func_006668B4(arg0);
-        ((Object *)D_00D7EAB4)->func_00659002();
-        func_006609BB(arg0);
+        SetRenderFeature(15, 1, graphics);
+        SetRenderFeature(16, 1, graphics);
+        SetRenderFeature(3, 1, graphics);
+        SetRenderFeature(2, 1, graphics);
+        SetRenderFeature(9, 1, graphics);
+        RunHighwayEvents();
+        MeasureHighwayFrameTime(graphics);
+        AdvanceHighwayRoad();
+        RunHighwayActors(highwayViewDistance, graphics);
+        DrawHighwayBackdrop();
+        DrawHighwayRoad();
+        RunHighwayEffects();
+        DrawHighwayDisplay();
+        MoveHighwayCamera();
+        ClearSnowboardText(-1);
+        StartDrawPass(1, graphics);
+        DrawDeferredDrawings(graphics);
+        ((Object *)highwayDisplay)->DrawHighwayFade();
+        EndScene(graphics);
     }
 }
 
-/* @draft 0x00650B41 ff7 func_00650B41 */
-void func_00650B41(void)
+/* WHAT IT DOES: Drives on along the road.
+ * HOW: Adds the speed to the distance and counts the whole road pieces of 256 in it. For every
+ *      piece passed, the oldest one loses its objects and is laid anew at the far end. The
+ *      place of the actors is 0x2300 ahead of the distance.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00650B41 ff7 AdvanceHighwayRoad */
+void AdvanceHighwayRoad(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int passedPieces;
+    int i;
+    int speed;
 
-    local_4i = D_00D76FF0;
-    D_00D76FF4 += local_4i;
-    D_00D76FEC += local_4i;
-    local_Cb = D_00D76FEC >> 8;
-    D_00D76FEC &= 0xff;
-    D_00D76FF8 += local_Cb;
-    D_00D76FE8 = D_00D76FF4 + 0x2300;
-    for (local_8 = 0; local_8 < local_Cb; local_8++) {
-        ((Object *)D_00D7EAB0)->func_00657712();
-        ((Object *)D_00D7EAB0)->func_00657183();
+    speed = highwaySpeed;
+    highwayDistance += speed;
+    highwayPieceRest += speed;
+    passedPieces = highwayPieceRest >> 8;
+    highwayPieceRest &= 0xff;
+    highwayPieceCount += passedPieces;
+    highwayViewDistance = highwayDistance + 0x2300;
+    for (i = 0; i < passedPieces; i++) {
+        ((Object *)highwayRoad)->ClearHighwayPieceObjects();
+        ((Object *)highwayRoad)->LayHighwayPiece();
     }
 }
 
-/* @draft 0x00650BDE ff7 func_00650BDE */
-void func_00650BDE(void)
+/* WHAT IT DOES: Moves the camera of the chase.
+ * HOW: Hands on to the camera object.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00650BDE ff7 MoveHighwayCamera */
+void MoveHighwayCamera(void)
 {
-    ((Object *)D_00D7EAC8)->func_0065A2A8();
+    ((Object *)highwayCamera)->RunHighwayCamera();
 }
 
-/* @draft 0x00650BEE ff7 func_00650BEE */
-void func_00650BEE(void)
+/* WHAT IT DOES: Draws the road of the chase.
+ * HOW: Hands on to the road object.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00650BEE ff7 DrawHighwayRoad */
+void DrawHighwayRoad(void)
 {
-    ((Object *)D_00D7EAB0)->func_00657773();
+    ((Object *)highwayRoad)->DrawHighwayRoadPieces();
 }
 
-/* @draft 0x00650BFE ff7 func_00650BFE */
-void func_00650BFE(void)
+/* WHAT IT DOES: Draws the backdrop of the chase.
+ * HOW: Hands on to the backdrop object.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00650BFE ff7 DrawHighwayBackdrop */
+void DrawHighwayBackdrop(void)
 {
-    ((Object *)D_00D7EAB8)->func_006591A7();
+    ((Object *)highwayBackdrop)->DrawHighwayBackdropLayers();
 }
 
-/* @draft 0x00650C0E ff7 func_00650C0E */
-void func_00650C0E(void)
+/* WHAT IT DOES: Draws the display of the chase.
+ * HOW: Hands on to the display object.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00650C0E ff7 DrawHighwayDisplay */
+void DrawHighwayDisplay(void)
 {
-    ((Object *)D_00D7EAB4)->func_00658FDC();
+    ((Object *)highwayDisplay)->DrawHighwayDisplayKind();
 }
 
-/* @draft 0x00650C1E ff7 func_00650C1E */
-void func_00650C1E(void)
+/* WHAT IT DOES: Runs the events of the course and the two endings of the chase.
+ * HOW: Counts the locks of the sound channels down. When the road has gone 45 pieces past the
+ *      place of the next event, that event is carried out, one a frame: 5, 6, 18 and 19 choose
+ *      the camera, 10 to 13, 16, 17, 25 and 26 switch the four parts of the backdrop, 8 sends
+ *      the enemies away, 14 brings the boss, 20 and 21 start the endings, 22, 23 and 24 show
+ *      the large word ready, the word go and no word, 28 hands Cloud over to the program.
+ *      Ending 21, with the word goal, brakes from frame 6 on, fades out from 265 and is over at
+ *      400. Ending 20 leads Cloud, the truck and the boss along paths of their own, brakes from
+ *      frame 181 on, fades out from 315 with the music, and is over at 450. Sound 577 on
+ *      channels 3 and 4 is the braking.
+ * Entry: nothing.
+ * Exit: the camera, the backdrop, the actors and the speed are changed; highwayIsOver is set at
+ *        the end. */
+/* @implements 0x00650C1E ff7 RunHighwayEvents */
+void RunHighwayEvents(void)
 {
-    S_00650C1E_m40 *local_44i;
-    S_00650C1E_m40 *local_40k;
-    S_00650C1E_m40 *local_3Ck;
-    S_00650C1E_m40 *local_38h;
-    S_00650C1E_m40 *local_34f;
-    S_00650C1E_m40 *local_30g;
-    S_00650C1E_m18 *local_2Cg;
-    S_00650C1E_m18 *local_28e;
-    S_00650C1E_m18 *local_24b;
-    S_00650C1E_m18 *local_20c;
-    S_00650C1E_m18 *local_1Cc;
-    S_00650C1E_m18 *local_18a;
-    S_00650C1E_m18 *local_14n;
-    S_00650C1E_m18 *local_10o;
-    S_00650C1E_mC *local_Ck;
-    int local_8i;
-    S_00650C1E_m4 *local_4i;
+    HighwayDisplaySwitches *endDisplay;
+    HighwayDisplaySwitches *curFadeDisplay;
+    HighwayDisplaySwitches *no_picture_display;
+    HighwayDisplaySwitches *goDisplay;
+    HighwayDisplaySwitches *displayHere;
+    HighwayDisplaySwitches *myDisplay;
+    HighwayBackdropFlags *layerFourOnPtr;
+    HighwayBackdropFlags *my_layer_four_off;
+    HighwayBackdropFlags *layerThreeOnPointer;
+    HighwayBackdropFlags *thisLayerThreeOff;
+    HighwayBackdropFlags *ownLayerTwoOn;
+    HighwayBackdropFlags *backdropKept;
+    HighwayBackdropFlags *backdrop;
+    HighwayBackdropFlags *layerOneOff;
+    HighwayCameraView *camera;
+    int volume;
+    HighwayActorState *actorNow;
 
-    if (D_00D76F4C > 0) {
-        D_00D76F4C--;
+    if (highwayChannel1Lock > 0) {
+        highwayChannel1Lock--;
     }
-    if (D_00D76FAC > 0) {
-        D_00D76FAC--;
+    if (highwayChannel2Lock > 0) {
+        highwayChannel2Lock--;
     }
-    if (D_00D76FF8 - 45 > D_00D77008[D_00D7700C].f00) {
-        switch (D_00D77008[D_00D7700C].f04) {
+    if (highwayPieceCount - 45 > highwayEvents[nextHighwayEvent].pieceNumber) {
+        switch (highwayEvents[nextHighwayEvent].action) {
         case 18:
-            if (!(D_00D76FE0 & 3)) {
-                ((Object *)D_00D7EAC8)->func_0065B42D(5, 4, 0x27100);
+            if (!(highwayViewFlags & 3)) {
+                ((Object *)highwayCamera)->StartHighwayCameraPath(5, 4, 0x27100);
             }
             break;
         case 5:
-            if (!(D_00D76FE0 & 3)) {
-                ((Object *)D_00D7EAC8)->func_0065B6BE();
+            if (!(highwayViewFlags & 3)) {
+                ((Object *)highwayCamera)->SetHighwayFarRoadsideCamera();
             }
             break;
         case 19:
-            if (!(D_00D76FE0 & 3)) {
-                ((Object *)D_00D7EAC8)->func_0065B700();
+            if (!(highwayViewFlags & 3)) {
+                ((Object *)highwayCamera)->SetHighwayNearRoadsideCamera();
             }
             break;
         case 6:
-            if (!(D_00D76FE0 & 3)) {
-                local_Ck = D_00D7EAC8;
-                local_Ck->f04 = 1;
+            if (!(highwayViewFlags & 3)) {
+                camera = highwayCamera;
+                camera->kind = 1;
             }
             break;
         case 11:
-            local_10o = D_00D7EAB8;
-            local_10o->f01 = 0;
+            layerOneOff = highwayBackdrop;
+            layerOneOff->showsLayer1 = 0;
             break;
         case 10:
-            local_14n = D_00D7EAB8;
-            local_14n->f01 = 1;
+            backdrop = highwayBackdrop;
+            backdrop->showsLayer1 = 1;
             break;
         case 13:
-            local_18a = D_00D7EAB8;
-            local_18a->f02 = 0;
+            backdropKept = highwayBackdrop;
+            backdropKept->showsLayer2 = 0;
             break;
         case 12:
-            local_1Cc = D_00D7EAB8;
-            local_1Cc->f02 = 1;
+            ownLayerTwoOn = highwayBackdrop;
+            ownLayerTwoOn->showsLayer2 = 1;
             break;
         case 17:
-            local_20c = D_00D7EAB8;
-            local_20c->f03 = 0;
+            thisLayerThreeOff = highwayBackdrop;
+            thisLayerThreeOff->showsLayer3 = 0;
             break;
         case 16:
-            local_24b = D_00D7EAB8;
-            local_24b->f03 = 1;
+            layerThreeOnPointer = highwayBackdrop;
+            layerThreeOnPointer->showsLayer3 = 1;
             break;
         case 26:
-            local_28e = D_00D7EAB8;
-            local_28e->f04 = 0;
+            my_layer_four_off = highwayBackdrop;
+            my_layer_four_off->showsLayer4 = 0;
             break;
         case 25:
-            local_2Cg = D_00D7EAB8;
-            local_2Cg->f04 = 1;
+            layerFourOnPtr = highwayBackdrop;
+            layerFourOnPtr->showsLayer4 = 1;
             break;
         case 8:
-            D_00D7CE5C = 1;
-            D_00D7D004 = 1;
-            D_00D7D1AC = 1;
-            D_00D77018 = 1;
+            firstEnemyLeaves = 1;
+            secondEnemyLeaves = 1;
+            thirdEnemyLeaves = 1;
+            highwayEnemiesLeave = 1;
             break;
         case 14:
-            func_006516CC(0, 3, 0);
-            func_006516CC(294, 3, 0);
-            D_00D7D240 = 0;
-            ((Object *)D_00D7D1E4)->func_0065BCEC(1);
+            PlayHighwaySound(0, 3, 0);
+            PlayHighwaySound(294, 3, 0);
+            bossState = 0;
+            ((Object *)bossVehicleModel)->ShowHighwayActorModel(1);
             break;
         case 20:
-            local_4i = (S_00650C1E_m4 *)&D_00D7C9B8[0].f40;
-            local_4i->f108 = 0;
-            local_4i->f3C = -0xc800;
-            local_4i->f40 = 0x38400;
-            ((Object *)D_00D7EAC8)->func_0065B742(0, 7);
-            local_4i = (S_00650C1E_m4 *)&D_00D7D240;
-            local_4i->f3C = 0xaa00;
-            local_4i->f40 = 0x1f400;
-            local_4i->f00 = 6;
-            ((Object *)D_00D7EAC8)->func_0065B742(5, 6);
-            local_4i = (S_00650C1E_m4 *)&D_00D7CBA0;
-            local_4i->f3C = -0xb400;
-            local_4i->f40 = 0x5dc00;
-            local_4i->f00 = 6;
-            ((Object *)D_00D7EAC8)->func_0065B742(1, 8);
-            ((Object *)D_00D7EAC8)->func_0065B42D(2, 4, 0x10000);
-            D_00D7703C = 1;
-            D_00D7701C = 1;
-            D_00D77024 = 0;
+            actorNow = (HighwayActorState *)&highwayActors[0].mode;
+            actorNow->spinTimer = 0;
+            actorNow->pathBaseSide = -0xc800;
+            actorNow->pathBaseForward = 0x38400;
+            ((Object *)highwayCamera)->LeadHighwayActor(0, 7);
+            actorNow = (HighwayActorState *)&bossState;
+            actorNow->pathBaseSide = 0xaa00;
+            actorNow->pathBaseForward = 0x1f400;
+            actorNow->mode = 6;
+            ((Object *)highwayCamera)->LeadHighwayActor(5, 6);
+            actorNow = (HighwayActorState *)&truckState;
+            actorNow->pathBaseSide = -0xb400;
+            actorNow->pathBaseForward = 0x5dc00;
+            actorNow->mode = 6;
+            ((Object *)highwayCamera)->LeadHighwayActor(1, 8);
+            ((Object *)highwayCamera)->StartHighwayCameraPath(2, 4, 0x10000);
+            highwayInputLocked = 1;
+            highwayBossEnding = 1;
+            highwayEndingFrame = 0;
             break;
         case 21:
-            if (!D_00D77020) {
-                D_00D7C9B8[0].f50--;
-                D_00D7C9B8[0].f148 = 74;
-                D_00D7CC9C = 49;
-                ((Object *)D_00D7EAC8)->func_0065B42D(9, 4, 0x10000);
-                D_00D7703C = 1;
-                D_00D77020 = 1;
-                D_00D77024 = 0;
-                local_30g = D_00D7EAB4;
-                local_30g->f00 = 2;
+            if (!highwaySpinEnding) {
+                highwayActors[0].partLimit--;
+                highwayActors[0].spinTimer = 74;
+                truckSwayTimer = 49;
+                ((Object *)highwayCamera)->StartHighwayCameraPath(9, 4, 0x10000);
+                highwayInputLocked = 1;
+                highwaySpinEnding = 1;
+                highwayEndingFrame = 0;
+                myDisplay = highwayDisplay;
+                myDisplay->largePicture = 2;
             }
             break;
         case 22:
-            local_34f = D_00D7EAB4;
-            local_34f->f00 = 1;
+            displayHere = highwayDisplay;
+            displayHere->largePicture = 1;
             break;
         case 23:
-            local_38h = D_00D7EAB4;
-            local_38h->f00 = 3;
+            goDisplay = highwayDisplay;
+            goDisplay->largePicture = 3;
             break;
         case 24:
-            local_3Ck = D_00D7EAB4;
-            local_3Ck->f00 = 0;
+            no_picture_display = highwayDisplay;
+            no_picture_display->largePicture = 0;
             break;
         case 28:
-            D_00D7C9B8[0].f40 = 6;
+            highwayActors[0].mode = 6;
         }
-        D_00D7700C++;
+        nextHighwayEvent++;
     }
-    if (D_00D77020) {
-        if (D_00D77024 > 5) {
-            if (D_00D76FF0 > 0) {
-                D_00D76FF0 -= 10;
+    if (highwaySpinEnding) {
+        if (highwayEndingFrame > 5) {
+            if (highwaySpeed > 0) {
+                highwaySpeed -= 10;
             }
-            if (D_00D76FF0 < 0) {
-                D_00D76FF0 = 0;
+            if (highwaySpeed < 0) {
+                highwaySpeed = 0;
             }
         }
-        if (D_00D77024 == 265) {
-            func_0065161E();
-            local_40k = D_00D7EAB4;
-            local_40k->f74 = 1;
+        if (highwayEndingFrame == 265) {
+            FadeOutHighwaySounds();
+            curFadeDisplay = highwayDisplay;
+            curFadeDisplay->fadesOut = 1;
         }
-        if (D_00D77024 == 5) {
-            func_0065193D(127, 3);
-            func_0065193D(127, 4);
-            func_006518C1(1, 3);
-            func_006518C1(1, 4);
-            func_006516CC(577, 3, 0);
-            func_006516CC(577, 4, 0);
-            D_00D7C9B8[0].f60 -= 0x2800;
-            D_00D7CBC0 += 0x6400;
+        if (highwayEndingFrame == 5) {
+            SetHighwaySoundVolume(127, 3);
+            SetHighwaySoundVolume(127, 4);
+            SetHighwaySoundPitch(1, 3);
+            SetHighwaySoundPitch(1, 4);
+            PlayHighwaySound(577, 3, 0);
+            PlayHighwaySound(577, 4, 0);
+            highwayActors[0].forward -= 0x2800;
+            truckForward += 0x6400;
         }
-        if (D_00D77024 == 25) {
-            func_006516CC(0, 3, 0);
-            func_006516CC(0, 4, 0);
-            func_0065193D(0, 3);
-            func_0065193D(0, 4);
+        if (highwayEndingFrame == 25) {
+            PlayHighwaySound(0, 3, 0);
+            PlayHighwaySound(0, 4, 0);
+            SetHighwaySoundVolume(0, 3);
+            SetHighwaySoundVolume(0, 4);
         }
-        if (D_00D77024 == 330) {
-            D_00D77028 = 2;
+        if (highwayEndingFrame == 330) {
+            highwayStage = 2;
         }
-        if (D_00D77024 == 400) {
-            D_00D77010 = 1;
+        if (highwayEndingFrame == 400) {
+            highwayIsOver = 1;
         }
-        D_00D77024++;
+        highwayEndingFrame++;
     }
-    if (D_00D7701C) {
-        if (D_00D77024 > 220) {
-            D_00D7D36C++;
+    if (highwayBossEnding) {
+        if (highwayEndingFrame > 220) {
+            bossEndingFrame++;
         }
-        if (D_00D77024 > 180) {
-            if (D_00D76FF0 > 0) {
-                D_00D76FF0 -= 3;
+        if (highwayEndingFrame > 180) {
+            if (highwaySpeed > 0) {
+                highwaySpeed -= 3;
             }
-            if (D_00D76FF0 < 0) {
-                D_00D76FF0 = 0;
+            if (highwaySpeed < 0) {
+                highwaySpeed = 0;
             }
         }
-        if (D_00D77024 == 315) {
-            func_0065161E();
-            local_44i = D_00D7EAB4;
-            local_44i->f74 = 1;
+        if (highwayEndingFrame == 315) {
+            FadeOutHighwaySounds();
+            endDisplay = highwayDisplay;
+            endDisplay->fadesOut = 1;
         }
-        if (D_00D77024 > 315) {
-            local_8i = 127 - (D_00D77024 - 315);
-            if (local_8i < 0) {
-                local_8i = 0;
+        if (highwayEndingFrame > 315) {
+            volume = 127 - (highwayEndingFrame - 315);
+            if (volume < 0) {
+                volume = 0;
             }
-            func_007390F7(local_8i);
-            func_0073ACD3();
+            SetMidiVolume(volume);
+            UpdateSound();
         }
-        if (D_00D77024 == 184) {
-            func_0065193D(127, 3);
-            func_0065193D(127, 4);
-            func_006518C1(1, 3);
-            func_006518C1(1, 4);
-            func_006516CC(577, 3, 0);
-            func_006516CC(577, 4, 0);
+        if (highwayEndingFrame == 184) {
+            SetHighwaySoundVolume(127, 3);
+            SetHighwaySoundVolume(127, 4);
+            SetHighwaySoundPitch(1, 3);
+            SetHighwaySoundPitch(1, 4);
+            PlayHighwaySound(577, 3, 0);
+            PlayHighwaySound(577, 4, 0);
         }
-        if (D_00D77024 == 203) {
-            func_006516CC(0, 3, 0);
-            func_006516CC(0, 4, 0);
-            func_0065193D(0, 3);
-            func_0065193D(0, 4);
+        if (highwayEndingFrame == 203) {
+            PlayHighwaySound(0, 3, 0);
+            PlayHighwaySound(0, 4, 0);
+            SetHighwaySoundVolume(0, 3);
+            SetHighwaySoundVolume(0, 4);
         }
-        if (D_00D77024 == 380) {
-            D_00D77028 = 2;
+        if (highwayEndingFrame == 380) {
+            highwayStage = 2;
         }
-        if (D_00D77024 == 450) {
-            D_00D77010 = 1;
+        if (highwayEndingFrame == 450) {
+            highwayIsOver = 1;
         }
-        D_00D77024++;
+        highwayEndingFrame++;
     }
 }
 
-/* @draft 0x00651314 ff7 func_00651314 */
-void func_00651314(s8 arg0, s16 arg1)
+/* WHAT IT DOES: Takes hit points from Cloud or from one of the four on the truck.
+ * HOW: Aerith is spared once she has fewer than 30 left: the hit becomes 0. Someone who has no
+ *      hit points left passes the hit on: the four on the truck are gone through and the last
+ *      one found with hit points takes it. Cloud with none left passes it on as well.
+ * Entry: the person: 0 Cloud, 1 Barret, 2 Aerith, 3 Tifa, 4 Red XIII; the hit points to take.
+ * Exit: hit points, the sum of the hits and the flash of the bar are set. */
+/* @implements 0x00651314 ff7 HurtHighwayParty */
+void HurtHighwayParty(s8 member, s16 damage)
 {
-    s8 local_Cb;
-    s8 local_8;
-    s8 local_4i;
+    s8 found;
+    s8 candidate;
+    s8 i;
 
-    if (D_00D76F2E < 30 && arg0 == 2) {
-        arg1 = 0;
+    if (aerithChaseHp < 30 && member == 2) {
+        damage = 0;
     }
-    D_00D76F18[arg0].f08 = 112;
-    D_00D76F18[arg0].f04 += arg1;
-    if (D_00D76F18[arg0].f02 > arg1) {
-        D_00D76F18[arg0].f02 -= arg1;
+    highwayParty[member].flash = 112;
+    highwayParty[member].damageSum += damage;
+    if (highwayParty[member].hp > damage) {
+        highwayParty[member].hp -= damage;
     } else {
-        D_00D76F18[arg0].f02 = 0;
+        highwayParty[member].hp = 0;
     }
-    if (D_00D76F18[arg0].f02 < 1) {
-        local_Cb = 0;
-        for (local_4i = 0; local_4i < 4; local_4i++) {
-            local_8 = (arg0 + local_4i) % 4 + 1;
-            if (D_00D76F18[local_8].f02) {
-                arg0 = local_8;
-                local_Cb = 1;
+    if (highwayParty[member].hp < 1) {
+        found = 0;
+        for (i = 0; i < 4; i++) {
+            candidate = (member + i) % 4 + 1;
+            if (highwayParty[candidate].hp) {
+                member = candidate;
+                found = 1;
             }
         }
-        if (local_Cb == 1) {
-            D_00D76F18[arg0].f08 = 112;
-            D_00D76F18[arg0].f04 += arg1;
-            if (D_00D76F18[arg0].f02 > arg1) {
-                D_00D76F18[arg0].f02 -= arg1;
+        if (found == 1) {
+            highwayParty[member].flash = 112;
+            highwayParty[member].damageSum += damage;
+            if (highwayParty[member].hp > damage) {
+                highwayParty[member].hp -= damage;
             } else {
-                D_00D76F18[arg0].f02 = 0;
+                highwayParty[member].hp = 0;
             }
         }
     }
 }
 
-/* @draft 0x006514A3 ff7 func_006514A3 */
-float func_006514A3(float arg0)
+/* WHAT IT DOES: Tells how bright something is at a distance.
+ * HOW: 1 up to 3000, 0 from 6000 on, and a straight line between them.
+ * Entry: the depth.
+ * Exit: returns the factor, 0 to 1. */
+/* @implements 0x006514A3 ff7 HighwayFogFactor */
+float HighwayFogFactor(float depth)
 {
-    int local_4i;
+    int fogDepth;
 
-    if ((float)D_00D76FC8 > arg0) {
+    if ((float)highwayFogNear > depth) {
         return 1.0f;
     }
-    if ((float)D_00D76F6C < arg0) {
+    if ((float)highwayFogFar < depth) {
         return 0.0f;
     }
-    return 1.0f - (arg0 - (float)D_00D76FC8) / (float)(local_4i = D_00D76F6C - D_00D76FC8);
+    return 1.0f - (depth - (float)highwayFogNear) / (float)(fogDepth = highwayFogFar - highwayFogNear);
 }
 
-/* @draft 0x006514FB ff7 func_006514FB */
-float func_006514FB(S_006612A9_C *arg0, S_006514FB_C *arg1)
+/* WHAT IT DOES: Gives the depth of a point seen through a matrix.
+ * HOW: Works out only the third coordinate of the product.
+ * Entry: the matrix and the point.
+ * Exit: returns the depth. */
+/* @implements 0x006514FB ff7 HighwayPointDepth */
+float HighwayPointDepth(Matrix4 *matrix, FloatVector *point)
 {
-    return arg0->f08 * arg1->f00 + arg0->f18 * arg1->f04 + arg0->f28 * arg1->f08 + arg0->f38;
+    return matrix->m02 * point->x + matrix->m12 * point->y + matrix->m22 * point->z + matrix->m32;
 }
 
-/* @draft 0x0065152D ff7 func_0065152D */
-void func_0065152D(S_006612A9_C *arg0)
+/* WHAT IT DOES: Notes the matrix the depth of the next corners is worked out with.
+ * HOW: Stores the pointer beside the matrices of the camera. The model effect calls it for each
+ *      part.
+ * Entry: the matrix of the model.
+ * Exit: nothing. */
+/* @implements 0x0065152D ff7 SetHighwayFogMatrix */
+void SetHighwayFogMatrix(Matrix4 *matrix)
 {
-    D_00D76F50->f14 = arg0;
+    highwayMatrices->fogMatrix = matrix;
 }
 
 /* WHAT IT DOES: Darkens a colour with its depth.
- * HOW: Func_006514FB gives the depth and func_006514A3 the factor for it, 1 near and 0 far; each part of
- *      the colour is multiplied by it and cut off at 255.
- * Entry: arg0 = the colour; arg1 = the place; arg2 = where the result goes
- * Exit: arg2 holds the three parts */
-/* @implements 0x0065153D ff7 func_0065153D */
-void func_0065153D(S_0065153D_8 *arg0, S_006514FB_C *arg1, S_0065153D_10 *arg2)
+ * HOW: HighwayPointDepth gives the depth and HighwayFogFactor the factor for it, 1 near and 0
+ *      far; each part of the colour is multiplied by it and cut off at 255.
+ * Entry: colour = the colour; point = the place; result = where the result goes
+ * Exit: result holds the three parts */
+/* @implements 0x0065153D ff7 FogHighwayColour */
+void FogHighwayColour(HighwayPlainColour *colour, FloatVector *point, HighwayFoggedColour *result)
 {
-    float local_8g;
-    float local_4i;
+    float depth;
+    float factor;
 
-    local_8g = func_006514FB(D_00D76F50->f14, arg1);
-    local_4i = ((float (*)(int))func_006514A3)(*(int *)&local_8g);
-    arg2->f02 = ColourPart((float)arg0->f02 * local_4i);
-    arg2->f01 = ColourPart((float)arg0->f01 * local_4i);
-    arg2->f00 = ColourPart((float)arg0->f00 * local_4i);
+    depth = HighwayPointDepth(highwayMatrices->fogMatrix, point);
+    factor = ((float (*)(int))HighwayFogFactor)(*(int *)&depth);
+    result->redPart = ColourPart((float)colour->redPart * factor);
+    result->greenPart = ColourPart((float)colour->greenPart * factor);
+    result->bluePart = ColourPart((float)colour->bluePart * factor);
 }
 
-/* @draft 0x0065161E ff7 func_0065161E */
-void func_0065161E(void)
+/* WHAT IT DOES: Fades the sound effects of the chase out.
+ * HOW: Sound command 185 brings all channels to volume 0 in 240 steps.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065161E ff7 FadeOutHighwaySounds */
+void FadeOutHighwaySounds(void)
 {
-    D_008FF2C0->f00 = 185;
-    D_008FF2C0->f04 = 240;
-    D_008FF2C0->f08 = 0;
-    func_00736F40(D_008FF2C0->f00, D_008FF2C0->f04, D_008FF2C0->f08, 0, 0, 0, 0, 0, 0);
+    highwaySoundRequest->command = 185;
+    highwaySoundRequest->firstValue = 240;
+    highwaySoundRequest->secondValue = 0;
+    RunSoundCommand(highwaySoundRequest->command, highwaySoundRequest->firstValue, highwaySoundRequest->secondValue, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x00651678 ff7 func_00651678 */
-void func_00651678(void)
+/* WHAT IT DOES: Starts the music of the chase.
+ * HOW: Sound command 184 sets all channels of the sound effects to full volume, then piece 38
+ *      is played.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00651678 ff7 StartHighwayMusic */
+void StartHighwayMusic(void)
 {
-    D_008FF2C0->f00 = 184;
-    D_008FF2C0->f04 = 127;
-    func_00736F40(D_008FF2C0->f00, D_008FF2C0->f04, 0, 0, 0, 0, 0, 0, 0);
-    func_00738215(38, 0, 127);
+    highwaySoundRequest->command = 184;
+    highwaySoundRequest->firstValue = 127;
+    RunSoundCommand(highwaySoundRequest->command, highwaySoundRequest->firstValue, 0, 0, 0, 0, 0, 0, 0);
+    PlayMidiSong(38, 0, 127);
 }
 
-/* @draft 0x006516CC ff7 func_006516CC */
-void func_006516CC(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Plays a sound effect on one of the four channels.
+ * HOW: Channels 1 and 2 can be locked for some frames; a sound that comes in that time is
+ *      dropped. A hold below 0 breaks the lock: the sound is played at once and the channel is
+ *      locked for that many frames. In that case the command is sent twice, once with the place
+ *      0 and once with the place 64.
+ * Entry: the number of the sound, the channel 1 to 4, and the frames to lock the channel for.
+ * Exit: nothing. */
+/* @implements 0x006516CC ff7 PlayHighwaySound */
+void PlayHighwaySound(int sound, int channel, int holdFrames)
 {
-    int local_4i;
+    int isLocked;
 
-    local_4i = 0;
-    if (arg1 == 1 && D_00D76F4C > 0) {
-        local_4i = 1;
+    isLocked = 0;
+    if (channel == 1 && highwayChannel1Lock > 0) {
+        isLocked = 1;
     }
-    if (arg1 == 2 && D_00D76FAC > 0) {
-        local_4i = 1;
+    if (channel == 2 && highwayChannel2Lock > 0) {
+        isLocked = 1;
     }
-    if (arg1 == 1 && arg2 < 0) {
-        local_4i = 0;
-        D_008FF2C0->f00 = 40;
-        D_008FF2C0->f04 = 0;
-        D_008FF2C0->f08 = arg0;
-        func_00736F40(D_008FF2C0->f00, D_008FF2C0->f04, D_008FF2C0->f08, 0, 0, 0, 0, 0, 0);
+    if (channel == 1 && holdFrames < 0) {
+        isLocked = 0;
+        highwaySoundRequest->command = 40;
+        highwaySoundRequest->firstValue = 0;
+        highwaySoundRequest->secondValue = sound;
+        RunSoundCommand(highwaySoundRequest->command, highwaySoundRequest->firstValue, highwaySoundRequest->secondValue, 0, 0, 0, 0, 0, 0);
     }
-    if (arg1 == 2 && arg2 < 0) {
-        local_4i = 0;
-        D_008FF2C0->f00 = 41;
-        D_008FF2C0->f04 = 0;
-        D_008FF2C0->f08 = arg0;
-        func_00736F40(D_008FF2C0->f00, D_008FF2C0->f04, D_008FF2C0->f08, 0, 0, 0, 0, 0, 0);
+    if (channel == 2 && holdFrames < 0) {
+        isLocked = 0;
+        highwaySoundRequest->command = 41;
+        highwaySoundRequest->firstValue = 0;
+        highwaySoundRequest->secondValue = sound;
+        RunSoundCommand(highwaySoundRequest->command, highwaySoundRequest->firstValue, highwaySoundRequest->secondValue, 0, 0, 0, 0, 0, 0);
     }
-    if (local_4i != 1) {
-        if (arg1 == 1) {
-            D_008FF2C0->f00 = 40;
+    if (isLocked != 1) {
+        if (channel == 1) {
+            highwaySoundRequest->command = 40;
         }
-        if (arg1 == 2) {
-            D_008FF2C0->f00 = 41;
+        if (channel == 2) {
+            highwaySoundRequest->command = 41;
         }
-        if (arg1 == 3) {
-            D_008FF2C0->f00 = 42;
+        if (channel == 3) {
+            highwaySoundRequest->command = 42;
         }
-        if (arg1 == 4) {
-            D_008FF2C0->f00 = 43;
+        if (channel == 4) {
+            highwaySoundRequest->command = 43;
         }
-        D_008FF2C0->f04 = 64;
-        D_008FF2C0->f08 = arg0;
-        func_00736F40(D_008FF2C0->f00, D_008FF2C0->f04, D_008FF2C0->f08, 0, 0, 0, 0, 0, 0);
+        highwaySoundRequest->firstValue = 64;
+        highwaySoundRequest->secondValue = sound;
+        RunSoundCommand(highwaySoundRequest->command, highwaySoundRequest->firstValue, highwaySoundRequest->secondValue, 0, 0, 0, 0, 0, 0);
     }
-    if (!local_4i && arg1 == 1) {
-        D_00D76F4C = arg2;
+    if (!isLocked && channel == 1) {
+        highwayChannel1Lock = holdFrames;
     }
-    if (!local_4i && arg1 == 2) {
-        D_00D76FAC = arg2;
+    if (!isLocked && channel == 2) {
+        highwayChannel2Lock = holdFrames;
     }
-    if (arg1 == 1 && arg2 < 0) {
-        D_00D76F4C = -arg2;
+    if (channel == 1 && holdFrames < 0) {
+        highwayChannel1Lock = -holdFrames;
     }
-    if (arg1 == 2 && arg2 < 0) {
-        D_00D76FAC = -arg2;
+    if (channel == 2 && holdFrames < 0) {
+        highwayChannel2Lock = -holdFrames;
     }
 }
 
-/* @draft 0x006518C1 ff7 func_006518C1 */
-void func_006518C1(int arg0, int arg1)
+/* WHAT IT DOES: Sets the pitch of a sound channel.
+ * HOW: Sends one of the sound commands 176 to 179.
+ * Entry: the pitch, the channel 1 to 4.
+ * Exit: nothing. */
+/* @implements 0x006518C1 ff7 SetHighwaySoundPitch */
+void SetHighwaySoundPitch(int pitch, int channel)
 {
-    if (arg1 == 1) {
-        D_008FF2C0->f00 = 176;
+    if (channel == 1) {
+        highwaySoundRequest->command = 176;
     }
-    if (arg1 == 2) {
-        D_008FF2C0->f00 = 177;
+    if (channel == 2) {
+        highwaySoundRequest->command = 177;
     }
-    if (arg1 == 3) {
-        D_008FF2C0->f00 = 178;
+    if (channel == 3) {
+        highwaySoundRequest->command = 178;
     }
-    if (arg1 == 4) {
-        D_008FF2C0->f00 = 179;
+    if (channel == 4) {
+        highwaySoundRequest->command = 179;
     }
-    D_008FF2C0->f04 = arg0;
-    func_00736F40(D_008FF2C0->f00, D_008FF2C0->f04, 0, 0, 0, 0, 0, 0, 0);
+    highwaySoundRequest->firstValue = pitch;
+    RunSoundCommand(highwaySoundRequest->command, highwaySoundRequest->firstValue, 0, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x0065193D ff7 func_0065193D */
-void func_0065193D(int arg0, s8 arg1)
+/* WHAT IT DOES: Sets the volume of a sound channel.
+ * HOW: Sends one of the sound commands 160 to 163.
+ * Entry: the volume 0 to 127, the channel 1 to 4.
+ * Exit: nothing. */
+/* @implements 0x0065193D ff7 SetHighwaySoundVolume */
+void SetHighwaySoundVolume(int volume, s8 channel)
 {
-    if (arg1 == 1) {
-        D_008FF2C0->f00 = 160;
+    if (channel == 1) {
+        highwaySoundRequest->command = 160;
     }
-    if (arg1 == 2) {
-        D_008FF2C0->f00 = 161;
+    if (channel == 2) {
+        highwaySoundRequest->command = 161;
     }
-    if (arg1 == 3) {
-        D_008FF2C0->f00 = 162;
+    if (channel == 3) {
+        highwaySoundRequest->command = 162;
     }
-    if (arg1 == 4) {
-        D_008FF2C0->f00 = 163;
+    if (channel == 4) {
+        highwaySoundRequest->command = 163;
     }
-    D_008FF2C0->f04 = arg0;
-    func_00736F40(D_008FF2C0->f00, D_008FF2C0->f04, 0, 0, 0, 0, 0, 0, 0);
+    highwaySoundRequest->firstValue = volume;
+    RunSoundCommand(highwaySoundRequest->command, highwaySoundRequest->firstValue, 0, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x006519C6 ff7 func_006519C6 */
-void func_006519C6(s16 arg0, s8 arg1)
+/* WHAT IT DOES: Sets from which side a sound channel is heard.
+ * HOW: Sends one of the sound commands 168 to 171.
+ * Entry: the side, 0 to 127 with 64 in the middle; the channel 1 to 4.
+ * Exit: nothing. */
+/* @implements 0x006519C6 ff7 SetHighwaySoundSide */
+void SetHighwaySoundSide(s16 side, s8 channel)
 {
-    if (arg1 == 1) {
-        D_008FF2C0->f00 = 168;
+    if (channel == 1) {
+        highwaySoundRequest->command = 168;
     }
-    if (arg1 == 2) {
-        D_008FF2C0->f00 = 169;
+    if (channel == 2) {
+        highwaySoundRequest->command = 169;
     }
-    if (arg1 == 3) {
-        D_008FF2C0->f00 = 170;
+    if (channel == 3) {
+        highwaySoundRequest->command = 170;
     }
-    if (arg1 == 4) {
-        D_008FF2C0->f00 = 171;
+    if (channel == 4) {
+        highwaySoundRequest->command = 171;
     }
-    D_008FF2C0->f04 = arg0;
-    func_00736F40(D_008FF2C0->f00, D_008FF2C0->f04, 0, 0, 0, 0, 0, 0, 0);
+    highwaySoundRequest->firstValue = side;
+    RunSoundCommand(highwaySoundRequest->command, highwaySoundRequest->firstValue, 0, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x00651A4F ff7 Object::func_00651A4F */
-S_00651A4F_m8 *Object::func_00651A4F(void)
+/* WHAT IT DOES: Makes the matrices of the camera of the chase.
+ * HOW: The first is the camera matrix of the graphics record itself. Four more are taken from
+ *      memory; all but the first of these are set to the identity.
+ * Entry: nothing.
+ * Exit: returns this. */
+/* @implements 0x00651A4F ff7 Object::InitHighwayMatrixSet */
+HighwayMatrixMemory *Object::InitHighwayMatrixSet(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    ((S_00651A4F_m8 *)this)->f00 = local_4i->f2FC;
-    ((S_00651A4F_m8 *)this)->f04 = func_0065E6F0(64);
-    ((S_00651A4F_m8 *)this)->f08 = func_0065E6F0(64);
-    ((S_00651A4F_m8 *)this)->f0C = func_0065E6F0(64);
-    ((S_00651A4F_m8 *)this)->f10 = func_0065E6F0(64);
-    func_0066BF60((S_005EF440_m4 *)((S_00651A4F_m8 *)this)->f08);
-    func_0066BF60((S_005EF440_m4 *)((S_00651A4F_m8 *)this)->f0C);
-    func_0066BF60((S_005EF440_m4 *)((S_00651A4F_m8 *)this)->f10);
-    return (S_00651A4F_m8 *)this;
+    graphics = GetGraphicsState();
+    ((HighwayMatrixMemory *)this)->cameraMatrix = (int)graphics->cameraMatrix;
+    ((HighwayMatrixMemory *)this)->moveMatrix = (int)AllocSnowboardMemory(64);
+    ((HighwayMatrixMemory *)this)->turnMatrix = AllocSnowboardMemory(64);
+    ((HighwayMatrixMemory *)this)->rollMatrix = AllocSnowboardMemory(64);
+    ((HighwayMatrixMemory *)this)->levelMatrix = AllocSnowboardMemory(64);
+    MakeIdentityMatrix((Matrix4 *)((HighwayMatrixMemory *)this)->turnMatrix);
+    MakeIdentityMatrix((Matrix4 *)((HighwayMatrixMemory *)this)->rollMatrix);
+    MakeIdentityMatrix((Matrix4 *)((HighwayMatrixMemory *)this)->levelMatrix);
+    return (HighwayMatrixMemory *)this;
 }
 
-/* @draft 0x00651AE2 ff7 Object::func_00651AE2 */
-void Object::func_00651AE2(void)
+/* WHAT IT DOES: Frees the four matrices that were taken from memory.
+ * HOW: The first matrix belongs to the graphics record and stays.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00651AE2 ff7 Object::FreeHighwayMatrixSet */
+void Object::FreeHighwayMatrixSet(void)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int fourthMatrix;
+    int thirdMatrix;
+    int matrix;
+    int firstMatrix;
 
-    local_4i = ((S_00651AE2_m14 *)this)->f04;
-    func_0065E70A(local_4i);
-    local_8e = ((S_00651AE2_m14 *)this)->f08;
-    func_0065E70A(local_8e);
-    local_Cd = ((S_00651AE2_m14 *)this)->f0C;
-    func_0065E70A(local_Cd);
-    local_10i = ((S_00651AE2_m14 *)this)->f10;
-    func_0065E70A(local_10i);
+    firstMatrix = ((HighwayMatrixFree *)this)->moveMatrix;
+    FreeSnowboardMemory(firstMatrix);
+    matrix = ((HighwayMatrixFree *)this)->turnMatrix;
+    FreeSnowboardMemory(matrix);
+    thirdMatrix = ((HighwayMatrixFree *)this)->rollMatrix;
+    FreeSnowboardMemory(thirdMatrix);
+    fourthMatrix = ((HighwayMatrixFree *)this)->levelMatrix;
+    FreeSnowboardMemory(fourthMatrix);
 }
 
-/* @draft 0x00651B43 ff7 func_00651B43 */
-void func_00651B43(int arg0, int arg1)
+/* WHAT IT DOES: Writes a formatted text to the log.
+ * HOW: Puts the values into the format in a room of 200 bytes. Nothing in the chase calls it.
+ * Entry: the format, then the values.
+ * Exit: nothing. */
+/* @implements 0x00651B43 ff7 LogHighwayText */
+void LogHighwayText(int format, int firstValue)
 {
-    int local_CCp;
-    int local_C8d[50];
+    int values;
+    int text[50];
 
-    local_CCp = (int)&arg1;
-    vsprintf((int)local_C8d, arg0, local_CCp);
-    func_006648F0((char *)(int)local_C8d);
-    local_CCp = 0;
+    values = (int)&firstValue;
+    vsprintf((int)text, format, values);
+    LogText((char *)text);
+    values = 0;
 }
 
-/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+/* WHAT IT DOES: Frees the memory of a new in StartHighwayGame when the constructor throws.
  * HOW: The compiler makes it from that new; it has no source of its own. */
-/* @made 0x007AB450 ff7 by func_0065023D */
+/* @made 0x007AB450 ff7 by StartHighwayGame */
 
-/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+/* WHAT IT DOES: Frees the memory of a new in StartHighwayGame when the constructor throws.
  * HOW: The compiler makes it from that new; it has no source of its own. */
-/* @made 0x007AB45B ff7 by func_0065023D */
+/* @made 0x007AB45B ff7 by StartHighwayGame */
 
-/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+/* WHAT IT DOES: Frees the memory of a new in StartHighwayGame when the constructor throws.
  * HOW: The compiler makes it from that new; it has no source of its own. */
-/* @made 0x007AB466 ff7 by func_0065023D */
+/* @made 0x007AB466 ff7 by StartHighwayGame */
 
-/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+/* WHAT IT DOES: Frees the memory of a new in StartHighwayGame when the constructor throws.
  * HOW: The compiler makes it from that new; it has no source of its own. */
-/* @made 0x007AB471 ff7 by func_0065023D */
+/* @made 0x007AB471 ff7 by StartHighwayGame */
 
-/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+/* WHAT IT DOES: Frees the memory of a new in StartHighwayGame when the constructor throws.
  * HOW: The compiler makes it from that new; it has no source of its own. */
-/* @made 0x007AB47C ff7 by func_0065023D */
+/* @made 0x007AB47C ff7 by StartHighwayGame */
 
-/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+/* WHAT IT DOES: Frees the memory of a new in StartHighwayGame when the constructor throws.
  * HOW: The compiler makes it from that new; it has no source of its own. */
-/* @made 0x007AB487 ff7 by func_0065023D */
+/* @made 0x007AB487 ff7 by StartHighwayGame */
 
-/* WHAT IT DOES: Frees the memory of a new in func_0065023D when the constructor throws.
+/* WHAT IT DOES: Frees the memory of a new in StartHighwayGame when the constructor throws.
  * HOW: The compiler makes it from that new; it has no source of its own. */
-/* @made 0x007AB492 ff7 by func_0065023D */
+/* @made 0x007AB492 ff7 by StartHighwayGame */

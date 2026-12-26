@@ -1,334 +1,392 @@
 #include "game.h"
 
-/* @draft 0x004B3810 ff7 func_004B3810 */
-void func_004B3810(void)
+/* WHAT IT DOES: Loads the pictures and models of Highwind, Cid's last limit break, in which his
+ *      airship fires its missiles.
+ * HOW: Does nothing before the battle has its resources or when the set is there already. It
+ *      asks for 5 entries from the folder `limit3/hiwind` of the battle data, with keep kind 0.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the effect is set. */
+/* @implements 0x004B3810 ff7 LoadHighwindLimitDrawings */
+void LoadHighwindLimitDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int loader;
+    int optionWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00AE1B2C) {
-        local_E4o = 5;
-        local_4i = (S_00428FFC_mC *)D_007FF9E0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT3/HIWIND", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE1B2C, local_18e);
+    if (battleResources && !highwindLimitDrawings) {
+        fileCount = 5;
+        theFileList = highwindLimitFiles;
+        loader = battleResources->drawingPool;
+        options = (TextureSetOptions *)optionWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("LIMIT3/HIWIND", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&highwindLimitDrawings, (void *)loader);
     }
 }
 
-/* @draft 0x004B38A0 ff7 func_004B38A0 */
-int func_004B38A0(int arg0, int arg1)
+/* WHAT IT DOES: Starts Highwind; it stands in the table of limit break effects.
+ * HOW: Sets the white flash and the count of the hits, loads the drawings and starts the
+ *      effect.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x004B38A0 ff7 StartHighwindLimitAction */
+int StartHighwindLimitAction(int targets, int attacker)
 {
-    D_00AE1B28 = 240;
-    D_00AE1B30 = 0;
-    func_004B3810();
-    func_004B38CE(arg0, arg1);
+    highwindLimitScreenLight = 240;
+    highwindLimitHitCount = 0;
+    LoadHighwindLimitDrawings();
+    StartHighwindLimit(targets, attacker);
     return 0;
 }
 
-/* @draft 0x004B38CE ff7 func_004B38CE */
-void func_004B38CE(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Highwind.
+ * HOW: Notes the targets and their middle. The task is put 4000 above the ground over the
+ *      attacker, where the missiles come from, and the effect takes over the camera.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004B38CE ff7 StartHighwindLimit */
+void StartHighwindLimit(int targets, int attacker)
 {
-    S_004B38CE_m4 *local_4i;
+    EffectTask *newTask;
 
-    D_00AE1B24 = arg0;
-    local_4i = (S_004B38CE_m4 *)(func_005BEBC0((int)func_004B3962) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFE39(arg0, (S_005BFE39_C *)&D_00AE1B18);
-    local_4i->f04 = D_00BD2828[arg1].f166;
-    local_4i->f06 = D_00BD2828[arg1].f168;
-    local_4i->f08 = D_00BD2828[arg1].f16A;
-    local_4i->f06 = 0xf060;
-    D_00BEC99C = 1;
+    highwindLimitTargets = targets;
+    newTask = &effectTasks[StartEffectTask((int)DirectHighwindLimitTask)];
+    GetTargetsCentre(targets, (PointWork *)&highwindLimitTargetX);
+    newTask->x = battleActorStates[attacker].x;
+    newTask->y = battleActorStates[attacker].y;
+    newTask->z = battleActorStates[attacker].z;
+    newTask->y = 0xf060;
+    cinematicEffectActive = 1;
 }
 
-/* @draft 0x004B3962 ff7 func_004B3962 */
-void func_004B3962(void)
+/* WHAT IT DOES: Directs Highwind: two volleys of missiles, eighteen hits and the last blast.
+ * HOW: The volleys go off at the frames 60 to 89 and 102 to 131, two missiles in three frames.
+ *      A missile starts within 1000 of the task's place and reaches its aim in ten frames; one
+ *      in three goes to a circle 4000 round the targets, the others within 1500 of their
+ *      middle. The hits are shown at every third frame from 69 and from 111, following the list
+ *      of targets. At frame 140 come the pillar of light, the white flash and the flames, and
+ *      the hit is told. The task ends at frame 170.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B3962 ff7 DirectHighwindLimitTask */
+void DirectHighwindLimitTask(void)
 {
-    int unused_48d[3];
-    s16 local_3Cl[2];
-    s16 local_38f;
-    int unused_34n[8];
-    S_004B3962_m14 *local_14b;
-    S_004FAA1C_m14 *local_10;
-    s16 local_Ci;
-    s16 local_8h;
-    S_004B3962_m4 *local_4i;
+    int curNotUsed[3];
+    s16 aimStore[2];
+    s16 aimZ;
+    int ownUnused[8];
+    MovingEffectTask *newTask;
+    ImpactRecord *message;
+    s16 i;
+    s16 direction;
+    EffectTask *current;
 
-    local_4i = (S_004B3962_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_0073BEB3(547, 0);
-            func_0073BEB3(124, 0);
-            func_0073BEB3(539, 0);
+        if (!current->frame) {
+            LoadSoundEffect(547, 0);
+            LoadSoundEffect(124, 0);
+            LoadSoundEffect(539, 0);
         }
-        if (local_4i->f02 == 53) {
-            func_00736F40(41, 64, 539, 0, 0, 0, 0, 0, 0);
+        if (current->frame == 53) {
+            RunSoundCommand(41, 64, 539, 0, 0, 0, 0, 0, 0);
         }
-        if (local_4i->f02 == 69 || local_4i->f02 == 111) {
-            func_00736F40(40, 64, 547, 0, 0, 0, 0, 0, 0);
+        if (current->frame == 69 || current->frame == 111) {
+            RunSoundCommand(40, 64, 547, 0, 0, 0, 0, 0, 0);
         }
-        if (((local_4i->f02 >= 60 && local_4i->f02 < 90) || (local_4i->f02 >= 102 && local_4i->f02 < 132)) && local_4i->f02 % 3) {
-            local_14b = (S_004B3962_m14 *)(func_005BEBC0((int)func_004B4101) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14b->f04 = local_4i->f04;
-            local_14b->f06 = local_4i->f06;
-            local_14b->f08 = local_4i->f08;
-            local_8h = rand() % 0x1000;
-            local_14b->f04 += func_00661FF8(local_8h) * 1000 >> 12;
-            local_14b->f08 += func_00661FBD(local_8h) * 1000 >> 12;
-            local_3Cl[0] = D_00AE1B18;
-            local_3Cl[1] = D_00AE1B1A;
-            local_38f = D_00AE1B1C;
+        if (((current->frame >= 60 && current->frame < 90) || (current->frame >= 102 && current->frame < 132)) && current->frame % 3) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHighwindLimitMissileTask)];
+            newTask->x = current->x;
+            newTask->y = current->y;
+            newTask->z = current->z;
+            direction = rand() % 0x1000;
+            newTask->x += PsxSin(direction) * 1000 >> 12;
+            newTask->z += PsxCos(direction) * 1000 >> 12;
+            aimStore[0] = highwindLimitTargetX;
+            aimStore[1] = highwindLimitTargetY;
+            aimZ = highwindLimitTargetZ;
             if (!(rand() % 3)) {
-                local_8h = rand() % 0x1000;
-                local_3Cl[0] += func_00661FF8(local_8h) * 0xfa0 >> 12;
-                local_38f += func_00661FBD(local_8h) * 0xfa0 >> 12;
+                direction = rand() % 0x1000;
+                aimStore[0] += PsxSin(direction) * 0xfa0 >> 12;
+                aimZ += PsxCos(direction) * 0xfa0 >> 12;
             } else {
-                local_3Cl[0] += rand() % 0xbb8 - 0x5dc;
-                local_38f += rand() % 0xbb8 - 0x5dc;
+                aimStore[0] += rand() % 0xbb8 - 0x5dc;
+                aimZ += rand() % 0xbb8 - 0x5dc;
             }
-            local_14b->f0C = (local_3Cl[0] - local_14b->f04) / 10;
-            local_14b->f0E = 600;
-            local_14b->f10 = (local_38f - local_14b->f08) / 10;
+            newTask->stepX = (aimStore[0] - newTask->x) / 10;
+            newTask->stepY = 600;
+            newTask->stepZ = (aimZ - newTask->z) / 10;
         }
-        if (((local_4i->f02 >= 69 && local_4i->f02 < 96) || (local_4i->f02 >= 111 && local_4i->f02 < 138)) && !(local_4i->f02 % 3)) {
-            local_10 = func_005BFA10(10);
-            local_10->f00 = D_00BF7518[D_00AE1B30];
-            local_10->f10 = D_00AE1B30;
-            D_00AE1B30++;
+        if (((current->frame >= 69 && current->frame < 96) || (current->frame >= 111 && current->frame < 138)) && !(current->frame % 3)) {
+            message = NewEffectMessage(10);
+            message->target = effectTargetList[highwindLimitHitCount];
+            message->angle = highwindLimitHitCount;
+            highwindLimitHitCount++;
         }
-        if (local_4i->f02 == 140) {
-            local_14b = (S_004B3962_m14 *)(func_005BEBC0((int)func_004B44F4) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14b->f04 = D_00AE1B18;
-            local_14b->f06 = D_00AE1B1A;
-            local_14b->f08 = D_00AE1B1C;
-            func_005BEBC0((int)func_004B3DE2);
-            func_005BEBC0((int)func_004B3E63);
-            func_00736F40(40, 64, 124, 0, 0, 0, 0, 0, 0);
+        if (current->frame == 140) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHighwindLimitPillarTask)];
+            newTask->x = highwindLimitTargetX;
+            newTask->y = highwindLimitTargetY;
+            newTask->z = highwindLimitTargetZ;
+            StartEffectTask((int)FlashHighwindLimitScreenTask);
+            StartEffectTask((int)StartHighwindLimitFlamesTask);
+            RunSoundCommand(40, 64, 124, 0, 0, 0, 0, 0, 0);
         }
-        if (local_4i->f02 == 140) {
-            for (local_Ci = 0; local_Ci < 10; local_Ci++) {
-                if (D_00AE1B24 & 1 << local_Ci) {
-                    func_005C00C8(local_Ci);
+        if (current->frame == 140) {
+            for (i = 0; i < 10; i++) {
+                if (highwindLimitTargets & 1 << i) {
+                    ShowTargetHit(i);
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 170) {
-            D_00BEC99C = 0;
-            local_4i->f00 = 0xffff;
-            func_0073BF7B(547, 15);
-            func_0073BF7B(124, 15);
-            func_0073BF7B(539, 15);
+        current->frame++;
+        if (current->frame == 170) {
+            cinematicEffectActive = 0;
+            current->state = 0xffff;
+            UnloadSoundEffect(547, 15);
+            UnloadSoundEffect(124, 15);
+            UnloadSoundEffect(539, 15);
         }
     }
 }
 
-/* @draft 0x004B3DE2 ff7 func_004B3DE2 */
-void func_004B3DE2(void)
+/* WHAT IT DOES: Lets the whole screen go white at the last blast and come back.
+ * HOW: The light starts at 240 and loses 15 a frame for sixteen frames.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B3DE2 ff7 FlashHighwindLimitScreenTask */
+void FlashHighwindLimitScreenTask(void)
 {
-    S_004B3DE2_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004B3DE2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BEC990 = func_005BD3A6(D_00AE1B28, D_00AE1B28, D_00AE1B28);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    battlePacketPointer = AddScreenColour(highwindLimitScreenLight, highwindLimitScreenLight, highwindLimitScreenLight);
+    if (battlePaused) {
     } else {
-        D_00AE1B28 -= 15;
-        local_4i->f02++;
-        if (local_4i->f02 == 16) {
-            local_4i->f00 = 0xffff;
+        highwindLimitScreenLight -= 15;
+        task->frame++;
+        if (task->frame == 16) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B3E63 ff7 func_004B3E63 */
-void func_004B3E63(void)
+/* WHAT IT DOES: Starts the flames that shoot out of the last blast.
+ * HOW: Three a frame for sixteen frames, 1000 from the middle of the targets and leaning
+ *      outward at a random angle.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B3E63 ff7 StartHighwindLimitFlamesTask */
+void StartHighwindLimitFlamesTask(void)
 {
-    S_004B3E63_m10 *local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    S_004B3E63_m4 *local_4i;
+    MovingEffectTask *newTask;
+    s16 i;
+    s16 angle;
+    EffectTask *current;
 
-    local_4i = (S_004B3E63_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        for (local_Cd = 0; local_Cd < 3; local_Cd++) {
-            local_8e = rand() % 0x1000;
-            local_10i = (S_004B3E63_m10 *)(func_005BEBC0((int)func_004B3FB5) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10i->f04 = D_00AE1B18;
-            local_10i->f06 = D_00AE1B1A;
-            local_10i->f08 = D_00AE1B1C;
-            local_10i->f04 += func_00661FF8(local_8e) * 1000 >> 12;
-            local_10i->f08 += func_00661FBD(local_8e) * 1000 >> 12;
-            local_10i->f0C = -500 - rand() % 500;
-            local_10i->f0E = local_8e;
-            local_10i->f10 = 0;
+        for (i = 0; i < 3; i++) {
+            angle = rand() % 0x1000;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHighwindLimitFlameTask)];
+            newTask->x = highwindLimitTargetX;
+            newTask->y = highwindLimitTargetY;
+            newTask->z = highwindLimitTargetZ;
+            newTask->x += PsxSin(angle) * 1000 >> 12;
+            newTask->z += PsxCos(angle) * 1000 >> 12;
+            newTask->stepX = -500 - rand() % 500;
+            newTask->stepY = angle;
+            newTask->stepZ = 0;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 16) {
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x004B3FB5 ff7 func_004B3FB5 */
-void func_004B3FB5(void)
-{
-    int local_44h[4];
-    int local_34[2];
-    int local_2Cf[2];
-    S_004B3FB5_m24 *local_24n;
-    int local_20m[8];
-
-    local_24n = (S_004B3FB5_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FFA58 = func_00688985(3, D_00AE1B2C);
-    D_007FFA5C = func_00688945(3, D_00AE1B2C);
-    func_00662598((P_009E5084 *)((int)local_24n + 12), (S_005D2B8F_C *)(int)local_44h);
-    *(int *)((char *)local_34 + 2) = local_24n->f04;
-    *(int *)((char *)local_34 + 6) = local_24n->f06;
-    *(int *)((char *)local_2Cf + 2) = local_24n->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44h, (S_00660E0B_8 *)(int)local_20m);
-    func_005D2C8B((S_005D2C8B_8 *)(int)local_20m);
-    func_00662E50((S_005D2B8F_C *)(int)local_20m, (P_00A97BB4 *)D_007FFA68);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_007FFA66++;
-    D_007FFA64 = local_24n->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FFA58, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else if (D_007FFA58) {
-        local_24n->f02++;
-        if (local_24n->f02 >= D_007FFA58->f00->f04) {
-            local_24n->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 16) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B4101 ff7 func_004B4101 */
-void func_004B4101(void)
+/* WHAT IT DOES: Draws a flame that shoots out of the last blast.
+ * HOW: The picture keeps its long side in its direction and turns about it towards the camera.
+ *      The rows of its colours move on with every flame that is drawn. It runs until its
+ *      animation is over.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B3FB5 ff7 DrawHighwindLimitFlameTask */
+void DrawHighwindLimitFlameTask(void)
 {
-    int local_68g[4];
-    int local_58e[2];
-    int local_50c[2];
-    S_004B4101_m48 *local_48b;
-    S_004B4101_m44 *local_44p;
-    int local_40o[8];
-    int local_20m[8];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    EffectTask *effect;
+    int screenMatrix[8];
 
-    local_44p = (S_004B4101_m44 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FFA98 = func_00688905(0, D_00AE1B2C);
-    func_005D2B8F((P_00A76A1C *)((int)local_44p + 12), (S_005D2B8F_C *)(int)local_40o);
-    func_00662598((P_009E5084 *)D_007FFAA8, (S_005D2B8F_C *)(int)local_68g);
-    func_00661AF5((S_005D2B8F_C *)(int)local_40o, (S_005D2B8F_C *)(int)local_68g, (S_00663133_8 *)(int)local_68g);
-    func_00662E50((S_005D2B8F_C *)(int)local_68g, (P_00A97BB4 *)D_007FFA88);
-    *(int *)((char *)local_58e + 2) = local_44p->f04;
-    *(int *)((char *)local_58e + 6) = local_44p->f06;
-    *(int *)((char *)local_50c + 2) = local_44p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_68g, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    func_00662E1F(0, 0, 0);
-    D_00AE1B20 = func_005D1B14((S_005D1B14_8 *)&D_007FFA98, D_00BD27D8 + 112, 12, D_00AE1B20);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    highwindLimitFlameAnimation = GetSecondOfSet(3, highwindLimitDrawings);
+    highwindLimitFlameTexture = GetSpriteOfSet(3, highwindLimitDrawings);
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)effect + 12), (PsxMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    OrthonormalizeFromSecondColumn((PsxMatrixFromAxis *)screenMatrix);
+    PsxScaleMatrix((PsxMatrix *)screenMatrix, (ScaleWork *)highwindLimitFlameScale);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    highwindLimitFlamePaletteShift++;
+    highwindLimitFlameFrame = effect->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&highwindLimitFlameAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
+    } else if (highwindLimitFlameAnimation) {
+        effect->frame++;
+        if (effect->frame >= highwindLimitFlameAnimation->kind->frameCount) {
+            effect->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws a missile of the airship and moves it.
+ * HOW: It points along its way and falls slower by 60 each frame. Each frame it leaves a puff
+ *      of its trail behind. After ten frames a small blast takes its place.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B4101 ff7 DrawHighwindLimitMissileTask */
+void DrawHighwindLimitMissileTask(void)
+{
+    int otherMatrix[4];
+    int theOtherMoveXY[2];
+    int otherMoveZ[2];
+    EffectTask *part;
+    MovingEffectTask *current;
+    int modelMatrix[8];
+    int screenMatrix[8];
+
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    highwindLimitMissileModel = GetDrawingOfSet(0, highwindLimitDrawings);
+    BuildDirectionMatrix((PsxMatrix *)((int)current + 12), (PsxMatrix *)modelMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)highwindLimitMissileAngles, (PsxMatrix *)otherMatrix);
+    PsxMulMatrix0((PsxMatrix *)modelMatrix, (PsxMatrix *)otherMatrix, (PsxTurnMatrix *)otherMatrix);
+    PsxScaleMatrix((PsxMatrix *)otherMatrix, (ScaleWork *)highwindLimitMissileScale);
+    *(int *)((char *)theOtherMoveXY + 2) = current->x;
+    *(int *)((char *)theOtherMoveXY + 6) = current->y;
+    *(int *)((char *)otherMoveZ + 2) = current->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)otherMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    highwindLimitPacketPointer = DrawEffectModel((ModelDrawRequest *)&highwindLimitMissileModel, battleOrderingTable + 112, 12, highwindLimitPacketPointer);
+    if (battlePaused) {
     } else {
-        local_44p->f04 += local_44p->f0C;
-        local_44p->f06 += local_44p->f0E;
-        local_44p->f08 += local_44p->f10;
-        local_44p->f0E -= 60;
-        local_48b = (S_004B4101_m48 *)(func_005BEBC0((int)func_004B43E0) * 32 + (int)&D_00BECDC8[0].f00);
-        local_48b->f04 = local_44p->f04;
-        local_48b->f06 = local_44p->f06;
-        local_48b->f08 = local_44p->f08;
-        local_44p->f02++;
-        if (local_44p->f02 == 10) {
-            local_48b = (S_004B4101_m48 *)(func_005BEBC0((int)func_004B430D) * 32 + (int)&D_00BECDC8[0].f00);
-            local_48b->f04 = local_44p->f04;
-            local_48b->f06 = local_44p->f06;
-            local_48b->f08 = local_44p->f08;
-            local_44p->f00 = 0xffff;
+        current->x += current->stepX;
+        current->y += current->stepY;
+        current->z += current->stepZ;
+        current->stepY -= 60;
+        part = &effectTasks[StartEffectTask((int)DrawHighwindLimitTrailTask)];
+        part->x = current->x;
+        part->y = current->y;
+        part->z = current->z;
+        current->frame++;
+        if (current->frame == 10) {
+            part = &effectTasks[StartEffectTask((int)DrawHighwindLimitBlastTask)];
+            part->x = current->x;
+            part->y = current->y;
+            part->z = current->z;
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B430D ff7 func_004B430D */
-void func_004B430D(void)
+/* WHAT IT DOES: Draws the small blast of a missile.
+ * HOW: The picture faces the camera at a fixed size and runs until its animation is over.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B430D ff7 DrawHighwindLimitBlastTask */
+void DrawHighwindLimitBlastTask(void)
 {
-    S_004B430D_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004B430D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FFA48 = func_00688985(4, D_00AE1B2C);
-    D_007FFA4C = func_00688945(4, D_00AE1B2C);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x3000, 0);
-    D_007FFA54 = local_4i->f02;
-    D_00AE1B20 = func_005D1F6B((S_005D1F6B_8 *)&D_007FFA48, D_00BD27D8 + 112, 12, D_00AE1B20);
-    if (D_00DB2454) {
-    } else if (D_007FFA48) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_007FFA48->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    highwindLimitBlastAnimation = GetSecondOfSet(4, highwindLimitDrawings);
+    highwindLimitBlastTexture = GetSpriteOfSet(4, highwindLimitDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x3000, 0);
+    highwindLimitBlastFrame = task->frame;
+    highwindLimitPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&highwindLimitBlastAnimation, battleOrderingTable + 112, 12, highwindLimitPacketPointer);
+    if (battlePaused) {
+    } else if (highwindLimitBlastAnimation) {
+        task->frame++;
+        if (task->frame >= highwindLimitBlastAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B43E0 ff7 func_004B43E0 */
-void func_004B43E0(void)
+/* WHAT IT DOES: Draws a puff of the trail of a missile.
+ * HOW: It shows from its third frame on, bright at first and then dark, and runs until its
+ *      animation is over.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B43E0 ff7 DrawHighwindLimitTrailTask */
+void DrawHighwindLimitTrailTask(void)
 {
-    S_004B43E0_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004B43E0_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FFA78 = func_00688985(2, D_00AE1B2C);
-    D_007FFA7C = func_00688945(2, D_00AE1B2C);
-    if (local_4i->f02 > 1) {
-        func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1c00, 0);
-        D_007FFA84 = local_4i->f02 - 2;
-        D_007FFA82 = local_4i->f02 - 2 ? 32 : 128;
-        D_007FFA81 = D_007FFA82;
-        D_007FFA80 = D_007FFA81;
-        D_00AE1B20 = func_005D1F6B((S_005D1F6B_8 *)&D_007FFA78, D_00BD27D8 + 112, 12, D_00AE1B20);
+    task = &effectTasks[currentEffectTask];
+    highwindLimitTrailAnimation = GetSecondOfSet(2, highwindLimitDrawings);
+    highwindLimitTrailTexture = GetSpriteOfSet(2, highwindLimitDrawings);
+    if (task->frame > 1) {
+        PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1c00, 0);
+        highwindLimitTrailFrame = task->frame - 2;
+        highwindLimitTrailBlue = task->frame - 2 ? 32 : 128;
+        highwindLimitTrailGreen = highwindLimitTrailBlue;
+        highwindLimitTrailRed = highwindLimitTrailGreen;
+        highwindLimitPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&highwindLimitTrailAnimation, battleOrderingTable + 112, 12, highwindLimitPacketPointer);
     }
-    if (D_00DB2454) {
-    } else if (D_007FFA78) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_007FFA78->f00->f04) {
-            local_4i->f00 = 0xffff;
+    if (battlePaused) {
+    } else if (highwindLimitTrailAnimation) {
+        task->frame++;
+        if (task->frame >= highwindLimitTrailAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B44F4 ff7 func_004B44F4 */
-void func_004B44F4(void)
+/* WHAT IT DOES: Draws the pillar of light of the last blast.
+ * HOW: Its height stays while it gets narrower, down to nothing after twenty frames.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B44F4 ff7 DrawHighwindLimitPillarTask */
+void DrawHighwindLimitPillarTask(void)
 {
-    int local_44h[4];
-    int local_34[2];
-    int local_2Cf[2];
-    S_004B44F4_m24 *local_24n;
-    int local_20m[8];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    EffectTask *effect;
+    int screenMatrix[8];
 
-    local_24n = (S_004B44F4_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FFAB0 = func_00688905(1, D_00AE1B2C);
-    func_0066239E((P_00B3F1F0 *)D_00AE1B38, (S_00663133_8 *)(int)local_44h);
-    D_007FFAC8 = (20 - local_24n->f02) * 0x640;
-    D_007FFAC0 = D_007FFAC8;
-    func_00662E50((S_005D2B8F_C *)(int)local_44h, (P_00A97BB4 *)&D_007FFAC0);
-    *(int *)((char *)local_34 + 2) = local_24n->f04;
-    *(int *)((char *)local_34 + 6) = local_24n->f06;
-    *(int *)((char *)local_2Cf + 2) = local_24n->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44h, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    func_00662E1F(0, 0, 0);
-    D_00AE1B20 = func_005D1B14((S_005D1B14_8 *)&D_007FFAB0, D_00BD27D8 + 112, 12, D_00AE1B20);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    highwindLimitPillarModel = GetDrawingOfSet(1, highwindLimitDrawings);
+    PsxRotMatrix((EffectScratchVector *)highwindLimitPillarAngles, (PsxTurnMatrix *)turnMatrix);
+    highwindLimitPillarDepth = (20 - effect->frame) * 0x640;
+    highwindLimitPillarWidth = highwindLimitPillarDepth;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&highwindLimitPillarWidth);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    highwindLimitPacketPointer = DrawEffectModel((ModelDrawRequest *)&highwindLimitPillarModel, battleOrderingTable + 112, 12, highwindLimitPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24n->f02++;
-        if (local_24n->f02 == 20) {
-            local_24n->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 20) {
+            effect->state = 0xffff;
         }
     }
 }

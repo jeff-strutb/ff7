@@ -1,18 +1,26 @@
 #include "game.h"
 
-/* @draft 0x006A2000 ff7 func_006A2000 */
-void func_006A2000(S_0066003E_m8 *arg0)
+/* WHAT IT DOES: Frees the table of the functions of a graphics driver.
+ * HOW: Does nothing when there is no table.
+ * Entry: the table, or 0.
+ * Exit: nothing. */
+/* @implements 0x006A2000 ff7 FreeDriverTable */
+void FreeDriverTable(DriverTable *driverArg)
 {
-    if (arg0) {
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\driver.cpp", 10);
+    if (driverArg) {
+        FreeMemory((int)driverArg, "C:\\lib\\src\\graphics\\driver.cpp", 10);
     }
 }
 
-/* @draft 0x006A201E ff7 func_006A201E */
-S_00428FFC_mC *func_006A201E(void)
+/* WHAT IT DOES: Allocates an empty table for the functions of a graphics driver.
+ * HOW: Takes 240 cleared bytes, room for 60 functions.
+ * Entry: nothing.
+ * Exit: the table, or 0 without memory. */
+/* @implements 0x006A201E ff7 NewDriverTable */
+DriverTable *NewDriverTable(void)
 {
-    S_00428FFC_mC *local_4i;
+    void *table;
 
-    local_4i = func_0065FA29(1, 240, "C:\\lib\\src\\graphics\\driver.cpp", 18);
-    return local_4i;
+    table = AllocateClearedMemory(1, 240, "C:\\lib\\src\\graphics\\driver.cpp", 18);
+    return (DriverTable *)table;
 }

@@ -1,216 +1,258 @@
 #include "game.h"
 
-/* @draft 0x005B3160 ff7 func_005B3160 */
-void func_005B3160(void)
+/* WHAT IT DOES: Loads the drawings of the spell Berserk.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for three drawings of the folder MAGIC/BARSAC with keep kind 0: a model, the lightning
+ *      and the smoke.
+ * Entry: nothing.
+ * Exit: the set of Berserk is loaded. */
+/* @implements 0x005B3160 ff7 LoadBerserkEffect */
+void LoadBerserkEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BD1B14) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_008F2410;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/BARSAC", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BD1B14, local_18e);
+    if (battleResources && !berserkSet) {
+        myDrawingCount = 3;
+        drawings = berserkFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/BARSAC", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&berserkSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005B31F0 ff7 func_005B31F0 */
-void func_005B31F0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Berserk.
+ * HOW: Loads the drawings if needed. Up to three targets start together, more start 8 frames
+ *      apart.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing. */
+/* @implements 0x005B31F0 ff7 StartBerserkEffect */
+void StartBerserkEffect(int targets, int caster)
 {
-    int local_4i;
+    int pause;
 
-    func_005B3160();
-    local_4i = func_005BFDEF(arg0) <= 3 ? 0 : 8;
-    func_005BFCAE(arg0, arg1, local_4i, (int)func_005B3234);
+    LoadBerserkEffect();
+    pause = CountTargets(targets) <= 3 ? 0 : 8;
+    ForEachTarget(targets, caster, pause, (int)StartBerserkOnTarget);
 }
 
-/* @draft 0x005B3234 ff7 func_005B3234 */
-void func_005B3234(int arg0, s16 arg1)
+/* WHAT IT DOES: Starts the effect of Berserk on one target, shows the hit at once and plays the
+ *      sound.
+ * HOW: The effect stands at the middle of the body; the sound comes from the side of the
+ *      target.
+ * Entry: the target and the actor that casts.
+ * Exit: nothing. */
+/* @implements 0x005B3234 ff7 StartBerserkOnTarget */
+void StartBerserkOnTarget(int target, s16 caster)
 {
-    S_005B3234_m8 *local_8a;
-    int unused_4m;
+    EffectTask *task;
+    int unused;
 
-    local_8a = (S_005B3234_m8 *)(func_005BEBC0((int)func_005B32C4) * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a->f04 = arg0;
-    local_8a->f06 = arg1;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_8a + 8));
-    func_005C00C8(arg0);
-    func_005BFF63(32, func_005C0035((P_009E5084 *)(arg0 * 0x1aec + (int)&D_00BD2828[0].f166)), 66);
+    task = &effectTasks[StartEffectTask((int)RunBerserkEffect)];
+    task->x = target;
+    task->y = caster;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 8));
+    ShowTargetHit(target);
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)(target * 0x1aec + (int)&battleActorStates[0].x)), 66);
 }
 
-/* @draft 0x005B32C4 ff7 func_005B32C4 */
-void func_005B32C4(void)
+/* WHAT IT DOES: Task that starts the parts of Berserk on one target.
+ * HOW: On frame 0 it starts the turning model on the ground and the lightning, which is drawn
+ *      nearer to the camera by the radius of the body. On frames 0 to 7 it starts three puffs
+ *      of smoke each, 250 units from the middle in any direction, that move outwards. It ends
+ *      on frame 8 and stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005B32C4 ff7 RunBerserkEffect */
+void RunBerserkEffect(void)
 {
-    S_005B32C4_m10 *local_10i;
-    int local_Cd;
-    S_005B32C4_m8 *local_8e;
-    int local_4i;
+    MovingEffectTask *curPart;
+    int i;
+    EffectTask *berserk;
+    int angle;
 
-    local_8e = (S_005B32C4_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    berserk = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_8e->f02) {
-            local_10i = (S_005B32C4_m10 *)(func_005BEBC0((int)func_005B34B9) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 8) = *(Block8 *)((char *)local_8e + 8);
-            local_10i->f0A = 0;
+        if (!berserk->frame) {
+            curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBerserkAura)];
+            *(Block8 *)((char *)curPart + 8) = *(Block8 *)((char *)berserk + 8);
+            curPart->valueA = 0;
         }
-        if (!local_8e->f02) {
-            local_10i = (S_005B32C4_m10 *)(func_005BEBC0((int)func_005B3679) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10i + 8) = *(Block8 *)((char *)local_8e + 8);
-            local_10i->f18 = -D_00BD2828[local_8e->f04].f12;
+        if (!berserk->frame) {
+            curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBerserkLightning)];
+            *(Block8 *)((char *)curPart + 8) = *(Block8 *)((char *)berserk + 8);
+            curPart->valueD = -battleActorStates[berserk->x].bodyRadius;
         }
-        if (local_8e->f02 >= 0 && local_8e->f02 < 8) {
-            for (local_Cd = 0; local_Cd < 3; local_Cd++) {
-                local_10i = (S_005B32C4_m10 *)(func_005BEBC0((int)func_005B37A7) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_10i + 8) = *(Block8 *)((char *)local_8e + 8);
-                local_10i->f0A = 0;
-                local_4i = rand() & 0xfff;
-                local_10i->f08 += func_00661FF8(local_4i) * 250 >> 12;
-                local_10i->f0C += func_00661FBD(local_4i) * 250 >> 12;
-                local_10i->f10 = func_00661FF8(local_4i) * 70 >> 12;
-                local_10i->f14 = func_00661FBD(local_4i) * 70 >> 12;
-                local_10i->f12 = 0;
+        if (berserk->frame >= 0 && berserk->frame < 8) {
+            for (i = 0; i < 3; i++) {
+                curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBerserkSmoke)];
+                *(Block8 *)((char *)curPart + 8) = *(Block8 *)((char *)berserk + 8);
+                curPart->valueA = 0;
+                angle = rand() & 0xfff;
+                curPart->z += PsxSin(angle) * 250 >> 12;
+                curPart->stepX += PsxCos(angle) * 250 >> 12;
+                curPart->stepZ = PsxSin(angle) * 70 >> 12;
+                curPart->valueC = PsxCos(angle) * 70 >> 12;
+                curPart->valueB = 0;
             }
         }
-        if (local_8e->f02 == 8) {
-            local_8e->f00 = 0xffff;
+        if (berserk->frame == 8) {
+            berserk->state = 0xffff;
         }
-        local_8e->f02++;
+        berserk->frame++;
     }
 }
 
-/* @draft 0x005B34B9 ff7 func_005B34B9 */
-void func_005B34B9(void)
+/* WHAT IT DOES: Task that draws the turning model of Berserk around the target.
+ * HOW: Four pictures follow each other: the texture moves by 128 and changes its page. The
+ *      model turns by 80 a frame about y. It fades from frame 12 and ends on frame 22. The part
+ *      that would let it grow at the start is for frames below 0, which never come, and would
+ *      divide by zero.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005B34B9 ff7 RunBerserkAura */
+void RunBerserkAura(void)
 {
-    int unused_68c[8];
-    int local_48h[4];
-    int local_38e[2];
-    int local_30d[2];
-    int local_28e;
-    S_005B34B9_m24 *local_24c;
-    int local_20a;
-    int local_1Ca;
-    int local_18l;
-    int unused_14g[5];
+    int ownUnused[8];
+    int auraMatrix[4];
+    int matrixPlaceUsed[2];
+    int matrixPlaceZ[2];
+    int pictureNumber;
+    EffectTask *task;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept[5];
 
-    local_24c = (S_005B34B9_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F2450 = func_00688905(0, D_00BD1B14);
-    local_28e = local_24c->f02 & 3;
-    D_008F2458 = (local_28e & 1) * 128;
-    D_008F245C = (local_28e & 2) >> 1 | 0x20;
-    D_00BD1B1A = local_24c->f02 * 80 & 0xfff;
-    if (local_24c->f02 < 0) {
-        local_18l = (local_24c->f02 << 12) / 0;
-        local_1Ca = local_18l;
-        local_20a = local_1Ca;
+    task = &effectTasks[currentEffectTask];
+    berserkAuraRequest = GetDrawingOfSet(0, berserkSet);
+    pictureNumber = task->frame & 3;
+    berserkAuraScroll = (pictureNumber & 1) * 128;
+    berserkAuraPage = (pictureNumber & 2) >> 1 | 0x20;
+    berserkAuraTurnY = task->frame * 80 & 0xfff;
+    if (task->frame < 0) {
+        scaleZ = (task->frame << 12) / 0;
+        curScaleY = scaleZ;
+        scaleX = curScaleY;
     } else {
-        local_18l = 0x1000;
-        local_1Ca = local_18l;
-        local_20a = local_1Ca;
+        scaleZ = 0x1000;
+        curScaleY = scaleZ;
+        scaleX = curScaleY;
     }
-    if (local_24c->f02 < 12) {
-        D_008F245A = 128;
+    if (task->frame < 12) {
+        berserkAuraFade = 128;
     } else {
-        D_008F245A = 128 - (local_24c->f02 - 12) * 128 / 10;
+        berserkAuraFade = 128 - (task->frame - 12) * 128 / 10;
     }
-    func_00662E1F(0, 0, 0);
-    func_00662598((P_009E5084 *)D_00BD1B18, (S_005D2B8F_C *)(int)local_48h);
-    func_00662E50((S_005D2B8F_C *)(int)local_48h, (P_00A97BB4 *)(int)&local_20a);
-    *(int *)((char *)local_38e + 2) = local_24c->f08;
-    *(int *)((char *)local_38e + 6) = local_24c->f0A;
-    *(int *)((char *)local_30d + 2) = local_24c->f0C;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48h, (S_00660E0B_8 *)(int)local_48h);
-    func_00663133((S_00663133_8 *)(int)local_48h);
-    func_006631C7((S_00660E0B_8 *)(int)local_48h);
-    D_00BD1B10 = func_005D1B14((S_005D1B14_8 *)&D_008F2450, D_00BD27D8 + 112, 12, D_00BD1B10);
-    if (!D_00DB2454) {
-        local_24c->f02++;
-        if (local_24c->f02 >= 22) {
-            local_24c->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    PsxRotMatrixYXZ((EffectScratchVector *)berserkAuraTurn, (PsxMatrix *)auraMatrix);
+    PsxScaleMatrix((PsxMatrix *)auraMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)matrixPlaceUsed + 2) = task->z;
+    *(int *)((char *)matrixPlaceUsed + 6) = task->valueA;
+    *(int *)((char *)matrixPlaceZ + 2) = task->stepX;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)auraMatrix, (PsxMatrixNode *)auraMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)auraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)auraMatrix);
+    berserkPacketPointer = DrawEffectModel((ModelDrawRequest *)&berserkAuraRequest, battleOrderingTable + 112, 12, berserkPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 22) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005B3679 ff7 func_005B3679 */
+/* WHAT IT DOES: Task that draws the lightning of Berserk on the target.
+ * HOW: A sprite that faces the camera goes round through four pictures. It gets darker from
+ *      frame 12 and ends on frame 17. The request is built on the stack.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005B3679 ff7 RunBerserkLightning */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_005B3679(void)
+void RunBerserkLightning(void)
 {
-    P_00824EA0 *local_14i;
-    P_00824EA0 *local_10d;
-    u8 local_Cf[4];
-    s16 local_8f;
-    S_005B3679_m4 *local_4i;
+    DrawingList *animationAt;
+    DrawingList *texture;
+    u8 colourBytes[4];
+    s16 frameNumber;
+    ShownEffectTask *lightning;
 
-    local_4i = (S_005B3679_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i = 0;
-    local_10d = 0;
-    local_Cf[0] = 128;
-    local_Cf[1] = 128;
-    local_Cf[2] = 128;
-    local_Cf[3] = 46;
-    memset((char *)(int)&local_8f, 0, 4);
-    local_14i = func_00688985(1, D_00BD1B14);
-    local_10d = func_00688945(1, D_00BD1B14);
-    local_8f = local_4i->f02 & 3;
-    if (local_4i->f02 < 12) {
-        local_Cf[2] = 128;
-        local_Cf[1] = local_Cf[2];
-        local_Cf[0] = local_Cf[1];
+    lightning = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    animationAt = 0;
+    texture = 0;
+    colourBytes[0] = 128;
+    colourBytes[1] = 128;
+    colourBytes[2] = 128;
+    colourBytes[3] = 46;
+    memset(&frameNumber, 0, 4);
+    animationAt = GetSecondOfSet(1, berserkSet);
+    texture = GetSpriteOfSet(1, berserkSet);
+    frameNumber = lightning->frame & 3;
+    if (lightning->frame < 12) {
+        colourBytes[2] = 128;
+        colourBytes[1] = colourBytes[2];
+        colourBytes[0] = colourBytes[1];
     } else {
-        local_Cf[2] = 128 - (local_4i->f02 - 12) * 128 / 5;
-        local_Cf[1] = local_Cf[2];
-        local_Cf[0] = local_Cf[1];
+        colourBytes[2] = 128 - (lightning->frame - 12) * 128 / 5;
+        colourBytes[1] = colourBytes[2];
+        colourBytes[0] = colourBytes[1];
     }
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 8), 0x2500, local_4i->f18);
-    D_00BD1B10 = func_005D1F6B((S_005D1F6B_8 *)(int)&local_14i, D_00BD27D8 + 112, 12, D_00BD1B10);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 17) {
-            local_4i->f00 = 0xffff;
+    PlaceScaledBillboard((EffectScratchVector *)((int)lightning + 8), 0x2500, lightning->valueD);
+    berserkPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&animationAt, battleOrderingTable + 112, 12, berserkPacketPointer);
+    if (!battlePaused) {
+        lightning->frame++;
+        if (lightning->frame >= 17) {
+            lightning->state = 0xffff;
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005B37A7 ff7 func_005B37A7 */
+/* WHAT IT DOES: Task of one puff of smoke of Berserk that moves outwards and rises faster and
+ *      faster.
+ * HOW: A sprite that faces the camera shows one picture a frame. The speed upwards grows by 8 a
+ *      frame. It ends after 14 frames. The request is built on the stack.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005B37A7 ff7 RunBerserkSmoke */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_005B37A7(void)
+void RunBerserkSmoke(void)
 {
-    P_00824EA0 *local_14i;
-    P_00824EA0 *local_10d;
-    u8 local_Cf[4];
-    s16 local_8f;
-    S_005B37A7_m4 *local_4i;
+    DrawingList *animationAt;
+    DrawingList *texture;
+    u8 colourBytes[4];
+    s16 frameNumber;
+    MovingEffectTask *puff;
 
-    local_4i = (S_005B37A7_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i = 0;
-    local_10d = 0;
-    local_Cf[0] = 128;
-    local_Cf[1] = 128;
-    local_Cf[2] = 128;
-    local_Cf[3] = 46;
-    memset((char *)(int)&local_8f, 0, 4);
-    local_14i = func_00688985(2, D_00BD1B14);
-    local_10d = func_00688945(2, D_00BD1B14);
-    local_8f = local_4i->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 8), 0x1500, 0);
-    D_00BD1B10 = func_005D1F6B((S_005D1F6B_8 *)(int)&local_14i, D_00BD27D8 + 112, 12, D_00BD1B10);
-    if (!D_00DB2454) {
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0A += local_4i->f12;
-        local_4i->f0C += local_4i->f14;
-        local_4i->f12 -= 8;
-        local_4i->f02++;
-        if (local_4i->f02 >= 14) {
-            local_4i->f00 = 0xffff;
+    puff = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    animationAt = 0;
+    texture = 0;
+    colourBytes[0] = 128;
+    colourBytes[1] = 128;
+    colourBytes[2] = 128;
+    colourBytes[3] = 46;
+    memset(&frameNumber, 0, 4);
+    animationAt = GetSecondOfSet(2, berserkSet);
+    texture = GetSpriteOfSet(2, berserkSet);
+    frameNumber = puff->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)puff + 8), 0x1500, 0);
+    berserkPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&animationAt, battleOrderingTable + 112, 12, berserkPacketPointer);
+    if (!battlePaused) {
+        puff->z += puff->stepZ;
+        puff->valueA += puff->valueB;
+        puff->stepX += puff->valueC;
+        puff->valueB -= 8;
+        puff->frame++;
+        if (puff->frame >= 14) {
+            puff->state = 0xffff;
         }
     }
 }

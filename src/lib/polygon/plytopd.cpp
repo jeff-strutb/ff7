@@ -10,8 +10,8 @@ struct Colour {
 
 /* One polygon part of a bone. */
 struct BonePiece {
-    int f00;
-    S_00428FFC_mC *model;
+    int spareNumber;
+    void *model;
 };
 
 /* One bone of a skeleton. */
@@ -26,15 +26,15 @@ struct SkeletonBone {
 };
 
 /* A skeleton read from a text file. */
-struct Skeleton {
+struct PlySkeleton {
     char _00[8];
     int trace;
-    int f0C;
+    int loadFlags;
     int bone_count;
     SkeletonBone *bones;
     int root_count;
-    S_00428FFC_mC *commands;
-    int f20;
+    void *commands;
+    int graphics;
 };
 
 /* One command for the matrix stack: 1 = push for a bone, 2 = pop. */
@@ -43,874 +43,963 @@ struct MatrixCommand {
     s16 bone;
 };
 
-extern char *D_00906860[16];
-extern char D_009068A0[];
-extern char D_009068B0[];
-extern char D_00DA4270[];
+extern char *modelKeywords[16];
+extern char rootBoneName[];
+extern char resourceFileEnding[];
+extern char skeletonTraceText[];
 
-/* @draft 0x0068E940 ff7 func_0068E940 */
-int func_0068E940(int arg0)
+/* WHAT IT DOES: Says whether a number has exactly one bit set.
+ * HOW: Counts the bits.
+ * Entry: the number.
+ * Exit: returns 1 or 0. */
+/* @implements 0x0068E940 ff7 IsPowerOfTwo */
+int IsPowerOfTwo(int number)
 {
-    int local_8a;
-    int local_4i;
+    int bitCount;
+    int result;
 
-    local_4i = 0;
-    local_8a = func_00685430(arg0);
-    if (local_8a == 1) {
-        local_4i = 1;
+    result = 0;
+    bitCount = CountSetBits(number);
+    if (bitCount == 1) {
+        result = 1;
     }
-    return local_4i;
+    return result;
 }
 
-/* @draft 0x0068E970 ff7 func_0068E970 */
-int func_0068E970(int arg0)
+/* WHAT IT DOES: Gives the first power of two above a number.
+ * HOW: Looks for the highest bit from the top and doubles it. A power of two gives the next
+ *      one, so callers test for that first.
+ * Entry: the number.
+ * Exit: returns the power of two; 1 if the number is not above 0. */
+/* @implements 0x0068E970 ff7 NextPowerOfTwo */
+int NextPowerOfTwo(int number)
 {
-    u32 local_Cb;
-    int local_8;
-    int local_4i;
+    u32 bit;
+    int i;
+    int result;
 
-    local_4i = 1;
-    if (arg0 > 0) {
-        local_Cb = -0x80000000;
-        for (local_8 = 0; local_8 < 32; local_8++) {
-            if (arg0 & local_Cb) {
-                local_4i = local_Cb * 2;
+    result = 1;
+    if (number > 0) {
+        bit = -0x80000000;
+        for (i = 0; i < 32; i++) {
+            if (number & bit) {
+                result = bit * 2;
                 break;
             }
-            local_Cb >>= 1;
+            bit >>= 1;
         }
     }
-    return local_4i;
+    return result;
 }
 
-/* @draft 0x0068E9C7 ff7 func_0068E9C7 */
-void func_0068E9C7(int arg0, s8 *arg1)
+/* WHAT IT DOES: Blanks the comments of a text file that is read for models.
+ * HOW: From a # to the end of the line every letter that is not a space becomes 0. The test for
+ *      the line end asks for 10 twice.
+ * Entry: length of the text, the text.
+ * Exit: the text is changed. */
+/* @implements 0x0068E9C7 ff7 BlankTextComments */
+void BlankTextComments(int textLength, s8 *text)
 {
-    int local_8a;
-    s8 local_4i;
+    int i;
+    s8 commentMark;
 
-    local_4i = 35;
-    local_8a = 0;
-    while (local_8a < arg0) {
-        if (arg1[local_8a] == local_4i) {
-            while (local_8a < arg0) {
-                if (isspace(arg1[local_8a])) {
-                    if (arg1[local_8a] == 13 || (arg1[local_8a] == 10 || arg1[local_8a] == 10)) {
+    commentMark = 35;
+    i = 0;
+    while (i < textLength) {
+        if (text[i] == commentMark) {
+            while (i < textLength) {
+                if (isspace(text[i])) {
+                    if (text[i] == 13 || (text[i] == 10 || text[i] == 10)) {
                         break;
                     }
-                    local_8a++;
+                    i++;
                 } else {
-                    arg1[local_8a] = 0;
-                    local_8a++;
+                    text[i] = 0;
+                    i++;
                 }
             }
         } else {
-            local_8a++;
+            i++;
         }
     }
 }
 
-/* @draft 0x0068EA72 ff7 func_0068EA72 */
-int func_0068EA72(S_0068EA72_8 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Reads a colour from three words of a material file.
+ * HOW: Red, green and blue follow each other in the file; alpha is set to 255.
+ * Entry: where to put the colour, number of the first word, the words.
+ * Exit: returns the number of the word after the colour. */
+/* @implements 0x0068EA72 ff7 ReadMaterialColour */
+int ReadMaterialColour(MaterialFileColour *colour, int wordIndex, int *words)
 {
-    s8 *local_4i;
+    s8 *word;
 
-    local_4i = (s8 *)arg2[arg1];
-    arg0->f02 = (int)func_006AC61C(local_4i);
-    arg1++;
-    local_4i = (s8 *)arg2[arg1];
-    arg0->f01 = (int)func_006AC61C(local_4i);
-    arg1++;
-    local_4i = (s8 *)arg2[arg1];
-    arg0->f00 = (int)func_006AC61C(local_4i);
-    arg1++;
-    local_4i = (s8 *)arg2[arg1];
-    arg0->f03 = 255;
-    return arg1;
+    word = (s8 *)words[wordIndex];
+    colour->red = (int)ParseWholeNumber(word);
+    wordIndex++;
+    word = (s8 *)words[wordIndex];
+    colour->green = (int)ParseWholeNumber(word);
+    wordIndex++;
+    word = (s8 *)words[wordIndex];
+    colour->blue = (int)ParseWholeNumber(word);
+    wordIndex++;
+    word = (s8 *)words[wordIndex];
+    colour->alpha = 255;
+    return wordIndex;
 }
 
-/* @draft 0x0068EB04 ff7 func_0068EB04 */
-int func_0068EB04(S_0068EB04_8 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Reads a texture place from two words of a material file when the texture's size
+ *      is not known.
+ * HOW: Divides both numbers by 256, the size of a texture page.
+ * Entry: where to put the place, number of the first word, the words.
+ * Exit: returns the number of the word after the place. */
+/* @implements 0x0068EB04 ff7 ReadMaterialUv */
+int ReadMaterialUv(MaterialUv *texturePlace, int wordIndex, int *words)
 {
-    s8 *local_4i;
+    s8 *word;
 
-    local_4i = (s8 *)arg2[arg1];
-    arg0->f00 = atof((int)local_4i) / 256.0;
-    arg1++;
-    local_4i = (s8 *)arg2[arg1];
-    arg0->f04 = atof((int)local_4i) / 256.0;
-    arg1++;
-    return arg1;
+    word = (s8 *)words[wordIndex];
+    texturePlace->u = atof((int)word) / 256.0;
+    wordIndex++;
+    word = (s8 *)words[wordIndex];
+    texturePlace->v = atof((int)word) / 256.0;
+    wordIndex++;
+    return wordIndex;
 }
 
-/* @draft 0x0068EB68 ff7 func_0068EB68 */
-int func_0068EB68(int arg0, S_0068EB68_C *arg1, int arg2, int *arg3, int arg4, int arg5, int arg6, int arg7)
+/* WHAT IT DOES: Reads a texture place from two words of a material file for a texture of known
+ *      size.
+ * HOW: Both numbers are pixels; 0 becomes 1 and 255 becomes 254, so that the place stays off
+ *      the edge. They are divided by width and height of the texture. The message about a place
+ *      left of the image in its page is switched off by a local that is always 0.
+ * Entry: one value that is not used, where to put the place, number of the first word, the
+ *        words, smallest place across and down, width and height of the texture.
+ * Exit: returns the number of the word after the place. */
+/* @implements 0x0068EB68 ff7 ReadMaterialUvForImage */
+int ReadMaterialUvForImage(int unusedSwitch, MaterialImageUv *texturePlace, int wordIndex, int *words, int leastU, int leastV, int textureWidth, int textureHeight)
 {
-    int local_E0o;
-    s8 *local_DCp;
-    float local_D8k;
-    float local_D4j;
-    int local_D0i;
-    int local_CCj[50];
-    int local_4i;
+    int thisReports;
+    s8 *word;
+    float place_v_used;
+    float placeU;
+    int wholeV;
+    int message[50];
+    int pixelU;
 
-    local_E0o = 0;
-    local_DCp = (s8 *)arg3[arg2];
-    local_4i = atoi((int)local_DCp);
-    if (local_4i >= 0) {
-        if (!local_4i) {
-            local_4i = 1;
+    thisReports = 0;
+    word = (s8 *)words[wordIndex];
+    pixelU = atoi((int)word);
+    if (pixelU >= 0) {
+        if (!pixelU) {
+            pixelU = 1;
         }
-        if (local_4i == 255) {
-            local_4i = 254;
-        }
-    }
-    local_D4j = (float)local_4i;
-    if ((float)arg4 > local_D4j && local_E0o) {
-        sprintf((int)local_CCj, (int)D_009068B8, arg4, local_D4j);
-        func_006648F0((char *)(int)local_CCj);
-    }
-    arg1->f00 = local_D4j / (float)arg6;
-    arg2++;
-    local_DCp = (s8 *)arg3[arg2];
-    local_D0i = atoi((int)local_DCp);
-    if (local_D0i >= 0) {
-        if (!local_D0i) {
-            local_D0i = 1;
-        }
-        if (local_D0i == 255) {
-            local_D0i = 254;
+        if (pixelU == 255) {
+            pixelU = 254;
         }
     }
-    local_D8k = (float)local_D0i;
-    if ((float)arg5 > local_D8k && local_E0o) {
-        sprintf((int)local_CCj, (int)D_009068D0, arg5, local_D8k);
-        func_006648F0((char *)(int)local_CCj);
+    placeU = (float)pixelU;
+    if ((float)leastU > placeU && thisReports) {
+        sprintf((int)message, (int)lowTextureUText, leastU, placeU);
+        LogText((char *)message);
     }
-    arg1->f04 = local_D8k / (float)arg7;
-    arg2++;
-    return arg2;
+    texturePlace->u = placeU / (float)textureWidth;
+    wordIndex++;
+    word = (s8 *)words[wordIndex];
+    wholeV = atoi((int)word);
+    if (wholeV >= 0) {
+        if (!wholeV) {
+            wholeV = 1;
+        }
+        if (wholeV == 255) {
+            wholeV = 254;
+        }
+    }
+    place_v_used = (float)wholeV;
+    if ((float)leastV > place_v_used && thisReports) {
+        sprintf((int)message, (int)lowTextureVText, leastV, place_v_used);
+        LogText((char *)message);
+    }
+    texturePlace->v = place_v_used / (float)textureHeight;
+    wordIndex++;
+    return wordIndex;
 }
 
-/* WHAT IT DOES: Adds one triangle of a polygon file's face to the model being built.
- * HOW: A table gives the three corners of the triangle. The kind of face says whether the
- * triangle has one colour or one for each corner, and whether it has texture coordinates. Each
- * corner's position, colour and coordinates are added as a vertex, then the triangle itself
- * with three more indices of the face.
- * Entry: number of the triangle, number of the corner set, the positions, one value that is
- * not used, the colours and coordinates, the indices of the face, the model.
+/* WHAT IT DOES: Adds one triangle of a face from a text file to the model being built.
+ * HOW: A table gives the three corners of the triangle. The kind of material says whether the
+ *      triangle has one colour or one for each corner, and whether it has texture places. Each
+ *      corner's position, colour and texture place are added as a vertex, then the triangle
+ *      itself with the three normals of the face.
+ * Entry: number of the triangle in its group, 0 or 1 for the half of the face, the positions,
+ *        the normals, which are not used, the material, the corners of the face, the model.
  * Exit: three vertices and one triangle are added to the model. */
-/* @implements 0x0068ECF8 ff7 func_0068ECF8 */
-void func_0068ECF8(int arg0, int arg1, S_005F42BB_m4 *arg2, int arg3, int *arg4, S_0068ECF8_1C *arg5, S_00698728_mCC *arg6)
+/* @implements 0x0068ECF8 ff7 AddFaceTriangle */
+void AddFaceTriangle(int triangleIndex, int half, MemoryBlock *positions, int normals, int *material, TriangleFace *corners, PolygonData *polygonData)
 {
-    int local_50j;
-    int local_4Cj;
-    int local_48h;
-    int local_44f;
-    S_0066FFB0_m8C *local_40;
-    int local_3Ch;
-    int local_38b[2];
-    int *local_30p;
-    S_0068ECF8_m2C *local_2Cd;
-    S_0066FFB0_m60 *local_28o;
-    int local_24l[3];
-    int local_18m[6];
+    int normal;
+    int myCornerIndex;
+    int colourValue;
+    int vertexIndex;
+    RenderStateForm *cornerPositionNow;
+    int vertexStart;
+    int theUvSpace[2];
+    int *cornerColour;
+    SpriteShapeTriangle *triangle;
+    RenderStateForm *texturePlaceAt;
+    int positionSpace[3];
+    int triangleSpace[6];
 
-    local_40 = (S_0066FFB0_m8C *)(int)local_24l;
-    local_50j = 0;
-    for (local_4Cj = 0; local_4Cj < 3; local_4Cj++) {
-        local_28o = 0;
-        local_30p = 0;
-        switch ((u32)*arg4) {
+    cornerPositionNow = (RenderStateForm *)positionSpace;
+    normal = 0;
+    for (myCornerIndex = 0; myCornerIndex < 3; myCornerIndex++) {
+        texturePlaceAt = 0;
+        cornerColour = 0;
+        switch ((u32)*material) {
         case 0:
-            local_30p = (int *)(int)&local_48h;
-            *(Colour *)local_30p = *(Colour *)&arg4[D_00906848[arg1].f00 + 5];
+            cornerColour = &colourValue;
+            *(Colour *)cornerColour = *(Colour *)&material[faceTriangleCorners[half].first + 5];
             break;
         case 1:
-            local_30p = (int *)(int)&local_48h;
-            *(Colour *)local_30p = *(Colour *)&arg4[*(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) + 5];
+            cornerColour = &colourValue;
+            *(Colour *)cornerColour = *(Colour *)&material[*(int *)((char *)faceTriangleCorners + half * 12 + myCornerIndex * 4) + 5];
             break;
         case 2:
-            local_30p = (int *)(int)&local_48h;
-            *local_30p = -1;
-            local_28o = (S_0066FFB0_m60 *)(int)local_38b;
-            *(Block8 *)local_28o = *(Block8 *)((char *)arg4 + *(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) * 8 + 44);
+            cornerColour = &colourValue;
+            *cornerColour = -1;
+            texturePlaceAt = (RenderStateForm *)theUvSpace;
+            *(Block8 *)texturePlaceAt = *(Block8 *)((char *)material + *(int *)((char *)faceTriangleCorners + half * 12 + myCornerIndex * 4) * 8 + 44);
             break;
         case 3:
-            local_30p = (int *)(int)&local_48h;
-            *(Colour *)local_30p = *(Colour *)&arg4[D_00906848[arg1].f00 + 5];
-            local_28o = (S_0066FFB0_m60 *)(int)local_38b;
-            *(Block8 *)local_28o = *(Block8 *)((char *)arg4 + *(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) * 8 + 44);
+            cornerColour = &colourValue;
+            *(Colour *)cornerColour = *(Colour *)&material[faceTriangleCorners[half].first + 5];
+            texturePlaceAt = (RenderStateForm *)theUvSpace;
+            *(Block8 *)texturePlaceAt = *(Block8 *)((char *)material + *(int *)((char *)faceTriangleCorners + half * 12 + myCornerIndex * 4) * 8 + 44);
             break;
         case 4:
-            local_30p = (int *)(int)&local_48h;
-            *(Colour *)local_30p = *(Colour *)&arg4[*(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) + 5];
-            local_28o = (S_0066FFB0_m60 *)(int)local_38b;
-            *(Block8 *)local_28o = *(Block8 *)((char *)arg4 + *(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) * 8 + 44);
+            cornerColour = &colourValue;
+            *(Colour *)cornerColour = *(Colour *)&material[*(int *)((char *)faceTriangleCorners + half * 12 + myCornerIndex * 4) + 5];
+            texturePlaceAt = (RenderStateForm *)theUvSpace;
+            *(Block8 *)texturePlaceAt = *(Block8 *)((char *)material + *(int *)((char *)faceTriangleCorners + half * 12 + myCornerIndex * 4) * 8 + 44);
         }
-        local_44f = *(int *)((char *)arg5 + *(int *)((char *)D_00906848 + arg1 * 12 + local_4Cj * 4) * 4 + 24);
-        *(Block12 *)local_40 = *(Block12 *)((char *)arg2 + local_44f * 12);
-        func_00698072(local_44f, local_30p, local_28o, local_50j, local_40, arg6);
+        vertexIndex = *(int *)((char *)corners + *(int *)((char *)faceTriangleCorners + half * 12 + myCornerIndex * 4) * 4 + 24);
+        *(Block12 *)cornerPositionNow = *(Block12 *)((char *)positions + vertexIndex * 12);
+        AddPolygonVertex(vertexIndex, cornerColour, texturePlaceAt, normal, cornerPositionNow, polygonData);
     }
-    local_3Ch = arg0 * 3;
-    local_2Cd = (S_0068ECF8_m2C *)(int)local_18m;
-    local_2Cd->f00 = 0;
-    local_2Cd->f02 = local_3Ch;
-    local_2Cd->f04 = local_3Ch + 1;
-    local_2Cd->f06 = local_3Ch + 2;
-    local_2Cd->f08 = *(s16 *)((char *)arg5 + D_00906848[arg1].f00 * 4 + 40);
-    local_2Cd->f0A = *(s16 *)((char *)arg5 + D_00906848[arg1].f04 * 4 + 40);
-    local_2Cd->f0C = *(s16 *)((char *)arg5 + D_00906848[arg1].f08 * 4 + 40);
-    func_0069817A((int)local_2Cd, arg6);
+    vertexStart = triangleIndex * 3;
+    triangle = (SpriteShapeTriangle *)triangleSpace;
+    triangle->headValue = 0;
+    triangle->firstCorner = vertexStart;
+    triangle->secondCorner = vertexStart + 1;
+    triangle->thirdCorner = vertexStart + 2;
+    triangle->firstNormal = *(s16 *)((char *)corners + faceTriangleCorners[half].first * 4 + 40);
+    triangle->secondNormal = *(s16 *)((char *)corners + faceTriangleCorners[half].second * 4 + 40);
+    triangle->thirdNormal = *(s16 *)((char *)corners + faceTriangleCorners[half].third * 4 + 40);
+    AddPolygonTriangle((int)triangle, polygonData);
 }
 
-/* @draft 0x0068EF7E ff7 func_0068EF7E */
-void func_0068EF7E(int arg0, int arg1, float arg2, S_006926B5_8 *arg3, S_00698728_mCC *arg4, S_006AC677_m1C *arg5, S_006AC677_m1C *arg6)
+/* WHAT IT DOES: Builds the polygon set of a model from the words of its PLY file, which holds
+ *      the shape, and its MAT file, which holds the look of each face.
+ * HOW: Reads the counts of vertices, normals and faces and then the lists. A face starts with
+ *      its kind: 0 triangle, 1 square, 2 line, 3 sprite. The vertices are scaled. A line of the
+ *      material file starts with the faces it is for: one number, a range with a minus or a
+ *      list with commas. A letter says the kind of material: C one colour, G a colour for each
+ *      corner, T texture, D texture with one colour, H texture with a colour for each corner.
+ *      The material is copied to the faces of the line, but the copying stops one short of the
+ *      last, so the last face of a list or range keeps an empty material. Texture places are
+ *      measured by the size of the TIM image if the sizes are to be used. Then the groups are
+ *      built and the normals added.
+ * Entry: one value that is set to 1 at once, 1 to use the size of the textures, the scale, the
+ *        resource with the images, the model, the words of the PLY file, the words of the MAT
+ *        file.
+ * Exit: the lists of the model are filled. */
+/* @implements 0x0068EF7E ff7 BuildPolygonDataFromText */
+void BuildPolygonDataFromText(int unusedSwitch, int usesTextureSize, float scale, ModelResource *resource, PolygonData *polygonData, TokenFile *plyFile, TokenFile *matFile)
 {
-    S_005F42BB_m4 *local_B8b;
-    int local_B4b;
-    int local_B0c;
-    int local_ACf;
-    int local_A8c;
-    S_00695761_mD0 *local_A4p;
-    int local_A0p;
-    int local_9Ci;
-    int local_98g;
-    int local_94g;
-    S_00695761_mD0 *local_90g;
-    int local_8Cg;
-    int local_88d;
-    int local_84d;
-    int local_80f;
-    S_00695761_mD0 *local_7C;
-    int local_78e;
-    int local_74;
-    int local_70c;
-    int local_6Cf;
-    int local_68d;
-    int local_64d;
-    S_00428FFC_mC *local_60d;
-    int local_5Cd;
-    int local_58a;
-    int local_54b;
-    S_00428FFC_mC *local_50b;
-    int *local_4C;
-    int local_48o;
-    S_00428FFC_mC *local_44;
-    S_00428FFC_mC *local_40p;
-    int local_3Cd;
-    S_005F42BB_m4 *local_38p;
-    S_0068EF7E_m34 *local_34a;
-    S_0068EF7E_m30 *local_30n;
-    int local_2Ca;
-    S_005F42BB_m4 *local_28n;
-    S_0068EF7E_m24 *local_24o;
-    s8 *local_20o;
-    S_00428FFC_mC *local_1C;
-    S_0068EF7E_m18 *local_18l;
-    int local_14;
-    S_00428FFC_mC *local_10l;
-    S_00428FFC_mC *local_Cl;
-    int local_8i;
-    S_00428FFC_mC *local_4i;
+    MemoryBlock *addedNormalNow;
+    int normalIndex;
+    int ownLeastV3;
+    int theLeastU3;
+    int width3Held;
+    TimImage *theImage3;
+    int height3Word;
+    int leastV2;
+    int flatLeftKept;
+    int flatWidth;
+    TimImage *ownFlatImage;
+    int height2;
+    int ownLeastV;
+    int leastU;
+    int curWidth;
+    TimImage *curImage;
+    int onePlainHeight;
+    int blendModeHere;
+    int materialFlags;
+    int textStart;
+    int commaPlace;
+    int dash;
+    int rangeEnd;
+    int listKind;
+    int listedCount;
+    int separators;
+    int rangeStart;
+    int *oneFaceNumbers;
+    int ownLine;
+    int materialRoom;
+    int face_kind_var;
+    int tokenIndex;
+    MemoryBlock *positionsLocal;
+    FloatVector *normalNow;
+    PolygonMaterial *materialRef;
+    int i_kept;
+    MemoryBlock *normal_table;
+    FloatVector *position;
+    s8 *token;
+    int thisFaceCount;
+    PolygonCorners *faceNow;
+    int vertexCount;
+    int materials;
+    int materialTable;
+    int normalCountUsed;
+    int faceTable;
 
-    arg0 = 1;
-    local_3Cd = 1;
-    local_20o = (s8 *)arg5->f04[local_3Cd];
-    local_14 = atoi((int)local_20o);
-    local_3Cd = 2;
-    local_20o = (s8 *)arg5->f04[local_3Cd];
-    local_8i = atoi((int)local_20o);
-    local_3Cd = 3;
-    local_20o = (s8 *)arg5->f04[local_3Cd];
-    local_1C = (S_00428FFC_mC *)atoi((int)local_20o);
-    local_3Cd = 4;
-    local_38p = 0;
-    if (local_14 > 0 && (local_38p = func_0065F871(local_14 * 12, "C:\\lib\\src\\polygon\\plytopd.cpp", 452), local_24o = (S_0068EF7E_m24 *)local_38p, local_38p)) {
-        for (local_2Ca = 0; local_2Ca < local_14; local_2Ca++) {
-            local_20o = (s8 *)arg5->f04[local_3Cd];
-            local_24o->f00 = func_006AC605(local_20o) * arg2;
-            local_3Cd++;
-            local_20o = (s8 *)arg5->f04[local_3Cd];
-            local_24o->f04 = func_006AC605(local_20o) * arg2;
-            local_3Cd++;
-            local_20o = (s8 *)arg5->f04[local_3Cd];
-            local_24o->f08 = func_006AC605(local_20o) * arg2;
-            local_3Cd++;
-            local_24o++;
+    unusedSwitch = 1;
+    tokenIndex = 1;
+    token = (s8 *)plyFile->tokens[tokenIndex];
+    vertexCount = atoi((int)token);
+    tokenIndex = 2;
+    token = (s8 *)plyFile->tokens[tokenIndex];
+    normalCountUsed = atoi((int)token);
+    tokenIndex = 3;
+    token = (s8 *)plyFile->tokens[tokenIndex];
+    thisFaceCount = atoi((int)token);
+    tokenIndex = 4;
+    positionsLocal = 0;
+    if (vertexCount > 0 && (positionsLocal = AllocateMemory(vertexCount * 12, "C:\\lib\\src\\polygon\\plytopd.cpp", 452), position = (FloatVector *)positionsLocal, positionsLocal)) {
+        for (i_kept = 0; i_kept < vertexCount; i_kept++) {
+            token = (s8 *)plyFile->tokens[tokenIndex];
+            position->x = ParseFloatNumber(token) * scale;
+            tokenIndex++;
+            token = (s8 *)plyFile->tokens[tokenIndex];
+            position->y = ParseFloatNumber(token) * scale;
+            tokenIndex++;
+            token = (s8 *)plyFile->tokens[tokenIndex];
+            position->z = ParseFloatNumber(token) * scale;
+            tokenIndex++;
+            position++;
         }
     }
-    local_28n = 0;
-    if (local_8i > 0 && (local_28n = func_0065F871(local_8i * 12, "C:\\lib\\src\\polygon\\plytopd.cpp", 480), local_34a = (S_0068EF7E_m34 *)local_28n, local_28n)) {
-        for (local_2Ca = 0; local_2Ca < local_8i; local_2Ca++) {
-            local_20o = (s8 *)arg5->f04[local_3Cd];
-            local_34a->f00 = func_006AC605(local_20o);
-            local_3Cd++;
-            local_20o = (s8 *)arg5->f04[local_3Cd];
-            local_34a->f04 = func_006AC605(local_20o);
-            local_3Cd++;
-            local_20o = (s8 *)arg5->f04[local_3Cd];
-            local_34a->f08 = func_006AC605(local_20o);
-            local_3Cd++;
-            local_34a++;
+    normal_table = 0;
+    if (normalCountUsed > 0 && (normal_table = AllocateMemory(normalCountUsed * 12, "C:\\lib\\src\\polygon\\plytopd.cpp", 480), normalNow = (FloatVector *)normal_table, normal_table)) {
+        for (i_kept = 0; i_kept < normalCountUsed; i_kept++) {
+            token = (s8 *)plyFile->tokens[tokenIndex];
+            normalNow->x = ParseFloatNumber(token);
+            tokenIndex++;
+            token = (s8 *)plyFile->tokens[tokenIndex];
+            normalNow->y = ParseFloatNumber(token);
+            tokenIndex++;
+            token = (s8 *)plyFile->tokens[tokenIndex];
+            normalNow->z = ParseFloatNumber(token);
+            tokenIndex++;
+            normalNow++;
         }
     }
-    local_4i = 0;
-    if ((int)local_1C > 0 && (local_4i = func_0065FA29((int)local_1C, 56, "C:\\lib\\src\\polygon\\plytopd.cpp", 508), local_18l = (S_0068EF7E_m18 *)local_4i, local_4i)) {
-        for (local_2Ca = 0; local_2Ca < (int)local_1C; local_2Ca++) {
-            local_20o = (s8 *)arg5->f04[local_3Cd];
-            local_40p = (S_00428FFC_mC *)atoi((int)local_20o);
-            local_3Cd++;
-            local_18l->f00 = 0;
-            switch ((int)local_40p) {
+    faceTable = 0;
+    if (thisFaceCount > 0 && (faceTable = (int)AllocateClearedMemory(thisFaceCount, 56, "C:\\lib\\src\\polygon\\plytopd.cpp", 508), faceNow = (PolygonCorners *)faceTable, (int)faceTable)) {
+        for (i_kept = 0; i_kept < thisFaceCount; i_kept++) {
+            token = (s8 *)plyFile->tokens[tokenIndex];
+            face_kind_var = atoi((int)token);
+            tokenIndex++;
+            *(int *)&faceNow->isQuad = 0;
+            switch (face_kind_var) {
             case 1:
-                local_18l->f00 = 1;
+                *(int *)&faceNow->isQuad = 1;
             case 0:
-                local_18l->f08 = 1;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f18 = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f1C = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f20 = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f24 = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f28 = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f2C = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f30 = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f34 = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
+                *(int *)&faceNow->isPolygon = 1;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->firstCorner = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->secondCorner = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->thirdCorner = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->fourthCorner = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->firstNormal = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->secondNormal = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->thirdNormal = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->fourthNormal = atoi((int)token);
+                tokenIndex++;
                 break;
             case 2:
-                local_18l->f04 = 1;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f18 = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f1C = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_3Cd++;
+                faceNow->isLine = 1;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->firstCorner = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->secondCorner = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                tokenIndex++;
                 break;
             case 3:
-                local_18l->f0C = 1;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f18 = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f10 = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_18l->f14 = (S_00428FFC_mC *)atoi((int)local_20o);
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_3Cd++;
-                local_20o = (s8 *)arg5->f04[local_3Cd];
-                local_3Cd++;
+                faceNow->isSprite = 1;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->firstCorner = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->spriteWidth = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                faceNow->spriteHeight = atoi((int)token);
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                tokenIndex++;
+                token = (s8 *)plyFile->tokens[tokenIndex];
+                tokenIndex++;
             }
-            local_18l++;
+            faceNow++;
         }
     }
-    local_3Cd = 1;
-    local_20o = (s8 *)arg6->f04[local_3Cd];
-    local_10l = (S_00428FFC_mC *)atoi((int)local_20o);
-    local_3Cd = 2;
-    local_Cl = 0;
-    if ((int)local_10l > 0) {
-        if ((int)local_1C > (int)local_10l) {
-            local_44 = local_1C;
+    tokenIndex = 1;
+    token = (s8 *)matFile->tokens[tokenIndex];
+    materials = atoi((int)token);
+    tokenIndex = 2;
+    materialTable = 0;
+    if (materials > 0) {
+        if (thisFaceCount > materials) {
+            materialRoom = thisFaceCount;
         } else {
-            local_44 = local_10l;
+            materialRoom = materials;
         }
-        local_Cl = func_0065FA29((int)local_44, 88, "C:\\lib\\src\\polygon\\plytopd.cpp", 663);
-        local_30n = (S_0068EF7E_m30 *)local_Cl;
-        if (local_Cl) {
-            for (local_48o = 0; local_48o < (int)local_10l; local_48o++) {
-                local_20o = (s8 *)arg6->f04[local_3Cd];
-                local_3Cd++;
-                local_54b = func_006AC490(44, local_20o);
-                if (local_54b > 0) {
-                    local_5Cd = 0;
-                    local_58a = local_54b + 1;
+        materialTable = (int)AllocateClearedMemory(materialRoom, 88, "C:\\lib\\src\\polygon\\plytopd.cpp", 663);
+        materialRef = (PolygonMaterial *)materialTable;
+        if (materialTable) {
+            for (ownLine = 0; ownLine < materials; ownLine++) {
+                token = (s8 *)matFile->tokens[tokenIndex];
+                tokenIndex++;
+                separators = CountLetterInText(44, token);
+                if (separators > 0) {
+                    listKind = 0;
+                    listedCount = separators + 1;
                 } else {
-                    local_54b = func_006AC490(45, local_20o);
-                    if (local_54b > 0) {
-                        local_5Cd = 1;
-                        local_58a = 0;
-                        local_64d = func_006AC4EE(45, local_20o);
-                        if (local_64d >= 0) {
-                            local_20o[local_64d] = 0;
-                            local_50b = (S_00428FFC_mC *)atoi((int)local_20o);
-                            local_60d = (S_00428FFC_mC *)atoi((int)local_20o + local_64d + 1);
-                            local_58a = (int)local_60d - (int)local_50b + 1;
+                    separators = CountLetterInText(45, token);
+                    if (separators > 0) {
+                        listKind = 1;
+                        listedCount = 0;
+                        dash = FindLetterInText(45, token);
+                        if (dash >= 0) {
+                            token[dash] = 0;
+                            rangeStart = atoi((int)token);
+                            rangeEnd = atoi((int)token + dash + 1);
+                            listedCount = rangeEnd - rangeStart + 1;
                         }
                     } else {
-                        local_5Cd = 2;
-                        local_58a = 1;
+                        listKind = 2;
+                        listedCount = 1;
                     }
                 }
-                local_4C = (int *)func_0065FA29(local_58a, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 715);
-                if (local_4C) {
-                    switch (local_5Cd) {
+                oneFaceNumbers = (int *)AllocateClearedMemory(listedCount, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 715);
+                if (oneFaceNumbers) {
+                    switch (listKind) {
                     case 0:
-                        local_6Cf = 0;
-                        for (local_2Ca = 0; local_2Ca < local_58a - 1; local_2Ca++) {
-                            local_68d = func_006AC4EE(44, (s8 *)((int)local_20o + local_6Cf));
-                            local_20o[local_68d] = 0;
-                            local_4C[local_2Ca] = atoi((int)local_20o + local_6Cf);
-                            local_6Cf = local_68d + 1;
+                        textStart = 0;
+                        for (i_kept = 0; i_kept < listedCount - 1; i_kept++) {
+                            commaPlace = FindLetterInText(44, (s8 *)((int)token + textStart));
+                            token[commaPlace] = 0;
+                            oneFaceNumbers[i_kept] = atoi((int)token + textStart);
+                            textStart = commaPlace + 1;
                         }
-                        local_4C[local_2Ca] = atoi((int)local_20o + local_6Cf);
+                        oneFaceNumbers[i_kept] = atoi((int)token + textStart);
                         break;
                     case 1:
-                        for (local_2Ca = 0; local_2Ca < local_58a; local_2Ca++) {
-                            local_4C[local_2Ca] = (int)local_50b + local_2Ca;
+                        for (i_kept = 0; i_kept < listedCount; i_kept++) {
+                            oneFaceNumbers[i_kept] = rangeStart + i_kept;
                         }
                         break;
                     case 2:
-                        *local_4C = atoi((int)local_20o);
+                        *oneFaceNumbers = atoi((int)token);
                     }
-                    local_30n = (S_0068EF7E_m30 *)((int)local_Cl + *local_4C * 88);
-                    local_20o = (s8 *)arg6->f04[local_3Cd];
-                    local_70c = func_006AC54B(0, local_20o);
-                    local_30n->f08 = local_70c;
-                    local_3Cd++;
-                    local_20o = (s8 *)arg6->f04[local_3Cd];
-                    local_3Cd++;
-                    local_20o = (s8 *)arg6->f04[local_3Cd];
-                    local_3Cd++;
-                    local_74 = 4;
-                    if (local_30n->f08 & 4) {
-                        local_74 = (local_30n->f08 & 0x38) >> 3;
+                    materialRef = (PolygonMaterial *)(materialTable + *oneFaceNumbers * 88);
+                    token = (s8 *)matFile->tokens[tokenIndex];
+                    materialFlags = ParseHexNumber(0, token);
+                    materialRef->flags = materialFlags;
+                    tokenIndex++;
+                    token = (s8 *)matFile->tokens[tokenIndex];
+                    tokenIndex++;
+                    token = (s8 *)matFile->tokens[tokenIndex];
+                    tokenIndex++;
+                    blendModeHere = 4;
+                    if (materialRef->flags & 4) {
+                        blendModeHere = (materialRef->flags & 0x38) >> 3;
                     }
-                    local_30n->f04 = local_74;
-                    switch (*local_20o) {
+                    materialRef->blendMode = blendModeHere;
+                    switch (*token) {
                     case 67:
                     case 99:
-                        local_30n->f00 = 0;
-                        local_30n->f0C = 1;
-                        local_30n->f10 = 0;
-                        local_30n->f24 = 0;
-                        func_0068EA72((S_0068EA72_8 *)((int)local_30n + 20), local_3Cd, arg6->f04);
-                        func_0068EA72((S_0068EA72_8 *)((int)local_30n + 24), local_3Cd, arg6->f04);
-                        func_0068EA72((S_0068EA72_8 *)((int)local_30n + 28), local_3Cd, arg6->f04);
-                        local_3Cd = func_0068EA72((S_0068EA72_8 *)((int)local_30n + 32), local_3Cd, arg6->f04);
+                        materialRef->kind = 0;
+                        materialRef->flat = 1;
+                        materialRef->smooth = 0;
+                        materialRef->textured = 0;
+                        ReadMaterialColour((MaterialFileColour *)((int)materialRef + 20), tokenIndex, matFile->tokens);
+                        ReadMaterialColour((MaterialFileColour *)((int)materialRef + 24), tokenIndex, matFile->tokens);
+                        ReadMaterialColour((MaterialFileColour *)((int)materialRef + 28), tokenIndex, matFile->tokens);
+                        tokenIndex = ReadMaterialColour((MaterialFileColour *)((int)materialRef + 32), tokenIndex, matFile->tokens);
                         break;
                     case 71:
                     case 103:
-                        local_30n->f00 = 1;
-                        local_30n->f0C = 0;
-                        local_30n->f10 = 1;
-                        local_30n->f24 = 0;
-                        local_3Cd = func_0068EA72((S_0068EA72_8 *)((int)local_30n + 20), local_3Cd, arg6->f04);
-                        local_3Cd = func_0068EA72((S_0068EA72_8 *)((int)local_30n + 24), local_3Cd, arg6->f04);
-                        local_3Cd = func_0068EA72((S_0068EA72_8 *)((int)local_30n + 28), local_3Cd, arg6->f04);
-                        local_3Cd = func_0068EA72((S_0068EA72_8 *)((int)local_30n + 32), local_3Cd, arg6->f04);
+                        materialRef->kind = 1;
+                        materialRef->flat = 0;
+                        materialRef->smooth = 1;
+                        materialRef->textured = 0;
+                        tokenIndex = ReadMaterialColour((MaterialFileColour *)((int)materialRef + 20), tokenIndex, matFile->tokens);
+                        tokenIndex = ReadMaterialColour((MaterialFileColour *)((int)materialRef + 24), tokenIndex, matFile->tokens);
+                        tokenIndex = ReadMaterialColour((MaterialFileColour *)((int)materialRef + 28), tokenIndex, matFile->tokens);
+                        tokenIndex = ReadMaterialColour((MaterialFileColour *)((int)materialRef + 32), tokenIndex, matFile->tokens);
                         break;
                     case 84:
                     case 116:
-                        local_30n->f00 = 2;
-                        local_30n->f0C = 0;
-                        local_30n->f10 = 0;
-                        local_30n->f24 = 1;
-                        local_20o = (s8 *)arg6->f04[local_3Cd];
-                        local_30n->f28 = (S_00428FFC_mC *)atoi((int)local_20o);
-                        local_3Cd++;
-                        if (arg1 && (arg3 && (local_30n->f24 && ((int)local_30n->f28 >= 0 && (int)local_30n->f28 < arg3->f0C)))) {
-                            local_7C = (S_00695761_mD0 *)arg3->f14[(int)local_30n->f28];
-                            local_84d = local_7C->f24;
-                            local_88d = local_7C->f28;
-                            local_80f = local_7C->f1C;
-                            local_78e = local_7C->f20;
-                            if (!func_0068E940(local_80f)) {
-                                local_80f = func_0068E970(local_80f);
+                        materialRef->kind = 2;
+                        materialRef->flat = 0;
+                        materialRef->smooth = 0;
+                        materialRef->textured = 1;
+                        token = (s8 *)matFile->tokens[tokenIndex];
+                        materialRef->textureNumber = atoi((int)token);
+                        tokenIndex++;
+                        if (usesTextureSize && (resource && (materialRef->textured && (materialRef->textureNumber >= 0 && materialRef->textureNumber < resource->textureCount)))) {
+                            curImage = (TimImage *)resource->timImages[materialRef->textureNumber];
+                            leastU = curImage->leastU;
+                            ownLeastV = curImage->leastV;
+                            curWidth = curImage->textureWidth;
+                            onePlainHeight = curImage->textureHeight;
+                            if (!IsPowerOfTwo(curWidth)) {
+                                curWidth = NextPowerOfTwo(curWidth);
                             }
-                            if (!func_0068E940(local_78e)) {
-                                local_78e = func_0068E970(local_78e);
+                            if (!IsPowerOfTwo(onePlainHeight)) {
+                                onePlainHeight = NextPowerOfTwo(onePlainHeight);
                             }
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 44), local_3Cd, arg6->f04, local_84d, local_88d, local_80f, local_78e);
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 52), local_3Cd, arg6->f04, local_84d, local_88d, local_80f, local_78e);
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 60), local_3Cd, arg6->f04, local_84d, local_88d, local_80f, local_78e);
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 68), local_3Cd, arg6->f04, local_84d, local_88d, local_80f, local_78e);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 44), tokenIndex, matFile->tokens, leastU, ownLeastV, curWidth, onePlainHeight);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 52), tokenIndex, matFile->tokens, leastU, ownLeastV, curWidth, onePlainHeight);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 60), tokenIndex, matFile->tokens, leastU, ownLeastV, curWidth, onePlainHeight);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 68), tokenIndex, matFile->tokens, leastU, ownLeastV, curWidth, onePlainHeight);
                         } else {
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 44), local_3Cd, arg6->f04);
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 52), local_3Cd, arg6->f04);
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 60), local_3Cd, arg6->f04);
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 68), local_3Cd, arg6->f04);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 44), tokenIndex, matFile->tokens);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 52), tokenIndex, matFile->tokens);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 60), tokenIndex, matFile->tokens);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 68), tokenIndex, matFile->tokens);
                         }
                         break;
                     case 68:
                     case 100:
-                        local_30n->f00 = 3;
-                        local_30n->f0C = 1;
-                        local_30n->f10 = 0;
-                        local_30n->f24 = 1;
-                        local_20o = (s8 *)arg6->f04[local_3Cd];
-                        local_30n->f28 = (S_00428FFC_mC *)atoi((int)local_20o);
-                        local_3Cd++;
-                        if (arg1 && (arg3 && (local_30n->f24 && ((int)local_30n->f28 >= 0 && (int)local_30n->f28 < arg3->f0C)))) {
-                            local_90g = (S_00695761_mD0 *)arg3->f14[(int)local_30n->f28];
-                            local_98g = local_90g->f24;
-                            local_9Ci = local_90g->f28;
-                            local_94g = local_90g->f1C;
-                            local_8Cg = local_90g->f20;
-                            if (!func_0068E940(local_94g)) {
-                                local_94g = func_0068E970(local_94g);
+                        materialRef->kind = 3;
+                        materialRef->flat = 1;
+                        materialRef->smooth = 0;
+                        materialRef->textured = 1;
+                        token = (s8 *)matFile->tokens[tokenIndex];
+                        materialRef->textureNumber = atoi((int)token);
+                        tokenIndex++;
+                        if (usesTextureSize && (resource && (materialRef->textured && (materialRef->textureNumber >= 0 && materialRef->textureNumber < resource->textureCount)))) {
+                            ownFlatImage = (TimImage *)resource->timImages[materialRef->textureNumber];
+                            flatLeftKept = ownFlatImage->leastU;
+                            leastV2 = ownFlatImage->leastV;
+                            flatWidth = ownFlatImage->textureWidth;
+                            height2 = ownFlatImage->textureHeight;
+                            if (!IsPowerOfTwo(flatWidth)) {
+                                flatWidth = NextPowerOfTwo(flatWidth);
                             }
-                            if (!func_0068E940(local_8Cg)) {
-                                local_8Cg = func_0068E970(local_8Cg);
+                            if (!IsPowerOfTwo(height2)) {
+                                height2 = NextPowerOfTwo(height2);
                             }
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 44), local_3Cd, arg6->f04, local_98g, local_9Ci, local_94g, local_8Cg);
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 52), local_3Cd, arg6->f04, local_98g, local_9Ci, local_94g, local_8Cg);
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 60), local_3Cd, arg6->f04, local_98g, local_9Ci, local_94g, local_8Cg);
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 68), local_3Cd, arg6->f04, local_98g, local_9Ci, local_94g, local_8Cg);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 44), tokenIndex, matFile->tokens, flatLeftKept, leastV2, flatWidth, height2);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 52), tokenIndex, matFile->tokens, flatLeftKept, leastV2, flatWidth, height2);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 60), tokenIndex, matFile->tokens, flatLeftKept, leastV2, flatWidth, height2);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 68), tokenIndex, matFile->tokens, flatLeftKept, leastV2, flatWidth, height2);
                         } else {
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 44), local_3Cd, arg6->f04);
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 52), local_3Cd, arg6->f04);
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 60), local_3Cd, arg6->f04);
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 68), local_3Cd, arg6->f04);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 44), tokenIndex, matFile->tokens);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 52), tokenIndex, matFile->tokens);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 60), tokenIndex, matFile->tokens);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 68), tokenIndex, matFile->tokens);
                         }
-                        func_0068EA72((S_0068EA72_8 *)((int)local_30n + 20), local_3Cd, arg6->f04);
-                        func_0068EA72((S_0068EA72_8 *)((int)local_30n + 24), local_3Cd, arg6->f04);
-                        func_0068EA72((S_0068EA72_8 *)((int)local_30n + 28), local_3Cd, arg6->f04);
-                        local_3Cd = func_0068EA72((S_0068EA72_8 *)((int)local_30n + 32), local_3Cd, arg6->f04);
+                        ReadMaterialColour((MaterialFileColour *)((int)materialRef + 20), tokenIndex, matFile->tokens);
+                        ReadMaterialColour((MaterialFileColour *)((int)materialRef + 24), tokenIndex, matFile->tokens);
+                        ReadMaterialColour((MaterialFileColour *)((int)materialRef + 28), tokenIndex, matFile->tokens);
+                        tokenIndex = ReadMaterialColour((MaterialFileColour *)((int)materialRef + 32), tokenIndex, matFile->tokens);
                         break;
                     case 72:
                     case 104:
-                        local_30n->f00 = 4;
-                        local_30n->f0C = 0;
-                        local_30n->f10 = 1;
-                        local_30n->f24 = 1;
-                        local_20o = (s8 *)arg6->f04[local_3Cd];
-                        local_30n->f28 = (S_00428FFC_mC *)atoi((int)local_20o);
-                        local_3Cd++;
-                        if (arg1 && (arg3 && (local_30n->f24 && ((int)local_30n->f28 >= 0 && (int)local_30n->f28 < arg3->f0C)))) {
-                            local_A4p = (S_00695761_mD0 *)arg3->f14[(int)local_30n->f28];
-                            local_ACf = local_A4p->f24;
-                            local_B0c = local_A4p->f28;
-                            local_A8c = local_A4p->f1C;
-                            local_A0p = local_A4p->f20;
-                            if (!func_0068E940(local_A8c)) {
-                                local_A8c = func_0068E970(local_A8c);
+                        materialRef->kind = 4;
+                        materialRef->flat = 0;
+                        materialRef->smooth = 1;
+                        materialRef->textured = 1;
+                        token = (s8 *)matFile->tokens[tokenIndex];
+                        materialRef->textureNumber = atoi((int)token);
+                        tokenIndex++;
+                        if (usesTextureSize && (resource && (materialRef->textured && (materialRef->textureNumber >= 0 && materialRef->textureNumber < resource->textureCount)))) {
+                            theImage3 = (TimImage *)resource->timImages[materialRef->textureNumber];
+                            theLeastU3 = theImage3->leastU;
+                            ownLeastV3 = theImage3->leastV;
+                            width3Held = theImage3->textureWidth;
+                            height3Word = theImage3->textureHeight;
+                            if (!IsPowerOfTwo(width3Held)) {
+                                width3Held = NextPowerOfTwo(width3Held);
                             }
-                            if (!func_0068E940(local_A0p)) {
-                                local_A0p = func_0068E970(local_A0p);
+                            if (!IsPowerOfTwo(height3Word)) {
+                                height3Word = NextPowerOfTwo(height3Word);
                             }
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 44), local_3Cd, arg6->f04, local_ACf, local_B0c, local_A8c, local_A0p);
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 52), local_3Cd, arg6->f04, local_ACf, local_B0c, local_A8c, local_A0p);
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 60), local_3Cd, arg6->f04, local_ACf, local_B0c, local_A8c, local_A0p);
-                            local_3Cd = func_0068EB68(arg0, (S_0068EB68_C *)((int)local_30n + 68), local_3Cd, arg6->f04, local_ACf, local_B0c, local_A8c, local_A0p);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 44), tokenIndex, matFile->tokens, theLeastU3, ownLeastV3, width3Held, height3Word);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 52), tokenIndex, matFile->tokens, theLeastU3, ownLeastV3, width3Held, height3Word);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 60), tokenIndex, matFile->tokens, theLeastU3, ownLeastV3, width3Held, height3Word);
+                            tokenIndex = ReadMaterialUvForImage(unusedSwitch, (MaterialImageUv *)((int)materialRef + 68), tokenIndex, matFile->tokens, theLeastU3, ownLeastV3, width3Held, height3Word);
                         } else {
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 44), local_3Cd, arg6->f04);
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 52), local_3Cd, arg6->f04);
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 60), local_3Cd, arg6->f04);
-                            local_3Cd = func_0068EB04((S_0068EB04_8 *)((int)local_30n + 68), local_3Cd, arg6->f04);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 44), tokenIndex, matFile->tokens);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 52), tokenIndex, matFile->tokens);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 60), tokenIndex, matFile->tokens);
+                            tokenIndex = ReadMaterialUv((MaterialUv *)((int)materialRef + 68), tokenIndex, matFile->tokens);
                         }
-                        local_3Cd = func_0068EA72((S_0068EA72_8 *)((int)local_30n + 20), local_3Cd, arg6->f04);
-                        local_3Cd = func_0068EA72((S_0068EA72_8 *)((int)local_30n + 24), local_3Cd, arg6->f04);
-                        local_3Cd = func_0068EA72((S_0068EA72_8 *)((int)local_30n + 28), local_3Cd, arg6->f04);
-                        local_3Cd = func_0068EA72((S_0068EA72_8 *)((int)local_30n + 32), local_3Cd, arg6->f04);
+                        tokenIndex = ReadMaterialColour((MaterialFileColour *)((int)materialRef + 20), tokenIndex, matFile->tokens);
+                        tokenIndex = ReadMaterialColour((MaterialFileColour *)((int)materialRef + 24), tokenIndex, matFile->tokens);
+                        tokenIndex = ReadMaterialColour((MaterialFileColour *)((int)materialRef + 28), tokenIndex, matFile->tokens);
+                        tokenIndex = ReadMaterialColour((MaterialFileColour *)((int)materialRef + 32), tokenIndex, matFile->tokens);
                     }
-                    for (local_2Ca = 1; local_2Ca < local_58a - 1; local_2Ca++) {
-                        *(Block88 *)((char *)local_Cl + local_4C[local_2Ca] * 88) = *(Block88 *)local_30n;
+                    for (i_kept = 1; i_kept < listedCount - 1; i_kept++) {
+                        *(Block88 *)((char *)materialTable + oneFaceNumbers[i_kept] * 88) = *(Block88 *)materialRef;
                     }
-                    func_0065F610((int)local_4C, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x410);
+                    FreeMemory((int)oneFaceNumbers, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x410);
                 }
             }
         }
     }
-    func_0069374A(1, local_38p, local_28n, local_1C, local_4i, (int)local_10l, (int *)local_Cl, arg4);
-    if (arg4) {
-        local_B8b = local_28n;
-        for (local_B4b = 0; local_B4b < local_8i; local_B4b++) {
-            func_00698254(local_B8b, arg4);
-            *(int *)&local_B8b += 12;
+    BuildPolygonGroups(1, positionsLocal, normal_table, thisFaceCount, faceTable, materials, (int *)materialTable, polygonData);
+    if (polygonData) {
+        addedNormalNow = normal_table;
+        for (normalIndex = 0; normalIndex < normalCountUsed; normalIndex++) {
+            AddPolygonNormal(addedNormalNow, polygonData);
+            *(int *)&addedNormalNow += 12;
         }
     }
-    func_0065F610((int)local_Cl, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x42a);
-    func_0065F610((int)local_4i, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x42b);
-    func_0065F610((int)local_28n, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x42c);
-    func_0065F610((int)local_38p, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x42d);
+    FreeMemory(materialTable, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x42a);
+    FreeMemory(faceTable, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x42b);
+    FreeMemory((int)normal_table, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x42c);
+    FreeMemory((int)positionsLocal, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x42d);
 }
 
-/* @draft 0x00690499 ff7 func_00690499 */
-S_00428FFC_mC *func_00690499(int arg0, int arg1, S_006926B5_8 *arg2, int arg3, S_00428FFC_mC *arg4, S_00428FFC_mC *arg5, S_00428FFC_mC *arg6)
+/* WHAT IT DOES: Makes a polygon set from the PLY and MAT files of a model and saves it as a
+ *      polygon file.
+ * HOW: Reads both files as words, builds the set, turns its lists into tables, writes the file
+ *      and frees the lists.
+ * Entry: a value that is handed on, the scale, the resource with the images, the kind of
+ *        vertices, the names of the MAT file, the PLY file and the new file.
+ * Exit: returns the polygon set, or 0. */
+/* @implements 0x00690499 ff7 ConvertPlyModel */
+void *ConvertPlyModel(int passedSwitch, int scale, ModelResource *resource, int vertexKind, void *matName, void *plyName, void *savedName)
 {
-    S_006AC677_m1C *local_Cb;
-    S_00698728_mCC *local_8;
-    S_006AC677_m1C *local_4i;
+    TokenFile *materialFile;
+    PolygonData *polygonData;
+    TokenFile *plyFile;
 
-    local_8 = 0;
-    local_4i = func_006AC88E((int)func_0068E9C7, arg5);
-    if (local_4i) {
-        local_Cb = func_006AC88E((int)func_0068E9C7, arg4);
-        if (local_Cb) {
-            local_8 = func_00697EC9(1, arg3);
-            if (local_8) {
-                ((int (*)(int, int, int, int, int, int, int))func_0068EF7E)(arg0, 1, arg1, (int)arg2, (int)local_8, (int)local_4i, (int)local_Cb);
-                func_00698356(local_8);
-                func_00698D11(arg6, local_8);
-                func_00697B70(local_8);
+    polygonData = 0;
+    plyFile = LoadTokenFile((int)BlankTextComments, plyName);
+    if (plyFile) {
+        materialFile = LoadTokenFile((int)BlankTextComments, matName);
+        if (materialFile) {
+            polygonData = CreatePolygonData(1, vertexKind);
+            if (polygonData) {
+                ((int (*)(int, int, int, int, int, int, int))BuildPolygonDataFromText)(passedSwitch, 1, scale, (int)resource, (int)polygonData, (int)plyFile, (int)materialFile);
+                PackPolygonLists(polygonData);
+                SavePolygonFile(savedName, polygonData);
+                FreePolygonLists(polygonData);
             }
-            func_006AC62D(local_Cb);
+            FreeTokenFile(materialFile);
         }
-        func_006AC62D(local_4i);
+        FreeTokenFile(plyFile);
     }
-    return (S_00428FFC_mC *)local_8;
+    return polygonData;
 }
 
-/* @draft 0x0069055E ff7 func_0069055E */
-int func_0069055E(S_006908CE_m8 *arg0)
+/* WHAT IT DOES: Gives the size of the numbers of all frames of an animation.
+ * HOW: 24 bytes for the root and 12 for each bone, times the number of frames.
+ * Entry: the animation or 0.
+ * Exit: returns the size in bytes, or 0. */
+/* @implements 0x0069055E ff7 GetAnimationDataSize */
+int GetAnimationDataSize(SkeletonAnimation *animation)
 {
-    int local_4i;
+    int size;
 
-    local_4i = 0;
-    if (arg0) {
-        local_4i = (int)arg0->f04 * ((int)arg0->f08 * 12 + 24);
+    size = 0;
+    if (animation) {
+        size = animation->frameCount * (animation->boneCount * 12 + 24);
     }
-    return local_4i;
+    return size;
 }
 
-/* @draft 0x0069058E ff7 func_0069058E */
-void func_0069058E(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Frees an animation.
+ * HOW: Frees the matrices that were worked out ahead if it has them, the table of frames, the
+ *      numbers and the record.
+ * Entry: the animation or 0.
+ * Exit: nothing. */
+/* @implements 0x0069058E ff7 FreeAnimation */
+void FreeAnimation(int animation)
 {
-    if (arg0) {
-        if (*(int *)((char *)arg0 + 24)) {
-            func_0065F610(*(int *)((char *)arg0 + 28), "C:\\lib\\src\\polygon\\plytopd.cpp", 0x46f);
+    if (animation) {
+        if (*(int *)((char *)animation + 24)) {
+            FreeMemory(*(int *)((char *)animation + 28), "C:\\lib\\src\\polygon\\plytopd.cpp", 0x46f);
         }
-        func_0065F610(*(int *)((char *)arg0 + 20), "C:\\lib\\src\\polygon\\plytopd.cpp", 0x472);
-        func_0065F610(*(int *)((char *)arg0 + 16), "C:\\lib\\src\\polygon\\plytopd.cpp", 0x473);
-        func_0065F610((int)arg0, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x474);
+        FreeMemory(*(int *)((char *)animation + 20), "C:\\lib\\src\\polygon\\plytopd.cpp", 0x472);
+        FreeMemory(*(int *)((char *)animation + 16), "C:\\lib\\src\\polygon\\plytopd.cpp", 0x473);
+        FreeMemory(animation, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x474);
     }
 }
 
 /* WHAT IT DOES: Makes the record of an animation with room for all its frames.
  * HOW: Allocates the record and one block for all the frame data, then a table with two
- * pointers for each frame: to its 24-byte head and to the angles behind it, 12 bytes for each
- * bone.
- * Entry: count of frames, count of bones, one more value that is kept in the record.
+ *      pointers for each frame: to its 24 byte head and to the angles behind it, 12 bytes for
+ *      each bone.
+ * Entry: count of frames, count of bones, the order of the axes in three bytes.
  * Exit: returns the record, or 0. If a block could not be had, the record is returned without
- * it. */
-/* @implements 0x00690603 ff7 func_00690603 */
-S_00428FFC_mC *func_00690603(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, int arg2)
+ *        it. */
+/* @implements 0x00690603 ff7 CreateAnimation */
+SkeletonAnimation *CreateAnimation(int frameCount, int boneCount, int axisOrder)
 {
-    int local_14i;
-    S_00690603_m10 *local_10d;
-    S_00428FFC_mC *local_Cf;
-    int local_8f;
-    S_006908CE_m8 *local_4i;
+    int i;
+    AnimationFrame *frame;
+    int data;
+    int size;
+    SkeletonAnimation *animationHeld;
 
-    local_4i = (S_006908CE_m8 *)func_0065FA29(1, 36, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x47c);
-    if (local_4i) {
-        local_4i->f00 = 1;
-        local_4i->f04 = arg0;
-        local_4i->f08 = arg1;
-        local_4i->f0C = arg2;
-        local_8f = func_0069055E(local_4i);
-        local_4i->f10 = (S_005F42BB_m4 *)func_0065FA29(1, local_8f, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x488);
-        if (local_4i->f10) {
-            local_4i->f14 = func_0065FA29((int)local_4i->f04, 8, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x48c);
-            if (local_4i->f14) {
-                local_Cf = (S_00428FFC_mC *)local_4i->f10;
-                local_10d = (S_00690603_m10 *)local_4i->f14;
-                for (local_14i = 0; local_14i < (int)local_4i->f04; local_14i++) {
-                    local_10d->f00 = local_Cf;
-                    *(int *)&local_Cf += 24;
-                    local_10d->f04 = local_Cf;
-                    *(int *)&local_Cf += (int)local_4i->f08 * 12;
-                    local_10d++;
+    animationHeld = (SkeletonAnimation *)AllocateClearedMemory(1, 36, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x47c);
+    if (animationHeld) {
+        animationHeld->version = 1;
+        animationHeld->frameCount = frameCount;
+        animationHeld->boneCount = boneCount;
+        animationHeld->axisOrder = axisOrder;
+        size = GetAnimationDataSize(animationHeld);
+        animationHeld->frameData = (int)AllocateClearedMemory(1, size, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x488);
+        if (animationHeld->frameData) {
+            animationHeld->frames = (AnimationFrame *)AllocateClearedMemory(animationHeld->frameCount, 8, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x48c);
+            if (animationHeld->frames) {
+                data = animationHeld->frameData;
+                frame = animationHeld->frames;
+                for (i = 0; i < animationHeld->frameCount; i++) {
+                    frame->root = data;
+                    *(&data) += 24;
+                    frame->boneAngles = data;
+                    *(&data) += animationHeld->boneCount * 12;
+                    frame++;
                 }
             }
         }
     }
-    return (S_00428FFC_mC *)local_4i;
+    return animationHeld;
 }
 
-/* @draft 0x00690720 ff7 func_00690720 */
-void func_00690720(int arg0, int arg1, S_00690720_10 *arg2, S_00428FFC_mC *arg3)
+/* WHAT IT DOES: Sets one value, or all, of the root's position and angles in a frame of an
+ *      animation.
+ * HOW: 0 to 2 are the position along x, y, z, 3 to 5 the angles about x, y, z, 6 is everything.
+ * Entry: which value, number of the frame, the values, the animation or 0.
+ * Exit: nothing. */
+/* @implements 0x00690720 ff7 SetAnimationRoot */
+void SetAnimationRoot(int part, int frameIndex, AnimationRoot *root, int animation)
 {
-    if (arg3) {
-        switch (arg0) {
+    if (animation) {
+        switch (part) {
         case 0:
-            *(int *)((char *)*(int *)((char *)*(int *)((char *)arg3 + 20) + arg1 * 8) + 12) = arg2->f0C;
+            *(int *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + frameIndex * 8) + 12) = root->x;
             break;
         case 1:
-            *(int *)((char *)*(int *)((char *)*(int *)((char *)arg3 + 20) + arg1 * 8) + 16) = arg2->f10;
+            *(int *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + frameIndex * 8) + 16) = root->y;
             break;
         case 2:
-            *(int *)((char *)*(int *)((char *)*(int *)((char *)arg3 + 20) + arg1 * 8) + 20) = arg2->f14;
+            *(int *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + frameIndex * 8) + 20) = root->z;
             break;
         case 3:
-            *(int *)*(int *)((char *)*(int *)((char *)arg3 + 20) + arg1 * 8) = arg2->f00;
+            *(int *)*(int *)((char *)*(int *)((char *)animation + 20) + frameIndex * 8) = root->angleX;
             break;
         case 4:
-            *(int *)((char *)*(int *)((char *)*(int *)((char *)arg3 + 20) + arg1 * 8) + 4) = arg2->f04;
+            *(int *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + frameIndex * 8) + 4) = root->angleY;
             break;
         case 5:
-            *(int *)((char *)*(int *)((char *)*(int *)((char *)arg3 + 20) + arg1 * 8) + 8) = arg2->f08;
+            *(int *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + frameIndex * 8) + 8) = root->angleZ;
             break;
         case 6:
-            *(Block24 *)*(int *)((char *)*(int *)((char *)arg3 + 20) + arg1 * 8) = *(Block24 *)arg2;
+            *(Block24 *)*(int *)((char *)*(int *)((char *)animation + 20) + frameIndex * 8) = *(Block24 *)root;
         }
     }
 }
 
-/* @draft 0x0069080D ff7 func_0069080D */
-void func_0069080D(int arg0, int arg1, int arg2, S_0069080D_14 *arg3, S_00428FFC_mC *arg4)
+/* WHAT IT DOES: Sets one angle, or all three, of a bone in a frame of an animation.
+ * HOW: 0 to 2 are the angles about x, y, z, 3 is all of them.
+ * Entry: which value, number of the frame, number of the bone, the angles, the animation or 0.
+ * Exit: nothing. */
+/* @implements 0x0069080D ff7 SetAnimationBone */
+void SetAnimationBone(int part, int frameIndex, int boneIndex, AnimationVector *angles, int animation)
 {
-    if (arg4) {
-        switch (arg0) {
+    if (animation) {
+        switch (part) {
         case 0:
-            *(int *)((char *)*(int *)((char *)*(int *)((char *)arg4 + 20) + arg1 * 8 + 4) + arg2 * 12) = arg3->f00;
+            *(int *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + frameIndex * 8 + 4) + boneIndex * 12) = angles->x;
             break;
         case 1:
-            *(int *)((char *)*(int *)((char *)*(int *)((char *)arg4 + 20) + arg1 * 8 + 4) + arg2 * 12 + 4) = arg3->f04;
+            *(int *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + frameIndex * 8 + 4) + boneIndex * 12 + 4) = angles->y;
             break;
         case 2:
-            *(int *)((char *)*(int *)((char *)*(int *)((char *)arg4 + 20) + arg1 * 8 + 4) + arg2 * 12 + 8) = arg3->f08;
+            *(int *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + frameIndex * 8 + 4) + boneIndex * 12 + 8) = angles->z;
             break;
         case 3:
-            *(Block12 *)((char *)*(int *)((char *)*(int *)((char *)arg4 + 20) + arg1 * 8 + 4) + arg2 * 12) = *(Block12 *)arg3;
+            *(Block12 *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + frameIndex * 8 + 4) + boneIndex * 12) = *(Block12 *)angles;
         }
     }
 }
 
-/* @draft 0x006908CE ff7 func_006908CE */
-S_006908CE_m8 *func_006908CE(S_0067D642_8 *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Loads an animation from a binary file.
+ * HOW: Reads the head of 36 bytes, which must have version 1, and the numbers of all frames,
+ *      and makes the table of the frames. The pointers that were saved with the head are
+ *      replaced.
+ * Entry: the file settings, the path.
+ * Exit: returns the animation, or 0. */
+/* @implements 0x006908CE ff7 LoadAnimation */
+SkeletonAnimation *LoadAnimation(GraphicsLoadOptions *settings, void *path)
 {
-    int local_1Ck;
-    S_006908CE_m18 *local_18f;
-    S_005F42BB_m4 *local_14d;
-    S_00428FFC_mC *local_10c;
-    int local_Ch;
-    S_006908CE_m8 *local_8g;
-    int local_4i;
+    int i;
+    AnimationFrame *frame;
+    MemoryBlock *theData;
+    void *openFile;
+    int oneIsLoaded;
+    SkeletonAnimation *animation;
+    int size;
 
-    local_Ch = 0;
-    local_8g = 0;
-    local_10c = func_0067D642(arg0, arg1);
-    if (local_10c) {
-        local_8g = (S_006908CE_m8 *)func_0067DD90(36, 1, (S_0067DB71_10 *)local_10c);
-        if (local_8g && local_8g->f00 == 1) {
-            local_8g->f18 = 0;
-            local_8g->f1C = 0;
-            local_8g->f20 = 0;
-            local_4i = func_0069055E(local_8g);
-            if (local_4i > 0) {
-                local_8g->f10 = func_0067DD90(local_4i, 1, (S_0067DB71_10 *)local_10c);
-                if (local_8g->f10) {
-                    local_8g->f14 = func_0065FA29((int)local_8g->f04, 8, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x4fb);
-                    if (local_8g->f14) {
-                        local_14d = local_8g->f10;
-                        local_18f = (S_006908CE_m18 *)local_8g->f14;
-                        for (local_1Ck = 0; local_1Ck < (int)local_8g->f04; local_1Ck++) {
-                            local_18f->f00 = local_14d;
-                            *(int *)&local_14d += 24;
-                            local_18f->f04 = local_14d;
-                            *(int *)&local_14d += (int)local_8g->f08 * 12;
-                            local_18f++;
+    oneIsLoaded = 0;
+    animation = 0;
+    openFile = OpenGameFileWithSettings(settings, path);
+    if (openFile) {
+        animation = (SkeletonAnimation *)ReadGameFileToNewMemory(36, 1, (GameFile *)openFile);
+        if (animation && animation->version == 1) {
+            animation->hasMatrices = 0;
+            animation->matrices = 0;
+            animation->frameMatrices = 0;
+            size = GetAnimationDataSize(animation);
+            if (size > 0) {
+                animation->frameData = (int)ReadGameFileToNewMemory(size, 1, (GameFile *)openFile);
+                if (animation->frameData) {
+                    animation->frames = (AnimationFrame *)AllocateClearedMemory(animation->frameCount, 8, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x4fb);
+                    if (animation->frames) {
+                        theData = (MemoryBlock *)animation->frameData;
+                        frame = animation->frames;
+                        for (i = 0; i < animation->frameCount; i++) {
+                            frame->root = (int)theData;
+                            *(int *)&theData += 24;
+                            frame->boneAngles = (int)theData;
+                            *(int *)&theData += animation->boneCount * 12;
+                            frame++;
                         }
-                        local_Ch = 1;
+                        oneIsLoaded = 1;
                     }
                 }
             }
         }
-        func_0067D601(local_10c);
+        CloseGameFile(openFile);
     }
-    if (!local_Ch) {
-        func_0069058E((S_00428FFC_mC *)local_8g);
-        local_8g = 0;
+    if (!oneIsLoaded) {
+        FreeAnimation((int)animation);
+        animation = 0;
     }
-    return local_8g;
+    return animation;
 }
 
-/* @draft 0x00690A46 ff7 func_00690A46 */
-S_006908CE_m8 *func_00690A46(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Loads an animation file from the default place.
+ * HOW: Reads it with cleared file settings.
+ * Entry: the path.
+ * Exit: returns the animation, or 0. */
+/* @implements 0x00690A46 ff7 LoadAnimationByName */
+SkeletonAnimation *LoadAnimationByName(void *path)
 {
-    int local_10m[4];
+    int settings[4];
 
-    func_0067D5E6(0, (int *)(int)local_10m);
-    return func_006908CE((S_0067D642_8 *)(int)local_10m, arg0);
+    InitFileSettings(0, settings);
+    return LoadAnimation((GraphicsLoadOptions *)settings, path);
 }
 
-/* @draft 0x00690A6E ff7 func_00690A6E */
-int func_00690A6E(S_00428FFC_mC *arg0, char *arg1)
+/* WHAT IT DOES: Writes an animation to a binary file, if the conversion of source files is on.
+ * HOW: Writes the head and the numbers of all frames.
+ * Entry: the animation, the path.
+ * Exit: returns 1 if it was written or the conversion is off, else 0. */
+/* @implements 0x00690A6E ff7 SaveAnimation */
+int SaveAnimation(SkeletonAnimation *animation, char *path)
 {
-    S_00428FFC_mC *local_8a;
-    int local_4i;
+    WrittenGameFile *file;
+    int isDone;
 
-    if (func_00673C50()) {
-        local_4i = 0;
-        if (arg0 && func_0069055E((S_006908CE_m8 *)arg0) > 0) {
-            local_8a = func_0067DB47(3, (S_00428FFC_mC *)arg1);
-            if (local_8a) {
-                if (func_0067DC95(36, (int)arg0, (S_0067DC95_10 *)local_8a) && func_0067DC95(func_0069055E((S_006908CE_m8 *)arg0), *(int *)((char *)arg0 + 16), (S_0067DC95_10 *)local_8a)) {
-                    local_4i = 1;
+    if (GetSourceConversion()) {
+        isDone = 0;
+        if (animation && GetAnimationDataSize(animation) > 0) {
+            file = (WrittenGameFile *)OpenGameFile(3, path);
+            if (file) {
+                if (WriteGameFile(36, (int)animation, file) && WriteGameFile(GetAnimationDataSize(animation), *(int *)((char *)animation + 16), file)) {
+                    isDone = 1;
                 }
-                func_0067D601(local_8a);
+                CloseGameFile(file);
             }
         }
     } else {
-        local_4i = 1;
+        isDone = 1;
     }
-    return local_4i;
+    return isDone;
 }
 
-/* @draft 0x00690B12 ff7 func_00690B12 */
-void func_00690B12(float arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Scales the root positions of all frames of an animation.
+ * HOW: Multiplies the three numbers by the factor.
+ * Entry: the factor, the animation or 0.
+ * Exit: nothing. */
+/* @implements 0x00690B12 ff7 ScaleAnimation */
+void ScaleAnimation(float factor, int animation)
 {
-    int local_4i;
+    int i;
 
-    if (arg1) {
-        for (local_4i = 0; local_4i < *(int *)((char *)arg1 + 4); local_4i++) {
-            *(float *)((char *)*(int *)((char *)*(int *)((char *)arg1 + 20) + local_4i * 8) + 12) *= arg0;
-            *(float *)((char *)*(int *)((char *)*(int *)((char *)arg1 + 20) + local_4i * 8) + 16) *= arg0;
-            *(float *)((char *)*(int *)((char *)*(int *)((char *)arg1 + 20) + local_4i * 8) + 20) *= arg0;
+    if (animation) {
+        for (i = 0; i < *(int *)((char *)animation + 4); i++) {
+            *(float *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + i * 8) + 12) *= factor;
+            *(float *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + i * 8) + 16) *= factor;
+            *(float *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + i * 8) + 20) *= factor;
         }
     }
 }
 
-/* WHAT IT DOES: Finds which keyword stands on a line of a text file.
+/* WHAT IT DOES: Finds which keyword stands on a line of a skeleton or animation text file.
  * HOW: Compares the line with the 15 keywords of a table, in order.
  * Entry: number of the line, the file's lines.
  * Exit: returns the keyword's number, 1 to 15, or 0 if the line is none of them. */
-/* @implements 0x00690BA6 ff7 func_00690BA6 */
+/* @implements 0x00690BA6 ff7 FindModelKeyword */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00690BA6(int arg0, int arg1)
+int FindModelKeyword(int line, int textFile)
 {
     int i;
     int result;
 
     result = 0;
     for (i = 1; i < 16; i++) {
-        if (!strcmp(D_00906860[i], ((char **)((S_006AC677_m1C *)arg1)->f04)[arg0])) {
+        if (!strcmp(modelKeywords[i], ((char **)((TokenFile *)textFile)->tokens)[line])) {
             result = i;
             break;
         }
@@ -919,312 +1008,335 @@ int func_00690BA6(int arg0, int arg1)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00690C4C ff7 func_00690C4C */
-int func_00690C4C(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Reads an animation text file and saves it as a binary one.
+ * HOW: The header block says how many entries follow: frames, bones, order of the axes and the
+ *      steps of a full turn, 256 if not given. The block of the root has a line of numbers for
+ *      each of position x, y, z and angle x, y, z, one number a frame; each bone has its name
+ *      and up to three lines of angles. Angles are turned into degrees by the steps of a turn.
+ *      The number of bones is not set before the header is read, so a file without it uses what
+ *      is on the stack.
+ * Entry: path of the text file, path of the binary file.
+ * Exit: returns 1 if it was saved, or if the conversion of source files is off, else 0. */
+/* @implements 0x00690C4C ff7 ConvertAnimationText */
+int ConvertAnimationText(PathBuffer *textPath, void *savedPath)
 {
-    int local_204m[50];
-    float local_13Ca;
-    int local_138n[50];
-    int local_70;
-    int local_6Cj;
-    int local_68h;
-    int local_64h;
-    int local_60e;
-    int local_5Ch;
-    u8 local_58f;
-    S_006AC677_m1C *local_54f;
-    float local_50c;
-    float local_4Cf;
-    float local_48d;
-    int local_44d;
-    int local_40b;
-    int local_3Ce;
-    int local_38b;
-    float local_34c;
-    s8 *local_30p;
-    S_00428FFC_mC *local_2Cc;
-    int local_28a;
-    S_00428FFC_mC *local_24a;
-    float local_20n;
-    float local_1Ca;
-    float local_18o;
-    float local_14o;
-    float local_10l;
-    float local_Ck;
-    S_00428FFC_mC *local_8i;
-    S_00428FFC_mC *local_4i;
+    int failMessageUsed[50];
+    float oneAngleValue;
+    int myTraceText[50];
+    int inBoneValue;
+    int inRoot;
+    int onePart;
+    int axisCur;
+    int tracesNow;
+    int lineIndexNow;
+    u8 axisOrder;
+    TokenFile *textFile;
+    float boneTurnX;
+    float boneTurnY;
+    float boneTurnZ;
+    int oneBoneIndex;
+    int thisHeaderEntry;
+    int keyword;
+    int ownFrameIndex;
+    float stepsPerTurn;
+    s8 *orderTextAt;
+    int boneTotal;
+    int isSaved;
+    int animation;
+    float oneRootAngleX;
+    float curRootAngleY;
+    float ownRootAngleZ;
+    float rootPlaceX;
+    float rootYHere;
+    float rootPlaceZ;
+    int entryCountHeld;
+    int frameCountWord;
 
-    local_60e = 0;
-    if (func_00673C50()) {
-        local_28a = 0;
-        local_4i = 0;
-        local_34c = 256.0f;
-        local_54f = func_006AC88E(0, arg0);
-        if (local_54f) {
-            local_5Ch = 0;
-            local_8i = 0;
-            while (local_5Ch < local_54f->f00) {
-                local_3Ce = func_00690BA6(local_5Ch, (int)local_54f);
-                local_5Ch++;
-                if (local_3Ce == 1) {
-                    local_8i = func_006AC8BA(local_5Ch, local_54f);
-                    local_5Ch++;
+    tracesNow = 0;
+    if (GetSourceConversion()) {
+        isSaved = 0;
+        frameCountWord = 0;
+        stepsPerTurn = 256.0f;
+        textFile = LoadTokenFile(0, textPath);
+        if (textFile) {
+            lineIndexNow = 0;
+            entryCountHeld = 0;
+            while (lineIndexNow < textFile->tokenCount) {
+                keyword = FindModelKeyword(lineIndexNow, (int)textFile);
+                lineIndexNow++;
+                if (keyword == 1) {
+                    entryCountHeld = (int)GetTokenWholeNumber(lineIndexNow, textFile);
+                    lineIndexNow++;
                     break;
                 }
             }
-            if ((int)local_8i > 0) {
-                for (local_40b = 0; local_40b < (int)local_8i; local_40b++) {
-                    local_3Ce = func_00690BA6(local_5Ch, (int)local_54f);
-                    local_5Ch++;
-                    switch (local_3Ce) {
+            if (entryCountHeld > 0) {
+                for (thisHeaderEntry = 0; thisHeaderEntry < entryCountHeld; thisHeaderEntry++) {
+                    keyword = FindModelKeyword(lineIndexNow, (int)textFile);
+                    lineIndexNow++;
+                    switch (keyword) {
                     case 1:
-                        local_8i = func_006AC8BA(local_5Ch, local_54f);
+                        entryCountHeld = (int)GetTokenWholeNumber(lineIndexNow, textFile);
                         break;
                     case 4:
-                        local_4i = func_006AC8BA(local_5Ch, local_54f);
+                        frameCountWord = (int)GetTokenWholeNumber(lineIndexNow, textFile);
                         break;
                     case 5:
-                        local_2Cc = func_006AC8BA(local_5Ch, local_54f);
+                        boneTotal = (int)GetTokenWholeNumber(lineIndexNow, textFile);
                         break;
                     case 6:
-                        local_30p = (s8 *)local_54f->f04[local_5Ch];
-                        *(int *)&local_58f = 0;
-                        for (local_64h = 0; local_64h < 3; local_64h++) {
-                            switch (local_30p[local_64h]) {
+                        orderTextAt = (s8 *)textFile->tokens[lineIndexNow];
+                        *(int *)&axisOrder = 0;
+                        for (axisCur = 0; axisCur < 3; axisCur++) {
+                            switch (orderTextAt[axisCur]) {
                             case 88:
                             case 120:
-                                *(u8 *)((char *)&local_58f + local_64h) = 0;
+                                *(u8 *)((char *)&axisOrder + axisCur) = 0;
                                 break;
                             case 89:
                             case 121:
-                                *(u8 *)((char *)&local_58f + local_64h) = 1;
+                                *(u8 *)((char *)&axisOrder + axisCur) = 1;
                                 break;
                             case 90:
                             case 122:
-                                *(u8 *)((char *)&local_58f + local_64h) = 2;
+                                *(u8 *)((char *)&axisOrder + axisCur) = 2;
                             }
                         }
                         break;
                     case 7:
-                        local_34c = func_006AC8FA(local_5Ch, local_54f);
+                        stepsPerTurn = GetTokenFloat(lineIndexNow, textFile);
                     }
-                    local_5Ch++;
+                    lineIndexNow++;
                 }
-                if ((int)local_4i > 0 && ((int)local_2Cc >= 0 && local_34c > 0.0f)) {
-                    local_24a = func_00690603(local_4i, local_2Cc, *(int *)&local_58f);
-                    if (local_24a) {
-                        local_6Cj = 1;
-                        local_3Ce = func_00690BA6(local_5Ch, (int)local_54f);
-                        if (local_3Ce == 9) {
-                            local_5Ch++;
+                if (frameCountWord > 0 && (boneTotal >= 0 && stepsPerTurn > 0.0f)) {
+                    animation = (int)CreateAnimation(frameCountWord, boneTotal, *(int *)&axisOrder);
+                    if (animation) {
+                        inRoot = 1;
+                        keyword = FindModelKeyword(lineIndexNow, (int)textFile);
+                        if (keyword == 9) {
+                            lineIndexNow++;
                         } else {
-                            local_6Cj = 0;
+                            inRoot = 0;
                         }
-                        while (local_6Cj && local_5Ch < local_54f->f00) {
-                            local_3Ce = func_00690BA6(local_5Ch, (int)local_54f);
-                            local_5Ch++;
-                            switch (local_3Ce) {
+                        while (inRoot && lineIndexNow < textFile->tokenCount) {
+                            keyword = FindModelKeyword(lineIndexNow, (int)textFile);
+                            lineIndexNow++;
+                            switch (keyword) {
                             case 10:
-                                local_68h = 0;
+                                onePart = 0;
                                 break;
                             case 11:
-                                local_68h = 1;
+                                onePart = 1;
                                 break;
                             case 12:
-                                local_68h = 2;
+                                onePart = 2;
                                 break;
                             case 13:
-                                local_68h = 3;
+                                onePart = 3;
                                 break;
                             case 14:
-                                local_68h = 4;
+                                onePart = 4;
                                 break;
                             case 15:
-                                local_68h = 5;
+                                onePart = 5;
                                 break;
                             default:
-                                local_6Cj = 0;
-                                local_5Ch--;
+                                inRoot = 0;
+                                lineIndexNow--;
                             }
-                            if (local_6Cj) {
-                                for (local_38b = 0; local_38b < (int)local_4i; local_38b++) {
-                                    switch (local_68h) {
+                            if (inRoot) {
+                                for (ownFrameIndex = 0; ownFrameIndex < frameCountWord; ownFrameIndex++) {
+                                    switch (onePart) {
                                     case 0:
-                                        local_14o = func_006AC8FA(local_5Ch, local_54f);
+                                        rootPlaceX = GetTokenFloat(lineIndexNow, textFile);
                                         break;
                                     case 1:
-                                        local_10l = func_006AC8FA(local_5Ch, local_54f);
+                                        rootYHere = GetTokenFloat(lineIndexNow, textFile);
                                         break;
                                     case 2:
-                                        local_Ck = func_006AC8FA(local_5Ch, local_54f);
+                                        rootPlaceZ = GetTokenFloat(lineIndexNow, textFile);
                                         break;
                                     case 3:
-                                        local_20n = func_006AC8FA(local_5Ch, local_54f);
-                                        local_20n = local_20n / local_34c * 360.0f;
+                                        oneRootAngleX = GetTokenFloat(lineIndexNow, textFile);
+                                        oneRootAngleX = oneRootAngleX / stepsPerTurn * 360.0f;
                                         break;
                                     case 4:
-                                        local_1Ca = func_006AC8FA(local_5Ch, local_54f);
-                                        local_1Ca = local_1Ca / local_34c * 360.0f;
+                                        curRootAngleY = GetTokenFloat(lineIndexNow, textFile);
+                                        curRootAngleY = curRootAngleY / stepsPerTurn * 360.0f;
                                         break;
                                     case 5:
-                                        local_18o = func_006AC8FA(local_5Ch, local_54f);
-                                        local_18o = local_18o / local_34c * 360.0f;
+                                        ownRootAngleZ = GetTokenFloat(lineIndexNow, textFile);
+                                        ownRootAngleZ = ownRootAngleZ / stepsPerTurn * 360.0f;
                                     }
-                                    func_00690720(local_68h, local_38b, (S_00690720_10 *)(int)&local_20n, local_24a);
-                                    local_5Ch++;
+                                    SetAnimationRoot(onePart, ownFrameIndex, (AnimationRoot *)&oneRootAngleX, animation);
+                                    lineIndexNow++;
                                 }
                             }
                         }
-                        for (local_44d = 0; local_44d < (int)local_2Cc; local_44d++) {
-                            if (local_60e) {
-                                sprintf((int)local_138n, (int)D_00906BB0, local_44d, local_54f->f04[local_5Ch]);
-                                OutputDebugStringA((int)local_138n);
+                        for (oneBoneIndex = 0; oneBoneIndex < boneTotal; oneBoneIndex++) {
+                            if (tracesNow) {
+                                sprintf((int)myTraceText, (int)boneTraceText, oneBoneIndex, textFile->tokens[lineIndexNow]);
+                                OutputDebugStringA((int)myTraceText);
                             }
-                            local_5Ch++;
-                            local_70 = 1;
-                            while (local_70 && local_5Ch < local_54f->f00) {
-                                local_3Ce = func_00690BA6(local_5Ch, (int)local_54f);
-                                local_5Ch++;
-                                switch (local_3Ce) {
+                            lineIndexNow++;
+                            inBoneValue = 1;
+                            while (inBoneValue && lineIndexNow < textFile->tokenCount) {
+                                keyword = FindModelKeyword(lineIndexNow, (int)textFile);
+                                lineIndexNow++;
+                                switch (keyword) {
                                 case 13:
-                                    local_68h = 0;
+                                    onePart = 0;
                                     break;
                                 case 14:
-                                    local_68h = 1;
+                                    onePart = 1;
                                     break;
                                 case 15:
-                                    local_68h = 2;
+                                    onePart = 2;
                                     break;
                                 default:
-                                    local_70 = 0;
-                                    local_5Ch--;
+                                    inBoneValue = 0;
+                                    lineIndexNow--;
                                 }
-                                if (local_70) {
-                                    for (local_38b = 0; local_38b < (int)local_4i; local_38b++) {
-                                        switch (local_68h) {
+                                if (inBoneValue) {
+                                    for (ownFrameIndex = 0; ownFrameIndex < frameCountWord; ownFrameIndex++) {
+                                        switch (onePart) {
                                         case 0:
-                                            local_13Ca = func_006AC8FA(local_5Ch, local_54f);
-                                            local_50c = local_13Ca / local_34c * 360.0f;
+                                            oneAngleValue = GetTokenFloat(lineIndexNow, textFile);
+                                            boneTurnX = oneAngleValue / stepsPerTurn * 360.0f;
                                             break;
                                         case 1:
-                                            local_13Ca = func_006AC8FA(local_5Ch, local_54f);
-                                            local_4Cf = local_13Ca / local_34c * 360.0f;
+                                            oneAngleValue = GetTokenFloat(lineIndexNow, textFile);
+                                            boneTurnY = oneAngleValue / stepsPerTurn * 360.0f;
                                             break;
                                         case 2:
-                                            local_13Ca = func_006AC8FA(local_5Ch, local_54f);
-                                            local_48d = local_13Ca / local_34c * 360.0f;
+                                            oneAngleValue = GetTokenFloat(lineIndexNow, textFile);
+                                            boneTurnZ = oneAngleValue / stepsPerTurn * 360.0f;
                                         }
-                                        func_0069080D(local_68h, local_38b, local_44d, (S_0069080D_14 *)(int)&local_50c, local_24a);
-                                        local_5Ch++;
+                                        SetAnimationBone(onePart, ownFrameIndex, oneBoneIndex, (AnimationVector *)&boneTurnX, animation);
+                                        lineIndexNow++;
                                     }
                                 }
                             }
                         }
-                        if (func_00690A6E(local_24a, (char *)arg1)) {
-                            local_28a = 1;
+                        if (SaveAnimation((SkeletonAnimation *)animation, (char *)savedPath)) {
+                            isSaved = 1;
                         }
-                        func_0069058E(local_24a);
+                        FreeAnimation(animation);
                     }
-                } else if (local_34c <= 0.0f) {
-                    func_006648F0("INVALID ANIMATION DEGREE RESOLUTION \n");
+                } else if (stepsPerTurn <= 0.0f) {
+                    LogText("INVALID ANIMATION DEGREE RESOLUTION \n");
                 }
             }
-            func_006AC62D(local_54f);
+            FreeTokenFile(textFile);
         } else {
-            sprintf((int)local_204m, (int)"ERROR: COULD NOT LOAD ANIMATION FILE %s\n", (int)arg0);
-            func_006648F0((char *)(int)local_204m);
+            sprintf((int)failMessageUsed, (int)"ERROR: COULD NOT LOAD ANIMATION FILE %s\n", (int)textPath);
+            LogText((char *)failMessageUsed);
         }
     } else {
-        local_28a = 1;
+        isSaved = 1;
     }
-    return local_28a;
+    return isSaved;
 }
 
-/* @draft 0x00691385 ff7 func_00691385 */
-void func_00691385(int arg0, int *arg1)
+/* WHAT IT DOES: Frees a table of texts and the texts in it.
+ * HOW: Frees each text and clears its place, then frees the table.
+ * Entry: number of texts, the table or 0.
+ * Exit: nothing. */
+/* @implements 0x00691385 ff7 FreeTextTable */
+void FreeTextTable(int textCount, int *texts)
 {
-    int local_4i;
+    int i;
 
-    if (arg1) {
-        for (local_4i = 0; local_4i < arg0; local_4i++) {
-            func_0065F610(arg1[local_4i], "C:\\lib\\src\\polygon\\plytopd.cpp", 0x6ed);
-            arg1[local_4i] = 0;
+    if (texts) {
+        for (i = 0; i < textCount; i++) {
+            FreeMemory(texts[i], "C:\\lib\\src\\polygon\\plytopd.cpp", 0x6ed);
+            texts[i] = 0;
         }
-        func_0065F610((int)arg1, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x6f1);
+        FreeMemory((int)texts, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x6f1);
     }
 }
 
-/* @draft 0x006913EE ff7 func_006913EE */
-void func_006913EE(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Frees a skeleton with its bones and models.
+ * HOW: Frees the command list, then for each bone the models of its parts, the names of the
+ *      parts and the two names of the bone. The models are freed only if the skeleton was
+ *      prepared with a graphics record.
+ * Entry: the skeleton or 0.
+ * Exit: nothing. */
+/* @implements 0x006913EE ff7 FreeSkeleton */
+void FreeSkeleton(Skeleton *skeleton)
 {
-    S_006913EE_m10 *local_10i;
-    int local_Cd;
-    int local_8e;
-    S_006913EE_m4 *local_4i;
+    FreedBonePart *part;
+    int thePartIndex;
+    int boneIndex;
+    FreedBone *bone;
 
-    if (arg0) {
-        func_00699831((S_00698356_m4 *)((int)arg0 + 28));
-        local_4i = (S_006913EE_m4 *)*(int *)((char *)arg0 + 20);
-        if (*(int *)((char *)arg0 + 20)) {
-            for (local_8e = 0; local_8e < *(int *)((char *)arg0 + 16); local_8e++) {
-                if (local_4i->f18) {
-                    local_10i = local_4i->f18;
-                    for (local_Cd = 0; local_Cd < local_4i->f10; local_Cd++) {
-                        if (arg0->f20) {
-                            func_00673D8D(local_10i->f04, (S_0040AA70_m8 *)arg0->f20);
-                            local_10i->f04 = 0;
+    if (skeleton) {
+        FreeLinkedListAt((GraphicsState *)((int)skeleton + 28));
+        bone = (FreedBone *)*(int *)((char *)skeleton + 20);
+        if (*(int *)((char *)skeleton + 20)) {
+            for (boneIndex = 0; boneIndex < *(int *)((char *)skeleton + 16); boneIndex++) {
+                if (bone->parts) {
+                    part = bone->parts;
+                    for (thePartIndex = 0; thePartIndex < bone->partCount; thePartIndex++) {
+                        if (skeleton->graphics) {
+                            FreeModel(part->model, (GraphicsState *)skeleton->graphics);
+                            part->model = 0;
                         }
-                        local_10i++;
+                        part++;
                     }
-                    func_0065F610((int)local_4i->f18, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x717);
+                    FreeMemory((int)bone->parts, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x717);
                 }
-                func_00691385(local_4i->f10, local_4i->f14);
-                func_0065F610(local_4i->f04, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x71b);
-                func_0065F610(local_4i->f00, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x71c);
-                local_4i++;
+                FreeTextTable(bone->partCount, bone->partNames);
+                FreeMemory(bone->parentName, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x71b);
+                FreeMemory(bone->name, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x71c);
+                bone++;
             }
-            func_0065F610(*(int *)((char *)arg0 + 20), "C:\\lib\\src\\polygon\\plytopd.cpp", 0x721);
+            FreeMemory(*(int *)((char *)skeleton + 20), "C:\\lib\\src\\polygon\\plytopd.cpp", 0x721);
         }
-        func_0065F610((int)arg0, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x724);
+        FreeMemory((int)skeleton, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x724);
     }
 }
 
-/* @draft 0x00691548 ff7 func_00691548 */
-S_00428FFC_mC *func_00691548(int arg0)
+/* WHAT IT DOES: Makes a skeleton with room for a number of bones.
+ * HOW: Allocates the record of 168 bytes and a cleared table with 28 bytes for each bone.
+ * Entry: number of bones.
+ * Exit: returns the skeleton, or 0. */
+/* @implements 0x00691548 ff7 CreateSkeleton */
+Skeleton *CreateSkeleton(int boneCount)
 {
-    int local_8a;
-    S_00691548_m4 *local_4i;
+    int hasFailed;
+    Skeleton *skeleton;
 
-    local_8a = 1;
-    local_4i = (S_00691548_m4 *)func_0065FA29(1, 168, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x72e);
-    if (local_4i) {
-        local_4i->f00 = 1;
-        local_4i->f04 = 1;
-        local_4i->f10 = arg0;
-        local_4i->f14 = func_0065FA29(arg0, 28, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x737);
-        if (local_4i->f14) {
-            local_8a = 0;
+    hasFailed = 1;
+    skeleton = (Skeleton *)AllocateClearedMemory(1, 168, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x72e);
+    if (skeleton) {
+        skeleton->version = 1;
+        *(int *)&skeleton->isActive = 1;
+        skeleton->boneCount = boneCount;
+        skeleton->bones = (SkeletonPartsBone *)AllocateClearedMemory(boneCount, 28, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x737);
+        if (skeleton->bones) {
+            hasFailed = 0;
         }
     }
-    if (local_8a) {
-        func_006913EE((S_00428FFC_mC *)local_4i);
-        local_4i = 0;
+    if (hasFailed) {
+        FreeSkeleton(skeleton);
+        skeleton = 0;
     }
-    return (S_00428FFC_mC *)local_4i;
+    return skeleton;
 }
 
 /* WHAT IT DOES: Reads a skeleton from its text file.
- * HOW: Goes to the directory if one is given and reads the lines. The header block says how
- * many entries follow, and one of them gives the count of bones; 0 counts as 1. Each bone then
- * has a name, a parent name, a length, whose sign is turned round, and a count of parts with
- * one name each. In the end each parent name is looked up and its number is kept, -1 for the
- * root. The count of bones is not set before the search for it, so a file without one uses
- * what is on the stack.
- * Entry: directory record, directory or 0, name of the file.
- * Exit: returns the skeleton, or 0 if it could not be read. The old directory is set again. */
-/* @implements 0x006915E1 ff7 func_006915E1 */
+ * HOW: Goes to the folder if one is given and reads the lines. The header block says how many
+ *      entries follow, and one of them gives the count of bones; 0 counts as 1. Each bone then
+ *      has a name, a parent name, a length, whose sign is turned round, and a count of parts
+ *      with one name each. In the end each parent name is looked up and its number is kept, -1
+ *      for the root. The count of bones is not set before the search for it, so a file without
+ *      one uses what is on the stack.
+ * Entry: the file settings, folder or 0, name of the file.
+ * Exit: returns the skeleton, or 0 if it could not be read. The old folder is set again. */
+/* @implements 0x006915E1 ff7 LoadSkeletonText */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_006915E1(int arg0, int arg1, int arg2)
+int LoadSkeletonText(int settings, int folder, int fileName)
 {
     SkeletonBone *candidate;
     int k;
@@ -1233,49 +1345,49 @@ int func_006915E1(int arg0, int arg1, int arg2)
     int current_row;
     int aborted;
     u8 old_directory[200];
-    S_006AC677_m1C *parser;
+    TokenFile *parser;
     int i;
     int key;
-    Skeleton *skel;
+    PlySkeleton *skel;
     int changed;
     int joint_count;
     int entries;
 
     skel = 0;
     changed = 0;
-    if (arg1) {
-        changed = func_0068E8DD((S_0067D642_8 *)arg0, (s8 *)arg1, old_directory);
+    if (folder) {
+        changed = ChangeFileDirectory((GraphicsLoadOptions *)settings, (s8 *)folder, old_directory);
     }
     aborted = 1;
-    parser = func_006AC677((int)func_0068E9C7, (S_0067D642_8 *)arg0, (S_00428FFC_mC *)arg2);
+    parser = LoadTokenFileWithSettings((int)BlankTextComments, (GraphicsLoadOptions *)settings, (void *)fileName);
     if (parser) {
         current_row = 0;
         entries = 0;
-        while (current_row < parser->f00) {
-            key = func_00690BA6(current_row, (int)parser);
+        while (current_row < parser->tokenCount) {
+            key = FindModelKeyword(current_row, (int)parser);
             current_row++;
             if (key == 1) {
-                entries = (int)func_006AC8BA(current_row, parser);
+                entries = (int)GetTokenWholeNumber(current_row, parser);
                 current_row++;
                 break;
             }
         }
         if (entries > 0) {
             for (i = 0; i < entries; i++) {
-                key = func_00690BA6(current_row, (int)parser);
+                key = FindModelKeyword(current_row, (int)parser);
                 current_row++;
                 switch (key) {
                 case 1:
-                    entries = (int)func_006AC8BA(current_row, parser);
+                    entries = (int)GetTokenWholeNumber(current_row, parser);
                     break;
                 case 5:
-                    joint_count = (int)func_006AC8BA(current_row, parser);
+                    joint_count = (int)GetTokenWholeNumber(current_row, parser);
                     if (!joint_count) {
                         joint_count = 1;
                     }
                     break;
                 case 8:
-                    joint_count = (int)func_006AC8BA(current_row, parser);
+                    joint_count = (int)GetTokenWholeNumber(current_row, parser);
                     if (!joint_count) {
                         joint_count = 1;
                     }
@@ -1283,26 +1395,26 @@ int func_006915E1(int arg0, int arg1, int arg2)
                 current_row++;
             }
             if (joint_count > 0) {
-                skel = (Skeleton *)func_00691548(joint_count);
+                skel = (PlySkeleton *)CreateSkeleton(joint_count);
                 if (skel) {
                     aborted = 0;
                     limb = skel->bones;
                     for (i = 0; i < joint_count; i++) {
-                        limb->name = (s8 *)func_0065FE14(func_006AC93A(current_row, parser));
+                        limb->name = (s8 *)DuplicateString(GetTokenText(current_row, parser));
                         current_row++;
-                        limb->parent_name = (s8 *)func_0065FE14(func_006AC93A(current_row, parser));
+                        limb->parent_name = (s8 *)DuplicateString(GetTokenText(current_row, parser));
                         current_row++;
-                        limb->length = func_006AC8FA(current_row, parser);
+                        limb->length = GetTokenFloat(current_row, parser);
                         limb->length = -limb->length;
                         current_row++;
-                        limb->piece_count = (int)func_006AC8BA(current_row, parser);
+                        limb->piece_count = (int)GetTokenWholeNumber(current_row, parser);
                         current_row++;
                         if (limb->piece_count > 0) {
-                            limb->pieces = (BonePiece *)func_0065FA29(limb->piece_count, 8, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x7bc);
-                            limb->piece_names = (s8 **)func_0065FA29(limb->piece_count, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x7bd);
+                            limb->pieces = (BonePiece *)AllocateClearedMemory(limb->piece_count, 8, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x7bc);
+                            limb->piece_names = (s8 **)AllocateClearedMemory(limb->piece_count, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x7bd);
                             if (limb->pieces && limb->piece_names) {
                                 for (j = 0; j < limb->piece_count; j++) {
-                                    limb->piece_names[j] = (s8 *)func_0065FE14(func_006AC93A(current_row, parser));
+                                    limb->piece_names[j] = (s8 *)DuplicateString(GetTokenText(current_row, parser));
                                     current_row++;
                                 }
                             } else {
@@ -1314,12 +1426,12 @@ int func_006915E1(int arg0, int arg1, int arg2)
                     }
                     limb = skel->bones;
                     for (i = 0; i < joint_count; i++) {
-                        if (!strcmp((char *)limb->parent_name, D_009068A0)) {
+                        if (!strcmp((const char *)limb->parent_name, (const char *)rootBoneName)) {
                             limb->parent = -1;
                         } else {
                             candidate = skel->bones;
                             for (k = 0; k < joint_count; k++) {
-                                if (!strcmp((char *)limb->parent_name, (char *)candidate->name)) {
+                                if (!strcmp((const char *)limb->parent_name, (const char *)candidate->name)) {
                                     limb->parent = k;
                                     break;
                                 }
@@ -1331,37 +1443,41 @@ int func_006915E1(int arg0, int arg1, int arg2)
                 }
             }
         }
-        func_006AC62D(parser);
+        FreeTokenFile(parser);
     }
     if (aborted) {
-        func_006913EE((S_00428FFC_mC *)skel);
+        FreeSkeleton((Skeleton *)skel);
         skel = 0;
     }
-    if (arg1 && changed) {
-        func_0068E8DD((S_0067D642_8 *)arg0, (s8 *)old_directory, 0);
+    if (folder && changed) {
+        ChangeFileDirectory((GraphicsLoadOptions *)settings, (s8 *)old_directory, 0);
     }
     return (int)skel;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00691BF5 ff7 func_00691BF5 */
-S_00428FFC_mC *func_00691BF5(int arg0, int arg1)
+/* WHAT IT DOES: Reads a skeleton text file from the default place.
+ * HOW: Reads it with cleared file settings.
+ * Entry: folder or 0, name of the file.
+ * Exit: returns the skeleton, or 0. */
+/* @implements 0x00691BF5 ff7 LoadSkeletonByName */
+int LoadSkeletonByName(int folder, int fileName)
 {
-    int local_10m[4];
+    int settings[4];
 
-    func_0067D5E6(0, (int *)(int)local_10m);
-    return (S_00428FFC_mC *)func_006915E1((int)local_10m, arg0, arg1);
+    InitFileSettings(0, settings);
+    return LoadSkeletonText((int)settings, folder, fileName);
 }
 
 /* WHAT IT DOES: Writes the matrix stack commands for all bones below one bone.
- * HOW: Looks for the bones whose parent is the one given, by name if both names are known,
- * else by number. For each it adds a push command, calls itself for the bones below, and adds
- * a pop command. A trace is printed if the skeleton asks for it.
+ * HOW: Looks for the bones whose parent is the one given, by name if both names are known, else
+ *      by number. For each it adds a push command, calls itself for the bones below, and adds a
+ *      pop command. A trace is printed if the skeleton asks for it.
  * Entry: number of the bone, the skeleton.
  * Exit: returns 1 if the bone has any bones below it, else 0. */
-/* @implements 0x00691C21 ff7 func_00691C21 */
+/* @implements 0x00691C21 ff7 AddChildBoneCommands */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00691C21(int arg0, int arg1)
+int AddChildBoneCommands(int parentIndex, int skeleton)
 {
     int is_match;
     SkeletonBone *parent;
@@ -1372,45 +1488,45 @@ int func_00691C21(int arg0, int arg1)
     int result;
 
     result = 0;
-    if (arg1) {
-        bone = ((Skeleton *)arg1)->bones;
-        parent = &((Skeleton *)arg1)->bones[arg0];
-        for (bone_index = 0; bone_index < ((Skeleton *)arg1)->bone_count; bone_index++) {
+    if (skeleton) {
+        bone = ((PlySkeleton *)skeleton)->bones;
+        parent = &((PlySkeleton *)skeleton)->bones[parentIndex];
+        for (bone_index = 0; bone_index < ((PlySkeleton *)skeleton)->bone_count; bone_index++) {
             is_match = 0;
             if (bone->parent_name && parent->name) {
-                if (!strcmp((char *)bone->parent_name, (char *)parent->name)) {
+                if (!strcmp((const char *)bone->parent_name, (const char *)parent->name)) {
                     is_match = 1;
                 }
-            } else if (bone->parent == arg0) {
+            } else if (bone->parent == parentIndex) {
                 is_match = 1;
             }
             if (is_match) {
-                if (((Skeleton *)arg1)->trace) {
+                if (((PlySkeleton *)skeleton)->trace) {
                     OutputDebugStringA((int)"PUSH \n");
                     if (bone->name) {
-                        sprintf((int)D_00DA4270, (int)"CHILD: %d %s \n", bone_index, (int)bone->name);
-                        OutputDebugStringA((int)D_00DA4270);
+                        sprintf((int)skeletonTraceText, (int)"CHILD: %d %s \n", bone_index, (int)bone->name);
+                        OutputDebugStringA((int)skeletonTraceText);
                     } else {
-                        sprintf((int)D_00DA4270, (int)"CHILD: %d \n", bone_index);
-                        OutputDebugStringA((int)D_00DA4270);
+                        sprintf((int)skeletonTraceText, (int)"CHILD: %d \n", bone_index);
+                        OutputDebugStringA((int)skeletonTraceText);
                     }
                 }
                 command.kind = 1;
                 command.bone = bone_index;
                 value = *(int *)&command;
-                func_006998CF(value, ((Skeleton *)arg1)->commands);
-                if (!func_00691C21(bone_index, arg1)) {
-                    if (((Skeleton *)arg1)->trace) {
+                AddListItemLast(value, (int)((PlySkeleton *)skeleton)->commands);
+                if (!AddChildBoneCommands(bone_index, skeleton)) {
+                    if (((PlySkeleton *)skeleton)->trace) {
                         OutputDebugStringA((int)"END \n");
                     }
                 }
-                if (((Skeleton *)arg1)->trace) {
+                if (((PlySkeleton *)skeleton)->trace) {
                     OutputDebugStringA((int)"POP \n");
                 }
                 command.kind = 2;
                 command.bone = bone_index;
                 value = *(int *)&command;
-                func_006998CF(value, ((Skeleton *)arg1)->commands);
+                AddListItemLast(value, (int)((PlySkeleton *)skeleton)->commands);
                 result = 1;
             }
             bone++;
@@ -1420,91 +1536,113 @@ int func_00691C21(int arg0, int arg1)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00691E1E ff7 func_00691E1E */
-void func_00691E1E(float arg0, S_00691E1E_C *arg1)
+/* WHAT IT DOES: Scales the lengths of all bones of a skeleton.
+ * HOW: Multiplies each length by the factor.
+ * Entry: the factor, the skeleton or 0.
+ * Exit: nothing. */
+/* @implements 0x00691E1E ff7 ScaleSkeletonBones */
+void ScaleSkeletonBones(float factor, Skeleton *skeleton)
 {
-    int local_4i;
+    int i;
 
-    if (arg1) {
-        for (local_4i = 0; local_4i < arg1->f10; local_4i++) {
-            arg1->f14[local_4i].f0C *= arg0;
+    if (skeleton) {
+        for (i = 0; i < skeleton->boneCount; i++) {
+            skeleton->bones[i].boneLength *= factor;
         }
     }
 }
 
-/* @draft 0x00691E6E ff7 func_00691E6E */
-void func_00691E6E(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Gives back the textures of all drawing states of a polygon set.
+ * HOW: Releases the texture of each state and clears its place.
+ * Entry: the polygon set or 0.
+ * Exit: nothing. */
+/* @implements 0x00691E6E ff7 ReleasePolygonTextures */
+void ReleasePolygonTextures(PolygonData *polygonData)
 {
-    S_00691E6E_m8 *local_8a;
-    int local_4i;
+    ReleasedRenderState *renderState;
+    int stateIndex;
 
-    if (arg0) {
-        for (local_4i = 0; local_4i < (int)arg0->f30; local_4i++) {
-            local_8a = (S_00691E6E_m8 *)((int)arg0->f68 + local_4i * 100);
-            if (local_8a) {
-                func_00686C65(local_8a->f14);
-                local_8a->f14 = 0;
+    if (polygonData) {
+        for (stateIndex = 0; stateIndex < polygonData->renderStateCount; stateIndex++) {
+            renderState = (ReleasedRenderState *)(polygonData->renderStates + stateIndex * 100);
+            if (renderState) {
+                ReleaseTexture((TextureOrDeviceCaps *)renderState->texture);
+                renderState->texture = 0;
             }
         }
     }
 }
 
-/* @draft 0x00691ECD ff7 func_00691ECD */
-void func_00691ECD(S_00691ECD_8 *arg0, S_00428FFC_mC *arg1, int arg2)
+/* WHAT IT DOES: Sets one blend mode for all drawing states of a polygon set.
+ * HOW: Takes the mode from the load options; 6 keeps the mode each state has.
+ * Entry: the load options from their driver bits on, the polygon set, one value that is not
+ *        used.
+ * Exit: nothing. */
+/* @implements 0x00691ECD ff7 SetPolygonBlendMode */
+void SetPolygonBlendMode(PolygonBlendOptions *blendOptions, BlendedPolygonData *polygonData, int unusedValue)
 {
-    S_00428FFC_mC *local_8a;
-    int local_4i;
+    RenderStateForm *renderState;
+    int stateIndex;
 
-    if (arg0 && arg1) {
-        for (local_4i = 0; local_4i < (int)arg1->f30; local_4i++) {
-            local_8a = (S_00428FFC_mC *)((int)arg1->f68 + local_4i * 100);
-            if (local_8a) {
-                func_00693383(1, arg0->f04, local_8a);
+    if (blendOptions && polygonData) {
+        for (stateIndex = 0; stateIndex < (int)polygonData->renderStateCount; stateIndex++) {
+            renderState = (RenderStateForm *)((int)polygonData->renderStates + stateIndex * 100);
+            if (renderState) {
+                SetStateBlendMode(1, (int)blendOptions->blendMode, renderState);
             }
         }
     }
 }
 
-/* @draft 0x00691F2E ff7 func_00691F2E */
-void func_00691F2E(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Gives the image of a texture the alpha and the blend mode of a drawing state.
+ * HOW: Copies the two values.
+ * Entry: the image, the state; nothing is done if one is 0.
+ * Exit: nothing. */
+/* @implements 0x00691F2E ff7 SetTextureBlend */
+void SetTextureBlend(TextureImage *image, RenderStateForm *renderState)
 {
-    if (arg0 && arg1) {
-        arg0->fC4 = arg1->f5C;
-        arg0->fC8 = arg1->f44;
+    if (image && renderState) {
+        image->blendAlpha = renderState->blendAlpha;
+        image->blendMode = renderState->blendMode;
     }
 }
 
-/* @draft 0x00691F5D ff7 func_00691F5D */
-void func_00691F5D(S_00673C7E_8 *arg0, S_00428FFC_mC *arg1, int *arg2, S_00428FFC_mC *arg3, S_0040AA70_m8 *arg4)
+/* WHAT IT DOES: Makes the textures for the drawing states of a polygon set.
+ * HOW: Each state that has a texture with a number in range gets one of its own, made from the
+ *      image with that number after the image has taken over the blend mode of the state.
+ * Entry: the load options, number of images, the images, the polygon set, the graphics record.
+ * Exit: the states hold their textures. */
+/* @implements 0x00691F5D ff7 MakePolygonTextures */
+void MakePolygonTextures(GraphicsLoadOptions *options, int imageCount, int *images, TexturedPolygonData *polygonData, GraphicsState *graphics)
 {
-    S_00428FFC_mC *local_Cb;
-    S_00428FFC_mC *local_8;
-    int local_4i;
+    TextureImage *image;
+    RenderStateForm *renderState;
+    int stateIndex;
 
-    if (arg3 && arg2) {
-        for (local_4i = 0; local_4i < (int)arg3->f30; local_4i++) {
-            local_8 = (S_00428FFC_mC *)((int)arg3->f68 + local_4i * 100);
-            if (local_8 && (*(int *)((char *)local_8 + 8) & 2 && *(int *)((char *)local_8 + 16) < (int)arg1)) {
-                local_Cb = (S_00428FFC_mC *)arg2[*(int *)((char *)local_8 + 16)];
-                func_00691F2E(local_Cb, local_8);
-                *(int *)((char *)local_8 + 20) = (int)func_006872AC(arg0, local_Cb, arg4);
+    if (polygonData && images) {
+        for (stateIndex = 0; stateIndex < (int)polygonData->renderStateCount; stateIndex++) {
+            renderState = (RenderStateForm *)((int)polygonData->renderStates + stateIndex * 100);
+            if (renderState && (*(int *)((char *)renderState + 8) & 2 && *(int *)((char *)renderState + 16) < imageCount)) {
+                image = (TextureImage *)images[*(int *)((char *)renderState + 16)];
+                SetTextureBlend(image, renderState);
+                *(int *)((char *)renderState + 20) = CreateTextureFromImage(options, image, graphics);
             }
         }
     }
 }
 
 /* WHAT IT DOES: Makes a skeleton ready to draw.
- * HOW: Uses default options if none are given. Counts the bones without a parent and scales
- * the skeleton. Then it lists the matrix stack commands, a push and a pop for each root with
- * the bones below in between, and loads the model of each part of each bone if the options ask
- * for it.
- * Entry: directory or 0, the skeleton, the options or 0, the graphics object.
- * Exit: the skeleton holds its command list and models. The old directory is set again. */
-/* @implements 0x00692002 ff7 func_00692002 */
+ * HOW: Uses default options if none are given. Counts the bones without a parent and scales the
+ *      skeleton. Then it lists the matrix stack commands, a push and a pop for each root with
+ *      the bones below in between, and loads the model of each part of each bone if the options
+ *      ask for it.
+ * Entry: folder or 0, the skeleton, the options or 0, the graphics record.
+ * Exit: the skeleton holds its command list and models. The old folder is set again. */
+/* @implements 0x00692002 ff7 PrepareSkeleton */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00692002(int arg0, int arg1, int arg2, int arg3)
+void PrepareSkeleton(int folder, int skeleton, int options, int graphics)
 {
-    S_00428FFC_mC *new_model;
+    int new_model;
     BonePiece *piece_entry;
     int m;
     char name[200];
@@ -1517,24 +1655,24 @@ void func_00692002(int arg0, int arg1, int arg2, int arg3)
     SkeletonBone *each_bone;
     int directory_set;
     int num_roots;
-    S_00673C7E_8 defaults;
+    GraphicsLoadOptions defaults;
 
-    if (!arg2) {
-        func_00673C7E(&defaults);
-        arg2 = (int)&defaults;
+    if (!options) {
+        InitLoadOptions(&defaults);
+        options = (int)&defaults;
     }
-    if (arg1) {
+    if (skeleton) {
         directory_set = 0;
-        if (arg0) {
-            directory_set = func_0068E8DD((S_0067D642_8 *)(arg2 + 64), (s8 *)arg0, old_directory);
+        if (folder) {
+            directory_set = ChangeFileDirectory((GraphicsLoadOptions *)(options + 64), (s8 *)folder, old_directory);
         }
-        ((Skeleton *)arg1)->f20 = arg3;
-        ((Skeleton *)arg1)->f0C = ((S_00673C7E_8 *)arg2)->f00;
+        ((PlySkeleton *)skeleton)->graphics = graphics;
+        ((PlySkeleton *)skeleton)->loadFlags = ((GraphicsLoadOptions *)options)->flags;
         num_roots = 0;
-        each_bone = ((Skeleton *)arg1)->bones;
-        for (i = 0; i < ((Skeleton *)arg1)->bone_count; i++) {
+        each_bone = ((PlySkeleton *)skeleton)->bones;
+        for (i = 0; i < ((PlySkeleton *)skeleton)->bone_count; i++) {
             if (each_bone->parent_name) {
-                if (!strcmp((char *)each_bone->parent_name, D_009068A0)) {
+                if (!strcmp((const char *)each_bone->parent_name, (const char *)rootBoneName)) {
                     num_roots++;
                 }
             } else if (each_bone->parent == -1) {
@@ -1542,24 +1680,24 @@ void func_00692002(int arg0, int arg1, int arg2, int arg3)
             }
             each_bone++;
         }
-        ((Skeleton *)arg1)->root_count = num_roots;
-        func_00691E1E(((S_00673C7E_8 *)arg2)->f38, (S_00691E1E_C *)arg1);
-        if (((Skeleton *)arg1)->root_count > 0) {
-            ((Skeleton *)arg1)->commands = func_006997B0(0);
-            if (((Skeleton *)arg1)->commands) {
+        ((PlySkeleton *)skeleton)->root_count = num_roots;
+        ScaleSkeletonBones(((GraphicsLoadOptions *)options)->scale, (Skeleton *)skeleton);
+        if (((PlySkeleton *)skeleton)->root_count > 0) {
+            ((PlySkeleton *)skeleton)->commands = MakeLinkedList(0);
+            if (((PlySkeleton *)skeleton)->commands) {
                 num_roots = 0;
-                each_bone = ((Skeleton *)arg1)->bones;
-                for (i = 0; i < ((Skeleton *)arg1)->bone_count; i++) {
+                each_bone = ((PlySkeleton *)skeleton)->bones;
+                for (i = 0; i < ((PlySkeleton *)skeleton)->bone_count; i++) {
                     no_parent = 0;
                     if (each_bone->parent_name) {
-                        if (!strcmp((char *)each_bone->parent_name, D_009068A0)) {
+                        if (!strcmp((const char *)each_bone->parent_name, (const char *)rootBoneName)) {
                             no_parent = 1;
                         }
                     } else if (each_bone->parent == -1) {
                         no_parent = 1;
                     }
                     if (no_parent) {
-                        if (((Skeleton *)arg1)->trace) {
+                        if (((PlySkeleton *)skeleton)->trace) {
                             if (each_bone->name) {
                                 sprintf((int)buffer, (int)"ROOT CHILD: %d %s \n", i, (int)each_bone->name);
                                 OutputDebugStringA((int)buffer);
@@ -1571,29 +1709,29 @@ void func_00692002(int arg0, int arg1, int arg2, int arg3)
                         matrix_command.kind = 1;
                         matrix_command.bone = i;
                         command_bits = *(int *)&matrix_command;
-                        func_006998CF(command_bits, ((Skeleton *)arg1)->commands);
-                        func_00691C21(i, arg1);
+                        AddListItemLast(command_bits, (int)((PlySkeleton *)skeleton)->commands);
+                        AddChildBoneCommands(i, skeleton);
                         matrix_command.kind = 2;
                         matrix_command.bone = i;
                         command_bits = *(int *)&matrix_command;
-                        func_006998CF(command_bits, ((Skeleton *)arg1)->commands);
+                        AddListItemLast(command_bits, (int)((PlySkeleton *)skeleton)->commands);
                         num_roots++;
                     }
                     each_bone++;
                 }
-                each_bone = ((Skeleton *)arg1)->bones;
-                for (i = 0; i < ((Skeleton *)arg1)->bone_count; i++) {
+                each_bone = ((PlySkeleton *)skeleton)->bones;
+                for (i = 0; i < ((PlySkeleton *)skeleton)->bone_count; i++) {
                     for (m = 0; m < each_bone->piece_count; m++) {
                         if (each_bone->pieces) {
                             piece_entry = &each_bone->pieces[m];
                             if (each_bone->piece_names) {
-                                sprintf((int)name, (int)"%s.%s", (int)each_bone->piece_names[m], (int)D_009068B0);
+                                sprintf((int)name, (int)"%s.%s", (int)each_bone->piece_names[m], (int)resourceFileEnding);
                                 new_model = 0;
-                                if (((S_00673C7E_8 *)arg2)->f3C) {
-                                    new_model = func_0067412A((S_00673C7E_8 *)arg2, (S_00428FFC_mC *)name, (S_0040AA70_m8 *)arg3);
+                                if (((GraphicsLoadOptions *)options)->loadsParts) {
+                                    new_model = LoadModel((GraphicsLoadOptions *)options, (int)name, (GraphicsState *)graphics);
                                 }
                                 if (new_model) {
-                                    piece_entry->model = new_model;
+                                    piece_entry->model = (void *)new_model;
                                 }
                             }
                         }
@@ -1602,956 +1740,1047 @@ void func_00692002(int arg0, int arg1, int arg2, int arg3)
                 }
             }
         }
-        if (arg0 && directory_set) {
-            func_0068E8DD((S_0067D642_8 *)(arg2 + 64), (s8 *)old_directory, 0);
+        if (folder && directory_set) {
+            ChangeFileDirectory((GraphicsLoadOptions *)(options + 64), (s8 *)old_directory, 0);
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0069250D ff7 func_0069250D */
-void func_0069250D(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Switches the polygon sets of all parts of a skeleton on or off.
+ * HOW: Writes the switch at the start of each polygon set.
+ * Entry: 1 to show, 0 to hide; the skeleton or 0.
+ * Exit: nothing. */
+/* @implements 0x0069250D ff7 ShowSkeleton */
+void ShowSkeleton(int isShown, int skeleton)
 {
-    int local_10i;
-    S_00428FFC_mC *local_Cd;
-    int local_8e;
-    S_00428FFC_mC *local_4i;
+    int partIndex;
+    int part;
+    int boneIndex;
+    int bone;
 
-    if (arg1) {
-        local_4i = (S_00428FFC_mC *)*(int *)((char *)arg1 + 20);
-        for (local_8e = 0; local_8e < *(int *)((char *)arg1 + 16); local_8e++) {
-            if (*(int *)((char *)local_4i + 16) > 0 && *(int *)((char *)local_4i + 24)) {
-                local_Cd = (S_00428FFC_mC *)*(int *)((char *)local_4i + 24);
-                for (local_10i = 0; local_10i < *(int *)((char *)local_4i + 16); local_10i++) {
-                    if (*(int *)((char *)local_Cd + 4) && *(int *)((char *)*(int *)((char *)local_Cd + 4) + 4)) {
-                        *(int *)*(int *)((char *)*(int *)((char *)local_Cd + 4) + 4) = arg0;
+    if (skeleton) {
+        bone = *(int *)((char *)skeleton + 20);
+        for (boneIndex = 0; boneIndex < *(int *)((char *)skeleton + 16); boneIndex++) {
+            if (*(int *)((char *)bone + 16) > 0 && *(int *)((char *)bone + 24)) {
+                part = *(int *)((char *)bone + 24);
+                for (partIndex = 0; partIndex < *(int *)((char *)bone + 16); partIndex++) {
+                    if (*(int *)((char *)part + 4) && *(int *)((char *)*(int *)((char *)part + 4) + 4)) {
+                        *(int *)*(int *)((char *)*(int *)((char *)part + 4) + 4) = isShown;
                     }
-                    *(int *)&local_Cd += 8;
+                    *(&part) += 8;
                 }
             }
-            *(int *)&local_4i += 28;
+            *(&bone) += 28;
         }
     }
 }
 
-/* @draft 0x006925BB ff7 func_006925BB */
-int func_006925BB(int arg0, S_006925BB_C *arg1, S_006925BB_10 *arg2)
+/* WHAT IT DOES: Gives the world matrix and the polygon set of the model on a bone.
+ * HOW: Takes the first part of the bone.
+ * Entry: number of the bone, the skeleton, where to put the two pointers.
+ * Exit: returns 1 if the bone has a model, else 0 with nothing stored. A bone number below 0 is
+ *        not tested for. */
+/* @implements 0x006925BB ff7 GetBoneModel */
+int GetBoneModel(int boneIndex, AskedSkeleton *skeleton, BoneModelResult *result)
 {
-    S_006925BB_mC *local_Cb;
-    S_006925BB_m8 *local_8;
-    int local_4i;
+    AskedBonePart *onePart;
+    AskedBone *askedBone;
+    int isFound;
 
-    local_4i = 0;
-    if (arg1 && arg0 < arg1->f10) {
-        local_8 = (S_006925BB_m8 *)(arg1->f14 + arg0 * 28);
-        if (local_8->f10 > 0) {
-            local_Cb = local_8->f18;
-            if (local_Cb && local_Cb->f04) {
-                arg2->f00 = func_0067C05E(0, local_Cb->f04->f04->f40);
-                arg2->f04 = local_Cb->f04->f04->f30;
-                local_4i = 1;
+    isFound = 0;
+    if (skeleton && boneIndex < skeleton->boneCount) {
+        askedBone = (AskedBone *)(skeleton->bones + boneIndex * 28);
+        if (askedBone->partCount > 0) {
+            onePart = askedBone->parts;
+            if (onePart && onePart->model) {
+                result->worldMatrix = (int)GetMatrixOfKind(0, onePart->model->polygonSet->matrixSet);
+                result->polygonData = onePart->model->polygonSet->polygonData;
+                isFound = 1;
             }
         }
     }
-    return local_4i;
+    return isFound;
 }
 
-/* @draft 0x00692647 ff7 func_00692647 */
-void func_00692647(S_006926B5_8 *arg0)
+/* WHAT IT DOES: Frees the TIM images of a model's resource.
+ * HOW: Frees each image and the table and clears the pointer.
+ * Entry: the resource or 0.
+ * Exit: nothing. */
+/* @implements 0x00692647 ff7 FreeResourceImages */
+void FreeResourceImages(ModelResource *resource)
 {
-    int local_4i;
+    int i;
 
-    if (arg0) {
-        if (arg0->f14) {
-            for (local_4i = 0; local_4i < arg0->f0C; local_4i++) {
-                func_006956BA((S_00695761_mD0 *)arg0->f14[local_4i]);
+    if (resource) {
+        if (resource->timImages) {
+            for (i = 0; i < resource->textureCount; i++) {
+                FreeTimImage((TimImage *)resource->timImages[i]);
             }
-            func_0065F610((int)arg0->f14, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9cf);
+            FreeMemory((int)resource->timImages, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9cf);
         }
-        arg0->f14 = 0;
+        resource->timImages = 0;
     }
 }
 
-/* @draft 0x006926B5 ff7 func_006926B5 */
-void func_006926B5(S_006926B5_8 *arg0)
+/* WHAT IT DOES: Frees the resource of a model.
+ * HOW: Frees the polygon sets with their textures, the images, the file names and the record.
+ * Entry: the resource or 0.
+ * Exit: nothing. */
+/* @implements 0x006926B5 ff7 FreeModelResource */
+void FreeModelResource(ModelResource *resource)
 {
-    int local_8a;
-    int local_4i;
+    int setIndex;
+    int i;
 
-    if (arg0) {
-        if (arg0->f20) {
-            for (local_8a = 0; local_8a < arg0->f1C; local_8a++) {
-                func_00691E6E((S_00428FFC_mC *)arg0->f20[local_8a]);
-                func_00697EB6((S_00698728_mCC *)arg0->f20[local_8a]);
+    if (resource) {
+        if (resource->polygonSets) {
+            for (setIndex = 0; setIndex < resource->polygonSetCount; setIndex++) {
+                ReleasePolygonTextures((PolygonData *)resource->polygonSets[setIndex]);
+                FreePolygonData((PolygonData *)resource->polygonSets[setIndex]);
             }
-            func_0065F610((int)arg0->f20, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9e5);
+            FreeMemory((int)resource->polygonSets, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9e5);
         }
-        if (arg0->f18) {
-            for (local_4i = 0; local_4i < arg0->f0C; local_4i++) {
-                func_00687398((S_00428FFC_mC *)arg0->f18[local_4i]);
+        if (resource->textureImages) {
+            for (i = 0; i < resource->textureCount; i++) {
+                ReleaseTextureImage(resource->textureImages[i]);
             }
-            func_0065F610((int)arg0->f18, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9ef);
+            FreeMemory((int)resource->textureImages, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9ef);
         }
-        func_00692647(arg0);
-        if (arg0->f10) {
-            for (local_4i = 0; local_4i < arg0->f0C; local_4i++) {
-                func_0065F610(arg0->f10[local_4i], "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9f8);
+        FreeResourceImages(resource);
+        if (resource->timFiles) {
+            for (i = 0; i < resource->textureCount; i++) {
+                FreeMemory(resource->timFiles[i], "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9f8);
             }
-            func_0065F610((int)arg0->f10, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9fb);
+            FreeMemory((int)resource->timFiles, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9fb);
         }
-        func_0065F610(arg0->f08, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9fe);
-        func_0065F610((int)arg0->f04, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9ff);
-        func_0065F610((int)arg0->f00, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa00);
-        func_0065F610((int)arg0, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa02);
+        FreeMemory(resource->groupFile, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9fe);
+        FreeMemory((int)resource->matFile, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x9ff);
+        FreeMemory((int)resource->plyFile, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa00);
+        FreeMemory((int)resource, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa02);
     }
 }
 
-/* WHAT IT DOES: Reads a resource file that names the parts of one model.
+/* WHAT IT DOES: Reads a resource file, which names the parts of one model.
  * HOW: Reads the lines. After the first, three lines each give one file name behind an equals
- * sign, and the next gives the count of textures. One line for each texture follows, with its
- * number in brackets. An empty line or a number out of range there is reported and spoils the
- * file.
- * Entry: directory record, name of the file.
+ *      sign, for the shape, the materials and the groups, and the next gives the count of
+ *      textures. One line for each texture follows, with its number in brackets. An empty line
+ *      or a number out of range there is reported and spoils the file; only the record itself
+ *      is freed then, not the texts it holds.
+ * Entry: the file settings, name of the file.
  * Exit: returns the record, or 0 if the file could not be read. */
-/* @implements 0x00692856 ff7 func_00692856 */
-S_00428FFC_mC *func_00692856(S_0067D642_8 *arg0, S_00428FFC_mC *arg1)
+/* @implements 0x00692856 ff7 ReadModelResource */
+ModelResource *ReadModelResource(GraphicsLoadOptions *settings, int fileName)
 {
-    s8 *local_ECe;
-    int local_E8;
-    int local_E4m;
-    S_006AC677_m1C *local_E0k;
-    int local_DCo;
-    int local_D8j;
-    s8 *local_D4;
-    int local_D0f;
-    S_00692856_mCC *local_CCg;
-    int local_C8d[50];
+    s8 *myTextureName;
+    int textureNumber;
+    int lineIndex;
+    TokenFile *curFileLines;
+    int letterPlace;
+    int i;
+    s8 *text;
+    int thisFailed;
+    ModelResource *resource;
+    int theMessage[50];
 
-    local_D0f = 1;
-    local_CCg = (S_00692856_mCC *)func_0065FA29(1, 36, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa0d);
-    if (local_CCg) {
-        local_D0f = 0;
-        local_E4m = 0;
-        local_E0k = func_006AC677((int)func_0068E9C7, arg0, arg1);
-        if (local_E0k) {
-            local_E4m++;
-            local_D4 = func_006AC93A(local_E4m, local_E0k);
-            if (*local_D4) {
-                local_DCo = func_006AC4EE(61, local_D4);
-                if (local_DCo >= 0) {
-                    local_CCg->f00 = func_0065FE14((s8 *)((int)local_D4 + local_DCo + 1));
+    thisFailed = 1;
+    resource = (ModelResource *)AllocateClearedMemory(1, 36, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa0d);
+    if (resource) {
+        thisFailed = 0;
+        lineIndex = 0;
+        curFileLines = LoadTokenFileWithSettings((int)BlankTextComments, settings, (void *)fileName);
+        if (curFileLines) {
+            lineIndex++;
+            text = GetTokenText(lineIndex, curFileLines);
+            if (*text) {
+                letterPlace = FindLetterInText(61, text);
+                if (letterPlace >= 0) {
+                    resource->plyFile = DuplicateString((s8 *)((int)text + letterPlace + 1));
                 }
             }
-            local_E4m++;
-            local_D4 = func_006AC93A(local_E4m, local_E0k);
-            if (*local_D4) {
-                local_DCo = func_006AC4EE(61, local_D4);
-                if (local_DCo >= 0) {
-                    local_CCg->f04 = func_0065FE14((s8 *)((int)local_D4 + local_DCo + 1));
+            lineIndex++;
+            text = GetTokenText(lineIndex, curFileLines);
+            if (*text) {
+                letterPlace = FindLetterInText(61, text);
+                if (letterPlace >= 0) {
+                    resource->matFile = DuplicateString((s8 *)((int)text + letterPlace + 1));
                 }
             }
-            local_E4m++;
-            local_D4 = func_006AC93A(local_E4m, local_E0k);
-            if (*local_D4) {
-                local_DCo = func_006AC4EE(61, local_D4);
-                if (local_DCo >= 0) {
-                    local_CCg->f08 = func_0065FE14((s8 *)((int)local_D4 + local_DCo + 1));
+            lineIndex++;
+            text = GetTokenText(lineIndex, curFileLines);
+            if (*text) {
+                letterPlace = FindLetterInText(61, text);
+                if (letterPlace >= 0) {
+                    resource->groupFile = (int)DuplicateString((s8 *)((int)text + letterPlace + 1));
                 }
             }
-            local_E4m++;
-            local_D4 = func_006AC93A(local_E4m, local_E0k);
-            if (*local_D4) {
-                local_DCo = func_006AC4EE(61, local_D4);
-                if (local_DCo >= 0) {
-                    local_CCg->f0C = (S_00428FFC_mC *)atoi((int)local_D4 + local_DCo + 1);
+            lineIndex++;
+            text = GetTokenText(lineIndex, curFileLines);
+            if (*text) {
+                letterPlace = FindLetterInText(61, text);
+                if (letterPlace >= 0) {
+                    resource->textureCount = atoi((int)text + letterPlace + 1);
                 }
             }
-            local_E4m++;
-            if ((int)local_CCg->f0C > 0) {
-                local_CCg->f10 = (int *)func_0065FA29((int)local_CCg->f0C, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa53);
-                local_CCg->f14 = func_0065FA29((int)local_CCg->f0C, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa54);
-                local_CCg->f18 = func_0065FA29((int)local_CCg->f0C, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa55);
-                if (local_CCg->f10 && (local_CCg->f14 && local_CCg->f18)) {
-                    for (local_D8j = 0; local_D8j < (int)local_CCg->f0C; local_D8j++) {
-                        local_D4 = func_006AC93A(local_E4m, local_E0k);
-                        if (*local_D4) {
-                            local_DCo = func_006AC4EE(61, local_D4);
-                            if (local_DCo >= 0) {
-                                local_ECe = (s8 *)((int)local_D4 + local_DCo + 1);
-                                local_DCo = func_006AC4EE(93, local_D4);
-                                if (local_DCo >= 0) {
-                                    local_D4[local_DCo] = 0;
+            lineIndex++;
+            if (resource->textureCount > 0) {
+                resource->timFiles = (int *)AllocateClearedMemory(resource->textureCount, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa53);
+                resource->timImages = (int *)AllocateClearedMemory(resource->textureCount, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa54);
+                resource->textureImages = (int *)AllocateClearedMemory(resource->textureCount, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa55);
+                if (resource->timFiles && (resource->timImages && resource->textureImages)) {
+                    for (i = 0; i < resource->textureCount; i++) {
+                        text = GetTokenText(lineIndex, curFileLines);
+                        if (*text) {
+                            letterPlace = FindLetterInText(61, text);
+                            if (letterPlace >= 0) {
+                                myTextureName = (s8 *)((int)text + letterPlace + 1);
+                                letterPlace = FindLetterInText(93, text);
+                                if (letterPlace >= 0) {
+                                    text[letterPlace] = 0;
                                 }
-                                local_E8 = 0;
-                                local_DCo = func_006AC4EE(91, local_D4);
-                                if (local_DCo >= 0) {
-                                    local_E8 = atoi((int)local_D4 + local_DCo + 1);
+                                textureNumber = 0;
+                                letterPlace = FindLetterInText(91, text);
+                                if (letterPlace >= 0) {
+                                    textureNumber = atoi((int)text + letterPlace + 1);
                                 }
-                                if (local_E8 >= 0 && local_E8 < (int)local_CCg->f0C) {
-                                    local_CCg->f10[local_E8] = (int)func_0065FE14(local_ECe);
+                                if (textureNumber >= 0 && textureNumber < resource->textureCount) {
+                                    resource->timFiles[textureNumber] = (int)DuplicateString(myTextureName);
                                 } else {
-                                    sprintf((int)local_C8d, (int)"ERROR: ILLEGAL TEXTURE NUMBER %d IN FILE %s \n", local_E8, (int)arg1);
-                                    func_006648F0((char *)(int)local_C8d);
-                                    local_D0f = 1;
+                                    sprintf((int)theMessage, (int)"ERROR: ILLEGAL TEXTURE NUMBER %d IN FILE %s \n", textureNumber, fileName);
+                                    LogText((char *)theMessage);
+                                    thisFailed = 1;
                                     break;
                                 }
                             }
                         } else {
-                            sprintf((int)local_C8d, (int)"ERROR: MISSING TIM FILE NAME IN FILE %s \n", (int)arg1);
-                            func_006648F0((char *)(int)local_C8d);
-                            local_D0f = 1;
+                            sprintf((int)theMessage, (int)"ERROR: MISSING TIM FILE NAME IN FILE %s \n", fileName);
+                            LogText((char *)theMessage);
+                            thisFailed = 1;
                             break;
                         }
-                        local_E4m++;
+                        lineIndex++;
                     }
                 }
             }
-            local_CCg->f1C = 1;
-            local_CCg->f20 = func_0065FA29(local_CCg->f1C, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa95);
-            func_006AC62D(local_E0k);
+            resource->polygonSetCount = 1;
+            resource->polygonSets = (int *)AllocateClearedMemory(resource->polygonSetCount, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xa95);
+            FreeTokenFile(curFileLines);
         } else {
-            local_D0f = 1;
+            thisFailed = 1;
         }
     }
-    if (local_D0f) {
-        func_0065F610((int)local_CCg, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xaa1);
-        local_CCg = 0;
+    if (thisFailed) {
+        FreeMemory((int)resource, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xaa1);
+        resource = 0;
     }
-    return (S_00428FFC_mC *)local_CCg;
+    return resource;
 }
 
-/* @draft 0x00692DCD ff7 func_00692DCD */
-void func_00692DCD(S_00692DCD_8 *arg0)
+/* WHAT IT DOES: Frees the TIM image and the texture image that loading a texture gave.
+ * HOW: Frees both and clears the record.
+ * Entry: the record or 0.
+ * Exit: nothing. */
+/* @implements 0x00692DCD ff7 FreeModelTexture */
+void FreeModelTexture(TextureLoadResult *loaded)
 {
-    if (arg0) {
-        func_006956BA(arg0->f04);
-        func_00687398(arg0->f08);
-        func_0065FBC2(12, (int)arg0);
+    if (loaded) {
+        FreeTimImage(loaded->timImage);
+        ReleaseTextureImage(loaded->textureImage);
+        ClearMemory(12, (int)loaded);
     }
 }
 
 /* WHAT IT DOES: Loads the texture file of a model.
  * HOW: The name gets the texture ending unless the options say that it has one. If the options
- * ask for it, the texture is made from a TIM file and saved under that name first. Then the
- * texture file is loaded. A failure is reported.
+ *      ask for it, the texture is made from a TIM file and saved under that name first. Then
+ *      the texture file is loaded. A failure is reported.
  * Entry: address of the result, the options, name of the file.
  * Exit: returns the address of the result: an error flag, the TIM image or 0, and the texture. */
-/* @implements 0x00692E04 ff7 func_00692E04 */
-int func_00692E04(int arg0, S_00673C7E_8 *arg1, S_00428FFC_mC *arg2)
+/* @implements 0x00692E04 ff7 LoadModelTexture */
+int LoadModelTexture(int result, GraphicsLoadOptions *options, MemoryBlock *fileName)
 {
-    int local_274l[50];
-    S_00695761_mD0 *local_1ACh;
-    int local_1A8a;
-    int local_1A4p;
-    S_00695761_mD0 *local_1A0;
-    S_00428FFC_mC *local_19Ch;
-    S_00428FFC_mC *local_198b;
-    int local_194p[50];
-    int local_CCg[50];
-    S_00428FFC_mC *local_4i;
+    int message[50];
+    TimImage *ownTim;
+    int failedKept;
+    int resultFailed;
+    TimImage *resultTimHeld;
+    TextureImage *loadedImage;
+    TextureImage *textureImage;
+    int ownBaseName[50];
+    int nameWithEnding[50];
+    MemoryBlock *texturePathUsed;
 
-    if (arg1->f00 & 0x200) {
-        local_4i = arg2;
+    if (options->flags & 0x200) {
+        texturePathUsed = fileName;
     } else {
-        local_4i = (S_00428FFC_mC *)(int)local_CCg;
-        func_0067E201(arg2, (s8 *)(int)local_194p);
-        sprintf((int)local_CCg, (int)D_0090700C, (int)local_194p, (int)"TEX");
+        texturePathUsed = (MemoryBlock *)nameWithEnding;
+        RemoveFileExtension(fileName, (s8 *)ownBaseName);
+        sprintf((int)nameWithEnding, (int)texturePathForm, (int)ownBaseName, (int)"TEX");
     }
-    func_0065FBC2(12, (int)&local_1A4p);
-    local_1A8a = 0;
-    if (arg1->f08) {
-        local_198b = 0;
-        local_1ACh = func_00695C58(arg2);
-        if (local_1ACh) {
-            local_1ACh->f34 = 1;
-            if (arg1->f00 & 0x10) {
-                local_1ACh->f34 = 0;
+    ClearMemory(12, (int)&resultFailed);
+    failedKept = 0;
+    if (options->convertsSource) {
+        textureImage = 0;
+        ownTim = LoadTimImage(fileName);
+        if (ownTim) {
+            ownTim->movesClearColour = 1;
+            if (options->flags & 0x10) {
+                ownTim->movesClearColour = 0;
             }
-            local_1ACh->f30 = arg1->f50;
-            *(Colour *)&local_1ACh->f40 = *(Colour *)&arg1->f54;
-            local_198b = func_00697580((S_00695D52_18 *)local_1ACh, arg2);
-            if (arg1->f00 & 0x20) {
-                local_198b->fCC = 1;
+            ownTim->makeFlags = options->textureMakeFlags;
+            *(Colour *)&ownTim->darkLimits = *(Colour *)&options->colour;
+            textureImage = MakeWholeTimTexture((TimPicture *)ownTim, (int)fileName);
+            if (options->flags & 0x20) {
+                textureImage->keepsBlack = 1;
             }
-            if (!func_00687798(local_4i, local_198b)) {
-                local_1A8a = 1;
+            if (!SaveTextureImage(texturePathUsed, textureImage)) {
+                failedKept = 1;
             }
-            func_00687398(local_198b);
-            local_198b = 0;
-            local_198b = func_0068760D((S_0067D642_8 *)((int)arg1 + 64), local_4i);
-            local_1A0 = local_1ACh;
-            local_19Ch = local_198b;
+            ReleaseTextureImage((int)textureImage);
+            textureImage = 0;
+            textureImage = LoadTextureImage((GraphicsLoadOptions *)((int)options + 64), (int)texturePathUsed);
+            resultTimHeld = ownTim;
+            loadedImage = textureImage;
         } else {
-            local_1A8a = 1;
+            failedKept = 1;
         }
-        local_1A4p = local_1A8a;
+        resultFailed = failedKept;
     } else {
-        local_1A0 = 0;
-        local_19Ch = func_0068760D((S_0067D642_8 *)((int)arg1 + 64), local_4i);
-        if (local_19Ch) {
-            local_1A4p = 0;
+        resultTimHeld = 0;
+        loadedImage = LoadTextureImage((GraphicsLoadOptions *)((int)options + 64), (int)texturePathUsed);
+        if (loadedImage) {
+            resultFailed = 0;
         } else {
-            local_1A4p = 1;
+            resultFailed = 1;
         }
     }
-    if (local_1A4p) {
-        sprintf((int)local_274l, (int)"ERROR: COULD NOT LOAD TEXTURE DATA FILE %s\n", (int)arg2);
-        func_006648F0((char *)(int)local_274l);
+    if (resultFailed) {
+        sprintf((int)message, (int)"ERROR: COULD NOT LOAD TEXTURE DATA FILE %s\n", (int)fileName);
+        LogText((char *)message);
     }
-    *(Block12 *)arg0 = *(Block12 *)&local_1A4p;
-    return arg0;
+    *(Block12 *)result = *(Block12 *)&resultFailed;
+    return result;
 }
 
-/* @draft 0x00693045 ff7 func_00693045 */
-int func_00693045(S_00673C7E_8 *arg0, int arg1, S_006926B5_8 *arg2)
+/* WHAT IT DOES: Loads the textures and the polygon set that a model's resource names.
+ * HOW: Loads each texture in turn. Then the polygon set is made from the text files or read
+ *      from the polygon file, which has the name of the shape file with the ending P. The TIM
+ *      images are freed and the vertices scaled.
+ * Entry: the options, the scale, the resource.
+ * Exit: returns 1 if all was loaded, else 0. */
+/* @implements 0x00693045 ff7 LoadResourceParts */
+int LoadResourceParts(GraphicsLoadOptions *options, int scale, ModelResource *resource)
 {
-    int local_1C8f[3];
-    int local_1BCf;
-    S_00695761_mD0 *local_1B8d;
-    S_00428FFC_mC *local_1B4a;
-    int local_1B0c;
-    S_00428FFC_mC *local_1ACc;
-    int local_1A8p;
-    S_00695761_mD0 *local_1A4o;
-    S_00428FFC_mC *local_1A0l;
-    int local_19Cf;
-    int local_198o;
-    int local_194a[50];
-    int local_CCg[50];
-    S_00428FFC_mC *local_4i;
+    int theResultSpace[3];
+    int myLoadedFailed;
+    TimImage *copiedTim;
+    void *copiedImage;
+    int passedSwitchHere;
+    void *polygonDataHere;
+    int curTextureFailed;
+    TimImage *theTim;
+    void *image;
+    int hasFailed;
+    int i;
+    int thisBaseName[50];
+    int nameSpace[50];
+    void *polygonPath;
 
-    local_19Cf = 1;
-    if (arg2) {
-        local_19Cf = 0;
-        local_4i = (S_00428FFC_mC *)(int)local_CCg;
-        if (!local_19Cf) {
-            for (local_198o = 0; local_198o < arg2->f0C; local_198o++) {
-                *(Block12 *)&local_1BCf = *(Block12 *)func_00692E04((int)local_1C8f, arg0, (S_00428FFC_mC *)arg2->f10[local_198o]);
-                local_1A8p = local_1BCf;
-                local_1A4o = local_1B8d;
-                local_1A0l = local_1B4a;
-                if (local_1A8p) {
-                    local_19Cf = 1;
+    hasFailed = 1;
+    if (resource) {
+        hasFailed = 0;
+        polygonPath = nameSpace;
+        if (!hasFailed) {
+            for (i = 0; i < resource->textureCount; i++) {
+                *(Block12 *)&myLoadedFailed = *(Block12 *)LoadModelTexture((int)theResultSpace, options, (MemoryBlock *)resource->timFiles[i]);
+                curTextureFailed = myLoadedFailed;
+                theTim = copiedTim;
+                image = copiedImage;
+                if (curTextureFailed) {
+                    hasFailed = 1;
                     break;
                 }
-                arg2->f14[local_198o] = (int)local_1A4o;
-                arg2->f18[local_198o] = (int)local_1A0l;
+                resource->timImages[i] = (int)theTim;
+                resource->textureImages[i] = (int)image;
             }
         }
-        if (!local_19Cf) {
-            func_0067E201(arg2->f00, (s8 *)(int)local_194a);
-            sprintf((int)local_CCg, (int)D_00907040, (int)local_194a, (int)D_009068AC);
-            local_1B0c = 0;
-            if (arg0->f00 & 0x20000) {
-                local_1B0c = 1;
+        if (!hasFailed) {
+            RemoveFileExtension(resource->plyFile, (s8 *)thisBaseName);
+            sprintf((int)nameSpace, (int)polygonPathForm, (int)thisBaseName, (int)polygonFileEnding);
+            passedSwitchHere = 0;
+            if (options->flags & 0x20000) {
+                passedSwitchHere = 1;
             }
-            if (arg0->f08) {
-                local_1ACc = func_00690499(local_1B0c, 0x3f800000, arg2, 1, arg2->f04, arg2->f00, local_4i);
+            if (options->convertsSource) {
+                polygonDataHere = ConvertPlyModel(passedSwitchHere, 0x3f800000, resource, 1, resource->matFile, resource->plyFile, polygonPath);
             } else {
-                local_1ACc = func_00698728((S_0067D642_8 *)((int)arg0 + 64), 0, local_4i);
+                polygonDataHere = LoadPolygonFile((GraphicsLoadOptions *)((int)options + 64), 0, polygonPath);
             }
-            func_00692647(arg2);
-            ((int (*)(int, int))func_0069964F)(arg1, (int)local_1ACc);
-            if (local_1ACc) {
-                *arg2->f20 = (int)local_1ACc;
+            FreeResourceImages(resource);
+            ((int (*)(int, int))ScalePolygonVertices)(scale, (int)polygonDataHere);
+            if (polygonDataHere) {
+                *resource->polygonSets = (int)polygonDataHere;
             } else {
-                local_19Cf = 1;
+                hasFailed = 1;
             }
         }
     }
-    return !local_19Cf;
+    return !hasFailed;
 }
 
-/* @draft 0x00693261 ff7 func_00693261 */
-void func_00693261(int arg0, int arg1, S_00693261_10 *arg2, S_00693261_14 *arg3)
+/* WHAT IT DOES: Draws a texture image straight on a surface with 16 bits a pixel.
+ * HOW: Looks up the colour of each pixel in the palette and packs it for the screen; pixels
+ *      with alpha 0 are left out. Only images with one byte a pixel are drawn, and nothing is
+ *      cut off at the edges.
+ * Entry: column and row on the surface, the image, the surface.
+ * Exit: nothing. */
+/* @implements 0x00693261 ff7 DrawImageOnSurface */
+void DrawImageOnSurface(int x, int y, TextureImage *image, ImageTargetSurface *surface)
 {
-    int local_2C;
-    u8 *local_28i;
-    int local_24f;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    int local_14a;
-    s16 *local_10n;
-    s16 *local_Ck;
-    int local_8i[2];
+    int thisUnpacked;
+    u8 *oneImagePixel;
+    int packed;
+    int rowLength;
+    int rowIndex;
+    int colourNumber;
+    int column;
+    s16 *targetHere;
+    s16 *curTargetRow;
+    int colourAndGraphics[2];
 
-    if (arg2 && (arg2->f68 == 1 && arg3)) {
-        local_8i[1] = (int)func_00675C8B();
-        local_20d = arg3->f08 / 2;
-        local_28i = arg2->fD4;
-        local_Ck = arg3->f0C;
-        *(int *)&local_Ck += (arg1 * local_20d + arg0) * 2;
-        for (local_1Ch = 0; local_1Ch < arg2->f40; local_1Ch++) {
-            local_10n = local_Ck;
-            for (local_14a = 0; local_14a < arg2->f3C; local_14a++) {
-                local_18c = *local_28i;
-                local_28i++;
-                local_2C = func_00685BA4(local_18c, (S_006854F2_1C *)((int)arg2 + 60));
-                local_8i[0] = local_2C;
-                if (*(int *)((char *)local_8i + 3) & 0xff) {
-                    local_24f = func_006859E1(local_8i[0], (S_0040AA70_m8 *)local_8i[1]);
-                    *local_10n = local_24f;
+    if (image && (image->imagePixelBytes == 1 && surface)) {
+        colourAndGraphics[1] = (int)GetGraphicsState();
+        rowLength = surface->rowBytes / 2;
+        oneImagePixel = image->pixels;
+        curTargetRow = surface->pixels;
+        *(int *)&curTargetRow += (y * rowLength + x) * 2;
+        for (rowIndex = 0; rowIndex < image->imageHeight; rowIndex++) {
+            targetHere = curTargetRow;
+            for (column = 0; column < image->imageWidth; column++) {
+                colourNumber = *oneImagePixel;
+                oneImagePixel++;
+                thisUnpacked = UnpackColour(colourNumber, (TextureImage *)((int)image + 60));
+                colourAndGraphics[0] = thisUnpacked;
+                if (*(int *)((char *)colourAndGraphics + 3) & 0xff) {
+                    packed = PackScreenColour(colourAndGraphics[0], (GraphicsState *)colourAndGraphics[1]);
+                    *targetHere = packed;
                 }
-                local_10n++;
+                targetHere++;
             }
-            *(int *)&local_Ck += local_20d * 2;
+            *(int *)&curTargetRow += rowLength * 2;
         }
     }
 }
 
-/* @draft 0x00693383 ff7 func_00693383 */
-void func_00693383(int arg0, S_00428FFC_mC *arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Sets the blend mode of a drawing state, with its alpha and its two factors.
+ * HOW: Mode 6 keeps the mode the state has. Modes 0 to 3 switch blending on, all others switch
+ *      it off. The alpha is 128 for mode 0 and 1, 255 for 2 and 64 for 3. If asked, the values
+ *      are then replaced by those of the driver; a mode it does not have is reported.
+ * Entry: 1 to ask the driver, the blend mode, the state or 0.
+ * Exit: nothing. */
+/* @implements 0x00693383 ff7 SetStateBlendMode */
+void SetStateBlendMode(int asksDriver, int blendMode, RenderStateForm *renderState)
 {
-    S_006ACB60_8 *local_4i;
+    BlendModeSetting *driverSetting;
 
-    if (arg2) {
-        if ((int)arg1 != 6) {
-            arg2->f44 = arg1;
+    if (renderState) {
+        if (blendMode != 6) {
+            renderState->blendMode = blendMode;
         } else {
-            arg1 = arg2->f44;
+            blendMode = renderState->blendMode;
         }
-        *(int *)((char *)arg2 + 12) |= 0x400;
-        *(int *)((char *)arg2 + 8) |= 0x400;
-        switch ((int)arg1) {
+        *(int *)((char *)renderState + 12) |= 0x400;
+        *(int *)((char *)renderState + 8) |= 0x400;
+        switch (blendMode) {
         case 0:
-            arg2->f5C = (S_00428FFC_mC *)128;
-            arg2->f34 = (S_00428FFC_mC *)5;
-            arg2->f38 = (S_00428FFC_mC *)5;
-            arg2->f38 = (S_00428FFC_mC *)6;
+            renderState->blendAlpha = 128;
+            renderState->sourceBlend = 5;
+            renderState->targetBlend = 5;
+            renderState->targetBlend = 6;
             break;
         case 1:
-            arg2->f5C = (S_00428FFC_mC *)128;
-            arg2->f34 = (S_00428FFC_mC *)5;
-            arg2->f38 = (S_00428FFC_mC *)2;
+            renderState->blendAlpha = 128;
+            renderState->sourceBlend = 5;
+            renderState->targetBlend = 2;
             break;
         case 2:
-            arg2->f5C = (S_00428FFC_mC *)255;
-            arg2->f34 = (S_00428FFC_mC *)4;
-            arg2->f38 = (S_00428FFC_mC *)2;
+            renderState->blendAlpha = 255;
+            renderState->sourceBlend = 4;
+            renderState->targetBlend = 2;
             break;
         case 3:
-            arg2->f5C = (S_00428FFC_mC *)64;
-            arg2->f34 = (S_00428FFC_mC *)5;
-            arg2->f38 = (S_00428FFC_mC *)2;
+            renderState->blendAlpha = 64;
+            renderState->sourceBlend = 5;
+            renderState->targetBlend = 2;
             break;
         default:
-            *(int *)((char *)arg2 + 12) &= ~0x400;
-            *(int *)((char *)arg2 + 8) &= ~0x400;
-            arg2->f5C = (S_00428FFC_mC *)255;
-            arg2->f34 = (S_00428FFC_mC *)2;
-            arg2->f38 = (S_00428FFC_mC *)1;
+            *(int *)((char *)renderState + 12) &= ~0x400;
+            *(int *)((char *)renderState + 8) &= ~0x400;
+            renderState->blendAlpha = 255;
+            renderState->sourceBlend = 2;
+            renderState->targetBlend = 1;
         }
-        if (arg0 && (int)arg1 != 4) {
-            local_4i = func_006ACBA7(arg1, func_00675C8B());
-            if (local_4i) {
-                func_006ACB60(local_4i, arg2);
+        if (asksDriver && blendMode != 4) {
+            driverSetting = GetDriverBlendMode((void *)blendMode, GetGraphicsState());
+            if (driverSetting) {
+                CopyBlendModeToState(driverSetting, renderState);
             } else {
-                func_006648F0("BLEND MODE NOT FOUND \n");
+                LogText("BLEND MODE NOT FOUND \n");
             }
         }
     }
 }
 
-/* WHAT IT DOES: Makes the drawing state that goes with a polygon file's material.
- * HOW: Sets the blend mode from the material's flags, the shading by the kind of face, and for
- *      a face with texture the texture page values. Each empty if (0) is a test the compiler
- *      left out: no code of it is left, only a gap in the order the registers are used.
+/* WHAT IT DOES: Makes the drawing state that goes with a material.
+ * HOW: Sets the blend mode from the material's flags, the shading by the kind of material, and
+ *      for one with texture its number and three more values. Each empty if (0) is a test the
+ *      compiler left out: no code of it is left, only a gap in the order the registers are
+ *      used.
  * Entry: the material.
  * Exit: returns the state, or 0 if there is none. */
-/* @implements 0x00693508 ff7 func_00693508 */
-S_00428FFC_mC *func_00693508(int *arg0)
+/* @implements 0x00693508 ff7 MakeMaterialRenderState */
+RenderStateForm *MakeMaterialRenderState(int *material)
 {
-    int local_Cb;
-    int local_8;
-    S_00428FFC_mC *local_4i;
+    int blendMode;
+    int changeBits;
+    RenderStateForm *theRenderState;
 
-    local_4i = 0;
-    if (arg0) {
-        local_4i = func_00679874();
-        if (local_4i) {
-            local_8 = 0x20002;
-            *(int *)((char *)local_4i + 12) = local_8;
-            local_4i->f08 = 0.0f;
-            local_Cb = 4;
-            if (arg0[2] & 4) {
-                local_Cb = (arg0[2] & 0x38) >> 3;
+    theRenderState = 0;
+    if (material) {
+        theRenderState = NewRenderState();
+        if (theRenderState) {
+            changeBits = 0x20002;
+            *(int *)((char *)theRenderState + 12) = changeBits;
+            theRenderState->flags = 0.0f;
+            blendMode = 4;
+            if (material[2] & 4) {
+                blendMode = (material[2] & 0x38) >> 3;
             }
-            func_00693383(0, (S_00428FFC_mC *)local_Cb, local_4i);
-            switch ((u32)*arg0) {
+            SetStateBlendMode(0, blendMode, theRenderState);
+            switch ((u32)*material) {
             case 0:
-                *(int *)((char *)local_4i + 8) |= 0x20000;
-                local_4i->f24 = 1e-45f;
+                *(int *)((char *)theRenderState + 8) |= 0x20000;
+                theRenderState->shadeMode = 1;
                 break;
             case 1:
-                *(int *)((char *)local_4i + 8) |= 0x20000;
-                local_4i->f24 = 3e-45f;
+                *(int *)((char *)theRenderState + 8) |= 0x20000;
+                theRenderState->shadeMode = 2;
                 break;
             case 2:
-                *(int *)((char *)local_4i + 8) |= 0x20000;
-                local_4i->f24 = 1e-45f;
+                *(int *)((char *)theRenderState + 8) |= 0x20000;
+                theRenderState->shadeMode = 1;
                 break;
             case 3:
-                *(int *)((char *)local_4i + 8) |= 0x20000;
-                local_4i->f24 = 1e-45f;
+                *(int *)((char *)theRenderState + 8) |= 0x20000;
+                theRenderState->shadeMode = 1;
                 break;
             case 4:
-                *(int *)((char *)local_4i + 8) |= 0x20000;
-                local_4i->f24 = 3e-45f;
+                *(int *)((char *)theRenderState + 8) |= 0x20000;
+                theRenderState->shadeMode = 2;
             }
-            switch (*arg0) {
+            switch (*material) {
             case 0:
                 break;
             case 2:
             case 3:
             case 4:
-                *(int *)((char *)local_4i + 8) |= 2;
-                *(int *)((char *)local_4i + 16) = arg0[10];
-                local_4i->f14 = 0.0f;
-                *(int *)((char *)local_4i + 24) = arg0[19];
-                *(int *)((char *)local_4i + 28) = arg0[20];
-                local_4i->f20 = (S_00428FFC_mC *)arg0[21];
+                *(int *)((char *)theRenderState + 8) |= 2;
+                *(int *)((char *)theRenderState + 16) = material[10];
+                theRenderState->texture = 0.0f;
+                *(int *)((char *)theRenderState + 24) = material[19];
+                *(int *)((char *)theRenderState + 28) = material[20];
+                theRenderState->lastMaterialValue = (void *)material[21];
                 if (0) {
                     /* left out by the compiler */
                 }
                 if (0) {
                     /* left out by the compiler */
                 }
-                *(int *)((char *)local_4i + 8) |= 4;
-                *(int *)((char *)local_4i + 8) |= 8;
+                *(int *)((char *)theRenderState + 8) |= 4;
+                *(int *)((char *)theRenderState + 8) |= 8;
             }
-            local_4i->f2C = 0.0f;
-            local_4i->f30 = 0;
+            *(float *)&theRenderState->formValue11 = 0.0f;
+            theRenderState->formValue12 = 0;
             if (0) {
                 /* left out by the compiler */
             }
             if (0) {
                 /* left out by the compiler */
             }
-            *(int *)((char *)local_4i + 8) |= 0x200;
-            *(int *)((char *)local_4i + 8) |= 0x8000;
-            *(int *)((char *)local_4i + 8) |= 0x10000;
-            if (arg0[2] & 2) {
-                *(int *)((char *)local_4i + 8) |= 0x4000;
+            *(int *)((char *)theRenderState + 8) |= 0x200;
+            *(int *)((char *)theRenderState + 8) |= 0x8000;
+            *(int *)((char *)theRenderState + 8) |= 0x10000;
+            if (material[2] & 2) {
+                *(int *)((char *)theRenderState + 8) |= 0x4000;
             }
-            *(int *)((char *)local_4i + 40) = -1;
+            *(int *)((char *)theRenderState + 40) = -1;
         }
     }
-    return local_4i;
+    return theRenderState;
 }
 
-/* @draft 0x00693738 ff7 func_00693738 */
-int func_00693738(int arg0, int arg1)
+/* WHAT IT DOES: Says whether two numbers are the same.
+ * HOW: Compares them. No place in the program calls it.
+ * Entry: the two numbers.
+ * Exit: returns 1 or 0. */
+/* @implements 0x00693738 ff7 AreNumbersEqual */
+int AreNumbersEqual(int first, int second)
 {
-    return arg0 == arg1;
+    return first == second;
 }
 
-/* @draft 0x0069374A ff7 func_0069374A */
+/* WHAT IT DOES: Sorts the faces of a model by material and texture and adds a group for each
+ *      kind.
+ * HOW: Puts the numbers of the faces in 25 lists by kind of material and blend mode. A list
+ *      whose material has a texture is split again by the number of the texture. For each part
+ *      a group is added with its counts and starts, then the drawing state of its first
+ *      material and the triangles; a square gives two, lines and sprites none. The start
+ *      numbers come from the lengths of the lists so far.
+ * Entry: one value that is not used, the positions, the normals, number of faces, the faces,
+ *        number of materials, which is not used, the materials, the model with its lists.
+ * Exit: the lists of the model hold vertices, triangles, states and groups. */
+/* @implements 0x0069374A ff7 BuildPolygonGroups */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0069374A(int arg0, S_005F42BB_m4 *arg1, S_005F42BB_m4 *arg2, S_00428FFC_mC *arg3, S_00428FFC_mC *arg4, int arg5, int *arg6, S_00698728_mCC *arg7)
+void BuildPolygonGroups(int unusedSwitch, MemoryBlock *positions, MemoryBlock *normals, int faceCount, int faceTable, int materialCount, int *materialTable, PolygonData *polygonData)
 {
-    S_0068ECF8_1C *local_100n;
-    int local_FCe;
-    int local_F8b;
-    S_0069374A_mF4 *local_F4o;
-    S_0069374A_mF0 *local_F0o;
-    int local_ECc;
-    int local_E8m;
-    int local_E4m[14];
-    int local_ACb;
-    S_00428FFC_mC *local_A8o;
-    int local_A4l;
-    int local_A0m;
-    int *local_9Cf;
-    int *local_98p;
-    int *local_94p;
-    int *local_90a;
-    int local_8Ca;
-    int local_88n;
-    int local_84o;
-    int *local_80p;
-    int local_7Cp;
-    int local_78m;
-    int local_74n[25];
-    int local_10l;
-    int local_Ck;
-    S_00428FFC_mC *local_8i;
-    S_00428FFC_mC *local_4i;
+    TriangleFace *theFace;
+    int faceAt;
+    int triangleIndexNow;
+    CountedFace *countedFace;
+    RenderStateForm *myGroup;
+    int triangles;
+    int countAt;
+    int oneGroupSpace[14];
+    int myGroupFaces;
+    int thisRenderState;
+    int textureCount;
+    int i;
+    int *countPerTexturePointer;
+    int *groupNumbers;
+    int *oneNumberTables;
+    int *curListedFaces;
+    int theFaceTotal;
+    int faceValue;
+    int theKind;
+    int *materialHere;
+    int neverUsed;
+    int faceNumberNow;
+    int ownLists[25];
+    int spareBlock;
+    int blendMode;
+    int listNow;
+    TextureImage *curSpareList;
 
-    local_7Cp = 0;
-    local_4i = func_006997B0(0);
-    local_10l = 0;
-    for (local_84o = 0; local_84o < 5; local_84o++) {
-        for (local_Ck = 0; local_Ck < 5; local_Ck++) {
-            local_8i = func_006997B0(0);
-            *(int *)((char *)local_74n + local_84o * 20 + local_Ck * 4) = (int)local_8i;
+    neverUsed = 0;
+    curSpareList = (TextureImage *)MakeLinkedList(0);
+    spareBlock = 0;
+    for (theKind = 0; theKind < 5; theKind++) {
+        for (blendMode = 0; blendMode < 5; blendMode++) {
+            listNow = (int)MakeLinkedList(0);
+            *(int *)((char *)ownLists + theKind * 20 + blendMode * 4) = listNow;
         }
     }
-    local_80p = arg6;
-    for (local_78m = 0; local_78m < (int)arg3; local_78m++) {
-        local_88n = local_78m;
-        local_84o = *local_80p;
-        local_Ck = local_80p[1];
-        local_8i = (S_00428FFC_mC *)*(int *)((char *)local_74n + local_84o * 20 + local_Ck * 4);
-        func_006998CF(local_88n, local_8i);
-        local_80p += 22;
+    materialHere = materialTable;
+    for (faceNumberNow = 0; faceNumberNow < faceCount; faceNumberNow++) {
+        faceValue = faceNumberNow;
+        theKind = *materialHere;
+        blendMode = materialHere[1];
+        listNow = *(int *)((char *)ownLists + theKind * 20 + blendMode * 4);
+        AddListItemLast(faceValue, listNow);
+        materialHere += 22;
     }
-    for (local_84o = 0; local_84o < 5; local_84o++) {
-        for (local_Ck = 0; local_Ck < 5; local_Ck++) {
-            local_8i = (S_00428FFC_mC *)*(int *)((char *)local_74n + local_84o * 20 + local_Ck * 4);
-            if (local_8i) {
-                local_8Ca = func_0069984D(local_8i);
-                if (local_8Ca > 0) {
-                    local_90a = (int *)func_00699ACB(0, 4, local_8i);
-                    if (local_90a) {
-                        local_A0m = 0;
-                        local_78m = local_90a[local_A0m];
-                        local_80p = (int *)((int)arg6 + local_78m * 88);
-                        if (local_80p[9]) {
-                            local_A4l = 0;
-                            for (local_A0m = 0; local_A0m < local_8Ca; local_A0m++) {
-                                local_80p = (int *)((int)arg6 + local_90a[local_A0m] * 88);
-                                if (local_80p[10] > local_A4l) {
-                                    local_A4l = local_80p[10];
+    for (theKind = 0; theKind < 5; theKind++) {
+        for (blendMode = 0; blendMode < 5; blendMode++) {
+            listNow = *(int *)((char *)ownLists + theKind * 20 + blendMode * 4);
+            if (listNow) {
+                theFaceTotal = CountListItems(listNow);
+                if (theFaceTotal > 0) {
+                    curListedFaces = (int *)MakeArrayFromList(0, 4, (void *)listNow);
+                    if (curListedFaces) {
+                        i = 0;
+                        faceNumberNow = curListedFaces[i];
+                        materialHere = (int *)((int)materialTable + faceNumberNow * 88);
+                        if (materialHere[9]) {
+                            textureCount = 0;
+                            for (i = 0; i < theFaceTotal; i++) {
+                                materialHere = (int *)((int)materialTable + curListedFaces[i] * 88);
+                                if (materialHere[10] > textureCount) {
+                                    textureCount = materialHere[10];
                                 }
                             }
-                            local_A4l++;
-                            local_9Cf = (int *)func_0065FA29(local_A4l, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd3b);
-                            local_94p = (int *)func_0065FA29(local_A4l, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd3c);
-                            if (local_9Cf && local_94p) {
-                                for (local_A0m = 0; local_A0m < local_8Ca; local_A0m++) {
-                                    local_78m = local_90a[local_A0m];
-                                    local_80p = (int *)((int)arg6 + local_78m * 88);
-                                    local_9Cf[local_80p[10]]++;
+                            textureCount++;
+                            countPerTexturePointer = (int *)AllocateClearedMemory(textureCount, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd3b);
+                            oneNumberTables = (int *)AllocateClearedMemory(textureCount, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd3c);
+                            if (countPerTexturePointer && oneNumberTables) {
+                                for (i = 0; i < theFaceTotal; i++) {
+                                    faceNumberNow = curListedFaces[i];
+                                    materialHere = (int *)((int)materialTable + faceNumberNow * 88);
+                                    countPerTexturePointer[materialHere[10]]++;
                                 }
-                                for (local_A0m = 0; local_A0m < local_A4l; local_A0m++) {
-                                    local_94p[local_A0m] = (int)func_0065FA29(local_9Cf[local_A0m], 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd4c);
-                                    local_9Cf[local_A0m] = 0;
+                                for (i = 0; i < textureCount; i++) {
+                                    oneNumberTables[i] = (int)AllocateClearedMemory(countPerTexturePointer[i], 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd4c);
+                                    countPerTexturePointer[i] = 0;
                                 }
-                                for (local_A0m = 0; local_A0m < local_8Ca; local_A0m++) {
-                                    local_78m = local_90a[local_A0m];
-                                    local_80p = (int *)((int)arg6 + local_78m * 88);
-                                    *(int *)((char *)local_94p[local_80p[10]] + local_9Cf[local_80p[10]] * 4) = local_78m;
-                                    local_9Cf[local_80p[10]]++;
+                                for (i = 0; i < theFaceTotal; i++) {
+                                    faceNumberNow = curListedFaces[i];
+                                    materialHere = (int *)((int)materialTable + faceNumberNow * 88);
+                                    *(int *)((char *)oneNumberTables[materialHere[10]] + countPerTexturePointer[materialHere[10]] * 4) = faceNumberNow;
+                                    countPerTexturePointer[materialHere[10]]++;
                                 }
                             }
-                            func_0065F610((int)local_90a, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd5c);
+                            FreeMemory((int)curListedFaces, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd5c);
                         } else {
-                            local_A4l = 1;
-                            local_9Cf = (int *)func_0065FA29(local_A4l, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd62);
-                            local_94p = (int *)func_0065FA29(local_A4l, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd63);
-                            if (local_9Cf && local_94p) {
-                                *local_9Cf = local_8Ca;
-                                *local_94p = (int)local_90a;
+                            textureCount = 1;
+                            countPerTexturePointer = (int *)AllocateClearedMemory(textureCount, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd62);
+                            oneNumberTables = (int *)AllocateClearedMemory(textureCount, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xd63);
+                            if (countPerTexturePointer && oneNumberTables) {
+                                *countPerTexturePointer = theFaceTotal;
+                                *oneNumberTables = (int)curListedFaces;
                             }
                         }
-                        if (local_9Cf && local_94p) {
-                            for (local_A0m = 0; local_A0m < local_A4l; local_A0m++) {
-                                local_ACb = local_9Cf[local_A0m];
-                                local_98p = (int *)local_94p[local_A0m];
-                                if (local_ACb > 0 && local_98p) {
-                                    local_78m = *local_98p;
-                                    local_80p = (int *)((int)arg6 + local_78m * 88);
-                                    local_ECc = 0;
-                                    for (local_E8m = 0; local_E8m < local_ACb; local_E8m++) {
-                                        local_78m = local_98p[local_E8m];
-                                        local_F4o = (S_0069374A_mF4 *)((int)arg4 + local_78m * 56);
-                                        if (local_F4o->f08) {
-                                            if (local_F4o->f00) {
-                                                local_ECc += 2;
+                        if (countPerTexturePointer && oneNumberTables) {
+                            for (i = 0; i < textureCount; i++) {
+                                myGroupFaces = countPerTexturePointer[i];
+                                groupNumbers = (int *)oneNumberTables[i];
+                                if (myGroupFaces > 0 && groupNumbers) {
+                                    faceNumberNow = *groupNumbers;
+                                    materialHere = (int *)((int)materialTable + faceNumberNow * 88);
+                                    triangles = 0;
+                                    for (countAt = 0; countAt < myGroupFaces; countAt++) {
+                                        faceNumberNow = groupNumbers[countAt];
+                                        countedFace = (CountedFace *)(faceTable + faceNumberNow * 56);
+                                        if (countedFace->isPolygon) {
+                                            if (countedFace->isQuad) {
+                                                triangles += 2;
                                             } else {
-                                                local_ECc++;
+                                                triangles++;
                                             }
                                         }
                                     }
-                                    local_F0o = (S_0069374A_mF0 *)(int)local_E4m;
-                                    memset((char *)local_F0o, 0, 56);
-                                    if (arg7->f7C) {
-                                        local_F0o->f00 = local_84o;
-                                        local_F0o->f04 = (S_00428FFC_mC *)*(int *)((char *)arg7->f7C->f14 + 8);
-                                        local_F0o->f08 = local_ECc;
-                                        local_F0o->f0C = (S_00428FFC_mC *)*(int *)((char *)arg7->f7C->f00 + 8);
-                                        local_F0o->f10 = local_F0o->f08 * 3;
-                                        local_F0o->f2C = (S_00428FFC_mC *)*(int *)((char *)arg7->f7C->f0C + 8);
-                                        local_F0o->f30 = local_80p[9];
-                                        local_F0o->f34 = (S_00428FFC_mC *)local_80p[10];
-                                        func_00698300((int)local_F0o, arg7);
+                                    myGroup = (RenderStateForm *)oneGroupSpace;
+                                    memset(myGroup, 0, 56);
+                                    if (polygonData->lists) {
+                                        myGroup->formValue0 = theKind;
+                                        myGroup->formValue1 = *(int *)((char *)polygonData->lists->windowY + 8);
+                                        *(int *)&myGroup->flags = triangles;
+                                        myGroup->changedMask = *(int *)((char *)polygonData->lists->endRequested + 8);
+                                        myGroup->formValue4 = *(int *)&myGroup->flags * 3;
+                                        myGroup->formValue11 = *(int *)((char *)polygonData->lists->desktopBits + 8);
+                                        myGroup->formValue12 = materialHere[9];
+                                        myGroup->sourceBlend = materialHere[10];
+                                        AddPolygonGroup((int)myGroup, polygonData);
                                     }
-                                    local_A8o = func_00693508(local_80p);
-                                    if (local_A8o) {
-                                        func_006982AA(local_A8o, arg7);
-                                        local_F8b = 0;
-                                        for (local_FCe = 0; local_FCe < local_ACb; local_FCe++) {
-                                            local_78m = local_98p[local_FCe];
-                                            local_80p = (int *)((int)arg6 + local_78m * 88);
-                                            local_100n = (S_0068ECF8_1C *)((int)arg4 + local_78m * 56);
-                                            if (local_100n->f08) {
-                                                func_0068ECF8(local_F8b, 0, arg1, (int)arg2, local_80p, local_100n, arg7);
-                                                local_F8b++;
-                                                if (local_100n->f00) {
-                                                    func_0068ECF8(local_F8b, 1, arg1, (int)arg2, local_80p, local_100n, arg7);
-                                                    local_F8b++;
+                                    thisRenderState = (int)MakeMaterialRenderState(materialHere);
+                                    if (thisRenderState) {
+                                        AddPolygonRenderState(thisRenderState, polygonData);
+                                        triangleIndexNow = 0;
+                                        for (faceAt = 0; faceAt < myGroupFaces; faceAt++) {
+                                            faceNumberNow = groupNumbers[faceAt];
+                                            materialHere = (int *)((int)materialTable + faceNumberNow * 88);
+                                            theFace = (TriangleFace *)(faceTable + faceNumberNow * 56);
+                                            if (theFace->isPolygon) {
+                                                AddFaceTriangle(triangleIndexNow, 0, positions, (int)normals, materialHere, theFace, polygonData);
+                                                triangleIndexNow++;
+                                                if (theFace->isQuad) {
+                                                    AddFaceTriangle(triangleIndexNow, 1, positions, (int)normals, materialHere, theFace, polygonData);
+                                                    triangleIndexNow++;
                                                 }
                                             }
                                         }
-                                        func_00679856((int)local_A8o);
+                                        FreeRenderState(thisRenderState);
                                     }
                                 }
                             }
                         }
-                        if (local_94p) {
-                            for (local_A0m = 0; local_A0m < local_A4l; local_A0m++) {
-                                func_0065F610(local_94p[local_A0m], "C:\\lib\\src\\polygon\\plytopd.cpp", 0xde1);
+                        if (oneNumberTables) {
+                            for (i = 0; i < textureCount; i++) {
+                                FreeMemory(oneNumberTables[i], "C:\\lib\\src\\polygon\\plytopd.cpp", 0xde1);
                             }
                         }
-                        func_0065F610((int)local_9Cf, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xde5);
-                        func_0065F610((int)local_94p, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xde6);
+                        FreeMemory((int)countPerTexturePointer, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xde5);
+                        FreeMemory((int)oneNumberTables, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xde6);
                     }
                 }
             }
         }
     }
-    for (local_84o = 0; local_84o < 5; local_84o++) {
-        for (local_Ck = 0; local_Ck < 5; local_Ck++) {
-            local_8i = (S_00428FFC_mC *)*(int *)((char *)local_74n + local_84o * 20 + local_Ck * 4);
-            func_006997EA((S_00699940_C *)local_8i);
+    for (theKind = 0; theKind < 5; theKind++) {
+        for (blendMode = 0; blendMode < 5; blendMode++) {
+            listNow = *(int *)((char *)ownLists + theKind * 20 + blendMode * 4);
+            FreeLinkedList((TextureImage *)listNow);
         }
     }
-    func_006997EA((S_00699940_C *)local_4i);
-    func_0065F610(local_10l, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xdf8);
+    FreeLinkedList(curSpareList);
+    FreeMemory(spareBlock, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xdf8);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00694048 ff7 func_00694048 */
-void func_00694048(S_00694048_8 *arg0)
+/* WHAT IT DOES: Sets a model's position and angles to 0, its scale to 1 and its matrix to
+ *      unity.
+ * HOW: Clears the record of 116 bytes first.
+ * Entry: the placement.
+ * Exit: nothing. */
+/* @implements 0x00694048 ff7 InitModelPlacement */
+void InitModelPlacement(ModelPlacement *placement)
 {
-    func_0065FBC2(116, (int)arg0);
-    arg0->f00 = 0;
-    arg0->f04 = 0;
-    arg0->f08 = 0;
-    arg0->f0C = 0;
-    arg0->f10 = 0;
-    arg0->f14 = 0;
-    arg0->f18 = 0;
-    arg0->f1C = 0x3f800000;
-    arg0->f20 = 0x3f800000;
-    arg0->f24 = 0x3f800000;
-    arg0->f28 = 0x3f800000;
-    func_0066BF60((S_005EF440_m4 *)((int)arg0 + 44));
+    ClearMemory(116, (int)placement);
+    placement->flags = 0;
+    placement->x = 0;
+    placement->y = 0;
+    placement->z = 0;
+    placement->angleX = 0;
+    placement->angleY = 0;
+    placement->angleZ = 0;
+    placement->scaleX = 0x3f800000;
+    placement->scaleY = 0x3f800000;
+    placement->scaleZ = 0x3f800000;
+    placement->scale = 0x3f800000;
+    MakeIdentityMatrix((Matrix4 *)((int)placement + 44));
 }
 
-/* @draft 0x006940D7 ff7 func_006940D7 */
-void func_006940D7(S_006940D7_8 *arg0)
+/* WHAT IT DOES: Frees an animated model with its animation and skeleton.
+ * HOW: Frees both if they are there, then the record.
+ * Entry: the model or 0.
+ * Exit: nothing. */
+/* @implements 0x006940D7 ff7 FreeAnimatedModel */
+void FreeAnimatedModel(AnimatedModel *model)
 {
-    if (arg0) {
-        if (arg0->f34) {
-            func_0069058E(arg0->f34);
+    if (model) {
+        if (model->animation) {
+            FreeAnimation(model->animation);
         }
-        if (arg0->fB4) {
-            func_006913EE(arg0->fB4);
+        if (model->skeleton) {
+            FreeSkeleton((Skeleton *)model->skeleton);
         }
-        func_0065F610((int)arg0, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xe21);
+        FreeMemory((int)model, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xe21);
     }
 }
 
-/* @draft 0x0069412E ff7 func_0069412E */
-S_0069412E_m4 *func_0069412E(int arg0, S_006945BB_m4 *arg1, S_00428FFC_mC *arg2, S_0040AA70_m8 *arg3)
+/* WHAT IT DOES: Makes the record that plays animations on a skeleton at a frame rate.
+ * HOW: Sets one step a frame, endless repeats and scale 1, works out the time of a frame from
+ *      the speed of the clock, and sets the time of the first frame. A rate of 0 or less
+ *      becomes 1.
+ * Entry: frames a second, the list entry with the model's animations or 0, the skeleton, the
+ *        graphics record.
+ * Exit: returns the model, or 0. */
+/* @implements 0x0069412E ff7 CreateAnimatedModel */
+AnimatedModel *CreateAnimatedModel(int frameRate, ModelAnimationList *animationList, int modelSkeleton, GraphicsState *graphics)
 {
-    S_0069412E_m4 *local_4i;
+    AnimatedModel *model;
 
-    local_4i = (S_0069412E_m4 *)func_0065FA29(1, 228, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xe29);
-    if (local_4i) {
-        local_4i->f00 = 1;
-        local_4i->f04 = 0;
-        local_4i->f08 = 0;
-        local_4i->f0C = 1;
-        local_4i->f28 = 1;
-        local_4i->f10 = 1;
-        local_4i->f14 = 1;
-        local_4i->f1C = 1;
-        if (arg0 <= 0) {
-            arg0 = 1;
+    model = (AnimatedModel *)AllocateClearedMemory(1, 228, "C:\\lib\\src\\polygon\\plytopd.cpp", 0xe29);
+    if (model) {
+        model->isPlaying = 1;
+        model->firstFrame = 0;
+        model->frameCount = 0;
+        model->frameStep = 1;
+        model->catchesUpFrames = 1;
+        model->repeatsAlways = 1;
+        model->repeatsLeft = 1;
+        model->repeatCount = 1;
+        if (frameRate <= 0) {
+            frameRate = 1;
         }
-        local_4i->f2C = arg0;
-        local_4i->f30 = 0x3f800000;
-        local_4i->f34 = 0;
-        func_00694048((S_00694048_8 *)((int)local_4i + 56));
-        local_4i->fB0 = arg1;
-        local_4i->fB4 = arg2;
-        local_4i->fB8 = arg3;
-        ((int (*)(double, int))func_0065FF27)(arg3->f30 / (float)local_4i->f2C, (int)local_4i + 188);
-        func_0065FE40((int)local_4i + 196);
-        func_0065FE55((int)local_4i + 188, (int)local_4i + 196);
-        func_0067D5E6(0, (int *)((int)local_4i + 212));
+        model->frameRate = frameRate;
+        model->animationScale = 0x3f800000;
+        model->animation = 0;
+        InitModelPlacement((ModelPlacement *)((int)model + 56));
+        model->animationList = animationList;
+        model->skeleton = modelSkeleton;
+        model->graphics = graphics;
+        ((int (*)(double, int))DoubleToClockTime)(graphics->clockFrequency / (float)model->frameRate, (int)model + 188);
+        ReadClockCounter((int)model + 196);
+        AddClockTime((int)model + 188, (int)model + 196);
+        InitFileSettings(0, (int *)((int)model + 212));
     }
-    return local_4i;
+    return model;
 }
 
-/* @draft 0x00694270 ff7 func_00694270 */
-void func_00694270(S_0069412E_m4 *arg0)
+/* WHAT IT DOES: Starts the animation of a model again from its first frame.
+ * HOW: Sets the first frame as the next and fills the count of repeats again.
+ * Entry: the model or 0.
+ * Exit: nothing. */
+/* @implements 0x00694270 ff7 RestartModelAnimation */
+void RestartModelAnimation(AnimatedModel *model)
 {
-    if (arg0) {
-        arg0->f20 = arg0->f04;
-        arg0->f14 = arg0->f1C;
+    if (model) {
+        model->nextFrame = model->firstFrame;
+        model->repeatsLeft = model->repeatCount;
     }
 }
 
-/* WHAT IT DOES: Moves a running animation on to the frame that is due.
- * HOW: Compares the clock with the time of the next frame. A frame that is due is counted.
- * With catch-up on, all frames that are due are counted, but if the clock is too far ahead the
- * time is set to now. At the end the animation holds its last frame, starts again, counts a
- * repeat down or calls its own routine; if none of these is set its model is switched off.
- * Entry: the time now or 0 to read the clock, the animation.
- * Exit: the frame number is changed and the frame is set up. */
-/* @implements 0x00694293 ff7 func_00694293 */
-void func_00694293(S_0065FE93_8 *arg0, S_00694293_C *arg1)
+/* WHAT IT DOES: Moves a running animation on to the frame that is due and draws it.
+ * HOW: Compares the clock with the time of the next frame. A frame that is due is counted. With
+ *      catching up on, all frames that are due are counted, but if the clock is too far ahead
+ *      the time is set to now. At the end the animation holds its last frame, starts again,
+ *      counts a repeat down or calls its own routine; if none of these is set its model is
+ *      switched off. When the clock is read here because no time is given, setting the time to
+ *      now reads from address 0.
+ * Entry: the time now or 0 to read the clock, the animated model.
+ * Exit: the frame number is changed and the frame is drawn, unless the animation has ended. */
+/* @implements 0x00694293 ff7 PlayAnimatedModel */
+void PlayAnimatedModel(ClockTime *givenTime, AnimatedModel *model)
 {
-    int local_1Cg[2];
-    int local_14c;
-    int local_10a[2];
-    S_0065FE93_8 *local_8g;
-    int local_4i;
+    int timeLate[2];
+    int theCatchesUp;
+    int readClock[2];
+    ClockTime *timeNow;
+    int drawsFrame;
 
-    local_4i = 0;
-    if (arg1 && arg1->f00) {
-        if (arg0) {
-            local_8g = arg0;
+    drawsFrame = 0;
+    if (model && model->isPlaying) {
+        if (givenTime) {
+            timeNow = givenTime;
         } else {
-            local_8g = (S_0065FE93_8 *)(int)local_10a;
-            func_0065FE40((int)local_8g);
+            timeNow = (ClockTime *)readClock;
+            ReadClockCounter((int)timeNow);
         }
-        if (func_0065FE93(local_8g, (S_0065FE93_C *)((int)arg1 + 196)) >= 0) {
-            func_0065FE55((int)arg1 + 188, (int)arg1 + 196);
-            if (arg1->f28) {
-                local_14c = 1;
-                if (!arg1->f24) {
-                    arg1->f20 += arg1->f0C;
+        if (CompareClockTimes(timeNow, (ClockTimeSecond *)((int)model + 196)) >= 0) {
+            AddClockTime((int)model + 188, (int)model + 196);
+            if (model->catchesUpFrames) {
+                theCatchesUp = 1;
+                if (!model->isPaused) {
+                    model->nextFrame += model->frameStep;
                 }
-                func_0065FE70((int)local_8g, (int)arg1 + 196, (int)local_1Cg);
-                if ((float)(u32)local_1Cg[0] > func_00675C8B()->f30) {
-                    local_14c = 0;
-                    *(Block8 *)((char *)arg1 + 196) = *(Block8 *)arg0;
-                    func_0065FE55((int)arg1 + 188, (int)arg1 + 196);
+                SubtractClockTime((int)timeNow, (int)model + 196, (int)timeLate);
+                if ((float)(u32)timeLate[0] > GetGraphicsState()->clockFrequency) {
+                    theCatchesUp = 0;
+                    *(Block8 *)((char *)model + 196) = *(Block8 *)givenTime;
+                    AddClockTime((int)model + 188, (int)model + 196);
                 }
-                if (local_14c) {
-                    while (func_0065FE93(local_8g, (S_0065FE93_C *)((int)arg1 + 196)) >= 0) {
-                        func_0065FE55((int)arg1 + 188, (int)arg1 + 196);
-                        if (!arg1->f24) {
-                            arg1->f20 += arg1->f0C;
+                if (theCatchesUp) {
+                    while (CompareClockTimes(timeNow, (ClockTimeSecond *)((int)model + 196)) >= 0) {
+                        AddClockTime((int)model + 188, (int)model + 196);
+                        if (!model->isPaused) {
+                            model->nextFrame += model->frameStep;
                         } else {
                             break;
                         }
                     }
                 }
             } else {
-                if (func_0065FE93(local_8g, (S_0065FE93_C *)((int)arg1 + 196)) >= 0) {
-                    *(Block8 *)((char *)arg1 + 196) = *(Block8 *)arg0;
-                    func_0065FE55((int)arg1 + 188, (int)arg1 + 196);
+                if (CompareClockTimes(timeNow, (ClockTimeSecond *)((int)model + 196)) >= 0) {
+                    *(Block8 *)((char *)model + 196) = *(Block8 *)givenTime;
+                    AddClockTime((int)model + 188, (int)model + 196);
                 }
-                if (!arg1->f24) {
-                    arg1->f20 += arg1->f0C;
+                if (!model->isPaused) {
+                    model->nextFrame += model->frameStep;
                 }
             }
-            if (arg1->f20 >= arg1->f08) {
-                if (arg1->f18) {
-                    arg1->f20 = arg1->f08 - 1;
-                    local_4i = 1;
+            if (model->nextFrame >= model->frameCount) {
+                if (model->holdsLastFrame) {
+                    model->nextFrame = model->frameCount - 1;
+                    drawsFrame = 1;
                 } else {
-                    arg1->f20 = arg1->f04;
-                    if (arg1->f10) {
-                        local_4i = 1;
-                    } else if (arg1->f14 > 0) {
-                        arg1->f14--;
-                        local_4i = 1;
-                    } else if (arg1->fD0) {
-                        local_4i = ((int (*)(int))arg1->fD0)((int)arg1);
+                    model->nextFrame = model->firstFrame;
+                    if (model->repeatsAlways) {
+                        drawsFrame = 1;
+                    } else if (model->repeatsLeft > 0) {
+                        model->repeatsLeft--;
+                        drawsFrame = 1;
+                    } else if (model->endRoutine) {
+                        drawsFrame = ((int (*)(int))model->endRoutine)((int)model);
                     } else {
-                        func_0069250D(0, arg1->fB4);
+                        ShowSkeleton(0, model->skeleton);
                     }
                 }
             } else {
-                local_4i = 1;
+                drawsFrame = 1;
             }
         } else {
-            local_4i = 1;
+            drawsFrame = 1;
         }
-        if (local_4i) {
-            func_0068376A(arg1->f20, arg1->f34, (S_0068376A_10 *)((int)arg1 + 56), arg1->fB4, arg1->fB8);
+        if (drawsFrame) {
+            DrawSkeletonFrame(model->nextFrame, (SkeletonAnimation *)model->animation, (ModelStance *)((int)model + 56), (Skeleton *)model->skeleton, model->graphics);
         }
     }
 }
 
-/* @draft 0x0069456D ff7 func_0069456D */
-void func_0069456D(int arg0, S_006908CE_m8 *arg1, S_0069412E_m4 *arg2)
+/* WHAT IT DOES: Gives an animated model an animation that is already loaded.
+ * HOW: Sets the first frame, the number of frames and endless repeats. The next frame is not
+ *      changed, and the old animation is not freed.
+ * Entry: one value that is not used, the animation, the model.
+ * Exit: nothing. */
+/* @implements 0x0069456D ff7 SetModelAnimation */
+void SetModelAnimation(int unusedValue, SkeletonAnimation *newAnimation, AnimatedModel *model)
 {
-    if (arg1 && arg2) {
-        arg2->f34 = arg1;
-        arg2->f04 = 0;
-        arg2->f08 = arg1->f04;
-        arg2->f10 = 1;
-        arg2->f14 = 1;
-        arg2->f1C = 1;
+    if (newAnimation && model) {
+        model->animation = (int)newAnimation;
+        model->firstFrame = 0;
+        model->frameCount = newAnimation->frameCount;
+        model->repeatsAlways = 1;
+        model->repeatsLeft = 1;
+        model->repeatCount = 1;
     }
 }
 
-/* @draft 0x006945BB ff7 func_006945BB */
-void func_006945BB(int arg0, int arg1, int arg2, S_0069412E_m4 *arg3)
+/* WHAT IT DOES: Loads an animation of a model's list, by number or by a step from the present
+ *      one.
+ * HOW: A step wraps round at both ends of the list; a number out of range becomes 0. The old
+ *      animation is freed. The text file is turned into a binary file in the animation folder
+ *      first, then that is loaded, scaled and started, and its matrices are worked out ahead if
+ *      asked.
+ * Entry: the number, the step or 0 to use the number, 1 to work out the matrices ahead, the
+ *        model.
+ * Exit: nothing. */
+/* @implements 0x006945BB ff7 SelectModelAnimation */
+void SelectModelAnimation(int animationNumber, int step, int storesMatrices, AnimatedModel *model)
 {
-    int local_268i[50];
-    int local_1A0b;
-    int local_19Ci[50];
-    S_006908CE_m8 *local_D4j;
-    int local_D0i[50];
-    S_00428FFC_mC *local_8g;
-    S_006945BB_m4 *local_4i;
+    int oldFolder[50];
+    int folderChanged;
+    int savedPath[50];
+    SkeletonAnimation *newAnimation;
+    int baseNameHere[50];
+    int curTextPath;
+    ModelAnimationList *animationList;
 
-    if (arg3) {
-        local_4i = arg3->fB0;
-        if (local_4i) {
-            if (arg1) {
-                arg3->fAC += arg1;
-                if (arg3->fAC < 0) {
-                    arg3->fAC += local_4i->f14;
+    if (model) {
+        animationList = model->animationList;
+        if (animationList) {
+            if (step) {
+                model->animationNumber += step;
+                if (model->animationNumber < 0) {
+                    model->animationNumber += animationList->animationCount;
                 }
-                if (arg3->fAC >= local_4i->f14) {
-                    arg3->fAC -= local_4i->f14;
+                if (model->animationNumber >= animationList->animationCount) {
+                    model->animationNumber -= animationList->animationCount;
                 }
             } else {
-                arg3->fAC = arg0;
-                if (arg3->fAC < 0) {
-                    arg3->fAC = 0;
+                model->animationNumber = animationNumber;
+                if (model->animationNumber < 0) {
+                    model->animationNumber = 0;
                 }
-                if (arg3->fAC >= local_4i->f14) {
-                    arg3->fAC = 0;
+                if (model->animationNumber >= animationList->animationCount) {
+                    model->animationNumber = 0;
                 }
             }
-            if (arg3->fB0->f18) {
-                local_8g = (S_00428FFC_mC *)local_4i->f18[arg3->fAC];
-                if (local_8g) {
-                    if (arg3->f34) {
-                        func_0069058E((S_00428FFC_mC *)arg3->f34);
-                        arg3->f34 = 0;
+            if (model->animationList->animationNames) {
+                curTextPath = animationList->animationNames[model->animationNumber];
+                if (curTextPath) {
+                    if (model->animation) {
+                        FreeAnimation(model->animation);
+                        model->animation = 0;
                     }
-                    local_1A0b = 0;
-                    if (local_4i->f08) {
-                        local_1A0b = func_0068E7FC(local_4i->f08, (u8 *)(int)local_268i);
+                    folderChanged = 0;
+                    if (animationList->animationFolder) {
+                        folderChanged = ChangeDiskDirectory(animationList->animationFolder, (u8 *)oldFolder);
                     }
-                    func_0067E201(local_8g, (s8 *)(int)local_D0i);
-                    sprintf((int)local_19Ci, (int)D_009071E0, (int)local_D0i, (int)D_009068A8);
-                    if (func_00690C4C(local_8g, (S_00428FFC_mC *)(int)local_19Ci)) {
-                        local_D4j = func_006908CE((S_0067D642_8 *)((int)arg3 + 212), (S_00428FFC_mC *)(int)local_19Ci);
-                        if (local_D4j) {
-                            arg3->f34 = local_D4j;
-                            arg3->f08 = local_D4j->f04;
-                            func_00694270(arg3);
-                            ((int (*)(int, int))func_00690B12)(arg3->f30, (int)local_D4j);
-                            if (arg2) {
-                                func_006842C2((S_00428FFC_mC *)arg3->f34, arg3->fB4);
+                    RemoveFileExtension((void *)curTextPath, (s8 *)baseNameHere);
+                    sprintf((int)savedPath, (int)animationPathForm, (int)baseNameHere, (int)animationFileEnding);
+                    if (ConvertAnimationText((PathBuffer *)curTextPath, savedPath)) {
+                        newAnimation = LoadAnimation((GraphicsLoadOptions *)((int)model + 212), savedPath);
+                        if (newAnimation) {
+                            model->animation = (int)newAnimation;
+                            model->frameCount = newAnimation->frameCount;
+                            RestartModelAnimation(model);
+                            ((int (*)(int, int))ScaleAnimation)(model->animationScale, (int)newAnimation);
+                            if (storesMatrices) {
+                                StoreAnimationMatrices((SkeletonAnimation *)model->animation, model->skeleton);
                             }
                         }
                     }
-                    if (local_4i->f08 && local_1A0b) {
-                        func_0068E7FC((s8 *)(int)local_268i, 0);
+                    if (animationList->animationFolder && folderChanged) {
+                        ChangeDiskDirectory((s8 *)oldFolder, 0);
                     }
                 }
             }
@@ -2559,245 +2788,310 @@ void func_006945BB(int arg0, int arg1, int arg2, S_0069412E_m4 *arg3)
     }
 }
 
-/* @draft 0x0069480D ff7 func_0069480D */
-void func_0069480D(S_0069480D_8 *arg0, S_006949A7_C *arg1)
+/* WHAT IT DOES: Moves an animated model by a vector.
+ * HOW: Adds the vector to its position.
+ * Entry: the vector, the model or 0.
+ * Exit: nothing. */
+/* @implements 0x0069480D ff7 MoveAnimatedModel */
+void MoveAnimatedModel(FloatVector *move, AnimatedModel *model)
 {
-    if (arg1) {
-        arg1->f3C += arg0->f00;
-        arg1->f40 += arg0->f04;
-        arg1->f44 += arg0->f08;
+    if (model) {
+        model->x += move->x;
+        model->y += move->y;
+        model->z += move->z;
     }
 }
 
-/* @draft 0x0069484D ff7 func_0069484D */
-float func_0069484D(S_006949A7_C *arg0)
+/* WHAT IT DOES: Gives the turn of an animated model about x.
+ * HOW: Reads the angle.
+ * Entry: the model or 0.
+ * Exit: returns the angle in degrees, or 0. */
+/* @implements 0x0069484D ff7 GetModelAngleX */
+float GetModelAngleX(AnimatedModel *model)
 {
-    float local_4i;
+    float angle;
 
-    local_4i = 0.0f;
-    if (arg0) {
-        *(int *)&local_4i = arg0->f48;
+    angle = 0.0f;
+    if (model) {
+        *(int *)&angle = model->angleX;
     }
-    return local_4i;
+    return angle;
 }
 
-/* @draft 0x0069486E ff7 func_0069486E */
-float func_0069486E(S_006949A7_C *arg0)
+/* WHAT IT DOES: Gives the turn of an animated model about y.
+ * HOW: Reads the angle.
+ * Entry: the model or 0.
+ * Exit: returns the angle in degrees, or 0. */
+/* @implements 0x0069486E ff7 GetModelAngleY */
+float GetModelAngleY(AnimatedModel *model)
 {
-    float local_4i;
+    float angle;
 
-    local_4i = 0.0f;
-    if (arg0) {
-        *(int *)&local_4i = arg0->f4C;
+    angle = 0.0f;
+    if (model) {
+        *(int *)&angle = model->angleY;
     }
-    return local_4i;
+    return angle;
 }
 
-/* @draft 0x0069488F ff7 func_0069488F */
-float func_0069488F(S_006949A7_C *arg0)
+/* WHAT IT DOES: Gives the turn of an animated model about z.
+ * HOW: Reads the angle.
+ * Entry: the model or 0.
+ * Exit: returns the angle in degrees, or 0. */
+/* @implements 0x0069488F ff7 GetModelAngleZ */
+float GetModelAngleZ(AnimatedModel *model)
 {
-    float local_4i;
+    float angle;
 
-    local_4i = 0.0f;
-    if (arg0) {
-        *(int *)&local_4i = arg0->f50;
+    angle = 0.0f;
+    if (model) {
+        *(int *)&angle = model->angleZ;
     }
-    return local_4i;
+    return angle;
 }
 
-/* @draft 0x006948B0 ff7 func_006948B0 */
-float func_006948B0(int arg0, S_006949A7_C *arg1)
+/* WHAT IT DOES: Gives the turn of an animated model about one axis.
+ * HOW: 0, 1 and 2 stand for x, y and z.
+ * Entry: the axis, the model or 0.
+ * Exit: returns the angle in degrees, or 0. */
+/* @implements 0x006948B0 ff7 GetModelAngle */
+float GetModelAngle(int axis, AnimatedModel *model)
 {
-    float local_4i;
+    float angle;
 
-    local_4i = 0.0f;
-    if (arg1) {
-        switch (arg0) {
+    angle = 0.0f;
+    if (model) {
+        switch (axis) {
         case 0:
-            *(int *)&local_4i = arg1->f48;
+            *(int *)&angle = model->angleX;
             break;
         case 1:
-            *(int *)&local_4i = arg1->f4C;
+            *(int *)&angle = model->angleY;
             break;
         case 2:
-            *(int *)&local_4i = arg1->f50;
+            *(int *)&angle = model->angleZ;
         }
     }
-    return local_4i;
+    return angle;
 }
 
-/* @draft 0x00694903 ff7 func_00694903 */
-void func_00694903(int arg0, S_006949A7_C *arg1)
+/* WHAT IT DOES: Sets the turn of an animated model about x.
+ * HOW: Stores the angle.
+ * Entry: the angle in degrees, the model or 0.
+ * Exit: nothing. */
+/* @implements 0x00694903 ff7 SetModelAngleX */
+void SetModelAngleX(int angle, AnimatedModel *model)
 {
-    if (arg1) {
-        arg1->f48 = arg0;
+    if (model) {
+        model->angleX = angle;
     }
 }
 
-/* @draft 0x00694917 ff7 func_00694917 */
-void func_00694917(int arg0, S_006949A7_C *arg1)
+/* WHAT IT DOES: Sets the turn of an animated model about y.
+ * HOW: Stores the angle.
+ * Entry: the angle in degrees, the model or 0.
+ * Exit: nothing. */
+/* @implements 0x00694917 ff7 SetModelAngleY */
+void SetModelAngleY(int angle, AnimatedModel *model)
 {
-    if (arg1) {
-        arg1->f4C = arg0;
+    if (model) {
+        model->angleY = angle;
     }
 }
 
-/* @draft 0x0069492B ff7 func_0069492B */
-void func_0069492B(int arg0, S_006949A7_C *arg1)
+/* WHAT IT DOES: Sets the turn of an animated model about z.
+ * HOW: Stores the angle.
+ * Entry: the angle in degrees, the model or 0.
+ * Exit: nothing. */
+/* @implements 0x0069492B ff7 SetModelAngleZ */
+void SetModelAngleZ(int angle, AnimatedModel *model)
 {
-    if (arg1) {
-        arg1->f50 = arg0;
+    if (model) {
+        model->angleZ = angle;
     }
 }
 
-/* @draft 0x0069493F ff7 func_0069493F */
-void func_0069493F(int arg0, int arg1, S_006949A7_C *arg2)
+/* WHAT IT DOES: Sets the turn of an animated model about one axis.
+ * HOW: 0, 1 and 2 stand for x, y and z.
+ * Entry: the axis, the angle in degrees, the model or 0.
+ * Exit: nothing. */
+/* @implements 0x0069493F ff7 SetModelAngle */
+void SetModelAngle(int axis, int angle, AnimatedModel *model)
 {
-    if (arg2) {
-        switch (arg0) {
+    if (model) {
+        switch (axis) {
         case 0:
-            arg2->f48 = arg1;
+            model->angleX = angle;
             break;
         case 1:
-            arg2->f4C = arg1;
+            model->angleY = angle;
             break;
         case 2:
-            arg2->f50 = arg1;
+            model->angleZ = angle;
         }
     }
 }
 
-/* @draft 0x00694986 ff7 func_00694986 */
-float func_00694986(S_006949A7_C *arg0)
+/* WHAT IT DOES: Gives the scale of an animated model.
+ * HOW: Reads the scale.
+ * Entry: the model or 0.
+ * Exit: returns the scale, or 1. */
+/* @implements 0x00694986 ff7 GetModelScale */
+float GetModelScale(AnimatedModel *model)
 {
-    float local_4i;
+    float scale;
 
-    local_4i = 1.0f;
-    if (arg0) {
-        *(int *)&local_4i = arg0->f60;
+    scale = 1.0f;
+    if (model) {
+        *(int *)&scale = model->scale;
     }
-    return local_4i;
+    return scale;
 }
 
-/* @draft 0x006949A7 ff7 func_006949A7 */
-void func_006949A7(int arg0, S_006949A7_C *arg1)
+/* WHAT IT DOES: Sets the scale of an animated model.
+ * HOW: Stores the scale and sets the flag 0x40 of the placement if it is not 1.
+ * Entry: the scale, the model or 0.
+ * Exit: nothing. */
+/* @implements 0x006949A7 ff7 SetModelScale */
+void SetModelScale(int scale, AnimatedModel *model)
 {
-    if (arg1) {
-        arg1->f60 = arg0;
-        if (arg0 == 0x3f800000) {
-            arg1->f38 &= ~0x40;
+    if (model) {
+        model->scale = scale;
+        if (scale == 0x3f800000) {
+            model->placementFlags &= ~0x40;
         } else {
-            arg1->f38 |= 0x40;
+            model->placementFlags |= 0x40;
         }
     }
 }
 
-/* @draft 0x006949E2 ff7 func_006949E2 */
-S_00428FFC_mC *func_006949E2(S_006945BB_m4 *arg0, S_00673C7E_8 *arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Loads the skeleton of an entry of the animation list with the models of its
+ *      parts.
+ * HOW: Reads the skeleton file, prepares it with the models from the entry's folder and
+ *      switches it on.
+ * Entry: the entry, the load options, the graphics record.
+ * Exit: returns the skeleton, or 0. */
+/* @implements 0x006949E2 ff7 LoadListedSkeleton */
+int LoadListedSkeleton(ModelAnimationList *animationList, GraphicsLoadOptions *options, GraphicsState *graphics)
 {
-    int local_8a;
-    S_00428FFC_mC *local_4i;
+    int skeletonFolder;
+    Skeleton *skeleton;
 
-    local_8a = 0;
-    local_4i = (S_00428FFC_mC *)func_006915E1((int)arg1 + 64, local_8a, arg0->f00);
-    if (local_4i) {
-        func_00692002(arg0->f04, (int)local_4i, (int)arg1, (int)arg2);
-        func_0069250D(1, local_4i);
+    skeletonFolder = 0;
+    skeleton = (Skeleton *)LoadSkeletonText((int)options + 64, skeletonFolder, animationList->skeletonFile);
+    if (skeleton) {
+        PrepareSkeleton(animationList->modelFolder, (int)skeleton, (int)options, (int)graphics);
+        ShowSkeleton(1, (int)skeleton);
     }
-    return local_4i;
+    return (int)skeleton;
 }
 
-/* @draft 0x00694A41 ff7 func_00694A41 */
-void func_00694A41(S_00694A41_8 *arg0)
+/* WHAT IT DOES: Frees one entry of the list of models with their animations.
+ * HOW: Frees the animated model, the four texts, the table of file names, the list of files and
+ *      the record.
+ * Entry: the entry or 0.
+ * Exit: nothing. */
+/* @implements 0x00694A41 ff7 FreeAnimationListEntry */
+void FreeAnimationListEntry(FreedAnimationListEntry *entry)
 {
-    if (arg0) {
-        func_006940D7(arg0->f20);
-        func_0065F610(arg0->f00, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1001);
-        func_0065F610(arg0->f04, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1002);
-        func_0065F610(arg0->f08, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1003);
-        func_0065F610(arg0->f0C, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1004);
-        func_0065F610(arg0->f18, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1005);
-        func_0068E0AA(arg0->f1C);
-        func_0065F610((int)arg0, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1008);
+    if (entry) {
+        FreeAnimatedModel(entry->animatedModel);
+        FreeMemory(entry->skeletonFile, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1001);
+        FreeMemory(entry->modelFolder, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1002);
+        FreeMemory(entry->animationFolder, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1003);
+        FreeMemory(entry->animationEnding, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1004);
+        FreeMemory(entry->animationNames, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1005);
+        FreeDirectoryList(entry->animationFiles);
+        FreeMemory((int)entry, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1008);
     }
 }
 
-/* @draft 0x00694B00 ff7 func_00694B00 */
-S_00428FFC_mC *func_00694B00(void)
+/* WHAT IT DOES: Makes an empty entry for the list of models with their animations.
+ * HOW: Allocates 36 cleared bytes.
+ * Entry: nothing.
+ * Exit: returns the entry, or 0. */
+/* @implements 0x00694B00 ff7 NewAnimationListEntry */
+AnimationListEntry *NewAnimationListEntry(void)
 {
-    S_00428FFC_mC *local_4i;
+    void *entry;
 
-    local_4i = func_0065FA29(1, 36, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1010);
-    return local_4i;
+    entry = AllocateClearedMemory(1, 36, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1010);
+    return (AnimationListEntry *)entry;
 }
 
-/* @draft 0x00694B24 ff7 func_00694B24 */
-void func_00694B24(S_00694B24_8 *arg0)
+/* WHAT IT DOES: Frees the list of models with their animations.
+ * HOW: Frees each entry, the table and the list.
+ * Entry: the list or 0.
+ * Exit: nothing. */
+/* @implements 0x00694B24 ff7 FreeAnimationList */
+void FreeAnimationList(FreedAnimationList *list)
 {
-    int local_4i;
+    int i;
 
-    if (arg0) {
-        if (arg0->f08) {
-            for (local_4i = 0; local_4i < arg0->f04; local_4i++) {
-                func_00694A41((S_00694A41_8 *)arg0->f08[local_4i]);
+    if (list) {
+        if (list->entries) {
+            for (i = 0; i < list->modelCount; i++) {
+                FreeAnimationListEntry((FreedAnimationListEntry *)list->entries[i]);
             }
-            func_0065F610((int)arg0->f08, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1028);
+            FreeMemory((int)list->entries, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1028);
         }
-        func_0065F610((int)arg0, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x102b);
+        FreeMemory((int)list, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x102b);
     }
 }
 
-/* WHAT IT DOES: Reads the text file that lists the animations of a model.
- * HOW: Each entry has five lines: four texts and a number. They are kept, and the last two
- * texts make a search path. The files found with it are put in a list.
+/* WHAT IT DOES: Reads the text file that lists models with their animations.
+ * HOW: Each entry has five lines: the skeleton file, the folder of the models, the folder of
+ *      the animations, the ending of the animation files, and the frame rate. The folder and
+ *      the ending make a search path, and the files found with it are put in the entry in order
+ *      of name.
  * Entry: name of the file.
  * Exit: returns the list, or 0 if the file could not be read. */
-/* @implements 0x00694B9E ff7 func_00694B9E */
-S_00428FFC_mC *func_00694B9E(S_00428FFC_mC *arg0)
+/* @implements 0x00694B9E ff7 ReadAnimationList */
+int ReadAnimationList(void *fileName)
 {
-    S_0068E54E_C *local_E0o;
-    int local_DCp[50];
-    S_00694B9E_m14 *local_14d;
-    int local_10c;
-    int local_Ch;
-    S_006AC677_m1C *local_8g;
-    S_00428FFC_mC *local_4i;
+    DirectoryList *thisFoundFiles;
+    int searchPath[50];
+    AnimationListEntry *entry;
+    int i;
+    int curLine;
+    TokenFile *thisTextFile;
+    int list;
 
-    local_4i = 0;
-    local_8g = func_006AC88E(0, arg0);
-    if (local_8g) {
-        local_Ch = 0;
-        local_4i = func_0065FA29(1, 12, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x103c);
-        if (local_4i) {
-            *(int *)((char *)local_4i + 4) = local_8g->f00 / 5;
-            if (*(int *)((char *)local_4i + 4) > 0) {
-                *(int *)((char *)local_4i + 8) = (int)func_0065FA29(*(int *)((char *)local_4i + 4), 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1042);
-                if (*(int *)((char *)local_4i + 8)) {
-                    for (local_10c = 0; local_10c < *(int *)((char *)local_4i + 4); local_10c++) {
-                        local_14d = (S_00694B9E_m14 *)func_00694B00();
-                        if (local_14d) {
-                            *(int *)((char *)*(int *)((char *)local_4i + 8) + local_10c * 4) = (int)local_14d;
-                            local_14d->f00 = func_0065FE14(func_006AC93A(local_Ch, local_8g));
-                            local_Ch++;
-                            local_14d->f04 = func_0065FE14(func_006AC93A(local_Ch, local_8g));
-                            local_Ch++;
-                            local_14d->f08 = func_0065FE14(func_006AC93A(local_Ch, local_8g));
-                            local_Ch++;
-                            local_14d->f0C = func_0065FE14(func_006AC93A(local_Ch, local_8g));
-                            local_Ch++;
-                            local_14d->f10 = (S_00428FFC_mC *)atoi((int)func_006AC93A(local_Ch, local_8g));
-                            local_Ch++;
-                            sprintf((int)local_DCp, (int)D_00907348, (int)local_14d->f08, (int)local_14d->f0C);
-                            local_E0o = (S_0068E54E_C *)func_0068E2DC(0, (char *)(int)local_DCp);
-                            if (local_E0o) {
-                                if (local_E0o->f00 > 0) {
-                                    local_14d->f14 = local_E0o->f00;
-                                    local_14d->f18 = func_0065FA29(local_E0o->f00, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1066);
-                                    local_14d->f1C = local_E0o;
-                                    func_0068E67B(local_E0o);
-                                    func_0068E54E((int *)local_14d->f18, local_E0o);
+    list = 0;
+    thisTextFile = LoadTokenFile(0, fileName);
+    if (thisTextFile) {
+        curLine = 0;
+        list = (int)AllocateClearedMemory(1, 12, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x103c);
+        if (list) {
+            *(int *)((char *)list + 4) = thisTextFile->tokenCount / 5;
+            if (*(int *)((char *)list + 4) > 0) {
+                *(int *)((char *)list + 8) = (int)AllocateClearedMemory(*(int *)((char *)list + 4), 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1042);
+                if (*(int *)((char *)list + 8)) {
+                    for (i = 0; i < *(int *)((char *)list + 4); i++) {
+                        entry = NewAnimationListEntry();
+                        if (entry) {
+                            *(int *)((char *)*(int *)((char *)list + 8) + i * 4) = (int)entry;
+                            entry->skeletonFile = DuplicateString(GetTokenText(curLine, thisTextFile));
+                            curLine++;
+                            entry->modelFolder = DuplicateString(GetTokenText(curLine, thisTextFile));
+                            curLine++;
+                            entry->animationFolder = DuplicateString(GetTokenText(curLine, thisTextFile));
+                            curLine++;
+                            entry->animationEnding = DuplicateString(GetTokenText(curLine, thisTextFile));
+                            curLine++;
+                            entry->frameRate = atoi((int)GetTokenText(curLine, thisTextFile));
+                            curLine++;
+                            sprintf((int)searchPath, (int)animationSearchForm, (int)entry->animationFolder, (int)entry->animationEnding);
+                            thisFoundFiles = (DirectoryList *)ListDirectory(0, (char *)searchPath);
+                            if (thisFoundFiles) {
+                                if (thisFoundFiles->entryCount > 0) {
+                                    entry->animationCount = thisFoundFiles->entryCount;
+                                    entry->animationNames = AllocateClearedMemory(thisFoundFiles->entryCount, 4, "C:\\lib\\src\\polygon\\plytopd.cpp", 0x1066);
+                                    entry->animationFiles = thisFoundFiles;
+                                    SortDirectoryList(thisFoundFiles);
+                                    FillDirectoryNameTable((int *)entry->animationNames, thisFoundFiles);
                                 } else {
-                                    func_0068E0AA((S_00428FFC_mC *)local_E0o);
+                                    FreeDirectoryList(thisFoundFiles);
                                 }
                             }
                         }
@@ -2805,302 +3099,383 @@ S_00428FFC_mC *func_00694B9E(S_00428FFC_mC *arg0)
                 }
             }
         }
-        func_006AC62D(local_8g);
+        FreeTokenFile(thisTextFile);
     }
-    return local_4i;
+    return list;
 }
 
-/* @draft 0x00694E22 ff7 func_00694E22 */
-void func_00694E22(int arg0, S_00694E22_C *arg1)
+/* WHAT IT DOES: Moves the choice in the list of models on by a step.
+ * HOW: Adds the step and wraps round once at either end.
+ * Entry: the step, the list or 0.
+ * Exit: nothing. */
+/* @implements 0x00694E22 ff7 StepChosenModel */
+void StepChosenModel(int step, SteppedAnimationList *list)
 {
-    if (arg1) {
-        arg1->f00 += arg0;
-        if (arg1->f00 < 0) {
-            arg1->f00 += arg1->f04;
+    if (list) {
+        list->chosen += step;
+        if (list->chosen < 0) {
+            list->chosen += list->modelCount;
         }
-        if (arg1->f00 >= arg1->f04) {
-            arg1->f00 -= arg1->f04;
+        if (list->chosen >= list->modelCount) {
+            list->chosen -= list->modelCount;
         }
     }
 }
 
-/* @draft 0x00694E6F ff7 func_00694E6F */
-void func_00694E6F(int arg0, int arg1, int arg2, int arg3, int arg4, S_00694E6F_1C *arg5)
+/* WHAT IT DOES: Hands a routine a line of text about the chosen model, for looking at
+ *      animations while the game was made.
+ * HOW: The line has C or O, the next frame, the number of frames, the frame rate, the number of
+ *      the model, its skeleton file and its animation file.
+ * Entry: 1 for the letter C, 0 for O; the place across and down; one value that is handed on;
+ *        the routine or 0; the list or 0.
+ * Exit: nothing. */
+/* @implements 0x00694E6F ff7 ShowChosenModelText */
+void ShowChosenModelText(int isFirstMode, int x, int y, int passedValue, int drawRoutine, DescribedAnimationList *list)
 {
-    int local_E8b;
-    int local_E4p;
-    s8 local_E0n;
-    int local_DCo;
-    int local_D8i[50];
-    int local_10;
-    S_00694E6F_mC *local_Ci;
-    S_00694E6F_m8 *local_8h;
-    int local_4i;
+    int frameNow;
+    int frameRate;
+    s8 theModeLetter;
+    int animationFile;
+    int lineText[50];
+    int frameCount;
+    DescribedListEntry *entry;
+    DescribedModel *model;
+    int chosen;
 
-    if (arg5) {
-        local_4i = arg5->f00;
-        if (local_4i >= 0 && local_4i < arg5->f04) {
-            local_Ci = (S_00694E6F_mC *)arg5->f08[local_4i];
-            if (local_Ci) {
-                local_8h = local_Ci->f20;
-                if (arg4) {
-                    local_10 = 0;
-                    local_E8b = 0;
-                    local_E4p = 0;
-                    local_DCo = (int)D_00DA433C;
-                    if (local_8h) {
-                        local_10 = local_8h->f08;
-                        local_E8b = local_8h->f20;
-                        local_E4p = local_8h->f2C;
-                        local_DCo = local_Ci->f18[local_8h->fAC];
+    if (list) {
+        chosen = list->chosen;
+        if (chosen >= 0 && chosen < list->modelCount) {
+            entry = (DescribedListEntry *)list->entries[chosen];
+            if (entry) {
+                model = entry->animatedModel;
+                if (drawRoutine) {
+                    frameCount = 0;
+                    frameNow = 0;
+                    frameRate = 0;
+                    animationFile = (int)noAnimationName;
+                    if (model) {
+                        frameCount = model->frameCount;
+                        frameNow = model->nextFrame;
+                        frameRate = model->frameRate;
+                        animationFile = entry->animationNames[model->animationNumber];
                     }
-                    if (arg0) {
-                        local_E0n = 67;
+                    if (isFirstMode) {
+                        theModeLetter = 67;
                     } else {
-                        local_E0n = 79;
+                        theModeLetter = 79;
                     }
-                    sprintf((int)local_D8i, (int)"%c %03d %03d %02d %d %s  ANM: %s", local_E0n, local_E8b, local_10, local_E4p, local_4i, local_Ci->f00, local_DCo);
-                    ((int (*)(int, int, int, int))arg4)(arg1, arg2, (int)local_D8i, arg3);
+                    sprintf((int)lineText, (int)"%c %03d %03d %02d %d %s  ANM: %s", theModeLetter, frameNow, frameCount, frameRate, chosen, entry->skeletonFile, animationFile);
+                    ((int (*)(int, int, int, int))drawRoutine)(x, y, (int)lineText, passedValue);
                 }
             }
         }
     }
 }
 
-/* @draft 0x00694FA5 ff7 func_00694FA5 */
-S_0069530C_m4 *func_00694FA5(S_00694FA5_8 *arg0)
+/* WHAT IT DOES: Gives the chosen entry of the list of models.
+ * HOW: Looks it up in the table. Without a list the result is what is on the stack.
+ * Entry: the list or 0.
+ * Exit: returns the entry. */
+/* @implements 0x00694FA5 ff7 GetChosenListEntry */
+ChosenListEntry *GetChosenListEntry(ChosenModelList *list)
 {
-    S_0069530C_m4 *local_4i;
+    ChosenListEntry *entry;
 
-    if (arg0) {
-        local_4i = (S_0069530C_m4 *)arg0->f08[arg0->f00];
+    if (list) {
+        entry = (ChosenListEntry *)list->entries[list->chosen];
     }
-    return local_4i;
+    return entry;
 }
 
-/* @draft 0x00694FC7 ff7 func_00694FC7 */
-S_0069412E_m4 *func_00694FC7(int arg0, int arg1, S_006945BB_m4 *arg2, S_00673C7E_8 *arg3, S_0040AA70_m8 *arg4)
+/* WHAT IT DOES: Loads a skeleton with its models and makes an animated model of it.
+ * HOW: Loads the skeleton of the entry, makes the model, takes the scale of the options for its
+ *      animations and loads the first animation.
+ * Entry: frames a second, number of the animation, the entry with the file names, the load
+ *        options, the graphics record.
+ * Exit: returns the model, or 0. */
+/* @implements 0x00694FC7 ff7 LoadAnimatedModel */
+AnimatedModel *LoadAnimatedModel(int frameRate, int animationNumber, ModelAnimationList *animationList, GraphicsLoadOptions *options, GraphicsState *graphics)
 {
-    S_00428FFC_mC *local_8a;
-    S_0069412E_m4 *local_4i;
+    int skeleton;
+    AnimatedModel *model;
 
-    local_4i = 0;
-    local_8a = func_006949E2(arg2, arg3, arg4);
-    if (local_8a) {
-        local_4i = func_0069412E(arg0, arg2, local_8a, arg4);
-        if (local_4i) {
-            local_4i->f30 = *(int *)((char *)arg3 + 56);
-            func_006945BB(arg1, 0, 0, local_4i);
+    model = 0;
+    skeleton = LoadListedSkeleton(animationList, options, graphics);
+    if (skeleton) {
+        model = CreateAnimatedModel(frameRate, animationList, skeleton, graphics);
+        if (model) {
+            model->animationScale = *(int *)((char *)options + 56);
+            SelectModelAnimation(animationNumber, 0, 0, model);
         }
     }
-    return local_4i;
+    return model;
 }
 
-/* @draft 0x00695039 ff7 func_00695039 */
-void func_00695039(S_00695039_8 *arg0)
+/* WHAT IT DOES: Moves all running models of the list on and draws them.
+ * HOW: Reads the clock once and uses that time for all.
+ * Entry: the list or 0.
+ * Exit: nothing. */
+/* @implements 0x00695039 ff7 PlayListedModels */
+void PlayListedModels(PlayedAnimationList *list)
 {
-    S_00695039_m14 *local_14i;
-    S_00694293_C *local_10e;
-    int local_Ch[2];
-    int local_4i;
+    PlayedListEntry *entry;
+    AnimatedModel *model;
+    int clockTime[2];
+    int indexKept;
 
-    if (arg0) {
-        func_0065FE40((int)local_Ch);
-        for (local_4i = 0; local_4i < arg0->f04; local_4i++) {
-            local_14i = (S_00695039_m14 *)arg0->f08[local_4i];
-            if (local_14i) {
-                local_10e = local_14i->f20;
-                if (local_10e && local_10e->f00) {
-                    func_00694293((S_0065FE93_8 *)(int)local_Ch, local_10e);
+    if (list) {
+        ReadClockCounter((int)clockTime);
+        for (indexKept = 0; indexKept < list->modelCount; indexKept++) {
+            entry = (PlayedListEntry *)list->entries[indexKept];
+            if (entry) {
+                model = entry->animatedModel;
+                if (model && model->isPlaying) {
+                    PlayAnimatedModel((ClockTime *)clockTime, model);
                 }
             }
         }
     }
 }
 
-/* @draft 0x006950B0 ff7 func_006950B0 */
-void func_006950B0(S_00694FA5_8 *arg0)
+/* WHAT IT DOES: Stops the chosen model of the list on its frame, or lets it run again.
+ * HOW: Turns the pause switch over.
+ * Entry: the list.
+ * Exit: nothing. */
+/* @implements 0x006950B0 ff7 PauseChosenModel */
+void PauseChosenModel(ChosenModelList *list)
 {
-    S_0069530C_m4 *local_8a;
-    S_006949A7_C *local_4i;
+    ChosenListEntry *entry;
+    AnimatedModel *model;
 
-    local_8a = func_00694FA5(arg0);
-    if (local_8a) {
-        local_4i = local_8a->f20;
-        if (local_4i) {
-            local_4i->f24 ^= 1;
+    entry = GetChosenListEntry(list);
+    if (entry) {
+        model = entry->animatedModel;
+        if (model) {
+            model->isPaused ^= 1;
         }
     }
 }
 
-/* @draft 0x006950ED ff7 func_006950ED */
-void func_006950ED(S_0069480D_8 *arg0, S_00694FA5_8 *arg1)
+/* WHAT IT DOES: Moves the chosen model of the list by a vector.
+ * HOW: Looks the model up and adds the vector to its position.
+ * Entry: the vector, the list.
+ * Exit: nothing. */
+/* @implements 0x006950ED ff7 MoveChosenModel */
+void MoveChosenModel(FloatVector *move, ChosenModelList *list)
 {
-    S_0069530C_m4 *local_4i;
+    ChosenListEntry *entry;
 
-    local_4i = func_00694FA5(arg1);
-    if (local_4i) {
-        func_0069480D(arg0, local_4i->f20);
+    entry = GetChosenListEntry(list);
+    if (entry) {
+        MoveAnimatedModel(move, entry->animatedModel);
     }
 }
 
-/* @draft 0x0069511D ff7 func_0069511D */
-float func_0069511D(S_00694FA5_8 *arg0)
+/* WHAT IT DOES: Gives the turn of the chosen model about x.
+ * HOW: Looks the model up and reads the angle.
+ * Entry: the list.
+ * Exit: returns the angle in degrees, or 0. */
+/* @implements 0x0069511D ff7 GetChosenModelAngleX */
+float GetChosenModelAngleX(ChosenModelList *list)
 {
-    float local_8a;
-    S_0069530C_m4 *local_4i;
+    float angle;
+    ChosenListEntry *listEntry;
 
-    local_8a = 0.0f;
-    local_4i = func_00694FA5(arg0);
-    if (local_4i) {
-        local_8a = func_0069484D(local_4i->f20);
+    angle = 0.0f;
+    listEntry = GetChosenListEntry(list);
+    if (listEntry) {
+        angle = GetModelAngleX(listEntry->animatedModel);
     }
-    return local_8a;
+    return angle;
 }
 
-/* @draft 0x00695158 ff7 func_00695158 */
-float func_00695158(S_00694FA5_8 *arg0)
+/* WHAT IT DOES: Gives the turn of the chosen model about y.
+ * HOW: Looks the model up and reads the angle.
+ * Entry: the list.
+ * Exit: returns the angle in degrees, or 0. */
+/* @implements 0x00695158 ff7 GetChosenModelAngleY */
+float GetChosenModelAngleY(ChosenModelList *list)
 {
-    float local_8a;
-    S_0069530C_m4 *local_4i;
+    float angle;
+    ChosenListEntry *listEntry;
 
-    local_8a = 0.0f;
-    local_4i = func_00694FA5(arg0);
-    if (local_4i) {
-        local_8a = func_0069486E(local_4i->f20);
+    angle = 0.0f;
+    listEntry = GetChosenListEntry(list);
+    if (listEntry) {
+        angle = GetModelAngleY(listEntry->animatedModel);
     }
-    return local_8a;
+    return angle;
 }
 
-/* @draft 0x00695193 ff7 func_00695193 */
-float func_00695193(S_00694FA5_8 *arg0)
+/* WHAT IT DOES: Gives the turn of the chosen model about z.
+ * HOW: Looks the model up and reads the angle.
+ * Entry: the list.
+ * Exit: returns the angle in degrees, or 0. */
+/* @implements 0x00695193 ff7 GetChosenModelAngleZ */
+float GetChosenModelAngleZ(ChosenModelList *list)
 {
-    float local_8a;
-    S_0069530C_m4 *local_4i;
+    float angle;
+    ChosenListEntry *listEntry;
 
-    local_8a = 0.0f;
-    local_4i = func_00694FA5(arg0);
-    if (local_4i) {
-        local_8a = func_0069488F(local_4i->f20);
+    angle = 0.0f;
+    listEntry = GetChosenListEntry(list);
+    if (listEntry) {
+        angle = GetModelAngleZ(listEntry->animatedModel);
     }
-    return local_8a;
+    return angle;
 }
 
-/* @draft 0x006951CE ff7 func_006951CE */
-float func_006951CE(int arg0, S_00694FA5_8 *arg1)
+/* WHAT IT DOES: Gives the turn of the chosen model about one axis.
+ * HOW: 0, 1 and 2 stand for x, y and z.
+ * Entry: the axis, the list.
+ * Exit: returns the angle in degrees, or 0. */
+/* @implements 0x006951CE ff7 GetChosenModelAngle */
+float GetChosenModelAngle(int axis, ChosenModelList *list)
 {
-    float local_8a;
-    S_0069530C_m4 *local_4i;
+    float angle;
+    ChosenListEntry *listEntry;
 
-    local_8a = 0.0f;
-    local_4i = func_00694FA5(arg1);
-    if (local_4i) {
-        local_8a = func_006948B0(arg0, local_4i->f20);
+    angle = 0.0f;
+    listEntry = GetChosenListEntry(list);
+    if (listEntry) {
+        angle = GetModelAngle(axis, listEntry->animatedModel);
     }
-    return local_8a;
+    return angle;
 }
 
-/* @draft 0x0069520D ff7 func_0069520D */
-void func_0069520D(int arg0, S_00694FA5_8 *arg1)
+/* WHAT IT DOES: Sets the turn of the chosen model about x.
+ * HOW: Looks the model up and stores the angle.
+ * Entry: the angle in degrees, the list.
+ * Exit: nothing. */
+/* @implements 0x0069520D ff7 SetChosenModelAngleX */
+void SetChosenModelAngleX(int angle, ChosenModelList *list)
 {
-    S_0069530C_m4 *local_4i;
+    ChosenListEntry *entry;
 
-    local_4i = func_00694FA5(arg1);
-    if (local_4i) {
-        func_00694903(arg0, local_4i->f20);
-    }
-}
-
-/* @draft 0x0069523D ff7 func_0069523D */
-void func_0069523D(int arg0, S_00694FA5_8 *arg1)
-{
-    S_0069530C_m4 *local_4i;
-
-    local_4i = func_00694FA5(arg1);
-    if (local_4i) {
-        func_00694917(arg0, local_4i->f20);
-    }
-}
-
-/* @draft 0x0069526D ff7 func_0069526D */
-void func_0069526D(int arg0, S_00694FA5_8 *arg1)
-{
-    S_0069530C_m4 *local_4i;
-
-    local_4i = func_00694FA5(arg1);
-    if (local_4i) {
-        func_0069492B(arg0, local_4i->f20);
+    entry = GetChosenListEntry(list);
+    if (entry) {
+        SetModelAngleX(angle, entry->animatedModel);
     }
 }
 
-/* @draft 0x0069529D ff7 func_0069529D */
-void func_0069529D(int arg0, int arg1, S_00694FA5_8 *arg2)
+/* WHAT IT DOES: Sets the turn of the chosen model about y.
+ * HOW: Looks the model up and stores the angle.
+ * Entry: the angle in degrees, the list.
+ * Exit: nothing. */
+/* @implements 0x0069523D ff7 SetChosenModelAngleY */
+void SetChosenModelAngleY(int angle, ChosenModelList *list)
 {
-    S_0069530C_m4 *local_4i;
+    ChosenListEntry *entry;
 
-    local_4i = func_00694FA5(arg2);
-    if (local_4i) {
-        func_0069493F(arg0, arg1, local_4i->f20);
+    entry = GetChosenListEntry(list);
+    if (entry) {
+        SetModelAngleY(angle, entry->animatedModel);
     }
 }
 
-/* @draft 0x006952D1 ff7 func_006952D1 */
-float func_006952D1(S_00694FA5_8 *arg0)
+/* WHAT IT DOES: Sets the turn of the chosen model about z.
+ * HOW: Looks the model up and stores the angle.
+ * Entry: the angle in degrees, the list.
+ * Exit: nothing. */
+/* @implements 0x0069526D ff7 SetChosenModelAngleZ */
+void SetChosenModelAngleZ(int angle, ChosenModelList *list)
 {
-    float local_8a;
-    S_0069530C_m4 *local_4i;
+    ChosenListEntry *entry;
 
-    local_8a = 1.0f;
-    local_4i = func_00694FA5(arg0);
-    if (local_4i) {
-        local_8a = func_00694986(local_4i->f20);
-    }
-    return local_8a;
-}
-
-/* @draft 0x0069530C ff7 func_0069530C */
-void func_0069530C(int arg0, S_00694FA5_8 *arg1)
-{
-    S_0069530C_m4 *local_4i;
-
-    local_4i = func_00694FA5(arg1);
-    if (local_4i) {
-        func_006949A7(arg0, local_4i->f20);
+    entry = GetChosenListEntry(list);
+    if (entry) {
+        SetModelAngleZ(angle, entry->animatedModel);
     }
 }
 
-/* @draft 0x0069533C ff7 func_0069533C */
-void func_0069533C(S_0069533C_8 *arg0)
+/* WHAT IT DOES: Sets the turn of the chosen model about one axis.
+ * HOW: 0, 1 and 2 stand for x, y and z.
+ * Entry: the axis, the angle in degrees, the list.
+ * Exit: nothing. */
+/* @implements 0x0069529D ff7 SetChosenModelAngle */
+void SetChosenModelAngle(int axis, int angle, ChosenModelList *list)
 {
-    S_0069533C_mC *local_Cb;
-    S_0069533C_m8 *local_8;
-    int local_4i;
+    ChosenListEntry *entry;
 
-    if (arg0) {
-        for (local_4i = 0; local_4i < arg0->f04; local_4i++) {
-            local_Cb = (S_0069533C_mC *)arg0->f08[local_4i];
-            if (local_Cb) {
-                local_8 = local_Cb->f20;
-                if (local_8) {
-                    local_8->f20 = 0;
+    entry = GetChosenListEntry(list);
+    if (entry) {
+        SetModelAngle(axis, angle, entry->animatedModel);
+    }
+}
+
+/* WHAT IT DOES: Gives the scale of the chosen model.
+ * HOW: Looks the model up and reads the scale.
+ * Entry: the list.
+ * Exit: returns the scale, or 1. */
+/* @implements 0x006952D1 ff7 GetChosenModelScale */
+float GetChosenModelScale(ChosenModelList *list)
+{
+    float theScale;
+    ChosenListEntry *entry;
+
+    theScale = 1.0f;
+    entry = GetChosenListEntry(list);
+    if (entry) {
+        theScale = GetModelScale(entry->animatedModel);
+    }
+    return theScale;
+}
+
+/* WHAT IT DOES: Sets the scale of the chosen model.
+ * HOW: Looks the model up and stores the scale.
+ * Entry: the scale, the list.
+ * Exit: nothing. */
+/* @implements 0x0069530C ff7 SetChosenModelScale */
+void SetChosenModelScale(int scale, ChosenModelList *list)
+{
+    ChosenListEntry *entry;
+
+    entry = GetChosenListEntry(list);
+    if (entry) {
+        SetModelScale(scale, entry->animatedModel);
+    }
+}
+
+/* WHAT IT DOES: Sets all models of the list back to frame 0.
+ * HOW: Goes through the list and leaves out empty entries.
+ * Entry: the list or 0.
+ * Exit: nothing. */
+/* @implements 0x0069533C ff7 RewindListedModels */
+void RewindListedModels(RewoundAnimationList *list)
+{
+    RewoundListEntry *entry;
+    RewoundModel *model;
+    int theI;
+
+    if (list) {
+        for (theI = 0; theI < list->modelCount; theI++) {
+            entry = (RewoundListEntry *)list->entries[theI];
+            if (entry) {
+                model = entry->animatedModel;
+                if (model) {
+                    model->nextFrame = 0;
                 }
             }
         }
     }
 }
 
-/* @draft 0x00695399 ff7 func_00695399 */
-void func_00695399(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Sets the blend mode of each drawing state of a polygon set again.
+ * HOW: Uses the mode the state has, so that its alpha and factors are taken from the driver.
+ * Entry: the polygon set or 0.
+ * Exit: nothing. */
+/* @implements 0x00695399 ff7 RenewPolygonBlendModes */
+void RenewPolygonBlendModes(RenewedPolygonData *polygonData)
 {
-    int local_8a;
-    S_00428FFC_mC *local_4i;
+    int i;
+    RenderStateForm *renderState;
 
-    if (arg0) {
-        local_4i = arg0->f68;
-        if (local_4i) {
-            for (local_8a = 0; local_8a < (int)arg0->f30; local_8a++) {
-                func_00693383(1, local_4i->f44, local_4i);
-                *(int *)&local_4i += 100;
+    if (polygonData) {
+        renderState = polygonData->renderStates;
+        if (renderState) {
+            for (i = 0; i < (int)polygonData->renderStateCount; i++) {
+                SetStateBlendMode(1, renderState->blendMode, renderState);
+                *(int *)&renderState += 100;
             }
         }
     }

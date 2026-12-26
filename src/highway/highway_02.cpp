@@ -1,190 +1,226 @@
 #include "game.h"
 
-/* @draft 0x00652140 ff7 func_00652140 */
-void func_00652140(void)
+/* WHAT IT DOES: Empties the list of the effects on the road.
+ * HOW: Marks all 100 places as not used and strings them together, each pointing to the next.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00652140 ff7 ResetHighwayEffects */
+void ResetHighwayEffects(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        D_00D772C4[local_4i].f04 = 0xffff;
-        D_00D772C4[local_4i].f06 = 0;
+    for (i = 0; i < 100; i++) {
+        highwayEffectLinks[i].placeNumber = 0xffff;
+        highwayEffectLinks[i].isActive = 0;
     }
-    D_00D771E8 = 0;
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        D_00D77040[local_4i] = local_4i + 1;
+    firstFreeHighwayEffect = 0;
+    for (i = 0; i < 100; i++) {
+        nextHighwayEffectPlace[i] = i + 1;
     }
 }
 
-/* @draft 0x006521BA ff7 func_006521BA */
-s16 func_006521BA(S_006521BA_8 *arg0, s16 arg1)
+/* WHAT IT DOES: Puts a new effect on the road.
+ * HOW: Copies the pattern of 220 bytes into a free place, marks it as used, and makes the
+ *      object that shows it. The object hangs on the root, or on the object of another effect
+ *      when its number is given. One place is always kept free.
+ * Entry: the pattern; the number of the effect to hang it on, 0 for none.
+ * Exit: returns the number of the place, or -1 when all are taken. */
+/* @implements 0x006521BA ff7 AddHighwayEffect */
+s16 AddHighwayEffect(HighwayEffectPattern *pattern, s16 parentPlace)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 place;
+    s16 model;
 
-    if (D_00D771E4 < 99) {
-        D_00D771E4++;
-        local_8a = func_00652365();
-        *(Block220 *)((char *)D_00D771F0 + local_8a * 220) = *(Block220 *)arg0;
-        local_4i = arg0->f2C;
-        D_00D772C4[local_8a].f04 = local_8a;
-        D_00D772C4[local_8a].f06 = 1;
-        if (!arg1) {
-            D_00D772C4[local_8a].f00 = (int)((Object *)D_00D7EABC)->func_006598CE(local_4i, D_00D7EABC, arg0->f00, arg0->f04, arg0->f08, arg0->f18, arg0->f1A, arg0->f1C);
+    if (highwayEffectCount < 99) {
+        highwayEffectCount++;
+        place = TakeHighwayEffectPlace();
+        *(Block220 *)((char *)highwayEffectPool + place * 220) = *(Block220 *)pattern;
+        model = pattern->modelNumber;
+        highwayEffectLinks[place].placeNumber = place;
+        highwayEffectLinks[place].isActive = 1;
+        if (!parentPlace) {
+            highwayEffectLinks[place].node = (int)((Object *)highwayNodes)->AddHighwayNode(model, highwayNodes, pattern->placeX, pattern->placeY, pattern->placeZ, pattern->angleX, pattern->angleY, pattern->angleZ);
         } else {
-            D_00D772C4[local_8a].f00 = (int)((Object *)D_00D7EABC)->func_006598CE(local_4i, (S_006592CD_8 *)D_00D772C4[arg1].f00, arg0->f00, arg0->f04, arg0->f08, arg0->f18, arg0->f1A, arg0->f1C);
+            highwayEffectLinks[place].node = (int)((Object *)highwayNodes)->AddHighwayNode(model, (PsxTurnMatrix *)highwayEffectLinks[parentPlace].node, pattern->placeX, pattern->placeY, pattern->placeZ, pattern->angleX, pattern->angleY, pattern->angleZ);
         }
     } else {
-        local_8a = 0xffff;
+        place = 0xffff;
     }
-    return local_8a;
+    return place;
 }
 
-/* @draft 0x00652306 ff7 func_00652306 */
-void func_00652306(S_006523B4_m20 *arg0)
+/* WHAT IT DOES: Takes an effect off the road.
+ * HOW: Frees its object and gives its place back. Does nothing when the effect is gone already.
+ * Entry: the effect.
+ * Exit: nothing. */
+/* @implements 0x00652306 ff7 RemoveHighwayEffect */
+void RemoveHighwayEffect(HighwayEffect *effect)
 {
-    if (arg0->fD8 != -1) {
-        D_00D771E4--;
-        ((Object *)arg0->fD4)->func_0065933B();
-        func_00652391(arg0->fD8);
-        arg0->fD8 = 0xffff;
-        arg0->fDA = 0;
+    if (effect->placeNumber != -1) {
+        highwayEffectCount--;
+        ((Object *)effect->node)->FreeHighwayNode();
+        GiveBackHighwayEffectPlace(effect->placeNumber);
+        effect->placeNumber = 0xffff;
+        effect->isActive = 0;
     }
 }
 
-/* @draft 0x00652365 ff7 func_00652365 */
-s16 func_00652365(void)
+/* WHAT IT DOES: Takes a free place for an effect.
+ * HOW: The first free place is taken and the next one in the chain moves up.
+ * Entry: nothing.
+ * Exit: returns the number of the place. */
+/* @implements 0x00652365 ff7 TakeHighwayEffectPlace */
+s16 TakeHighwayEffectPlace(void)
 {
-    s16 local_4i;
+    s16 place;
 
-    local_4i = D_00D771E8;
-    D_00D771E8 = D_00D77040[D_00D771E8];
-    return local_4i;
+    place = firstFreeHighwayEffect;
+    firstFreeHighwayEffect = nextHighwayEffectPlace[firstFreeHighwayEffect];
+    return place;
 }
 
-/* @draft 0x00652391 ff7 func_00652391 */
-void func_00652391(s16 arg0)
+/* WHAT IT DOES: Gives the place of an effect back.
+ * HOW: Puts it in front of the chain of free places.
+ * Entry: the number of the place.
+ * Exit: nothing. */
+/* @implements 0x00652391 ff7 GiveBackHighwayEffectPlace */
+void GiveBackHighwayEffectPlace(s16 place)
 {
-    D_00D77040[arg0] = D_00D771E8;
-    D_00D771E8 = arg0;
+    nextHighwayEffectPlace[place] = firstFreeHighwayEffect;
+    firstFreeHighwayEffect = place;
 }
 
-/* @draft 0x006523B4 ff7 func_006523B4 */
-void func_006523B4(void)
+/* WHAT IT DOES: Moves and draws all effects on the road.
+ * HOW: Kind 1 follows an actor along the road, falls behind and rises faster and faster, and is
+ *      gone after 11 frames. Kinds 2 and 3 stand still and change between three pictures, for 3
+ *      and for 2 frames. Kind 4 is thrown up, falls and turns, and is gone after 61 frames. A
+ *      new effect clears its counters on its first frame, unless it is marked as begun. Then
+ *      the object gets place and turn and is drawn, even when the effect was removed in this
+ *      frame.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006523B4 ff7 RunHighwayEffects */
+void RunHighwayEffects(void)
 {
-    S_006523B4_m20 *local_20k;
-    s8 local_1Cl;
-    s8 local_18g;
-    S_006523B4_m14 *local_14e;
-    int local_10c;
-    S_00663133_8 *local_Ch;
-    s16 local_8g;
-    S_006523B4_m4 *local_4i;
+    HighwayEffect *entry;
+    s8 turnMode;
+    s8 hidden;
+    HighwayEffectActor *theActor;
+    int iNow;
+    PsxTurnMatrix *thisNode;
+    s16 unusedZero;
+    HighwayEffectMotion *work;
 
-    for (local_10c = 0; local_10c < 100; local_10c++) {
-        local_20k = (S_006523B4_m20 *)(local_10c * 220 + (int)D_00D771F0);
-        local_4i = (S_006523B4_m4 *)((int)local_20k + 40);
-        local_8g = 0;
-        if (local_20k->fDA) {
-            local_1Cl = 2;
-            local_18g = 0;
-            switch (local_4i->f00) {
+    for (iNow = 0; iNow < 100; iNow++) {
+        entry = (HighwayEffect *)(iNow * 220 + (int)highwayEffectPool);
+        work = (HighwayEffectMotion *)((int)entry + 40);
+        unusedZero = 0;
+        if (entry->isActive) {
+            turnMode = 2;
+            hidden = 0;
+            switch (work->kind) {
             case 1:
-                local_14e = (S_006523B4_m14 *)(local_4i->f50 * 424 + (int)&D_00D7C9B8[0].f40);
-                if (!local_4i->f0C) {
-                    local_4i->f0C = 1;
-                    local_4i->f10 = 0;
-                    local_4i->f28 = 0;
-                    local_4i->f2C = 0;
+                theActor = (HighwayEffectActor *)(work->actorNumber * 424 + (int)&highwayActors[0].mode);
+                if (!work->hasBegun) {
+                    work->hasBegun = 1;
+                    work->age = 0;
+                    work->roadShift = 0;
+                    work->heightSpeed = 0;
                 }
-                ((Object *)D_00D7EAB0)->func_00657ABB(D_00D76FE8 + local_4i->f28 + (local_14e->f20 >> 8), local_14e->f18 >> 8, local_20k, (S_00657ABB_14 *)((int)local_20k + 24));
-                local_4i->f10++;
-                local_4i->f28 -= 40;
-                local_4i->f2C += rand() % 20;
-                local_20k->f04 -= local_4i->f2C;
-                if (local_4i->f10 > 10) {
-                    func_00652306(local_20k);
+                ((Object *)highwayRoad)->HighwayPlaceAt(highwayViewDistance + work->roadShift + (theActor->forward >> 8), theActor->sideways >> 8, entry, (EffectScratchVector *)((int)entry + 24));
+                work->age++;
+                work->roadShift -= 40;
+                work->heightSpeed += rand() % 20;
+                entry->placeY -= work->heightSpeed;
+                if (work->age > 10) {
+                    RemoveHighwayEffect(entry);
                 }
                 break;
             case 2:
-                if (!local_4i->f0C) {
-                    local_4i->f0C = 1;
-                    local_4i->f10 = 0;
-                    local_4i->f28 = 0;
-                    local_4i->f2C = 0;
-                    local_4i->f30 = 0;
+                if (!work->hasBegun) {
+                    work->hasBegun = 1;
+                    work->age = 0;
+                    work->roadShift = 0;
+                    work->heightSpeed = 0;
+                    work->pictureStep = 0;
                 }
-                local_4i->f30++;
-                local_4i->f30 %= 3;
-                local_4i->f34 = local_4i->f30 + 170;
-                ((Object *)local_20k->fD4)->func_0065939A(local_4i->f34);
-                local_4i->f10++;
-                if (local_4i->f10 > 2) {
-                    func_00652306(local_20k);
+                work->pictureStep++;
+                work->pictureStep %= 3;
+                work->pictureModel = work->pictureStep + 170;
+                ((Object *)entry->node)->ChangeHighwayNodeModel(work->pictureModel);
+                work->age++;
+                if (work->age > 2) {
+                    RemoveHighwayEffect(entry);
                 }
                 break;
             case 3:
-                if (!local_4i->f0C) {
-                    local_4i->f0C = 1;
-                    local_4i->f10 = 0;
-                    local_4i->f28 = 0;
-                    local_4i->f2C = 0;
-                    local_4i->f30 = 0;
+                if (!work->hasBegun) {
+                    work->hasBegun = 1;
+                    work->age = 0;
+                    work->roadShift = 0;
+                    work->heightSpeed = 0;
+                    work->pictureStep = 0;
                 }
-                local_4i->f30++;
-                local_4i->f30 %= 3;
-                local_4i->f34 = local_4i->f30 + 178;
-                ((Object *)local_20k->fD4)->func_0065939A(local_4i->f34);
-                local_4i->f10++;
-                if (local_4i->f10 > 1) {
-                    func_00652306(local_20k);
+                work->pictureStep++;
+                work->pictureStep %= 3;
+                work->pictureModel = work->pictureStep + 178;
+                ((Object *)entry->node)->ChangeHighwayNodeModel(work->pictureModel);
+                work->age++;
+                if (work->age > 1) {
+                    RemoveHighwayEffect(entry);
                 }
                 break;
             case 4:
-                if (!local_4i->f0C) {
-                    local_4i->f0C = 1;
-                    local_4i->f10 = 0;
-                    local_4i->f28 = 0;
-                    local_4i->f2C = -30;
-                    local_4i->f30 = 0;
+                if (!work->hasBegun) {
+                    work->hasBegun = 1;
+                    work->age = 0;
+                    work->roadShift = 0;
+                    work->heightSpeed = -30;
+                    work->pictureStep = 0;
                 }
-                local_4i->f30++;
-                local_20k->f1A += 256;
-                local_20k->f04 += local_4i->f2C;
-                local_4i->f2C++;
-                local_4i->f10++;
-                if (local_4i->f10 > 60) {
-                    func_00652306(local_20k);
+                work->pictureStep++;
+                entry->angleY += 256;
+                entry->placeY += work->heightSpeed;
+                work->heightSpeed++;
+                work->age++;
+                if (work->age > 60) {
+                    RemoveHighwayEffect(entry);
                 }
             }
-            local_Ch = local_20k->fD4;
-            if (local_1Cl == 2) {
-                func_0066239E((P_00B3F1F0 *)((int)local_20k + 24), local_Ch);
+            thisNode = entry->node;
+            if (turnMode == 2) {
+                PsxRotMatrix((EffectScratchVector *)((int)entry + 24), thisNode);
             }
-            local_Ch->f12 = local_20k->f00;
-            local_Ch->f16 = local_20k->f04;
-            local_Ch->f1A = local_20k->f08;
-            if (!local_18g) {
-                ((Object *)local_20k->fD4)->func_006594E3(0);
+            thisNode->transX = entry->placeX;
+            thisNode->transY = entry->placeY;
+            thisNode->transZ = entry->placeZ;
+            if (!hidden) {
+                ((Object *)entry->node)->DrawHighwayNode(0);
             }
         }
     }
 }
 
-/* @draft 0x00652794 ff7 func_00652794 */
-S_0065456D_m70 *func_00652794(int arg0, int arg1, int arg2, s16 arg3, s16 arg4)
+/* WHAT IT DOES: Starts an effect at a place on the road.
+ * HOW: Fills the common pattern with place, kind and model number, marks it as begun so that
+ *      its counters are not cleared, and adds it.
+ * Entry: the place x, y, z; the kind; the number of the model.
+ * Exit: returns the effect, or 0 when there is no room. */
+/* @implements 0x00652794 ff7 StartHighwayEffect */
+HighwaySmokePuff *StartHighwayEffect(int placeX, int placeY, int placeZ, s16 kind, s16 modelNumber)
 {
-    s16 local_4i;
+    s16 place;
 
-    D_00D77108 = arg0;
-    D_00D7710C = arg1;
-    D_00D77110 = arg2;
-    D_00D77130 = arg3;
-    D_00D7713C = 1;
-    D_00D77134 = arg4;
-    D_00D771B0 = 0;
-    local_4i = func_006521BA((S_006521BA_8 *)&D_00D77108, 0);
-    if (local_4i >= 0) {
-        return (S_0065456D_m70 *)(local_4i * 220 + (int)D_00D771F0);
+    highwayEffectPattern = placeX;
+    highwayEffectPatternY = placeY;
+    highwayEffectPatternZ = placeZ;
+    highwayEffectPatternKind = kind;
+    highwayEffectPatternBegun = 1;
+    highwayEffectPatternModel = modelNumber;
+    highwayEffectPatternSpare = 0;
+    place = AddHighwayEffect((HighwayEffectPattern *)&highwayEffectPattern, 0);
+    if (place >= 0) {
+        return (HighwaySmokePuff *)(place * 220 + (int)highwayEffectPool);
     }
     return 0;
 }

@@ -1,158 +1,199 @@
 #include "game.h"
 
-/* @draft 0x005B8DA0 ff7 func_005B8DA0 */
-void func_005B8DA0(void)
+/* WHAT IT DOES: Loads the two sprites and one model of the spell Bolt.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the files of the folder MAGIC/THUNDER with keep kind 0.
+ * Entry: nothing.
+ * Exit: the drawing set of Bolt is loaded. */
+/* @implements 0x005B8DA0 ff7 LoadBolt1Effect */
+void LoadBolt1Effect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestRoom[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00BD2470) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_008F3E88;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/THUNDER", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BD2470, local_18e);
+    if (battleResources && !bolt1Drawings) {
+        fileCount = 3;
+        files = bolt1Files;
+        resourcePart = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("MAGIC/THUNDER", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&bolt1Drawings, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005B8E30 ff7 func_005B8E30 */
-void func_005B8E30(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Bolt.
+ * HOW: Loads the drawings if needed and starts the tasks.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005B8E30 ff7 StartBolt1Effect */
+void StartBolt1Effect(int targets, int caster)
 {
-    func_005B8DA0();
-    func_005B8E4A(arg0, arg1);
+    LoadBolt1Effect();
+    StartBolt1Tasks(targets, caster);
 }
 
-/* @draft 0x005B8E4A ff7 func_005B8E4A */
-void func_005B8E4A(int arg0, int arg1)
+/* WHAT IT DOES: Starts Bolt on every target of the spell.
+ * HOW: The targets follow each other with a pause of two frames.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005B8E4A ff7 StartBolt1Tasks */
+void StartBolt1Tasks(int targets, int caster)
 {
-    func_005BFCAE(arg0, arg1, 2, (int)func_005B8E66);
+    ForEachTarget(targets, caster, 2, (int)StartBolt1OnTarget);
 }
 
-/* @draft 0x005B8E66 ff7 func_005B8E66 */
-void func_005B8E66(int arg0)
+/* WHAT IT DOES: Starts the lightning of Bolt on one target and plays its sound.
+ * HOW: Aims at the body part effects are aimed at. The target's radius is kept, below 0, to
+ *      bring the pictures nearer to the camera than the target. The sound comes from the side
+ *      where the target stands.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x005B8E66 ff7 StartBolt1OnTarget */
+void StartBolt1OnTarget(int target)
 {
-    S_005B8E66_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_005B8E66_m4 *)(func_005BEBC0((int)func_005B8EED) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 4));
-    local_4i->f14 = arg0;
-    local_4i->f1C = -D_00BD2828[arg0].f12;
-    func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 4)), 11);
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunBolt1)];
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 4));
+    task->valueC = target;
+    task->valueE = -battleActorStates[target].bodyRadius;
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 11);
 }
 
-/* @draft 0x005B8EED ff7 func_005B8EED */
-void func_005B8EED(void)
+/* WHAT IT DOES: Directs Bolt on one target: the flash, a ring on the ground and the sparks.
+ * HOW: Frame 0 starts the flash and the ring on the ground and shows the hit. Frames 2 to 15
+ *      each start a spark at a random place within 500 of the target, mirrored by chance. Then
+ *      the task ends. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B8EED ff7 RunBolt1 */
+void RunBolt1(void)
 {
-    S_005B8EED_m8 *local_8a;
-    S_005B8EED_m4 *local_4i;
+    ShownEffectTask *part;
+    ShownEffectTask *theTask;
 
-    local_4i = (S_005B8EED_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_00DB2454) {
-        if (!local_4i->f02) {
-            local_8a = (S_005B8EED_m8 *)(func_005BEBC0((int)func_005B9205) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_8a + 4) = *(Block8 *)((char *)local_4i + 4);
-            local_8a->f06 = 0;
-            local_8a->f1C = local_4i->f1C;
-            func_005C00C8(local_4i->f14);
+    theTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!battlePaused) {
+        if (!theTask->frame) {
+            part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawBolt1Flash)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)theTask + 4);
+            part->y = 0;
+            part->valueE = theTask->valueE;
+            ShowTargetHit(theTask->valueC);
         }
-        if (!local_4i->f02) {
-            local_8a = (S_005B8EED_m8 *)(func_005BEBC0((int)func_005B90B1) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_8a + 4) = *(Block8 *)((char *)local_4i + 4);
-            local_8a->f06 = 0;
-            local_8a->f16 = 0x1000;
-            local_8a->f18 = 512;
-            local_8a->f1C = local_4i->f1C;
+        if (!theTask->frame) {
+            part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawBolt1Ring)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)theTask + 4);
+            part->y = 0;
+            part->stepC = 0x1000;
+            part->valueD = 512;
+            part->valueE = theTask->valueE;
         }
-        if (local_4i->f02 >= 2) {
-            local_8a = (S_005B8EED_m8 *)(func_005BEBC0((int)func_005B92CD) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = local_4i->f04 + rand() % 1000 + (-500);
-            local_8a->f06 = local_4i->f06 + rand() % 1000 + (-500);
-            local_8a->f08 = local_4i->f08 + rand() % 1000 + (-500);
-            local_8a->f1A = rand() & 3;
-            local_8a->f1C = local_4i->f1C;
+        if (theTask->frame >= 2) {
+            part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawBolt1Spark)];
+            part->x = theTask->x + rand() % 1000 + (-500);
+            part->y = theTask->y + rand() % 1000 + (-500);
+            part->z = theTask->z + rand() % 1000 + (-500);
+            part->stepD = rand() & 3;
+            part->valueE = theTask->valueE;
         }
-        if (local_4i->f02++ == 15) {
-            local_4i->f00 = 0xffff;
+        if (theTask->frame++ == 15) {
+            theTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005B90B1 ff7 func_005B90B1 */
-void func_005B90B1(void)
+/* WHAT IT DOES: Draws the ring of light that spreads over the ground.
+ * HOW: The matrix lays the model flat and holds its size, which grows by an eighth of the model
+ *      each frame. Full light for 8 frames, then it fades by 16 each frame; the task ends on
+ *      frame 16.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B90B1 ff7 DrawBolt1Ring */
+void DrawBolt1Ring(void)
 {
-    S_005B90B1_m24 *local_24e;
-    int local_20m[8];
+    ShownEffectTask *task;
+    int viewMatrix[8];
 
-    local_24e = (S_005B90B1_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F3EC8 = func_00688905(2, D_00BD2470);
-    if (local_24e->f02 < 8) {
-        D_008F3ED2 = 128;
-    } else if (local_24e->f02 < 16) {
-        D_008F3ED2 = 128 - (local_24e->f02 - 8) * 16;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    bolt1RingModel = GetDrawingOfSet(2, bolt1Drawings);
+    if (task->frame < 8) {
+        bolt1RingFade = 128;
+    } else if (task->frame < 16) {
+        bolt1RingFade = 128 - (task->frame - 8) * 16;
     } else {
-        local_24e->f00 = 0xffff;
+        task->state = 0xffff;
         return;
     }
-    D_00BD2486 = local_24e->f16;
-    D_00BD2478 = D_00BD2486;
-    D_00BD2482 = -local_24e->f16;
-    D_00BD248A = local_24e->f04;
-    D_00BD248E = local_24e->f06;
-    D_00BD2492 = local_24e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00BD2478, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_00BD2468 = func_005D1B14((S_005D1B14_8 *)&D_008F3EC8, D_00BD27D8 + 112, 12, D_00BD2468);
-    if (!D_00DB2454) {
-        local_24e->f02++;
-        local_24e->f16 += local_24e->f18;
+    bolt1RingMatrixM21 = task->stepC;
+    bolt1RingMatrix = bolt1RingMatrixM21;
+    bolt1RingMatrixM12 = -task->stepC;
+    bolt1RingMatrixX = task->x;
+    bolt1RingMatrixY = task->y;
+    bolt1RingMatrixZ = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&bolt1RingMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    bolt1PacketPointer = DrawEffectModel((ModelDrawRequest *)&bolt1RingModel, battleOrderingTable + 112, 12, bolt1PacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->stepC += task->valueD;
     }
 }
 
-/* @draft 0x005B9205 ff7 func_005B9205 */
-void func_005B9205(void)
+/* WHAT IT DOES: Draws the lightning that strikes the target.
+ * HOW: Shows the frames of the sprite, two frames of the battle each, at twice its size and
+ *      facing the camera. The task ends after 9 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B9205 ff7 DrawBolt1Flash */
+void DrawBolt1Flash(void)
 {
-    S_005B9205_m4 *local_4i;
+    EffectTask *flash;
 
-    local_4i = (S_005B9205_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F3ED8 = func_00688985(0, D_00BD2470);
-    D_008F3EDC = func_00688945(0, D_00BD2470);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, local_4i->f1C);
-    D_008F3EE4 = local_4i->f02 >> 1;
-    D_00BD2468 = func_005D1F6B((S_005D1F6B_8 *)&D_008F3ED8, D_00BD27D8 + 112, 12, D_00BD2468);
-    if (!D_00DB2454 && local_4i->f02++ == 8) {
-        local_4i->f00 = 0xffff;
+    flash = &effectTasks[currentEffectTask];
+    bolt1FlashAnimation = GetSecondOfSet(0, bolt1Drawings);
+    bolt1FlashTexture = GetSpriteOfSet(0, bolt1Drawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)flash + 4), 0x2000, flash->target);
+    bolt1FlashFrame = flash->frame >> 1;
+    bolt1PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&bolt1FlashAnimation, battleOrderingTable + 112, 12, bolt1PacketPointer);
+    if (!battlePaused && flash->frame++ == 8) {
+        flash->state = 0xffff;
     }
 }
 
-/* @draft 0x005B92CD ff7 func_005B92CD */
-void func_005B92CD(void)
+/* WHAT IT DOES: Draws one spark near the target.
+ * HOW: Shows one picture of the sprite each frame at twice its size, mirrored to the side or
+ *      upside down by two bits. The task ends after 8 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B92CD ff7 DrawBolt1Spark */
+void DrawBolt1Spark(void)
 {
-    S_00663133_8 *local_8a;
-    S_005B92CD_m4 *local_4i;
+    PsxTurnMatrix *matrix;
+    EffectTask *spark;
 
-    local_4i = (S_005B92CD_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F3EE8 = func_00688985(1, D_00BD2470);
-    D_008F3EEC = func_00688945(1, D_00BD2470);
-    local_8a = func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, local_4i->f1C);
-    if (local_4i->f1A & 1) {
-        local_8a->f00 = -local_8a->f00;
+    spark = &effectTasks[currentEffectTask];
+    bolt1SparkAnimation = GetSecondOfSet(1, bolt1Drawings);
+    bolt1SparkTexture = GetSpriteOfSet(1, bolt1Drawings);
+    matrix = PlaceScaledBillboard((EffectScratchVector *)((int)spark + 4), 0x2000, spark->target);
+    if (spark->pictureIndex & 1) {
+        matrix->m00 = -matrix->m00;
     }
-    if (local_4i->f1A & 2) {
-        local_8a->f08 = -local_8a->f08;
+    if (spark->pictureIndex & 2) {
+        matrix->m11 = -matrix->m11;
     }
-    func_00663133(local_8a);
-    func_006631C7((S_00660E0B_8 *)local_8a);
-    D_008F3EF4 = local_4i->f02;
-    D_00BD2468 = func_005D1F6B((S_005D1F6B_8 *)&D_008F3EE8, D_00BD27D8 + 112, 12, D_00BD2468);
-    if (!D_00DB2454 && local_4i->f02++ == 7) {
-        local_4i->f00 = 0xffff;
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    bolt1SparkFrame = spark->frame;
+    bolt1PacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&bolt1SparkAnimation, battleOrderingTable + 112, 12, bolt1PacketPointer);
+    if (!battlePaused && spark->frame++ == 7) {
+        spark->state = 0xffff;
     }
 }

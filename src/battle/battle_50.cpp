@@ -1,90 +1,93 @@
 #include "game.h"
 
 /* WHAT IT DOES: Sorts the magic list of a party member into the order chosen in the settings.
- * HOW: Copies the 56 entries, notes the place of each spell and empties the list. The fixed order of the
- *      spells is spread over four groups according to the setting. Every row of three with at least one
- *      known spell is then written back, with empty places left where a spell is missing. Two entries have
- *      one of their bytes cleared afterwards.
- * Entry: index of the party slot. Exit: nothing; the list of that slot is changed. */
-/* @implements 0x005DD670 ff7 func_005DD670 */
-void func_005DD670(int arg0)
+ * HOW: Copies the 56 entries, notes the place of each spell and empties the list. The fixed
+ *      order of the spells is spread over four groups of 24 places: the upper three bits of a
+ *      place give the kind of spell, and the setting decides which group each kind goes to.
+ *      Every row of three with at least one known spell is then written back, with empty places
+ *      left where a spell is missing. The last pass runs over 72 entries, magic and summons
+ *      together, and clears one byte of the entries of spell 25 and of summon 15.
+ * Entry: index of the party slot.
+ * Exit: nothing; the list of that slot is changed. */
+/* @implements 0x005DD670 ff7 ArrangeMagicMenu */
+void ArrangeMagicMenu(int member)
 {
-    int local_2BCg;
-    int local_2B8e;
-    u8 *local_2B4b;
-    u8 local_2B0;
-    u8 local_2ACd;
-    u8 local_2A8a;
-    int local_2A4o;
-    int local_2A0;
-    int local_29Cf[111];
-    u8 local_E0j[56];
-    S_005DD670_mA8 *local_A8h;
-    int local_A4i;
-    int local_A0f;
-    u8 local_9C[56];
-    u8 local_64k[96];
-    int local_4i;
+    int entryNumber;
+    int cell;
+    u8 *menuRow;
+    u8 wantedSpell;
+    u8 ownedSpell;
+    u8 oneOrderPlace;
+    int orderSetting;
+    int savedList;
+    int savedListRest[111];
+    u8 entryOfSpell[56];
+    ArrangedMagicEntry *entries;
+    int curPlace;
+    int indexKept;
+    u8 knownSpells[56];
+    u8 oneGroupedSpells[96];
+    int thisWritePlace;
 
-    local_A8h = (S_005DD670_mA8 *)(arg0 * 0x440 + (int)D_00DABB88);
-    local_2A4o = D_00DB23FA >> 10 & 7;
-    for (local_A0f = 0; local_A0f < 56; local_A0f++) {
-        *(Block8 *)((char *)&local_2A0 + local_A0f * 8) = ((Block8 *)local_A8h)[local_A0f];
-        if (local_A8h[local_A0f].f00 != 255) {
-            local_E0j[local_A8h[local_A0f].f00] = local_A0f;
+    entries = (ArrangedMagicEntry *)(member * 0x440 + (int)memberMagicLists);
+    orderSetting = optionFlags >> 10 & 7;
+    for (indexKept = 0; indexKept < 56; indexKept++) {
+        *(Block8 *)((char *)&savedList + indexKept * 8) = ((Block8 *)entries)[indexKept];
+        if (entries[indexKept].spell != 255) {
+            entryOfSpell[entries[indexKept].spell] = indexKept;
         }
-        local_A8h[local_A0f].f00 = 255;
+        entries[indexKept].spell = 255;
     }
-    for (local_A0f = 0; local_A0f < 4; local_A0f++) {
-        for (local_A4i = 0; local_A4i < 24; local_A4i++) {
-            *(u8 *)((char *)local_64k + local_A0f * 24 + local_A4i) = 255;
-        }
-    }
-    for (local_A0f = 0; local_A0f < 54; local_A0f++) {
-        local_2A8a = D_0098F41C[local_A0f];
-        *(u8 *)((char *)local_64k + *(u8 *)((char *)D_007AD680 + (local_2A8a >> 5) + local_2A4o * 4) * 24 + (local_2A8a & 0x1f)) = local_A0f;
-    }
-    for (local_A0f = 0; local_A0f < 56; local_A0f++) {
-        local_9C[local_A0f] = 255;
-    }
-    for (local_A0f = 0; local_A0f < 56; local_A0f++) {
-        local_2ACd = *(u8 *)((char *)&local_2A0 + local_A0f * 8);
-        if (local_2ACd != 255) {
-            local_9C[local_2ACd] = local_2ACd;
+    for (indexKept = 0; indexKept < 4; indexKept++) {
+        for (curPlace = 0; curPlace < 24; curPlace++) {
+            *(u8 *)((char *)oneGroupedSpells + indexKept * 24 + curPlace) = 255;
         }
     }
-    for (local_A0f = 0; local_A0f < 4; local_A0f++) {
-        for (local_A4i = 0; local_A4i < 24; local_A4i++) {
-            local_2B0 = *(u8 *)((char *)local_64k + local_A0f * 24 + local_A4i);
-            if (local_2B0 != 255) {
-                *(u8 *)((char *)local_64k + local_A0f * 24 + local_A4i) = local_9C[local_2B0];
+    for (indexKept = 0; indexKept < 54; indexKept++) {
+        oneOrderPlace = spellMenuPlaces[indexKept];
+        *(u8 *)((char *)oneGroupedSpells + *(u8 *)((char *)spellGroupOrders + (oneOrderPlace >> 5) + orderSetting * 4) * 24 + (oneOrderPlace & 0x1f)) = indexKept;
+    }
+    for (indexKept = 0; indexKept < 56; indexKept++) {
+        knownSpells[indexKept] = 255;
+    }
+    for (indexKept = 0; indexKept < 56; indexKept++) {
+        ownedSpell = *(u8 *)((char *)&savedList + indexKept * 8);
+        if (ownedSpell != 255) {
+            knownSpells[ownedSpell] = ownedSpell;
+        }
+    }
+    for (indexKept = 0; indexKept < 4; indexKept++) {
+        for (curPlace = 0; curPlace < 24; curPlace++) {
+            wantedSpell = *(u8 *)((char *)oneGroupedSpells + indexKept * 24 + curPlace);
+            if (wantedSpell != 255) {
+                *(u8 *)((char *)oneGroupedSpells + indexKept * 24 + curPlace) = knownSpells[wantedSpell];
             }
         }
     }
-    local_4i = 0;
-    for (local_A0f = 0; local_A0f < 4; local_A0f++) {
-        for (local_A4i = 0; local_A4i < 24; local_A4i += 3) {
-            local_2B4b = (u8 *)((int)local_64k + local_A0f * 24 + local_A4i);
-            if ((*local_2B4b & local_2B4b[1] & local_2B4b[2]) != 255) {
-                for (local_2B8e = 0; local_2B8e < 3; local_2B8e++) {
-                    if (local_2B4b[local_2B8e] != 255) {
-                        ((Block8 *)local_A8h)[local_4i] = ((Block8 *)&local_2A0)[local_E0j[local_2B4b[local_2B8e]]];
+    thisWritePlace = 0;
+    for (indexKept = 0; indexKept < 4; indexKept++) {
+        for (curPlace = 0; curPlace < 24; curPlace += 3) {
+            menuRow = (u8 *)((int)oneGroupedSpells + indexKept * 24 + curPlace);
+            if ((*menuRow & menuRow[1] & menuRow[2]) != 255) {
+                for (cell = 0; cell < 3; cell++) {
+                    if (menuRow[cell] != 255) {
+                        ((Block8 *)entries)[thisWritePlace] = ((Block8 *)&savedList)[entryOfSpell[menuRow[cell]]];
                     }
-                    local_4i++;
+                    thisWritePlace++;
                 }
             }
         }
     }
-    for (local_A0f = 0; local_A0f < 72; local_A0f++) {
-        local_2BCg = local_A8h[local_A0f].f00;
-        if (local_2BCg != 255) {
-            if (local_A0f >= 56) {
-                local_2BCg += 56;
+    for (indexKept = 0; indexKept < 72; indexKept++) {
+        entryNumber = entries[indexKept].spell;
+        if (entryNumber != 255) {
+            if (indexKept >= 56) {
+                entryNumber += 56;
             }
-            switch (local_2BCg) {
+            switch (entryNumber) {
             case 25:
             case 71:
-                *(u8 *)((char *)local_A8h + local_A0f * 8 + 4) = 0;
+                *(u8 *)((char *)entries + indexKept * 8 + 4) = 0;
             }
         }
     }

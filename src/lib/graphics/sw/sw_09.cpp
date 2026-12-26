@@ -1,697 +1,911 @@
 #include "game.h"
 
-/* @draft 0x006AD9B0 ff7 func_006AD9B0 */
-void func_006AD9B0(float arg0, float arg1, S_006ADA1A_10 *arg2, S_006ADA1A_14 *arg3, S_006AE482_14 *arg4, int arg5)
+/* WHAT IT DOES: Works out the depth of a corner that the clipping has made.
+ * HOW: The depth of the first corner plus the way in x and in y times the steps.
+ * Entry: the way from the first corner in x and in y, the steps of the triangle, its first
+ *        corner, the new corner, and the vertex data, which are not used.
+ * Exit: the corner has its depth. */
+/* @implements 0x006AD9B0 ff7 WorkOutCornerDepth */
+void WorkOutCornerDepth(float deltaX, float deltaY, ClipCornerSteps *steps, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int vertexData)
 {
-    arg4->f08 = arg0 * arg2->f20 + arg3->f08 + arg1 * arg2->f40;
+    newCorner->depth = deltaX * steps->depthPerX + firstCorner->depth + deltaY * steps->depthPerY;
 }
 
-/* @draft 0x006AD9D5 ff7 func_006AD9D5 */
-void func_006AD9D5(float arg0, float arg1, S_006ADA1A_10 *arg2, S_006ADA1A_14 *arg3, S_006AE482_14 *arg4, int arg5)
+/* WHAT IT DOES: Works out the texture place of a corner that the clipping has made.
+ * HOW: u and v of the first corner plus the way in x and in y times the steps.
+ * Entry: the way from the first corner in x and in y, the steps of the triangle, its first
+ *        corner, the new corner, and the vertex data, which are not used.
+ * Exit: the corner has its texture place. */
+/* @implements 0x006AD9D5 ff7 WorkOutCornerTexturePlace */
+void WorkOutCornerTexturePlace(float deltaX, float deltaY, ClipCornerSteps *steps, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int vertexData)
 {
-    arg4->f40 = arg0 * arg2->f34 + arg3->f40 + arg1 * arg2->f54;
-    arg4->f44 = arg0 * arg2->f38 + arg3->f44 + arg1 * arg2->f58;
+    newCorner->textureU = deltaX * steps->uPerX + firstCorner->textureU + deltaY * steps->uPerY;
+    newCorner->textureV = deltaX * steps->vPerX + firstCorner->textureV + deltaY * steps->vPerY;
 }
 
-/* @draft 0x006ADA1A ff7 func_006ADA1A */
-void func_006ADA1A(float arg0, float arg1, S_006ADA1A_10 *arg2, S_006ADA1A_14 *arg3, S_006AE482_14 *arg4, int arg5)
+/* WHAT IT DOES: Works out the colour of a corner that the clipping has made.
+ * HOW: Red, green and blue of the first corner plus the way in x and in y times the steps; each
+ *      is held between 0 and 255.
+ * Entry: the way from the first corner in x and in y, the steps of the triangle, its first
+ *        corner, the new corner, and the vertex data, which are not used.
+ * Exit: the corner has its colour. */
+/* @implements 0x006ADA1A ff7 WorkOutCornerColour */
+void WorkOutCornerColour(float deltaX, float deltaY, ClipCornerSteps *steps, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int vertexData)
 {
-    arg4->f48 = arg0 * arg2->f28 + arg3->f48 + arg1 * arg2->f48;
-    if (arg4->f48 < 0.0f) {
-        arg4->f48 = 0.0f;
+    newCorner->red = deltaX * steps->redPerX + firstCorner->red + deltaY * steps->redPerY;
+    if (newCorner->red < 0.0f) {
+        newCorner->red = 0.0f;
     }
-    if (arg4->f48 > 255.0f) {
-        arg4->f48 = 255.0f;
+    if (newCorner->red > 255.0f) {
+        newCorner->red = 255.0f;
     }
-    arg4->f4C = arg0 * arg2->f2C + arg3->f4C + arg1 * arg2->f4C;
-    if (arg4->f4C < 0.0f) {
-        arg4->f4C = 0.0f;
+    newCorner->green = deltaX * steps->greenPerX + firstCorner->green + deltaY * steps->greenPerY;
+    if (newCorner->green < 0.0f) {
+        newCorner->green = 0.0f;
     }
-    if (arg4->f4C > 255.0f) {
-        arg4->f4C = 255.0f;
+    if (newCorner->green > 255.0f) {
+        newCorner->green = 255.0f;
     }
-    arg4->f50 = arg0 * arg2->f30 + arg3->f50 + arg1 * arg2->f50;
-    if (arg4->f50 < 0.0f) {
-        arg4->f50 = 0.0f;
+    newCorner->blue = deltaX * steps->bluePerX + firstCorner->blue + deltaY * steps->bluePerY;
+    if (newCorner->blue < 0.0f) {
+        newCorner->blue = 0.0f;
     }
-    if (arg4->f50 > 255.0f) {
-        arg4->f50 = 255.0f;
-    }
-}
-
-/* @draft 0x006ADB2D ff7 func_006ADB2D */
-int func_006ADB2D(S_006ADA1A_10 *arg0, S_006ADB2D_C *arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_10i;
-    float local_Cd;
-    S_0040AA70_m8 *local_8e;
-    int local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    local_8e = func_00675C8B();
-    local_4i = 0;
-    if (arg3->f2C < (int)local_8e->f848) {
-        local_4i = 1;
-    }
-    if (arg3->f2C > (int)local_8e->f858) {
-        local_4i = 1;
-    }
-    if (arg3->f34 < (int)local_8e->f84C) {
-        local_4i = 1;
-    }
-    if (arg3->f34 > (int)local_8e->f85C) {
-        local_4i = 1;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    local_10i = arg3->f00 - arg2->f00;
-    local_Cd = arg3->f04 - arg2->f04;
-    ((int (*)(int, int, int, int, int, int))func_006AD9B0)(*(int *)&local_10i, *(int *)&local_Cd, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    ((int (*)(int, int, int, int, int, int))func_006AD9D5)(*(int *)&local_10i, *(int *)&local_Cd, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    ((int (*)(int, int, int, int, int, int))func_006ADA1A)(*(int *)&local_10i, *(int *)&local_Cd, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg1->f14;
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-    return local_4i;
-}
-
-/* @draft 0x006ADCD5 ff7 func_006ADCD5 */
-void func_006ADCD5(S_006ADA1A_10 *arg0, int arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_8a;
-    float local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    local_8a = arg3->f00 - arg2->f00;
-    local_4i = arg3->f04 - arg2->f04;
-    ((int (*)(int, int, int, int, int, int))func_006AD9B0)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006ADDB3 ff7 func_006ADDB3 */
-void func_006ADDB3(int arg0, int arg1, S_006ADDB3_10 *arg2, S_006ADDB3_14 *arg3, int *arg4)
-{
-    func_006B1DE4(arg3->f00, (int)arg3 + 40);
-    func_006B1DE4(arg3->f04, (int)arg3 + 48);
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    arg3->f00 = arg4[arg3->f2C + 2542];
-    arg3->f04 = arg4[arg3->f34 + 2542];
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006ADE4A ff7 func_006ADE4A */
-void func_006ADE4A(S_006ADA1A_10 *arg0, S_006ADE4A_C *arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_8a;
-    float local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    local_8a = arg3->f00 - arg2->f00;
-    local_4i = arg3->f04 - arg2->f04;
-    ((int (*)(int, int, int, int, int, int))func_006AD9B0)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    ((int (*)(int, int, int, int, int, int))func_006ADA1A)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg1->f14;
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006ADF5A ff7 func_006ADF5A */
-void func_006ADF5A(S_006ADA1A_10 *arg0, S_006ADF5A_C *arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_8a;
-    float local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    local_8a = arg3->f00 - arg2->f00;
-    local_4i = arg3->f04 - arg2->f04;
-    ((int (*)(int, int, int, int, int, int))func_006ADA1A)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg1->f14;
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006AE044 ff7 func_006AE044 */
-void func_006AE044(S_006ADA1A_10 *arg0, int arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_8a;
-    float local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    local_8a = arg3->f00 - arg2->f00;
-    local_4i = arg3->f04 - arg2->f04;
-    ((int (*)(int, int, int, int, int, int))func_006AD9B0)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    ((int (*)(int, int, int, int, int, int))func_006AD9D5)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006AE148 ff7 func_006AE148 */
-void func_006AE148(S_006ADA1A_10 *arg0, int arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_8a;
-    float local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    local_8a = arg3->f00 - arg2->f00;
-    local_4i = arg3->f04 - arg2->f04;
-    ((int (*)(int, int, int, int, int, int))func_006AD9D5)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006AE226 ff7 func_006AE226 */
-void func_006AE226(S_006ADA1A_10 *arg0, int arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_8a;
-    float local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    if (arg3->f28 & ~0x7fffffff) {
-        arg3->f2C++;
-    }
-    if (arg3->f30 & ~0x7fffffff) {
-        arg3->f34++;
-    }
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    local_8a = arg3->f00 - arg2->f00;
-    local_4i = arg3->f04 - arg2->f04;
-    ((int (*)(int, int, int, int, int, int))func_006AD9B0)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    ((int (*)(int, int, int, int, int, int))func_006AD9D5)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006AE367 ff7 func_006AE367 */
-void func_006AE367(S_006ADA1A_10 *arg0, int arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_8a;
-    float local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    if (arg3->f28 & ~0x7fffffff) {
-        arg3->f2C++;
-    }
-    if (arg3->f30 & ~0x7fffffff) {
-        arg3->f34++;
-    }
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    local_8a = arg3->f00 - arg2->f00;
-    local_4i = arg3->f04 - arg2->f04;
-    ((int (*)(int, int, int, int, int, int))func_006AD9D5)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006AE482 ff7 func_006AE482 */
-void func_006AE482(S_006ADA1A_10 *arg0, int arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_8a;
-    float local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    local_8a = arg3->f00 - arg2->f00;
-    local_4i = arg3->f04 - arg2->f04;
-    if (arg3->f28 & ~0x7fffffff) {
-        arg3->f2C++;
-    }
-    if (arg3->f30 & ~0x7fffffff) {
-        arg3->f34++;
-    }
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    ((int (*)(int, int, int, int, int, int))func_006AD9B0)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    ((int (*)(int, int, int, int, int, int))func_006AD9D5)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006AE5C4 ff7 func_006AE5C4 */
-void func_006AE5C4(S_006ADA1A_10 *arg0, int arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_8a;
-    float local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    local_8a = arg3->f00 - arg2->f00;
-    local_4i = arg3->f04 - arg2->f04;
-    if (arg3->f28 & ~0x7fffffff) {
-        arg3->f2C++;
-    }
-    if (arg3->f30 & ~0x7fffffff) {
-        arg3->f34++;
-    }
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    ((int (*)(int, int, int, int, int, int))func_006AD9D5)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006AE6E0 ff7 func_006AE6E0 */
-void func_006AE6E0(S_006ADA1A_10 *arg0, int arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_8a;
-    float local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    local_8a = arg3->f00 - arg2->f00;
-    local_4i = arg3->f04 - arg2->f04;
-    ((int (*)(int, int, int, int, int, int))func_006AD9B0)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    ((int (*)(int, int, int, int, int, int))func_006ADA1A)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006AE7E4 ff7 func_006AE7E4 */
-void func_006AE7E4(S_006ADA1A_10 *arg0, int arg1, S_006ADA1A_14 *arg2, S_006AE482_14 *arg3, int *arg4)
-{
-    float local_8a;
-    float local_4i;
-
-    func_006B1DE4(*(int *)arg3, (int)arg3 + 40);
-    func_006B1DE4(*(int *)((char *)arg3 + 4), (int)arg3 + 48);
-    if (arg3->f2C < 0) {
-        arg3->f2C = 0;
-    }
-    if (arg3->f34 < 0) {
-        arg3->f34 = 0;
-    }
-    *(int *)arg3 = arg4[arg3->f2C + 2542];
-    *(int *)((char *)arg3 + 4) = arg4[arg3->f34 + 2542];
-    local_8a = arg3->f00 - arg2->f00;
-    local_4i = arg3->f04 - arg2->f04;
-    ((int (*)(int, int, int, int, int, int))func_006ADA1A)(*(int *)&local_8a, *(int *)&local_4i, (int)arg0, (int)arg2, (int)arg3, arg4[99]);
-    arg3->f54 = arg2->f54;
-    arg3->f3C = 1;
-}
-
-/* @draft 0x006AE8C2 ff7 func_006AE8C2 */
-void func_006AE8C2(S_006AE8C2_8 *arg0, int *arg1)
-{
-    S_006AE8C2_mC *local_Cb;
-    S_006AE8C2_m8 *local_8;
-    S_006AE8C2_m4 *local_4i;
-
-    if (!arg0->f3C) {
-        local_4i = (S_006AE8C2_m4 *)arg1[99];
-        arg0->f3C = 1;
-        local_8 = arg0->f38;
-        arg0->f08 *= local_4i->f38;
-        arg0->f40 = local_8->f18 * local_4i->f3C;
-        arg0->f44 = local_8->f1C * local_4i->f40;
-        local_Cb = (S_006AE8C2_mC *)((int)local_8 + 16);
-        arg0->f48 = arg1[*(u8 *)((char *)local_Cb + 2) + 2542];
-        arg0->f4C = arg1[*(u8 *)((char *)local_Cb + 1) + 2542];
-        arg0->f50 = arg1[*(u8 *)local_Cb + 2542];
-        arg0->f54 = local_Cb->f00;
+    if (newCorner->blue > 255.0f) {
+        newCorner->blue = 255.0f;
     }
 }
 
-/* @draft 0x006AE989 ff7 func_006AE989 */
-void func_006AE989(S_006AE989_8 *arg0, S_006AE989_C *arg1)
+/* WHAT IT DOES: Finishes a corner that the clipping has made with all it can have: position,
+ *      depth, texture place and colour. Nothing is known to use it.
+ * HOW: Turns x and y into fixed point numbers and holds them at 0 or above; the whole parts
+ *      become the new x and y through a table of floats. It also notes whether the corner lies
+ *      outside the viewport. Depth, texture place and colour are worked out from the first
+ *      corner of the triangle by the steps. The colour word is written twice; that of the first
+ *      corner stays.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: returns 1 when the corner lies outside the viewport; the corner is ready to draw. */
+/* @implements 0x006ADB2D ff7 FinishFullClipCorner */
+int FinishFullClipCorner(ClipCornerSteps *steps, FullClipRaster *rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
 {
-    int *local_Cb;
-    int local_8;
-    S_006AE989_m4 *local_4i;
+    float theWayX;
+    float deltaY;
+    GraphicsState *graphics;
+    int outside;
 
-    if (!arg0->f3C) {
-        local_4i = arg1->f18C;
-        arg0->f3C = 1;
-        local_8 = arg0->f38;
-        arg0->f08 *= local_4i->f38;
-        local_Cb = (int *)(local_8 + 16);
-        arg0->f54 = *local_Cb;
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    graphics = GetGraphicsState();
+    outside = 0;
+    if (newCorner->pixelX < graphics->viewportX) {
+        outside = 1;
+    }
+    if (newCorner->pixelX > graphics->viewportRight) {
+        outside = 1;
+    }
+    if (newCorner->pixelY < graphics->viewportY) {
+        outside = 1;
+    }
+    if (newCorner->pixelY > graphics->viewportBottom) {
+        outside = 1;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    theWayX = newCorner->screenX - firstCorner->screenX;
+    deltaY = newCorner->screenY - firstCorner->screenY;
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerDepth)(*(int *)&theWayX, *(int *)&deltaY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerTexturePlace)(*(int *)&theWayX, *(int *)&deltaY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerColour)(*(int *)&theWayX, *(int *)&deltaY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = rasterState->packedColour;
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+    return outside;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle without texture,
+ *      with one colour and with the depth test: position and depth.
+ * HOW: Turns x and y into fixed point numbers and holds them at 0 or above; the whole parts
+ *      become the new x and y through a table of floats. The depth is worked out from the first
+ *      corner by the steps. The colour word is that of the first corner, and the corner is
+ *      marked as finished.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006ADCD5 ff7 FinishFlatDepthClipCorner */
+void FinishFlatDepthClipCorner(ClipCornerSteps *steps, int rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
+{
+    float deltaX;
+    float wayY;
+
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    deltaX = newCorner->screenX - firstCorner->screenX;
+    wayY = newCorner->screenY - firstCorner->screenY;
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerDepth)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle without texture,
+ *      with one colour and without the depth test: position alone.
+ * HOW: Turns x and y into fixed point numbers and holds them at 0 or above; the whole parts
+ *      become the new x and y through a table of floats. Nothing else is worked out. The colour
+ *      word is that of the first corner, and the corner is marked as finished.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006ADDB3 ff7 FinishFlatClipCorner */
+void FinishFlatClipCorner(int steps, int rasterState, FlatReferenceCorner *firstCorner, NewFlatClipCorner *newCorner, int *drawData)
+{
+    FloatToFixed64(newCorner->screenX, (int)newCorner + 40);
+    FloatToFixed64(newCorner->screenY, (int)newCorner + 48);
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    newCorner->screenX = drawData[newCorner->pixelX + 2542];
+    newCorner->screenY = drawData[newCorner->pixelY + 2542];
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle without texture,
+ *      with the mean colour of its corners and with the depth test: position, depth and colour.
+ * HOW: Turns x and y into fixed point numbers and holds them at 0 or above; the whole parts
+ *      become the new x and y through a table of floats. Depth and colour are worked out from
+ *      the first corner by the steps. The colour word is that of the first corner, and the
+ *      corner is marked as finished. The colour word is first set to the packed colour, which
+ *      is written over at once.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006ADE4A ff7 FinishMeanDepthClipCorner */
+void FinishMeanDepthClipCorner(ClipCornerSteps *steps, MeanDepthClipRaster *rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
+{
+    float deltaX;
+    float wayY;
+
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    deltaX = newCorner->screenX - firstCorner->screenX;
+    wayY = newCorner->screenY - firstCorner->screenY;
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerDepth)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerColour)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = rasterState->packedColour;
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle without texture,
+ *      with the mean colour of its corners and without the depth test: position and colour.
+ * HOW: Turns x and y into fixed point numbers and holds them at 0 or above; the whole parts
+ *      become the new x and y through a table of floats. The colour is worked out from the
+ *      first corner by the steps. The colour word is that of the first corner, and the corner
+ *      is marked as finished. The colour word is first set to the packed colour, which is
+ *      written over at once.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006ADF5A ff7 FinishMeanClipCorner */
+void FinishMeanClipCorner(ClipCornerSteps *steps, MeanClipRaster *rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
+{
+    float deltaX;
+    float wayY;
+
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    deltaX = newCorner->screenX - firstCorner->screenX;
+    wayY = newCorner->screenY - firstCorner->screenY;
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerColour)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = rasterState->packedColour;
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle with texture and
+ *      with the depth test: position, depth and texture place.
+ * HOW: Turns x and y into fixed point numbers and holds them at 0 or above; the whole parts
+ *      become the new x and y through a table of floats. Depth and texture place are worked out
+ *      from the first corner by the steps. The colour word is that of the first corner, and the
+ *      corner is marked as finished. This is the way without rounding, used when the flags do
+ *      not ask for it.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006AE044 ff7 FinishTexturedDepthClipCorner */
+void FinishTexturedDepthClipCorner(ClipCornerSteps *steps, int rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
+{
+    float deltaX;
+    float wayY;
+
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    deltaX = newCorner->screenX - firstCorner->screenX;
+    wayY = newCorner->screenY - firstCorner->screenY;
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerDepth)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerTexturePlace)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle with texture and
+ *      without the depth test: position and texture place.
+ * HOW: Turns x and y into fixed point numbers and holds them at 0 or above; the whole parts
+ *      become the new x and y through a table of floats. The texture place is worked out from
+ *      the first corner by the steps. The colour word is that of the first corner, and the
+ *      corner is marked as finished. This is the way without rounding, used when the flags do
+ *      not ask for it.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006AE148 ff7 FinishTexturedClipCorner */
+void FinishTexturedClipCorner(ClipCornerSteps *steps, int rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
+{
+    float deltaX;
+    float wayY;
+
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    deltaX = newCorner->screenX - firstCorner->screenX;
+    wayY = newCorner->screenY - firstCorner->screenY;
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerTexturePlace)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle with texture and
+ *      with the depth test: position, depth and texture place.
+ * HOW: Turns x and y into fixed point numbers, rounds them to the nearest pixel and holds them
+ *      at 0 or above; the whole parts become the new x and y through a table of floats. Depth
+ *      and texture place are worked out from the first corner by the steps, from the rounded
+ *      place. The colour word is that of the first corner, and the corner is marked as
+ *      finished. It is used with the flag 0x10000.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006AE226 ff7 FinishRoundedDepthClipCorner */
+void FinishRoundedDepthClipCorner(ClipCornerSteps *steps, int rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
+{
+    float deltaX;
+    float wayY;
+
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    if (newCorner->pixelXFraction & ~0x7fffffff) {
+        newCorner->pixelX++;
+    }
+    if (newCorner->pixelYFraction & ~0x7fffffff) {
+        newCorner->pixelY++;
+    }
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    deltaX = newCorner->screenX - firstCorner->screenX;
+    wayY = newCorner->screenY - firstCorner->screenY;
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerDepth)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerTexturePlace)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle with texture and
+ *      without the depth test: position and texture place.
+ * HOW: Turns x and y into fixed point numbers, rounds them to the nearest pixel and holds them
+ *      at 0 or above; the whole parts become the new x and y through a table of floats. The
+ *      texture place is worked out from the first corner by the steps, from the rounded place.
+ *      The colour word is that of the first corner, and the corner is marked as finished. It is
+ *      used with the flag 0x10000.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006AE367 ff7 FinishRoundedClipCorner */
+void FinishRoundedClipCorner(ClipCornerSteps *steps, int rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
+{
+    float deltaX;
+    float wayY;
+
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    if (newCorner->pixelXFraction & ~0x7fffffff) {
+        newCorner->pixelX++;
+    }
+    if (newCorner->pixelYFraction & ~0x7fffffff) {
+        newCorner->pixelY++;
+    }
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    deltaX = newCorner->screenX - firstCorner->screenX;
+    wayY = newCorner->screenY - firstCorner->screenY;
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerTexturePlace)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle with texture and
+ *      with the depth test: position, depth and texture place.
+ * HOW: Turns x and y into fixed point numbers, rounds them to the nearest pixel and holds them
+ *      at 0 or above; the whole parts become the new x and y through a table of floats. Depth
+ *      and texture place are worked out from the first corner by the steps, from the exact
+ *      place before the rounding. The colour word is that of the first corner, and the corner
+ *      is marked as finished. It is used with the flag 0x8000.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006AE482 ff7 FinishExactDepthClipCorner */
+void FinishExactDepthClipCorner(ClipCornerSteps *steps, int rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
+{
+    float deltaX;
+    float wayY;
+
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    deltaX = newCorner->screenX - firstCorner->screenX;
+    wayY = newCorner->screenY - firstCorner->screenY;
+    if (newCorner->pixelXFraction & ~0x7fffffff) {
+        newCorner->pixelX++;
+    }
+    if (newCorner->pixelYFraction & ~0x7fffffff) {
+        newCorner->pixelY++;
+    }
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerDepth)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerTexturePlace)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle with texture and
+ *      without the depth test: position and texture place.
+ * HOW: Turns x and y into fixed point numbers, rounds them to the nearest pixel and holds them
+ *      at 0 or above; the whole parts become the new x and y through a table of floats. The
+ *      texture place is worked out from the first corner by the steps, from the exact place
+ *      before the rounding. The colour word is that of the first corner, and the corner is
+ *      marked as finished. It is used with the flag 0x8000.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006AE5C4 ff7 FinishExactClipCorner */
+void FinishExactClipCorner(ClipCornerSteps *steps, int rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
+{
+    float deltaX;
+    float wayY;
+
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    deltaX = newCorner->screenX - firstCorner->screenX;
+    wayY = newCorner->screenY - firstCorner->screenY;
+    if (newCorner->pixelXFraction & ~0x7fffffff) {
+        newCorner->pixelX++;
+    }
+    if (newCorner->pixelYFraction & ~0x7fffffff) {
+        newCorner->pixelY++;
+    }
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerTexturePlace)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle without texture,
+ *      with smooth shading and with the depth test: position, depth and colour.
+ * HOW: Turns x and y into fixed point numbers and holds them at 0 or above; the whole parts
+ *      become the new x and y through a table of floats. Depth and colour are worked out from
+ *      the first corner by the steps. The colour word is that of the first corner, and the
+ *      corner is marked as finished.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006AE6E0 ff7 FinishSmoothDepthClipCorner */
+void FinishSmoothDepthClipCorner(ClipCornerSteps *steps, int rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
+{
+    float deltaX;
+    float wayY;
+
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    deltaX = newCorner->screenX - firstCorner->screenX;
+    wayY = newCorner->screenY - firstCorner->screenY;
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerDepth)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerColour)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a corner that the clipping has made, for a triangle without texture,
+ *      with smooth shading and without the depth test: position and colour.
+ * HOW: Turns x and y into fixed point numbers and holds them at 0 or above; the whole parts
+ *      become the new x and y through a table of floats. The colour is worked out from the
+ *      first corner by the steps. The colour word is that of the first corner, and the corner
+ *      is marked as finished.
+ * Entry: the steps of the triangle, the raster record, the first corner of the triangle, the
+ *        new corner, and the drawing data.
+ * Exit: the corner is ready to draw. */
+/* @implements 0x006AE7E4 ff7 FinishSmoothClipCorner */
+void FinishSmoothClipCorner(ClipCornerSteps *steps, int rasterState, ClipReferenceCorner *firstCorner, NewClipCorner *newCorner, int *drawData)
+{
+    float deltaX;
+    float wayY;
+
+    FloatToFixed64(*(int *)newCorner, (int)newCorner + 40);
+    FloatToFixed64(*(int *)((char *)newCorner + 4), (int)newCorner + 48);
+    if (newCorner->pixelX < 0) {
+        newCorner->pixelX = 0;
+    }
+    if (newCorner->pixelY < 0) {
+        newCorner->pixelY = 0;
+    }
+    *(int *)newCorner = drawData[newCorner->pixelX + 2542];
+    *(int *)((char *)newCorner + 4) = drawData[newCorner->pixelY + 2542];
+    deltaX = newCorner->screenX - firstCorner->screenX;
+    wayY = newCorner->screenY - firstCorner->screenY;
+    ((int (*)(int, int, int, int, int, int))WorkOutCornerColour)(*(int *)&deltaX, *(int *)&wayY, (int)steps, (int)firstCorner, (int)newCorner, drawData[99]);
+    newCorner->colour = firstCorner->colour;
+    newCorner->converted = 1;
+}
+
+/* WHAT IT DOES: Finishes a vertex that lies beyond a side of the viewport, for a triangle with
+ *      all it can have: depth, texture place and colour. Nothing is known to use it.
+ * HOW: A vertex that has the mark is left alone. The depth is multiplied by the depth scale.
+ *      The texture place is multiplied by the size of the texture. Red, green and blue become
+ *      floats through a table. The colour is also kept as one word. x and y stay as they are,
+ *      since the clipping still needs them.
+ * Entry: the vertex and the drawing data.
+ * Exit: the vertex has its values and the mark. */
+/* @implements 0x006AE8C2 ff7 FinishFullOutsideVertex */
+void FinishFullOutsideVertex(OutsideFullVertex *vertex, int *drawData)
+{
+    OutsideFullColour *theSourceColour;
+    OutsideFullTexture *sourceVertex;
+    OutsideFullScales *vertexData;
+
+    if (!vertex->converted) {
+        vertexData = (OutsideFullScales *)drawData[99];
+        vertex->converted = 1;
+        sourceVertex = vertex->sourceVertex;
+        vertex->depth *= vertexData->depthScale;
+        vertex->textureU = sourceVertex->textureU * vertexData->textureWidth;
+        vertex->textureV = sourceVertex->textureV * vertexData->textureHeight;
+        theSourceColour = (OutsideFullColour *)((int)sourceVertex + 16);
+        vertex->red = drawData[*(u8 *)((char *)theSourceColour + 2) + 2542];
+        vertex->green = drawData[*(u8 *)((char *)theSourceColour + 1) + 2542];
+        vertex->blue = drawData[*(u8 *)theSourceColour + 2542];
+        vertex->colour = theSourceColour->colourWord;
     }
 }
 
-/* @draft 0x006AE9E1 ff7 func_006AE9E1 */
-void func_006AE9E1(S_006AE9E1_8 *arg0, S_006AE9E1_C *arg1)
+/* WHAT IT DOES: Finishes a vertex that lies beyond a side of the viewport, for a triangle
+ *      without texture, with one colour and with the depth test: depth and the colour as one
+ *      word.
+ * HOW: A vertex that has the mark is left alone. The depth is multiplied by the depth scale.
+ *      The colour is copied as one word. x and y stay as they are, since the clipping still
+ *      needs them.
+ * Entry: the vertex and the drawing data.
+ * Exit: the vertex has its values and the mark. */
+/* @implements 0x006AE989 ff7 FinishFlatDepthOutsideVertex */
+void FinishFlatDepthOutsideVertex(OutsideFlatDepthVertex *vertex, OutsideFlatDepthData *drawData)
 {
-    int *local_Cb;
-    int local_8;
-    int local_4i;
+    int *theSourceColour;
+    int sourceVertex;
+    OutsideFlatDepthScales *vertexData;
 
-    if (!arg0->f3C) {
-        local_4i = arg1->f18C;
-        arg0->f3C = 1;
-        local_8 = arg0->f38;
-        local_Cb = (int *)(local_8 + 16);
-        arg0->f54 = *local_Cb;
+    if (!vertex->converted) {
+        vertexData = drawData->vertexData;
+        vertex->converted = 1;
+        sourceVertex = vertex->sourceVertex;
+        vertex->depth *= vertexData->depthScale;
+        theSourceColour = (int *)(sourceVertex + 16);
+        vertex->colour = *theSourceColour;
     }
 }
 
-/* @draft 0x006AEA27 ff7 func_006AEA27 */
-void func_006AEA27(S_006AEA27_8 *arg0, S_006AEA27_C *arg1)
+/* WHAT IT DOES: Finishes a vertex that lies beyond a side of the viewport, for a triangle
+ *      without texture, with one colour and without the depth test: the colour as one word.
+ * HOW: A vertex that has the mark is left alone. The colour is copied as one word. x and y stay
+ *      as they are, since the clipping still needs them.
+ * Entry: the vertex and the drawing data.
+ * Exit: the vertex has its values and the mark. */
+/* @implements 0x006AE9E1 ff7 FinishFlatOutsideVertex */
+void FinishFlatOutsideVertex(OutsideFlatVertex *vertex, OutsideFlatData *drawData)
 {
-    int *local_Cb;
-    S_006AEA27_m8 *local_8;
-    S_006AEA27_m4 *local_4i;
+    int *theSourceColour;
+    int sourceVertex;
+    int vertexData;
 
-    if (!arg0->f3C) {
-        local_4i = arg1->f18C;
-        arg0->f3C = 1;
-        local_8 = arg0->f38;
-        arg0->f08 *= local_4i->f38;
-        arg0->f40 = local_8->f18 * local_4i->f3C;
-        arg0->f44 = local_8->f1C * local_4i->f40;
-        local_Cb = (int *)((int)local_8 + 16);
-        arg0->f54 = *local_Cb;
+    if (!vertex->converted) {
+        vertexData = drawData->vertexData;
+        vertex->converted = 1;
+        sourceVertex = vertex->sourceVertex;
+        theSourceColour = (int *)(sourceVertex + 16);
+        vertex->colour = *theSourceColour;
     }
 }
 
-/* @draft 0x006AEAA3 ff7 func_006AEAA3 */
-void func_006AEAA3(S_006AEAA3_8 *arg0, S_006AEAA3_C *arg1)
+/* WHAT IT DOES: Finishes a vertex that lies beyond a side of the viewport, for a triangle with
+ *      texture and with the depth test: depth and texture place.
+ * HOW: A vertex that has the mark is left alone. The depth is multiplied by the depth scale.
+ *      The texture place is multiplied by the size of the texture. The colour is also kept as
+ *      one word. x and y stay as they are, since the clipping still needs them.
+ * Entry: the vertex and the drawing data.
+ * Exit: the vertex has its values and the mark. */
+/* @implements 0x006AEA27 ff7 FinishTexturedDepthOutsideVertex */
+void FinishTexturedDepthOutsideVertex(OutsideTexturedDepthVertex *vertex, OutsideTexturedDepthData *drawData)
 {
-    int *local_Cb;
-    S_006AEAA3_m8 *local_8;
-    S_006AEAA3_m4 *local_4i;
+    int *theSourceColour;
+    OutsideTexturedDepthTexture *sourceVertex;
+    OutsideTexturedDepthScales *vertexData;
 
-    if (!arg0->f3C) {
-        local_4i = arg1->f18C;
-        arg0->f3C = 1;
-        local_8 = arg0->f38;
-        arg0->f40 = local_8->f18 * local_4i->f3C;
-        arg0->f44 = local_8->f1C * local_4i->f40;
-        local_Cb = (int *)((int)local_8 + 16);
-        arg0->f54 = *local_Cb;
+    if (!vertex->converted) {
+        vertexData = drawData->vertexData;
+        vertex->converted = 1;
+        sourceVertex = vertex->sourceVertex;
+        vertex->depth *= vertexData->depthScale;
+        vertex->textureU = sourceVertex->textureU * vertexData->textureWidth;
+        vertex->textureV = sourceVertex->textureV * vertexData->textureHeight;
+        theSourceColour = (int *)((int)sourceVertex + 16);
+        vertex->colour = *theSourceColour;
     }
 }
 
-/* @draft 0x006AEB0D ff7 func_006AEB0D */
-void func_006AEB0D(S_006AEB0D_8 *arg0, int *arg1)
+/* WHAT IT DOES: Finishes a vertex that lies beyond a side of the viewport, for a triangle with
+ *      texture and without the depth test: the texture place.
+ * HOW: A vertex that has the mark is left alone. The texture place is multiplied by the size of
+ *      the texture. The colour is also kept as one word. x and y stay as they are, since the
+ *      clipping still needs them.
+ * Entry: the vertex and the drawing data.
+ * Exit: the vertex has its values and the mark. */
+/* @implements 0x006AEAA3 ff7 FinishTexturedOutsideVertex */
+void FinishTexturedOutsideVertex(OutsideTexturedVertex *vertex, OutsideTexturedData *drawData)
 {
-    S_006AEB0D_mC *local_Cb;
-    int local_8;
-    S_006AEB0D_m4 *local_4i;
+    int *theSourceColour;
+    OutsideTexturedTexture *sourceVertex;
+    OutsideTexturedScales *vertexData;
 
-    if (!arg0->f3C) {
-        local_4i = (S_006AEB0D_m4 *)arg1[99];
-        arg0->f3C = 1;
-        local_8 = arg0->f38;
-        arg0->f08 *= local_4i->f38;
-        local_Cb = (S_006AEB0D_mC *)(local_8 + 16);
-        arg0->f48 = arg1[*(u8 *)((char *)local_Cb + 2) + 2542];
-        arg0->f4C = arg1[*(u8 *)((char *)local_Cb + 1) + 2542];
-        arg0->f50 = arg1[*(u8 *)local_Cb + 2542];
-        arg0->f54 = local_Cb->f00;
+    if (!vertex->converted) {
+        vertexData = drawData->vertexData;
+        vertex->converted = 1;
+        sourceVertex = vertex->sourceVertex;
+        vertex->textureU = sourceVertex->textureU * vertexData->textureWidth;
+        vertex->textureV = sourceVertex->textureV * vertexData->textureHeight;
+        theSourceColour = (int *)((int)sourceVertex + 16);
+        vertex->colour = *theSourceColour;
     }
 }
 
-/* @draft 0x006AEBB0 ff7 func_006AEBB0 */
-void func_006AEBB0(S_006AEBB0_8 *arg0, int *arg1)
+/* WHAT IT DOES: Finishes a vertex that lies beyond a side of the viewport, for a triangle
+ *      without texture, with smooth shading and with the depth test: depth and colour.
+ * HOW: A vertex that has the mark is left alone. The depth is multiplied by the depth scale.
+ *      Red, green and blue become floats through a table. The colour is also kept as one word.
+ *      x and y stay as they are, since the clipping still needs them.
+ * Entry: the vertex and the drawing data.
+ * Exit: the vertex has its values and the mark. */
+/* @implements 0x006AEB0D ff7 FinishSmoothDepthOutsideVertex */
+void FinishSmoothDepthOutsideVertex(OutsideSmoothDepthVertex *vertex, int *drawData)
 {
-    S_006AEBB0_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    OutsideSmoothDepthColour *theSourceColour;
+    int sourceVertex;
+    OutsideSmoothDepthScales *vertexData;
 
-    if (!arg0->f3C) {
-        local_4i = arg1[99];
-        arg0->f3C = 1;
-        local_8 = arg0->f38;
-        local_Cb = (S_006AEBB0_mC *)(local_8 + 16);
-        arg0->f48 = arg1[*(u8 *)((char *)local_Cb + 2) + 2542];
-        arg0->f4C = arg1[*(u8 *)((char *)local_Cb + 1) + 2542];
-        arg0->f50 = arg1[*(u8 *)local_Cb + 2542];
-        arg0->f54 = local_Cb->f00;
+    if (!vertex->converted) {
+        vertexData = (OutsideSmoothDepthScales *)drawData[99];
+        vertex->converted = 1;
+        sourceVertex = vertex->sourceVertex;
+        vertex->depth *= vertexData->depthScale;
+        theSourceColour = (OutsideSmoothDepthColour *)(sourceVertex + 16);
+        vertex->red = drawData[*(u8 *)((char *)theSourceColour + 2) + 2542];
+        vertex->green = drawData[*(u8 *)((char *)theSourceColour + 1) + 2542];
+        vertex->blue = drawData[*(u8 *)theSourceColour + 2542];
+        vertex->colour = theSourceColour->colourWord;
     }
 }
 
-/* @draft 0x006AEC3D ff7 func_006AEC3D */
-void func_006AEC3D(S_006AEDD1_10 *arg0, S_006AEC3D_C *arg1, int arg2, int *arg3)
+/* WHAT IT DOES: Finishes a vertex that lies beyond a side of the viewport, for a triangle
+ *      without texture, with smooth shading and without the depth test: the colour.
+ * HOW: A vertex that has the mark is left alone. Red, green and blue become floats through a
+ *      table. The colour is also kept as one word. x and y stay as they are, since the clipping
+ *      still needs them.
+ * Entry: the vertex and the drawing data.
+ * Exit: the vertex has its values and the mark. */
+/* @implements 0x006AEBB0 ff7 FinishSmoothOutsideVertex */
+void FinishSmoothOutsideVertex(OutsideSmoothVertex *vertex, int *drawData)
 {
-    int local_14e[4];
-    S_0040AA70_m8 *local_4i;
+    OutsideSmoothColour *theSourceColour;
+    int sourceVertex;
+    int vertexData;
 
-    if (!arg0->f20 && !arg0->f3C) {
-        local_4i = func_00675C8B();
-        func_0066C8B0((int)local_4i + 0x890, (int)arg0 + 20, (int)local_14e);
-        func_0067B154((S_0067B154_8 *)(int)local_14e, arg0);
-        arg0->f20 = 0;
-        arg0->f3C = 0;
-        arg0->f24 = 0;
-        func_006B1DE4(*(int *)arg0, (int)arg0 + 40);
-        func_006B1DE4(*(int *)((char *)arg0 + 4), (int)arg0 + 48);
-        if ((int)arg0->f2C < arg1->f14) {
-            arg0->f24 |= 1;
+    if (!vertex->converted) {
+        vertexData = drawData[99];
+        vertex->converted = 1;
+        sourceVertex = vertex->sourceVertex;
+        theSourceColour = (OutsideSmoothColour *)(sourceVertex + 16);
+        vertex->red = drawData[*(u8 *)((char *)theSourceColour + 2) + 2542];
+        vertex->green = drawData[*(u8 *)((char *)theSourceColour + 1) + 2542];
+        vertex->blue = drawData[*(u8 *)theSourceColour + 2542];
+        vertex->colour = theSourceColour->colourWord;
+    }
+}
+
+/* WHAT IT DOES: Brings a corner that was cut at the near or the far side to the screen.
+ * HOW: A corner that is finished or visible is left alone. The place in front of the camera
+ *      goes through the projection and is divided. The whole x and y are compared with the
+ *      sides of the viewport, which gives the clip flags left, right, above and below; a corner
+ *      inside all of them gets its whole x and y back as floats and counts as visible. Depth
+ *      and texture place are multiplied by the depth scale and by the size of the texture.
+ * Entry: the corner, the vertex data, the routines, which are not used, and the drawing data.
+ * Exit: the corner is on the screen. */
+/* @implements 0x006AEC3D ff7 ProjectDepthClippedCorner */
+void ProjectDepthClippedCorner(SoftScreenVertex *corner, DepthClipViewData *vertexData, int routines, int *drawData)
+{
+    int clipPoint[4];
+    GraphicsState *graphics;
+
+    if (!corner->visible && !corner->converted) {
+        graphics = GetGraphicsState();
+        TransformPointToClip((int)graphics + 0x890, (int)corner + 20, (int)clipPoint);
+        ProjectPointKeepW((ClipPoint *)clipPoint, corner);
+        corner->visible = 0;
+        corner->converted = 0;
+        corner->clipFlags = 0;
+        FloatToFixed64(*(int *)corner, (int)corner + 40);
+        FloatToFixed64(*(int *)((char *)corner + 4), (int)corner + 48);
+        if (corner->pixelX < vertexData->leftColumn) {
+            corner->clipFlags |= 1;
         }
-        if ((int)arg0->f2C > arg1->f24) {
-            arg0->f24 |= 2;
+        if (corner->pixelX > vertexData->rightColumn) {
+            corner->clipFlags |= 2;
         }
-        if ((int)arg0->f34 < arg1->f18) {
-            arg0->f24 |= 4;
+        if (corner->pixelY < vertexData->topRow) {
+            corner->clipFlags |= 4;
         }
-        if ((int)arg0->f34 > arg1->f28) {
-            arg0->f24 |= 8;
+        if (corner->pixelY > vertexData->bottomRow) {
+            corner->clipFlags |= 8;
         }
-        if (!arg0->f24) {
-            *(int *)arg0 = arg3[(int)arg0->f2C + 2542];
-            *(int *)((char *)arg0 + 4) = arg3[(int)arg0->f34 + 2542];
-            arg0->f20 = 1;
+        if (!corner->clipFlags) {
+            *(int *)corner = drawData[corner->pixelX + 2542];
+            *(int *)((char *)corner + 4) = drawData[corner->pixelY + 2542];
+            corner->visible = 1;
         }
-        arg0->f3C = 1;
-        arg0->f08 *= arg1->f38;
-        arg0->f40 *= arg1->f3C;
-        arg0->f44 *= arg1->f40;
+        corner->converted = 1;
+        corner->depth *= vertexData->depthScale;
+        corner->textureU *= vertexData->textureWidth;
+        corner->textureV *= vertexData->textureHeight;
     }
 }
 
-/* @draft 0x006AEDD1 ff7 func_006AEDD1 */
-void func_006AEDD1(int arg0, int arg1, S_006AEDD1_10 *arg2, S_006AEDD1_10 *arg3, S_006AEDD1_10 *arg4, int arg5, int *arg6)
+/* WHAT IT DOES: Draws a triangle that has corners beyond a side of the view.
+ * HOW: A triangle with all corners beyond one side is left out. When a corner lies nearer than
+ *      the near side, beyond the far side or behind the camera (flags 0x130), the triangle is
+ *      first cut in space: its corners get their texture place and colour from the vertices of
+ *      the model, ClipTriangleToDepth cuts them, the corners that are left go to the screen,
+ *      and the function calls itself for each triangle of the fan they make. Vertices that
+ *      stood on the screen from the start are not drawn in that case. Otherwise the triangle is
+ *      turned round when it is seen from behind and both sides are drawn, cut at the sides of
+ *      the viewport, and drawn as a fan; the steps are worked out once from the whole triangle
+ *      and give the new corners their values. A debug outline of the triangle is switched off.
+ *      Each empty if (0) is a test the compiler left out: no code of it is left, only a gap in
+ *      the order the registers are used.
+ * Entry: 1 for vertices of a model and 0 for those on the screen, whether both sides are drawn,
+ *        the three corners, the routines, and the drawing data.
+ * Exit: what is seen of the triangle is in the picture. */
+/* @implements 0x006AEDD1 ff7 DrawClippedTriangle */
+void DrawClippedTriangle(int inSpace, int bothSides, SoftScreenVertex *firstCornerArg, SoftScreenVertex *secondCornerArg, SoftScreenVertex *thirdCornerArg, int routineSet, int *drawData)
 {
-    S_006AEDD1_m7C *local_7Cl;
-    S_006AEDD1_10 *local_78i;
-    int local_74j;
-    int local_70[8];
-    int local_50h;
-    S_006A5CE6_1C *local_4Ck;
-    S_006AEDD1_10 *local_48e;
-    int local_44f;
-    S_006AEDD1_m40 *local_40g;
-    int local_3Cg;
-    S_006AEDD1_10 *local_38d;
-    S_006AEDD1_m34 *local_34e;
-    S_006AEDD1_m30 *local_30b;
-    S_006AEDD1_m2C *local_2Cf;
-    S_006A5CE6_1C *local_28c;
-    int local_24p;
-    int local_20a;
-    S_006AEDD1_m1C *local_1Cd;
-    S_0067FB25_C *local_18n;
-    S_006AEC3D_C *local_14o;
-    int local_10o;
-    int local_Ck;
-    S_0040AA70_m8 *local_8i;
-    int local_4i;
+    TriangleFanEntry *myFanEntry;
+    SoftScreenVertex *cutCorner;
+    int thisCornerIndex;
+    int finishedCornersBuffer[8];
+    int curPictureCorners;
+    TriangleClipper *pictureClipper;
+    SoftScreenVertex *swapped;
+    int oneSeen;
+    TriangleFanEntry *spaceFan;
+    int theDepthIndex;
+    SoftScreenVertex *curDepthCorner;
+    ClippedThirdColour *thirdColourPointer;
+    ClippedSecondColour *secondColour;
+    ClippedFirstColour *firstColour;
+    TriangleClipper *thisDepthClipper;
+    int depthCorners;
+    int rasterState;
+    ClippedTriangleRoutines *routinesPtr;
+    ScreenTriangle *oneTriangle;
+    DepthClipViewData *viewData;
+    int gradient;
+    int myFlagsAny;
+    GraphicsState *this_graphics;
+    int allFlagsNow;
 
-    local_8i = func_00675C8B();
-    local_4i = arg2->f24 & arg3->f24 & arg4->f24;
-    if (local_4i) {
+    this_graphics = GetGraphicsState();
+    allFlagsNow = firstCornerArg->clipFlags & secondCornerArg->clipFlags & thirdCornerArg->clipFlags;
+    if (allFlagsNow) {
     } else {
-        local_10o = (int)arg6 + 244;
-        local_18n = (S_0067FB25_C *)((int)arg6 + 72);
-        local_1Cd = (S_006AEDD1_m1C *)((int)arg6 + 340);
-        local_20a = arg6[98];
-        local_14o = (S_006AEC3D_C *)arg6[99];
-        local_Ck = arg2->f24 | arg3->f24 | arg4->f24;
-        if (local_Ck & 0x130) {
-            if (arg0) {
-                local_28c = (S_006A5CE6_1C *)((int)arg6 + 0x1484);
-                if (!arg2->f20) {
-                    *(int *)((char *)arg2 + 64) = arg2->f38->f18;
-                    *(int *)((char *)arg2 + 68) = arg2->f38->f1C;
-                    local_2Cf = (S_006AEDD1_m2C *)((int)arg2->f38 + 16);
-                    *(int *)((char *)arg2 + 72) = arg6[*(u8 *)((char *)local_2Cf + 2) + 2542];
-                    *(int *)((char *)arg2 + 76) = arg6[*(u8 *)((char *)local_2Cf + 1) + 2542];
-                    *(int *)((char *)arg2 + 80) = arg6[*(u8 *)local_2Cf + 2542];
-                    arg2->f54 = local_2Cf->f00;
-                    arg2->f3C = 0;
+        gradient = (int)drawData + 244;
+        oneTriangle = (ScreenTriangle *)((int)drawData + 72);
+        routinesPtr = (ClippedTriangleRoutines *)((int)drawData + 340);
+        rasterState = drawData[98];
+        viewData = (DepthClipViewData *)drawData[99];
+        myFlagsAny = firstCornerArg->clipFlags | secondCornerArg->clipFlags | thirdCornerArg->clipFlags;
+        if (myFlagsAny & 0x130) {
+            if (inSpace) {
+                thisDepthClipper = (TriangleClipper *)((int)drawData + 0x1484);
+                if (!firstCornerArg->visible) {
+                    *(int *)((char *)firstCornerArg + 64) = *(int *)&firstCornerArg->sourceVertex->textureU;
+                    *(int *)((char *)firstCornerArg + 68) = *(int *)&firstCornerArg->sourceVertex->textureV;
+                    firstColour = (ClippedFirstColour *)((int)firstCornerArg->sourceVertex + 16);
+                    *(int *)((char *)firstCornerArg + 72) = drawData[*(u8 *)((char *)firstColour + 2) + 2542];
+                    *(int *)((char *)firstCornerArg + 76) = drawData[*(u8 *)((char *)firstColour + 1) + 2542];
+                    *(int *)((char *)firstCornerArg + 80) = drawData[*(u8 *)firstColour + 2542];
+                    firstCornerArg->colour = firstColour->colourWord;
+                    firstCornerArg->converted = 0;
                 }
-                if (!arg3->f20) {
-                    *(int *)((char *)arg3 + 64) = arg3->f38->f18;
-                    *(int *)((char *)arg3 + 68) = arg3->f38->f1C;
-                    local_30b = (S_006AEDD1_m30 *)((int)arg3->f38 + 16);
-                    *(int *)((char *)arg3 + 72) = arg6[*(u8 *)((char *)local_30b + 2) + 2542];
-                    *(int *)((char *)arg3 + 76) = arg6[*(u8 *)((char *)local_30b + 1) + 2542];
-                    *(int *)((char *)arg3 + 80) = arg6[*(u8 *)local_30b + 2542];
-                    arg3->f54 = local_30b->f00;
-                    arg3->f3C = 0;
+                if (!secondCornerArg->visible) {
+                    *(int *)((char *)secondCornerArg + 64) = *(int *)&secondCornerArg->sourceVertex->textureU;
+                    *(int *)((char *)secondCornerArg + 68) = *(int *)&secondCornerArg->sourceVertex->textureV;
+                    secondColour = (ClippedSecondColour *)((int)secondCornerArg->sourceVertex + 16);
+                    *(int *)((char *)secondCornerArg + 72) = drawData[*(u8 *)((char *)secondColour + 2) + 2542];
+                    *(int *)((char *)secondCornerArg + 76) = drawData[*(u8 *)((char *)secondColour + 1) + 2542];
+                    *(int *)((char *)secondCornerArg + 80) = drawData[*(u8 *)secondColour + 2542];
+                    secondCornerArg->colour = secondColour->colourWord;
+                    secondCornerArg->converted = 0;
                 }
-                if (!arg4->f20) {
-                    *(int *)((char *)arg4 + 64) = arg4->f38->f18;
-                    *(int *)((char *)arg4 + 68) = arg4->f38->f1C;
-                    local_34e = (S_006AEDD1_m34 *)((int)arg4->f38 + 16);
-                    *(int *)((char *)arg4 + 72) = arg6[*(u8 *)((char *)local_34e + 2) + 2542];
-                    *(int *)((char *)arg4 + 76) = arg6[*(u8 *)((char *)local_34e + 1) + 2542];
-                    *(int *)((char *)arg4 + 80) = arg6[*(u8 *)local_34e + 2542];
-                    arg4->f54 = local_34e->f00;
-                    arg4->f3C = 0;
+                if (!thirdCornerArg->visible) {
+                    *(int *)((char *)thirdCornerArg + 64) = *(int *)&thirdCornerArg->sourceVertex->textureU;
+                    *(int *)((char *)thirdCornerArg + 68) = *(int *)&thirdCornerArg->sourceVertex->textureV;
+                    thirdColourPointer = (ClippedThirdColour *)((int)thirdCornerArg->sourceVertex + 16);
+                    *(int *)((char *)thirdCornerArg + 72) = drawData[*(u8 *)((char *)thirdColourPointer + 2) + 2542];
+                    *(int *)((char *)thirdCornerArg + 76) = drawData[*(u8 *)((char *)thirdColourPointer + 1) + 2542];
+                    *(int *)((char *)thirdCornerArg + 80) = drawData[*(u8 *)thirdColourPointer + 2542];
+                    thirdCornerArg->colour = thirdColourPointer->colourWord;
+                    thirdCornerArg->converted = 0;
                 }
-                if (local_Ck & 0x100) {
-                    func_006A5E34(arg2, arg3, arg4, 4, local_28c, arg6);
-                } else if (local_Ck & 0x20) {
-                    func_006A5E34(arg2, arg3, arg4, 5, local_28c, arg6);
+                if (myFlagsAny & 0x100) {
+                    ClipTriangleToDepth(firstCornerArg, secondCornerArg, thirdCornerArg, 4, thisDepthClipper, drawData);
+                } else if (myFlagsAny & 0x20) {
+                    ClipTriangleToDepth(firstCornerArg, secondCornerArg, thirdCornerArg, 5, thisDepthClipper, drawData);
                 } else {
-                    func_006A5E34(arg2, arg3, arg4, 4, local_28c, arg6);
+                    ClipTriangleToDepth(firstCornerArg, secondCornerArg, thirdCornerArg, 4, thisDepthClipper, drawData);
                 }
-                local_24p = local_28c->f12EC;
-                if (local_24p >= 3) {
-                    for (local_3Cg = 0; local_3Cg < local_24p; local_3Cg++) {
-                        local_38d = (S_006AEDD1_10 *)local_28c->f12F0[local_3Cg];
-                        func_006AEC3D(local_38d, local_14o, (int)arg6 + 340, arg6);
+                depthCorners = thisDepthClipper->cornerTotal;
+                if (depthCorners >= 3) {
+                    for (theDepthIndex = 0; theDepthIndex < depthCorners; theDepthIndex++) {
+                        curDepthCorner = (SoftScreenVertex *)thisDepthClipper->cornerList[theDepthIndex];
+                        ProjectDepthClippedCorner(curDepthCorner, viewData, (int)drawData + 340, drawData);
                     }
-                    local_40g = (S_006AEDD1_m40 *)D_0090AEC0;
-                    for (local_3Cg = local_24p - 2; local_3Cg > 0; local_3Cg--) {
-                        func_006AEDD1(0, arg1, (S_006AEDD1_10 *)local_28c->f12F0[local_40g->f00], (S_006AEDD1_10 *)local_28c->f12F0[local_40g->f04], (S_006AEDD1_10 *)local_28c->f12F0[local_40g->f08], (int)local_1Cd, arg6);
-                        local_40g++;
+                    spaceFan = (TriangleFanEntry *)triangleFanCorners;
+                    for (theDepthIndex = depthCorners - 2; theDepthIndex > 0; theDepthIndex--) {
+                        DrawClippedTriangle(0, bothSides, (SoftScreenVertex *)thisDepthClipper->cornerList[spaceFan->firstNumber], (SoftScreenVertex *)thisDepthClipper->cornerList[spaceFan->secondNumber], (SoftScreenVertex *)thisDepthClipper->cornerList[spaceFan->thirdNumber], (int)routinesPtr, drawData);
+                        spaceFan++;
                     }
                 }
             }
         } else {
-            if ((arg2->f00 - arg3->f00) * (arg4->f04 - arg3->f04) < (arg2->f04 - arg3->f04) * (arg4->f00 - arg3->f00)) {
-                local_44f = 1;
-            } else if (arg1) {
-                local_48e = arg2;
-                arg2 = arg4;
-                arg4 = local_48e;
-                local_44f = 1;
+            if ((firstCornerArg->screenX - secondCornerArg->screenX) * (thirdCornerArg->screenY - secondCornerArg->screenY) < (firstCornerArg->screenY - secondCornerArg->screenY) * (thirdCornerArg->screenX - secondCornerArg->screenX)) {
+                oneSeen = 1;
+            } else if (bothSides) {
+                swapped = firstCornerArg;
+                firstCornerArg = thirdCornerArg;
+                thirdCornerArg = swapped;
+                oneSeen = 1;
             } else {
-                local_44f = 0;
+                oneSeen = 0;
             }
-            if (local_44f) {
+            if (oneSeen) {
                 if (0) {
-                    local_18n->f00 = arg2;
-                    local_18n->f04 = arg3;
-                    local_18n->f08 = arg4;
-                    func_0067FB25(0xffff, local_18n, local_8i);
+                    oneTriangle->firstCorner = firstCornerArg;
+                    oneTriangle->secondCorner = secondCornerArg;
+                    oneTriangle->thirdCorner = thirdCornerArg;
+                    DrawTriangleOutline(0xffff, oneTriangle, this_graphics);
                 }
-                local_4Ck = (S_006A5CE6_1C *)((int)arg6 + 400);
-                func_006A5CE6(local_Ck, arg2, arg3, arg4, 3, local_4Ck);
-                local_50h = local_4Ck->f12EC;
-                if (local_50h >= 3) {
-                    local_18n->f00 = arg2;
-                    local_18n->f04 = arg3;
-                    local_18n->f08 = arg4;
-                    if (!arg2->f20) {
-                        ((int (*)(int, int))local_1Cd->f20)((int)arg2, (int)arg6);
+                pictureClipper = (TriangleClipper *)((int)drawData + 400);
+                ClipTriangleToPicture(myFlagsAny, firstCornerArg, secondCornerArg, thirdCornerArg, 3, pictureClipper);
+                curPictureCorners = pictureClipper->cornerTotal;
+                if (curPictureCorners >= 3) {
+                    oneTriangle->firstCorner = firstCornerArg;
+                    oneTriangle->secondCorner = secondCornerArg;
+                    oneTriangle->thirdCorner = thirdCornerArg;
+                    if (!firstCornerArg->visible) {
+                        ((int (*)(int, int))routinesPtr->finishVertex)((int)firstCornerArg, (int)drawData);
                     }
-                    if (!arg3->f20) {
-                        ((int (*)(int, int))local_1Cd->f20)((int)arg3, (int)arg6);
+                    if (!secondCornerArg->visible) {
+                        ((int (*)(int, int))routinesPtr->finishVertex)((int)secondCornerArg, (int)drawData);
                     }
-                    if (!arg4->f20) {
-                        ((int (*)(int, int))local_1Cd->f20)((int)arg4, (int)arg6);
+                    if (!thirdCornerArg->visible) {
+                        ((int (*)(int, int))routinesPtr->finishVertex)((int)thirdCornerArg, (int)drawData);
                     }
-                    ((int (*)(int, int, int))local_1Cd->f0C)(local_10o, local_20a, (int)local_18n);
-                    for (local_74j = 0; local_74j < local_50h; local_74j++) {
-                        local_78i = (S_006AEDD1_10 *)local_4Ck->f12F0[local_74j];
-                        if (local_78i->f20) {
-                            local_70[local_74j] = (int)local_78i;
+                    ((int (*)(int, int, int))routinesPtr->startTriangle)(gradient, rasterState, (int)oneTriangle);
+                    for (thisCornerIndex = 0; thisCornerIndex < curPictureCorners; thisCornerIndex++) {
+                        cutCorner = (SoftScreenVertex *)pictureClipper->cornerList[thisCornerIndex];
+                        if (cutCorner->visible) {
+                            finishedCornersBuffer[thisCornerIndex] = (int)cutCorner;
                         } else {
-                            ((int (*)(int, int, int, int, int))local_1Cd->f24)(local_10o, local_20a, (int)arg2, (int)local_78i, (int)arg6);
-                            local_70[local_74j] = (int)local_78i;
+                            ((int (*)(int, int, int, int, int))routinesPtr->finishClipCorner)(gradient, rasterState, (int)firstCornerArg, (int)cutCorner, (int)drawData);
+                            finishedCornersBuffer[thisCornerIndex] = (int)cutCorner;
                         }
                     }
-                    local_7Cl = (S_006AEDD1_m7C *)D_0090AEC0;
-                    for (local_74j = local_50h - 2; local_74j > 0; local_74j--) {
-                        ((int (*)(int, int, int, int, int))local_1Cd->f2C)(local_70[local_7Cl->f00], local_70[local_7Cl->f04], local_70[local_7Cl->f08], (int)local_1Cd, (int)arg6);
-                        local_7Cl++;
+                    myFanEntry = (TriangleFanEntry *)triangleFanCorners;
+                    for (thisCornerIndex = curPictureCorners - 2; thisCornerIndex > 0; thisCornerIndex--) {
+                        ((int (*)(int, int, int, int, int))routinesPtr->drawTriangle)(finishedCornersBuffer[myFanEntry->firstNumber], finishedCornersBuffer[myFanEntry->secondNumber], finishedCornersBuffer[myFanEntry->thirdNumber], (int)routinesPtr, (int)drawData);
+                        myFanEntry++;
                     }
                 }
             }

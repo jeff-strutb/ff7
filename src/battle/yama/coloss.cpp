@@ -1,103 +1,116 @@
 #include "game.h"
 
-/* @draft 0x00431800 ff7 func_00431800 */
+/* WHAT IT DOES: Runs the screen between two battles of the arena: loads the reels, asks the
+ *      player whether to go on, and chooses the next battle.
+ * HOW: Goes on step by step from frame to frame. Step 0 notes which of the four following
+ *      battles of the formation exist and ends at once when there is none. Step 1 waits until
+ *      the battle animations are done. Step 2 unpacks CO.BIN, each kind of entry to its own 32
+ *      KB of a buffer, and keeps entry 0 as the data of the reels in a block four times its
+ *      size; it draws one of the noted battles by chance, writes the HP and MP of the party
+ *      back to the characters of the saved game, and counts the battle as won. After the eighth
+ *      win the interval ends there. Step 3 asks the question; when the player stops, flag 4 of
+ *      the battle's end is set.
+ * Entry: none; called until arenaIntervalDone is set.
+ * Exit: the number of the next battle, or 0xffff when there is none or the screen is not done
+ *        yet. */
+/* @implements 0x00431800 ff7 RunBattleArenaInterval */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00431800(void)
+int RunBattleArenaInterval(void)
 {
-    int local_E8b;
-    int local_E4p;
-    u8 *local_E0n;
-    int local_DCo[50];
-    u16 local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int ownAnswer;
+    int curCharacter;
+    u8 *target;
+    int thePath[50];
+    u16 entryType;
+    int unpackedSize;
+    int record;
+    int ownI;
+    int nextBattle;
 
-    local_4i = 0xffff;
-    switch (D_0099F804) {
+    nextBattle = 0xffff;
+    switch (arenaIntervalStep) {
     case 0:
-        D_0099F800 = 0;
-        for (local_8h = 0; local_8h < 4; local_8h++) {
-            if (D_00999E08[local_8h] != 0xffff) {
-                D_0099F800 |= 1 << local_8h;
+        arenaNextMask = 0;
+        for (ownI = 0; ownI < 4; ownI++) {
+            if (arenaNextBattles[ownI] != 0xffff) {
+                arenaNextMask |= 1 << ownI;
             }
         }
-        if (!D_0099F800) {
-            D_0099C410 = 1;
-            return local_4i;
+        if (!arenaNextMask) {
+            arenaIntervalDone = 1;
+            return nextBattle;
         }
-        D_0099F804 = 1;
+        arenaIntervalStep = 1;
     case 1:
-        func_00436EDA();
-        if (D_0099E218) {
-            D_0099E218 = 0;
-            D_0099F804 = 2;
+        RunBattleAnimations();
+        if (animationsDone) {
+            animationsDone = 0;
+            arenaIntervalStep = 2;
         }
-        D_0099C408 = 1;
+        arenaWaitFrame = 1;
         break;
     case 2:
-        sprintf((int)local_DCo, (int)"%s/CO.BIN", (int)func_005DFD61());
-        func_00414E90((S_00428FFC_mC *)(int)local_DCo, 0, 0, (int *)&D_00992A5C, 0);
-        D_00992A58 = func_0065F871(0x10000, "C:\\FF7\\src\\Battle\\yama\\coloss.cpp", 87);
-        func_00419DC0((P_009997D8 *)D_00992A5C);
-        while (local_14b = func_00419DCD(), local_14b != 0xffff) {
-            local_E0n = (u8 *)((int)D_00992A58 + (local_14b << 15));
-            local_10 = func_00419E67(local_E0n);
-            if (!local_14b && local_10 > 0) {
-                if (D_00DB4EAC) {
-                    func_0065F610((int)D_00DB4EAC, "C:\\FF7\\src\\Battle\\yama\\coloss.cpp", 105);
+        sprintf((int)thePath, (int)"%s/CO.BIN", (int)GetBattleDataDir());
+        LoadFilePart(thePath, 0, 0, (int *)&battleFileData, 0);
+        kernelFileData = AllocateMemory(0x10000, "C:\\FF7\\src\\Battle\\yama\\coloss.cpp", 87);
+        SetBinArchive((BinArchiveHeader *)battleFileData);
+        while (entryType = GetBinEntryType(), entryType != 0xffff) {
+            target = (u8 *)((int)kernelFileData + (entryType << 15));
+            unpackedSize = UnpackNextBinEntry(target);
+            if (!entryType && unpackedSize > 0) {
+                if (arenaReelData) {
+                    FreeMemory((int)arenaReelData, "C:\\FF7\\src\\Battle\\yama\\coloss.cpp", 105);
                 }
-                D_00DB4EAC = func_0065F871(local_10 * 4, "C:\\FF7\\src\\Battle\\yama\\coloss.cpp", 107);
-                if (D_00DB4EAC) {
-                    memcpy((char *)D_00DB4EAC, (char *)D_00992A58, local_10);
+                arenaReelData = AllocateMemory(unpackedSize * 4, "C:\\FF7\\src\\Battle\\yama\\coloss.cpp", 107);
+                if (arenaReelData) {
+                    memcpy(arenaReelData, (const void *)kernelFileData, unpackedSize);
                 }
             }
         }
-        func_0065F610((int)D_00992A5C, "C:\\FF7\\src\\Battle\\yama\\coloss.cpp", 115);
-        D_00992A5C = 0;
-        func_0065F610((int)D_00992A58, "C:\\FF7\\src\\Battle\\yama\\coloss.cpp", 118);
-        D_00992A58 = 0;
-        D_0099F7FC = func_005C7FB1(func_005C8025(D_0099F800));
-        for (local_8h = 0; local_8h < 3; local_8h++) {
-            local_E4p = D_00DB1818[local_8h];
-            for (local_Ci = 0; local_Ci < 9; local_Ci++) {
-                if (D_00DB1374[local_Ci].f00 == local_E4p) {
-                    D_00DB1374[local_Ci].f2C = D_0099C78C[local_8h].f2C;
-                    D_00DB1374[local_Ci].f30 = D_0099C78C[local_8h].f28;
+        FreeMemory((int)battleFileData, "C:\\FF7\\src\\Battle\\yama\\coloss.cpp", 115);
+        battleFileData = 0;
+        FreeMemory((int)kernelFileData, "C:\\FF7\\src\\Battle\\yama\\coloss.cpp", 118);
+        kernelFileData = 0;
+        arenaNextChoice = GetHighestBit(PickRandomBit(arenaNextMask));
+        for (ownI = 0; ownI < 3; ownI++) {
+            curCharacter = partyMembers[ownI];
+            for (record = 0; record < 9; record++) {
+                if (characterRecords[record].character == curCharacter) {
+                    characterRecords[record].hp = battleActors[ownI].hp;
+                    characterRecords[record].mp = battleActors[ownI].mp;
                     break;
                 }
             }
         }
-        D_00999F58++;
-        if (D_00999F58 < 8) {
-            D_0099F804 = 3;
+        arenaBattlesWon++;
+        if (arenaBattlesWon < 8) {
+            arenaIntervalStep = 3;
         } else {
-            D_0099F804 = 0;
-            D_0099C410 = 1;
+            arenaIntervalStep = 0;
+            arenaIntervalDone = 1;
             break;
         }
     case 3:
-        local_E8b = func_00431C16();
-        if (D_0099C748) {
-            D_0099C748 = 0;
-            D_0099F804 = 0;
-            D_0099C410 = 1;
-            if (local_E8b) {
-                local_4i = D_00999E08[D_0099F7FC];
+        ownAnswer = RunArenaPrompt();
+        if (arenaPromptDone) {
+            arenaPromptDone = 0;
+            arenaIntervalStep = 0;
+            arenaIntervalDone = 1;
+            if (ownAnswer) {
+                nextBattle = arenaNextBattles[arenaNextChoice];
             } else {
-                D_0099C772 |= 4;
+                battleEndFlags |= 4;
             }
         }
-        if (D_0099E230) {
-            D_0099E230 = 0;
-            D_0099C408 = 1;
+        if (arenaPromptWaitFrame) {
+            arenaPromptWaitFrame = 0;
+            arenaWaitFrame = 1;
         }
         break;
     default:
-        D_0099F804 = 0;
-        D_0099C410 = 1;
+        arenaIntervalStep = 0;
+        arenaIntervalDone = 1;
     }
-    return local_4i;
+    return nextBattle;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)

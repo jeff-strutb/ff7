@@ -1,80 +1,80 @@
 #include "game.h"
 
-/* WHAT IT DOES: fills memory with one byte value.
- * HOW: hand-written assembly in the original (rep stosb).
- * Entry: arg0 = value, arg1 = count of bytes, arg2 = destination.
+/* WHAT IT DOES: Fills memory with one byte value.
+ * HOW: Hand-written assembly in the original (rep stosb).
+ * Entry: value, count of bytes, destination.
  * Exit: returns the address after the last byte written. */
-/* @draft 0x0069A290 ff7 func_0069A290 */
-int func_0069A290(int arg0, int arg1, int arg2)
+/* @draft 0x0069A290 ff7 FillBytes */
+int FillBytes(int fillValue, int byteTotal, int target)
 {
     u8 *dest;
     u32 count;
 
-    dest = (u8 *)arg2;
-    for (count = arg1; count; count--) {
-        *dest++ = arg0;
+    dest = (u8 *)target;
+    for (count = byteTotal; count; count--) {
+        *dest++ = fillValue;
     }
     return (int)dest;
 }
 
-/* WHAT IT DOES: fills memory with one 16-bit value.
- * HOW: hand-written assembly in the original, word by word for 32 bytes or less.
- * Above that one word is written first if the destination is not on a multiple of four, then
- * two words at a time, then the last word if one is left.
- * Entry: arg0 = value, arg1 = size in bytes, arg2 = destination.
+/* WHAT IT DOES: Fills memory with one 16-bit value.
+ * HOW: Hand-written assembly in the original, word by word for 32 bytes or less. Above that one
+ *      word is written first if the destination is not on a multiple of four, then two words at
+ *      a time, then the last word if one is left.
+ * Entry: value, size in bytes, destination.
  * Exit: returns the address after the last word written. */
-/* @draft 0x0069A2AF ff7 func_0069A2AF */
-int func_0069A2AF(int arg0, int arg1, int arg2)
+/* @draft 0x0069A2AF ff7 FillWords */
+int FillWords(int fillValue, int byteTotal, int target)
 {
     u16 *dest;
     u32 count;
     int bytes;
     int pair;
 
-    dest = (u16 *)arg2;
-    bytes = arg1;
+    dest = (u16 *)target;
+    bytes = byteTotal;
     if (bytes > 32) {
-        pair = arg0 << 16 | (u16)arg0;
+        pair = fillValue << 16 | (u16)fillValue;
         if ((int)dest & 2) {
             bytes -= 2;
-            *dest++ = arg0;
+            *dest++ = fillValue;
         }
         for (count = (u32)bytes >> 2; count; count--) {
             *(int *)dest = pair;
             dest += 2;
         }
         if (bytes & 2) {
-            *dest++ = arg0;
+            *dest++ = fillValue;
         }
     } else {
         for (count = (u32)bytes >> 1; count; count--) {
-            *dest++ = arg0;
+            *dest++ = fillValue;
         }
     }
     return (int)dest;
 }
 
-/* WHAT IT DOES: fills memory with one byte value, two bytes at a time.
- * HOW: hand-written assembly in the original. An odd destination gets one byte
- * first, then come the words, then one more byte if the count left was odd. The tests for zero
- * look at the low 16 bits of the count only (jcxz).
- * Entry: arg0 = value, arg1 = count of bytes, arg2 = destination.
- * Exit: returns the address after the last byte written. Nothing is written if the low 16 bits of
- * the count are 0. */
-/* @draft 0x0069A304 ff7 func_0069A304 */
-int func_0069A304(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Fills memory with one byte value, two bytes at a time.
+ * HOW: Hand-written assembly in the original. An odd destination gets one byte first, then come
+ *      the words, then one more byte if the count left was odd. The tests for zero look at the
+ *      low 16 bits of the count only (jcxz).
+ * Entry: value, count of bytes, destination.
+ * Exit: returns the address after the last byte written. Nothing is written if the low 16 bits
+ *        of the count are 0. */
+/* @draft 0x0069A304 ff7 FillBytesByPairs */
+int FillBytesByPairs(int fillValue, int byteTotal, int target)
 {
     u8 *dest;
     u32 count;
     u32 words;
     u16 pair;
 
-    dest = (u8 *)arg2;
-    count = arg1;
+    dest = (u8 *)target;
+    count = byteTotal;
     if ((u16)count) {
-        pair = (u8)arg0 << 8 | (u8)arg0;
+        pair = (u8)fillValue << 8 | (u8)fillValue;
         if ((int)dest & 1) {
-            *dest++ = arg0;
+            *dest++ = fillValue;
             count--;
         }
         words = count >> 1;
@@ -85,66 +85,66 @@ int func_0069A304(int arg0, int arg1, int arg2)
             }
         }
         if (count & 1) {
-            *dest++ = arg0;
+            *dest++ = fillValue;
         }
     }
     return (int)dest;
 }
 
-/* WHAT IT DOES: fills a run of 3-byte pixels with one colour.
- * HOW: hand-written assembly in the original. The count is tested after each pixel, so at
- * least one is written.
- * Entry: arg0, arg1, arg2 = the three bytes in memory order, arg3 = count of pixels, arg4 =
- * destination.
+/* WHAT IT DOES: Fills a run of 3-byte pixels with one colour.
+ * HOW: Hand-written assembly in the original. The count is tested after each pixel, so at least
+ *      one is written.
+ * Entry: the three bytes in memory order, count of pixels, destination.
  * Exit: returns the address after the last pixel. */
-/* @draft 0x0069A347 ff7 func_0069A347 */
-int func_0069A347(u8 arg0, u8 arg1, u8 arg2, int arg3, int arg4)
+/* @draft 0x0069A347 ff7 FillPixels24 */
+int FillPixels24(u8 firstByte, u8 secondByte, u8 thirdByte, int pixelTotal, int target)
 {
     u8 *dest;
 
-    dest = (u8 *)arg4;
+    dest = (u8 *)target;
     do {
-        dest[0] = arg0;
-        dest[1] = arg1;
-        dest[2] = arg2;
+        dest[0] = firstByte;
+        dest[1] = secondByte;
+        dest[2] = thirdByte;
         dest += 3;
-    } while (--arg3);
+    } while (--pixelTotal);
     return (int)dest;
 }
 
-/* WHAT IT DOES: fills memory with one 32-bit value.
- * HOW: hand-written assembly in the original (rep stosd).
- * Entry: arg0 = value, arg1 = size in bytes, arg2 = destination.
+/* WHAT IT DOES: Fills memory with one 32-bit value.
+ * HOW: Hand-written assembly in the original (rep stosd).
+ * Entry: value, size in bytes, destination.
  * Exit: returns the address after the last value written. Up to three odd bytes are left alone. */
-/* @draft 0x0069A378 ff7 func_0069A378 */
-int func_0069A378(int arg0, int arg1, int arg2)
+/* @draft 0x0069A378 ff7 FillLongs */
+int FillLongs(int fillValue, int byteTotal, int target)
 {
     int *dest;
     u32 count;
 
-    dest = (int *)arg2;
-    for (count = (u32)arg1 >> 2; count; count--) {
-        *dest++ = arg0;
+    dest = (int *)target;
+    for (count = (u32)byteTotal >> 2; count; count--) {
+        *dest++ = fillValue;
     }
     return (int)dest;
 }
 
-/* WHAT IT DOES: copies a block of bytes.
- * HOW: hand-written assembly in the original, byte by byte for 32 bytes or less. Above that single
- * bytes bring the destination to a multiple of four, then four bytes go at a time, then the rest.
- * Entry: arg0 = size in bytes, arg1 = destination, arg2 = source.
+/* WHAT IT DOES: Copies a block of bytes.
+ * HOW: Hand-written assembly in the original, byte by byte for 32 bytes or less. Above that
+ *      single bytes bring the destination to a multiple of four, then four bytes go at a time,
+ *      then the rest.
+ * Entry: size in bytes, destination, source.
  * Exit: the bytes are copied, first to last. */
-/* @draft 0x0069A39A ff7 func_0069A39A */
-void func_0069A39A(int arg0, int arg1, int arg2)
+/* @draft 0x0069A39A ff7 CopyBytes */
+void CopyBytes(int byteTotal, int copyTo, int copyFrom)
 {
     u8 *dest;
     u8 *source;
     int bytes;
     u32 count;
 
-    bytes = arg0;
-    dest = (u8 *)arg1;
-    source = (u8 *)arg2;
+    bytes = byteTotal;
+    dest = (u8 *)copyTo;
+    source = (u8 *)copyFrom;
     count = bytes;
     if (bytes > 32) {
         if ((int)dest & 3) {
@@ -166,23 +166,23 @@ void func_0069A39A(int arg0, int arg1, int arg2)
     }
 }
 
-/* WHAT IT DOES: copies a block of 16-bit words.
- * HOW: hand-written assembly in the original, word by word for 32 bytes or less. Above that
- * one word goes first if the destination is not on a multiple of four, then two words at a time,
- * then the last word if one is left.
- * Entry: arg0 = size in bytes, arg1 = destination, arg2 = source.
+/* WHAT IT DOES: Copies a block of 16-bit words.
+ * HOW: Hand-written assembly in the original, word by word for 32 bytes or less. Above that one
+ *      word goes first if the destination is not on a multiple of four, then two words at a
+ *      time, then the last word if one is left.
+ * Entry: size in bytes, destination, source.
  * Exit: the words are copied, first to last. */
-/* @draft 0x0069A3D7 ff7 func_0069A3D7 */
-void func_0069A3D7(int arg0, int arg1, int arg2)
+/* @draft 0x0069A3D7 ff7 CopyShortWords */
+void CopyShortWords(int byteTotal, int copyTo, int copyFrom)
 {
     u16 *dest;
     u16 *source;
     int bytes;
     u32 count;
 
-    bytes = arg0;
-    dest = (u16 *)arg1;
-    source = (u16 *)arg2;
+    bytes = byteTotal;
+    dest = (u16 *)copyTo;
+    source = (u16 *)copyFrom;
     if (bytes > 32) {
         if ((int)dest & 2) {
             bytes -= 2;
@@ -203,245 +203,247 @@ void func_0069A3D7(int arg0, int arg1, int arg2)
     }
 }
 
-/* WHAT IT DOES: copies a block of 32-bit values, its size given in bytes.
- * HOW: hand-written assembly in the original (rep movsd).
- * Entry: arg0 = size in bytes, arg1 = destination, arg2 = source.
+/* WHAT IT DOES: Copies a block of 32-bit values, its size given in bytes.
+ * HOW: Hand-written assembly in the original (rep movsd).
+ * Entry: size in bytes, destination, source.
  * Exit: the values are copied, first to last. */
-/* @draft 0x0069A413 ff7 func_0069A413 */
-void func_0069A413(int arg0, int arg1, int arg2)
+/* @draft 0x0069A413 ff7 CopyLongs */
+void CopyLongs(int byteTotal, int copyTo, int copyFrom)
 {
     int *dest;
     int *source;
     u32 count;
 
-    dest = (int *)arg1;
-    source = (int *)arg2;
-    for (count = (u32)arg0 >> 2; count; count--) {
+    dest = (int *)copyTo;
+    source = (int *)copyFrom;
+    for (count = (u32)byteTotal >> 2; count; count--) {
         *dest++ = *source++;
     }
 }
 
-/* WHAT IT DOES: copies a number of 32-bit values.
- * HOW: hand-written assembly in the original (rep movsd).
- * Entry: arg0 = count of values, arg1 = destination, arg2 = source.
+/* WHAT IT DOES: Copies a number of 32-bit values.
+ * HOW: Hand-written assembly in the original (rep movsd).
+ * Entry: count of values, destination, source.
  * Exit: the values are copied, first to last. */
-/* @draft 0x0069A42C ff7 func_0069A42C */
-void func_0069A42C(int arg0, int arg1, int arg2)
+/* @draft 0x0069A42C ff7 CopyLongsByCount */
+void CopyLongsByCount(int valueTotal, int copyTo, int copyFrom)
 {
     int *dest;
     int *source;
     u32 count;
 
-    dest = (int *)arg1;
-    source = (int *)arg2;
-    for (count = arg0; count; count--) {
+    dest = (int *)copyTo;
+    source = (int *)copyFrom;
+    for (count = valueTotal; count; count--) {
         *dest++ = *source++;
     }
 }
 
-/* WHAT IT DOES: fills a rectangle of an image with one byte value.
- * HOW: hand-written assembly in the original, one row after the other. The rows are
- * counted after each one, so at least one is written.
- * Entry: arg0 = value, arg1 = width in bytes, arg2 = rows, arg3 = bytes from the end of one row to
- * the start of the next, arg4 = destination.
+/* WHAT IT DOES: Fills a rectangle of an image with one byte value.
+ * HOW: Hand-written assembly in the original, one row after the other. The rows are counted
+ *      after each one, so at least one is written.
+ * Entry: value, width in bytes, rows, bytes from the end of one row to the start of the next,
+ *        destination.
  * Exit: returns the address the next row would have. */
-/* @draft 0x0069A442 ff7 func_0069A442 */
-int func_0069A442(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* @draft 0x0069A442 ff7 FillRectBytes */
+int FillRectBytes(int fillValue, int rowBytes, int rowTotal, int rowGap, int target)
 {
     u8 *dest;
     u32 count;
 
-    dest = (u8 *)arg4;
+    dest = (u8 *)target;
     do {
-        for (count = arg1; count; count--) {
-            *dest++ = arg0;
+        for (count = rowBytes; count; count--) {
+            *dest++ = fillValue;
         }
-        dest = (u8 *)((int)dest + arg3);
-    } while (--arg2);
+        dest = (u8 *)((int)dest + rowGap);
+    } while (--rowTotal);
     return (int)dest;
 }
 
-/* WHAT IT DOES: fills a rectangle of an image with one 16-bit value.
- * HOW: hand-written assembly in the original, one row after the other. The rows are
- * counted after each one, so at least one is written.
- * Entry: arg0 = value, arg1 = width in bytes, arg2 = rows, arg3 = bytes from the end of one row to
- * the start of the next, arg4 = destination.
+/* WHAT IT DOES: Fills a rectangle of an image with one 16-bit value.
+ * HOW: Hand-written assembly in the original, one row after the other. The rows are counted
+ *      after each one, so at least one is written.
+ * Entry: value, width in bytes, rows, bytes from the end of one row to the start of the next,
+ *        destination.
  * Exit: returns the address the next row would have. */
-/* @draft 0x0069A46E ff7 func_0069A46E */
-int func_0069A46E(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* @draft 0x0069A46E ff7 FillRectWords */
+int FillRectWords(int fillValue, int rowBytes, int rowTotal, int rowGap, int target)
 {
     u16 *dest;
     u32 count;
 
-    dest = (u16 *)arg4;
+    dest = (u16 *)target;
     do {
-        for (count = (u32)arg1 >> 1; count; count--) {
-            *dest++ = arg0;
+        for (count = (u32)rowBytes >> 1; count; count--) {
+            *dest++ = fillValue;
         }
-        dest = (u16 *)((int)dest + arg3);
-    } while (--arg2);
+        dest = (u16 *)((int)dest + rowGap);
+    } while (--rowTotal);
     return (int)dest;
 }
 
-/* WHAT IT DOES: fills a rectangle of an image of 3-byte pixels with one colour.
- * HOW: hand-written assembly in the original. Pixels and rows are
- * counted after each one, so at least one of each is written.
- * Entry: arg0, arg1, arg2 = the three bytes in memory order, arg3 = width in pixels, arg4 = rows,
- * arg5 = bytes from the end of one row to the start of the next, arg6 = destination.
+/* WHAT IT DOES: Fills a rectangle of an image of 3-byte pixels with one colour.
+ * HOW: Hand-written assembly in the original. Pixels and rows are counted after each one, so at
+ *      least one of each is written.
+ * Entry: the three bytes in memory order, width in pixels, rows, bytes from the end of one row
+ *        to the start of the next, destination.
  * Exit: returns the address the next row would have. */
-/* @draft 0x0069A49D ff7 func_0069A49D */
-int func_0069A49D(u8 arg0, u8 arg1, u8 arg2, int arg3, int arg4, int arg5, int arg6)
+/* @draft 0x0069A49D ff7 FillRectPixels24 */
+int FillRectPixels24(u8 firstByte, u8 secondByte, u8 thirdByte, int pixelsPerRow, int rowTotal, int rowGap, int target)
 {
     u8 *dest;
     int count;
 
-    dest = (u8 *)arg6;
+    dest = (u8 *)target;
     do {
-        count = arg3;
+        count = pixelsPerRow;
         do {
-            dest[0] = arg0;
-            dest[1] = arg1;
-            dest[2] = arg2;
+            dest[0] = firstByte;
+            dest[1] = secondByte;
+            dest[2] = thirdByte;
             dest += 3;
         } while (--count);
-        dest += arg5;
-    } while (--arg4);
+        dest += rowGap;
+    } while (--rowTotal);
     return (int)dest;
 }
 
-/* WHAT IT DOES: fills a rectangle of an image with one 32-bit value.
- * HOW: hand-written assembly in the original, one row after the other. The rows are
- * counted after each one, so at least one is written.
- * Entry: arg0 = value, arg1 = width in bytes, arg2 = rows, arg3 = bytes from the end of one row to
- * the start of the next, arg4 = destination.
+/* WHAT IT DOES: Fills a rectangle of an image with one 32-bit value.
+ * HOW: Hand-written assembly in the original, one row after the other. The rows are counted
+ *      after each one, so at least one is written.
+ * Entry: value, width in bytes, rows, bytes from the end of one row to the start of the next,
+ *        destination.
  * Exit: returns the address the next row would have. */
-/* @draft 0x0069A4DF ff7 func_0069A4DF */
-int func_0069A4DF(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* @draft 0x0069A4DF ff7 FillRectLongs */
+int FillRectLongs(int fillValue, int rowBytes, int rowTotal, int rowGap, int target)
 {
     int *dest;
     u32 count;
 
-    dest = (int *)arg4;
+    dest = (int *)target;
     do {
-        for (count = (u32)arg1 >> 2; count; count--) {
-            *dest++ = arg0;
+        for (count = (u32)rowBytes >> 2; count; count--) {
+            *dest++ = fillValue;
         }
-        dest = (int *)((int)dest + arg3);
-    } while (--arg2);
+        dest = (int *)((int)dest + rowGap);
+    } while (--rowTotal);
     return (int)dest;
 }
 
-/* WHAT IT DOES: copies a rectangle from one image to another, byte by byte.
- * HOW: hand-written assembly in the original, one row after the other. The rows are
- * counted after each one, so at least one is copied.
- * Entry: arg0 = width in bytes, arg1 = rows, arg2 = bytes from the end of one source row to the
- * start of the next, arg3 = the same for the destination, arg4 = source, arg5 = destination.
+/* WHAT IT DOES: Copies a rectangle from one image to another, byte by byte.
+ * HOW: Hand-written assembly in the original, one row after the other. The rows are counted
+ *      after each one, so at least one is copied.
+ * Entry: width in bytes, rows, bytes from the end of one source row to the start of the next,
+ *        the same for the destination, source, destination.
  * Exit: returns the source address the next row would have. */
-/* @draft 0x0069A50E ff7 func_0069A50E */
-int func_0069A50E(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
+/* @draft 0x0069A50E ff7 CopyRectBytes */
+int CopyRectBytes(int rowBytes, int rowTotal, int sourceGap, int targetGap, int copyFrom, int copyTo)
 {
     u8 *source;
     u8 *dest;
     u32 count;
 
-    source = (u8 *)arg4;
-    dest = (u8 *)arg5;
+    source = (u8 *)copyFrom;
+    dest = (u8 *)copyTo;
     do {
-        for (count = arg0; count; count--) {
+        for (count = rowBytes; count; count--) {
             *dest++ = *source++;
         }
-        source = (u8 *)((int)source + arg2);
-        dest = (u8 *)((int)dest + arg3);
-    } while (--arg1);
+        source = (u8 *)((int)source + sourceGap);
+        dest = (u8 *)((int)dest + targetGap);
+    } while (--rowTotal);
     return (int)source;
 }
 
-/* WHAT IT DOES: copies a rectangle from one image to another, two bytes at a time.
- * HOW: hand-written assembly in the original, one row after the other. The rows are
- * counted after each one, so at least one is copied.
- * Entry: arg0 = width in bytes, arg1 = rows, arg2 = bytes from the end of one source row to the
- * start of the next, arg3 = the same for the destination, arg4 = source, arg5 = destination.
+/* WHAT IT DOES: Copies a rectangle from one image to another, two bytes at a time.
+ * HOW: Hand-written assembly in the original, one row after the other. The rows are counted
+ *      after each one, so at least one is copied.
+ * Entry: width in bytes, rows, bytes from the end of one source row to the start of the next,
+ *        the same for the destination, source, destination.
  * Exit: returns the source address the next row would have. */
-/* @draft 0x0069A543 ff7 func_0069A543 */
-int func_0069A543(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
+/* @draft 0x0069A543 ff7 CopyRectWords */
+int CopyRectWords(int rowBytes, int rowTotal, int sourceGap, int targetGap, int copyFrom, int copyTo)
 {
     u16 *source;
     u16 *dest;
     u32 count;
 
-    source = (u16 *)arg4;
-    dest = (u16 *)arg5;
+    source = (u16 *)copyFrom;
+    dest = (u16 *)copyTo;
     do {
-        for (count = (u32)arg0 >> 1; count; count--) {
+        for (count = (u32)rowBytes >> 1; count; count--) {
             *dest++ = *source++;
         }
-        source = (u16 *)((int)source + arg2);
-        dest = (u16 *)((int)dest + arg3);
-    } while (--arg1);
+        source = (u16 *)((int)source + sourceGap);
+        dest = (u16 *)((int)dest + targetGap);
+    } while (--rowTotal);
     return (int)source;
 }
 
-/* WHAT IT DOES: copies a rectangle from one image to another, four bytes at a time.
- * HOW: hand-written assembly in the original, one row after the other. The rows are
- * counted after each one, so at least one is copied.
- * Entry: arg0 = width in bytes, arg1 = rows, arg2 = bytes from the end of one source row to the
- * start of the next, arg3 = the same for the destination, arg4 = source, arg5 = destination.
+/* WHAT IT DOES: Copies a rectangle from one image to another, four bytes at a time.
+ * HOW: Hand-written assembly in the original, one row after the other. The rows are counted
+ *      after each one, so at least one is copied.
+ * Entry: width in bytes, rows, bytes from the end of one source row to the start of the next,
+ *        the same for the destination, source, destination.
  * Exit: returns the source address the next row would have. */
-/* @draft 0x0069A57B ff7 func_0069A57B */
-int func_0069A57B(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
+/* @draft 0x0069A57B ff7 CopyRectLongs */
+int CopyRectLongs(int rowBytes, int rowTotal, int sourceGap, int targetGap, int copyFrom, int copyTo)
 {
     int *source;
     int *dest;
     u32 count;
 
-    source = (int *)arg4;
-    dest = (int *)arg5;
+    source = (int *)copyFrom;
+    dest = (int *)copyTo;
     do {
-        for (count = (u32)arg0 >> 2; count; count--) {
+        for (count = (u32)rowBytes >> 2; count; count--) {
             *dest++ = *source++;
         }
-        source = (int *)((int)source + arg2);
-        dest = (int *)((int)dest + arg3);
-    } while (--arg1);
+        source = (int *)((int)source + sourceGap);
+        dest = (int *)((int)dest + targetGap);
+    } while (--rowTotal);
     return (int)source;
 }
 
-/* WHAT IT DOES: multiplies a number by three.
- * HOW: hand-written assembly in the original (one lea).
- * Entry: arg0 = the number.
+/* WHAT IT DOES: Multiplies a number by three.
+ * HOW: Hand-written assembly in the original (one lea).
+ * Entry: the number.
  * Exit: returns the product. */
-/* @draft 0x0069A5B3 ff7 func_0069A5B3 */
-int func_0069A5B3(int arg0)
+/* @draft 0x0069A5B3 ff7 MultiplyByThree */
+int MultiplyByThree(int number)
 {
-    int local_4i;
+    int product;
 
-    local_4i = arg0 * 3;
-    return local_4i;
+    product = number * 3;
+    return product;
 }
 
-/* WHAT IT DOES: spreads one byte value for a 32-bit fill.
- * HOW: hand-written assembly in the original. The second byte becomes a copy of the first, then
- * the whole is joined with itself 16 bits higher.
- * Entry: arg0 = the value, meant to be 0 to 255.
- * Exit: returns four copies of the byte. Bits 16 and up of arg0, if any, stay in the high half. */
-/* @draft 0x0069A5CD ff7 func_0069A5CD */
-int func_0069A5CD(int arg0)
+/* WHAT IT DOES: Spreads one byte value for a 32-bit fill.
+ * HOW: Hand-written assembly in the original. The second byte becomes a copy of the first, then
+ *      the whole is joined with itself 16 bits higher.
+ * Entry: the value, meant to be 0 to 255.
+ * Exit: returns four copies of the byte. Bits 16 and up of the value, if any, stay in the high
+ *        half. */
+/* @draft 0x0069A5CD ff7 SpreadByteToLong */
+int SpreadByteToLong(int byteValue)
 {
     int value;
 
-    value = (arg0 & ~0xff00) | (arg0 & 0xff) << 8;
+    value = (byteValue & ~0xff00) | (byteValue & 0xff) << 8;
     return value << 16 | value;
 }
 
-/* WHAT IT DOES: spreads one 16-bit value for a 32-bit fill.
- * HOW: hand-written assembly in the original. The value is joined with itself 16 bits higher.
- * Entry: arg0 = the value, meant to be 0 to 0xffff.
- * Exit: returns two copies of the word. Bits 16 and up of arg0, if any, stay in the high half. */
-/* @draft 0x0069A5ED ff7 func_0069A5ED */
-int func_0069A5ED(int arg0)
+/* WHAT IT DOES: Spreads one 16-bit value for a 32-bit fill.
+ * HOW: Hand-written assembly in the original. The value is joined with itself 16 bits higher.
+ * Entry: the value, meant to be 0 to 0xffff.
+ * Exit: returns two copies of the word. Bits 16 and up of the value, if any, stay in the high
+ *        half. */
+/* @draft 0x0069A5ED ff7 SpreadWordToLong */
+int SpreadWordToLong(int wordValue)
 {
-    int local_4i;
+    int pair;
 
-    local_4i = arg0 << 16 | arg0;
-    return local_4i;
+    pair = wordValue << 16 | wordValue;
+    return pair;
 }

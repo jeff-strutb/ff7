@@ -1,282 +1,328 @@
 #include "game.h"
 
-/* @draft 0x00545250 ff7 func_00545250 */
-void func_00545250(void)
+/* WHAT IT DOES: Loads the models and pictures of the enemy attack Southern Cross.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the 11 files of the folder SPECIAL/SAZAN with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the Southern Cross is loaded. */
+/* @implements 0x00545250 ff7 LoadSouthernCrossEffect */
+void LoadSouthernCrossEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B5EA00) {
-        local_E4o = 11;
-        local_4i = (S_00428FFC_mC *)D_0089A7C8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/SAZAN", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5EA00, local_18e);
+    if (battleResources && !southernCrossSet) {
+        myDrawingCount = 11;
+        drawings = southernCrossFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/SAZAN", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&southernCrossSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005452E0 ff7 func_005452E0 */
-void func_005452E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack Southern Cross.
+ * HOW: Only passes on what it is given.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005452E0 ff7 StartSouthernCrossEffect */
+void StartSouthernCrossEffect(int targets, int attacker)
 {
-    func_005452F5(arg0, arg1);
+    StartSouthernCrossTask(targets, attacker);
 }
 
-/* @draft 0x005452F5 ff7 func_005452F5 */
-void func_005452F5(int arg0, int arg1)
+/* WHAT IT DOES: Loads the Southern Cross and starts the task that directs it, with its sound
+ *      and a dark stage.
+ * HOW: Notes the targets and the middle of them, and lets the stage go black within 20 frames.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005452F5 ff7 StartSouthernCrossTask */
+void StartSouthernCrossTask(int targets, int attacker)
 {
-    int local_4i;
+    int newTask;
 
-    func_00545250();
-    D_00B5E9E8 = arg0;
-    local_4i = func_005BEBC0((int)func_0054539D) * 32 + (int)&D_00BECDC8[0].f00;
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)(local_4i + 4));
-    func_005BFE39(arg0, (S_005BFE39_C *)&D_00B5E9D8);
-    func_00430CA2(291, arg1, 64);
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    func_005BFBD5(0x1000, 20);
+    LoadSouthernCrossEffect();
+    southernCrossTargets = targets;
+    newTask = StartEffectTask((int)RunSouthernCross) * 32 + (int)&effectTasks[0].state;
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)(newTask + 4));
+    GetTargetsCentre(targets, (PointWork *)&southernCrossCentreX);
+    PlayBattleSoundAtActor(291, attacker, 64);
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    FadeStageBrightness(0x1000, 20);
 }
 
-/* @draft 0x0054539D ff7 func_0054539D */
-void func_0054539D(void)
+/* WHAT IT DOES: Directs the stars that rain on the targets and the hits.
+ * HOW: For 30 frames two stars a frame start 4000 above the middle of the targets, one turning
+ *      each way. From frame 15 to 29 every second frame adds a large star model. Frames 21 to
+ *      59 show a small spark on each target; the hits come on frame 70 with a sound, amid
+ *      explosions on frames 69 and 72. On frame 80 the stage gets its light back and the task
+ *      ends. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054539D ff7 RunSouthernCross */
+void RunSouthernCross(void)
 {
-    S_0054539D_m1C *local_1Ck;
-    int unused_18a;
-    s16 local_14e;
-    int unused_10l;
-    S_0054539D_mC *local_Cj;
-    int unused_8l[2];
+    ShownEffectTask *newTask;
+    int unusedWord;
+    s16 i;
+    int notUsed;
+    EffectTask *ownTask;
+    int unused[2];
 
-    local_Cj = (S_0054539D_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (local_Cj->f02 >= 0 && local_Cj->f02 < 30) {
-        for (local_14e = 0; local_14e < 2; local_14e++) {
-            local_1Ck = (S_0054539D_m1C *)(func_005BEBC0((int)func_00545A00) * 32 + (int)&D_00BECDC8[0].f00);
-            local_1Ck->f04 = D_00B5E9D8;
-            local_1Ck->f06 = 0xf060;
-            local_1Ck->f08 = D_00B5E9DC;
-            local_1Ck->f14 = rand() % 0x1000;
-            local_1Ck->f18 = rand() % 0xfa0;
-            local_1Ck->f16 = local_14e;
+    if (ownTask->frame >= 0 && ownTask->frame < 30) {
+        for (i = 0; i < 2; i++) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawSouthernCrossStar)];
+            newTask->x = southernCrossCentreX;
+            newTask->y = 0xf060;
+            newTask->z = southernCrossCentreZ;
+            newTask->valueC = rand() % 0x1000;
+            newTask->valueD = rand() % 0xfa0;
+            newTask->stepC = i;
         }
     }
-    if (local_Cj->f02 >= 15 && (local_Cj->f02 < 30 && !(local_Cj->f02 % 2))) {
-        local_1Ck = (S_0054539D_m1C *)(func_005BEBC0((int)func_00545BC0) * 32 + (int)&D_00BECDC8[0].f00);
-        local_1Ck->f04 = D_00B5E9D8;
-        local_1Ck->f06 = 0xf060;
-        local_1Ck->f08 = D_00B5E9DC;
-        local_1Ck->f14 = rand() % 0x1000;
-        local_1Ck->f18 = rand() % 0xfa0;
-        local_1Ck->f16 = rand() & 1;
+    if (ownTask->frame >= 15 && (ownTask->frame < 30 && !(ownTask->frame % 2))) {
+        newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawSouthernCrossBigStar)];
+        newTask->x = southernCrossCentreX;
+        newTask->y = 0xf060;
+        newTask->z = southernCrossCentreZ;
+        newTask->valueC = rand() % 0x1000;
+        newTask->valueD = rand() % 0xfa0;
+        newTask->stepC = rand() & 1;
     }
-    if (local_Cj->f02 > 20 && local_Cj->f02 < 60) {
-        for (local_14e = 0; local_14e < 10; local_14e++) {
-            if (D_00B5E9E8 & 1 << local_14e) {
-                local_1Ck = (S_0054539D_m1C *)(func_005BED02((int)func_005458DF) * 32 + (int)&D_00BEDA50[0].f00);
-                func_005D2D70(local_14e, D_00BD2828[local_14e].f2B, (P_00BADF18 *)((int)local_1Ck + 4));
-                local_1Ck->f04 += rand() % 1000 - 500;
-                local_1Ck->f06 += rand() % 1000 - 500;
-                local_1Ck->f08 += rand() % 1000 - 500;
-                local_1Ck->f16 = 0;
+    if (ownTask->frame > 20 && ownTask->frame < 60) {
+        for (i = 0; i < 10; i++) {
+            if (southernCrossTargets & 1 << i) {
+                newTask = (ShownEffectTask *)&drawTasks[StartDrawTask((int)DrawSouthernCrossHit)];
+                GetActorBonePosition(i, battleActorStates[i].centerPart, (PointWork *)((int)newTask + 4));
+                newTask->x += rand() % 1000 - 500;
+                newTask->y += rand() % 1000 - 500;
+                newTask->z += rand() % 1000 - 500;
+                newTask->stepC = 0;
             }
         }
     }
-    if (local_Cj->f02 == 70) {
-        for (local_14e = 0; local_14e < 10; local_14e++) {
-            if (D_00B5E9E8 & 1 << local_14e) {
-                func_005C00C8(local_14e);
+    if (ownTask->frame == 70) {
+        for (i = 0; i < 10; i++) {
+            if (southernCrossTargets & 1 << i) {
+                ShowTargetHit(i);
             }
         }
-        func_00430CA2(250, -1, 64);
+        PlayBattleSoundAtActor(250, -1, 64);
     }
-    if (local_Cj->f02 > 66 && (local_Cj->f02 < 74 && !(local_Cj->f02 % 3))) {
-        for (local_14e = 0; local_14e < 10; local_14e++) {
-            if (D_00B5E9E8 & 1 << local_14e) {
-                local_1Ck = (S_0054539D_m1C *)(func_005BED02((int)func_005458DF) * 32 + (int)&D_00BEDA50[0].f00);
-                func_005D2D70(local_14e, D_00BD2828[local_14e].f2B, (P_00BADF18 *)((int)local_1Ck + 4));
-                local_1Ck->f04 += rand() % 0x578 - 700;
-                local_1Ck->f06 += rand() % 0x578 - 700;
-                local_1Ck->f08 += rand() % 0x578 - 700;
-                local_1Ck->f16 = 5;
-                local_1Ck = (S_0054539D_m1C *)(func_005BED02((int)func_005458DF) * 32 + (int)&D_00BEDA50[0].f00);
-                func_005D2D70(local_14e, D_00BD2828[local_14e].f2B, (P_00BADF18 *)((int)local_1Ck + 4));
-                local_1Ck->f04 += rand() % 600 - 300;
-                local_1Ck->f06 += rand() % 600 - 300;
-                local_1Ck->f08 += rand() % 600 - 300;
-                local_1Ck->f16 = rand() % 4 + 1;
+    if (ownTask->frame > 66 && (ownTask->frame < 74 && !(ownTask->frame % 3))) {
+        for (i = 0; i < 10; i++) {
+            if (southernCrossTargets & 1 << i) {
+                newTask = (ShownEffectTask *)&drawTasks[StartDrawTask((int)DrawSouthernCrossHit)];
+                GetActorBonePosition(i, battleActorStates[i].centerPart, (PointWork *)((int)newTask + 4));
+                newTask->x += rand() % 0x578 - 700;
+                newTask->y += rand() % 0x578 - 700;
+                newTask->z += rand() % 0x578 - 700;
+                newTask->stepC = 5;
+                newTask = (ShownEffectTask *)&drawTasks[StartDrawTask((int)DrawSouthernCrossHit)];
+                GetActorBonePosition(i, battleActorStates[i].centerPart, (PointWork *)((int)newTask + 4));
+                newTask->x += rand() % 600 - 300;
+                newTask->y += rand() % 600 - 300;
+                newTask->z += rand() % 600 - 300;
+                newTask->stepC = rand() % 4 + 1;
             }
         }
     }
-    local_Cj->f02++;
-    if (local_Cj->f02 == 80) {
-        func_005BFBD5(0, 20);
-        local_Cj->f00 = 0xffff;
+    ownTask->frame++;
+    if (ownTask->frame == 80) {
+        FadeStageBrightness(0, 20);
+        ownTask->state = 0xffff;
     }
 }
 
-/* @draft 0x005458DF ff7 func_005458DF */
-void func_005458DF(void)
+/* WHAT IT DOES: Draws a spark, an electric hit or an explosion on a target of the Southern
+ *      Cross.
+ * HOW: The number of the picture picks the sprite; picture 0 is half as large and uses a shared
+ *      texture of the battle. The task ends after the last frame of the sprite.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing. */
+/* @implements 0x005458DF ff7 DrawSouthernCrossHit */
+void DrawSouthernCrossHit(void)
 {
-    S_005458DF_m4 *local_4i;
+    PictureEffectTask *task;
 
-    local_4i = (S_005458DF_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f16 ? 0x2000 : 0x1000, 0);
-    D_0089A8B4 = local_4i->f02;
-    D_0089A8A8 = func_00688985(D_0089A8B8[local_4i->f16], D_00B5EA00);
-    if (local_4i->f16) {
-        D_0089A8AC = func_00688945(D_0089A8B8[local_4i->f16], D_00B5EA00);
+    task = (PictureEffectTask *)&drawTasks[currentDrawTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->pictureIndex ? 0x2000 : 0x1000, 0);
+    southernCrossHitFrame = task->frame;
+    southernCrossHitAnimation = GetSecondOfSet(southernCrossHitSprites[task->pictureIndex], southernCrossSet);
+    if (task->pictureIndex) {
+        southernCrossHitTexture = GetSpriteOfSet(southernCrossHitSprites[task->pictureIndex], southernCrossSet);
     } else {
-        D_0089A8AC = func_00428470(3, D_0099F688);
+        southernCrossHitTexture = GetBattleTexture(3, battleResources);
     }
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0089A8A8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else if (D_0089A8A8) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089A8A8->f00->f04) {
-            local_4i->f00 = 0xffff;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&southernCrossHitAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
+    } else if (southernCrossHitAnimation) {
+        task->frame++;
+        if (task->frame >= southernCrossHitAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00545A00 ff7 func_00545A00 */
-void func_00545A00(void)
+/* WHAT IT DOES: Draws one falling star of the Southern Cross.
+ * HOW: The star circles around the middle of the targets while it falls by 133 a frame, and its
+ *      size swings between half and one and a half. It fades in the last eight of its 30
+ *      frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00545A00 ff7 DrawSouthernCrossStar */
+void DrawSouthernCrossStar(void)
 {
-    s16 local_10i[2];
-    s16 local_Cd;
-    s16 local_8e;
-    S_00545A00_m4 *local_4i;
+    s16 place[2];
+    s16 placeZ;
+    s16 brightness;
+    ShownEffectTask *theTask;
 
-    local_4i = (S_00545A00_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089A8E0 = func_00688985(4, D_00B5EA00);
-    D_0089A8E4 = func_00688945(4, D_00B5EA00);
-    local_8e = local_4i->f02 < 22 ? 8 : 30 - local_4i->f02;
-    local_10i[0] = func_00661FF8(local_4i->f14) * local_4i->f18 >> 12;
-    local_Cd = func_00661FBD(local_4i->f14) * local_4i->f18 >> 12;
-    local_10i[0] += local_4i->f04;
-    local_Cd += local_4i->f08;
-    local_10i[1] = local_4i->f06;
-    func_005D2AB4((P_009E5084 *)(int)local_10i, (func_00661FF8(local_4i->f02 * 768) * 0x800 >> 12) + 0x1000, 0);
-    D_0089A8EA = local_8e * 16;
-    D_0089A8E9 = D_0089A8EA;
-    D_0089A8E8 = D_0089A8E9;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0089A8E0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f06 += 133;
-        local_4i->f14 += 64 - local_4i->f16 * 128;
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+    theTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    southernCrossStarAnimation = GetSecondOfSet(4, southernCrossSet);
+    southernCrossStarTexture = GetSpriteOfSet(4, southernCrossSet);
+    brightness = theTask->frame < 22 ? 8 : 30 - theTask->frame;
+    place[0] = PsxSin(theTask->valueC) * theTask->valueD >> 12;
+    placeZ = PsxCos(theTask->valueC) * theTask->valueD >> 12;
+    place[0] += theTask->x;
+    placeZ += theTask->z;
+    place[1] = theTask->y;
+    PlaceScaledBillboard((EffectScratchVector *)place, (PsxSin(theTask->frame * 768) * 0x800 >> 12) + 0x1000, 0);
+    southernCrossStarBlue = brightness * 16;
+    southernCrossStarGreen = southernCrossStarBlue;
+    southernCrossStarRed = southernCrossStarGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&southernCrossStarAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        theTask->y += 133;
+        theTask->valueC += 64 - theTask->stepC * 128;
+        theTask->frame++;
+        if (theTask->frame == 30) {
+            theTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00545BC0 ff7 func_00545BC0 */
-void func_00545BC0(void)
+/* WHAT IT DOES: Draws one large falling star model of the Southern Cross.
+ * HOW: Falls and circles like the stars while it turns around two axes. After 30 frames it
+ *      reaches the ground and bursts into a dome of light. A brightness is worked out but not
+ *      used.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00545BC0 ff7 DrawSouthernCrossBigStar */
+void DrawSouthernCrossBigStar(void)
 {
-    s16 local_74i[2];
-    s16 local_70j;
-    s16 local_6Cj[2];
-    s16 local_68h;
-    int local_64e[4];
-    int local_54f[2];
-    int local_4Cf[2];
-    s16 local_44d;
-    S_00545BC0_m40 *local_40b;
-    int unused_3Cp[2];
-    S_00545BC0_m34 *local_34p;
-    int local_30a[8];
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turnAngles[2];
+    s16 angleZ;
+    s16 place[2];
+    s16 placeZ;
+    int modelMatrix[4];
+    int shift[2];
+    int curShiftZ[2];
+    s16 light;
+    EffectTask *theBurst;
+    int unused[2];
+    ShownEffectTask *taskNow;
+    int screenMatrix[8];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
 
-    local_34p = (S_00545BC0_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089A8F0 = func_00688905(0, D_00B5EA00);
-    local_44d = local_34p->f02 < 22 ? 8 : 30 - local_34p->f02;
-    local_6Cj[0] = func_00661FF8(local_34p->f14) * local_34p->f18 >> 12;
-    local_68h = func_00661FBD(local_34p->f14) * local_34p->f18 >> 12;
-    local_6Cj[0] += local_34p->f04;
-    local_68h += local_34p->f08;
-    local_6Cj[1] = local_34p->f06;
-    local_74i[0] = local_34p->f02 * 256;
-    local_74i[1] = local_34p->f02 * 512;
-    local_70j = 0;
-    func_00662598((P_009E5084 *)(int)local_74i, (S_005D2B8F_C *)(int)local_64e);
-    local_8h = 0x1000;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_64e, (P_00A97BB4 *)(int)&local_10n);
-    *(int *)((char *)local_54f + 2) = local_6Cj[0];
-    *(int *)((char *)local_54f + 6) = local_6Cj[1];
-    *(int *)((char *)local_4Cf + 2) = local_68h;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_64e, (S_00660E0B_8 *)(int)local_30a);
-    func_00663133((S_00663133_8 *)(int)local_30a);
-    func_006631C7((S_00660E0B_8 *)(int)local_30a);
-    func_00662E1F(0, 0, 0);
-    D_00B5E9E4 = func_005D1B14((S_005D1B14_8 *)&D_0089A8F0, D_00BD27D8 + 112, 12, D_00B5E9E4);
-    if (D_00DB2454) {
+    taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    southernCrossBigStarModel = GetDrawingOfSet(0, southernCrossSet);
+    light = taskNow->frame < 22 ? 8 : 30 - taskNow->frame;
+    place[0] = PsxSin(taskNow->valueC) * taskNow->valueD >> 12;
+    placeZ = PsxCos(taskNow->valueC) * taskNow->valueD >> 12;
+    place[0] += taskNow->x;
+    placeZ += taskNow->z;
+    place[1] = taskNow->y;
+    turnAngles[0] = taskNow->frame * 256;
+    turnAngles[1] = taskNow->frame * 512;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)modelMatrix);
+    curScaleZ = 0x1000;
+    scaleY = curScaleZ;
+    scale = scaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&scale);
+    *(int *)((char *)shift + 2) = place[0];
+    *(int *)((char *)shift + 6) = place[1];
+    *(int *)((char *)curShiftZ + 2) = placeZ;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    southernCrossPacketPointer = DrawEffectModel((ModelDrawRequest *)&southernCrossBigStarModel, battleOrderingTable + 112, 12, southernCrossPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34p->f06 += 133;
-        local_34p->f14 += 64 - local_34p->f16 * 128;
-        local_34p->f02++;
-        if (local_34p->f02 == 30) {
-            local_40b = (S_00545BC0_m40 *)(func_005BEBC0((int)func_00545DFC) * 32 + (int)&D_00BECDC8[0].f00);
-            local_40b->f04 = local_6Cj[0];
-            local_40b->f06 = local_6Cj[1];
-            local_40b->f08 = local_68h;
-            local_34p->f00 = 0xffff;
+        taskNow->y += 133;
+        taskNow->valueC += 64 - taskNow->stepC * 128;
+        taskNow->frame++;
+        if (taskNow->frame == 30) {
+            theBurst = &effectTasks[StartEffectTask((int)DrawSouthernCrossBurst)];
+            theBurst->x = place[0];
+            theBurst->y = place[1];
+            theBurst->z = placeZ;
+            taskNow->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00545DFC ff7 func_00545DFC */
-void func_00545DFC(void)
+/* WHAT IT DOES: Draws the dome of light where a large star of the Southern Cross meets the
+ *      ground.
+ * HOW: Draws an inner and an outer dome that turn, grow and fade until they are gone after 20
+ *      frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00545DFC ff7 DrawSouthernCrossBurst */
+void DrawSouthernCrossBurst(void)
 {
-    int unused_50d;
-    s16 local_4Ck[2];
-    s16 local_48f;
-    int local_44d[4];
-    int local_34c[2];
-    int local_2Cd[2];
-    S_00545DFC_m24 *local_24o;
-    int local_20m[8];
+    int ownUnused;
+    s16 turnAngles[2];
+    s16 angleZ;
+    int modelMatrix[4];
+    int shift[2];
+    int shiftZ[2];
+    EffectTask *theSelf;
+    int screenMatrix[8];
 
-    local_24o = (S_00545DFC_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4Ck[0] = 0;
-    local_4Ck[1] = local_24o->f02 * 256;
-    local_48f = 0;
-    func_00662598((P_009E5084 *)(int)local_4Ck, (S_005D2B8F_C *)(int)local_44d);
-    D_00B5E9F8 = local_24o->f02 * 512 + 0x1000;
-    D_00B5E9F4 = D_00B5E9F8;
-    D_00B5E9F0 = D_00B5E9F4;
-    func_00662E50((S_005D2B8F_C *)(int)local_44d, (P_00A97BB4 *)&D_00B5E9F0);
-    *(int *)((char *)local_34c + 2) = local_24o->f04;
-    *(int *)((char *)local_34c + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cd + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44d, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089A8DA = 128 - local_24o->f02 * 6;
-    D_0089A8D4 = 40;
-    D_0089A8D0 = func_00688905(2, D_00B5EA00);
-    D_00B5E9E4 = func_005D1B14((S_005D1B14_8 *)&D_0089A8D0, D_00BD27D8 + 112, 12, D_00B5E9E4);
-    D_0089A8D0 = func_00688905(1, D_00B5EA00);
-    D_00B5E9E4 = func_005D1B14((S_005D1B14_8 *)&D_0089A8D0, D_00BD27D8 + 112, 12, D_00B5E9E4);
-    if (D_00DB2454) {
+    theSelf = &effectTasks[currentEffectTask];
+    turnAngles[0] = 0;
+    turnAngles[1] = theSelf->frame * 256;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)modelMatrix);
+    southernCrossBurstScaleZ = theSelf->frame * 512 + 0x1000;
+    southernCrossBurstScaleY = southernCrossBurstScaleZ;
+    southernCrossBurstScaleX = southernCrossBurstScaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&southernCrossBurstScaleX);
+    *(int *)((char *)shift + 2) = theSelf->x;
+    *(int *)((char *)shift + 6) = theSelf->y;
+    *(int *)((char *)shiftZ + 2) = theSelf->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    southernCrossBurstFade = 128 - theSelf->frame * 6;
+    southernCrossBurstFlags = 40;
+    southernCrossBurstModel = GetDrawingOfSet(2, southernCrossSet);
+    southernCrossPacketPointer = DrawEffectModel((ModelDrawRequest *)&southernCrossBurstModel, battleOrderingTable + 112, 12, southernCrossPacketPointer);
+    southernCrossBurstModel = GetDrawingOfSet(1, southernCrossSet);
+    southernCrossPacketPointer = DrawEffectModel((ModelDrawRequest *)&southernCrossBurstModel, battleOrderingTable + 112, 12, southernCrossPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f02++;
-        if (local_24o->f02 == 20) {
-            local_24o->f00 = 0xffff;
+        theSelf->frame++;
+        if (theSelf->frame == 20) {
+            theSelf->state = 0xffff;
         }
     }
 }

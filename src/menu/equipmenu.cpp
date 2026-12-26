@@ -1,800 +1,860 @@
 #include "game.h"
 
-/* @draft 0x006FBE40 ff7 func_006FBE40 */
-void func_006FBE40(void)
+/* WHAT IT DOES: Sets the start values of the equipment screen of the main menu.
+ * HOW: Starts at the row of the weapon, takes over the member the other screens show, sets up
+ *      the cursors of the three rows and of the list, and chooses the window places for the
+ *      screen size.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006FBE40 ff7 OpenEquipMenu */
+void OpenEquipMenu(void)
 {
-    D_00DBBC88 = 0;
-    D_00DBBDD0 = D_00DBBC88;
-    D_00DBBA8C = D_00DB2870;
-    func_006EAEF0((S_006EAEF0_8 *)D_00DBBBA8, 0, 0, 1, 3, 0, 0, 1, 3, 0, 0, 0, 1, 0, 0);
-    func_006EAEF0((S_006EAEF0_8 *)D_00DBBBE0, 0, 0, 1, 8, 0, 0, 1, 16, 0, 0, 0, 0, 0, 1);
-    if (D_00DB28F4 != 1) {
-        D_00DBBA88 = (P_00DBBA88 *)D_00912188;
+    equipMenuState = 0;
+    equipmentChanged = equipMenuState;
+    equipMember = menuMember;
+    InitMenuCursor((MenuCursor *)equipCursors, 0, 0, 1, 3, 0, 0, 1, 3, 0, 0, 0, 1, 0, 0);
+    InitMenuCursor((MenuCursor *)equipListCursor, 0, 0, 1, 8, 0, 0, 1, 16, 0, 0, 0, 0, 0, 1);
+    if (isLowResolution != 1) {
+        equipRects = (EquipMenuRects *)equipWindowRects;
     } else {
-        D_00DBBA88 = (P_00DBBA88 *)D_009121B0;
+        equipRects = (EquipMenuRects *)equipWindowRectsLow;
     }
 }
 
-/* @draft 0x006FBED6 ff7 func_006FBED6 */
-void func_006FBED6(int arg0)
+/* WHAT IT DOES: Draws the equipment screen of a party member and handles its input, for one
+ *      frame.
+ * HOW: equipMenuState is the step: 0 the rows weapon, armour and accessory, 1 the list of what
+ *      can be put on. The drawing stands there twice, for the 640 by 480 and the 320 by 240
+ *      screen: what the member wears, the materia slots and growth of the weapon or armour
+ *      under the cursor, its description, the values before and after, and up to eight entries
+ *      of the list. Growth numbers above 3 are shown with an empty text. In step 0 buttons 4
+ *      and 8 go to the member before or after, 32 opens the list unless equipment is locked or
+ *      nothing fits, 16 takes the accessory off, 128 goes to the materia screen. 64 closes the
+ *      screen, but goes to the materia screen when a weapon or armour was changed. In step 1
+ *      button 32 exchanges the equipment: the old piece goes back to the stock, the new one is
+ *      taken from it, materia in slots that the new piece does not have goes to the materia
+ *      stock, and the member's values are worked out anew. The 320 by 240 part measures one
+ *      text with the width of the large letters, so it stands a little to the left while the
+ *      list is open.
+ * Entry: frame counter; its bit 1 makes the hand that waits blink.
+ * Exit: nothing; the member's equipment, the stock and the values are changed. */
+/* @implements 0x006FBED6 ff7 RunEquipMenu */
+void RunEquipMenu(int frame)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    u8 *local_8h;
-    S_006FBED6_m4 *local_4i;
+    int removed;
+    int recordNumber;
+    int growth;
+    int item;
+    int curRow;
+    int thisShownRows;
+    int slot;
+    u8 *newSlotsPointer;
+    SavedCharacter *curCharacters;
 
-    if (D_00DB28F4 != 1) {
-        func_006BFA66(D_00DB27F8);
-        local_20i = D_0090AFE8[D_00DB1818[D_00DBBA8C]];
-        local_4i = (S_006FBED6_m4 *)&D_00DB1374[0].f00;
-        if (D_00DBBC88 == 1) {
-            func_006F02EA(316, 171, 324, 303);
-            if (D_00DBBDD4 > 8) {
-                D_00DBBA78 = 8;
-                D_00DBBA7A = D_00DBBDD4;
-                D_00DBBA7C = D_00DBBBF4;
-                D_00DBBA7E = 618;
-                D_00DBBA80 = 171;
-                D_00DBBA82 = 17;
-                D_00DBBA84 = 303;
-                func_006ED430((S_006ED430_8 *)&D_00DBBA78, 0x3e4ccccd);
+    if (isLowResolution != 1) {
+        DrawMenuTitle(menuTitleNumber);
+        recordNumber = characterRecordNumbers[partyMembers[equipMember]];
+        curCharacters = (SavedCharacter *)&characterRecords[0].character;
+        if (equipMenuState == 1) {
+            BeginMenuClip(316, 171, 324, 303);
+            if (equipChoiceCount > 8) {
+                equipBarVisibleRows = 8;
+                equipBarTotalRows = equipChoiceCount;
+                equipBarFirstRow = equipListFirstRow;
+                equipBarX = 618;
+                equipBarY = 171;
+                equipBarWidth = 17;
+                equipBarHeight = 303;
+                DrawScrollBar((ScrollBar *)&equipBarVisibleRows, 0x3e4ccccd);
             }
-            local_10 = D_00DBBDD4 > 8 ? 8 : D_00DBBDD4;
-            if (D_00DBBC10) {
-                local_10++;
+            thisShownRows = equipChoiceCount > 8 ? 8 : equipChoiceCount;
+            if (equipListScrollState) {
+                thisShownRows++;
             }
-            for (local_14b = 0; local_14b < local_10; local_14b++) {
-                switch (D_00DBBBAC) {
+            for (curRow = 0; curRow < thisShownRows; curRow++) {
+                switch (equipKindRow) {
                 case 0:
-                    local_18e = *(u8 *)((char *)D_00DBBC90 + local_14b + D_00DBBBF4) + 128;
+                    item = *(u8 *)((char *)equipChoices + curRow + equipListFirstRow) + 128;
                     break;
                 case 1:
-                    local_18e = *(u8 *)((char *)D_00DBBC90 + local_14b + D_00DBBBF4) + 256;
+                    item = *(u8 *)((char *)equipChoices + curRow + equipListFirstRow) + 256;
                     break;
                 case 2:
-                    local_18e = *(u8 *)((char *)D_00DBBC90 + local_14b + D_00DBBBF4) + 288;
+                    item = *(u8 *)((char *)equipChoices + curRow + equipListFirstRow) + 288;
                 }
-                func_006EBCC3(427, local_14b * 36 + D_00DBBC04 * 9 + 193, (char *)func_006BCCDB(local_18e), 7, 0x3e4ccccd);
+                DrawMenuText(427, curRow * 36 + equipListRowStep * 9 + 193, (char *)GetItemName(item), 7, 0x3e4ccccd);
             }
-            func_006F0502();
+            EndMenuClip();
         }
-        switch (D_00DBBC88) {
+        switch (equipMenuState) {
         case 0:
-            func_006E1578(207, D_00DBBBAC * 36 + 17, 0x3dced917);
-            if (D_00DBBBAC != 2) {
-                func_006EBCC3(27, D_00DBBA88->f12 + 21, D_00912134, 5, 0x3dced917);
-                func_006EBCC3(27, D_00DBBA88->f12 + 64, D_00912140, 5, 0x3dced917);
-                switch (D_00DBBBAC) {
+            DrawMenuHand(207, equipKindRow * 36 + 17, 0x3dced917);
+            if (equipKindRow != 2) {
+                DrawMenuText(27, equipRects->window2Y + 21, equipSlotText, 5, 0x3dced917);
+                DrawMenuText(27, equipRects->window2Y + 64, equipGrowthText, 5, 0x3dced917);
+                switch (equipKindRow) {
                 case 0:
-                    local_18e = D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1C;
-                    func_006FD7CF(153, D_00DBBA88->f12 + 21, (u8 *)(local_18e * 44 + (int)&D_00DAFD18[0].f1C));
-                    local_1Cj = D_00DAFD18[local_18e].f06;
+                    item = characterRecords[characterRecordNumbers[partyMembers[equipMember]]].weapon;
+                    DrawEquipmentSlots(153, equipRects->window2Y + 21, (u8 *)(item * 44 + (int)&weaponTable[0].materiaSlots));
+                    growth = weaponTable[item].materiaGrowth;
                     break;
                 case 1:
-                    local_18e = D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1D;
-                    func_006FD7CF(153, D_00DBBA88->f12 + 21, (u8 *)(local_18e * 36 + (int)&D_00DAE2CA[0].f07));
-                    local_1Cj = D_00DAE2CA[local_18e].f0F;
+                    item = characterRecords[characterRecordNumbers[partyMembers[equipMember]]].armor;
+                    DrawEquipmentSlots(153, equipRects->window2Y + 21, (u8 *)(item * 36 + (int)&armorTable[0].materiaSlots));
+                    growth = armorTable[item].materiaGrowth;
                 }
-                switch (local_1Cj) {
+                switch (growth) {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
                     break;
                 default:
-                    local_1Cj = 4;
+                    growth = 4;
                 }
-                func_006EBCC3(243 - func_006EB662((char *)((local_1Cj + 19) * 12 + (int)D_00912068)) / 2, D_00DBBA88->f12 + 64, (char *)((local_1Cj + 19) * 12 + (int)D_00912068), 7, 0x3e4ccccd);
+                DrawMenuText(243 - GetTextWidth((char *)((growth + 19) * 12 + (int)equipTexts)) / 2, equipRects->window2Y + 64, (char *)((growth + 19) * 12 + (int)equipTexts), 7, 0x3e4ccccd);
             }
             break;
         case 1:
-            if (arg0 & 2) {
-                func_006E1578(207, D_00DBBBAC * 36 + 17, 0x3dced917);
+            if (frame & 2) {
+                DrawMenuHand(207, equipKindRow * 36 + 17, 0x3dced917);
             }
-            func_006E1578(385, D_00DBBBE4 * 36 + 197, 0x3dced917);
-            if (D_00DBBBAC != 2) {
-                func_006EBCC3(27, D_00DBBA88->f12 + 21, D_00912134, 5, 0x3dced917);
-                func_006EBCC3(27, D_00DBBA88->f12 + 64, D_00912140, 5, 0x3dced917);
-                switch (D_00DBBBAC) {
+            DrawMenuHand(385, equipListRow * 36 + 197, 0x3dced917);
+            if (equipKindRow != 2) {
+                DrawMenuText(27, equipRects->window2Y + 21, equipSlotText, 5, 0x3dced917);
+                DrawMenuText(27, equipRects->window2Y + 64, equipGrowthText, 5, 0x3dced917);
+                switch (equipKindRow) {
                 case 0:
-                    local_18e = *(u8 *)((char *)D_00DBBC90 + D_00DBBBE4 + D_00DBBBF4);
-                    func_006FD7CF(153, D_00DBBA88->f12 + 21, (u8 *)(local_18e * 44 + (int)&D_00DAFD18[0].f1C));
-                    local_1Cj = D_00DAFD18[local_18e].f06;
+                    item = *(u8 *)((char *)equipChoices + equipListRow + equipListFirstRow);
+                    DrawEquipmentSlots(153, equipRects->window2Y + 21, (u8 *)(item * 44 + (int)&weaponTable[0].materiaSlots));
+                    growth = weaponTable[item].materiaGrowth;
                     break;
                 case 1:
-                    local_18e = *(u8 *)((char *)D_00DBBC90 + D_00DBBBE4 + D_00DBBBF4);
-                    func_006FD7CF(153, D_00DBBA88->f12 + 21, (u8 *)(local_18e * 36 + (int)&D_00DAE2CA[0].f07));
-                    local_1Cj = D_00DAE2CA[local_18e].f0F;
+                    item = *(u8 *)((char *)equipChoices + equipListRow + equipListFirstRow);
+                    DrawEquipmentSlots(153, equipRects->window2Y + 21, (u8 *)(item * 36 + (int)&armorTable[0].materiaSlots));
+                    growth = armorTable[item].materiaGrowth;
                 }
-                switch (local_1Cj) {
+                switch (growth) {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
                     break;
                 default:
-                    local_1Cj = 4;
+                    growth = 4;
                 }
-                func_006EBCC3(243 - func_006EB662((char *)((local_1Cj + 19) * 12 + (int)D_00912068)) / 2, D_00DBBA88->f12 + 64, (char *)((local_1Cj + 19) * 12 + (int)D_00912068), 7, 0x3e4ccccd);
+                DrawMenuText(243 - GetTextWidth((char *)((growth + 19) * 12 + (int)equipTexts)) / 2, equipRects->window2Y + 64, (char *)((growth + 19) * 12 + (int)equipTexts), 7, 0x3e4ccccd);
             }
         }
-        for (local_14b = 0; local_14b < 3; local_14b++) {
-            func_006EBCC3(250, local_14b * 34 + 13, (char *)(local_14b * 12 + (int)D_00912068), 5, 0x3e4ccccd);
+        for (curRow = 0; curRow < 3; curRow++) {
+            DrawMenuText(250, curRow * 34 + 13, (char *)(curRow * 12 + (int)equipTexts), 5, 0x3e4ccccd);
         }
-        func_006FDA51(53, D_00DBBA88->f1A + 26);
-        func_006BC462(110, 17, D_00DBBA8C, 0x3e4ccccd);
-        func_006DCE1B(17, 9, D_00DBBA8C, 0x3e4ccccd);
-        func_006EBCC3(303, 13, (char *)func_006BCCDB(local_4i[local_20i].f1C + 128), 7, 0x3e4ccccd);
-        func_006EBCC3(303, 47, (char *)func_006BCCDB(local_4i[local_20i].f1D + 256), 7, 0x3e4ccccd);
-        if (local_4i[local_20i].f1E != 255) {
-            func_006EBCC3(303, 81, (char *)func_006BCCDB(local_4i[local_20i].f1E + 288), 7, 0x3e4ccccd);
+        DrawEquipmentStats(53, equipRects->window3Y + 26);
+        DrawMemberSummary(110, 17, equipMember, 0x3e4ccccd);
+        DrawPartyPortrait(17, 9, equipMember, 0x3e4ccccd);
+        DrawMenuText(303, 13, (char *)GetItemName(curCharacters[recordNumber].weapon + 128), 7, 0x3e4ccccd);
+        DrawMenuText(303, 47, (char *)GetItemName(curCharacters[recordNumber].armor + 256), 7, 0x3e4ccccd);
+        if (curCharacters[recordNumber].accessory != 255) {
+            DrawMenuText(303, 81, (char *)GetItemName(curCharacters[recordNumber].accessory + 288), 7, 0x3e4ccccd);
         }
-        if (D_00DBBC88 == 1) {
-            switch (D_00DBBBAC) {
+        if (equipMenuState == 1) {
+            switch (equipKindRow) {
             case 0:
-                func_006EBCC3(24, D_00DBBA88->f0A + 13, (char *)func_004195AC(4, *(u8 *)((char *)D_00DBBC90 + D_00DBBBF4 + D_00DBBBE4) + 128, 0), 7, 0x3e4ccccd);
+                DrawMenuText(24, equipRects->window1Y + 13, (char *)GetKernelText(4, *(u8 *)((char *)equipChoices + equipListFirstRow + equipListRow) + 128, 0), 7, 0x3e4ccccd);
                 break;
             case 1:
-                func_006EBCC3(24, D_00DBBA88->f0A + 13, (char *)func_004195AC(4, *(u8 *)((char *)D_00DBBC90 + D_00DBBBF4 + D_00DBBBE4) + 256, 0), 7, 0x3e4ccccd);
+                DrawMenuText(24, equipRects->window1Y + 13, (char *)GetKernelText(4, *(u8 *)((char *)equipChoices + equipListFirstRow + equipListRow) + 256, 0), 7, 0x3e4ccccd);
                 break;
             case 2:
-                func_006EBCC3(24, D_00DBBA88->f0A + 13, (char *)func_004195AC(4, *(u8 *)((char *)D_00DBBC90 + D_00DBBBF4 + D_00DBBBE4) + 288, 0), 7, 0x3e4ccccd);
+                DrawMenuText(24, equipRects->window1Y + 13, (char *)GetKernelText(4, *(u8 *)((char *)equipChoices + equipListFirstRow + equipListRow) + 288, 0), 7, 0x3e4ccccd);
             }
         } else {
-            switch (D_00DBBBAC) {
+            switch (equipKindRow) {
             case 0:
-                func_006EBCC3(24, D_00DBBA88->f0A + 13, (char *)func_004195AC(4, D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1C + 128, 0), 7, 0x3e4ccccd);
+                DrawMenuText(24, equipRects->window1Y + 13, (char *)GetKernelText(4, characterRecords[characterRecordNumbers[partyMembers[equipMember]]].weapon + 128, 0), 7, 0x3e4ccccd);
                 break;
             case 1:
-                func_006EBCC3(24, D_00DBBA88->f0A + 13, (char *)func_004195AC(4, D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1D + 256, 0), 7, 0x3e4ccccd);
+                DrawMenuText(24, equipRects->window1Y + 13, (char *)GetKernelText(4, characterRecords[characterRecordNumbers[partyMembers[equipMember]]].armor + 256, 0), 7, 0x3e4ccccd);
                 break;
             case 2:
-                if (D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1E != 255) {
-                    func_006EBCC3(24, D_00DBBA88->f0A + 13, (char *)func_004195AC(4, D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1E + 288, 0), 7, 0x3e4ccccd);
+                if (characterRecords[characterRecordNumbers[partyMembers[equipMember]]].accessory != 255) {
+                    DrawMenuText(24, equipRects->window1Y + 13, (char *)GetKernelText(4, characterRecords[characterRecordNumbers[partyMembers[equipMember]]].accessory + 288, 0), 7, 0x3e4ccccd);
                 }
             }
         }
-        for (local_Ci = 0; local_Ci < 2; local_Ci++) {
-            func_006DDEE0((P_00DC5CF8 *)((int)D_00DBBA88 + local_Ci * 8), 0.3f);
+        for (slot = 0; slot < 2; slot++) {
+            DrawMenuWindow((MenuRects *)((int)equipRects + slot * 8), 0.3f);
         }
-        func_006DDEE0((P_00DC5CF8 *)((int)D_00DBBA88 + 16), 0.4f);
-        func_006DDEE0((P_00DC5CF8 *)((int)D_00DBBA88 + 24), 0.5f);
-        func_006DDEE0((P_00DC5CF8 *)((int)D_00DBBA88 + 32), 0.6f);
+        DrawMenuWindow((MenuRects *)((int)equipRects + 16), 0.4f);
+        DrawMenuWindow((MenuRects *)((int)equipRects + 24), 0.5f);
+        DrawMenuWindow((MenuRects *)((int)equipRects + 32), 0.6f);
     } else {
-        func_006BFEC7(D_00DB27F8);
-        local_20i = D_0090AFE8[D_00DB1818[D_00DBBA8C]];
-        local_4i = (S_006FBED6_m4 *)&D_00DB1374[0].f00;
-        if (D_00DBBC88 == 1) {
-            func_006F3B5E(158, 86, 162, 152);
-            if (D_00DBBDD4 > 8) {
-                D_00DBBA78 = 8;
-                D_00DBBA7A = D_00DBBDD4;
-                D_00DBBA7C = D_00DBBBF4;
-                D_00DBBA7E = 309;
-                D_00DBBA80 = 86;
-                D_00DBBA82 = 9;
-                D_00DBBA84 = 152;
-                func_006F2547((S_006F2547_8 *)&D_00DBBA78, 0x3e4ccccd);
+        DrawMenuTitleLow(menuTitleNumber);
+        recordNumber = characterRecordNumbers[partyMembers[equipMember]];
+        curCharacters = (SavedCharacter *)&characterRecords[0].character;
+        if (equipMenuState == 1) {
+            BeginMenuClipLow(158, 86, 162, 152);
+            if (equipChoiceCount > 8) {
+                equipBarVisibleRows = 8;
+                equipBarTotalRows = equipChoiceCount;
+                equipBarFirstRow = equipListFirstRow;
+                equipBarX = 309;
+                equipBarY = 86;
+                equipBarWidth = 9;
+                equipBarHeight = 152;
+                DrawScrollBarLow((ScrollBar *)&equipBarVisibleRows, 0x3e4ccccd);
             }
-            func_006EB650(9);
-            local_10 = D_00DBBDD4 > 8 ? 8 : D_00DBBDD4;
-            if (D_00DBBC10) {
-                local_10++;
+            MarkMenuPart(9);
+            thisShownRows = equipChoiceCount > 8 ? 8 : equipChoiceCount;
+            if (equipListScrollState) {
+                thisShownRows++;
             }
-            for (local_14b = 0; local_14b < local_10; local_14b++) {
-                switch (D_00DBBBAC) {
+            for (curRow = 0; curRow < thisShownRows; curRow++) {
+                switch (equipKindRow) {
                 case 0:
-                    local_18e = *(u8 *)((char *)D_00DBBC90 + local_14b + D_00DBBBF4) + 128;
+                    item = *(u8 *)((char *)equipChoices + curRow + equipListFirstRow) + 128;
                     break;
                 case 1:
-                    local_18e = *(u8 *)((char *)D_00DBBC90 + local_14b + D_00DBBBF4) + 256;
+                    item = *(u8 *)((char *)equipChoices + curRow + equipListFirstRow) + 256;
                     break;
                 case 2:
-                    local_18e = *(u8 *)((char *)D_00DBBC90 + local_14b + D_00DBBBF4) + 288;
+                    item = *(u8 *)((char *)equipChoices + curRow + equipListFirstRow) + 288;
                 }
-                func_006F0CEA(214, local_14b * 18 + D_00DBBC04 * 5 + 97, (char *)func_006BCCDB(local_18e), 7, 0x3e4ccccd);
+                DrawMenuTextLow(214, curRow * 18 + equipListRowStep * 5 + 97, (char *)GetItemName(item), 7, 0x3e4ccccd);
             }
-            func_006F3CA6();
+            EndMenuClipLow();
         }
-        switch (D_00DBBC88) {
+        switch (equipMenuState) {
         case 0:
-            func_006E6F3D(104, D_00DBBBAC * 18 + 9, 0x3dced917);
-            if (D_00DBBBAC != 2) {
-                func_006F0CEA(14, D_00DBBA88->f12 + 11, D_00912134, 5, 0x3dced917);
-                func_006F0CEA(14, D_00DBBA88->f12 + 32, D_00912140, 5, 0x3dced917);
-                switch (D_00DBBBAC) {
+            DrawMenuHandLow(104, equipKindRow * 18 + 9, 0x3dced917);
+            if (equipKindRow != 2) {
+                DrawMenuTextLow(14, equipRects->window2Y + 11, equipSlotText, 5, 0x3dced917);
+                DrawMenuTextLow(14, equipRects->window2Y + 32, equipGrowthText, 5, 0x3dced917);
+                switch (equipKindRow) {
                 case 0:
-                    local_18e = D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1C;
-                    func_006FD910(77, D_00DBBA88->f12 + 11, (u8 *)(local_18e * 44 + (int)&D_00DAFD18[0].f1C));
-                    local_1Cj = D_00DAFD18[local_18e].f06;
+                    item = characterRecords[characterRecordNumbers[partyMembers[equipMember]]].weapon;
+                    DrawEquipmentSlotsLow(77, equipRects->window2Y + 11, (u8 *)(item * 44 + (int)&weaponTable[0].materiaSlots));
+                    growth = weaponTable[item].materiaGrowth;
                     break;
                 case 1:
-                    local_18e = D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1D;
-                    func_006FD910(77, D_00DBBA88->f12 + 11, (u8 *)(local_18e * 36 + (int)&D_00DAE2CA[0].f07));
-                    local_1Cj = D_00DAE2CA[local_18e].f0F;
+                    item = characterRecords[characterRecordNumbers[partyMembers[equipMember]]].armor;
+                    DrawEquipmentSlotsLow(77, equipRects->window2Y + 11, (u8 *)(item * 36 + (int)&armorTable[0].materiaSlots));
+                    growth = armorTable[item].materiaGrowth;
                 }
-                switch (local_1Cj) {
+                switch (growth) {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
                     break;
                 default:
-                    local_1Cj = 4;
+                    growth = 4;
                 }
-                func_006F0CEA(122 - func_006F0718((char *)((local_1Cj + 19) * 12 + (int)D_00912068)) / 2, D_00DBBA88->f12 + 32, (char *)((local_1Cj + 19) * 12 + (int)D_00912068), 7, 0x3e4ccccd);
+                DrawMenuTextLow(122 - GetTextWidthLow((char *)((growth + 19) * 12 + (int)equipTexts)) / 2, equipRects->window2Y + 32, (char *)((growth + 19) * 12 + (int)equipTexts), 7, 0x3e4ccccd);
             }
             break;
         case 1:
-            if (arg0 & 2) {
-                func_006E6F3D(104, D_00DBBBAC * 18 + 9, 0x3dced917);
+            if (frame & 2) {
+                DrawMenuHandLow(104, equipKindRow * 18 + 9, 0x3dced917);
             }
-            func_006E6F3D(193, D_00DBBBE4 * 18 + 99, 0x3dced917);
-            if (D_00DBBBAC != 2) {
-                func_006F0CEA(14, D_00DBBA88->f12 + 11, D_00912134, 5, 0x3dced917);
-                func_006F0CEA(14, D_00DBBA88->f12 + 32, D_00912140, 5, 0x3dced917);
-                switch (D_00DBBBAC) {
+            DrawMenuHandLow(193, equipListRow * 18 + 99, 0x3dced917);
+            if (equipKindRow != 2) {
+                DrawMenuTextLow(14, equipRects->window2Y + 11, equipSlotText, 5, 0x3dced917);
+                DrawMenuTextLow(14, equipRects->window2Y + 32, equipGrowthText, 5, 0x3dced917);
+                switch (equipKindRow) {
                 case 0:
-                    local_18e = *(u8 *)((char *)D_00DBBC90 + D_00DBBBE4 + D_00DBBBF4);
-                    func_006FD910(77, D_00DBBA88->f12 + 11, (u8 *)(local_18e * 44 + (int)&D_00DAFD18[0].f1C));
-                    local_1Cj = D_00DAFD18[local_18e].f06;
+                    item = *(u8 *)((char *)equipChoices + equipListRow + equipListFirstRow);
+                    DrawEquipmentSlotsLow(77, equipRects->window2Y + 11, (u8 *)(item * 44 + (int)&weaponTable[0].materiaSlots));
+                    growth = weaponTable[item].materiaGrowth;
                     break;
                 case 1:
-                    local_18e = *(u8 *)((char *)D_00DBBC90 + D_00DBBBE4 + D_00DBBBF4);
-                    func_006FD910(77, D_00DBBA88->f12 + 11, (u8 *)(local_18e * 36 + (int)&D_00DAE2CA[0].f07));
-                    local_1Cj = D_00DAE2CA[local_18e].f0F;
+                    item = *(u8 *)((char *)equipChoices + equipListRow + equipListFirstRow);
+                    DrawEquipmentSlotsLow(77, equipRects->window2Y + 11, (u8 *)(item * 36 + (int)&armorTable[0].materiaSlots));
+                    growth = armorTable[item].materiaGrowth;
                 }
-                switch (local_1Cj) {
+                switch (growth) {
                 case 0:
                 case 1:
                 case 2:
                 case 3:
                     break;
                 default:
-                    local_1Cj = 4;
+                    growth = 4;
                 }
-                func_006F0CEA(122 - func_006EB662((char *)((local_1Cj + 19) * 12 + (int)D_00912068)) / 2, D_00DBBA88->f12 + 32, (char *)((local_1Cj + 19) * 12 + (int)D_00912068), 7, 0x3e4ccccd);
+                DrawMenuTextLow(122 - GetTextWidth((char *)((growth + 19) * 12 + (int)equipTexts)) / 2, equipRects->window2Y + 32, (char *)((growth + 19) * 12 + (int)equipTexts), 7, 0x3e4ccccd);
             }
         }
-        func_006EB650(8);
-        for (local_14b = 0; local_14b < 3; local_14b++) {
-            func_006F0CEA(125, local_14b * 17 + 7, (char *)(local_14b * 12 + (int)D_00912068), 5, 0x3e4ccccd);
+        MarkMenuPart(8);
+        for (curRow = 0; curRow < 3; curRow++) {
+            DrawMenuTextLow(125, curRow * 17 + 7, (char *)(curRow * 12 + (int)equipTexts), 5, 0x3e4ccccd);
         }
-        func_006FE018(27, D_00DBBA88->f1A + 13);
-        func_006BC888(55, 9, D_00DBBA8C, 0x3e4ccccd);
-        func_006E308E(9, 5, D_00DBBA8C, 0x3e4ccccd);
-        func_006EB650(10);
-        func_006F0CEA(152, 7, (char *)func_006BCCDB(local_4i[local_20i].f1C + 128), 7, 0x3e4ccccd);
-        func_006F0CEA(152, 24, (char *)func_006BCCDB(local_4i[local_20i].f1D + 256), 7, 0x3e4ccccd);
-        if (local_4i[local_20i].f1E != 255) {
-            func_006F0CEA(152, 41, (char *)func_006BCCDB(local_4i[local_20i].f1E + 288), 7, 0x3e4ccccd);
+        DrawEquipmentStatsLow(27, equipRects->window3Y + 13);
+        DrawMemberSummaryLow(55, 9, equipMember, 0x3e4ccccd);
+        DrawPartyPortraitLow(9, 5, equipMember, 0x3e4ccccd);
+        MarkMenuPart(10);
+        DrawMenuTextLow(152, 7, (char *)GetItemName(curCharacters[recordNumber].weapon + 128), 7, 0x3e4ccccd);
+        DrawMenuTextLow(152, 24, (char *)GetItemName(curCharacters[recordNumber].armor + 256), 7, 0x3e4ccccd);
+        if (curCharacters[recordNumber].accessory != 255) {
+            DrawMenuTextLow(152, 41, (char *)GetItemName(curCharacters[recordNumber].accessory + 288), 7, 0x3e4ccccd);
         }
-        if (D_00DBBC88 == 1) {
-            switch (D_00DBBBAC) {
+        if (equipMenuState == 1) {
+            switch (equipKindRow) {
             case 0:
-                func_006F0CEA(12, D_00DBBA88->f0A + 7, (char *)func_004195AC(4, *(u8 *)((char *)D_00DBBC90 + D_00DBBBF4 + D_00DBBBE4) + 128, 0), 7, 0x3e4ccccd);
+                DrawMenuTextLow(12, equipRects->window1Y + 7, (char *)GetKernelText(4, *(u8 *)((char *)equipChoices + equipListFirstRow + equipListRow) + 128, 0), 7, 0x3e4ccccd);
                 break;
             case 1:
-                func_006F0CEA(12, D_00DBBA88->f0A + 7, (char *)func_004195AC(4, *(u8 *)((char *)D_00DBBC90 + D_00DBBBF4 + D_00DBBBE4) + 256, 0), 7, 0x3e4ccccd);
+                DrawMenuTextLow(12, equipRects->window1Y + 7, (char *)GetKernelText(4, *(u8 *)((char *)equipChoices + equipListFirstRow + equipListRow) + 256, 0), 7, 0x3e4ccccd);
                 break;
             case 2:
-                func_006F0CEA(12, D_00DBBA88->f0A + 7, (char *)func_004195AC(4, *(u8 *)((char *)D_00DBBC90 + D_00DBBBF4 + D_00DBBBE4) + 288, 0), 7, 0x3e4ccccd);
+                DrawMenuTextLow(12, equipRects->window1Y + 7, (char *)GetKernelText(4, *(u8 *)((char *)equipChoices + equipListFirstRow + equipListRow) + 288, 0), 7, 0x3e4ccccd);
             }
         } else {
-            switch (D_00DBBBAC) {
+            switch (equipKindRow) {
             case 0:
-                func_006F0CEA(12, D_00DBBA88->f0A + 7, (char *)func_004195AC(4, D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1C + 128, 0), 7, 0x3e4ccccd);
+                DrawMenuTextLow(12, equipRects->window1Y + 7, (char *)GetKernelText(4, characterRecords[characterRecordNumbers[partyMembers[equipMember]]].weapon + 128, 0), 7, 0x3e4ccccd);
                 break;
             case 1:
-                func_006F0CEA(12, D_00DBBA88->f0A + 7, (char *)func_004195AC(4, D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1D + 256, 0), 7, 0x3e4ccccd);
+                DrawMenuTextLow(12, equipRects->window1Y + 7, (char *)GetKernelText(4, characterRecords[characterRecordNumbers[partyMembers[equipMember]]].armor + 256, 0), 7, 0x3e4ccccd);
                 break;
             case 2:
-                if (D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1E != 255) {
-                    func_006F0CEA(12, D_00DBBA88->f0A + 7, (char *)func_004195AC(4, D_00DB1374[D_0090AFE8[D_00DB1818[D_00DBBA8C]]].f1E + 288, 0), 7, 0x3e4ccccd);
+                if (characterRecords[characterRecordNumbers[partyMembers[equipMember]]].accessory != 255) {
+                    DrawMenuTextLow(12, equipRects->window1Y + 7, (char *)GetKernelText(4, characterRecords[characterRecordNumbers[partyMembers[equipMember]]].accessory + 288, 0), 7, 0x3e4ccccd);
                 }
             }
         }
-        for (local_Ci = 0; local_Ci < 2; local_Ci++) {
-            func_006E3FDD((P_00DC5CF8 *)((int)D_00DBBA88 + local_Ci * 8), 0.3f);
+        for (slot = 0; slot < 2; slot++) {
+            DrawMenuWindowLow((MenuRects *)((int)equipRects + slot * 8), 0.3f);
         }
-        func_006E3FDD((P_00DC5CF8 *)((int)D_00DBBA88 + 16), 0.4f);
-        func_006E3FDD((P_00DC5CF8 *)((int)D_00DBBA88 + 24), 0.5f);
-        func_006E3FDD((P_00DC5CF8 *)((int)D_00DBBA88 + 32), 0.6f);
+        DrawMenuWindowLow((MenuRects *)((int)equipRects + 16), 0.4f);
+        DrawMenuWindowLow((MenuRects *)((int)equipRects + 24), 0.5f);
+        DrawMenuWindowLow((MenuRects *)((int)equipRects + 32), 0.6f);
     }
-    if (!func_006BF9C8()) {
-        func_006EAF72((S_006EAF72_8 *)(D_00DBBC88 * 56 + (int)D_00DBBBA8));
-        switch (D_00DBBC88) {
+    if (!GetMenuTransition()) {
+        MoveMenuCursor((MenuCursor *)(equipMenuState * 56 + (int)equipCursors));
+        switch (equipMenuState) {
         case 0:
-            if (func_006EB5B1(4)) {
+            if (IsMenuButtonRepeated(4)) {
                 do {
-                    D_00DBBA8C--;
-                    if (D_00DBBA8C < 0) {
-                        D_00DBBA8C = 2;
+                    equipMember--;
+                    if (equipMember < 0) {
+                        equipMember = 2;
                     }
-                } while (D_00DB1818[D_00DBBA8C] == 255);
+                } while (partyMembers[equipMember] == 255);
             } else {
-                if (func_006EB5B1(8)) {
+                if (IsMenuButtonRepeated(8)) {
                     do {
-                        D_00DBBA8C++;
-                        if (D_00DBBA8C > 2) {
-                            D_00DBBA8C = 0;
+                        equipMember++;
+                        if (equipMember > 2) {
+                            equipMember = 0;
                         }
-                    } while (D_00DB1818[D_00DBBA8C] == 255);
+                    } while (partyMembers[equipMember] == 255);
                 }
             }
-            if (func_006EB5B1(64)) {
-                if (D_00DBBDD0 && (D_00DC31A8 || D_00DB2878)) {
-                    func_0073B9CA(1);
-                    func_006BF9D2(4, 3);
-                    func_006BCCAE(3);
-                    D_00DB2870 = D_00DBBA8C;
+            if (IsMenuButtonRepeated(64)) {
+                if (equipmentChanged && (materiaScreenAlwaysOpen || materiaMenuVisible)) {
+                    PlaySoundEffect(1);
+                    StartMenuTransition(4, 3);
+                    SetMenuScreen(3);
+                    menuMember = equipMember;
                 } else {
-                    func_0073B9CA(4);
-                    func_006BF9D2(5, 0);
-                    func_006BCCAE(0);
+                    PlaySoundEffect(4);
+                    StartMenuTransition(5, 0);
+                    SetMenuScreen(0);
                 }
             } else {
-                if (func_006EB5B1(32)) {
-                    func_006FE5AD(D_00DBBBAC);
-                    if (!D_00DBBDD4 || D_00DB2133 & 1) {
-                        func_0073B9CA(3);
+                if (IsMenuButtonRepeated(32)) {
+                    ListFittingEquipment(equipKindRow);
+                    if (!equipChoiceCount || equipmentLockFlags & 1) {
+                        PlaySoundEffect(3);
                     } else {
-                        func_0073B9CA(1);
-                        D_00DBBC88 = 1;
-                        local_10 = D_00DBBDD4 > 8 ? 8 : D_00DBBDD4;
-                        func_006EAEF0((S_006EAEF0_8 *)D_00DBBBE0, 0, 0, 1, local_10, 0, 0, 1, D_00DBBDD4, 0, 0, 0, 0, 0, 1);
+                        PlaySoundEffect(1);
+                        equipMenuState = 1;
+                        thisShownRows = equipChoiceCount > 8 ? 8 : equipChoiceCount;
+                        InitMenuCursor((MenuCursor *)equipListCursor, 0, 0, 1, thisShownRows, 0, 0, 1, equipChoiceCount, 0, 0, 0, 0, 0, 1);
                     }
                 } else {
-                    if (func_006EB5B1(128) && (D_00DC31A8 || D_00DB2878)) {
-                        func_0073B9CA(1);
-                        func_006BF9D2(4, 3);
-                        func_006BCCAE(3);
-                        D_00DB2870 = D_00DBBA8C;
+                    if (IsMenuButtonRepeated(128) && (materiaScreenAlwaysOpen || materiaMenuVisible)) {
+                        PlaySoundEffect(1);
+                        StartMenuTransition(4, 3);
+                        SetMenuScreen(3);
+                        menuMember = equipMember;
                     } else {
-                        if (func_006EB5B1(16) && (!(D_00DB2133 & 1) && D_00DBBBAC == 2)) {
-                            func_0073B9CA(4);
-                            if (local_4i[local_20i].f1E != 255) {
-                                func_006C21BA(local_4i[local_20i].f1E + 288 | 0x200);
+                        if (IsMenuButtonRepeated(16) && (!(equipmentLockFlags & 1) && equipKindRow == 2)) {
+                            PlaySoundEffect(4);
+                            if (curCharacters[recordNumber].accessory != 255) {
+                                AddItem(curCharacters[recordNumber].accessory + 288 | 0x200);
                             }
-                            local_4i[local_20i].f1E = 255;
-                            func_006BB61B(D_00DBBA8C);
-                            func_005CB23C(D_00DBBA8C);
-                            func_005CB097();
+                            curCharacters[recordNumber].accessory = 255;
+                            ComputeMemberStats(equipMember);
+                            UpdateCharacterStats(equipMember);
+                            UpdatePartyWideBonuses();
                         }
                     }
                 }
             }
             break;
         case 1:
-            if (func_006EB5B1(32)) {
-                func_0073B9CA(447);
-                D_00DBBC88 = 0;
-                local_18e = *(u8 *)((char *)D_00DBBC90 + D_00DBBBE4 + D_00DBBBF4);
-                switch (D_00DBBBAC) {
+            if (IsMenuButtonRepeated(32)) {
+                PlaySoundEffect(447);
+                equipMenuState = 0;
+                item = *(u8 *)((char *)equipChoices + equipListRow + equipListFirstRow);
+                switch (equipKindRow) {
                 case 0:
-                    local_8h = (u8 *)(local_18e * 44 + (int)&D_00DAFD18[0].f1C);
-                    local_24k = local_4i[local_20i].f1C;
-                    local_4i[local_20i].f1C = local_18e;
-                    local_24k += 128;
-                    local_18e += 128;
-                    D_00DBBDD0 = 1;
-                    for (local_Ci = 0; local_Ci < 8; local_Ci++) {
-                        if (!local_8h[local_Ci] && *(int *)((char *)local_4i + local_20i * 132 + local_Ci * 4 + 64) != -1) {
-                            func_006C2333();
-                            func_006C233F(*(int *)((char *)local_4i + local_20i * 132 + local_Ci * 4 + 64));
-                            func_006C2333();
-                            *(int *)((char *)local_4i + local_20i * 132 + local_Ci * 4 + 64) = -1;
+                    newSlotsPointer = (u8 *)(item * 44 + (int)&weaponTable[0].materiaSlots);
+                    removed = curCharacters[recordNumber].weapon;
+                    curCharacters[recordNumber].weapon = item;
+                    removed += 128;
+                    item += 128;
+                    equipmentChanged = 1;
+                    for (slot = 0; slot < 8; slot++) {
+                        if (!newSlotsPointer[slot] && *(int *)((char *)curCharacters + recordNumber * 132 + slot * 4 + 64) != -1) {
+                            ClearNewMateria();
+                            AddNewMateria(*(int *)((char *)curCharacters + recordNumber * 132 + slot * 4 + 64));
+                            ClearNewMateria();
+                            *(int *)((char *)curCharacters + recordNumber * 132 + slot * 4 + 64) = -1;
                         }
                     }
-                    func_006C21BA(local_24k | 0x200);
+                    AddItem(removed | 0x200);
                     break;
                 case 1:
-                    local_24k = local_4i[local_20i].f1D;
-                    local_4i[local_20i].f1D = local_18e;
-                    local_24k += 256;
-                    local_18e += 256;
-                    D_00DBBDD0 = 1;
-                    local_8h = func_006C1AA2(D_00DBBA8C);
-                    for (local_Ci = 0; local_Ci < 8; local_Ci++) {
-                        if (!local_8h[local_Ci] && *(int *)((char *)local_4i + local_20i * 132 + local_Ci * 4 + 96) != -1) {
-                            func_006C2333();
-                            func_006C233F(*(int *)((char *)local_4i + local_20i * 132 + local_Ci * 4 + 96));
-                            func_006C2333();
-                            *(int *)((char *)local_4i + local_20i * 132 + local_Ci * 4 + 96) = -1;
+                    removed = curCharacters[recordNumber].armor;
+                    curCharacters[recordNumber].armor = item;
+                    removed += 256;
+                    item += 256;
+                    equipmentChanged = 1;
+                    newSlotsPointer = GetArmorSlots(equipMember);
+                    for (slot = 0; slot < 8; slot++) {
+                        if (!newSlotsPointer[slot] && *(int *)((char *)curCharacters + recordNumber * 132 + slot * 4 + 96) != -1) {
+                            ClearNewMateria();
+                            AddNewMateria(*(int *)((char *)curCharacters + recordNumber * 132 + slot * 4 + 96));
+                            ClearNewMateria();
+                            *(int *)((char *)curCharacters + recordNumber * 132 + slot * 4 + 96) = -1;
                         }
                     }
-                    func_006C21BA(local_24k | 0x200);
+                    AddItem(removed | 0x200);
                     break;
                 case 2:
-                    local_24k = local_4i[local_20i].f1E;
-                    local_4i[local_20i].f1E = local_18e;
-                    if (local_24k != 255) {
-                        local_24k += 288;
-                        func_006C21BA(local_24k | 0x200);
+                    removed = curCharacters[recordNumber].accessory;
+                    curCharacters[recordNumber].accessory = item;
+                    if (removed != 255) {
+                        removed += 288;
+                        AddItem(removed | 0x200);
                     }
-                    local_18e += 288;
+                    item += 288;
                 }
-                func_006C201F(local_18e | 0x200);
-                func_006BB61B(D_00DBBA8C);
-                func_005CB23C(D_00DBBA8C);
-                func_005CB097();
+                TakeItem(item | 0x200);
+                ComputeMemberStats(equipMember);
+                UpdateCharacterStats(equipMember);
+                UpdatePartyWideBonuses();
             } else {
-                if (func_006EB5B1(64)) {
-                    D_00DBBC88 = 0;
+                if (IsMenuButtonRepeated(64)) {
+                    equipMenuState = 0;
                 }
             }
         }
     }
 }
 
-/* @draft 0x006FD7CF ff7 func_006FD7CF */
-void func_006FD7CF(int arg0, int arg1, u8 *arg2)
+/* WHAT IT DOES: Draws the materia slots of a weapon or armour in a row, on the 640 by 480
+ *      screen.
+ * HOW: There are eight places. 0 is no slot; a number above 4 is a slot in which materia grows,
+ *      1 to 4 one in which it does not. 3 and 7 are the right half of a pair, so the link to
+ *      the slot before is drawn there. A frame goes around the row.
+ * Entry: x, y, the eight slot kinds.
+ * Exit: nothing. */
+/* @implements 0x006FD7CF ff7 DrawEquipmentSlots */
+void DrawEquipmentSlots(int x, int y, u8 *slots)
 {
-    int local_Cb;
-    s16 local_8[2];
-    s16 local_4i[2];
+    int slot;
+    s16 frameCorner[2];
+    s16 frameSize[2];
 
-    for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-        if (arg2[local_Cb]) {
-            if (arg2[local_Cb] > 4) {
-                func_006EDDBB(arg0 + local_Cb * 28, arg1, 128, 48, 16, 16, 1, 0, 0, 0x3e4dd2f2);
+    for (slot = 0; slot < 8; slot++) {
+        if (slots[slot]) {
+            if (slots[slot] > 4) {
+                DrawMenuSprite(x + slot * 28, y, 128, 48, 16, 16, 1, 0, 0, 0x3e4dd2f2);
             } else {
-                func_006EDDBB(arg0 + local_Cb * 28, arg1, 112, 32, 16, 16, 1, 0, 0, 0x3e4dd2f2);
+                DrawMenuSprite(x + slot * 28, y, 112, 32, 16, 16, 1, 0, 0, 0x3e4dd2f2);
             }
         }
     }
-    for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-        if (arg2[local_Cb] && (arg2[local_Cb] == 3 || arg2[local_Cb] == 7)) {
-            func_006EDDBB(arg0 + local_Cb * 28 + (-12), arg1, 112, 48, 16, 16, 1, 0, 0, 0x3e4ccccd);
+    for (slot = 0; slot < 8; slot++) {
+        if (slots[slot] && (slots[slot] == 3 || slots[slot] == 7)) {
+            DrawMenuSprite(x + slot * 28 + (-12), y, 112, 48, 16, 16, 1, 0, 0, 0x3e4ccccd);
         }
     }
-    local_8[0] = arg0 - 3;
-    local_8[1] = arg1;
-    local_4i[0] = 226;
-    local_4i[1] = 24;
-    func_006ECBCC((S_006ECBCC_8 *)(int)local_8, 0.201f);
+    frameCorner[0] = x - 3;
+    frameCorner[1] = y;
+    frameSize[0] = 226;
+    frameSize[1] = 24;
+    DrawRectFrame((PsxShortVector *)frameCorner, 0.201f);
 }
 
-/* @draft 0x006FD910 ff7 func_006FD910 */
-void func_006FD910(int arg0, int arg1, u8 *arg2)
+/* WHAT IT DOES: Draws the materia slots of a weapon or armour in a row, on the 320 by 240
+ *      screen.
+ * HOW: There are eight places. 0 is no slot; a number above 4 is a slot in which materia grows,
+ *      1 to 4 one in which it does not. 3 and 7 are the right half of a pair, so the link to
+ *      the slot before is drawn there. A frame goes around the row.
+ * Entry: x, y, the eight slot kinds.
+ * Exit: nothing. */
+/* @implements 0x006FD910 ff7 DrawEquipmentSlotsLow */
+void DrawEquipmentSlotsLow(int x, int y, u8 *slots)
 {
-    int local_Cb;
-    s16 local_8[2];
-    s16 local_4i[2];
+    int slot;
+    s16 frameCorner[2];
+    s16 frameSize[2];
 
-    for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-        if (arg2[local_Cb]) {
-            if (arg2[local_Cb] > 4) {
-                func_006F2F00(arg0 + local_Cb * 14, arg1, 128, 48, 16, 16, 1, 0, 0, 0x3e4dd2f2);
+    for (slot = 0; slot < 8; slot++) {
+        if (slots[slot]) {
+            if (slots[slot] > 4) {
+                DrawMenuSpriteLow(x + slot * 14, y, 128, 48, 16, 16, 1, 0, 0, 0x3e4dd2f2);
             } else {
-                func_006F2F00(arg0 + local_Cb * 14, arg1, 112, 32, 16, 16, 1, 0, 0, 0x3e4dd2f2);
+                DrawMenuSpriteLow(x + slot * 14, y, 112, 32, 16, 16, 1, 0, 0, 0x3e4dd2f2);
             }
         }
     }
-    for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-        if (arg2[local_Cb] && (arg2[local_Cb] == 3 || arg2[local_Cb] == 7)) {
-            func_006F2F00(arg0 + local_Cb * 14 + (-7), arg1, 112, 48, 16, 16, 1, 0, 0, 0x3e4ccccd);
+    for (slot = 0; slot < 8; slot++) {
+        if (slots[slot] && (slots[slot] == 3 || slots[slot] == 7)) {
+            DrawMenuSpriteLow(x + slot * 14 + (-7), y, 112, 48, 16, 16, 1, 0, 0, 0x3e4ccccd);
         }
     }
-    local_8[0] = arg0 - 2;
-    local_8[1] = arg1;
-    local_4i[0] = 113;
-    local_4i[1] = 12;
-    func_006F1C5F((S_006F1C5F_8 *)(int)local_8, 0.201f);
+    frameCorner[0] = x - 2;
+    frameCorner[1] = y;
+    frameSize[0] = 113;
+    frameSize[1] = 12;
+    DrawRectFrameLow((PsxShortVector *)frameCorner, 0.201f);
 }
 
-/* @draft 0x006FDA51 ff7 func_006FDA51 */
-void func_006FDA51(int arg0, int arg1)
+/* WHAT IT DOES: Draws the seven values that weapon and armour give, now and with the piece
+ *      under the cursor, on the 640 by 480 screen.
+ * HOW: The rows are attack, attack percent, defence, defence percent, magic attack, magic
+ *      defence and magic defence percent. Magic attack is always 0. The second column is drawn
+ *      only while the list is open: yellow when the value rises, red when it falls, white when
+ *      it stays.
+ * Entry: x and y of the first row.
+ * Exit: nothing. */
+/* @implements 0x006FDA51 ff7 DrawEquipmentStats */
+void DrawEquipmentStats(int x, int y)
 {
-    int local_48i;
-    int local_44j;
-    int local_40h;
-    int local_3Cl;
-    int local_38e;
-    int local_34g;
-    int local_30d;
-    int local_2Ch;
-    int local_28e;
-    int local_24b;
-    int local_20c;
-    int local_1Cc;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int who;
+    int magicAttackNow;
+    int ownAccuracyThen;
+    int chosenWord;
+    int oldMagicEvade;
+    int oldMagicDefense;
+    int oneDefenseThen;
+    int magicAttackThen;
+    int magicEvadeThen;
+    int row;
+    int evadeThenUsed;
+    int newMagicDefense;
+    int oldAttack;
+    int curEvadeNow;
+    int newAttack;
+    int defenseNow;
+    int accuracyNowValue;
+    int colourHere;
 
-    local_48i = D_00DB1818[D_00DBBA8C];
-    for (local_24b = 0; local_24b < 7; local_24b++) {
-        func_006EBCC3(arg0, arg1 + local_24b * 26 + (-6), (char *)((local_24b + 10) * 12 + (int)D_00912068), 5, 0x3e4ccccd);
+    who = partyMembers[equipMember];
+    for (row = 0; row < 7; row++) {
+        DrawMenuText(x, y + row * 26 + (-6), (char *)((row + 10) * 12 + (int)equipTexts), 5, 0x3e4ccccd);
     }
-    for (local_24b = 0; local_24b < 7; local_24b++) {
-        func_006EBDCC(arg0 + 194, arg1 + local_24b * 26, 218, 5, 0x3e4ccccd);
+    for (row = 0; row < 7; row++) {
+        DrawMenuSign(x + 194, y + row * 26, 218, 5, 0x3e4ccccd);
     }
-    local_18a = D_00DAFD18[D_00DB1374[D_0090AFE8[local_48i]].f1C].f04;
-    local_10o = local_18a;
-    local_8i = D_00DAFD18[D_00DB1374[D_0090AFE8[local_48i]].f1C].f08;
-    local_40h = local_8i;
-    local_Ck = D_00DAE2CA[D_00DB1374[D_0090AFE8[local_48i]].f1D].f00;
-    local_30d = local_Ck;
-    local_14n = D_00DAE2CA[D_00DB1374[D_0090AFE8[local_48i]].f1D].f02;
-    local_20c = local_14n;
-    local_34g = D_00DAE2CA[D_00DB1374[D_0090AFE8[local_48i]].f1D].f01;
-    local_1Cc = local_34g;
-    local_38e = D_00DAE2CA[D_00DB1374[D_0090AFE8[local_48i]].f1D].f03;
-    local_28e = local_38e;
-    local_2Ch = 0;
-    local_44j = local_2Ch;
-    func_006EF8F4(arg0 + 147, arg1, local_18a, 3, 7, 0x3e4ccccd);
-    func_006EF8F4(arg0 + 147, arg1 + 26, local_8i, 3, 7, 0x3e4ccccd);
-    func_006EF8F4(arg0 + 147, arg1 + 52, local_Ck, 3, 7, 0x3e4ccccd);
-    func_006EF8F4(arg0 + 147, arg1 + 78, local_14n, 3, 7, 0x3e4ccccd);
-    func_006EF8F4(arg0 + 147, arg1 + 104, local_44j, 3, 7, 0x3e4ccccd);
-    func_006EF8F4(arg0 + 147, arg1 + 130, local_34g, 3, 7, 0x3e4ccccd);
-    func_006EF8F4(arg0 + 147, arg1 + 156, local_38e, 3, 7, 0x3e4ccccd);
-    if (D_00DBBC88) {
-        if (D_00DBBBAC != 2) {
-            switch (D_00DBBBAC) {
+    oldAttack = weaponTable[characterRecords[characterRecordNumbers[who]].weapon].attack;
+    newAttack = oldAttack;
+    accuracyNowValue = weaponTable[characterRecords[characterRecordNumbers[who]].weapon].accuracy;
+    ownAccuracyThen = accuracyNowValue;
+    defenseNow = armorTable[characterRecords[characterRecordNumbers[who]].armor].defense;
+    oneDefenseThen = defenseNow;
+    curEvadeNow = armorTable[characterRecords[characterRecordNumbers[who]].armor].evade;
+    evadeThenUsed = curEvadeNow;
+    oldMagicDefense = armorTable[characterRecords[characterRecordNumbers[who]].armor].magicDefense;
+    newMagicDefense = oldMagicDefense;
+    oldMagicEvade = armorTable[characterRecords[characterRecordNumbers[who]].armor].magicEvade;
+    magicEvadeThen = oldMagicEvade;
+    magicAttackThen = 0;
+    magicAttackNow = magicAttackThen;
+    DrawNumber(x + 147, y, oldAttack, 3, 7, 0x3e4ccccd);
+    DrawNumber(x + 147, y + 26, accuracyNowValue, 3, 7, 0x3e4ccccd);
+    DrawNumber(x + 147, y + 52, defenseNow, 3, 7, 0x3e4ccccd);
+    DrawNumber(x + 147, y + 78, curEvadeNow, 3, 7, 0x3e4ccccd);
+    DrawNumber(x + 147, y + 104, magicAttackNow, 3, 7, 0x3e4ccccd);
+    DrawNumber(x + 147, y + 130, oldMagicDefense, 3, 7, 0x3e4ccccd);
+    DrawNumber(x + 147, y + 156, oldMagicEvade, 3, 7, 0x3e4ccccd);
+    if (equipMenuState) {
+        if (equipKindRow != 2) {
+            switch (equipKindRow) {
             case 0:
-                local_3Cl = *(u8 *)((char *)D_00DBBC90 + D_00DBBBE4 + D_00DBBBF4);
-                local_10o = D_00DAFD18[local_3Cl].f04;
-                local_40h = D_00DAFD18[local_3Cl].f08;
+                chosenWord = *(u8 *)((char *)equipChoices + equipListRow + equipListFirstRow);
+                newAttack = weaponTable[chosenWord].attack;
+                ownAccuracyThen = weaponTable[chosenWord].accuracy;
                 break;
             case 1:
-                local_3Cl = *(u8 *)((char *)D_00DBBC90 + D_00DBBBE4 + D_00DBBBF4);
-                local_30d = D_00DAE2CA[local_3Cl].f00;
-                local_20c = D_00DAE2CA[local_3Cl].f02;
-                local_1Cc = D_00DAE2CA[local_3Cl].f01;
-                local_28e = D_00DAE2CA[local_3Cl].f03;
+                chosenWord = *(u8 *)((char *)equipChoices + equipListRow + equipListFirstRow);
+                oneDefenseThen = armorTable[chosenWord].defense;
+                evadeThenUsed = armorTable[chosenWord].evade;
+                newMagicDefense = armorTable[chosenWord].magicDefense;
+                magicEvadeThen = armorTable[chosenWord].magicEvade;
             }
         }
-        if (local_10o > local_18a) {
-            local_4i = 6;
-        } else if (local_10o < local_18a) {
-            local_4i = 2;
+        if (newAttack > oldAttack) {
+            colourHere = 6;
+        } else if (newAttack < oldAttack) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006EF8F4(arg0 + 217, arg1, local_10o, 3, local_4i, 0x3e4ccccd);
-        if (local_40h > local_8i) {
-            local_4i = 6;
-        } else if (local_40h < local_8i) {
-            local_4i = 2;
+        DrawNumber(x + 217, y, newAttack, 3, colourHere, 0x3e4ccccd);
+        if (ownAccuracyThen > accuracyNowValue) {
+            colourHere = 6;
+        } else if (ownAccuracyThen < accuracyNowValue) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006EF8F4(arg0 + 217, arg1 + 26, local_40h, 3, local_4i, 0x3e4ccccd);
-        if (local_30d > local_Ck) {
-            local_4i = 6;
-        } else if (local_30d < local_Ck) {
-            local_4i = 2;
+        DrawNumber(x + 217, y + 26, ownAccuracyThen, 3, colourHere, 0x3e4ccccd);
+        if (oneDefenseThen > defenseNow) {
+            colourHere = 6;
+        } else if (oneDefenseThen < defenseNow) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006EF8F4(arg0 + 217, arg1 + 52, local_30d, 3, local_4i, 0x3e4ccccd);
-        if (local_20c > local_14n) {
-            local_4i = 6;
-        } else if (local_20c < local_14n) {
-            local_4i = 2;
+        DrawNumber(x + 217, y + 52, oneDefenseThen, 3, colourHere, 0x3e4ccccd);
+        if (evadeThenUsed > curEvadeNow) {
+            colourHere = 6;
+        } else if (evadeThenUsed < curEvadeNow) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006EF8F4(arg0 + 217, arg1 + 78, local_20c, 3, local_4i, 0x3e4ccccd);
-        if (local_2Ch > local_44j) {
-            local_4i = 6;
-        } else if (local_2Ch < local_44j) {
-            local_4i = 2;
+        DrawNumber(x + 217, y + 78, evadeThenUsed, 3, colourHere, 0x3e4ccccd);
+        if (magicAttackThen > magicAttackNow) {
+            colourHere = 6;
+        } else if (magicAttackThen < magicAttackNow) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006EF8F4(arg0 + 217, arg1 + 104, local_2Ch, 3, local_4i, 0x3e4ccccd);
-        if (local_1Cc > local_34g) {
-            local_4i = 6;
-        } else if (local_1Cc < local_34g) {
-            local_4i = 2;
+        DrawNumber(x + 217, y + 104, magicAttackThen, 3, colourHere, 0x3e4ccccd);
+        if (newMagicDefense > oldMagicDefense) {
+            colourHere = 6;
+        } else if (newMagicDefense < oldMagicDefense) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006EF8F4(arg0 + 217, arg1 + 130, local_1Cc, 3, local_4i, 0x3e4ccccd);
-        if (local_28e > local_38e) {
-            local_4i = 6;
-        } else if (local_28e < local_38e) {
-            local_4i = 2;
+        DrawNumber(x + 217, y + 130, newMagicDefense, 3, colourHere, 0x3e4ccccd);
+        if (magicEvadeThen > oldMagicEvade) {
+            colourHere = 6;
+        } else if (magicEvadeThen < oldMagicEvade) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006EF8F4(arg0 + 217, arg1 + 156, local_28e, 3, local_4i, 0x3e4ccccd);
+        DrawNumber(x + 217, y + 156, magicEvadeThen, 3, colourHere, 0x3e4ccccd);
     }
 }
 
-/* @draft 0x006FE018 ff7 func_006FE018 */
-void func_006FE018(int arg0, int arg1)
+/* WHAT IT DOES: Draws the seven values that weapon and armour give, now and with the piece
+ *      under the cursor, on the 320 by 240 screen.
+ * HOW: The rows are attack, attack percent, defence, defence percent, magic attack, magic
+ *      defence and magic defence percent. Magic attack is always 0. The second column is drawn
+ *      only while the list is open: yellow when the value rises, red when it falls, white when
+ *      it stays.
+ * Entry: x and y of the first row.
+ * Exit: nothing. */
+/* @implements 0x006FE018 ff7 DrawEquipmentStatsLow */
+void DrawEquipmentStatsLow(int x, int y)
 {
-    int local_48i;
-    int local_44j;
-    int local_40h;
-    int local_3Cl;
-    int local_38e;
-    int local_34g;
-    int local_30d;
-    int local_2Ch;
-    int local_28e;
-    int local_24b;
-    int local_20c;
-    int local_1Cc;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int who;
+    int magicAttackNow;
+    int ownAccuracyThen;
+    int chosenWord;
+    int oldMagicEvade;
+    int oldMagicDefense;
+    int oneDefenseThen;
+    int magicAttackThen;
+    int magicEvadeThen;
+    int row;
+    int evadeThenUsed;
+    int newMagicDefense;
+    int oldAttack;
+    int curEvadeNow;
+    int newAttack;
+    int defenseNow;
+    int accuracyNowValue;
+    int colourHere;
 
-    local_48i = D_00DB1818[D_00DBBA8C];
-    for (local_24b = 0; local_24b < 7; local_24b++) {
-        func_006F0CEA(arg0, arg1 + local_24b * 13 + (-3), (char *)((local_24b + 10) * 12 + (int)D_00912068), 5, 0x3e4ccccd);
+    who = partyMembers[equipMember];
+    for (row = 0; row < 7; row++) {
+        DrawMenuTextLow(x, y + row * 13 + (-3), (char *)((row + 10) * 12 + (int)equipTexts), 5, 0x3e4ccccd);
     }
-    for (local_24b = 0; local_24b < 7; local_24b++) {
-        func_006F0DF3(arg0 + 98, arg1 + local_24b * 13, 218, 5, 0x3e4ccccd);
+    for (row = 0; row < 7; row++) {
+        DrawMenuSignLow(x + 98, y + row * 13, 218, 5, 0x3e4ccccd);
     }
-    local_18a = D_00DAFD18[D_00DB1374[D_0090AFE8[local_48i]].f1C].f04;
-    local_10o = local_18a;
-    local_8i = D_00DAFD18[D_00DB1374[D_0090AFE8[local_48i]].f1C].f08;
-    local_40h = local_8i;
-    local_Ck = D_00DAE2CA[D_00DB1374[D_0090AFE8[local_48i]].f1D].f00;
-    local_30d = local_Ck;
-    local_14n = D_00DAE2CA[D_00DB1374[D_0090AFE8[local_48i]].f1D].f02;
-    local_20c = local_14n;
-    local_34g = D_00DAE2CA[D_00DB1374[D_0090AFE8[local_48i]].f1D].f01;
-    local_1Cc = local_34g;
-    local_38e = D_00DAE2CA[D_00DB1374[D_0090AFE8[local_48i]].f1D].f03;
-    local_28e = local_38e;
-    local_2Ch = 0;
-    local_44j = local_2Ch;
-    func_006F3116(arg0 + 74, arg1, local_18a, 3, 7, 0x3e4ccccd);
-    func_006F3116(arg0 + 74, arg1 + 13, local_8i, 3, 7, 0x3e4ccccd);
-    func_006F3116(arg0 + 74, arg1 + 26, local_Ck, 3, 7, 0x3e4ccccd);
-    func_006F3116(arg0 + 74, arg1 + 39, local_14n, 3, 7, 0x3e4ccccd);
-    func_006F3116(arg0 + 74, arg1 + 52, local_44j, 3, 7, 0x3e4ccccd);
-    func_006F3116(arg0 + 74, arg1 + 65, local_34g, 3, 7, 0x3e4ccccd);
-    func_006F3116(arg0 + 74, arg1 + 78, local_38e, 3, 7, 0x3e4ccccd);
-    if (D_00DBBC88) {
-        if (D_00DBBBAC != 2) {
-            switch (D_00DBBBAC) {
+    oldAttack = weaponTable[characterRecords[characterRecordNumbers[who]].weapon].attack;
+    newAttack = oldAttack;
+    accuracyNowValue = weaponTable[characterRecords[characterRecordNumbers[who]].weapon].accuracy;
+    ownAccuracyThen = accuracyNowValue;
+    defenseNow = armorTable[characterRecords[characterRecordNumbers[who]].armor].defense;
+    oneDefenseThen = defenseNow;
+    curEvadeNow = armorTable[characterRecords[characterRecordNumbers[who]].armor].evade;
+    evadeThenUsed = curEvadeNow;
+    oldMagicDefense = armorTable[characterRecords[characterRecordNumbers[who]].armor].magicDefense;
+    newMagicDefense = oldMagicDefense;
+    oldMagicEvade = armorTable[characterRecords[characterRecordNumbers[who]].armor].magicEvade;
+    magicEvadeThen = oldMagicEvade;
+    magicAttackThen = 0;
+    magicAttackNow = magicAttackThen;
+    DrawNumberLow(x + 74, y, oldAttack, 3, 7, 0x3e4ccccd);
+    DrawNumberLow(x + 74, y + 13, accuracyNowValue, 3, 7, 0x3e4ccccd);
+    DrawNumberLow(x + 74, y + 26, defenseNow, 3, 7, 0x3e4ccccd);
+    DrawNumberLow(x + 74, y + 39, curEvadeNow, 3, 7, 0x3e4ccccd);
+    DrawNumberLow(x + 74, y + 52, magicAttackNow, 3, 7, 0x3e4ccccd);
+    DrawNumberLow(x + 74, y + 65, oldMagicDefense, 3, 7, 0x3e4ccccd);
+    DrawNumberLow(x + 74, y + 78, oldMagicEvade, 3, 7, 0x3e4ccccd);
+    if (equipMenuState) {
+        if (equipKindRow != 2) {
+            switch (equipKindRow) {
             case 0:
-                local_3Cl = *(u8 *)((char *)D_00DBBC90 + D_00DBBBE4 + D_00DBBBF4);
-                local_10o = D_00DAFD18[local_3Cl].f04;
-                local_40h = D_00DAFD18[local_3Cl].f08;
+                chosenWord = *(u8 *)((char *)equipChoices + equipListRow + equipListFirstRow);
+                newAttack = weaponTable[chosenWord].attack;
+                ownAccuracyThen = weaponTable[chosenWord].accuracy;
                 break;
             case 1:
-                local_3Cl = *(u8 *)((char *)D_00DBBC90 + D_00DBBBE4 + D_00DBBBF4);
-                local_30d = D_00DAE2CA[local_3Cl].f00;
-                local_20c = D_00DAE2CA[local_3Cl].f02;
-                local_1Cc = D_00DAE2CA[local_3Cl].f01;
-                local_28e = D_00DAE2CA[local_3Cl].f03;
+                chosenWord = *(u8 *)((char *)equipChoices + equipListRow + equipListFirstRow);
+                oneDefenseThen = armorTable[chosenWord].defense;
+                evadeThenUsed = armorTable[chosenWord].evade;
+                newMagicDefense = armorTable[chosenWord].magicDefense;
+                magicEvadeThen = armorTable[chosenWord].magicEvade;
             }
         }
-        if (local_10o > local_18a) {
-            local_4i = 6;
-        } else if (local_10o < local_18a) {
-            local_4i = 2;
+        if (newAttack > oldAttack) {
+            colourHere = 6;
+        } else if (newAttack < oldAttack) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006F3116(arg0 + 109, arg1, local_10o, 3, local_4i, 0x3e4ccccd);
-        if (local_40h > local_8i) {
-            local_4i = 6;
-        } else if (local_40h < local_8i) {
-            local_4i = 2;
+        DrawNumberLow(x + 109, y, newAttack, 3, colourHere, 0x3e4ccccd);
+        if (ownAccuracyThen > accuracyNowValue) {
+            colourHere = 6;
+        } else if (ownAccuracyThen < accuracyNowValue) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006F3116(arg0 + 109, arg1 + 13, local_40h, 3, local_4i, 0x3e4ccccd);
-        if (local_30d > local_Ck) {
-            local_4i = 6;
-        } else if (local_30d < local_Ck) {
-            local_4i = 2;
+        DrawNumberLow(x + 109, y + 13, ownAccuracyThen, 3, colourHere, 0x3e4ccccd);
+        if (oneDefenseThen > defenseNow) {
+            colourHere = 6;
+        } else if (oneDefenseThen < defenseNow) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006F3116(arg0 + 109, arg1 + 26, local_30d, 3, local_4i, 0x3e4ccccd);
-        if (local_20c > local_14n) {
-            local_4i = 6;
-        } else if (local_20c < local_14n) {
-            local_4i = 2;
+        DrawNumberLow(x + 109, y + 26, oneDefenseThen, 3, colourHere, 0x3e4ccccd);
+        if (evadeThenUsed > curEvadeNow) {
+            colourHere = 6;
+        } else if (evadeThenUsed < curEvadeNow) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006F3116(arg0 + 109, arg1 + 39, local_20c, 3, local_4i, 0x3e4ccccd);
-        if (local_2Ch > local_44j) {
-            local_4i = 6;
-        } else if (local_2Ch < local_44j) {
-            local_4i = 2;
+        DrawNumberLow(x + 109, y + 39, evadeThenUsed, 3, colourHere, 0x3e4ccccd);
+        if (magicAttackThen > magicAttackNow) {
+            colourHere = 6;
+        } else if (magicAttackThen < magicAttackNow) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006F3116(arg0 + 109, arg1 + 52, local_2Ch, 3, local_4i, 0x3e4ccccd);
-        if (local_1Cc > local_34g) {
-            local_4i = 6;
-        } else if (local_1Cc < local_34g) {
-            local_4i = 2;
+        DrawNumberLow(x + 109, y + 52, magicAttackThen, 3, colourHere, 0x3e4ccccd);
+        if (newMagicDefense > oldMagicDefense) {
+            colourHere = 6;
+        } else if (newMagicDefense < oldMagicDefense) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006F3116(arg0 + 109, arg1 + 65, local_1Cc, 3, local_4i, 0x3e4ccccd);
-        if (local_28e > local_38e) {
-            local_4i = 6;
-        } else if (local_28e < local_38e) {
-            local_4i = 2;
+        DrawNumberLow(x + 109, y + 65, newMagicDefense, 3, colourHere, 0x3e4ccccd);
+        if (magicEvadeThen > oldMagicEvade) {
+            colourHere = 6;
+        } else if (magicEvadeThen < oldMagicEvade) {
+            colourHere = 2;
         } else {
-            local_4i = 7;
+            colourHere = 7;
         }
-        func_006F3116(arg0 + 109, arg1 + 78, local_28e, 3, local_4i, 0x3e4ccccd);
+        DrawNumberLow(x + 109, y + 78, magicEvadeThen, 3, colourHere, 0x3e4ccccd);
     }
 }
 
-/* @draft 0x006FE5AD ff7 func_006FE5AD */
-void func_006FE5AD(int arg0)
+/* WHAT IT DOES: Collects the weapons, armour or accessories of the stock that the shown member
+ *      can put on.
+ * HOW: Goes through the 320 places of the stock. Items 128 to 255 are weapons, 256 to 287
+ *      armour, 288 to 351 accessories; each has one bit for every character who can use it. The
+ *      rest of the 48 places is filled with 255.
+ * Entry: 0 weapons, 1 armour, 2 accessories.
+ * Exit: nothing; equipChoices and equipChoiceCount are set. */
+/* @implements 0x006FE5AD ff7 ListFittingEquipment */
+void ListFittingEquipment(int kind)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int itemNumber;
+    int place;
+    int count;
 
-    switch (arg0) {
+    switch (kind) {
     case 0:
-        local_8 = 0;
-        for (local_4i = local_8; local_8 < 320; local_8++) {
-            if (D_00DB181C[local_8] == 0xffff) {
+        place = 0;
+        for (count = place; place < 320; place++) {
+            if (itemStock[place] == 0xffff) {
                 continue;
             }
-            local_Cb = D_00DB181C[local_8] & 0x1ff;
-            if (local_Cb >= 128 && local_Cb < 256) {
-                local_Cb -= 128;
-                if (D_00DAFD18[local_Cb].f0E & 1 << D_00DB1818[D_00DBBA8C]) {
-                    D_00DBBC90[local_4i] = local_Cb;
-                    local_4i++;
+            itemNumber = itemStock[place] & 0x1ff;
+            if (itemNumber >= 128 && itemNumber < 256) {
+                itemNumber -= 128;
+                if (weaponTable[itemNumber].wielders & 1 << partyMembers[equipMember]) {
+                    equipChoices[count] = itemNumber;
+                    count++;
                 }
             }
         }
         break;
     case 1:
-        local_8 = 0;
-        for (local_4i = local_8; local_8 < 320; local_8++) {
-            if (D_00DB181C[local_8] == 0xffff) {
+        place = 0;
+        for (count = place; place < 320; place++) {
+            if (itemStock[place] == 0xffff) {
                 continue;
             }
-            local_Cb = D_00DB181C[local_8] & 0x1ff;
-            if (local_Cb >= 256 && local_Cb < 288) {
-                local_Cb -= 256;
-                if (D_00DAE2CA[local_Cb].f10 & 1 << D_00DB1818[D_00DBBA8C]) {
-                    D_00DBBC90[local_4i] = local_Cb;
-                    local_4i++;
+            itemNumber = itemStock[place] & 0x1ff;
+            if (itemNumber >= 256 && itemNumber < 288) {
+                itemNumber -= 256;
+                if (armorTable[itemNumber].wearers & 1 << partyMembers[equipMember]) {
+                    equipChoices[count] = itemNumber;
+                    count++;
                 }
             }
         }
         break;
     case 2:
-        local_8 = 0;
-        for (local_4i = local_8; local_8 < 320; local_8++) {
-            if (D_00DB181C[local_8] == 0xffff) {
+        place = 0;
+        for (count = place; place < 320; place++) {
+            if (itemStock[place] == 0xffff) {
                 continue;
             }
-            local_Cb = D_00DB181C[local_8] & 0x1ff;
-            if (local_Cb >= 288 && local_Cb < 352) {
-                local_Cb -= 288;
-                if (D_00DAE0D4[local_Cb].f00 & 1 << D_00DB1818[D_00DBBA8C]) {
-                    D_00DBBC90[local_4i] = local_Cb;
-                    local_4i++;
+            itemNumber = itemStock[place] & 0x1ff;
+            if (itemNumber >= 288 && itemNumber < 352) {
+                itemNumber -= 288;
+                if (accessoryUseRules[itemNumber].wearers & 1 << partyMembers[equipMember]) {
+                    equipChoices[count] = itemNumber;
+                    count++;
                 }
             }
         }
     }
-    for (D_00DBBDD4 = local_4i; local_4i < 48; local_4i++) {
-        D_00DBBC90[local_4i] = 255;
+    for (equipChoiceCount = count; count < 48; count++) {
+        equipChoices[count] = 255;
     }
 }

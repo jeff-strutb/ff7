@@ -1,466 +1,507 @@
 #include "game.h"
 
-/* @draft 0x0073A5C0 ff7 func_0073A5C0 */
+/* WHAT IT DOES: Starts DirectSound and loads the tables and the fixed effects.
+ * HOW: Keeps the two directories, reads the names of the music, the device and the options from
+ *      the registry and opens the device. The mixer is set to 44,100 samples a second, 16 bits,
+ *      stereo. Then the table of effects is read, 17 fixed effects are loaded and the five
+ *      channels are set to full volume in the middle. The first update of the changes runs
+ *      before the locks are made.
+ * Entry: directory of the effects, directory of the music, the window.
+ * Exit: returns 1 if sound can be used, else 0. */
+/* @implements 0x0073A5C0 ff7 StartSoundSystem */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0073A5C0(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, int arg2)
+int StartSoundSystem(void *effectDirectory, void *songDirectory, int window)
 {
-    u32 local_30k;
-    int local_2Cl[4];
-    int local_1Cj;
-    int local_18e;
-    s16 local_14b[2];
-    int local_10;
-    int local_Ci;
-    s16 local_8h[2];
-    s16 local_4i;
+    u32 i;
+    int deviceIdUsed[4];
+    int deviceIdAddress;
+    int myChannelNumber;
+    s16 tagAndChannels[2];
+    int sampleRate;
+    int myByteRate;
+    s16 blockAndBits[2];
+    s16 extraSize;
 
-    func_006648F0("initializing sound...\n");
-    D_00DCFAE0 = 0;
-    if (D_00DD1708) {
-        func_006648F0(D_0095917C);
+    LogText("initializing sound...\n");
+    musicPieceOneAsked = 0;
+    if (soundReady) {
+        LogText(soundAgainText);
         return 1;
     }
-    memset((char *)&D_00DD1708, 0, 0x6448);
-    memset((char *)&D_00DD15D8[0], 0, 16);
-    if (arg0) {
-        strcpy((char *)&D_00DD7A40, (char *)arg0);
+    memset(&soundReady, 0, 0x6448);
+    memset(&playedSetEffects[0], 0, 16);
+    if (effectDirectory) {
+        strcpy((char *)&soundDirectory, (const char *)effectDirectory);
     } else {
-        D_00DD7A40 = 0;
+        soundDirectory = 0;
     }
-    if (arg1) {
-        strcpy((char *)&D_00DD7AC0, (char *)arg1);
+    if (songDirectory) {
+        strcpy((char *)&musicDirectory, (const char *)songDirectory);
     } else {
-        D_00DD7AC0 = 0;
+        musicDirectory = 0;
     }
-    func_0073AB2D();
-    local_1Cj = 0;
-    if (func_0040A4AC((u8 *)(int)local_2Cl)) {
-        local_1Cj = (int)local_2Cl;
+    LoadMusicNames();
+    deviceIdAddress = 0;
+    if (ReadSoundDeviceId((u8 *)deviceIdUsed)) {
+        deviceIdAddress = (int)deviceIdUsed;
     }
-    if (func_0040A45C((int)&D_00DD7B48)) {
-        D_00DD7B4C = D_00DD7B48 & 1 ? -1 : 1;
+    if (ReadSoundOptions((int)&soundOptions)) {
+        soundPanSign = soundOptions & 1 ? -1 : 1;
     }
-    if (!func_0074052B(arg2, local_1Cj)) {
+    if (!OpenDirectSound(window, deviceIdAddress)) {
         return 0;
     }
-    func_006648F0("creating dsound primary buffer\n");
-    local_14b[0] = 1;
-    local_14b[1] = 2;
-    local_10 = 0xac44;
-    local_Ci = 0x2b110;
-    local_8h[0] = 4;
-    local_8h[1] = 16;
-    local_4i = 0;
-    D_00DD170C = func_00740632((int)local_14b);
-    if (!D_00DD170C) {
-        func_007405BE();
+    LogText("creating dsound primary buffer\n");
+    tagAndChannels[0] = 1;
+    tagAndChannels[1] = 2;
+    sampleRate = 0xac44;
+    myByteRate = 0x2b110;
+    blockAndBits[0] = 4;
+    blockAndBits[1] = 16;
+    extraSize = 0;
+    primarySoundBuffer = MakePrimarySoundBuffer((int)tagAndChannels);
+    if (!primarySoundBuffer) {
+        CloseDirectSound();
         return 0;
     }
-    func_006648F0("reading audio file\n");
-    if (func_0073C2F9()) {
-        D_00DD1708 = 1;
-        func_006648F0("loading static sounds\n");
-        for (local_30k = 0; local_30k < 17; local_30k++) {
-            func_0073BEB3(D_00959120[local_30k], 0);
+    LogText("reading audio file\n");
+    if (LoadSoundEffectTable()) {
+        soundReady = 1;
+        LogText("loading static sounds\n");
+        for (i = 0; i < 17; i++) {
+            LoadSoundEffect(fixedSoundEffects[i], 0);
         }
     } else {
-        if (D_00DD170C) {
-            func_007407C6(D_00DD170C);
-            D_00DD170C = 0;
+        if (primarySoundBuffer) {
+            ReleaseSoundBuffer(primarySoundBuffer);
+            primarySoundBuffer = 0;
         }
-        func_007405BE();
+        CloseDirectSound();
         return 0;
     }
-    D_00DD7A3C = 0;
-    D_00DD7B70 = 127;
-    D_00DD7B6C = D_00DD7B70;
-    D_00DD7B68 = 0;
-    func_0073ACD3();
-    for (local_18e = 1; local_18e <= 5; local_18e++) {
-        func_0073E607(local_18e, 64, D_00DD24A0->f04);
+    soundChangesOn = 0;
+    waveMusicTargetVolume = 127;
+    waveMusicVolume = waveMusicTargetVolume;
+    waveMusicFadeOn = 0;
+    UpdateSound();
+    for (myChannelNumber = 1; myChannelNumber <= 5; myChannelNumber++) {
+        ResetSoundChannel(myChannelNumber, 64, secondEffectFormat->samplesPerSecond);
     }
-    InitializeCriticalSection((int)D_00DD15F0);
-    InitializeCriticalSection((int)D_00DD7B50);
-    InitializeCriticalSection((int)D_00DD7B80);
-    D_00DD7B44 = 100;
-    D_00DD7B40 = 100;
-    D_00DD15E8 = 0;
-    func_006648F0("sound initialized\n");
-    func_0073F6D2();
-    return D_00DD1708;
+    InitializeCriticalSection((int)effectStreamLock);
+    InitializeCriticalSection((int)waveMusicLock);
+    InitializeCriticalSection((int)soundLoopLock);
+    effectsMasterVolume = 100;
+    waveMusicMasterVolume = 100;
+    waveMusicStopsAfterFade = 0;
+    LogText("sound initialized\n");
+    ReadWaveMusicSetting();
+    return soundReady;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073A897 ff7 func_0073A897 */
-void func_0073A897(void)
+/* WHAT IT DOES: Stops all sound and frees it.
+ * HOW: Stops both timers and frees the fixed effects and the channels' buffers. An effect that
+ *      a caller has left in memory is named in the debug output and freed. Then the formats,
+ *      the names of the music, both streams, the data file, DirectSound and the locks are given
+ *      back.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073A897 ff7 ShutDownSoundSystem */
+void ShutDownSoundSystem(void)
 {
-    int local_88e;
-    int local_84[32];
-    S_0073A897_m4 *local_4i;
+    int index;
+    int reportText[32];
+    SoundChannel *soundChannel;
 
-    if (D_00DD1708) {
-        func_0073C611();
-        func_0073C700();
-        for (local_88e = 0; (u32)local_88e < 17; local_88e++) {
-            func_0073BF7B(D_00959120[local_88e], 15);
+    if (soundReady) {
+        StopEffectStreamTimer();
+        StopWaveMusicTimer();
+        for (index = 0; (u32)index < 17; index++) {
+            UnloadSoundEffect(fixedSoundEffects[index], 15);
         }
-        for (local_88e = 0; local_88e < 5; local_88e++) {
-            local_4i = (S_0073A897_m4 *)(local_88e * 84 + (int)&D_00DD22C8[0].f00);
-            if (local_4i->f44) {
-                func_007407C6(local_4i->f44);
-                local_4i->f44 = 0;
+        for (index = 0; index < 5; index++) {
+            soundChannel = &soundChannels[index];
+            if (soundChannel->soundBuffer) {
+                ReleaseSoundBuffer(soundChannel->soundBuffer);
+                soundChannel->soundBuffer = 0;
             }
-            if (local_4i->f48) {
-                func_007407C6(local_4i->f48);
-                local_4i->f48 = 0;
-            }
-        }
-        for (local_88e = 0; local_88e < 750; local_88e++) {
-            if (D_00DD246C[local_88e].f18) {
-                func_0065F610(D_00DD246C[local_88e].f18, "C:\\lib\\src\\sound\\sound.cpp", 310);
-            }
-            if (D_00DD1710[local_88e]) {
-                sprintf((int)local_84, (int)"SOUND NOT UNLOADED: %d\n", local_88e + 1);
-                OutputDebugStringA((int)local_84);
-                func_007407C6((int *)D_00DD1710[local_88e]);
-                D_00DD1710[local_88e] = 0;
+            if (soundChannel->loopBuffer) {
+                ReleaseSoundBuffer(soundChannel->loopBuffer);
+                soundChannel->loopBuffer = 0;
             }
         }
-        for (local_88e = 0; local_88e < 98; local_88e++) {
-            if (D_00DD7674[local_88e]) {
-                func_0065F610(D_00DD7674[local_88e], "C:\\lib\\src\\sound\\sound.cpp", 323);
+        for (index = 0; index < 750; index++) {
+            if (soundEffects[index].format) {
+                FreeMemory((int)soundEffects[index].format, "C:\\lib\\src\\sound\\sound.cpp", 310);
+            }
+            if (soundEffectBuffers[index]) {
+                sprintf((int)reportText, (int)"SOUND NOT UNLOADED: %d\n", index + 1);
+                OutputDebugStringA((int)reportText);
+                ReleaseSoundBuffer((int *)soundEffectBuffers[index]);
+                soundEffectBuffers[index] = 0;
             }
         }
-        if (D_00DD78BC) {
-            func_0065F610(D_00DD78BC, "C:\\lib\\src\\sound\\sound.cpp", 327);
+        for (index = 0; index < 98; index++) {
+            if (waveMusicNameList[index]) {
+                FreeMemory(waveMusicNameList[index], "C:\\lib\\src\\sound\\sound.cpp", 323);
+            }
         }
-        func_0073CEFD((S_0073D1F1_8 *)&D_00DD797C);
-        func_0073CEFD((S_0073D1F1_8 *)&D_00DD78C0);
-        if (D_00DD170C) {
-            func_007407C6(D_00DD170C);
-            D_00DD170C = 0;
+        if (waveMusicFormat) {
+            FreeMemory(waveMusicFormat, "C:\\lib\\src\\sound\\sound.cpp", 327);
         }
-        func_0067D601(D_00DD7A34);
-        func_007405BE();
-        DeleteCriticalSection((int)D_00DD15F0);
-        DeleteCriticalSection((int)D_00DD7B50);
-        DeleteCriticalSection((int)D_00DD7B80);
-        D_00DD1708 = 0;
+        CloseSoundStream((SoundStream *)&effectStream);
+        CloseSoundStream((SoundStream *)&waveMusicStream);
+        if (primarySoundBuffer) {
+            ReleaseSoundBuffer(primarySoundBuffer);
+            primarySoundBuffer = 0;
+        }
+        CloseGameFile(soundDataFile);
+        CloseDirectSound();
+        DeleteCriticalSection((int)effectStreamLock);
+        DeleteCriticalSection((int)waveMusicLock);
+        DeleteCriticalSection((int)soundLoopLock);
+        soundReady = 0;
     }
 }
 
-/* @draft 0x0073AB2D ff7 func_0073AB2D */
+/* WHAT IT DOES: Reads the file names of the pieces of music.
+ * HOW: Reads music.idx letter by letter, one name in each line, up to 98 names. Each gets
+ *      memory of its own. A line of more than 20 letters would run over the room for it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073AB2D ff7 LoadMusicNames */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0073AB2D(void)
+void LoadMusicNames(void)
 {
-    int local_A0a[32];
-    S_00428FFC_mC *local_20d;
-    int local_1Cf;
-    int local_18n[1];
-    int local_14m[5];
+    int thePath[32];
+    GameFile *file;
+    int thisLetterCount;
+    int nameIndex[1];
+    int nameText[5];
 
-    local_18n[0] = 0;
-    local_1Cf = 0;
-    if (&D_00DD7AC0) {
-        strcpy((char *)(int)local_A0a, (char *)&D_00DD7AC0);
-        strcat((char *)(int)local_A0a, "\\music.idx");
+    nameIndex[0] = 0;
+    thisLetterCount = 0;
+    if (&musicDirectory) {
+        strcpy((char *)thePath, (const char *)&musicDirectory);
+        strcat((char *)thePath, (const char *)"\\music.idx");
     } else {
-        strcpy((char *)(int)local_A0a, "music.idx");
+        strcpy((char *)thePath, (const char *)"music.idx");
     }
-    local_20d = func_0067DB47(1, (S_00428FFC_mC *)(int)local_A0a);
-    if (local_20d) {
-        for (local_18n[0] = 0; local_18n[0] < 98; local_18n[0]++) {
-            local_1Cf = 0;
+    file = (GameFile *)OpenGameFile(1, thePath);
+    if (file) {
+        for (nameIndex[0] = 0; nameIndex[0] < 98; nameIndex[0]++) {
+            thisLetterCount = 0;
             do {
-                if (!func_0067DC07(1, (int)local_14m + local_1Cf++, (S_0067DC07_10 *)local_20d)) {
+                if (!ReadGameFilePart(1, (int)nameText + thisLetterCount++, file)) {
                     break;
                 }
-            } while (*(s8 *)((char *)local_18n + local_1Cf + 3) != 10);
-            *(u8 *)((char *)local_18n + local_1Cf + 3) = 0;
-            D_00DD7674[local_18n[0]] = (int)func_0065F871(strlen((char *)(int)local_14m) + 1, "C:\\lib\\src\\sound\\sound.cpp", 385);
-            if (D_00DD7674[local_18n[0]]) {
-                strcpy((char *)D_00DD7674[local_18n[0]], (char *)(int)local_14m);
+            } while (*(s8 *)((char *)nameIndex + thisLetterCount + 3) != 10);
+            *(u8 *)((char *)nameIndex + thisLetterCount + 3) = 0;
+            waveMusicNameList[nameIndex[0]] = (int)AllocateMemory(strlen((const char *)nameText) + 1, "C:\\lib\\src\\sound\\sound.cpp", 385);
+            if (waveMusicNameList[nameIndex[0]]) {
+                strcpy((char *)waveMusicNameList[nameIndex[0]], (const char *)nameText);
             }
         }
     }
-    func_0067D601(local_20d);
+    CloseGameFile(file);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073ACD3 ff7 func_0073ACD3 */
-void func_0073ACD3(void)
+/* WHAT IT DOES: Moves all running changes of volume, place and pitch on.
+ * HOW: Moves the fade of the MIDI music on first. For the music from a wave file and for each
+ *      channel it adds up the time since the last call and changes the value when the time is
+ *      enough for a whole step. The first call after a change was asked for only starts the
+ *      clock. At the end of a fade of the music the waiting piece starts, or the music stops
+ *      and its volume goes back to full. A channel that has faded to 0 is stopped. Channel 1
+ *      also moves the long effect. A slide of the volume also cancels the change over to the
+ *      loop if that has not happened yet.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073ACD3 ff7 UpdateSound */
+void UpdateSound(void)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    S_0073ACD3_m18 *local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int channelVolumeHere;
+    int musicVolumeNow;
+    int iHere;
+    SoundChannel *curChannel;
+    int frequency;
+    int step;
+    int now;
+    int decibels;
+    int panValue;
 
-    func_00739E17();
-    if (!D_00DD1708) {
+    UpdateMidiFade();
+    if (!soundReady) {
     } else {
-        local_Ci = GetTickCount();
-        if (D_00DD7A3C) {
-            D_00DD7A3C = 0;
-            if (D_00DD7B6C != D_00DD7B70) {
-                if (D_00DD7B68) {
-                    D_00DD7B78 += local_Ci - D_00DD7BA4;
-                    local_10 = D_00DD7B78 * D_00DD7B74 / 1000;
-                    if (local_10) {
-                        D_00DD7B78 = 0;
+        now = GetTickCount();
+        if (soundChangesOn) {
+            soundChangesOn = 0;
+            if (waveMusicVolume != waveMusicTargetVolume) {
+                if (waveMusicFadeOn) {
+                    waveMusicFadeTime += now - soundUpdateTime;
+                    step = waveMusicFadeTime * waveMusicFadeStep / 1000;
+                    if (step) {
+                        waveMusicFadeTime = 0;
                     }
-                    D_00DD7B6C += local_10;
-                    if ((local_10 < 0 && D_00DD7B6C < D_00DD7B70) || (local_10 > 0 && D_00DD7B6C > D_00DD7B70)) {
-                        D_00DD7B6C = D_00DD7B70;
+                    waveMusicVolume += step;
+                    if ((step < 0 && waveMusicVolume < waveMusicTargetVolume) || (step > 0 && waveMusicVolume > waveMusicTargetVolume)) {
+                        waveMusicVolume = waveMusicTargetVolume;
                     }
-                    if (D_00DD7B6C == D_00DD7B70) {
-                        D_00DD7B68 = 0;
-                        if (D_00DD7B7C) {
-                            func_0073DA7D(D_00DD15D4, 0);
+                    if (waveMusicVolume == waveMusicTargetVolume) {
+                        waveMusicFadeOn = 0;
+                        if (waveMusicCrossFadeOn) {
+                            PlayWaveMusic(waveMusicWaitingPiece, 0);
                         }
-                        if (D_00DD15E8) {
-                            func_0073DCAD();
-                            func_0073E829(127);
+                        if (waveMusicStopsAfterFade) {
+                            StopWaveMusic();
+                            SetWaveMusicVolume(127);
                         }
                     }
-                    local_20i = D_00DD7B40 * D_00DD7B6C / 100;
-                    local_20i = local_20i;
-                    local_8h = D_00958D20[local_20i];
-                    EnterCriticalSection((int)D_00DD7B50);
-                    if (D_00DD78C0) {
-                        func_00740A32(D_00DD78C0, local_8h);
+                    musicVolumeNow = waveMusicMasterVolume * waveMusicVolume / 100;
+                    musicVolumeNow = musicVolumeNow;
+                    decibels = soundVolumeTable[musicVolumeNow];
+                    EnterCriticalSection((int)waveMusicLock);
+                    if (waveMusicStream) {
+                        SetSoundBufferVolume(waveMusicStream, decibels);
                     }
-                    LeaveCriticalSection((int)D_00DD7B50);
+                    LeaveCriticalSection((int)waveMusicLock);
                 } else {
-                    D_00DD7B68 = 1;
+                    waveMusicFadeOn = 1;
                 }
             }
-            for (local_1Cj = 0; local_1Cj < 5; local_1Cj++) {
-                local_18e = (S_0073ACD3_m18 *)(local_1Cj * 84 + (int)&D_00DD22C8[0].f00);
-                if (local_18e->f04 != local_18e->f08) {
-                    if (local_18e->f00) {
-                        local_18e->f10 += local_Ci - D_00DD7BA4;
-                        local_10 = local_18e->f10 * local_18e->f0C / 1000;
-                        if (local_10) {
-                            local_18e->f10 = 0;
+            for (iHere = 0; iHere < 5; iHere++) {
+                curChannel = &soundChannels[iHere];
+                if (curChannel->volume != curChannel->targetVolume) {
+                    if (curChannel->isVolumeMoving) {
+                        curChannel->volumeTime += now - soundUpdateTime;
+                        step = curChannel->volumeTime * curChannel->volumeStep / 1000;
+                        if (step) {
+                            curChannel->volumeTime = 0;
                         }
-                        local_18e->f04 += local_10;
-                        if ((local_10 < 0 && local_18e->f04 < local_18e->f08) || (local_10 > 0 && local_18e->f04 > local_18e->f08)) {
-                            local_18e->f04 = local_18e->f08;
+                        curChannel->volume += step;
+                        if ((step < 0 && curChannel->volume < curChannel->targetVolume) || (step > 0 && curChannel->volume > curChannel->targetVolume)) {
+                            curChannel->volume = curChannel->targetVolume;
                         }
-                        if (local_18e->f04 == local_18e->f08) {
-                            local_18e->f00 = 0;
-                            if (!local_18e->f04) {
-                                if (local_18e->f44) {
-                                    func_007409C0(local_18e->f44);
-                                    func_00740A32(local_18e->f44, local_8h);
+                        if (curChannel->volume == curChannel->targetVolume) {
+                            curChannel->isVolumeMoving = 0;
+                            if (!curChannel->volume) {
+                                if (curChannel->soundBuffer) {
+                                    StopSoundBuffer(curChannel->soundBuffer);
+                                    SetSoundBufferVolume(curChannel->soundBuffer, decibels);
                                 }
-                                if (local_18e->f48) {
-                                    EnterCriticalSection((int)D_00DD7B80);
-                                    local_18e->f4C = 0;
-                                    func_007409C0(local_18e->f48);
-                                    LeaveCriticalSection((int)D_00DD7B80);
+                                if (curChannel->loopBuffer) {
+                                    EnterCriticalSection((int)soundLoopLock);
+                                    curChannel->isLoopWaiting = 0;
+                                    StopSoundBuffer(curChannel->loopBuffer);
+                                    LeaveCriticalSection((int)soundLoopLock);
                                 }
                             }
                         }
-                        local_24k = D_00DD7B44 * local_18e->f04 / 100;
-                        local_8h = D_00958D20[local_24k];
-                        if (local_18e->f44) {
-                            func_00740A32(local_18e->f44, local_8h);
+                        channelVolumeHere = effectsMasterVolume * curChannel->volume / 100;
+                        decibels = soundVolumeTable[channelVolumeHere];
+                        if (curChannel->soundBuffer) {
+                            SetSoundBufferVolume(curChannel->soundBuffer, decibels);
                         }
-                        if (local_18e->f48) {
-                            EnterCriticalSection((int)D_00DD7B80);
-                            local_18e->f4C = 0;
-                            func_00740A32(local_18e->f48, local_8h);
-                            LeaveCriticalSection((int)D_00DD7B80);
+                        if (curChannel->loopBuffer) {
+                            EnterCriticalSection((int)soundLoopLock);
+                            curChannel->isLoopWaiting = 0;
+                            SetSoundBufferVolume(curChannel->loopBuffer, decibels);
+                            LeaveCriticalSection((int)soundLoopLock);
                         }
-                        if (!local_1Cj) {
-                            EnterCriticalSection((int)D_00DD15F0);
-                            if (D_00DD797C) {
-                                func_00740A32(D_00DD797C, local_8h);
+                        if (!iHere) {
+                            EnterCriticalSection((int)effectStreamLock);
+                            if (effectStream) {
+                                SetSoundBufferVolume(effectStream, decibels);
                             }
-                            LeaveCriticalSection((int)D_00DD15F0);
+                            LeaveCriticalSection((int)effectStreamLock);
                         }
                     } else {
-                        local_18e->f00 = 1;
+                        curChannel->isVolumeMoving = 1;
                     }
                 }
-                if (local_18e->f18 != local_18e->f1C) {
-                    if (local_18e->f14) {
-                        local_18e->f24 += local_Ci - D_00DD7BA4;
-                        local_10 = local_18e->f24 * local_18e->f20 / 1000;
-                        if (local_10) {
-                            local_18e->f24 = 0;
+                if (curChannel->pan != curChannel->targetPan) {
+                    if (curChannel->isPanMoving) {
+                        curChannel->panTime += now - soundUpdateTime;
+                        step = curChannel->panTime * curChannel->panStep / 1000;
+                        if (step) {
+                            curChannel->panTime = 0;
                         }
-                        local_18e->f18 += local_10;
-                        if ((local_10 < 0 && local_18e->f18 < local_18e->f1C) || (local_10 > 0 && local_18e->f18 > local_18e->f1C)) {
-                            local_18e->f18 = local_18e->f1C;
+                        curChannel->pan += step;
+                        if ((step < 0 && curChannel->pan < curChannel->targetPan) || (step > 0 && curChannel->pan > curChannel->targetPan)) {
+                            curChannel->pan = curChannel->targetPan;
                         }
-                        if (local_18e->f18 == local_18e->f1C) {
-                            local_18e->f14 = 0;
+                        if (curChannel->pan == curChannel->targetPan) {
+                            curChannel->isPanMoving = 0;
                         }
-                        local_4i = D_00958F20[local_18e->f18] * D_00DD7B4C;
-                        if (local_18e->f44) {
-                            func_007409EA(local_18e->f44, local_4i);
+                        panValue = soundPanTable[curChannel->pan] * soundPanSign;
+                        if (curChannel->soundBuffer) {
+                            SetSoundBufferPan(curChannel->soundBuffer, panValue);
                         }
-                        if (!local_1Cj) {
-                            EnterCriticalSection((int)D_00DD15F0);
-                            if (D_00DD797C) {
-                                func_007409EA(D_00DD797C, local_4i);
+                        if (!iHere) {
+                            EnterCriticalSection((int)effectStreamLock);
+                            if (effectStream) {
+                                SetSoundBufferPan(effectStream, panValue);
                             }
-                            LeaveCriticalSection((int)D_00DD15F0);
+                            LeaveCriticalSection((int)effectStreamLock);
                         }
                     } else {
-                        local_18e->f14 = 1;
+                        curChannel->isPanMoving = 1;
                     }
                 }
-                if (local_18e->f2C != local_18e->f30) {
-                    if (local_18e->f28) {
-                        local_18e->f38 += local_Ci - D_00DD7BA4;
-                        local_10 = local_18e->f38 * local_18e->f34 / 1000;
-                        if (local_10) {
-                            local_18e->f38 = 0;
+                if (curChannel->pitch != curChannel->targetPitch) {
+                    if (curChannel->isPitchMoving) {
+                        curChannel->pitchTime += now - soundUpdateTime;
+                        step = curChannel->pitchTime * curChannel->pitchStep / 1000;
+                        if (step) {
+                            curChannel->pitchTime = 0;
                         }
-                        local_18e->f2C += local_10;
-                        if ((local_10 < 0 && local_18e->f2C < local_18e->f30) || (local_10 > 0 && local_18e->f2C > local_18e->f30)) {
-                            local_18e->f2C = local_18e->f30;
+                        curChannel->pitch += step;
+                        if ((step < 0 && curChannel->pitch < curChannel->targetPitch) || (step > 0 && curChannel->pitch > curChannel->targetPitch)) {
+                            curChannel->pitch = curChannel->targetPitch;
                         }
-                        if (local_18e->f2C == local_18e->f30) {
-                            local_18e->f28 = 0;
+                        if (curChannel->pitch == curChannel->targetPitch) {
+                            curChannel->isPitchMoving = 0;
                         }
-                        local_14b = func_0073E5BA(local_18e->f2C, local_18e->f3C);
-                        if (local_18e->f44) {
-                            func_00740A77(local_18e->f44, local_14b);
+                        frequency = GetPitchFrequency(curChannel->pitch, curChannel->baseFrequency);
+                        if (curChannel->soundBuffer) {
+                            SetSoundBufferFrequency(curChannel->soundBuffer, frequency);
                         }
-                        if (!local_1Cj) {
-                            EnterCriticalSection((int)D_00DD15F0);
-                            if (D_00DD797C) {
-                                func_00740A77(D_00DD797C, local_14b);
+                        if (!iHere) {
+                            EnterCriticalSection((int)effectStreamLock);
+                            if (effectStream) {
+                                SetSoundBufferFrequency(effectStream, frequency);
                             }
-                            LeaveCriticalSection((int)D_00DD15F0);
+                            LeaveCriticalSection((int)effectStreamLock);
                         }
                     } else {
-                        local_18e->f28 = 1;
+                        curChannel->isPitchMoving = 1;
                     }
                 }
-                if (local_18e->f04 != local_18e->f08 || (local_18e->f18 != local_18e->f1C || (local_18e->f2C != local_18e->f30 || D_00DD7B6C != D_00DD7B70))) {
-                    D_00DD7A3C = 1;
+                if (curChannel->volume != curChannel->targetVolume || (curChannel->pan != curChannel->targetPan || (curChannel->pitch != curChannel->targetPitch || waveMusicVolume != waveMusicTargetVolume))) {
+                    soundChangesOn = 1;
                 }
             }
         }
-        D_00DD7BA4 = local_Ci;
+        soundUpdateTime = now;
     }
 }
 
-/* @draft 0x0073B320 ff7 func_0073B320 */
-void func_0073B320(u8 arg0, int arg1, int arg2)
+/* WHAT IT DOES: Plays an effect on one of five channels, or stops the channel for effect 0.
+ * HOW: Waits until all sound sets are loaded. An effect of more than 128 KB that does not loop
+ *      is played as a long effect. A looping effect that the channel plays already is left
+ *      running; any other effect of the channel starts again from its beginning. Otherwise the
+ *      channel gets a copy of the effect's buffer if it is in memory, or loads it. If the loop
+ *      does not begin at the start of the effect, its part has a buffer of its own: the whole
+ *      effect plays once, and a timer changes over to the loop when it reaches it. That time
+ *      does not take the pitch into account. The volume a channel was set to is already scaled
+ *      by the player's volume and is scaled once more here.
+ * Entry: left to right place, number of the effect from 1 or 0, number of the channel from 1.
+ * Exit: nothing. */
+/* @implements 0x0073B320 ff7 PlaySoundOnChannel */
+void PlaySoundOnChannel(u8 pan, int effectNumber, int channelNumber)
 {
-    u32 local_20k;
-    int local_1Cl;
-    S_0073B320_m18 *local_18g;
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    S_0073B320_m4 *local_4i;
+    u32 curLoopDelay;
+    int channelVolume;
+    SoundEffect *effect;
+    int loadStartTime;
+    int isStreaming;
+    int theBufferStatus;
+    int thisEffectIndex;
+    SoundChannel *mySoundChannel;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        func_0073FDCD(15);
-        local_4i = (S_0073B320_m4 *)((arg2 - 1) * 84 + (int)&D_00DD22C8[0].f00);
-        if (D_00DD246C[arg1 - 1].f00 > 0x20000 && !D_00DD246C[arg1 - 1].f08) {
-            func_0073B7C6(arg0, arg1, 0, 0, 0);
+        WaitForSoundSet(15);
+        mySoundChannel = &soundChannels[channelNumber - 1];
+        if ((u32)soundEffects[effectNumber - 1].dataSize > 0x20000 && !soundEffects[effectNumber - 1].isLooping) {
+            PlaySoundOnChannels(pan, effectNumber, 0, 0, 0);
         }
-        if (!arg1) {
-            if (local_4i->f44) {
-                func_007409C0(local_4i->f44);
-                func_007408EA(local_4i->f44, 0);
+        if (!effectNumber) {
+            if (mySoundChannel->soundBuffer) {
+                StopSoundBuffer(mySoundChannel->soundBuffer);
+                SetSoundBufferPosition(mySoundChannel->soundBuffer, 0);
             }
-            if (local_4i->f48) {
-                EnterCriticalSection((int)D_00DD7B80);
-                local_4i->f4C = 0;
-                func_007409C0(local_4i->f48);
-                func_007408EA(local_4i->f48, 0);
-                LeaveCriticalSection((int)D_00DD7B80);
+            if (mySoundChannel->loopBuffer) {
+                EnterCriticalSection((int)soundLoopLock);
+                mySoundChannel->isLoopWaiting = 0;
+                StopSoundBuffer(mySoundChannel->loopBuffer);
+                SetSoundBufferPosition(mySoundChannel->loopBuffer, 0);
+                LeaveCriticalSection((int)soundLoopLock);
             }
-            EnterCriticalSection((int)D_00DD15F0);
-            if (D_00DD797C) {
-                func_0073C611();
-                func_0073CEFD((S_0073D1F1_8 *)&D_00DD797C);
+            EnterCriticalSection((int)effectStreamLock);
+            if (effectStream) {
+                StopEffectStreamTimer();
+                CloseSoundStream((SoundStream *)&effectStream);
             }
-            LeaveCriticalSection((int)D_00DD15F0);
-            local_4i->f08 = 127;
-            local_4i->f04 = 127;
+            LeaveCriticalSection((int)effectStreamLock);
+            mySoundChannel->targetVolume = 127;
+            mySoundChannel->volume = 127;
         } else {
-            local_8g = arg1 - 1;
-            if (local_8g < 0 || local_8g > 750) {
-            } else if (!D_00DD246C[local_8g].f00) {
+            thisEffectIndex = effectNumber - 1;
+            if (thisEffectIndex < 0 || thisEffectIndex > 750) {
+            } else if (!soundEffects[thisEffectIndex].dataSize) {
             } else {
-                if (local_4i->f40 == arg1 && local_4i->f44) {
-                    if (D_00DD246C[local_8g].f08) {
-                        ((Com9_1 *)local_4i->f44)->m9((int)&local_Ch);
-                        if (local_Ch & 1) {
+                if (mySoundChannel->effectNumber == effectNumber && mySoundChannel->soundBuffer) {
+                    if (soundEffects[thisEffectIndex].isLooping) {
+                        ((Com9_1 *)mySoundChannel->soundBuffer)->m9((int)&theBufferStatus);
+                        if (theBufferStatus & 1) {
                             return;
                         }
-                        if (local_4i->f48) {
-                            ((Com9_1 *)local_4i->f48)->m9((int)&local_Ch);
-                            if (local_Ch & 1) {
+                        if (mySoundChannel->loopBuffer) {
+                            ((Com9_1 *)mySoundChannel->loopBuffer)->m9((int)&theBufferStatus);
+                            if (theBufferStatus & 1) {
                                 return;
                             }
-                            func_007408EA(local_4i->f48, 0);
+                            SetSoundBufferPosition(mySoundChannel->loopBuffer, 0);
                         }
                     }
-                    func_007409C0(local_4i->f44);
-                    func_007408EA(local_4i->f44, 0);
+                    StopSoundBuffer(mySoundChannel->soundBuffer);
+                    SetSoundBufferPosition(mySoundChannel->soundBuffer, 0);
                 } else {
-                    if (local_4i->f44) {
-                        func_007407C6(local_4i->f44);
-                        local_4i->f44 = 0;
+                    if (mySoundChannel->soundBuffer) {
+                        ReleaseSoundBuffer(mySoundChannel->soundBuffer);
+                        mySoundChannel->soundBuffer = 0;
                     }
-                    if (local_4i->f48) {
-                        func_007407C6(local_4i->f48);
-                        local_4i->f48 = 0;
+                    if (mySoundChannel->loopBuffer) {
+                        ReleaseSoundBuffer(mySoundChannel->loopBuffer);
+                        mySoundChannel->loopBuffer = 0;
                     }
-                    if (D_00DD1710[local_8g]) {
-                        local_4i->f44 = func_00740777((int *)D_00DD1710[local_8g]);
+                    if (soundEffectBuffers[thisEffectIndex]) {
+                        mySoundChannel->soundBuffer = DuplicateSoundBuffer((int *)soundEffectBuffers[thisEffectIndex]);
                     } else {
-                        EnterCriticalSection((int)D_00DD15F0);
-                        local_10c = (int)D_00DD797C != 0;
-                        LeaveCriticalSection((int)D_00DD15F0);
-                        if (local_10c) {
+                        EnterCriticalSection((int)effectStreamLock);
+                        isStreaming = effectStream != 0;
+                        LeaveCriticalSection((int)effectStreamLock);
+                        if (isStreaming) {
                             return;
                         }
-                        local_14e = timeGetTime();
-                        func_0073BEB3(arg1, (int *)((int)local_4i + 68));
-                        if (D_00DD246C[local_8g].f10) {
-                            func_0073F816((S_0073F816_m8 *)(local_8g * 28 + (int)&D_00DD246C[0].f00), local_4i);
+                        loadStartTime = timeGetTime();
+                        LoadSoundEffect(effectNumber, (int *)((int)mySoundChannel + 68));
+                        if (soundEffects[thisEffectIndex].loopStart) {
+                            MakeSoundLoopBuffer(&soundEffects[thisEffectIndex], mySoundChannel);
                         }
                     }
-                    local_4i->f40 = arg1;
+                    mySoundChannel->effectNumber = effectNumber;
                 }
-                if (local_4i->f44) {
-                    local_4i->f3C = *(int *)((char *)D_00DD246C[local_8g].f18 + 4);
-                    func_0073E159(arg0, arg2);
-                    local_1Cl = D_00DD7B44 * D_00DD22C8[arg2 - 1].f04 / 100;
-                    func_00740A32(local_4i->f44, D_00958D20[local_1Cl]);
-                    func_00740A77(local_4i->f44, func_0073E5BA(D_00DD22C8[arg2 - 1].f2C, local_4i->f3C));
-                    local_18g = (S_0073B320_m18 *)(local_8g * 28 + (int)&D_00DD246C[0].f00);
-                    if (local_18g->f10 && local_4i->f48) {
-                        func_00740955(local_4i->f44, 0);
-                        local_20k = local_18g->f10 * 8;
-                        local_20k /= (u32)(local_18g->f18->f04 * 16) / 1000;
-                        func_00740A32(local_4i->f48, D_00958D20[local_1Cl]);
-                        func_00740A77(local_4i->f48, func_0073E5BA(D_00DD22C8[arg2 - 1].f2C, local_4i->f3C));
-                        local_4i->f4C = 1;
-                        if (!timeSetEvent(local_20k, 5, (int)func_0073F914, (int)local_4i, 0)) {
-                            func_006648F0("ERROR: could not create loop callback\n");
+                if (mySoundChannel->soundBuffer) {
+                    mySoundChannel->baseFrequency = *(int *)((char *)soundEffects[thisEffectIndex].format + 4);
+                    SetSoundChannelPan(pan, channelNumber);
+                    channelVolume = effectsMasterVolume * soundChannels[channelNumber - 1].volume / 100;
+                    SetSoundBufferVolume(mySoundChannel->soundBuffer, soundVolumeTable[channelVolume]);
+                    SetSoundBufferFrequency(mySoundChannel->soundBuffer, GetPitchFrequency(soundChannels[channelNumber - 1].pitch, mySoundChannel->baseFrequency));
+                    effect = &soundEffects[thisEffectIndex];
+                    if (effect->loopStart && mySoundChannel->loopBuffer) {
+                        PlaySoundBuffer(mySoundChannel->soundBuffer, 0);
+                        curLoopDelay = effect->loopStart * 8;
+                        curLoopDelay /= (u32)(effect->format->samplesPerSecond * 16) / 1000;
+                        SetSoundBufferVolume(mySoundChannel->loopBuffer, soundVolumeTable[channelVolume]);
+                        SetSoundBufferFrequency(mySoundChannel->loopBuffer, GetPitchFrequency(soundChannels[channelNumber - 1].pitch, mySoundChannel->baseFrequency));
+                        mySoundChannel->isLoopWaiting = 1;
+                        if (!timeSetEvent(curLoopDelay, 5, (int)StartSoundLoop, (int)mySoundChannel, 0)) {
+                            LogText("ERROR: could not create loop callback\n");
                         }
                     } else {
-                        func_00740955(local_4i->f44, D_00DD246C[local_8g].f08);
+                        PlaySoundBuffer(mySoundChannel->soundBuffer, soundEffects[thisEffectIndex].isLooping);
                     }
                 }
             }
@@ -468,602 +509,684 @@ void func_0073B320(u8 arg0, int arg1, int arg2)
     }
 }
 
-/* @draft 0x0073B7C6 ff7 func_0073B7C6 */
-void func_0073B7C6(u8 arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Plays up to four effects on the first four channels.
+ * HOW: Ends a running long effect first. With only one effect that is above 128 KB and does not
+ *      loop, a stream is opened that is filled while it plays, with the volume, place and pitch
+ *      of channel 1, whose own buffers are freed. In all other cases each effect goes to its
+ *      channel.
+ * Entry: left to right place, four numbers of effects. Without the second only the first is
+ *        played; 0 leaves out the third or the fourth.
+ * Exit: nothing. */
+/* @implements 0x0073B7C6 ff7 PlaySoundOnChannels */
+void PlaySoundOnChannels(u8 pan, int effect1, int effect2, int effect3, int effect4)
 {
-    int local_8a;
-    S_0073C78F_8 *local_4i;
+    int scaledVolume;
+    SoundStream *stream;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        func_0073C611();
-        func_0073F682();
-        if (arg2) {
-            func_0073FDCD(15);
-            func_0073B320(arg0, arg1, 1);
-            func_0073B320(arg0, arg2, 2);
-            if (arg3) {
-                func_0073B320(arg0, arg3, 3);
+        StopEffectStreamTimer();
+        CloseEffectStream();
+        if (effect2) {
+            WaitForSoundSet(15);
+            PlaySoundOnChannel(pan, effect1, 1);
+            PlaySoundOnChannel(pan, effect2, 2);
+            if (effect3) {
+                PlaySoundOnChannel(pan, effect3, 3);
             }
-            if (arg4) {
-                func_0073B320(arg0, arg4, 4);
+            if (effect4) {
+                PlaySoundOnChannel(pan, effect4, 4);
             }
-        } else if (D_00DD246C[arg1 - 1].f00 <= 0x20000) {
-            func_0073B320(arg0, arg1, 1);
-        } else if (D_00DD246C[arg1 - 1].f08) {
-            func_0073B320(arg0, arg1, 1);
-        } else if (!D_00DD246C[arg1 - 1].f00) {
+        } else if ((u32)soundEffects[effect1 - 1].dataSize <= 0x20000) {
+            PlaySoundOnChannel(pan, effect1, 1);
+        } else if (soundEffects[effect1 - 1].isLooping) {
+            PlaySoundOnChannel(pan, effect1, 1);
+        } else if (!soundEffects[effect1 - 1].dataSize) {
         } else {
-            local_4i = (S_0073C78F_8 *)&D_00DD797C;
-            if (func_0073CF83(arg1, local_4i)) {
-                D_00DD7978 = arg1;
-                func_007407C6((int *)D_00DD22C8[0].f44);
-                D_00DD22C8[0].f44 = 0;
-                func_007407C6((int *)D_00DD22C8[0].f48);
-                D_00DD22C8[0].f48 = 0;
-                D_00DD22C8[0].f3C = *(int *)((char *)D_00DD246C[arg1 - 1].f18 + 4);
-                func_00740A77(local_4i->f00, func_0073E5BA(D_00DD22C8[0].f2C, D_00DD22C8[0].f3C));
-                func_007409EA(D_00DD797C, D_00958F20[arg0] * D_00DD7B4C);
-                local_8a = D_00DD7B44 * D_00DD22C8[0].f04 / 100;
-                func_00740A32(local_4i->f00, D_00958D20[local_8a]);
-                func_00740955(local_4i->f00, 1);
-                D_00DD7990 = 1;
-                func_0073C5C4();
+            stream = (SoundStream *)&effectStream;
+            if (OpenEffectStream(effect1, stream)) {
+                streamedEffect = effect1;
+                ReleaseSoundBuffer(soundChannels[0].soundBuffer);
+                soundChannels[0].soundBuffer = 0;
+                ReleaseSoundBuffer(soundChannels[0].loopBuffer);
+                soundChannels[0].loopBuffer = 0;
+                soundChannels[0].baseFrequency = *(int *)((char *)soundEffects[effect1 - 1].format + 4);
+                SetSoundBufferFrequency(stream->soundBuffer, GetPitchFrequency(soundChannels[0].pitch, soundChannels[0].baseFrequency));
+                SetSoundBufferPan(effectStream, soundPanTable[pan] * soundPanSign);
+                scaledVolume = effectsMasterVolume * soundChannels[0].volume / 100;
+                SetSoundBufferVolume(stream->soundBuffer, soundVolumeTable[scaledVolume]);
+                PlaySoundBuffer(stream->soundBuffer, 1);
+                effectStreamPlaying = 1;
+                StartEffectStreamTimer();
             }
         }
     }
 }
 
-/* @draft 0x0073B9CA ff7 func_0073B9CA */
-void func_0073B9CA(int arg0)
+/* WHAT IT DOES: Plays an effect in the middle on the fifth channel.
+ * HOW: Loads the effect if it is not in memory, and it stays there. Menus, battles and the
+ *      world map use it for short sounds.
+ * Entry: number of the effect from 1.
+ * Exit: nothing. */
+/* @implements 0x0073B9CA ff7 PlaySoundEffect */
+void PlaySoundEffect(int effectNumber)
 {
-    int local_8a;
-    int local_4i;
+    int effectIndex;
+    int effectAddress;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        local_8a = arg0 - 1;
-        if (local_8a < 0 || local_8a > 750) {
+        effectIndex = effectNumber - 1;
+        if (effectIndex < 0 || effectIndex > 750) {
         } else {
-            local_4i = local_8a * 28 + (int)&D_00DD246C[0].f00;
-            if (!D_00DD1710[local_8a]) {
-                func_0073BEB3(arg0, 0);
+            effectAddress = effectIndex * 28 + (int)&soundEffects[0].dataSize;
+            if (!soundEffectBuffers[effectIndex]) {
+                LoadSoundEffect(effectNumber, 0);
             }
-            func_0073B320(64, arg0, 5);
+            PlaySoundOnChannel(64, effectNumber, 5);
         }
     }
 }
 
-/* @draft 0x0073BA33 ff7 func_0073BA33 */
-void func_0073BA33(void)
+/* WHAT IT DOES: Pauses every sound effect.
+ * HOW: Stops the long effect, the buffers of the five channels and the effects of the sound set
+ *      played last, each where it stands.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073BA33 ff7 PauseAllSoundEffects */
+void PauseAllSoundEffects(void)
 {
-    int local_8a;
-    int local_4i;
+    int effectIndex;
+    int i;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        func_006648F0("pause_sound\n");
-        EnterCriticalSection((int)D_00DD15F0);
-        if (D_00DD797C) {
-            D_00DD7994 = 1;
-            func_007409C0(D_00DD797C);
+        LogText("pause_sound\n");
+        EnterCriticalSection((int)effectStreamLock);
+        if (effectStream) {
+            effectStreamPaused = 1;
+            StopSoundBuffer(effectStream);
         }
-        LeaveCriticalSection((int)D_00DD15F0);
-        for (local_4i = 0; local_4i < 5; local_4i++) {
-            if (D_00DD22C8[local_4i].f44) {
-                func_007409C0((int *)D_00DD22C8[local_4i].f44);
+        LeaveCriticalSection((int)effectStreamLock);
+        for (i = 0; i < 5; i++) {
+            if (soundChannels[i].soundBuffer) {
+                StopSoundBuffer(soundChannels[i].soundBuffer);
             }
-            if (D_00DD22C8[local_4i].f48) {
-                func_007409C0((int *)D_00DD22C8[local_4i].f48);
+            if (soundChannels[i].loopBuffer) {
+                StopSoundBuffer(soundChannels[i].loopBuffer);
             }
         }
-        for (local_4i = 0; local_4i < 4; local_4i++) {
-            if (D_00DD15D8[local_4i]) {
-                local_8a = D_00DD15D8[local_4i] - 1;
-                if (D_00DD1710[local_8a] && D_00DD1710[local_8a]) {
-                    func_007409C0((int *)D_00DD1710[local_8a]);
+        for (i = 0; i < 4; i++) {
+            if (playedSetEffects[i]) {
+                effectIndex = playedSetEffects[i] - 1;
+                if (soundEffectBuffers[effectIndex] && soundEffectBuffers[effectIndex]) {
+                    StopSoundBuffer((int *)soundEffectBuffers[effectIndex]);
                 }
             }
         }
     }
 }
 
-/* @draft 0x0073BB55 ff7 func_0073BB55 */
-void func_0073BB55(void)
+/* WHAT IT DOES: Lets every paused sound effect go on.
+ * HOW: Starts the long effect and all buffers of the channels and of the last sound set that do
+ *      not stand at their beginning. For a looping effect with a loop buffer only the loop is
+ *      started, so one that was paused before its loop stays silent.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073BB55 ff7 ResumeAllSoundEffects */
+void ResumeAllSoundEffects(void)
 {
-    int local_Cb;
-    int local_8;
-    S_0073BB55_m4 *local_4i;
+    int effectIndex;
+    int i;
+    SoundStream *stream;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        func_006648F0("resume_sound ()\n");
-        EnterCriticalSection((int)D_00DD15F0);
-        local_4i = (S_0073BB55_m4 *)&D_00DD797C;
-        if (local_4i->f00) {
-            local_4i->f18 = 0;
-            func_00740955(local_4i->f00, 1);
+        LogText("resume_sound ()\n");
+        EnterCriticalSection((int)effectStreamLock);
+        stream = (SoundStream *)&effectStream;
+        if (stream->soundBuffer) {
+            stream->isPaused = 0;
+            PlaySoundBuffer(stream->soundBuffer, 1);
         }
-        LeaveCriticalSection((int)D_00DD15F0);
-        for (local_8 = 0; local_8 < 5; local_8++) {
-            if (D_00DD22C8[local_8].f44) {
-                local_Cb = D_00DD22C8[local_8].f40 - 1;
-                if (D_00DD246C[local_Cb].f08) {
-                    if (D_00DD22C8[local_8].f48) {
-                        if (func_00740918((int *)D_00DD22C8[local_8].f48)) {
-                            func_00740955((int *)D_00DD22C8[local_8].f48, 1);
+        LeaveCriticalSection((int)effectStreamLock);
+        for (i = 0; i < 5; i++) {
+            if (soundChannels[i].soundBuffer) {
+                effectIndex = soundChannels[i].effectNumber - 1;
+                if (soundEffects[effectIndex].isLooping) {
+                    if (soundChannels[i].loopBuffer) {
+                        if (GetSoundBufferPosition(soundChannels[i].loopBuffer)) {
+                            PlaySoundBuffer(soundChannels[i].loopBuffer, 1);
                         }
                     } else {
-                        if (func_00740918((int *)D_00DD22C8[local_8].f44)) {
-                            func_00740955((int *)D_00DD22C8[local_8].f44, 1);
+                        if (GetSoundBufferPosition(soundChannels[i].soundBuffer)) {
+                            PlaySoundBuffer(soundChannels[i].soundBuffer, 1);
                         }
                     }
                 } else {
-                    if (func_00740918((int *)D_00DD22C8[local_8].f44)) {
-                        func_00740955((int *)D_00DD22C8[local_8].f44, 0);
+                    if (GetSoundBufferPosition(soundChannels[i].soundBuffer)) {
+                        PlaySoundBuffer(soundChannels[i].soundBuffer, 0);
                     }
                 }
             }
         }
-        for (local_8 = 0; local_8 < 4; local_8++) {
-            if (D_00DD15D8[local_8]) {
-                local_Cb = D_00DD15D8[local_8] - 1;
-                if (D_00DD1710[local_Cb] && func_00740918((int *)D_00DD1710[local_Cb])) {
-                    func_00740955((int *)D_00DD1710[local_Cb], 0);
+        for (i = 0; i < 4; i++) {
+            if (playedSetEffects[i]) {
+                effectIndex = playedSetEffects[i] - 1;
+                if (soundEffectBuffers[effectIndex] && GetSoundBufferPosition((int *)soundEffectBuffers[effectIndex])) {
+                    PlaySoundBuffer((int *)soundEffectBuffers[effectIndex], 0);
                 }
             }
         }
     }
 }
 
-/* @draft 0x0073BD24 ff7 func_0073BD24 */
-void func_0073BD24(void)
+/* WHAT IT DOES: Stops every sound effect.
+ * HOW: Stops the timer of the long effect, the five channels and the effects of the last sound
+ *      set, and puts them back to their beginning. The channels get full volume again. Then the
+ *      long effect is closed.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073BD24 ff7 StopAllSoundEffects */
+void StopAllSoundEffects(void)
 {
-    int local_8a;
-    int local_4i;
+    int effectIndex;
+    int i;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
         return;
     }
-    func_006648F0("stop_sound\n");
-    func_0073C611();
-    for (local_4i = 0; local_4i < 5; local_4i++) {
-        if (D_00DD22C8[local_4i].f44) {
-            func_007409C0((int *)D_00DD22C8[local_4i].f44);
-            func_007408EA((int *)D_00DD22C8[local_4i].f44, 0);
+    LogText("stop_sound\n");
+    StopEffectStreamTimer();
+    for (i = 0; i < 5; i++) {
+        if (soundChannels[i].soundBuffer) {
+            StopSoundBuffer(soundChannels[i].soundBuffer);
+            SetSoundBufferPosition(soundChannels[i].soundBuffer, 0);
         }
-        if (D_00DD22C8[local_4i].f48) {
-            EnterCriticalSection((int)D_00DD7B80);
-            D_00DD22C8[local_4i].f4C = 0;
-            func_007409C0((int *)D_00DD22C8[local_4i].f48);
-            func_007408EA((int *)D_00DD22C8[local_4i].f48, 0);
-            LeaveCriticalSection((int)D_00DD7B80);
+        if (soundChannels[i].loopBuffer) {
+            EnterCriticalSection((int)soundLoopLock);
+            soundChannels[i].isLoopWaiting = 0;
+            StopSoundBuffer(soundChannels[i].loopBuffer);
+            SetSoundBufferPosition(soundChannels[i].loopBuffer, 0);
+            LeaveCriticalSection((int)soundLoopLock);
         }
-        D_00DD22C8[local_4i].f08 = 127;
-        D_00DD22C8[local_4i].f04 = 127;
+        soundChannels[i].targetVolume = 127;
+        soundChannels[i].volume = 127;
     }
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        if (D_00DD15D8[local_4i]) {
-            local_8a = D_00DD15D8[local_4i] - 1;
-            if (D_00DD1710[local_8a] && D_00DD1710[local_8a]) {
-                func_007409C0((int *)D_00DD1710[local_8a]);
-                func_007408EA((int *)D_00DD1710[local_8a], 0);
+    for (i = 0; i < 4; i++) {
+        if (playedSetEffects[i]) {
+            effectIndex = playedSetEffects[i] - 1;
+            if (soundEffectBuffers[effectIndex] && soundEffectBuffers[effectIndex]) {
+                StopSoundBuffer((int *)soundEffectBuffers[effectIndex]);
+                SetSoundBufferPosition((int *)soundEffectBuffers[effectIndex], 0);
             }
         }
     }
-    func_0073F682();
-    D_00DD7978 = 0;
+    CloseEffectStream();
+    streamedEffect = 0;
 }
 
-/* @draft 0x0073BEB3 ff7 func_0073BEB3 */
-int func_0073BEB3(int arg0, int *arg1)
+/* WHAT IT DOES: Loads an effect into a sound buffer.
+ * HOW: Does nothing if it is in memory. The number 751 is let through although there are only
+ *      750 effects.
+ * Entry: number of the effect from 1, where to put the buffer, or 0 for the list of effects in
+ *        memory.
+ * Exit: returns 1 if the effect is in memory, else 0. */
+/* @implements 0x0073BEB3 ff7 LoadSoundEffect */
+int LoadSoundEffect(int effectNumber, int *bufferResult)
 {
-    int *local_8a;
-    int local_4i;
+    int *target;
+    int effectIndex;
 
-    local_4i = arg0 - 1;
-    if (local_4i < 0 || local_4i > 750) {
+    effectIndex = effectNumber - 1;
+    if (effectIndex < 0 || effectIndex > 750) {
         return 0;
     }
-    if (!D_00DD1708) {
+    if (!soundReady) {
         return 0;
     }
-    if (D_00DD1710[local_4i]) {
+    if (soundEffectBuffers[effectIndex]) {
         return 1;
     }
-    if (!D_00DD246C[local_4i].f00) {
+    if (!soundEffects[effectIndex].dataSize) {
         return 0;
     }
-    local_8a = arg1 ? arg1 : (int *)((int)&D_00DD1710[0] + local_4i * 4);
-    func_0067DE6A((S_0067DC07_10 *)D_00DD7A34, D_00DD246C[local_4i].f04);
-    *local_8a = (int)func_0073BFE2((S_0073BFE2_8 *)(local_4i * 28 + (int)&D_00DD246C[0].f00), (S_0067DC07_10 *)D_00DD7A34);
-    return *local_8a != 0;
+    target = bufferResult ? bufferResult : (int *)((int)&soundEffectBuffers[0] + effectIndex * 4);
+    SeekGameFile(soundDataFile, soundEffects[effectIndex].filePlace);
+    *target = (int)MakeSoundEffectBuffer(&soundEffects[effectIndex], soundDataFile);
+    return *target != 0;
 }
 
-/* @draft 0x0073BF7B ff7 func_0073BF7B */
-void func_0073BF7B(int arg0, int arg1)
+/* WHAT IT DOES: Frees an effect's sound buffer.
+ * HOW: Waits until the sound set is loaded first, so that the buffer is not freed while a
+ *      thread fills it.
+ * Entry: number of the effect from 1, number of the set to wait for.
+ * Exit: nothing. */
+/* @implements 0x0073BF7B ff7 UnloadSoundEffect */
+void UnloadSoundEffect(int effectNumber, int setNumber)
 {
-    int local_4i;
+    int effectIndex;
 
-    local_4i = arg0 - 1;
-    if (local_4i < 0 || local_4i > 750) {
+    effectIndex = effectNumber - 1;
+    if (effectIndex < 0 || effectIndex > 750) {
         return;
     }
-    if (!D_00DD1708) {
+    if (!soundReady) {
         return;
     }
-    func_0073FDCD(arg1);
-    if (D_00DD1710[local_4i]) {
-        func_007407C6((int *)D_00DD1710[local_4i]);
-        D_00DD1710[local_4i] = 0;
+    WaitForSoundSet(setNumber);
+    if (soundEffectBuffers[effectIndex]) {
+        ReleaseSoundBuffer((int *)soundEffectBuffers[effectIndex]);
+        soundEffectBuffers[effectIndex] = 0;
     }
 }
 
-/* @draft 0x0073BFE2 ff7 func_0073BFE2 */
+/* WHAT IT DOES: Reads an effect from the file and unpacks it into a new sound buffer.
+ * HOW: Only the packed format is handled. For a looping effect the sound is unpacked into
+ *      memory first and only the part up to the loop's end goes into the buffer. Any other
+ *      effect is unpacked straight into the buffer.
+ * Entry: the effect, the file, which stands at its data.
+ * Exit: returns the sound buffer, or 0. */
+/* @implements 0x0073BFE2 ff7 MakeSoundEffectBuffer */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int *func_0073BFE2(S_0073BFE2_8 *arg0, S_0067DC07_10 *arg1)
+int *MakeSoundEffectBuffer(SoundEffect *effect, GameFile *dataFile)
 {
-    int local_88i;
-    int local_84g;
-    int local_80e;
-    int local_7Cf[21];
-    int local_28e[5];
-    int local_14c;
-    S_005F42BB_m4 *local_10a;
-    S_005F42BB_m4 *local_Ci;
-    int *local_8h;
-    S_005F42BB_m4 *local_4i;
+    int converterUsed;
+    int copySize;
+    int lockSizeLocal;
+    int converterHeader[21];
+    int plainFormat[5];
+    int unpackedSize;
+    MemoryBlock *lockedData;
+    MemoryBlock *source;
+    int *bufferNow;
+    MemoryBlock *plainData;
 
-    local_Ci = 0;
-    local_4i = 0;
-    if (!arg0->f00) {
+    source = 0;
+    plainData = 0;
+    if (!effect->dataSize) {
         return 0;
     }
-    switch (*arg0->f18) {
+    switch (*(u16 *)effect->format) {
     case 1:
         break;
     case 2:
-        local_Ci = func_0065F871(arg0->f00, "C:\\lib\\src\\sound\\sound.cpp", 0x4a4);
-        if (local_Ci) {
-            func_0067DC07(arg0->f00, (int)local_Ci, arg1);
-            func_00740AD0(arg0->f00, (int)arg0->f18, (S_00740AD0_10 *)(int)local_28e);
-            if (!func_00740BBE((int)&local_88i, (int)arg0->f18, (int)local_28e, 0)) {
+        source = AllocateMemory(effect->dataSize, "C:\\lib\\src\\sound\\sound.cpp", 0x4a4);
+        if (source) {
+            ReadGameFilePart(effect->dataSize, (int)source, dataFile);
+            MakePlainSoundFormat(effect->dataSize, (int)effect->format, (PlainSoundFormat *)plainFormat);
+            if (!OpenSoundConverter((int)&converterUsed, (int)effect->format, (int)plainFormat, 0)) {
             } else {
-                local_14c = func_00740B52(local_88i, arg0->f00);
-                if (!local_14c) {
+                unpackedSize = GetPlainSoundSize(converterUsed, effect->dataSize);
+                if (!unpackedSize) {
                 } else {
-                    if (arg0->f08) {
-                        local_4i = func_0065F871(local_14c, "C:\\lib\\src\\sound\\sound.cpp", 0x4b9);
-                        if (local_4i) {
-                            func_00740C98(local_88i, (S_00740C98_C *)(int)local_7Cf, local_Ci, arg0->f00, local_4i, local_14c);
-                            func_00740C36(local_88i, (int)local_7Cf, 0);
-                            func_00740CFA(local_88i, (int)local_7Cf);
-                            func_00740D21(local_88i);
+                    if (effect->isLooping) {
+                        plainData = AllocateMemory(unpackedSize, "C:\\lib\\src\\sound\\sound.cpp", 0x4b9);
+                        if (plainData) {
+                            PrepareSoundConversion(converterUsed, (SoundStream *)converterHeader, source, effect->dataSize, plainData, unpackedSize);
+                            ConvertSoundPart(converterUsed, (int)converterHeader, 0);
+                            ReleaseSoundConversion(converterUsed, (int)converterHeader);
+                            CloseSoundConverter(converterUsed);
                         }
-                        local_84g = arg0->f14;
-                        local_8h = func_00740700(local_84g, (int)local_28e);
-                        if (local_8h && func_007407F0(local_8h, local_84g, (int)&local_10a, (int)&local_80e, 0, 0, 0)) {
-                            memcpy((char *)local_10a, (char *)local_4i, local_84g);
-                            func_007408B0(local_8h, (int)local_10a, local_84g, 0, 0);
+                        copySize = effect->loopEnd;
+                        bufferNow = MakeSoundBuffer(copySize, (int)plainFormat);
+                        if (bufferNow && LockSoundBuffer(bufferNow, copySize, (int)&lockedData, (int)&lockSizeLocal, 0, 0, 0)) {
+                            memcpy(lockedData, (const void *)plainData, copySize);
+                            UnlockSoundBuffer(bufferNow, (int)lockedData, copySize, 0, 0);
                         }
                     } else {
-                        local_8h = func_00740700(local_14c, (int)local_28e);
-                        if (local_8h && func_007407F0(local_8h, local_14c, (int)&local_10a, (int)&local_80e, 0, 0, 0)) {
-                            func_00740C98(local_88i, (S_00740C98_C *)(int)local_7Cf, local_Ci, arg0->f00, local_10a, local_14c);
-                            func_00740C36(local_88i, (int)local_7Cf, 0);
-                            func_00740CFA(local_88i, (int)local_7Cf);
-                            func_00740D21(local_88i);
-                            func_007408B0(local_8h, (int)local_10a, local_14c, 0, 0);
+                        bufferNow = MakeSoundBuffer(unpackedSize, (int)plainFormat);
+                        if (bufferNow && LockSoundBuffer(bufferNow, unpackedSize, (int)&lockedData, (int)&lockSizeLocal, 0, 0, 0)) {
+                            PrepareSoundConversion(converterUsed, (SoundStream *)converterHeader, source, effect->dataSize, lockedData, unpackedSize);
+                            ConvertSoundPart(converterUsed, (int)converterHeader, 0);
+                            ReleaseSoundConversion(converterUsed, (int)converterHeader);
+                            CloseSoundConverter(converterUsed);
+                            UnlockSoundBuffer(bufferNow, (int)lockedData, unpackedSize, 0, 0);
                         }
                     }
-                    if (local_Ci) {
-                        func_0065F610((int)local_Ci, "C:\\lib\\src\\sound\\sound.cpp", 0x4e0);
+                    if (source) {
+                        FreeMemory((int)source, "C:\\lib\\src\\sound\\sound.cpp", 0x4e0);
                     }
-                    if (local_4i) {
-                        func_0065F610((int)local_4i, "C:\\lib\\src\\sound\\sound.cpp", 0x4e1);
+                    if (plainData) {
+                        FreeMemory((int)plainData, "C:\\lib\\src\\sound\\sound.cpp", 0x4e1);
                     }
-                    return local_8h;
+                    return bufferNow;
                 }
             }
         }
     }
-    if (local_Ci) {
-        func_0065F610((int)local_Ci, "C:\\lib\\src\\sound\\sound.cpp", 0x4e9);
+    if (source) {
+        FreeMemory((int)source, "C:\\lib\\src\\sound\\sound.cpp", 0x4e9);
     }
     return 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073C2F9 ff7 func_0073C2F9 */
+/* WHAT IT DOES: Reads the table of all sound effects and opens the file with their data.
+ * HOW: For each of the 750 effects audio.fmt holds 24 bytes about its place and loop, 18 bytes
+ *      of format and, for the packed kind, some more. Each format gets memory of its own.
+ *      audio.dat stays open.
+ * Entry: nothing.
+ * Exit: returns 1 if it worked, else 0. */
+/* @implements 0x0073C2F9 ff7 LoadSoundEffectTable */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0073C2F9(void)
+int LoadSoundEffectTable(void)
 {
-    S_00428FFC_mC *local_124n;
-    u16 local_120;
-    int local_11Cm;
-    int local_118j;
-    int local_114i;
-    s16 local_110f;
-    u16 local_10Cg;
-    int local_108e[32];
-    int local_88m;
-    P_00DD2484 *local_84j;
-    int local_80l[32];
+    GameFile *formatFile;
+    u16 formatStart;
+    int samplesPerSecondWord;
+    int byteRate;
+    int curBlockAndBits;
+    s16 storedExtraSizeWord;
+    u16 thisExtraSize;
+    int dataPath[32];
+    int i;
+    PackedSoundFormat *format;
+    int formatPath[32];
 
-    if (&D_00DD7A40) {
-        strcpy((char *)(int)local_80l, (char *)&D_00DD7A40);
-        strcat((char *)(int)local_80l, "\\audio.fmt");
-        strcpy((char *)(int)local_108e, (char *)&D_00DD7A40);
-        strcat((char *)(int)local_108e, "\\audio.dat");
+    if (&soundDirectory) {
+        strcpy((char *)formatPath, (const char *)&soundDirectory);
+        strcat((char *)formatPath, (const char *)"\\audio.fmt");
+        strcpy((char *)dataPath, (const char *)&soundDirectory);
+        strcat((char *)dataPath, (const char *)"\\audio.dat");
     } else {
-        strcpy((char *)(int)local_80l, "audio.fmt");
-        strcpy((char *)(int)local_108e, "audio.dat");
+        strcpy((char *)formatPath, (const char *)"audio.fmt");
+        strcpy((char *)dataPath, (const char *)"audio.dat");
     }
-    local_124n = func_0067DB47(0, (S_00428FFC_mC *)(int)local_80l);
-    if (!local_124n) {
+    formatFile = (GameFile *)OpenGameFile(0, formatPath);
+    if (!formatFile) {
         return 0;
     }
-    D_00DD7A34 = func_0067DB47(0, (S_00428FFC_mC *)(int)local_108e);
-    if (!D_00DD7A34) {
+    soundDataFile = (GameFile *)OpenGameFile(0, dataPath);
+    if (!soundDataFile) {
         return 0;
     }
-    for (local_88m = 0; local_88m < 750; local_88m++) {
-        local_10Cg = 0;
-        func_0067DC07(24, local_88m * 28 + (int)&D_00DD246C[0].f00, (S_0067DC07_10 *)local_124n);
-        func_0067DC07(18, (int)&local_120, (S_0067DC07_10 *)local_124n);
-        if (local_120 == 2) {
-            local_10Cg = local_110f;
+    for (i = 0; i < 750; i++) {
+        thisExtraSize = 0;
+        ReadGameFilePart(24, i * 28 + (int)&soundEffects[0].dataSize, formatFile);
+        ReadGameFilePart(18, (int)&formatStart, formatFile);
+        if (formatStart == 2) {
+            thisExtraSize = storedExtraSizeWord;
         }
-        local_84j = (P_00DD2484 *)func_0065F871(local_10Cg + 18, "C:\\lib\\src\\sound\\sound.cpp", 0x515);
-        if (!local_84j) {
+        format = (PackedSoundFormat *)AllocateMemory(thisExtraSize + 18, "C:\\lib\\src\\sound\\sound.cpp", 0x515);
+        if (!format) {
             return 0;
         }
-        *(Block16 *)local_84j = *(Block16 *)&local_120;
-        local_84j->f10 = local_10Cg;
-        if (local_10Cg) {
-            func_0067DC07(local_10Cg, (int)local_84j + 18, (S_0067DC07_10 *)local_124n);
+        *(Block16 *)format = *(Block16 *)&formatStart;
+        format->extraSize = thisExtraSize;
+        if (thisExtraSize) {
+            ReadGameFilePart(thisExtraSize, (int)format + 18, formatFile);
         }
-        D_00DD246C[local_88m].f18 = (int)local_84j;
+        soundEffects[i].format = format;
     }
-    func_0067D601(local_124n);
+    CloseGameFile(formatFile);
     return 1;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073C5C4 ff7 func_0073C5C4 */
-int func_0073C5C4(void)
+/* WHAT IT DOES: Starts the timer that feeds a long effect.
+ * HOW: Calls the routine every 80 milliseconds. Does nothing if the timer runs.
+ * Entry: nothing.
+ * Exit: returns 1 if the timer runs, else 0. */
+/* @implements 0x0073C5C4 ff7 StartEffectStreamTimer */
+int StartEffectStreamTimer(void)
 {
-    if (D_00DD7BA0) {
+    if (effectStreamTimerOn) {
         return 1;
     }
-    D_00DD7B9C = 0;
-    D_00DD7B98 = timeSetEvent(80, 5, (int)func_0073C63F, 0, 1);
-    D_00DD7BA0 = D_00DD7B98 != 0;
-    return D_00DD7BA0;
+    effectStreamTimerBusy = 0;
+    effectStreamTimer = timeSetEvent(80, 5, (int)RunEffectStreamTimer, 0, 1);
+    effectStreamTimerOn = effectStreamTimer != 0;
+    return effectStreamTimerOn;
 }
 
-/* @draft 0x0073C611 ff7 func_0073C611 */
-void func_0073C611(void)
+/* WHAT IT DOES: Stops the timer that feeds a long effect.
+ * HOW: Ends the timer, if there is one, and clears its marks.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073C611 ff7 StopEffectStreamTimer */
+void StopEffectStreamTimer(void)
 {
-    if (D_00DD7B98) {
-        timeKillEvent(D_00DD7B98);
-        D_00DD7B98 = 0;
+    if (effectStreamTimer) {
+        timeKillEvent(effectStreamTimer);
+        effectStreamTimer = 0;
     }
-    D_00DD7BA0 = 0;
+    effectStreamTimerOn = 0;
 }
 
-/* @draft 0x0073C63F ff7 func_0073C63F */
-void __stdcall func_0073C63F(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Feeds the long effect; the system calls it every 80 milliseconds.
+ * HOW: Leaves at once if the last call has not ended. The timer is stopped when the effect is
+ *      over or no longer open.
+ * Entry: five values of the system that are not used.
+ * Exit: nothing. */
+/* @implements 0x0073C63F ff7 RunEffectStreamTimer */
+void __stdcall RunEffectStreamTimer(int timer, int message, int user, int value1, int value2)
 {
-    if (InterlockedExchange((int)&D_00DD7B9C, 1)) {
+    if (InterlockedExchange((int)&effectStreamTimerBusy, 1)) {
     } else {
-        EnterCriticalSection((int)D_00DD15F0);
-        if (D_00DD797C) {
-            if (func_0073EB10((S_0073D1F1_8 *)&D_00DD797C)) {
-                func_0073C611();
+        EnterCriticalSection((int)effectStreamLock);
+        if (effectStream) {
+            if (FeedSoundStream((SoundStream *)&effectStream)) {
+                StopEffectStreamTimer();
             }
         } else {
-            func_0073C611();
+            StopEffectStreamTimer();
         }
-        LeaveCriticalSection((int)D_00DD15F0);
-        InterlockedExchange((int)&D_00DD7B9C, 0);
+        LeaveCriticalSection((int)effectStreamLock);
+        InterlockedExchange((int)&effectStreamTimerBusy, 0);
     }
 }
 
-/* @draft 0x0073C6A2 ff7 func_0073C6A2 */
-int func_0073C6A2(void)
+/* WHAT IT DOES: Starts the timer that feeds the music from a wave file.
+ * HOW: Asks the system for timers that are exact to 80 milliseconds and calls the routine that
+ *      often. Does nothing if the timer runs.
+ * Entry: nothing.
+ * Exit: returns 1 if the timer runs, else 0. */
+/* @implements 0x0073C6A2 ff7 StartWaveMusicTimer */
+int StartWaveMusicTimer(void)
 {
-    if (D_00DD15C8) {
+    if (waveMusicTimerOn) {
         return 1;
     }
     if (timeBeginPeriod(80) == 97) {
         return 0;
     }
-    D_00DD15C4 = 0;
-    D_00DD15C0 = timeSetEvent(80, 5, (int)func_0073C72C, 0, 1);
-    D_00DD15C8 = D_00DD15C0 != 0;
-    return D_00DD15C8;
+    waveMusicTimerBusy = 0;
+    waveMusicTimer = timeSetEvent(80, 5, (int)RunWaveMusicTimer, 0, 1);
+    waveMusicTimerOn = waveMusicTimer != 0;
+    return waveMusicTimerOn;
 }
 
-/* @draft 0x0073C700 ff7 func_0073C700 */
-void func_0073C700(void)
+/* WHAT IT DOES: Stops the timer that feeds the music from a wave file.
+ * HOW: Ends the timer and gives the timer setting back. The timer's number is not cleared, so a
+ *      second call ends it again.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073C700 ff7 StopWaveMusicTimer */
+void StopWaveMusicTimer(void)
 {
-    if (D_00DD15C0) {
-        timeKillEvent(D_00DD15C0);
+    if (waveMusicTimer) {
+        timeKillEvent(waveMusicTimer);
         timeEndPeriod(80);
     }
-    D_00DD15C8 = 0;
+    waveMusicTimerOn = 0;
 }
 
-/* @draft 0x0073C72C ff7 func_0073C72C */
-void __stdcall func_0073C72C(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Feeds the music from a wave file; the system calls it every 80 milliseconds.
+ * HOW: Leaves at once if the last call has not ended. The timer is stopped when the piece is
+ *      over or no longer open.
+ * Entry: five values of the system that are not used.
+ * Exit: nothing. */
+/* @implements 0x0073C72C ff7 RunWaveMusicTimer */
+void __stdcall RunWaveMusicTimer(int timer, int message, int user, int value1, int value2)
 {
-    if (InterlockedExchange((int)&D_00DD15C4, 1)) {
+    if (InterlockedExchange((int)&waveMusicTimerBusy, 1)) {
     } else {
-        EnterCriticalSection((int)D_00DD7B50);
-        if (D_00DD78C0) {
-            if (func_0073EB10((S_0073D1F1_8 *)&D_00DD78C0)) {
-                func_0073C700();
+        EnterCriticalSection((int)waveMusicLock);
+        if (waveMusicStream) {
+            if (FeedSoundStream((SoundStream *)&waveMusicStream)) {
+                StopWaveMusicTimer();
             }
         } else {
-            func_0073C700();
+            StopWaveMusicTimer();
         }
-        LeaveCriticalSection((int)D_00DD7B50);
-        InterlockedExchange((int)&D_00DD15C4, 0);
+        LeaveCriticalSection((int)waveMusicLock);
+        InterlockedExchange((int)&waveMusicTimerBusy, 0);
     }
 }
 
 /* WHAT IT DOES: Sets up a stream of packed sound and fills its first buffers.
- * HOW: Makes the converter and buffers for whole blocks of the packed format. A sound that
- * loops, unless its kind is 1, is unpacked at once and its loop is repeated up to the end of
- * the buffer. Any other sound gets a small buffer: three parts are read and converted now, and
- * one more is made ready. Only the packed format is handled. The test of the new sound buffer
- * looks at the record and not at the buffer, so it never fails.
+ * HOW: Makes the converter and buffers for whole blocks of the packed format; a part is about
+ *      22,050 bytes. A sound that loops, unless it is music, is unpacked at once and its loop
+ *      is repeated up to the end of the buffer. Any other sound gets a small buffer of four
+ *      parts: three parts are read and converted now, and one more is made ready. Only the
+ *      packed format is handled. The test of the new sound buffer looks at the record and not
+ *      at the buffer, so it never fails.
  * Entry: the stream, the open file.
  * Exit: returns 1 if the stream can be played, else 0. */
-/* @implements 0x0073C78F ff7 func_0073C78F */
+/* @implements 0x0073C78F ff7 PrepareSoundStream */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0073C78F(S_0073C78F_8 *arg0, S_0067DC07_10 *arg1)
+int PrepareSoundStream(SoundStream *stream, GameFile *file)
 {
-    int local_40k;
-    int local_3Ck;
-    int local_38h;
-    int local_34g;
-    int local_30d;
-    int local_2Ch;
-    int local_28c[5];
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int partBytes;
+    int index;
+    int copySize;
+    int theSpaceLeft;
+    int ownLoopSize;
+    int unpackedSize;
+    int bufferFormat[5];
+    int blockCount;
+    int oneIsReady;
+    int readCount;
+    int thisReadSize;
+    int thisFirstPartCount;
 
-    local_10a = 0;
-    local_4i = 3;
-    switch (arg0->f04->f18->f00) {
+    oneIsReady = 0;
+    thisFirstPartCount = 3;
+    switch (stream->effect->format->formatTag) {
     case 1:
         break;
     case 2:
-        func_00740AD0(arg0->f04->f00, (int)arg0->f04->f18, (S_00740AD0_10 *)(int)local_28c);
-        if (!func_00740BBE((int)arg0 + 68, (int)arg0->f04->f18, (int)local_28c, 0)) {
+        MakePlainSoundFormat(stream->effect->dataSize, (int)stream->effect->format, (PlainSoundFormat *)bufferFormat);
+        if (!OpenSoundConverter((int)stream + 68, (int)stream->effect->format, (int)bufferFormat, 0)) {
         } else {
-            local_14p = 0x5622 / arg0->f04->f18->f0C;
-            if (0x5622 % arg0->f04->f18->f0C) {
-                local_14p++;
+            blockCount = 0x5622 / stream->effect->format->blockSize;
+            if (0x5622 % stream->effect->format->blockSize) {
+                blockCount++;
             }
-            arg0->f10 = local_14p * arg0->f04->f18->f0C;
-            arg0->f0C = arg0->f10 * 4;
-            if (arg0->f08 != 1 && (arg0->f04->f08 && arg0->f04->f10)) {
-                local_30d = arg0->f04->f14 - arg0->f04->f10;
-                if (local_30d < arg0->f10) {
-                    arg0->f10 = local_30d * (arg0->f10 / local_30d);
+            stream->partSize = blockCount * stream->effect->format->blockSize;
+            stream->bufferSize = stream->partSize * 4;
+            if (stream->streamKind != 1 && (stream->effect->isLooping && stream->effect->loopStart)) {
+                ownLoopSize = stream->effect->loopEnd - stream->effect->loopStart;
+                if (ownLoopSize < stream->partSize) {
+                    stream->partSize = ownLoopSize * (stream->partSize / ownLoopSize);
                 } else {
-                    arg0->f10 = local_30d;
+                    stream->partSize = ownLoopSize;
                 }
-                arg0->f0C = arg0->f10 * 2;
-                while (arg0->f0C < arg0->f04->f14) {
-                    arg0->f0C += arg0->f10;
+                stream->bufferSize = stream->partSize * 2;
+                while (stream->bufferSize < stream->effect->loopEnd) {
+                    stream->bufferSize += stream->partSize;
                 }
-                arg0->f3C = arg0->f04->f00;
-                arg0->f04->f0C = func_0067DE01(arg1);
-                arg0->f38 = func_0065F871(arg0->f3C, "C:\\lib\\src\\sound\\sound.cpp", 0x5d6);
-                if (!arg0->f38) {
+                stream->packedSize = stream->effect->dataSize;
+                stream->effect->loopFilePlace = GetGameFilePosition(file);
+                stream->packedData = (int)AllocateMemory(stream->packedSize, "C:\\lib\\src\\sound\\sound.cpp", 0x5d6);
+                if (!stream->packedData) {
                     break;
                 } else {
-                    arg0->f40 = func_0065F871(arg0->f0C, "C:\\lib\\src\\sound\\sound.cpp", 0x5d9);
-                    if (!arg0->f40) {
+                    stream->plainData = (int)AllocateMemory(stream->bufferSize, "C:\\lib\\src\\sound\\sound.cpp", 0x5d9);
+                    if (!stream->plainData) {
                         break;
                     } else {
-                        arg0->f00 = func_00740700(arg0->f0C, (int)local_28c);
-                        if (!arg0) {
+                        stream->soundBuffer = MakeSoundBuffer(stream->bufferSize, (int)bufferFormat);
+                        if (!stream) {
                             break;
                         } else {
-                            local_10a = 1;
-                            func_00740C98(arg0->f44, (S_00740C98_C *)((int)arg0 + 72), arg0->f38, arg0->f3C, arg0->f40, arg0->f0C);
-                            local_Cj = func_0067DC07(arg0->f3C, (int)arg0->f38, arg1);
-                            func_00740C36(arg0->f44, (int)arg0 + 72, 0);
-                            func_00740CFA(arg0->f44, (int)arg0 + 72);
-                            func_00740D21(arg0->f44);
-                            func_0073D517(arg0->f40, arg0->f04->f14, arg0->f00, 0, arg0->f04->f14);
-                            arg0->f28 = arg0->f04->f14;
-                            local_34g = arg0->f0C - arg0->f28;
-                            arg0->f20 = arg0->f04->f14;
-                            while (local_34g) {
-                                local_38h = local_30d;
-                                if (local_34g < local_38h) {
-                                    local_38h = local_34g;
-                                    arg0->f20 = local_30d - local_34g;
+                            oneIsReady = 1;
+                            PrepareSoundConversion(stream->converter, (SoundStream *)((int)stream + 72), (MemoryBlock *)stream->packedData, stream->packedSize, (MemoryBlock *)stream->plainData, stream->bufferSize);
+                            readCount = ReadGameFilePart(stream->packedSize, stream->packedData, file);
+                            ConvertSoundPart(stream->converter, (int)stream + 72, 0);
+                            ReleaseSoundConversion(stream->converter, (int)stream + 72);
+                            CloseSoundConverter(stream->converter);
+                            WriteSoundBuffer((MemoryBlock *)stream->plainData, stream->effect->loopEnd, stream->soundBuffer, 0, stream->effect->loopEnd);
+                            stream->writePlace = stream->effect->loopEnd;
+                            theSpaceLeft = stream->bufferSize - stream->writePlace;
+                            stream->bytesLeft = stream->effect->loopEnd;
+                            while (theSpaceLeft) {
+                                copySize = ownLoopSize;
+                                if (theSpaceLeft < copySize) {
+                                    copySize = theSpaceLeft;
+                                    stream->bytesLeft = ownLoopSize - theSpaceLeft;
                                 }
-                                func_0073D517((S_005F42BB_m4 *)((int)arg0->f40 + arg0->f04->f10), local_38h, arg0->f00, arg0->f28, local_38h);
-                                local_34g -= local_38h;
-                                arg0->f28 += local_38h;
+                                WriteSoundBuffer((MemoryBlock *)(stream->plainData + stream->effect->loopStart), copySize, stream->soundBuffer, stream->writePlace, copySize);
+                                theSpaceLeft -= copySize;
+                                stream->writePlace += copySize;
                             }
                         }
                     }
                 }
             } else {
-                local_2Ch = func_00740B52(arg0->f44, arg0->f04->f00);
-                if (!local_2Ch) {
+                unpackedSize = GetPlainSoundSize(stream->converter, stream->effect->dataSize);
+                if (!unpackedSize) {
                 } else {
-                    arg0->f3C = func_00740B88(arg0->f44, arg0->f10);
-                    if (!arg0->f3C) {
+                    stream->packedSize = GetPackedSoundSize(stream->converter, stream->partSize);
+                    if (!stream->packedSize) {
                     } else {
-                        if (arg0->f3C > arg0->f04->f00) {
-                            arg0->f3C = arg0->f04->f00;
-                            arg0->f9C = 1;
+                        if (stream->packedSize > stream->effect->dataSize) {
+                            stream->packedSize = stream->effect->dataSize;
+                            stream->isLastPart = 1;
                         }
-                        arg0->f38 = func_0065F871(arg0->f3C, "C:\\lib\\src\\sound\\sound.cpp", 0x61e);
-                        if (!arg0->f38) {
+                        stream->packedData = (int)AllocateMemory(stream->packedSize, "C:\\lib\\src\\sound\\sound.cpp", 0x61e);
+                        if (!stream->packedData) {
                         } else {
-                            arg0->f40 = func_0065F871(arg0->f10, "C:\\lib\\src\\sound\\sound.cpp", 0x622);
-                            if (!arg0->f40) {
+                            stream->plainData = (int)AllocateMemory(stream->partSize, "C:\\lib\\src\\sound\\sound.cpp", 0x622);
+                            if (!stream->plainData) {
                             } else {
-                                arg0->f00 = func_00740700(arg0->f0C, (int)local_28c);
-                                if (arg0) {
-                                    func_00740C98(arg0->f44, (S_00740C98_C *)((int)arg0 + 72), arg0->f38, arg0->f3C, arg0->f40, arg0->f10);
-                                    if (arg0->f04->f08) {
-                                        arg0->f04->f0C = 0;
+                                stream->soundBuffer = MakeSoundBuffer(stream->bufferSize, (int)bufferFormat);
+                                if (stream) {
+                                    PrepareSoundConversion(stream->converter, (SoundStream *)((int)stream + 72), (MemoryBlock *)stream->packedData, stream->packedSize, (MemoryBlock *)stream->plainData, stream->partSize);
+                                    if (stream->effect->isLooping) {
+                                        stream->effect->loopFilePlace = 0;
                                     }
-                                    for (local_3Ck = 0; local_3Ck < local_4i; local_3Ck++) {
-                                        local_8h = arg0->f3C;
-                                        if (arg0->f20 < arg0->f3C) {
-                                            local_8h = arg0->f20;
-                                            memset((char *)((int)arg0->f38 + local_8h), 0, arg0->f3C - local_8h);
-                                            arg0->f9C = 1;
+                                    for (index = 0; index < thisFirstPartCount; index++) {
+                                        thisReadSize = stream->packedSize;
+                                        if (stream->bytesLeft < stream->packedSize) {
+                                            thisReadSize = stream->bytesLeft;
+                                            memset((void *)(stream->packedData + thisReadSize), 0, stream->packedSize - thisReadSize);
+                                            stream->isLastPart = 1;
                                         }
-                                        arg0->fA8 = func_0067DE01(arg1);
-                                        local_Cj = func_0067DC07(local_8h, (int)arg0->f38, arg1);
-                                        arg0->f20 -= local_Cj;
-                                        func_00740C36(arg0->f44, (int)arg0 + 72, 0);
-                                        local_40k = arg0->f6C;
-                                        func_0073D517(arg0->f40, local_40k, arg0->f00, arg0->f28, local_40k);
-                                        arg0->fA0 += local_40k;
-                                        arg0->f28 += local_40k;
-                                        arg0->f24 += local_40k;
-                                        if (arg0->f04->f08 && (arg0->fA0 >= arg0->f04->f10 && !arg0->f04->f0C)) {
-                                            arg0->f04->f0C = arg0->fA8;
-                                            arg0->fB0 = arg0->f04->f10 - (arg0->fA0 - local_40k);
-                                            arg0->fB4 = arg0->fA0 - local_40k;
+                                        stream->partFilePlace = GetGameFilePosition(file);
+                                        readCount = ReadGameFilePart(thisReadSize, stream->packedData, file);
+                                        stream->bytesLeft -= readCount;
+                                        ConvertSoundPart(stream->converter, (int)stream + 72, 0);
+                                        partBytes = stream->convertedSize;
+                                        WriteSoundBuffer((MemoryBlock *)stream->plainData, partBytes, stream->soundBuffer, stream->writePlace, partBytes);
+                                        stream->convertedTotal += partBytes;
+                                        stream->writePlace += partBytes;
+                                        stream->bytesToPlay += partBytes;
+                                        if (stream->effect->isLooping && (stream->convertedTotal >= stream->effect->loopStart && !stream->effect->loopFilePlace)) {
+                                            stream->effect->loopFilePlace = stream->partFilePlace;
+                                            stream->loopSkip = stream->effect->loopStart - (stream->convertedTotal - partBytes);
+                                            stream->loopPartTotal = stream->convertedTotal - partBytes;
                                         }
-                                        if (arg0->f9C) {
-                                            arg0->f1C = 1;
-                                            arg0->f24 = arg0->f28;
-                                            func_00740CFA(arg0->f44, (int)arg0 + 72);
-                                            func_00740D21(arg0->f44);
+                                        if (stream->isLastPart) {
+                                            stream->hasDataEnded = 1;
+                                            stream->bytesToPlay = stream->writePlace;
+                                            ReleaseSoundConversion(stream->converter, (int)stream + 72);
+                                            CloseSoundConverter(stream->converter);
                                             break;
                                         }
                                     }
-                                    local_8h = arg0->f3C;
-                                    if (arg0->f20 < arg0->f3C) {
-                                        local_8h = arg0->f20;
-                                        memset((char *)((int)arg0->f38 + local_8h), 0, arg0->f3C - local_8h);
-                                        arg0->f9C = 1;
+                                    thisReadSize = stream->packedSize;
+                                    if (stream->bytesLeft < stream->packedSize) {
+                                        thisReadSize = stream->bytesLeft;
+                                        memset((void *)(stream->packedData + thisReadSize), 0, stream->packedSize - thisReadSize);
+                                        stream->isLastPart = 1;
                                     }
-                                    arg0->fA8 = func_0067DE01(arg1);
-                                    local_Cj = func_0067DC07(local_8h, (int)arg0->f38, arg1);
-                                    arg0->f20 -= local_Cj;
-                                    func_00740C36(arg0->f44, (int)arg0 + 72, 0);
-                                    local_10a = 1;
+                                    stream->partFilePlace = GetGameFilePosition(file);
+                                    readCount = ReadGameFilePart(thisReadSize, stream->packedData, file);
+                                    stream->bytesLeft -= readCount;
+                                    ConvertSoundPart(stream->converter, (int)stream + 72, 0);
+                                    oneIsReady = 1;
                                 }
                             }
                         }
@@ -1072,303 +1195,332 @@ int func_0073C78F(S_0073C78F_8 *arg0, S_0067DC07_10 *arg1)
             }
         }
     }
-    return local_10a;
+    return oneIsReady;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073CEFD ff7 func_0073CEFD */
-void func_0073CEFD(S_0073D1F1_8 *arg0)
+/* WHAT IT DOES: Closes a stream of sound.
+ * HOW: Marks it as not playing and frees its sound buffer and its two pieces of memory. The
+ *      converter is left to the caller.
+ * Entry: the stream.
+ * Exit: nothing. */
+/* @implements 0x0073CEFD ff7 CloseSoundStream */
+void CloseSoundStream(SoundStream *stream)
 {
-    arg0->f14 = 0;
-    if (arg0->f00) {
-        func_007407C6(arg0->f00);
-        arg0->f00 = 0;
+    stream->isPlaying = 0;
+    if (stream->soundBuffer) {
+        ReleaseSoundBuffer(stream->soundBuffer);
+        stream->soundBuffer = 0;
     }
-    if (arg0->f38) {
-        func_0065F610((int)arg0->f38, "C:\\lib\\src\\sound\\sound.cpp", 0x692);
-        arg0->f38 = 0;
+    if (stream->packedData) {
+        FreeMemory(stream->packedData, "C:\\lib\\src\\sound\\sound.cpp", 0x692);
+        stream->packedData = 0;
     }
-    if (arg0->f40) {
-        func_0065F610((int)arg0->f40, "C:\\lib\\src\\sound\\sound.cpp", 0x698);
-        arg0->f40 = 0;
+    if (stream->plainData) {
+        FreeMemory(stream->plainData, "C:\\lib\\src\\sound\\sound.cpp", 0x698);
+        stream->plainData = 0;
     }
 }
 
-/* @draft 0x0073CF83 ff7 func_0073CF83 */
-int func_0073CF83(int arg0, S_0073C78F_8 *arg1)
+/* WHAT IT DOES: Opens a long sound effect as a stream.
+ * HOW: Clears the stream's counters, takes place, size and loop from the table of effects, goes
+ *      to its data in the file and fills the first buffers.
+ * Entry: number of the effect, 1 to 749, the stream.
+ * Exit: returns 1 if the stream can be played, else 0. */
+/* @implements 0x0073CF83 ff7 OpenEffectStream */
+int OpenEffectStream(int effectNumber, SoundStream *stream)
 {
-    int local_4i;
+    int isReady;
 
-    local_4i = 0;
-    if (arg0 > 0 && arg0 < 750) {
-        arg1->f00 = 0;
-        arg1->f04 = (S_0073D6A0_8 *)((arg0 - 1) * 28 + (int)&D_00DD246C[0].f00);
-        arg1->f1C = 0;
-        arg1->f20 = arg1->f04->f00;
-        arg1->f28 = 0;
-        arg1->f2C = 0;
-        arg1->f9C = 0;
-        arg1->f24 = 0;
-        arg1->f08 = 0;
-        arg1->f34 = 0;
-        arg1->f30 = arg1->f04->f08;
-        arg1->fAC = 0;
-        arg1->fA0 = 0;
-        arg1->f18 = 0;
-        func_0067DE6A((S_0067DC07_10 *)D_00DD7A34, arg1->f04->f04);
-        local_4i = func_0073C78F(arg1, (S_0067DC07_10 *)D_00DD7A34);
+    isReady = 0;
+    if (effectNumber > 0 && effectNumber < 750) {
+        stream->soundBuffer = 0;
+        stream->effect = &soundEffects[effectNumber - 1];
+        stream->hasDataEnded = 0;
+        stream->bytesLeft = stream->effect->dataSize;
+        stream->writePlace = 0;
+        stream->lastPlayPlace = 0;
+        stream->isLastPart = 0;
+        stream->bytesToPlay = 0;
+        stream->streamKind = 0;
+        stream->mustClose = 0;
+        stream->isLooping = stream->effect->isLooping;
+        stream->mustSkipToLoop = 0;
+        stream->convertedTotal = 0;
+        stream->isPaused = 0;
+        SeekGameFile(soundDataFile, stream->effect->filePlace);
+        isReady = PrepareSoundStream(stream, soundDataFile);
     }
-    return local_4i;
+    return isReady;
 }
 
-/* @draft 0x0073D084 ff7 func_0073D084 */
-int func_0073D084(void)
+/* WHAT IT DOES: Opens the wave file of a piece of music as a stream.
+ * HOW: Frees the format and closes the file of the last piece, opens the file whose path was
+ *      put together before, reads its head and fills the first buffers.
+ * Entry: nothing.
+ * Exit: returns 1 if the stream can be played, else 0. */
+/* @implements 0x0073D084 ff7 OpenWaveMusicStream */
+int OpenWaveMusicStream(void)
 {
-    S_0073C78F_8 *local_8a;
-    int local_4i;
+    SoundStream *stream;
+    int result;
 
-    local_4i = 0;
-    local_8a = (S_0073C78F_8 *)&D_00DD78C0;
-    if (D_00DD78BC) {
-        func_0065F610(D_00DD78BC, "C:\\lib\\src\\sound\\sound.cpp", 0x6c2);
+    result = 0;
+    stream = (SoundStream *)&waveMusicStream;
+    if (waveMusicFormat) {
+        FreeMemory(waveMusicFormat, "C:\\lib\\src\\sound\\sound.cpp", 0x6c2);
     }
-    D_00DD78BC = 0;
-    if (D_00DD7A38) {
-        func_0067D601(D_00DD7A38);
-        D_00DD7A38 = 0;
+    waveMusicFormat = 0;
+    if (waveMusicFile) {
+        CloseGameFile((void *)waveMusicFile);
+        waveMusicFile = 0;
     }
-    D_00DD7A38 = func_0067DB47(0, (S_00428FFC_mC *)D_00DD77FC);
-    if (!D_00DD7A38) {
+    waveMusicFile = (int)OpenGameFile(0, waveMusicPath);
+    if (!waveMusicFile) {
         return 0;
     }
-    local_8a->f04 = (S_0073D6A0_8 *)D_00DD78A4;
-    if (!func_0073D6A0(local_8a->f04)) {
-        func_0067D601(D_00DD7A38);
+    stream->effect = (SoundEffect *)waveMusicSound;
+    if (!ReadWaveMusicHeader(stream->effect)) {
+        CloseGameFile((void *)waveMusicFile);
         return 0;
     }
-    local_8a->f00 = 0;
-    local_8a->f1C = 0;
-    local_8a->f20 = local_8a->f04->f00;
-    local_8a->f28 = 0;
-    local_8a->f2C = 0;
-    local_8a->f9C = 0;
-    local_8a->fA0 = 0;
-    local_8a->f24 = 0;
-    local_8a->f08 = 1;
-    local_8a->f34 = 0;
-    local_8a->f30 = local_8a->f04->f08;
-    local_8a->fAC = 0;
-    local_8a->fA0 = 0;
-    local_4i = func_0073C78F(local_8a, (S_0067DC07_10 *)D_00DD7A38);
-    return local_4i;
+    stream->soundBuffer = 0;
+    stream->hasDataEnded = 0;
+    stream->bytesLeft = stream->effect->dataSize;
+    stream->writePlace = 0;
+    stream->lastPlayPlace = 0;
+    stream->isLastPart = 0;
+    stream->convertedTotal = 0;
+    stream->bytesToPlay = 0;
+    stream->streamKind = 1;
+    stream->mustClose = 0;
+    stream->isLooping = stream->effect->isLooping;
+    stream->mustSkipToLoop = 0;
+    stream->convertedTotal = 0;
+    result = PrepareSoundStream(stream, (GameFile *)waveMusicFile);
+    return result;
 }
 
 /* WHAT IT DOES: Moves a stream of packed sound on by one part.
  * HOW: Writes the part that is ready into the sound buffer. At the end of the data a looping
- * sound goes back to its loop's start in the file and leaves out what lies before it; any
- * other sound is closed. Then the next part is read and converted.
+ *      sound goes back to its loop's start in the file and leaves out what lies before it; any
+ *      other sound is closed. Then the next part is read and converted.
  * Entry: the stream, the open file.
  * Exit: returns the count of bytes written. The place in the sound buffer is moved on and goes
- * round. For the plain format the count is never set. */
-/* @implements 0x0073D1F1 ff7 func_0073D1F1 */
+ *        round. For the plain format the count is never set. */
+/* @implements 0x0073D1F1 ff7 AdvanceSoundStream */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0073D1F1(S_0073D1F1_8 *arg0, S_0067DC07_10 *arg1)
+int AdvanceSoundStream(SoundStream *stream, GameFile *file)
 {
-    S_005F42BB_m4 *local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    MemoryBlock *partData;
+    int readCountWord;
+    int bytesToRead;
+    int newBytes;
+    int writtenBytes;
 
-    switch (*arg0->f04->f18) {
+    switch (*(u16 *)stream->effect->format) {
     case 1:
         break;
     case 2:
-        local_14i = arg0->f40;
-        local_8f = arg0->f6C;
-        local_4i = local_8f;
-        arg0->fA0 += local_8f;
-        if (!arg0->f04->f0C && arg0->fA0 >= arg0->f04->f10) {
-            arg0->f04->f0C = arg0->fA8;
-            arg0->fB0 = arg0->f04->f10 - (arg0->fA0 - local_8f);
-            arg0->fB4 = arg0->fA0 - local_8f;
+        partData = (MemoryBlock *)stream->plainData;
+        newBytes = stream->convertedSize;
+        writtenBytes = newBytes;
+        stream->convertedTotal += newBytes;
+        if (!stream->effect->loopFilePlace && stream->convertedTotal >= stream->effect->loopStart) {
+            stream->effect->loopFilePlace = stream->partFilePlace;
+            stream->loopSkip = stream->effect->loopStart - (stream->convertedTotal - newBytes);
+            stream->loopPartTotal = stream->convertedTotal - newBytes;
         }
-        if (arg0->f30) {
-            if (arg0->f9C) {
-                local_4i = arg0->f04->f14 - (arg0->fA0 - local_8f);
+        if (stream->isLooping) {
+            if (stream->isLastPart) {
+                writtenBytes = stream->effect->loopEnd - (stream->convertedTotal - newBytes);
             }
-            if (arg0->fAC) {
-                local_4i = local_8f - arg0->fB0;
-                *(int *)&local_14i += arg0->fB0;
-                arg0->fAC = 0;
+            if (stream->mustSkipToLoop) {
+                writtenBytes = newBytes - stream->loopSkip;
+                *(int *)&partData += stream->loopSkip;
+                stream->mustSkipToLoop = 0;
             }
         }
-        func_0073D517(local_14i, local_8f, arg0->f00, arg0->f28, local_4i);
-        arg0->f24 += local_4i;
-        if (arg0->f9C) {
-            func_00740CFA(arg0->f44, (int)arg0 + 72);
-            if (arg0->f30) {
-                func_0067DE6A(arg1, arg0->f04->f0C);
-                arg0->f20 = arg0->f04->f00 - (arg0->f04->f0C - arg0->f04->f04);
-                arg0->f9C = 0;
-                arg0->fA0 = arg0->fB4;
-                arg0->fAC = 1;
-                func_00740C98(arg0->f44, (S_00740C98_C *)((int)arg0 + 72), arg0->f38, arg0->f3C, arg0->f40, arg0->f10);
+        WriteSoundBuffer(partData, newBytes, stream->soundBuffer, stream->writePlace, writtenBytes);
+        stream->bytesToPlay += writtenBytes;
+        if (stream->isLastPart) {
+            ReleaseSoundConversion(stream->converter, (int)stream + 72);
+            if (stream->isLooping) {
+                SeekGameFile(file, stream->effect->loopFilePlace);
+                stream->bytesLeft = stream->effect->dataSize - (stream->effect->loopFilePlace - stream->effect->filePlace);
+                stream->isLastPart = 0;
+                stream->convertedTotal = stream->loopPartTotal;
+                stream->mustSkipToLoop = 1;
+                PrepareSoundConversion(stream->converter, (SoundStream *)((int)stream + 72), (MemoryBlock *)stream->packedData, stream->packedSize, (MemoryBlock *)stream->plainData, stream->partSize);
             } else {
-                func_00740D21(arg0->f44);
-                arg0->f1C = 1;
+                CloseSoundConverter(stream->converter);
+                stream->hasDataEnded = 1;
                 break;
             }
         }
-        local_Cf = arg0->f3C;
-        if (arg0->f20 < arg0->f3C) {
-            local_Cf = arg0->f20;
-            memset((char *)((int)arg0->f38 + local_Cf), 0, arg0->f3C - local_Cf);
+        bytesToRead = stream->packedSize;
+        if (stream->bytesLeft < stream->packedSize) {
+            bytesToRead = stream->bytesLeft;
+            memset((void *)(stream->packedData + bytesToRead), 0, stream->packedSize - bytesToRead);
         }
-        arg0->fA8 = func_0067DE01(arg1);
-        local_10d = func_0067DC07(local_Cf, (int)arg0->f38, arg1);
-        arg0->f20 -= local_10d;
-        if (!arg0->f20) {
-            arg0->f9C = 1;
+        stream->partFilePlace = GetGameFilePosition(file);
+        readCountWord = ReadGameFilePart(bytesToRead, stream->packedData, file);
+        stream->bytesLeft -= readCountWord;
+        if (!stream->bytesLeft) {
+            stream->isLastPart = 1;
         }
-        func_00740C36(arg0->f44, (int)arg0 + 72, 0);
+        ConvertSoundPart(stream->converter, (int)stream + 72, 0);
     }
-    arg0->f28 += local_4i;
-    if (arg0->f28 >= arg0->f0C) {
-        arg0->f28 -= arg0->f0C;
+    stream->writePlace += writtenBytes;
+    if (stream->writePlace >= stream->bufferSize) {
+        stream->writePlace -= stream->bufferSize;
     }
-    return local_4i;
+    return writtenBytes;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073D517 ff7 func_0073D517 */
+/* WHAT IT DOES: Copies sound into a sound buffer and fills the rest of the part with silence.
+ * HOW: Locks the part, which comes back as two pieces if it goes over the buffer's end, and
+ *      copies the data into both. If the data ends inside the first of two pieces the sizes go
+ *      wrong; that case is not caught.
+ * Entry: the data, its size, the sound buffer, the start in it, the number of bytes to write.
+ * Exit: nothing. */
+/* @implements 0x0073D517 ff7 WriteSoundBuffer */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0073D517(S_005F42BB_m4 *arg0, int arg1, int *arg2, int arg3, int arg4)
+void WriteSoundBuffer(MemoryBlock *source, int sourceSize, int *buffer, int start, int writeSize)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int address2;
+    int address1Now;
+    int size2;
+    int size1;
 
-    if (!arg1 && !arg4) {
+    if (!sourceSize && !writeSize) {
     } else {
-        if (!func_00740F2D(((Com11_7 *)arg2)->m11(arg3, arg4, (int)&local_Cd, (int)&local_4i, (int)&local_10i, (int)&local_8e, 0), "C:\\lib\\src\\sound\\sound.cpp", 0x773)) {
+        if (!CheckDirectSoundResult(((Com11_7 *)buffer)->m11(start, writeSize, (int)&address1Now, (int)&size1, (int)&address2, (int)&size2, 0), "C:\\lib\\src\\sound\\sound.cpp", 0x773)) {
         } else {
-            if (arg1 < arg4) {
-                if (local_4i >= arg4) {
-                    memcpy((char *)local_Cd, (char *)arg0, arg1);
-                    memset((char *)(local_Cd + arg1), 0, arg4 - arg1);
-                    if (local_10i) {
-                        memset((char *)local_10i, 0, local_8e);
+            if (sourceSize < writeSize) {
+                if (size1 >= writeSize) {
+                    memcpy((void *)address1Now, (const void *)source, sourceSize);
+                    memset((void *)(address1Now + sourceSize), 0, writeSize - sourceSize);
+                    if (address2) {
+                        memset((void *)address2, 0, size2);
                     }
                 } else {
-                    memcpy((char *)local_Cd, (char *)arg0, local_4i);
-                    if (local_10i) {
-                        memcpy((char *)local_10i, (char *)((int)arg0 + local_4i), arg1 - local_4i);
-                        memset((char *)(local_10i + (arg1 - local_4i)), 0, arg4 - arg1);
+                    memcpy((void *)address1Now, (const void *)source, size1);
+                    if (address2) {
+                        memcpy((void *)address2, (const void *)((int)source + size1), sourceSize - size1);
+                        memset((void *)(address2 + (sourceSize - size1)), 0, writeSize - sourceSize);
                     }
                 }
             } else {
-                memcpy((char *)local_Cd, (char *)arg0, local_4i);
-                if (local_10i) {
-                    memcpy((char *)local_10i, (char *)((int)arg0 + local_4i), local_8e);
+                memcpy((void *)address1Now, (const void *)source, size1);
+                if (address2) {
+                    memcpy((void *)address2, (const void *)((int)source + size1), size2);
                 }
             }
-            func_00740F2D(((Com19_4 *)arg2)->m19(local_Cd, local_4i, local_10i, local_8e), "C:\\lib\\src\\sound\\sound.cpp", 0x791);
+            CheckDirectSoundResult(((Com19_4 *)buffer)->m19(address1Now, size1, address2, size2), "C:\\lib\\src\\sound\\sound.cpp", 0x791);
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073D6A0 ff7 func_0073D6A0 */
-int func_0073D6A0(S_0073D6A0_8 *arg0)
+/* WHAT IT DOES: Reads the head of a piece's wave file.
+ * HOW: Looks for the marks of a wave file and its format. For the packed kind the extra bytes
+ *      of the format are read too, and the chunk that follows is read past. Then it keeps place
+ *      and size of the data and goes through the chunks behind it for the one with the loop.
+ *      The loop's samples become bytes: for the packed kind of the unpacked sound, two bytes
+ *      for each channel. At the end the file stands at its data.
+ * Entry: the record that is filled.
+ * Exit: returns 1 if the file can be played, else 0. */
+/* @implements 0x0073D6A0 ff7 ReadWaveMusicHeader */
+int ReadWaveMusicHeader(SoundEffect *soundArg)
 {
-    int local_2C;
-    int local_28h;
-    u16 local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    u16 local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    S_0073D6A0_m4 *local_4i;
+    int sampleBytesHeld;
+    int fileSize;
+    u16 extraBytes;
+    int fileMark;
+    int chunkId;
+    int chunkSize;
+    u16 thisFormatTag;
+    int theSampleRate;
+    int myByteRate;
+    int blockAndBits;
+    WaveLoopChunk *chunkData;
 
-    local_24f = 0;
-    local_4i = 0;
-    if (D_00DD7A38) {
-        func_0067DC07(4, (int)&local_20g, (S_0067DC07_10 *)D_00DD7A38);
-        if (local_20g != 0x46464952) {
+    extraBytes = 0;
+    chunkData = 0;
+    if (waveMusicFile) {
+        ReadGameFilePart(4, (int)&fileMark, (GameFile *)waveMusicFile);
+        if (fileMark != 0x46464952) {
             return 0;
         }
-        func_0067DC07(4, (int)&local_28h, (S_0067DC07_10 *)D_00DD7A38);
-        local_28h += 4;
-        func_0067DC07(4, (int)&local_20g, (S_0067DC07_10 *)D_00DD7A38);
-        if (local_20g != 0x45564157) {
+        ReadGameFilePart(4, (int)&fileSize, (GameFile *)waveMusicFile);
+        fileSize += 4;
+        ReadGameFilePart(4, (int)&fileMark, (GameFile *)waveMusicFile);
+        if (fileMark != 0x45564157) {
             return 0;
         }
-        func_0067DC07(4, (int)&local_1Ch, (S_0067DC07_10 *)D_00DD7A38);
-        if (local_1Ch != 0x20746d66) {
+        ReadGameFilePart(4, (int)&chunkId, (GameFile *)waveMusicFile);
+        if (chunkId != 0x20746d66) {
             return 0;
         }
-        func_0067DC07(4, (int)&local_18b, (S_0067DC07_10 *)D_00DD7A38);
-        func_0067DC07(16, (int)&local_14p, (S_0067DC07_10 *)D_00DD7A38);
-        switch (local_14p) {
+        ReadGameFilePart(4, (int)&chunkSize, (GameFile *)waveMusicFile);
+        ReadGameFilePart(16, (int)&thisFormatTag, (GameFile *)waveMusicFile);
+        switch (thisFormatTag) {
         case 1:
-            arg0->f18 = (S_0073D6A0_8_18 *)func_0065F871(18, "C:\\lib\\src\\sound\\sound.cpp", 0x7b4);
-            if (arg0->f18) {
+            soundArg->format = (PackedSoundFormat *)AllocateMemory(18, "C:\\lib\\src\\sound\\sound.cpp", 0x7b4);
+            if (soundArg->format) {
                 break;
             }
             return 0;
         case 2:
-            func_0067DC07(2, (int)&local_24f, (S_0067DC07_10 *)D_00DD7A38);
-            arg0->f18 = (S_0073D6A0_8_18 *)func_0065F871(local_24f + 18, "C:\\lib\\src\\sound\\sound.cpp", 0x7bb);
-            if (!arg0->f18) {
+            ReadGameFilePart(2, (int)&extraBytes, (GameFile *)waveMusicFile);
+            soundArg->format = (PackedSoundFormat *)AllocateMemory(extraBytes + 18, "C:\\lib\\src\\sound\\sound.cpp", 0x7bb);
+            if (!soundArg->format) {
                 return 0;
             }
-            arg0->f18->f10 = local_24f;
-            func_0067DC07(local_24f, (int)arg0->f18 + 18, (S_0067DC07_10 *)D_00DD7A38);
-            func_0067DC07(4, (int)&local_1Ch, (S_0067DC07_10 *)D_00DD7A38);
-            func_0067DC07(4, (int)&local_18b, (S_0067DC07_10 *)D_00DD7A38);
-            local_4i = (S_0073D6A0_m4 *)func_0065F871(local_18b, "C:\\lib\\src\\sound\\sound.cpp", 0x7c2);
-            if (local_4i) {
-                func_0067DC07(local_18b, (int)local_4i, (S_0067DC07_10 *)D_00DD7A38);
+            soundArg->format->extraSize = extraBytes;
+            ReadGameFilePart(extraBytes, (int)soundArg->format + 18, (GameFile *)waveMusicFile);
+            ReadGameFilePart(4, (int)&chunkId, (GameFile *)waveMusicFile);
+            ReadGameFilePart(4, (int)&chunkSize, (GameFile *)waveMusicFile);
+            chunkData = (WaveLoopChunk *)AllocateMemory(chunkSize, "C:\\lib\\src\\sound\\sound.cpp", 0x7c2);
+            if (chunkData) {
+                ReadGameFilePart(chunkSize, (int)chunkData, (GameFile *)waveMusicFile);
             }
-            func_0065F610((int)local_4i, "C:\\lib\\src\\sound\\sound.cpp", 0x7c6);
+            FreeMemory((int)chunkData, "C:\\lib\\src\\sound\\sound.cpp", 0x7c6);
         }
-        *(Block16 *)arg0->f18 = *(Block16 *)&local_14p;
-        func_0067DC07(4, (int)&local_1Ch, (S_0067DC07_10 *)D_00DD7A38);
-        if (local_1Ch != 0x61746164) {
+        *(Block16 *)soundArg->format = *(Block16 *)&thisFormatTag;
+        ReadGameFilePart(4, (int)&chunkId, (GameFile *)waveMusicFile);
+        if (chunkId != 0x61746164) {
             return 0;
         }
-        func_0067DC07(4, (int)&local_18b, (S_0067DC07_10 *)D_00DD7A38);
-        arg0->f00 = local_18b;
-        arg0->f04 = func_0067DE01((S_0067DC07_10 *)D_00DD7A38);
-        func_0067DE6A((S_0067DC07_10 *)D_00DD7A38, arg0->f04 + local_18b);
-        arg0->f08 = 0;
-        while (func_0067DC07(4, (int)&local_1Ch, (S_0067DC07_10 *)D_00DD7A38)) {
-            func_0067DC07(4, (int)&local_18b, (S_0067DC07_10 *)D_00DD7A38);
-            local_4i = (S_0073D6A0_m4 *)func_0065F871(local_18b, "C:\\lib\\src\\sound\\sound.cpp", 0x7d8);
-            func_0067DC07(local_18b, (int)local_4i, (S_0067DC07_10 *)D_00DD7A38);
-            if (local_1Ch == 0x6c706d73) {
-                arg0->f08 = 1;
-                arg0->f0C = local_4i->f2C;
-                arg0->f14 = local_4i->f30;
-                switch (arg0->f18->f00) {
+        ReadGameFilePart(4, (int)&chunkSize, (GameFile *)waveMusicFile);
+        soundArg->dataSize = chunkSize;
+        soundArg->filePlace = GetGameFilePosition((GameFile *)waveMusicFile);
+        SeekGameFile((GameFile *)waveMusicFile, soundArg->filePlace + chunkSize);
+        soundArg->isLooping = 0;
+        while (ReadGameFilePart(4, (int)&chunkId, (GameFile *)waveMusicFile)) {
+            ReadGameFilePart(4, (int)&chunkSize, (GameFile *)waveMusicFile);
+            chunkData = (WaveLoopChunk *)AllocateMemory(chunkSize, "C:\\lib\\src\\sound\\sound.cpp", 0x7d8);
+            ReadGameFilePart(chunkSize, (int)chunkData, (GameFile *)waveMusicFile);
+            if (chunkId == 0x6c706d73) {
+                soundArg->isLooping = 1;
+                soundArg->loopFilePlace = chunkData->loopStart;
+                soundArg->loopEnd = chunkData->loopEnd;
+                switch (soundArg->format->formatTag) {
                 case 1:
-                    arg0->f0C = arg0->f18->f0C * arg0->f0C;
+                    soundArg->loopFilePlace = soundArg->format->blockSize * soundArg->loopFilePlace;
                     break;
                 case 2:
-                    local_2C = arg0->f18->f02 * 2;
-                    arg0->f10 = arg0->f0C * local_2C;
-                    arg0->f14 *= local_2C;
-                    arg0->f0C = 0;
+                    sampleBytesHeld = soundArg->format->channelCount * 2;
+                    soundArg->loopStart = soundArg->loopFilePlace * sampleBytesHeld;
+                    soundArg->loopEnd *= sampleBytesHeld;
+                    soundArg->loopFilePlace = 0;
                 }
             }
-            func_0065F610((int)local_4i, "C:\\lib\\src\\sound\\sound.cpp", 0x7f1);
+            FreeMemory((int)chunkData, "C:\\lib\\src\\sound\\sound.cpp", 0x7f1);
         }
-        func_0067DE6A((S_0067DC07_10 *)D_00DD7A38, arg0->f04);
+        SeekGameFile((GameFile *)waveMusicFile, soundArg->filePlace);
         return 1;
     }
     return 0;
@@ -1376,437 +1528,532 @@ int func_0073D6A0(S_0073D6A0_8 *arg0)
 
 /* WHAT IT DOES: Plays a piece of music from a wave file.
  * HOW: Leaves at once if sound is off, the number is not 1 to 98, or the piece is already
- * playing. Pieces 1 and 2 are the same music, so one does not take the other's place. The
- * running music is stopped, the file's path is put together and opened, the volume is set and
- * the stream started.
+ *      playing. Pieces 1 and 2 are the same music, so one does not take the other's place. The
+ *      running music is stopped, the file's path is put together and opened, the volume is set
+ *      and the stream started. In a cross fade the volume then comes up to full.
  * Entry: number of the piece, one value that is not used.
  * Exit: the piece plays, or its stream is closed again. */
-/* @implements 0x0073DA7D ff7 func_0073DA7D */
+/* @implements 0x0073DA7D ff7 PlayWaveMusic */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0073DA7D(int arg0, int arg1)
+void PlayWaveMusic(int pieceNumber, int option)
 {
-    int local_4i;
+    int scaledVolume;
 
-    if (!D_00DD1708 || (arg0 > 98 || arg0 <= 0)) {
+    if (!soundReady || (pieceNumber > 98 || pieceNumber <= 0)) {
         return;
     }
-    switch (arg0) {
+    switch (pieceNumber) {
     case 1:
-        D_00DCFAE0 = 1;
-        if (D_00DD78D4 && D_00DD78A0 == 2) {
+        musicPieceOneAsked = 1;
+        if (waveMusicPlaying && waveMusicPiece == 2) {
             return;
         }
         break;
     case 2:
-        if (D_00DD78D4 && D_00DD78A0 == 1) {
+        if (waveMusicPlaying && waveMusicPiece == 1) {
             return;
         }
     }
-    if (D_00DD78D4 && D_00DD78A0 == arg0) {
-        func_006648F0("song is already playing...\n");
+    if (waveMusicPlaying && waveMusicPiece == pieceNumber) {
+        LogText("song is already playing...\n");
     } else {
-        func_0073C700();
-        func_0073F6AA();
-        D_00DD78A0 = arg0;
-        if (!D_00DD7670[arg0]) {
+        StopWaveMusicTimer();
+        CloseWaveMusicStream();
+        waveMusicPiece = pieceNumber;
+        if (!waveMusicNames[pieceNumber]) {
             return;
         }
-        if (&D_00DD7AC0) {
-            strcpy(D_00DD77FC, (char *)&D_00DD7AC0);
-            strcat(D_00DD77FC, "\\");
-            strcat(D_00DD77FC, (char *)D_00DD7670[arg0]);
+        if (&musicDirectory) {
+            strcpy(waveMusicPath, (const char *)&musicDirectory);
+            strcat(waveMusicPath, (const char *)"\\");
+            strcat(waveMusicPath, (const char *)waveMusicNames[pieceNumber]);
         } else {
-            strcpy(D_00DD77FC, (char *)D_00DD7670[arg0]);
+            strcpy(waveMusicPath, (const char *)waveMusicNames[pieceNumber]);
         }
-        strcat(D_00DD77FC, ".wav");
-        if (func_0073D084()) {
-            D_00DD15E8 = 0;
-            local_4i = D_00DD7B40 * D_00DD7B6C / 100;
-            local_4i = local_4i;
-            func_00740A32(D_00DD78C0, D_00958D20[local_4i]);
-            D_00DD78D4 = 1;
-            if (D_00DD7B7C) {
-                D_00DD7B7C = 0;
-                func_0073E910(127, D_00DD15D0);
+        strcat(waveMusicPath, (const char *)".wav");
+        if (OpenWaveMusicStream()) {
+            waveMusicStopsAfterFade = 0;
+            scaledVolume = waveMusicMasterVolume * waveMusicVolume / 100;
+            scaledVolume = scaledVolume;
+            SetSoundBufferVolume(waveMusicStream, soundVolumeTable[scaledVolume]);
+            waveMusicPlaying = 1;
+            if (waveMusicCrossFadeOn) {
+                waveMusicCrossFadeOn = 0;
+                FadeWaveMusicVolumeTo(127, waveMusicCrossFadeTime);
             }
-            func_00740955(D_00DD78C0, 1);
-            func_0073C6A2();
+            PlaySoundBuffer(waveMusicStream, 1);
+            StartWaveMusicTimer();
         } else {
-            func_0073CEFD((S_0073D1F1_8 *)&D_00DD78C0);
+            CloseSoundStream((SoundStream *)&waveMusicStream);
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073DCAD ff7 func_0073DCAD */
-void func_0073DCAD(void)
+/* WHAT IT DOES: Stops the music from a wave file.
+ * HOW: Stops the timer, closes the stream and the file and drops a fade's plans for a new piece
+ *      or a stop.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073DCAD ff7 StopWaveMusic */
+void StopWaveMusic(void)
 {
-    if (!D_00DD1708) {
+    if (!soundReady) {
         return;
     }
-    func_0073C700();
-    func_0073F6AA();
-    D_00DD7B7C = 0;
-    D_00DD15E8 = 0;
-    if (D_00DD7A38) {
-        func_0067D601(D_00DD7A38);
-        D_00DD7A38 = 0;
+    StopWaveMusicTimer();
+    CloseWaveMusicStream();
+    waveMusicCrossFadeOn = 0;
+    waveMusicStopsAfterFade = 0;
+    if (waveMusicFile) {
+        CloseGameFile((void *)waveMusicFile);
+        waveMusicFile = 0;
     }
 }
 
-/* @draft 0x0073DCFC ff7 func_0073DCFC */
-int func_0073DCFC(void)
+/* WHAT IT DOES: Tells whether music from a wave file is running.
+ * HOW: Returns the mark inside the stream. A paused piece still counts.
+ * Entry: nothing.
+ * Exit: returns 1 or 0. */
+/* @implements 0x0073DCFC ff7 IsWaveMusicPlaying */
+int IsWaveMusicPlaying(void)
 {
-    if (!D_00DD1708) {
+    if (!soundReady) {
         return 0;
     }
-    return D_00DD78D4;
+    return waveMusicPlaying;
 }
 
-/* @draft 0x0073DD13 ff7 func_0073DD13 */
-void func_0073DD13(void)
+/* WHAT IT DOES: Pauses the music from a wave file.
+ * HOW: Sets the mark that keeps the timer from feeding it and stops the buffer where it stands.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073DD13 ff7 PauseWaveMusic */
+void PauseWaveMusic(void)
 {
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        EnterCriticalSection((int)D_00DD7B50);
-        if (D_00DD78C0) {
-            D_00DD78D8 = 1;
-            func_007409C0(D_00DD78C0);
+        EnterCriticalSection((int)waveMusicLock);
+        if (waveMusicStream) {
+            waveMusicPaused = 1;
+            StopSoundBuffer(waveMusicStream);
         }
-        LeaveCriticalSection((int)D_00DD7B50);
+        LeaveCriticalSection((int)waveMusicLock);
     }
 }
 
-/* @draft 0x0073DD5A ff7 func_0073DD5A */
-void func_0073DD5A(void)
+/* WHAT IT DOES: Lets paused music from a wave file go on.
+ * HOW: Plays the buffer on and clears the mark.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073DD5A ff7 ResumeWaveMusic */
+void ResumeWaveMusic(void)
 {
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        EnterCriticalSection((int)D_00DD7B50);
-        if (D_00DD78C0) {
-            func_00740955(D_00DD78C0, 1);
-            D_00DD78D8 = 0;
+        EnterCriticalSection((int)waveMusicLock);
+        if (waveMusicStream) {
+            PlaySoundBuffer(waveMusicStream, 1);
+            waveMusicPaused = 0;
         }
-        LeaveCriticalSection((int)D_00DD7B50);
+        LeaveCriticalSection((int)waveMusicLock);
     }
 }
 
-/* @draft 0x0073DDA3 ff7 func_0073DDA3 */
-void func_0073DDA3(u8 arg0)
+/* WHAT IT DOES: Sets the volume of all sound channels.
+ * HOW: Goes through the five channels.
+ * Entry: the volume, 0 to 127.
+ * Exit: nothing. */
+/* @implements 0x0073DDA3 ff7 SetAllChannelVolumes */
+void SetAllChannelVolumes(u8 volume)
 {
-    int local_4i;
+    int channelNumber;
 
-    for (local_4i = 1; local_4i <= 5; local_4i++) {
-        func_0073DE0B(arg0, local_4i);
+    for (channelNumber = 1; channelNumber <= 5; channelNumber++) {
+        SetSoundChannelVolume(volume, channelNumber);
     }
 }
 
-/* @draft 0x0073DDD5 ff7 func_0073DDD5 */
-void func_0073DDD5(u8 arg0, u8 arg1)
+/* WHAT IT DOES: Moves the volume of all sound channels over a time.
+ * HOW: Goes through the five channels.
+ * Entry: the volume, 0 to 127, the time in 60ths of a second.
+ * Exit: nothing. */
+/* @implements 0x0073DDD5 ff7 SlideAllChannelVolumes */
+void SlideAllChannelVolumes(u8 volume, u8 slideTime)
 {
-    int local_4i;
+    int channelNumber;
 
-    for (local_4i = 1; local_4i <= 5; local_4i++) {
-        func_0073DF9A(arg0, local_4i, arg1);
+    for (channelNumber = 1; channelNumber <= 5; channelNumber++) {
+        SlideSoundChannelVolume(volume, channelNumber, slideTime);
     }
 }
 
-/* @draft 0x0073DE0B ff7 func_0073DE0B */
-void func_0073DE0B(u8 arg0, int arg1)
+/* WHAT IT DOES: Sets the volume of one sound channel.
+ * HOW: Holds it to 127, scales it by the player's volume and keeps the scaled value in the
+ *      channel. A running slide ends. Channel 1 also sets the long effect.
+ * Entry: the volume, number of the channel from 1.
+ * Exit: nothing. */
+/* @implements 0x0073DE0B ff7 SetSoundChannelVolume */
+void SetSoundChannelVolume(u8 volume, int channelNumber)
 {
-    int local_84c;
-    int local_80l[32];
+    int channelIndex;
+    int logText[32];
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        if (arg0 > 127) {
-            arg0 = 127;
+        if (volume > 127) {
+            volume = 127;
         }
-        if (arg1 < 1 || arg1 > 5) {
+        if (channelNumber < 1 || channelNumber > 5) {
         } else {
-            local_84c = arg1 - 1;
-            arg0 = D_00DD7B44 * arg0 / 100;
-            D_00DD22C8[local_84c].f00 = 0;
-            D_00DD22C8[local_84c].f04 = arg0;
-            D_00DD22C8[local_84c].f08 = arg0;
-            if (!local_84c) {
-                EnterCriticalSection((int)D_00DD15F0);
-                if (D_00DD797C) {
-                    func_00740A32(D_00DD797C, D_00958D20[arg0]);
+            channelIndex = channelNumber - 1;
+            volume = effectsMasterVolume * volume / 100;
+            soundChannels[channelIndex].isVolumeMoving = 0;
+            soundChannels[channelIndex].volume = volume;
+            soundChannels[channelIndex].targetVolume = volume;
+            if (!channelIndex) {
+                EnterCriticalSection((int)effectStreamLock);
+                if (effectStream) {
+                    SetSoundBufferVolume(effectStream, soundVolumeTable[volume]);
                 }
-                LeaveCriticalSection((int)D_00DD15F0);
+                LeaveCriticalSection((int)effectStreamLock);
             }
-            if (D_00DD22C8[local_84c].f44) {
-                func_00740A32((int *)D_00DD22C8[local_84c].f44, D_00958D20[arg0]);
+            if (soundChannels[channelIndex].soundBuffer) {
+                SetSoundBufferVolume(soundChannels[channelIndex].soundBuffer, soundVolumeTable[volume]);
             }
-            if (D_00DD22C8[local_84c].f48) {
-                func_00740A32((int *)D_00DD22C8[local_84c].f48, D_00958D20[arg0]);
+            if (soundChannels[channelIndex].loopBuffer) {
+                SetSoundBufferVolume(soundChannels[channelIndex].loopBuffer, soundVolumeTable[volume]);
             }
-            sprintf((int)local_80l, (int)"SET VOLUME %d: %d\n", arg1, arg0);
-            func_006648F0((char *)(int)local_80l);
+            sprintf((int)logText, (int)"SET VOLUME %d: %d\n", channelNumber, volume);
+            LogText((char *)logText);
         }
     }
 }
 
-/* @draft 0x0073DF9A ff7 func_0073DF9A */
-void func_0073DF9A(u8 arg0, int arg1, u8 arg2)
+/* WHAT IT DOES: Moves the volume of one sound channel over a time.
+ * HOW: Works out the change for one second; the update does the rest. With no time the volume
+ *      is set at once.
+ * Entry: the volume, number of the channel from 1, the time in 60ths of a second.
+ * Exit: nothing. */
+/* @implements 0x0073DF9A ff7 SlideSoundChannelVolume */
+void SlideSoundChannelVolume(u8 volume, int channelNumber, u8 slideTime)
 {
-    int local_88e;
-    int local_84[32];
-    int local_4i;
+    int channelIndex;
+    int logText[32];
+    int difference;
 
-    if (!D_00DD1708) {
-    } else if (!arg2) {
-        func_0073DE0B(arg0, arg1);
+    if (!soundReady) {
+    } else if (!slideTime) {
+        SetSoundChannelVolume(volume, channelNumber);
     } else {
-        if (arg0 > 127) {
-            arg0 = 127;
+        if (volume > 127) {
+            volume = 127;
         }
-        if (arg1 < 1 || arg1 > 5) {
+        if (channelNumber < 1 || channelNumber > 5) {
         } else {
-            local_88e = arg1 - 1;
-            if (D_00DD22C8[local_88e].f04 != arg0) {
-                D_00DD22C8[local_88e].f08 = arg0;
-                D_00DD22C8[local_88e].f10 = 0;
-                local_4i = arg0 - D_00DD22C8[local_88e].f04;
-                D_00DD22C8[local_88e].f0C = (int)((float)local_4i / ((float)arg2 / 60.0));
-                D_00DD22C8[local_88e].f00 = 0;
-                D_00DD7A3C = 1;
+            channelIndex = channelNumber - 1;
+            if (soundChannels[channelIndex].volume != volume) {
+                soundChannels[channelIndex].targetVolume = volume;
+                soundChannels[channelIndex].volumeTime = 0;
+                difference = volume - soundChannels[channelIndex].volume;
+                soundChannels[channelIndex].volumeStep = (int)((float)difference / ((float)slideTime / 60.0));
+                soundChannels[channelIndex].isVolumeMoving = 0;
+                soundChangesOn = 1;
             }
-            sprintf((int)local_84, (int)"SET VOLUME TRANS %d: %d, step=%d\n", arg1, arg0, arg2);
-            func_006648F0((char *)(int)local_84);
+            sprintf((int)logText, (int)"SET VOLUME TRANS %d: %d, step=%d\n", channelNumber, volume, slideTime);
+            LogText((char *)logText);
         }
     }
 }
 
-/* @draft 0x0073E0F1 ff7 func_0073E0F1 */
-void func_0073E0F1(u8 arg0)
+/* WHAT IT DOES: Sets the left to right place of all sound channels.
+ * HOW: Goes through the five channels.
+ * Entry: the place: 0 left, 64 middle, 127 right.
+ * Exit: nothing. */
+/* @implements 0x0073E0F1 ff7 SetAllChannelPans */
+void SetAllChannelPans(u8 pan)
 {
-    int local_4i;
+    int channelNumber;
 
-    for (local_4i = 1; local_4i <= 5; local_4i++) {
-        func_0073E159(arg0, local_4i);
+    for (channelNumber = 1; channelNumber <= 5; channelNumber++) {
+        SetSoundChannelPan(pan, channelNumber);
     }
 }
 
-/* @draft 0x0073E123 ff7 func_0073E123 */
-void func_0073E123(u8 arg0, u8 arg1)
+/* WHAT IT DOES: Moves the left to right place of all sound channels over a time.
+ * HOW: Goes through the five channels.
+ * Entry: the place, the time in 60ths of a second.
+ * Exit: nothing. */
+/* @implements 0x0073E123 ff7 SlideAllChannelPans */
+void SlideAllChannelPans(u8 pan, u8 slideTime)
 {
-    int local_4i;
+    int channelNumber;
 
-    for (local_4i = 1; local_4i <= 5; local_4i++) {
-        func_0073E25E(arg0, local_4i, arg1);
+    for (channelNumber = 1; channelNumber <= 5; channelNumber++) {
+        SlideSoundChannelPan(pan, channelNumber, slideTime);
     }
 }
 
-/* @draft 0x0073E159 ff7 func_0073E159 */
-void func_0073E159(u8 arg0, int arg1)
+/* WHAT IT DOES: Sets the left to right place of one sound channel.
+ * HOW: Looks the place up in the table; the options may change left and right over. A running
+ *      slide ends. Channel 1 also sets the long effect. The loop buffer is not moved.
+ * Entry: the place: 0 left, 64 middle, 127 right; number of the channel from 1.
+ * Exit: nothing. */
+/* @implements 0x0073E159 ff7 SetSoundChannelPan */
+void SetSoundChannelPan(u8 pan, int channelNumber)
 {
-    int local_4i;
+    int channelIndex;
 
-    if (!D_00DD1708) {
-    } else if (arg0 < 0 || arg0 > 127) {
-    } else if (arg1 < 1 || arg1 > 5) {
+    if (!soundReady) {
+    } else if (pan < 0 || pan > 127) {
+    } else if (channelNumber < 1 || channelNumber > 5) {
     } else {
-        local_4i = arg1 - 1;
-        if (!local_4i) {
-            EnterCriticalSection((int)D_00DD15F0);
-            func_007409EA(D_00DD797C, D_00958F20[arg0] * D_00DD7B4C);
-            LeaveCriticalSection((int)D_00DD15F0);
+        channelIndex = channelNumber - 1;
+        if (!channelIndex) {
+            EnterCriticalSection((int)effectStreamLock);
+            SetSoundBufferPan(effectStream, soundPanTable[pan] * soundPanSign);
+            LeaveCriticalSection((int)effectStreamLock);
         }
-        D_00DD22C8[local_4i].f18 = arg0;
-        D_00DD22C8[local_4i].f1C = arg0;
-        D_00DD22C8[local_4i].f14 = 0;
-        if (D_00DD22C8[local_4i].f44) {
-            func_007409EA((int *)D_00DD22C8[local_4i].f44, D_00958F20[arg0] * D_00DD7B4C);
+        soundChannels[channelIndex].pan = pan;
+        soundChannels[channelIndex].targetPan = pan;
+        soundChannels[channelIndex].isPanMoving = 0;
+        if (soundChannels[channelIndex].soundBuffer) {
+            SetSoundBufferPan(soundChannels[channelIndex].soundBuffer, soundPanTable[pan] * soundPanSign);
         }
     }
 }
 
-/* @draft 0x0073E25E ff7 func_0073E25E */
-void func_0073E25E(u8 arg0, int arg1, u8 arg2)
+/* WHAT IT DOES: Moves the left to right place of one sound channel over a time.
+ * HOW: Works out the change for one second; the update does the rest. With no time the place is
+ *      set at once.
+ * Entry: the place, number of the channel from 1, the time in 60ths of a second.
+ * Exit: nothing. */
+/* @implements 0x0073E25E ff7 SlideSoundChannelPan */
+void SlideSoundChannelPan(u8 pan, int channelNumber, u8 slideTime)
 {
-    int local_8a;
-    int local_4i;
+    int channelIndex;
+    int difference;
 
-    if (!D_00DD1708) {
-    } else if (!arg2) {
-        func_0073E159(arg0, arg1);
-    } else if (arg0 < 0 || arg0 > 127) {
-    } else if (arg1 < 1 || arg1 > 5) {
+    if (!soundReady) {
+    } else if (!slideTime) {
+        SetSoundChannelPan(pan, channelNumber);
+    } else if (pan < 0 || pan > 127) {
+    } else if (channelNumber < 1 || channelNumber > 5) {
     } else {
-        local_8a = arg1 - 1;
-        if (D_00DD22C8[local_8a].f18 != arg0) {
-            D_00DD22C8[local_8a].f1C = arg0;
-            D_00DD22C8[local_8a].f24 = 0;
-            local_4i = arg0 - D_00DD22C8[local_8a].f18;
-            D_00DD22C8[local_8a].f20 = (int)((float)local_4i / ((float)arg2 / 60.0));
-            D_00DD22C8[local_8a].f14 = 0;
-            D_00DD7A3C = 1;
+        channelIndex = channelNumber - 1;
+        if (soundChannels[channelIndex].pan != pan) {
+            soundChannels[channelIndex].targetPan = pan;
+            soundChannels[channelIndex].panTime = 0;
+            difference = pan - soundChannels[channelIndex].pan;
+            soundChannels[channelIndex].panStep = (int)((float)difference / ((float)slideTime / 60.0));
+            soundChannels[channelIndex].isPanMoving = 0;
+            soundChangesOn = 1;
         }
     }
 }
 
-/* @draft 0x0073E36D ff7 func_0073E36D */
-void func_0073E36D(u8 arg0)
+/* WHAT IT DOES: Sets the pitch of all sound channels.
+ * HOW: Goes through the five channels.
+ * Entry: the pitch, -128 to 127, 0 as recorded.
+ * Exit: nothing. */
+/* @implements 0x0073E36D ff7 SetAllChannelPitches */
+void SetAllChannelPitches(u8 pitch)
 {
-    int local_4i;
+    int channelNumber;
 
-    for (local_4i = 1; local_4i <= 5; local_4i++) {
-        func_0073E3D5(arg0, local_4i);
+    for (channelNumber = 1; channelNumber <= 5; channelNumber++) {
+        SetSoundChannelPitch(pitch, channelNumber);
     }
 }
 
-/* @draft 0x0073E39F ff7 func_0073E39F */
-void func_0073E39F(u8 arg0, u8 arg1)
+/* WHAT IT DOES: Moves the pitch of all sound channels over a time.
+ * HOW: Goes through the five channels.
+ * Entry: the pitch, -128 to 127, the time in 60ths of a second.
+ * Exit: nothing. */
+/* @implements 0x0073E39F ff7 SlideAllChannelPitches */
+void SlideAllChannelPitches(u8 pitch, u8 slideTime)
 {
-    int local_4i;
+    int channelNumber;
 
-    for (local_4i = 1; local_4i <= 5; local_4i++) {
-        func_0073E4C9(arg0, local_4i, arg1);
+    for (channelNumber = 1; channelNumber <= 5; channelNumber++) {
+        SlideSoundChannelPitch(pitch, channelNumber, slideTime);
     }
 }
 
-/* @draft 0x0073E3D5 ff7 func_0073E3D5 */
-void func_0073E3D5(s8 arg0, int arg1)
+/* WHAT IT DOES: Sets the pitch of one sound channel.
+ * HOW: Works out the frequency from the sample rate of the channel's effect. A running slide
+ *      ends. Channel 1 also sets the long effect. The loop buffer is not changed.
+ * Entry: the pitch, -128 to 127, 0 as recorded; number of the channel from 1.
+ * Exit: nothing. */
+/* @implements 0x0073E3D5 ff7 SetSoundChannelPitch */
+void SetSoundChannelPitch(s8 pitch, int channelNumber)
 {
-    int local_8a;
-    int local_4i;
+    int channelIndex;
+    int pitchValue;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        local_4i = arg0;
-        if (local_4i < -128 || local_4i > 127) {
-        } else if (arg1 < 1 || arg1 > 5) {
+        pitchValue = pitch;
+        if (pitchValue < -128 || pitchValue > 127) {
+        } else if (channelNumber < 1 || channelNumber > 5) {
         } else {
-            local_8a = arg1 - 1;
-            D_00DD22C8[local_8a].f2C = local_4i;
-            D_00DD22C8[local_8a].f30 = local_4i;
-            D_00DD22C8[local_8a].f28 = 0;
-            local_4i = func_0073E5BA(local_4i, D_00DD22C8[local_8a].f3C);
-            if (!local_8a) {
-                EnterCriticalSection((int)D_00DD15F0);
-                if (D_00DD797C) {
-                    func_00740A77(D_00DD797C, local_4i);
+            channelIndex = channelNumber - 1;
+            soundChannels[channelIndex].pitch = pitchValue;
+            soundChannels[channelIndex].targetPitch = pitchValue;
+            soundChannels[channelIndex].isPitchMoving = 0;
+            pitchValue = GetPitchFrequency(pitchValue, soundChannels[channelIndex].baseFrequency);
+            if (!channelIndex) {
+                EnterCriticalSection((int)effectStreamLock);
+                if (effectStream) {
+                    SetSoundBufferFrequency(effectStream, pitchValue);
                 }
-                LeaveCriticalSection((int)D_00DD15F0);
+                LeaveCriticalSection((int)effectStreamLock);
             }
-            if (D_00DD22C8[local_8a].f44) {
-                func_00740A77((int *)D_00DD22C8[local_8a].f44, local_4i);
+            if (soundChannels[channelIndex].soundBuffer) {
+                SetSoundBufferFrequency(soundChannels[channelIndex].soundBuffer, pitchValue);
             }
         }
     }
 }
 
-/* @draft 0x0073E4C9 ff7 func_0073E4C9 */
-void func_0073E4C9(s8 arg0, int arg1, u8 arg2)
+/* WHAT IT DOES: Moves the pitch of one sound channel over a time.
+ * HOW: Works out the change for one second; the update does the rest. With no time the pitch is
+ *      set at once.
+ * Entry: the pitch, -128 to 127, number of the channel from 1, the time in 60ths of a second.
+ * Exit: nothing. */
+/* @implements 0x0073E4C9 ff7 SlideSoundChannelPitch */
+void SlideSoundChannelPitch(s8 pitch, int channelNumber, u8 slideTime)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int index;
+    int pitchChange;
+    int newPitch;
 
-    if (!D_00DD1708) {
-    } else if (!arg2) {
-        func_0073E3D5(arg0, arg1);
+    if (!soundReady) {
+    } else if (!slideTime) {
+        SetSoundChannelPitch(pitch, channelNumber);
     } else {
-        local_4i = arg0;
-        if (local_4i < -128 || local_4i > 127) {
-        } else if (arg1 < 1 || arg1 > 5) {
+        newPitch = pitch;
+        if (newPitch < -128 || newPitch > 127) {
+        } else if (channelNumber < 1 || channelNumber > 5) {
         } else {
-            local_Cb = arg1 - 1;
-            if (D_00DD22C8[local_Cb].f2C != local_4i) {
-                D_00DD22C8[local_Cb].f30 = local_4i;
-                D_00DD22C8[local_Cb].f38 = 0;
-                local_8 = local_4i - D_00DD22C8[local_Cb].f2C;
-                D_00DD22C8[local_Cb].f34 = (int)((float)local_8 / ((float)arg2 / 60.0));
-                D_00DD22C8[local_Cb].f28 = 0;
-                D_00DD7A3C = 1;
+            index = channelNumber - 1;
+            if (soundChannels[index].pitch != newPitch) {
+                soundChannels[index].targetPitch = newPitch;
+                soundChannels[index].pitchTime = 0;
+                pitchChange = newPitch - soundChannels[index].pitch;
+                soundChannels[index].pitchStep = (int)((float)pitchChange / ((float)slideTime / 60.0));
+                soundChannels[index].isPitchMoving = 0;
+                soundChangesOn = 1;
             }
         }
     }
 }
 
-/* @draft 0x0073E5BA ff7 func_0073E5BA */
-int func_0073E5BA(int arg0, int arg1)
+/* WHAT IT DOES: Works out the frequency at which a sound is played for a pitch.
+ * HOW: Below 0 it goes down in a straight line to half the sample rate at -128, above 0 up to
+ *      twice the sample rate at 127.
+ * Entry: the pitch, the sample rate of the sound.
+ * Exit: returns the samples per second. */
+/* @implements 0x0073E5BA ff7 GetPitchFrequency */
+int GetPitchFrequency(int pitch, int sampleRate)
 {
-    return arg0 < 0 ? arg1 + (int)((float)arg0 / 128.0 * ((float)arg1 / 2.0)) : arg1 + (int)((float)arg0 / 127.0 * (float)arg1);
+    return pitch < 0 ? sampleRate + (int)((float)pitch / 128.0 * ((float)sampleRate / 2.0)) : sampleRate + (int)((float)pitch / 127.0 * (float)sampleRate);
 }
 
-/* @draft 0x0073E607 ff7 func_0073E607 */
-void func_0073E607(int arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Gives a sound channel its first settings.
+ * HOW: Full volume and the pitch as recorded; no slide is left to do.
+ * Entry: number of the channel from 1, left to right place, sample rate.
+ * Exit: nothing. */
+/* @implements 0x0073E607 ff7 ResetSoundChannel */
+void ResetSoundChannel(int channelNumber, u8 pan, int sampleRate)
 {
-    S_0073E607_m4 *local_4i;
+    SoundChannel *channel;
 
-    local_4i = (S_0073E607_m4 *)((arg0 - 1) * 84 + (int)&D_00DD22C8[0].f00);
-    local_4i->f08 = 127;
-    local_4i->f04 = 127;
-    local_4i->f1C = arg1;
-    local_4i->f18 = local_4i->f1C;
-    local_4i->f30 = 0;
-    local_4i->f2C = 0;
-    local_4i->f3C = arg2;
+    channel = &soundChannels[channelNumber - 1];
+    channel->targetVolume = 127;
+    channel->volume = 127;
+    channel->targetPan = pan;
+    channel->pan = channel->targetPan;
+    channel->targetPitch = 0;
+    channel->pitch = 0;
+    channel->baseFrequency = sampleRate;
 }
 
-/* @draft 0x0073E66B ff7 func_0073E66B */
+/* WHAT IT DOES: Sets the directory of the effects' files.
+ * HOW: Copies the path, or makes it empty for 0. Nothing in the program calls it.
+ * Entry: the path, or 0.
+ * Exit: nothing. */
+/* @implements 0x0073E66B ff7 SetSoundDirectory */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0073E66B(int arg0)
+void SetSoundDirectory(int directory)
 {
-    if (arg0) {
-        strcpy((char *)&D_00DD7A40, (char *)arg0);
+    if (directory) {
+        strcpy((char *)&soundDirectory, (const char *)directory);
     } else {
-        D_00DD7A40 = 0;
+        soundDirectory = 0;
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073E6A8 ff7 func_0073E6A8 */
+/* WHAT IT DOES: Sets the directory of the music's files.
+ * HOW: Copies the path, or makes it empty for 0. Nothing in the program calls it.
+ * Entry: the path, or 0.
+ * Exit: nothing. */
+/* @implements 0x0073E6A8 ff7 SetMusicDirectory */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0073E6A8(int arg0)
+void SetMusicDirectory(int directory)
 {
-    if (arg0) {
-        strcpy((char *)&D_00DD7AC0, (char *)arg0);
+    if (directory) {
+        strcpy((char *)&musicDirectory, (const char *)directory);
     } else {
-        D_00DD7AC0 = 0;
+        musicDirectory = 0;
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073E6E5 ff7 func_0073E6E5 */
-void func_0073E6E5(int arg0, int arg1)
+/* WHAT IT DOES: Changes from the running music to another piece from a wave file.
+ * HOW: Piece 0 fades out and then stops. Pieces 1 and 2 are the same music, and the one that is
+ *      running stays. The same piece again only gets its volume back. Otherwise the running
+ *      piece fades down to 15 in half the time and the new one waits; if nothing is running the
+ *      new one starts silent and comes up.
+ * Entry: number of the piece, time of the change in 60ths of a second.
+ * Exit: nothing. */
+/* @implements 0x0073E6E5 ff7 CrossFadeWaveMusic */
+void CrossFadeWaveMusic(int pieceNumber, int fadeTime)
 {
-    int local_80l[32];
+    int logText[32];
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        sprintf((int)local_80l, (int)"cross play music: %d\n", arg0);
-        func_006648F0((char *)(int)local_80l);
-        if (arg0 > 98) {
+        sprintf((int)logText, (int)"cross play music: %d\n", pieceNumber);
+        LogText((char *)logText);
+        if (pieceNumber > 98) {
         } else {
-            D_00DD7B7C = 0;
-            D_00DD15E8 = 0;
-            *(int *)&D_00DD15D0 = arg1;
-            if (!arg0) {
-                D_00DD15E8 = 1;
-                func_0073E910(0, D_00DD15D0);
+            waveMusicCrossFadeOn = 0;
+            waveMusicStopsAfterFade = 0;
+            *(int *)&waveMusicCrossFadeTime = fadeTime;
+            if (!pieceNumber) {
+                waveMusicStopsAfterFade = 1;
+                FadeWaveMusicVolumeTo(0, waveMusicCrossFadeTime);
             } else {
-                switch (arg0) {
+                switch (pieceNumber) {
                 case 1:
-                    arg0 = D_00DD78A0 == 2 ? 2 : 1;
+                    pieceNumber = waveMusicPiece == 2 ? 2 : 1;
                     break;
                 case 2:
-                    arg0 = D_00DD78A0 != 1 ? 2 : 1;
+                    pieceNumber = waveMusicPiece != 1 ? 2 : 1;
                 }
-                if (D_00DD78D4 && D_00DD78A0 == arg0) {
-                    func_0073E910(127, D_00DD15D0);
+                if (waveMusicPlaying && waveMusicPiece == pieceNumber) {
+                    FadeWaveMusicVolumeTo(127, waveMusicCrossFadeTime);
                 } else {
-                    D_00DD7B7C = 1;
-                    if (D_00DD78D4) {
-                        D_00DD15D4 = arg0;
-                        *(int *)&D_00DD15D0 /= 2;
-                        func_0073E910(15, D_00DD15D0);
+                    waveMusicCrossFadeOn = 1;
+                    if (waveMusicPlaying) {
+                        waveMusicWaitingPiece = pieceNumber;
+                        *(int *)&waveMusicCrossFadeTime /= 2;
+                        FadeWaveMusicVolumeTo(15, waveMusicCrossFadeTime);
                     } else {
-                        func_0073E829(0);
-                        func_0073DA7D(arg0, 0);
+                        SetWaveMusicVolume(0);
+                        PlayWaveMusic(pieceNumber, 0);
                     }
                 }
             }
@@ -1814,205 +2061,267 @@ void func_0073E6E5(int arg0, int arg1)
     }
 }
 
-/* @draft 0x0073E829 ff7 func_0073E829 */
-void func_0073E829(u8 arg0)
+/* WHAT IT DOES: Sets the volume of the music from a wave file at once.
+ * HOW: Ends a running fade and scales the volume by the player's volume.
+ * Entry: the volume, 0 to 127.
+ * Exit: nothing. */
+/* @implements 0x0073E829 ff7 SetWaveMusicVolume */
+void SetWaveMusicVolume(u8 volumeArg)
 {
-    int local_80l[32];
+    int logText[32];
 
-    if (!D_00DD1708) {
-    } else if (arg0 < 0 || arg0 > 127) {
+    if (!soundReady) {
+    } else if (volumeArg < 0 || volumeArg > 127) {
     } else {
-        sprintf((int)local_80l, (int)"set music volume: %d\n", arg0);
-        func_006648F0((char *)(int)local_80l);
-        D_00DD7B6C = arg0;
-        D_00DD7B70 = arg0;
-        D_00DD7B68 = 0;
-        arg0 = D_00DD7B40 * arg0 / 100;
-        arg0 = arg0;
-        EnterCriticalSection((int)D_00DD7B50);
-        if (D_00DD78C0) {
-            func_00740A32(D_00DD78C0, D_00958D20[arg0]);
+        sprintf((int)logText, (int)"set music volume: %d\n", volumeArg);
+        LogText((char *)logText);
+        waveMusicVolume = volumeArg;
+        waveMusicTargetVolume = volumeArg;
+        waveMusicFadeOn = 0;
+        volumeArg = waveMusicMasterVolume * volumeArg / 100;
+        volumeArg = volumeArg;
+        EnterCriticalSection((int)waveMusicLock);
+        if (waveMusicStream) {
+            SetSoundBufferVolume(waveMusicStream, soundVolumeTable[volumeArg]);
         }
-        LeaveCriticalSection((int)D_00DD7B50);
+        LeaveCriticalSection((int)waveMusicLock);
     }
 }
 
-/* @draft 0x0073E910 ff7 func_0073E910 */
-void func_0073E910(u8 arg0, u8 arg1)
+/* WHAT IT DOES: Changes the volume of the music from a wave file over a time.
+ * HOW: Works out the change for one second and starts the fade with an update. With no time the
+ *      volume is set at once.
+ * Entry: the volume, 0 to 127, the time in 60ths of a second.
+ * Exit: nothing. */
+/* @implements 0x0073E910 ff7 FadeWaveMusicVolumeTo */
+void FadeWaveMusicVolumeTo(u8 volumeArg, u8 fadeTime)
 {
-    int local_80l[32];
+    int logText[32];
 
-    if (!D_00DD1708) {
-    } else if (!arg1) {
-        func_0073E829(arg0);
-    } else if (arg0 < 0 || arg0 > 127) {
+    if (!soundReady) {
+    } else if (!fadeTime) {
+        SetWaveMusicVolume(volumeArg);
+    } else if (volumeArg < 0 || volumeArg > 127) {
     } else {
-        sprintf((int)local_80l, (int)"set music volume trans: %d->%d, step=%d\n", D_00DD7B6C, arg0, arg1);
-        func_006648F0((char *)(int)local_80l);
-        if (D_00DD7B6C != arg0) {
-            D_00DD7B70 = arg0;
-            D_00DD7B78 = 0;
-            D_00DD7B74 = (int)((float)(arg0 - D_00DD7B6C) / ((float)arg1 / 60.0));
-            D_00DD7B68 = 0;
-            D_00DD7A3C = 1;
-            func_0073ACD3();
+        sprintf((int)logText, (int)"set music volume trans: %d->%d, step=%d\n", waveMusicVolume, volumeArg, fadeTime);
+        LogText((char *)logText);
+        if (waveMusicVolume != volumeArg) {
+            waveMusicTargetVolume = volumeArg;
+            waveMusicFadeTime = 0;
+            waveMusicFadeStep = (int)((float)(volumeArg - waveMusicVolume) / ((float)fadeTime / 60.0));
+            waveMusicFadeOn = 0;
+            soundChangesOn = 1;
+            UpdateSound();
         }
     }
 }
 
-/* @draft 0x0073EA21 ff7 func_0073EA21 */
-void func_0073EA21(u8 arg0, u8 arg1, u8 arg2)
+/* WHAT IT DOES: Fades the music from a wave file from one volume to another.
+ * HOW: Sets the first volume at once and starts the fade to the second. With no time only the
+ *      last volume is set.
+ * Entry: the time in 60ths of a second, the first and the last volume, 0 to 127.
+ * Exit: nothing. */
+/* @implements 0x0073EA21 ff7 FadeWaveMusicVolumeBetween */
+void FadeWaveMusicVolumeBetween(u8 fadeTime, u8 firstVolume, u8 lastVolume)
 {
-    int local_80l[32];
+    int logText[32];
 
-    if (!D_00DD1708) {
-    } else if (!arg0) {
-        func_0073E829(arg2);
-    } else if (arg1 < 0 || arg1 > 127) {
-    } else if (arg2 < 0 || arg2 > 127) {
+    if (!soundReady) {
+    } else if (!fadeTime) {
+        SetWaveMusicVolume(lastVolume);
+    } else if (firstVolume < 0 || firstVolume > 127) {
+    } else if (lastVolume < 0 || lastVolume > 127) {
     } else {
-        sprintf((int)local_80l, (int)"fade music volume: %d->%d, step=%d\n", arg1, arg2, arg0);
-        func_006648F0((char *)(int)local_80l);
-        func_0073E829(arg1);
-        func_0073E910(arg2, arg0);
+        sprintf((int)logText, (int)"fade music volume: %d->%d, step=%d\n", firstVolume, lastVolume, fadeTime);
+        LogText((char *)logText);
+        SetWaveMusicVolume(firstVolume);
+        FadeWaveMusicVolumeTo(lastVolume, fadeTime);
     }
 }
 
-/* @draft 0x0073EAE8 ff7 func_0073EAE8 */
-void func_0073EAE8(void)
+/* WHAT IT DOES: Does nothing; it stands behind the volume routines of the music, and what it
+ *      was meant for is not known.
+ * HOW: Empty. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073EAE8 ff7 DoNothingForWaveMusicA */
+void DoNothingForWaveMusicA(void)
 {
 }
 
-/* @draft 0x0073EAED ff7 func_0073EAED */
-void func_0073EAED(void)
+/* WHAT IT DOES: Does nothing; it stands behind the volume routines of the music, and what it
+ *      was meant for is not known.
+ * HOW: Empty. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073EAED ff7 DoNothingForWaveMusicB */
+void DoNothingForWaveMusicB(void)
 {
 }
 
-/* @draft 0x0073EAF2 ff7 func_0073EAF2 */
-void func_0073EAF2(void)
+/* WHAT IT DOES: Does nothing; it stands behind the volume routines of the music, and what it
+ *      was meant for is not known.
+ * HOW: Empty. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073EAF2 ff7 DoNothingForWaveMusicC */
+void DoNothingForWaveMusicC(void)
 {
 }
 
-/* @draft 0x0073EAF7 ff7 func_0073EAF7 */
-void func_0073EAF7(void)
+/* WHAT IT DOES: Does nothing; it stands behind the volume routines of the music, and what it
+ *      was meant for is not known.
+ * HOW: Empty. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073EAF7 ff7 DoNothingForWaveMusicD */
+void DoNothingForWaveMusicD(void)
 {
 }
 
-/* @draft 0x0073EAFC ff7 func_0073EAFC */
-void func_0073EAFC(void)
+/* WHAT IT DOES: Does nothing; it stands behind the volume routines of the music, and what it
+ *      was meant for is not known.
+ * HOW: Empty. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073EAFC ff7 DoNothingForWaveMusicE */
+void DoNothingForWaveMusicE(void)
 {
 }
 
-/* @draft 0x0073EB01 ff7 func_0073EB01 */
-void func_0073EB01(void)
+/* WHAT IT DOES: Does nothing; it stands behind the volume routines of the music, and what it
+ *      was meant for is not known.
+ * HOW: Empty. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073EB01 ff7 DoNothingForWaveMusicF */
+void DoNothingForWaveMusicF(void)
 {
 }
 
-/* @draft 0x0073EB06 ff7 func_0073EB06 */
-void func_0073EB06(void)
+/* WHAT IT DOES: Does nothing; it stands behind the volume routines of the music, and what it
+ *      was meant for is not known.
+ * HOW: Empty. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073EB06 ff7 DoNothingForWaveMusicG */
+void DoNothingForWaveMusicG(void)
 {
 }
 
-/* @draft 0x0073EB0B ff7 func_0073EB0B */
-void func_0073EB0B(void)
+/* WHAT IT DOES: Does nothing; it stands behind the volume routines of the music, and what it
+ *      was meant for is not known.
+ * HOW: Empty. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073EB0B ff7 DoNothingForWaveMusicH */
+void DoNothingForWaveMusicH(void)
 {
 }
 
-/* @draft 0x0073EB10 ff7 func_0073EB10 */
+/* WHAT IT DOES: Keeps a playing stream of sound filled.
+ * HOW: Asks how far the buffer was played since the last call. A sound that was unpacked at
+ *      once waits until its beginning was heard; then the beginning is written over with more
+ *      of the loop, so that the whole buffer can go round for ever. Any other stream gets new
+ *      parts until three are ready. When the data has ended silence is written, and the stream
+ *      is closed when everything was heard.
+ * Entry: the stream.
+ * Exit: returns 1 if the stream was closed, else 0. */
+/* @implements 0x0073EB10 ff7 FeedSoundStream */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0073EB10(S_0073D1F1_8 *arg0)
+int FeedSoundStream(SoundStream *stream)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28f;
-    S_005F42BB_m4 *local_24d;
-    int local_20e;
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    S_0073D1F1_8_4 *local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int address2;
+    int address1Now;
+    int size2;
+    int size1;
+    MemoryBlock *source;
+    int curLoopSize;
+    int bytesToWrite;
+    int bytesReady;
+    int onePlayedBytes;
+    SoundEffect *effectHere;
+    int writeCursor;
+    int theWrittenBytes;
+    int playPositionUsed;
 
-    if (arg0->f18) {
+    if (stream->isPaused) {
         return 0;
     }
-    local_10n = arg0->f04;
-    if (arg0->f30 && (local_10n->f10 && arg0->f1C)) {
+    effectHere = stream->effect;
+    if (stream->isLooping && (effectHere->loopStart && stream->hasDataEnded)) {
         return 0;
     }
-    if (arg0->f34) {
-        if (arg0->f14 && *arg0->f04->f18 == 2) {
-            func_00740CFA(arg0->f44, (int)arg0 + 72);
-            func_00740D21(arg0->f44);
+    if (stream->mustClose) {
+        if (stream->isPlaying && *(u16 *)stream->effect->format == 2) {
+            ReleaseSoundConversion(stream->converter, (int)stream + 72);
+            CloseSoundConverter(stream->converter);
         }
-        func_0073CEFD(arg0);
+        CloseSoundStream(stream);
         return 1;
     }
-    if (arg0->f14) {
-        ((Com4_2 *)arg0->f00)->m4((int)&local_4i, (int)&local_Cj);
-        local_14a = arg0->f2C < local_4i ? local_4i - arg0->f2C : arg0->f0C - arg0->f2C + local_4i;
-        if (arg0->f08 != 1 && (arg0->f30 && local_10n->f10)) {
-            if (local_14a >= local_10n->f10) {
-                arg0->f1C = 1;
-                local_20e = local_10n->f14 - local_10n->f10;
-                local_1Ce = local_10n->f10;
-                local_24d = (S_005F42BB_m4 *)((int)arg0->f40 + local_10n->f14 - arg0->f20);
-                arg0->f28 = 0;
-                if (local_1Ce < arg0->f20) {
-                    func_0073D517(local_24d, local_1Ce, arg0->f00, arg0->f28, local_1Ce);
-                    local_1Ce = 0;
+    if (stream->isPlaying) {
+        ((Com4_2 *)stream->soundBuffer)->m4((int)&playPositionUsed, (int)&writeCursor);
+        onePlayedBytes = stream->lastPlayPlace < playPositionUsed ? playPositionUsed - stream->lastPlayPlace : stream->bufferSize - stream->lastPlayPlace + playPositionUsed;
+        if (stream->streamKind != 1 && (stream->isLooping && effectHere->loopStart)) {
+            if (onePlayedBytes >= effectHere->loopStart) {
+                stream->hasDataEnded = 1;
+                curLoopSize = effectHere->loopEnd - effectHere->loopStart;
+                bytesToWrite = effectHere->loopStart;
+                source = (MemoryBlock *)(stream->plainData + effectHere->loopEnd - stream->bytesLeft);
+                stream->writePlace = 0;
+                if (bytesToWrite < stream->bytesLeft) {
+                    WriteSoundBuffer(source, bytesToWrite, stream->soundBuffer, stream->writePlace, bytesToWrite);
+                    bytesToWrite = 0;
                 } else {
-                    func_0073D517(local_24d, arg0->f20, arg0->f00, arg0->f28, arg0->f20);
-                    local_1Ce -= arg0->f20;
-                    arg0->f28 += arg0->f20;
-                    local_24d = (S_005F42BB_m4 *)((int)arg0->f40 + local_10n->f10);
+                    WriteSoundBuffer(source, stream->bytesLeft, stream->soundBuffer, stream->writePlace, stream->bytesLeft);
+                    bytesToWrite -= stream->bytesLeft;
+                    stream->writePlace += stream->bytesLeft;
+                    source = (MemoryBlock *)(stream->plainData + effectHere->loopStart);
                 }
-                while (local_1Ce) {
-                    if (local_1Ce < local_20e) {
-                        func_0073D517(local_24d, local_1Ce, arg0->f00, arg0->f28, local_1Ce);
-                        local_1Ce = 0;
+                while (bytesToWrite) {
+                    if (bytesToWrite < curLoopSize) {
+                        WriteSoundBuffer(source, bytesToWrite, stream->soundBuffer, stream->writePlace, bytesToWrite);
+                        bytesToWrite = 0;
                     } else {
-                        func_0073D517(local_24d, local_20e, arg0->f00, arg0->f28, local_20e);
-                        local_1Ce -= local_20e;
-                        arg0->f28 += local_20e;
+                        WriteSoundBuffer(source, curLoopSize, stream->soundBuffer, stream->writePlace, curLoopSize);
+                        bytesToWrite -= curLoopSize;
+                        stream->writePlace += curLoopSize;
                     }
                 }
             }
             return 0;
         }
-        local_18c = arg0->f28 < local_4i ? arg0->f0C - local_4i + arg0->f28 : arg0->f28 - local_4i;
-        arg0->f2C = local_4i;
-        arg0->f24 -= local_14a;
-        while (local_18c <= arg0->f10 * 3) {
-            if (arg0->f1C && !arg0->f30) {
-                if (arg0->f24 <= 0) {
-                    func_0073CEFD(arg0);
+        bytesReady = stream->writePlace < playPositionUsed ? stream->bufferSize - playPositionUsed + stream->writePlace : stream->writePlace - playPositionUsed;
+        stream->lastPlayPlace = playPositionUsed;
+        stream->bytesToPlay -= onePlayedBytes;
+        while (bytesReady <= stream->partSize * 3) {
+            if (stream->hasDataEnded && !stream->isLooping) {
+                if (stream->bytesToPlay <= 0) {
+                    CloseSoundStream(stream);
                     return 1;
                 }
-                if (func_007407F0(arg0->f00, arg0->f10, (int)&local_30, (int)&local_28f, (int)&local_34k, (int)&local_2Cl, arg0->f28)) {
-                    memset((char *)local_30, 0, local_28f);
-                    if (local_34k) {
-                        memset((char *)local_34k, 0, local_2Cl);
+                if (LockSoundBuffer(stream->soundBuffer, stream->partSize, (int)&address1Now, (int)&size1, (int)&address2, (int)&size2, stream->writePlace)) {
+                    memset((void *)address1Now, 0, size1);
+                    if (address2) {
+                        memset((void *)address2, 0, size2);
                     }
-                    func_007408B0(arg0->f00, local_30, local_28f, local_34k, local_2Cl);
-                    arg0->f28 += arg0->f10;
-                    if (arg0->f28 >= arg0->f0C) {
-                        arg0->f28 -= arg0->f0C;
+                    UnlockSoundBuffer(stream->soundBuffer, address1Now, size1, address2, size2);
+                    stream->writePlace += stream->partSize;
+                    if (stream->writePlace >= stream->bufferSize) {
+                        stream->writePlace -= stream->bufferSize;
                     }
                 }
                 return 0;
             }
-            switch (arg0->f08) {
+            switch (stream->streamKind) {
             case 0:
-                local_8h = func_0073D1F1(arg0, (S_0067DC07_10 *)D_00DD7A34);
+                theWrittenBytes = AdvanceSoundStream(stream, soundDataFile);
                 break;
             case 1:
-                local_8h = func_0073D1F1(arg0, (S_0067DC07_10 *)D_00DD7A38);
+                theWrittenBytes = AdvanceSoundStream(stream, (GameFile *)waveMusicFile);
             }
-            local_18c += local_8h;
+            bytesReady += theWrittenBytes;
         }
     }
     return 0;
@@ -2021,71 +2330,76 @@ int func_0073EB10(S_0073D1F1_8 *arg0)
 
 /* WHAT IT DOES: Plays a sound effect with its own place, volume and pitch.
  * HOW: Loads the effect if it is not in memory. The volume is scaled by the effects volume in
- * percent. If the sound buffer was lost it is loaded again and started once more.
+ *      percent. If the sound buffer was lost it is loaded again and started once more.
  * Entry: number of the effect from 1, left to right place, volume, pitch.
  * Exit: the effect plays. Nothing is done if sound is off or there is no such effect. */
-/* @implements 0x0073EF29 ff7 func_0073EF29 */
-void func_0073EF29(int arg0, u8 arg1, u8 arg2, u8 arg3)
+/* @implements 0x0073EF29 ff7 PlaySoundEffectAt */
+void PlaySoundEffectAt(int effectNumber, u8 pan, u8 volume, u8 pitch)
 {
-    int local_8a;
-    S_0073EF29_m4 *local_4i;
+    int effectIndex;
+    SoundEffect *effect;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
         return;
     }
-    local_8a = arg0 - 1;
-    if (local_8a < 0 || local_8a > 750) {
+    effectIndex = effectNumber - 1;
+    if (effectIndex < 0 || effectIndex > 750) {
         return;
     }
-    local_4i = (S_0073EF29_m4 *)(local_8a * 28 + (int)&D_00DD246C[0].f00);
-    if (!local_4i->f00) {
+    effect = &soundEffects[effectIndex];
+    if (!effect->dataSize) {
         return;
     }
-    if (!D_00DD1710[local_8a]) {
-        func_0073BEB3(arg0, 0);
+    if (!soundEffectBuffers[effectIndex]) {
+        LoadSoundEffect(effectNumber, 0);
     }
-    if (D_00DD1710[local_8a]) {
-        func_007408EA((int *)D_00DD1710[local_8a], 0);
-        func_007409EA((int *)D_00DD1710[local_8a], D_00958F20[arg1] * D_00DD7B4C);
-        arg2 = D_00DD7B44 * arg2 / 100;
-        func_00740A32((int *)D_00DD1710[local_8a], D_00958D20[arg2]);
-        func_00740A77((int *)D_00DD1710[local_8a], func_0073E5BA(arg3, *(int *)((char *)D_00DD246C[local_8a].f18 + 4)));
-        if (func_00740955((int *)D_00DD1710[local_8a], local_4i->f08) == -1) {
-            func_007407C6((int *)D_00DD1710[local_8a]);
-            D_00DD1710[local_8a] = 0;
-            func_0073BEB3(arg0, 0);
-            func_007409EA((int *)D_00DD1710[local_8a], D_00958F20[arg1] * D_00DD7B4C);
-            func_00740A32((int *)D_00DD1710[local_8a], D_00958D20[arg2]);
-            func_00740A77((int *)D_00DD1710[local_8a], func_0073E5BA(arg3, *(int *)((char *)D_00DD246C[local_8a].f18 + 4)));
-            func_00740955((int *)D_00DD1710[local_8a], local_4i->f08);
+    if (soundEffectBuffers[effectIndex]) {
+        SetSoundBufferPosition((int *)soundEffectBuffers[effectIndex], 0);
+        SetSoundBufferPan((int *)soundEffectBuffers[effectIndex], soundPanTable[pan] * soundPanSign);
+        volume = effectsMasterVolume * volume / 100;
+        SetSoundBufferVolume((int *)soundEffectBuffers[effectIndex], soundVolumeTable[volume]);
+        SetSoundBufferFrequency((int *)soundEffectBuffers[effectIndex], GetPitchFrequency(pitch, *(int *)((char *)soundEffects[effectIndex].format + 4)));
+        if (PlaySoundBuffer((int *)soundEffectBuffers[effectIndex], effect->isLooping) == -1) {
+            ReleaseSoundBuffer((int *)soundEffectBuffers[effectIndex]);
+            soundEffectBuffers[effectIndex] = 0;
+            LoadSoundEffect(effectNumber, 0);
+            SetSoundBufferPan((int *)soundEffectBuffers[effectIndex], soundPanTable[pan] * soundPanSign);
+            SetSoundBufferVolume((int *)soundEffectBuffers[effectIndex], soundVolumeTable[volume]);
+            SetSoundBufferFrequency((int *)soundEffectBuffers[effectIndex], GetPitchFrequency(pitch, *(int *)((char *)soundEffects[effectIndex].format + 4)));
+            PlaySoundBuffer((int *)soundEffectBuffers[effectIndex], effect->isLooping);
         }
     }
 }
 
-/* @draft 0x0073F14F ff7 func_0073F14F */
-void func_0073F14F(int arg0)
+/* WHAT IT DOES: Plays an effect from its start without changing its settings.
+ * HOW: Loads the effect if it is not in memory. If the sound buffer was lost it is loaded again
+ *      and started once more.
+ * Entry: number of the effect from 1.
+ * Exit: nothing. */
+/* @implements 0x0073F14F ff7 RestartSoundEffect */
+void RestartSoundEffect(int effectNumber)
 {
-    int local_8a;
-    S_0073F14F_m4 *local_4i;
+    int effectIndex;
+    SoundEffect *effect;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        local_8a = arg0 - 1;
-        if (local_8a < 0 || local_8a > 750) {
+        effectIndex = effectNumber - 1;
+        if (effectIndex < 0 || effectIndex > 750) {
         } else {
-            local_4i = (S_0073F14F_m4 *)(local_8a * 28 + (int)&D_00DD246C[0].f00);
-            if (!local_4i->f00) {
+            effect = &soundEffects[effectIndex];
+            if (!effect->dataSize) {
             } else {
-                if (!D_00DD1710[local_8a]) {
-                    func_0073BEB3(arg0, 0);
+                if (!soundEffectBuffers[effectIndex]) {
+                    LoadSoundEffect(effectNumber, 0);
                 }
-                if (D_00DD1710[local_8a]) {
-                    func_007408EA((int *)D_00DD1710[local_8a], 0);
-                    if (func_00740955((int *)D_00DD1710[local_8a], local_4i->f08) == -1) {
-                        func_007407C6((int *)D_00DD1710[local_8a]);
-                        D_00DD1710[local_8a] = 0;
-                        func_0073BEB3(arg0, 0);
-                        func_00740955((int *)D_00DD1710[local_8a], local_4i->f08);
+                if (soundEffectBuffers[effectIndex]) {
+                    SetSoundBufferPosition((int *)soundEffectBuffers[effectIndex], 0);
+                    if (PlaySoundBuffer((int *)soundEffectBuffers[effectIndex], effect->isLooping) == -1) {
+                        ReleaseSoundBuffer((int *)soundEffectBuffers[effectIndex]);
+                        soundEffectBuffers[effectIndex] = 0;
+                        LoadSoundEffect(effectNumber, 0);
+                        PlaySoundBuffer((int *)soundEffectBuffers[effectIndex], effect->isLooping);
                     }
                 }
             }
@@ -2093,52 +2407,65 @@ void func_0073F14F(int arg0)
     }
 }
 
-/* @draft 0x0073F24D ff7 func_0073F24D */
-void func_0073F24D(int arg0)
+/* WHAT IT DOES: Stops one sound effect.
+ * HOW: Stops its buffer and puts it back to its beginning.
+ * Entry: number of the effect from 1.
+ * Exit: nothing. */
+/* @implements 0x0073F24D ff7 StopSoundEffect */
+void StopSoundEffect(int effectNumber)
 {
-    int local_4i;
+    int effectIndex;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        local_4i = arg0 - 1;
-        if (local_4i < 0 || local_4i > 750) {
-        } else if (D_00DD1710[local_4i]) {
-            func_007409C0((int *)D_00DD1710[local_4i]);
-            func_007408EA((int *)D_00DD1710[local_4i], 0);
+        effectIndex = effectNumber - 1;
+        if (effectIndex < 0 || effectIndex > 750) {
+        } else if (soundEffectBuffers[effectIndex]) {
+            StopSoundBuffer((int *)soundEffectBuffers[effectIndex]);
+            SetSoundBufferPosition((int *)soundEffectBuffers[effectIndex], 0);
         }
     }
 }
 
-/* @draft 0x0073F2AF ff7 func_0073F2AF */
-void func_0073F2AF(int arg0)
+/* WHAT IT DOES: Pauses one sound effect.
+ * HOW: Stops its buffer where it stands.
+ * Entry: number of the effect from 1.
+ * Exit: nothing. */
+/* @implements 0x0073F2AF ff7 PauseSoundEffect */
+void PauseSoundEffect(int effectNumber)
 {
-    int local_4i;
+    int effectIndex;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        local_4i = arg0 - 1;
-        if (local_4i < 0 || local_4i > 750) {
-        } else if (D_00DD1710[local_4i]) {
-            func_007409C0((int *)D_00DD1710[local_4i]);
+        effectIndex = effectNumber - 1;
+        if (effectIndex < 0 || effectIndex > 750) {
+        } else if (soundEffectBuffers[effectIndex]) {
+            StopSoundBuffer((int *)soundEffectBuffers[effectIndex]);
         }
     }
 }
 
-/* @draft 0x0073F2FC ff7 func_0073F2FC */
-void func_0073F2FC(int arg0)
+/* WHAT IT DOES: Lets a paused sound effect go on.
+ * HOW: A looping effect is always started. Any other one is only started if it does not stand
+ *      at its beginning.
+ * Entry: number of the effect from 1.
+ * Exit: nothing. */
+/* @implements 0x0073F2FC ff7 ResumeSoundEffect */
+void ResumeSoundEffect(int effectNumber)
 {
-    int local_4i;
+    int effectIndex;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        local_4i = arg0 - 1;
-        if (local_4i < 0 || local_4i > 750) {
-        } else if (D_00DD1710[local_4i]) {
-            if (D_00DD246C[local_4i].f08) {
-                func_00740955((int *)D_00DD1710[local_4i], 1);
+        effectIndex = effectNumber - 1;
+        if (effectIndex < 0 || effectIndex > 750) {
+        } else if (soundEffectBuffers[effectIndex]) {
+            if (soundEffects[effectIndex].isLooping) {
+                PlaySoundBuffer((int *)soundEffectBuffers[effectIndex], 1);
             } else {
-                if (func_00740918((int *)D_00DD1710[local_4i])) {
-                    func_00740955((int *)D_00DD1710[local_4i], 0);
+                if (GetSoundBufferPosition((int *)soundEffectBuffers[effectIndex])) {
+                    PlaySoundBuffer((int *)soundEffectBuffers[effectIndex], 0);
                 }
             }
         }
@@ -2149,278 +2476,365 @@ void func_0073F2FC(int arg0)
  * HOW: The volume is held to 127 and scaled by the effects volume in percent.
  * Entry: number of the effect from 1, volume.
  * Exit: the volume is set if the effect is in memory. */
-/* @implements 0x0073F38B ff7 func_0073F38B */
-void func_0073F38B(int arg0, u8 arg1)
+/* @implements 0x0073F38B ff7 SetSoundEffectVolume */
+void SetSoundEffectVolume(int effectNumber, u8 volume)
 {
-    int local_4i;
+    int effectIndex;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
         return;
     }
-    local_4i = arg0 - 1;
-    if (local_4i < 0 || local_4i > 750) {
+    effectIndex = effectNumber - 1;
+    if (effectIndex < 0 || effectIndex > 750) {
         return;
     }
-    if (arg1 > 127) {
-        arg1 = 127;
+    if (volume > 127) {
+        volume = 127;
     }
-    if (D_00DD1710[local_4i]) {
-        arg1 = D_00DD7B44 * arg1 / 100;
-        func_00740A32((int *)D_00DD1710[local_4i], D_00958D20[arg1]);
+    if (soundEffectBuffers[effectIndex]) {
+        volume = effectsMasterVolume * volume / 100;
+        SetSoundBufferVolume((int *)soundEffectBuffers[effectIndex], soundVolumeTable[volume]);
     }
 }
 
-/* @draft 0x0073F417 ff7 func_0073F417 */
-void func_0073F417(int arg0, u8 arg1)
+/* WHAT IT DOES: Sets the left to right place of a sound effect.
+ * HOW: The place is held to 127 and looked up in the table. Nothing in the program calls it.
+ * Entry: number of the effect from 1, the place: 0 left, 64 middle, 127 right.
+ * Exit: the place is set if the effect is in memory. */
+/* @implements 0x0073F417 ff7 SetSoundEffectPan */
+void SetSoundEffectPan(int effectNumber, u8 pan)
 {
-    int local_4i;
+    int effectIndex;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        local_4i = arg0 - 1;
-        if (local_4i < 0 || local_4i > 750) {
+        effectIndex = effectNumber - 1;
+        if (effectIndex < 0 || effectIndex > 750) {
         } else {
-            if (arg1 > 127) {
-                arg1 = 127;
+            if (pan > 127) {
+                pan = 127;
             }
-            if (D_00DD1710[local_4i]) {
-                func_007409EA((int *)D_00DD1710[local_4i], D_00958F20[arg1] * D_00DD7B4C);
+            if (soundEffectBuffers[effectIndex]) {
+                SetSoundBufferPan((int *)soundEffectBuffers[effectIndex], soundPanTable[pan] * soundPanSign);
             }
         }
     }
 }
 
-/* @draft 0x0073F48D ff7 func_0073F48D */
-void func_0073F48D(int arg0, u8 arg1)
+/* WHAT IT DOES: Sets the pitch of a sound effect.
+ * HOW: The value is never below 0 here, so the pitch can only go up. Nothing in the program
+ *      calls it.
+ * Entry: number of the effect from 1, the pitch.
+ * Exit: the pitch is set if the effect is in memory. */
+/* @implements 0x0073F48D ff7 SetSoundEffectPitch */
+void SetSoundEffectPitch(int effectNumber, u8 pitch)
 {
-    int local_4i;
+    int effectIndex;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        local_4i = arg0 - 1;
-        if (local_4i < 0 || local_4i > 750) {
-        } else if (D_00DD1710[local_4i]) {
-            func_00740A77((int *)D_00DD1710[local_4i], func_0073E5BA(arg1, *(int *)((char *)D_00DD246C[local_4i].f18 + 4)));
+        effectIndex = effectNumber - 1;
+        if (effectIndex < 0 || effectIndex > 750) {
+        } else if (soundEffectBuffers[effectIndex]) {
+            SetSoundBufferFrequency((int *)soundEffectBuffers[effectIndex], GetPitchFrequency(pitch, *(int *)((char *)soundEffects[effectIndex].format + 4)));
         }
     }
 }
 
-/* @draft 0x0073F4FD ff7 func_0073F4FD */
-void func_0073F4FD(int arg0)
+/* WHAT IT DOES: Sets the player's volume for sound effects.
+ * HOW: Keeps it; it counts from the next time a volume is set.
+ * Entry: the volume in percent.
+ * Exit: nothing. */
+/* @implements 0x0073F4FD ff7 SetEffectsMasterVolume */
+void SetEffectsMasterVolume(int masterVolume)
 {
-    D_00DD7B44 = arg0;
+    effectsMasterVolume = masterVolume;
 }
 
-/* @draft 0x0073F50A ff7 func_0073F50A */
-void func_0073F50A(int arg0)
+/* WHAT IT DOES: Sets the player's volume for music from wave files.
+ * HOW: Keeps it and sets the present volume again, so that it is heard at once.
+ * Entry: the volume in percent.
+ * Exit: nothing. */
+/* @implements 0x0073F50A ff7 SetWaveMusicMasterVolume */
+void SetWaveMusicMasterVolume(int masterVolume)
 {
-    D_00DD7B40 = arg0;
-    func_0073E829(D_00DD7B6C);
+    waveMusicMasterVolume = masterVolume;
+    SetWaveMusicVolume(waveMusicVolume);
 }
 
-/* @draft 0x0073F526 ff7 func_0073F526 */
-int func_0073F526(void)
+/* WHAT IT DOES: Returns the player's volume for sound effects.
+ * HOW: Reads the kept value.
+ * Entry: nothing.
+ * Exit: returns the volume in percent. */
+/* @implements 0x0073F526 ff7 GetEffectsMasterVolume */
+int GetEffectsMasterVolume(void)
 {
-    return D_00DD7B44;
+    return effectsMasterVolume;
 }
 
-/* @draft 0x0073F530 ff7 func_0073F530 */
-int func_0073F530(void)
+/* WHAT IT DOES: Returns the player's volume for music from wave files.
+ * HOW: Reads the kept value.
+ * Entry: nothing.
+ * Exit: returns the volume in percent. */
+/* @implements 0x0073F530 ff7 GetWaveMusicMasterVolume */
+int GetWaveMusicMasterVolume(void)
 {
-    return D_00DD7B40;
+    return waveMusicMasterVolume;
 }
 
-/* @draft 0x0073F53A ff7 func_0073F53A */
-int func_0073F53A(void)
+/* WHAT IT DOES: Always returns 0; what it was meant for is not known.
+ * HOW: Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: returns 0. */
+/* @implements 0x0073F53A ff7 ReturnNoSoundValueA */
+int ReturnNoSoundValueA(void)
 {
     return 0;
 }
 
-/* @draft 0x0073F541 ff7 func_0073F541 */
-int func_0073F541(void)
+/* WHAT IT DOES: Always returns 0; what it was meant for is not known.
+ * HOW: Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: returns 0. */
+/* @implements 0x0073F541 ff7 ReturnNoSoundValueB */
+int ReturnNoSoundValueB(void)
 {
     return 0;
 }
 
-/* @draft 0x0073F548 ff7 func_0073F548 */
-void func_0073F548(void)
+/* WHAT IT DOES: Does nothing; what it was meant for is not known.
+ * HOW: Empty. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073F548 ff7 DoNothingForSoundEffects */
+void DoNothingForSoundEffects(void)
 {
 }
 
-/* @draft 0x0073F54D ff7 func_0073F54D */
+/* WHAT IT DOES: Starts loading up to 16 sets of four effects for a battle effect.
+ * HOW: Clears the sets and copies the ones in the list up to its end. A thread then loads them
+ *      while the battle goes on.
+ * Entry: a list of addresses of sets, ended by 0.
+ * Exit: nothing. */
+/* @implements 0x0073F54D ff7 LoadSoundSets */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0073F54D(char *arg0)
+void LoadSoundSets(char *setList)
 {
-    int local_4i;
+    int i;
 
-    memset((char *)&D_00DD1608[0].f00, 0, 256);
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        if (!*(int *)((char *)arg0 + local_4i * 4)) {
+    memset(&soundSets[0].firstEffect, 0, 256);
+    for (i = 0; i < 16; i++) {
+        if (!*(int *)(setList + i * 4)) {
             break;
         }
-        *(Block16 *)((char *)D_00DD1608 + local_4i * 16) = *(Block16 *)*(int *)((char *)arg0 + local_4i * 4);
+        *(Block16 *)((char *)soundSets + i * 16) = *(Block16 *)*(int *)(setList + i * 4);
     }
-    func_0073FB89(&D_00DD1608[0].f00);
+    StartSoundSetLoading(&soundSets[0].firstEffect);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073F5C4 ff7 func_0073F5C4 */
-void func_0073F5C4(u8 arg0, int arg1)
+/* WHAT IT DOES: Plays the four effects of a loaded set at a left to right place.
+ * HOW: Waits until the set is loaded, remembers its effects for pausing and stopping, and plays
+ *      each at full volume and the pitch as recorded.
+ * Entry: left to right place, number of the set from 0.
+ * Exit: nothing. */
+/* @implements 0x0073F5C4 ff7 PlaySoundSet */
+void PlaySoundSet(u8 pan, int setNumber)
 {
-    int local_4i;
+    int i;
 
-    func_0073FDCD(arg1);
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        D_00DD15D8[local_4i] = *(int *)((char *)D_00DD1608 + arg1 * 16 + local_4i * 4);
-        func_0073EF29(D_00DD15D8[local_4i], arg0, 127, 0);
+    WaitForSoundSet(setNumber);
+    for (i = 0; i < 4; i++) {
+        playedSetEffects[i] = *(int *)((char *)soundSets + setNumber * 16 + i * 4);
+        PlaySoundEffectAt(playedSetEffects[i], pan, 127, 0);
     }
 }
 
-/* @draft 0x0073F627 ff7 func_0073F627 */
-int func_0073F627(int arg0)
+/* WHAT IT DOES: Tells whether a sound effect is playing.
+ * HOW: Asks its buffer in the list of effects in memory; the channels' own buffers are not
+ *      looked at. Nothing in the program calls it.
+ * Entry: number of the effect from 1.
+ * Exit: returns 1 or 0. */
+/* @implements 0x0073F627 ff7 IsSoundEffectPlaying */
+int IsSoundEffectPlaying(int effectNumber)
 {
-    int local_8a;
-    int local_4i;
+    int bufferStatus;
+    int effectIndex;
 
-    local_4i = arg0 - 1;
-    if (local_4i < 0 || local_4i > 750) {
+    effectIndex = effectNumber - 1;
+    if (effectIndex < 0 || effectIndex > 750) {
         return 0;
     }
-    if (D_00DD1710[local_4i]) {
-        ((Com9_1 *)D_00DD1710[local_4i])->m9((int)&local_8a);
-        return local_8a & 1;
+    if (soundEffectBuffers[effectIndex]) {
+        ((Com9_1 *)soundEffectBuffers[effectIndex])->m9((int)&bufferStatus);
+        return bufferStatus & 1;
     }
     return 0;
 }
 
-/* @draft 0x0073F682 ff7 func_0073F682 */
-void func_0073F682(void)
+/* WHAT IT DOES: Closes the stream of the long effect.
+ * HOW: Holds the lock so that the timer does not use the stream at the same time.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073F682 ff7 CloseEffectStream */
+void CloseEffectStream(void)
 {
-    EnterCriticalSection((int)D_00DD15F0);
-    func_0073CEFD((S_0073D1F1_8 *)&D_00DD797C);
-    LeaveCriticalSection((int)D_00DD15F0);
+    EnterCriticalSection((int)effectStreamLock);
+    CloseSoundStream((SoundStream *)&effectStream);
+    LeaveCriticalSection((int)effectStreamLock);
 }
 
-/* @draft 0x0073F6AA ff7 func_0073F6AA */
-void func_0073F6AA(void)
+/* WHAT IT DOES: Closes the stream of the music from a wave file.
+ * HOW: Holds the lock so that the timer does not use the stream at the same time.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073F6AA ff7 CloseWaveMusicStream */
+void CloseWaveMusicStream(void)
 {
-    EnterCriticalSection((int)D_00DD7B50);
-    func_0073CEFD((S_0073D1F1_8 *)&D_00DD78C0);
-    LeaveCriticalSection((int)D_00DD7B50);
+    EnterCriticalSection((int)waveMusicLock);
+    CloseSoundStream((SoundStream *)&waveMusicStream);
+    LeaveCriticalSection((int)waveMusicLock);
 }
 
-/* @draft 0x0073F6D2 ff7 func_0073F6D2 */
+/* WHAT IT DOES: Reads from the registry whether four pieces of music may come from wave files.
+ * HOW: The value is a text that says enabled or disabled; without it wave files are off. The
+ *      system is told that there is room for 256 letters, but there is only room for 20.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073F6D2 ff7 ReadWaveMusicSetting */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0073F6D2(void)
+void ReadWaveMusicSetting(void)
 {
-    int local_2Ck[5];
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    s16 local_Ch[2];
-    int local_8g;
-    int local_4i;
+    int valueText[5];
+    int valueType;
+    int valueName;
+    int valueNameMiddle;
+    s16 nameEnd[2];
+    int valueSizeKept;
+    int curRegistryKey;
 
-    D_00DD15CC = 0;
-    if (!RegOpenKeyExA(-0x7ffffffe, (int)D_007ADD50, 0, 0x20019, (int)&local_4i)) {
-        local_8g = 256;
-        local_14d = D_00959640;
-        local_10c = D_00959644;
-        local_Ch[0] = D_00959648;
-        *(u8 *)((char *)local_Ch + 2) = D_0095964A;
-        if (!RegQueryValueExA(local_4i, (int)&local_14d, 0, (int)&local_18f, (int)local_2Ck, (int)&local_8g)) {
-            if (!strcmp((char *)(int)local_2Ck, "DISABLED")) {
-                D_00DD15CC = 0;
+    waveMusicAllowed = 0;
+    if (!RegOpenKeyExA(-0x7ffffffe, (int)soundRegistryPath, 0, 0x20019, (int)&curRegistryKey)) {
+        valueSizeKept = 256;
+        valueName = waveMusicValueName;
+        valueNameMiddle = waveMusicValueName2;
+        nameEnd[0] = waveMusicValueName3;
+        *(u8 *)((char *)nameEnd + 2) = waveMusicValueNameEnd;
+        if (!RegQueryValueExA(curRegistryKey, (int)&valueName, 0, (int)&valueType, (int)valueText, (int)&valueSizeKept)) {
+            if (!strcmp((const char *)valueText, (const char *)"DISABLED")) {
+                waveMusicAllowed = 0;
             }
-            if (!strcmp((char *)(int)local_2Ck, "ENABLED")) {
-                D_00DD15CC = 1;
+            if (!strcmp((const char *)valueText, (const char *)"ENABLED")) {
+                waveMusicAllowed = 1;
             }
         }
-        RegCloseKey(local_4i);
+        RegCloseKey(curRegistryKey);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073F79D ff7 func_0073F79D */
-int func_0073F79D(void)
+/* WHAT IT DOES: Tells whether any sound effect is playing.
+ * HOW: Looks for an open long effect and for a channel whose buffer does not stand at its
+ *      beginning. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: returns 1 or 0. */
+/* @implements 0x0073F79D ff7 IsAnyChannelPlaying */
+int IsAnyChannelPlaying(void)
 {
-    int local_8a;
-    int local_4i;
+    int unusedResult;
+    int i;
 
-    local_8a = 0;
-    if (!D_00DD1708) {
+    unusedResult = 0;
+    if (!soundReady) {
         return 0;
     }
-    if (D_00DD797C) {
+    if (effectStream) {
         return 1;
     }
-    for (local_4i = 0; local_4i < 5; local_4i++) {
-        if (D_00DD22C8[local_4i].f44 && func_00740918((int *)D_00DD22C8[local_4i].f44)) {
+    for (i = 0; i < 5; i++) {
+        if (soundChannels[i].soundBuffer && GetSoundBufferPosition(soundChannels[i].soundBuffer)) {
             return 1;
         }
     }
     return 0;
 }
 
-/* @draft 0x0073F816 ff7 func_0073F816 */
+/* WHAT IT DOES: Makes a channel's buffer for the loop of an effect.
+ * HOW: Makes a buffer as long as the loop and copies the loop out of the channel's buffer. Of
+ *      that buffer only as many bytes as the packed data has are locked, though the loop may
+ *      lie behind them.
+ * Entry: the effect, the channel.
+ * Exit: nothing. */
+/* @implements 0x0073F816 ff7 MakeSoundLoopBuffer */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0073F816(S_0073F816_m8 *arg0, S_0073B320_m4 *arg1)
+void MakeSoundLoopBuffer(SoundEffect *effect, SoundChannel *channel)
 {
-    int local_2Ck[5];
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    S_0073F816_m8 *local_8g;
-    int local_4i;
+    int plainFormat[5];
+    int thisLoopSize;
+    int wholeData;
+    int curLockedLoopSize;
+    int wholeSize;
+    SoundEffect *theSoundEffect;
+    int loopAddress;
 
-    local_8g = arg0;
-    if (func_007407F0(arg1->f44, local_8g->f00, (int)&local_14d, (int)&local_Ch, 0, 0, 0)) {
-        local_18f = local_8g->f14 - local_8g->f10;
-        func_00740AD0(local_8g->f00, arg0->f18, (S_00740AD0_10 *)(int)local_2Ck);
-        arg1->f48 = func_00740700(local_18f, (int)local_2Ck);
-        if (arg1->f48 && func_007407F0(arg1->f48, local_18f, (int)&local_4i, (int)&local_10c, 0, 0, 0)) {
-            memcpy((char *)local_4i, (char *)(local_14d + local_8g->f10), local_18f);
-            func_007408B0(arg1->f48, local_4i, local_10c, 0, 0);
+    theSoundEffect = effect;
+    if (LockSoundBuffer(channel->soundBuffer, theSoundEffect->dataSize, (int)&wholeData, (int)&wholeSize, 0, 0, 0)) {
+        thisLoopSize = theSoundEffect->loopEnd - theSoundEffect->loopStart;
+        MakePlainSoundFormat(theSoundEffect->dataSize, (int)effect->format, (PlainSoundFormat *)plainFormat);
+        channel->loopBuffer = MakeSoundBuffer(thisLoopSize, (int)plainFormat);
+        if (channel->loopBuffer && LockSoundBuffer(channel->loopBuffer, thisLoopSize, (int)&loopAddress, (int)&curLockedLoopSize, 0, 0, 0)) {
+            memcpy((void *)loopAddress, (const void *)(wholeData + theSoundEffect->loopStart), thisLoopSize);
+            UnlockSoundBuffer(channel->loopBuffer, loopAddress, curLockedLoopSize, 0, 0);
         }
-        func_007408B0(arg1->f44, local_14d, local_Ch, 0, 0);
+        UnlockSoundBuffer(channel->soundBuffer, wholeData, wholeSize, 0, 0);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0073F914 ff7 func_0073F914 */
-void __stdcall func_0073F914(int arg0, int arg1, S_0073F914_m4 *arg2, int arg3, int arg4)
+/* WHAT IT DOES: Changes a channel over from the whole effect to its loop.
+ * HOW: The system calls it once when the loop's start is reached. If the channel was not
+ *      stopped or changed in the meantime, the loop buffer starts and the other one stops.
+ * Entry: two values of the system that are not used, the channel, two more that are not used.
+ * Exit: nothing. */
+/* @implements 0x0073F914 ff7 StartSoundLoop */
+void __stdcall StartSoundLoop(int timer, int message, LoopSoundChannel *channel, int value1, int value2)
 {
-    S_0073F914_m4 *local_4i;
+    LoopSoundChannel *loopChannel;
 
-    local_4i = arg2;
-    EnterCriticalSection((int)D_00DD7B80);
-    if (local_4i->f4C && local_4i->f48) {
-        func_00740955(local_4i->f48, 1);
-        func_007409C0(local_4i->f44);
+    loopChannel = channel;
+    EnterCriticalSection((int)soundLoopLock);
+    if (loopChannel->isLoopWaiting && loopChannel->loopBuffer) {
+        PlaySoundBuffer(loopChannel->loopBuffer, 1);
+        StopSoundBuffer(loopChannel->soundBuffer);
     }
-    LeaveCriticalSection((int)D_00DD7B80);
+    LeaveCriticalSection((int)soundLoopLock);
 }
 
-/* @draft 0x0073F96C ff7 func_0073F96C */
-void func_0073F96C(void)
+/* WHAT IT DOES: Remembers the looping effects of the channels.
+ * HOW: A channel whose volume is going to 0 is stopped instead. For the others it looks whether
+ *      a buffer has begun to play. The test for a looping effect takes the number of the
+ *      channel and not that of its effect, so it looks at the first five effects of the table.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073F96C ff7 SaveLoopingSounds */
+void SaveLoopingSounds(void)
 {
-    int local_4i;
+    int i;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        for (local_4i = 0; local_4i < 5; local_4i++) {
-            D_00DD22C8[local_4i].f50 = 0;
-            if (!D_00DD22C8[local_4i].f08) {
-                func_0073B320(64, 0, local_4i + 1);
+        for (i = 0; i < 5; i++) {
+            soundChannels[i].savedEffect = 0;
+            if (!soundChannels[i].targetVolume) {
+                PlaySoundOnChannel(64, 0, i + 1);
                 continue;
             }
-            if (D_00DD22C8[local_4i].f44 && D_00DD246C[local_4i].f08) {
-                if (func_00740918((int *)D_00DD22C8[local_4i].f44)) {
-                    D_00DD22C8[local_4i].f50 = D_00DD22C8[local_4i].f40;
+            if (soundChannels[i].soundBuffer && soundEffects[i].isLooping) {
+                if (GetSoundBufferPosition(soundChannels[i].soundBuffer)) {
+                    soundChannels[i].savedEffect = soundChannels[i].effectNumber;
                 } else {
-                    if (D_00DD22C8[local_4i].f48 && func_00740918((int *)D_00DD22C8[local_4i].f48)) {
-                        D_00DD22C8[local_4i].f50 = D_00DD22C8[local_4i].f40;
+                    if (soundChannels[i].loopBuffer && GetSoundBufferPosition(soundChannels[i].loopBuffer)) {
+                        soundChannels[i].savedEffect = soundChannels[i].effectNumber;
                     }
                 }
             }
@@ -2428,28 +2842,37 @@ void func_0073F96C(void)
     }
 }
 
-/* @draft 0x0073FA6F ff7 func_0073FA6F */
-void func_0073FA6F(void)
+/* WHAT IT DOES: Plays the remembered effects again.
+ * HOW: Gives each of the five channels its remembered effect in the middle. A channel without
+ *      one is stopped.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073FA6F ff7 RestoreLoopingSounds */
+void RestoreLoopingSounds(void)
 {
-    int local_4i;
+    int i;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        for (local_4i = 0; local_4i < 5; local_4i++) {
-            func_0073B320(64, D_00DD22C8[local_4i].f50, local_4i + 1);
+        for (i = 0; i < 5; i++) {
+            PlaySoundOnChannel(64, soundChannels[i].savedEffect, i + 1);
         }
     }
 }
 
-/* @draft 0x0073FABA ff7 func_0073FABA */
-void func_0073FABA(void)
+/* WHAT IT DOES: Clears the remembered effects.
+ * HOW: Goes through the five channels.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073FABA ff7 ForgetLoopingSounds */
+void ForgetLoopingSounds(void)
 {
-    int local_4i;
+    int i;
 
-    if (!D_00DD1708) {
+    if (!soundReady) {
     } else {
-        for (local_4i = 0; local_4i < 5; local_4i++) {
-            D_00DD22C8[local_4i].f50 = 0;
+        for (i = 0; i < 5; i++) {
+            soundChannels[i].savedEffect = 0;
         }
     }
 }

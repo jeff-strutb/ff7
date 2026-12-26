@@ -1,210 +1,220 @@
 #include "game.h"
 
-/* WHAT IT DOES: Sets up the battle records of the three party slots from the save data.
- * HOW: For each slot in use it finds the character record with the same id and copies level, HP, MP, attack
- *      data and flags into the battle records. A character with an id below 9 also gets its limit data. At
- *      the end it keeps the average of one attribute of the party plus 50. Each empty if (0) is a test the
- *      compiler left out: no code of it is left, only a gap in the order the registers are used.
- * Entry: nothing. Exit: nothing; the mask of slots in use, the unit records and the average are set. */
-/* @implements 0x005CF5C0 ff7 func_005CF5C0 */
+/* WHAT IT DOES: Fills the battle records of the three party members from the saved characters.
+ * HOW: For each place in use it finds the saved character with the same number and copies
+ *      level, HP, MP, attack data and flags into the battle records. The three hit sounds of
+ *      the weapon get a high bit from a mask. A long range materia clears the need to stand
+ *      close. A character below 9 also gets its limit data. At the end it keeps the average
+ *      dexterity of the party plus 50. When the arena is on, each saved character is copied
+ *      aside as it is looked at. Each empty if (0) is a test the compiler left out: no code of
+ *      it is left, only a gap in the order the registers are used.
+ * Entry: none.
+ * Exit: nothing; the mask of places in use, the actor records and the average are set. */
+/* @implements 0x005CF5C0 ff7 SetupPartyActors */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_005CF5C0(void)
+void SetupPartyActors(void)
 {
-    int local_44i;
-    s16 local_40k;
-    S_005CF5C0_m3C *local_3Ck;
-    int local_38h;
-    S_005CF5C0_m34 *local_34f;
-    S_005CF5C0_m30 *local_30g;
-    int local_2Cg;
-    S_005CF5C0_m28 *local_28e;
-    S_005CF5C0_m24 *local_24b;
-    S_005CF5C0_m20 *local_20c;
-    S_005CF5C0_m1C *local_1Cc;
-    S_005CF5C0_m18 *local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int limitLevelHere;
+    s16 sound;
+    ArmourEvadeRecord *oneArmour;
+    int theSoundBit;
+    MemberWeaponData *weaponData;
+    SavedCharacter *saved;
+    int theCharacter;
+    PartyBattleState *ownPartyState;
+    BattleActor *battleActor;
+    ActorTimers *theTimers;
+    MemberBattleRecord *member;
+    BattleWeapon *weapon;
+    int count;
+    int mySoundIndex;
+    int savedIndexHeld;
+    int slot;
+    int curDexteritySum;
 
-    local_4i = 0;
-    local_14n = 0;
-    D_0099C768 = 0;
-    for (local_8i = 0; local_8i < 3; local_8i++) {
-        local_20c = (S_005CF5C0_m20 *)(local_8i * 68 + (int)&D_0099A1C0[0].f00);
-        local_28e = (S_005CF5C0_m28 *)(local_8i * 52 + (int)&D_0099A468[0].f00);
-        local_18a = (S_005CF5C0_m18 *)(local_8i * 24 + (int)&D_0099A504[0].f00);
-        local_1Cc = (S_005CF5C0_m1C *)(local_8i * 0x440 + (int)D_00DABA80);
-        local_24b = (S_005CF5C0_m24 *)(local_8i * 104 + (int)&D_0099C78C[0].f00);
-        local_2Cg = D_00DB1818[local_8i];
-        D_00999EA4[local_8i].f00 = 255;
-        if (local_2Cg != 255) {
-            for (local_Ck = 0; local_Ck < 9; local_Ck++) {
-                local_30g = (S_005CF5C0_m30 *)(local_Ck * 132 + (int)&D_00DB1374[0].f00);
-                if (D_00999F56 & 0x40) {
-                    memcpy((char *)&D_0099E184, (char *)(local_Ck * 132 + (int)&D_00DB1374[0].f00), 132);
+    curDexteritySum = 0;
+    count = 0;
+    partyActorMask = 0;
+    for (slot = 0; slot < 3; slot++) {
+        theTimers = &actorTimers[slot];
+        ownPartyState = &partyActors[slot];
+        weapon = &partyWeapons[slot];
+        member = (MemberBattleRecord *)(slot * 0x440 + (int)memberBattleRecords);
+        battleActor = &battleActors[slot];
+        theCharacter = partyMembers[slot];
+        shownActors[slot].character = 255;
+        if (theCharacter != 255) {
+            for (savedIndexHeld = 0; savedIndexHeld < 9; savedIndexHeld++) {
+                saved = &characterRecords[savedIndexHeld];
+                if (battleModeFlags & 0x40) {
+                    memcpy(&arenaSavedCharacter, (const void *)(savedIndexHeld * 132 + (int)&characterRecords[0].character), 132);
                 }
-                if (local_30g->f00 == local_2Cg) {
-                    local_38h = 1;
-                    local_20c->f29 = 1;
-                    local_20c->f0C = 255;
-                    local_20c->f0F = 255;
-                    D_00999EA4[local_8i].f00 = local_2Cg;
-                    local_24b->f08 = local_2Cg;
-                    local_24b->f0C = local_2Cg + 16;
-                    local_24b->f09 = local_30g->f01;
-                    local_24b->f16 = 0;
-                    local_24b->f56 = 8;
-                    local_24b->f11 = 5;
-                    local_24b->f04 = 8;
-                    local_28e->f00 = local_30g;
-                    D_0099C768 |= 1 << local_8i;
-                    if (!(local_30g->f20 & 1)) {
-                        local_24b->f04 |= 0x40;
+                if (saved->character == theCharacter) {
+                    theSoundBit = 1;
+                    theTimers->flags = 1;
+                    theTimers->replacementActor = 255;
+                    theTimers->sameKindNumber = 255;
+                    shownActors[slot].character = theCharacter;
+                    battleActor->kind = theCharacter;
+                    battleActor->nameNumber = theCharacter + 16;
+                    battleActor->level = saved->level;
+                    battleActor->forcedIdleAnimation = 0;
+                    battleActor->evadeAnimation = 8;
+                    battleActor->hurtAnimation = 5;
+                    battleActor->flags = 8;
+                    ownPartyState->character = saved;
+                    partyActorMask |= 1 << slot;
+                    if (!(saved->row & 1)) {
+                        battleActor->flags |= 0x40;
                     }
-                    local_24b->f2C = local_1Cc->f10;
-                    local_24b->f28 = local_1Cc->f14;
-                    local_28e->f0E = local_24b->f2C;
-                    local_28e->f0C = local_24b->f28;
-                    func_005D052D(local_1Cc, local_28e, local_24b);
-                    local_24b->f12 = 16;
-                    local_24b->f00 = local_30g->f1F & 0x30;
-                    local_24b->f44 = 0;
-                    local_20c->f34 = local_1Cc->f48;
-                    local_34f = (S_005CF5C0_m34 *)((int)local_1Cc + 0x408);
-                    local_18a->f00 = local_34f->f00;
-                    local_18a->f01 = local_34f->f01;
-                    local_18a->f02 = local_34f->f02;
-                    local_18a->f03 = local_34f->f08;
-                    local_18a->f04 = local_34f->f27;
-                    local_18a->f05 = local_34f->f07;
-                    local_18a->f0E = local_34f->f10 | local_1Cc->f3C;
-                    local_18a->f10 = local_34f->f0C;
-                    local_18a->f12 = local_34f->f28;
-                    local_18a->f14 = local_1Cc->f44;
-                    local_3Ck = (S_005CF5C0_m3C *)(local_30g->f1D * 36 + (int)D_00DAE2C8);
-                    local_24b->f0F = local_3Ck->f04;
-                    local_24b->f4D = local_3Ck->f05;
-                    func_005D0207(local_8i, local_30g->f1E);
-                    local_24b->f50 = 0;
-                    local_24b->f52 = 0xffff;
-                    for (local_10o = 0; local_10o < 3; local_10o++) {
-                        local_40k = *(u8 *)((char *)local_34f + local_10o + 36);
-                        if (local_34f->f0B & local_38h) {
-                            local_40k |= 0x100;
+                    battleActor->hp = member->hp;
+                    battleActor->mp = member->mp;
+                    ownPartyState->startHp = battleActor->hp;
+                    ownPartyState->lastMp = *(s16 *)&battleActor->mp;
+                    CopyMemberStats(member, ownPartyState, battleActor);
+                    battleActor->backDamageRate = 16;
+                    battleActor->statuses = saved->statusFlags & 0x30;
+                    battleActor->previousStatuses = 0;
+                    theTimers->statusImmunity = member->statusImmunity;
+                    weaponData = (MemberWeaponData *)((int)member + 0x408);
+                    weapon->targetFlags = weaponData->targetFlags;
+                    weapon->effectNumber = weaponData->effectNumber;
+                    weapon->damageFormula = weaponData->damageFormula;
+                    weapon->accuracy = weaponData->accuracy;
+                    weapon->impactEffect = weaponData->impactEffect;
+                    weapon->criticalBonus = weaponData->criticalBonus;
+                    weapon->elements = weaponData->elements | member->attackElements;
+                    weapon->camera = weaponData->camera;
+                    weapon->attackFlags = weaponData->attackFlags;
+                    weapon->attackStatuses = member->attackStatuses;
+                    oneArmour = (ArmourEvadeRecord *)(saved->armor * 36 + (int)armorRecords);
+                    battleActor->evade = oneArmour->evade;
+                    battleActor->magicEvade = oneArmour->magicEvade;
+                    ApplyAccessoryStatuses(slot, saved->accessory);
+                    battleActor->stolenGil = 0;
+                    battleActor->stolenItem = 0xffff;
+                    for (mySoundIndex = 0; mySoundIndex < 3; mySoundIndex++) {
+                        sound = *(u8 *)((char *)weaponData + mySoundIndex + 36);
+                        if (weaponData->highSoundMask & theSoundBit) {
+                            sound |= 0x100;
                         }
-                        *(s16 *)((char *)local_18a + local_10o * 2 + 8) = local_40k;
-                        local_38h *= 2;
+                        *(s16 *)((char *)weapon + mySoundIndex * 2 + 8) = sound;
+                        theSoundBit *= 2;
                     }
-                    local_20c->f29 &= 0xfd;
-                    if (local_1Cc->f23 & 4) {
-                        local_18a->f00 &= 0xdf;
+                    theTimers->flags &= 0xfd;
+                    if (member->materiaFlags & 4) {
+                        weapon->targetFlags &= 0xdf;
                     }
-                    if (!(local_18a->f00 & 0x20)) {
-                        local_20c->f29 |= 2;
+                    if (!(weapon->targetFlags & 0x20)) {
+                        theTimers->flags |= 2;
                     }
-                    local_20c->f04 = 0;
-                    local_1Cc->f22 = 0;
-                    local_1Cc->f18 = 0;
-                    local_1Cc->f1C = 0;
-                    local_1Cc->f1E = 0;
-                    local_1Cc->f1A = 0;
-                    local_1Cc->f20 = 1;
-                    local_28e->f05 = 255;
-                    if (local_2Cg < 9) {
-                        local_44i = local_30g->f0E;
-                        if (local_44i >= 1 && local_44i <= 4) {
-                            local_44i--;
-                            local_28e->f08 = local_30g->f0F;
-                            local_28e->f0A = local_28e->f08;
-                            local_28e->f05 = local_44i;
-                            local_28e->f1C = *(int *)((char *)D_0098E4CA + local_2Cg * 56 + local_44i * 4 + 30);
-                            local_1Cc->f1A = local_28e->f08 * 256;
-                            local_1Cc->f20 = local_30g->f0E;
-                            func_005D0097(local_2Cg, local_30g->f22, (S_005D0097_10 *)((int)local_1Cc + 172));
+                    theTimers->gauge = 0;
+                    member->clearedFlags = 0;
+                    member->turnGauge = 0;
+                    member->barrierGauge = 0;
+                    member->magicBarrierGauge = 0;
+                    member->limitGauge = 0;
+                    member->limitLevel = 1;
+                    ownPartyState->limitLevel = 255;
+                    if (theCharacter < 9) {
+                        limitLevelHere = saved->limitLevel;
+                        if (limitLevelHere >= 1 && limitLevelHere <= 4) {
+                            limitLevelHere--;
+                            ownPartyState->limitGauge = saved->limitGauge;
+                            ownPartyState->shownLimitGauge = *(u16 *)&ownPartyState->limitGauge;
+                            ownPartyState->limitLevel = limitLevelHere;
+                            ownPartyState->limitGaugeDivider = *(int *)((char *)characterGrowth + theCharacter * 56 + limitLevelHere * 4 + 30);
+                            member->limitGauge = *(u16 *)&ownPartyState->limitGauge * 256;
+                            member->limitLevel = saved->limitLevel;
+                            SetupMemberLimitMenu(theCharacter, saved->limitsLearned, (MemberLimitList *)((int)member + 172));
                         }
                     }
                     if (0) {
                         /* left out by the compiler */
                     }
-                    local_24b->f04 |= 8;
-                    if (!local_24b->f2C) {
-                        local_24b->f00 |= 1;
+                    battleActor->flags |= 8;
+                    if (!battleActor->hp) {
+                        battleActor->statuses |= 1;
                     }
-                    func_005CFDD7(local_8i);
-                    func_004372E0(local_8i);
-                    if (local_28e->f08 == 255) {
-                        func_0043753E(local_8i);
-                        *(u16 *)((char *)D_0099A1C0 + local_8i * 68 + 8) &= 0xfffe;
+                    SetupMemberMenuTargets(slot);
+                    SetupAttackCommand(slot);
+                    if (*(u16 *)&ownPartyState->limitGauge == 255) {
+                        ReadyLimitCommand(slot);
+                        *(u16 *)((char *)actorTimers + slot * 68 + 8) &= 0xfffe;
                     }
-                    if (local_24b->f00) {
-                        func_005C7D20(local_8i);
+                    if (battleActor->statuses) {
+                        QueueStatusRefresh(slot);
                     }
-                    local_28e->f24 = func_005D0157(local_30g);
-                    local_28e->f28 = local_28e->f24;
-                    local_4i += local_30g->f06;
-                    local_14n++;
+                    ownPartyState->knownEnemySkills = GetKnownEnemySkills(saved);
+                    ownPartyState->firstEnemySkills = ownPartyState->knownEnemySkills;
+                    curDexteritySum += saved->dexterity;
+                    count++;
                     break;
                 }
             }
         }
     }
-    if (local_14n) {
-        D_0099C3B0 = (local_4i + local_14n + (-1)) / local_14n + 50;
+    if (count) {
+        partySpeedBase = (curDexteritySum + count + (-1)) / count + 50;
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005CFB65 ff7 func_005CFB65 */
-void func_005CFB65(void)
+/* WHAT IT DOES: Brings the battle records of the party up to date for the next battle of a row.
+ * HOW: Takes level, HP and MP from the saved characters and the attack data from the member's
+ *      battle values, then does the accessory, the command menu and the first command again. In
+ *      the arena the penalties of the reels are given too.
+ * Entry: none.
+ * Exit: nothing; the records of the party are changed. */
+/* @implements 0x005CFB65 ff7 RefreshPartyBetweenBattles */
+void RefreshPartyBetweenBattles(void)
 {
-    S_005CFB65_m28 *local_28k;
-    S_005CFB65_m24 *local_24i;
-    int local_20f;
-    S_005CF5C0_m28 *local_1Cg;
-    S_005CFB65_m18 *local_18e;
-    S_005CFB65_m14 *local_14c;
-    S_005CF5C0_m1C *local_10a;
-    S_005CFB65_mC *local_Ci;
-    int local_8h;
-    int local_4i;
+    MemberWeaponElements *weaponData;
+    SavedCharacter *saved;
+    int theCharacter;
+    PartyBattleState *ownPartyState;
+    BattleActor *battleActor;
+    ActorTimers *theTimers;
+    MemberBattleRecord *member;
+    BattleWeapon *myWeapon;
+    int savedSlot;
+    int place;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        local_14c = (S_005CFB65_m14 *)(local_4i * 68 + (int)&D_0099A1C0[0].f00);
-        local_1Cg = (S_005CF5C0_m28 *)(local_4i * 52 + (int)&D_0099A468[0].f00);
-        local_Ci = (S_005CFB65_mC *)(local_4i * 24 + (int)&D_0099A504[0].f00);
-        local_10a = (S_005CF5C0_m1C *)(local_4i * 0x440 + (int)D_00DABA80);
-        local_18e = (S_005CFB65_m18 *)(local_4i * 104 + (int)&D_0099C78C[0].f00);
-        local_20f = D_00DB1818[local_4i];
-        if (local_20f != 255) {
-            for (local_8h = 0; local_8h < 9; local_8h++) {
-                local_24i = (S_005CFB65_m24 *)(local_8h * 132 + (int)&D_00DB1374[0].f00);
-                if (local_24i->f00 == local_20f) {
-                    local_18e->f09 = local_24i->f01;
-                    local_18e->f2C = local_24i->f2C;
-                    local_18e->f28 = local_24i->f30;
-                    local_14c->f3C = local_18e->f2C;
-                    local_14c->f3E = local_18e->f28;
-                    func_005D052D(local_10a, local_1Cg, (S_005CF5C0_m24 *)local_18e);
-                    local_14c->f34 = local_10a->f48;
-                    local_28k = (S_005CFB65_m28 *)((int)local_10a + 0x408);
-                    local_Ci->f0E = local_28k->f10 | local_10a->f3C;
-                    local_Ci->f14 = local_10a->f44;
-                    local_Ci->f03 = local_10a->f410;
-                    local_Ci->f00 = local_10a->f408;
-                    local_14c->f29 &= 0xfd;
-                    if (local_10a->f23 & 4) {
-                        local_Ci->f00 &= 0xdf;
+    for (place = 0; place < 3; place++) {
+        theTimers = &actorTimers[place];
+        ownPartyState = &partyActors[place];
+        myWeapon = &partyWeapons[place];
+        member = (MemberBattleRecord *)(place * 0x440 + (int)memberBattleRecords);
+        battleActor = &battleActors[place];
+        theCharacter = partyMembers[place];
+        if (theCharacter != 255) {
+            for (savedSlot = 0; savedSlot < 9; savedSlot++) {
+                saved = &characterRecords[savedSlot];
+                if (saved->character == theCharacter) {
+                    battleActor->level = saved->level;
+                    battleActor->hp = saved->hp;
+                    battleActor->mp = *(s16 *)&saved->mp;
+                    theTimers->shownHp = battleActor->hp;
+                    theTimers->shownMp = *(s16 *)&battleActor->mp;
+                    CopyMemberStats(member, ownPartyState, battleActor);
+                    theTimers->statusImmunity = member->statusImmunity;
+                    weaponData = (MemberWeaponElements *)((int)member + 0x408);
+                    myWeapon->elements = weaponData->elements | member->attackElements;
+                    myWeapon->attackStatuses = member->attackStatuses;
+                    myWeapon->accuracy = member->weaponAccuracy;
+                    myWeapon->targetFlags = member->weaponTargetFlags;
+                    theTimers->flags &= 0xfd;
+                    if (member->materiaFlags & 4) {
+                        myWeapon->targetFlags &= 0xdf;
                     }
-                    if (!(local_Ci->f00 & 0x20)) {
-                        local_14c->f29 |= 2;
+                    if (!(myWeapon->targetFlags & 0x20)) {
+                        theTimers->flags |= 2;
                     }
-                    func_005D0207(local_4i, local_24i->f1E);
-                    func_005CFDD7(local_4i);
-                    func_004372E0(local_4i);
-                    if (!func_005D03D3(local_4i)) {
-                        func_005C7D20(local_4i);
+                    ApplyAccessoryStatuses(place, saved->accessory);
+                    SetupMemberMenuTargets(place);
+                    SetupAttackCommand(place);
+                    if (!ApplyArenaHandicaps(place)) {
+                        QueueStatusRefresh(place);
                     }
                     break;
                 }
@@ -213,252 +223,300 @@ void func_005CFB65(void)
     }
 }
 
-/* @draft 0x005CFD80 ff7 func_005CFD80 */
-void func_005CFD80(void)
+/* WHAT IT DOES: Runs the start scripts of the party members.
+ * HOW: Leaves out empty places and the dead.
+ * Entry: none.
+ * Exit: nothing; the scripts have run. */
+/* @implements 0x005CFD80 ff7 RunPartyStartScripts */
+void RunPartyStartScripts(void)
 {
-    int local_4i;
+    int member;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (D_00999EA4[local_4i].f00 != -1 && !(D_0099C78C[local_4i].f00 & 1)) {
-            func_005C8650(local_4i, 0, 0);
+    for (member = 0; member < 3; member++) {
+        if (shownActors[member].character != -1 && !(battleActors[member].statuses & 1)) {
+            RunActorAiScript(member, 0, 0);
         }
     }
 }
 
-/* @draft 0x005CFDD7 ff7 func_005CFDD7 */
-void func_005CFDD7(int arg0)
+/* WHAT IT DOES: Sets for each command and spell of a member which targets it can have.
+ * HOW: A command without target rules of its own takes those of the weapon. The four sword
+ *      skills never run out. A command of kind 7 no longer needs its approach when the member
+ *      hits from afar; joined with All it can go for all targets, and Steal and Mug then stay
+ *      on one side. The number of columns of the menu follows the last command in use. A spell
+ *      that cannot aim at several targets loses its uses of All.
+ * Entry: the party member.
+ * Exit: nothing; the member's menu is changed. */
+/* @implements 0x005CFDD7 ff7 SetupMemberMenuTargets */
+void SetupMemberMenuTargets(int member)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    S_005CFDD7_m4 *local_4i;
+    int spellFlags;
+    int attack;
+    int thisTargetRules;
+    int entry;
+    int weaponAddress;
+    MemberCommandMenu *menu;
 
-    local_4i = (S_005CFDD7_m4 *)(arg0 * 0x440 + (int)D_00DABA80);
-    local_8g = arg0 * 24 + (int)&D_0099A504[0].f00;
-    local_4i->f21 = 1;
-    for (local_Cg = 0; local_Cg < 16; local_Cg++) {
-        local_10e = 255;
-        if (*(u8 *)((char *)local_4i + local_Cg * 6 + 76) != 255) {
-            local_10e = D_00DAAB78[*(u8 *)((char *)local_4i + local_Cg * 6 + 76)].f01;
-            if (local_10e == 255) {
-                local_10e = D_0099A504[arg0].f00;
+    menu = (MemberCommandMenu *)(member * 0x440 + (int)memberBattleRecords);
+    weaponAddress = member * 24 + (int)&partyWeapons[0].targetFlags;
+    menu->commandColumns = 1;
+    for (entry = 0; entry < 16; entry++) {
+        thisTargetRules = 255;
+        if (*(u8 *)((char *)menu + entry * 6 + 76) != 255) {
+            thisTargetRules = commandRecords[*(u8 *)((char *)menu + entry * 6 + 76)].targetFlags;
+            if (thisTargetRules == 255) {
+                thisTargetRules = partyWeapons[member].targetFlags;
             }
-            switch (*(u8 *)((char *)local_4i + local_Cg * 6 + 76)) {
+            switch (*(u8 *)((char *)menu + entry * 6 + 76)) {
             case 24:
             case 25:
             case 26:
             case 27:
-                *(u8 *)((char *)local_4i + local_Cg * 6 + 80) = 255;
+                *(u8 *)((char *)menu + entry * 6 + 80) = 255;
             }
-            if (*(u8 *)((char *)local_4i + local_Cg * 6 + 77) == 7) {
-                if (D_0099A1C0[arg0].f29 & 2) {
-                    *(u8 *)((char *)local_4i + local_Cg * 6 + 77) = 0;
+            if (*(u8 *)((char *)menu + entry * 6 + 77) == 7) {
+                if (actorTimers[member].flags & 2) {
+                    *(u8 *)((char *)menu + entry * 6 + 77) = 0;
                 }
-                if (*(u8 *)((char *)local_4i + local_Cg * 6 + 80) && *(u8 *)((char *)local_4i + local_Cg * 6 + 76) != 25) {
-                    local_10e |= 0xc;
+                if (*(u8 *)((char *)menu + entry * 6 + 80) && *(u8 *)((char *)menu + entry * 6 + 76) != 25) {
+                    thisTargetRules |= 0xc;
                 }
-                switch (*(u8 *)((char *)local_4i + local_Cg * 6 + 76)) {
+                switch (*(u8 *)((char *)menu + entry * 6 + 76)) {
                 case 5:
                 case 17:
-                    local_10e |= 0x10;
-                    if (*(u8 *)((char *)local_4i + local_Cg * 6 + 80)) {
-                        *(u8 *)((char *)local_4i + local_Cg * 6 + 77) = 0;
+                    thisTargetRules |= 0x10;
+                    if (*(u8 *)((char *)menu + entry * 6 + 80)) {
+                        *(u8 *)((char *)menu + entry * 6 + 77) = 0;
                     }
                 }
             }
-            local_4i->f21 = local_Cg / 4 + 1;
+            menu->commandColumns = entry / 4 + 1;
         }
-        *(u8 *)((char *)local_4i + local_Cg * 6 + 78) = local_10e;
+        *(u8 *)((char *)menu + entry * 6 + 78) = thisTargetRules;
     }
-    for (local_Cg = 0; local_Cg < 96; local_Cg++) {
-        local_14g = *(u8 *)((char *)local_4i + local_Cg * 8 + 264);
-        if (local_14g != 255) {
-            if (local_Cg >= 72) {
-                local_14g += 72;
-            } else if (local_Cg >= 56) {
-                local_14g += 56;
+    for (entry = 0; entry < 96; entry++) {
+        attack = *(u8 *)((char *)menu + entry * 8 + 264);
+        if (attack != 255) {
+            if (entry >= 72) {
+                attack += 72;
+            } else if (entry >= 56) {
+                attack += 56;
             }
-            if (local_Cg < 56) {
-                local_18 = D_00DAAC7C[local_14g].f08;
-                if (!(local_18 & 8)) {
-                    *(u8 *)((char *)local_4i + local_Cg * 8 + 266) = 0;
+            if (entry < 56) {
+                spellFlags = attackRecordCosts[attack].targetFlags;
+                if (!(spellFlags & 8)) {
+                    *(u8 *)((char *)menu + entry * 8 + 266) = 0;
                 }
             }
         }
     }
 }
 
-/* @draft 0x005D0007 ff7 func_005D0007 */
-void func_005D0007(int arg0)
+/* WHAT IT DOES: Shuts all but the first command of the battle menu for the final duel.
+ * HOW: Empties the other three commands of the first column and sets the menu to one column.
+ * Entry: the party member.
+ * Exit: nothing; the menu is changed. */
+/* @implements 0x005D0007 ff7 LimitMenuToFirstCommand */
+void LimitMenuToFirstCommand(int member)
 {
-    int local_8a;
-    S_005D0007_m4 *local_4i;
+    int entry;
+    DuelCommandMenu *menu;
 
-    local_4i = (S_005D0007_m4 *)(arg0 * 0x440 + (int)D_00DABA80);
-    local_4i->f21 = 1;
-    for (local_8a = 1; local_8a < 4; local_8a++) {
-        *(u8 *)((char *)local_4i + local_8a * 6 + 76) = 255;
-        *(u8 *)((char *)local_4i + local_8a * 6 + 77) = 0;
-        *(u8 *)((char *)local_4i + local_8a * 6 + 78) = 0;
-        *(u8 *)((char *)local_4i + local_8a * 6 + 79) = 3;
-        *(u8 *)((char *)local_4i + local_8a * 6 + 80) = 0;
-        *(u8 *)((char *)local_4i + local_8a * 6 + 81) = 0;
+    menu = (DuelCommandMenu *)(member * 0x440 + (int)memberBattleRecords);
+    menu->commandColumns = 1;
+    for (entry = 1; entry < 4; entry++) {
+        *(u8 *)((char *)menu + entry * 6 + 76) = 255;
+        *(u8 *)((char *)menu + entry * 6 + 77) = 0;
+        *(u8 *)((char *)menu + entry * 6 + 78) = 0;
+        *(u8 *)((char *)menu + entry * 6 + 79) = 3;
+        *(u8 *)((char *)menu + entry * 6 + 80) = 0;
+        *(u8 *)((char *)menu + entry * 6 + 81) = 0;
     }
 }
 
-/* @draft 0x005D0097 ff7 func_005D0097 */
-void func_005D0097(int arg0, int arg1, S_005D0097_10 *arg2)
+/* WHAT IT DOES: Fills in which of the three limit breaks of the chosen level a member can use.
+ * HOW: Looks each one up among the twelve limits of the character. A learned one gets its
+ *      target rules; they are counted.
+ * Entry: the character, the mask of learned limits and the member's limit list.
+ * Exit: nothing; the limit list is changed. */
+/* @implements 0x005D0097 ff7 SetupMemberLimitMenu */
+void SetupMemberLimitMenu(int character, int learnedMask, MemberLimitList *limitList)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int place;
+    int count;
+    int slot;
 
-    local_8 = 0;
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (*(u8 *)((char *)arg2 + local_4i) != 255) {
-            for (local_Cb = 0; local_Cb < 12; local_Cb++) {
-                if (func_005C85F4(arg0, local_Cb) == *(u8 *)((char *)arg2 + local_4i)) {
+    count = 0;
+    for (slot = 0; slot < 3; slot++) {
+        if (*(u8 *)((char *)limitList + slot) != 255) {
+            for (place = 0; place < 12; place++) {
+                if (GetCharacterLimitAttack(character, place) == *(u8 *)((char *)limitList + slot)) {
                     break;
                 }
             }
-            if (arg1 & 1 << local_Cb) {
-                *(u8 *)((char *)arg2 + local_4i + 3) = arg2[local_4i].f14;
-                local_8++;
+            if (learnedMask & 1 << place) {
+                *(u8 *)((char *)limitList + slot + 3) = limitList[slot].targetFlags;
+                count++;
             }
         }
     }
-    arg2->f07 = 0;
-    arg2->f06 = local_8;
+    limitList->clearedValue = 0;
+    limitList->learnedCount = count;
 }
 
-/* @draft 0x005D0157 ff7 func_005D0157 */
-int func_005D0157(S_005CF5C0_m30 *arg0)
+/* WHAT IT DOES: Gives the enemy skills a saved character has learned.
+ * HOW: Joins the masks of all Enemy Skill materia in the eight places of the weapon and the
+ *      eight of the armour.
+ * Entry: the saved character.
+ * Exit: the mask of the skills; the highest bit is set when there is such a materia. */
+/* @implements 0x005D0157 ff7 GetKnownEnemySkills */
+int GetKnownEnemySkills(SavedCharacter *savedMember)
 {
-    int local_8a;
-    int local_4i;
+    int place;
+    int knownSkills;
 
-    local_4i = 0;
-    for (local_8a = 0; local_8a < 8; local_8a++) {
-        local_4i |= func_005D01BB(*(int *)((char *)arg0 + local_8a * 4 + 64));
-        local_4i |= func_005D01BB(*(int *)((char *)arg0 + local_8a * 4 + 96));
+    knownSkills = 0;
+    for (place = 0; place < 8; place++) {
+        knownSkills |= GetMateriaEnemySkills(*(int *)((char *)savedMember + place * 4 + 64));
+        knownSkills |= GetMateriaEnemySkills(*(int *)((char *)savedMember + place * 4 + 96));
     }
-    return local_4i;
+    return knownSkills;
 }
 
-/* @draft 0x005D01BB ff7 func_005D01BB */
-int func_005D01BB(int arg0)
+/* WHAT IT DOES: Gives the enemy skills that one materia holds.
+ * HOW: An Enemy Skill materia keeps its mask where others keep their AP. The highest bit is set
+ *      to show that there is one.
+ * Entry: the materia: its number in the low byte, its AP above.
+ * Exit: the mask, or 0 for any other materia. */
+/* @implements 0x005D01BB ff7 GetMateriaEnemySkills */
+int GetMateriaEnemySkills(int materia)
 {
-    int local_8a;
-    int local_4i;
+    int materiaNumber;
+    int skills;
 
-    local_4i = 0;
-    local_8a = arg0 & 0xff;
-    if (local_8a != 255 && (D_00DAF546[local_8a].f0F & 0xf) == 7) {
-        local_4i = (u32)arg0 >> 8 | ~0x7fffffff;
+    skills = 0;
+    materiaNumber = materia & 0xff;
+    if (materiaNumber != 255 && (materiaRecords[materiaNumber].materiaType & 0xf) == 7) {
+        skills = (u32)materia >> 8 | ~0x7fffffff;
     }
-    return local_4i;
+    return skills;
 }
 
-/* @draft 0x005D0207 ff7 func_005D0207 */
-void func_005D0207(int arg0, int arg1)
+/* WHAT IT DOES: Gives a party member the statuses of its accessory.
+ * HOW: First takes away what the last accessory gave. Effect 0 is haste, 1 berserk, 2 a death
+ *      sentence, 3 reflect and 6 both barriers. All but the barriers are also made proof
+ *      against change.
+ * Entry: the party member and the accessory, 255 for none.
+ * Exit: nothing; statuses, immunity and the special effect are set. */
+/* @implements 0x005D0207 ff7 ApplyAccessoryStatuses */
+void ApplyAccessoryStatuses(int member, int accessory)
 {
-    S_005D0207_m10 *local_10i;
-    int *local_Cd;
-    S_005D0207_m8 *local_8e;
-    S_005D0207_m4 *local_4i;
+    PartyBattleState *partyState;
+    int *curStatuses;
+    ActorTimers *timers;
+    AccessoryEffectRecord *record;
 
-    local_8e = (S_005D0207_m8 *)(arg0 * 68 + (int)&D_0099A1C0[0].f00);
-    local_10i = (S_005D0207_m10 *)(arg0 * 52 + (int)&D_0099A468[0].f00);
-    local_Cd = (int *)(arg0 * 104 + (int)&D_0099C78C[0].f00);
-    *local_Cd &= ~local_10i->f20;
-    local_8e->f34 &= ~local_10i->f20;
-    local_10i->f20 = 0;
-    local_8e->f0D = 255;
-    if (arg1 != 255) {
-        local_4i = (S_005D0207_m4 *)(arg1 * 16 + (int)D_00DAE0C8);
-        local_8e->f0D = local_4i->f05;
-        switch (local_8e->f0D) {
+    timers = &actorTimers[member];
+    partyState = &partyActors[member];
+    curStatuses = (int *)(member * 104 + (int)&battleActors[0].statuses);
+    *curStatuses &= ~partyState->accessoryStatuses;
+    timers->statusImmunity &= ~partyState->accessoryStatuses;
+    partyState->accessoryStatuses = 0;
+    timers->accessoryEffect = 255;
+    if (accessory != 255) {
+        record = (AccessoryEffectRecord *)(accessory * 16 + (int)accessoryRecords);
+        timers->accessoryEffect = record->specialEffect;
+        switch (timers->accessoryEffect) {
         case 0:
-            *local_Cd |= 0x100;
-            local_8e->f34 |= 0x100;
-            local_10i->f20 |= 0x100;
+            *curStatuses |= 0x100;
+            timers->statusImmunity |= 0x100;
+            partyState->accessoryStatuses |= 0x100;
             break;
         case 1:
-            *local_Cd |= (int)D_00800000;
-            local_8e->f34 |= (int)D_00800000;
-            local_10i->f20 |= (int)D_00800000;
+            *curStatuses |= 0x800000;
+            timers->statusImmunity |= 0x800000;
+            partyState->accessoryStatuses |= 0x800000;
             break;
         case 2:
-            *local_Cd |= 0x200000;
-            local_8e->f34 |= 0x200000;
-            local_10i->f20 |= 0x200000;
-            local_8e->f12 = 255;
+            *curStatuses |= 0x200000;
+            timers->statusImmunity |= 0x200000;
+            partyState->accessoryStatuses |= 0x200000;
+            timers->deathTimer = 255;
             break;
         case 3:
-            *local_Cd |= 0x40000;
-            local_8e->f34 |= 0x40000;
-            local_10i->f20 |= 0x40000;
+            *curStatuses |= 0x40000;
+            timers->statusImmunity |= 0x40000;
+            partyState->accessoryStatuses |= 0x40000;
             break;
         case 6:
-            *local_Cd |= 0x30000;
-            local_10i->f20 |= 0x30000;
+            *curStatuses |= 0x30000;
+            partyState->accessoryStatuses |= 0x30000;
         }
     }
 }
 
-/* @draft 0x005D03D3 ff7 func_005D03D3 */
-int func_005D03D3(int arg0)
+/* WHAT IT DOES: Gives a party member what the reels of the arena have brought.
+ * HOW: Lifts a death sentence. One bit gives back half of the most HP. Four others each give a
+ *      status, unless the member is safe from it, and an event for the picture.
+ * Entry: the party member.
+ * Exit: 1 when a status bit was set on the reels, else 0. */
+/* @implements 0x005D03D3 ff7 ApplyArenaHandicaps */
+int ApplyArenaHandicaps(int member)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int safeStatuses;
+    int index;
+    int changed;
 
-    local_Cb = D_0099A1C0[arg0].f34;
-    local_4i = 0;
-    D_0099C78C[arg0].f00 &= ~0x200000;
-    if (D_0099A1C0[arg0].f29 & 8) {
-        local_Cb |= 0x800;
+    safeStatuses = actorTimers[member].statusImmunity;
+    changed = 0;
+    battleActors[member].statuses &= ~0x200000;
+    if (actorTimers[member].flags & 8) {
+        safeStatuses |= 0x800;
     }
-    if (D_00DB5188 & 0x10) {
-        D_0099C78C[arg0].f2C += D_0099C78C[arg0].f30 >> 1;
-        if (D_0099C78C[arg0].f2C > D_0099C78C[arg0].f30) {
-            D_0099C78C[arg0].f2C = D_0099C78C[arg0].f30;
+    if (arenaHandicaps & 0x10) {
+        battleActors[member].hp += (u32)battleActors[member].maxHp >> 1;
+        if ((u32)battleActors[member].hp > (u32)battleActors[member].maxHp) {
+            battleActors[member].hp = battleActors[member].maxHp;
         }
-        func_004350A9(2, arg0, 23, 0);
+        QueueBattleEvent(2, member, 23, 0);
     }
-    for (local_8 = 0; local_8 < 4; local_8++) {
-        if (D_00DB5188 & 1 << local_8) {
-            D_0099C78C[arg0].f00 |= D_007AD5B8[local_8] & ~local_Cb;
-            func_004350A9(2, arg0, 23, D_007AD5C8[local_8]);
-            local_4i = 1;
+    for (index = 0; index < 4; index++) {
+        if (arenaHandicaps & 1 << index) {
+            battleActors[member].statuses |= arenaHandicapStatuses[index] & ~safeStatuses;
+            QueueBattleEvent(2, member, 23, arenaHandicapEvents[index]);
+            changed = 1;
         }
     }
-    return local_4i;
+    return changed;
 }
 
-/* @draft 0x005D052D ff7 func_005D052D */
-void func_005D052D(S_005CF5C0_m1C *arg0, S_005CF5C0_m28 *arg1, S_005CF5C0_m24 *arg2)
+/* WHAT IT DOES: Copies the battle values of a party member into its actor record and sets its
+ *      limits.
+ * HOW: The attack value is at least 1. The materia that lets HP and MP change places also swaps
+ *      the limits: 999 HP and 9999 MP in place of 9999 and 999.
+ * Entry: the member's battle values, the party record and the actor record.
+ * Exit: nothing; the last two are changed. */
+/* @implements 0x005D052D ff7 CopyMemberStats */
+void CopyMemberStats(MemberBattleRecord *memberRecord, PartyBattleState *partyState, BattleActor *actor)
 {
-    arg2->f14 = arg0->f06;
-    arg2->f15 = arg0->f07;
-    arg2->f30 = arg0->f12;
-    arg2->f2A = arg0->f16;
-    arg2->f0D = arg0->f08;
-    arg2->f0E = arg0->f0C;
-    arg2->f20 = arg0->f0A;
-    arg2->f22 = arg0->f0E;
-    if (!arg2->f0D) {
-        arg2->f0D = 1;
+    actor->speed = memberRecord->dexterity;
+    actor->luck = memberRecord->luck;
+    actor->maxHp = memberRecord->maxHp;
+    actor->maxMp = memberRecord->maxMp;
+    actor->attack = memberRecord->attack;
+    actor->magicAttack = memberRecord->magicAttack;
+    actor->defense = memberRecord->defense;
+    actor->magicDefense = memberRecord->magicDefense;
+    if (!actor->attack) {
+        actor->attack = 1;
     }
-    arg1->f12 = arg2->f30;
-    arg1->f10 = arg2->f2A;
-    if (arg0->f23 & 8) {
-        arg1->f16 = 999;
-        arg1->f14 = 0x270f;
+    partyState->baseMaxHp = actor->maxHp;
+    partyState->baseMaxMp = *(s16 *)&actor->maxMp;
+    if (memberRecord->materiaFlags & 8) {
+        partyState->hpLimit = 999;
+        partyState->mpLimit = 0x270f;
     } else {
-        arg1->f16 = 0x270f;
-        arg1->f14 = 999;
+        partyState->hpLimit = 0x270f;
+        partyState->mpLimit = 999;
     }
 }

@@ -1,332 +1,389 @@
 #include "game.h"
 
-/* @draft 0x0053BF10 ff7 func_0053BF10 */
-void func_0053BF10(void)
+/* WHAT IT DOES: Loads the models and pictures of the enemy attack that sends out a wave of
+ *      heat.
+ * HOW: Sets the brightness of the ball of heat and of the red screen first. Then, unless the
+ *      battle's resources are missing or the set is there already, asks for the 20 files of the
+ *      folder SPECIAL/NETU with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the heat wave is loaded and its brightness is set back. */
+/* @implements 0x0053BF10 ff7 LoadHeatWaveEffect */
+void LoadHeatWaveEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    D_00B567A4 = 0;
-    D_00B567A0 = 16;
-    if (D_0099F688 && !D_00B567A8) {
-        local_E4o = 20;
-        local_4i = (S_00428FFC_mC *)D_008997E8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/NETU", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B567A8, local_18e);
+    heatWaveScreenRed = 0;
+    heatWaveBallLight = 16;
+    if (battleResources && !heatWaveSet) {
+        myDrawingCount = 20;
+        drawings = heatWaveFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/NETU", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&heatWaveSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0053BFB2 ff7 func_0053BFB2 */
-void func_0053BFB2(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that sends out a wave of heat.
+ * HOW: Only passes on what it is given.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0053BFB2 ff7 StartHeatWaveEffect */
+void StartHeatWaveEffect(int targets, int attacker)
 {
-    func_0053BFC7(arg0, arg1);
+    StartHeatWaveTask(targets, attacker);
 }
 
-/* @draft 0x0053BFC7 ff7 func_0053BFC7 */
-void func_0053BFC7(int arg0, int arg1)
+/* WHAT IT DOES: Loads the heat wave and starts the task that directs it.
+ * HOW: Notes the targets, a point on the attacker and the middle of the targets; the two points
+ *      are not used after that.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0053BFC7 ff7 StartHeatWaveTask */
+void StartHeatWaveTask(int targets, int attacker)
 {
-    int local_4i;
+    int newTask;
 
-    func_0053BF10();
-    D_00B5678C = arg0;
-    local_4i = func_005BEBC0((int)func_0053C031) * 32 + (int)&D_00BECDC8[0].f00;
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)(local_4i + 4));
-    func_005BFE39(arg0, (S_005BFE39_C *)(local_4i + 12));
+    LoadHeatWaveEffect();
+    heatWaveTargets = targets;
+    newTask = StartEffectTask((int)RunHeatWaveEffect) * 32 + (int)&effectTasks[0].state;
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)(newTask + 4));
+    GetTargetsCentre(targets, (PointWork *)(newTask + 12));
 }
 
-/* @draft 0x0053C031 ff7 func_0053C031 */
-void func_0053C031(void)
+/* WHAT IT DOES: Directs the wave of heat.
+ * HOW: Frame 0 starts the ball of heat and the wave on the ground, both in the middle of the
+ *      battle at a height of 1200. Frame 12 turns the screen red, frame 28 brings the stage
+ *      back to its light, and frame 35 shows the hit on all targets. Ends on frame 50; halts
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053C031 ff7 RunHeatWaveEffect */
+void RunHeatWaveEffect(void)
 {
-    int unused_48c[13];
-    S_0053C031_m14 *local_14g;
-    int unused_10o;
-    s16 local_Cg;
-    int unused_8n;
-    S_0053C031_m4 *local_4i;
+    int ownUnused[13];
+    EffectTask *newTask;
+    int unusedWord;
+    s16 i;
+    int notUsed;
+    EffectTask *ownTask;
 
-    local_4i = (S_0053C031_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_14g = (S_0053C031_m14 *)(func_005BEBC0((int)func_0053C220) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f04 = 0;
-            local_14g->f06 = 0xfb50;
-            local_14g->f08 = 0;
-            local_14g = (S_0053C031_m14 *)(func_005BEBC0((int)func_0053C4AF) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f04 = 0;
-            local_14g->f06 = 0xfb50;
-            local_14g->f08 = 0;
+        if (!ownTask->frame) {
+            newTask = &effectTasks[StartEffectTask((int)DrawHeatWaveBall)];
+            newTask->x = 0;
+            newTask->y = 0xfb50;
+            newTask->z = 0;
+            newTask = &effectTasks[StartEffectTask((int)DrawHeatWaveGroundRing)];
+            newTask->x = 0;
+            newTask->y = 0xfb50;
+            newTask->z = 0;
         }
-        if (local_4i->f02 == 12) {
-            func_005BEBC0((int)func_0053C17E);
+        if (ownTask->frame == 12) {
+            StartEffectTask((int)RunHeatWaveRedScreen);
         }
-        if (local_4i->f02 == 28) {
-            func_005BFBD5(0, 16);
+        if (ownTask->frame == 28) {
+            FadeStageBrightness(0, 16);
         }
-        if (local_4i->f02 == 35) {
-            for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-                if (D_00B5678C & 1 << local_Cg) {
-                    func_005C00C8(local_Cg);
+        if (ownTask->frame == 35) {
+            for (i = 0; i < 10; i++) {
+                if (heatWaveTargets & 1 << i) {
+                    ShowTargetHit(i);
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 50) {
-            local_4i->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 50) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053C17E ff7 func_0053C17E */
-void func_0053C17E(void)
+/* WHAT IT DOES: Turns the whole screen red and back again.
+ * HOW: The red grows by 15 a frame for 16 frames, stays for one frame and goes down by 15 a
+ *      frame. Ends on frame 32.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053C17E ff7 RunHeatWaveRedScreen */
+void RunHeatWaveRedScreen(void)
 {
-    S_0053C17E_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0053C17E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BEC990 = func_005BD3A6(D_00B567A4, 0, 0);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    battlePacketPointer = AddScreenColour(heatWaveScreenRed, 0, 0);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 16) {
-            D_00B567A4 += 15;
+        if (task->frame < 16) {
+            heatWaveScreenRed += 15;
         }
-        if (local_4i->f02 > 16) {
-            D_00B567A4 -= 15;
+        if (task->frame > 16) {
+            heatWaveScreenRed -= 15;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 32) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 32) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053C220 ff7 func_0053C220 */
-void func_0053C220(void)
+/* WHAT IT DOES: Draws the ball of heat with its light in the middle and shakes the camera.
+ * HOW: The ball grows by a quarter of its size on every frame. Its outer shell, one of ten
+ *      inner shells in turn, and a sprite of light are drawn in the same place. The point the
+ *      camera looks at jumps up and down by 32. The light goes down after frame 14; ends on
+ *      frame 30.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053C220 ff7 DrawHeatWaveBall */
+void DrawHeatWaveBall(void)
 {
-    s16 local_4Cj[2];
-    s16 local_48e;
-    int local_44c[4];
-    int local_34c[2];
-    int local_2Cd[2];
-    S_0053C220_m24 *local_24o;
-    int local_20m[8];
+    s16 turnAngles[2];
+    s16 angleZ;
+    int modelMatrix[4];
+    int shift[2];
+    int shiftZ[2];
+    EffectTask *theSelf;
+    int screenMatrix[8];
 
-    local_24o = (S_0053C220_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008999B0 = func_00688985(18, D_00B567A8);
-    D_008999B4 = func_00688945(18, D_00B567A8);
-    local_48e = 0;
-    local_4Cj[0] = local_48e;
-    local_4Cj[1] = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_4Cj, (S_00663133_8 *)(int)local_44c);
-    D_00B56798 = local_24o->f02 * 0x400;
-    D_00B56794 = D_00B56798;
-    D_00B56790 = D_00B56794;
-    func_00662E50((S_005D2B8F_C *)(int)local_44c, (P_00A97BB4 *)&D_00B56790);
-    *(int *)((char *)local_34c + 2) = local_24o->f04;
-    *(int *)((char *)local_34c + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cd + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44c, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_00899978 = func_00688905(1, D_00B567A8);
-    D_0089997C = 168;
-    D_00899982 = 0x1000 - D_00B567A0 * 128;
-    D_00B56788 = func_005D1B14((S_005D1B14_8 *)&D_00899978, D_00BD27D8 + 112, 12, D_00B56788);
-    D_00899978 = func_00688905(D_00899988[local_24o->f02 % 10], D_00B567A8);
-    D_0089997C = 40;
-    D_00899982 = D_00B567A0 * 8;
-    D_00B56788 = func_005D1B14((S_005D1B14_8 *)&D_00899978, D_00BD27D8 + 112, 12, D_00B56788);
-    func_005D2AB4((P_009E5084 *)((int)local_24o + 4), 0x2000, 0);
-    D_008999BA = D_00B567A0 * 8;
-    D_008999B9 = D_008999BA;
-    D_008999B8 = D_008999B9;
-    D_00B56788 = func_005D1F6B((S_005D1F6B_8 *)&D_008999B0, D_00BD27D8 + 112, 12, D_00B56788);
-    if (D_00DB2454) {
+    theSelf = &effectTasks[currentEffectTask];
+    heatWaveLightAnimation = GetSecondOfSet(18, heatWaveSet);
+    heatWaveLightTexture = GetSpriteOfSet(18, heatWaveSet);
+    angleZ = 0;
+    turnAngles[0] = angleZ;
+    turnAngles[1] = 0;
+    PsxRotMatrix((EffectScratchVector *)turnAngles, (PsxTurnMatrix *)modelMatrix);
+    heatWaveBallScaleZ = theSelf->frame * 0x400;
+    heatWaveBallScaleY = heatWaveBallScaleZ;
+    heatWaveBallScaleX = heatWaveBallScaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&heatWaveBallScaleX);
+    *(int *)((char *)shift + 2) = theSelf->x;
+    *(int *)((char *)shift + 6) = theSelf->y;
+    *(int *)((char *)shiftZ + 2) = theSelf->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    heatWaveShellModel = GetDrawingOfSet(1, heatWaveSet);
+    heatWaveShellFlags = 168;
+    heatWaveShellFade = 0x1000 - heatWaveBallLight * 128;
+    heatWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&heatWaveShellModel, battleOrderingTable + 112, 12, heatWavePacketPointer);
+    heatWaveShellModel = GetDrawingOfSet(heatWaveInnerModels[theSelf->frame % 10], heatWaveSet);
+    heatWaveShellFlags = 40;
+    heatWaveShellFade = heatWaveBallLight * 8;
+    heatWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&heatWaveShellModel, battleOrderingTable + 112, 12, heatWavePacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)((int)theSelf + 4), 0x2000, 0);
+    heatWaveLightBlue = heatWaveBallLight * 8;
+    heatWaveLightGreen = heatWaveLightBlue;
+    heatWaveLightRed = heatWaveLightGreen;
+    heatWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&heatWaveLightAnimation, battleOrderingTable + 112, 12, heatWavePacketPointer);
+    if (battlePaused) {
     } else {
-        D_00BEC852 += 32 - local_24o->f02 % 2 * 64;
-        if (local_24o->f02 > 14) {
-            D_00B567A0--;
+        cameraTargetY += 32 - theSelf->frame % 2 * 64;
+        if (theSelf->frame > 14) {
+            heatWaveBallLight--;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 30) {
-            local_24o->f00 = 0xffff;
+        theSelf->frame++;
+        if (theSelf->frame == 30) {
+            theSelf->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053C4AF ff7 func_0053C4AF */
-void func_0053C4AF(void)
+/* WHAT IT DOES: Draws the ring and the shadow of the heat wave and throws up dust, stones and
+ *      fragments along its edge.
+ * HOW: The ring turns and grows at the height of the ball, the shadow lies flat on the ground;
+ *      both fade. On every frame two fragments, one stone and four puffs of dust start at
+ *      random places of a circle that grows by 240 a frame. Ends on frame 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053C4AF ff7 DrawHeatWaveGroundRing */
+void DrawHeatWaveGroundRing(void)
 {
-    int unused_70a;
-    s16 local_6C[2];
-    s16 local_68g;
-    int local_64h[4];
-    int local_54e[2];
-    int local_4Ci[2];
-    S_0053C4AF_m44 *local_44c;
-    s16 local_40e;
-    S_0053C4AF_m3C *local_3Ce;
-    int local_38b[8];
-    s16 local_18p;
-    s16 local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int ownUnused;
+    s16 turnAngles[2];
+    s16 rollAngle;
+    int myModelMatrix[4];
+    int shiftUsed[2];
+    int matrixShiftZ[2];
+    ShownEffectTask *thePiece;
+    s16 index;
+    EffectTask *task;
+    int viewMatrix[8];
+    s16 ownEdgeRadius;
+    s16 angle;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_3Ce = (S_0053C4AF_m3C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00899A10 = func_00688905(0, D_00B567A8);
-    D_00899A20 = func_00688985(19, D_00B567A8);
-    D_00899A24 = func_00688945(19, D_00B567A8);
-    local_6C[0] = 0;
-    local_6C[1] = local_3Ce->f02 * 64;
-    local_68g = 0;
-    func_00662598((P_009E5084 *)(int)local_6C, (S_005D2B8F_C *)(int)local_64h);
-    local_8h = local_3Ce->f02 * 0x7d0;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_64h, (P_00A97BB4 *)(int)&local_10n);
-    *(int *)((char *)local_54e + 2) = local_3Ce->f04;
-    *(int *)((char *)local_54e + 6) = local_3Ce->f06;
-    *(int *)((char *)local_4Ci + 2) = local_3Ce->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_64h, (S_00660E0B_8 *)(int)local_38b);
-    func_00663133((S_00663133_8 *)(int)local_38b);
-    func_006631C7((S_00660E0B_8 *)(int)local_38b);
-    D_00899A1A = 128 - local_3Ce->f02 * 6;
-    D_00B56788 = func_005D1B14((S_005D1B14_8 *)&D_00899A10, D_00BD27D8 + 112, 12, D_00B56788);
-    local_6C[1] = 0;
-    local_68g = local_6C[1];
-    local_6C[0] = 0x400;
-    func_0066239E((P_00B3F1F0 *)(int)local_6C, (S_00663133_8 *)(int)local_64h);
-    local_8h = local_3Ce->f02 * 800;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_64h, (P_00A97BB4 *)(int)&local_10n);
-    *(int *)((char *)local_54e + 2) = local_3Ce->f04;
-    *(int *)((char *)local_54e + 6) = 0;
-    *(int *)((char *)local_4Ci + 2) = local_3Ce->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_64h, (S_00660E0B_8 *)(int)local_38b);
-    func_00663133((S_00663133_8 *)(int)local_38b);
-    func_006631C7((S_00660E0B_8 *)(int)local_38b);
-    D_00899A2A = 128 - local_3Ce->f02 * 6;
-    D_00899A29 = D_00899A2A;
-    D_00899A28 = D_00899A29;
-    D_00B56788 = func_005D1F6B((S_005D1F6B_8 *)&D_00899A20, D_00BD27D8 + 112, 12, D_00B56788);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    heatWaveRingModel = GetDrawingOfSet(0, heatWaveSet);
+    heatWaveShadowAnimation = GetSecondOfSet(19, heatWaveSet);
+    heatWaveShadowTexture = GetSpriteOfSet(19, heatWaveSet);
+    turnAngles[0] = 0;
+    turnAngles[1] = task->frame * 64;
+    rollAngle = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)myModelMatrix);
+    scaleZ = task->frame * 0x7d0;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftUsed + 2) = task->x;
+    *(int *)((char *)shiftUsed + 6) = task->y;
+    *(int *)((char *)matrixShiftZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    heatWaveRingFade = 128 - task->frame * 6;
+    heatWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&heatWaveRingModel, battleOrderingTable + 112, 12, heatWavePacketPointer);
+    turnAngles[1] = 0;
+    rollAngle = turnAngles[1];
+    turnAngles[0] = 0x400;
+    PsxRotMatrix((EffectScratchVector *)turnAngles, (PsxTurnMatrix *)myModelMatrix);
+    scaleZ = task->frame * 800;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftUsed + 2) = task->x;
+    *(int *)((char *)shiftUsed + 6) = 0;
+    *(int *)((char *)matrixShiftZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    heatWaveShadowBlue = 128 - task->frame * 6;
+    heatWaveShadowGreen = heatWaveShadowBlue;
+    heatWaveShadowRed = heatWaveShadowGreen;
+    heatWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&heatWaveShadowAnimation, battleOrderingTable + 112, 12, heatWavePacketPointer);
+    if (battlePaused) {
     } else {
-        local_18p = local_3Ce->f02 * 240;
-        for (local_40e = 0; local_40e < 2; local_40e++) {
-            local_44c = (S_0053C4AF_m44 *)(func_005BEBC0((int)func_0053CB3F) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a = rand() % 0x1000;
-            local_44c->f04 = func_00661FBD(local_14a) * local_18p >> 12;
-            local_44c->f08 = func_00661FF8(local_14a) * local_18p >> 12;
-            local_44c->f06 = 0;
-            local_44c->f16 = rand() % 16;
+        ownEdgeRadius = task->frame * 240;
+        for (index = 0; index < 2; index++) {
+            thePiece = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawHeatWaveFragment)];
+            angle = rand() % 0x1000;
+            thePiece->x = PsxCos(angle) * ownEdgeRadius >> 12;
+            thePiece->z = PsxSin(angle) * ownEdgeRadius >> 12;
+            thePiece->y = 0;
+            thePiece->stepC = rand() % 16;
         }
-        local_44c = (S_0053C4AF_m44 *)(func_005BEBC0((int)func_0053C9E6) * 32 + (int)&D_00BECDC8[0].f00);
-        local_14a = rand() % 0x1000;
-        local_44c->f04 = func_00661FBD(local_14a) * local_18p >> 12;
-        local_44c->f08 = func_00661FF8(local_14a) * local_18p >> 12;
-        local_44c->f06 = 0;
-        local_44c->f16 = rand() % 4;
-        local_44c->f14 = rand() % 0x1000;
-        for (local_40e = 0; local_40e < 4; local_40e++) {
-            local_44c = (S_0053C4AF_m44 *)(func_005BEBC0((int)func_0053C915) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14a = rand() % 0x1000;
-            local_44c->f04 = func_00661FBD(local_14a) * local_18p >> 12;
-            local_44c->f08 = func_00661FF8(local_14a) * local_18p >> 12;
-            local_44c->f06 = 0;
+        thePiece = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawHeatWaveStone)];
+        angle = rand() % 0x1000;
+        thePiece->x = PsxCos(angle) * ownEdgeRadius >> 12;
+        thePiece->z = PsxSin(angle) * ownEdgeRadius >> 12;
+        thePiece->y = 0;
+        thePiece->stepC = rand() % 4;
+        thePiece->valueC = rand() % 0x1000;
+        for (index = 0; index < 4; index++) {
+            thePiece = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawHeatWaveDust)];
+            angle = rand() % 0x1000;
+            thePiece->x = PsxCos(angle) * ownEdgeRadius >> 12;
+            thePiece->z = PsxSin(angle) * ownEdgeRadius >> 12;
+            thePiece->y = 0;
         }
-        local_3Ce->f02++;
-        if (local_3Ce->f02 == 20) {
-            local_3Ce->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0053C915 ff7 func_0053C915 */
-void func_0053C915(void)
-{
-    S_0053C915_m4 *local_4i;
-
-    local_4i = (S_0053C915_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008999C0 = func_00688985(17, D_00B567A8);
-    D_008999C4 = func_00428470(3, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_008999CC = local_4i->f02;
-    D_00B56788 = func_005D1F6B((S_005D1F6B_8 *)&D_008999C0, D_00BD27D8 + 112, 12, D_00B56788);
-    if (!D_00DB2454 && D_008999C0) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_008999C0->f00->f04) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053C9E6 ff7 func_0053C9E6 */
-void func_0053C9E6(void)
+/* WHAT IT DOES: Draws one puff of dust thrown up by the heat wave.
+ * HOW: Shows the sprite once with a shared texture of the battle; the task ends after its last
+ *      frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053C915 ff7 DrawHeatWaveDust */
+void DrawHeatWaveDust(void)
 {
-    s16 local_4Cj[2];
-    s16 local_48e;
-    int local_44c[4];
-    int local_34c[2];
-    int local_2Cd[2];
-    S_0053C9E6_m24 *local_24o;
-    int local_20m[8];
+    EffectTask *task;
 
-    local_24o = (S_0053C9E6_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4Cj[1] = 0;
-    local_4Cj[0] = local_4Cj[1];
-    local_48e = local_24o->f14;
-    func_0066239E((P_00B3F1F0 *)(int)local_4Cj, (S_00663133_8 *)(int)local_44c);
-    func_00662E50((S_005D2B8F_C *)(int)local_44c, (P_00A97BB4 *)D_008999D0);
-    *(int *)((char *)local_34c + 2) = local_24o->f04;
-    *(int *)((char *)local_34c + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cd + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44c, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_008999EA = 128 - local_24o->f02 * 8;
-    D_008999E0 = func_00688905(D_008999F0[local_24o->f16], D_00B567A8);
-    D_00B56788 = func_005D1B14((S_005D1B14_8 *)&D_008999E0, D_00BD27D8 + 112, 12, D_00B56788);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    heatWaveDustAnimation = GetSecondOfSet(17, heatWaveSet);
+    heatWaveDustTexture = GetBattleTexture(3, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    heatWaveDustFrame = task->frame;
+    heatWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&heatWaveDustAnimation, battleOrderingTable + 112, 12, heatWavePacketPointer);
+    if (!battlePaused && heatWaveDustAnimation) {
+        task->frame++;
+        if (task->frame >= heatWaveDustAnimation->kind->frameCount) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws one stone thrown up by the heat wave.
+ * HOW: The stone is one of four models. It rises by 100 a frame, rolls, and fades until it is
+ *      gone after 15 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053C9E6 ff7 DrawHeatWaveStone */
+void DrawHeatWaveStone(void)
+{
+    s16 turnAngles[2];
+    s16 angleZ;
+    int modelMatrix[4];
+    int shift[2];
+    int shiftZ[2];
+    ShownEffectTask *theSelf;
+    int screenMatrix[8];
+
+    theSelf = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    turnAngles[1] = 0;
+    turnAngles[0] = turnAngles[1];
+    angleZ = theSelf->valueC;
+    PsxRotMatrix((EffectScratchVector *)turnAngles, (PsxTurnMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)heatWaveStoneScale);
+    *(int *)((char *)shift + 2) = theSelf->x;
+    *(int *)((char *)shift + 6) = theSelf->y;
+    *(int *)((char *)shiftZ + 2) = theSelf->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    heatWaveStoneFade = 128 - theSelf->frame * 8;
+    heatWaveStoneModel = GetDrawingOfSet(heatWaveStoneModels[theSelf->stepC], heatWaveSet);
+    heatWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&heatWaveStoneModel, battleOrderingTable + 112, 12, heatWavePacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f06 -= 100;
-        local_24o->f14 += 256;
-        local_24o->f02++;
-        if (local_24o->f02 == 15) {
-            local_24o->f00 = 0xffff;
+        theSelf->y -= 100;
+        theSelf->valueC += 256;
+        theSelf->frame++;
+        if (theSelf->frame == 15) {
+            theSelf->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0053CB3F ff7 func_0053CB3F */
-void func_0053CB3F(void)
+/* WHAT IT DOES: Draws one small fragment thrown up by the heat wave.
+ * HOW: Keeps to one frame of the sprite, rises by 300 a frame and fades until it is gone after
+ *      15 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053CB3F ff7 DrawHeatWaveFragment */
+void DrawHeatWaveFragment(void)
 {
-    S_0053CB3F_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_0053CB3F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00899A00 = func_00688985(16, D_00B567A8);
-    D_00899A04 = func_00688945(16, D_00B567A8);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_00899A0C = local_4i->f16;
-    D_00899A0A = 128 - local_4i->f02 * 8;
-    D_00899A09 = D_00899A0A;
-    D_00899A08 = D_00899A09;
-    D_00B56788 = func_005D1F6B((S_005D1F6B_8 *)&D_00899A00, D_00BD27D8 + 112, 12, D_00B56788);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    heatWaveFragmentAnimation = GetSecondOfSet(16, heatWaveSet);
+    heatWaveFragmentTexture = GetSpriteOfSet(16, heatWaveSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    heatWaveFragmentFrame = task->stepC;
+    heatWaveFragmentBlue = 128 - task->frame * 8;
+    heatWaveFragmentGreen = heatWaveFragmentBlue;
+    heatWaveFragmentRed = heatWaveFragmentGreen;
+    heatWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&heatWaveFragmentAnimation, battleOrderingTable + 112, 12, heatWavePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f06 -= 300;
-        local_4i->f02++;
-        if (local_4i->f02 == 15) {
-            local_4i->f00 = 0xffff;
+        task->y -= 300;
+        task->frame++;
+        if (task->frame == 15) {
+            task->state = 0xffff;
         }
     }
 }

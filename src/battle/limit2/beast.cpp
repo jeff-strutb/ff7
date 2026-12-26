@@ -1,336 +1,386 @@
 #include "game.h"
 
-/* @draft 0x004AAAC0 ff7 func_004AAAC0 */
-void func_004AAAC0(void)
+/* WHAT IT DOES: Loads the models and pictures of Beast Flare into the battle's drawings, unless
+ *      they are there already.
+ * HOW: Fills a load request with the attack's own folder and hands it over with the table of
+ *      file names and the place that keeps the finished set. Does nothing while the battle has
+ *      no resources.
+ * Entry: none; reads the battle's resources.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x004AAAC0 ff7 LoadBeastFlareDrawings */
+void LoadBeastFlareDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int setSize;
+    int pathText[50];
+    int owner;
+    int requestRoom[3];
+    TextureSetOptions *request;
+    void *fileTable;
 
-    if (D_0099F688 && !D_00AE0758) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_007FBF88;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("limit2/beast", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE0758, local_18e);
+    if (battleResources && !beastFlareDrawings) {
+        setSize = 2;
+        fileTable = beastFlareFiles;
+        owner = battleResources->drawingPool;
+        request = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(request);
+        request->keepKind = 0;
+        request->folder = MakeBattleDataPath("limit2/beast", pathText);
+        LoadDrawingSet((void *)setSize, fileTable, request, (int *)&beastFlareDrawings, (void *)owner);
     }
 }
 
-/* @draft 0x004AAB50 ff7 func_004AAB50 */
-int func_004AAB50(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Beast Flare, the attack in which four balls of fire fly
+ *      from the beast to the targets.
+ * HOW: Loads the drawings, then starts the tasks.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: 0. */
+/* @implements 0x004AAB50 ff7 StartBeastFlare */
+int StartBeastFlare(int targetMask, int actor)
 {
-    func_004AAAC0();
-    func_004AAB6C(arg0, arg1);
+    LoadBeastFlareDrawings();
+    StartBeastFlareTasks(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004AAB6C ff7 func_004AAB6C */
-void func_004AAB6C(int arg0, int arg1)
+/* WHAT IT DOES: Starts the two tasks that Beast Flare needs and notes who attacks whom.
+ * HOW: One task changes the packet buffer of the effects each frame, the other sets the attack
+ *      up. The number of balls and the note that the burst was heard go back to 0.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004AAB6C ff7 StartBeastFlareTasks */
+void StartBeastFlareTasks(int targetMask, int actor)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_004AABC1);
-    D_00AE0750 = arg0;
-    D_00AE0754 = arg1;
-    D_00AE0740 = 0;
-    D_00AE0744 = 0;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)SetUpBeastFlare);
+    beastFlareTargets = targetMask;
+    beastFlareActor = actor;
+    beastFlareBallCount = 0;
+    beastFlareBurstHeard = 0;
 }
 
-/* @draft 0x004AABC1 ff7 func_004AABC1 */
-void func_004AABC1(void)
+/* WHAT IT DOES: Task that sets Beast Flare up in one frame and starts the task that runs it.
+ * HOW: Ends itself, notes the place of the attacker, and puts the next task over the middle of
+ *      the targets, 896 above the ground, with a circle of 1792 and a height range of 448 for
+ *      the balls.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004AABC1 ff7 SetUpBeastFlare */
+void SetUpBeastFlare(void)
 {
-    S_004AABC1_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_004AABC1_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = 0xffff;
-    func_005D2D70(D_00AE0754, D_00BD2828[D_00AE0754].f2B, (P_00BADF18 *)&D_00AE0748);
-    local_4i = (S_004AABC1_m4 *)(func_005BEBC0((int)func_004AAC58) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFE39(D_00AE0750, (S_005BFE39_C *)((int)local_4i + 4));
-    local_4i->f06 = 0xfc80;
-    local_4i->f18 = 0x700;
-    local_4i->f1A = 448;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetActorBonePosition(beastFlareActor, battleActorStates[beastFlareActor].centerPart, (PointWork *)&beastFlareStartX);
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunBeastFlare)];
+    GetTargetsCentre(beastFlareTargets, (PointWork *)((int)task + 4));
+    task->y = 0xfc80;
+    task->valueD = 0x700;
+    task->stepD = 448;
 }
 
-/* @draft 0x004AAC58 ff7 func_004AAC58 */
-void func_004AAC58(void)
+/* WHAT IT DOES: Task that runs Beast Flare from the darkening of the stage to its end.
+ * HOW: On frame 25 it starts four balls from a body part of the attacker. Each one gets a point
+ *      on a circle round the targets, about an eighth to a quarter of a turn from the one
+ *      before it, with a chance height, and a sixth of the way there as its speed (twice that
+ *      sideways, as the speed drops). The stage goes dark from frame 8 to 16 and light again
+ *      from frame 66. The targets show the hit on frame 62; the task ends at 74.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004AAC58 ff7 RunBeastFlare */
+void RunBeastFlare(void)
 {
-    int local_58j[8];
-    S_004AAC58_m38 *local_38g;
-    S_004AAC58_m34 *local_34i;
-    int local_30f[2];
-    int local_28g;
-    int unused_24p;
-    int local_20e;
-    int local_1Cf;
-    int local_18p;
-    s16 local_14a[2];
-    s16 local_10n;
-    s16 local_Cj[2];
-    s16 local_8h;
-    s16 local_4i;
+    int ringMatrix[8];
+    ShownEffectTask *task;
+    MovingEffectTask *ball;
+    int direction[2];
+    int myDirectionZ;
+    int spare;
+    int share;
+    int angle;
+    int thisIndex;
+    s16 goal[2];
+    s16 goalDepthCur;
+    s16 angles[2];
+    s16 oneTurnZ;
+    s16 darkness;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_38g = (S_004AAC58_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_38g->f02 == 25) {
-            func_005D2D70(D_00AE0754, D_00BD2828[D_00AE0754].f35, (P_00BADF18 *)&D_00AE0748);
-            local_1Cf = rand() % 0x1000;
-            local_8h = 0;
-            local_Cj[0] = local_8h;
-            for (local_18p = 0; local_18p < 4; local_18p++) {
-                local_1Cf = local_1Cf + rand() % 512 + 512;
-                local_Cj[1] = local_1Cf;
-                func_0066239E((P_00B3F1F0 *)(int)local_Cj, (S_00663133_8 *)(int)local_58j);
-                func_00661763((S_005D2B8F_C *)(int)local_58j, (P_00A21A58 *)D_007FBFB0, (S_00661763_10 *)(int)local_30f);
-                local_20e = local_38g->f18 + rand() % (local_38g->f18 >> 1);
-                local_14a[0] = local_38g->f04 + (local_20e * local_30f[0] >> 12);
-                local_14a[1] = local_38g->f06 + rand() % local_38g->f1A - (local_38g->f1A >> 1);
-                local_10n = local_38g->f08 + (local_20e * local_28g >> 12);
-                local_34i = (S_004AAC58_m34 *)(func_005BEBC0((int)func_004AB080) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_34i + 4) = *(Block8 *)&D_00AE0748;
-                local_34i->f0A = rand() % 2 * 0x800;
-                local_34i->f0C = (local_14a[0] - D_00AE0748) / 6 * 2;
-                local_34i->f0E = (local_14a[1] - D_00AE074A) / 6;
-                local_34i->f10 = (local_10n - D_00AE074C) / 6 * 2;
-                local_34i->f12 = rand() % 7 + local_18p;
-                local_34i->f14 = rand() % 0x1000;
-                local_34i->f16 = rand() % 320 + 256;
-                local_34i->f18 = 0x1a00;
-                local_20e = rand() % 0x500 + 0xd00;
-                local_34i->f18 = (local_34i->f18 * local_20e >> 12) / 20;
-                local_34i->f1A = local_34i->f18 * 6;
-                local_34i->f1C = 0;
-                local_34i->f1E = D_00AE0740;
-                D_00AE06C0[D_00AE0740].f00 = rand() % 0x1000;
-                D_00AE06C0[D_00AE0740].f04 = rand() % 0x1000;
-                D_00AE0740++;
+        task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        if (task->frame == 25) {
+            GetActorBonePosition(beastFlareActor, battleActorStates[beastFlareActor].attachPart10, (PointWork *)&beastFlareStartX);
+            angle = rand() % 0x1000;
+            oneTurnZ = 0;
+            angles[0] = oneTurnZ;
+            for (thisIndex = 0; thisIndex < 4; thisIndex++) {
+                angle = angle + rand() % 512 + 512;
+                angles[1] = angle;
+                PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)ringMatrix);
+                PsxApplyMatrixLV((PsxMatrix *)ringMatrix, (EffectScratchWork *)beastFlareForward, (EffectScratchWork *)direction);
+                share = task->valueD + rand() % (task->valueD >> 1);
+                goal[0] = task->x + (share * direction[0] >> 12);
+                goal[1] = task->y + rand() % task->stepD - (task->stepD >> 1);
+                goalDepthCur = task->z + (share * myDirectionZ >> 12);
+                ball = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateBeastFlareBall)];
+                *(Block8 *)((char *)ball + 4) = *(Block8 *)&beastFlareStartX;
+                ball->valueA = rand() % 2 * 0x800;
+                ball->stepX = (goal[0] - beastFlareStartX) / 6 * 2;
+                ball->stepY = (goal[1] - beastFlareStartY) / 6;
+                ball->stepZ = (goalDepthCur - beastFlareStartZ) / 6 * 2;
+                ball->valueB = rand() % 7 + thisIndex;
+                ball->valueC = rand() % 0x1000;
+                ball->stepC = rand() % 320 + 256;
+                ball->valueD = 0x1a00;
+                share = rand() % 0x500 + 0xd00;
+                ball->valueD = (ball->valueD * share >> 12) / 20;
+                ball->stepD = ball->valueD * 6;
+                ball->target = 0;
+                ball->otherActor = beastFlareBallCount;
+                beastFlareLeans[beastFlareBallCount].leanX = rand() % 0x1000;
+                beastFlareLeans[beastFlareBallCount].leanZ = rand() % 0x1000;
+                beastFlareBallCount++;
             }
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00AE0748), 333);
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&beastFlareStartX), 333);
         }
-        if (local_38g->f02 < 8) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            local_4i = 0;
-        } else if (local_38g->f02 < 16) {
-            local_4i = (local_38g->f02 - 8) * 384;
-        } else if (local_38g->f02 < 66) {
-            local_4i = 0xc00;
+        if (task->frame < 8) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            darkness = 0;
+        } else if (task->frame < 16) {
+            darkness = (task->frame - 8) * 384;
+        } else if (task->frame < 66) {
+            darkness = 0xc00;
         } else {
-            local_4i = 0xc00 - (local_38g->f02 - 66) * 384;
+            darkness = 0xc00 - (task->frame - 66) * 384;
         }
-        if (local_38g->f02 == 62) {
-            for (local_18p = 0; local_18p < 10; local_18p++) {
-                if (D_00AE0750 & 1 << local_18p) {
-                    func_005C00C8(local_18p);
+        if (task->frame == 62) {
+            for (thisIndex = 0; thisIndex < 10; thisIndex++) {
+                if (beastFlareTargets & 1 << thisIndex) {
+                    ShowTargetHit(thisIndex);
                 }
             }
         }
-        if (local_38g->f02 >= 74) {
-            local_4i = 0;
-            local_38g->f00 = 0xffff;
+        if (task->frame >= 74) {
+            darkness = 0;
+            task->state = 0xffff;
         }
-        D_00BF757C = local_4i;
-        local_38g->f02++;
+        stageFadeLevel = darkness;
+        task->frame++;
     }
 }
 
-/* @draft 0x004AB080 ff7 func_004AB080 */
-void func_004AB080(void)
+/* WHAT IT DOES: Task of one ball of fire of Beast Flare: it flies out, floats, then bursts.
+ * HOW: After its delay it flies for 6 frames while its speed drops, bobs up and down until
+ *      frame 20, then grows fast and fades, first to red and from frame 26 to black. The ball
+ *      is one model drawn twice: at full size, and at two thirds of it with half the turn the
+ *      other way and darker colours. The first ball that bursts plays the sound for all of
+ *      them. The task ends at frame 42.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004AB080 ff7 UpdateBeastFlareBall */
+void UpdateBeastFlareBall(void)
 {
-    int local_8Ck[4];
-    int local_7Cm[2];
-    int local_74g[2];
-    S_004AB080_m6C *local_6Ck;
-    int unused_68p;
-    S_004AB080_m64 *local_64f;
-    int unused_60o;
-    int local_5Cg;
-    int local_58d[4];
-    int local_48a[2];
-    int local_40c[2];
-    s16 local_38[2];
-    s16 local_34a;
-    int local_30n[8];
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int theOuterMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    MovingEffectTask *ball;
+    int thisUnused;
+    ModelDrawWork *work;
+    int unused;
+    int oneSwing;
+    int innerTurn[4];
+    int theInnerShift[2];
+    int innerDepth[2];
+    s16 turn[2];
+    s16 turnZNow;
+    int tiltMatrix[8];
+    int theScaleX;
+    int sizeYWord;
+    int scaleZ;
+    int unusedKept;
 
-    local_6Ck = (S_004AB080_m6C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_6Ck->f1C < local_6Ck->f12) {
-        if (!D_00DB2454) {
-            local_6Ck->f1C++;
+    ball = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (ball->target < ball->valueB) {
+        if (!battlePaused) {
+            ball->target++;
         }
     } else {
-        local_38[0] = 0;
-        local_38[1] = local_6Ck->f14;
-        local_34a = 0;
-        func_0066239E((P_00B3F1F0 *)(int)local_38, (S_00663133_8 *)(int)local_8Ck);
-        *(int *)((char *)local_7Cm + 2) = local_6Ck->f04;
-        *(int *)((char *)local_7Cm + 6) = local_6Ck->f06;
-        *(int *)((char *)local_74g + 2) = local_6Ck->f08;
-        local_38[0] = 0;
-        local_38[1] = -(local_6Ck->f14 >> 1) - 0x400;
-        local_34a = 0;
-        func_0066239E((P_00B3F1F0 *)(int)local_38, (S_00663133_8 *)(int)local_58d);
-        *(int *)((char *)local_48a + 2) = local_6Ck->f04;
-        *(int *)((char *)local_48a + 6) = local_6Ck->f06;
-        *(int *)((char *)local_40c + 2) = local_6Ck->f08;
-        local_38[0] = D_00AE06C0[local_6Ck->f1E].f00;
-        local_38[1] = 0;
-        local_34a = D_00AE06C0[local_6Ck->f1E].f04;
-        func_0066239E((P_00B3F1F0 *)(int)local_38, (S_00663133_8 *)(int)local_30n);
-        func_00661BF4((S_005D2B8F_C *)(int)local_30n, (S_00660E0B_8 *)(int)local_8Ck);
-        func_00661BF4((S_005D2B8F_C *)(int)local_30n, (S_00660E0B_8 *)(int)local_58d);
-        local_8i = local_6Ck->f18;
-        local_Ck = local_8i;
-        local_10o = local_Ck;
-        func_00662E50((S_005D2B8F_C *)(int)local_8Ck, (P_00A97BB4 *)(int)&local_10o);
-        local_8i = local_6Ck->f18 / 3 * 2;
-        local_Ck = local_8i;
-        local_10o = local_Ck;
-        func_00662E50((S_005D2B8F_C *)(int)local_58d, (P_00A97BB4 *)(int)&local_10o);
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_8Ck, (S_00660E0B_8 *)(int)local_8Ck);
-        func_00663133((S_00663133_8 *)(int)local_8Ck);
-        func_006631C7((S_00660E0B_8 *)(int)local_8Ck);
-        func_00666D40();
-        local_64f = (S_004AB080_m64 *)func_00660AC0(0);
-        local_64f->f00 = (int *)D_007FA660;
-        local_64f->f04 = D_00BD27D8 + 112;
-        local_64f->f08 = 12;
-        local_64f->f0C = func_00666D07();
-        if (local_6Ck->f02 >= 20) {
-            local_64f->fDA = 128;
-            local_64f->fD9 = 128;
-            local_64f->fD8 = 128;
-            local_64f->fDC = 192;
-            local_64f->fDE = 64;
-            local_64f->fDD = 64;
-            local_64f->fC8 = (local_6Ck->f02 - 20) * 186;
-            if (local_6Ck->f02 >= 26) {
-                local_64f->fCC = (local_6Ck->f02 - 26) * 256;
+        turn[0] = 0;
+        turn[1] = ball->valueC;
+        turnZNow = 0;
+        PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)theOuterMatrix);
+        *(int *)((char *)shiftXY + 2) = ball->x;
+        *(int *)((char *)shiftXY + 6) = ball->y;
+        *(int *)((char *)shiftDepth + 2) = ball->z;
+        turn[0] = 0;
+        turn[1] = -(ball->valueC >> 1) - 0x400;
+        turnZNow = 0;
+        PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)innerTurn);
+        *(int *)((char *)theInnerShift + 2) = ball->x;
+        *(int *)((char *)theInnerShift + 6) = ball->y;
+        *(int *)((char *)innerDepth + 2) = ball->z;
+        turn[0] = beastFlareLeans[ball->otherActor].leanX;
+        turn[1] = 0;
+        turnZNow = beastFlareLeans[ball->otherActor].leanZ;
+        PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)tiltMatrix);
+        PsxMulMatrix2((PsxMatrix *)tiltMatrix, (PsxMatrixNode *)theOuterMatrix);
+        PsxMulMatrix2((PsxMatrix *)tiltMatrix, (PsxMatrixNode *)innerTurn);
+        scaleZ = ball->valueD;
+        sizeYWord = scaleZ;
+        theScaleX = sizeYWord;
+        PsxScaleMatrix((PsxMatrix *)theOuterMatrix, (ScaleWork *)&theScaleX);
+        scaleZ = ball->valueD / 3 * 2;
+        sizeYWord = scaleZ;
+        theScaleX = sizeYWord;
+        PsxScaleMatrix((PsxMatrix *)innerTurn, (ScaleWork *)&theScaleX);
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)theOuterMatrix, (PsxMatrixNode *)theOuterMatrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)theOuterMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)theOuterMatrix);
+        UpdateGteMatrices();
+        work = (ModelDrawWork *)GetScratchpad(0);
+        work->model = (int *)beastFlareModel;
+        work->orderingTable = battleOrderingTable + 112;
+        work->depthShift = 12;
+        work->packet = (int)GetPrimitiveBuffer();
+        if (ball->frame >= 20) {
+            work->baseBlue = 128;
+            work->baseGreen = 128;
+            work->baseRed = 128;
+            work->farRed = 192;
+            work->farBlue = 64;
+            work->farGreen = 64;
+            work->firstBlend = (ball->frame - 20) * 186;
+            if (ball->frame >= 26) {
+                work->secondBlend = (ball->frame - 26) * 256;
             } else {
-                local_64f->fCC = 0;
+                work->secondBlend = 0;
             }
         } else {
-            local_64f->fDA = 128;
-            local_64f->fD9 = 128;
-            local_64f->fD8 = 128;
-            local_64f->fCC = 0;
-            local_64f->fC8 = 0;
+            work->baseBlue = 128;
+            work->baseGreen = 128;
+            work->baseRed = 128;
+            work->secondBlend = 0;
+            work->firstBlend = 0;
         }
-        func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(0, D_00AE0758));
-        D_00C10118 = func_004AB5F8(local_64f);
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_58d, (S_00660E0B_8 *)(int)local_58d);
-        func_00663133((S_00663133_8 *)(int)local_58d);
-        func_006631C7((S_00660E0B_8 *)(int)local_58d);
-        func_00666D40();
-        if (local_6Ck->f02 >= 20) {
-            local_64f->fDA = 96;
-            local_64f->fD9 = 96;
-            local_64f->fD8 = 96;
-            local_64f->fDC = 80;
-            local_64f->fDE = 40;
-            local_64f->fDD = 40;
+        SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(0, beastFlareDrawings));
+        effectPacketPointer = DrawBeastFlareModel(work);
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)innerTurn, (PsxMatrixNode *)innerTurn);
+        PsxSetRotMatrix((PsxTurnMatrix *)innerTurn);
+        PsxSetTransMatrix((PsxMatrixNode *)innerTurn);
+        UpdateGteMatrices();
+        if (ball->frame >= 20) {
+            work->baseBlue = 96;
+            work->baseGreen = 96;
+            work->baseRed = 96;
+            work->farRed = 80;
+            work->farBlue = 40;
+            work->farGreen = 40;
         }
-        D_00C10118 = func_004AB5F8(local_64f);
-        if (local_6Ck->f02 >= 42) {
-            local_6Ck->f00 = 0xffff;
+        effectPacketPointer = DrawBeastFlareModel(work);
+        if (ball->frame >= 42) {
+            ball->state = 0xffff;
         }
-        if (D_00DB2454) {
+        if (battlePaused) {
         } else {
-            local_6Ck->f14 += local_6Ck->f16;
-            if (local_6Ck->f02 < 6) {
-                local_6Ck->f04 += local_6Ck->f0C;
-                local_6Ck->f06 += local_6Ck->f0E;
-                local_6Ck->f08 += local_6Ck->f10;
-                local_6Ck->f0C -= local_6Ck->f0C >> 2;
-                local_6Ck->f10 -= local_6Ck->f10 >> 2;
-            } else if (local_6Ck->f02 < 20) {
-                local_5Cg = func_00661FF8(local_6Ck->f0A);
-                local_6Ck->f0A += rand() % 44 + 150;
-                local_6Ck->f06 += local_5Cg * 80 >> 12;
+            ball->valueC += ball->stepC;
+            if (ball->frame < 6) {
+                ball->x += ball->stepX;
+                ball->y += ball->stepY;
+                ball->z += ball->stepZ;
+                ball->stepX -= ball->stepX >> 2;
+                ball->stepZ -= ball->stepZ >> 2;
+            } else if (ball->frame < 20) {
+                oneSwing = PsxSin(ball->valueA);
+                ball->valueA += rand() % 44 + 150;
+                ball->y += oneSwing * 80 >> 12;
             } else {
-                local_6Ck->f16 -= local_6Ck->f16 >> 3;
-                local_6Ck->f18 += local_6Ck->f1A;
-                local_6Ck->f1A -= local_6Ck->f1A / 5;
-                if (local_6Ck->f1A < 0) {
-                    local_6Ck->f1A = 0;
+                ball->stepC -= ball->stepC >> 3;
+                ball->valueD += ball->stepD;
+                ball->stepD -= ball->stepD / 5;
+                if (ball->stepD < 0) {
+                    ball->stepD = 0;
                 }
             }
-            if (local_6Ck->f02 == 20 && !D_00AE0744) {
-                func_005BFF63(32, func_005C00A2(D_00AE0750), 373);
-                D_00AE0744 = 1;
+            if (ball->frame == 20 && !beastFlareBurstHeard) {
+                PlayEffectSound(32, GetTargetsSoundPan(beastFlareTargets), 373);
+                beastFlareBurstHeard = 1;
             }
-            local_6Ck->f02++;
+            ball->frame++;
         }
     }
 }
 
-/* @draft 0x004AB5F8 ff7 func_004AB5F8 */
-S_0044246C_m50 *func_004AB5F8(S_004AB080_m64 *arg0)
+/* WHAT IT DOES: Draws the model of a ball of fire of Beast Flare.
+ * HOW: The faces stand after the points; the length word at the start of the model tells where.
+ *      The upper half of the first face word is the texture page.
+ * Entry: the work area with the model, the colours and the fades.
+ * Exit: the next free packet. */
+/* @implements 0x004AB5F8 ff7 DrawBeastFlareModel */
+PsxTexturedPacket *DrawBeastFlareModel(ModelDrawWork *work)
 {
-    int local_8a;
-    int *local_4i;
+    int points;
+    int *faces;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f10 = *local_4i & ~0xffff;
-    local_4i = func_004AB647(arg0, local_8a, local_4i);
-    return (S_0044246C_m50 *)arg0->f0C;
+    points = (int)work->model + 4;
+    faces = (int *)(points + *work->model);
+    work->textureBits = *faces & ~0xffff;
+    faces = DrawBeastFlareFaces(work, points, faces);
+    return (PsxTexturedPacket *)work->packet;
 }
 
-/* @draft 0x004AB647 ff7 func_004AB647 */
-int *func_004AB647(S_004AB080_m64 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Draws the textured triangles of a ball of fire of Beast Flare in one colour.
+ * HOW: Leaves out faces that cannot be projected or look away. The base colour is faded towards
+ *      the far colour and, when the second fade is set, towards black. Every face is built in
+ *      the same packet, as it is handed on at once.
+ * Entry: the work area, the points and the list of triangles.
+ * Exit: where the list of triangles ends. */
+/* @implements 0x004AB647 ff7 DrawBeastFlareFaces */
+int *DrawBeastFlareFaces(ModelDrawWork *work, int points, int *faces)
 {
-    int local_20h;
-    int unused_1Ce[2];
-    int local_14d;
-    S_004AB647_m10 *local_10c;
-    S_004AB647_mC *local_Ch;
-    int local_8g;
-    int unused_4m;
+    int myFaceCount;
+    int unusedHeld[2];
+    int index;
+    PsxFacePacket *facePacket;
+    BeastFlareFace *face;
+    int depthDifference;
+    int unused;
 
-    local_20h = *arg2 & 0xffff;
-    local_8g = 14 - arg0->f08;
-    local_Ch = (S_004AB647_mC *)((int)arg2 + 4);
-    local_10c = (S_004AB647_m10 *)arg0->f0C;
-    for (local_14d = 0; local_14d < local_20h; local_14d++, local_Ch++) {
-        *(Block8 *)((char *)arg0 + 96) = *(Block8 *)((char *)arg1 + local_Ch->f00);
-        *(Block8 *)((char *)arg0 + 104) = *(Block8 *)((char *)arg1 + local_Ch->f02);
-        *(Block8 *)((char *)arg0 + 112) = *(Block8 *)((char *)arg1 + local_Ch->f04);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 96), (P_00A488B4 *)((int)arg0 + 104), (P_00A488B4 *)((int)arg0 + 112));
-        func_006674CD();
-        local_10c->f00 = local_10c->f00 & 0xffffff | 0x7000000;
-        local_10c->f14 = local_Ch->f0C | arg0->f10;
-        local_10c->f0C = local_Ch->f08;
-        func_0066750E((int *)((int)arg0 + 32));
-        if (arg0->f20 & 0x60000) {
+    myFaceCount = *faces & 0xffff;
+    depthDifference = 14 - work->depthShift;
+    face = (BeastFlareFace *)((int)faces + 4);
+    facePacket = (PsxFacePacket *)work->packet;
+    for (index = 0; index < myFaceCount; index++, face++) {
+        *(Block8 *)((char *)work + 96) = *(Block8 *)((char *)points + face->corner0);
+        *(Block8 *)((char *)work + 104) = *(Block8 *)((char *)points + face->corner1);
+        *(Block8 *)((char *)work + 112) = *(Block8 *)((char *)points + face->corner2);
+        GteLoadVertices((ScratchCorners *)((int)work + 96), (TracedPoint *)((int)work + 104), (TracedPoint *)((int)work + 112));
+        GteTransformTriangle();
+        facePacket->tag = facePacket->tag & 0xffffff | 0x7000000;
+        facePacket->uv1 = face->uv1 | work->textureBits;
+        facePacket->uv0 = face->uv0;
+        GteStoreFlag((int *)((int)work + 32));
+        if (work->projectionFlags & 0x60000) {
             continue;
         }
-        local_10c->f1C = local_Ch->f0E;
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14 > 0) {
-            func_0066752E((int *)((int)arg0 + 28));
-            func_00662E1F(arg0->fDC, arg0->fDD, arg0->fDE);
-            func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 216), arg0->fC8, (P_00A76A28 *)((int)arg0 + 208));
-            if (arg0->fCC) {
-                func_00662E1F(0, 0, 0);
-                func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 208), arg0->fCC, (P_00A76A28 *)((int)local_10c + 4));
-                *(u8 *)((char *)local_10c + 7) = 38;
+        facePacket->uv2 = face->uv2;
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing > 0) {
+            GteStoreAverageDepth((int *)((int)work + 28));
+            PsxSetFarColour(work->farRed, work->farGreen, work->farBlue);
+            PsxDpqColour((ColourBytes *)((int)work + 216), work->firstBlend, (ColourBytes *)((int)work + 208));
+            if (work->secondBlend) {
+                PsxSetFarColour(0, 0, 0);
+                PsxDpqColour((ColourBytes *)((int)work + 208), work->secondBlend, (ColourBytes *)((int)facePacket + 4));
+                *(u8 *)((char *)facePacket + 7) = 38;
             } else {
-                local_10c->f04 = arg0->fD0;
-                *(u8 *)((char *)local_10c + 7) = 38;
+                facePacket->colour = work->blendedColour;
+                *(u8 *)((char *)facePacket + 7) = 38;
             }
-            func_00669EEE((S_00669EEE_m64 *)local_10c);
+            DrawPsxPrimitive((PsxPacket *)facePacket);
         }
     }
-    arg0->f0C = (S_00441CD3_m80 *)local_10c;
-    return (int *)local_Ch;
+    work->packet = (int)facePacket;
+    return (int *)face;
 }

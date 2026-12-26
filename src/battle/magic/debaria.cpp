@@ -1,404 +1,479 @@
 #include "game.h"
 
-/* @draft 0x00578490 ff7 func_00578490 */
-void func_00578490(void)
+/* WHAT IT DOES: Loads the model for the spell DeBarrier.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the one model of the folder magic/debaria, a light, with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x00578490 ff7 LoadDeBarrierEffect */
+void LoadDeBarrierEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B9F77C) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_008A32C0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("magic/debaria", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B9F77C, local_18e);
+    if (battleResources && !deBarrierSet) {
+        myDrawingCount = 1;
+        drawings = deBarrierFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("magic/debaria", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&deBarrierSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00578520 ff7 func_00578520 */
-void func_00578520(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell DeBarrier on the targets.
+ * HOW: Loads the model if needed and starts the effect.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x00578520 ff7 StartDeBarrierEffect */
+void StartDeBarrierEffect(int targets, int user)
 {
-    func_00578490();
-    func_0057853A(arg0, arg1);
+    LoadDeBarrierEffect();
+    StartDeBarrierOnTargets(targets, user);
 }
 
-/* @draft 0x0057853A ff7 func_0057853A */
-void func_0057853A(int arg0, int arg1)
+/* WHAT IT DOES: Starts DeBarrier for each target.
+ * HOW: Starts the task that gives the effects their packet buffer, and lets the targets begin 3
+ *      frames apart. The count of piece sets begins at 0.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x0057853A ff7 StartDeBarrierOnTargets */
+void StartDeBarrierOnTargets(int targets, int user)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFCAE(arg0, arg1, 3, (int)func_0057857D);
-    D_00B9F778 = 0;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    ForEachTarget(targets, user, 3, (int)StartDeBarrierOnTarget);
+    deBarrierPieceSets = 0;
 }
 
-/* @draft 0x0057857D ff7 func_0057857D */
-void func_0057857D(int arg0)
+/* WHAT IT DOES: Starts the breaking wall and the flash of DeBarrier on one actor, with its
+ *      sound.
+ * HOW: Both stand away from the body part that effects are aimed at, by the radius of the body
+ *      plus 224, at most 1900, along the turn of the actor; the flash 250 further. Their size
+ *      follows the same length, at most 1266. The wall takes the next set of piece records and
+ *      is broken into its triangles at once.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x0057857D ff7 StartDeBarrierOnTarget */
+void StartDeBarrierOnTarget(int target)
 {
-    S_0057857D_m14 *local_14i;
-    S_0057857D_m10 *local_10d;
-    int local_Cf;
-    P_00A21A58 *local_8f;
-    int local_4i;
+    MovingEffectTask *flash;
+    MovingEffectTask *wall;
+    int curScaledRadius;
+    EffectScratchWork *work;
+    int distance;
 
-    local_14i = (S_0057857D_m14 *)(func_005BEBC0((int)func_0057943D) * 32 + (int)&D_00BECDC8[0].f00);
-    local_10d = (S_0057857D_m10 *)(func_005BEBC0((int)func_00578A87) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_14i + 4));
-    *(Block8 *)((char *)local_10d + 4) = *(Block8 *)((char *)local_14i + 4);
-    local_10d->f0C = D_00BD2828[arg0].f160;
-    local_14i->f0C = local_10d->f0C;
-    local_4i = D_00BD2828[arg0].f12 + 224;
-    if (local_4i > 0x76c) {
-        local_4i = 0x76c;
+    flash = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunDeBarrierFlash)];
+    wall = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunDeBarrierWall)];
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)flash + 4));
+    *(Block8 *)((char *)wall + 4) = *(Block8 *)((char *)flash + 4);
+    wall->stepX = battleActorStates[target].turnY;
+    flash->stepX = wall->stepX;
+    distance = battleActorStates[target].bodyRadius + 224;
+    if (distance > 0x76c) {
+        distance = 0x76c;
     }
-    local_10d->f0E = local_4i;
-    local_14i->f0E = local_4i;
-    local_14i->f0E += 250;
-    if (local_4i > 0x4f2) {
-        local_4i = 0x4f2;
+    wall->stepY = distance;
+    flash->stepY = distance;
+    flash->stepY += 250;
+    if (distance > 0x4f2) {
+        distance = 0x4f2;
     }
-    local_Cf = local_4i << 12;
-    local_14i->f10 = local_Cf / 375;
-    local_10d->f10 = local_Cf / 500;
-    local_10d->f12 = arg0;
-    local_10d->f14 = D_00B9F778;
-    D_00B9F778++;
-    local_8f = func_00660AC0(0);
-    local_8f->f00 = (int)D_008A2C60;
-    local_8f->f2C = (S_0049B6C8_m4 *)local_10d->f14;
-    func_0057871A(local_8f);
-    func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_14i + 4)), 127);
+    curScaledRadius = distance << 12;
+    flash->stepZ = curScaledRadius / 375;
+    wall->stepZ = curScaledRadius / 500;
+    wall->valueB = target;
+    wall->valueC = deBarrierPieceSets;
+    deBarrierPieceSets++;
+    work = (EffectScratchWork *)GetScratchpad(0);
+    work->x = (int)deBarrierWallModel;
+    work->pieceRecords = (int)((FlyingPiece *)wall->valueC);
+    BreakDeBarrierWall(work);
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)flash + 4)), 127);
 }
 
-/* @draft 0x0057871A ff7 func_0057871A */
-void func_0057871A(P_00A21A58 *arg0)
+/* WHAT IT DOES: Fills the piece records from the triangles of the wall of DeBarrier.
+ * HOW: The model begins with the length of its corner list; the triangles stand behind the list
+ *      and one more word.
+ * Entry: the work area with the model and the number of the piece set.
+ * Exit: nothing; the piece records are filled. */
+/* @implements 0x0057871A ff7 BreakDeBarrierWall */
+void BreakDeBarrierWall(EffectScratchWork *work)
 {
-    int local_8a;
-    S_00578766_m4 *local_4i;
+    int cornerList;
+    DeBarrierTriangle *triangle;
 
-    local_8a = arg0->f00 + 4;
-    local_4i = (S_00578766_m4 *)(local_8a + *(int *)arg0->f00);
-    arg0->f24 = 0;
-    local_4i++;
-    local_4i = func_00578766(arg0, local_8a, (int *)local_4i);
+    cornerList = work->x + 4;
+    triangle = (DeBarrierTriangle *)(cornerList + *(int *)work->x);
+    work->thirdY = 0;
+    triangle++;
+    triangle = BreakDeBarrierTriangles(work, cornerList, (int *)triangle);
 }
 
-/* @draft 0x00578766 ff7 func_00578766 */
-S_00578766_m4 *func_00578766(P_00A21A58 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Makes one piece record of each triangle of the wall of DeBarrier.
+ * HOW: The middle is the mean of the three corners. The square of its z over 25000 makes a
+ *      piece start sooner and fly faster. The turns about x and z get a random step of up to 84
+ *      to either side; the turn about y stays 0.
+ * Entry: the work area, the list of corners, the list of triangles with their number first.
+ * Exit: the place behind the triangles; the number of the next piece goes up. */
+/* @implements 0x00578766 ff7 BreakDeBarrierTriangles */
+DeBarrierTriangle *BreakDeBarrierTriangles(EffectScratchWork *work, int corners, int *triangleList)
 {
-    int local_30k;
-    int local_2Ck;
-    int local_28i;
-    int local_24g;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    S_00578766_m14 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    S_00578766_m4 *local_4i;
+    int ownTriangleCount;
+    int setIndex;
+    int thisShift;
+    int delayDivisor;
+    int randomBits;
+    int thisPieceIndex;
+    int i;
+    PsxShortVector *vertex;
+    int sumZ;
+    int sumY;
+    int sumX;
+    DeBarrierTriangle *face;
 
-    local_30k = *arg2;
-    local_1Ch = arg0->f24;
-    local_28i = 12;
-    local_2Ck = (int)arg0->f2C;
-    local_4i = (S_00578766_m4 *)((int)arg2 + 4);
-    local_24g = 0x61a8;
-    for (local_18c = 0; local_18c < local_30k; local_18c++) {
-        local_14p = (S_00578766_m14 *)(arg1 + local_4i->f00);
-        local_8h = local_14p->f00;
-        local_Cj = local_14p->f02;
-        local_10a = local_14p->f04;
-        local_14p = (S_00578766_m14 *)(arg1 + local_4i->f02);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_14p = (S_00578766_m14 *)(arg1 + local_4i->f04);
-        local_8h += local_14p->f00;
-        local_Cj += local_14p->f02;
-        local_10a += local_14p->f04;
-        local_8h /= 3;
-        local_Cj /= 3;
-        local_10a /= 3;
-        *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24) = local_8h;
-        *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 2) = local_Cj;
-        *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 4) = local_10a;
-        local_10a = local_10a * local_10a / local_24g;
-        *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 6) = 10 - local_10a;
-        *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 14) = 0;
-        *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 12) = 0;
-        *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 10) = 0;
-        *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 8) = 0;
-        local_20d = rand();
-        if (local_20d & 0x800) {
-            *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 16) = (local_20d & 7) * 12;
+    ownTriangleCount = *triangleList;
+    thisPieceIndex = work->thirdY;
+    thisShift = 12;
+    setIndex = work->pieceRecords;
+    face = (DeBarrierTriangle *)((int)triangleList + 4);
+    delayDivisor = 0x61a8;
+    for (i = 0; i < ownTriangleCount; i++) {
+        vertex = (PsxShortVector *)(corners + face->corner0);
+        sumX = vertex->x;
+        sumY = vertex->y;
+        sumZ = vertex->z;
+        vertex = (PsxShortVector *)(corners + face->corner1);
+        sumX += vertex->x;
+        sumY += vertex->y;
+        sumZ += vertex->z;
+        vertex = (PsxShortVector *)(corners + face->corner2);
+        sumX += vertex->x;
+        sumY += vertex->y;
+        sumZ += vertex->z;
+        sumX /= 3;
+        sumY /= 3;
+        sumZ /= 3;
+        *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24) = sumX;
+        *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 2) = sumY;
+        *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 4) = sumZ;
+        sumZ = sumZ * sumZ / delayDivisor;
+        *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 6) = 10 - sumZ;
+        *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 14) = 0;
+        *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 12) = 0;
+        *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 10) = 0;
+        *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 8) = 0;
+        randomBits = rand();
+        if (randomBits & 0x800) {
+            *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 16) = (randomBits & 7) * 12;
         } else {
-            *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 16) = -((local_20d & 7) * 12);
+            *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 16) = -((randomBits & 7) * 12);
         }
-        *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 18) = 0;
-        if (local_20d & 0x204080) {
-            *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 20) = (local_20d >> 3 & 7) * 12;
+        *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 18) = 0;
+        if (randomBits & 0x204080) {
+            *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 20) = (randomBits >> 3 & 7) * 12;
         } else {
-            *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 20) = -((local_20d >> 3 & 7) * 12);
+            *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 20) = -((randomBits >> 3 & 7) * 12);
         }
-        *(s16 *)((char *)D_00B9C778 + local_2Ck * 1536 + local_1Ch * 24 + 22) = (local_10a + 8) * ((local_20d & 3) + 8);
-        local_1Ch++;
-        *(int *)&local_4i += 20;
+        *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPieceIndex * 24 + 22) = (sumZ + 8) * ((randomBits & 3) + 8);
+        thisPieceIndex++;
+        *(int *)&face += 20;
     }
-    arg0->f24 = local_1Ch;
-    return local_4i;
+    work->thirdY = thisPieceIndex;
+    return face;
 }
 
-/* @draft 0x00578A87 ff7 func_00578A87 */
-void func_00578A87(void)
+/* WHAT IT DOES: Draws the wall of DeBarrier while it breaks into triangles, and shows the hit.
+ * HOW: Turns the wall as the actor is turned, puts it away from the actor and scales it. The
+ *      hit shows on frame 22, the task ends on frame 30. The frame stands still while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00578A87 ff7 RunDeBarrierWall */
+void RunDeBarrierWall(void)
 {
-    s16 local_4Cm[2];
-    s16 local_48h;
-    S_00578A87_m44 *local_44e;
-    s16 local_40[2];
-    s16 local_3Ch;
-    S_00578C9B_8 *local_38b;
-    int local_34a[4];
-    int local_24n[1];
-    int local_20[2];
-    int unused_18g[6];
+    s16 theTurn[2];
+    s16 angleZ;
+    MovingEffectTask *effect;
+    s16 offset[2];
+    s16 thisOffsetZ;
+    PieceDrawWork *work;
+    int matrixKept[4];
+    int shiftX[1];
+    int shiftYZ[2];
+    int unusedKept[6];
 
-    local_44e = (S_00578A87_m44 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662E1F(0, 0, 0);
-    local_38b = (S_00578C9B_8 *)func_00660AC0(0);
-    local_38b->f00 = (int *)D_008A2C60;
-    local_38b->f04 = D_00BD27D8 + 112;
-    local_38b->f08 = 12;
-    local_38b->f0C = (S_00669EEE_m64 *)func_00666D07();
-    local_38b->f2C = local_44e->f14;
-    local_4Cm[0] = 0;
-    local_4Cm[1] = local_44e->f0C;
-    local_48h = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_4Cm, (S_00663133_8 *)(int)local_34a);
-    local_40[0] = 0;
-    local_40[1] = 0;
-    local_3Ch = -local_44e->f0E;
-    func_006616C7((S_005D2B8F_C *)(int)local_34a, (P_009E5084 *)(int)local_40, (S_006616C7_10 *)(int)(char *)((char *)local_24n + 2));
-    *(int *)((char *)local_24n + 2) += local_44e->f04;
-    *(int *)((char *)local_20 + 2) += local_44e->f06;
-    *(int *)((char *)local_20 + 6) += local_44e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34a, (S_00660E0B_8 *)((int)local_38b + 48));
-    local_38b->f74 = local_44e->f10;
-    local_38b->f70 = local_38b->f74;
-    local_38b->f6C = local_38b->f70;
-    func_00662E50((S_005D2B8F_C *)((int)local_38b + 48), (P_00A97BB4 *)((int)local_38b + 108));
-    D_00C10118 = func_00578C35(local_38b, local_44e->f02);
-    if (local_44e->f02 >= 30) {
-        local_44e->f00 = 0xffff;
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    PsxSetFarColour(0, 0, 0);
+    work = (PieceDrawWork *)GetScratchpad(0);
+    work->model = (DrawingList *)deBarrierWallModel;
+    work->orderingTable = battleOrderingTable + 112;
+    work->depthShift = 12;
+    work->packet = (PsxFacePacket *)GetPrimitiveBuffer();
+    work->pieces = (FlyingPiece *)(effect->valueC);
+    theTurn[0] = 0;
+    theTurn[1] = effect->stepX;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)matrixKept);
+    offset[0] = 0;
+    offset[1] = 0;
+    thisOffsetZ = -effect->stepY;
+    PsxApplyMatrix((PsxMatrix *)matrixKept, (EffectScratchVector *)offset, (PsxVectorResult *)((char *)shiftX + 2));
+    *(int *)((char *)shiftX + 2) += effect->x;
+    *(int *)((char *)shiftYZ + 2) += effect->y;
+    *(int *)((char *)shiftYZ + 6) += effect->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrixKept, (PsxMatrixNode *)((int)work + 48));
+    work->scaleC = effect->stepZ;
+    work->scaleB = work->scaleC;
+    work->scaleA = work->scaleB;
+    PsxScaleMatrix((PsxMatrix *)((int)work + 48), (ScaleWork *)((int)work + 108));
+    effectPacketPointer = DrawDeBarrierWall(work, effect->frame);
+    if (effect->frame >= 30) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_44e->f02 == 22) {
-            func_005C00C8(local_44e->f12);
+        if (effect->frame == 22) {
+            ShowTargetHit(effect->valueB);
         }
-        local_44e->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x00578C35 ff7 func_00578C35 */
-S_0044246C_m50 *func_00578C35(S_00578C9B_8 *arg0, int arg1)
+/* WHAT IT DOES: Draws all pieces of the wall of DeBarrier.
+ * HOW: Finds the triangles behind the list of corners, keeps the texture page and starts again
+ *      at piece 0.
+ * Entry: the work area, the frame.
+ * Exit: the next free packet. */
+/* @implements 0x00578C35 ff7 DrawDeBarrierWall */
+PsxTexturedPacket *DrawDeBarrierWall(PieceDrawWork *work, int frame)
 {
-    int local_8a;
-    int *local_4i;
+    int corners;
+    int *triangleList;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f10 = *local_4i & ~0xffff;
-    arg0->f24 = 0;
-    local_4i += 2;
-    local_4i = func_00578C9B(arg0, local_8a, local_4i, arg1);
-    return (S_0044246C_m50 *)arg0->f0C;
+    corners = (int)work->model + 4;
+    triangleList = (int *)(corners + *(int *)work->model);
+    work->textureBits = *triangleList & ~0xffff;
+    work->pieceIndex = 0;
+    triangleList += 2;
+    triangleList = DrawDeBarrierTriangles(work, corners, triangleList, frame);
+    return (PsxTexturedPacket *)work->packet;
 }
 
-/* @draft 0x00578C9B ff7 func_00578C9B */
-int *func_00578C9B(S_00578C9B_8 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Moves and draws the triangles of the wall of DeBarrier.
+ * HOW: A piece is skipped until its delay has passed and once it has flown for 18 frames. Its
+ *      corners are taken from its middle, so that it turns about itself; it moves along z. The
+ *      light of the three corner colours comes from a list by the frames flown: it rises
+ *      quickly, stays, and falls. The pieces stand still while the battle is paused.
+ * Entry: the work area, the list of corners, the list of triangles with their number first, the
+ *        frame.
+ * Exit: the place behind the triangles; the number of the next piece and the piece records have
+ *        changed. */
+/* @implements 0x00578C9B ff7 DrawDeBarrierTriangles */
+int *DrawDeBarrierTriangles(PieceDrawWork *work, int corners, int *triangleList, int frame)
 {
-    int local_2C;
-    int local_28h;
-    int local_24f;
-    int unused_20a;
-    int local_1Ch;
-    int local_18b;
-    int local_14p;
-    S_00669EEE_m64 *local_10a;
-    S_00578C9B_mC *local_Cj;
-    int local_8h;
-    int unused_4m;
+    int ownTriangleCount;
+    int thisFade;
+    int setIndex;
+    int notUsed;
+    int thisPiece;
+    int i;
+    int myScale;
+    PsxPacket *trianglePacket;
+    PsxShortVector *curTriangle;
+    int shift;
+    int unused;
 
-    local_2C = *arg2;
-    local_1Ch = arg0->f24;
-    local_24f = arg0->f2C;
-    local_8h = 14 - arg0->f08;
-    local_14p = arg0->f6C;
-    local_Cj = (S_00578C9B_mC *)((int)arg2 + 4);
-    local_10a = arg0->f0C;
-    for (local_18b = 0; local_18b < local_2C; local_18b++, local_1Ch++, *(int *)&local_Cj += 20) {
-        if (*(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 14) >= 18) {
+    ownTriangleCount = *triangleList;
+    thisPiece = work->pieceIndex;
+    setIndex = (int)work->pieces;
+    shift = 14 - work->depthShift;
+    myScale = work->scaleA;
+    curTriangle = (PsxShortVector *)((int)triangleList + 4);
+    trianglePacket = (PsxPacket *)work->packet;
+    for (i = 0; i < ownTriangleCount; i++, thisPiece++, *(int *)&curTriangle += 20) {
+        if (*(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 14) >= 18) {
             continue;
         }
-        if (*(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 6) >= arg3) {
+        if (*(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 6) >= frame) {
             continue;
         }
-        *(Block8 *)((char *)arg0 + 180) = *(Block8 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24);
-        *(Block8 *)((char *)arg0 + 148) = *(Block8 *)((char *)arg1 + local_Cj->f00);
-        arg0->f94 -= arg0->fB4;
-        arg0->f96 -= arg0->fB6;
-        arg0->f98 -= arg0->fB8;
-        *(Block8 *)((char *)arg0 + 156) = *(Block8 *)((char *)arg1 + local_Cj->f02);
-        arg0->f9C -= arg0->fB4;
-        arg0->f9E -= arg0->fB6;
-        arg0->fA0 -= arg0->fB8;
-        *(Block8 *)((char *)arg0 + 164) = *(Block8 *)((char *)arg1 + local_Cj->f04);
-        arg0->fA4 -= arg0->fB4;
-        arg0->fA6 -= arg0->fB6;
-        arg0->fA8 -= arg0->fB8;
-        arg0->f60 = arg0->fB4;
-        arg0->f64 = arg0->fB6;
-        arg0->f68 = arg0->fB8;
-        if (*(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 6) < arg3) {
-            arg0->f68 += *(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 18);
-            if (!D_00DB2454) {
-                *(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 8) += *(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 16);
-                *(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 12) += *(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 20);
-                *(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 18) += *(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 22);
-                (*(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 14))++;
+        *(Block8 *)((char *)work + 180) = *(Block8 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24);
+        *(Block8 *)((char *)work + 148) = *(Block8 *)((char *)corners + *(u16 *)&curTriangle->x);
+        work->triangleAX -= work->corner0Pad;
+        work->triangleAY -= work->corner1X;
+        work->triangleAZ -= work->corner1Y;
+        *(Block8 *)((char *)work + 156) = *(Block8 *)((char *)corners + *(u16 *)&curTriangle->y);
+        work->triangleBX -= work->corner0Pad;
+        work->triangleBY -= work->corner1X;
+        work->triangleBZ -= work->corner1Y;
+        *(Block8 *)((char *)work + 164) = *(Block8 *)((char *)corners + *(u16 *)&curTriangle->z);
+        work->triangleCX -= work->corner0Pad;
+        work->originX -= work->corner1X;
+        work->originY -= work->corner1Y;
+        work->offsetB = work->corner0Pad;
+        work->offsetC = work->corner1X;
+        work->offsetD = work->corner1Y;
+        if (*(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 6) < frame) {
+            work->offsetD += *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 18);
+            if (!battlePaused) {
+                *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 8) += *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 16);
+                *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 12) += *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 20);
+                *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 18) += *(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 22);
+                (*(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 14))++;
             }
         }
-        func_005791C7((S_005791C7_8 *)((int)&D_00B9C778[0].f08 + local_24f * 0x600 + local_1Ch * 24), (S_005791C7_C *)((int)arg0 + 78), (int)arg0 + 108);
-        func_00661945((S_005D2B8F_C *)((int)arg0 + 48), (char *)((int)arg0 + 78), (S_00660E0B_8 *)((int)arg0 + 78));
-        func_00663133((S_00663133_8 *)((int)arg0 + 78));
-        func_006631C7((S_00660E0B_8 *)((int)arg0 + 78));
-        func_00666D40();
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 148), (P_00A488B4 *)((int)arg0 + 156), (P_00A488B4 *)((int)arg0 + 164));
-        func_006674CD();
-        local_10a->f00 = local_10a->f00 & 0xffffff | 0x6000000;
-        local_10a->f07 = 48;
-        local_28h = D_008A3AE0[*(s16 *)((char *)D_00B9C778 + local_24f * 1536 + local_1Ch * 24 + 14)];
-        func_00667540((int *)((int)arg0 + 20));
-        func_0066752E((int *)((int)arg0 + 28));
-        func_0066BDE1((S_0066BCF7_8 *)((int)local_Cj + 8), (S_0066BCF7_8 *)((int)local_Cj + 12), (S_0066BCF7_8 *)((int)local_Cj + 16), local_28h, (P_00A76A28 *)((int)local_10a + 4), (P_00A76A28 *)((int)local_10a + 12), (P_00A76A28 *)((int)local_10a + 20));
-        local_10a->f07 = 50;
-        func_00669EEE(local_10a);
+        BuildDeBarrierPieceTurn((PsxShortVector *)((int)&deBarrierPieces[0].turnX + setIndex * 0x600 + thisPiece * 24), (DeBarrierTurnMatrix *)((int)work + 78), (int)work + 108);
+        PsxCompMatrix((PsxMatrix *)((int)work + 48), (char *)((int)work + 78), (PsxMatrixNode *)((int)work + 78));
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 78));
+        PsxSetTransMatrix((PsxMatrixNode *)((int)work + 78));
+        UpdateGteMatrices();
+        GteLoadVertices((ScratchCorners *)((int)work + 148), (TracedPoint *)((int)work + 156), (TracedPoint *)((int)work + 164));
+        GteTransformTriangle();
+        trianglePacket->tag = trianglePacket->tag & 0xffffff | 0x6000000;
+        trianglePacket->code = 48;
+        thisFade = deBarrierPieceFade[*(s16 *)((char *)deBarrierPieces + setIndex * 1536 + thisPiece * 24 + 14)];
+        GteStoreFacing((int *)((int)work + 20));
+        GteStoreAverageDepth((int *)((int)work + 28));
+        PsxDpqColour3((ColourBytes *)((int)curTriangle + 8), (ColourBytes *)((int)curTriangle + 12), (ColourBytes *)((int)curTriangle + 16), thisFade, (ColourBytes *)((int)trianglePacket + 4), (ColourBytes *)((int)trianglePacket + 12), (ColourBytes *)((int)trianglePacket + 20));
+        trianglePacket->code = 50;
+        DrawPsxPrimitive(trianglePacket);
     }
-    arg0->f24 = local_1Ch;
-    return (int *)local_Cj;
+    work->pieceIndex = thisPiece;
+    return (int *)curTriangle;
 }
 
-/* @draft 0x005791C7 ff7 func_005791C7 */
-void func_005791C7(S_005791C7_8 *arg0, S_005791C7_C *arg1, int arg2)
+/* WHAT IT DOES: Makes the turn matrix of one piece of the wall of DeBarrier.
+ * HOW: Joins the turns about z, y and x with the sine and cosine of this effect, in numbers of
+ *      1/4096.
+ * Entry: the three angles, the place for the matrix, a scale that is not used.
+ * Exit: the nine numbers of the matrix are set. */
+/* @implements 0x005791C7 ff7 BuildDeBarrierPieceTurn */
+void BuildDeBarrierPieceTurn(PsxShortVector *angles, DeBarrierTurnMatrix *matrix, int scale)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int sinZSinY;
+    int thisCosZSinY;
+    int sineZ;
+    int thisCosZ;
+    int sineY;
+    int cosineY;
+    int sinX;
+    int theCosX;
 
-    local_4i = func_005793B2(arg0->f00);
-    local_Ch = func_005793B2(arg0->f02);
-    local_14e = func_005793B2(arg0->f04);
-    local_8g = func_00579324(arg0->f00);
-    local_10c = -func_00579324(arg0->f02);
-    local_18g = func_00579324(arg0->f04);
-    local_1Cl = local_14e * local_10c >> 12;
-    local_20k = local_18g * local_10c >> 12;
-    arg1->f00 = local_14e * local_Ch >> 12;
-    arg1->f06 = (local_18g * local_4i >> 12) - (local_1Cl * local_8g >> 12);
-    arg1->f0C = (local_18g * local_8g >> 12) + (local_1Cl * local_4i >> 12);
-    arg1->f02 = -local_18g * local_Ch >> 12;
-    arg1->f08 = (local_14e * local_4i >> 12) + (local_20k * local_8g >> 12);
-    arg1->f0E = (local_14e * local_8g >> 12) - (local_20k * local_4i >> 12);
-    arg1->f04 = -local_10c;
-    arg1->f0A = -local_Ch * local_8g >> 12;
-    arg1->f10 = local_Ch * local_4i >> 12;
+    theCosX = DeBarrierCosine(angles->x);
+    cosineY = DeBarrierCosine(angles->y);
+    thisCosZ = DeBarrierCosine(angles->z);
+    sinX = DeBarrierSine(angles->x);
+    sineY = -DeBarrierSine(angles->y);
+    sineZ = DeBarrierSine(angles->z);
+    thisCosZSinY = thisCosZ * sineY >> 12;
+    sinZSinY = sineZ * sineY >> 12;
+    matrix->m00 = thisCosZ * cosineY >> 12;
+    matrix->m10 = (sineZ * theCosX >> 12) - (thisCosZSinY * sinX >> 12);
+    matrix->m20 = (sineZ * sinX >> 12) + (thisCosZSinY * theCosX >> 12);
+    matrix->m01 = -sineZ * cosineY >> 12;
+    matrix->m11 = (thisCosZ * theCosX >> 12) + (sinZSinY * sinX >> 12);
+    matrix->m21 = (thisCosZ * sinX >> 12) - (sinZSinY * theCosX >> 12);
+    matrix->m02 = -sineY;
+    matrix->m12 = -cosineY * sinX >> 12;
+    matrix->m22 = cosineY * theCosX >> 12;
 }
 
-/* @draft 0x00579324 ff7 func_00579324 */
-int func_00579324(int arg0)
+/* WHAT IT DOES: Gives the sine of an angle as a number of 1/4096.
+ * HOW: A full turn is 4096. Reads a table of a quarter turn and turns it round for the other
+ *      three. In the third quarter the table is addressed from 0x800 entries before its start.
+ * Entry: the angle.
+ * Exit: the sine. */
+/* @implements 0x00579324 ff7 DeBarrierSine */
+int DeBarrierSine(int angle)
 {
-    arg0 &= 0xfff;
-    return arg0 < 0x800 ? (s16)(arg0 < 0x400 ? D_008A32D8[arg0] : D_008A32D8[0x800 - arg0]) : arg0 < 0xc00 ? -D_008A22D8[arg0] : -D_008A32D8[0x1000 - arg0];
+    angle &= 0xfff;
+    return angle < 0x800 ? (s16)(angle < 0x400 ? deBarrierSines[angle] : deBarrierSines[0x800 - angle]) : angle < 0xc00 ? -deBarrierSinesFrom800[angle] : -deBarrierSines[0x1000 - angle];
 }
 
-/* @draft 0x005793B2 ff7 func_005793B2 */
-int func_005793B2(int arg0)
+/* WHAT IT DOES: Gives the cosine of an angle as a number of 1/4096.
+ * HOW: A full turn is 4096. Reads the same table of a quarter turn as the sine. In the second
+ *      and the last quarter the table is addressed from 0x400 and 0xC00 entries before its
+ *      start.
+ * Entry: the angle.
+ * Exit: the cosine. */
+/* @implements 0x005793B2 ff7 DeBarrierCosine */
+int DeBarrierCosine(int angle)
 {
-    arg0 &= 0xfff;
-    return arg0 < 0x800 ? arg0 < 0x400 ? D_008A32D8[0x400 - arg0] : -D_008A2AD8[arg0] : arg0 < 0xc00 ? -D_008A32D8[0xc00 - arg0] : D_008A1AD8[arg0];
+    angle &= 0xfff;
+    return angle < 0x800 ? angle < 0x400 ? deBarrierSines[0x400 - angle] : -deBarrierSinesFrom400[angle] : angle < 0xc00 ? -deBarrierSines[0xc00 - angle] : deBarrierSinesFromC00[angle];
 }
 
-/* @draft 0x0057943D ff7 func_0057943D */
-void func_0057943D(void)
+/* WHAT IT DOES: Draws the short flash of DeBarrier and lights up the screen for a moment.
+ * HOW: The light faces the camera, away from the actor by its distance. It has half its size on
+ *      frame 0, all of it on frames 1 and 2, and half on frame 3, after which the task ends.
+ *      The grey over the screen comes on frame 1 and goes on frame 2.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0057943D ff7 RunDeBarrierFlash */
+void RunDeBarrierFlash(void)
 {
-    s16 local_64j[2];
-    s16 local_60h;
-    S_0057943D_m5C *local_5Ci;
-    s16 local_58d[2];
-    s16 local_54a;
-    int unused_50k[8];
-    int local_30n[10];
-    S_005D1B14_8 *local_8h;
-    s16 local_4i;
+    s16 theTurn[2];
+    s16 angleZ;
+    MovingEffectTask *effect;
+    s16 place[2];
+    s16 placeZ;
+    int unused[8];
+    int matrixSpace[10];
+    ModelDrawRequest *request;
+    s16 scale;
 
-    local_5Ci = (S_0057943D_m5C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_64j[0] = 0;
-    local_64j[1] = local_5Ci->f0C;
-    local_60h = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_64j, (S_00663133_8 *)(int)local_30n);
-    local_58d[0] = 0;
-    local_58d[1] = 0;
-    local_54a = -local_5Ci->f0E;
-    func_006617FF((S_005D2B8F_C *)(int)local_30n, (P_009E5084 *)(int)local_58d, (P_00BADF18 *)(int)local_58d);
-    local_58d[0] += local_5Ci->f04;
-    local_58d[1] += local_5Ci->f06;
-    local_54a += local_5Ci->f08;
-    switch (local_5Ci->f02) {
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    theTurn[0] = 0;
+    theTurn[1] = effect->stepX;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)matrixSpace);
+    place[0] = 0;
+    place[1] = 0;
+    placeZ = -effect->stepY;
+    PsxApplyMatrixSV((PsxMatrix *)matrixSpace, (EffectScratchVector *)place, (PointWork *)place);
+    place[0] += effect->x;
+    place[1] += effect->y;
+    placeZ += effect->z;
+    switch (effect->frame) {
     case 0:
-        local_4i = local_5Ci->f10 >> 1;
+        scale = effect->stepZ >> 1;
         break;
     case 1:
     case 2:
-        local_4i = local_5Ci->f10;
+        scale = effect->stepZ;
         break;
     case 3:
-        local_4i = local_5Ci->f10 >> 1;
+        scale = effect->stepZ >> 1;
         break;
     default:
-        local_4i = 0;
+        scale = 0;
     }
-    func_005D2AB4((P_009E5084 *)(int)local_58d, local_4i, 0);
-    local_8h = (S_005D1B14_8 *)func_00660AC0(0);
-    local_8h->f00 = func_00688905(0, D_00B9F77C);
-    local_8h->f04 = 136;
-    local_8h->f08 = 0;
-    local_8h->f0A = 0;
-    local_8h->f0C = 0;
-    local_8h->f0E = 0;
-    D_00C10118 = func_005D1B14(local_8h, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_5Ci->f02 >= 3) {
-        local_5Ci->f00 = 0xffff;
+    PlaceScaledBillboard((EffectScratchVector *)place, scale, 0);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, deBarrierSet);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (effect->frame >= 3) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_5Ci->f02 == 1) {
-            func_005BFAB7(1);
+        if (effect->frame == 1) {
+            FadeScreenToWhite(1);
         }
-        if (local_5Ci->f02 == 2) {
-            func_005BFBAC(1);
+        if (effect->frame == 2) {
+            FadeScreenFromWhite(1);
         }
-        local_5Ci->f02++;
+        effect->frame++;
     }
 }

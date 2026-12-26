@@ -1,2581 +1,2898 @@
 #include "game.h"
 
-/* @draft 0x004E14F0 ff7 func_004E14F0 */
-void func_004E14F0(void)
+/* WHAT IT DOES: Loads the pictures and models of Tifa's limit breaks.
+ * HOW: Does nothing before the battle has its resources or when the set is there already. It
+ *      asks for 16 entries from the folder `limit2/tifa1` of the battle data, with keep kind 0.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the effect is set. */
+/* @implements 0x004E14F0 ff7 LoadTifaLimitDrawings */
+void LoadTifaLimitDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int loader;
+    int optionWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B38BC4) {
-        local_E4o = 16;
-        local_4i = (S_00428FFC_mC *)"9*";
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("limit2/tifa1", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B38BC4, local_18e);
+    if (battleResources && !tifaLimitDrawings) {
+        fileCount = 16;
+        theFileList = tifaLimitDrawingFiles;
+        loader = battleResources->drawingPool;
+        options = (TextureSetOptions *)optionWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("limit2/tifa1", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&tifaLimitDrawings, (void *)loader);
     }
 }
 
-/* @draft 0x004E1580 ff7 func_004E1580 */
-int func_004E1580(int arg0, int arg1)
+/* WHAT IT DOES: Gets Tifa's chain of limit breaks ready; it stands in the table of limit break
+ *      effects at her first one. The blows themselves are started one by one from her action
+ *      script.
+ * HOW: Passes the targets and the attacker on; neither is used.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x004E1580 ff7 StartTifaLimitAction */
+int StartTifaLimitAction(int targets, int attacker)
 {
-    func_004E1B2C(arg0, arg1);
+    PrepareTifaLimits(targets, attacker);
     return 0;
 }
 
-/* @draft 0x004E1597 ff7 func_004E1597 */
-void func_004E1597(int arg0, int arg1)
+/* WHAT IT DOES: Starts Beat Rush, the first of Tifa's limit breaks.
+ * HOW: Starts the shared routine with the number 1.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004E1597 ff7 StartBeatRush */
+void StartBeatRush(int targets, int attacker)
 {
-    func_004E1CA2(arg0, arg1, 1);
+    StartTifaBlow(targets, attacker, 1);
 }
 
-/* @draft 0x004E15AE ff7 func_004E15AE */
-void func_004E15AE(int arg0, int arg1)
+/* WHAT IT DOES: Starts Somersault, the second of Tifa's limit breaks.
+ * HOW: Starts the shared routine with the number 2.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004E15AE ff7 StartSomersault */
+void StartSomersault(int targets, int attacker)
 {
-    func_004E1CA2(arg0, arg1, 2);
+    StartTifaBlow(targets, attacker, 2);
 }
 
-/* @draft 0x004E15C5 ff7 func_004E15C5 */
-void func_004E15C5(int arg0, int arg1)
+/* WHAT IT DOES: Starts Waterkick, the third of Tifa's limit breaks.
+ * HOW: Starts the shared routine with the number 3.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004E15C5 ff7 StartWaterkick */
+void StartWaterkick(int targets, int attacker)
 {
-    func_004E1CA2(arg0, arg1, 3);
+    StartTifaBlow(targets, attacker, 3);
 }
 
-/* @draft 0x004E15DC ff7 func_004E15DC */
-void func_004E15DC(int arg0, int arg1)
+/* WHAT IT DOES: Starts Meteodrive, the fourth of Tifa's limit breaks.
+ * HOW: Starts the shared routine with the number 4.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004E15DC ff7 StartMeteodrive */
+void StartMeteodrive(int targets, int attacker)
 {
-    func_004E1CA2(arg0, arg1, 4);
+    StartTifaBlow(targets, attacker, 4);
 }
 
-/* @draft 0x004E15F3 ff7 func_004E15F3 */
-void func_004E15F3(int arg0, int arg1)
+/* WHAT IT DOES: Starts Dolphin Blow, the fifth of Tifa's limit breaks.
+ * HOW: Starts the shared routine with the number 5.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004E15F3 ff7 StartDolphinBlow */
+void StartDolphinBlow(int targets, int attacker)
 {
-    func_004E1CA2(arg0, arg1, 5);
+    StartTifaBlow(targets, attacker, 5);
 }
 
-/* @draft 0x004E160A ff7 func_004E160A */
-void func_004E160A(int arg0, int arg1)
+/* WHAT IT DOES: Starts Meteor Strike, the sixth of Tifa's limit breaks.
+ * HOW: Starts the shared routine with the number 6.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004E160A ff7 StartMeteorStrike */
+void StartMeteorStrike(int targets, int attacker)
 {
-    func_004E1CA2(arg0, arg1, 6);
+    StartTifaBlow(targets, attacker, 6);
 }
 
-/* @draft 0x004E1621 ff7 func_004E1621 */
-void func_004E1621(int arg0, int arg1)
+/* WHAT IT DOES: Starts Final Heaven, the last of Tifa's limit breaks.
+ * HOW: Starts the shared routine with the number 7.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004E1621 ff7 StartFinalHeaven */
+void StartFinalHeaven(int targets, int attacker)
 {
-    func_004E1CA2(arg0, arg1, 7);
+    StartTifaBlow(targets, attacker, 7);
 }
 
-/* @draft 0x004E1638 ff7 func_004E1638 */
-void func_004E1638(void)
+/* WHAT IT DOES: Empties the trail that a kick of Tifa leaves behind.
+ * HOW: Sets the counts of points and of measured points of both edges to 0, and the start of
+ *      the part that is shown.
+ * Entry: nothing.
+ * Exit: nothing; the trail is empty. */
+/* @implements 0x004E1638 ff7 ClearTifaKickTrail */
+void ClearTifaKickTrail(void)
 {
-    D_00B37D00[0] = 0;
-    D_00B38BB8[0] = D_00B37D00[0];
-    D_00B37D04 = D_00B38BB8[0];
-    D_00B38BBC = D_00B37D04;
-    D_00B38BC0 = D_00B38BBC;
+    tifaTrailPointCounts[0] = 0;
+    tifaTrailAnchorCounts[0] = tifaTrailPointCounts[0];
+    tifaTrailPointCountB = tifaTrailAnchorCounts[0];
+    tifaTrailAnchorCountB = tifaTrailPointCountB;
+    tifaTrailStart = tifaTrailAnchorCountB;
 }
 
-/* @draft 0x004E1673 ff7 func_004E1673 */
-void func_004E1673(int arg0, S_004E16F4_C *arg1)
+/* WHAT IT DOES: Adds a measured point to one edge of Tifa's kick trail.
+ * HOW: Writes it behind the last one and counts it. There is no check for a full list, which
+ *      holds 20.
+ * Entry: the edge, 0 or 1; the point.
+ * Exit: nothing; the list is one longer. */
+/* @implements 0x004E1673 ff7 AddTifaTrailAnchor */
+void AddTifaTrailAnchor(int edge, PointWork *point)
 {
-    *(s16 *)((char *)D_00B37D48 + arg0 * 160 + D_00B38BB8[arg0] * 8) = arg1->f00;
-    *(s16 *)((char *)D_00B37D48 + arg0 * 160 + D_00B38BB8[arg0] * 8 + 2) = arg1->f02;
-    *(s16 *)((char *)D_00B37D48 + arg0 * 160 + D_00B38BB8[arg0] * 8 + 4) = arg1->f04;
-    D_00B38BB8[arg0]++;
+    *(s16 *)((char *)tifaTrailAnchors + edge * 160 + tifaTrailAnchorCounts[edge] * 8) = point->x;
+    *(s16 *)((char *)tifaTrailAnchors + edge * 160 + tifaTrailAnchorCounts[edge] * 8 + 2) = point->y;
+    *(s16 *)((char *)tifaTrailAnchors + edge * 160 + tifaTrailAnchorCounts[edge] * 8 + 4) = point->z;
+    tifaTrailAnchorCounts[edge]++;
 }
 
-/* @draft 0x004E16F4 ff7 func_004E16F4 */
-void func_004E16F4(int arg0, S_004E16F4_C *arg1)
+/* WHAT IT DOES: Adds a point that is drawn to one edge of Tifa's kick trail.
+ * HOW: Writes it behind the last one and counts it. There is no check for a full list, which
+ *      holds 60.
+ * Entry: the edge, 0 or 1; the point.
+ * Exit: nothing; the list is one longer. */
+/* @implements 0x004E16F4 ff7 AddTifaTrailPoint */
+void AddTifaTrailPoint(int edge, PointWork *point)
 {
-    *(s16 *)((char *)D_00B37E88 + arg0 * 480 + D_00B37D00[arg0] * 8) = arg1->f00;
-    *(s16 *)((char *)D_00B37E88 + arg0 * 480 + D_00B37D00[arg0] * 8 + 2) = arg1->f02;
-    *(s16 *)((char *)D_00B37E88 + arg0 * 480 + D_00B37D00[arg0] * 8 + 4) = arg1->f04;
-    D_00B37D00[arg0]++;
+    *(s16 *)((char *)tifaTrailPoints + edge * 480 + tifaTrailPointCounts[edge] * 8) = point->x;
+    *(s16 *)((char *)tifaTrailPoints + edge * 480 + tifaTrailPointCounts[edge] * 8 + 2) = point->y;
+    *(s16 *)((char *)tifaTrailPoints + edge * 480 + tifaTrailPointCounts[edge] * 8 + 4) = point->z;
+    tifaTrailPointCounts[edge]++;
 }
 
-/* @draft 0x004E1775 ff7 func_004E1775 */
-void func_004E1775(int arg0, S_004E16F4_C *arg1, S_004E1775_10 *arg2, int arg3)
+/* WHAT IT DOES: Lengthens one edge of a kick trail to where the foot is now, along an arc, so
+ *      that a fast kick leaves a round trail and not corners.
+ * HOW: The first point is only noted. After that the direction from the centre to the last
+ *      measured point is turned step by step towards the direction to the new one, and the
+ *      distance goes over evenly from the old to the new. With more than three steps one is
+ *      left out. Then the new point itself is added.
+ * Entry: the edge; the new point; the centre of the kick; the angle of one step.
+ * Exit: nothing; points are added to the edge. */
+/* @implements 0x004E1775 ff7 ExtendTifaKickTrail */
+void ExtendTifaKickTrail(int edge, PointWork *point, PsxShortVector *centre, int stepAngle)
 {
-    S_004E1775_mA4 *local_A4b;
-    int local_A0c[10];
-    int local_78i;
-    int local_74g;
-    int local_70h;
-    int unused_6Ce;
-    s16 local_68e[2];
-    s16 local_64e;
-    int unused_60p;
-    int local_5Cf;
-    int local_58c;
-    int unused_54n[2];
-    int local_4Cg;
-    int local_48a;
-    int local_44b;
-    int unused_40l;
-    int local_3Cc;
-    int local_38p;
-    int local_34a;
-    int local_30n;
-    int unused_2Cm;
-    int local_28o[5];
-    int local_14;
-    int local_10l;
-    int local_Cl;
-    int unused_8l[2];
+    PsxShortVector *formerPoint;
+    int turnMatrix[10];
+    int newX;
+    int thisNewY;
+    int nextZ;
+    int unusedWord;
+    s16 pointRoom[2];
+    s16 arcPointZ;
+    int notUsed;
+    int growth;
+    int thisNewLength;
+    int myUnused[2];
+    int arcX;
+    int wayY;
+    int wayZNow;
+    int theUnused;
+    int length;
+    int thisOldX;
+    int oldYNow;
+    int oldZ;
+    int spare;
+    int turnAxis[5];
+    int iNow;
+    int myStepCount;
+    int angle;
+    int unused[2];
 
-    if (!D_00B38BB8[arg0]) {
-        func_004E1673(arg0, arg1);
+    if (!tifaTrailAnchorCounts[edge]) {
+        AddTifaTrailAnchor(edge, point);
     } else {
-        func_004E16F4(arg0, (S_004E16F4_C *)((int)D_00B37D40 + arg0 * 160 + D_00B38BB8[arg0] * 8));
-        local_A4b = (S_004E1775_mA4 *)((int)D_00B37D40 + arg0 * 160 + D_00B38BB8[arg0] * 8);
-        local_38p = local_A4b->f00 - arg2->f00;
-        local_34a = local_A4b->f02 - arg2->f02;
-        local_30n = local_A4b->f04 - arg2->f04;
-        local_3Cc = func_00663370((P_00A21A58 *)(int)&local_38p, (P_00A21A58 *)(int)&local_38p);
-        local_3Cc = func_006631F6(local_3Cc);
-        local_78i = arg1->f00 - arg2->f00;
-        local_74g = arg1->f02 - arg2->f02;
-        local_70h = arg1->f04 - arg2->f04;
-        local_58c = func_00663370((P_00A21A58 *)(int)&local_78i, (P_00A21A58 *)(int)&local_78i);
-        local_58c = func_006631F6(local_58c);
-        local_Cl = func_005D31B0((P_00A97BB4 *)(int)&local_38p, (P_00A97BB4 *)(int)&local_78i, (P_00A21A58 *)(int)local_28o);
-        local_10l = local_Cl / arg3;
-        if (local_10l > 1) {
-            if (local_10l > 3) {
-                local_10l--;
+        AddTifaTrailPoint(edge, (PointWork *)((int)tifaTrailAnchorsBefore + edge * 160 + tifaTrailAnchorCounts[edge] * 8));
+        formerPoint = (PsxShortVector *)((int)tifaTrailAnchorsBefore + edge * 160 + tifaTrailAnchorCounts[edge] * 8);
+        thisOldX = formerPoint->x - centre->x;
+        oldYNow = formerPoint->y - centre->y;
+        oldZ = formerPoint->z - centre->z;
+        length = PsxVectorNormal((EffectScratchWork *)&thisOldX, (EffectScratchWork *)&thisOldX);
+        length = PsxSquareRoot0(length);
+        newX = point->x - centre->x;
+        thisNewY = point->y - centre->y;
+        nextZ = point->z - centre->z;
+        thisNewLength = PsxVectorNormal((EffectScratchWork *)&newX, (EffectScratchWork *)&newX);
+        thisNewLength = PsxSquareRoot0(thisNewLength);
+        angle = AngleBetweenVectors((ScaleWork *)&thisOldX, (ScaleWork *)&newX, (EffectScratchWork *)turnAxis);
+        myStepCount = angle / stepAngle;
+        if (myStepCount > 1) {
+            if (myStepCount > 3) {
+                myStepCount--;
             }
-            local_5Cf = (local_58c - local_3Cc) / local_10l;
-            for (local_14 = 1; local_14 < local_10l; local_14++) {
-                local_3Cc += local_5Cf;
-                func_005D3261(local_14 * arg3, (S_005D3261_C *)(int)local_A0c, (S_005D3261_10 *)(int)local_28o);
-                func_00661763((S_005D2B8F_C *)(int)local_A0c, (P_00A21A58 *)(int)&local_38p, (S_00661763_10 *)(int)&local_4Cg);
-                local_68e[0] = (local_3Cc * local_4Cg >> 12) + arg2->f00;
-                local_68e[1] = (local_3Cc * local_48a >> 12) + arg2->f02;
-                local_64e = (local_3Cc * local_44b >> 12) + arg2->f04;
-                func_004E16F4(arg0, (S_004E16F4_C *)(int)local_68e);
+            growth = (thisNewLength - length) / myStepCount;
+            for (iNow = 1; iNow < myStepCount; iNow++) {
+                length += growth;
+                BuildAxisAngleMatrix(iNow * stepAngle, (PsxMatrix *)turnMatrix, (EffectScratchWork *)turnAxis);
+                PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)&thisOldX, (EffectScratchWork *)&arcX);
+                pointRoom[0] = (length * arcX >> 12) + centre->x;
+                pointRoom[1] = (length * wayY >> 12) + centre->y;
+                arcPointZ = (length * wayZNow >> 12) + centre->z;
+                AddTifaTrailPoint(edge, (PointWork *)pointRoom);
             }
         }
-        func_004E16F4(arg0, arg1);
-        func_004E1673(arg0, arg1);
+        AddTifaTrailPoint(edge, point);
+        AddTifaTrailAnchor(edge, point);
     }
 }
 
-/* @draft 0x004E19BF ff7 func_004E19BF */
-void func_004E19BF(void)
+/* WHAT IT DOES: Draws the trail of a kick as a band that gets brighter towards the foot.
+ * HOW: Each step of the two edges gives a face with four corners. The brightness rises evenly
+ *      from 0 at the old end to almost 255 at the new one; one edge is grey and the other blue.
+ *      A face whose corners leave the screen too far is left out.
+ * Entry: none; reads the trail, whose matrix is loaded already.
+ * Exit: nothing; the packets are drawn. */
+/* @implements 0x004E19BF ff7 DrawTifaKickTrail */
+void DrawTifaKickTrail(void)
 {
-    int local_60j;
-    int local_5Ck[9];
-    int local_38f;
-    int local_34e;
-    int unused_30n[8];
-    S_004E19BF_m10 *local_10;
-    int unused_Ca;
-    int local_8h;
-    int unused_4m;
+    int clipFlags;
+    int farAway[9];
+    int shadeStep;
+    int ownI;
+    int curSpare[8];
+    PsxShadedQuadBytes *theQuad;
+    int thisUnused;
+    int oneShade;
+    int unused;
 
-    local_38f = 256 / (D_00B37D00[0] - D_00B38BC0);
-    local_10 = (S_004E19BF_m10 *)func_00666D07();
-    local_8h = 0;
-    for (local_34e = D_00B38BC0; local_34e < D_00B37D00[0] - 1; local_34e++) {
-        func_0066749B((P_00A9D7E0 *)((int)&D_00B37E88[0].f00 + local_34e * 8), (P_00A488B4 *)((int)D_00B37E90 + local_34e * 8), (P_00A488B4 *)((int)D_00B38068 + local_34e * 8));
-        func_006674CD();
-        func_0066750E((int *)(int)&local_60j);
-        if (!(local_60j & 0x60000)) {
-            func_006674EE((S_006670D7_8 *)((int)D_00B38070 + local_34e * 8));
-            func_006674FB();
-            func_0066752E((int *)(int)local_5Ck);
-            local_10->f07 = 58;
-            local_10->f00 = 0x8000000;
-            local_10->f04 = local_8h;
-            local_10->f14 = 0;
-            local_10->f0C = local_8h + local_38f;
-            local_10->f1C = 0;
-            local_10->f05 = local_8h;
-            local_10->f15 = 0;
-            local_10->f0D = local_8h + local_38f;
-            local_10->f1D = 0;
-            local_10->f06 = local_8h;
-            local_10->f16 = local_8h;
-            local_10->f0E = local_8h + local_38f;
-            local_10->f1E = local_8h + local_38f;
-            local_8h += local_38f;
-            local_10->f07 |= 2;
-            func_00669EEE((S_00669EEE_m64 *)local_10);
+    shadeStep = 256 / (tifaTrailPointCounts[0] - tifaTrailStart);
+    theQuad = (PsxShadedQuadBytes *)GetPrimitiveBuffer();
+    oneShade = 0;
+    for (ownI = tifaTrailStart; ownI < tifaTrailPointCounts[0] - 1; ownI++) {
+        GteLoadVertices((ScratchCorners *)((int)&tifaTrailPoints[0].corner0X + ownI * 8), (TracedPoint *)((int)tifaTrailPointsNext + ownI * 8), (TracedPoint *)((int)tifaTrailPointsB + ownI * 8));
+        GteTransformTriangle();
+        GteStoreFlag(&clipFlags);
+        if (!(clipFlags & 0x60000)) {
+            GteLoadVertex3((ScratchCorners *)((int)tifaTrailPointsBNext + ownI * 8));
+            GteTransformVertex3();
+            GteStoreAverageDepth(farAway);
+            theQuad->code = 58;
+            theQuad->tag = 0x8000000;
+            theQuad->red0 = oneShade;
+            theQuad->red2 = 0;
+            theQuad->red1 = oneShade + shadeStep;
+            theQuad->red3 = 0;
+            theQuad->green0 = oneShade;
+            theQuad->green2 = 0;
+            theQuad->green1 = oneShade + shadeStep;
+            theQuad->green3 = 0;
+            theQuad->blue0 = oneShade;
+            theQuad->blue2 = oneShade;
+            theQuad->blue1 = oneShade + shadeStep;
+            theQuad->blue3 = oneShade + shadeStep;
+            oneShade += shadeStep;
+            theQuad->code |= 2;
+            DrawPsxPrimitive((PsxPacket *)theQuad);
         }
     }
 }
 
-/* @draft 0x004E1B2C ff7 func_004E1B2C */
-void func_004E1B2C(int arg0, int arg1)
+/* WHAT IT DOES: Gets the things ready that all of Tifa's limit breaks use.
+ * HOW: Points the particles at their store, takes two places for drawing packets, loads the
+ *      drawings and makes the circles the rings and round particles are drawn with.
+ * Entry: the targets and the attacker; neither is used.
+ * Exit: nothing; the store is ready. */
+/* @implements 0x004E1B2C ff7 PrepareTifaLimits */
+void PrepareTifaLimits(int targets, int attacker)
 {
-    D_00B366C4 = (P_00B366B0 *)D_00B38258;
-    D_00B366B0 = D_00B366C4;
-    D_00B37BC0 = (int)func_00666D07();
-    D_00B366C0 = func_00666D07();
-    func_004E14F0();
-    func_004E1B95(8, 256);
-    func_004E1C1C(32, 512, (S_004E1C1C_10 *)D_00B37AA0);
-    func_004E1C1C(32, 384, (S_004E1C1C_10 *)D_00B36DA0);
+    tifaSparkStart = (TifaSpark *)tifaSparkStore;
+    tifaSparks = tifaSparkStart;
+    tifaShadowPacketPointer = (int)GetPrimitiveBuffer();
+    tifaPacketPointer = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    LoadTifaLimitDrawings();
+    MakeTifaCirclePoints(8, 256);
+    MakeTifaRingPoints(32, 512, (TifaRingPoint *)tifaOuterRing);
+    MakeTifaRingPoints(32, 384, (TifaRingPoint *)tifaInnerRing);
 }
 
-/* @draft 0x004E1B95 ff7 func_004E1B95 */
-void func_004E1B95(int arg0, int arg1)
+/* WHAT IT DOES: Works out points on an upright circle, used to draw round particles and the
+ *      ball of light.
+ * HOW: Divides a full turn of 4096 by the number of points.
+ * Entry: the number of points, 32 at most; the radius.
+ * Exit: nothing; the points are set. */
+/* @implements 0x004E1B95 ff7 MakeTifaCirclePoints */
+void MakeTifaCirclePoints(int pointCount, int radius)
 {
-    int local_8a;
-    int local_4i;
+    int angleStep;
+    int i;
 
-    local_8a = 0x1000 / arg0;
-    for (local_4i = 0; local_4i < arg0; local_4i++) {
-        D_00B37BC8[local_4i].f00 = arg1 * func_00661FBD(local_8a * local_4i) >> 12;
-        D_00B37BC8[local_4i].f02 = arg1 * func_00661FF8(local_8a * local_4i) >> 12;
-        D_00B37BC8[local_4i].f04 = 0;
+    angleStep = 0x1000 / pointCount;
+    for (i = 0; i < pointCount; i++) {
+        tifaCircle[i].x = radius * PsxCos(angleStep * i) >> 12;
+        tifaCircle[i].y = radius * PsxSin(angleStep * i) >> 12;
+        tifaCircle[i].z = 0;
     }
 }
 
-/* @draft 0x004E1C1C ff7 func_004E1C1C */
-void func_004E1C1C(int arg0, int arg1, S_004E1C1C_10 *arg2)
+/* WHAT IT DOES: Works out points on an upright circle in a given list, for the edges of a ring.
+ * HOW: Divides a full turn of 4096 by the number of points.
+ * Entry: the number of points; the radius; where the points go.
+ * Exit: nothing; the points are set. */
+/* @implements 0x004E1C1C ff7 MakeTifaRingPoints */
+void MakeTifaRingPoints(int pointCount, int radius, TifaRingPoint *ringPoints)
 {
-    int local_8a;
-    int local_4i;
+    int angleStep;
+    int i;
 
-    local_8a = 0x1000 / arg0;
-    for (local_4i = 0; local_4i < arg0; local_4i++) {
-        arg2[local_4i].f00 = arg1 * func_00661FBD(local_8a * local_4i) >> 12;
-        arg2[local_4i].f02 = arg1 * func_00661FF8(local_8a * local_4i) >> 12;
-        arg2[local_4i].f04 = 0;
+    angleStep = 0x1000 / pointCount;
+    for (i = 0; i < pointCount; i++) {
+        ringPoints[i].x = radius * PsxCos(angleStep * i) >> 12;
+        ringPoints[i].y = radius * PsxSin(angleStep * i) >> 12;
+        ringPoints[i].z = 0;
     }
 }
 
-/* @draft 0x004E1CA2 ff7 func_004E1CA2 */
-void func_004E1CA2(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the directing task of one of Tifa's limit breaks.
+ * HOW: The number 1 to 7 chooses the task; the last one also takes over the camera. The task
+ *      gets the first target and the number. The targets and the attacker are noted and the
+ *      trails start again at the first place.
+ * Entry: the targets, one bit each; the attacker; the number of the limit break, 1 to 7.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004E1CA2 ff7 StartTifaBlow */
+void StartTifaBlow(int targets, int attacker, int blow)
 {
-    S_004E1CA2_m4 *local_4i;
+    ShownEffectTask *newTask;
 
-    switch (arg2) {
+    switch (blow) {
     case 0:
         break;
     case 1:
-        local_4i = (S_004E1CA2_m4 *)(func_005BEBC0((int)func_004E1E08) * 32 + (int)&D_00BECDC8[0].f00);
+        newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DirectBeatRushTask)];
         break;
     case 2:
-        local_4i = (S_004E1CA2_m4 *)(func_005BEBC0((int)func_004E2D63) * 32 + (int)&D_00BECDC8[0].f00);
+        newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DirectSomersaultTask)];
         break;
     case 3:
-        local_4i = (S_004E1CA2_m4 *)(func_005BEBC0((int)func_004E3F8E) * 32 + (int)&D_00BECDC8[0].f00);
+        newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DirectWaterkickTask)];
         break;
     case 4:
-        local_4i = (S_004E1CA2_m4 *)(func_005BEBC0((int)func_004E4AAB) * 32 + (int)&D_00BECDC8[0].f00);
+        newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DirectMeteodriveTask)];
         break;
     case 5:
-        local_4i = (S_004E1CA2_m4 *)(func_005BEBC0((int)func_004E58D2) * 32 + (int)&D_00BECDC8[0].f00);
+        newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DirectDolphinBlowTask)];
         break;
     case 6:
-        local_4i = (S_004E1CA2_m4 *)(func_005BEBC0((int)func_004E6A27) * 32 + (int)&D_00BECDC8[0].f00);
+        newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DirectMeteorStrikeTask)];
         break;
     case 7:
-        local_4i = (S_004E1CA2_m4 *)(func_005BEBC0((int)func_004E8160) * 32 + (int)&D_00BECDC8[0].f00);
-        D_00BEC99C = 1;
+        newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DirectFinalHeavenTask)];
+        cinematicEffectActive = 1;
     }
-    local_4i->f14 = func_004EA889(arg0);
-    local_4i->f16 = arg2;
-    local_4i->f18 = 0;
-    D_00B37BA8 = arg0;
-    D_00B37CC8 = arg1;
-    D_00B366C8 = 0;
+    newTask->valueC = FirstOfTargets(targets);
+    newTask->stepC = blow;
+    newTask->valueD = 0;
+    tifaTargets = targets;
+    tifaActor = attacker;
+    tifaNextTrail = 0;
 }
 
-/* @draft 0x004E1E08 ff7 func_004E1E08 */
-void func_004E1E08(void)
+/* WHAT IT DOES: Directs Beat Rush: the flashes of the punches, the trail of the fists and the
+ *      hit.
+ * HOW: Flashes with a sound come at the frames 5, 9 and 12, the last one larger, at the
+ *      attacker's hand moved a little at random. Trails start at frame 1 and at frame 7, each
+ *      with three lines, and dust at the frames 5 and 12. The hit is told at frame 12 and the
+ *      task ends at frame 20.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E1E08 ff7 DirectBeatRushTask */
+void DirectBeatRushTask(void)
 {
-    S_004E1E08_m18 *local_18;
-    S_004E1E08_m14 *local_14g;
-    int unused_10o;
-    int local_Cg;
-    S_004E1E08_m8 *local_8g;
-    int local_4i;
+    ShownEffectTask *task;
+    MovingEffectTask *part;
+    int unused;
+    int factor;
+    ScreenSpriteRequest *workArea;
+    int size;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_18 = (S_004E1E08_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        local_8g = (S_004E1E08_m8 *)func_00660AC0(0);
-        if (local_18->f02 == 5 || (local_18->f02 == 9 || local_18->f02 == 12)) {
-            local_14g = (S_004E1E08_m14 *)(func_005BEBC0((int)func_004E2427) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8g->f34 = 0;
-            local_8g->f36 = 0;
-            local_8g->f38 = 0xfed4;
-            func_004E2361(D_00B37CC8, 32, (P_009E5084 *)((int)local_8g + 52), (P_00BADF18 *)((int)local_14g + 4));
-            local_14g->f04 += rand() % 100 - 50;
-            local_14g->f06 += rand() % 100 - 50;
-            local_14g->f08 += rand() % 100 - 50;
-            local_4i = 0x1400;
-            if (local_18->f02 == 12) {
-                local_Cg = rand() % 0x600 + 0x1000;
+        task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        workArea = (ScreenSpriteRequest *)GetScratchpad(0);
+        if (task->frame == 5 || (task->frame == 9 || task->frame == 12)) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTifaHitFlashTask)];
+            workArea->offsetX = 0;
+            workArea->offsetY = 0;
+            workArea->offsetZ = 0xfed4;
+            GetTifaBonePoint(tifaActor, 32, (EffectScratchVector *)((int)workArea + 52), (PointWork *)((int)part + 4));
+            part->x += rand() % 100 - 50;
+            part->y += rand() % 100 - 50;
+            part->z += rand() % 100 - 50;
+            size = 0x1400;
+            if (task->frame == 12) {
+                factor = rand() % 0x600 + 0x1000;
             } else {
-                local_Cg = rand() % 0x800 + 0xa00;
+                factor = rand() % 0x800 + 0xa00;
             }
-            local_14g->f0C = local_4i * local_Cg >> 12;
-            local_14g->f18 = 2;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_14g + 4)), 347);
+            part->stepX = size * factor >> 12;
+            part->valueD = 2;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)part + 4)), 347);
         }
-        if (local_18->f02 == 1) {
-            local_14g = (S_004E1E08_m14 *)(func_005BEBC0((int)func_004E250A) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f18 = D_00B366C8;
-            local_14g->f1A = 4;
-            D_00B366D0[D_00B366C8].f08 = 0;
-            D_00B366D0[D_00B366C8].f04 = 0;
-            D_00B366D0[D_00B366C8].f00 = 0;
-            D_00B366D0[D_00B366C8].f0C = 5;
-            D_00B366C8++;
-            if (D_00B366C8 >= 8) {
-                D_00B366C8 = 0;
+        if (task->frame == 1) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBeatRushTrailTask)];
+            part->valueD = tifaNextTrail;
+            part->stepD = 4;
+            tifaTrails[tifaNextTrail].pointCount = 0;
+            tifaTrails[tifaNextTrail].firstIndex = 0;
+            tifaTrails[tifaNextTrail].writeIndex = 0;
+            tifaTrails[tifaNextTrail].capacity = 5;
+            tifaNextTrail++;
+            if (tifaNextTrail >= 8) {
+                tifaNextTrail = 0;
             }
-            D_00B366D0[D_00B366C8].f08 = 0;
-            D_00B366D0[D_00B366C8].f04 = 0;
-            D_00B366D0[D_00B366C8].f00 = 0;
-            D_00B366D0[D_00B366C8].f0C = 5;
-            D_00B366C8++;
-            if (D_00B366C8 >= 8) {
-                D_00B366C8 = 0;
+            tifaTrails[tifaNextTrail].pointCount = 0;
+            tifaTrails[tifaNextTrail].firstIndex = 0;
+            tifaTrails[tifaNextTrail].writeIndex = 0;
+            tifaTrails[tifaNextTrail].capacity = 5;
+            tifaNextTrail++;
+            if (tifaNextTrail >= 8) {
+                tifaNextTrail = 0;
             }
-            D_00B366D0[D_00B366C8].f08 = 0;
-            D_00B366D0[D_00B366C8].f04 = 0;
-            D_00B366D0[D_00B366C8].f00 = 0;
-            D_00B366D0[D_00B366C8].f0C = 5;
-            D_00B366C8++;
-            if (D_00B366C8 >= 8) {
-                D_00B366C8 = 0;
-            }
-        }
-        if (local_18->f02 == 7) {
-            local_14g = (S_004E1E08_m14 *)(func_005BEBC0((int)func_004E250A) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f18 = D_00B366C8;
-            local_14g->f1A = 6;
-            D_00B366D0[D_00B366C8].f08 = 0;
-            D_00B366D0[D_00B366C8].f04 = 0;
-            D_00B366D0[D_00B366C8].f00 = 0;
-            D_00B366D0[D_00B366C8].f0C = 7;
-            D_00B366C8++;
-            if (D_00B366C8 >= 8) {
-                D_00B366C8 = 0;
-            }
-            D_00B366D0[D_00B366C8].f08 = 0;
-            D_00B366D0[D_00B366C8].f04 = 0;
-            D_00B366D0[D_00B366C8].f00 = 0;
-            D_00B366D0[D_00B366C8].f0C = 7;
-            D_00B366C8++;
-            if (D_00B366C8 >= 8) {
-                D_00B366C8 = 0;
-            }
-            D_00B366D0[D_00B366C8].f08 = 0;
-            D_00B366D0[D_00B366C8].f04 = 0;
-            D_00B366D0[D_00B366C8].f00 = 0;
-            D_00B366D0[D_00B366C8].f0C = 7;
-            D_00B366C8++;
-            if (D_00B366C8 >= 8) {
-                D_00B366C8 = 0;
+            tifaTrails[tifaNextTrail].pointCount = 0;
+            tifaTrails[tifaNextTrail].firstIndex = 0;
+            tifaTrails[tifaNextTrail].writeIndex = 0;
+            tifaTrails[tifaNextTrail].capacity = 5;
+            tifaNextTrail++;
+            if (tifaNextTrail >= 8) {
+                tifaNextTrail = 0;
             }
         }
-        if (local_18->f02 == 5 || local_18->f02 == 12) {
-            func_005BE400(D_00B37CC8);
+        if (task->frame == 7) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBeatRushTrailTask)];
+            part->valueD = tifaNextTrail;
+            part->stepD = 6;
+            tifaTrails[tifaNextTrail].pointCount = 0;
+            tifaTrails[tifaNextTrail].firstIndex = 0;
+            tifaTrails[tifaNextTrail].writeIndex = 0;
+            tifaTrails[tifaNextTrail].capacity = 7;
+            tifaNextTrail++;
+            if (tifaNextTrail >= 8) {
+                tifaNextTrail = 0;
+            }
+            tifaTrails[tifaNextTrail].pointCount = 0;
+            tifaTrails[tifaNextTrail].firstIndex = 0;
+            tifaTrails[tifaNextTrail].writeIndex = 0;
+            tifaTrails[tifaNextTrail].capacity = 7;
+            tifaNextTrail++;
+            if (tifaNextTrail >= 8) {
+                tifaNextTrail = 0;
+            }
+            tifaTrails[tifaNextTrail].pointCount = 0;
+            tifaTrails[tifaNextTrail].firstIndex = 0;
+            tifaTrails[tifaNextTrail].writeIndex = 0;
+            tifaTrails[tifaNextTrail].capacity = 7;
+            tifaNextTrail++;
+            if (tifaNextTrail >= 8) {
+                tifaNextTrail = 0;
+            }
         }
-        if (local_18->f02 == 12) {
-            func_005C00C8(local_18->f14);
+        if (task->frame == 5 || task->frame == 12) {
+            StartFootDust(tifaActor);
         }
-        if (local_18->f02 >= 20) {
-            local_18->f00 = 0xffff;
+        if (task->frame == 12) {
+            ShowTargetHit(task->valueC);
         }
-        local_18->f02++;
+        if (task->frame >= 20) {
+            task->state = 0xffff;
+        }
+        task->frame++;
     }
 }
 
-/* @draft 0x004E2361 ff7 func_004E2361 */
-void func_004E2361(int arg0, int arg1, P_009E5084 *arg2, P_00BADF18 *arg3)
+/* WHAT IT DOES: Turns a point given beside a bone of an actor into a place in the battle.
+ * HOW: The bone's matrix has the camera in it already. The camera's shift is taken off, the
+ *      camera's turn is undone with its transposed matrix, and the point is turned by what is
+ *      left.
+ * Entry: the actor; the bone; the point beside the bone; where the place goes.
+ * Exit: nothing; the place is set. */
+/* @implements 0x004E2361 ff7 GetTifaBonePoint */
+void GetTifaBonePoint(int actor, int bone, EffectScratchVector *offset, PointWork *place)
 {
-    int local_68g[8];
-    s16 local_48e[2];
-    s16 local_44c;
-    int local_40c[8];
-    int local_20a[4];
-    int local_10o[2];
-    int local_8i[2];
+    int thirdMatrix[8];
+    s16 curOrigin[2];
+    s16 originZ;
+    int turnBase[8];
+    int matrix[4];
+    int moveXY[2];
+    int shiftZ[2];
 
-    func_00429328(arg0, arg1, (S_00663133_8 *)(int)local_20a);
-    local_48e[0] = *(int *)((char *)local_10o + 2) - D_00BEE1F2;
-    local_48e[1] = *(int *)((char *)local_10o + 6) - D_00BEE1F6;
-    local_44c = *(int *)((char *)local_8i + 2) - D_00BEE1FA;
-    func_00663251((int)D_00BEE1E0, (S_00663133_8 *)(int)local_40c);
-    func_006617FF((S_005D2B8F_C *)(int)local_40c, (P_009E5084 *)(int)local_48e, (P_00BADF18 *)(int)local_48e);
-    func_00661AF5((S_005D2B8F_C *)(int)local_40c, (S_005D2B8F_C *)(int)local_20a, (S_00663133_8 *)(int)local_68g);
-    func_006617FF((S_005D2B8F_C *)(int)local_68g, arg2, arg3);
-    arg3->f00 += local_48e[0];
-    arg3->f02 += local_48e[1];
-    arg3->f04 += local_44c;
+    GetActorBoneMatrix(actor, bone, (PsxTurnMatrix *)matrix);
+    curOrigin[0] = *(int *)((char *)moveXY + 2) - battleCameraTransX;
+    curOrigin[1] = *(int *)((char *)moveXY + 6) - battleCameraTransY;
+    originZ = *(int *)((char *)shiftZ + 2) - battleCameraTransZ;
+    PsxTransposeMatrix((int)battleCameraMatrix, (PsxTurnMatrix *)turnBase);
+    PsxApplyMatrixSV((PsxMatrix *)turnBase, (EffectScratchVector *)curOrigin, (PointWork *)curOrigin);
+    PsxMulMatrix0((PsxMatrix *)turnBase, (PsxMatrix *)matrix, (PsxTurnMatrix *)thirdMatrix);
+    PsxApplyMatrixSV((PsxMatrix *)thirdMatrix, offset, place);
+    place->x += curOrigin[0];
+    place->y += curOrigin[1];
+    place->z += originZ;
 }
 
-/* @draft 0x004E2427 ff7 func_004E2427 */
-void func_004E2427(void)
+/* WHAT IT DOES: Draws the flash of a hit, used by the first three of Tifa's limit breaks.
+ * HOW: The picture faces the camera and has eight frames; the task says which row of colours it
+ *      takes.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E2427 ff7 DrawTifaHitFlashTask */
+void DrawTifaHitFlashTask(void)
 {
-    S_004E2427_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_004E2427_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008311A8 = func_00688985(0, D_00B38BC4);
-    D_008311AC = func_00688945(0, D_00B38BC4);
-    D_008311B4 = local_4i->f02 | 0x8000;
-    D_008311B6 = local_4i->f18 * 64;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f0C, -(local_4i->f0C >> 3));
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1F6B((S_005D1F6B_8 *)&D_008311A8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_4i->f02 >= 7) {
-        local_4i->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    tifaHitFlashAnimation = GetSecondOfSet(0, tifaLimitDrawings);
+    tifaHitFlashTexture = GetSpriteOfSet(0, tifaLimitDrawings);
+    tifaHitFlashFrame = task->frame | 0x8000;
+    tifaHitFlashPaletteShift = task->valueD * 64;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepX, -(task->stepX >> 3));
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)&tifaHitFlashAnimation, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (task->frame >= 7) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004E250A ff7 func_004E250A */
-void func_004E250A(void)
+/* WHAT IT DOES: Draws the trail that Tifa's fists leave behind during Beat Rush.
+ * HOW: For the first frames three points beside the hand are followed, two at the sides and one
+ *      at the back. Later the trail loses its oldest step each frame until nothing is left. The
+ *      point at the back is worked out into a place that is thrown away, while the list is told
+ *      of a place nobody writes; so the back line keeps what the memory held.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E250A ff7 DrawBeatRushTrailTask */
+void DrawBeatRushTrailTask(void)
 {
-    S_004E250A_m40 *local_40k;
-    int local_3Ck;
-    int *local_38h;
-    int *local_34f;
-    int unused_30a;
-    int *local_2Cg;
-    int unused_28n;
-    int local_24b[2];
-    int local_1Cf;
-    int local_18p;
-    int local_14a;
-    S_004E250A_m10 *local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    ShownEffectTask *task;
+    int stepCount;
+    int *backTrailUsed;
+    int *ownRightTrail;
+    int unusedWord;
+    int *leftLine;
+    int notUsed;
+    int backPlaceBuffer[2];
+    int part;
+    int backStore;
+    int following;
+    ModelDrawWork *work;
+    int indexValue;
+    int rightPoints;
+    int leftPlaces;
 
-    local_40k = (S_004E250A_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10n = (S_004E250A_m10 *)func_00660AC0(0);
-    local_38h = (int *)(local_40k->f18 * 216 + (int)&D_00B366D0[0].f00);
-    local_2Cg = (int *)((local_40k->f18 + 1) * 216 + (int)&D_00B366D0[0].f00);
-    local_34f = (int *)((local_40k->f18 + 2) * 216 + (int)&D_00B366D0[0].f00);
-    local_18p = local_40k->f18 * 384 + (int)D_00B36EA0;
-    local_4i = (local_40k->f18 + 1) * 384 + (int)D_00B36EA0;
-    local_8h = (local_40k->f18 + 2) * 384 + (int)D_00B36EA0;
-    if (!D_00DB2454 && local_40k->f02 < local_40k->f1A) {
-        local_10n->f34 = 0xff56;
-        local_10n->f36 = 0;
-        local_10n->f38 = 0xffb0;
-        func_004E2361(D_00B37CC8, 32, (P_009E5084 *)((int)local_10n + 52), (P_00BADF18 *)(int)local_24b);
-        func_004E2C96(local_38h, (P_00A9D7E0 *)(local_18p + *local_38h * 8));
-        local_10n->f34 = 0xff92;
-        local_10n->f36 = 0xff88;
-        local_10n->f38 = 0xffb0;
-        func_004E2361(D_00B37CC8, 32, (P_009E5084 *)((int)local_10n + 52), (P_00BADF18 *)(local_4i + *local_38h * 8));
-        func_004E2C96(local_2Cg, (P_00A9D7E0 *)(local_4i + *local_2Cg * 8));
-        local_10n->f34 = 0xff92;
-        local_10n->f36 = 120;
-        local_10n->f38 = 0xffb0;
-        func_004E2361(D_00B37CC8, 32, (P_009E5084 *)((int)local_10n + 52), (P_00BADF18 *)(local_8h + *local_38h * 8));
-        func_004E2C96(local_34f, (P_00A9D7E0 *)(local_8h + *local_34f * 8));
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    work = (ModelDrawWork *)GetScratchpad(0);
+    backTrailUsed = (int *)(task->valueD * 216 + (int)&tifaTrails[0].writeIndex);
+    leftLine = (int *)((task->valueD + 1) * 216 + (int)&tifaTrails[0].writeIndex);
+    ownRightTrail = (int *)((task->valueD + 2) * 216 + (int)&tifaTrails[0].writeIndex);
+    backStore = task->valueD * 384 + (int)tifaTrailPlaces;
+    leftPlaces = (task->valueD + 1) * 384 + (int)tifaTrailPlaces;
+    rightPoints = (task->valueD + 2) * 384 + (int)tifaTrailPlaces;
+    if (!battlePaused && task->frame < task->stepD) {
+        work->offsetX = 0xff56;
+        work->offsetY = 0;
+        work->offsetZ = 0xffb0;
+        GetTifaBonePoint(tifaActor, 32, (EffectScratchVector *)((int)work + 52), (PointWork *)backPlaceBuffer);
+        AddTifaTrailRecordPoint(backTrailUsed, (ScratchCorners *)(backStore + *backTrailUsed * 8));
+        work->offsetX = 0xff92;
+        work->offsetY = 0xff88;
+        work->offsetZ = 0xffb0;
+        GetTifaBonePoint(tifaActor, 32, (EffectScratchVector *)((int)work + 52), (PointWork *)(leftPlaces + *backTrailUsed * 8));
+        AddTifaTrailRecordPoint(leftLine, (ScratchCorners *)(leftPlaces + *leftLine * 8));
+        work->offsetX = 0xff92;
+        work->offsetY = 120;
+        work->offsetZ = 0xffb0;
+        GetTifaBonePoint(tifaActor, 32, (EffectScratchVector *)((int)work + 52), (PointWork *)(rightPoints + *backTrailUsed * 8));
+        AddTifaTrailRecordPoint(ownRightTrail, (ScratchCorners *)(rightPoints + *ownRightTrail * 8));
     }
-    if (!local_40k->f02) {
-        local_40k->f02++;
+    if (!task->frame) {
+        task->frame++;
     } else {
-        func_00663133((S_00663133_8 *)D_00BEE1E0);
-        func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-        func_00666D40();
-        local_10n->fB4 = 0x201010;
-        local_10n->fBC = 0x60000;
-        local_10n->fB8 = 0x60000;
-        local_10n->fC4 = (int)D_00785858;
-        local_10n->fCC = 0x280202;
-        local_10n->fC8 = 0x280202;
-        local_Cj = local_38h[1];
-        local_3Ck = local_38h[2] - 1;
-        func_004E2C2E(local_10n, (P_00A9D7E0 *)local_2Cg[local_Cj + 6], (P_00A488B4 *)local_34f[local_Cj + 6], (P_00A488B4 *)local_38h[local_Cj + 6]);
-        for (local_1Cf = 1; local_1Cf <= local_3Ck; local_Cj++, local_1Cf++) {
-            if (local_Cj >= local_38h[3]) {
-                local_Cj = 0;
+        PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+        UpdateGteMatrices();
+        work->sideFarColour = 0x201010;
+        work->sideColour = 0x60000;
+        work->sideBaseColour = 0x60000;
+        work->backFarColour = 0x785858;
+        work->secondBlend = 0x280202;
+        work->firstBlend = 0x280202;
+        indexValue = backTrailUsed[1];
+        stepCount = backTrailUsed[2] - 1;
+        TransformBeatRushPoints(work, (ScratchCorners *)leftLine[indexValue + 6], (TracedPoint *)ownRightTrail[indexValue + 6], (TracedPoint *)backTrailUsed[indexValue + 6]);
+        for (part = 1; part <= stepCount; indexValue++, part++) {
+            if (indexValue >= backTrailUsed[3]) {
+                indexValue = 0;
             }
-            local_14a = local_Cj + 1;
-            if (local_14a >= local_38h[3]) {
-                local_14a = 0;
+            following = indexValue + 1;
+            if (following >= backTrailUsed[3]) {
+                following = 0;
             }
-            local_10n->f94 = local_10n->f74;
-            local_10n->f98 = local_10n->f78;
-            local_10n->f9C = local_10n->f7C;
-            *(Block16 *)((char *)local_10n + 456) = *(Block16 *)((char *)local_10n + 328);
-            *(Block16 *)((char *)local_10n + 472) = *(Block16 *)((char *)local_10n + 344);
-            *(Block16 *)((char *)local_10n + 488) = *(Block16 *)((char *)local_10n + 360);
-            local_10n->f28 = local_10n->f24;
-            local_10n->fC0 = local_10n->fBC;
-            local_10n->fD0 = local_10n->fCC;
-            func_004E2C2E(local_10n, (P_00A9D7E0 *)local_2Cg[local_14a + 6], (P_00A488B4 *)local_34f[local_14a + 6], (P_00A488B4 *)local_38h[local_14a + 6]);
-            func_004E29F1(local_10n, local_1Cf, local_3Ck);
+            work->lastSpareX = work->spareX;
+            work->lastSpareY = work->spareY;
+            work->lastSpareZ = work->spareZ;
+            *(Block16 *)((char *)work + 456) = *(Block16 *)((char *)work + 328);
+            *(Block16 *)((char *)work + 472) = *(Block16 *)((char *)work + 344);
+            *(Block16 *)((char *)work + 488) = *(Block16 *)((char *)work + 360);
+            work->lastDepth = work->faceIndex;
+            work->lastSideColour = work->sideColour;
+            work->blendedColour = work->secondBlend;
+            TransformBeatRushPoints(work, (ScratchCorners *)leftLine[following + 6], (TracedPoint *)ownRightTrail[following + 6], (TracedPoint *)backTrailUsed[following + 6]);
+            DrawBeatRushTrailStep(work, part, stepCount);
         }
-        if (D_00DB2454) {
+        if (battlePaused) {
         } else {
-            if (local_40k->f02 >= local_40k->f1A) {
-                local_38h[1]++;
-                local_2Cg[1]++;
-                local_34f[1]++;
-                local_38h[2]--;
-                local_2Cg[2]--;
-                local_34f[2]--;
-                if (local_38h[1] >= local_38h[3]) {
-                    local_34f[1] = 0;
-                    local_2Cg[1] = 0;
-                    local_38h[1] = 0;
+            if (task->frame >= task->stepD) {
+                backTrailUsed[1]++;
+                leftLine[1]++;
+                ownRightTrail[1]++;
+                backTrailUsed[2]--;
+                leftLine[2]--;
+                ownRightTrail[2]--;
+                if (backTrailUsed[1] >= backTrailUsed[3]) {
+                    ownRightTrail[1] = 0;
+                    leftLine[1] = 0;
+                    backTrailUsed[1] = 0;
                 }
-                if (!local_38h[2]) {
-                    local_40k->f00 = 0xffff;
+                if (!backTrailUsed[2]) {
+                    task->state = 0xffff;
                 }
             }
-            local_40k->f02++;
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x004E29F1 ff7 func_004E29F1 */
-void func_004E29F1(S_004E250A_m10 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws one step of the trail of the fists.
+ * HOW: Works out the colours of the outer and the inner line for this step, brighter towards
+ *      the hand, and keeps those of the step before. Two faces with four corners are drawn, one
+ *      from each side line to the back line. Drawing goes through a second set of far colours
+ *      for the inner line.
+ * Entry: the work area; the number of the step; how many steps there are.
+ * Exit: nothing; the packets are drawn. */
+/* @implements 0x004E29F1 ff7 DrawBeatRushTrailStep */
+void DrawBeatRushTrailStep(ModelDrawWork *trailWork, int step, int stepCount)
 {
-    int local_24k;
-    int unused_20c;
-    int local_1Cj;
-    S_004E29F1_m18 *local_18e;
-    S_004E29F1_m14 *local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int depthHere;
+    int ownUnused;
+    int blend;
+    TifaTrailColour *farColour;
+    PsxShadedQuad *primitive;
+    int lastSide;
+    int oldBackColour;
+    int outerColour;
+    int innerColour;
 
-    local_1Cj = 0x1000 / arg2 * arg1;
-    local_18e = (S_004E29F1_m18 *)((int)arg0 + 180);
-    func_00662E1F(local_18e->f00, local_18e->f01, local_18e->f02);
-    func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 184), local_1Cj, (P_00A76A28 *)((int)arg0 + 188));
-    local_8h = arg0->fBC;
-    local_10 = arg0->fC0;
-    local_18e = (S_004E29F1_m18 *)((int)arg0 + 196);
-    func_00662E1F(local_18e->f00, local_18e->f01, local_18e->f02);
-    func_0066BCF7((S_0066BCF7_8 *)((int)arg0 + 200), local_1Cj, (P_00A76A28 *)((int)arg0 + 204));
-    local_4i = arg0->fCC;
-    local_Ci = arg0->fD0;
-    local_14b = (S_004E29F1_m14 *)func_00666D07();
-    local_24k = arg0->f24 + arg0->f28 >> 1 >> 2;
-    local_14b->f04 = local_8h;
-    local_14b->f0C = local_4i;
-    local_14b->f14 = local_10;
-    local_14b->f1C = local_Ci;
-    local_14b->f00 = local_14b->f00 & 0xffffff | 0x8000000;
-    *(u8 *)((char *)local_14b + 7) = 58;
-    func_00666BBB(0, (int)arg0 + 328);
-    func_00666BBB(1, (int)arg0 + 360);
-    func_00666BBB(2, (int)arg0 + 456);
-    func_00666BBB(3, (int)arg0 + 488);
-    func_00669EEE((S_00669EEE_m64 *)local_14b);
-    local_14b->f04 = local_4i;
-    local_14b->f0C = local_8h;
-    local_14b->f14 = local_Ci;
-    local_14b->f1C = local_10;
-    local_14b->f00 = local_14b->f00 & 0xffffff | 0x8000000;
-    *(u8 *)((char *)local_14b + 7) = 58;
-    func_00666BBB(0, (int)arg0 + 360);
-    func_00666BBB(1, (int)arg0 + 344);
-    func_00666BBB(2, (int)arg0 + 488);
-    func_00666BBB(3, (int)arg0 + 472);
-    func_00669EEE((S_00669EEE_m64 *)local_14b);
-    D_00B366C0 = (S_00441CD3_m80 *)local_14b;
+    blend = 0x1000 / stepCount * step;
+    farColour = (TifaTrailColour *)((int)trailWork + 180);
+    PsxSetFarColour(farColour->red, farColour->green, farColour->blue);
+    PsxDpqColour((ColourBytes *)((int)trailWork + 184), blend, (ColourBytes *)((int)trailWork + 188));
+    outerColour = trailWork->sideColour;
+    lastSide = trailWork->lastSideColour;
+    farColour = (TifaTrailColour *)((int)trailWork + 196);
+    PsxSetFarColour(farColour->red, farColour->green, farColour->blue);
+    PsxDpqColour((ColourBytes *)((int)trailWork + 200), blend, (ColourBytes *)((int)trailWork + 204));
+    innerColour = trailWork->secondBlend;
+    oldBackColour = trailWork->blendedColour;
+    primitive = GetPrimitiveBuffer();
+    depthHere = trailWork->faceIndex + trailWork->lastDepth >> 1 >> 2;
+    primitive->colour0 = outerColour;
+    primitive->colour1 = innerColour;
+    primitive->colour2 = lastSide;
+    primitive->colour3 = oldBackColour;
+    primitive->tag = primitive->tag & 0xffffff | 0x8000000;
+    *(u8 *)((char *)primitive + 7) = 58;
+    StoreClipCorner(0, (int)trailWork + 328);
+    StoreClipCorner(1, (int)trailWork + 360);
+    StoreClipCorner(2, (int)trailWork + 456);
+    StoreClipCorner(3, (int)trailWork + 488);
+    DrawPsxPrimitive((PsxPacket *)primitive);
+    primitive->colour0 = innerColour;
+    primitive->colour1 = outerColour;
+    primitive->colour2 = oldBackColour;
+    primitive->colour3 = lastSide;
+    primitive->tag = primitive->tag & 0xffffff | 0x8000000;
+    *(u8 *)((char *)primitive + 7) = 58;
+    StoreClipCorner(0, (int)trailWork + 360);
+    StoreClipCorner(1, (int)trailWork + 344);
+    StoreClipCorner(2, (int)trailWork + 488);
+    StoreClipCorner(3, (int)trailWork + 472);
+    DrawPsxPrimitive((PsxPacket *)primitive);
+    tifaPacketPointer = (PsxTexturedQuad *)primitive;
 }
 
-/* @draft 0x004E2C2E ff7 func_004E2C2E */
-void func_004E2C2E(S_004E250A_m10 *arg0, P_00A9D7E0 *arg1, P_00A488B4 *arg2, P_00A488B4 *arg3)
+/* WHAT IT DOES: Puts the three points of one step of the fist trail on the screen.
+ * HOW: Transforms them together, copies the three corners to the work area and notes the depth.
+ * Entry: the work area; the point on the left line; the one on the right line; the one on the
+ *        back line.
+ * Exit: nothing; corners and depth are set. */
+/* @implements 0x004E2C2E ff7 TransformBeatRushPoints */
+void TransformBeatRushPoints(ModelDrawWork *trailWork, ScratchCorners *leftPoint, TracedPoint *rightPoint, TracedPoint *backPoint)
 {
-    func_0066749B(arg1, arg2, arg3);
-    func_006674CD();
-    func_00666ACA(0, (int)arg0 + 328);
-    func_00666ACA(1, (int)arg0 + 344);
-    func_00666ACA(2, (int)arg0 + 360);
-    func_0066751C((int *)((int)arg0 + 36));
+    GteLoadVertices(leftPoint, rightPoint, backPoint);
+    GteTransformTriangle();
+    ReadClipCorner(0, (int)trailWork + 328);
+    ReadClipCorner(1, (int)trailWork + 344);
+    ReadClipCorner(2, (int)trailWork + 360);
+    GteStoreVertexDepth((int *)((int)trailWork + 36));
 }
 
-/* @draft 0x004E2C96 ff7 func_004E2C96 */
-void func_004E2C96(int *arg0, P_00A9D7E0 *arg1)
+/* WHAT IT DOES: Adds a point to a trail that is kept in a ring.
+ * HOW: The record holds the next place to write, the first point, the number of points, how
+ *      many fit, the last two places written, and then the addresses of the points. When the
+ *      ring is full the oldest point falls out.
+ * Entry: the trail record; the point.
+ * Exit: nothing; the record is changed. */
+/* @implements 0x004E2C96 ff7 AddTifaTrailRecordPoint */
+void AddTifaTrailRecordPoint(int *trail, ScratchCorners *point)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int capacity;
+    int total;
+    int oldest;
+    int slot;
 
-    arg0[5] = arg0[4];
-    arg0[4] = *arg0;
-    local_4i = arg0[4];
-    local_8e = arg0[1];
-    local_Cd = arg0[2];
-    local_10i = arg0[3];
-    arg0[local_4i + 6] = (int)arg1;
-    local_4i++;
-    local_Cd++;
-    if (local_4i >= local_10i) {
-        local_4i = 0;
+    trail[5] = trail[4];
+    trail[4] = *trail;
+    slot = trail[4];
+    oldest = trail[1];
+    total = trail[2];
+    capacity = trail[3];
+    trail[slot + 6] = (int)point;
+    slot++;
+    total++;
+    if (slot >= capacity) {
+        slot = 0;
     }
-    if (local_Cd >= local_10i) {
-        local_Cd = local_10i;
+    if (total >= capacity) {
+        total = capacity;
     }
-    if (local_4i == local_8e) {
-        local_8e++;
-        local_Cd--;
-        if (local_8e >= local_10i) {
-            local_8e = 0;
+    if (slot == oldest) {
+        oldest++;
+        total--;
+        if (oldest >= capacity) {
+            oldest = 0;
         }
     }
-    *arg0 = local_4i;
-    arg0[1] = local_8e;
-    arg0[2] = local_Cd;
-    arg0[3] = local_10i;
+    *trail = slot;
+    trail[1] = oldest;
+    trail[2] = total;
+    trail[3] = capacity;
 }
 
-/* @draft 0x004E2D63 ff7 func_004E2D63 */
-void func_004E2D63(void)
+/* WHAT IT DOES: Directs Somersault: the trail of the kick, the flash, the particles, the rays
+ *      and the hit.
+ * HOW: The trail starts at frame 11. At frame 12 a flash appears at the target's middle, not
+ *      higher than the foot, with two sounds, and round particles fly off. Frames 12 and 13
+ *      throw eight rays each in random directions; a direction at right angles to each ray
+ *      opens it. A star follows at frame 14 with the dust. The hit is told at frame 13 and the
+ *      task ends at frame 28.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E2D63 ff7 DirectSomersaultTask */
+void DirectSomersaultTask(void)
 {
-    int local_68i;
-    int local_64j[8];
-    S_004E2D63_m44 *local_44g;
-    S_004E2D63_m40 *local_40i;
-    S_004E2D63_m3C *local_3Ci;
-    int unused_38p[2];
-    int local_30d;
-    int local_2Ch;
-    int local_28b;
-    int unused_24m[2];
-    int local_1Cc;
-    S_004E2D63_m18 *local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int panHeld;
+    int turnMatrix[8];
+    ShownEffectTask *curTask;
+    MovingEffectTask *spawned;
+    MovingEffectTask *child;
+    int notUsed[2];
+    int directionX;
+    int directionY;
+    int wayZ;
+    int spare[2];
+    int angle;
+    ScreenSpriteRequest *scratchKept;
+    int iNow;
+    int sideX;
+    int ownSideY;
+    int ownSideZ;
+    int unused;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_44g = (S_004E2D63_m44 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        local_18a = (S_004E2D63_m18 *)func_00660AC0(0);
-        if (local_44g->f02 == 12) {
-            func_005D2D70(local_44g->f14, D_00BD2828[local_44g->f14].f2B, (P_00BADF18 *)((int)local_44g + 4));
-            local_40i = (S_004E2D63_m40 *)(func_005BEBC0((int)func_004E2427) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18a->f34 = 0;
-            local_18a->f36 = 0;
-            local_18a->f38 = 0;
-            func_004E2361(D_00B37CC8, 23, (P_009E5084 *)((int)local_18a + 52), (P_00BADF18 *)((int)local_18a + 60));
-            if (local_44g->f06 < local_18a->f3E) {
-                local_44g->f06 = local_18a->f3E;
+        curTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        scratchKept = (ScreenSpriteRequest *)GetScratchpad(0);
+        if (curTask->frame == 12) {
+            GetActorBonePosition(curTask->valueC, battleActorStates[curTask->valueC].centerPart, (PointWork *)((int)curTask + 4));
+            spawned = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTifaHitFlashTask)];
+            scratchKept->offsetX = 0;
+            scratchKept->offsetY = 0;
+            scratchKept->offsetZ = 0;
+            GetTifaBonePoint(tifaActor, 23, (EffectScratchVector *)((int)scratchKept + 52), (PointWork *)((int)scratchKept + 60));
+            if (curTask->y < scratchKept->pointY) {
+                curTask->y = scratchKept->pointY;
             }
-            *(Block8 *)((char *)local_40i + 4) = *(Block8 *)((char *)local_44g + 4);
-            local_40i->f04 += rand() % 100 - 50;
-            local_40i->f06 += rand() % 100 - 50;
-            local_40i->f08 += rand() % 100 - 50;
-            local_14n = 0x1400;
-            local_1Cc = rand() % 0x800 + 0x1000;
-            local_40i->f0C = local_14n * local_1Cc >> 12;
-            local_40i->f18 = 1;
-            local_68i = func_005C0035((P_009E5084 *)((int)local_44g + 4));
-            func_005BFF63(40, local_68i, 293);
-            func_005BFF63(41, local_68i, 231);
+            *(Block8 *)((char *)spawned + 4) = *(Block8 *)((char *)curTask + 4);
+            spawned->x += rand() % 100 - 50;
+            spawned->y += rand() % 100 - 50;
+            spawned->z += rand() % 100 - 50;
+            iNow = 0x1400;
+            angle = rand() % 0x800 + 0x1000;
+            spawned->stepX = iNow * angle >> 12;
+            spawned->valueD = 1;
+            panHeld = GetSoundPan((EffectScratchVector *)((int)curTask + 4));
+            PlayEffectSound(40, panHeld, 293);
+            PlayEffectSound(41, panHeld, 231);
         }
-        if (local_44g->f02 == 12) {
-            local_40i = (S_004E2D63_m40 *)(func_005BEBC0((int)func_004E33A6) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_40i + 4) = *(Block8 *)((char *)local_44g + 4);
-            local_40i->f0C = 50;
-            local_40i->f0E = 140;
-            local_40i->f10 = 3;
-            local_40i->f12 = 20;
-            local_40i->f18 = 8;
-            local_40i->f1A = 5;
-            for (local_14n = 0; local_14n < 100; local_14n++) {
-                D_00B366B0[local_14n].f00 = 0;
-            }
-        }
-        if (local_44g->f02 >= 12 && local_44g->f02 <= 13) {
-            *(Block8 *)&D_00B37BA0 = *(Block8 *)((char *)local_44g + 4);
-            for (local_14n = 0; local_14n < 8; local_14n++) {
-                local_3Ci = (S_004E2D63_m3C *)(func_005BEBC0((int)func_004E39B4) * 32 + (int)&D_00BECDC8[0].f00);
-                local_3Ci->f1C = 3;
-                local_3Ci->f1E = 0;
-                local_30d = rand() % 0x1000 - 0x800;
-                local_2Ch = rand() % 0x1000 - 0x800;
-                local_28b = rand() % 0x1000 - 0x800;
-                func_00663370((P_00A21A58 *)(int)&local_30d, (P_00A21A58 *)(int)&local_30d);
-                local_3Ci->f04 = local_30d;
-                local_3Ci->f06 = local_2Ch;
-                local_3Ci->f08 = local_28b;
-                local_3Ci->f0A = rand() % 32 + 16;
-                local_3Ci->f16 = rand() % 100 + 400;
-                local_3Ci->f14 = local_3Ci->f16;
-                local_3Ci->f1A = rand() % 200 + 900;
-                local_3Ci->f18 = local_3Ci->f1A;
-                local_10o = -local_2Ch - local_28b;
-                local_Ck = local_30d - local_28b;
-                local_8i = local_30d + local_2Ch;
-                func_00663370((P_00A21A58 *)(int)&local_10o, (P_00A21A58 *)(int)&local_10o);
-                local_1Cc = rand() % 0x1000;
-                func_005D3261(local_1Cc, (S_005D3261_C *)(int)local_64j, (S_005D3261_10 *)(int)&local_30d);
-                func_00661763((S_005D2B8F_C *)(int)local_64j, (P_00A21A58 *)(int)&local_10o, (S_00661763_10 *)(int)&local_10o);
-                local_3Ci->f0C = local_10o;
-                local_3Ci->f0E = local_Ck;
-                local_3Ci->f10 = local_8i;
+        if (curTask->frame == 12) {
+            spawned = (MovingEffectTask *)&effectTasks[StartEffectTask((int)TifaSparkBurstTask)];
+            *(Block8 *)((char *)spawned + 4) = *(Block8 *)((char *)curTask + 4);
+            spawned->stepX = 50;
+            spawned->stepY = 140;
+            spawned->stepZ = 3;
+            spawned->valueB = 20;
+            spawned->valueD = 8;
+            spawned->stepD = 5;
+            for (iNow = 0; iNow < 100; iNow++) {
+                tifaSparks[iNow].inUse = 0;
             }
         }
-        if (local_44g->f02 == 14) {
-            local_40i = (S_004E2D63_m40 *)(func_005BEBC0((int)func_004E32A8) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_40i + 4) = *(Block8 *)((char *)local_44g + 4);
-            local_40i->f0C = 0x1000;
+        if (curTask->frame >= 12 && curTask->frame <= 13) {
+            *(Block8 *)&tifaHitX = *(Block8 *)((char *)curTask + 4);
+            for (iNow = 0; iNow < 8; iNow++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTifaRayTask)];
+                child->target = 3;
+                child->otherActor = 0;
+                directionX = rand() % 0x1000 - 0x800;
+                directionY = rand() % 0x1000 - 0x800;
+                wayZ = rand() % 0x1000 - 0x800;
+                PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+                child->x = directionX;
+                child->y = directionY;
+                child->z = wayZ;
+                child->valueA = rand() % 32 + 16;
+                child->stepC = rand() % 100 + 400;
+                child->valueC = child->stepC;
+                child->stepD = rand() % 200 + 900;
+                child->valueD = child->stepD;
+                sideX = -directionY - wayZ;
+                ownSideY = directionX - wayZ;
+                ownSideZ = directionX + directionY;
+                PsxVectorNormal((EffectScratchWork *)&sideX, (EffectScratchWork *)&sideX);
+                angle = rand() % 0x1000;
+                BuildAxisAngleMatrix(angle, (PsxMatrix *)turnMatrix, (EffectScratchWork *)&directionX);
+                PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)&sideX, (EffectScratchWork *)&sideX);
+                child->stepX = sideX;
+                child->stepY = ownSideY;
+                child->stepZ = ownSideZ;
+            }
         }
-        if (local_44g->f02 == 11) {
-            local_40i = (S_004E2D63_m40 *)(func_005BEBC0((int)func_004E3CC1) * 32 + (int)&D_00BECDC8[0].f00);
-            local_40i->f1A = 6;
-            func_004E1638();
+        if (curTask->frame == 14) {
+            spawned = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTifaStarTask)];
+            *(Block8 *)((char *)spawned + 4) = *(Block8 *)((char *)curTask + 4);
+            spawned->stepX = 0x1000;
         }
-        if (local_44g->f02 == 14) {
-            func_005BE400(D_00B37CC8);
+        if (curTask->frame == 11) {
+            spawned = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSomersaultTrailTask)];
+            spawned->stepD = 6;
+            ClearTifaKickTrail();
         }
-        if (local_44g->f02 == 13) {
-            func_005C00C8(local_44g->f14);
+        if (curTask->frame == 14) {
+            StartFootDust(tifaActor);
         }
-        if (local_44g->f02 >= 28) {
-            local_44g->f00 = 0xffff;
+        if (curTask->frame == 13) {
+            ShowTargetHit(curTask->valueC);
         }
-        local_44g->f02++;
+        if (curTask->frame >= 28) {
+            curTask->state = 0xffff;
+        }
+        curTask->frame++;
     }
 }
 
-/* @draft 0x004E32A8 ff7 func_004E32A8 */
-void func_004E32A8(void)
+/* WHAT IT DOES: Draws a star of light that flares up and goes out, used by Somersault and
+ *      Dolphin Blow.
+ * HOW: Its size follows a table for five frames and it faces the camera.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E32A8 ff7 DrawTifaStarTask */
+void DrawTifaStarTask(void)
 {
-    S_004E32A8_mC *local_Cb;
-    int local_8;
-    S_005D1B14_8 *local_4i;
+    EffectTask *task;
+    int thisSize;
+    ModelDrawRequest *request;
 
-    local_Cb = (S_004E32A8_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8 = local_Cb->f0C * D_008311D8[local_Cb->f02] >> 12;
-    func_005D2AB4((P_009E5084 *)((int)local_Cb + 4), local_8, -(local_8 >> 4));
-    local_4i = (S_005D1B14_8 *)func_00660AC0(0);
-    local_4i->f00 = func_00688905(5, D_00B38BC4);
-    local_4i->f04 = 136;
-    local_4i->f08 = 0;
-    local_4i->f0A = 0;
-    local_4i->f0C = 0;
-    local_4i->f0E = 0;
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_4i, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_Cb->f02 >= 4) {
-        local_Cb->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    thisSize = task->stepX * tifaStarSizes[task->frame] >> 12;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), thisSize, -(thisSize >> 4));
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(5, tifaLimitDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (task->frame >= 4) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_Cb->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004E33A6 ff7 func_004E33A6 */
-void func_004E33A6(void)
+/* WHAT IT DOES: Runs a burst of round particles that fly off from a hit.
+ * HOW: There are a hundred places. The first frames fill free ones with particles in random
+ *      directions, with a random speed, size and brightness. Each particle moves in a straight
+ *      line, shrinks faster the older it gets and disappears after a set number of frames.
+ *      Particles behind the camera are not drawn.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E33A6 ff7 TifaSparkBurstTask */
+void TifaSparkBurstTask(void)
 {
-    S_004E33A6_m24 *local_24k;
-    int unused_20c[2];
-    int local_18g;
-    int local_14e;
-    int local_10c;
-    P_00A21A58 *local_Ch;
-    int local_8g;
-    S_00663133_8 *local_4i;
+    MovingEffectTask *task;
+    int notUsed[2];
+    int sizeUnit;
+    int place;
+    int colour;
+    EffectScratchWork *work;
+    int row;
+    PsxTurnMatrix *billboardHere;
 
-    local_24k = (S_004E33A6_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Ch = func_00660AC0(0);
-    local_Ch->fC4 = (int)D_00523020;
-    local_Ch->fC8 = 0x100402;
-    for (local_8g = 0; local_8g < 100; local_8g++) {
-        if (D_00B366B0[local_8g].f00) {
-            local_4i = func_005D2AB4((P_009E5084 *)((int)D_00B366B0 + local_8g * 24 + 4), D_00B366B0[local_8g].f16, -(D_00B366B0[local_8g].f16 >> 3));
-            local_10c = local_Ch->fC4 + D_00B366B0[local_8g].f14;
-            if (local_4i->f1A > 0) {
-                func_004E383E((S_004E383E_8 *)local_Ch, 8, local_10c, local_Ch->fC8);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    work = (EffectScratchWork *)GetScratchpad(0);
+    work->coreColour = 0x523020;
+    work->rimColour = 0x100402;
+    for (row = 0; row < 100; row++) {
+        if (tifaSparks[row].inUse) {
+            billboardHere = PlaceScaledBillboard((EffectScratchVector *)((int)tifaSparks + row * 24 + 4), tifaSparks[row].size, -(tifaSparks[row].size >> 3));
+            colour = work->coreColour + tifaSparks[row].brighter;
+            if (billboardHere->transZ > 0) {
+                DrawTifaDisc((TifaDiscWork *)work, 8, colour, work->rimColour);
             }
-            if (!D_00DB2454) {
-                D_00B366B0[local_8g].f04 += D_00B366B0[local_8g].f0C;
-                D_00B366B0[local_8g].f06 += D_00B366B0[local_8g].f0E;
-                D_00B366B0[local_8g].f08 += D_00B366B0[local_8g].f10;
-                D_00B366B0[local_8g].f16 -= D_00B366B0[local_8g].f02 * 2;
-                if (D_00B366B0[local_8g].f02 >= local_24k->f1A) {
-                    D_00B366B0[local_8g].f00 = 0;
+            if (!battlePaused) {
+                tifaSparks[row].x += tifaSparks[row].stepX;
+                tifaSparks[row].y += tifaSparks[row].stepY;
+                tifaSparks[row].z += tifaSparks[row].stepZ;
+                tifaSparks[row].size -= tifaSparks[row].age * 2;
+                if (tifaSparks[row].age >= task->stepD) {
+                    tifaSparks[row].inUse = 0;
                 }
-                D_00B366B0[local_8g].f02++;
+                tifaSparks[row].age++;
             }
         }
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_24k->f02 >= local_24k->f18) {
-            local_24k->f00 = 0xffff;
+        if (task->frame >= task->valueD) {
+            task->state = 0xffff;
         }
-        if (local_24k->f02 < local_24k->f10) {
-            local_18g = (local_24k->f0C << 12) / 256;
-            for (local_8g = 0; local_8g < local_24k->f12; local_8g++) {
-                for (local_14e = 0; local_14e < 100 && D_00B366B0[local_14e].f00; local_14e++) {
+        if (task->frame < task->stepZ) {
+            sizeUnit = (task->stepX << 12) / 256;
+            for (row = 0; row < task->valueB; row++) {
+                for (place = 0; place < 100 && tifaSparks[place].inUse; place++) {
                 }
-                if (local_14e >= 100) {
+                if (place >= 100) {
                     break;
                 }
-                D_00B366B0[local_14e].f00 = 1;
-                D_00B366B0[local_14e].f02 = 0;
-                *(Block8 *)((char *)D_00B366B0 + local_14e * 24 + 4) = *(Block8 *)((char *)local_24k + 4);
-                local_Ch->f118 = rand() % 0x1000 - 0x800;
-                local_Ch->f11C = rand() % 0x1000 - 0x800;
-                local_Ch->f120 = rand() % 0x1000 - 0x800;
-                func_00663370((P_00A21A58 *)((int)local_Ch + 280), (P_00A21A58 *)((int)local_Ch + 280));
-                local_10c = local_24k->f0E + rand() % (local_24k->f0E >> 1);
-                D_00B366B0[local_14e].f0C = local_10c * local_Ch->f118 >> 12;
-                D_00B366B0[local_14e].f0E = local_10c * local_Ch->f11C >> 12;
-                D_00B366B0[local_14e].f10 = local_10c * local_Ch->f120 >> 12;
-                D_00B366B0[local_14e].f14 = rand() % 48;
-                local_10c = rand() % 0x800 + 0xa00;
-                D_00B366B0[local_14e].f16 = local_18g * local_10c >> 12;
+                tifaSparks[place].inUse = 1;
+                tifaSparks[place].age = 0;
+                *(Block8 *)((char *)tifaSparks + place * 24 + 4) = *(Block8 *)((char *)task + 4);
+                work->particleX = rand() % 0x1000 - 0x800;
+                work->particleY = rand() % 0x1000 - 0x800;
+                work->particleZ = rand() % 0x1000 - 0x800;
+                PsxVectorNormal((EffectScratchWork *)((int)work + 280), (EffectScratchWork *)((int)work + 280));
+                colour = task->stepY + rand() % (task->stepY >> 1);
+                tifaSparks[place].stepX = colour * work->particleX >> 12;
+                tifaSparks[place].stepY = colour * work->particleY >> 12;
+                tifaSparks[place].stepZ = colour * work->particleZ >> 12;
+                tifaSparks[place].brighter = rand() % 48;
+                colour = rand() % 0x800 + 0xa00;
+                tifaSparks[place].size = sizeUnit * colour >> 12;
             }
         }
-        local_24k->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004E383E ff7 func_004E383E */
-void func_004E383E(S_004E383E_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a round spot of light with a bright middle.
+ * HOW: Triangles go from the middle to each pair of points on the circle. Only the first point
+ *      of the circle and the middle are worked out before the loop.
+ * Entry: the work area; the number of points on the circle; the colour of the middle; the
+ *        colour of the edge.
+ * Exit: nothing; the packets are drawn. */
+/* @implements 0x004E383E ff7 DrawTifaDisc */
+void DrawTifaDisc(TifaDiscWork *discWork, int pointCount, int centreColour, int edgeColour)
 {
-    int local_38j;
-    int local_34h;
-    int local_30f;
-    int local_2Cj;
-    int local_28e;
-    S_004E383E_m24 *local_24b;
-    int local_20p;
-    int local_1Cd;
-    int local_18o;
-    int local_14;
-    int local_10m[4];
+    int myOldX;
+    int oldYHere;
+    int oneLastZ;
+    int lastW;
+    int index;
+    PsxShadedQuad *triangle;
+    int cornerX;
+    int cornerY;
+    int edgeZ;
+    int cornerW;
+    int centre[4];
 
-    func_00666D40();
-    arg0->f38 = 0;
-    arg0->f36 = 0;
-    arg0->f34 = 0;
-    func_0066748E((P_00A9D7E0 *)((int)arg0 + 52));
-    func_006674BA();
-    func_0066751C((int *)((int)arg0 + 36));
-    func_00666ACA(0, (int)local_10m);
-    local_24b = (S_004E383E_m24 *)func_00666D07();
-    func_0066748E((P_00A9D7E0 *)&D_00B37BC8[0].f00);
-    func_006674BA();
-    func_00666ACA(0, (int)&local_20p);
-    for (local_28e = 1; local_28e <= arg1; local_28e++) {
-        arg0->fBC = arg0->fB8;
-        local_38j = local_20p;
-        local_34h = local_1Cd;
-        local_30f = local_18o;
-        local_2Cj = local_14;
-        func_0066748E((P_00A9D7E0 *)((int)&D_00B37BC8[0].f00 + (local_28e - arg1 ? local_28e : 0) * 8));
-        func_006674BA();
-        func_00666ACA(0, (int)&local_20p);
-        func_00666BBB(0, (int)local_10m);
-        func_00666BBB(1, (int)&local_20p);
-        func_00666BBB(2, (int)&local_38j);
-        local_24b->f04 = arg2;
-        local_24b->f14 = arg3;
-        local_24b->f0C = arg3;
-        local_24b->f00 = local_24b->f00 & 0xffffff | 0x6000000;
-        *(u8 *)((char *)local_24b + 7) = 50;
-        func_00669EEE((S_00669EEE_m64 *)local_24b);
+    UpdateGteMatrices();
+    discWork->centreZ = 0;
+    discWork->centreY = 0;
+    discWork->centreX = 0;
+    GteLoadVertex0((ScratchCorners *)((int)discWork + 52));
+    GteTransformVertex();
+    GteStoreVertexDepth((int *)((int)discWork + 36));
+    ReadClipCorner(0, (int)centre);
+    triangle = GetPrimitiveBuffer();
+    GteLoadVertex0((ScratchCorners *)&tifaCircle[0].x);
+    GteTransformVertex();
+    ReadClipCorner(0, (int)&cornerX);
+    for (index = 1; index <= pointCount; index++) {
+        discWork->lastSpareValue = discWork->spareValue;
+        myOldX = cornerX;
+        oldYHere = cornerY;
+        oneLastZ = edgeZ;
+        lastW = cornerW;
+        GteLoadVertex0((ScratchCorners *)((int)&tifaCircle[0].x + (index - pointCount ? index : 0) * 8));
+        GteTransformVertex();
+        ReadClipCorner(0, (int)&cornerX);
+        StoreClipCorner(0, (int)centre);
+        StoreClipCorner(1, (int)&cornerX);
+        StoreClipCorner(2, (int)&myOldX);
+        triangle->colour0 = centreColour;
+        triangle->colour2 = edgeColour;
+        triangle->colour1 = edgeColour;
+        triangle->tag = triangle->tag & 0xffffff | 0x6000000;
+        *(u8 *)((char *)triangle + 7) = 50;
+        DrawPsxPrimitive((PsxPacket *)triangle);
     }
-    D_00B366C0 = (S_00441CD3_m80 *)local_24b;
+    tifaPacketPointer = (PsxTexturedQuad *)triangle;
 }
 
-/* @draft 0x004E39B4 ff7 func_004E39B4 */
-void func_004E39B4(void)
+/* WHAT IT DOES: Draws a ray of light that shoots out from the place of a hit, used by
+ *      Somersault and Final Heaven.
+ * HOW: The ray is a triangle from the centre to a point on its direction and to a second point
+ *      beside it. It opens for half of its time and closes in the other half, and gets longer
+ *      all the while. Each frame it is turned a little about its own direction by a random
+ *      angle. When the task asks for it, the direction itself drifts too.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E39B4 ff7 DrawTifaRayTask */
+void DrawTifaRayTask(void)
 {
-    int local_60i;
-    int local_5Cm[8];
-    S_004E39B4_m3C *local_3Ck;
-    int local_38h;
-    int local_34f;
-    int local_30g;
-    int unused_2Cc[2];
-    int local_24e;
-    int local_20b;
-    s16 local_1Cf[2];
-    s16 local_18p;
-    s16 local_14a[2];
-    s16 local_10n;
-    S_004E39B4_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    int theClipFlags;
+    int matrix[8];
+    MovingEffectTask *task;
+    int spinX;
+    int aroundY;
+    int aroundZ;
+    int unused[2];
+    int turn;
+    int distance;
+    s16 sidePointBuffer[2];
+    s16 sidePointZ;
+    s16 farPointRoom[2];
+    s16 endPointZ;
+    PsxShadedQuad *packetRef;
+    int depth;
+    int cue;
 
-    local_3Ck = (S_004E39B4_m3C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_20b = local_3Ck->f18;
-    local_14a[0] = D_00B37BA0 + (local_20b * local_3Ck->f04 >> 12);
-    local_14a[1] = D_00B37BA2 + (local_20b * local_3Ck->f06 >> 12);
-    local_10n = D_00B37BA4 + (local_20b * local_3Ck->f08 >> 12);
-    local_20b = local_3Ck->f14;
-    local_1Cf[0] = local_14a[0] + (local_20b * local_3Ck->f0C >> 12);
-    local_1Cf[1] = local_14a[1] + (local_20b * local_3Ck->f0E >> 12);
-    local_18p = local_10n + (local_20b * local_3Ck->f10 >> 12);
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    local_Cj = (S_004E39B4_mC *)func_00666D07();
-    local_8h = func_00667651((P_00A9D7E0 *)&D_00B37BA0, (P_00A488B4 *)(int)local_14a, (P_00A488B4 *)(int)local_1Cf, (int)&local_4i, (int *)(int)&local_60i);
-    if (local_8h > 0) {
-        local_Cj->f04 = (int)D_00A08080;
-        local_Cj->f0C = 0x40404;
-        local_Cj->f14 = 0x40404;
-        local_Cj->f00 = local_Cj->f00 & 0xffffff | 0x6000000;
-        *(u8 *)((char *)local_Cj + 7) = 50;
-        func_00669EEE((S_00669EEE_m64 *)local_Cj);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    distance = task->valueD;
+    farPointRoom[0] = tifaHitX + (distance * task->x >> 12);
+    farPointRoom[1] = tifaHitY + (distance * task->y >> 12);
+    endPointZ = tifaHitZ + (distance * task->z >> 12);
+    distance = task->valueC;
+    sidePointBuffer[0] = farPointRoom[0] + (distance * task->stepX >> 12);
+    sidePointBuffer[1] = farPointRoom[1] + (distance * task->stepY >> 12);
+    sidePointZ = endPointZ + (distance * task->stepZ >> 12);
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    packetRef = GetPrimitiveBuffer();
+    depth = PsxRotAverage3((ScratchCorners *)&tifaHitX, (TracedPoint *)farPointRoom, (TracedPoint *)sidePointBuffer, (int)&cue, &theClipFlags);
+    if (depth > 0) {
+        packetRef->colour0 = 0xa08080;
+        packetRef->colour1 = 0x40404;
+        packetRef->colour2 = 0x40404;
+        packetRef->tag = packetRef->tag & 0xffffff | 0x6000000;
+        *(u8 *)((char *)packetRef + 7) = 50;
+        DrawPsxPrimitive((PsxPacket *)packetRef);
     }
-    D_00B366C0 = (S_00441CD3_m80 *)local_Cj;
-    if (local_3Ck->f02 >= local_3Ck->f1C) {
-        local_3Ck->f00 = 0xffff;
+    tifaPacketPointer = (PsxTexturedQuad *)packetRef;
+    if (task->frame >= task->target) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_3Ck->f02 < local_3Ck->f1C >> 1) {
-            local_3Ck->f14 += local_3Ck->f16;
+        if (task->frame < task->target >> 1) {
+            task->valueC += task->stepC;
         } else {
-            local_3Ck->f14 -= local_3Ck->f16;
+            task->valueC -= task->stepC;
         }
-        local_3Ck->f18 += local_3Ck->f1A;
-        local_38h = local_3Ck->f04;
-        local_34f = local_3Ck->f06;
-        local_30g = local_3Ck->f08;
-        local_24e = rand() % 60 + 30;
-        func_005D3261(local_24e, (S_005D3261_C *)(int)local_5Cm, (S_005D3261_10 *)(int)&local_38h);
-        func_006617FF((S_005D2B8F_C *)(int)local_5Cm, (P_009E5084 *)((int)local_3Ck + 12), (P_00BADF18 *)((int)local_3Ck + 12));
-        if (local_3Ck->f1E) {
-            local_20b = local_3Ck->f0A;
-            local_14a[0] += local_20b * local_3Ck->f0C >> 12;
-            local_14a[1] += local_20b * local_3Ck->f0E >> 12;
-            local_10n += local_20b * local_3Ck->f10 >> 12;
-            local_14a[0] -= D_00B37BA0;
-            local_14a[1] -= D_00B37BA2;
-            local_10n -= D_00B37BA4;
-            func_00663508((S_00663508_8 *)(int)local_14a, (S_00663508_C *)((int)local_3Ck + 4));
+        task->valueD += task->stepD;
+        spinX = task->x;
+        aroundY = task->y;
+        aroundZ = task->z;
+        turn = rand() % 60 + 30;
+        BuildAxisAngleMatrix(turn, (PsxMatrix *)matrix, (EffectScratchWork *)&spinX);
+        PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)((int)task + 12), (PointWork *)((int)task + 12));
+        if (task->otherActor) {
+            distance = task->valueA;
+            farPointRoom[0] += distance * task->stepX >> 12;
+            farPointRoom[1] += distance * task->stepY >> 12;
+            endPointZ += distance * task->stepZ >> 12;
+            farPointRoom[0] -= tifaHitX;
+            farPointRoom[1] -= tifaHitY;
+            endPointZ -= tifaHitZ;
+            PsxVectorNormalSS((TracedPoint *)farPointRoom, (PsxMatrix *)((int)task + 4));
         }
-        local_3Ck->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004E3CC1 ff7 func_004E3CC1 */
-void func_004E3CC1(void)
+/* WHAT IT DOES: Draws the trail of the foot during Somersault.
+ * HOW: For its first frames it measures the foot and the middle of the body. The two edges of
+ *      the trail lie on that line, 600 and 300 from the body. After that the old end catches up
+ *      by four points a frame until the trail is gone.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E3CC1 ff7 DrawSomersaultTrailTask */
+void DrawSomersaultTrailTask(void)
 {
-    S_004E3CC1_m6C *local_6C;
-    int unused_68[7];
-    int local_4Ck;
-    int local_48e;
-    int local_44c;
-    int unused_40n[6];
-    S_004E3CC1_m28 *local_28b;
-    s16 local_24c[2];
-    s16 local_20a;
-    int unused_1Cm;
-    s16 local_18o[2];
-    s16 local_14;
-    int unused_10g[4];
+    EffectTask *task;
+    int notUsed[7];
+    int directionX;
+    int directionY;
+    int wayZ;
+    int thisUnused[6];
+    ScreenSpriteRequest *work;
+    s16 theInnerPoint[2];
+    s16 thisInnerPointZ;
+    int unused;
+    s16 ownOuterPoint[2];
+    s16 outerPointZ;
+    int unusedNow[4];
 
-    local_6C = (S_004E3CC1_m6C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_28b = (S_004E3CC1_m28 *)func_00660AC0(0);
-    if (!D_00DB2454 && local_6C->f02 < local_6C->f1A) {
-        local_28b->f34 = 0;
-        local_28b->f36 = 0;
-        local_28b->f38 = 0;
-        func_004E2361(D_00B37CC8, 1, (P_009E5084 *)((int)local_28b + 52), (P_00BADF18 *)((int)local_28b + 76));
-        local_28b->f34 = 0;
-        local_28b->f36 = 0;
-        local_28b->f38 = 0;
-        func_004E2361(D_00B37CC8, 23, (P_009E5084 *)((int)local_28b + 52), (P_00BADF18 *)((int)local_28b + 68));
-        local_4Ck = local_28b->f44 - local_28b->f4C;
-        local_48e = local_28b->f46 - local_28b->f4E;
-        local_44c = local_28b->f48 - local_28b->f50;
-        func_00663370((P_00A21A58 *)(int)&local_4Ck, (P_00A21A58 *)(int)&local_4Ck);
-        local_28b->f3C = local_28b->f4C + (local_4Ck * 600 >> 12);
-        local_18o[0] = local_28b->f3C;
-        local_28b->f3E = local_28b->f4E + (local_48e * 600 >> 12);
-        local_18o[1] = local_28b->f3E;
-        local_28b->f40 = local_28b->f50 + (local_44c * 600 >> 12);
-        local_14 = local_28b->f40;
-        func_004E1775(0, (S_004E16F4_C *)((int)local_28b + 60), (S_004E1775_10 *)((int)local_28b + 76), 192);
-        local_28b->f3C = local_28b->f4C + (local_4Ck * 300 >> 12);
-        local_24c[0] = local_28b->f3C;
-        local_28b->f3E = local_28b->f4E + (local_48e * 300 >> 12);
-        local_24c[1] = local_28b->f3E;
-        local_28b->f40 = local_28b->f50 + (local_44c * 300 >> 12);
-        local_20a = local_28b->f40;
-        func_004E1775(1, (S_004E16F4_C *)((int)local_28b + 60), (S_004E1775_10 *)((int)local_28b + 76), 192);
+    task = &effectTasks[currentEffectTask];
+    work = (ScreenSpriteRequest *)GetScratchpad(0);
+    if (!battlePaused && task->frame < task->pictureIndex) {
+        work->offsetX = 0;
+        work->offsetY = 0;
+        work->offsetZ = 0;
+        GetTifaBonePoint(tifaActor, 1, (EffectScratchVector *)((int)work + 52), (PointWork *)((int)work + 76));
+        work->offsetX = 0;
+        work->offsetY = 0;
+        work->offsetZ = 0;
+        GetTifaBonePoint(tifaActor, 23, (EffectScratchVector *)((int)work + 52), (PointWork *)((int)work + 68));
+        directionX = work->footX - work->pivotX;
+        directionY = work->footY - work->pivotY;
+        wayZ = work->footZ - work->pivotZ;
+        PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+        work->pointX = work->pivotX + (directionX * 600 >> 12);
+        ownOuterPoint[0] = work->pointX;
+        work->pointY = work->pivotY + (directionY * 600 >> 12);
+        ownOuterPoint[1] = work->pointY;
+        work->pointZ = work->pivotZ + (wayZ * 600 >> 12);
+        outerPointZ = work->pointZ;
+        ExtendTifaKickTrail(0, (PointWork *)((int)work + 60), (PsxShortVector *)((int)work + 76), 192);
+        work->pointX = work->pivotX + (directionX * 300 >> 12);
+        theInnerPoint[0] = work->pointX;
+        work->pointY = work->pivotY + (directionY * 300 >> 12);
+        theInnerPoint[1] = work->pointY;
+        work->pointZ = work->pivotZ + (wayZ * 300 >> 12);
+        thisInnerPointZ = work->pointZ;
+        ExtendTifaKickTrail(1, (PointWork *)((int)work + 60), (PsxShortVector *)((int)work + 76), 192);
     }
-    if (!local_6C->f02) {
-        local_6C->f02++;
+    if (!task->frame) {
+        task->frame++;
     } else {
-        func_00663133((S_00663133_8 *)D_00BEE1E0);
-        func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-        func_00666D40();
-        func_004E19BF();
-        if (D_00DB2454) {
+        PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+        UpdateGteMatrices();
+        DrawTifaKickTrail();
+        if (battlePaused) {
         } else {
-            if (local_6C->f02 >= local_6C->f1A) {
-                D_00B38BC0 += 4;
-                if (D_00B38BC0 >= D_00B37D00[0] - 1) {
-                    local_6C->f00 = 0xffff;
+            if (task->frame >= task->pictureIndex) {
+                tifaTrailStart += 4;
+                if (tifaTrailStart >= tifaTrailPointCounts[0] - 1) {
+                    task->state = 0xffff;
                 }
             }
-            local_6C->f02++;
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x004E3F8E ff7 func_004E3F8E */
-void func_004E3F8E(void)
+/* WHAT IT DOES: Directs Waterkick: the trail of the low kick, the splashes, two rings and the
+ *      hit.
+ * HOW: The trail starts at once with its sound. At frame 5 the place of the hit is taken from
+ *      the target's middle and the height of the foot, 320 above it, and particles fly off.
+ *      Frame 6 shows a flash and six to nine splashes round it, tells the hit and starts a
+ *      ring; a smaller ring follows at frame 8. The task ends at frame 16.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E3F8E ff7 DirectWaterkickTask */
+void DirectWaterkickTask(void)
 {
-    S_004E3F8E_m1C *local_1Ck;
-    S_004E3F8E_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    S_004E3F8E_m8 *local_8g;
-    int local_4i;
+    ShownEffectTask *task;
+    MovingEffectTask *part;
+    int factor;
+    int size;
+    int value;
+    ScreenSpriteRequest *scratch;
+    int indexKept;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_1Ck = (S_004E3F8E_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        local_8g = (S_004E3F8E_m8 *)func_00660AC0(0);
-        if (local_1Ck->f02 == 6) {
-            local_18f = (S_004E3F8E_m18 *)(func_005BEBC0((int)func_004E2427) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-            local_18f->f04 += rand() % 100 - 50;
-            local_18f->f06 += rand() % 100 - 50;
-            local_18f->f08 += rand() % 100 - 50;
-            local_4i = 0x1400;
-            local_Ch = rand() % 0x800 + 0x1100;
-            local_18f->f0C = local_4i * local_Ch >> 12;
-            local_18f->f18 = 1;
-            local_Ch = rand() % 4 + 6;
-            for (local_4i = 0; local_4i < local_Ch; local_4i++) {
-                local_18f = (S_004E3F8E_m18 *)(func_005BEBC0((int)func_004E4436) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18f->f04 += rand() % 700 - 350;
-                local_18f->f06 += rand() % 700 - 350;
-                local_18f->f08 += rand() % 700 - 350;
-                local_10c = 0xdc0;
-                local_14d = rand() % 0x500 + 0xa00;
-                local_18f->f0C = local_10c * local_14d >> 12;
-                local_18f->f18 = 1;
+        task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        scratch = (ScreenSpriteRequest *)GetScratchpad(0);
+        if (task->frame == 6) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTifaHitFlashTask)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+            part->x += rand() % 100 - 50;
+            part->y += rand() % 100 - 50;
+            part->z += rand() % 100 - 50;
+            indexKept = 0x1400;
+            value = rand() % 0x800 + 0x1100;
+            part->stepX = indexKept * value >> 12;
+            part->valueD = 1;
+            value = rand() % 4 + 6;
+            for (indexKept = 0; indexKept < value; indexKept++) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTifaSplashTask)];
+                *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+                part->x += rand() % 700 - 350;
+                part->y += rand() % 700 - 350;
+                part->z += rand() % 700 - 350;
+                size = 0xdc0;
+                factor = rand() % 0x500 + 0xa00;
+                part->stepX = size * factor >> 12;
+                part->valueD = 1;
             }
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_1Ck + 4)), 293);
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 293);
         }
-        if (local_1Ck->f02 == 5) {
-            local_8g->f34 = 0;
-            local_8g->f36 = 200;
-            local_8g->f38 = 0;
-            func_004E2361(D_00B37CC8, 23, (P_009E5084 *)((int)local_8g + 52), (P_00BADF18 *)&D_00B37BA0);
-            func_005D2D70(local_1Ck->f14, D_00BD2828[local_1Ck->f14].f2B, (P_00BADF18 *)((int)local_1Ck + 4));
-            local_1Ck->f06 = D_00B37BA2 - 320;
-            local_18f = (S_004E3F8E_m18 *)(func_005BEBC0((int)func_004E33A6) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-            local_18f->f0C = 50;
-            local_18f->f0E = 270;
-            local_18f->f10 = 3;
-            local_18f->f12 = 20;
-            local_18f->f18 = 10;
-            local_18f->f1A = 6;
-            for (local_4i = 0; local_4i < 100; local_4i++) {
-                D_00B366B0[local_4i].f00 = 0;
+        if (task->frame == 5) {
+            scratch->offsetX = 0;
+            scratch->offsetY = 200;
+            scratch->offsetZ = 0;
+            GetTifaBonePoint(tifaActor, 23, (EffectScratchVector *)((int)scratch + 52), (PointWork *)&tifaHitX);
+            GetActorBonePosition(task->valueC, battleActorStates[task->valueC].centerPart, (PointWork *)((int)task + 4));
+            task->y = tifaHitY - 320;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)TifaSparkBurstTask)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+            part->stepX = 50;
+            part->stepY = 270;
+            part->stepZ = 3;
+            part->valueB = 20;
+            part->valueD = 10;
+            part->stepD = 6;
+            for (indexKept = 0; indexKept < 100; indexKept++) {
+                tifaSparks[indexKept].inUse = 0;
             }
         }
-        if (local_1Ck->f02 == 6) {
-            local_18f = (S_004E3F8E_m18 *)(func_005BEBC0((int)func_004E4519) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-            local_18f->f0E = 0xb75;
-            local_18f->f0C = 0xb75;
-            local_18f->f18 = 9;
-            local_18f->f1A = 5;
+        if (task->frame == 6) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWaterkickRingTask)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+            part->stepY = 0xb75;
+            part->stepX = 0xb75;
+            part->valueD = 9;
+            part->stepD = 5;
         }
-        if (local_1Ck->f02 == 8) {
-            local_18f = (S_004E3F8E_m18 *)(func_005BEBC0((int)func_004E4519) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-            local_18f->f0E = 0x898;
-            local_18f->f0C = 0x898;
-            local_18f->f18 = 7;
-            local_18f->f1A = 3;
+        if (task->frame == 8) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWaterkickRingTask)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+            part->stepY = 0x898;
+            part->stepX = 0x898;
+            part->valueD = 7;
+            part->stepD = 3;
         }
-        if (!local_1Ck->f02) {
-            local_18f = (S_004E3F8E_m18 *)(func_005BEBC0((int)func_004E4844) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18f->f1A = 7;
-            func_004E1638();
-            func_005BFF63(32, func_005C00A2(D_00B37BA8), 231);
+        if (!task->frame) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWaterkickTrailTask)];
+            part->stepD = 7;
+            ClearTifaKickTrail();
+            PlayEffectSound(32, GetTargetsSoundPan(tifaTargets), 231);
         }
-        if (local_1Ck->f02 == 6) {
-            func_005C00C8(local_1Ck->f14);
+        if (task->frame == 6) {
+            ShowTargetHit(task->valueC);
         }
-        if (local_1Ck->f02 >= 16) {
-            local_1Ck->f00 = 0xffff;
+        if (task->frame >= 16) {
+            task->state = 0xffff;
         }
-        local_1Ck->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004E4436 ff7 func_004E4436 */
-void func_004E4436(void)
+/* WHAT IT DOES: Draws the second picture of a hit, used for the splashes of Waterkick and the
+ *      burst of Meteodrive.
+ * HOW: The picture faces the camera and has eight frames; the task says which row of colours it
+ *      takes.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E4436 ff7 DrawTifaSplashTask */
+void DrawTifaSplashTask(void)
 {
-    S_004E4436_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_004E4436_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008311B8 = func_00688985(1, D_00B38BC4);
-    D_008311BC = func_00688945(1, D_00B38BC4);
-    D_008311C4 = local_4i->f02 | 0x8000;
-    D_008311C6 = local_4i->f18 * 64;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f0C, -(local_4i->f0C >> 3));
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1F6B((S_005D1F6B_8 *)&D_008311B8, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_4i->f02 >= 7) {
-        local_4i->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    tifaSplashAnimation = GetSecondOfSet(1, tifaLimitDrawings);
+    tifaSplashTexture = GetSpriteOfSet(1, tifaLimitDrawings);
+    tifaSplashFrame = task->frame | 0x8000;
+    tifaSplashPaletteShift = task->valueD * 64;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepX, -(task->stepX >> 3));
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)&tifaSplashAnimation, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (task->frame >= 7) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004E4519 ff7 func_004E4519 */
-void func_004E4519(void)
+/* WHAT IT DOES: Draws a ring of light that spreads from the hit of Waterkick.
+ * HOW: The ring faces the camera and grows by a step that loses a quarter each frame. From a
+ *      set frame on both its colours go to black.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E4519 ff7 DrawWaterkickRingTask */
+void DrawWaterkickRingTask(void)
 {
-    S_004E4519_m20 *local_20k;
-    S_00663133_8 *local_1Cl;
-    int local_18g;
-    int local_14e;
-    P_00A21A58 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    MovingEffectTask *task;
+    PsxTurnMatrix *thisBillboard;
+    int thisOuterColour;
+    int innerBase;
+    EffectScratchWork *work;
+    int outerBase;
+    int innerColour;
+    int fadeAmountKept;
 
-    local_20k = (S_004E4519_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10c = func_00660AC0(0);
-    local_1Cl = func_005D2AB4((P_009E5084 *)((int)local_20k + 4), local_20k->f0C, -(local_20k->f0C >> 3));
-    if (local_20k->f02 >= local_20k->f1A) {
-        local_4i = 0x1000 / (local_20k->f18 - local_20k->f1A) * (local_20k->f02 - local_20k->f1A);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    work = (EffectScratchWork *)GetScratchpad(0);
+    thisBillboard = PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepX, -(task->stepX >> 3));
+    if (task->frame >= task->stepD) {
+        fadeAmountKept = 0x1000 / (task->valueD - task->stepD) * (task->frame - task->stepD);
     } else {
-        local_4i = 0;
+        fadeAmountKept = 0;
     }
-    local_Ch = (int)D_00785858;
-    local_14e = 0x280202;
-    func_00662E1F(0, 0, 0);
-    func_0066BCF7((S_0066BCF7_8 *)(int)&local_Ch, local_4i, (P_00A76A28 *)(int)&local_18g);
-    func_0066BCF7((S_0066BCF7_8 *)(int)&local_14e, local_4i, (P_00A76A28 *)(int)&local_8g);
-    if (local_1Cl->f1A > 0) {
-        func_004E467F(local_10c, 32, local_18g, local_8g);
+    outerBase = 0x785858;
+    innerBase = 0x280202;
+    PsxSetFarColour(0, 0, 0);
+    PsxDpqColour((ColourBytes *)&outerBase, fadeAmountKept, (ColourBytes *)&thisOuterColour);
+    PsxDpqColour((ColourBytes *)&innerBase, fadeAmountKept, (ColourBytes *)&innerColour);
+    if (thisBillboard->transZ > 0) {
+        DrawTifaRing(work, 32, thisOuterColour, innerColour);
     }
-    if (local_20k->f02 >= local_20k->f18) {
-        local_20k->f00 = 0xffff;
+    if (task->frame >= task->valueD) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20k->f0C += local_20k->f0E;
-        local_20k->f0E -= local_20k->f0E >> 2;
-        local_20k->f02++;
+        task->stepX += task->stepY;
+        task->stepY -= task->stepY >> 2;
+        task->frame++;
     }
 }
 
-/* @draft 0x004E467F ff7 func_004E467F */
-void func_004E467F(P_00A21A58 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a flat ring of light between two circles.
+ * HOW: Goes round both circles and draws a face with four corners for each step. Two pairs of
+ *      colours in the work area are moved on in each step though nothing uses them.
+ * Entry: the work area; the number of points on the circles; the colour of the outer edge; the
+ *        colour of the inner edge.
+ * Exit: nothing; the packets are drawn. */
+/* @implements 0x004E467F ff7 DrawTifaRing */
+void DrawTifaRing(EffectScratchWork *ringWork, int pointCount, int outerColour, int innerColour)
 {
-    int local_48i;
-    int local_44j;
-    int local_40h;
-    int local_3Cl;
-    int local_38e;
-    int local_34g;
-    int local_30d;
-    int local_2Ch;
-    int local_28e;
-    S_004E467F_m24 *local_24b;
-    int local_20c;
-    int local_1Cc;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int lastOuterX;
+    int lastOuterY;
+    int lastOuterZ;
+    int curOldOuterW;
+    int lastInnerXUsed;
+    int oldInnerY;
+    int formerInnerZ;
+    int lastInnerW;
+    int iHeld;
+    PsxShadedQuad *packetNow;
+    int wideX;
+    int myOuterY;
+    int oneOuterZ;
+    int wideW;
+    int narrowX;
+    int innerY;
+    int ownInnerZ;
+    int thisInnerW;
 
-    local_24b = (S_004E467F_m24 *)func_00666D07();
-    func_0066748E((P_00A9D7E0 *)D_00B37AA0);
-    func_006674BA();
-    func_00666ACA(0, (int)&local_20c);
-    func_0066748E((P_00A9D7E0 *)D_00B36DA0);
-    func_006674BA();
-    func_00666ACA(0, (int)&local_10o);
-    func_0066751C((int *)((int)arg0 + 36));
-    for (local_28e = 1; local_28e <= arg1; local_28e++) {
-        arg0->fBC = arg0->fB8;
-        arg0->fCC = arg0->fC8;
-        local_48i = local_20c;
-        local_44j = local_1Cc;
-        local_40h = local_18a;
-        local_3Cl = local_14n;
-        local_38e = local_10o;
-        local_34g = local_Ck;
-        local_30d = local_8i;
-        local_2Ch = local_4i;
-        func_0066748E((P_00A9D7E0 *)((int)D_00B37AA0 + (local_28e - arg1 ? local_28e : 0) * 8));
-        func_006674BA();
-        func_00666ACA(0, (int)&local_20c);
-        func_0066748E((P_00A9D7E0 *)((int)D_00B36DA0 + (local_28e - arg1 ? local_28e : 0) * 8));
-        func_006674BA();
-        func_00666ACA(0, (int)&local_10o);
-        func_00666BBB(0, (int)&local_48i);
-        func_00666BBB(1, (int)&local_20c);
-        func_00666BBB(2, (int)&local_38e);
-        func_00666BBB(3, (int)&local_10o);
-        local_24b->f0C = arg2;
-        local_24b->f04 = arg2;
-        local_24b->f1C = arg3;
-        local_24b->f14 = arg3;
-        local_24b->f00 = local_24b->f00 & 0xffffff | 0x8000000;
-        *(u8 *)((char *)local_24b + 7) = 58;
-        func_00669EEE((S_00669EEE_m64 *)local_24b);
+    packetNow = GetPrimitiveBuffer();
+    GteLoadVertex0((ScratchCorners *)tifaOuterRing);
+    GteTransformVertex();
+    ReadClipCorner(0, (int)&wideX);
+    GteLoadVertex0((ScratchCorners *)tifaInnerRing);
+    GteTransformVertex();
+    ReadClipCorner(0, (int)&narrowX);
+    GteStoreVertexDepth((int *)((int)ringWork + 36));
+    for (iHeld = 1; iHeld <= pointCount; iHeld++) {
+        ringWork->lastSpareInner = ringWork->spareInner;
+        ringWork->lastRimColour = ringWork->rimColour;
+        lastOuterX = wideX;
+        lastOuterY = myOuterY;
+        lastOuterZ = oneOuterZ;
+        curOldOuterW = wideW;
+        lastInnerXUsed = narrowX;
+        oldInnerY = innerY;
+        formerInnerZ = ownInnerZ;
+        lastInnerW = thisInnerW;
+        GteLoadVertex0((ScratchCorners *)((int)tifaOuterRing + (iHeld - pointCount ? iHeld : 0) * 8));
+        GteTransformVertex();
+        ReadClipCorner(0, (int)&wideX);
+        GteLoadVertex0((ScratchCorners *)((int)tifaInnerRing + (iHeld - pointCount ? iHeld : 0) * 8));
+        GteTransformVertex();
+        ReadClipCorner(0, (int)&narrowX);
+        StoreClipCorner(0, (int)&lastOuterX);
+        StoreClipCorner(1, (int)&wideX);
+        StoreClipCorner(2, (int)&lastInnerXUsed);
+        StoreClipCorner(3, (int)&narrowX);
+        packetNow->colour1 = outerColour;
+        packetNow->colour0 = outerColour;
+        packetNow->colour3 = innerColour;
+        packetNow->colour2 = innerColour;
+        packetNow->tag = packetNow->tag & 0xffffff | 0x8000000;
+        *(u8 *)((char *)packetNow + 7) = 58;
+        DrawPsxPrimitive((PsxPacket *)packetNow);
     }
-    D_00B366C0 = (S_00441CD3_m80 *)local_24b;
+    tifaPacketPointer = (PsxTexturedQuad *)packetNow;
 }
 
-/* @draft 0x004E4844 ff7 func_004E4844 */
-void func_004E4844(void)
+/* WHAT IT DOES: Draws the trail of the foot during Waterkick, a flat fan close to the ground.
+ * HOW: It measures the kicking foot and the standing foot in every frame. One edge of the trail
+ *      goes 300 beyond the foot, the other runs at the foot itself, 60 above the ground. After
+ *      a set number of frames the old end catches up by four points a frame; at frame 12 the
+ *      task ends in any case.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E4844 ff7 DrawWaterkickTrailTask */
+void DrawWaterkickTrailTask(void)
 {
-    S_004E4844_m48 *local_48j;
-    int unused_44b[6];
-    int local_2Cj;
-    int local_28e;
-    int local_24c;
-    int unused_20k[4];
-    S_004E4844_m10 *local_10o;
-    int unused_Cp[3];
+    EffectTask *task;
+    int notUsed[6];
+    int directionX;
+    int directionY;
+    int wayZ;
+    int thisUnused[4];
+    ScreenSpriteRequest *work;
+    int unused[3];
 
-    local_48j = (S_004E4844_m48 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10o = (S_004E4844_m10 *)func_00660AC0(0);
-    if (!D_00DB2454) {
-        local_10o->f34 = 0;
-        local_10o->f36 = 0;
-        local_10o->f38 = 0;
-        func_004E2361(D_00B37CC8, 16, (P_009E5084 *)((int)local_10o + 52), (P_00BADF18 *)((int)local_10o + 76));
-        local_10o->f4E = 0;
-        local_10o->f34 = 0;
-        local_10o->f36 = 0;
-        local_10o->f38 = 0;
-        func_004E2361(D_00B37CC8, 23, (P_009E5084 *)((int)local_10o + 52), (P_00BADF18 *)((int)local_10o + 68));
-        local_2Cj = local_10o->f44 - local_10o->f4C;
-        local_28e = 0;
-        local_24c = local_10o->f48 - local_10o->f50;
-        func_00663370((P_00A21A58 *)(int)&local_2Cj, (P_00A21A58 *)(int)&local_2Cj);
-        local_10o->f44 += local_2Cj * 300 >> 12;
-        local_10o->f48 += local_24c * 300 >> 12;
-        func_004E1775(0, (S_004E16F4_C *)((int)local_10o + 68), (S_004E1775_10 *)((int)local_10o + 76), 128);
-        local_10o->f34 = 0;
-        local_10o->f36 = 0;
-        local_10o->f38 = 0;
-        func_004E2361(D_00B37CC8, 23, (P_009E5084 *)((int)local_10o + 52), (P_00BADF18 *)((int)local_10o + 68));
-        local_10o->f46 = 0xffc4;
-        func_004E1775(1, (S_004E16F4_C *)((int)local_10o + 68), (S_004E1775_10 *)((int)local_10o + 76), 128);
-        local_10o->f46 = 0xfff6;
+    task = &effectTasks[currentEffectTask];
+    work = (ScreenSpriteRequest *)GetScratchpad(0);
+    if (!battlePaused) {
+        work->offsetX = 0;
+        work->offsetY = 0;
+        work->offsetZ = 0;
+        GetTifaBonePoint(tifaActor, 16, (EffectScratchVector *)((int)work + 52), (PointWork *)((int)work + 76));
+        work->pivotY = 0;
+        work->offsetX = 0;
+        work->offsetY = 0;
+        work->offsetZ = 0;
+        GetTifaBonePoint(tifaActor, 23, (EffectScratchVector *)((int)work + 52), (PointWork *)((int)work + 68));
+        directionX = work->footX - work->pivotX;
+        directionY = 0;
+        wayZ = work->footZ - work->pivotZ;
+        PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+        work->footX += directionX * 300 >> 12;
+        work->footZ += wayZ * 300 >> 12;
+        ExtendTifaKickTrail(0, (PointWork *)((int)work + 68), (PsxShortVector *)((int)work + 76), 128);
+        work->offsetX = 0;
+        work->offsetY = 0;
+        work->offsetZ = 0;
+        GetTifaBonePoint(tifaActor, 23, (EffectScratchVector *)((int)work + 52), (PointWork *)((int)work + 68));
+        work->footY = 0xffc4;
+        ExtendTifaKickTrail(1, (PointWork *)((int)work + 68), (PsxShortVector *)((int)work + 76), 128);
+        work->footY = 0xfff6;
     }
-    if (!local_48j->f02) {
-        local_48j->f02++;
+    if (!task->frame) {
+        task->frame++;
     } else {
-        func_00663133((S_00663133_8 *)D_00BEE1E0);
-        func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-        func_00666D40();
-        func_004E19BF();
-        if (local_48j->f02 >= 12) {
-            local_48j->f00 = 0xffff;
+        PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+        UpdateGteMatrices();
+        DrawTifaKickTrail();
+        if (task->frame >= 12) {
+            task->state = 0xffff;
         }
-        if (D_00DB2454) {
+        if (battlePaused) {
         } else {
-            if (local_48j->f02 >= local_48j->f1A) {
-                D_00B38BC0 += 4;
-                if (D_00B38BC0 >= D_00B37D00[0] - 1) {
-                    local_48j->f00 = 0xffff;
+            if (task->frame >= task->pictureIndex) {
+                tifaTrailStart += 4;
+                if (tifaTrailStart >= tifaTrailPointCounts[0] - 1) {
+                    task->state = 0xffff;
                 }
             }
-            local_48j->f02++;
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x004E4AAB ff7 func_004E4AAB */
-void func_004E4AAB(void)
+/* WHAT IT DOES: Directs Meteodrive, in which Tifa throws the target over her back: the throw,
+ *      the shock wave, the splashes and the shaking of the camera.
+ * HOW: Frame 0 starts the task that carries the target. The wave starts at frame 42 where Tifa
+ *      holds the target, and frames 42 and 43 start six splashes each. All sizes follow the
+ *      radius of the target's body. The camera shakes at the frames 43 to 46, the hit is told
+ *      at frame 43 and the task ends at frame 47.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E4AAB ff7 DirectMeteodriveTask */
+void DirectMeteodriveTask(void)
 {
-    S_004E4AAB_m24 *local_24k;
-    S_004E4AAB_m20 *local_20i;
-    int unused_1C;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    ShownEffectTask *task;
+    MovingEffectTask *part;
+    int unused;
+    int splashSize;
+    int factor;
+    int twice;
+    int half;
+    EffectScratchWork *scratch;
+    int indexKept;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_24k = (S_004E4AAB_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        local_8h = func_00660AC0(0);
-        if (!local_24k->f02) {
-            local_20i = (S_004E4AAB_m20 *)(func_005BEBC0((int)func_004E503A) * 32 + (int)&D_00BECDC8[0].f00);
-            local_20i->f14 = local_24k->f14;
+        task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        scratch = (EffectScratchWork *)GetScratchpad(0);
+        if (!task->frame) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)CarryMeteodriveTargetTask)];
+            part->valueC = task->valueC;
         }
-        if (local_24k->f02 == 36) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00B366B8), 231);
+        if (task->frame == 36) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&tifaHandX), 231);
         }
-        if (local_24k->f02 == 42) {
-            local_4i = D_00BD2828[local_24k->f14].f12 + 320;
-            local_20i = (S_004E4AAB_m20 *)(func_005BEBC0((int)func_004E4E76) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_20i + 4) = *(Block8 *)&D_00B366B8;
-            local_20i->f06 = 0;
-            local_20i->f0E = (local_4i << 12) / 900 / 4;
-            local_20i->f0C = local_20i->f0E;
-            local_20i->f18 = 10;
-            local_20i->f1A = 6;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00B366B8), 20);
+        if (task->frame == 42) {
+            indexKept = battleActorStates[task->valueC].bodyRadius + 320;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMeteodriveWaveTask)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)&tifaHandX;
+            part->y = 0;
+            part->stepY = (indexKept << 12) / 900 / 4;
+            part->stepX = part->stepY;
+            part->valueD = 10;
+            part->stepD = 6;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&tifaHandX), 20);
         }
-        if (local_24k->f02 >= 42 && local_24k->f02 <= 43) {
-            local_Ci = D_00BD2828[local_24k->f14].f12 + 320;
-            local_10 = local_Ci * 2;
-            local_18e = local_Ci >> 1;
-            if (local_18e < 320) {
-                local_18e = 320;
+        if (task->frame >= 42 && task->frame <= 43) {
+            half = battleActorStates[task->valueC].bodyRadius + 320;
+            twice = half * 2;
+            splashSize = half >> 1;
+            if (splashSize < 320) {
+                splashSize = 320;
             }
-            for (local_4i = 0; local_4i < 6; local_4i++) {
-                local_20i = (S_004E4AAB_m20 *)(func_005BEBC0((int)func_004E4436) * 32 + (int)&D_00BECDC8[0].f00);
-                local_20i->f04 = D_00B366B8 + rand() % local_10 - local_Ci;
-                local_20i->f06 = -(rand() % local_Ci);
-                local_20i->f08 = D_00B366BC + rand() % local_10 - local_Ci;
-                local_14b = rand() % 0xa00 + 0x800;
-                local_20i->f0C = (local_18e << 12) / 256 * local_14b >> 12;
-                local_20i->f18 = 0;
+            for (indexKept = 0; indexKept < 6; indexKept++) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTifaSplashTask)];
+                part->x = tifaHandX + rand() % twice - half;
+                part->y = -(rand() % half);
+                part->z = tifaHandZ + rand() % twice - half;
+                factor = rand() % 0xa00 + 0x800;
+                part->stepX = (splashSize << 12) / 256 * factor >> 12;
+                part->valueD = 0;
             }
         }
-        if (local_24k->f02 == 34) {
-            func_005BE400(D_00B37CC8);
-            func_004E4DC1(1);
+        if (task->frame == 34) {
+            StartFootDust(tifaActor);
+            StartTifaFootDust(1);
         }
-        if (local_24k->f02 >= 43 && local_24k->f02 <= 46) {
-            D_00BEE208 = (local_24k->f02 & 1) * 160;
+        if (task->frame >= 43 && task->frame <= 46) {
+            cameraShakeY = (task->frame & 1) * 160;
         }
-        if (local_24k->f02 == 43) {
-            func_005C00C8(local_24k->f14);
+        if (task->frame == 43) {
+            ShowTargetHit(task->valueC);
         }
-        if (local_24k->f02 >= 47) {
-            D_00BEE208 = 0;
-            local_24k->f00 = 0xffff;
+        if (task->frame >= 47) {
+            cameraShakeY = 0;
+            task->state = 0xffff;
         }
-        local_24k->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004E4DC1 ff7 func_004E4DC1 */
-void func_004E4DC1(int arg0)
+/* WHAT IT DOES: Starts two puffs of dust at one of Tifa's feet.
+ * HOW: The second puff is moved a little to the side at random. Both have the full size.
+ * Entry: 1 for the one foot, 0 for the other.
+ * Exit: nothing; the dust is started. */
+/* @implements 0x004E4DC1 ff7 StartTifaFootDust */
+void StartTifaFootDust(int otherFoot)
 {
-    s16 local_8a[2];
-    s16 local_4i;
+    s16 place[2];
+    s16 placeZ;
 
-    if (arg0) {
-        func_005D2D70(D_00B37CC8, 23, (P_00BADF18 *)(int)local_8a);
+    if (otherFoot) {
+        GetActorBonePosition(tifaActor, 23, (PointWork *)place);
     } else {
-        func_005D2D70(D_00B37CC8, 16, (P_00BADF18 *)(int)local_8a);
+        GetActorBonePosition(tifaActor, 16, (PointWork *)place);
     }
-    func_005BE686((int)local_8a, 0x1000, 0x1000);
-    local_8a[0] += rand() % 100 - 50;
-    local_8a[1] += rand() % 30;
-    local_4i += rand() % 100 - 50;
-    func_005BE686((int)local_8a, 0x1000, 0x1000);
+    StartDustPuff((int)place, 0x1000, 0x1000);
+    place[0] += rand() % 100 - 50;
+    place[1] += rand() % 30;
+    placeZ += rand() % 100 - 50;
+    StartDustPuff((int)place, 0x1000, 0x1000);
 }
 
-/* @draft 0x004E4E76 ff7 func_004E4E76 */
-void func_004E4E76(void)
+/* WHAT IT DOES: Draws the shock wave on the ground when the target of Meteodrive comes down.
+ * HOW: It grows evenly and fades to black at the end.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E4E76 ff7 DrawMeteodriveWaveTask */
+void DrawMeteodriveWaveTask(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004E4E76_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    MovingEffectTask *effect;
+    s16 curAngles[2];
+    s16 turnAboutZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004E4E76_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = 0;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f0C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(7, D_00B38BC4);
-    local_14p->f04 = 136;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= local_20g->f1A) {
-        local_14p->f0A = 0x1000 / (local_20g->f18 - local_20g->f1A) * (local_20g->f02 - local_20g->f1A);
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curAngles[0] = 0;
+    curAngles[1] = 0;
+    turnAboutZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curAngles, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    scaleZ = effect->stepX;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(7, tifaLimitDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (effect->frame >= effect->stepD) {
+        request->fade = 0x1000 / (effect->valueD - effect->stepD) * (effect->frame - effect->stepD);
     }
-    func_00662E1F(0, 0, 0);
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_14p, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_20g->f02 >= local_20g->f18) {
-        local_20g->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (effect->frame >= effect->valueD) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f02++;
+        effect->stepX += effect->stepY;
+        effect->frame++;
     }
 }
 
-/* @draft 0x004E503A ff7 func_004E503A */
-void func_004E503A(void)
+/* WHAT IT DOES: Holds the target of Meteodrive in Tifa's arms and turns it over as she throws
+ *      it.
+ * HOW: The first frame notes the target's place, turn and shadow, takes its shadow and cursor
+ *      away and looks for other actors on the same spot, which are parts of the same enemy and
+ *      go along. The second frame works out the axis the target is turned about, from the body
+ *      part it is held by, and the side Tifa stands on. The turn takes 14 frames. In every
+ *      frame the target is put where the held part lies between Tifa's hands, a quarter of the
+ *      way from the one to the other. At frame 47 everything is put back.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E503A ff7 CarryMeteodriveTargetTask */
+void CarryMeteodriveTargetTask(void)
 {
-    int local_68j[8];
-    S_004E503A_m48 *local_48g;
-    int unused_44b;
-    int local_40g;
-    int local_3Cg;
-    s16 local_38d[2];
-    s16 local_34c;
-    s16 local_30p[2];
-    s16 local_2Cd;
-    int unused_28h[8];
-    s16 local_8h[2];
-    s16 local_4i;
+    int matrix[8];
+    MovingEffectTask *task;
+    int notUsed;
+    int side;
+    int myI;
+    s16 place[2];
+    s16 placeZ;
+    s16 movedPlace[2];
+    s16 curNewPlaceZ;
+    int unused[8];
+    s16 turned[2];
+    s16 turnedOffsetZ;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_48g = (S_004E503A_m48 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (!local_48g->f02) {
-            *(Block8 *)&D_00B36680 = *(Block8 *)((char *)D_00BD2828 + local_48g->f14 * 6892 + 358);
-            *(Block8 *)D_00B36688 = *(Block8 *)((char *)D_00BD2828 + local_48g->f14 * 6892 + 350);
-            D_00B37D24 = D_00BD2828[local_48g->f14].f25;
-            D_00BD2828[local_48g->f14].f160 = D_00BD2828[local_48g->f14].f18;
-            D_00BD2828[local_48g->f14].f25 |= 0x11;
-            local_3Cg = 0;
-            for (D_00B36D90 = 0; local_3Cg < 10; local_3Cg++) {
-                if (local_3Cg == local_48g->f14) {
+        task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (!task->frame) {
+            *(Block8 *)&tifaTargetHomeX = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358);
+            *(Block8 *)tifaTargetHomeTurn = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 350);
+            tifaTargetFlags = battleActorStates[task->valueC].displayFlags;
+            battleActorStates[task->valueC].turnY = battleActorStates[task->valueC].homeFacing;
+            battleActorStates[task->valueC].displayFlags |= 0x11;
+            myI = 0;
+            for (tifaCompanionCount = 0; myI < 10; myI++) {
+                if (myI == task->valueC) {
                     continue;
                 }
-                if (D_00BD2828[local_3Cg].f166 != D_00B36680) {
+                if (battleActorStates[myI].x != tifaTargetHomeX) {
                     continue;
                 }
-                if (D_00BD2828[local_3Cg].f16A != D_00B36684) {
+                if (battleActorStates[myI].z != tifaTargetHomeZ) {
                     continue;
                 }
-                D_00B37D18[local_3Cg] = D_00BD2828[local_3Cg].f25;
-                D_00BD2828[local_3Cg].f25 |= 0x11;
-                D_00B37CD8[D_00B36D90] = local_3Cg;
-                D_00B36D90++;
+                tifaCompanionFlags[myI] = battleActorStates[myI].displayFlags;
+                battleActorStates[myI].displayFlags |= 0x11;
+                tifaCompanions[tifaCompanionCount] = myI;
+                tifaCompanionCount++;
             }
-            local_48g->f02++;
+            task->frame++;
         } else {
-            if (local_48g->f02 == 1) {
-                local_38d[0] = 0;
-                local_38d[1] = 0;
-                local_34c = 0xff9c;
-                func_004E2361(D_00B37CC8, 32, (P_009E5084 *)(int)local_38d, (P_00BADF18 *)&D_00B366B8);
-                func_005D2D70(D_00B37CC8, 28, (P_00BADF18 *)(int)local_38d);
-                D_00B366B8 += (local_38d[0] - D_00B366B8) / 4;
-                D_00B366BA += (local_38d[1] - D_00B366BA) / 4;
-                D_00B366BC += (local_34c - D_00B366BC) / 4;
-                func_005D2D70(local_48g->f14, D_00BD2828[local_48g->f14].f35, (P_00BADF18 *)&D_00B37D28);
-                D_00B37BB0 = 0;
-                D_00B37BB4 = 0x1000;
-                D_00B37BB8 = 0;
-                D_00B37D08 = 0;
-                D_00B37D0C = D_00B37D2A - D_00B36682;
-                D_00B37D10 = D_00B37D2C - D_00B36684;
-                if (!D_00B37D10) {
-                    D_00B37D10 = -1;
+            if (task->frame == 1) {
+                place[0] = 0;
+                place[1] = 0;
+                placeZ = 0xff9c;
+                GetTifaBonePoint(tifaActor, 32, (EffectScratchVector *)place, (PointWork *)&tifaHandX);
+                GetActorBonePosition(tifaActor, 28, (PointWork *)place);
+                tifaHandX += (place[0] - tifaHandX) / 4;
+                tifaHandY += (place[1] - tifaHandY) / 4;
+                tifaHandZ += (placeZ - tifaHandZ) / 4;
+                GetActorBonePosition(task->valueC, battleActorStates[task->valueC].attachPart10, (PointWork *)&tifaGripX);
+                meteodriveUprightX = 0;
+                meteodriveUprightY = 0x1000;
+                meteodriveUprightZ = 0;
+                meteodriveGripWayX = 0;
+                meteodriveGripWayY = tifaGripY - tifaTargetHomeY;
+                meteodriveGripWayZ = tifaGripZ - tifaTargetHomeZ;
+                if (!meteodriveGripWayZ) {
+                    meteodriveGripWayZ = -1;
                 }
-                func_00663370((P_00A21A58 *)&D_00B37D08, (P_00A21A58 *)D_00B366A0);
-                local_3Cg = func_005D31B0((P_00A97BB4 *)D_00B366A0, (P_00A97BB4 *)&D_00B37BB0, (P_00A21A58 *)&D_00B37D30);
-                D_00B36690 = D_00BD2828[D_00B37CC8].f166 - D_00B36680;
-                D_00B36694 = D_00BD2828[D_00B37CC8].f168;
-                D_00B36698 = D_00BD2828[D_00B37CC8].f16A - D_00B36684;
-                func_00663370((P_00A21A58 *)&D_00B36690, (P_00A21A58 *)D_00B36670);
-                local_40g = D_00B36694 * D_00B37D0C + D_00B36698 * D_00B37D10;
-                if (local_40g <= 0) {
-                    D_00B37D30 = -D_00B37D30;
-                    D_00B37D34 = -D_00B37D34;
-                    D_00B37D38 = -D_00B37D38;
-                    local_3Cg = 0x1000 - local_3Cg;
-                    D_00B3824E = 1;
+                PsxVectorNormal((EffectScratchWork *)&meteodriveGripWayX, (EffectScratchWork *)meteodriveGripDirection);
+                myI = AngleBetweenVectors((ScaleWork *)meteodriveGripDirection, (ScaleWork *)&meteodriveUprightX, (EffectScratchWork *)&meteodriveAxisX);
+                meteodriveFromTargetX = battleActorStates[tifaActor].x - tifaTargetHomeX;
+                meteodriveFromTargetY = battleActorStates[tifaActor].y;
+                meteodriveFromTargetZ = battleActorStates[tifaActor].z - tifaTargetHomeZ;
+                PsxVectorNormal((EffectScratchWork *)&meteodriveFromTargetX, (EffectScratchWork *)meteodriveThrowDirection);
+                side = meteodriveFromTargetY * meteodriveGripWayY + meteodriveFromTargetZ * meteodriveGripWayZ;
+                if (side <= 0) {
+                    meteodriveAxisX = -meteodriveAxisX;
+                    meteodriveAxisY = -meteodriveAxisY;
+                    meteodriveAxisZ = -meteodriveAxisZ;
+                    myI = 0x1000 - myI;
+                    meteodriveOtherSide = 1;
                 } else {
-                    D_00B3824E = 0;
+                    meteodriveOtherSide = 0;
                 }
-                local_48g->f0C = local_3Cg / 14;
+                task->stepX = myI / 14;
             }
-            local_38d[0] = 0;
-            local_38d[1] = 0;
-            local_34c = 0xff9c;
-            func_004E2361(D_00B37CC8, 32, (P_009E5084 *)(int)local_38d, (P_00BADF18 *)&D_00B366B8);
-            func_005D2D70(D_00B37CC8, 28, (P_00BADF18 *)(int)local_38d);
-            D_00B366B8 += (local_38d[0] - D_00B366B8) / 4;
-            D_00B366BA += (local_38d[1] - D_00B366BA) / 4;
-            D_00B366BC += (local_34c - D_00B366BC) / 4;
-            D_00B38248 = D_00B366B8 - D_00B37D28;
-            D_00B3824A = D_00B366BA - D_00B37D2A;
-            D_00B3824C = D_00B366BC - D_00B37D2C;
-            if (local_48g->f02 < 15) {
-                D_00BD2828[local_48g->f14].f15E += local_48g->f0C;
+            place[0] = 0;
+            place[1] = 0;
+            placeZ = 0xff9c;
+            GetTifaBonePoint(tifaActor, 32, (EffectScratchVector *)place, (PointWork *)&tifaHandX);
+            GetActorBonePosition(tifaActor, 28, (PointWork *)place);
+            tifaHandX += (place[0] - tifaHandX) / 4;
+            tifaHandY += (place[1] - tifaHandY) / 4;
+            tifaHandZ += (placeZ - tifaHandZ) / 4;
+            tifaCarryX = tifaHandX - tifaGripX;
+            tifaCarryY = tifaHandY - tifaGripY;
+            tifaCarryZ = tifaHandZ - tifaGripZ;
+            if (task->frame < 15) {
+                battleActorStates[task->valueC].turnX += task->stepX;
             }
-            func_005D3261(D_00BD2828[local_48g->f14].f15E, (S_005D3261_C *)(int)local_68j, (S_005D3261_10 *)&D_00B37D30);
-            local_38d[0] = D_00B37D28 - D_00B36680;
-            local_38d[1] = D_00B37D2A - D_00B36682;
-            local_34c = D_00B37D2C - D_00B36684;
-            func_006617FF((S_005D2B8F_C *)(int)local_68j, (P_009E5084 *)(int)local_38d, (P_00BADF18 *)(int)local_8h);
-            local_30p[0] = D_00B36680 + local_38d[0] - local_8h[0] + D_00B38248;
-            local_30p[1] = D_00B36682 + local_38d[1] - local_8h[1] + D_00B3824A;
-            local_2Cd = D_00B36684 + local_34c - local_4i + D_00B3824C;
-            *(Block8 *)((char *)D_00BD2828 + local_48g->f14 * 6892 + 358) = *(Block8 *)local_30p;
-            for (local_3Cg = 0; local_3Cg < D_00B36D90; local_3Cg++) {
-                *(Block8 *)((char *)D_00BD2828 + D_00B37CD8[local_3Cg] * 6892 + 358) = *(Block8 *)((char *)D_00BD2828 + local_48g->f14 * 6892 + 358);
-                *(Block8 *)((char *)D_00BD2828 + D_00B37CD8[local_3Cg] * 6892 + 350) = *(Block8 *)((char *)D_00BD2828 + local_48g->f14 * 6892 + 350);
+            BuildAxisAngleMatrix(battleActorStates[task->valueC].turnX, (PsxMatrix *)matrix, (EffectScratchWork *)&meteodriveAxisX);
+            place[0] = tifaGripX - tifaTargetHomeX;
+            place[1] = tifaGripY - tifaTargetHomeY;
+            placeZ = tifaGripZ - tifaTargetHomeZ;
+            PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)place, (PointWork *)turned);
+            movedPlace[0] = tifaTargetHomeX + place[0] - turned[0] + tifaCarryX;
+            movedPlace[1] = tifaTargetHomeY + place[1] - turned[1] + tifaCarryY;
+            curNewPlaceZ = tifaTargetHomeZ + placeZ - turnedOffsetZ + tifaCarryZ;
+            *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358) = *(Block8 *)movedPlace;
+            for (myI = 0; myI < tifaCompanionCount; myI++) {
+                *(Block8 *)((char *)battleActorStates + tifaCompanions[myI] * 6892 + 358) = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358);
+                *(Block8 *)((char *)battleActorStates + tifaCompanions[myI] * 6892 + 350) = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 350);
             }
-            if (local_48g->f02 >= 47) {
-                *(Block8 *)((char *)D_00BD2828 + local_48g->f14 * 6892 + 358) = *(Block8 *)&D_00B36680;
-                *(Block8 *)((char *)D_00BD2828 + local_48g->f14 * 6892 + 350) = *(Block8 *)D_00B36688;
-                if (!(D_00B37D24 & 0x10)) {
-                    D_00BD2828[local_48g->f14].f25 &= 0xef;
+            if (task->frame >= 47) {
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358) = *(Block8 *)&tifaTargetHomeX;
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 350) = *(Block8 *)tifaTargetHomeTurn;
+                if (!(tifaTargetFlags & 0x10)) {
+                    battleActorStates[task->valueC].displayFlags &= 0xef;
                 }
-                if (!(D_00B37D24 & 1)) {
-                    D_00BD2828[local_48g->f14].f25 &= 0xfe;
+                if (!(tifaTargetFlags & 1)) {
+                    battleActorStates[task->valueC].displayFlags &= 0xfe;
                 }
-                local_48g->f00 = 0xffff;
-                for (local_3Cg = 0; local_3Cg < D_00B36D90; local_3Cg++) {
-                    local_40g = D_00B37CD8[local_3Cg];
-                    *(Block8 *)((char *)D_00BD2828 + local_40g * 6892 + 358) = *(Block8 *)&D_00B36680;
-                    *(Block8 *)((char *)D_00BD2828 + local_40g * 6892 + 350) = *(Block8 *)D_00B36688;
-                    if (!(D_00B37D18[local_40g] & 0x10)) {
-                        D_00BD2828[local_40g].f25 &= 0xef;
+                task->state = 0xffff;
+                for (myI = 0; myI < tifaCompanionCount; myI++) {
+                    side = tifaCompanions[myI];
+                    *(Block8 *)((char *)battleActorStates + side * 6892 + 358) = *(Block8 *)&tifaTargetHomeX;
+                    *(Block8 *)((char *)battleActorStates + side * 6892 + 350) = *(Block8 *)tifaTargetHomeTurn;
+                    if (!(tifaCompanionFlags[side] & 0x10)) {
+                        battleActorStates[side].displayFlags &= 0xef;
                     }
-                    if (!(D_00B37D18[local_40g] & 1)) {
-                        D_00BD2828[local_40g].f25 &= 0xfe;
+                    if (!(tifaCompanionFlags[side] & 1)) {
+                        battleActorStates[side].displayFlags &= 0xfe;
                     }
                 }
             }
-            local_48g->f02++;
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x004E58D2 ff7 func_004E58D2 */
-void func_004E58D2(void)
+/* WHAT IT DOES: Directs Dolphin Blow: the dolphin that leaps up in front of Tifa, the column of
+ *      water, the spray, the stars and the hit.
+ * HOW: Tifa's own size sets the size of everything, held between 256 and 1600. At frame 10 the
+ *      dolphin, the column and the water on the ground start in front of her, 300 parts from
+ *      her middle. Frames 10 to 13 start 18 drops of spray each. Stars flash one above the
+ *      other over the target at the six frames of a table. The hit is told at frame 11 and the
+ *      task ends at frame 23.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E58D2 ff7 DirectDolphinBlowTask */
+void DirectDolphinBlowTask(void)
 {
-    S_004E58D2_m2C *local_2C;
-    S_004E58D2_m28 *local_28h;
-    S_004E58D2_m24 *local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    int local_14p;
-    int local_10a;
-    P_00A21A58 *local_Cj;
-    int local_8h;
-    int local_4i;
+    MovingEffectTask *task;
+    MovingEffectTask *started;
+    MovingEffectTask *part;
+    int slowingKept;
+    int theSpeed;
+    int spread;
+    int distance;
+    int size;
+    EffectScratchWork *workArea;
+    int theI;
+    int curHeight;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_2C = (S_004E58D2_m2C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cj = func_00660AC0(0);
-        func_005D2D70(D_00B37CC8, 1, (P_00BADF18 *)&D_00B36D98);
-        if (local_2C->f02 == 10) {
-            local_8h = D_00BD2828[D_00B37CC8].f160;
-            local_10a = D_00BD2828[D_00B37CC8].f12 + 50;
-            if (local_10a > 0x640) {
-                local_10a = 0x640;
+        task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        workArea = (EffectScratchWork *)GetScratchpad(0);
+        GetActorBonePosition(tifaActor, 1, (PointWork *)&tifaPlaceX);
+        if (task->frame == 10) {
+            theI = battleActorStates[tifaActor].turnY;
+            size = battleActorStates[tifaActor].bodyRadius + 50;
+            if (size > 0x640) {
+                size = 0x640;
             }
-            if (local_10a < 256) {
-                local_10a = 256;
+            if (size < 256) {
+                size = 256;
             }
-            local_2C->f0C = local_10a;
-            local_24f = (S_004E58D2_m24 *)(func_005BEBC0((int)func_004E65DE) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14p = -(local_10a * 300 / 256);
-            local_24f->f04 = D_00B36D98 + (local_14p * func_00661FF8(local_8h) >> 12);
-            local_24f->f08 = D_00B36D9C + (local_14p * func_00661FBD(local_8h) >> 12);
-            local_24f->f06 -= local_10a * 400 / 256;
-            local_24f->f0C = (D_00B36D98 - local_24f->f04) / 20;
-            local_24f->f0E = local_10a * -480 / 256;
-            local_24f->f10 = (D_00B36D9C - local_24f->f08) / 20;
-            local_24f->f12 = local_10a * 60 / 256;
-            local_24f->f14 = (local_10a << 12) / 256;
-            local_24f->f18 = 0;
-            local_24f->f1A = 5;
-            local_24f->f1C = 20;
-            local_24f->f1E = 14;
-            local_28h = (S_004E58D2_m28 *)(func_005BEBC0((int)func_004E63ED) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14p = -(local_10a * 300 / 256);
-            local_28h->f04 = D_00B36D98 + (local_14p * func_00661FF8(local_8h) >> 12);
-            local_28h->f06 = 0;
-            local_28h->f08 = D_00B36D9C + (local_14p * func_00661FBD(local_8h) >> 12);
-            local_28h->f10 = (local_10a << 12) / 750;
-            local_28h->f0E = local_28h->f10 / 3;
-            local_28h->f0C = local_28h->f0E;
-            local_28h->f12 = -(local_28h->f10 / 24);
-            local_28h->f18 = 20;
-            local_28h->f1A = 14;
-            local_28h = (S_004E58D2_m28 *)(func_005BEBC0((int)func_004E6215) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14p = -(local_10a * 300 / 256);
-            local_28h->f04 = D_00B36D98 + (local_14p * func_00661FF8(local_8h) >> 12);
-            local_28h->f06 = 0;
-            local_28h->f08 = D_00B36D9C + (local_14p * func_00661FBD(local_8h) >> 12);
-            local_28h->f0E = (local_10a << 12) / 450 / 3;
-            local_28h->f0C = local_28h->f0E;
-            local_28h->f18 = 20;
-            local_28h->f1A = 14;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00B36D98), 406);
+            task->stepX = size;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDolphinTask)];
+            distance = -(size * 300 / 256);
+            part->x = tifaPlaceX + (distance * PsxSin(theI) >> 12);
+            part->z = tifaPlaceZ + (distance * PsxCos(theI) >> 12);
+            part->y -= size * 400 / 256;
+            part->stepX = (tifaPlaceX - part->x) / 20;
+            part->stepY = size * -480 / 256;
+            part->stepZ = (tifaPlaceZ - part->z) / 20;
+            part->valueB = size * 60 / 256;
+            part->valueC = (size << 12) / 256;
+            part->valueD = 0;
+            part->stepD = 5;
+            part->target = 20;
+            part->otherActor = 14;
+            started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDolphinBlowColumnTask)];
+            distance = -(size * 300 / 256);
+            started->x = tifaPlaceX + (distance * PsxSin(theI) >> 12);
+            started->y = 0;
+            started->z = tifaPlaceZ + (distance * PsxCos(theI) >> 12);
+            started->stepZ = (size << 12) / 750;
+            started->stepY = started->stepZ / 3;
+            started->stepX = started->stepY;
+            started->valueB = -(started->stepZ / 24);
+            started->valueD = 20;
+            started->stepD = 14;
+            started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDolphinBlowPoolTask)];
+            distance = -(size * 300 / 256);
+            started->x = tifaPlaceX + (distance * PsxSin(theI) >> 12);
+            started->y = 0;
+            started->z = tifaPlaceZ + (distance * PsxCos(theI) >> 12);
+            started->stepY = (size << 12) / 450 / 3;
+            started->stepX = started->stepY;
+            started->valueD = 20;
+            started->stepD = 14;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&tifaPlaceX), 406);
         }
-        if (local_2C->f02 >= 10 && local_2C->f02 <= 13) {
-            local_8h = D_00BD2828[D_00B37CC8].f160;
-            local_10a = D_00BD2828[D_00B37CC8].f12;
-            if (local_10a > 0x4f2) {
-                local_10a = 0x4f2;
+        if (task->frame >= 10 && task->frame <= 13) {
+            theI = battleActorStates[tifaActor].turnY;
+            size = battleActorStates[tifaActor].bodyRadius;
+            if (size > 0x4f2) {
+                size = 0x4f2;
             }
-            if (local_10a < 256) {
-                local_10a = 256;
+            if (size < 256) {
+                size = 256;
             }
-            local_14p = -(local_2C->f0C * 300 / 256);
-            D_00B37BA0 = D_00B36D98 + (local_14p * func_00661FF8(local_8h) >> 12);
-            D_00B37BA4 = D_00B36D9C + (local_14p * func_00661FBD(local_8h) >> 12);
-            local_18b = local_10a * 580 / 256;
-            local_1Ch = local_10a * 470 / 256;
-            local_20g = local_10a * 58 / 256;
-            local_4i = local_10a * 300 / 256;
-            for (local_8h = 0; local_8h < 18; local_8h++) {
-                local_24f = (S_004E58D2_m24 *)(func_005BEBC0((int)func_004E6098) * 32 + (int)&D_00BECDC8[0].f00);
-                local_24f->f04 = D_00B37BA0 + rand() % (local_18b * 2) - local_18b;
-                local_24f->f06 = -(rand() % local_4i);
-                local_24f->f08 = D_00B37BA4 + rand() % (local_18b * 2) - local_18b;
-                local_24f->f0E = -(local_1Ch + rand() % (local_1Ch >> 2));
-                local_24f->f12 = local_20g + rand() % (local_20g >> 2);
-                local_14p = rand() % 0x500 + 0x700;
-                local_24f->f14 = local_10a * 0x800 / 256 * local_14p >> 12;
-                local_24f->f1C = 10;
-                local_24f->f1E = rand() % 4;
+            distance = -(task->stepX * 300 / 256);
+            tifaHitX = tifaPlaceX + (distance * PsxSin(theI) >> 12);
+            tifaHitZ = tifaPlaceZ + (distance * PsxCos(theI) >> 12);
+            spread = size * 580 / 256;
+            theSpeed = size * 470 / 256;
+            slowingKept = size * 58 / 256;
+            curHeight = size * 300 / 256;
+            for (theI = 0; theI < 18; theI++) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDolphinBlowSprayTask)];
+                part->x = tifaHitX + rand() % (spread * 2) - spread;
+                part->y = -(rand() % curHeight);
+                part->z = tifaHitZ + rand() % (spread * 2) - spread;
+                part->stepY = -(theSpeed + rand() % (theSpeed >> 2));
+                part->valueB = slowingKept + rand() % (slowingKept >> 2);
+                distance = rand() % 0x500 + 0x700;
+                part->valueC = size * 0x800 / 256 * distance >> 12;
+                part->target = 10;
+                part->otherActor = rand() % 4;
             }
         }
-        if (local_2C->f02 >= D_00831220[0] && local_2C->f02 <= D_00831234) {
-            func_005D2D70(local_2C->f14, D_00BD2828[local_2C->f14].f2B, (P_00BADF18 *)&D_00B37BA0);
-            for (local_8h = 0; local_8h < 6; local_8h++) {
-                if (local_2C->f02 == D_00831220[local_8h]) {
-                    local_28h = (S_004E58D2_m28 *)(func_005BEBC0((int)func_004E32A8) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_28h->f04 = D_00B37BA0 + rand() % 500 + (-250);
-                    local_28h->f06 = D_00831238[local_8h].f00;
-                    local_28h->f08 = D_00B37BA4 + rand() % 500 + (-250);
-                    local_10a = rand() % 0x400 + 0xd00;
-                    local_28h->f0C = local_10a * 0x999 >> 12;
+        if (task->frame >= dolphinStarFrames[0] && task->frame <= dolphinLastStarFrame) {
+            GetActorBonePosition(task->valueC, battleActorStates[task->valueC].centerPart, (PointWork *)&tifaHitX);
+            for (theI = 0; theI < 6; theI++) {
+                if (task->frame == dolphinStarFrames[theI]) {
+                    started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTifaStarTask)];
+                    started->x = tifaHitX + rand() % 500 + (-250);
+                    started->y = dolphinStarHeights[theI].height;
+                    started->z = tifaHitZ + rand() % 500 + (-250);
+                    size = rand() % 0x400 + 0xd00;
+                    started->stepX = size * 0x999 >> 12;
                 }
             }
         }
-        if (local_2C->f02 == 10 || local_2C->f02 == 16) {
-            func_005BE400(D_00B37CC8);
-            func_004E4DC1(1);
+        if (task->frame == 10 || task->frame == 16) {
+            StartFootDust(tifaActor);
+            StartTifaFootDust(1);
         }
-        if (local_2C->f02 == 11) {
-            func_005C00C8(local_2C->f14);
+        if (task->frame == 11) {
+            ShowTargetHit(task->valueC);
         }
-        if (local_2C->f02 >= 23) {
-            local_2C->f00 = 0xffff;
+        if (task->frame >= 23) {
+            task->state = 0xffff;
         }
-        local_2C->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004E6098 ff7 func_004E6098 */
-void func_004E6098(void)
+/* WHAT IT DOES: Moves a drop of spray of Dolphin Blow and asks for it to be drawn.
+ * HOW: It waits a random number of frames first. It rises, slows down and falls at half speed,
+ *      and gets darker from its second frame on. Nothing here fills in the frames and the
+ *      picture of the drop, so the drawing routine leaves it out.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E6098 ff7 DrawDolphinBlowSprayTask */
+void DrawDolphinBlowSprayTask(void)
 {
-    S_004E6098_m8 *local_8a;
-    u8 local_4i;
+    ShownEffectTask *task;
+    u8 brightness;
 
-    local_8a = (S_004E6098_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_8a->f02 < local_8a->f1E) {
-        if (!D_00DB2454) {
-            local_8a->f02++;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (task->frame < task->valueF) {
+        if (!battlePaused) {
+            task->frame++;
         }
     } else {
-        if (local_8a->f02 >= 2) {
-            local_4i = 128 - (local_8a->f02 - 2) * 16;
+        if (task->frame >= 2) {
+            brightness = 128 - (task->frame - 2) * 16;
         } else {
-            local_4i = 128;
+            brightness = 128;
         }
-        D_0083121A = local_4i;
-        D_00831219 = D_0083121A;
-        D_00831218 = D_00831219;
-        func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_8a->f14, -(local_8a->f14 >> 3));
-        D_00B366C0 = (S_00441CD3_m80 *)func_005D1F6B((S_005D1F6B_8 *)D_00831210, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-        if (local_8a->f02 >= local_8a->f1C) {
-            local_8a->f00 = 0xffff;
+        dolphinSprayBlue = brightness;
+        dolphinSprayGreen = dolphinSprayBlue;
+        dolphinSprayRed = dolphinSprayGreen;
+        PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, -(task->valueC >> 3));
+        tifaPacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)dolphinSprayRequest, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+        if (task->frame >= task->valueE) {
+            task->state = 0xffff;
         }
-        if (D_00DB2454) {
+        if (battlePaused) {
         } else {
-            local_8a->f06 += local_8a->f0E;
-            local_8a->f0E += local_8a->f12;
-            if (local_8a->f0E > 0) {
-                local_8a->f0E >>= 1;
+            task->y += task->stepY;
+            task->stepY += task->valueB;
+            if (task->stepY > 0) {
+                task->stepY >>= 1;
             }
-            local_8a->f12 += local_8a->f12 >> 5;
-            local_8a->f02++;
+            task->valueB += task->valueB >> 5;
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x004E6215 ff7 func_004E6215 */
-void func_004E6215(void)
+/* WHAT IT DOES: Draws the water that spreads on the ground at Dolphin Blow.
+ * HOW: It grows by a step that loses an eighth each frame and gets darker at the end.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E6215 ff7 DrawDolphinBlowPoolTask */
+void DrawDolphinBlowPoolTask(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004E6215_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    MovingEffectTask *effect;
+    s16 curAngles[2];
+    s16 turnAboutZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004E6215_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = 0;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f0C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(10, D_00B38BC4);
-    local_14p->f04 = 8;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= local_20g->f1A) {
-        local_14p->f0A = 128 - 128 / (local_20g->f18 - local_20g->f1A) * (local_20g->f02 - local_20g->f1A);
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curAngles[0] = 0;
+    curAngles[1] = 0;
+    turnAboutZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curAngles, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    scaleZ = effect->stepX;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(10, tifaLimitDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (effect->frame >= effect->stepD) {
+        request->fade = 128 - 128 / (effect->valueD - effect->stepD) * (effect->frame - effect->stepD);
     }
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_14p, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_20g->f02 >= local_20g->f18) {
-        local_20g->f00 = 0xffff;
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (effect->frame >= effect->valueD) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f0E -= local_20g->f0E >> 3;
-        local_20g->f02++;
+        effect->stepX += effect->stepY;
+        effect->stepY -= effect->stepY >> 3;
+        effect->frame++;
     }
 }
 
-/* @draft 0x004E63ED ff7 func_004E63ED */
-void func_004E63ED(void)
+/* WHAT IT DOES: Draws the column of water that rises at Dolphin Blow.
+ * HOW: Its width grows by a step that loses an eighth each frame, while its height, large at
+ *      first, shrinks evenly. It gets darker at the end.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E63ED ff7 DrawDolphinBlowColumnTask */
+void DrawDolphinBlowColumnTask(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004E63ED_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    MovingEffectTask *effect;
+    s16 curAngles[2];
+    s16 turnAboutZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004E63ED_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = 0;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f0C;
-    local_10a = local_8h;
-    local_Cj = local_20g->f10;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(9, D_00B38BC4);
-    local_14p->f04 = 8;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= local_20g->f1A) {
-        local_14p->f0A = 128 - 128 / (local_20g->f18 - local_20g->f1A) * (local_20g->f02 - local_20g->f1A);
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curAngles[0] = 0;
+    curAngles[1] = 0;
+    turnAboutZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curAngles, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    scaleZ = effect->stepX;
+    scaleX = scaleZ;
+    curScaleY = effect->stepZ;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(9, tifaLimitDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (effect->frame >= effect->stepD) {
+        request->fade = 128 - 128 / (effect->valueD - effect->stepD) * (effect->frame - effect->stepD);
     }
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_14p, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_20g->f02 >= local_20g->f18) {
-        local_20g->f00 = 0xffff;
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (effect->frame >= effect->valueD) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f0E -= local_20g->f0E >> 3;
-        local_20g->f10 += local_20g->f12;
-        local_20g->f02++;
+        effect->stepX += effect->stepY;
+        effect->stepY -= effect->stepY >> 3;
+        effect->stepZ += effect->valueB;
+        effect->frame++;
     }
 }
 
-/* @draft 0x004E65DE ff7 func_004E65DE */
-void func_004E65DE(void)
+/* WHAT IT DOES: Draws the dolphin of Dolphin Blow as it leaps.
+ * HOW: There are thirteen lists of points, one for each frame, and one list of faces; the last
+ *      points stay. The dolphin is turned by half a turn from Tifa and moves towards her. It
+ *      rises, slows down, and from frame 8 on tips over faster and faster. Its colours go to
+ *      black at the end.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E65DE ff7 DrawDolphinTask */
+void DrawDolphinTask(void)
 {
-    int local_48j[4];
-    int local_38g[2];
-    int local_30i[2];
-    S_004E65DE_m28 *local_28f;
-    S_004E65DE_m24 *local_24d;
-    s16 local_20e[2];
-    s16 local_1Ce;
-    int unused_18m;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int unused_8k;
-    int local_4i;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    MovingEffectTask *effect;
+    ModelDrawWork *work;
+    s16 myTurns[2];
+    s16 turnAboutZ;
+    int unused;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+    int fadeAmountKept;
 
-    local_28f = (S_004E65DE_m28 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_20e[0] = local_28f->f18;
-    local_20e[1] = D_00BD2828[D_00B37CC8].f160 + 0x800;
-    local_1Ce = 0;
-    func_00662598((P_009E5084 *)(int)local_20e, (S_005D2B8F_C *)(int)local_48j);
-    *(int *)((char *)local_38g + 2) = local_28f->f04;
-    *(int *)((char *)local_38g + 6) = local_28f->f06;
-    *(int *)((char *)local_30i + 2) = local_28f->f08;
-    local_Cj = local_28f->f14;
-    local_10n = local_Cj;
-    local_14a = local_10n;
-    func_00662E50((S_005D2B8F_C *)(int)local_48j, (P_00A97BB4 *)(int)&local_14a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48j, (S_00660E0B_8 *)(int)local_48j);
-    func_00663133((S_00663133_8 *)(int)local_48j);
-    func_006631C7((S_00660E0B_8 *)(int)local_48j);
-    func_00666D40();
-    local_24d = (S_004E65DE_m24 *)func_00660AC0(0);
-    local_24d->f00 = D_00831170[local_28f->f02 > 12 ? 12 : local_28f->f02];
-    local_24d->f04 = (int *)"8\t";
-    local_24d->f08 = D_00BD27D8 + 112;
-    local_24d->f0C = 12;
-    local_24d->f10 = D_00B366C0;
-    local_24d->f10 = D_00B366C0;
-    if (local_28f->f02 >= local_28f->f1E) {
-        local_4i = 0x1000 / (local_28f->f1C - local_28f->f1E) * (local_28f->f02 - local_28f->f1E);
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    myTurns[0] = effect->valueD;
+    myTurns[1] = battleActorStates[tifaActor].turnY + 0x800;
+    turnAboutZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)myTurns, (PsxMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    scaleZ = effect->valueC;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    UpdateGteMatrices();
+    work = (ModelDrawWork *)GetScratchpad(0);
+    work->model = (int *)dolphinPointLists[effect->frame > 12 ? 12 : effect->frame];
+    work->orderingTable = (int)dolphinFaces;
+    work->depthShift = battleOrderingTable + 112;
+    work->packet = 12;
+    work->textureBits = (int)tifaPacketPointer;
+    work->textureBits = (int)tifaPacketPointer;
+    if (effect->frame >= effect->otherActor) {
+        fadeAmountKept = 0x1000 / (effect->target - effect->otherActor) * (effect->frame - effect->otherActor);
     } else {
-        local_4i = 0;
+        fadeAmountKept = 0;
     }
-    func_00662E1F(0, 0, 0);
-    D_00B366C0 = func_004E688F(local_24d, local_4i);
-    if (local_28f->f02 >= local_28f->f1C) {
-        local_28f->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    tifaPacketPointer = DrawDolphinModel(work, fadeAmountKept);
+    if (effect->frame >= effect->target) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_28f->f04 += local_28f->f0C;
-        local_28f->f06 += local_28f->f0E;
-        local_28f->f08 += local_28f->f10;
-        local_28f->f0E += local_28f->f12;
-        if (local_28f->f0E > 0) {
-            local_28f->f0E >>= 2;
+        effect->x += effect->stepX;
+        effect->y += effect->stepY;
+        effect->z += effect->stepZ;
+        effect->stepY += effect->valueB;
+        if (effect->stepY > 0) {
+            effect->stepY >>= 2;
         }
-        local_28f->f12 += local_28f->f12 / 14;
-        if (local_28f->f02 >= 8) {
-            local_28f->f18 += local_28f->f1A;
-            local_28f->f1A += 5;
+        effect->valueB += effect->valueB / 14;
+        if (effect->frame >= 8) {
+            effect->valueD += effect->stepD;
+            effect->stepD += 5;
         }
-        local_28f->f02++;
+        effect->frame++;
     }
 }
 
-/* WHAT IT DOES: Draws a model file with one texture.
+/* WHAT IT DOES: Draws a model file with one texture, here the dolphin.
  * HOW: The faces stand after the points: their offset is the length word of the point table,
  *      plus 4. The high half of the first word of the faces goes into the record, the next word
  *      is passed over.
- * Entry: the drawing record, a value for the drawing function.
- * Exit: the drawing buffer after the last face (f10 of the record). */
-/* @implements 0x004E688F ff7 func_004E688F */
-S_00441CD3_m80 *func_004E688F(S_004E65DE_m24 *arg0, int arg1)
+ * Entry: the drawing record; how far the colours go to black.
+ * Exit: the drawing buffer after the last face (the packet of the record). */
+/* @implements 0x004E688F ff7 DrawDolphinModel */
+PsxTexturedQuad *DrawDolphinModel(ModelDrawWork *modelWork, int blend)
 {
-    int local_8a;
-    int *local_4i;
+    int points;
+    int *faces;
 
-    local_8a = arg0->f00;
-    local_4i = (int *)(4 + (int)arg0->f04 + *arg0->f04);
-    arg0->f18 = *local_4i & ~0xffff;
-    local_4i++;
-    local_4i++;
-    local_4i = func_004E68FA(arg0, local_8a, local_4i, arg1);
-    return arg0->f10;
+    points = (int)modelWork->model;
+    faces = (int *)(4 + modelWork->orderingTable + *(int *)modelWork->orderingTable);
+    modelWork->fileTextureBits = *faces & ~0xffff;
+    faces++;
+    faces++;
+    faces = DrawDolphinFaces(modelWork, points, faces, blend);
+    return (PsxTexturedQuad *)modelWork->textureBits;
 }
 
-/* @draft 0x004E68FA ff7 func_004E68FA */
-int *func_004E68FA(S_004E65DE_m24 *arg0, int arg1, int *arg2, int arg3)
+/* WHAT IT DOES: Draws the triangles of the dolphin.
+ * HOW: Each face has three point offsets and three colours, 20 bytes in all. The colours are
+ *      faded together and a face that is faded at all is drawn see-through. The place for the
+ *      packet is the same for all of them.
+ * Entry: the drawing record; the points; the faces; how far the colours go to black.
+ * Exit: the place after the last face. */
+/* @implements 0x004E68FA ff7 DrawDolphinFaces */
+int *DrawDolphinFaces(ModelDrawWork *modelWork, int points, int *faces, int blend)
 {
-    int local_18;
-    int unused_14a;
-    int local_10e;
-    S_00669EEE_m64 *local_Cg;
-    S_004E68FA_m8 *local_8g;
-    int local_4i;
+    int theFaceCount;
+    int notUsed;
+    int i;
+    PsxPacket *primitive;
+    PsxShortVector *reader;
+    int shift;
 
-    local_18 = *arg2;
-    local_4i = 14 - arg0->f0C;
-    local_8g = (S_004E68FA_m8 *)((int)arg2 + 4);
-    local_Cg = (S_00669EEE_m64 *)arg0->f10;
-    for (local_10e = 0; local_10e < local_18; local_10e++, *(int *)&local_8g += 20) {
-        func_0066749B((P_00A9D7E0 *)(arg1 + local_8g->f00), (P_00A488B4 *)(arg1 + local_8g->f02), (P_00A488B4 *)(arg1 + local_8g->f04));
-        func_006674CD();
-        func_00667540((int *)((int)arg0 + 28));
-        if (arg0->f1C > 0) {
-            func_0066752E((int *)((int)arg0 + 36));
-            func_0066BDE1((S_0066BCF7_8 *)((int)local_8g + 8), (S_0066BCF7_8 *)((int)local_8g + 12), (S_0066BCF7_8 *)((int)local_8g + 16), arg3, (P_00A76A28 *)((int)local_Cg + 4), (P_00A76A28 *)((int)local_Cg + 12), (P_00A76A28 *)((int)local_Cg + 20));
-            local_Cg->f00 = local_Cg->f00 & 0xffffff | 0x6000000;
-            if (arg3) {
-                local_Cg->f07 = 50;
+    theFaceCount = *faces;
+    shift = 14 - modelWork->packet;
+    reader = (PsxShortVector *)((int)faces + 4);
+    primitive = (PsxPacket *)modelWork->textureBits;
+    for (i = 0; i < theFaceCount; i++, *(int *)&reader += 20) {
+        GteLoadVertices((ScratchCorners *)(points + *(u16 *)&reader->x), (TracedPoint *)(points + *(u16 *)&reader->y), (TracedPoint *)(points + *(u16 *)&reader->z));
+        GteTransformTriangle();
+        GteStoreFacing((int *)((int)modelWork + 28));
+        if (modelWork->triangleFacing > 0) {
+            GteStoreAverageDepth((int *)((int)modelWork + 36));
+            PsxDpqColour3((ColourBytes *)((int)reader + 8), (ColourBytes *)((int)reader + 12), (ColourBytes *)((int)reader + 16), blend, (ColourBytes *)((int)primitive + 4), (ColourBytes *)((int)primitive + 12), (ColourBytes *)((int)primitive + 20));
+            primitive->tag = primitive->tag & 0xffffff | 0x6000000;
+            if (blend) {
+                primitive->code = 50;
             } else {
-                local_Cg->f07 = 48;
+                primitive->code = 48;
             }
-            func_00669EEE(local_Cg);
+            DrawPsxPrimitive(primitive);
         }
     }
-    return (int *)local_8g;
+    return (int *)reader;
 }
 
-/* @draft 0x004E6A27 ff7 func_004E6A27 */
-void func_004E6A27(void)
+/* WHAT IT DOES: Directs Meteor Strike, in which Tifa jumps up with the target and throws it
+ *      down in flames.
+ * HOW: Frame 0 starts the task that moves both. The flames start at frame 45; the size, from
+ *      the target's radius, is 1900 at most. At frame 50 two blasts turning against each other
+ *      and a wave start where the target stood, and until frame 60 a ring follows at every
+ *      second frame, each higher than the one before. The camera shakes at the frames 49 to 56,
+ *      the hit is told at frame 55 and the task ends at frame 60.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E6A27 ff7 DirectMeteorStrikeTask */
+void DirectMeteorStrikeTask(void)
 {
-    S_004E6A27_m18 *local_18i;
-    S_004E6A27_m14 *local_14d;
-    int unused_10m[2];
-    P_00A21A58 *local_8f;
-    int local_4i;
+    MovingEffectTask *task;
+    MovingEffectTask *part;
+    int unused[2];
+    EffectScratchWork *work;
+    int value;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_18i = (S_004E6A27_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        local_8f = func_00660AC0(0);
-        if (!local_18i->f02) {
-            local_14d = (S_004E6A27_m14 *)(func_005BEBC0((int)func_004E77E5) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14d->f14 = local_18i->f14;
+        task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        work = (EffectScratchWork *)GetScratchpad(0);
+        if (!task->frame) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)MoveMeteorStrikeTask)];
+            part->valueC = task->valueC;
         }
-        if (local_18i->f02 == 9) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00B366B8), 21);
-        } else if (local_18i->f02 == 31) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00B366B8), 33);
+        if (task->frame == 9) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&tifaHandX), 21);
+        } else if (task->frame == 31) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&tifaHandX), 33);
         }
-        if (local_18i->f02 == 45) {
-            local_14d = (S_004E6A27_m14 *)(func_005BEBC0((int)func_004E754C) * 32 + (int)&D_00BECDC8[0].f00);
-            local_4i = D_00BD2828[local_18i->f14].f12 + 680;
-            if (local_4i > 0x76c) {
-                local_4i = 0x76c;
+        if (task->frame == 45) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMeteorStrikeFlameTask)];
+            value = battleActorStates[task->valueC].bodyRadius + 680;
+            if (value > 0x76c) {
+                value = 0x76c;
             }
-            local_18i->f0C = local_4i;
-            local_14d->f0C = local_4i;
-            local_14d->f14 = local_18i->f14;
-            local_14d->f18 = 5;
+            task->stepX = value;
+            part->stepX = value;
+            part->valueC = task->valueC;
+            part->valueD = 5;
         }
-        if (local_18i->f02 == 50) {
-            local_14d = (S_004E6A27_m14 *)(func_005BEBC0((int)func_004E731F) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_14d + 4) = *(Block8 *)&D_00B36680;
-            local_14d->f06 = 0;
-            local_14d->f0E = (local_18i->f0C << 12) / 900 / 3;
-            local_14d->f0C = local_14d->f0E;
-            local_14d->f10 = rand() % 0x1000;
-            local_14d->f12 = rand() % 180 + 262;
-            local_14d->f16 = 0;
-            local_14d->f18 = 18;
-            local_14d->f1A = 12;
-            local_14d = (S_004E6A27_m14 *)(func_005BEBC0((int)func_004E731F) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_14d + 4) = *(Block8 *)&D_00B36680;
-            local_14d->f06 = 0;
-            local_14d->f0E = (local_18i->f0C << 12) / 0x44c / 3;
-            local_14d->f0C = local_14d->f0E;
-            local_14d->f10 = rand() % 0x1000;
-            local_14d->f12 = -(rand() % 180 + 262);
-            local_14d->f16 = 64;
-            local_14d->f18 = 18;
-            local_14d->f1A = 12;
-            local_14d = (S_004E6A27_m14 *)(func_005BEBC0((int)func_004E7142) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_14d + 4) = *(Block8 *)&D_00B36680;
-            local_14d->f06 = 0;
-            local_14d->f0E = (local_18i->f0C << 12) / 0x46a / 3;
-            local_14d->f0C = local_14d->f0E;
-            local_14d->f18 = 18;
-            local_14d->f1A = 12;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00B36680), 250);
+        if (task->frame == 50) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMeteorStrikeBlastTask)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)&tifaTargetHomeX;
+            part->y = 0;
+            part->stepY = (task->stepX << 12) / 900 / 3;
+            part->stepX = part->stepY;
+            part->stepZ = rand() % 0x1000;
+            part->valueB = rand() % 180 + 262;
+            part->stepC = 0;
+            part->valueD = 18;
+            part->stepD = 12;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMeteorStrikeBlastTask)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)&tifaTargetHomeX;
+            part->y = 0;
+            part->stepY = (task->stepX << 12) / 0x44c / 3;
+            part->stepX = part->stepY;
+            part->stepZ = rand() % 0x1000;
+            part->valueB = -(rand() % 180 + 262);
+            part->stepC = 64;
+            part->valueD = 18;
+            part->stepD = 12;
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMeteorStrikeWaveTask)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)&tifaTargetHomeX;
+            part->y = 0;
+            part->stepY = (task->stepX << 12) / 0x46a / 3;
+            part->stepX = part->stepY;
+            part->valueD = 18;
+            part->stepD = 12;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&tifaTargetHomeX), 250);
         }
-        if (local_18i->f02 >= 50 && (local_18i->f02 <= 60 && local_18i->f02 & 1)) {
-            local_14d = (S_004E6A27_m14 *)(func_005BEBC0((int)func_004E6F5C) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14d->f04 = D_00B36680;
-            local_14d->f08 = D_00B36684;
-            local_4i = (local_18i->f02 - 50) * (rand() % 55 + 190) + 290;
-            local_14d->f06 = -(local_18i->f0C * local_4i / 800);
-            local_4i = rand() % 300 + (local_18i->f02 - 50) * (rand() % 25) + 220;
-            local_14d->f0E = (local_18i->f0C << 12) / local_4i / 4;
-            local_14d->f0C = local_14d->f0E;
-            local_14d->f12 = 5;
-            local_14d->f18 = 10;
-            local_14d->f1A = 4;
+        if (task->frame >= 50 && (task->frame <= 60 && task->frame & 1)) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMeteorStrikeRingTask)];
+            part->x = tifaTargetHomeX;
+            part->z = tifaTargetHomeZ;
+            value = (task->frame - 50) * (rand() % 55 + 190) + 290;
+            part->y = -(task->stepX * value / 800);
+            value = rand() % 300 + (task->frame - 50) * (rand() % 25) + 220;
+            part->stepY = (task->stepX << 12) / value / 4;
+            part->stepX = part->stepY;
+            part->valueB = 5;
+            part->valueD = 10;
+            part->stepD = 4;
         }
-        if (local_18i->f02 == 28 || local_18i->f02 == 58) {
-            func_005BE400(D_00B37CC8);
-            func_004E4DC1(1);
-            func_004E4DC1(0);
+        if (task->frame == 28 || task->frame == 58) {
+            StartFootDust(tifaActor);
+            StartTifaFootDust(1);
+            StartTifaFootDust(0);
         }
-        if (local_18i->f02 >= 49 && local_18i->f02 <= 56) {
-            D_00BEE208 = (local_18i->f02 & 1) * 250;
+        if (task->frame >= 49 && task->frame <= 56) {
+            cameraShakeY = (task->frame & 1) * 250;
         }
-        if (local_18i->f02 == 55) {
-            func_005C00C8(local_18i->f14);
+        if (task->frame == 55) {
+            ShowTargetHit(task->valueC);
         }
-        if (local_18i->f02 >= 60) {
-            D_00BEE208 = 0;
-            local_18i->f00 = 0xffff;
+        if (task->frame >= 60) {
+            cameraShakeY = 0;
+            task->state = 0xffff;
         }
-        local_18i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004E6F5C ff7 func_004E6F5C */
-void func_004E6F5C(void)
+/* WHAT IT DOES: Draws one of the rings that rise from the place where the target of Meteor
+ *      Strike came down.
+ * HOW: It grows by a step that loses a fifth each frame and fades to black at the end.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E6F5C ff7 DrawMeteorStrikeRingTask */
+void DrawMeteorStrikeRingTask(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004E6F5C_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    MovingEffectTask *effect;
+    s16 curAngles[2];
+    s16 turnAboutZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004E6F5C_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = 0;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f0C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(7, D_00B38BC4);
-    local_14p->f04 = 136;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= local_20g->f1A) {
-        local_14p->f0A = 0x1000 / (local_20g->f18 - local_20g->f1A) * (local_20g->f02 - local_20g->f1A);
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curAngles[0] = 0;
+    curAngles[1] = 0;
+    turnAboutZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curAngles, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    scaleZ = effect->stepX;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(7, tifaLimitDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (effect->frame >= effect->stepD) {
+        request->fade = 0x1000 / (effect->valueD - effect->stepD) * (effect->frame - effect->stepD);
     }
-    func_00662E1F(0, 0, 0);
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_14p, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_20g->f02 >= local_20g->f18) {
-        local_20g->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (effect->frame >= effect->valueD) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f0E -= local_20g->f0E / local_20g->f12;
-        local_20g->f02++;
+        effect->stepX += effect->stepY;
+        effect->stepY -= effect->stepY / effect->valueB;
+        effect->frame++;
     }
 }
 
-/* @draft 0x004E7142 ff7 func_004E7142 */
-void func_004E7142(void)
+/* WHAT IT DOES: Draws the wave on the ground when the target of Meteor Strike comes down.
+ * HOW: It grows by a step that loses a sixth each frame and gets darker at the end.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E7142 ff7 DrawMeteorStrikeWaveTask */
+void DrawMeteorStrikeWaveTask(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004E7142_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    MovingEffectTask *effect;
+    s16 curAngles[2];
+    s16 turnAboutZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004E7142_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = 0;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f0C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(8, D_00B38BC4);
-    local_14p->f04 = 8;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= local_20g->f1A) {
-        local_14p->f0A = 128 - 128 / (local_20g->f18 - local_20g->f1A) * (local_20g->f02 - local_20g->f1A);
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curAngles[0] = 0;
+    curAngles[1] = 0;
+    turnAboutZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curAngles, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    scaleZ = effect->stepX;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(8, tifaLimitDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (effect->frame >= effect->stepD) {
+        request->fade = 128 - 128 / (effect->valueD - effect->stepD) * (effect->frame - effect->stepD);
     }
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_14p, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_20g->f02 >= local_20g->f18) {
-        local_20g->f00 = 0xffff;
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (effect->frame >= effect->valueD) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f0E -= local_20g->f0E / 6;
-        local_20g->f02++;
+        effect->stepX += effect->stepY;
+        effect->stepY -= effect->stepY / 6;
+        effect->frame++;
     }
 }
 
-/* @draft 0x004E731F ff7 func_004E731F */
-void func_004E731F(void)
+/* WHAT IT DOES: Draws a turning blast where the target of Meteor Strike came down.
+ * HOW: It is a quarter higher than wide. The growth and the turning both lose a sixth each
+ *      frame; it gets darker at the end.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E731F ff7 DrawMeteorStrikeBlastTask */
+void DrawMeteorStrikeBlastTask(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004E731F_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    MovingEffectTask *effect;
+    s16 curAngles[2];
+    s16 turnAboutZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004E731F_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = local_20g->f10;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f0C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    local_Cj += local_20g->f0C >> 2;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(4, D_00B38BC4);
-    local_14p->f04 = 8;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = local_20g->f16;
-    if (local_20g->f02 >= local_20g->f1A) {
-        local_14p->f0A = 128 - 128 / (local_20g->f18 - local_20g->f1A) * (local_20g->f02 - local_20g->f1A);
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curAngles[0] = 0;
+    curAngles[1] = effect->stepZ;
+    turnAboutZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curAngles, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    scaleZ = effect->stepX;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    curScaleY += effect->stepX >> 2;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(4, tifaLimitDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = effect->stepC;
+    if (effect->frame >= effect->stepD) {
+        request->fade = 128 - 128 / (effect->valueD - effect->stepD) * (effect->frame - effect->stepD);
     }
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_14p, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_20g->f02 >= local_20g->f18) {
-        local_20g->f00 = 0xffff;
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (effect->frame >= effect->valueD) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f0E -= local_20g->f0E / 6;
-        local_20g->f10 += local_20g->f12;
-        local_20g->f12 -= local_20g->f12 / 6;
-        local_20g->f02++;
+        effect->stepX += effect->stepY;
+        effect->stepY -= effect->stepY / 6;
+        effect->stepZ += effect->valueB;
+        effect->valueB -= effect->valueB / 6;
+        effect->frame++;
     }
 }
 
-/* @draft 0x004E754C ff7 func_004E754C */
-void func_004E754C(void)
+/* WHAT IT DOES: Draws the flames round the target of Meteor Strike while it falls.
+ * HOW: The model points along the line to the place where the target comes down and stands two
+ *      thirds of its size ahead, lower than the target's place by the height of its body. Its
+ *      two rows of colours change each frame.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E754C ff7 DrawMeteorStrikeFlameTask */
+void DrawMeteorStrikeFlameTask(void)
 {
-    int local_94h[4];
-    int local_84i[2];
-    int local_7Cj[2];
-    S_004E754C_m74 *local_74h;
-    s16 local_70h[2];
-    s16 local_6Ch;
-    int local_68f;
-    int local_64c;
-    int local_60d;
-    int unused_5Ca[3];
-    int local_50a;
-    s16 local_4C[2];
-    s16 local_48o;
-    int local_44p[8];
-    int local_24a[4];
-    S_005D1B14_8 *local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    MovingEffectTask *effect;
+    s16 ownTargetPlace[2];
+    s16 targetPlaceZ;
+    int myDirectionX;
+    int directionY;
+    int wayZ;
+    int spare[3];
+    int angle;
+    s16 thisTurns[2];
+    s16 angleZValue;
+    int otherMatrixNow[8];
+    int turnAxis[4];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_74h = (S_004E754C_m74 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)local_70h = *(Block8 *)((char *)D_00BD2828 + local_74h->f14 * 6892 + 358);
-    local_68f = D_00B36680 - D_00BD2828[local_74h->f14].f166;
-    local_64c = D_00B36682 - D_00BD2828[local_74h->f14].f168;
-    local_60d = D_00B36684 - D_00BD2828[local_74h->f14].f16A;
-    func_00663370((P_00A21A58 *)(int)&local_68f, (P_00A21A58 *)(int)&local_68f);
-    local_50a = func_005D31B0((P_00A97BB4 *)D_00831250, (P_00A97BB4 *)(int)&local_68f, (P_00A21A58 *)(int)local_24a);
-    func_005D3261(local_50a, (S_005D3261_C *)(int)local_44p, (S_005D3261_10 *)(int)local_24a);
-    local_50a = local_74h->f0C / 3 * 2;
-    local_4C[0] = 0;
-    local_4C[1] = 0;
-    local_48o = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_4C, (S_00663133_8 *)(int)local_94h);
-    *(int *)((char *)local_84i + 2) = local_70h[0] + (local_50a * local_68f >> 12);
-    *(int *)((char *)local_84i + 6) = local_70h[1] + (local_50a * local_64c >> 12) - D_00B37D2A + D_00B37D42;
-    *(int *)((char *)local_7Cj + 2) = local_6Ch + (local_50a * local_60d >> 12);
-    func_00661BF4((S_005D2B8F_C *)(int)local_44p, (S_00660E0B_8 *)(int)local_94h);
-    local_8i = (local_74h->f0C << 12) / 840;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_94h, (P_00A97BB4 *)(int)&local_10o);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_94h, (S_00660E0B_8 *)(int)local_94h);
-    func_00663133((S_00663133_8 *)(int)local_94h);
-    func_006631C7((S_00660E0B_8 *)(int)local_94h);
-    local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14n->f00 = func_00688905(6, D_00B38BC4);
-    local_14n->f04 = 8;
-    local_14n->f08 = 0;
-    local_14n->f0A = 128;
-    local_14n->f0C = 32;
-    local_14n->f0E = (local_74h->f02 & 1) * 64;
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_14n, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_74h->f02 >= local_74h->f18) {
-        local_74h->f00 = 0xffff;
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    *(Block8 *)ownTargetPlace = *(Block8 *)((char *)battleActorStates + effect->valueC * 6892 + 358);
+    myDirectionX = tifaTargetHomeX - battleActorStates[effect->valueC].x;
+    directionY = tifaTargetHomeY - battleActorStates[effect->valueC].y;
+    wayZ = tifaTargetHomeZ - battleActorStates[effect->valueC].z;
+    PsxVectorNormal((EffectScratchWork *)&myDirectionX, (EffectScratchWork *)&myDirectionX);
+    angle = AngleBetweenVectors((ScaleWork *)meteorStrikeFlameAxis, (ScaleWork *)&myDirectionX, (EffectScratchWork *)turnAxis);
+    BuildAxisAngleMatrix(angle, (PsxMatrix *)otherMatrixNow, (EffectScratchWork *)turnAxis);
+    angle = effect->stepX / 3 * 2;
+    thisTurns[0] = 0;
+    thisTurns[1] = 0;
+    angleZValue = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurns, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = ownTargetPlace[0] + (angle * myDirectionX >> 12);
+    *(int *)((char *)shiftXY + 6) = ownTargetPlace[1] + (angle * directionY >> 12) - tifaGripY + meteorStrikeBodyBottom;
+    *(int *)((char *)moveZ + 2) = targetPlaceZ + (angle * wayZ >> 12);
+    PsxMulMatrix2((PsxMatrix *)otherMatrixNow, (PsxMatrixNode *)turnMatrix);
+    scaleZ = (effect->stepX << 12) / 840;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(6, tifaLimitDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = (effect->frame & 1) * 64;
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (effect->frame >= effect->valueD) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_74h->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x004E77E5 ff7 func_004E77E5 */
-void func_004E77E5(void)
+/* WHAT IT DOES: Moves Tifa and the target through Meteor Strike: she lifts it, jumps, and
+ *      throws it to the ground.
+ * HOW: The first frame measures how high and low the target and the other actors on the same
+ *      spot reach, notes their places and takes their shadows and cursors away. Tifa rises by
+ *      840 a frame at the frames 31 to 35 and sinks by 466 at 48 to 56. The target hangs at her
+ *      hand from frame 8 and turns with her from frame 19. From frame 45 it falls in five steps
+ *      back to its place, upside down, and then spins on the ground, slower and slower. At
+ *      frame 60 all are put back.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E77E5 ff7 MoveMeteorStrikeTask */
+void MoveMeteorStrikeTask(void)
 {
-    S_004E77E5_m20 *local_20h;
-    int unused_1C;
-    int local_18e;
-    int local_14p;
-    s16 local_10o[2];
-    s16 local_Cl[6];
+    ShownEffectTask *task;
+    int notUsed;
+    int theCompanion;
+    int i;
+    s16 place[2];
+    s16 placeZ[6];
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20h = (S_004E77E5_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (!local_20h->f02) {
-            func_004E80D5(local_20h->f14, &D_00B37D2A, &D_00B37D42);
-            *(Block8 *)&D_00B36D98 = *(Block8 *)((char *)D_00BD2828 + D_00B37CC8 * 6892 + 358);
-            local_20h->f10 = 840;
-            local_20h->f12 = 466;
-            *(Block8 *)&D_00B36680 = *(Block8 *)((char *)D_00BD2828 + local_20h->f14 * 6892 + 358);
-            *(Block8 *)D_00B36688 = *(Block8 *)((char *)D_00BD2828 + local_20h->f14 * 6892 + 350);
-            D_00B37D24 = D_00BD2828[local_20h->f14].f25;
-            D_00BD2828[local_20h->f14].f25 |= 0x11;
-            local_14p = 0;
-            for (D_00B36D90 = 0; local_14p < 10; local_14p++) {
-                if (local_14p == local_20h->f14) {
+        task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        if (!task->frame) {
+            MeasureActorHeight(task->valueC, &tifaGripY, &meteorStrikeBodyBottom);
+            *(Block8 *)&tifaPlaceX = *(Block8 *)((char *)battleActorStates + tifaActor * 6892 + 358);
+            task->stepZ = 840;
+            task->valueB = 466;
+            *(Block8 *)&tifaTargetHomeX = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358);
+            *(Block8 *)tifaTargetHomeTurn = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 350);
+            tifaTargetFlags = battleActorStates[task->valueC].displayFlags;
+            battleActorStates[task->valueC].displayFlags |= 0x11;
+            i = 0;
+            for (tifaCompanionCount = 0; i < 10; i++) {
+                if (i == task->valueC) {
                     continue;
                 }
-                if (D_00BD2828[local_14p].f166 != D_00B36680) {
+                if (battleActorStates[i].x != tifaTargetHomeX) {
                     continue;
                 }
-                if (D_00BD2828[local_14p].f16A != D_00B36684) {
+                if (battleActorStates[i].z != tifaTargetHomeZ) {
                     continue;
                 }
-                D_00B37D18[local_14p] = D_00BD2828[local_14p].f25;
-                D_00BD2828[local_14p].f25 |= 0x11;
-                D_00B37CD8[D_00B36D90] = local_14p;
-                D_00B36D90++;
+                tifaCompanionFlags[i] = battleActorStates[i].displayFlags;
+                battleActorStates[i].displayFlags |= 0x11;
+                tifaCompanions[tifaCompanionCount] = i;
+                tifaCompanionCount++;
             }
-            for (local_14p = 0; local_14p < D_00B36D90; local_14p++) {
-                func_004E80D5(D_00B37CD8[local_14p], (s16 *)(int)local_10o, (s16 *)(int)local_Cl);
-                if (local_10o[0] < D_00B37D2A) {
-                    D_00B37D2A = local_10o[0];
+            for (i = 0; i < tifaCompanionCount; i++) {
+                MeasureActorHeight(tifaCompanions[i], place, placeZ);
+                if (place[0] < tifaGripY) {
+                    tifaGripY = place[0];
                 }
-                if (local_Cl[0] > D_00B37D42) {
-                    D_00B37D42 = local_Cl[0];
+                if (placeZ[0] > meteorStrikeBodyBottom) {
+                    meteorStrikeBodyBottom = placeZ[0];
                 }
             }
-            local_20h->f02++;
+            task->frame++;
         } else {
-            local_10o[0] = 0;
-            local_10o[1] = 0;
-            local_Cl[0] = 0xff9c;
-            func_004E2361(D_00B37CC8, 32, (P_009E5084 *)(int)local_10o, (P_00BADF18 *)&D_00B366B8);
-            if (local_20h->f02 < 31) {
-            } else if (local_20h->f02 < 36) {
-                D_00BD2828[D_00B37CC8].f168 -= local_20h->f10;
-                D_00B366BA -= local_20h->f10;
-            } else if (local_20h->f02 < 48) {
-            } else if (local_20h->f02 < 57) {
-                D_00BD2828[D_00B37CC8].f168 += local_20h->f12;
+            place[0] = 0;
+            place[1] = 0;
+            placeZ[0] = 0xff9c;
+            GetTifaBonePoint(tifaActor, 32, (EffectScratchVector *)place, (PointWork *)&tifaHandX);
+            if (task->frame < 31) {
+            } else if (task->frame < 36) {
+                battleActorStates[tifaActor].y -= task->stepZ;
+                tifaHandY -= task->stepZ;
+            } else if (task->frame < 48) {
+            } else if (task->frame < 57) {
+                battleActorStates[tifaActor].y += task->valueB;
             }
-            if (local_20h->f02 < 8) {
-            } else if (local_20h->f02 < 19) {
-                *(Block8 *)((char *)D_00BD2828 + local_20h->f14 * 6892 + 358) = *(Block8 *)&D_00B366B8;
-                D_00BD2828[local_20h->f14].f168 -= -D_00B36682 + D_00B37D42;
-            } else if (local_20h->f02 <= 44) {
-                *(Block8 *)((char *)D_00BD2828 + local_20h->f14 * 6892 + 358) = *(Block8 *)&D_00B366B8;
-                D_00BD2828[local_20h->f14].f168 -= -D_00B36682 + D_00B37D42;
-                D_00BD2828[local_20h->f14].f160 = func_0042937D(D_00B37CC8);
-                if (local_20h->f02 == 30) {
-                    D_00BD2828[local_20h->f14].f168 -= local_20h->f10;
+            if (task->frame < 8) {
+            } else if (task->frame < 19) {
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358) = *(Block8 *)&tifaHandX;
+                battleActorStates[task->valueC].y -= -tifaTargetHomeY + meteorStrikeBodyBottom;
+            } else if (task->frame <= 44) {
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358) = *(Block8 *)&tifaHandX;
+                battleActorStates[task->valueC].y -= -tifaTargetHomeY + meteorStrikeBodyBottom;
+                battleActorStates[task->valueC].turnY = GetWeaponFrameAngle(tifaActor);
+                if (task->frame == 30) {
+                    battleActorStates[task->valueC].y -= task->stepZ;
                 }
-                if (local_20h->f02 == 44) {
-                    *(Block8 *)((char *)local_20h + 4) = *(Block8 *)((char *)D_00BD2828 + local_20h->f14 * 6892 + 358);
-                    local_20h->f06 -= D_00B37D42;
-                    D_00B38248 = (D_00B36680 - D_00BD2828[local_20h->f14].f166) / 5;
-                    D_00B3824A = -D_00BD2828[local_20h->f14].f168 / 5;
-                    D_00B3824C = (D_00B36684 - D_00BD2828[local_20h->f14].f16A) / 5;
+                if (task->frame == 44) {
+                    *(Block8 *)((char *)task + 4) = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358);
+                    task->y -= meteorStrikeBodyBottom;
+                    tifaCarryX = (tifaTargetHomeX - battleActorStates[task->valueC].x) / 5;
+                    tifaCarryY = -battleActorStates[task->valueC].y / 5;
+                    tifaCarryZ = (tifaTargetHomeZ - battleActorStates[task->valueC].z) / 5;
                 }
-            } else if (local_20h->f02 < 50) {
-                local_20h->f04 += D_00B38248;
-                local_20h->f06 += D_00B3824A;
-                local_20h->f08 += D_00B3824C;
-                *(Block8 *)((char *)D_00BD2828 + local_20h->f14 * 6892 + 358) = *(Block8 *)((char *)local_20h + 4);
-                D_00BD2828[local_20h->f14].f168 += D_00B37D2A + D_00B37D42;
-                D_00BD2828[local_20h->f14].f15E = 0x800;
+            } else if (task->frame < 50) {
+                task->x += tifaCarryX;
+                task->y += tifaCarryY;
+                task->z += tifaCarryZ;
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358) = *(Block8 *)((char *)task + 4);
+                battleActorStates[task->valueC].y += tifaGripY + meteorStrikeBodyBottom;
+                battleActorStates[task->valueC].turnX = 0x800;
             } else {
-                *(Block8 *)((char *)D_00BD2828 + local_20h->f14 * 6892 + 358) = *(Block8 *)&D_00B36680;
-                D_00BD2828[local_20h->f14].f168 = D_00B37D2A;
-                D_00BD2828[local_20h->f14].f15E = 0x800;
-                D_00BD2828[local_20h->f14].f160 += (60 - local_20h->f02) * 128;
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358) = *(Block8 *)&tifaTargetHomeX;
+                battleActorStates[task->valueC].y = tifaGripY;
+                battleActorStates[task->valueC].turnX = 0x800;
+                battleActorStates[task->valueC].turnY += (60 - task->frame) * 128;
             }
-            for (local_14p = 0; local_14p < D_00B36D90; local_14p++) {
-                *(Block8 *)((char *)D_00BD2828 + D_00B37CD8[local_14p] * 6892 + 358) = *(Block8 *)((char *)D_00BD2828 + local_20h->f14 * 6892 + 358);
-                *(Block8 *)((char *)D_00BD2828 + D_00B37CD8[local_14p] * 6892 + 350) = *(Block8 *)((char *)D_00BD2828 + local_20h->f14 * 6892 + 350);
+            for (i = 0; i < tifaCompanionCount; i++) {
+                *(Block8 *)((char *)battleActorStates + tifaCompanions[i] * 6892 + 358) = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358);
+                *(Block8 *)((char *)battleActorStates + tifaCompanions[i] * 6892 + 350) = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 350);
             }
-            if (local_20h->f02 >= 60) {
-                D_00BD2828[D_00B37CC8].f168 = D_00B36D9A;
-                *(Block8 *)((char *)D_00BD2828 + local_20h->f14 * 6892 + 358) = *(Block8 *)&D_00B36680;
-                *(Block8 *)((char *)D_00BD2828 + local_20h->f14 * 6892 + 350) = *(Block8 *)D_00B36688;
-                if (!(D_00B37D24 & 0x10)) {
-                    D_00BD2828[local_20h->f14].f25 &= 0xef;
+            if (task->frame >= 60) {
+                battleActorStates[tifaActor].y = tifaPlaceY;
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358) = *(Block8 *)&tifaTargetHomeX;
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 350) = *(Block8 *)tifaTargetHomeTurn;
+                if (!(tifaTargetFlags & 0x10)) {
+                    battleActorStates[task->valueC].displayFlags &= 0xef;
                 }
-                if (!(D_00B37D24 & 1)) {
-                    D_00BD2828[local_20h->f14].f25 &= 0xfe;
+                if (!(tifaTargetFlags & 1)) {
+                    battleActorStates[task->valueC].displayFlags &= 0xfe;
                 }
-                for (local_14p = 0; local_14p < D_00B36D90; local_14p++) {
-                    local_18e = D_00B37CD8[local_14p];
-                    *(Block8 *)((char *)D_00BD2828 + local_18e * 6892 + 358) = *(Block8 *)&D_00B36680;
-                    *(Block8 *)((char *)D_00BD2828 + local_18e * 6892 + 350) = *(Block8 *)D_00B36688;
-                    if (!(D_00B37D18[local_18e] & 0x10)) {
-                        D_00BD2828[local_18e].f25 &= 0xef;
+                for (i = 0; i < tifaCompanionCount; i++) {
+                    theCompanion = tifaCompanions[i];
+                    *(Block8 *)((char *)battleActorStates + theCompanion * 6892 + 358) = *(Block8 *)&tifaTargetHomeX;
+                    *(Block8 *)((char *)battleActorStates + theCompanion * 6892 + 350) = *(Block8 *)tifaTargetHomeTurn;
+                    if (!(tifaCompanionFlags[theCompanion] & 0x10)) {
+                        battleActorStates[theCompanion].displayFlags &= 0xef;
                     }
-                    if (!(D_00B37D18[local_18e] & 1)) {
-                        D_00BD2828[local_18e].f25 &= 0xfe;
+                    if (!(tifaCompanionFlags[theCompanion] & 1)) {
+                        battleActorStates[theCompanion].displayFlags &= 0xfe;
                     }
                 }
-                local_20h->f00 = 0xffff;
+                task->state = 0xffff;
             }
-            local_20h->f02++;
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x004E80D5 ff7 func_004E80D5 */
-void func_004E80D5(s16 arg0, s16 *arg1, s16 *arg2)
+/* WHAT IT DOES: Finds the highest and the lowest point of an actor's body.
+ * HOW: Looks at the place of every body part. Up is negative, so the top is the smallest value.
+ * Entry: the actor; where the top goes; where the bottom goes.
+ * Exit: nothing; both heights are set. */
+/* @implements 0x004E80D5 ff7 MeasureActorHeight */
+void MeasureActorHeight(s16 actor, s16 *topResult, s16 *bottomResult)
 {
-    int local_14i;
-    int local_10e;
-    int local_Ch;
-    s16 local_8i[4];
+    int bottom;
+    int index;
+    int top;
+    s16 place[4];
 
-    local_Ch = 0x7fff;
-    local_14i = -0x8000;
-    for (local_10e = 0; local_10e < D_00BD2828[arg0].f10; local_10e++) {
-        func_005D2D70(arg0, local_10e, (P_00BADF18 *)(int)local_8i);
-        if (local_8i[1] < local_Ch) {
-            local_Ch = local_8i[1];
+    top = 0x7fff;
+    bottom = -0x8000;
+    for (index = 0; index < battleActorStates[actor].partCount; index++) {
+        GetActorBonePosition(actor, index, (PointWork *)place);
+        if (place[1] < top) {
+            top = place[1];
         }
-        if (local_8i[1] > local_14i) {
-            local_14i = local_8i[1];
+        if (place[1] > bottom) {
+            bottom = place[1];
         }
     }
-    *arg1 = local_Ch;
-    *arg2 = local_14i;
+    *topResult = top;
+    *bottomResult = bottom;
 }
 
-/* WHAT IT DOES: Directs the effect: it starts the parts of it by frame number.
- * HOW: A list of tests on the frame number of the slot. Frames 12 to 61 start sparks round the
- *      hand, 68 sizes the wave to the target and sets the flag 2 of the ten records D_00BE3A70,
- *      68 to 70 throw rays, 82 clears the flag, and 84 to 86 move the unit toward the target.
- *      Each empty if (0) is a test the compiler left out: no code of it is left, only a gap in
- *      the order the registers are used.
- * Entry: the task slot of the running effect (D_00BE3A68).
- * Exit: nothing. */
-/* @implements 0x004E8160 ff7 func_004E8160 */
-void func_004E8160(void)
+/* WHAT IT DOES: Directs Final Heaven: Tifa gathers light in her fist, rushes at the target and
+ *      blows it up.
+ * HOW: A list of tests on the frame number of the slot. A ball of light starts at frame 0.
+ *      Frames 12 to 61 start up to six streaks each that fly into the hand, as long as fewer
+ *      than 90 tasks run. Frame 68 sizes the blast to the target, sets the flag 2 of the ten
+ *      records actorLooks, copies the ground under the target into a texture and sends message
+ *      7; 68 to 70 throw rays, 82 clears the flag and starts a trail, and 84 to 86 move Tifa
+ *      towards the target. The flash comes at frame 85, and at 89 the blast, three rings and
+ *      the target's flight, with twelve rocks a frame until 94. The camera shakes at the frames
+ *      85 to 94. The stage is dark up to frame 117, and at 125 the camera and the texture are
+ *      given back. Each empty if (0) is a test the compiler left out: no code of it is left,
+ *      only a gap in the order the registers are used.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E8160 ff7 DirectFinalHeavenTask */
+void DirectFinalHeavenTask(void)
 {
-    int local_80i[8];
-    S_004E8160_m60 *local_60j;
-    S_004E8160_m5C *local_5Cm;
-    S_004E8160_m58 *local_58;
-    int local_54h;
-    int local_50h;
-    int local_4Ch;
-    int local_48f;
-    int local_44f;
-    int local_40;
-    int unused_3Cb;
-    int local_38d;
-    int local_34b;
-    P_00A21A58 *local_30b;
-    int local_2Cf;
-    s16 local_28p[2];
-    s16 local_24p;
-    s16 local_20a[2];
-    s16 local_1Ca[2];
-    int local_18n;
-    int local_14o;
-    int local_10l;
-    int unused_Co;
-    S_004FAA1C_m14 *local_8i;
-    s16 local_4i;
+    int turnMatrix[8];
+    MovingEffectTask *curTask;
+    MovingEffectTask *spawned;
+    MovingEffectTask *child;
+    int sizeFactor;
+    int myRockSize;
+    int rock;
+    int directionX;
+    int myDirectionY;
+    int ownRayZ;
+    int notUsed;
+    int range;
+    int ownAmount;
+    EffectScratchWork *theWork;
+    int i;
+    s16 handOffsetBuffer[2];
+    s16 handOffsetZ;
+    s16 area[2];
+    s16 groundSizeNow[2];
+    int openX;
+    int sideY;
+    int ownSideZ;
+    int unused;
+    ImpactRecord *note;
+    s16 darkness;
 
-    local_28p[0] = 0;
-    local_28p[1] = 0;
-    local_24p = 0xff4c;
-    func_004E2361(D_00B37CC8, 32, (P_009E5084 *)(int)local_28p, (P_00BADF18 *)&D_00B366B8);
-    if (D_00DB2454) {
+    handOffsetBuffer[0] = 0;
+    handOffsetBuffer[1] = 0;
+    handOffsetZ = 0xff4c;
+    GetTifaBonePoint(tifaActor, 32, (EffectScratchVector *)handOffsetBuffer, (PointWork *)&tifaHandX);
+    if (battlePaused) {
         return;
     }
-    local_60j = (S_004E8160_m60 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_30b = func_00660AC0(0);
-    if (!local_60j->f02) {
-        local_5Cm = (S_004E8160_m5C *)(func_005BEBC0((int)func_004EA445) * 32 + (int)&D_00BECDC8[0].f00);
-        local_5Cm->f0C = 0;
-        local_5Cm->f0E = 150;
-        local_5Cm->f10 = 0;
-        func_004E1B95(32, 0x400);
+    curTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    theWork = (EffectScratchWork *)GetScratchpad(0);
+    if (!curTask->frame) {
+        spawned = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFinalHeavenBallTask)];
+        spawned->stepX = 0;
+        spawned->stepY = 150;
+        spawned->stepZ = 0;
+        MakeTifaCirclePoints(32, 0x400);
     }
-    if (local_60j->f02 == 12) {
-        func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00B366B8), 577);
+    if (curTask->frame == 12) {
+        PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&tifaHandX), 577);
     }
-    if (local_60j->f02 >= 12 && local_60j->f02 <= 61) {
-        local_38d = local_60j->f02 >> 2;
-        if (local_38d > 8) {
-            local_38d = 8;
+    if (curTask->frame >= 12 && curTask->frame <= 61) {
+        range = curTask->frame >> 2;
+        if (range > 8) {
+            range = 8;
         }
-        for (local_2Cf = 0; local_2Cf < 6; local_2Cf++) {
-            if (D_00BF756C >= 90) {
+        for (i = 0; i < 6; i++) {
+            if (effectTaskCount >= 90) {
                 break;
             }
-            local_5Cm = (S_004E8160_m5C *)(func_005BEBC0((int)func_004EA610) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_5Cm + 4) = *(Block8 *)&D_00B366B8;
-            local_48f = rand() % 0x1000 - 0x800;
-            local_44f = rand() % 0x1000 - 0x800;
-            local_40 = rand() % 0x1000 - 0x800;
-            func_00663370((P_00A21A58 *)(int)&local_48f, (P_00A21A58 *)(int)&local_48f);
-            local_34b = local_60j->f02 * 9 + rand() % 240 + 350;
-            local_5Cm->f04 += local_34b * local_48f >> 12;
-            local_5Cm->f06 += local_34b * local_44f >> 12;
-            local_5Cm->f08 += local_34b * local_40 >> 12;
-            local_5Cm->f0C = rand() % 100 + 210;
-            local_5Cm->f0E = (local_60j->f02 >> 1) + rand() % 16 + 16;
-            local_5Cm->f10 = (local_60j->f02 >> 1) + rand() % 26 + 22;
-            local_5Cm->f12 = (local_60j->f02 >> 1) + rand() % 56 + 10;
-            local_5Cm->f1A = 0x2710;
-            local_5Cm->f18 = 0x2710;
+            spawned = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFinalHeavenStreakTask)];
+            *(Block8 *)((char *)spawned + 4) = *(Block8 *)&tifaHandX;
+            directionX = rand() % 0x1000 - 0x800;
+            myDirectionY = rand() % 0x1000 - 0x800;
+            ownRayZ = rand() % 0x1000 - 0x800;
+            PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+            ownAmount = curTask->frame * 9 + rand() % 240 + 350;
+            spawned->x += ownAmount * directionX >> 12;
+            spawned->y += ownAmount * myDirectionY >> 12;
+            spawned->z += ownAmount * ownRayZ >> 12;
+            spawned->stepX = rand() % 100 + 210;
+            spawned->stepY = (curTask->frame >> 1) + rand() % 16 + 16;
+            spawned->stepZ = (curTask->frame >> 1) + rand() % 26 + 22;
+            spawned->valueB = (curTask->frame >> 1) + rand() % 56 + 10;
+            spawned->stepD = 0x2710;
+            spawned->valueD = 0x2710;
         }
     }
-    if (local_60j->f02 == 68) {
-        for (local_2Cf = 0; local_2Cf < 10; local_2Cf++) {
-            D_00BE3A70[local_2Cf].f0C |= 2;
+    if (curTask->frame == 68) {
+        for (i = 0; i < 10; i++) {
+            actorLooks[i].flags |= 2;
         }
-        func_005D2D70(local_60j->f14, D_00BD2828[local_60j->f14].f2B, (P_00BADF18 *)((int)local_60j + 4));
-        local_2Cf = D_00BD2828[local_60j->f14].f12 + 300;
-        if (local_2Cf < 1000) {
-            local_2Cf = 1000;
+        GetActorBonePosition(curTask->valueC, battleActorStates[curTask->valueC].centerPart, (PointWork *)((int)curTask + 4));
+        i = battleActorStates[curTask->valueC].bodyRadius + 300;
+        if (i < 1000) {
+            i = 1000;
         }
-        if (local_2Cf > 0x76c) {
-            local_2Cf = 0x76c;
+        if (i > 0x76c) {
+            i = 0x76c;
         }
-        local_60j->f0C = local_2Cf + (local_2Cf >> 1);
-        local_20a[0] = local_60j->f04;
-        local_20a[1] = local_60j->f08;
-        local_1Ca[1] = local_2Cf * 2;
-        local_1Ca[0] = local_1Ca[1];
-        func_004E8FEA((S_004E8FEA_8 *)(int)local_20a, (S_004E8FEA_C *)D_00831270);
-        func_005D2D70(D_00B37CC8, D_00BD2828[D_00B37CC8].f2B, (P_00BADF18 *)&D_00B36D98);
-        D_00B38250 = (local_60j->f04 - D_00B36D98) / 3;
-        D_00B38254 = (local_60j->f08 - D_00B36D9C) / 3;
-        local_8i = func_005BFA10(7);
-        local_8i->f10 = 26;
-        local_8i->f0C = 0;
+        curTask->stepX = i + (i >> 1);
+        area[0] = curTask->x;
+        area[1] = curTask->z;
+        groundSizeNow[1] = i * 2;
+        groundSizeNow[0] = groundSizeNow[1];
+        CopyFinalHeavenGround((PsxShortVector *)area, (FinalHeavenGroundPicture *)finalHeavenGroundRect);
+        GetActorBonePosition(tifaActor, battleActorStates[tifaActor].centerPart, (PointWork *)&tifaPlaceX);
+        finalHeavenRushX = (curTask->x - tifaPlaceX) / 3;
+        finalHeavenRushZ = (curTask->z - tifaPlaceZ) / 3;
+        note = NewEffectMessage(7);
+        note->angle = 26;
+        note->pattern = 0;
     }
-    if (local_60j->f02 >= 68 && local_60j->f02 <= 70) {
-        *(int *)&D_00B37BA0 = *(int *)&D_00B366B8;
-        *(int *)&D_00B37BA4 = *(int *)&D_00B366BC;
-        for (local_2Cf = 0; local_2Cf < 7; local_2Cf++) {
-            local_58 = (S_004E8160_m58 *)(func_005BEBC0((int)func_004E39B4) * 32 + (int)&D_00BECDC8[0].f00);
-            local_58->f1C = 10;
-            local_58->f1E = 1;
-            local_48f = rand() % 0x1000 - 0x800;
-            local_44f = rand() % 0x1000 - 0x800;
-            local_40 = rand() % 0x1000 - 0x800;
-            func_00663370((P_00A21A58 *)(int)&local_48f, (P_00A21A58 *)(int)&local_48f);
-            local_58->f04 = local_48f;
-            local_58->f06 = local_44f;
-            local_58->f08 = local_40;
-            local_58->f0A = rand() % 96 + 126;
-            local_58->f16 = (rand() % 300 + 1000) / local_58->f1C;
-            local_58->f14 = local_58->f16;
-            local_58->f18 = 0x1194;
-            local_58->f1A = 0;
-            local_18n = -local_44f - local_40;
-            local_14o = local_48f - local_40;
-            local_10l = local_48f + local_44f;
-            func_00663370((P_00A21A58 *)(int)&local_18n, (P_00A21A58 *)(int)&local_18n);
-            local_34b = rand() % 0x1000;
-            func_005D3261(local_34b, (S_005D3261_C *)(int)local_80i, (S_005D3261_10 *)(int)&local_48f);
-            func_00661763((S_005D2B8F_C *)(int)local_80i, (P_00A21A58 *)(int)&local_18n, (S_00661763_10 *)(int)&local_18n);
-            local_58->f0C = local_18n;
-            local_58->f0E = local_14o;
-            local_58->f10 = local_10l;
+    if (curTask->frame >= 68 && curTask->frame <= 70) {
+        *(int *)&tifaHitX = *(int *)&tifaHandX;
+        *(int *)&tifaHitZ = *(int *)&tifaHandZ;
+        for (i = 0; i < 7; i++) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTifaRayTask)];
+            child->target = 10;
+            child->otherActor = 1;
+            directionX = rand() % 0x1000 - 0x800;
+            myDirectionY = rand() % 0x1000 - 0x800;
+            ownRayZ = rand() % 0x1000 - 0x800;
+            PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+            child->x = directionX;
+            child->y = myDirectionY;
+            child->z = ownRayZ;
+            child->valueA = rand() % 96 + 126;
+            child->stepC = (rand() % 300 + 1000) / child->target;
+            child->valueC = child->stepC;
+            child->valueD = 0x1194;
+            child->stepD = 0;
+            openX = -myDirectionY - ownRayZ;
+            sideY = directionX - ownRayZ;
+            ownSideZ = directionX + myDirectionY;
+            PsxVectorNormal((EffectScratchWork *)&openX, (EffectScratchWork *)&openX);
+            ownAmount = rand() % 0x1000;
+            BuildAxisAngleMatrix(ownAmount, (PsxMatrix *)turnMatrix, (EffectScratchWork *)&directionX);
+            PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)&openX, (EffectScratchWork *)&openX);
+            child->stepX = openX;
+            child->stepY = sideY;
+            child->stepZ = ownSideZ;
         }
     }
     if (0) {
@@ -2584,724 +2901,786 @@ void func_004E8160(void)
     if (0) {
         /* left out by the compiler */
     }
-    if (local_60j->f02 == 82) {
-        for (local_2Cf = 0; local_2Cf < 10; local_2Cf++) {
-            D_00BE3A70[local_2Cf].f0C &= 0xfffd;
+    if (curTask->frame == 82) {
+        for (i = 0; i < 10; i++) {
+            actorLooks[i].flags &= 0xfffd;
         }
     }
-    if (local_60j->f02 == 85) {
-        local_5Cm = (S_004E8160_m5C *)(func_005BEBC0((int)func_004E9202) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_5Cm + 4) = *(Block8 *)((char *)local_60j + 4);
-        local_5Cm->f0C = (local_60j->f0C * 3 << 12) / 1000;
+    if (curTask->frame == 85) {
+        spawned = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFinalHeavenFlashTask)];
+        *(Block8 *)((char *)spawned + 4) = *(Block8 *)((char *)curTask + 4);
+        spawned->stepX = (curTask->stepX * 3 << 12) / 1000;
     }
-    if (local_60j->f02 == 89) {
-        local_5Cm = (S_004E8160_m5C *)(func_005BEBC0((int)func_004EA264) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_5Cm + 4) = *(Block8 *)((char *)local_60j + 4);
-        local_5Cm->f06 = 0;
-        local_5Cm->f0E = (local_60j->f0C << 12) / 0x596 / 3;
-        local_5Cm->f0C = local_5Cm->f0E;
-        local_5Cm->f10 = rand() % 0x1000;
-        local_5Cm->f18 = 18;
-        local_5Cm->f1A = 12;
-        for (local_2Cf = 0; local_2Cf < 3; local_2Cf++) {
-            local_38d = rand() % 100;
-            local_34b = local_60j->f0C + 100 + local_2Cf * (local_38d + 100) + rand() % 200;
-            local_5Cm = (S_004E8160_m5C *)(func_005BEBC0((int)func_004EA062) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_5Cm + 4) = *(Block8 *)((char *)local_60j + 4);
-            local_5Cm->f06 = -(local_2Cf * (local_38d * 4 + 700) + rand() % 650 + 500);
-            local_5Cm->f0A = 0x8f5;
-            local_5Cm->f0E = (local_34b << 12) / 0x4e2 / 3;
-            local_5Cm->f0C = local_5Cm->f0E;
-            local_5Cm->f10 = rand() % 0x1000;
-            local_5Cm->f12 = rand() % 64 + 46;
-            local_5Cm->f18 = 18;
-            local_5Cm->f1A = 12;
+    if (curTask->frame == 89) {
+        spawned = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFinalHeavenBlastTask)];
+        *(Block8 *)((char *)spawned + 4) = *(Block8 *)((char *)curTask + 4);
+        spawned->y = 0;
+        spawned->stepY = (curTask->stepX << 12) / 0x596 / 3;
+        spawned->stepX = spawned->stepY;
+        spawned->stepZ = rand() % 0x1000;
+        spawned->valueD = 18;
+        spawned->stepD = 12;
+        for (i = 0; i < 3; i++) {
+            range = rand() % 100;
+            ownAmount = curTask->stepX + 100 + i * (range + 100) + rand() % 200;
+            spawned = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFinalHeavenRingTask)];
+            *(Block8 *)((char *)spawned + 4) = *(Block8 *)((char *)curTask + 4);
+            spawned->y = -(i * (range * 4 + 700) + rand() % 650 + 500);
+            spawned->valueA = 0x8f5;
+            spawned->stepY = (ownAmount << 12) / 0x4e2 / 3;
+            spawned->stepX = spawned->stepY;
+            spawned->stepZ = rand() % 0x1000;
+            spawned->valueB = rand() % 64 + 46;
+            spawned->valueD = 18;
+            spawned->stepD = 12;
         }
-        func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_60j + 4)), 374);
+        PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)curTask + 4)), 374);
     }
-    if (local_60j->f02 >= 89 && local_60j->f02 <= 94) {
-        local_34b = local_60j->f0C + (local_60j->f0C >> 1);
-        local_38d = local_34b * 2;
-        for (local_2Cf = 0; local_2Cf < 12; local_2Cf++) {
-            local_4Ch = rand() % 3;
-            local_58 = (S_004E8160_m58 *)(func_005BEBC0((int)func_004E9C8D) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_58 + 4) = *(Block8 *)((char *)local_60j + 4);
-            local_58->f04 += rand() % local_38d - local_34b;
-            local_58->f06 += -(rand() % (local_34b >> 2) + 450);
-            local_58->f08 += rand() % local_38d - local_34b;
-            local_58->f0E = -(rand() % 240 + 380);
-            local_58->f12 = rand() % 16 + 24;
-            local_58->f10 = rand() % 0x1000;
-            local_58->f0C = local_58->f10;
-            local_58->f0A = local_58->f0C;
-            local_58->f16 = rand() % 180 + 96;
-            local_58->f1A = rand() % 200 + 78;
-            local_50h = (D_00831288[local_4Ch] << 12) / D_00831278[local_4Ch];
-            local_54h = rand() % 0x1600 + 0x500;
-            local_58->f14 = local_50h * local_54h >> 12;
-            local_58->f18 = local_4Ch;
-            local_58->f1C = rand() % 10 + 12;
-            local_58->f1E = local_58->f1C - 6;
+    if (curTask->frame >= 89 && curTask->frame <= 94) {
+        ownAmount = curTask->stepX + (curTask->stepX >> 1);
+        range = ownAmount * 2;
+        for (i = 0; i < 12; i++) {
+            rock = rand() % 3;
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFinalHeavenRockTask)];
+            *(Block8 *)((char *)child + 4) = *(Block8 *)((char *)curTask + 4);
+            child->x += rand() % range - ownAmount;
+            child->y += -(rand() % (ownAmount >> 2) + 450);
+            child->z += rand() % range - ownAmount;
+            child->stepY = -(rand() % 240 + 380);
+            child->valueB = rand() % 16 + 24;
+            child->stepZ = rand() % 0x1000;
+            child->stepX = child->stepZ;
+            child->valueA = child->stepX;
+            child->stepC = rand() % 180 + 96;
+            child->stepD = rand() % 200 + 78;
+            myRockSize = (finalHeavenRockSizes[rock] << 12) / finalHeavenRockWidths[rock];
+            sizeFactor = rand() % 0x1600 + 0x500;
+            child->valueC = myRockSize * sizeFactor >> 12;
+            child->valueD = rock;
+            child->target = rand() % 10 + 12;
+            child->otherActor = child->target - 6;
         }
     }
-    if (local_60j->f02 == 89) {
-        local_5Cm = (S_004E8160_m5C *)(func_005BEBC0((int)func_004E951C) * 32 + (int)&D_00BECDC8[0].f00);
-        local_5Cm->f14 = local_60j->f14;
+    if (curTask->frame == 89) {
+        spawned = (MovingEffectTask *)&effectTasks[StartEffectTask((int)ThrowFinalHeavenTargetTask)];
+        spawned->valueC = curTask->valueC;
     }
-    if (local_60j->f02 == 11 || local_60j->f02 == 69) {
-        func_005BE400(D_00B37CC8);
+    if (curTask->frame == 11 || curTask->frame == 69) {
+        StartFootDust(tifaActor);
     }
-    if (local_60j->f02 >= 82 && local_60j->f02 <= 87) {
-        func_005BE400(D_00B37CC8);
+    if (curTask->frame >= 82 && curTask->frame <= 87) {
+        StartFootDust(tifaActor);
     }
-    if (local_60j->f02 >= 85 && local_60j->f02 <= 94) {
-        D_00BEE208 = (local_60j->f02 & 1) * 340;
+    if (curTask->frame >= 85 && curTask->frame <= 94) {
+        cameraShakeY = (curTask->frame & 1) * 340;
     }
-    if (local_60j->f02 >= 84 && local_60j->f02 <= 86) {
-        D_00BD2828[D_00B37CC8].f166 += D_00B38250;
-        D_00BD2828[D_00B37CC8].f16A += D_00B38254;
+    if (curTask->frame >= 84 && curTask->frame <= 86) {
+        battleActorStates[tifaActor].x += finalHeavenRushX;
+        battleActorStates[tifaActor].z += finalHeavenRushZ;
     }
-    if (local_60j->f02 == 82) {
-        local_5Cm = (S_004E8160_m5C *)(func_005BEBC0((int)func_004E9300) * 32 + (int)&D_00BECDC8[0].f00);
-        local_5Cm->f18 = D_00B366C8;
-        local_5Cm->f1A = 10;
-        D_00B366D0[D_00B366C8].f08 = 0;
-        D_00B366D0[D_00B366C8].f04 = 0;
-        D_00B366D0[D_00B366C8].f00 = 0;
-        D_00B366D0[D_00B366C8].f0C = 15;
-        D_00B366C8++;
-        if (D_00B366C8 >= 8) {
-            D_00B366C8 = 0;
+    if (curTask->frame == 82) {
+        spawned = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFinalHeavenTrailTask)];
+        spawned->valueD = tifaNextTrail;
+        spawned->stepD = 10;
+        tifaTrails[tifaNextTrail].pointCount = 0;
+        tifaTrails[tifaNextTrail].firstIndex = 0;
+        tifaTrails[tifaNextTrail].writeIndex = 0;
+        tifaTrails[tifaNextTrail].capacity = 15;
+        tifaNextTrail++;
+        if (tifaNextTrail >= 8) {
+            tifaNextTrail = 0;
         }
-        D_00B366D0[D_00B366C8].f08 = 0;
-        D_00B366D0[D_00B366C8].f04 = 0;
-        D_00B366D0[D_00B366C8].f00 = 0;
-        D_00B366D0[D_00B366C8].f0C = 15;
-        D_00B366C8++;
-        if (D_00B366C8 >= 8) {
-            D_00B366C8 = 0;
+        tifaTrails[tifaNextTrail].pointCount = 0;
+        tifaTrails[tifaNextTrail].firstIndex = 0;
+        tifaTrails[tifaNextTrail].writeIndex = 0;
+        tifaTrails[tifaNextTrail].capacity = 15;
+        tifaNextTrail++;
+        if (tifaNextTrail >= 8) {
+            tifaNextTrail = 0;
         }
-        D_00B366D0[D_00B366C8].f08 = 0;
-        D_00B366D0[D_00B366C8].f04 = 0;
-        D_00B366D0[D_00B366C8].f00 = 0;
-        D_00B366D0[D_00B366C8].f0C = 15;
-        D_00B366C8++;
-        if (D_00B366C8 >= 8) {
-            D_00B366C8 = 0;
+        tifaTrails[tifaNextTrail].pointCount = 0;
+        tifaTrails[tifaNextTrail].firstIndex = 0;
+        tifaTrails[tifaNextTrail].writeIndex = 0;
+        tifaTrails[tifaNextTrail].capacity = 15;
+        tifaNextTrail++;
+        if (tifaNextTrail >= 8) {
+            tifaNextTrail = 0;
         }
-        func_004E1638();
+        ClearTifaKickTrail();
     }
-    if (local_60j->f02 < 16) {
-        D_00BF757A = 0;
-        D_00BF7579 = D_00BF757A;
-        D_00BF7578 = D_00BF7579;
-        local_4i = local_60j->f02 * 128;
-    } else if (local_60j->f02 >= 117) {
-        local_4i = 0x800 - (local_60j->f02 - 117) * 256;
+    if (curTask->frame < 16) {
+        stageColourBlue = 0;
+        stageColourGreen = stageColourBlue;
+        stageColourRed = stageColourGreen;
+        darkness = curTask->frame * 128;
+    } else if (curTask->frame >= 117) {
+        darkness = 0x800 - (curTask->frame - 117) * 256;
     } else {
-        local_4i = 0x800;
+        darkness = 0x800;
     }
-    if (local_60j->f02 >= 125) {
-        D_00BEE208 = 0;
-        local_4i = 0;
-        local_60j->f00 = 0xffff;
-        D_00BEC99C = 0;
-        if (D_008311A4 >= 0) {
-            func_00429868(D_008311A4);
-            D_008311A4 = -1;
+    if (curTask->frame >= 125) {
+        cameraShakeY = 0;
+        darkness = 0;
+        curTask->state = 0xffff;
+        cinematicEffectActive = 0;
+        if (finalHeavenGroundSlot >= 0) {
+            ReleaseEffectTexture(finalHeavenGroundSlot);
+            finalHeavenGroundSlot = -1;
         }
     }
-    D_00BF757C = local_4i;
-    local_60j->f02++;
+    stageFadeLevel = darkness;
+    curTask->frame++;
 }
 
-/* @draft 0x004E8FEA ff7 func_004E8FEA */
-void func_004E8FEA(S_004E8FEA_8 *arg0, S_004E8FEA_C *arg1)
+/* WHAT IT DOES: Copies the ground under the target into a texture, so that the rocks Final
+ *      Heaven throws up look like it.
+ * HOW: Works out how much ground one pixel of the texture shows, looks straight down on the
+ *      stage and draws its ground part into a free texture place. The picture is laid the other
+ *      way round when Tifa does not look along the axis. Without a free place nothing is done.
+ * Entry: the area on the ground as place and size; the part of the texture memory as width and
+ *        height.
+ * Exit: nothing; the number of the texture place is kept. */
+/* @implements 0x004E8FEA ff7 CopyFinalHeavenGround */
+void CopyFinalHeavenGround(PsxShortVector *ground, FinalHeavenGroundPicture *picture)
 {
-    S_00428FFC_mC *local_50j;
-    S_004A9F41_m10 *local_4Cj;
-    int local_48h[4];
-    int local_38e[2];
-    int local_30g[2];
-    int local_28;
-    int local_24e;
-    int unused_20n;
-    int local_1Cf;
-    s16 local_18p[2];
-    s16 local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int stageData;
+    PictureCopyRequest *copyRequestHeld;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int curMoveZ[2];
+    int perRow;
+    int groundPerColumn;
+    int notUsed;
+    int facing;
+    s16 curAngles[2];
+    s16 turnAboutZ;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_24e = arg0->f04 / arg1->f04;
-    local_28 = arg0->f06 / arg1->f06;
-    local_1Cf = D_00BD2828[D_00B37CC8].f160 + 0x800 & 0xfff;
-    if (local_1Cf) {
-        local_18p[0] = 0x400;
-        local_18p[1] = 0x800;
-        local_14a = 0;
-        *(int *)((char *)local_38e + 2) = arg0->f00 / local_24e;
-        *(int *)((char *)local_38e + 6) = -(arg0->f02 / local_28);
+    groundPerColumn = ground->z / picture->width;
+    perRow = ground->height / picture->height;
+    facing = battleActorStates[tifaActor].turnY + 0x800 & 0xfff;
+    if (facing) {
+        curAngles[0] = 0x400;
+        curAngles[1] = 0x800;
+        turnAboutZ = 0;
+        *(int *)((char *)shiftXY + 2) = ground->x / groundPerColumn;
+        *(int *)((char *)shiftXY + 6) = -(ground->y / perRow);
     } else {
-        local_18p[0] = 0x400;
-        local_18p[1] = 0;
-        local_14a = 0;
-        *(int *)((char *)local_38e + 2) = -(arg0->f00 / local_24e);
-        *(int *)((char *)local_38e + 6) = arg0->f02 / local_28;
+        curAngles[0] = 0x400;
+        curAngles[1] = 0;
+        turnAboutZ = 0;
+        *(int *)((char *)shiftXY + 2) = -(ground->x / groundPerColumn);
+        *(int *)((char *)shiftXY + 6) = ground->y / perRow;
     }
-    *(int *)((char *)local_30g + 2) = 512;
-    func_0066239E((P_00B3F1F0 *)(int)local_18p, (S_00663133_8 *)(int)local_48h);
-    local_10n = 0x1000 / local_24e;
-    local_8h = 0x1000 / local_28;
-    local_Cj = 1;
-    func_00662E50((S_005D2B8F_C *)(int)local_48h, (P_00A97BB4 *)(int)&local_10n);
-    func_00663133((S_00663133_8 *)(int)local_48h);
-    func_006631C7((S_00660E0B_8 *)(int)local_48h);
-    if (D_0099F688 && *(int *)D_0099F688) {
-        local_50j = (S_00428FFC_mC *)*(int *)D_0099F688;
-        local_4Cj = func_0042989E();
-        if (local_4Cj) {
-            local_4Cj->f00 = 1;
-            local_4Cj->f04 = func_005E37AE(1, local_50j);
-            func_006612A9((S_00663133_8 *)(int)local_48h, (S_006612A9_C *)((int)local_4Cj + 136));
-            local_4Cj->fC8 = 1;
-            local_4Cj->fCC = 12;
-            local_4Cj->fD0 = 1;
-            local_4Cj->fD0 = 4;
-            local_4Cj->fDC = 0;
-            local_4Cj->fE0 = 0;
-            local_4Cj->fE4 = arg1->f04;
-            local_4Cj->fE8 = arg1->f06;
-            local_4Cj->f10C = 1;
-            local_4Cj->f110 = 1;
-            D_008311A4 = local_4Cj->f114;
+    *(int *)((char *)curMoveZ + 2) = 512;
+    PsxRotMatrix((EffectScratchVector *)curAngles, (PsxTurnMatrix *)turnMatrix);
+    scaleX = 0x1000 / groundPerColumn;
+    scaleZ = 0x1000 / perRow;
+    curScaleY = 1;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    if (battleResources && *(int *)battleResources) {
+        stageData = *(int *)battleResources;
+        copyRequestHeld = TakeEffectTexture();
+        if (copyRequestHeld) {
+            copyRequestHeld->source = 1;
+            copyRequestHeld->model = GetStagePart(1, stageData);
+            PsxMatrixToTransposedFloat((PsxTurnMatrix *)turnMatrix, (Matrix4 *)((int)copyRequestHeld + 136));
+            copyRequestHeld->colourKeyOn = 1;
+            copyRequestHeld->textureKind = 12;
+            copyRequestHeld->blendKind = 1;
+            copyRequestHeld->blendKind = 4;
+            copyRequestHeld->left = 0;
+            copyRequestHeld->top = 0;
+            copyRequestHeld->width = picture->width;
+            copyRequestHeld->height = picture->height;
+            copyRequestHeld->stepX = 1;
+            copyRequestHeld->stepY = 1;
+            finalHeavenGroundSlot = copyRequestHeld->slot;
         }
-    }
-}
-
-/* @draft 0x004E9202 ff7 func_004E9202 */
-void func_004E9202(void)
-{
-    S_004E9202_mC *local_Cb;
-    int local_8;
-    S_005D1B14_8 *local_4i;
-
-    local_Cb = (S_004E9202_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8 = local_Cb->f0C * D_008311F0[local_Cb->f02] >> 12;
-    func_005D2AB4((P_009E5084 *)((int)local_Cb + 4), local_8, -(local_8 >> 4));
-    local_4i = (S_005D1B14_8 *)func_00660AC0(0);
-    local_4i->f00 = func_00688905(5, D_00B38BC4);
-    local_4i->f04 = 136;
-    local_4i->f08 = 0;
-    local_4i->f0A = 0;
-    local_4i->f0C = 0;
-    local_4i->f0E = 0;
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_4i, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_Cb->f02 >= 2) {
-        local_Cb->f00 = 0xffff;
-    }
-    if (D_00DB2454) {
-    } else {
-        local_Cb->f02++;
     }
 }
 
-/* @draft 0x004E9300 ff7 func_004E9300 */
-void func_004E9300(void)
+/* WHAT IT DOES: Draws the flash when Tifa hits the target with Final Heaven.
+ * HOW: Its size follows a table for three frames and it faces the camera.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E9202 ff7 DrawFinalHeavenFlashTask */
+void DrawFinalHeavenFlashTask(void)
 {
-    S_004E9300_m40 *local_40k;
-    int unused_3Cg;
-    int local_38h;
-    int local_34f;
-    int unused_30a;
-    int local_2Cg;
-    int unused_28n[2];
-    int local_20c;
-    int unused_1Co;
-    S_004E9300_m18 *local_18a;
-    int unused_14j;
-    int local_10o[2];
-    int local_8h;
-    int local_4i;
+    EffectTask *task;
+    int flashSize;
+    ModelDrawRequest *request;
 
-    local_40k = (S_004E9300_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18a = (S_004E9300_m18 *)func_00660AC0(0);
-    local_38h = local_40k->f18 * 216 + (int)&D_00B366D0[0].f00;
-    local_2Cg = (local_40k->f18 + 1) * 216 + (int)&D_00B366D0[0].f00;
-    local_34f = (local_40k->f18 + 2) * 216 + (int)&D_00B366D0[0].f00;
-    local_20c = local_40k->f18 * 384 + (int)D_00B36EA0;
-    local_4i = (local_40k->f18 + 1) * 384 + (int)D_00B36EA0;
-    local_8h = (local_40k->f18 + 2) * 384 + (int)D_00B36EA0;
-    if (!D_00DB2454 && local_40k->f02 < local_40k->f1A) {
-        local_18a->f34 = 0xff56;
-        local_18a->f36 = 0;
-        local_18a->f38 = 0xff7e;
-        func_004E2361(D_00B37CC8, 32, (P_009E5084 *)((int)local_18a + 52), (P_00BADF18 *)(int)local_10o);
-        func_004E16F4(0, (S_004E16F4_C *)(int)local_10o);
-        local_18a->f34 = 0xff92;
-        local_18a->f36 = 0xff88;
-        local_18a->f38 = 0xff7e;
-        func_004E2361(D_00B37CC8, 32, (P_009E5084 *)((int)local_18a + 52), (P_00BADF18 *)(int)local_10o);
-        func_004E16F4(1, (S_004E16F4_C *)(int)local_10o);
-        local_18a->f34 = 0xff92;
-        local_18a->f36 = 120;
-        local_18a->f38 = 0xff7e;
+    task = &effectTasks[currentEffectTask];
+    flashSize = task->stepX * finalHeavenFlashSizes[task->frame] >> 12;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), flashSize, -(flashSize >> 4));
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(5, tifaLimitDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (task->frame >= 2) {
+        task->state = 0xffff;
     }
-    if (!local_40k->f02) {
-        local_40k->f02++;
+    if (battlePaused) {
     } else {
-        func_00663133((S_00663133_8 *)D_00BEE1E0);
-        func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-        func_00666D40();
-        func_004E19BF();
-        if (D_00DB2454) {
+        task->frame++;
+    }
+}
+
+/* WHAT IT DOES: Draws the trail of Tifa's fist as she rushes at the target.
+ * HOW: For the first frames it adds the point behind the hand to the one edge and a point
+ *      beside it to the other. After that the trail loses its oldest step each frame. It works
+ *      out the addresses of the three-line trail that Beat Rush uses too, but does not use
+ *      them.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E9300 ff7 DrawFinalHeavenTrailTask */
+void DrawFinalHeavenTrailTask(void)
+{
+    ShownEffectTask *task;
+    int notUsed;
+    int backLine;
+    int thisRightTrail;
+    int spare;
+    int leftTrail;
+    int curSpare[2];
+    int backPointsHeld;
+    int thisUnused;
+    ScreenSpriteRequest *work;
+    int unused;
+    int handPointKept[2];
+    int rightPoints;
+    int leftPlaces;
+
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    work = (ScreenSpriteRequest *)GetScratchpad(0);
+    backLine = task->valueD * 216 + (int)&tifaTrails[0].writeIndex;
+    leftTrail = (task->valueD + 1) * 216 + (int)&tifaTrails[0].writeIndex;
+    thisRightTrail = (task->valueD + 2) * 216 + (int)&tifaTrails[0].writeIndex;
+    backPointsHeld = task->valueD * 384 + (int)tifaTrailPlaces;
+    leftPlaces = (task->valueD + 1) * 384 + (int)tifaTrailPlaces;
+    rightPoints = (task->valueD + 2) * 384 + (int)tifaTrailPlaces;
+    if (!battlePaused && task->frame < task->stepD) {
+        work->offsetX = 0xff56;
+        work->offsetY = 0;
+        work->offsetZ = 0xff7e;
+        GetTifaBonePoint(tifaActor, 32, (EffectScratchVector *)((int)work + 52), (PointWork *)handPointKept);
+        AddTifaTrailPoint(0, (PointWork *)handPointKept);
+        work->offsetX = 0xff92;
+        work->offsetY = 0xff88;
+        work->offsetZ = 0xff7e;
+        GetTifaBonePoint(tifaActor, 32, (EffectScratchVector *)((int)work + 52), (PointWork *)handPointKept);
+        AddTifaTrailPoint(1, (PointWork *)handPointKept);
+        work->offsetX = 0xff92;
+        work->offsetY = 120;
+        work->offsetZ = 0xff7e;
+    }
+    if (!task->frame) {
+        task->frame++;
+    } else {
+        PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+        UpdateGteMatrices();
+        DrawTifaKickTrail();
+        if (battlePaused) {
         } else {
-            if (local_40k->f02 >= local_40k->f1A) {
-                D_00B38BC0++;
-                if (D_00B38BC0 >= D_00B37D00[0] - 1) {
-                    local_40k->f00 = 0xffff;
+            if (task->frame >= task->stepD) {
+                tifaTrailStart++;
+                if (tifaTrailStart >= tifaTrailPointCounts[0] - 1) {
+                    task->state = 0xffff;
                 }
             }
-            local_40k->f02++;
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x004E951C ff7 func_004E951C */
-void func_004E951C(void)
+/* WHAT IT DOES: Throws the target of Final Heaven into the air and lets it come down.
+ * HOW: The first frame notes the target's place, turn and shadow, finds the other actors on the
+ *      same spot, which go along, and rolls random speeds for the throw and the turning. The
+ *      target turns about its middle as it flies. When it is back at its height it lies upside
+ *      down on the ground, the hit is told and the camera shakes for a few frames. At frame 31
+ *      everything is put back. The bottom of the body is measured into a place that Meteor
+ *      Strike uses for something else.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E951C ff7 ThrowFinalHeavenTargetTask */
+void ThrowFinalHeavenTargetTask(void)
 {
-    int local_48j[8];
-    S_004E951C_m28 *local_28h;
-    int unused_24b;
-    int local_20g;
-    int local_1Ch;
-    s16 local_18b[2];
-    s16 local_14p;
-    s16 local_10a[2];
-    s16 local_Cj;
-    s16 local_8h[2];
-    s16 local_4i;
+    int matrix[8];
+    MovingEffectTask *task;
+    int notUsed;
+    int theCompanion;
+    int i;
+    s16 offset[2];
+    s16 oneOffsetZ;
+    s16 movedPlace[2];
+    s16 curNewPlaceZ;
+    s16 turned[2];
+    s16 turnedOffsetZ;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_28h = (S_004E951C_m28 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (!local_28h->f02) {
-            *(Block8 *)&D_00B36680 = *(Block8 *)((char *)D_00BD2828 + local_28h->f14 * 6892 + 358);
-            *(Block8 *)D_00B36688 = *(Block8 *)((char *)D_00BD2828 + local_28h->f14 * 6892 + 350);
-            D_00B37D24 = D_00BD2828[local_28h->f14].f25;
-            D_00BD2828[local_28h->f14].f25 |= 0x11;
-            local_1Ch = 0;
-            for (D_00B36D90 = 0; local_1Ch < 10; local_1Ch++) {
-                if (local_1Ch == local_28h->f14) {
+        task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (!task->frame) {
+            *(Block8 *)&tifaTargetHomeX = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358);
+            *(Block8 *)tifaTargetHomeTurn = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 350);
+            tifaTargetFlags = battleActorStates[task->valueC].displayFlags;
+            battleActorStates[task->valueC].displayFlags |= 0x11;
+            i = 0;
+            for (tifaCompanionCount = 0; i < 10; i++) {
+                if (i == task->valueC) {
                     continue;
                 }
-                if (D_00BD2828[local_1Ch].f166 != D_00B36680) {
+                if (battleActorStates[i].x != tifaTargetHomeX) {
                     continue;
                 }
-                if (D_00BD2828[local_1Ch].f16A != D_00B36684) {
+                if (battleActorStates[i].z != tifaTargetHomeZ) {
                     continue;
                 }
-                D_00B37D18[local_1Ch] = D_00BD2828[local_1Ch].f25;
-                D_00BD2828[local_1Ch].f25 |= 0x11;
-                D_00B37CD8[D_00B36D90] = local_1Ch;
-                D_00B36D90++;
+                tifaCompanionFlags[i] = battleActorStates[i].displayFlags;
+                battleActorStates[i].displayFlags |= 0x11;
+                tifaCompanions[tifaCompanionCount] = i;
+                tifaCompanionCount++;
             }
-            func_004E80D5(local_28h->f14, &D_00B37D28, (s16 *)D_00B37D40);
-            func_005D2D70(local_28h->f14, D_00BD2828[local_28h->f14].f2B, (P_00BADF18 *)&D_00B37CD0);
-            local_28h->f0C = rand() % 180 + 168;
-            local_28h->f0E = rand() % 208 + 150;
-            local_28h->f10 = -(rand() % 100 + 650);
-            local_28h->f12 = rand() % 14 + 38;
-            D_00B3824A = D_00B36682;
-            local_28h->f02++;
+            MeasureActorHeight(task->valueC, &tifaGripX, (s16 *)tifaTrailAnchorsBefore);
+            GetActorBonePosition(task->valueC, battleActorStates[task->valueC].centerPart, (PointWork *)&finalHeavenCentreX);
+            task->stepX = rand() % 180 + 168;
+            task->stepY = rand() % 208 + 150;
+            task->stepZ = -(rand() % 100 + 650);
+            task->valueB = rand() % 14 + 38;
+            tifaCarryY = tifaTargetHomeY;
+            task->frame++;
         } else {
-            D_00B3824A += local_28h->f10;
-            local_28h->f10 += local_28h->f12;
-            local_28h->f12 += local_28h->f12 >> 4;
-            D_00BD2828[local_28h->f14].f15E += local_28h->f0C;
-            D_00BD2828[local_28h->f14].f162 += local_28h->f0E;
-            func_00662598((P_009E5084 *)(local_28h->f14 * 0x1aec + (int)&D_00BD2828[0].f15E), (S_005D2B8F_C *)(int)local_48j);
-            local_18b[0] = D_00B37CD0 - D_00B36680;
-            local_18b[1] = D_00B37CD2 - D_00B36682;
-            local_14p = D_00B37CD4 - D_00B36684;
-            func_006617FF((S_005D2B8F_C *)(int)local_48j, (P_009E5084 *)(int)local_18b, (P_00BADF18 *)(int)local_8h);
-            local_10a[0] = D_00B36680 + local_18b[0] - local_8h[0];
-            local_10a[1] = D_00B36682 + local_18b[1] - local_8h[1] + D_00B3824A - D_00B37CD2;
-            local_Cj = D_00B36684 + local_14p - local_4i;
-            if (D_00B3824A < D_00B36682 && local_28h->f0C) {
-                *(Block8 *)((char *)D_00BD2828 + local_28h->f14 * 6892 + 358) = *(Block8 *)local_10a;
-            } else if (local_28h->f0C && local_28h->f0E) {
-                *(Block8 *)((char *)D_00BD2828 + local_28h->f14 * 6892 + 358) = *(Block8 *)&D_00B36680;
-                D_00BD2828[local_28h->f14].f168 = D_00B37D2A;
-                D_00BD2828[local_28h->f14].f15E = 0x800;
-                D_00BD2828[local_28h->f14].f160 = (local_28h->f0C + local_28h->f0E) * 4;
-                D_00BD2828[local_28h->f14].f162 = 0;
-                local_28h->f0E = 0;
-                local_28h->f0C = 0;
-                func_005C00C8(local_28h->f14);
+            tifaCarryY += task->stepZ;
+            task->stepZ += task->valueB;
+            task->valueB += task->valueB >> 4;
+            battleActorStates[task->valueC].turnX += task->stepX;
+            battleActorStates[task->valueC].turnZ += task->stepY;
+            PsxRotMatrixYXZ((EffectScratchVector *)(task->valueC * 0x1aec + (int)&battleActorStates[0].turnX), (PsxMatrix *)matrix);
+            offset[0] = finalHeavenCentreX - tifaTargetHomeX;
+            offset[1] = finalHeavenCentreY - tifaTargetHomeY;
+            oneOffsetZ = finalHeavenCentreZ - tifaTargetHomeZ;
+            PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)offset, (PointWork *)turned);
+            movedPlace[0] = tifaTargetHomeX + offset[0] - turned[0];
+            movedPlace[1] = tifaTargetHomeY + offset[1] - turned[1] + tifaCarryY - finalHeavenCentreY;
+            curNewPlaceZ = tifaTargetHomeZ + oneOffsetZ - turnedOffsetZ;
+            if (tifaCarryY < tifaTargetHomeY && task->stepX) {
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358) = *(Block8 *)movedPlace;
+            } else if (task->stepX && task->stepY) {
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358) = *(Block8 *)&tifaTargetHomeX;
+                battleActorStates[task->valueC].y = tifaGripY;
+                battleActorStates[task->valueC].turnX = 0x800;
+                battleActorStates[task->valueC].turnY = (task->stepX + task->stepY) * 4;
+                battleActorStates[task->valueC].turnZ = 0;
+                task->stepY = 0;
+                task->stepX = 0;
+                ShowTargetHit(task->valueC);
             }
-            if (local_28h->f0E < 6) {
-                D_00BEE208 = (local_28h->f02 & 1) * 300;
-                local_28h->f0E++;
-            } else if (local_28h->f0E < 8 && !(local_28h->f02 & 1)) {
-                D_00BEE208 = 0;
+            if (task->stepY < 6) {
+                cameraShakeY = (task->frame & 1) * 300;
+                task->stepY++;
+            } else if (task->stepY < 8 && !(task->frame & 1)) {
+                cameraShakeY = 0;
             }
-            for (local_1Ch = 0; local_1Ch < D_00B36D90; local_1Ch++) {
-                *(Block8 *)((char *)D_00BD2828 + D_00B37CD8[local_1Ch] * 6892 + 358) = *(Block8 *)((char *)D_00BD2828 + local_28h->f14 * 6892 + 358);
-                *(Block8 *)((char *)D_00BD2828 + D_00B37CD8[local_1Ch] * 6892 + 350) = *(Block8 *)((char *)D_00BD2828 + local_28h->f14 * 6892 + 350);
+            for (i = 0; i < tifaCompanionCount; i++) {
+                *(Block8 *)((char *)battleActorStates + tifaCompanions[i] * 6892 + 358) = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358);
+                *(Block8 *)((char *)battleActorStates + tifaCompanions[i] * 6892 + 350) = *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 350);
             }
-            if (local_28h->f02 >= 31) {
-                D_00BEE208 = 0;
-                *(Block8 *)((char *)D_00BD2828 + local_28h->f14 * 6892 + 358) = *(Block8 *)&D_00B36680;
-                *(Block8 *)((char *)D_00BD2828 + local_28h->f14 * 6892 + 350) = *(Block8 *)D_00B36688;
-                if (!(D_00B37D24 & 0x10)) {
-                    D_00BD2828[local_28h->f14].f25 &= 0xef;
+            if (task->frame >= 31) {
+                cameraShakeY = 0;
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 358) = *(Block8 *)&tifaTargetHomeX;
+                *(Block8 *)((char *)battleActorStates + task->valueC * 6892 + 350) = *(Block8 *)tifaTargetHomeTurn;
+                if (!(tifaTargetFlags & 0x10)) {
+                    battleActorStates[task->valueC].displayFlags &= 0xef;
                 }
-                if (!(D_00B37D24 & 1)) {
-                    D_00BD2828[local_28h->f14].f25 &= 0xfe;
+                if (!(tifaTargetFlags & 1)) {
+                    battleActorStates[task->valueC].displayFlags &= 0xfe;
                 }
-                for (local_1Ch = 0; local_1Ch < D_00B36D90; local_1Ch++) {
-                    local_20g = D_00B37CD8[local_1Ch];
-                    *(Block8 *)((char *)D_00BD2828 + local_20g * 6892 + 358) = *(Block8 *)&D_00B36680;
-                    *(Block8 *)((char *)D_00BD2828 + local_20g * 6892 + 350) = *(Block8 *)D_00B36688;
-                    if (!(D_00B37D18[local_20g] & 0x10)) {
-                        D_00BD2828[local_20g].f25 &= 0xef;
+                for (i = 0; i < tifaCompanionCount; i++) {
+                    theCompanion = tifaCompanions[i];
+                    *(Block8 *)((char *)battleActorStates + theCompanion * 6892 + 358) = *(Block8 *)&tifaTargetHomeX;
+                    *(Block8 *)((char *)battleActorStates + theCompanion * 6892 + 350) = *(Block8 *)tifaTargetHomeTurn;
+                    if (!(tifaCompanionFlags[theCompanion] & 0x10)) {
+                        battleActorStates[theCompanion].displayFlags &= 0xef;
                     }
-                    if (!(D_00B37D18[local_20g] & 1)) {
-                        D_00BD2828[local_20g].f25 &= 0xfe;
+                    if (!(tifaCompanionFlags[theCompanion] & 1)) {
+                        battleActorStates[theCompanion].displayFlags &= 0xfe;
                     }
                 }
-                local_28h->f00 = 0xffff;
+                task->state = 0xffff;
             }
-            local_28h->f02++;
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x004E9C8D ff7 func_004E9C8D */
-void func_004E9C8D(void)
+/* WHAT IT DOES: Draws a rock that Final Heaven throws up, and its shadow.
+ * HOW: The rock takes the picture of the ground that was copied. The shadow is the same model
+ *      pressed flat on the ground and drawn all black; it shrinks in the last four frames. The
+ *      rock flies up, falls faster and faster and turns about two axes. It ends when it is
+ *      below the ground or its time is over.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004E9C8D ff7 DrawFinalHeavenRockTask */
+void DrawFinalHeavenRockTask(void)
 {
-    int local_6Cl[4];
-    int local_5Cm[2];
-    int local_54g[2];
-    S_004E9C8D_m4C *local_4Ck;
-    int local_48e;
-    int local_44f;
-    s16 local_40[2];
-    s16 local_3Ch;
-    int local_38a[4];
-    int local_28c[2];
-    int local_20p[2];
-    int local_18a;
-    S_005D1B14_8 *local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int curMoveZ[2];
+    MovingEffectTask *taskPointer;
+    int packetPlace;
+    int thisBufferLimit;
+    s16 rotation[2];
+    s16 angleZ;
+    int turnBase[4];
+    int otherMoveXY[2];
+    int otherMoveZNow[2];
+    int theShadowSize;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_4Ck = (S_004E9C8D_m4C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40[0] = local_4Ck->f0C;
-    local_40[1] = 0;
-    local_3Ch = local_4Ck->f10;
-    func_0066239E((P_00B3F1F0 *)(int)local_40, (S_00663133_8 *)(int)local_6Cl);
-    *(int *)((char *)local_5Cm + 2) = local_4Ck->f04;
-    *(int *)((char *)local_5Cm + 6) = local_4Ck->f06;
-    *(int *)((char *)local_54g + 2) = local_4Ck->f08;
-    local_8i = local_4Ck->f14;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_6Cl, (P_00A97BB4 *)(int)&local_10o);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_6Cl, (S_00660E0B_8 *)(int)local_6Cl);
-    func_00663133((S_00663133_8 *)(int)local_6Cl);
-    func_006631C7((S_00660E0B_8 *)(int)local_6Cl);
-    local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14n->f00 = func_00688905(D_00831260[local_4Ck->f18], D_00B38BC4);
-    local_14n->f04 = 128;
-    local_14n->f08 = 0;
-    local_14n->f0A = 0;
-    local_14n->f0C = 32;
-    local_14n->f0E = 0;
-    func_00662E1F(0, 0, 0);
-    func_005D1AEA(func_00429924(D_008311A4));
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_14n, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    local_44f = D_00BE3EF8 ? 0x184000 : 0x168000;
-    local_44f += 0x1b000;
-    local_48e = D_00B37BC0 & 0x7fffffff;
+    taskPointer = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    rotation[0] = taskPointer->stepX;
+    rotation[1] = 0;
+    angleZ = taskPointer->stepZ;
+    PsxRotMatrix((EffectScratchVector *)rotation, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = taskPointer->x;
+    *(int *)((char *)shiftXY + 6) = taskPointer->y;
+    *(int *)((char *)curMoveZ + 2) = taskPointer->z;
+    scaleZ = taskPointer->valueC;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(finalHeavenRockModels[taskPointer->valueD], tifaLimitDrawings);
+    request->flags = 128;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 32;
+    request->palette = 0;
+    PsxSetFarColour(0, 0, 0);
+    SetNextModelTexture((int)GetEffectTexture(finalHeavenGroundSlot));
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    thisBufferLimit = drawBufferIndex ? 0x184000 : 0x168000;
+    thisBufferLimit += 0x1b000;
+    packetPlace = tifaShadowPacketPointer & 0x7fffffff;
     if (1) {
-        local_40[0] = 0;
-        local_40[1] = local_4Ck->f0A;
-        local_3Ch = 0;
-        func_0066239E((P_00B3F1F0 *)(int)local_40, (S_00663133_8 *)(int)local_38a);
-        *(int *)((char *)local_28c + 2) = local_4Ck->f04;
-        *(int *)((char *)local_28c + 6) = 0;
-        *(int *)((char *)local_20p + 2) = local_4Ck->f08;
-        if (local_4Ck->f02 < local_4Ck->f1C - 4) {
-            local_18a = local_4Ck->f14;
+        rotation[0] = 0;
+        rotation[1] = taskPointer->valueA;
+        angleZ = 0;
+        PsxRotMatrix((EffectScratchVector *)rotation, (PsxTurnMatrix *)turnBase);
+        *(int *)((char *)otherMoveXY + 2) = taskPointer->x;
+        *(int *)((char *)otherMoveXY + 6) = 0;
+        *(int *)((char *)otherMoveZNow + 2) = taskPointer->z;
+        if (taskPointer->frame < taskPointer->target - 4) {
+            theShadowSize = taskPointer->valueC;
         } else {
-            local_18a = local_4Ck->f14 - local_4Ck->f14 / 4 * (local_4Ck->f02 - (local_4Ck->f1C - 4));
+            theShadowSize = taskPointer->valueC - taskPointer->valueC / 4 * (taskPointer->frame - (taskPointer->target - 4));
         }
-        local_8i = local_18a;
-        local_10o = local_8i;
-        local_Ck = 0;
-        func_00662E50((S_005D2B8F_C *)(int)local_38a, (P_00A97BB4 *)(int)&local_10o);
-        func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_38a, (S_00660E0B_8 *)(int)local_38a);
-        func_00663133((S_00663133_8 *)(int)local_38a);
-        func_006631C7((S_00660E0B_8 *)(int)local_38a);
-        local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-        local_14n->f00 = func_00688905(D_00831260[local_4Ck->f18], D_00B38BC4);
-        local_14n->f04 = 128;
-        local_14n->f08 = 0;
-        local_14n->f0A = 0x1000;
-        local_14n->f0C = 32;
-        local_14n->f0E = 0;
-        func_00662E1F(0, 0, 0);
-        D_00B37BC0 = (int)func_005D1B14(local_14n, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B37BC0);
+        scaleZ = theShadowSize;
+        scaleX = scaleZ;
+        curScaleY = 0;
+        PsxScaleMatrix((PsxMatrix *)turnBase, (ScaleWork *)&scaleX);
+        PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnBase, (PsxMatrixNode *)turnBase);
+        PsxSetRotMatrix((PsxTurnMatrix *)turnBase);
+        PsxSetTransMatrix((PsxMatrixNode *)turnBase);
+        request = (ModelDrawRequest *)GetScratchpad(0);
+        request->model = GetDrawingOfSet(finalHeavenRockModels[taskPointer->valueD], tifaLimitDrawings);
+        request->flags = 128;
+        request->textureScroll = 0;
+        request->fade = 0x1000;
+        request->texturePage = 32;
+        request->palette = 0;
+        PsxSetFarColour(0, 0, 0);
+        tifaShadowPacketPointer = (int)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaShadowPacketPointer);
     }
-    if (local_4Ck->f06 > 0) {
-        local_4Ck->f00 = 0xffff;
+    if (taskPointer->y > 0) {
+        taskPointer->state = 0xffff;
     }
-    if (local_4Ck->f02 >= local_4Ck->f1C) {
-        local_4Ck->f00 = 0xffff;
+    if (taskPointer->frame >= taskPointer->target) {
+        taskPointer->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4Ck->f06 += local_4Ck->f0E;
-        local_4Ck->f0E += local_4Ck->f12;
-        local_4Ck->f12 += local_4Ck->f12 >> 4;
-        local_4Ck->f0C += local_4Ck->f16;
-        local_4Ck->f10 += local_4Ck->f1A;
-        local_4Ck->f02++;
+        taskPointer->y += taskPointer->stepY;
+        taskPointer->stepY += taskPointer->valueB;
+        taskPointer->valueB += taskPointer->valueB >> 4;
+        taskPointer->stepX += taskPointer->stepC;
+        taskPointer->stepZ += taskPointer->stepD;
+        taskPointer->frame++;
     }
 }
 
-/* @draft 0x004EA062 ff7 func_004EA062 */
-void func_004EA062(void)
+/* WHAT IT DOES: Draws one of the three rings that spread in the air round the blast of Final
+ *      Heaven.
+ * HOW: It grows by a step that loses a sixth each frame while its height stays, turns evenly
+ *      and fades to black at the end.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004EA062 ff7 DrawFinalHeavenRingTask */
+void DrawFinalHeavenRingTask(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004EA062_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    MovingEffectTask *effect;
+    s16 curAngles[2];
+    s16 turnAboutZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004EA062_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = local_20g->f10;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f0C;
-    local_10a = local_8h;
-    local_Cj = local_20g->f0A;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(12, D_00B38BC4);
-    local_14p->f04 = 136;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= local_20g->f1A) {
-        local_14p->f0A = 0x1000 / (local_20g->f18 - local_20g->f1A) * (local_20g->f02 - local_20g->f1A);
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curAngles[0] = 0;
+    curAngles[1] = effect->stepZ;
+    turnAboutZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curAngles, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    scaleZ = effect->stepX;
+    scaleX = scaleZ;
+    curScaleY = effect->valueA;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(12, tifaLimitDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (effect->frame >= effect->stepD) {
+        request->fade = 0x1000 / (effect->valueD - effect->stepD) * (effect->frame - effect->stepD);
     }
-    func_00662E1F(0, 0, 0);
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_14p, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_20g->f02 >= local_20g->f18) {
-        local_20g->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (effect->frame >= effect->valueD) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f0E -= local_20g->f0E / 6;
-        local_20g->f10 += local_20g->f12;
-        local_20g->f02++;
+        effect->stepX += effect->stepY;
+        effect->stepY -= effect->stepY / 6;
+        effect->stepZ += effect->valueB;
+        effect->frame++;
     }
 }
 
-/* @draft 0x004EA264 ff7 func_004EA264 */
-void func_004EA264(void)
+/* WHAT IT DOES: Draws the blast of Final Heaven.
+ * HOW: It grows by a step that loses a sixth each frame and gets darker at the end. It stands
+ *      turned at random.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004EA264 ff7 DrawFinalHeavenBlastTask */
+void DrawFinalHeavenBlastTask(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004EA264_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    MovingEffectTask *effect;
+    s16 curAngles[2];
+    s16 turnAboutZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004EA264_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = local_20g->f10;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f0C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(11, D_00B38BC4);
-    local_14p->f04 = 8;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= local_20g->f1A) {
-        local_14p->f0A = 128 - 128 / (local_20g->f18 - local_20g->f1A) * (local_20g->f02 - local_20g->f1A);
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curAngles[0] = 0;
+    curAngles[1] = effect->stepZ;
+    turnAboutZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curAngles, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    scaleZ = effect->stepX;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(11, tifaLimitDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (effect->frame >= effect->stepD) {
+        request->fade = 128 - 128 / (effect->valueD - effect->stepD) * (effect->frame - effect->stepD);
     }
-    D_00B366C0 = (S_00441CD3_m80 *)func_005D1B14(local_14p, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B366C0);
-    if (local_20g->f02 >= local_20g->f18) {
-        local_20g->f00 = 0xffff;
+    tifaPacketPointer = (PsxTexturedQuad *)DrawEffectModel(request, battleOrderingTable + 112, 12, (PsxTexturedPacket *)tifaPacketPointer);
+    if (effect->frame >= effect->valueD) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0C += local_20g->f0E;
-        local_20g->f0E -= local_20g->f0E / 6;
-        local_20g->f02++;
+        effect->stepX += effect->stepY;
+        effect->stepY -= effect->stepY / 6;
+        effect->frame++;
     }
 }
 
-/* @draft 0x004EA445 ff7 func_004EA445 */
-void func_004EA445(void)
+/* WHAT IT DOES: Draws the ball of light that Tifa gathers in her fist.
+ * HOW: It appears at frame 12, grows for six frames, then swells and shrinks a little until
+ *      frame 68 and loses an eighth of its size each frame after that. Its colours go to black
+ *      at the frames 84 to 88.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004EA445 ff7 DrawFinalHeavenBallTask */
+void DrawFinalHeavenBallTask(void)
 {
-    S_004EA445_m1C *local_1Ck;
-    int local_18f;
-    int local_14d;
-    P_00A21A58 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    MovingEffectTask *task;
+    int brightNow;
+    int rimBase;
+    EffectScratchWork *scratch;
+    int coreStart;
+    int darkNow;
+    int fadeAmountLocal;
 
-    local_1Ck = (S_004EA445_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10c = func_00660AC0(0);
-    if (local_1Ck->f02 < 12) {
-        if (!D_00DB2454) {
-            local_1Ck->f02++;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    scratch = (EffectScratchWork *)GetScratchpad(0);
+    if (task->frame < 12) {
+        if (!battlePaused) {
+            task->frame++;
         }
     } else {
-        if (local_1Ck->f02 >= 84) {
-            local_4i = (local_1Ck->f02 - 84) * 0x400;
+        if (task->frame >= 84) {
+            fadeAmountLocal = (task->frame - 84) * 0x400;
         } else {
-            local_4i = 0;
+            fadeAmountLocal = 0;
         }
-        local_Ch = 0x108888;
-        local_14d = 0x404;
-        func_00662E1F(0, 0, 0);
-        func_0066BCF7((S_0066BCF7_8 *)(int)&local_Ch, local_4i, (P_00A76A28 *)(int)&local_18f);
-        func_0066BCF7((S_0066BCF7_8 *)(int)&local_14d, local_4i, (P_00A76A28 *)(int)&local_8g);
-        func_005D2AB4((P_009E5084 *)&D_00B366B8, local_1Ck->f0C, -(local_1Ck->f0C >> 4));
-        func_004E383E((S_004E383E_8 *)local_10c, 32, local_18f, local_8g);
-        if (local_1Ck->f02 >= 88) {
-            local_1Ck->f00 = 0xffff;
+        coreStart = 0x108888;
+        rimBase = 0x404;
+        PsxSetFarColour(0, 0, 0);
+        PsxDpqColour((ColourBytes *)&coreStart, fadeAmountLocal, (ColourBytes *)&brightNow);
+        PsxDpqColour((ColourBytes *)&rimBase, fadeAmountLocal, (ColourBytes *)&darkNow);
+        PlaceScaledBillboard((EffectScratchVector *)&tifaHandX, task->stepX, -(task->stepX >> 4));
+        DrawTifaDisc((TifaDiscWork *)scratch, 32, brightNow, darkNow);
+        if (task->frame >= 88) {
+            task->state = 0xffff;
         }
-        if (D_00DB2454) {
+        if (battlePaused) {
         } else {
-            if (local_1Ck->f02 < 18) {
-                local_1Ck->f0C += local_1Ck->f0E;
-            } else if (local_1Ck->f02 < 68) {
-                local_1Ck->f0C += func_00661FF8(local_1Ck->f10) * 240 >> 12;
-                local_1Ck->f10 += 380;
+            if (task->frame < 18) {
+                task->stepX += task->stepY;
+            } else if (task->frame < 68) {
+                task->stepX += PsxSin(task->stepZ) * 240 >> 12;
+                task->stepZ += 380;
             } else {
-                local_1Ck->f0C -= local_1Ck->f0C >> 3;
-                if (local_1Ck->f0C < 0) {
-                    local_1Ck->f0C = 0;
+                task->stepX -= task->stepX >> 3;
+                if (task->stepX < 0) {
+                    task->stepX = 0;
                 }
             }
-            local_1Ck->f02++;
+            task->frame++;
         }
     }
 }
 
-/* @draft 0x004EA610 ff7 func_004EA610 */
-void func_004EA610(void)
+/* WHAT IT DOES: Draws a streak of light that flies into Tifa's fist.
+ * HOW: It is a line whose tail lies away from the hand and gets shorter as it goes. It ends
+ *      when it is within 60 of the hand, when it gets further away again, or when its tail is
+ *      used up. It grows greener with time.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004EA610 ff7 DrawFinalHeavenStreakTask */
+void DrawFinalHeavenStreakTask(void)
 {
-    int local_38j;
-    S_004EA610_m34 *local_34h;
-    s16 local_30i[2];
-    s16 local_2Ci;
-    int local_28;
-    int local_24e;
-    int local_20b;
-    int unused_1Cp[2];
-    int local_14a;
-    int local_10n;
-    S_004EA610_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    int theClipFlags;
+    MovingEffectTask *curTask;
+    s16 lineEnd[2];
+    s16 tailZ;
+    int directionX;
+    int directionY;
+    int wayZ;
+    int unused[2];
+    int oneColour;
+    int distance;
+    PsxShadedQuad *packetRef;
+    int depth;
+    int cue;
 
-    local_34h = (S_004EA610_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_28 = D_00B366B8 - local_34h->f04;
-    local_24e = D_00B366BA - local_34h->f06;
-    local_20b = D_00B366BC - local_34h->f08;
-    local_10n = func_00663370((P_00A21A58 *)(int)&local_28, (P_00A21A58 *)(int)&local_28);
-    local_10n = func_006631F6(local_10n);
-    local_30i[0] = local_34h->f04 + (-local_34h->f0C * local_28 >> 12);
-    local_30i[1] = local_34h->f06 + (-local_34h->f0C * local_24e >> 12);
-    local_2Ci = local_34h->f08 + (-local_34h->f0C * local_20b >> 12);
-    local_14a = (local_34h->f12 + 56) * 256 | 0x200020;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    local_Cj = (S_004EA610_mC *)func_00666D07();
-    local_8h = func_00667605((P_00A9D7E0 *)((int)local_34h + 4), (int)&local_4i, (int *)(int)&local_38j);
-    func_0066762B((S_00667052_8 *)(int)local_30i, (int)&local_4i, (int *)(int)&local_38j);
-    local_Cj->f0C = local_14a;
-    local_Cj->f04 = local_14a;
-    local_Cj->f00 = local_Cj->f00 & 0xffffff | 0x4000000;
-    *(u8 *)((char *)local_Cj + 7) = 82;
-    func_00669EEE((S_00669EEE_m64 *)local_Cj);
-    local_34h->f18 = local_34h->f1A;
-    local_34h->f1A = local_10n;
-    if (local_10n < 60 || (local_34h->f18 < local_34h->f1A || local_34h->f0C < 0)) {
-        local_34h->f00 = 0xffff;
+    curTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    directionX = tifaHandX - curTask->x;
+    directionY = tifaHandY - curTask->y;
+    wayZ = tifaHandZ - curTask->z;
+    distance = PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+    distance = PsxSquareRoot0(distance);
+    lineEnd[0] = curTask->x + (-curTask->stepX * directionX >> 12);
+    lineEnd[1] = curTask->y + (-curTask->stepX * directionY >> 12);
+    tailZ = curTask->z + (-curTask->stepX * wayZ >> 12);
+    oneColour = (curTask->valueB + 56) * 256 | 0x200020;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    packetRef = GetPrimitiveBuffer();
+    depth = PsxTransformCorner0((ScratchCorners *)((int)curTask + 4), (int)&cue, &theClipFlags);
+    PsxTransformCorner1((EffectScratchVector *)lineEnd, (int)&cue, &theClipFlags);
+    packetRef->colour1 = oneColour;
+    packetRef->colour0 = oneColour;
+    packetRef->tag = packetRef->tag & 0xffffff | 0x4000000;
+    *(u8 *)((char *)packetRef + 7) = 82;
+    DrawPsxPrimitive((PsxPacket *)packetRef);
+    curTask->valueD = curTask->stepD;
+    curTask->stepD = distance;
+    if (distance < 60 || (curTask->valueD < curTask->stepD || curTask->stepX < 0)) {
+        curTask->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_34h->f04 += local_34h->f10 * local_28 >> 12;
-        local_34h->f06 += local_34h->f10 * local_24e >> 12;
-        local_34h->f08 += local_34h->f10 * local_20b >> 12;
-        local_34h->f0C -= local_34h->f0E;
-        local_34h->f0E += local_34h->f0E >> 3;
-        local_34h->f12++;
-        local_34h->f02++;
+        curTask->x += curTask->stepZ * directionX >> 12;
+        curTask->y += curTask->stepZ * directionY >> 12;
+        curTask->z += curTask->stepZ * wayZ >> 12;
+        curTask->stepX -= curTask->stepY;
+        curTask->stepY += curTask->stepY >> 3;
+        curTask->valueB++;
+        curTask->frame++;
     }
 }
 
-/* @draft 0x004EA889 ff7 func_004EA889 */
-int func_004EA889(int arg0)
+/* WHAT IT DOES: Gives the first target of a target mask.
+ * HOW: Looks at the ten bits in order. With no bit set the result is whatever was in memory.
+ * Entry: the targets, one bit each.
+ * Exit: the number of the lowest bit that is set. */
+/* @implements 0x004EA889 ff7 FirstOfTargets */
+int FirstOfTargets(int targets)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int found;
+    int count;
+    int theActor;
 
-    local_4i = 0;
-    for (local_8 = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8++;
-            if (local_8 == 1) {
-                local_Cb = local_4i;
+    theActor = 0;
+    for (count = 0; theActor < 10; theActor++) {
+        if (targets & 1 << theActor) {
+            count++;
+            if (count == 1) {
+                found = theActor;
             }
         }
     }
-    return local_Cb;
+    return found;
 }

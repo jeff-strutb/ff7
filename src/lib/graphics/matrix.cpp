@@ -1,164 +1,204 @@
 #include "game.h"
 
-/* @draft 0x0066BE40 ff7 func_0066BE40 */
-void func_0066BE40(int arg0, S_0066BE40_C *arg1)
+/* WHAT IT DOES: Takes draw flags away from a polygon set.
+ * HOW: The draw flags that are 0 in the mask are taken away.
+ * Entry: the mask and the polygon set, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0066BE40 ff7 MaskPolygonSetFlags */
+void MaskPolygonSetFlags(int mask, MaskedPolygonSet *polygonSet)
 {
-    if (arg1) {
-        arg1->fA8 &= arg0;
+    if (polygonSet) {
+        polygonSet->drawFlags &= mask;
     }
 }
 
-/* @draft 0x0066BE60 ff7 func_0066BE60 */
-void func_0066BE60(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Adds draw flags to a polygon set.
+ * HOW: The bits are added to the draw flags.
+ * Entry: the flags and the polygon set, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0066BE60 ff7 SetPolygonSetFlags */
+void SetPolygonSetFlags(int flags, FlaggedPolygonSet *polygonSet)
 {
-    if (arg1) {
-        arg1->fA8 |= arg0;
+    if (polygonSet) {
+        polygonSet->drawFlags |= flags;
     }
 }
 
-/* @draft 0x0066BE80 ff7 func_0066BE80 */
-void func_0066BE80(int arg0, S_0066BE80_C *arg1)
+/* WHAT IT DOES: Takes draw flags away from a model. Nothing calls it.
+ * HOW: Calls MaskPolygonSetFlags with its polygon set.
+ * Entry: the mask and the model, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0066BE80 ff7 MaskModelDrawFlags */
+void MaskModelDrawFlags(int mask, MaskedModel *model)
 {
-    if (arg1) {
-        func_0066BE40(arg0, arg1->f04);
+    if (model) {
+        MaskPolygonSetFlags(mask, model->polygonSet);
     }
 }
 
-/* @draft 0x0066BE9E ff7 func_0066BE9E */
-void func_0066BE9E(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Adds draw flags to a model.
+ * HOW: Calls SetPolygonSetFlags with its polygon set.
+ * Entry: the flags and the model, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0066BE9E ff7 SetModelDrawFlags */
+void SetModelDrawFlags(int flags, int model)
 {
-    if (arg1) {
-        func_0066BE60(arg0, (S_00428FFC_mC *)*(int *)((char *)arg1 + 4));
+    if (model) {
+        SetPolygonSetFlags(flags, (FlaggedPolygonSet *)*(int *)((char *)model + 4));
     }
 }
 
-/* @draft 0x0066BEBC ff7 func_0066BEBC */
-void func_0066BEBC(int arg0, S_006747B8_10 *arg1)
+/* WHAT IT DOES: Takes draw flags away from all models of a list. Nothing calls it.
+ * HOW: ForEachModelInList calls MaskPolygonSetFlags.
+ * Entry: the mask and the list.
+ * Exit: nothing. */
+/* @implements 0x0066BEBC ff7 MaskModelListDrawFlags */
+void MaskModelListDrawFlags(int mask, ModelList *modelList)
 {
-    func_006747B8(arg0, (int)func_0066BE40, arg1);
+    ForEachModelInList(mask, (int)MaskPolygonSetFlags, modelList);
 }
 
-/* @draft 0x0066BED6 ff7 func_0066BED6 */
-void func_0066BED6(int arg0, S_006747B8_10 *arg1)
+/* WHAT IT DOES: Adds draw flags to all models of a list. Nothing calls it.
+ * HOW: ForEachModelInList calls SetPolygonSetFlags.
+ * Entry: the flags and the list.
+ * Exit: nothing. */
+/* @implements 0x0066BED6 ff7 SetModelListDrawFlags */
+void SetModelListDrawFlags(int flags, ModelList *modelList)
 {
-    func_006747B8(arg0, (int)func_0066BE60, arg1);
+    ForEachModelInList(flags, (int)SetPolygonSetFlags, modelList);
 }
 
-/* @draft 0x0066BEF0 ff7 func_0066BEF0 */
-void func_0066BEF0(int arg0, S_0066BEF0_C *arg1)
+/* WHAT IT DOES: Takes draw flags away from a sprite. Nothing calls it.
+ * HOW: Calls MaskPolygonSetFlags with its polygon set.
+ * Entry: the mask and the drawing list, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0066BEF0 ff7 MaskSpriteDrawFlags */
+void MaskSpriteDrawFlags(int mask, MaskedSprite *drawingList)
 {
-    if (arg1) {
-        func_0066BE40(arg0, arg1->f14);
+    if (drawingList) {
+        MaskPolygonSetFlags(mask, drawingList->polygonSet);
     }
 }
 
-/* @draft 0x0066BF0E ff7 func_0066BF0E */
-void func_0066BF0E(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Adds draw flags to a sprite.
+ * HOW: Calls SetPolygonSetFlags with its polygon set.
+ * Entry: the flags and the drawing list, which may be 0.
+ * Exit: nothing. */
+/* @implements 0x0066BF0E ff7 SetSpriteDrawFlags */
+void SetSpriteDrawFlags(int flags, int drawingList)
 {
-    if (arg1) {
-        func_0066BE60(arg0, (S_00428FFC_mC *)*(int *)((char *)arg1 + 20));
+    if (drawingList) {
+        SetPolygonSetFlags(flags, (FlaggedPolygonSet *)*(int *)((char *)drawingList + 20));
     }
 }
 
-/* @draft 0x0066BF2C ff7 func_0066BF2C */
-void func_0066BF2C(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Takes draw flags away from all parts of a skeleton.
+ * HOW: ForEachSkeletonPart calls MaskPolygonSetFlags.
+ * Entry: the mask and the skeleton.
+ * Exit: nothing. */
+/* @implements 0x0066BF2C ff7 MaskSkeletonDrawFlags */
+void MaskSkeletonDrawFlags(int mask, int skeleton)
 {
-    func_006846B8(arg0, (int)func_0066BE40, arg1);
+    ForEachSkeletonPart(mask, (int)MaskPolygonSetFlags, (Skeleton *)skeleton);
 }
 
-/* @draft 0x0066BF46 ff7 func_0066BF46 */
-void func_0066BF46(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Adds draw flags to all parts of a skeleton. Nothing calls it.
+ * HOW: ForEachSkeletonPart calls SetPolygonSetFlags.
+ * Entry: the flags and the skeleton.
+ * Exit: nothing. */
+/* @implements 0x0066BF46 ff7 SetSkeletonDrawFlags */
+void SetSkeletonDrawFlags(int flags, int skeleton)
 {
-    func_006846B8(arg0, (int)func_0066BE60, arg1);
+    ForEachSkeletonPart(flags, (int)SetPolygonSetFlags, (Skeleton *)skeleton);
 }
 
-/* WHAT IT DOES: writes the identity into a matrix of 4 by 4 floats.
- * HOW: Hand-written assembly in the original. The ones are stored on the diagonal and the places
- *      between are cleared.
- * Entry: arg0 the matrix.
+/* WHAT IT DOES: Writes the identity into a matrix of 4 by 4 floats.
+ * HOW: Hand-written assembly in the original. The ones are stored on the diagonal and the
+ *      places between are cleared.
+ * Entry: the matrix.
  * Exit: the matrix is the identity. */
-/* @draft 0x0066BF60 ff7 func_0066BF60 */
+/* @draft 0x0066BF60 ff7 MakeIdentityMatrix */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0066BF60(S_005EF440_m4 *arg0)
+void MakeIdentityMatrix(Matrix4 *matrix)
 {
-    int local_4i;
+    int oneBits;
 
-    local_4i = 0x3f800000;
-    *(int *)arg0 = local_4i;
-    memset((char *)((int)arg0 + 4), 0, 16);
-    *(int *)((char *)arg0 + 20) = local_4i;
-    memset((char *)((int)arg0 + 24), 0, 16);
-    *(int *)((char *)arg0 + 40) = local_4i;
-    memset((char *)((int)arg0 + 44), 0, 16);
-    arg0->f3C = local_4i;
+    oneBits = 0x3f800000;
+    *(int *)matrix = oneBits;
+    memset((void *)((int)matrix + 4), 0, 16);
+    *(int *)((char *)matrix + 20) = oneBits;
+    memset((void *)((int)matrix + 24), 0, 16);
+    *(int *)((char *)matrix + 40) = oneBits;
+    memset((void *)((int)matrix + 44), 0, 16);
+    matrix->m33 = oneBits;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* WHAT IT DOES: sets the fourth column and the fourth row of a matrix to those of the identity.
+/* WHAT IT DOES: Sets the fourth column and the fourth row of a matrix to those of the identity.
  * HOW: Hand-written assembly in the original. The places are cleared and the last one gets a 1.
  *      The other nine values stay.
- * Entry: arg0 the matrix.
- * Exit: f0C, f1C and the row from f30 are 0, 0, 0, 0, 0 and 1. */
-/* @draft 0x0066BFAC ff7 func_0066BFAC */
+ * Entry: the matrix.
+ * Exit: the fourth column and the fourth row are 0, with a 1 where they meet. */
+/* @draft 0x0066BFAC ff7 KeepMatrixRotation */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0066BFAC(S_005EF440_m4 *arg0)
+void KeepMatrixRotation(Matrix4 *matrix)
 {
-    int local_4i;
+    int oneBits;
 
-    local_4i = 0x3f800000;
-    memset((char *)((int)arg0 + 12), 0, 4);
-    memset((char *)((int)arg0 + 28), 0, 4);
-    memset((char *)((int)arg0 + 44), 0, 16);
-    arg0->f3C = local_4i;
+    oneBits = 0x3f800000;
+    memset((void *)((int)matrix + 12), 0, 4);
+    memset((void *)((int)matrix + 28), 0, 4);
+    memset((void *)((int)matrix + 44), 0, 16);
+    matrix->m33 = oneBits;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* WHAT IT DOES: Multiplies the upper left 3 by 3 parts of two matrices and measures the time.
- * HOW: The multiplication is hand-written assembly in the original. It stands between two readings
- *      of the clock; the difference is worked out and not used. A row of the left matrix is read
- *      before its product is stored.
+ * HOW: The multiplication is hand-written assembly in the original. It stands between two
+ *      readings of the clock; the difference is worked out and not used. A row of the left
+ *      matrix is read before its product is stored.
  * Entry: the left and the right matrix and the place for the product, each four rows of four
- *      floats.
+ *        floats.
  * Exit: nothing; nine numbers of the result are written, the fourth row and column stay. */
-/* @draft 0x0066BFDE ff7 func_0066BFDE */
-void func_0066BFDE(int left, int right, int result)
+/* @draft 0x0066BFDE ff7 MultiplyRotation */
+void MultiplyRotation(int left, int right, int result)
 {
     int start[2];
     int end[2];
     int elapsed[2];
     float (*a)[4];
     float (*b)[4];
-    float (*product)[4];
+    float (*thisProduct)[4];
     float x;
     float y;
     float z;
     int i;
     int j;
 
-    func_0065FE40((int)start);
+    ReadClockCounter((int)start);
     a = (float (*)[4])left;
     b = (float (*)[4])right;
-    product = (float (*)[4])result;
+    thisProduct = (float (*)[4])result;
     for (i = 0; i < 3; i++) {
         x = a[i][0];
         y = a[i][1];
         z = a[i][2];
         for (j = 0; j < 3; j++) {
-            product[i][j] = x * b[0][j] + y * b[1][j] + z * b[2][j];
+            thisProduct[i][j] = x * b[0][j] + y * b[1][j] + z * b[2][j];
         }
     }
-    func_0065FE40((int)end);
-    func_0065FE70((int)end, (int)start, (int)elapsed);
+    ReadClockCounter((int)end);
+    SubtractClockTime((int)end, (int)start, (int)elapsed);
 }
 
 /* WHAT IT DOES: Multiplies a matrix by the transpose of a second one.
- * HOW: Hand-written assembly in the original. A row of the left matrix is read before its product
- *      is stored.
+ * HOW: Hand-written assembly in the original. A row of the left matrix is read before its
+ *      product is stored.
  * Entry: the left and the right matrix and the place for the product, each four rows of four
- *      floats.
+ *        floats.
  * Exit: nothing; the result is written. */
-/* @draft 0x0066C13D ff7 func_0066C13D */
-void func_0066C13D(int left, int right, int result)
+/* @draft 0x0066C13D ff7 MultiplyByTransposedMatrix */
+void MultiplyByTransposedMatrix(int left, int right, int result)
 {
     float (*a)[4];
     float (*b)[4];
@@ -185,13 +225,13 @@ void func_0066C13D(int left, int right, int result)
 }
 
 /* WHAT IT DOES: Multiplies two 4 by 4 matrices.
- * HOW: Hand-written assembly in the original. A row of the left matrix is read before its product
- *      is stored.
+ * HOW: Hand-written assembly in the original. A row of the left matrix is read before its
+ *      product is stored.
  * Entry: the left and the right matrix and the place for the product, each four rows of four
- *      floats.
+ *        floats.
  * Exit: nothing; the result is written. */
-/* @draft 0x0066C3F4 ff7 func_0066C3F4 */
-void func_0066C3F4(int left, int right, int result)
+/* @draft 0x0066C3F4 ff7 MultiplyMatrix */
+void MultiplyMatrix(int left, int right, int result)
 {
     float (*a)[4];
     float (*b)[4];
@@ -218,13 +258,13 @@ void func_0066C3F4(int left, int right, int result)
 }
 
 /* WHAT IT DOES: Multiplies two matrices that hold a rotation and a displacement.
- * HOW: Hand-written assembly in the original. The fourth column is taken as 0, 0, 0, 1. A row of
- *      the left matrix is read before its product is stored.
+ * HOW: Hand-written assembly in the original. The fourth column is taken as 0, 0, 0, 1. A row
+ *      of the left matrix is read before its product is stored.
  * Entry: the left and the right matrix and the place for the product, each four rows of four
- *      floats.
+ *        floats.
  * Exit: nothing; the first three columns of the result are written, the fourth stays. */
-/* @draft 0x0066C6AB ff7 func_0066C6AB */
-void func_0066C6AB(int left, int right, int result)
+/* @draft 0x0066C6AB ff7 MultiplyMoveMatrix */
+void MultiplyMoveMatrix(int left, int right, int result)
 {
     float (*a)[4];
     float (*b)[4];
@@ -256,8 +296,8 @@ void func_0066C6AB(int left, int right, int result)
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; three floats are written. */
-/* @draft 0x0066C846 ff7 func_0066C846 */
-void func_0066C846(int matrix, int vector, int result)
+/* @draft 0x0066C846 ff7 RotateVector */
+void RotateVector(int matrix, int vector, int result)
 {
     float (*m)[4];
     float *out;
@@ -280,8 +320,8 @@ void func_0066C846(int matrix, int vector, int result)
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; four floats are written. */
-/* @draft 0x0066C8B0 ff7 func_0066C8B0 */
-void func_0066C8B0(int matrix, int vector, int result)
+/* @draft 0x0066C8B0 ff7 TransformPointToClip */
+void TransformPointToClip(int matrix, int vector, int result)
 {
     float (*m)[4];
     float *out;
@@ -304,8 +344,8 @@ void func_0066C8B0(int matrix, int vector, int result)
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; three floats are written. */
-/* @draft 0x0066C948 ff7 func_0066C948 */
-void func_0066C948(int matrix, int vector, int result)
+/* @draft 0x0066C948 ff7 TransformPoint */
+void TransformPoint(int matrix, int vector, int result)
 {
     float (*m)[4];
     float *out;
@@ -328,8 +368,8 @@ void func_0066C948(int matrix, int vector, int result)
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; only the third float of the result is written. */
-/* @draft 0x0066C9BD ff7 func_0066C9BD */
-void func_0066C9BD(int matrix, int vector, int result)
+/* @draft 0x0066C9BD ff7 TransformPointDepth */
+void TransformPointDepth(int matrix, int vector, int result)
 {
     float (*m)[4];
     float *out;
@@ -349,8 +389,8 @@ void func_0066C9BD(int matrix, int vector, int result)
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; three floats are written. */
-/* @draft 0x0066C9EE ff7 func_0066C9EE */
-void func_0066C9EE(int matrix, int vector, int result)
+/* @draft 0x0066C9EE ff7 RotateVectorBack */
+void RotateVectorBack(int matrix, int vector, int result)
 {
     float (*m)[4];
     float *out;
@@ -369,13 +409,13 @@ void func_0066C9EE(int matrix, int vector, int result)
     }
 }
 
-/* WHAT IT DOES: Takes the product of a vector with the first three rows of a matrix and adds the
- *      fourth number of each row.
+/* WHAT IT DOES: Takes the product of a vector with the first three rows of a matrix and adds
+ *      the fourth number of each row.
  * HOW: Hand-written assembly in the original. The vector is read before the result is stored.
  * Entry: the matrix, the vector of three floats and the place for the result.
  * Exit: nothing; three floats are written. */
-/* @draft 0x0066CA58 ff7 func_0066CA58 */
-void func_0066CA58(int matrix, int vector, int result)
+/* @draft 0x0066CA58 ff7 MultiplyByRows */
+void MultiplyByRows(int matrix, int vector, int result)
 {
     float (*m)[4];
     float *out;

@@ -1,197 +1,238 @@
 #include "game.h"
 
-/* @draft 0x0055D1B0 ff7 func_0055D1B0 */
-void func_0055D1B0(void)
+/* WHAT IT DOES: Loads the models and the sprite of the attack Seed Shot of the Search Crown.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two models and a sprite of the folder SPECIAL/TANE with keep kind 0: two kinds of
+ *      seeds and the mark of a hit.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded. */
+/* @implements 0x0055D1B0 ff7 LoadSeedShotEffect */
+void LoadSeedShotEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B645F0) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_0089E6D0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/TANE", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B645F0, local_18e);
+    if (battleResources && !seedShotSet) {
+        myDrawingCount = 3;
+        drawings = seedShotFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/TANE", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&seedShotSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0055D240 ff7 func_0055D240 */
-void func_0055D240(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the attack Seed Shot.
+ * HOW: Loads the set if needed, starts one burst for each target with four frames between them,
+ *      and plays the sound at the attacker.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055D240 ff7 StartSeedShotEffect */
+void StartSeedShotEffect(int targets, int user)
 {
-    func_0055D1B0();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0055D272);
-    func_00430CA2(100, arg1, 64);
+    LoadSeedShotEffect();
+    ForEachTarget(targets, user, 4, (int)ShootSeedsAtTarget);
+    PlayBattleSoundAtActor(100, user, 64);
 }
 
-/* @draft 0x0055D272 ff7 func_0055D272 */
-void func_0055D272(int arg0, int arg1)
+/* WHAT IT DOES: Starts the burst of seeds at one target.
+ * HOW: Notes the ninth attach part of the attacker as the muzzle and the middle of the target
+ *      as the aim.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055D272 ff7 ShootSeedsAtTarget */
+void ShootSeedsAtTarget(int targetArg, int user)
 {
-    S_0055D272_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0055D272_m4 *)(func_005BEBC0((int)func_0055D2E8) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
+    task = &effectTasks[StartEffectTask((int)RunSeedShot)];
+    GetActorBonePosition(user, battleActorStates[user].attachPart8, (PointWork *)((int)task + 4));
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)task + 12));
+    task->target = targetArg;
 }
 
-/* @draft 0x0055D2E8 ff7 func_0055D2E8 */
-void func_0055D2E8(void)
+/* WHAT IT DOES: Runs the burst at one target: the seeds, the hit and the hit marks.
+ * HOW: For 15 frames two seeds a frame leave the muzzle. They start at random places of a field
+ *      300 wide, 300 high and 100 deep that is turned toward the target, and cover an eighth of
+ *      the way each frame. Their kind is random. On frame 15 the target shows its hit. From
+ *      frame 9 to 27 one hit mark a frame appears within 400 units of the target, moved toward
+ *      the camera by the radius of the body. The body part and the radius for these are taken
+ *      from the record of the single target, so with several targets, when that number is 15,
+ *      they are read from behind the ten actors. Ends on frame 40. Halts while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055D2E8 ff7 RunSeedShot */
+void RunSeedShot(void)
 {
-    s16 local_54i[2];
-    s16 local_50j;
-    int local_4Cj;
-    int local_48h[4];
-    int local_38e[2];
-    int local_30g[2];
-    S_0055D2E8_m28 *local_28;
-    int unused_24o;
-    s16 local_20b;
-    s16 local_1Cf[2];
-    s16 local_18p;
-    S_0055D2E8_m14 *local_14a;
-    int unused_10j;
-    s16 local_Cj[2];
-    s16 local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    int projectionFlagsNow;
+    int matrix[4];
+    int matrixEnd[2];
+    int thisShiftZ[2];
+    MovingEffectTask *part;
+    int oneNotUsed;
+    s16 iNow;
+    s16 flight[2];
+    s16 ownFlightZ;
+    MovingEffectTask *taskUsed;
+    int spare;
+    s16 spread[2];
+    s16 scatterZHeld;
+    int unused;
 
-    local_14a = (S_0055D2E8_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_14a->f02 < 15) {
-            local_54i[1] = func_00662033(local_14a->f0C - local_14a->f04, local_14a->f10 - local_14a->f08);
-            local_50j = 0;
-            local_54i[0] = local_50j;
-            func_00662598((P_009E5084 *)(int)local_54i, (S_005D2B8F_C *)(int)local_48h);
-            *(int *)((char *)local_30g + 2) = 0;
-            *(int *)((char *)local_38e + 6) = *(int *)((char *)local_30g + 2);
-            *(int *)((char *)local_38e + 2) = *(int *)((char *)local_38e + 6);
-            func_00663133((S_00663133_8 *)(int)local_48h);
-            func_006631C7((S_00660E0B_8 *)(int)local_48h);
-            local_1Cf[0] = (local_14a->f0C - local_14a->f04) / 8;
-            local_1Cf[1] = (local_14a->f0E - local_14a->f06) / 8;
-            local_18p = (local_14a->f10 - local_14a->f08) / 8;
-            for (local_20b = 0; local_20b < 2; local_20b++) {
-                local_28 = (S_0055D2E8_m28 *)(func_005BEBC0((int)func_0055D727) * 32 + (int)&D_00BECDC8[0].f00);
-                local_Cj[0] = rand() % 300 - 150;
-                local_Cj[1] = rand() % 300 - 150;
-                local_8h = rand() % 100 - 50;
-                func_00662A63((P_009E5084 *)(int)local_Cj, (S_00662A63_C *)(int)local_Cj, (int *)(int)&local_4Cj);
-                local_28->f04 = local_14a->f04 + local_Cj[0];
-                local_28->f06 = local_14a->f06 + local_Cj[1];
-                local_28->f08 = local_14a->f08 + local_8h;
-                local_28->f0C = local_1Cf[0];
-                local_28->f0E = local_1Cf[1];
-                local_28->f10 = local_18p;
-                local_28->f18 = local_54i[1];
-                local_28->f1A = 0xfc00;
-                local_28->f14 = rand() % 2;
+        if (taskUsed->frame < 15) {
+            turns[1] = PsxArcTan(taskUsed->stepX - taskUsed->x, taskUsed->stepZ - taskUsed->z);
+            angleZ = 0;
+            turns[0] = angleZ;
+            PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+            *(int *)((char *)thisShiftZ + 2) = 0;
+            *(int *)((char *)matrixEnd + 6) = *(int *)((char *)thisShiftZ + 2);
+            *(int *)((char *)matrixEnd + 2) = *(int *)((char *)matrixEnd + 6);
+            PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+            PsxSetTransMatrix((PsxMatrixNode *)matrix);
+            flight[0] = (taskUsed->stepX - taskUsed->x) / 8;
+            flight[1] = (taskUsed->stepY - taskUsed->y) / 8;
+            ownFlightZ = (taskUsed->stepZ - taskUsed->z) / 8;
+            for (iNow = 0; iNow < 2; iNow++) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunShotSeed)];
+                spread[0] = rand() % 300 - 150;
+                spread[1] = rand() % 300 - 150;
+                scatterZHeld = rand() % 100 - 50;
+                PsxRotTransSV((EffectScratchVector *)spread, (EffectScratchVector *)spread, &projectionFlagsNow);
+                part->x = taskUsed->x + spread[0];
+                part->y = taskUsed->y + spread[1];
+                part->z = taskUsed->z + scatterZHeld;
+                part->stepX = flight[0];
+                part->stepY = flight[1];
+                part->stepZ = ownFlightZ;
+                part->valueD = turns[1];
+                part->stepD = 0xfc00;
+                part->valueC = rand() % 2;
             }
         }
-        if (local_14a->f02 == 15) {
-            func_005C00C8(local_14a->f1C);
+        if (taskUsed->frame == 15) {
+            ShowTargetHit(taskUsed->target);
         }
-        if (local_14a->f02 > 8 && local_14a->f02 < 28) {
-            local_28 = (S_0055D2E8_m28 *)(func_005BEBC0((int)func_0055D650) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_14a->f1C, D_00BD2828[D_00BEE490].f2B, (P_00BADF18 *)((int)local_28 + 4));
-            local_28->f04 += rand() % 800 - 400;
-            local_28->f06 += rand() % 800 - 400;
-            local_28->f08 += rand() % 800 - 400;
-            local_28->f14 = 0x3000;
-            local_28->f16 = -D_00BD2828[D_00BEE490].f12;
+        if (taskUsed->frame > 8 && taskUsed->frame < 28) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSeedShotHitMark)];
+            GetActorBonePosition(taskUsed->target, battleActorStates[singleTargetActor].centerPart, (PointWork *)((int)part + 4));
+            part->x += rand() % 800 - 400;
+            part->y += rand() % 800 - 400;
+            part->z += rand() % 800 - 400;
+            part->valueC = 0x3000;
+            part->stepC = -battleActorStates[singleTargetActor].bodyRadius;
         }
-        local_14a->f02++;
-        if (local_14a->f02 == 40) {
-            local_14a->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0055D650 ff7 func_0055D650 */
-void func_0055D650(void)
-{
-    S_0055D650_m4 *local_4i;
-
-    local_4i = (S_0055D650_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E710 = func_00688985(2, D_00B645F0);
-    D_0089E714 = func_00688945(2, D_00B645F0);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1000, local_4i->f16);
-    D_0089E71C = local_4i->f02;
-    D_00B645EC = func_005D1F6B((S_005D1F6B_8 *)&D_0089E710, D_00BD27D8 + 112, 12, D_00B645EC);
-    if (!D_00DB2454 && D_0089E710) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089E710->f00->f04) {
-            local_4i->f00 = 0xffff;
+        taskUsed->frame++;
+        if (taskUsed->frame == 40) {
+            taskUsed->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055D727 ff7 func_0055D727 */
-void func_0055D727(void)
+/* WHAT IT DOES: Draws one hit mark of the seeds.
+ * HOW: A sprite in its normal size that faces the camera, moved toward it. It ends after its
+ *      last picture. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055D650 ff7 DrawSeedShotHitMark */
+void DrawSeedShotHitMark(void)
 {
-    s16 local_64j[2];
-    s16 local_60h;
-    int local_5Ch[4];
-    int local_4Cf[2];
-    int local_44d[2];
-    int unused_3Cp[4];
-    S_0055D727_m2C *local_2Cd;
-    s16 local_28n;
-    int local_24l[8];
-    s16 local_4i;
+    ShownEffectTask *task;
 
-    local_2Cd = (S_0055D727_m2C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E730 = func_00688905(0, D_00B645F0);
-    D_0089E740 = func_00688905(1, D_00B645F0);
-    local_64j[0] = local_2Cd->f1A;
-    local_64j[1] = local_2Cd->f18;
-    local_60h = 0;
-    func_00662598((P_009E5084 *)(int)local_64j, (S_005D2B8F_C *)(int)local_5Ch);
-    func_00662E50((S_005D2B8F_C *)(int)local_5Ch, (P_00A97BB4 *)D_0089E720);
-    *(int *)((char *)local_4Cf + 2) = local_2Cd->f04;
-    *(int *)((char *)local_4Cf + 6) = local_2Cd->f06;
-    *(int *)((char *)local_44d + 2) = local_2Cd->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_5Ch, (S_00660E0B_8 *)(int)local_24l);
-    func_00663133((S_00663133_8 *)(int)local_24l);
-    func_006631C7((S_00660E0B_8 *)(int)local_24l);
-    D_0089E73E = 0;
-    D_0089E73A = 128;
-    if (local_2Cd->f14) {
-        D_00B645EC = func_005D1B14((S_005D1B14_8 *)&D_0089E730, D_00BD27D8 + 112, 12, D_00B645EC);
-    } else {
-        D_00B645EC = func_005D1B14((S_005D1B14_8 *)&D_0089E740, D_00BD27D8 + 112, 12, D_00B645EC);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    seedShotHitMarkAnimation = GetSecondOfSet(2, seedShotSet);
+    seedShotHitMarkTexture = GetSpriteOfSet(2, seedShotSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1000, task->stepC);
+    seedShotHitMarkFrame = task->frame;
+    seedShotPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&seedShotHitMarkAnimation, battleOrderingTable + 112, 12, seedShotPacketPointer);
+    if (!battlePaused && seedShotHitMarkAnimation) {
+        task->frame++;
+        if (task->frame >= seedShotHitMarkAnimation->kind->frameCount) {
+            task->state = 0xffff;
+        }
     }
-    if (D_00DB2454) {
+}
+
+/* WHAT IT DOES: Moves and draws one seed.
+ * HOW: The model is an eighth of its size and points along its flight. On frame 8, when it has
+ *      reached the target, it bounces off: it jumps up by 256 in a random direction with a
+ *      random turn. From then on it spins by 128 a frame, falls by 52 more each frame, and
+ *      bounces off the ground with half its speed. It ends after 30 frames. Each frame gives a
+ *      brightness of 128 only to the request of the first kind of seed; the one of the second
+ *      kind keeps 0. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055D727 ff7 RunShotSeed */
+void RunShotSeed(void)
+{
+    s16 turns[2];
+    s16 angleZ;
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    int unused[4];
+    MovingEffectTask *taskNow;
+    s16 speed;
+    int ownViewMatrix[8];
+    s16 oneAngle;
+
+    taskNow = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    seedShotFirstSeedRequest = GetDrawingOfSet(0, seedShotSet);
+    seedShotSecondSeedRequest = GetDrawingOfSet(1, seedShotSet);
+    turns[0] = taskNow->stepD;
+    turns[1] = taskNow->valueD;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)seedShotSeedScale);
+    *(int *)((char *)placeXY + 2) = taskNow->x;
+    *(int *)((char *)placeXY + 6) = taskNow->y;
+    *(int *)((char *)placeZ + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)ownViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)ownViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)ownViewMatrix);
+    seedShotFirstSeedPalette = 0;
+    seedShotFirstSeedFade = 128;
+    if (taskNow->valueC) {
+        seedShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&seedShotFirstSeedRequest, battleOrderingTable + 112, 12, seedShotPacketPointer);
     } else {
-        if (local_2Cd->f02 == 8) {
-            local_4i = rand() & 0xfff;
-            local_28n = rand() % 6;
-            local_2Cd->f0C = func_00661FBD(local_4i) * local_28n >> 8;
-            local_2Cd->f10 = func_00661FF8(local_4i) * local_28n >> 8;
-            local_2Cd->f0E = 0xff00;
-            local_2Cd->f1A = rand() & 0xfff;
-            local_2Cd->f18 = rand() & 0xfff;
+        seedShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&seedShotSecondSeedRequest, battleOrderingTable + 112, 12, seedShotPacketPointer);
+    }
+    if (battlePaused) {
+    } else {
+        if (taskNow->frame == 8) {
+            oneAngle = rand() & 0xfff;
+            speed = rand() % 6;
+            taskNow->stepX = PsxCos(oneAngle) * speed >> 8;
+            taskNow->stepZ = PsxSin(oneAngle) * speed >> 8;
+            taskNow->stepY = 0xff00;
+            taskNow->stepD = rand() & 0xfff;
+            taskNow->valueD = rand() & 0xfff;
         }
-        if (local_2Cd->f02 > 8) {
-            local_2Cd->f1A += 128;
-            local_2Cd->f0E += 52;
+        if (taskNow->frame > 8) {
+            taskNow->stepD += 128;
+            taskNow->stepY += 52;
         }
-        local_2Cd->f04 += local_2Cd->f0C;
-        local_2Cd->f06 += local_2Cd->f0E;
-        local_2Cd->f08 += local_2Cd->f10;
-        if (local_2Cd->f06 > 0) {
-            local_2Cd->f0E = -(local_2Cd->f0E >> 1);
-            local_2Cd->f06 = 0;
+        taskNow->x += taskNow->stepX;
+        taskNow->y += taskNow->stepY;
+        taskNow->z += taskNow->stepZ;
+        if (taskNow->y > 0) {
+            taskNow->stepY = -(taskNow->stepY >> 1);
+            taskNow->y = 0;
         }
-        local_2Cd->f02++;
-        if (local_2Cd->f02 == 30) {
-            local_2Cd->f00 = 0xffff;
+        taskNow->frame++;
+        if (taskNow->frame == 30) {
+            taskNow->state = 0xffff;
         }
     }
 }

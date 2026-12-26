@@ -1,992 +1,1105 @@
 #include "game.h"
 
-/* @draft 0x004F1D90 ff7 func_004F1D90 */
-void func_004F1D90(void)
+/* WHAT IT DOES: Loads the drawings of the second club card: 19 models and 3 sprites from the
+ *      folder SPECIAL/CLUB2.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x004F1D90 ff7 LoadClubBeamDrawings */
+void LoadClubBeamDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00B3AF70) {
-        local_E4o = 23;
-        local_4i = (S_00428FFC_mC *)D_008318B8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/CLUB2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B3AF70, local_18e);
+    if (battleResources && !clubBeamDrawings) {
+        fileCount = 23;
+        files = clubBeamFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SPECIAL/CLUB2", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&clubBeamDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x004F1E20 ff7 func_004F1E20 */
-void func_004F1E20(int arg0, int arg1)
+/* WHAT IT DOES: Starts the second club card, an attack of an enemy that throws a playing card:
+ *      after the hit a dark ball at the attacker sends beams and stones at the target.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004F1E20 ff7 PlayClubBeam */
+void PlayClubBeam(int targetMask, int attacker)
 {
-    func_004F1D90();
-    func_004F1E3A(arg0, arg1);
+    LoadClubBeamDrawings();
+    StartClubBeam(targetMask, attacker);
 }
 
-/* @draft 0x004F1E3A ff7 func_004F1E3A */
-void func_004F1E3A(int arg0, int arg1)
+/* WHAT IT DOES: Remembers who throws the card at whom and starts the first task of the second
+ *      club card.
+ * HOW: Starts the task that changes the packet buffer of the effects each frame. The card is
+ *      thrown at the lowest slot of the mask only.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004F1E3A ff7 StartClubBeam */
+void StartClubBeam(int targetMask, int attacker)
 {
-    int local_8a;
-    int local_4i;
+    int found;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    D_00B3AF48 = arg0;
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B3AF18 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    clubBeamTargets = targetMask;
+    slot = 0;
+    for (found = 0; slot < 10; slot++) {
+        if (targetMask & 1 << slot) {
+            found++;
+            if (found == 1) {
+                clubBeamTarget = slot;
             }
         }
     }
-    D_00B3AF4C = arg1;
-    func_005BEBC0((int)func_004F1ECB);
+    clubBeamAttacker = attacker;
+    StartEffectTask((int)BeginClubBeam);
 }
 
-/* @draft 0x004F1ECB ff7 func_004F1ECB */
-void func_004F1ECB(void)
+/* WHAT IT DOES: Starts the task that throws the card and the task that waits for its end.
+ * HOW: Runs once and ends itself. Both tasks get the place of the target; the places at the
+ *      attacker are noted as well.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F1ECB ff7 BeginClubBeam */
+void BeginClubBeam(void)
 {
-    s16 *local_Cb;
-    int local_8;
-    int local_4i;
+    s16 *newTask;
+    int targetPlace;
+    int targetPlaceZ;
 
-    local_Cb = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    *local_Cb = 0xffff;
-    func_005D2D70(D_00B3AF18, D_00BD2828[D_00B3AF18].f2B, (P_00BADF18 *)(int)&local_8);
-    local_Cb = (s16 *)(func_005BEBC0((int)func_004F1F6F) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)&local_8;
-    func_004F291C();
-    local_Cb = (s16 *)(func_005BEBC0((int)func_004F29C9) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)&local_8;
+    newTask = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    *newTask = 0xffff;
+    GetActorBonePosition(clubBeamTarget, battleActorStates[clubBeamTarget].centerPart, (PointWork *)&targetPlace);
+    newTask = (s16 *)(StartEffectTask((int)RunClubBeamCard) * 32 + (int)&effectTasks[0].state);
+    *(Block8 *)((char *)newTask + 4) = *(Block8 *)&targetPlace;
+    NoteClubBeamPlaces();
+    newTask = (s16 *)(StartEffectTask((int)RunClubBeamStage) * 32 + (int)&effectTasks[0].state);
+    *(Block8 *)((char *)newTask + 4) = *(Block8 *)&targetPlace;
 }
 
-/* @draft 0x004F1F6F ff7 func_004F1F6F */
-void func_004F1F6F(void)
+/* WHAT IT DOES: Runs the throw of the card of the second club card.
+ * HOW: Frame 2 shows the card at the attacker, frame 24 brings it before the camera, frame 72
+ *      sends it from the camera to the target. The way from the camera to the target gives the
+ *      turn of the card and a step of a twelfth of the distance. Each part has its own sound.
+ *      The task ends at 90.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F1F6F ff7 RunClubBeamCard */
+void RunClubBeamCard(void)
 {
-    S_004F1F6F_m5C *local_5Cm;
-    int local_58[8];
-    S_004F1F6F_m38 *local_38h;
-    int local_34f;
-    int local_30d;
-    int local_2Ch;
-    int unused_28m[2];
-    int local_20c;
-    int local_1Cd;
-    int unused_18j[2];
-    int local_10o;
-    int local_Ck;
-    int unused_8l[2];
+    MovingEffectTask *newTask;
+    int turnMatrix[8];
+    EffectTask *task;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unusedStore[2];
+    int angle;
+    int distance_word;
+    int spare[2];
+    int turnAxis;
+    int oneAxisY;
+    int unused[2];
 
-    local_38h = (S_004F1F6F_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_38h->f02 == 2) {
-            local_5Cm = (S_004F1F6F_m5C *)(func_005BEBC0((int)func_004F2240) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_5Cm + 4) = *(Block8 *)&D_00B3AF30;
-            local_1Cd = D_00BD2828[D_00B3AF4C].f168 - D_00B3AF32;
-            if (local_1Cd < 0) {
-                local_1Cd *= -1;
+        if (task->frame == 2) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawClubBeamDrawnCard)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)&clubBeamHandX;
+            distance_word = battleActorStates[clubBeamAttacker].y - clubBeamHandY;
+            if (distance_word < 0) {
+                distance_word *= -1;
             }
-            local_5Cm->f0A = local_1Cd;
-            local_5Cm->f0E = 0xfed4;
-            local_5Cm->f18 = 0x2000;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00B3AF30), 469);
+            newTask->valueA = distance_word;
+            newTask->stepY = 0xfed4;
+            newTask->valueD = 0x2000;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&clubBeamHandX), 469);
         }
-        if (local_38h->f02 == 24) {
-            local_5Cm = (S_004F1F6F_m5C *)(func_005BEBC0((int)func_004F2495) * 32 + (int)&D_00BECDC8[0].f00);
-            local_5Cm->f06 = 0xfef6;
-            local_5Cm->f0E = 33;
-            local_5Cm->f14 = 0;
-            func_005BFF63(32, 64, 470);
+        if (task->frame == 24) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawClubBeamScreenCard)];
+            newTask->y = 0xfef6;
+            newTask->stepY = 33;
+            newTask->valueC = 0;
+            PlayEffectSound(32, 64, 470);
         }
-        if (local_38h->f02 == 72) {
-            func_005D2D70(D_00B3AF18, D_00BD2828[D_00B3AF18].f2B, (P_00BADF18 *)((int)local_38h + 4));
-            local_34f = local_38h->f04 - D_00BE3808;
-            local_30d = 0;
-            local_2Ch = local_38h->f08 - D_00BE380C;
-            local_1Cd = func_00663370((P_00A21A58 *)(int)&local_34f, (P_00A21A58 *)(int)&local_34f);
-            local_1Cd = func_006631F6(local_1Cd) / 12;
-            local_20c = func_005D31B0((P_00A97BB4 *)D_00831AE8, (P_00A97BB4 *)(int)&local_34f, (P_00A21A58 *)(int)&local_10o);
-            func_005D3261(local_20c, (S_005D3261_C *)(int)local_58, (S_005D3261_10 *)(int)&local_10o);
-            func_00661763((S_005D2B8F_C *)(int)local_58, (P_00A21A58 *)D_00831AE8, (S_00661763_10 *)(int)&local_34f);
-            if (local_Ck < 0) {
-                local_20c *= -1;
+        if (task->frame == 72) {
+            GetActorBonePosition(clubBeamTarget, battleActorStates[clubBeamTarget].centerPart, (PointWork *)((int)task + 4));
+            directionX = task->x - cameraEyeX;
+            directionY = 0;
+            myDirectionZ = task->z - cameraEyeZ;
+            distance_word = PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+            distance_word = PsxSquareRoot0(distance_word) / 12;
+            angle = AngleBetweenVectors((ScaleWork *)clubBeamFrontVector, (ScaleWork *)&directionX, (EffectScratchWork *)&turnAxis);
+            BuildAxisAngleMatrix(angle, (PsxMatrix *)turnMatrix, (EffectScratchWork *)&turnAxis);
+            PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)clubBeamFrontVector, (EffectScratchWork *)&directionX);
+            if (oneAxisY < 0) {
+                angle *= -1;
             }
-            local_5Cm = (S_004F1F6F_m5C *)(func_005BEBC0((int)func_004F26D0) * 32 + (int)&D_00BECDC8[0].f00);
-            local_5Cm->f04 = D_00BE3808;
-            local_5Cm->f06 = local_38h->f06;
-            local_5Cm->f08 = D_00BE380C;
-            local_5Cm->f0C = local_1Cd * local_34f >> 12;
-            local_5Cm->f0E = 0;
-            local_5Cm->f10 = local_1Cd * local_2Ch >> 12;
-            local_5Cm->f14 = local_20c;
-            local_5Cm->f18 = 0x2666;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_38h + 4)), 471);
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawClubBeamFlyingCard)];
+            newTask->x = cameraEyeX;
+            newTask->y = task->y;
+            newTask->z = cameraEyeZ;
+            newTask->stepX = distance_word * directionX >> 12;
+            newTask->stepY = 0;
+            newTask->stepZ = distance_word * myDirectionZ >> 12;
+            newTask->valueC = angle;
+            newTask->valueD = 0x2666;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 471);
         }
-        if (local_38h->f02 >= 90) {
-            local_38h->f00 = 0xffff;
+        if (task->frame >= 90) {
+            task->state = 0xffff;
         }
-        local_38h->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F2240 ff7 func_004F2240 */
-void func_004F2240(void)
+/* WHAT IT DOES: Draws the card that the attacker brings up and throws into the air.
+ * HOW: For 8 frames the card swings up from the ground under the hand of the attacker by a
+ *      quarter turn around the hand. Then it flies up, faster by a sixth each frame. Ends at
+ *      18.
+ * Entry: none; reads the running effect task; valueA is the height of the hand over the ground.
+ * Exit: nothing. */
+/* @implements 0x004F2240 ff7 DrawClubBeamDrawnCard */
+void DrawClubBeamDrawnCard(void)
 {
-    S_004F2240_m78 *local_78h;
-    s16 local_74j[2];
-    s16 local_70;
-    s16 local_6Ck[2];
-    s16 local_68e;
-    int unused_64p;
-    int local_60c;
-    int local_5Cg[8];
-    int local_3Ch[4];
-    int local_2Ce[2];
-    int local_24c[2];
-    s16 local_1Cc[2];
-    s16 local_18a;
-    S_005D1B14_8 *local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    ShownEffectTask *card;
+    s16 rollKept[2];
+    s16 rollZ;
+    s16 offsetNow[2];
+    s16 liftZ;
+    int notUsed;
+    int tipAngle;
+    int swingMatrix[8];
+    int matrixNow[4];
+    int matrixPlace[2];
+    int shiftZ[2];
+    s16 angles[2];
+    s16 oneTurnZ;
+    ModelDrawRequest *modelRequestNow;
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
 
-    local_78h = (S_004F2240_m78 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_78h->f02 <= 8) {
-        local_60c = local_78h->f02 * 128;
+    card = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (card->frame <= 8) {
+        tipAngle = card->frame * 128;
     } else {
-        local_60c = 0x400;
+        tipAngle = 0x400;
     }
-    local_1Cc[0] = 0;
-    local_1Cc[1] = D_00B3AF36;
-    local_18a = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Cc, (S_00663133_8 *)(int)local_3Ch);
-    func_005D3261(-local_60c, (S_005D3261_C *)(int)local_5Cg, (S_005D3261_10 *)D_00831AF8);
-    func_00661BF4((S_005D2B8F_C *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_5Cg);
-    local_6Ck[0] = 0;
-    local_6Ck[1] = local_78h->f0A;
-    local_68e = 0;
-    func_006617FF((S_005D2B8F_C *)(int)local_5Cg, (P_009E5084 *)(int)local_6Ck, (P_00BADF18 *)(int)local_6Ck);
-    local_74j[0] = 0;
-    local_74j[1] = 0;
-    local_70 = 0x800;
-    func_0066239E((P_00B3F1F0 *)(int)local_74j, (S_00663133_8 *)(int)local_3Ch);
-    func_00661BF4((S_005D2B8F_C *)(int)local_5Cg, (S_00660E0B_8 *)(int)local_3Ch);
-    *(int *)((char *)local_2Ce + 2) = local_78h->f04 + local_6Ck[0];
-    *(int *)((char *)local_2Ce + 6) = local_78h->f06 + local_6Ck[1];
-    *(int *)((char *)local_24c + 2) = local_78h->f08 + local_68e;
-    local_8i = local_78h->f18;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Ch, (P_00A97BB4 *)(int)&local_10o);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_3Ch);
-    func_00663133((S_00663133_8 *)(int)local_3Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ch);
-    local_14n = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14n->f00 = func_00688905(0, D_00B3AF70);
-    local_14n->f04 = 0;
-    local_14n->f08 = 0;
-    local_14n->f0A = 128;
-    local_14n->f0C = 32;
-    local_14n->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14n, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_78h->f02 >= 18) {
-        local_78h->f00 = 0xffff;
+    angles[0] = 0;
+    angles[1] = clubBeamAttackerTurn;
+    oneTurnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)matrixNow);
+    BuildAxisAngleMatrix(-tipAngle, (PsxMatrix *)swingMatrix, (EffectScratchWork *)clubBeamSideVector);
+    PsxMulMatrix2((PsxMatrix *)matrixNow, (PsxMatrixNode *)swingMatrix);
+    offsetNow[0] = 0;
+    offsetNow[1] = card->valueA;
+    liftZ = 0;
+    PsxApplyMatrixSV((PsxMatrix *)swingMatrix, (EffectScratchVector *)offsetNow, (PointWork *)offsetNow);
+    rollKept[0] = 0;
+    rollKept[1] = 0;
+    rollZ = 0x800;
+    PsxRotMatrix((EffectScratchVector *)rollKept, (PsxTurnMatrix *)matrixNow);
+    PsxMulMatrix2((PsxMatrix *)swingMatrix, (PsxMatrixNode *)matrixNow);
+    *(int *)((char *)matrixPlace + 2) = card->x + offsetNow[0];
+    *(int *)((char *)matrixPlace + 6) = card->y + offsetNow[1];
+    *(int *)((char *)shiftZ + 2) = card->z + liftZ;
+    curScaleZ = card->valueD;
+    scaleY = curScaleZ;
+    scale = scaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixNow, (ScaleWork *)&scale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrixNow, (PsxMatrixNode *)matrixNow);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+    modelRequestNow = (ModelDrawRequest *)GetScratchpad(0);
+    modelRequestNow->model = GetDrawingOfSet(0, clubBeamDrawings);
+    modelRequestNow->flags = 0;
+    modelRequestNow->textureScroll = 0;
+    modelRequestNow->fade = 128;
+    modelRequestNow->texturePage = 32;
+    modelRequestNow->palette = 0;
+    effectPacketPointer = DrawEffectModel(modelRequestNow, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (card->frame >= 18) {
+        card->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_78h->f02 >= 8) {
-            local_78h->f06 += local_78h->f0E;
-            local_78h->f0E += local_78h->f0E / 6;
+        if (card->frame >= 8) {
+            card->y += card->stepY;
+            card->stepY += card->stepY / 6;
         }
-        local_78h->f02++;
+        card->frame++;
     }
 }
 
-/* @draft 0x004F2495 ff7 func_004F2495 */
-void func_004F2495(void)
+/* WHAT IT DOES: Draws the card large in front of the camera and turns it over.
+ * HOW: The place is counted from the camera, not from the battle. The card comes down from the
+ *      top in 8 frames, hangs swaying for 32 frames, turns half around in twelve of them, then
+ *      falls out of the picture faster and faster. Ends at 48.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F2495 ff7 DrawClubBeamScreenCard */
+void DrawClubBeamScreenCard(void)
 {
-    S_004F2495_m78 *local_78i;
-    s16 local_74g[2];
-    s16 local_70h;
-    int unused_6Cd[3];
-    int local_60c;
-    int local_5Cg[8];
-    int local_3Ce[4];
-    int local_2Cf[2];
-    int local_24a[2];
-    s16 local_1Ca[2];
-    s16 local_18o;
-    S_005D1B14_8 *local_14;
-    int unused_10g[4];
+    ShownEffectTask *card;
+    s16 tilt[2];
+    s16 tiltAngleZ;
+    int oneSpare[3];
+    int swayAngleNow;
+    int turnMatrixHere[8];
+    int cardMatrix[4];
+    int shiftXY[2];
+    int theShiftZ[2];
+    s16 curTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int unused[4];
 
-    local_78i = (S_004F2495_m78 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_74g[0] = 0x400;
-    local_74g[1] = 0;
-    local_70h = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_74g, (S_00663133_8 *)(int)local_3Ce);
-    *(int *)((char *)local_2Cf + 2) = 0;
-    *(int *)((char *)local_2Cf + 6) = local_78i->f06 - 40;
-    *(int *)((char *)local_24a + 2) = 896;
-    local_1Ca[0] = 0;
-    local_1Ca[1] = local_78i->f14;
-    local_18o = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ca, (S_00663133_8 *)(int)local_5Cg);
-    func_00661BF4((S_005D2B8F_C *)(int)local_5Cg, (S_00660E0B_8 *)(int)local_3Ce);
-    func_00663133((S_00663133_8 *)(int)local_3Ce);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ce);
-    local_14 = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14->f00 = func_00688905(0, D_00B3AF70);
-    local_14->f04 = 0;
-    local_14->f08 = 0;
-    local_14->f0A = 128;
-    local_14->f0C = 32;
-    local_14->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_78i->f02 >= 48) {
-        local_78i->f00 = 0xffff;
+    card = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    tilt[0] = 0x400;
+    tilt[1] = 0;
+    tiltAngleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)tilt, (PsxTurnMatrix *)cardMatrix);
+    *(int *)((char *)shiftXY + 2) = 0;
+    *(int *)((char *)shiftXY + 6) = card->y - 40;
+    *(int *)((char *)theShiftZ + 2) = 896;
+    curTurn[0] = 0;
+    curTurn[1] = card->valueC;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curTurn, (PsxTurnMatrix *)turnMatrixHere);
+    PsxMulMatrix2((PsxMatrix *)turnMatrixHere, (PsxMatrixNode *)cardMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)cardMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)cardMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, clubBeamDrawings);
+    request->flags = 0;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (card->frame >= 48) {
+        card->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_78i->f02 < 8) {
-            local_78i->f06 += local_78i->f0E;
-            local_78i->f0E -= local_78i->f0E >> 5;
-            if (local_78i->f0E < 2) {
-                local_78i->f0E = 1;
+        if (card->frame < 8) {
+            card->y += card->stepY;
+            card->stepY -= card->stepY >> 5;
+            if (card->stepY < 2) {
+                card->stepY = 1;
             }
-        } else if (local_78i->f02 < 40) {
-            local_60c = (local_78i->f02 - 8) * 128;
-            local_78i->f06 = func_00661FF8(local_60c) * 24 >> 12;
-            if (local_78i->f02 >= 22 && local_78i->f02 < 34) {
-                local_78i->f14 -= 170;
+        } else if (card->frame < 40) {
+            swayAngleNow = (card->frame - 8) * 128;
+            card->y = PsxSin(swayAngleNow) * 24 >> 12;
+            if (card->frame >= 22 && card->frame < 34) {
+                card->valueC -= 170;
             }
         } else {
-            local_78i->f06 += local_78i->f0E;
-            local_78i->f0E += local_78i->f0E >> 2;
+            card->y += card->stepY;
+            card->stepY += card->stepY >> 2;
         }
-        local_78i->f02++;
+        card->frame++;
     }
 }
 
-/* @draft 0x004F26D0 ff7 func_004F26D0 */
-void func_004F26D0(void)
+/* WHAT IT DOES: Draws the card that flies from the camera to the target.
+ * HOW: Its step grows by a sixteenth each frame. In frame 10 the hit mark shows, 280 or 24
+ *      depending on the side of the screen, with its sound. The card fades from frame 12 on and
+ *      ends at 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F26D0 ff7 DrawClubBeamFlyingCard */
+void DrawClubBeamFlyingCard(void)
 {
-    S_004F26D0_m78 *local_78i;
-    s16 local_74g[2];
-    s16 local_70h;
-    int unused_6Cd[3];
-    int local_60f;
-    int unused_5Cb[8];
-    int local_3Ch[4];
-    int local_2Ce[2];
-    int local_24c[2];
-    int unused_1Co[2];
-    S_005D1B14_8 *local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    MovingEffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
+    int curSpare[3];
+    int soundPan;
+    int thisUnused[8];
+    int matrixSpace[4];
+    int matrixPlace[2];
+    int curShiftZ[2];
+    int unused[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_78i = (S_004F26D0_m78 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_74g[0] = 0;
-    local_74g[1] = local_78i->f14;
-    local_70h = 0x800;
-    func_0066239E((P_00B3F1F0 *)(int)local_74g, (S_00663133_8 *)(int)local_3Ch);
-    *(int *)((char *)local_2Ce + 2) = local_78i->f04;
-    *(int *)((char *)local_2Ce + 6) = local_78i->f06;
-    *(int *)((char *)local_24c + 2) = local_78i->f08;
-    local_8h = local_78i->f18;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Ch, (P_00A97BB4 *)(int)&local_10n);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Ch, (S_00660E0B_8 *)(int)local_3Ch);
-    func_00663133((S_00663133_8 *)(int)local_3Ch);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Ch);
-    local_14a = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14a->f00 = func_00688905(0, D_00B3AF70);
-    local_14a->f04 = 0;
-    local_14a->f08 = 0;
-    local_14a->f0A = 128;
-    local_14a->f0C = 32;
-    local_14a->f0E = 0;
-    if (local_78i->f02 >= 12) {
-        local_14a->f04 = 8;
-        local_14a->f0A = 128 - (local_78i->f02 - 12) * 16;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = 0;
+    thisTurn[1] = task->valueC;
+    turnZ = 0x800;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)matrixSpace);
+    *(int *)((char *)matrixPlace + 2) = task->x;
+    *(int *)((char *)matrixPlace + 6) = task->y;
+    *(int *)((char *)curShiftZ + 2) = task->z;
+    scaleZ = task->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixSpace, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrixSpace, (PsxMatrixNode *)matrixSpace);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixSpace);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixSpace);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, clubBeamDrawings);
+    request->flags = 0;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame >= 12) {
+        request->flags = 8;
+        request->fade = 128 - (task->frame - 12) * 16;
     }
-    D_00C10118 = func_005D1B14(local_14a, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_78i->f02 >= 20) {
-        local_78i->f00 = 0xffff;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 20) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_78i->f02 == 10) {
-            local_60f = func_005C0035((P_009E5084 *)((int)local_78i + 4));
-            if (local_60f > 64) {
-                func_00438BA6(D_00B3AF18, 280);
+        if (task->frame == 10) {
+            soundPan = GetSoundPan((EffectScratchVector *)((int)task + 4));
+            if (soundPan > 64) {
+                StartHitMark(clubBeamTarget, 280);
             } else {
-                func_00438BA6(D_00B3AF18, 24);
+                StartHitMark(clubBeamTarget, 24);
             }
-            func_005BFF63(32, local_60f, 472);
+            PlayEffectSound(32, soundPan, 472);
         }
-        local_78i->f04 += local_78i->f0C;
-        local_78i->f08 += local_78i->f10;
-        local_78i->f0C += local_78i->f0C >> 4;
-        local_78i->f10 += local_78i->f10 >> 4;
-        local_78i->f02++;
+        task->x += task->stepX;
+        task->z += task->stepZ;
+        task->stepX += task->stepX >> 4;
+        task->stepZ += task->stepZ >> 4;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F291C ff7 func_004F291C */
-void func_004F291C(void)
+/* WHAT IT DOES: Notes where the attacker holds the card and which way the attacker faces.
+ * HOW: The place lies 224 over a body part of the attacker. The axes to the front and to the
+ *      side are turned with the attacker; nothing reads those two again.
+ * Entry: none; reads who the attacker is.
+ * Exit: nothing; the places are in globals. */
+/* @implements 0x004F291C ff7 NoteClubBeamPlaces */
+void NoteClubBeamPlaces(void)
 {
-    int local_28g[8];
-    s16 local_8[2];
-    s16 local_4i;
+    int turnMatrix[8];
+    s16 theTurn[2];
+    s16 turnZ;
 
-    func_005D2D70(D_00B3AF4C, D_00BD2828[D_00B3AF4C].f35, (P_00BADF18 *)&D_00B3AF30);
-    D_00B3AF32 -= 224;
-    D_00B3AF36 = D_00BD2828[D_00B3AF4C].f160;
-    local_8[0] = 0;
-    local_8[1] = D_00B3AF36;
-    local_4i = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_8, (S_00663133_8 *)(int)local_28g);
-    func_00661763((S_005D2B8F_C *)(int)local_28g, (P_00A21A58 *)D_00831AE8, (S_00661763_10 *)D_00B3AF38);
-    func_00661763((S_005D2B8F_C *)(int)local_28g, (P_00A21A58 *)D_00831AF8, (S_00661763_10 *)D_00B3AF20);
+    GetActorBonePosition(clubBeamAttacker, battleActorStates[clubBeamAttacker].attachPart10, (PointWork *)&clubBeamHandX);
+    clubBeamHandY -= 224;
+    clubBeamAttackerTurn = battleActorStates[clubBeamAttacker].turnY;
+    theTurn[0] = 0;
+    theTurn[1] = clubBeamAttackerTurn;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)turnMatrix);
+    PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)clubBeamFrontVector, (EffectScratchWork *)clubBeamFrontAxis);
+    PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)clubBeamSideVector, (EffectScratchWork *)clubBeamSideAxis);
 }
 
-/* @draft 0x004F29C9 ff7 func_004F29C9 */
-void func_004F29C9(void)
+/* WHAT IT DOES: Darkens the stage for the second part of the second club card and starts that
+ *      part.
+ * HOW: The stage gets black in frames 78 to 89, stays so and gets light again in frames 142 to
+ *      149. The beams start in frame 90; the task ends at 150.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the level goes to stageFadeLevel. */
+/* @implements 0x004F29C9 ff7 RunClubBeamStage */
+void RunClubBeamStage(void)
 {
-    S_004F29C9_m8 *local_8a;
-    s16 local_4i;
+    EffectTask *task;
+    s16 level;
 
-    local_8a = (S_004F29C9_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_8a->f02 == 90) {
-            func_004F2AD8(D_00B3AF18, D_00B3AF4C);
+        if (task->frame == 90) {
+            StartClubBeamStorm(clubBeamTarget, clubBeamAttacker);
         }
-        if (local_8a->f02 < 78) {
-            local_4i = 0;
-        } else if (local_8a->f02 < 90) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            local_4i = (local_8a->f02 - 78) * 341;
-        } else if (local_8a->f02 >= 142) {
-            local_4i = 0x1000 - (local_8a->f02 - 142) * 512;
+        if (task->frame < 78) {
+            level = 0;
+        } else if (task->frame < 90) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            level = (task->frame - 78) * 341;
+        } else if (task->frame >= 142) {
+            level = 0x1000 - (task->frame - 142) * 512;
         } else {
-            local_4i = 0x1000;
+            level = 0x1000;
         }
-        if (local_8a->f02 >= 150) {
-            local_4i = 0;
-            local_8a->f00 = 0xffff;
+        if (task->frame >= 150) {
+            level = 0;
+            task->state = 0xffff;
         }
-        D_00BF757C = local_4i;
-        local_8a->f02++;
+        stageFadeLevel = level;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F2AD8 ff7 func_004F2AD8 */
-void func_004F2AD8(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of the beams, notes where the ball floats and plays the sound.
+ * HOW: The ball floats 504 over a body part of the attacker. The beams spread as wide as the
+ *      body of the target and 672 more, but not over 1900.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004F2AD8 ff7 StartClubBeamStorm */
+void StartClubBeamStorm(int targetArg, int attacker)
 {
-    S_004F2AD8_m10 *local_10g;
-    int local_Cg;
-    int unused_8l[2];
+    EffectTask *task;
+    int spread;
+    int unused[2];
 
-    local_10g = (S_004F2AD8_m10 *)(func_005BEBC0((int)func_004F2BA5) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_10g + 4));
-    local_Cg = D_00BD2828[arg0].f12 + 672;
-    if (local_Cg > 0x76c) {
-        local_Cg = 0x76c;
+    task = &effectTasks[StartEffectTask((int)RunClubBeamStorm)];
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)task + 4));
+    spread = battleActorStates[targetArg].bodyRadius + 672;
+    if (spread > 0x76c) {
+        spread = 0x76c;
     }
-    local_10g->f1C = local_Cg;
-    func_005D2D70(arg1, D_00BD2828[arg1].f35, (P_00BADF18 *)&D_00B3AF30);
-    D_00B3AF32 -= 504;
-    func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_10g + 4)), 473);
+    task->target = spread;
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart10, (PointWork *)&clubBeamHandX);
+    clubBeamHandY -= 504;
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 473);
 }
 
-/* @draft 0x004F2BA5 ff7 func_004F2BA5 */
-void func_004F2BA5(void)
+/* WHAT IT DOES: Runs the ball with its beams, stones and explosions frame by frame.
+ * HOW: Each frame a matrix is made that turns the beams to the camera as seen from the middle
+ *      between ball and target. Frame 0 starts the dark ball, its glow and its lightning. Frame
+ *      6 sends out five beams of each of two kinds to random places on the ground at the
+ *      target. Frames 10 to 49 show an explosion each. In every other frame from 15 to 39 a
+ *      stone flies off, for 12 to 15 frames. Frame 55 tells the battle of the hit; the task
+ *      ends at 60.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004F2BA5 ff7 RunClubBeamStorm */
+void RunClubBeamStorm(void)
 {
-    S_004F2BA5_m40 *local_40k;
-    S_004F2BA5_m3C *local_3Ck;
-    int unused_38b;
-    int local_34f;
-    int local_30d;
-    int local_2Ch;
-    int local_28b;
-    int local_24c;
-    int unused_20k;
-    int local_1Ca;
-    int local_18o;
-    int local_14;
-    int local_10m[4];
+    EffectTask *thisTask;
+    MovingEffectTask *newTask;
+    int curUnused;
+    int sizeFactor;
+    int baseSizeHere;
+    int directionX;
+    int directionY;
+    int toCameraZ;
+    int unused;
+    int myRange;
+    int halfWidth;
+    int indexKept;
+    int axis[4];
 
-    local_40k = (S_004F2BA5_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_2Ch = D_00BE3808 - (D_00B3AF30 + local_40k->f04 >> 1);
-    local_28b = 0;
-    local_24c = D_00BE380C - (D_00B3AF34 + local_40k->f08 >> 1);
-    func_00663370((P_00A21A58 *)(int)&local_2Ch, (P_00A21A58 *)(int)&local_2Ch);
-    local_14 = func_005D31B0((P_00A97BB4 *)D_00831AD8, (P_00A97BB4 *)(int)&local_2Ch, (P_00A21A58 *)(int)local_10m);
-    func_005D3261(local_14, (S_005D3261_C *)D_00B3AF50, (S_005D3261_10 *)(int)local_10m);
-    if (D_00DB2454) {
+    thisTask = &effectTasks[currentEffectTask];
+    directionX = cameraEyeX - (clubBeamHandX + thisTask->x >> 1);
+    directionY = 0;
+    toCameraZ = cameraEyeZ - (clubBeamHandZ + thisTask->z >> 1);
+    PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+    indexKept = AngleBetweenVectors((ScaleWork *)clubBeamFaceVector, (ScaleWork *)&directionX, (EffectScratchWork *)axis);
+    BuildAxisAngleMatrix(indexKept, (PsxMatrix *)clubBeamFaceMatrix, (EffectScratchWork *)axis);
+    if (battlePaused) {
     } else {
-        if (!local_40k->f02) {
-            local_3Ck = (S_004F2BA5_m3C *)(func_005BEBC0((int)func_004F410F) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_3Ck + 4) = *(Block8 *)&D_00B3AF30;
-            local_3Ck->f14 = 0;
-            local_3Ck->f16 = rand() % 72 + 64;
-            local_3Ck->f18 = 0;
-            local_3Ck->f1A = rand() % 58 + 44;
-            local_3Ck->f1C = 0x5b6;
+        if (!thisTask->frame) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawClubBeamLightning)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)&clubBeamHandX;
+            newTask->valueC = 0;
+            newTask->stepC = rand() % 72 + 64;
+            newTask->valueD = 0;
+            newTask->stepD = rand() % 58 + 44;
+            newTask->target = 0x5b6;
         }
-        if (!local_40k->f02) {
-            local_3Ck = (S_004F2BA5_m3C *)(func_005BEBC0((int)func_004F3F20) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_3Ck + 4) = *(Block8 *)&D_00B3AF30;
-            local_3Ck->f14 = 224;
-            local_3Ck->f16 = -(rand() % 30 + 24);
-            local_3Ck->f18 = 0xff9c;
-            local_3Ck->f1A = rand() % 20 + 12;
-            local_3Ck->f1C = 0x560;
+        if (!thisTask->frame) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawClubBeamGlow)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)&clubBeamHandX;
+            newTask->valueC = 224;
+            newTask->stepC = -(rand() % 30 + 24);
+            newTask->valueD = 0xff9c;
+            newTask->stepD = rand() % 20 + 12;
+            newTask->target = 0x560;
         }
-        if (!local_40k->f02) {
-            local_3Ck = (S_004F2BA5_m3C *)(func_005BEBC0((int)func_004F3D40) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_3Ck + 4) = *(Block8 *)&D_00B3AF30;
-            local_3Ck->f14 = 18;
-            local_3Ck->f16 = -(rand() % 40 + 36);
-            local_3Ck->f18 = 36;
-            local_3Ck->f1A = rand() % 32 + 22;
-            local_3Ck->f1C = 0x53b;
+        if (!thisTask->frame) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawClubBeamBall)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)&clubBeamHandX;
+            newTask->valueC = 18;
+            newTask->stepC = -(rand() % 40 + 36);
+            newTask->valueD = 36;
+            newTask->stepD = rand() % 32 + 22;
+            newTask->target = 0x53b;
         }
-        if (local_40k->f02 == 6) {
-            local_18o = local_40k->f1C;
-            local_1Ca = local_18o * 2;
-            for (local_14 = 0; local_14 < 5; local_14++) {
-                local_3Ck = (S_004F2BA5_m3C *)(func_005BEBC0((int)func_004F374D) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_3Ck + 4) = *(Block8 *)&D_00B3AF30;
-                *(Block8 *)((char *)local_3Ck + 12) = *(Block8 *)((char *)local_40k + 4);
-                local_3Ck->f0C += rand() % local_1Ca - local_18o;
-                local_3Ck->f0E = 0;
-                local_3Ck->f10 += rand() % local_1Ca - local_18o;
+        if (thisTask->frame == 6) {
+            halfWidth = thisTask->target;
+            myRange = halfWidth * 2;
+            for (indexKept = 0; indexKept < 5; indexKept++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawClubBeamRay)];
+                *(Block8 *)((char *)newTask + 4) = *(Block8 *)&clubBeamHandX;
+                *(Block8 *)((char *)newTask + 12) = *(Block8 *)((char *)thisTask + 4);
+                newTask->stepX += rand() % myRange - halfWidth;
+                newTask->stepY = 0;
+                newTask->stepZ += rand() % myRange - halfWidth;
             }
-            for (local_14 = 0; local_14 < 5; local_14++) {
-                local_3Ck = (S_004F2BA5_m3C *)(func_005BEBC0((int)func_004F39DE) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_3Ck + 4) = *(Block8 *)&D_00B3AF30;
-                *(Block8 *)((char *)local_3Ck + 12) = *(Block8 *)((char *)local_40k + 4);
-                local_3Ck->f0C += rand() % local_1Ca - local_18o;
-                local_3Ck->f0E = 0;
-                local_3Ck->f10 += rand() % local_1Ca - local_18o;
+            for (indexKept = 0; indexKept < 5; indexKept++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawClubBeamThinRay)];
+                *(Block8 *)((char *)newTask + 4) = *(Block8 *)&clubBeamHandX;
+                *(Block8 *)((char *)newTask + 12) = *(Block8 *)((char *)thisTask + 4);
+                newTask->stepX += rand() % myRange - halfWidth;
+                newTask->stepY = 0;
+                newTask->stepZ += rand() % myRange - halfWidth;
             }
         }
-        if (local_40k->f02 >= 10 && local_40k->f02 <= 49) {
-            local_1Ca = local_40k->f1C;
-            local_18o = local_1Ca >> 1;
-            local_30d = 0xc80;
-            for (local_14 = 0; local_14 < 1; local_14++) {
-                local_3Ck = (S_004F2BA5_m3C *)(func_005BEBC0((int)func_004F3C6F) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_3Ck + 4) = *(Block8 *)((char *)local_40k + 4);
-                local_3Ck->f04 += rand() % local_1Ca - local_18o;
-                local_3Ck->f06 += rand() % local_1Ca - local_18o;
-                local_3Ck->f08 += rand() % local_1Ca - local_18o;
-                local_34f = rand() % 0xe00 + 0xa00;
-                local_3Ck->f1C = local_30d * local_34f >> 12;
+        if (thisTask->frame >= 10 && thisTask->frame <= 49) {
+            myRange = thisTask->target;
+            halfWidth = myRange >> 1;
+            baseSizeHere = 0xc80;
+            for (indexKept = 0; indexKept < 1; indexKept++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawClubBeamExplosion)];
+                *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)thisTask + 4);
+                newTask->x += rand() % myRange - halfWidth;
+                newTask->y += rand() % myRange - halfWidth;
+                newTask->z += rand() % myRange - halfWidth;
+                sizeFactor = rand() % 0xe00 + 0xa00;
+                newTask->target = baseSizeHere * sizeFactor >> 12;
             }
         }
-        if (local_40k->f02 >= 14 && (local_40k->f02 <= 39 && local_40k->f02 & 1)) {
-            local_14 = rand() % 4 + 12;
-            local_18o = local_40k->f1C / 3 * 2;
-            local_1Ca = local_18o * 2;
-            local_3Ck = (S_004F2BA5_m3C *)(func_005BEBC0((int)func_004F326D) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_3Ck + 4) = *(Block8 *)&D_00B3AF30;
-            local_3Ck->f0A = local_14;
-            *(Block8 *)((char *)local_3Ck + 12) = *(Block8 *)((char *)local_40k + 4);
-            local_3Ck->f0C += rand() % local_1Ca - local_18o;
-            local_3Ck->f0E = 0;
-            local_3Ck->f10 += rand() % local_1Ca - local_18o;
-            local_3Ck->f0C = (local_3Ck->f0C - local_3Ck->f04) / local_14;
-            local_3Ck->f0E = (local_3Ck->f0E - local_3Ck->f06) / local_14;
-            local_3Ck->f10 = (local_3Ck->f10 - local_3Ck->f08) / local_14;
-            local_3Ck->f12 = rand() % 6;
-            local_3Ck->f18 = 0;
-            local_3Ck->f14 = 0;
-            local_3Ck->f16 = rand() % 96 + 48;
-            local_3Ck->f1A = local_3Ck->f16 >> 1;
-            local_30d = rand() % 0xe00 + 0xa00;
-            local_34f = local_30d * 0x6e4 >> 12;
-            local_3Ck->f1C = local_34f >> 1;
-            local_3Ck->f1E = (local_34f >> 1) / local_14;
+        if (thisTask->frame >= 14 && (thisTask->frame <= 39 && thisTask->frame & 1)) {
+            indexKept = rand() % 4 + 12;
+            halfWidth = thisTask->target / 3 * 2;
+            myRange = halfWidth * 2;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawClubBeamStone)];
+            *(Block8 *)((char *)newTask + 4) = *(Block8 *)&clubBeamHandX;
+            newTask->valueA = indexKept;
+            *(Block8 *)((char *)newTask + 12) = *(Block8 *)((char *)thisTask + 4);
+            newTask->stepX += rand() % myRange - halfWidth;
+            newTask->stepY = 0;
+            newTask->stepZ += rand() % myRange - halfWidth;
+            newTask->stepX = (newTask->stepX - newTask->x) / indexKept;
+            newTask->stepY = (newTask->stepY - newTask->y) / indexKept;
+            newTask->stepZ = (newTask->stepZ - newTask->z) / indexKept;
+            newTask->valueB = rand() % 6;
+            newTask->valueD = 0;
+            newTask->valueC = 0;
+            newTask->stepC = rand() % 96 + 48;
+            newTask->stepD = newTask->stepC >> 1;
+            baseSizeHere = rand() % 0xe00 + 0xa00;
+            sizeFactor = baseSizeHere * 0x6e4 >> 12;
+            newTask->target = sizeFactor >> 1;
+            newTask->otherActor = (sizeFactor >> 1) / indexKept;
         }
-        if (local_40k->f02 == 55) {
-            func_005C00C8(D_00B3AF18);
+        if (thisTask->frame == 55) {
+            ShowTargetHit(clubBeamTarget);
         }
-        if (local_40k->f02 >= 60) {
-            local_40k->f00 = 0xffff;
+        if (thisTask->frame >= 60) {
+            thisTask->state = 0xffff;
         }
-        local_40k->f02++;
+        thisTask->frame++;
     }
 }
 
-/* @draft 0x004F326D ff7 func_004F326D */
-void func_004F326D(void)
+/* WHAT IT DOES: Moves and draws one stone that flies from the ball to the target.
+ * HOW: One of six models, spinning and growing on its way. When its time is over by 4 frames or
+ *      it is less than 120 over the ground it bursts: a ring of dust starts at that place and
+ *      the task ends.
+ * Entry: none; reads the running effect task; valueA is the time of flight, valueB the model,
+ *        target the size and otherActor its growth.
+ * Exit: nothing. */
+/* @implements 0x004F326D ff7 DrawClubBeamStone */
+void DrawClubBeamStone(void)
 {
-    int local_44j[4];
-    int local_34h[2];
-    int local_2Cl[2];
-    S_004F326D_m24 *local_24g;
-    S_004F326D_m20 *local_20d;
-    s16 local_1Ch[2];
-    s16 local_18c;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int matrix[4];
+    int matrixPlace[2];
+    int shiftZ[2];
+    MovingEffectTask *stone;
+    ShownEffectTask *burstNow;
+    s16 angles[2];
+    s16 oneTurnZ;
+    ModelDrawRequest *modelRequestNow;
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
 
-    local_24g = (S_004F326D_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = local_24g->f14;
-    local_1Ch[1] = 0;
-    local_18c = local_24g->f18;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_44j);
-    *(int *)((char *)local_34h + 2) = local_24g->f04;
-    *(int *)((char *)local_34h + 6) = local_24g->f06;
-    *(int *)((char *)local_2Cl + 2) = local_24g->f08;
-    local_8h = local_24g->f1C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_44j, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44j, (S_00660E0B_8 *)(int)local_44j);
-    func_00663133((S_00663133_8 *)(int)local_44j);
-    func_006631C7((S_00660E0B_8 *)(int)local_44j);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(D_00831A88[local_24g->f12], D_00B3AF70);
-    local_14p->f04 = 0;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_24g->f02 >= local_24g->f0A + 4 || local_24g->f06 >= -120) {
-        local_20d = (S_004F326D_m20 *)(func_005BEBC0((int)func_004F3578) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_20d + 4) = *(Block8 *)((char *)local_24g + 4);
-        local_20d->f06 = 0;
-        local_20d->f14 = local_24g->f14;
-        local_20d->f16 = rand() % 68 + 78;
-        local_20d->f1C = local_24g->f1C + rand() % 512 + 256;
-        local_20d->f1E = local_24g->f1C * 2;
-        local_24g->f00 = 0xffff;
+    stone = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    angles[0] = stone->valueC;
+    angles[1] = 0;
+    oneTurnZ = stone->valueD;
+    PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)matrix);
+    *(int *)((char *)matrixPlace + 2) = stone->x;
+    *(int *)((char *)matrixPlace + 6) = stone->y;
+    *(int *)((char *)shiftZ + 2) = stone->z;
+    curScaleZ = stone->target;
+    scaleY = curScaleZ;
+    scale = scaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    modelRequestNow = (ModelDrawRequest *)GetScratchpad(0);
+    modelRequestNow->model = GetDrawingOfSet(clubBeamStones[stone->valueB], clubBeamDrawings);
+    modelRequestNow->flags = 0;
+    modelRequestNow->textureScroll = 0;
+    modelRequestNow->fade = 128;
+    modelRequestNow->texturePage = 32;
+    modelRequestNow->palette = 0;
+    effectPacketPointer = DrawEffectModel(modelRequestNow, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (stone->frame >= stone->valueA + 4 || stone->y >= -120) {
+        burstNow = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawClubBeamBurst)];
+        *(Block8 *)((char *)burstNow + 4) = *(Block8 *)((char *)stone + 4);
+        burstNow->y = 0;
+        burstNow->valueC = stone->valueC;
+        burstNow->stepC = rand() % 68 + 78;
+        burstNow->valueE = stone->target + rand() % 512 + 256;
+        burstNow->valueF = stone->target * 2;
+        stone->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_24g->f04 += local_24g->f0C;
-        local_24g->f06 += local_24g->f0E;
-        local_24g->f08 += local_24g->f10;
-        local_24g->f0C -= local_24g->f0C >> 6;
-        local_24g->f0E -= local_24g->f0E >> 6;
-        local_24g->f10 -= local_24g->f10 >> 6;
-        local_24g->f14 += local_24g->f16;
-        local_24g->f18 += local_24g->f1A;
-        local_24g->f1C += local_24g->f1E;
-        local_24g->f1E += local_24g->f1E >> 6;
-        local_24g->f02++;
+        stone->x += stone->stepX;
+        stone->y += stone->stepY;
+        stone->z += stone->stepZ;
+        stone->stepX -= stone->stepX >> 6;
+        stone->stepY -= stone->stepY >> 6;
+        stone->stepZ -= stone->stepZ >> 6;
+        stone->valueC += stone->stepC;
+        stone->valueD += stone->stepD;
+        stone->target += stone->otherActor;
+        stone->otherActor += stone->otherActor >> 6;
+        stone->frame++;
     }
 }
 
-/* @draft 0x004F3578 ff7 func_004F3578 */
-void func_004F3578(void)
+/* WHAT IT DOES: Draws the burst where a stone comes down.
+ * HOW: Stands on the ground, gets wider and lower by an eighth each frame, turns slower and
+ *      slower and fades. Ends at 10.
+ * Entry: none; reads the running effect task; valueE is the width, valueF the height.
+ * Exit: nothing. */
+/* @implements 0x004F3578 ff7 DrawClubBeamBurst */
+void DrawClubBeamBurst(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004F3578_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    ShownEffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004F3578_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = local_20g->f14;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f1C;
-    local_10a = local_8h;
-    local_Cj = local_20g->f1E;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(3, D_00B3AF70);
-    local_14p->f04 = 40;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128 - local_20g->f02 * 12;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_20g->f02 >= 10) {
-        local_20g->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = 0;
+    thisTurn[1] = task->valueC;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)thisMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftZBuffer + 2) = task->z;
+    scaleZ = task->valueE;
+    scaleX = scaleZ;
+    curScaleY = task->valueF;
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)thisMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(3, clubBeamDrawings);
+    request->flags = 40;
+    request->textureScroll = 0;
+    request->fade = 128 - task->frame * 12;
+    request->texturePage = 32;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 10) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f14 += local_20g->f16;
-        local_20g->f16 -= local_20g->f16 >> 3;
-        local_20g->f1C += local_20g->f1C >> 3;
-        local_20g->f1E -= local_20g->f1E >> 3;
-        local_20g->f02++;
+        task->valueC += task->stepC;
+        task->stepC -= task->stepC >> 3;
+        task->valueE += task->valueE >> 3;
+        task->valueF -= task->valueF >> 3;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F374D ff7 func_004F374D */
-void func_004F374D(void)
+/* WHAT IT DOES: Draws one beam of the first kind from the ball to a place at the target.
+ * HOW: The sprite is turned to the camera, then along the way to its end, and stretched to the
+ *      distance. Its first 12 frames play once, the last four over and over. Fades from frame
+ *      36 on and ends at 48.
+ * Entry: none; reads the running effect task; the step values hold the end of the beam.
+ * Exit: nothing. */
+/* @implements 0x004F374D ff7 DrawClubBeamRay */
+void DrawClubBeamRay(void)
 {
-    int local_8Ck[4];
-    int local_7Cm[2];
-    int local_74g[2];
-    S_004F374D_m6C *local_6Ck;
-    int local_68e;
-    int local_64f;
-    int local_60f;
-    int unused_5Cb[2];
-    int local_54d;
-    int local_50a;
-    s16 local_4C[2];
-    s16 local_48o;
-    int local_44[8];
-    int local_24a[4];
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int unused_8l;
-    u8 local_4i;
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    MovingEffectTask *task;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unused[2];
+    int turnAngle;
+    int distance;
+    s16 turn[2];
+    s16 turnZNow;
+    int theTurnMatrix[8];
+    int axis[4];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
+    u8 level;
 
-    local_6Ck = (S_004F374D_m6C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4C[0] = 0;
-    local_4C[1] = 0;
-    local_48o = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_4C, (S_00663133_8 *)(int)local_8Ck);
-    *(int *)((char *)local_7Cm + 2) = local_6Ck->f04;
-    *(int *)((char *)local_7Cm + 6) = local_6Ck->f06;
-    *(int *)((char *)local_74g + 2) = local_6Ck->f08;
-    func_00661BF4((S_005D2B8F_C *)D_00B3AF50, (S_00660E0B_8 *)(int)local_8Ck);
-    local_68e = local_6Ck->f0C - local_6Ck->f04;
-    local_64f = local_6Ck->f0E - local_6Ck->f06;
-    local_60f = local_6Ck->f10 - local_6Ck->f08;
-    local_50a = func_00663370((P_00A21A58 *)(int)&local_68e, (P_00A21A58 *)(int)&local_68e);
-    local_50a = func_006631F6(local_50a);
-    local_54d = func_005D31B0((P_00A97BB4 *)D_00831AC8, (P_00A97BB4 *)(int)&local_68e, (P_00A21A58 *)(int)local_24a);
-    func_005D3261(local_54d, (S_005D3261_C *)(int)local_44, (S_005D3261_10 *)(int)local_24a);
-    func_00661BF4((S_005D2B8F_C *)(int)local_44, (S_00660E0B_8 *)(int)local_8Ck);
-    local_Ck = 0x2000;
-    local_14n = local_Ck;
-    local_10o = (local_50a << 12) / 0x780;
-    if (local_10o > 0x7fff) {
-        local_10o = 0x7fff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turn[0] = 0;
+    turn[1] = 0;
+    turnZNow = 0;
+    PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)thisMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftZBuffer + 2) = task->z;
+    PsxMulMatrix2((PsxMatrix *)clubBeamFaceMatrix, (PsxMatrixNode *)thisMatrix);
+    directionX = task->stepX - task->x;
+    directionY = task->stepY - task->y;
+    myDirectionZ = task->stepZ - task->z;
+    distance = PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+    distance = PsxSquareRoot0(distance);
+    turnAngle = AngleBetweenVectors((ScaleWork *)clubBeamRayVector, (ScaleWork *)&directionX, (EffectScratchWork *)axis);
+    BuildAxisAngleMatrix(turnAngle, (PsxMatrix *)theTurnMatrix, (EffectScratchWork *)axis);
+    PsxMulMatrix2((PsxMatrix *)theTurnMatrix, (PsxMatrixNode *)thisMatrix);
+    curScaleZ = 0x2000;
+    scale = curScaleZ;
+    scaleY = (distance << 12) / 0x780;
+    if (scaleY > 0x7fff) {
+        scaleY = 0x7fff;
     }
-    func_00662E50((S_005D2B8F_C *)(int)local_8Ck, (P_00A97BB4 *)(int)&local_14n);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_8Ck, (S_00660E0B_8 *)(int)local_8Ck);
-    func_00663133((S_00663133_8 *)(int)local_8Ck);
-    func_006631C7((S_00660E0B_8 *)(int)local_8Ck);
-    if (local_6Ck->f02 < 12) {
-        D_00831B14 = local_6Ck->f02;
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)&scale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)thisMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisMatrix);
+    if (task->frame < 12) {
+        clubBeamRayFrame = task->frame;
     } else {
-        D_00831B14 = (local_6Ck->f02 - 12) % 4 + 12;
+        clubBeamRayFrame = (task->frame - 12) % 4 + 12;
     }
-    if (local_6Ck->f02 >= 36) {
-        local_4i = 128 - (local_6Ck->f02 - 36) * 10;
+    if (task->frame >= 36) {
+        level = 128 - (task->frame - 36) * 10;
     } else {
-        local_4i = 128;
+        level = 128;
     }
-    D_00831B12 = local_4i;
-    D_00831B11 = D_00831B12;
-    D_00831B10 = D_00831B11;
-    D_00831B08 = func_00688985(1, D_00B3AF70);
-    D_00831B0C = func_00688945(1, D_00B3AF70);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00831B08, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_6Ck->f02 >= 48) {
-        local_6Ck->f00 = 0xffff;
+    clubBeamRayBlue = level;
+    clubBeamRayGreen = clubBeamRayBlue;
+    clubBeamRayRed = clubBeamRayGreen;
+    clubBeamRayAnimation = GetSecondOfSet(1, clubBeamDrawings);
+    clubBeamRayTexture = GetSpriteOfSet(1, clubBeamDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&clubBeamRayAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 48) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_6Ck->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F39DE ff7 func_004F39DE */
-void func_004F39DE(void)
+/* WHAT IT DOES: Draws one beam of the second kind from the ball to a place at the target.
+ * HOW: Works like the first kind, but with another sprite, of which the first 4 frames play
+ *      once and the next four over and over. Fades from frame 36 on and ends at 48.
+ * Entry: none; reads the running effect task; the step values hold the end of the beam.
+ * Exit: nothing. */
+/* @implements 0x004F39DE ff7 DrawClubBeamThinRay */
+void DrawClubBeamThinRay(void)
 {
-    int local_8Ck[4];
-    int local_7Cm[2];
-    int local_74g[2];
-    S_004F39DE_m6C *local_6Ck;
-    int local_68e;
-    int local_64f;
-    int local_60f;
-    int unused_5Cb[2];
-    int local_54d;
-    int local_50a;
-    s16 local_4C[2];
-    s16 local_48o;
-    int local_44[8];
-    int local_24a[4];
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int unused_8l;
-    u8 local_4i;
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    MovingEffectTask *task;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unused[2];
+    int turnAngle;
+    int distance;
+    s16 turn[2];
+    s16 turnZNow;
+    int theTurnMatrix[8];
+    int axis[4];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
+    u8 level;
 
-    local_6Ck = (S_004F39DE_m6C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4C[0] = 0;
-    local_4C[1] = 0;
-    local_48o = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_4C, (S_00663133_8 *)(int)local_8Ck);
-    *(int *)((char *)local_7Cm + 2) = local_6Ck->f04;
-    *(int *)((char *)local_7Cm + 6) = local_6Ck->f06;
-    *(int *)((char *)local_74g + 2) = local_6Ck->f08;
-    func_00661BF4((S_005D2B8F_C *)D_00B3AF50, (S_00660E0B_8 *)(int)local_8Ck);
-    local_68e = local_6Ck->f0C - local_6Ck->f04;
-    local_64f = local_6Ck->f0E - local_6Ck->f06;
-    local_60f = local_6Ck->f10 - local_6Ck->f08;
-    local_50a = func_00663370((P_00A21A58 *)(int)&local_68e, (P_00A21A58 *)(int)&local_68e);
-    local_50a = func_006631F6(local_50a);
-    local_54d = func_005D31B0((P_00A97BB4 *)D_00831AC8, (P_00A97BB4 *)(int)&local_68e, (P_00A21A58 *)(int)local_24a);
-    func_005D3261(local_54d, (S_005D3261_C *)(int)local_44, (S_005D3261_10 *)(int)local_24a);
-    func_00661BF4((S_005D2B8F_C *)(int)local_44, (S_00660E0B_8 *)(int)local_8Ck);
-    local_Ck = 0x2000;
-    local_14n = local_Ck;
-    local_10o = (local_50a << 12) / 0x780;
-    if (local_10o > 0x7fff) {
-        local_10o = 0x7fff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turn[0] = 0;
+    turn[1] = 0;
+    turnZNow = 0;
+    PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)thisMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftZBuffer + 2) = task->z;
+    PsxMulMatrix2((PsxMatrix *)clubBeamFaceMatrix, (PsxMatrixNode *)thisMatrix);
+    directionX = task->stepX - task->x;
+    directionY = task->stepY - task->y;
+    myDirectionZ = task->stepZ - task->z;
+    distance = PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+    distance = PsxSquareRoot0(distance);
+    turnAngle = AngleBetweenVectors((ScaleWork *)clubBeamRayVector, (ScaleWork *)&directionX, (EffectScratchWork *)axis);
+    BuildAxisAngleMatrix(turnAngle, (PsxMatrix *)theTurnMatrix, (EffectScratchWork *)axis);
+    PsxMulMatrix2((PsxMatrix *)theTurnMatrix, (PsxMatrixNode *)thisMatrix);
+    curScaleZ = 0x2000;
+    scale = curScaleZ;
+    scaleY = (distance << 12) / 0x780;
+    if (scaleY > 0x7fff) {
+        scaleY = 0x7fff;
     }
-    func_00662E50((S_005D2B8F_C *)(int)local_8Ck, (P_00A97BB4 *)(int)&local_14n);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_8Ck, (S_00660E0B_8 *)(int)local_8Ck);
-    func_00663133((S_00663133_8 *)(int)local_8Ck);
-    func_006631C7((S_00660E0B_8 *)(int)local_8Ck);
-    if (local_6Ck->f02 < 4) {
-        D_00831B24 = local_6Ck->f02;
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)&scale);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)thisMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisMatrix);
+    if (task->frame < 4) {
+        clubBeamThinRayFrame = task->frame;
     } else {
-        D_00831B24 = (local_6Ck->f02 - 4) % 4 + 4;
+        clubBeamThinRayFrame = (task->frame - 4) % 4 + 4;
     }
-    if (local_6Ck->f02 >= 36) {
-        local_4i = 128 - (local_6Ck->f02 - 36) * 10;
+    if (task->frame >= 36) {
+        level = 128 - (task->frame - 36) * 10;
     } else {
-        local_4i = 128;
+        level = 128;
     }
-    D_00831B22 = local_4i;
-    D_00831B21 = D_00831B22;
-    D_00831B20 = D_00831B21;
-    D_00831B18 = func_00688985(2, D_00B3AF70);
-    D_00831B1C = func_00688945(2, D_00B3AF70);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00831B18, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_6Ck->f02 >= 48) {
-        local_6Ck->f00 = 0xffff;
+    clubBeamThinRayBlue = level;
+    clubBeamThinRayGreen = clubBeamThinRayBlue;
+    clubBeamThinRayRed = clubBeamThinRayGreen;
+    clubBeamThinRayAnimation = GetSecondOfSet(2, clubBeamDrawings);
+    clubBeamThinRayTexture = GetSpriteOfSet(2, clubBeamDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&clubBeamThinRayAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 48) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_6Ck->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F3C6F ff7 func_004F3C6F */
-void func_004F3C6F(void)
+/* WHAT IT DOES: Draws one small explosion at the target.
+ * HOW: Plays the first 4 frames of a sprite that uses the third of the battle's effect sheets.
+ * Entry: none; reads the running effect task; target is the size.
+ * Exit: nothing. */
+/* @implements 0x004F3C6F ff7 DrawClubBeamExplosion */
+void DrawClubBeamExplosion(void)
 {
-    S_004F3C6F_m10 *local_10e;
-    int unused_Cp[3];
+    EffectTask *task;
+    int unused[3];
 
-    local_10e = (S_004F3C6F_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00831B34 = local_10e->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_10e + 4), local_10e->f1C, -(local_10e->f1C >> 4));
-    D_00831B28 = func_00688985(22, D_00B3AF70);
-    D_00831B2C = func_00428470(3, D_0099F688);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00831B28, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_10e->f02 >= 3) {
-        local_10e->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    clubBeamExplosionFrame = task->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->target, -(task->target >> 4));
+    clubBeamExplosionAnimation = GetSecondOfSet(22, clubBeamDrawings);
+    clubBeamExplosionTexture = GetBattleTexture(3, battleResources);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&clubBeamExplosionAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 3) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_10e->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F3D40 ff7 func_004F3D40 */
-void func_004F3D40(void)
+/* WHAT IT DOES: Draws the dark ball that floats over the attacker.
+ * HOW: Spins slowly, comes in from black in 8 frames, goes to black again from frame 46 on and
+ *      ends at 54.
+ * Entry: none; reads the running effect task; valueC and valueD are the turn, valueE the size.
+ * Exit: nothing. */
+/* @implements 0x004F3D40 ff7 DrawClubBeamBall */
+void DrawClubBeamBall(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_004F3D40_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    ShownEffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_004F3D40_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = local_20g->f14;
-    local_1Ch[1] = local_20g->f18;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f1C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(11, D_00B3AF70);
-    local_14p->f04 = 168;
-    local_14p->f08 = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    if (local_20g->f02 < 8) {
-        local_14p->f0A = 0x1000 - local_20g->f02 * 512;
-    } else if (local_20g->f02 >= 46) {
-        local_14p->f0A = (local_20g->f02 - 46) * 512;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = task->valueC;
+    thisTurn[1] = task->valueD;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)thisMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftZBuffer + 2) = task->z;
+    scaleZ = task->valueE;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)thisMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(11, clubBeamDrawings);
+    request->flags = 168;
+    request->textureScroll = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (task->frame < 8) {
+        request->fade = 0x1000 - task->frame * 512;
+    } else if (task->frame >= 46) {
+        request->fade = (task->frame - 46) * 512;
     } else {
-        local_14p->f0A = 0;
+        request->fade = 0;
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_20g->f02 >= 54) {
-        local_20g->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 54) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f14 += local_20g->f16;
-        local_20g->f18 += local_20g->f1A;
-        local_20g->f02++;
+        task->valueC += task->stepC;
+        task->valueD += task->stepD;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F3F20 ff7 func_004F3F20 */
-void func_004F3F20(void)
+/* WHAT IT DOES: Draws the glow around the dark ball.
+ * HOW: Ten models follow each other over and over while the glow spins. It comes in for 8
+ *      frames, fades from frame 46 on and ends at 54.
+ * Entry: none; reads the running effect task; valueC and valueD are the turn, valueE the size.
+ * Exit: nothing. */
+/* @implements 0x004F3F20 ff7 DrawClubBeamGlow */
+void DrawClubBeamGlow(void)
 {
-    int local_44j[4];
-    int local_34h[2];
-    int local_2Cl[2];
-    S_004F3F20_m24 *local_24g;
-    int local_20d;
-    s16 local_1Ch[2];
-    s16 local_18c;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    ShownEffectTask *task;
+    int onePicture;
+    s16 thisTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_24g = (S_004F3F20_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = local_24g->f14;
-    local_1Ch[1] = 0;
-    local_18c = local_24g->f18;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_44j);
-    *(int *)((char *)local_34h + 2) = local_24g->f04;
-    *(int *)((char *)local_34h + 6) = local_24g->f06;
-    *(int *)((char *)local_2Cl + 2) = local_24g->f08;
-    local_8h = local_24g->f1C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_44j, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44j, (S_00660E0B_8 *)(int)local_44j);
-    func_00663133((S_00663133_8 *)(int)local_44j);
-    func_006631C7((S_00660E0B_8 *)(int)local_44j);
-    local_20d = local_24g->f02 % 10;
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(D_00831AA0[local_20d], D_00B3AF70);
-    local_14p->f04 = 40;
-    local_14p->f08 = 0;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    if (local_24g->f02 < 8) {
-        local_14p->f0A = local_24g->f02 * 24;
-    } else if (local_24g->f02 >= 46) {
-        local_14p->f0A = 192 - (local_24g->f02 - 46) * 24;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = task->valueC;
+    thisTurn[1] = 0;
+    turnZ = task->valueD;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)thisMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftZBuffer + 2) = task->z;
+    scaleZ = task->valueE;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)thisMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisMatrix);
+    onePicture = task->frame % 10;
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(clubBeamGlowOrder[onePicture], clubBeamDrawings);
+    request->flags = 40;
+    request->textureScroll = 0;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame < 8) {
+        request->fade = task->frame * 24;
+    } else if (task->frame >= 46) {
+        request->fade = 192 - (task->frame - 46) * 24;
     } else {
-        local_14p->f0A = 192;
+        request->fade = 192;
     }
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_24g->f02 >= 54) {
-        local_24g->f00 = 0xffff;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 54) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_24g->f14 += local_24g->f16;
-        local_24g->f18 += local_24g->f1A;
-        local_24g->f02++;
+        task->valueC += task->stepC;
+        task->valueD += task->stepD;
+        task->frame++;
     }
 }
 
-/* @draft 0x004F410F ff7 func_004F410F */
-void func_004F410F(void)
+/* WHAT IT DOES: Draws the lightning around the dark ball.
+ * HOW: Spins and gets bright and dark again every 6 frames. Ends at 54.
+ * Entry: none; reads the running effect task; valueC and valueD are the turn, valueE the size.
+ * Exit: nothing. */
+/* @implements 0x004F410F ff7 DrawClubBeamLightning */
+void DrawClubBeamLightning(void)
 {
-    int local_44j[4];
-    int local_34h[2];
-    int local_2Cl[2];
-    S_004F410F_m24 *local_24g;
-    int local_20d;
-    s16 local_1Ch[2];
-    s16 local_18c;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int thisMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    ShownEffectTask *task;
+    int flicker;
+    s16 thisTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_24g = (S_004F410F_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = local_24g->f14;
-    local_1Ch[1] = 0;
-    local_18c = local_24g->f18;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_44j);
-    *(int *)((char *)local_34h + 2) = local_24g->f04;
-    *(int *)((char *)local_34h + 6) = local_24g->f06;
-    *(int *)((char *)local_2Cl + 2) = local_24g->f08;
-    local_8h = local_24g->f1C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_44j, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44j, (S_00660E0B_8 *)(int)local_44j);
-    func_00663133((S_00663133_8 *)(int)local_44j);
-    func_006631C7((S_00660E0B_8 *)(int)local_44j);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(4, D_00B3AF70);
-    local_14p->f04 = 40;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    local_20d = local_24g->f02 % 6;
-    if (local_20d < 3) {
-        local_14p->f0A = local_20d * 42;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = task->valueC;
+    thisTurn[1] = 0;
+    turnZ = task->valueD;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)thisMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftZBuffer + 2) = task->z;
+    scaleZ = task->valueE;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)thisMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)thisMatrix, (PsxMatrixNode *)thisMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(4, clubBeamDrawings);
+    request->flags = 40;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    flicker = task->frame % 6;
+    if (flicker < 3) {
+        request->fade = flicker * 42;
     } else {
-        local_14p->f0A = 128 - (local_20d - 3) * 42;
+        request->fade = 128 - (flicker - 3) * 42;
     }
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_24g->f02 >= 54) {
-        local_24g->f00 = 0xffff;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 54) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_24g->f14 += local_24g->f16;
-        local_24g->f18 += local_24g->f1A;
-        local_24g->f02++;
+        task->valueC += task->stepC;
+        task->valueD += task->stepD;
+        task->frame++;
     }
 }

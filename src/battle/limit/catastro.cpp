@@ -1,1115 +1,1283 @@
 #include "game.h"
 
-/* @draft 0x00468560 ff7 func_00468560 */
-void func_00468560(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 6 models and sprites from the folder
+ *      LIMIT/CATASTRO.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0. The sounds of the effect are loaded as well.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x00468560 ff7 LoadCatastropheDrawings */
+void LoadCatastropheDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00A43900) {
-        local_E4o = 6;
-        local_4i = (S_00428FFC_mC *)D_007E36C8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT/CATASTRO", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A43900, local_18e);
-        func_0073F54D(D_007E36B8);
+    if (battleResources && !catastropheDrawings) {
+        fileCount = 6;
+        files = catastropheFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("LIMIT/CATASTRO", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&catastropheDrawings, (void *)drawResources);
+        LoadSoundSets(catastropheSounds);
     }
 }
 
-/* @draft 0x00468601 ff7 func_00468601 */
-int func_00468601(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and sounds of Barret's limit break Catastrophe.
+ * HOW: Sets the sweep of the beam, the smoke, the number of the hit and the turn of the scene
+ *      to their beginnings, loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x00468601 ff7 PlayCatastrophe */
+int PlayCatastrophe(int targetMask, int actor)
 {
-    D_00A437D8 = func_00666D07();
-    D_00A34744 = 0;
-    D_00A34720 = -1;
-    D_00A34748 = 0;
-    D_00A437A4 = 0;
-    D_00A437A2 = D_00A437A4;
-    D_00A437A0 = D_00A437A2;
-    D_00A43874 = 0;
-    D_00A437CC = 0;
-    D_00A437CA = D_00A437CC;
-    D_00A437C8 = D_00A437CA;
-    func_00468560();
-    func_00468695(arg0, arg1);
+    catastrophePacketPointer = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    catastropheSweepStarted = 0;
+    catastropheTarget = -1;
+    catastropheNextTarget = 0;
+    catastropheLastSmokeZ = 0;
+    catastropheLastSmokeY = catastropheLastSmokeZ;
+    catastropheLastSmokeX = catastropheLastSmokeY;
+    catastropheHitCount = 0;
+    catastropheSceneTurnZ = 0;
+    catastropheSceneTurnY = catastropheSceneTurnZ;
+    catastropheSceneTurn = catastropheSceneTurnY;
+    LoadCatastropheDrawings();
+    StartCatastrophe(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x00468695 ff7 func_00468695 */
-void func_00468695(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Catastrophe: the camera, the leap, the beam and the one
+ *      that waits for the end.
+ * HOW: The scene has its middle at the depth of the targets, on the line x = 0, and is turned
+ *      round when they stand on the other side of the actor. The beam has 90 frames for all
+ *      targets together, and half of the time of each target goes to the way to it, the rest to
+ *      the turn towards the next one. The effect takes the camera and bit 8 of the stage's hide
+ *      flags is set.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing; the list of the hits is filled. */
+/* @implements 0x00468695 ff7 StartCatastrophe */
+void StartCatastrophe(int targetMask, int actor)
 {
-    int local_8a;
-    int local_4i;
+    int curTargetCount;
+    int task;
 
-    func_005BEBC0((int)func_0046B563);
-    D_00A437D0 = arg0;
-    D_00A437DC = arg1;
-    func_005BFE39(D_00A437D0, (S_005BFE39_C *)D_00A438E8);
-    if (D_00A438EC < D_00BD2828[arg1].f16A) {
-        D_00A437CA = 0x800;
+    StartEffectTask((int)WaitForCatastropheEnd);
+    catastropheTargetMask = targetMask;
+    catastropheActor = actor;
+    GetTargetsCentre(catastropheTargetMask, (PointWork *)catastropheTargetsCentre);
+    if (catastropheTargetsCentreZ < battleActorStates[actor].z) {
+        catastropheSceneTurnY = 0x800;
     }
-    func_00662598((P_009E5084 *)&D_00A437C8, (S_005D2B8F_C *)D_00A438A8);
-    D_00A438BA = 0;
-    D_00A438BE = 0;
-    D_00A438C2 = D_00A438EC;
-    local_8a = func_005BFDEF(arg0);
-    D_00A438F4 = 90 / local_8a;
-    D_00A437E4 = D_00A438F4 / 2;
-    D_00A437E0 = D_00A438F4 - D_00A437E4;
-    func_0046B5AA();
-    local_4i = func_005BEBC0((int)func_00469B55) * 32 + (int)&D_00BECDC8[0].f00;
-    *(Block8 *)((char *)local_4i + 4) = *(Block8 *)D_00A438E8;
-    func_005BEBC0((int)func_0046985F);
-    func_004687D2((int)D_007E3740, (int)D_00A438A8, arg1);
-    D_00BEC99C = 1;
-    D_00BEE214 |= 8;
+    PsxRotMatrixYXZ((EffectScratchVector *)&catastropheSceneTurn, (PsxMatrix *)catastropheSceneMatrix);
+    catastropheSceneX = 0;
+    catastropheSceneY = 0;
+    catastropheSceneZ = catastropheTargetsCentreZ;
+    curTargetCount = CountTargets(targetMask);
+    catastropheFramesPerTarget = 90 / curTargetCount;
+    catastropheReachFrames = catastropheFramesPerTarget / 2;
+    catastropheTurnFrames = catastropheFramesPerTarget - catastropheReachFrames;
+    ListCatastropheHits();
+    task = StartEffectTask((int)RunCatastrophe) * 32 + (int)&effectTasks[0].state;
+    *(Block8 *)((char *)task + 4) = *(Block8 *)catastropheTargetsCentre;
+    StartEffectTask((int)MoveCatastropheActor);
+    StartCatastropheCamera((int)catastropheCameraScript, (int)catastropheSceneMatrix, actor);
+    cinematicEffectActive = 1;
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x004687D2 ff7 func_004687D2 */
-void func_004687D2(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera by a script.
+ * HOW: The number of the acting actor is kept in the texturePage of the task; the script uses
+ *      it where it names no actor.
+ * Entry: the script, the matrix the places of the script are seen from, and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004687D2 ff7 StartCatastropheCamera */
+void StartCatastropheCamera(int scriptArg, int sceneMatrix, int actor)
 {
-    S_004687D2_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_004687D2_m4 *)(func_005BEBC0((int)func_00468812) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunCatastropheCamera)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = actor;
 }
 
-/* @draft 0x00468812 ff7 func_00468812 */
-void func_00468812(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of
+ *      Catastrophe.
+ * HOW: Eye and target each have a record with a command that runs for some frames. When one has
+ *      no frames left, words are read from the script; bit 0x40 of a command is for the eye. 0
+ *      waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance to the other
+ *      point changes evenly, 4 goes there with a steady pull, 5 goes there along an ease curve,
+ *      6 hangs the point on an actor and a part of its body, 7 lets go of it, 8 sets the
+ *      distance of the projection, 9 leaves the camera alone; any other word ends the task.
+ *      Then both points move on by a frame. The places are carried through the matrix of the
+ *      scene; a point that hangs on an actor is only turned by it and then added to the actor's
+ *      place. Without a matrix the places are used as they are.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing; cameraEye and cameraTarget are set. */
+/* @implements 0x00468812 ff7 RunCatastropheCamera */
+void RunCatastropheCamera(void)
 {
-    s16 local_12C;
-    int unused_128l[66];
-    S_00468812_m20 *local_20f;
-    int unused_1Cc;
-    P_009E5084 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_00468812_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 word;
+    int curUnused[66];
+    PsxShortVector *otherEnd;
+    int notUsed;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *thisWide;
+    int progress;
 
-    local_Ci = (S_00468812_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_20f = (S_00468812_m20 *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_20f + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00A4387A = 0;
-            D_00A43752 = 0;
-            D_00A43884 = 0xffff;
-            D_00A4375C = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)place + 8);
+    thisWide = (EffectScratchWork *)((int)otherEnd + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            catastropheEyeCommandFrames = 0;
+            catastropheTargetCommandFrames = 0;
+            catastropheCameraEyeActor = 0xffff;
+            catastropheCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00A4387A || !D_00A43752) {
-            local_12C = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_12C & 0x40) {
-                D_00A43820 = (P_00A43820 *)&D_00A43878;
-                D_00A43838 = (P_00A43838 *)&D_00A43750;
+        while (!catastropheEyeCommandFrames || !catastropheTargetCommandFrames) {
+            word = *cameraTask->script;
+            cameraTask->script++;
+            if (word & 0x40) {
+                catastropheMovingPoint = (CatastropheCameraPoint *)&catastropheCameraEye;
+                catastropheOtherPoint = (CatastropheCameraPoint *)&catastropheCameraTarget;
             } else {
-                D_00A43820 = (P_00A43820 *)&D_00A43750;
-                D_00A43838 = (P_00A43838 *)&D_00A43878;
+                catastropheMovingPoint = (CatastropheCameraPoint *)&catastropheCameraTarget;
+                catastropheOtherPoint = (CatastropheCameraPoint *)&catastropheCameraEye;
             }
-            D_00A43820->f00 = local_12C & ~0xc0;
-            switch ((u32)D_00A43820->f00) {
+            catastropheMovingPoint->command = word & ~0xc0;
+            switch ((u32)catastropheMovingPoint->command) {
             case 0:
-                D_00A43820->f02 = func_00469758((int *)((int)local_Ci + 12));
+                catastropheMovingPoint->framesLeft = ReadCatastropheFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00A43820->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00A43820->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00A43820->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                catastropheMovingPoint->x = *cameraTask->script;
+                cameraTask->script++;
+                catastropheMovingPoint->y = *cameraTask->script;
+                cameraTask->script++;
+                catastropheMovingPoint->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00A43820->f02 = func_00469758((int *)((int)local_Ci + 12));
-                D_00A43820->f20 = (*local_Ci->f0C - D_00A43820->f10) / D_00A43820->f02;
-                local_Ci->f0C++;
-                D_00A43820->f22 = (*local_Ci->f0C - D_00A43820->f12) / D_00A43820->f02;
-                local_Ci->f0C++;
-                D_00A43820->f24 = (*local_Ci->f0C - D_00A43820->f14) / D_00A43820->f02;
-                local_Ci->f0C++;
+                catastropheMovingPoint->framesLeft = ReadCatastropheFrames((int *)((int)cameraTask + 12));
+                catastropheMovingPoint->stepX = (*cameraTask->script - catastropheMovingPoint->x) / catastropheMovingPoint->framesLeft;
+                cameraTask->script++;
+                catastropheMovingPoint->stepY = (*cameraTask->script - catastropheMovingPoint->y) / catastropheMovingPoint->framesLeft;
+                cameraTask->script++;
+                catastropheMovingPoint->stepZ = (*cameraTask->script - catastropheMovingPoint->z) / catastropheMovingPoint->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00A43838->f10 - D_00A43820->f10;
-                local_18e->f02 = D_00A43838->f12 - D_00A43820->f12;
-                local_18e->f04 = D_00A43838->f14 - D_00A43820->f14;
-                D_00A43820->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00A43820 + 24) = *(Block8 *)((char *)D_00A43820 + 16);
-                D_00A43820->f02 = func_00469758((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00A43820->f20 = (local_18e->f00 - D_00A43820->f10) / D_00A43820->f02;
-                D_00A43820->f22 = (local_18e->f02 - D_00A43820->f12) / D_00A43820->f02;
-                D_00A43820->f24 = (local_18e->f04 - D_00A43820->f14) / D_00A43820->f02;
-                switch (D_00A43838->f00) {
+                place->x = catastropheOtherPoint->x - catastropheMovingPoint->x;
+                place->y = catastropheOtherPoint->y - catastropheMovingPoint->y;
+                place->z = catastropheOtherPoint->z - catastropheMovingPoint->z;
+                catastropheMovingPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)catastropheMovingPoint + 24) = *(Block8 *)((char *)catastropheMovingPoint + 16);
+                catastropheMovingPoint->framesLeft = ReadCatastropheFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script;
+                cameraTask->script++;
+                place->y = *cameraTask->script;
+                cameraTask->script++;
+                place->z = *cameraTask->script;
+                cameraTask->script++;
+                catastropheMovingPoint->stepX = (place->x - catastropheMovingPoint->x) / catastropheMovingPoint->framesLeft;
+                catastropheMovingPoint->stepY = (place->y - catastropheMovingPoint->y) / catastropheMovingPoint->framesLeft;
+                catastropheMovingPoint->stepZ = (place->z - catastropheMovingPoint->z) / catastropheMovingPoint->framesLeft;
+                switch (catastropheOtherPoint->command) {
                 case 2:
-                    local_20f->f00 = D_00A43838->f10 + D_00A43838->f20 * D_00A43838->f02;
-                    local_20f->f02 = D_00A43838->f12 + D_00A43838->f22 * D_00A43838->f02;
-                    local_20f->f04 = D_00A43838->f14 + D_00A43838->f24 * D_00A43838->f02;
+                    otherEnd->x = catastropheOtherPoint->x + catastropheOtherPoint->stepX * catastropheOtherPoint->framesLeft;
+                    otherEnd->y = catastropheOtherPoint->y + catastropheOtherPoint->stepY * catastropheOtherPoint->framesLeft;
+                    otherEnd->z = catastropheOtherPoint->z + catastropheOtherPoint->stepZ * catastropheOtherPoint->framesLeft;
                     break;
                 default:
-                    local_20f->f00 = D_00A43838->f10;
-                    local_20f->f02 = D_00A43838->f12;
-                    local_20f->f04 = D_00A43838->f14;
+                    otherEnd->x = catastropheOtherPoint->x;
+                    otherEnd->y = catastropheOtherPoint->y;
+                    otherEnd->z = catastropheOtherPoint->z;
                 }
-                local_18e->f00 -= local_20f->f00;
-                local_18e->f02 -= local_20f->f02;
-                local_18e->f04 -= local_20f->f04;
-                D_00A43820->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00A43820->f04) / D_00A43820->f02;
+                place->x -= otherEnd->x;
+                place->y -= otherEnd->y;
+                place->z -= otherEnd->z;
+                catastropheMovingPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - catastropheMovingPoint->progress) / catastropheMovingPoint->framesLeft;
                 break;
             case 4:
-                D_00A43820->f02 = func_00469758((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00A43820->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00A43820->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00A43820->f14;
-                local_Ci->f0C++;
-                D_00A43820->f18 = (local_18e->f00 - D_00A43820->f20 * D_00A43820->f02) * 2 / (D_00A43820->f02 * D_00A43820->f02);
-                D_00A43820->f1A = (local_18e->f02 - D_00A43820->f22 * D_00A43820->f02) * 2 / (D_00A43820->f02 * D_00A43820->f02);
-                D_00A43820->f1C = (local_18e->f04 - D_00A43820->f24 * D_00A43820->f02) * 2 / (D_00A43820->f02 * D_00A43820->f02);
+                catastropheMovingPoint->framesLeft = ReadCatastropheFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script - catastropheMovingPoint->x;
+                cameraTask->script++;
+                place->y = *cameraTask->script - catastropheMovingPoint->y;
+                cameraTask->script++;
+                place->z = *cameraTask->script - catastropheMovingPoint->z;
+                cameraTask->script++;
+                catastropheMovingPoint->baseX = (place->x - catastropheMovingPoint->stepX * catastropheMovingPoint->framesLeft) * 2 / (catastropheMovingPoint->framesLeft * catastropheMovingPoint->framesLeft);
+                catastropheMovingPoint->baseY = (place->y - catastropheMovingPoint->stepY * catastropheMovingPoint->framesLeft) * 2 / (catastropheMovingPoint->framesLeft * catastropheMovingPoint->framesLeft);
+                catastropheMovingPoint->baseZ = (place->z - catastropheMovingPoint->stepZ * catastropheMovingPoint->framesLeft) * 2 / (catastropheMovingPoint->framesLeft * catastropheMovingPoint->framesLeft);
                 break;
             case 5:
-                D_00A43820->f02 = func_00469758((int *)((int)local_Ci + 12));
-                D_00A43820->f28 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00A43820->f04 = 0;
-                D_00A43820->f08 = 0x1000 / D_00A43820->f02;
-                D_00A43820->f18 = D_00A43820->f10;
-                D_00A43820->f1A = D_00A43820->f12;
-                D_00A43820->f1C = D_00A43820->f14;
-                D_00A43820->f20 = *local_Ci->f0C - D_00A43820->f10;
-                local_Ci->f0C++;
-                D_00A43820->f22 = *local_Ci->f0C - D_00A43820->f12;
-                local_Ci->f0C++;
-                D_00A43820->f24 = *local_Ci->f0C - D_00A43820->f14;
-                local_Ci->f0C++;
+                catastropheMovingPoint->framesLeft = ReadCatastropheFrames((int *)((int)cameraTask + 12));
+                catastropheMovingPoint->easeCurve = *cameraTask->script;
+                cameraTask->script++;
+                catastropheMovingPoint->progress = 0;
+                catastropheMovingPoint->progressStep = 0x1000 / catastropheMovingPoint->framesLeft;
+                catastropheMovingPoint->baseX = catastropheMovingPoint->x;
+                catastropheMovingPoint->baseY = catastropheMovingPoint->y;
+                catastropheMovingPoint->baseZ = catastropheMovingPoint->z;
+                catastropheMovingPoint->stepX = *cameraTask->script - catastropheMovingPoint->x;
+                cameraTask->script++;
+                catastropheMovingPoint->stepY = *cameraTask->script - catastropheMovingPoint->y;
+                cameraTask->script++;
+                catastropheMovingPoint->stepZ = *cameraTask->script - catastropheMovingPoint->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00A43820->f0C = *local_Ci->f0C++)) {
-                    D_00A43820->f0C = local_Ci->f14;
+                if (!(catastropheMovingPoint->actor = *cameraTask->script++)) {
+                    catastropheMovingPoint->actor = cameraTask->actorOrPage;
                 }
-                D_00A43820->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                catastropheMovingPoint->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00A43820->f0C = 0xffff;
+                catastropheMovingPoint->actor = 0xffff;
                 break;
             case 9:
-                D_00A43820->f02 = func_00469758((int *)((int)local_Ci + 12));
+                catastropheMovingPoint->framesLeft = ReadCatastropheFrames((int *)((int)cameraTask + 12));
                 break;
             case 8:
-                D_00BF762C = *local_Ci->f0C;
-                local_Ci->f0C++;
+                battleViewDistance = *cameraTask->script;
+                cameraTask->script++;
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00A43820 = (P_00A43820 *)&D_00A43878;
-        D_00A43838 = (P_00A43838 *)&D_00A43750;
-        for (local_14c = 0; local_14c < 2; local_14c++) {
-            switch ((u32)D_00A43820->f00) {
+        catastropheMovingPoint = (CatastropheCameraPoint *)&catastropheCameraEye;
+        catastropheOtherPoint = (CatastropheCameraPoint *)&catastropheCameraTarget;
+        for (side = 0; side < 2; side++) {
+            switch ((u32)catastropheMovingPoint->command) {
             case 0:
                 break;
             case 4:
-                D_00A43820->f20 += D_00A43820->f18;
-                D_00A43820->f22 += D_00A43820->f1A;
-                D_00A43820->f24 += D_00A43820->f1C;
+                catastropheMovingPoint->stepX += catastropheMovingPoint->baseX;
+                catastropheMovingPoint->stepY += catastropheMovingPoint->baseY;
+                catastropheMovingPoint->stepZ += catastropheMovingPoint->baseZ;
             case 2:
-                D_00A43820->f10 += D_00A43820->f20;
-                D_00A43820->f12 += D_00A43820->f22;
-                D_00A43820->f14 += D_00A43820->f24;
+                catastropheMovingPoint->x += catastropheMovingPoint->stepX;
+                catastropheMovingPoint->y += catastropheMovingPoint->stepY;
+                catastropheMovingPoint->z += catastropheMovingPoint->stepZ;
                 break;
             case 3:
-                D_00A43820->f18 += D_00A43820->f20;
-                D_00A43820->f1A += D_00A43820->f22;
-                D_00A43820->f1C += D_00A43820->f24;
-                D_00A43820->f04 += D_00A43820->f08;
-                local_8h->f00 = D_00A43838->f10 - D_00A43820->f18;
-                local_8h->f04 = D_00A43838->f12 - D_00A43820->f1A;
-                local_8h->f08 = D_00A43838->f14 - D_00A43820->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00A43820->f10 = D_00A43838->f10 - (local_18e->f00 * D_00A43820->f04 >> 12);
-                D_00A43820->f12 = D_00A43838->f12 - (local_18e->f02 * D_00A43820->f04 >> 12);
-                D_00A43820->f14 = D_00A43838->f14 - (local_18e->f04 * D_00A43820->f04 >> 12);
+                catastropheMovingPoint->baseX += catastropheMovingPoint->stepX;
+                catastropheMovingPoint->baseY += catastropheMovingPoint->stepY;
+                catastropheMovingPoint->baseZ += catastropheMovingPoint->stepZ;
+                catastropheMovingPoint->progress += catastropheMovingPoint->progressStep;
+                thisWide->x = catastropheOtherPoint->x - catastropheMovingPoint->baseX;
+                thisWide->y = catastropheOtherPoint->y - catastropheMovingPoint->baseY;
+                thisWide->z = catastropheOtherPoint->z - catastropheMovingPoint->baseZ;
+                PsxVectorNormalS(thisWide, place);
+                catastropheMovingPoint->x = catastropheOtherPoint->x - (place->x * catastropheMovingPoint->progress >> 12);
+                catastropheMovingPoint->y = catastropheOtherPoint->y - (place->y * catastropheMovingPoint->progress >> 12);
+                catastropheMovingPoint->z = catastropheOtherPoint->z - (place->z * catastropheMovingPoint->progress >> 12);
                 break;
             case 5:
-                D_00A43820->f04 += D_00A43820->f08;
-                local_4i = D_00A43820->f04;
-                local_4i = func_00469792(local_4i, D_00A43820->f28);
-                D_00A43820->f10 = D_00A43820->f18 + (D_00A43820->f20 * local_4i >> 12);
-                D_00A43820->f12 = D_00A43820->f1A + (D_00A43820->f22 * local_4i >> 12);
-                D_00A43820->f14 = D_00A43820->f1C + (D_00A43820->f24 * local_4i >> 12);
+                catastropheMovingPoint->progress += catastropheMovingPoint->progressStep;
+                progress = catastropheMovingPoint->progress;
+                progress = EaseCatastropheMove(progress, catastropheMovingPoint->easeCurve);
+                catastropheMovingPoint->x = catastropheMovingPoint->baseX + (catastropheMovingPoint->stepX * progress >> 12);
+                catastropheMovingPoint->y = catastropheMovingPoint->baseY + (catastropheMovingPoint->stepY * progress >> 12);
+                catastropheMovingPoint->z = catastropheMovingPoint->baseZ + (catastropheMovingPoint->stepZ * progress >> 12);
             }
-            D_00A43820->f02--;
-            D_00A43820 = (P_00A43820 *)&D_00A43750;
-            D_00A43838 = (P_00A43838 *)&D_00A43878;
+            catastropheMovingPoint->framesLeft--;
+            catastropheMovingPoint = (CatastropheCameraPoint *)&catastropheCameraTarget;
+            catastropheOtherPoint = (CatastropheCameraPoint *)&catastropheCameraEye;
         }
     }
-    if (local_Ci->f10) {
-        if (D_00A43878 != 9) {
-            func_00663133(local_Ci->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-            if (D_00A43884 == -1) {
-                func_0066298C((P_009E5084 *)&D_00A43888, local_8h, (int *)(int)&local_10a);
-                D_00BE3808 = local_8h->f00;
-                D_00BE380A = local_8h->f04;
-                D_00BE380C = local_8h->f08;
+    if (cameraTask->parentMatrix) {
+        if (catastropheCameraEye != 9) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (catastropheCameraEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&catastropheCameraEyeX, thisWide, &projectionFlags);
+                cameraEyeX = thisWide->x;
+                cameraEyeY = thisWide->y;
+                cameraEyeZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00A43888, local_8h);
-                if (D_00A43886 != -1) {
-                    func_005D2D70(D_00A43884, D_00A43886, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&catastropheCameraEyeX, thisWide);
+                if (catastropheCameraEyeBone != -1) {
+                    GetActorBonePosition(catastropheCameraEyeActor, catastropheCameraEyeBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00A43884].f166;
-                    local_18e->f02 = D_00BD2828[D_00A43884].f168;
-                    local_18e->f04 = D_00BD2828[D_00A43884].f16A;
+                    place->x = battleActorStates[catastropheCameraEyeActor].x;
+                    place->y = battleActorStates[catastropheCameraEyeActor].y;
+                    place->z = battleActorStates[catastropheCameraEyeActor].z;
                 }
-                D_00BE3808 = local_8h->f00 + local_18e->f00;
-                D_00BE380A = local_8h->f04 + local_18e->f02;
-                D_00BE380C = local_8h->f08 + local_18e->f04;
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                cameraEyeX = thisWide->x + place->x;
+                cameraEyeY = thisWide->y + place->y;
+                cameraEyeZ = thisWide->z + place->z;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
             }
         }
-        if (D_00A43750 != 9) {
-            if (D_00A4375C == -1) {
-                func_0066298C((P_009E5084 *)&D_00A43760, local_8h, (int *)(int)&local_10a);
-                D_00BEC850 = local_8h->f00;
-                D_00BEC852 = local_8h->f04;
-                D_00BEC854 = local_8h->f08;
+        if (catastropheCameraTarget != 9) {
+            if (catastropheCameraTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&catastropheCameraTargetX, thisWide, &projectionFlags);
+                cameraTargetX = thisWide->x;
+                cameraTargetY = thisWide->y;
+                cameraTargetZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00A43760, local_8h);
-                if (D_00A4375E != -1) {
-                    func_005D2D70(D_00A4375C, D_00A4375E, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&catastropheCameraTargetX, thisWide);
+                if (catastropheCameraTargetBone != -1) {
+                    GetActorBonePosition(catastropheCameraTargetActor, catastropheCameraTargetBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00A4375C].f166;
-                    local_18e->f02 = D_00BD2828[D_00A4375C].f168;
-                    local_18e->f04 = D_00BD2828[D_00A4375C].f16A;
+                    place->x = battleActorStates[catastropheCameraTargetActor].x;
+                    place->y = battleActorStates[catastropheCameraTargetActor].y;
+                    place->z = battleActorStates[catastropheCameraTargetActor].z;
                 }
-                D_00BEC850 = local_8h->f00 + local_18e->f00;
-                D_00BEC852 = local_8h->f04 + local_18e->f02;
-                D_00BEC854 = local_8h->f08 + local_18e->f04;
+                cameraTargetX = thisWide->x + place->x;
+                cameraTargetY = thisWide->y + place->y;
+                cameraTargetZ = thisWide->z + place->z;
             }
         }
     } else {
-        if (D_00A43878 != 9) {
-            *(int *)&D_00BE3808 = D_00A43888;
-            *(int *)&D_00BE380C = D_00A4388C;
+        if (catastropheCameraEye != 9) {
+            *(int *)&cameraEyeX = catastropheCameraEyeX;
+            *(int *)&cameraEyeZ = catastropheCameraEyeZ;
         }
-        if (D_00A43750 != 9) {
-            *(int *)&D_00BEC850 = D_00A43760;
-            *(int *)&D_00BEC854 = D_00A43764;
+        if (catastropheCameraTarget != 9) {
+            *(int *)&cameraTargetX = catastropheCameraTargetX;
+            *(int *)&cameraTargetZ = catastropheCameraTargetZ;
         }
     }
 }
 
-/* @draft 0x00469758 ff7 func_00469758 */
-s16 func_00469758(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table the effect can fill; the table is
+ *      not filled here.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x00469758 ff7 ReadCatastropheFrames */
+s16 ReadCatastropheFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00A34726[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = catastropheScriptFrames[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x00469792 ff7 func_00469792 */
-int func_00469792(int arg0, int arg1)
+/* WHAT IT DOES: Bends an even progress of 0 to 0x1000 into one that speeds up or slows down.
+ * HOW: The high byte of the curve says how often a quarter of a sine wave is put on it:
+ *      positive slows down at the end, negative is done from the other end and slows down at
+ *      the start. The low byte mixes the bent progress with the even one, in 256ths.
+ * Entry: the progress and the curve.
+ * Exit: the bent progress. */
+/* @implements 0x00469792 ff7 EaseCatastropheMove */
+int EaseCatastropheMove(int progress, int curve)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int evenProgress;
+    int thePasses;
+    int pass;
 
-    local_Cb = arg0;
-    local_8 = arg1 >> 8;
-    if (local_8 > 0) {
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    evenProgress = progress;
+    thePasses = curve >> 8;
+    if (thePasses > 0) {
+        for (pass = 0; pass < thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
     } else {
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < -local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+        progress = 0x1000 - progress;
+        for (pass = 0; pass < -thePasses; pass++) {
+            progress = PsxSin(progress / 4);
         }
-        arg0 = 0x1000 - arg0;
+        progress = 0x1000 - progress;
     }
-    local_8 = arg1 & 0xff;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    thePasses = curve & 0xff;
+    progress = progress * thePasses + evenProgress * (256 - thePasses) >> 8;
+    return progress;
 }
 
-/* @draft 0x0046985F ff7 func_0046985F */
-void func_0046985F(void)
+/* WHAT IT DOES: Makes Barret leap high up, hang there while he fires, and fall down again.
+ * HOW: From frame 54 on he rises 10,000 units in 10 frames, slower and slower. His animation is
+ *      held from 49 frames after the beam starts until the last frame before the fall, 65
+ *      frames later. He falls in 10 frames, faster and faster, and is put on the ground. Dust
+ *      is started at the leap and at the landing.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0046985F ff7 MoveCatastropheActor */
+void MoveCatastropheActor(void)
 {
-    int unused_Cj;
-    S_0046985F_m8 *local_8;
-    int local_4i;
+    int notUsed;
+    EffectTask *leap;
+    int frames;
 
-    local_8 = (S_0046985F_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    leap = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i = local_8->f02 + 1;
-        if (local_4i < 54) {
+        frames = leap->frame + 1;
+        if (frames < 54) {
         } else {
-            local_4i -= 54;
-            if (local_4i < 10) {
-                if (!local_4i) {
-                    func_005BEBC0((int)func_004699EC);
+            frames -= 54;
+            if (frames < 10) {
+                if (!frames) {
+                    StartEffectTask((int)StartCatastropheDust);
                 }
-                D_00BD2828[D_00A437DC].f168 = local_4i * local_4i * 200 / 2 + local_4i * -0x7d0;
+                battleActorStates[catastropheActor].y = frames * frames * 200 / 2 + frames * -0x7d0;
             } else {
-                local_4i -= 10;
-                if (local_4i < 19) {
+                frames -= 10;
+                if (frames < 19) {
                 } else {
-                    local_4i -= 19;
-                    if (local_4i < 115) {
-                        if (local_4i == 49) {
-                            D_00BE3A70[D_00A437DC].f0C |= 2;
-                        } else if (local_4i == 114) {
-                            D_00BE3A70[D_00A437DC].f0C &= 0xfffd;
+                    frames -= 19;
+                    if (frames < 115) {
+                        if (frames == 49) {
+                            actorLooks[catastropheActor].flags |= 2;
+                        } else if (frames == 114) {
+                            actorLooks[catastropheActor].flags &= 0xfffd;
                         }
                     } else {
-                        local_4i -= 115;
-                        if (local_4i < 10) {
-                            D_00BD2828[D_00A437DC].f168 = local_4i * local_4i * 200 / 2 - 0x2710;
+                        frames -= 115;
+                        if (frames < 10) {
+                            battleActorStates[catastropheActor].y = frames * frames * 200 / 2 - 0x2710;
                         } else {
-                            func_005BEBC0((int)func_004699EC);
-                            D_00BD2828[D_00A437DC].f168 = 0;
-                            local_8->f00 = 0xffff;
+                            StartEffectTask((int)StartCatastropheDust);
+                            battleActorStates[catastropheActor].y = 0;
+                            leap->state = 0xffff;
                             return;
                         }
                     }
                 }
             }
         }
-        local_8->f02++;
+        leap->frame++;
     }
 }
 
-/* WHAT IT DOES: Starts two puffs of smoke at the target for each of four frames.
- * HOW: Each puff stands within 500 units of the target, 100 above its place, with a random size
- *      of 0x1000 to 0x17FF. The test of a constant 0 keeps a second, unused size in the code.
- * Entry: the task slot of the running effect (D_00BE3A68).
+/* WHAT IT DOES: Starts two puffs of smoke at the actor for each of four frames.
+ * HOW: Each puff stands within 500 units of the actor and 100 units off its place along y, with
+ *      a random size of 0x1000 to 0x17FF. The test of a constant 0 keeps a second, unused size
+ *      in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
  * Exit: nothing. */
-/* @implements 0x004699EC ff7 func_004699EC */
-void func_004699EC(void)
+/* @implements 0x004699EC ff7 StartCatastropheDust */
+void StartCatastropheDust(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_004699EC_m8 *local_8e;
-    int local_4i;
+    int dustSize;
+    int index;
+    EffectTask *task;
+    int size;
 
-    local_8e = (S_004699EC_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A43824 & 1)) {
-        D_00A43824 |= 1;
-        D_00A43828 = (P_00A43828 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(catastropheDustPlaceReady & 1)) {
+        catastropheDustPlaceReady |= 1;
+        catastropheDustPlace = GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    for (local_Cd = 0; local_Cd < 2; local_Cd++) {
-        D_00A43828->f00 = D_00BD2828[D_00A437DC].f166 + rand() % 1000 + (-500);
-        D_00A43828->f02 = D_00BD2828[D_00A437DC].f168 + 100;
-        D_00A43828->f04 = D_00BD2828[D_00A437DC].f16A + rand() % 1000 + (-500);
+    for (index = 0; index < 2; index++) {
+        catastropheDustPlace->corner0X = battleActorStates[catastropheActor].x + rand() % 1000 + (-500);
+        catastropheDustPlace->corner0Y = battleActorStates[catastropheActor].y + 100;
+        catastropheDustPlace->corner0Z = battleActorStates[catastropheActor].z + rand() % 1000 + (-500);
         if (0) {
-            local_10i = 0x1800;
+            dustSize = 0x1800;
         } else {
-            local_10i = rand() % 0x800 + 0x1000;
+            dustSize = rand() % 0x800 + 0x1000;
         }
-        local_4i = local_10i;
-        func_005BE686((int)D_00A43828, local_4i, local_4i);
+        size = dustSize;
+        StartDustPuff((int)catastropheDustPlace, size, size);
     }
-    local_8e->f02++;
-    if (local_8e->f02 >= 4) {
-        local_8e->f00 = 0xffff;
+    task->frame++;
+    if (task->frame >= 4) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x00469B55 ff7 func_00469B55 */
-void func_00469B55(void)
+/* WHAT IT DOES: Runs Catastrophe frame by frame: the charge at the gun, the beam with its hits,
+ *      and the end.
+ * HOW: Each frame works out where the mouth of the gun is. Frame 0 fades the stage towards a
+ *      dark red, frame 30 starts the smoke of the charge, frame 64 a ground task that draws
+ *      nothing. Frame 83 starts the beam with a flash; 15 frames later the camera shakes, and
+ *      from then on the battle is told of a hit every ninth frame, ten in all, taken from the
+ *      list of the hits. At frame 198 the screen goes dark and light again, at 208 the landing
+ *      is heard, and at 218 the stage is whole again and the sounds are freed.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00469B55 ff7 RunCatastrophe */
+void RunCatastrophe(void)
 {
-    int unused_14c;
-    int local_10d;
-    S_004FAA1C_m14 *local_Cf;
-    S_00469B55_m8 *local_8f;
-    int local_4i;
+    int ownUnused;
+    int newTask;
+    ImpactRecord *message;
+    EffectTask *theTask;
+    int frames;
 
-    local_8f = (S_00469B55_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A4386C & 1)) {
-        D_00A4386C |= 1;
-        D_00A43870 = (P_00A43870 *)func_00660AC0(0);
+    theTask = &effectTasks[currentEffectTask];
+    if (!(catastropheMuzzleWorkReady & 1)) {
+        catastropheMuzzleWorkReady |= 1;
+        catastropheMuzzleWork = GetScratchpad(0);
     }
-    func_005D29A0((S_005D29A0_8 *)D_00BEE1E0, (S_00663133_8 *)(D_00A437DC * 64 + (int)D_00BD24E0), (S_00663133_8 *)D_00A43870);
-    func_006617FF((S_005D2B8F_C *)D_00A43870, (P_009E5084 *)D_007E38B0, (P_00BADF18 *)&D_00A43830);
-    D_00A43830 += D_00A43870->f12;
-    D_00A43832 += D_00A43870->f16;
-    D_00A43834 += D_00A43870->f1A;
-    if (D_00DB2454) {
+    MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)(catastropheActor * 64 + (int)actorWeaponMatrices), (PsxTurnMatrix *)catastropheMuzzleWork);
+    PsxApplyMatrixSV((PsxMatrix *)catastropheMuzzleWork, (EffectScratchVector *)catastropheMuzzlePoint, (PointWork *)&catastropheMuzzleX);
+    catastropheMuzzleX += catastropheMuzzleWork->corner2Y;
+    catastropheMuzzleY += catastropheMuzzleWork->corner2Pad;
+    catastropheMuzzleZ += catastropheMuzzleWork->corner3Y;
+    if (battlePaused) {
     } else {
-        local_4i = local_8f->f02;
-        if (local_4i < 54) {
-            if (!local_4i) {
-                D_00BF7578 = 64;
-                D_00BF7579 = 16;
-                D_00BF757A = 0;
-                func_005BFBD5(0x500, 10);
+        frames = theTask->frame;
+        if (frames < 54) {
+            if (!frames) {
+                stageColourRed = 64;
+                stageColourGreen = 16;
+                stageColourBlue = 0;
+                FadeStageBrightness(0x500, 10);
             }
-            if (local_4i == 30) {
-                local_10d = func_005BEBC0((int)func_0046B0E5) * 32 + (int)&D_00BECDC8[0].f00;
-                func_005BFF63(32, func_005C0035((P_009E5084 *)(D_00A437DC * 0x1aec + (int)&D_00BD2828[0].f166)), 396);
+            if (frames == 30) {
+                newTask = StartEffectTask((int)StartCatastropheSmoke) * 32 + (int)&effectTasks[0].state;
+                PlayEffectSound(32, GetSoundPan((EffectScratchVector *)(catastropheActor * 0x1aec + (int)&battleActorStates[0].x)), 396);
             }
         } else {
-            local_4i -= 54;
-            if (local_4i < 10) {
+            frames -= 54;
+            if (frames < 10) {
             } else {
-                local_4i -= 10;
-                if (local_4i < 19) {
-                    if (!local_4i) {
-                        D_00A438A4 = func_005BEBC0((int)func_0046A011) * 32 + (int)&D_00BECDC8[0].f00;
+                frames -= 10;
+                if (frames < 19) {
+                    if (!frames) {
+                        catastropheGroundTask = StartEffectTask((int)RunCatastropheGround) * 32 + (int)&effectTasks[0].state;
                     }
                 } else {
-                    local_4i -= 19;
-                    if (local_4i < 115) {
-                        if (!local_4i) {
-                            func_005BEBC0((int)func_0046A0C6);
-                            local_10d = func_005BEBC0((int)func_00469F23) * 32 + (int)&D_00BECDC8[0].f00;
-                            *(Block8 *)((char *)local_10d + 4) = *(Block8 *)&D_00A43830;
-                            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00A43830), 386);
+                    frames -= 19;
+                    if (frames < 115) {
+                        if (!frames) {
+                            StartEffectTask((int)DrawCatastropheBeam);
+                            newTask = StartEffectTask((int)DrawCatastropheMuzzleFlash) * 32 + (int)&effectTasks[0].state;
+                            *(Block8 *)((char *)newTask + 4) = *(Block8 *)&catastropheMuzzleX;
+                            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&catastropheMuzzleX), 386);
                         }
-                        if (local_4i == 15) {
-                            func_005BEBC0((int)func_00469EAA);
+                        if (frames == 15) {
+                            StartEffectTask((int)ShakeCatastropheCamera);
                         }
-                        if (local_4i >= 15) {
-                            local_4i -= 15;
-                            if (local_4i % 9 == 4 && D_00A43874 < 10) {
-                                local_Cf = func_005BFA10(10);
-                                local_Cf->f00 = D_00A437F8[D_00A43874].f00;
-                                local_Cf->f10 = D_00A437F8[D_00A43874].f02;
-                                D_00A43874++;
+                        if (frames >= 15) {
+                            frames -= 15;
+                            if (frames % 9 == 4 && catastropheHitCount < 10) {
+                                message = NewEffectMessage(10);
+                                message->target = catastropheHits[catastropheHitCount].target;
+                                message->angle = catastropheHits[catastropheHitCount].hitNumber;
+                                catastropheHitCount++;
                             }
                         }
                     } else {
-                        local_4i -= 115;
-                        if (local_4i < 10) {
-                            if (!local_4i) {
-                                func_005BEBC0((int)func_0046B4E1);
+                        frames -= 115;
+                        if (frames < 10) {
+                            if (!frames) {
+                                StartEffectTask((int)DarkenCatastropheScreen);
                             }
                         } else {
-                            local_4i -= 10;
-                            if (local_4i < 10) {
-                                if (!local_4i) {
-                                    func_005BFF63(32, func_005C0035((P_009E5084 *)(D_00A437DC * 0x1aec + (int)&D_00BD2828[0].f166)), 56);
+                            frames -= 10;
+                            if (frames < 10) {
+                                if (!frames) {
+                                    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)(catastropheActor * 0x1aec + (int)&battleActorStates[0].x)), 56);
                                 }
                             } else {
-                                D_00BEE214 = 0;
-                                local_8f->f00 = 0xffff;
-                                func_0073BF7B(396, 15);
-                                func_0073BF7B(386, 15);
-                                func_0073BF7B(56, 15);
+                                stageHideFlags = 0;
+                                theTask->state = 0xffff;
+                                UnloadSoundEffect(396, 15);
+                                UnloadSoundEffect(386, 15);
+                                UnloadSoundEffect(56, 15);
                             }
                         }
                     }
                 }
             }
         }
-        local_8f->f02++;
+        theTask->frame++;
     }
 }
 
-/* @draft 0x00469EAA ff7 func_00469EAA */
-void func_00469EAA(void)
+/* WHAT IT DOES: Shakes the camera while the beam burns.
+ * HOW: The camera is moved by 100 up and down in turn for 100 frames, then put back.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00469EAA ff7 ShakeCatastropheCamera */
+void ShakeCatastropheCamera(void)
 {
-    S_00469EAA_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00469EAA_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 & 1) {
-            D_00BEE208 = 100;
+        if (task->frame & 1) {
+            cameraShakeY = 100;
         } else {
-            D_00BEE208 = 0xff9c;
+            cameraShakeY = 0xff9c;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 100) {
-            D_00BEE208 = 0;
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame >= 100) {
+            cameraShakeY = 0;
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00469F23 ff7 func_00469F23 */
-void func_00469F23(void)
+/* WHAT IT DOES: Draws the flash at the mouth of the gun when the beam starts.
+ * HOW: It faces the camera, grows for 3 frames to twice its size and fades in 5 more. It is
+ *      drawn in front of everything.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00469F23 ff7 DrawCatastropheMuzzleFlash */
+void DrawCatastropheMuzzleFlash(void)
 {
-    S_00469F23_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    EffectTask *task;
+    int frames;
+    int size;
 
-    local_Cb = (S_00469F23_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E3800 = func_00688905(1, D_00A43900);
-    local_8 = local_Cb->f02;
-    if (local_8 < 3) {
-        local_4i = (local_8 << 13) / 3;
-        D_007E380A = 0;
+    task = &effectTasks[currentEffectTask];
+    catastropheFlashModel = GetDrawingOfSet(1, catastropheDrawings);
+    frames = task->frame;
+    if (frames < 3) {
+        size = (frames << 13) / 3;
+        catastropheFlashFade = 0;
     } else {
-        local_8 -= 3;
-        if (local_8 < 5) {
-            local_4i = 0x2000;
-            D_007E380A = (local_8 << 12) / 5;
+        frames -= 3;
+        if (frames < 5) {
+            size = 0x2000;
+            catastropheFlashFade = (frames << 12) / 5;
         } else {
-            local_Cb->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_005D2AB4((P_009E5084 *)((int)local_Cb + 4), local_4i, 0);
-    D_00A437D8 = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007E3800, D_00BD27D8 + 0x4084, 0, (S_0044246C_m50 *)D_00A437D8);
-    if (!D_00DB2454) {
-        local_Cb->f02++;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), size, 0);
+    catastrophePacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&catastropheFlashModel, battleOrderingTable + 0x4084, 0, (PsxTexturedPacket *)catastrophePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0046A011 ff7 func_0046A011 */
-void func_0046A011(void)
+/* WHAT IT DOES: A task for a picture on the ground that was taken out: it only counts 138
+ *      frames.
+ * HOW: In its first frame it hands a place and four numbers (896, 0, 128 and 256) to one
+ *      routine, and in each frame the place to another; both are empty.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0046A011 ff7 RunCatastropheGround */
+void RunCatastropheGround(void)
 {
-    int unused_1Cg[2];
-    S_0046A011_m14 *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int curUnused[2];
+    EffectTask *task;
+    int area;
+    int areaY;
+    int areaWidthUsed;
+    int theAreaHeight;
 
-    local_14g = (S_0046A011_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10e = 896;
-    local_Cg = 0;
-    local_8g = 128;
-    local_4i = 256;
-    if (!local_14g->f02) {
-        D_00A4390C = D_00A438C2;
-        func_0046A0BC((int)D_00A43908, (int)&local_10e);
-        D_00A4390A = 0;
+    task = &effectTasks[currentEffectTask];
+    area = 896;
+    areaY = 0;
+    areaWidthUsed = 128;
+    theAreaHeight = 256;
+    if (!task->frame) {
+        catastropheGroundPlaceZ = catastropheSceneZ;
+        InitCatastropheGround((int)catastropheGroundPlace, (int)&area);
+        catastropheGroundPlaceY = 0;
     }
-    func_0046A0C1((int)D_00A43908);
-    if (!D_00DB2454) {
-        local_14g->f02++;
-        if (local_14g->f02 >= 138) {
-            local_14g->f00 = 0xffff;
+    DrawCatastropheGround((int)catastropheGroundPlace);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 138) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0046A0BC ff7 func_0046A0BC */
-void func_0046A0BC(int arg0, int arg1)
+/* WHAT IT DOES: Does nothing.
+ * HOW: The body is empty; it is called once with a place and four numbers.
+ * Entry: the place and the numbers, both unused.
+ * Exit: nothing. */
+/* @implements 0x0046A0BC ff7 InitCatastropheGround */
+void InitCatastropheGround(int place, int area)
 {
 }
 
-/* @draft 0x0046A0C1 ff7 func_0046A0C1 */
-void func_0046A0C1(int arg0)
+/* WHAT IT DOES: Does nothing.
+ * HOW: The body is empty; it is called each frame with a place.
+ * Entry: the place, unused.
+ * Exit: nothing. */
+/* @implements 0x0046A0C1 ff7 DrawCatastropheGround */
+void DrawCatastropheGround(int place)
 {
 }
 
-/* @draft 0x0046A0C6 ff7 func_0046A0C6 */
-void func_0046A0C6(void)
+/* WHAT IT DOES: Draws the ball of energy at the gun and then the beam that sweeps over the
+ *      enemies.
+ * HOW: For 15 frames the model grows at the mouth of the gun, and a ring is started at it every
+ *      5 frames. For the next 100 the beam is stretched from the gun to a point on the ground
+ *      that wanders from target to target; the model is 12,500 long. Each of these frames
+ *      starts three explosions and two rising flames round that point. Five short streaks along
+ *      the beam are started each frame until frame 109. Three tests of a constant 0 keep
+ *      second, unused values in the code; the choice between two widths by odd and even frames
+ *      gives the same width.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0046A0C6 ff7 DrawCatastropheBeam */
+void DrawCatastropheBeam(void)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28f;
-    int local_24d;
-    S_0046A0C6_m20 *local_20e;
-    int local_1Ce;
-    int local_18c;
-    int unused_14k;
-    S_0046A0C6_m10 *local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int along;
+    int curStreakLength;
+    int streakSide;
+    int theRiseSpeed;
+    int flameSize;
+    MovingEffectTask *part;
+    int beamLength;
+    int indexValue;
+    int unused;
+    EffectTask *curBeam;
+    int frames;
+    int distance;
+    int oneAngle;
 
-    local_10n = (S_0046A0C6_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A437A8 & 1)) {
-        D_00A437A8 |= 1;
-        D_00A438F0 = func_00660AC0(0);
+    curBeam = &effectTasks[currentEffectTask];
+    if (!(catastropheBeamWorkReady & 1)) {
+        catastropheBeamWorkReady |= 1;
+        catastropheBeamWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_007E3860 = func_00688905(0, D_00A43900);
-    local_Cj = local_10n->f02;
-    if (local_Cj < 15) {
-        if (!D_00DB2454 && !(local_10n->f02 % 5)) {
-            func_005BEBC0((int)func_0046A8F9);
+    catastropheBeamModel = GetDrawingOfSet(0, catastropheDrawings);
+    frames = curBeam->frame;
+    if (frames < 15) {
+        if (!battlePaused && !(curBeam->frame % 5)) {
+            StartEffectTask((int)DrawCatastropheRing);
         }
-        func_00661945((S_005D2B8F_C *)(D_00A437DC * 64 + (int)D_00BD24E0), D_007E3870, (S_00660E0B_8 *)D_00A43848);
-        func_005D2C8B((S_005D2C8B_8 *)D_00A43848);
-        D_007E3890 = local_Cj * 0xd00 / 15;
-        func_00662E50((S_005D2B8F_C *)D_00A43848, (P_00A97BB4 *)&D_007E3890);
+        PsxCompMatrix((PsxMatrix *)(catastropheActor * 64 + (int)actorWeaponMatrices), catastropheBallMatrix, (PsxMatrixNode *)catastropheBeamViewMatrix);
+        OrthonormalizeFromSecondColumn((PsxMatrixFromAxis *)catastropheBeamViewMatrix);
+        catastropheBeamScaleX = frames * 0xd00 / 15;
+        PsxScaleMatrix((PsxMatrix *)catastropheBeamViewMatrix, (ScaleWork *)&catastropheBeamScaleX);
     } else {
-        local_Cj -= 15;
-        if (local_Cj < 100) {
-            if (!D_00DB2454) {
-                func_0046AD2D((S_0046AD2D_8 *)&D_00A33588);
-                func_0046A72A((int)&D_00A33588);
-                for (local_18c = 0; local_18c < 3; local_18c++) {
-                    local_20e = (S_0046A0C6_m20 *)(func_005BEBC0((int)func_0046A72F) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_4i = (local_18c << 12) / 3 + rand() % 0x555;
-                    local_20e->f04 = D_00A33588 + (func_00661FF8(local_4i) * 1000 >> 12);
-                    local_20e->f06 = 0;
-                    local_20e->f08 = D_00A3358C + (func_00661FBD(local_4i) * 1000 >> 12);
+        frames -= 15;
+        if (frames < 100) {
+            if (!battlePaused) {
+                SweepCatastropheBeam((PsxShortVector *)&catastropheBeamEndX);
+                MarkCatastropheGround((int)&catastropheBeamEndX);
+                for (indexValue = 0; indexValue < 3; indexValue++) {
+                    part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawCatastropheExplosion)];
+                    oneAngle = (indexValue << 12) / 3 + rand() % 0x555;
+                    part->x = catastropheBeamEndX + (PsxSin(oneAngle) * 1000 >> 12);
+                    part->y = 0;
+                    part->z = catastropheBeamEndZ + (PsxCos(oneAngle) * 1000 >> 12);
                 }
-                for (local_18c = 0; local_18c < 2; local_18c++) {
-                    local_20e = (S_0046A0C6_m20 *)(func_005BEBC0((int)func_0046A800) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_4i = (local_18c << 12) / 2 + rand() % 0x800;
-                    local_8h = rand() % 700 + 500;
-                    local_20e->f04 = D_00A33588 + (func_00661FF8(local_4i) * local_8h >> 12);
-                    local_20e->f06 = 0;
-                    local_20e->f08 = D_00A3358C + (func_00661FBD(local_4i) * local_8h >> 12);
+                for (indexValue = 0; indexValue < 2; indexValue++) {
+                    part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawCatastropheFlame)];
+                    oneAngle = (indexValue << 12) / 2 + rand() % 0x800;
+                    distance = rand() % 700 + 500;
+                    part->x = catastropheBeamEndX + (PsxSin(oneAngle) * distance >> 12);
+                    part->y = 0;
+                    part->z = catastropheBeamEndZ + (PsxCos(oneAngle) * distance >> 12);
                     if (0) {
-                        local_24d = 0x6000;
+                        flameSize = 0x6000;
                     } else {
-                        local_24d = rand() % 0x2000 + 0x4000;
+                        flameSize = rand() % 0x2000 + 0x4000;
                     }
-                    local_20e->f14 = local_24d;
+                    part->valueC = flameSize;
                     if (0) {
-                        local_28f = 100;
+                        theRiseSpeed = 100;
                     } else {
-                        local_28f = rand() % 50 + 50;
+                        theRiseSpeed = rand() % 50 + 50;
                     }
-                    local_20e->f0E = local_28f;
+                    part->stepY = theRiseSpeed;
                 }
             }
-            local_1Ce = func_0046A5DF((S_0046A5DF_8 *)&D_00A43830, (S_0046A5DF_C *)&D_00A33588, (S_0046A5DF_10 *)D_00A43780);
-            D_007E3890 = local_10n->f02 & 1 ? 0xd00 : 0xd00;
-            D_007E3894 = (local_1Ce << 12) / 0x30d4;
-            func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00A43780, (S_00660E0B_8 *)D_00A43848);
-            func_005D2C8B((S_005D2C8B_8 *)D_00A43848);
-            func_00662E50((S_005D2B8F_C *)D_00A43848, (P_00A97BB4 *)&D_007E3890);
+            beamLength = AimCatastropheBeam((PointWork *)&catastropheMuzzleX, (PsxShortVector *)&catastropheBeamEndX, (PsxTurnMatrix *)catastropheBeamMatrix);
+            catastropheBeamScaleX = curBeam->frame & 1 ? 0xd00 : 0xd00;
+            catastropheBeamScaleY = (beamLength << 12) / 0x30d4;
+            PsxCompMatrix((PsxMatrix *)battleCameraMatrix, catastropheBeamMatrix, (PsxMatrixNode *)catastropheBeamViewMatrix);
+            OrthonormalizeFromSecondColumn((PsxMatrixFromAxis *)catastropheBeamViewMatrix);
+            PsxScaleMatrix((PsxMatrix *)catastropheBeamViewMatrix, (ScaleWork *)&catastropheBeamScaleX);
         } else {
-            local_10n->f00 = 0xffff;
+            curBeam->state = 0xffff;
             return;
         }
     }
-    func_00663133((S_00663133_8 *)D_00A43848);
-    func_006631C7((S_00660E0B_8 *)D_00A43848);
-    D_00A437D8 = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007E3860, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00A437D8);
-    if (!D_00DB2454) {
-        local_10n->f02++;
-        if (local_10n->f02 < 109) {
-            for (local_18c = 0; local_18c < 5; local_18c++) {
-                local_20e = (S_0046A0C6_m20 *)(func_005BEBC0((int)func_0046AA70) * 32 + (int)&D_00BECDC8[0].f00);
+    PsxSetRotMatrix((PsxTurnMatrix *)catastropheBeamViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)catastropheBeamViewMatrix);
+    catastrophePacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&catastropheBeamModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)catastrophePacketPointer);
+    if (!battlePaused) {
+        curBeam->frame++;
+        if (curBeam->frame < 109) {
+            for (indexValue = 0; indexValue < 5; indexValue++) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawCatastropheStreak)];
                 if (0) {
-                    local_2Cl = 0x5dc;
+                    streakSide = 0x5dc;
                 } else {
-                    local_2Cl = rand() % 0xbb8 - 0x5dc;
+                    streakSide = rand() % 0xbb8 - 0x5dc;
                 }
-                local_20e->f0C = local_2Cl;
-                local_20e->f04 = local_2Cl;
+                part->stepX = streakSide;
+                part->x = streakSide;
                 if (0) {
-                    local_30 = 0x7d0;
+                    curStreakLength = 0x7d0;
                 } else {
-                    local_30 = rand() % 0x5dc + 500;
+                    curStreakLength = rand() % 0x5dc + 500;
                 }
-                local_4i = local_30;
-                if (0x30d4 - local_4i == 1000) {
-                    local_34k = 0x30d4 - local_4i;
+                oneAngle = curStreakLength;
+                if (0x30d4 - oneAngle == 1000) {
+                    along = 0x30d4 - oneAngle;
                 } else {
-                    local_34k = rand() % (0x30d4 - local_4i - 1000) + 1000;
+                    along = rand() % (0x30d4 - oneAngle - 1000) + 1000;
                 }
-                local_20e->f06 = local_34k;
-                local_20e->f0E = *(s16 *)&local_34k + local_4i;
-                local_20e->f10 = 0;
-                local_20e->f08 = 0;
+                part->y = along;
+                part->stepY = *(s16 *)&along + oneAngle;
+                part->stepZ = 0;
+                part->z = 0;
             }
         }
     }
 }
 
-/* @draft 0x0046A5DF ff7 func_0046A5DF */
+/* WHAT IT DOES: Makes the matrix that lays the beam between two points.
+ * HOW: The y axis goes along the beam. The x axis is flat to the depth and square to it, and
+ *      the z axis is the product of the two.
+ * Entry: the start, the end and the matrix to fill.
+ * Exit: the distance of the two points. */
+/* @implements 0x0046A5DF ff7 AimCatastropheBeam */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0046A5DF(S_0046A5DF_8 *arg0, S_0046A5DF_C *arg1, S_0046A5DF_10 *arg2)
+int AimCatastropheBeam(PointWork *start, PsxShortVector *end, PsxTurnMatrix *matrix)
 {
-    int local_34k;
-    s16 local_30;
-    s16 local_2Cl;
-    s16 local_28f;
-    int unused_24p;
-    int local_20e;
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int theDistance;
+    s16 ownDepthX;
+    s16 thirdY;
+    s16 thisDepthZ;
+    int notUsed;
+    int directionX;
+    int directionY;
+    int alongZKept;
+    int directionRest;
+    int curSideX;
+    int sideY;
+    int ownSideZ;
+    int unused;
 
-    local_20e = 0;
-    local_1Ce = -0x1000;
-    local_18c = 0;
-    memset((char *)(int)&local_14a, 0, 4);
-    local_20e = arg1->f00 - arg0->f00;
-    local_1Ce = arg1->f02 - arg0->f02;
-    local_18c = arg1->f04 - arg0->f04;
-    local_34k = func_006631F6(func_00663370((P_00A21A58 *)(int)&local_20e, (P_00A21A58 *)(int)&local_20e));
-    local_10n = local_1Ce;
-    local_Cj = -local_20e;
-    local_8h = 0;
-    func_00663370((P_00A21A58 *)(int)&local_10n, (P_00A21A58 *)(int)&local_10n);
-    func_0066365F((P_00A97BB4 *)(int)&local_10n, (P_00A97BB4 *)(int)&local_20e, (P_00A21A58 *)(int)&local_30);
-    func_00663370((P_00A21A58 *)(int)&local_30, (P_00A21A58 *)(int)&local_30);
-    arg2->f00 = local_10n;
-    arg2->f06 = local_Cj;
-    arg2->f0C = local_8h;
-    arg2->f02 = local_20e;
-    arg2->f08 = local_1Ce;
-    arg2->f0E = local_18c;
-    arg2->f04 = local_30;
-    arg2->f0A = local_2Cl;
-    arg2->f10 = local_28f;
-    arg2->f12 = arg0->f00;
-    arg2->f16 = arg0->f02;
-    arg2->f1A = arg0->f04;
-    return local_34k;
+    directionX = 0;
+    directionY = -0x1000;
+    alongZKept = 0;
+    memset(&directionRest, 0, 4);
+    directionX = end->x - start->x;
+    directionY = end->y - start->y;
+    alongZKept = end->z - start->z;
+    theDistance = PsxSquareRoot0(PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX));
+    curSideX = directionY;
+    sideY = -directionX;
+    ownSideZ = 0;
+    PsxVectorNormal((EffectScratchWork *)&curSideX, (EffectScratchWork *)&curSideX);
+    PsxOuterProduct12((ScaleWork *)&curSideX, (ScaleWork *)&directionX, (EffectScratchWork *)&ownDepthX);
+    PsxVectorNormal((EffectScratchWork *)&ownDepthX, (EffectScratchWork *)&ownDepthX);
+    matrix->m00 = curSideX;
+    matrix->m10 = sideY;
+    matrix->m20 = ownSideZ;
+    matrix->m01 = directionX;
+    matrix->m11 = directionY;
+    matrix->m21 = alongZKept;
+    matrix->m02 = ownDepthX;
+    matrix->m12 = thirdY;
+    matrix->m22 = thisDepthZ;
+    matrix->transX = start->x;
+    matrix->transY = start->y;
+    matrix->transZ = start->z;
+    return theDistance;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0046A72A ff7 func_0046A72A */
-void func_0046A72A(int arg0)
+/* WHAT IT DOES: Does nothing.
+ * HOW: The body is empty; it is called each frame with the point where the beam meets the
+ *      ground.
+ * Entry: the point, unused.
+ * Exit: nothing. */
+/* @implements 0x0046A72A ff7 MarkCatastropheGround */
+void MarkCatastropheGround(int place)
 {
 }
 
-/* @draft 0x0046A72F ff7 func_0046A72F */
-void func_0046A72F(void)
+/* WHAT IT DOES: Draws an explosion where the beam meets the ground.
+ * HOW: Plays the sprite frame by frame, facing the camera at five times its size, and ends the
+ *      task after its last frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0046A72F ff7 DrawCatastropheExplosion */
+void DrawCatastropheExplosion(void)
 {
-    S_0046A72F_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0046A72F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E3810 = func_00688985(4, D_00A43900);
-    D_007E3814 = func_00688945(4, D_00A43900);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x5000, 0);
-    D_007E381C = local_4i->f02;
-    D_00A437D8 = (S_00441CD3_m80 *)func_005D1F6B((S_005D1F6B_8 *)&D_007E3810, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00A437D8);
-    if (!D_00DB2454 && D_007E3810) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_007E3810->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    catastropheExplosionAnimation = GetSecondOfSet(4, catastropheDrawings);
+    catastropheExplosionTexture = GetSpriteOfSet(4, catastropheDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x5000, 0);
+    catastropheExplosionFrame = task->frame;
+    catastrophePacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)&catastropheExplosionAnimation, battleOrderingTable + 112, 12, (PsxTexturedPacket *)catastrophePacketPointer);
+    if (!battlePaused && catastropheExplosionAnimation) {
+        task->frame++;
+        if (task->frame >= catastropheExplosionAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0046A800 ff7 func_0046A800 */
-void func_0046A800(void)
+/* WHAT IT DOES: Draws a flame that rises near the end of the beam.
+ * HOW: Plays the sprite frame by frame, facing the camera; it is not drawn when it is behind
+ *      the camera. It rises by an even step until the last frame.
+ * Entry: the task slot of the running effect (currentEffectTask); valueC is the size, stepY the
+ *        rise per frame.
+ * Exit: nothing. */
+/* @implements 0x0046A800 ff7 DrawCatastropheFlame */
+void DrawCatastropheFlame(void)
 {
-    S_00663133_8 *local_8a;
-    S_0046A800_m4 *local_4i;
+    PsxTurnMatrix *matrix;
+    ShownEffectTask *task;
 
-    local_4i = (S_0046A800_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E3820 = func_00688985(3, D_00A43900);
-    D_007E3824 = func_00688945(3, D_00A43900);
-    local_8a = func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, 0);
-    D_007E382C = local_4i->f02;
-    if (local_8a->f1A > 0) {
-        D_00A437D8 = (S_00441CD3_m80 *)func_005D1F6B((S_005D1F6B_8 *)&D_007E3820, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00A437D8);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    catastropheFlameAnimation = GetSecondOfSet(3, catastropheDrawings);
+    catastropheFlameTexture = GetSpriteOfSet(3, catastropheDrawings);
+    matrix = PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, 0);
+    catastropheFlameFrame = task->frame;
+    if (matrix->transZ > 0) {
+        catastrophePacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)&catastropheFlameAnimation, battleOrderingTable + 112, 12, (PsxTexturedPacket *)catastrophePacketPointer);
     }
-    if (!D_00DB2454) {
-        if (D_007E3820 && (++local_4i->f02) >= D_007E3820->f00->f04) {
-            local_4i->f00 = 0xffff;
+    if (!battlePaused) {
+        if (catastropheFlameAnimation && (++task->frame) >= catastropheFlameAnimation->kind->frameCount) {
+            task->state = 0xffff;
         } else {
-            local_4i->f06 -= local_4i->f0E;
+            task->y -= task->stepY;
         }
     }
 }
 
-/* @draft 0x0046A8F9 ff7 func_0046A8F9 */
-void func_0046A8F9(void)
+/* WHAT IT DOES: Draws a ring that spreads at the mouth of the gun while the energy gathers.
+ * HOW: The ring hangs on the weapon at a fixed place, grows evenly to three times its size and
+ *      fades to black in 10 frames.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0046A8F9 ff7 DrawCatastropheRing */
+void DrawCatastropheRing(void)
 {
-    int local_8a;
-    S_0046A8F9_m4 *local_4i;
+    int progress;
+    EffectTask *ring;
 
-    local_4i = (S_0046A8F9_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A438FC & 1)) {
-        D_00A438FC |= 1;
-        D_00A3473C = (S_00660E0B_8 *)func_00660AC0(0);
+    ring = &effectTasks[currentEffectTask];
+    if (!(catastropheRingWorkReady & 1)) {
+        catastropheRingWorkReady |= 1;
+        catastropheRingWork = (PsxMatrixNode *)GetScratchpad(0);
     }
-    D_007E3830 = func_00688905(2, D_00A43900);
-    local_8a = (local_4i->f02 << 12) / 10;
-    D_00A3473C->f26 = local_8a * 0x3000 >> 12;
-    D_00A3473C->f22 = D_00A3473C->f26;
-    D_00A3473C->f1E = D_00A3473C->f22;
-    D_007E383A = local_8a << 12 >> 12;
-    func_00661945((S_005D2B8F_C *)(D_00A437DC * 64 + (int)D_00BD24E0), D_007E3840, D_00A3473C);
-    func_00662E50((S_005D2B8F_C *)D_00A3473C, (P_00A97BB4 *)((int)D_00A3473C + 30));
-    func_00663133((S_00663133_8 *)D_00A3473C);
-    func_006631C7(D_00A3473C);
-    func_00662E1F(0, 0, 0);
-    D_00A437D8 = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_007E3830, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00A437D8);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 10) {
-            local_4i->f00 = 0xffff;
+    catastropheRingModel = GetDrawingOfSet(2, catastropheDrawings);
+    progress = (ring->frame << 12) / 10;
+    catastropheRingWork->scaleZ = progress * 0x3000 >> 12;
+    catastropheRingWork->scaleY = catastropheRingWork->scaleZ;
+    catastropheRingWork->scaleX = catastropheRingWork->scaleY;
+    catastropheRingFade = progress << 12 >> 12;
+    PsxCompMatrix((PsxMatrix *)(catastropheActor * 64 + (int)actorWeaponMatrices), catastropheRingMatrix, catastropheRingWork);
+    PsxScaleMatrix((PsxMatrix *)catastropheRingWork, (ScaleWork *)((int)catastropheRingWork + 30));
+    PsxSetRotMatrix((PsxTurnMatrix *)catastropheRingWork);
+    PsxSetTransMatrix(catastropheRingWork);
+    PsxSetFarColour(0, 0, 0);
+    catastrophePacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&catastropheRingModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)catastrophePacketPointer);
+    if (!battlePaused) {
+        ring->frame++;
+        if (ring->frame >= 10) {
+            ring->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0046AA70 ff7 func_0046AA70 */
-void func_0046AA70(void)
+/* WHAT IT DOES: Draws a short white line that shoots along the beam.
+ * HOW: The line grows from its start to its end in 3 frames, then its start follows for 3
+ *      frames. It is placed with the matrix of the beam.
+ * Entry: the task slot of the running effect (currentEffectTask); the place is the start and
+ *        the step fields are the end.
+ * Exit: nothing. */
+/* @implements 0x0046AA70 ff7 DrawCatastropheStreak */
+void DrawCatastropheStreak(void)
 {
-    int local_10i;
-    S_0046AA70_mC *local_Cd;
-    int local_8e;
-    S_00441CD3_m80 *local_4i;
+    int theProgress;
+    MovingEffectTask *task;
+    int frames;
+    PsxTexturedQuad *line;
 
-    local_Cd = (S_0046AA70_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A437D4 & 1)) {
-        D_00A437D4 |= 1;
-        D_00A43840 = (P_00A9D7E0 *)func_00660AC0(0);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(catastropheStreakCornersReady & 1)) {
+        catastropheStreakCornersReady |= 1;
+        catastropheStreakCorners = GetScratchpad(0);
     }
-    local_8e = local_Cd->f02;
-    if (local_8e < 3) {
-        local_10i = (local_8e << 12) / 3;
-        D_00A43840->f00 = local_Cd->f04;
-        D_00A43840->f02 = local_Cd->f06;
-        D_00A43840->f04 = local_Cd->f08;
-        D_00A43840->f08 = local_Cd->f04 + ((local_Cd->f0C - local_Cd->f04) * local_10i >> 12);
-        D_00A43840->f0A = local_Cd->f06 + ((local_Cd->f0E - local_Cd->f06) * local_10i >> 12);
-        D_00A43840->f0C = local_Cd->f08 + ((local_Cd->f10 - local_Cd->f08) * local_10i >> 12);
+    frames = task->frame;
+    if (frames < 3) {
+        theProgress = (frames << 12) / 3;
+        catastropheStreakCorners->corner0X = task->x;
+        catastropheStreakCorners->corner0Y = task->y;
+        catastropheStreakCorners->corner0Z = task->z;
+        catastropheStreakCorners->corner1X = task->x + ((task->stepX - task->x) * theProgress >> 12);
+        catastropheStreakCorners->corner1Y = task->y + ((task->stepY - task->y) * theProgress >> 12);
+        catastropheStreakCorners->corner1Z = task->z + ((task->stepZ - task->z) * theProgress >> 12);
     } else {
-        local_8e -= 3;
-        if (local_8e < 3) {
-            local_10i = 0x1000 - (local_8e << 12) / 3;
-            D_00A43840->f00 = local_Cd->f04 + ((local_Cd->f0C - local_Cd->f04) * local_10i >> 12);
-            D_00A43840->f02 = local_Cd->f06 + ((local_Cd->f0E - local_Cd->f06) * local_10i >> 12);
-            D_00A43840->f04 = local_Cd->f08 + ((local_Cd->f10 - local_Cd->f08) * local_10i >> 12);
-            D_00A43840->f08 = local_Cd->f0C;
-            D_00A43840->f0A = local_Cd->f0E;
-            D_00A43840->f0C = local_Cd->f10;
+        frames -= 3;
+        if (frames < 3) {
+            theProgress = 0x1000 - (frames << 12) / 3;
+            catastropheStreakCorners->corner0X = task->x + ((task->stepX - task->x) * theProgress >> 12);
+            catastropheStreakCorners->corner0Y = task->y + ((task->stepY - task->y) * theProgress >> 12);
+            catastropheStreakCorners->corner0Z = task->z + ((task->stepZ - task->z) * theProgress >> 12);
+            catastropheStreakCorners->corner1X = task->stepX;
+            catastropheStreakCorners->corner1Y = task->stepY;
+            catastropheStreakCorners->corner1Z = task->stepZ;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_4i = D_00A437D8;
-    func_00663133((S_00663133_8 *)D_00A43848);
-    func_006631C7((S_00660E0B_8 *)D_00A43848);
-    func_00666D40();
-    D_00A43840->f30 = func_006678B3(D_00A43840, (P_00A488B4 *)((int)D_00A43840 + 8), (P_00A488B4 *)((int)D_00A43840 + 8), (int)D_00A43840 + 52, (int *)((int)D_00A43840 + 56));
-    if (!(D_00A43840->f38 & 0x60000)) {
-        local_4i->f00 = 0x3000000;
-        local_4i->f04 = 0x40ffffff;
-        func_00669EEE((S_00669EEE_m64 *)local_4i);
+    line = catastrophePacketPointer;
+    PsxSetRotMatrix((PsxTurnMatrix *)catastropheBeamViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)catastropheBeamViewMatrix);
+    UpdateGteMatrices();
+    catastropheStreakCorners->wideAZ = (int)PsxRotAverage3Again(catastropheStreakCorners, (TracedPoint *)((int)catastropheStreakCorners + 8), (TracedPoint *)((int)catastropheStreakCorners + 8), (int)catastropheStreakCorners + 52, (int *)((int)catastropheStreakCorners + 56));
+    if (!(catastropheStreakCorners->wideBX & 0x60000)) {
+        line->tag = 0x3000000;
+        line->colour = 0x40ffffff;
+        DrawPsxPrimitive((PsxPacket *)line);
     }
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0046AD2D ff7 func_0046AD2D */
-int func_0046AD2D(S_0046AD2D_8 *arg0)
+/* WHAT IT DOES: Moves the end of the beam over the targets, one after the other.
+ * HOW: It begins at a random point within 1000 units of the first target. For each target the
+ *      direction and the speed are worked out so that the point reaches it in half of its time.
+ *      In the rest of the time direction and speed go over to those for the next target along
+ *      an ease curve. After the last target it keeps going straight on.
+ * Entry: the point to move.
+ * Exit: 0; the point is moved by one frame. */
+/* @implements 0x0046AD2D ff7 SweepCatastropheBeam */
+int SweepCatastropheBeam(PsxShortVector *place)
 {
-    s16 local_10i;
-    s16 local_Cd;
-    int local_8e;
-    int local_4i;
+    s16 targetX;
+    s16 spotZ;
+    int ownNextShare;
+    int share;
 
-    if (!D_00A34744) {
-        while (!(D_00A437D0 & 1 << D_00A34748)) {
-            D_00A34748++;
+    if (!catastropheSweepStarted) {
+        while (!(catastropheTargetMask & 1 << catastropheNextTarget)) {
+            catastropheNextTarget++;
         }
-        func_005D2D70(D_00A34748, D_00BD2828[D_00A34748].f2B, (P_00BADF18 *)(int)&local_10i);
-        arg0->f00 = local_10i + rand() % 0x7d0 + (-1000);
-        arg0->f02 = 0;
-        arg0->f04 = local_Cd + rand() % 0x7d0 + (-1000);
-        D_00A33590 = 0;
-        D_00A34744++;
+        GetActorBonePosition(catastropheNextTarget, battleActorStates[catastropheNextTarget].centerPart, (PointWork *)&targetX);
+        place->x = targetX + rand() % 0x7d0 + (-1000);
+        place->y = 0;
+        place->z = spotZ + rand() % 0x7d0 + (-1000);
+        catastropheTargetFrames = 0;
+        catastropheSweepStarted++;
     }
-    if (!D_00A33590) {
-        D_00A34720 = D_00A34748;
-        D_00A34748++;
-        if (D_00A437D0 < 1 << D_00A34748) {
-            D_00A34748 = -1;
+    if (!catastropheTargetFrames) {
+        catastropheTarget = catastropheNextTarget;
+        catastropheNextTarget++;
+        if (catastropheTargetMask < 1 << catastropheNextTarget) {
+            catastropheNextTarget = -1;
         } else {
-            while (!(D_00A437D0 & 1 << D_00A34748)) {
-                D_00A34748++;
+            while (!(catastropheTargetMask & 1 << catastropheNextTarget)) {
+                catastropheNextTarget++;
             }
         }
-        func_005D2D70(D_00A34720, D_00BD2828[D_00A34720].f2B, (P_00BADF18 *)(int)&local_10i);
-        D_00A437B0 = local_10i - arg0->f00;
-        D_00A437B4 = 0;
-        D_00A437B8 = local_Cd - arg0->f04;
-        D_00A34740 = func_006631F6(func_00663370((P_00A21A58 *)&D_00A437B0, (P_00A21A58 *)&D_00A437B0)) / D_00A437E4;
-        D_00A33590 = D_00A438F4;
+        GetActorBonePosition(catastropheTarget, battleActorStates[catastropheTarget].centerPart, (PointWork *)&targetX);
+        catastropheSweepX = targetX - place->x;
+        catastropheSweepY = 0;
+        catastropheSweepZ = spotZ - place->z;
+        catastropheSweepSpeed = PsxSquareRoot0(PsxVectorNormal((EffectScratchWork *)&catastropheSweepX, (EffectScratchWork *)&catastropheSweepX)) / catastropheReachFrames;
+        catastropheTargetFrames = catastropheFramesPerTarget;
     }
-    if (D_00A33590 > D_00A437E0) {
-        arg0->f00 += D_00A437B0 * D_00A34740 >> 12;
-        arg0->f04 += D_00A437B8 * D_00A34740 >> 12;
-    } else if (D_00A34748 != -1) {
-        func_005D2D70(D_00A34748, D_00BD2828[D_00A34748].f2B, (P_00BADF18 *)(int)&local_10i);
-        D_00A437E8 = local_10i - arg0->f00;
-        D_00A437EC = 0;
-        D_00A437F0 = local_Cd - arg0->f04;
-        D_00A43868 = func_006631F6(func_00663370((P_00A21A58 *)&D_00A437E8, (P_00A21A58 *)&D_00A437E8)) / D_00A437E0;
-        local_4i = (D_00A33590 << 12) / D_00A437E0;
-        local_4i = func_00469792(local_4i, 304);
-        local_8e = 0x1000 - local_4i;
-        arg0->f00 += (D_00A437B0 * local_4i + D_00A437E8 * local_8e >> 12) * (D_00A34740 * local_4i + D_00A43868 * local_8e >> 12) >> 12;
-        arg0->f04 += (D_00A437B8 * local_4i + D_00A437F0 * local_8e >> 12) * (D_00A34740 * local_4i + D_00A43868 * local_8e >> 12) >> 12;
+    if (catastropheTargetFrames > catastropheTurnFrames) {
+        place->x += catastropheSweepX * catastropheSweepSpeed >> 12;
+        place->z += catastropheSweepZ * catastropheSweepSpeed >> 12;
+    } else if (catastropheNextTarget != -1) {
+        GetActorBonePosition(catastropheNextTarget, battleActorStates[catastropheNextTarget].centerPart, (PointWork *)&targetX);
+        catastropheNextSweepX = targetX - place->x;
+        catastropheNextSweepY = 0;
+        catastropheNextSweepZ = spotZ - place->z;
+        catastropheNextSweepSpeed = PsxSquareRoot0(PsxVectorNormal((EffectScratchWork *)&catastropheNextSweepX, (EffectScratchWork *)&catastropheNextSweepX)) / catastropheTurnFrames;
+        share = (catastropheTargetFrames << 12) / catastropheTurnFrames;
+        share = EaseCatastropheMove(share, 304);
+        ownNextShare = 0x1000 - share;
+        place->x += (catastropheSweepX * share + catastropheNextSweepX * ownNextShare >> 12) * (catastropheSweepSpeed * share + catastropheNextSweepSpeed * ownNextShare >> 12) >> 12;
+        place->z += (catastropheSweepZ * share + catastropheNextSweepZ * ownNextShare >> 12) * (catastropheSweepSpeed * share + catastropheNextSweepSpeed * ownNextShare >> 12) >> 12;
     } else {
-        arg0->f00 += D_00A437B0 * D_00A34740 >> 12;
-        arg0->f04 += D_00A437B8 * D_00A34740 >> 12;
-        D_00A33590++;
+        place->x += catastropheSweepX * catastropheSweepSpeed >> 12;
+        place->z += catastropheSweepZ * catastropheSweepSpeed >> 12;
+        catastropheTargetFrames++;
     }
-    D_00A33590--;
+    catastropheTargetFrames--;
     return 0;
 }
 
-/* @draft 0x0046B0E5 ff7 func_0046B0E5 */
-void func_0046B0E5(void)
+/* WHAT IT DOES: Starts four puffs of smoke per frame at the mouth of the gun while Barret
+ *      gathers the energy.
+ * HOW: The puffs are spread evenly between the present place of the gun and that of the frame
+ *      before, so that they make a closed trail. Each one drifts in a random direction along
+ *      the ground at 50 to 149 units per frame. The two tests of a constant 0 keep a second,
+ *      unused speed and size in the code. The task ends after 35 frames.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing; the place of the last puff is remembered. */
+/* @implements 0x0046B0E5 ff7 StartCatastropheSmoke */
+void StartCatastropheSmoke(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    S_0046B0E5_m14 *local_14e;
-    int local_10c;
-    int local_Ch;
-    S_0046B0E5_m8 *local_8g;
-    int local_4i;
+    int myPuffSize;
+    int drift;
+    int oneShare;
+    MovingEffectTask *puffHeld;
+    int index;
+    int curSpeed;
+    EffectTask *task;
+    int angle;
 
-    local_8g = (S_0046B0E5_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A438F8 & 1)) {
-        D_00A438F8 |= 1;
-        D_00A4383C = (P_00A4383C *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(catastropheSmokePlaceReady & 1)) {
+        catastropheSmokePlaceReady |= 1;
+        catastropheSmokePlace = GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    for (local_10c = 0; local_10c < 4; local_10c++) {
-        local_14e = (S_0046B0E5_m14 *)(func_005BEBC0((int)func_0046B37D) * 32 + (int)&D_00BECDC8[0].f00);
-        D_00A4383C->f00 = D_00A43830;
-        D_00A4383C->f02 = D_00A43832;
-        D_00A4383C->f04 = D_00A43834;
-        if (local_8g->f02) {
-            local_18g = (local_10c << 12) / 4;
-            D_00A4383C->f00 = D_00A437A0 * local_18g + D_00A4383C->f00 * (0x1000 - local_18g) >> 12;
-            D_00A4383C->f02 = D_00A437A2 * local_18g + D_00A4383C->f02 * (0x1000 - local_18g) >> 12;
-            D_00A4383C->f04 = D_00A437A4 * local_18g + D_00A4383C->f04 * (0x1000 - local_18g) >> 12;
+    for (index = 0; index < 4; index++) {
+        puffHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawCatastropheSmoke)];
+        catastropheSmokePlace->corner0X = catastropheMuzzleX;
+        catastropheSmokePlace->corner0Y = catastropheMuzzleY;
+        catastropheSmokePlace->corner0Z = catastropheMuzzleZ;
+        if (task->frame) {
+            oneShare = (index << 12) / 4;
+            catastropheSmokePlace->corner0X = catastropheLastSmokeX * oneShare + catastropheSmokePlace->corner0X * (0x1000 - oneShare) >> 12;
+            catastropheSmokePlace->corner0Y = catastropheLastSmokeY * oneShare + catastropheSmokePlace->corner0Y * (0x1000 - oneShare) >> 12;
+            catastropheSmokePlace->corner0Z = catastropheLastSmokeZ * oneShare + catastropheSmokePlace->corner0Z * (0x1000 - oneShare) >> 12;
         }
-        local_14e->f04 = D_00A4383C->f00;
-        local_14e->f06 = D_00A4383C->f02;
-        local_14e->f08 = D_00A4383C->f04;
+        puffHeld->x = catastropheSmokePlace->corner0X;
+        puffHeld->y = catastropheSmokePlace->corner0Y;
+        puffHeld->z = catastropheSmokePlace->corner0Z;
         if (0) {
-            local_1Cl = 150;
+            drift = 150;
         } else {
-            local_1Cl = rand() % 100 + 50;
+            drift = rand() % 100 + 50;
         }
-        local_Ch = local_1Cl;
-        local_4i = rand() & 0xfff;
-        local_14e->f0C = local_Ch * func_00661FF8(local_4i) >> 12;
-        local_14e->f0E = 0;
-        local_14e->f10 = local_Ch * func_00661FBD(local_4i) >> 12;
+        curSpeed = drift;
+        angle = rand() & 0xfff;
+        puffHeld->stepX = curSpeed * PsxSin(angle) >> 12;
+        puffHeld->stepY = 0;
+        puffHeld->stepZ = curSpeed * PsxCos(angle) >> 12;
         if (0) {
-            local_20k = 0x1000;
+            myPuffSize = 0x1000;
         } else {
-            local_20k = rand() % 0x800 + 0x800;
+            myPuffSize = rand() % 0x800 + 0x800;
         }
-        local_14e->f14 = local_20k;
+        puffHeld->valueC = myPuffSize;
     }
-    D_00A437A0 = local_14e->f04;
-    D_00A437A2 = local_14e->f06;
-    D_00A437A4 = local_14e->f08;
-    local_8g->f02++;
-    if (local_8g->f02 >= 35) {
-        local_8g->f00 = 0xffff;
+    catastropheLastSmokeX = puffHeld->x;
+    catastropheLastSmokeY = puffHeld->y;
+    catastropheLastSmokeZ = puffHeld->z;
+    task->frame++;
+    if (task->frame >= 35) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x0046B37D ff7 func_0046B37D */
-void func_0046B37D(void)
+/* WHAT IT DOES: Draws one puff of smoke and moves it on.
+ * HOW: Plays the sprite frame by frame, facing the camera. The speed falls to five eighths each
+ *      frame, with 10 more upwards.
+ * Entry: the task slot of the running effect (currentEffectTask); valueC is the size.
+ * Exit: nothing; the task ends after the last frame of the sprite. */
+/* @implements 0x0046B37D ff7 DrawCatastropheSmoke */
+void DrawCatastropheSmoke(void)
 {
-    S_0046B37D_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_0046B37D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E38A0 = func_00688985(5, D_00A43900);
-    D_007E38A4 = func_00688945(5, D_00A43900);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, 0);
-    D_007E38AC = local_4i->f02;
-    D_00A437C0 = func_005D1F6B((S_005D1F6B_8 *)&D_007E38A0, D_00BD27D8 + 112, 12, D_00A437C0);
-    if (!D_00DB2454) {
-        if (D_007E38A0 && (++local_4i->f02) >= D_007E38A0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    catastropheSmokeAnimation = GetSecondOfSet(5, catastropheDrawings);
+    catastropheSmokeTexture = GetSpriteOfSet(5, catastropheDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, 0);
+    catastropheSmokeFrame = task->frame;
+    catastropheSmokePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&catastropheSmokeAnimation, battleOrderingTable + 112, 12, catastropheSmokePacketPointer);
+    if (!battlePaused) {
+        if (catastropheSmokeAnimation && (++task->frame) >= catastropheSmokeAnimation->kind->frameCount) {
+            task->state = 0xffff;
         } else {
-            local_4i->f04 += local_4i->f0C;
-            local_4i->f06 += local_4i->f0E;
-            local_4i->f08 += local_4i->f10;
-            local_4i->f0C = local_4i->f0C * 0xa00 >> 12;
-            local_4i->f0E = (local_4i->f0E * 0xa00 >> 12) - 10;
-            local_4i->f10 = local_4i->f10 * 0xa00 >> 12;
+            task->x += task->stepX;
+            task->y += task->stepY;
+            task->z += task->stepZ;
+            task->stepX = task->stepX * 0xa00 >> 12;
+            task->stepY = (task->stepY * 0xa00 >> 12) - 10;
+            task->stepZ = task->stepZ * 0xa00 >> 12;
         }
     }
 }
 
-/* @draft 0x0046B4E1 ff7 func_0046B4E1 */
-void func_0046B4E1(void)
+/* WHAT IT DOES: Darkens the screen for a moment after the beam, so that the stage can get its
+ *      light back unseen.
+ * HOW: The screen gets dark in 4 frames, then the fade of the stage is taken away, and in 5
+ *      more frames the screen gets light again.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0046B4E1 ff7 DarkenCatastropheScreen */
+void DarkenCatastropheScreen(void)
 {
-    S_0046B4E1_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0046B4E1_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_005BFAB7(4);
+        if (!task->frame) {
+            FadeScreenToWhite(4);
         }
-        if (local_4i->f02 == 4) {
-            D_00BF757C = 0;
+        if (task->frame == 4) {
+            stageFadeLevel = 0;
         }
-        if (local_4i->f02 == 5) {
-            func_005BFBAC(5);
-            local_4i->f00 = 0xffff;
+        if (task->frame == 5) {
+            FadeScreenFromWhite(5);
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0046B563 ff7 func_0046B563 */
-void func_0046B563(void)
+/* WHAT IT DOES: Gives the camera back when all other tasks of the effect are done.
+ * HOW: Looks each frame whether it is the only effect task left.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0046B563 ff7 WaitForCatastropheEnd */
+void WaitForCatastropheEnd(void)
 {
-    S_0046B563_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0046B563_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f02 ^= 1;
-    if (D_00BF756C <= 1) {
-        local_4i->f00 = 0xffff;
-        D_00BEC99C = 0;
+    task = &effectTasks[currentEffectTask];
+    task->frame ^= 1;
+    if (effectTaskCount <= 1) {
+        task->state = 0xffff;
+        cinematicEffectActive = 0;
     }
 }
 
-/* @draft 0x0046B5AA ff7 func_0046B5AA */
-void func_0046B5AA(void)
+/* WHAT IT DOES: Puts the ten hits in the order in which the beam passes the targets.
+ * HOW: Goes through the actors 0 to 9 and for each one through the ten entries of the target
+ *      list, and notes the actor and the number of the hit.
+ * Entry: none; reads effectTargetList.
+ * Exit: nothing; catastropheHits is filled. */
+/* @implements 0x0046B5AA ff7 ListCatastropheHits */
+void ListCatastropheHits(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int hitCount;
+    int theHit;
+    int actor;
 
-    local_Cb = 0;
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        for (local_8 = 0; local_8 < 10; local_8++) {
-            if (D_00BF7518[local_8] == local_4i) {
-                D_00A437F8[local_Cb].f00 = local_4i;
-                D_00A437F8[local_Cb].f02 = local_8;
-                local_Cb++;
+    hitCount = 0;
+    for (actor = 0; actor < 10; actor++) {
+        for (theHit = 0; theHit < 10; theHit++) {
+            if (effectTargetList[theHit] == actor) {
+                catastropheHits[hitCount].target = actor;
+                catastropheHits[hitCount].hitNumber = theHit;
+                hitCount++;
             }
         }
     }

@@ -1,474 +1,543 @@
 #include "game.h"
 
-/* @draft 0x00545FA0 ff7 func_00545FA0 */
-void func_00545FA0(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KUEISA,
+ *      quasar, unless they are there already.
+ * HOW: Asks for the 26 files of the folder SPECIAL/KUEISA with keep kind 0. Does nothing while
+ *      the battle has no resources. Sets the brightness of the core to 0 and that of the ball
+ *      to full first.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00545FA0 ff7 LoadKueisaDrawings */
+void LoadKueisaDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    D_00B5EA78 = 0;
-    D_00B5EA70 = 16;
-    if (D_0099F688 && !D_00B5EA7C) {
-        local_E4o = 26;
-        local_4i = (S_00428FFC_mC *)D_0089A9F8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/KUEISA", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5EA7C, local_18e);
+    kueisaCoreBrightness = 0;
+    kueisaBallBrightness = 16;
+    if (battleResources && !kueisaSet) {
+        fileCount = 26;
+        drawings = kueisaFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/KUEISA", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&kueisaSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00546042 ff7 func_00546042 */
-void func_00546042(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack in which a ball of light rises and
+ *      bursts over all targets. The game's name for its files is KUEISA, quasar.
+ * HOW: Only calls the next routine.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00546042 ff7 StartKueisaEffect */
+void StartKueisaEffect(int targets, int attacker)
 {
-    func_00546057(arg0, arg1);
+    StartKueisaTask(targets, attacker);
 }
 
-/* @draft 0x00546057 ff7 func_00546057 */
-void func_00546057(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of the Kueisa attack and notes its targets.
+ * HOW: The task gets the place of the attacker's tenth attach part; the middle of the targets
+ *      is kept as the aim. Loads the drawings and plays sound 305 where the attacker stands.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00546057 ff7 StartKueisaTask */
+void StartKueisaTask(int targets, int attacker)
 {
-    int local_4i;
+    int started;
 
-    func_00545FA0();
-    D_00B5EA38 = arg0;
-    local_4i = func_005BEBC0((int)func_005460D3) * 32 + (int)&D_00BECDC8[0].f00;
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)(local_4i + 4));
-    func_005BFE39(arg0, (S_005BFE39_C *)&D_00B5EA28);
-    func_00430CA2(305, arg1, 0);
+    LoadKueisaDrawings();
+    kueisaTargets = targets;
+    started = StartEffectTask((int)RunKueisa) * 32 + (int)&effectTasks[0].state;
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)(started + 4));
+    GetTargetsCentre(targets, (PointWork *)&kueisaAimX);
+    PlayBattleSoundAtActor(305, attacker, 0);
 }
 
-/* @draft 0x005460D3 ff7 func_005460D3 */
-void func_005460D3(void)
+/* WHAT IT DOES: Runs the Kueisa attack frame by frame.
+ * HOW: Frame 0 starts the ball and makes the stage black at once. Frame 13 turns the screen
+ *      white in 2 frames and from frame 15 the white goes again. All targets are hit on frame
+ *      70. After 80 frames the stage gets its light back and the task ends. Stands still while
+ *      the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005460D3 ff7 RunKueisa */
+void RunKueisa(void)
 {
-    int unused_50c[13];
-    S_005460D3_m1C *local_1Ci;
-    int unused_18p;
-    s16 local_14c;
-    int unused_10k;
-    S_005460D3_mC *local_Cj;
-    int unused_8l[2];
+    int curUnused[13];
+    EffectTask *child;
+    int notUsed;
+    s16 i;
+    int spare;
+    EffectTask *current;
+    int unused[2];
 
-    local_Cj = (S_005460D3_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (!local_Cj->f02) {
-        local_1Ci = (S_005460D3_m1C *)(func_005BEBC0((int)func_00546208) * 32 + (int)&D_00BECDC8[0].f00);
-        local_1Ci->f04 = local_Cj->f04;
-        local_1Ci->f06 = local_Cj->f06;
-        local_1Ci->f08 = local_Cj->f08;
-        D_00BF757C = 0x1000;
+    if (!current->frame) {
+        child = &effectTasks[StartEffectTask((int)RunKueisaBall)];
+        child->x = current->x;
+        child->y = current->y;
+        child->z = current->z;
+        stageFadeLevel = 0x1000;
     }
-    if (local_Cj->f02 == 13) {
-        func_005BFAB7(2);
+    if (current->frame == 13) {
+        FadeScreenToWhite(2);
     }
-    if (local_Cj->f02 == 15) {
-        func_005BFBAC(15);
+    if (current->frame == 15) {
+        FadeScreenFromWhite(15);
     }
-    if (local_Cj->f02 == 70) {
-        for (local_14c = 0; local_14c < 10; local_14c++) {
-            if (D_00B5EA38 & 1 << local_14c) {
-                func_005C00C8(local_14c);
+    if (current->frame == 70) {
+        for (i = 0; i < 10; i++) {
+            if (kueisaTargets & 1 << i) {
+                ShowTargetHit(i);
             }
         }
     }
-    local_Cj->f02++;
-    if (local_Cj->f02 == 80) {
-        func_005BFBD5(0, 20);
-        local_Cj->f00 = 0xffff;
+    current->frame++;
+    if (current->frame == 80) {
+        FadeStageBrightness(0, 20);
+        current->state = 0xffff;
     }
 }
 
-/* @draft 0x00546208 ff7 func_00546208 */
-void func_00546208(void)
+/* WHAT IT DOES: Draws the ball of light of the Kueisa attack and lets it burst.
+ * HOW: The ball swings in size and rises by 100 a frame for 15 frames. Frame 15 changes its
+ *      picture, starts the ring and the core, and starts 10 rays towards the aim. After that
+ *      the ball gets darker and ends on frame 30. The number of the picture goes up with each
+ *      use and nothing in this file sets it back. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00546208 ff7 RunKueisaBall */
+void RunKueisaBall(void)
 {
-    S_00546208_m14 *local_14i;
-    s16 local_10d;
-    s16 local_Cf[2];
-    s16 local_8f;
-    S_00546208_m4 *local_4i;
+    MovingEffectTask *myStarted;
+    s16 index;
+    s16 gap[2];
+    s16 wayZ;
+    EffectTask *ball;
 
-    local_4i = (S_00546208_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089AD08 = func_00688985(20, D_00B5EA7C);
-    D_0089AD0C = func_00688945(20, D_00B5EA7C);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), (func_00661FF8(local_4i->f02 * 768) * 0x800 >> 12) + 0x3000, 0);
-    D_0089AD14 = D_00B5EA80;
-    D_0089AD12 = D_00B5EA70 * 8;
-    D_0089AD11 = D_0089AD12;
-    D_0089AD10 = D_0089AD11;
-    D_00B5EA34 = func_005D1F6B((S_005D1F6B_8 *)&D_0089AD08, D_00BD27D8 + 112, 12, D_00B5EA34);
-    if (D_00DB2454) {
+    ball = &effectTasks[currentEffectTask];
+    kueisaBallSprite = GetSecondOfSet(20, kueisaSet);
+    kueisaBallTexture = GetSpriteOfSet(20, kueisaSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)ball + 4), (PsxSin(ball->frame * 768) * 0x800 >> 12) + 0x3000, 0);
+    kueisaBallFrame = kueisaBallPicture;
+    kueisaBallBlue = kueisaBallBrightness * 8;
+    kueisaBallGreen = kueisaBallBlue;
+    kueisaBallRed = kueisaBallGreen;
+    kueisaPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kueisaBallSprite, battleOrderingTable + 112, 12, kueisaPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 15) {
-            local_4i->f06 -= 100;
+        if (ball->frame < 15) {
+            ball->y -= 100;
         }
-        if (local_4i->f02 == 15) {
-            D_00B5EA80++;
-            local_14i = (S_00546208_m14 *)(func_005BEBC0((int)func_005472C8) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14i->f04 = local_4i->f04;
-            local_14i->f06 = local_4i->f06;
-            local_14i->f08 = local_4i->f08;
-            local_14i->f18 = 0x800;
-            local_14i = (S_00546208_m14 *)(func_005BEBC0((int)func_005467B6) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14i->f04 = local_4i->f04;
-            local_14i->f06 = local_4i->f06;
-            local_14i->f08 = local_4i->f08;
-            local_Cf[0] = D_00B5EA28 - local_4i->f04;
-            local_Cf[1] = D_00B5EA2A - local_4i->f06;
-            local_8f = D_00B5EA2C - local_4i->f08;
-            func_005D2B8F((P_00A76A1C *)(int)local_Cf, (S_005D2B8F_C *)D_00B5EA08);
-            D_00B5EA74 = func_006631F6(local_Cf[0] * local_Cf[0] + local_Cf[1] * local_Cf[1] + local_8f * local_8f);
-            for (local_10d = 0; local_10d < 10; local_10d++) {
-                local_14i = (S_00546208_m14 *)(func_005BEBC0((int)func_0054657E) * 32 + (int)&D_00BECDC8[0].f00);
-                local_14i->f04 = local_4i->f04;
-                local_14i->f06 = local_4i->f06;
-                local_14i->f08 = local_4i->f08;
-                local_14i->f18 = (D_00B5EA74 << 12) / 0x7d0;
-                local_14i->f0C = rand() % 0x400 - 512;
-                local_14i->f0E = rand() % 0x400 + 512;
-                local_14i->f10 = 0x400;
-                local_14i->f14 = rand() % 8;
-                local_14i->f16 = local_10d % 2;
+        if (ball->frame == 15) {
+            kueisaBallPicture++;
+            myStarted = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKueisaRing)];
+            myStarted->x = ball->x;
+            myStarted->y = ball->y;
+            myStarted->z = ball->z;
+            myStarted->valueD = 0x800;
+            myStarted = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKueisaCore)];
+            myStarted->x = ball->x;
+            myStarted->y = ball->y;
+            myStarted->z = ball->z;
+            gap[0] = kueisaAimX - ball->x;
+            gap[1] = kueisaAimY - ball->y;
+            wayZ = kueisaAimZ - ball->z;
+            BuildDirectionMatrix((PsxMatrix *)gap, (PsxMatrix *)kueisaMatrix);
+            kueisaDistance = PsxSquareRoot0(gap[0] * gap[0] + gap[1] * gap[1] + wayZ * wayZ);
+            for (index = 0; index < 10; index++) {
+                myStarted = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKueisaRay)];
+                myStarted->x = ball->x;
+                myStarted->y = ball->y;
+                myStarted->z = ball->z;
+                myStarted->valueD = (kueisaDistance << 12) / 0x7d0;
+                myStarted->stepX = rand() % 0x400 - 512;
+                myStarted->stepY = rand() % 0x400 + 512;
+                myStarted->stepZ = 0x400;
+                myStarted->valueC = rand() % 8;
+                myStarted->stepC = index % 2;
             }
         }
-        if (local_4i->f02 > 15) {
-            D_00B5EA70--;
+        if (ball->frame > 15) {
+            kueisaBallBrightness--;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0054657E ff7 func_0054657E */
-void func_0054657E(void)
-{
-    int unused_7Cb[12];
-    int local_4Ck[4];
-    int local_3C[2];
-    int local_34e[2];
-    s16 local_2Cf;
-    s16 local_28a;
-    S_0054657E_m24 *local_24o;
-    int local_20m[8];
-
-    local_24o = (S_0054657E_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_2Cf = local_24o->f02 < 47 ? 8 : 55 - local_24o->f02;
-    func_0066239E((P_00B3F1F0 *)((int)local_24o + 12), (S_00663133_8 *)(int)local_4Ck);
-    func_00661AF5((S_005D2B8F_C *)D_00B5EA08, (S_005D2B8F_C *)(int)local_4Ck, (S_00663133_8 *)(int)local_4Ck);
-    D_0089AC24 = local_24o->f18;
-    D_0089AC28 = 0x2000;
-    D_0089AC20 = D_0089AC28;
-    func_00662E50((S_005D2B8F_C *)(int)local_4Ck, (P_00A97BB4 *)&D_0089AC20);
-    *(int *)((char *)local_3C + 2) = local_24o->f04;
-    *(int *)((char *)local_3C + 6) = local_24o->f06;
-    *(int *)((char *)local_34e + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_4Ck, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    if (!local_24o->f16) {
-        D_0089AC10 = func_00688985(23, D_00B5EA7C);
-        D_0089AC14 = func_00688945(23, D_00B5EA7C);
-    } else {
-        D_0089AC10 = func_00688985(24, D_00B5EA7C);
-        D_0089AC14 = func_00688945(24, D_00B5EA7C);
-    }
-    D_0089AC1C = *(s16 *)((char *)D_0089AC70[local_24o->f16] + local_24o->f14 * 2);
-    D_0089AC1A = local_2Cf * 16;
-    D_0089AC19 = D_0089AC1A;
-    D_0089AC18 = D_0089AC19;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0089AC10, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else {
-        local_28a = local_24o->f16 ? 12 : 20;
-        local_24o->f14++;
-        if (local_24o->f14 == local_28a) {
-            local_24o->f14 -= 4;
-        }
-        local_24o->f02++;
-        if (local_24o->f02 == 55) {
-            local_24o->f00 = 0xffff;
+        ball->frame++;
+        if (ball->frame == 30) {
+            ball->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005467B6 ff7 func_005467B6 */
-void func_005467B6(void)
+/* WHAT IT DOES: Draws one ray of the Kueisa attack.
+ * HOW: The ray leans away from the way to the targets and is as long as the distance. The kind
+ *      chooses the picture and a table of its frames, 20 long for the first and 12 for the
+ *      second; at the end of the table the last four frames are repeated. The ray gets darker
+ *      from frame 47 and ends after 55. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054657E ff7 DrawKueisaRay */
+void DrawKueisaRay(void)
 {
-    int local_64j;
-    s16 local_60g[2];
-    s16 local_5Ck;
-    int local_58e[4];
-    int local_48c[2];
-    int local_40e[2];
-    S_005467B6_m38 *local_38a;
-    int unused_34l;
-    s16 local_30a[2];
-    s16 local_2Ca;
-    int unused_28h;
-    S_005467B6_m24 *local_24l;
-    int local_20m[8];
+    int ownUnused[12];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    s16 brightness;
+    s16 tableLength;
+    ShownEffectTask *taskNow;
+    int screenMatrix[8];
 
-    local_24l = (S_005467B6_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_5Ck = 0;
-    local_60g[1] = local_5Ck;
-    local_60g[0] = local_60g[1];
-    func_00662598((P_009E5084 *)(int)local_60g, (S_005D2B8F_C *)(int)local_58e);
-    D_00B5EA68 = 0x1000;
-    D_00B5EA64 = D_00B5EA68;
-    D_00B5EA60 = D_00B5EA64;
-    func_00662E50((S_005D2B8F_C *)(int)local_58e, (P_00A97BB4 *)&D_00B5EA60);
-    *(int *)((char *)local_48c + 2) = local_24l->f04;
-    *(int *)((char *)local_48c + 6) = local_24l->f06;
-    *(int *)((char *)local_40e + 2) = local_24l->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_58e, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089ACC4 = 8;
-    D_0089ACCA = D_00B5EA78 * 16;
-    D_0089ACC0 = func_00688905(D_0089ACD0[local_24l->f02 % 10], D_00B5EA7C);
-    D_00B5EA34 = func_005D1B14((S_005D1B14_8 *)&D_0089ACC0, D_00BD27D8 + 112, 12, D_00B5EA34);
-    local_60g[0] = 0;
-    local_60g[1] = local_24l->f02 * 512;
-    local_5Ck = local_24l->f02 * 256;
-    func_00662598((P_009E5084 *)(int)local_60g, (S_005D2B8F_C *)(int)local_58e);
-    D_00B5EA68 = 0x1000;
-    D_00B5EA64 = D_00B5EA68;
-    D_00B5EA60 = D_00B5EA64;
-    func_00662E50((S_005D2B8F_C *)(int)local_58e, (P_00A97BB4 *)&D_00B5EA60);
-    *(int *)((char *)local_48c + 2) = local_24l->f04;
-    *(int *)((char *)local_48c + 6) = local_24l->f06;
-    *(int *)((char *)local_40e + 2) = local_24l->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_58e, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089ACC0 = func_00688905(11, D_00B5EA7C);
-    D_0089ACCA = (rand() % 64 + 64) * D_00B5EA78 / 8;
-    D_00B5EA34 = func_005D1B14((S_005D1B14_8 *)&D_0089ACC0, D_00BD27D8 + 112, 12, D_00B5EA34);
-    local_60g[0] = 0;
-    local_60g[1] = local_24l->f02 * 64;
-    local_5Ck = local_24l->f02 * 64;
-    func_00662598((P_009E5084 *)(int)local_60g, (S_005D2B8F_C *)(int)local_58e);
-    D_00B5EA68 = 0x1000;
-    D_00B5EA64 = D_00B5EA68;
-    D_00B5EA60 = D_00B5EA64;
-    func_00662E50((S_005D2B8F_C *)(int)local_58e, (P_00A97BB4 *)&D_00B5EA60);
-    *(int *)((char *)local_48c + 2) = local_24l->f04;
-    *(int *)((char *)local_48c + 6) = local_24l->f06;
-    *(int *)((char *)local_40e + 2) = local_24l->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_58e, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    func_00662E1F(0, 0, 0);
-    D_0089ACCA = 0x1000 - D_00B5EA78 * 512;
-    D_0089ACC4 = 128;
-    D_0089ACC0 = func_00688905(0, D_00B5EA7C);
-    D_00B5EA34 = func_005D1B14((S_005D1B14_8 *)&D_0089ACC0, D_00BD27D8 + 112, 12, D_00B5EA34);
-    if (D_00DB2454) {
+    taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    brightness = taskNow->frame < 47 ? 8 : 55 - taskNow->frame;
+    PsxRotMatrix((EffectScratchVector *)((int)taskNow + 12), (PsxTurnMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)kueisaMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    kueisaRayLength = taskNow->valueD;
+    kueisaRayScaleZ = 0x2000;
+    kueisaRayScaleX = kueisaRayScaleZ;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&kueisaRayScaleX);
+    *(int *)((char *)shiftXY + 2) = taskNow->x;
+    *(int *)((char *)shiftXY + 6) = taskNow->y;
+    *(int *)((char *)shiftDepth + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    if (!taskNow->stepC) {
+        kueisaRaySprite = GetSecondOfSet(23, kueisaSet);
+        kueisaRayTexture = GetSpriteOfSet(23, kueisaSet);
     } else {
-        if (local_24l->f02 < 8) {
-            D_00B5EA78++;
+        kueisaRaySprite = GetSecondOfSet(24, kueisaSet);
+        kueisaRayTexture = GetSpriteOfSet(24, kueisaSet);
+    }
+    kueisaRayFrame = *(s16 *)((char *)kueisaRayFrames[taskNow->stepC] + taskNow->valueC * 2);
+    kueisaRayBlue = brightness * 16;
+    kueisaRayGreen = kueisaRayBlue;
+    kueisaRayRed = kueisaRayGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kueisaRaySprite, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
+    } else {
+        tableLength = taskNow->stepC ? 12 : 20;
+        taskNow->valueC++;
+        if (taskNow->valueC == tableLength) {
+            taskNow->valueC -= 4;
         }
-        if (local_24l->f02 > 42) {
-            D_00B5EA78--;
-        }
-        if (!(local_24l->f02 % 2)) {
-            local_38a = (S_005467B6_m38 *)(func_005BEBC0((int)func_00546DF6) * 32 + (int)&D_00BECDC8[0].f00);
-            local_38a->f04 = local_24l->f04;
-            local_38a->f06 = local_24l->f06;
-            local_38a->f08 = local_24l->f08;
-            local_38a->f18 = rand() % 0x800 + 0x800;
-            local_60g[0] = rand() % 0x400 - 512;
-            local_60g[1] = rand() % 0x400 - 512;
-            local_5Ck = 0;
-            func_0066239E((P_00B3F1F0 *)(int)local_60g, (S_00663133_8 *)(int)local_58e);
-            func_006619F6((S_00663133_8 *)(int)local_58e, (S_005D2B8F_C *)D_00B5EA08);
-            *(int *)((char *)local_40e + 2) = 0;
-            *(int *)((char *)local_48c + 6) = *(int *)((char *)local_40e + 2);
-            *(int *)((char *)local_48c + 2) = *(int *)((char *)local_48c + 6);
-            func_00663133((S_00663133_8 *)(int)local_58e);
-            func_006631C7((S_00660E0B_8 *)(int)local_58e);
-            local_30a[0] = 0;
-            local_30a[1] = 0;
-            local_2Ca = D_00B5EA74 / 15;
-            func_00662A63((P_009E5084 *)(int)local_30a, (S_00662A63_C *)((int)local_38a + 12), (int *)(int)&local_64j);
-        }
-        if (!(local_24l->f02 % 3)) {
-            local_38a = (S_005467B6_m38 *)(func_005BEBC0((int)func_00546F40) * 32 + (int)&D_00BECDC8[0].f00);
-            local_38a->f04 = local_24l->f04;
-            local_38a->f06 = local_24l->f06;
-            local_38a->f08 = local_24l->f08;
-            local_38a->f16 = rand() % 6;
-            local_38a->f18 = 0x800;
-            local_60g[0] = rand() % 512 - 256;
-            local_60g[1] = rand() % 512 - 256;
-            local_5Ck = 0;
-            func_0066239E((P_00B3F1F0 *)(int)local_60g, (S_00663133_8 *)(int)local_58e);
-            func_006619F6((S_00663133_8 *)(int)local_58e, (S_005D2B8F_C *)D_00B5EA08);
-            *(int *)((char *)local_40e + 2) = 0;
-            *(int *)((char *)local_48c + 6) = *(int *)((char *)local_40e + 2);
-            *(int *)((char *)local_48c + 2) = *(int *)((char *)local_48c + 6);
-            func_00663133((S_00663133_8 *)(int)local_58e);
-            func_006631C7((S_00660E0B_8 *)(int)local_58e);
-            local_30a[0] = 0;
-            local_30a[1] = 0;
-            local_2Ca = D_00B5EA74 / 15;
-            func_00662A63((P_009E5084 *)(int)local_30a, (S_00662A63_C *)((int)local_38a + 12), (int *)(int)&local_64j);
-        }
-        local_24l->f02++;
-        if (local_24l->f02 == 50) {
-            local_24l->f00 = 0xffff;
+        taskNow->frame++;
+        if (taskNow->frame == 55) {
+            taskNow->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00546DF6 ff7 func_00546DF6 */
-void func_00546DF6(void)
+/* WHAT IT DOES: Draws the core that is left when the ball of the Kueisa attack bursts, and
+ *      throws light and rocks at the targets.
+ * HOW: Three models lie on top of each other: one of ten that take turns, one that flickers by
+ *      chance and one that fades from black. They get brighter for 8 frames and darker from
+ *      frame 43. Every second frame a spark and every third frame a rock leaves for the
+ *      targets, turned aside by chance, a fifteenth of the way a frame. Ends after 50 frames.
+ *      Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005467B6 ff7 DrawKueisaCore */
+void DrawKueisaCore(void)
 {
-    s16 local_8a;
-    S_00546DF6_m4 *local_4i;
+    int depthFlags;
+    s16 spin[2];
+    s16 angleZ;
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    ShownEffectTask *child;
+    int notUsed;
+    s16 offset[2];
+    s16 flightZ;
+    int unused;
+    EffectTask *taskNow;
+    int screenMatrix[8];
 
-    local_4i = (S_00546DF6_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089AC78 = func_00688985(22, D_00B5EA7C);
-    D_0089AC7C = func_00688945(22, D_00B5EA7C);
-    local_8a = local_4i->f02 < 7 ? 8 : 15 - local_4i->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f18, 0);
-    D_0089AC82 = local_8a * 16;
-    D_0089AC81 = D_0089AC82;
-    D_0089AC80 = D_0089AC81;
-    D_00B5EA34 = func_005D1F6B((S_005D1F6B_8 *)&D_0089AC78, D_00BD27D8 + 112, 12, D_00B5EA34);
-    if (D_00DB2454) {
+    taskNow = &effectTasks[currentEffectTask];
+    angleZ = 0;
+    spin[1] = angleZ;
+    spin[0] = spin[1];
+    PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)matrix);
+    kueisaCoreScaleZ = 0x1000;
+    kueisaCoreScaleY = kueisaCoreScaleZ;
+    kueisaCoreScaleX = kueisaCoreScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&kueisaCoreScaleX);
+    *(int *)((char *)theShiftXY + 2) = taskNow->x;
+    *(int *)((char *)theShiftXY + 6) = taskNow->y;
+    *(int *)((char *)shiftDepth + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    kueisaCoreFlags = 8;
+    kueisaCoreFade = kueisaCoreBrightness * 16;
+    kueisaCoreModel = GetDrawingOfSet(kueisaCoreDrawings[taskNow->frame % 10], kueisaSet);
+    kueisaPacketPointer = DrawEffectModel((ModelDrawRequest *)&kueisaCoreModel, battleOrderingTable + 112, 12, kueisaPacketPointer);
+    spin[0] = 0;
+    spin[1] = taskNow->frame * 512;
+    angleZ = taskNow->frame * 256;
+    PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)matrix);
+    kueisaCoreScaleZ = 0x1000;
+    kueisaCoreScaleY = kueisaCoreScaleZ;
+    kueisaCoreScaleX = kueisaCoreScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&kueisaCoreScaleX);
+    *(int *)((char *)theShiftXY + 2) = taskNow->x;
+    *(int *)((char *)theShiftXY + 6) = taskNow->y;
+    *(int *)((char *)shiftDepth + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    kueisaCoreModel = GetDrawingOfSet(11, kueisaSet);
+    kueisaCoreFade = (rand() % 64 + 64) * kueisaCoreBrightness / 8;
+    kueisaPacketPointer = DrawEffectModel((ModelDrawRequest *)&kueisaCoreModel, battleOrderingTable + 112, 12, kueisaPacketPointer);
+    spin[0] = 0;
+    spin[1] = taskNow->frame * 64;
+    angleZ = taskNow->frame * 64;
+    PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)matrix);
+    kueisaCoreScaleZ = 0x1000;
+    kueisaCoreScaleY = kueisaCoreScaleZ;
+    kueisaCoreScaleX = kueisaCoreScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&kueisaCoreScaleX);
+    *(int *)((char *)theShiftXY + 2) = taskNow->x;
+    *(int *)((char *)theShiftXY + 6) = taskNow->y;
+    *(int *)((char *)shiftDepth + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    kueisaCoreFade = 0x1000 - kueisaCoreBrightness * 512;
+    kueisaCoreFlags = 128;
+    kueisaCoreModel = GetDrawingOfSet(0, kueisaSet);
+    kueisaPacketPointer = DrawEffectModel((ModelDrawRequest *)&kueisaCoreModel, battleOrderingTable + 112, 12, kueisaPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f02++;
-        if (local_4i->f02 == 15) {
-            local_4i->f00 = 0xffff;
+        if (taskNow->frame < 8) {
+            kueisaCoreBrightness++;
+        }
+        if (taskNow->frame > 42) {
+            kueisaCoreBrightness--;
+        }
+        if (!(taskNow->frame % 2)) {
+            child = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawKueisaSpark)];
+            child->x = taskNow->x;
+            child->y = taskNow->y;
+            child->z = taskNow->z;
+            child->valueD = rand() % 0x800 + 0x800;
+            spin[0] = rand() % 0x400 - 512;
+            spin[1] = rand() % 0x400 - 512;
+            angleZ = 0;
+            PsxRotMatrix((EffectScratchVector *)spin, (PsxTurnMatrix *)matrix);
+            PsxMulMatrix((PsxTurnMatrix *)matrix, (PsxMatrix *)kueisaMatrix);
+            *(int *)((char *)shiftDepth + 2) = 0;
+            *(int *)((char *)theShiftXY + 6) = *(int *)((char *)shiftDepth + 2);
+            *(int *)((char *)theShiftXY + 2) = *(int *)((char *)theShiftXY + 6);
+            PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+            PsxSetTransMatrix((PsxMatrixNode *)matrix);
+            offset[0] = 0;
+            offset[1] = 0;
+            flightZ = kueisaDistance / 15;
+            PsxRotTransSV((EffectScratchVector *)offset, (EffectScratchVector *)((int)child + 12), &depthFlags);
+        }
+        if (!(taskNow->frame % 3)) {
+            child = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawKueisaRock)];
+            child->x = taskNow->x;
+            child->y = taskNow->y;
+            child->z = taskNow->z;
+            child->stepC = rand() % 6;
+            child->valueD = 0x800;
+            spin[0] = rand() % 512 - 256;
+            spin[1] = rand() % 512 - 256;
+            angleZ = 0;
+            PsxRotMatrix((EffectScratchVector *)spin, (PsxTurnMatrix *)matrix);
+            PsxMulMatrix((PsxTurnMatrix *)matrix, (PsxMatrix *)kueisaMatrix);
+            *(int *)((char *)shiftDepth + 2) = 0;
+            *(int *)((char *)theShiftXY + 6) = *(int *)((char *)shiftDepth + 2);
+            *(int *)((char *)theShiftXY + 2) = *(int *)((char *)theShiftXY + 6);
+            PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+            PsxSetTransMatrix((PsxMatrixNode *)matrix);
+            offset[0] = 0;
+            offset[1] = 0;
+            flightZ = kueisaDistance / 15;
+            PsxRotTransSV((EffectScratchVector *)offset, (EffectScratchVector *)((int)child + 12), &depthFlags);
+        }
+        taskNow->frame++;
+        if (taskNow->frame == 50) {
+            taskNow->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00546F40 ff7 func_00546F40 */
-void func_00546F40(void)
+/* WHAT IT DOES: Draws one spark that flies from the core to the targets in the Kueisa attack.
+ * HOW: One fixed picture that faces the camera, in a random size. It gets darker from frame 7
+ *      and ends after 15. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00546DF6 ff7 DrawKueisaSpark */
+void DrawKueisaSpark(void)
 {
-    int unused_58d;
-    s16 local_54h[2];
-    s16 local_50e;
-    s16 local_4Cf;
-    int local_48d[4];
-    int local_38b[2];
-    int local_30a[2];
-    S_00546F40_m28 *local_28n;
-    S_00546F40_m24 *local_24l;
-    int local_20m[8];
+    s16 brightness;
+    MovingEffectTask *current;
 
-    local_24l = (S_00546F40_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4Cf = 0;
-    local_4Cf = local_24l->f02 < 12 ? 8 : 20 - local_24l->f02;
-    local_54h[0] = 0;
-    local_54h[1] = local_24l->f02 * 512;
-    local_50e = local_24l->f02 * 256;
-    func_00662598((P_009E5084 *)(int)local_54h, (S_005D2B8F_C *)(int)local_48d);
-    D_00B5EA58 = local_24l->f18;
-    D_00B5EA54 = D_00B5EA58;
-    D_00B5EA50 = D_00B5EA54;
-    func_00662E50((S_005D2B8F_C *)(int)local_48d, (P_00A97BB4 *)&D_00B5EA50);
-    *(int *)((char *)local_38b + 2) = local_24l->f04;
-    *(int *)((char *)local_38b + 6) = local_24l->f06;
-    *(int *)((char *)local_30a + 2) = local_24l->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48d, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089AC98 = func_00688905(D_0089ACA8[local_24l->f16], D_00B5EA7C);
-    D_0089ACA2 = local_4Cf * 16;
-    D_00B5EA34 = func_005D1B14((S_005D1B14_8 *)&D_0089AC98, D_00BD27D8 + 112, 12, D_00B5EA34);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    kueisaSparkSprite = GetSecondOfSet(22, kueisaSet);
+    kueisaSparkTexture = GetSpriteOfSet(22, kueisaSet);
+    brightness = current->frame < 7 ? 8 : 15 - current->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)current + 4), current->valueD, 0);
+    kueisaSparkBlue = brightness * 16;
+    kueisaSparkGreen = kueisaSparkBlue;
+    kueisaSparkRed = kueisaSparkGreen;
+    kueisaPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kueisaSparkSprite, battleOrderingTable + 112, 12, kueisaPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24l->f04 += local_24l->f0C;
-        local_24l->f06 += local_24l->f0E;
-        local_24l->f08 += local_24l->f10;
-        local_24l->f18 += 128;
-        if (local_24l->f06 > -100) {
-            local_28n = (S_00546F40_m28 *)(func_005BEBC0((int)func_00547174) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28n->f04 = local_24l->f04;
-            local_28n->f06 = 0;
-            local_28n->f08 = local_24l->f08;
-            local_24l->f00 = 0xffff;
-        }
-        local_24l->f02++;
-        if (local_24l->f02 == 20) {
-            local_24l->f00 = 0xffff;
+        current->x += current->stepX;
+        current->y += current->stepY;
+        current->z += current->stepZ;
+        current->frame++;
+        if (current->frame == 15) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00547174 ff7 func_00547174 */
-void func_00547174(void)
+/* WHAT IT DOES: Draws one rock that flies from the core to the targets in the Kueisa attack.
+ * HOW: Shows one of six models from a table, which spins and grows. It gets darker from frame
+ *      12 and ends after 20. When it comes within 100 of the ground it ends at once and leaves
+ *      a burst there. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00546F40 ff7 DrawKueisaRock */
+void DrawKueisaRock(void)
 {
-    int unused_50d;
-    s16 local_4Ck[2];
-    s16 local_48f;
-    int local_44d[4];
-    int local_34c[2];
-    int local_2Cd[2];
-    S_00547174_m24 *local_24o;
-    int local_20m[8];
+    int curUnused;
+    s16 spin[2];
+    s16 angleZ;
+    s16 curBrightness;
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    EffectTask *burst;
+    MovingEffectTask *task;
+    int viewMatrix[8];
 
-    local_24o = (S_00547174_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089AC88 = func_00688905(18, D_00B5EA7C);
-    local_4Ck[0] = 0;
-    local_4Ck[1] = local_24o->f02 * 256;
-    local_48f = 0;
-    func_00662598((P_009E5084 *)(int)local_4Ck, (S_005D2B8F_C *)(int)local_44d);
-    D_00B5EA48 = local_24o->f02 * 256 + 0x1000;
-    D_00B5EA44 = D_00B5EA48;
-    D_00B5EA40 = D_00B5EA44;
-    func_00662E50((S_005D2B8F_C *)(int)local_44d, (P_00A97BB4 *)&D_00B5EA40);
-    *(int *)((char *)local_34c + 2) = local_24o->f04;
-    *(int *)((char *)local_34c + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cd + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44d, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089AC92 = 128 - local_24o->f02 * 6;
-    D_00B5EA34 = func_005D1B14((S_005D1B14_8 *)&D_0089AC88, D_00BD27D8 + 112, 12, D_00B5EA34);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curBrightness = 0;
+    curBrightness = task->frame < 12 ? 8 : 20 - task->frame;
+    spin[0] = 0;
+    spin[1] = task->frame * 512;
+    angleZ = task->frame * 256;
+    PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)matrix);
+    kueisaRockScaleZ = task->valueD;
+    kueisaRockScaleY = kueisaRockScaleZ;
+    kueisaRockScaleX = kueisaRockScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&kueisaRockScaleX);
+    *(int *)((char *)theShiftXY + 2) = task->x;
+    *(int *)((char *)theShiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    kueisaRockModel = GetDrawingOfSet(kueisaRockDrawings[task->stepC], kueisaSet);
+    kueisaRockFade = curBrightness * 16;
+    kueisaPacketPointer = DrawEffectModel((ModelDrawRequest *)&kueisaRockModel, battleOrderingTable + 112, 12, kueisaPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f02++;
-        if (local_24o->f02 == 20) {
-            local_24o->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->valueD += 128;
+        if (task->y > -100) {
+            burst = &effectTasks[StartEffectTask((int)DrawKueisaBurst)];
+            burst->x = task->x;
+            burst->y = 0;
+            burst->z = task->z;
+            task->state = 0xffff;
+        }
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005472C8 ff7 func_005472C8 */
-void func_005472C8(void)
+/* WHAT IT DOES: Draws the burst where a rock of the Kueisa attack meets the ground.
+ * HOW: The model turns about the upright axis and grows evenly. It gets darker by 6 a frame and
+ *      ends after 20. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00547174 ff7 DrawKueisaBurst */
+void DrawKueisaBurst(void)
 {
-    S_005472C8_m4 *local_4i;
+    int curUnused;
+    s16 spin[2];
+    s16 angleZ;
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    EffectTask *task;
+    int viewMatrix[8];
 
-    local_4i = (S_005472C8_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089ACF8 = func_00688985(21, D_00B5EA7C);
-    D_0089ACFC = func_00688945(21, D_00B5EA7C);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f18, 0);
-    D_0089AD02 = D_00B5EA70 * 8;
-    D_0089AD01 = D_0089AD02;
-    D_0089AD00 = D_0089AD01;
-    D_00B5EA34 = func_005D1F6B((S_005D1F6B_8 *)&D_0089ACF8, D_00BD27D8 + 112, 12, D_00B5EA34);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    kueisaBurstModel = GetDrawingOfSet(18, kueisaSet);
+    spin[0] = 0;
+    spin[1] = task->frame * 256;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)matrix);
+    kueisaBurstScaleZ = task->frame * 256 + 0x1000;
+    kueisaBurstScaleY = kueisaBurstScaleZ;
+    kueisaBurstScaleX = kueisaBurstScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&kueisaBurstScaleX);
+    *(int *)((char *)theShiftXY + 2) = task->x;
+    *(int *)((char *)theShiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    kueisaBurstFade = 128 - task->frame * 6;
+    kueisaPacketPointer = DrawEffectModel((ModelDrawRequest *)&kueisaBurstModel, battleOrderingTable + 112, 12, kueisaPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f18 += 0x800;
-        D_00B5EA70--;
-        local_4i->f02++;
-        if (local_4i->f02 == 16) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the ring of light that spreads when the ball of the Kueisa attack bursts.
+ * HOW: One picture that faces the camera and grows by half its size a frame. It gets darker by
+ *      one step a frame and ends after 16; the ball uses the same brightness and lowers it as
+ *      well. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005472C8 ff7 DrawKueisaRing */
+void DrawKueisaRing(void)
+{
+    ShownEffectTask *task;
+
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    kueisaRingSprite = GetSecondOfSet(21, kueisaSet);
+    kueisaRingTexture = GetSpriteOfSet(21, kueisaSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueD, 0);
+    kueisaRingBlue = kueisaBallBrightness * 8;
+    kueisaRingGreen = kueisaRingBlue;
+    kueisaRingRed = kueisaRingGreen;
+    kueisaPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kueisaRingSprite, battleOrderingTable + 112, 12, kueisaPacketPointer);
+    if (battlePaused) {
+    } else {
+        task->valueD += 0x800;
+        kueisaBallBrightness--;
+        task->frame++;
+        if (task->frame == 16) {
+            task->state = 0xffff;
         }
     }
 }

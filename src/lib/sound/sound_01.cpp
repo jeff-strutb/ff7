@@ -1,98 +1,120 @@
 #include "game.h"
 
-/* @draft 0x0073FE10 ff7 func_0073FE10 */
-int func_0073FE10(int arg0)
+/* WHAT IT DOES: Takes a sound font device for the game's MIDI music.
+ * HOW: Loads the sound font manager and looks for the device that belongs to the MIDI device,
+ *      or for the one with the most memory. What the player had loaded is kept, then the banks
+ *      are emptied. If no device can be opened the manager is let go.
+ * Entry: number of the MIDI device, or -1 for the best device.
+ * Exit: returns the device's sample memory in bytes, or 0. */
+/* @implements 0x0073FE10 ff7 TakeSoundFontDevice */
+int TakeSoundFontDevice(int midiDeviceArg)
 {
-    int local_14i;
-    u16 local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    int hasMemory;
+    u16 i;
+    int deviceCount;
+    int memorySizeLocal;
+    int freeMemory;
 
-    if (func_00740FA0()) {
-        D_00DD7BFC = 0xffff;
-        if (arg0 == -1) {
-            D_00DD7BFC = func_0074117A((int *)(int)&local_8f, (int *)(int)&local_14i);
+    if (LoadSoundFontManager()) {
+        soundFontDevice = 0xffff;
+        if (midiDeviceArg == -1) {
+            soundFontDevice = FindBestSoundFontDevice(&memorySizeLocal, &hasMemory);
         } else {
-            local_Cf = func_00741A20();
-            if (local_Cf) {
-                for (local_10d = 0; local_10d < local_Cf; local_10d++) {
-                    if (arg0 == func_00741906(local_10d)) {
-                        D_00DD7BFC = local_10d;
+            deviceCount = CountSoundFontDevices();
+            if (deviceCount) {
+                for (i = 0; i < deviceCount; i++) {
+                    if (midiDeviceArg == FindSoundFontMidiDevice(i)) {
+                        soundFontDevice = i;
                     }
                 }
             }
         }
-        if (D_00DD7BFC != 0xffff && (D_00DD7BF8 = !func_0074113D(D_00DD7BFC)) != 0) {
-            func_00741435(D_00DD7BFC);
-            func_007410C9(D_00DD7BFC);
-            func_0074156F(D_00DD7BFC);
-            func_007418AE(D_00DD7BFC, (int *)(int)&local_8f, (int *)(int)&local_4i);
-            return local_8f;
+        if (soundFontDevice != 0xffff && (soundFontDeviceOpen = !OpenSoundFontDevice(soundFontDevice)) != 0) {
+            SaveSoundFontBanks(soundFontDevice);
+            SaveSoundFontDeviceSetting(soundFontDevice);
+            ClearSoundFontBanks(soundFontDevice);
+            IsSoundFontMemoryFree(soundFontDevice, &memorySizeLocal, &freeMemory);
+            return memorySizeLocal;
         }
-        func_00741169(D_00DD7BFC);
+        UnloadSoundFontManager(soundFontDevice);
     }
     return 0;
 }
 
-/* @draft 0x0073FF2C ff7 func_0073FF2C */
-void func_0073FF2C(void)
+/* WHAT IT DOES: Gives the sound font device back as the game found it.
+ * HOW: Empties the banks, restores the kept setting and the kept banks, closes the device and
+ *      lets the manager go. The mark for an open device stays set.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0073FF2C ff7 GiveBackSoundFontDevice */
+void GiveBackSoundFontDevice(void)
 {
-    if (D_00DD7BF8) {
-        func_0074156F(D_00DD7BFC);
-        func_00741117(D_00DD7BFC);
-        func_007415F8(D_00DD7BFC);
-        func_00741153(D_00DD7BFC);
-        func_00741169(D_00DD7BFC);
+    if (soundFontDeviceOpen) {
+        ClearSoundFontBanks(soundFontDevice);
+        RestoreSoundFontDeviceSetting(soundFontDevice);
+        RestoreSoundFontBanks(soundFontDevice);
+        CloseSoundFontDevice(soundFontDevice);
+        UnloadSoundFontManager(soundFontDevice);
     }
 }
 
-/* @draft 0x0073FF88 ff7 func_0073FF88 */
-int func_0073FF88(int arg0)
-{
-    int local_4i;
-
-    if (D_00DD7BF8 && arg0) {
-        func_0074156F(D_00DD7BFC);
-        local_4i = func_00741674(D_00DD7BFC, 1, arg0);
-        if (!local_4i) {
-            return 1;
-        }
-        OutputDebugStringA(func_00741B2C(local_4i));
-    }
-    return 0;
-}
-
-/* WHAT IT DOES: Loads a sound font into a bank of the chosen device.
- * HOW: Calls the loader for the device. An error is written to the debug output as text.
- * Entry: name of the file, the bank for each of the two records.
+/* WHAT IT DOES: Loads one of the game's sound fonts.
+ * HOW: Empties all banks and loads the file into bank 1. An error is written to the debug
+ *      output as text.
+ * Entry: path of the file.
  * Exit: returns 1 if it worked, else 0. */
-/* @implements 0x0073FFEB ff7 func_0073FFEB */
-int func_0073FFEB(int arg0, s16 arg1, s16 arg2)
+/* @implements 0x0073FF88 ff7 LoadGameSoundFont */
+int LoadGameSoundFont(int path)
 {
-    int local_4i;
+    int error;
 
-    if (D_00DD7BF8 && arg0) {
-        local_4i = func_007416B6(D_00DD7BFC, 0x8000, arg1, 0x8000, arg2, arg0);
-        if (!local_4i) {
+    if (soundFontDeviceOpen && path) {
+        ClearSoundFontBanks(soundFontDevice);
+        error = LoadSoundFontBank(soundFontDevice, 1, path);
+        if (!error) {
             return 1;
         }
-        OutputDebugStringA(func_00741B2C(local_4i));
+        OutputDebugStringA(GetSoundFontErrorText(error));
     }
     return 0;
 }
 
-/* @draft 0x0074004E ff7 func_0074004E */
-int func_0074004E(void)
+/* WHAT IT DOES: Loads one preset of a sound font into the chosen device.
+ * HOW: Calls the loader for the device with bank 0x8000 for both places. An error is written to
+ *      the debug output as text. Nothing in the program calls it.
+ * Entry: path of the file, the preset for each of the two places.
+ * Exit: returns 1 if it worked, else 0. */
+/* @implements 0x0073FFEB ff7 LoadGameSoundFontPreset */
+int LoadGameSoundFontPreset(int path, s16 firstPreset, s16 secondPreset)
 {
-    int local_4i;
+    int error;
 
-    if (D_00DD7BF8) {
-        local_4i = func_00741A3F(D_00DD7BFC);
-        if (!local_4i) {
+    if (soundFontDeviceOpen && path) {
+        error = LoadSoundFontPreset(soundFontDevice, 0x8000, firstPreset, 0x8000, secondPreset, path);
+        if (!error) {
             return 1;
         }
-        OutputDebugStringA(func_00741B2C(local_4i));
+        OutputDebugStringA(GetSoundFontErrorText(error));
+    }
+    return 0;
+}
+
+/* WHAT IT DOES: Empties the first preset the game loaded.
+ * HOW: Calls the routine for the device. An error is written to the debug output as text.
+ *      Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: returns 1 if it worked, else 0. */
+/* @implements 0x0074004E ff7 ClearGameSoundFontPreset */
+int ClearGameSoundFontPreset(void)
+{
+    int error;
+
+    if (soundFontDeviceOpen) {
+        error = ClearSoundFontPreset(soundFontDevice);
+        if (!error) {
+            return 1;
+        }
+        OutputDebugStringA(GetSoundFontErrorText(error));
     }
     return 0;
 }

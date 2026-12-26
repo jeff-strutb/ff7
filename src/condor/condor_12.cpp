@@ -1,424 +1,495 @@
 #include "game.h"
 
-/* @draft 0x0060A3C0 ff7 func_0060A3C0 */
-s16 func_0060A3C0(S_0060A3C0_8 *arg0, S_0060A3C0_C *arg1)
+/* WHAT IT DOES: Gives the angle that leads from one place to another.
+ * HOW: Adds 0x4000 to all values first so that they are not below 0, and works out the step and
+ *      its angle.
+ * Entry: the two places.
+ * Exit: the angle, 4096 for a full turn; fortStepX and fortStepY are changed. */
+/* @implements 0x0060A3C0 ff7 GetFortDirection */
+s16 GetFortDirection(FortFromPlace *fromPlace, FortToPlace *toPlace)
 {
-    s16 local_Cb[2];
-    s16 local_8;
-    s16 local_4i;
+    s16 step[2];
+    s16 zero;
+    s16 angle;
 
-    func_005FC49B(arg0->f00 + 0x4000, arg0->f02 + 0x4000, arg1->f00 + 0x4000, arg1->f02 + 0x4000);
-    local_Cb[0] = D_00C6697C;
-    local_Cb[1] = D_00C66980;
-    local_8 = 0;
-    local_4i = func_005FC5F4((S_005FC5F4_8 *)(int)local_Cb);
-    return local_4i;
+    SetFortStep(fromPlace->x + 0x4000, fromPlace->y + 0x4000, toPlace->x + 0x4000, toPlace->y + 0x4000);
+    step[0] = fortStepX;
+    step[1] = fortStepY;
+    zero = 0;
+    angle = GetFortStepAngle((FortStep *)step);
+    return angle;
 }
 
-/* @draft 0x0060A436 ff7 func_0060A436 */
-s16 func_0060A436(s16 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Tells whether an angle lies outside the smaller span between two others.
+ * HOW: When both are half a turn or more apart, the span goes over 0.
+ * Entry: the angle and the two ends of the span.
+ * Exit: 1 when it lies outside, else 0. */
+/* @implements 0x0060A436 ff7 IsAngleOutsideSpan */
+s16 IsAngleOutsideSpan(s16 angle, s16 firstEnd, s16 secondEnd)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 smaller;
+    s16 upperEnd;
 
-    if (arg1 >= arg2) {
-        local_4i = arg1;
-        local_8a = arg2;
+    if (firstEnd >= secondEnd) {
+        upperEnd = firstEnd;
+        smaller = secondEnd;
     } else {
-        local_4i = arg2;
-        local_8a = arg1;
+        upperEnd = secondEnd;
+        smaller = firstEnd;
     }
-    if (local_4i - local_8a < 0x800) {
-        if (arg0 > local_4i || arg0 < local_8a) {
+    if (upperEnd - smaller < 0x800) {
+        if (angle > upperEnd || angle < smaller) {
             return 1;
         }
-    } else if (arg0 < local_4i && arg0 > local_8a) {
+    } else if (angle < upperEnd && angle > smaller) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x0060A4C0 ff7 func_0060A4C0 */
-s16 func_0060A4C0(int arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Tells whether a place lies outside a three-sided piece of ground.
+ * HOW: Seen from two of the corners, the place must lie between the directions to the other
+ *      two. At the first corner the span is moved by 8 for units that walk just at the edge.
+ * Entry: the piece of ground and the place.
+ * Exit: 1 when it lies outside, else 0. */
+/* @implements 0x0060A4C0 ff7 IsOutsideFortGround */
+s16 IsOutsideFortGround(int groundPiece, s16 placeX, s16 placeY)
 {
-    s16 local_8a[2];
-    s16 local_4i;
+    s16 place[2];
+    s16 unusedZero;
 
-    local_8a[0] = arg1;
-    local_8a[1] = arg2;
-    local_4i = 0;
-    D_00C66938 = func_0060A3C0((S_0060A3C0_8 *)(arg0 + 40), (S_0060A3C0_C *)(int)local_8a);
-    D_00C6693C = func_0060A3C0((S_0060A3C0_8 *)(arg0 + 40), (S_0060A3C0_C *)(arg0 + 48));
-    D_00C66948 = func_0060A3C0((S_0060A3C0_8 *)(arg0 + 40), (S_0060A3C0_C *)(arg0 + 56));
-    D_00C66948 += 8;
-    if (func_0060A436(D_00C66938, D_00C6693C, D_00C66948)) {
+    place[0] = placeX;
+    place[1] = placeY;
+    unusedZero = 0;
+    testDirection = GetFortDirection((FortFromPlace *)(groundPiece + 40), (FortToPlace *)place);
+    firstEdgeDirection = GetFortDirection((FortFromPlace *)(groundPiece + 40), (FortToPlace *)(groundPiece + 48));
+    secondEdgeDirection = GetFortDirection((FortFromPlace *)(groundPiece + 40), (FortToPlace *)(groundPiece + 56));
+    secondEdgeDirection += 8;
+    if (IsAngleOutsideSpan(testDirection, firstEdgeDirection, secondEdgeDirection)) {
         return 1;
     }
-    D_00C66938 = func_0060A3C0((S_0060A3C0_8 *)(arg0 + 48), (S_0060A3C0_C *)(int)local_8a);
-    D_00C6693C = func_0060A3C0((S_0060A3C0_8 *)(arg0 + 48), (S_0060A3C0_C *)(arg0 + 56));
-    D_00C66948 = func_0060A3C0((S_0060A3C0_8 *)(arg0 + 48), (S_0060A3C0_C *)(arg0 + 40));
-    if (func_0060A436(D_00C66938, D_00C6693C, D_00C66948)) {
+    testDirection = GetFortDirection((FortFromPlace *)(groundPiece + 48), (FortToPlace *)place);
+    firstEdgeDirection = GetFortDirection((FortFromPlace *)(groundPiece + 48), (FortToPlace *)(groundPiece + 56));
+    secondEdgeDirection = GetFortDirection((FortFromPlace *)(groundPiece + 48), (FortToPlace *)(groundPiece + 40));
+    if (IsAngleOutsideSpan(testDirection, firstEdgeDirection, secondEdgeDirection)) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x0060A5F2 ff7 func_0060A5F2 */
-s16 func_0060A5F2(S_00607093_8 *arg0)
+/* WHAT IT DOES: Finds the piece of ground below a unit.
+ * HOW: Goes through all pieces; one whose rectangle holds the place is tested as a triangle.
+ *      Gives the unit the slope of the piece.
+ * Entry: the unit.
+ * Exit: the number of the piece, or -1 without ground. */
+/* @implements 0x0060A5F2 ff7 FindFortGround */
+s16 FindFortGround(FortUnit *unit)
 {
-    s16 local_18;
-    s16 local_14g;
-    s16 local_10e;
-    s16 local_Cg;
-    S_0060A5F2_m8 *local_8g;
-    s16 local_4i;
+    s16 shiftedX;
+    s16 unitY;
+    s16 pieceNumberNow;
+    s16 unitX;
+    FortGroundPiece *groundPiece;
+    s16 theTestY;
 
-    local_Cg = arg0->f50;
-    local_14g = arg0->f52;
-    local_18 = local_Cg + 0x4000;
-    local_4i = local_14g + 0x4000;
-    local_8g = (S_0060A5F2_m8 *)D_00C53C98;
-    for (local_10e = 0; local_10e < D_00C52154; local_10e++, local_8g++) {
-        if (local_18 < local_8g->f40) {
+    unitX = unit->viewX;
+    unitY = unit->viewY;
+    shiftedX = unitX + 0x4000;
+    theTestY = unitY + 0x4000;
+    groundPiece = (FortGroundPiece *)fortGround;
+    for (pieceNumberNow = 0; pieceNumberNow < fortGroundCount; pieceNumberNow++, groundPiece++) {
+        if (shiftedX < groundPiece->left) {
             continue;
         }
-        if (local_18 > local_8g->f42) {
+        if (shiftedX > groundPiece->right) {
             continue;
         }
-        if (local_4i < local_8g->f44) {
+        if (theTestY < groundPiece->top) {
             continue;
         }
-        if (local_4i > local_8g->f46) {
+        if (theTestY > groundPiece->bottom) {
             continue;
         }
-        if (func_0060A4C0((int)local_8g, local_Cg, local_14g)) {
+        if (IsOutsideFortGround((int)groundPiece, unitX, unitY)) {
             continue;
         }
-        arg0->f60 = local_8g->f48;
-        arg0->f64 = local_8g->f4A;
-        return local_10e;
+        unit->pitch = groundPiece->pitch;
+        unit->roll = groundPiece->roll;
+        return pieceNumberNow;
     }
     return -1;
 }
 
-/* @draft 0x0060A6EE ff7 func_0060A6EE */
-s16 func_0060A6EE(S_00607093_8 *arg0, s16 arg1)
+/* WHAT IT DOES: Tells whether a unit stands on a given piece of ground.
+ * HOW: Tests the rectangle of the piece and then the triangle. A number of -1, which stands for
+ *      no neighbour, is not refused, so the memory in front of the pieces is tested then.
+ * Entry: the unit and the number of the piece.
+ * Exit: the number of the piece, or -1. */
+/* @implements 0x0060A6EE ff7 TestFortGround */
+s16 TestFortGround(FortUnit *unit, s16 pieceNumber)
 {
-    s16 local_14i;
-    s16 local_10d;
-    s16 local_Cf;
-    S_0060A6EE_m8 *local_8f;
-    s16 local_4i;
+    s16 shiftedX;
+    s16 placeY;
+    s16 unitX;
+    FortGroundPiece *groundPiece;
+    s16 theTestY;
 
-    local_Cf = arg0->f50;
-    local_10d = arg0->f52;
-    local_14i = local_Cf + 0x4000;
-    local_4i = local_10d + 0x4000;
-    local_8f = (S_0060A6EE_m8 *)(arg1 * 76 + (int)D_00C53C98);
-    if (local_14i < local_8f->f40) {
+    unitX = unit->viewX;
+    placeY = unit->viewY;
+    shiftedX = unitX + 0x4000;
+    theTestY = placeY + 0x4000;
+    groundPiece = (FortGroundPiece *)(pieceNumber * 76 + (int)fortGround);
+    if (shiftedX < groundPiece->left) {
         return -1;
     }
-    if (local_14i > local_8f->f42) {
+    if (shiftedX > groundPiece->right) {
         return -1;
     }
-    if (local_4i < local_8f->f44) {
+    if (theTestY < groundPiece->top) {
         return -1;
     }
-    if (local_4i > local_8f->f46) {
+    if (theTestY > groundPiece->bottom) {
         return -1;
     }
-    if (func_0060A4C0((int)local_8f, local_Cf, local_10d)) {
+    if (IsOutsideFortGround((int)groundPiece, unitX, placeY)) {
         return -1;
     }
-    return arg1;
+    return pieceNumber;
 }
 
-/* @draft 0x0060A7B4 ff7 func_0060A7B4 */
-s16 func_0060A7B4(S_00607093_8 *arg0)
+/* WHAT IT DOES: Finds the piece of ground a unit has walked on to.
+ * HOW: Tests the three neighbours of its last piece first and then all pieces.
+ * Entry: the unit.
+ * Exit: the number of the piece, or -1 without ground. */
+/* @implements 0x0060A7B4 ff7 FindFortGroundNearby */
+s16 FindFortGroundNearby(FortUnit *unit)
 {
-    s16 local_4i;
+    s16 pieceNumber;
 
-    local_4i = func_0060A6EE(arg0, D_00C53CB8[arg0->f0A].f00);
-    if (local_4i != -1) {
-        return local_4i;
+    pieceNumber = TestFortGround(unit, fortGroundNeighbours[unit->groundPiece].neighbour1);
+    if (pieceNumber != -1) {
+        return pieceNumber;
     }
-    local_4i = func_0060A6EE(arg0, D_00C53CB8[arg0->f0A].f02);
-    if (local_4i != -1) {
-        return local_4i;
+    pieceNumber = TestFortGround(unit, fortGroundNeighbours[unit->groundPiece].neighbour2);
+    if (pieceNumber != -1) {
+        return pieceNumber;
     }
-    local_4i = func_0060A6EE(arg0, D_00C53CB8[arg0->f0A].f04);
-    if (local_4i != -1) {
-        return local_4i;
+    pieceNumber = TestFortGround(unit, fortGroundNeighbours[unit->groundPiece].neighbour3);
+    if (pieceNumber != -1) {
+        return pieceNumber;
     }
-    return func_0060A5F2(arg0);
+    return FindFortGround(unit);
 }
 
-/* @draft 0x0060A861 ff7 func_0060A861 */
-s16 func_0060A861(S_00607093_8 *arg0, S_0060A861_C *arg1)
+/* WHAT IT DOES: Finds the side of a piece of ground that has no neighbour.
+ * HOW: Gives the first one, whether the unit is at that side or not. Copies the present and the
+ *      last place of the unit and does not use them.
+ * Entry: the unit and the piece.
+ * Exit: the side, 1 to 3, or 0 when all have a neighbour. */
+/* @implements 0x0060A861 ff7 FindOpenGroundSide */
+s16 FindOpenGroundSide(FortUnit *unit, FortGroundSides *groundPiece)
 {
-    s16 local_10i[2];
-    s16 local_Cd;
-    s16 local_8e[2];
-    s16 local_4i;
+    s16 lastPlace[2];
+    s16 unusedZero;
+    s16 ownPlace[2];
+    s16 oneUnusedStart;
 
-    local_8e[0] = arg0->f50;
-    local_8e[1] = arg0->f52;
-    local_4i = 0;
-    local_10i[0] = D_00C52A68;
-    local_10i[1] = D_00C52A6A;
-    local_Cd = 0;
-    if (arg1->f20 == -1) {
+    ownPlace[0] = unit->viewX;
+    ownPlace[1] = unit->viewY;
+    oneUnusedStart = 0;
+    lastPlace[0] = keptViewX;
+    lastPlace[1] = keptViewY;
+    unusedZero = 0;
+    if (groundPiece->neighbour1 == -1) {
         return 1;
     }
-    if (arg1->f22 == -1) {
+    if (groundPiece->neighbour2 == -1) {
         return 2;
     }
-    if (arg1->f24 == -1) {
+    if (groundPiece->neighbour3 == -1) {
         return 3;
     }
     return 0;
 }
 
-/* @draft 0x0060A8DC ff7 func_0060A8DC */
-s16 func_0060A8DC(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Tells whether two angles are no more than a quarter of a turn apart.
+ * HOW: Takes the plain difference, so angles on both sides of 0 count as far apart. Nothing
+ *      calls it.
+ * Entry: the two angles.
+ * Exit: 1 when they are, else -1. */
+/* @implements 0x0060A8DC ff7 AreAnglesClose */
+s16 AreAnglesClose(s16 firstAngle, s16 secondAngle)
 {
-    s16 local_4i;
+    s16 difference;
 
-    local_4i = arg0 - arg1;
-    if (local_4i < 0) {
-        local_4i = -local_4i;
+    difference = firstAngle - secondAngle;
+    if (difference < 0) {
+        difference = -difference;
     }
-    if (local_4i <= 0x400) {
+    if (difference <= 0x400) {
         return 1;
     }
     return -1;
 }
 
-/* @draft 0x0060A91A ff7 func_0060A91A */
-s16 func_0060A91A(S_00607093_8 *arg0)
+/* WHAT IT DOES: Lets a unit walk along the open side of its piece of ground.
+ * HOW: Of the two directions along that side it takes the one closer to the way it goes, and
+ *      turns by 64 away from the edge.
+ * Entry: the unit.
+ * Exit: 1, or 0 when the piece has no open side; then the step is not changed. */
+/* @implements 0x0060A91A ff7 WalkAlongGroundEdge */
+s16 WalkAlongGroundEdge(FortUnit *unit)
 {
-    s16 local_14i;
-    s16 local_10d;
-    s16 local_Cf;
-    s16 local_8f;
-    S_0060A861_C *local_4i;
+    s16 angleBetween;
+    s16 edgeAngle;
+    s16 stepAngle;
+    s16 openSide;
+    FortGroundSides *piece;
 
-    local_4i = (S_0060A861_C *)(arg0->f0A * 76 + (int)D_00C53C98);
-    local_8f = func_0060A861(arg0, local_4i);
-    switch (local_8f) {
+    piece = (FortGroundSides *)(unit->groundPiece * 76 + (int)fortGround);
+    openSide = FindOpenGroundSide(unit, piece);
+    switch (openSide) {
     case 1:
-        local_10d = func_0060A3C0((S_0060A3C0_8 *)((int)local_4i + 40), (S_0060A3C0_C *)((int)local_4i + 48));
+        edgeAngle = GetFortDirection((FortFromPlace *)((int)piece + 40), (FortToPlace *)((int)piece + 48));
         break;
     case 2:
-        local_10d = func_0060A3C0((S_0060A3C0_8 *)((int)local_4i + 48), (S_0060A3C0_C *)((int)local_4i + 56));
+        edgeAngle = GetFortDirection((FortFromPlace *)((int)piece + 48), (FortToPlace *)((int)piece + 56));
         break;
     case 3:
-        local_10d = func_0060A3C0((S_0060A3C0_8 *)((int)local_4i + 56), (S_0060A3C0_C *)((int)local_4i + 40));
+        edgeAngle = GetFortDirection((FortFromPlace *)((int)piece + 56), (FortToPlace *)((int)piece + 40));
     }
-    if (local_8f) {
-        local_Cf = func_005FC5F4((S_005FC5F4_8 *)((int)arg0 + 88)) & 0xfff;
-        local_14i = 0x1000 - (local_Cf & 0xfff);
-        local_14i = local_14i + local_10d + 0x400 & 0xfff;
-        if (local_14i >= 0x800) {
-            local_10d = local_10d + 0x800 & 0xfff;
-            local_10d -= 64;
+    if (openSide) {
+        stepAngle = GetFortStepAngle((FortStep *)((int)unit + 88)) & 0xfff;
+        angleBetween = 0x1000 - (stepAngle & 0xfff);
+        angleBetween = angleBetween + edgeAngle + 0x400 & 0xfff;
+        if (angleBetween >= 0x800) {
+            edgeAngle = edgeAngle + 0x800 & 0xfff;
+            edgeAngle -= 64;
         } else {
-            local_10d += 64;
+            edgeAngle += 64;
         }
-        func_005FC74E(local_10d);
-        arg0->f58 = D_00C6697C;
-        arg0->f5A = D_00C66980;
+        SetFortStepFromAngle(edgeAngle);
+        unit->stepX = fortStepX;
+        unit->stepY = fortStepY;
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x0060AA7A ff7 func_0060AA7A */
-int func_0060AA7A(S_0060AF54_8 *arg0, S_00607093_8 *arg1, s16 arg2)
+/* WHAT IT DOES: Finds out in which of its directions a moving unit is not held up by another
+ *      unit.
+ * HOW: Tests one or two directions, up and down and to the sides, as the bits say.
+ * Entry: the moving unit, the other unit and the directions: 1 up, 2 down, 4 left, 8 right.
+ * Exit: the bits of the directions that are free. */
+/* @implements 0x0060AA7A ff7 TestFortUnitSides */
+int TestFortUnitSides(FortSlidingUnit *movingUnit, FortUnit *otherUnit, s16 directions)
 {
-    s16 local_24k;
-    s16 local_20i;
-    s16 local_1Cj;
-    s16 local_18e;
-    s16 local_14b;
-    s16 local_10;
-    s16 local_Ci;
-    s16 local_8h;
-    s16 local_4i;
+    s16 movingX;
+    s16 freeAcross;
+    s16 otherHeight;
+    s16 otherY;
+    s16 unitHeightNow;
+    s16 heightAnswer;
+    s16 other_x_here;
+    s16 reachXKept;
+    s16 unitY;
 
-    local_24k = arg0->f48;
-    local_4i = arg0->f4A;
-    local_Ci = arg1->f48;
-    local_18e = arg1->f4A;
-    local_8h = arg0->f22 + arg1->f22 >> 1;
-    local_14b = arg0->f23;
-    local_1Cj = arg1->f23;
-    local_10 = arg2 & 3;
-    local_20i = arg2 & 0xc;
-    switch (arg2) {
+    movingX = movingUnit->x;
+    unitY = movingUnit->y;
+    other_x_here = otherUnit->x;
+    otherY = otherUnit->y;
+    reachXKept = movingUnit->width + otherUnit->width >> 1;
+    unitHeightNow = movingUnit->height;
+    otherHeight = otherUnit->height;
+    heightAnswer = directions & 3;
+    freeAcross = directions & 0xc;
+    switch (directions) {
     case 1:
-        local_10 = func_0060ADA0(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
+        heightAnswer = TestFortUnitAbove(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
         break;
     case 2:
-        local_10 = func_0060AE0D(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
+        heightAnswer = TestFortUnitBelow(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
         break;
     case 4:
-        local_10 = func_0060AE7A(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
+        heightAnswer = TestFortUnitLeft(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
         break;
     case 8:
-        local_10 = func_0060AEE7(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
+        heightAnswer = TestFortUnitRight(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
         break;
     case 5:
-        local_10 = func_0060ADA0(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
-        local_20i = func_0060AE7A(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
+        heightAnswer = TestFortUnitAbove(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
+        freeAcross = TestFortUnitLeft(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
         break;
     case 9:
-        local_10 = func_0060ADA0(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
-        local_20i = func_0060AEE7(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
+        heightAnswer = TestFortUnitAbove(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
+        freeAcross = TestFortUnitRight(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
         break;
     case 6:
-        local_10 = func_0060AE0D(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
-        local_20i = func_0060AE7A(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
+        heightAnswer = TestFortUnitBelow(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
+        freeAcross = TestFortUnitLeft(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
         break;
     case 10:
-        local_10 = func_0060AE0D(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
-        local_20i = func_0060AEE7(local_24k, local_4i, local_Ci, local_18e, local_8h, local_14b, local_1Cj);
+        heightAnswer = TestFortUnitBelow(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
+        freeAcross = TestFortUnitRight(movingX, unitY, other_x_here, otherY, reachXKept, unitHeightNow, otherHeight);
     }
-    return local_10 | local_20i;
+    return heightAnswer | freeAcross;
 }
 
-/* @draft 0x0060ADA0 ff7 func_0060ADA0 */
-s16 func_0060ADA0(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6)
+/* WHAT IT DOES: Tells whether another unit stands just above a unit.
+ * HOW: Both must touch exactly and overlap to the sides.
+ * Entry: the places of both units, half the sum of their widths and the heights of both.
+ * Exit: 0 when it is in the way, else 1. */
+/* @implements 0x0060ADA0 ff7 TestFortUnitAbove */
+s16 TestFortUnitAbove(s16 unitX, s16 unitY, s16 otherX, s16 otherY, s16 reachX, s16 unitHeight, s16 otherHeight)
 {
-    if (arg1 > arg3 && arg3 == arg1 - arg5) {
-        if (arg0 >= arg2 && arg2 > arg0 - arg4) {
+    if (unitY > otherY && otherY == unitY - unitHeight) {
+        if (unitX >= otherX && otherX > unitX - reachX) {
             return 0;
         }
-        if (arg0 < arg2 && arg0 > arg2 - arg4) {
+        if (unitX < otherX && unitX > otherX - reachX) {
             return 0;
         }
     }
     return 1;
 }
 
-/* @draft 0x0060AE0D ff7 func_0060AE0D */
-s16 func_0060AE0D(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6)
+/* WHAT IT DOES: Tells whether another unit stands just below a unit.
+ * HOW: Both must touch exactly and overlap to the sides.
+ * Entry: the places of both units, half the sum of their widths and the heights of both.
+ * Exit: 0 when it is in the way, else 2. */
+/* @implements 0x0060AE0D ff7 TestFortUnitBelow */
+s16 TestFortUnitBelow(s16 unitX, s16 unitY, s16 otherX, s16 otherY, s16 reachX, s16 unitHeight, s16 otherHeight)
 {
-    if (arg1 < arg3 && arg1 == arg3 - arg6) {
-        if (arg0 >= arg2 && arg2 > arg0 - arg4) {
+    if (unitY < otherY && unitY == otherY - otherHeight) {
+        if (unitX >= otherX && otherX > unitX - reachX) {
             return 0;
         }
-        if (arg0 < arg2 && arg0 > arg2 - arg4) {
+        if (unitX < otherX && unitX > otherX - reachX) {
             return 0;
         }
     }
     return 2;
 }
 
-/* @draft 0x0060AE7A ff7 func_0060AE7A */
-s16 func_0060AE7A(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6)
+/* WHAT IT DOES: Tells whether another unit stands just to the left of a unit.
+ * HOW: Both must touch exactly and overlap in height.
+ * Entry: the places of both units, half the sum of their widths and the heights of both.
+ * Exit: 0 when it is in the way, else 4. */
+/* @implements 0x0060AE7A ff7 TestFortUnitLeft */
+s16 TestFortUnitLeft(s16 unitX, s16 unitY, s16 otherX, s16 otherY, s16 reachX, s16 unitHeight, s16 otherHeight)
 {
-    if (arg0 > arg2 && arg2 == arg0 - arg4) {
-        if (arg1 >= arg3 && arg3 > arg1 - arg5) {
+    if (unitX > otherX && otherX == unitX - reachX) {
+        if (unitY >= otherY && otherY > unitY - unitHeight) {
             return 0;
         }
-        if (arg1 < arg3 && arg1 > arg3 - arg6) {
+        if (unitY < otherY && unitY > otherY - otherHeight) {
             return 0;
         }
     }
     return 4;
 }
 
-/* @draft 0x0060AEE7 ff7 func_0060AEE7 */
-s16 func_0060AEE7(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6)
+/* WHAT IT DOES: Tells whether another unit stands just to the right of a unit.
+ * HOW: Both must touch exactly and overlap in height.
+ * Entry: the places of both units, half the sum of their widths and the heights of both.
+ * Exit: 0 when it is in the way, else 8. */
+/* @implements 0x0060AEE7 ff7 TestFortUnitRight */
+s16 TestFortUnitRight(s16 unitX, s16 unitY, s16 otherX, s16 otherY, s16 reachX, s16 unitHeight, s16 otherHeight)
 {
-    if (arg0 < arg2 && arg0 == arg2 - arg4) {
-        if (arg1 >= arg3 && arg3 > arg1 - arg5) {
+    if (unitX < otherX && unitX == otherX - reachX) {
+        if (unitY >= otherY && otherY > unitY - unitHeight) {
             return 0;
         }
-        if (arg1 < arg3 && arg1 > arg3 - arg6) {
+        if (unitY < otherY && unitY > otherY - otherHeight) {
             return 0;
         }
     }
     return 8;
 }
 
-/* @draft 0x0060AF54 ff7 func_0060AF54 */
-s16 func_0060AF54(S_0060AF54_8 *arg0)
+/* WHAT IT DOES: Lets a unit slide past the units it touches.
+ * HOW: Tests all units that were found near it. When only one of its directions is free it
+ *      moves one place that way and keeps the free direction for the next time. Nothing calls
+ *      it.
+ * Entry: the moving unit.
+ * Exit: 0 when it is held up or both directions are free, 1 when it slid, 128 when no unit
+ *        gives an answer. */
+/* @implements 0x0060AF54 ff7 SlideFortUnit */
+s16 SlideFortUnit(FortSlidingUnit *movingUnit)
 {
-    s16 local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    s16 local_4i;
+    s16 freeSides;
+    s16 directions;
+    s16 hasMoved;
+    s16 answerCount;
 
-    local_4i = 0;
-    local_10i = local_4i;
-    local_Cd = local_10i;
-    local_8e = local_Cd;
-    if (arg0->f5A) {
-        if (arg0->f5A < 0) {
-            local_Cd = 1;
+    answerCount = 0;
+    freeSides = answerCount;
+    directions = freeSides;
+    hasMoved = directions;
+    if (movingUnit->stepY) {
+        if (movingUnit->stepY < 0) {
+            directions = 1;
         } else {
-            local_Cd = 2;
+            directions = 2;
         }
     }
-    if (arg0->f58) {
-        if (arg0->f58 < 0) {
-            local_Cd |= 4;
+    if (movingUnit->stepX) {
+        if (movingUnit->stepX < 0) {
+            directions |= 4;
         } else {
-            local_Cd |= 8;
+            directions |= 8;
         }
     }
-    for (local_8e = 0; local_8e < D_00CAE348; local_8e++) {
-        local_10i |= func_0060AA7A(arg0, (S_00607093_8 *)D_00C52030[local_8e].f00, local_Cd);
-        if (local_10i) {
-            local_4i++;
+    for (hasMoved = 0; hasMoved < foundFortUnitCount; hasMoved++) {
+        freeSides |= TestFortUnitSides(movingUnit, foundFortUnits[hasMoved].unit, directions);
+        if (freeSides) {
+            answerCount++;
         }
     }
-    if (!local_10i && !local_4i) {
-        if (arg0->f00 & 8) {
-            local_10i = arg0->f42;
+    if (!freeSides && !answerCount) {
+        if (movingUnit->flags & 8) {
+            freeSides = movingUnit->keptDirections;
         } else {
             return 128;
         }
     }
-    if (local_10i & 3 && local_10i & 0xc) {
+    if (freeSides & 3 && freeSides & 0xc) {
         return 0;
     }
-    if (local_Cd != local_10i) {
-        local_8e = 1;
-        switch (local_10i) {
+    if (directions != freeSides) {
+        hasMoved = 1;
+        switch (freeSides) {
         case 1:
         case 2:
-            if (arg0->f5A < 0) {
-                arg0->f4A--;
-                arg0->f52--;
+            if (movingUnit->stepY < 0) {
+                movingUnit->y--;
+                movingUnit->viewY--;
             }
-            if (arg0->f5A > 0) {
-                arg0->f4A++;
-                arg0->f52++;
+            if (movingUnit->stepY > 0) {
+                movingUnit->y++;
+                movingUnit->viewY++;
             }
             break;
         case 4:
         case 8:
-            if (arg0->f58 < 0) {
-                arg0->f48--;
-                arg0->f50--;
+            if (movingUnit->stepX < 0) {
+                movingUnit->x--;
+                movingUnit->viewX--;
             }
-            if (arg0->f58 > 0) {
-                arg0->f48++;
-                arg0->f50++;
+            if (movingUnit->stepX > 0) {
+                movingUnit->x++;
+                movingUnit->viewX++;
             }
             break;
         default:
-            local_8e = 0;
+            hasMoved = 0;
         }
     } else {
         return 0;
     }
-    if (local_8e) {
-        arg0->f00 = arg0->f00 | 8;
-        arg0->f42 = local_10i;
+    if (hasMoved) {
+        movingUnit->flags = movingUnit->flags | 8;
+        movingUnit->keptDirections = freeSides;
     }
-    return local_8e;
+    return hasMoved;
 }

@@ -1,171 +1,225 @@
 #include "game.h"
 
-/* @draft 0x005C7BC0 ff7 func_005C7BC0 */
-int func_005C7BC0(int arg0)
+/* WHAT IT DOES: Tells on which side an actor fights at the moment.
+ * HOW: Counts what puts it on the side of the party: being a member, being confused, being
+ *      manipulated. An odd number means the party's side, so a confused member fights for the
+ *      enemies.
+ * Entry: the actor.
+ * Exit: 1 for the party's side, 0 for the enemies'. */
+/* @implements 0x005C7BC0 ff7 IsActorOnPartySide */
+int IsActorOnPartySide(int actor)
 {
-    int local_8a;
-    int local_4i;
+    int theStatuses;
+    int sideChanges;
 
-    local_4i = 0;
-    local_8a = D_0099C78C[arg0].f00;
-    if (arg0 < 4) {
-        local_4i++;
+    sideChanges = 0;
+    theStatuses = battleActors[actor].statuses;
+    if (actor < 4) {
+        sideChanges++;
     }
-    if (local_8a & 0x40) {
-        local_4i++;
+    if (theStatuses & 0x40) {
+        sideChanges++;
     }
-    if (local_8a & 0x400000) {
-        local_4i++;
+    if (theStatuses & 0x400000) {
+        sideChanges++;
     }
-    return local_4i & 1;
+    return sideChanges & 1;
 }
 
-/* @draft 0x005C7C1E ff7 func_005C7C1E */
-u16 func_005C7C1E(S_005C7C1E_m4 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Finds out whether an enemy gives one of its items, by drop or by stealing.
+ * HOW: Each of the four items has a chance from 0 to 63, and two bits for the way it is won.
+ *      The first one whose roll of 0 to 63 is not above the chance is taken.
+ * Entry: the items of the enemy, the way (0 for a drop), 1 when it always works, a factor for
+ *        the chance in 256ths.
+ * Exit: the item, or 0xFFFF. */
+/* @implements 0x005C7C1E ff7 RollEnemyItem */
+u16 RollEnemyItem(EnemyItemTable *enemyItems, int way, int isCertain, int rate)
 {
-    int local_10i;
-    int local_Cd;
-    s16 local_8e;
-    S_005C7C1E_m4 *local_4i;
+    int ownChance;
+    int place;
+    s16 item;
+    EnemyItemTable *items;
 
-    local_8e = 0xffff;
-    local_4i = arg0;
-    for (local_Cd = 0; local_Cd < 4; local_Cd++) {
-        if ((*(u8 *)((char *)local_4i + local_Cd + 136) & ~0x3f) == arg1) {
-            local_10i = *(u8 *)((char *)local_4i + local_Cd + 136) & 0x3f;
-            if (arg2) {
-                local_10i = 256;
+    item = 0xffff;
+    items = enemyItems;
+    for (place = 0; place < 4; place++) {
+        if ((*(u8 *)((char *)items + place + 136) & ~0x3f) == way) {
+            ownChance = *(u8 *)((char *)items + place + 136) & 0x3f;
+            if (isCertain) {
+                ownChance = 256;
             } else {
-                local_10i = local_10i * arg3 / 256;
+                ownChance = ownChance * rate / 256;
             }
-            if ((func_005C8B11() & 0x3f) <= local_10i) {
-                local_8e = *(s16 *)((char *)local_4i + local_Cd * 2 + 140);
+            if ((BattleRandomByte() & 0x3f) <= ownChance) {
+                item = *(s16 *)((char *)items + place * 2 + 140);
                 break;
             }
         }
     }
-    return local_8e;
+    return item;
 }
 
-/* @draft 0x005C7CC9 ff7 func_005C7CC9 */
-void func_005C7CC9(int arg0, int arg1, int arg2, u16 *arg3)
+/* WHAT IT DOES: Shows a battle text with values in it when the animations reach this point.
+ * HOW: Puts the message together now and queues a record of kind 2. Such messages have numbers
+ *      from 256 on.
+ * Entry: the actor, the text, a value handed on as the animation, the values.
+ * Exit: nothing. */
+/* @implements 0x005C7CC9 ff7 ShowBattleTextWithValues */
+void ShowBattleTextWithValues(int actor, int textNumber, int showMode, u16 *values)
 {
-    int local_4i;
+    int message;
 
-    local_4i = func_0041D17A(func_00419401(arg1), arg3);
-    func_00436D85(arg0, 2, arg2, local_4i + 256);
+    message = MakeBattleMessage(GetUnpackedBattleText(textNumber), values);
+    QueueAnimNote(actor, 2, showMode, message + 256);
 }
 
-/* @draft 0x005C7D09 ff7 func_005C7D09 */
-void func_005C7D09(int arg0)
+/* WHAT IT DOES: Shows a battle text when the animations reach this point.
+ * HOW: Queues a record of kind 2 for actor 10, who is nobody.
+ * Entry: the text.
+ * Exit: nothing. */
+/* @implements 0x005C7D09 ff7 ShowBattleText */
+void ShowBattleText(int textNumber)
 {
-    func_00436D85(10, 2, 1, arg0);
+    QueueAnimNote(10, 2, 1, textNumber);
 }
 
-/* @draft 0x005C7D20 ff7 func_005C7D20 */
-void func_005C7D20(int arg0)
+/* WHAT IT DOES: Asks for the picture of an actor to be brought in line with its statuses when
+ *      the animations reach this point.
+ * HOW: Queues a record of kind 5.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x005C7D20 ff7 QueueStatusRefresh */
+void QueueStatusRefresh(int actor)
 {
-    func_00436D85(arg0, 5, 0, 0);
+    QueueAnimNote(actor, 5, 0, 0);
 }
 
 /* WHAT IT DOES: Says whether a battle unit is down to a quarter of its maximum HP.
  * HOW: Compares the current value with the maximum shifted right by two.
- * Entry: index of the unit. Exit: 1 or 0. */
-/* @implements 0x005C7D37 ff7 func_005C7D37 */
-int func_005C7D37(int arg0)
+ * Entry: index of the unit.
+ * Exit: 1 or 0. */
+/* @implements 0x005C7D37 ff7 IsActorNearDeath */
+int IsActorNearDeath(int actor)
 {
-    return D_0099C78C[arg0].f2C <= D_0099C78C[arg0].f30 >> 2;
+    return (u32)battleActors[actor].hp <= (u32)battleActors[actor].maxHp >> 2;
 }
 
-/* @draft 0x005C7D5A ff7 func_005C7D5A */
-void func_005C7D5A(int arg0, int arg1, int arg2, int arg3, int arg4, s16 arg5, int arg6)
+/* WHAT IT DOES: Queues an animation that an actor plays on itself.
+ * HOW: Makes one animation record and one target result with the actor as its own target and
+ *      reaction 51.
+ * Entry: the actor, the animation, the command and attack whose effect goes with it, an
+ *        argument, the flags of the result, the statuses shown after it.
+ * Exit: nothing. */
+/* @implements 0x005C7D5A ff7 QueueSingleAnimation */
+void QueueSingleAnimation(int actorArg, int animationArg, int commandArg, int actionArg, int argumentArg, s16 resultFlags, int statusesArg)
 {
-    S_005C7D5A_m8 *local_8a;
-    S_005C7D5A_m4 *local_4i;
+    TargetResult *curResult;
+    AnimRecord *record;
 
-    local_4i = func_00436BD6();
-    local_8a = func_00436C25();
-    local_4i->f00 = arg0;
-    local_4i->f01 = 1;
-    local_4i->f05 = arg1;
-    local_4i->f03 = arg2;
-    local_4i->f02 = arg3;
-    local_4i->f06 = arg4;
-    local_4i->f04 = 0;
-    local_4i->f08 = 0xffff;
-    local_8a->f00 = arg0;
-    local_8a->f01 = arg0;
-    local_8a->f02 = 51;
-    local_8a->f04 = arg5;
-    local_8a->f08 = arg6;
-    func_00436D6F();
+    record = NewAnimRecord();
+    curResult = NewTargetResult();
+    record->actor = actorArg;
+    record->kind = 1;
+    record->animation = animationArg;
+    record->command = commandArg;
+    record->action = actionArg;
+    record->argument = argumentArg;
+    record->clearedPart = 0;
+    record->camera = 0xffff;
+    curResult->target = actorArg;
+    curResult->attacker = actorArg;
+    curResult->reaction = 51;
+    curResult->flags = resultFlags;
+    curResult->statuses = statusesArg;
+    EndTargetResults();
 }
 
-/* @draft 0x005C7DEA ff7 func_005C7DEA */
-int func_005C7DEA(int arg0)
+/* WHAT IT DOES: Finds an attack among those of the loaded battle scene.
+ * HOW: Compares its number with the 32 numbers of the scene.
+ * Entry: the number of the attack.
+ * Exit: its place, or 32 when the scene does not have it. */
+/* @implements 0x005C7DEA ff7 FindSceneAttackIndex */
+int FindSceneAttackIndex(int attackId)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 32; local_4i++) {
-        if (D_0099AAF4[local_4i] == arg0) {
+    for (place = 0; place < 32; place++) {
+        if (sceneAttackIds[place] == attackId) {
             break;
         }
     }
-    return local_4i;
+    return place;
 }
 
-/* @draft 0x005C7E23 ff7 func_005C7E23 */
-int func_005C7E23(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Raises or lowers a stat by the percentage an actor has gained or lost in this
+ *      battle.
+ * HOW: Adds the percentage of the value to it.
+ * Entry: the actor, the value, which stat.
+ * Exit: the changed value. */
+/* @implements 0x005C7E23 ff7 ApplyStatBonus */
+int ApplyStatBonus(int actor, int value, int stat)
 {
-    int local_4i;
+    int changed;
 
-    local_4i = arg1 + arg1 * *(s8 *)((char *)D_0099A1C0 + arg0 * 68 + arg2 + 32) / 100;
-    return local_4i;
+    changed = value + value * *(s8 *)((char *)actorTimers + actor * 68 + stat + 32) / 100;
+    return changed;
 }
 
-/* @draft 0x005C7E55 ff7 func_005C7E55 */
-void func_005C7E55(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Changes the percentages by which stats of an actor are raised in this battle.
+ * HOW: They stay between -100 and 100.
+ * Entry: the actor, the change, one bit for each stat.
+ * Exit: nothing. */
+/* @implements 0x005C7E55 ff7 ChangeStatBonus */
+void ChangeStatBonus(int actor, int change, int statMask)
 {
-    int local_8a;
-    int local_4i;
+    int bonus;
+    int stat;
 
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        if (arg2 & 1 << local_4i) {
-            local_8a = *(s8 *)((char *)D_0099A1C0 + arg0 * 68 + local_4i + 32) + arg1;
-            if (local_8a > 100) {
-                local_8a = 100;
+    for (stat = 0; stat < 8; stat++) {
+        if (statMask & 1 << stat) {
+            bonus = *(s8 *)((char *)actorTimers + actor * 68 + stat + 32) + change;
+            if (bonus > 100) {
+                bonus = 100;
             }
-            if (local_8a < -100) {
-                local_8a = -100;
+            if (bonus < -100) {
+                bonus = -100;
             }
-            *(u8 *)((char *)D_0099A1C0 + arg0 * 68 + local_4i + 32) = local_8a;
+            *(u8 *)((char *)actorTimers + actor * 68 + stat + 32) = bonus;
         }
     }
 }
 
-/* @draft 0x005C7ED0 ff7 func_005C7ED0 */
-int func_005C7ED0(void)
+/* WHAT IT DOES: Tells whether the enemies are all in front of the party or all behind it.
+ * HOW: True for the attack types 0, 1 and 2: normal, first strike and attack from behind.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x005C7ED0 ff7 IsFrontOrBackAttack */
+int IsFrontOrBackAttack(void)
 {
-    int local_4i;
+    int result;
 
-    local_4i = 0;
-    switch (D_0099C3D0) {
+    result = 0;
+    switch (battleAttackType) {
     case 0:
     case 1:
     case 2:
-        local_4i = 1;
+        result = 1;
     }
-    return local_4i;
+    return result;
 }
 
-/* @draft 0x005C7F04 ff7 func_005C7F04 */
-void func_005C7F04(int arg0, int arg1)
+/* WHAT IT DOES: Strikes the queued actions of an actor from a priority on.
+ * HOW: The entries stay in the queue but no longer have an actor, so they are skipped.
+ * Entry: the actor, the priority.
+ * Exit: nothing. */
+/* @implements 0x005C7F04 ff7 CancelActorActions */
+void CancelActorActions(int actor, int firstPriority)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 64; local_4i++) {
-        if (D_0099AF3C[local_4i].f02 == arg0 && (D_0099AF3C[local_4i].f00 != 255 && D_0099AF3C[local_4i].f00 >= arg1)) {
-            D_0099AF3C[local_4i].f02 = 255;
+    for (place = 0; place < 64; place++) {
+        if (actionQueue[place].actor == actor && (actionQueue[place].priority != 255 && actionQueue[place].priority >= firstPriority)) {
+            actionQueue[place].actor = 255;
         }
     }
 }

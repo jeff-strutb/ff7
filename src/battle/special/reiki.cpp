@@ -1,336 +1,394 @@
 #include "game.h"
 
-/* @draft 0x00534DF0 ff7 func_00534DF0 */
-void func_00534DF0(void)
+/* WHAT IT DOES: Loads the models and pictures of the enemy attack that sends out a wave of
+ *      cold.
+ * HOW: Sets the brightness of the ball of cold and of the blue screen first. Then, unless the
+ *      battle's resources are missing or the set is there already, asks for the 20 files of the
+ *      folder SPECIAL/REIKI with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the cold wave is loaded and its brightness is set back. */
+/* @implements 0x00534DF0 ff7 LoadColdWaveEffect */
+void LoadColdWaveEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    D_00B5666C = 0;
-    D_00B56668 = 16;
-    if (D_0099F688 && !D_00B56670) {
-        local_E4o = 20;
-        local_4i = (S_00428FFC_mC *)D_008985D8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/REIKI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B56670, local_18e);
+    coldWaveScreenBlue = 0;
+    coldWaveBallLight = 16;
+    if (battleResources && !coldWaveSet) {
+        myDrawingCount = 20;
+        drawings = coldWaveFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/REIKI", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&coldWaveSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00534E92 ff7 func_00534E92 */
-void func_00534E92(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that sends out a wave of cold.
+ * HOW: Only passes on what it is given.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00534E92 ff7 StartColdWaveEffect */
+void StartColdWaveEffect(int targets, int attacker)
 {
-    func_00534EA7(arg0, arg1);
+    StartColdWaveTask(targets, attacker);
 }
 
-/* @draft 0x00534EA7 ff7 func_00534EA7 */
-void func_00534EA7(int arg0, int arg1)
+/* WHAT IT DOES: Loads the cold wave and starts the task that directs it, with its sound.
+ * HOW: Notes the targets, a point on the attacker and the middle of the targets; the two points
+ *      are not used after that.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00534EA7 ff7 StartColdWaveTask */
+void StartColdWaveTask(int targets, int attacker)
 {
-    int local_4i;
+    int newTask;
 
-    func_00534DF0();
-    D_00B56634 = arg0;
-    local_4i = func_005BEBC0((int)func_00534F25) * 32 + (int)&D_00BECDC8[0].f00;
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)(local_4i + 4));
-    func_005BFE39(arg0, (S_005BFE39_C *)(local_4i + 12));
-    func_00430CA2(356, arg1, 0);
+    LoadColdWaveEffect();
+    coldWaveTargets = targets;
+    newTask = StartEffectTask((int)RunColdWaveEffect) * 32 + (int)&effectTasks[0].state;
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)(newTask + 4));
+    GetTargetsCentre(targets, (PointWork *)(newTask + 12));
+    PlayBattleSoundAtActor(356, attacker, 0);
 }
 
-/* @draft 0x00534F25 ff7 func_00534F25 */
-void func_00534F25(void)
+/* WHAT IT DOES: Directs the wave of cold.
+ * HOW: Frame 0 starts the ball of cold and the wave on the ground, both in the middle of the
+ *      battle at a height of 1200, and lets the stage go black. Frame 12 turns the screen blue,
+ *      frame 28 brings the stage back to its light, and frame 35 shows the hit on all targets.
+ *      Ends on frame 50; halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00534F25 ff7 RunColdWaveEffect */
+void RunColdWaveEffect(void)
 {
-    int unused_48c[13];
-    S_00534F25_m14 *local_14g;
-    int unused_10o;
-    s16 local_Cg;
-    int unused_8n;
-    S_00534F25_m4 *local_4i;
+    int ownUnused[13];
+    EffectTask *newTask;
+    int unusedWord;
+    s16 i;
+    int notUsed;
+    EffectTask *ownTask;
 
-    local_4i = (S_00534F25_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_14g = (S_00534F25_m14 *)(func_005BEBC0((int)func_00535144) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f04 = 0;
-            local_14g->f06 = 0xfb50;
-            local_14g->f08 = 0;
-            local_14g = (S_00534F25_m14 *)(func_005BEBC0((int)func_005353D3) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f04 = 0;
-            local_14g->f06 = 0xfb50;
-            local_14g->f08 = 0;
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            func_005BFBD5(0x1000, 16);
+        if (!ownTask->frame) {
+            newTask = &effectTasks[StartEffectTask((int)DrawColdWaveBall)];
+            newTask->x = 0;
+            newTask->y = 0xfb50;
+            newTask->z = 0;
+            newTask = &effectTasks[StartEffectTask((int)DrawColdWaveGroundRing)];
+            newTask->x = 0;
+            newTask->y = 0xfb50;
+            newTask->z = 0;
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            FadeStageBrightness(0x1000, 16);
         }
-        if (local_4i->f02 == 12) {
-            func_005BEBC0((int)func_005350A2);
+        if (ownTask->frame == 12) {
+            StartEffectTask((int)RunColdWaveBlueScreen);
         }
-        if (local_4i->f02 == 28) {
-            func_005BFBD5(0, 16);
+        if (ownTask->frame == 28) {
+            FadeStageBrightness(0, 16);
         }
-        if (local_4i->f02 == 35) {
-            for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-                if (D_00B56634 & 1 << local_Cg) {
-                    func_005C00C8(local_Cg);
+        if (ownTask->frame == 35) {
+            for (i = 0; i < 10; i++) {
+                if (coldWaveTargets & 1 << i) {
+                    ShowTargetHit(i);
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 50) {
-            local_4i->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 50) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005350A2 ff7 func_005350A2 */
-void func_005350A2(void)
+/* WHAT IT DOES: Turns the whole screen blue and back again.
+ * HOW: The blue grows by 15 a frame for 16 frames, stays for one frame and goes down by 15 a
+ *      frame. Ends on frame 32.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005350A2 ff7 RunColdWaveBlueScreen */
+void RunColdWaveBlueScreen(void)
 {
-    S_005350A2_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005350A2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BEC990 = func_005BD3A6(0, 0, D_00B5666C);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    battlePacketPointer = AddScreenColour(0, 0, coldWaveScreenBlue);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 < 16) {
-            D_00B5666C += 15;
+        if (task->frame < 16) {
+            coldWaveScreenBlue += 15;
         }
-        if (local_4i->f02 > 16) {
-            D_00B5666C -= 15;
+        if (task->frame > 16) {
+            coldWaveScreenBlue -= 15;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 32) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 32) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00535144 ff7 func_00535144 */
-void func_00535144(void)
+/* WHAT IT DOES: Draws the ball of cold with its light in the middle and shakes the camera.
+ * HOW: The ball grows by a quarter of its size on every frame. Its outer shell, one of ten
+ *      inner shells in turn, and a sprite of light are drawn in the same place. The point the
+ *      camera looks at jumps up and down by 32. The light goes down after frame 14; ends on
+ *      frame 30.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00535144 ff7 DrawColdWaveBall */
+void DrawColdWaveBall(void)
 {
-    s16 local_4Cj[2];
-    s16 local_48e;
-    int local_44c[4];
-    int local_34c[2];
-    int local_2Cd[2];
-    S_00535144_m24 *local_24o;
-    int local_20m[8];
+    s16 turnAngles[2];
+    s16 angleZ;
+    int modelMatrix[4];
+    int shift[2];
+    int shiftZ[2];
+    EffectTask *theSelf;
+    int screenMatrix[8];
 
-    local_24o = (S_00535144_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008987A0 = func_00688985(18, D_00B56670);
-    D_008987A4 = func_00688945(18, D_00B56670);
-    local_48e = 0;
-    local_4Cj[0] = local_48e;
-    local_4Cj[1] = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_4Cj, (S_00663133_8 *)(int)local_44c);
-    D_00B56660 = local_24o->f02 * 0x400;
-    D_00B5665C = D_00B56660;
-    D_00B56658 = D_00B5665C;
-    func_00662E50((S_005D2B8F_C *)(int)local_44c, (P_00A97BB4 *)&D_00B56658);
-    *(int *)((char *)local_34c + 2) = local_24o->f04;
-    *(int *)((char *)local_34c + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cd + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44c, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_00898768 = func_00688905(1, D_00B56670);
-    D_0089876C = 168;
-    D_00898772 = 0x1000 - D_00B56668 * 128;
-    D_00B56630 = func_005D1B14((S_005D1B14_8 *)&D_00898768, D_00BD27D8 + 112, 12, D_00B56630);
-    D_00898768 = func_00688905(D_00898778[local_24o->f02 % 10], D_00B56670);
-    D_0089876C = 40;
-    D_00898772 = D_00B56668 * 8;
-    D_00B56630 = func_005D1B14((S_005D1B14_8 *)&D_00898768, D_00BD27D8 + 112, 12, D_00B56630);
-    func_005D2AB4((P_009E5084 *)((int)local_24o + 4), 0x2000, 0);
-    D_008987AA = D_00B56668 * 8;
-    D_008987A9 = D_008987AA;
-    D_008987A8 = D_008987A9;
-    D_00B56630 = func_005D1F6B((S_005D1F6B_8 *)&D_008987A0, D_00BD27D8 + 112, 12, D_00B56630);
-    if (D_00DB2454) {
+    theSelf = &effectTasks[currentEffectTask];
+    coldWaveLightAnimation = GetSecondOfSet(18, coldWaveSet);
+    coldWaveLightTexture = GetSpriteOfSet(18, coldWaveSet);
+    angleZ = 0;
+    turnAngles[0] = angleZ;
+    turnAngles[1] = 0;
+    PsxRotMatrix((EffectScratchVector *)turnAngles, (PsxTurnMatrix *)modelMatrix);
+    coldWaveBallScaleZ = theSelf->frame * 0x400;
+    coldWaveBallScaleY = coldWaveBallScaleZ;
+    coldWaveBallScaleX = coldWaveBallScaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&coldWaveBallScaleX);
+    *(int *)((char *)shift + 2) = theSelf->x;
+    *(int *)((char *)shift + 6) = theSelf->y;
+    *(int *)((char *)shiftZ + 2) = theSelf->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    coldWaveShellModel = GetDrawingOfSet(1, coldWaveSet);
+    coldWaveShellFlags = 168;
+    coldWaveShellFade = 0x1000 - coldWaveBallLight * 128;
+    coldWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&coldWaveShellModel, battleOrderingTable + 112, 12, coldWavePacketPointer);
+    coldWaveShellModel = GetDrawingOfSet(coldWaveInnerModels[theSelf->frame % 10], coldWaveSet);
+    coldWaveShellFlags = 40;
+    coldWaveShellFade = coldWaveBallLight * 8;
+    coldWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&coldWaveShellModel, battleOrderingTable + 112, 12, coldWavePacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)((int)theSelf + 4), 0x2000, 0);
+    coldWaveLightBlue = coldWaveBallLight * 8;
+    coldWaveLightGreen = coldWaveLightBlue;
+    coldWaveLightRed = coldWaveLightGreen;
+    coldWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&coldWaveLightAnimation, battleOrderingTable + 112, 12, coldWavePacketPointer);
+    if (battlePaused) {
     } else {
-        D_00BEC852 += 32 - local_24o->f02 % 2 * 64;
-        if (local_24o->f02 > 14) {
-            D_00B56668--;
+        cameraTargetY += 32 - theSelf->frame % 2 * 64;
+        if (theSelf->frame > 14) {
+            coldWaveBallLight--;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 30) {
-            local_24o->f00 = 0xffff;
+        theSelf->frame++;
+        if (theSelf->frame == 30) {
+            theSelf->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005353D3 ff7 func_005353D3 */
-void func_005353D3(void)
+/* WHAT IT DOES: Draws the ring and the shadow of the cold wave and throws up dust, stones and
+ *      fragments along its edge.
+ * HOW: The ring turns and grows at the height of the ball, the shadow lies flat on the ground;
+ *      both fade. On every frame one fragment, one stone and four puffs of dust start at random
+ *      places of a circle that grows by 240 a frame. The fragment is started outside the loop,
+ *      so its two rounds set the same one. Ends on frame 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005353D3 ff7 DrawColdWaveGroundRing */
+void DrawColdWaveGroundRing(void)
 {
-    int unused_60d;
-    s16 local_5Cj[2];
-    s16 local_58h;
-    int local_54f[4];
-    int local_44c[2];
-    int local_3Ch[2];
-    S_005353D3_m34 *local_34c;
-    s16 local_30p;
-    S_005353D3_m2C *local_2Cd;
-    int local_28o[8];
-    s16 local_8h;
-    s16 local_4i;
+    int ownUnused;
+    s16 turnAngles[2];
+    s16 angleZ;
+    int modelMatrix[4];
+    int shift[2];
+    int shiftZ[2];
+    ShownEffectTask *newPiece;
+    s16 theI;
+    EffectTask *theSelf;
+    int screenMatrix[8];
+    s16 curEdgeRadius;
+    s16 oneAngle;
 
-    local_2Cd = (S_005353D3_m2C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008987F0 = func_00688905(0, D_00B56670);
-    D_00898800 = func_00688985(19, D_00B56670);
-    D_00898804 = func_00688945(19, D_00B56670);
-    local_5Cj[0] = 0;
-    local_5Cj[1] = local_2Cd->f02 * 64;
-    local_58h = 0;
-    func_00662598((P_009E5084 *)(int)local_5Cj, (S_005D2B8F_C *)(int)local_54f);
-    D_00B56650 = local_2Cd->f02 * 0x7d0;
-    D_00B5664C = D_00B56650;
-    D_00B56648 = D_00B5664C;
-    func_00662E50((S_005D2B8F_C *)(int)local_54f, (P_00A97BB4 *)&D_00B56648);
-    *(int *)((char *)local_44c + 2) = local_2Cd->f04;
-    *(int *)((char *)local_44c + 6) = local_2Cd->f06;
-    *(int *)((char *)local_3Ch + 2) = local_2Cd->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54f, (S_00660E0B_8 *)(int)local_28o);
-    func_00663133((S_00663133_8 *)(int)local_28o);
-    func_006631C7((S_00660E0B_8 *)(int)local_28o);
-    D_008987FA = 128 - local_2Cd->f02 * 6;
-    D_00B56630 = func_005D1B14((S_005D1B14_8 *)&D_008987F0, D_00BD27D8 + 112, 12, D_00B56630);
-    local_5Cj[1] = 0;
-    local_58h = local_5Cj[1];
-    local_5Cj[0] = 0x400;
-    func_0066239E((P_00B3F1F0 *)(int)local_5Cj, (S_00663133_8 *)(int)local_54f);
-    D_00B56650 = local_2Cd->f02 * 800;
-    D_00B5664C = D_00B56650;
-    D_00B56648 = D_00B5664C;
-    func_00662E50((S_005D2B8F_C *)(int)local_54f, (P_00A97BB4 *)&D_00B56648);
-    *(int *)((char *)local_44c + 2) = local_2Cd->f04;
-    *(int *)((char *)local_44c + 6) = 0;
-    *(int *)((char *)local_3Ch + 2) = local_2Cd->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54f, (S_00660E0B_8 *)(int)local_28o);
-    func_00663133((S_00663133_8 *)(int)local_28o);
-    func_006631C7((S_00660E0B_8 *)(int)local_28o);
-    D_0089880A = 128 - local_2Cd->f02 * 6;
-    D_00898809 = D_0089880A;
-    D_00898808 = D_00898809;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_00898800, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    theSelf = &effectTasks[currentEffectTask];
+    coldWaveRingModel = GetDrawingOfSet(0, coldWaveSet);
+    coldWaveShadowAnimation = GetSecondOfSet(19, coldWaveSet);
+    coldWaveShadowTexture = GetSpriteOfSet(19, coldWaveSet);
+    turnAngles[0] = 0;
+    turnAngles[1] = theSelf->frame * 64;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)modelMatrix);
+    coldWaveRingScaleZ = theSelf->frame * 0x7d0;
+    coldWaveRingScaleY = coldWaveRingScaleZ;
+    coldWaveRingScaleX = coldWaveRingScaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&coldWaveRingScaleX);
+    *(int *)((char *)shift + 2) = theSelf->x;
+    *(int *)((char *)shift + 6) = theSelf->y;
+    *(int *)((char *)shiftZ + 2) = theSelf->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    coldWaveRingFade = 128 - theSelf->frame * 6;
+    coldWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&coldWaveRingModel, battleOrderingTable + 112, 12, coldWavePacketPointer);
+    turnAngles[1] = 0;
+    angleZ = turnAngles[1];
+    turnAngles[0] = 0x400;
+    PsxRotMatrix((EffectScratchVector *)turnAngles, (PsxTurnMatrix *)modelMatrix);
+    coldWaveRingScaleZ = theSelf->frame * 800;
+    coldWaveRingScaleY = coldWaveRingScaleZ;
+    coldWaveRingScaleX = coldWaveRingScaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&coldWaveRingScaleX);
+    *(int *)((char *)shift + 2) = theSelf->x;
+    *(int *)((char *)shift + 6) = 0;
+    *(int *)((char *)shiftZ + 2) = theSelf->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    coldWaveShadowBlue = 128 - theSelf->frame * 6;
+    coldWaveShadowGreen = coldWaveShadowBlue;
+    coldWaveShadowRed = coldWaveShadowGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&coldWaveShadowAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_8h = local_2Cd->f02 * 240;
-        local_34c = (S_005353D3_m34 *)(func_005BEBC0((int)func_00535A98) * 32 + (int)&D_00BECDC8[0].f00);
-        for (local_30p = 0; local_30p < 2; local_30p++) {
-            local_4i = rand() % 0x1000;
-            local_34c->f04 = func_00661FBD(local_4i) * local_8h >> 12;
-            local_34c->f08 = func_00661FF8(local_4i) * local_8h >> 12;
-            local_34c->f06 = 0;
-            local_34c->f16 = rand() % 16;
+        curEdgeRadius = theSelf->frame * 240;
+        newPiece = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawColdWaveFragment)];
+        for (theI = 0; theI < 2; theI++) {
+            oneAngle = rand() % 0x1000;
+            newPiece->x = PsxCos(oneAngle) * curEdgeRadius >> 12;
+            newPiece->z = PsxSin(oneAngle) * curEdgeRadius >> 12;
+            newPiece->y = 0;
+            newPiece->stepC = rand() % 16;
         }
-        local_34c = (S_005353D3_m34 *)(func_005BEBC0((int)func_00535921) * 32 + (int)&D_00BECDC8[0].f00);
-        local_4i = rand() % 0x1000;
-        local_34c->f04 = func_00661FBD(local_4i) * local_8h >> 12;
-        local_34c->f08 = func_00661FF8(local_4i) * local_8h >> 12;
-        local_34c->f06 = 0;
-        local_34c->f16 = rand() % 4;
-        local_34c->f14 = rand() % 0x1000;
-        for (local_30p = 0; local_30p < 4; local_30p++) {
-            local_34c = (S_005353D3_m34 *)(func_005BEBC0((int)func_00535850) * 32 + (int)&D_00BECDC8[0].f00);
-            local_4i = rand() % 0x1000;
-            local_34c->f04 = func_00661FBD(local_4i) * local_8h >> 12;
-            local_34c->f08 = func_00661FF8(local_4i) * local_8h >> 12;
-            local_34c->f06 = 0;
+        newPiece = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawColdWaveStone)];
+        oneAngle = rand() % 0x1000;
+        newPiece->x = PsxCos(oneAngle) * curEdgeRadius >> 12;
+        newPiece->z = PsxSin(oneAngle) * curEdgeRadius >> 12;
+        newPiece->y = 0;
+        newPiece->stepC = rand() % 4;
+        newPiece->valueC = rand() % 0x1000;
+        for (theI = 0; theI < 4; theI++) {
+            newPiece = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawColdWaveDust)];
+            oneAngle = rand() % 0x1000;
+            newPiece->x = PsxCos(oneAngle) * curEdgeRadius >> 12;
+            newPiece->z = PsxSin(oneAngle) * curEdgeRadius >> 12;
+            newPiece->y = 0;
         }
-        local_2Cd->f02++;
-        if (local_2Cd->f02 == 20) {
-            local_2Cd->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x00535850 ff7 func_00535850 */
-void func_00535850(void)
-{
-    S_00535850_m4 *local_4i;
-
-    local_4i = (S_00535850_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008987B0 = func_00688985(17, D_00B56670);
-    D_008987B4 = func_00428470(1, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_008987BC = local_4i->f02;
-    D_00B56630 = func_005D1F6B((S_005D1F6B_8 *)&D_008987B0, D_00BD27D8 + 112, 12, D_00B56630);
-    if (!D_00DB2454 && D_008987B0) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_008987B0->f00->f04) {
-            local_4i->f00 = 0xffff;
+        theSelf->frame++;
+        if (theSelf->frame == 20) {
+            theSelf->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00535921 ff7 func_00535921 */
-void func_00535921(void)
+/* WHAT IT DOES: Draws one puff of dust thrown up by the cold wave.
+ * HOW: Shows the sprite once with a shared texture of the battle; the task ends after its last
+ *      frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00535850 ff7 DrawColdWaveDust */
+void DrawColdWaveDust(void)
 {
-    s16 local_4Cj[2];
-    s16 local_48e;
-    int local_44c[4];
-    int local_34c[2];
-    int local_2Cd[2];
-    S_00535921_m24 *local_24o;
-    int local_20m[8];
+    EffectTask *task;
 
-    local_24o = (S_00535921_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4Cj[1] = 0;
-    local_4Cj[0] = local_4Cj[1];
-    local_48e = local_24o->f14;
-    func_0066239E((P_00B3F1F0 *)(int)local_4Cj, (S_00663133_8 *)(int)local_44c);
-    D_00B56640 = 0x1000;
-    D_00B5663C = D_00B56640;
-    D_00B56638 = D_00B5663C;
-    func_00662E50((S_005D2B8F_C *)(int)local_44c, (P_00A97BB4 *)&D_00B56638);
-    *(int *)((char *)local_34c + 2) = local_24o->f04;
-    *(int *)((char *)local_34c + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cd + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44c, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_008987CA = 128 - local_24o->f02 * 8;
-    D_008987C0 = func_00688905(D_008987D0[local_24o->f16], D_00B56670);
-    D_00B56630 = func_005D1B14((S_005D1B14_8 *)&D_008987C0, D_00BD27D8 + 112, 12, D_00B56630);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    coldWaveDustAnimation = GetSecondOfSet(17, coldWaveSet);
+    coldWaveDustTexture = GetBattleTexture(1, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    coldWaveDustFrame = task->frame;
+    coldWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&coldWaveDustAnimation, battleOrderingTable + 112, 12, coldWavePacketPointer);
+    if (!battlePaused && coldWaveDustAnimation) {
+        task->frame++;
+        if (task->frame >= coldWaveDustAnimation->kind->frameCount) {
+            task->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws one stone thrown up by the cold wave.
+ * HOW: The stone is one of four models. It rises by 100 a frame, rolls, and fades until it is
+ *      gone after 15 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00535921 ff7 DrawColdWaveStone */
+void DrawColdWaveStone(void)
+{
+    s16 turnAngles[2];
+    s16 angleZ;
+    int modelMatrix[4];
+    int shift[2];
+    int shiftZ[2];
+    ShownEffectTask *theSelf;
+    int screenMatrix[8];
+
+    theSelf = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    turnAngles[1] = 0;
+    turnAngles[0] = turnAngles[1];
+    angleZ = theSelf->valueC;
+    PsxRotMatrix((EffectScratchVector *)turnAngles, (PsxTurnMatrix *)modelMatrix);
+    coldWaveStoneScaleZ = 0x1000;
+    coldWaveStoneScaleY = coldWaveStoneScaleZ;
+    coldWaveStoneScaleX = coldWaveStoneScaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&coldWaveStoneScaleX);
+    *(int *)((char *)shift + 2) = theSelf->x;
+    *(int *)((char *)shift + 6) = theSelf->y;
+    *(int *)((char *)shiftZ + 2) = theSelf->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    coldWaveStoneFade = 128 - theSelf->frame * 8;
+    coldWaveStoneModel = GetDrawingOfSet(coldWaveStoneModels[theSelf->stepC], coldWaveSet);
+    coldWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&coldWaveStoneModel, battleOrderingTable + 112, 12, coldWavePacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f06 -= 100;
-        local_24o->f14 += 256;
-        local_24o->f02++;
-        if (local_24o->f02 == 15) {
-            local_24o->f00 = 0xffff;
+        theSelf->y -= 100;
+        theSelf->valueC += 256;
+        theSelf->frame++;
+        if (theSelf->frame == 15) {
+            theSelf->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00535A98 ff7 func_00535A98 */
-void func_00535A98(void)
+/* WHAT IT DOES: Draws one small fragment thrown up by the cold wave.
+ * HOW: Keeps to one frame of the sprite, rises by 300 a frame and fades until it is gone after
+ *      15 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00535A98 ff7 DrawColdWaveFragment */
+void DrawColdWaveFragment(void)
 {
-    S_00535A98_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_00535A98_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008987E0 = func_00688985(16, D_00B56670);
-    D_008987E4 = func_00688945(16, D_00B56670);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_008987EC = local_4i->f16;
-    D_008987EA = 128 - local_4i->f02 * 8;
-    D_008987E9 = D_008987EA;
-    D_008987E8 = D_008987E9;
-    D_00B56630 = func_005D1F6B((S_005D1F6B_8 *)&D_008987E0, D_00BD27D8 + 112, 12, D_00B56630);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    coldWaveFragmentAnimation = GetSecondOfSet(16, coldWaveSet);
+    coldWaveFragmentTexture = GetSpriteOfSet(16, coldWaveSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    coldWaveFragmentFrame = task->stepC;
+    coldWaveFragmentBlue = 128 - task->frame * 8;
+    coldWaveFragmentGreen = coldWaveFragmentBlue;
+    coldWaveFragmentRed = coldWaveFragmentGreen;
+    coldWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&coldWaveFragmentAnimation, battleOrderingTable + 112, 12, coldWavePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f06 -= 300;
-        local_4i->f02++;
-        if (local_4i->f02 == 15) {
-            local_4i->f00 = 0xffff;
+        task->y -= 300;
+        task->frame++;
+        if (task->frame == 15) {
+            task->state = 0xffff;
         }
     }
 }

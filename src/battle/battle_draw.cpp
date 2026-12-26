@@ -1,2717 +1,3210 @@
 #include "game.h"
 
-/* @draft 0x00429A30 ff7 func_00429A30 */
+/* WHAT IT DOES: Brings the first battle onto the screen, one step in each frame.
+ * HOW: First it restores the tables of the party's places from their copies, makes the 3D
+ *      state, reads the formation, loads the stage and starts the shaded bands. Then it waits
+ *      for the change of screen, opens the battle menu and loads the models of the enemies. The
+ *      enemies fade in and the party's models are loaded. When they are ready the party fades
+ *      in too. The entrance ends when its 61 frames are over.
+ * Entry: nothing.
+ * Exit: nothing; the step and the show state are moved on, and the end is marked. */
+/* @implements 0x00429A30 ff7 RunBattleEntrance */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00429A30(void)
+void RunBattleEntrance(void)
 {
-    int local_4i;
+    int enemy;
 
-    switch ((u32)D_0099F7B8) {
+    switch ((u32)entranceStep) {
     case 0:
-        memcpy((char *)&D_007B8298[0].f00, D_007B81F0, 162);
-        memcpy((char *)&D_007B83B0[0].f00, D_007B8340, 108);
-        memcpy((char *)&D_007B8458[0].f00, D_007B8420, 54);
-        memcpy((char *)&D_007B84B8[0].f00, D_007B8490, 36);
-        FUN_0041f9e0();
-        D_0099F688 = func_00428A82();
-        D_00BD27D8 = (int)D_00BE4660;
-        D_00BE37D0 = 0;
-        D_00BE3EF8 = D_00BE37D0;
-        D_00BF762C = 512;
-        func_0042A057();
-        func_0042AB01();
-        D_00BE40D8 = 0;
-        D_00BE3F00 = D_00BE40D8;
-        D_00BE3EFC = D_00BE3F00;
-        func_00429FDA();
-        func_0042A69D();
-        func_00430A17();
-        func_005BED02((int)func_005BCF0D);
-        func_0042D778();
-        D_0099F7B8 = 1;
+        memcpy(&partyPlaces[0].placeX, (const void *)partyPlacesOriginal, 162);
+        memcpy(&pairPlaces[0].placeX, (const void *)pairPlacesOriginal, 108);
+        memcpy(&partyTurns[0].turn, (const void *)partyTurnsOriginal, 54);
+        memcpy(&pairTurns[0].turn, (const void *)pairTurnsOriginal, 36);
+        ClearAnimationHolds();
+        battleResources = CreateBattle3d();
+        battleOrderingTable = (int)battleDrawBufferFirst;
+        drawBufferStart = 0;
+        drawBufferIndex = drawBufferStart;
+        battleViewDistance = 512;
+        LoadStageAndCameras();
+        SetupStageMatrices();
+        battleMenuBackBlue = 0;
+        battleMenuBackGreen = battleMenuBackBlue;
+        battleMenuBackRed = battleMenuBackGreen;
+        SetBattleMenuBackground();
+        ResetBattleShow();
+        StartRecordCamera();
+        StartDrawTask((int)CloseScreenBandsTask);
+        DrawBattleShowFrame();
+        entranceStep = 1;
         break;
     case 1:
-        func_0042D778();
-        D_0099F7B8 = 2;
+        DrawBattleShowFrame();
+        entranceStep = 2;
         break;
     case 2:
-        if (D_00CB1ED8) {
+        if (screenChangeStep) {
             return;
         }
-        func_0042A021();
-        D_0099F7B8 = 3;
+        OpenBattleMenuAtStart();
+        entranceStep = 3;
     case 3:
-        switch ((u32)D_00BEE4AC) {
+        switch ((u32)battleShowState) {
         case 0:
-            D_00BEE7A4 = 61;
-            func_0042A0ED();
-            func_0042D778();
-            D_00BEE4AC = 1;
+            entranceFramesLeft = 61;
+            LoadEnemyModels();
+            DrawBattleShowFrame();
+            battleShowState = 1;
             break;
         case 1:
-            func_0042D778();
-            if (D_00BE36F0 == D_00BE449C && !D_00BE40E0) {
-                func_0042A3CC();
-                func_0042B842();
-                D_00BEE4AC = 6;
+            DrawBattleShowFrame();
+            if (enemyKindCount == battleModelsReady && !effectLoadRunning) {
+                StartLoadingPartyModels();
+                PlaceEnemyActorsAtStart();
+                battleShowState = 6;
             }
             break;
         case 6:
-            func_0042D778();
-            func_0042A540();
-            for (local_4i = 4; local_4i < D_00BE3700 + 4; local_4i++) {
-                D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E | 4;
+            DrawBattleShowFrame();
+            PrepareEnemyActors();
+            for (enemy = 4; enemy < enemyCount + 4; enemy++) {
+                battleActorStates[enemy].requestFlags = battleActorStates[enemy].requestFlags | 4;
             }
-            D_00BEE4AC = 2;
+            battleShowState = 2;
             break;
         case 2:
-            func_0042D778();
-            if (D_00BE449C == 3 && !D_00BE40E0) {
-                func_0042A62F();
-                D_00BD2828[0].f3E = D_00BD2828[0].f3E | 4;
-                D_00BD4352 = D_00BD4352 | 4;
-                D_00BD5E3E = D_00BD5E3E | 4;
-                D_00BEE4AC = 3;
+            DrawBattleShowFrame();
+            if (battleModelsReady == 3 && !effectLoadRunning) {
+                PreparePartyActors();
+                battleActorStates[0].requestFlags = battleActorStates[0].requestFlags | 4;
+                secondActorChangeFlags = secondActorChangeFlags | 4;
+                thirdActorChangeFlags = thirdActorChangeFlags | 4;
+                battleShowState = 3;
             }
             break;
         case 3:
-            func_0042D778();
-            if (!D_00BEE7A4) {
-                D_00BEE4AC = 4;
-                D_0099E208 = 1;
-                D_0099F7B8 = 0;
+            DrawBattleShowFrame();
+            if (!entranceFramesLeft) {
+                battleShowState = 4;
+                entranceDone = 1;
+                entranceStep = 0;
             }
             break;
         default:
-            D_0099E208 = 1;
-            D_0099F7B8 = 0;
+            entranceDone = 1;
+            entranceStep = 0;
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00429CFA ff7 func_00429CFA */
-void func_00429CFA(void)
+/* WHAT IT DOES: Brings the next battle of a row onto the screen while the party stays.
+ * HOW: Takes the old enemies off, reads the new formation and starts camera movement 84. It
+ *      waits until no enemy has a size of its own any more and puts the enemy slots back at
+ *      their places. Then it loads the new enemies and lets them fade in. The entrance ends
+ *      when its 30 frames are over.
+ * Entry: nothing.
+ * Exit: nothing; the step and the show state are moved on, and the end is marked. */
+/* @implements 0x00429CFA ff7 RunNextBattleEntrance */
+void RunNextBattleEntrance(void)
 {
-    int local_4i;
+    int enemy;
 
-    switch ((u32)D_0099F7BC) {
+    switch ((u32)nextEntranceStep) {
     case 0:
-        D_00BEE4AC = 5;
-        for (local_4i = 4; local_4i < 10; local_4i++) {
-            D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 | 0x40;
-            D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 & ~0x80;
+        battleShowState = 5;
+        for (enemy = 4; enemy < 10; enemy++) {
+            battleActorStates[enemy].displayFlags = battleActorStates[enemy].displayFlags | 0x40;
+            battleActorStates[enemy].displayFlags = battleActorStates[enemy].displayFlags & ~0x80;
         }
-        func_006C4A1E();
-        func_0042A7D9();
-        D_0099C420[D_00BE40E8].f08 = 0xfffe;
-        D_00BE37CC = 84;
-        func_00430A17();
-        D_00BE44B4 = 0;
-        D_00BEE4A8 = D_00BE44B4;
-        D_00BE3814 = D_00BEE4A8;
-        D_0099F7C0 = 1;
-        D_0099F7BC = 1;
+        CancelBattlePause();
+        ReadBattleFormation();
+        animRecords[animRecordPlace].camera = 0xfffe;
+        openingMovement = 84;
+        StartRecordCamera();
+        victoryShown = 0;
+        escapeShown = victoryShown;
+        defeatShown = escapeShown;
+        oldEnemiesLeft = 1;
+        nextEntranceStep = 1;
     case 1:
-        if (D_0099F7C0) {
-            D_0099F7C0 = 1;
-            if (!(D_00BE3C4C & 0x20) && (!(D_00BE3CC0 & 0x20) && (!(D_00BE3D34 & 0x20) && (!(D_00BE3DA8 & 0x20) && (!(D_00BE3E1C & 0x20) && !(D_00BE3E90 & 0x20)))))) {
-                D_0099F7C0 = 0;
+        if (oldEnemiesLeft) {
+            oldEnemiesLeft = 1;
+            if (!(firstEnemyVisualFlags & 0x20) && (!(secondEnemyVisualFlags & 0x20) && (!(thirdEnemyVisualFlags & 0x20) && (!(fourthEnemyVisualFlags & 0x20) && (!(fifthEnemyVisualFlags & 0x20) && !(sixthEnemyVisualFlags & 0x20)))))) {
+                oldEnemiesLeft = 0;
             }
-            func_0042D778();
+            DrawBattleShowFrame();
             break;
         }
-        D_0099F7BC = 2;
+        nextEntranceStep = 2;
     case 2:
-        for (local_4i = 4; local_4i < 10; local_4i++) {
-            func_0042C017(local_4i);
+        for (enemy = 4; enemy < 10; enemy++) {
+            ResetActorPlace(enemy);
         }
-        D_00BEE4AC = 7;
-        D_0099F7BC = 3;
+        battleShowState = 7;
+        nextEntranceStep = 3;
     case 3:
-        switch ((u32)D_00BEE4AC) {
+        switch ((u32)battleShowState) {
         case 7:
-            D_00BEE7A4 = 30;
-            func_0042A0ED();
-            func_0042D778();
-            D_00BEE4AC = 8;
+            entranceFramesLeft = 30;
+            LoadEnemyModels();
+            DrawBattleShowFrame();
+            battleShowState = 8;
             break;
         case 8:
-            func_0042D778();
-            if (D_00BE36F0 == D_00BE449C && !D_00BE40E0) {
-                func_0042B842();
-                D_00BEE4AC = 9;
+            DrawBattleShowFrame();
+            if (enemyKindCount == battleModelsReady && !effectLoadRunning) {
+                PlaceEnemyActorsAtStart();
+                battleShowState = 9;
             }
             break;
         case 9:
-            func_0042D778();
-            func_0042A540();
-            for (local_4i = 4; local_4i < D_00BE3700 + 4; local_4i++) {
-                D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E | 4;
+            DrawBattleShowFrame();
+            PrepareEnemyActors();
+            for (enemy = 4; enemy < enemyCount + 4; enemy++) {
+                battleActorStates[enemy].requestFlags = battleActorStates[enemy].requestFlags | 4;
             }
-            D_00BEE4AC = 10;
+            battleShowState = 10;
             break;
         case 10:
-            func_0042D778();
-            if (!D_00BEE7A4) {
-                D_00BEE4AC = 4;
-                D_0099F7BC = 0;
-                D_0099E208 = 1;
+            DrawBattleShowFrame();
+            if (!entranceFramesLeft) {
+                battleShowState = 4;
+                nextEntranceStep = 0;
+                entranceDone = 1;
             }
             break;
         default:
-            D_0099F7BC = 0;
-            D_0099E208 = 1;
+            nextEntranceStep = 0;
+            entranceDone = 1;
         }
     }
 }
 
-/* @draft 0x00429FDA ff7 func_00429FDA */
-void func_00429FDA(void)
+/* WHAT IT DOES: Hands the size and the background colour of the battle screen to the menu.
+ * HOW: Passes 320 by 240, the view distance and three colour bytes. The routine it calls does
+ *      nothing with them.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00429FDA ff7 SetBattleMenuBackground */
+void SetBattleMenuBackground(void)
 {
-    S_0042E49E_m4 *local_4i;
+    BattleStageHeader *stageHeader;
 
-    local_4i = func_00428D3E((int *)D_0099F688);
-    func_006C4BC8(320, 240, D_00BF762C, D_00BE3EFC, D_00BE3F00, D_00BE40D8);
+    stageHeader = GetStageHeader((int *)battleResources);
+    SetBattleMenuScreen(320, 240, battleViewDistance, battleMenuBackRed, battleMenuBackGreen, battleMenuBackBlue);
 }
 
-/* @draft 0x0042A021 ff7 func_0042A021 */
-void func_0042A021(void)
+/* WHAT IT DOES: Opens the battle menu when the battle screen is there.
+ * HOW: Sets the rate of the menu to 4, resets the menu, asks for its first window and notes
+ *      that the battle is shown.
+ * Entry: nothing.
+ * Exit: nothing; the menu is ready and the change of screen has reached step 2. */
+/* @implements 0x0042A021 ff7 OpenBattleMenuAtStart */
+void OpenBattleMenuAtStart(void)
 {
-    D_00BF761C = 4;
-    func_006C49D1(D_00BF761C);
-    func_006D18D6();
-    func_006C6CB9(-1, -1, 0);
-    D_00CB1ED8 = 2;
+    battleMenuRate = 4;
+    SetBattleMenuRate(battleMenuRate);
+    InitBattleMenu();
+    OpenBattleWindow(-1, -1, 0);
+    screenChangeStep = 2;
 }
 
-/* @draft 0x0042A057 ff7 func_0042A057 */
-void func_0042A057(void)
+/* WHAT IT DOES: Loads the stage of the battle and the camera scripts for the way the two sides
+ *      stand.
+ * HOW: Reads the formation first. The camera file is one of three, chosen by the formation. It
+ *      is read from the folder of the battle data.
+ * Entry: nothing.
+ * Exit: nothing; the camera file and the stage are in memory. */
+/* @implements 0x0042A057 ff7 LoadStageAndCameras */
+void LoadStageAndCameras(void)
 {
-    S_00428FFC_mC *local_D4n;
-    int local_D0h[51];
-    int local_4i;
+    int stageNumber;
+    int oldFolder[51];
+    int sceneNumber;
 
-    local_4i = D_00DAAB70;
-    func_0042A7D9();
-    func_005DFD78((int *)(int)local_D0h);
-    func_00414E90((S_00428FFC_mC *)D_007B8528[D_00BEE790], 0, 0, (int *)&D_00992A6C, 0);
-    func_005DFDC1((int *)(int)local_D0h);
-    local_D4n = (S_00428FFC_mC *)D_00999E00;
-    func_00428D67(0, local_D4n, (int *)D_0099F688);
+    sceneNumber = battleSceneNumber;
+    ReadBattleFormation();
+    EnterBattleDataDir(oldFolder);
+    LoadFilePart((void *)cameraFileNames[shownFormation], 0, 0, (int *)&battleCameraFile, 0);
+    LeaveBattleDataDir(oldFolder);
+    stageNumber = (int)((void *)battleSetup);
+    LoadBattleStage(0, stageNumber, (int *)battleResources);
 }
 
-/* @draft 0x0042A0DB ff7 func_0042A0DB */
-int func_0042A0DB(int arg0)
+/* WHAT IT DOES: Gives the number of the enemy that belongs to one of the loaded enemy models.
+ * HOW: Takes 20 off the kept model number, since the models of the party come first.
+ * Entry: which of the three kinds of enemies.
+ * Exit: the number of the enemy. */
+/* @implements 0x0042A0DB ff7 GetEnemyModelNumber */
+int GetEnemyModelNumber(int enemyKind)
 {
-    return D_00BE36F4[arg0] - 20;
+    return enemyModelNumbers[enemyKind] - 20;
 }
 
-/* @draft 0x0042A0ED ff7 func_0042A0ED */
-void func_0042A0ED(void)
+/* WHAT IT DOES: Loads the models of all kinds of enemies in the formation.
+ * HOW: Frees the old model of each kind and takes it from the actors that used it before it
+ *      loads the new one.
+ * Entry: nothing.
+ * Exit: nothing; the enemy models are in the list of loaded models. */
+/* @implements 0x0042A0ED ff7 LoadEnemyModels */
+void LoadEnemyModels(void)
 {
-    int local_CCc;
-    S_00673C7E_8 *local_C8m;
-    int local_C4l;
-    int local_C0k[17];
-    S_00428FFC_mC *local_7Cc;
-    S_005DFD30_8 *local_78m;
-    int local_74l[29];
+    int actor;
+    GraphicsLoadOptions *loadOptions;
+    int enemyKind;
+    int modelOptionData[17];
+    int ownModel;
+    ModelLoadOptions *options;
+    int ownLoadOptionData[29];
 
-    local_78m = (S_005DFD30_8 *)(int)local_C0k;
-    local_C8m = (S_00673C7E_8 *)(int)local_74l;
-    func_005DFD30(local_78m);
-    func_00673C7E(local_C8m);
-    for (local_C4l = 0; local_C4l < D_00BE36F0; local_C4l++) {
-        for (local_CCc = 4; local_CCc < 10; local_CCc++) {
-            if (D_00BEC974[local_C4l] == D_00BD2828[local_CCc].fBA8) {
-                D_00BD2828[local_CCc].fBA8 = 0;
+    options = (ModelLoadOptions *)modelOptionData;
+    loadOptions = (GraphicsLoadOptions *)ownLoadOptionData;
+    InitModelOptions(options);
+    InitLoadOptions(loadOptions);
+    for (enemyKind = 0; enemyKind < enemyKindCount; enemyKind++) {
+        for (actor = 4; actor < 10; actor++) {
+            if (enemyModels[enemyKind] == battleActorStates[actor].model) {
+                battleActorStates[actor].model = 0;
             }
         }
-        local_7Cc = (S_00428FFC_mC *)D_00BEC974[local_C4l];
-        if (local_7Cc) {
-            func_005E0170((int *)local_7Cc);
-            D_00BEC974[local_C4l] = 0;
+        ownModel = enemyModels[enemyKind];
+        if (ownModel) {
+            FreeBattleModel((int *)ownModel);
+            enemyModels[enemyKind] = 0;
         }
-        local_7Cc = func_005E17D8(0, func_0042A0DB(local_C4l), local_78m, local_C8m);
-        if (local_7Cc) {
-            D_00BEC974[local_C4l] = (int)local_7Cc;
+        ownModel = LoadEnemyModel(0, GetEnemyModelNumber(enemyKind), options, loadOptions);
+        if (ownModel) {
+            enemyModels[enemyKind] = ownModel;
         }
     }
-    FUN_0042798E();
-    func_0042A232();
+    CheckEffectThread();
+    FinishFirstEnemyModel();
 }
 
-/* @draft 0x0042A232 ff7 func_0042A232 */
-void func_0042A232(void)
+/* WHAT IT DOES: Counts the first enemy model as ready and goes on with the second.
+ * HOW: Goes on only when the formation has more than one kind of enemy.
+ * Entry: nothing.
+ * Exit: nothing; the number of ready models is set. */
+/* @implements 0x0042A232 ff7 FinishFirstEnemyModel */
+void FinishFirstEnemyModel(void)
 {
-    func_0042C156(0);
-    D_00BE449C = 1;
-    if (D_00BE36F0 > 1) {
-        FUN_0042798E();
-        func_0042A25E();
+    VisitEnemiesAfterLoad(0);
+    battleModelsReady = 1;
+    if (enemyKindCount > 1) {
+        CheckEffectThread();
+        FinishSecondEnemyModel();
     }
 }
 
-/* @draft 0x0042A25E ff7 func_0042A25E */
-void func_0042A25E(void)
+/* WHAT IT DOES: Counts the second enemy model as ready and goes on with the third.
+ * HOW: Goes on only when the formation has more than two kinds of enemies.
+ * Entry: nothing.
+ * Exit: nothing; the number of ready models is set. */
+/* @implements 0x0042A25E ff7 FinishSecondEnemyModel */
+void FinishSecondEnemyModel(void)
 {
-    func_0042C156(1);
-    D_00BE449C = 2;
-    if (D_00BE36F0 > 2) {
-        FUN_0042798E();
-        func_0042A28A();
+    VisitEnemiesAfterLoad(1);
+    battleModelsReady = 2;
+    if (enemyKindCount > 2) {
+        CheckEffectThread();
+        FinishThirdEnemyModel();
     }
 }
 
-/* @draft 0x0042A28A ff7 func_0042A28A */
-void func_0042A28A(void)
+/* WHAT IT DOES: Counts the third enemy model as ready.
+ * HOW: Sets the number of ready models to 3.
+ * Entry: nothing.
+ * Exit: nothing; the number of ready models is set. */
+/* @implements 0x0042A28A ff7 FinishThirdEnemyModel */
+void FinishThirdEnemyModel(void)
 {
-    func_0042C156(2);
-    D_00BE449C = 3;
+    VisitEnemiesAfterLoad(2);
+    battleModelsReady = 3;
 }
 
-/* @draft 0x0042A2A0 ff7 func_0042A2A0 */
-S_00428FFC_mC *func_0042A2A0(int arg0, int arg1, int arg2, S_00428FFC_mC *arg3)
+/* WHAT IT DOES: Loads a party model into its place in the list of loaded models.
+ * HOW: Frees the model that was there first. The search for actors that still use it comes
+ *      after the place was emptied, so it only finds actors that have no model.
+ * Entry: 1 for a model without weapons, 1 for a part of the animations only, the place in the
+ *        list, and the name of the file.
+ * Exit: the model, or 0 when it could not be loaded. */
+/* @implements 0x0042A2A0 ff7 ReloadPartyModel */
+int ReloadPartyModel(int withoutWeaponArg, int fewAnimationsArg, int slot, int fileName)
 {
-    int local_C8o;
-    S_00673C7E_8 *local_C4o;
-    int local_C0m[17];
-    S_00428FFC_mC *local_7Cb;
-    S_005DFD30_8 *local_78m;
-    int local_74l[29];
+    int member;
+    GraphicsLoadOptions *loadOptions;
+    int modelOptionData[17];
+    int ownModel;
+    ModelLoadOptions *options;
+    int ownLoadOptionData[29];
 
-    local_7Cb = 0;
-    local_78m = (S_005DFD30_8 *)(int)local_C0m;
-    local_C4o = (S_00673C7E_8 *)(int)local_74l;
-    func_005DFD30(local_78m);
-    func_00673C7E(local_C4o);
-    local_78m->f10 = arg0;
-    local_78m->f14 = arg1;
-    if (D_00BEC968[arg2]) {
-        func_005E0170((int *)D_00BEC968[arg2]);
-        D_00BEC968[arg2] = 0;
-        for (local_C8o = 0; local_C8o < 3; local_C8o++) {
-            if (D_00BEC968[arg2] == D_00BD2828[local_C8o].fBA8) {
-                D_00BD2828[local_C8o].fBA8 = 0;
+    ownModel = 0;
+    options = (ModelLoadOptions *)modelOptionData;
+    loadOptions = (GraphicsLoadOptions *)ownLoadOptionData;
+    InitModelOptions(options);
+    InitLoadOptions(loadOptions);
+    options->withoutWeapon = withoutWeaponArg;
+    options->fewAnimations = fewAnimationsArg;
+    if (loadedModels[slot]) {
+        FreeBattleModel((int *)loadedModels[slot]);
+        loadedModels[slot] = 0;
+        for (member = 0; member < 3; member++) {
+            if (loadedModels[slot] == battleActorStates[member].model) {
+                battleActorStates[member].model = 0;
             }
         }
     }
-    local_7Cb = func_005E1A42(0, arg2, local_78m, local_C4o, arg3);
-    if (local_7Cb) {
-        D_00BEC968[arg2] = (int)local_7Cb;
+    ownModel = LoadPlayerModel(0, slot, options, loadOptions, fileName);
+    if (ownModel) {
+        loadedModels[slot] = ownModel;
     }
-    return local_7Cb;
+    return ownModel;
 }
 
-/* @draft 0x0042A3B1 ff7 func_0042A3B1 */
-void func_0042A3B1(int arg0, int arg1, char *arg2)
+/* WHAT IT DOES: Loads a party model with all its animations.
+ * HOW: Passes its values on.
+ * Entry: 1 for a model without weapons, the place in the list, and the name of the file.
+ * Exit: nothing; the model is in the list. */
+/* @implements 0x0042A3B1 ff7 LoadPartyModel */
+void LoadPartyModel(int withoutWeapon, int slot, char *fileName)
 {
-    func_0042A2A0(arg0, 0, arg1, (S_00428FFC_mC *)arg2);
+    ReloadPartyModel(withoutWeapon, 0, slot, (int)fileName);
 }
 
-/* @draft 0x0042A3CC ff7 func_0042A3CC */
-void func_0042A3CC(void)
+/* WHAT IT DOES: Begins to load the models of the party.
+ * HOW: Chooses the three models and loads the frog first, into place 6.
+ * Entry: nothing.
+ * Exit: nothing; the models are loaded one after the other. */
+/* @implements 0x0042A3CC ff7 StartLoadingPartyModels */
+void StartLoadingPartyModels(void)
 {
-    func_005BE17B();
-    D_00BEC980 = 0;
-    func_0042A3B1(1, 6, "FROG.DAT");
-    FUN_0042798E();
-    func_0042A3FB();
+    ChoosePlayerModels();
+    frogModel = 0;
+    LoadPartyModel(1, 6, "FROG.DAT");
+    CheckEffectThread();
+    GoOnLoadingPartyModels();
 }
 
-/* @draft 0x0042A3FB ff7 func_0042A3FB */
-void func_0042A3FB(void)
+/* WHAT IT DOES: Goes on with the party's own models after the frog.
+ * HOW: Moves the queue of loads on and calls the routine for the first member.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0042A3FB ff7 GoOnLoadingPartyModels */
+void GoOnLoadingPartyModels(void)
 {
-    FUN_0042798E();
-    func_0042A40A();
+    CheckEffectThread();
+    LoadFirstPartyModels();
 }
 
-/* @draft 0x0042A40A ff7 func_0042A40A */
-void func_0042A40A(void)
+/* WHAT IT DOES: Loads the models of the first two party members, in the order of their model
+ *      numbers.
+ * HOW: When there is no second model, number 200, the party is ready at once.
+ * Entry: nothing.
+ * Exit: nothing; the models are in the list, or the number of ready models is 3. */
+/* @implements 0x0042A40A ff7 LoadFirstPartyModels */
+void LoadFirstPartyModels(void)
 {
-    int local_10i;
-    S_00428FFC_mC *local_Cd;
-    int local_8e;
-    S_00428FFC_mC *local_4i;
+    int secondPlace;
+    int secondFile;
+    int first;
+    int thisFirstFile;
 
-    local_8e = 0;
-    local_4i = (S_00428FFC_mC *)D_007B87B8[D_00BE44C0[local_8e].f00];
-    func_0042A3B1(0, D_00BE44C0[local_8e].f02, (char *)local_4i);
-    func_0042C18B(D_00BE44C0[0].f02);
-    if (D_00BE44C4[0].f00 != 200) {
-        FUN_0042798E();
-        local_10i = 1;
-        local_Cd = (S_00428FFC_mC *)D_007B87B8[D_00BE44C0[local_10i].f00];
-        func_0042A3B1(0, D_00BE44C0[local_10i].f02, (char *)local_Cd);
-        func_0042A4B2();
+    first = 0;
+    thisFirstFile = playerModelFiles[playerModelOrder[first].model];
+    LoadPartyModel(0, playerModelOrder[first].partySlot, (char *)thisFirstFile);
+    FinishPartyModel(playerModelOrder[0].partySlot);
+    if (playerModelOrderNext[0].model != 200) {
+        CheckEffectThread();
+        secondPlace = 1;
+        secondFile = playerModelFiles[playerModelOrder[secondPlace].model];
+        LoadPartyModel(0, playerModelOrder[secondPlace].partySlot, (char *)secondFile);
+        LoadThirdPartyModel();
     } else {
-        D_00BE449C = 3;
+        battleModelsReady = 3;
     }
 }
 
-/* @draft 0x0042A4B2 ff7 func_0042A4B2 */
-void func_0042A4B2(void)
+/* WHAT IT DOES: Finishes the second party member and loads the model of the third.
+ * HOW: When there is no third model, number 200, the party is ready at once.
+ * Entry: nothing.
+ * Exit: nothing; the model is in the list, or the number of ready models is 3. */
+/* @implements 0x0042A4B2 ff7 LoadThirdPartyModel */
+void LoadThirdPartyModel(void)
 {
-    int local_8a;
-    S_00428FFC_mC *local_4i;
+    int place;
+    int fileName;
 
-    func_0042C18B(D_00BE44C4[0].f02);
-    if (D_00BE44C8 != 200) {
-        FUN_0042798E();
-        local_8a = 2;
-        local_4i = (S_00428FFC_mC *)D_007B87B8[D_00BE44C0[local_8a].f00];
-        func_0042A3B1(0, D_00BE44C0[local_8a].f02, (char *)local_4i);
-        func_0042A524();
+    FinishPartyModel(playerModelOrderNext[0].partySlot);
+    if (thirdPartyModel != 200) {
+        CheckEffectThread();
+        place = 2;
+        fileName = playerModelFiles[playerModelOrder[place].model];
+        LoadPartyModel(0, playerModelOrder[place].partySlot, (char *)fileName);
+        FinishPartyModels();
     } else {
-        D_00BE449C = 3;
+        battleModelsReady = 3;
     }
 }
 
-/* @draft 0x0042A524 ff7 func_0042A524 */
-void func_0042A524(void)
+/* WHAT IT DOES: Finishes the third party member and counts the party as ready.
+ * HOW: Sets the number of ready models to 3.
+ * Entry: nothing.
+ * Exit: nothing; the number of ready models is set. */
+/* @implements 0x0042A524 ff7 FinishPartyModels */
+void FinishPartyModels(void)
 {
-    func_0042C18B(D_00BE44CA);
-    D_00BE449C = 3;
+    FinishPartyModel(thirdPartySlot);
+    battleModelsReady = 3;
 }
 
-/* @draft 0x0042A540 ff7 func_0042A540 */
-void func_0042A540(void)
+/* WHAT IT DOES: Makes the enemies ready to be shown.
+ * HOW: Puts them at their places, resets their looks and starts their scripts.
+ * Entry: nothing.
+ * Exit: nothing; the actors 4 to 9 are set. */
+/* @implements 0x0042A540 ff7 PrepareEnemyActors */
+void PrepareEnemyActors(void)
 {
-    func_0042BE83();
-    func_0042C9A4(4, 10);
-    func_0042A55B();
+    PutEnemiesAtPlaces();
+    ResetActorLooks(4, 10);
+    StaggerEnemyScripts();
 }
 
-/* @draft 0x0042A55B ff7 func_0042A55B */
-void func_0042A55B(void)
+/* WHAT IT DOES: Runs the scripts of the enemies a different number of steps, so that they do
+ *      not move in step.
+ * HOW: The first enemy is left out, the second one runs 4 steps, the third one 8 and so on.
+ *      Formation flag 2 turns this off.
+ * Entry: nothing.
+ * Exit: nothing; the animations of the enemies are moved on. */
+/* @implements 0x0042A55B ff7 StaggerEnemyScripts */
+void StaggerEnemyScripts(void)
 {
-    int local_14i;
-    S_0042B5DA_m4 *local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    int kind;
+    BattleModelHeader *modelHeader;
+    int j;
+    int i;
+    int stepCount;
 
-    if (D_00999E10 & 2) {
+    if (formationFlags & 2) {
     } else {
-        local_4i = 4;
-        for (local_8f = 5; local_8f < D_00BE3700 + 4; local_8f++) {
-            for (local_Cf = 0; local_Cf < local_4i; local_Cf++) {
-                local_14i = D_00BE3704[local_8f - 4].f00;
-                if (D_00BEC968[local_14i]) {
-                    local_10d = (S_0042B5DA_m4 *)*(int *)D_00BEC968[local_14i];
-                    D_00BD2828[local_8f].fBA8 = D_00BEC968[local_14i];
-                    RunActorScript(local_8f, (int)local_10d + 104, 0, 0);
+        stepCount = 4;
+        for (i = 5; i < enemyCount + 4; i++) {
+            for (j = 0; j < stepCount; j++) {
+                kind = enemyPlaces[i - 4].modelIndex;
+                if (loadedModels[kind]) {
+                    modelHeader = (BattleModelHeader *)*(int *)loadedModels[kind];
+                    battleActorStates[i].model = loadedModels[kind];
+                    RunActorScript(i, (u8 **)((int)modelHeader + 104), 0, 0);
                 }
             }
-            local_4i += 4;
+            stepCount += 4;
         }
     }
 }
 
-/* @draft 0x0042A62F ff7 func_0042A62F */
-void func_0042A62F(void)
+/* WHAT IT DOES: Makes the party ready to be shown.
+ * HOW: Sets up the three members and resets their looks. On stage 57 no actor has a shadow.
+ * Entry: nothing.
+ * Exit: nothing; the actors 0 to 2 are set. */
+/* @implements 0x0042A62F ff7 PreparePartyActors */
+void PreparePartyActors(void)
 {
-    int local_4i;
+    int actor;
 
-    func_0042ADE3();
-    func_0042C9A4(0, 3);
-    func_0042C9A4(3, 3);
-    if (D_00999E00 == 57) {
-        for (local_4i = 0; local_4i < 10; local_4i++) {
-            D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 | 0x10;
+    PlacePartyActorsAtStart();
+    ResetActorLooks(0, 3);
+    ResetActorLooks(3, 3);
+    if (battleSetup == 57) {
+        for (actor = 0; actor < 10; actor++) {
+            battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags | 0x10;
         }
     }
 }
 
-/* @draft 0x0042A69D ff7 func_0042A69D */
-void func_0042A69D(void)
+/* WHAT IT DOES: Sets the picture side of the battle to its start.
+ * HOW: Clears the marks of the win, the defeat and the escape, the list places, the counters
+ *      and the hidden stage parts. All scripts count as idle, fades take 14 frames, and the
+ *      opening camera is chosen.
+ * Entry: nothing.
+ * Exit: nothing; the tasks and messages are empty. */
+/* @implements 0x0042A69D ff7 ResetBattleShow */
+void ResetBattleShow(void)
 {
-    int local_4i;
+    int index;
 
-    D_00BEE4AC = 0;
-    D_00BD279C = 0;
-    D_00BE4498 = 0;
-    D_00BE37D8 = 1;
-    D_00BF7628 = 0;
-    D_00BEC98C = 1;
-    D_00BE40E8 = 0;
-    D_00BEC994 = 0;
-    D_00BEE494 = D_00BEC994;
-    D_00BD2820 = 0;
-    D_00BEE490 = 0;
-    D_00BECDC0 = 0;
-    D_00BE3800 = D_00BECDC0;
-    D_00BEC99C = 0;
-    D_00BE44B4 = 0;
-    D_00BEE4A8 = D_00BE44B4;
-    D_00BE3814 = D_00BEE4A8;
-    D_00BD2818 = D_00BE3814;
-    D_00BD2764 = 0;
-    D_00BF7624 = 0;
-    D_00BEE214 = 0;
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        D_00BD2828[local_4i].f26 = 1;
+    battleShowState = 0;
+    emptyCallMade = 0;
+    screenFlashOn = 0;
+    battleShowIdle = 1;
+    cameraViewNumber = 0;
+    cameraGlideOn = 1;
+    animRecordPlace = 0;
+    hitsShownStart = 0;
+    hitsShown = hitsShownStart;
+    actingActor = 0;
+    singleTargetActor = 0;
+    turnMarkerHideUsed = 0;
+    turnMarkerHidden = turnMarkerHideUsed;
+    cinematicEffectActive = 0;
+    victoryShown = 0;
+    escapeShown = victoryShown;
+    defeatShown = escapeShown;
+    endMusicStarted = defeatShown;
+    actorMoveDelay = 0;
+    readyMembersCopy = 0;
+    stageHideFlags = 0;
+    for (index = 0; index < 10; index++) {
+        battleActorStates[index].scriptIdle = 1;
     }
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        D_00BEC958[local_4i] = 0;
+    for (index = 0; index < 3; index++) {
+        memberStatusShown[index] = 0;
     }
-    D_00BD2828[D_00BD2820].f22 = 0;
-    D_00BEE7A0 = 14;
-    D_0099C420[D_00BE40E8].f08 = 0xfffe;
-    func_005BEE36();
-    func_005BDEF5();
+    battleActorStates[actingActor].actionIndex = 0;
+    actorFadeFrames = 14;
+    animRecords[animRecordPlace].camera = 0xfffe;
+    ClearEffectTasks();
+    ClearBattleMessages();
 }
 
-/* @draft 0x0042A7D9 ff7 func_0042A7D9 */
-void func_0042A7D9(void)
+/* WHAT IT DOES: Takes over from the scene which enemies stand where.
+ * HOW: Counts the kinds that are used and the enemies. Kinds that no enemy has are taken out
+ *      and the ones after them move up, in the list of models and in the places alike. Each
+ *      enemy then gets the place of its model in the list of loaded models, where the first
+ *      three belong to the party.
+ * Entry: nothing.
+ * Exit: nothing; the formation, the model numbers and the places are set. */
+/* @implements 0x0042A7D9 ff7 ReadBattleFormation */
+void ReadBattleFormation(void)
 {
-    int local_4i;
+    int index;
 
-    D_00BEE790 = D_00999E12;
-    D_00BE37CC = D_00999E13;
-    D_00BEE1D8 = 0;
-    D_00BE36F0 = 0;
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (func_0042AABA(local_4i) == -1) {
-            D_00BE36F4[local_4i] = -1;
+    shownFormation = battleFormation;
+    openingMovement = openingCamera;
+    fixedCameraNumber = 0;
+    enemyKindCount = 0;
+    for (index = 0; index < 3; index++) {
+        if (CountUsedEnemyKind(index) == -1) {
+            enemyModelNumbers[index] = -1;
         } else {
-            D_00BE36F4[local_4i] = D_00999DF8[local_4i] + 20;
+            enemyModelNumbers[index] = sceneEnemyIds[index] + 20;
         }
     }
-    D_00BE3700 = 0;
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        if (D_00999E44[local_4i].f00 != -1) {
-            D_00BE3700++;
+    enemyCount = 0;
+    for (index = 0; index < 6; index++) {
+        if (formationEnemies[index].enemy != -1) {
+            enemyCount++;
         }
     }
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        D_00BE3704[local_4i].f00 = D_00999E44[local_4i].f00;
-        D_00BE3704[local_4i].f02 = D_00999E44[local_4i].f02;
-        D_00BE3704[local_4i].f04 = D_00999E44[local_4i].f04;
-        D_00BE3704[local_4i].f06 = D_00999E44[local_4i].f06;
-        D_00BE3704[local_4i].f08 = D_00999E44[local_4i].f0C;
+    for (index = 0; index < 6; index++) {
+        enemyPlaces[index].modelIndex = formationEnemies[index].enemy;
+        enemyPlaces[index].x = formationEnemies[index].placeX;
+        enemyPlaces[index].y = formationEnemies[index].placeY;
+        enemyPlaces[index].z = formationEnemies[index].placeZ;
+        enemyPlaces[index].startFlags = formationEnemies[index].startFlags;
     }
-    if (D_00BE36F4[0] == -1) {
-        for (local_4i = 0; local_4i < 6; local_4i++) {
-            if (D_00BE3704[local_4i].f00 != -1) {
-                D_00BE3704[local_4i].f00--;
+    if (enemyModelNumbers[0] == -1) {
+        for (index = 0; index < 6; index++) {
+            if (enemyPlaces[index].modelIndex != -1) {
+                enemyPlaces[index].modelIndex--;
             }
         }
     }
-    if (D_00BE36F8 == -1) {
-        for (local_4i = 0; local_4i < 6; local_4i++) {
-            if (D_00BE3704[local_4i].f00 != -1 && D_00BE3704[local_4i].f00) {
-                D_00BE3704[local_4i].f00--;
+    if (secondEnemyModelNumber == -1) {
+        for (index = 0; index < 6; index++) {
+            if (enemyPlaces[index].modelIndex != -1 && enemyPlaces[index].modelIndex) {
+                enemyPlaces[index].modelIndex--;
             }
         }
     }
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (D_00BE36F4[0] == -1) {
-            D_00BE36F4[0] = D_00BE36F8;
-            D_00BE36F8 = D_00BE36FC;
-            D_00BE36FC = -1;
+    for (index = 0; index < 3; index++) {
+        if (enemyModelNumbers[0] == -1) {
+            enemyModelNumbers[0] = secondEnemyModelNumber;
+            secondEnemyModelNumber = thirdEnemyModelNumber;
+            thirdEnemyModelNumber = -1;
         }
     }
-    for (local_4i = 0; local_4i < 2; local_4i++) {
-        if (D_00BE36F8 == -1) {
-            D_00BE36F8 = D_00BE36FC;
-            D_00BE36FC = -1;
+    for (index = 0; index < 2; index++) {
+        if (secondEnemyModelNumber == -1) {
+            secondEnemyModelNumber = thirdEnemyModelNumber;
+            thirdEnemyModelNumber = -1;
         }
     }
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        if (D_00BE3704[local_4i].f00 != -1) {
-            D_00BE3704[local_4i].f00 += 3;
+    for (index = 0; index < 6; index++) {
+        if (enemyPlaces[index].modelIndex != -1) {
+            enemyPlaces[index].modelIndex += 3;
         }
     }
 }
 
-/* @draft 0x0042AABA ff7 func_0042AABA */
-int func_0042AABA(int arg0)
+/* WHAT IT DOES: Tells whether an enemy of a given kind stands in the formation and counts the
+ *      kind.
+ * HOW: Looks through the six places.
+ * Entry: which of the three kinds.
+ * Exit: 0 when the kind is used, -1 when it is not. */
+/* @implements 0x0042AABA ff7 CountUsedEnemyKind */
+int CountUsedEnemyKind(int enemyKind)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        if (D_00999E44[local_4i].f00 == arg0) {
-            D_00BE36F0++;
+    for (place = 0; place < 6; place++) {
+        if (formationEnemies[place].enemy == enemyKind) {
+            enemyKindCount++;
             return 0;
         }
     }
     return -1;
 }
 
-/* @draft 0x0042AB01 ff7 func_0042AB01 */
+/* WHAT IT DOES: Hangs the moving parts of the stage on the camera and gives them their start
+ *      places.
+ * HOW: Clears ten nodes with their turns and places. The kind of the stage decides which nodes
+ *      hang on the camera. For the stage with a passing landscape the nodes lie 10,000 apart;
+ *      the place of the ninth is stored into the eighth by mistake. The actors, the texture
+ *      movements and the stage colour are reset, and stage 58 gets its rain.
+ * Entry: nothing.
+ * Exit: nothing; the matrices of the camera, the stage and the actors are set. */
+/* @implements 0x0042AB01 ff7 SetupStageMatrices */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0042AB01(void)
+void SetupStageMatrices(void)
 {
-    int local_8a;
-    S_0042E49E_m4 *local_4i;
+    int index;
+    BattleStageHeader *header;
 
-    D_00BEE49C[0] = 0;
-    D_00BEE49E = 16;
-    memset(D_00BEE1E0, 0, 52);
-    memset(D_00BE37E0, 0, 30);
-    for (local_8a = 0; local_8a < 10; local_8a++) {
-        D_00BE3836[local_8a].f04 = 0;
-        D_00BE3836[local_8a].f02 = 0;
-        D_00BE3836[local_8a].f00 = 0;
-        D_00BE3836[local_8a].f0C = 0;
-        D_00BE3836[local_8a].f0A = 0;
-        D_00BE3836[local_8a].f08 = 0;
+    stageShakeCounter[0] = 0;
+    stageShakeCounter2 = 16;
+    memset(battleCameraMatrix, 0, 52);
+    memset(battleViewMatrix, 0, 30);
+    for (index = 0; index < 10; index++) {
+        stageNodeTurns[index].turnZ = 0;
+        stageNodeTurns[index].turnY = 0;
+        stageNodeTurns[index].turnX = 0;
+        stageNodeTurns[index].z = 0;
+        stageNodeTurns[index].y = 0;
+        stageNodeTurns[index].x = 0;
     }
-    func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)D_00BE3818);
-    local_4i = func_00428D3E((int *)D_0099F688);
-    switch (local_4i->f00) {
+    SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)stagePartMatrices);
+    header = GetStageHeader((int *)battleResources);
+    switch (header->stageKind) {
     case 2:
-        func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)D_00BE384C);
-        func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)D_00BE3880);
-        func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)D_00BE38B4);
-        func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)D_00BE38E8);
-        D_00BE3910 = 0x30d4;
+        SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)stageNode1Matrix);
+        SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)stageNode2Matrix);
+        SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)stagePart3Matrix);
+        SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)stageNode4Matrix);
+        stageNode4Height = 0x30d4;
         break;
     case 0:
-        for (local_8a = 0; local_8a < 10; local_8a++) {
-            func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)(local_8a * 52 + (int)D_00BE3818));
+        for (index = 0; index < 10; index++) {
+            SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)(index * 52 + (int)stagePartMatrices));
         }
-        D_00BE38AA = 0x7530;
-        D_00BE38DE = 0x4e20;
-        D_00BE3912 = 0x2710;
-        D_00BE3946 = 0;
-        D_00BE397A = 0xd8f0;
-        D_00BE39AE = 0xb1e0;
-        D_00BE39E2 = 0x8ad0;
-        D_00BE39E2 = 0x63c0;
+        stageNode2Z = 0x7530;
+        stagePart3Z = 0x4e20;
+        stageNode4Z = 0x2710;
+        stageNode5Z = 0;
+        stageNode6Z = 0xd8f0;
+        stageNode7Z = 0xb1e0;
+        stageNode8Z = 0x8ad0;
+        stageNode8Z = 0x63c0;
         break;
     case 4:
-        func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)D_00BE3950);
-        func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)D_00BE391C);
-        func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)D_00BE38E8);
+        SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)stageNode6Matrix);
+        SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)stageNode5Matrix);
+        SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)stageNode4Matrix);
     case 3:
-        func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)D_00BE384C);
-        func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)D_00BE3880);
-        func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)D_00BE38B4);
+        SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)stageNode1Matrix);
+        SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)stageNode2Matrix);
+        SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)stagePart3Matrix);
     }
-    for (local_8a = 0; local_8a < 10; local_8a++) {
-        D_00BD2828[local_8a].f16A = 0;
-        D_00BD2828[local_8a].f168 = 0;
-        D_00BD2828[local_8a].f166 = 0;
-        D_00BE3A70[local_8a].f34 = 0;
+    for (index = 0; index < 10; index++) {
+        battleActorStates[index].z = 0;
+        battleActorStates[index].y = 0;
+        battleActorStates[index].x = 0;
+        actorLooks[index].textureScrollRun = 0;
     }
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    D_00BF757C = 0;
-    D_00BF757B = 31;
-    if (D_00999E00 == 58) {
-        func_005BDA3F();
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    stageFadeLevel = 0;
+    stageCounterSpare = 31;
+    if (battleSetup == 58) {
+        SetupStageRain();
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0042ADE3 ff7 func_0042ADE3 */
-void func_0042ADE3(void)
+/* WHAT IT DOES: Makes the party's actors out of their loaded models and puts them at their
+ *      places.
+ * HOW: Turns the offsets in the model files into addresses, for the frog and for each member in
+ *      use. Two members have their own table of places and ways to face. One member stands in
+ *      the middle and three use the main table. The back row stands 516 further from the enemy.
+ * Entry: nothing.
+ * Exit: nothing; the actors 0 to 2 are set. */
+/* @implements 0x0042ADE3 ff7 PlacePartyActorsAtStart */
+void PlacePartyActorsAtStart(void)
 {
-    int local_Cb;
-    int local_8;
-    S_0042B5DA_m4 *local_4i;
+    int index;
+    int member;
+    BattleModelHeader *header;
 
-    for (local_8 = 0; local_8 < 3; local_8++) {
-        D_00BE3A70[local_8].f32 = local_8;
+    for (member = 0; member < 3; member++) {
+        actorLooks[member].modelSlot = member;
     }
-    local_4i = (S_0042B5DA_m4 *)*D_00BEC980;
-    for (local_Cb = 0; local_Cb < 74; local_Cb++) {
-        *(int *)((char *)local_4i + local_Cb * 4 + 104) += *D_00BEC980;
+    header = (BattleModelHeader *)*frogModel;
+    for (index = 0; index < 74; index++) {
+        *(int *)((char *)header + index * 4 + 104) += *frogModel;
     }
-    for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-        *(int *)((char *)local_4i + local_Cb * 4 + 36) += *D_00BEC980;
+    for (index = 0; index < 8; index++) {
+        *(int *)((char *)header + index * 4 + 36) += *frogModel;
     }
-    D_00BE44BC = 0;
-    for (local_8 = 0; local_8 < 3; local_8++) {
-        if (D_00999EA4[local_8].f00 != -1) {
-            D_00BE44BC++;
+    partyActorCount = 0;
+    for (member = 0; member < 3; member++) {
+        if (shownActors[member].character != -1) {
+            partyActorCount++;
         }
     }
-    for (local_8 = 0; local_8 < 3; local_8++) {
-        if (D_00999EA4[local_8].f00 != -1) {
-            local_4i = (S_0042B5DA_m4 *)*(int *)D_00BEC968[local_8];
-            for (local_Cb = 0; local_Cb < 74; local_Cb++) {
-                *(int *)((char *)local_4i + local_Cb * 4 + 104) += *(int *)D_00BEC968[local_8];
+    for (member = 0; member < 3; member++) {
+        if (shownActors[member].character != -1) {
+            header = (BattleModelHeader *)*(int *)loadedModels[member];
+            for (index = 0; index < 74; index++) {
+                *(int *)((char *)header + index * 4 + 104) += *(int *)loadedModels[member];
             }
-            for (local_Cb = 0; local_Cb < 8; local_Cb++) {
-                *(int *)((char *)local_4i + local_Cb * 4 + 36) += *(int *)D_00BEC968[local_8];
+            for (index = 0; index < 8; index++) {
+                *(int *)((char *)header + index * 4 + 36) += *(int *)loadedModels[member];
             }
-            FUN_00427998(local_8);
+            CountToEightOnSetup(member);
         }
     }
-    func_0042B5DA(0);
-    func_0042B5DA(1);
-    func_0042B5DA(2);
-    func_004308EC(0, 0);
-    func_004308EC(1, 16);
-    func_004308EC(2, 17);
-    switch (D_00BE44BC) {
+    LoadPlayerActorData(0);
+    LoadPlayerActorData(1);
+    LoadPlayerActorData(2);
+    SetActorPicturePlace(0, 0);
+    SetActorPicturePlace(1, 16);
+    SetActorPicturePlace(2, 17);
+    switch (partyActorCount) {
     case 1:
-        func_0042B41F();
-        for (local_8 = 0; local_8 < 3; local_8++) {
-            D_00BEE750[local_8].f00 = 0;
-            D_00BEE750[local_8].f02 = *(s16 *)((char *)D_007B8298 + D_00BEE790 * 18 + local_8 * 6 + 2);
-            D_00BEE750[local_8].f04 = *(s16 *)((char *)D_007B8298 + D_00BEE790 * 18 + local_8 * 6 + 4);
+        MoveBackRowMembers();
+        for (member = 0; member < 3; member++) {
+            actorStartPlaces[member].x = 0;
+            actorStartPlaces[member].y = *(s16 *)((char *)partyPlaces + shownFormation * 18 + member * 6 + 2);
+            actorStartPlaces[member].z = *(s16 *)((char *)partyPlaces + shownFormation * 18 + member * 6 + 4);
         }
-        func_0042B4E9();
+        TurnPartyAtStart();
         break;
     case 2:
-        local_Cb = 0;
-        for (local_8 = 0; local_8 < 3; local_8++) {
-            if (D_00999EA4[local_8].f00 != -1) {
-                if (D_00999EA4[local_8].f06 & 1) {
-                    if (!*(s16 *)((char *)D_007B84B8 + D_00BEE790 * 4 + local_Cb * 2)) {
-                        *(s16 *)((char *)D_007B83B0 + D_00BEE790 * 12 + local_Cb * 6 + 4) += 516;
+        index = 0;
+        for (member = 0; member < 3; member++) {
+            if (shownActors[member].character != -1) {
+                if (shownActors[member].backRow & 1) {
+                    if (!*(s16 *)((char *)pairTurns + shownFormation * 4 + index * 2)) {
+                        *(s16 *)((char *)pairPlaces + shownFormation * 12 + index * 6 + 4) += 516;
                     } else {
-                        *(s16 *)((char *)D_007B83B0 + D_00BEE790 * 12 + local_Cb * 6 + 4) -= 516;
+                        *(s16 *)((char *)pairPlaces + shownFormation * 12 + index * 6 + 4) -= 516;
                     }
                 }
-                local_Cb++;
+                index++;
             }
         }
-        local_Cb = 0;
-        for (local_8 = 0; local_8 < 3; local_8++) {
-            if (D_00999EA4[local_8].f00 != -1) {
-                D_00BEE750[local_8].f00 = *(s16 *)((char *)D_007B83B0 + D_00BEE790 * 12 + local_Cb * 6);
-                D_00BEE750[local_8].f02 = *(s16 *)((char *)D_007B83B0 + D_00BEE790 * 12 + local_Cb * 6 + 2);
-                D_00BEE750[local_8].f04 = *(s16 *)((char *)D_007B83B0 + D_00BEE790 * 12 + local_Cb * 6 + 4);
-                local_Cb++;
+        index = 0;
+        for (member = 0; member < 3; member++) {
+            if (shownActors[member].character != -1) {
+                actorStartPlaces[member].x = *(s16 *)((char *)pairPlaces + shownFormation * 12 + index * 6);
+                actorStartPlaces[member].y = *(s16 *)((char *)pairPlaces + shownFormation * 12 + index * 6 + 2);
+                actorStartPlaces[member].z = *(s16 *)((char *)pairPlaces + shownFormation * 12 + index * 6 + 4);
+                index++;
             }
         }
-        local_Cb = 0;
-        for (local_8 = 0; local_8 < 3; local_8++) {
-            if (D_00999EA4[local_8].f00 != -1) {
-                D_00BD2828[local_8].f18 = *(s16 *)((char *)D_007B84B8 + D_00BEE790 * 4 + local_Cb * 2);
-                if (D_00BEE790 == 2) {
-                    D_00BD2828[local_8].f160 = 0;
+        index = 0;
+        for (member = 0; member < 3; member++) {
+            if (shownActors[member].character != -1) {
+                battleActorStates[member].homeFacing = *(s16 *)((char *)pairTurns + shownFormation * 4 + index * 2);
+                if (shownFormation == 2) {
+                    battleActorStates[member].turnY = 0;
                 } else {
-                    D_00BD2828[local_8].f160 = *(s16 *)((char *)D_007B84B8 + D_00BEE790 * 4 + local_Cb * 2);
+                    battleActorStates[member].turnY = *(s16 *)((char *)pairTurns + shownFormation * 4 + index * 2);
                 }
-                D_00BD2828[local_8].f162 = 0;
-                D_00BD2828[local_8].f15E = 0;
-                local_Cb++;
+                battleActorStates[member].turnZ = 0;
+                battleActorStates[member].turnX = 0;
+                index++;
             }
         }
         break;
     default:
-        func_0042B41F();
-        for (local_8 = 0; local_8 < 3; local_8++) {
-            D_00BEE750[local_8].f00 = *(s16 *)((char *)D_007B8298 + D_00BEE790 * 18 + local_8 * 6);
-            D_00BEE750[local_8].f02 = *(s16 *)((char *)D_007B8298 + D_00BEE790 * 18 + local_8 * 6 + 2);
-            D_00BEE750[local_8].f04 = *(s16 *)((char *)D_007B8298 + D_00BEE790 * 18 + local_8 * 6 + 4);
+        MoveBackRowMembers();
+        for (member = 0; member < 3; member++) {
+            actorStartPlaces[member].x = *(s16 *)((char *)partyPlaces + shownFormation * 18 + member * 6);
+            actorStartPlaces[member].y = *(s16 *)((char *)partyPlaces + shownFormation * 18 + member * 6 + 2);
+            actorStartPlaces[member].z = *(s16 *)((char *)partyPlaces + shownFormation * 18 + member * 6 + 4);
         }
-        func_0042B4E9();
+        TurnPartyAtStart();
     }
-    for (local_8 = 0; local_8 < 3; local_8++) {
-        D_00BE44A8[local_8] = D_00999EA4[local_8].f01;
+    for (member = 0; member < 3; member++) {
+        actorIdleAnimations[member] = shownActors[member].idleAnimation;
     }
-    for (local_8 = 0; local_8 < 3; local_8++) {
-        D_00BD2828[local_8].f166 = D_00BEE750[local_8].f00;
-        D_00BD2828[local_8].f168 = D_00BEE750[local_8].f02;
-        D_00BD2828[local_8].f16A = D_00BEE750[local_8].f04;
+    for (member = 0; member < 3; member++) {
+        battleActorStates[member].x = actorStartPlaces[member].x;
+        battleActorStates[member].y = actorStartPlaces[member].y;
+        battleActorStates[member].z = actorStartPlaces[member].z;
     }
 }
 
-/* @draft 0x0042B41F ff7 func_0042B41F */
-void func_0042B41F(void)
+/* WHAT IT DOES: Puts the members of the back row further away from the enemy.
+ * HOW: Adds 516 to their place in the main table, or takes it off when they face the other way.
+ *      The tables are restored from their copies when a battle starts.
+ * Entry: nothing.
+ * Exit: nothing; the table of places is changed. */
+/* @implements 0x0042B41F ff7 MoveBackRowMembers */
+void MoveBackRowMembers(void)
 {
-    int local_4i;
+    int member;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (D_00999EA4[local_4i].f06 & 1) {
-            if (!*(s16 *)((char *)D_007B8458 + D_00BEE790 * 6 + local_4i * 2)) {
-                *(s16 *)((char *)D_007B8298 + D_00BEE790 * 18 + local_4i * 6 + 4) += 516;
+    for (member = 0; member < 3; member++) {
+        if (shownActors[member].backRow & 1) {
+            if (!*(s16 *)((char *)partyTurns + shownFormation * 6 + member * 2)) {
+                *(s16 *)((char *)partyPlaces + shownFormation * 18 + member * 6 + 4) += 516;
             } else {
-                *(s16 *)((char *)D_007B8298 + D_00BEE790 * 18 + local_4i * 6 + 4) -= 516;
+                *(s16 *)((char *)partyPlaces + shownFormation * 18 + member * 6 + 4) -= 516;
             }
         }
     }
 }
 
-/* @draft 0x0042B4E9 ff7 func_0042B4E9 */
-void func_0042B4E9(void)
+/* WHAT IT DOES: Turns the party the way it faces at the start of the battle.
+ * HOW: Takes the way from the table of the formation. In a battle from behind the members first
+ *      look away. Scene 982 always faces 0.
+ * Entry: nothing.
+ * Exit: nothing; the turns of the actors 0 to 2 are set. */
+/* @implements 0x0042B4E9 ff7 TurnPartyAtStart */
+void TurnPartyAtStart(void)
 {
-    int local_4i;
+    int member;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        D_00BD2828[local_4i].f18 = *(s16 *)((char *)D_007B8458 + D_00BEE790 * 6 + local_4i * 2);
-        if (D_00BEE790 == 2) {
-            D_00BD2828[local_4i].f160 = 0;
-        } else if (D_00DAAB70 == 982) {
-            D_00BD2828[local_4i].f160 = 0;
-            D_00BD2828[local_4i].f18 = 0;
+    for (member = 0; member < 3; member++) {
+        battleActorStates[member].homeFacing = *(s16 *)((char *)partyTurns + shownFormation * 6 + member * 2);
+        if (shownFormation == 2) {
+            battleActorStates[member].turnY = 0;
+        } else if (battleSceneNumber == 982) {
+            battleActorStates[member].turnY = 0;
+            battleActorStates[member].homeFacing = 0;
         } else {
-            D_00BD2828[local_4i].f160 = *(s16 *)((char *)D_007B8458 + D_00BEE790 * 6 + local_4i * 2);
+            battleActorStates[member].turnY = *(s16 *)((char *)partyTurns + shownFormation * 6 + member * 2);
         }
-        D_00BD2828[local_4i].f162 = 0;
-        D_00BD2828[local_4i].f15E = 0;
+        battleActorStates[member].turnZ = 0;
+        battleActorStates[member].turnX = 0;
     }
 }
 
-/* @draft 0x0042B5DA ff7 func_0042B5DA */
-void func_0042B5DA(s8 arg0)
+/* WHAT IT DOES: Sets the values of a party actor from its model header.
+ * HOW: Copies the size, the shadow, the heights of the marks, the factors and places for the
+ *      camera and the sixteen body parts effects hang on. A model with a weapon gets its weapon
+ *      matrix hung on the actor.
+ * Entry: the party member.
+ * Exit: nothing; an empty place is left alone. */
+/* @implements 0x0042B5DA ff7 LoadPlayerActorData */
+void LoadPlayerActorData(s8 member)
 {
-    int local_Cb;
-    int local_8;
-    S_0042B5DA_m4 *local_4i;
+    int index;
+    int slot;
+    BattleModelHeader *header;
 
-    if (D_00999EA4[arg0].f00 != -1) {
-        local_8 = D_00BE3A70[arg0].f32;
-        func_004308F1(arg0, 0, 0);
-        local_4i = (S_0042B5DA_m4 *)*(int *)D_00BEC968[local_8];
-        D_00BD2828[arg0].f27 = local_4i->f02;
-        D_00BD2828[arg0].f12 = local_4i->f04;
-        D_00BD2828[arg0].f08 = local_4i->f06;
-        D_00BD2828[arg0].f0A = local_4i->f08;
-        D_00BD2828[arg0].f0C = local_4i->f0A;
-        D_00BD2828[arg0].f00 = local_4i->f00;
-        D_00BE3A70[arg0].f26 = local_4i->f0C;
-        D_00BE3A70[arg0].f28 = local_4i->f0E;
-        D_00BE3A70[arg0].f2A = local_4i->f10;
-        D_00BE3A70[arg0].f2E = 0;
-        D_00BE3A70[arg0].f30 = local_4i->f64;
-        for (local_Cb = 0; local_Cb < 4; local_Cb++) {
-            *(s16 *)((char *)D_00BE3A70 + arg0 * 116 + local_Cb * 2 + 4) = *(s16 *)((char *)local_4i + local_Cb * 2 + 68);
+    if (shownActors[member].character != -1) {
+        slot = actorLooks[member].modelSlot;
+        ResetActorMatrices(member, 0, 0);
+        header = (BattleModelHeader *)*(int *)loadedModels[slot];
+        battleActorStates[member].modelFlags = header->modelFlags;
+        battleActorStates[member].bodyRadius = header->bodyRadius;
+        battleActorStates[member].shadowScaleX = header->shadowScaleX;
+        battleActorStates[member].shadowScaleZ = header->shadowScaleZ;
+        battleActorStates[member].shadowOffsetZ = header->shadowOffsetZ;
+        battleActorStates[member].modelId = header->modelNumber;
+        actorLooks[member].height = header->height;
+        actorLooks[member].moveSetting = header->moveSetting;
+        actorLooks[member].countdownHeight = header->countdownHeight;
+        actorLooks[member].textureScroll = 0;
+        actorLooks[member].cameraLift = header->cameraLift;
+        for (index = 0; index < 4; index++) {
+            *(s16 *)((char *)actorLooks + member * 116 + index * 2 + 4) = *(s16 *)((char *)header + index * 2 + 68);
         }
-        for (local_Cb = 0; local_Cb < 6; local_Cb++) {
-            *(s16 *)((char *)D_00BE3A70 + arg0 * 116 + local_Cb * 2 + 14) = *(s16 *)((char *)local_4i + local_Cb * 2 + 76);
-            *(s16 *)((char *)D_00BE3A70 + arg0 * 116 + local_Cb * 2 + 26) = *(s16 *)((char *)local_4i + local_Cb * 2 + 88);
+        for (index = 0; index < 6; index++) {
+            *(s16 *)((char *)actorLooks + member * 116 + index * 2 + 14) = *(s16 *)((char *)header + index * 2 + 76);
+            *(s16 *)((char *)actorLooks + member * 116 + index * 2 + 26) = *(s16 *)((char *)header + index * 2 + 88);
         }
-        if (D_00BD2828[arg0].f27 & 0x80) {
-            func_00430A09(arg0 * 0x1aec + (int)D_00BD2968, (S_00430A09_C *)(arg0 * 64 + (int)D_00BD24E0));
-            FUN_0041fa50(arg0 * 64 + (int)D_00BD2514, 0, arg0);
+        if (battleActorStates[member].modelFlags & 0x80) {
+            SetMatrixParent(member * 0x1aec + (int)actorRootMatrices, (PsxMatrixNode *)(member * 64 + (int)actorWeaponMatrices));
+            ResetWeaponRootMotion(member * 64 + (int)weaponRecordEnds, 0, member);
         }
-        for (local_8 = 0; local_8 < 16; local_8++) {
-            *(u8 *)((char *)D_00BD2828 + arg0 * 6892 + local_8 + 43) = *(u8 *)((char *)local_4i + local_8 + 18);
+        for (slot = 0; slot < 16; slot++) {
+            *(u8 *)((char *)battleActorStates + member * 6892 + slot + 43) = *(u8 *)((char *)header + slot + 18);
         }
     }
 }
 
-/* @draft 0x0042B842 ff7 func_0042B842 */
-void func_0042B842(void)
+/* WHAT IT DOES: Makes the enemies' actors out of their loaded models and puts them at their
+ *      places.
+ * HOW: Turns the offsets in the model files into addresses, copies the values of the headers
+ *      and takes the places from the formation. The formation and the side of the field an
+ *      enemy stands on decide which way it faces. When the party strikes first the enemies look
+ *      away at first.
+ * Entry: nothing.
+ * Exit: nothing; the actors from 4 on are set. */
+/* @implements 0x0042B842 ff7 PlaceEnemyActorsAtStart */
+void PlaceEnemyActorsAtStart(void)
 {
-    S_0042B5DA_m4 *local_Cb;
-    int local_8;
-    int local_4i;
+    BattleModelHeader *modelHeader;
+    int index;
+    int i;
 
-    for (local_4i = 4; local_4i < D_00BE3700 + 4; local_4i++) {
-        D_00BE3A70[local_4i].f32 = 0;
+    for (i = 4; i < enemyCount + 4; i++) {
+        actorLooks[i].modelSlot = 0;
     }
-    for (local_4i = 3; local_4i < D_00BE36F0 + 3; local_4i++) {
+    for (i = 3; i < enemyKindCount + 3; i++) {
     }
-    for (local_4i = 3; local_4i < D_00BE36F0 + 3; local_4i++) {
-        local_Cb = (S_0042B5DA_m4 *)*(int *)D_00BEC968[local_4i];
-        for (local_8 = 0; local_8 < 8; local_8++) {
-            *(int *)((char *)local_Cb + local_8 * 4 + 36) += *(int *)D_00BEC968[local_4i];
+    for (i = 3; i < enemyKindCount + 3; i++) {
+        modelHeader = (BattleModelHeader *)*(int *)loadedModels[i];
+        for (index = 0; index < 8; index++) {
+            *(int *)((char *)modelHeader + index * 4 + 36) += *(int *)loadedModels[i];
         }
     }
-    for (local_4i = 3; local_4i < D_00BE36F0 + 3; local_4i++) {
-        local_Cb = (S_0042B5DA_m4 *)*(int *)D_00BEC968[local_4i];
-        for (local_8 = 0; local_8 < 32; local_8++) {
-            *(int *)((char *)local_Cb + local_8 * 4 + 104) += *(int *)D_00BEC968[local_4i];
+    for (i = 3; i < enemyKindCount + 3; i++) {
+        modelHeader = (BattleModelHeader *)*(int *)loadedModels[i];
+        for (index = 0; index < 32; index++) {
+            *(int *)((char *)modelHeader + index * 4 + 104) += *(int *)loadedModels[i];
         }
     }
-    for (local_4i = 4; local_4i < D_00BE3700 + 4; local_4i++) {
-        func_0042BB85(local_4i);
+    for (i = 4; i < enemyCount + 4; i++) {
+        LoadEnemyActorData(i);
     }
-    for (local_4i = 4; local_4i < D_00BE3700 + 4; local_4i++) {
-        D_00BE44A8[local_4i] = D_00999EA4[local_4i].f01;
-        D_00BEE750[local_4i].f00 = D_00BE3704[local_4i - 4].f02;
-        D_00BEE750[local_4i].f02 = D_00BE3704[local_4i - 4].f04;
-        D_00BEE750[local_4i].f04 = D_00BE3704[local_4i - 4].f06;
-        D_00BD2828[local_4i].f162 = 0;
-        D_00BD2828[local_4i].f15E = 0;
-        switch (D_00BEE790) {
+    for (i = 4; i < enemyCount + 4; i++) {
+        actorIdleAnimations[i] = shownActors[i].idleAnimation;
+        actorStartPlaces[i].x = enemyPlaces[i - 4].x;
+        actorStartPlaces[i].y = enemyPlaces[i - 4].y;
+        actorStartPlaces[i].z = enemyPlaces[i - 4].z;
+        battleActorStates[i].turnZ = 0;
+        battleActorStates[i].turnX = 0;
+        switch (shownFormation) {
         case 1:
-            D_00BD2828[local_4i].f18 = 0x800;
-            D_00BD2828[local_4i].f160 = 0;
+            battleActorStates[i].homeFacing = 0x800;
+            battleActorStates[i].turnY = 0;
             break;
         case 3:
         case 5:
         case 6:
         case 7:
-            if (D_00BEE750[local_4i].f04 < 0) {
-                D_00BD2828[local_4i].f160 = 0;
-                D_00BD2828[local_4i].f18 = 0;
+            if (actorStartPlaces[i].z < 0) {
+                battleActorStates[i].turnY = 0;
+                battleActorStates[i].homeFacing = 0;
             } else {
-                D_00BD2828[local_4i].f160 = 0x800;
-                D_00BD2828[local_4i].f18 = 0x800;
+                battleActorStates[i].turnY = 0x800;
+                battleActorStates[i].homeFacing = 0x800;
             }
             break;
         default:
-            if (D_00BEE750[local_4i].f04 < 0) {
-                D_00BD2828[local_4i].f160 = 0x800;
-                D_00BD2828[local_4i].f18 = 0x800;
+            if (actorStartPlaces[i].z < 0) {
+                battleActorStates[i].turnY = 0x800;
+                battleActorStates[i].homeFacing = 0x800;
             } else {
-                D_00BD2828[local_4i].f160 = 0;
-                D_00BD2828[local_4i].f18 = 0;
+                battleActorStates[i].turnY = 0;
+                battleActorStates[i].homeFacing = 0;
             }
         }
     }
 }
 
-/* @draft 0x0042BB85 ff7 func_0042BB85 */
-void func_0042BB85(s8 arg0)
+/* WHAT IT DOES: Sets the values of an enemy actor from its model header.
+ * HOW: Copies the size, the shadow, the heights of the marks, the factors and places for the
+ *      camera and the sixteen body parts effects hang on. Countdown numbers stand 900 above the
+ *      marks. The low bits of the model flags say how the enemy vanishes when it dies. An enemy
+ *      that is a frog uses model 6.
+ * Entry: the actor.
+ * Exit: nothing; the actor is set. */
+/* @implements 0x0042BB85 ff7 LoadEnemyActorData */
+void LoadEnemyActorData(s8 actor)
 {
-    S_0042B5DA_m4 *local_Cb;
-    int local_8;
-    int local_4i;
+    BattleModelHeader *modelHeader;
+    int index;
+    int modelIndex;
 
-    if (D_00BE3A70[arg0].f32 == 6) {
-        local_4i = 6;
+    if (actorLooks[actor].modelSlot == 6) {
+        modelIndex = 6;
     } else {
-        local_4i = D_00BE3704[arg0 - 4].f00;
+        modelIndex = enemyPlaces[actor - 4].modelIndex;
     }
-    func_004308F1(arg0, 0, 1);
-    local_Cb = (S_0042B5DA_m4 *)*(int *)D_00BEC968[local_4i];
-    D_00BD2828[arg0].f27 = local_Cb->f02;
-    D_00BD2828[arg0].f12 = local_Cb->f04;
-    D_00BD2828[arg0].f08 = local_Cb->f06;
-    D_00BD2828[arg0].f0A = local_Cb->f08;
-    D_00BD2828[arg0].f0C = local_Cb->f0A;
-    D_00BD2828[arg0].f2A = 0;
-    D_00BD2828[arg0].f29 = 0;
-    D_00BD2828[arg0].f28 = 0;
-    D_00BD2828[arg0].f00 = D_00BE36E8[local_4i].f00;
-    if (local_Cb->f00) {
-        D_00BD2828[arg0].f27 = D_00BD2828[arg0].f27 | 0x40;
+    ResetActorMatrices(actor, 0, 1);
+    modelHeader = (BattleModelHeader *)*(int *)loadedModels[modelIndex];
+    battleActorStates[actor].modelFlags = modelHeader->modelFlags;
+    battleActorStates[actor].bodyRadius = modelHeader->bodyRadius;
+    battleActorStates[actor].shadowScaleX = modelHeader->shadowScaleX;
+    battleActorStates[actor].shadowScaleZ = modelHeader->shadowScaleZ;
+    battleActorStates[actor].shadowOffsetZ = modelHeader->shadowOffsetZ;
+    battleActorStates[actor].blue = 0;
+    battleActorStates[actor].green = 0;
+    battleActorStates[actor].red = 0;
+    battleActorStates[actor].modelId = loadedModelNumbers[modelIndex].modelNumber;
+    if (modelHeader->modelNumber) {
+        battleActorStates[actor].modelFlags = battleActorStates[actor].modelFlags | 0x40;
     }
-    D_00BE3A70[arg0].f26 = local_Cb->f0C;
-    D_00BE3A70[arg0].f28 = local_Cb->f0E;
-    D_00BE3A70[arg0].f2A = local_Cb->f0C - 900;
-    D_00BE3A70[arg0].f2E = 0;
-    D_00BE3A70[arg0].f30 = local_Cb->f64;
-    for (local_8 = 0; local_8 < 4; local_8++) {
-        *(s16 *)((char *)D_00BE3A70 + arg0 * 116 + local_8 * 2 + 4) = *(s16 *)((char *)local_Cb + local_8 * 2 + 68);
+    actorLooks[actor].height = modelHeader->height;
+    actorLooks[actor].moveSetting = modelHeader->moveSetting;
+    actorLooks[actor].countdownHeight = modelHeader->height - 900;
+    actorLooks[actor].textureScroll = 0;
+    actorLooks[actor].cameraLift = modelHeader->cameraLift;
+    for (index = 0; index < 4; index++) {
+        *(s16 *)((char *)actorLooks + actor * 116 + index * 2 + 4) = *(s16 *)((char *)modelHeader + index * 2 + 68);
     }
-    for (local_8 = 0; local_8 < 6; local_8++) {
-        *(s16 *)((char *)D_00BE3A70 + arg0 * 116 + local_8 * 2 + 14) = *(s16 *)((char *)local_Cb + local_8 * 2 + 76);
-        *(s16 *)((char *)D_00BE3A70 + arg0 * 116 + local_8 * 2 + 26) = *(s16 *)((char *)local_Cb + local_8 * 2 + 88);
+    for (index = 0; index < 6; index++) {
+        *(s16 *)((char *)actorLooks + actor * 116 + index * 2 + 14) = *(s16 *)((char *)modelHeader + index * 2 + 76);
+        *(s16 *)((char *)actorLooks + actor * 116 + index * 2 + 26) = *(s16 *)((char *)modelHeader + index * 2 + 88);
     }
-    D_00999EA4[arg0].f04 = D_00BD2828[arg0].f27 & 0x3f;
-    if (D_00BD2828[arg0].f27 & 0x80) {
-        func_00430A09(arg0 * 0x1aec + (int)D_00BD2968, (S_00430A09_C *)(arg0 * 64 + (int)D_00BD24E0));
-        FUN_0041fa50(arg0 * 64 + (int)D_00BD2514, 0, arg0);
+    shownActors[actor].deathEffect = battleActorStates[actor].modelFlags & 0x3f;
+    if (battleActorStates[actor].modelFlags & 0x80) {
+        SetMatrixParent(actor * 0x1aec + (int)actorRootMatrices, (PsxMatrixNode *)(actor * 64 + (int)actorWeaponMatrices));
+        ResetWeaponRootMotion(actor * 64 + (int)weaponRecordEnds, 0, actor);
     }
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        *(u8 *)((char *)D_00BD2828 + arg0 * 6892 + local_4i + 43) = *(u8 *)((char *)local_Cb + local_4i + 18);
+    for (modelIndex = 0; modelIndex < 16; modelIndex++) {
+        *(u8 *)((char *)battleActorStates + actor * 6892 + modelIndex + 43) = *(u8 *)((char *)modelHeader + modelIndex + 18);
     }
 }
 
-/* @draft 0x0042BE83 ff7 func_0042BE83 */
-void func_0042BE83(void)
+/* WHAT IT DOES: Puts the enemies at their start places.
+ * HOW: Goes through the kinds of enemies for a step that does nothing any more. It gives the
+ *      seven later actors their slot offsets, 192 apart, with 0 for the first enemy on stage
+ *      78, and hangs their marks on them.
+ * Entry: nothing.
+ * Exit: nothing; the actors 4 to 9 are set. */
+/* @implements 0x0042BE83 ff7 PutEnemiesAtPlaces */
+void PutEnemiesAtPlaces(void)
 {
-    int local_8a;
-    int local_4i;
+    int actor;
+    int index;
 
-    for (local_4i = 0; local_4i < D_00BE36F0; local_4i++) {
-        for (local_8a = 4; local_8a < 10; local_8a++) {
-            if (D_00BD2828[local_8a].f00 == D_00BE36F4[local_4i]) {
-                if (D_00999E00 == 78) {
-                    func_004308EC(local_8a, local_4i + 19);
+    for (index = 0; index < enemyKindCount; index++) {
+        for (actor = 4; actor < 10; actor++) {
+            if (battleActorStates[actor].modelId == enemyModelNumbers[index]) {
+                if (battleSetup == 78) {
+                    SetActorPicturePlace(actor, index + 19);
                 } else {
-                    func_004308EC(local_8a, local_4i + 18);
+                    SetActorPicturePlace(actor, index + 18);
                 }
                 break;
             }
         }
     }
-    D_00BD7902 = 576;
-    if (D_00999E00 == 78) {
-        D_00BD93EE = 0;
+    creatureSlotOffset = 576;
+    if (battleSetup == 78) {
+        enemySlotOffset1 = 0;
     } else {
-        D_00BD93EE = 768;
+        enemySlotOffset1 = 768;
     }
-    D_00BDAEDA = 960;
-    D_00BDC9C6 = 0x480;
-    D_00BDE4B2 = 0x540;
-    D_00BDFF9E = 0x600;
-    D_00BE1A8A = 0x6c0;
-    for (local_4i = 4; local_4i < 10; local_4i++) {
-        func_00430A09(local_4i * 0x1aec + (int)D_00BD2968, (S_00430A09_C *)(local_4i * 0x1aec + (int)D_00BD3390));
-        D_00BD2828[local_4i].f166 = D_00BEE750[local_4i].f00;
-        D_00BD2828[local_4i].f168 = D_00BEE750[local_4i].f02;
-        D_00BD2828[local_4i].f16A = D_00BEE750[local_4i].f04;
-    }
-}
-
-/* @draft 0x0042C017 ff7 func_0042C017 */
-void func_0042C017(s8 arg0)
-{
-    int local_4i;
-
-    D_00BD2828[arg0].f166 = D_00BEE750[arg0].f00;
-    D_00BD2828[arg0].f168 = D_00BEE750[arg0].f02;
-    D_00BD2828[arg0].f16A = D_00BEE750[arg0].f04;
-    D_00BD2828[arg0].f06 = 0x1000;
-    D_00BE3A70[arg0].f3C = 0x1000;
-    D_00BE3A70[arg0].f3A = 0x1000;
-    D_00BE3A70[arg0].f38 = 0x1000;
-    D_00BE3A70[arg0].f0C = 0;
-    D_00BE3A70[arg0].f00 = 0;
-    for (local_4i = 0; local_4i < D_00BD2828[arg0].f10; local_4i++) {
-        *(s16 *)((char *)D_00BD2828 + arg0 * 6892 + local_4i * 52 + 412) = 0;
+    enemySlotOffset2 = 960;
+    enemySlotOffset3 = 0x480;
+    enemySlotOffset4 = 0x540;
+    enemySlotOffset5 = 0x600;
+    enemySlotOffset6 = 0x6c0;
+    for (index = 4; index < 10; index++) {
+        SetMatrixParent(index * 0x1aec + (int)actorRootMatrices, (PsxMatrixNode *)(index * 0x1aec + (int)actorMarkMatrices));
+        battleActorStates[index].x = actorStartPlaces[index].x;
+        battleActorStates[index].y = actorStartPlaces[index].y;
+        battleActorStates[index].z = actorStartPlaces[index].z;
     }
 }
 
-/* @draft 0x0042C124 ff7 func_0042C124 */
-void func_0042C124(int arg0)
+/* WHAT IT DOES: Puts an actor back at its start place.
+ * HOW: Also gives it back its normal size and clears its flags, its shown statuses and one word
+ *      of each body part.
+ * Entry: the actor.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x0042C017 ff7 ResetActorPlace */
+void ResetActorPlace(s8 actor)
 {
-    int local_Cb;
-    P_00BF7F60 *local_8;
-    int local_4i;
+    int part;
 
-    local_4i = D_00992A68;
-    local_8 = func_006C1B4E(arg0);
-    local_Cb = local_8->f411 & 0xf;
+    battleActorStates[actor].x = actorStartPlaces[actor].x;
+    battleActorStates[actor].y = actorStartPlaces[actor].y;
+    battleActorStates[actor].z = actorStartPlaces[actor].z;
+    battleActorStates[actor].scale = 0x1000;
+    actorLooks[actor].scaleZ = 0x1000;
+    actorLooks[actor].scaleY = 0x1000;
+    actorLooks[actor].scaleX = 0x1000;
+    actorLooks[actor].flags = 0;
+    actorLooks[actor].statuses = 0;
+    for (part = 0; part < battleActorStates[actor].partCount; part++) {
+        *(s16 *)((char *)battleActorStates + actor * 6892 + part * 52 + 412) = 0;
+    }
 }
 
 /* WHAT IT DOES: Does nothing that can be seen.
- * HOW: Reads one global into a local that is not used and runs an empty loop. Each empty if (0) is a test
- *      the compiler left out: no code of it is left, only a gap in the order the registers are used.
- * Entry: a value that is not read. Exit: nothing. */
-/* @implements 0x0042C156 ff7 func_0042C156 */
-void func_0042C156(int arg0)
+ * HOW: Reads the weapon model of a party member into a local that is not used.
+ * Entry: the party member.
+ * Exit: nothing. */
+/* @implements 0x0042C124 ff7 ReadMemberWeaponModel */
+void ReadMemberWeaponModel(int member)
 {
-    int local_8a;
-    int local_4i;
+    int modelNumber;
+    PartyMemberStats *battleRecord;
+    int unusedValue;
 
-    local_4i = D_00992A64;
+    unusedValue = weaponModelSpare;
+    battleRecord = GetMemberBattleRecord(member);
+    modelNumber = battleRecord->weaponModel & 0xf;
+}
+
+/* WHAT IT DOES: Does nothing that can be seen.
+ * HOW: Reads one global into a local that is not used and runs an empty loop. Each empty if (0)
+ *      is a test the compiler left out: no code of it is left, only a gap in the order the
+ *      registers are used.
+ * Entry: a value that is not read.
+ * Exit: nothing. */
+/* @implements 0x0042C156 ff7 VisitEnemiesAfterLoad */
+void VisitEnemiesAfterLoad(int enemyKind)
+{
+    int enemy;
+    int unusedValue;
+
+    unusedValue = partyModelSpare;
     if (0) {
         /* left out by the compiler */
     }
-    for (local_8a = 4; local_8a < D_00BE3700 + 4; local_8a++) {
+    for (enemy = 4; enemy < enemyCount + 4; enemy++) {
     }
 }
 
-/* @draft 0x0042C18B ff7 func_0042C18B */
-void func_0042C18B(int arg0)
+/* WHAT IT DOES: Makes the actor of a party member ready after its model was loaded.
+ * HOW: Gives it a slot offset of 0, 192 or 384 and hangs its marks on it. Two other numbers are
+ *      chosen by the place too, but they are not used.
+ * Entry: the place in the party.
+ * Exit: nothing; an empty place is left alone. */
+/* @implements 0x0042C18B ff7 FinishPartyModel */
+void FinishPartyModel(int member)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int step;
+    int rowNumber;
+    int paletteNumber;
+    int unusedValue;
 
-    switch (arg0) {
+    switch (member) {
     case 0:
-        local_8e = 0;
-        local_Cd = 0;
-        local_10i = 0;
+        paletteNumber = 0;
+        rowNumber = 0;
+        step = 0;
         break;
     case 1:
-        local_8e = 16;
-        local_Cd = 1;
-        local_10i = 192;
+        paletteNumber = 16;
+        rowNumber = 1;
+        step = 192;
         break;
     case 2:
-        local_8e = 17;
-        local_Cd = 2;
-        local_10i = 384;
+        paletteNumber = 17;
+        rowNumber = 2;
+        step = 384;
     }
-    if (D_00999EA4[arg0].f00 != -1) {
-        local_4i = D_00992A64;
-        D_00BD2828[arg0].f16 = local_10i;
-        func_00430A09(arg0 * 0x1aec + (int)D_00BD2968, (S_00430A09_C *)(arg0 * 0x1aec + (int)D_00BD3390));
+    if (shownActors[member].character != -1) {
+        unusedValue = partyModelSpare;
+        battleActorStates[member].slotOffset = step;
+        SetMatrixParent(member * 0x1aec + (int)actorRootMatrices, (PsxMatrixNode *)(member * 0x1aec + (int)actorMarkMatrices));
     }
 }
 
-/* @draft 0x0042C247 ff7 func_0042C247 */
-void func_0042C247(s16 arg0)
+/* WHAT IT DOES: Makes an actor and its weapon be drawn see-through.
+ * HOW: Sets bit 8 in the drawing flags of both.
+ * Entry: the actor.
+ * Exit: nothing; the flags are set. */
+/* @implements 0x0042C247 ff7 MakeActorTransparent */
+void MakeActorTransparent(s16 actor)
 {
-    D_00BD2828[arg0].f3F |= 8;
-    D_00BD2506[arg0].f10 |= 8;
+    battleActorStates[actor].renderFlags |= 8;
+    weaponRootMotions[actor].drawFlags |= 8;
 }
 
-/* @draft 0x0042C28C ff7 func_0042C28C */
-void func_0042C28C(s16 arg0)
+/* WHAT IT DOES: Starts the fades an actor was asked for.
+ * HOW: Request 2 starts a fade out and request 4 a fade in, each over the set number of frames.
+ *      The colour added to the actor changes with it. A fade in also shows the actor again, but
+ *      an enemy only when its start flags allow it.
+ * Entry: the actor.
+ * Exit: nothing; the requests are taken off and the tasks started. */
+/* @implements 0x0042C28C ff7 StartRequestedFades */
+void StartRequestedFades(s16 actorArg)
 {
-    if (D_00BD2828[arg0].f3E & 2) {
-        D_00BD2828[arg0].f3E = D_00BD2828[arg0].f3E & ~0x2;
-        *D_00BF7698 = func_005BEC61((int)func_0042C5DD);
-        D_00BE4520[*D_00BF7698].f04 = D_00BEE7A0;
-        D_00BE4520[*D_00BF7698].f06 = arg0;
-        D_00BD2828[arg0].f14 = 0;
-        D_00BE4520[*D_00BF7698].f08 = D_00BD2828[arg0].f28 / D_00BEE7A0;
-        D_00BE4520[*D_00BF7698].f0A = D_00BD2828[arg0].f29 / D_00BEE7A0;
-        D_00BE4520[*D_00BF7698].f0C = D_00BD2828[arg0].f2A / D_00BEE7A0;
-        D_00BE4520[*D_00BF7698].f0E = 0x1000 / D_00BEE7A0;
-        func_0042C247(arg0);
+    if (battleActorStates[actorArg].requestFlags & 2) {
+        battleActorStates[actorArg].requestFlags = battleActorStates[actorArg].requestFlags & ~0x2;
+        *battleWorkA = StartActorTask((int)FadeActorOutTask);
+        actorTasks[*battleWorkA].framesLeft = actorFadeFrames;
+        actorTasks[*battleWorkA].value0 = actorArg;
+        battleActorStates[actorArg].transparency = 0;
+        actorTasks[*battleWorkA].actor = battleActorStates[actorArg].red / actorFadeFrames;
+        actorTasks[*battleWorkA].otherActor = battleActorStates[actorArg].green / actorFadeFrames;
+        actorTasks[*battleWorkA].stepX = battleActorStates[actorArg].blue / actorFadeFrames;
+        actorTasks[*battleWorkA].stepZ = 0x1000 / actorFadeFrames;
+        MakeActorTransparent(actorArg);
     }
-    if (D_00BD2828[arg0].f3E & 4) {
-        D_00BD2828[arg0].f3E = D_00BD2828[arg0].f3E & ~0x4;
-        *D_00BF7698 = func_005BEC61((int)func_0042C793);
-        D_00BE4520[*D_00BF7698].f04 = D_00BEE7A0;
-        D_00BE4520[*D_00BF7698].f06 = arg0;
-        D_00BD2828[arg0].f14 = 0x1000;
-        D_00BE4520[*D_00BF7698].f08 = D_00BD2828[arg0].f28 / D_00BEE7A0;
-        D_00BE4520[*D_00BF7698].f0A = D_00BD2828[arg0].f29 / D_00BEE7A0;
-        D_00BE4520[*D_00BF7698].f0C = D_00BD2828[arg0].f2A / D_00BEE7A0;
-        D_00BE4520[*D_00BF7698].f0E = 0x1000 / D_00BEE7A0;
-        if (arg0 == 3) {
-            D_00BD2828[arg0].f25 = D_00BD2828[arg0].f25 & ~0x4;
-            func_0042C247(arg0);
+    if (battleActorStates[actorArg].requestFlags & 4) {
+        battleActorStates[actorArg].requestFlags = battleActorStates[actorArg].requestFlags & ~0x4;
+        *battleWorkA = StartActorTask((int)FadeActorInTask);
+        actorTasks[*battleWorkA].framesLeft = actorFadeFrames;
+        actorTasks[*battleWorkA].value0 = actorArg;
+        battleActorStates[actorArg].transparency = 0x1000;
+        actorTasks[*battleWorkA].actor = battleActorStates[actorArg].red / actorFadeFrames;
+        actorTasks[*battleWorkA].otherActor = battleActorStates[actorArg].green / actorFadeFrames;
+        actorTasks[*battleWorkA].stepX = battleActorStates[actorArg].blue / actorFadeFrames;
+        actorTasks[*battleWorkA].stepZ = 0x1000 / actorFadeFrames;
+        if (actorArg == 3) {
+            battleActorStates[actorArg].displayFlags = battleActorStates[actorArg].displayFlags & ~0x4;
+            MakeActorTransparent(actorArg);
         }
-        if (arg0 < 4) {
-            D_00BD2828[arg0].f25 = D_00BD2828[arg0].f25 & ~0x4;
-        } else if (D_00BE3704[arg0 - 4].f08 & 1) {
-            D_00BD2828[arg0].f25 = D_00BD2828[arg0].f25 & ~0x4;
+        if (actorArg < 4) {
+            battleActorStates[actorArg].displayFlags = battleActorStates[actorArg].displayFlags & ~0x4;
+        } else if (enemyPlaces[actorArg - 4].startFlags & 1) {
+            battleActorStates[actorArg].displayFlags = battleActorStates[actorArg].displayFlags & ~0x4;
         }
-        func_0042C247(arg0);
+        MakeActorTransparent(actorArg);
     }
 }
 
-/* @draft 0x0042C5DD ff7 func_0042C5DD */
-void func_0042C5DD(void)
+/* WHAT IT DOES: Task that lets an actor fade away.
+ * HOW: Adds to the transparency and takes from the colour in each frame. At the end the actor
+ *      is hidden and solid again.
+ * Entry: nothing.
+ * Exit: nothing; the task ends itself. */
+/* @implements 0x0042C5DD ff7 FadeActorOutTask */
+void FadeActorOutTask(void)
 {
-    *D_00BF76A0 = D_00BE4520[D_00BF7570].f06;
-    if (!D_00BE4520[D_00BF7570].f04) {
-        D_00BD2828[*D_00BF76A0].f14 = 0;
-        D_00BD2828[*D_00BF76A0].f25 = D_00BD2828[*D_00BF76A0].f25 | 4;
-        D_00BE4520[D_00BF7570].f00 = 0xffff;
-        D_00BE3A70[*D_00BF76A0].f35 = 0;
+    *battleWorkC = actorTasks[currentActorTask].value0;
+    if (!actorTasks[currentActorTask].framesLeft) {
+        battleActorStates[*battleWorkC].transparency = 0;
+        battleActorStates[*battleWorkC].displayFlags = battleActorStates[*battleWorkC].displayFlags | 4;
+        actorTasks[currentActorTask].state = 0xffff;
+        actorLooks[*battleWorkC].fading = 0;
     } else {
-        D_00BD2828[*D_00BF76A0].f14 += D_00BE4520[D_00BF7570].f0E;
-        D_00BD2828[*D_00BF76A0].f28 -= D_00BE4520[D_00BF7570].f08;
-        D_00BD2828[*D_00BF76A0].f29 -= D_00BE4520[D_00BF7570].f0A;
-        D_00BD2828[*D_00BF76A0].f2A -= D_00BE4520[D_00BF7570].f0C;
-        D_00BE3A70[*D_00BF76A0].f35 = 1;
-        D_00BE4520[D_00BF7570].f04--;
+        battleActorStates[*battleWorkC].transparency += actorTasks[currentActorTask].stepZ;
+        battleActorStates[*battleWorkC].red -= actorTasks[currentActorTask].actor;
+        battleActorStates[*battleWorkC].green -= actorTasks[currentActorTask].otherActor;
+        battleActorStates[*battleWorkC].blue -= actorTasks[currentActorTask].stepX;
+        actorLooks[*battleWorkC].fading = 1;
+        actorTasks[currentActorTask].framesLeft--;
     }
 }
 
-/* @draft 0x0042C793 ff7 func_0042C793 */
-void func_0042C793(void)
+/* WHAT IT DOES: Task that lets an actor appear.
+ * HOW: Takes from the transparency and adds to the colour in each frame. At the end the
+ *      see-through flags are cleared and the actor is asked to show its statuses.
+ * Entry: nothing.
+ * Exit: nothing; the task ends itself. */
+/* @implements 0x0042C793 ff7 FadeActorInTask */
+void FadeActorInTask(void)
 {
-    int unused_4m;
+    int unused;
 
-    *D_00BF76A0 = D_00BE4520[D_00BF7570].f06;
-    if (!D_00BE4520[D_00BF7570].f04) {
-        D_00BD2828[*D_00BF76A0].f14 = 0;
-        D_00BD2828[*D_00BF76A0].f3F = D_00BD2828[*D_00BF76A0].f3F & ~0x8;
-        D_00BD2506[*D_00BF76A0].f10 = D_00BD2506[*D_00BF76A0].f10 & ~0x8;
-        D_00BE4520[D_00BF7570].f00 = 0xffff;
-        D_00BE3A70[*D_00BF76A0].f35 = 0;
-        D_00BD2828[*D_00BF76A0].f3E = D_00BD2828[*D_00BF76A0].f3E | 0x20;
+    *battleWorkC = actorTasks[currentActorTask].value0;
+    if (!actorTasks[currentActorTask].framesLeft) {
+        battleActorStates[*battleWorkC].transparency = 0;
+        battleActorStates[*battleWorkC].renderFlags = battleActorStates[*battleWorkC].renderFlags & ~0x8;
+        weaponRootMotions[*battleWorkC].drawFlags = weaponRootMotions[*battleWorkC].drawFlags & ~0x8;
+        actorTasks[currentActorTask].state = 0xffff;
+        actorLooks[*battleWorkC].fading = 0;
+        battleActorStates[*battleWorkC].requestFlags = battleActorStates[*battleWorkC].requestFlags | 0x20;
     } else {
-        D_00BD2828[*D_00BF76A0].f14 -= D_00BE4520[D_00BF7570].f0E;
-        D_00BD2828[*D_00BF76A0].f28 += D_00BE4520[D_00BF7570].f08;
-        D_00BD2828[*D_00BF76A0].f29 += D_00BE4520[D_00BF7570].f0A;
-        D_00BD2828[*D_00BF76A0].f2A += D_00BE4520[D_00BF7570].f0C;
-        D_00BE3A70[*D_00BF76A0].f35 = 1;
-        D_00BE4520[D_00BF7570].f04--;
+        battleActorStates[*battleWorkC].transparency -= actorTasks[currentActorTask].stepZ;
+        battleActorStates[*battleWorkC].red += actorTasks[currentActorTask].actor;
+        battleActorStates[*battleWorkC].green += actorTasks[currentActorTask].otherActor;
+        battleActorStates[*battleWorkC].blue += actorTasks[currentActorTask].stepX;
+        actorLooks[*battleWorkC].fading = 1;
+        actorTasks[currentActorTask].framesLeft--;
     }
 }
 
-/* @draft 0x0042C9A4 ff7 func_0042C9A4 */
-void func_0042C9A4(int arg0, int arg1)
+/* WHAT IT DOES: Sets the looks of a row of actors to their start.
+ * HOW: No colour, no fading, normal size, script 0 to be started. The start flags of an enemy
+ *      decide whether it is hidden and whether it is drawn at all.
+ * Entry: the first actor, and the one after the last.
+ * Exit: nothing; the actors are changed. */
+/* @implements 0x0042C9A4 ff7 ResetActorLooks */
+void ResetActorLooks(int firstActor, int endActor)
 {
-    int local_4i;
+    int actor;
 
-    for (local_4i = arg0; local_4i < arg1; local_4i++) {
-        D_00BD2828[local_4i].f24 = 31;
-        D_00BD2828[local_4i].f14 = 0;
-        D_00BD2828[local_4i].f28 = 0;
-        D_00BD2828[local_4i].f29 = 0;
-        D_00BD2828[local_4i].f2A = 0;
-        D_00BD2828[local_4i].f25 = 128;
-        if (local_4i >= 4) {
-            if (!(D_00BE3704[local_4i - 4].f08 & 4)) {
-                D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 & ~0x80;
+    for (actor = firstActor; actor < endActor; actor++) {
+        battleActorStates[actor].pulseTimer = 31;
+        battleActorStates[actor].transparency = 0;
+        battleActorStates[actor].red = 0;
+        battleActorStates[actor].green = 0;
+        battleActorStates[actor].blue = 0;
+        battleActorStates[actor].displayFlags = 128;
+        if (actor >= 4) {
+            if (!(enemyPlaces[actor - 4].startFlags & 4)) {
+                battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags & ~0x80;
             }
-            if (!(D_00BE3704[local_4i - 4].f08 & 1)) {
-                D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 | 4;
+            if (!(enemyPlaces[actor - 4].startFlags & 1)) {
+                battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags | 4;
             }
         }
-        D_00BD2828[local_4i].f3E = 0;
-        D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E | 1;
-        D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E & ~0x8;
-        D_00BD2828[local_4i].f02 = 0;
-        D_00BD2828[local_4i].f06 = 0x1000;
-        D_00BE3A70[local_4i].f3C = 0x1000;
-        D_00BE3A70[local_4i].f3A = 0x1000;
-        D_00BE3A70[local_4i].f38 = 0x1000;
-        D_00BD2828[local_4i].f26 = 1;
-        D_00BE3A70[local_4i].f33 = 0;
+        battleActorStates[actor].requestFlags = 0;
+        battleActorStates[actor].requestFlags = battleActorStates[actor].requestFlags | 1;
+        battleActorStates[actor].requestFlags = battleActorStates[actor].requestFlags & ~0x8;
+        battleActorStates[actor].actionScript = 0;
+        battleActorStates[actor].scale = 0x1000;
+        actorLooks[actor].scaleZ = 0x1000;
+        actorLooks[actor].scaleY = 0x1000;
+        actorLooks[actor].scaleX = 0x1000;
+        battleActorStates[actor].scriptIdle = 1;
+        actorLooks[actor].speedState = 0;
     }
 }
 
-/* @draft 0x0042CB69 ff7 func_0042CB69 */
-void func_0042CB69(void)
+/* WHAT IT DOES: Plays the list of animation records, one after the other, and draws the battle.
+ * HOW: The kind of the record decides: 0 whitens the screen, 1 lets an actor act, 2 shows a
+ *      message, 3 shows an effect without an actor's script, 4 changes the size of an actor and
+ *      5 shows new statuses. Kinds 1, 3 and 4 wait until the battle picture is idle before they
+ *      start, and stay until it is idle again. For kind 1 the targets are gathered first, and
+ *      one target or several decides where the camera and the actor turn. Every branch draws
+ *      one frame.
+ * Entry: nothing.
+ * Exit: nothing; at the end of the list the end mark is set when effects may move on. */
+/* @implements 0x0042CB69 ff7 RunAnimRecords */
+void RunAnimRecords(void)
 {
-    int local_4i;
+    int task;
 
-    if (D_0099F7AC) {
-        func_00430CF3();
+    if (testAnimOn) {
+        SetTestAnimRecord();
     }
-    if (D_0099C420[D_00BE40E8].f00 != -1) {
-        switch (D_0099C420[D_00BE40E8].f01) {
+    if (animRecords[animRecordPlace].actor != -1) {
+        switch (*(s8 *)&animRecords[animRecordPlace].kind) {
         case 5:
-            D_00BD2828[D_0099C420[D_00BE40E8].f00].f3E = D_00BD2828[D_0099C420[D_00BE40E8].f00].f3E | 0x20;
-            D_00BE3A70[D_0099C420[D_00BE40E8].f00].f00 = D_00999EA4[D_0099C420[D_00BE40E8].f00].f08;
-            if (D_00BE3A70[D_0099C420[D_00BE40E8].f00].f00 != 16 && D_00BE3A70[D_0099C420[D_00BE40E8].f00].f00 != 32) {
-                D_00BD2828[D_0099C420[D_00BE40E8].f00].f160 = D_00BD2828[D_0099C420[D_00BE40E8].f00].f18;
+            battleActorStates[animRecords[animRecordPlace].actor].requestFlags = battleActorStates[animRecords[animRecordPlace].actor].requestFlags | 0x20;
+            actorLooks[animRecords[animRecordPlace].actor].statuses = shownActors[animRecords[animRecordPlace].actor].statuses;
+            if (actorLooks[animRecords[animRecordPlace].actor].statuses != 16 && actorLooks[animRecords[animRecordPlace].actor].statuses != 32) {
+                battleActorStates[animRecords[animRecordPlace].actor].turnY = battleActorStates[animRecords[animRecordPlace].actor].homeFacing;
             }
-            func_0042D778();
-            D_00BE40E8++;
+            DrawBattleShowFrame();
+            animRecordPlace++;
             break;
         case 0:
-            func_005BED02((int)func_005BCCB2);
-            func_0042D778();
-            D_00BE40E8++;
+            StartDrawTask((int)FadeToBlackTask);
+            DrawBattleShowFrame();
+            animRecordPlace++;
             break;
         case 2:
-            func_005BDF26(D_0099C420[D_00BE40E8].f06, D_0099C420[D_00BE40E8].f05, D_0099C420[D_00BE40E8].f03, D_0099C420[D_00BE40E8].f02);
-            func_0042D778();
-            D_00BE40E8++;
+            QueueBattleMessage(animRecords[animRecordPlace].argument, animRecords[animRecordPlace].animation, animRecords[animRecordPlace].command, animRecords[animRecordPlace].action);
+            DrawBattleShowFrame();
+            animRecordPlace++;
             break;
         case 4:
-            if (D_00BE37D8) {
-                D_00BE37D8 = 0;
-                *D_00BF769C = D_0099C420[D_00BE40E8].f05 * 256;
-                *D_00BF76A0 = D_00BD2828[D_0099C420[D_00BE40E8].f00].f06;
-                local_4i = func_005BEBC0((int)func_005BD97F);
-                if (*D_00BF769C < *D_00BF76A0) {
-                    D_00BECDC8[local_4i].f02 = (*D_00BF76A0 - *D_00BF769C) / D_0099C420[D_00BE40E8].f06;
+            if (battleShowIdle) {
+                battleShowIdle = 0;
+                *battleWorkB = animRecords[animRecordPlace].animation * 256;
+                *battleWorkC = battleActorStates[animRecords[animRecordPlace].actor].scale;
+                task = StartEffectTask((int)ScaleActorTask);
+                if (*battleWorkB < *battleWorkC) {
+                    effectTasks[task].frame = (*battleWorkC - *battleWorkB) / animRecords[animRecordPlace].argument;
                 } else {
-                    D_00BECDC8[local_4i].f02 = (*D_00BF769C - *D_00BF76A0) / D_0099C420[D_00BE40E8].f06;
+                    effectTasks[task].frame = (*battleWorkB - *battleWorkC) / animRecords[animRecordPlace].argument;
                 }
-                D_00BD2828[D_0099C420[D_00BE40E8].f00].f26 = 0;
-                D_00BECDC8[local_4i].f06 = D_0099C420[D_00BE40E8].f00;
-                D_00BECDC8[local_4i].f04 = D_0099C420[D_00BE40E8].f06;
-                D_0099C420[D_00BE40E8].f08 = 0xffff;
+                battleActorStates[animRecords[animRecordPlace].actor].scriptIdle = 0;
+                effectTasks[task].y = animRecords[animRecordPlace].actor;
+                effectTasks[task].x = animRecords[animRecordPlace].argument;
+                animRecords[animRecordPlace].camera = 0xffff;
             }
-            func_0042D778();
-            if (D_00BE37D8) {
-                D_00BE40E8++;
+            DrawBattleShowFrame();
+            if (battleShowIdle) {
+                animRecordPlace++;
             }
             break;
         case 3:
-            if (D_00BE37D8) {
-                D_00BE37D8 = 0;
-                func_00430A17();
-                D_00BD2820 = D_0099E248[D_0099C420[D_00BE40E8].f0A].f01;
-                D_00BD2828[D_00BD2820].f26 = 1;
-                func_0042D197();
-                D_00BEE738 = 0;
-                while (D_0099E248[D_0099C420[D_00BE40E8].f0A].f00 != -1) {
-                    func_0042D33B();
-                    D_0099C420[D_00BE40E8].f0A++;
+            if (battleShowIdle) {
+                battleShowIdle = 0;
+                StartRecordCamera();
+                actingActor = targetResults[animRecords[animRecordPlace].firstTarget].attacker;
+                battleActorStates[actingActor].scriptIdle = 1;
+                BeginActorAction();
+                actionTargetCount = 0;
+                while (targetResults[animRecords[animRecordPlace].firstTarget].target != -1) {
+                    AddActionTarget();
+                    animRecords[animRecordPlace].firstTarget++;
                 }
-                D_00BEE744 = 1;
-                func_0042D58B();
+                actionEffectWaiting = 1;
+                BuildTargetMasks();
             }
-            func_0042D778();
-            if (D_00BE37D8) {
-                D_00BE40E8++;
+            DrawBattleShowFrame();
+            if (battleShowIdle) {
+                animRecordPlace++;
             }
             break;
         case 1:
-            if (D_00BE37D8) {
-                D_00BE37D8 = 0;
-                func_00430A17();
-                D_00BD2820 = D_0099C420[D_00BE40E8].f00;
-                D_00BD2828[D_00BD2820].f3E = D_00BD2828[D_00BD2820].f3E | 1;
-                D_00BD2828[D_00BD2820].f26 = 0;
-                func_0042D197();
-                D_00BEE738 = 0;
-                while (D_0099E248[D_0099C420[D_00BE40E8].f0A].f00 != -1) {
-                    D_00BEE218 = D_0099E248[D_0099C420[D_00BE40E8].f0A].f01;
-                    func_0042D33B();
-                    if (D_00BEE738 == 1) {
-                        D_00BEE490 = D_0099E248[D_0099C420[D_00BE40E8].f0A].f00;
-                        D_00BEC848 = D_00BEE490;
-                        D_00BE40E4 = D_00BEC848;
-                        if (D_0099E248[D_0099C420[D_00BE40E8].f0A].f02 == 9) {
-                            D_00BEC848 = D_0099E248[D_0099C420[D_00BE40E8].f0A].f01;
+            if (battleShowIdle) {
+                battleShowIdle = 0;
+                StartRecordCamera();
+                actingActor = animRecords[animRecordPlace].actor;
+                battleActorStates[actingActor].requestFlags = battleActorStates[actingActor].requestFlags | 1;
+                battleActorStates[actingActor].scriptIdle = 0;
+                BeginActorAction();
+                actionTargetCount = 0;
+                while (targetResults[animRecords[animRecordPlace].firstTarget].target != -1) {
+                    hitSourceActor = targetResults[animRecords[animRecordPlace].firstTarget].attacker;
+                    AddActionTarget();
+                    if (actionTargetCount == 1) {
+                        singleTargetActor = targetResults[animRecords[animRecordPlace].firstTarget].target;
+                        attackedActor = singleTargetActor;
+                        cameraSubject = attackedActor;
+                        if (targetResults[animRecords[animRecordPlace].firstTarget].reaction == 9) {
+                            attackedActor = targetResults[animRecords[animRecordPlace].firstTarget].attacker;
                         }
-                        D_00BE44CC = 0;
+                        severalTargets = 0;
                     } else {
-                        D_00BEE490 = 15;
-                        D_00BE40E4 = D_00BEE490;
-                        D_00BEC848 = 15;
-                        D_00BE44CC = 1;
+                        singleTargetActor = 15;
+                        cameraSubject = singleTargetActor;
+                        attackedActor = 15;
+                        severalTargets = 1;
                     }
-                    D_0099C420[D_00BE40E8].f0A++;
+                    animRecords[animRecordPlace].firstTarget++;
                 }
-                func_0042D58B();
+                BuildTargetMasks();
             }
-            D_00BEE744 = 0;
-            func_0042D778();
-            if (D_00BE37D8) {
-                D_00BE40E8++;
+            actionEffectWaiting = 0;
+            DrawBattleShowFrame();
+            if (battleShowIdle) {
+                animRecordPlace++;
             }
         }
     } else {
-        func_0042D778();
-        if (D_0099E85C) {
-            D_00BE40E8 = 0;
-            D_0099A1B0 = 1;
+        DrawBattleShowFrame();
+        if (effectsAdvance) {
+            animRecordPlace = 0;
+            animRecordsDone = 1;
         }
     }
 }
 
-/* @draft 0x0042D197 ff7 func_0042D197 */
-void func_0042D197(void)
+/* WHAT IT DOES: Gives the acting actor the action of the present animation record.
+ * HOW: After an attack from behind or a first strike, the side that looked away is turned round
+ *      for good. Then the script, the kind and number of the action and the number for its name
+ *      are copied, and the targets of the last action are cleared.
+ * Entry: nothing.
+ * Exit: nothing; the acting actor is changed. */
+/* @implements 0x0042D197 ff7 BeginActorAction */
+void BeginActorAction(void)
 {
-    if (D_00BEE790 == 2 && D_00BD2820 < 4) {
-        D_00BD2828[D_00BD2820].f18 = 0x800;
-        D_00BD2828[D_00BD2820].f160 = D_00BD2828[D_00BD2820].f18;
+    if (shownFormation == 2 && actingActor < 4) {
+        battleActorStates[actingActor].homeFacing = 0x800;
+        battleActorStates[actingActor].turnY = battleActorStates[actingActor].homeFacing;
     }
-    if (D_00BEE790 == 1 && D_00BD2820 >= 4) {
-        D_00BD2828[D_00BD2820].f18 = 0x800;
-        D_00BD2828[D_00BD2820].f160 = D_00BD2828[D_00BD2820].f18;
+    if (shownFormation == 1 && actingActor >= 4) {
+        battleActorStates[actingActor].homeFacing = 0x800;
+        battleActorStates[actingActor].turnY = battleActorStates[actingActor].homeFacing;
     }
-    D_00BD2828[D_00BD2820].f02 = D_0099C420[D_00BE40E8].f05;
-    D_00BD2828[D_00BD2820].f22 = D_0099C420[D_00BE40E8].f02;
-    D_00BD2828[D_00BD2820].f23 = D_0099C420[D_00BE40E8].f03;
-    D_00BE3A70[D_00BD2820].f3E = D_0099C420[D_00BE40E8].f06;
-    D_00BEE494 = 0;
-    D_00BE3A20 = 0;
-    func_0042D2E9();
+    battleActorStates[actingActor].actionScript = animRecords[animRecordPlace].animation;
+    battleActorStates[actingActor].actionIndex = animRecords[animRecordPlace].action;
+    battleActorStates[actingActor].actionKind = animRecords[animRecordPlace].command;
+    actorLooks[actingActor].actionArgument = animRecords[animRecordPlace].argument;
+    hitsShown = 0;
+    keepAttackerTurned = 0;
+    ClearActionTargets();
 }
 
-/* @draft 0x0042D2E9 ff7 func_0042D2E9 */
-void func_0042D2E9(void)
+/* WHAT IT DOES: Empties the lists of the targets of an action.
+ * HOW: Clears 78 places.
+ * Entry: nothing.
+ * Exit: nothing; the lists are empty. */
+/* @implements 0x0042D2E9 ff7 ClearActionTargets */
+void ClearActionTargets(void)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 78; local_4i++) {
-        D_00BF7518[local_4i] = 255;
-        D_00BEE220[local_4i].f00 = 0;
-        D_00BEE220[local_4i].f02 = 0;
-        D_00BEE220[local_4i].f04 = 0;
+    for (index = 0; index < 78; index++) {
+        effectTargetList[index] = 255;
+        targetLooks[index].actor = 0;
+        targetLooks[index].flags = 0;
+        targetLooks[index].statuses = 0;
     }
 }
 
-/* @draft 0x0042D33B ff7 func_0042D33B */
-void func_0042D33B(void)
+/* WHAT IT DOES: Adds the present target result to the targets of the running action.
+ * HOW: Notes the target with its flags and new statuses and gives it the script it reacts with.
+ *      The number to show, the sound and the hit mark come from the damage record. Without a
+ *      record the sound and the mark are -1.
+ * Entry: nothing.
+ * Exit: nothing; the count of targets goes up by one. */
+/* @implements 0x0042D33B ff7 AddActionTarget */
+void AddActionTarget(void)
 {
-    D_00BEE220[D_00BEE738].f00 = D_0099E248[D_0099C420[D_00BE40E8].f0A].f00;
-    D_00BF7518[D_00BEE738] = D_00BEE220[D_00BEE738].f00;
-    D_00BEE220[D_00BEE738].f02 = D_0099E248[D_0099C420[D_00BE40E8].f0A].f04;
-    D_00BEE220[D_00BEE738].f04 = D_0099E248[D_0099C420[D_00BE40E8].f0A].f08;
-    D_00BD2828[D_00BEE220[D_00BEE738].f00].f04 = D_0099E248[D_0099C420[D_00BE40E8].f0A].f02;
-    D_00BE40F0[D_00BEE738].f00 = D_0099D0B8[D_0099E248[D_0099C420[D_00BE40E8].f0A].f03].f02;
-    D_00BE40F0[D_00BEE738].f02 = D_0099D0B8[D_0099E248[D_0099C420[D_00BE40E8].f0A].f03].f04;
-    D_00BE40F0[D_00BEE738].f08 = D_0099E248[D_0099C420[D_00BE40E8].f0A].f03;
-    D_00BE40F0[D_00BEE738].f0A = D_0099C420[D_00BE40E8].f0A;
-    if (D_0099E248[D_0099C420[D_00BE40E8].f0A].f03 == -1) {
-        D_00BE40F0[D_00BEE738].f04 = 0xffff;
-        D_00BE40F0[D_00BEE738].f06 = 0xffff;
+    targetLooks[actionTargetCount].actor = targetResults[animRecords[animRecordPlace].firstTarget].target;
+    effectTargetList[actionTargetCount] = targetLooks[actionTargetCount].actor;
+    targetLooks[actionTargetCount].flags = *(u16 *)&targetResults[animRecords[animRecordPlace].firstTarget].flags;
+    targetLooks[actionTargetCount].statuses = targetResults[animRecords[animRecordPlace].firstTarget].statuses;
+    battleActorStates[targetLooks[actionTargetCount].actor].hurtScript = targetResults[animRecords[animRecordPlace].firstTarget].reaction;
+    pendingHits[actionTargetCount].amount = damageRecords[targetResults[animRecords[animRecordPlace].firstTarget].damageRecord].amount;
+    pendingHits[actionTargetCount].damageFlags = damageRecords[targetResults[animRecords[animRecordPlace].firstTarget].damageRecord].flags;
+    pendingHits[actionTargetCount].damageRecord = targetResults[animRecords[animRecordPlace].firstTarget].damageRecord;
+    pendingHits[actionTargetCount].resultPlace = animRecords[animRecordPlace].firstTarget;
+    if (targetResults[animRecords[animRecordPlace].firstTarget].damageRecord == -1) {
+        pendingHits[actionTargetCount].sound = 0xffff;
+        pendingHits[actionTargetCount].hitEffect = 0xffff;
     } else {
-        D_00BE40F0[D_00BEE738].f04 = D_0099D0B8[D_0099E248[D_0099C420[D_00BE40E8].f0A].f03].f0A;
-        D_00BE40F0[D_00BEE738].f06 = D_0099D0B8[D_0099E248[D_0099C420[D_00BE40E8].f0A].f03].f0C;
+        pendingHits[actionTargetCount].sound = damageRecords[targetResults[animRecords[animRecordPlace].firstTarget].damageRecord].sound;
+        pendingHits[actionTargetCount].hitEffect = damageRecords[targetResults[animRecords[animRecordPlace].firstTarget].damageRecord].hitEffect;
     }
-    D_00BEE738++;
+    actionTargetCount++;
 }
 
-/* @draft 0x0042D58B ff7 func_0042D58B */
-void func_0042D58B(void)
+/* WHAT IT DOES: Makes masks out of the targets of an action.
+ * HOW: One mask holds all targets. Six others hold those with one of the flags from 1 to 0x20:
+ *      hit, stopped by a barrier, killed, with changed statuses, and halved by one of the two
+ *      barriers.
+ * Entry: nothing.
+ * Exit: nothing; the masks are set. */
+/* @implements 0x0042D58B ff7 BuildTargetMasks */
+void BuildTargetMasks(void)
 {
-    int local_4i;
+    int index;
 
-    D_00BE44A0 = 0;
-    D_00BEE740 = D_00BE44A0;
-    D_00BEC858 = D_00BEE740;
-    D_00BEE1D0 = D_00BEC858;
-    D_00BF7620 = D_00BEE1D0;
-    D_00BEE73C = D_00BF7620;
-    D_00BEE7A8 = D_00BEE73C;
-    for (local_4i = 0; local_4i < D_00BEE738; local_4i++) {
-        D_00BEE7A8 = 1 << D_00BEE220[local_4i].f00 | D_00BEE7A8;
-        if (D_00BEE220[local_4i].f02 & 1) {
-            D_00BEE73C = 1 << D_00BEE220[local_4i].f00 | D_00BEE73C;
+    magicBarrierTargets = 0;
+    barrierHalvedTargets = magicBarrierTargets;
+    statusChangeTargets = barrierHalvedTargets;
+    deathTargets = statusChangeTargets;
+    barrierTargets = deathTargets;
+    hitTargetMask = barrierTargets;
+    actionTargets = hitTargetMask;
+    for (index = 0; index < actionTargetCount; index++) {
+        actionTargets = 1 << targetLooks[index].actor | actionTargets;
+        if (targetLooks[index].flags & 1) {
+            hitTargetMask = 1 << targetLooks[index].actor | hitTargetMask;
         }
-        if (D_00BEE220[local_4i].f02 & 2) {
-            D_00BF7620 = 1 << D_00BEE220[local_4i].f00 | D_00BF7620;
+        if (targetLooks[index].flags & 2) {
+            barrierTargets = 1 << targetLooks[index].actor | barrierTargets;
         }
-        if (D_00BEE220[local_4i].f02 & 4) {
-            D_00BEE1D0 = 1 << D_00BEE220[local_4i].f00 | D_00BEE1D0;
+        if (targetLooks[index].flags & 4) {
+            deathTargets = 1 << targetLooks[index].actor | deathTargets;
         }
-        if (D_00BEE220[local_4i].f02 & 8) {
-            D_00BEC858 = 1 << D_00BEE220[local_4i].f00 | D_00BEC858;
+        if (targetLooks[index].flags & 8) {
+            statusChangeTargets = 1 << targetLooks[index].actor | statusChangeTargets;
         }
-        if (D_00BEE220[local_4i].f02 & 0x10) {
-            D_00BEE740 = 1 << D_00BEE220[local_4i].f00 | D_00BEE740;
+        if (targetLooks[index].flags & 0x10) {
+            barrierHalvedTargets = 1 << targetLooks[index].actor | barrierHalvedTargets;
         }
-        if (D_00BEE220[local_4i].f02 & 0x20) {
-            D_00BE44A0 = 1 << D_00BEE220[local_4i].f00 | D_00BE44A0;
+        if (targetLooks[index].flags & 0x20) {
+            magicBarrierTargets = 1 << targetLooks[index].actor | magicBarrierTargets;
         }
     }
 }
 
-/* @draft 0x0042D778 ff7 func_0042D778 */
-void func_0042D778(void)
+/* WHAT IT DOES: Runs and draws one frame of the battle picture.
+ * HOW: Moves the queue of loads on, chooses the packet memory of the buffer in use and handles
+ *      the messages and the scene. The picture counts as idle when no actor plays an action
+ *      script and no effect task runs. Then follow the turn state, the top window, the timer
+ *      and the change of buffers.
+ * Entry: nothing.
+ * Exit: nothing; the frame counter goes up by one. */
+/* @implements 0x0042D778 ff7 DrawBattleShowFrame */
+void DrawBattleShowFrame(void)
 {
-    int local_4i;
+    int actor;
 
-    FUN_0042798E();
-    D_00BEC990 = (S_0044246C_m50 *)(D_00BE3EF8 ? -0x7fe7c000 : -0x7fe98000);
-    func_0042D8DC(1);
-    func_005BDFC2();
-    func_0042D902();
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        if (!D_00BD2828[local_4i].f26) {
-            D_00BE37D8 = 0;
+    CheckEffectThread();
+    battlePacketPointer = drawBufferIndex ? (PsxTexturedPacket *)-0x7fe7c000 : (PsxTexturedPacket *)-0x7fe98000;
+    MarkBattleFramePart(1);
+    RunBattleMessages();
+    RunBattleScene();
+    for (actor = 0; actor < 10; actor++) {
+        if (!battleActorStates[actor].scriptIdle) {
+            battleShowIdle = 0;
             break;
         }
-        if (!D_00BF756C) {
-            D_00BE37D8 = 1;
+        if (!effectTaskCount) {
+            battleShowIdle = 1;
         } else {
-            D_00BE37D8 = 0;
+            battleShowIdle = 0;
         }
     }
-    func_0043262F();
-    func_0042D8DC(2);
-    if (func_0066BE2F()) {
-        func_006CD405(D_00BD27D8 + 0x40e4);
+    UpdateBattleTurnState();
+    MarkBattleFramePart(2);
+    if (IsPrimitiveDrawingOn()) {
+        DrawBattleTopWindow(battleOrderingTable + 0x40e4);
     }
-    if (!D_00BD279C) {
-        func_006636DB(1);
-        D_00BD279C = 1;
+    if (!emptyCallMade) {
+        PsxEmptyCallB(1);
+        emptyCallMade = 1;
     }
-    if (D_00999F56 & 2) {
-        func_006D196B(D_00BD27D8 + 0x40e4, 16, 16, D_00DB1EA4);
+    if (battleModeFlags & 2) {
+        DrawBattleTimer(battleOrderingTable + 0x40e4, 16, 16, countdownTime);
     }
-    D_0099F798 = 0;
-    FUN_0042798E();
-    if (func_0066BE2F()) {
-        D_0099F690 = func_006C49DE();
+    frameMarkSpare = 0;
+    CheckEffectThread();
+    if (IsPrimitiveDrawingOn()) {
+        drawBufferResult = SwapBattleDrawBuffers();
     }
-    func_006614DC(D_00BF762C);
-    D_00BEE794++;
-    func_0042D8D2();
-    func_0042E450();
-    D_00BF7624 = D_00DB3524;
+    PsxSetGeomScreen(battleViewDistance);
+    battleFrameCounter++;
+    AdvanceBattleLoads();
+    PublishActorScreenPlaces();
+    readyMembersCopy = limitReadyMembersShown;
 }
 
-/* @draft 0x0042D8D2 ff7 func_0042D8D2 */
-void func_0042D8D2(void)
+/* WHAT IT DOES: Moves the queue of battle files that wait to be loaded on.
+ * HOW: Calls the routine that handles one entry.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0042D8D2 ff7 AdvanceBattleLoads */
+void AdvanceBattleLoads(void)
 {
-    FUN_0042798E();
+    CheckEffectThread();
 }
 
-/* @draft 0x0042D8DC ff7 func_0042D8DC */
-void func_0042D8DC(int arg0)
+/* WHAT IT DOES: Does nothing.
+ * HOW: Is called with 1 before and with 2 after the scene of a frame.
+ * Entry: a number that is not read.
+ * Exit: nothing. */
+/* @implements 0x0042D8DC ff7 MarkBattleFramePart */
+void MarkBattleFramePart(int framePart)
 {
 }
 
-/* @draft 0x0042D8E1 ff7 func_0042D8E1 */
-void func_0042D8E1(void)
+/* WHAT IT DOES: Makes the camera matrix of the battle from the eye and the point looked at.
+ * HOW: Passes the four camera records on.
+ * Entry: nothing.
+ * Exit: nothing; the camera matrix is set. */
+/* @implements 0x0042D8E1 ff7 UpdateBattleCamera */
+void UpdateBattleCamera(void)
 {
-    func_00430AEB((S_00660E0B_8 *)D_00BEE1E0, (S_00663133_8 *)D_00BE37E0, (P_009E5084 *)&D_00BE3808, (S_005C6827_10 *)&D_00BEC850);
+    BuildBattleCameraMatrix((PsxMatrixNode *)battleCameraMatrix, (PsxTurnMatrix *)battleViewMatrix, (EffectScratchVector *)&cameraEyeX, (PointWork *)&cameraTargetX);
 }
 
-/* @draft 0x0042D902 ff7 func_0042D902 */
-void func_0042D902(void)
+/* WHAT IT DOES: Runs and draws the stage, the actors, the effects and the camera for one frame.
+ * HOW: Draws the stage first. How far the entrance is decides whether only the enemies or all
+ *      actors run and are drawn. After that it looks for the end of the battle, moves the
+ *      camera and sends idle actors back to their normal pose. Nothing but the effect tasks and
+ *      the drawing goes on while effects may not move on.
+ * Entry: nothing.
+ * Exit: nothing; the scene is moved on. */
+/* @implements 0x0042D902 ff7 RunBattleScene */
+void RunBattleScene(void)
 {
-    func_0042E49E();
-    if (D_00BEE7A4) {
-        D_00BEE7A4--;
+    DrawBattleStage();
+    if (entranceFramesLeft) {
+        entranceFramesLeft--;
     }
-    switch (D_00BEE4AC) {
+    switch (battleShowState) {
     case 0:
     case 1:
     case 6:
         break;
     case 2:
-        if (D_0099E85C) {
-            func_0042E33A();
-            func_005BF077();
+        if (effectsAdvance) {
+            RunEnemyActorScripts();
+            RunActorTasks();
         }
-        func_0042F1F7();
-        func_00429729(0);
+        QueueEnemyModels();
+        DrawActorModels(0);
         break;
     default:
-        if (D_0099E85C) {
-            func_0042E1E5();
-            func_0042E33A();
-            func_0042DA55(D_00BEE744);
-            func_005BF077();
+        if (effectsAdvance) {
+            RunPartyActorScripts();
+            RunEnemyActorScripts();
+            StartWaitingActionEffect(actionEffectWaiting);
+            RunActorTasks();
         }
-        FUN_0042798E();
-        func_0042DB42();
-        func_00429729(0);
-        func_0042DDD1();
+        CheckEffectThread();
+        QueueActorModels();
+        DrawActorModels(0);
+        HandleEffectMessages();
     }
-    FUN_0042798E();
-    D_00BE3804 = D_00999F46;
-    func_0042DB90();
-    if (D_0099E85C) {
-        func_005C1FE0(D_00BF7568, D_00BD2828[D_00BD2820].f22);
-        if (func_0066BE2F()) {
-            func_005C203E(D_00BF7568);
-        }
-    }
-    func_0042DA75();
-    func_00429743(0);
-    func_00662E1F(0, 0, 0);
-    if (D_0099E85C) {
-        func_005BF132();
-    }
-    func_005BEF8F();
-}
-
-/* @draft 0x0042DA55 ff7 func_0042DA55 */
-void func_0042DA55(int arg0)
-{
-    if (arg0) {
-        func_00427B92(D_00BD2820);
-        D_00BEE744 = 0;
-    }
-}
-
-/* @draft 0x0042DA75 ff7 func_0042DA75 */
-void func_0042DA75(void)
-{
-    int local_4i;
-
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        D_00BE44A8[local_4i] = D_00999EA4[local_4i].f01;
-        if (!(D_00BE3A70[local_4i].f0C & 8) && (D_00BD2828[local_4i].f02 != D_00BE44A8[local_4i] && D_00BD2828[local_4i].f26 == 1)) {
-            D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E | 1;
-            D_00BD2828[local_4i].f02 = D_00BE44A8[local_4i];
+    CheckEffectThread();
+    activeActorsCopy = activeActors;
+    CheckBattleEndPicture();
+    if (effectsAdvance) {
+        RunCameraScripts(cameraMovement, battleActorStates[actingActor].actionIndex);
+        if (IsPrimitiveDrawingOn()) {
+            ChooseBattleCamera(cameraMovement);
         }
     }
-    D_00BE44AB = 0;
+    ReturnActorsToIdle();
+    DrawEffectCreaturePass(0);
+    PsxSetFarColour(0, 0, 0);
+    if (effectsAdvance) {
+        RunDrawTasks();
+    }
+    RunEffectTasks();
 }
 
-/* @draft 0x0042DB42 ff7 func_0042DB42 */
-void func_0042DB42(void)
+/* WHAT IT DOES: Starts the effect of an action that has no actor's script.
+ * HOW: Does so once when it is asked for.
+ * Entry: not 0 when an effect is waiting.
+ * Exit: nothing; the waiting mark is taken off. */
+/* @implements 0x0042DA55 ff7 StartWaitingActionEffect */
+void StartWaitingActionEffect(int isWaiting)
 {
-    int local_4i;
+    if (isWaiting) {
+        StartActionEffect(actingActor);
+        actionEffectWaiting = 0;
+    }
+}
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (D_00BE3A70[local_4i].f0C & 1) {
-            func_0042F1F7();
-            func_0042F18F();
+/* WHAT IT DOES: Lets actors with nothing to do play the animation that fits their state.
+ * HOW: Restarts the script of each actor that is idle, plays no reaction and has another idle
+ *      animation than the one it plays.
+ * Entry: nothing.
+ * Exit: nothing; the scripts are asked to start again. */
+/* @implements 0x0042DA75 ff7 ReturnActorsToIdle */
+void ReturnActorsToIdle(void)
+{
+    int actor;
+
+    for (actor = 0; actor < 10; actor++) {
+        actorIdleAnimations[actor] = shownActors[actor].idleAnimation;
+        if (!(actorLooks[actor].flags & 8) && (battleActorStates[actor].actionScript != actorIdleAnimations[actor] && battleActorStates[actor].scriptIdle == 1)) {
+            battleActorStates[actor].requestFlags = battleActorStates[actor].requestFlags | 1;
+            battleActorStates[actor].actionScript = actorIdleAnimations[actor];
+        }
+    }
+    creatureStartScript = 0;
+}
+
+/* WHAT IT DOES: Chooses in which order the party and the enemies are drawn.
+ * HOW: Normally the party comes first. When a member hangs on another actor the enemies come
+ *      first, so that the part it hangs on is up to date.
+ * Entry: nothing.
+ * Exit: nothing; the models are noted for this frame. */
+/* @implements 0x0042DB42 ff7 QueueActorModels */
+void QueueActorModels(void)
+{
+    int member;
+
+    for (member = 0; member < 3; member++) {
+        if (actorLooks[member].flags & 1) {
+            QueueEnemyModels();
+            QueuePartyModels();
             return;
         }
     }
-    func_0042F18F();
-    func_0042F1F7();
+    QueuePartyModels();
+    QueueEnemyModels();
 }
 
-/* @draft 0x0042DB90 ff7 func_0042DB90 */
-void func_0042DB90(void)
+/* WHAT IT DOES: Starts the picture of the end of a battle when it has been decided.
+ * HOW: The win starts its music and camera movement -3 and shows the party's last statuses. The
+ *      defeat and the escape start movement -1, and the escape gives the members their idle
+ *      animation. Each is done once and marked with 100. The end music without a pose starts
+ *      here too.
+ * Entry: nothing.
+ * Exit: nothing; the show state goes to 5. */
+/* @implements 0x0042DB90 ff7 CheckBattleEndPicture */
+void CheckBattleEndPicture(void)
 {
-    int local_4i;
+    int member;
 
-    if (D_00BE44B4 != 100 && D_0099A070) {
-        func_00430B85();
-        D_00BEE4AC = 5;
-        func_006C4A1E();
-        D_00BE44B4 = 100;
-        D_0099C420[D_00BE40E8].f08 = 0xfffd;
-        func_00430A17();
-        for (local_4i = 0; local_4i < 3; local_4i++) {
-            D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E | 0x20;
-            D_00BE3A70[local_4i].f00 = D_00999EA4[local_4i].f08;
+    if (victoryShown != 100 && victoryPosePending) {
+        StartVictoryMusic();
+        battleShowState = 5;
+        CancelBattlePause();
+        victoryShown = 100;
+        animRecords[animRecordPlace].camera = 0xfffd;
+        StartRecordCamera();
+        for (member = 0; member < 3; member++) {
+            battleActorStates[member].requestFlags = battleActorStates[member].requestFlags | 0x20;
+            actorLooks[member].statuses = shownActors[member].statuses;
         }
     }
-    if (D_00BE3814 != 100 && D_00DAAB72 & 1) {
-        D_00BEE4AC = 5;
-        func_006C4A1E();
-        D_00BE3814 = 100;
-        D_0099C420[D_00BE40E8].f08 = 0xffff;
-        func_00430A17();
+    if (defeatShown != 100 && battleExitFlags & 1) {
+        battleShowState = 5;
+        CancelBattlePause();
+        defeatShown = 100;
+        animRecords[animRecordPlace].camera = 0xffff;
+        StartRecordCamera();
     }
-    if (!D_00BD2818 && D_0099A1B4) {
-        func_00430BC1();
-        D_00BD2818 = 1;
+    if (!endMusicStarted && battleEndMusicPending) {
+        StartEndMusic();
+        endMusicStarted = 1;
     }
-    if (D_00BEE4A8 != 100 && D_00DAAB72 & 8) {
-        for (local_4i = 0; local_4i < 3; local_4i++) {
-            D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E | 1;
-            D_00BD2828[local_4i].f02 = D_00999EA4[local_4i].f01;
-            D_00BD2828[local_4i].f3E = D_00BD2828[local_4i].f3E | 0x20;
-            D_00BE3A70[local_4i].f00 = D_00999EA4[local_4i].f08;
+    if (escapeShown != 100 && battleExitFlags & 8) {
+        for (member = 0; member < 3; member++) {
+            battleActorStates[member].requestFlags = battleActorStates[member].requestFlags | 1;
+            battleActorStates[member].actionScript = shownActors[member].idleAnimation;
+            battleActorStates[member].requestFlags = battleActorStates[member].requestFlags | 0x20;
+            actorLooks[member].statuses = shownActors[member].statuses;
         }
-        D_00BEE4A8 = 100;
-        D_00BEE4AC = 5;
-        func_006C4A1E();
-        D_0099C420[D_00BE40E8].f08 = 0xffff;
-        func_00430A17();
+        escapeShown = 100;
+        battleShowState = 5;
+        CancelBattlePause();
+        animRecords[animRecordPlace].camera = 0xffff;
+        StartRecordCamera();
     }
 }
 
-/* @draft 0x0042DD95 ff7 func_0042DD95 */
-s16 func_0042DD95(int arg0)
+/* WHAT IT DOES: Finds the place of an actor in the target list of the running action.
+ * HOW: Looks through 78 places.
+ * Entry: the actor.
+ * Exit: the place, or -1 when it is no target. */
+/* @implements 0x0042DD95 ff7 FindActionTarget */
+s16 FindActionTarget(int actor)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 78; local_4i++) {
-        if (arg0 == D_00BF7518[local_4i]) {
-            return local_4i;
+    for (index = 0; index < 78; index++) {
+        if (actor == effectTargetList[index]) {
+            return index;
         }
     }
     return -1;
 }
 
-/* @draft 0x0042DDD1 ff7 func_0042DDD1 */
-void func_0042DDD1(void)
+/* WHAT IT DOES: Carries out what the running effects have reported.
+ * HOW: Reads all messages. Numbers 4, 5 and 10 show a hit and the new statuses, 10 being one of
+ *      several hits. Number 9 shows a hit only. Number 1 gives the place of the effect creature
+ *      and starts its task, and 2 ends it. Number 6 shows the barrier that stops an attack, and
+ *      7 moves the queue of loads on.
+ * Entry: nothing.
+ * Exit: nothing; the queue of messages is empty. */
+/* @implements 0x0042DDD1 ff7 HandleEffectMessages */
+void HandleEffectMessages(void)
 {
-    int local_Cb;
-    int local_8;
-    S_0042DDD1_m4 *local_4i;
+    int actor;
+    int messageKind;
+    EffectMessage *report;
 
-    while ((local_8 = func_005BFA4C((int *)(int)&local_4i)) != 0) {
-        switch (local_8) {
+    while ((messageKind = ReadEffectMessage((int *)&report)) != 0) {
+        switch (messageKind) {
         case 4:
         case 5:
-            D_00BEDA48 = 0;
-            local_Cb = local_4i->f00;
-            func_0042DFCA(local_Cb);
-            D_00BD2828[local_Cb].f3E = D_00BD2828[local_Cb].f3E | 0x20;
-            D_00BE3A70[local_Cb].f00 = D_00BEE220[func_0042DD95(local_Cb)].f04;
+            oneHitOfSeveral = 0;
+            actor = report->actor;
+            ShowActorHit(actor);
+            battleActorStates[actor].requestFlags = battleActorStates[actor].requestFlags | 0x20;
+            actorLooks[actor].statuses = targetLooks[FindActionTarget(actor)].statuses;
             break;
         case 9:
-            D_00BEDA48 = 0;
-            local_Cb = local_4i->f00;
-            func_0042DFCA(local_Cb);
+            oneHitOfSeveral = 0;
+            actor = report->actor;
+            ShowActorHit(actor);
             break;
         case 10:
-            D_00BEDA48 = 1;
-            local_Cb = local_4i->f00;
-            func_0042E029(local_Cb, local_4i->f10);
-            D_00BD2828[local_Cb].f3E = D_00BD2828[local_Cb].f3E | 0x20;
-            D_00BE3A70[local_Cb].f00 = D_00BEE220[func_0042DD95(local_Cb)].f04;
-            D_00BEE494++;
+            oneHitOfSeveral = 1;
+            actor = report->actor;
+            ShowActorHitOfSeveral(actor, report->value);
+            battleActorStates[actor].requestFlags = battleActorStates[actor].requestFlags | 0x20;
+            actorLooks[actor].statuses = targetLooks[FindActionTarget(actor)].statuses;
+            hitsShown++;
             break;
         case 1:
-            D_00BEE4B0 = local_4i->f04;
-            D_00BEE4B2 = local_4i->f06;
-            D_00BEE4B4 = local_4i->f08;
-            D_00BEE1DC = local_4i->f10;
-            func_005BEBC0((int)func_005C1AF1);
-            D_00BEE498 = 0;
+            creatureStartX = report->x;
+            creatureStartY = report->y;
+            creatureStartZ = report->z;
+            creatureStartTurn = report->value;
+            StartEffectTask((int)RunEffectCreatureTask);
+            creatureStep = 0;
             break;
         case 2:
-            D_00BEE498 = 255;
+            creatureStep = 255;
             break;
         case 6:
-            local_Cb = local_4i->f00;
-            func_00439032(local_Cb);
-            D_00BD2828[local_Cb].f26 = 1;
+            actor = report->actor;
+            StartReflectEffect(actor);
+            battleActorStates[actor].scriptIdle = 1;
             break;
         case 7:
-            FUN_0042798E();
+            CheckEffectThread();
         }
     }
 }
 
-/* @draft 0x0042DFCA ff7 func_0042DFCA */
-void func_0042DFCA(int arg0)
+/* WHAT IT DOES: Shows the hit an actor takes from the running action.
+ * HOW: Starts the hit task and fills it from the actor's entry among the targets.
+ * Entry: the actor.
+ * Exit: nothing; the task is started. */
+/* @implements 0x0042DFCA ff7 ShowActorHit */
+void ShowActorHit(int actor)
 {
-    int local_8a;
-    int local_4i;
+    int targetIndex;
+    int task;
 
-    local_4i = func_005BEBC0((int)func_00425F34);
-    D_00BECDC8[local_4i].f04 = 0;
-    D_00BECDC8[local_4i].f08 = arg0;
-    local_8a = func_0042DD95(arg0);
-    func_0042E0C6(local_8a, local_4i);
+    task = StartEffectTask((int)ShowHitTask);
+    effectTasks[task].x = 0;
+    effectTasks[task].z = actor;
+    targetIndex = FindActionTarget(actor);
+    FillHitTask(targetIndex, task);
 }
 
-/* @draft 0x0042E029 ff7 func_0042E029 */
-void func_0042E029(int arg0, int arg1)
+/* WHAT IT DOES: Shows one of several hits an actor takes from the running action.
+ * HOW: Starts the hit task and fills it from the given entry. Flag 0x10 of the actor tells
+ *      whether this hit kills it.
+ * Entry: the actor and the place of the hit among the targets.
+ * Exit: nothing; the task is started. */
+/* @implements 0x0042E029 ff7 ShowActorHitOfSeveral */
+void ShowActorHitOfSeveral(int actor, int hitIndex)
 {
-    int local_4i;
+    int task;
 
-    local_4i = func_005BEBC0((int)func_00425F34);
-    D_00BECDC8[local_4i].f04 = 0;
-    D_00BECDC8[local_4i].f08 = arg0;
-    func_0042E0C6(arg1, local_4i);
-    if (D_00BEE220[arg1].f02 & 4) {
-        D_00BE3A70[arg0].f0C = D_00BE3A70[arg0].f0C | 0x10;
+    task = StartEffectTask((int)ShowHitTask);
+    effectTasks[task].x = 0;
+    effectTasks[task].z = actor;
+    FillHitTask(hitIndex, task);
+    if (targetLooks[hitIndex].flags & 4) {
+        actorLooks[actor].flags = actorLooks[actor].flags | 0x10;
     } else {
-        D_00BE3A70[arg0].f0C = D_00BE3A70[arg0].f0C & ~0x10;
+        actorLooks[actor].flags = actorLooks[actor].flags & ~0x10;
     }
 }
 
-/* @draft 0x0042E0C6 ff7 func_0042E0C6 */
-void func_0042E0C6(int arg0, int arg1)
+/* WHAT IT DOES: Gives a hit task the number, sound and hit mark it is to show.
+ * HOW: Copies them from the waiting hits.
+ * Entry: the place among the waiting hits and the slot of the task.
+ * Exit: nothing; the task is set. */
+/* @implements 0x0042E0C6 ff7 FillHitTask */
+void FillHitTask(int hitIndex, int taskSlot)
 {
-    D_00BECDC8[arg1].f0A = D_00BE40F0[arg0].f00;
-    D_00BECDC8[arg1].f0E = D_00BE40F0[arg0].f02;
-    D_00BECDC8[arg1].f0C = D_00BD2820;
-    D_00BECDC8[arg1].f10 = D_00BE40F0[arg0].f04;
-    D_00BECDC8[arg1].f14 = D_00BE40F0[arg0].f06;
-    D_00BECDC8[arg1].f06 = D_00BE40F0[arg0].f08;
-    D_00BECDC8[arg1].f18 = D_00BE3A6C;
-    D_00BECDC8[arg1].f19 = D_00BE40F0[arg0].f0A;
+    effectTasks[taskSlot].valueA = pendingHits[hitIndex].amount;
+    effectTasks[taskSlot].stepY = pendingHits[hitIndex].damageFlags;
+    effectTasks[taskSlot].stepX = actingActor;
+    effectTasks[taskSlot].stepZ = pendingHits[hitIndex].sound;
+    effectTasks[taskSlot].valueC = pendingHits[hitIndex].hitEffect;
+    effectTasks[taskSlot].y = pendingHits[hitIndex].damageRecord;
+    effectTasks[taskSlot].valueD = hitTaskSilent;
+    effectTasks[taskSlot].eventNumber = pendingHits[hitIndex].resultPlace;
 }
 
-/* @draft 0x0042E189 ff7 func_0042E189 */
-void func_0042E189(s8 arg0)
+/* WHAT IT DOES: Ends the special look of an actor after an effect.
+ * HOW: Its script counts as idle, its own size in three directions no longer counts, and an
+ *      enemy is no longer drawn.
+ * Entry: the actor.
+ * Exit: nothing; the flags are changed. */
+/* @implements 0x0042E189 ff7 EndActorSpecialLook */
+void EndActorSpecialLook(s8 actor)
 {
-    D_00BD2828[arg0].f26 = 1;
-    D_00BD2828[arg0].f25 = D_00BD2828[arg0].f25 & ~0x80;
-    D_00BE3A70[arg0].f0C = D_00BE3A70[arg0].f0C & ~0x20;
+    battleActorStates[actor].scriptIdle = 1;
+    battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags & ~0x80;
+    actorLooks[actor].flags = actorLooks[actor].flags & ~0x20;
 }
 
-/* @draft 0x0042E1E5 ff7 func_0042E1E5 */
-void func_0042E1E5(void)
+/* WHAT IT DOES: Runs the fades and the animation scripts of the party.
+ * HOW: Leaves out empty places, halted scripts and members without a model.
+ * Entry: nothing.
+ * Exit: nothing; the actors 0 to 2 move on. */
+/* @implements 0x0042E1E5 ff7 RunPartyActorScripts */
+void RunPartyActorScripts(void)
 {
-    int local_Cb;
-    int local_8;
-    S_0042B5DA_m4 *local_4i;
+    int theModelSlot;
+    int member;
+    BattleModelHeader *header;
 
-    for (local_8 = 0; local_8 < 3; local_8++) {
-        if (D_00999EA4[local_8].f00 != -1) {
-            func_0042E2A8(local_8);
-            if (!(D_00BD2828[local_8].f25 & 2)) {
-                local_Cb = D_00BE3A70[local_8].f32;
-                if (D_00BEC968[local_Cb]) {
-                    local_4i = (S_0042B5DA_m4 *)*(int *)D_00BEC968[local_Cb];
-                    D_00BD2828[local_8].fBA8 = D_00BEC968[local_Cb];
-                    RunActorScript(local_8, (int)local_4i + 104, 0, 0);
+    for (member = 0; member < 3; member++) {
+        if (shownActors[member].character != -1) {
+            StartActorFades(member);
+            if (!(battleActorStates[member].displayFlags & 2)) {
+                theModelSlot = actorLooks[member].modelSlot;
+                if (loadedModels[theModelSlot]) {
+                    header = (BattleModelHeader *)*(int *)loadedModels[theModelSlot];
+                    battleActorStates[member].model = loadedModels[theModelSlot];
+                    RunActorScript(member, (u8 **)((int)header + 104), 0, 0);
                 }
             }
         }
     }
 }
 
-/* @draft 0x0042E2A8 ff7 func_0042E2A8 */
-void func_0042E2A8(s16 arg0)
+/* WHAT IT DOES: Starts the fades an actor was asked for.
+ * HOW: Passes the actor on.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x0042E2A8 ff7 StartActorFades */
+void StartActorFades(s16 actor)
 {
-    func_0042C28C(arg0);
+    StartRequestedFades(actor);
 }
 
-/* @draft 0x0042E2BA ff7 func_0042E2BA */
-void func_0042E2BA(int arg0, int arg1, S_0042B5DA_m4 *arg2)
+/* WHAT IT DOES: Runs the animation script of an enemy.
+ * HOW: Takes the model from the formation, or the frog's model when the enemy is one.
+ * Entry: the actor. The other two parameters are only used as locals.
+ * Exit: nothing; the actor moves on. */
+/* @implements 0x0042E2BA ff7 RunEnemyActorScript */
+void RunEnemyActorScript(int actor, int modelIndex, BattleModelHeader *header)
 {
-    if (D_00BE3A70[arg0].f32 == 6) {
-        arg1 = 6;
+    if (actorLooks[actor].modelSlot == 6) {
+        modelIndex = 6;
     } else {
-        arg1 = D_00BE3704[arg0 - 4].f00;
+        modelIndex = enemyPlaces[actor - 4].modelIndex;
     }
-    if (D_00BEC968[arg1]) {
-        arg2 = (S_0042B5DA_m4 *)*(int *)D_00BEC968[arg1];
-        D_00BD2828[arg0].fBA8 = D_00BEC968[arg1];
-        RunActorScript(arg0, (int)arg2 + 104, 0, 0);
+    if (loadedModels[modelIndex]) {
+        header = (BattleModelHeader *)*(int *)loadedModels[modelIndex];
+        battleActorStates[actor].model = loadedModels[modelIndex];
+        RunActorScript(actor, (u8 **)((int)header + 104), 0, 0);
     }
 }
 
-/* @draft 0x0042E33A ff7 func_0042E33A */
-void func_0042E33A(void)
+/* WHAT IT DOES: Runs the fades and the animation scripts of the enemies.
+ * HOW: Leaves out enemies that were removed or are halted. Those that asked for a new start
+ *      with flag 4 set run a second time in the same frame.
+ * Entry: nothing.
+ * Exit: nothing; the actors from 4 on move on. */
+/* @implements 0x0042E33A ff7 RunEnemyActorScripts */
+void RunEnemyActorScripts(void)
 {
-    S_0042B5DA_m4 *local_Cb;
-    int local_8;
-    int local_4i;
+    BattleModelHeader *header;
+    int modelIndex;
+    int theEnemy;
 
-    for (local_4i = 4; local_4i < D_00BE3700 + 4; local_4i++) {
-        func_0042E2A8(local_4i);
-        if (!(D_00BD2828[local_4i].f25 & 0x40) && !(D_00BD2828[local_4i].f25 & 2)) {
-            func_0042E2BA(local_4i, local_8, local_Cb);
+    for (theEnemy = 4; theEnemy < enemyCount + 4; theEnemy++) {
+        StartActorFades(theEnemy);
+        if (!(battleActorStates[theEnemy].displayFlags & 0x40) && !(battleActorStates[theEnemy].displayFlags & 2)) {
+            RunEnemyActorScript(theEnemy, modelIndex, header);
         }
     }
-    for (local_4i = 4; local_4i < D_00BE3700 + 4; local_4i++) {
-        if (!(D_00BD2828[local_4i].f25 & 0x40) && (!(D_00BD2828[local_4i].f25 & 2) && (D_00BD2828[local_4i].f3E & 1 && D_00BE3A70[local_4i].f0C & 4))) {
-            func_0042E2BA(local_4i, local_8, local_Cb);
+    for (theEnemy = 4; theEnemy < enemyCount + 4; theEnemy++) {
+        if (!(battleActorStates[theEnemy].displayFlags & 0x40) && (!(battleActorStates[theEnemy].displayFlags & 2) && (battleActorStates[theEnemy].requestFlags & 1 && actorLooks[theEnemy].flags & 4))) {
+            RunEnemyActorScript(theEnemy, modelIndex, header);
         }
     }
 }
 
-/* @draft 0x0042E450 ff7 func_0042E450 */
-void func_0042E450(void)
+/* WHAT IT DOES: Takes over where each actor was found on the screen in this frame.
+ * HOW: Copies the places worked out while drawing to those that the menu and the sounds use.
+ * Entry: nothing.
+ * Exit: nothing; the screen places are set. */
+/* @implements 0x0042E450 ff7 PublishActorScreenPlaces */
+void PublishActorScreenPlaces(void)
 {
-    int local_4i;
+    int actor;
 
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        D_00BE44D0[local_4i].f00 = D_00BE44D0[local_4i].f04;
-        D_00BE44D0[local_4i].f02 = D_00BE44D0[local_4i].f06;
+    for (actor = 0; actor < 10; actor++) {
+        actorScreenPlaces[actor].screenX = actorScreenPlaces[actor].markX;
+        actorScreenPlaces[actor].screenY = actorScreenPlaces[actor].markY;
     }
 }
 
-/* WHAT IT DOES: Draws the background model of the battle for one frame.
- * HOW: The kind of the background selects which parts are drawn and which of them move: some turn, some
- *      scroll and start again when they reach a limit. Flags leave groups of parts out.
- * Entry: nothing. Exit: nothing; the positions and angles of the moving parts are advanced unless the
- *      battle is paused. */
-/* @implements 0x0042E49E ff7 func_0042E49E */
-void func_0042E49E(void)
+/* WHAT IT DOES: Draws the stage of the battle for one frame.
+ * HOW: The kind of the stage selects which parts are drawn and which of them move. Kind 0 has a
+ *      landscape that passes by, 2 has two platforms with walls that scroll, 3 has parts that
+ *      turn about the y axis at three speeds, 4 turns its nodes about the z axis, and 1 and 5
+ *      stand still. Moving parts start again when they reach a limit. Flags leave groups of
+ *      parts out. Stage 58 also has rain.
+ * Entry: nothing.
+ * Exit: nothing; the places and angles of the moving parts are advanced unless the battle is
+ *        paused. */
+/* @implements 0x0042E49E ff7 DrawBattleStage */
+void DrawBattleStage(void)
 {
-    int local_Cb;
-    int local_8;
-    S_0042E49E_m4 *local_4i;
+    int part;
+    int partCount;
+    BattleStageHeader *header;
 
-    local_8 = func_00428D06((int *)D_0099F688);
-    local_8++;
-    if (!(D_00BEE214 & 8) && D_00999E00 == 58) {
-        func_005BDBBF();
+    partCount = GetStagePartCount((int *)battleResources);
+    partCount++;
+    if (!(stageHideFlags & 8) && battleSetup == 58) {
+        DrawStageRain();
     }
-    func_00662E1F(D_00BF7578, D_00BF7579, D_00BF757A);
-    func_00662598((P_009E5084 *)&D_00BE3836[0].f00, (S_005D2B8F_C *)D_00BE3818);
-    func_00430258((S_00660E0B_8 *)D_00BE3818);
-    local_4i = func_00428D3E((int *)D_0099F688);
-    switch ((u32)local_4i->f00) {
+    PsxSetFarColour(stageColourRed, stageColourGreen, stageColourBlue);
+    PsxRotMatrixYXZ((EffectScratchVector *)&stageNodeTurns[0].turnX, (PsxMatrix *)stagePartMatrices);
+    ApplyChildMatrix((PsxMatrixNode *)stagePartMatrices);
+    header = GetStageHeader((int *)battleResources);
+    switch ((u32)header->stageKind) {
     case 0:
-        if (!(D_00BEE214 & 2)) {
-            func_0042EFF8();
-            func_0042F11D(1, D_00BD27D8 + 112, 12, 0);
-            func_0042F11D(5, D_00BD27D8 + 112, 12, 0);
-            func_0042F11D(6, D_00BD27D8 + 112, 12, 0);
-            func_0042F11D(7, D_00BD27D8 + 112, 12, 0);
-            func_0042F11D(11, D_00BD27D8 + 112, 12, 0);
+        if (!(stageHideFlags & 2)) {
+            RattleStage();
+            DrawFadedStagePart(1, battleOrderingTable + 112, 12, 0);
+            DrawFadedStagePart(5, battleOrderingTable + 112, 12, 0);
+            DrawFadedStagePart(6, battleOrderingTable + 112, 12, 0);
+            DrawFadedStagePart(7, battleOrderingTable + 112, 12, 0);
+            DrawFadedStagePart(11, battleOrderingTable + 112, 12, 0);
         }
-        if (!(D_00BEE214 & 1)) {
-            if (!(D_00BEE214 & 4)) {
-                func_00662598((P_009E5084 *)D_00BE386A, (S_005D2B8F_C *)D_00BE384C);
-                func_00430258((S_00660E0B_8 *)D_00BE384C);
-                func_0042F11D(4, D_00BD27D8 + 0x40a4, 4, 0);
-                func_0042F11D(3, D_00BD27D8 + 0x40a4, 4, 0);
-                func_0042F11D(2, D_00BD27D8 + 0x40a4, 4, 0);
+        if (!(stageHideFlags & 1)) {
+            if (!(stageHideFlags & 4)) {
+                PsxRotMatrixYXZ((EffectScratchVector *)stageNode1Turn, (PsxMatrix *)stageNode1Matrix);
+                ApplyChildMatrix((PsxMatrixNode *)stageNode1Matrix);
+                DrawFadedStagePart(4, battleOrderingTable + 0x40a4, 4, 0);
+                DrawFadedStagePart(3, battleOrderingTable + 0x40a4, 4, 0);
+                DrawFadedStagePart(2, battleOrderingTable + 0x40a4, 4, 0);
             }
-            func_0042EF22(2, 1000, 0x7530, 0x9c40);
-            func_0042EF22(3, 1000, 0x4e20, 0x7530);
-            func_0042EF22(4, 1000, 0x2710, 0x4e20);
-            func_0042EF22(5, 1000, 0, 0x2710);
-            func_0042EF22(6, 1000, -0x2710, 0);
-            func_0042EF22(7, 1000, -0x4e20, -0x2710);
-            func_0042EF22(8, 1000, -0x7530, -0x4e20);
-            func_0042EF22(9, 1000, -0x9c40, -0x7530);
+            DrawPassingLandscape(2, 1000, 0x7530, 0x9c40);
+            DrawPassingLandscape(3, 1000, 0x4e20, 0x7530);
+            DrawPassingLandscape(4, 1000, 0x2710, 0x4e20);
+            DrawPassingLandscape(5, 1000, 0, 0x2710);
+            DrawPassingLandscape(6, 1000, -0x2710, 0);
+            DrawPassingLandscape(7, 1000, -0x4e20, -0x2710);
+            DrawPassingLandscape(8, 1000, -0x7530, -0x4e20);
+            DrawPassingLandscape(9, 1000, -0x9c40, -0x7530);
         }
         break;
     case 3:
-        if (!(D_00BEE214 & 2)) {
-            func_0042F11D(1, D_00BD27D8 + 0x4070, 0, 0);
+        if (!(stageHideFlags & 2)) {
+            DrawFadedStagePart(1, battleOrderingTable + 0x4070, 0, 0);
         }
-        if (!(D_00BEE214 & 1)) {
-            if (!(D_00BEE214 & 4)) {
-                func_0042F11D(2, D_00BD27D8 + 0x40a4, 4, 0);
-                func_0042F11D(3, D_00BD27D8 + 0x40a4, 4, 0);
-                func_0042F11D(4, D_00BD27D8 + 0x40a4, 4, 0);
+        if (!(stageHideFlags & 1)) {
+            if (!(stageHideFlags & 4)) {
+                DrawFadedStagePart(2, battleOrderingTable + 0x40a4, 4, 0);
+                DrawFadedStagePart(3, battleOrderingTable + 0x40a4, 4, 0);
+                DrawFadedStagePart(4, battleOrderingTable + 0x40a4, 4, 0);
             }
-            if (!D_00DB2454) {
-                D_00BE386C++;
+            if (!battlePaused) {
+                stageNode1TurnY++;
             }
-            func_00662598((P_009E5084 *)D_00BE386A, (S_005D2B8F_C *)D_00BE384C);
-            func_00430258((S_00660E0B_8 *)D_00BE384C);
-            func_0042F11D(5, D_00BD27D8 + 112, 12, 0);
-            if (!D_00DB2454) {
-                D_00BE38A0 += 2;
+            PsxRotMatrixYXZ((EffectScratchVector *)stageNode1Turn, (PsxMatrix *)stageNode1Matrix);
+            ApplyChildMatrix((PsxMatrixNode *)stageNode1Matrix);
+            DrawFadedStagePart(5, battleOrderingTable + 112, 12, 0);
+            if (!battlePaused) {
+                stageNode2TurnY += 2;
             }
-            func_00662598((P_009E5084 *)D_00BE389E, (S_005D2B8F_C *)D_00BE3880);
-            func_00430258((S_00660E0B_8 *)D_00BE3880);
-            func_0042F11D(6, D_00BD27D8 + 112, 12, 0);
-            if (!D_00DB2454) {
-                D_00BE38D4 += 4;
+            PsxRotMatrixYXZ((EffectScratchVector *)stageNode2Turn, (PsxMatrix *)stageNode2Matrix);
+            ApplyChildMatrix((PsxMatrixNode *)stageNode2Matrix);
+            DrawFadedStagePart(6, battleOrderingTable + 112, 12, 0);
+            if (!battlePaused) {
+                stagePart3TurnY += 4;
             }
-            func_00662598((P_009E5084 *)D_00BE38D2, (S_005D2B8F_C *)D_00BE38B4);
-            func_00430258((S_00660E0B_8 *)D_00BE38B4);
-            func_0042F11D(7, D_00BD27D8 + 112, 12, 0);
+            PsxRotMatrixYXZ((EffectScratchVector *)stagePart3Turn, (PsxMatrix *)stagePart3Matrix);
+            ApplyChildMatrix((PsxMatrixNode *)stagePart3Matrix);
+            DrawFadedStagePart(7, battleOrderingTable + 112, 12, 0);
         }
         break;
     case 1:
-        if (!(D_00BEE214 & 2)) {
-            func_0042F11D(1, D_00BD27D8 + 0x4070, 0, 0);
-            for (local_Cb = 5; local_Cb < local_4i->f01; local_Cb++) {
-                func_0042F11D(local_Cb, D_00BD27D8 + 0x4070, 0, 0);
+        if (!(stageHideFlags & 2)) {
+            DrawFadedStagePart(1, battleOrderingTable + 0x4070, 0, 0);
+            for (part = 5; part < header->groundPartsEnd; part++) {
+                DrawFadedStagePart(part, battleOrderingTable + 0x4070, 0, 0);
             }
         }
-        if (!(D_00BEE214 & 1)) {
-            if (!(D_00BEE214 & 4)) {
-                func_0042F11D(2, D_00BD27D8 + 0x40a4, 4, 0);
-                func_0042F11D(3, D_00BD27D8 + 0x40a4, 4, 0);
-                func_0042F11D(4, D_00BD27D8 + 0x40a4, 4, 0);
+        if (!(stageHideFlags & 1)) {
+            if (!(stageHideFlags & 4)) {
+                DrawFadedStagePart(2, battleOrderingTable + 0x40a4, 4, 0);
+                DrawFadedStagePart(3, battleOrderingTable + 0x40a4, 4, 0);
+                DrawFadedStagePart(4, battleOrderingTable + 0x40a4, 4, 0);
             }
-            for (local_Cb = local_4i->f01; local_Cb < local_8; local_Cb++) {
-                func_0042F11D(local_Cb, D_00BD27D8 + 112, 12, 0);
+            for (part = header->groundPartsEnd; part < partCount; part++) {
+                DrawFadedStagePart(part, battleOrderingTable + 112, 12, 0);
             }
         }
         break;
     case 2:
-        if (!(D_00BEE214 & 1)) {
-            func_0042F11D(1, D_00BD27D8 + 112, 12, 0);
-            func_0042F11D(7, D_00BD27D8 + 112, 12, 0);
-            func_00662598((P_009E5084 *)D_00BE386A, (S_005D2B8F_C *)D_00BE384C);
-            func_00430258((S_00660E0B_8 *)D_00BE384C);
-            func_0042F11D(2, D_00BD27D8 + 112, 12, 0);
-            func_0042F11D(8, D_00BD27D8 + 112, 12, 0);
-            func_00662598((P_009E5084 *)D_00BE389E, (S_005D2B8F_C *)D_00BE3880);
-            func_00430258((S_00660E0B_8 *)D_00BE3880);
-            if (D_00BE38A8 == -0x30d4) {
-                D_00BE38A8 = 0;
+        if (!(stageHideFlags & 1)) {
+            DrawFadedStagePart(1, battleOrderingTable + 112, 12, 0);
+            DrawFadedStagePart(7, battleOrderingTable + 112, 12, 0);
+            PsxRotMatrixYXZ((EffectScratchVector *)stageNode1Turn, (PsxMatrix *)stageNode1Matrix);
+            ApplyChildMatrix((PsxMatrixNode *)stageNode1Matrix);
+            DrawFadedStagePart(2, battleOrderingTable + 112, 12, 0);
+            DrawFadedStagePart(8, battleOrderingTable + 112, 12, 0);
+            PsxRotMatrixYXZ((EffectScratchVector *)stageNode2Turn, (PsxMatrix *)stageNode2Matrix);
+            ApplyChildMatrix((PsxMatrixNode *)stageNode2Matrix);
+            if (stageNode2Height == -0x30d4) {
+                stageNode2Height = 0;
             }
-            if (!D_00DB2454) {
-                D_00BE38A8 -= 100;
+            if (!battlePaused) {
+                stageNode2Height -= 100;
             }
-            for (local_Cb = 3; local_Cb < 6; local_Cb++) {
-                func_0042F11D(local_Cb, D_00BD27D8 + 112, 12, 0);
+            for (part = 3; part < 6; part++) {
+                DrawFadedStagePart(part, battleOrderingTable + 112, 12, 0);
             }
-            for (local_Cb = 9; local_Cb < 11; local_Cb++) {
-                func_0042F11D(local_Cb, D_00BD27D8 + 112, 12, 0);
+            for (part = 9; part < 11; part++) {
+                DrawFadedStagePart(part, battleOrderingTable + 112, 12, 0);
             }
-            func_00662598((P_009E5084 *)D_00BE3906, (S_005D2B8F_C *)D_00BE38E8);
-            func_00430258((S_00660E0B_8 *)D_00BE38E8);
-            if (!D_00BE3910) {
-                D_00BE3910 = 0x30d4;
+            PsxRotMatrixYXZ((EffectScratchVector *)stageNode4Turn, (PsxMatrix *)stageNode4Matrix);
+            ApplyChildMatrix((PsxMatrixNode *)stageNode4Matrix);
+            if (!stageNode4Height) {
+                stageNode4Height = 0x30d4;
             }
-            if (!D_00DB2454) {
-                D_00BE3910 -= 100;
+            if (!battlePaused) {
+                stageNode4Height -= 100;
             }
-            for (local_Cb = 3; local_Cb < 6; local_Cb++) {
-                func_0042F11D(local_Cb, D_00BD27D8 + 112, 12, 0);
+            for (part = 3; part < 6; part++) {
+                DrawFadedStagePart(part, battleOrderingTable + 112, 12, 0);
             }
-            for (local_Cb = 9; local_Cb < 11; local_Cb++) {
-                func_0042F11D(local_Cb, D_00BD27D8 + 112, 12, 0);
+            for (part = 9; part < 11; part++) {
+                DrawFadedStagePart(part, battleOrderingTable + 112, 12, 0);
             }
-            func_00662598((P_009E5084 *)D_00BE38D2, (S_005D2B8F_C *)D_00BE38B4);
-            func_00430258((S_00660E0B_8 *)D_00BE38B4);
-            func_0042F11D(6, D_00BD27D8 + 112, 12, 0);
-            if (!D_00DB2454) {
-                func_0042F096(0);
-                func_0042F096(1);
+            PsxRotMatrixYXZ((EffectScratchVector *)stagePart3Turn, (PsxMatrix *)stagePart3Matrix);
+            ApplyChildMatrix((PsxMatrixNode *)stagePart3Matrix);
+            DrawFadedStagePart(6, battleOrderingTable + 112, 12, 0);
+            if (!battlePaused) {
+                SwayStageNode(0);
+                SwayStageNode(1);
             }
         }
         break;
     case 4:
-        if (!(D_00BEE214 & 2)) {
-            func_0042F11D(1, D_00BD27D8 + 0x40a4, 3, 0);
-            func_0042F11D(5, D_00BD27D8 + 0x40a4, 3, 0);
+        if (!(stageHideFlags & 2)) {
+            DrawFadedStagePart(1, battleOrderingTable + 0x40a4, 3, 0);
+            DrawFadedStagePart(5, battleOrderingTable + 0x40a4, 3, 0);
         }
-        if (!(D_00BEE214 & 1)) {
-            if (!(D_00BEE214 & 4)) {
-                func_0042F11D(2, D_00BD27D8 + 0x40a4, 4, 0);
-                func_00662598((P_009E5084 *)D_00BE3906, (S_005D2B8F_C *)D_00BE38E8);
-                func_00430258((S_00660E0B_8 *)D_00BE38E8);
-                func_0042F11D(3, D_00BD27D8 + 0x40a4, 4, 0);
-                func_0042F11D(4, D_00BD27D8 + 0x40a4, 4, 0);
+        if (!(stageHideFlags & 1)) {
+            if (!(stageHideFlags & 4)) {
+                DrawFadedStagePart(2, battleOrderingTable + 0x40a4, 4, 0);
+                PsxRotMatrixYXZ((EffectScratchVector *)stageNode4Turn, (PsxMatrix *)stageNode4Matrix);
+                ApplyChildMatrix((PsxMatrixNode *)stageNode4Matrix);
+                DrawFadedStagePart(3, battleOrderingTable + 0x40a4, 4, 0);
+                DrawFadedStagePart(4, battleOrderingTable + 0x40a4, 4, 0);
             }
-            if (!D_00DB2454) {
-                D_00BE386E += 8;
-                D_00BE3874 = 0xf63c;
+            if (!battlePaused) {
+                stageNode1TurnZ += 8;
+                stageNode1Height = 0xf63c;
             }
-            func_00662598((P_009E5084 *)D_00BE386A, (S_005D2B8F_C *)D_00BE384C);
-            func_00430258((S_00660E0B_8 *)D_00BE384C);
-            if (!D_00DB2454) {
-                D_00BE38A2 += 6;
-                D_00BE38A8 = 0xf63c;
+            PsxRotMatrixYXZ((EffectScratchVector *)stageNode1Turn, (PsxMatrix *)stageNode1Matrix);
+            ApplyChildMatrix((PsxMatrixNode *)stageNode1Matrix);
+            if (!battlePaused) {
+                stageNode2TurnZ += 6;
+                stageNode2Height = 0xf63c;
             }
-            func_00662598((P_009E5084 *)D_00BE389E, (S_005D2B8F_C *)D_00BE3880);
-            func_00430258((S_00660E0B_8 *)D_00BE3880);
-            if (!D_00DB2454) {
-                D_00BE38D6 += 4;
-                D_00BE38DC = 0xf63c;
+            PsxRotMatrixYXZ((EffectScratchVector *)stageNode2Turn, (PsxMatrix *)stageNode2Matrix);
+            ApplyChildMatrix((PsxMatrixNode *)stageNode2Matrix);
+            if (!battlePaused) {
+                stageNode3TurnZ += 4;
+                stagePart3Height = 0xf63c;
             }
-            func_00662598((P_009E5084 *)D_00BE38D2, (S_005D2B8F_C *)D_00BE38B4);
-            func_00430258((S_00660E0B_8 *)D_00BE38B4);
-            func_0042F11D(8, D_00BD27D8 + 0x4070, 0, 0);
+            PsxRotMatrixYXZ((EffectScratchVector *)stagePart3Turn, (PsxMatrix *)stagePart3Matrix);
+            ApplyChildMatrix((PsxMatrixNode *)stagePart3Matrix);
+            DrawFadedStagePart(8, battleOrderingTable + 0x4070, 0, 0);
         }
         break;
     case 5:
-        if (!(D_00BEE214 & 2)) {
-            func_0042F11D(1, D_00BD27D8 + 112, 12, 0);
-            for (local_Cb = 5; local_Cb < local_4i->f01; local_Cb++) {
-                func_0042F11D(local_Cb, D_00BD27D8 + 112, 12, 0);
+        if (!(stageHideFlags & 2)) {
+            DrawFadedStagePart(1, battleOrderingTable + 112, 12, 0);
+            for (part = 5; part < header->groundPartsEnd; part++) {
+                DrawFadedStagePart(part, battleOrderingTable + 112, 12, 0);
             }
         }
-        if (!(D_00BEE214 & 1)) {
-            if (!(D_00BEE214 & 4)) {
-                func_0042F11D(2, D_00BD27D8 + 0x40a4, 4, 0);
-                func_0042F11D(3, D_00BD27D8 + 0x40a4, 4, 0);
-                func_0042F11D(4, D_00BD27D8 + 0x40a4, 4, 0);
+        if (!(stageHideFlags & 1)) {
+            if (!(stageHideFlags & 4)) {
+                DrawFadedStagePart(2, battleOrderingTable + 0x40a4, 4, 0);
+                DrawFadedStagePart(3, battleOrderingTable + 0x40a4, 4, 0);
+                DrawFadedStagePart(4, battleOrderingTable + 0x40a4, 4, 0);
             }
-            for (local_Cb = local_4i->f01; local_Cb < local_8; local_Cb++) {
-                func_0042F11D(local_Cb, D_00BD27D8 + 112, 12, 0);
+            for (part = header->groundPartsEnd; part < partCount; part++) {
+                DrawFadedStagePart(part, battleOrderingTable + 112, 12, 0);
             }
         }
     }
 }
 
-/* @draft 0x0042EF22 ff7 func_0042EF22 */
-void func_0042EF22(s8 arg0, s16 arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws one piece of the landscape that passes by the stage and moves it on.
+ * HOW: A piece that has reached its end place starts again at its start place. Each piece is
+ *      made of the parts 8 to 10.
+ * Entry: number of the stage node, the step per frame, the start place and the end place along
+ *        z.
+ * Exit: nothing; the piece is moved unless the battle is paused. */
+/* @implements 0x0042EF22 ff7 DrawPassingLandscape */
+void DrawPassingLandscape(s8 node, s16 step, int startZ, int endZ)
 {
-    func_00662598((P_009E5084 *)(arg0 * 52 + (int)&D_00BE3836[0].f00), (S_005D2B8F_C *)(arg0 * 52 + (int)D_00BE3818));
-    func_00430258((S_00660E0B_8 *)(arg0 * 52 + (int)D_00BE3818));
-    if (D_00BE3836[arg0].f0C == arg3) {
-        D_00BE3836[arg0].f0C = arg2;
+    PsxRotMatrixYXZ((EffectScratchVector *)(node * 52 + (int)&stageNodeTurns[0].turnX), (PsxMatrix *)(node * 52 + (int)stagePartMatrices));
+    ApplyChildMatrix((PsxMatrixNode *)(node * 52 + (int)stagePartMatrices));
+    if (stageNodeTurns[node].z == endZ) {
+        stageNodeTurns[node].z = startZ;
     }
-    if (!D_00DB2454) {
-        D_00BE3836[arg0].f0C += arg1;
+    if (!battlePaused) {
+        stageNodeTurns[node].z += step;
     }
-    func_0042F11D(8, D_00BD27D8 + 112, 12, 0);
-    func_0042F11D(9, D_00BD27D8 + 112, 12, 0);
-    func_0042F11D(10, D_00BD27D8 + 112, 12, 0);
+    DrawFadedStagePart(8, battleOrderingTable + 112, 12, 0);
+    DrawFadedStagePart(9, battleOrderingTable + 112, 12, 0);
+    DrawFadedStagePart(10, battleOrderingTable + 112, 12, 0);
 }
 
-/* @draft 0x0042EFF8 ff7 func_0042EFF8 */
-void func_0042EFF8(void)
+/* WHAT IT DOES: Shakes the whole stage like a train that runs over its rails.
+ * HOW: Lifts the stage by 40 in one of four frames and by 80 more in one of 32. The rest of the
+ *      time it lies at 0.
+ * Entry: nothing.
+ * Exit: nothing; the height of the first node is set unless the battle is paused. */
+/* @implements 0x0042EFF8 ff7 RattleStage */
+void RattleStage(void)
 {
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        D_00BE3836[0].f0A = 0;
-        if (!D_00BEE49C[0]) {
-            D_00BE3836[0].f0A -= 40;
+        stageNodeTurns[0].y = 0;
+        if (!stageShakeCounter[0]) {
+            stageNodeTurns[0].y -= 40;
         }
-        if (!D_00BEE49E) {
-            D_00BE3836[0].f0A -= 80;
+        if (!stageShakeCounter2) {
+            stageNodeTurns[0].y -= 80;
         }
-        D_00BEE49C[0]--;
-        D_00BEE49C[0] &= 3;
-        D_00BEE49E--;
-        D_00BEE49E &= 0x1f;
+        stageShakeCounter[0]--;
+        stageShakeCounter[0] &= 3;
+        stageShakeCounter2--;
+        stageShakeCounter2 &= 0x1f;
     }
 }
 
-/* @draft 0x0042F096 ff7 func_0042F096 */
-void func_0042F096(int arg0)
+/* WHAT IT DOES: Lets a node of the stage sway up and down.
+ * HOW: Moves it by 25 in each frame, 16 frames one way and 16 back.
+ * Entry: number of the node, 0 or 1.
+ * Exit: nothing; the height of the node is changed. */
+/* @implements 0x0042F096 ff7 SwayStageNode */
+void SwayStageNode(int node)
 {
-    if (D_00BEE49C[arg0] < 16) {
-        D_00BE3836[arg0].f0A -= 25;
+    if (stageShakeCounter[node] < 16) {
+        stageNodeTurns[node].y -= 25;
     } else {
-        D_00BE3836[arg0].f0A += 25;
+        stageNodeTurns[node].y += 25;
     }
-    D_00BEE49C[arg0]--;
-    D_00BEE49C[arg0] &= 0x1f;
+    stageShakeCounter[node]--;
+    stageShakeCounter[node] &= 0x1f;
 }
 
-/* @draft 0x0042F11D ff7 func_0042F11D */
-void func_0042F11D(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws one part of the stage in the colour it is faded to.
+ * HOW: Puts the far colour and the alpha of the fade level together. The depth, the shift and
+ *      the last value are left from an older way of drawing and are not read.
+ * Entry: number of the part, the place in the depth table, a shift and a flag.
+ * Exit: nothing. */
+/* @implements 0x0042F11D ff7 DrawFadedStagePart */
+void DrawFadedStagePart(int part, int depthPlace, int depthShift, int drawFlag)
 {
-    int local_10i;
-    S_00428FFC_mC *local_Cd;
-    int local_8e[1];
-    int local_4i;
+    int farColour;
+    int scenery;
+    int colour[1];
+    int alpha;
 
-    if (!D_007B81EC || !func_0066BE2F()) {
-    } else if (D_0099F688) {
-        local_Cd = (S_00428FFC_mC *)*(int *)D_0099F688;
-        if (local_Cd) {
-            local_4i = func_004292B3(D_00BF757C);
-            local_10i = func_00660ADA();
-            local_8e[0] = local_10i;
-            *(u8 *)((char *)local_8e + 3) = local_4i;
-            func_005E351B(local_8e[0], arg0, (S_005E351B_10 *)local_Cd);
+    if (!stageDrawOn || !IsPrimitiveDrawingOn()) {
+    } else if (battleResources) {
+        scenery = *(int *)battleResources;
+        if (scenery) {
+            alpha = FadeToAlpha(stageFadeLevel);
+            farColour = PsxGetFarColour();
+            colour[0] = farColour;
+            *(u8 *)((char *)colour + 3) = alpha;
+            DrawStagePart(colour[0], part, (LoadedBattleStage *)scenery);
         }
     }
 }
 
-/* @draft 0x0042F18F ff7 func_0042F18F */
-void func_0042F18F(void)
+/* WHAT IT DOES: Notes the party's models for drawing in this frame.
+ * HOW: Sets the look of each member by its statuses. A member whose script is halted is not
+ *      drawn.
+ * Entry: nothing.
+ * Exit: nothing; the models are noted. */
+/* @implements 0x0042F18F ff7 QueuePartyModels */
+void QueuePartyModels(void)
 {
-    int local_4i;
+    int member;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (!(D_00BD2828[local_4i].f25 & 2)) {
-            func_005B9E32(local_4i);
-            func_0042976D(1, 0, local_4i);
+    for (member = 0; member < 3; member++) {
+        if (!(battleActorStates[member].displayFlags & 2)) {
+            UpdateActorStatusLook(member);
+            QueueActorModel(1, 0, member);
         } else {
-            func_0042976D(0, 0, local_4i);
+            QueueActorModel(0, 0, member);
         }
     }
 }
 
-/* @draft 0x0042F1F7 ff7 func_0042F1F7 */
-void func_0042F1F7(void)
+/* WHAT IT DOES: Notes the enemies' models for drawing in this frame.
+ * HOW: Sets the look of each enemy by its statuses. An enemy without display flag 0x80 or with
+ *      a halted script is not drawn.
+ * Entry: nothing.
+ * Exit: nothing; the models are noted. */
+/* @implements 0x0042F1F7 ff7 QueueEnemyModels */
+void QueueEnemyModels(void)
 {
-    int local_4i;
+    int enemy;
 
-    for (local_4i = 4; local_4i < D_00BE3700 + 4; local_4i++) {
-        if (D_00BD2828[local_4i].f25 & 0x80) {
-            if (!(D_00BD2828[local_4i].f25 & 2)) {
-                func_005B9E32(local_4i);
-                func_0042976D(1, 1, local_4i);
+    for (enemy = 4; enemy < enemyCount + 4; enemy++) {
+        if (battleActorStates[enemy].displayFlags & 0x80) {
+            if (!(battleActorStates[enemy].displayFlags & 2)) {
+                UpdateActorStatusLook(enemy);
+                QueueActorModel(1, 1, enemy);
             } else {
-                func_0042976D(0, 1, local_4i);
+                QueueActorModel(0, 1, enemy);
             }
         } else {
-            func_0042976D(0, 1, local_4i);
+            QueueActorModel(0, 1, enemy);
         }
     }
 }
 
-/* @draft 0x0042F297 ff7 func_0042F297 */
-void func_0042F297(void)
+/* WHAT IT DOES: Prepares the colouring of a shadow before its corners are drawn.
+ * HOW: Notes what the graphics device can do and starts to count the corners at 0.
+ * Entry: nothing.
+ * Exit: nothing; the two marks are set. */
+/* @implements 0x0042F297 ff7 BeginShadowCorners */
+void BeginShadowCorners(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    if (local_4i->fA78 & 1) {
-        D_0099F7C4 = 1;
+    graphics = GetGraphicsState();
+    if (graphics->deviceFlags & 1) {
+        shadowDeviceAbility = 1;
     } else {
-        D_0099F7C4 = 0;
+        shadowDeviceAbility = 0;
     }
-    D_0099F7C8 = 0;
+    shadowCornerCount = 0;
 }
 
-/* @draft 0x0042F2D7 ff7 func_0042F2D7 */
-void func_0042F2D7(S_0042F2D7_8 *arg0, S_0042F2D7_C *arg1)
+/* WHAT IT DOES: Sets how dark one corner of a shadow is.
+ * HOW: A shadow is 96 of 255 dark, less when the actor fades. On a device with the ability
+ *      asked for, the third corner is the fully dark one.
+ * Entry: the colour to change and the colour of the corner.
+ * Exit: nothing; the alpha of the colour is set and the corner is counted. */
+/* @implements 0x0042F2D7 ff7 ShadeShadowCorner */
+void ShadeShadowCorner(ShadedCornerColour *shadedColour, ShadowCornerColours *cornerColour)
 {
-    if (arg1->f0B == 255) {
-        if (D_0099F7C4 && D_0099F7C8 == 2) {
-            arg0->f03 = 255;
+    if (cornerColour->alpha == 255) {
+        if (shadowDeviceAbility && shadowCornerCount == 2) {
+            shadedColour->alpha = 255;
         } else {
-            arg0->f03 = 96;
+            shadedColour->alpha = 96;
         }
-    } else if (D_0099F7C4 && D_0099F7C8 == 2) {
-        arg0->f03 = arg1->f0B;
+    } else if (shadowDeviceAbility && shadowCornerCount == 2) {
+        shadedColour->alpha = cornerColour->alpha;
     } else {
-        arg0->f03 = arg1->f0B * 96 / 255;
+        shadedColour->alpha = cornerColour->alpha * 96 / 255;
     }
-    D_0099F7C8++;
+    shadowCornerCount++;
 }
 
-/* @draft 0x0042F358 ff7 func_0042F358 */
-void func_0042F358(int arg0)
+/* WHAT IT DOES: Draws an actor with its colour, size, texture movement and transparency, and
+ *      its shadow.
+ * HOW: Works out the size, chooses the light by colour and transparency, and puts the model in
+ *      its pose at its place. The node it hangs on is the stage, the second platform, the
+ *      camera for the effect creature, or a part of another actor. The status marks are drawn
+ *      and the actor's place on the screen is found. The shadow is the flat model of the
+ *      battle, turned and stretched under the actor; it lies 4 or 10 above the floor and is
+ *      lighter for actors that no longer count. Model 158 is always see-through, model 101 has
+ *      no shadow, and model 33 is lit as the effect creature is. With the fixed camera on, a
+ *      raised place over each member is kept, which nothing reads.
+ * Entry: the actor.
+ * Exit: nothing; the bone places, the matrices and the place on the screen are set. */
+/* @implements 0x0042F358 ff7 DrawBattleActor */
+void DrawBattleActor(int actor)
 {
-    int local_24Co;
-    int local_248l;
-    int local_244l[16];
-    float local_204m[2];
-    float local_1FCh;
-    int local_1F8e;
-    int local_1F4e;
-    int local_1F0f;
-    int unused_1ECe;
-    int local_1E8b;
-    int local_1E4c;
-    int local_1E0c;
-    int unused_1DC;
-    int local_1D8;
-    int local_1D4d;
-    int local_1D0d;
-    int unused_1CCg;
-    float local_1C8a;
-    int local_1C4a;
-    float local_1C0a;
-    int unused_1BCh;
-    float local_1B8b;
-    int local_1B4b;
-    float local_1B0c;
-    S_00428FFC_mC *local_1ACf;
-    S_00428FFC_mC *local_1A8b;
-    int local_1A4p[16];
-    int local_164f;
-    int local_160g;
-    int local_15Cj;
-    int unused_158o;
-    int local_154h;
-    int local_150h;
-    int local_14Ck;
-    int unused_148o;
-    int local_144e;
-    int local_140e;
-    int local_13Ch;
-    int unused_138a[5];
-    int local_124f;
-    int local_120g[16];
-    S_00428FFC_mC *local_E0j;
-    int local_DCm;
-    float local_D8g;
-    float local_D4g;
-    int unused_D0c[2];
-    int local_C8g[4];
-    int local_B8h;
-    int local_B4i;
-    S_0042E49E_m4 *local_B0i;
-    float local_ACl;
-    float local_A8i;
-    S_0042F358_mA4 *local_A4f;
-    int local_A0f;
-    S_00442369_m2C *local_9Co;
-    S_00663133_8 *local_98l;
-    S_0042F358_m94 *local_94m;
-    int local_90m[17];
-    int local_4Ca;
-    S_0042F358_m48 *local_48n;
-    int local_44n;
-    int local_40l;
-    int local_3Co;
-    int local_38k;
-    int local_34l;
-    S_00428FFC_mC *local_30m;
-    S_0040AA70_m8 *local_2Cp;
-    int local_28m[8];
-    int local_8i;
-    int local_4i;
+    int shadowColour;
+    int farColour;
+    int thisShadowPlaceCopy[16];
+    float turnedOffsetNow[2];
+    float thisTurnedOffsetZ;
+    int theShadowM00;
+    int myShadowM01;
+    int shadowM02Here;
+    int ownNotUsed;
+    int placeM10;
+    int myPlaceM11;
+    int shadowM12Here;
+    int spareUsed;
+    int shadowM20Here;
+    int placeM21Word;
+    int ownPlaceM22;
+    int unusedWord;
+    float thisShadowX;
+    int placeYHeld;
+    float placeZKept;
+    int notUsed;
+    float theShadowSizeX;
+    int theShadowSizeY;
+    float myShadowSizeZ;
+    int shadowModel;
+    int curStage;
+    int sizeMatrix[16];
+    int turnM00Used;
+    int facingM01Kept;
+    int turnM02;
+    int unusedHere;
+    int ownTurnM10;
+    int facingM11;
+    int facingM12;
+    int spare;
+    int facingM20;
+    int facingM21;
+    int myTurnM22;
+    int unused[5];
+    int shadowHeight;
+    int oneShadowView[16];
+    DrawnPolygonSet *myShadowPolygons;
+    int thePartPlace;
+    float seenX;
+    float screenY;
+    int unusedNow[2];
+    int theClipPoint[4];
+    int centrePartHere;
+    int partyActorNow;
+    BattleStageHeader *header;
+    float scrollRowsLocal;
+    float scrollColumnsUsed;
+    ActorModelPlacement *thePlacement;
+    int unused_work_held;
+    BossModelRequest *drawWork;
+    PsxTurnMatrix *baseMatrixNow;
+    Skeleton *curSkeleton;
+    int oneDrawStateData[17];
+    int sizeZ;
+    ModelDrawState *look;
+    int sizeY;
+    int sizeXHere;
+    int withoutShadowVal;
+    int lit_as_creature;
+    int seeThroughNow;
+    int ownModel;
+    GraphicsState *oneGraphicsState;
+    int boneMatrix[8];
+    int alwaysClear;
+    int opacityHeld;
 
-    local_A0f = D_008F42B0;
-    local_9Co = D_008F42B4;
-    if (!func_0066BE2F()) {
+    unused_work_held = spareDrawWork;
+    drawWork = actorDrawWork;
+    if (!IsPrimitiveDrawingOn()) {
     } else {
-        *D_00BF76A4 = 0;
-        if (D_00BE3A70[arg0].f0C & 0x20) {
-            *D_00BF7698 = D_00BE3A70[arg0].f38 * D_00BD2828[arg0].f06 >> 12;
-            *D_00BF769C = D_00BE3A70[arg0].f3A * D_00BD2828[arg0].f06 >> 12;
-            *D_00BF76A0 = D_00BE3A70[arg0].f3C * D_00BD2828[arg0].f06 >> 12;
+        *battleWorkD = 0;
+        if (actorLooks[actor].flags & 0x20) {
+            *battleWorkA = actorLooks[actor].scaleX * battleActorStates[actor].scale >> 12;
+            *battleWorkB = actorLooks[actor].scaleY * battleActorStates[actor].scale >> 12;
+            *battleWorkC = actorLooks[actor].scaleZ * battleActorStates[actor].scale >> 12;
         } else {
-            *D_00BF76A0 = D_00BD2828[arg0].f06;
-            *D_00BF769C = *D_00BF76A0;
-            *D_00BF7698 = *D_00BF769C;
+            *battleWorkC = battleActorStates[actor].scale;
+            *battleWorkB = *battleWorkC;
+            *battleWorkA = *battleWorkB;
         }
-        local_40l = *D_00BF7698;
-        local_44n = *D_00BF769C;
-        local_4Ca = *D_00BF76A0;
-        func_00662E1F(D_00BD2828[arg0].f28, D_00BD2828[arg0].f29, D_00BD2828[arg0].f2A);
-        local_48n = (S_0042F358_m48 *)(int)local_90m;
-        local_34l = 0;
-        local_94m = 0;
-        local_30m = 0;
-        local_2Cp = func_00675C8B();
-        if (D_00BD2828[arg0].f00 == 33) {
-            local_38k = 1;
+        sizeXHere = *battleWorkA;
+        sizeY = *battleWorkB;
+        sizeZ = *battleWorkC;
+        PsxSetFarColour(battleActorStates[actor].red, battleActorStates[actor].green, battleActorStates[actor].blue);
+        look = (ModelDrawState *)oneDrawStateData;
+        seeThroughNow = 0;
+        curSkeleton = 0;
+        ownModel = 0;
+        oneGraphicsState = GetGraphicsState();
+        if (battleActorStates[actor].modelId == 33) {
+            lit_as_creature = 1;
         } else {
-            local_38k = 0;
+            lit_as_creature = 0;
         }
-        if (D_00BD2828[arg0].f00 == 158) {
-            local_8i = 1;
+        if (battleActorStates[actor].modelId == 158) {
+            alwaysClear = 1;
         } else {
-            local_8i = 0;
+            alwaysClear = 0;
         }
-        if (D_00BD2828[arg0].f00 == 101) {
-            local_3Co = 1;
+        if (battleActorStates[actor].modelId == 101) {
+            withoutShadowVal = 1;
         } else {
-            local_3Co = 0;
+            withoutShadowVal = 0;
         }
-        local_30m = (S_00428FFC_mC *)D_00BD2828[arg0].fBA8;
-        if (local_30m) {
-            func_0068B6D5(0, (S_0043033C_m14 *)local_48n);
-            local_248l = func_00660ADA();
-            local_48n->f08 = local_248l;
-            local_4i = func_004292B3(D_00BD2828[arg0].f14);
-            *(u8 *)((char *)local_48n + 11) = local_4i;
-            if (local_8i) {
-                D_00BD2828[arg0].f3F |= 8;
+        ownModel = battleActorStates[actor].model;
+        if (ownModel) {
+            InitVertexEffect(0, look);
+            farColour = PsxGetFarColour();
+            look->colour = farColour;
+            opacityHeld = FadeToAlpha(battleActorStates[actor].transparency);
+            *(u8 *)((char *)look + 11) = opacityHeld;
+            if (alwaysClear) {
+                battleActorStates[actor].renderFlags |= 8;
             }
-            if (D_00BD2828[arg0].f3F & 8) {
-                if (local_48n->f08 & 0xffffff) {
-                    if (arg0 == 3) {
-                        local_48n->f00 = 9;
+            if (battleActorStates[actor].renderFlags & 8) {
+                if (look->colour & 0xffffff) {
+                    if (actor == 3) {
+                        look->lightMode = 9;
                     } else {
-                        local_48n->f00 = 11;
+                        look->lightMode = 11;
                     }
-                } else if (arg0 == 3) {
-                    local_48n->f00 = 10;
+                } else if (actor == 3) {
+                    look->lightMode = 10;
                 } else {
-                    local_48n->f00 = 12;
+                    look->lightMode = 12;
                 }
-                local_34l = 1;
-            } else if (local_48n->f08 & 0xffffff) {
-                if (arg0 == 3) {
-                    local_48n->f00 = 9;
-                } else if (local_38k) {
-                    local_48n->f00 = 9;
+                seeThroughNow = 1;
+            } else if (look->colour & 0xffffff) {
+                if (actor == 3) {
+                    look->lightMode = 9;
+                } else if (lit_as_creature) {
+                    look->lightMode = 9;
                 } else {
-                    local_48n->f00 = 11;
+                    look->lightMode = 11;
                 }
-            } else if (arg0 == 3) {
-                local_48n->f00 = 10;
-            } else if (local_38k) {
-                local_48n->f00 = 10;
+            } else if (actor == 3) {
+                look->lightMode = 10;
+            } else if (lit_as_creature) {
+                look->lightMode = 10;
             } else {
-                local_48n->f00 = 12;
+                look->lightMode = 12;
             }
-            if (D_00BE3A70[arg0].f37) {
-                if (*(s16 *)((char *)D_00BE3A70 + arg0 * 116 + 46)) {
-                    local_48n->f02 = 2;
-                    local_A8i = (float)(D_00BE3A70[arg0].f2E & 0xff);
-                    local_ACl = (float)(D_00BE3A70[arg0].f2E >> 8);
-                    local_48n->f24 = local_A8i * 0.00390625f;
-                    local_48n->f28 = local_ACl * 0.00390625f;
+            if (actorLooks[actor].textureScrollOn) {
+                if (*(s16 *)((char *)actorLooks + actor * 116 + 46)) {
+                    look->scrollMode = 2;
+                    scrollColumnsUsed = (float)(actorLooks[actor].textureScroll & 0xff);
+                    scrollRowsLocal = (float)(actorLooks[actor].textureScroll >> 8);
+                    look->scrollU = scrollColumnsUsed * 0.00390625f;
+                    look->scrollV = scrollRowsLocal * 0.00390625f;
                 } else {
-                    local_48n->f02 = 1;
+                    look->scrollMode = 1;
                 }
             }
-            local_94m = (S_0042F358_m94 *)*(int *)((char *)local_30m + 4);
-            local_94m->f04 = 0;
-            func_00684603(local_48n, (S_00428FFC_mC *)local_94m);
-            local_A4f = (S_0042F358_mA4 *)((int)local_30m + 32);
-            local_A4f->f1C = (float)local_40l / 4096.0f;
-            local_A4f->f20 = (float)local_44n / 4096.0f;
-            local_A4f->f24 = (float)local_4Ca / 4096.0f;
-            local_A4f->f10 = (float)D_00BD2828[arg0].f15E * 0.087890625f;
-            local_A4f->f14 = (float)D_00BD2828[arg0].f160 * 0.087890625f;
-            local_A4f->f18 = (float)D_00BD2828[arg0].f162 * 0.087890625f;
-            local_A4f->f04 = (float)D_00BD2828[arg0].f166;
-            local_A4f->f08 = (float)D_00BD2828[arg0].f168;
-            local_A4f->f0C = (float)D_00BD2828[arg0].f16A;
-            local_A4f->f6C = arg0 * 0x1aec + (int)&D_00BD2828[0].fBAC;
-            local_A4f->f70 = arg0 * 0x1aec + (int)D_00BD366C;
-            if (D_00BD2828[arg0].f1AC8) {
-                local_94m->fA4 = arg0 * 0x1aec + (int)&D_00BD2828[0].f1AC8;
+            curSkeleton = (Skeleton *)*(int *)((char *)ownModel + 4);
+            *(int *)&curSkeleton->isActive = 0;
+            SetSkeletonColourEffect(look, curSkeleton);
+            thePlacement = (ActorModelPlacement *)(ownModel + 32);
+            thePlacement->scaleX = (float)sizeXHere / 4096.0f;
+            thePlacement->scaleY = (float)sizeY / 4096.0f;
+            thePlacement->scaleZ = (float)sizeZ / 4096.0f;
+            thePlacement->turnX = (float)battleActorStates[actor].turnX * 0.087890625f;
+            thePlacement->turnY = (float)battleActorStates[actor].turnY * 0.087890625f;
+            thePlacement->turnZ = (float)battleActorStates[actor].turnZ * 0.087890625f;
+            thePlacement->x = (float)battleActorStates[actor].x;
+            thePlacement->y = (float)battleActorStates[actor].y;
+            thePlacement->z = (float)battleActorStates[actor].z;
+            thePlacement->partPositions = actor * 0x1aec + (int)&battleActorStates[0].partPositions;
+            thePlacement->boneMatrices = actor * 0x1aec + (int)actorBoneMatrices;
+            if (battleActorStates[actor].vertexEffectOn) {
+                curSkeleton->poseEffect = (int *)(actor * 0x1aec + (int)&battleActorStates[0].vertexEffectOn);
             } else {
-                local_94m->fA4 = 0;
+                curSkeleton->poseEffect = 0;
             }
-            local_B0i = func_00428D3E((int *)D_0099F688);
-            if (local_B0i->f00 == 2) {
-                if (arg0 < 3) {
-                    local_98l = (S_00663133_8 *)D_00BE3818;
+            header = GetStageHeader((int *)battleResources);
+            if (header->stageKind == 2) {
+                if (actor < 3) {
+                    baseMatrixNow = (PsxTurnMatrix *)stagePartMatrices;
                 } else {
-                    local_98l = (S_00663133_8 *)D_00BE384C;
+                    baseMatrixNow = (PsxTurnMatrix *)stageNode1Matrix;
                 }
-            } else if (arg0 == 3) {
-                local_98l = (S_00663133_8 *)D_00BEE1E0;
+            } else if (actor == 3) {
+                baseMatrixNow = (PsxTurnMatrix *)battleCameraMatrix;
             } else {
-                local_98l = (S_00663133_8 *)D_00BE3818;
+                baseMatrixNow = (PsxTurnMatrix *)stagePartMatrices;
             }
-            if (D_00BE3A70[arg0].f0C & 1) {
-                func_00429328(D_00BD2828[arg0].f1AE4, D_00BD2828[arg0].f1AE8, (S_00663133_8 *)(int)local_28m);
-                local_98l = (S_00663133_8 *)(int)local_28m;
+            if (actorLooks[actor].flags & 1) {
+                GetActorBoneMatrix(battleActorStates[actor].carrier, battleActorStates[actor].carrierBone, (PsxTurnMatrix *)boneMatrix);
+                baseMatrixNow = (PsxTurnMatrix *)boneMatrix;
             }
-            func_006612A9(local_98l, (S_006612A9_C *)(arg0 * 0x1aec + (int)D_00BD362C));
-            func_0067C291(arg0 * 0x1aec + (int)D_00BD362C, local_2Cp);
-            func_005E0CAC(D_00BD2828[arg0].f1AC4, D_00BD2828[arg0].fBA4, D_00BD2828[arg0].fBA0, local_30m);
-            *(Block116 *)((char *)D_00ADEC70 + arg0 * 116) = *(Block116 *)((char *)local_30m + 32);
-            func_0067B2FB((S_0067B2FB_8 *)(arg0 * 0x1aec + (int)D_00BD366C));
-            func_0066C6AB((int)local_94m + 100, arg0 * 0x1aec + (int)D_00BD362C, arg0 * 0x1aec + (int)D_00BD366C);
-            func_00663133(local_98l);
-            func_006631C7((S_00660E0B_8 *)local_98l);
-            func_005B9AA0(arg0);
-            if ((D_00DB23FA & 0x300) == 256) {
-                local_B4i = arg0;
-                if (local_B4i < 3) {
-                    D_00BF759E[local_B4i].f12 = D_00BD2828[local_B4i].f170;
-                    D_00BF759E[local_B4i].f08 = D_00BD2828[local_B4i].f166;
-                    D_00BF759E[local_B4i].f0A = 0xfe0c;
-                    D_00BF759E[local_B4i].f0C = D_00BD2828[local_B4i].f16A;
-                    D_00BF759E[local_B4i].f00 = D_00BD2828[local_B4i].f15E;
-                    D_00BF759E[local_B4i].f02 = D_00BD2828[local_B4i].f160;
-                    D_00BF759E[local_B4i].f04 = D_00BD2828[local_B4i].f162;
-                    func_00662598((P_009E5084 *)(local_B4i * 52 + (int)&D_00BF759E[0].f00), (S_005D2B8F_C *)(local_B4i * 52 + (int)D_00BF7580));
-                    func_00430258((S_00660E0B_8 *)(local_B4i * 52 + (int)D_00BF7580));
+            PsxMatrixToTransposedFloat(baseMatrixNow, (Matrix4 *)(actor * 0x1aec + (int)actorViewMatrices));
+            SetCameraMatrix(actor * 0x1aec + (int)actorViewMatrices, oneGraphicsState);
+            SetBattleModelPose(battleActorStates[actor].weaponAnimationSet, battleActorStates[actor].animationIndex, battleActorStates[actor].animationFrame, ownModel);
+            *(Block116 *)((char *)savedActorModelStates + actor * 116) = *(Block116 *)((char *)ownModel + 32);
+            ClearMatrixLastColumn((Matrix4 *)(actor * 0x1aec + (int)actorBoneMatrices));
+            MultiplyMoveMatrix((int)curSkeleton + 100, actor * 0x1aec + (int)actorViewMatrices, actor * 0x1aec + (int)actorBoneMatrices);
+            PsxSetRotMatrix(baseMatrixNow);
+            PsxSetTransMatrix((PsxMatrixNode *)baseMatrixNow);
+            DrawActorStatusMarks(actor);
+            if ((optionFlags & 0x300) == 256) {
+                partyActorNow = actor;
+                if (partyActorNow < 3) {
+                    raisedMemberTurns[partyActorNow].parent = battleActorStates[partyActorNow].matrixParent;
+                    raisedMemberTurns[partyActorNow].x = battleActorStates[partyActorNow].x;
+                    raisedMemberTurns[partyActorNow].y = 0xfe0c;
+                    raisedMemberTurns[partyActorNow].z = battleActorStates[partyActorNow].z;
+                    raisedMemberTurns[partyActorNow].turnX = battleActorStates[partyActorNow].turnX;
+                    raisedMemberTurns[partyActorNow].turnY = battleActorStates[partyActorNow].turnY;
+                    raisedMemberTurns[partyActorNow].turnZ = battleActorStates[partyActorNow].turnZ;
+                    PsxRotMatrixYXZ((EffectScratchVector *)(partyActorNow * 52 + (int)&raisedMemberTurns[0].turnX), (PsxMatrix *)(partyActorNow * 52 + (int)raisedMemberMatrices));
+                    ApplyChildMatrix((PsxMatrixNode *)(partyActorNow * 52 + (int)raisedMemberMatrices));
                 }
             }
-            local_B8h = D_00BD2828[arg0].f2B;
-            local_DCm = (int)&D_00BD2828[0].fBAC + arg0 * 0x1aec + local_B8h * 12;
-            if (func_0067C53D((S_00428FFC_mC *)(arg0 * 0x1aec + (int)D_00BD362C), local_DCm, (S_0067B097_8 *)(int)local_C8g, (S_0067B097_C *)(int)&local_D8g)) {
-                D_00BE44D0[arg0].f04 = (int)local_D8g;
-                D_00BE44D0[arg0].f06 = (int)local_D4g;
+            centrePartHere = battleActorStates[actor].centerPart;
+            thePartPlace = (int)&battleActorStates[0].partPositions + actor * 0x1aec + centrePartHere * 12;
+            if (ProjectPointToScreen((Matrix4 *)(actor * 0x1aec + (int)actorViewMatrices), thePartPlace, (ClipPoint *)theClipPoint, (ScreenPoint *)&seenX)) {
+                actorScreenPlaces[actor].markX = (int)seenX;
+                actorScreenPlaces[actor].markY = (int)screenY;
             } else {
-                D_00BE44D0[arg0].f04 = 0xffff;
-                D_00BE44D0[arg0].f06 = 0xffff;
+                actorScreenPlaces[actor].markX = 0xffff;
+                actorScreenPlaces[actor].markY = 0xffff;
             }
         }
-        if (!(D_00BD2828[arg0].f25 & 4) && (!(D_00BD2828[arg0].f25 & 0x10) && (local_30m && !local_3Co))) {
-            if (!(D_00999F46 & 1 << arg0)) {
-                func_00662E1F(D_00BD2828[arg0].f28 / 4, D_00BD2828[arg0].f28 / 4, D_00BD2828[arg0].f28 / 4);
+        if (!(battleActorStates[actor].displayFlags & 4) && (!(battleActorStates[actor].displayFlags & 0x10) && (ownModel && !withoutShadowVal))) {
+            if (!(activeActors & 1 << actor)) {
+                PsxSetFarColour(battleActorStates[actor].red / 4, battleActorStates[actor].red / 4, battleActorStates[actor].red / 4);
             } else {
-                func_00662E1F(0, 0, 0);
+                PsxSetFarColour(0, 0, 0);
             }
-            if (local_94m) {
-                *(Block64 *)&local_1F8e = *(Block64 *)((char *)local_94m + 100);
-                func_0067B511((float)D_00BD2828[arg0].f160 * 0.087890625f, (S_005EF440_m4 *)(int)&local_164f);
-                local_1F8e = local_164f;
-                local_1F4e = local_160g;
-                local_1F0f = local_15Cj;
-                local_1E8b = local_154h;
-                local_1E4c = local_150h;
-                local_1E0c = local_14Ck;
-                local_1D8 = local_144e;
-                local_1D4d = local_140e;
-                local_1D0d = local_13Ch;
-                local_1A8b = (S_00428FFC_mC *)*(int *)D_0099F688;
-                if (func_005E3502((S_00428FFC_mC *)*(int *)local_1A8b)) {
-                    local_124f = -0x3ee00000;
+            if (curSkeleton) {
+                *(Block64 *)&theShadowM00 = *(Block64 *)((char *)curSkeleton + 100);
+                MakeRotationMatrixY((float)battleActorStates[actor].turnY * 0.087890625f, (Matrix4 *)&turnM00Used);
+                theShadowM00 = turnM00Used;
+                myShadowM01 = facingM01Kept;
+                shadowM02Here = turnM02;
+                placeM10 = ownTurnM10;
+                myPlaceM11 = facingM11;
+                shadowM12Here = facingM12;
+                shadowM20Here = facingM20;
+                placeM21Word = facingM21;
+                ownPlaceM22 = myTurnM22;
+                curStage = *(int *)battleResources;
+                if (IsStageFloorDepthTested(*(int *)curStage)) {
+                    shadowHeight = -0x3ee00000;
                 } else {
-                    local_124f = -0x3f800000;
+                    shadowHeight = -0x3f800000;
                 }
-                if (D_00BD2828[arg0].f0C == -1) {
-                    local_1C8a = 0.0f;
-                    local_1C4a = local_124f;
-                    local_1C0a = 0.0f;
+                if (battleActorStates[actor].shadowOffsetZ == -1) {
+                    thisShadowX = 0.0f;
+                    placeYHeld = shadowHeight;
+                    placeZKept = 0.0f;
                 } else {
-                    local_1B8b = 0.0f;
-                    local_1B4b = 0;
-                    local_1B0c = (float)D_00BD2828[arg0].f0C;
-                    func_0066C948((int)&local_164f, (int)&local_1B8b, (int)local_204m);
-                    local_1C8a += local_204m[0];
-                    local_1C4a = local_124f;
-                    local_1C0a += local_1FCh;
+                    theShadowSizeX = 0.0f;
+                    theShadowSizeY = 0;
+                    myShadowSizeZ = (float)battleActorStates[actor].shadowOffsetZ;
+                    TransformPoint((int)&turnM00Used, (int)&theShadowSizeX, (int)turnedOffsetNow);
+                    thisShadowX += turnedOffsetNow[0];
+                    placeYHeld = shadowHeight;
+                    placeZKept += thisTurnedOffsetZ;
                 }
-                local_1B8b = (float)D_00BD2828[arg0].f08 / 4096.0f;
-                local_1B4b = 0x3f800000;
-                local_1B0c = (float)D_00BD2828[arg0].f0A / 4096.0f;
-                local_1B8b = (float)local_40l / 4096.0f * local_1B8b;
-                local_1B0c = (float)local_4Ca / 4096.0f * local_1B0c;
-                *(Block64 *)local_244l = *(Block64 *)&local_1F8e;
-                func_0067B39E((S_0067B39E_8 *)(int)&local_1B8b, (S_005EF440_m4 *)(int)local_1A4p);
-                func_0066C6AB((int)local_1A4p, (int)local_244l, (int)&local_1F8e);
-                func_0066C3F4((int)&local_1F8e, arg0 * 0x1aec + (int)D_00BD362C, (int)local_120g);
-                local_1ACf = (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 4);
-                local_E0j = (S_00428FFC_mC *)*(int *)((char *)local_1ACf + 4);
-                func_0068B6D5(16, (S_0043033C_m14 *)local_48n);
-                local_48n->f01 = 1;
-                local_24Co = func_00660ADA();
-                local_48n->f08 = local_24Co;
-                local_4i = func_004292B3(D_00BD2828[arg0].f14);
-                *(u8 *)((char *)local_48n + 11) = local_4i;
-                local_48n->f0C = (int)func_0042F297;
-                local_48n->f10 = (int)func_0042F2D7;
-                local_E0j->f94 = 1;
-                local_E0j->f9C = local_48n;
-                func_006741A6((int)local_120g, (int *)local_1ACf, local_2Cp);
-                if (!local_2Cp->f928) {
+                theShadowSizeX = (float)battleActorStates[actor].shadowScaleX / 4096.0f;
+                theShadowSizeY = 0x3f800000;
+                myShadowSizeZ = (float)battleActorStates[actor].shadowScaleZ / 4096.0f;
+                theShadowSizeX = (float)sizeXHere / 4096.0f * theShadowSizeX;
+                myShadowSizeZ = (float)sizeZ / 4096.0f * myShadowSizeZ;
+                *(Block64 *)thisShadowPlaceCopy = *(Block64 *)&theShadowM00;
+                MakeScaleMatrix((DrawVertex *)&theShadowSizeX, (Matrix4 *)sizeMatrix);
+                MultiplyMoveMatrix((int)sizeMatrix, (int)thisShadowPlaceCopy, (int)&theShadowM00);
+                MultiplyMatrix((int)&theShadowM00, actor * 0x1aec + (int)actorViewMatrices, (int)oneShadowView);
+                shadowModel = *(int *)((char *)battleResources + 4);
+                myShadowPolygons = (DrawnPolygonSet *)*(int *)((char *)shadowModel + 4);
+                InitVertexEffect(16, look);
+                look->drawHookOn = 1;
+                shadowColour = PsxGetFarColour();
+                look->colour = shadowColour;
+                opacityHeld = FadeToAlpha(battleActorStates[actor].transparency);
+                *(u8 *)((char *)look + 11) = opacityHeld;
+                look->drawHook = (int)BeginShadowCorners;
+                look->vertexHook = (int)ShadeShadowCorner;
+                myShadowPolygons->effectOn = 1;
+                myShadowPolygons->effect = look;
+                SetModelMatrix((int)oneShadowView, (int *)shadowModel, oneGraphicsState);
+                if (!oneGraphicsState->drawPass) {
                 } else {
-                    func_0068BDEF(local_48n, local_E0j);
+                    ApplyPolygonSetEffect(look, myShadowPolygons);
                 }
-                func_0068B135(local_1ACf, local_2Cp);
+                DrawModelPolygonSet(shadowModel, oneGraphicsState);
             }
         }
-        if (!(D_00BD2828[arg0].f25 & 4)) {
-            if (local_34l) {
-                func_006607EE(1, local_2Cp);
-                func_006668CF(1, local_2Cp);
-                if (local_8i) {
-                    func_0066070A(14, 1, local_2Cp);
-                    func_00684356((S_00684356_8 *)local_94m, local_2Cp);
-                    func_0066070A(14, 0, local_2Cp);
+        if (!(battleActorStates[actor].displayFlags & 4)) {
+            if (seeThroughNow) {
+                UseBlendState(1, oneGraphicsState);
+                ForceBlendState(1, oneGraphicsState);
+                if (alwaysClear) {
+                    SetRenderFeature(14, 1, oneGraphicsState);
+                    DrawSkeletonParts(curSkeleton, oneGraphicsState);
+                    SetRenderFeature(14, 0, oneGraphicsState);
                 } else {
-                    func_00684356((S_00684356_8 *)local_94m, local_2Cp);
+                    DrawSkeletonParts(curSkeleton, oneGraphicsState);
                 }
-                func_00666903(local_2Cp);
+                StopForcedBlendState(oneGraphicsState);
             } else {
-                func_00684356((S_00684356_8 *)local_94m, local_2Cp);
+                DrawSkeletonParts(curSkeleton, oneGraphicsState);
             }
         }
     }
 }
 
-/* @draft 0x004301D6 ff7 func_004301D6 */
-void func_004301D6(int arg0)
+/* WHAT IT DOES: Copies the matrix each body part of an actor hangs on into the shared work
+ *      memory.
+ * HOW: Every part overwrites the one before, so only the last one stays. Nothing in the source
+ *      calls it by name.
+ * Entry: the actor.
+ * Exit: nothing; the shared work memory is changed. */
+/* @implements 0x004301D6 ff7 CopyBoneParentMatrices */
+void CopyBoneParentMatrices(int actor)
 {
-    int local_8a;
-    S_004301D6_m4 *local_4i;
+    int part;
+    ActorBoneNode *boneNode;
 
-    D_0099F7A8 = D_008F42AC;
-    for (local_8a = 0; local_8a < D_00BD2828[arg0].f10; local_8a++) {
-        local_4i = (S_004301D6_m4 *)((int)D_00BD299C + arg0 * 0x1aec + local_8a * 52);
-        *D_0099F7A8 = (int)local_4i->f30;
-        *(Block30 *)((char *)D_0099F7A8 + 4) = *(Block30 *)*D_0099F7A8;
+    childMatrixWork = battleWorkArea;
+    for (part = 0; part < battleActorStates[actor].partCount; part++) {
+        boneNode = (ActorBoneNode *)((int)actorBoneRotations + actor * 0x1aec + part * 52);
+        *childMatrixWork = boneNode->parent;
+        *(Block30 *)((char *)childMatrixWork + 4) = *(Block30 *)*childMatrixWork;
     }
 }
 
-/* @draft 0x00430258 ff7 func_00430258 */
-void func_00430258(S_00660E0B_8 *arg0)
+/* WHAT IT DOES: Joins a matrix to the one it hangs on and sets it for drawing.
+ * HOW: Copies the parent matrix, multiplies the two, and moves the place of the child by the
+ *      parent. The child's turn is replaced by the joined one.
+ * Entry: the matrix.
+ * Exit: nothing; the matrix and the present matrix of the library are set. */
+/* @implements 0x00430258 ff7 ApplyChildMatrix */
+void ApplyChildMatrix(PsxMatrixNode *node)
 {
-    int local_4i;
+    int flags;
 
-    D_0099F7A8 = D_008F42AC;
-    *D_0099F7A8 = (int)arg0->f30;
-    *(Block30 *)((char *)D_0099F7A8 + 4) = *(Block30 *)*D_0099F7A8;
-    func_00661BF4((S_005D2B8F_C *)((int)D_0099F7A8 + 4), arg0);
-    func_00663133((S_00663133_8 *)((int)D_0099F7A8 + 4));
-    func_006631C7((S_00660E0B_8 *)((int)D_0099F7A8 + 4));
-    func_0066298C((P_009E5084 *)((int)arg0 + 38), (P_00A21A58 *)((int)arg0 + 18), (int *)(int)&local_4i);
-    func_00663133((S_00663133_8 *)arg0);
-    func_006631C7(arg0);
+    childMatrixWork = battleWorkArea;
+    *childMatrixWork = node->parent;
+    *(Block30 *)((char *)childMatrixWork + 4) = *(Block30 *)*childMatrixWork;
+    PsxMulMatrix2((PsxMatrix *)((int)childMatrixWork + 4), node);
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)childMatrixWork + 4));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)childMatrixWork + 4));
+    PsxRotTrans((EffectScratchVector *)((int)node + 38), (EffectScratchWork *)((int)node + 18), &flags);
+    PsxSetRotMatrix((PsxTurnMatrix *)node);
+    PsxSetTransMatrix(node);
 }
 
-/* @draft 0x00430301 ff7 func_00430301 */
-void func_00430301(S_00663133_8 *arg0, P_00A97BB4 *arg1)
+/* WHAT IT DOES: Scales a matrix and sets it for drawing.
+ * HOW: Scales its columns, then sets the turn and the move.
+ * Entry: the matrix and the scale.
+ * Exit: nothing; the matrix and the present matrix of the library are set. */
+/* @implements 0x00430301 ff7 ScaleAndUseMatrix */
+void ScaleAndUseMatrix(PsxTurnMatrix *matrix, ScaleWork *scale)
 {
-    func_00662E50((S_005D2B8F_C *)arg0, arg1);
-    func_00663133(arg0);
-    func_006631C7((S_00660E0B_8 *)arg0);
+    PsxScaleMatrix((PsxMatrix *)matrix, scale);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
 }
 
-/* @draft 0x0043032E ff7 func_0043032E */
-void func_0043032E(int arg0, S_0043032E_C *arg1)
+/* WHAT IT DOES: Sets one switch of a polygon set, used for the parts of Cloud's last weapon.
+ * HOW: The switch is 1 when the weapon is solid and 0 when it fades; what it does in the
+ *      drawing is not known.
+ * Entry: the value and the polygon set.
+ * Exit: nothing; the polygon set is changed. */
+/* @implements 0x0043032E ff7 SetWeaponPartSolid */
+void SetWeaponPartSolid(int isOn, WeaponPartPolygonSet *polygonSet)
 {
-    arg1->f2C = arg0;
+    polygonSet->solidSwitch = isOn;
 }
 
-/* @draft 0x0043033C ff7 func_0043033C */
-void func_0043033C(int arg0)
+/* WHAT IT DOES: Draws the weapon in the hand of a party member.
+ * HOW: Chooses the weapon model by the equipment and colours it as the actor. Weapon model 15
+ *      of character model 0 changes with Cloud's HP: its colours are mixed by the ratio of HP
+ *      left. The weapon takes the pose of the same animation, which stands 52 places further in
+ *      the list, or 8 in the second list. At the end the matrix of the weapon is kept for
+ *      effects.
+ * Entry: the party member.
+ * Exit: nothing; the weapon matrix of the actor is set. */
+/* @implements 0x0043033C ff7 DrawActorWeapon */
+void DrawActorWeapon(int member)
 {
-    int local_80i;
-    S_0066118F_C *local_7Cm;
-    S_00428FFC_mC *local_78f;
-    S_0043033C_m74 *local_74h;
-    int local_70e;
-    int local_6Ci;
-    int local_68;
-    int local_64d;
-    S_00428FFC_mC *local_60a;
-    int local_5Ce[17];
-    int local_18p;
-    S_0043033C_m14 *local_14a;
-    S_00428FFC_mC *local_10n;
-    int local_Cj;
-    int local_8h;
-    P_00BF7F60 *local_4i;
+    int curFarColour;
+    Matrix4 *weaponMatrix;
+    WeaponPolygonSet *myWeaponSet;
+    WeaponModelPlacement *onePlacement;
+    int cloudHp;
+    int switchOn;
+    int drawMask;
+    int weaponNumber;
+    int weaponBones;
+    int drawStateSpaceLocal[17];
+    int hpWeapon;
+    ModelDrawState *state;
+    int actorModel;
+    int animationShiftNow;
+    int alpha;
+    PartyMemberStats *oneStats;
 
-    if (!func_0066BE2F()) {
-    } else if (!(D_00BD2828[arg0].f25 & 4)) {
-        func_00662E1F(D_00BD2828[arg0].f28, D_00BD2828[arg0].f29, D_00BD2828[arg0].f2A);
-        local_4i = func_006C1B4E(arg0);
-        if (local_4i) {
-            local_64d = local_4i->f411 & 0xf;
-            if (!D_00BD2828[arg0].f00 && local_64d == 15) {
-                local_18p = 1;
+    if (!IsPrimitiveDrawingOn()) {
+    } else if (!(battleActorStates[member].displayFlags & 4)) {
+        PsxSetFarColour(battleActorStates[member].red, battleActorStates[member].green, battleActorStates[member].blue);
+        oneStats = GetMemberBattleRecord(member);
+        if (oneStats) {
+            weaponNumber = oneStats->weaponModel & 0xf;
+            if (!battleActorStates[member].modelId && weaponNumber == 15) {
+                hpWeapon = 1;
             } else {
-                local_18p = 0;
+                hpWeapon = 0;
             }
-            local_10n = (S_00428FFC_mC *)D_00BD2828[arg0].fBA8;
-            if (local_10n && *(int *)((char *)local_10n + 28)) {
-                local_60a = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_10n + 28) + local_64d * 4);
-                if (local_60a) {
-                    local_14a = (S_0043033C_m14 *)(int)local_5Ce;
-                    func_0068B6D5(0, local_14a);
-                    local_80i = func_00660ADA();
-                    local_14a->f08 = local_80i;
-                    local_8h = func_004292B3(D_00BD2828[arg0].f14);
-                    *(u8 *)((char *)local_14a + 11) = local_8h;
-                    if (D_00BD2828[arg0].f3F & 8) {
-                        if (D_00BD2828[arg0].f28 || (D_00BD2828[arg0].f29 || D_00BD2828[arg0].f2A)) {
-                            local_14a->f00 = 9;
+            actorModel = battleActorStates[member].model;
+            if (actorModel && *(int *)((char *)actorModel + 28)) {
+                weaponBones = *(int *)((char *)*(int *)((char *)actorModel + 28) + weaponNumber * 4);
+                if (weaponBones) {
+                    state = (ModelDrawState *)drawStateSpaceLocal;
+                    InitVertexEffect(0, state);
+                    curFarColour = PsxGetFarColour();
+                    state->colour = curFarColour;
+                    alpha = FadeToAlpha(battleActorStates[member].transparency);
+                    *(u8 *)((char *)state + 11) = alpha;
+                    if (battleActorStates[member].renderFlags & 8) {
+                        if (battleActorStates[member].red || (battleActorStates[member].green || battleActorStates[member].blue)) {
+                            state->lightMode = 9;
                         } else {
-                            local_14a->f00 = 10;
+                            state->lightMode = 10;
                         }
-                    } else if (D_00BD2828[arg0].f28 || (D_00BD2828[arg0].f29 || D_00BD2828[arg0].f2A)) {
-                        local_14a->f00 = 9;
+                    } else if (battleActorStates[member].red || (battleActorStates[member].green || battleActorStates[member].blue)) {
+                        state->lightMode = 9;
                     } else {
-                        local_14a->f00 = 10;
+                        state->lightMode = 10;
                     }
-                    if (local_18p) {
-                        if (D_00BD2828[arg0].f3F & 8) {
-                            local_6Ci = 0;
-                            func_0066076A(func_00675C8B());
+                    if (hpWeapon) {
+                        if (battleActorStates[member].renderFlags & 8) {
+                            switchOn = 0;
+                            UseSmoothRenderState(GetGraphicsState());
                         } else {
-                            local_6Ci = 1;
+                            switchOn = 1;
                         }
-                        func_006846B8(local_6Ci, (int)func_0043032E, local_60a);
-                        local_68 = -4;
-                        func_0066BF2C(local_68, local_60a);
-                        local_70e = func_006D2AD0();
-                        func_006846B8(local_70e, (int)func_0068DE5F, local_60a);
+                        ForEachSkeletonPart(switchOn, (int)SetWeaponPartSolid, (Skeleton *)weaponBones);
+                        drawMask = -4;
+                        MaskSkeletonDrawFlags(drawMask, weaponBones);
+                        cloudHp = GetCloudHpRatio();
+                        ForEachSkeletonPart(cloudHp, (int)SetPolygonSetGreyNoise, (Skeleton *)weaponBones);
                     }
-                    func_00684603((S_0042F358_m48 *)local_14a, local_60a);
-                    local_74h = (S_0043033C_m74 *)((int)local_10n + 32);
-                    local_74h->f6C = 0;
-                    local_74h->f70 = 0;
-                    if (D_00BD2828[arg0].f1AC4) {
-                        local_Cj = 8;
-                        func_005E0D4E(D_00BD2828[arg0].f1AC4, D_00BD2828[arg0].fBA4 + local_Cj, D_00BD2828[arg0].fBA0, local_64d, local_10n);
+                    SetSkeletonColourEffect(state, (Skeleton *)weaponBones);
+                    onePlacement = (WeaponModelPlacement *)(actorModel + 32);
+                    onePlacement->partPositions = 0;
+                    onePlacement->boneMatrices = 0;
+                    if (battleActorStates[member].weaponAnimationSet) {
+                        animationShiftNow = 8;
+                        SetBattleWeaponPose(battleActorStates[member].weaponAnimationSet, battleActorStates[member].animationIndex + animationShiftNow, battleActorStates[member].animationFrame, weaponNumber, actorModel);
                     } else {
-                        local_Cj = 52;
-                        func_005E0D4E(D_00BD2828[arg0].f1AC4, D_00BD2828[arg0].fBA4 + local_Cj, D_00BD2828[arg0].fBA0, local_64d, local_10n);
+                        animationShiftNow = 52;
+                        SetBattleWeaponPose(battleActorStates[member].weaponAnimationSet, battleActorStates[member].animationIndex + animationShiftNow, battleActorStates[member].animationFrame, weaponNumber, actorModel);
                     }
-                    local_78f = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)*(int *)((char *)*(int *)((char *)local_60a + 20) + 24) + 4) + 4);
-                    local_7Cm = func_0067C05E(0, (S_0068A349_m10 *)local_78f->f40);
-                    func_0066118F((S_00663133_8 *)(arg0 * 64 + (int)D_00BD24E0), local_7Cm);
+                    myWeaponSet = (WeaponPolygonSet *)*(int *)((char *)*(int *)((char *)*(int *)((char *)*(int *)((char *)weaponBones + 20) + 24) + 4) + 4);
+                    weaponMatrix = GetMatrixOfKind(0, myWeaponSet->matrixSet);
+                    TransposedFloatMatrixToPsx((PsxTurnMatrix *)(member * 64 + (int)actorWeaponMatrices), weaponMatrix);
                 }
             }
         }
     }
 }
 
-/* @draft 0x004306DB ff7 func_004306DB */
-void func_004306DB(int arg0)
+/* WHAT IT DOES: Draws the first weapon of a model a second time, as the second weapon of an
+ *      actor.
+ * HOW: Colours it as the actor and gives it the pose of the same animation, which stands 16
+ *      places further in the list.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x004306DB ff7 DrawActorSecondWeapon */
+void DrawActorSecondWeapon(int actor)
 {
-    int local_60j;
-    S_004306DB_m5C *local_5Ck;
-    int local_58f;
-    S_00428FFC_mC *local_54d;
-    int local_50b[17];
-    S_004306DB_mC *local_Ch;
-    S_00428FFC_mC *local_8g;
-    int local_4i;
+    int farColour;
+    SecondWeaponPlacement *place;
+    int weaponNumber;
+    int weapon;
+    int drawStateDataHere[17];
+    ModelDrawState *state;
+    int actorModel;
+    int alpha;
 
-    if (!func_0066BE2F()) {
-    } else if (!(D_00BD2828[arg0].f25 & 4)) {
-        func_00662E1F(D_00BD2828[arg0].f28, D_00BD2828[arg0].f29, D_00BD2828[arg0].f2A);
-        local_58f = 0;
-        local_8g = (S_00428FFC_mC *)D_00BD2828[arg0].fBA8;
-        if (local_8g) {
-            local_54d = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_8g + 28) + local_58f * 4);
-            if (local_54d) {
-                local_Ch = (S_004306DB_mC *)(int)local_50b;
-                func_0068B6D5(0, (S_0043033C_m14 *)local_Ch);
-                local_60j = func_00660ADA();
-                local_Ch->f08 = local_60j;
-                local_4i = func_004292B3(D_00BD2828[arg0].f14);
-                *(u8 *)((char *)local_Ch + 11) = local_4i;
-                if (D_00BD2828[arg0].f3F & 8) {
-                    if (D_00BD2828[arg0].f28 || (D_00BD2828[arg0].f29 || D_00BD2828[arg0].f2A)) {
-                        local_Ch->f00 = 9;
+    if (!IsPrimitiveDrawingOn()) {
+    } else if (!(battleActorStates[actor].displayFlags & 4)) {
+        PsxSetFarColour(battleActorStates[actor].red, battleActorStates[actor].green, battleActorStates[actor].blue);
+        weaponNumber = 0;
+        actorModel = battleActorStates[actor].model;
+        if (actorModel) {
+            weapon = *(int *)((char *)*(int *)((char *)actorModel + 28) + weaponNumber * 4);
+            if (weapon) {
+                state = (ModelDrawState *)drawStateDataHere;
+                InitVertexEffect(0, state);
+                farColour = PsxGetFarColour();
+                state->colour = farColour;
+                alpha = FadeToAlpha(battleActorStates[actor].transparency);
+                *(u8 *)((char *)state + 11) = alpha;
+                if (battleActorStates[actor].renderFlags & 8) {
+                    if (battleActorStates[actor].red || (battleActorStates[actor].green || battleActorStates[actor].blue)) {
+                        state->lightMode = 9;
                     } else {
-                        local_Ch->f00 = 10;
+                        state->lightMode = 10;
                     }
-                } else if (D_00BD2828[arg0].f28 || (D_00BD2828[arg0].f29 || D_00BD2828[arg0].f2A)) {
-                    local_Ch->f00 = 9;
+                } else if (battleActorStates[actor].red || (battleActorStates[actor].green || battleActorStates[actor].blue)) {
+                    state->lightMode = 9;
                 } else {
-                    local_Ch->f00 = 10;
+                    state->lightMode = 10;
                 }
-                func_00684603((S_0042F358_m48 *)local_Ch, local_54d);
-                local_5Ck = (S_004306DB_m5C *)((int)local_8g + 32);
-                local_5Ck->f6C = 0;
-                func_005E0D4E(D_00BD2828[arg0].f1AC4, D_00BD2828[arg0].fBA4 + 16, D_00BD2828[arg0].fBA0, local_58f, local_8g);
+                SetSkeletonColourEffect(state, (Skeleton *)weapon);
+                place = (SecondWeaponPlacement *)(actorModel + 32);
+                place->partPositions = 0;
+                SetBattleWeaponPose(battleActorStates[actor].weaponAnimationSet, battleActorStates[actor].animationIndex + 16, battleActorStates[actor].animationFrame, weaponNumber, actorModel);
             }
         }
     }
 }
 
-/* @draft 0x004308EC ff7 func_004308EC */
-void func_004308EC(s16 arg0, int arg1)
+/* WHAT IT DOES: Does nothing.
+ * HOW: Is called with an actor and a number from 0, 16, 17 or 18 on, once for each loaded
+ *      model.
+ * Entry: the actor and the number, neither of which is read.
+ * Exit: nothing. */
+/* @implements 0x004308EC ff7 SetActorPicturePlace */
+void SetActorPicturePlace(s16 actor, int placeNumber)
 {
 }
 
-/* @draft 0x004308F1 ff7 func_004308F1 */
-void func_004308F1(s16 arg0, int arg1, int arg2)
+/* WHAT IT DOES: Hangs the matrices of an actor on the stage or the camera.
+ * HOW: The effect creature hangs on the camera and all others on the stage. On the stage with
+ *      two platforms the enemies hang on the second one. The bones hang on the actor, the
+ *      changes to its points are cleared, and so is the movement its last animation gave it.
+ * Entry: the actor, a value for the last step, and 1 for an enemy.
+ * Exit: nothing; the matrices are linked. */
+/* @implements 0x004308F1 ff7 ResetActorMatrices */
+void ResetActorMatrices(s16 actor, int rootFrame, int isEnemy)
 {
-    S_0042E49E_m4 *local_4i;
+    BattleStageHeader *stageHeader;
 
-    local_4i = func_00428D3E((int *)D_0099F688);
-    func_0065FBC2(28, arg0 * 0x1aec + (int)&D_00BD2828[0].f1AC8);
-    if (local_4i->f00 == 2) {
-        if (!arg2) {
-            func_00430A09((int)D_00BE3818, (S_00430A09_C *)(arg0 * 0x1aec + (int)D_00BD2968));
+    stageHeader = GetStageHeader((int *)battleResources);
+    ClearMemory(28, actor * 0x1aec + (int)&battleActorStates[0].vertexEffectOn);
+    if (stageHeader->stageKind == 2) {
+        if (!isEnemy) {
+            SetMatrixParent((int)stagePartMatrices, (PsxMatrixNode *)(actor * 0x1aec + (int)actorRootMatrices));
         } else {
-            func_00430A09((int)D_00BE384C, (S_00430A09_C *)(arg0 * 0x1aec + (int)D_00BD2968));
+            SetMatrixParent((int)stageNode1Matrix, (PsxMatrixNode *)(actor * 0x1aec + (int)actorRootMatrices));
         }
-    } else if (arg0 == 3) {
-        func_00430A09((int)D_00BEE1E0, (S_00430A09_C *)(arg0 * 0x1aec + (int)D_00BD2968));
+    } else if (actor == 3) {
+        SetMatrixParent((int)battleCameraMatrix, (PsxMatrixNode *)(actor * 0x1aec + (int)actorRootMatrices));
     } else {
-        func_00430A09((int)D_00BE3818, (S_00430A09_C *)(arg0 * 0x1aec + (int)D_00BD2968));
+        SetMatrixParent((int)stagePartMatrices, (PsxMatrixNode *)(actor * 0x1aec + (int)actorRootMatrices));
     }
-    func_00430A09(arg0 * 0x1aec + (int)D_00BD2968, (S_00430A09_C *)(arg0 * 0x1aec + (int)D_00BD299C));
-    func_0041FA01(arg0 * 0x1aec + (int)&D_00BD2828[0].f10, arg1, arg0);
+    SetMatrixParent(actor * 0x1aec + (int)actorRootMatrices, (PsxMatrixNode *)(actor * 0x1aec + (int)actorBoneRotations));
+    ResetActorRootMotion(actor * 0x1aec + (int)&battleActorStates[0].partCount, rootFrame, actor);
 }
 
-/* @draft 0x00430A09 ff7 func_00430A09 */
-void func_00430A09(int arg0, S_00430A09_C *arg1)
+/* WHAT IT DOES: Hangs a matrix on another one.
+ * HOW: Stores the address of the parent.
+ * Entry: the parent and the matrix.
+ * Exit: nothing; the matrix is linked. */
+/* @implements 0x00430A09 ff7 SetMatrixParent */
+void SetMatrixParent(int parentArg, PsxMatrixNode *node)
 {
-    arg1->f30 = arg0;
+    node->parent = parentArg;
 }
 
-/* @draft 0x00430A17 ff7 func_00430A17 */
-void func_00430A17(void)
+/* WHAT IT DOES: Starts the camera movement of the present animation record.
+ * HOW: Movement -4 keeps the camera as it is. Otherwise the scripts of all four views are set
+ *      to start, the camera tasks are dropped, and one of the three views is chosen by the
+ *      frame counter.
+ * Entry: nothing.
+ * Exit: nothing; the camera movement is set. */
+/* @implements 0x00430A17 ff7 StartRecordCamera */
+void StartRecordCamera(void)
 {
-    int local_4i;
+    int view;
 
-    if (D_0099C420[D_00BE40E8].f08 != -4) {
-        D_00BF7568 = D_0099C420[D_00BE40E8].f08;
-        D_00BE40DC = 0;
-        D_00BD2812 = 255;
-        D_00BD2804 = D_00BD2812;
-        D_00BD27F6 = D_00BD2804;
-        D_00BD27E0[0].f08 = D_00BD27F6;
-        D_00BD27D2 = D_00BD27E0[0].f08;
-        D_00BD27C4 = D_00BD27D2;
-        D_00BD27B6 = D_00BD27C4;
-        D_00BD27A0[0].f08 = D_00BD27B6;
-        func_005BEF38();
-        if (D_00BF7628 != 3) {
-            local_4i = D_00BEE794 & 3;
-            if (local_4i != 3) {
-                D_00BF7628 = local_4i;
+    if (animRecords[animRecordPlace].camera != -4) {
+        cameraMovement = animRecords[animRecordPlace].camera;
+        cameraScriptsHeld = 0;
+        targetScriptPlace3 = 255;
+        targetScriptPlace2 = targetScriptPlace3;
+        targetScriptPlace1 = targetScriptPlace2;
+        cameraTargetTracks[0].scriptPlace = targetScriptPlace1;
+        eyeScriptPlace3 = cameraTargetTracks[0].scriptPlace;
+        eyeScriptPlace2 = eyeScriptPlace3;
+        eyeScriptPlace1 = eyeScriptPlace2;
+        cameraEyeTracks[0].scriptPlace = eyeScriptPlace1;
+        ClearCameraTasks();
+        if (cameraViewNumber != 3) {
+            view = battleFrameCounter & 3;
+            if (view != 3) {
+                cameraViewNumber = view;
             }
         }
     }
 }
 
-/* @draft 0x00430AEB ff7 func_00430AEB */
-void func_00430AEB(S_00660E0B_8 *arg0, S_00663133_8 *arg1, P_009E5084 *arg2, S_005C6827_10 *arg3)
+/* WHAT IT DOES: Makes the matrix that takes the battle world to the camera.
+ * HOW: Builds the view from the eye, the point looked at and the up direction, joins it with
+ *      the turn and place of the camera node and scales the result by 1.
+ * Entry: the camera node, the view matrix, the eye and the point looked at.
+ * Exit: nothing; both matrices are set. */
+/* @implements 0x00430AEB ff7 BuildBattleCameraMatrix */
+void BuildBattleCameraMatrix(PsxMatrixNode *cameraNode, PsxTurnMatrix *viewMatrix, EffectScratchVector *eye, PointWork *target)
 {
-    int local_4i;
+    int flags;
 
-    func_005C6827(arg1, arg2, arg3, (P_00A97BB4 *)D_008F4110);
-    func_00662598((P_009E5084 *)((int)arg0 + 30), (S_005D2B8F_C *)arg0);
-    func_00663226(arg0, (S_00663226_C *)((int)arg0 + 38));
-    func_00661BF4((S_005D2B8F_C *)arg1, arg0);
-    func_00663133(arg1);
-    func_006631C7((S_00660E0B_8 *)arg1);
-    func_0066298C((P_009E5084 *)((int)arg0 + 38), (P_00A21A58 *)((int)arg0 + 18), (int *)(int)&local_4i);
-    func_00430301((S_00663133_8 *)arg0, (P_00A97BB4 *)D_008F4120);
+    BuildCameraMatrix(viewMatrix, eye, target, (ScaleWork *)cameraUpDirection);
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)cameraNode + 30), (PsxMatrix *)cameraNode);
+    PsxTransMatrix(cameraNode, (EffectScratchWork *)((int)cameraNode + 38));
+    PsxMulMatrix2((PsxMatrix *)viewMatrix, cameraNode);
+    PsxSetRotMatrix(viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)cameraNode + 38), (EffectScratchWork *)((int)cameraNode + 18), &flags);
+    ScaleAndUseMatrix((PsxTurnMatrix *)cameraNode, (ScaleWork *)cameraMatrixScale);
 }
 
-/* @draft 0x00430B85 ff7 func_00430B85 */
-void func_00430B85(void)
+/* WHAT IT DOES: Starts the music of the win.
+ * HOW: Battles with flag 0x20 have none; for them only the requests are taken off.
+ * Entry: nothing.
+ * Exit: nothing; the requests for the pose and the music are cleared. */
+/* @implements 0x00430B85 ff7 StartVictoryMusic */
+void StartVictoryMusic(void)
 {
-    if (!(D_00999F56 & 0x20)) {
-        FUN_0042798E();
-        D_0099F7A4 = 46;
-        func_00430BDA();
+    if (!(battleModeFlags & 0x20)) {
+        CheckEffectThread();
+        endMusicNumber = 46;
+        PlayBattleEndMusic();
     } else {
-        D_0099A1B4 = 0;
-        D_0099A070 = 0;
+        battleEndMusicPending = 0;
+        victoryPosePending = 0;
     }
 }
 
-/* @draft 0x00430BC1 ff7 func_00430BC1 */
-void func_00430BC1(void)
+/* WHAT IT DOES: Starts the music for the end of a battle without a victory pose.
+ * HOW: Takes piece 58.
+ * Entry: nothing.
+ * Exit: nothing; the requests for the pose and the music are cleared. */
+/* @implements 0x00430BC1 ff7 StartEndMusic */
+void StartEndMusic(void)
 {
-    FUN_0042798E();
-    D_0099F7A4 = 58;
-    func_00430BDA();
+    CheckEffectThread();
+    endMusicNumber = 58;
+    PlayBattleEndMusic();
 }
 
-/* @draft 0x00430BDA ff7 func_00430BDA */
-void func_00430BDA(void)
+/* WHAT IT DOES: Plays the music chosen for the end of a battle.
+ * HOW: Clears both requests and sends sound command 16.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00430BDA ff7 PlayBattleEndMusic */
+void PlayBattleEndMusic(void)
 {
-    D_0099A1B4 = 0;
-    D_0099A070 = 0;
-    func_00736F40(16, D_0099F7A4, 0, 0, 0, 0, 0, 0, 0);
+    battleEndMusicPending = 0;
+    victoryPosePending = 0;
+    RunSoundCommand(16, endMusicNumber, 0, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x00430C0F ff7 func_00430C0F */
-void func_00430C0F(void)
+/* WHAT IT DOES: Sets the first channel of the battle sounds to full volume.
+ * HOW: Sets it to 127.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00430C0F ff7 ResetBattleSoundVolume */
+void ResetBattleSoundVolume(void)
 {
-    func_0073DE0B(127, 1);
+    SetSoundChannelVolume(127, 1);
 }
 
-/* @draft 0x00430C20 ff7 func_00430C20 */
-void func_00430C20(void)
+/* WHAT IT DOES: Stops the sounds of the battle.
+ * HOW: Sets the volume back to full and stops every effect.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00430C20 ff7 StopBattleSounds */
+void StopBattleSounds(void)
 {
-    func_00430C0F();
-    func_0073BD24();
+    ResetBattleSoundVolume();
+    StopAllSoundEffects();
 }
 
-/* @draft 0x00430C2F ff7 func_00430C2F */
-void func_00430C2F(void)
+/* WHAT IT DOES: Lets the music of the battle fade away.
+ * HOW: Sends sound command 193 with a time of 300 and volume 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00430C2F ff7 FadeOutBattleMusic */
+void FadeOutBattleMusic(void)
 {
-    func_00736F40(193, 300, 0, 0, 0, 0, 0, 0, 0);
+    RunSoundCommand(193, 300, 0, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x00430C54 ff7 func_00430C54 */
-void func_00430C54(u16 arg0)
+/* WHAT IT DOES: Plays a sound in the middle on the fifth channel.
+ * HOW: Passes the sound on.
+ * Entry: number of the sound.
+ * Exit: nothing. */
+/* @implements 0x00430C54 ff7 PlayBattleSoundOnChannel5 */
+void PlayBattleSoundOnChannel5(u16 sound)
 {
-    func_0073B9CA(arg0);
+    PlaySoundEffect(sound);
 }
 
-/* @draft 0x00430C6A ff7 func_00430C6A */
-void func_00430C6A(u16 arg0)
+/* WHAT IT DOES: Plays a sound in the middle on the fourth channel.
+ * HOW: Passes the sound on with the place 64.
+ * Entry: number of the sound.
+ * Exit: nothing. */
+/* @implements 0x00430C6A ff7 PlayBattleSoundVoice4 */
+void PlayBattleSoundVoice4(u16 sound)
 {
-    func_0073B320(64, arg0, 4);
+    PlaySoundOnChannel(64, sound, 4);
 }
 
-/* @draft 0x00430C84 ff7 func_00430C84 */
-void func_00430C84(u16 arg0)
+/* WHAT IT DOES: Plays a sound in the middle.
+ * HOW: Passes the sound on with the place 64 for the first channel.
+ * Entry: number of the sound.
+ * Exit: nothing. */
+/* @implements 0x00430C84 ff7 PlayBattleSoundCentred */
+void PlayBattleSoundCentred(u16 sound)
 {
-    func_0073B7C6(64, arg0, 0, 0, 0);
+    PlaySoundOnChannels(64, sound, 0, 0, 0);
 }
 
-/* WHAT IT DOES: Plays a sound at the place of a unit or at a given place.
- * HOW: The place is the horizontal position of the unit scaled to 0 to 127, or the last parameter when the
- *      unit is -1.
- * Entry: the sound, the unit or -1, the place. Exit: nothing. */
-/* @implements 0x00430CA2 ff7 func_00430CA2 */
-void func_00430CA2(u16 arg0, s16 arg1, u8 arg2)
+/* WHAT IT DOES: Plays a sound at the place of an actor or at a given place.
+ * HOW: The place is the horizontal position of the actor on the screen scaled to 0 to 127, or
+ *      the last parameter when the actor is -1.
+ * Entry: the sound, the actor or -1, the place.
+ * Exit: nothing. */
+/* @implements 0x00430CA2 ff7 PlayBattleSoundAtActor */
+void PlayBattleSoundAtActor(u16 sound, s16 actor, u8 place)
 {
     s8 pan;
 
-    if (arg1 == -1) {
-        pan = arg2;
+    if (actor == -1) {
+        pan = place;
     } else {
-        pan = D_00BE44D0[arg1].f00 / 5 * 2 & 0x7f;
+        pan = actorScreenPlaces[actor].screenX / 5 * 2 & 0x7f;
     }
-    func_0073B7C6(pan, arg0, 0, 0, 0);
+    PlaySoundOnChannels(pan, sound, 0, 0, 0);
 }
 
-/* @draft 0x00430CF3 ff7 func_00430CF3 */
-void func_00430CF3(void)
+/* WHAT IT DOES: Replaces the first animation record by a test spell.
+ * HOW: The record becomes an action. When the first party member acts, it plays script 29 with
+ *      the command and number set for the test. The switch for it is never set in the source.
+ * Entry: nothing.
+ * Exit: nothing; the first record is changed. */
+/* @implements 0x00430CF3 ff7 SetTestAnimRecord */
+void SetTestAnimRecord(void)
 {
-    D_0099C420[0].f01 = 1;
-    if (!D_0099C420[0].f00) {
-        D_0099C420[0].f05 = 29;
-        D_0099C420[0].f03 = D_007B81E8;
-        D_0099C420[0].f02 = D_0099F7B4;
-        D_0099C420[0].f08 = 0xffff;
+    animRecords[0].kind = 1;
+    if (!animRecords[0].actor) {
+        animRecords[0].animation = 29;
+        animRecords[0].command = testAnimCommand;
+        animRecords[0].action = testAnimAction;
+        animRecords[0].camera = 0xffff;
     }
 }

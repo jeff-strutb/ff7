@@ -1,464 +1,535 @@
 #include "game.h"
 
-/* @draft 0x00579620 ff7 func_00579620 */
-void func_00579620(void)
+/* WHAT IT DOES: Loads the drawings and the sounds of the spell Ultima.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for four drawings of the folder magic/altema with keep kind 0, then for the sound sets.
+ * Entry: nothing.
+ * Exit: the set of Ultima is loaded. */
+/* @implements 0x00579620 ff7 LoadUltimaEffect */
+void LoadUltimaEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B9F78C) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_008A3B40;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("magic/altema", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B9F78C, local_18e);
-        func_0073F54D(D_008A3B38);
+    if (battleResources && !ultimaSet) {
+        myDrawingCount = 4;
+        drawings = ultimaFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("magic/altema", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&ultimaSet, (void *)resourcePart);
+        LoadSoundSets(ultimaSounds);
     }
 }
 
-/* @draft 0x005796C1 ff7 func_005796C1 */
-void func_005796C1(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Ultima.
+ * HOW: Loads the drawings if needed, then starts the tasks.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing. */
+/* @implements 0x005796C1 ff7 StartUltimaEffect */
+void StartUltimaEffect(int targets, int caster)
 {
-    func_00579620();
-    func_005796DB(arg0, arg1);
+    LoadUltimaEffect();
+    StartUltimaTasks(targets, caster);
 }
 
-/* @draft 0x005796DB ff7 func_005796DB */
-void func_005796DB(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Ultima and plays its sound.
+ * HOW: One task changes the packet buffer of the effects each frame, another sets the effect
+ *      up. The sound comes from the middle. The caster is not used.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing; the targets are noted for the tasks. */
+/* @implements 0x005796DB ff7 StartUltimaTasks */
+void StartUltimaTasks(int targets, int caster)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_00579721);
-    D_00B9F788 = arg0;
-    func_005BFF63(33, 64, 0);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)SetUpUltima);
+    ultimaTargets = targets;
+    PlayEffectSound(33, 64, 0);
 }
 
-/* @draft 0x00579721 ff7 func_00579721 */
-void func_00579721(void)
+/* WHAT IT DOES: Task that starts the burst of Ultima and ends itself in the same frame.
+ * HOW: The slot of the new task is looked up but not used.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00579721 ff7 SetUpUltima */
+void SetUpUltima(void)
 {
-    s16 *local_4i;
+    s16 *stateWord;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    *local_4i = 0xffff;
-    local_4i = (s16 *)(func_005BEBC0((int)func_0057975F) * 32 + (int)&D_00BECDC8[0].f00);
+    stateWord = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    *stateWord = 0xffff;
+    stateWord = (s16 *)(StartEffectTask((int)RunUltimaBurst) * 32 + (int)&effectTasks[0].state);
 }
 
-/* @draft 0x0057975F ff7 func_0057975F */
-void func_0057975F(void)
+/* WHAT IT DOES: Task that throws the sparks of Ultima at the camera and starts the light and
+ *      the waves over the screen.
+ * HOW: On each of frames 0, 1 and 2 it starts 24 sparks far in front of the camera. The first
+ *      24 take their movement from tables, the others by chance. About half of the sparks play
+ *      their pictures backwards. On frame 2 it also starts the light and the waves of
+ *      brightness and ends. It stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0057975F ff7 RunUltimaBurst */
+void RunUltimaBurst(void)
 {
-    S_0057975F_m14 *local_14i;
-    S_0057975F_m10 *local_10d;
-    int local_Cf;
-    int local_8f;
-    S_0057975F_m4 *local_4i;
+    ShownEffectTask *burst;
+    MovingEffectTask *spark;
+    int entry;
+    int i;
+    FadeEffectTask *waves;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    local_14i = (S_0057975F_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_14i->f02 < 1) {
-        local_Cf = local_14i->f16;
-        for (local_8f = 0; local_8f < 24; local_8f++, local_Cf++) {
-            local_10d = (S_0057975F_m10 *)(func_005BEBC0((int)func_00579A07) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10d->f04 = 0;
-            local_10d->f06 = 0xffe2;
-            local_10d->f08 = 0x1000;
-            local_10d->f0C = D_008A3BE8[local_Cf] * 2;
-            local_10d->f0E = D_008A3C18[local_Cf] * 2;
-            local_10d->f10 = D_008A3C48[local_Cf] * 4;
-            local_10d->f12 = rand() % 0x1000 + 0x800;
-            local_10d->f16 = local_10d->f12 >> 3 & 1;
+    burst = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (burst->frame < 1) {
+        entry = burst->stepC;
+        for (i = 0; i < 24; i++, entry++) {
+            spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunUltimaSpark)];
+            spark->x = 0;
+            spark->y = 0xffe2;
+            spark->z = 0x1000;
+            spark->stepX = ultimaSparkStepsX[entry] * 2;
+            spark->stepY = ultimaSparkStepsY[entry] * 2;
+            spark->stepZ = ultimaSparkStepsZ[entry] * 4;
+            spark->valueB = rand() % 0x1000 + 0x800;
+            spark->stepC = spark->valueB >> 3 & 1;
         }
-        local_14i->f16 = local_Cf;
-    } else if (local_14i->f02 < 3) {
-        for (local_8f = 0; local_8f < 24; local_8f++, local_Cf++) {
-            local_10d = (S_0057975F_m10 *)(func_005BEBC0((int)func_00579A07) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10d->f04 = 0;
-            local_10d->f06 = 0xffe2;
-            local_10d->f08 = 0x1000;
-            local_10d->f0C = rand() % 128 * 2 + (-128);
-            local_10d->f0E = rand() % 128 * 2 + (-128);
-            local_10d->f10 = (local_10d->f0C & 0xf) * 4 + 40;
-            local_10d->f12 = rand() % 0x1000 + 0x800;
-            local_10d->f16 = local_10d->f12 >> 3 & 1;
+        burst->stepC = entry;
+    } else if (burst->frame < 3) {
+        for (i = 0; i < 24; i++, entry++) {
+            spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunUltimaSpark)];
+            spark->x = 0;
+            spark->y = 0xffe2;
+            spark->z = 0x1000;
+            spark->stepX = rand() % 128 * 2 + (-128);
+            spark->stepY = rand() % 128 * 2 + (-128);
+            spark->stepZ = (spark->stepX & 0xf) * 4 + 40;
+            spark->valueB = rand() % 0x1000 + 0x800;
+            spark->stepC = spark->valueB >> 3 & 1;
         }
     }
-    if (local_14i->f02 >= 2) {
-        local_10d = (S_0057975F_m10 *)(func_005BEBC0((int)func_00579B63) * 32 + (int)&D_00BECDC8[0].f00);
-        local_10d->f0C = 0;
-        local_10d->f0E = 18;
-        local_10d->f16 = 0;
-        local_4i = (S_0057975F_m4 *)(func_005BEBC0((int)func_00579CBB) * 32 + (int)&D_00BECDC8[0].f00);
-        local_4i->f04 = 0;
-        local_4i->f08 = 0x242424;
-        local_14i->f00 = 0xffff;
+    if (burst->frame >= 2) {
+        spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunUltimaLight)];
+        spark->stepX = 0;
+        spark->stepY = 18;
+        spark->stepC = 0;
+        waves = (FadeEffectTask *)&effectTasks[StartEffectTask((int)RunUltimaScreen)];
+        waves->level = 0;
+        waves->levelStep = 0x242424;
+        burst->state = 0xffff;
     }
-    local_14i->f02++;
+    burst->frame++;
 }
 
-/* @draft 0x00579A07 ff7 func_00579A07 */
-void func_00579A07(void)
+/* WHAT IT DOES: Task of one spark of Ultima.
+ * HOW: The place counts from the camera, not from the battle. Draws a sprite of the shared
+ *      effect sheet with a new picture every fourth frame, forwards or backwards, and moves it
+ *      by its steps. Ends after 15 frames.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00579A07 ff7 RunUltimaSpark */
+void RunUltimaSpark(void)
 {
-    S_00579A07_m8 *local_8a;
-    int unused_4m;
+    MovingEffectTask *task;
+    int unused;
 
-    local_8a = (S_00579A07_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008A3BA0 = func_00428470(1, D_0099F688);
-    if (local_8a->f16) {
-        D_008A3B94 = (15 - local_8a->f02 >> 2) * 32;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    ultimaSparkTexture = GetBattleTexture(1, battleResources);
+    if (task->stepC) {
+        ultimaSparkColumn = (15 - task->frame >> 2) * 32;
     } else {
-        D_008A3B94 = (local_8a->f02 >> 2) * 32;
+        ultimaSparkColumn = (task->frame >> 2) * 32;
     }
-    D_008A3BB0 = local_8a->f12;
-    D_008A3BA8 = D_008A3BB0;
-    D_008A3BBA = local_8a->f04;
-    D_008A3BBE = local_8a->f06;
-    D_008A3BC2 = local_8a->f08;
-    func_00663133((S_00663133_8 *)&D_008A3BA8);
-    func_006631C7((S_00660E0B_8 *)&D_008A3BA8);
-    D_00C10118 = func_005D2532((S_005D2532_8 *)D_008A3B90, D_00BD27D8 + 112, 12, D_00C10118);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        if (local_8a->f02 >= 15) {
-            local_8a->f00 = 0xffff;
+    ultimaSparkScaleY = task->valueB;
+    ultimaSparkMatrix = ultimaSparkScaleY;
+    ultimaSparkX = task->x;
+    ultimaSparkY = task->y;
+    ultimaSparkZ = task->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)&ultimaSparkMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&ultimaSparkMatrix);
+    effectPacketPointer = DrawEffectSprite((SpriteRectRequest *)ultimaSparkRequest, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 15) {
+            task->state = 0xffff;
         }
-        local_8a->f04 += local_8a->f0C;
-        local_8a->f06 += local_8a->f0E;
-        local_8a->f08 += local_8a->f10;
-    }
-}
-
-/* @draft 0x00579B63 ff7 func_00579B63 */
-void func_00579B63(void)
-{
-    s16 local_50j[2];
-    s16 local_4Cj;
-    S_00579B63_m48 *local_48h;
-    int local_44f[4];
-    int local_34[2];
-    int local_2Ch[2];
-    S_005D1B14_8 *local_24c;
-    int local_20p[4];
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
-
-    local_48h = (S_00579B63_m48 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_50j[0] = 0;
-    local_50j[1] = 0;
-    local_4Cj = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_50j, (S_00663133_8 *)(int)local_44f);
-    *(int *)((char *)local_34 + 2) = 0;
-    *(int *)((char *)local_34 + 6) = -30;
-    *(int *)((char *)local_2Ch + 2) = 512;
-    local_8h = local_48h->f0C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_44f, (P_00A97BB4 *)(int)&local_10a);
-    func_00663133((S_00663133_8 *)(int)local_44f);
-    func_006631C7((S_00660E0B_8 *)(int)local_44f);
-    func_00666D40();
-    local_24c = (S_005D1B14_8 *)(int)local_20p;
-    local_24c->f00 = func_00688905(2, D_00B9F78C);
-    local_24c->f04 = 136;
-    local_24c->f08 = 0;
-    local_24c->f0A = 0;
-    local_24c->f0C = 0;
-    local_24c->f0E = 0;
-    D_00C10118 = func_005D1B14(local_24c, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_48h->f02 >= 32) {
-        local_48h->f00 = 0xffff;
-    }
-    if (D_00DB2454) {
-    } else {
-        if (local_48h->f02 < 20) {
-            local_48h->f0C += local_48h->f0E;
-        }
-        local_48h->f02++;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
     }
 }
 
-/* @draft 0x00579CBB ff7 func_00579CBB */
-void func_00579CBB(void)
+/* WHAT IT DOES: Task of the light of Ultima: a model right in front of the camera that grows
+ *      for 20 frames.
+ * HOW: The place counts from the camera: 30 up and 512 ahead. The size grows by a fixed step
+ *      from 0. The task ends on frame 32.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00579B63 ff7 RunUltimaLight */
+void RunUltimaLight(void)
 {
-    S_00579CBB_m10 *local_10i;
-    S_00579CBB_mC *local_Cd;
-    int local_8e;
-    S_00579CBB_m4 *local_4i;
+    s16 thisAngles[2];
+    s16 angleZ;
+    EffectTask *task;
+    int curMatrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    ModelDrawRequest *request;
+    int requestBlock[4];
+    int curScaleX;
+    int myScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_4i = (S_00579CBB_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_4i->f02 < 32) {
-        local_Cd = (S_00579CBB_mC *)func_00660AC0(0);
-        local_Cd->f00 = D_00BD27D8 + 112;
-        local_Cd->f08 = func_00666D07();
-        local_Cd->f3C = 6;
-        local_Cd->f40 = 30;
-        local_Cd->f44 = local_4i->f04;
-        D_00C10118 = func_0057A17A(local_Cd, local_4i->f02);
+    task = &effectTasks[currentEffectTask];
+    thisAngles[0] = 0;
+    thisAngles[1] = 0;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisAngles, (PsxTurnMatrix *)curMatrix);
+    *(int *)((char *)placeXY + 2) = 0;
+    *(int *)((char *)placeXY + 6) = -30;
+    *(int *)((char *)placeZ + 2) = 512;
+    scaleZ = task->stepX;
+    myScaleY = scaleZ;
+    curScaleX = myScaleY;
+    PsxScaleMatrix((PsxMatrix *)curMatrix, (ScaleWork *)&curScaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)curMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curMatrix);
+    UpdateGteMatrices();
+    request = (ModelDrawRequest *)requestBlock;
+    request->model = GetDrawingOfSet(2, ultimaSet);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 32) {
+        task->state = 0xffff;
+    }
+    if (battlePaused) {
     } else {
-        local_Cd = (S_00579CBB_mC *)func_00660AC0(0);
-        local_Cd->f00 = D_00BD27D8 + 112;
-        local_Cd->f08 = func_00666D07();
-        local_Cd->f3C = 3;
-        local_Cd->f40 = 30;
-        local_Cd->f44 = local_4i->f08;
-        D_00C10118 = func_0057A2FC(local_Cd, local_4i->f02 - 32);
-    }
-    if (local_4i->f02 == 32) {
-        local_10i = (S_00579CBB_m10 *)(func_005BEBC0((int)func_00579FF2) * 32 + (int)&D_00BECDC8[0].f00);
-        local_10i->f0C = 0x1000;
-        local_10i->f0E = 512;
-        local_10i->f10 = 0;
-        local_10i->f12 = 10;
-        local_10i->f14 = 10;
-        local_10i->f16 = 1;
-        local_10i = (S_00579CBB_m10 *)(func_005BEBC0((int)func_00579FF2) * 32 + (int)&D_00BECDC8[0].f00);
-        local_10i->f0C = 100;
-        local_10i->f0E = 552;
-        local_10i->f10 = 0;
-        local_10i->f12 = 4;
-        local_10i->f14 = 4;
-        local_10i->f16 = 1;
-        D_00BEE214 |= 7;
-        D_00BF757A = 0;
-        D_00BF7579 = D_00BF757A;
-        D_00BF7578 = D_00BF7579;
-        D_00B9F790 = 0x1000;
-    }
-    if (local_4i->f02 >= 74) {
-        if (local_4i->f02 == 75) {
-            D_00BEE214 &= 0xf8;
+        if (task->frame < 20) {
+            task->stepX += task->stepY;
         }
-        D_00B9F790 = 0x1000 - (local_4i->f02 - 74) * 409;
-        if (D_00B9F790 < 0) {
-            D_00B9F790 = 0;
-        }
+        task->frame++;
     }
-    if (local_4i->f02 >= 84) {
-        D_00B9F790 = 0;
-        local_4i->f00 = 0xffff;
-        func_0073BF7B(310, 15);
-        func_0073BF7B(311, 15);
-    }
-    D_00BF757C = D_00B9F790;
-    if (D_00DB2454) {
+}
+
+/* WHAT IT DOES: Task that runs the picture of Ultima as a whole: the screen gets white, opens
+ *      from the middle on turning tunnels, and the stage comes back.
+ * HOW: For 32 frames bands over the whole screen get brighter, up to white. On frame 32 the
+ *      stage is hidden behind black and two tunnels start; from then on white bands draw back
+ *      from the middle line, with a step of brightness that gets smaller. The parts of the
+ *      stage show again on frame 75 and fade in from frame 74. The targets are hit on frame 78.
+ *      On frame 84 the two sounds are freed and the task ends. The work area is the one of the
+ *      models; its first words hold the depth table and the packet here.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00579CBB ff7 RunUltimaScreen */
+void RunUltimaScreen(void)
+{
+    MovingEffectTask *tunnel;
+    ModelDrawWork *bandWork;
+    int ownSlot;
+    FadeEffectTask *oneTask;
+
+    oneTask = (FadeEffectTask *)&effectTasks[currentEffectTask];
+    if (oneTask->frame < 32) {
+        bandWork = (ModelDrawWork *)GetScratchpad(0);
+        bandWork->model = (int *)(battleOrderingTable + 112);
+        bandWork->depthShift = (int)GetPrimitiveBuffer();
+        bandWork->bandHeight = 6;
+        bandWork->bandCount = 30;
+        bandWork->bandColour = oneTask->level;
+        effectPacketPointer = (PsxTexturedPacket *)DrawUltimaWhiteBands(bandWork, oneTask->frame);
     } else {
-        if (local_4i->f02 == 78) {
-            for (local_8e = 0; local_8e < 10; local_8e++) {
-                if (D_00B9F788 & 1 << local_8e) {
-                    func_005C00C8(local_8e);
+        bandWork = (ModelDrawWork *)GetScratchpad(0);
+        bandWork->model = (int *)(battleOrderingTable + 112);
+        bandWork->depthShift = (int)GetPrimitiveBuffer();
+        bandWork->bandHeight = 3;
+        bandWork->bandCount = 30;
+        bandWork->bandColour = oneTask->levelStep;
+        effectPacketPointer = (PsxTexturedPacket *)DrawUltimaOpeningBands(bandWork, oneTask->frame - 32);
+    }
+    if (oneTask->frame == 32) {
+        tunnel = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunUltimaTunnel)];
+        tunnel->stepX = 0x1000;
+        tunnel->stepY = 512;
+        tunnel->stepZ = 0;
+        tunnel->valueB = 10;
+        tunnel->valueC = 10;
+        tunnel->stepC = 1;
+        tunnel = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunUltimaTunnel)];
+        tunnel->stepX = 100;
+        tunnel->stepY = 552;
+        tunnel->stepZ = 0;
+        tunnel->valueB = 4;
+        tunnel->valueC = 4;
+        tunnel->stepC = 1;
+        stageHideFlags |= 7;
+        stageColourBlue = 0;
+        stageColourGreen = stageColourBlue;
+        stageColourRed = stageColourGreen;
+        ultimaStageFade = 0x1000;
+    }
+    if (oneTask->frame >= 74) {
+        if (oneTask->frame == 75) {
+            stageHideFlags &= 0xf8;
+        }
+        ultimaStageFade = 0x1000 - (oneTask->frame - 74) * 409;
+        if (ultimaStageFade < 0) {
+            ultimaStageFade = 0;
+        }
+    }
+    if (oneTask->frame >= 84) {
+        ultimaStageFade = 0;
+        oneTask->state = 0xffff;
+        UnloadSoundEffect(310, 15);
+        UnloadSoundEffect(311, 15);
+    }
+    stageFadeLevel = ultimaStageFade;
+    if (battlePaused) {
+    } else {
+        if (oneTask->frame == 78) {
+            for (ownSlot = 0; ownSlot < 10; ownSlot++) {
+                if (ultimaTargets & 1 << ownSlot) {
+                    ShowTargetHit(ownSlot);
                 }
             }
         }
-        if (local_4i->f02 < 32) {
-            local_4i->f04 += 0x80808;
-            if (local_4i->f04 > 0xffffff) {
-                local_4i->f04 = 0xffffff;
+        if (oneTask->frame < 32) {
+            oneTask->level += 0x80808;
+            if (oneTask->level > 0xffffff) {
+                oneTask->level = 0xffffff;
             }
         } else {
-            local_4i->f08 -= 0x20202;
-            if (local_4i->f08 < 0x10101) {
-                local_4i->f08 = 0x10101;
+            oneTask->levelStep -= 0x20202;
+            if (oneTask->levelStep < 0x10101) {
+                oneTask->levelStep = 0x10101;
             }
         }
-        local_4i->f02++;
+        oneTask->frame++;
     }
 }
 
-/* @draft 0x00579FF2 ff7 func_00579FF2 */
-void func_00579FF2(void)
+/* WHAT IT DOES: Task of one tunnel around the camera that turns while Ultima breaks out.
+ * HOW: The turn about y is the frame times a speed, from -500 on. The matrix is scaled before
+ *      the turn is made, and the turn writes over the scale, so the size has no effect. The
+ *      place counts from the camera. It fades from frame 28 by 10 a frame and ends on frame 40.
+ *      One value of the task grows each frame but is not read.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00579FF2 ff7 RunUltimaTunnel */
+void RunUltimaTunnel(void)
 {
-    int unused_44d[2];
-    S_00579FF2_m3C *local_3Cl;
-    int unused_38p[5];
-    S_005D1B14_8 *local_24e;
-    int local_20b[4];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int thisUnused[2];
+    MovingEffectTask *tunnel;
+    int unused[5];
+    ModelDrawRequest *request;
+    int requestBlock[4];
+    int curScaleX;
+    int myScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_3Cl = (S_00579FF2_m3C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8h = local_3Cl->f0C;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)D_008A3BC8, (P_00A97BB4 *)(int)&local_10);
-    D_00B9F784 = 0;
-    D_00B9F780 = D_00B9F784;
-    D_00B9F782 = local_3Cl->f02 * -local_3Cl->f14 - 500;
-    func_0066239E((P_00B3F1F0 *)&D_00B9F780, (S_00663133_8 *)D_008A3BC8);
-    func_00663133((S_00663133_8 *)D_008A3BC8);
-    func_006631C7((S_00660E0B_8 *)D_008A3BC8);
-    func_00666D40();
-    local_24e = (S_005D1B14_8 *)(int)local_20b;
-    local_24e->f00 = func_00688905(3, D_00B9F78C);
-    local_24e->f04 = 8;
-    local_24e->f08 = 0;
-    local_24e->f0A = 128;
-    local_24e->f0C = 32;
-    local_24e->f0E = 0;
-    if (local_3Cl->f02 == 40) {
-        local_3Cl->f00 = 0xffff;
+    tunnel = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    scaleZ = tunnel->stepX;
+    myScaleY = scaleZ;
+    curScaleX = myScaleY;
+    PsxScaleMatrix((PsxMatrix *)ultimaTunnelMatrix, (ScaleWork *)&curScaleX);
+    ultimaTunnelTurnZ = 0;
+    ultimaTunnelTurn = ultimaTunnelTurnZ;
+    ultimaTunnelTurnY = tunnel->frame * -tunnel->valueC - 500;
+    PsxRotMatrix((EffectScratchVector *)&ultimaTunnelTurn, (PsxTurnMatrix *)ultimaTunnelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)ultimaTunnelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)ultimaTunnelMatrix);
+    UpdateGteMatrices();
+    request = (ModelDrawRequest *)requestBlock;
+    request->model = GetDrawingOfSet(3, ultimaSet);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (tunnel->frame == 40) {
+        tunnel->state = 0xffff;
     }
-    if (local_3Cl->f02 >= 28) {
-        local_24e->f0A -= (local_3Cl->f02 - 28) * 10;
+    if (tunnel->frame >= 28) {
+        request->fade -= (tunnel->frame - 28) * 10;
     }
-    D_00C10118 = func_005D1B14(local_24e, D_00BD27D8 + 112, 12, D_00C10118);
-    if (D_00DB2454) {
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (battlePaused) {
     } else {
-        local_3Cl->f10 += local_3Cl->f12;
-        local_3Cl->f02++;
+        tunnel->stepZ += tunnel->valueB;
+        tunnel->frame++;
     }
 }
 
-/* @draft 0x0057A17A ff7 func_0057A17A */
-S_0044246C_m50 *func_0057A17A(S_00579CBB_mC *arg0, s16 arg1)
+/* WHAT IT DOES: Draws bands of one colour from the top of the screen down, added to the
+ *      picture.
+ * HOW: Each band is 320 wide and as high as the work area says; all have the same colour. The
+ *      places are doubled for the screen of the PC. All bands are built in the same packet.
+ * Entry: the work area with the packet, the height, the number and the colour of the bands; the
+ *        frame, which is not used.
+ * Exit: the packet. */
+/* @implements 0x0057A17A ff7 DrawUltimaWhiteBands */
+PsxShadedQuadShorts *DrawUltimaWhiteBands(ModelDrawWork *work, s16 frame)
 {
-    int unused_34d;
-    int local_30;
-    int unused_2Ce;
-    int local_28g;
-    int local_24e;
-    int local_20b;
-    S_0057A17A_m1C *local_1Cc;
-    int local_18a;
-    int unused_14i[3];
-    int local_8h;
-    int unused_4m;
+    int unusedWord;
+    int rowStep;
+    int notUsed;
+    int bandCountValue;
+    int band;
+    int right;
+    PsxShadedQuadShorts *packetNow;
+    int leftEdge;
+    int thisUnused[3];
+    int oneColour;
+    int unused;
 
-    local_1Cc = (S_0057A17A_m1C *)arg0->f08;
-    local_28g = arg0->f40;
-    local_18a = 0;
-    local_20b = 319;
-    local_30 = arg0->f3C << 16;
-    local_8h = arg0->f44;
-    for (local_24e = 0; local_24e < local_28g; local_24e++) {
-        *(int *)((char *)local_1Cc + 24) = local_18a;
-        *(int *)((char *)local_1Cc + 32) = local_20b;
-        local_18a += local_30;
-        local_20b += local_30;
-        *(int *)((char *)local_1Cc + 8) = local_18a;
-        *(int *)((char *)local_1Cc + 16) = local_20b;
-        local_1Cc->f1C = local_8h;
-        local_1Cc->f14 = local_8h;
-        local_1Cc->f0C = local_8h;
-        local_1Cc->f04 = local_8h;
-        local_1Cc->f00 = local_1Cc->f00 & 0xffffff | 0x8000000;
-        *(u8 *)((char *)local_1Cc + 7) = 58;
-        local_1Cc->f18 <<= 1;
-        local_1Cc->f1A <<= 1;
-        local_1Cc->f10 <<= 1;
-        local_1Cc->f12 <<= 1;
-        local_1Cc->f08 <<= 1;
-        local_1Cc->f0A <<= 1;
-        local_1Cc->f20 <<= 1;
-        local_1Cc->f22 <<= 1;
-        func_006669F7(0.2f, 1.0f);
-        func_00669EEE((S_00669EEE_m64 *)local_1Cc);
+    packetNow = (PsxShadedQuadShorts *)work->depthShift;
+    bandCountValue = work->bandCount;
+    leftEdge = 0;
+    right = 319;
+    rowStep = work->bandHeight << 16;
+    oneColour = work->bandColour;
+    for (band = 0; band < bandCountValue; band++) {
+        *(int *)((char *)packetNow + 24) = leftEdge;
+        *(int *)((char *)packetNow + 32) = right;
+        leftEdge += rowStep;
+        right += rowStep;
+        *(int *)((char *)packetNow + 8) = leftEdge;
+        *(int *)((char *)packetNow + 16) = right;
+        packetNow->colour3 = oneColour;
+        packetNow->colour2 = oneColour;
+        packetNow->colour1 = oneColour;
+        packetNow->colour0 = oneColour;
+        packetNow->tag = packetNow->tag & 0xffffff | 0x8000000;
+        *(u8 *)((char *)packetNow + 7) = 58;
+        packetNow->x2 <<= 1;
+        packetNow->y2 <<= 1;
+        packetNow->x1 <<= 1;
+        packetNow->y1 <<= 1;
+        packetNow->x0 <<= 1;
+        packetNow->y0 <<= 1;
+        packetNow->x3 <<= 1;
+        packetNow->y3 <<= 1;
+        SetPrimitiveDepth(0.2f, 1.0f);
+        DrawPsxPrimitive((PsxPacket *)packetNow);
     }
-    return (S_0044246C_m50 *)local_1Cc;
+    return packetNow;
 }
 
-/* @draft 0x0057A2FC ff7 func_0057A2FC */
-S_0044246C_m50 *func_0057A2FC(S_00579CBB_mC *arg0, s16 arg1)
+/* WHAT IT DOES: Draws bands from the middle line of the screen up and then down, dark in the
+ *      middle and brighter to the edges.
+ * HOW: The middle line is row 90. Bands whose number is below the frame are left out, so that
+ *      the middle opens by one band a frame on each side. The colour starts at black at the
+ *      first band drawn and grows by a step with each band, up to white. The places are doubled
+ *      for the screen of the PC. All bands are built in the same packet.
+ * Entry: the work area with the packet, the height and number of the bands and the step of the
+ *        colour; the frame.
+ * Exit: the packet. */
+/* @implements 0x0057A2FC ff7 DrawUltimaOpeningBands */
+PsxShadedQuadShorts *DrawUltimaOpeningBands(ModelDrawWork *work, s16 frame)
 {
-    int unused_38d;
-    int local_34h;
-    int unused_30c;
-    int local_2Ci;
-    int local_28;
-    int local_24e;
-    S_0057A2FC_m20 *local_20b;
-    int local_1Cf;
-    int unused_18k;
-    int local_14n;
-    int unused_10i[2];
-    int local_8h;
-    int unused_4m;
+    int unusedWord;
+    int rowStep;
+    int notUsed;
+    int bandCountValue;
+    int band;
+    int right;
+    PsxShadedQuadShorts *packetNow;
+    int leftEdge;
+    int spare;
+    int shadeStep;
+    int thisUnused[2];
+    int oneColour;
+    int unused;
 
-    local_20b = (S_0057A2FC_m20 *)arg0->f08;
-    local_2Ci = arg0->f40;
-    local_1Cf = (int)D_005A0000;
-    local_24e = (int)D_005A013F;
-    local_34h = arg0->f3C << 16;
-    local_8h = 0;
-    local_14n = arg0->f44;
-    for (local_28 = 0; local_28 < local_2Ci; local_28++) {
-        if (local_28 < arg1) {
-            local_1Cf -= local_34h;
-            local_24e -= local_34h;
+    packetNow = (PsxShadedQuadShorts *)work->depthShift;
+    bandCountValue = work->bandCount;
+    leftEdge = 0x5a0000;
+    right = 0x5a013f;
+    rowStep = work->bandHeight << 16;
+    oneColour = 0;
+    shadeStep = work->bandColour;
+    for (band = 0; band < bandCountValue; band++) {
+        if (band < frame) {
+            leftEdge -= rowStep;
+            right -= rowStep;
             continue;
         }
-        *(int *)((char *)local_20b + 24) = local_1Cf;
-        *(int *)((char *)local_20b + 32) = local_24e;
-        local_1Cf -= local_34h;
-        local_24e -= local_34h;
-        *(int *)((char *)local_20b + 8) = local_1Cf;
-        *(int *)((char *)local_20b + 16) = local_24e;
-        local_20b->f1C = local_8h;
-        local_20b->f14 = local_8h;
-        local_8h += local_14n;
-        if (local_8h > 0xffffff) {
-            local_8h = 0xffffff;
+        *(int *)((char *)packetNow + 24) = leftEdge;
+        *(int *)((char *)packetNow + 32) = right;
+        leftEdge -= rowStep;
+        right -= rowStep;
+        *(int *)((char *)packetNow + 8) = leftEdge;
+        *(int *)((char *)packetNow + 16) = right;
+        packetNow->colour3 = oneColour;
+        packetNow->colour2 = oneColour;
+        oneColour += shadeStep;
+        if (oneColour > 0xffffff) {
+            oneColour = 0xffffff;
         }
-        local_20b->f0C = local_8h;
-        local_20b->f04 = local_8h;
-        local_20b->f00 = local_20b->f00 & 0xffffff | 0x8000000;
-        *(u8 *)((char *)local_20b + 7) = 58;
-        local_20b->f18 <<= 1;
-        local_20b->f1A <<= 1;
-        local_20b->f10 <<= 1;
-        local_20b->f12 <<= 1;
-        local_20b->f08 <<= 1;
-        local_20b->f0A <<= 1;
-        local_20b->f20 <<= 1;
-        local_20b->f22 <<= 1;
-        func_006669F7(0.2f, 1.0f);
-        func_00669EEE((S_00669EEE_m64 *)local_20b);
+        packetNow->colour1 = oneColour;
+        packetNow->colour0 = oneColour;
+        packetNow->tag = packetNow->tag & 0xffffff | 0x8000000;
+        *(u8 *)((char *)packetNow + 7) = 58;
+        packetNow->x2 <<= 1;
+        packetNow->y2 <<= 1;
+        packetNow->x1 <<= 1;
+        packetNow->y1 <<= 1;
+        packetNow->x0 <<= 1;
+        packetNow->y0 <<= 1;
+        packetNow->x3 <<= 1;
+        packetNow->y3 <<= 1;
+        SetPrimitiveDepth(0.2f, 1.0f);
+        DrawPsxPrimitive((PsxPacket *)packetNow);
     }
-    local_1Cf = (int)D_005A0000;
-    local_24e = (int)D_005A013F;
-    local_8h = 0;
-    local_14n = arg0->f44;
-    for (local_28 = 0; local_28 < local_2Ci; local_28++) {
-        if (local_28 < arg1) {
-            local_1Cf += local_34h;
-            local_24e += local_34h;
+    leftEdge = 0x5a0000;
+    right = 0x5a013f;
+    oneColour = 0;
+    shadeStep = work->bandColour;
+    for (band = 0; band < bandCountValue; band++) {
+        if (band < frame) {
+            leftEdge += rowStep;
+            right += rowStep;
             continue;
         }
-        *(int *)((char *)local_20b + 8) = local_1Cf;
-        *(int *)((char *)local_20b + 16) = local_24e;
-        local_1Cf += local_34h;
-        local_24e += local_34h;
-        *(int *)((char *)local_20b + 24) = local_1Cf;
-        *(int *)((char *)local_20b + 32) = local_24e;
-        local_20b->f0C = local_8h;
-        local_20b->f04 = local_8h;
-        local_8h += local_14n;
-        if (local_8h > 0xffffff) {
-            local_8h = 0xffffff;
+        *(int *)((char *)packetNow + 8) = leftEdge;
+        *(int *)((char *)packetNow + 16) = right;
+        leftEdge += rowStep;
+        right += rowStep;
+        *(int *)((char *)packetNow + 24) = leftEdge;
+        *(int *)((char *)packetNow + 32) = right;
+        packetNow->colour1 = oneColour;
+        packetNow->colour0 = oneColour;
+        oneColour += shadeStep;
+        if (oneColour > 0xffffff) {
+            oneColour = 0xffffff;
         }
-        local_20b->f1C = local_8h;
-        local_20b->f14 = local_8h;
-        local_20b->f00 = local_20b->f00 & 0xffffff | 0x8000000;
-        *(u8 *)((char *)local_20b + 7) = 58;
-        local_20b->f18 <<= 1;
-        local_20b->f1A <<= 1;
-        local_20b->f10 <<= 1;
-        local_20b->f12 <<= 1;
-        local_20b->f08 <<= 1;
-        local_20b->f0A <<= 1;
-        local_20b->f20 <<= 1;
-        local_20b->f22 <<= 1;
-        func_006669F7(0.2f, 1.0f);
-        func_00669EEE((S_00669EEE_m64 *)local_20b);
+        packetNow->colour3 = oneColour;
+        packetNow->colour2 = oneColour;
+        packetNow->tag = packetNow->tag & 0xffffff | 0x8000000;
+        *(u8 *)((char *)packetNow + 7) = 58;
+        packetNow->x2 <<= 1;
+        packetNow->y2 <<= 1;
+        packetNow->x1 <<= 1;
+        packetNow->y1 <<= 1;
+        packetNow->x0 <<= 1;
+        packetNow->y0 <<= 1;
+        packetNow->x3 <<= 1;
+        packetNow->y3 <<= 1;
+        SetPrimitiveDepth(0.2f, 1.0f);
+        DrawPsxPrimitive((PsxPacket *)packetNow);
     }
-    return (S_0044246C_m50 *)local_20b;
+    return packetNow;
 }

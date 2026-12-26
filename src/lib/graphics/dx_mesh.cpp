@@ -1,348 +1,377 @@
 #include "game.h"
 
-/* @draft 0x006AB580 ff7 func_006AB580 */
-void func_006AB580(int arg0, int *arg1, int arg2)
+/* WHAT IT DOES: Draws one triangle whose three corners are already in screen coordinates.
+ * HOW: Asks the Direct3D 5 device for a triangle list of three corners without updating the
+ *      drawn area. The error 0x8876021C, the device is still busy, makes it try again; any
+ *      other error is reported through CheckDirectXResult and ends the loop.
+ * Entry: vertices the three corners of 32 bytes; device the Direct3D 5 device; graphics is not
+ *        used.
+ * Exit: nothing. */
+/* @implements 0x006AB580 ff7 DrawScreenTriangle */
+void DrawScreenTriangle(int vertices, int *device, int graphicsArg)
 {
-    int local_4i;
+    int result;
 
     do {
-        local_4i = ((Com29_5 *)arg1)->m29(4, 3, arg0, 3, 8);
-        switch (local_4i) {
+        result = ((Com29_5 *)device)->m29(4, 3, vertices, 3, 8);
+        switch (result) {
         case 0:
             break;
         case -0x7789fde4:
             break;
         default:
-            func_006646C9(local_4i, "C:\\lib\\src\\graphics\\dx_mesh.cpp", 43);
-            local_4i = 0;
+            CheckDirectXResult(result, "C:\\lib\\src\\graphics\\dx_mesh.cpp", 43);
+            result = 0;
         }
-    } while (local_4i);
+    } while (result);
 }
 
-/* @draft 0x006AB5E0 ff7 func_006AB5E0 */
-void func_006AB5E0(S_00428FFC_mC *arg0, int *arg1, S_0040AA70_m8 *arg2)
+/* WHAT IT DOES: Draws an indexed batch whose vertices are already in screen coordinates.
+ * HOW: Hands the vertices and the corner numbers of the batch to the Direct3D 5 device as
+ *      screen vertices, whatever kind the batch itself names. A draw answered with 0x8876021C
+ *      is counted by CountBusyDraw and tried again; any other error is reported and ends the
+ *      loop.
+ * Entry: batch the batch of one part; device the Direct3D 5 device; graphics the graphics
+ *        record.
+ * Exit: nothing. */
+/* @implements 0x006AB5E0 ff7 DrawScreenBatch */
+void DrawScreenBatch(void *batch, int *device, GraphicsState *graphicsArg)
 {
-    int local_4i;
+    int result;
 
     do {
-        local_4i = ((Com30_7 *)arg1)->m30(*(int *)((char *)arg0 + 8), 3, *(int *)((char *)arg0 + 16), *(int *)((char *)arg0 + 20), *(int *)((char *)arg0 + 24), *(int *)((char *)arg0 + 28), 8);
-        switch (local_4i) {
+        result = ((Com30_7 *)device)->m30(*(int *)((char *)batch + 8), 3, *(int *)((char *)batch + 16), *(int *)((char *)batch + 20), *(int *)((char *)batch + 24), *(int *)((char *)batch + 28), 8);
+        switch (result) {
         case 0:
             break;
         case -0x7789fde4:
-            func_006A00DC(1, (int)arg2);
+            CountBusyDraw(1, (int)graphicsArg);
             break;
         default:
-            func_006646C9(local_4i, "C:\\lib\\src\\graphics\\dx_mesh.cpp", 88);
-            local_4i = 0;
+            CheckDirectXResult(result, "C:\\lib\\src\\graphics\\dx_mesh.cpp", 88);
+            result = 0;
         }
-    } while (local_4i);
+    } while (result);
 }
 
-/* @draft 0x006AB669 ff7 func_006AB669 */
-void func_006AB669(S_00428FFC_mC *arg0, S_00428FFC_mC *arg1, S_0068173D_8 *arg2, int arg3, S_00428FFC_mC *arg4, S_006AB669_1C *arg5, S_0040AA70_m8 *arg6)
+/* WHAT IT DOES: Draws one part of a polygon set whose points are moved, or whose depth is
+ *      changed, by the effect of its instance.
+ * HOW: The points of the part are taken from the polygon file, moved when the effect says so,
+ *      and turned into screen coordinates by the program itself with the world matrix and the
+ *      screen matrix of the graphics record. They are written over the places of the batch and
+ *      the batch is drawn as screen vertices. The effect may add a value to the depth of each
+ *      point (depthMode 1) or give all points one depth (2). A point behind the eye gets -1 in
+ *      all four numbers. The branch behind if (0) is an older way that is switched off: it drew
+ *      each triangle on its own from the untouched places and left out those that face away.
+ * Entry: worldMatrix the matrix of the instance; batch the batch of the part; polygonSet the
+ *        polygon set; group the group of the part or 0 when the set has only one; effect the
+ *        shift and the depth change; graphics the graphics record. renderState is not used.
+ * Exit: the places in the batch hold screen coordinates afterwards. Nothing happens without a
+ *        Direct3D 5 device or a matrix. */
+/* @implements 0x006AB669 ff7 DrawMeshWithShift */
+void DrawMeshWithShift(int worldMatrix, PolygonBatch *batch, DrawnPolygonSet *polygonSet, int renderState, int group, MeshShiftEffect *effect, GraphicsState *graphics)
 {
-    float local_1A0f;
-    float local_19Co;
-    float local_198k;
-    float local_194l;
-    float local_190m;
-    float local_18Cp;
-    S_006AB669_m188 *local_188m;
-    S_00428FFC_mC *local_184m;
-    float local_180j;
-    float local_17Cm;
-    float local_178j;
-    float local_174j;
-    float local_170j;
-    float local_16Co;
-    float local_168k;
-    S_006AB669_m164 *local_164k;
-    float local_160l;
-    float local_15Cl;
-    float local_158h;
-    S_006AB669_m154 *local_154i;
-    S_006AB669_m150 *local_150i;
-    float local_14Cl;
-    float local_148j;
-    float local_144j;
-    S_006AB669_m140 *local_140j;
-    S_006AB669_m13C *local_13Cm;
-    float local_138;
-    float local_134g;
-    float local_130g;
-    float local_12Ck;
-    float local_128g;
-    float local_124h;
-    u16 *local_120i;
-    S_006AB669_m11C *local_11Cl;
-    int local_118h;
-    S_006AB669_m114 *local_114f;
-    S_006AB669_m110 *local_110f;
-    int local_10Ci;
-    S_006AB669_m108 *local_108f;
-    int local_104g[4];
-    int local_F4j;
-    int local_F0j[4];
-    int local_E0j[4];
-    S_006AB669_mD0 *local_D0k;
-    S_006AB669_mCC *local_CCk;
-    int local_C8g[4];
-    int local_B8h;
-    int unused_B4d;
-    int local_B0i;
-    int local_ACl;
-    int local_A8i[4];
-    int local_98o;
-    int unused_94;
-    int local_90l;
-    int local_8Co;
-    int local_88l[4];
-    int local_78l;
-    int unused_74c;
-    int local_70n;
-    int local_6Ca;
-    S_006AB669_m68 *local_68n;
-    S_006AB669_m64 *local_64n;
-    S_00428FFC_mC *local_60;
-    int local_5Cn[16];
-    int *local_1Co;
-    S_00428FFC_mC *local_18l;
-    S_006AB669_m188 *local_14m;
-    S_00428FFC_mC *local_10m;
-    int local_Cl;
-    S_006AB669_m164 *local_8i;
-    S_006AB669_m4 *local_4i;
+    float inverse_w_local;
+    float rhwCur;
+    float rhwHere;
+    float thisRhw;
+    float inverseWHere;
+    float oneOverW;
+    FloatVector *thisPoint;
+    int thePointsLeft;
+    float theShiftedX;
+    float theMovedY;
+    float shiftedZHeld;
+    float clipXUsed;
+    float clip_y_used;
+    float theClipZ;
+    float oneClipW;
+    MeshScreenPlace *theScreenPlace;
+    float thirdInverseW;
+    float secondInverseW;
+    float firstInverseWWord;
+    SecondMeshScreenCorner *curSecondCorner;
+    ClipPoint *second_clip_kept;
+    float firstX;
+    float myFirstY;
+    float theFirstZ;
+    FirstMeshScreenCorner *firstCorner;
+    ClipPoint *firstClipPointer;
+    float secondXHeld;
+    float oneSecondY;
+    float secondZWord;
+    float myThirdX;
+    float third_y_now;
+    float thisThirdZ;
+    u16 *cornerNumbersUsed;
+    ThirdMeshScreenCorner *ownThirdCorner;
+    int mySecondIndex;
+    FloatVector *thirdPointHeld;
+    FirstMeshCorner *firstSource;
+    int thirdIndexLocal;
+    FloatVector *ownSecondPoint;
+    int theSecondClipStore[4];
+    int firstIndex;
+    int thisThirdClipStore[4];
+    int firstClipStoreKept[4];
+    FloatVector *firstPoint;
+    ThirdMeshCorner *thirdSource;
+    int firstVertex[4];
+    int firstColour;
+    int unusedHere;
+    int theFirstU;
+    int firstV;
+    int ownSecondVertex[4];
+    int secondColour;
+    int theUnused;
+    int theSecondU;
+    int secondV;
+    int myThirdVertex[4];
+    int myThirdColour;
+    int unused;
+    int theThirdU;
+    int thirdVWord;
+    SecondMeshCorner *secondSource;
+    ClipPoint *curThirdClip;
+    int trianglesLeft;
+    int screenMatrix[16];
+    int *device;
+    int point_count_used;
+    FloatVector *myPoints;
+    int triangleCount;
+    int normalsHere;
+    MeshScreenPlace *thisBatchPlaces;
+    WholeSetCounts *polygonFileAt;
 
-    local_1Co = arg6->f2E0;
-    if (local_1Co && arg0) {
-        local_4i = arg2->f30;
-        if (arg4) {
-            local_10m = (S_00428FFC_mC *)*(int *)((char *)arg4 + 8);
-            local_18l = (S_00428FFC_mC *)*(int *)((char *)arg4 + 16);
-            local_14m = (S_006AB669_m188 *)((int)local_4i->f40 + *(int *)((char *)arg4 + 12) * 12);
-            local_Cl = local_4i->f74 + *(int *)((char *)arg4 + 12) * 4;
+    device = graphics->d3dDevice2;
+    if (device && worldMatrix) {
+        polygonFileAt = polygonSet->polygonFile;
+        if (group) {
+            triangleCount = *(int *)((char *)group + 8);
+            point_count_used = *(int *)((char *)group + 16);
+            myPoints = (FloatVector *)(polygonFileAt->points + *(int *)((char *)group + 12) * 12);
+            normalsHere = polygonFileAt->normalNumbers + *(int *)((char *)group + 12) * 4;
         } else {
-            local_10m = arg2->f30->f24;
-            local_18l = arg2->f30->f0C;
-            local_14m = local_4i->f40;
-            local_Cl = local_4i->f74;
+            triangleCount = polygonSet->polygonFile->triangleCount;
+            point_count_used = polygonSet->polygonFile->vertexCount;
+            myPoints = (FloatVector *)polygonFileAt->points;
+            normalsHere = polygonFileAt->normalNumbers;
         }
-        local_8i = (S_006AB669_m164 *)*(int *)((char *)arg1 + 16);
-        func_0066C13D((int)arg0, (int)arg6 + 0x8d0, (int)local_5Cn);
+        thisBatchPlaces = (MeshScreenPlace *)*(int *)((char *)batch + 16);
+        MultiplyByTransposedMatrix(worldMatrix, (int)graphics + 0x8d0, (int)screenMatrix);
         if (0) {
-            local_13Cm = (S_006AB669_m13C *)(int)local_E0j;
-            local_150i = (S_006AB669_m150 *)(int)local_104g;
-            local_64n = (S_006AB669_m64 *)(int)local_F0j;
-            local_140j = (S_006AB669_m140 *)(int)local_C8g;
-            local_154i = (S_006AB669_m154 *)(int)local_A8i;
-            local_11Cl = (S_006AB669_m11C *)(int)local_88l;
-            local_120i = (u16 *)*(int *)((char *)arg1 + 24);
-            for (local_60 = local_10m; (int)local_60 > 0; (*(int *)&local_60)--) {
-                local_F4j = *local_120i;
-                local_120i++;
-                local_118h = *local_120i;
-                local_120i++;
-                local_10Ci = *local_120i;
-                local_120i++;
-                local_D0k = (S_006AB669_mD0 *)((int)local_8i + local_F4j * 32);
-                local_108f = (S_006AB669_m108 *)((int)local_8i + local_118h * 32);
-                local_114f = (S_006AB669_m114 *)((int)local_8i + local_10Ci * 32);
-                if (arg5->f06) {
-                    local_14Cl = local_D0k->f00 + arg5->f14;
-                    local_148j = local_D0k->f04 + arg5->f18;
-                    local_144j = local_D0k->f08 + arg5->f1C;
-                    local_138 = local_108f->f00 + arg5->f14;
-                    local_134g = local_108f->f04 + arg5->f18;
-                    local_130g = local_108f->f08 + arg5->f1C;
-                    local_12Ck = local_114f->f00 + arg5->f14;
-                    local_128g = local_114f->f04 + arg5->f18;
-                    local_124h = local_114f->f08 + arg5->f1C;
-                    func_0066C8B0((int)local_5Cn, (int)&local_14Cl, (int)local_13Cm);
-                    func_0066C8B0((int)local_5Cn, (int)&local_138, (int)local_150i);
-                    func_0066C8B0((int)local_5Cn, (int)&local_12Ck, (int)local_64n);
+            firstClipPointer = (ClipPoint *)firstClipStoreKept;
+            second_clip_kept = (ClipPoint *)theSecondClipStore;
+            curThirdClip = (ClipPoint *)thisThirdClipStore;
+            firstCorner = (FirstMeshScreenCorner *)firstVertex;
+            curSecondCorner = (SecondMeshScreenCorner *)ownSecondVertex;
+            ownThirdCorner = (ThirdMeshScreenCorner *)myThirdVertex;
+            cornerNumbersUsed = (u16 *)*(int *)((char *)batch + 24);
+            for (trianglesLeft = triangleCount; trianglesLeft > 0; (*(&trianglesLeft))--) {
+                firstIndex = *cornerNumbersUsed;
+                cornerNumbersUsed++;
+                mySecondIndex = *cornerNumbersUsed;
+                cornerNumbersUsed++;
+                thirdIndexLocal = *cornerNumbersUsed;
+                cornerNumbersUsed++;
+                firstPoint = (FloatVector *)((int)thisBatchPlaces + firstIndex * 32);
+                ownSecondPoint = (FloatVector *)((int)thisBatchPlaces + mySecondIndex * 32);
+                thirdPointHeld = (FloatVector *)((int)thisBatchPlaces + thirdIndexLocal * 32);
+                if (effect->shiftOn) {
+                    firstX = firstPoint->x + effect->shiftX;
+                    myFirstY = firstPoint->y + effect->shiftY;
+                    theFirstZ = firstPoint->z + effect->shiftZ;
+                    secondXHeld = ownSecondPoint->x + effect->shiftX;
+                    oneSecondY = ownSecondPoint->y + effect->shiftY;
+                    secondZWord = ownSecondPoint->z + effect->shiftZ;
+                    myThirdX = thirdPointHeld->x + effect->shiftX;
+                    third_y_now = thirdPointHeld->y + effect->shiftY;
+                    thisThirdZ = thirdPointHeld->z + effect->shiftZ;
+                    TransformPointToClip((int)screenMatrix, (int)&firstX, (int)firstClipPointer);
+                    TransformPointToClip((int)screenMatrix, (int)&secondXHeld, (int)second_clip_kept);
+                    TransformPointToClip((int)screenMatrix, (int)&myThirdX, (int)curThirdClip);
                 } else {
-                    func_0066C8B0((int)local_5Cn, (int)local_D0k, (int)local_13Cm);
-                    func_0066C8B0((int)local_5Cn, (int)local_108f, (int)local_150i);
-                    func_0066C8B0((int)local_5Cn, (int)local_114f, (int)local_64n);
+                    TransformPointToClip((int)screenMatrix, (int)firstPoint, (int)firstClipPointer);
+                    TransformPointToClip((int)screenMatrix, (int)ownSecondPoint, (int)second_clip_kept);
+                    TransformPointToClip((int)screenMatrix, (int)thirdPointHeld, (int)curThirdClip);
                 }
-                if (local_13Cm->f0C > 0.0 && (local_150i->f0C > 0.0 && local_64n->f0C > 0.0)) {
-                    local_158h = 1.0f / local_13Cm->f0C;
-                    local_15Cl = 1.0f / local_150i->f0C;
-                    local_160l = 1.0f / local_64n->f0C;
-                    local_140j->f00 = local_13Cm->f00 * local_158h;
-                    local_140j->f04 = local_13Cm->f04 * local_158h;
-                    local_140j->f08 = local_13Cm->f08 * local_158h;
-                    local_140j->f0C = *(int *)&local_158h;
-                    local_154i->f00 = local_150i->f00 * local_15Cl;
-                    local_154i->f04 = local_150i->f04 * local_15Cl;
-                    local_154i->f08 = local_150i->f08 * local_15Cl;
-                    local_154i->f0C = *(int *)&local_15Cl;
-                    local_11Cl->f00 = local_64n->f00 * local_160l;
-                    local_11Cl->f04 = local_64n->f04 * local_160l;
-                    local_11Cl->f08 = local_64n->f08 * local_160l;
-                    local_11Cl->f0C = *(int *)&local_160l;
-                    switch (arg5->f07) {
+                if (firstClipPointer->w > 0.0 && (second_clip_kept->w > 0.0 && curThirdClip->w > 0.0)) {
+                    firstInverseWWord = 1.0f / firstClipPointer->w;
+                    secondInverseW = 1.0f / second_clip_kept->w;
+                    thirdInverseW = 1.0f / curThirdClip->w;
+                    firstCorner->x = firstClipPointer->x * firstInverseWWord;
+                    firstCorner->y = firstClipPointer->y * firstInverseWWord;
+                    firstCorner->z = firstClipPointer->z * firstInverseWWord;
+                    firstCorner->rhw = *(int *)&firstInverseWWord;
+                    curSecondCorner->x = second_clip_kept->x * secondInverseW;
+                    curSecondCorner->y = second_clip_kept->y * secondInverseW;
+                    curSecondCorner->z = second_clip_kept->z * secondInverseW;
+                    curSecondCorner->rhw = *(int *)&secondInverseW;
+                    ownThirdCorner->x = curThirdClip->x * thirdInverseW;
+                    ownThirdCorner->y = curThirdClip->y * thirdInverseW;
+                    ownThirdCorner->z = curThirdClip->z * thirdInverseW;
+                    ownThirdCorner->rhw = *(int *)&thirdInverseW;
+                    switch (effect->depthMode) {
                     case 0:
                         break;
                     case 1:
-                        local_140j->f08 += arg5->f20;
-                        local_154i->f08 += arg5->f20;
-                        local_11Cl->f08 += arg5->f20;
+                        firstCorner->z += effect->depthValue;
+                        curSecondCorner->z += effect->depthValue;
+                        ownThirdCorner->z += effect->depthValue;
                         break;
                     case 2:
-                        local_140j->f08 = arg5->f20;
-                        local_154i->f08 = arg5->f20;
-                        local_11Cl->f08 = arg5->f20;
+                        firstCorner->z = effect->depthValue;
+                        curSecondCorner->z = effect->depthValue;
+                        ownThirdCorner->z = effect->depthValue;
                     }
-                    if ((local_140j->f00 - local_154i->f00) * (local_11Cl->f04 - local_154i->f04) <= (local_140j->f04 - local_154i->f04) * (local_11Cl->f00 - local_154i->f00)) {
-                        local_110f = (S_006AB669_m110 *)((int)local_8i + local_F4j * 32);
-                        local_68n = (S_006AB669_m68 *)((int)local_8i + local_118h * 32);
-                        local_CCk = (S_006AB669_mCC *)((int)local_8i + local_10Ci * 32);
-                        local_B8h = local_110f->f10;
-                        local_B0i = local_110f->f18;
-                        local_ACl = local_110f->f1C;
-                        local_98o = local_68n->f10;
-                        local_90l = local_68n->f18;
-                        local_8Co = local_68n->f1C;
-                        local_78l = local_CCk->f10;
-                        local_70n = local_CCk->f18;
-                        local_6Ca = local_CCk->f1C;
-                        func_006AB580((int)local_C8g, local_1Co, (int)arg6);
+                    if ((firstCorner->x - curSecondCorner->x) * (ownThirdCorner->y - curSecondCorner->y) <= (firstCorner->y - curSecondCorner->y) * (ownThirdCorner->x - curSecondCorner->x)) {
+                        firstSource = (FirstMeshCorner *)((int)thisBatchPlaces + firstIndex * 32);
+                        secondSource = (SecondMeshCorner *)((int)thisBatchPlaces + mySecondIndex * 32);
+                        thirdSource = (ThirdMeshCorner *)((int)thisBatchPlaces + thirdIndexLocal * 32);
+                        firstColour = firstSource->colour;
+                        theFirstU = firstSource->textureU;
+                        firstV = firstSource->textureV;
+                        secondColour = secondSource->colour;
+                        theSecondU = secondSource->textureU;
+                        secondV = secondSource->textureV;
+                        myThirdColour = thirdSource->colour;
+                        theThirdU = thirdSource->textureU;
+                        thirdVWord = thirdSource->textureV;
+                        DrawScreenTriangle((int)firstVertex, device, (int)graphics);
                     }
                 }
             }
         } else {
-            local_188m = local_14m;
-            local_164k = local_8i;
-            switch (arg5->f07) {
+            thisPoint = myPoints;
+            theScreenPlace = thisBatchPlaces;
+            switch (effect->depthMode) {
             case 0:
-                if (arg5->f06) {
-                    for (local_184m = local_18l; (int)local_184m > 0; (*(int *)&local_184m)--) {
-                        local_180j = local_188m->f00 + arg5->f14;
-                        local_17Cm = local_188m->f04 + arg5->f18;
-                        local_178j = local_188m->f08 + arg5->f1C;
-                        func_0066C8B0((int)local_5Cn, (int)&local_180j, (int)&local_174j);
-                        if (local_168k > 0.0f) {
-                            local_18Cp = 1.0f / local_168k;
-                            local_164k->f00 = local_174j * local_18Cp;
-                            local_164k->f04 = local_170j * local_18Cp;
-                            local_164k->f08 = local_16Co * local_18Cp;
-                            local_164k->f0C = *(int *)&local_18Cp;
+                if (effect->shiftOn) {
+                    for (thePointsLeft = point_count_used; thePointsLeft > 0; (*(&thePointsLeft))--) {
+                        theShiftedX = thisPoint->x + effect->shiftX;
+                        theMovedY = thisPoint->y + effect->shiftY;
+                        shiftedZHeld = thisPoint->z + effect->shiftZ;
+                        TransformPointToClip((int)screenMatrix, (int)&theShiftedX, (int)&clipXUsed);
+                        if (oneClipW > 0.0f) {
+                            oneOverW = 1.0f / oneClipW;
+                            theScreenPlace->x = clipXUsed * oneOverW;
+                            theScreenPlace->y = clip_y_used * oneOverW;
+                            theScreenPlace->z = theClipZ * oneOverW;
+                            theScreenPlace->rhw = *(int *)&oneOverW;
                         } else {
-                            local_164k->f00 = -1.0f;
-                            local_164k->f04 = -1.0f;
-                            local_164k->f08 = -1.0f;
-                            local_164k->f0C = -0x40800000;
+                            theScreenPlace->x = -1.0f;
+                            theScreenPlace->y = -1.0f;
+                            theScreenPlace->z = -1.0f;
+                            theScreenPlace->rhw = -0x40800000;
                         }
-                        local_164k += 2;
-                        local_188m++;
+                        theScreenPlace += 2;
+                        thisPoint++;
                     }
                 } else {
-                    for (local_184m = local_18l; (int)local_184m > 0; (*(int *)&local_184m)--) {
-                        func_0066C8B0((int)local_5Cn, (int)local_188m, (int)&local_174j);
-                        if (local_168k > 0.0f) {
-                            local_190m = 1.0f / local_168k;
-                            local_164k->f00 = local_174j * local_190m;
-                            local_164k->f04 = local_170j * local_190m;
-                            local_164k->f08 = local_16Co * local_190m;
-                            local_164k->f0C = *(int *)&local_190m;
+                    for (thePointsLeft = point_count_used; thePointsLeft > 0; (*(&thePointsLeft))--) {
+                        TransformPointToClip((int)screenMatrix, (int)thisPoint, (int)&clipXUsed);
+                        if (oneClipW > 0.0f) {
+                            inverseWHere = 1.0f / oneClipW;
+                            theScreenPlace->x = clipXUsed * inverseWHere;
+                            theScreenPlace->y = clip_y_used * inverseWHere;
+                            theScreenPlace->z = theClipZ * inverseWHere;
+                            theScreenPlace->rhw = *(int *)&inverseWHere;
                         } else {
-                            local_164k->f00 = -1.0f;
-                            local_164k->f04 = -1.0f;
-                            local_164k->f08 = -1.0f;
-                            local_164k->f0C = -0x40800000;
+                            theScreenPlace->x = -1.0f;
+                            theScreenPlace->y = -1.0f;
+                            theScreenPlace->z = -1.0f;
+                            theScreenPlace->rhw = -0x40800000;
                         }
-                        local_164k += 2;
-                        local_188m++;
+                        theScreenPlace += 2;
+                        thisPoint++;
                     }
                 }
                 break;
             case 1:
-                if (arg5->f06) {
-                    for (local_184m = local_18l; (int)local_184m > 0; (*(int *)&local_184m)--) {
-                        local_180j = local_188m->f00 + arg5->f14;
-                        local_17Cm = local_188m->f04 + arg5->f18;
-                        local_178j = local_188m->f08 + arg5->f1C;
-                        func_0066C8B0((int)local_5Cn, (int)&local_180j, (int)&local_174j);
-                        if (local_168k > 0.0f) {
-                            local_194l = 1.0f / local_168k;
-                            local_164k->f00 = local_174j * local_194l;
-                            local_164k->f04 = local_170j * local_194l;
-                            local_164k->f08 = local_16Co * local_194l + arg5->f20;
-                            local_164k->f0C = *(int *)&local_194l;
+                if (effect->shiftOn) {
+                    for (thePointsLeft = point_count_used; thePointsLeft > 0; (*(&thePointsLeft))--) {
+                        theShiftedX = thisPoint->x + effect->shiftX;
+                        theMovedY = thisPoint->y + effect->shiftY;
+                        shiftedZHeld = thisPoint->z + effect->shiftZ;
+                        TransformPointToClip((int)screenMatrix, (int)&theShiftedX, (int)&clipXUsed);
+                        if (oneClipW > 0.0f) {
+                            thisRhw = 1.0f / oneClipW;
+                            theScreenPlace->x = clipXUsed * thisRhw;
+                            theScreenPlace->y = clip_y_used * thisRhw;
+                            theScreenPlace->z = theClipZ * thisRhw + effect->depthValue;
+                            theScreenPlace->rhw = *(int *)&thisRhw;
                         } else {
-                            local_164k->f00 = -1.0f;
-                            local_164k->f04 = -1.0f;
-                            local_164k->f08 = -1.0f;
-                            local_164k->f0C = -0x40800000;
+                            theScreenPlace->x = -1.0f;
+                            theScreenPlace->y = -1.0f;
+                            theScreenPlace->z = -1.0f;
+                            theScreenPlace->rhw = -0x40800000;
                         }
-                        local_164k += 2;
-                        local_188m++;
+                        theScreenPlace += 2;
+                        thisPoint++;
                     }
                 } else {
-                    for (local_184m = local_18l; (int)local_184m > 0; (*(int *)&local_184m)--) {
-                        func_0066C8B0((int)local_5Cn, (int)local_188m, (int)&local_174j);
-                        if (local_168k > 0.0f) {
-                            local_198k = 1.0f / local_168k;
-                            local_164k->f00 = local_174j * local_198k;
-                            local_164k->f04 = local_170j * local_198k;
-                            local_164k->f08 = local_16Co * local_198k + arg5->f20;
-                            local_164k->f0C = *(int *)&local_198k;
+                    for (thePointsLeft = point_count_used; thePointsLeft > 0; (*(&thePointsLeft))--) {
+                        TransformPointToClip((int)screenMatrix, (int)thisPoint, (int)&clipXUsed);
+                        if (oneClipW > 0.0f) {
+                            rhwHere = 1.0f / oneClipW;
+                            theScreenPlace->x = clipXUsed * rhwHere;
+                            theScreenPlace->y = clip_y_used * rhwHere;
+                            theScreenPlace->z = theClipZ * rhwHere + effect->depthValue;
+                            theScreenPlace->rhw = *(int *)&rhwHere;
                         } else {
-                            local_164k->f00 = -1.0f;
-                            local_164k->f04 = -1.0f;
-                            local_164k->f08 = -1.0f;
-                            local_164k->f0C = -0x40800000;
+                            theScreenPlace->x = -1.0f;
+                            theScreenPlace->y = -1.0f;
+                            theScreenPlace->z = -1.0f;
+                            theScreenPlace->rhw = -0x40800000;
                         }
-                        local_164k += 2;
-                        local_188m++;
+                        theScreenPlace += 2;
+                        thisPoint++;
                     }
                 }
                 break;
             case 2:
-                if (arg5->f06) {
-                    for (local_184m = local_18l; (int)local_184m > 0; (*(int *)&local_184m)--) {
-                        local_180j = local_188m->f00 + arg5->f14;
-                        local_17Cm = local_188m->f04 + arg5->f18;
-                        local_178j = local_188m->f08 + arg5->f1C;
-                        func_0066C8B0((int)local_5Cn, (int)&local_180j, (int)&local_174j);
-                        if (local_168k > 0.0f) {
-                            local_19Co = 1.0f / local_168k;
-                            local_164k->f00 = local_174j * local_19Co;
-                            local_164k->f04 = local_170j * local_19Co;
-                            local_164k->f08 = arg5->f20;
-                            local_164k->f0C = *(int *)&local_19Co;
+                if (effect->shiftOn) {
+                    for (thePointsLeft = point_count_used; thePointsLeft > 0; (*(&thePointsLeft))--) {
+                        theShiftedX = thisPoint->x + effect->shiftX;
+                        theMovedY = thisPoint->y + effect->shiftY;
+                        shiftedZHeld = thisPoint->z + effect->shiftZ;
+                        TransformPointToClip((int)screenMatrix, (int)&theShiftedX, (int)&clipXUsed);
+                        if (oneClipW > 0.0f) {
+                            rhwCur = 1.0f / oneClipW;
+                            theScreenPlace->x = clipXUsed * rhwCur;
+                            theScreenPlace->y = clip_y_used * rhwCur;
+                            theScreenPlace->z = effect->depthValue;
+                            theScreenPlace->rhw = *(int *)&rhwCur;
                         } else {
-                            local_164k->f00 = -1.0f;
-                            local_164k->f04 = -1.0f;
-                            local_164k->f08 = -1.0f;
-                            local_164k->f0C = -0x40800000;
+                            theScreenPlace->x = -1.0f;
+                            theScreenPlace->y = -1.0f;
+                            theScreenPlace->z = -1.0f;
+                            theScreenPlace->rhw = -0x40800000;
                         }
-                        local_164k += 2;
-                        local_188m++;
+                        theScreenPlace += 2;
+                        thisPoint++;
                     }
                 } else {
-                    for (local_184m = local_18l; (int)local_184m > 0; (*(int *)&local_184m)--) {
-                        func_0066C8B0((int)local_5Cn, (int)local_188m, (int)&local_174j);
-                        if (local_168k > 0.0f) {
-                            local_1A0f = 1.0f / local_168k;
-                            local_164k->f00 = local_174j * local_1A0f;
-                            local_164k->f04 = local_170j * local_1A0f;
-                            local_164k->f08 = arg5->f20;
-                            local_164k->f0C = *(int *)&local_1A0f;
+                    for (thePointsLeft = point_count_used; thePointsLeft > 0; (*(&thePointsLeft))--) {
+                        TransformPointToClip((int)screenMatrix, (int)thisPoint, (int)&clipXUsed);
+                        if (oneClipW > 0.0f) {
+                            inverse_w_local = 1.0f / oneClipW;
+                            theScreenPlace->x = clipXUsed * inverse_w_local;
+                            theScreenPlace->y = clip_y_used * inverse_w_local;
+                            theScreenPlace->z = effect->depthValue;
+                            theScreenPlace->rhw = *(int *)&inverse_w_local;
                         } else {
-                            local_164k->f00 = -1.0f;
-                            local_164k->f04 = -1.0f;
-                            local_164k->f08 = -1.0f;
-                            local_164k->f0C = -0x40800000;
+                            theScreenPlace->x = -1.0f;
+                            theScreenPlace->y = -1.0f;
+                            theScreenPlace->z = -1.0f;
+                            theScreenPlace->rhw = -0x40800000;
                         }
-                        local_164k += 2;
-                        local_188m++;
+                        theScreenPlace += 2;
+                        thisPoint++;
                     }
                 }
             }
-            func_006AB5E0(arg1, local_1Co, arg6);
+            DrawScreenBatch(batch, device, graphics);
         }
     }
 }

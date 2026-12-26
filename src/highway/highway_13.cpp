@@ -1,13 +1,17 @@
 #include "game.h"
 
-/* @draft 0x0065DFF0 ff7 Object::func_0065DFF0 */
-int Object::func_0065DFF0(int arg0)
+/* WHAT IT DOES: Finds a block of the data file.
+ * HOW: Adds the start of the block to the start of the data.
+ * Entry: the number of the block.
+ * Exit: returns the address, or 0 when the block starts past the end of the file. */
+/* @implements 0x0065DFF0 ff7 Object::FindHighwayBlock */
+int Object::FindHighwayBlock(int blockNumber)
 {
-    int local_4i;
+    int start;
 
-    local_4i = ((S_0065DFF0_m8 *)this)->f0C[arg0];
-    if (local_4i >= ((S_0065DFF0_m8 *)this)->f04) {
+    start = ((HighwayDataBlocks *)this)->blockStarts[blockNumber];
+    if (start >= ((HighwayDataBlocks *)this)->size) {
         return 0;
     }
-    return ((S_0065DFF0_m8 *)this)->f00 + local_4i;
+    return ((HighwayDataBlocks *)this)->data + start;
 }

@@ -43,40 +43,53 @@ struct LineState {
 };
 #pragma pack(pop)
 
-/* @draft 0x006B44C0 ff7 func_006B44C0 */
-void func_006B44C0(void)
+/* WHAT IT DOES: Draws nothing. It is taken for lines with the blend modes 2 and 3, which have
+ *      no routine.
+ * HOW: The function is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006B44C0 ff7 SkipBlendedLine */
+void SkipBlendedLine(void)
 {
 }
 
-/* @draft 0x006B44C5 ff7 func_006B44C5 */
-void func_006B44C5(S_00680F57_m8 *arg0, S_006B44C5_C *arg1)
+/* WHAT IT DOES: Chooses the routine that draws the pixels of a line, by the blend mode and the
+ *      shading.
+ * HOW: Without blending and with adding there is a routine for one colour and one for a running
+ *      colour. For half and half and for the modes 2 and 3 all routines are empty, so such
+ *      lines are not drawn. Lines have no case without the depth test.
+ * Entry: the drawing state and the routines.
+ * Exit: the routine for lines is set. */
+/* @implements 0x006B44C5 ff7 ChooseLineRoutine */
+void ChooseLineRoutine(SoftwareRenderState *drawingState, TriangleRoutines *routines)
 {
-    switch ((int)arg0->f20) {
+    switch (drawingState->blendMode) {
     case 0:
-        arg1->f28 = D_0090AFB8[arg0->f24];
+        routines->drawLine = mixedLineRoutines[drawingState->smoothShading];
         break;
     case 1:
-        arg1->f28 = D_0090AFD0[arg0->f24];
+        routines->drawLine = addedLineRoutines[drawingState->smoothShading];
         break;
     case 2:
-        arg1->f28 = (int)func_006B44C0;
+        routines->drawLine = (int)SkipBlendedLine;
         break;
     case 3:
-        arg1->f28 = (int)func_006B44C0;
+        routines->drawLine = (int)SkipBlendedLine;
         break;
     case 4:
-        arg1->f28 = D_0090AFA0[arg0->f24];
+        routines->drawLine = solidLineRoutines[drawingState->smoothShading];
     }
 }
 
 /* WHAT IT DOES: Draws a line of one colour behind the depth test.
  * HOW: Hand-written assembly in the original. Steps from pixel to pixel; when the 32 bit error
  *      runs over, one more step goes to the side. A pixel is drawn where its depth is not above
- *      the stored one, which then takes the new depth.
+ *      the stored one, which then takes the new depth. The case: one colour, no blending, depth
+ *      test.
  * Entry: the line record. Reached through a table of line routines.
  * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
-/* @draft 0x006B454F ff7 func_006B454F */
-void func_006B454F(LineState *s)
+/* @draft 0x006B454F ff7 DrawFlatLinePixels */
+void DrawFlatLinePixels(LineState *s)
 {
     int pixel;
     int depth;
@@ -103,20 +116,28 @@ void func_006B454F(LineState *s)
     } while (s->count > 0);
 }
 
-/* @draft 0x006B45CB ff7 func_006B45CB */
-void func_006B45CB(void)
+/* WHAT IT DOES: Draws nothing. It stands in the table for lines of one colour that are blended
+ *      half and half.
+ * HOW: The function is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006B45CB ff7 SkipMixedFlatLine */
+void SkipMixedFlatLine(void)
 {
 }
 
 /* WHAT IT DOES: Blends a line of one colour behind the depth test.
  * HOW: Hand-written assembly in the original. Steps from pixel to pixel; when the 32 bit error
  *      runs over, one more step goes to the side. A pixel is drawn where its depth is not above
- *      the stored one. The sum of the two blend entries is an index to a second table, which gives
- *      the colour. The depth buffer keeps its values.
+ *      the stored one. The sum of the two blend entries is an index to a second table, which
+ *      gives the colour. The depth buffer keeps its values. The case: one colour, the line
+ *      added to the picture, depth test. The first table holds every colour at half its light,
+ *      the second every colour at twice its light, held at the brightest; so both colours are
+ *      added.
  * Entry: the line record. Reached through a table of line routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B45D0 ff7 func_006B45D0 */
-void func_006B45D0(LineState *s)
+/* @draft 0x006B45D0 ff7 AddFlatLinePixels */
+void AddFlatLinePixels(LineState *s)
 {
     int pixel;
     int depth;
@@ -145,11 +166,12 @@ void func_006B45D0(LineState *s)
 /* WHAT IT DOES: Draws a line with a colour that runs from end to end behind the depth test.
  * HOW: Hand-written assembly in the original. Steps from pixel to pixel; when the 32 bit error
  *      runs over, one more step goes to the side. A pixel is drawn where its depth is not above
- *      the stored one, which then takes the new depth.
+ *      the stored one, which then takes the new depth. The case: smooth shading, no blending,
+ *      depth test.
  * Entry: the line record. Reached through a table of line routines.
  * Exit: nothing; the colour buffer, the depth buffer and the record are changed. */
-/* @draft 0x006B4668 ff7 func_006B4668 */
-void func_006B4668(LineState *s)
+/* @draft 0x006B4668 ff7 DrawSmoothLinePixels */
+void DrawSmoothLinePixels(LineState *s)
 {
     int pixel;
     int depth;
@@ -181,20 +203,28 @@ void func_006B4668(LineState *s)
     } while (s->count > 0);
 }
 
-/* @draft 0x006B4784 ff7 func_006B4784 */
-void func_006B4784(void)
+/* WHAT IT DOES: Draws nothing. It stands in the table for lines with a running colour that are
+ *      blended half and half.
+ * HOW: The function is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006B4784 ff7 SkipMixedSmoothLine */
+void SkipMixedSmoothLine(void)
 {
 }
 
 /* WHAT IT DOES: Blends a line with a colour that runs from end to end behind the depth test.
  * HOW: Hand-written assembly in the original. Steps from pixel to pixel; when the 32 bit error
  *      runs over, one more step goes to the side. A pixel is drawn where its depth is not above
- *      the stored one. The sum of the two blend entries is an index to a second table, which gives
- *      the colour. The depth buffer keeps its values.
+ *      the stored one. The sum of the two blend entries is an index to a second table, which
+ *      gives the colour. The depth buffer keeps its values. The case: smooth shading, the line
+ *      added to the picture, depth test. The first table holds every colour at half its light,
+ *      the second every colour at twice its light, held at the brightest; so both colours are
+ *      added.
  * Entry: the line record. Reached through a table of line routines.
  * Exit: nothing; the colour buffer and the record are changed. */
-/* @draft 0x006B4789 ff7 func_006B4789 */
-void func_006B4789(LineState *s)
+/* @draft 0x006B4789 ff7 AddSmoothLinePixels */
+void AddSmoothLinePixels(LineState *s)
 {
     int pixel;
     int depth;
@@ -225,365 +255,398 @@ void func_006B4789(LineState *s)
     } while (s->count > 0);
 }
 
-/* @draft 0x006B48BF ff7 func_006B48BF */
-void func_006B48BF(S_006B48BF_8 *arg0, S_006B48BF_C *arg1, S_006B48BF_10 *arg2, S_006B48BF_14 *arg3)
+/* WHAT IT DOES: Works out the steps along a line that is cut to the viewport, and draws it.
+ * HOW: Six cases: a single point, straight down, along a row, at half a right angle, more
+ *      across than down, and more down than across. Each gives the way from pixel to pixel, the
+ *      way to the side, and the fraction by which the error grows; all are bytes in the picture
+ *      and in the depth buffer. The change of depth per pixel, and with smooth shading that of
+ *      red, green and blue, is the difference of the ends divided by the columns or by the
+ *      rows, whichever are more. The depth offset of the frame is added to the depth. At half a
+ *      right angle the step in the depth buffer takes the row length of the picture; both have
+ *      the same row length when they share one block. A line of one colour has that of its
+ *      first end.
+ * Entry: the first end, the second end, the routines, and the drawing data.
+ * Exit: the line is in the picture. */
+/* @implements 0x006B48BF ff7 DrawLineBetweenEnds */
+void DrawLineBetweenEnds(LineFirstEnd *firstEnd, LineSecondEnd *secondEnd, LineRoutineSet *routines, LineDrawData *drawData)
 {
-    float local_54i;
-    float local_50j;
-    float local_4Cj;
-    float local_48h;
-    float local_44h;
-    float local_40f;
-    float local_3C;
-    float local_38c;
-    int local_34;
-    int local_30e;
-    S_006B48BF_m2C *local_2Ce;
-    float local_28c;
-    float local_24c;
-    float local_20p;
-    S_006B48BF_m1C *local_1Cd;
-    int local_18n;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    float redPerRowVar;
+    float blueDown;
+    float greenPerRow;
+    float depthPerRowWord;
+    float green_across_held;
+    float redAcross;
+    float bluePerColumn;
+    float depthPerColumn;
+    int curSlopeFraction;
+    int oneSlopeWhole;
+    LineRaster *ownRasterState;
+    float slopeNow;
+    float heightFloat;
+    float theColumnsBetween;
+    LineStepValues *stepValuesKept;
+    int packedColour;
+    int deltaX;
+    int deltaYNow;
+    int rowCount;
+    int columns;
+    int theCountsColumns;
 
-    local_2Ce = arg3->f188;
-    local_1Cd = (S_006B48BF_m1C *)((int)local_2Ce + 236);
-    local_2Ce->f0C = arg0->f34;
-    local_2Ce->f1C = arg0->f2C;
-    local_18n = func_006859E1(arg0->f54, func_00675C8B());
-    local_14n = arg1->f2C - arg0->f2C;
-    if (local_14n < 0) {
-        local_8i = -local_14n;
-        local_20p = -*(float *)((char *)arg3 + local_8i * 4 + 0x27b8);
+    ownRasterState = drawData->raster;
+    stepValuesKept = (LineStepValues *)((int)ownRasterState + 236);
+    ownRasterState->firstRow = firstEnd->pixelY;
+    ownRasterState->leftX = firstEnd->pixelX;
+    packedColour = PackScreenColour(firstEnd->colour, GetGraphicsState());
+    deltaX = secondEnd->pixelX - firstEnd->pixelX;
+    if (deltaX < 0) {
+        columns = -deltaX;
+        theColumnsBetween = -*(float *)((char *)drawData + columns * 4 + 0x27b8);
     } else {
-        local_8i = local_14n;
-        *(int *)&local_20p = *(int *)((char *)arg3 + local_8i * 4 + 0x27b8);
+        columns = deltaX;
+        *(int *)&theColumnsBetween = *(int *)((char *)drawData + columns * 4 + 0x27b8);
     }
-    local_10o = arg1->f34 - arg0->f34;
-    if (local_10o < 0) {
-        local_Ck = -local_10o;
-        *(int *)&local_24c = *(int *)((char *)arg3 + local_Ck * 4 + 0x27b8);
+    deltaYNow = secondEnd->pixelY - firstEnd->pixelY;
+    if (deltaYNow < 0) {
+        rowCount = -deltaYNow;
+        *(int *)&heightFloat = *(int *)((char *)drawData + rowCount * 4 + 0x27b8);
     } else {
-        local_Ck = local_10o;
-        *(int *)&local_24c = *(int *)((char *)arg3 + local_Ck * 4 + 0x27b8);
+        rowCount = deltaYNow;
+        *(int *)&heightFloat = *(int *)((char *)drawData + rowCount * 4 + 0x27b8);
     }
-    arg3->f188->f14 = local_18n;
-    if (!local_14n) {
-        if (!local_10o) {
-            local_1Cd->f04 = 0;
-            local_1Cd->f08 = 0;
-            local_1Cd->f0C = 0;
-            local_1Cd->f00 = 1;
-            local_1Cd->f10 = 0;
-            local_1Cd->f14 = 0;
-            local_4i = 1;
+    drawData->raster->packedColour = packedColour;
+    if (!deltaX) {
+        if (!deltaYNow) {
+            stepValuesKept->pixelStep = 0;
+            stepValuesKept->sideStep = 0;
+            stepValuesKept->errorStep = 0;
+            stepValuesKept->pixelsLeft = 1;
+            stepValuesKept->depthPixelStep = 0;
+            stepValuesKept->depthSideStep = 0;
+            theCountsColumns = 1;
         } else {
-            if (local_10o < 0) {
-                local_1Cd->f04 = -local_2Ce->f04;
-                local_1Cd->f10 = -local_2Ce->f3C;
+            if (deltaYNow < 0) {
+                stepValuesKept->pixelStep = -ownRasterState->pictureLineLength;
+                stepValuesKept->depthPixelStep = -ownRasterState->depthLineLength;
             } else {
-                local_1Cd->f04 = local_2Ce->f04;
-                local_1Cd->f10 = local_2Ce->f3C;
+                stepValuesKept->pixelStep = ownRasterState->pictureLineLength;
+                stepValuesKept->depthPixelStep = ownRasterState->depthLineLength;
             }
-            local_1Cd->f08 = 0;
-            local_1Cd->f0C = 0;
-            local_1Cd->f00 = local_Ck + 1;
-            local_1Cd->f14 = 0;
-            local_4i = 0;
+            stepValuesKept->sideStep = 0;
+            stepValuesKept->errorStep = 0;
+            stepValuesKept->pixelsLeft = rowCount + 1;
+            stepValuesKept->depthSideStep = 0;
+            theCountsColumns = 0;
         }
-    } else if (!local_10o) {
-        if (local_14n < 0) {
-            local_1Cd->f04 = -2;
-            local_1Cd->f10 = -4;
+    } else if (!deltaYNow) {
+        if (deltaX < 0) {
+            stepValuesKept->pixelStep = -2;
+            stepValuesKept->depthPixelStep = -4;
         } else {
-            local_1Cd->f04 = 2;
-            local_1Cd->f10 = 4;
+            stepValuesKept->pixelStep = 2;
+            stepValuesKept->depthPixelStep = 4;
         }
-        local_1Cd->f08 = 0;
-        local_1Cd->f0C = 0;
-        local_1Cd->f00 = local_8i + 1;
-        local_1Cd->f14 = 0;
-        local_4i = 1;
-    } else if (local_8i == local_Ck) {
-        if (local_14n < 0) {
-            local_1Cd->f04 = -2;
-            local_1Cd->f10 = -4;
+        stepValuesKept->sideStep = 0;
+        stepValuesKept->errorStep = 0;
+        stepValuesKept->pixelsLeft = columns + 1;
+        stepValuesKept->depthSideStep = 0;
+        theCountsColumns = 1;
+    } else if (columns == rowCount) {
+        if (deltaX < 0) {
+            stepValuesKept->pixelStep = -2;
+            stepValuesKept->depthPixelStep = -4;
         } else {
-            local_1Cd->f04 = 2;
-            local_1Cd->f10 = 4;
+            stepValuesKept->pixelStep = 2;
+            stepValuesKept->depthPixelStep = 4;
         }
-        if (local_10o < 0) {
-            local_1Cd->f04 += -local_2Ce->f04;
-            local_1Cd->f10 += -local_2Ce->f04;
+        if (deltaYNow < 0) {
+            stepValuesKept->pixelStep += -ownRasterState->pictureLineLength;
+            stepValuesKept->depthPixelStep += -ownRasterState->pictureLineLength;
         } else {
-            local_1Cd->f04 += local_2Ce->f04;
-            local_1Cd->f10 += local_2Ce->f04;
+            stepValuesKept->pixelStep += ownRasterState->pictureLineLength;
+            stepValuesKept->depthPixelStep += ownRasterState->pictureLineLength;
         }
-        local_1Cd->f08 = 0;
-        local_1Cd->f0C = 0;
-        local_1Cd->f00 = local_8i + 1;
-        local_1Cd->f14 = 0;
-        local_4i = 1;
-    } else if (local_8i > local_Ck) {
-        local_28c = local_24c / local_20p;
-        if (local_14n < 0) {
-            local_1Cd->f04 = -2;
-            local_1Cd->f10 = -4;
+        stepValuesKept->sideStep = 0;
+        stepValuesKept->errorStep = 0;
+        stepValuesKept->pixelsLeft = columns + 1;
+        stepValuesKept->depthSideStep = 0;
+        theCountsColumns = 1;
+    } else if (columns > rowCount) {
+        slopeNow = heightFloat / theColumnsBetween;
+        if (deltaX < 0) {
+            stepValuesKept->pixelStep = -2;
+            stepValuesKept->depthPixelStep = -4;
         } else {
-            local_1Cd->f04 = 2;
-            local_1Cd->f10 = 4;
+            stepValuesKept->pixelStep = 2;
+            stepValuesKept->depthPixelStep = 4;
         }
-        if (local_10o < 0) {
-            local_1Cd->f08 = -local_2Ce->f04;
-            local_1Cd->f14 = -local_2Ce->f3C;
+        if (deltaYNow < 0) {
+            stepValuesKept->sideStep = -ownRasterState->pictureLineLength;
+            stepValuesKept->depthSideStep = -ownRasterState->depthLineLength;
         } else {
-            local_1Cd->f08 = local_2Ce->f04;
-            local_1Cd->f14 = local_2Ce->f3C;
+            stepValuesKept->sideStep = ownRasterState->pictureLineLength;
+            stepValuesKept->depthSideStep = ownRasterState->depthLineLength;
         }
-        func_006B1DE4(*(int *)&local_28c, (int)&local_34);
-        if (local_30e >= 0) {
-            local_1Cd->f0C = local_34;
+        FloatToFixed64(*(int *)&slopeNow, (int)&curSlopeFraction);
+        if (oneSlopeWhole >= 0) {
+            stepValuesKept->errorStep = curSlopeFraction;
         } else {
-            func_006B1F54((int)&local_34);
-            local_1Cd->f0C = local_34;
+            NegateFixed64((int)&curSlopeFraction);
+            stepValuesKept->errorStep = curSlopeFraction;
         }
-        local_1Cd->f00 = local_8i + 1;
-        local_4i = 1;
+        stepValuesKept->pixelsLeft = columns + 1;
+        theCountsColumns = 1;
     } else {
-        local_28c = local_20p / local_24c;
-        if (local_10o < 0) {
-            local_1Cd->f04 = -local_2Ce->f04;
-            local_1Cd->f10 = -local_2Ce->f3C;
+        slopeNow = theColumnsBetween / heightFloat;
+        if (deltaYNow < 0) {
+            stepValuesKept->pixelStep = -ownRasterState->pictureLineLength;
+            stepValuesKept->depthPixelStep = -ownRasterState->depthLineLength;
         } else {
-            local_1Cd->f04 = local_2Ce->f04;
-            local_1Cd->f10 = local_2Ce->f3C;
+            stepValuesKept->pixelStep = ownRasterState->pictureLineLength;
+            stepValuesKept->depthPixelStep = ownRasterState->depthLineLength;
         }
-        if (local_14n < 0) {
-            local_1Cd->f08 = -2;
-            local_1Cd->f14 = -4;
+        if (deltaX < 0) {
+            stepValuesKept->sideStep = -2;
+            stepValuesKept->depthSideStep = -4;
         } else {
-            local_1Cd->f08 = 2;
-            local_1Cd->f14 = 4;
+            stepValuesKept->sideStep = 2;
+            stepValuesKept->depthSideStep = 4;
         }
-        func_006B1DE4(*(int *)&local_28c, (int)&local_34);
-        if (local_30e >= 0) {
-            local_1Cd->f0C = local_34;
+        FloatToFixed64(*(int *)&slopeNow, (int)&curSlopeFraction);
+        if (oneSlopeWhole >= 0) {
+            stepValuesKept->errorStep = curSlopeFraction;
         } else {
-            func_006B1F54((int)&local_34);
-            local_1Cd->f0C = local_34;
+            NegateFixed64((int)&curSlopeFraction);
+            stepValuesKept->errorStep = curSlopeFraction;
         }
-        local_1Cd->f00 = local_Ck + 1;
-        local_4i = 0;
+        stepValuesKept->pixelsLeft = rowCount + 1;
+        theCountsColumns = 0;
     }
-    if (local_4i) {
-        if (local_20p != 0.0f) {
-            if (local_20p > 0.0f) {
-                local_38c = (arg1->f08 - arg0->f08) / local_20p;
+    if (theCountsColumns) {
+        if (theColumnsBetween != 0.0f) {
+            if (theColumnsBetween > 0.0f) {
+                depthPerColumn = (secondEnd->depth - firstEnd->depth) / theColumnsBetween;
             } else {
-                local_38c = (arg0->f08 - arg1->f08) / local_20p;
+                depthPerColumn = (firstEnd->depth - secondEnd->depth) / theColumnsBetween;
             }
         } else {
-            local_38c = 0.0f;
+            depthPerColumn = 0.0f;
         }
-        func_006B1DE4(*(int *)&local_38c, (int)local_2Ce + 92);
-        switch (arg2->f00) {
+        FloatToFixed64(*(int *)&depthPerColumn, (int)ownRasterState + 92);
+        switch (routines->faceKind) {
         case 0:
             break;
         case 1:
-            if (local_20p != 0.0f) {
-                if (local_20p > 0.0f) {
-                    local_40f = (arg1->f48 - arg0->f48) / local_20p;
-                    local_44h = (arg1->f4C - arg0->f4C) / local_20p;
-                    local_3C = (arg1->f50 - arg0->f50) / local_20p;
+            if (theColumnsBetween != 0.0f) {
+                if (theColumnsBetween > 0.0f) {
+                    redAcross = (secondEnd->red - firstEnd->red) / theColumnsBetween;
+                    green_across_held = (secondEnd->green - firstEnd->green) / theColumnsBetween;
+                    bluePerColumn = (secondEnd->blue - firstEnd->blue) / theColumnsBetween;
                 } else {
-                    local_40f = (arg0->f48 - arg1->f48) / local_20p;
-                    local_44h = (arg0->f4C - arg1->f4C) / local_20p;
-                    local_3C = (arg0->f50 - arg1->f50) / local_20p;
+                    redAcross = (firstEnd->red - secondEnd->red) / theColumnsBetween;
+                    green_across_held = (firstEnd->green - secondEnd->green) / theColumnsBetween;
+                    bluePerColumn = (firstEnd->blue - secondEnd->blue) / theColumnsBetween;
                 }
             } else {
-                local_40f = 0.0f;
-                local_44h = 0.0f;
-                local_3C = 0.0f;
+                redAcross = 0.0f;
+                green_across_held = 0.0f;
+                bluePerColumn = 0.0f;
             }
-            func_006B1DE4(*(int *)&local_40f, (int)local_2Ce + 148);
-            func_006B1DE4(*(int *)&local_44h, (int)local_2Ce + 164);
-            func_006B1DE4(*(int *)&local_3C, (int)local_2Ce + 180);
-            func_006B1DE4(*(int *)((char *)arg0 + 72), (int)local_2Ce + 140);
-            func_006B1DE4(*(int *)((char *)arg0 + 76), (int)local_2Ce + 156);
-            func_006B1DE4(*(int *)((char *)arg0 + 80), (int)local_2Ce + 172);
+            FloatToFixed64(*(int *)&redAcross, (int)ownRasterState + 148);
+            FloatToFixed64(*(int *)&green_across_held, (int)ownRasterState + 164);
+            FloatToFixed64(*(int *)&bluePerColumn, (int)ownRasterState + 180);
+            FloatToFixed64(*(int *)((char *)firstEnd + 72), (int)ownRasterState + 140);
+            FloatToFixed64(*(int *)((char *)firstEnd + 76), (int)ownRasterState + 156);
+            FloatToFixed64(*(int *)((char *)firstEnd + 80), (int)ownRasterState + 172);
         }
-        func_006B1DE4(*(int *)((char *)arg0 + 8), (int)local_2Ce + 84);
-        local_2Ce->f58 += local_2Ce->f144;
-        ((int (*)(int))arg2->f28)((int)local_2Ce);
+        FloatToFixed64(*(int *)((char *)firstEnd + 8), (int)ownRasterState + 84);
+        ownRasterState->pixelDepth += ownRasterState->constantDepth;
+        ((int (*)(int))routines->drawLine)((int)ownRasterState);
     } else {
-        if (local_24c != 0.0f) {
-            local_48h = (arg1->f08 - arg0->f08) / local_24c;
+        if (heightFloat != 0.0f) {
+            depthPerRowWord = (secondEnd->depth - firstEnd->depth) / heightFloat;
         } else {
-            local_48h = 0.0f;
+            depthPerRowWord = 0.0f;
         }
-        func_006B1DE4(*(int *)&local_48h, (int)local_2Ce + 92);
-        switch (arg2->f00) {
+        FloatToFixed64(*(int *)&depthPerRowWord, (int)ownRasterState + 92);
+        switch (routines->faceKind) {
         case 0:
             break;
         case 1:
-            if (local_24c != 0.0f) {
-                local_54i = (arg1->f48 - arg0->f48) / local_24c;
-                local_4Cj = (arg1->f4C - arg0->f4C) / local_24c;
-                local_50j = (arg1->f50 - arg0->f50) / local_24c;
+            if (heightFloat != 0.0f) {
+                redPerRowVar = (secondEnd->red - firstEnd->red) / heightFloat;
+                greenPerRow = (secondEnd->green - firstEnd->green) / heightFloat;
+                blueDown = (secondEnd->blue - firstEnd->blue) / heightFloat;
             } else {
-                local_54i = 0.0f;
-                local_4Cj = 0.0f;
-                local_50j = 0.0f;
+                redPerRowVar = 0.0f;
+                greenPerRow = 0.0f;
+                blueDown = 0.0f;
             }
-            func_006B1DE4(*(int *)&local_54i, (int)local_2Ce + 148);
-            func_006B1DE4(*(int *)&local_4Cj, (int)local_2Ce + 164);
-            func_006B1DE4(*(int *)&local_50j, (int)local_2Ce + 180);
-            func_006B1DE4(*(int *)((char *)arg0 + 72), (int)local_2Ce + 140);
-            func_006B1DE4(*(int *)((char *)arg0 + 76), (int)local_2Ce + 156);
-            func_006B1DE4(*(int *)((char *)arg0 + 80), (int)local_2Ce + 172);
+            FloatToFixed64(*(int *)&redPerRowVar, (int)ownRasterState + 148);
+            FloatToFixed64(*(int *)&greenPerRow, (int)ownRasterState + 164);
+            FloatToFixed64(*(int *)&blueDown, (int)ownRasterState + 180);
+            FloatToFixed64(*(int *)((char *)firstEnd + 72), (int)ownRasterState + 140);
+            FloatToFixed64(*(int *)((char *)firstEnd + 76), (int)ownRasterState + 156);
+            FloatToFixed64(*(int *)((char *)firstEnd + 80), (int)ownRasterState + 172);
         }
-        func_006B1DE4(*(int *)((char *)arg0 + 8), (int)local_2Ce + 84);
-        local_2Ce->f58 += local_2Ce->f144;
-        ((int (*)(int))arg2->f28)((int)local_2Ce);
+        FloatToFixed64(*(int *)((char *)firstEnd + 8), (int)ownRasterState + 84);
+        ownRasterState->pixelDepth += ownRasterState->constantDepth;
+        ((int (*)(int))routines->drawLine)((int)ownRasterState);
     }
 }
 
-/* @draft 0x006B50A9 ff7 func_006B50A9 */
-void func_006B50A9(S_006B50A9_8 *arg0, S_006B50A9_C *arg1, S_006B50A9_10 *arg2, S_006B48BF_10 *arg3, S_006B48BF_14 *arg4)
+/* WHAT IT DOES: Draws a line whose ends have been cut to the viewport.
+ * HOW: A vertex that has not got its values yet is finished by the routine for vertices beyond
+ *      a side. Two ends are then put together: the place comes from the cut line, depth and
+ *      colour from the vertices. When the line ran upwards, the cutting has exchanged the ends,
+ *      so the vertices are exchanged too. Depth and colour are not worked out anew for an end
+ *      that was cut, so they are squeezed into the part that is seen.
+ * Entry: the cut line, the two vertices, the routines, and the drawing data.
+ * Exit: the line is in the picture. */
+/* @implements 0x006B50A9 ff7 DrawCutLine */
+void DrawCutLine(ClippedLine *cutLine, LineFirstVertex *firstVertex, LineSecondVertex *secondVertex, LineRoutineSet *routines, LineDrawData *drawData)
 {
-    S_006B48BF_m2C *local_C4b;
-    int local_C0c[2];
-    int local_B8c;
-    int unused_B4l[8];
-    int local_94g;
-    int unused_90m;
-    int local_8Cg;
-    int unused_88k[4];
-    int local_78e;
-    int local_74;
-    int local_70d;
-    int local_6Cg;
-    int unused_68l[2];
-    int local_60a[2];
-    int local_58b;
-    int unused_54[8];
-    int local_34p;
-    int unused_30k;
-    int local_2Ca;
-    int unused_28i[4];
-    int local_18o;
-    int local_14;
-    int local_10l;
-    int local_Cl;
-    int unused_8l[2];
+    LineRaster *ownRasterState;
+    int startEnd[2];
+    int curFirstDepth;
+    int unusedHeld[8];
+    int firstX;
+    int unusedWord;
+    int firstYCur;
+    int notUsed[4];
+    int oneFirstRed;
+    int startGreen;
+    int firstBlue;
+    int curFirstColour;
+    int spareHeld[2];
+    int secondEndArea[2];
+    int secondDepthWord;
+    int curSpare[8];
+    int secondX;
+    int unusedValue;
+    int curSecondY;
+    int thisUnused[4];
+    int theEndRed;
+    int thisEndGreen;
+    int secondBlue;
+    int endColourLocal;
+    int unused[2];
 
-    local_C4b = arg4->f188;
-    local_94g = arg0->f08;
-    local_8Cg = arg0->f0C;
-    local_34p = arg0->f10;
-    local_2Ca = arg0->f14;
-    if (arg0->f1C < 0) {
-        if (arg1->f20) {
+    ownRasterState = drawData->raster;
+    firstX = cutLine->startX;
+    firstYCur = cutLine->startY;
+    secondX = cutLine->endX;
+    curSecondY = cutLine->endY;
+    if (cutLine->deltaY < 0) {
+        if (firstVertex->visible) {
         } else {
-            ((int (*)(int, int))arg3->f20)((int)arg1, (int)arg4);
+            ((int (*)(int, int))routines->finishVertex)((int)firstVertex, (int)drawData);
         }
-        if (arg2->f20) {
+        if (secondVertex->visible) {
         } else {
-            ((int (*)(int, int))arg3->f20)((int)arg2, (int)arg4);
+            ((int (*)(int, int))routines->finishVertex)((int)secondVertex, (int)drawData);
         }
-        local_6Cg = arg2->f54;
-        local_Cl = arg1->f54;
-        local_B8c = arg2->f08;
-        local_58b = arg1->f08;
-        local_78e = arg2->f48;
-        local_74 = arg2->f4C;
-        local_70d = arg2->f50;
-        local_18o = arg1->f48;
-        local_14 = arg1->f4C;
-        local_10l = arg1->f50;
+        curFirstColour = secondVertex->colour;
+        endColourLocal = firstVertex->colour;
+        curFirstDepth = secondVertex->depth;
+        secondDepthWord = firstVertex->depth;
+        oneFirstRed = secondVertex->red;
+        startGreen = secondVertex->green;
+        firstBlue = secondVertex->blue;
+        theEndRed = firstVertex->red;
+        thisEndGreen = firstVertex->green;
+        secondBlue = firstVertex->blue;
     } else {
-        if (arg1->f20) {
+        if (firstVertex->visible) {
         } else {
-            ((int (*)(int, int))arg3->f20)((int)arg1, (int)arg4);
+            ((int (*)(int, int))routines->finishVertex)((int)firstVertex, (int)drawData);
         }
-        if (arg2->f20) {
+        if (secondVertex->visible) {
         } else {
-            ((int (*)(int, int))arg3->f20)((int)arg2, (int)arg4);
+            ((int (*)(int, int))routines->finishVertex)((int)secondVertex, (int)drawData);
         }
-        local_6Cg = arg1->f54;
-        local_Cl = arg2->f54;
-        local_B8c = arg1->f08;
-        local_58b = arg2->f08;
-        local_78e = arg1->f48;
-        local_74 = arg1->f4C;
-        local_70d = arg1->f50;
-        local_18o = arg2->f48;
-        local_14 = arg2->f4C;
-        local_10l = arg2->f50;
+        curFirstColour = firstVertex->colour;
+        endColourLocal = secondVertex->colour;
+        curFirstDepth = firstVertex->depth;
+        secondDepthWord = secondVertex->depth;
+        oneFirstRed = firstVertex->red;
+        startGreen = firstVertex->green;
+        firstBlue = firstVertex->blue;
+        theEndRed = secondVertex->red;
+        thisEndGreen = secondVertex->green;
+        secondBlue = secondVertex->blue;
     }
-    func_006B48BF((S_006B48BF_8 *)(int)local_C0c, (S_006B48BF_C *)(int)local_60a, arg3, arg4);
+    DrawLineBetweenEnds((LineFirstEnd *)startEnd, (LineSecondEnd *)secondEndArea, routines, drawData);
 }
 
-/* @draft 0x006B5246 ff7 func_006B5246 */
-void func_006B5246(S_006B50A9_C *arg0, S_006B50A9_10 *arg1, S_006B48BF_10 *arg2, S_006B48BF_14 *arg3)
+/* WHAT IT DOES: Cuts one line to the viewport and draws what is left.
+ * HOW: A line whose ends lie beyond the same side is left out, and so is one with an end nearer
+ *      than the near side, beyond the far side or behind the camera (flags 0x130).
+ *      ClipLineToViewport cuts the others.
+ * Entry: the two vertices, the routines, and the drawing data.
+ * Exit: what is seen of the line is in the picture. */
+/* @implements 0x006B5246 ff7 DrawSoftwareLine */
+void DrawSoftwareLine(LineFirstVertex *firstVertex, LineSecondVertex *secondVertex, LineRoutineSet *routines, LineDrawData *drawData)
 {
-    int local_34i[10];
-    int local_Cd;
-    S_0040AA70_m8 *local_8e;
-    int local_4i;
+    int clippedLine[10];
+    int anyFlags;
+    GraphicsState *graphics;
+    int thisAllFlags;
 
-    local_8e = func_00675C8B();
-    local_Cd = arg0->f24 | arg1->f24;
-    local_4i = arg0->f24 & arg1->f24;
-    if (local_4i) {
-    } else if (local_Cd & 0x130) {
+    graphics = GetGraphicsState();
+    anyFlags = firstVertex->clipFlags | secondVertex->clipFlags;
+    thisAllFlags = firstVertex->clipFlags & secondVertex->clipFlags;
+    if (thisAllFlags) {
+    } else if (anyFlags & 0x130) {
     } else {
-        func_006A3221(arg0->f2C, arg0->f34, arg1->f2C, arg1->f34, (S_006A3221_18 *)(int)local_34i, local_8e);
-        if (!local_34i[0]) {
-            func_006B50A9((S_006B50A9_8 *)(int)local_34i, arg0, arg1, arg2, arg3);
+        ClipLineToViewport(firstVertex->pixelX, firstVertex->pixelY, secondVertex->pixelX, secondVertex->pixelY, (ClippedLine *)clippedLine, graphics);
+        if (!clippedLine[0]) {
+            DrawCutLine((ClippedLine *)clippedLine, firstVertex, secondVertex, routines, drawData);
         }
     }
 }
 
-/* @draft 0x006B52DA ff7 func_006B52DA */
-void func_006B52DA(int arg0, u16 *arg1, int arg2, S_006B3A81_m1498 *arg3, S_006B52DA_18 *arg4)
+/* WHAT IT DOES: Draws a list of lines between vertices that stand on the screen.
+ * HOW: LoadScreenVertices takes over the vertices; when all lie beyond one side nothing is
+ *      drawn. The depth offset of the frame goes to the raster record, and each pair of numbers
+ *      gives one line.
+ * Entry: number of vertices, the numbers of the ends of the lines, number of lines, the
+ *        vertices, and the graphics record.
+ * Exit: the lines are in the picture. */
+/* @implements 0x006B52DA ff7 DrawSoftwareLineList */
+void DrawSoftwareLineList(int vertexCount, u16 *endNumbers, int lineCount, DrawVertex *vertices, GraphicsState *graphics)
 {
-    S_006B50A9_10 *local_30k;
-    S_006B50A9_C *local_2Ck;
-    S_006B52DA_m28 *local_28i;
-    int local_24g;
-    S_006B48BF_10 *local_20d;
-    int local_1Ch;
-    int local_18c;
-    S_006A5251_mC *local_14p;
-    S_006A5251_10 *local_10a;
-    int local_Cj;
-    S_006B52DA_m8 *local_8h;
-    S_006B48BF_14 *local_4i;
+    LineSecondVertex *lineEnd;
+    LineFirstVertex *lineStart;
+    SoftwareRasterState *theRaster;
+    int oneLinesLeft;
+    LineRoutineSet *ownRoutineSet;
+    int numberTwo;
+    int firstNumber;
+    SoftScreenVertex *thisScreenVertices;
+    VertexRenderData *vertexData;
+    int state;
+    SoftwareRendererData *renderer;
+    LineDrawData *drawData;
 
-    local_8h = arg4->f930;
-    local_4i = (S_006B48BF_14 *)((int)local_8h + 56);
-    local_10a = local_8h->f548FC;
-    func_006A5251(arg0, arg3, local_10a, (int)local_4i);
-    if (local_10a->f04) {
+    renderer = graphics->softwareRenderer;
+    drawData = (LineDrawData *)((int)renderer + 56);
+    vertexData = renderer->vertexData;
+    LoadScreenVertices(vertexCount, vertices, vertexData, (int)drawData);
+    if (vertexData->clipFlagsAll) {
     } else {
-        local_20d = (S_006B48BF_10 *)((int)local_4i + 340);
-        local_14p = local_10a->f0C;
-        local_Cj = arg4->f944;
-        local_28i = local_8h->f54A60;
-        local_28i->f144 = local_10a->f4C;
-        for (local_24g = arg2; local_24g > 0; local_24g--) {
-            local_18c = *arg1;
-            arg1++;
-            local_2Ck = (S_006B50A9_C *)((int)local_14p + local_18c * 96);
-            local_1Ch = *arg1;
-            arg1++;
-            local_30k = (S_006B50A9_10 *)((int)local_14p + local_1Ch * 96);
-            func_006B5246(local_2Ck, local_30k, local_20d, local_4i);
+        ownRoutineSet = (LineRoutineSet *)((int)drawData + 340);
+        thisScreenVertices = vertexData->screenVertices;
+        state = (int)graphics->featureStates;
+        theRaster = renderer->rasterState;
+        theRaster->constantDepth = vertexData->wholeDepthOffset;
+        for (oneLinesLeft = lineCount; oneLinesLeft > 0; oneLinesLeft--) {
+            firstNumber = *endNumbers;
+            endNumbers++;
+            lineStart = (LineFirstVertex *)((int)thisScreenVertices + firstNumber * 96);
+            numberTwo = *endNumbers;
+            endNumbers++;
+            lineEnd = (LineSecondVertex *)((int)thisScreenVertices + numberTwo * 96);
+            DrawSoftwareLine(lineStart, lineEnd, ownRoutineSet, drawData);
         }
     }
 }

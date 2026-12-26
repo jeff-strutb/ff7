@@ -1,517 +1,572 @@
 #include "game.h"
 
-/* @draft 0x004A5A30 ff7 func_004A5A30 */
-void func_004A5A30(void)
+/* WHAT IT DOES: Loads the drawings of this summon: 5 drawings (a rock, the sky, the moon, mist
+ *      and smoke) from the folder SUMMON/odin2.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0. The sounds of the summon are loaded as well.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x004A5A30 ff7 LoadOdinSwordDrawings */
+void LoadOdinSwordDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00AE0680) {
-        local_E4o = 5;
-        local_4i = (S_00428FFC_mC *)D_007FA258;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SUMMON/odin2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE0680, local_18e);
-        func_0073F54D(D_007F9E98);
+    if (battleResources && !odinSwordDrawings) {
+        fileCount = 5;
+        files = odinSwordFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SUMMON/odin2", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&odinSwordDrawings, (void *)drawResources);
+        LoadSoundSets(odinSwordSounds);
     }
 }
 
-/* @draft 0x004A5AD1 ff7 func_004A5AD1 */
+/* WHAT IT DOES: Starts the pictures and sounds of the summon Odin in the form in which he cuts
+ *      the enemies with his sword.
+ * HOW: Sets the matrices of the pictures, the drift of the mist, the glow of the sword and the
+ *      first place of Odin to their beginnings and starts the scene.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x004A5AD1 ff7 StartOdinSwordSummon */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_004A5AD1(int arg0, int arg1)
+int StartOdinSwordSummon(int targetMask, int actor)
 {
-    memset((char *)&D_00ADEC48, 0, 30);
-    memset((char *)&D_00AE0268, 0, 30);
-    D_00AE0268 = 0x1000;
-    D_00AE0270 = 0x800;
-    D_00ADF230 = -0xc00;
-    D_00ADF22C = 0;
-    D_00AE0248 = 0;
-    D_007FA2C0 = 0;
-    D_007FA2C2 = 0xfc7c;
-    D_007FA2C4 = 0xf830;
-    func_004A5B55(arg0, arg1);
+    memset(&odinSwordBillboardMatrix, 0, 30);
+    memset(&odinSwordMistMatrix, 0, 30);
+    odinSwordMistMatrix = 0x1000;
+    odinSwordMistSizeY = 0x800;
+    odinSwordMistSlide = -0xc00;
+    odinSwordGlowOn = 0;
+    odinSwordGlowFrame = 0;
+    odinSwordRiderX = 0;
+    odinSwordRiderY = 0xfc7c;
+    odinSwordRiderZ = 0xf830;
+    StartOdinSwordScene(targetMask, actor);
     return 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x004A5B55 ff7 func_004A5B55 */
-void func_004A5B55(int arg0, int arg1)
+/* WHAT IT DOES: Starts the scene, Odin himself and the camera of the summon.
+ * HOW: The cuts take 15 frames for each target; the number is also put in the table of the
+ *      camera script, so that the script lets go of the camera for that time. The scene has its
+ *      middle 5000 units from the middle of the targets on the actor's side, and is turned
+ *      round when the actor has the larger z. One of two camera scripts is taken at random.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing; the tasks run. */
+/* @implements 0x004A5B55 ff7 StartOdinSwordScene */
+void StartOdinSwordScene(int targetMask, int actor)
 {
-    s16 *local_Cb;
-    int local_8;
-    s16 local_4i;
+    s16 *sceneState;
+    int centre;
+    s16 curCentreZ;
 
-    D_00BEC990 = (S_0044246C_m50 *)func_00666D07();
-    func_004A5A30();
-    D_00AE02C4 = func_005BFDEF(arg0) * 15;
-    D_00ADF108 = D_00AE02C4;
-    func_005BFE39(D_00AE0260 = arg0, (S_005BFE39_C *)(int)&local_8);
-    if (local_4i > D_00BD2828[arg1].f16A) {
-        D_00AE06A2 = local_4i - 0x1388;
+    battlePacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    LoadOdinSwordDrawings();
+    odinSwordCutFrames = CountTargets(targetMask) * 15;
+    odinSwordScriptCutFrames = odinSwordCutFrames;
+    GetTargetsCentre(odinSwordTargetMask = targetMask, (PointWork *)&centre);
+    if (curCentreZ > battleActorStates[actor].z) {
+        odinSwordSceneZ = curCentreZ - 0x1388;
     } else {
-        D_00AE06AA = 0x800;
-        D_00AE06A2 = local_4i + 0x1388;
+        odinSwordSceneTurnY = 0x800;
+        odinSwordSceneZ = curCentreZ + 0x1388;
     }
-    func_00662598((P_009E5084 *)D_00AE06A8, (S_005D2B8F_C *)D_00AE0688);
-    local_Cb = (s16 *)(func_005BEBC0((int)func_004A8AF6) * 32 + (int)&D_00BECDC8[0].f00);
-    *local_Cb = 0;
-    func_005BEBC0((int)func_004A6C28);
+    PsxRotMatrixYXZ((EffectScratchVector *)odinSwordSceneTurn, (PsxMatrix *)odinSwordSceneMatrix);
+    sceneState = (s16 *)(StartEffectTask((int)RunOdinSwordScene) * 32 + (int)&effectTasks[0].state);
+    *sceneState = 0;
+    StartEffectTask((int)MoveOdinSwordRider);
     if (rand() & 0x100) {
-        func_004A5C6C((int)D_007FA2C8, (int)D_00AE0688, arg1);
+        StartOdinSwordCamera((int)odinSwordCameraScriptA, (int)odinSwordSceneMatrix, actor);
     } else {
-        func_004A5C6C((int)D_007FA3C0, (int)D_00AE0688, arg1);
+        StartOdinSwordCamera((int)odinSwordCameraScriptB, (int)odinSwordSceneMatrix, actor);
     }
 }
 
-/* @draft 0x004A5C6C ff7 func_004A5C6C */
-void func_004A5C6C(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera of Odin's sword by a script.
+ * HOW: The number of the acting actor is kept in the texturePage of the task; the script uses
+ *      it where it names no actor.
+ * Entry: the script, the matrix the places of the script are seen from, and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004A5C6C ff7 StartOdinSwordCamera */
+void StartOdinSwordCamera(int scriptArg, int sceneMatrix, int actor)
 {
-    S_004A5C6C_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_004A5C6C_m4 *)(func_005BEBC0((int)func_004A5CAC) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunOdinSwordCamera)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = actor;
 }
 
-/* @draft 0x004A5CAC ff7 func_004A5CAC */
-void func_004A5CAC(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of Odin's
+ *      sword.
+ * HOW: Eye and target each have a record with a command that runs for some frames. When one has
+ *      no frames left, words are read from the script; bit 0x40 of a command is for the eye. 0
+ *      waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance to the other
+ *      point changes evenly, 4 goes there with a steady pull, 5 goes there along a sine curve
+ *      that slows down at the end, bent once more for each pass the script asks for, 6 hangs
+ *      the point on an actor and a part of its body, 7 lets go of it, 8 leaves the camera alone
+ *      for some frames; any other word ends the task. Then both points move on by a frame. The
+ *      places are carried through the matrix of the scene; a point that hangs on an actor is
+ *      only turned by it and then added to the actor's place. Without a matrix the places are
+ *      used as they are.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing; cameraEye and cameraTarget are set. */
+/* @implements 0x004A5CAC ff7 RunOdinSwordCamera */
+void RunOdinSwordCamera(void)
 {
-    s16 local_124n;
-    int unused_120l[64];
-    S_004A5CAC_m20 *local_20f;
-    int local_1Cg;
-    P_009E5084 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_004A5CAC_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 word;
+    int curUnused[64];
+    PsxShortVector *otherEnd;
+    int pass;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *thisWide;
+    int progress;
 
-    local_Ci = (S_004A5CAC_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_20f = (S_004A5CAC_m20 *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_20f + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00AE063A = 0;
-            D_00ADF1EA = 0;
-            D_00AE0644 = 0xffff;
-            D_00ADF1F4 = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)place + 8);
+    thisWide = (EffectScratchWork *)((int)otherEnd + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            odinSwordCameraEyeCommandFrames = 0;
+            odinSwordCameraTargetCommandFrames = 0;
+            odinSwordCameraEyeActor = 0xffff;
+            odinSwordCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00AE063A || !D_00ADF1EA) {
-            local_124n = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_124n & 0x40) {
-                D_00AE02B0 = (P_00AE02B0 *)&D_00AE0638;
-                D_00AE02B8 = (P_00AE02B8 *)&D_00ADF1E8;
+        while (!odinSwordCameraEyeCommandFrames || !odinSwordCameraTargetCommandFrames) {
+            word = *cameraTask->script;
+            cameraTask->script++;
+            if (word & 0x40) {
+                odinSwordMovingPoint = (OdinSwordCameraPoint *)&odinSwordCameraEye;
+                odinSwordOtherPoint = (OdinSwordCameraPoint *)&odinSwordCameraTarget;
             } else {
-                D_00AE02B0 = (P_00AE02B0 *)&D_00ADF1E8;
-                D_00AE02B8 = (P_00AE02B8 *)&D_00AE0638;
+                odinSwordMovingPoint = (OdinSwordCameraPoint *)&odinSwordCameraTarget;
+                odinSwordOtherPoint = (OdinSwordCameraPoint *)&odinSwordCameraEye;
             }
-            D_00AE02B0->f00 = local_124n & ~0xc0;
-            switch ((u32)D_00AE02B0->f00) {
+            odinSwordMovingPoint->command = word & ~0xc0;
+            switch ((u32)odinSwordMovingPoint->command) {
             case 0:
-                D_00AE02B0->f02 = func_004A6BEE((int *)((int)local_Ci + 12));
+                odinSwordMovingPoint->framesLeft = ReadOdinSwordCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00AE02B0->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00AE02B0->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00AE02B0->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                odinSwordMovingPoint->x = *cameraTask->script;
+                cameraTask->script++;
+                odinSwordMovingPoint->y = *cameraTask->script;
+                cameraTask->script++;
+                odinSwordMovingPoint->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00AE02B0->f02 = func_004A6BEE((int *)((int)local_Ci + 12));
-                D_00AE02B0->f20 = (*local_Ci->f0C - D_00AE02B0->f10) / D_00AE02B0->f02;
-                local_Ci->f0C++;
-                D_00AE02B0->f22 = (*local_Ci->f0C - D_00AE02B0->f12) / D_00AE02B0->f02;
-                local_Ci->f0C++;
-                D_00AE02B0->f24 = (*local_Ci->f0C - D_00AE02B0->f14) / D_00AE02B0->f02;
-                local_Ci->f0C++;
+                odinSwordMovingPoint->framesLeft = ReadOdinSwordCameraFrames((int *)((int)cameraTask + 12));
+                odinSwordMovingPoint->stepX = (*cameraTask->script - odinSwordMovingPoint->x) / odinSwordMovingPoint->framesLeft;
+                cameraTask->script++;
+                odinSwordMovingPoint->stepY = (*cameraTask->script - odinSwordMovingPoint->y) / odinSwordMovingPoint->framesLeft;
+                cameraTask->script++;
+                odinSwordMovingPoint->stepZ = (*cameraTask->script - odinSwordMovingPoint->z) / odinSwordMovingPoint->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00AE02B8->f10 - D_00AE02B0->f10;
-                local_18e->f02 = D_00AE02B8->f12 - D_00AE02B0->f12;
-                local_18e->f04 = D_00AE02B8->f14 - D_00AE02B0->f14;
-                D_00AE02B0->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00AE02B0 + 24) = *(Block8 *)((char *)D_00AE02B0 + 16);
-                D_00AE02B0->f02 = func_004A6BEE((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00AE02B0->f20 = (local_18e->f00 - D_00AE02B0->f10) / D_00AE02B0->f02;
-                D_00AE02B0->f22 = (local_18e->f02 - D_00AE02B0->f12) / D_00AE02B0->f02;
-                D_00AE02B0->f24 = (local_18e->f04 - D_00AE02B0->f14) / D_00AE02B0->f02;
-                switch (D_00AE02B8->f00) {
+                place->x = odinSwordOtherPoint->x - odinSwordMovingPoint->x;
+                place->y = odinSwordOtherPoint->y - odinSwordMovingPoint->y;
+                place->z = odinSwordOtherPoint->z - odinSwordMovingPoint->z;
+                odinSwordMovingPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)odinSwordMovingPoint + 24) = *(Block8 *)((char *)odinSwordMovingPoint + 16);
+                odinSwordMovingPoint->framesLeft = ReadOdinSwordCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script;
+                cameraTask->script++;
+                place->y = *cameraTask->script;
+                cameraTask->script++;
+                place->z = *cameraTask->script;
+                cameraTask->script++;
+                odinSwordMovingPoint->stepX = (place->x - odinSwordMovingPoint->x) / odinSwordMovingPoint->framesLeft;
+                odinSwordMovingPoint->stepY = (place->y - odinSwordMovingPoint->y) / odinSwordMovingPoint->framesLeft;
+                odinSwordMovingPoint->stepZ = (place->z - odinSwordMovingPoint->z) / odinSwordMovingPoint->framesLeft;
+                switch (odinSwordOtherPoint->command) {
                 case 2:
-                    local_20f->f00 = D_00AE02B8->f10 + D_00AE02B8->f20 * D_00AE02B8->f02;
-                    local_20f->f02 = D_00AE02B8->f12 + D_00AE02B8->f22 * D_00AE02B8->f02;
-                    local_20f->f04 = D_00AE02B8->f14 + D_00AE02B8->f24 * D_00AE02B8->f02;
+                    otherEnd->x = odinSwordOtherPoint->x + odinSwordOtherPoint->stepX * odinSwordOtherPoint->framesLeft;
+                    otherEnd->y = odinSwordOtherPoint->y + odinSwordOtherPoint->stepY * odinSwordOtherPoint->framesLeft;
+                    otherEnd->z = odinSwordOtherPoint->z + odinSwordOtherPoint->stepZ * odinSwordOtherPoint->framesLeft;
                     break;
                 default:
-                    local_20f->f00 = D_00AE02B8->f10;
-                    local_20f->f02 = D_00AE02B8->f12;
-                    local_20f->f04 = D_00AE02B8->f14;
+                    otherEnd->x = odinSwordOtherPoint->x;
+                    otherEnd->y = odinSwordOtherPoint->y;
+                    otherEnd->z = odinSwordOtherPoint->z;
                 }
-                local_18e->f00 -= local_20f->f00;
-                local_18e->f02 -= local_20f->f02;
-                local_18e->f04 -= local_20f->f04;
-                D_00AE02B0->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00AE02B0->f04) / D_00AE02B0->f02;
+                place->x -= otherEnd->x;
+                place->y -= otherEnd->y;
+                place->z -= otherEnd->z;
+                odinSwordMovingPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - odinSwordMovingPoint->progress) / odinSwordMovingPoint->framesLeft;
                 break;
             case 4:
-                D_00AE02B0->f02 = func_004A6BEE((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00AE02B0->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00AE02B0->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00AE02B0->f14;
-                local_Ci->f0C++;
-                D_00AE02B0->f18 = (local_18e->f00 - D_00AE02B0->f20 * D_00AE02B0->f02) * 2 / (D_00AE02B0->f02 * D_00AE02B0->f02);
-                D_00AE02B0->f1A = (local_18e->f02 - D_00AE02B0->f22 * D_00AE02B0->f02) * 2 / (D_00AE02B0->f02 * D_00AE02B0->f02);
-                D_00AE02B0->f1C = (local_18e->f04 - D_00AE02B0->f24 * D_00AE02B0->f02) * 2 / (D_00AE02B0->f02 * D_00AE02B0->f02);
+                odinSwordMovingPoint->framesLeft = ReadOdinSwordCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script - odinSwordMovingPoint->x;
+                cameraTask->script++;
+                place->y = *cameraTask->script - odinSwordMovingPoint->y;
+                cameraTask->script++;
+                place->z = *cameraTask->script - odinSwordMovingPoint->z;
+                cameraTask->script++;
+                odinSwordMovingPoint->baseX = (place->x - odinSwordMovingPoint->stepX * odinSwordMovingPoint->framesLeft) * 2 / (odinSwordMovingPoint->framesLeft * odinSwordMovingPoint->framesLeft);
+                odinSwordMovingPoint->baseY = (place->y - odinSwordMovingPoint->stepY * odinSwordMovingPoint->framesLeft) * 2 / (odinSwordMovingPoint->framesLeft * odinSwordMovingPoint->framesLeft);
+                odinSwordMovingPoint->baseZ = (place->z - odinSwordMovingPoint->stepZ * odinSwordMovingPoint->framesLeft) * 2 / (odinSwordMovingPoint->framesLeft * odinSwordMovingPoint->framesLeft);
                 break;
             case 5:
-                D_00AE02B0->f02 = func_004A6BEE((int *)((int)local_Ci + 12));
-                D_00AE02B0->f28 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00AE02B0->f04 = 0;
-                D_00AE02B0->f08 = 0x1000 / D_00AE02B0->f02;
-                D_00AE02B0->f18 = D_00AE02B0->f10;
-                D_00AE02B0->f1A = D_00AE02B0->f12;
-                D_00AE02B0->f1C = D_00AE02B0->f14;
-                D_00AE02B0->f20 = *local_Ci->f0C - D_00AE02B0->f10;
-                local_Ci->f0C++;
-                D_00AE02B0->f22 = *local_Ci->f0C - D_00AE02B0->f12;
-                local_Ci->f0C++;
-                D_00AE02B0->f24 = *local_Ci->f0C - D_00AE02B0->f14;
-                local_Ci->f0C++;
+                odinSwordMovingPoint->framesLeft = ReadOdinSwordCameraFrames((int *)((int)cameraTask + 12));
+                odinSwordMovingPoint->easePasses = *cameraTask->script;
+                cameraTask->script++;
+                odinSwordMovingPoint->progress = 0;
+                odinSwordMovingPoint->progressStep = 0x1000 / odinSwordMovingPoint->framesLeft;
+                odinSwordMovingPoint->baseX = odinSwordMovingPoint->x;
+                odinSwordMovingPoint->baseY = odinSwordMovingPoint->y;
+                odinSwordMovingPoint->baseZ = odinSwordMovingPoint->z;
+                odinSwordMovingPoint->stepX = *cameraTask->script - odinSwordMovingPoint->x;
+                cameraTask->script++;
+                odinSwordMovingPoint->stepY = *cameraTask->script - odinSwordMovingPoint->y;
+                cameraTask->script++;
+                odinSwordMovingPoint->stepZ = *cameraTask->script - odinSwordMovingPoint->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00AE02B0->f0C = *local_Ci->f0C++)) {
-                    D_00AE02B0->f0C = local_Ci->f14;
+                if (!(odinSwordMovingPoint->actor = *cameraTask->script++)) {
+                    odinSwordMovingPoint->actor = cameraTask->actorOrPage;
                 }
-                D_00AE02B0->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                odinSwordMovingPoint->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00AE02B0->f0C = 0xffff;
+                odinSwordMovingPoint->actor = 0xffff;
                 break;
             case 8:
-                D_00AE02B0->f02 = func_004A6BEE((int *)((int)local_Ci + 12));
+                odinSwordMovingPoint->framesLeft = ReadOdinSwordCameraFrames((int *)((int)cameraTask + 12));
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00AE02B0 = (P_00AE02B0 *)&D_00AE0638;
-        D_00AE02B8 = (P_00AE02B8 *)&D_00ADF1E8;
-        for (local_14c = 0; local_14c < 2; local_14c++) {
-            switch ((u32)D_00AE02B0->f00) {
+        odinSwordMovingPoint = (OdinSwordCameraPoint *)&odinSwordCameraEye;
+        odinSwordOtherPoint = (OdinSwordCameraPoint *)&odinSwordCameraTarget;
+        for (side = 0; side < 2; side++) {
+            switch ((u32)odinSwordMovingPoint->command) {
             case 0:
                 break;
             case 4:
-                D_00AE02B0->f20 += D_00AE02B0->f18;
-                D_00AE02B0->f22 += D_00AE02B0->f1A;
-                D_00AE02B0->f24 += D_00AE02B0->f1C;
+                odinSwordMovingPoint->stepX += odinSwordMovingPoint->baseX;
+                odinSwordMovingPoint->stepY += odinSwordMovingPoint->baseY;
+                odinSwordMovingPoint->stepZ += odinSwordMovingPoint->baseZ;
             case 2:
-                D_00AE02B0->f10 += D_00AE02B0->f20;
-                D_00AE02B0->f12 += D_00AE02B0->f22;
-                D_00AE02B0->f14 += D_00AE02B0->f24;
+                odinSwordMovingPoint->x += odinSwordMovingPoint->stepX;
+                odinSwordMovingPoint->y += odinSwordMovingPoint->stepY;
+                odinSwordMovingPoint->z += odinSwordMovingPoint->stepZ;
                 break;
             case 3:
-                D_00AE02B0->f18 += D_00AE02B0->f20;
-                D_00AE02B0->f1A += D_00AE02B0->f22;
-                D_00AE02B0->f1C += D_00AE02B0->f24;
-                D_00AE02B0->f04 += D_00AE02B0->f08;
-                local_8h->f00 = D_00AE02B8->f10 - D_00AE02B0->f18;
-                local_8h->f04 = D_00AE02B8->f12 - D_00AE02B0->f1A;
-                local_8h->f08 = D_00AE02B8->f14 - D_00AE02B0->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00AE02B0->f10 = D_00AE02B8->f10 - (local_18e->f00 * D_00AE02B0->f04 >> 12);
-                D_00AE02B0->f12 = D_00AE02B8->f12 - (local_18e->f02 * D_00AE02B0->f04 >> 12);
-                D_00AE02B0->f14 = D_00AE02B8->f14 - (local_18e->f04 * D_00AE02B0->f04 >> 12);
+                odinSwordMovingPoint->baseX += odinSwordMovingPoint->stepX;
+                odinSwordMovingPoint->baseY += odinSwordMovingPoint->stepY;
+                odinSwordMovingPoint->baseZ += odinSwordMovingPoint->stepZ;
+                odinSwordMovingPoint->progress += odinSwordMovingPoint->progressStep;
+                thisWide->x = odinSwordOtherPoint->x - odinSwordMovingPoint->baseX;
+                thisWide->y = odinSwordOtherPoint->y - odinSwordMovingPoint->baseY;
+                thisWide->z = odinSwordOtherPoint->z - odinSwordMovingPoint->baseZ;
+                PsxVectorNormalS(thisWide, place);
+                odinSwordMovingPoint->x = odinSwordOtherPoint->x - (place->x * odinSwordMovingPoint->progress >> 12);
+                odinSwordMovingPoint->y = odinSwordOtherPoint->y - (place->y * odinSwordMovingPoint->progress >> 12);
+                odinSwordMovingPoint->z = odinSwordOtherPoint->z - (place->z * odinSwordMovingPoint->progress >> 12);
                 break;
             case 5:
-                D_00AE02B0->f04 += D_00AE02B0->f08;
-                local_4i = D_00AE02B0->f04;
-                for (local_1Cg = 0; local_1Cg < D_00AE02B0->f28; local_1Cg++) {
-                    local_4i = func_00661FF8(local_4i / 4);
+                odinSwordMovingPoint->progress += odinSwordMovingPoint->progressStep;
+                progress = odinSwordMovingPoint->progress;
+                for (pass = 0; pass < odinSwordMovingPoint->easePasses; pass++) {
+                    progress = PsxSin(progress / 4);
                 }
-                D_00AE02B0->f10 = D_00AE02B0->f18 + (D_00AE02B0->f20 * local_4i >> 12);
-                D_00AE02B0->f12 = D_00AE02B0->f1A + (D_00AE02B0->f22 * local_4i >> 12);
-                D_00AE02B0->f14 = D_00AE02B0->f1C + (D_00AE02B0->f24 * local_4i >> 12);
+                odinSwordMovingPoint->x = odinSwordMovingPoint->baseX + (odinSwordMovingPoint->stepX * progress >> 12);
+                odinSwordMovingPoint->y = odinSwordMovingPoint->baseY + (odinSwordMovingPoint->stepY * progress >> 12);
+                odinSwordMovingPoint->z = odinSwordMovingPoint->baseZ + (odinSwordMovingPoint->stepZ * progress >> 12);
             }
-            D_00AE02B0->f02--;
-            D_00AE02B0 = (P_00AE02B0 *)&D_00ADF1E8;
-            D_00AE02B8 = (P_00AE02B8 *)&D_00AE0638;
+            odinSwordMovingPoint->framesLeft--;
+            odinSwordMovingPoint = (OdinSwordCameraPoint *)&odinSwordCameraTarget;
+            odinSwordOtherPoint = (OdinSwordCameraPoint *)&odinSwordCameraEye;
         }
     }
-    if (local_Ci->f10) {
-        if (D_00AE0638 != 8) {
-            func_00663133(local_Ci->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-            if (D_00AE0644 == -1) {
-                func_0066298C((P_009E5084 *)&D_00AE0648, local_8h, (int *)(int)&local_10a);
-                D_00BE3808 = local_8h->f00;
-                D_00BE380A = local_8h->f04;
-                D_00BE380C = local_8h->f08;
+    if (cameraTask->parentMatrix) {
+        if (odinSwordCameraEye != 8) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (odinSwordCameraEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&odinSwordCameraEyeX, thisWide, &projectionFlags);
+                cameraEyeX = thisWide->x;
+                cameraEyeY = thisWide->y;
+                cameraEyeZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00AE0648, local_8h);
-                if (D_00AE0646 != -1) {
-                    func_005D2D70(D_00AE0644, D_00AE0646, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&odinSwordCameraEyeX, thisWide);
+                if (odinSwordCameraEyeBone != -1) {
+                    GetActorBonePosition(odinSwordCameraEyeActor, odinSwordCameraEyeBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00AE0644].f166;
-                    local_18e->f02 = D_00BD2828[D_00AE0644].f168;
-                    local_18e->f04 = D_00BD2828[D_00AE0644].f16A;
+                    place->x = battleActorStates[odinSwordCameraEyeActor].x;
+                    place->y = battleActorStates[odinSwordCameraEyeActor].y;
+                    place->z = battleActorStates[odinSwordCameraEyeActor].z;
                 }
-                D_00BE3808 = local_8h->f00 + local_18e->f00;
-                D_00BE380A = local_8h->f04 + local_18e->f02;
-                D_00BE380C = local_8h->f08 + local_18e->f04;
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                cameraEyeX = thisWide->x + place->x;
+                cameraEyeY = thisWide->y + place->y;
+                cameraEyeZ = thisWide->z + place->z;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
             }
         }
-        if (D_00ADF1E8 != 8) {
-            if (D_00ADF1F4 == -1) {
-                func_0066298C((P_009E5084 *)&D_00ADF1F8, local_8h, (int *)(int)&local_10a);
-                D_00BEC850 = local_8h->f00;
-                D_00BEC852 = local_8h->f04;
-                D_00BEC854 = local_8h->f08;
+        if (odinSwordCameraTarget != 8) {
+            if (odinSwordCameraTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&odinSwordCameraTargetX, thisWide, &projectionFlags);
+                cameraTargetX = thisWide->x;
+                cameraTargetY = thisWide->y;
+                cameraTargetZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00ADF1F8, local_8h);
-                if (D_00ADF1F6 != -1) {
-                    func_005D2D70(D_00ADF1F4, D_00ADF1F6, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&odinSwordCameraTargetX, thisWide);
+                if (odinSwordCameraTargetBone != -1) {
+                    GetActorBonePosition(odinSwordCameraTargetActor, odinSwordCameraTargetBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00ADF1F4].f166;
-                    local_18e->f02 = D_00BD2828[D_00ADF1F4].f168;
-                    local_18e->f04 = D_00BD2828[D_00ADF1F4].f16A;
+                    place->x = battleActorStates[odinSwordCameraTargetActor].x;
+                    place->y = battleActorStates[odinSwordCameraTargetActor].y;
+                    place->z = battleActorStates[odinSwordCameraTargetActor].z;
                 }
-                D_00BEC850 = local_8h->f00 + local_18e->f00;
-                D_00BEC852 = local_8h->f04 + local_18e->f02;
-                D_00BEC854 = local_8h->f08 + local_18e->f04;
+                cameraTargetX = thisWide->x + place->x;
+                cameraTargetY = thisWide->y + place->y;
+                cameraTargetZ = thisWide->z + place->z;
             }
         }
     } else {
-        if (D_00AE0638 != 8) {
-            *(int *)&D_00BE3808 = D_00AE0648;
-            *(int *)&D_00BE380C = D_00AE064C;
+        if (odinSwordCameraEye != 8) {
+            *(int *)&cameraEyeX = odinSwordCameraEyeX;
+            *(int *)&cameraEyeZ = odinSwordCameraEyeZ;
         }
-        if (D_00ADF1E8 != 8) {
-            *(int *)&D_00BEC850 = D_00ADF1F8;
-            *(int *)&D_00BEC854 = D_00ADF1FC;
+        if (odinSwordCameraTarget != 8) {
+            *(int *)&cameraTargetX = odinSwordCameraTargetX;
+            *(int *)&cameraTargetZ = odinSwordCameraTargetZ;
         }
     }
 }
 
-/* @draft 0x004A6BEE ff7 func_004A6BEE */
-s16 func_004A6BEE(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table the effect can fill; here its first
+ *      entry is the time of the cuts.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x004A6BEE ff7 ReadOdinSwordCameraFrames */
+s16 ReadOdinSwordCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00ADF106[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = odinSwordScriptFrames[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x004A6C28 ff7 func_004A6C28 */
-void func_004A6C28(void)
+/* WHAT IT DOES: Moves Odin on his horse through the scene, lights up his sword and starts the
+ *      traces of his three strokes.
+ * HOW: At frame 84 the battle is asked for the summon, which is still invisible and an eighth
+ *      of its size. At 144 he stands on the rock at his full size, at 169 he leaps down with
+ *      smoke round him, and at 204, 229 and 244 he rides at the enemies, 300 units per frame,
+ *      each time with a stroke of the sword. Then his animation is held and he stays where he
+ *      is while the targets are cut. After that he rides on, leaps up and fades away, with a
+ *      flag of 8 set for every body part, while a shadow is drawn below him; at the last frame
+ *      he is taken away. The sword glows in a rhythm of 5 frames, and its place is that of body
+ *      part 18 of the summon.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A6C28 ff7 MoveOdinSwordRider */
+void MoveOdinSwordRider(void)
 {
-    s16 *local_18;
-    int local_14g;
-    int local_10e;
-    S_004FAA1C_m14 *local_Cg;
-    S_004A6C28_m8 *local_8g;
-    int local_4i;
+    s16 *ownTrailState;
+    int theProgress;
+    int index;
+    ImpactRecord *message;
+    EffectTask *theTask;
+    int frames;
 
-    local_8g = (S_004A6C28_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AE066C & 1)) {
-        D_00AE066C |= 1;
-        D_00AE02BC = (P_00BADF18 *)func_00660AC0(0);
+    theTask = &effectTasks[currentEffectTask];
+    if (!(odinSwordRiderWorkReady & 1)) {
+        odinSwordRiderWorkReady |= 1;
+        odinSwordRiderWork = (PointWork *)GetScratchpad(0);
     }
-    if (D_0099F688) {
-        D_007FA5A0 = (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 8);
+    if (battleResources) {
+        odinSwordShadowModel = *(int *)((char *)battleResources + 8);
     } else {
-        D_007FA5A0 = 0;
+        odinSwordShadowModel = 0;
     }
-    if (D_00ADF22C) {
-        local_4i = D_00AE0248 % 5;
-        local_14g = (local_4i << 12) / 5;
-        D_007FA5BA = (func_00661FF8(local_14g) * 0x400 >> 12) + 0x400;
-        func_00429328(3, 18, (S_00663133_8 *)D_00BD7E08);
-        func_00663133((S_00663133_8 *)D_00BD7E08);
-        func_006631C7((S_00660E0B_8 *)D_00BD7E08);
-        func_00662E1F(0, 0, 0);
-        func_00666D40();
-        D_00BEC990 = func_004A7381((S_004A7381_8 *)D_007FA5B0, D_00BD27D8 + 112, 12, (int)D_00BEC990);
+    if (odinSwordGlowOn) {
+        frames = odinSwordGlowFrame % 5;
+        theProgress = (frames << 12) / 5;
+        odinSwordGlowFade = (PsxSin(theProgress) * 0x400 >> 12) + 0x400;
+        GetActorBoneMatrix(3, 18, (PsxTurnMatrix *)odinSwordHandMatrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)odinSwordHandMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)odinSwordHandMatrix);
+        PsxSetFarColour(0, 0, 0);
+        UpdateGteMatrices();
+        battlePacketPointer = (PsxTexturedPacket *)DrawOdinSwordGlow((OdinSwordGlowRequest *)odinSwordGlowRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i = local_8g->f02;
-        if (local_4i < 84) {
+        frames = theTask->frame;
+        if (frames < 84) {
         } else {
-            local_4i -= 84;
-            if (local_4i < 60) {
-                if (!local_4i) {
-                    local_Cg = func_005BFA10(1);
-                    local_Cg->f04 = 0;
-                    local_Cg->f06 = 0x8ad0;
-                    local_Cg->f08 = 0;
-                    local_Cg->f10 = D_00AE06AA + 0x800;
-                    D_007FA578->f28 = 0;
-                    D_007FA578->f29 = 0;
-                    D_007FA578->f2A = 0;
-                    D_007FA578->f14 = 0x1000;
-                    D_007FA578->f06 = 512;
-                    D_00ADF22C = 1;
+            frames -= 84;
+            if (frames < 60) {
+                if (!frames) {
+                    message = NewEffectMessage(1);
+                    message->x = 0;
+                    message->y = 0x8ad0;
+                    message->z = 0;
+                    message->angle = odinSwordSceneTurnY + 0x800;
+                    odinSwordRider->red = 0;
+                    odinSwordRider->green = 0;
+                    odinSwordRider->blue = 0;
+                    odinSwordRider->transparency = 0x1000;
+                    odinSwordRider->scale = 512;
+                    odinSwordGlowOn = 1;
                 }
             } else {
-                local_4i -= 60;
-                if (local_4i < 25) {
-                    if (!local_4i) {
-                        D_007FA578->f14 = 0;
-                        D_007FA578->f06 = 0x1000;
-                        D_007FA2C2 = 0xec78;
-                        D_007FA2C4 = 0xee6c;
+                frames -= 60;
+                if (frames < 25) {
+                    if (!frames) {
+                        odinSwordRider->transparency = 0;
+                        odinSwordRider->scale = 0x1000;
+                        odinSwordRiderY = 0xec78;
+                        odinSwordRiderZ = 0xee6c;
                     }
-                    D_00AE0248++;
+                    odinSwordGlowFrame++;
                 } else {
-                    local_4i -= 25;
-                    if (local_4i < 35) {
-                        if (!local_4i) {
-                            local_8g->f0E = 0xff6a;
+                    frames -= 25;
+                    if (frames < 35) {
+                        if (!frames) {
+                            theTask->stepY = 0xff6a;
                         }
-                        if (local_4i < 15) {
-                            func_004A7785(3);
+                        if (frames < 15) {
+                            StartOdinSwordSmoke(3);
                         }
-                        D_007FA2C2 += local_8g->f0E;
-                        D_007FA2C4 += 100;
-                        local_8g->f0E += 5;
-                        D_00AE0248++;
+                        odinSwordRiderY += theTask->stepY;
+                        odinSwordRiderZ += 100;
+                        theTask->stepY += 5;
+                        odinSwordGlowFrame++;
                     } else {
-                        local_4i -= 35;
-                        if (local_4i < 25) {
-                            if (!local_4i) {
-                                D_007FA2C2 = 0xfed4;
-                                D_007FA2C4 = 0xf448;
+                        frames -= 35;
+                        if (frames < 25) {
+                            if (!frames) {
+                                odinSwordRiderY = 0xfed4;
+                                odinSwordRiderZ = 0xf448;
                             }
-                            if (local_4i < 19) {
-                                if (D_007FA2C2 < 0) {
-                                    D_007FA2C2 += 15;
-                                    D_007FA2C4 += 300;
+                            if (frames < 19) {
+                                if (odinSwordRiderY < 0) {
+                                    odinSwordRiderY += 15;
+                                    odinSwordRiderZ += 300;
                                 }
-                                D_00AE0248++;
+                                odinSwordGlowFrame++;
                             }
-                            if (local_4i == 10) {
-                                func_005BEBC0((int)func_004A7973);
-                                local_18 = (s16 *)(func_005BEBC0((int)func_004A83A1) * 32 + (int)&D_00BECDC8[0].f00);
-                                *local_18 = 0;
+                            if (frames == 10) {
+                                StartEffectTask((int)StartOdinSwordAfterimages);
+                                ownTrailState = (s16 *)(StartEffectTask((int)BuildOdinSwordTrail) * 32 + (int)&effectTasks[0].state);
+                                *ownTrailState = 0;
                             }
                         } else {
-                            local_4i -= 25;
-                            if (local_4i < 15) {
-                                if (!local_4i) {
-                                    D_007FA2C2 = 0xff6a;
-                                    D_007FA2C4 = 0;
+                            frames -= 25;
+                            if (frames < 15) {
+                                if (!frames) {
+                                    odinSwordRiderY = 0xff6a;
+                                    odinSwordRiderZ = 0;
                                 }
-                                if (local_4i < 9) {
-                                    if (D_007FA2C2 < 0) {
-                                        D_007FA2C2 += 15;
-                                        D_007FA2C4 += 300;
+                                if (frames < 9) {
+                                    if (odinSwordRiderY < 0) {
+                                        odinSwordRiderY += 15;
+                                        odinSwordRiderZ += 300;
                                     }
-                                    D_00AE0248++;
+                                    odinSwordGlowFrame++;
                                 }
-                                if (!local_4i) {
-                                    func_005BEBC0((int)func_004A7973);
-                                    local_18 = (s16 *)(func_005BEBC0((int)func_004A83A1) * 32 + (int)&D_00BECDC8[0].f00);
-                                    *local_18 = 0;
+                                if (!frames) {
+                                    StartEffectTask((int)StartOdinSwordAfterimages);
+                                    ownTrailState = (s16 *)(StartEffectTask((int)BuildOdinSwordTrail) * 32 + (int)&effectTasks[0].state);
+                                    *ownTrailState = 0;
                                 }
                             } else {
-                                local_4i -= 15;
-                                if (local_4i < 15) {
-                                    if (!local_4i) {
-                                        D_007FA2C2 = 0xff6a;
-                                        D_007FA2C4 = 0;
+                                frames -= 15;
+                                if (frames < 15) {
+                                    if (!frames) {
+                                        odinSwordRiderY = 0xff6a;
+                                        odinSwordRiderZ = 0;
                                     }
-                                    if (local_4i < 9) {
-                                        if (D_007FA2C2 < 0) {
-                                            D_007FA2C2 += 15;
-                                            D_007FA2C4 += 300;
+                                    if (frames < 9) {
+                                        if (odinSwordRiderY < 0) {
+                                            odinSwordRiderY += 15;
+                                            odinSwordRiderZ += 300;
                                         }
-                                        D_00AE0248++;
+                                        odinSwordGlowFrame++;
                                     }
-                                    if (!local_4i) {
-                                        func_005BEBC0((int)func_004A7973);
-                                        local_18 = (s16 *)(func_005BEBC0((int)func_004A83A1) * 32 + (int)&D_00BECDC8[0].f00);
-                                        *local_18 = 0;
+                                    if (!frames) {
+                                        StartEffectTask((int)StartOdinSwordAfterimages);
+                                        ownTrailState = (s16 *)(StartEffectTask((int)BuildOdinSwordTrail) * 32 + (int)&effectTasks[0].state);
+                                        *ownTrailState = 0;
                                     }
                                 } else {
-                                    local_4i -= 15;
-                                    if (local_4i < D_00AE02C4) {
-                                        if (!local_4i) {
-                                            D_007FA578->f25 |= 2;
-                                            D_00ADF22C = 0;
+                                    frames -= 15;
+                                    if (frames < odinSwordCutFrames) {
+                                        if (!frames) {
+                                            odinSwordRider->displayFlags |= 2;
+                                            odinSwordGlowOn = 0;
                                         }
-                                        local_8g->f02++;
+                                        theTask->frame++;
                                         return;
                                     }
-                                    local_4i -= D_00AE02C4;
-                                    if (local_4i < 15) {
-                                        if (!local_4i) {
-                                            D_007FA578->f25 &= 0xfc;
-                                            D_00ADF22C = 1;
-                                            D_007FA2C2 = 0xf9c0;
-                                            D_007FA2C4 = 0;
+                                    frames -= odinSwordCutFrames;
+                                    if (frames < 15) {
+                                        if (!frames) {
+                                            odinSwordRider->displayFlags &= 0xfc;
+                                            odinSwordGlowOn = 1;
+                                            odinSwordRiderY = 0xf9c0;
+                                            odinSwordRiderZ = 0;
                                         }
-                                        if (local_4i < 8) {
-                                            D_007FA2C2 += 200;
-                                        } else if (local_4i == 8) {
-                                            local_8g->f0E = 0xfe0c;
-                                            D_007FA578->f2A = 0;
-                                            D_007FA578->f29 = 0;
-                                            D_007FA578->f28 = 0;
-                                            D_007FA578->f14 = 0;
-                                            for (local_10e = 0; local_10e < D_007FA578->f10; local_10e++) {
-                                                *(u8 *)((char *)D_007FA578 + local_10e + 63) = 8;
+                                        if (frames < 8) {
+                                            odinSwordRiderY += 200;
+                                        } else if (frames == 8) {
+                                            theTask->stepY = 0xfe0c;
+                                            odinSwordRider->blue = 0;
+                                            odinSwordRider->green = 0;
+                                            odinSwordRider->red = 0;
+                                            odinSwordRider->transparency = 0;
+                                            for (index = 0; index < odinSwordRider->partCount; index++) {
+                                                *(u8 *)((char *)odinSwordRider + index + 63) = 8;
                                             }
                                         } else {
-                                            D_007FA578->f14 = (local_4i - 8 << 12) / 7;
-                                            D_007FA2C2 += local_8g->f0E;
-                                            local_8g->f0E += 50;
+                                            odinSwordRider->transparency = (frames - 8 << 12) / 7;
+                                            odinSwordRiderY += theTask->stepY;
+                                            theTask->stepY += 50;
                                         }
-                                        D_007FA2C4 += 500;
-                                        if (local_4i) {
-                                            D_007FA592 = D_007FA2C0;
-                                            D_007FA596 = 0;
-                                            D_007FA59A = D_007FA2C4 - 1000;
-                                            func_00661945((S_005D2B8F_C *)D_00AE0290, D_007FA580, (S_00660E0B_8 *)((int)D_00AE02BC + 24));
-                                            func_00663133((S_00663133_8 *)((int)D_00AE02BC + 24));
-                                            func_006631C7((S_00660E0B_8 *)((int)D_00AE02BC + 24));
-                                            D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007FA5A0, D_00BD27D8 + 0x4078, 0, D_00BEC990);
+                                        odinSwordRiderZ += 500;
+                                        if (frames) {
+                                            odinSwordShadowX = odinSwordRiderX;
+                                            odinSwordShadowY = 0;
+                                            odinSwordShadowZ = odinSwordRiderZ - 1000;
+                                            PsxCompMatrix((PsxMatrix *)odinSwordViewMatrix, odinSwordShadowMatrix, (PsxMatrixNode *)((int)odinSwordRiderWork + 24));
+                                            PsxSetRotMatrix((PsxTurnMatrix *)((int)odinSwordRiderWork + 24));
+                                            PsxSetTransMatrix((PsxMatrixNode *)((int)odinSwordRiderWork + 24));
+                                            battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinSwordShadowModel, battleOrderingTable + 0x4078, 0, battlePacketPointer);
                                         }
-                                        if (local_4i == 14) {
-                                            func_005BFA10(2);
+                                        if (frames == 14) {
+                                            NewEffectMessage(2);
                                         }
-                                        D_00AE0248++;
+                                        odinSwordGlowFrame++;
                                     } else {
-                                        local_8g->f00 = 0xffff;
+                                        theTask->state = 0xffff;
                                     }
                                 }
                             }
@@ -520,736 +575,816 @@ void func_004A6C28(void)
                 }
             }
         }
-        func_006617FF((S_005D2B8F_C *)D_00AE0688, (P_009E5084 *)&D_007FA2C0, D_00AE02BC);
-        D_007FA578->f166 = D_00AE069A + D_00AE02BC->f00;
-        D_007FA578->f168 = D_00AE069E + D_00AE02BC->f02;
-        D_007FA578->f16A = D_00AE06A2 + D_00AE02BC->f04;
-        local_8g->f02++;
+        PsxApplyMatrixSV((PsxMatrix *)odinSwordSceneMatrix, (EffectScratchVector *)&odinSwordRiderX, odinSwordRiderWork);
+        odinSwordRider->x = odinSwordSceneX + odinSwordRiderWork->x;
+        odinSwordRider->y = odinSwordSceneY + odinSwordRiderWork->y;
+        odinSwordRider->z = odinSwordSceneZ + odinSwordRiderWork->z;
+        theTask->frame++;
     }
 }
 
-/* @draft 0x004A7381 ff7 func_004A7381 */
-S_0044246C_m50 *func_004A7381(S_004A7381_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws the glow on Odin's sword.
+ * HOW: The model holds the points and four lists of faces, of which the two lists of textured
+ *      faces are taken to be empty and are passed over. Shaded triangles of 20 bytes and shaded
+ *      quads of 24 bytes are drawn. The corners of the next face are read before the present
+ *      one is drawn. With flag 0x20 no test is made which side of a face is seen, with flag 8
+ *      the faces are blended, and a fade level takes the colours to the far colour. The depth
+ *      is brought 96 nearer and held at 64 or more, but it is not used. The last three values
+ *      that come in are not used.
+ * Entry: the request, a depth table, a shift and a packet.
+ * Exit: the packet. */
+/* @implements 0x004A7381 ff7 DrawOdinSwordGlow */
+PsxShadedQuad *DrawOdinSwordGlow(OdinSwordGlowRequest *request, int depthTable, int depthShift, int packetIn)
 {
-    int local_4Cm[4];
-    int local_3Ck;
-    S_004A7381_m38 *local_38h;
-    S_004A7381_m34 *local_34f;
-    int local_30g;
-    int local_2Cg;
-    S_004A7381_m28 *local_28e;
-    int unused_24n[2];
-    int local_1Cf;
-    P_00A488B4 *local_18p;
-    int local_14a;
-    int unused_10j;
-    P_00A488B4 *local_Cj;
-    int unused_8k;
-    P_00A9D7E0 *local_4i;
+    int theDepth[4];
+    int i;
+    OdinSwordGlowFace *faceWords;
+    PsxShadedQuad *myShadedQuad;
+    int pointFlags;
+    int ownFacing;
+    PsxShadedQuad *shadedTriangle;
+    int spare[2];
+    int count;
+    TracedPoint *cornerCHeld;
+    int pointsVar;
+    int unused;
+    TracedPoint *cornerB;
+    int unusedNow;
+    ScratchCorners *cornerA;
 
-    local_14a = (int)arg0->f00 + 4;
-    local_38h = (S_004A7381_m38 *)(local_14a + *arg0->f00);
-    *(int *)&local_38h += 4;
-    *(int *)&local_38h += 4;
-    local_1Cf = local_38h->f00;
-    *(int *)&local_38h += 4;
-    local_28e = (S_004A7381_m28 *)func_00666D07();
-    local_4i = (P_00A9D7E0 *)(local_14a + local_38h->f00);
-    local_Cj = (P_00A488B4 *)(local_14a + local_38h->f02);
-    local_18p = (P_00A488B4 *)(local_14a + local_38h->f04);
-    for (local_3Ck = 0; local_3Ck < local_1Cf; local_3Ck++) {
-        func_0066749B(local_4i, local_Cj, local_18p);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14a + *(s16 *)((char *)local_38h + 20));
-        local_Cj = (P_00A488B4 *)(local_14a + *(s16 *)((char *)local_38h + 22));
-        local_18p = (P_00A488B4 *)(local_14a + local_38h->f18);
-        func_0066750E((int *)(int)&local_30g);
-        if (!(local_30g & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Cg = 1;
+    pointsVar = (int)request->model + 4;
+    faceWords = (OdinSwordGlowFace *)(pointsVar + *request->model);
+    *(int *)&faceWords += 4;
+    *(int *)&faceWords += 4;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    shadedTriangle = GetPrimitiveBuffer();
+    cornerA = (ScratchCorners *)(pointsVar + faceWords->cornerA);
+    cornerB = (TracedPoint *)(pointsVar + faceWords->cornerB);
+    cornerCHeld = (TracedPoint *)(pointsVar + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, cornerCHeld);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(pointsVar + *(s16 *)((char *)faceWords + 20));
+        cornerB = (TracedPoint *)(pointsVar + *(s16 *)((char *)faceWords + 22));
+        cornerCHeld = (TracedPoint *)(pointsVar + faceWords->nextCornerC);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Cg);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Cg >= 0) {
-                local_28e->f00 = 0x6000000;
-                func_0066752E((int *)(int)local_4Cm);
-                local_4Cm[0] -= 96;
-                if (local_4Cm[0] < 64) {
-                    local_4Cm[0] = 64;
+            if (ownFacing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(theDepth);
+                theDepth[0] -= 96;
+                if (theDepth[0] < 64) {
+                    theDepth[0] = 64;
                 }
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38h + 8), (S_0066BCF7_8 *)((int)local_38h + 12), (S_0066BCF7_8 *)((int)local_38h + 16), arg0->f0A, (P_00A76A28 *)((int)local_28e + 4), (P_00A76A28 *)((int)local_28e + 12), (P_00A76A28 *)((int)local_28e + 20));
-                    *(u8 *)((char *)local_28e + 7) = 48;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)faceWords + 8), (ColourBytes *)((int)faceWords + 12), (ColourBytes *)((int)faceWords + 16), request->fade, (ColourBytes *)((int)shadedTriangle + 4), (ColourBytes *)((int)shadedTriangle + 12), (ColourBytes *)((int)shadedTriangle + 20));
+                    *(u8 *)((char *)shadedTriangle + 7) = 48;
                 } else {
-                    local_28e->f04 = local_38h->f08;
-                    local_28e->f0C = local_38h->f0C;
-                    local_28e->f14 = local_38h->f10;
+                    shadedTriangle->colour0 = faceWords->colourA;
+                    shadedTriangle->colour1 = faceWords->colourB;
+                    shadedTriangle->colour2 = faceWords->colourC;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28e + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)shadedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28e);
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38h += 20;
+        *(int *)&faceWords += 20;
     }
-    local_1Cf = local_38h->f00;
-    *(int *)&local_38h += 4;
-    local_34f = (S_004A7381_m34 *)local_28e;
-    local_4i = (P_00A9D7E0 *)(local_14a + local_38h->f00);
-    local_Cj = (P_00A488B4 *)(local_14a + local_38h->f02);
-    local_18p = (P_00A488B4 *)(local_14a + local_38h->f04);
-    for (local_3Ck = 0; local_3Ck < local_1Cf; local_3Ck++) {
-        func_0066749B(local_4i, local_Cj, local_18p);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14a + local_38h->f18);
-        local_Cj = (P_00A488B4 *)(local_14a + local_38h->f1A);
-        local_18p = (P_00A488B4 *)(local_14a + local_38h->f1C);
-        func_0066750E((int *)(int)&local_30g);
-        if (!(local_30g & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Cg = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    myShadedQuad = shadedTriangle;
+    cornerA = (ScratchCorners *)(pointsVar + faceWords->cornerA);
+    cornerB = (TracedPoint *)(pointsVar + faceWords->cornerB);
+    cornerCHeld = (TracedPoint *)(pointsVar + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, cornerCHeld);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(pointsVar + faceWords->nextCornerC);
+        cornerB = (TracedPoint *)(pointsVar + faceWords->nextCornerD);
+        cornerCHeld = (TracedPoint *)(pointsVar + faceWords->nextCornerE);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Cg);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Cg >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14a + local_38h->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)local_4Cm);
-                local_4Cm[0] -= 96;
-                if (local_4Cm[0] < 64) {
-                    local_4Cm[0] = 64;
+            if (ownFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(pointsVar + faceWords->cornerD));
+                GteTransformVertex3();
+                GteStoreAverageDepth(theDepth);
+                theDepth[0] -= 96;
+                if (theDepth[0] < 64) {
+                    theDepth[0] = 64;
                 }
-                local_34f->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38h + 8), (S_0066BCF7_8 *)((int)local_38h + 12), (S_0066BCF7_8 *)((int)local_38h + 16), arg0->f0A, (P_00A76A28 *)((int)local_34f + 4), (P_00A76A28 *)((int)local_34f + 12), (P_00A76A28 *)((int)local_34f + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38h + 20), arg0->f0A, (P_00A76A28 *)((int)local_34f + 28));
-                    *(u8 *)((char *)local_34f + 7) = 56;
+                myShadedQuad->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)faceWords + 8), (ColourBytes *)((int)faceWords + 12), (ColourBytes *)((int)faceWords + 16), request->fade, (ColourBytes *)((int)myShadedQuad + 4), (ColourBytes *)((int)myShadedQuad + 12), (ColourBytes *)((int)myShadedQuad + 20));
+                    PsxDpqColour((ColourBytes *)((int)faceWords + 20), request->fade, (ColourBytes *)((int)myShadedQuad + 28));
+                    *(u8 *)((char *)myShadedQuad + 7) = 56;
                 } else {
-                    local_34f->f04 = local_38h->f08;
-                    local_34f->f0C = local_38h->f0C;
-                    local_34f->f14 = local_38h->f10;
-                    local_34f->f1C = local_38h->f14;
+                    myShadedQuad->colour0 = faceWords->colourA;
+                    myShadedQuad->colour1 = faceWords->colourB;
+                    myShadedQuad->colour2 = faceWords->colourC;
+                    myShadedQuad->colour3 = faceWords->colourD;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34f + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)myShadedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34f);
+                DrawPsxPrimitive((PsxPacket *)myShadedQuad);
             }
         }
-        *(int *)&local_38h += 24;
+        *(int *)&faceWords += 24;
     }
-    return (S_0044246C_m50 *)local_34f;
+    return myShadedQuad;
 }
 
-/* @draft 0x004A7785 ff7 func_004A7785 */
-void func_004A7785(int arg0)
+/* WHAT IT DOES: Starts puffs of smoke at the horse's legs while Odin leaps from the rock.
+ * HOW: Each puff starts at one of six body parts taken at random, moved by up to 200 units
+ *      along each axis, with a random size of 0x1000 to 0x1FFF. A test of a constant 0 keeps a
+ *      second, unused size in the code.
+ * Entry: the number of puffs.
+ * Exit: nothing. */
+/* @implements 0x004A7785 ff7 StartOdinSwordSmoke */
+void StartOdinSwordSmoke(int puffCount)
 {
-    int local_10i;
-    int local_Cd;
-    S_004A7785_m8 *local_8e;
-    int local_4i;
+    int randomSize;
+    int bodyPart;
+    EffectTask *puff;
+    int indexKept;
 
-    for (local_4i = 0; local_4i < arg0; local_4i++) {
-        local_8e = (S_004A7785_m8 *)(func_005BEBC0((int)func_004A789C) * 32 + (int)&D_00BECDC8[0].f00);
-        local_Cd = D_007FA540[rand() % 6];
-        func_005D2D70(3, local_Cd, (P_00BADF18 *)((int)local_8e + 4));
-        local_8e->f04 += rand() % 400 - 200;
-        local_8e->f06 += rand() % 400 - 200;
-        local_8e->f08 += rand() % 400 - 200;
+    for (indexKept = 0; indexKept < puffCount; indexKept++) {
+        puff = &effectTasks[StartEffectTask((int)DrawOdinSwordSmoke)];
+        bodyPart = odinSwordSmokeParts[rand() % 6];
+        GetActorBonePosition(3, bodyPart, (PointWork *)((int)puff + 4));
+        puff->x += rand() % 400 - 200;
+        puff->y += rand() % 400 - 200;
+        puff->z += rand() % 400 - 200;
         if (0) {
-            local_10i = 0x2000;
+            randomSize = 0x2000;
         } else {
-            local_10i = rand() % 0x1000 + 0x1000;
+            randomSize = rand() % 0x1000 + 0x1000;
         }
-        local_8e->f1C = local_10i;
+        puff->target = randomSize;
     }
 }
 
-/* @draft 0x004A789C ff7 func_004A789C */
-void func_004A789C(void)
+/* WHAT IT DOES: Draws one puff of smoke at the horse.
+ * HOW: Plays the sprite frame by frame, facing the camera, with one of the shared textures of
+ *      the battle and the palette of the request. The task ends after the last frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A789C ff7 DrawOdinSwordSmoke */
+void DrawOdinSwordSmoke(void)
 {
-    S_004A789C_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004A789C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FA530 = func_00688985(4, D_00AE0680);
-    D_007FA534 = func_00428470(1, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f1C, 0);
-    D_007FA53C = local_4i->f02 | 0x8000;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FA530, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_007FA530) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_007FA530->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    odinSwordSmokeAnimation = GetSecondOfSet(4, odinSwordDrawings);
+    odinSwordSmokeTexture = GetBattleTexture(1, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->target, 0);
+    odinSwordSmokeFrame = task->frame | 0x8000;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordSmokeAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && odinSwordSmokeAnimation) {
+        task->frame++;
+        if (task->frame >= odinSwordSmokeAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004A7973 ff7 func_004A7973 */
-void func_004A7973(void)
+/* WHAT IT DOES: Leaves an after-image of the sword in the air in each of the 9 frames of a
+ *      stroke.
+ * HOW: The place of the sword is taken from the camera back into the scene and kept in a list
+ *      of nine matrices; the task of the after-image gets the address of its matrix and the
+ *      frame of the stroke.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A7973 ff7 StartOdinSwordAfterimages */
+void StartOdinSwordAfterimages(void)
 {
-    S_004A7973_m8 *local_8a;
-    S_004A7973_m4 *local_4i;
+    EffectTask *newTask;
+    EffectTask *task;
 
-    local_4i = (S_004A7973_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_8a = (S_004A7973_m8 *)(func_005BEBC0((int)func_004A7A38) * 32 + (int)&D_00BECDC8[0].f00);
-        local_8a->f00 = local_4i->f02;
-        func_00429328(3, 18, (S_00663133_8 *)D_00BD7E08);
-        func_005D29A0((S_005D29A0_8 *)D_00AE0290, (S_00663133_8 *)D_00BD7E08, (S_00663133_8 *)(local_4i->f02 * 30 + (int)D_00AE0520));
-        local_8a->f14 = local_4i->f02 * 30 + (int)D_00AE0520;
-        local_4i->f02++;
-        if (local_4i->f02 >= 9) {
-            local_4i->f00 = 0xffff;
+        newTask = &effectTasks[StartEffectTask((int)DrawOdinSwordAfterimage)];
+        newTask->state = task->frame;
+        GetActorBoneMatrix(3, 18, (PsxTurnMatrix *)odinSwordHandMatrix);
+        MakeMatrixRelative((PsxTurnMatrix *)odinSwordViewMatrix, (PsxTurnMatrix *)odinSwordHandMatrix, (PsxTurnMatrix *)(task->frame * 30 + (int)odinSwordImageMatrices));
+        newTask->valueC = task->frame * 30 + (int)odinSwordImageMatrices;
+        task->frame++;
+        if (task->frame >= 9) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004A7A38 ff7 func_004A7A38 */
-void func_004A7A38(void)
+/* WHAT IT DOES: Draws one after-image of the sword, which fades away.
+ * HOW: It fades in 9 frames, but all after-images of a stroke are gone 15 frames after its
+ *      start.
+ * Entry: the task slot of the running effect (currentEffectTask); state is the frame of the
+ *        stroke, valueC the address of the matrix.
+ * Exit: nothing. */
+/* @implements 0x004A7A38 ff7 DrawOdinSwordAfterimage */
+void DrawOdinSwordAfterimage(void)
 {
-    int unused_Cj;
-    S_004A7A38_m8 *local_8;
-    int local_4i;
+    int curUnused;
+    EffectTask *image;
+    int strokeFrame;
 
-    local_8 = (S_004A7A38_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00ADF224 & 1)) {
-        D_00ADF224 |= 1;
-        D_00AE067C = func_00660AC0(0);
+    image = &effectTasks[currentEffectTask];
+    if (!(odinSwordImageWorkReady & 1)) {
+        odinSwordImageWorkReady |= 1;
+        odinSwordImageMatrix = (EffectScratchWork *)GetScratchpad(0);
     }
-    local_4i = local_8->f02 + local_8->f00;
-    if (local_4i < 15) {
-        if (local_8->f02 < 9) {
-            D_007FA55A = (local_8->f02 << 12) / 9;
+    strokeFrame = image->frame + image->state;
+    if (strokeFrame < 15) {
+        if (image->frame < 9) {
+            odinSwordImageFade = (image->frame << 12) / 9;
         } else {
-            local_8->f00 = 0xffff;
+            image->state = 0xffff;
             return;
         }
     } else {
-        local_8->f00 = 0xffff;
+        image->state = 0xffff;
         return;
     }
-    func_00661945((S_005D2B8F_C *)D_00AE0290, (char *)local_8->f14, (S_00660E0B_8 *)D_00AE067C);
-    func_00663133((S_00663133_8 *)D_00AE067C);
-    func_006631C7((S_00660E0B_8 *)D_00AE067C);
-    func_00662E1F(0, 0, 0);
-    func_00666D40();
-    D_00BEC990 = func_004A7B69((S_004A7B69_8 *)D_007FA550, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    PsxCompMatrix((PsxMatrix *)odinSwordViewMatrix, (char *)image->valueC, (PsxMatrixNode *)odinSwordImageMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)odinSwordImageMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)odinSwordImageMatrix);
+    PsxSetFarColour(0, 0, 0);
+    UpdateGteMatrices();
+    battlePacketPointer = (PsxTexturedPacket *)DrawOdinSwordAfterimageModel((OdinSwordImageRequest *)odinSwordImageRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    if (!battlePaused) {
+        image->frame++;
     }
 }
 
-/* @draft 0x004A7B69 ff7 func_004A7B69 */
-S_0044246C_m50 *func_004A7B69(S_004A7B69_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws the faces of an after-image of the sword.
+ * HOW: The model holds the points, then four lists of faces: textured triangles, textured
+ *      quads, shaded triangles and shaded quads, of 16, 20, 20 and 24 bytes each. The corners
+ *      of the next face are read before the present one is drawn. A texture page stands before
+ *      the first list and the one of the request is added to it. With flag 0x20 no test is made
+ *      which side of a face is seen, with flag 8 the faces are blended, with flag 0x80 textured
+ *      faces take their grey from the model, and a fade level takes the colours to the far
+ *      colour. Without flag 0x80 the quads take the fade level as their grey, and the triangles
+ *      use a grey that is not set yet. The depth is read but not used, and all faces are built
+ *      in the same packet. The request can also shift the texture places and the palette. The
+ *      last three values that come in are not used.
+ * Entry: the request, a depth table, a shift and a packet.
+ * Exit: the packet. */
+/* @implements 0x004A7B69 ff7 DrawOdinSwordAfterimageModel */
+PsxShadedQuad *DrawOdinSwordAfterimageModel(OdinSwordImageRequest *request, int depthTable, int depthShift, int packetIn)
 {
-    int local_50i;
-    int local_4Cm;
-    S_004A7B69_m48 *local_48g;
-    int unused_44b;
-    S_004A7B69_m40 *local_40f;
-    int local_3C;
-    S_004A7B69_m38 *local_38f;
-    S_004A7B69_m34 *local_34;
-    int local_30e;
-    int local_2Ce;
-    S_004A7B69_m28 *local_28c;
-    int local_24p[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theTextureShift;
+    int theDepth;
+    PsxTexturedPacket *texturedQuad;
+    int notUsed;
+    PsxTexturedPacket *texturedTriangle;
+    int i;
+    OdinSwordImageFace *faceWords;
+    PsxShadedQuad *myShadedQuad;
+    int pointFlags;
+    int ownFacing;
+    PsxShadedQuad *shadedTriangle;
+    int theGrey[2];
+    int count;
+    TracedPoint *thisCornerC;
+    int modelBaseWord;
+    s16 thePageBits;
+    TracedPoint *cornerB;
+    int unusedNow;
+    ScratchCorners *cornerA;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_004A7B69_m38 *)(local_14n + *arg0->f00);
-    local_50i = arg0->f0E << 16 | arg0->f08;
-    local_40f = (S_004A7B69_m40 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = (local_38f->f00 & 0x19f) + arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3C = 0; local_3C < local_1Cc; local_3C++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ce = 1;
+    modelBaseWord = (int)request->model + 4;
+    faceWords = (OdinSwordImageFace *)(modelBaseWord + *request->model);
+    theTextureShift = request->paletteShift << 16 | request->textureShift;
+    texturedTriangle = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 2;
+    thePageBits = (faceWords->cornerA & 0x19f) + request->texturePage;
+    *(int *)&faceWords += 2;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + *(s16 *)((char *)faceWords + 16));
+        cornerB = (TracedPoint *)(modelBaseWord + *(s16 *)((char *)faceWords + 18));
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerA);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ce);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ce > 0) {
-                local_40f->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cm);
-                local_40f->f0C = local_38f->f08 + local_50i;
-                local_40f->f14 = *(s16 *)((char *)local_38f + 12) + local_50i;
-                local_40f->f1C = *(s16 *)((char *)local_38f + 14) + local_50i;
-                local_40f->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24p[0] = local_38f->f06 & 0xff;
-                    local_24p[0] = local_24p[0] << 16 | 0x24000000 | local_24p[0] * 256 | local_24p[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24p, arg0->f0A, (P_00A76A28 *)((int)local_40f + 4));
-                        *(u8 *)((char *)local_40f + 7) = 36;
+            if (ownFacing > 0) {
+                texturedTriangle->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                texturedTriangle->uv0 = faceWords->colourA + theTextureShift;
+                texturedTriangle->uv1 = *(s16 *)((char *)faceWords + 12) + theTextureShift;
+                texturedTriangle->uv2 = *(s16 *)((char *)faceWords + 14) + theTextureShift;
+                texturedTriangle->texturePage = thePageBits;
+                if (request->flags & 0x80) {
+                    theGrey[0] = faceWords->cornerD & 0xff;
+                    theGrey[0] = theGrey[0] << 16 | 0x24000000 | theGrey[0] * 256 | theGrey[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)theGrey, request->fade, (ColourBytes *)((int)texturedTriangle + 4));
+                        *(u8 *)((char *)texturedTriangle + 7) = 36;
                     } else {
-                        local_40f->f04 = local_24p[0];
+                        texturedTriangle->colour = theGrey[0];
                     }
                 } else {
-                    local_40f->f04 = local_24p[0] << 16 | 0x24000000 | local_24p[0] * 256 | local_24p[0];
+                    texturedTriangle->colour = theGrey[0] << 16 | 0x24000000 | theGrey[0] * 256 | theGrey[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_40f + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40f);
+                DrawPsxPrimitive((PsxPacket *)texturedTriangle);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&faceWords += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48g = (S_004A7B69_m48 *)local_40f;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3C = 0; local_3C < local_1Cc; local_3C++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ce = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    texturedQuad = texturedTriangle;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerA);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerB);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerC);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ce);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ce >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cm);
-                local_48g->f00 = 0x9000000;
-                local_48g->f0C = local_38f->f08 + local_50i;
-                local_48g->f14 = *(s16 *)((char *)local_38f + 12) + local_50i;
-                local_48g->f1C = *(s16 *)((char *)local_38f + 14) + local_50i;
-                local_48g->f24 = *(s16 *)((char *)local_38f + 16) + local_50i;
-                local_48g->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24p[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24p[0] = local_24p[0] << 16 | 0x2c000000 | local_24p[0] * 256 | local_24p[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24p, arg0->f0A, (P_00A76A28 *)((int)local_48g + 4));
-                        *(u8 *)((char *)local_48g + 7) = 44;
+            if (ownFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(modelBaseWord + faceWords->cornerD));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                texturedQuad->tag = 0x9000000;
+                texturedQuad->uv0 = faceWords->colourA + theTextureShift;
+                texturedQuad->uv1 = *(s16 *)((char *)faceWords + 12) + theTextureShift;
+                texturedQuad->uv2 = *(s16 *)((char *)faceWords + 14) + theTextureShift;
+                texturedQuad->uv3 = *(s16 *)((char *)faceWords + 16) + theTextureShift;
+                texturedQuad->texturePage = thePageBits;
+                if (request->flags & 0x80) {
+                    theGrey[0] = *(s16 *)((char *)faceWords + 18) & 0xff;
+                    theGrey[0] = theGrey[0] << 16 | 0x2c000000 | theGrey[0] * 256 | theGrey[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)theGrey, request->fade, (ColourBytes *)((int)texturedQuad + 4));
+                        *(u8 *)((char *)texturedQuad + 7) = 44;
                     } else {
-                        local_48g->f04 = local_24p[0];
+                        texturedQuad->colour = theGrey[0];
                     }
                 } else {
-                    local_24p[0] = arg0->f0A & 0xff;
-                    local_48g->f04 = local_24p[0] << 16 | 0x2c000000 | local_24p[0] * 256 | local_24p[0];
+                    theGrey[0] = request->fade & 0xff;
+                    texturedQuad->colour = theGrey[0] << 16 | 0x2c000000 | theGrey[0] * 256 | theGrey[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_48g + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48g);
+                DrawPsxPrimitive((PsxPacket *)texturedQuad);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&faceWords += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28c = (S_004A7B69_m28 *)local_48g;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3C = 0; local_3C < local_1Cc; local_3C++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ce = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    shadedTriangle = (PsxShadedQuad *)texturedQuad;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerA);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerB);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerC);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ce);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ce >= 0) {
-                local_28c->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cm);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28c + 4), (P_00A76A28 *)((int)local_28c + 12), (P_00A76A28 *)((int)local_28c + 20));
+            if (ownFacing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)faceWords + 8), (ColourBytes *)((int)faceWords + 12), (ColourBytes *)((int)faceWords + 16), request->fade, (ColourBytes *)((int)shadedTriangle + 4), (ColourBytes *)((int)shadedTriangle + 12), (ColourBytes *)((int)shadedTriangle + 20));
                 } else {
-                    local_28c->f04 = local_38f->f08;
-                    local_28c->f0C = local_38f->f0C;
-                    local_28c->f14 = local_38f->f10;
+                    shadedTriangle->colour0 = faceWords->colourA;
+                    shadedTriangle->colour1 = faceWords->colourB;
+                    shadedTriangle->colour2 = faceWords->colourC;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28c + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)shadedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28c);
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&faceWords += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_004A7B69_m34 *)local_28c;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3C = 0; local_3C < local_1Cc; local_3C++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ce = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    myShadedQuad = shadedTriangle;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerC);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerD);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerE);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ce);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ce >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cm);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 20), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (ownFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(modelBaseWord + faceWords->cornerD));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                myShadedQuad->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)faceWords + 8), (ColourBytes *)((int)faceWords + 12), (ColourBytes *)((int)faceWords + 16), request->fade, (ColourBytes *)((int)myShadedQuad + 4), (ColourBytes *)((int)myShadedQuad + 12), (ColourBytes *)((int)myShadedQuad + 20));
+                    PsxDpqColour((ColourBytes *)((int)faceWords + 20), request->fade, (ColourBytes *)((int)myShadedQuad + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    myShadedQuad->colour0 = faceWords->colourA;
+                    myShadedQuad->colour1 = faceWords->colourB;
+                    myShadedQuad->colour2 = faceWords->colourC;
+                    myShadedQuad->colour3 = *(int *)((char *)faceWords + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)myShadedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)myShadedQuad);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&faceWords += 24;
     }
-    return (S_0044246C_m50 *)local_34;
+    return myShadedQuad;
 }
 
-/* @draft 0x004A83A1 ff7 func_004A83A1 */
-void func_004A83A1(void)
+/* WHAT IT DOES: Builds the shining trail that the sword draws in a stroke.
+ * HOW: The two ends of the edge of the blade are taken in the scene in each of 9 frames. From
+ *      the second frame on, four edges are added between the last edge and the new one. An edge
+ *      that is mixed from two others is too short, so both ends are pushed outwards, the inner
+ *      one by what is missing of the full 1400 units and the outer one by twice as much; this
+ *      makes the trail round. A task is started for each piece between two edges.
+ * Entry: the task slot of the running effect (currentEffectTask); state counts the edges.
+ * Exit: nothing. */
+/* @implements 0x004A83A1 ff7 BuildOdinSwordTrail */
+void BuildOdinSwordTrail(void)
 {
-    S_004A83A1_m10 *local_10i;
-    int local_Cd;
-    int local_8e;
-    S_004A83A1_m4 *local_4i;
+    TargetSequenceTask *newTask;
+    int myShare;
+    int step;
+    EffectTask *task;
 
-    local_4i = (S_004A83A1_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AE0678 & 1)) {
-        D_00AE0678 |= 1;
-        D_00ADEC68 = (P_00ADEC68 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(odinSwordTrailWorkReady & 1)) {
+        odinSwordTrailWorkReady |= 1;
+        odinSwordTrailWork = GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        func_00429328(3, 18, (S_00663133_8 *)D_00BD7E08);
-        func_005D29A0((S_005D29A0_8 *)D_00AE0290, (S_00663133_8 *)D_00BD7E08, (S_00663133_8 *)((int)D_00ADEC68 + 72));
-        func_00663133((S_00663133_8 *)((int)D_00ADEC68 + 72));
-        func_006631C7((S_00660E0B_8 *)((int)D_00ADEC68 + 72));
-        func_0066298C((P_009E5084 *)D_007FA568, (P_00A21A58 *)((int)D_00ADEC68 + 40), (int *)((int)D_00ADEC68 + 104));
-        func_0066298C((P_009E5084 *)D_007FA570, (P_00A21A58 *)((int)D_00ADEC68 + 56), (int *)((int)D_00ADEC68 + 104));
-        if (local_4i->f00) {
-            *(Block8 *)D_00ADEC68 = *(Block8 *)((char *)D_00AE02C8 + (local_4i->f00 - 1) * 16);
-            *(Block8 *)((char *)D_00ADEC68 + 8) = *(Block8 *)((char *)D_00AE02C8 + (local_4i->f00 - 1) * 16 + 8);
-            for (local_8e = 1; local_8e <= 4; local_8e++) {
-                local_Cd = (local_8e << 12) / 4;
-                D_00ADEC68->f10 = D_00ADEC68->f28 * local_Cd + D_00ADEC68->f00 * (0x1000 - local_Cd) >> 12;
-                D_00ADEC68->f12 = D_00ADEC68->f2C * local_Cd + D_00ADEC68->f02 * (0x1000 - local_Cd) >> 12;
-                D_00ADEC68->f14 = D_00ADEC68->f30 * local_Cd + D_00ADEC68->f04 * (0x1000 - local_Cd) >> 12;
-                D_00ADEC68->f18 = D_00ADEC68->f38 * local_Cd + D_00ADEC68->f08 * (0x1000 - local_Cd) >> 12;
-                D_00ADEC68->f1A = D_00ADEC68->f3C * local_Cd + D_00ADEC68->f0A * (0x1000 - local_Cd) >> 12;
-                D_00ADEC68->f1C = D_00ADEC68->f40 * local_Cd + D_00ADEC68->f0C * (0x1000 - local_Cd) >> 12;
-                func_004A8874((S_004A8874_8 *)((int)D_00ADEC68 + 16), (S_004A8874_C *)((int)D_00ADEC68 + 24), 0x578, (S_004A8874_14 *)((int)D_00ADEC68 + 32));
-                D_00AE02C8[local_4i->f00].f00 = D_00ADEC68->f10 + D_00ADEC68->f20;
-                D_00AE02C8[local_4i->f00].f02 = D_00ADEC68->f12 + D_00ADEC68->f22;
-                D_00AE02C8[local_4i->f00].f04 = D_00ADEC68->f14 + D_00ADEC68->f24;
-                D_00AE02C8[local_4i->f00].f08 = D_00ADEC68->f18 + D_00ADEC68->f20 * 2;
-                D_00AE02C8[local_4i->f00].f0A = D_00ADEC68->f1A + D_00ADEC68->f22 * 2;
-                D_00AE02C8[local_4i->f00].f0C = D_00ADEC68->f1C + D_00ADEC68->f24 * 2;
-                local_10i = (S_004A83A1_m10 *)(func_005BEBC0((int)func_004A892B) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10i->f00 = local_8e + local_4i->f02 * 4 + (-1);
-                local_10i->f02 = 4 - local_8e;
-                local_10i->f18 = local_4i->f00 * 16 + (int)&D_00AE02C8[0].f00;
-                local_4i->f00++;
+        GetActorBoneMatrix(3, 18, (PsxTurnMatrix *)odinSwordHandMatrix);
+        MakeMatrixRelative((PsxTurnMatrix *)odinSwordViewMatrix, (PsxTurnMatrix *)odinSwordHandMatrix, (PsxTurnMatrix *)((int)odinSwordTrailWork + 72));
+        PsxSetRotMatrix((PsxTurnMatrix *)((int)odinSwordTrailWork + 72));
+        PsxSetTransMatrix((PsxMatrixNode *)((int)odinSwordTrailWork + 72));
+        PsxRotTrans((EffectScratchVector *)odinSwordTrailInner, (EffectScratchWork *)((int)odinSwordTrailWork + 40), (int *)((int)odinSwordTrailWork + 104));
+        PsxRotTrans((EffectScratchVector *)odinSwordTrailOuter, (EffectScratchWork *)((int)odinSwordTrailWork + 56), (int *)((int)odinSwordTrailWork + 104));
+        if (task->state) {
+            *(Block8 *)odinSwordTrailWork = *(Block8 *)((char *)odinSwordTrailEdges + (task->state - 1) * 16);
+            *(Block8 *)((char *)odinSwordTrailWork + 8) = *(Block8 *)((char *)odinSwordTrailEdges + (task->state - 1) * 16 + 8);
+            for (step = 1; step <= 4; step++) {
+                myShare = (step << 12) / 4;
+                odinSwordTrailWork->corner2X = odinSwordTrailWork->wideAX * myShare + odinSwordTrailWork->corner0X * (0x1000 - myShare) >> 12;
+                odinSwordTrailWork->corner2Y = odinSwordTrailWork->wideAY * myShare + odinSwordTrailWork->corner0Y * (0x1000 - myShare) >> 12;
+                odinSwordTrailWork->corner2Z = odinSwordTrailWork->wideAZ * myShare + odinSwordTrailWork->corner0Z * (0x1000 - myShare) >> 12;
+                odinSwordTrailWork->corner3X = odinSwordTrailWork->wideBX * myShare + odinSwordTrailWork->corner1X * (0x1000 - myShare) >> 12;
+                odinSwordTrailWork->corner3Y = odinSwordTrailWork->wideBY * myShare + odinSwordTrailWork->corner1Y * (0x1000 - myShare) >> 12;
+                odinSwordTrailWork->corner3Z = odinSwordTrailWork->wideBZ * myShare + odinSwordTrailWork->corner1Z * (0x1000 - myShare) >> 12;
+                PushOdinSwordTrailEdge((PsxShortVector *)((int)odinSwordTrailWork + 16), (ScratchCorners *)((int)odinSwordTrailWork + 24), 0x578, (ScratchCorners *)((int)odinSwordTrailWork + 32));
+                odinSwordTrailEdges[task->state].innerX = odinSwordTrailWork->corner2X + odinSwordTrailWork->centerX;
+                odinSwordTrailEdges[task->state].innerY = odinSwordTrailWork->corner2Y + odinSwordTrailWork->centerY;
+                odinSwordTrailEdges[task->state].innerZ = odinSwordTrailWork->corner2Z + odinSwordTrailWork->centerZ;
+                odinSwordTrailEdges[task->state].outerX = odinSwordTrailWork->corner3X + odinSwordTrailWork->centerX * 2;
+                odinSwordTrailEdges[task->state].outerY = odinSwordTrailWork->corner3Y + odinSwordTrailWork->centerY * 2;
+                odinSwordTrailEdges[task->state].outerZ = odinSwordTrailWork->corner3Z + odinSwordTrailWork->centerZ * 2;
+                newTask = (TargetSequenceTask *)&effectTasks[StartEffectTask((int)DrawOdinSwordTrailPiece)];
+                newTask->target = step + task->frame * 4 + (-1);
+                newTask->frame = 4 - step;
+                newTask->texture = (DrawingList *)(task->state * 16 + (int)&odinSwordTrailEdges[0].innerX);
+                task->state++;
             }
         } else {
-            D_00AE02C8[local_4i->f00].f00 = D_00ADEC68->f28;
-            D_00AE02C8[local_4i->f00].f02 = D_00ADEC68->f2C;
-            D_00AE02C8[local_4i->f00].f04 = D_00ADEC68->f30;
-            D_00AE02C8[local_4i->f00].f08 = D_00ADEC68->f38;
-            D_00AE02C8[local_4i->f00].f0A = D_00ADEC68->f3C;
-            D_00AE02C8[local_4i->f00].f0C = D_00ADEC68->f40;
-            local_4i->f00++;
+            odinSwordTrailEdges[task->state].innerX = odinSwordTrailWork->wideAX;
+            odinSwordTrailEdges[task->state].innerY = odinSwordTrailWork->wideAY;
+            odinSwordTrailEdges[task->state].innerZ = odinSwordTrailWork->wideAZ;
+            odinSwordTrailEdges[task->state].outerX = odinSwordTrailWork->wideBX;
+            odinSwordTrailEdges[task->state].outerY = odinSwordTrailWork->wideBY;
+            odinSwordTrailEdges[task->state].outerZ = odinSwordTrailWork->wideBZ;
+            task->state++;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 9) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame >= 9) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004A8874 ff7 func_004A8874 */
-void func_004A8874(S_004A8874_8 *arg0, S_004A8874_C *arg1, int arg2, S_004A8874_14 *arg3)
+/* WHAT IT DOES: Works out how much an edge of the trail is too short to be the full blade.
+ * HOW: Goes from the inner point through the outer one for the length that is given, and takes
+ *      the way from the outer point to the point reached. An edge between two others is too
+ *      short because it is mixed along straight lines.
+ * Entry: the inner point, the outer point, the full length and the place for the answer.
+ * Exit: nothing; the way is set. */
+/* @implements 0x004A8874 ff7 PushOdinSwordTrailEdge */
+void PushOdinSwordTrailEdge(PsxShortVector *innerPoint, ScratchCorners *outerPoint, int length, ScratchCorners *pushOut)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int unused_4m;
+    int directionX;
+    int directionY;
+    int wayZ;
+    int unused;
 
-    local_10i = arg1->f00 - arg0->f00;
-    local_Cd = arg1->f02 - arg0->f02;
-    local_8e = arg1->f04 - arg0->f04;
-    func_00663370((P_00A21A58 *)(int)&local_10i, (P_00A21A58 *)(int)&local_10i);
-    arg3->f00 = arg0->f00 + (local_10i * arg2 >> 12) - arg1->f00;
-    arg3->f02 = arg0->f02 + (local_Cd * arg2 >> 12) - arg1->f02;
-    arg3->f04 = arg0->f04 + (local_8e * arg2 >> 12) - arg1->f04;
+    directionX = outerPoint->corner0X - innerPoint->x;
+    directionY = outerPoint->corner0Y - innerPoint->y;
+    wayZ = outerPoint->corner0Z - innerPoint->z;
+    PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+    pushOut->corner0X = innerPoint->x + (directionX * length >> 12) - outerPoint->corner0X;
+    pushOut->corner0Y = innerPoint->y + (directionY * length >> 12) - outerPoint->corner0Y;
+    pushOut->corner0Z = innerPoint->z + (wayZ * length >> 12) - outerPoint->corner0Z;
 }
 
-/* @draft 0x004A892B ff7 func_004A892B */
-void func_004A892B(void)
+/* WHAT IT DOES: Draws one piece of the trail of the sword.
+ * HOW: The piece is a quad between two edges. Its age goes up by 4 per frame, because a frame
+ *      of the sword has four pieces; the colours of its two sides go to the far colour by the
+ *      age, over 36 steps. When 36 steps of the stroke have passed the trail stays as it is for
+ *      24 more and then ends.
+ * Entry: the task slot of the running effect (currentEffectTask); target is the number of the
+ *        piece, texture the address of its edge.
+ * Exit: nothing. */
+/* @implements 0x004A892B ff7 DrawOdinSwordTrailPiece */
+void DrawOdinSwordTrailPiece(void)
 {
-    P_00824EA0 *local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    S_004A892B_m14 *local_14b;
-    int local_10;
-    S_004A892B_mC *local_Ci;
-    int local_8h;
-    int local_4i;
+    DrawingList *depth;
+    int fadedColour;
+    int fadeB;
+    int fadeAHeld;
+    PsxShadedQuad *quad;
+    int flags;
+    TargetSequenceTask *oneTask;
+    int oneSteps;
+    int interpolation;
 
-    local_Ci = (S_004A892B_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8h = local_Ci->f02 + local_Ci->f00;
-    if (local_8h < 36) {
-        if (local_Ci->f02 >= 36) {
-            local_Ci->f00 = 0xffff;
+    oneTask = (TargetSequenceTask *)&effectTasks[currentEffectTask];
+    oneSteps = oneTask->frame + oneTask->target;
+    if (oneSteps < 36) {
+        if (oneTask->frame >= 36) {
+            oneTask->target = 0xffff;
             return;
         }
-        local_18e = (local_Ci->f02 + 1 << 12) / 36;
-        local_1Cj = (local_Ci->f02 << 12) / 36;
+        fadeAHeld = (oneTask->frame + 1 << 12) / 36;
+        fadeB = (oneTask->frame << 12) / 36;
     } else {
-        local_8h -= 36;
-        if (local_8h < 24) {
-            local_18e = (local_Ci->f02 - local_8h + 1 << 12) / 36;
-            local_1Cj = (local_Ci->f02 - local_8h << 12) / 36;
+        oneSteps -= 36;
+        if (oneSteps < 24) {
+            fadeAHeld = (oneTask->frame - oneSteps + 1 << 12) / 36;
+            fadeB = (oneTask->frame - oneSteps << 12) / 36;
         } else {
-            local_Ci->f00 = 0xffff;
+            oneTask->target = 0xffff;
             return;
         }
     }
-    func_00663133((S_00663133_8 *)D_00AE0290);
-    func_006631C7((S_00660E0B_8 *)D_00AE0290);
-    func_00666D40();
-    local_14b = (S_004A892B_m14 *)func_00666D07();
-    local_24k = func_0066767F((P_00A2AB88 *)((int)local_Ci->f18 - 16), (S_006672BF_C *)((int)local_Ci->f18 - 8), local_Ci->f18, (S_006672BF_14 *)((int)local_Ci->f18 + 8), (int)&local_4i, (int *)(int)&local_10);
-    if (!(local_10 & 0x60000)) {
-        local_14b->f00 = 0x8000000;
-        func_0066BCF7((S_0066BCF7_8 *)D_007FA560, local_18e, (P_00A76A28 *)(int)&local_20i);
-        local_14b->f0C = local_20i | 0x3a000000;
-        local_14b->f04 = local_14b->f0C;
-        func_0066BCF7((S_0066BCF7_8 *)D_007FA560, local_1Cj, (P_00A76A28 *)(int)&local_20i);
-        local_14b->f1C = local_20i;
-        local_14b->f14 = local_20i;
-        func_00669EEE((S_00669EEE_m64 *)local_14b);
-        D_00BEC990 = (S_0044246C_m50 *)local_14b;
+    PsxSetRotMatrix((PsxTurnMatrix *)odinSwordViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)odinSwordViewMatrix);
+    UpdateGteMatrices();
+    quad = GetPrimitiveBuffer();
+    depth = PsxRotAverage4((QuadCorners *)((int)oneTask->texture - 16), (SmokeEffectTask *)((int)oneTask->texture - 8), (TrailEdge *)oneTask->texture, (SmokeEffectTask *)((int)oneTask->texture + 8), (int)&interpolation, &flags);
+    if (!(flags & 0x60000)) {
+        quad->tag = 0x8000000;
+        PsxDpqColour((ColourBytes *)odinSwordTrailColour, fadeAHeld, (ColourBytes *)&fadedColour);
+        quad->colour1 = fadedColour | 0x3a000000;
+        quad->colour0 = quad->colour1;
+        PsxDpqColour((ColourBytes *)odinSwordTrailColour, fadeB, (ColourBytes *)&fadedColour);
+        quad->colour3 = fadedColour;
+        quad->colour2 = fadedColour;
+        DrawPsxPrimitive((PsxPacket *)quad);
+        battlePacketPointer = (PsxTexturedPacket *)quad;
     }
-    if (!D_00DB2454) {
-        local_Ci->f02 += 4;
+    if (!battlePaused) {
+        oneTask->frame += 4;
     }
 }
 
-/* @draft 0x004A8AF6 ff7 func_004A8AF6 */
-void func_004A8AF6(void)
+/* WHAT IT DOES: Runs the summon Odin with the sword frame by frame: night with a moon, Odin on
+ *      a rock, three strokes, and then each target is cut.
+ * HOW: In frames 0 to 9 the stage goes black and is then hidden. Frame 10 starts the sky and
+ *      the moon, 85 the rock and the mist, and at 170 the battle stage comes back and gets
+ *      light in 35 frames. Each of the three strokes, at 223, 238 and 253, whitens the stage
+ *      for a moment and holds the animation of the targets for 6 frames. At 259 the stage goes
+ *      half dark and the cuts begin; they take 15 frames for each target. 15 frames after the
+ *      last one the picture of the target is freed, and the sounds with it. A test of a
+ *      constant 0 keeps code that would show that picture in a corner of the screen.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A8AF6 ff7 RunOdinSwordScene */
+void RunOdinSwordScene(void)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28g;
-    int local_24d;
-    int local_20e;
-    int local_1Cf;
-    int local_18p;
-    S_004A8AF6_m14 *local_14a;
-    int unused_10i[2];
-    S_004A8AF6_m8 *local_8h;
-    int local_4i;
+    int rectHeight;
+    int textureVUsed;
+    int pictureYValue;
+    int pictureXNow;
+    int thisTextureU;
+    int rectDepth;
+    int myPictureColour;
+    int rectWidth;
+    EffectTask *part;
+    int unused[2];
+    EffectTask *mainTaskHere;
+    int frames;
 
-    local_8h = (S_004A8AF6_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00ADF1C0 & 1)) {
-        D_00ADF1C0 |= 1;
-        D_00AE0514 = func_00660AC0(0);
+    mainTaskHere = &effectTasks[currentEffectTask];
+    if (!(odinSwordSceneWorkReady & 1)) {
+        odinSwordSceneWorkReady |= 1;
+        odinSwordSceneWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00AE0688, (S_00660E0B_8 *)D_00AE0290);
-    if (D_00DB2454) {
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, odinSwordSceneMatrix, (PsxMatrixNode *)odinSwordViewMatrix);
+    if (battlePaused) {
     } else {
         if (0) {
-            local_28g = D_00AE06BC % 512;
-            D_00AE06BC++;
-            local_2Cl = 0;
-            local_18p = 256;
-            local_34k = 256;
-            local_20e = 0;
-            local_24d = 0;
-            local_30 = 0;
-            local_1Cf = -1;
-            if (func_00429924(D_007FA520)) {
-                func_00669D29(local_28g, local_2Cl, local_18p, local_34k, local_20e, local_24d, local_30, 0x3f800000, local_1Cf, 0, func_00429924(D_007FA520));
+            pictureXNow = odinSwordTestCount % 512;
+            odinSwordTestCount++;
+            pictureYValue = 0;
+            rectWidth = 256;
+            rectHeight = 256;
+            rectDepth = 0;
+            thisTextureU = 0;
+            textureVUsed = 0;
+            myPictureColour = -1;
+            if (GetEffectTexture(odinSwordPictureSlot)) {
+                AddFlatTexturedRect(pictureXNow, pictureYValue, rectWidth, rectHeight, rectDepth, thisTextureU, textureVUsed, 0x3f800000, myPictureColour, 0, GetEffectTexture(odinSwordPictureSlot));
             }
         }
-        local_4i = local_8h->f02;
-        if (local_4i < 10) {
-            if (!local_4i) {
-                D_00BF7578 = 0;
-                D_00BF7579 = 0;
-                D_00BF757A = 0;
-                func_005BFBD5(0x1000, 10);
+        frames = mainTaskHere->frame;
+        if (frames < 10) {
+            if (!frames) {
+                stageColourRed = 0;
+                stageColourGreen = 0;
+                stageColourBlue = 0;
+                FadeStageBrightness(0x1000, 10);
             }
-            if (local_4i == 9) {
-                D_00BEE214 |= 0xf;
+            if (frames == 9) {
+                stageHideFlags |= 0xf;
             }
         } else {
-            local_4i -= 10;
-            if (local_4i < 50) {
-                if (!local_4i) {
-                    local_14a = (S_004A8AF6_m14 *)(func_005BEBC0((int)func_004A908A) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_14a->f04 = 0;
-                    local_14a->f06 = 0;
-                    local_14a->f08 = 0xec78;
-                    local_14a = (S_004A8AF6_m14 *)(func_005BEBC0((int)func_004A939F) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_14a->f04 = 0;
-                    local_14a->f06 = 0;
-                    local_14a->f08 = 0xec78;
+            frames -= 10;
+            if (frames < 50) {
+                if (!frames) {
+                    part = &effectTasks[StartEffectTask((int)DrawOdinSwordSky)];
+                    part->x = 0;
+                    part->y = 0;
+                    part->z = 0xec78;
+                    part = &effectTasks[StartEffectTask((int)DrawOdinSwordMoon)];
+                    part->x = 0;
+                    part->y = 0;
+                    part->z = 0xec78;
                 }
-                if (!local_4i) {
-                    func_005BFF63(34, 64, 0);
+                if (!frames) {
+                    PlayEffectSound(34, 64, 0);
                 }
             } else {
-                local_4i -= 50;
-                if (local_4i < 25) {
+                frames -= 50;
+                if (frames < 25) {
                 } else {
-                    local_4i -= 25;
-                    if (local_4i < 40) {
-                        if (!local_4i) {
-                            local_14a = (S_004A8AF6_m14 *)(func_005BEBC0((int)func_004A94AF) * 32 + (int)&D_00BECDC8[0].f00);
-                            local_14a = (S_004A8AF6_m14 *)(func_005BEBC0((int)func_004A9597) * 32 + (int)&D_00BECDC8[0].f00);
-                            local_14a->f04 = 0;
-                            local_14a->f06 = 0xffba;
-                            local_14a->f08 = 0xfc78;
+                    frames -= 25;
+                    if (frames < 40) {
+                        if (!frames) {
+                            part = &effectTasks[StartEffectTask((int)DrawOdinSwordRock)];
+                            part = &effectTasks[StartEffectTask((int)DrawOdinSwordMist)];
+                            part->x = 0;
+                            part->y = 0xffba;
+                            part->z = 0xfc78;
                         }
                     } else {
-                        local_4i -= 40;
-                        if (local_4i < 20) {
+                        frames -= 40;
+                        if (frames < 20) {
                         } else {
-                            local_4i -= 20;
-                            if (local_4i < 25) {
-                                if (!local_4i) {
-                                    func_005BFF63(34, 64, 1);
+                            frames -= 20;
+                            if (frames < 25) {
+                                if (!frames) {
+                                    PlayEffectSound(34, 64, 1);
                                 }
                             } else {
-                                local_4i -= 25;
-                                if (local_4i < 35) {
-                                    if (!local_4i) {
-                                        D_00BEE214 &= 0xf0;
-                                        func_005BFBD5(0, 35);
+                                frames -= 25;
+                                if (frames < 35) {
+                                    if (!frames) {
+                                        stageHideFlags &= 0xf0;
+                                        FadeStageBrightness(0, 35);
                                     }
                                 } else {
-                                    local_4i -= 35;
-                                    if (local_4i < 25) {
-                                        if (local_4i == 18) {
-                                            func_005BEBC0((int)func_004AAA1F);
-                                            func_004AA9CA();
+                                    frames -= 35;
+                                    if (frames < 25) {
+                                        if (frames == 18) {
+                                            StartEffectTask((int)FlashOdinSwordStage);
+                                            ToggleOdinSwordTargetsHeld();
                                         }
-                                        if (local_4i == 24) {
-                                            func_004AA9CA();
+                                        if (frames == 24) {
+                                            ToggleOdinSwordTargetsHeld();
                                         }
-                                        if (local_4i == 10) {
-                                            func_005BFF63(34, 64, 2);
-                                            func_0073BF7B(569, 0);
-                                            func_0073BF7B(570, 0);
-                                            func_0073BF7B(571, 0);
+                                        if (frames == 10) {
+                                            PlayEffectSound(34, 64, 2);
+                                            UnloadSoundEffect(569, 0);
+                                            UnloadSoundEffect(570, 0);
+                                            UnloadSoundEffect(571, 0);
                                         }
                                     } else {
-                                        local_4i -= 25;
-                                        if (local_4i < 15) {
-                                            if (local_4i == 8) {
-                                                func_005BEBC0((int)func_004AAA1F);
-                                                func_004AA9CA();
+                                        frames -= 25;
+                                        if (frames < 15) {
+                                            if (frames == 8) {
+                                                StartEffectTask((int)FlashOdinSwordStage);
+                                                ToggleOdinSwordTargetsHeld();
                                             }
-                                            if (local_4i == 14) {
-                                                func_004AA9CA();
+                                            if (frames == 14) {
+                                                ToggleOdinSwordTargetsHeld();
                                             }
-                                            if (!local_4i) {
-                                                func_005BFF63(34, 64, 2);
-                                                func_0073BF7B(572, 1);
-                                                func_0073BF7B(573, 1);
-                                                func_0073BF7B(574, 1);
+                                            if (!frames) {
+                                                PlayEffectSound(34, 64, 2);
+                                                UnloadSoundEffect(572, 1);
+                                                UnloadSoundEffect(573, 1);
+                                                UnloadSoundEffect(574, 1);
                                             }
                                         } else {
-                                            local_4i -= 15;
-                                            if (local_4i < 15) {
-                                                if (local_4i == 8) {
-                                                    func_005BEBC0((int)func_004AAA1F);
-                                                    func_004AA9CA();
+                                            frames -= 15;
+                                            if (frames < 15) {
+                                                if (frames == 8) {
+                                                    StartEffectTask((int)FlashOdinSwordStage);
+                                                    ToggleOdinSwordTargetsHeld();
                                                 }
-                                                if (local_4i == 14) {
-                                                    D_00BF7578 = 0;
-                                                    D_00BF7579 = 0;
-                                                    D_00BF757A = 0;
-                                                    D_00BF757C = 0x800;
-                                                    local_14a = (S_004A8AF6_m14 *)(func_005BEBC0((int)func_004A9878) * 32 + (int)&D_00BECDC8[0].f00);
-                                                    local_14a->f00 = 0;
-                                                    func_004AA9CA();
+                                                if (frames == 14) {
+                                                    stageColourRed = 0;
+                                                    stageColourGreen = 0;
+                                                    stageColourBlue = 0;
+                                                    stageFadeLevel = 0x800;
+                                                    part = &effectTasks[StartEffectTask((int)CutOdinSwordTargets)];
+                                                    part->state = 0;
+                                                    ToggleOdinSwordTargetsHeld();
                                                 }
-                                                if (!local_4i) {
-                                                    func_005BFF63(34, 64, 2);
-                                                    func_0073BF7B(583, 2);
-                                                    func_0073BF7B(584, 2);
-                                                    func_0073BF7B(585, 2);
+                                                if (!frames) {
+                                                    PlayEffectSound(34, 64, 2);
+                                                    UnloadSoundEffect(583, 2);
+                                                    UnloadSoundEffect(584, 2);
+                                                    UnloadSoundEffect(585, 2);
                                                 }
                                             } else {
-                                                local_4i -= 15;
-                                                if (local_4i < 0) {
+                                                frames -= 15;
+                                                if (frames < 0) {
                                                 } else {
-                                                    local_4i = local_4i;
-                                                    if (local_4i < D_00AE02C4) {
-                                                        if (local_4i == D_00AE02C4 - 1) {
-                                                            D_00BF757C = 0;
+                                                    frames = frames;
+                                                    if (frames < odinSwordCutFrames) {
+                                                        if (frames == odinSwordCutFrames - 1) {
+                                                            stageFadeLevel = 0;
                                                         }
                                                     } else {
-                                                        local_4i -= D_00AE02C4;
-                                                        if (local_4i < 15) {
-                                                            if (!local_4i) {
-                                                                func_005BFF63(34, 64, 4);
+                                                        frames -= odinSwordCutFrames;
+                                                        if (frames < 15) {
+                                                            if (!frames) {
+                                                                PlayEffectSound(34, 64, 4);
                                                             }
                                                         } else {
-                                                            local_8h->f00 = 0xffff;
-                                                            if (D_007FA520 >= 0) {
-                                                                func_00429868(D_007FA520);
-                                                                D_007FA520 = -1;
+                                                            mainTaskHere->state = 0xffff;
+                                                            if (odinSwordPictureSlot >= 0) {
+                                                                ReleaseEffectTexture(odinSwordPictureSlot);
+                                                                odinSwordPictureSlot = -1;
                                                             }
-                                                            func_0073BF7B(419, 15);
-                                                            func_0073BF7B(586, 4);
-                                                            func_0073BF7B(587, 4);
-                                                            func_0073BF7B(588, 4);
+                                                            UnloadSoundEffect(419, 15);
+                                                            UnloadSoundEffect(586, 4);
+                                                            UnloadSoundEffect(587, 4);
+                                                            UnloadSoundEffect(588, 4);
                                                         }
                                                     }
                                                 }
@@ -1263,608 +1398,688 @@ void func_004A8AF6(void)
                 }
             }
         }
-        local_8h->f02++;
+        mainTaskHere->frame++;
     }
 }
 
-/* @draft 0x004A908A ff7 func_004A908A */
-void func_004A908A(void)
+/* WHAT IT DOES: Draws the night sky behind Odin.
+ * HOW: The sprite is drawn three times side by side, 0x1000 apart, and slides 16 units per
+ *      frame. It gets light in 10 frames and stays for 125; then it is put at another place for
+ *      the 25 frames in which Odin is seen on the rock from near. It has a depth far behind
+ *      everything.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A908A ff7 DrawOdinSwordSky */
+void DrawOdinSwordSky(void)
 {
-    int local_14i;
-    S_00660E0B_8 *local_10d;
-    int local_Cf;
-    S_004A908A_m8 *local_8f;
-    int local_4i;
+    int spriteFlags;
+    PsxMatrixNode *matrix;
+    int share;
+    EffectTask *sky;
+    int frames;
 
-    local_8f = (S_004A908A_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FA4B8 = func_00688985(1, D_00AE0680);
-    D_007FA4BC = func_00688945(1, D_00AE0680);
-    local_14i = 0x10000;
-    func_0066BF0E(local_14i, (S_00428FFC_mC *)D_007FA4BC);
-    if (!local_8f->f02) {
-        D_007FA4C8 = 0x400;
+    sky = &effectTasks[currentEffectTask];
+    odinSwordSkyAnimation = GetSecondOfSet(1, odinSwordDrawings);
+    odinSwordSkyTexture = GetSpriteOfSet(1, odinSwordDrawings);
+    spriteFlags = 0x10000;
+    SetSpriteDrawFlags(spriteFlags, (int)odinSwordSkyTexture);
+    if (!sky->frame) {
+        odinSwordSkySlide = 0x400;
     }
-    local_4i = local_8f->f02;
-    if (local_4i < 10) {
-        local_Cf = (local_4i << 12) / 10;
-        D_007FA4C2 = local_Cf * 128 >> 12;
-        D_007FA4C1 = D_007FA4C2;
-        *(u8 *)&D_007FA4C0 = D_007FA4C1;
+    frames = sky->frame;
+    if (frames < 10) {
+        share = (frames << 12) / 10;
+        odinSwordSkyBlue = share * 128 >> 12;
+        odinSwordSkyGreen = odinSwordSkyBlue;
+        *(u8 *)&odinSwordSkyRed = odinSwordSkyGreen;
     } else {
-        local_4i -= 10;
-        if (local_4i < 125) {
-            local_Cf = (local_4i << 12) / 125;
-            D_007FA4C0 = 0x2e808080;
+        frames -= 10;
+        if (frames < 125) {
+            share = (frames << 12) / 125;
+            odinSwordSkyRed = 0x2e808080;
         } else {
-            local_4i -= 125;
-            if (local_4i < 25) {
-                if (!local_4i) {
-                    local_8f->f04 = 0;
-                    local_8f->f06 = 0xecdc;
-                    local_8f->f08 = 0xe1f4;
+            frames -= 125;
+            if (frames < 25) {
+                if (!frames) {
+                    sky->x = 0;
+                    sky->y = 0xecdc;
+                    sky->z = 0xe1f4;
                 }
             } else {
-                local_8f->f00 = 0xffff;
+                sky->state = 0xffff;
                 return;
             }
         }
     }
-    local_10d = func_004A92C4((P_009E5084 *)((int)local_8f + 4), 0x2000, 0);
-    local_10d->f12 += D_007FA4C8;
-    func_006631C7(local_10d);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FA4B8, D_00BD27D8 + 0x4068, 0, D_00BEC990);
-    local_10d->f12 -= 0x1000;
-    func_006631C7(local_10d);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FA4B8, D_00BD27D8 + 0x4068, 0, D_00BEC990);
-    local_10d->f12 += 0x2000;
-    func_006631C7(local_10d);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FA4B8, D_00BD27D8 + 0x4068, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8f->f02++;
-        D_007FA4C8 -= 16;
+    matrix = (PsxMatrixNode *)PlaceOdinSwordBillboard((EffectScratchVector *)((int)sky + 4), 0x2000, 0);
+    matrix->transX += odinSwordSkySlide;
+    PsxSetTransMatrix(matrix);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordSkyAnimation, battleOrderingTable + 0x4068, 0, battlePacketPointer);
+    matrix->transX -= 0x1000;
+    PsxSetTransMatrix(matrix);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordSkyAnimation, battleOrderingTable + 0x4068, 0, battlePacketPointer);
+    matrix->transX += 0x2000;
+    PsxSetTransMatrix(matrix);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordSkyAnimation, battleOrderingTable + 0x4068, 0, battlePacketPointer);
+    if (!battlePaused) {
+        sky->frame++;
+        odinSwordSkySlide -= 16;
     }
 }
 
-/* @draft 0x004A92C4 ff7 func_004A92C4 */
-S_00660E0B_8 *func_004A92C4(P_009E5084 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Sets the matrix for a picture that faces the camera at a point of the scene.
+ * HOW: The size goes into the diagonal, the point is carried to the camera, and it is moved
+ *      along the line from the camera when a shift is given.
+ * Entry: the point, the size and the shift along the line of sight.
+ * Exit: the matrix; it is also set for the next points. */
+/* @implements 0x004A92C4 ff7 PlaceOdinSwordBillboard */
+PsxTurnMatrix *PlaceOdinSwordBillboard(EffectScratchVector *place, s16 size, int depthShift)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int spare;
+    int projectionFlags;
 
-    D_00ADEC58 = arg1;
-    D_00ADEC50 = D_00ADEC58;
-    D_00ADEC48 = D_00ADEC50;
-    func_00663133((S_00663133_8 *)D_00AE0290);
-    func_006631C7((S_00660E0B_8 *)D_00AE0290);
-    func_0066298C(arg0, (P_00A21A58 *)&D_00ADEC5A, (int *)(int)&local_4i);
-    if (arg2) {
-        func_00663370((P_00A21A58 *)&D_00ADEC5A, (P_00A21A58 *)(int)&local_14i);
-        D_00ADEC5A += local_14i * arg2 >> 12;
-        D_00ADEC5E += local_10d * arg2 >> 12;
-        D_00ADEC62 += local_Cf * arg2 >> 12;
+    odinSwordBillboardSizeZ = size;
+    odinSwordBillboardSizeY = odinSwordBillboardSizeZ;
+    odinSwordBillboardMatrix = odinSwordBillboardSizeY;
+    PsxSetRotMatrix((PsxTurnMatrix *)odinSwordViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)odinSwordViewMatrix);
+    PsxRotTrans(place, (EffectScratchWork *)&odinSwordBillboardX, &projectionFlags);
+    if (depthShift) {
+        PsxVectorNormal((EffectScratchWork *)&odinSwordBillboardX, (EffectScratchWork *)&directionX);
+        odinSwordBillboardX += directionX * depthShift >> 12;
+        odinSwordBillboardY += directionY * depthShift >> 12;
+        odinSwordBillboardZ += myDirectionZ * depthShift >> 12;
     }
-    func_00663133((S_00663133_8 *)&D_00ADEC48);
-    func_006631C7((S_00660E0B_8 *)&D_00ADEC48);
-    return (S_00660E0B_8 *)&D_00ADEC48;
+    PsxSetRotMatrix((PsxTurnMatrix *)&odinSwordBillboardMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&odinSwordBillboardMatrix);
+    return (PsxTurnMatrix *)&odinSwordBillboardMatrix;
 }
 
-/* @draft 0x004A939F ff7 func_004A939F */
-void func_004A939F(void)
+/* WHAT IT DOES: Draws the moon in the night sky.
+ * HOW: It stands still for 135 frames, then at another place for 25 more, like the sky. It lies
+ *      just before the sky.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A939F ff7 DrawOdinSwordMoon */
+void DrawOdinSwordMoon(void)
 {
-    int local_Cb;
-    S_004A939F_m8 *local_8;
-    int local_4i;
+    int drawFlags;
+    EffectTask *moon;
+    int frames;
 
-    local_8 = (S_004A939F_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FA4D0 = func_00688985(2, D_00AE0680);
-    D_007FA4D4 = func_00688945(2, D_00AE0680);
-    local_Cb = 0x10000;
-    func_0066BF0E(local_Cb, (S_00428FFC_mC *)D_007FA4D4);
-    local_4i = local_8->f02;
-    if (local_4i < 135) {
+    moon = &effectTasks[currentEffectTask];
+    odinSwordMoonAnimation = GetSecondOfSet(2, odinSwordDrawings);
+    odinSwordMoonTexture = GetSpriteOfSet(2, odinSwordDrawings);
+    drawFlags = 0x10000;
+    SetSpriteDrawFlags(drawFlags, (int)odinSwordMoonTexture);
+    frames = moon->frame;
+    if (frames < 135) {
     } else {
-        local_4i -= 135;
-        if (local_4i < 25) {
-            if (!local_4i) {
-                local_8->f04 = 0;
-                local_8->f06 = 0xecdc;
-                local_8->f08 = 0xe1f4;
+        frames -= 135;
+        if (frames < 25) {
+            if (!frames) {
+                moon->x = 0;
+                moon->y = 0xecdc;
+                moon->z = 0xe1f4;
             }
         } else {
-            local_8->f00 = 0xffff;
+            moon->state = 0xffff;
             return;
         }
     }
-    func_004A92C4((P_009E5084 *)((int)local_8 + 4), 0x2000, 0);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FA4D0, D_00BD27D8 + 0x406c, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    PlaceOdinSwordBillboard((EffectScratchVector *)((int)moon + 4), 0x2000, 0);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordMoonAnimation, battleOrderingTable + 0x406c, 0, battlePacketPointer);
+    if (!battlePaused) {
+        moon->frame++;
     }
 }
 
-/* @draft 0x004A94AF ff7 func_004A94AF */
-void func_004A94AF(void)
+/* WHAT IT DOES: Draws the rock on which Odin stands.
+ * HOW: It stands for 60 frames at a fixed place of the scene.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A94AF ff7 DrawOdinSwordRock */
+void DrawOdinSwordRock(void)
 {
-    S_004A94AF_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004A94AF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AE02C0 & 1)) {
-        D_00AE02C0 |= 1;
-        D_00AE0664 = func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(odinSwordRockWorkReady & 1)) {
+        odinSwordRockWorkReady |= 1;
+        odinSwordRockWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_007FA4E0 = func_00688905(0, D_00AE0680);
-    func_00661945((S_005D2B8F_C *)D_00AE0290, D_007FA4F0, (S_00660E0B_8 *)D_00AE0664);
-    func_00663133((S_00663133_8 *)D_00AE0664);
-    func_006631C7((S_00660E0B_8 *)D_00AE0664);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007FA4E0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 60) {
-            local_4i->f00 = 0xffff;
+    odinSwordRockModel = GetDrawingOfSet(0, odinSwordDrawings);
+    PsxCompMatrix((PsxMatrix *)odinSwordViewMatrix, odinSwordRockMatrix, (PsxMatrixNode *)odinSwordRockWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)odinSwordRockWork);
+    PsxSetTransMatrix((PsxMatrixNode *)odinSwordRockWork);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&odinSwordRockModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 60) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004A9597 ff7 func_004A9597 */
-void func_004A9597(void)
+/* WHAT IT DOES: Draws the mist that drifts before the camera.
+ * HOW: It is black for 35 frames, gets light in 10 and stays for 15. The sprite is drawn three
+ *      times side by side, 0x800 apart, and slides 8 units per frame; after 0x800 it starts
+ *      again.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004A9597 ff7 DrawOdinSwordMist */
+void DrawOdinSwordMist(void)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    S_004A9597_m8 *local_8f;
-    int local_4i;
+    int spriteFlags;
+    int theProgress;
+    int middleX;
+    EffectTask *task;
+    int frames;
 
-    local_8f = (S_004A9597_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FA510 = func_00688985(3, D_00AE0680);
-    D_007FA514 = func_00688945(3, D_00AE0680);
-    local_14i = 0x8000;
-    func_0066BF0E(local_14i, (S_00428FFC_mC *)D_007FA514);
-    local_4i = local_8f->f02;
-    if (local_4i < 35) {
-        *(int *)&D_007FA518 = 0x2e000000;
+    task = &effectTasks[currentEffectTask];
+    odinSwordMistAnimation = GetSecondOfSet(3, odinSwordDrawings);
+    odinSwordMistTexture = GetSpriteOfSet(3, odinSwordDrawings);
+    spriteFlags = 0x8000;
+    SetSpriteDrawFlags(spriteFlags, (int)odinSwordMistTexture);
+    frames = task->frame;
+    if (frames < 35) {
+        *(int *)&odinSwordMistRed = 0x2e000000;
     } else {
-        local_4i -= 35;
-        if (local_4i < 10) {
-            local_10d = (local_4i << 12) / 10;
-            D_007FA518 = local_10d * 64 >> 12;
-            D_007FA519 = local_10d * 64 >> 12;
-            D_007FA51A = local_10d * 64 >> 12;
+        frames -= 35;
+        if (frames < 10) {
+            theProgress = (frames << 12) / 10;
+            odinSwordMistRed = theProgress * 64 >> 12;
+            odinSwordMistGreen = theProgress * 64 >> 12;
+            odinSwordMistBlue = theProgress * 64 >> 12;
         } else {
-            local_4i -= 10;
-            if (local_4i < 15) {
-                D_007FA518 = 64;
-                D_007FA519 = 64;
-                D_007FA51A = 64;
+            frames -= 10;
+            if (frames < 15) {
+                odinSwordMistRed = 64;
+                odinSwordMistGreen = 64;
+                odinSwordMistBlue = 64;
             } else {
-                local_8f->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    func_004A97D9((P_009E5084 *)((int)local_8f + 4), 0, (S_004A97D9_10 *)&D_00AE0268);
-    func_00663133((S_00663133_8 *)&D_00AE0268);
-    local_Cf = D_00AE027A;
-    D_00AE027A = local_Cf + D_00ADF230;
-    func_006631C7((S_00660E0B_8 *)&D_00AE0268);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FA510, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    D_00AE027A += 0x800;
-    func_006631C7((S_00660E0B_8 *)&D_00AE0268);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FA510, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    D_00AE027A += 0x800;
-    func_006631C7((S_00660E0B_8 *)&D_00AE0268);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FA510, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8f->f02++;
-        D_00ADF230 += 8;
-        if (D_00ADF230 >= -0x400) {
-            D_00ADF230 -= 0x800;
+    PlaceOdinSwordMist((EffectScratchVector *)((int)task + 4), 0, (PsxTurnMatrix *)&odinSwordMistMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&odinSwordMistMatrix);
+    middleX = odinSwordMistX;
+    odinSwordMistX = middleX + odinSwordMistSlide;
+    PsxSetTransMatrix((PsxMatrixNode *)&odinSwordMistMatrix);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordMistAnimation, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    odinSwordMistX += 0x800;
+    PsxSetTransMatrix((PsxMatrixNode *)&odinSwordMistMatrix);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordMistAnimation, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    odinSwordMistX += 0x800;
+    PsxSetTransMatrix((PsxMatrixNode *)&odinSwordMistMatrix);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&odinSwordMistAnimation, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        odinSwordMistSlide += 8;
+        if (odinSwordMistSlide >= -0x400) {
+            odinSwordMistSlide -= 0x800;
         }
     }
 }
 
-/* @draft 0x004A97D9 ff7 func_004A97D9 */
-S_004A97D9_10 *func_004A97D9(P_009E5084 *arg0, int arg1, S_004A97D9_10 *arg2)
+/* WHAT IT DOES: Puts the place of a picture into a matrix whose size is set already.
+ * HOW: The point is carried to the camera, and it is moved along the line from the camera when
+ *      a shift is given.
+ * Entry: the point, the shift along the line of sight and the matrix.
+ * Exit: the matrix. */
+/* @implements 0x004A97D9 ff7 PlaceOdinSwordMist */
+PsxTurnMatrix *PlaceOdinSwordMist(EffectScratchVector *place, int depthShift, PsxTurnMatrix *matrix)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int spare;
+    int projectionFlags;
 
-    func_00663133((S_00663133_8 *)D_00AE0290);
-    func_006631C7((S_00660E0B_8 *)D_00AE0290);
-    func_0066298C(arg0, (P_00A21A58 *)((int)arg2 + 18), (int *)(int)&local_4i);
-    if (arg1) {
-        func_00663370((P_00A21A58 *)((int)arg2 + 18), (P_00A21A58 *)(int)&local_14i);
-        arg2->f12 += local_14i * arg1 >> 12;
-        arg2->f16 += local_10d * arg1 >> 12;
-        arg2->f1A += local_Cf * arg1 >> 12;
+    PsxSetRotMatrix((PsxTurnMatrix *)odinSwordViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)odinSwordViewMatrix);
+    PsxRotTrans(place, (EffectScratchWork *)((int)matrix + 18), &projectionFlags);
+    if (depthShift) {
+        PsxVectorNormal((EffectScratchWork *)((int)matrix + 18), (EffectScratchWork *)&directionX);
+        matrix->transX += directionX * depthShift >> 12;
+        matrix->transY += directionY * depthShift >> 12;
+        matrix->transZ += myDirectionZ * depthShift >> 12;
     }
-    return arg2;
+    return matrix;
 }
 
-/* @draft 0x004A9878 ff7 func_004A9878 */
-void func_004A9878(void)
+/* WHAT IT DOES: Shows the targets one after the other, 15 frames each, and cuts those in two
+ *      that the attack hits.
+ * HOW: At the first of the 15 frames the next target of the mask is found. When it is hit, the
+ *      word of its display flags is saved, its shadow is taken away and the sound of the cut is
+ *      played; otherwise the battle is told of it at once. The camera looks at its middle from
+ *      a random direction before it, 20 times the size of its body away. In the third frame
+ *      after that the picture of the cut is started for a target that is hit. A test of a
+ *      constant 0 keeps a second, unused direction in the code.
+ * Entry: the task slot of the running effect (currentEffectTask); state is the number of the
+ *        target.
+ * Exit: nothing; cameraEye and cameraTarget are set. */
+/* @implements 0x004A9878 ff7 CutOdinSwordTargets */
+void CutOdinSwordTargets(void)
 {
-    int local_Cb;
-    s16 *local_8;
-    S_004A9878_m4 *local_4i;
+    int tilt;
+    s16 *cutState;
+    EffectTask *task;
 
-    local_4i = (S_004A9878_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00ADF228 & 1)) {
-        D_00ADF228 |= 1;
-        D_00ADF0F8 = (P_00BADF18 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(odinSwordEyeWorkReady & 1)) {
+        odinSwordEyeWorkReady |= 1;
+        odinSwordEyeWork = (PointWork *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    if (!(local_4i->f02 % 15)) {
-        while (!(D_00AE0260 & 1 << local_4i->f00)) {
-            local_4i->f00++;
+    if (!(task->frame % 15)) {
+        while (!(odinSwordTargetMask & 1 << task->state)) {
+            task->state++;
         }
-        if (D_00BEE73C & 1 << local_4i->f00) {
-            D_00AE0508[local_4i->f00] = D_00BD2828[local_4i->f00].f25;
-            D_00BD2828[local_4i->f00].f25 |= 0x10;
-            func_005BFF63(32, 64, 419);
+        if (hitTargetMask & 1 << task->state) {
+            odinSwordSavedFlags[task->state] = battleActorStates[task->state].displayFlags;
+            battleActorStates[task->state].displayFlags |= 0x10;
+            PlayEffectSound(32, 64, 419);
         } else {
-            func_005C00C8(local_4i->f00);
+            ShowTargetHit(task->state);
         }
-        func_005D2D70(local_4i->f00, D_00BD2828[local_4i->f00].f2B, (P_00BADF18 *)&D_00ADF100);
+        GetActorBonePosition(task->state, battleActorStates[task->state].centerPart, (PointWork *)&odinSwordTargetX);
         if (0) {
-            local_Cb = 512;
+            tilt = 512;
         } else {
-            local_Cb = rand() % 0x400 - 512;
+            tilt = rand() % 0x400 - 512;
         }
-        D_00ADF0F8->f00 = local_Cb;
-        D_00ADF0F8->f02 = 0x400;
-        D_00ADF0F8->f04 = -(rand() & 0x7ff);
-        func_00662598((P_009E5084 *)D_00ADF0F8, (S_005D2B8F_C *)((int)D_00ADF0F8 + 8));
-        D_00ADF0F8->f00 = D_00BD2828[local_4i->f00].f12 * 20;
-        D_00ADF0F8->f02 = 0;
-        D_00ADF0F8->f04 = 0;
-        func_006617FF((S_005D2B8F_C *)((int)D_00ADF0F8 + 8), (P_009E5084 *)D_00ADF0F8, D_00ADF0F8);
-        *(s16 *)&D_00AE0670 = D_00ADF0F8->f00 + *(s16 *)&D_00ADF100;
-        D_00AE0672 = D_00ADF0F8->f02 + D_00ADF102;
-        *(s16 *)&D_00AE0674 = D_00ADF0F8->f04 + *(s16 *)&D_00ADF104;
-    } else if (local_4i->f02 % 15 == 3) {
-        if (D_00BEE73C & 1 << local_4i->f00) {
-            local_8 = (s16 *)(func_005BEBC0((int)func_004A9BA2) * 32 + (int)&D_00BECDC8[0].f00);
-            *local_8 = local_4i->f00;
-            local_4i->f00++;
+        odinSwordEyeWork->x = tilt;
+        odinSwordEyeWork->y = 0x400;
+        odinSwordEyeWork->z = -(rand() & 0x7ff);
+        PsxRotMatrixYXZ((EffectScratchVector *)odinSwordEyeWork, (PsxMatrix *)((int)odinSwordEyeWork + 8));
+        odinSwordEyeWork->x = battleActorStates[task->state].bodyRadius * 20;
+        odinSwordEyeWork->y = 0;
+        odinSwordEyeWork->z = 0;
+        PsxApplyMatrixSV((PsxMatrix *)((int)odinSwordEyeWork + 8), (EffectScratchVector *)odinSwordEyeWork, odinSwordEyeWork);
+        *(s16 *)&odinSwordEyeX = odinSwordEyeWork->x + *(s16 *)&odinSwordTargetX;
+        odinSwordEyeY = odinSwordEyeWork->y + odinSwordTargetY;
+        *(s16 *)&odinSwordEyeZ = odinSwordEyeWork->z + *(s16 *)&odinSwordTargetZ;
+    } else if (task->frame % 15 == 3) {
+        if (hitTargetMask & 1 << task->state) {
+            cutState = (s16 *)(StartEffectTask((int)DrawOdinSwordCutTarget) * 32 + (int)&effectTasks[0].state);
+            *cutState = task->state;
+            task->state++;
         } else {
-            local_4i->f00++;
+            task->state++;
         }
     }
-    *(int *)&D_00BE3808 = D_00AE0670;
-    *(int *)&D_00BE380C = D_00AE0674;
-    *(int *)&D_00BEC850 = D_00ADF100;
-    *(int *)&D_00BEC854 = D_00ADF104;
-    local_4i->f02++;
-    if (local_4i->f02 >= D_00AE02C4) {
-        local_4i->f00 = 0xffff;
+    *(int *)&cameraEyeX = odinSwordEyeX;
+    *(int *)&cameraEyeZ = odinSwordEyeZ;
+    *(int *)&cameraTargetX = odinSwordTargetX;
+    *(int *)&cameraTargetZ = odinSwordTargetZ;
+    task->frame++;
+    if (task->frame >= odinSwordCutFrames) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x004A9BA2 ff7 func_004A9BA2 */
-void func_004A9BA2(void)
+/* WHAT IT DOES: Draws a target that is cut in two halves which slide apart.
+ * HOW: In the first frame a picture of the target is asked for, the target gets its old display
+ *      flags back, its special look is ended and the screen goes dark. Then the screen gets
+ *      light in 3 frames and the two halves of the picture are drawn, the upper one going to
+ *      the right and the lower one to the left, 8 pixels per frame and a little less each time.
+ *      The line of the cut has a slope of 0. After 8 frames the task ends. A colour is made
+ *      darker in the last two frames, but the packets do not use it.
+ * Entry: the task slot of the running effect (currentEffectTask); state is the target.
+ * Exit: nothing. */
+/* @implements 0x004A9BA2 ff7 DrawOdinSwordCutTarget */
+void DrawOdinSwordCutTarget(void)
 {
-    int unused_18a[4];
-    S_004A9BA2_m8 *local_8;
-    int local_4i;
+    int curUnused[4];
+    EffectTask *task;
+    int frames;
 
-    local_8 = (S_004A9BA2_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AE0250 & 1)) {
-        D_00AE0250 |= 1;
-        D_00AE0240 = func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(odinSwordCutWorkReady & 1)) {
+        odinSwordCutWorkReady |= 1;
+        odinSwordCutWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    local_4i = local_8->f02;
-    if (!local_4i) {
-        if (D_0099E20C != 2) {
-            D_007FA528 = D_0099C3FC;
-            D_007FA52A = D_0099C400;
-            D_007FA52E = 128;
-            D_007FA52C = D_007FA52E;
+    frames = task->frame;
+    if (!frames) {
+        if (battleResolutionMode != 2) {
+            odinSwordPictureX = battleViewX;
+            odinSwordPictureY = battleViewY;
+            odinSwordPictureHeight = 128;
+            odinSwordPictureWidth = odinSwordPictureHeight;
         } else {
-            D_007FA528 = D_0099C3FC;
-            D_007FA52A = D_0099C400;
-            D_007FA52E = 256;
-            D_007FA52C = D_007FA52E;
+            odinSwordPictureX = battleViewX;
+            odinSwordPictureY = battleViewY;
+            odinSwordPictureHeight = 256;
+            odinSwordPictureWidth = odinSwordPictureHeight;
         }
-        if (!D_00DB2454) {
-            func_004A9F41(local_8->f00, (S_004A9F41_C *)&D_007FA528, (S_004A9F41_10 *)((int)local_8 + 4));
-            D_00BD2828[local_8->f00].f25 = D_00AE0508[local_8->f00];
-            func_0042E189(local_8->f00);
-            D_00AE0668 = 0;
-            func_004AA486((S_004AA486_8 *)((int)local_8 + 4), D_00AE0668);
-            D_00AE0630 = 0;
-            D_00AE02B4 = 0;
-            D_00AE0238 = 8;
-            D_00AE0264 = 0x2c808080;
-            D_00AE0288 = 64;
-            D_00AE0288 |= D_00AE0288 << 16 | D_00AE0288 * 256;
-            func_005BFAB7(1);
+        if (!battlePaused) {
+            CopyOdinSwordTarget(task->state, (PsxShortVector *)&odinSwordPictureX, (ScratchCorners *)((int)task + 4));
+            battleActorStates[task->state].displayFlags = odinSwordSavedFlags[task->state];
+            EndActorSpecialLook(task->state);
+            odinSwordCutSlope = 0;
+            InitOdinSwordCutHalves((OdinSwordCutPlace *)((int)task + 4), odinSwordCutSlope);
+            odinSwordUpperOffset = 0;
+            odinSwordLowerOffset = 0;
+            odinSwordCutSpeed = 8;
+            odinSwordCutColour = 0x2c808080;
+            odinSwordCutColourStep = 64;
+            odinSwordCutColourStep |= odinSwordCutColourStep << 16 | odinSwordCutColourStep * 256;
+            FadeScreenToWhite(1);
         }
-    } else if (local_4i < 1) {
+    } else if (frames < 1) {
     } else {
-        local_4i--;
-        if (local_4i < 6) {
-            if (!local_4i) {
-                func_005BFBAC(3);
+        frames--;
+        if (frames < 6) {
+            if (!frames) {
+                FadeScreenFromWhite(3);
             }
-            D_00AE0630 += D_00AE0238;
-            D_00AE02B4 -= D_00AE0238;
-            D_00AE0238 = D_00AE0238 * 0xff0 >> 12;
-            func_004AA87D(D_00AE0630, D_00AE0668, D_00AE06B8, 0);
-            func_004AA87D(D_00AE02B4, D_00AE0668, D_00AE06B8, 1);
+            odinSwordUpperOffset += odinSwordCutSpeed;
+            odinSwordLowerOffset -= odinSwordCutSpeed;
+            odinSwordCutSpeed = odinSwordCutSpeed * 0xff0 >> 12;
+            MoveOdinSwordCutHalf(odinSwordUpperOffset, odinSwordCutSlope, odinSwordCutSet, 0);
+            MoveOdinSwordCutHalf(odinSwordLowerOffset, odinSwordCutSlope, odinSwordCutSet, 1);
         } else {
-            local_4i -= 6;
-            if (local_4i < 2) {
-                D_00AE0630 += D_00AE0238;
-                D_00AE02B4 -= D_00AE0238;
-                D_00AE0238 = D_00AE0238 * 0xff0 >> 12;
-                D_00AE0264 -= D_00AE0288;
-                func_004AA87D(D_00AE0630, D_00AE0668, D_00AE06B8, 0);
-                func_004AA87D(D_00AE02B4, D_00AE0668, D_00AE06B8, 1);
+            frames -= 6;
+            if (frames < 2) {
+                odinSwordUpperOffset += odinSwordCutSpeed;
+                odinSwordLowerOffset -= odinSwordCutSpeed;
+                odinSwordCutSpeed = odinSwordCutSpeed * 0xff0 >> 12;
+                odinSwordCutColour -= odinSwordCutColourStep;
+                MoveOdinSwordCutHalf(odinSwordUpperOffset, odinSwordCutSlope, odinSwordCutSet, 0);
+                MoveOdinSwordCutHalf(odinSwordLowerOffset, odinSwordCutSlope, odinSwordCutSet, 1);
             } else {
-                local_8->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
-        func_00666D6A(11, 4, func_00429924(D_007FA520));
-        func_00666D6A(11, 1, func_00429924(D_007FA520));
-        ((int (*)(int, int))func_006669F7)(*(int *)&D_00AE0244, *(int *)&D_00AE023C);
-        func_00669EEE((S_00669EEE_m64 *)(D_00AE06B8 * 80 + (int)&D_00ADF120[0].f00));
-        ((int (*)(int, int))func_006669F7)(*(int *)&D_00AE0244, *(int *)&D_00AE023C);
-        func_00669EEE((S_00669EEE_m64 *)(D_00AE06B8 * 80 + (int)D_00ADF148));
+        SetPrimitiveSprite(11, 4, (int)GetEffectTexture(odinSwordPictureSlot));
+        SetPrimitiveSprite(11, 1, (int)GetEffectTexture(odinSwordPictureSlot));
+        ((int (*)(int, int))SetPrimitiveDepth)(*(int *)&odinSwordCutDepth, *(int *)&odinSwordCutInverseW);
+        DrawPsxPrimitive((PsxPacket *)&odinSwordCutQuads[odinSwordCutSet]);
+        ((int (*)(int, int))SetPrimitiveDepth)(*(int *)&odinSwordCutDepth, *(int *)&odinSwordCutInverseW);
+        DrawPsxPrimitive((PsxPacket *)(odinSwordCutSet * 80 + (int)odinSwordLowerQuad));
     }
-    if (!D_00DB2454) {
-        local_8->f02++;
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004A9F41 ff7 func_004A9F41 */
-void func_004A9F41(int arg0, S_004A9F41_C *arg1, S_004A9F41_10 *arg2)
+/* WHAT IT DOES: Asks for a picture of one target as it stands now, to be cut in two.
+ * HOW: Frees the picture of the target before. The middle of the target is carried to the
+ *      screen, and its depth is kept for the drawing. The request asks for the model of the
+ *      actor in its present pose, 128 pixels square round that point, or 256 pixels square in
+ *      the high mode. The viewport depends on the screen mode; mode 1 has edges of 160 and 120.
+ *      The matrix of the actor is written first and then replaced by the saved view matrix. The
+ *      numbers for the line 37 or 74 and for the height 166 or 332 are set and not used.
+ * Entry: the actor, the rectangle with the size, and the place for the point on the screen.
+ * Exit: nothing; the number of the picture is kept, -1 when there is none. */
+/* @implements 0x004A9F41 ff7 CopyOdinSwordTarget */
+void CopyOdinSwordTarget(int actor, PsxShortVector *area, ScratchCorners *screenPlace)
 {
-    int unused_50d[8];
-    int local_30;
-    int local_2Cl;
-    int local_28f;
-    int local_24d;
-    int local_20e;
-    int local_1Ce;
-    int local_18c;
-    S_00428FFC_mC *local_14a;
-    S_004A9F41_m10 *local_10n;
-    S_00663133_8 *local_Cj;
-    int local_8h;
-    int local_4i;
+    int spare[8];
+    int topLine;
+    int fullHeightKept;
+    int screenCentre;
+    int screenWidth;
+    int edgeYUsed;
+    int pictureHeightHere;
+    int marginX;
+    int theDrawResources;
+    PictureCopyRequest *picture;
+    PsxTurnMatrix *partMatrix;
+    int flags;
+    int interpolation;
 
-    if (D_007FA520 >= 0) {
-        func_00429868(D_007FA520);
-        D_007FA520 = -1;
+    if (odinSwordPictureSlot >= 0) {
+        ReleaseEffectTexture(odinSwordPictureSlot);
+        odinSwordPictureSlot = -1;
     }
-    func_00429328(arg0, 0, (S_00663133_8 *)((int)D_00BD299C + arg0 * 0x1aec + D_00BD2828[arg0].f2B * 52));
-    local_Cj = (S_00663133_8 *)((int)D_00BD299C + arg0 * 0x1aec + D_00BD2828[arg0].f2B * 52);
-    func_00663133(local_Cj);
-    func_006631C7((S_00660E0B_8 *)local_Cj);
-    func_00666D40();
-    arg2->f04 = func_00662D3E((P_009E5084 *)D_00AE06B0, arg2, (P_00A21A58 *)(int)&local_4i, (int *)(int)&local_8h);
-    D_00AE0244 = func_00660AE7();
-    D_00AE023C = func_00660AF4();
-    if (D_0099F688 && *(int *)D_0099F688) {
-        local_14a = (S_00428FFC_mC *)*(int *)D_0099F688;
-        local_10n = func_0042989E();
-        if (local_10n) {
-            local_10n->f00 = 2;
-            local_10n->f08 = D_00BD2828[arg0].fBA0;
-            local_10n->f0C = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)D_00BD2828[arg0].fBA8 + 12) + D_00BD2828[arg0].fBA4 * 4);
-            local_10n->f10 = (S_0042F358_m94 *)*(int *)((char *)D_00BD2828[arg0].fBA8 + 4);
-            func_006612A9(local_Cj, (S_006612A9_C *)((int)local_10n + 136));
-            local_10n->fC8 = 1;
-            local_10n->fCC = 12;
-            local_10n->fD0 = 1;
-            local_10n->fD0 = 4;
-            switch (D_0099E20C) {
+    GetActorBoneMatrix(actor, 0, (PsxTurnMatrix *)((int)actorBoneRotations + actor * 0x1aec + battleActorStates[actor].centerPart * 52));
+    partMatrix = (PsxTurnMatrix *)((int)actorBoneRotations + actor * 0x1aec + battleActorStates[actor].centerPart * 52);
+    PsxSetRotMatrix(partMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)partMatrix);
+    UpdateGteMatrices();
+    screenPlace->corner0Z = PsxRotTransPersKeepDepth((EffectScratchVector *)odinSwordMiddleOffset, screenPlace, (EffectScratchWork *)&interpolation, &flags);
+    odinSwordCutDepth = PsxGetLastDepth();
+    odinSwordCutInverseW = PsxGetLastInverseW();
+    if (battleResources && *(int *)battleResources) {
+        theDrawResources = *(int *)battleResources;
+        picture = TakeEffectTexture();
+        if (picture) {
+            picture->source = 2;
+            picture->animationFrame = battleActorStates[actor].animationFrame;
+            picture->animation = *(int *)((char *)*(int *)((char *)battleActorStates[actor].model + 12) + battleActorStates[actor].animationIndex * 4);
+            picture->skeleton = *(int *)((char *)battleActorStates[actor].model + 4);
+            PsxMatrixToTransposedFloat(partMatrix, (Matrix4 *)((int)picture + 136));
+            picture->colourKeyOn = 1;
+            picture->textureKind = 12;
+            picture->blendKind = 1;
+            picture->blendKind = 4;
+            switch (battleResolutionMode) {
             case 0:
-                local_28f = 0;
-                local_30 = 37;
-                local_18c = 0;
-                local_20e = 0;
-                local_24d = 320;
-                local_2Cl = 240;
-                local_1Ce = 166;
+                screenCentre = 0;
+                topLine = 37;
+                marginX = 0;
+                edgeYUsed = 0;
+                screenWidth = 320;
+                fullHeightKept = 240;
+                pictureHeightHere = 166;
                 break;
             case 1:
-                local_28f = 0;
-                local_30 = 37;
-                local_18c = 160;
-                local_20e = 120;
-                local_24d = 320;
-                local_2Cl = 240;
-                local_1Ce = 166;
+                screenCentre = 0;
+                topLine = 37;
+                marginX = 160;
+                edgeYUsed = 120;
+                screenWidth = 320;
+                fullHeightKept = 240;
+                pictureHeightHere = 166;
                 break;
             case 2:
-                local_28f = 0;
-                local_30 = 74;
-                local_18c = 0;
-                local_20e = 0;
-                local_24d = 640;
-                local_2Cl = 480;
-                local_1Ce = 332;
+                screenCentre = 0;
+                topLine = 74;
+                marginX = 0;
+                edgeYUsed = 0;
+                screenWidth = 640;
+                fullHeightKept = 480;
+                pictureHeightHere = 332;
             }
-            local_10n->fDC = arg1->f00;
-            local_10n->fE0 = arg1->f02;
-            local_10n->fE4 = arg1->f04;
-            local_10n->fE8 = arg1->f06;
-            local_10n->fF4 = local_18c;
-            local_10n->fF8 = local_20e;
-            local_10n->fEC = local_28f;
-            if (D_0099E20C == 2) {
-                local_10n->fFC = local_24d;
-                local_10n->f100 = local_2Cl;
-                local_10n->f104 = 0;
-                local_10n->fEC = local_28f;
-                local_10n->fF0 = 0;
-                local_10n->fDC = arg2->f00 - 128;
-                local_10n->fE0 = arg2->f02 - 128;
-                *(Block64 *)((char *)local_10n + 136) = *(Block64 *)((char *)D_00BD362C + arg0 * 6892);
-                *(Block116 *)((char *)local_10n + 20) = *(Block116 *)((char *)D_00ADEC70 + arg0 * 116);
-                local_10n->f80 = 0;
-                local_10n->f84 = 0;
-            } else if (D_0099E20C == 1) {
-                local_10n->fFC = local_24d;
-                local_10n->f100 = local_2Cl;
-                local_10n->f104 = 0;
-                local_10n->fEC = local_28f;
-                local_10n->fF0 = 0;
-                local_10n->fDC = arg2->f00 - 64;
-                local_10n->fE0 = arg2->f02 - 64;
-                *(Block64 *)((char *)local_10n + 136) = *(Block64 *)((char *)D_00BD362C + arg0 * 6892);
-                *(Block116 *)((char *)local_10n + 20) = *(Block116 *)((char *)D_00ADEC70 + arg0 * 116);
-                local_10n->f80 = 0;
-                local_10n->f84 = 0;
+            picture->left = area->x;
+            picture->top = area->y;
+            picture->width = area->z;
+            picture->height = area->height;
+            picture->viewportX = marginX;
+            picture->viewportY = edgeYUsed;
+            picture->centreX = screenCentre;
+            if (battleResolutionMode == 2) {
+                picture->viewportWidth = screenWidth;
+                picture->viewportHeight = fullHeightKept;
+                picture->projectionHeight = 0;
+                picture->centreX = screenCentre;
+                picture->centreY = 0;
+                picture->left = screenPlace->corner0X - 128;
+                picture->top = screenPlace->corner0Y - 128;
+                *(Block64 *)((char *)picture + 136) = *(Block64 *)((char *)actorViewMatrices + actor * 6892);
+                *(Block116 *)((char *)picture + 20) = *(Block116 *)((char *)savedActorModelStates + actor * 116);
+                picture->bonePlacesOut = 0;
+                picture->boneMatricesOut = 0;
+            } else if (battleResolutionMode == 1) {
+                picture->viewportWidth = screenWidth;
+                picture->viewportHeight = fullHeightKept;
+                picture->projectionHeight = 0;
+                picture->centreX = screenCentre;
+                picture->centreY = 0;
+                picture->left = screenPlace->corner0X - 64;
+                picture->top = screenPlace->corner0Y - 64;
+                *(Block64 *)((char *)picture + 136) = *(Block64 *)((char *)actorViewMatrices + actor * 6892);
+                *(Block116 *)((char *)picture + 20) = *(Block116 *)((char *)savedActorModelStates + actor * 116);
+                picture->bonePlacesOut = 0;
+                picture->boneMatricesOut = 0;
             } else {
-                local_10n->fFC = local_24d;
-                local_10n->f100 = local_2Cl;
-                local_10n->f104 = 0;
-                local_10n->fEC = local_28f;
-                local_10n->fF0 = 0;
-                local_10n->fDC = arg2->f00 - 64;
-                local_10n->fE0 = arg2->f02 - 64;
-                *(Block64 *)((char *)local_10n + 136) = *(Block64 *)((char *)D_00BD362C + arg0 * 6892);
-                *(Block116 *)((char *)local_10n + 20) = *(Block116 *)((char *)D_00ADEC70 + arg0 * 116);
-                local_10n->f80 = 0;
-                local_10n->f84 = 0;
+                picture->viewportWidth = screenWidth;
+                picture->viewportHeight = fullHeightKept;
+                picture->projectionHeight = 0;
+                picture->centreX = screenCentre;
+                picture->centreY = 0;
+                picture->left = screenPlace->corner0X - 64;
+                picture->top = screenPlace->corner0Y - 64;
+                *(Block64 *)((char *)picture + 136) = *(Block64 *)((char *)actorViewMatrices + actor * 6892);
+                *(Block116 *)((char *)picture + 20) = *(Block116 *)((char *)savedActorModelStates + actor * 116);
+                picture->bonePlacesOut = 0;
+                picture->boneMatricesOut = 0;
             }
-            local_10n->f10C = 1;
-            local_10n->f110 = 1;
-            D_007FA520 = local_10n->f114;
+            picture->stepX = 1;
+            picture->stepY = 1;
+            odinSwordPictureSlot = picture->slot;
         }
     }
 }
 
-/* @draft 0x004AA486 ff7 func_004AA486 */
-void func_004AA486(S_004AA486_8 *arg0, int arg1)
+/* WHAT IT DOES: Prepares the two quads that show the halves of a cut target.
+ * HOW: Both use the picture of the target; the upper one ends and the lower one begins at the
+ *      line of the cut, which goes through the middle with the slope that is given. The texture
+ *      places are halved unless the battle is in its high mode, because the picture is half as
+ *      large. The corners on the screen are kept in a list of their own.
+ * Entry: the place of the target on the screen and the slope.
+ * Exit: nothing; the packets and the corners are set. */
+/* @implements 0x004AA486 ff7 InitOdinSwordCutHalves */
+void InitOdinSwordCutHalves(OdinSwordCutPlace *screenPlace, int slope)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int j;
+    int set;
+    int farHalf;
+    int nearHalf;
 
-    for (local_Cd = 0; local_Cd < 1; local_Cd++) {
-        for (local_10i = 0; local_10i < 2; local_10i++) {
-            *(int *)((char *)D_00ADF120 + local_Cd * 80 + local_10i * 40) = 0x9000000;
-            *(int *)((char *)D_00ADF120 + local_Cd * 80 + local_10i * 40 + 4) = 0x2c808080;
-            *(s16 *)((char *)D_00ADF120 + local_Cd * 80 + local_10i * 40 + 22) = 300;
-            *(u8 *)((char *)D_00ADF120 + local_Cd * 80 + local_10i * 40 + 28) = 0;
-            *(u8 *)((char *)D_00ADF120 + local_Cd * 80 + local_10i * 40 + 12) = 0;
-            *(u8 *)((char *)D_00ADF120 + local_Cd * 80 + local_10i * 40 + 36) = 255;
-            *(u8 *)((char *)D_00ADF120 + local_Cd * 80 + local_10i * 40 + 20) = 255;
-            if (D_0099E20C != 2) {
-                *(u8 *)((char *)D_00ADF120 + local_Cd * 80 + local_10i * 40 + 12) >>= 1;
-                *(u8 *)((char *)D_00ADF120 + local_Cd * 80 + local_10i * 40 + 20) >>= 1;
-                *(u8 *)((char *)D_00ADF120 + local_Cd * 80 + local_10i * 40 + 28) >>= 1;
-                *(u8 *)((char *)D_00ADF120 + local_Cd * 80 + local_10i * 40 + 36) >>= 1;
+    for (set = 0; set < 1; set++) {
+        for (j = 0; j < 2; j++) {
+            *(int *)((char *)odinSwordCutQuads + set * 80 + j * 40) = 0x9000000;
+            *(int *)((char *)odinSwordCutQuads + set * 80 + j * 40 + 4) = 0x2c808080;
+            *(s16 *)((char *)odinSwordCutQuads + set * 80 + j * 40 + 22) = 300;
+            *(u8 *)((char *)odinSwordCutQuads + set * 80 + j * 40 + 28) = 0;
+            *(u8 *)((char *)odinSwordCutQuads + set * 80 + j * 40 + 12) = 0;
+            *(u8 *)((char *)odinSwordCutQuads + set * 80 + j * 40 + 36) = 255;
+            *(u8 *)((char *)odinSwordCutQuads + set * 80 + j * 40 + 20) = 255;
+            if (battleResolutionMode != 2) {
+                *(u8 *)((char *)odinSwordCutQuads + set * 80 + j * 40 + 12) >>= 1;
+                *(u8 *)((char *)odinSwordCutQuads + set * 80 + j * 40 + 20) >>= 1;
+                *(u8 *)((char *)odinSwordCutQuads + set * 80 + j * 40 + 28) >>= 1;
+                *(u8 *)((char *)odinSwordCutQuads + set * 80 + j * 40 + 36) >>= 1;
             }
         }
-        D_00ADF120[local_Cd].f15 = 0;
-        D_00ADF120[local_Cd].f0D = 0;
-        D_00ADF120[local_Cd].f35 = (arg1 * -128 >> 12) + 128;
-        D_00ADF120[local_Cd].f1D = D_00ADF120[local_Cd].f35;
-        D_00ADF120[local_Cd].f3D = (arg1 * 127 >> 12) + 128;
-        D_00ADF120[local_Cd].f25 = D_00ADF120[local_Cd].f3D;
-        D_00ADF120[local_Cd].f4D = 255;
-        D_00ADF120[local_Cd].f45 = 255;
-        if (D_0099E20C != 2) {
-            D_00ADF120[local_Cd].f1D >>= 1;
-            D_00ADF120[local_Cd].f35 >>= 1;
-            D_00ADF120[local_Cd].f25 >>= 1;
-            D_00ADF120[local_Cd].f3D >>= 1;
-            D_00ADF120[local_Cd].f45 >>= 1;
-            D_00ADF120[local_Cd].f4D >>= 1;
+        odinSwordCutQuads[set].upperV1 = 0;
+        odinSwordCutQuads[set].upperV0 = 0;
+        odinSwordCutQuads[set].lowerV0 = (slope * -128 >> 12) + 128;
+        odinSwordCutQuads[set].upperV2 = odinSwordCutQuads[set].lowerV0;
+        odinSwordCutQuads[set].lowerV1 = (slope * 127 >> 12) + 128;
+        odinSwordCutQuads[set].upperV3 = odinSwordCutQuads[set].lowerV1;
+        odinSwordCutQuads[set].lowerV3 = 255;
+        odinSwordCutQuads[set].lowerV2 = 255;
+        if (battleResolutionMode != 2) {
+            odinSwordCutQuads[set].upperV2 >>= 1;
+            odinSwordCutQuads[set].lowerV0 >>= 1;
+            odinSwordCutQuads[set].upperV3 >>= 1;
+            odinSwordCutQuads[set].lowerV1 >>= 1;
+            odinSwordCutQuads[set].lowerV2 >>= 1;
+            odinSwordCutQuads[set].lowerV3 >>= 1;
         }
     }
-    if (D_0099E20C == 2) {
-        local_4i = 128;
-        local_8e = 127;
+    if (battleResolutionMode == 2) {
+        nearHalf = 128;
+        farHalf = 127;
     } else {
-        local_4i = 64;
-        local_8e = 63;
+        nearHalf = 64;
+        farHalf = 63;
     }
-    D_00ADF1E0 = arg0->f00 - local_4i;
-    D_00ADF1D8 = D_00ADF1E0;
-    D_00ADF1C8[0].f08 = D_00ADF1D8;
-    D_00ADF1C8[0].f00 = D_00ADF1C8[0].f08;
-    D_00ADF1E4 = arg0->f00 + local_8e;
-    D_00ADF1DC = D_00ADF1E4;
-    D_00ADF1C8[0].f0C = D_00ADF1DC;
-    D_00ADF1C8[0].f04 = D_00ADF1C8[0].f0C;
-    D_00ADF1C8[0].f06 = arg0->f02 - local_4i;
-    D_00ADF1C8[0].f02 = D_00ADF1C8[0].f06;
-    D_00ADF1DA = arg0->f02 + (arg1 * -local_4i >> 12);
-    D_00ADF1C8[0].f0A = D_00ADF1DA;
-    D_00ADF1DE = arg0->f02 + (arg1 * local_8e >> 12);
-    D_00ADF1C8[0].f0E = D_00ADF1DE;
-    D_00ADF1E6 = arg0->f02 + local_8e;
-    D_00ADF1E2 = D_00ADF1E6;
+    odinSwordLowerX2 = screenPlace->x - nearHalf;
+    odinSwordLowerX0 = odinSwordLowerX2;
+    odinSwordCutCorners[0].x2 = odinSwordLowerX0;
+    odinSwordCutCorners[0].x0 = odinSwordCutCorners[0].x2;
+    odinSwordLowerX3 = screenPlace->x + farHalf;
+    odinSwordLowerX1 = odinSwordLowerX3;
+    odinSwordCutCorners[0].x3 = odinSwordLowerX1;
+    odinSwordCutCorners[0].x1 = odinSwordCutCorners[0].x3;
+    odinSwordCutCorners[0].y1 = screenPlace->y - nearHalf;
+    odinSwordCutCorners[0].y0 = odinSwordCutCorners[0].y1;
+    odinSwordLowerY0 = screenPlace->y + (slope * -nearHalf >> 12);
+    odinSwordCutCorners[0].y2 = odinSwordLowerY0;
+    odinSwordLowerY1 = screenPlace->y + (slope * farHalf >> 12);
+    odinSwordCutCorners[0].y3 = odinSwordLowerY1;
+    odinSwordLowerY3 = screenPlace->y + farHalf;
+    odinSwordLowerY2 = odinSwordLowerY3;
 }
 
-/* WHAT IT DOES: Places the four corners of one quad, tilted by a slope.
- * HOW: The horizontal offset is added to the base corners. The vertical one is the offset times the slope.
- *      Two corners share each horizontal position, so the value is stored in one and copied to the other.
- * Entry: the offset, the slope, the set of packets, the half. Exit: nothing; the quad is changed. */
-/* @implements 0x004AA87D ff7 func_004AA87D */
-void func_004AA87D(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Places the four corners of one half of the cut target, moved along the line of
+ *      the cut.
+ * HOW: The horizontal offset is added to the base corners. The vertical one is the offset times
+ *      the slope. With a slope below 0 the offset changes its sign. Two corners share each
+ *      horizontal position, so the value is stored in one and copied to the other.
+ * Entry: the offset, the slope, the set of packets and the half.
+ * Exit: nothing; the quad is changed. */
+/* @implements 0x004AA87D ff7 MoveOdinSwordCutHalf */
+void MoveOdinSwordCutHalf(int offset, int slope, int set, int half)
 {
-    int local_4i;
+    int lift;
 
-    if (arg1 < 0) {
-        arg0 = -arg0;
+    if (slope < 0) {
+        offset = -offset;
     }
-    local_4i = arg1 * arg0 >> 12;
-    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 8) = *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 24) = D_00ADF1C8[arg3].f00 + arg0;
-    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 16) = *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 32) = D_00ADF1C8[arg3].f04 + arg0;
-    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 10) = D_00ADF1C8[arg3].f02 + local_4i;
-    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 18) = D_00ADF1C8[arg3].f06 + local_4i;
-    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 26) = D_00ADF1C8[arg3].f0A + local_4i;
-    *(s16 *)((char *)D_00ADF120 + arg2 * 80 + arg3 * 40 + 34) = D_00ADF1C8[arg3].f0E + local_4i;
+    lift = slope * offset >> 12;
+    *(s16 *)((char *)odinSwordCutQuads + set * 80 + half * 40 + 8) = *(s16 *)((char *)odinSwordCutQuads + set * 80 + half * 40 + 24) = odinSwordCutCorners[half].x0 + offset;
+    *(s16 *)((char *)odinSwordCutQuads + set * 80 + half * 40 + 16) = *(s16 *)((char *)odinSwordCutQuads + set * 80 + half * 40 + 32) = odinSwordCutCorners[half].x1 + offset;
+    *(s16 *)((char *)odinSwordCutQuads + set * 80 + half * 40 + 10) = odinSwordCutCorners[half].y0 + lift;
+    *(s16 *)((char *)odinSwordCutQuads + set * 80 + half * 40 + 18) = odinSwordCutCorners[half].y1 + lift;
+    *(s16 *)((char *)odinSwordCutQuads + set * 80 + half * 40 + 26) = odinSwordCutCorners[half].y2 + lift;
+    *(s16 *)((char *)odinSwordCutQuads + set * 80 + half * 40 + 34) = odinSwordCutCorners[half].y3 + lift;
 }
 
-/* @draft 0x004AA9CA ff7 func_004AA9CA */
-void func_004AA9CA(void)
+/* WHAT IT DOES: Holds the animation of all targets, or lets it go on.
+ * HOW: Turns bit 2 of their flags round, so every second call undoes the one before.
+ * Entry: none; reads the mask of the targets.
+ * Exit: nothing. */
+/* @implements 0x004AA9CA ff7 ToggleOdinSwordTargetsHeld */
+void ToggleOdinSwordTargetsHeld(void)
 {
-    int local_4i;
+    int target;
 
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        if (D_00AE0260 & 1 << local_4i) {
-            D_00BE3A70[local_4i].f0C ^= 2;
+    for (target = 0; target < 10; target++) {
+        if (odinSwordTargetMask & 1 << target) {
+            actorLooks[target].flags ^= 2;
         }
     }
 }
 
-/* @draft 0x004AAA1F ff7 func_004AAA1F */
-void func_004AAA1F(void)
+/* WHAT IT DOES: Whitens the stage for 6 frames when the sword strikes.
+ * HOW: The stage fades fully to a middle grey in the first frame; six frames later it is half
+ *      faded to black and the task ends.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004AAA1F ff7 FlashOdinSwordStage */
+void FlashOdinSwordStage(void)
 {
-    S_004AAA1F_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004AAA1F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            D_00BF7578 = 128;
-            D_00BF7579 = 128;
-            D_00BF757A = 128;
-            D_00BF757C = 0x1000;
-        } else if (local_4i->f02 == 6) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            D_00BF757C = 0x800;
-            local_4i->f00 = 0xffff;
+        if (!task->frame) {
+            stageColourRed = 128;
+            stageColourGreen = 128;
+            stageColourBlue = 128;
+            stageFadeLevel = 0x1000;
+        } else if (task->frame == 6) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            stageFadeLevel = 0x800;
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }

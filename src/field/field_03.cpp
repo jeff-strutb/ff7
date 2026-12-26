@@ -1,9 +1,13 @@
 #include "game.h"
 
-/* @draft 0x00649600 ff7 func_00649600 */
-void func_00649600(S_00649600_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Fills a point of the field with three values.
+ * HOW: Stores them one by one.
+ * Entry: the point, place across, place along, height.
+ * Exit: nothing; the point is set. */
+/* @implements 0x00649600 ff7 SetFieldPoint */
+void SetFieldPoint(FieldPoint *point, int xArg, int yArg, int zArg)
 {
-    arg0->f00 = arg1;
-    arg0->f04 = arg2;
-    arg0->f08 = arg3;
+    point->x = xArg;
+    point->y = yArg;
+    point->z = zArg;
 }

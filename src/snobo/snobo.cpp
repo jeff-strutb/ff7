@@ -1,111 +1,154 @@
 #include "game.h"
 
-/* @draft 0x00718DD0 ff7 func_00718DD0 */
-void func_00718DD0(int arg0)
+/* WHAT IT DOES: Sets up the snowboard game when the program goes into it.
+ * HOW: In game mode 8 the game is a part of the story, in any other mode it is the one of the
+ *      Gold Saucer. The PlayStation library is told not to work by columns, then everything is
+ *      loaded.
+ * Entry: the graphics record.
+ * Exit: snowboardInStory and snowboardReady are set. */
+/* @implements 0x00718DD0 ff7 EnterSnowboard */
+void EnterSnowboard(int graphics)
 {
-    if (D_00CB108C == 8) {
-        D_00DC9C44 = 1;
+    if (currentGameMode == 8) {
+        snowboardInStory = 1;
     } else {
-        D_00DC9C44 = 0;
+        snowboardInStory = 0;
     }
-    func_00661426(0);
-    D_00DC9218 = func_007192AF(arg0);
+    PsxSetColumnOrder(0);
+    snowboardReady = StartSnowboard(graphics);
 }
 
-/* @draft 0x00718E12 ff7 func_00718E12 */
-void func_00718E12(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Ends the snowboard game and frees it.
+ * HOW: Clears the picture, shows it, clears the second one too, and then frees all parts.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00718E12 ff7 LeaveSnowboard */
+void LeaveSnowboard(GraphicsState *graphics)
 {
-    func_006600F6(arg0);
-    func_0066006C(arg0);
-    func_006600F6(arg0);
-    func_007197AA();
+    ClearScreen(graphics);
+    FlipScreen(graphics);
+    ClearScreen(graphics);
+    EndSnowboard();
 }
 
-/* @draft 0x00718E40 ff7 func_00718E40 */
-void func_00718E40(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Asks for the main mode, so that the game goes back to the field.
+ * HOW: Notes module 11 as the one that ran before and mode 1, the field, as the one to come,
+ *      fills in the five handlers of the main mode and requests it.
+ * Entry: the graphics record.
+ * Exit: the change of mode is asked for. */
+/* @implements 0x00718E40 ff7 ReturnFromSnowboard */
+void ReturnFromSnowboard(GraphicsState *graphics)
 {
-    int local_1Ck[2];
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int request[2];
+    int enterHandler;
+    int leaveHandlerUsed;
+    int runHandler;
+    int theMouseHandler;
+    int curKeyHandler;
 
-    D_00CB2434 = 11;
-    D_00CB108C = 1;
-    local_Cg = (int)func_00409026;
-    local_8g = (int)func_00409D31;
-    local_4i = (int)func_00409D79;
-    local_14g = (int)func_00408EE6;
-    local_10e = (int)func_00409007;
-    func_006667B2((int)local_1Ck, arg0);
+    previousModule = 11;
+    currentGameMode = 1;
+    runHandler = (int)RunMainMode;
+    theMouseHandler = (int)OnMainMouseMove;
+    curKeyHandler = (int)OnMainKey;
+    enterHandler = (int)EnterMainMode;
+    leaveHandlerUsed = (int)LeaveMainMode;
+    RequestGameMode((int)request, graphics);
 }
 
-/* @draft 0x00718E8F ff7 func_00718E8F */
-void func_00718E8F(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Runs one frame of the snowboard game.
+ * HOW: Clears the picture to white, reads the buttons, starts a new round of the drawing pools,
+ *      sets the switches of the renderer and lets the game move and draw. When the game says
+ *      that it has ended, or could not be loaded, the main mode is asked for.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00718E8F ff7 RunSnowboard */
+void RunSnowboard(GraphicsState *graphics)
 {
-    if (D_00DC9218) {
-        func_00718FCF(0x3f800000, 0x3f800000, 0x3f800000, 0);
-        func_0041A18E(arg0);
-        if (func_00660990(0, arg0)) {
-            func_00666863(arg0);
-            func_00666880(arg0);
-            func_00718F40(arg0);
-            func_00718F94(arg0, 1);
-            if (func_007199DC(arg0)) {
-                func_00718E40(arg0);
+    if (snowboardReady) {
+        ClearSnowboardScreen(0x3f800000, 0x3f800000, 0x3f800000, 0);
+        ReadInputDevices(graphics);
+        if (BeginScene(0, graphics)) {
+            ResetInstancePool(graphics);
+            ResetSpritePools(graphics);
+            ResetSnowboardRender(graphics);
+            SetSnowboardTexturing(graphics, 1);
+            if (UpdateSnowboard(graphics)) {
+                ReturnFromSnowboard(graphics);
             }
-            func_006609BB(arg0);
+            EndScene(graphics);
         }
     } else {
-        func_00718E40(arg0);
+        ReturnFromSnowboard(graphics);
     }
 }
 
-/* @draft 0x00718F40 ff7 func_00718F40 */
-void func_00718F40(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Puts the switches of the renderer into the state in which the snowboard game
+ *      starts a frame.
+ * HOW: Turns off switches 0 to 21 and turns on 15 and 16.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00718F40 ff7 ResetSnowboardRender */
+void ResetSnowboardRender(GraphicsState *graphics)
 {
-    int local_4i;
+    int feature;
 
-    for (local_4i = 0; local_4i < 22; local_4i++) {
-        func_0066070A(local_4i, 0, arg0);
+    for (feature = 0; feature < 22; feature++) {
+        SetRenderFeature(feature, 0, graphics);
     }
-    func_0066070A(15, 1, arg0);
-    func_0066070A(16, 1, arg0);
+    SetRenderFeature(15, 1, graphics);
+    SetRenderFeature(16, 1, graphics);
 }
 
-/* @draft 0x00718F94 ff7 func_00718F94 */
-void func_00718F94(S_0040AA70_m8 *arg0, int arg1)
+/* WHAT IT DOES: Turns three switches of the renderer that belong together on or off.
+ * HOW: Sets switches 3, 2 and 9 to the value given.
+ * Entry: the graphics record; 1 for on, 0 for off.
+ * Exit: nothing. */
+/* @implements 0x00718F94 ff7 SetSnowboardTexturing */
+void SetSnowboardTexturing(GraphicsState *graphics, int isOn)
 {
-    func_0066070A(3, arg1, arg0);
-    func_0066070A(2, arg1, arg0);
-    func_0066070A(9, arg1, arg0);
+    SetRenderFeature(3, isOn, graphics);
+    SetRenderFeature(2, isOn, graphics);
+    SetRenderFeature(9, isOn, graphics);
 }
 
-/* @draft 0x00718FCF ff7 func_00718FCF */
-void func_00718FCF(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Clears the picture to a colour.
+ * HOW: Puts the four parts of the colour into the order the renderer takes and clears with it.
+ *      The parts are floats handed over as whole numbers.
+ * Entry: red, green, blue and transparency.
+ * Exit: nothing. */
+/* @implements 0x00718FCF ff7 ClearSnowboardScreen */
+void ClearSnowboardScreen(int redPart, int greenPart, int bluePart, int alphaPart)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    S_0040AA70_m8 *local_4i;
+    int blue;
+    int green;
+    int red;
+    int opacity;
+    GraphicsState *state;
 
-    local_4i = func_00675C8B();
-    local_Cf = arg0;
-    local_10d = arg1;
-    local_14i = arg2;
-    local_8f = arg3;
-    func_0066022C((int)&local_14i, local_4i);
-    func_006600F6(local_4i);
+    state = GetGraphicsState();
+    red = redPart;
+    green = greenPart;
+    blue = bluePart;
+    opacity = alphaPart;
+    SetBackgroundColour((int)&blue, state);
+    ClearScreen(state);
 }
 
-/* @draft 0x00719015 ff7 func_00719015 */
-void func_00719015(void)
+/* WHAT IT DOES: Does nothing with the mouse.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00719015 ff7 OnSnowboardMouse */
+void OnSnowboardMouse(void)
 {
 }
 
-/* @draft 0x0071901A ff7 func_0071901A */
-void func_0071901A(void)
+/* WHAT IT DOES: Does nothing with the keys.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0071901A ff7 OnSnowboardKey */
+void OnSnowboardKey(void)
 {
 }

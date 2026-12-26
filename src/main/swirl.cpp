@@ -31,9 +31,9 @@ struct SwirlScreen {
     s16 y;
 };
 struct SwirlWork {
-    int f00;
+    int spareStart;
     SwirlQuad quad[10][8];
-    int fC84;
+    int spareMiddle;
     SwirlPoint point[11][9];
     SwirlScreen screen[11][9];
 };
@@ -42,323 +42,360 @@ struct SwirlWork {
 /* Sets or clears one bit of the code byte of a primitive. The value is the code byte, read back. */
 #define SET_CODE_BIT(p, bit, on) ((on) ? ((p)->code = (p)->code | (bit)) : ((p)->code = (p)->code & ~(bit)))
 
-/* @draft 0x00401500 ff7 func_00401500 */
-void func_00401500(int arg0)
+/* WHAT IT DOES: Waits until the time for one frame of the swirl is over, and notes when the
+ *      computer was too slow.
+ * HOW: Reads the clock again and again until the time since the start of the frame is reached.
+ *      When the frame took too long, the lost time is noted and the next frame is shortened by
+ *      it. The low and the high half of the lost time are cleared on their own. RunSwirl only
+ *      calls it while a frame is marked as late, and only this routine sets that mark, so it
+ *      never runs.
+ * Entry: the graphics record, which is not used.
+ * Exit: nothing. */
+/* @implements 0x00401500 ff7 WaitSwirlFrame */
+void WaitSwirlFrame(int graphics)
 {
-    int local_10e[2];
-    double local_8i[1];
+    int theElapsedTime[2];
+    double elapsedTicks[1];
 
-    *(int *)local_8i = 0;
-    *(int *)((char *)local_8i + 4) = 0;
-    func_0065FE40((int)D_00991B58);
-    func_0065FE70((int)D_00991B58, (int)D_00991B70, (int)local_10e);
-    local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
-    if (!D_00991B98) {
-        if (local_8i[0] <= D_00991B50) {
-            while (local_8i[0] < D_00991B50) {
-                func_0065FE40((int)D_00991B58);
-                func_0065FE70((int)D_00991B58, (int)D_00991B70, (int)local_10e);
-                local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+    *(int *)elapsedTicks = 0;
+    *(int *)((char *)elapsedTicks + 4) = 0;
+    ReadClockCounter((int)swirlClockNow);
+    SubtractClockTime((int)swirlClockNow, (int)swirlFrameStart, (int)theElapsedTime);
+    elapsedTicks[0] = ClockTimeToDouble((ClockReading *)theElapsedTime);
+    if (!swirlFrameLate) {
+        if (elapsedTicks[0] <= swirlFrameTicks) {
+            while (elapsedTicks[0] < swirlFrameTicks) {
+                ReadClockCounter((int)swirlClockNow);
+                SubtractClockTime((int)swirlClockNow, (int)swirlFrameStart, (int)theElapsedTime);
+                elapsedTicks[0] = ClockTimeToDouble((ClockReading *)theElapsedTime);
             }
-            D_00991B98 = 0;
-            *(int *)&D_00991BA0 = 0;
-            D_00991BA4 = 0;
+            swirlFrameLate = 0;
+            *(int *)&swirlLostTicks = 0;
+            swirlLostTicksHigh = 0;
         } else {
-            D_00991BA0 = local_8i[0] - D_00991B50;
-            D_00991B98 = 1;
+            swirlLostTicks = elapsedTicks[0] - swirlFrameTicks;
+            swirlFrameLate = 1;
         }
     } else {
-        while (D_00991B50 - D_00991BA0 > local_8i[0]) {
-            func_0065FE40((int)D_00991B58);
-            func_0065FE70((int)D_00991B58, (int)D_00991B70, (int)local_10e);
-            local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+        while (swirlFrameTicks - swirlLostTicks > elapsedTicks[0]) {
+            ReadClockCounter((int)swirlClockNow);
+            SubtractClockTime((int)swirlClockNow, (int)swirlFrameStart, (int)theElapsedTime);
+            elapsedTicks[0] = ClockTimeToDouble((ClockReading *)theElapsedTime);
         }
-        D_00991B98 = 0;
-        *(int *)&D_00991BA0 = 0;
-        D_00991BA4 = 0;
+        swirlFrameLate = 0;
+        *(int *)&swirlLostTicks = 0;
+        swirlLostTicksHigh = 0;
     }
 }
 
-/* @draft 0x0040164E ff7 func_0040164E */
-void func_0040164E(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Begins the swirl that leads from the field or the world map into a battle.
+ * HOW: Sets the size, the place and the scale for the size of the picture, and the two halves
+ *      of the screen that are copied, each 160 by 240 pixels before scaling. Then it fills the
+ *      grid, clears the counters, works out the time of a frame from 30 frames a second and
+ *      clears the depth buffer.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0040164E ff7 EnterSwirl */
+void EnterSwirl(GraphicsState *graphics)
 {
-    func_006648F0(D_007B01C0);
-    switch (func_00404D80()) {
+    LogText(swirlStartMessage);
+    switch (ReadScreenSizeMode()) {
     case 0:
-        D_009909E0 = 320;
-        D_009909E4 = 240;
-        D_00991B88 = 0;
-        D_00991B84 = 0;
-        D_00991B60 = 1;
-        D_00991B8C = 32;
+        swirlScreenWidth = 320;
+        swirlScreenHeight = 240;
+        swirlScreenLeft = 0;
+        swirlScreenTop = 0;
+        swirlScale = 1;
+        swirlSquareSize = 32;
         break;
     case 1:
-        D_009909E0 = 320;
-        D_009909E4 = 240;
-        D_00991B88 = 160;
-        D_00991B84 = 120;
-        D_00991B60 = 1;
-        D_00991B8C = 32;
+        swirlScreenWidth = 320;
+        swirlScreenHeight = 240;
+        swirlScreenLeft = 160;
+        swirlScreenTop = 120;
+        swirlScale = 1;
+        swirlSquareSize = 32;
         break;
     case 2:
-        D_009909E0 = 640;
-        D_009909E4 = 480;
-        D_00991B88 = 0;
-        D_00991B84 = 0;
-        D_00991B60 = 2;
-        D_00991B8C = 64;
+        swirlScreenWidth = 640;
+        swirlScreenHeight = 480;
+        swirlScreenLeft = 0;
+        swirlScreenTop = 0;
+        swirlScale = 2;
+        swirlSquareSize = 64;
     }
-    D_00991B78 = D_00991B88;
-    D_00991B7A = D_00991B84;
-    D_00991B68 = D_009909E0 / 2 + D_00991B88;
-    D_00991B6A = D_00991B84;
-    D_00991B6C = 160;
-    D_00991B7C = D_00991B6C;
-    D_00991B6E = 240;
-    D_00991B7E = D_00991B6E;
-    D_00991B80 = 32;
-    func_00401810();
-    D_00991B90 = 0;
-    D_00991B94 = 0;
-    D_00991B50 = arg0->f30 / D_007B01B8;
-    func_00661426(1);
-    func_0066011A(0, 1, 0, arg0);
-    D_009909E8 = 0;
-    func_006648F0("Exitting FRAME_INITIALIZE SWIRL\n");
+    leftHalfLeft = swirlScreenLeft;
+    leftHalfTop = swirlScreenTop;
+    rightHalfLeft = swirlScreenWidth / 2 + swirlScreenLeft;
+    rightHalfTop = swirlScreenTop;
+    rightHalfWidth = 160;
+    leftHalfWidth = rightHalfWidth;
+    rightHalfHeight = 240;
+    leftHalfHeight = rightHalfHeight;
+    swirlSquareTexels = 32;
+    SetUpSwirlGrid();
+    swirlFrameCount = 0;
+    swirlIsMoving = 0;
+    swirlFrameTicks = graphics->clockFrequency / swirlFrameRate;
+    PsxSetColumnOrder(1);
+    ClearScreenParts(0, 1, 0, graphics);
+    swirlIsDone = 0;
+    LogText("Exitting FRAME_INITIALIZE SWIRL\n");
 }
 
-/* WHAT IT DOES: Sets up the swirl that opens a battle: a grid of 10 by 8 textured quads over the
- * screen.
- * HOW: The corners stand D_00991B8C apart round the middle of the screen. The quads get their
- *      length, code, colour and texture places: the picture is cut into two halves of 5
- *      columns. The macro for the code bits tests a constant at run time, and the comma keeps
- *      the compiler from working it out.
- * Entry: the screen size and scale in D_009909E0 to D_00991B8C.
- * Exit: D_009909B8 is the work memory, filled. */
-/* @implements 0x00401810 ff7 func_00401810 */
+/* WHAT IT DOES: Sets up the swirl that opens a battle: a grid of 10 by 8 textured quads over
+ *      the screen.
+ * HOW: The corners stand one square apart; the middle of the turn lies 25 pixels, times the
+ *      scale, right of and below the middle of the screen. The quads get their length, code,
+ *      colour and texture places: the picture is cut into two halves of 5 columns. The first
+ *      column of the right half starts one texel further in. A test for a column 5 in the left
+ *      half can never be true. The macro for the code bits tests a constant at run time, and
+ *      the comma keeps the compiler from working it out.
+ * Entry: the screen size, the scale and the size of a square.
+ * Exit: the work memory of the swirl is filled. */
+/* @implements 0x00401810 ff7 SetUpSwirlGrid */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00401810(void)
+void SetUpSwirlGrid(void)
 {
-    SwirlWork *local_Cd;
-    int local_8e;
-    int local_4i;
+    SwirlWork *work;
+    int row;
+    int columnHeld;
 
-    D_009909B8 = (S_00401810_mC *)D_009909F8;
-    memset(D_009909F8, 0, 0x1158);
-    D_009909F0 = D_009909E0 / 2 + D_00991B60 * 25;
-    D_009909EC = D_009909E4 / 2 + D_00991B60 * 25;
-    D_009909B8->f1134 = 0x1040;
-    D_009909B8->f1138 = 0x1040;
-    D_009909B8->f113C = 0x1000;
-    D_009909B8->f1148 = 4;
-    D_009909B8->f114C = 0;
-    D_009909B8->f1154 = 128;
-    for (local_8e = 0; local_8e < 9; local_8e++) {
-        for (local_4i = 0; local_4i < 11; local_4i++) {
-            ((SwirlWork *)D_009909B8)->point[local_4i][local_8e].x = local_4i * D_00991B8C - D_009909F0;
-            ((SwirlWork *)D_009909B8)->point[local_4i][local_8e].y = local_8e * D_00991B8C - D_009909EC;
-            ((SwirlWork *)D_009909B8)->point[local_4i][local_8e].z = 0;
+    swirlState = (SwirlState *)swirlMemory;
+    memset(swirlMemory, 0, 0x1158);
+    swirlCentreX = swirlScreenWidth / 2 + swirlScale * 25;
+    swirlCentreY = swirlScreenHeight / 2 + swirlScale * 25;
+    swirlState->scaleX = 0x1040;
+    swirlState->scaleY = 0x1040;
+    swirlState->scaleZ = 0x1000;
+    swirlState->growth = 4;
+    swirlState->stepCount = 0;
+    swirlState->brightness = 128;
+    for (row = 0; row < 9; row++) {
+        for (columnHeld = 0; columnHeld < 11; columnHeld++) {
+            ((SwirlWork *)swirlState)->point[columnHeld][row].x = columnHeld * swirlSquareSize - swirlCentreX;
+            ((SwirlWork *)swirlState)->point[columnHeld][row].y = row * swirlSquareSize - swirlCentreY;
+            ((SwirlWork *)swirlState)->point[columnHeld][row].z = 0;
         }
     }
-    local_Cd = (SwirlWork *)D_009909B8;
-    for (local_8e = 0; local_8e < 8; local_8e++) {
-        for (local_4i = 0; local_4i < 10; local_4i++) {
-            local_Cd->quad[local_4i][local_8e].tag.len = 9;
-            local_Cd->quad[local_4i][local_8e].code = 44;
-            SET_CODE_BIT(&local_Cd->quad[local_4i][local_8e], 2, (0, 1));
-            SET_CODE_BIT(&local_Cd->quad[local_4i][local_8e], 1, (0, 0));
-            local_Cd->quad[local_4i][local_8e].r = 128;
-            local_Cd->quad[local_4i][local_8e].g = 128;
-            local_Cd->quad[local_4i][local_8e].b = 128;
-            if (local_4i < 5) {
-                if (local_4i != 5) {
-                    local_Cd->quad[local_4i][local_8e].corner[0].u = local_4i * D_00991B80;
-                    local_Cd->quad[local_4i][local_8e].corner[0].v = local_8e * D_00991B80;
-                    local_Cd->quad[local_4i][local_8e].corner[1].u = local_4i * D_00991B80 + D_00991B80 + (-1);
-                    local_Cd->quad[local_4i][local_8e].corner[1].v = local_8e * D_00991B80;
-                    local_Cd->quad[local_4i][local_8e].corner[2].u = local_4i * D_00991B80;
-                    local_Cd->quad[local_4i][local_8e].corner[2].v = local_8e * D_00991B80 + D_00991B80 + (-1);
-                    local_Cd->quad[local_4i][local_8e].corner[3].u = local_4i * D_00991B80 + D_00991B80 + (-1);
-                    local_Cd->quad[local_4i][local_8e].corner[3].v = local_8e * D_00991B80 + D_00991B80 + (-1);
+    work = (SwirlWork *)swirlState;
+    for (row = 0; row < 8; row++) {
+        for (columnHeld = 0; columnHeld < 10; columnHeld++) {
+            work->quad[columnHeld][row].tag.len = 9;
+            work->quad[columnHeld][row].code = 44;
+            SET_CODE_BIT(&work->quad[columnHeld][row], 2, (0, 1));
+            SET_CODE_BIT(&work->quad[columnHeld][row], 1, (0, 0));
+            work->quad[columnHeld][row].r = 128;
+            work->quad[columnHeld][row].g = 128;
+            work->quad[columnHeld][row].b = 128;
+            if (columnHeld < 5) {
+                if (columnHeld != 5) {
+                    work->quad[columnHeld][row].corner[0].u = columnHeld * swirlSquareTexels;
+                    work->quad[columnHeld][row].corner[0].v = row * swirlSquareTexels;
+                    work->quad[columnHeld][row].corner[1].u = columnHeld * swirlSquareTexels + swirlSquareTexels + (-1);
+                    work->quad[columnHeld][row].corner[1].v = row * swirlSquareTexels;
+                    work->quad[columnHeld][row].corner[2].u = columnHeld * swirlSquareTexels;
+                    work->quad[columnHeld][row].corner[2].v = row * swirlSquareTexels + swirlSquareTexels + (-1);
+                    work->quad[columnHeld][row].corner[3].u = columnHeld * swirlSquareTexels + swirlSquareTexels + (-1);
+                    work->quad[columnHeld][row].corner[3].v = row * swirlSquareTexels + swirlSquareTexels + (-1);
                 } else {
-                    local_Cd->quad[local_4i][local_8e].corner[0].u = local_4i * D_00991B80;
-                    local_Cd->quad[local_4i][local_8e].corner[0].v = local_8e * D_00991B80;
-                    local_Cd->quad[local_4i][local_8e].corner[1].u = local_4i * D_00991B80 + D_00991B80 + (-2);
-                    local_Cd->quad[local_4i][local_8e].corner[1].v = local_8e * D_00991B80;
-                    local_Cd->quad[local_4i][local_8e].corner[2].u = local_4i * D_00991B80;
-                    local_Cd->quad[local_4i][local_8e].corner[2].v = local_8e * D_00991B80 + D_00991B80 + (-1);
-                    local_Cd->quad[local_4i][local_8e].corner[3].u = local_4i * D_00991B80 + D_00991B80 + (-2);
-                    local_Cd->quad[local_4i][local_8e].corner[3].v = local_8e * D_00991B80 + D_00991B80 + (-1);
+                    work->quad[columnHeld][row].corner[0].u = columnHeld * swirlSquareTexels;
+                    work->quad[columnHeld][row].corner[0].v = row * swirlSquareTexels;
+                    work->quad[columnHeld][row].corner[1].u = columnHeld * swirlSquareTexels + swirlSquareTexels + (-2);
+                    work->quad[columnHeld][row].corner[1].v = row * swirlSquareTexels;
+                    work->quad[columnHeld][row].corner[2].u = columnHeld * swirlSquareTexels;
+                    work->quad[columnHeld][row].corner[2].v = row * swirlSquareTexels + swirlSquareTexels + (-1);
+                    work->quad[columnHeld][row].corner[3].u = columnHeld * swirlSquareTexels + swirlSquareTexels + (-2);
+                    work->quad[columnHeld][row].corner[3].v = row * swirlSquareTexels + swirlSquareTexels + (-1);
                 }
-            } else if (local_4i != 5) {
-                local_Cd->quad[local_4i][local_8e].corner[0].u = (local_4i - 5) * D_00991B80;
-                local_Cd->quad[local_4i][local_8e].corner[0].v = local_8e * D_00991B80;
-                local_Cd->quad[local_4i][local_8e].corner[1].u = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
-                local_Cd->quad[local_4i][local_8e].corner[1].v = local_8e * D_00991B80;
-                local_Cd->quad[local_4i][local_8e].corner[2].u = (local_4i - 5) * D_00991B80;
-                local_Cd->quad[local_4i][local_8e].corner[2].v = local_8e * D_00991B80 + D_00991B80 + (-1);
-                local_Cd->quad[local_4i][local_8e].corner[3].u = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
-                local_Cd->quad[local_4i][local_8e].corner[3].v = local_8e * D_00991B80 + D_00991B80 + (-1);
+            } else if (columnHeld != 5) {
+                work->quad[columnHeld][row].corner[0].u = (columnHeld - 5) * swirlSquareTexels;
+                work->quad[columnHeld][row].corner[0].v = row * swirlSquareTexels;
+                work->quad[columnHeld][row].corner[1].u = (columnHeld - 5) * swirlSquareTexels + swirlSquareTexels + (-1);
+                work->quad[columnHeld][row].corner[1].v = row * swirlSquareTexels;
+                work->quad[columnHeld][row].corner[2].u = (columnHeld - 5) * swirlSquareTexels;
+                work->quad[columnHeld][row].corner[2].v = row * swirlSquareTexels + swirlSquareTexels + (-1);
+                work->quad[columnHeld][row].corner[3].u = (columnHeld - 5) * swirlSquareTexels + swirlSquareTexels + (-1);
+                work->quad[columnHeld][row].corner[3].v = row * swirlSquareTexels + swirlSquareTexels + (-1);
             } else {
-                local_Cd->quad[local_4i][local_8e].corner[0].u = (local_4i - 5) * D_00991B80 + 1;
-                local_Cd->quad[local_4i][local_8e].corner[0].v = local_8e * D_00991B80;
-                local_Cd->quad[local_4i][local_8e].corner[1].u = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
-                local_Cd->quad[local_4i][local_8e].corner[1].v = local_8e * D_00991B80;
-                local_Cd->quad[local_4i][local_8e].corner[2].u = (local_4i - 5) * D_00991B80 + 1;
-                local_Cd->quad[local_4i][local_8e].corner[2].v = local_8e * D_00991B80 + D_00991B80 + (-1);
-                local_Cd->quad[local_4i][local_8e].corner[3].u = (local_4i - 5) * D_00991B80 + D_00991B80 + (-1);
-                local_Cd->quad[local_4i][local_8e].corner[3].v = local_8e * D_00991B80 + D_00991B80 + (-1);
+                work->quad[columnHeld][row].corner[0].u = (columnHeld - 5) * swirlSquareTexels + 1;
+                work->quad[columnHeld][row].corner[0].v = row * swirlSquareTexels;
+                work->quad[columnHeld][row].corner[1].u = (columnHeld - 5) * swirlSquareTexels + swirlSquareTexels + (-1);
+                work->quad[columnHeld][row].corner[1].v = row * swirlSquareTexels;
+                work->quad[columnHeld][row].corner[2].u = (columnHeld - 5) * swirlSquareTexels + 1;
+                work->quad[columnHeld][row].corner[2].v = row * swirlSquareTexels + swirlSquareTexels + (-1);
+                work->quad[columnHeld][row].corner[3].u = (columnHeld - 5) * swirlSquareTexels + swirlSquareTexels + (-1);
+                work->quad[columnHeld][row].corner[3].v = row * swirlSquareTexels + swirlSquareTexels + (-1);
             }
         }
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0040213B ff7 func_0040213B */
-void func_0040213B(void)
+/* WHAT IT DOES: Ends the swirl and lets the battle begin.
+ * HOW: Frees the four copies of the screen and chooses mode 2.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0040213B ff7 LeaveSwirl */
+void LeaveSwirl(void)
 {
-    func_006648F0("Entering FRAME_QUIT SWIRL\n");
-    if (D_007B01A8 >= 0) {
-        func_0041A014(D_007B01A8);
-        D_007B01A8 = -1;
+    LogText("Entering FRAME_QUIT SWIRL\n");
+    if (leftSwirlShot >= 0) {
+        FreeSwirlShot(leftSwirlShot);
+        leftSwirlShot = -1;
     }
-    if (D_007B01AC >= 0) {
-        func_0041A014(D_007B01AC);
-        D_007B01AC = -1;
+    if (rightSwirlShot >= 0) {
+        FreeSwirlShot(rightSwirlShot);
+        rightSwirlShot = -1;
     }
-    if (D_007B01B0 >= 0) {
-        func_0041A014(D_007B01B0);
-        D_007B01B0 = -1;
+    if (leftStillShot >= 0) {
+        FreeSwirlShot(leftStillShot);
+        leftStillShot = -1;
     }
-    if (D_007B01B4 >= 0) {
-        func_0041A014(D_007B01B4);
-        D_007B01B4 = -1;
+    if (rightStillShot >= 0) {
+        FreeSwirlShot(rightStillShot);
+        rightStillShot = -1;
     }
-    D_00CB108C = 2;
-    func_006648F0("Exitting FRAME_QUIT SWIRL\n");
+    currentGameMode = 2;
+    LogText("Exitting FRAME_QUIT SWIRL\n");
 }
 
-/* @draft 0x004021E9 ff7 func_004021E9 */
-void func_004021E9(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Shows one frame of the swirl before a battle.
+ * HOW: In the first frame it asks for copies of the screen. The first three frames show the
+ *      picture without moving it; with the fourth the sound plays and from then on each frame
+ *      makes a step. When the swirl is done the whole screen is cleared to black. If a frame
+ *      were late, one step would be made without drawing it; that never happens, as nothing
+ *      marks a frame as late.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x004021E9 ff7 RunSwirl */
+void RunSwirl(GraphicsState *graphics)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int backgroundRed;
+    int green;
+    int backgroundBlue;
+    int alpha;
 
-    func_0065FE40((int)D_00991B70);
-    func_00666863(arg0);
-    func_00666880(arg0);
-    func_00665164(arg0);
-    func_0066689D(arg0);
-    if (!D_00991B90) {
-        func_004023F8(arg0);
+    ReadClockCounter((int)swirlFrameStart);
+    ResetInstancePool(graphics);
+    ResetSpritePools(graphics);
+    ResetDepthSortedDrawings(graphics);
+    ResetDeferredDrawings(graphics);
+    if (!swirlFrameCount) {
+        RequestSwirlPictures(graphics);
     }
-    func_0041A0F1();
-    if (func_00660990(0, arg0)) {
-        if (D_00991B90 == 3) {
-            func_006648F0("Swirl sound_effect1\n");
-            func_00407F67(43);
-            func_006648F0("End of Swirl sound_effect1\n");
+    MakeSwirlShots();
+    if (BeginScene(0, graphics)) {
+        if (swirlFrameCount == 3) {
+            LogText("Swirl sound_effect1\n");
+            PlaySwirlSound(43);
+            LogText("End of Swirl sound_effect1\n");
         }
-        if (D_00991B98) {
-            func_0066BE22(0);
+        if (swirlFrameLate) {
+            SetPrimitiveDrawing(0);
         } else {
-            func_0066BE22(1);
+            SetPrimitiveDrawing(1);
         }
-        func_004026D4(arg0, D_00991B94);
-        if (D_00991B98) {
-            func_00401500((int)arg0);
-            D_00991B98 = 0;
-            func_0066BE22(1);
-            arg0->f40 += 1.0;
-            func_0065FE40((int)D_00991B70);
-            func_004026D4(arg0, D_00991B94);
+        StepSwirl(graphics, swirlIsMoving);
+        if (swirlFrameLate) {
+            WaitSwirlFrame((int)graphics);
+            swirlFrameLate = 0;
+            SetPrimitiveDrawing(1);
+            graphics->framesCounted += 1.0;
+            ReadClockCounter((int)swirlFrameStart);
+            StepSwirl(graphics, swirlIsMoving);
         }
-        if (!D_00991B94) {
-            func_0041A105(0);
+        if (!swirlIsMoving) {
+            DrawSwirlShots(0);
         }
-        func_00660965(1, arg0);
-        func_006668B4(arg0);
-        func_00665191(arg0);
-        func_0041A105(1);
-        D_00991B90++;
-        if (D_00991B90 == 3) {
-            D_00991B94 = 1;
+        StartDrawPass(1, graphics);
+        DrawDeferredDrawings(graphics);
+        DrawDepthSortedDrawings(graphics);
+        DrawSwirlShots(1);
+        swirlFrameCount++;
+        if (swirlFrameCount == 3) {
+            swirlIsMoving = 1;
         }
-        func_006609BB(arg0);
+        EndScene(graphics);
     }
-    if (D_009909E8) {
-        local_8e = 0;
-        local_Cd = 0;
-        local_10i = 0;
-        local_4i = 0x3f800000;
-        func_0066014A(D_00991B88, D_00991B84, D_009909E0, D_009909E4, arg0);
-        func_0066022C((int)&local_10i, arg0);
-        func_0066011A(1, 1, 1, arg0);
+    if (swirlIsDone) {
+        backgroundBlue = 0;
+        green = 0;
+        backgroundRed = 0;
+        alpha = 0x3f800000;
+        SetViewport(swirlScreenLeft, swirlScreenTop, swirlScreenWidth, swirlScreenHeight, graphics);
+        SetBackgroundColour((int)&backgroundRed, graphics);
+        ClearScreenParts(1, 1, 1, graphics);
     }
 }
 
-/* @draft 0x004023F8 ff7 func_004023F8 */
-void func_004023F8(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Asks for the four copies of the screen that the swirl turns: the left and the
+ *      right half, each in two forms.
+ * HOW: One form is read in the first way and blended by mode 0, for the moving swirl; the other
+ *      is read in the second way and not blended, for the still picture at the start. A copy
+ *      for which no place is free is left out.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x004023F8 ff7 RequestSwirlPictures */
+void RequestSwirlPictures(GraphicsState *graphics)
 {
-    S_004A9F41_m10 *local_4i;
+    PictureCopyRequest *request;
 
-    local_4i = func_0041A03C(arg0);
-    if (local_4i) {
-        local_4i->f00 = 0;
-        local_4i->fC8 = 1;
-        local_4i->fCC = 12;
-        local_4i->fD0 = 0;
-        local_4i->fDC = D_00991B78;
-        local_4i->fE0 = D_00991B7A;
-        local_4i->fE4 = D_00991B7C;
-        local_4i->fE8 = D_00991B7E;
-        local_4i->f10C = D_00991B60;
-        local_4i->f110 = D_00991B60;
-        D_007B01A8 = local_4i->f114;
+    request = RequestSwirlShot(graphics);
+    if (request) {
+        request->source = 0;
+        request->colourKeyOn = 1;
+        request->textureKind = 12;
+        request->blendKind = 0;
+        request->left = leftHalfLeft;
+        request->top = leftHalfTop;
+        request->width = leftHalfWidth;
+        request->height = leftHalfHeight;
+        request->stepX = swirlScale;
+        request->stepY = swirlScale;
+        leftSwirlShot = request->slot;
     }
-    local_4i = func_0041A03C(arg0);
-    if (local_4i) {
-        local_4i->f00 = 0;
-        local_4i->fC8 = 0;
-        local_4i->fCC = 12;
-        local_4i->fD0 = 4;
-        local_4i->fDC = D_00991B78;
-        local_4i->fE0 = D_00991B7A;
-        local_4i->fE4 = D_00991B7C;
-        local_4i->fE8 = D_00991B7E;
-        local_4i->f10C = D_00991B60;
-        local_4i->f110 = D_00991B60;
-        D_007B01B0 = local_4i->f114;
+    request = RequestSwirlShot(graphics);
+    if (request) {
+        request->source = 0;
+        request->colourKeyOn = 0;
+        request->textureKind = 12;
+        request->blendKind = 4;
+        request->left = leftHalfLeft;
+        request->top = leftHalfTop;
+        request->width = leftHalfWidth;
+        request->height = leftHalfHeight;
+        request->stepX = swirlScale;
+        request->stepY = swirlScale;
+        leftStillShot = request->slot;
     }
-    local_4i = func_0041A03C(arg0);
-    if (local_4i) {
-        local_4i->f00 = 0;
-        local_4i->fC8 = 1;
-        local_4i->fCC = 12;
-        local_4i->fD0 = 0;
-        local_4i->fDC = D_00991B68;
-        local_4i->fE0 = D_00991B6A;
-        local_4i->fE4 = D_00991B6C;
-        local_4i->fE8 = D_00991B6E;
-        local_4i->f10C = D_00991B60;
-        local_4i->f110 = D_00991B60;
-        D_007B01AC = local_4i->f114;
+    request = RequestSwirlShot(graphics);
+    if (request) {
+        request->source = 0;
+        request->colourKeyOn = 1;
+        request->textureKind = 12;
+        request->blendKind = 0;
+        request->left = rightHalfLeft;
+        request->top = rightHalfTop;
+        request->width = rightHalfWidth;
+        request->height = rightHalfHeight;
+        request->stepX = swirlScale;
+        request->stepY = swirlScale;
+        rightSwirlShot = request->slot;
     }
-    local_4i = func_0041A03C(arg0);
-    if (local_4i) {
-        local_4i->f00 = 0;
-        local_4i->fC8 = 0;
-        local_4i->fCC = 12;
-        local_4i->fD0 = 4;
-        local_4i->fDC = D_00991B68;
-        local_4i->fE0 = D_00991B6A;
-        local_4i->fE4 = D_00991B6C;
-        local_4i->fE8 = D_00991B6E;
-        local_4i->f10C = D_00991B60;
-        local_4i->f110 = D_00991B60;
-        D_007B01B4 = local_4i->f114;
+    request = RequestSwirlShot(graphics);
+    if (request) {
+        request->source = 0;
+        request->colourKeyOn = 0;
+        request->textureKind = 12;
+        request->blendKind = 4;
+        request->left = rightHalfLeft;
+        request->top = rightHalfTop;
+        request->width = rightHalfWidth;
+        request->height = rightHalfHeight;
+        request->stepX = swirlScale;
+        request->stepY = swirlScale;
+        rightStillShot = request->slot;
     }
 }
 
@@ -368,131 +405,145 @@ void func_004023F8(S_0040AA70_m8 *arg0)
  *      takes over. The corners are turned, projected and copied into the quads, and each half
  *      of the picture is drawn with its own texture.
  * Entry: the application record, whether to make a step.
- * Exit: nothing; D_009909E8 is 1 at the end. */
-/* @implements 0x004026D4 ff7 func_004026D4 */
-void func_004026D4(S_0040AA70_m8 *arg0, int arg1)
+ * Exit: the mark that the swirl is done is 1 at the end. */
+/* @implements 0x004026D4 ff7 StepSwirl */
+void StepSwirl(GraphicsState *graphics, int makesStep)
 {
-    int local_8Ck;
-    int local_88i[16];
-    float local_48g;
-    float local_44h;
-    float local_40f;
-    float local_3C;
-    float local_38f;
-    int unused_34o;
-    int local_30e[2];
-    int local_28b;
-    int local_24c;
-    int local_20p;
-    int local_1Cc;
-    int local_18a;
-    u8 local_14n[4];
-    SwirlWork *local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int drawFlagsNow;
+    int turnMatrix[16];
+    float ownPointX;
+    float pointY;
+    float pointZUsed;
+    float screenX;
+    float turnedY;
+    int notUsed;
+    int routines[2];
+    int oneEnterRoutine;
+    int onLeave;
+    int ownFrameRoutine;
+    int onMouse;
+    int thisKeyRoutine;
+    u8 curColourAndCode[4];
+    SwirlWork *work;
+    int row;
+    int columnHeld;
+    int curGrowth;
 
-    local_10o = (SwirlWork *)D_009909B8;
-    if (arg1) {
-        D_009909B8->f114C++;
+    work = (SwirlWork *)swirlState;
+    if (makesStep) {
+        swirlState->stepCount++;
     }
-    if (D_009909B8->f114C > 46) {
-        if (D_009909B8->f1154 >= 0) {
-            D_009909B8->f1154 -= 4;
+    if (swirlState->stepCount > 46) {
+        if (swirlState->brightness >= 0) {
+            swirlState->brightness -= 4;
         } else {
-            D_009909B8->f1154 = 0;
+            swirlState->brightness = 0;
         }
-        local_14n[3] = local_10o->quad[0][0].code;
-        local_14n[0] = D_009909B8->f1154;
-        local_14n[1] = D_009909B8->f1154;
-        local_14n[2] = D_009909B8->f1154;
-        for (local_Ck = 0; local_Ck < 8; local_Ck++) {
-            for (local_8i = 0; local_8i < 10; local_8i++) {
-                *(int *)&local_10o->quad[local_8i][local_Ck].r = *(int *)local_14n;
+        curColourAndCode[3] = work->quad[0][0].code;
+        curColourAndCode[0] = swirlState->brightness;
+        curColourAndCode[1] = swirlState->brightness;
+        curColourAndCode[2] = swirlState->brightness;
+        for (row = 0; row < 8; row++) {
+            for (columnHeld = 0; columnHeld < 10; columnHeld++) {
+                *(int *)&work->quad[columnHeld][row].r = *(int *)curColourAndCode;
             }
         }
-        if (D_009909B8->f114C > 78) {
-            local_28b = (int)func_00408EE6;
-            local_20p = (int)func_00409026;
-            local_24c = (int)func_00409007;
-            local_18a = (int)func_00409D79;
-            local_1Cc = (int)func_00409D31;
-            func_006667B2((int)local_30e, arg0);
-            D_009909E8 = 1;
+        if (swirlState->stepCount > 78) {
+            oneEnterRoutine = (int)EnterMainMode;
+            ownFrameRoutine = (int)RunMainMode;
+            onLeave = (int)LeaveMainMode;
+            thisKeyRoutine = (int)OnMainKey;
+            onMouse = (int)OnMainMouseMove;
+            RequestGameMode((int)routines, graphics);
+            swirlIsDone = 1;
         }
     }
-    func_0066239E((P_00B3F1F0 *)((int)D_009909B8 + 0x112c), (S_00663133_8 *)D_009909C0);
-    func_00662E50((S_005D2B8F_C *)D_009909C0, (P_00A97BB4 *)((int)D_009909B8 + 0x1134));
-    if (arg1) {
-        local_4i = D_009909B8->f1148;
-        D_009909B8->f1130 -= (int)((float)D_009909B8->f114C * 0.75 + 5.0);
-        D_009909B8->f1148 += (s16)(int)((float)D_009909B8->f114C * 0.1 + 8.0);
-        D_009909B8->f1134 += local_4i;
-        D_009909B8->f1138 += local_4i;
+    PsxRotMatrix((EffectScratchVector *)((int)swirlState + 0x112c), (PsxTurnMatrix *)swirlMatrix);
+    PsxScaleMatrix((PsxMatrix *)swirlMatrix, (ScaleWork *)((int)swirlState + 0x1134));
+    if (makesStep) {
+        curGrowth = swirlState->growth;
+        swirlState->turnAngle -= (int)((float)swirlState->stepCount * 0.75 + 5.0);
+        swirlState->growth += (s16)(int)((float)swirlState->stepCount * 0.1 + 8.0);
+        swirlState->scaleX += curGrowth;
+        swirlState->scaleY += curGrowth;
     }
-    for (local_Ck = 0; local_Ck < 9; local_Ck++) {
-        for (local_8i = 0; local_8i < 11; local_8i++) {
-            func_00660F25((S_00663133_8 *)D_009909C0, (S_00660F25_C *)(int)local_88i);
-            local_48g = (float)((SwirlWork *)D_009909B8)->point[local_8i][local_Ck].x;
-            local_44h = (float)((SwirlWork *)D_009909B8)->point[local_8i][local_Ck].y;
-            local_40f = (float)((SwirlWork *)D_009909B8)->point[local_8i][local_Ck].z;
-            func_0066C9EE((int)local_88i, (int)&local_48g, (int)&local_3C);
-            ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck].x = (s16)(int)local_3C + D_009909F0 + D_00991B88;
-            ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck].y = (s16)(int)local_38f + D_009909EC + D_00991B84;
+    for (row = 0; row < 9; row++) {
+        for (columnHeld = 0; columnHeld < 11; columnHeld++) {
+            PsxMatrixToFloatColumns((PsxTurnMatrix *)swirlMatrix, (Matrix4 *)turnMatrix);
+            ownPointX = (float)((SwirlWork *)swirlState)->point[columnHeld][row].x;
+            pointY = (float)((SwirlWork *)swirlState)->point[columnHeld][row].y;
+            pointZUsed = (float)((SwirlWork *)swirlState)->point[columnHeld][row].z;
+            RotateVectorBack((int)turnMatrix, (int)&ownPointX, (int)&screenX);
+            ((SwirlWork *)swirlState)->screen[columnHeld][row].x = (s16)(int)screenX + swirlCentreX + swirlScreenLeft;
+            ((SwirlWork *)swirlState)->screen[columnHeld][row].y = (s16)(int)turnedY + swirlCentreY + swirlScreenTop;
         }
     }
-    local_8Ck = 0x100000;
-    func_0066BF0E(local_8Ck, func_0041A0C1(D_007B01A8));
-    func_0066BF0E(local_8Ck, func_0041A0C1(D_007B01AC));
-    for (local_Ck = 0; local_Ck < 8; local_Ck++) {
-        for (local_8i = 0; local_8i < 10; local_8i++) {
-            local_10o->quad[local_8i][local_Ck].corner[0].x = ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck].x;
-            local_10o->quad[local_8i][local_Ck].corner[0].y = ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck].y;
-            local_10o->quad[local_8i][local_Ck].corner[1].x = ((SwirlWork *)D_009909B8)->screen[local_8i + 1][local_Ck].x;
-            local_10o->quad[local_8i][local_Ck].corner[1].y = ((SwirlWork *)D_009909B8)->screen[local_8i + 1][local_Ck].y;
-            local_10o->quad[local_8i][local_Ck].corner[2].x = ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck + 1].x;
-            local_10o->quad[local_8i][local_Ck].corner[2].y = ((SwirlWork *)D_009909B8)->screen[local_8i][local_Ck + 1].y;
-            local_10o->quad[local_8i][local_Ck].corner[3].x = ((SwirlWork *)D_009909B8)->screen[local_8i + 1][local_Ck + 1].x;
-            local_10o->quad[local_8i][local_Ck].corner[3].y = ((SwirlWork *)D_009909B8)->screen[local_8i + 1][local_Ck + 1].y;
-            if (func_0066BE2F()) {
-                if (arg1) {
-                    if (local_8i < 5) {
-                        func_00402D92((S_00402D92_8 *)&local_10o->quad[local_8i][local_Ck], func_0041A0C1(D_007B01A8));
+    drawFlagsNow = 0x100000;
+    SetSpriteDrawFlags(drawFlagsNow, GetSwirlPicture(leftSwirlShot));
+    SetSpriteDrawFlags(drawFlagsNow, GetSwirlPicture(rightSwirlShot));
+    for (row = 0; row < 8; row++) {
+        for (columnHeld = 0; columnHeld < 10; columnHeld++) {
+            work->quad[columnHeld][row].corner[0].x = ((SwirlWork *)swirlState)->screen[columnHeld][row].x;
+            work->quad[columnHeld][row].corner[0].y = ((SwirlWork *)swirlState)->screen[columnHeld][row].y;
+            work->quad[columnHeld][row].corner[1].x = ((SwirlWork *)swirlState)->screen[columnHeld + 1][row].x;
+            work->quad[columnHeld][row].corner[1].y = ((SwirlWork *)swirlState)->screen[columnHeld + 1][row].y;
+            work->quad[columnHeld][row].corner[2].x = ((SwirlWork *)swirlState)->screen[columnHeld][row + 1].x;
+            work->quad[columnHeld][row].corner[2].y = ((SwirlWork *)swirlState)->screen[columnHeld][row + 1].y;
+            work->quad[columnHeld][row].corner[3].x = ((SwirlWork *)swirlState)->screen[columnHeld + 1][row + 1].x;
+            work->quad[columnHeld][row].corner[3].y = ((SwirlWork *)swirlState)->screen[columnHeld + 1][row + 1].y;
+            if (IsPrimitiveDrawingOn()) {
+                if (makesStep) {
+                    if (columnHeld < 5) {
+                        DrawSwirlQuad((SwirlPrimitive *)&work->quad[columnHeld][row], (DrawingList *)GetSwirlPicture(leftSwirlShot));
                     } else {
-                        func_00402D92((S_00402D92_8 *)&local_10o->quad[local_8i][local_Ck], func_0041A0C1(D_007B01AC));
+                        DrawSwirlQuad((SwirlPrimitive *)&work->quad[columnHeld][row], (DrawingList *)GetSwirlPicture(rightSwirlShot));
                     }
-                } else if (local_8i < 5) {
-                    func_00402D92((S_00402D92_8 *)&local_10o->quad[local_8i][local_Ck], func_0041A0C1(D_007B01B0));
+                } else if (columnHeld < 5) {
+                    DrawSwirlQuad((SwirlPrimitive *)&work->quad[columnHeld][row], (DrawingList *)GetSwirlPicture(leftStillShot));
                 } else {
-                    func_00402D92((S_00402D92_8 *)&local_10o->quad[local_8i][local_Ck], func_0041A0C1(D_007B01B4));
+                    DrawSwirlQuad((SwirlPrimitive *)&work->quad[columnHeld][row], (DrawingList *)GetSwirlPicture(rightStillShot));
                 }
             }
         }
     }
 }
 
-/* @draft 0x00402D92 ff7 func_00402D92 */
-void func_00402D92(S_00402D92_8 *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Draws one square of the swirl.
+ * HOW: Turns the colour of the PSX primitive into bytes with blue first, with a transparency of
+ *      64, takes the texture words apart and adds the four corners with their texture places to
+ *      the drawing list.
+ * Entry: the primitive, the drawing list of its half of the picture.
+ * Exit: nothing. */
+/* @implements 0x00402D92 ff7 DrawSwirlQuad */
+void DrawSwirlQuad(SwirlPrimitive *quad, DrawingList *picture)
 {
-    S_00428FFC_mC *local_20i;
-    int local_1Cg[4];
-    S_00428FFC_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    int paletteNumber;
+    int textureWords[4];
+    int foundPalette;
+    int colour;
+    int transparency;
 
-    local_4i = 64;
-    func_00666EF2(arg0->f16, arg0->f0E, arg1, (S_00666EF2_14 *)(int)local_1Cg);
-    local_20i = local_Cf;
-    func_00666E54(arg0->f04, arg0->f05, arg0->f06, local_4i, (S_00666E54_18 *)(int)&local_8f);
-    func_006694A7(local_8f, (float)arg0->f08, (float)arg0->f0A, (float)arg0->f10, (float)arg0->f12, (float)arg0->f18, (float)arg0->f1A, (float)arg0->f20, (float)arg0->f22, arg0->f0C, arg0->f0D, arg0->f14, arg0->f15, arg0->f1C, arg0->f1D, arg0->f24, arg0->f25, (int)local_20i, 0, 0x3f800000, arg1);
+    transparency = 64;
+    SplitTexturePageWords(quad->pageWord, quad->paletteWord, (int)picture, (TexturePageWords *)textureWords);
+    paletteNumber = foundPalette;
+    PsxColourToBgra(quad->red, quad->green, quad->blue, transparency, (BgraColour *)&colour);
+    AddFlatTexturedQuad(colour, (float)quad->topLeftX, (float)quad->topLeftY, (float)quad->topRightX, (float)quad->topRightY, (float)quad->bottomLeftX, (float)quad->bottomLeftY, (float)quad->bottomRightX, (float)quad->bottomRightY, quad->topLeftU, quad->topLeftV, quad->topRightU, quad->topRightV, quad->bottomLeftU, quad->bottomLeftV, quad->bottomRightU, quad->bottomRightV, paletteNumber, 0, 0x3f800000, picture);
 }
 
-/* @draft 0x00402EDD ff7 func_00402EDD */
-void func_00402EDD(void)
+/* WHAT IT DOES: Does nothing with the keys during the swirl.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00402EDD ff7 OnSwirlKey */
+void OnSwirlKey(void)
 {
 }
 
-/* @draft 0x00402EE2 ff7 func_00402EE2 */
-void func_00402EE2(void)
+/* WHAT IT DOES: Does nothing with the mouse during the swirl.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00402EE2 ff7 OnSwirlMouse */
+void OnSwirlMouse(void)
 {
 }

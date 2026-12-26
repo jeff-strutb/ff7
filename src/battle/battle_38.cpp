@@ -1,77 +1,87 @@
 #include "game.h"
 
-/* @draft 0x005D35C0 ff7 func_005D35C0 */
-S_00428FFC_mC *func_005D35C0(int arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Loads the model of a creature that appears in an effect.
+ * HOW: Reads the data file of the creature and, when converted files are in use, reads the
+ *      model from those in its place. The converted files can be written in the same go.
+ * Entry: the kind of the loading, the blend mode, and the name of the file.
+ * Exit: the model, or 0. */
+/* @implements 0x005D35C0 ff7 LoadEffectCreature */
+int LoadEffectCreature(int loadKind, int blendMode, MemoryBlock *fileName)
 {
-    S_00428FFC_mC *local_C8o;
-    S_00673C7E_8 *local_C4o;
-    int local_C0m[17];
-    S_00428FFC_mC *local_7Cb;
-    S_005DFD30_8 *local_78m;
-    int local_74l[29];
+    RenderState *summary;
+    GraphicsLoadOptions *loadOptions;
+    int modelWork[17];
+    int model;
+    ModelLoadOptions *options;
+    int loadWork[29];
 
-    local_7Cb = 0;
-    if (arg2) {
-        local_78m = (S_005DFD30_8 *)(int)local_C0m;
-        local_C4o = (S_00673C7E_8 *)(int)local_74l;
-        func_005DFD30(local_78m);
-        func_00673C7E(local_C4o);
-        func_00429982(arg0, 4, local_78m, local_C4o);
-        local_78m->f24 = 1;
-        func_00673D79(arg1, local_C4o);
-        local_C4o->f00 |= 0x100000;
-        local_C4o->f00 |= 0x2000;
-        local_C4o->f00 |= 0x4000;
-        local_C4o->f00 |= 0x800;
-        local_C4o->f00 |= 0x2000000;
-        if (local_78m->f28 || !local_78m->f2C) {
-            local_7Cb = func_005E3870(local_78m, local_C4o, arg2);
+    model = 0;
+    if (fileName) {
+        options = (ModelLoadOptions *)modelWork;
+        loadOptions = (GraphicsLoadOptions *)loadWork;
+        InitModelOptions(options);
+        InitLoadOptions(loadOptions);
+        SetModelLoadKind(loadKind, 4, options, loadOptions);
+        options->effectCreature = 1;
+        SetLoadBlendMode(blendMode, loadOptions);
+        loadOptions->flags |= 0x100000;
+        loadOptions->flags |= 0x2000;
+        loadOptions->flags |= 0x4000;
+        loadOptions->flags |= 0x800;
+        loadOptions->flags |= 0x2000000;
+        if (options->writeConverted || !options->useConverted) {
+            model = LoadEnemyDatFile(options, loadOptions, fileName);
         }
-        if (local_78m->f2C) {
-            local_C8o = func_005E0F30(1, (S_0067D642_8 *)((int)local_C4o + 64), arg2);
-            if (local_C8o) {
-                func_005E0170((int *)local_7Cb);
-                local_7Cb = func_005E140A(1, 0, local_C8o, local_78m, local_C4o, arg2);
-                func_005E0E5D(0, local_C8o);
+        if (options->useConverted) {
+            summary = LoadModelSummary(1, (GraphicsLoadOptions *)((int)loadOptions + 64), fileName);
+            if (summary) {
+                FreeBattleModel((int *)model);
+                model = BuildModelFromSummary(1, 0, summary, options, loadOptions, fileName);
+                FreeModelSummary(0, summary);
             }
         }
     }
-    return local_7Cb;
+    return model;
 }
 
-/* @draft 0x005D3747 ff7 func_005D3747 */
-void func_005D3747(int arg0, int arg1, int arg2, S_00428FFC_mC *arg3)
+/* WHAT IT DOES: Draws an effect creature in one frame of its animation with a fade.
+ * HOW: Colours all parts of its skeleton with the far colour and the fade. Its bones are kept
+ *      in the place of the summon, actor 3. The matrix given is used as the camera.
+ * Entry: the fade level, the matrix, the frame, and the model.
+ * Exit: nothing; the creature is drawn. */
+/* @implements 0x005D3747 ff7 DrawEffectCreature */
+void DrawEffectCreature(int fade, int matrix, int frame, int model)
 {
-    int local_64j;
-    int local_60h[17];
-    S_005D3747_m1C *local_1Cj;
-    int local_18e;
-    S_00428FFC_mC *local_14b;
-    S_005D3747_m10 *local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int farColour;
+    int stateWork[17];
+    ModelDrawState *drawState;
+    int opacity;
+    int bones;
+    CreatureBoneWork *workPointers;
+    int summonHeld;
+    int animation;
+    int theAnimationNumber;
 
-    local_Ci = 3;
-    local_8h = 0;
-    local_4i = 0;
-    if (arg3) {
-        local_14b = (S_00428FFC_mC *)*(int *)((char *)arg3 + 4);
-        if (local_14b) {
-            local_1Cj = (S_005D3747_m1C *)(int)local_60h;
-            func_0068B6D5(0, (S_0043033C_m14 *)local_1Cj);
-            local_64j = func_00660ADA();
-            local_1Cj->f08 = local_64j;
-            local_18e = func_004292B3(arg0);
-            *(u8 *)((char *)local_1Cj + 11) = local_18e;
-            local_1Cj->f00 = 9;
-            func_00684603((S_0042F358_m48 *)local_1Cj, local_14b);
-            local_10 = (S_005D3747_m10 *)((int)arg3 + 32);
-            local_10->f6C = local_Ci * 0x1aec + (int)&D_00BD2828[0].fBAC;
-            local_10->f70 = local_Ci * 0x1aec + (int)D_00BD366C;
-            func_0067C291(arg1, func_00675C8B());
-            if (func_0066BE2F()) {
-                func_005E0CAC(local_8h, local_4i, arg2, arg3);
+    summonHeld = 3;
+    animation = 0;
+    theAnimationNumber = 0;
+    if (model) {
+        bones = *(int *)((char *)model + 4);
+        if (bones) {
+            drawState = (ModelDrawState *)stateWork;
+            InitVertexEffect(0, drawState);
+            farColour = PsxGetFarColour();
+            drawState->colour = farColour;
+            opacity = FadeToAlpha(fade);
+            *(u8 *)((char *)drawState + 11) = opacity;
+            drawState->lightMode = 9;
+            SetSkeletonColourEffect(drawState, (Skeleton *)bones);
+            workPointers = (CreatureBoneWork *)(model + 32);
+            workPointers->partPositions = summonHeld * 0x1aec + (int)&battleActorStates[0].partPositions;
+            workPointers->boneMatrices = summonHeld * 0x1aec + (int)actorBoneMatrices;
+            SetCameraMatrix(matrix, GetGraphicsState());
+            if (IsPrimitiveDrawingOn()) {
+                SetBattleModelPose(animation, theAnimationNumber, frame, model);
             }
         }
     }

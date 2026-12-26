@@ -1,526 +1,566 @@
 #include "game.h"
 
-/* @draft 0x006DBB40 ff7 func_006DBB40 */
-void func_006DBB40(void)
+/* WHAT IT DOES: Works out which actors can be aimed at with the chosen command.
+ * HOW: Takes the actors that are not covered for menu kind 7, else all living ones.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006DBB40 ff7 RefreshSelectableTargets */
+void RefreshSelectableTargets(void)
 {
-    switch (D_00DB5274) {
+    switch (ignoresCover) {
     case 0:
-        D_00DB5248 = D_00999F48;
+        selectableTargets = uncoveredTargets;
         break;
     case 1:
-        D_00DB5248 = D_00999F4A;
+        selectableTargets = livingEnemies;
     }
 }
 
-/* @draft 0x006DBB7C ff7 func_006DBB7C */
-void func_006DBB7C(int arg0)
+/* WHAT IT DOES: Moves the target to the next actor that can be aimed at.
+ * HOW: Kind 0 goes round the party's side when the target is there, else round the enemies, and
+ *      changes sides when nobody is left. Kind 1 stays on the party's side, 2 on the enemies'.
+ *      Tries at most twenty steps. Actors 0 to 3 are the party's side, 4 to 11 the enemies'.
+ * Entry: how the target is chosen; the lower two bits count.
+ * Exit: nothing; the target and the actor under the pointer are set. */
+/* @implements 0x006DBB7C ff7 MoveToNextTarget */
+void MoveToNextTarget(int targetModeArg)
 {
-    int local_4i;
+    int tries;
 
-    if (!D_00DB5248) {
+    if (!selectableTargets) {
     } else {
-        switch (arg0 & 3) {
+        switch (targetModeArg & 3) {
         case 0:
-            if (D_00DB527C < 4 && D_00DB5248 & 0xf) {
-L_006DBBD7:
-                for (local_4i = 0; local_4i < 20; local_4i++) {
-                    D_00DB527C++;
-                    D_00DB527C = D_00DB527C % 4;
-                    if (D_00DB5248 & 1 << D_00DB527C) {
+            if (chosenTarget < 4 && selectableTargets & 0xf) {
+nextMember:
+                for (tries = 0; tries < 20; tries++) {
+                    chosenTarget++;
+                    chosenTarget = chosenTarget % 4;
+                    if (selectableTargets & 1 << chosenTarget) {
                         break;
                     }
                 }
             } else {
-                for (local_4i = 0; local_4i < 20; local_4i++) {
-                    D_00DB527C++;
-                    if (D_00DB527C >= 12) {
-                        D_00DB527C = 4;
+                for (tries = 0; tries < 20; tries++) {
+                    chosenTarget++;
+                    if (chosenTarget >= 12) {
+                        chosenTarget = 4;
                     }
-                    if (D_00DB5248 & 1 << D_00DB527C) {
+                    if (selectableTargets & 1 << chosenTarget) {
                         break;
                     }
                 }
-                if (!(D_00DB5248 & 1 << D_00DB527C)) {
-                    goto L_006DBBD7;
+                if (!(selectableTargets & 1 << chosenTarget)) {
+                    goto nextMember;
                 }
             }
             break;
         case 1:
-            if (!(D_00DB5248 & 0xf)) {
+            if (!(selectableTargets & 0xf)) {
                 break;
             }
-            for (local_4i = 0; local_4i < 20; local_4i++) {
-                D_00DB527C++;
-                D_00DB527C = D_00DB527C % 4;
-                if (D_00DB5248 & 1 << D_00DB527C) {
+            for (tries = 0; tries < 20; tries++) {
+                chosenTarget++;
+                chosenTarget = chosenTarget % 4;
+                if (selectableTargets & 1 << chosenTarget) {
                     break;
                 }
             }
             break;
         case 2:
-            if (!(D_00DB5248 & ~0xf)) {
+            if (!(selectableTargets & ~0xf)) {
             } else {
-                for (local_4i = 0; local_4i < 20; local_4i++) {
-                    D_00DB527C++;
-                    if (D_00DB527C >= 12) {
-                        D_00DB527C = 4;
+                for (tries = 0; tries < 20; tries++) {
+                    chosenTarget++;
+                    if (chosenTarget >= 12) {
+                        chosenTarget = 4;
                     }
-                    if (D_00DB5248 & 1 << D_00DB527C) {
+                    if (selectableTargets & 1 << chosenTarget) {
                         break;
                     }
                 }
             }
         }
-        D_00DB5280 = D_00DB527C;
-        D_00DB5284 = D_00DB5280;
+        cyclingTarget = chosenTarget;
+        pointedActor = cyclingTarget;
     }
 }
 
-/* @draft 0x006DBDBD ff7 func_006DBDBD */
-int func_006DBDBD(void)
+/* WHAT IT DOES: Gives the target group the chosen actor is in.
+ * HOW: Looks through the three groups.
+ * Entry: nothing.
+ * Exit: the number of the group, 0 when it is in none. */
+/* @implements 0x006DBDBD ff7 FindTargetGroup */
+int FindTargetGroup(void)
 {
-    int local_4i;
+    int group;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (1 << D_00DB527C & D_00DB5248 & D_00999F5A[local_4i]) {
-            return local_4i;
+    for (group = 0; group < 3; group++) {
+        if (1 << chosenTarget & selectableTargets & targetGroups[group]) {
+            return group;
         }
     }
     return 0;
 }
 
-/* @draft 0x006DBE12 ff7 func_006DBE12 */
-void func_006DBE12(void)
+/* WHAT IT DOES: Begins the choice of a target for the chosen action.
+ * HOW: Reads the targeting flags: 2 starts on the other side, 4 aims at a whole side or, with
+ *      64, at everybody, 16 keeps the target on its side. For a manipulated enemy, whose
+ *      command window is not that of a member, the sides change places. When the first target
+ *      cannot be aimed at, moves to the next.
+ * Entry: none; reads the chosen action.
+ * Exit: nothing; the way of aiming, the target and its group are set. */
+/* @implements 0x006DBE12 ff7 StartTargetChoice */
+void StartTargetChoice(void)
 {
-    int unused_8d;
-    int local_4i;
+    int notUsed;
+    int state;
 
-    local_4i = func_006C6CA8(1);
-    func_006DBB40();
-    if (D_00DB526C & 4) {
-        if (!(D_00DB526C & 0x40)) {
-            if (local_4i == 2) {
-                if (D_00DB526C & 2) {
-                    D_00DB5278 = 2;
-                    D_00DB527C = 4;
+    state = GetBattleWindowState(1);
+    RefreshSelectableTargets();
+    if (chosenTargetFlags & 4) {
+        if (!(chosenTargetFlags & 0x40)) {
+            if (state == 2) {
+                if (chosenTargetFlags & 2) {
+                    targetMode = 2;
+                    chosenTarget = 4;
                 } else {
-                    D_00DB5278 = 1;
-                    D_00DB527C = D_00DB5264;
+                    targetMode = 1;
+                    chosenTarget = commandMember;
                 }
-            } else if (D_00DB526C & 2) {
-                D_00DB5278 = 1;
-                D_00DB527C = 0;
+            } else if (chosenTargetFlags & 2) {
+                targetMode = 1;
+                chosenTarget = 0;
             } else {
-                D_00DB5278 = 2;
-                D_00DB527C = 4;
+                targetMode = 2;
+                chosenTarget = 4;
             }
-            D_00DB5240 = func_006DBDBD();
-            D_00DB5278 |= 4;
+            chosenTargetGroup = FindTargetGroup();
+            targetMode |= 4;
         } else {
-            D_00DB5278 = 4;
+            targetMode = 4;
         }
-    } else if (D_00DB526C & 2) {
-        if (local_4i == 2) {
-            if (D_00DB526C & 0x10) {
-                D_00DB5278 = 2;
+    } else if (chosenTargetFlags & 2) {
+        if (state == 2) {
+            if (chosenTargetFlags & 0x10) {
+                targetMode = 2;
             } else {
-                D_00DB5278 = 0;
+                targetMode = 0;
             }
-            D_00DB527C = 4;
+            chosenTarget = 4;
         } else {
-            if (D_00DB526C & 0x10) {
-                D_00DB5278 = 1;
+            if (chosenTargetFlags & 0x10) {
+                targetMode = 1;
             } else {
-                D_00DB5278 = 0;
+                targetMode = 0;
             }
-            D_00DB527C = 0;
+            chosenTarget = 0;
         }
-    } else if (local_4i == 2) {
-        if (D_00DB526C & 0x10) {
-            D_00DB5278 = 1;
+    } else if (state == 2) {
+        if (chosenTargetFlags & 0x10) {
+            targetMode = 1;
         } else {
-            D_00DB5278 = 0;
+            targetMode = 0;
         }
-        D_00DB527C = D_00DB5264;
+        chosenTarget = commandMember;
     } else {
-        if (D_00DB526C & 0x10) {
-            D_00DB5278 = 2;
+        if (chosenTargetFlags & 0x10) {
+            targetMode = 2;
         } else {
-            D_00DB5278 = 0;
+            targetMode = 0;
         }
-        D_00DB527C = D_00DB524C;
+        chosenTarget = manipulatedEnemy;
     }
-    if (!(D_00DB5248 & 1 << D_00DB527C)) {
-        func_006DBB7C(D_00DB5278);
-        D_00DB5240 = func_006DBDBD();
+    if (!(selectableTargets & 1 << chosenTarget)) {
+        MoveToNextTarget(targetMode);
+        chosenTargetGroup = FindTargetGroup();
     }
-    D_00DB5280 = D_00DB527C;
-    D_00DB5284 = D_00DB5280;
+    cyclingTarget = chosenTarget;
+    pointedActor = cyclingTarget;
 }
 
-/* @draft 0x006DBFFB ff7 func_006DBFFB */
+/* WHAT IT DOES: Finds the nearest actor in a direction on the screen.
+ * HOW: Collects the actors that can be aimed at and lie in the direction: for up, down, left
+ *      and right within 45 degrees, for the slanted ones in the quarter. Takes the one whose
+ *      distances across and down have the smallest sum.
+ * Entry: the actor to start from, how the target is chosen (1 only the party, 2 only the
+ *        enemies), the direction: 0 up, then clockwise in eighths to 7.
+ * Exit: the actor, or the one to start from when there is none. */
+/* @implements 0x006DBFFB ff7 FindTargetInDirection */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-s16 func_006DBFFB(s16 arg0, s16 arg1, s16 arg2)
+s16 FindTargetInDirection(s16 start, s16 targetModeArg, s16 direction)
 {
-    s16 local_64j[10];
-    s16 local_50g[10];
-    s16 local_3Cl;
-    s16 local_38e;
-    s16 local_34;
-    s16 local_30e;
-    s16 local_2Ce;
-    s16 local_28c;
-    s16 local_24a;
-    s16 local_20n;
-    s16 local_1C;
-    s16 local_18l;
-    s16 local_14m[10];
+    s16 curFound[10];
+    s16 foundXs[10];
+    s16 nearest;
+    s16 fits;
+    s16 actorY;
+    s16 actorX;
+    s16 bestDistanceHere;
+    s16 i;
+    s16 foundCountWord;
+    s16 distanceVar;
+    s16 y;
+    s16 x;
+    s16 foundYs[10];
 
-    local_24a = 0;
-    local_18l = D_00BE44D0[arg0].f00;
-    local_1C = D_00BE44D0[arg0].f02;
-    for (local_28c = 0; local_28c < 12; local_28c++) {
-        if (local_28c == arg0) {
+    foundCountWord = 0;
+    x = actorScreenPlaces[start].screenX;
+    y = actorScreenPlaces[start].screenY;
+    for (i = 0; i < 12; i++) {
+        if (i == start) {
             continue;
         }
-        if (arg1 == 1 && local_28c > 2) {
+        if (targetModeArg == 1 && i > 2) {
             continue;
         }
-        if (arg1 == 2 && local_28c < 3) {
+        if (targetModeArg == 2 && i < 3) {
             continue;
         }
-        if (!(D_00DB5248 & 1 << local_28c)) {
+        if (!(selectableTargets & 1 << i)) {
             continue;
         }
-        local_30e = D_00BE44D0[local_28c].f00;
-        local_34 = D_00BE44D0[local_28c].f02;
-        switch (arg2) {
+        actorX = actorScreenPlaces[i].screenX;
+        actorY = actorScreenPlaces[i].screenY;
+        switch (direction) {
         case 0:
-            local_38e = abs(local_18l - local_30e) <= abs(local_1C - local_34) && local_1C >= local_34;
+            fits = abs(x - actorX) <= abs(y - actorY) && y >= actorY;
             break;
         case 4:
-            local_38e = abs(local_18l - local_30e) <= abs(local_1C - local_34) && local_1C <= local_34;
+            fits = abs(x - actorX) <= abs(y - actorY) && y <= actorY;
             break;
         case 2:
-            local_38e = abs(local_18l - local_30e) >= abs(local_1C - local_34) && local_18l <= local_30e;
+            fits = abs(x - actorX) >= abs(y - actorY) && x <= actorX;
             break;
         case 6:
-            local_38e = abs(local_18l - local_30e) >= abs(local_1C - local_34) && local_18l >= local_30e;
+            fits = abs(x - actorX) >= abs(y - actorY) && x >= actorX;
             break;
         case 1:
-            local_38e = local_1C >= local_34 && local_18l <= local_30e;
+            fits = y >= actorY && x <= actorX;
             break;
         case 7:
-            local_38e = local_1C >= local_34 && local_18l >= local_30e;
+            fits = y >= actorY && x >= actorX;
             break;
         case 3:
-            local_38e = local_1C <= local_34 && local_18l <= local_30e;
+            fits = y <= actorY && x <= actorX;
             break;
         case 5:
-            local_38e = local_1C <= local_34 && local_18l >= local_30e;
+            fits = y <= actorY && x >= actorX;
         }
-        if (local_38e) {
-            local_64j[local_24a] = local_28c;
-            local_50g[local_24a] = local_30e;
-            local_14m[local_24a] = local_34;
-            local_24a++;
-        }
-    }
-    if (!local_24a) {
-        return arg0;
-    }
-    local_2Ce = 0x7d00;
-    for (local_28c = 0; local_28c < local_24a; local_28c++) {
-        local_20n = abs(local_18l - local_50g[local_28c]) + abs(local_1C - local_14m[local_28c]) >> 1;
-        if (local_20n < local_2Ce) {
-            local_2Ce = local_20n;
-            local_3Cl = local_64j[local_28c];
+        if (fits) {
+            curFound[foundCountWord] = i;
+            foundXs[foundCountWord] = actorX;
+            foundYs[foundCountWord] = actorY;
+            foundCountWord++;
         }
     }
-    return local_3Cl;
+    if (!foundCountWord) {
+        return start;
+    }
+    bestDistanceHere = 0x7d00;
+    for (i = 0; i < foundCountWord; i++) {
+        distanceVar = abs(x - foundXs[i]) + abs(y - foundYs[i]) >> 1;
+        if (distanceVar < bestDistanceHere) {
+            bestDistanceHere = distanceVar;
+            nearest = curFound[i];
+        }
+    }
+    return nearest;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006DC3D7 ff7 func_006DC3D7 */
-int func_006DC3D7(void)
+/* WHAT IT DOES: Reads the direction buttons for moving the target pointer.
+ * HOW: Asks for each of the four with its repeat times.
+ * Entry: nothing.
+ * Exit: the buttons that count now: 0x1000 up, 0x2000 right, 0x4000 down, 0x8000 left. */
+/* @implements 0x006DC3D7 ff7 ReadTargetDirections */
+int ReadTargetDirections(void)
 {
-    int local_4i;
+    int buttons;
 
-    local_4i = 0;
-    if (func_0041B009(0x1000)) {
-        local_4i |= 0x1000;
+    buttons = 0;
+    if (AreButtonsRepeating(0x1000)) {
+        buttons |= 0x1000;
     }
-    if (func_0041B009(0x4000)) {
-        local_4i |= 0x4000;
+    if (AreButtonsRepeating(0x4000)) {
+        buttons |= 0x4000;
     }
-    if (func_0041B009(0x8000)) {
-        local_4i |= 0x8000;
+    if (AreButtonsRepeating(0x8000)) {
+        buttons |= 0x8000;
     }
-    if (func_0041B009(0x2000)) {
-        local_4i |= 0x2000;
+    if (AreButtonsRepeating(0x2000)) {
+        buttons |= 0x2000;
     }
-    return local_4i;
+    return buttons;
 }
 
-/* @draft 0x006DC451 ff7 func_006DC451 */
-void func_006DC451(void)
+/* WHAT IT DOES: Lets the player move the target pointer for one frame.
+ * HOW: While a whole side is aimed at, left and right change the side, or the group when one
+ *      side stands on both ends of the field. With one target, the directions, also slanted, go
+ *      to the nearest actor there. While several are aimed at, the pointer runs from one to the
+ *      next each step. The buttons 4 and 8 change between one target and the whole side when
+ *      the action allows both.
+ * Entry: none; reads the way of aiming and the targeting flags.
+ * Exit: nothing; the target, its group and the actor under the pointer are set. */
+/* @implements 0x006DC451 ff7 UpdateTargetChoice */
+void UpdateTargetChoice(void)
 {
-    s16 local_10i;
-    int local_Cd;
-    int local_8e;
-    u16 local_4i;
+    s16 direction;
+    int buttons;
+    int theTries;
+    u16 groupTargets;
 
-    local_Cd = func_006DC3D7();
-    switch (D_00DB5278) {
+    buttons = ReadTargetDirections();
+    switch (targetMode) {
     case 5:
-        if (func_006EB5B1(0x2000) || func_006EB5B1(0x8000)) {
-            func_0073B9CA(1);
-            switch ((u32)D_00999E12) {
+        if (IsMenuButtonRepeated(0x2000) || IsMenuButtonRepeated(0x8000)) {
+            PlaySoundEffect(1);
+            switch ((u32)battleFormation) {
             case 3:
             case 5:
             case 6:
             case 7:
-                if (!(D_00DB526C & 0x10) && D_00DB526C & 1) {
-                    if (func_006EB5B1(0x2000)) {
-                        if (!D_00DB5240) {
-                            if (D_00DB5248 & D_00999F5E) {
-                                D_00DB5240 = 2;
+                if (!(chosenTargetFlags & 0x10) && chosenTargetFlags & 1) {
+                    if (IsMenuButtonRepeated(0x2000)) {
+                        if (!chosenTargetGroup) {
+                            if (selectableTargets & targetGroupLast) {
+                                chosenTargetGroup = 2;
                             }
-                        } else if (D_00DB5248 & D_00999F5C) {
-                            D_00DB5278 = 6;
-                            D_00DB5240 = 1;
+                        } else if (selectableTargets & targetGroupMiddle) {
+                            targetMode = 6;
+                            chosenTargetGroup = 1;
                         }
                     } else {
-                        if (func_006EB5B1(0x8000)) {
-                            if (!D_00DB5240) {
-                                if (D_00DB5248 & D_00999F5C) {
-                                    D_00DB5240 = 1;
-                                    D_00DB5278 = 6;
+                        if (IsMenuButtonRepeated(0x8000)) {
+                            if (!chosenTargetGroup) {
+                                if (selectableTargets & targetGroupMiddle) {
+                                    chosenTargetGroup = 1;
+                                    targetMode = 6;
                                 }
-                            } else if (D_00DB5248 & D_00999F5A[0]) {
-                                D_00DB5240 = 0;
+                            } else if (selectableTargets & targetGroups[0]) {
+                                chosenTargetGroup = 0;
                             }
                         }
                     }
-                } else if (D_00DB526C & 1) {
-                    if (!D_00DB5240) {
-                        if (D_00DB5248 & D_00999F5E) {
-                            D_00DB5240 = 2;
+                } else if (chosenTargetFlags & 1) {
+                    if (!chosenTargetGroup) {
+                        if (selectableTargets & targetGroupLast) {
+                            chosenTargetGroup = 2;
                         }
-                    } else if (D_00DB5248 & D_00999F5A[0]) {
-                        D_00DB5240 = 0;
+                    } else if (selectableTargets & targetGroups[0]) {
+                        chosenTargetGroup = 0;
                     }
                 }
                 break;
             case 4:
-                if (!(D_00DB526C & 0x10) && D_00DB526C & 1) {
-                    if (func_006EB5B1(0x8000)) {
-                        if (D_00DB5248 & D_00999F5A[0]) {
-                            D_00DB5278 = 6;
-                            D_00DB5240 = 0;
+                if (!(chosenTargetFlags & 0x10) && chosenTargetFlags & 1) {
+                    if (IsMenuButtonRepeated(0x8000)) {
+                        if (selectableTargets & targetGroups[0]) {
+                            targetMode = 6;
+                            chosenTargetGroup = 0;
                         }
                     } else {
-                        if (func_006EB5B1(0x2000) && D_00DB5248 & D_00999F5E) {
-                            D_00DB5278 = 6;
-                            D_00DB5240 = 2;
+                        if (IsMenuButtonRepeated(0x2000) && selectableTargets & targetGroupLast) {
+                            targetMode = 6;
+                            chosenTargetGroup = 2;
                         }
                     }
                 }
                 break;
             default:
-                if (!(D_00DB526C & 0x10) && D_00DB526C & 1) {
-                    D_00DB5278 = 6;
+                if (!(chosenTargetFlags & 0x10) && chosenTargetFlags & 1) {
+                    targetMode = 6;
                 }
             }
         }
         break;
     case 6:
-        if (func_006EB5B1(0x2000) || func_006EB5B1(0x8000)) {
-            func_0073B9CA(1);
-            switch ((u32)D_00999E12) {
+        if (IsMenuButtonRepeated(0x2000) || IsMenuButtonRepeated(0x8000)) {
+            PlaySoundEffect(1);
+            switch ((u32)battleFormation) {
             case 3:
             case 5:
             case 6:
             case 7:
-                if (!(D_00DB526C & 0x10) && D_00DB526C & 1) {
-                    if (func_006EB5B1(0x2000)) {
-                        if (D_00DB5248 & D_00999F5A[0]) {
-                            D_00DB5278 = 5;
-                            D_00DB5240 = 0;
+                if (!(chosenTargetFlags & 0x10) && chosenTargetFlags & 1) {
+                    if (IsMenuButtonRepeated(0x2000)) {
+                        if (selectableTargets & targetGroups[0]) {
+                            targetMode = 5;
+                            chosenTargetGroup = 0;
                         }
                     } else {
-                        if (func_006EB5B1(0x8000) && D_00DB5248 & D_00999F5E) {
-                            D_00DB5278 = 5;
-                            D_00DB5240 = 2;
+                        if (IsMenuButtonRepeated(0x8000) && selectableTargets & targetGroupLast) {
+                            targetMode = 5;
+                            chosenTargetGroup = 2;
                         }
                     }
                 }
                 break;
             case 4:
-                if (!(D_00DB526C & 0x10) && D_00DB526C & 1) {
-                    if (func_006EB5B1(0x8000)) {
-                        if (!D_00DB5240) {
-                            if (D_00DB5248 & D_00999F5E) {
-                                D_00DB5240 = 2;
+                if (!(chosenTargetFlags & 0x10) && chosenTargetFlags & 1) {
+                    if (IsMenuButtonRepeated(0x8000)) {
+                        if (!chosenTargetGroup) {
+                            if (selectableTargets & targetGroupLast) {
+                                chosenTargetGroup = 2;
                             }
-                        } else if (D_00DB5248 & D_00999F5C) {
-                            D_00DB5240 = 1;
-                            D_00DB5278 = 5;
+                        } else if (selectableTargets & targetGroupMiddle) {
+                            chosenTargetGroup = 1;
+                            targetMode = 5;
                         }
                     } else {
-                        if (func_006EB5B1(0x2000)) {
-                            if (!D_00DB5240) {
-                                if (D_00DB5248 & D_00999F5C) {
-                                    D_00DB5240 = 1;
-                                    D_00DB5278 = 5;
+                        if (IsMenuButtonRepeated(0x2000)) {
+                            if (!chosenTargetGroup) {
+                                if (selectableTargets & targetGroupMiddle) {
+                                    chosenTargetGroup = 1;
+                                    targetMode = 5;
                                 }
-                            } else if (D_00DB5248 & D_00999F5A[0]) {
-                                D_00DB5240 = 0;
+                            } else if (selectableTargets & targetGroups[0]) {
+                                chosenTargetGroup = 0;
                             }
                         }
                     }
-                } else if (D_00DB526C & 1) {
-                    if (!D_00DB5240) {
-                        if (D_00DB5248 & D_00999F5E) {
-                            D_00DB5240 = 2;
+                } else if (chosenTargetFlags & 1) {
+                    if (!chosenTargetGroup) {
+                        if (selectableTargets & targetGroupLast) {
+                            chosenTargetGroup = 2;
                         }
-                    } else if (D_00DB5248 & D_00999F5A[0]) {
-                        D_00DB5240 = 0;
+                    } else if (selectableTargets & targetGroups[0]) {
+                        chosenTargetGroup = 0;
                     }
                 }
                 break;
             default:
-                if (!(D_00DB526C & 0x10) && D_00DB526C & 1) {
-                    D_00DB5278 = 5;
+                if (!(chosenTargetFlags & 0x10) && chosenTargetFlags & 1) {
+                    targetMode = 5;
                 }
             }
         }
     }
-    switch ((u32)D_00DB5278) {
+    switch ((u32)targetMode) {
     case 0:
     case 1:
     case 2:
-        if (!(D_00DB5248 & 1 << D_00DB527C)) {
-            func_006DBB7C(D_00DB5278);
-        } else if (local_Cd) {
-            func_0073B9CA(1);
-            switch ((u32)local_Cd) {
+        if (!(selectableTargets & 1 << chosenTarget)) {
+            MoveToNextTarget(targetMode);
+        } else if (buttons) {
+            PlaySoundEffect(1);
+            switch ((u32)buttons) {
             case 0x1000:
-                local_10i = 0;
+                direction = 0;
                 break;
             case 0x4000:
-                local_10i = 4;
+                direction = 4;
                 break;
             case 0x2000:
-                local_10i = 2;
+                direction = 2;
                 break;
             case 0x8000:
-                local_10i = 6;
+                direction = 6;
                 break;
             case 0x3000:
-                local_10i = 1;
+                direction = 1;
                 break;
             case 0x9000:
-                local_10i = 7;
+                direction = 7;
                 break;
             case 0x6000:
-                local_10i = 3;
+                direction = 3;
                 break;
             case 0xc000:
-                local_10i = 5;
+                direction = 5;
             }
-            if (D_00DB526C & 1) {
-                D_00DB527C = func_006DBFFB(D_00DB527C, D_00DB5278, local_10i);
+            if (chosenTargetFlags & 1) {
+                chosenTarget = FindTargetInDirection(chosenTarget, targetMode, direction);
             }
         }
-        D_00DB5284 = D_00DB527C;
+        pointedActor = chosenTarget;
         break;
     case 4:
-        if (!func_006C3DB2()) {
+        if (!IsMenuDrawing()) {
             break;
         }
-        if (!D_00DB5248) {
+        if (!selectableTargets) {
             break;
         }
-        for (local_8e = 0; local_8e < 20; local_8e++) {
-            D_00DB5280++;
-            D_00DB5280 = D_00DB5280 % 12;
-            if (D_00DB5248 & 1 << D_00DB5280) {
+        for (theTries = 0; theTries < 20; theTries++) {
+            cyclingTarget++;
+            cyclingTarget = cyclingTarget % 12;
+            if (selectableTargets & 1 << cyclingTarget) {
                 break;
             }
         }
-        D_00DB5284 = D_00DB5280;
-        func_006DBDBD();
+        pointedActor = cyclingTarget;
+        FindTargetGroup();
         break;
     case 5:
-        local_4i = D_00DB5248;
-        switch (D_00999E12) {
+        groupTargets = selectableTargets;
+        switch (battleFormation) {
         case 3:
         case 4:
         case 5:
         case 6:
         case 7:
-            local_4i &= D_00999F5A[D_00DB5240];
+            groupTargets &= targetGroups[chosenTargetGroup];
         }
-        if (!func_006C3DB2()) {
+        if (!IsMenuDrawing()) {
             break;
         }
-        if (!(local_4i & 0xf)) {
+        if (!(groupTargets & 0xf)) {
             break;
         }
-        for (local_8e = 0; local_8e < 20; local_8e++) {
-            D_00DB5280++;
-            D_00DB5280 = D_00DB5280 % 4;
-            if (local_4i & 1 << D_00DB5280) {
+        for (theTries = 0; theTries < 20; theTries++) {
+            cyclingTarget++;
+            cyclingTarget = cyclingTarget % 4;
+            if (groupTargets & 1 << cyclingTarget) {
                 break;
             }
         }
-        D_00DB5284 = D_00DB5280;
-        func_006DBDBD();
+        pointedActor = cyclingTarget;
+        FindTargetGroup();
         break;
     case 6:
-        local_4i = D_00DB5248;
-        switch (D_00999E12) {
+        groupTargets = selectableTargets;
+        switch (battleFormation) {
         case 3:
         case 4:
         case 5:
         case 6:
         case 7:
-            local_4i &= D_00999F5A[D_00DB5240];
+            groupTargets &= targetGroups[chosenTargetGroup];
         }
-        if (!func_006C3DB2()) {
-        } else if (!(local_4i & ~0xf)) {
+        if (!IsMenuDrawing()) {
+        } else if (!(groupTargets & ~0xf)) {
         } else {
-            for (local_8e = 0; local_8e < 20; local_8e++) {
-                D_00DB5280++;
-                if (D_00DB5280 >= 12) {
-                    D_00DB5280 = 4;
+            for (theTries = 0; theTries < 20; theTries++) {
+                cyclingTarget++;
+                if (cyclingTarget >= 12) {
+                    cyclingTarget = 4;
                 }
-                if (local_4i & 1 << D_00DB5280) {
+                if (groupTargets & 1 << cyclingTarget) {
                     break;
                 }
             }
-            D_00DB5284 = D_00DB5280;
-            func_006DBDBD();
+            pointedActor = cyclingTarget;
+            FindTargetGroup();
         }
     }
-    if ((func_006EB5B1(4) || func_006EB5B1(8)) && (D_00DB526C & 8 && (D_00DB526C & 1 && !(D_00DB526C & 0x40)))) {
-        func_0073B9CA(1);
-        if (D_00DB5278 & 4) {
-            D_00DB5278 &= 0xfb;
-            if (!(D_00DB526C & 0x10)) {
-                D_00DB5278 = 0;
+    if ((IsMenuButtonRepeated(4) || IsMenuButtonRepeated(8)) && (chosenTargetFlags & 8 && (chosenTargetFlags & 1 && !(chosenTargetFlags & 0x40)))) {
+        PlaySoundEffect(1);
+        if (targetMode & 4) {
+            targetMode &= 0xfb;
+            if (!(chosenTargetFlags & 0x10)) {
+                targetMode = 0;
             }
         } else {
-            D_00DB5278 |= 4;
-            if (D_00DB5278 == 4) {
-                if (D_00DB5284 < 4) {
-                    D_00DB5278 = 5;
+            targetMode |= 4;
+            if (targetMode == 4) {
+                if (pointedActor < 4) {
+                    targetMode = 5;
                 } else {
-                    D_00DB5278 = 6;
+                    targetMode = 6;
                 }
             }
-            D_00DB5240 = func_006DBDBD();
+            chosenTargetGroup = FindTargetGroup();
         }
     }
 }

@@ -1,1044 +1,1275 @@
 #include "game.h"
 
-/* @draft 0x00638420 ff7 func_00638420 */
-void func_00638420(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sets the graphics record that the whole program uses.
+ * HOW: Hands the call on to SetGraphicsState. Nothing calls it.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00638420 ff7 SetFieldGraphics */
+void SetFieldGraphics(GraphicsState *graphics)
 {
-    func_00675C7E(arg0);
+    SetGraphicsState(graphics);
 }
 
-/* @draft 0x00638431 ff7 func_00638431 */
-void func_00638431(void)
+/* WHAT IT DOES: Gives the graphics record that the whole program uses.
+ * HOW: Hands the call on to GetGraphicsState. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00638431 ff7 GetFieldGraphics */
+void GetFieldGraphics(void)
 {
-    func_00675C8B();
+    GetGraphicsState();
 }
 
-/* @draft 0x0063843B ff7 func_0063843B */
-void func_0063843B(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Asks the program to end.
+ * HOW: Hands the call on to RequestProgramEnd. Nothing calls it.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0063843B ff7 EndProgramFromField */
+void EndProgramFromField(GraphicsState *graphics)
 {
-    func_00675D18(arg0);
+    RequestProgramEnd(graphics);
 }
 
-/* @draft 0x0063844C ff7 func_0063844C */
-void func_0063844C(void)
+/* WHAT IT DOES: Frees the graphics record.
+ * HOW: Hands the call on to FreeGraphicsState. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0063844C ff7 FreeFieldGraphics */
+void FreeFieldGraphics(void)
 {
-    func_00675CD0();
+    FreeGraphicsState();
 }
 
-/* @draft 0x00638456 ff7 func_00638456 */
-void func_00638456(int arg0)
+/* WHAT IT DOES: Waits until the time of a frame of the field is over and notes when the frame
+ *      took too long.
+ * HOW: Reads the clock over and over until the length of a frame has passed since its start. A
+ *      frame that is late is marked, with the time it is over; the next one then gets that much
+ *      less time and the mark is taken away. Nothing is waited for while a movie plays that
+ *      hides the field.
+ * Entry: a value that is not used.
+ * Exit: nothing; fieldFrameLate and fieldFrameOvertime are set. */
+/* @implements 0x00638456 ff7 WaitForFieldFrameEnd */
+void WaitForFieldFrameEnd(int unusedGraphics)
 {
-    int local_10e[2];
-    double local_8i[1];
+    int passedClock[2];
+    double elapsedTicks[1];
 
-    *(int *)local_8i = 0;
-    *(int *)((char *)local_8i + 4) = 0;
-    if (!func_00418776() && !D_00991DC8) {
-        D_00CF1148 = 0;
+    *(int *)elapsedTicks = 0;
+    *(int *)((char *)elapsedTicks + 4) = 0;
+    if (!IsMovieStopped() && !fieldShownUnderMovie) {
+        fieldFrameLate = 0;
     } else {
-        func_0065FE40((int)D_00CF0F90);
-        func_0065FE70((int)D_00CF0F90, (int)D_00CF0F88, (int)local_10e);
-        local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
-        if (!D_00CF1148) {
-            if (local_8i[0] <= D_00CF0F40) {
-                while (local_8i[0] < D_00CF0F40) {
-                    func_0065FE40((int)D_00CF0F90);
-                    func_0065FE70((int)D_00CF0F90, (int)D_00CF0F88, (int)local_10e);
-                    local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+        ReadClockCounter((int)fieldFrameClock);
+        SubtractClockTime((int)fieldFrameClock, (int)fieldFrameStart, (int)passedClock);
+        elapsedTicks[0] = ClockTimeToDouble((ClockReading *)passedClock);
+        if (!fieldFrameLate) {
+            if (elapsedTicks[0] <= fieldFrameTicks) {
+                while (elapsedTicks[0] < fieldFrameTicks) {
+                    ReadClockCounter((int)fieldFrameClock);
+                    SubtractClockTime((int)fieldFrameClock, (int)fieldFrameStart, (int)passedClock);
+                    elapsedTicks[0] = ClockTimeToDouble((ClockReading *)passedClock);
                 }
-                D_00CF1148 = 0;
-                *(int *)&D_00CF1150 = 0;
-                D_00CF1154 = 0;
+                fieldFrameLate = 0;
+                *(int *)&fieldFrameOvertime = 0;
+                fieldFrameOvertimeHigh = 0;
             } else {
-                D_00CF1150 = local_8i[0] - D_00CF0F40;
-                D_00CF1148 = 1;
+                fieldFrameOvertime = elapsedTicks[0] - fieldFrameTicks;
+                fieldFrameLate = 1;
             }
         } else {
-            while (D_00CF0F40 - D_00CF1150 > local_8i[0]) {
-                func_0065FE40((int)D_00CF0F90);
-                func_0065FE70((int)D_00CF0F90, (int)D_00CF0F88, (int)local_10e);
-                local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+            while (fieldFrameTicks - fieldFrameOvertime > elapsedTicks[0]) {
+                ReadClockCounter((int)fieldFrameClock);
+                SubtractClockTime((int)fieldFrameClock, (int)fieldFrameStart, (int)passedClock);
+                elapsedTicks[0] = ClockTimeToDouble((ClockReading *)passedClock);
             }
-            D_00CF1148 = 0;
-            *(int *)&D_00CF1150 = 0;
-            D_00CF1154 = 0;
+            fieldFrameLate = 0;
+            *(int *)&fieldFrameOvertime = 0;
+            fieldFrameOvertimeHigh = 0;
         }
     }
 }
 
-/* @draft 0x006385C5 ff7 func_006385C5 */
-void func_006385C5(int arg0)
+/* WHAT IT DOES: Waits for the end of a frame like WaitForFieldFrameEnd, but lets a long delay
+ *      be made good over several frames.
+ * HOW: When the frames are behind by more than a frame and 2,000,000 ticks of the clock, the
+ *      time over is counted on and the frame stays marked as late. Its check sets this apart
+ *      from the other routine.
+ * Entry: a value that is not used.
+ * Exit: nothing; fieldFrameLate and fieldFrameOvertime are set. */
+/* @implements 0x006385C5 ff7 WaitForLateFieldFrame */
+void WaitForLateFieldFrame(int unusedGraphics)
 {
-    int local_10e[2];
-    double local_8i[1];
+    int passedClock[2];
+    double elapsedTicks[1];
 
-    *(int *)local_8i = 0;
-    *(int *)((char *)local_8i + 4) = 0;
-    if (!func_00418776() && !D_00991DC8) {
-        D_00CF1148 = 0;
+    *(int *)elapsedTicks = 0;
+    *(int *)((char *)elapsedTicks + 4) = 0;
+    if (!IsMovieStopped() && !fieldShownUnderMovie) {
+        fieldFrameLate = 0;
     } else {
-        func_0065FE40((int)D_00CF0F90);
-        func_0065FE70((int)D_00CF0F90, (int)D_00CF0F88, (int)local_10e);
-        local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
-        if (!D_00CF1148) {
-            if (local_8i[0] <= D_00CF0F40) {
-                while (local_8i[0] < D_00CF0F40) {
-                    func_0065FE40((int)D_00CF0F90);
-                    func_0065FE70((int)D_00CF0F90, (int)D_00CF0F88, (int)local_10e);
-                    local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+        ReadClockCounter((int)fieldFrameClock);
+        SubtractClockTime((int)fieldFrameClock, (int)fieldFrameStart, (int)passedClock);
+        elapsedTicks[0] = ClockTimeToDouble((ClockReading *)passedClock);
+        if (!fieldFrameLate) {
+            if (elapsedTicks[0] <= fieldFrameTicks) {
+                while (elapsedTicks[0] < fieldFrameTicks) {
+                    ReadClockCounter((int)fieldFrameClock);
+                    SubtractClockTime((int)fieldFrameClock, (int)fieldFrameStart, (int)passedClock);
+                    elapsedTicks[0] = ClockTimeToDouble((ClockReading *)passedClock);
                 }
-                D_00CF1148 = 0;
-                *(int *)&D_00CF1150 = 0;
-                D_00CF1154 = 0;
+                fieldFrameLate = 0;
+                *(int *)&fieldFrameOvertime = 0;
+                fieldFrameOvertimeHigh = 0;
             } else {
-                D_00CF1150 = local_8i[0] - D_00CF0F40;
-                D_00CF1148 = 1;
+                fieldFrameOvertime = elapsedTicks[0] - fieldFrameTicks;
+                fieldFrameLate = 1;
             }
-        } else if (D_00CF1150 - 2000000.0 <= D_00CF0F40) {
-            while (D_00CF0F40 - D_00CF1150 > local_8i[0]) {
-                func_0065FE40((int)D_00CF0F90);
-                func_0065FE70((int)D_00CF0F90, (int)D_00CF0F88, (int)local_10e);
-                local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+        } else if (fieldFrameOvertime - 2000000.0 <= fieldFrameTicks) {
+            while (fieldFrameTicks - fieldFrameOvertime > elapsedTicks[0]) {
+                ReadClockCounter((int)fieldFrameClock);
+                SubtractClockTime((int)fieldFrameClock, (int)fieldFrameStart, (int)passedClock);
+                elapsedTicks[0] = ClockTimeToDouble((ClockReading *)passedClock);
             }
-            D_00CF1148 = 0;
-            *(int *)&D_00CF1150 = 0;
-            D_00CF1154 = 0;
+            fieldFrameLate = 0;
+            *(int *)&fieldFrameOvertime = 0;
+            fieldFrameOvertimeHigh = 0;
         } else {
-            D_00CF1150 = D_00CF1150 + local_8i[0] - D_00CF0F40;
-            D_00CF1148 = 1;
+            fieldFrameOvertime = fieldFrameOvertime + elapsedTicks[0] - fieldFrameTicks;
+            fieldFrameLate = 1;
         }
     }
 }
 
-/* @draft 0x00638771 ff7 func_00638771 */
-void func_00638771(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Ends the frame that is still being drawn, without waiting.
+ * HOW: Draws it, then forgets the buttons, the drawing lists and the tiles.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00638771 ff7 FinishLastFieldFrame */
+void FinishLastFieldFrame(GraphicsState *graphics)
 {
-    D_00CF1148 = 0;
-    func_0063A3F9(arg0);
-    func_00649240();
-    func_00638B73(arg0);
-    func_00646120();
+    fieldFrameLate = 0;
+    DrawFieldFrame(graphics);
+    ClearFieldKeys();
+    ResetFieldDrawLists(graphics);
+    ClearTileLists();
 }
 
-/* @draft 0x006387A2 ff7 func_006387A2 */
-void func_006387A2(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws a frame of the field and makes good the whole delay when it is late.
+ * HOW: As long as the frame is marked as late, further frames are run without drawing. It ends
+ *      at once when the field is left or was just changed. Nothing calls it.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x006387A2 ff7 ShowFieldFrameInTime */
+void ShowFieldFrameInTime(GraphicsState *graphics)
 {
-    int unused_8d;
-    int local_4i;
+    int notUsed;
+    int zero;
 
-    local_4i = 0;
-    func_0063A3F9(arg0);
-    if (!D_00CF1148) {
-        D_00CF1148 = 0;
+    zero = 0;
+    DrawFieldFrame(graphics);
+    if (!fieldFrameLate) {
+        fieldFrameLate = 0;
     } else {
-        while (D_00CF1148) {
-            func_006385C5((int)arg0);
-            func_00649240();
-            func_00638B73(arg0);
-            func_00646120();
-            arg0->f40 += 1.0;
-            if (!func_0060E8DC(arg0)) {
+        while (fieldFrameLate) {
+            WaitForLateFieldFrame((int)graphics);
+            ClearFieldKeys();
+            ResetFieldDrawLists(graphics);
+            ClearTileLists();
+            graphics->framesCounted += 1.0;
+            if (!RunCatchUpFieldFrame(graphics)) {
                 return;
             }
-            if (D_00CF092C) {
+            if (fieldJustChanged) {
                 return;
             }
-            func_0063A3F9(arg0);
+            DrawFieldFrame(graphics);
         }
     }
-    func_006385C5((int)arg0);
-    func_00649240();
-    func_00638B73(arg0);
-    func_00646120();
+    WaitForLateFieldFrame((int)graphics);
+    ClearFieldKeys();
+    ResetFieldDrawLists(graphics);
+    ClearTileLists();
 }
 
-/* @draft 0x0063885E ff7 func_0063885E */
-void func_0063885E(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws a frame, waits for its time and catches up when it is late.
+ * HOW: A late frame is followed by one more frame that is run without drawing, and never by
+ *      more. It ends at once when the field is left or was just changed. With frameWaitOn at 0
+ *      there is no waiting.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0063885E ff7 ShowFieldFrame */
+void ShowFieldFrame(GraphicsState *graphics)
 {
-    int unused_8d;
-    int local_4i;
+    int notUsed;
+    int zero;
 
-    local_4i = 0;
-    func_0063A3F9(arg0);
-    if (!D_008FBAD4) {
-        func_0060EE11((int)arg0);
+    zero = 0;
+    DrawFieldFrame(graphics);
+    if (!frameWaitOn) {
+        FieldFrameStub((int)graphics);
     } else {
-        if (!D_00CF1148) {
-            func_0060EE11((int)arg0);
-            D_00CF1148 = 0;
+        if (!fieldFrameLate) {
+            FieldFrameStub((int)graphics);
+            fieldFrameLate = 0;
         } else {
-            func_00638456((int)arg0);
-            D_00CF1148 = 0;
-            func_00649240();
-            func_00638B73(arg0);
-            func_00646120();
-            arg0->f40 += 1.0;
-            if (!func_0060E8DC(arg0)) {
+            WaitForFieldFrameEnd((int)graphics);
+            fieldFrameLate = 0;
+            ClearFieldKeys();
+            ResetFieldDrawLists(graphics);
+            ClearTileLists();
+            graphics->framesCounted += 1.0;
+            if (!RunCatchUpFieldFrame(graphics)) {
                 return;
             }
-            if (D_00CF092C) {
+            if (fieldJustChanged) {
                 return;
             }
-            func_0063A3F9(arg0);
-            func_0060EE11((int)arg0);
+            DrawFieldFrame(graphics);
+            FieldFrameStub((int)graphics);
         }
-        func_00638456((int)arg0);
+        WaitForFieldFrameEnd((int)graphics);
     }
-    func_00649240();
-    func_00638B73(arg0);
-    func_00646120();
+    ClearFieldKeys();
+    ResetFieldDrawLists(graphics);
+    ClearTileLists();
 }
 
-/* @draft 0x0063894B ff7 func_0063894B */
-void func_0063894B(S_0063894B_8 *arg0)
+/* WHAT IT DOES: Starts the random numbers.
+ * HOW: Takes the number that is set in the graphics record, or the time when it is 0. Nothing
+ *      calls it.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0063894B ff7 SeedFieldRandom */
+void SeedFieldRandom(SeededGraphicsState *graphics)
 {
-    int local_4i;
+    int now;
 
-    if (arg0->f9B0) {
-        srand(arg0->f9B0);
+    if (graphics->randomSeed) {
+        srand(graphics->randomSeed);
     } else {
-        time((int)&local_4i);
-        srand(local_4i);
+        time((int)&now);
+        srand(now);
     }
 }
 
-/* @draft 0x0063898B ff7 func_0063898B */
-void func_0063898B(void)
+/* WHAT IT DOES: Makes a graphics record with the default settings.
+ * HOW: Hands the call on to NewDefaultGraphicsState. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0063898B ff7 MakeFieldGraphics */
+void MakeFieldGraphics(void)
 {
-    func_00676571();
+    NewDefaultGraphicsState();
 }
 
-/* @draft 0x00638995 ff7 func_00638995 */
-void func_00638995(int arg0, int arg1)
+/* WHAT IT DOES: Sets the renderer's states for drawing a field.
+ * HOW: Hands the call on to ConfigureFieldRenderer. Nothing calls it.
+ * Entry: the two values that ConfigureFieldRenderer takes.
+ * Exit: nothing. */
+/* @implements 0x00638995 ff7 PrepareFieldRenderer */
+void PrepareFieldRenderer(int firstOption, int secondOption)
 {
-    func_0060ECFA(arg0, arg1);
+    ConfigureFieldRenderer(firstOption, secondOption);
 }
 
-/* @draft 0x006389AA ff7 func_006389AA */
-int func_006389AA(S_0067C2BF_C *arg0, S_006389AA_C *arg1, int arg2, int arg3, int arg4, int arg5, float arg6)
+/* WHAT IT DOES: Moves a model or the camera by a step in one of the directions.
+ * HOW: Multiplies the three directions by the step. The camera is moved by a matrix, a model by
+ *      adding to its place. Nothing calls it.
+ * Entry: the owner of the camera, the model, three whole numbers for the direction, nonzero for
+ *        the camera, length of the step.
+ * Exit: always 1. */
+/* @implements 0x006389AA ff7 MoveModelOrCamera */
+int MoveModelOrCamera(ViewOwner *graphics, MovedModel *model, int directionX, int directionY, int directionZ, int movesCamera, float stepLength)
 {
-    int local_4Ck[16];
-    float local_Cd;
-    float local_8e;
-    float local_4i;
+    int moveMatrix[16];
+    float stepX;
+    float moveY;
+    float theMoveZ;
 
-    local_Cd = (float)arg2 * arg6;
-    local_8e = (float)arg3 * arg6;
-    local_4i = (float)arg4 * arg6;
-    func_0067B421((S_0067B3D1_8 *)(int)&local_Cd, (S_005EF440_m4 *)(int)local_4Ck);
-    if (arg5) {
-        func_0067C2BF((int)local_4Ck, arg0);
-    } else if (arg1) {
-        arg1->f3C += local_Cd;
-        arg1->f40 += local_8e;
-        arg1->f44 += local_4i;
-    }
-    return 1;
-}
-
-/* @draft 0x00638A2F ff7 func_00638A2F */
-int func_00638A2F(S_006949A7_C *arg0, int arg1)
-{
-    func_006949A7(arg1, arg0);
-    return 1;
-}
-
-/* @draft 0x00638A49 ff7 func_00638A49 */
-int func_00638A49(S_006949A7_C *arg0, int arg1)
-{
-    float local_4i;
-
-    local_4i = 0.0f;
-    *(int *)&local_4i = arg1;
-    if (local_4i >= 360.0f) {
-        local_4i -= 360.0f;
-    }
-    func_00694917(*(int *)&local_4i, arg0);
-    return 1;
-}
-
-/* @draft 0x00638A8F ff7 func_00638A8F */
-int func_00638A8F(S_00638A8F_8 *arg0, int arg1)
-{
-    if (arg0) {
-        arg0->f24 = arg1;
+    stepX = (float)directionX * stepLength;
+    moveY = (float)directionY * stepLength;
+    theMoveZ = (float)directionZ * stepLength;
+    MakeMoveMatrix((MoveVector *)&stepX, (Matrix4 *)moveMatrix);
+    if (movesCamera) {
+        MultiplyCameraMatrix((int)moveMatrix, graphics);
+    } else if (model) {
+        model->placeX += stepX;
+        model->placeY += moveY;
+        model->placeZ += theMoveZ;
     }
     return 1;
 }
 
-/* @draft 0x00638AA8 ff7 func_00638AA8 */
-int func_00638AA8(S_00638AA8_8 *arg0, u16 arg1)
+/* WHAT IT DOES: Sets the scale of a model.
+ * HOW: Hands the call on to SetModelScale. Nothing calls it.
+ * Entry: the model, the scale.
+ * Exit: always 1. */
+/* @implements 0x00638A2F ff7 ScaleFieldModel */
+int ScaleFieldModel(AnimatedModel *model, int modelSize)
 {
-    if (arg0 && arg1 < arg0->f08) {
-        arg0->f20 = arg1;
+    SetModelScale(modelSize, model);
+    return 1;
+}
+
+/* WHAT IT DOES: Sets the turn of a model about y.
+ * HOW: Takes 360 off an angle of 360 or more, once. Nothing calls it.
+ * Entry: the model, the angle in degrees as a float.
+ * Exit: always 1. */
+/* @implements 0x00638A49 ff7 TurnFieldModel */
+int TurnFieldModel(AnimatedModel *model, int angleBits)
+{
+    float angle;
+
+    angle = 0.0f;
+    *(int *)&angle = angleBits;
+    if (angle >= 360.0f) {
+        angle -= 360.0f;
+    }
+    SetModelAngleY(*(int *)&angle, model);
+    return 1;
+}
+
+/* WHAT IT DOES: Holds the animation of a model or lets it go on.
+ * HOW: Stores the value when there is a model. Nothing calls it.
+ * Entry: the model, nonzero to hold it.
+ * Exit: always 1. */
+/* @implements 0x00638A8F ff7 PauseFieldModel */
+int PauseFieldModel(PausedModel *model, int isHeld)
+{
+    if (model) {
+        model->isPaused = isHeld;
     }
     return 1;
 }
 
-/* @draft 0x00638AD7 ff7 func_00638AD7 */
-int func_00638AD7(S_0040AA70_m8 *arg0, int arg1)
+/* WHAT IT DOES: Sets the frame of a model's animation.
+ * HOW: Numbers past the last frame are left out. Nothing calls it.
+ * Entry: the model, the frame.
+ * Exit: always 1. */
+/* @implements 0x00638AA8 ff7 SetFieldModelFrame */
+int SetFieldModelFrame(FramedModel *model, u16 wantedFrame)
 {
-    func_0067C291((int)&arg1, arg0);
+    if (model && wantedFrame < model->frameCount) {
+        model->frame = wantedFrame;
+    }
     return 1;
 }
 
-/* @draft 0x00638AF1 ff7 func_00638AF1 */
-int func_00638AF1(S_0069412E_m4 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Sets the camera matrix of the graphics record.
+ * HOW: The matrix is handed over as a value and its address is taken from the stack. Nothing
+ *      calls it.
+ * Entry: the graphics record, the matrix.
+ * Exit: always 1. */
+/* @implements 0x00638AD7 ff7 SetFieldCamera */
+int SetFieldCamera(GraphicsState *graphics, int cameraMatrix)
 {
-    if (!arg0) {
+    SetCameraMatrix((int)&cameraMatrix, graphics);
+    return 1;
+}
+
+/* WHAT IT DOES: Loads an animation of a model's list and sets it.
+ * HOW: Hands the call on to SelectModelAnimation with 0 as its second value. Nothing calls it.
+ * Entry: the model, the two values that choose the animation.
+ * Exit: 1, or 0 without a model. */
+/* @implements 0x00638AF1 ff7 ChooseFieldAnimation */
+int ChooseFieldAnimation(AnimatedModel *model, int animationChoice, int animationNumber)
+{
+    if (!model) {
         return 0;
     }
-    func_006945BB(arg2, 0, arg1, arg0);
+    SelectModelAnimation(animationNumber, 0, animationChoice, model);
     return 1;
 }
 
-/* @draft 0x00638B1B ff7 func_00638B1B */
-int func_00638B1B(S_0063E1EB_m184 *arg0, int arg1)
+/* WHAT IT DOES: Gives a model of the field one of its animations.
+ * HOW: Starts the animation at frame 0 and notes its number. Numbers past the last animation
+ *      are left out.
+ * Entry: the model, number of the animation.
+ * Exit: 1, or 0 when there is no model or no such animation. */
+/* @implements 0x00638B1B ff7 SetFieldModelAnim */
+int SetFieldModelAnim(FieldModelSlot *model, int wantedAnim)
 {
-    if (!arg0) {
+    if (!model) {
         return 0;
     }
-    if (arg1 >= arg0->f22) {
+    if (wantedAnim >= model->animCount) {
         return 0;
     }
-    func_00638E9F(0, (S_006908CE_m8 *)arg0->f17C[arg1], arg0->f178);
-    arg0->f174 = arg1;
+    StartFieldAnimation(0, (SkeletonAnimation *)model->anims[wantedAnim], model->scene);
+    model->anim = wantedAnim;
     return 1;
 }
 
-/* @draft 0x00638B73 ff7 func_00638B73 */
-void func_00638B73(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Empties all drawing lists of the field after a frame was drawn.
+ * HOW: Starts with the texture pages, then the pointing hand if it was used, then the pools of
+ *      the graphics record.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00638B73 ff7 ResetFieldDrawLists */
+void ResetFieldDrawLists(GraphicsState *graphics)
 {
-    func_0063FE0B();
-    if (D_00CF0B44) {
-        func_0066DFF5((S_0066EFC8_8 *)D_00CF0B40);
-        func_006710B8(D_00CF0B40);
-        D_00CF0B44 = 0;
+    ResetTilePages();
+    if (pointerQuadUsed) {
+        ForgetSpriteBlocks((DrawingList *)pointerQuad);
+        ResetSprite((DrawingList *)pointerQuad);
+        pointerQuadUsed = 0;
     }
-    func_00666863(arg0);
-    func_00666880(arg0);
+    ResetInstancePool(graphics);
+    ResetSpritePools(graphics);
 }
 
-/* @draft 0x00638BC5 ff7 func_00638BC5 */
-int func_00638BC5(S_0040AA70_m8 *arg0, S_006945BB_m4 *arg1, int arg2)
+/* WHAT IT DOES: Loads the model of a list of animations if it is not loaded yet.
+ * HOW: The load options get the wanted blend mode. Nothing calls it. It gives 1 even when the
+ *      loading fails.
+ * Entry: the graphics record, the list of the model's files, the blend mode.
+ * Exit: 1, or 0 without a list; the list keeps the model. */
+/* @implements 0x00638BC5 ff7 LoadListedFieldModel */
+int LoadListedFieldModel(GraphicsState *graphics, ModelAnimationList *modelFiles, int blendMode)
 {
-    S_00673C7E_8 *local_84g;
-    int local_80;
-    int local_7Ce;
-    S_0069412E_m4 *local_78l;
-    int local_74l[29];
+    GraphicsLoadOptions *loadOptions;
+    int rate;
+    int thisNoFlags;
+    AnimatedModel *model;
+    int optionRecordBuffer[29];
 
-    if (!arg1) {
+    if (!modelFiles) {
         return 0;
     }
-    local_78l = arg1->f20;
-    if (!local_78l) {
-        local_84g = (S_00673C7E_8 *)(int)local_74l;
-        func_00673C7E(local_84g);
-        func_00673D79(arg2, local_84g);
-        local_7Ce = 0;
-        local_80 = arg1->f10;
-        local_78l = func_00694FC7(local_80, local_7Ce, arg1, local_84g, arg0);
-        if (local_78l) {
-            arg1->f20 = local_78l;
+    model = (AnimatedModel *)modelFiles->animatedModel;
+    if (!model) {
+        loadOptions = (GraphicsLoadOptions *)optionRecordBuffer;
+        InitLoadOptions(loadOptions);
+        SetLoadBlendMode(blendMode, loadOptions);
+        thisNoFlags = 0;
+        rate = modelFiles->frameRate;
+        model = LoadAnimatedModel(rate, thisNoFlags, modelFiles, loadOptions, graphics);
+        if (model) {
+            modelFiles->animatedModel = (int)model;
         }
     }
     return 1;
 }
 
-/* @draft 0x00638C5F ff7 func_00638C5F */
-S_00428FFC_mC *func_00638C5F(int arg0, int arg1, int arg2, S_0040AA70_m8 *arg3)
+/* WHAT IT DOES: Loads a skeleton with the parts of its bones for a model of the field.
+ * HOW: Reads the skeleton from the archive or from a single file, loads the parts and shows
+ *      them all.
+ * Entry: file name of the skeleton, a value for PrepareSkeleton, the load options, the graphics
+ *        record.
+ * Exit: the skeleton, 0 when it was not found. */
+/* @implements 0x00638C5F ff7 LoadFieldSkeleton */
+int LoadFieldSkeleton(int fileName, int partOption, int options, GraphicsState *graphics)
 {
-    int local_8a;
-    S_00428FFC_mC *local_4i;
+    int noFlags;
+    Skeleton *skeleton;
 
-    local_8a = 0;
-    if (!D_008FBAD8) {
-        local_4i = func_00691BF5(local_8a, arg0);
+    noFlags = 0;
+    if (!fieldUsesArchives) {
+        skeleton = (Skeleton *)LoadSkeletonByName(noFlags, fileName);
     } else {
-        local_4i = (S_00428FFC_mC *)func_006915E1(arg2 + 64, local_8a, arg0);
+        skeleton = (Skeleton *)LoadSkeletonText(options + 64, noFlags, fileName);
     }
-    if (local_4i) {
-        func_00692002(arg1, (int)local_4i, arg2, (int)arg3);
-        func_0069250D(1, local_4i);
+    if (skeleton) {
+        PrepareSkeleton(partOption, (int)skeleton, options, (int)graphics);
+        ShowSkeleton(1, (int)skeleton);
     }
-    return local_4i;
+    return (int)skeleton;
 }
 
-/* @draft 0x00638CD7 ff7 func_00638CD7 */
-S_0069412E_m4 *func_00638CD7(int arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2, S_006908CE_m8 *arg3)
+/* WHAT IT DOES: Makes a model of the field from a skeleton and gives it its first animation.
+ * HOW: The frames of the animation do not go on by themselves, as the field sets them.
+ * Entry: frame rate, the skeleton, the graphics record, the animation.
+ * Exit: the model, 0 when there is no memory. */
+/* @implements 0x00638CD7 ff7 MakeFieldModel */
+AnimatedModel *MakeFieldModel(int frameRate, int skeleton, GraphicsState *graphics, SkeletonAnimation *firstAnimation)
 {
-    S_0069412E_m4 *local_4i;
+    AnimatedModel *model;
 
-    local_4i = func_0069412E(arg0, 0, arg1, arg2);
-    if (local_4i) {
-        func_00638E9F(0, arg3, local_4i);
-        local_4i->f28 = 0;
+    model = CreateAnimatedModel(frameRate, 0, skeleton, graphics);
+    if (model) {
+        StartFieldAnimation(0, firstAnimation, model);
+        model->catchesUpFrames = 0;
     }
-    return local_4i;
+    return model;
 }
 
-/* @draft 0x00638D1D ff7 func_00638D1D */
+/* WHAT IT DOES: Loads an animation of a field model.
+ * HOW: The name gets the ending of the binary files. The text file is turned into a binary one
+ *      first; then this is read from the archive or as a single file.
+ * Entry: the load options, file name of the text file.
+ * Exit: the animation, 0 when it was not found. */
+/* @implements 0x00638D1D ff7 LoadFieldAnim */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_006908CE_m8 *func_00638D1D(S_00673C7E_8 *arg0, S_00428FFC_mC *arg1)
+SkeletonAnimation *LoadFieldAnim(GraphicsLoadOptions *options, int fileName)
 {
-    int local_408;
-    int local_404h[64];
-    int local_304g[64];
-    int local_204c[64];
-    int local_104c[64];
-    S_006908CE_m8 *local_4i;
+    int driveName;
+    int baseName[64];
+    int folderName[64];
+    int ending[64];
+    int theBinaryName[64];
+    SkeletonAnimation *animation;
 
-    local_4i = 0;
-    _splitpath((int)arg1, (int)&local_408, (int)local_304g, (int)local_404h, (int)local_204c);
-    strcpy((char *)(int)local_204c, D_008FC9B8);
-    strcpy((char *)(int)local_104c, (char *)(int)&local_408);
-    strcat((char *)(int)local_104c, (char *)(int)local_304g);
-    strcat((char *)(int)local_104c, (char *)(int)local_404h);
-    strcat((char *)(int)local_104c, (char *)(int)local_204c);
-    if (func_00690C4C(arg1, (S_00428FFC_mC *)(int)local_104c)) {
-        if (!D_008FBAD8) {
-            local_4i = func_00690A46((S_00428FFC_mC *)(int)local_104c);
+    animation = 0;
+    _splitpath(fileName, (int)&driveName, (int)folderName, (int)baseName, (int)ending);
+    strcpy((char *)ending, (const char *)binaryAnimEnding);
+    strcpy((char *)theBinaryName, (const char *)&driveName);
+    strcat((char *)theBinaryName, (const char *)folderName);
+    strcat((char *)theBinaryName, (const char *)baseName);
+    strcat((char *)theBinaryName, (const char *)ending);
+    if (ConvertAnimationText((PathBuffer *)fileName, theBinaryName)) {
+        if (!fieldUsesArchives) {
+            animation = LoadAnimationByName(theBinaryName);
         } else {
-            local_4i = func_006908CE((S_0067D642_8 *)((int)arg0 + 64), (S_00428FFC_mC *)(int)local_104c);
+            animation = LoadAnimation((GraphicsLoadOptions *)((int)options + 64), theBinaryName);
         }
     }
-    return local_4i;
+    return animation;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00638E9F ff7 func_00638E9F */
-void func_00638E9F(int arg0, S_006908CE_m8 *arg1, S_0069412E_m4 *arg2)
+/* WHAT IT DOES: Gives a model an animation and starts it at frame 0.
+ * HOW: Hands the call on to SetModelAnimation.
+ * Entry: a value for SetModelAnimation, the animation, the model.
+ * Exit: nothing. */
+/* @implements 0x00638E9F ff7 StartFieldAnimation */
+void StartFieldAnimation(int animationOption, SkeletonAnimation *animation, AnimatedModel *model)
 {
-    func_0069456D(arg0, arg1, arg2);
+    SetModelAnimation(animationOption, animation, model);
 }
 
-/* @draft 0x00638EB8 ff7 func_00638EB8 */
-S_0069412E_m4 *func_00638EB8(int arg0, S_006908CE_m8 *arg1, S_00673C7E_8 *arg2, S_0040AA70_m8 *arg3, int arg4, int arg5)
+/* WHAT IT DOES: Loads the skeleton and the parts of a field model.
+ * HOW: Loads the skeleton and makes the model from it.
+ * Entry: frame rate, the first animation, the load options, the graphics record, file name of
+ *        the skeleton, a value for PrepareSkeleton.
+ * Exit: the model, 0 when it was not found. */
+/* @implements 0x00638EB8 ff7 LoadFieldModelScene */
+AnimatedModel *LoadFieldModelScene(int frameRate, SkeletonAnimation *firstAnimation, GraphicsLoadOptions *options, GraphicsState *graphics, int fileName, int partOption)
 {
-    S_00428FFC_mC *local_8a;
-    S_0069412E_m4 *local_4i;
+    int skeleton;
+    AnimatedModel *model;
 
-    local_4i = 0;
-    local_8a = func_00638C5F(arg4, arg5, (int)arg2, arg3);
-    if (local_8a) {
-        local_4i = func_00638CD7(arg0, local_8a, arg3, arg1);
+    model = 0;
+    skeleton = LoadFieldSkeleton(fileName, partOption, (int)options, graphics);
+    if (skeleton) {
+        model = MakeFieldModel(frameRate, skeleton, graphics, firstAnimation);
     }
-    return local_4i;
+    return model;
 }
 
-/* @draft 0x00638F08 ff7 func_00638F08 */
-void func_00638F08(S_00638F08_8 *arg0)
+/* WHAT IT DOES: Makes a matrix treat y as z and z as y.
+ * HOW: Exchanges the second and third row and then the second and third column. Nothing calls
+ *      it.
+ * Entry: the matrix.
+ * Exit: nothing; the matrix is changed. */
+/* @implements 0x00638F08 ff7 SwapMatrixAxesYZ */
+void SwapMatrixAxesYZ(SwappedMatrix *matrix)
 {
-    int local_4i;
+    int kept;
 
-    local_4i = arg0->f10;
-    arg0->f10 = arg0->f20;
-    arg0->f20 = local_4i;
-    local_4i = arg0->f14;
-    arg0->f14 = arg0->f24;
-    arg0->f24 = local_4i;
-    local_4i = arg0->f18;
-    arg0->f18 = arg0->f28;
-    arg0->f28 = local_4i;
-    local_4i = arg0->f1C;
-    arg0->f1C = arg0->f2C;
-    arg0->f2C = local_4i;
-    local_4i = arg0->f04;
-    arg0->f04 = arg0->f08;
-    arg0->f08 = local_4i;
-    local_4i = arg0->f14;
-    arg0->f14 = arg0->f18;
-    arg0->f18 = local_4i;
-    local_4i = arg0->f24;
-    arg0->f24 = arg0->f28;
-    arg0->f28 = local_4i;
-    local_4i = arg0->f34;
-    arg0->f34 = arg0->f38;
-    arg0->f38 = local_4i;
+    kept = matrix->m10;
+    matrix->m10 = matrix->m20;
+    matrix->m20 = kept;
+    kept = matrix->m11;
+    matrix->m11 = matrix->m21;
+    matrix->m21 = kept;
+    kept = matrix->m12;
+    matrix->m12 = matrix->m22;
+    matrix->m22 = kept;
+    kept = matrix->m13;
+    matrix->m13 = matrix->m23;
+    matrix->m23 = kept;
+    kept = matrix->m01;
+    matrix->m01 = matrix->m02;
+    matrix->m02 = kept;
+    kept = matrix->m11;
+    matrix->m11 = matrix->m12;
+    matrix->m12 = kept;
+    kept = matrix->m21;
+    matrix->m21 = matrix->m22;
+    matrix->m22 = kept;
+    kept = matrix->m31;
+    matrix->m31 = matrix->m32;
+    matrix->m32 = kept;
 }
 
-/* @draft 0x00639000 ff7 func_00639000 */
-void func_00639000(S_00663133_8 *arg0, S_00660F25_C *arg1)
+/* WHAT IT DOES: Turns a matrix of the field into one with floats.
+ * HOW: Hands the call on to PsxMatrixToFloatColumns.
+ * Entry: the matrix, the matrix that is written.
+ * Exit: nothing. */
+/* @implements 0x00639000 ff7 FieldMatrixToFloats */
+void FieldMatrixToFloats(PsxTurnMatrix *source, Matrix4 *target)
 {
-    func_00660F25(arg0, arg1);
+    PsxMatrixToFloatColumns(source, target);
 }
 
-/* @draft 0x00639015 ff7 func_00639015 */
-void func_00639015(S_0067ADA6_8 *arg0, float arg1, float arg2, float arg3, S_0067ADA6_10 *arg4)
+/* WHAT IT DOES: Takes a place of the field through a matrix.
+ * HOW: Puts the three numbers into one record for TransformPointByColumns.
+ * Entry: the matrix, the place, address of the result.
+ * Exit: nothing; the result is written. */
+/* @implements 0x00639015 ff7 TransformFieldPlace */
+void TransformFieldPlace(Matrix4 *matrix, float x, float y, float z, TransformedPoint *result)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int pointX;
+    int thisPlaceY;
+    int placeZ;
 
-    local_Cb = *(int *)&arg1;
-    local_8 = *(int *)&arg2;
-    local_4i = *(int *)&arg3;
-    func_0067ADA6(arg0, (S_0067ADA6_C *)(int)&local_Cb, arg4);
+    pointX = *(int *)&x;
+    thisPlaceY = *(int *)&y;
+    placeZ = *(int *)&z;
+    TransformPointByColumns(matrix, (FloatVector *)&pointX, result);
 }
 
-/* @draft 0x00639045 ff7 func_00639045 */
-void func_00639045(S_005EF440_m4 *arg0)
+/* WHAT IT DOES: Fills the matrix that swaps the axes of the models, as these lie in another way
+ *      than the field.
+ * HOW: A plain matrix in which y becomes z and z becomes minus y: a quarter turn about x.
+ * Entry: the matrix.
+ * Exit: nothing. */
+/* @implements 0x00639045 ff7 SetAxisSwapMatrix */
+void SetAxisSwapMatrix(Matrix4 *matrix)
 {
-    func_0066BF60(arg0);
-    arg0->f14 = 0.0f;
-    arg0->f18 = 1.0f;
-    arg0->f24 = -1.0f;
-    arg0->f28 = 0.0f;
+    MakeIdentityMatrix(matrix);
+    matrix->m11 = 0.0f;
+    matrix->m12 = 1.0f;
+    matrix->m21 = -1.0f;
+    matrix->m22 = 0.0f;
 }
 
-/* @draft 0x0063907E ff7 func_0063907E */
-void func_0063907E(S_00663133_8 *arg0, S_005EF440_m4 *arg1)
+/* WHAT IT DOES: Makes the matrix of a model of the field with its axes swapped.
+ * HOW: Multiplies the matrix, as floats, with the one that swaps the axes and clears the shift.
+ *      Nothing calls it.
+ * Entry: the matrix, the matrix that is written.
+ * Exit: nothing. */
+/* @implements 0x0063907E ff7 MakeFieldModelMatrix */
+void MakeFieldModelMatrix(PsxTurnMatrix *source, Matrix4 *target)
 {
-    int local_80d[16];
-    int local_40m[16];
+    int axisMatrix[16];
+    int floatMatrix[16];
 
-    func_00639000(arg0, (S_00660F25_C *)(int)local_40m);
-    func_00639045((S_005EF440_m4 *)(int)local_80d);
-    func_0066C3F4((int)local_40m, (int)local_80d, (int)arg1);
-    func_0066BFAC(arg1);
+    FieldMatrixToFloats(source, (Matrix4 *)floatMatrix);
+    SetAxisSwapMatrix((Matrix4 *)axisMatrix);
+    MultiplyMatrix((int)floatMatrix, (int)axisMatrix, (int)target);
+    KeepMatrixRotation(target);
 }
 
-/* @draft 0x006390C7 ff7 func_006390C7 */
-void func_006390C7(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes the view matrices from the field's camera.
+ * HOW: The camera of the renderer is left plain, as the field's models are placed in view space
+ *      already. The camera of the field is kept as floats, and its inverse, turned over and
+ *      without the shift.
+ * Entry: the graphics record.
+ * Exit: nothing; fieldViewMatrix, fieldInverseViewMatrix and axisSwapMatrix are set. */
+/* @implements 0x006390C7 ff7 SetFieldCameraMatrices */
+void SetFieldCameraMatrices(GraphicsState *graphics)
 {
-    int local_40m[16];
+    int workMatrix[16];
 
-    func_0066BF60((S_005EF440_m4 *)(int)local_40m);
-    func_0067C291((int)local_40m, arg0);
-    func_00639000((S_00663133_8 *)&D_00CF0A88[0].f00, (S_00660F25_C *)D_00CF1030);
-    func_0067CEAA((float *)D_00CF1030, (S_0067CD44_C *)(int)local_40m);
-    func_0067B960((S_0067B960_8 *)(int)local_40m, (S_0067CD44_C *)D_00CF1070);
-    func_0066BFAC((S_005EF440_m4 *)D_00CF1070);
-    func_00639045((S_005EF440_m4 *)D_00CF0F48);
+    MakeIdentityMatrix((Matrix4 *)workMatrix);
+    SetCameraMatrix((int)workMatrix, graphics);
+    FieldMatrixToFloats((PsxTurnMatrix *)&fieldCamera[0].x, (Matrix4 *)fieldViewMatrix);
+    InvertMatrix((float *)fieldViewMatrix, (Matrix4 *)workMatrix);
+    TransposeMatrix((Matrix4 *)workMatrix, (Matrix4 *)fieldInverseViewMatrix);
+    KeepMatrixRotation((Matrix4 *)fieldInverseViewMatrix);
+    SetAxisSwapMatrix((Matrix4 *)axisSwapMatrix);
 }
 
-/* @draft 0x0063913B ff7 func_0063913B */
-void func_0063913B(void)
+/* WHAT IT DOES: Sorts the models that are drawn by their depth, the farthest first.
+ * HOW: Uses the sorting of the C library on records of 16 bytes.
+ * Entry: nothing.
+ * Exit: nothing; drawnModels is sorted. */
+/* @implements 0x0063913B ff7 SortDrawnModels */
+void SortDrawnModels(void)
 {
-    qsort((int)&D_00CF0E18[0].f00, D_00CF0F38, 16, (int)func_0063915D);
+    qsort((int)&drawnModels[0].model, drawnModelCount, 16, (int)CompareModelDepth);
 }
 
-/* @draft 0x0063915D ff7 func_0063915D */
-int func_0063915D(S_0063915D_8 *arg0, S_0063915D_C *arg1)
+/* WHAT IT DOES: Tells the sorting which of two models is drawn first.
+ * HOW: The one that is farther away comes first.
+ * Entry: the two entries of the list.
+ * Exit: -1, 0 or 1. */
+/* @implements 0x0063915D ff7 CompareModelDepth */
+int CompareModelDepth(DrawnModelFirst *firstEntry, DrawnModelSecond *secondEntry)
 {
-    if (arg0->f04 > arg1->f04) {
+    if (firstEntry->depth > secondEntry->depth) {
         return -1;
     }
-    if (arg0->f04 == arg1->f04) {
+    if (firstEntry->depth == secondEntry->depth) {
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x0063919C ff7 func_0063919C */
-void func_0063919C(S_0063922B_m4 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Sets the place of a loaded model.
+ * HOW: Stores the three numbers, which are floats, when there is a model.
+ * Entry: the model, the place.
+ * Exit: nothing. */
+/* @implements 0x0063919C ff7 PlaceModelScene */
+void PlaceModelScene(ModelScene *scene, int x, int y, int z)
 {
-    if (arg0) {
-        arg0->f3C = arg1;
-        arg0->f40 = arg2;
-        arg0->f44 = arg3;
+    if (scene) {
+        scene->placeX = x;
+        scene->placeY = y;
+        scene->placeZ = z;
     }
 }
 
-/* @draft 0x006391C2 ff7 func_006391C2 */
-int func_006391C2(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Tells whether a place is on the screen or near enough for a model to be seen.
+ * HOW: While a script moves the view the answer is always yes. Otherwise the place may lie 40
+ *      past the left and 80 past the right edge, 120 above the screen and up to 460 down.
+ * Entry: place across and down the screen.
+ * Exit: 1 when it is near, else 0. */
+/* @implements 0x006391C2 ff7 IsModelNearScreen */
+int IsModelNearScreen(s16 screenX, s16 screenY)
 {
-    if (D_00CB2C94) {
+    if (scriptScrolls) {
         return 1;
     }
-    if (arg1 > D_00CF08B8 - 120 && (arg1 < D_00CF08B8 + 460 && (arg0 > D_00CF08B4 - 40 && arg0 < D_00CF08B4 + 400))) {
+    if (screenY > fieldOriginY - 120 && (screenY < fieldOriginY + 460 && (screenX > fieldOriginX - 40 && screenX < fieldOriginX + 400))) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x0063922B ff7 func_0063922B */
-void func_0063922B(void)
+/* WHAT IT DOES: Places every shown model, turns it, lists it by depth, runs its effect and lets
+ *      it blink.
+ * HOW: Model places are sunk by 10. A model that is allowed to show, nearer than 0xF00 and near
+ *      the screen gets its frame, tint, place in view space and its turn from its direction,
+ *      256 for a full circle. Then the effects of the models are run, also for a model that is
+ *      not shown. At last each shown model that may blink gets the shut eyes when its wait is
+ *      over; the next wait is 64 to 95 frames.
+ * Entry: nothing.
+ * Exit: nothing; drawnModels and the models are changed. */
+/* @implements 0x0063922B ff7 PlaceFieldModels */
+void PlaceFieldModels(void)
 {
-    int local_10Ca[2];
-    s16 local_104o[2];
-    s16 local_100l;
-    int local_FCc;
-    int local_F8m;
-    int local_F4n[16];
-    int local_B4o;
-    int local_B0l[16];
-    u8 local_70d[8];
-    int local_68a[16];
-    s16 local_28c[4];
-    int local_20p;
-    int local_1Cc;
-    int local_18a;
-    int unused_14j;
-    float local_10o;
-    S_006908CE_m8 *local_Ck;
-    int local_8i;
-    S_0063922B_m4 *local_4i;
+    int oneStartClock[2];
+    s16 myPlace[2];
+    s16 height;
+    int drawnCount;
+    int index;
+    int modelTurn[16];
+    int curModel;
+    int turnedMatrix[16];
+    u8 effectLeft[8];
+    int theSwappedMatrix[16];
+    s16 oneScreenPlace[4];
+    int viewX;
+    int ownViewY;
+    int oneViewZ;
+    int spare;
+    float angle;
+    SkeletonAnimation *animation;
+    int ownDepth;
+    ModelScene *thisScene;
 
-    local_8i = 0;
-    local_FCc = 0;
-    if (D_00CF0DE8) {
-        func_0065FE40((int)local_10Ca);
-        for (local_F8m = 0; local_F8m < D_00CF0DEE; local_F8m++) {
-            local_104o[0] = (D_00CB2D20[local_F8m].f0C >> 12) + D_00CB2D20[local_F8m].f40;
-            local_104o[1] = (D_00CB2D20[local_F8m].f10 >> 12) + D_00CB2D20[local_F8m].f48 + D_00CF0FE0[local_F8m];
-            local_100l = (D_00CB2D20[local_F8m].f14 >> 12) + D_00CB2D20[local_F8m].f50 + D_00CF0F98[local_F8m] + (-10);
-            D_00CF0DE8[local_F8m].f04 = local_104o[0];
-            D_00CF0DE8[local_F8m].f08 = local_104o[1];
-            D_00CF0DE8[local_F8m].f0C = local_100l;
-            local_4i = D_00CF0DE8[local_F8m].f178;
-            local_Ck = local_4i->f34;
-            if (D_00CF0DE8[local_F8m].f16C && D_00CF10F8[local_F8m]) {
-                local_8i = func_00642DFF((P_009E5084 *)(int)local_104o, (S_00662B3D_C *)(int)local_28c);
-                if (local_8i < 0xf00 && func_006391C2(local_28c[0] + D_00CF0C18 + 160, local_28c[1] + D_00CF0C1C + 112)) {
-                    D_00CF0E18[local_FCc].f00 = local_F8m;
-                    D_00CF0E18[local_FCc].f04 = local_8i;
-                    if (!local_4i->f00) {
-                        func_0069250D(1, local_4i->fB4);
+    ownDepth = 0;
+    drawnCount = 0;
+    if (fieldModels) {
+        ReadClockCounter((int)oneStartClock);
+        for (index = 0; index < fieldModelCount; index++) {
+            myPlace[0] = (fieldModelStates[index].x >> 12) + fieldModelStates[index].offsetX;
+            myPlace[1] = (fieldModelStates[index].y >> 12) + fieldModelStates[index].offsetY + modelShiftY[index];
+            height = (fieldModelStates[index].z >> 12) + fieldModelStates[index].offsetZ + modelShiftZ[index] + (-10);
+            fieldModels[index].placeX = myPlace[0];
+            fieldModels[index].placeY = myPlace[1];
+            fieldModels[index].placeZ = height;
+            thisScene = fieldModels[index].scene;
+            animation = thisScene->animation;
+            if (fieldModels[index].shown && modelMayShow[index]) {
+                ownDepth = ProjectFieldPoint((EffectScratchVector *)myPlace, (EffectScratchVector *)oneScreenPlace);
+                if (ownDepth < 0xf00 && IsModelNearScreen(oneScreenPlace[0] + screenShiftX + 160, oneScreenPlace[1] + screenShiftY + 112)) {
+                    drawnModels[drawnCount].model = index;
+                    drawnModels[drawnCount].depth = ownDepth;
+                    if (!thisScene->isShown) {
+                        ShowSkeleton(1, (int)thisScene->skeleton);
                     }
-                    local_4i->f00 = 1;
-                    if (D_008FCA60 != -0x7f000001 && D_008FCA60 != -1) {
-                        *(int *)D_00CF1240[local_F8m] |= 4;
-                        *(int *)((char *)D_00CF1240[local_F8m] + 0x5a8) = D_008FCA60;
+                    thisScene->isShown = 1;
+                    if (fieldTintColour != -0x7f000001 && fieldTintColour != -1) {
+                        *(int *)modelLights[index] |= 4;
+                        *(int *)((char *)modelLights[index] + 0x5a8) = fieldTintColour;
                     } else {
-                        *(int *)D_00CF1240[local_F8m] &= ~0x4;
+                        *(int *)modelLights[index] &= ~0x4;
                     }
-                    if (D_00CF0DE8[local_F8m].f21 == 1) {
-                        *(int *)D_00CF1240[local_F8m] &= ~0x1;
+                    if (fieldModels[index].effect == 1) {
+                        *(int *)modelLights[index] &= ~0x1;
                     }
-                    if (local_4i && local_4i->f00) {
-                        local_4i->f24 = 1;
-                        local_4i->f20 = D_00CB2D20[local_F8m].f68 >> 4;
-                        D_00CF0DE8[local_F8m].f168 = 1;
-                        local_4i->f18 = 1;
+                    if (thisScene && thisScene->isShown) {
+                        thisScene->isPaused = 1;
+                        thisScene->frame = fieldModelStates[index].animFrame >> 4;
+                        fieldModels[index].isDrawn = 1;
+                        thisScene->holdsLastFrame = 1;
                     }
-                    local_FCc++;
-                    D_00CF0DE8[local_F8m].f1A = local_8i;
-                    D_00CF0DE8[local_F8m].f1C = D_00CB2D20[local_F8m].f38;
-                    func_00639015((S_0067ADA6_8 *)D_00CF1030, (float)local_104o[0], (float)local_104o[1], (float)local_100l, (S_0067ADA6_10 *)(int)&local_20p);
-                    func_0063919C(local_4i, local_20p, local_1Cc, local_18a);
-                    local_10o = (float)D_00CF0DE8[local_F8m].f1C * D_008FC9B4;
-                    ((int (*)(int, int))func_0067B686)(*(int *)&local_10o, (int)local_F4n);
-                    func_0066BFDE((int)D_00CF1030, (int)local_F4n, (int)local_B0l);
-                    func_0066BFDE((int)local_B0l, (int)D_00CF0F48, (int)local_68a);
-                    func_0066BFAC((S_005EF440_m4 *)((int)local_4i + 100));
-                    func_0067B8F1((S_0067B8F1_8 *)(int)local_68a, (S_0067B8F1_C *)((int)local_4i + 100));
+                    drawnCount++;
+                    fieldModels[index].depth = ownDepth;
+                    fieldModels[index].direction = fieldModelStates[index].direction;
+                    TransformFieldPlace((Matrix4 *)fieldViewMatrix, (float)myPlace[0], (float)myPlace[1], (float)height, (TransformedPoint *)&viewX);
+                    PlaceModelScene(thisScene, viewX, ownViewY, oneViewZ);
+                    angle = (float)fieldModels[index].direction * directionToDegrees;
+                    ((int (*)(int, int))MakeColumnRotationMatrixZ)(*(int *)&angle, (int)modelTurn);
+                    MultiplyRotation((int)fieldViewMatrix, (int)modelTurn, (int)turnedMatrix);
+                    MultiplyRotation((int)turnedMatrix, (int)axisSwapMatrix, (int)theSwappedMatrix);
+                    KeepMatrixRotation((Matrix4 *)((int)thisScene + 100));
+                    TransposeRotation((Matrix4 *)theSwappedMatrix, (Matrix4 *)((int)thisScene + 100));
                 } else {
-                    if (local_4i->f00 == 1) {
-                        func_0069250D(0, local_4i->fB4);
+                    if (thisScene->isShown == 1) {
+                        ShowSkeleton(0, (int)thisScene->skeleton);
                     }
-                    local_4i->f00 = 0;
-                    D_00CF0DE8[local_F8m].f168 = 0;
+                    thisScene->isShown = 0;
+                    fieldModels[index].isDrawn = 0;
                 }
             } else {
-                if (local_4i->f00 == 1) {
-                    func_0069250D(0, local_4i->fB4);
+                if (thisScene->isShown == 1) {
+                    ShowSkeleton(0, (int)thisScene->skeleton);
                 }
-                local_4i->f00 = 0;
-                D_00CF0DE8[local_F8m].f168 = 0;
+                thisScene->isShown = 0;
+                fieldModels[index].isDrawn = 0;
             }
         }
-        for (local_B4o = 0; local_B4o < D_00CF0DEE; local_B4o++) {
-            if (D_00CB2D20[local_B4o].f00 != 1) {
+        for (curModel = 0; curModel < fieldModelCount; curModel++) {
+            if (fieldModelStates[curModel].effectState != 1) {
                 continue;
             }
-            local_104o[0] = D_00CB2D20[local_B4o].f0C >> 12;
-            local_104o[1] = D_00CB2D20[local_B4o].f10 >> 12;
-            local_100l = (D_00CB2D20[local_B4o].f14 >> 12) - 10;
-            local_8i = func_00642DFF((P_009E5084 *)(int)local_104o, (S_00662B3D_C *)(int)local_28c);
-            if (local_8i < 0xf00) {
-                if (D_00CF0DE8[local_B4o].f21 == 2 || D_00CF0DE8[local_B4o].f21 == 6) {
-                    *(int *)D_00CF1240[local_B4o] &= ~0x1;
+            myPlace[0] = fieldModelStates[curModel].x >> 12;
+            myPlace[1] = fieldModelStates[curModel].y >> 12;
+            height = (fieldModelStates[curModel].z >> 12) - 10;
+            ownDepth = ProjectFieldPoint((EffectScratchVector *)myPlace, (EffectScratchVector *)oneScreenPlace);
+            if (ownDepth < 0xf00) {
+                if (fieldModels[curModel].effect == 2 || fieldModels[curModel].effect == 6) {
+                    *(int *)modelLights[curModel] &= ~0x1;
                 }
-                func_00639AF5(D_00CF0DE8[local_B4o].f21, (S_00639AF5_C *)(int)local_28c);
-                if (D_00CF0DE8[local_B4o].f21 == 1) {
-                    D_00CF10B0[local_B4o] = *(u8 *)D_00CB2D20[local_B4o].f04;
+                FindSplashFieldKind(fieldModels[curModel].effect, (EffectScratchVector *)oneScreenPlace);
+                if (fieldModels[curModel].effect == 1) {
+                    modelDrawnLate[curModel] = *(u8 *)fieldModelStates[curModel].effectArgs;
                 }
-                if (func_00649B40(D_00CF0DE8[local_B4o].f21, D_00CF0DE8[local_B4o].f178, (S_0064EA90_C *)D_00CB2D20[local_B4o].f04, *(int *)local_104o, *(int *)&local_100l, local_B4o, (int *)(int)local_70d) == 1) {
-                    D_00CB2D20[local_B4o].f00 = 2;
+                if (RunModelEffect(fieldModels[curModel].effect, fieldModels[curModel].scene, fieldModelStates[curModel].effectArgs, *(int *)myPlace, *(int *)&height, curModel, (int *)effectLeft) == 1) {
+                    fieldModelStates[curModel].effectState = 2;
                 }
-                D_00CF0DE8[local_B4o].f21 = local_70d[0];
+                fieldModels[curModel].effect = effectLeft[0];
             }
         }
-        for (local_B4o = 0; local_B4o < D_00CF0DEE; local_B4o++) {
-            if (D_00CB2D20[local_B4o].f08 == 1) {
+        for (curModel = 0; curModel < fieldModelCount; curModel++) {
+            if (*(s8 *)&fieldModelStates[curModel].blinkOff == 1) {
                 continue;
             }
-            if (!D_00CF0DE8[local_B4o].f168) {
+            if (!fieldModels[curModel].isDrawn) {
                 continue;
             }
-            if (!D_00CB2D20[local_B4o].f0A) {
-                D_00CF1738 = 2;
-                D_00CF1739 = 2;
-                D_00CF173A = 0;
-                D_00CF173B = local_B4o;
-                D_00CB2D20[local_B4o].f0A = (u8)((D_008FB9A0[D_00CB2040] & 0x1f) + 64);
-                D_00CB2040++;
+            if (!fieldModelStates[curModel].blinkWait) {
+                eyeCommand = 2;
+                eyeCommandSecond = 2;
+                eyeCommandMouth = 0;
+                eyeCommandModel = curModel;
+                fieldModelStates[curModel].blinkWait = (u8)((fieldRandomTable[blinkRandomPlace] & 0x1f) + 64);
+                blinkRandomPlace++;
             } else {
-                D_00CF1738 = 1;
-                D_00CF1739 = 1;
-                D_00CF173A = 0;
-                D_00CF173B = local_B4o;
-                D_00CB2D20[local_B4o].f0A--;
+                eyeCommand = 1;
+                eyeCommandSecond = 1;
+                eyeCommandMouth = 0;
+                eyeCommandModel = curModel;
+                fieldModelStates[curModel].blinkWait--;
             }
-            func_00649620((S_00649620_8 *)((int)D_00CF0DE8 + local_B4o * 400), (S_00649620_C *)&D_00CF1738);
+            SetModelEyes((EyeModel *)((int)fieldModels + curModel * 400), (EyeCommand *)&eyeCommand);
         }
-        D_00CF0F38 = local_FCc;
-        func_0063913B();
+        drawnModelCount = drawnCount;
+        SortDrawnModels();
     }
 }
 
-/* @draft 0x00639AF5 ff7 func_00639AF5 */
-int func_00639AF5(int arg0, S_00639AF5_C *arg1)
+/* WHAT IT DOES: Finds out which kind of water the field has when a splash effect runs.
+ * HOW: Only for effects 8 and 9. Six fields have water, each a kind of its own; in three of
+ *      them only a part of the screen counts.
+ * Entry: number of the effect, place of the model on the screen.
+ * Exit: 1 when the effect may run, else 0; splashFieldKind is set. */
+/* @implements 0x00639AF5 ff7 FindSplashFieldKind */
+int FindSplashFieldKind(int effect, EffectScratchVector *screenPlace)
 {
-    if (arg0 != 8 && arg0 != 9) {
+    if (effect != 8 && effect != 9) {
         return 1;
     }
-    D_00CF1158 = 0;
-    if (D_00CF0B18 == 88) {
-        if (arg1->f00 < 30) {
+    splashFieldKind = 0;
+    if (fieldNumber == 88) {
+        if (screenPlace->x < 30) {
             return 0;
         }
-        D_00CF1158 = 2;
+        splashFieldKind = 2;
         return 1;
     }
-    if (D_00CF0B18 == 429) {
-        if (arg1->f02 < -65) {
+    if (fieldNumber == 429) {
+        if (screenPlace->y < -65) {
             return 0;
         }
-        D_00CF1158 = 3;
+        splashFieldKind = 3;
         return 1;
     }
-    if (D_00CF0B18 == 430) {
-        D_00CF1158 = 4;
+    if (fieldNumber == 430) {
+        splashFieldKind = 4;
         return 1;
     }
-    if (D_00CF0B18 == 435) {
-        D_00CF1158 = 5;
+    if (fieldNumber == 435) {
+        splashFieldKind = 5;
         return 1;
     }
-    if (D_00CF0B18 == 449) {
-        if (arg1->f02 < 16) {
+    if (fieldNumber == 449) {
+        if (screenPlace->y < 16) {
             return 0;
         }
-        D_00CF1158 = 1;
+        splashFieldKind = 1;
         return 1;
     }
-    if (D_00CF0B18 == 641) {
-        D_00CF1158 = 6;
+    if (fieldNumber == 641) {
+        splashFieldKind = 6;
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x00639C1B ff7 func_00639C1B */
-void func_00639C1B(S_00428FFC_mC *arg0, float arg1, float arg2, int arg3, float arg4, float arg5, float arg6, float arg7, int arg8, float arg9, float arg10, int arg11)
+/* WHAT IT DOES: Adds a rectangle with a picture to those that are drawn.
+ * HOW: Fills four corners: upper left, lower left, upper right, lower right. The palette is set
+ *      only for images of a kind other than 2. The colour is grey of half strength, which
+ *      leaves the picture as it is.
+ * Entry: the drawing list, left and upper edge, depth, place in the picture, width and height
+ *        in the picture, palette, width and height on the screen, kind of the images.
+ * Exit: nothing. */
+/* @implements 0x00639C1B ff7 AddFieldQuad */
+void AddFieldQuad(DrawingList *drawingList, float left, float top, int depth, float pictureX, float pictureY, float pictureWidth, float pictureHeight, int palette, float width, float height, int imageKind)
 {
-    S_00639C1B_m10 *local_10i;
-    S_00639C1B_mC *local_Cd;
-    S_00639C1B_m8 *local_8e;
-    S_00639C1B_m4 *local_4i;
+    ScreenVertex *lowerRight;
+    ScreenVertex *curUpperRight;
+    ScreenVertex *cornerB;
+    ScreenVertex *upperLeft;
 
-    if (func_0066DC3B(1, arg0)) {
-        if (arg11 != 2) {
-            *arg0->f78 = arg8;
-            arg0->f7C = (S_00428FFC_mC *)arg8;
+    if (ReserveSpritePrimitives(1, drawingList)) {
+        if (imageKind != 2) {
+            *drawingList->currentPalette = palette;
+            drawingList->lastPalette = palette;
         }
-        local_4i = (S_00639C1B_m4 *)arg0->f70;
-        local_4i->f00 = *(int *)&arg1;
-        local_4i->f04 = *(int *)&arg2;
-        local_4i->f08 = arg3;
-        local_4i->f0C = 0x3f800000;
-        local_4i->f10 = -0x7f000001;
-        local_4i->f14 = -0x1000000;
-        local_4i->f18 = (S_00428FFC_mC *)*(int *)&arg4;
-        local_4i->f1C = (S_00428FFC_mC *)*(int *)&arg5;
-        local_8e = (S_00639C1B_m8 *)((int)arg0->f70 + 32);
-        local_8e->f00 = *(int *)&arg1;
-        local_8e->f04 = arg2 + arg10;
-        local_8e->f08 = arg3;
-        local_8e->f0C = 0x3f800000;
-        local_8e->f10 = -0x7f000001;
-        local_8e->f14 = -0x1000000;
-        local_8e->f18 = (S_00428FFC_mC *)*(int *)&arg4;
-        local_8e->f1C = arg5 + arg7;
-        local_Cd = (S_00639C1B_mC *)((int)arg0->f70 + 64);
-        local_Cd->f00 = arg1 + arg9;
-        local_Cd->f04 = *(int *)&arg2;
-        local_Cd->f08 = arg3;
-        local_Cd->f0C = 0x3f800000;
-        local_Cd->f10 = -0x7f000001;
-        local_Cd->f14 = -0x1000000;
-        local_Cd->f18 = arg4 + arg6;
-        local_Cd->f1C = (S_00428FFC_mC *)*(int *)&arg5;
-        local_10i = (S_00639C1B_m10 *)((int)arg0->f70 + 96);
-        local_10i->f00 = arg1 + arg9;
-        local_10i->f04 = arg2 + arg10;
-        local_10i->f08 = arg3;
-        local_10i->f0C = 0x3f800000;
-        local_10i->f10 = -0x7f000001;
-        local_10i->f14 = -0x1000000;
-        local_10i->f18 = arg4 + arg6;
-        local_10i->f1C = arg5 + arg7;
+        upperLeft = drawingList->currentVertices;
+        *(int *)&upperLeft->x = *(int *)&left;
+        *(int *)&upperLeft->y = *(int *)&top;
+        upperLeft->z = depth;
+        upperLeft->rhw = 0x3f800000;
+        upperLeft->colour = -0x7f000001;
+        upperLeft->specular = -0x1000000;
+        upperLeft->u = *(int *)&pictureX;
+        upperLeft->v = *(int *)&pictureY;
+        cornerB = drawingList->currentVertices + 1;
+        *(int *)&cornerB->x = *(int *)&left;
+        cornerB->y = top + height;
+        cornerB->z = depth;
+        cornerB->rhw = 0x3f800000;
+        cornerB->colour = -0x7f000001;
+        cornerB->specular = -0x1000000;
+        cornerB->u = *(int *)&pictureX;
+        *(float *)&cornerB->v = pictureY + pictureHeight;
+        curUpperRight = drawingList->currentVertices + 2;
+        curUpperRight->x = left + width;
+        *(int *)&curUpperRight->y = *(int *)&top;
+        curUpperRight->z = depth;
+        curUpperRight->rhw = 0x3f800000;
+        curUpperRight->colour = -0x7f000001;
+        curUpperRight->specular = -0x1000000;
+        *(float *)&curUpperRight->u = pictureX + pictureWidth;
+        curUpperRight->v = *(int *)&pictureY;
+        lowerRight = drawingList->currentVertices + 3;
+        lowerRight->x = left + width;
+        lowerRight->y = top + height;
+        lowerRight->z = depth;
+        lowerRight->rhw = 0x3f800000;
+        lowerRight->colour = -0x7f000001;
+        lowerRight->specular = -0x1000000;
+        *(float *)&lowerRight->u = pictureX + pictureWidth;
+        *(float *)&lowerRight->v = pictureY + pictureHeight;
     }
 }
 
-/* @draft 0x00639DC2 ff7 func_00639DC2 */
-void func_00639DC2(S_00428FFC_mC *arg0, float arg1, float arg2, int arg3, float arg4, float arg5, float arg6, float arg7, int arg8, float arg9, float arg10, int arg11)
+/* WHAT IT DOES: Adds a rectangle with a picture and a colour to those that are drawn.
+ * HOW: Works like AddFieldQuad, but the palette is always set and all corners get the given
+ *      colour.
+ * Entry: the drawing list, left and upper edge, depth, place in the picture, width and height
+ *        in the picture, palette, width and height on the screen, the colour.
+ * Exit: nothing. */
+/* @implements 0x00639DC2 ff7 AddColouredFieldQuad */
+void AddColouredFieldQuad(DrawingList *drawingList, float left, float top, int depth, float pictureX, float pictureY, float pictureWidth, float pictureHeight, int palette, float width, float height, int colourArg)
 {
-    S_00639DC2_m10 *local_10i;
-    S_00639DC2_mC *local_Cd;
-    S_00639DC2_m8 *local_8e;
-    S_00639DC2_m4 *local_4i;
+    ScreenVertex *lowerRight;
+    ScreenVertex *curUpperRight;
+    ScreenVertex *cornerB;
+    ScreenVertex *upperLeft;
 
-    if (func_0066DC3B(1, arg0)) {
-        *arg0->f78 = arg8;
-        arg0->f7C = (S_00428FFC_mC *)arg8;
-        local_4i = (S_00639DC2_m4 *)arg0->f70;
-        local_4i->f00 = *(int *)&arg1;
-        local_4i->f04 = *(int *)&arg2;
-        local_4i->f08 = arg3;
-        local_4i->f0C = 0x3f800000;
-        local_4i->f10 = arg11;
-        local_4i->f14 = -0x1000000;
-        local_4i->f18 = *(int *)&arg4;
-        local_4i->f1C = *(int *)&arg5;
-        local_8e = (S_00639DC2_m8 *)((int)arg0->f70 + 32);
-        local_8e->f00 = *(int *)&arg1;
-        local_8e->f04 = arg2 + arg10;
-        local_8e->f08 = arg3;
-        local_8e->f0C = 0x3f800000;
-        local_8e->f10 = arg11;
-        local_8e->f14 = -0x1000000;
-        local_8e->f18 = *(int *)&arg4;
-        local_8e->f1C = arg5 + arg7;
-        local_Cd = (S_00639DC2_mC *)((int)arg0->f70 + 64);
-        local_Cd->f00 = arg1 + arg9;
-        local_Cd->f04 = *(int *)&arg2;
-        local_Cd->f08 = arg3;
-        local_Cd->f0C = 0x3f800000;
-        local_Cd->f10 = arg11;
-        local_Cd->f14 = -0x1000000;
-        local_Cd->f18 = arg4 + arg6;
-        local_Cd->f1C = *(int *)&arg5;
-        local_10i = (S_00639DC2_m10 *)((int)arg0->f70 + 96);
-        local_10i->f00 = arg1 + arg9;
-        local_10i->f04 = arg2 + arg10;
-        local_10i->f08 = arg3;
-        local_10i->f0C = 0x3f800000;
-        local_10i->f10 = arg11;
-        local_10i->f14 = -0x1000000;
-        local_10i->f18 = arg4 + arg6;
-        local_10i->f1C = arg5 + arg7;
+    if (ReserveSpritePrimitives(1, drawingList)) {
+        *drawingList->currentPalette = palette;
+        drawingList->lastPalette = palette;
+        upperLeft = drawingList->currentVertices;
+        *(int *)&upperLeft->x = *(int *)&left;
+        *(int *)&upperLeft->y = *(int *)&top;
+        upperLeft->z = depth;
+        upperLeft->rhw = 0x3f800000;
+        upperLeft->colour = colourArg;
+        upperLeft->specular = -0x1000000;
+        upperLeft->u = *(int *)&pictureX;
+        upperLeft->v = *(int *)&pictureY;
+        cornerB = drawingList->currentVertices + 1;
+        *(int *)&cornerB->x = *(int *)&left;
+        cornerB->y = top + height;
+        cornerB->z = depth;
+        cornerB->rhw = 0x3f800000;
+        cornerB->colour = colourArg;
+        cornerB->specular = -0x1000000;
+        cornerB->u = *(int *)&pictureX;
+        *(float *)&cornerB->v = pictureY + pictureHeight;
+        curUpperRight = drawingList->currentVertices + 2;
+        curUpperRight->x = left + width;
+        *(int *)&curUpperRight->y = *(int *)&top;
+        curUpperRight->z = depth;
+        curUpperRight->rhw = 0x3f800000;
+        curUpperRight->colour = colourArg;
+        curUpperRight->specular = -0x1000000;
+        *(float *)&curUpperRight->u = pictureX + pictureWidth;
+        curUpperRight->v = *(int *)&pictureY;
+        lowerRight = drawingList->currentVertices + 3;
+        lowerRight->x = left + width;
+        lowerRight->y = top + height;
+        lowerRight->z = depth;
+        lowerRight->rhw = 0x3f800000;
+        lowerRight->colour = colourArg;
+        lowerRight->specular = -0x1000000;
+        *(float *)&lowerRight->u = pictureX + pictureWidth;
+        *(float *)&lowerRight->v = pictureY + pictureHeight;
     }
 }
 
-/* @draft 0x00639F5F ff7 func_00639F5F */
-void func_00639F5F(S_00639F5F_8 *arg0)
+/* WHAT IT DOES: Adds a rectangle whose values stand in a record.
+ * HOW: Copies the four corners with their places in the picture; they are drawn in full white.
+ * Entry: the record.
+ * Exit: nothing. */
+/* @implements 0x00639F5F ff7 AddFieldQuadFromRecord */
+void AddFieldQuadFromRecord(FieldQuad *quad)
 {
-    S_00639F5F_m10 *local_10i;
-    S_00639F5F_mC *local_Cd;
-    S_00639F5F_m8 *local_8e;
-    S_00639F5F_m4 *local_4i;
+    ScreenVertex *lowerRight;
+    ScreenVertex *curUpperRight;
+    ScreenVertex *cornerB;
+    ScreenVertex *upperLeft;
 
-    if (func_0066DC3B(1, arg0->f00)) {
-        *arg0->f00->f78 = arg0->f48;
-        arg0->f00->f7C = (S_00428FFC_mC *)arg0->f48;
-        local_4i = (S_00639F5F_m4 *)arg0->f00->f70;
-        local_4i->f00 = arg0->f04;
-        local_4i->f04 = arg0->f08;
-        local_4i->f08 = arg0->f44;
-        local_4i->f0C = 0x3f800000;
-        local_4i->f10 = -1;
-        local_4i->f14 = -0x1000000;
-        local_4i->f18 = arg0->f24;
-        local_4i->f1C = arg0->f28;
-        local_8e = (S_00639F5F_m8 *)((int)arg0->f00->f70 + 32);
-        local_8e->f00 = arg0->f0C;
-        local_8e->f04 = arg0->f10;
-        local_8e->f08 = arg0->f44;
-        local_8e->f0C = 0x3f800000;
-        local_8e->f10 = -1;
-        local_8e->f14 = -0x1000000;
-        local_8e->f18 = arg0->f2C;
-        local_8e->f1C = arg0->f30;
-        local_Cd = (S_00639F5F_mC *)((int)arg0->f00->f70 + 64);
-        local_Cd->f00 = arg0->f14;
-        local_Cd->f04 = arg0->f18;
-        local_Cd->f08 = arg0->f44;
-        local_Cd->f0C = 0x3f800000;
-        local_Cd->f10 = -1;
-        local_Cd->f14 = -0x1000000;
-        local_Cd->f18 = arg0->f34;
-        local_Cd->f1C = arg0->f38;
-        local_10i = (S_00639F5F_m10 *)((int)arg0->f00->f70 + 96);
-        local_10i->f00 = arg0->f1C;
-        local_10i->f04 = arg0->f20;
-        local_10i->f08 = arg0->f44;
-        local_10i->f0C = 0x3f800000;
-        local_10i->f10 = -1;
-        local_10i->f14 = -0x1000000;
-        local_10i->f18 = arg0->f3C;
-        local_10i->f1C = arg0->f40;
+    if (ReserveSpritePrimitives(1, quad->drawingList)) {
+        *quad->drawingList->currentPalette = quad->palette;
+        quad->drawingList->lastPalette = quad->palette;
+        upperLeft = quad->drawingList->currentVertices;
+        *(int *)&upperLeft->x = *(int *)&quad->upperLeftX;
+        *(int *)&upperLeft->y = *(int *)&quad->upperLeftY;
+        upperLeft->z = quad->depth;
+        upperLeft->rhw = 0x3f800000;
+        upperLeft->colour = -1;
+        upperLeft->specular = -0x1000000;
+        upperLeft->u = quad->upperLeftU;
+        upperLeft->v = quad->upperLeftV;
+        cornerB = quad->drawingList->currentVertices + 1;
+        *(int *)&cornerB->x = quad->lowerLeftX;
+        *(int *)&cornerB->y = *(int *)&quad->lowerLeftY;
+        cornerB->z = quad->depth;
+        cornerB->rhw = 0x3f800000;
+        cornerB->colour = -1;
+        cornerB->specular = -0x1000000;
+        cornerB->u = quad->lowerLeftU;
+        cornerB->v = quad->lowerLeftV;
+        curUpperRight = quad->drawingList->currentVertices + 2;
+        *(int *)&curUpperRight->x = *(int *)&quad->upperRightX;
+        *(int *)&curUpperRight->y = quad->upperRightY;
+        curUpperRight->z = quad->depth;
+        curUpperRight->rhw = 0x3f800000;
+        curUpperRight->colour = -1;
+        curUpperRight->specular = -0x1000000;
+        curUpperRight->u = quad->upperRightU;
+        curUpperRight->v = quad->upperRightV;
+        lowerRight = quad->drawingList->currentVertices + 3;
+        *(int *)&lowerRight->x = quad->lowerRightX;
+        *(int *)&lowerRight->y = quad->lowerRightY;
+        lowerRight->z = quad->depth;
+        lowerRight->rhw = 0x3f800000;
+        lowerRight->colour = -1;
+        lowerRight->specular = -0x1000000;
+        lowerRight->u = quad->lowerRightU;
+        lowerRight->v = quad->lowerRightV;
     }
 }
 
-/* @draft 0x0063A138 ff7 func_0063A138 */
-void func_0063A138(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Gives the textures of the layers new colours.
+ * HOW: Images of kind 2 have no palettes and are left alone. Otherwise the pages of layer 2,
+ *      and of layers 3 and 4 when they are loaded, are gone through; pages without a texture
+ *      are left out.
+ * Entry: the first two and the last value for WriteSpritePalette, and the colours.
+ * Exit: nothing. */
+/* @implements 0x0063A138 ff7 UpdateTilePagePalettes */
+void UpdateTilePagePalettes(int firstColour, int colourCount, int colours, int paletteOption)
 {
-    u16 local_4i;
+    u16 page;
 
-    if (D_00CF1470 == 2) {
+    if (fieldImageKind == 2) {
     } else {
-        for (local_4i = D_00CF14BC; local_4i < D_00CF14BE; local_4i++) {
-            if (*(int *)((char *)D_00CF1320[local_4i] + 12)) {
-                func_0067334D(arg0, arg1, (S_00428FFC_mC *)arg2, arg3, (S_00428FFC_mC *)*(int *)((char *)D_00CF1320[local_4i] + 8));
+        for (page = layer2FirstPage; page < layer2EndPage; page++) {
+            if (*(int *)((char *)tilePages[page] + 12)) {
+                WriteSpritePalette(firstColour, colourCount, (PaletteRow *)colours, paletteOption, *(int *)((char *)tilePages[page] + 8));
             }
         }
-        if (D_00CF14EC) {
-            for (local_4i = D_00CF0B2C; local_4i <= D_00CF0B30; local_4i++) {
-                if (*(int *)((char *)D_00CF1320[local_4i] + 12)) {
-                    func_0067334D(arg0, arg1, (S_00428FFC_mC *)arg2, arg3, (S_00428FFC_mC *)*(int *)((char *)D_00CF1320[local_4i] + 8));
+        if (layer3Loaded) {
+            for (page = layer3FirstPage; page <= layer3LastPage; page++) {
+                if (*(int *)((char *)tilePages[page] + 12)) {
+                    WriteSpritePalette(firstColour, colourCount, (PaletteRow *)colours, paletteOption, *(int *)((char *)tilePages[page] + 8));
                 }
             }
         }
-        if (D_00CF1554) {
-            for (local_4i = D_00CF154A; local_4i < D_00CF154C; local_4i++) {
-                if (*(int *)((char *)D_00CF1320[local_4i] + 12)) {
-                    func_0067334D(arg0, arg1, (S_00428FFC_mC *)arg2, arg3, (S_00428FFC_mC *)*(int *)((char *)D_00CF1320[local_4i] + 8));
+        if (layer4Loaded) {
+            for (page = layer4FirstPage; page < layer4EndPage; page++) {
+                if (*(int *)((char *)tilePages[page] + 12)) {
+                    WriteSpritePalette(firstColour, colourCount, (PaletteRow *)colours, paletteOption, *(int *)((char *)tilePages[page] + 8));
                 }
             }
         }
     }
 }
 
-/* @draft 0x0063A2B6 ff7 func_0063A2B6 */
+/* WHAT IT DOES: Takes the camera of a running movie in place of the field's, and gives the
+ *      field's back afterwards.
+ * HOW: The movie has a camera for each of its frames; its three axes and its place are copied.
+ *      The field's own camera comes back from its copy once, when the movie is over or its
+ *      camera is not wanted.
+ * Entry: nothing.
+ * Exit: nothing; the camera and the view matrices are set. */
+/* @implements 0x0063A2B6 ff7 UseMovieCamera */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0063A2B6(void)
+void UseMovieCamera(void)
 {
-    int local_Cb;
-    P_00CF0B08 *local_8;
-    int local_4i;
+    int j;
+    FieldSection *frameCamera;
+    int axis;
 
-    if (!D_00CB2CE8 || D_00CB2471 == 1) {
-        if (D_00CF1234) {
-            D_00CF1234 = 0;
-            memcpy((char *)&D_00CF0A88[0].f00, D_00CF0A60, 30);
-            func_006390C7(func_00675C8B());
-            D_00CF0B08 = D_00CF0AEC;
+    if (!moviePlaying || movieCameraOff == 1) {
+        if (fieldCameraReplaced) {
+            fieldCameraReplaced = 0;
+            memcpy(&fieldCamera[0].x, (const void *)savedFieldCamera, 30);
+            SetFieldCameraMatrices(GetGraphicsState());
+            activeCamera = fieldCameraSection;
         }
-        D_00CF1140 = 0;
+        movieCameraActive = 0;
     } else {
-        D_00CF1234 = 1;
-        local_8 = func_0040AC5A();
-        D_00CF0B08 = local_8;
-        for (local_4i = 0; local_4i < 3; local_4i++) {
-            D_00CF0A9A[local_4i] = *(int *)((char *)D_00CF0B08 + local_4i * 4 + 20);
-            for (local_Cb = 0; local_Cb < 3; local_Cb++) {
-                *(s16 *)((char *)D_00CF0A88 + local_4i * 6 + local_Cb * 2) = *(s16 *)((char *)D_00CF0B08 + local_4i * 6 + local_Cb * 2);
+        fieldCameraReplaced = 1;
+        frameCamera = GetMovieCameraFrame();
+        activeCamera = frameCamera;
+        for (axis = 0; axis < 3; axis++) {
+            fieldCameraOffset[axis] = *(int *)((char *)activeCamera + axis * 4 + 20);
+            for (j = 0; j < 3; j++) {
+                *(s16 *)((char *)fieldCamera + axis * 6 + j * 2) = *(s16 *)((char *)activeCamera + axis * 6 + j * 2);
             }
         }
-        func_006390C7(func_00675C8B());
-        D_00CF1140 = 1;
+        SetFieldCameraMatrices(GetGraphicsState());
+        movieCameraActive = 1;
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0063A3CC ff7 func_0063A3CC */
-void func_0063A3CC(s16 arg0)
+/* WHAT IT DOES: Draws the tiles of the second layer from the back up to a depth.
+ * HOW: Calls DrawLayer2Tiles for all tiles. Nothing calls it.
+ * Entry: the depth.
+ * Exit: nothing. */
+/* @implements 0x0063A3CC ff7 DrawLayer2Behind */
+void DrawLayer2Behind(s16 depth)
 {
-    func_0062EBA8(0, D_00CF14AC, D_00CB2CC0, D_00CB2CC4, 0, arg0);
+    DrawLayer2Tiles(0, layer2TileCount, layer2ViewX, layer2ViewY, 0, depth);
 }
 
-/* @draft 0x0063A3F9 ff7 func_0063A3F9 */
-int func_0063A3F9(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws the whole picture of the field for one frame.
+ * HOW: The order is: the movie, the pages of the background behind, the models, the pointing
+ *      hand, then in the second pass the splashes, the drawings that waited, the see-through
+ *      models, the pages in front, the rain, the fade, and last the message windows. A late
+ *      frame is not drawn. With fieldPictureHidden set only the movie and the windows are
+ *      drawn.
+ * Entry: the graphics record.
+ * Exit: always 1. */
+/* @implements 0x0063A3F9 ff7 DrawFieldFrame */
+int DrawFieldFrame(GraphicsState *graphics)
 {
-    int local_2C;
-    int local_28i;
-    int local_24g;
-    int local_20e;
-    int local_1Ce;
-    int local_18p;
-    int local_14n[2];
-    int local_Ck[2];
-    S_0063922B_m4 *local_4i;
+    int oneSplash;
+    int modelNumber;
+    int zero;
+    int i;
+    int theFirstZero;
+    int spareB;
+    int startClock[2];
+    int endClock[2];
+    ModelScene *theScene;
 
-    local_1Ce = 0;
-    local_18p = 0;
-    local_24g = 0;
-    if (D_00CF0DE8) {
-        func_0065FE40((int)local_14n);
-        func_00640B62();
-        if (D_00CF1148) {
-            func_0060D4B9();
+    theFirstZero = 0;
+    spareB = 0;
+    zero = 0;
+    if (fieldModels) {
+        ReadClockCounter((int)startClock);
+        ApplyFieldScreenShift();
+        if (fieldFrameLate) {
+            ToggleFieldPointer();
             return 1;
         }
-        func_00660990(0, arg0);
-        if (!func_00418776()) {
-            func_0041800E(func_00676FBB(1));
+        BeginScene(0, graphics);
+        if (!IsMovieStopped()) {
+            DrawMovieFrame(GetScreenSurface(1));
         }
-        if (!D_00CB2470) {
-            if (!D_00CB2CE8 || (D_00CB2218 == 1 || D_00991DC8 == 1)) {
-                func_0066070A(2, 0, arg0);
-                func_00640BCD(D_00CB2CC0, D_00CB2CC4);
-                func_0063FEBE(arg0, 0, 15);
-                func_0063FEBE(arg0, 26, 33);
+        if (!fieldPictureHidden) {
+            if (!moviePlaying || (moviesLocked == 1 || fieldShownUnderMovie == 1)) {
+                SetRenderFeature(2, 0, graphics);
+                BuildFieldTileLists(layer2ViewX, layer2ViewY);
+                DrawTilePages(graphics, 0, 15);
+                DrawTilePages(graphics, 26, 33);
             }
-            func_0066070A(2, 1, arg0);
-            for (local_20e = 0; local_20e < D_00CF0DEE; local_20e++) {
-                if (D_00CF10B0[local_20e]) {
+            SetRenderFeature(2, 1, graphics);
+            for (i = 0; i < fieldModelCount; i++) {
+                if (modelDrawnLate[i]) {
                     continue;
                 }
-                local_28i = local_20e;
-                local_4i = D_00CF0DE8[local_28i].f178;
-                if (local_4i->f00) {
-                    func_0068376A(local_4i->f20, local_4i->f34, (S_0068376A_10 *)((int)local_4i + 56), local_4i->fB4, local_4i->fB8);
+                modelNumber = i;
+                theScene = fieldModels[modelNumber].scene;
+                if (theScene->isShown) {
+                    DrawSkeletonFrame(theScene->frame, theScene->animation, (ModelStance *)((int)theScene + 56), theScene->skeleton, theScene->graphics);
                 }
             }
-            if (!D_00CB2CE8 || (D_00CB2218 == 1 || D_00991DC8 == 1)) {
-                func_0060D463();
-                if (D_00CF0B44) {
-                    func_0066070A(2, 0, arg0);
-                    func_0066E00A(D_00CF0B40, arg0);
+            if (!moviePlaying || (moviesLocked == 1 || fieldShownUnderMovie == 1)) {
+                UpdateFieldPointer();
+                if (pointerQuadUsed) {
+                    SetRenderFeature(2, 0, graphics);
+                    DrawSpriteBlocks((DrawingList *)pointerQuad, graphics);
                 }
             }
-            func_00660965(1, arg0);
-            func_0066070A(2, 0, arg0);
-            for (local_2C = 0; local_2C < 4; local_2C++) {
-                func_0066E00A((S_00428FFC_mC *)D_00CF15B0[local_2C], arg0);
+            StartDrawPass(1, graphics);
+            SetRenderFeature(2, 0, graphics);
+            for (oneSplash = 0; oneSplash < 4; oneSplash++) {
+                DrawSpriteBlocks((DrawingList *)splashQuads[oneSplash], graphics);
             }
-            func_006668B4(arg0);
-            func_006607EE(0, arg0);
-            func_006668CF(0, arg0);
-            for (local_20e = 0; local_20e < D_00CF0DEE; local_20e++) {
-                if (D_00CF10B0[local_20e]) {
-                    local_28i = local_20e;
-                    local_4i = D_00CF0DE8[local_28i].f178;
-                    func_0064B42C(local_4i->fB4, (int)arg0);
-                    if (local_4i->f00) {
-                        func_0068376A(local_4i->f20, local_4i->f34, (S_0068376A_10 *)((int)local_4i + 56), local_4i->fB4, local_4i->fB8);
+            DrawDeferredDrawings(graphics);
+            UseBlendState(0, graphics);
+            ForceBlendState(0, graphics);
+            for (i = 0; i < fieldModelCount; i++) {
+                if (modelDrawnLate[i]) {
+                    modelNumber = i;
+                    theScene = fieldModels[modelNumber].scene;
+                    MakeModelSeeThrough((int)theScene->skeleton, (int)graphics);
+                    if (theScene->isShown) {
+                        DrawSkeletonFrame(theScene->frame, theScene->animation, (ModelStance *)((int)theScene + 56), theScene->skeleton, theScene->graphics);
                     }
-                    *(int *)D_00CF1240[local_20e] |= 1;
+                    *(int *)modelLights[i] |= 1;
                 }
             }
-            func_00666903(arg0);
-            if (!D_00CB2CE8 || (D_00CB2218 == 1 || D_00991DC8 == 1)) {
-                func_0063FEBE(arg0, 15, 26);
-                func_0063FEBE(arg0, 33, 42);
+            StopForcedBlendState(graphics);
+            if (!moviePlaying || (moviesLocked == 1 || fieldShownUnderMovie == 1)) {
+                DrawTilePages(graphics, 15, 26);
+                DrawTilePages(graphics, 33, 42);
             }
-            func_00644B40();
-            func_0063AB87(arg0);
+            DrawFieldRain();
+            DrawFieldFade(graphics);
         }
-        if (D_00CB2214) {
-            func_006E7BB3(0);
-            func_006E20EC((S_006E20EC_8 *)&D_00CF0C68[0].f00, 4, D_00CB1088->f00 ^ 1);
-            func_006E2C28();
-            func_0066014A(D_00CF0890, D_00CF0894, D_00CF0898, D_00CF089C, arg0);
+        if (openWindowCount) {
+            SetFieldWindowOffsetY(0);
+            DrawFieldWindows((MessageWindow *)&fieldWindows[0].text, 4, fieldState->drawBuffer ^ 1);
+            FlushFieldWindows();
+            SetViewport(fieldViewX, fieldViewY, fieldViewWidth, fieldViewHeight, graphics);
         }
-        func_006609BB(arg0);
-        func_0065FE40((int)local_Ck);
-        if (arg0->f794) {
-            func_0065FE70((int)local_Ck, (int)local_14n, (int)arg0->f794 + 160);
+        EndScene(graphics);
+        ReadClockCounter((int)endClock);
+        if (graphics->drawStats) {
+            SubtractClockTime((int)endClock, (int)startClock, (int)graphics->drawStats + 160);
         }
     }
     return 1;

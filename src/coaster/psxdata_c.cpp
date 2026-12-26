@@ -1,62 +1,80 @@
 #include "game.h"
 
-/* @draft 0x005EE590 ff7 Object::func_005EE590 */
-int Object::func_005EE590(char *arg0, char *arg1)
+/* WHAT IT DOES: Loads the data of the coaster and the list of its blocks.
+ * HOW: Reads both files. The entries of the list are addresses. The first of them is taken off
+ *      every entry, so that the list holds offsets. Does nothing when they are there already. A
+ *      missing file is not noticed.
+ * Entry: the name of the list and the name of the data.
+ * Exit: 1. */
+/* @implements 0x005EE590 ff7 Object::LoadCoasterData */
+int Object::LoadCoasterData(char *listName, char *dataName)
 {
-    u32 local_8a;
-    u32 local_4i;
+    u32 entry;
+    u32 listSize;
 
-    if (!((S_005EE590_mC *)this)->f10) {
-        local_4i = 0;
-        ((S_005EE590_mC *)this)->f00 = this->func_005EE6B3((S_00428FFC_mC *)arg1, (int *)((int)this + 4));
-        ((S_005EE590_mC *)this)->f0C = this->func_005EE6B3((S_00428FFC_mC *)arg0, (int *)(int)&local_4i);
-        ((S_005EE590_mC *)this)->f08 = *((S_005EE590_mC *)this)->f0C;
-        for (local_8a = 0; local_8a < local_4i >> 2; local_8a++) {
-            ((S_005EE590_mC *)this)->f0C[local_8a] -= ((S_005EE590_mC *)this)->f08;
+    if (!((CoasterData *)this)->isLoaded) {
+        listSize = 0;
+        ((CoasterData *)this)->blocks = this->ReadCoasterFile(dataName, (int *)((int)this + 4));
+        ((CoasterData *)this)->blockOffsets = this->ReadCoasterFile(listName, (int *)&listSize);
+        ((CoasterData *)this)->oldAddress = *((CoasterData *)this)->blockOffsets;
+        for (entry = 0; entry < listSize >> 2; entry++) {
+            ((CoasterData *)this)->blockOffsets[entry] -= ((CoasterData *)this)->oldAddress;
         }
-        ((S_005EE590_mC *)this)->f10 = 1;
+        ((CoasterData *)this)->isLoaded = 1;
     }
-    return ((S_005EE590_mC *)this)->f10;
+    return ((CoasterData *)this)->isLoaded;
 }
 
-/* @draft 0x005EE63C ff7 Object::func_005EE63C */
-void Object::func_005EE63C(void)
+/* WHAT IT DOES: Frees the data of the coaster and the list of its blocks.
+ * HOW: Frees what is there and forgets it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005EE63C ff7 Object::FreeCoasterData */
+void Object::FreeCoasterData(void)
 {
-    if (((S_005EE63C_m4 *)this)->f0C) {
-        func_0065F610(((S_005EE63C_m4 *)this)->f0C, "C:\\FF7\\coaster\\psxdata_c.cpp", 70);
+    if (((CoasterDataFreed *)this)->blockOffsets) {
+        FreeMemory(((CoasterDataFreed *)this)->blockOffsets, "C:\\FF7\\coaster\\psxdata_c.cpp", 70);
     }
-    if (((S_005EE63C_m4 *)this)->f00) {
-        func_0065F610(((S_005EE63C_m4 *)this)->f00, "C:\\FF7\\coaster\\psxdata_c.cpp", 72);
+    if (((CoasterDataFreed *)this)->blocks) {
+        FreeMemory(((CoasterDataFreed *)this)->blocks, "C:\\FF7\\coaster\\psxdata_c.cpp", 72);
     }
-    ((S_005EE63C_m4 *)this)->f0C = 0;
-    ((S_005EE63C_m4 *)this)->f00 = 0;
-    ((S_005EE63C_m4 *)this)->f10 = 0;
+    ((CoasterDataFreed *)this)->blockOffsets = 0;
+    ((CoasterDataFreed *)this)->blocks = 0;
+    ((CoasterDataFreed *)this)->isLoaded = 0;
 }
 
-/* @draft 0x005EE6A0 ff7 Object::func_005EE6A0 */
-void Object::func_005EE6A0(void)
+/* WHAT IT DOES: Takes the record of the coaster's data down when the program ends.
+ * HOW: Frees what is still there.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005EE6A0 ff7 Object::DestroyCoasterData */
+void Object::DestroyCoasterData(void)
 {
-    this->func_005EE63C();
+    this->FreeCoasterData();
 }
 
-/* @draft 0x005EE6B3 ff7 Object::func_005EE6B3 */
-int *Object::func_005EE6B3(S_00428FFC_mC *arg0, int *arg1)
+/* WHAT IT DOES: Reads a whole file of the coaster into memory.
+ * HOW: Finds the name in archive 9, takes memory of its size and reads it.
+ * Entry: the name, and the place for the size.
+ * Exit: the data, or 0; the size. */
+/* @implements 0x005EE6B3 ff7 Object::ReadCoasterFile */
+int *Object::ReadCoasterFile(void *fileName, int *size)
 {
-    S_005F42BB_m4 *local_8a;
-    S_00428FFC_mC *local_4i;
+    MemoryBlock *data;
+    int archivePlace;
 
-    local_4i = 0;
-    local_8a = 0;
-    local_4i = func_006750F2((char *)arg0, 9);
-    if (local_4i) {
-        *arg1 = func_00675A0A(local_4i, 9);
-        if (*arg1) {
-            local_8a = func_0065F871(*arg1, "C:\\FF7\\coaster\\psxdata_c.cpp", 100);
-            if (local_8a && !func_00675A5E(local_4i, 9, (int)local_8a, *arg1)) {
-                free((int)local_8a);
-                local_8a = 0;
+    archivePlace = 0;
+    data = 0;
+    archivePlace = FindArchiveFile((char *)fileName, 9);
+    if (archivePlace) {
+        *size = GetArchiveFileSize((void *)archivePlace, 9);
+        if (*size) {
+            data = AllocateMemory(*size, "C:\\FF7\\coaster\\psxdata_c.cpp", 100);
+            if (data && !ReadArchiveFile((void *)archivePlace, 9, (int)data, *size)) {
+                free((int)data);
+                data = 0;
             }
         }
     }
-    return (int *)local_8a;
+    return (int *)data;
 }

@@ -1,261 +1,304 @@
 #include "game.h"
 
-/* @draft 0x00767830 ff7 func_00767830 */
-int func_00767830(int arg0)
+/* WHAT IT DOES: Gives the camera settings that marks in the course call for.
+ * HOW: Each course has a list of its own.
+ * Entry: nonzero for the short course.
+ * Exit: the address of the list. */
+/* @implements 0x00767830 ff7 GetCourseCameras */
+int GetCourseCameras(int shortCourse)
 {
-    if (!arg0) {
-        return (int)D_0096B7E0;
+    if (!shortCourse) {
+        return (int)longCourseCameras;
     }
-    return (int)D_0096B960;
+    return (int)shortCourseCameras;
 }
 
-/* @draft 0x00767847 ff7 func_00767847 */
-void func_00767847(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Takes a new camera setting when a racer passes a camera mark.
+ * HOW: When the player rides, the camera keeps following and the mark is only noted. Else the
+ *      camera looks at the racer that passed, and the setting is copied from the list, unless
+ *      the mark is -1.
+ * Entry: the number of the setting from 1, or -1, and the number of the racer.
+ * Exit: nothing. */
+/* @implements 0x00767847 ff7 StartRaceCamera */
+void StartRaceCamera(s16 mark, s16 racer)
 {
-    if (D_00E62710 == -1) {
-        D_00E626F8 = 255;
-        D_00E64440 = arg1;
-        D_00E64444 = arg0;
+    if (playerInRace == -1) {
+        raceCameraMode = 255;
+        cameraMarkRacer = racer;
+        cameraMarkPassed = mark;
     } else {
-        D_00E644C8 = -1;
-        if (arg0 != -1) {
-            D_00E62C0C = arg1;
-            D_00E62624 = D_00E62C0C;
-            *(Block20 *)&D_00E626F8 = *(Block20 *)((char *)D_00E62714->f38 + (arg0 - 1) * 20);
+        raceCameraRestarts = -1;
+        if (mark != -1) {
+            watchedRacer = racer;
+            scriptedRacer = watchedRacer;
+            *(Block20 *)&raceCameraMode = *(Block20 *)((char *)raceCourse->cameraScript + (mark - 1) * 20);
         }
     }
 }
 
-/* @draft 0x007678BF ff7 func_007678BF */
+/* WHAT IT DOES: Builds the matrix of a camera that stands at one point and looks at another.
+ * HOW: Works out how far the line of sight is turned to the side and up, joins the two turns
+ *      with a half turn around z, makes a PSX matrix of them, and takes the place of the eye
+ *      off.
+ * Entry: the matrix to fill, the eye and the point looked at.
+ * Exit: nothing. */
+/* @implements 0x007678BF ff7 BuildRaceLookMatrix */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_007678BF(S_00660E0B_8 *arg0, P_009E5084 *arg1, S_007678BF_10 *arg2)
+void BuildRaceLookMatrix(PsxMatrixNode *cameraMatrix, EffectScratchVector *eye, PsxShortVector *target)
 {
-    int local_1D4e[16];
-    int local_194m[16];
-    int local_154;
-    int local_150l[16];
-    float local_110j;
-    int unused_10Cb[4];
-    int local_FCa;
-    int local_F8k;
-    int local_F4l;
-    int local_F0i;
-    int unused_ECg[21];
-    int local_98n[16];
-    int local_58o;
-    int local_54p;
-    int local_50m;
-    int unused_4Ck;
-    float local_48;
-    float local_44l;
-    int local_40m[16];
+    int joinedTurns[16];
+    int turnXKept[16];
+    int rollDegrees;
+    int matrixZ[16];
+    float yawDegrees;
+    int spare[4];
+    int oneUpX;
+    int upYWord;
+    int ownUpZ;
+    int myUpRest;
+    int thisUnused[21];
+    int wholeTurn[16];
+    int myAlongX;
+    int oneSightY;
+    int sightZNow;
+    int unused;
+    float radians;
+    float thePitchDegrees;
+    int turnY[16];
 
-    local_FCa = 0;
-    local_F8k = 0xfff;
-    local_F4l = 0;
-    memset((char *)(int)&local_F0i, 0, 4);
-    local_58o = arg2->f00 - arg1->f00;
-    local_54p = arg2->f02 - arg1->f02;
-    local_50m = arg2->f04 - arg1->f04;
-    local_58o = -local_58o;
-    local_48 = atan2((float)local_54p, sqrt((float)(local_58o * local_58o + local_50m * local_50m)));
-    local_44l = ((float (*)(int))func_00679908)(*(int *)&local_48);
-    ((int (*)(int, int))func_0067B4B3)(*(int *)&local_44l, (int)local_194m);
-    local_48 = atan2((float)local_58o, (float)local_50m);
-    local_110j = ((float (*)(int))func_00679908)(*(int *)&local_48);
-    ((int (*)(int, int))func_0067B511)(*(int *)&local_110j, (int)local_40m);
-    local_154 = 0x43340000;
-    ((int (*)(int, int))func_0067B56E)(local_154, (int)local_150l);
-    func_0066BFDE((int)local_40m, (int)local_194m, (int)local_1D4e);
-    func_0066BFDE((int)local_1D4e, (int)local_150l, (int)local_98n);
-    func_0066BFAC((S_005EF440_m4 *)(int)local_98n);
-    func_00660E0B(arg0, (S_00660E0B_C *)(int)local_98n);
-    func_006616C7((S_005D2B8F_C *)arg0, arg1, (S_006616C7_10 *)(int)&local_58o);
-    arg0->f12 = -local_58o;
-    arg0->f16 = -local_54p;
-    arg0->f1A = -local_50m;
+    oneUpX = 0;
+    upYWord = 0xfff;
+    ownUpZ = 0;
+    memset(&myUpRest, 0, 4);
+    myAlongX = target->x - eye->x;
+    oneSightY = target->y - eye->y;
+    sightZNow = target->z - eye->z;
+    myAlongX = -myAlongX;
+    radians = atan2((float)oneSightY, sqrt((float)(myAlongX * myAlongX + sightZNow * sightZNow)));
+    thePitchDegrees = ((float (*)(int))RadiansToDegrees)(*(int *)&radians);
+    ((int (*)(int, int))MakeRotationMatrixX)(*(int *)&thePitchDegrees, (int)turnXKept);
+    radians = atan2((float)myAlongX, (float)sightZNow);
+    yawDegrees = ((float (*)(int))RadiansToDegrees)(*(int *)&radians);
+    ((int (*)(int, int))MakeRotationMatrixY)(*(int *)&yawDegrees, (int)turnY);
+    rollDegrees = 0x43340000;
+    ((int (*)(int, int))MakeRotationMatrixZ)(rollDegrees, (int)matrixZ);
+    MultiplyRotation((int)turnY, (int)turnXKept, (int)joinedTurns);
+    MultiplyRotation((int)joinedTurns, (int)matrixZ, (int)wholeTurn);
+    KeepMatrixRotation((Matrix4 *)wholeTurn);
+    FloatMatrixToPsx(cameraMatrix, (Matrix4 *)wholeTurn);
+    PsxApplyMatrix((PsxMatrix *)cameraMatrix, eye, (PsxVectorResult *)&myAlongX);
+    cameraMatrix->transX = -myAlongX;
+    cameraMatrix->transY = -oneSightY;
+    cameraMatrix->transZ = -sightZNow;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00767A60 ff7 func_00767A60 */
-void func_00767A60(void)
+/* WHAT IT DOES: Moves the camera of the race and chooses which part of the course is drawn.
+ * HOW: The usual camera follows behind the camera's racer and looks mostly at the watched
+ *      racer; the segment says how much of the course is seen. Kind 1 stands still and looks at
+ *      the racer or at a fixed point; kind 2 runs ahead of the racer or behind it and looks
+ *      between the two; kind 3 circles the racer, with sizes from the setting; kind 10 circles
+ *      the winner after the finish.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00767A60 ff7 UpdateRaceCamera */
+void UpdateRaceCamera(void)
 {
-    func_0076814F();
-    switch (D_00E626F8) {
+    ChooseRaceCamera();
+    switch (raceCameraMode) {
     default:
-        D_00E6270C = (D_00E62B18 + D_00E626CC + (-10)) % D_00E626CC;
-        D_00E625D0 = (D_00E6270C + D_00E62BE4[D_00E62B18].f12) % D_00E626CC;
-        D_00E644BA = D_00E2D0DC + D_0096B7C8[D_00E62634].f00;
-        D_00E644B8 = (D_00E644B8 + D_00E62B28 - (func_00661FF8(D_00E62B4A) >> D_0096B7C8[D_00E62634].f04)) / 2;
-        D_00E644BC = (D_00E644BC + D_00E62B2C - (-func_00661FBD(D_00E62B4A) >> D_0096B7C8[D_00E62634].f04)) / 2;
-        D_00E644C2 = (D_00E644C2 * 3 + D_00E62740[D_00E62C0C].f12 + D_0096B7C8[D_00E62634].f02) / 4;
-        D_00E644C0 = (D_00E62740[D_00E62C0C].f10 * 7 + D_00E62B28) / 8;
-        D_00E644C4 = (D_00E62740[D_00E62C0C].f14 * 7 + D_00E62B2C) / 8;
+        courseViewStart = (cameraRacer + courseSegmentCount + (-10)) % courseSegmentCount;
+        courseViewEnd = (courseViewStart + courseSegments[cameraRacer].viewLength) % courseSegmentCount;
+        raceEyeWantedY = racerGroundHeight + raceCameraDistances[raceCameraDistance].eyeHeight;
+        raceEyeWantedX = (raceEyeWantedX + cameraRacerX - (PsxSin(cameraRacerHeading) >> raceCameraDistances[raceCameraDistance].distanceShift)) / 2;
+        raceEyeWantedZ = (raceEyeWantedZ + cameraRacerZ - (-PsxCos(cameraRacerHeading) >> raceCameraDistances[raceCameraDistance].distanceShift)) / 2;
+        raceLookWantedY = (raceLookWantedY * 3 + chocoboRacers[watchedRacer].y + raceCameraDistances[raceCameraDistance].targetHeight) / 4;
+        raceLookWantedX = (chocoboRacers[watchedRacer].x * 7 + cameraRacerX) / 8;
+        raceLookWantedZ = (chocoboRacers[watchedRacer].z * 7 + cameraRacerZ) / 8;
         break;
     case 1:
-        *(int *)&D_00E644B8 = D_00E626FC;
-        *(int *)&D_00E644BC = D_00E62700;
-        if (D_00E626F9) {
-            D_00E6270C = (D_00E62740[D_00E62C0C].f00 + D_00E626CC + (-60)) % D_00E626CC;
-            D_00E625D0 = (D_00E6270C + 120) % D_00E626CC;
-            D_00E644C0 = D_00E62740[D_00E62C0C].f10;
-            D_00E644C2 = D_00E62740[D_00E62C0C].f12;
-            D_00E644C4 = D_00E62740[D_00E62C0C].f14;
+        *(int *)&raceEyeWantedX = raceCameraEyeXY;
+        *(int *)&raceEyeWantedZ = raceCameraEyeZ;
+        if (raceCameraChoice) {
+            courseViewStart = (chocoboRacers[watchedRacer].segment + courseSegmentCount + (-60)) % courseSegmentCount;
+            courseViewEnd = (courseViewStart + 120) % courseSegmentCount;
+            raceLookWantedX = chocoboRacers[watchedRacer].x;
+            raceLookWantedY = chocoboRacers[watchedRacer].y;
+            raceLookWantedZ = chocoboRacers[watchedRacer].z;
         } else {
-            D_00E6270C = D_00E62702;
-            D_00E625D0 = D_00E6270A;
-            *(int *)&D_00E644C0 = D_00E62704;
-            *(int *)&D_00E644C4 = D_00E62708;
+            courseViewStart = raceCameraStartSegment;
+            courseViewEnd = raceCameraEndSegment;
+            *(int *)&raceLookWantedX = raceCameraTargetXY;
+            *(int *)&raceLookWantedZ = raceCameraTargetZ;
         }
         break;
     case 2:
-        if (D_00E62B18 > D_00E62740[D_00E62C0C].f00) {
-            D_00E6270C = (D_00E62740[D_00E62C0C].f00 + D_00E626CC + (-100)) % D_00E626CC;
-            D_00E625D0 = D_00E62B18 + 10;
+        if (cameraRacer > chocoboRacers[watchedRacer].segment) {
+            courseViewStart = (chocoboRacers[watchedRacer].segment + courseSegmentCount + (-100)) % courseSegmentCount;
+            courseViewEnd = cameraRacer + 10;
         } else {
-            D_00E6270C = D_00E62B18 - 15;
-            D_00E625D0 = (D_00E62740[D_00E62C0C].f00 + D_00E626CC + 100) % D_00E626CC;
+            courseViewStart = cameraRacer - 15;
+            courseViewEnd = (chocoboRacers[watchedRacer].segment + courseSegmentCount + 100) % courseSegmentCount;
         }
-        D_00E644BA = D_00E62B2A + D_00E626FA;
-        D_00E644B8 = D_00E62B28 - (func_00661FF8(D_00E62B4A) >> D_0096B7C8[D_00E62634].f04);
-        D_00E644BC = D_00E62B2C - (-func_00661FBD(D_00E62B4A) >> D_0096B7C8[D_00E62634].f04);
-        D_00E644C0 = (D_00E62740[D_00E62C0C].f10 + D_00E62B28) / 2;
-        D_00E644C2 = (D_00E62740[D_00E62C0C].f12 + D_00E62B2A) / 2 + 200;
-        D_00E644C4 = (D_00E62740[D_00E62C0C].f14 + D_00E62B2C) / 2;
+        raceEyeWantedY = cameraRacerY + raceCameraLift;
+        raceEyeWantedX = cameraRacerX - (PsxSin(cameraRacerHeading) >> raceCameraDistances[raceCameraDistance].distanceShift);
+        raceEyeWantedZ = cameraRacerZ - (-PsxCos(cameraRacerHeading) >> raceCameraDistances[raceCameraDistance].distanceShift);
+        raceLookWantedX = (chocoboRacers[watchedRacer].x + cameraRacerX) / 2;
+        raceLookWantedY = (chocoboRacers[watchedRacer].y + cameraRacerY) / 2 + 200;
+        raceLookWantedZ = (chocoboRacers[watchedRacer].z + cameraRacerZ) / 2;
         break;
     case 3:
-        D_00E6270C = (D_00E62740[D_00E62C0C].f00 + D_00E626CC + (-60)) % D_00E626CC;
-        D_00E625D0 = (D_00E6270C + 120) % D_00E626CC;
-        D_00E644B8 = D_00E62740[D_00E62C0C].f10;
-        D_00E644BA = D_00E62740[D_00E62C0C].f12;
-        D_00E644BC = D_00E62740[D_00E62C0C].f14;
-        D_00E644BA += func_00661FBD(D_00E62600 * 16) / *(s16 *)&D_00E626FC + D_00E626FE;
-        D_00E644B8 -= func_00661FBD(D_00E62600 * 16) / *(s16 *)&D_00E62700;
-        D_00E644BC -= func_00661FF8(D_00E62600 * 16) / D_00E62702;
-        D_00E644C0 = D_00E62740[D_00E62C0C].f10;
-        D_00E644C2 = D_00E62740[D_00E62C0C].f12;
-        D_00E644C4 = D_00E62740[D_00E62C0C].f14;
+        courseViewStart = (chocoboRacers[watchedRacer].segment + courseSegmentCount + (-60)) % courseSegmentCount;
+        courseViewEnd = (courseViewStart + 120) % courseSegmentCount;
+        raceEyeWantedX = chocoboRacers[watchedRacer].x;
+        raceEyeWantedY = chocoboRacers[watchedRacer].y;
+        raceEyeWantedZ = chocoboRacers[watchedRacer].z;
+        raceEyeWantedY += PsxCos(raceFrameCount * 16) / *(s16 *)&raceCameraEyeXY + raceCameraRise;
+        raceEyeWantedX -= PsxCos(raceFrameCount * 16) / *(s16 *)&raceCameraEyeZ;
+        raceEyeWantedZ -= PsxSin(raceFrameCount * 16) / raceCameraStartSegment;
+        raceLookWantedX = chocoboRacers[watchedRacer].x;
+        raceLookWantedY = chocoboRacers[watchedRacer].y;
+        raceLookWantedZ = chocoboRacers[watchedRacer].z;
         break;
     case 10:
-        D_00E6270C = D_00E626CC - 20;
-        D_00E625D0 = 70;
-        D_00E644B8 = D_00E62740[D_00E62C0C].f10;
-        D_00E644BA = D_00E62740[D_00E62C0C].f12;
-        D_00E644BC = D_00E62740[D_00E62C0C].f14;
-        D_00E644BA += 800;
-        D_00E644B8 -= func_00661FBD(D_00E62600 * 16) / 6;
-        D_00E644BC -= func_00661FF8(D_00E62600 * 16) / 6;
-        D_00E644C0 = D_00E62740[D_00E62C0C].f10;
-        D_00E644C2 = D_00E62740[D_00E62C0C].f12;
-        D_00E644C4 = D_00E62740[D_00E62C0C].f14;
-        D_00E644C2 += 200;
+        courseViewStart = courseSegmentCount - 20;
+        courseViewEnd = 70;
+        raceEyeWantedX = chocoboRacers[watchedRacer].x;
+        raceEyeWantedY = chocoboRacers[watchedRacer].y;
+        raceEyeWantedZ = chocoboRacers[watchedRacer].z;
+        raceEyeWantedY += 800;
+        raceEyeWantedX -= PsxCos(raceFrameCount * 16) / 6;
+        raceEyeWantedZ -= PsxSin(raceFrameCount * 16) / 6;
+        raceLookWantedX = chocoboRacers[watchedRacer].x;
+        raceLookWantedY = chocoboRacers[watchedRacer].y;
+        raceLookWantedZ = chocoboRacers[watchedRacer].z;
+        raceLookWantedY += 200;
     }
-    func_00768269();
+    ApplyRaceCamera();
 }
 
-/* @draft 0x0076814F ff7 func_0076814F */
-void func_0076814F(void)
+/* WHAT IT DOES: Prepares the camera's racer for the present kind of camera.
+ * HOW: Kind 2 places it once on the segment of the setting, with no speed, half, the full or
+ *      twice the speed of the watched racer; all others let it follow that racer. When the race
+ *      is over for the player, or when racers stand still in a race the player only watches,
+ *      the camera turns to the winner and circles it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0076814F ff7 ChooseRaceCamera */
+void ChooseRaceCamera(void)
 {
-    int local_4i;
+    int cameraSpeed;
 
-    if (D_00E626F8 == 2) {
-        switch (D_00E626F9) {
+    if (raceCameraMode == 2) {
+        switch (raceCameraChoice) {
         case 0:
-            local_4i = 0;
+            cameraSpeed = 0;
             break;
         case 1:
-            local_4i = D_00E62740[D_00E62C0C].f04 / 2;
+            cameraSpeed = chocoboRacers[watchedRacer].speed / 2;
             break;
         case 2:
-            local_4i = D_00E62740[D_00E62C0C].f04;
+            cameraSpeed = chocoboRacers[watchedRacer].speed;
             break;
         case 3:
-            local_4i = D_00E62740[D_00E62C0C].f04 * 2;
+            cameraSpeed = chocoboRacers[watchedRacer].speed * 2;
         }
-        if (D_00E644C8) {
-            func_0076B97E(D_00E62C0C, local_4i, D_00E62702);
-            D_00E644C8 = 0;
+        if (raceCameraRestarts) {
+            PlaceCameraRacer(watchedRacer, cameraSpeed, raceCameraStartSegment);
+            raceCameraRestarts = 0;
         }
     } else {
-        func_0076B6FD(D_00E62C0C);
+        FollowRacerWithCamera(watchedRacer);
     }
-    if ((D_00E626C8 && !D_00E62710) || (D_00E62710 && D_00E62740[0].f7E)) {
-        D_00E62C0C = D_00E6271C;
-        D_00E626F8 = 10;
-        D_00E6263C = 1;
+    if ((raceStillCount && !playerInRace) || (playerInRace && chocoboRacers[0].finished)) {
+        watchedRacer = raceWinner;
+        raceCameraMode = 10;
+        raceCameraJumps = 1;
     }
 }
 
-/* @draft 0x00768269 ff7 func_00768269 */
+/* WHAT IT DOES: Smooths the way of the camera and hands its matrix to all that draw.
+ * HOW: When the camera jumps, it takes the new place at once. Else the places along x and z go
+ *      a quarter of the way each frame and the heights an eighth. The matrix is given to the
+ *      PSX routines with its turn transposed, and to the graphics record in floating point
+ *      numbers; the matrix from the course to the screen is made last, so the record gets the
+ *      camera of the frame before.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00768269 ff7 ApplyRaceCamera */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00768269(void)
+void ApplyRaceCamera(void)
 {
-    s16 local_40k[2];
-    int local_38h;
-    int local_34f;
-    int local_30g;
-    int local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c[2];
-    s16 local_20p[2];
-    s16 local_1Cd[2];
-    s16 local_18n[4];
-    int local_10o[2];
-    int local_8h;
-    S_0040AA70_m8 *local_4i;
+    s16 noAngles[2];
+    int thisClearedX;
+    int clearedY;
+    int clearedZ;
+    int noRest;
+    s16 matrixSpace[2];
+    s16 matrixSecondNow[2];
+    s16 myMatrixThird[2];
+    s16 matrixD[2];
+    s16 matrixE[4];
+    int matrixMoveKept[2];
+    int clearedEnd;
+    GraphicsState *this_graphics;
 
-    local_38h = 0;
-    local_34f = 0;
-    local_30g = 0;
-    memset((char *)(int)&local_2Cg, 0, 4);
-    local_8h = 0;
-    local_40k[0] = 0;
-    local_40k[1] = 0;
-    s16 local_3Ck[2] = {0};
-    if (D_00E6263C) {
-        *(int *)&D_00E643F8 = *(int *)&D_00E644B8;
-        *(int *)&D_00E643FC = *(int *)&D_00E644BC;
-        *(int *)&D_00E64488 = *(int *)&D_00E644C0;
-        *(int *)&D_00E6448C = *(int *)&D_00E644C4;
-        D_00E6263C = 0;
+    thisClearedX = 0;
+    clearedY = 0;
+    clearedZ = 0;
+    memset(&noRest, 0, 4);
+    clearedEnd = 0;
+    noAngles[0] = 0;
+    noAngles[1] = 0;
+    s16 clearedPair[2] = {0};
+    if (raceCameraJumps) {
+        *(int *)&raceEyeX = *(int *)&raceEyeWantedX;
+        *(int *)&raceEyeZ = *(int *)&raceEyeWantedZ;
+        *(int *)&raceLookX = *(int *)&raceLookWantedX;
+        *(int *)&raceLookZ = *(int *)&raceLookWantedZ;
+        raceCameraJumps = 0;
     }
-    local_28e[0] = 0;
-    local_28e[1] = 0;
-    local_24c[0] = 0;
-    local_24c[1] = 0;
-    local_20p[0] = 0;
-    local_20p[1] = 0;
-    local_1Cd[0] = 0;
-    local_1Cd[1] = 0;
-    local_18n[0] = 0;
-    *(int *)((char *)local_18n + 2) = 0;
-    *(int *)((char *)local_18n + 6) = 0;
-    *(int *)((char *)local_10o + 2) = 0;
-    D_00E64488 = (D_00E64488 * 3 + D_00E644C0) / 4;
-    D_00E6448A = (D_00E6448A * 7 + D_00E644C2) / 8;
-    D_00E6448C = (D_00E6448C * 3 + D_00E644C4) / 4;
-    D_00E643F8 = (D_00E643F8 * 3 + D_00E644B8) / 4;
-    D_00E643FA = (D_00E643FA * 7 + D_00E644BA) / 8;
-    D_00E643FC = (D_00E643FC * 3 + D_00E644BC) / 4;
-    func_007678BF((S_00660E0B_8 *)(int)local_28e, (P_009E5084 *)&D_00E643F8, (S_007678BF_10 *)&D_00E64488);
-    *(Block30 *)D_00E62720 = *(Block30 *)local_28e;
-    *(Block30 *)D_00E65398 = *(Block30 *)D_00E62720;
-    func_006632D3((int)D_00E65398, (S_006632D3_C *)D_00E64498);
-    func_00663133((S_00663133_8 *)D_00E64498);
-    func_006631C7((S_00660E0B_8 *)D_00E64498);
-    local_4i = func_00675C8B();
-    func_00771B59(local_4i);
-    func_00660CBB((S_005D2B8F_C *)D_00E65398, (S_00660CBB_C *)D_00E64400);
-    func_0067C95F((int)D_00E64400, (int)D_00E64448);
+    matrixSpace[0] = 0;
+    matrixSpace[1] = 0;
+    matrixSecondNow[0] = 0;
+    matrixSecondNow[1] = 0;
+    myMatrixThird[0] = 0;
+    myMatrixThird[1] = 0;
+    matrixD[0] = 0;
+    matrixD[1] = 0;
+    matrixE[0] = 0;
+    *(int *)((char *)matrixE + 2) = 0;
+    *(int *)((char *)matrixE + 6) = 0;
+    *(int *)((char *)matrixMoveKept + 2) = 0;
+    raceLookX = (raceLookX * 3 + raceLookWantedX) / 4;
+    raceLookY = (raceLookY * 7 + raceLookWantedY) / 8;
+    raceLookZ = (raceLookZ * 3 + raceLookWantedZ) / 4;
+    raceEyeX = (raceEyeX * 3 + raceEyeWantedX) / 4;
+    raceEyeY = (raceEyeY * 7 + raceEyeWantedY) / 8;
+    raceEyeZ = (raceEyeZ * 3 + raceEyeWantedZ) / 4;
+    BuildRaceLookMatrix((PsxMatrixNode *)matrixSpace, (EffectScratchVector *)&raceEyeX, (PsxShortVector *)&raceLookX);
+    *(Block30 *)raceCameraTurnCopy = *(Block30 *)matrixSpace;
+    *(Block30 *)raceCameraPsx = *(Block30 *)raceCameraTurnCopy;
+    PsxTransposeMatrixKeepMove((int)raceCameraPsx, (PsxTurnMatrix *)raceCameraTurned);
+    PsxSetRotMatrix((PsxTurnMatrix *)raceCameraTurned);
+    PsxSetTransMatrix((PsxMatrixNode *)raceCameraTurned);
+    this_graphics = GetGraphicsState();
+    UseRaceCamera(this_graphics);
+    PsxMatrixToFloat((PsxMatrix *)raceCameraPsx, (Matrix4 *)raceCameraFloat);
+    MakePointToScreenMatrix((int)raceCameraFloat, (int)courseToScreen);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x007684A6 ff7 func_007684A6 */
-void func_007684A6(s16 arg0)
+/* WHAT IT DOES: Starts the animation of a model that stands in the course.
+ * HOW: Numbers above 128 let it run backward, all others forward.
+ * Entry: the number of the model, plus 128 to run backward.
+ * Exit: nothing. */
+/* @implements 0x007684A6 ff7 StartCourseModel */
+void StartCourseModel(s16 modelMark)
 {
-    if (arg0 > 128) {
-        D_00E62714->f40[arg0 - 128].f08 = 0xffff;
+    if (modelMark > 128) {
+        ((CourseModelStep *)raceCourse->models)[modelMark - 128].frameStep = 0xffff;
     } else {
-        D_00E62714->f40[arg0].f08 = 1;
+        ((CourseModelStep *)raceCourse->models)[modelMark].frameStep = 1;
     }
 }

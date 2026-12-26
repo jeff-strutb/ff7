@@ -1,212 +1,263 @@
 #include "game.h"
 
-/* @draft 0x004D3E80 ff7 func_004D3E80 */
-void func_004D3E80(void)
+/* WHAT IT DOES: Loads the drawings of an attack that throws four flames, unless they are loaded
+ *      already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      BLUE/KAENN and asks for 2 drawings; fourFlamesDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; fourFlamesDrawings holds the set. */
+/* @implements 0x004D3E80 ff7 LoadFourFlamesDrawings */
+void LoadFourFlamesDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B2A780) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_00824E78;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("BLUE/KAENN", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B2A780, local_18e);
+    if (battleResources && !fourFlamesDrawings) {
+        fileCount = 2;
+        theFileList = fourFlamesFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("BLUE/KAENN", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&fourFlamesDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x004D3F10 ff7 func_004D3F10 */
-void func_004D3F10(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an attack that throws flames from four places of the
+ *      attacker's body.
+ * HOW: Loads the drawings first, then starts the task. Its drawings are those of the enemy
+ *      skill Flame Thrower. Which attack uses it is not known.
+ * Entry: the mask of the targets and the attacker.
+ * Exit: nothing. */
+/* @implements 0x004D3F10 ff7 StartFourFlamesEffect */
+void StartFourFlamesEffect(int targets, int attacker)
 {
-    func_004D3E80();
-    func_004D3F2A(arg0, arg1);
+    LoadFourFlamesDrawings();
+    BeginFourFlames(targets, attacker);
 }
 
-/* @draft 0x004D3F2A ff7 func_004D3F2A */
-void func_004D3F2A(int arg0, int arg1)
+/* WHAT IT DOES: Notes the targets and the attacker of the four flames and starts the running
+ *      task.
+ * HOW: Only stores the two values and starts the task.
+ * Entry: the mask of the targets and the attacker.
+ * Exit: nothing. */
+/* @implements 0x004D3F2A ff7 BeginFourFlames */
+void BeginFourFlames(int targets, int attacker)
 {
-    D_00B28E68 = arg0;
-    D_00B28E70 = arg1;
-    func_005BEBC0((int)func_004D3F4D);
+    fourFlamesTargets = targets;
+    fourFlamesAttacker = attacker;
+    StartEffectTask((int)RunFourFlames);
 }
 
-/* @draft 0x004D3F4D ff7 func_004D3F4D */
-void func_004D3F4D(void)
+/* WHAT IT DOES: Runs the four flames: sends bits of flame out of four nozzles, plays the sounds
+ *      and shows the hits.
+ * HOW: The nozzles hang on bone 2 of the attacker. For 58 frames each nozzle sends two bits a
+ *      frame; their way leads forward and fans out by the place of the nozzle. The hits are
+ *      shown at frame 50. Frame 78 plays sound 0 and ends the task. The pointer to the work
+ *      memory is fetched once, with a bit that remembers it.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x004D3F4D ff7 RunFourFlames */
+void RunFourFlames(void)
 {
-    int local_28g[8];
-    int local_8;
-    S_004D3F4D_m4 *local_4i;
+    int matrix[8];
+    int nozzle;
+    EffectTask *theTask;
 
-    local_4i = (S_004D3F4D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B28E60 & 1)) {
-        D_00B28E60 |= 1;
-        D_00B28E78 = (P_00B28E78 *)func_00660AC0(0);
+    theTask = &effectTasks[currentEffectTask];
+    if (!(fourFlamesRunReady & 1)) {
+        fourFlamesRunReady |= 1;
+        fourFlamesRunWork = GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_004D44C7();
-            func_005BEBC0((int)func_004D4201);
+        if (!theTask->frame) {
+            ClearFourFlames();
+            StartEffectTask((int)UpdateFourFlames);
         }
-        if (!local_4i->f02) {
-            func_005BFF63(32, 64, 136);
+        if (!theTask->frame) {
+            PlayEffectSound(32, 64, 136);
         }
-        if (local_4i->f02 >= 0 && local_4i->f02 < 58) {
-            func_00429328(D_00B28E70, 2, (S_00663133_8 *)(int)local_28g);
-            func_005D29A0((S_005D29A0_8 *)D_00BEE1E0, (S_00663133_8 *)(int)local_28g, (S_00663133_8 *)((int)D_00B28E78 + 32));
-            func_00663133((S_00663133_8 *)((int)D_00B28E78 + 32));
-            func_006631C7((S_00660E0B_8 *)((int)D_00B28E78 + 32));
-            for (local_8 = 0; local_8 < 4; local_8++) {
-                func_0066298C((P_009E5084 *)((int)&D_00824EB0[0].f00 + local_8 * 8), (P_00A21A58 *)((int)D_00B28E78 + 16), (int *)((int)D_00B28E78 + 64));
-                D_00B28E78->f00 = D_00B28E78->f10;
-                D_00B28E78->f02 = D_00B28E78->f14;
-                D_00B28E78->f04 = D_00B28E78->f18;
-                D_00B28E78->f08 = D_00824EB0[local_8].f00 * 8;
-                D_00B28E78->f0A = D_00824EB0[local_8].f02 * 8;
-                D_00B28E78->f0C = 0x960;
-                func_0066189E((P_009E5084 *)((int)D_00B28E78 + 8), (P_00A21A58 *)((int)D_00B28E78 + 16));
-                D_00B28E78->f08 = D_00B28E78->f10;
-                D_00B28E78->f0A = D_00B28E78->f14;
-                D_00B28E78->f0C = D_00B28E78->f18;
-                func_004D44FB(D_00B28E78, (S_004D44FB_C *)((int)D_00B28E78 + 8), local_4i->f02, 2);
+        if (theTask->frame >= 0 && theTask->frame < 58) {
+            GetActorBoneMatrix(fourFlamesAttacker, 2, (PsxTurnMatrix *)matrix);
+            MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)matrix, (PsxTurnMatrix *)((int)fourFlamesRunWork + 32));
+            PsxSetRotMatrix((PsxTurnMatrix *)((int)fourFlamesRunWork + 32));
+            PsxSetTransMatrix((PsxMatrixNode *)((int)fourFlamesRunWork + 32));
+            for (nozzle = 0; nozzle < 4; nozzle++) {
+                PsxRotTrans((EffectScratchVector *)((int)&fourFlamesNozzles[0].x + nozzle * 8), (EffectScratchWork *)((int)fourFlamesRunWork + 16), (int *)((int)fourFlamesRunWork + 64));
+                fourFlamesRunWork->corner0X = fourFlamesRunWork->corner2X;
+                fourFlamesRunWork->corner0Y = fourFlamesRunWork->corner2Z;
+                fourFlamesRunWork->corner0Z = fourFlamesRunWork->corner3X;
+                fourFlamesRunWork->corner1X = fourFlamesNozzles[nozzle].x * 8;
+                fourFlamesRunWork->corner1Y = fourFlamesNozzles[nozzle].y * 8;
+                fourFlamesRunWork->corner1Z = 0x960;
+                PsxApplyRotMatrix((EffectScratchVector *)((int)fourFlamesRunWork + 8), (EffectScratchWork *)((int)fourFlamesRunWork + 16));
+                fourFlamesRunWork->corner1X = fourFlamesRunWork->corner2X;
+                fourFlamesRunWork->corner1Y = fourFlamesRunWork->corner2Z;
+                fourFlamesRunWork->corner1Z = fourFlamesRunWork->corner3X;
+                EmitFourFlames(fourFlamesRunWork, (PsxShortVector *)((int)fourFlamesRunWork + 8), theTask->frame, 2);
             }
         }
-        if (local_4i->f02 == 50) {
-            for (local_8 = 0; local_8 < 10; local_8++) {
-                if (D_00B28E68 & 1 << local_8) {
-                    func_005C00C8(local_8);
+        if (theTask->frame == 50) {
+            for (nozzle = 0; nozzle < 10; nozzle++) {
+                if (fourFlamesTargets & 1 << nozzle) {
+                    ShowTargetHit(nozzle);
                 }
             }
         }
-        if (local_4i->f02 == 78) {
-            func_005BFF63(32, 64, 0);
-            local_4i->f00 = 0xffff;
+        if (theTask->frame == 78) {
+            PlayEffectSound(32, 64, 0);
+            theTask->state = 0xffff;
         }
-        local_4i->f02++;
+        theTask->frame++;
     }
 }
 
-/* @draft 0x004D4201 ff7 func_004D4201 */
-void func_004D4201(void)
+/* WHAT IT DOES: Moves and draws all bits of flame of the four flames.
+ * HOW: Goes through the 200 places. The task ends when no bit is left and no more than two
+ *      effect tasks run.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x004D4201 ff7 UpdateFourFlames */
+void UpdateFourFlames(void)
 {
-    int local_Cb;
-    s16 *local_8;
-    int local_4i;
+    int bit;
+    s16 *taskState;
+    int liveBits;
 
-    local_8 = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_Cb = 0; local_Cb < 200; local_Cb++) {
-        if (D_00B28E80[local_Cb].f00 != -1) {
-            func_004D428B((S_004D428B_8 *)(local_Cb * 32 + (int)&D_00B28E80[0].f00));
-            local_4i++;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    liveBits = 0;
+    for (bit = 0; bit < 200; bit++) {
+        if (fourFlamesBits[bit].state != -1) {
+            DrawFourFlamesBit(&fourFlamesBits[bit]);
+            liveBits++;
         }
     }
-    if (!local_4i && D_00BF756C <= 2) {
-        *local_8 = 0xffff;
+    if (!liveBits && effectTaskCount <= 2) {
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x004D428B ff7 func_004D428B */
-void func_004D428B(S_004D428B_8 *arg0)
+/* WHAT IT DOES: Draws one bit of flame of the four flames and moves it.
+ * HOW: The bit swings out along its way by the sine of its age and gets a height that grows on
+ *      its own. A bit below the ground is put at a random height just above it. The ten frames
+ *      of the picture are spread over its life. A quarter of the height is worked out for a bit
+ *      that sinks, but not used. The bit is free again at the end of its life.
+ * Entry: the bit.
+ * Exit: nothing; the packets are added behind fourFlamesPacket. */
+/* @implements 0x004D428B ff7 DrawFourFlamesBit */
+void DrawFourFlamesBit(FourFlamesBit *bit)
 {
-    int local_8a;
-    int local_4i;
+    int drift;
+    int swing;
 
-    if (!(D_00B28E6C & 1)) {
-        D_00B28E6C |= 1;
-        D_00B28E74 = (P_009E5084 *)func_00660AC0(0);
+    if (!(fourFlamesDrawReady & 1)) {
+        fourFlamesDrawReady |= 1;
+        fourFlamesDrawWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_00824EA0 = func_00688985(0, D_00B2A780);
-    D_00824EA4 = func_00688945(0, D_00B2A780);
-    if (D_00824EA0) {
-        D_00824EA0->f20 = func_00688945(0, D_00B2A780);
-        *(int *)((char *)D_00824EA0 + 36) = (int)func_00688945(1, D_00B2A780);
+    fourFlamesAnimation = GetSecondOfSet(0, fourFlamesDrawings);
+    fourFlamesTexture = GetSpriteOfSet(0, fourFlamesDrawings);
+    if (fourFlamesAnimation) {
+        fourFlamesAnimation->cornerStore = (PictureCorner *)GetSpriteOfSet(0, fourFlamesDrawings);
+        *(int *)((char *)fourFlamesAnimation + 36) = (int)GetSpriteOfSet(1, fourFlamesDrawings);
     }
-    local_4i = func_00661FF8(arg0->f1A * arg0->f02 / 20);
-    local_8a = arg0->f14 < 0 ? arg0->f14 : arg0->f14 / 4;
-    D_00B28E74->f02 = arg0->f06 + (arg0->f0E * local_4i >> 12) + arg0->f14;
-    if (D_00B28E74->f02 > 0) {
-        D_00B28E74->f02 = -rand() % 100;
+    swing = PsxSin(bit->swingRate * bit->age / 20);
+    drift = bit->drift < 0 ? bit->drift : bit->drift / 4;
+    fourFlamesDrawWork->y = bit->startY + (bit->wayY * swing >> 12) + bit->drift;
+    if (fourFlamesDrawWork->y > 0) {
+        fourFlamesDrawWork->y = -rand() % 100;
     }
-    D_00B28E74->f00 = arg0->f04 + (arg0->f0C * local_4i >> 12);
-    D_00B28E74->f04 = arg0->f08 + (arg0->f10 * local_4i >> 12);
-    D_00824EAC = arg0->f02 * 10 / arg0->f1E;
-    func_005D2AB4(D_00B28E74, 0x1800, -384);
-    D_00B28E64 = func_005D1F6B((S_005D1F6B_8 *)&D_00824EA0, D_00BD27D8 + 112, 12, D_00B28E64);
-    if (!D_00DB2454) {
-        arg0->f02++;
-        if (arg0->f02 >= arg0->f1E) {
-            arg0->f00 = 0xffff;
+    fourFlamesDrawWork->x = bit->startX + (bit->wayX * swing >> 12);
+    fourFlamesDrawWork->z = bit->startZ + (bit->wayZ * swing >> 12);
+    fourFlamesFrame = bit->age * 10 / bit->life;
+    PlaceScaledBillboard(fourFlamesDrawWork, 0x1800, -384);
+    fourFlamesPacket = DrawEffectSpriteFrame((SpriteFrameRequest *)&fourFlamesAnimation, battleOrderingTable + 112, 12, fourFlamesPacket);
+    if (!battlePaused) {
+        bit->age++;
+        if (bit->age >= bit->life) {
+            bit->state = 0xffff;
         } else {
-            arg0->f14 += arg0->f16;
-            arg0->f16 += arg0->f18;
+            bit->drift += bit->driftSpeed;
+            bit->driftSpeed += bit->driftChange;
         }
     }
 }
 
-/* @draft 0x004D44C7 ff7 func_004D44C7 */
-void func_004D44C7(void)
+/* WHAT IT DOES: Marks all 200 bits of the four flames as free.
+ * HOW: Writes -1 as the state of each.
+ * Entry: nothing.
+ * Exit: nothing; fourFlamesBits is cleared. */
+/* @implements 0x004D44C7 ff7 ClearFourFlames */
+void ClearFourFlames(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        D_00B28E80[local_4i].f00 = 0xffff;
+    for (i = 0; i < 200; i++) {
+        fourFlamesBits[i].state = 0xffff;
     }
 }
 
-/* @draft 0x004D44FB ff7 func_004D44FB */
-void func_004D44FB(P_00B28E78 *arg0, S_004D44FB_C *arg1, int arg2, int arg3)
+/* WHAT IT DOES: Starts some bits of flame at one nozzle.
+ * HOW: Each bit gets a life of 10 to 24 frames, a place within 50 of the nozzle, and a length
+ *      of way that swings with the frame and has a random part. Two tests of a constant always
+ *      take the random value. A bit is written without asking whether a free one was found.
+ * Entry: the place of the nozzle, its direction, the frame number, the number of bits.
+ * Exit: nothing; the bits are started. */
+/* @implements 0x004D44FB ff7 EmitFourFlames */
+void EmitFourFlames(ScratchCorners *nozzle, PsxShortVector *direction, int frame, int bitCount)
 {
-    int local_14i;
-    int local_10d;
-    S_004D44FB_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    int theRate;
+    int slowing;
+    FourFlamesBit *ownBit;
+    int i;
+    int length;
 
-    for (local_8f = 0; local_8f < arg3; local_8f++) {
-        local_Cf = func_004D4692();
-        local_Cf->f1E = rand() % 15 + 10;
-        local_Cf->f04 = arg0->f00 + rand() % 100 + (-50);
-        local_Cf->f06 = arg0->f02 + rand() % 100 + (-50);
-        local_Cf->f08 = arg0->f04 + rand() % 100 + (-50);
-        local_4i = (func_00661FF8((arg2 << 12) / 6) * 0x400 >> 12) + rand() % 0x400 + 0xe00;
-        local_Cf->f0C = arg1->f00 * local_4i >> 12;
-        local_Cf->f0E = arg1->f02 * local_4i >> 12;
-        local_Cf->f10 = arg1->f04 * local_4i >> 12;
-        local_Cf->f14 = 0;
-        local_Cf->f16 = 75;
+    for (i = 0; i < bitCount; i++) {
+        ownBit = TakeFourFlamesBit();
+        ownBit->life = rand() % 15 + 10;
+        ownBit->startX = nozzle->corner0X + rand() % 100 + (-50);
+        ownBit->startY = nozzle->corner0Y + rand() % 100 + (-50);
+        ownBit->startZ = nozzle->corner0Z + rand() % 100 + (-50);
+        length = (PsxSin((frame << 12) / 6) * 0x400 >> 12) + rand() % 0x400 + 0xe00;
+        ownBit->wayX = direction->x * length >> 12;
+        ownBit->wayY = direction->y * length >> 12;
+        ownBit->wayZ = direction->z * length >> 12;
+        ownBit->drift = 0;
+        ownBit->driftSpeed = 75;
         if (0) {
-            local_10d = 10;
+            slowing = 10;
         } else {
-            local_10d = rand() % 5 + 5;
+            slowing = rand() % 5 + 5;
         }
-        local_Cf->f18 = -local_10d;
+        ownBit->driftChange = -slowing;
         if (0) {
-            local_14i = 0x480;
+            theRate = 0x480;
         } else {
-            local_14i = rand() % 128 + 0x400;
+            theRate = rand() % 128 + 0x400;
         }
-        local_Cf->f1A = local_14i;
+        ownBit->swingRate = theRate;
     }
 }
 
-/* @draft 0x004D4692 ff7 func_004D4692 */
-S_004D44FB_mC *func_004D4692(void)
+/* WHAT IT DOES: Finds a free bit of the four flames.
+ * HOW: Takes the first with the state -1 and clears its state and its age.
+ * Entry: nothing.
+ * Exit: the bit, or 0 when all are in use. */
+/* @implements 0x004D4692 ff7 TakeFourFlamesBit */
+FourFlamesBit *TakeFourFlamesBit(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (D_00B28E80[local_4i].f00 == -1) {
-            D_00B28E80[local_4i].f00 = 0;
-            D_00B28E80[local_4i].f02 = 0;
-            return (S_004D44FB_mC *)(local_4i * 32 + (int)&D_00B28E80[0].f00);
+    for (i = 0; i < 200; i++) {
+        if (fourFlamesBits[i].state == -1) {
+            fourFlamesBits[i].state = 0;
+            fourFlamesBits[i].age = 0;
+            return &fourFlamesBits[i];
         }
     }
     return 0;

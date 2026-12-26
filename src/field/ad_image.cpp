@@ -1,491 +1,568 @@
 #include "game.h"
 
-/* @draft 0x0062D1B0 ff7 func_0062D1B0 */
-void func_0062D1B0(S_0062D1B0_8 *arg0, S_0062D1B0_C *arg1)
+/* WHAT IT DOES: Picks the field that is read ahead: the one behind the exit nearest to the
+ *      player. Nothing is known to call it.
+ * HOW: Compares the distance to the first end of each of the 12 exits that are used. When
+ *      another field than last time is nearest and its number is under 256, the reading ahead
+ *      is started for it. It is stopped before a battle, before the world map and while a movie
+ *      plays. 8000 bytes are taken to hold one point.
+ * Entry: the player's state, the exits.
+ * Exit: preloadField, nearestExitField and preloadState are set. */
+/* @implements 0x0062D1B0 ff7 ChooseFieldToPreload */
+void ChooseFieldToPreload(PreloadPlayer *player, PreloadExit *exits)
 {
-    int local_14i;
-    int local_10d;
-    S_0062D1B0_C *local_Cf;
-    S_0062D1B0_m8 *local_8f;
-    int local_4i;
+    int nearestDistance;
+    int exit;
+    PreloadExit *nearestExit;
+    PreloadPlace *place;
+    int distance;
 
-    local_8f = 0;
-    local_8f = (S_0062D1B0_m8 *)func_0065F871(0x1f40, "C:\\FF7\\field\\src\\ad_image.cpp", 88);
-    local_8f->f00 = arg0->f0C >> 12;
-    local_8f->f04 = arg0->f10 >> 12;
-    local_8f->f08 = arg0->f14 >> 12;
-    local_14i = 0x7fffffff;
-    for (local_10d = 0; local_10d < 12; local_10d++, *(int *)&arg1 += 24) {
-        if (arg1->f12 != 0x7fff) {
-            local_4i = (arg1->f00 - local_8f->f00) * (arg1->f00 - local_8f->f00) + (arg1->f02 - local_8f->f04) * (arg1->f02 - local_8f->f04);
-            if (local_4i < local_14i) {
-                local_14i = local_4i;
-                local_Cf = arg1;
-                D_00CB2C84 = local_Cf->f12;
+    place = 0;
+    place = (PreloadPlace *)AllocateMemory(0x1f40, "C:\\FF7\\field\\src\\ad_image.cpp", 88);
+    place->x = player->x >> 12;
+    place->y = player->y >> 12;
+    place->z = player->z >> 12;
+    nearestDistance = 0x7fffffff;
+    for (exit = 0; exit < 12; exit++, *(int *)&exits += 24) {
+        if (exits->targetField != 0x7fff) {
+            distance = (exits->startX - place->x) * (exits->startX - place->x) + (exits->startY - place->y) * (exits->startY - place->y);
+            if (distance < nearestDistance) {
+                nearestDistance = distance;
+                nearestExit = exits;
+                preloadField = nearestExit->targetField;
             }
         }
     }
-    if (D_00CB2439 == 3 || (D_00CB2CE8 == 1 || D_00CB2439 == 2)) {
-        D_00CB2C8C = 0;
+    if (fieldRequest == 3 || (moviePlaying == 1 || fieldRequest == 2)) {
+        preloadState = 0;
     }
-    if (D_00CB2C88 != D_00CB2C84) {
-        func_0062D31E();
-        if (D_00CB2C84 < 256) {
-            D_00CB2C88 = D_00CB2C84;
-            D_00CB2C8C = 1;
+    if (nearestExitField != preloadField) {
+        StopFieldPreload();
+        if (preloadField < 256) {
+            nearestExitField = preloadField;
+            preloadState = 1;
         }
     }
-    func_0065F610((int)local_8f, "C:\\FF7\\field\\src\\ad_image.cpp", 130);
+    FreeMemory((int)place, "C:\\FF7\\field\\src\\ad_image.cpp", 130);
 }
 
-/* @draft 0x0062D31E ff7 func_0062D31E */
-void func_0062D31E(void)
+/* WHAT IT DOES: Stops the reading ahead of the next field.
+ * HOW: Sets preloadState to 0.
+ * Entry: nothing.
+ * Exit: preloadState is 0. */
+/* @implements 0x0062D31E ff7 StopFieldPreload */
+void StopFieldPreload(void)
 {
-    D_00CB2C8C = 0;
+    preloadState = 0;
 }
 
-/* @draft 0x0062D32C ff7 func_0062D32C */
-int func_0062D32C(s16 *arg0, s16 *arg1)
+/* WHAT IT DOES: Holds the view inside the picture of the field and finds the places of the
+ *      layers from it. Nothing is known to call it.
+ * HOW: The view is 320 by 240 and may not pass the edges that the camera limits give. The
+ *      second layer lies where the view is; the third and fourth layers get their own places,
+ *      held inside their sizes.
+ * Entry: the places across and down of the view, which are changed.
+ * Exit: 1, or 0 when there is no first layer. */
+/* @implements 0x0062D32C ff7 KeepLayersInView */
+int KeepLayersInView(s16 *viewX, s16 *viewY)
 {
-    u16 local_10i;
-    u16 local_Cd;
-    s16 local_8e;
-    s16 local_4i;
+    u16 height;
+    u16 this_width;
+    s16 layerY;
+    s16 layerX;
 
-    if (!D_00CF1524) {
+    if (!layer1Loaded) {
         return 0;
     }
-    local_Cd = D_00CF0B04->f10 - D_00CF0B04->f0C;
-    local_10i = D_00CF0B04->f12 - D_00CF0B04->f0E;
-    if (*arg0 + local_Cd / 2 + (-160) < 0) {
-        *arg0 = 160 - local_Cd / 2;
+    this_width = fieldTriggers->cameraRight - fieldTriggers->cameraLeft;
+    height = fieldTriggers->cameraBottom - fieldTriggers->cameraTop;
+    if (*viewX + this_width / 2 + (-160) < 0) {
+        *viewX = 160 - this_width / 2;
     }
-    if (*arg1 + local_10i / 2 + (-120) < 0) {
-        *arg1 = 120 - local_10i / 2;
+    if (*viewY + height / 2 + (-120) < 0) {
+        *viewY = 120 - height / 2;
     }
-    if (*arg0 + local_Cd / 2 + 160 > local_Cd) {
-        *arg0 = local_Cd / 2 - 160;
+    if (*viewX + this_width / 2 + 160 > this_width) {
+        *viewX = this_width / 2 - 160;
     }
-    if (*arg1 + local_10i / 2 + 120 > local_10i) {
-        *arg1 = local_10i / 2 - 120;
+    if (*viewY + height / 2 + 120 > height) {
+        *viewY = height / 2 - 120;
     }
-    D_00CB2CC0 = *arg0;
-    D_00CB2CC4 = *arg1;
-    if (D_00CF14EC) {
-        local_Cd = D_00CF14D4;
-        local_10i = D_00CF14D6;
-        local_4i = D_00CB2CC8 - 160;
-        local_8e = D_00CB2CCC - 112;
-        if (local_4i + local_Cd / 2 + (-160) < 0) {
-            local_4i = 160 - local_Cd / 2;
+    layer2ViewX = *viewX;
+    layer2ViewY = *viewY;
+    if (layer3Loaded) {
+        this_width = layer3Width;
+        height = layer3Height;
+        layerX = layer3ViewX - 160;
+        layerY = layer3ViewY - 112;
+        if (layerX + this_width / 2 + (-160) < 0) {
+            layerX = 160 - this_width / 2;
         }
-        if (local_8e + local_10i / 2 + (-120) < 0) {
-            local_8e = 120 - local_10i / 2;
+        if (layerY + height / 2 + (-120) < 0) {
+            layerY = 120 - height / 2;
         }
-        if (local_4i + local_Cd / 2 + 160 > local_Cd) {
-            local_4i = local_Cd / 2 - 160;
+        if (layerX + this_width / 2 + 160 > this_width) {
+            layerX = this_width / 2 - 160;
         }
-        if (local_8e + local_10i / 2 + 120 > local_10i) {
-            local_8e = local_10i / 2 - 120;
+        if (layerY + height / 2 + 120 > height) {
+            layerY = height / 2 - 120;
         }
-        D_00CB2CC8 = local_4i;
-        D_00CB2CCC = local_8e;
+        layer3ViewX = layerX;
+        layer3ViewY = layerY;
     }
-    if (D_00CF1554) {
-        local_Cd = D_00CF153C;
-        local_10i = D_00CF153E;
-        local_4i = D_00CB2CD0 - 160;
-        local_8e = D_00CB2CD4 - 112;
-        if (local_4i + local_Cd / 2 + (-160) < 0) {
-            local_4i = 160 - local_Cd / 2;
+    if (layer4Loaded) {
+        this_width = layer4Width;
+        height = layer4Height;
+        layerX = layer4ViewX - 160;
+        layerY = layer4ViewY - 112;
+        if (layerX + this_width / 2 + (-160) < 0) {
+            layerX = 160 - this_width / 2;
         }
-        if (local_8e + local_10i / 2 + (-120) < 0) {
-            local_8e = 120 - local_10i / 2;
+        if (layerY + height / 2 + (-120) < 0) {
+            layerY = 120 - height / 2;
         }
-        if (local_4i + local_Cd / 2 + 160 > local_Cd) {
-            local_4i = local_Cd / 2 - 160;
+        if (layerX + this_width / 2 + 160 > this_width) {
+            layerX = this_width / 2 - 160;
         }
-        if (local_8e + local_10i / 2 + 120 > local_10i) {
-            local_8e = local_10i / 2 - 120;
+        if (layerY + height / 2 + 120 > height) {
+            layerY = height / 2 - 120;
         }
-        D_00CB2CD0 = local_4i;
-        D_00CB2CD4 = local_8e;
+        layer4ViewX = layerX;
+        layer4ViewY = layerY;
     }
     return 1;
 }
 
-/* @draft 0x0062D6D0 ff7 func_0062D6D0 */
-int func_0062D6D0(s16 *arg0, s16 *arg1, u16 *arg2, u16 *arg3, s16 *arg4, s16 *arg5)
+/* WHAT IT DOES: Cuts the part of the screen that is drawn so that nothing is read outside the
+ *      picture of the first layer.
+ * HOW: The view is 320 by 240 around its place. Where it passes the left or upper edge of the
+ *      picture the drawn part starts later, where it passes the right or lower edge the part is
+ *      shorter. Nothing is changed without a first layer.
+ * Entry: the view, and the places of the left, top, right and bottom edges, which are changed.
+ * Exit: 0 when the first layer is not loaded, else 1. */
+/* @implements 0x0062D6D0 ff7 ClipViewToLayer1 */
+int ClipViewToLayer1(s16 *viewX, s16 *viewY, u16 *left, u16 *top, s16 *right, s16 *bottom)
 {
-    u16 local_8a;
-    u16 local_4i;
+    u16 width;
+    u16 curHeight;
 
-    if (!D_00CF1524) {
+    if (!layer1Loaded) {
         return 0;
     }
-    local_8a = D_00CF0B04->f10 - D_00CF0B04->f0C;
-    local_4i = D_00CF0B04->f12 - D_00CF0B04->f0E;
-    if (*arg0 + local_8a / 2 + (-160) < 0) {
-        *arg2 = 160 - local_8a / 2 - *arg0;
-        *arg4 = 320 - *arg2;
+    width = fieldTriggers->cameraRight - fieldTriggers->cameraLeft;
+    curHeight = fieldTriggers->cameraBottom - fieldTriggers->cameraTop;
+    if (*viewX + width / 2 + (-160) < 0) {
+        *left = 160 - width / 2 - *viewX;
+        *right = 320 - *left;
     }
-    if (*arg1 + local_4i / 2 + (-120) < 0) {
-        *arg3 = 120 - local_4i / 2 - *arg1;
-        *arg5 = 240 - *arg3;
+    if (*viewY + curHeight / 2 + (-120) < 0) {
+        *top = 120 - curHeight / 2 - *viewY;
+        *bottom = 240 - *top;
     }
-    if (*arg0 + local_8a / 2 + 160 > local_8a) {
-        *arg2 = 0;
-        *arg4 = -*arg0 - local_8a / 2 + local_8a + 160;
+    if (*viewX + width / 2 + 160 > width) {
+        *left = 0;
+        *right = -*viewX - width / 2 + width + 160;
     }
-    if (*arg1 + local_4i / 2 + 120 > local_4i) {
-        *arg3 = 0;
-        *arg5 = -*arg1 - local_4i / 2 + local_4i + 120;
+    if (*viewY + curHeight / 2 + 120 > curHeight) {
+        *top = 0;
+        *bottom = -*viewY - curHeight / 2 + curHeight + 120;
     }
     return 1;
 }
 
-/* @draft 0x0062D878 ff7 func_0062D878 */
-int func_0062D878(int *arg0, s16 arg1, s16 arg2, u32 arg3, u32 arg4, u16 arg5)
+/* WHAT IT DOES: Draws the see-through pixels of the second layer one by one, mixed with what
+ *      lies behind them.
+ * HOW: Opens the surface for writing and goes through the tiles that are visible and were not
+ *      mixed yet. Each keeps a list of its mixed pixels with place, colour and way of mixing.
+ *      The mixed colour is written to one pixel, or, when the picture is doubled, to a square
+ *      of two by two.
+ * Entry: the surface, the view, the width and height of the part that is drawn, the scale.
+ * Exit: 0 when there is no surface or it cannot be opened, else 1. */
+/* @implements 0x0062D878 ff7 DrawMixedLayer2Pixels */
+int DrawMixedLayer2Pixels(int *surface, s16 viewX, s16 viewY, u32 width, u32 height, u16 scale)
 {
-    s16 local_34k;
-    u32 local_30;
-    int local_2Cl;
-    u16 local_28f;
-    int local_24d;
-    u16 local_20e;
-    s16 local_1Ce;
-    s16 local_18c;
-    s16 *local_14a;
-    s16 *local_10n;
-    int local_Cj;
-    int *local_8h;
-    u16 local_4i;
+    s16 theBehind;
+    u32 rowBytes;
+    int curPairsPerRow;
+    u16 pixel;
+    int wordsPerRow;
+    u16 tileNow;
+    s16 y;
+    s16 x;
+    s16 *surfacePixels;
+    s16 *pixels;
+    int theColourPair;
+    int *thePixelPairs;
+    u16 curMixed;
 
-    local_14a = 0;
-    local_10n = 0;
-    local_8h = (int *)local_10n;
-    if (!arg0) {
+    surfacePixels = 0;
+    pixels = 0;
+    thePixelPairs = (int *)pixels;
+    if (!surface) {
         return 0;
     }
-    if (!func_00641698(arg0, (int *)(int)&local_14a, (int *)(int)&local_30)) {
+    if (!LockFieldSurface(surface, (int *)&surfacePixels, (int *)&rowBytes)) {
         return 0;
     }
-    local_10n = local_14a;
-    local_8h = (int *)local_14a;
-    local_24d = local_30 * arg5 >> 1;
-    local_2Cl = local_30 * arg5 >> 2;
-    for (local_20e = 0; local_20e < D_00CF14AC; local_20e++) {
-        if (*(int *)((char *)D_00CF14B0 + local_20e * 4188 + 0x1040) && (*(u16 *)((char *)D_00CF14B0 + local_20e * 4188 + 0x1038) > 0 && !*(int *)((char *)D_00CF14B0 + local_20e * 4188 + 0x1048))) {
-            for (local_28f = 0; local_28f < *(u16 *)((char *)D_00CF14B0 + local_20e * 4188 + 0x1038); local_28f++) {
-                local_18c = *(s16 *)((char *)D_00CF14B0 + local_20e * 4188) + *(u16 *)((char *)D_00CF14B0 + local_20e * 4188 + local_28f * 16 + 56) - arg1 + (arg3 >> 1);
-                local_1Ce = *(s16 *)((char *)D_00CF14B0 + local_20e * 4188 + 2) + *(u16 *)((char *)D_00CF14B0 + local_20e * 4188 + local_28f * 16 + 58) - arg2 + (arg4 >> 1) + 8;
-                *(int *)((char *)D_00CF14B0 + local_20e * 4188 + 0x1048) = 1;
-                if (local_18c < arg3 && (local_1Ce < arg4 && (local_18c >= 0 && local_1Ce >= 0))) {
-                    local_34k = local_10n[(local_1Ce * local_24d + local_18c * arg5)];
-                    local_4i = func_006488EC(local_34k, *(s16 *)((char *)D_00CF14B0 + local_20e * 4188 + local_28f * 16 + 64), *(u8 *)((char *)D_00CF14B0 + local_20e * 4188 + local_28f * 16 + 62), 1);
-                    if (arg5 == 1) {
-                        *(s16 *)((char *)D_00CF14B0 + local_20e * 4188 + local_28f * 16 + 66) = local_4i;
+    pixels = surfacePixels;
+    thePixelPairs = (int *)surfacePixels;
+    wordsPerRow = rowBytes * scale >> 1;
+    curPairsPerRow = rowBytes * scale >> 2;
+    for (tileNow = 0; tileNow < layer2TileCount; tileNow++) {
+        if (*(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1040) && (*(u16 *)((char *)layer2Tiles + tileNow * 4188 + 0x1038) > 0 && !*(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1048))) {
+            for (pixel = 0; pixel < *(u16 *)((char *)layer2Tiles + tileNow * 4188 + 0x1038); pixel++) {
+                x = *(s16 *)((char *)layer2Tiles + tileNow * 4188) + *(u16 *)((char *)layer2Tiles + tileNow * 4188 + pixel * 16 + 56) - viewX + (width >> 1);
+                y = *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) + *(u16 *)((char *)layer2Tiles + tileNow * 4188 + pixel * 16 + 58) - viewY + (height >> 1) + 8;
+                *(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1048) = 1;
+                if (x < width && (y < height && (x >= 0 && y >= 0))) {
+                    theBehind = pixels[(y * wordsPerRow + x * scale)];
+                    curMixed = MixFieldPixel(theBehind, *(s16 *)((char *)layer2Tiles + tileNow * 4188 + pixel * 16 + 64), *(u8 *)((char *)layer2Tiles + tileNow * 4188 + pixel * 16 + 62), 1);
+                    if (scale == 1) {
+                        *(s16 *)((char *)layer2Tiles + tileNow * 4188 + pixel * 16 + 66) = curMixed;
                     }
-                    if (arg5 == 1) {
-                        local_10n[(local_1Ce * local_24d + local_18c * arg5)] = local_4i;
+                    if (scale == 1) {
+                        pixels[(y * wordsPerRow + x * scale)] = curMixed;
                     } else {
-                        local_Cj = local_4i << 16 | local_4i;
-                        local_8h[(local_1Ce * local_2Cl + local_18c * arg5 / 2)] = local_Cj;
-                        local_8h[(local_1Ce * local_2Cl + (local_30 >> 2) + local_18c * arg5 / 2)] = local_Cj;
+                        theColourPair = curMixed << 16 | curMixed;
+                        thePixelPairs[(y * curPairsPerRow + x * scale / 2)] = theColourPair;
+                        thePixelPairs[(y * curPairsPerRow + (rowBytes >> 2) + x * scale / 2)] = theColourPair;
                     }
                 }
             }
         }
     }
-    func_006416F3(arg0);
+    UnlockFieldSurface(surface);
     return 1;
 }
 
-/* @draft 0x0062DC52 ff7 func_0062DC52 */
-int func_0062DC52(s16 *arg0, u16 arg1, s16 arg2, s16 arg3, u32 arg4, u32 arg5, u16 arg6, u32 arg7)
+/* WHAT IT DOES: Draws the see-through pixels of one tile, mixed with what lies behind them.
+ *      Nothing is known to call it.
+ * HOW: The same as DrawMixedLayer2Pixels, but for a single tile and a surface that is open
+ *      already.
+ * Entry: the surface's pixels, the tile, the place of the view, the width and height of the
+ *        drawn part, the scale, the bytes of a row.
+ * Exit: always 1. */
+/* @implements 0x0062DC52 ff7 DrawMixedTilePixels */
+int DrawMixedTilePixels(s16 *pixels, u16 tile, s16 left, s16 top, u32 width, u32 height, u16 scale, u32 rowBytes)
 {
-    s16 local_1Ck;
-    u16 local_18f;
-    s16 local_14d;
-    s16 local_10c;
-    int local_Ch;
-    int *local_8g;
-    u16 local_4i;
+    s16 behind;
+    u16 pixel;
+    s16 y;
+    s16 x;
+    int colourPair;
+    int *pixelPairs;
+    u16 theMixed;
 
-    local_8g = (int *)arg0;
-    for (local_18f = 0; local_18f < *(u16 *)((char *)D_00CF14B0 + arg1 * 4188 + 0x1038); local_18f++) {
-        local_10c = *(u16 *)((char *)D_00CF14B0 + arg1 * 4188 + local_18f * 16 + 56) - arg2;
-        local_14d = *(u16 *)((char *)D_00CF14B0 + arg1 * 4188 + local_18f * 16 + 58) - arg3 + 8;
-        *(int *)((char *)D_00CF14B0 + arg1 * 4188 + 0x1048) = 1;
-        if (local_10c < arg4 && (local_14d < arg5 && (local_10c >= 0 && local_14d >= 0))) {
-            local_1Ck = arg0[((local_14d * arg7 >> 1) * arg6 + local_10c * arg6)];
-            local_4i = func_006488EC(local_1Ck, *(s16 *)((char *)D_00CF14B0 + arg1 * 4188 + local_18f * 16 + 64), *(u8 *)((char *)D_00CF14B0 + arg1 * 4188 + local_18f * 16 + 62), 1);
-            if (arg6 == 1) {
-                arg0[((local_14d * arg7 >> 1) * arg6 + local_10c * arg6)] = local_4i;
+    pixelPairs = (int *)pixels;
+    for (pixel = 0; pixel < *(u16 *)((char *)layer2Tiles + tile * 4188 + 0x1038); pixel++) {
+        x = *(u16 *)((char *)layer2Tiles + tile * 4188 + pixel * 16 + 56) - left;
+        y = *(u16 *)((char *)layer2Tiles + tile * 4188 + pixel * 16 + 58) - top + 8;
+        *(int *)((char *)layer2Tiles + tile * 4188 + 0x1048) = 1;
+        if (x < width && (y < height && (x >= 0 && y >= 0))) {
+            behind = pixels[((y * rowBytes >> 1) * scale + x * scale)];
+            theMixed = MixFieldPixel(behind, *(s16 *)((char *)layer2Tiles + tile * 4188 + pixel * 16 + 64), *(u8 *)((char *)layer2Tiles + tile * 4188 + pixel * 16 + 62), 1);
+            if (scale == 1) {
+                pixels[((y * rowBytes >> 1) * scale + x * scale)] = theMixed;
             } else {
-                local_Ch = local_4i << 16 | local_4i;
-                local_8g[((local_14d * arg7 * arg6 >> 2) + local_10c * arg6 / 2)] = local_Ch;
-                local_8g[((local_14d * arg7 * arg6 >> 2) + (arg7 >> 2) + local_10c * arg6 / 2)] = local_Ch;
+                colourPair = theMixed << 16 | theMixed;
+                pixelPairs[((y * rowBytes * scale >> 2) + x * scale / 2)] = colourPair;
+                pixelPairs[((y * rowBytes * scale >> 2) + (rowBytes >> 2) + x * scale / 2)] = colourPair;
             }
         }
     }
     return 1;
 }
 
-/* @draft 0x0062DED6 ff7 func_0062DED6 */
-void func_0062DED6(s16 arg0, s16 arg1, s16 *arg2, s16 *arg3, s16 *arg4, s16 *arg5, s16 *arg6, s16 *arg7, u16 arg8, u16 arg9)
+/* WHAT IT DOES: Finds where a tile of the second layer comes on the small screen and cuts off
+ *      what lies outside.
+ * HOW: Each of the four edges of the view is tested on its own: 160 to either side, 120 up and
+ *      104 down. A tile that is cut on the left or at the top starts further inside its
+ *      picture.
+ * Entry: the view, the places for the results, the tile's number, the size of a tile.
+ * Exit: the place, the place in the picture, the width and the height are stored. */
+/* @implements 0x0062DED6 ff7 ClipLayer2Tile */
+void ClipLayer2Tile(s16 viewX, s16 viewY, s16 *x, s16 *y, s16 *sourceX, s16 *sourceY, s16 *width, s16 *height, u16 tile, u16 size)
 {
-    if (*(s16 *)((char *)D_00CF14B0 + arg8 * 4188 + 2) < arg1 - 120) {
-        *arg7 = *(s16 *)((char *)D_00CF14B0 + arg8 * 4188 + 2) + arg9 + 120 - arg1;
-        *arg3 = arg1 - 120;
-        *arg5 = *(u16 *)((char *)D_00CF14B0 + arg8 * 4188 + 10) + (arg9 - *arg7);
+    if (*(s16 *)((char *)layer2Tiles + tile * 4188 + 2) < viewY - 120) {
+        *height = *(s16 *)((char *)layer2Tiles + tile * 4188 + 2) + size + 120 - viewY;
+        *y = viewY - 120;
+        *sourceY = *(u16 *)((char *)layer2Tiles + tile * 4188 + 10) + (size - *height);
     }
-    if (*(s16 *)((char *)D_00CF14B0 + arg8 * 4188 + 2) + arg9 > arg1 + 104) {
-        *arg7 = arg1 + 120 - *(s16 *)((char *)D_00CF14B0 + arg8 * 4188 + 2) - 16;
+    if (*(s16 *)((char *)layer2Tiles + tile * 4188 + 2) + size > viewY + 104) {
+        *height = viewY + 120 - *(s16 *)((char *)layer2Tiles + tile * 4188 + 2) - 16;
     }
-    if (*(s16 *)((char *)D_00CF14B0 + arg8 * 4188) < arg0 - 160) {
-        *arg6 = *(s16 *)((char *)D_00CF14B0 + arg8 * 4188) + arg9 + 160 - arg0;
-        *arg2 = arg0 - 160;
-        *arg4 = *(u16 *)((char *)D_00CF14B0 + arg8 * 4188 + 8) + (arg9 - *arg6);
+    if (*(s16 *)((char *)layer2Tiles + tile * 4188) < viewX - 160) {
+        *width = *(s16 *)((char *)layer2Tiles + tile * 4188) + size + 160 - viewX;
+        *x = viewX - 160;
+        *sourceX = *(u16 *)((char *)layer2Tiles + tile * 4188 + 8) + (size - *width);
     }
-    if (*(s16 *)((char *)D_00CF14B0 + arg8 * 4188) + arg9 > arg0 + 160) {
-        *arg6 = arg0 + 160 - *(s16 *)((char *)D_00CF14B0 + arg8 * 4188);
+    if (*(s16 *)((char *)layer2Tiles + tile * 4188) + size > viewX + 160) {
+        *width = viewX + 160 - *(s16 *)((char *)layer2Tiles + tile * 4188);
     }
 }
 
-/* @draft 0x0062E0C6 ff7 func_0062E0C6 */
-void func_0062E0C6(s16 arg0, s16 arg1, s16 *arg2, s16 *arg3, s16 *arg4, s16 *arg5, s16 *arg6, s16 *arg7, u16 arg8, u16 arg9)
+/* WHAT IT DOES: Cuts a tile of the third layer to the small screen.
+ * HOW: Works like ClipLayer2Tile, but takes the place as it was given, since the tiles of this
+ *      layer repeat, and lets a tile reach 112 down before it is cut.
+ * Entry: the view, the places for the results, the tile's number, the size of a tile.
+ * Exit: the place, the place in the picture, the width and the height are stored. */
+/* @implements 0x0062E0C6 ff7 ClipLayer3Tile */
+void ClipLayer3Tile(s16 viewX, s16 viewY, s16 *x, s16 *y, s16 *sourceXArg, s16 *sourceYArg, s16 *width, s16 *height, u16 tile, u16 size)
 {
-    if (!D_00CF14EC) {
+    if (!layer3Loaded) {
     } else {
-        if (*arg3 < arg1 - 120) {
-            *arg7 = *arg3 + arg9 + 120 - arg1;
-            *arg3 = arg1 - 120;
-            *arg5 = D_00CF14DC[arg8].f0A + (arg9 - *arg7);
+        if (*y < viewY - 120) {
+            *height = *y + size + 120 - viewY;
+            *y = viewY - 120;
+            *sourceYArg = layer3Tiles[tile].sourceY + (size - *height);
         }
-        if (*arg3 + arg9 > arg1 + 112) {
-            *arg7 = arg1 + 120 - *arg3 - 16;
+        if (*y + size > viewY + 112) {
+            *height = viewY + 120 - *y - 16;
         }
-        if (*arg2 < arg0 - 160) {
-            *arg6 = *arg2 + arg9 + 160 - arg0;
-            *arg2 = arg0 - 160;
-            *arg4 = D_00CF14DC[arg8].f08 + (arg9 - *arg6);
+        if (*x < viewX - 160) {
+            *width = *x + size + 160 - viewX;
+            *x = viewX - 160;
+            *sourceXArg = layer3Tiles[tile].sourceX + (size - *width);
         }
-        if (*arg2 + arg9 > arg0 + 160) {
-            *arg6 = arg0 + 160 - *arg2;
+        if (*x + size > viewX + 160) {
+            *width = viewX + 160 - *x;
         }
     }
 }
 
-/* @draft 0x0062E22D ff7 func_0062E22D */
-void func_0062E22D(s16 arg0, s16 arg1, s16 *arg2, s16 *arg3, s16 *arg4, s16 *arg5, s16 *arg6, s16 *arg7, u16 arg8, u16 arg9)
+/* WHAT IT DOES: Cuts a tile of the fourth layer to the small screen.
+ * HOW: Works like ClipLayer3Tile, with the tiles of the fourth layer.
+ * Entry: the view, the places for the results, the tile's number, the size of a tile.
+ * Exit: the place, the place in the picture, the width and the height are stored. */
+/* @implements 0x0062E22D ff7 ClipLayer4Tile */
+void ClipLayer4Tile(s16 viewX, s16 viewY, s16 *x, s16 *y, s16 *sourceXArg, s16 *sourceYArg, s16 *width, s16 *height, u16 tile, u16 size)
 {
-    if (!D_00CF1554) {
+    if (!layer4Loaded) {
     } else {
-        if (*arg3 < arg1 - 120) {
-            *arg7 = *arg3 + arg9 + 120 - arg1;
-            *arg3 = arg1 - 120;
-            *arg5 = D_00CF1544[arg8].f0A + (arg9 - *arg7);
+        if (*y < viewY - 120) {
+            *height = *y + size + 120 - viewY;
+            *y = viewY - 120;
+            *sourceYArg = layer4Tiles[tile].sourceY + (size - *height);
         }
-        if (*arg3 + arg9 > arg1 + 112) {
-            *arg7 = arg1 + 120 - *arg3 - 16;
+        if (*y + size > viewY + 112) {
+            *height = viewY + 120 - *y - 16;
         }
-        if (*arg2 < arg0 - 160) {
-            *arg6 = *arg2 + arg9 + 160 - arg0;
-            *arg2 = arg0 - 160;
-            *arg4 = D_00CF1544[arg8].f08 + (arg9 - *arg6);
+        if (*x < viewX - 160) {
+            *width = *x + size + 160 - viewX;
+            *x = viewX - 160;
+            *sourceXArg = layer4Tiles[tile].sourceX + (size - *width);
         }
-        if (*arg2 + arg9 > arg0 + 160) {
-            *arg6 = arg0 + 160 - *arg2;
+        if (*x + size > viewX + 160) {
+            *width = viewX + 160 - *x;
         }
     }
 }
 
-/* @draft 0x0062E394 ff7 func_0062E394 */
-int func_0062E394(s16 arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Draws the visible tiles of the third layer on a surface, when the background is
+ *      drawn without textures.
+ * HOW: Tiles outside the view come in again on the other side, at the distance of the layer's
+ *      width or height. Tiles whose state is hidden are left out.
+ * Entry: the view, nonzero for the small surface and 0 for the back surface.
+ * Exit: layer3Drawn is 1. */
+/* @implements 0x0062E394 ff7 DrawLayer3ToSurface */
+int DrawLayer3ToSurface(s16 viewX, s16 viewY, int singleSize)
 {
-    u16 local_4Cm;
-    s16 local_48g;
-    s16 local_44e;
-    int local_40g[4];
-    s16 local_30e[4];
-    u16 local_28b;
-    int unused_24l[2];
-    int local_1Cd[4];
-    s16 local_Cj;
-    s16 local_8h;
-    s16 local_4i;
+    u16 indexNow;
+    s16 curSourceX;
+    s16 height;
+    int oneTargetArea[4];
+    s16 oneY[4];
+    u16 thisTile;
+    int notUsed[2];
+    int sourceArea[4];
+    s16 ownSourceY;
+    s16 width;
+    s16 theX;
 
-    if (!D_00CF14EC) {
+    if (!layer3Loaded) {
         return 0;
     }
-    if (D_00CF14F0) {
+    if (layer3Drawn) {
         return 1;
     }
-    for (local_4Cm = 0; local_4Cm < D_00CF14D8; local_4Cm++) {
-        local_28b = local_4Cm;
-        local_4i = D_00CF14DC[local_28b].f00;
-        local_30e[0] = D_00CF14DC[local_28b].f02;
-        if (local_30e[0] <= arg1 - 152 || local_30e[0] >= arg1 + 104) {
-            if (local_30e[0] < arg1) {
-                local_30e[0] += D_00CF0B04->f1A;
+    for (indexNow = 0; indexNow < layer3TileCount; indexNow++) {
+        thisTile = indexNow;
+        theX = layer3Tiles[thisTile].x;
+        oneY[0] = layer3Tiles[thisTile].y;
+        if (oneY[0] <= viewY - 152 || oneY[0] >= viewY + 104) {
+            if (oneY[0] < viewY) {
+                oneY[0] += fieldTriggers->layer3Height;
             } else {
-                local_30e[0] -= D_00CF0B04->f1A;
+                oneY[0] -= fieldTriggers->layer3Height;
             }
         }
-        if (local_4i <= arg0 - 192 || local_4i >= arg0 + 160) {
-            if (local_4i < arg0) {
-                local_4i += D_00CF0B04->f18;
+        if (theX <= viewX - 192 || theX >= viewX + 160) {
+            if (theX < viewX) {
+                theX += fieldTriggers->layer3Width;
             } else {
-                local_4i -= D_00CF0B04->f18;
+                theX -= fieldTriggers->layer3Width;
             }
         }
-        if (local_30e[0] > arg1 - 152 && (local_30e[0] < arg1 + 104 && (local_4i > arg0 - 192 && (local_4i < arg0 + 160 && (!D_00CF14DC[local_28b].f34 || D_00CF14DC[local_28b].f35 & D_00CB252A[D_00CF14DC[local_28b].f34]))))) {
-            D_00CF14DC[local_28b].f1040 = 1;
-            local_48g = D_00CF14DC[local_28b].f08;
-            local_Cj = D_00CF14DC[local_28b].f0A;
-            local_8h = 32;
-            local_44e = 32;
-            func_0062E0C6(arg0, arg1, (s16 *)(int)&local_4i, (s16 *)(int)local_30e, (s16 *)(int)&local_48g, (s16 *)(int)&local_Cj, (s16 *)(int)&local_8h, (s16 *)(int)&local_44e, local_28b, 32);
-            SetRect((int)local_1Cd, local_48g, local_Cj, local_48g + local_8h, local_Cj + local_44e);
-            if (arg2) {
-                SetRect((int)local_40g, local_4i + 160 - arg0, local_30e[0] + 120 - arg1 + 8, local_4i + 160 - arg0 + local_8h, local_30e[0] + 120 - arg1 + local_44e + 8);
-                func_00642350(D_00CF1484, (int)D_00CF14C8, (int)local_1Cd, (S_00642350_14 *)(int)local_40g, 1);
+        if (oneY[0] > viewY - 152 && (oneY[0] < viewY + 104 && (theX > viewX - 192 && (theX < viewX + 160 && (!layer3Tiles[thisTile].stateGroup || layer3Tiles[thisTile].stateMask & tileGroupStates[layer3Tiles[thisTile].stateGroup]))))) {
+            layer3Tiles[thisTile].drawn = 1;
+            curSourceX = layer3Tiles[thisTile].sourceX;
+            ownSourceY = layer3Tiles[thisTile].sourceY;
+            width = 32;
+            height = 32;
+            ClipLayer3Tile(viewX, viewY, &theX, oneY, &curSourceX, &ownSourceY, &width, &height, thisTile, 32);
+            SetRect((int)sourceArea, curSourceX, ownSourceY, curSourceX + width, ownSourceY + height);
+            if (singleSize) {
+                SetRect((int)oneTargetArea, theX + 160 - viewX, oneY[0] + 120 - viewY + 8, theX + 160 - viewX + width, oneY[0] + 120 - viewY + height + 8);
+                BlitFieldSurfaceFast(smallFieldSurface, (int)layer3Surface, (int)sourceArea, (GraphicsPaletteOrRect *)oneTargetArea, 1);
             } else {
-                SetRect((int)local_40g, (local_4i + 160 - arg0) * 2, (local_30e[0] + 120 - arg1) * 2 + 16, (local_4i + 160 - arg0 + local_8h) * 2, (local_30e[0] + 120 - arg1 + local_44e) * 2 + 16);
-                func_006422D9(D_00CF1480, D_00CF14C8, (int)local_1Cd, (int)local_40g, 0x8000, 0);
+                SetRect((int)oneTargetArea, (theX + 160 - viewX) * 2, (oneY[0] + 120 - viewY) * 2 + 16, (theX + 160 - viewX + width) * 2, (oneY[0] + 120 - viewY + height) * 2 + 16);
+                BlitFieldSurface(fieldBackSurface, layer3Surface, (int)sourceArea, (int)oneTargetArea, 0x8000, 0);
             }
         }
     }
-    D_00CF14F0 = 1;
+    layer3Drawn = 1;
     return 1;
 }
 
-/* @draft 0x0062E76F ff7 func_0062E76F */
-int func_0062E76F(s16 arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Draws the visible tiles of the fourth layer on a surface, when the background
+ *      is drawn without textures.
+ * HOW: The same as DrawLayer3ToSurface for the other layer. A slip: the tile's place is read
+ *      again after it was moved to the other side of the view, so that move is lost.
+ * Entry: the view, nonzero for the small surface and 0 for the back surface.
+ * Exit: layer4Drawn is 1. */
+/* @implements 0x0062E76F ff7 DrawLayer4ToSurface */
+int DrawLayer4ToSurface(s16 viewX, s16 viewY, int singleSize)
 {
-    u16 local_4Cm;
-    s16 local_48g;
-    s16 local_44h;
-    int local_40f[4];
-    s16 local_30d;
-    float local_2Ch;
-    u16 local_28b;
-    int local_24c;
-    int local_20a;
-    int local_1Ca[4];
-    s16 local_Cj;
-    s16 local_8h;
-    s16 local_4i;
+    u16 index;
+    s16 theSourceX;
+    s16 theHeight;
+    int targetArea[4];
+    s16 ownY;
+    float depth;
+    u16 tileUsed;
+    int tileWidthPart;
+    int tile_height_part_var;
+    int thisSourceArea[4];
+    s16 sourceYUsed;
+    s16 width;
+    s16 theX;
 
-    if (!D_00CF1554) {
+    if (!layer4Loaded) {
         return 0;
     }
-    if (D_00CF1558) {
+    if (layer4Drawn) {
         return 1;
     }
-    local_20a = 0x3e000000;
-    local_24c = 0x3e000000;
-    local_2Ch = func_00623B7F((S_00663133_8 *)&D_00CF0A88[0].f00, D_00CB24E6, 0, 0);
-    for (local_4Cm = 0; local_4Cm < D_00CF1540; local_4Cm++) {
-        local_28b = local_4Cm;
-        local_4i = D_00CF1544[local_28b].f00;
-        local_30d = D_00CF1544[local_28b].f02;
-        if (local_30d <= arg1 - 152 || local_30d >= arg1 + 104) {
-            if (local_30d < arg1) {
-                local_30d += D_00CF0B04->f1E;
+    tile_height_part_var = 0x3e000000;
+    tileWidthPart = 0x3e000000;
+    depth = FieldDepthToZ((PsxTurnMatrix *)&fieldCamera[0].x, layer4Depth, 0, 0);
+    for (index = 0; index < layer4TileCount; index++) {
+        tileUsed = index;
+        theX = layer4Tiles[tileUsed].x;
+        ownY = layer4Tiles[tileUsed].y;
+        if (ownY <= viewY - 152 || ownY >= viewY + 104) {
+            if (ownY < viewY) {
+                ownY += fieldTriggers->layer4Height;
             } else {
-                local_30d -= D_00CF0B04->f1E;
+                ownY -= fieldTriggers->layer4Height;
             }
         }
-        if (local_4i <= arg0 - 192 || local_4i >= arg0 + 160) {
-            if (local_4i < arg0) {
-                local_4i += D_00CF0B04->f1C;
+        if (theX <= viewX - 192 || theX >= viewX + 160) {
+            if (theX < viewX) {
+                theX += fieldTriggers->layer4Width;
             } else {
-                local_4i -= D_00CF0B04->f1C;
+                theX -= fieldTriggers->layer4Width;
             }
         }
-        if (local_30d > arg1 - 152 && (local_30d < arg1 + 104 && (local_4i > arg0 - 192 && (local_4i < arg0 + 160 && (!D_00CF1544[local_28b].f34 || D_00CF1544[local_28b].f35 & D_00CB252A[D_00CF1544[local_28b].f34]))))) {
-            D_00CF1544[local_28b].f1040 = 1;
-            local_4i = D_00CF1544[local_28b].f00;
-            local_30d = D_00CF1544[local_28b].f02;
-            local_48g = D_00CF1544[local_28b].f08;
-            local_Cj = D_00CF1544[local_28b].f0A;
-            local_8h = 32;
-            local_44h = 32;
-            func_0062E22D(arg0, arg1, (s16 *)(int)&local_4i, (s16 *)(int)&local_30d, (s16 *)(int)&local_48g, (s16 *)(int)&local_Cj, (s16 *)(int)&local_8h, (s16 *)(int)&local_44h, local_28b, 32);
-            SetRect((int)local_1Ca, local_48g, local_Cj, local_48g + local_8h, local_Cj + local_44h);
-            if (arg2) {
-                SetRect((int)local_40f, local_4i + 160 - arg0, local_30d + 120 - arg1 + 8, local_4i + 160 - arg0 + local_8h, local_30d + 120 - arg1 + local_44h + 8);
-                func_00642350(D_00CF1484, (int)D_00CF1530, (int)local_1Ca, (S_00642350_14 *)(int)local_40f, 1);
+        if (ownY > viewY - 152 && (ownY < viewY + 104 && (theX > viewX - 192 && (theX < viewX + 160 && (!layer4Tiles[tileUsed].stateGroup || layer4Tiles[tileUsed].stateMask & tileGroupStates[layer4Tiles[tileUsed].stateGroup]))))) {
+            layer4Tiles[tileUsed].drawn = 1;
+            theX = layer4Tiles[tileUsed].x;
+            ownY = layer4Tiles[tileUsed].y;
+            theSourceX = layer4Tiles[tileUsed].sourceX;
+            sourceYUsed = layer4Tiles[tileUsed].sourceY;
+            width = 32;
+            theHeight = 32;
+            ClipLayer4Tile(viewX, viewY, &theX, &ownY, &theSourceX, &sourceYUsed, &width, &theHeight, tileUsed, 32);
+            SetRect((int)thisSourceArea, theSourceX, sourceYUsed, theSourceX + width, sourceYUsed + theHeight);
+            if (singleSize) {
+                SetRect((int)targetArea, theX + 160 - viewX, ownY + 120 - viewY + 8, theX + 160 - viewX + width, ownY + 120 - viewY + theHeight + 8);
+                BlitFieldSurfaceFast(smallFieldSurface, (int)layer4Surface, (int)thisSourceArea, (GraphicsPaletteOrRect *)targetArea, 1);
             } else {
-                SetRect((int)local_40f, (local_4i + 160 - arg0) * 2, (local_30d + 120 - arg1) * 2 + 16, (local_4i + 160 - arg0 + local_8h) * 2, (local_30d + 120 - arg1 + local_44h) * 2 + 16);
-                func_006422D9(D_00CF1480, D_00CF1530, (int)local_1Ca, (int)local_40f, 0x8000, 0);
+                SetRect((int)targetArea, (theX + 160 - viewX) * 2, (ownY + 120 - viewY) * 2 + 16, (theX + 160 - viewX + width) * 2, (ownY + 120 - viewY + theHeight) * 2 + 16);
+                BlitFieldSurface(fieldBackSurface, layer4Surface, (int)thisSourceArea, (int)targetArea, 0x8000, 0);
             }
         }
     }
-    D_00CF1558 = 1;
+    layer4Drawn = 1;
     return 1;
 }
 
-/* @draft 0x0062EBA8 ff7 func_0062EBA8 */
-int func_0062EBA8(u16 arg0, u16 arg1, s16 arg2, s16 arg3, int arg4, u16 arg5)
+/* WHAT IT DOES: Draws the tiles of the second layer that lie in a range of its depth order,
+ *      without textures.
+ * HOW: Leaves out the tiles that are drawn already, whose state is hidden or that lie outside
+ *      the view. A tile that is less deep than the first drawn model waits, unless no model is
+ *      near it. Mixed pixels are drawn afterwards on their own.
+ * Entry: the first tile and the one after the last, the view, nonzero for the small surface,
+ *        the depth of the first drawn model.
+ * Exit: 0 when the range of tiles is not in the layer, else 1. */
+/* @implements 0x0062EBA8 ff7 DrawLayer2Tiles */
+int DrawLayer2Tiles(u16 firstTile, u16 endTile, s16 viewX, s16 viewY, int singleSize, u16 nearestDepth)
 {
-    u16 local_40k;
-    s16 local_3Cl;
-    s16 local_38e;
-    int local_34[4];
-    s16 local_24e;
-    u16 local_20c;
-    int local_1Cd[4];
-    s16 local_Ci;
-    s16 local_8h;
-    s16 local_4i;
+    u16 indexNow;
+    s16 curSourceX;
+    s16 height;
+    int oneTargetArea[4];
+    s16 y;
+    u16 tileNow;
+    int sourceArea[4];
+    s16 sourceY;
+    s16 width;
+    s16 theX;
 
-    if (arg0 < 0 || arg1 > D_00CF14AC) {
+    if (firstTile < 0 || endTile > layer2TileCount) {
         return 0;
     }
-    if (arg4) {
-        for (local_40k = arg0; local_40k < arg1; local_40k++) {
-            local_20c = D_00CF0B10[local_40k].f00;
-            if (!*(int *)((char *)D_00CF14B0 + local_20c * 4188 + 0x1044) && (*(u16 *)((char *)D_00CF14B0 + local_20c * 4188 + 50) >= arg5 || func_006303BA(*(s16 *)((char *)D_00CF14B0 + local_20c * 4188), *(s16 *)((char *)D_00CF14B0 + local_20c * 4188 + 2) + 8))) {
-                *(int *)((char *)D_00CF14B0 + local_20c * 4188 + 0x1044) = 1;
-                if (*(s16 *)((char *)D_00CF14B0 + local_20c * 4188 + 2) > arg3 - 136 && (*(s16 *)((char *)D_00CF14B0 + local_20c * 4188 + 2) < arg3 + 104 && (*(s16 *)((char *)D_00CF14B0 + local_20c * 4188) > arg2 - 176 && (*(s16 *)((char *)D_00CF14B0 + local_20c * 4188) < arg2 + 160 && (!*(u8 *)((char *)D_00CF14B0 + local_20c * 4188 + 52) || *(u8 *)((char *)D_00CF14B0 + local_20c * 4188 + 53) & D_00CB252A[*(u8 *)((char *)D_00CF14B0 + local_20c * 4188 + 52)]))))) {
-                    *(int *)((char *)D_00CF14B0 + local_20c * 4188 + 0x1040) = 1;
-                    if (!*(int *)((char *)D_00CF14B0 + local_20c * 4188 + 0x103c)) {
-                        local_4i = *(s16 *)((char *)D_00CF14B0 + local_20c * 4188);
-                        local_24e = *(s16 *)((char *)D_00CF14B0 + local_20c * 4188 + 2);
-                        local_3Cl = *(s16 *)((char *)D_00CF14B0 + local_20c * 4188 + 8);
-                        local_Ci = *(s16 *)((char *)D_00CF14B0 + local_20c * 4188 + 10);
-                        local_8h = 16;
-                        local_38e = 16;
-                        func_0062DED6(arg2, arg3, (s16 *)(int)&local_4i, (s16 *)(int)&local_24e, (s16 *)(int)&local_3Cl, (s16 *)(int)&local_Ci, (s16 *)(int)&local_8h, (s16 *)(int)&local_38e, local_20c, 16);
-                        SetRect((int)local_34, local_4i + 160 - arg2, local_24e + 120 - arg3 + 8, local_4i + 160 - arg2 + local_8h, local_24e + 120 - arg3 + local_38e + 8);
-                        SetRect((int)local_1Cd, local_3Cl, local_Ci, local_3Cl + local_8h, local_Ci + local_38e);
-                        func_00642350(D_00CF1484, (int)D_00CF14A0, (int)local_1Cd, (S_00642350_14 *)(int)local_34, 1);
+    if (singleSize) {
+        for (indexNow = firstTile; indexNow < endTile; indexNow++) {
+            tileNow = layer2DepthOrder[indexNow].tile;
+            if (!*(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1044) && (*(u16 *)((char *)layer2Tiles + tileNow * 4188 + 50) >= nearestDepth || IsTileAwayFromModels(*(s16 *)((char *)layer2Tiles + tileNow * 4188), *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) + 8))) {
+                *(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1044) = 1;
+                if (*(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) > viewY - 136 && (*(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) < viewY + 104 && (*(s16 *)((char *)layer2Tiles + tileNow * 4188) > viewX - 176 && (*(s16 *)((char *)layer2Tiles + tileNow * 4188) < viewX + 160 && (!*(u8 *)((char *)layer2Tiles + tileNow * 4188 + 52) || *(u8 *)((char *)layer2Tiles + tileNow * 4188 + 53) & tileGroupStates[*(u8 *)((char *)layer2Tiles + tileNow * 4188 + 52)]))))) {
+                    *(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1040) = 1;
+                    if (!*(int *)((char *)layer2Tiles + tileNow * 4188 + 0x103c)) {
+                        theX = *(s16 *)((char *)layer2Tiles + tileNow * 4188);
+                        y = *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2);
+                        curSourceX = *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 8);
+                        sourceY = *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 10);
+                        width = 16;
+                        height = 16;
+                        ClipLayer2Tile(viewX, viewY, &theX, &y, &curSourceX, &sourceY, &width, &height, tileNow, 16);
+                        SetRect((int)oneTargetArea, theX + 160 - viewX, y + 120 - viewY + 8, theX + 160 - viewX + width, y + 120 - viewY + height + 8);
+                        SetRect((int)sourceArea, curSourceX, sourceY, curSourceX + width, sourceY + height);
+                        BlitFieldSurfaceFast(smallFieldSurface, (int)layer2Surface, (int)sourceArea, (GraphicsPaletteOrRect *)oneTargetArea, 1);
                     }
                 }
             }
         }
-        func_0062D878(D_00CF1484, arg2, arg3, 320, 240, 1);
+        DrawMixedLayer2Pixels(smallFieldSurface, viewX, viewY, 320, 240, 1);
     } else {
-        for (local_40k = arg0; local_40k < arg1; local_40k++) {
-            local_20c = D_00CF0B10[local_40k].f00;
-            if (!*(int *)((char *)D_00CF14B0 + local_20c * 4188 + 0x1044) && *(u16 *)((char *)D_00CF14B0 + local_20c * 4188 + 50) >= arg5) {
-                *(int *)((char *)D_00CF14B0 + local_20c * 4188 + 0x1044) = 1;
-                if (*(s16 *)((char *)D_00CF14B0 + local_20c * 4188 + 2) > arg3 - 136 && (*(s16 *)((char *)D_00CF14B0 + local_20c * 4188 + 2) < arg3 + 104 && (*(s16 *)((char *)D_00CF14B0 + local_20c * 4188) > arg2 - 176 && (*(s16 *)((char *)D_00CF14B0 + local_20c * 4188) < arg2 + 160 && (!*(u8 *)((char *)D_00CF14B0 + local_20c * 4188 + 52) || *(u8 *)((char *)D_00CF14B0 + local_20c * 4188 + 53) & D_00CB252A[*(u8 *)((char *)D_00CF14B0 + local_20c * 4188 + 52)]))))) {
-                    *(int *)((char *)D_00CF14B0 + local_20c * 4188 + 0x1040) = 1;
-                    if (!*(int *)((char *)D_00CF14B0 + local_20c * 4188 + 0x103c)) {
-                        local_4i = *(s16 *)((char *)D_00CF14B0 + local_20c * 4188);
-                        local_24e = *(s16 *)((char *)D_00CF14B0 + local_20c * 4188 + 2);
-                        local_3Cl = *(s16 *)((char *)D_00CF14B0 + local_20c * 4188 + 8);
-                        local_Ci = *(s16 *)((char *)D_00CF14B0 + local_20c * 4188 + 10);
-                        local_8h = 16;
-                        local_38e = 16;
-                        func_0062DED6(arg2, arg3, (s16 *)(int)&local_4i, (s16 *)(int)&local_24e, (s16 *)(int)&local_3Cl, (s16 *)(int)&local_Ci, (s16 *)(int)&local_8h, (s16 *)(int)&local_38e, local_20c, 16);
-                        SetRect((int)local_34, (local_4i + 160 - arg2) * 2, (local_24e + 120 - arg3) * 2 + 16, (local_4i + 160 - arg2 + local_8h) * 2, (local_24e + 120 - arg3 + local_38e) * 2 + 16);
-                        SetRect((int)local_1Cd, local_3Cl, local_Ci, local_3Cl + local_8h, local_Ci + local_38e);
-                        func_006422D9(D_00CF1480, D_00CF14A0, (int)local_1Cd, (int)local_34, 0x8000, 0);
+        for (indexNow = firstTile; indexNow < endTile; indexNow++) {
+            tileNow = layer2DepthOrder[indexNow].tile;
+            if (!*(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1044) && *(u16 *)((char *)layer2Tiles + tileNow * 4188 + 50) >= nearestDepth) {
+                *(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1044) = 1;
+                if (*(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) > viewY - 136 && (*(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2) < viewY + 104 && (*(s16 *)((char *)layer2Tiles + tileNow * 4188) > viewX - 176 && (*(s16 *)((char *)layer2Tiles + tileNow * 4188) < viewX + 160 && (!*(u8 *)((char *)layer2Tiles + tileNow * 4188 + 52) || *(u8 *)((char *)layer2Tiles + tileNow * 4188 + 53) & tileGroupStates[*(u8 *)((char *)layer2Tiles + tileNow * 4188 + 52)]))))) {
+                    *(int *)((char *)layer2Tiles + tileNow * 4188 + 0x1040) = 1;
+                    if (!*(int *)((char *)layer2Tiles + tileNow * 4188 + 0x103c)) {
+                        theX = *(s16 *)((char *)layer2Tiles + tileNow * 4188);
+                        y = *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 2);
+                        curSourceX = *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 8);
+                        sourceY = *(s16 *)((char *)layer2Tiles + tileNow * 4188 + 10);
+                        width = 16;
+                        height = 16;
+                        ClipLayer2Tile(viewX, viewY, &theX, &y, &curSourceX, &sourceY, &width, &height, tileNow, 16);
+                        SetRect((int)oneTargetArea, (theX + 160 - viewX) * 2, (y + 120 - viewY) * 2 + 16, (theX + 160 - viewX + width) * 2, (y + 120 - viewY + height) * 2 + 16);
+                        SetRect((int)sourceArea, curSourceX, sourceY, curSourceX + width, sourceY + height);
+                        BlitFieldSurface(fieldBackSurface, layer2Surface, (int)sourceArea, (int)oneTargetArea, 0x8000, 0);
                     }
                 }
             }
@@ -494,427 +571,506 @@ int func_0062EBA8(u16 arg0, u16 arg1, s16 arg2, s16 arg3, int arg4, u16 arg5)
     return 1;
 }
 
-/* @draft 0x0062F315 ff7 func_0062F315 */
-int func_0062F315(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Draws the whole background of a field without textures. Nothing is known to
+ *      call it.
+ * HOW: Clears the picture when the layers do not fill it, moves the middle of the screen when
+ *      it was shifted, and draws the layers on a surface of 320 pixels: the third one first
+ *      when it is farthest away, then the first, then the third and fourth where they are
+ *      deeper than the first or second drawn model, and the second by its depths. The small
+ *      surface is then stretched to double size on the back surface, without the 16 rows above
+ *      and below.
+ * Entry: the view.
+ * Exit: always 1. */
+/* @implements 0x0062F315 ff7 DrawFieldWithSurfaces */
+int DrawFieldWithSurfaces(s16 viewX, s16 viewY)
 {
-    u16 local_98i;
-    u16 local_94g;
-    int local_90d;
-    int local_8Ce[4];
-    int local_7Cg[4];
-    int local_6Ce[20];
-    int local_1Cd;
-    int unused_18j[4];
-    u16 local_8h;
-    u16 local_4i;
+    u16 topVal;
+    u16 left;
+    int resultKept;
+    int thisTargetArea[4];
+    int mySourceArea[4];
+    int fillRequest[20];
+    int fillColour;
+    int notUsed[4];
+    u16 bottomHere;
+    u16 right;
 
-    local_94g = 0;
-    local_98i = 0;
-    local_4i = 320;
-    local_8h = 240;
-    if (!D_00CF1484) {
+    left = 0;
+    topVal = 0;
+    right = 320;
+    bottomHere = 240;
+    if (!smallFieldSurface) {
         return 0;
     }
-    func_0062D6D0((s16 *)(int)&arg0, (s16 *)(int)&arg1, (u16 *)(int)&local_94g, (u16 *)(int)&local_98i, (s16 *)(int)&local_4i, (s16 *)(int)&local_8h);
-    local_4i += local_94g;
-    local_8h += local_98i;
-    D_00CB2CC0 = arg0;
-    D_00CB2CC4 = arg1;
-    D_00CB2CC8 = D_00CB2CC8 - 160;
-    D_00CB2CCC = D_00CB2CCC - 112;
-    D_00CB2CD0 = D_00CB2CD0 - 160;
-    D_00CB2CD4 = D_00CB2CD4 - 112;
-    if (local_94g || (local_98i || (local_4i != 320 || local_8h != 240))) {
-        local_6Ce[0] = 100;
-        local_1Cd = 0;
-        local_90d = ((Com5_5 *)D_00CF1484)->m5(0, 0, 0, 0x400, (int)local_6Ce);
+    ClipViewToLayer1(&viewX, &viewY, &left, &topVal, (s16 *)&right, (s16 *)&bottomHere);
+    right += left;
+    bottomHere += topVal;
+    layer2ViewX = viewX;
+    layer2ViewY = viewY;
+    layer3ViewX = layer3ViewX - 160;
+    layer3ViewY = layer3ViewY - 112;
+    layer4ViewX = layer4ViewX - 160;
+    layer4ViewY = layer4ViewY - 112;
+    if (left || (topVal || (right != 320 || bottomHere != 240))) {
+        fillRequest[0] = 100;
+        fillColour = 0;
+        resultKept = ((Com5_5 *)smallFieldSurface)->m5(0, 0, 0, 0x400, (int)fillRequest);
     }
-    if (D_00CF0C10 != D_00CF0C18 || D_00CF0C14 != D_00CF0C1C) {
-        D_00CF0C10 = D_00CF0C18;
-        D_00CF0C14 = D_00CF0C1C;
-        func_00661628(D_00CF0C18 * 2, D_00CF0C1C * 2);
+    if (lastScreenShiftX != screenShiftX || lastScreenShiftY != screenShiftY) {
+        lastScreenShiftX = screenShiftX;
+        lastScreenShiftY = screenShiftY;
+        PsxSetScreenCentre(screenShiftX * 2, screenShiftY * 2);
     }
-    if (D_00CB24E8 >= 0xfff) {
-        func_0062E394(D_00CB2CC8, D_00CB2CCC, 1);
+    if (layer3Depth >= 0xfff) {
+        DrawLayer3ToSurface(layer3ViewX, layer3ViewY, 1);
     }
-    if (D_00CF1524) {
-        SetRect((int)local_8Ce, local_94g, local_98i + 8, local_4i, local_8h - 8);
-        SetRect((int)local_7Cg, arg0 - D_00CF1500 + local_94g + (-160), local_98i + (arg1 - D_00CF1502) + (-120), arg0 - D_00CF1500 + local_4i + (-160), arg1 - D_00CF1502 + local_8h + (-136));
-        if (!D_00CF14EC || !D_00CF14F0) {
-            func_00642350(D_00CF1484, D_00CF14F8, (int)local_7Cg, (S_00642350_14 *)(int)local_8Ce, 0);
+    if (layer1Loaded) {
+        SetRect((int)thisTargetArea, left, topVal + 8, right, bottomHere - 8);
+        SetRect((int)mySourceArea, viewX - layer1Left + left + (-160), topVal + (viewY - layer1Top) + (-120), viewX - layer1Left + right + (-160), viewY - layer1Top + bottomHere + (-136));
+        if (!layer3Loaded || !layer3Drawn) {
+            BlitFieldSurfaceFast(smallFieldSurface, layer1Surface, (int)mySourceArea, (GraphicsPaletteOrRect *)thisTargetArea, 0);
         } else {
-            func_00642350(D_00CF1484, D_00CF14F8, (int)local_7Cg, (S_00642350_14 *)(int)local_8Ce, 1);
+            BlitFieldSurfaceFast(smallFieldSurface, layer1Surface, (int)mySourceArea, (GraphicsPaletteOrRect *)thisTargetArea, 1);
         }
     }
-    if (D_00CB24E8 > D_00CF0E18[0].f04 && !D_00CF14F0) {
-        func_0062E394(D_00CB2CC8, D_00CB2CCC, 1);
+    if (layer3Depth > drawnModels[0].depth && !layer3Drawn) {
+        DrawLayer3ToSurface(layer3ViewX, layer3ViewY, 1);
     }
-    if (D_00CB24E6 > D_00CF0E18[0].f04 && !D_00CF1558) {
-        func_0062E76F(D_00CB2CD0, D_00CB2CD4, 1);
+    if (layer4Depth > drawnModels[0].depth && !layer4Drawn) {
+        DrawLayer4ToSurface(layer4ViewX, layer4ViewY, 1);
     }
-    if (D_00CF14B4) {
-        func_0062EBA8(0, D_00CF14AC, arg0, arg1, 1, D_00CF0E18[0].f04);
+    if (layer2Loaded) {
+        DrawLayer2Tiles(0, layer2TileCount, viewX, viewY, 1, drawnModels[0].depth);
     }
-    if (D_00CF0F38 > 0) {
-        if (D_00CB24E8 > D_00CF0E2C && !D_00CF14F0) {
-            func_0062E394(D_00CB2CC8, D_00CB2CCC, 1);
+    if (drawnModelCount > 0) {
+        if (layer3Depth > secondDrawnDepth && !layer3Drawn) {
+            DrawLayer3ToSurface(layer3ViewX, layer3ViewY, 1);
         }
-        if (D_00CB24E6 > D_00CF0E2C && !D_00CF1558) {
-            func_0062E76F(D_00CB2CD0, D_00CB2CD4, 1);
+        if (layer4Depth > secondDrawnDepth && !layer4Drawn) {
+            DrawLayer4ToSurface(layer4ViewX, layer4ViewY, 1);
         }
     }
     if (1) {
-        SetRect((int)local_8Ce, 0, 16, 640, 464);
-        SetRect((int)local_7Cg, 0, 8, 320, 232);
-        func_006422D9(D_00CF1480, D_00CF1484, (int)local_7Cg, (int)local_8Ce, 0, 0);
+        SetRect((int)thisTargetArea, 0, 16, 640, 464);
+        SetRect((int)mySourceArea, 0, 8, 320, 232);
+        BlitFieldSurface(fieldBackSurface, smallFieldSurface, (int)mySourceArea, (int)thisTargetArea, 0, 0);
     }
     return 1;
 }
 
-/* WHAT IT DOES: Writes the palettes of the current field to the file NAME\NAME.fpl.
- * HOW: Builds the path from D_00CF0960 and the field's name, writes the 12 byte head and then the colours. Nothing is
+/* WHAT IT DOES: Writes the palettes of the current field to the file NAME\NAME.fpl. Nothing is
  *      known to call it.
- * Entry: nothing. Exit: nothing. */
-/* @implements 0x0062F792 ff7 func_0062F792 */
+ * HOW: Builds the path from fieldFolder and the field's name, writes the 12 byte head and then
+ *      the colours.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0062F792 ff7 SaveFieldPalettes */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0062F792(void)
+void SaveFieldPalettes(void)
 {
-    int local_2ACe[33];
-    S_00428FFC_mC *local_228;
-    int local_224o[137];
+    int thePath[33];
+    void *file;
+    int nameText[137];
 
-    if (!func_00620EC4(D_00CF0B18, (S_00620EC4_C *)(int)local_224o)) {
+    if (!GetFieldName(fieldNumber, (PathBuffer *)nameText)) {
         return;
     }
-    strcpy((char *)(int)local_2ACe, D_00CF0960);
-    strcat((char *)(int)local_2ACe, (char *)(int)local_224o);
-    strcat((char *)(int)local_2ACe, "\\");
-    strcat((char *)(int)local_2ACe, (char *)(int)local_224o);
-    strcat((char *)(int)local_2ACe, ".fpl");
-    local_228 = func_00620480((char *)(int)local_2ACe, "wb");
-    if (!local_228) {
+    strcpy((char *)thePath, (const char *)fieldFolder);
+    strcat((char *)thePath, (const char *)nameText);
+    strcat((char *)thePath, (const char *)"\\");
+    strcat((char *)thePath, (const char *)nameText);
+    strcat((char *)thePath, (const char *)".fpl");
+    file = OpenFieldDataFile((char *)thePath, "wb");
+    if (!file) {
         return;
     }
-    func_006206C9(local_228, D_00CF0BB4);
-    func_006206C9(local_228, D_00CF0BBA << 16 | D_00CF0BB8);
-    func_006206C9(local_228, D_00CF0BBE << 16 | D_00CF0BBC);
-    func_00620623(local_228, (char *)D_00CF0BB0, D_00CF0BB4 - 12);
-    func_0062049E(local_228);
+    WriteFileLong(file, paletteBlockSize);
+    WriteFileLong(file, paletteBlockY << 16 | paletteBlockX);
+    WriteFileLong(file, imagePaletteCount << 16 | imagePaletteColours);
+    WriteFileBytes(file, (char *)imagePalettes, paletteBlockSize - 12);
+    CloseFieldDataFile(file);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0062F942 ff7 func_0062F942 */
-int func_0062F942(int *arg0)
+/* WHAT IT DOES: Reads the palettes of the field's image and stops before its pixels.
+ * HOW: The data hold the size of the palette block, its place in the picture memory, the number
+ *      of colours and of palettes, and the colours. They are handed to SetFieldPalettes.
+ * Entry: the image data.
+ * Exit: 1, or 0 when the palettes could not be taken over. */
+/* @implements 0x0062F942 ff7 LoadFieldPaletteHeader */
+int LoadFieldPaletteHeader(int *imageData)
 {
-    int *local_4i;
+    int *source;
 
-    local_4i = arg0;
-    D_00CF0BB4 = *local_4i;
-    local_4i++;
-    D_00CF0BB8 = *local_4i & 0xffff;
-    D_00CF0BBA = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0BBC = *local_4i & 0xffff;
-    D_00CF0BBE = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0BB0 = local_4i;
-    if (!func_00647000(D_00CF0BBC, D_00CF0BBE, (u16 *)D_00CF0BB0, func_0062FA0E(D_00CF0BBC, D_00CF0BBE))) {
+    source = imageData;
+    paletteBlockSize = *source;
+    source++;
+    paletteBlockX = *source & 0xffff;
+    paletteBlockY = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imagePaletteColours = *source & 0xffff;
+    imagePaletteCount = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imagePalettes = source;
+    if (!SetFieldPalettes(imagePaletteColours, imagePaletteCount, (u16 *)imagePalettes, GetFieldPaletteKind(imagePaletteColours, imagePaletteCount))) {
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x0062FA0E ff7 func_0062FA0E */
-int func_0062FA0E(u16 arg0, u16 arg1)
+/* WHAT IT DOES: Gives the kind of a set of palettes from its size.
+ * HOW: Tests first for no palettes, then for the number of colours.
+ * Entry: the colours in a palette, the number of palettes.
+ * Exit: 2 when there are no palettes, 0 for up to 16 colours, else 1. */
+/* @implements 0x0062FA0E ff7 GetFieldPaletteKind */
+int GetFieldPaletteKind(u16 colours, u16 rows)
 {
-    int local_4i;
+    int kind;
 
-    local_4i = 0;
-    if (!arg1) {
-        local_4i = 2;
-    } else if (arg0 <= 16) {
-        local_4i = 0;
+    kind = 0;
+    if (!rows) {
+        kind = 2;
+    } else if (colours <= 16) {
+        kind = 0;
     } else {
-        local_4i = 1;
+        kind = 1;
     }
-    return local_4i;
+    return kind;
 }
 
-/* @draft 0x0062FA53 ff7 func_0062FA53 */
-int func_0062FA53(int *arg0)
+/* WHAT IT DOES: Reads the palettes and both images of a field.
+ * HOW: Goes through the data block by block: the palettes, the first image with its place,
+ *      width and height, and the second one, which may be missing. The widths are stored
+ *      doubled, as they count words.
+ * Entry: the image data.
+ * Exit: 1, or 0 when the palettes could not be taken over. */
+/* @implements 0x0062FA53 ff7 LoadFieldPaletteAndImages */
+int LoadFieldPaletteAndImages(int *imageData)
 {
-    int *local_4i;
+    int *source;
 
-    local_4i = arg0;
-    D_00CF0BB4 = *local_4i;
-    local_4i++;
-    D_00CF0BB8 = *local_4i & 0xffff;
-    D_00CF0BBA = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0BBC = *local_4i & 0xffff;
-    D_00CF0BBE = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0BB0 = local_4i;
-    local_4i = (int *)((int)local_4i + (D_00CF0BB4 >> 2) * 4 + (-12));
-    if (!func_00647000(D_00CF0BBC, D_00CF0BBE, (u16 *)D_00CF0BB0, func_0062FA0E(D_00CF0BBC, D_00CF0BBE))) {
+    source = imageData;
+    paletteBlockSize = *source;
+    source++;
+    paletteBlockX = *source & 0xffff;
+    paletteBlockY = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imagePaletteColours = *source & 0xffff;
+    imagePaletteCount = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imagePalettes = source;
+    source = (int *)((int)source + (paletteBlockSize >> 2) * 4 + (-12));
+    if (!SetFieldPalettes(imagePaletteColours, imagePaletteCount, (u16 *)imagePalettes, GetFieldPaletteKind(imagePaletteColours, imagePaletteCount))) {
         return 0;
     }
-    D_00CF0BC8 = *local_4i;
-    local_4i++;
-    D_00CF0BCC = *local_4i & 0xffff;
-    D_00CF0BCE = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0BD0 = (u16)(*local_4i & 0xffff) * 2;
-    D_00CF0BD2 = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0BC4 = local_4i;
-    local_4i = (int *)((int)local_4i + (D_00CF0BC8 >> 2) * 4 + (-12));
-    D_00CF0BF8 = *local_4i;
-    local_4i++;
-    if (D_00CF0BF8 > 0) {
-        D_00CF0BFC = *local_4i & 0xffff;
-        D_00CF0BFE = (u32)(*local_4i & ~0xffff) >> 16;
-        local_4i++;
-        D_00CF0C00 = (u16)(*local_4i & 0xffff) * 2;
-        D_00CF0C02 = (u32)(*local_4i & ~0xffff) >> 16;
-        local_4i++;
-        D_00CF0BF4 = local_4i;
+    imageOneSize = *source;
+    source++;
+    imageOneX = *source & 0xffff;
+    imageOneY = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imageOneWidth = (u16)(*source & 0xffff) * 2;
+    imageOneHeight = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imageOnePixels = source;
+    source = (int *)((int)source + (imageOneSize >> 2) * 4 + (-12));
+    imageTwoSize = *source;
+    source++;
+    if (imageTwoSize > 0) {
+        imageTwoX = *source & 0xffff;
+        imageTwoY = (u32)(*source & ~0xffff) >> 16;
+        source++;
+        imageTwoWidth = (u16)(*source & 0xffff) * 2;
+        imageTwoHeight = (u32)(*source & ~0xffff) >> 16;
+        source++;
+        imageTwoPixels = source;
     }
     return 1;
 }
 
-/* @draft 0x0062FC54 ff7 func_0062FC54 */
-int func_0062FC54(int *arg0)
+/* WHAT IT DOES: Reads an image file with palettes and two images. Nothing is known to call it.
+ * HOW: Like LoadFieldPaletteAndImages, but the data start with a mark and with flags, the kind
+ *      of the palettes comes from the flags, and a second image is always taken to be there.
+ * Entry: the image file.
+ * Exit: 1, or 0 when the palettes could not be taken over. */
+/* @implements 0x0062FC54 ff7 LoadFieldImageFile */
+int LoadFieldImageFile(int *imageData)
 {
-    int *local_4i;
+    int *source;
 
-    local_4i = arg0;
-    D_00CF0BA8 = *local_4i;
-    local_4i++;
-    D_00CF0BAC = *local_4i;
-    local_4i++;
-    D_00CF0BB4 = *local_4i;
-    local_4i++;
-    D_00CF0BB8 = *local_4i & 0xffff;
-    D_00CF0BBA = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0BBC = *local_4i & 0xffff;
-    D_00CF0BBE = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0BB0 = local_4i;
-    *(int *)&local_4i += (D_00CF0BB4 - 12 >> 2) * 4;
-    D_00CF0BC8 = *local_4i;
-    local_4i++;
-    D_00CF0BCC = *local_4i & 0xffff;
-    D_00CF0BCE = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0BD0 = (u16)(*local_4i & 0xffff) * 2;
-    D_00CF0BD2 = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0BC4 = local_4i;
-    if (!func_00647000(D_00CF0BBC, D_00CF0BBE, (u16 *)D_00CF0BB0, func_0062FE69(D_00CF0BAC))) {
+    source = imageData;
+    imageFileMark = *source;
+    source++;
+    imageFileFlags = *source;
+    source++;
+    paletteBlockSize = *source;
+    source++;
+    paletteBlockX = *source & 0xffff;
+    paletteBlockY = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imagePaletteColours = *source & 0xffff;
+    imagePaletteCount = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imagePalettes = source;
+    *(int *)&source += (paletteBlockSize - 12 >> 2) * 4;
+    imageOneSize = *source;
+    source++;
+    imageOneX = *source & 0xffff;
+    imageOneY = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imageOneWidth = (u16)(*source & 0xffff) * 2;
+    imageOneHeight = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imageOnePixels = source;
+    if (!SetFieldPalettes(imagePaletteColours, imagePaletteCount, (u16 *)imagePalettes, GetImagePixelKind(imageFileFlags))) {
         return 0;
     }
-    local_4i = (int *)((int)local_4i + (D_00CF0BC8 >> 2) * 4 + (-12));
-    D_00CF0BF8 = *local_4i;
-    local_4i++;
-    D_00CF0BFC = *local_4i & 0xffff;
-    D_00CF0BFE = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0C00 = (u16)(*local_4i & 0xffff) * 2;
-    D_00CF0C02 = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0BF4 = local_4i;
+    source = (int *)((int)source + (imageOneSize >> 2) * 4 + (-12));
+    imageTwoSize = *source;
+    source++;
+    imageTwoX = *source & 0xffff;
+    imageTwoY = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imageTwoWidth = (u16)(*source & 0xffff) * 2;
+    imageTwoHeight = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    imageTwoPixels = source;
     return 1;
 }
 
-/* @draft 0x0062FE69 ff7 func_0062FE69 */
-int func_0062FE69(int arg0)
+/* WHAT IT DOES: Gives the kind of the pixels from the flags of an image file.
+ * HOW: Each of the four values is given back as it is.
+ * Entry: the flags.
+ * Exit: the two lowest bits: 0 for 16 colours, 1 for 256 colours, 2 for pixels without
+ *        palettes; 3 is handed on as well. */
+/* @implements 0x0062FE69 ff7 GetImagePixelKind */
+int GetImagePixelKind(int flags)
 {
-    int local_4i;
+    int kind;
 
-    local_4i = 0;
-    switch (arg0 & 3) {
+    kind = 0;
+    switch (flags & 3) {
     case 0:
-        local_4i = 0;
+        kind = 0;
         break;
     case 1:
-        local_4i = 1;
+        kind = 1;
         break;
     case 2:
-        local_4i = 2;
+        kind = 2;
         break;
     case 3:
-        local_4i = 3;
+        kind = 3;
     }
-    return local_4i;
+    return kind;
 }
 
-/* @draft 0x0062FEC8 ff7 func_0062FEC8 */
-int func_0062FEC8(void)
+/* WHAT IT DOES: Copies the first image of the field to the screen. Nothing is known to call it.
+ * HOW: Sets the mark and copies sheet 0.
+ * Entry: nothing.
+ * Exit: always 1; fieldImageShown is 1. */
+/* @implements 0x0062FEC8 ff7 ShowFieldImage */
+int ShowFieldImage(void)
 {
-    D_00CF0C08 = 1;
-    func_0064170E((S_0064170E_8 *)&D_00CF0BA8, 0);
+    fieldImageShown = 1;
+    CopyFieldSheetToScreen((ImageSheet *)&imageFileMark, 0);
     return 1;
 }
 
-/* @draft 0x0062FEEB ff7 func_0062FEEB */
-void func_0062FEEB(void)
+/* WHAT IT DOES: Sorts the tiles of 16 pixels by their depth. Nothing is known to call it.
+ * HOW: Sorts smallTiles, 16 bytes for each tile, with CompareSmallTileDepths.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0062FEEB ff7 SortSmallTilesByDepth */
+void SortSmallTilesByDepth(void)
 {
-    qsort((int)D_00CF0ABC, D_00CF0ACC, 16, (int)func_0062FF0E);
+    qsort((int)smallTiles, smallTileCount, 16, (int)CompareSmallTileDepths);
 }
 
 /* WHAT IT DOES: Compares two background tiles by depth, for sorting.
- * HOW: A tile's depth is the 16 bit number in its bytes 4 and 5. Two bytes of 128 count as depth 0.
- * Entry: the two tiles. Exit: 1 when the first's number is greater, else 0. */
-/* @implements 0x0062FF0E ff7 func_0062FF0E */
-int func_0062FF0E(S_0062FF0E_8 *arg0, S_0062FF0E_C *arg1)
+ * HOW: A tile's depth is the 16 bit number in its bytes 4 and 5. Two bytes of 128 count as
+ *      depth 0. It never tells that the first is smaller, only that it is not greater.
+ * Entry: the two tiles.
+ * Exit: 1 when the first's number is greater, else 0. */
+/* @implements 0x0062FF0E ff7 CompareSmallTileDepths */
+int CompareSmallTileDepths(SortedTileFirst *firstTile, SortedTileSecond *secondTile)
 {
     u32 second;
     u32 first;
 
-    if (arg0->f04 != 128 || arg0->f05 != 128) {
-        first = arg0->f04 + arg0->f05 * 256;
+    if (firstTile->depthLow != 128 || firstTile->depthHigh != 128) {
+        first = firstTile->depthLow + firstTile->depthHigh * 256;
     } else {
         first = 0;
     }
-    if (arg1->f04 != 128 || arg1->f05 != 128) {
-        second = arg1->f04 + arg1->f05 * 256;
+    if (secondTile->depthLow != 128 || secondTile->depthHigh != 128) {
+        second = secondTile->depthLow + secondTile->depthHigh * 256;
     } else {
         second = 0;
     }
     return first > second;
 }
 
-/* @draft 0x0062FFA2 ff7 func_0062FFA2 */
-int func_0062FFA2(u16 arg0, u16 arg1, u16 arg2, u16 arg3, int arg4)
+/* WHAT IT DOES: Fills a rectangle on the back surface with the colour number 255, a pure blue
+ *      on a screen of 16 bits.
+ * HOW: A rectangle that reaches past 630 across or 460 down is refused.
+ * Entry: the place, the width and the height; the last value is not used.
+ * Exit: 1 when it was filled, else 0. */
+/* @implements 0x0062FFA2 ff7 FillFieldRectangle */
+int FillFieldRectangle(u16 x, u16 y, u16 width, u16 height, int unusedColour)
 {
-    int local_78g;
-    int local_74[20];
-    int local_24c;
-    int unused_20j[4];
-    int local_10m[4];
+    int resultKept;
+    int fillRequest[20];
+    int fillColour;
+    int notUsed[4];
+    int area[4];
 
-    if (arg0 < 0 || (arg1 < 0 || (arg0 + arg2 > 630 || arg1 + arg3 > 460))) {
+    if (x < 0 || (y < 0 || (x + width > 630 || y + height > 460))) {
         return 0;
     }
-    local_74[0] = 100;
-    local_24c = 255;
-    SetRect((int)local_10m, arg0, arg1, arg0 + arg2, arg1 + arg3);
-    local_78g = ((Com5_5 *)D_00CF1480)->m5((int)local_10m, 0, 0, 0x400, (int)local_74);
-    if (local_78g) {
+    fillRequest[0] = 100;
+    fillColour = 255;
+    SetRect((int)area, x, y, x + width, y + height);
+    resultKept = ((Com5_5 *)fieldBackSurface)->m5((int)area, 0, 0, 0x400, (int)fillRequest);
+    if (resultKept) {
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x0063008B ff7 func_0063008B */
-void func_0063008B(void)
+/* WHAT IT DOES: Fills the area of the first text window that is open. Nothing is known to call
+ *      it.
+ * HOW: Takes the first of the four windows in state 2 or 6 and doubles its place and size.
+ * Entry: nothing.
+ * Exit: windowAreaFilled is 1 when there was one, else 0. */
+/* @implements 0x0063008B ff7 FillOpenFieldWindow */
+void FillOpenFieldWindow(void)
 {
-    u16 local_8a;
-    int local_4i;
+    u16 oneWindow;
+    int found;
 
-    local_4i = 0;
-    for (local_8a = 0; local_8a < 4 & !local_4i; local_8a++) {
-        if (D_00CF0C68[local_8a].f2C == 2 || D_00CF0C68[local_8a].f2C == 6) {
-            local_4i = 1;
-            func_0062FFA2(D_00CF0C68[local_8a].f04 * 2, D_00CF0C68[local_8a].f06 * 2, D_00CF0C68[local_8a].f08 * 2, D_00CF0C68[local_8a].f0A * 2, 0);
-            D_00CF0C0C = 1;
+    found = 0;
+    for (oneWindow = 0; oneWindow < 4 & !found; oneWindow++) {
+        if (fieldWindows[oneWindow].state == 2 || fieldWindows[oneWindow].state == 6) {
+            found = 1;
+            FillFieldRectangle(fieldWindows[oneWindow].x * 2, fieldWindows[oneWindow].y * 2, fieldWindows[oneWindow].width * 2, fieldWindows[oneWindow].height * 2, 0);
+            windowAreaFilled = 1;
         }
     }
-    if (!local_4i) {
-        D_00CF0C0C = 0;
+    if (!found) {
+        windowAreaFilled = 0;
     }
 }
 
-/* @draft 0x0063018A ff7 func_0063018A */
-int func_0063018A(int *arg0)
+/* WHAT IT DOES: Reads an extra image with its own palettes. Nothing is known to call it.
+ * HOW: Takes the mark, the flags, the block of palettes and one image, and hands the palettes
+ *      to SetExtraPalettes.
+ * Entry: the image file.
+ * Exit: 1, or 0 when the palettes could not be taken over. */
+/* @implements 0x0063018A ff7 LoadExtraFieldImage */
+int LoadExtraFieldImage(int *imageData)
 {
-    int *local_4i;
+    int *source;
 
-    local_4i = arg0;
-    D_00CF0B48 = *local_4i;
-    local_4i++;
-    D_00CF0B4C = *local_4i;
-    local_4i++;
-    D_00CF0B54 = *local_4i;
-    local_4i++;
-    D_00CF0B58 = *local_4i & 0xffff;
-    D_00CF0B5A = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0B5C = *local_4i & 0xffff;
-    D_00CF0B5E = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0B50 = local_4i;
-    local_4i = (int *)((int)local_4i + (D_00CF0B54 >> 2) * 4 + (-12));
-    D_00CF0B68 = *local_4i;
-    local_4i++;
-    D_00CF0B6C = *local_4i & 0xffff;
-    D_00CF0B6E = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0B70 = (u16)(*local_4i & 0xffff) * 2;
-    D_00CF0B72 = (u32)(*local_4i & ~0xffff) >> 16;
-    local_4i++;
-    D_00CF0B64 = local_4i;
-    if (!func_006482F8(D_00CF0B5C, D_00CF0B5E, (u16 *)D_00CF0B50, func_0062FA0E(D_00CF0B5C, D_00CF0B5E))) {
+    source = imageData;
+    extraImageMark = *source;
+    source++;
+    extraImageFlags = *source;
+    source++;
+    extraPaletteBlockSize = *source;
+    source++;
+    extraPaletteX = *source & 0xffff;
+    extraPaletteY = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    extraImageColours = *source & 0xffff;
+    extraImagePaletteCount = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    extraImagePalettes = source;
+    source = (int *)((int)source + (extraPaletteBlockSize >> 2) * 4 + (-12));
+    extraImageSize = *source;
+    source++;
+    extraImageX = *source & 0xffff;
+    extraImageY = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    extraImageWidth = (u16)(*source & 0xffff) * 2;
+    extraImageHeight = (u32)(*source & ~0xffff) >> 16;
+    source++;
+    extraImagePixels = source;
+    if (!SetExtraPalettes(extraImageColours, extraImagePaletteCount, (u16 *)extraImagePalettes, GetFieldPaletteKind(extraImageColours, extraImagePaletteCount))) {
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x00630310 ff7 func_00630310 */
-void func_00630310(S_0040AA70_m8 *arg0, S_00673C7E_8 *arg1)
+/* WHAT IT DOES: Makes the sprite of the pointing hand from its picture file in the folder of
+ *      the fields.
+ * HOW: Sets the folder and the flag for it in the options and makes a sprite of one picture.
+ * Entry: the graphics record, the options for loading, which are changed.
+ * Exit: pointerQuad is the sprite. */
+/* @implements 0x00630310 ff7 LoadPointerSprite */
+void LoadPointerSprite(GraphicsState *graphicsState, GraphicsLoadOptions *loadOptions)
 {
-    arg1->f24 = (S_00428FFC_mC *)D_00CF0960;
-    arg1->f00 |= 0x10;
-    D_00CF0B40 = func_00670A6F(1, 12, arg1, D_00CF08D8, arg0->f910);
+    loadOptions->path = fieldFolder;
+    loadOptions->flags |= 0x10;
+    pointerQuad = (int)CreateSprite(1, 12, loadOptions, pointerTextureName, (SoftwareRenderer *)graphicsState->spriteKit);
 }
 
-/* @draft 0x00630350 ff7 func_00630350 */
-void func_00630350(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Draws a picture of 32 by 32 pixels on the back surface. Nothing is known to
+ *      call it or to make the picture.
+ * HOW: Copies it from fieldIconSurface with its see-through colour; does nothing when there is
+ *      no such surface.
+ * Entry: the place across and down.
+ * Exit: nothing. */
+/* @implements 0x00630350 ff7 DrawFieldIcon */
+void DrawFieldIcon(s16 x, s16 y)
 {
-    int local_20e[4];
-    int local_10m[4];
+    int targetArea[4];
+    int theSourceArea[4];
 
-    if (!D_00CF1488) {
+    if (!fieldIconSurface) {
     } else {
-        SetRect((int)local_10m, 0, 0, 32, 32);
-        SetRect((int)local_20e, arg0, arg1, arg0 + 32, arg1 + 32);
-        func_00642350(D_00CF1480, D_00CF1488, (int)local_10m, (S_00642350_14 *)(int)local_20e, 1);
+        SetRect((int)theSourceArea, 0, 0, 32, 32);
+        SetRect((int)targetArea, x, y, x + 32, y + 32);
+        BlitFieldSurfaceFast(fieldBackSurface, fieldIconSurface, (int)theSourceArea, (GraphicsPaletteOrRect *)targetArea, 1);
     }
 }
 
-/* @draft 0x006303BA ff7 func_006303BA */
-int func_006303BA(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Tells whether a tile of the background lies away from every model that is
+ *      drawn.
+ * HOW: Compares the tile's place with the place of each drawn model on the screen. The reach
+ *      around a model is smaller when it is deeper than 350.
+ * Entry: the tile's place across and down.
+ * Exit: 1 when no model is near, else 0. */
+/* @implements 0x006303BA ff7 IsTileAwayFromModels */
+int IsTileAwayFromModels(s16 x, s16 y)
 {
-    s16 local_20k;
-    s16 local_1Cl;
-    u16 local_18g;
-    u16 local_14e;
-    u16 local_10c;
-    u16 local_Ch;
-    u16 local_8g;
-    int local_4i;
+    s16 screenYHeld;
+    s16 screenX;
+    u16 theModel;
+    u16 curReachUp;
+    u16 reachDownHere;
+    u16 reachLeft;
+    u16 thisReachRight;
+    int myIsNear;
 
-    local_18g = 0;
-    local_4i = 0;
-    local_1Cl = arg0 + 160 - D_00CB2CC0;
-    local_20k = arg1 + 120 - D_00CB2CC4;
-    for (local_18g = 0; local_18g < D_00CF0F38 && !local_4i; local_18g++) {
-        if (D_00CF0E18[local_18g].f04 > 350) {
-            local_8g = 25;
-            local_Ch = 25;
-            local_10c = 70;
-            local_14e = 20;
+    theModel = 0;
+    myIsNear = 0;
+    screenX = x + 160 - layer2ViewX;
+    screenYHeld = y + 120 - layer2ViewY;
+    for (theModel = 0; theModel < drawnModelCount && !myIsNear; theModel++) {
+        if (drawnModels[theModel].depth > 350) {
+            thisReachRight = 25;
+            reachLeft = 25;
+            reachDownHere = 70;
+            curReachUp = 20;
         } else {
-            local_8g = 40;
-            local_Ch = 40;
-            local_10c = 100;
-            local_14e = 30;
+            thisReachRight = 40;
+            reachLeft = 40;
+            reachDownHere = 100;
+            curReachUp = 30;
         }
-        if (D_00CF0E18[local_18g].f06 < local_1Cl + local_8g && (D_00CF0E18[local_18g].f06 > local_1Cl - local_Ch && (D_00CF0E18[local_18g].f08 < local_20k + local_10c && D_00CF0E18[local_18g].f08 > local_20k - local_14e))) {
-            local_4i = 1;
+        if (drawnModels[theModel].screenX < screenX + thisReachRight && (drawnModels[theModel].screenX > screenX - reachLeft && (drawnModels[theModel].screenY < screenYHeld + reachDownHere && drawnModels[theModel].screenY > screenYHeld - curReachUp))) {
+            myIsNear = 1;
         }
     }
-    return !local_4i;
+    return !myIsNear;
 }

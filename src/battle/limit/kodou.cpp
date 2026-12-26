@@ -1,271 +1,323 @@
 #include "game.h"
 
-/* @draft 0x004AB880 ff7 func_004AB880 */
-void func_004AB880(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 5 models and sprites from the folder
+ *      LIMIT/KODOU.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x004AB880 ff7 LoadPulseOfLifeDrawings */
+void LoadPulseOfLifeDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00AE0770) {
-        local_E4o = 5;
-        local_4i = (S_00428FFC_mC *)D_007FC000;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT/KODOU", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE0770, local_18e);
+    if (battleResources && !pulseOfLifeDrawings) {
+        fileCount = 5;
+        files = pulseOfLifeFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("LIMIT/KODOU", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&pulseOfLifeDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x004AB910 ff7 func_004AB910 */
-int func_004AB910(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and sounds of Aerith's limit break Pulse of Life.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x004AB910 ff7 PlayPulseOfLife */
+int PlayPulseOfLife(int targetMask, int actor)
 {
-    func_004AB880();
-    func_004AB92C(arg0, arg1);
+    LoadPulseOfLifeDrawings();
+    StartPulseOfLife(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004AB92C ff7 func_004AB92C */
-void func_004AB92C(int arg0, int arg1)
+/* WHAT IT DOES: Starts Pulse of Life for every target and the task of its sounds.
+ * HOW: The sounds come from the middle of the acting actor's body.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004AB92C ff7 StartPulseOfLife */
+void StartPulseOfLife(int targetMask, int actor)
 {
-    int local_4i;
+    int soundTask;
 
-    func_005BFCAE(arg0, arg1, 0, (int)func_004AB98B);
-    local_4i = func_005BEBC0((int)func_004AC2C4) * 32 + (int)&D_00BECDC8[0].f00;
-    func_005D2D70(arg1, D_00BD2828[arg1].f2B, (P_00BADF18 *)(local_4i + 4));
+    ForEachTarget(targetMask, actor, 0, (int)StartPulseOfLifeOnTarget);
+    soundTask = StartEffectTask((int)PlayPulseOfLifeSounds) * 32 + (int)&effectTasks[0].state;
+    GetActorBonePosition(actor, battleActorStates[actor].centerPart, (PointWork *)(soundTask + 4));
 }
 
-/* @draft 0x004AB98B ff7 func_004AB98B */
-void func_004AB98B(int arg0)
+/* WHAT IT DOES: Starts the task that runs Pulse of Life on one target.
+ * HOW: The task keeps the target as its state, the middle of its body as its place, and its
+ *      radius as the way towards the camera.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x004AB98B ff7 StartPulseOfLifeOnTarget */
+void StartPulseOfLifeOnTarget(int target)
 {
-    S_004AB98B_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_004AB98B_m4 *)(func_005BEBC0((int)func_004AB9F5) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 4));
-    local_4i->f16 = -D_00BD2828[arg0].f12;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunPulseOfLifeOnTarget)];
+    task->state = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 4));
+    task->stepC = -battleActorStates[target].bodyRadius;
 }
 
-/* @draft 0x004AB9F5 ff7 func_004AB9F5 */
-void func_004AB9F5(void)
+/* WHAT IT DOES: Runs Pulse of Life on one target: a glow, flakes that sink onto the target, and
+ *      sparks at the end.
+ * HOW: Frame 56 starts the glow on the ground and the flakes. Frame 97 starts 20 sparks with
+ *      random speeds upwards, tells the battle of the effect and ends the task.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the target.
+ * Exit: nothing. */
+/* @implements 0x004AB9F5 ff7 RunPulseOfLifeOnTarget */
+void RunPulseOfLifeOnTarget(void)
 {
-    S_004AB9F5_mC *local_Cb;
-    int local_8;
-    S_004AB9F5_m4 *local_4i;
+    ShownEffectTask *newTask;
+    int index;
+    ShownEffectTask *task;
 
-    local_4i = (S_004AB9F5_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AE075C & 1)) {
-        D_00AE075C |= 1;
-        D_00AE076C = (P_009E5084 *)func_00660AC0(0);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(pulseOfLifeSparkWorkReady & 1)) {
+        pulseOfLifeSparkWorkReady |= 1;
+        pulseOfLifeSparkWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 == 56) {
-            local_Cb = (S_004AB9F5_mC *)(func_005BEBC0((int)func_004ABC20) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = local_4i->f04;
-            local_Cb->f06 = 0;
-            local_Cb->f08 = local_4i->f08;
-            local_Cb->f16 = local_4i->f16;
+        if (task->frame == 56) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawPulseOfLifeGlow)];
+            newTask->x = task->x;
+            newTask->y = 0;
+            newTask->z = task->z;
+            newTask->stepC = task->stepC;
         }
-        if (local_4i->f02 == 56) {
-            local_Cb = (S_004AB9F5_mC *)(func_005BEBC0((int)func_004ABD61) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f00 = local_4i->f00;
-            local_Cb->f16 = local_4i->f16;
+        if (task->frame == 56) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)StartPulseOfLifeFlakes)];
+            newTask->state = task->state;
+            newTask->stepC = task->stepC;
         }
-        if (local_4i->f02 == 97) {
-            for (local_8 = 0; local_8 < 20; local_8++) {
-                local_Cb = (S_004AB9F5_mC *)(func_005BEBC0((int)func_004AC157) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)((char *)local_4i + 4);
-                D_00AE076C->f00 = 0;
-                D_00AE076C->f02 = rand() & 0xfff;
-                D_00AE076C->f04 = -(rand() % 256 + 512);
-                func_00662598(D_00AE076C, (S_005D2B8F_C *)((int)D_00AE076C + 8));
-                D_00AE076C->f00 = rand() % 200 + 300;
-                D_00AE076C->f02 = 0;
-                D_00AE076C->f04 = 0;
-                func_006617FF((S_005D2B8F_C *)((int)D_00AE076C + 8), D_00AE076C, (P_00BADF18 *)((int)local_Cb + 12));
+        if (task->frame == 97) {
+            for (index = 0; index < 20; index++) {
+                newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawPulseOfLifeSpark)];
+                *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
+                pulseOfLifeSparkWork->x = 0;
+                pulseOfLifeSparkWork->y = rand() & 0xfff;
+                pulseOfLifeSparkWork->z = -(rand() % 256 + 512);
+                PsxRotMatrixYXZ(pulseOfLifeSparkWork, (PsxMatrix *)((int)pulseOfLifeSparkWork + 8));
+                pulseOfLifeSparkWork->x = rand() % 200 + 300;
+                pulseOfLifeSparkWork->y = 0;
+                pulseOfLifeSparkWork->z = 0;
+                PsxApplyMatrixSV((PsxMatrix *)((int)pulseOfLifeSparkWork + 8), pulseOfLifeSparkWork, (PointWork *)((int)newTask + 12));
             }
-            func_005C00C8(local_4i->f00);
-            local_4i->f00 = 0xffff;
+            ShowTargetHit(task->state);
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004ABC20 ff7 func_004ABC20 */
-void func_004ABC20(void)
+/* WHAT IT DOES: Draws the glow at the feet of a target and dims the battle ground while it
+ *      lasts.
+ * HOW: The model faces the camera at half its size. It comes up to half its light in 15 frames,
+ *      stays for 25 and goes away in 15; the ground gets dark and light again in the same
+ *      frames.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004ABC20 ff7 DrawPulseOfLifeGlow */
+void DrawPulseOfLifeGlow(void)
 {
-    S_004ABC20_m8 *local_8a;
-    int local_4i;
+    ShownEffectTask *task;
+    int frames;
 
-    local_8a = (S_004ABC20_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FC068 = func_00688905(0, D_00AE0770);
-    local_4i = local_8a->f02;
-    if (local_4i < 15) {
-        if (!local_4i) {
-            func_005BFBD5(0x800, 15);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    pulseOfLifeGlowModel = GetDrawingOfSet(0, pulseOfLifeDrawings);
+    frames = task->frame;
+    if (frames < 15) {
+        if (!frames) {
+            FadeStageBrightness(0x800, 15);
         }
-        D_007FC072 = local_4i * -0x800 / 15 + 0x1000;
+        pulseOfLifeGlowFade = frames * -0x800 / 15 + 0x1000;
     } else {
-        local_4i -= 15;
-        if (local_4i < 25) {
-            D_007FC072 = 0x800;
+        frames -= 15;
+        if (frames < 25) {
+            pulseOfLifeGlowFade = 0x800;
         } else {
-            local_4i -= 25;
-            if (local_4i < 15) {
-                if (!local_4i) {
-                    func_005BFBD5(0, 15);
+            frames -= 25;
+            if (frames < 15) {
+                if (!frames) {
+                    FadeStageBrightness(0, 15);
                 }
-                D_007FC072 = local_4i * 0x800 / 15 + 0x800;
+                pulseOfLifeGlowFade = frames * 0x800 / 15 + 0x800;
             } else {
-                local_8a->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), 0x800, local_8a->f16);
-    func_00662E1F(0, 0, 0);
-    D_00AE0768 = func_005D1B14((S_005D1B14_8 *)&D_007FC068, D_00BD27D8 + 112, 12, D_00AE0768);
-    if (!D_00DB2454) {
-        local_8a->f02++;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x800, task->stepC);
+    PsxSetFarColour(0, 0, 0);
+    pulseOfLifePacketPointer = DrawEffectModel((ModelDrawRequest *)&pulseOfLifeGlowModel, battleOrderingTable + 112, 12, pulseOfLifePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004ABD61 ff7 func_004ABD61 */
-void func_004ABD61(void)
+/* WHAT IT DOES: Starts one flake per frame for 10 frames above a target.
+ * HOW: Each one starts about 1900 units above a random body part, with a random turn and size.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the target.
+ * Exit: nothing. */
+/* @implements 0x004ABD61 ff7 StartPulseOfLifeFlakes */
+void StartPulseOfLifeFlakes(void)
 {
-    S_004ABD61_m10 *local_10i;
-    int local_Cd;
-    S_004ABD61_m8 *local_8e;
-    int unused_4m;
+    ShownEffectTask *newTask;
+    int index;
+    ShownEffectTask *task;
+    int unused;
 
-    local_8e = (S_004ABD61_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        for (local_Cd = 0; local_Cd < 1; local_Cd++) {
-            local_10i = (S_004ABD61_m10 *)(func_005BEBC0((int)func_004ABEDA) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10i->f00 = 10 - local_8e->f02;
-            func_005D2D70(local_8e->f00, rand() % D_00BD2828[local_8e->f00].f10, (P_00BADF18 *)((int)local_10i + 4));
-            local_10i->f04 += rand() % 200 - 100;
-            local_10i->f06 += rand() % 200 - 0x7b7;
-            local_10i->f08 += rand() % 200 - 100;
-            local_10i->f10 = rand() & 0xfff;
-            local_10i->f14 = rand() % 0x400 + 0x400;
-            local_10i->f16 = local_8e->f16;
+        for (index = 0; index < 1; index++) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawPulseOfLifeFlake)];
+            newTask->state = 10 - task->frame;
+            GetActorBonePosition(task->state, rand() % battleActorStates[task->state].partCount, (PointWork *)((int)newTask + 4));
+            newTask->x += rand() % 200 - 100;
+            newTask->y += rand() % 200 - 0x7b7;
+            newTask->z += rand() % 200 - 100;
+            newTask->stepZ = rand() & 0xfff;
+            newTask->valueC = rand() % 0x400 + 0x400;
+            newTask->stepC = task->stepC;
         }
-        local_8e->f02++;
-        if (local_8e->f02 >= 10) {
-            local_8e->f00 = 0xffff;
+        task->frame++;
+        if (task->frame >= 10) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004ABEDA ff7 func_004ABEDA */
-void func_004ABEDA(void)
+/* WHAT IT DOES: Draws one flake and lets it sink.
+ * HOW: It faces the camera, sinks by 75 units and turns by 128 per frame for 25 frames. It gets
+ *      brighter for 5 frames, stays for 20, and gets darker and smaller for 5.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004ABEDA ff7 DrawPulseOfLifeFlake */
+void DrawPulseOfLifeFlake(void)
 {
-    int local_Cb;
-    S_004ABEDA_m8 *local_8;
-    int local_4i;
+    int theSize;
+    ShownEffectTask *task;
+    int frames;
 
-    local_8 = (S_004ABEDA_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00AE0760 & 1)) {
-        D_00AE0760 |= 1;
-        D_00AE0764 = (S_005D2B8F_C *)func_00660AC0(0);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(pulseOfLifeFlakeWorkReady & 1)) {
+        pulseOfLifeFlakeWorkReady |= 1;
+        pulseOfLifeFlakeWork = (PsxMatrix *)GetScratchpad(0);
     }
-    D_007FC078 = func_00688985(2, D_00AE0770);
-    D_007FC07C = func_00688945(2, D_00AE0770);
-    local_4i = local_8->f02;
-    if (local_4i < 5) {
-        D_007FC082 = local_4i * 128 / 5;
-        D_007FC081 = D_007FC082;
-        D_007FC080 = D_007FC081;
-        local_Cb = local_8->f14;
+    pulseOfLifeFlakeAnimation = GetSecondOfSet(2, pulseOfLifeDrawings);
+    pulseOfLifeFlakeTexture = GetSpriteOfSet(2, pulseOfLifeDrawings);
+    frames = task->frame;
+    if (frames < 5) {
+        pulseOfLifeFlakeBlue = frames * 128 / 5;
+        pulseOfLifeFlakeGreen = pulseOfLifeFlakeBlue;
+        pulseOfLifeFlakeRed = pulseOfLifeFlakeGreen;
+        theSize = task->valueC;
     } else {
-        local_4i -= 5;
-        if (local_4i < 20) {
-            *(int *)&D_007FC080 = 0x2e808080;
-            local_Cb = local_8->f14;
+        frames -= 5;
+        if (frames < 20) {
+            *(int *)&pulseOfLifeFlakeRed = 0x2e808080;
+            theSize = task->valueC;
         } else {
-            local_4i -= 20;
-            if (local_4i < 5) {
-                D_007FC082 = local_4i * -128 / 5 + 128;
-                D_007FC081 = D_007FC082;
-                D_007FC080 = D_007FC081;
-                local_Cb = local_8->f14 + (0 - local_8->f14) * local_4i / 5;
+            frames -= 20;
+            if (frames < 5) {
+                pulseOfLifeFlakeBlue = frames * -128 / 5 + 128;
+                pulseOfLifeFlakeGreen = pulseOfLifeFlakeBlue;
+                pulseOfLifeFlakeRed = pulseOfLifeFlakeGreen;
+                theSize = task->valueC + (0 - task->valueC) * frames / 5;
             } else {
-                local_8->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    D_00AE0764->f1E = 0;
-    D_00AE0764->f20 = 0;
-    D_00AE0764->f22 = local_8->f10;
-    func_00662598((P_009E5084 *)((int)D_00AE0764 + 30), D_00AE0764);
-    D_00AE0764->f2E = local_Cb;
-    D_00AE0764->f2A = local_Cb;
-    D_00AE0764->f26 = local_Cb;
-    func_00662E50(D_00AE0764, (P_00A97BB4 *)((int)D_00AE0764 + 38));
-    func_005D2A15((P_009E5084 *)((int)local_8 + 4), local_8->f16, D_00AE0764);
-    func_00663133((S_00663133_8 *)D_00AE0764);
-    func_006631C7((S_00660E0B_8 *)D_00AE0764);
-    D_00AE0768 = func_005D1F6B((S_005D1F6B_8 *)&D_007FC078, D_00BD27D8 + 112, 12, D_00AE0768);
-    if (!D_00DB2454) {
-        if (local_8->f02 < 25) {
-            local_8->f06 += 75;
-            local_8->f10 += 128;
+    pulseOfLifeFlakeWork->behindTurnX = 0;
+    pulseOfLifeFlakeWork->behindTurnY = 0;
+    pulseOfLifeFlakeWork->behindTurnZ = task->stepZ;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)pulseOfLifeFlakeWork + 30), pulseOfLifeFlakeWork);
+    pulseOfLifeFlakeWork->secondTransY = theSize;
+    pulseOfLifeFlakeWork->secondTransX = theSize;
+    pulseOfLifeFlakeWork->behindScaleX = theSize;
+    PsxScaleMatrix(pulseOfLifeFlakeWork, (ScaleWork *)((int)pulseOfLifeFlakeWork + 38));
+    PlaceBillboard((EffectScratchVector *)((int)task + 4), task->stepC, pulseOfLifeFlakeWork);
+    PsxSetRotMatrix((PsxTurnMatrix *)pulseOfLifeFlakeWork);
+    PsxSetTransMatrix((PsxMatrixNode *)pulseOfLifeFlakeWork);
+    pulseOfLifePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&pulseOfLifeFlakeAnimation, battleOrderingTable + 112, 12, pulseOfLifePacketPointer);
+    if (!battlePaused) {
+        if (task->frame < 25) {
+            task->y += 75;
+            task->stepZ += 128;
         }
-        local_8->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004AC157 ff7 func_004AC157 */
-void func_004AC157(void)
+/* WHAT IT DOES: Draws one of the sparks at the end of Pulse of Life.
+ * HOW: Plays the sprite at half speed, facing the camera, and ends the task after its last
+ *      frame. The spark is only moved when the sprite is not loaded, so it stays where it
+ *      starts.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004AC157 ff7 DrawPulseOfLifeSpark */
+void DrawPulseOfLifeSpark(void)
 {
-    S_004AC157_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_004AC157_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FC088 = func_00688985(1, D_00AE0770);
-    D_007FC08C = func_00688945(1, D_00AE0770);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1000, -256);
-    D_007FC094 = local_4i->f02 / 2;
-    D_00AE0768 = func_005D1F6B((S_005D1F6B_8 *)&D_007FC088, D_00BD27D8 + 112, 12, D_00AE0768);
-    if (!D_00DB2454) {
-        if (D_007FC088) {
-            local_4i->f02++;
-            if (local_4i->f02 / 2 >= D_007FC088->f00->f04) {
-                local_4i->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    pulseOfLifeSparkAnimation = GetSecondOfSet(1, pulseOfLifeDrawings);
+    pulseOfLifeSparkTexture = GetSpriteOfSet(1, pulseOfLifeDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1000, -256);
+    pulseOfLifeSparkFrame = task->frame / 2;
+    pulseOfLifePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&pulseOfLifeSparkAnimation, battleOrderingTable + 112, 12, pulseOfLifePacketPointer);
+    if (!battlePaused) {
+        if (pulseOfLifeSparkAnimation) {
+            task->frame++;
+            if (task->frame / 2 >= pulseOfLifeSparkAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         } else {
-            local_4i->f04 += local_4i->f0C;
-            local_4i->f06 += local_4i->f0E;
-            local_4i->f08 += local_4i->f10;
-            local_4i->f0C = local_4i->f0C * 0xc00 >> 12;
-            local_4i->f0E = (local_4i->f0E * 0xe00 >> 12) + 30;
-            local_4i->f10 = local_4i->f10 * 0xc00 >> 12;
+            task->x += task->stepX;
+            task->y += task->stepY;
+            task->z += task->stepZ;
+            task->stepX = task->stepX * 0xc00 >> 12;
+            task->stepY = (task->stepY * 0xe00 >> 12) + 30;
+            task->stepZ = task->stepZ * 0xc00 >> 12;
         }
     }
 }
 
-/* @draft 0x004AC2C4 ff7 func_004AC2C4 */
-void func_004AC2C4(void)
+/* WHAT IT DOES: Plays the two sounds of Pulse of Life.
+ * HOW: One in frame 5 and one in frame 56, where the task ends.
+ * Entry: the task slot of the running effect (currentEffectTask); its place is where the sounds
+ *        come from.
+ * Exit: nothing. */
+/* @implements 0x004AC2C4 ff7 PlayPulseOfLifeSounds */
+void PlayPulseOfLifeSounds(void)
 {
-    S_004AC2C4_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004AC2C4_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 == 5) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 4)), 21);
-        } else if (local_4i->f02 == 56) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 4)), 286);
-            local_4i->f00 = 0xffff;
+        if (task->frame == 5) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 21);
+        } else if (task->frame == 56) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 286);
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }

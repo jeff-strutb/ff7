@@ -1,553 +1,615 @@
 #include "game.h"
 
-/* @draft 0x00514FD0 ff7 func_00514FD0 */
-void func_00514FD0(void)
+/* WHAT IT DOES: Loads the drawings and the sounds of Phoenix's summon.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      Asks for the 9 drawings of the folder SUMMON/FENIC with keep kind 0: two rings of fire,
+ *      the shine, the rainbow, two flames and three small lights.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; phoenixDrawings remembers the set. */
+/* @implements 0x00514FD0 ff7 LoadPhoenixDrawings */
+void LoadPhoenixDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *drawingFilesRef;
 
-    if (D_0099F688 && !D_00B4BDC0) {
-        local_E4o = 9;
-        local_4i = (S_00428FFC_mC *)D_008905C8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SUMMON/FENIC", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B4BDC0, local_18e);
-        func_0073F54D(D_008905B8);
+    if (battleResources && !phoenixDrawings) {
+        fileCount = 9;
+        drawingFilesRef = phoenixDrawingFiles;
+        drawResources = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("SUMMON/FENIC", folderPath);
+        LoadDrawingSet((void *)fileCount, drawingFilesRef, options, (int *)&phoenixDrawings, (void *)drawResources);
+        LoadSoundSets(phoenixSounds);
     }
 }
 
-/* @draft 0x00515071 ff7 func_00515071 */
-int func_00515071(int arg0, int arg1)
+/* WHAT IT DOES: Starts the summon of Phoenix, Phoenix Flame.
+ * HOW: Remembers where the drawing packets go, loads the drawings when needed and starts the
+ *      scene. Only the pictures and the damage are led here, not the life the summon gives
+ *      back.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x00515071 ff7 StartPhoenixSummon */
+int StartPhoenixSummon(int targetMask, int actor)
 {
-    D_00B4BD58 = (S_0044246C_m50 *)func_00666D07();
-    func_00514FD0();
-    func_00515097(arg0, arg1);
+    phoenixPacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    LoadPhoenixDrawings();
+    StartPhoenixScene(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x00515097 ff7 func_00515097 */
-void func_00515097(int arg0, int arg1)
+/* WHAT IT DOES: Puts Phoenix's scene in place and starts its tasks.
+ * HOW: The scene stands 5000 before the middle of the targets, on the side of the acting actor,
+ *      and is turned round when the targets do not have the larger z. The turn is not set back
+ *      to 0 otherwise, so it stays as an earlier cast left it. One of two camera scripts is
+ *      taken at random. Bit 8 of the stage's hide flags is set until the end.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00515097 ff7 StartPhoenixScene */
+void StartPhoenixScene(int targetMask, int actor)
 {
-    int local_8a;
-    s16 local_4i;
+    int targetsCentre;
+    s16 centreZ;
 
-    func_005BFE39(D_00B4BD50 = arg0, (S_005BFE39_C *)(int)&local_8a);
-    if (local_4i > D_00BD2828[arg1].f16A) {
-        D_00B4BDE2 = local_4i - 0x1388;
+    GetTargetsCentre(phoenixTargetMask = targetMask, (PointWork *)&targetsCentre);
+    if (centreZ > battleActorStates[actor].z) {
+        phoenixSceneZ = centreZ - 0x1388;
     } else {
-        D_00B4BDEA = 0x800;
-        D_00B4BDE2 = local_4i + 0x1388;
+        phoenixSceneTurnY = 0x800;
+        phoenixSceneZ = centreZ + 0x1388;
     }
-    func_00662598((P_009E5084 *)D_00B4BDE8, (S_005D2B8F_C *)D_00B4BDC8);
+    PsxRotMatrixYXZ((EffectScratchVector *)phoenixSceneTurn, (PsxMatrix *)phoenixSceneMatrix);
     if (rand() & 0x100) {
-        func_00515168((int)D_00890690, (int)D_00B4BDC8, arg1);
+        StartPhoenixCamera((int)phoenixCameraScriptA, (int)phoenixSceneMatrix, actor);
     } else {
-        func_00515168((int)D_00890740, (int)D_00B4BDC8, arg1);
+        StartPhoenixCamera((int)phoenixCameraScriptB, (int)phoenixSceneMatrix, actor);
     }
-    func_005BEBC0((int)func_00516207);
-    D_00BEE214 |= 8;
+    StartEffectTask((int)RunPhoenixScene);
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x00515168 ff7 func_00515168 */
-void func_00515168(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera of the summon of Phoenix by a script.
+ * HOW: The number of the acting actor is kept in the texturePage of the task; the script uses
+ *      it where it names actor 0.
+ * Entry: the script, the matrix the places of the script are seen from, and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00515168 ff7 StartPhoenixCamera */
+void StartPhoenixCamera(int scriptArg, int sceneMatrix, int actor)
 {
-    S_00515168_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_00515168_m4 *)(func_005BEBC0((int)func_005151A8) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunPhoenixCamera)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = actor;
 }
 
-/* @draft 0x005151A8 ff7 func_005151A8 */
-void func_005151A8(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of the
+ *      summon of Phoenix.
+ * HOW: Eye and target each have a record with a command that runs for some frames. While one of
+ *      them has no frames left, words are read from the script; bit 0x40 of a command is for
+ *      the eye. 0 waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance
+ *      to the other point changes evenly, 4 goes there with a steady pull, 5 goes there with a
+ *      way of easing the script names, 6 hangs the point on an actor and a part of its body, 7
+ *      lets go of it, 8 sets the distance of the projection, 9 leaves the camera alone for some
+ *      frames; any other word ends the task. Then both points move on by a frame. The places
+ *      are carried through the matrix of the scene; a point that hangs on an actor is only
+ *      turned by it and then added to the actor's place. Without a matrix the places are used
+ *      as they are.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the eye and the target of the camera are set. */
+/* @implements 0x005151A8 ff7 RunPhoenixCamera */
+void RunPhoenixCamera(void)
 {
-    s16 local_12C;
-    int unused_128l[66];
-    S_005151A8_m20 *local_20f;
-    int unused_1Cc;
-    P_009E5084 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_005151A8_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 word;
+    int curUnused[66];
+    PsxShortVector *otherEnd;
+    int notUsed;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *thisWide;
+    int progress;
 
-    local_Ci = (S_005151A8_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_20f = (S_005151A8_m20 *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_20f + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00B4BD8A = 0;
-            D_00B4B482 = 0;
-            D_00B4BD94 = 0xffff;
-            D_00B4B48C = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)place + 8);
+    thisWide = (EffectScratchWork *)((int)otherEnd + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            phoenixCameraEyeFramesLeft = 0;
+            phoenixCameraTargetFramesLeft = 0;
+            phoenixCameraEyeActor = 0xffff;
+            phoenixCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00B4BD8A || !D_00B4B482) {
-            local_12C = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_12C & 0x40) {
-                D_00B4BD74 = (P_00B4BD74 *)&D_00B4BD88;
-                D_00B4BD78 = (P_00B4BD78 *)&D_00B4B480;
+        while (!phoenixCameraEyeFramesLeft || !phoenixCameraTargetFramesLeft) {
+            word = *cameraTask->script;
+            cameraTask->script++;
+            if (word & 0x40) {
+                phoenixMovingPoint = (PhoenixCameraPoint *)&phoenixCameraEyeCommand;
+                phoenixOtherPoint = (PhoenixCameraPoint *)&phoenixCameraTargetCommand;
             } else {
-                D_00B4BD74 = (P_00B4BD74 *)&D_00B4B480;
-                D_00B4BD78 = (P_00B4BD78 *)&D_00B4BD88;
+                phoenixMovingPoint = (PhoenixCameraPoint *)&phoenixCameraTargetCommand;
+                phoenixOtherPoint = (PhoenixCameraPoint *)&phoenixCameraEyeCommand;
             }
-            D_00B4BD74->f00 = local_12C & ~0xc0;
-            switch ((u32)D_00B4BD74->f00) {
+            phoenixMovingPoint->command = word & ~0xc0;
+            switch ((u32)phoenixMovingPoint->command) {
             case 0:
-                D_00B4BD74->f02 = func_005160EE((int *)((int)local_Ci + 12));
+                phoenixMovingPoint->framesLeft = ReadPhoenixCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00B4BD74->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B4BD74->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B4BD74->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                phoenixMovingPoint->x = *cameraTask->script;
+                cameraTask->script++;
+                phoenixMovingPoint->y = *cameraTask->script;
+                cameraTask->script++;
+                phoenixMovingPoint->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00B4BD74->f02 = func_005160EE((int *)((int)local_Ci + 12));
-                D_00B4BD74->f20 = (*local_Ci->f0C - D_00B4BD74->f10) / D_00B4BD74->f02;
-                local_Ci->f0C++;
-                D_00B4BD74->f22 = (*local_Ci->f0C - D_00B4BD74->f12) / D_00B4BD74->f02;
-                local_Ci->f0C++;
-                D_00B4BD74->f24 = (*local_Ci->f0C - D_00B4BD74->f14) / D_00B4BD74->f02;
-                local_Ci->f0C++;
+                phoenixMovingPoint->framesLeft = ReadPhoenixCameraFrames((int *)((int)cameraTask + 12));
+                phoenixMovingPoint->stepX = (*cameraTask->script - phoenixMovingPoint->x) / phoenixMovingPoint->framesLeft;
+                cameraTask->script++;
+                phoenixMovingPoint->stepY = (*cameraTask->script - phoenixMovingPoint->y) / phoenixMovingPoint->framesLeft;
+                cameraTask->script++;
+                phoenixMovingPoint->stepZ = (*cameraTask->script - phoenixMovingPoint->z) / phoenixMovingPoint->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00B4BD78->f10 - D_00B4BD74->f10;
-                local_18e->f02 = D_00B4BD78->f12 - D_00B4BD74->f12;
-                local_18e->f04 = D_00B4BD78->f14 - D_00B4BD74->f14;
-                D_00B4BD74->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00B4BD74 + 24) = *(Block8 *)((char *)D_00B4BD74 + 16);
-                D_00B4BD74->f02 = func_005160EE((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B4BD74->f20 = (local_18e->f00 - D_00B4BD74->f10) / D_00B4BD74->f02;
-                D_00B4BD74->f22 = (local_18e->f02 - D_00B4BD74->f12) / D_00B4BD74->f02;
-                D_00B4BD74->f24 = (local_18e->f04 - D_00B4BD74->f14) / D_00B4BD74->f02;
-                switch (D_00B4BD78->f00) {
+                place->x = phoenixOtherPoint->x - phoenixMovingPoint->x;
+                place->y = phoenixOtherPoint->y - phoenixMovingPoint->y;
+                place->z = phoenixOtherPoint->z - phoenixMovingPoint->z;
+                phoenixMovingPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)phoenixMovingPoint + 24) = *(Block8 *)((char *)phoenixMovingPoint + 16);
+                phoenixMovingPoint->framesLeft = ReadPhoenixCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script;
+                cameraTask->script++;
+                place->y = *cameraTask->script;
+                cameraTask->script++;
+                place->z = *cameraTask->script;
+                cameraTask->script++;
+                phoenixMovingPoint->stepX = (place->x - phoenixMovingPoint->x) / phoenixMovingPoint->framesLeft;
+                phoenixMovingPoint->stepY = (place->y - phoenixMovingPoint->y) / phoenixMovingPoint->framesLeft;
+                phoenixMovingPoint->stepZ = (place->z - phoenixMovingPoint->z) / phoenixMovingPoint->framesLeft;
+                switch (phoenixOtherPoint->command) {
                 case 2:
-                    local_20f->f00 = D_00B4BD78->f10 + D_00B4BD78->f20 * D_00B4BD78->f02;
-                    local_20f->f02 = D_00B4BD78->f12 + D_00B4BD78->f22 * D_00B4BD78->f02;
-                    local_20f->f04 = D_00B4BD78->f14 + D_00B4BD78->f24 * D_00B4BD78->f02;
+                    otherEnd->x = phoenixOtherPoint->x + phoenixOtherPoint->stepX * phoenixOtherPoint->framesLeft;
+                    otherEnd->y = phoenixOtherPoint->y + phoenixOtherPoint->stepY * phoenixOtherPoint->framesLeft;
+                    otherEnd->z = phoenixOtherPoint->z + phoenixOtherPoint->stepZ * phoenixOtherPoint->framesLeft;
                     break;
                 default:
-                    local_20f->f00 = D_00B4BD78->f10;
-                    local_20f->f02 = D_00B4BD78->f12;
-                    local_20f->f04 = D_00B4BD78->f14;
+                    otherEnd->x = phoenixOtherPoint->x;
+                    otherEnd->y = phoenixOtherPoint->y;
+                    otherEnd->z = phoenixOtherPoint->z;
                 }
-                local_18e->f00 -= local_20f->f00;
-                local_18e->f02 -= local_20f->f02;
-                local_18e->f04 -= local_20f->f04;
-                D_00B4BD74->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00B4BD74->f04) / D_00B4BD74->f02;
+                place->x -= otherEnd->x;
+                place->y -= otherEnd->y;
+                place->z -= otherEnd->z;
+                phoenixMovingPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - phoenixMovingPoint->progress) / phoenixMovingPoint->framesLeft;
                 break;
             case 4:
-                D_00B4BD74->f02 = func_005160EE((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00B4BD74->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00B4BD74->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00B4BD74->f14;
-                local_Ci->f0C++;
-                D_00B4BD74->f18 = (local_18e->f00 - D_00B4BD74->f20 * D_00B4BD74->f02) * 2 / (D_00B4BD74->f02 * D_00B4BD74->f02);
-                D_00B4BD74->f1A = (local_18e->f02 - D_00B4BD74->f22 * D_00B4BD74->f02) * 2 / (D_00B4BD74->f02 * D_00B4BD74->f02);
-                D_00B4BD74->f1C = (local_18e->f04 - D_00B4BD74->f24 * D_00B4BD74->f02) * 2 / (D_00B4BD74->f02 * D_00B4BD74->f02);
+                phoenixMovingPoint->framesLeft = ReadPhoenixCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script - phoenixMovingPoint->x;
+                cameraTask->script++;
+                place->y = *cameraTask->script - phoenixMovingPoint->y;
+                cameraTask->script++;
+                place->z = *cameraTask->script - phoenixMovingPoint->z;
+                cameraTask->script++;
+                phoenixMovingPoint->baseX = (place->x - phoenixMovingPoint->stepX * phoenixMovingPoint->framesLeft) * 2 / (phoenixMovingPoint->framesLeft * phoenixMovingPoint->framesLeft);
+                phoenixMovingPoint->baseY = (place->y - phoenixMovingPoint->stepY * phoenixMovingPoint->framesLeft) * 2 / (phoenixMovingPoint->framesLeft * phoenixMovingPoint->framesLeft);
+                phoenixMovingPoint->baseZ = (place->z - phoenixMovingPoint->stepZ * phoenixMovingPoint->framesLeft) * 2 / (phoenixMovingPoint->framesLeft * phoenixMovingPoint->framesLeft);
                 break;
             case 5:
-                D_00B4BD74->f02 = func_005160EE((int *)((int)local_Ci + 12));
-                D_00B4BD74->f28 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00B4BD74->f04 = 0;
-                D_00B4BD74->f08 = 0x1000 / D_00B4BD74->f02;
-                D_00B4BD74->f18 = D_00B4BD74->f10;
-                D_00B4BD74->f1A = D_00B4BD74->f12;
-                D_00B4BD74->f1C = D_00B4BD74->f14;
-                D_00B4BD74->f20 = *local_Ci->f0C - D_00B4BD74->f10;
-                local_Ci->f0C++;
-                D_00B4BD74->f22 = *local_Ci->f0C - D_00B4BD74->f12;
-                local_Ci->f0C++;
-                D_00B4BD74->f24 = *local_Ci->f0C - D_00B4BD74->f14;
-                local_Ci->f0C++;
+                phoenixMovingPoint->framesLeft = ReadPhoenixCameraFrames((int *)((int)cameraTask + 12));
+                phoenixMovingPoint->easeWay = *cameraTask->script;
+                cameraTask->script++;
+                phoenixMovingPoint->progress = 0;
+                phoenixMovingPoint->progressStep = 0x1000 / phoenixMovingPoint->framesLeft;
+                phoenixMovingPoint->baseX = phoenixMovingPoint->x;
+                phoenixMovingPoint->baseY = phoenixMovingPoint->y;
+                phoenixMovingPoint->baseZ = phoenixMovingPoint->z;
+                phoenixMovingPoint->stepX = *cameraTask->script - phoenixMovingPoint->x;
+                cameraTask->script++;
+                phoenixMovingPoint->stepY = *cameraTask->script - phoenixMovingPoint->y;
+                cameraTask->script++;
+                phoenixMovingPoint->stepZ = *cameraTask->script - phoenixMovingPoint->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00B4BD74->f0C = *local_Ci->f0C++)) {
-                    D_00B4BD74->f0C = local_Ci->f14;
+                if (!(phoenixMovingPoint->actor = *cameraTask->script++)) {
+                    phoenixMovingPoint->actor = cameraTask->actorOrPage;
                 }
-                D_00B4BD74->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                phoenixMovingPoint->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00B4BD74->f0C = 0xffff;
+                phoenixMovingPoint->actor = 0xffff;
                 break;
             case 9:
-                D_00B4BD74->f02 = func_005160EE((int *)((int)local_Ci + 12));
+                phoenixMovingPoint->framesLeft = ReadPhoenixCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 8:
-                D_00BF762C = *local_Ci->f0C;
-                local_Ci->f0C++;
+                battleViewDistance = *cameraTask->script;
+                cameraTask->script++;
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00B4BD74 = (P_00B4BD74 *)&D_00B4BD88;
-        D_00B4BD78 = (P_00B4BD78 *)&D_00B4B480;
-        for (local_14c = 0; local_14c < 2; local_14c++) {
-            switch ((u32)D_00B4BD74->f00) {
+        phoenixMovingPoint = (PhoenixCameraPoint *)&phoenixCameraEyeCommand;
+        phoenixOtherPoint = (PhoenixCameraPoint *)&phoenixCameraTargetCommand;
+        for (side = 0; side < 2; side++) {
+            switch ((u32)phoenixMovingPoint->command) {
             case 0:
                 break;
             case 4:
-                D_00B4BD74->f20 += D_00B4BD74->f18;
-                D_00B4BD74->f22 += D_00B4BD74->f1A;
-                D_00B4BD74->f24 += D_00B4BD74->f1C;
+                phoenixMovingPoint->stepX += phoenixMovingPoint->baseX;
+                phoenixMovingPoint->stepY += phoenixMovingPoint->baseY;
+                phoenixMovingPoint->stepZ += phoenixMovingPoint->baseZ;
             case 2:
-                D_00B4BD74->f10 += D_00B4BD74->f20;
-                D_00B4BD74->f12 += D_00B4BD74->f22;
-                D_00B4BD74->f14 += D_00B4BD74->f24;
+                phoenixMovingPoint->x += phoenixMovingPoint->stepX;
+                phoenixMovingPoint->y += phoenixMovingPoint->stepY;
+                phoenixMovingPoint->z += phoenixMovingPoint->stepZ;
                 break;
             case 3:
-                D_00B4BD74->f18 += D_00B4BD74->f20;
-                D_00B4BD74->f1A += D_00B4BD74->f22;
-                D_00B4BD74->f1C += D_00B4BD74->f24;
-                D_00B4BD74->f04 += D_00B4BD74->f08;
-                local_8h->f00 = D_00B4BD78->f10 - D_00B4BD74->f18;
-                local_8h->f04 = D_00B4BD78->f12 - D_00B4BD74->f1A;
-                local_8h->f08 = D_00B4BD78->f14 - D_00B4BD74->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00B4BD74->f10 = D_00B4BD78->f10 - (local_18e->f00 * D_00B4BD74->f04 >> 12);
-                D_00B4BD74->f12 = D_00B4BD78->f12 - (local_18e->f02 * D_00B4BD74->f04 >> 12);
-                D_00B4BD74->f14 = D_00B4BD78->f14 - (local_18e->f04 * D_00B4BD74->f04 >> 12);
+                phoenixMovingPoint->baseX += phoenixMovingPoint->stepX;
+                phoenixMovingPoint->baseY += phoenixMovingPoint->stepY;
+                phoenixMovingPoint->baseZ += phoenixMovingPoint->stepZ;
+                phoenixMovingPoint->progress += phoenixMovingPoint->progressStep;
+                thisWide->x = phoenixOtherPoint->x - phoenixMovingPoint->baseX;
+                thisWide->y = phoenixOtherPoint->y - phoenixMovingPoint->baseY;
+                thisWide->z = phoenixOtherPoint->z - phoenixMovingPoint->baseZ;
+                PsxVectorNormalS(thisWide, place);
+                phoenixMovingPoint->x = phoenixOtherPoint->x - (place->x * phoenixMovingPoint->progress >> 12);
+                phoenixMovingPoint->y = phoenixOtherPoint->y - (place->y * phoenixMovingPoint->progress >> 12);
+                phoenixMovingPoint->z = phoenixOtherPoint->z - (place->z * phoenixMovingPoint->progress >> 12);
                 break;
             case 5:
-                D_00B4BD74->f04 += D_00B4BD74->f08;
-                local_4i = D_00B4BD74->f04;
-                local_4i = func_00516128(local_4i, D_00B4BD74->f28);
-                D_00B4BD74->f10 = D_00B4BD74->f18 + (D_00B4BD74->f20 * local_4i >> 12);
-                D_00B4BD74->f12 = D_00B4BD74->f1A + (D_00B4BD74->f22 * local_4i >> 12);
-                D_00B4BD74->f14 = D_00B4BD74->f1C + (D_00B4BD74->f24 * local_4i >> 12);
+                phoenixMovingPoint->progress += phoenixMovingPoint->progressStep;
+                progress = phoenixMovingPoint->progress;
+                progress = EasePhoenixCameraWay(progress, phoenixMovingPoint->easeWay);
+                phoenixMovingPoint->x = phoenixMovingPoint->baseX + (phoenixMovingPoint->stepX * progress >> 12);
+                phoenixMovingPoint->y = phoenixMovingPoint->baseY + (phoenixMovingPoint->stepY * progress >> 12);
+                phoenixMovingPoint->z = phoenixMovingPoint->baseZ + (phoenixMovingPoint->stepZ * progress >> 12);
             }
-            D_00B4BD74->f02--;
-            D_00B4BD74 = (P_00B4BD74 *)&D_00B4B480;
-            D_00B4BD78 = (P_00B4BD78 *)&D_00B4BD88;
+            phoenixMovingPoint->framesLeft--;
+            phoenixMovingPoint = (PhoenixCameraPoint *)&phoenixCameraTargetCommand;
+            phoenixOtherPoint = (PhoenixCameraPoint *)&phoenixCameraEyeCommand;
         }
     }
-    if (local_Ci->f10) {
-        if (D_00B4BD88 != 9) {
-            func_00663133(local_Ci->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-            if (D_00B4BD94 == -1) {
-                func_0066298C((P_009E5084 *)&D_00B4BD98, local_8h, (int *)(int)&local_10a);
-                D_00BE3808 = local_8h->f00;
-                D_00BE380A = local_8h->f04;
-                D_00BE380C = local_8h->f08;
+    if (cameraTask->parentMatrix) {
+        if (phoenixCameraEyeCommand != 9) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (phoenixCameraEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&phoenixCameraEyePlaceXY, thisWide, &projectionFlags);
+                cameraEyeX = thisWide->x;
+                cameraEyeY = thisWide->y;
+                cameraEyeZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00B4BD98, local_8h);
-                if (D_00B4BD96 != -1) {
-                    func_005D2D70(D_00B4BD94, D_00B4BD96, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&phoenixCameraEyePlaceXY, thisWide);
+                if (phoenixCameraEyeBone != -1) {
+                    GetActorBonePosition(phoenixCameraEyeActor, phoenixCameraEyeBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00B4BD94].f166;
-                    local_18e->f02 = D_00BD2828[D_00B4BD94].f168;
-                    local_18e->f04 = D_00BD2828[D_00B4BD94].f16A;
+                    place->x = battleActorStates[phoenixCameraEyeActor].x;
+                    place->y = battleActorStates[phoenixCameraEyeActor].y;
+                    place->z = battleActorStates[phoenixCameraEyeActor].z;
                 }
-                D_00BE3808 = local_8h->f00 + local_18e->f00;
-                D_00BE380A = local_8h->f04 + local_18e->f02;
-                D_00BE380C = local_8h->f08 + local_18e->f04;
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                cameraEyeX = thisWide->x + place->x;
+                cameraEyeY = thisWide->y + place->y;
+                cameraEyeZ = thisWide->z + place->z;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
             }
         }
-        if (D_00B4B480 != 9) {
-            if (D_00B4B48C == -1) {
-                func_0066298C((P_009E5084 *)&D_00B4B490, local_8h, (int *)(int)&local_10a);
-                D_00BEC850 = local_8h->f00;
-                D_00BEC852 = local_8h->f04;
-                D_00BEC854 = local_8h->f08;
+        if (phoenixCameraTargetCommand != 9) {
+            if (phoenixCameraTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&phoenixCameraTargetPlaceXY, thisWide, &projectionFlags);
+                cameraTargetX = thisWide->x;
+                cameraTargetY = thisWide->y;
+                cameraTargetZ = thisWide->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00B4B490, local_8h);
-                if (D_00B4B48E != -1) {
-                    func_005D2D70(D_00B4B48C, D_00B4B48E, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&phoenixCameraTargetPlaceXY, thisWide);
+                if (phoenixCameraTargetBone != -1) {
+                    GetActorBonePosition(phoenixCameraTargetActor, phoenixCameraTargetBone, (PointWork *)place);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00B4B48C].f166;
-                    local_18e->f02 = D_00BD2828[D_00B4B48C].f168;
-                    local_18e->f04 = D_00BD2828[D_00B4B48C].f16A;
+                    place->x = battleActorStates[phoenixCameraTargetActor].x;
+                    place->y = battleActorStates[phoenixCameraTargetActor].y;
+                    place->z = battleActorStates[phoenixCameraTargetActor].z;
                 }
-                D_00BEC850 = local_8h->f00 + local_18e->f00;
-                D_00BEC852 = local_8h->f04 + local_18e->f02;
-                D_00BEC854 = local_8h->f08 + local_18e->f04;
+                cameraTargetX = thisWide->x + place->x;
+                cameraTargetY = thisWide->y + place->y;
+                cameraTargetZ = thisWide->z + place->z;
             }
         }
     } else {
-        if (D_00B4BD88 != 9) {
-            *(int *)&D_00BE3808 = D_00B4BD98;
-            *(int *)&D_00BE380C = D_00B4BD9C;
+        if (phoenixCameraEyeCommand != 9) {
+            *(int *)&cameraEyeX = phoenixCameraEyePlaceXY;
+            *(int *)&cameraEyeZ = phoenixCameraEyePlaceZ;
         }
-        if (D_00B4B480 != 9) {
-            *(int *)&D_00BEC850 = D_00B4B490;
-            *(int *)&D_00BEC854 = D_00B4B494;
+        if (phoenixCameraTargetCommand != 9) {
+            *(int *)&cameraTargetX = phoenixCameraTargetPlaceXY;
+            *(int *)&cameraTargetZ = phoenixCameraTargetPlaceZ;
         }
     }
 }
 
-/* @draft 0x005160EE ff7 func_005160EE */
-s16 func_005160EE(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table, counted from 1, that an effect can
+ *      fill; nothing fills it in this one.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x005160EE ff7 ReadPhoenixCameraFrames */
+s16 ReadPhoenixCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00B44466[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = phoenixCameraFrameTable[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x00516128 ff7 func_00516128 */
-int func_00516128(int arg0, int arg1)
+/* WHAT IT DOES: Bends an even share of a way so that the camera starts or ends slowly.
+ * HOW: The high byte of the way says how often a quarter of a sine is put on the share; a
+ *      negative way turns it round, so that the start is slow. The low byte says how much of
+ *      the bent share is mixed with the even one.
+ * Entry: the share, 0 to 0x1000, and the way.
+ * Exit: the bent share. */
+/* @implements 0x00516128 ff7 EasePhoenixCameraWay */
+int EasePhoenixCameraWay(int share, int way)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int plainShare;
+    int weight;
+    int i;
 
-    local_Cb = arg0;
-    if (arg1 > 0) {
-        local_8 = arg1 >> 8;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    plainShare = share;
+    if (way > 0) {
+        weight = way >> 8;
+        for (i = 0; i < weight; i++) {
+            share = PsxSin(share / 4);
         }
     } else {
-        arg1 = -arg1;
-        local_8 = arg1 >> 8;
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+        way = -way;
+        weight = way >> 8;
+        share = 0x1000 - share;
+        for (i = 0; i < weight; i++) {
+            share = PsxSin(share / 4);
         }
-        arg0 = 0x1000 - arg0;
+        share = 0x1000 - share;
     }
-    local_8 = (arg1 & 0xff) + 1;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    weight = (way & 0xff) + 1;
+    share = share * weight + plainShare * (256 - weight) >> 8;
+    return share;
 }
 
-/* @draft 0x00516207 ff7 func_00516207 */
-void func_00516207(void)
+/* WHAT IT DOES: Leads the whole summon of Phoenix from the falling light to the damage.
+ * HOW: Works out the matrix of the scene as the camera sees it, then starts the parts by the
+ *      frame. 0 takes the picture of the ground and builds the ground that ripples. 10 drops
+ *      the ball of light with sound. 55 is the ring of fire with sound, 74 asks for the
+ *      creature. 75 lets lights and beams rise, raises Phoenix and sets the shine behind it.
+ *      From 95 for 15 frames the camera hangs on a part of Phoenix. 120 lets 100 lights burst
+ *      from it, 130 shows the rainbow. 150 is the stream of flames with rays, flying lights and
+ *      sound. 213 sends the creature away and 215 hits the targets, gives back the picture and
+ *      the sounds and ends it. The random values have a fixed value beside them behind a test
+ *      for 0 that never holds; the same is true of the first part, which would slide the
+ *      picture of the ground over the screen.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00516207 ff7 RunPhoenixScene */
+void RunPhoenixScene(void)
 {
-    int local_40j;
-    int local_3Cn;
-    int local_38g;
-    int local_34i;
-    int local_30f;
-    int local_2Cj;
-    int local_28;
-    int local_24e;
-    int local_20b;
-    int local_1Cf;
-    int local_18p;
-    S_00516207_m14 *local_14a;
-    int local_10n;
-    S_004FAA1C_m14 *local_Cj;
-    S_00516207_m8 *local_8h;
-    int local_4i;
+    int speedRandomVar;
+    int turnRandom;
+    int curSparkSize;
+    int height;
+    int paletteKept;
+    int top;
+    int testLeft;
+    int testRow;
+    int textureColumn;
+    int testColour;
+    int widthKept;
+    MovingEffectTask *part;
+    int thisI;
+    ImpactRecord *messageHere;
+    EffectTask *sceneTask;
+    int phaseFrame;
 
-    local_8h = (S_00516207_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B4BDB4 & 1)) {
-        D_00B4BDB4 |= 1;
-        D_00B4BD84 = (P_00B4BD84 *)func_00660AC0(0);
+    sceneTask = &effectTasks[currentEffectTask];
+    if (!(phoenixSceneWorkReady & 1)) {
+        phoenixSceneWorkReady |= 1;
+        phoenixSceneWork = GetScratchpad(0);
     }
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00B4BDC8, (S_00660E0B_8 *)D_00B44448);
-    if (D_00DB2454) {
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, phoenixSceneMatrix, (PsxMatrixNode *)phoenixViewMatrix);
+    if (battlePaused) {
         return;
     }
     if (0) {
-        local_28 = D_00B4BE48 % 512;
-        D_00B4BE48++;
-        local_2Cj = 100;
-        local_18p = 256;
-        local_34i = 256;
-        local_20b = 0;
-        local_24e = 0;
-        local_30f = 0;
-        local_1Cf = -1;
-        if (func_00429924(D_008908D8)) {
-            func_00669D29(local_28, local_2Cj, local_18p, local_34i, local_20b, local_24e, local_30f, 0x3f800000, local_1Cf, 0, func_00429924(D_008908D8));
+        testLeft = phoenixTestScroll % 512;
+        phoenixTestScroll++;
+        top = 100;
+        widthKept = 256;
+        height = 256;
+        textureColumn = 0;
+        testRow = 0;
+        paletteKept = 0;
+        testColour = -1;
+        if (GetEffectTexture(phoenixGroundPicture)) {
+            AddFlatTexturedRect(testLeft, top, widthKept, height, textureColumn, testRow, paletteKept, 0x3f800000, testColour, 0, GetEffectTexture(phoenixGroundPicture));
         }
     }
-    local_4i = local_8h->f02;
-    if (local_4i < 10) {
-        if (!local_4i) {
-            D_00890940 = D_0099C3FC;
-            D_00890942 = D_0099C400;
-            D_00B4BE42 = func_006615D2() * 24;
-            func_00518267((S_00518267_8 *)D_00B4BE40, (S_00518267_C *)&D_00890940);
-            func_005184E1();
+    phaseFrame = sceneTask->frame;
+    if (phaseFrame < 10) {
+        if (!phaseFrame) {
+            phoenixPictureLeft = battleViewX;
+            phoenixPictureTop = battleViewY;
+            phoenixPictureEyeHeight = PsxReadGeomScreen() * 24;
+            TakePhoenixGroundPicture((PsxShortVector *)phoenixPictureEye, (PsxShortVector *)&phoenixPictureLeft);
+            BuildPhoenixGround();
         }
     } else {
-        local_4i -= 10;
-        if (local_4i < 45) {
-            if (!local_4i) {
-                local_14a = (S_00516207_m14 *)(func_005BEBC0((int)func_00516A3F) * 32 + (int)&D_00BECDC8[0].f00);
-                local_14a->f04 = 0;
-                local_14a->f06 = 0xf3cb;
-                local_14a->f08 = 0;
-                local_14a->f0C = 0;
-                local_14a->f0E = 156;
-                local_14a->f10 = 0;
-                local_14a->f14 = 0x1000;
-                func_005BEBC0((int)func_00518863);
+        phaseFrame -= 10;
+        if (phaseFrame < 45) {
+            if (!phaseFrame) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunPhoenixFallingLight)];
+                part->x = 0;
+                part->y = 0xf3cb;
+                part->z = 0;
+                part->stepX = 0;
+                part->stepY = 156;
+                part->stepZ = 0;
+                part->valueC = 0x1000;
+                StartEffectTask((int)RunPhoenixGround);
             }
-            if (!local_4i) {
-                func_005BFF63(34, 64, 0);
+            if (!phaseFrame) {
+                PlayEffectSound(34, 64, 0);
             }
         } else {
-            local_4i -= 45;
-            if (local_4i < 20) {
-                if (!local_4i) {
-                    func_005BFF63(34, 64, 1);
+            phaseFrame -= 45;
+            if (phaseFrame < 20) {
+                if (!phaseFrame) {
+                    PlayEffectSound(34, 64, 1);
                 }
-                if (!local_4i) {
-                    local_14a = (S_00516207_m14 *)(func_005BEBC0((int)func_00516D83) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_14a->f04 = 0;
-                    local_14a->f06 = 0;
-                    local_14a->f08 = 0;
+                if (!phaseFrame) {
+                    part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunPhoenixFireRing)];
+                    part->x = 0;
+                    part->y = 0;
+                    part->z = 0;
                 }
-                if (local_4i == 19) {
-                    local_Cj = func_005BFA10(1);
-                    local_Cj->f04 = D_00B4BDDA;
-                    local_Cj->f06 = 0xfc18;
-                    local_Cj->f08 = D_00B4BDE2;
-                    local_Cj->f10 = D_00B4BDEA ^ 0x800;
+                if (phaseFrame == 19) {
+                    messageHere = NewEffectMessage(1);
+                    messageHere->x = phoenixSceneX;
+                    messageHere->y = 0xfc18;
+                    messageHere->z = phoenixSceneZ;
+                    messageHere->angle = phoenixSceneTurnY ^ 0x800;
                 }
             } else {
-                local_4i -= 20;
-                if (local_4i < 20) {
-                    if (!local_4i) {
-                        local_14a = (S_00516207_m14 *)(func_005BEBC0((int)func_0051702E) * 32 + (int)&D_00BECDC8[0].f00);
-                        local_14a = (S_00516207_m14 *)(func_005BEBC0((int)func_0051728A) * 32 + (int)&D_00BECDC8[0].f00);
-                        func_005BEBC0((int)func_00518A6F);
-                        func_005BEBC0((int)func_00518B77);
+                phaseFrame -= 20;
+                if (phaseFrame < 20) {
+                    if (!phaseFrame) {
+                        part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartPhoenixRisingLights)];
+                        part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartPhoenixBeams)];
+                        StartEffectTask((int)RaisePhoenix);
+                        StartEffectTask((int)DrawPhoenixShine);
                     }
                 } else {
-                    local_4i -= 20;
-                    if (local_4i < 25) {
-                        if (local_4i < 15) {
-                            func_005D29A0((S_005D29A0_8 *)D_00BEE1E0, (S_00663133_8 *)D_00BD7C68, (S_00663133_8 *)((int)D_00B4BD84 + 24));
-                            func_00663133((S_00663133_8 *)D_00B4BDC8);
-                            func_006631C7((S_00660E0B_8 *)((int)D_00B4BD84 + 24));
-                            func_0066298C((P_009E5084 *)D_00890948, (P_00A21A58 *)((int)D_00B4BD84 + 8), (int *)((int)D_00B4BD84 + 56));
-                            D_00BEC850 = D_00B4BD84->f08;
-                            D_00BEC852 = D_00B4BD84->f0C;
-                            D_00BEC854 = D_00B4BD84->f10;
-                            func_0066298C((P_009E5084 *)D_00890950, (P_00A21A58 *)((int)D_00B4BD84 + 8), (int *)((int)D_00B4BD84 + 56));
-                            D_00BE3808 = D_00B4BD84->f08;
-                            D_00BE380A = D_00B4BD84->f0C;
-                            D_00BE380C = D_00B4BD84->f10;
+                    phaseFrame -= 20;
+                    if (phaseFrame < 25) {
+                        if (phaseFrame < 15) {
+                            MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)phoenixCameraPartMatrix, (PsxTurnMatrix *)((int)phoenixSceneWork + 24));
+                            PsxSetRotMatrix((PsxTurnMatrix *)phoenixSceneMatrix);
+                            PsxSetTransMatrix((PsxMatrixNode *)((int)phoenixSceneWork + 24));
+                            PsxRotTrans((EffectScratchVector *)phoenixCloseTarget, (EffectScratchWork *)((int)phoenixSceneWork + 8), (int *)((int)phoenixSceneWork + 56));
+                            cameraTargetX = phoenixSceneWork->corner1X;
+                            cameraTargetY = phoenixSceneWork->corner1Z;
+                            cameraTargetZ = phoenixSceneWork->corner2X;
+                            PsxRotTrans((EffectScratchVector *)phoenixCloseEye, (EffectScratchWork *)((int)phoenixSceneWork + 8), (int *)((int)phoenixSceneWork + 56));
+                            cameraEyeX = phoenixSceneWork->corner1X;
+                            cameraEyeY = phoenixSceneWork->corner1Z;
+                            cameraEyeZ = phoenixSceneWork->corner2X;
                         }
                     } else {
-                        local_4i -= 25;
-                        if (local_4i < 10) {
-                            if (!local_4i) {
-                                local_14a = (S_00516207_m14 *)(func_005BEBC0((int)func_00518D9D) * 32 + (int)&D_00BECDC8[0].f00);
-                                for (local_10n = 0; local_10n < 100; local_10n++) {
-                                    D_00890688[local_10n].f00 = 0;
-                                    D_00890688[local_10n].f02 = 0xf830;
-                                    D_00890688[local_10n].f04 = 0;
+                        phaseFrame -= 25;
+                        if (phaseFrame < 10) {
+                            if (!phaseFrame) {
+                                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunPhoenixBurst)];
+                                for (thisI = 0; thisI < 100; thisI++) {
+                                    phoenixBurstLights[thisI].x = 0;
+                                    phoenixBurstLights[thisI].y = 0xf830;
+                                    phoenixBurstLights[thisI].z = 0;
                                     if (0) {
-                                        local_38g = 0x600;
+                                        curSparkSize = 0x600;
                                     } else {
-                                        local_38g = rand() % 0x400 + 512;
+                                        curSparkSize = rand() % 0x400 + 512;
                                     }
-                                    D_00890688[local_10n].f10 = local_38g;
-                                    D_00B4BD84->f00 = rand() & 0x1ff;
-                                    D_00B4BD84->f02 = 0;
+                                    phoenixBurstLights[thisI].size = curSparkSize;
+                                    phoenixSceneWork->corner0X = rand() & 0x1ff;
+                                    phoenixSceneWork->corner0Y = 0;
                                     if (0) {
-                                        local_3Cn = 0x1000;
+                                        turnRandom = 0x1000;
                                     } else {
-                                        local_3Cn = rand() % 0x1000;
+                                        turnRandom = rand() % 0x1000;
                                     }
-                                    D_00B4BD84->f04 = local_3Cn;
-                                    func_00662598((P_009E5084 *)D_00B4BD84, (S_005D2B8F_C *)((int)D_00B4BD84 + 24));
-                                    D_00B4BD84->f00 = 0;
+                                    phoenixSceneWork->corner0Z = turnRandom;
+                                    PsxRotMatrixYXZ((EffectScratchVector *)phoenixSceneWork, (PsxMatrix *)((int)phoenixSceneWork + 24));
+                                    phoenixSceneWork->corner0X = 0;
                                     if (0) {
-                                        local_40j = 500;
+                                        speedRandomVar = 500;
                                     } else {
-                                        local_40j = rand() % 200 + 300;
+                                        speedRandomVar = rand() % 200 + 300;
                                     }
-                                    D_00B4BD84->f02 = -local_40j;
-                                    D_00B4BD84->f04 = 0;
-                                    func_006617FF((S_005D2B8F_C *)((int)D_00B4BD84 + 24), (P_009E5084 *)D_00B4BD84, (P_00BADF18 *)((int)D_00890688 + local_10n * 20 + 8));
+                                    phoenixSceneWork->corner0Y = -speedRandomVar;
+                                    phoenixSceneWork->corner0Z = 0;
+                                    PsxApplyMatrixSV((PsxMatrix *)((int)phoenixSceneWork + 24), (EffectScratchVector *)phoenixSceneWork, (PointWork *)((int)phoenixBurstLights + thisI * 20 + 8));
                                 }
                             }
                         } else {
-                            local_4i -= 10;
-                            if (local_4i < 20) {
-                                if (!local_4i) {
-                                    local_14a = (S_00516207_m14 *)(func_005BEBC0((int)func_00517745) * 32 + (int)&D_00BECDC8[0].f00);
-                                    local_14a->f04 = 0;
-                                    local_14a->f06 = 0xf448;
-                                    local_14a->f08 = 0;
+                            phaseFrame -= 10;
+                            if (phaseFrame < 20) {
+                                if (!phaseFrame) {
+                                    part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunPhoenixRainbow)];
+                                    part->x = 0;
+                                    part->y = 0xf448;
+                                    part->z = 0;
                                 }
                             } else {
-                                local_4i -= 20;
-                                if (local_4i < 20) {
-                                    if (!local_4i) {
-                                        func_005BFF63(34, 64, 2);
+                                phaseFrame -= 20;
+                                if (phaseFrame < 20) {
+                                    if (!phaseFrame) {
+                                        PlayEffectSound(34, 64, 2);
                                     }
-                                    if (!local_4i) {
-                                        local_14a = (S_00516207_m14 *)(func_005BEBC0((int)func_00517BEA) * 32 + (int)&D_00BECDC8[0].f00);
-                                        local_14a->f04 = 0;
-                                        local_14a->f06 = 0xf448;
-                                        local_14a->f08 = 0xfc18;
-                                        local_14a = (S_00516207_m14 *)(func_005BEBC0((int)func_00517869) * 32 + (int)&D_00BECDC8[0].f00);
-                                        local_14a->f04 = 0;
-                                        local_14a->f06 = 0xf448;
-                                        local_14a->f08 = 0x36b0;
-                                        local_14a->f0C = 0;
-                                        local_14a->f0E = 0xf448;
-                                        local_14a->f10 = 0xe4a8;
-                                        local_14a = (S_00516207_m14 *)(func_005BEBC0((int)func_00517F76) * 32 + (int)&D_00BECDC8[0].f00);
+                                    if (!phaseFrame) {
+                                        part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartPhoenixRays)];
+                                        part->x = 0;
+                                        part->y = 0xf448;
+                                        part->z = 0xfc18;
+                                        part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunPhoenixFlameStream)];
+                                        part->x = 0;
+                                        part->y = 0xf448;
+                                        part->z = 0x36b0;
+                                        part->stepX = 0;
+                                        part->stepY = 0xf448;
+                                        part->stepZ = 0xe4a8;
+                                        part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartPhoenixFlyingLights)];
                                     }
                                 } else {
-                                    local_4i -= 20;
-                                    if (local_4i < 45) {
-                                        if (local_4i == 43) {
-                                            local_Cj = func_005BFA10(2);
+                                    phaseFrame -= 20;
+                                    if (phaseFrame < 45) {
+                                        if (phaseFrame == 43) {
+                                            messageHere = NewEffectMessage(2);
                                         }
                                     } else {
-                                        for (local_10n = 0; local_10n < 10; local_10n++) {
-                                            if (D_00B4BD50 & 1 << local_10n) {
-                                                func_005C00C8(local_10n);
+                                        for (thisI = 0; thisI < 10; thisI++) {
+                                            if (phoenixTargetMask & 1 << thisI) {
+                                                ShowTargetHit(thisI);
                                             }
                                         }
-                                        D_00BEE214 = 0;
-                                        local_8h->f00 = 0xffff;
-                                        if (D_008908D8 >= 0) {
-                                            func_00429868(D_008908D8);
-                                            D_008908D8 = -1;
+                                        stageHideFlags = 0;
+                                        sceneTask->state = 0xffff;
+                                        if (phoenixGroundPicture >= 0) {
+                                            ReleaseEffectTexture(phoenixGroundPicture);
+                                            phoenixGroundPicture = -1;
                                         }
-                                        func_0073BF7B(497, 15);
-                                        func_0073BF7B(498, 15);
-                                        func_0073BF7B(499, 15);
-                                        func_0073BF7B(500, 15);
-                                        func_0073BF7B(501, 15);
-                                        func_0073BF7B(502, 15);
-                                        func_0073BF7B(503, 15);
-                                        func_0073BF7B(504, 15);
-                                        func_0073BF7B(505, 15);
+                                        UnloadSoundEffect(497, 15);
+                                        UnloadSoundEffect(498, 15);
+                                        UnloadSoundEffect(499, 15);
+                                        UnloadSoundEffect(500, 15);
+                                        UnloadSoundEffect(501, 15);
+                                        UnloadSoundEffect(502, 15);
+                                        UnloadSoundEffect(503, 15);
+                                        UnloadSoundEffect(504, 15);
+                                        UnloadSoundEffect(505, 15);
                                     }
                                 }
                             }
@@ -557,920 +619,1040 @@ void func_00516207(void)
             }
         }
     }
-    local_8h->f02++;
+    sceneTask->frame++;
 }
 
-/* @draft 0x00516A3F ff7 func_00516A3F */
-void func_00516A3F(void)
+/* WHAT IT DOES: Lets the ball of light fall to the ground.
+ * HOW: Draws it and moves it down 156 a frame for 20 frames. On the way it leaves sparks near
+ *      its place: the frame number times 192, in one byte, decides whether there is one this
+ *      frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00516A3F ff7 RunPhoenixFallingLight */
+void RunPhoenixFallingLight(void)
 {
-    S_00516A3F_mC *local_Cb;
-    int local_8;
-    S_00516A3F_m4 *local_4i;
+    ShownEffectTask *spark;
+    int sparkBudget;
+    EffectTask *light;
 
-    local_4i = (S_00516A3F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00890800 = func_00688985(6, D_00B4BDC0);
-    D_00890804 = func_00688945(6, D_00B4BDC0);
-    func_00516BD4((P_009E5084 *)((int)local_4i + 4), 0x400, 0);
-    D_00B4BD58 = func_005D1F6B((S_005D1F6B_8 *)&D_00890800, D_00BD27D8 + 112, 12, D_00B4BD58);
-    if (!D_00DB2454) {
-        local_8 = (u8)(local_4i->f02 * 192) + 192;
-        while (local_8 >= 256) {
-            local_Cb = (S_00516A3F_mC *)(func_005BEBC0((int)func_00516CAF) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = local_4i->f04 + rand() % 400 + (-200);
-            local_Cb->f06 = local_4i->f06 + rand() % 400 + (-200);
-            local_Cb->f08 = local_4i->f08 + rand() % 400 + (-200);
-            local_Cb->f14 = 0x1000;
-            local_8 -= 256;
+    light = &effectTasks[currentEffectTask];
+    phoenixFallingLightCuts = GetSecondOfSet(6, phoenixDrawings);
+    phoenixFallingLightPicture = GetSpriteOfSet(6, phoenixDrawings);
+    SetPhoenixSpriteMatrix((EffectScratchVector *)((int)light + 4), 0x400, 0);
+    phoenixPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&phoenixFallingLightCuts, battleOrderingTable + 112, 12, phoenixPacketPointer);
+    if (!battlePaused) {
+        sparkBudget = (u8)(light->frame * 192) + 192;
+        while (sparkBudget >= 256) {
+            spark = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunPhoenixTrailSpark)];
+            spark->x = light->x + rand() % 400 + (-200);
+            spark->y = light->y + rand() % 400 + (-200);
+            spark->z = light->z + rand() % 400 + (-200);
+            spark->valueC = 0x1000;
+            sparkBudget -= 256;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 20) {
-            local_4i->f00 = 0xffff;
+        light->frame++;
+        if (light->frame >= 20) {
+            light->state = 0xffff;
         } else {
-            local_4i->f06 += local_4i->f0E;
+            light->y += light->stepY;
         }
     }
 }
 
-/* @draft 0x00516BD4 ff7 func_00516BD4 */
-int func_00516BD4(P_009E5084 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Sets the matrix for a scaled picture of Phoenix's summon that faces the camera
+ *      at a point.
+ * HOW: The turn has only the scale on its diagonal. The point goes through the matrix of the
+ *      scene and can be moved along the line of sight. The matrix is then made the present one.
+ * Entry: the point, the scale with 0x1000 for 1, and how far to move the point from the camera,
+ *        below 0 for nearer.
+ * Exit: the matrix, which the next call uses again. */
+/* @implements 0x00516BD4 ff7 SetPhoenixSpriteMatrix */
+int SetPhoenixSpriteMatrix(EffectScratchVector *place, s16 scale, int pushBack)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int unused_8m;
-    int local_4i;
+    int directionX;
+    int directionY;
+    int oneSightZ;
+    int unused;
+    int flags;
 
-    D_00B4BE00 = arg1;
-    D_00B4BDF8 = D_00B4BE00;
-    D_00B4BDF0 = D_00B4BDF8;
-    func_00663133((S_00663133_8 *)D_00B44448);
-    func_006631C7((S_00660E0B_8 *)D_00B44448);
-    func_0066298C(arg0, (P_00A21A58 *)&D_00B4BE02, (int *)(int)&local_4i);
-    if (arg2) {
-        func_00663370((P_00A21A58 *)&D_00B4BE02, (P_00A21A58 *)(int)&local_14i);
-        D_00B4BE02 += local_14i * arg2 >> 12;
-        D_00B4BE06 += local_10d * arg2 >> 12;
-        D_00B4BE0A += local_Cf * arg2 >> 12;
+    phoenixSpriteM22 = scale;
+    phoenixSpriteM11 = phoenixSpriteM22;
+    phoenixSpriteM00 = phoenixSpriteM11;
+    PsxSetRotMatrix((PsxTurnMatrix *)phoenixViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)phoenixViewMatrix);
+    PsxRotTrans(place, (EffectScratchWork *)&phoenixSpriteX, &flags);
+    if (pushBack) {
+        PsxVectorNormal((EffectScratchWork *)&phoenixSpriteX, (EffectScratchWork *)&directionX);
+        phoenixSpriteX += directionX * pushBack >> 12;
+        phoenixSpriteY += directionY * pushBack >> 12;
+        phoenixSpriteZ += oneSightZ * pushBack >> 12;
     }
-    func_00663133((S_00663133_8 *)&D_00B4BDF0);
-    func_006631C7((S_00660E0B_8 *)&D_00B4BDF0);
-    return (int)&D_00B4BDF0;
+    PsxSetRotMatrix((PsxTurnMatrix *)&phoenixSpriteM00);
+    PsxSetTransMatrix((PsxMatrixNode *)&phoenixSpriteM00);
+    return (int)&phoenixSpriteM00;
 }
 
-/* @draft 0x00516CAF ff7 func_00516CAF */
-void func_00516CAF(void)
+/* WHAT IT DOES: Draws one spark that the falling light leaves behind.
+ * HOW: Stands still and runs through its pictures once.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00516CAF ff7 RunPhoenixTrailSpark */
+void RunPhoenixTrailSpark(void)
 {
-    S_00516CAF_m4 *local_4i;
+    ShownEffectTask *spark;
 
-    local_4i = (S_00516CAF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008907F0 = func_00688985(7, D_00B4BDC0);
-    D_008907F4 = func_00688945(7, D_00B4BDC0);
-    func_00516BD4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, 0);
-    D_008907FC = local_4i->f02;
-    D_00B4BD58 = func_005D1F6B((S_005D1F6B_8 *)&D_008907F0, D_00BD27D8 + 112, 12, D_00B4BD58);
-    if (!D_00DB2454 && D_008907F0) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_008907F0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    spark = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    phoenixTrailSparkCuts = GetSecondOfSet(7, phoenixDrawings);
+    phoenixTrailSparkPicture = GetSpriteOfSet(7, phoenixDrawings);
+    SetPhoenixSpriteMatrix((EffectScratchVector *)((int)spark + 4), spark->valueC, 0);
+    phoenixTrailSparkFrame = spark->frame;
+    phoenixPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&phoenixTrailSparkCuts, battleOrderingTable + 112, 12, phoenixPacketPointer);
+    if (!battlePaused && phoenixTrailSparkCuts) {
+        spark->frame++;
+        if (spark->frame >= phoenixTrailSparkCuts->kind->frameCount) {
+            spark->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00516D83 ff7 func_00516D83 */
-void func_00516D83(void)
+/* WHAT IT DOES: Draws the ring of fire that opens where the light fell.
+ * HOW: Two models of fire stand in each other and turn against each other. They grow to full
+ *      size in 20 frames, then to one and a half in 45 while they fade to black. A part between
+ *      with full size has a length of 0.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00516D83 ff7 RunPhoenixFireRing */
+void RunPhoenixFireRing(void)
 {
-    S_00663133_8 *local_1Ck;
-    int unused_18b;
-    S_005D2B8F_C *local_14d;
-    P_009E5084 *local_10c;
-    S_00516D83_mC *local_Ch;
-    P_00A97BB4 *local_8g;
-    int local_4i;
+    PsxTurnMatrix *viewMatrix;
+    int unused;
+    PsxMatrix *myRingMatrix;
+    EffectScratchVector *turn;
+    EffectTask *ring;
+    ScaleWork *scale;
+    int curFrame;
 
-    local_Ch = (S_00516D83_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14d = (S_005D2B8F_C *)func_00660AC0(0);
-    local_10c = (P_009E5084 *)((int)local_14d + 30);
-    local_8g = (P_00A97BB4 *)((int)local_10c + 8);
-    local_1Ck = (S_00663133_8 *)((int)local_8g + 16);
-    local_4i = local_Ch->f02;
-    if (local_4i < 20) {
-        local_8g->f08 = (local_4i << 12) / 20;
-        local_8g->f04 = local_8g->f08;
-        local_8g->f00 = local_8g->f04;
-        D_0089081A = 0;
+    ring = &effectTasks[currentEffectTask];
+    myRingMatrix = (PsxMatrix *)GetScratchpad(0);
+    turn = (EffectScratchVector *)((int)myRingMatrix + 30);
+    scale = (ScaleWork *)((int)turn + 8);
+    viewMatrix = (PsxTurnMatrix *)((int)scale + 16);
+    curFrame = ring->frame;
+    if (curFrame < 20) {
+        scale->scaleZ = (curFrame << 12) / 20;
+        scale->scaleY = scale->scaleZ;
+        scale->scaleX = scale->scaleY;
+        phoenixFireRingFade = 0;
     } else {
-        local_4i -= 20;
-        if (local_4i < 0) {
-            local_8g->f08 = 0x1000;
-            local_8g->f04 = 0x1000;
-            local_8g->f00 = 0x1000;
-            D_0089081A = 0;
+        curFrame -= 20;
+        if (curFrame < 0) {
+            scale->scaleZ = 0x1000;
+            scale->scaleY = 0x1000;
+            scale->scaleX = 0x1000;
+            phoenixFireRingFade = 0;
         } else {
-            local_4i = local_4i;
-            if (local_4i < 45) {
-                local_8g->f08 = local_4i * 0x800 / 45 + 0x1000;
-                local_8g->f04 = local_8g->f08;
-                local_8g->f00 = local_8g->f04;
-                D_0089081A = (local_4i << 12) / 45;
+            curFrame = curFrame;
+            if (curFrame < 45) {
+                scale->scaleZ = curFrame * 0x800 / 45 + 0x1000;
+                scale->scaleY = scale->scaleZ;
+                scale->scaleX = scale->scaleY;
+                phoenixFireRingFade = (curFrame << 12) / 45;
             } else {
-                local_Ch->f00 = 0xffff;
+                ring->state = 0xffff;
                 return;
             }
         }
     }
-    local_10c->f00 = 0;
-    local_10c->f02 = local_Ch->f02 * 128;
-    local_10c->f04 = 0;
-    func_00662598(local_10c, local_14d);
-    func_00662E50(local_14d, local_8g);
-    local_14d->f12 = local_Ch->f04;
-    local_14d->f16 = local_Ch->f06;
-    local_14d->f1A = local_Ch->f08;
-    func_00661945((S_005D2B8F_C *)D_00B44448, (char *)local_14d, (S_00660E0B_8 *)local_1Ck);
-    func_00663133(local_1Ck);
-    func_006631C7((S_00660E0B_8 *)local_1Ck);
-    func_00662E1F(0, 0, 0);
-    D_00890810 = func_00688905(0, D_00B4BDC0);
-    D_00B4BD58 = func_005D1B14((S_005D1B14_8 *)&D_00890810, D_00BD27D8 + 112, 12, D_00B4BD58);
-    local_10c->f02 = local_Ch->f02 * -128;
-    func_00662598(local_10c, local_14d);
-    func_00662E50(local_14d, local_8g);
-    func_00661AF5((S_005D2B8F_C *)D_00B44448, local_14d, local_1Ck);
-    func_00663133(local_1Ck);
-    D_00890810 = func_00688905(1, D_00B4BDC0);
-    D_00B4BD58 = func_005D1B14((S_005D1B14_8 *)&D_00890810, D_00BD27D8 + 112, 12, D_00B4BD58);
-    if (!D_00DB2454) {
-        local_Ch->f02++;
+    turn->x = 0;
+    turn->y = ring->frame * 128;
+    turn->z = 0;
+    PsxRotMatrixYXZ(turn, myRingMatrix);
+    PsxScaleMatrix(myRingMatrix, scale);
+    myRingMatrix->transX = ring->x;
+    myRingMatrix->transY = ring->y;
+    myRingMatrix->transZ = ring->z;
+    PsxCompMatrix((PsxMatrix *)phoenixViewMatrix, (char *)myRingMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix(viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    phoenixFireRingModel = GetDrawingOfSet(0, phoenixDrawings);
+    phoenixPacketPointer = DrawEffectModel((ModelDrawRequest *)&phoenixFireRingModel, battleOrderingTable + 112, 12, phoenixPacketPointer);
+    turn->y = ring->frame * -128;
+    PsxRotMatrixYXZ(turn, myRingMatrix);
+    PsxScaleMatrix(myRingMatrix, scale);
+    PsxMulMatrix0((PsxMatrix *)phoenixViewMatrix, myRingMatrix, viewMatrix);
+    PsxSetRotMatrix(viewMatrix);
+    phoenixFireRingModel = GetDrawingOfSet(1, phoenixDrawings);
+    phoenixPacketPointer = DrawEffectModel((ModelDrawRequest *)&phoenixFireRingModel, battleOrderingTable + 112, 12, phoenixPacketPointer);
+    if (!battlePaused) {
+        ring->frame++;
     }
 }
 
-/* @draft 0x0051702E ff7 func_0051702E */
-void func_0051702E(void)
+/* WHAT IT DOES: Lets small lights rise out of the ring of fire.
+ * HOW: Starts three a frame for 45 frames, 500 to 1500 away from the middle, with a random size
+ *      and speed upwards.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0051702E ff7 StartPhoenixRisingLights */
+void StartPhoenixRisingLights(void)
 {
-    S_0051702E_m14 *local_14i;
-    int local_10d;
-    S_0051702E_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    ShownEffectTask *newLight;
+    int index;
+    EffectTask *task;
+    int range;
+    int angle;
 
-    local_Cf = (S_0051702E_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        for (local_10d = 0; local_10d < 3; local_10d++) {
-            local_14i = (S_0051702E_m14 *)(func_005BEBC0((int)func_00517153) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14i->f14 = rand() % 0x600 + 512;
-            local_8f = rand() % 1000 + 500;
-            local_4i = rand() & 0xfff;
-            local_14i->f04 = func_00661FF8(local_4i) * local_8f >> 12;
-            local_14i->f06 = 0xfe0c;
-            local_14i->f08 = func_00661FBD(local_4i) * local_8f >> 12;
-            local_14i->f0E = -(rand() % 500 + 500);
+        for (index = 0; index < 3; index++) {
+            newLight = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunPhoenixRisingLight)];
+            newLight->valueC = rand() % 0x600 + 512;
+            range = rand() % 1000 + 500;
+            angle = rand() & 0xfff;
+            newLight->x = PsxSin(angle) * range >> 12;
+            newLight->y = 0xfe0c;
+            newLight->z = PsxCos(angle) * range >> 12;
+            newLight->stepY = -(rand() % 500 + 500);
         }
-        local_Cf->f02++;
-        if (local_Cf->f02 >= 45) {
-            local_Cf->f00 = 0xffff;
+        task->frame++;
+        if (task->frame >= 45) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00517153 ff7 func_00517153 */
-void func_00517153(void)
+/* WHAT IT DOES: Moves one small light that rises out of the ring of fire.
+ * HOW: Full colour for ten frames, then darker in five. The rise loses three sixteenths a
+ *      frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00517153 ff7 RunPhoenixRisingLight */
+void RunPhoenixRisingLight(void)
 {
-    S_00517153_m8 *local_8a;
-    int local_4i;
+    ShownEffectTask *task;
+    int phaseFrame;
 
-    local_8a = (S_00517153_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00890820 = func_00688985(6, D_00B4BDC0);
-    D_00890824 = func_00688945(6, D_00B4BDC0);
-    local_4i = local_8a->f02;
-    if (local_4i < 10) {
-        D_00890828 = 0x2e808080;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    phoenixRisingLightCuts = GetSecondOfSet(6, phoenixDrawings);
+    phoenixRisingLightPicture = GetSpriteOfSet(6, phoenixDrawings);
+    phaseFrame = task->frame;
+    if (phaseFrame < 10) {
+        phoenixRisingLightColour = 0x2e808080;
     } else {
-        local_4i -= 10;
-        if (local_4i < 5) {
-            D_0089082A = local_4i * -128 / 5 + 128;
-            D_00890829 = D_0089082A;
-            *(u8 *)&D_00890828 = D_00890829;
+        phaseFrame -= 10;
+        if (phaseFrame < 5) {
+            phoenixRisingLightBlue = phaseFrame * -128 / 5 + 128;
+            phoenixRisingLightGreen = phoenixRisingLightBlue;
+            *(u8 *)&phoenixRisingLightColour = phoenixRisingLightGreen;
         } else {
-            local_8a->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_00516BD4((P_009E5084 *)((int)local_8a + 4), local_8a->f14, 0);
-    D_00B4BD58 = func_005D1F6B((S_005D1F6B_8 *)&D_00890820, D_00BD27D8 + 112, 12, D_00B4BD58);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        local_8a->f06 += local_8a->f0E;
-        local_8a->f0E = local_8a->f0E * 0xd00 >> 12;
+    SetPhoenixSpriteMatrix((EffectScratchVector *)((int)task + 4), task->valueC, 0);
+    phoenixPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&phoenixRisingLightCuts, battleOrderingTable + 112, 12, phoenixPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->y += task->stepY;
+        task->stepY = task->stepY * 0xd00 >> 12;
     }
 }
 
-/* @draft 0x0051728A ff7 func_0051728A */
-void func_0051728A(void)
+/* WHAT IT DOES: Sets up 20 beams of light in a circle round Phoenix, one each frame.
+ * HOW: The circle of 1500 has 20 places. A random one is taken; when it is in use, the next
+ *      free one. A little is added to the angle, and each beam gets a random width and speed of
+ *      falling over.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x0051728A ff7 StartPhoenixBeams */
+void StartPhoenixBeams(void)
 {
-    S_0051728A_m14 *local_14i;
-    int unused_10;
-    int local_Cf;
-    S_0051728A_m8 *local_8f;
-    int unused_4m;
+    MovingEffectTask *theBeam;
+    int notUsed;
+    int i;
+    EffectTask *beamTask;
+    int unused;
 
-    local_8f = (S_0051728A_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    beamTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_8f->f02) {
-            for (local_Cf = 0; local_Cf < 20; local_Cf++) {
-                D_00B4BD60[local_Cf] = 0;
+        if (!beamTask->frame) {
+            for (i = 0; i < 20; i++) {
+                phoenixBeamPlacesUsed[i] = 0;
             }
         }
-        if (!(local_8f->f02 % 1)) {
-            local_14i = (S_0051728A_m14 *)(func_005BEBC0((int)func_0051744D) * 32 + (int)&D_00BECDC8[0].f00);
-            D_00B4BE10 = rand() % 20;
-            while (D_00B4BD60[D_00B4BE10]) {
-                D_00B4BE10 = (D_00B4BE10 + 1) % 20;
+        if (!(beamTask->frame % 1)) {
+            theBeam = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunPhoenixBeam)];
+            phoenixBeamPlace = rand() % 20;
+            while (phoenixBeamPlacesUsed[phoenixBeamPlace]) {
+                phoenixBeamPlace = (phoenixBeamPlace + 1) % 20;
             }
-            D_00B4BD60[D_00B4BE10] = 1;
-            D_00B4BE10 = (D_00B4BE10 << 12) / 20 + rand() % 153;
-            local_14i->f04 = func_00661FF8(D_00B4BE10) * 0x5dc >> 12;
-            local_14i->f06 = 0xfe0c;
-            local_14i->f08 = func_00661FBD(D_00B4BE10) * 0x5dc >> 12;
-            local_14i->f0C = 0;
-            local_14i->f0E = D_00B4BE10;
-            local_14i->f10 = 0;
-            local_14i->f14 = rand() % 250 + 50;
-            local_14i->f16 = rand() % 16 + 16;
+            phoenixBeamPlacesUsed[phoenixBeamPlace] = 1;
+            phoenixBeamPlace = (phoenixBeamPlace << 12) / 20 + rand() % 153;
+            theBeam->x = PsxSin(phoenixBeamPlace) * 0x5dc >> 12;
+            theBeam->y = 0xfe0c;
+            theBeam->z = PsxCos(phoenixBeamPlace) * 0x5dc >> 12;
+            theBeam->stepX = 0;
+            theBeam->stepY = phoenixBeamPlace;
+            theBeam->stepZ = 0;
+            theBeam->valueC = rand() % 250 + 50;
+            theBeam->stepC = rand() % 16 + 16;
         }
-        local_8f->f02++;
-        if (local_8f->f02 >= 20) {
-            local_8f->f00 = 0xffff;
+        beamTask->frame++;
+        if (beamTask->frame >= 20) {
+            beamTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0051744D ff7 func_0051744D */
-void func_0051744D(void)
+/* WHAT IT DOES: Draws one upright beam of light.
+ * HOW: Gets wide in five frames, stands for 30, then falls over outwards and gets thin again in
+ *      the last five of ten frames. Drawn as a stack of eight flat faces of 1000 each, added to
+ *      the picture in a dull yellow.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0051744D ff7 RunPhoenixBeam */
+void RunPhoenixBeam(void)
 {
-    int *local_2C;
-    int local_28h;
-    S_00663133_8 *local_24f;
-    int local_20g;
-    int local_1Ch;
-    int *local_18b;
-    S_0051744D_m14 *local_14p;
-    S_00441CD3_m80 *local_10a;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int *oneAverageDepth;
+    int theWorkAddress;
+    PsxTurnMatrix *matrix;
+    int i;
+    int curWidth;
+    int *projectionFlags;
+    MovingEffectTask *myBeam;
+    PsxTexturedQuad *face;
+    int time;
+    int workEndUsed;
+    int depthCue;
 
-    local_14p = (S_0051744D_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_24f = (S_00663133_8 *)func_00660AC0(0);
-    local_28h = (int)local_24f + 30;
-    local_2C = (int *)(local_28h + 30);
-    local_4i = (int)local_2C + 4;
-    local_18b = (int *)(local_4i + 4);
-    local_8h = (int)local_18b + 4;
-    local_Cj = local_14p->f02;
-    if (local_Cj < 5) {
-        local_1Ch = local_14p->f14 * local_Cj / 5;
+    myBeam = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    theWorkAddress = (int)matrix + 30;
+    oneAverageDepth = (int *)(theWorkAddress + 30);
+    depthCue = (int)oneAverageDepth + 4;
+    projectionFlags = (int *)(depthCue + 4);
+    workEndUsed = (int)projectionFlags + 4;
+    time = myBeam->frame;
+    if (time < 5) {
+        curWidth = myBeam->valueC * time / 5;
     } else {
-        local_Cj -= 5;
-        if (local_Cj < 30) {
-            local_1Ch = local_14p->f14;
+        time -= 5;
+        if (time < 30) {
+            curWidth = myBeam->valueC;
         } else {
-            local_Cj -= 30;
-            if (local_Cj < 5) {
-                if (!D_00DB2454) {
-                    local_14p->f0C -= local_14p->f16;
+            time -= 30;
+            if (time < 5) {
+                if (!battlePaused) {
+                    myBeam->stepX -= myBeam->stepC;
                 }
-                local_1Ch = local_14p->f14;
+                curWidth = myBeam->valueC;
             } else {
-                local_Cj -= 5;
-                if (local_Cj < 5) {
-                    if (!D_00DB2454) {
-                        local_14p->f0C -= local_14p->f16;
+                time -= 5;
+                if (time < 5) {
+                    if (!battlePaused) {
+                        myBeam->stepX -= myBeam->stepC;
                     }
-                    local_1Ch = local_14p->f14 + (0 - local_14p->f14) * local_Cj / 5;
+                    curWidth = myBeam->valueC + (0 - myBeam->valueC) * time / 5;
                 } else {
-                    local_14p->f00 = 0xffff;
+                    myBeam->state = 0xffff;
                     return;
                 }
             }
         }
     }
-    D_00890840 = -local_1Ch;
-    D_00890830 = D_00890840;
-    D_00890848 = local_1Ch;
-    D_00890838 = D_00890848;
-    func_00662598((P_009E5084 *)((int)local_14p + 12), (S_005D2B8F_C *)local_24f);
-    local_24f->f12 = local_14p->f04;
-    local_24f->f16 = local_14p->f06;
-    local_24f->f1A = local_14p->f08;
-    func_00661945((S_005D2B8F_C *)D_00B44448, (char *)local_24f, (S_00660E0B_8 *)local_24f);
-    func_00663133(local_24f);
-    func_006631C7((S_00660E0B_8 *)local_24f);
-    func_00666D40();
-    local_10a = func_00666D07();
-    D_0089083A = 0xfc18;
-    D_00890832 = D_0089083A;
-    D_0089084A = 0;
-    D_00890842 = D_0089084A;
-    for (local_20g = 0; local_20g < 8; local_20g++) {
-        *local_2C = (int)func_0066767F((P_00A2AB88 *)&D_00890830, (S_006672BF_C *)&D_00890838, (S_006672BF_10 *)&D_00890840, (S_006672BF_14 *)&D_00890848, local_4i, local_18b);
-        if (!(*local_18b & 0x60000)) {
-            local_10a->f00 = 0x5000000;
-            local_10a->f04 = 0x2a408080;
-            func_00669EEE((S_00669EEE_m64 *)local_10a);
-            *(int *)&local_10a += 24;
+    phoenixBeamCorner2X = -curWidth;
+    phoenixBeamCorner0X = phoenixBeamCorner2X;
+    phoenixBeamCorner3X = curWidth;
+    phoenixBeamCorner1X = phoenixBeamCorner3X;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)myBeam + 12), (PsxMatrix *)matrix);
+    matrix->transX = myBeam->x;
+    matrix->transY = myBeam->y;
+    matrix->transZ = myBeam->z;
+    PsxCompMatrix((PsxMatrix *)phoenixViewMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    UpdateGteMatrices();
+    face = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    phoenixBeamCorner1Y = 0xfc18;
+    phoenixBeamCorner0Y = phoenixBeamCorner1Y;
+    phoenixBeamCorner3Y = 0;
+    phoenixBeamCorner2Y = phoenixBeamCorner3Y;
+    for (i = 0; i < 8; i++) {
+        *oneAverageDepth = (int)PsxRotAverage4((QuadCorners *)&phoenixBeamCorner0X, (SmokeEffectTask *)&phoenixBeamCorner1X, (TrailEdge *)&phoenixBeamCorner2X, (SmokeEffectTask *)&phoenixBeamCorner3X, depthCue, projectionFlags);
+        if (!(*projectionFlags & 0x60000)) {
+            face->tag = 0x5000000;
+            face->colour = 0x2a408080;
+            DrawPsxPrimitive((PsxPacket *)face);
+            *(int *)&face += 24;
         }
-        D_00890832 += 0xfc18;
-        D_0089083A += 0xfc18;
-        D_00890842 += 0xfc18;
-        D_0089084A += 0xfc18;
+        phoenixBeamCorner0Y += 0xfc18;
+        phoenixBeamCorner1Y += 0xfc18;
+        phoenixBeamCorner2Y += 0xfc18;
+        phoenixBeamCorner3Y += 0xfc18;
     }
-    if (!D_00DB2454) {
-        local_14p->f02++;
+    if (!battlePaused) {
+        myBeam->frame++;
     }
 }
 
-/* @draft 0x00517745 ff7 func_00517745 */
-void func_00517745(void)
+/* WHAT IT DOES: Shows the rainbow behind Phoenix.
+ * HOW: Comes in five frames, stays for five and goes in five, growing from a half to about two
+ *      thirds. It is drawn 1000 nearer to the camera than its place.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00517745 ff7 RunPhoenixRainbow */
+void RunPhoenixRainbow(void)
 {
-    S_00517745_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    EffectTask *task;
+    int phaseFrame;
+    int size;
 
-    local_Cb = (S_00517745_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8 = local_Cb->f02;
-    if (local_8 < 5) {
-        D_00890862 = local_8 * -0x1000 / 5 + 0x1000;
+    task = &effectTasks[currentEffectTask];
+    phaseFrame = task->frame;
+    if (phaseFrame < 5) {
+        phoenixRainbowFade = phaseFrame * -0x1000 / 5 + 0x1000;
     } else {
-        local_8 -= 5;
-        if (local_8 < 5) {
-            D_00890862 = 0;
+        phaseFrame -= 5;
+        if (phaseFrame < 5) {
+            phoenixRainbowFade = 0;
         } else {
-            local_8 -= 5;
-            if (local_8 < 5) {
-                D_00890862 = (local_8 << 12) / 5;
+            phaseFrame -= 5;
+            if (phaseFrame < 5) {
+                phoenixRainbowFade = (phaseFrame << 12) / 5;
             } else {
-                local_Cb->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    local_4i = local_Cb->f02 * 768 / 15 + 0x800;
-    func_00516BD4((P_009E5084 *)((int)local_Cb + 4), local_4i, -1000);
-    D_00890858 = func_00688905(3, D_00B4BDC0);
-    D_00B4BD58 = func_005D1B14((S_005D1B14_8 *)&D_00890858, D_00BD27D8 + 112, 12, D_00B4BD58);
-    if (!D_00DB2454) {
-        local_Cb->f02++;
+    size = task->frame * 768 / 15 + 0x800;
+    SetPhoenixSpriteMatrix((EffectScratchVector *)((int)task + 4), size, -1000);
+    phoenixRainbowModel = GetDrawingOfSet(3, phoenixDrawings);
+    phoenixPacketPointer = DrawEffectModel((ModelDrawRequest *)&phoenixRainbowModel, battleOrderingTable + 112, 12, phoenixPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00517869 ff7 func_00517869 */
-void func_00517869(void)
+/* WHAT IT DOES: Draws the stream of flames that Phoenix sends over the targets.
+ * HOW: One model of a flame is drawn four times in a row and another one once at a fixed end
+ *      behind Phoenix, all tilted by a fixed turn and rolling round the stream. The row moves
+ *      on by 1000 a frame and jumps back by 9216, the length of a piece, so it seems to flow;
+ *      this goes on while the battle is paused. After 50 frames it fades in 15.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00517869 ff7 RunPhoenixFlameStream */
+void RunPhoenixFlameStream(void)
 {
-    S_005D2B8F_C *local_20k;
-    S_00663133_8 *local_1Cl;
-    S_00663133_8 *local_18g;
-    int local_14e;
-    P_00B3F1F0 *local_10c;
-    S_00517869_mC *local_Ch;
-    P_00A21A58 *local_8g;
-    int local_4i;
+    PsxMatrix *streamMatrix;
+    PsxTurnMatrix *drawnMatrix;
+    PsxTurnMatrix *pieceMatrix;
+    int piece;
+    EffectScratchVector *turn;
+    MovingEffectTask *stream;
+    EffectScratchWork *pieceStep;
+    int ownPhaseFrame;
 
-    local_Ch = (S_00517869_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18g = (S_00663133_8 *)func_00660AC0(0);
-    local_1Cl = (S_00663133_8 *)((int)local_18g + 30);
-    local_20k = (S_005D2B8F_C *)((int)local_1Cl + 30);
-    local_8g = (P_00A21A58 *)((int)local_20k + 30);
-    local_10c = (P_00B3F1F0 *)((int)local_8g + 16);
-    local_4i = local_Ch->f02;
-    if (local_4i < 50) {
-        D_00890882 = 0;
-        D_00890872 = D_00890882;
+    stream = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    pieceMatrix = (PsxTurnMatrix *)GetScratchpad(0);
+    drawnMatrix = (PsxTurnMatrix *)((int)pieceMatrix + 30);
+    streamMatrix = (PsxMatrix *)((int)drawnMatrix + 30);
+    pieceStep = (EffectScratchWork *)((int)streamMatrix + 30);
+    turn = (EffectScratchVector *)((int)pieceStep + 16);
+    ownPhaseFrame = stream->frame;
+    if (ownPhaseFrame < 50) {
+        phoenixStreamEndFade = 0;
+        phoenixStreamFade = phoenixStreamEndFade;
     } else {
-        local_4i -= 50;
-        if (local_4i < 15) {
-            D_00890882 = (local_4i << 12) / 15;
-            D_00890872 = D_00890882;
+        ownPhaseFrame -= 50;
+        if (ownPhaseFrame < 15) {
+            phoenixStreamEndFade = (ownPhaseFrame << 12) / 15;
+            phoenixStreamFade = phoenixStreamEndFade;
         } else {
-            local_Ch->f00 = 0xffff;
+            stream->state = 0xffff;
             return;
         }
     }
-    func_00662598((P_009E5084 *)D_00890898, local_20k);
-    local_20k->f12 = 0;
-    local_20k->f16 = 0;
-    local_20k->f1A = 0;
-    func_00661945((S_005D2B8F_C *)D_00B44448, (char *)local_20k, (S_00660E0B_8 *)local_20k);
-    local_10c->f00 = 0;
-    local_10c->f02 = 0x800;
-    local_10c->f04 = local_Ch->f02 * 32;
-    func_0066239E(local_10c, local_18g);
-    local_18g->f12 = local_Ch->f04;
-    local_18g->f16 = local_Ch->f06;
-    local_18g->f1A = local_Ch->f08;
-    func_00662E50((S_005D2B8F_C *)local_18g, (P_00A97BB4 *)D_00890888);
-    func_00661945(local_20k, (char *)local_18g, (S_00660E0B_8 *)local_1Cl);
-    func_00663133(local_1Cl);
-    func_006631C7((S_00660E0B_8 *)local_1Cl);
-    func_0066189E((P_009E5084 *)D_008908A0, local_8g);
-    func_00662E1F(0, 0, 0);
-    D_00890868 = func_00688905(4, D_00B4BDC0);
-    D_00B4BD58 = func_005D1B14((S_005D1B14_8 *)&D_00890868, D_00BD27D8 + 0xb18, 0, D_00B4BD58);
-    for (local_14e = 1; local_14e < 4; local_14e++) {
-        local_1Cl->f12 += local_8g->f00;
-        local_1Cl->f16 += local_8g->f04;
-        local_1Cl->f1A += local_8g->f08;
-        func_006631C7((S_00660E0B_8 *)local_1Cl);
-        D_00B4BD58 = func_005D1B14((S_005D1B14_8 *)&D_00890868, D_00BD27D8 + 0xb18, 0, D_00B4BD58);
+    PsxRotMatrixYXZ((EffectScratchVector *)phoenixStreamTilt, streamMatrix);
+    streamMatrix->transX = 0;
+    streamMatrix->transY = 0;
+    streamMatrix->transZ = 0;
+    PsxCompMatrix((PsxMatrix *)phoenixViewMatrix, (char *)streamMatrix, (PsxMatrixNode *)streamMatrix);
+    turn->x = 0;
+    turn->y = 0x800;
+    turn->z = stream->frame * 32;
+    PsxRotMatrix(turn, pieceMatrix);
+    pieceMatrix->transX = stream->x;
+    pieceMatrix->transY = stream->y;
+    pieceMatrix->transZ = stream->z;
+    PsxScaleMatrix((PsxMatrix *)pieceMatrix, (ScaleWork *)phoenixStreamScale);
+    PsxCompMatrix(streamMatrix, (char *)pieceMatrix, (PsxMatrixNode *)drawnMatrix);
+    PsxSetRotMatrix(drawnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)drawnMatrix);
+    PsxApplyRotMatrix((EffectScratchVector *)phoenixStreamPieceStep, pieceStep);
+    PsxSetFarColour(0, 0, 0);
+    phoenixStreamModel = GetDrawingOfSet(4, phoenixDrawings);
+    phoenixPacketPointer = DrawEffectModel((ModelDrawRequest *)&phoenixStreamModel, battleOrderingTable + 0xb18, 0, phoenixPacketPointer);
+    for (piece = 1; piece < 4; piece++) {
+        drawnMatrix->transX += pieceStep->x;
+        drawnMatrix->transY += pieceStep->y;
+        drawnMatrix->transZ += pieceStep->z;
+        PsxSetTransMatrix((PsxMatrixNode *)drawnMatrix);
+        phoenixPacketPointer = DrawEffectModel((ModelDrawRequest *)&phoenixStreamModel, battleOrderingTable + 0xb18, 0, phoenixPacketPointer);
     }
-    local_10c->f04 = local_Ch->f02 * 32;
-    func_0066239E(local_10c, local_18g);
-    local_18g->f12 = local_Ch->f0C;
-    local_18g->f16 = local_Ch->f0E;
-    local_18g->f1A = local_Ch->f10;
-    func_00662E50((S_005D2B8F_C *)local_18g, (P_00A97BB4 *)D_00890888);
-    func_00661945(local_20k, (char *)local_18g, (S_00660E0B_8 *)local_18g);
-    func_00663133(local_18g);
-    func_006631C7((S_00660E0B_8 *)local_18g);
-    D_00890878 = func_00688905(5, D_00B4BDC0);
-    D_00B4BD58 = func_005D1B14((S_005D1B14_8 *)&D_00890878, D_00BD27D8 + 0xb18, 0, D_00B4BD58);
-    if (!D_00DB2454) {
-        local_Ch->f02++;
+    turn->z = stream->frame * 32;
+    PsxRotMatrix(turn, pieceMatrix);
+    pieceMatrix->transX = stream->stepX;
+    pieceMatrix->transY = stream->stepY;
+    pieceMatrix->transZ = stream->stepZ;
+    PsxScaleMatrix((PsxMatrix *)pieceMatrix, (ScaleWork *)phoenixStreamScale);
+    PsxCompMatrix(streamMatrix, (char *)pieceMatrix, (PsxMatrixNode *)pieceMatrix);
+    PsxSetRotMatrix(pieceMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)pieceMatrix);
+    phoenixStreamEndModel = GetDrawingOfSet(5, phoenixDrawings);
+    phoenixPacketPointer = DrawEffectModel((ModelDrawRequest *)&phoenixStreamEndModel, battleOrderingTable + 0xb18, 0, phoenixPacketPointer);
+    if (!battlePaused) {
+        stream->frame++;
     }
-    local_Ch->f08 += 1000;
-    if (local_Ch->f08 >= 0x3a98) {
-        local_Ch->f08 -= 0x2400;
+    stream->z += 1000;
+    if (stream->z >= 0x3a98) {
+        stream->z -= 0x2400;
     }
 }
 
-/* @draft 0x00517BEA ff7 func_00517BEA */
-void func_00517BEA(void)
+/* WHAT IT DOES: Lets thin rays flash out of Phoenix while the flames flow.
+ * HOW: Starts one ray a frame for 54 frames. Each one points a quarter to three quarters of a
+ *      turn away from the last, and turns slowly one way or the other.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x00517BEA ff7 StartPhoenixRays */
+void StartPhoenixRays(void)
 {
-    S_00517BEA_mC *local_Cb;
-    int local_8;
-    S_00517BEA_m4 *local_4i;
+    MovingEffectTask *ray;
+    int rayBudget;
+    EffectTask *source;
 
-    local_4i = (S_00517BEA_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    source = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_8 = (u8)(local_4i->f02 * 256) + 256;
-        while (local_8 >= 256) {
-            local_Cb = (S_00517BEA_mC *)(func_005BEBC0((int)func_00517D2B) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)((char *)local_4i + 4);
-            local_Cb->f0C = 0;
-            local_Cb->f0E = 0;
-            D_00B4BE14 = D_00B4BE14 + (rand() & 0x7ff) + 0x400 & 0xfff;
-            local_Cb->f10 = D_00B4BE14;
-            local_Cb->f14 = rand() % 200 + 100;
-            local_Cb->f16 = rand() % 48 + 16;
+        rayBudget = (u8)(source->frame * 256) + 256;
+        while (rayBudget >= 256) {
+            ray = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunPhoenixRay)];
+            *(Block8 *)((char *)ray + 4) = *(Block8 *)((char *)source + 4);
+            ray->stepX = 0;
+            ray->stepY = 0;
+            phoenixRayAngle = phoenixRayAngle + (rand() & 0x7ff) + 0x400 & 0xfff;
+            ray->stepZ = phoenixRayAngle;
+            ray->valueC = rand() % 200 + 100;
+            ray->stepC = rand() % 48 + 16;
             if (rand() & 1) {
-                local_Cb->f16 = -local_Cb->f16;
+                ray->stepC = -ray->stepC;
             }
-            local_8 -= 256;
+            rayBudget -= 256;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 54) {
-            local_4i->f00 = 0xffff;
+        source->frame++;
+        if (source->frame >= 54) {
+            source->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00517D2B ff7 func_00517D2B */
-void func_00517D2B(void)
+/* WHAT IT DOES: Draws one thin ray out of Phoenix.
+ * HOW: A long triangle that lies flat on the screen at the projected place of its source. Two
+ *      corners are nearly black and the third is white. It gets wide in five frames, stays one
+ *      and gets thin in five, turning all the time.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00517D2B ff7 RunPhoenixRay */
+void RunPhoenixRay(void)
 {
-    int *local_2C;
-    S_00663133_8 *local_28h;
-    int *local_24f;
-    int *local_20g;
-    int local_1Ch;
-    S_00517D2B_m18 *local_18b;
-    int *local_14p;
-    S_00517D2B_m10 *local_10a;
-    int local_Cj;
-    S_00662B3D_C *local_8h;
-    int *local_4i;
+    int *thisScreenDepth;
+    PsxTurnMatrix *matrix;
+    int *thisScreenCentreY;
+    int *oneScreenCentreX;
+    int thisWidth;
+    PsxShadedQuad *triangle;
+    int *theFlags;
+    ShownEffectTask *task;
+    int phaseFrame;
+    EffectScratchVector *screenPlace;
+    int *depthCue;
 
-    local_10a = (S_00517D2B_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_28h = (S_00663133_8 *)func_00660AC0(0);
-    local_2C = (int *)((int)local_28h + 30);
-    local_4i = (int *)((int)local_2C + 4);
-    local_14p = (int *)((int)local_4i + 4);
-    local_8h = (S_00662B3D_C *)((int)local_14p + 4);
-    local_20g = (int *)((int)local_8h + 4);
-    local_24f = (int *)((int)local_20g + 4);
-    local_Cj = local_10a->f02;
-    if (local_Cj < 5) {
-        local_1Ch = local_10a->f14 * local_Cj / 5;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    thisScreenDepth = (int *)((int)matrix + 30);
+    depthCue = (int *)((int)thisScreenDepth + 4);
+    theFlags = (int *)((int)depthCue + 4);
+    screenPlace = (EffectScratchVector *)((int)theFlags + 4);
+    oneScreenCentreX = (int *)((int)screenPlace + 4);
+    thisScreenCentreY = (int *)((int)oneScreenCentreX + 4);
+    phaseFrame = task->frame;
+    if (phaseFrame < 5) {
+        thisWidth = task->valueC * phaseFrame / 5;
     } else {
-        local_Cj -= 5;
-        if (local_Cj < 1) {
-            local_1Ch = local_10a->f14;
+        phaseFrame -= 5;
+        if (phaseFrame < 1) {
+            thisWidth = task->valueC;
         } else {
-            local_Cj--;
-            if (local_Cj < 5) {
-                local_1Ch = local_10a->f14 + (0 - local_10a->f14) * local_Cj / 5;
+            phaseFrame--;
+            if (phaseFrame < 5) {
+                thisWidth = task->valueC + (0 - task->valueC) * phaseFrame / 5;
             } else {
-                local_10a->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    D_008908A8 = -local_1Ch;
-    D_008908B0 = local_1Ch;
-    func_00663133((S_00663133_8 *)D_00B44448);
-    func_006631C7((S_00660E0B_8 *)D_00B44448);
-    *local_2C = func_00662B3D((P_009E5084 *)((int)local_10a + 4), local_8h, local_4i, local_14p);
-    func_006615B1(local_20g, local_24f);
-    func_00662598((P_009E5084 *)((int)local_10a + 12), (S_005D2B8F_C *)local_28h);
-    local_28h->f12 = (local_8h->f00 - *local_20g) * 8;
-    local_28h->f16 = (local_8h->f02 - *local_24f) * 8;
-    local_28h->f1A = func_006615D2() * 8;
-    func_00663133(local_28h);
-    func_006631C7((S_00660E0B_8 *)local_28h);
-    func_00666D40();
-    local_18b = (S_00517D2B_m18 *)func_00666D07();
-    func_00667651((P_00A9D7E0 *)&D_008908A8, (P_00A488B4 *)&D_008908B0, (P_00A488B4 *)D_008908B8, (int)local_4i, local_14p);
-    if (!(*local_14p & 0x60000)) {
-        local_18b->f00 = 0x6000000;
-        local_18b->f0C = 0x32001010;
-        local_18b->f04 = 0x32001010;
-        local_18b->f14 = 0x32ffffff;
-        func_00669EEE((S_00669EEE_m64 *)local_18b);
+    phoenixRayCorner0 = -thisWidth;
+    phoenixRayCorner1 = thisWidth;
+    PsxSetRotMatrix((PsxTurnMatrix *)phoenixViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)phoenixViewMatrix);
+    *thisScreenDepth = PsxRotTransPers((EffectScratchVector *)((int)task + 4), screenPlace, depthCue, theFlags);
+    PsxReadGeomOffset(oneScreenCentreX, thisScreenCentreY);
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)matrix);
+    matrix->transX = (screenPlace->x - *oneScreenCentreX) * 8;
+    matrix->transY = (screenPlace->y - *thisScreenCentreY) * 8;
+    matrix->transZ = PsxReadGeomScreen() * 8;
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    UpdateGteMatrices();
+    triangle = GetPrimitiveBuffer();
+    PsxRotAverage3((ScratchCorners *)&phoenixRayCorner0, (TracedPoint *)&phoenixRayCorner1, (TracedPoint *)phoenixRayCorner2, (int)depthCue, theFlags);
+    if (!(*theFlags & 0x60000)) {
+        triangle->tag = 0x6000000;
+        triangle->colour1 = 0x32001010;
+        triangle->colour0 = 0x32001010;
+        triangle->colour2 = 0x32ffffff;
+        DrawPsxPrimitive((PsxPacket *)triangle);
     }
-    if (!D_00DB2454) {
-        local_10a->f02++;
-        local_10a->f10 += local_10a->f16;
+    if (!battlePaused) {
+        task->frame++;
+        task->stepZ += task->stepC;
     }
 }
 
-/* @draft 0x00517F76 ff7 func_00517F76 */
-void func_00517F76(void)
+/* WHAT IT DOES: Lets lights fly along the stream of flames.
+ * HOW: Starts two a frame for 35 frames on a circle of 1800 round the stream, with a random
+ *      speed and size.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; tasks are started. */
+/* @implements 0x00517F76 ff7 StartPhoenixFlyingLights */
+void StartPhoenixFlyingLights(void)
 {
-    int local_18;
-    S_00517F76_m14 *local_14g;
-    int local_10e;
-    S_00517F76_mC *local_Cg;
-    int unused_8n;
-    int local_4i;
+    int thisSizeRandom;
+    ShownEffectTask *newLight;
+    int lightBudget;
+    EffectTask *task;
+    int spare;
+    int angle;
 
-    local_Cg = (S_00517F76_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_10e = (local_Cg->f02 * 512 & 0xff) + 512;
-    while (local_10e >= 256) {
-        local_14g = (S_00517F76_m14 *)(func_005BEBC0((int)func_005180B7) * 32 + (int)&D_00BECDC8[0].f00);
-        local_4i = rand() & 0xfff;
-        local_14g->f04 = func_00661FF8(local_4i) * 0x708 >> 12;
-        local_14g->f06 = func_00661FBD(local_4i) * 0x708 >> 12;
-        local_14g->f08 = 0;
-        local_14g->f10 = rand() % 200 + 300;
+    lightBudget = (task->frame * 512 & 0xff) + 512;
+    while (lightBudget >= 256) {
+        newLight = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunPhoenixFlyingLight)];
+        angle = rand() & 0xfff;
+        newLight->x = PsxSin(angle) * 0x708 >> 12;
+        newLight->y = PsxCos(angle) * 0x708 >> 12;
+        newLight->z = 0;
+        newLight->stepZ = rand() % 200 + 300;
         if (0) {
-            local_18 = 0x3000;
+            thisSizeRandom = 0x3000;
         } else {
-            local_18 = rand() % 0x2000 + 0x1000;
+            thisSizeRandom = rand() % 0x2000 + 0x1000;
         }
-        local_14g->f14 = local_18;
-        local_10e -= 256;
+        newLight->valueC = thisSizeRandom;
+        lightBudget -= 256;
     }
-    local_Cg->f02++;
-    if (local_Cg->f02 >= 35) {
-        local_Cg->f00 = 0xffff;
+    task->frame++;
+    if (task->frame >= 35) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x005180B7 ff7 func_005180B7 */
-void func_005180B7(void)
+/* WHAT IT DOES: Moves one light along the stream of flames.
+ * HOW: Its place is kept in the direction of the stream; the tilt and a height of 3000 are put
+ *      on it each frame. Lasts 30 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005180B7 ff7 RunPhoenixFlyingLight */
+void RunPhoenixFlyingLight(void)
 {
-    S_005180B7_m4 *local_4i;
+    ShownEffectTask *light;
 
-    local_4i = (S_005180B7_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B4BD54 & 1)) {
-        D_00B4BD54 |= 1;
-        D_00B4B4AC = (P_00B4B4AC *)func_00660AC0(0);
+    light = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(phoenixFlyingLightWorkReady & 1)) {
+        phoenixFlyingLightWorkReady |= 1;
+        phoenixFlyingLightWork = (PsxMatrix *)GetScratchpad(0);
     }
-    D_008908C0 = func_00688985(8, D_00B4BDC0);
-    D_008908C4 = func_00688945(8, D_00B4BDC0);
-    func_00662598((P_009E5084 *)D_008908D0, (S_005D2B8F_C *)((int)D_00B4B4AC + 24));
-    D_00B4B4AC->f2A = 0;
-    D_00B4B4AC->f2E = -0xbb8;
-    D_00B4B4AC->f32 = 0;
-    func_00663133((S_00663133_8 *)((int)D_00B4B4AC + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B4B4AC + 24));
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)((int)D_00B4B4AC + 8), (int *)((int)D_00B4B4AC + 56));
-    D_00B4B4AC->f00 = D_00B4B4AC->f08;
-    D_00B4B4AC->f02 = D_00B4B4AC->f0C;
-    D_00B4B4AC->f04 = D_00B4B4AC->f10;
-    func_00516BD4((P_009E5084 *)D_00B4B4AC, local_4i->f14, 0);
-    D_00B4BD58 = func_005D1F6B((S_005D1F6B_8 *)&D_008908C0, D_00BD27D8 + 112, 12, D_00B4BD58);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 30) {
-            local_4i->f00 = 0xffff;
+    phoenixFlyingLightCuts = GetSecondOfSet(8, phoenixDrawings);
+    phoenixFlyingLightPicture = GetSpriteOfSet(8, phoenixDrawings);
+    PsxRotMatrixYXZ((EffectScratchVector *)phoenixFlyingLightTilt, (PsxMatrix *)((int)phoenixFlyingLightWork + 24));
+    phoenixFlyingLightWork->secondTransX = 0;
+    phoenixFlyingLightWork->secondTransY = -0xbb8;
+    phoenixFlyingLightWork->secondTransZ = 0;
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)phoenixFlyingLightWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)phoenixFlyingLightWork + 24));
+    PsxRotTrans((EffectScratchVector *)((int)light + 4), (EffectScratchWork *)((int)phoenixFlyingLightWork + 8), (int *)((int)phoenixFlyingLightWork + 56));
+    phoenixFlyingLightWork->m00 = phoenixFlyingLightWork->m11;
+    phoenixFlyingLightWork->m01 = phoenixFlyingLightWork->m20;
+    phoenixFlyingLightWork->m02 = phoenixFlyingLightWork->m22;
+    SetPhoenixSpriteMatrix((EffectScratchVector *)phoenixFlyingLightWork, light->valueC, 0);
+    phoenixPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&phoenixFlyingLightCuts, battleOrderingTable + 112, 12, phoenixPacketPointer);
+    if (!battlePaused) {
+        light->frame++;
+        if (light->frame >= 30) {
+            light->state = 0xffff;
         }
-        local_4i->f08 += local_4i->f10;
+        light->z += light->stepZ;
     }
 }
 
-/* @draft 0x00518267 ff7 func_00518267 */
-void func_00518267(S_00518267_8 *arg0, S_00518267_C *arg1)
+/* WHAT IT DOES: Has the ground of the stage drawn into a texture for the ripples.
+ * HOW: Looks straight down at the place of the scene with one of two matrices, one for each
+ *      side the scene is turned to. Asks for part 1 of the stage. A part that would take the
+ *      model of actor 4 instead never runs. The first keep kind that is set, 1, is replaced by
+ *      4 at once.
+ * Entry: the place to look from, with the height in y, and the part of the screen: left, top,
+ *        width and height.
+ * Exit: nothing; the number of the texture is remembered. */
+/* @implements 0x00518267 ff7 TakePhoenixGroundPicture */
+void TakePhoenixGroundPicture(PsxShortVector *eye, PsxShortVector *screenPart)
 {
-    int local_80j[16];
-    int local_40i;
-    int local_3Ci;
-    int local_38c;
-    int local_34e;
-    int local_30c[8];
-    S_00428FFC_mC *local_10a;
-    S_004A9F41_m10 *local_Ci;
-    S_00663133_8 *local_8h;
-    int unused_4m;
+    int moveMatrix[16];
+    int thisMoveX;
+    int thisMoveY;
+    int moveZNow;
+    int actor;
+    int boneMatrixBuffer[8];
+    int stageModel;
+    PictureCopyRequest *theCopy;
+    PsxTurnMatrix *viewMatrix;
+    int unused;
 
-    if (!D_00B4BDEA) {
-        D_008908F2 = -arg0->f00 - D_00B4BDDA;
-        D_008908F6 = -arg0->f04 - D_00B4BDE2;
-        D_008908FA = arg0->f02;
-        local_8h = (S_00663133_8 *)D_008908E0;
+    if (!phoenixSceneTurnY) {
+        phoenixGroundViewX = -eye->x - phoenixSceneX;
+        phoenixGroundViewY = -eye->z - phoenixSceneZ;
+        phoenixGroundViewZ = eye->y;
+        viewMatrix = (PsxTurnMatrix *)phoenixGroundView;
     } else {
-        D_00890912 = arg0->f00 - D_00B4BDDA;
-        D_00890916 = arg0->f04 - D_00B4BDE2;
-        D_0089091A = arg0->f02;
-        local_8h = (S_00663133_8 *)D_00890900;
+        phoenixTurnedGroundViewX = eye->x - phoenixSceneX;
+        phoenixTurnedGroundViewY = eye->z - phoenixSceneZ;
+        phoenixTurnedGroundViewZ = eye->y;
+        viewMatrix = (PsxTurnMatrix *)phoenixTurnedGroundView;
     }
-    func_00663133(local_8h);
-    func_006631C7((S_00660E0B_8 *)local_8h);
-    if (D_0099F688 && *(int *)D_0099F688) {
-        local_10a = (S_00428FFC_mC *)*(int *)D_0099F688;
-        local_Ci = func_0042989E();
-        if (local_Ci) {
-            local_Ci->f00 = 1;
-            local_Ci->f04 = func_005E37AE(1, local_10a);
-            func_006612A9(local_8h, (S_006612A9_C *)((int)local_Ci + 136));
+    PsxSetRotMatrix(viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    if (battleResources && *(int *)battleResources) {
+        stageModel = *(int *)battleResources;
+        theCopy = TakeEffectTexture();
+        if (theCopy) {
+            theCopy->source = 1;
+            theCopy->model = GetStagePart(1, stageModel);
+            PsxMatrixToTransposedFloat(viewMatrix, (Matrix4 *)((int)theCopy + 136));
             if (0) {
-                local_34e = 4;
-                local_Ci->f00 = 2;
-                local_Ci->f08 = D_00BD2828[local_34e].fBA0;
-                local_Ci->f0C = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)D_00BD2828[local_34e].fBA8 + 12) + D_00BD2828[local_34e].fBA4 * 4);
-                local_Ci->f10 = (S_0042F358_m94 *)*(int *)((char *)D_00BD2828[local_34e].fBA8 + 4);
-                func_00429328(local_34e, D_00BD2828[local_34e].f2B, (S_00663133_8 *)(int)local_30c);
-                local_40i = 0;
-                local_3Ci = 0x441c4000;
-                local_38c = 0x44ea6000;
-                func_0067B421((S_0067B3D1_8 *)(int)&local_40i, (S_005EF440_m4 *)(int)local_80j);
-                *(Block64 *)((char *)local_Ci + 136) = *(Block64 *)local_80j;
+                actor = 4;
+                theCopy->source = 2;
+                theCopy->animationFrame = battleActorStates[actor].animationFrame;
+                theCopy->animation = *(int *)((char *)*(int *)((char *)battleActorStates[actor].model + 12) + battleActorStates[actor].animationIndex * 4);
+                theCopy->skeleton = *(int *)((char *)battleActorStates[actor].model + 4);
+                GetActorBoneMatrix(actor, battleActorStates[actor].centerPart, (PsxTurnMatrix *)boneMatrixBuffer);
+                thisMoveX = 0;
+                thisMoveY = 0x441c4000;
+                moveZNow = 0x44ea6000;
+                MakeMoveMatrix((MoveVector *)&thisMoveX, (Matrix4 *)moveMatrix);
+                *(Block64 *)((char *)theCopy + 136) = *(Block64 *)moveMatrix;
             }
-            local_Ci->fC8 = 0;
-            local_Ci->fCC = 12;
-            local_Ci->fD0 = 1;
-            local_Ci->fD0 = 4;
-            local_Ci->fDC = arg1->f00;
-            local_Ci->fE0 = arg1->f02;
-            local_Ci->fE4 = arg1->f04;
-            local_Ci->fE8 = arg1->f06;
-            local_Ci->f10C = 1;
-            local_Ci->f110 = 1;
-            D_008908D8 = local_Ci->f114;
+            theCopy->colourKeyOn = 0;
+            theCopy->textureKind = 12;
+            theCopy->blendKind = 1;
+            theCopy->blendKind = 4;
+            theCopy->left = screenPart->x;
+            theCopy->top = screenPart->y;
+            theCopy->width = screenPart->z;
+            theCopy->height = screenPart->height;
+            theCopy->stepX = 1;
+            theCopy->stepY = 1;
+            phoenixGroundPicture = theCopy->slot;
         }
     }
 }
 
-/* @draft 0x005184E1 ff7 func_005184E1 */
-void func_005184E1(void)
+/* WHAT IT DOES: Builds the round piece of ground that ripples when the light lands.
+ * HOW: 32 rings of 16 faces. Every face gets the addresses of its corners and a finished packet
+ *      with a place in the picture of the ground: the picture is 192 wide with its middle at
+ *      96, and each ring is three texels, 72 units, wide. The last ring is one texel short to
+ *      stay inside the picture. The points lie flat.
+ * Entry: nothing.
+ * Exit: nothing; faces and points are filled in. */
+/* @implements 0x005184E1 ff7 BuildPhoenixGround */
+void BuildPhoenixGround(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    S_005184E1_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int nextAngle;
+    int theCopy;
+    int angle;
+    int column;
+    PhoenixGroundFace *face;
+    int ring;
+    int thisOuterRadius;
+    int thisRadius;
 
-    for (local_Ch = 0; local_Ch < 32; local_Ch++) {
-        local_4i = local_Ch * 3;
-        local_8g = local_4i + 3 < 96 ? local_4i + 3 : 95;
-        for (local_14e = 0; local_14e < 16; local_14e++) {
-            local_10c = (S_005184E1_m10 *)((int)D_00B44480 + local_Ch * 896 + local_14e * 56);
-            local_10c->f00 = (int)&D_00B433C8[0].f00 + local_Ch * 128 + local_14e * 8;
-            local_10c->f04 = (int)&D_00B433C8[0].f00 + local_Ch * 128 + (local_14e + 1) % 16 * 8;
-            local_10c->f08 = (int)&D_00B433C8[0].f00 + (local_Ch + 1) * 128 + local_14e * 8;
-            local_10c->f0C = (int)&D_00B433C8[0].f00 + (local_Ch + 1) * 128 + (local_14e + 1) % 16 * 8;
-            local_18g = (local_14e << 12) / 16;
-            local_20k = (local_14e + 1 << 12) / 16;
-            for (local_1Cl = 0; local_1Cl < 1; local_1Cl++) {
-                *(int *)((char *)local_10c + local_1Cl * 40 + 16) = 0x9000000;
-                *(int *)((char *)local_10c + local_1Cl * 40 + 20) = 0x2c808080;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 28) = (local_4i * func_00661FF8(local_18g) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 29) = (local_4i * func_00661FBD(local_18g) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 36) = (local_4i * func_00661FF8(local_20k) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 37) = (local_4i * func_00661FBD(local_20k) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 44) = (local_8g * func_00661FF8(local_18g) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 45) = (local_8g * func_00661FBD(local_18g) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 52) = (local_8g * func_00661FF8(local_20k) >> 12) + 96;
-                *(u8 *)((char *)local_10c + local_1Cl * 40 + 53) = (local_8g * func_00661FBD(local_20k) >> 12) + 96;
-                *(s16 *)((char *)local_10c + local_1Cl * 40 + 38) = 332;
+    for (ring = 0; ring < 32; ring++) {
+        thisRadius = ring * 3;
+        thisOuterRadius = thisRadius + 3 < 96 ? thisRadius + 3 : 95;
+        for (column = 0; column < 16; column++) {
+            face = (PhoenixGroundFace *)((int)phoenixGroundFaces + ring * 896 + column * 56);
+            face->corner0 = (int)&phoenixGroundPoints[0].firstX + ring * 128 + column * 8;
+            face->corner1 = (int)&phoenixGroundPoints[0].firstX + ring * 128 + (column + 1) % 16 * 8;
+            face->corner2 = (int)&phoenixGroundPoints[0].firstX + (ring + 1) * 128 + column * 8;
+            face->corner3 = (int)&phoenixGroundPoints[0].firstX + (ring + 1) * 128 + (column + 1) % 16 * 8;
+            angle = (column << 12) / 16;
+            nextAngle = (column + 1 << 12) / 16;
+            for (theCopy = 0; theCopy < 1; theCopy++) {
+                *(int *)((char *)face + theCopy * 40 + 16) = 0x9000000;
+                *(int *)((char *)face + theCopy * 40 + 20) = 0x2c808080;
+                *(u8 *)((char *)face + theCopy * 40 + 28) = (thisRadius * PsxSin(angle) >> 12) + 96;
+                *(u8 *)((char *)face + theCopy * 40 + 29) = (thisRadius * PsxCos(angle) >> 12) + 96;
+                *(u8 *)((char *)face + theCopy * 40 + 36) = (thisRadius * PsxSin(nextAngle) >> 12) + 96;
+                *(u8 *)((char *)face + theCopy * 40 + 37) = (thisRadius * PsxCos(nextAngle) >> 12) + 96;
+                *(u8 *)((char *)face + theCopy * 40 + 44) = (thisOuterRadius * PsxSin(angle) >> 12) + 96;
+                *(u8 *)((char *)face + theCopy * 40 + 45) = (thisOuterRadius * PsxCos(angle) >> 12) + 96;
+                *(u8 *)((char *)face + theCopy * 40 + 52) = (thisOuterRadius * PsxSin(nextAngle) >> 12) + 96;
+                *(u8 *)((char *)face + theCopy * 40 + 53) = (thisOuterRadius * PsxCos(nextAngle) >> 12) + 96;
+                *(s16 *)((char *)face + theCopy * 40 + 38) = 332;
             }
         }
     }
-    for (local_Ch = 0; local_Ch < 33; local_Ch++) {
-        local_4i = local_Ch < 32 ? local_Ch * 3 * 24 : 0x8e8;
-        for (local_14e = 0; local_14e < 16; local_14e++) {
-            local_18g = (local_14e << 12) / 16;
-            *(s16 *)((char *)D_00B433C8 + local_Ch * 128 + local_14e * 8) = local_4i * func_00661FF8(local_18g) >> 12;
-            *(s16 *)((char *)D_00B433C8 + local_Ch * 128 + local_14e * 8 + 2) = 0;
-            *(s16 *)((char *)D_00B433C8 + local_Ch * 128 + local_14e * 8 + 4) = -local_4i * func_00661FBD(local_18g) >> 12;
+    for (ring = 0; ring < 33; ring++) {
+        thisRadius = ring < 32 ? ring * 3 * 24 : 0x8e8;
+        for (column = 0; column < 16; column++) {
+            angle = (column << 12) / 16;
+            *(s16 *)((char *)phoenixGroundPoints + ring * 128 + column * 8) = thisRadius * PsxSin(angle) >> 12;
+            *(s16 *)((char *)phoenixGroundPoints + ring * 128 + column * 8 + 2) = 0;
+            *(s16 *)((char *)phoenixGroundPoints + ring * 128 + column * 8 + 4) = -thisRadius * PsxCos(angle) >> 12;
         }
     }
 }
 
-/* @draft 0x00518863 ff7 func_00518863 */
-void func_00518863(void)
+/* WHAT IT DOES: Draws the piece of ground and lets ripples run over it when the light lands.
+ * HOW: Lies flat for 20 frames. For the next 24 the front of the ripples runs outwards two
+ *      rings a frame, from 150 high to nothing. One frame more shows nothing, then the task
+ *      ends.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00518863 ff7 RunPhoenixGround */
+void RunPhoenixGround(void)
 {
-    P_00824EA0 *local_20k;
-    int local_1Cl;
-    S_00518863_m18 *local_18g;
-    int local_14e;
-    int local_10c;
-    S_00518863_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    DrawingList *averageDepth;
+    int column;
+    PhoenixDrawnGroundFace *face;
+    int ring;
+    int flags;
+    EffectTask *oneTask;
+    int curFrame;
+    int depthCue;
 
-    local_Ch = (S_00518863_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8g = local_Ch->f02;
-    if (local_8g < 20) {
+    oneTask = &effectTasks[currentEffectTask];
+    curFrame = oneTask->frame;
+    if (curFrame < 20) {
     } else {
-        local_8g -= 20;
-        if (local_8g < 24) {
-            func_005189E4(local_8g * 2, 20, -(local_8g * -150 / 24 + 150));
+        curFrame -= 20;
+        if (curFrame < 24) {
+            SetPhoenixRipples(curFrame * 2, 20, -(curFrame * -150 / 24 + 150));
         } else {
-            if (local_8g == 24) {
-                local_Ch->f02++;
+            if (curFrame == 24) {
+                oneTask->frame++;
                 return;
             }
-            local_Ch->f00 = 0xffff;
+            oneTask->state = 0xffff;
             return;
         }
     }
-    func_00663133((S_00663133_8 *)D_00B44448);
-    func_006631C7((S_00660E0B_8 *)D_00B44448);
-    D_00B4BE18 = 0;
-    func_00666D40();
-    func_00666D6A(11, 4, func_00429924(D_008908D8));
-    for (local_14e = 0; local_14e < 32; local_14e++) {
-        for (local_1Cl = 0; local_1Cl < 16; local_1Cl++) {
-            local_18g = (S_00518863_m18 *)((int)D_00B44480 + local_14e * 896 + local_1Cl * 56);
-            local_20k = func_0066767F(local_18g->f00, local_18g->f04, local_18g->f08, local_18g->f0C, (int)&local_4i, (int *)(int)&local_10c);
-            func_00669EEE((S_00669EEE_m64 *)((int)local_18g + 16));
+    PsxSetRotMatrix((PsxTurnMatrix *)phoenixViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)phoenixViewMatrix);
+    phoenixGroundUnused = 0;
+    UpdateGteMatrices();
+    SetPrimitiveSprite(11, 4, (int)GetEffectTexture(phoenixGroundPicture));
+    for (ring = 0; ring < 32; ring++) {
+        for (column = 0; column < 16; column++) {
+            face = (PhoenixDrawnGroundFace *)((int)phoenixGroundFaces + ring * 896 + column * 56);
+            averageDepth = PsxRotAverage4((QuadCorners *)face->corner0, (SmokeEffectTask *)face->corner1, (TrailEdge *)face->corner2, (SmokeEffectTask *)face->corner3, (int)&depthCue, &flags);
+            DrawPsxPrimitive((PsxPacket *)((int)face + 16));
         }
     }
-    if (!D_00DB2454) {
-        local_Ch->f02++;
+    if (!battlePaused) {
+        oneTask->frame++;
     }
 }
 
-/* @draft 0x005189E4 ff7 func_005189E4 */
-void func_005189E4(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Sets the height of every ring of the ground for the ripples.
+ * HOW: The ring at the front and every eighth one behind it are raised, as far back as the
+ *      ripples reach; all others lie flat.
+ * Entry: the ring at the front, how many rings the ripples reach back, and the height, negative
+ *        for up.
+ * Exit: nothing; the points of the ground are set. */
+/* @implements 0x005189E4 ff7 SetPhoenixRipples */
+void SetPhoenixRipples(int frontRing, int reach, int height)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int column;
+    int ring;
+    int theRingHeight;
 
-    for (local_8 = 0; local_8 < 33; local_8++) {
-        if (local_8 <= arg0 && (arg0 - local_8 < arg1 && !((arg0 - local_8) % 8))) {
-            local_4i = arg2;
+    for (ring = 0; ring < 33; ring++) {
+        if (ring <= frontRing && (frontRing - ring < reach && !((frontRing - ring) % 8))) {
+            theRingHeight = height;
         } else {
-            local_4i = 0;
+            theRingHeight = 0;
         }
-        for (local_Cb = 0; local_Cb < 16; local_Cb++) {
-            *(s16 *)((char *)D_00B433C8 + local_8 * 128 + local_Cb * 8 + 2) = local_4i;
+        for (column = 0; column < 16; column++) {
+            *(s16 *)((char *)phoenixGroundPoints + ring * 128 + column * 8 + 2) = theRingHeight;
         }
     }
 }
 
-/* @draft 0x00518A6F ff7 func_00518A6F */
-void func_00518A6F(void)
+/* WHAT IT DOES: Lets Phoenix rise out of the fire.
+ * HOW: Moves it from 1000 to 2500 above the ground in 45 frames. Its place in the scene is
+ *      turned into a place in the battle every frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the place of the summon is set. */
+/* @implements 0x00518A6F ff7 RaisePhoenix */
+void RaisePhoenix(void)
 {
-    S_00518A6F_m8 *local_8a;
-    int local_4i;
+    EffectTask *task;
+    int time;
 
-    local_8a = (S_00518A6F_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B4BDB8 & 1)) {
-        D_00B4BDB8 |= 1;
-        D_00B4B4B0 = (P_00B4B4B0 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(phoenixRiseWorkReady & 1)) {
+        phoenixRiseWorkReady |= 1;
+        phoenixRiseWork = GetScratchpad(0);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i = local_8a->f02;
-        if (local_4i < 45) {
-            D_00890682 = local_4i * -0x5dc / 45 - 1000;
+        time = task->frame;
+        if (time < 45) {
+            phoenixY = time * -0x5dc / 45 - 1000;
         } else {
-            local_8a->f00 = 0xffff;
+            task->state = 0xffff;
         }
-        local_8a->f02++;
-        func_00663133((S_00663133_8 *)D_00B4BDC8);
-        func_006631C7((S_00660E0B_8 *)D_00B4BDC8);
-        func_0066298C((P_009E5084 *)&D_00890680, (P_00A21A58 *)D_00B4B4B0, (int *)((int)D_00B4B4B0 + 16));
-        D_00BD7A52 = D_00B4B4B0->f00;
-        D_00BD7A54 = D_00B4B4B0->f04;
-        D_00BD7A56 = D_00B4B4B0->f08;
+        task->frame++;
+        PsxSetRotMatrix((PsxTurnMatrix *)phoenixSceneMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)phoenixSceneMatrix);
+        PsxRotTrans((EffectScratchVector *)&phoenixX, (EffectScratchWork *)phoenixRiseWork, (int *)((int)phoenixRiseWork + 16));
+        summonActorX = phoenixRiseWork->corner0X;
+        summonActorY = phoenixRiseWork->corner0Z;
+        summonActorZ = phoenixRiseWork->corner1X;
     }
 }
 
-/* @draft 0x00518B77 ff7 func_00518B77 */
-void func_00518B77(void)
+/* WHAT IT DOES: Draws the shine behind Phoenix.
+ * HOW: Faces the camera 300 above Phoenix's place and 1000 further away. Grows from a half to
+ *      one and a half in 60 frames and fades in the last ten.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00518B77 ff7 DrawPhoenixShine */
+void DrawPhoenixShine(void)
 {
-    int unused_Cj;
-    S_00518B77_m8 *local_8;
-    int local_4i;
+    int notUsed;
+    EffectTask *shine;
+    int phaseFrame;
 
-    local_8 = (S_00518B77_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B4BD7C & 1)) {
-        D_00B4BD7C |= 1;
-        D_00B4BDBC = (P_00B4BDBC *)func_00660AC0(0);
+    shine = &effectTasks[currentEffectTask];
+    if (!(phoenixShineWorkReady & 1)) {
+        phoenixShineWorkReady |= 1;
+        phoenixShineWork = (PhoenixShineWork *)GetScratchpad(0);
     }
-    local_4i = local_8->f02;
-    if (local_4i < 50) {
-        D_0089092A = 0;
+    phaseFrame = shine->frame;
+    if (phaseFrame < 50) {
+        phoenixShineFade = 0;
     } else {
-        local_4i -= 50;
-        if (local_4i < 10) {
-            D_0089092A = (local_4i << 12) / 10;
+        phaseFrame -= 50;
+        if (phaseFrame < 10) {
+            phoenixShineFade = (phaseFrame << 12) / 10;
         } else {
-            local_8->f00 = 0xffff;
+            shine->state = 0xffff;
             return;
         }
     }
-    D_00B4BE28 = (local_8->f02 << 12) / 60 + 0x800;
-    D_00B4BE20 = D_00B4BE28;
-    func_00663133((S_00663133_8 *)D_00B44448);
-    func_006631C7((S_00660E0B_8 *)D_00B44448);
-    D_00B4BDBC->f00 = D_00890680;
-    D_00B4BDBC->f02 = D_00890682 - 300;
-    D_00B4BDBC->f04 = D_00890684;
-    func_0066298C((P_009E5084 *)D_00B4BDBC, (P_00A21A58 *)((int)D_00B4BDBC + 8), (int *)((int)D_00B4BDBC + 40));
-    func_00663370((P_00A21A58 *)((int)D_00B4BDBC + 8), (P_00A21A58 *)((int)D_00B4BDBC + 24));
-    D_00B4BE32 = D_00B4BDBC->f08 + (D_00B4BDBC->f18 * 1000 >> 12);
-    D_00B4BE36 = D_00B4BDBC->f0C + (D_00B4BDBC->f1C * 1000 >> 12);
-    D_00B4BE3A = D_00B4BDBC->f10 + (D_00B4BDBC->f20 * 1000 >> 12);
-    func_00663133((S_00663133_8 *)&D_00B4BE20);
-    func_006631C7((S_00660E0B_8 *)&D_00B4BE20);
-    D_00890920 = func_00688905(2, D_00B4BDC0);
-    D_00B4BD58 = func_005D1B14((S_005D1B14_8 *)&D_00890920, D_00BD27D8 + 112, 12, D_00B4BD58);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    phoenixShineM11 = (shine->frame << 12) / 60 + 0x800;
+    phoenixShineM00 = phoenixShineM11;
+    PsxSetRotMatrix((PsxTurnMatrix *)phoenixViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)phoenixViewMatrix);
+    phoenixShineWork->x = phoenixX;
+    phoenixShineWork->y = phoenixY - 300;
+    phoenixShineWork->z = phoenixZ;
+    PsxRotTrans((EffectScratchVector *)phoenixShineWork, (EffectScratchWork *)((int)phoenixShineWork + 8), (int *)((int)phoenixShineWork + 40));
+    PsxVectorNormal((EffectScratchWork *)((int)phoenixShineWork + 8), (EffectScratchWork *)((int)phoenixShineWork + 24));
+    phoenixShineX = phoenixShineWork->viewX + (phoenixShineWork->sightX * 1000 >> 12);
+    phoenixShineY = phoenixShineWork->viewY + (phoenixShineWork->sightY * 1000 >> 12);
+    phoenixShineZ = phoenixShineWork->viewZ + (phoenixShineWork->sightZ * 1000 >> 12);
+    PsxSetRotMatrix((PsxTurnMatrix *)&phoenixShineM00);
+    PsxSetTransMatrix((PsxMatrixNode *)&phoenixShineM00);
+    phoenixShineModel = GetDrawingOfSet(2, phoenixDrawings);
+    phoenixPacketPointer = DrawEffectModel((ModelDrawRequest *)&phoenixShineModel, battleOrderingTable + 112, 12, phoenixPacketPointer);
+    if (!battlePaused) {
+        shine->frame++;
     }
 }
 
-/* @draft 0x00518D9D ff7 func_00518D9D */
-void func_00518D9D(void)
+/* WHAT IT DOES: Lets 100 small lights burst out of Phoenix.
+ * HOW: One task moves them all; each loses a sixteenth of its speed a frame. They grow in five
+ *      frames, stay for 20 and get dark in five.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00518D9D ff7 RunPhoenixBurst */
+void RunPhoenixBurst(void)
 {
-    int local_14i;
-    int local_10d;
-    S_00518D9D_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    int myShare;
+    int index;
+    EffectTask *task;
+    int phaseFrame;
+    int growth;
 
-    local_Cf = (S_00518D9D_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00890930 = func_00688985(6, D_00B4BDC0);
-    D_00890934 = func_00688945(6, D_00B4BDC0);
-    local_8f = local_Cf->f02;
-    if (local_8f < 5) {
-        local_14i = (local_8f << 12) / 5;
-        local_4i = local_14i;
-        D_00890938 = 0x2e808080;
+    task = &effectTasks[currentEffectTask];
+    phoenixBurstLightCuts = GetSecondOfSet(6, phoenixDrawings);
+    phoenixBurstLightPicture = GetSpriteOfSet(6, phoenixDrawings);
+    phaseFrame = task->frame;
+    if (phaseFrame < 5) {
+        myShare = (phaseFrame << 12) / 5;
+        growth = myShare;
+        phoenixBurstLightColour = 0x2e808080;
     } else {
-        local_8f -= 5;
-        if (local_8f < 20) {
-            local_4i = 0x1000;
-            D_00890938 = 0x2e808080;
+        phaseFrame -= 5;
+        if (phaseFrame < 20) {
+            growth = 0x1000;
+            phoenixBurstLightColour = 0x2e808080;
         } else {
-            local_8f -= 20;
-            if (local_8f < 5) {
-                local_14i = (local_8f << 12) / 5;
-                local_4i = 0x1000;
-                D_0089093A = (local_14i * -128 >> 12) + 128;
-                D_00890939 = D_0089093A;
-                *(u8 *)&D_00890938 = D_00890939;
+            phaseFrame -= 20;
+            if (phaseFrame < 5) {
+                myShare = (phaseFrame << 12) / 5;
+                growth = 0x1000;
+                phoenixBurstLightBlue = (myShare * -128 >> 12) + 128;
+                phoenixBurstLightGreen = phoenixBurstLightBlue;
+                *(u8 *)&phoenixBurstLightColour = phoenixBurstLightGreen;
             } else {
-                local_Cf->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    for (local_10d = 0; local_10d < 100; local_10d++) {
-        func_00516BD4((P_009E5084 *)((int)D_00890688 + local_10d * 20), D_00890688[local_10d].f10 * local_4i >> 12, 0);
-        D_00B4BD58 = func_005D1F6B((S_005D1F6B_8 *)&D_00890930, D_00BD27D8 + 112, 12, D_00B4BD58);
-        if (!D_00DB2454) {
-            D_00890688[local_10d].f00 += D_00890688[local_10d].f08;
-            D_00890688[local_10d].f02 += D_00890688[local_10d].f0A;
-            D_00890688[local_10d].f04 += D_00890688[local_10d].f0C;
-            D_00890688[local_10d].f08 = D_00890688[local_10d].f08 * 0xf00 >> 12;
-            D_00890688[local_10d].f0A = D_00890688[local_10d].f0A * 0xf00 >> 12;
-            D_00890688[local_10d].f0C = D_00890688[local_10d].f0C * 0xf00 >> 12;
+    for (index = 0; index < 100; index++) {
+        SetPhoenixSpriteMatrix((EffectScratchVector *)((int)phoenixBurstLights + index * 20), phoenixBurstLights[index].size * growth >> 12, 0);
+        phoenixPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&phoenixBurstLightCuts, battleOrderingTable + 112, 12, phoenixPacketPointer);
+        if (!battlePaused) {
+            phoenixBurstLights[index].x += phoenixBurstLights[index].stepX;
+            phoenixBurstLights[index].y += phoenixBurstLights[index].stepY;
+            phoenixBurstLights[index].z += phoenixBurstLights[index].stepZ;
+            phoenixBurstLights[index].stepX = phoenixBurstLights[index].stepX * 0xf00 >> 12;
+            phoenixBurstLights[index].stepY = phoenixBurstLights[index].stepY * 0xf00 >> 12;
+            phoenixBurstLights[index].stepZ = phoenixBurstLights[index].stepZ * 0xf00 >> 12;
         }
     }
-    if (!D_00DB2454) {
-        local_Cf->f02++;
+    if (!battlePaused) {
+        task->frame++;
     }
 }

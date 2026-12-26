@@ -1,123 +1,157 @@
 #include "game.h"
 
-/* @draft 0x005C8650 ff7 func_005C8650 */
-void func_005C8650(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Runs the battle script an actor has for an event, such as its turn, a hit or
+ *      its death.
+ * HOW: Enemies have scripts in the scene; characters have scripts of the program and can be
+ *      given those of another one. Before and after the script it notes size and hurt animation
+ *      of all actors: a new size queues a record that shows it, and a new hurt animation is put
+ *      in the results that are made already. The event is also noted for the script of the
+ *      formation.
+ * Entry: the actor, the event, the priority of the actions the script queues.
+ * Exit: nothing. */
+/* @implements 0x005C8650 ff7 RunActorAiScript */
+void RunActorAiScript(int actor, int event, int priority)
 {
-    u8 local_40i[52];
-    int local_Cd;
-    u8 *local_8e;
-    int local_4i;
+    u8 theBefore[52];
+    int i;
+    u8 *script;
+    int scriptOwner;
 
-    local_8e = 0;
-    local_4i = -1;
-    D_0099C3C4 |= 1 << arg1;
-    if (arg0 >= 4) {
-        local_8e = func_005C8837((u16 *)D_0099B3AC, D_00999E44[arg0 - 4].f00, arg1);
-    } else if (arg0 < 3) {
-        local_4i = D_00999EA4[arg0].f00;
-        if (local_4i != -1 && D_008F4E38[local_4i] != 255) {
-            local_4i = D_008F4E38[local_4i];
+    script = 0;
+    scriptOwner = -1;
+    formationEvents |= 1 << event;
+    if (actor >= 4) {
+        script = FindAiScript((u16 *)enemyAiScripts, formationEnemies[actor - 4].enemy, event);
+    } else if (actor < 3) {
+        scriptOwner = shownActors[actor].character;
+        if (scriptOwner != -1 && characterScriptOwners[scriptOwner] != 255) {
+            scriptOwner = characterScriptOwners[scriptOwner];
         }
-        local_8e = func_005C8837((u16 *)D_0098EADC, local_4i, arg1);
+        script = FindAiScript((u16 *)characterAiScripts, scriptOwner, event);
     }
-    if (local_8e) {
-        for (local_Cd = 0; local_Cd < 10; local_Cd++) {
-            *(u8 *)((char *)local_40i + local_Cd * 5) = D_0099C78C[local_Cd].f13;
-            *(u8 *)((char *)local_40i + local_Cd * 5 + 1) = D_0099C78C[local_Cd].f10;
-            *(u8 *)((char *)local_40i + local_Cd * 5 + 2) = D_0099C78C[local_Cd].f11;
+    if (script) {
+        for (i = 0; i < 10; i++) {
+            *(u8 *)((char *)theBefore + i * 5) = battleActors[i].sizeInSixteenths;
+            *(u8 *)((char *)theBefore + i * 5 + 1) = battleActors[i].idleAnimation;
+            *(u8 *)((char *)theBefore + i * 5 + 2) = battleActors[i].hurtAnimation;
         }
-        func_005D94C0(arg0, arg2, 0);
-        func_005D7F54(arg0, local_8e, local_4i);
-        for (local_Cd = 0; local_Cd < 10; local_Cd++) {
-            if (*(u8 *)((char *)local_40i + local_Cd * 5) != D_0099C78C[local_Cd].f13) {
-                func_00436D85(local_Cd, 4, D_0099C78C[local_Cd].f13, 16);
+        SetAiActor(actor, priority, 0);
+        RunAiBytecode(actor, script, scriptOwner);
+        for (i = 0; i < 10; i++) {
+            if (*(u8 *)((char *)theBefore + i * 5) != battleActors[i].sizeInSixteenths) {
+                QueueAnimNote(i, 4, battleActors[i].sizeInSixteenths, 16);
             }
-            if (*(u8 *)((char *)local_40i + local_Cd * 5 + 2) != D_0099C78C[local_Cd].f11) {
-                func_004370F5(local_Cd, *(u8 *)((char *)local_40i + local_Cd * 5 + 2), D_0099C78C[local_Cd].f11, 0);
-            }
-        }
-    }
-}
-
-/* @draft 0x005C8837 ff7 func_005C8837 */
-u8 *func_005C8837(u16 *arg0, int arg1, int arg2)
-{
-    u16 *local_8a;
-    u8 *local_4i;
-
-    local_4i = 0;
-    if (arg1 != -1) {
-        arg1 = arg0[arg1];
-        if (arg1 != 0xffff) {
-            *(int *)&arg0 += arg1 / 2 * 2;
-            arg1 = arg0[arg2];
-            if (arg1 != 0xffff) {
-                local_8a = arg0;
-                local_4i = (u8 *)((int)local_8a + arg1);
-            }
-        }
-    }
-    return local_4i;
-}
-
-/* @draft 0x005C88A1 ff7 func_005C88A1 */
-void func_005C88A1(void)
-{
-    u8 *local_8a;
-    int local_4i;
-
-    local_8a = 0;
-    func_005D94C0(-1, 0, 0);
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        if (D_0099C3C4 & 1 << local_4i) {
-            D_0099C3C4 &= ~(1 << local_4i);
-            local_8a = func_005C8837((u16 *)D_0099B1AC, D_0099C778 % 4, local_4i);
-            if (local_8a) {
-                func_005D7F54(3, local_8a, -1);
+            if (*(u8 *)((char *)theBefore + i * 5 + 2) != battleActors[i].hurtAnimation) {
+                ReplaceTargetReaction(i, *(u8 *)((char *)theBefore + i * 5 + 2), battleActors[i].hurtAnimation, 0);
             }
         }
     }
 }
 
-/* @draft 0x005C8952 ff7 func_005C8952 */
-void func_005C8952(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Finds the battle script of an owner for an event.
+ * HOW: The first table gives the place of the owner's own table, which gives the place of each
+ *      script, both in bytes. 0xFFFF stands for none.
+ * Entry: the scripts, the owner or -1, the event.
+ * Exit: the script, or 0. */
+/* @implements 0x005C8837 ff7 FindAiScript */
+u8 *FindAiScript(u16 *scripts, int owner, int event)
 {
-    u8 local_8a;
-    int local_4i;
+    u16 *ownerTable;
+    u8 *script;
 
-    local_4i = 0;
-    if (arg1 >= 4 && !(D_0099A1C0[arg1].f29 & 0x20)) {
-        D_0099A1C0[arg1].f29 |= 0x20;
-        if (arg0 < 3) {
-            D_0099A468[arg0].f07++;
-        }
-    }
-    if (!(D_0099C78C[arg1].f04 & 0x2000)) {
-        local_8a = D_0099B1A3[0];
-        D_0099C78C[arg1].f04 |= 0x2000;
-        if (arg0 >= 4) {
-            func_005C8C6A(arg1, 0);
-        }
-        D_0099C78C[arg1].f1A = arg0 == arg1 ? 0 : 1 << arg0;
-        func_005C8650(arg1, 3, 0);
-        if (D_0099B1A3[0] != local_8a || arg2) {
-            if (!(D_0099C78C[arg1].f04 & 0x1000)) {
-                D_0099C75E = 1 << arg1;
-                func_005D960C(arg1, 37, 0);
+    script = 0;
+    if (owner != -1) {
+        owner = scripts[owner];
+        if (owner != 0xffff) {
+            *(int *)&scripts += owner / 2 * 2;
+            owner = scripts[event];
+            if (owner != 0xffff) {
+                ownerTable = scripts;
+                script = (u8 *)((int)ownerTable + owner);
             }
-            local_4i = 1;
         }
     }
-    if (D_0099C78C[arg1].f04 & 0x1000) {
-        local_4i = 1;
-    }
-    if (local_4i && !arg2) {
-        func_004370A1(arg1);
+    return script;
+}
+
+/* WHAT IT DOES: Runs the scripts of the formation for all events that have happened since the
+ *      last time.
+ * HOW: Goes through the eight events that were noted and clears each one. The scripts run for
+ *      actor 3, who is the formation itself.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005C88A1 ff7 RunFormationScripts */
+void RunFormationScripts(void)
+{
+    u8 *script;
+    int theEvent;
+
+    script = 0;
+    SetAiActor(-1, 0, 0);
+    for (theEvent = 0; theEvent < 8; theEvent++) {
+        if (formationEvents & 1 << theEvent) {
+            formationEvents &= ~(1 << theEvent);
+            script = FindAiScript((u16 *)formationAiScripts, battleFormationNumber % 4, theEvent);
+            if (script) {
+                RunAiBytecode(3, script, -1);
+            }
+        }
     }
 }
 
-/* @draft 0x005C8AD5 ff7 func_005C8AD5 */
-void func_005C8AD5(int arg0, int arg1)
+/* WHAT IT DOES: Does what the death of an actor brings with it: count of kills, final attack
+ *      and its script for dying.
+ * HOW: Each enemy counts once for the member that beat it. Only the first call for a death runs
+ *      the materia for a final attack, when an enemy was the killer, and the script. When the
+ *      script or materia queue an action at priority 0, command 37 lets the actor die later and
+ *      the kill flags of the attack are cleared. A flag of the actor can also keep it from
+ *      vanishing.
+ * Entry: the killer, the dead actor, 1 when it died by the time that passes and not by an
+ *        attack.
+ * Exit: nothing. */
+/* @implements 0x005C8952 ff7 HandleActorDeath */
+void HandleActorDeath(int killer, int victim, int diedByTime)
 {
-    D_008F4E38[arg0] = arg1;
+    u8 queueBefore;
+    int diesLater;
+
+    diesLater = 0;
+    if (victim >= 4 && !(actorTimers[victim].flags & 0x20)) {
+        actorTimers[victim].flags |= 0x20;
+        if (killer < 3) {
+            partyActors[killer].enemiesBeaten++;
+        }
+    }
+    if (!(battleActors[victim].flags & 0x2000)) {
+        queueBefore = actionQueueWrite[0];
+        battleActors[victim].flags |= 0x2000;
+        if (killer >= 4) {
+            QueueSupportReactions(victim, 0);
+        }
+        battleActors[victim].lastAttacker = killer == victim ? 0 : 1 << killer;
+        RunActorAiScript(victim, 3, 0);
+        if (actionQueueWrite[0] != queueBefore || diedByTime) {
+            if (!(battleActors[victim].flags & 0x1000)) {
+                aiTargetMask = 1 << victim;
+                QueueAiAction(victim, 37, 0);
+            }
+            diesLater = 1;
+        }
+    }
+    if (battleActors[victim].flags & 0x1000) {
+        diesLater = 1;
+    }
+    if (diesLater && !diedByTime) {
+        ClearKillFlags(victim);
+    }
+}
+
+/* WHAT IT DOES: Gives a character the battle scripts of another one.
+ * HOW: Writes the number in a table; 255 stands for the character's own scripts.
+ * Entry: the character, the owner of the scripts.
+ * Exit: nothing. */
+/* @implements 0x005C8AD5 ff7 SetCharacterAiScript */
+void SetCharacterAiScript(int character, int scriptOwner)
+{
+    characterScriptOwners[character] = scriptOwner;
 }

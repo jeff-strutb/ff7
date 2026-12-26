@@ -1,226 +1,289 @@
 #include "game.h"
 
-/* @draft 0x005D6DE0 ff7 func_005D6DE0 */
-void func_005D6DE0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of a Tranquilizer.
+ * HOW: Hands its values on. One attack of the enemies has the same effect.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the effect is started. */
+/* @implements 0x005D6DE0 ff7 StartTranquilizerEffect */
+void StartTranquilizerEffect(int targets, int actor)
 {
-    func_005D6DF5(arg0, arg1);
+    StartTranquilizerTargets(targets, actor);
 }
 
-/* @draft 0x005D6DF5 ff7 func_005D6DF5 */
-void func_005D6DF5(int arg0, int arg1)
+/* WHAT IT DOES: Starts the falling pictures of a Tranquilizer on every target at once and plays
+ *      the sound.
+ * HOW: The sound comes from the side of the middle of the targets.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D6DF5 ff7 StartTranquilizerTargets */
+void StartTranquilizerTargets(int targets, int actor)
 {
-    func_005BFCAE(arg0, arg1, 0, (int)func_005D6E2D);
-    func_005BFF63(32, func_005C00A2(arg0), 286);
+    ForEachTarget(targets, actor, 0, (int)StartTranquilizerFall);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 286);
 }
 
-/* @draft 0x005D6E2D ff7 func_005D6E2D */
-void func_005D6E2D(int arg0)
+/* WHAT IT DOES: Starts the falling pictures of a Tranquilizer over one target.
+ * HOW: Keeps the target in the first word of the task and the place of its middle behind it.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D6E2D ff7 StartTranquilizerFall */
+void StartTranquilizerFall(int target)
 {
-    s16 *local_4i;
+    s16 *task;
 
-    local_4i = (s16 *)(func_005BEBC0((int)func_005D6E7E) * 32 + (int)&D_00BECDC8[0].f00);
-    *local_4i = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 4));
+    task = (s16 *)(StartEffectTask((int)DropTranquilizerFlakes) * 32 + (int)&effectTasks[0].state);
+    *task = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 4));
 }
 
-/* @draft 0x005D6E7E ff7 func_005D6E7E */
-void func_005D6E7E(void)
+/* WHAT IT DOES: Lets three pictures a frame fall on a target, for 30 frames.
+ * HOW: Each starts about 2,000 above the ground, at a random place within 1,000 of the target,
+ *      and with a random first picture. Then the target is told that it was hit.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task and new tasks are changed. */
+/* @implements 0x005D6E7E ff7 DropTranquilizerFlakes */
+void DropTranquilizerFlakes(void)
 {
-    S_005D6E7E_m18 *local_18;
-    P_00A21A58 *local_14g;
-    int local_10e;
-    S_005D6E7E_mC *local_Cg;
-    int local_8g;
-    int local_4i;
+    ShownEffectTask *newTask;
+    EffectScratchWork *notUsed;
+    int i;
+    EffectTask *shower;
+    int distance;
+    int oneAngle;
 
-    local_Cg = (S_005D6E7E_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    shower = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_14g = func_00660AC0(0);
-        if (local_Cg->f02 < 30) {
-            for (local_10e = 0; local_10e < 3; local_10e++) {
-                local_18 = (S_005D6E7E_m18 *)(func_005BEBC0((int)func_005D6FCF) * 32 + (int)&D_00BECDC8[0].f00);
-                local_4i = rand() & 0xfff;
-                local_8g = rand() % 1000;
-                local_18->f04 = local_Cg->f04 + (func_00661FF8(local_4i) * local_8g >> 12);
-                local_18->f06 = rand() % 100 - 0x834;
-                local_18->f08 = local_Cg->f08 + (func_00661FBD(local_4i) * local_8g >> 12);
-                local_18->f0E = 100;
-                local_18->f14 = 0x1000;
-                local_18->f00 = rand() & 7;
+        notUsed = (EffectScratchWork *)GetScratchpad(0);
+        if (shower->frame < 30) {
+            for (i = 0; i < 3; i++) {
+                newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)MoveTranquilizerFlake)];
+                oneAngle = rand() & 0xfff;
+                distance = rand() % 1000;
+                newTask->x = shower->x + (PsxSin(oneAngle) * distance >> 12);
+                newTask->y = rand() % 100 - 0x834;
+                newTask->z = shower->z + (PsxCos(oneAngle) * distance >> 12);
+                newTask->stepY = 100;
+                newTask->valueC = 0x1000;
+                newTask->state = rand() & 7;
             }
         } else {
-            func_005C00C8(local_Cg->f00);
-            local_Cg->f00 = 0xffff;
+            ShowTargetHit(shower->state);
+            shower->state = 0xffff;
         }
-        local_Cg->f02++;
+        shower->frame++;
     }
 }
 
-/* @draft 0x005D6FCF ff7 func_005D6FCF */
-void func_005D6FCF(void)
+/* WHAT IT DOES: Draws one falling picture of a Tranquilizer and moves it on.
+ * HOW: Grows brighter in the first five frames. Eight pictures follow each other. It falls at a
+ *      steady speed and ends below the ground.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the picture is drawn and moved. */
+/* @implements 0x005D6FCF ff7 MoveTranquilizerFlake */
+void MoveTranquilizerFlake(void)
 {
-    S_005D6FCF_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_005D6FCF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F5148 = func_00428470(1, D_0099F688);
-    if (local_4i->f02 < 5) {
-        D_008F5142 = local_4i->f02 * 128 / 5;
-        D_008F5141 = D_008F5142;
-        *(u8 *)&D_008F5140 = D_008F5141;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    tranquilizerSpriteTexture = GetBattleTexture(1, battleResources);
+    if (task->frame < 5) {
+        tranquilizerSpriteBlue = task->frame * 128 / 5;
+        tranquilizerSpriteGreen = tranquilizerSpriteBlue;
+        *(u8 *)&tranquilizerSpriteColour = tranquilizerSpriteGreen;
     } else {
-        D_008F5140 = 0x2e808080;
+        tranquilizerSpriteColour = 0x2e808080;
     }
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, 0);
-    D_008F513C = (local_4i->f02 + local_4i->f00 & 7) * 32;
-    D_00C30978 = func_005D2532((S_005D2532_8 *)D_008F5138, D_00BD27D8 + 112, 12, D_00C30978);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f0E = local_4i->f0E;
-        if (local_4i->f06 > 0) {
-            local_4i->f00 = 0xffff;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, 0);
+    tranquilizerSpriteColumn = (task->frame + task->state & 7) * 32;
+    tranquilizerPacketPointer = DrawEffectSprite((SpriteRectRequest *)tranquilizerSprite, battleOrderingTable + 112, 12, tranquilizerPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->y += task->stepY;
+        task->stepY = task->stepY;
+        if (task->y > 0) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005D70F0 ff7 func_005D70F0 */
-int func_005D70F0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of limit attack 57, Cait Sith's Mog Dance, with its targets
+ *      and its actor.
+ * HOW: Hands its values on.
+ * Entry: the target mask and the actor that acts.
+ * Exit: always 0. */
+/* @implements 0x005D70F0 ff7 StartLimitEffect57 */
+int StartLimitEffect57(int targets, int actor)
 {
-    func_005D7471(arg0, arg1);
+    StartMogDanceTasks(targets, actor);
     return 0;
 }
 
-/* @draft 0x005D7107 ff7 func_005D7107 */
-void func_005D7107(int arg0, int arg1)
+/* WHAT IT DOES: Starts the sparkles that heal the targets of the Mog Dance.
+ * HOW: Starts them on every target, with a pause of 10 frames between them when there are five
+ *      or more, and plays sound 8 on a channel of its own.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D7107 ff7 StartMogDanceHealing */
+void StartMogDanceHealing(int targets, int actor)
 {
-    func_005BFCAE(arg0, arg1, func_005BFDEF(arg0) < 5 ? 0 : 10, (int)func_005D7156);
-    func_005BFF63(41, func_005C00A2(arg0), 8);
+    ForEachTarget(targets, actor, CountTargets(targets) < 5 ? 0 : 10, (int)StartMogDanceSparkles);
+    PlayEffectSound(41, GetTargetsSoundPan(targets), 8);
 }
 
-/* @draft 0x005D7156 ff7 func_005D7156 */
-void func_005D7156(s16 arg0)
+/* WHAT IT DOES: Starts the sparkles of the Mog Dance on one target.
+ * HOW: Makes a task. Row and palette are picked later, for each sparkle anew.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D7156 ff7 StartMogDanceSparkles */
+void StartMogDanceSparkles(s16 target)
 {
-    S_005D7156_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_005D7156_m4 *)(func_005BEBC0((int)func_005D7196) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f12 = arg0;
-    local_4i->f14 = 0;
-    local_4i->f16 = 58;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ThrowMogDanceSparkles)];
+    task->valueB = target;
+    task->valueC = 0;
+    task->stepC = 58;
 }
 
-/* @draft 0x005D7196 ff7 func_005D7196 */
-void func_005D7196(void)
+/* WHAT IT DOES: Throws the coloured sparkles of the Mog Dance around a target for 30 frames.
+ * HOW: Makes two sparkles in each frame, each at another body part, moved by up to 250 to any
+ *      side, with a random size, one of three pictures and one of five palettes. At the end the
+ *      target is told that it was hit.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task and new sparkle tasks are changed. */
+/* @implements 0x005D7196 ff7 ThrowMogDanceSparkles */
+void ThrowMogDanceSparkles(void)
 {
-    S_005D7196_m10 *local_10i;
-    int local_Cd;
-    int unused_8h;
-    S_005D7196_m4 *local_4i;
+    ShownEffectTask *sparkle;
+    int index;
+    int notUsed;
+    ShownEffectTask *shower;
 
-    local_4i = (S_005D7196_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_00DB2454) {
-        for (local_Cd = 0; local_Cd < 2; local_Cd++) {
-            local_10i = (S_005D7196_m10 *)(func_005BEBC0((int)func_005D7348) * 32 + (int)&D_00BECDC8[0].f00);
-            local_4i->f14 = (local_4i->f14 + (rand() & 3) + 1) % D_00BD2828[local_4i->f12].f10;
-            func_005D2D70(local_4i->f12, local_4i->f14, (P_00BADF18 *)((int)local_10i + 4));
-            local_10i->f04 += rand() % 500 - 250;
-            local_10i->f06 += rand() % 500 - 250;
-            local_10i->f08 += rand() % 500 - 250;
-            local_10i->f0D = rand() % 3 * 32;
-            local_10i->f0E = D_008F5160[rand() % 5];
-            local_10i->f10 = (rand() & 0xfff) + 0x1000;
-            local_10i->f16 = local_4i->f16;
+    shower = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!battlePaused) {
+        for (index = 0; index < 2; index++) {
+            sparkle = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawMogDanceSparkle)];
+            shower->valueC = (shower->valueC + (rand() & 3) + 1) % battleActorStates[shower->valueB].partCount;
+            GetActorBonePosition(shower->valueB, shower->valueC, (PointWork *)((int)sparkle + 4));
+            sparkle->x += rand() % 500 - 250;
+            sparkle->y += rand() % 500 - 250;
+            sparkle->z += rand() % 500 - 250;
+            sparkle->textureRow = rand() % 3 * 32;
+            sparkle->stepY = mogDanceSparklePalettes[rand() % 5];
+            sparkle->stepZ = (rand() & 0xfff) + 0x1000;
+            sparkle->stepC = shower->stepC;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 30) {
-            func_005C00C8(local_4i->f12);
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x005D7348 ff7 func_005D7348 */
-void func_005D7348(void)
-{
-    S_005D7348_m8 *local_8a;
-    S_005D7348_m4 *local_4i;
-
-    local_8a = (S_005D7348_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = (S_005D7348_m4 *)func_00660AC0(0);
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_8a->f10, -500);
-    local_4i->f02 = 0xfff0;
-    local_4i->f00 = 0xfff0;
-    local_4i->f04 = D_008F5150[local_8a->f02];
-    local_4i->f05 = local_8a->f0D;
-    local_4i->f06 = 31;
-    local_4i->f07 = 31;
-    local_4i->f0C = local_8a->f16;
-    local_4i->f0E = local_8a->f0E;
-    local_4i->f08 = 0x2e808080;
-    local_4i->f10 = func_00428470(1, D_0099F688);
-    D_00C10118 = func_005D2532((S_005D2532_8 *)local_4i, D_00BD27D8 + 112, 12, D_00C10118);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        if (local_8a->f02 >= (local_8a->f0D != 128) + 8) {
-            local_8a->f00 = 0xffff;
+        shower->frame++;
+        if (shower->frame >= 30) {
+            ShowTargetHit(shower->valueB);
+            shower->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005D7471 ff7 func_005D7471 */
-void func_005D7471(int arg0, int arg1)
+/* WHAT IT DOES: Draws one sparkle of the Mog Dance and moves it on.
+ * HOW: Draws a picture of 31 by 31 that faces the camera and lies 500 nearer. Each frame shows
+ *      the next column. The task ends after nine frames, or eight for the pictures of row 128.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the sparkle is drawn. */
+/* @implements 0x005D7348 ff7 DrawMogDanceSparkle */
+void DrawMogDanceSparkle(void)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_005D74B2);
-    D_00C3097C = arg0;
-    D_00C30980 = arg1;
+    ShownEffectTask *task;
+    ScreenSpriteRequest *sprite;
+
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    sprite = (ScreenSpriteRequest *)GetScratchpad(0);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepZ, -500);
+    sprite->y = 0xfff0;
+    sprite->x = 0xfff0;
+    sprite->u = mogDanceSparkleColumns[task->frame];
+    sprite->v = task->textureRow;
+    sprite->width = 31;
+    sprite->height = 31;
+    sprite->texturePage = task->stepC;
+    sprite->palette = task->stepY;
+    sprite->colour = 0x2e808080;
+    sprite->texture = (int)GetBattleTexture(1, battleResources);
+    effectPacketPointer = DrawEffectSprite((SpriteRectRequest *)sprite, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= (task->textureRow != 128) + 8) {
+            task->state = 0xffff;
+        }
+    }
 }
 
-/* @draft 0x005D74B2 ff7 func_005D74B2 */
-void func_005D74B2(void)
+/* WHAT IT DOES: Starts the tasks of the Mog Dance and notes its targets and its actor.
+ * HOW: One task changes the packet buffers, another sets the scene in the next frame.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D7471 ff7 StartMogDanceTasks */
+void StartMogDanceTasks(int targets, int actor)
 {
-    S_005D74B2_m4 *local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)PlaceMogDance);
+    mogDanceTargets = targets;
+    mogDanceActor = actor;
+}
 
-    local_4i = (S_005D74B2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = 0xffff;
-    local_4i = (S_005D74B2_m4 *)(func_005BEBC0((int)func_005D7556) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFE39(D_00C3097C, (S_005BFE39_C *)((int)local_4i + 4));
-    local_4i->f0C = D_00BD2828[D_00C30980].f160;
-    if (local_4i->f0C == 0x800) {
-        local_4i->f08 += 900;
+/* WHAT IT DOES: Finds the place for the dancing moogle and starts the dance.
+ * HOW: The place is 900 along z from the middle of the targets; the side depends on whether the
+ *      actor is turned by half a circle. The task then ends itself.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task of the dance is started. */
+/* @implements 0x005D74B2 ff7 PlaceMogDance */
+void PlaceMogDance(void)
+{
+    EffectTask *task;
+
+    task = &effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    task = &effectTasks[StartEffectTask((int)RunMogDance)];
+    GetTargetsCentre(mogDanceTargets, (PointWork *)((int)task + 4));
+    task->stepX = battleActorStates[mogDanceActor].turnY;
+    if (task->stepX == 0x800) {
+        task->z += 900;
     } else {
-        local_4i->f08 -= 900;
+        task->z -= 900;
     }
 }
 
-/* @draft 0x005D7556 ff7 func_005D7556 */
-void func_005D7556(void)
+/* WHAT IT DOES: Runs the Mog Dance frame by frame.
+ * HOW: Frame 6 shows the moogle, with a turn of half a circle against the actor. Five steps
+ *      between frame 21 and 50 have a sound, frame 36 turns it round, frame 48 starts the
+ *      healing and frame 50 takes it away.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task and messages to the battle are changed. */
+/* @implements 0x005D7556 ff7 RunMogDance */
+void RunMogDance(void)
 {
-    S_005D7556_mC *local_Cb;
-    int unused_8g;
-    S_004FAA1C_m14 *local_4i;
+    EffectTask *task;
+    int notUsed;
+    ImpactRecord *message;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_Cb = (S_005D7556_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_Cb->f02 == 6) {
-            local_4i = func_005BFA10(1);
-            *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_Cb + 4);
-            local_4i->f10 = local_Cb->f0C + 0x800;
+        task = &effectTasks[currentEffectTask];
+        if (task->frame == 6) {
+            message = NewEffectMessage(1);
+            *(Block8 *)((char *)message + 4) = *(Block8 *)((char *)task + 4);
+            message->angle = task->stepX + 0x800;
         }
-        if (local_Cb->f02 == 21 || (local_Cb->f02 == 29 || (local_Cb->f02 == 37 || (local_Cb->f02 == 44 || local_Cb->f02 == 50)))) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_Cb + 4)), 611);
+        if (task->frame == 21 || (task->frame == 29 || (task->frame == 37 || (task->frame == 44 || task->frame == 50)))) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 611);
         }
-        if (local_Cb->f02 == 36) {
-            D_00BD7A4C += 0x800;
+        if (task->frame == 36) {
+            effectCreatureTurnY += 0x800;
         }
-        if (local_Cb->f02 == 50) {
-            func_005BFA10(2);
-            local_Cb->f00 = 0xffff;
+        if (task->frame == 50) {
+            NewEffectMessage(2);
+            task->state = 0xffff;
         }
-        if (local_Cb->f02 == 48) {
-            func_005D7107(D_00C3097C, D_00C30980);
+        if (task->frame == 48) {
+            StartMogDanceHealing(mogDanceTargets, mogDanceActor);
         }
-        local_Cb->f02++;
+        task->frame++;
     }
 }

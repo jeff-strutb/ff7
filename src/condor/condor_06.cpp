@@ -1,919 +1,998 @@
 #include "game.h"
 
-/* @draft 0x005FD310 ff7 func_005FD310 */
-void func_005FD310(void)
+/* WHAT IT DOES: Shows the units that stand at one place side by side and lets the player choose
+ *      one.
+ * HOW: Rows hold seven units, 32 apart. The list lies at the cursor, or at the target cursor
+ *      when an order is given, and is moved to stay in the picture. For each unit the present
+ *      place is kept and a step to its place in the row is worked out. Then it runs frames of
+ *      its own until the list is closed; while units are chosen the main loop does not run.
+ * Entry: none; reads the units that were found at the place.
+ * Exit: nothing; fortListAnswer tells whether a unit was chosen. */
+/* @implements 0x005FD310 ff7 RunFortUnitList */
+void RunFortUnitList(void)
 {
-    s16 local_30k;
-    s16 local_2Ck;
-    s16 local_28i;
-    s16 local_24g;
-    s16 local_20d;
-    S_005FD310_m1C *local_1Ch;
-    int *local_18c;
-    s16 local_14p;
-    s16 local_10a;
-    S_0040AA70_m8 *local_Cj;
-    s16 local_8h;
-    S_005FD310_m4 *local_4i;
+    s16 ownListY;
+    s16 oneListX;
+    s16 index;
+    s16 theFirstRowY;
+    s16 firstColumnXKept;
+    FortListEntry *entry;
+    int *foundUnit;
+    s16 theTargetY;
+    s16 columnX;
+    GraphicsState *graphics;
+    s16 halfWidth;
+    FortListUnit *unitHere;
 
-    local_1Ch = (S_005FD310_m1C *)D_00C66380;
-    local_18c = &D_00C52030[0].f00;
-    D_00C532A4 = D_00CAE348;
-    D_00C53C88 = 0;
-    D_00C66908 = D_00C53C88;
-    D_00C66318 = D_00C66908;
-    if (D_00C532A4 > 7) {
-        local_8h = 96;
-        D_00C6694C = 256;
-        D_00C66950 = (D_00C532A4 / 7 + 1) * 32 + 16;
+    entry = (FortListEntry *)fortUnitList;
+    foundUnit = (int *)&foundFortUnits[0].unit;
+    fortListCount = foundFortUnitCount;
+    fortListClosed = 0;
+    fortListAnswer = fortListClosed;
+    fortListChoice = fortListAnswer;
+    if (fortListCount > 7) {
+        halfWidth = 96;
+        fortListWidth = 256;
+        fortListHeight = (fortListCount / 7 + 1) * 32 + 16;
     } else {
-        local_8h = D_00C532A4 / 2 * 32;
-        D_00C6694C = D_00C532A4 * 32 + 32;
-        if (!(D_00C532A4 & 1)) {
-            local_8h -= 16;
-            D_00C6694C -= 16;
+        halfWidth = fortListCount / 2 * 32;
+        fortListWidth = fortListCount * 32 + 32;
+        if (!(fortListCount & 1)) {
+            halfWidth -= 16;
+            fortListWidth -= 16;
         }
-        D_00C66950 = 48;
+        fortListHeight = 48;
     }
-    if (D_00C66300 != 3) {
-        local_2Ck = D_00CAE370;
-        local_30k = D_00CAE372;
+    if (fortCursorMode != 3) {
+        oneListX = fortCursorX;
+        ownListY = fortCursorY;
     } else {
-        local_2Ck = D_00C66918;
-        local_30k = D_00C6691A;
+        oneListX = fortTargetX;
+        ownListY = fortTargetY;
     }
-    if (local_2Ck - D_00C521B0 - local_8h <= 64) {
-        local_2Ck = D_00C521B0 + local_8h + 64;
-    } else if (local_2Ck + D_00C6694C - D_00C521B0 - local_8h >= 272) {
-        local_2Ck = D_00C521B0 + 320 - D_00C6694C + local_8h + (-8);
+    if (oneListX - fortViewX - halfWidth <= 64) {
+        oneListX = fortViewX + halfWidth + 64;
+    } else if (oneListX + fortListWidth - fortViewX - halfWidth >= 272) {
+        oneListX = fortViewX + 320 - fortListWidth + halfWidth + (-8);
     }
-    local_10a = local_2Ck - 256 - local_8h;
-    local_20d = local_10a;
-    local_14p = local_30k - 496;
-    local_24g = local_14p;
-    D_00C644A4 = local_2Ck - local_8h - 16;
-    D_00C644A8 = local_30k - 16;
-    for (local_28i = 0; local_28i < D_00C532A4; local_28i++) {
-        local_4i = (S_005FD310_m4 *)*local_18c;
-        if (((int)local_4i - (int)&D_00CAE388[0].f00) / 120 == D_00C5202C) {
-            D_00C66318 = local_28i;
+    columnX = oneListX - 256 - halfWidth;
+    firstColumnXKept = columnX;
+    theTargetY = ownListY - 496;
+    theFirstRowY = theTargetY;
+    fortListX = oneListX - halfWidth - 16;
+    fortListY = ownListY - 16;
+    for (index = 0; index < fortListCount; index++) {
+        unitHere = (FortListUnit *)*foundUnit;
+        if (((int)unitHere - (int)&fortUnits[0].flags) / 120 == chosenFortUnit) {
+            fortListChoice = index;
         }
-        local_1Ch->f08 = local_4i->f50;
-        local_1Ch->f00 = local_1Ch->f08;
-        local_1Ch->f0A = local_4i->f52;
-        local_1Ch->f02 = local_1Ch->f0A;
-        local_1Ch->f0C = local_4i->f54;
-        local_1Ch->f04 = local_1Ch->f0C;
-        local_1Ch->f18 = (S_005FD310_m4 *)*local_18c;
-        local_1Ch->f1E = ((int)local_4i - (int)&D_00CAE388[0].f00) / 120;
-        local_1Ch->f20 = local_4i->f62;
-        local_1Ch->f22 = local_4i->f34;
-        func_005FC49B(local_4i->f48, local_4i->f4A, local_10a + 256, local_14p + 512);
-        local_1Ch->f24 = D_00C6697C;
-        local_1Ch->f26 = D_00C66980;
-        local_1Ch->f29 = 0;
-        local_1Ch->f28 = 0;
-        local_1Ch->f10 = local_10a;
-        local_1Ch->f12 = local_14p;
-        local_4i->f54 = D_00C66958 - 80;
-        local_4i->f62 = 0;
-        local_10a += 32;
-        if (local_28i == 6 || local_28i == 13) {
-            local_10a = local_20d;
-            local_14p += 32;
+        entry->homeX = unitHere->viewX;
+        entry->viewX = entry->homeX;
+        entry->homeY = unitHere->viewY;
+        entry->viewY = entry->homeY;
+        entry->homeZ = unitHere->viewZ;
+        entry->viewZ = entry->homeZ;
+        entry->unit = *foundUnit;
+        entry->slot = ((int)unitHere - (int)&fortUnits[0].flags) / 120;
+        entry->keptYaw = unitHere->yaw;
+        entry->keptFacing = unitHere->facing;
+        SetFortStep(unitHere->x, unitHere->y, columnX + 256, theTargetY + 512);
+        entry->stepX = fortStepX;
+        entry->stepY = fortStepY;
+        entry->fractionY = 0;
+        entry->fractionX = 0;
+        entry->targetX = columnX;
+        entry->targetY = theTargetY;
+        unitHere->viewZ = fortCameraDistance - 80;
+        unitHere->yaw = 0;
+        columnX += 32;
+        if (index == 6 || index == 13) {
+            columnX = firstColumnXKept;
+            theTargetY += 32;
         }
-        local_1Ch++;
-        local_18c += 2;
+        entry++;
+        foundUnit += 2;
     }
-    D_00C53C90 = 15;
-    D_00CAE354 = 1;
-    func_00609D1C();
-    D_00CB048C = D_00C5202C;
-    local_1Ch = (S_005FD310_m1C *)(D_00C66318 * 44 + (int)D_00C66380);
-    D_00C5202C = ((int)local_1Ch->f18 - (int)&D_00CAE388[0].f00) / 120;
-    func_00609232(D_00CAE388[D_00C5202C].f06, D_00C5202C);
-    func_0060983D();
-    while (!D_00C53C88) {
-        func_0065FE40((int)D_00CB04E0);
-        func_005FD8C8((S_00663133_8 *)&D_00C53C60[0].f00, (int)D_00C52130);
-        func_005F7D0B();
-        func_005FB6C4();
-        func_005FF2AE();
-        func_005F81BA();
-        local_Cj = func_00675C8B();
-        local_Cj->f28 += 1.0;
-        local_Cj->f40 += 1.0;
-        func_006600F6(local_Cj);
-        func_005F4E81(local_Cj);
+    fortState = 15;
+    fortPaused = 1;
+    DimFort();
+    fortKeptUnit = chosenFortUnit;
+    entry = (FortListEntry *)(fortListChoice * 44 + (int)fortUnitList);
+    chosenFortUnit = (entry->unit - (int)&fortUnits[0].flags) / 120;
+    SetFortUnitTitle(fortUnits[chosenFortUnit].kind, chosenFortUnit);
+    UpdateFortUnitHealth();
+    while (!fortListClosed) {
+        ReadClockCounter((int)condorFrameStart);
+        ControlFortBattle((PsxTurnMatrix *)&fortMapMatrix[0].turn, (int)fortCameraMatrix);
+        BeginFortFrame();
+        UpdateFortUnitList();
+        AnimateFortUnits();
+        DrawFortPanels();
+        graphics = GetGraphicsState();
+        graphics->roundsCounted += 1.0;
+        graphics->framesCounted += 1.0;
+        ClearScreen(graphics);
+        ShowFortListFrame(graphics);
     }
 }
 
-/* @draft 0x005FD7A2 ff7 func_005FD7A2 */
-s16 func_005FD7A2(void)
+/* WHAT IT DOES: Opens the menu of orders for the chosen unit.
+ * HOW: Does nothing while units are placed or when none is chosen. Puts the hand to the first
+ *      line, dims the map and works out which orders the unit takes.
+ * Entry: nothing.
+ * Exit: 1 while units are placed, else 0. */
+/* @implements 0x005FD7A2 ff7 OpenFortOrders */
+s16 OpenFortOrders(void)
 {
-    if (D_00C53C84 == 1) {
+    if (fortPhase == 1) {
         return 1;
     }
-    if (D_00C5202C != -1) {
-        func_0060983D();
-        D_00C66300 = 2;
-        D_00CADFE0 = 0;
-        D_00CB047C = 0xfff8;
-        D_00CADE8C = D_00CB047C;
-        D_00CB0480 = 1;
-        D_00CADE88 = D_00CB0480;
-        func_00609D1C();
-        func_005FE770();
+    if (chosenFortUnit != -1) {
+        UpdateFortUnitHealth();
+        fortCursorMode = 2;
+        fortOrderCursor = 0;
+        fortMenuHandX = 0xfff8;
+        fortHandOffsetX = fortMenuHandX;
+        fortMenuHandY = 1;
+        fortHandOffsetY = fortMenuHandY;
+        DimFort();
+        ListFortOrders();
     }
     return 0;
 }
 
-/* @draft 0x005FD815 ff7 func_005FD815 */
-void func_005FD815(void)
+/* WHAT IT DOES: Drops the choice of a unit.
+ * HOW: Sets the chosen unit to -1 and two values that nothing reads.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FD815 ff7 DropFortChoice */
+void DropFortChoice(void)
 {
-    D_00C5202C = 0xffff;
-    D_00C52170 = 256;
-    D_00C521A0 = 0;
+    chosenFortUnit = 0xffff;
+    fortChoiceScale = 256;
+    fortChoiceValue = 0;
 }
 
-/* @draft 0x005FD837 ff7 func_005FD837 */
-void func_005FD837(void)
+/* WHAT IT DOES: Ends the menu of orders and lets the player choose a unit again.
+ * HOW: Brightens the map, drops the choice and has the unit below the cursor looked for.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FD837 ff7 CloseFortOrders */
+void CloseFortOrders(void)
 {
-    D_00C66300 = 1;
-    func_00609CF9();
-    D_00C5202C = 0xffff;
-    D_00C52150 = 1;
+    fortCursorMode = 1;
+    BrightenFort();
+    chosenFortUnit = 0xffff;
+    fortCursorMoved = 1;
 }
 
-/* @draft 0x005FD85D ff7 func_005FD85D */
-void func_005FD85D(void)
+/* WHAT IT DOES: Shows the help picture.
+ * HOW: Silences the channels, keeps the place of the view and sets it to the upper left corner
+ *      for as long as the help is shown.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FD85D ff7 OpenFortHelp */
+void OpenFortHelp(void)
 {
-    func_005FB3C6(1, 4);
-    func_005FB3C6(0, 1);
-    func_005FB3C6(0, 2);
-    func_005FB3C6(0, 3);
-    D_00CAE380 = D_00C521B0;
-    D_00C532A0 = D_00C521B4;
-    D_00C53C90 = 14;
-    D_00C521B0 = 0;
-    D_00C521B4 = 6;
+    PlayFortSound(1, 4);
+    PlayFortSound(0, 1);
+    PlayFortSound(0, 2);
+    PlayFortSound(0, 3);
+    fortKeptViewX = fortViewX;
+    fortKeptViewY = fortViewY;
+    fortState = 14;
+    fortViewX = 0;
+    fortViewY = 6;
 }
 
-/* @draft 0x005FD8C8 ff7 func_005FD8C8 */
-int func_005FD8C8(S_00663133_8 *arg0, int arg1)
+/* WHAT IT DOES: Reads the buttons and does with them what the present state of the fort battle
+ *      asks for.
+ * HOW: Works out newly pressed buttons and those that repeat, after 10 frames and then every 4.
+ *      Start, select and the four shoulder buttons held at once ask for a new start. When a
+ *      state is set, only that is run. With a notice open, confirm and the square button go to
+ *      its unit, cancel and triangle close it. Else confirm chooses a unit, an order or its
+ *      target, or asks to place a unit where none stands; cancel goes back or, while units are
+ *      placed, opens the question that starts the battle. The cursor snaps to a unit it rests
+ *      on. Start opens the pause, select the help, and the shoulder buttons change the speed
+ *      from 1 to 4.
+ * Entry: the matrix of the map, which is set as the present one at the end, and the matrix of
+ *        the camera, which is not used.
+ * Exit: the request for this frame: 0 to go on, 1 for a new start, or the request that was
+ *        noted. */
+/* @implements 0x005FD8C8 ff7 ControlFortBattle */
+int ControlFortBattle(PsxTurnMatrix *mapMatrix, int cameraMatrix)
 {
-    s16 local_10i;
-    int local_Cd;
-    int local_8e;
-    S_005FD8C8_m4 *local_4i;
+    s16 place;
+    int request;
+    int moves;
+    FortUnit *noticeUnit;
 
-    local_Cd = 0;
-    func_005FAD44();
-    D_00C64530 = D_00CB0980 << 15 | D_00CB0988 << 14 | D_00CB098C << 13 | D_00CB0984 << 12 | D_00CB09B4 * 0x800 | D_00CB09B8 * 256 | D_00CB0994 * 128 | D_00CB09A0 * 64 | D_00CB0998 * 32 | D_00CB099C * 16 | D_00CB09A4 * 8 | D_00CB09A8 * 2 | D_00CB09AC * 4 | D_00CB09B0;
-    D_00C66304 = D_00C64530 ^ D_00C662FC;
-    D_00C66304 &= D_00C64530;
-    D_00C662FC = D_00C64530;
-    if ((D_00C64530 & 0x90f) == 0x90f) {
-        local_Cd = 1;
+    request = 0;
+    ReadFortButtons();
+    fortButtonsHeld = fortLeftHeld << 15 | fortDownHeld << 14 | fortRightHeld << 13 | fortUpHeld << 12 | fortStartPressed * 0x800 | fortHelpPressed * 256 | fortFastPressed * 128 | fortCancelHeld * 64 | fortOkPressed * 32 | fortTrianglePressed * 16 | fortR1Held * 8 | fortR2Pressed * 2 | fortL1Held * 4 | fortL2Pressed;
+    fortButtonsPressed = fortButtonsHeld ^ fortLastButtons;
+    fortButtonsPressed &= fortButtonsHeld;
+    fortLastButtons = fortButtonsHeld;
+    if ((fortButtonsHeld & 0x90f) == 0x90f) {
+        request = 1;
     }
-    if (D_00CADEBC) {
-        local_Cd = D_00CADEBC;
+    if (fortRequest) {
+        request = fortRequest;
     }
-    D_00C662F8 = 0;
-    if (D_00C64530 & 0xf00f) {
-        if (D_00C66304 & 0xf00f) {
-            D_00CADE68 = 10;
-            D_00C662F8 = D_00C66304;
+    fortButtonsRepeated = 0;
+    if (fortButtonsHeld & 0xf00f) {
+        if (fortButtonsPressed & 0xf00f) {
+            fortRepeatTime = 10;
+            fortButtonsRepeated = fortButtonsPressed;
         }
-        D_00CADE68--;
-        if (D_00CADE68 < 0) {
-            D_00CADE68 = 3;
-            D_00C662F8 = D_00C64530 & 0xf00f;
+        fortRepeatTime--;
+        if (fortRepeatTime < 0) {
+            fortRepeatTime = 3;
+            fortButtonsRepeated = fortButtonsHeld & 0xf00f;
         }
     } else {
-        D_00CADE68 = 10;
+        fortRepeatTime = 10;
     }
-    if (D_00C53C90) {
-        func_005FC8DF();
-    } else if (D_00C6449C) {
-        if (D_00C66304 & 0xa0) {
-            if (D_00C66304 & 0x20) {
-                D_00C52A60 = 0;
+    if (fortState) {
+        RunFortState();
+    } else if (fortNotice) {
+        if (fortButtonsPressed & 0xa0) {
+            if (fortButtonsPressed & 0x20) {
+                fortSkipFight = 0;
             } else {
-                D_00C52A60 = 1;
+                fortSkipFight = 1;
             }
-            local_4i = (S_005FD8C8_m4 *)(D_00C644EC * 120 + (int)&D_00CAE388[0].f00);
-            func_005FC49B(D_00CAE370, D_00CAE372, local_4i->f48, local_4i->f4A);
-            D_00C66988 = D_00C6697C;
-            D_00C6698C = D_00C66980;
-            D_00C53C90 = 2;
-            func_005FC30F();
+            noticeUnit = &fortUnits[fortNoticeUnit];
+            SetFortStep(fortCursorX, fortCursorY, noticeUnit->x, noticeUnit->y);
+            glideStepX = fortStepX;
+            glideStepY = fortStepY;
+            fortState = 2;
+            StartFortCursorGlide();
         }
-        if (D_00C66304 & 0x50) {
-            D_00CAE354 = 0;
-            D_00C6449C = 0;
-            func_00609CF9();
-            func_00609232(D_00CAE388[D_00C5202C].f06, D_00C5202C);
+        if (fortButtonsPressed & 0x50) {
+            fortPaused = 0;
+            fortNotice = 0;
+            BrightenFort();
+            SetFortUnitTitle(fortUnits[chosenFortUnit].kind, chosenFortUnit);
         }
     } else {
-        if (D_00C66304 & 0x20) {
-            switch (D_00C66300) {
+        if (fortButtonsPressed & 0x20) {
+            switch (fortCursorMode) {
             case 3:
-                if (D_00CAE34C) {
-                    D_00CAE34C = 0;
-                    func_005FB3C6(1, 4);
-                    D_00C66908 = 0;
-                    func_0060333D();
-                    if (D_00C66908 != 2) {
-                        func_005FD815();
-                        D_00CAE354 = 1;
-                        D_00CB0468 = 30;
-                        D_00C646CE = 0xfff8;
-                        D_00C646D0 = -24 - D_00CB0468 / 4 % 3;
-                        D_00C53C90 = 3;
-                        D_00C66300 = 1;
-                        func_005FC49B(D_00C66918, D_00C6691A, D_00CAE370, D_00CAE372);
-                        D_00C66988 = D_00C6697C;
-                        D_00C6698C = D_00C66980;
-                        func_005FC30F();
+                if (fortPlaceAllowed) {
+                    fortPlaceAllowed = 0;
+                    PlayFortSound(1, 4);
+                    fortListAnswer = 0;
+                    GiveFortOrder();
+                    if (fortListAnswer != 2) {
+                        DropFortChoice();
+                        fortPaused = 1;
+                        fortOrderMarkTime = 30;
+                        fortOrderMarkX = 0xfff8;
+                        fortOrderMarkY = -24 - fortOrderMarkTime / 4 % 3;
+                        fortState = 3;
+                        fortCursorMode = 1;
+                        SetFortStep(fortTargetX, fortTargetY, fortCursorX, fortCursorY);
+                        glideStepX = fortStepX;
+                        glideStepY = fortStepY;
+                        StartFortCursorGlide();
                     }
                 } else {
-                    func_005FB3C6(3, 4);
+                    PlayFortSound(3, 4);
                 }
                 break;
             case 2:
-                func_005FB3C6(1, 4);
-                func_005FB3C6(0, 1);
-                func_005FB3C6(0, 2);
-                func_005FB3C6(0, 3);
-                func_006031A0();
+                PlayFortSound(1, 4);
+                PlayFortSound(0, 1);
+                PlayFortSound(0, 2);
+                PlayFortSound(0, 3);
+                ChooseFortOrder();
                 break;
             case 1:
-                if (D_00C5202C != -1) {
-                    func_005FB3C6(1, 4);
-                    local_10i = func_0060296D((S_0060296D_8 *)&D_00CAE370);
-                    if (D_00CAE348) {
-                        if (D_00CAE348 == 1) {
-                            if (D_00CAE388[D_00C5202C].f06 < 16) {
-                                func_005FD7A2();
+                if (chosenFortUnit != -1) {
+                    PlayFortSound(1, 4);
+                    place = FindFortUnitsAt((FortCursor *)&fortCursorX);
+                    if (foundFortUnitCount) {
+                        if (foundFortUnitCount == 1) {
+                            if (fortUnits[chosenFortUnit].kind < 16) {
+                                OpenFortOrders();
                             }
                         } else {
-                            func_005FD310();
+                            RunFortUnitList();
                         }
                     }
                 } else {
-                    D_00C5219C = 192;
-                    if (D_00CAE34C) {
-                        D_00C52194++;
+                    fortLimitGlow = 192;
+                    if (fortPlaceAllowed) {
+                        fortHireRequest++;
                     } else {
-                        func_005FB3C6(3, 4);
+                        PlayFortSound(3, 4);
                     }
                 }
             }
         }
-        if (D_00C66304 & 0x40) {
-            if (D_00C53C84 == 1) {
-                func_005FB3C6(1, 4);
-                D_00C53C90 = 10;
-                D_00CAE354 = 1;
-                D_00C5202C = 0xffff;
-                func_00609D1C();
-                D_00CADE88 = 16;
-                D_00C6462E = D_00C521B0 + 48;
-                D_00C64630 = D_00C521B4 + D_00CADE88 + 76;
-                D_008F7B70 = 13;
-                func_00609232(-1, 0);
+        if (fortButtonsPressed & 0x40) {
+            if (fortPhase == 1) {
+                PlayFortSound(1, 4);
+                fortState = 10;
+                fortPaused = 1;
+                chosenFortUnit = 0xffff;
+                DimFort();
+                fortHandOffsetY = 16;
+                fortHandX = fortViewX + 48;
+                fortHandY = fortViewY + fortHandOffsetY + 76;
+                fortMessage = 13;
+                SetFortUnitTitle(-1, 0);
             } else {
-                switch (D_00C66300) {
+                switch (fortCursorMode) {
                 case 2:
-                    func_005FB3C6(4, 4);
-                    D_00C66300 = 1;
-                    func_00609CF9();
+                    PlayFortSound(4, 4);
+                    fortCursorMode = 1;
+                    BrightenFort();
                     break;
                 case 3:
-                    func_005FB3C6(4, 4);
-                    D_00C53C90 = 2;
-                    func_005FC49B(D_00C66918, D_00C6691A, D_00CAE370, D_00CAE372);
-                    D_00C66988 = D_00C6697C;
-                    D_00C6698C = D_00C66980;
-                    func_005FC30F();
+                    PlayFortSound(4, 4);
+                    fortState = 2;
+                    SetFortStep(fortTargetX, fortTargetY, fortCursorX, fortCursorY);
+                    glideStepX = fortStepX;
+                    glideStepY = fortStepY;
+                    StartFortCursorGlide();
                 }
             }
         }
-        if (D_00C66300 <= 1) {
-            D_00CAE34C = 0;
-            if (D_00C64530 & 0xf000) {
-                func_005FE6E1();
-                if (D_00C64530 & 0x80) {
-                    func_005FE6E1();
+        if (fortCursorMode <= 1) {
+            fortPlaceAllowed = 0;
+            if (fortButtonsHeld & 0xf000) {
+                MoveFortCursorByButtons();
+                if (fortButtonsHeld & 0x80) {
+                    MoveFortCursorByButtons();
                 }
-                func_005FE5AC();
-                func_005FD815();
-                D_00C52150 = 1;
+                CheckFortPlaceToHire();
+                DropFortChoice();
+                fortCursorMoved = 1;
             } else {
-                D_00CADE6C = 0;
-                if (D_00C52150 == 1) {
-                    D_00C52150 = 0;
-                    D_00C5202C = func_0060296D((S_0060296D_8 *)&D_00CAE370);
-                    func_0060983D();
-                    D_00CADD40 = D_00CAE370;
-                    D_00CADD42 = D_00CAE372;
-                    if (D_00C5202C != -1 && !D_00CAE388[D_00C5202C].f00) {
-                        D_00C5202C = 0xffff;
+                fortCursorHoldTime = 0;
+                if (fortCursorMoved == 1) {
+                    fortCursorMoved = 0;
+                    chosenFortUnit = FindFortUnitsAt((FortCursor *)&fortCursorX);
+                    UpdateFortUnitHealth();
+                    fortSnapX = fortCursorX;
+                    fortSnapY = fortCursorY;
+                    if (chosenFortUnit != -1 && !fortUnits[chosenFortUnit].flags) {
+                        chosenFortUnit = 0xffff;
                     }
-                    if (D_00C5202C != -1) {
-                        if (D_00C5202C >= 20) {
-                            D_00C64498 = 1;
+                    if (chosenFortUnit != -1) {
+                        if (chosenFortUnit >= 20) {
+                            fortChosenSide = 1;
                         } else {
-                            D_00C64498 = 0;
+                            fortChosenSide = 0;
                         }
-                        local_8e = 0;
-                        local_10i = D_00CAE388[D_00C5202C].f48;
-                        if (local_10i < D_00CADD40) {
-                            local_8e |= 0x8000;
+                        moves = 0;
+                        place = fortUnits[chosenFortUnit].x;
+                        if (place < fortSnapX) {
+                            moves |= 0x8000;
                         }
-                        if (local_10i > D_00CADD40) {
-                            local_8e |= 0x2000;
+                        if (place > fortSnapX) {
+                            moves |= 0x2000;
                         }
-                        local_10i = D_00CAE388[D_00C5202C].f4A;
-                        if (local_10i < D_00CADD42) {
-                            local_8e |= 0x1000;
+                        place = fortUnits[chosenFortUnit].y;
+                        if (place < fortSnapY) {
+                            moves |= 0x1000;
                         }
-                        if (local_10i > D_00CADD42) {
-                            local_8e |= 0x4000;
+                        if (place > fortSnapY) {
+                            moves |= 0x4000;
                         }
-                        D_00CADD40 = D_00CAE370;
-                        D_00CADD42 = D_00CAE372;
-                        if (local_8e) {
-                            func_005FE83F(local_8e);
+                        fortSnapX = fortCursorX;
+                        fortSnapY = fortCursorY;
+                        if (moves) {
+                            MoveFortCursor(moves);
                         }
-                        D_00CAE370 = D_00CAE388[D_00C5202C].f48;
-                        D_00CAE372 = D_00CAE388[D_00C5202C].f4A;
+                        fortCursorX = fortUnits[chosenFortUnit].x;
+                        fortCursorY = fortUnits[chosenFortUnit].y;
                     }
                 }
-                func_005FE5AC();
-                if (D_00C5202C != -1) {
-                    D_00CADD40 = D_00CAE370;
-                    D_00CADD42 = D_00CAE372;
-                    local_8e = 0;
-                    local_10i = D_00CAE388[D_00C5202C].f48;
-                    if (local_10i < D_00CADD40) {
-                        local_8e |= 0x8000;
+                CheckFortPlaceToHire();
+                if (chosenFortUnit != -1) {
+                    fortSnapX = fortCursorX;
+                    fortSnapY = fortCursorY;
+                    moves = 0;
+                    place = fortUnits[chosenFortUnit].x;
+                    if (place < fortSnapX) {
+                        moves |= 0x8000;
                     }
-                    if (local_10i > D_00CADD40) {
-                        local_8e |= 0x2000;
+                    if (place > fortSnapX) {
+                        moves |= 0x2000;
                     }
-                    local_10i = D_00CAE388[D_00C5202C].f4A;
-                    if (local_10i < D_00CADD42) {
-                        local_8e |= 0x1000;
+                    place = fortUnits[chosenFortUnit].y;
+                    if (place < fortSnapY) {
+                        moves |= 0x1000;
                     }
-                    if (local_10i > D_00CADD42) {
-                        local_8e |= 0x4000;
+                    if (place > fortSnapY) {
+                        moves |= 0x4000;
                     }
-                    D_00CADD40 = D_00CAE370;
-                    D_00CADD42 = D_00CAE372;
-                    if (local_8e) {
-                        func_005FE83F(local_8e);
+                    fortSnapX = fortCursorX;
+                    fortSnapY = fortCursorY;
+                    if (moves) {
+                        MoveFortCursor(moves);
                     }
-                    D_00CAE370 = D_00CAE388[D_00C5202C].f48;
-                    D_00CAE372 = D_00CAE388[D_00C5202C].f4A;
+                    fortCursorX = fortUnits[chosenFortUnit].x;
+                    fortCursorY = fortUnits[chosenFortUnit].y;
                 }
             }
-        } else if (D_00C66300 == 2) {
-            if (D_00C662F8 & 0x1000) {
-                func_005FB3C6(1, 4);
-                if (!D_00CADFE0) {
-                    D_00CADFE0 = D_00C66984;
-                    D_00CADE88 = D_00CB0480 + D_00C66984 * 16;
+        } else if (fortCursorMode == 2) {
+            if (fortButtonsRepeated & 0x1000) {
+                PlayFortSound(1, 4);
+                if (!fortOrderCursor) {
+                    fortOrderCursor = fortOrderCount;
+                    fortHandOffsetY = fortMenuHandY + fortOrderCount * 16;
                 }
-                D_00CADFE0--;
-                D_00CADE88 -= 16;
+                fortOrderCursor--;
+                fortHandOffsetY -= 16;
             }
-            if (D_00C662F8 & 0x4000) {
-                func_005FB3C6(1, 4);
-                if (D_00CADFE0 == D_00C66984 - 1) {
-                    D_00CADFE0 = 0xffff;
-                    D_00CADE88 = D_00CB0480 - 16;
+            if (fortButtonsRepeated & 0x4000) {
+                PlayFortSound(1, 4);
+                if (fortOrderCursor == fortOrderCount - 1) {
+                    fortOrderCursor = 0xffff;
+                    fortHandOffsetY = fortMenuHandY - 16;
                 }
-                D_00CADFE0++;
-                D_00CADE88 += 16;
+                fortOrderCursor++;
+                fortHandOffsetY += 16;
             }
         } else {
-            D_00CAE34C = 0;
-            if (D_00C64530 & 0xf000) {
-                func_005FE6E1();
-                if (D_00C64530 & 0x80) {
-                    func_005FE6E1();
+            fortPlaceAllowed = 0;
+            if (fortButtonsHeld & 0xf000) {
+                MoveFortCursorByButtons();
+                if (fortButtonsHeld & 0x80) {
+                    MoveFortCursorByButtons();
                 }
-                D_00C66960 = 3;
+                fortOrder = 3;
             } else {
-                D_00CADE6C = 0;
-                D_00CAE384 = func_0060296D((S_0060296D_8 *)&D_00C66918);
-                if (D_00CAE384 != -1) {
-                    D_00C66918 = D_00CAE388[D_00CAE384].f48;
-                    D_00C6691A = D_00CAE388[D_00CAE384].f4A;
-                    if (D_00C5202C == D_00CAE384) {
-                        D_00C66960 = 4;
-                    } else if (D_00CAE388[D_00CAE384].f06 <= 15) {
-                        if (D_00CAE388[D_00C5202C].f06 == 12) {
-                            D_00C66960 = 2;
+                fortCursorHoldTime = 0;
+                fortTargetUnit = FindFortUnitsAt((FortCursor *)&fortTargetX);
+                if (fortTargetUnit != -1) {
+                    fortTargetX = fortUnits[fortTargetUnit].x;
+                    fortTargetY = fortUnits[fortTargetUnit].y;
+                    if (chosenFortUnit == fortTargetUnit) {
+                        fortOrder = 4;
+                    } else if (fortUnits[fortTargetUnit].kind <= 15) {
+                        if (fortUnits[chosenFortUnit].kind == 12) {
+                            fortOrder = 2;
                         } else {
-                            D_00C66960 = 3;
+                            fortOrder = 3;
                         }
                     } else {
-                        D_00C66960 = 0;
+                        fortOrder = 0;
                     }
                 } else {
-                    D_00C66960 = 3;
+                    fortOrder = 3;
                 }
             }
-            if (!D_00C53C90) {
-                func_005FE688();
+            if (!fortState) {
+                CheckFortPlaceToGo();
             }
         }
-        if (D_00C66304 & 0x800 && (!D_00C53C90 && D_00C53C84 != 1)) {
-            func_005FB3C6(1, 4);
-            D_00C53C90 = 9;
-            D_00C53C5C = D_00C52184;
-            if (D_00CB09F0) {
-                D_00CB09F0 = 0;
+        if (fortButtonsPressed & 0x800 && (!fortState && fortPhase != 1)) {
+            PlayFortSound(1, 4);
+            fortState = 9;
+            fortKeptFade = lastFortFade;
+            if (fortPauseFlag) {
+                fortPauseFlag = 0;
             } else {
-                D_00CB09F0 = 1;
+                fortPauseFlag = 1;
             }
-            func_00609D3F();
-            D_00CB0464 = D_00CB0488;
-            func_0060916C();
-            func_005FB3C6(0, 1);
-            func_005FB3C6(0, 2);
-            func_005FB3C6(0, 3);
-            D_00C66968 = D_00CAE370 - D_00C521B0;
-            D_00C6696C = D_00CAE372 - D_00C521B4;
-            D_00CAE370 = D_00C521B0 + 160;
-            D_00CAE372 = D_00C521B4 + 104;
+            DarkenFort();
+            fortKeptBattleNumber = fortBattleNumber;
+            UpdateFortUnitCounts();
+            PlayFortSound(0, 1);
+            PlayFortSound(0, 2);
+            PlayFortSound(0, 3);
+            fortKeptCursorX = fortCursorX - fortViewX;
+            fortKeptCursorY = fortCursorY - fortViewY;
+            fortCursorX = fortViewX + 160;
+            fortCursorY = fortViewY + 104;
         }
-        if (D_00C66304 & 0x100 && (D_00C66300 <= 1 && (!D_00C53C90 && D_00C53C84 != 1))) {
-            func_005FD85D();
+        if (fortButtonsPressed & 0x100 && (fortCursorMode <= 1 && (!fortState && fortPhase != 1))) {
+            OpenFortHelp();
         }
-        if (D_00C66304 & 1) {
-            func_005FB3C6(1, 4);
-            if (D_00C66964 > 1) {
-                D_00C66964--;
-            }
-        }
-        if (D_00C66304 & 2) {
-            func_005FB3C6(1, 4);
-            if (D_00C66964 < 4) {
-                D_00C66964++;
+        if (fortButtonsPressed & 1) {
+            PlayFortSound(1, 4);
+            if (fortSpeed > 1) {
+                fortSpeed--;
             }
         }
-        if (D_00C66304 & 4) {
-            func_005FB3C6(1, 4);
-            if (D_00C66964 > 1) {
-                D_00C66964--;
+        if (fortButtonsPressed & 2) {
+            PlayFortSound(1, 4);
+            if (fortSpeed < 4) {
+                fortSpeed++;
             }
         }
-        if (D_00C66304 & 8) {
-            func_005FB3C6(1, 4);
-            if (D_00C66964 < 4) {
-                D_00C66964++;
+        if (fortButtonsPressed & 4) {
+            PlayFortSound(1, 4);
+            if (fortSpeed > 1) {
+                fortSpeed--;
+            }
+        }
+        if (fortButtonsPressed & 8) {
+            PlayFortSound(1, 4);
+            if (fortSpeed < 4) {
+                fortSpeed++;
             }
         }
     }
-    func_00663133(arg0);
-    func_006631C7((S_00660E0B_8 *)arg0);
-    return local_Cd;
+    PsxSetRotMatrix(mapMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)mapMatrix);
+    return request;
 }
 
-/* @draft 0x005FE5AC ff7 func_005FE5AC */
-s16 func_005FE5AC(void)
+/* WHAT IT DOES: Finds out whether a unit could be placed at the cursor.
+ * HOW: That is not so while something else goes on, when a unit is chosen, when the player has
+ *      20 units, when the cursor lies behind the line, at 672 while units are placed, or when
+ *      the place is taken or has no ground. The size for the test is that of kind 0.
+ * Entry: nothing.
+ * Exit: 1 when it cannot be placed, 0 when it can; then fortPlaceAllowed is set. */
+/* @implements 0x005FE5AC ff7 CheckFortPlaceToHire */
+s16 CheckFortPlaceToHire(void)
 {
-    s16 local_Cb[2];
-    s16 local_8;
-    s16 local_4i;
+    s16 place[2];
+    s16 unusedDepth;
+    s16 curIsBlocked;
 
-    if (D_00C53C90) {
+    if (fortState) {
         return 1;
     }
-    if (D_00C6449C) {
+    if (fortNotice) {
         return 1;
     }
-    if (D_00C5202C != -1) {
+    if (chosenFortUnit != -1) {
         return 1;
     }
-    if (D_00C52180 >= 20) {
+    if (fortAllyCount >= 20) {
         return 1;
     }
-    if (D_00C53C84 == 1) {
-        if (D_00CAE372 >= 672) {
+    if (fortPhase == 1) {
+        if (fortCursorY >= 672) {
             return 1;
         }
-    } else if (D_00CAE372 >= D_00C52198) {
+    } else if (fortCursorY >= fortPlaceLimit) {
         return 1;
     }
-    local_Cb[0] = D_00CAE370;
-    local_Cb[1] = 0x400 - D_00CAE372;
-    local_8 = 0xffd8;
-    local_4i = func_00606E90(0, (S_00606E90_C *)(int)local_Cb);
-    if (local_4i == 1) {
+    place[0] = fortCursorX;
+    place[1] = 0x400 - fortCursorY;
+    unusedDepth = 0xffd8;
+    curIsBlocked = IsFortPlaceBlocked(0, (FortPlace *)place);
+    if (curIsBlocked == 1) {
         return 1;
     }
-    D_00CAE34C = 1;
+    fortPlaceAllowed = 1;
     return 0;
 }
 
-/* @draft 0x005FE688 ff7 func_005FE688 */
-s16 func_005FE688(void)
+/* WHAT IT DOES: Finds out whether a unit could be sent to the target cursor.
+ * HOW: The place needs ground; units on it do not matter.
+ * Entry: nothing.
+ * Exit: 1 when it cannot, 0 when it can; then fortPlaceAllowed is set. */
+/* @implements 0x005FE688 ff7 CheckFortPlaceToGo */
+s16 CheckFortPlaceToGo(void)
 {
-    s16 local_Cb[2];
-    s16 local_8;
-    s16 local_4i;
+    s16 place[2];
+    s16 unusedDepth;
+    s16 theIsMissing;
 
-    local_Cb[0] = D_00C66918;
-    local_Cb[1] = 0x400 - D_00C6691A;
-    local_8 = 0xffd8;
-    local_4i = func_00606FA2(0, (S_00606FA2_C *)(int)local_Cb);
-    if (local_4i == 1) {
+    place[0] = fortTargetX;
+    place[1] = 0x400 - fortTargetY;
+    unusedDepth = 0xffd8;
+    theIsMissing = IsFortGroundMissing(0, (FortTargetPlace *)place);
+    if (theIsMissing == 1) {
         return 1;
     }
-    D_00CAE34C = 1;
+    fortPlaceAllowed = 1;
     return 0;
 }
 
-/* @draft 0x005FE6E1 ff7 func_005FE6E1 */
-s16 func_005FE6E1(void)
+/* WHAT IT DOES: Moves the cursor while a direction is held, faster the longer it is held.
+ * HOW: One step in the first two frames, two in the third and four from then on.
+ * Entry: nothing.
+ * Exit: always 0. */
+/* @implements 0x005FE6E1 ff7 MoveFortCursorByButtons */
+s16 MoveFortCursorByButtons(void)
 {
-    D_00CADE6C++;
-    if (D_00CADE6C > 16) {
-        D_00CADE6C = 16;
+    fortCursorHoldTime++;
+    if (fortCursorHoldTime > 16) {
+        fortCursorHoldTime = 16;
     }
-    func_005FE83F(D_00C64530);
-    if (D_00CADE6C <= 2) {
+    MoveFortCursor(fortButtonsHeld);
+    if (fortCursorHoldTime <= 2) {
         return 0;
     }
-    func_005FE83F(D_00C64530);
-    if (D_00CADE6C <= 3) {
+    MoveFortCursor(fortButtonsHeld);
+    if (fortCursorHoldTime <= 3) {
         return 0;
     }
-    func_005FE83F(D_00C64530);
-    func_005FE83F(D_00C64530);
+    MoveFortCursor(fortButtonsHeld);
+    MoveFortCursor(fortButtonsHeld);
     return 0;
 }
 
-/* @draft 0x005FE770 ff7 func_005FE770 */
-void func_005FE770(void)
+/* WHAT IT DOES: Works out which orders the chosen unit takes.
+ * HOW: Units that shoot take the orders to turn (5) and to be removed (2). Fighters and the
+ *      healer take the order to move (3), the worker that and the laying of a mine (0). A unit
+ *      that only stands can only be removed. Enemies take none.
+ * Entry: nothing.
+ * Exit: nothing; the lines of the menu and their number are set. */
+/* @implements 0x005FE770 ff7 ListFortOrders */
+void ListFortOrders(void)
 {
-    switch (D_00CAE388[D_00C5202C].f13) {
+    switch (fortUnits[chosenFortUnit].role) {
     case 0:
-        D_00C66984 = 1;
-        D_00C66358 = 2;
+        fortOrderCount = 1;
+        fortOrderFirst = 2;
         break;
     case 1:
-        D_00C66984 = 1;
-        D_00C66358 = 3;
+        fortOrderCount = 1;
+        fortOrderFirst = 3;
         break;
     case 2:
-        D_00C66984 = 1;
-        D_00C66358 = 3;
+        fortOrderCount = 1;
+        fortOrderFirst = 3;
         break;
     case 3:
     case 4:
-        D_00C66984 = 2;
-        D_00C66358 = 5;
-        D_00C66360 = 2;
+        fortOrderCount = 2;
+        fortOrderFirst = 5;
+        fortOrderSecond = 2;
         break;
     case 5:
-        D_00C66984 = 1;
-        D_00C66358 = 3;
+        fortOrderCount = 1;
+        fortOrderFirst = 3;
         break;
     case 6:
-        D_00C66984 = 2;
-        D_00C66358 = 3;
-        D_00C66360 = 0;
+        fortOrderCount = 2;
+        fortOrderFirst = 3;
+        fortOrderSecond = 0;
         break;
     case 7:
-        D_00C66984 = 0;
+        fortOrderCount = 0;
         break;
     default:
-        D_00C66984 = 0;
+        fortOrderCount = 0;
     }
 }
 
-/* @draft 0x005FE83F ff7 func_005FE83F */
-void func_005FE83F(int arg0)
+/* WHAT IT DOES: Moves the cursor that is in use by one step.
+ * HOW: That is the target cursor while a target is chosen or the state glides it, and the first
+ *      cursor in all other cases and while a notice is open.
+ * Entry: the directions as bits of the buttons.
+ * Exit: nothing. */
+/* @implements 0x005FE83F ff7 MoveFortCursor */
+void MoveFortCursor(int directions)
 {
-    S_005FE88B_C *local_4i;
+    FortCursor *cursor;
 
-    if (!D_00C6449C) {
-        local_4i = (S_005FE88B_C *)&D_00C66918;
+    if (!fortNotice) {
+        cursor = (FortCursor *)&fortTargetX;
     } else {
-        local_4i = (S_005FE88B_C *)&D_00CAE370;
+        cursor = (FortCursor *)&fortCursorX;
     }
-    if (D_00C66300 != 3 && !D_00C53C90) {
-        local_4i = (S_005FE88B_C *)&D_00CAE370;
+    if (fortCursorMode != 3 && !fortState) {
+        cursor = (FortCursor *)&fortCursorX;
     }
-    func_005FE88B(arg0, local_4i);
+    MoveFortCursorPlace(directions, cursor);
 }
 
-/* @draft 0x005FE88B ff7 func_005FE88B */
-void func_005FE88B(int arg0, S_005FE88B_C *arg1)
+/* WHAT IT DOES: Moves a cursor and scrolls the map when it is at the middle of the screen.
+ * HOW: The cursor moves on the screen as long as it is on the far side of the middle or the map
+ *      is at its end; else the map moves below it. The view goes from 0 to 192 across and from
+ *      0 to 804 down. By buttons it moves one place, by mouse as many as the speed of the
+ *      mouse. By mouse, the rest at the lower edge of the map is added to the camera with the
+ *      wrong sign, and the rest at the right edge to its height.
+ * Entry: the directions as bits of the buttons, and the cursor.
+ * Exit: nothing; the cursor, the view and the camera are changed. */
+/* @implements 0x005FE88B ff7 MoveFortCursorPlace */
+void MoveFortCursorPlace(int directions, FortCursor *cursor)
 {
-    s16 local_18[2];
-    int unused_14a;
-    int local_10e;
-    int local_Cg;
-    s16 local_8g;
-    s16 local_4i;
+    s16 onScreen[2];
+    int notUsed;
+    int mouseStep;
+    int movesCursor;
+    s16 myNewViewY;
+    s16 myNewViewX;
 
-    if (!D_00CB0958) {
-        local_18[0] = arg1->f00 - D_00C521B0;
-        local_18[1] = arg1->f02 - D_00C521B4;
-        if (arg0 & 0x1000) {
-            local_Cg = 0;
-            if (local_18[1] > 104) {
-                local_Cg++;
+    if (!fortMouseOn) {
+        onScreen[0] = cursor->x - fortViewX;
+        onScreen[1] = cursor->y - fortViewY;
+        if (directions & 0x1000) {
+            movesCursor = 0;
+            if (onScreen[1] > 104) {
+                movesCursor++;
             } else {
-                D_00C521B4--;
-                if (D_00C521B4 > 0x8000) {
-                    D_00C521B4 = 0;
-                    local_Cg++;
+                fortViewY--;
+                if (fortViewY > 0x8000) {
+                    fortViewY = 0;
+                    movesCursor++;
                 } else {
-                    D_00C662EC++;
+                    fortCameraY++;
                 }
             }
-            if (local_Cg) {
-                local_18[1]--;
-                if (local_18[1] < 0) {
-                    local_18[1] = 0;
+            if (movesCursor) {
+                onScreen[1]--;
+                if (onScreen[1] < 0) {
+                    onScreen[1] = 0;
                 }
             }
         }
-        if (arg0 & 0x4000) {
-            local_Cg = 0;
-            if (local_18[1] < 104) {
-                local_Cg++;
+        if (directions & 0x4000) {
+            movesCursor = 0;
+            if (onScreen[1] < 104) {
+                movesCursor++;
             } else {
-                D_00C521B4++;
-                if (D_00C521B4 > 804) {
-                    D_00C521B4 = 804;
-                    local_Cg++;
+                fortViewY++;
+                if (fortViewY > 804) {
+                    fortViewY = 804;
+                    movesCursor++;
                 } else {
-                    D_00C662EC--;
+                    fortCameraY--;
                 }
             }
-            if (local_Cg) {
-                local_18[1]++;
-                if (local_18[1] >= 204) {
-                    local_18[1] = 204;
+            if (movesCursor) {
+                onScreen[1]++;
+                if (onScreen[1] >= 204) {
+                    onScreen[1] = 204;
                 }
             }
         }
-        if (arg0 & 0x8000) {
-            local_Cg = 0;
-            if (local_18[0] > 160) {
-                local_Cg++;
+        if (directions & 0x8000) {
+            movesCursor = 0;
+            if (onScreen[0] > 160) {
+                movesCursor++;
             } else {
-                D_00C521B0--;
-                if (D_00C521B0 > 0x8000) {
-                    D_00C521B0 = 0;
-                    D_00C662E8 &= ~0x7;
-                    local_Cg++;
+                fortViewX--;
+                if (fortViewX > 0x8000) {
+                    fortViewX = 0;
+                    fortCameraX &= ~0x7;
+                    movesCursor++;
                 } else {
-                    D_00C662E8++;
+                    fortCameraX++;
                 }
             }
-            if (local_Cg) {
-                local_18[0]--;
-                if (local_18[0] < 0) {
-                    local_18[0] = 0;
+            if (movesCursor) {
+                onScreen[0]--;
+                if (onScreen[0] < 0) {
+                    onScreen[0] = 0;
                 }
             }
         }
-        if (arg0 & 0x2000) {
-            local_Cg = 0;
-            if (local_18[0] < 160) {
-                local_Cg++;
+        if (directions & 0x2000) {
+            movesCursor = 0;
+            if (onScreen[0] < 160) {
+                movesCursor++;
             } else {
-                D_00C521B0++;
-                if (D_00C521B0 > 192) {
-                    D_00C521B0 = 192;
-                    D_00C662E8 &= ~0x7;
-                    local_Cg++;
+                fortViewX++;
+                if (fortViewX > 192) {
+                    fortViewX = 192;
+                    fortCameraX &= ~0x7;
+                    movesCursor++;
                 } else {
-                    D_00C662E8--;
+                    fortCameraX--;
                 }
             }
-            if (local_Cg) {
-                local_18[0]++;
-                if (local_18[0] >= 320) {
-                    local_18[0] = 320;
+            if (movesCursor) {
+                onScreen[0]++;
+                if (onScreen[0] >= 320) {
+                    onScreen[0] = 320;
                 }
             }
         }
-        arg1->f00 = local_18[0] + D_00C521B0;
-        arg1->f02 = local_18[1] + D_00C521B4;
+        cursor->x = onScreen[0] + fortViewX;
+        cursor->y = onScreen[1] + fortViewY;
     } else {
-        local_18[0] = arg1->f00 - D_00C521B0;
-        local_18[1] = arg1->f02 - D_00C521B4;
-        local_4i = D_00C521B0;
-        local_8g = D_00C521B4;
-        if (arg0 & 0x1000) {
-            local_Cg = 0;
-            local_10e = D_00CB0970;
-            if (local_18[1] > 104) {
-                local_Cg++;
+        onScreen[0] = cursor->x - fortViewX;
+        onScreen[1] = cursor->y - fortViewY;
+        myNewViewX = fortViewX;
+        myNewViewY = fortViewY;
+        if (directions & 0x1000) {
+            movesCursor = 0;
+            mouseStep = fortMouseSpeedY;
+            if (onScreen[1] > 104) {
+                movesCursor++;
             } else {
-                local_8g -= D_00CB0970;
-                if (local_8g < 0) {
-                    local_10e = 0 - local_8g;
-                    D_00C662EC += local_10e;
-                    local_8g = 0;
-                    local_Cg++;
+                myNewViewY -= fortMouseSpeedY;
+                if (myNewViewY < 0) {
+                    mouseStep = 0 - myNewViewY;
+                    fortCameraY += mouseStep;
+                    myNewViewY = 0;
+                    movesCursor++;
                 } else {
-                    D_00C662EC += D_00CB0970;
+                    fortCameraY += fortMouseSpeedY;
                 }
             }
-            if (local_Cg) {
-                local_18[1] -= local_10e;
-                if (local_18[1] < 0) {
-                    local_18[1] = 0;
+            if (movesCursor) {
+                onScreen[1] -= mouseStep;
+                if (onScreen[1] < 0) {
+                    onScreen[1] = 0;
                 }
             }
-            D_00C521B4 = local_8g;
+            fortViewY = myNewViewY;
         }
-        if (arg0 & 0x4000) {
-            local_Cg = 0;
-            local_10e = D_00CB0970;
-            if (local_18[1] < 104) {
-                local_Cg++;
+        if (directions & 0x4000) {
+            movesCursor = 0;
+            mouseStep = fortMouseSpeedY;
+            if (onScreen[1] < 104) {
+                movesCursor++;
             } else {
-                D_00C521B4 += D_00CB0970;
-                if (D_00C521B4 > 804) {
-                    local_10e = D_00C521B4 - 804;
-                    D_00C662EC += local_10e;
-                    D_00C521B4 = 804;
-                    local_Cg++;
+                fortViewY += fortMouseSpeedY;
+                if (fortViewY > 804) {
+                    mouseStep = fortViewY - 804;
+                    fortCameraY += mouseStep;
+                    fortViewY = 804;
+                    movesCursor++;
                 } else {
-                    D_00C662EC -= D_00CB0970;
+                    fortCameraY -= fortMouseSpeedY;
                 }
             }
-            if (local_Cg) {
-                local_18[1] += local_10e;
-                if (local_18[1] >= 204) {
-                    local_18[1] = 204;
-                }
-            }
-        }
-        if (arg0 & 0x8000) {
-            local_Cg = 0;
-            local_10e = D_00CB096C;
-            if (local_18[0] > 160) {
-                local_Cg++;
-            } else {
-                local_4i -= D_00CB096C;
-                if (local_4i < 0) {
-                    local_10e = 0 - local_4i;
-                    local_4i = 0;
-                    D_00C662E8 &= ~0x7;
-                    D_00C662E8 += local_10e;
-                    local_Cg++;
-                } else {
-                    D_00C662E8 += D_00CB096C;
-                }
-            }
-            if (local_Cg) {
-                local_18[0] -= local_10e;
-                if (local_18[0] < 0) {
-                    local_18[0] = 0;
-                }
-            }
-            D_00C521B0 = local_4i;
-        }
-        if (arg0 & 0x2000) {
-            local_Cg = 0;
-            local_10e = D_00CB096C;
-            if (local_18[0] < 160) {
-                local_Cg++;
-            } else {
-                D_00C521B0 += D_00CB096C;
-                if (D_00C521B0 > 192) {
-                    local_10e = D_00C521B0 - 192;
-                    D_00C662EC += local_10e;
-                    D_00C521B0 = 192;
-                    D_00C662E8 &= ~0x7;
-                    local_Cg++;
-                } else {
-                    D_00C662E8 -= D_00CB096C;
-                }
-            }
-            if (local_Cg) {
-                local_18[0] += local_10e;
-                if (local_18[0] >= 320) {
-                    local_18[0] = 320;
+            if (movesCursor) {
+                onScreen[1] += mouseStep;
+                if (onScreen[1] >= 204) {
+                    onScreen[1] = 204;
                 }
             }
         }
-        arg1->f00 = local_18[0] + D_00C521B0;
-        arg1->f02 = local_18[1] + D_00C521B4;
+        if (directions & 0x8000) {
+            movesCursor = 0;
+            mouseStep = fortMouseSpeedX;
+            if (onScreen[0] > 160) {
+                movesCursor++;
+            } else {
+                myNewViewX -= fortMouseSpeedX;
+                if (myNewViewX < 0) {
+                    mouseStep = 0 - myNewViewX;
+                    myNewViewX = 0;
+                    fortCameraX &= ~0x7;
+                    fortCameraX += mouseStep;
+                    movesCursor++;
+                } else {
+                    fortCameraX += fortMouseSpeedX;
+                }
+            }
+            if (movesCursor) {
+                onScreen[0] -= mouseStep;
+                if (onScreen[0] < 0) {
+                    onScreen[0] = 0;
+                }
+            }
+            fortViewX = myNewViewX;
+        }
+        if (directions & 0x2000) {
+            movesCursor = 0;
+            mouseStep = fortMouseSpeedX;
+            if (onScreen[0] < 160) {
+                movesCursor++;
+            } else {
+                fortViewX += fortMouseSpeedX;
+                if (fortViewX > 192) {
+                    mouseStep = fortViewX - 192;
+                    fortCameraY += mouseStep;
+                    fortViewX = 192;
+                    fortCameraX &= ~0x7;
+                    movesCursor++;
+                } else {
+                    fortCameraX -= fortMouseSpeedX;
+                }
+            }
+            if (movesCursor) {
+                onScreen[0] += mouseStep;
+                if (onScreen[0] >= 320) {
+                    onScreen[0] = 320;
+                }
+            }
+        }
+        cursor->x = onScreen[0] + fortViewX;
+        cursor->y = onScreen[1] + fortViewY;
     }
 }
 
-/* @draft 0x005FEED0 ff7 func_005FEED0 */
-void func_005FEED0(int arg0)
+/* WHAT IT DOES: Scrolls the map without moving the cursor.
+ * HOW: Used in the pause. By buttons it moves one place, by mouse as many as the speed of the
+ *      mouse. The view goes from 0 to 192 across and from 0 to 804 down. It counts how often it
+ *      meets an edge, from a value that was never set, and nobody reads that.
+ * Entry: the directions as bits of the buttons.
+ * Exit: nothing; the view and the camera are changed. */
+/* @implements 0x005FEED0 ff7 ScrollFortView */
+void ScrollFortView(int directions)
 {
-    int local_10i;
-    int local_Cd;
-    s16 local_8e;
-    s16 local_4i;
+    int overshoot;
+    int theEdgeCount;
+    s16 newViewY;
+    s16 newViewX;
 
-    if (!D_00CB0958) {
-        if (arg0 & 0x1000) {
-            D_00C521B4--;
-            if (D_00C521B4 > 0x8000) {
-                D_00C521B4 = 0;
-                local_Cd++;
+    if (!fortMouseOn) {
+        if (directions & 0x1000) {
+            fortViewY--;
+            if (fortViewY > 0x8000) {
+                fortViewY = 0;
+                theEdgeCount++;
             } else {
-                D_00C662EC++;
+                fortCameraY++;
             }
         }
-        if (arg0 & 0x4000) {
-            D_00C521B4++;
-            if (D_00C521B4 > 804) {
-                D_00C521B4 = 804;
-                local_Cd++;
+        if (directions & 0x4000) {
+            fortViewY++;
+            if (fortViewY > 804) {
+                fortViewY = 804;
+                theEdgeCount++;
             } else {
-                D_00C662EC--;
+                fortCameraY--;
             }
         }
-        if (arg0 & 0x8000) {
-            D_00C521B0--;
-            if (D_00C521B0 > 0x8000) {
-                D_00C521B0 = 0;
-                D_00C662E8 &= ~0x7;
-                local_Cd++;
+        if (directions & 0x8000) {
+            fortViewX--;
+            if (fortViewX > 0x8000) {
+                fortViewX = 0;
+                fortCameraX &= ~0x7;
+                theEdgeCount++;
             } else {
-                D_00C662E8++;
+                fortCameraX++;
             }
         }
-        if (arg0 & 0x2000) {
-            D_00C521B0++;
-            if (D_00C521B0 > 192) {
-                D_00C521B0 = 192;
-                D_00C662E8 &= ~0x7;
-                local_Cd++;
+        if (directions & 0x2000) {
+            fortViewX++;
+            if (fortViewX > 192) {
+                fortViewX = 192;
+                fortCameraX &= ~0x7;
+                theEdgeCount++;
             } else {
-                D_00C662E8--;
+                fortCameraX--;
             }
         }
     } else {
-        local_8e = D_00C521B4;
-        local_4i = D_00C521B0;
-        if (arg0 & 0x1000) {
-            local_10i = D_00CB0970;
-            local_8e -= D_00CB0970;
-            if (local_8e < 0) {
-                local_10i = 0 - local_8e;
-                local_8e = 0;
-                D_00C662EC += local_10i;
-                local_Cd++;
+        newViewY = fortViewY;
+        newViewX = fortViewX;
+        if (directions & 0x1000) {
+            overshoot = fortMouseSpeedY;
+            newViewY -= fortMouseSpeedY;
+            if (newViewY < 0) {
+                overshoot = 0 - newViewY;
+                newViewY = 0;
+                fortCameraY += overshoot;
+                theEdgeCount++;
             } else {
-                D_00C662EC += D_00CB0970;
+                fortCameraY += fortMouseSpeedY;
             }
-            D_00C521B4 = local_8e;
+            fortViewY = newViewY;
         }
-        if (arg0 & 0x4000) {
-            D_00C521B4 += D_00CB0970;
-            if (D_00C521B4 > 804) {
-                local_10i = D_00C521B4 - 804;
-                D_00C521B4 = 804;
-                D_00C662EC -= local_10i;
-                local_Cd++;
+        if (directions & 0x4000) {
+            fortViewY += fortMouseSpeedY;
+            if (fortViewY > 804) {
+                overshoot = fortViewY - 804;
+                fortViewY = 804;
+                fortCameraY -= overshoot;
+                theEdgeCount++;
             } else {
-                D_00C662EC -= D_00CB0970;
+                fortCameraY -= fortMouseSpeedY;
             }
         }
-        if (arg0 & 0x8000) {
-            local_4i -= D_00CB096C;
-            if (local_4i < 0) {
-                local_10i = 0 - local_4i;
-                local_4i = 0;
-                D_00C662E8 &= ~0x7;
-                D_00C662E8 += local_10i;
-                local_Cd++;
+        if (directions & 0x8000) {
+            newViewX -= fortMouseSpeedX;
+            if (newViewX < 0) {
+                overshoot = 0 - newViewX;
+                newViewX = 0;
+                fortCameraX &= ~0x7;
+                fortCameraX += overshoot;
+                theEdgeCount++;
             } else {
-                D_00C662E8 += D_00CB096C;
+                fortCameraX += fortMouseSpeedX;
             }
-            D_00C521B0 = local_4i;
+            fortViewX = newViewX;
         }
-        if (arg0 & 0x2000) {
-            D_00C521B0 += D_00CB096C;
-            if (D_00C521B0 > 192) {
-                D_00C521B0 = 192;
-                local_10i = D_00C521B0 - 192;
-                D_00C662E8 &= ~0x7;
-                D_00C662E8 -= local_10i;
-                local_Cd++;
+        if (directions & 0x2000) {
+            fortViewX += fortMouseSpeedX;
+            if (fortViewX > 192) {
+                fortViewX = 192;
+                overshoot = fortViewX - 192;
+                fortCameraX &= ~0x7;
+                fortCameraX -= overshoot;
+                theEdgeCount++;
             } else {
-                D_00C662E8 -= D_00CB096C;
+                fortCameraX -= fortMouseSpeedX;
             }
         }
     }

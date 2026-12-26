@@ -1,180 +1,222 @@
 #include "game.h"
 
-/* @draft 0x00530560 ff7 func_00530560 */
-void func_00530560(void)
+/* WHAT IT DOES: Loads the sprites of the explosions of the item Right Arm.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two sprites of the folder special/zenbaku with keep kind 0: an explosion and a cloud
+ *      of smoke.
+ * Entry: nothing.
+ * Exit: the set of the explosions is loaded. */
+/* @implements 0x00530560 ff7 LoadFullBlastEffect */
+void LoadFullBlastEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B51964) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_00896FE8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("special/zenbaku", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B51964, local_18e);
+    if (battleResources && !fullBlastSet) {
+        myDrawingCount = 2;
+        drawings = fullBlastFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("special/zenbaku", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&fullBlastSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005305F0 ff7 func_005305F0 */
-void func_005305F0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the item Right Arm, which enemies also use for their
+ *      attack Grenade.
+ * HOW: Loads the set if needed and starts it.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005305F0 ff7 StartFullBlastEffect */
+void StartFullBlastEffect(int targets, int user)
 {
-    func_00530560();
-    func_0053060A(arg0, arg1);
+    LoadFullBlastEffect();
+    StartFullBlastTasks(targets, user);
 }
 
-/* @draft 0x0053060A ff7 func_0053060A */
-void func_0053060A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of the explosions.
+ * HOW: Starts the task that changes the packet buffers of the effects and the one that prepares
+ *      the explosions, and begins with the first of the places.
+ * Entry: the mask of the targets and the actor that attacks. The actor is not used.
+ * Exit: nothing. */
+/* @implements 0x0053060A ff7 StartFullBlastTasks */
+void StartFullBlastTasks(int targets, int user)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_0053064C);
-    D_00B51960 = arg0;
-    D_00B50B78 = 0;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)PrepareFullBlast);
+    fullBlastTargets = targets;
+    fullBlastNextPlace = 0;
 }
 
-/* @draft 0x0053064C ff7 func_0053064C */
-void func_0053064C(void)
+/* WHAT IT DOES: Works out the field of the explosions and starts the task that runs them.
+ * HOW: The field is 4928 units wide and deep, with the middle of the targets in its middle, and
+ *      2016 units high from the ground up. Ends at once.
+ * Entry: none; reads the running effect task.
+ * Exit: the new task holds the middle of the field, its half and full width, its height and the
+ *        size of the pictures. */
+/* @implements 0x0053064C ff7 PrepareFullBlast */
+void PrepareFullBlast(void)
 {
-    S_0053064C_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_0053064C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = 0xffff;
-    local_4i = (S_0053064C_m4 *)(func_005BEBC0((int)func_0053070A) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFE39(D_00B51960, (S_005BFE39_C *)((int)local_4i + 4));
-    local_4i->f06 = 0xfac0;
-    local_4i->f0C = 0x9a0;
-    local_4i->f0E = local_4i->f0C * 2;
-    local_4i->f10 = -(local_4i->f06 >> 1);
-    local_4i->f12 = local_4i->f10 * 2 + local_4i->f10;
-    local_4i->f10 += local_4i->f10;
-    local_4i->f14 = 896;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunFullBlast)];
+    GetTargetsCentre(fullBlastTargets, (PointWork *)((int)task + 4));
+    task->y = 0xfac0;
+    task->stepX = 0x9a0;
+    task->stepY = task->stepX * 2;
+    task->stepZ = -(task->y >> 1);
+    task->valueB = task->stepZ * 2 + task->stepZ;
+    task->stepZ += task->stepZ;
+    task->valueC = 896;
 }
 
-/* @draft 0x0053070A ff7 func_0053070A */
-void func_0053070A(void)
+/* WHAT IT DOES: Runs the explosions, their sounds and the hits.
+ * HOW: From frame 2 to 36 it starts one task for an explosion and one for smoke each frame, and
+ *      sets one or two random places with random sizes behind the number each task gets. As a
+ *      task draws only one place, the second one is left out. The places are 444 and are used
+ *      in a ring. The sound plays every second frame. On frame 44 all targets show their hit.
+ *      Ends on frame 52. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0053070A ff7 RunFullBlast */
+void RunFullBlast(void)
 {
-    S_0053070A_m1C *local_1Ck;
-    S_0053070A_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    MovingEffectTask *running;
+    ShownEffectTask *ownPicture;
+    int newCount;
+    int randomSize;
+    int place;
+    int thisI;
+    int baseSize;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_1Ck = (S_0053070A_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_1Ck->f02 > 1 && local_1Ck->f02 < 37) {
-            local_Ch = D_00B50B78;
-            local_18f = (S_0053070A_m18 *)(func_005BEBC0((int)func_00530A6C) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18f->f18 = local_Ch;
-            local_4i = (local_1Ck->f14 << 12) / 180;
-            local_14d = (rand() & 1) + 1;
-            for (local_8g = 0; local_8g < local_14d; local_8g++) {
-                local_10c = rand() % 0x1400 + 0x800;
-                D_00B50B80[local_Ch].f00 = local_1Ck->f04 + rand() % local_1Ck->f0E - local_1Ck->f0C;
-                D_00B50B80[local_Ch].f02 = local_1Ck->f06 - rand() % local_1Ck->f12 + local_1Ck->f10;
-                D_00B50B80[local_Ch].f04 = local_1Ck->f08 + rand() % local_1Ck->f0E - local_1Ck->f0C;
-                D_00B50B80[local_Ch].f06 = local_4i * local_10c >> 12;
-                local_Ch++;
-                if (local_Ch >= 444) {
-                    local_Ch = 0;
+        running = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (running->frame > 1 && running->frame < 37) {
+            place = fullBlastNextPlace;
+            ownPicture = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFullBlastExplosion)];
+            ownPicture->valueD = place;
+            baseSize = (running->valueC << 12) / 180;
+            newCount = (rand() & 1) + 1;
+            for (thisI = 0; thisI < newCount; thisI++) {
+                randomSize = rand() % 0x1400 + 0x800;
+                fullBlastPlaces[place].x = running->x + rand() % running->stepY - running->stepX;
+                fullBlastPlaces[place].y = running->y - rand() % running->valueB + running->stepZ;
+                fullBlastPlaces[place].z = running->z + rand() % running->stepY - running->stepX;
+                fullBlastPlaces[place].size = baseSize * randomSize >> 12;
+                place++;
+                if (place >= 444) {
+                    place = 0;
                 }
             }
-            local_18f = (S_0053070A_m18 *)(func_005BEBC0((int)func_00530B86) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18f->f18 = local_Ch;
-            local_4i = (local_1Ck->f14 << 12) / 200;
-            local_14d = (rand() & 1) + 1;
-            for (local_8g = 0; local_8g < local_14d; local_8g++) {
-                local_10c = rand() % 0x1100 + 0x700;
-                D_00B50B80[local_Ch].f00 = local_1Ck->f04 + rand() % local_1Ck->f0E - local_1Ck->f0C;
-                D_00B50B80[local_Ch].f02 = local_1Ck->f06 - rand() % local_1Ck->f12 + local_1Ck->f10;
-                D_00B50B80[local_Ch].f04 = local_1Ck->f08 + rand() % local_1Ck->f0E - local_1Ck->f0C;
-                D_00B50B80[local_Ch].f06 = local_4i * local_10c >> 12;
-                local_Ch++;
-                if (local_Ch >= 444) {
-                    local_Ch = 0;
+            ownPicture = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFullBlastSmoke)];
+            ownPicture->valueD = place;
+            baseSize = (running->valueC << 12) / 200;
+            newCount = (rand() & 1) + 1;
+            for (thisI = 0; thisI < newCount; thisI++) {
+                randomSize = rand() % 0x1100 + 0x700;
+                fullBlastPlaces[place].x = running->x + rand() % running->stepY - running->stepX;
+                fullBlastPlaces[place].y = running->y - rand() % running->valueB + running->stepZ;
+                fullBlastPlaces[place].z = running->z + rand() % running->stepY - running->stepX;
+                fullBlastPlaces[place].size = baseSize * randomSize >> 12;
+                place++;
+                if (place >= 444) {
+                    place = 0;
                 }
             }
-            D_00B50B78 = local_Ch;
-            if (!(local_1Ck->f02 & 1)) {
-                func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_1Ck + 4)), 124);
+            fullBlastNextPlace = place;
+            if (!(running->frame & 1)) {
+                PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)running + 4)), 124);
             }
         }
-        if (local_1Ck->f02 == 44) {
-            for (local_8g = 0; local_8g < 10; local_8g++) {
-                if (D_00B51960 & 1 << local_8g) {
-                    func_005C00C8(local_8g);
+        if (running->frame == 44) {
+            for (thisI = 0; thisI < 10; thisI++) {
+                if (fullBlastTargets & 1 << thisI) {
+                    ShowTargetHit(thisI);
                 }
             }
         }
-        if (local_1Ck->f02 >= 52) {
-            local_1Ck->f00 = 0xffff;
+        if (running->frame >= 52) {
+            running->state = 0xffff;
         }
-        local_1Ck->f02++;
+        running->frame++;
     }
 }
 
-/* @draft 0x00530A6C ff7 func_00530A6C */
-void func_00530A6C(void)
+/* WHAT IT DOES: Draws one explosion.
+ * HOW: The sprite faces the camera at its place and in its size, moved toward the camera by a
+ *      sixteenth of the size. The loop over the places runs once. It ends after 16 frames.
+ *      Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00530A6C ff7 DrawFullBlastExplosion */
+void DrawFullBlastExplosion(void)
 {
-    S_00530A6C_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    ShownEffectTask *task;
+    int place;
+    int theI;
 
-    local_Cb = (S_00530A6C_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089701C = local_Cb->f02;
-    local_8 = local_Cb->f18;
-    D_00897010 = func_00688985(0, D_00B51964);
-    D_00897014 = func_00688945(0, D_00B51964);
-    for (local_4i = 0; local_4i < 1; local_4i++) {
-        func_005D2AB4((P_009E5084 *)((int)&D_00B50B80[0].f00 + local_8 * 8), D_00B50B80[local_8].f06, -(D_00B50B80[local_8].f06 >> 4));
-        D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00897010, D_00BD27D8 + 112, 12, D_00C10118);
-        local_8++;
-        if (local_8 >= 444) {
-            local_8 = 0;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    fullBlastExplosionFrame = task->frame;
+    place = task->valueD;
+    fullBlastExplosionAnimation = GetSecondOfSet(0, fullBlastSet);
+    fullBlastExplosionTexture = GetSpriteOfSet(0, fullBlastSet);
+    for (theI = 0; theI < 1; theI++) {
+        PlaceScaledBillboard((EffectScratchVector *)((int)&fullBlastPlaces[0].x + place * 8), fullBlastPlaces[place].size, -(fullBlastPlaces[place].size >> 4));
+        effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&fullBlastExplosionAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+        place++;
+        if (place >= 444) {
+            place = 0;
         }
     }
-    if (local_Cb->f02 >= 15) {
-        local_Cb->f00 = 0xffff;
+    if (task->frame >= 15) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_Cb->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00530B86 ff7 func_00530B86 */
-void func_00530B86(void)
+/* WHAT IT DOES: Draws one cloud of smoke.
+ * HOW: The sprite faces the camera at its place and in its size, moved toward the camera by a
+ *      sixteenth of the size. The loop over the places runs once. It ends after 8 frames.
+ *      Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00530B86 ff7 DrawFullBlastSmoke */
+void DrawFullBlastSmoke(void)
 {
-    S_00530B86_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    ShownEffectTask *task;
+    int place;
+    int theI;
 
-    local_Cb = (S_00530B86_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089702C = local_Cb->f02;
-    local_8 = local_Cb->f18;
-    D_00897020 = func_00688985(1, D_00B51964);
-    D_00897024 = func_00688945(1, D_00B51964);
-    for (local_4i = 0; local_4i < 1; local_4i++) {
-        func_005D2AB4((P_009E5084 *)((int)&D_00B50B80[0].f00 + local_8 * 8), D_00B50B80[local_8].f06, -(D_00B50B80[local_8].f06 >> 4));
-        D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00897020, D_00BD27D8 + 112, 12, D_00C10118);
-        local_8++;
-        if (local_8 >= 444) {
-            local_8 = 0;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    fullBlastSmokeFrame = task->frame;
+    place = task->valueD;
+    fullBlastSmokeAnimation = GetSecondOfSet(1, fullBlastSet);
+    fullBlastSmokeTexture = GetSpriteOfSet(1, fullBlastSet);
+    for (theI = 0; theI < 1; theI++) {
+        PlaceScaledBillboard((EffectScratchVector *)((int)&fullBlastPlaces[0].x + place * 8), fullBlastPlaces[place].size, -(fullBlastPlaces[place].size >> 4));
+        effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&fullBlastSmokeAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+        place++;
+        if (place >= 444) {
+            place = 0;
         }
     }
-    if (local_Cb->f02 >= 7) {
-        local_Cb->f00 = 0xffff;
+    if (task->frame >= 7) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_Cb->f02++;
+        task->frame++;
     }
 }

@@ -1,155 +1,205 @@
 #include "game.h"
 
-/* @draft 0x0075EA90 ff7 func_0075EA90 */
-void func_0075EA90(void)
+/* WHAT IT DOES: Clears which models are loaded.
+ * HOW: No model has a place in memory. The airship has its propellers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075EA90 ff7 ResetWorldModels */
+void ResetWorldModels(void)
 {
-    int local_4i;
+    int model;
 
-    for (local_4i = 0; local_4i < 43; local_4i++) {
-        D_00E2C6E0[local_4i] = 255;
-        D_00E2BEA8[local_4i] = 0;
+    for (model = 0; model < 43; model++) {
+        worldModelPlaces[model] = 255;
+        extraModelsPrepared[model] = 0;
     }
-    D_00E2BE98 = 0;
-    D_00E2BEA0 = 0;
-    D_00E2C6DC = 0;
-    D_00E2BE90 = D_00E2C6DC;
-    D_00E2C710 = D_00E2BE90;
-    D_00E2BEA4 = 0;
-    D_00E2C6D8 = 0;
-    D_00E2C714 = D_00E2C6D8;
-    D_00E2BE94 = D_00E2C714;
-    D_00E2BE9C = D_00E2BE94;
-    D_00E2C70C = 0;
+    extraWorldModelFile = 0;
+    clearedModelValue = 0;
+    areExtraModelsLoaded = 0;
+    areWorldModelsReady = areExtraModelsLoaded;
+    isWorldFigureReady = areWorldModelsReady;
+    clearedModelValueTwo = 0;
+    extraModelDropFrames = 0;
+    wantedWorldFigure = extraModelDropFrames;
+    isWorldFigureLoading = wantedWorldFigure;
+    worldModelSet = isWorldFigureLoading;
+    hasHighwindJets = 0;
 }
 
-/* @draft 0x0075EB3A ff7 func_0075EB3A */
-void func_0075EB3A(void)
+/* WHAT IT DOES: Gives up the extra models, 32 and above.
+ * HOW: Their places are cleared, and after three frames blocks of the map may be read again.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075EB3A ff7 DropExtraWorldModels */
+void DropExtraWorldModels(void)
 {
-    int local_4i;
+    int model;
 
-    if (D_00E2C6DC) {
-        D_00E2C6DC = 0;
-        D_00E2C6D8 = 3;
-        for (local_4i = 0; local_4i < 43; local_4i++) {
-            D_00E2BEA8[local_4i] = 0;
+    if (areExtraModelsLoaded) {
+        areExtraModelsLoaded = 0;
+        extraModelDropFrames = 3;
+        for (model = 0; model < 43; model++) {
+            extraModelsPrepared[model] = 0;
         }
-        for (local_4i = 32; local_4i < 43; local_4i++) {
-            D_00E2C6E0[local_4i] = 255;
-        }
-    }
-}
-
-/* @draft 0x0075EBA7 ff7 func_0075EBA7 */
-void func_0075EBA7(void)
-{
-    if (D_00E2C6DC && !func_00757326()) {
-        func_0075EB3A();
-    }
-    if (D_00E2C6D8) {
-        D_00E2C6D8--;
-        if (!D_00E2C6D8) {
-            func_00746944();
+        for (model = 32; model < 43; model++) {
+            worldModelPlaces[model] = 255;
         }
     }
 }
 
-/* @draft 0x0075EBE7 ff7 func_0075EBE7 */
-S_0075426A_8 *func_0075EBE7(s16 arg0)
+/* WHAT IT DOES: Drops the extra models when no entity uses them any more.
+ * HOW: Counts the three frames until blocks of the map may be read again.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075EBA7 ff7 UpdateWorldModelLoad */
+void UpdateWorldModelLoad(void)
 {
-    int local_8a;
-    int local_4i;
-
-    if (arg0 < 0 || arg0 >= 43) {
-        arg0 = 0;
+    if (areExtraModelsLoaded && !HasExtraModelEntity()) {
+        DropExtraWorldModels();
     }
-    if (D_00E2C6E0[arg0] < 0) {
-        if (arg0 < 3) {
-            func_0075ECE6(arg0);
-        } else if (arg0 < 32) {
+    if (extraModelDropFrames) {
+        extraModelDropFrames--;
+        if (!extraModelDropFrames) {
+            AllowWorldBlockLoad();
+        }
+    }
+}
+
+/* WHAT IT DOES: Gives the record of a loaded model.
+ * HOW: The figures 0 to 2 share one place; when another one is asked for it is loaded. The
+ *      models up to 31 lie in the set of the map kind. The extra models from 32 on are only
+ *      marked as prepared and never given, so they do not show.
+ * Entry: the model number; a wrong one counts as 0.
+ * Exit: the record or 0. */
+/* @implements 0x0075EBE7 ff7 GetWorldModel */
+WorldModelSlot *GetWorldModel(s16 model)
+{
+    int modelData;
+    int dataIndex;
+
+    if (model < 0 || model >= 43) {
+        model = 0;
+    }
+    if (worldModelPlaces[model] < 0) {
+        if (model < 3) {
+            RequestWorldFigure(model);
+        } else if (model < 32) {
             return 0;
         }
     }
-    if (arg0 < 3) {
-        return (S_0075426A_8 *)(D_00E2C710 ? D_00E1DA18 : 0);
+    if (model < 3) {
+        return isWorldFigureReady ? (WorldModelSlot *)playerFigureSlot : 0;
     }
-    if (arg0 < 32) {
-        return (S_0075426A_8 *)(D_00E2BE90 ? (D_00E2C6E0[arg0] - 1) * 184 + (int)D_00E1DDF0 : 0);
+    if (model < 32) {
+        return areWorldModelsReady ? (WorldModelSlot *)((worldModelPlaces[model] - 1) * 184 + (int)worldModelSlots) : 0;
     }
-    if (D_00E2C6DC) {
-        local_4i = D_00E2C6E0[arg0] - 13;
-        if (!D_00E2BEA8[arg0]) {
-            local_8a = D_00E2BE98->f10 + local_4i * 36;
-            D_00E2BEA8[arg0] = 1;
+    if (areExtraModelsLoaded) {
+        dataIndex = worldModelPlaces[model] - 13;
+        if (!extraModelsPrepared[model]) {
+            modelData = extraWorldModelFile->firstModel + dataIndex * 36;
+            extraModelsPrepared[model] = 1;
         }
         return 0;
     }
     return 0;
 }
 
-/* @draft 0x0075ECE6 ff7 func_0075ECE6 */
-void func_0075ECE6(s16 arg0)
+/* WHAT IT DOES: Loads the figure of the player.
+ * HOW: Only starts when the file loader is free. Here the loading ends at once.
+ * Entry: the model number, 0 to 2.
+ * Exit: nothing. */
+/* @implements 0x0075ECE6 ff7 RequestWorldFigure */
+void RequestWorldFigure(s16 model)
 {
-    if (!D_00E2BE94 && func_00749A89(2)) {
-        D_00E2C710 = 0;
-        func_0074FC15(arg0);
-        D_00E2BE94 = 1;
+    if (!isWorldFigureLoading && ClaimWorldLoader(2)) {
+        isWorldFigureReady = 0;
+        LoadWorldPlayerModel(model);
+        isWorldFigureLoading = 1;
     }
-    D_00E2C714 = arg0;
-    func_0075ED32();
+    wantedWorldFigure = model;
+    FinishWorldFigureLoad();
 }
 
-/* @draft 0x0075ED32 ff7 func_0075ED32 */
-void func_0075ED32(void)
+/* WHAT IT DOES: Ends the loading of the player's figure.
+ * HOW: Gives the loader free and marks the figure as loaded.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075ED32 ff7 FinishWorldFigureLoad */
+void FinishWorldFigureLoad(void)
 {
-    if (D_00E2BE94) {
-        D_00E2BE94 = 0;
-        func_00749B1E(2);
-        func_0075ED59();
+    if (isWorldFigureLoading) {
+        isWorldFigureLoading = 0;
+        ReleaseWorldLoader(2);
+        MarkWorldFigureLoaded();
     }
 }
 
-/* @draft 0x0075ED59 ff7 func_0075ED59 */
-void func_0075ED59(void)
+/* WHAT IT DOES: Marks which of the three figures is loaded.
+ * HOW: Clears the places of all three and gives the first place to the wanted one.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075ED59 ff7 MarkWorldFigureLoaded */
+void MarkWorldFigureLoaded(void)
 {
-    D_00E2C710 = 1;
-    D_00E2C6E2 = 255;
-    D_00E2C6E1 = D_00E2C6E2;
-    D_00E2C6E0[0] = D_00E2C6E1;
-    D_00E2C6E0[D_00E2C714] = 0;
+    isWorldFigureReady = 1;
+    worldModelPlaceCid = 255;
+    worldModelPlaceTifa = worldModelPlaceCid;
+    worldModelPlaces[0] = worldModelPlaceTifa;
+    worldModelPlaces[wantedWorldFigure] = 0;
 }
 
-/* @draft 0x0075ED92 ff7 func_0075ED92 */
-void func_0075ED92(s16 arg0)
+/* WHAT IT DOES: Chooses the set of models for the kind of map.
+ * HOW: Reads the places of the models at once.
+ * Entry: the set: 0 overworld, 1 under water, 2 snowfield.
+ * Exit: nothing. */
+/* @implements 0x0075ED92 ff7 SetWorldModelSet */
+void SetWorldModelSet(s16 modelSet)
 {
-    D_00E2BE9C = arg0;
-    func_0075EDA5();
+    worldModelSet = modelSet;
+    ReadWorldModelPlaces();
 }
 
-/* @draft 0x0075EDA5 ff7 func_0075EDA5 */
-void func_0075EDA5(void)
+/* WHAT IT DOES: Reads the place of each model in the set from the table.
+ * HOW: Copies the models 3 to 31; the table has 32 bytes for each set.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075EDA5 ff7 ReadWorldModelPlaces */
+void ReadWorldModelPlaces(void)
 {
-    int local_4i;
+    int model;
 
-    for (local_4i = 3; local_4i < 32; local_4i++) {
-        D_00E2C6E0[local_4i] = *(u8 *)((char *)D_0095F5D0 + D_00E2BE9C * 32 + local_4i);
+    for (model = 3; model < 32; model++) {
+        worldModelPlaces[model] = *(u8 *)((char *)worldModelPlaceTable + worldModelSet * 32 + model);
     }
-    D_00E2BE90 = 1;
+    areWorldModelsReady = 1;
 }
 
-/* @draft 0x0075EDED ff7 func_0075EDED */
-void func_0075EDED(void)
+/* WHAT IT DOES: Stops loading models.
+ * HOW: Clears the mark that the player's figure is being loaded.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075EDED ff7 CancelWorldModelLoad */
+void CancelWorldModelLoad(void)
 {
-    D_00E2BE94 = 0;
+    isWorldFigureLoading = 0;
 }
 
-/* @draft 0x0075EDFC ff7 func_0075EDFC */
-void func_0075EDFC(int arg0)
+/* WHAT IT DOES: Notes that the airship has its jets instead of the propellers.
+ * HOW: A script sets it.
+ * Entry: 1 for jets.
+ * Exit: nothing. */
+/* @implements 0x0075EDFC ff7 SetHighwindUpgraded */
+void SetHighwindUpgraded(int isUpgraded)
 {
-    D_00E2C70C = arg0;
+    hasHighwindJets = isUpgraded;
 }
 
-/* @draft 0x0075EE09 ff7 func_0075EE09 */
-int func_0075EE09(void)
+/* WHAT IT DOES: Tells whether the airship has its jets.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x0075EE09 ff7 IsHighwindUpgraded */
+int IsHighwindUpgraded(void)
 {
-    return D_00E2C70C;
+    return hasHighwindJets;
 }

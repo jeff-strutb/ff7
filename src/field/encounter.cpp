@@ -1,107 +1,131 @@
 #include "game.h"
 
-/* @draft 0x0060B1D0 ff7 func_0060B1D0 */
-int func_0060B1D0(void)
+/* WHAT IT DOES: Gives the next random byte that decides whether a battle comes.
+ * HOW: Goes through the table of 256 random bytes. Each time the table is through, 13 more is
+ *      taken off every byte.
+ * Entry: nothing.
+ * Exit: the byte in the low 8 bits. */
+/* @implements 0x0060B1D0 ff7 NextEncounterRandom */
+int NextEncounterRandom(void)
 {
-    D_00CB2D0C++;
-    if (!D_00CB2D0C) {
-        D_00CB2D10 += 13;
+    encounterRandomIndex++;
+    if (!encounterRandomIndex) {
+        encounterRandomOffset += 13;
     }
-    return D_008FB9A0[D_00CB2D0C] - D_00CB2D10;
+    return fieldRandomTable[encounterRandomIndex] - encounterRandomOffset;
 }
 
-/* @draft 0x0060B217 ff7 func_0060B217 */
-u8 func_0060B217(void)
+/* WHAT IT DOES: Gives the next random byte that decides which battle comes.
+ * HOW: Goes through the same table with a place of its own.
+ * Entry: nothing.
+ * Exit: the byte. */
+/* @implements 0x0060B217 ff7 NextFormationRandom */
+u8 NextFormationRandom(void)
 {
-    D_00CB2D00++;
-    return D_008FB9A0[D_00CB2D00];
+    formationRandomIndex++;
+    return fieldRandomTable[formationRandomIndex];
 }
 
-/* @draft 0x0060B236 ff7 func_0060B236 */
-void func_0060B236(void)
+/* WHAT IT DOES: Counts a step of the player and decides whether a battle comes by chance, and
+ *      which.
+ * HOW: Only every eighth call does more than count: it heals the wearers of the Cat's Bell and
+ *      adds to the step counters. When the field has battles and neither a movie nor a script
+ *      keeps them away, the danger grows by the walking speed divided by the rate of the table.
+ *      One random byte under the preemptive rate makes the party strike first. A second one
+ *      under danger * encounterRate / 4096 starts a battle. The table then has a battle and a
+ *      chance out of 64 in each word: the two attacks from the back, the one from the side and
+ *      the one from both sides are tried first; when bit 128 of the preemptive rate is set, the
+ *      chances of all but the side attack are halved. An attack from the back is never
+ *      preemptive. Otherwise one of the six usual battles is drawn, and when it is the same as
+ *      the last one it is drawn a second time.
+ * Entry: nothing.
+ * Exit: when a battle comes, fieldRequest is 2, fieldRequestValue is the battle and
+ *        randomBattlePending is 1. */
+/* @implements 0x0060B236 ff7 CountEncounterStep */
+void CountEncounterStep(void)
 {
-    u8 local_10i;
-    int local_Cd;
-    u8 local_8e;
-    s16 *local_4i;
+    u8 ownRandom;
+    int battle;
+    u8 curChance;
+    s16 *table;
 
-    if (!D_00CB2474) {
-        local_4i = D_00CF0B0C;
+    if (!fieldEncounterTable) {
+        table = encounterTables;
     } else {
-        local_4i = (s16 *)((int)D_00CF0B0C + 24);
+        table = (s16 *)((int)encounterTables + 24);
     }
-    D_00CB2D14 += 32;
-    if (!D_00CB2D14) {
-        func_006C2668();
-        D_00DB21CA++;
-        if (!D_00DB21CA && D_00DB21CB != 255) {
-            D_00DB21CB++;
+    encounterStepCount += 32;
+    if (!encounterStepCount) {
+        HealCatsBellWearers();
+        stepCountLow++;
+        if (!stepCountLow && stepCountHigh != 255) {
+            stepCountHigh++;
         }
-        if (*local_4i & 1 && (!D_00CB2CE8 && !D_00CB2473)) {
-            D_00CB2D18 += D_00CB2D20[D_00CB2CDC].f76 / ((*local_4i & 0xff00) >> 8);
-            local_10i = func_0060B1D0();
-            if (local_10i < (D_00DAE0C3 & 0x7f)) {
-                D_00CB2CFC = 4;
+        if (*table & 1 && (!moviePlaying && !encountersOff)) {
+            encounterDanger += fieldModelStates[playerModelSlot].moveSpeed / ((*table & 0xff00) >> 8);
+            ownRandom = NextEncounterRandom();
+            if (ownRandom < (preemptiveRate & 0x7f)) {
+                preemptiveBattle = 4;
             } else {
-                D_00CB2CFC = 0;
+                preemptiveBattle = 0;
             }
-            local_10i = func_0060B1D0();
-            if (local_10i < (u32)(D_00CB2D18 * D_00DAE0C1) >> 12) {
-                D_00CB2439 = 2;
-                D_00CB2D08 = 1;
-                local_8e = 0;
-                local_10i = func_0060B217() >> 2;
-                if (!(D_00DAE0C3 & 0x80)) {
-                    local_8e += local_4i[7] >> 10;
+            ownRandom = NextEncounterRandom();
+            if (ownRandom < (u32)(encounterDanger * encounterRate) >> 12) {
+                fieldRequest = 2;
+                randomBattlePending = 1;
+                curChance = 0;
+                ownRandom = NextFormationRandom() >> 2;
+                if (!(preemptiveRate & 0x80)) {
+                    curChance += table[7] >> 10;
                 } else {
-                    local_8e += local_4i[7] >> 11;
+                    curChance += table[7] >> 11;
                 }
-                if (local_10i < local_8e) {
-                    D_00CB243A = local_4i[7] & 0x3ff;
-                    D_00CB2CFC = 0;
+                if (ownRandom < curChance) {
+                    fieldRequestValue = table[7] & 0x3ff;
+                    preemptiveBattle = 0;
                 } else {
-                    if (!(D_00DAE0C3 & 0x80)) {
-                        local_8e += local_4i[8] >> 10;
+                    if (!(preemptiveRate & 0x80)) {
+                        curChance += table[8] >> 10;
                     } else {
-                        local_8e += local_4i[8] >> 11;
+                        curChance += table[8] >> 11;
                     }
-                    if (local_10i < local_8e) {
-                        D_00CB243A = local_4i[8] & 0x3ff;
-                        D_00CB2CFC = 0;
+                    if (ownRandom < curChance) {
+                        fieldRequestValue = table[8] & 0x3ff;
+                        preemptiveBattle = 0;
                     } else {
-                        local_8e += local_4i[9] >> 10;
-                        if (local_10i < local_8e) {
-                            D_00CB243A = local_4i[9] & 0x3ff;
+                        curChance += table[9] >> 10;
+                        if (ownRandom < curChance) {
+                            fieldRequestValue = table[9] & 0x3ff;
                         } else {
-                            if (!(D_00DAE0C3 & 0x80)) {
-                                local_8e += local_4i[10] >> 10;
+                            if (!(preemptiveRate & 0x80)) {
+                                curChance += table[10] >> 10;
                             } else {
-                                local_8e += local_4i[10] >> 11;
+                                curChance += table[10] >> 11;
                             }
-                            if (local_10i < local_8e) {
-                                D_00CB243A = local_4i[10] & 0x3ff;
+                            if (ownRandom < curChance) {
+                                fieldRequestValue = table[10] & 0x3ff;
                             } else {
-                                local_8e = 0;
-                                local_10i = func_0060B217() >> 2;
-                                D_00CB243A = local_4i[6] & 0x3ff;
-                                for (local_Cd = 0; local_Cd < 5; local_Cd++) {
-                                    local_8e += local_4i[local_Cd + 1] >> 10;
-                                    if (local_10i < local_8e) {
-                                        D_00CB243A = local_4i[local_Cd + 1] & 0x3ff;
+                                curChance = 0;
+                                ownRandom = NextFormationRandom() >> 2;
+                                fieldRequestValue = table[6] & 0x3ff;
+                                for (battle = 0; battle < 5; battle++) {
+                                    curChance += table[battle + 1] >> 10;
+                                    if (ownRandom < curChance) {
+                                        fieldRequestValue = table[battle + 1] & 0x3ff;
                                         break;
                                     }
                                 }
-                                if (D_00CB243A != D_00CB2D04) {
-                                    D_00CB2D04 = D_00CB243A;
+                                if (fieldRequestValue != lastRandomBattle) {
+                                    lastRandomBattle = fieldRequestValue;
                                 } else {
-                                    local_8e = 0;
-                                    local_10i = func_0060B217() >> 2;
-                                    D_00CB243A = local_4i[6] & 0x3ff;
-                                    for (local_Cd = 0; local_Cd < 5; local_Cd++) {
-                                        local_8e += local_4i[local_Cd + 1] >> 10;
-                                        if (local_10i < local_8e) {
-                                            D_00CB243A = local_4i[local_Cd + 1] & 0x3ff;
-                                            D_00CB2D04 = D_00CB243A;
+                                    curChance = 0;
+                                    ownRandom = NextFormationRandom() >> 2;
+                                    fieldRequestValue = table[6] & 0x3ff;
+                                    for (battle = 0; battle < 5; battle++) {
+                                        curChance += table[battle + 1] >> 10;
+                                        if (ownRandom < curChance) {
+                                            fieldRequestValue = table[battle + 1] & 0x3ff;
+                                            lastRandomBattle = fieldRequestValue;
                                             break;
                                         }
                                     }
@@ -115,63 +139,72 @@ void func_0060B236(void)
     }
 }
 
-/* @draft 0x0060B663 ff7 func_0060B663 */
-void func_0060B663(void)
+/* WHAT IT DOES: A simpler way to decide whether a battle comes by chance. Nothing is known to
+ *      call it.
+ * HOW: Works on every sixteenth call. The highest two bits of the table's first word choose one
+ *      of the divisors 40, 20, 12 and 8 for the walking speed; the danger and the random byte
+ *      alone decide. The special battles do not end the search, so a later one takes the place
+ *      of an earlier one, and a slip gives the first battle also for the chance of the second.
+ * Entry: nothing.
+ * Exit: when a battle comes, fieldRequest is 2, fieldRequestValue is the battle and
+ *        randomBattlePending is 1. */
+/* @implements 0x0060B663 ff7 CountEncounterStepSimply */
+void CountEncounterStepSimply(void)
 {
-    s16 local_18[2];
-    s16 local_14g[2];
-    u8 local_10e;
-    int local_Cg;
-    u8 local_8g;
-    s16 *local_4i;
+    s16 ownSlowDivisors[2];
+    s16 fastDivisors[2];
+    u8 ownRandom;
+    int battle;
+    u8 curChance;
+    s16 *table;
 
-    local_18[0] = 40;
-    local_18[1] = 20;
-    local_14g[0] = 12;
-    local_14g[1] = 8;
-    if (!D_00CB2474) {
-        local_4i = D_00CF0B0C;
+    ownSlowDivisors[0] = 40;
+    ownSlowDivisors[1] = 20;
+    fastDivisors[0] = 12;
+    fastDivisors[1] = 8;
+    if (!fieldEncounterTable) {
+        table = encounterTables;
     } else {
-        local_4i = (s16 *)((int)D_00CF0B0C + 24);
+        table = (s16 *)((int)encounterTables + 24);
     }
-    if (*local_4i & 1 && !D_00CB2473) {
-        D_00CB2D14 += 16;
-        if (!D_00CB2D14) {
-            D_00CB2D18 += D_00CB2D20[D_00CB2CDC].f76 / local_18[((*local_4i & 0xc000) >> 14)];
-            D_00CB2D0C++;
-            if (!D_00CB2D0C) {
-                D_00CB2D10 += 13;
+    if (*table & 1 && !encountersOff) {
+        encounterStepCount += 16;
+        if (!encounterStepCount) {
+            encounterDanger += fieldModelStates[playerModelSlot].moveSpeed / ownSlowDivisors[((*table & 0xc000) >> 14)];
+            encounterRandomIndex++;
+            if (!encounterRandomIndex) {
+                encounterRandomOffset += 13;
             }
-            local_10e = D_008FB9A0[D_00CB2D0C] - D_00CB2D10;
-            if (local_10e < (u8)(D_00CB2D18 >> 8)) {
-                func_0062D31E();
-                D_00CB2439 = 2;
-                D_00CB2D08 = 1;
-                local_10e = D_008FB9A0[D_00CB2D0C] >> 2;
-                D_00CB2D0C++;
-                if (local_10e < local_4i[7] >> 10) {
-                    D_00CB243A = local_4i[7] & 0x3ff;
+            ownRandom = fieldRandomTable[encounterRandomIndex] - encounterRandomOffset;
+            if (ownRandom < (u8)(encounterDanger >> 8)) {
+                StopFieldPreload();
+                fieldRequest = 2;
+                randomBattlePending = 1;
+                ownRandom = fieldRandomTable[encounterRandomIndex] >> 2;
+                encounterRandomIndex++;
+                if (ownRandom < table[7] >> 10) {
+                    fieldRequestValue = table[7] & 0x3ff;
                 }
-                if (local_10e < (local_4i[7] >> 10) + (local_4i[8] >> 10)) {
-                    D_00CB243A = local_4i[7] & 0x3ff;
+                if (ownRandom < (table[7] >> 10) + (table[8] >> 10)) {
+                    fieldRequestValue = table[7] & 0x3ff;
                 }
-                local_10e = D_008FB9A0[D_00CB2D0C] >> 2;
-                D_00CB2D0C++;
-                if (local_10e < local_4i[9] >> 10) {
-                    D_00CB243A = local_4i[9] & 0x3ff;
+                ownRandom = fieldRandomTable[encounterRandomIndex] >> 2;
+                encounterRandomIndex++;
+                if (ownRandom < table[9] >> 10) {
+                    fieldRequestValue = table[9] & 0x3ff;
                 }
-                local_10e = D_008FB9A0[D_00CB2D0C] >> 2;
-                D_00CB2D0C++;
-                if (local_10e < local_4i[10] >> 10) {
-                    D_00CB243A = local_4i[10] & 0x3ff;
+                ownRandom = fieldRandomTable[encounterRandomIndex] >> 2;
+                encounterRandomIndex++;
+                if (ownRandom < table[10] >> 10) {
+                    fieldRequestValue = table[10] & 0x3ff;
                 }
-                local_8g = 0;
-                for (local_Cg = 0; local_Cg < 6; local_Cg++) {
-                    local_10e = D_008FB9A0[D_00CB2D0C] >> 2;
-                    D_00CB2D0C++;
-                    local_8g += local_4i[local_Cg + 1] >> 10;
-                    if (local_10e < local_8g) {
-                        D_00CB243A = local_4i[local_Cg + 1] & 0x3ff;
+                curChance = 0;
+                for (battle = 0; battle < 6; battle++) {
+                    ownRandom = fieldRandomTable[encounterRandomIndex] >> 2;
+                    encounterRandomIndex++;
+                    curChance += table[battle + 1] >> 10;
+                    if (ownRandom < curChance) {
+                        fieldRequestValue = table[battle + 1] & 0x3ff;
                         break;
                     }
                 }

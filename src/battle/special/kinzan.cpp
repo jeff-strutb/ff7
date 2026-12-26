@@ -1,163 +1,197 @@
 #include "game.h"
 
-/* @draft 0x00540470 ff7 func_00540470 */
-void func_00540470(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KINZAN,
+ *      unless they are there already.
+ * HOW: Asks for the 2 files of the folder SPECIAL/KINZAN with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00540470 ff7 LoadKinzanDrawings */
+void LoadKinzanDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B5C2DC) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_0089A000;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/KINZAN", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5C2DC, local_18e);
+    if (battleResources && !kinzanSet) {
+        fileCount = 2;
+        drawings = kinzanFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/KINZAN", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&kinzanSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00540500 ff7 func_00540500 */
-void func_00540500(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that throws up a fountain of small
+ *      pieces in a yellow light. The game's name for its files is KINZAN.
+ * HOW: Only calls the next routine.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00540500 ff7 StartKinzanEffect */
+void StartKinzanEffect(int targets, int attacker)
 {
-    func_00540515(arg0, arg1);
+    StartKinzanTargets(targets, attacker);
 }
 
-/* @draft 0x00540515 ff7 func_00540515 */
-void func_00540515(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Kinzan attack on all its targets.
+ * HOW: Loads the drawings, starts the effect on each target with 4 frames between them and
+ *      plays sound 286 where the attacker stands.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00540515 ff7 StartKinzanTargets */
+void StartKinzanTargets(int targets, int attacker)
 {
-    func_00540470();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0054054A);
-    func_00430CA2(286, arg1, 64);
+    LoadKinzanDrawings();
+    ForEachTarget(targets, attacker, 4, (int)StartKinzanOnTarget);
+    PlayBattleSoundAtActor(286, attacker, 64);
 }
 
-/* @draft 0x0054054A ff7 func_0054054A */
-void func_0054054A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the fountain of the Kinzan attack for one target.
+ * HOW: Notes the place of the attacker's tenth attach part as the start of the fountain; the
+ *      task gets the middle of the target and its number.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0054054A ff7 StartKinzanOnTarget */
+void StartKinzanOnTarget(int target, int attacker)
 {
-    S_0054054A_m4 *local_4i;
+    ShownEffectTask *started;
 
-    local_4i = (S_0054054A_m4 *)(func_005BEBC0((int)func_005405BE) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)&D_00B5C2D0);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f18 = arg0;
+    started = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunKinzan)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)&kinzanStartX);
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)started + 12));
+    started->valueD = target;
 }
 
-/* @draft 0x005405BE ff7 func_005405BE */
-void func_005405BE(void)
+/* WHAT IT DOES: Runs the Kinzan attack on one target frame by frame.
+ * HOW: A flickering yellow light over the screen grows by 4 a frame for 16 frames and goes
+ *      again from frame 55. Until frame 37 three pieces a frame fly up from the attacker. The
+ *      target is hit on frame 60 and the task ends after 70. The light rises once more than it
+ *      falls, and nothing sets it back. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005405BE ff7 RunKinzan */
+void RunKinzan(void)
 {
-    s16 local_1Ck;
-    S_005405BE_m18 *local_18f;
-    int unused_14p;
-    s16 local_10c;
-    S_005405BE_mC *local_Ch;
-    s16 local_8g;
-    s16 local_4i;
+    s16 shade;
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    ShownEffectTask *effect;
+    s16 speed;
+    s16 heading;
 
-    local_Ch = (S_005405BE_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ck = D_00B5C2E0 * (local_Ch->f02 % 2 + 3) >> 2;
-    D_00BEC990 = func_005BD3A6(local_1Ck, local_1Ck, local_1Ck >> 1);
-    if (D_00DB2454) {
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    shade = kinzanLight * (effect->frame % 2 + 3) >> 2;
+    battlePacketPointer = AddScreenColour(shade, shade, shade >> 1);
+    if (battlePaused) {
     } else {
-        if (local_Ch->f02 < 16) {
-            D_00B5C2E0 += 4;
+        if (effect->frame < 16) {
+            kinzanLight += 4;
         }
-        if (local_Ch->f02 > 54) {
-            D_00B5C2E0 -= 4;
+        if (effect->frame > 54) {
+            kinzanLight -= 4;
         }
-        if (local_Ch->f02 < 38) {
-            for (local_10c = 0; local_10c < 3; local_10c++) {
-                local_18f = (S_005405BE_m18 *)(func_005BEBC0((int)func_005407D3) * 32 + (int)&D_00BECDC8[0].f00);
-                local_18f->f04 = D_00B5C2D0;
-                local_18f->f06 = D_00B5C2D2;
-                local_18f->f08 = D_00B5C2D4;
-                local_4i = rand() % 0x1000;
-                local_8g = rand() % 200;
-                local_18f->f0C = func_00661FF8(local_4i) * local_8g >> 12;
-                local_18f->f10 = func_00661FBD(local_4i) * local_8g >> 12;
-                local_18f->f0E = -200 - rand() % 200;
-                local_18f->f16 = rand() % 4;
-                local_18f->f14 = rand() % 0x1000;
+        if (effect->frame < 38) {
+            for (i = 0; i < 3; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKinzanPiece)];
+                child->x = kinzanStartX;
+                child->y = kinzanStartY;
+                child->z = kinzanStartZ;
+                heading = rand() % 0x1000;
+                speed = rand() % 200;
+                child->stepX = PsxSin(heading) * speed >> 12;
+                child->stepZ = PsxCos(heading) * speed >> 12;
+                child->stepY = -200 - rand() % 200;
+                child->stepC = rand() % 4;
+                child->valueC = rand() % 0x1000;
             }
         }
-        if (local_Ch->f02 == 60) {
-            func_005C00C8(local_Ch->f18);
+        if (effect->frame == 60) {
+            ShowTargetHit(effect->valueD);
         }
-        local_Ch->f02++;
-        if (local_Ch->f02 == 70) {
-            local_Ch->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 70) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005407D3 ff7 func_005407D3 */
-void func_005407D3(void)
+/* WHAT IT DOES: Draws one piece of the fountain of the Kinzan attack and moves it on.
+ * HOW: Shows one of four pictures. The piece spins, falls and springs off the ground. From
+ *      frame 22 it gets darker and is drawn see-through with another drawing; it ends after 30
+ *      frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005407D3 ff7 DrawKinzanPiece */
+void DrawKinzanPiece(void)
 {
-    s16 local_58j[2];
-    s16 local_54g;
-    int local_50h[8];
-    s16 local_30g;
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c;
-    s16 local_20p;
-    s16 local_1Cd[8];
-    s16 local_Cj;
-    int local_8h;
-    S_005407D3_m4 *local_4i;
+    s16 spin[2];
+    s16 angleZ;
+    int rotation[8];
+    s16 curBrightness;
+    s16 faceMatrixHere;
+    s16 matrix[2];
+    s16 upperCells;
+    s16 ownMatrixMiddle;
+    s16 matrixEnd[8];
+    s16 column;
+    int projectionFlags;
+    MovingEffectTask *current;
 
-    local_4i = (S_005407D3_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-        *(s16 *)((char *)&local_20p + local_Cj * 2) = 0;
-        local_28e[local_Cj + 1] = 0;
-        *(s16 *)((char *)&local_2Cg + local_Cj * 2) = 0;
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    for (column = 0; column < 3; column++) {
+        *(s16 *)((char *)&ownMatrixMiddle + column * 2) = 0;
+        matrix[column + 1] = 0;
+        *(s16 *)((char *)&faceMatrixHere + column * 2) = 0;
     }
-    local_30g = local_4i->f02 < 22 ? 8 : 30 - local_4i->f02;
-    local_58j[1] = 0;
-    local_58j[0] = local_58j[1];
-    local_54g = local_4i->f14;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cd + 2), (int *)(int)&local_8h);
-    local_1Cd[0] = 0x1000;
-    local_24c = local_1Cd[0];
-    local_2Cg = local_24c;
-    func_00662598((P_009E5084 *)(int)local_58j, (S_005D2B8F_C *)(int)local_50h);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cg, (S_005D2B8F_C *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)&local_2Cg);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cg);
-    D_0089A034 = local_4i->f16;
-    D_0089A032 = local_30g * 16;
-    D_0089A031 = D_0089A032;
-    D_0089A030 = D_0089A031;
-    if (local_30g == 8) {
-        D_0089A033 = 44;
-        D_0089A028 = func_00688985(1, D_00B5C2DC);
-        D_0089A02C = func_00688945(1, D_00B5C2DC);
+    curBrightness = current->frame < 22 ? 8 : 30 - current->frame;
+    spin[1] = 0;
+    spin[0] = spin[1];
+    angleZ = current->valueC;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)current + 4), (EffectScratchWork *)((char *)matrixEnd + 2), &projectionFlags);
+    matrixEnd[0] = 0x1000;
+    upperCells = matrixEnd[0];
+    faceMatrixHere = upperCells;
+    PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)rotation);
+    PsxMulMatrix((PsxTurnMatrix *)&faceMatrixHere, (PsxMatrix *)rotation);
+    PsxSetRotMatrix((PsxTurnMatrix *)&faceMatrixHere);
+    PsxSetTransMatrix((PsxMatrixNode *)&faceMatrixHere);
+    kinzanPieceFrame = current->stepC;
+    kinzanPieceBlue = curBrightness * 16;
+    kinzanPieceGreen = kinzanPieceBlue;
+    kinzanPieceRed = kinzanPieceGreen;
+    if (curBrightness == 8) {
+        kinzanPieceCode = 44;
+        kinzanPieceSprite = GetSecondOfSet(1, kinzanSet);
+        kinzanPieceTexture = GetSpriteOfSet(1, kinzanSet);
     } else {
-        D_0089A033 = 46;
-        D_0089A028 = func_00688985(0, D_00B5C2DC);
-        D_0089A02C = func_00688945(0, D_00B5C2DC);
+        kinzanPieceCode = 46;
+        kinzanPieceSprite = GetSecondOfSet(0, kinzanSet);
+        kinzanPieceTexture = GetSpriteOfSet(0, kinzanSet);
     }
-    D_00B5C2D8 = func_005D1F6B((S_005D1F6B_8 *)&D_0089A028, D_00BD27D8 + 112, 12, D_00B5C2D8);
-    if (D_00DB2454) {
+    kinzanPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kinzanPieceSprite, battleOrderingTable + 112, 12, kinzanPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0) {
-            local_4i->f06 = 0;
-            local_4i->f0E *= -1;
+        current->x += current->stepX;
+        current->y += current->stepY;
+        current->z += current->stepZ;
+        if (current->y > 0) {
+            current->y = 0;
+            current->stepY *= -1;
         }
-        local_4i->f0E += 20;
-        local_4i->f14 += 512;
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        current->stepY += 20;
+        current->valueC += 512;
+        current->frame++;
+        if (current->frame == 30) {
+            current->state = 0xffff;
         }
     }
 }

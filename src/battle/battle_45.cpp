@@ -1,147 +1,176 @@
 #include "game.h"
 
-/* @draft 0x005D7690 ff7 func_005D7690 */
-int func_005D7690(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of limit attack 58, Cait Sith's Toy Soldier, with its targets
+ *      and its actor.
+ * HOW: Hands its values on.
+ * Entry: the target mask and the actor that acts.
+ * Exit: always 0. */
+/* @implements 0x005D7690 ff7 StartLimitEffect58 */
+int StartLimitEffect58(int targets, int actor)
 {
-    func_005D76A7(arg0, arg1);
+    StartToySoldierTasks(targets, actor);
     return 0;
 }
 
-/* @draft 0x005D76A7 ff7 func_005D76A7 */
-void func_005D76A7(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of the Toy Soldier and notes its targets and its actor.
+ * HOW: One task changes the packet buffers, another sets the scene in the next frame.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D76A7 ff7 StartToySoldierTasks */
+void StartToySoldierTasks(int targets, int actor)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_005D76E8);
-    D_00C30998 = arg0;
-    D_00C3099C = arg1;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)PlaceToySoldiers);
+    toySoldierTargets = targets;
+    toySoldierActor = actor;
 }
 
-/* @draft 0x005D76E8 ff7 func_005D76E8 */
-void func_005D76E8(void)
+/* WHAT IT DOES: Finds the place and the direction of the row of toy soldiers and starts their
+ *      march.
+ * HOW: The direction goes from the actor to the middle of the targets. The row starts 330
+ *      before the actor and moves 45 a frame. The matrix for the flashes of their guns gets the
+ *      same turn and a scale of 4.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task of the march is started. */
+/* @implements 0x005D76E8 ff7 PlaceToySoldiers */
+void PlaceToySoldiers(void)
 {
-    S_005D76E8_m20 *local_20k;
-    int local_1Cl;
-    s16 local_18g[2];
-    s16 local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int unused_4m;
+    MovingEffectTask *task;
+    int direction;
+    s16 thisTurn[2];
+    s16 turnZ;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20k = (S_005D76E8_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_20k->f00 = 0xffff;
-    func_005D2D70(D_00C3099C, D_00BD2828[D_00C3099C].f2B, (P_00BADF18 *)&D_00C30988);
-    func_005BFE39(D_00C30998, (S_005BFE39_C *)&D_00C30990);
-    local_1Cl = func_00662033(D_00C30988 - D_00C30990, D_00C3098C - D_00C30994);
-    local_1Cl = 0x1000 - (local_1Cl + 0x800);
-    local_20k = (S_005D76E8_m20 *)(func_005BEBC0((int)func_005D789E) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_20k + 4) = *(Block8 *)&D_00C30988;
-    local_20k->f04 += -(func_00661FF8(local_1Cl) * 330 >> 12);
-    local_20k->f06 = 0;
-    local_20k->f08 += func_00661FBD(local_1Cl) * 330 >> 12;
-    local_20k->f0A = 0x800 - local_1Cl;
-    local_20k->f0C = -(func_00661FF8(local_1Cl) * 45 >> 12);
-    local_20k->f10 = func_00661FBD(local_1Cl) * 45 >> 12;
-    local_18g[0] = 0;
-    local_18g[1] = 0x800 - local_1Cl;
-    local_14e = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_18g, (S_00663133_8 *)D_00C309A0);
-    local_8g = 0x4000;
-    local_Ch = local_8g;
-    local_10c = local_Ch;
-    func_00662E50((S_005D2B8F_C *)D_00C309A0, (P_00A97BB4 *)(int)&local_10c);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetActorBonePosition(toySoldierActor, battleActorStates[toySoldierActor].centerPart, (PointWork *)&toySoldierActorX);
+    GetTargetsCentre(toySoldierTargets, (PointWork *)&toySoldierTargetsX);
+    direction = PsxArcTan(toySoldierActorX - toySoldierTargetsX, toySoldierActorZ - toySoldierTargetsZ);
+    direction = 0x1000 - (direction + 0x800);
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunToySoldiers)];
+    *(Block8 *)((char *)task + 4) = *(Block8 *)&toySoldierActorX;
+    task->x += -(PsxSin(direction) * 330 >> 12);
+    task->y = 0;
+    task->z += PsxCos(direction) * 330 >> 12;
+    task->valueA = 0x800 - direction;
+    task->stepX = -(PsxSin(direction) * 45 >> 12);
+    task->stepZ = PsxCos(direction) * 45 >> 12;
+    thisTurn[0] = 0;
+    thisTurn[1] = 0x800 - direction;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)toySoldierMatrix);
+    scaleZ = 0x4000;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)toySoldierMatrix, (ScaleWork *)&scaleX);
 }
 
-/* @draft 0x005D789E ff7 func_005D789E */
-void func_005D789E(void)
+/* WHAT IT DOES: Runs the march and the shots of the toy soldiers frame by frame.
+ * HOW: Frame 4 shows the soldiers. They walk from frame 26 to 38 with three steps to be heard.
+ *      They shoot at frame 58, at 60 every target is hit and gets a hit mark, at 70 the
+ *      soldiers leave and at 75 the task ends.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the soldiers move, and messages go to the battle. */
+/* @implements 0x005D789E ff7 RunToySoldiers */
+void RunToySoldiers(void)
 {
-    S_005D789E_m10 *local_10i;
-    int local_Cd;
-    int local_8e;
-    S_004FAA1C_m14 *local_4i;
+    MovingEffectTask *thisTask;
+    int flashTask;
+    int target;
+    ImpactRecord *message;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_10i = (S_005D789E_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_10i->f02 == 4) {
-            local_4i = func_005BFA10(1);
-            *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_10i + 4);
-            local_4i->f10 = local_10i->f0A;
+        thisTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (thisTask->frame == 4) {
+            message = NewEffectMessage(1);
+            *(Block8 *)((char *)message + 4) = *(Block8 *)((char *)thisTask + 4);
+            message->angle = thisTask->valueA;
         }
-        if (local_10i->f02 >= 26 && local_10i->f02 < 39) {
-            D_00BD7A52 += local_10i->f0C;
-            D_00BD7A56 += local_10i->f10;
-            D_00C309B2 = D_00BD7A52;
-            D_00C309B6 = 0;
-            D_00C309BA = D_00BD7A56;
+        if (thisTask->frame >= 26 && thisTask->frame < 39) {
+            summonActorX += thisTask->stepX;
+            summonActorZ += thisTask->stepZ;
+            toySoldierMatrixX = summonActorX;
+            toySoldierMatrixY = 0;
+            toySoldierMatrixZ = summonActorZ;
         }
-        if (local_10i->f02 == 28 || (local_10i->f02 == 33 || local_10i->f02 == 38)) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00BD7A52), 204);
+        if (thisTask->frame == 28 || (thisTask->frame == 33 || thisTask->frame == 38)) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&summonActorX), 204);
         }
-        if (local_10i->f02 == 58) {
-            local_Cd = func_005BEBC0((int)func_005D7A94) * 32 + (int)&D_00BECDC8[0].f00;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00BD7A52), 454);
+        if (thisTask->frame == 58) {
+            flashTask = StartEffectTask((int)DrawToySoldierFlashes) * 32 + (int)&effectTasks[0].state;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&summonActorX), 454);
         }
-        if (local_10i->f02 == 70) {
-            func_005BFA10(2);
+        if (thisTask->frame == 70) {
+            NewEffectMessage(2);
         }
-        if (local_10i->f02 == 60) {
-            for (local_8e = 0; local_8e < 10; local_8e++) {
-                if (D_00C30998 & 1 << local_8e) {
-                    func_005C00C8(local_8e);
-                    func_00438BA6(local_8e, rand() % 2 * 256 | 0x29);
+        if (thisTask->frame == 60) {
+            for (target = 0; target < 10; target++) {
+                if (toySoldierTargets & 1 << target) {
+                    ShowTargetHit(target);
+                    StartHitMark(target, rand() % 2 * 256 | 0x29);
                 }
             }
         }
-        if (local_10i->f02 >= 75) {
-            local_10i->f00 = 0xffff;
+        if (thisTask->frame >= 75) {
+            thisTask->state = 0xffff;
         }
-        local_10i->f02++;
+        thisTask->frame++;
     }
 }
 
-/* @draft 0x005D7A94 ff7 func_005D7A94 */
-void func_005D7A94(void)
+/* WHAT IT DOES: Draws the flashes of the six guns of the toy soldiers.
+ * HOW: Each gun has a state: 1 waits, 0 is over, and above that it is the row of the picture
+ *      with the frames in the low bits. A waiting gun starts at random, at the latest in frame
+ *      3, with one of six pictures that stays for two frames. The task ends after frame 4. The
+ *      states are never set back to 1, so nothing here lets the guns shoot a second time.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the flashes are drawn and their states changed. */
+/* @implements 0x005D7A94 ff7 DrawToySoldierFlashes */
+void DrawToySoldierFlashes(void)
 {
-    S_005D7A94_m34 *local_34i;
-    int unused_30p;
-    int local_2Cf[9];
-    int local_8f;
-    int local_4i;
+    EffectTask *task;
+    int unused;
+    int gunMatrix[9];
+    int chance;
+    int gunVal;
 
-    D_008F5180 = func_00428470(1, D_0099F688);
-    local_34i = (S_005D7A94_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00C309A0, (S_00660E0B_8 *)D_00C309C0);
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        if (D_008F5188[local_4i]) {
-            if (D_008F5188[local_4i] == 1) {
-                local_8f = rand() % 2;
-                if (local_8f || local_34i->f02 >= 3) {
-                    D_008F5188[local_4i] = (rand() % 6 + 1) * 32;
+    toySoldierFlashTexture = GetBattleTexture(1, battleResources);
+    task = &effectTasks[currentEffectTask];
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, toySoldierMatrix, (PsxMatrixNode *)toySoldierViewMatrix);
+    for (gunVal = 0; gunVal < 6; gunVal++) {
+        if (toySoldierGunStates[gunVal]) {
+            if (toySoldierGunStates[gunVal] == 1) {
+                chance = rand() % 2;
+                if (chance || task->frame >= 3) {
+                    toySoldierGunStates[gunVal] = (rand() % 6 + 1) * 32;
                 }
             } else {
-                D_008F5174 = D_008F5188[local_4i] & ~0xf;
-                D_008F51CA = D_008F51A0[local_4i];
-                D_008F51CE = -50;
-                D_008F51D2 = -110;
-                func_00661945((S_005D2B8F_C *)D_00C309C0, D_008F51B8, (S_00660E0B_8 *)(int)local_2Cf);
-                func_00663133((S_00663133_8 *)D_008F51B8);
-                func_006631C7((S_00660E0B_8 *)(int)local_2Cf);
-                func_005D2532((S_005D2532_8 *)D_008F5170, D_00BD27D8 + 112, 12, 0);
-                if (!D_00DB2454) {
-                    D_008F5188[local_4i]++;
+                toySoldierFlashColumn = toySoldierGunStates[gunVal] & ~0xf;
+                toySoldierGunX = toySoldierGunPlaces[gunVal];
+                toySoldierGunY = -50;
+                toySoldierGunZ = -110;
+                PsxCompMatrix((PsxMatrix *)toySoldierViewMatrix, toySoldierGunMatrix, (PsxMatrixNode *)gunMatrix);
+                PsxSetRotMatrix((PsxTurnMatrix *)toySoldierGunMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)gunMatrix);
+                DrawEffectSprite((SpriteRectRequest *)toySoldierFlashSprite, battleOrderingTable + 112, 12, 0);
+                if (!battlePaused) {
+                    toySoldierGunStates[gunVal]++;
                 }
-                if ((D_008F5188[local_4i] & 0xf) >= 2) {
-                    D_008F5188[local_4i] = 0;
+                if ((toySoldierGunStates[gunVal] & 0xf) >= 2) {
+                    toySoldierGunStates[gunVal] = 0;
                 }
             }
         }
     }
-    if (local_34i->f02 >= 4) {
-        local_34i->f00 = 0xffff;
+    if (task->frame >= 4) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_34i->f02++;
+        task->frame++;
     }
 }

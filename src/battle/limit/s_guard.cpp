@@ -1,293 +1,353 @@
 #include "game.h"
 
-/* @draft 0x0045A230 ff7 func_0045A230 */
-void func_0045A230(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 1 models and sprites from the folder
+ *      LIMIT/S_GUARD.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x0045A230 ff7 LoadPlanetProtectorDrawings */
+void LoadPlanetProtectorDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00A2AB80) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_007D9540;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT/S_GUARD", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A2AB80, local_18e);
+    if (battleResources && !planetProtectorDrawings) {
+        fileCount = 1;
+        files = planetProtectorFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("LIMIT/S_GUARD", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&planetProtectorDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x0045A2C0 ff7 func_0045A2C0 */
-int func_0045A2C0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and the sound of Aerith's limit break Planet Protector.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x0045A2C0 ff7 PlayPlanetProtector */
+int PlayPlanetProtector(int targetMask, int actor)
 {
-    func_0045A230();
-    func_0045A2DC(arg0, arg1);
+    LoadPlanetProtectorDrawings();
+    StartPlanetProtector(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x0045A2DC ff7 func_0045A2DC */
-void func_0045A2DC(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Planet Protector: one for all trail stars, one for every
+ *      target and one for the sound.
+ * HOW: The list of the trail stars is emptied first.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x0045A2DC ff7 StartPlanetProtector */
+void StartPlanetProtector(int targetMask, int actor)
 {
-    func_0045A527();
-    func_005BEBC0((int)func_0045A323);
-    func_005BFCAE(D_00A2A21C = arg0, arg1, 0, (int)func_0045A5C5);
-    func_005BEBC0((int)func_0045A55B);
+    ClearPlanetProtectorTrails();
+    StartEffectTask((int)DrawPlanetProtectorTrails);
+    ForEachTarget(planetProtectorTargetMask = targetMask, actor, 0, (int)StartPlanetProtectorOnTarget);
+    StartEffectTask((int)PlayPlanetProtectorSound);
 }
 
-/* @draft 0x0045A323 ff7 func_0045A323 */
-void func_0045A323(void)
+/* WHAT IT DOES: Draws all stars of the trails and lets them get smaller and darker.
+ * HOW: Goes through the 150 entries of the list. Size and light follow the frames an entry has
+ *      left, 8 being full; each entry loses 2 per frame, even while the battle is paused. The
+ *      task ends when no entry is in use and at most 2 effect tasks are left.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0045A323 ff7 DrawPlanetProtectorTrails */
+void DrawPlanetProtectorTrails(void)
 {
-    S_0045A323_m20 *local_20k;
-    P_00A21A58 *local_1Cl;
-    int local_18g;
-    P_009E5084 *local_14e;
-    int *local_10c;
-    s16 *local_Ch;
-    P_00A97BB4 *local_8g;
-    int local_4i;
+    PlanetProtectorTrailStar *thisStar;
+    EffectScratchWork *matrix;
+    int i;
+    EffectScratchVector *turn;
+    int *flags;
+    s16 *taskStateUsed;
+    ScaleWork *scale;
+    int usedCount;
 
-    local_Ch = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D9558 = func_00688985(0, D_00A2AB80);
-    D_007D955C = func_00688945(0, D_00A2AB80);
-    local_1Cl = func_00660AC0(0);
-    local_10c = (int *)((int)local_1Cl + 30);
-    local_14e = (P_009E5084 *)((int)local_10c + 4);
-    local_8g = (P_00A97BB4 *)((int)local_14e + 8);
-    local_20k = (S_0045A323_m20 *)&D_00A2A220[0].f00;
-    local_4i = 0;
-    local_14e->f02 = 0;
-    local_14e->f00 = 0;
-    for (local_18g = 0; local_18g < 150; local_18g++) {
-        if (local_20k->f00 > 0) {
-            func_00663133((S_00663133_8 *)D_00BEE1E0);
-            func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-            func_0066298C((P_009E5084 *)((int)local_20k + 4), (P_00A21A58 *)((int)local_1Cl + 18), local_10c);
-            local_14e->f04 = local_20k->f0E;
-            func_00662598(local_14e, (S_005D2B8F_C *)local_1Cl);
-            local_8g->f08 = local_20k->f0C * ((local_20k->f00 << 12) / 8) >> 12;
-            local_8g->f04 = local_8g->f08;
-            local_8g->f00 = local_8g->f04;
-            func_00662E50((S_005D2B8F_C *)local_1Cl, local_8g);
-            func_00663133((S_00663133_8 *)local_1Cl);
-            func_006631C7((S_00660E0B_8 *)local_1Cl);
-            D_007D9562 = local_20k->f00 * 128 / 8;
-            D_007D9561 = D_007D9562;
-            D_007D9560 = D_007D9561;
-            D_00A2A218 = func_005D1F6B((S_005D1F6B_8 *)&D_007D9558, D_00BD27D8 + 112, 12, D_00A2A218);
-            local_20k->f00 -= 2;
-            local_4i++;
+    taskStateUsed = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    planetProtectorTrailAnimation = GetSecondOfSet(0, planetProtectorDrawings);
+    planetProtectorTrailTexture = GetSpriteOfSet(0, planetProtectorDrawings);
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    flags = (int *)((int)matrix + 30);
+    turn = (EffectScratchVector *)((int)flags + 4);
+    scale = (ScaleWork *)((int)turn + 8);
+    thisStar = (PlanetProtectorTrailStar *)&planetProtectorTrailStars[0].framesLeft;
+    usedCount = 0;
+    turn->y = 0;
+    turn->x = 0;
+    for (i = 0; i < 150; i++) {
+        if (thisStar->framesLeft > 0) {
+            PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+            PsxRotTrans((EffectScratchVector *)((int)thisStar + 4), (EffectScratchWork *)((int)matrix + 18), flags);
+            turn->z = thisStar->roll;
+            PsxRotMatrixYXZ(turn, (PsxMatrix *)matrix);
+            scale->scaleZ = thisStar->size * ((thisStar->framesLeft << 12) / 8) >> 12;
+            scale->scaleY = scale->scaleZ;
+            scale->scaleX = scale->scaleY;
+            PsxScaleMatrix((PsxMatrix *)matrix, scale);
+            PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+            PsxSetTransMatrix((PsxMatrixNode *)matrix);
+            planetProtectorTrailBlue = thisStar->framesLeft * 128 / 8;
+            planetProtectorTrailGreen = planetProtectorTrailBlue;
+            planetProtectorTrailRed = planetProtectorTrailGreen;
+            planetProtectorPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&planetProtectorTrailAnimation, battleOrderingTable + 112, 12, planetProtectorPacketPointer);
+            thisStar->framesLeft -= 2;
+            usedCount++;
         }
-        local_20k++;
+        thisStar++;
     }
-    if (!local_4i && D_00BF756C <= 2) {
-        *local_Ch = 0xffff;
-    }
-}
-
-/* @draft 0x0045A527 ff7 func_0045A527 */
-void func_0045A527(void)
-{
-    int local_4i;
-
-    for (local_4i = 0; local_4i < 150; local_4i++) {
-        D_00A2A220[local_4i].f00 = 0;
+    if (!usedCount && effectTaskCount <= 2) {
+        *taskStateUsed = 0xffff;
     }
 }
 
-/* @draft 0x0045A55B ff7 func_0045A55B */
-void func_0045A55B(void)
+/* WHAT IT DOES: Empties the list of the trail stars.
+ * HOW: An entry is free when it has no frames left.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x0045A527 ff7 ClearPlanetProtectorTrails */
+void ClearPlanetProtectorTrails(void)
 {
-    S_0045A55B_m4 *local_4i;
+    int index;
 
-    local_4i = (S_0045A55B_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    for (index = 0; index < 150; index++) {
+        planetProtectorTrailStars[index].framesLeft = 0;
+    }
+}
+
+/* WHAT IT DOES: Plays the sound of Planet Protector in frame 32.
+ * HOW: It comes from the middle of the targets; the task then ends.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0045A55B ff7 PlayPlanetProtectorSound */
+void PlayPlanetProtectorSound(void)
+{
+    EffectTask *task;
+
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 == 32) {
-            func_005BFF63(32, func_005C00A2(D_00A2A21C), 125);
-            local_4i->f00 = 0xffff;
+        if (task->frame == 32) {
+            PlayEffectSound(32, GetTargetsSoundPan(planetProtectorTargetMask), 125);
+            task->state = 0xffff;
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0045A5C5 ff7 func_0045A5C5 */
-void func_0045A5C5(int arg0)
+/* WHAT IT DOES: Starts the task that runs Planet Protector on one target.
+ * HOW: The task keeps the target as its state and the middle of its body as its place.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x0045A5C5 ff7 StartPlanetProtectorOnTarget */
+void StartPlanetProtectorOnTarget(int target)
 {
-    s16 *local_4i;
+    s16 *taskState;
 
-    local_4i = (s16 *)(func_005BEBC0((int)func_0045A616) * 32 + (int)&D_00BECDC8[0].f00);
-    *local_4i = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 4));
+    taskState = (s16 *)(StartEffectTask((int)RunPlanetProtector) * 32 + (int)&effectTasks[0].state);
+    *taskState = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)taskState + 4));
 }
 
-/* @draft 0x0045A616 ff7 func_0045A616 */
-void func_0045A616(void)
+/* WHAT IT DOES: Runs Planet Protector on one target: stars that circle down to it, and a burst
+ *      of sparks.
+ * HOW: Frame 0 lets the battle ground go halfway to an orange light in 10 frames. From frame 25
+ *      to 45 a star starts every 5 frames, each a fifth of a circle further. Frame 70 starts 20
+ *      sparks upwards, tells the battle of the effect, gives the ground its own light back in
+ *      10 frames and ends the task.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the target.
+ * Exit: nothing. */
+/* @implements 0x0045A616 ff7 RunPlanetProtector */
+void RunPlanetProtector(void)
 {
-    S_0045A616_m18 *local_18;
-    S_005D2B8F_C *local_14g;
-    P_009E5084 *local_10e;
-    int local_Cg;
-    S_0045A616_m8 *local_8g;
-    int unused_4m;
+    ShownEffectTask *newTask;
+    PsxMatrix *turnMatrix;
+    EffectScratchVector *vector;
+    int index;
+    EffectTask *task;
+    int unused;
 
-    local_8g = (S_0045A616_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_10e = (P_009E5084 *)func_00660AC0(0);
-        local_14g = (S_005D2B8F_C *)((int)local_10e + 8);
-        if (!local_8g->f02) {
-            D_00BF7578 = 128;
-            D_00BF7579 = 96;
-            D_00BF757A = 0;
-            func_005BFBD5(0x800, 10);
+        vector = (EffectScratchVector *)GetScratchpad(0);
+        turnMatrix = (PsxMatrix *)((int)vector + 8);
+        if (!task->frame) {
+            stageColourRed = 128;
+            stageColourGreen = 96;
+            stageColourBlue = 0;
+            FadeStageBrightness(0x800, 10);
         }
-        if (local_8g->f02 >= 25 && (local_8g->f02 < 50 && !((local_8g->f02 - 25) % 5))) {
-            local_18 = (S_0045A616_m18 *)(func_005BEBC0((int)func_0045A908) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18->f04 = local_8g->f04;
-            local_18->f06 = -(rand() % 1000 + 0x1194);
-            local_18->f08 = local_8g->f08;
-            local_18->f14 = 0x1388;
-            local_18->f16 = ((local_8g->f02 - 25) / 5 << 12) / 5;
-            local_18->f18 = 550;
-            local_18->f1A = rand() % 0x1000 + 0x800;
-            local_18->f00 = rand() & 1;
-            local_18->f1C = rand() & 0xfff;
+        if (task->frame >= 25 && (task->frame < 50 && !((task->frame - 25) % 5))) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)MovePlanetProtectorStar)];
+            newTask->x = task->x;
+            newTask->y = -(rand() % 1000 + 0x1194);
+            newTask->z = task->z;
+            newTask->valueC = 0x1388;
+            newTask->stepC = ((task->frame - 25) / 5 << 12) / 5;
+            newTask->valueD = 550;
+            newTask->stepD = rand() % 0x1000 + 0x800;
+            newTask->state = rand() & 1;
+            newTask->valueE = rand() & 0xfff;
         }
-        if (local_8g->f02 == 70) {
-            for (local_Cg = 0; local_Cg < 20; local_Cg++) {
-                local_18 = (S_0045A616_m18 *)(func_005BEBC0((int)func_0045AB1A) * 32 + (int)&D_00BECDC8[0].f00);
-                local_18->f00 = rand() % 5 + 5;
-                local_18->f1A = rand() % 0x1000 + 0x800;
-                local_10e->f00 = rand() % 0x800 - 0x400;
-                local_10e->f02 = rand() & 0xfff;
-                local_10e->f04 = 0;
-                func_00662598(local_10e, local_14g);
-                local_10e->f00 = 0;
-                local_10e->f02 = -(rand() % 200 + 300);
-                local_10e->f04 = 0;
-                func_006617FF(local_14g, local_10e, (P_00BADF18 *)((int)local_18 + 12));
-                *(Block8 *)((char *)local_18 + 4) = *(Block8 *)((char *)local_8g + 4);
-                local_18->f1C = rand() & 0xfff;
+        if (task->frame == 70) {
+            for (index = 0; index < 20; index++) {
+                newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawPlanetProtectorSpark)];
+                newTask->state = rand() % 5 + 5;
+                newTask->stepD = rand() % 0x1000 + 0x800;
+                vector->x = rand() % 0x800 - 0x400;
+                vector->y = rand() & 0xfff;
+                vector->z = 0;
+                PsxRotMatrixYXZ(vector, turnMatrix);
+                vector->x = 0;
+                vector->y = -(rand() % 200 + 300);
+                vector->z = 0;
+                PsxApplyMatrixSV(turnMatrix, vector, (PointWork *)((int)newTask + 12));
+                *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)task + 4);
+                newTask->valueE = rand() & 0xfff;
             }
         }
-        if (local_8g->f02 == 70) {
-            func_005C00C8(local_8g->f00);
+        if (task->frame == 70) {
+            ShowTargetHit(task->state);
         }
-        if (local_8g->f02 == 70) {
-            func_005BFBD5(0, 10);
-            local_8g->f00 = 0xffff;
+        if (task->frame == 70) {
+            FadeStageBrightness(0, 10);
+            task->state = 0xffff;
         }
-        local_8g->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0045A908 ff7 func_0045A908 */
-void func_0045A908(void)
+/* WHAT IT DOES: Moves one star down round the target and leaves its trail.
+ * HOW: It makes two steps per frame for 20 frames. The circle shrinks from 5000 units to about
+ *      500, and the star turns faster as it gets narrower; it comes down ever more slowly.
+ *      Which way round it goes is random. Every step puts an entry into the list of the trails,
+ *      which is all that is drawn of the star. A full list is not looked for.
+ * Entry: the task slot of the running effect (currentEffectTask); its state chooses the way
+ *        round.
+ * Exit: nothing. */
+/* @implements 0x0045A908 ff7 MovePlanetProtectorStar */
+void MovePlanetProtectorStar(void)
 {
-    S_0045A908_m14 *local_14i;
-    P_00A21A58 *local_10d;
-    int local_Cf;
-    int local_8f;
-    S_0045A908_m4 *local_4i;
+    PlanetProtectorTrailStar *theTrailStar;
+    EffectScratchWork *spareWork;
+    int theIndex;
+    int angle;
+    ShownEffectTask *star;
 
-    local_4i = (S_0045A908_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    star = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_10d = func_00660AC0(0);
-        for (local_Cf = 0; local_Cf < 2; local_Cf++) {
-            local_8f = local_4i->f00 ? local_4i->f16 : -local_4i->f16;
-            local_14i = func_0045AAD5();
-            local_14i->f00 = local_Cf + 7;
-            local_14i->f04 = local_4i->f04 + (local_4i->f14 * func_00661FF8(local_8f) >> 12);
-            local_14i->f06 = local_4i->f06;
-            local_14i->f08 = local_4i->f08 + (local_4i->f14 * func_00661FBD(local_8f) >> 12);
-            local_14i->f0C = local_4i->f1A;
-            local_14i->f0E = local_4i->f1C;
-            if (local_4i->f14 > 500) {
-                local_4i->f14 = local_4i->f14 * 0xd00 >> 12;
+        spareWork = (EffectScratchWork *)GetScratchpad(0);
+        for (theIndex = 0; theIndex < 2; theIndex++) {
+            angle = star->state ? star->stepC : -star->stepC;
+            theTrailStar = TakePlanetProtectorTrailStar();
+            theTrailStar->framesLeft = theIndex + 7;
+            theTrailStar->x = star->x + (star->valueC * PsxSin(angle) >> 12);
+            theTrailStar->y = star->y;
+            theTrailStar->z = star->z + (star->valueC * PsxCos(angle) >> 12);
+            theTrailStar->size = star->stepD;
+            theTrailStar->roll = star->valueE;
+            if (star->valueC > 500) {
+                star->valueC = star->valueC * 0xd00 >> 12;
             }
-            local_4i->f16 += 0x21555 / local_4i->f14;
-            local_4i->f06 += local_4i->f18;
-            if (local_4i->f18 > 30) {
-                local_4i->f18 = local_4i->f18 * 0xe00 >> 12;
+            star->stepC += 0x21555 / star->valueC;
+            star->y += star->valueD;
+            if (star->valueD > 30) {
+                star->valueD = star->valueD * 0xe00 >> 12;
             }
-            local_4i->f1C += 256;
+            star->valueE += 256;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 20) {
-            local_4i->f00 = 0xffff;
+        star->frame++;
+        if (star->frame >= 20) {
+            star->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0045AAD5 ff7 func_0045AAD5 */
-S_0045A908_m14 *func_0045AAD5(void)
+/* WHAT IT DOES: Finds a free entry in the list of the trail stars.
+ * HOW: Looks for the first entry that has no frames left.
+ * Entry: none.
+ * Exit: the entry, 0 when all 150 are in use. */
+/* @implements 0x0045AAD5 ff7 TakePlanetProtectorTrailStar */
+PlanetProtectorTrailStar *TakePlanetProtectorTrailStar(void)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 150; local_4i++) {
-        if (D_00A2A220[local_4i].f00 <= 0) {
-            return (S_0045A908_m14 *)(local_4i * 16 + (int)&D_00A2A220[0].f00);
+    for (index = 0; index < 150; index++) {
+        if (planetProtectorTrailStars[index].framesLeft <= 0) {
+            return &planetProtectorTrailStars[index];
         }
     }
     return 0;
 }
 
-/* @draft 0x0045AB1A ff7 func_0045AB1A */
-void func_0045AB1A(void)
+/* WHAT IT DOES: Draws one spark of the burst and moves it on.
+ * HOW: It faces the camera and loses an eighth of its speed each frame. It keeps its light for
+ *      5 to 9 frames and gets dark in 5 more. It turns by 256 per frame, even while the battle
+ *      is paused.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the number of
+ *        frames with full light.
+ * Exit: nothing. */
+/* @implements 0x0045AB1A ff7 DrawPlanetProtectorSpark */
+void DrawPlanetProtectorSpark(void)
 {
-    int unused_18d;
-    S_00663133_8 *local_14g;
-    P_009E5084 *local_10e;
-    S_0045AB1A_mC *local_Cg;
-    P_00A97BB4 *local_8g;
-    int local_4i;
+    int curUnused;
+    PsxTurnMatrix *matrix;
+    EffectScratchVector *anglesHere;
+    MovingEffectTask *task;
+    ScaleWork *sparkScale;
+    int frames;
 
-    local_Cg = (S_0045AB1A_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007D9568 = func_00688985(0, D_00A2AB80);
-    D_007D956C = func_00688945(0, D_00A2AB80);
-    local_10e = (P_009E5084 *)func_00660AC0(0);
-    local_14g = (S_00663133_8 *)((int)local_10e + 8);
-    local_8g = (P_00A97BB4 *)((int)local_14g + 30);
-    local_4i = local_Cg->f02;
-    if (local_4i < local_Cg->f00) {
-        D_007D9570 = 0x2e808080;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    planetProtectorSparkAnimation = GetSecondOfSet(0, planetProtectorDrawings);
+    planetProtectorSparkTexture = GetSpriteOfSet(0, planetProtectorDrawings);
+    anglesHere = (EffectScratchVector *)GetScratchpad(0);
+    matrix = (PsxTurnMatrix *)((int)anglesHere + 8);
+    sparkScale = (ScaleWork *)((int)matrix + 30);
+    frames = task->frame;
+    if (frames < task->state) {
+        planetProtectorSparkColour = 0x2e808080;
     } else {
-        local_4i -= local_Cg->f00;
-        if (local_4i < 5) {
-            D_007D9572 = local_4i * -128 / 5 + 128;
-            D_007D9571 = D_007D9572;
-            *(u8 *)&D_007D9570 = D_007D9571;
+        frames -= task->state;
+        if (frames < 5) {
+            planetProtectorSparkBlue = frames * -128 / 5 + 128;
+            planetProtectorSparkGreen = planetProtectorSparkBlue;
+            *(u8 *)&planetProtectorSparkColour = planetProtectorSparkGreen;
         } else {
-            local_Cg->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_005D2A15((P_009E5084 *)((int)local_Cg + 4), 0, (S_005D2B8F_C *)local_14g);
-    local_10e->f02 = 0;
-    local_10e->f00 = 0;
-    local_10e->f04 = local_Cg->f1C;
-    func_00662598(local_10e, (S_005D2B8F_C *)local_14g);
-    local_8g->f08 = local_Cg->f1A;
-    local_8g->f04 = local_8g->f08;
-    local_8g->f00 = local_8g->f04;
-    func_00662E50((S_005D2B8F_C *)local_14g, local_8g);
-    func_00663133(local_14g);
-    func_006631C7((S_00660E0B_8 *)local_14g);
-    D_00A2A218 = func_005D1F6B((S_005D1F6B_8 *)&D_007D9568, D_00BD27D8 + 112, 12, D_00A2A218);
-    if (!D_00DB2454) {
-        local_Cg->f02++;
-        local_Cg->f04 += local_Cg->f0C;
-        local_Cg->f06 += local_Cg->f0E;
-        local_Cg->f08 += local_Cg->f10;
-        local_Cg->f0C = local_Cg->f0C * 0xe00 >> 12;
-        local_Cg->f0E = local_Cg->f0E * 0xe00 >> 12;
-        local_Cg->f10 = local_Cg->f10 * 0xe00 >> 12;
+    PlaceBillboard((EffectScratchVector *)((int)task + 4), 0, (PsxMatrix *)matrix);
+    anglesHere->y = 0;
+    anglesHere->x = 0;
+    anglesHere->z = task->target;
+    PsxRotMatrixYXZ(anglesHere, (PsxMatrix *)matrix);
+    sparkScale->scaleZ = task->stepD;
+    sparkScale->scaleY = sparkScale->scaleZ;
+    sparkScale->scaleX = sparkScale->scaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, sparkScale);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    planetProtectorPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&planetProtectorSparkAnimation, battleOrderingTable + 112, 12, planetProtectorPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->stepX = task->stepX * 0xe00 >> 12;
+        task->stepY = task->stepY * 0xe00 >> 12;
+        task->stepZ = task->stepZ * 0xe00 >> 12;
     }
-    local_Cg->f1C += 256;
+    task->target += 256;
 }

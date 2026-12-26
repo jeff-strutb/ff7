@@ -2,11 +2,12 @@
 
 /* WHAT IT DOES: Works out how far every pixel of a row lies from the first in the texture.
  * HOW: Hand-written assembly in the original. Steps u and v from 0 with the steps of the span
- *      record and stores the offset that their whole parts give. The first entry is 0.
+ *      record and stores the offset that their whole parts give. The first entry is 0. Only the
+ *      setup of textured triangles that is not used calls it.
  * Entry: number of pixels, the table, the span record.
  * Exit: nothing; the table is filled. */
-/* @draft 0x006B24A0 ff7 func_006B24A0 */
-void func_006B24A0(int count, int table, int state)
+/* @draft 0x006B24A0 ff7 FillTexelOffsetRow */
+void FillTexelOffsetRow(int count, int table, int state)
 {
     SpanState *s;
     int *entry;

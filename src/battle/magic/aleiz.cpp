@@ -1,650 +1,778 @@
 #include "game.h"
 
-/* @draft 0x00564300 ff7 func_00564300 */
-void func_00564300(void)
+/* WHAT IT DOES: Loads the pictures and the model that the effects of Life, Life2 and Angel
+ *      Whisper share.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two drawings of the folder magic/aleiz with keep kind 0: the sprite of a mote of
+ *      light and the model of a light.
+ * Entry: nothing.
+ * Exit: the set of the reviving effects is loaded. */
+/* @implements 0x00564300 ff7 LoadReviveEffect */
+void LoadReviveEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B66640) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_0089EB80;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("magic/aleiz", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B66640, local_18e);
+    if (battleResources && !reviveSet) {
+        myDrawingCount = 2;
+        drawings = reviveFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("magic/aleiz", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&reviveSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00564390 ff7 func_00564390 */
-int func_00564390(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Life.
+ * HOW: Loads the drawings if needed, chooses the first form and starts the scene with the
+ *      creature and the sparks.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: 0. */
+/* @implements 0x00564390 ff7 StartLifeEffect */
+int StartLifeEffect(int targets, int caster)
 {
-    func_00564300();
-    D_00B665E4 = 0;
-    func_00564428(arg0, arg1);
+    LoadReviveEffect();
+    reviveSecondForm = 0;
+    StartLifeScene(targets, caster);
     return 0;
 }
 
-/* @draft 0x005643B6 ff7 func_005643B6 */
-int func_005643B6(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Life2.
+ * HOW: Loads the drawings if needed, chooses the first form and starts the scene in the dark
+ *      with the light.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: 0. */
+/* @implements 0x005643B6 ff7 StartLife2Effect */
+int StartLife2Effect(int targets, int caster)
 {
-    func_00564300();
-    D_00B665E4 = 0;
-    func_00564D66(arg0, arg1);
+    LoadReviveEffect();
+    reviveSecondForm = 0;
+    StartLife2Scene(targets, caster);
     return 0;
 }
 
-/* @draft 0x005643DC ff7 func_005643DC */
-int func_005643DC(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill Angel Whisper.
+ * HOW: The same scene as Life2, in its second form: on a single target the light comes from
+ *      above.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: 0. */
+/* @implements 0x005643DC ff7 StartAngelWhisperEffect */
+int StartAngelWhisperEffect(int targets, int caster)
 {
-    func_00564300();
-    D_00B665E4 = 1;
-    func_00564D66(arg0, arg1);
+    LoadReviveEffect();
+    reviveSecondForm = 1;
+    StartLife2Scene(targets, caster);
     return 0;
 }
 
-/* @draft 0x00564402 ff7 func_00564402 */
-int func_00564402(int arg0, int arg1)
+/* WHAT IT DOES: Starts the reviving effect when an enemy uses it.
+ * HOW: The same scene as Life, in its second form: the sparks have another palette.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: 0. */
+/* @implements 0x00564402 ff7 StartEnemyReviveEffect */
+int StartEnemyReviveEffect(int targets, int caster)
 {
-    func_00564300();
-    D_00B665E4 = 1;
-    func_00564428(arg0, arg1);
+    LoadReviveEffect();
+    reviveSecondForm = 1;
+    StartLifeScene(targets, caster);
     return 0;
 }
 
-/* @draft 0x00564428 ff7 func_00564428 */
-void func_00564428(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of the scene of Life and plays its sound.
+ * HOW: One task changes the packet buffer of the effects each frame, another sets the scene up.
+ *      The sound comes from the side of the targets.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing; both are noted for the tasks. */
+/* @implements 0x00564428 ff7 StartLifeScene */
+void StartLifeScene(int targets, int caster)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_00564485);
-    D_00B665E8 = arg0;
-    D_00B665EC = arg1;
-    func_005BFF63(32, func_005C00A2(arg0), 382);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)SetUpLifeScene);
+    reviveTargets = targets;
+    reviveCaster = caster;
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 382);
 }
 
-/* @draft 0x00564485 ff7 func_00564485 */
-void func_00564485(void)
+/* WHAT IT DOES: Task that sets up the scene of Life in one frame: a creature that comes down
+ *      and sparks around the targets.
+ * HOW: Counts the targets. With one target the creature comes to 448 units above a body part of
+ *      it, and glints fall in a square as wide as its body and 224 more, 950 at most. With
+ *      several, the middle of the targets is used, 1568 units up, and sparks fly in a ring of
+ *      radius 2688. The creature starts 672 units higher and looks against the direction of the
+ *      caster.
+ * Entry: the task slot that is running.
+ * Exit: nothing; the task ends itself. */
+/* @implements 0x00564485 ff7 SetUpLifeScene */
+void SetUpLifeScene(void)
 {
-    S_00564485_m20 *local_20h;
-    S_00564485_m1C *local_1Ci;
-    int local_18d;
-    int local_14c;
-    int local_10a;
-    int local_Cj;
-    s16 local_8i[4];
+    MovingEffectTask *creature;
+    ShownEffectTask *lightTask;
+    int onlyTarget;
+    int targetCount;
+    int ownSlot;
+    int thisRadius;
+    s16 curHeadPoint[4];
 
-    local_10a = 0;
-    for (local_14c = 0; local_10a < 10; local_10a++) {
-        if (D_00B665E8 & 1 << local_10a) {
-            local_14c++;
-            if (local_14c == 1) {
-                local_18d = local_10a;
+    ownSlot = 0;
+    for (targetCount = 0; ownSlot < 10; ownSlot++) {
+        if (reviveTargets & 1 << ownSlot) {
+            targetCount++;
+            if (targetCount == 1) {
+                onlyTarget = ownSlot;
             }
         }
     }
-    local_20h = (S_00564485_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_20h->f00 = 0xffff;
-    local_20h = (S_00564485_m20 *)(func_005BEBC0((int)func_0056467F) * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_14c == 1) {
-        func_005D2D70(local_18d, D_00BD2828[local_18d].f2B, (P_00BADF18 *)((int)local_20h + 4));
-        func_005D2D70(local_18d, D_00BD2828[local_18d].f35, (P_00BADF18 *)(int)local_8i);
-        local_20h->f06 = local_8i[1] - 448;
-        local_Cj = D_00BD2828[local_18d].f12 + 224;
-        if (local_Cj > 950) {
-            local_Cj = 950;
+    creature = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    creature->state = 0xffff;
+    creature = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLifeCreature)];
+    if (targetCount == 1) {
+        GetActorBonePosition(onlyTarget, battleActorStates[onlyTarget].centerPart, (PointWork *)((int)creature + 4));
+        GetActorBonePosition(onlyTarget, battleActorStates[onlyTarget].attachPart10, (PointWork *)curHeadPoint);
+        creature->y = curHeadPoint[1] - 448;
+        thisRadius = battleActorStates[onlyTarget].bodyRadius + 224;
+        if (thisRadius > 950) {
+            thisRadius = 950;
         }
-        local_1Ci = (S_00564485_m1C *)(func_005BEBC0((int)func_00564AFF) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_1Ci + 4) = *(Block8 *)((char *)local_20h + 4);
-        local_1Ci->f0E = local_Cj;
-        local_1Ci->f10 = local_Cj * 2;
+        lightTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunLifeGlintShower)];
+        *(Block8 *)((char *)lightTask + 4) = *(Block8 *)((char *)creature + 4);
+        lightTask->stepY = thisRadius;
+        lightTask->stepZ = thisRadius * 2;
     } else {
-        func_005BFE39(D_00B665E8, (S_005BFE39_C *)((int)local_20h + 4));
-        local_20h->f06 = 0xf9e0;
-        local_Cj = 0xa80;
-        local_1Ci = (S_00564485_m1C *)(func_005BEBC0((int)func_005647B4) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_1Ci + 4) = *(Block8 *)((char *)local_20h + 4);
-        local_1Ci->f0E = local_Cj;
+        GetTargetsCentre(reviveTargets, (PointWork *)((int)creature + 4));
+        creature->y = 0xf9e0;
+        thisRadius = 0xa80;
+        lightTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunLifeSparkRing)];
+        *(Block8 *)((char *)lightTask + 4) = *(Block8 *)((char *)creature + 4);
+        lightTask->stepY = thisRadius;
     }
-    local_20h->f06 -= 672;
-    local_20h->f0C = D_00BD2828[D_00B665EC].f160 + 0x800 & 0xfff;
-    local_20h->f14 = 42;
+    creature->y -= 672;
+    creature->stepX = battleActorStates[reviveCaster].turnY + 0x800 & 0xfff;
+    creature->valueC = 42;
 }
 
-/* @draft 0x0056467F ff7 func_0056467F */
-void func_0056467F(void)
+/* WHAT IT DOES: Task that shows the creature of the spell Life, moves it and shows the hits.
+ * HOW: On frame 1 a message puts the creature in the battle, on frame 32 another takes it away.
+ *      It sinks for 15 frames and rises for 15 frames from frame 33. The targets are hit on
+ *      frame 40, and the task ends on frame 45. It does not stop while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0056467F ff7 RunLifeCreature */
+void RunLifeCreature(void)
 {
-    S_0056467F_mC *local_Cb;
-    int local_8;
-    S_004FAA1C_m14 *local_4i;
+    MovingEffectTask *task;
+    int slot;
+    ImpactRecord *theMessage;
 
-    local_Cb = (S_0056467F_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_Cb->f02 == 1) {
-        local_4i = func_005BFA10(1);
-        *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_Cb + 4);
-        local_4i->f10 = local_Cb->f0C;
-    } else if (local_Cb->f02 == 32) {
-        func_005BFA10(2);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (task->frame == 1) {
+        theMessage = NewEffectMessage(1);
+        *(Block8 *)((char *)theMessage + 4) = *(Block8 *)((char *)task + 4);
+        theMessage->angle = task->stepX;
+    } else if (task->frame == 32) {
+        NewEffectMessage(2);
     }
-    if (local_Cb->f02 > 1 && local_Cb->f02 < 17) {
-        D_00BD7A54 += local_Cb->f14;
+    if (task->frame > 1 && task->frame < 17) {
+        summonActorY += task->valueC;
     }
-    if (local_Cb->f02 > 32 && local_Cb->f02 < 48) {
-        D_00BD7A54 -= local_Cb->f14;
+    if (task->frame > 32 && task->frame < 48) {
+        summonActorY -= task->valueC;
     }
-    if (local_Cb->f02 == 40) {
-        for (local_8 = 0; local_8 < 10; local_8++) {
-            if (D_00B665E8 & 1 << local_8) {
-                func_005C00C8(local_8);
+    if (task->frame == 40) {
+        for (slot = 0; slot < 10; slot++) {
+            if (reviveTargets & 1 << slot) {
+                ShowTargetHit(slot);
             }
         }
     }
-    if (local_Cb->f02 >= 45) {
-        local_Cb->f00 = 0xffff;
+    if (task->frame >= 45) {
+        task->state = 0xffff;
     }
-    local_Cb->f02++;
+    task->frame++;
 }
 
-/* @draft 0x005647B4 ff7 func_005647B4 */
-void func_005647B4(void)
+/* WHAT IT DOES: Task that throws sparks out of the middle of several targets.
+ * HOW: On frames 18 to 21 it starts 16 sparks. Each flies level in any direction to a ring of
+ *      the given radius, up to 448 units further out, a sixteenth of the way in a frame, and
+ *      first goes up at 250 to 309 a frame. Its size is chosen by chance. The fall is a
+ *      twenty-fourth of the height. The task ends on frame 45.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005647B4 ff7 RunLifeSparkRing */
+void RunLifeSparkRing(void)
 {
-    S_005647B4_m24 *local_24k;
-    S_005647B4_m20 *local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    EffectTask *thisTask;
+    MovingEffectTask *spark;
+    int factorHeld;
+    int baseSizeHere;
+    int i;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unused;
 
-    local_24k = (S_005647B4_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_24k->f02 >= 18 && local_24k->f02 <= 21) {
-        local_18e = 0x22aa;
-        for (local_14b = 0; local_14b < 16; local_14b++) {
-            local_20i = (S_005647B4_m20 *)(func_005BEBC0((int)func_005649AB) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_20i + 4) = *(Block8 *)((char *)local_24k + 4);
-            local_10 = rand() % 0x1000 - 0x800;
-            local_Ci = 0;
-            local_8h = rand() % 0x1000 - 0x800;
-            func_00663370((P_00A21A58 *)(int)&local_10, (P_00A21A58 *)(int)&local_10);
-            local_1Cj = local_24k->f0E + rand() % 448;
-            local_20i->f0C = local_20i->f04 + (local_1Cj * local_10 >> 12);
-            local_20i->f0E = 0;
-            local_20i->f10 = local_20i->f08 + (local_1Cj * local_8h >> 12);
-            local_20i->f0C = (local_20i->f0C - local_20i->f04) / 16;
-            local_20i->f0E = -(rand() % 60 + 250);
-            local_20i->f10 = (local_20i->f10 - local_20i->f08) / 16;
-            local_1Cj = rand() % 0xc00 + 0xa00;
-            local_20i->f14 = local_18e * local_1Cj >> 12;
-            local_20i->f18 = -local_20i->f06 / 24;
+    thisTask = &effectTasks[currentEffectTask];
+    if (thisTask->frame >= 18 && thisTask->frame <= 21) {
+        baseSizeHere = 0x22aa;
+        for (i = 0; i < 16; i++) {
+            spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLifeSpark)];
+            *(Block8 *)((char *)spark + 4) = *(Block8 *)((char *)thisTask + 4);
+            directionX = rand() % 0x1000 - 0x800;
+            directionY = 0;
+            myDirectionZ = rand() % 0x1000 - 0x800;
+            PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+            factorHeld = thisTask->stepY + rand() % 448;
+            spark->stepX = spark->x + (factorHeld * directionX >> 12);
+            spark->stepY = 0;
+            spark->stepZ = spark->z + (factorHeld * myDirectionZ >> 12);
+            spark->stepX = (spark->stepX - spark->x) / 16;
+            spark->stepY = -(rand() % 60 + 250);
+            spark->stepZ = (spark->stepZ - spark->z) / 16;
+            factorHeld = rand() % 0xc00 + 0xa00;
+            spark->valueC = baseSizeHere * factorHeld >> 12;
+            spark->valueD = -spark->y / 24;
         }
     }
-    if (local_24k->f02 >= 45) {
-        local_24k->f00 = 0xffff;
+    if (thisTask->frame >= 45) {
+        thisTask->state = 0xffff;
     }
-    local_24k->f02++;
+    thisTask->frame++;
 }
 
-/* @draft 0x005649AB ff7 func_005649AB */
-void func_005649AB(void)
+/* WHAT IT DOES: Task of one spark of the spell Life that flies in a bow and falls.
+ * HOW: Draws a sprite of the shared effect sheet that faces the camera and shows a new picture
+ *      every second frame. Ends after 14 frames or when it goes below the ground. The second
+ *      form of the effect sets another palette, which then stays set. Nothing moves while the
+ *      battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005649AB ff7 RunLifeSpark */
+void RunLifeSpark(void)
 {
-    S_005649AB_m4 *local_4i;
+    MovingEffectTask *task;
 
-    if (D_00B665E4) {
-        D_0089EBB6 = 0x7947;
+    if (reviveSecondForm) {
+        lifeSparkPalette = 0x7947;
     }
-    local_4i = (S_005649AB_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089EBAC = (local_4i->f02 >> 1) * 32;
-    D_0089EBB8 = func_00428470(1, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, -(local_4i->f14 >> 4));
-    D_00C10118 = func_005D2532((S_005D2532_8 *)D_0089EBA8, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 14) {
-        local_4i->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    lifeSparkColumn = (task->frame >> 1) * 32;
+    lifeSparkTexture = GetBattleTexture(1, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, -(task->valueC >> 4));
+    effectPacketPointer = DrawEffectSprite((SpriteRectRequest *)lifeSparkRequest, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 14) {
+        task->state = 0xffff;
     }
-    if (local_4i->f06 > 0) {
-        local_4i->f00 = 0xffff;
+    if (task->y > 0) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0E += local_4i->f18;
-        local_4i->f18 -= local_4i->f18 >> 4;
-        local_4i->f02++;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->stepY += task->valueD;
+        task->valueD -= task->valueD >> 4;
+        task->frame++;
     }
 }
 
-/* @draft 0x00564AFF ff7 func_00564AFF */
-void func_00564AFF(void)
+/* WHAT IT DOES: Task that lets glints fall over a single target of the spell Life.
+ * HOW: On frames 18 to 28 it starts two glints at any place of a square around the target, 200
+ *      to 300 units over the noted point, with a size chosen by chance. The speed goes with the
+ *      width of the square. The task ends on frame 45.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00564AFF ff7 RunLifeGlintShower */
+void RunLifeGlintShower(void)
 {
-    S_00564AFF_m14 *local_14i;
-    S_00564AFF_m10 *local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    ShownEffectTask *thisTask;
+    ShownEffectTask *glint;
+    int sizeFactor;
+    int baseSize;
+    int theI;
 
-    local_14i = (S_00564AFF_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_14i->f02 >= 18 && local_14i->f02 <= 28) {
-        local_8f = 0x22aa;
-        for (local_4i = 0; local_4i < 2; local_4i++) {
-            local_10d = (S_00564AFF_m10 *)(func_005BEBC0((int)func_00564C66) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cf = rand() % 0xc00 + 0xa00;
-            local_10d->f04 = local_14i->f04 + rand() % local_14i->f10 - local_14i->f0E;
-            local_10d->f06 = local_14i->f06 + rand() % 100 + (-300);
-            local_10d->f08 = local_14i->f08 + rand() % local_14i->f10 - local_14i->f0E;
-            local_10d->f0E = local_8f * local_Cf >> 12;
-            local_10d->f12 = local_14i->f0E / 6 + rand() % 100;
+    thisTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (thisTask->frame >= 18 && thisTask->frame <= 28) {
+        baseSize = 0x22aa;
+        for (theI = 0; theI < 2; theI++) {
+            glint = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunLifeGlint)];
+            sizeFactor = rand() % 0xc00 + 0xa00;
+            glint->x = thisTask->x + rand() % thisTask->stepZ - thisTask->stepY;
+            glint->y = thisTask->y + rand() % 100 + (-300);
+            glint->z = thisTask->z + rand() % thisTask->stepZ - thisTask->stepY;
+            glint->stepY = baseSize * sizeFactor >> 12;
+            glint->valueB = thisTask->stepY / 6 + rand() % 100;
         }
     }
-    if (local_14i->f02 >= 45) {
-        local_14i->f00 = 0xffff;
+    if (thisTask->frame >= 45) {
+        thisTask->state = 0xffff;
     }
-    local_14i->f02++;
+    thisTask->frame++;
 }
 
-/* @draft 0x00564C66 ff7 func_00564C66 */
-void func_00564C66(void)
+/* WHAT IT DOES: Task of one glint of the spell Life that sinks and slows down.
+ * HOW: Draws a sprite of the shared effect sheet that faces the camera and goes round through
+ *      eight pictures. The speed loses an eighth each frame; the task ends after 10 frames. The
+ *      second form of the effect sets another palette, which then stays set.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00564C66 ff7 RunLifeGlint */
+void RunLifeGlint(void)
 {
-    S_00564C66_m4 *local_4i;
+    ShownEffectTask *task;
 
-    if (D_00B665E4) {
-        D_0089EBCE = 0x7947;
+    if (reviveSecondForm) {
+        lifeGlintPalette = 0x7947;
     }
-    local_4i = (S_00564C66_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089EBC4 = (local_4i->f02 & 7) * 32;
-    D_0089EBD0 = func_00428470(1, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f0E, -(local_4i->f0E >> 4));
-    D_00C10118 = func_005D2532((S_005D2532_8 *)D_0089EBC0, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 10) {
-        local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    lifeGlintColumn = (task->frame & 7) * 32;
+    lifeGlintTexture = GetBattleTexture(1, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepY, -(task->stepY >> 4));
+    effectPacketPointer = DrawEffectSprite((SpriteRectRequest *)lifeGlintRequest, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 10) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f06 += local_4i->f12;
-        local_4i->f12 -= local_4i->f12 >> 3;
-        local_4i->f02++;
+        task->y += task->valueB;
+        task->valueB -= task->valueB >> 3;
+        task->frame++;
     }
 }
 
-/* @draft 0x00564D66 ff7 func_00564D66 */
-void func_00564D66(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of the scene of Life2 and Angel Whisper.
+ * HOW: One task changes the packet buffer of the effects each frame, another sets the scene up.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing; both are noted for the tasks. */
+/* @implements 0x00564D66 ff7 StartLife2Scene */
+void StartLife2Scene(int targets, int caster)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_00564DA7);
-    D_00B665E8 = arg0;
-    D_00B665EC = arg1;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)SetUpLife2Scene);
+    reviveTargets = targets;
+    reviveCaster = caster;
 }
 
-/* @draft 0x00564DA7 ff7 func_00564DA7 */
-void func_00564DA7(void)
+/* WHAT IT DOES: Task that sets up the scene of Life2 or Angel Whisper in one frame: the
+ *      darkness and the light on the targets.
+ * HOW: With one target the light stands on it with a width of 700; in the second form it hangs
+ *      2560 units higher and is the light that shines down. With several targets the light of
+ *      the first form stands in their middle, 1400 wide and with one mote more in each frame.
+ *      The sound is the same in all cases.
+ * Entry: the task slot that is running.
+ * Exit: nothing; the task ends itself. */
+/* @implements 0x00564DA7 ff7 SetUpLife2Scene */
+void SetUpLife2Scene(void)
 {
-    S_00564DA7_m14 *local_14i;
-    int unused_10;
-    int local_Cf;
-    int local_8f;
-    int unused_4m;
+    MovingEffectTask *lightTask;
+    int spare;
+    int count;
+    int slot;
+    int unused;
 
-    local_8f = 0;
-    for (local_Cf = 0; local_8f < 10; local_8f++) {
-        if (D_00B665E8 & 1 << local_8f) {
-            local_Cf++;
-            if (local_Cf == 1) {
-                D_00B665E0 = local_8f;
+    slot = 0;
+    for (count = 0; slot < 10; slot++) {
+        if (reviveTargets & 1 << slot) {
+            count++;
+            if (count == 1) {
+                life2OnlyTarget = slot;
             }
         }
     }
-    local_14i = (S_00564DA7_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i->f00 = 0xffff;
-    if (local_Cf == 1) {
-        if (D_00B665E4) {
-            local_14i = (S_00564DA7_m14 *)(func_005BEBC0((int)func_00565B0F) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(D_00B665E0, D_00BD2828[D_00B665E0].f2B, (P_00BADF18 *)((int)local_14i + 4));
-            local_14i->f06 = D_00BD2828[D_00B665E0].f168;
-            local_14i->f06 -= 0xa00;
-            func_005BFF63(32, func_005C00A2(D_00B665E8), 423);
+    lightTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    lightTask->state = 0xffff;
+    if (count == 1) {
+        if (reviveSecondForm) {
+            lightTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunAngelWhisperLight)];
+            GetActorBonePosition(life2OnlyTarget, battleActorStates[life2OnlyTarget].centerPart, (PointWork *)((int)lightTask + 4));
+            lightTask->y = battleActorStates[life2OnlyTarget].y;
+            lightTask->y -= 0xa00;
+            PlayEffectSound(32, GetTargetsSoundPan(reviveTargets), 423);
         } else {
-            local_14i = (S_00564DA7_m14 *)(func_005BEBC0((int)func_005653F4) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(D_00B665E0, D_00BD2828[D_00B665E0].f2B, (P_00BADF18 *)((int)local_14i + 4));
-            local_14i->f06 = D_00BD2828[D_00B665E0].f168;
-            func_005BFF63(32, func_005C00A2(D_00B665E8), 423);
+            lightTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLife2Light)];
+            GetActorBonePosition(life2OnlyTarget, battleActorStates[life2OnlyTarget].centerPart, (PointWork *)((int)lightTask + 4));
+            lightTask->y = battleActorStates[life2OnlyTarget].y;
+            PlayEffectSound(32, GetTargetsSoundPan(reviveTargets), 423);
         }
-        local_14i->f0C = D_00BD2828[D_00B665E0].f160;
-        local_14i->f0E = 700;
-        local_14i->f10 = 0;
+        lightTask->stepX = battleActorStates[life2OnlyTarget].turnY;
+        lightTask->stepY = 700;
+        lightTask->stepZ = 0;
     } else {
-        local_14i = (S_00564DA7_m14 *)(func_005BEBC0((int)func_005653F4) * 32 + (int)&D_00BECDC8[0].f00);
-        func_005BFE39(D_00B665E8, (S_005BFE39_C *)((int)local_14i + 4));
-        local_14i->f06 = D_00BD2828[D_00B665EC].f168;
-        local_14i->f0C = D_00BD2828[D_00B665EC].f160;
-        local_14i->f0E = 0x578;
-        local_14i->f10 = 1;
-        func_005BFF63(32, func_005C00A2(D_00B665E8), 423);
+        lightTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLife2Light)];
+        GetTargetsCentre(reviveTargets, (PointWork *)((int)lightTask + 4));
+        lightTask->y = battleActorStates[reviveCaster].y;
+        lightTask->stepX = battleActorStates[reviveCaster].turnY;
+        lightTask->stepY = 0x578;
+        lightTask->stepZ = 1;
+        PlayEffectSound(32, GetTargetsSoundPan(reviveTargets), 423);
     }
-    local_14i = (S_00564DA7_m14 *)(func_005BEBC0((int)func_00565023) * 32 + (int)&D_00BECDC8[0].f00);
+    lightTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLife2Darkness)];
 }
 
-/* @draft 0x00565023 ff7 func_00565023 */
-void func_00565023(void)
+/* WHAT IT DOES: Task that makes the stage and all actors vanish for the scene of Life2 and
+ *      brings them back.
+ * HOW: On frame 0 it notes the look of the ten actors, takes away the cursor and their colours.
+ *      Until frame 9 the actors and the stage fade to black. The targets come back on frames 38
+ *      to 56, the others and the stage from frame 67. On frame 75 all actors get their noted
+ *      look back. It stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00565023 ff7 RunLife2Darkness */
+void RunLife2Darkness(void)
 {
-    S_00565023_m14 *local_14i;
-    int unused_10;
-    int local_Cf;
-    int local_8f;
-    s16 local_4i;
+    EffectTask *task;
+    int unused;
+    int fadeLevel;
+    int slot;
+    s16 myStageFade;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_14i = (S_00565023_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (!local_14i->f02) {
-            for (local_8f = 0; local_8f < 10; local_8f++) {
-                D_00B665F0[local_8f].f00 = D_00BD2828[local_8f].f14;
-                D_00B665F0[local_8f].f02 = D_00BD2828[local_8f].f24;
-                D_00B665F0[local_8f].f04 = D_00BD2828[local_8f].f28;
-                D_00B665F0[local_8f].f05 = D_00BD2828[local_8f].f29;
-                D_00B665F0[local_8f].f06 = D_00BD2828[local_8f].f2A;
-                D_00BD2828[local_8f].f25 |= 1;
-                D_00BD2828[local_8f].f14 = 0;
-                D_00BD2828[local_8f].f2A = 0;
-                D_00BD2828[local_8f].f29 = 0;
-                D_00BD2828[local_8f].f28 = 0;
+        task = &effectTasks[currentEffectTask];
+        if (!task->frame) {
+            for (slot = 0; slot < 10; slot++) {
+                life2SavedLooks[slot].transparency = battleActorStates[slot].transparency;
+                life2SavedLooks[slot].pulseTimer = battleActorStates[slot].pulseTimer;
+                life2SavedLooks[slot].red = battleActorStates[slot].red;
+                life2SavedLooks[slot].green = battleActorStates[slot].green;
+                life2SavedLooks[slot].blue = battleActorStates[slot].blue;
+                battleActorStates[slot].displayFlags |= 1;
+                battleActorStates[slot].transparency = 0;
+                battleActorStates[slot].blue = 0;
+                battleActorStates[slot].green = 0;
+                battleActorStates[slot].red = 0;
             }
         }
-        if (local_14i->f02 < 10) {
-            local_Cf = local_14i->f02 * 409;
-            for (local_8f = 0; local_8f < 10; local_8f++) {
-                D_00BD2828[local_8f].f14 = local_Cf;
+        if (task->frame < 10) {
+            fadeLevel = task->frame * 409;
+            for (slot = 0; slot < 10; slot++) {
+                battleActorStates[slot].transparency = fadeLevel;
             }
-        } else if (local_14i->f02 >= 67) {
-            local_Cf = 0x1000 - (local_14i->f02 - 67) * 512;
-            for (local_8f = 0; local_8f < 10; local_8f++) {
-                if (D_00B665E8 & 1 << local_8f) {
+        } else if (task->frame >= 67) {
+            fadeLevel = 0x1000 - (task->frame - 67) * 512;
+            for (slot = 0; slot < 10; slot++) {
+                if (reviveTargets & 1 << slot) {
                     continue;
                 }
-                D_00BD2828[local_8f].f14 = local_Cf;
+                battleActorStates[slot].transparency = fadeLevel;
             }
         }
-        if (local_14i->f02 >= 38 && local_14i->f02 <= 56) {
-            local_Cf = 0x1000 - (local_14i->f02 - 38) * 227;
-            for (local_8f = 0; local_8f < 10; local_8f++) {
-                if (D_00B665E8 & 1 << local_8f) {
-                    D_00BD2828[local_8f].f14 = local_Cf;
+        if (task->frame >= 38 && task->frame <= 56) {
+            fadeLevel = 0x1000 - (task->frame - 38) * 227;
+            for (slot = 0; slot < 10; slot++) {
+                if (reviveTargets & 1 << slot) {
+                    battleActorStates[slot].transparency = fadeLevel;
                 }
             }
         }
-        if (local_14i->f02 < 10) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            local_4i = local_14i->f02 * 409;
-        } else if (local_14i->f02 >= 67) {
-            local_4i = 0x1000 - (local_14i->f02 - 67) * 512;
+        if (task->frame < 10) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            myStageFade = task->frame * 409;
+        } else if (task->frame >= 67) {
+            myStageFade = 0x1000 - (task->frame - 67) * 512;
         } else {
-            local_4i = 0x1000;
+            myStageFade = 0x1000;
         }
-        D_00BF757C = local_4i;
-        if (local_14i->f02 >= 75) {
-            for (local_8f = 0; local_8f < 10; local_8f++) {
-                D_00BD2828[local_8f].f25 &= 0xfe;
-                D_00BD2828[local_8f].f14 = D_00B665F0[local_8f].f00;
-                D_00BD2828[local_8f].f24 = D_00B665F0[local_8f].f02;
-                D_00BD2828[local_8f].f28 = D_00B665F0[local_8f].f04;
-                D_00BD2828[local_8f].f29 = D_00B665F0[local_8f].f05;
-                D_00BD2828[local_8f].f2A = D_00B665F0[local_8f].f06;
+        stageFadeLevel = myStageFade;
+        if (task->frame >= 75) {
+            for (slot = 0; slot < 10; slot++) {
+                battleActorStates[slot].displayFlags &= 0xfe;
+                battleActorStates[slot].transparency = life2SavedLooks[slot].transparency;
+                battleActorStates[slot].pulseTimer = life2SavedLooks[slot].pulseTimer;
+                battleActorStates[slot].red = life2SavedLooks[slot].red;
+                battleActorStates[slot].green = life2SavedLooks[slot].green;
+                battleActorStates[slot].blue = life2SavedLooks[slot].blue;
             }
-            D_00BF757C = 0;
-            local_14i->f00 = 0xffff;
+            stageFadeLevel = 0;
+            task->state = 0xffff;
         }
-        local_14i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005653F4 ff7 func_005653F4 */
-void func_005653F4(void)
+/* WHAT IT DOES: Task that makes the light of Life2: beams that rise, motes that float up, and
+ *      the creature.
+ * HOW: On every third frame from 12 to 30 it starts a beam, turned half round, whose size goes
+ *      with the width of the light. On frames 24 to 38 it starts four motes, or five for
+ *      several targets, at any place inside the width, which rise. On frame 28 the creature
+ *      starts, rising 80 a frame in the end. The targets are hit on frame 60 and the task ends
+ *      on frame 75. It stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005653F4 ff7 RunLife2Light */
+void RunLife2Light(void)
 {
-    S_005653F4_m1C *local_1Ck;
-    S_005653F4_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    MovingEffectTask *task;
+    MovingEffectTask *part;
+    int factor;
+    int fullWidth;
+    int curHalfWidth;
+    int theI;
+    int theMoteCount;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_1Ck = (S_005653F4_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_1Ck->f02 >= 10 && local_1Ck->f02 <= 32) {
-            local_8g = local_1Ck->f02 % 3;
-            if (!local_8g) {
-                local_8g = (local_1Ck->f0E << 12) / 700;
-                local_18f = (S_005653F4_m18 *)(func_005BEBC0((int)func_0056592D) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18f->f0C = 0x800;
-                local_18f->f0E = local_8g >> 1;
-                local_18f->f10 = local_8g / 8;
-                local_18f->f12 = local_8g / 3 * 2;
-                local_18f->f14 = local_18f->f12 / 8;
+        task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (task->frame >= 10 && task->frame <= 32) {
+            theI = task->frame % 3;
+            if (!theI) {
+                theI = (task->stepY << 12) / 700;
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLife2Beam)];
+                *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+                part->stepX = 0x800;
+                part->stepY = theI >> 1;
+                part->stepZ = theI / 8;
+                part->valueB = theI / 3 * 2;
+                part->valueC = part->valueB / 8;
             }
         }
-        if (local_1Ck->f02 >= 24 && local_1Ck->f02 <= 38) {
-            local_Ch = local_1Ck->f0E;
-            local_10c = local_Ch * 2;
-            local_4i = local_1Ck->f10 + 4;
-            for (local_8g = 0; local_8g < local_4i; local_8g++) {
-                local_18f = (S_005653F4_m18 *)(func_005BEBC0((int)func_005657F2) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18f->f04 += rand() % local_10c - local_Ch;
-                local_18f->f06 += -(rand() % 233);
-                local_18f->f08 += rand() % local_10c - local_Ch;
-                local_18f->f0E = 0x555;
-                local_14d = rand() % 0xc00 + 0x800;
-                local_18f->f0E = local_18f->f0E * local_14d >> 12;
-                local_18f->f10 = local_18f->f0E >> 4;
-                local_18f->f12 = -(rand() % 120 + 100);
+        if (task->frame >= 24 && task->frame <= 38) {
+            curHalfWidth = task->stepY;
+            fullWidth = curHalfWidth * 2;
+            theMoteCount = task->stepZ + 4;
+            for (theI = 0; theI < theMoteCount; theI++) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLife2Mote)];
+                *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+                part->x += rand() % fullWidth - curHalfWidth;
+                part->y += -(rand() % 233);
+                part->z += rand() % fullWidth - curHalfWidth;
+                part->stepY = 0x555;
+                factor = rand() % 0xc00 + 0x800;
+                part->stepY = part->stepY * factor >> 12;
+                part->stepZ = part->stepY >> 4;
+                part->valueB = -(rand() % 120 + 100);
             }
         }
-        if (local_1Ck->f02 == 28) {
-            local_18f = (S_005653F4_m18 *)(func_005BEBC0((int)func_005656F9) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-            local_18f->f0C = local_1Ck->f0C;
-            local_18f->f14 = 0xffb0;
+        if (task->frame == 28) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLife2Creature)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+            part->stepX = task->stepX;
+            part->valueC = 0xffb0;
         }
-        if (local_1Ck->f02 == 60) {
-            for (local_8g = 0; local_8g < 10; local_8g++) {
-                if (D_00B665E8 & 1 << local_8g) {
-                    func_005C00C8(local_8g);
+        if (task->frame == 60) {
+            for (theI = 0; theI < 10; theI++) {
+                if (reviveTargets & 1 << theI) {
+                    ShowTargetHit(theI);
                 }
             }
         }
-        if (local_1Ck->f02 >= 75) {
-            local_1Ck->f00 = 0xffff;
+        if (task->frame >= 75) {
+            task->state = 0xffff;
         }
-        local_1Ck->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005656F9 ff7 func_005656F9 */
-void func_005656F9(void)
+/* WHAT IT DOES: Task that shows the creature of Life2 and Angel Whisper and moves it up or
+ *      down.
+ * HOW: On frame 1 a message puts the creature in the battle, on frame 26 another takes it away.
+ *      It moves at half its speed until frame 15 and then at its full speed. The task ends on
+ *      frame 42. It stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005656F9 ff7 RunLife2Creature */
+void RunLife2Creature(void)
 {
-    S_005656F9_mC *local_Cb;
-    int unused_8g;
-    S_004FAA1C_m14 *local_4i;
+    MovingEffectTask *task;
+    int notUsed;
+    ImpactRecord *message;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_Cb = (S_005656F9_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_Cb->f02 == 1) {
-            local_4i = func_005BFA10(1);
-            *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_Cb + 4);
-            local_4i->f10 = local_Cb->f0C;
-        } else if (local_Cb->f02 == 26) {
-            func_005BFA10(2);
+        task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (task->frame == 1) {
+            message = NewEffectMessage(1);
+            *(Block8 *)((char *)message + 4) = *(Block8 *)((char *)task + 4);
+            message->angle = task->stepX;
+        } else if (task->frame == 26) {
+            NewEffectMessage(2);
         }
-        if (local_Cb->f02 > 1 && local_Cb->f02 < 16) {
-            D_00BD7A54 += local_Cb->f14 >> 1;
-        } else if (local_Cb->f02 >= 16) {
-            D_00BD7A54 += local_Cb->f14;
+        if (task->frame > 1 && task->frame < 16) {
+            summonActorY += task->valueC >> 1;
+        } else if (task->frame >= 16) {
+            summonActorY += task->valueC;
         }
-        if (local_Cb->f02 >= 42) {
-            local_Cb->f00 = 0xffff;
+        if (task->frame >= 42) {
+            task->state = 0xffff;
         }
-        local_Cb->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005657F2 ff7 func_005657F2 */
-void func_005657F2(void)
+/* WHAT IT DOES: Task of one mote of light that floats up or down and fades.
+ * HOW: Draws a sprite that faces the camera and gets darker by 6 of 128 each frame. The speed
+ *      loses a sixteenth each frame. The task ends after 16 frames. The value that shrinks the
+ *      mote is set by the starter but never taken off here.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005657F2 ff7 RunLife2Mote */
+void RunLife2Mote(void)
 {
-    S_005657F2_m8 *local_8a;
-    u8 local_4i;
+    ShownEffectTask *task;
+    u8 brightness;
 
-    local_8a = (S_005657F2_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_8a->f0E, -(local_8a->f0E >> 3));
-    local_4i = 128 - local_8a->f02 * 6;
-    D_0089EBE2 = local_4i;
-    D_0089EBE1 = D_0089EBE2;
-    D_0089EBE0 = D_0089EBE1;
-    D_0089EBD8 = func_00688985(0, D_00B66640);
-    D_0089EBDC = func_00688945(0, D_00B66640);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_0089EBD8, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_8a->f02 >= 16) {
-        local_8a->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepY, -(task->stepY >> 3));
+    brightness = 128 - task->frame * 6;
+    life2MoteBlue = brightness;
+    life2MoteGreen = life2MoteBlue;
+    life2MoteRed = life2MoteGreen;
+    life2MoteAnimation = GetSecondOfSet(0, reviveSet);
+    life2MoteTexture = GetSpriteOfSet(0, reviveSet);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&life2MoteAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 16) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_8a->f06 += local_8a->f12;
-        if (local_8a->f0E < 0) {
-            local_8a->f0E = 0;
+        task->y += task->valueB;
+        if (task->stepY < 0) {
+            task->stepY = 0;
         }
-        local_8a->f12 -= local_8a->f12 >> 4;
-        local_8a->f02++;
+        task->valueB -= task->valueB >> 4;
+        task->frame++;
     }
 }
 
-/* @draft 0x0056592D ff7 func_0056592D */
-void func_0056592D(void)
+/* WHAT IT DOES: Task of one beam of light in the scene of Life2: a model that grows wider and
+ *      flatter while it fades.
+ * HOW: The width grows by a fixed step, the height shrinks by a step that gets a sixteenth
+ *      smaller each frame, but not below 0. It fades from frame 2 in eight steps and ends after
+ *      10 frames.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x0056592D ff7 RunLife2Beam */
+void RunLife2Beam(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    S_0056592D_m20 *local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    MovingEffectTask *theTask;
+    s16 curTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20g = (S_0056592D_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = local_20g->f0C;
-    local_1Ch[1] = 0;
-    local_18b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_20g->f04;
-    *(int *)((char *)local_30 + 6) = local_20g->f06;
-    *(int *)((char *)local_28f + 2) = local_20g->f08;
-    local_8h = local_20g->f0E;
-    local_10a = local_8h;
-    local_Cj = local_20g->f12;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(1, D_00B66640);
-    local_14p->f04 = 8;
-    local_14p->f08 = 0;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    if (local_20g->f02 >= 2) {
-        local_14p->f0A = 128 - (local_20g->f02 - 2) * 16;
+    theTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    curTurn[0] = theTask->stepX;
+    curTurn[1] = 0;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curTurn, (PsxTurnMatrix *)matrix);
+    *(int *)((char *)placeXY + 2) = theTask->x;
+    *(int *)((char *)placeXY + 6) = theTask->y;
+    *(int *)((char *)placeZ + 2) = theTask->z;
+    scaleZ = theTask->stepY;
+    scaleX = scaleZ;
+    curScaleY = theTask->valueB;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(1, reviveSet);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (theTask->frame >= 2) {
+        request->fade = 128 - (theTask->frame - 2) * 16;
     } else {
-        local_14p->f0A = 128;
+        request->fade = 128;
     }
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_20g->f02 >= 10) {
-        local_20g->f00 = 0xffff;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (theTask->frame >= 10) {
+        theTask->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20g->f0E += local_20g->f10;
-        local_20g->f12 -= local_20g->f14;
-        if (local_20g->f12 < 0) {
-            local_20g->f12 = 0;
+        theTask->stepY += theTask->stepZ;
+        theTask->valueB -= theTask->valueC;
+        if (theTask->valueB < 0) {
+            theTask->valueB = 0;
         }
-        local_20g->f14 -= local_20g->f14 >> 4;
-        local_20g->f02++;
+        theTask->valueC -= theTask->valueC >> 4;
+        theTask->frame++;
     }
 }
 
-/* @draft 0x00565B0F ff7 func_00565B0F */
-void func_00565B0F(void)
+/* WHAT IT DOES: Task that makes the light of Angel Whisper on a single target: beams from
+ *      above, motes that sink, and the creature.
+ * HOW: The same times as the light of Life2, but the beams are not turned round, the motes
+ *      start below the light and sink, and the creature starts 512 units lower and sinks 60 a
+ *      frame in the end. The targets are hit on frame 60 and the task ends on frame 75.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x00565B0F ff7 RunAngelWhisperLight */
+void RunAngelWhisperLight(void)
 {
-    S_00565B0F_m1C *local_1Ck;
-    S_00565B0F_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    MovingEffectTask *task;
+    MovingEffectTask *part;
+    int factor;
+    int fullWidth;
+    int curHalfWidth;
+    int theI;
+    int theMoteCount;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_1Ck = (S_00565B0F_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_1Ck->f02 >= 10 && local_1Ck->f02 <= 32) {
-            local_8g = local_1Ck->f02 % 3;
-            if (!local_8g) {
-                local_8g = (local_1Ck->f0E << 12) / 700;
-                local_18f = (S_00565B0F_m18 *)(func_005BEBC0((int)func_0056592D) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18f->f0C = 0;
-                local_18f->f0E = local_8g >> 1;
-                local_18f->f10 = local_8g / 8;
-                local_18f->f12 = local_8g / 3 * 2;
-                local_18f->f14 = local_18f->f12 / 8;
+        task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (task->frame >= 10 && task->frame <= 32) {
+            theI = task->frame % 3;
+            if (!theI) {
+                theI = (task->stepY << 12) / 700;
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLife2Beam)];
+                *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+                part->stepX = 0;
+                part->stepY = theI >> 1;
+                part->stepZ = theI / 8;
+                part->valueB = theI / 3 * 2;
+                part->valueC = part->valueB / 8;
             }
         }
-        if (local_1Ck->f02 >= 24 && local_1Ck->f02 <= 38) {
-            local_Ch = local_1Ck->f0E;
-            local_10c = local_Ch * 2;
-            local_4i = local_1Ck->f10 + 4;
-            for (local_8g = 0; local_8g < local_4i; local_8g++) {
-                local_18f = (S_00565B0F_m18 *)(func_005BEBC0((int)func_005657F2) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18f->f04 += rand() % local_10c - local_Ch;
-                local_18f->f06 += rand() % 233 + 100;
-                local_18f->f08 += rand() % local_10c - local_Ch;
-                local_18f->f0E = 0x555;
-                local_14d = rand() % 0xc00 + 0x800;
-                local_18f->f0E = local_18f->f0E * local_14d >> 12;
-                local_18f->f10 = local_18f->f0E >> 4;
-                local_18f->f12 = rand() % 100 + 90;
+        if (task->frame >= 24 && task->frame <= 38) {
+            curHalfWidth = task->stepY;
+            fullWidth = curHalfWidth * 2;
+            theMoteCount = task->stepZ + 4;
+            for (theI = 0; theI < theMoteCount; theI++) {
+                part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLife2Mote)];
+                *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+                part->x += rand() % fullWidth - curHalfWidth;
+                part->y += rand() % 233 + 100;
+                part->z += rand() % fullWidth - curHalfWidth;
+                part->stepY = 0x555;
+                factor = rand() % 0xc00 + 0x800;
+                part->stepY = part->stepY * factor >> 12;
+                part->stepZ = part->stepY >> 4;
+                part->valueB = rand() % 100 + 90;
             }
         }
-        if (local_1Ck->f02 == 28) {
-            local_18f = (S_00565B0F_m18 *)(func_005BEBC0((int)func_005656F9) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-            local_18f->f06 += 512;
-            local_18f->f0C = local_1Ck->f0C;
-            local_18f->f14 = 60;
+        if (task->frame == 28) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLife2Creature)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)((char *)task + 4);
+            part->y += 512;
+            part->stepX = task->stepX;
+            part->valueC = 60;
         }
-        if (local_1Ck->f02 == 60) {
-            for (local_8g = 0; local_8g < 10; local_8g++) {
-                if (D_00B665E8 & 1 << local_8g) {
-                    func_005C00C8(local_8g);
+        if (task->frame == 60) {
+            for (theI = 0; theI < 10; theI++) {
+                if (reviveTargets & 1 << theI) {
+                    ShowTargetHit(theI);
                 }
             }
         }
-        if (local_1Ck->f02 >= 75) {
-            local_1Ck->f00 = 0xffff;
+        if (task->frame >= 75) {
+            task->state = 0xffff;
         }
-        local_1Ck->f02++;
+        task->frame++;
     }
 }

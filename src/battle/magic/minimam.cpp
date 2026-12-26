@@ -1,129 +1,160 @@
 #include "game.h"
 
-/* @draft 0x00574F00 ff7 func_00574F00 */
-void func_00574F00(void)
+/* WHAT IT DOES: Loads the star sprite for the spell Mini.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for one sprite from the folder magic/minimam with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x00574F00 ff7 LoadMiniEffect */
+void LoadMiniEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B9B500) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_008A1F00;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("magic/minimam", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B9B500, local_18e);
+    if (battleResources && !miniSet) {
+        myDrawingCount = 1;
+        drawings = miniFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("magic/minimam", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&miniSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00574F90 ff7 func_00574F90 */
-void func_00574F90(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Mini.
+ * HOW: Loads the set if needed and starts the effect.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x00574F90 ff7 StartMiniEffect */
+void StartMiniEffect(int targets, int user)
 {
-    func_00574F00();
-    func_00574FAA(arg0, arg1);
+    LoadMiniEffect();
+    StartMiniOnTargets(targets, user);
 }
 
-/* @draft 0x00574FAA ff7 func_00574FAA */
-void func_00574FAA(int arg0, int arg1)
+/* WHAT IT DOES: Starts Mini on every target and plays its sound.
+ * HOW: One task changes the packet buffer of the effects each frame. The targets start one
+ *      frame apart. The ring of stars starts at its beginning.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x00574FAA ff7 StartMiniOnTargets */
+void StartMiniOnTargets(int targets, int user)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFCAE(arg0, arg1, 1, (int)func_00575009);
-    D_00B9A718 = 0;
-    func_005BFF63(32, func_005C00A2(arg0), 308);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    ForEachTarget(targets, user, 1, (int)StartMiniOnTarget);
+    miniNextStar = 0;
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 308);
 }
 
-/* @draft 0x00575009 ff7 func_00575009 */
-void func_00575009(int arg0)
+/* WHAT IT DOES: Starts Mini on one actor.
+ * HOW: The stars cover the body: up to 224 outside its radius, 1266 at most, and half the
+ *      height of its middle above and more below. Their size goes with the radius.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x00575009 ff7 StartMiniOnTarget */
+void StartMiniOnTarget(int target)
 {
-    S_00575009_m8 *local_8a;
-    int local_4i;
+    MovingEffectTask *effect;
+    int thisRadius;
 
-    local_8a = (S_00575009_m8 *)(func_005BEBC0((int)func_005750D8) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_8a + 4));
-    local_4i = D_00BD2828[arg0].f12 + 224;
-    if (local_4i > 0x4f2) {
-        local_4i = 0x4f2;
+    effect = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunMini)];
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)effect + 4));
+    thisRadius = battleActorStates[target].bodyRadius + 224;
+    if (thisRadius > 0x4f2) {
+        thisRadius = 0x4f2;
     }
-    local_8a->f0C = local_4i;
-    local_8a->f0E = local_8a->f0C * 2;
-    local_8a->f10 = -(local_8a->f06 >> 1);
-    local_8a->f12 = local_8a->f10 * 4;
-    local_8a->f14 = (local_4i << 12) / 540;
-    local_8a->f18 = arg0;
+    effect->stepX = thisRadius;
+    effect->stepY = effect->stepX * 2;
+    effect->stepZ = -(effect->y >> 1);
+    effect->valueB = effect->stepZ * 4;
+    effect->valueC = (thisRadius << 12) / 540;
+    effect->valueD = target;
 }
 
-/* @draft 0x005750D8 ff7 func_005750D8 */
-void func_005750D8(void)
+/* WHAT IT DOES: Covers one actor with stars and shows the hit of the spell Mini.
+ * HOW: From frame 2 to frame 27, three stars a frame at random places round the body with
+ *      random sizes. On frame 28 the hit shows with a second sound. The task ends on frame 35.
+ *      It halts while the battle is paused.
+ * Entry: none; reads the running effect task: stepX is the reach, stepY twice that, stepZ and
+ *        valueB the reach in height, valueC the size, valueD the actor.
+ * Exit: nothing. */
+/* @implements 0x005750D8 ff7 RunMini */
+void RunMini(void)
 {
-    S_005750D8_m18 *local_18;
-    S_005750D8_m14 *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int unused_4m;
+    MovingEffectTask *effect;
+    ShownEffectTask *part;
+    int share;
+    int slot;
+    int ownI;
+    int unused;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_18 = (S_005750D8_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_18->f02 > 1 && local_18->f02 < 28) {
-            local_Cg = D_00B9A718;
-            local_14g = (S_005750D8_m14 *)(func_005BEBC0((int)func_005752B1) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f18 = local_Cg;
-            for (local_8g = 0; local_8g < 3; local_8g++) {
-                local_10e = rand() % 0x1000 + 0x800;
-                D_00B9A720[local_Cg].f00 = local_18->f04 + rand() % local_18->f0E - local_18->f0C;
-                D_00B9A720[local_Cg].f02 = local_18->f06 - rand() % local_18->f12 + local_18->f10;
-                D_00B9A720[local_Cg].f04 = local_18->f08 + rand() % local_18->f0E - local_18->f0C;
-                D_00B9A720[local_Cg].f06 = local_18->f14 * local_10e >> 12;
-                local_Cg++;
-                if (local_Cg >= 444) {
-                    local_Cg = 0;
+        effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (effect->frame > 1 && effect->frame < 28) {
+            slot = miniNextStar;
+            part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawMiniStars)];
+            part->valueD = slot;
+            for (ownI = 0; ownI < 3; ownI++) {
+                share = rand() % 0x1000 + 0x800;
+                miniStars[slot].x = effect->x + rand() % effect->stepY - effect->stepX;
+                miniStars[slot].y = effect->y - rand() % effect->valueB + effect->stepZ;
+                miniStars[slot].z = effect->z + rand() % effect->stepY - effect->stepX;
+                miniStars[slot].size = effect->valueC * share >> 12;
+                slot++;
+                if (slot >= 444) {
+                    slot = 0;
                 }
             }
-            D_00B9A718 = local_Cg;
+            miniNextStar = slot;
         }
-        if (local_18->f02 == 28) {
-            func_005C00C8(local_18->f18);
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_18 + 4)), 177);
+        if (effect->frame == 28) {
+            ShowTargetHit(effect->valueD);
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)effect + 4)), 177);
         }
-        if (local_18->f02 >= 35) {
-            local_18->f00 = 0xffff;
+        if (effect->frame >= 35) {
+            effect->state = 0xffff;
         }
-        local_18->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x005752B1 ff7 func_005752B1 */
-void func_005752B1(void)
+/* WHAT IT DOES: Draws three stars of the spell Mini that were started together.
+ * HOW: A sprite of 8 frames that faces the camera, moved towards it by a quarter of its size.
+ *      The places are read from the ring of stars.
+ * Entry: none; reads the running effect task, whose valueD is the first star.
+ * Exit: nothing. */
+/* @implements 0x005752B1 ff7 DrawMiniStars */
+void DrawMiniStars(void)
 {
-    S_005752B1_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    ShownEffectTask *stars;
+    int ownStar;
+    int i;
 
-    local_Cb = (S_005752B1_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008A1F24 = local_Cb->f02;
-    local_8 = local_Cb->f18;
-    D_008A1F18 = func_00688985(0, D_00B9B500);
-    D_008A1F1C = func_00688945(0, D_00B9B500);
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        func_005D2AB4((P_009E5084 *)((int)&D_00B9A720[0].f00 + local_8 * 8), D_00B9A720[local_8].f06, -(D_00B9A720[local_8].f06 >> 2));
-        D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_008A1F18, D_00BD27D8 + 112, 12, D_00C10118);
-        local_8++;
-        if (local_8 >= 444) {
-            local_8 = 0;
+    stars = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    miniStarFrame = stars->frame;
+    ownStar = stars->valueD;
+    miniStarAnimation = GetSecondOfSet(0, miniSet);
+    miniStarTexture = GetSpriteOfSet(0, miniSet);
+    for (i = 0; i < 3; i++) {
+        PlaceScaledBillboard((EffectScratchVector *)((int)&miniStars[0].x + ownStar * 8), miniStars[ownStar].size, -(miniStars[ownStar].size >> 2));
+        effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&miniStarAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+        ownStar++;
+        if (ownStar >= 444) {
+            ownStar = 0;
         }
     }
-    if (local_Cb->f02 >= 7) {
-        local_Cb->f00 = 0xffff;
+    if (stars->frame >= 7) {
+        stars->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_Cb->f02++;
+        stars->frame++;
     }
 }

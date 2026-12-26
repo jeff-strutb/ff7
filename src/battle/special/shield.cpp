@@ -1,190 +1,236 @@
 #include "game.h"
 
-/* @draft 0x004E0DB0 ff7 func_004E0DB0 */
-void func_004E0DB0(void)
+/* WHAT IT DOES: Loads the models of the enemy attack that shoots from the arms of the attacker.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the four files of the folder SPECIAL/SHIELD with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the arm shot is loaded. */
+/* @implements 0x004E0DB0 ff7 LoadArmShotEffect */
+void LoadArmShotEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B36664) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_008269B8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/SHIELD", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B36664, local_18e);
+    if (battleResources && !armShotSet) {
+        myDrawingCount = 4;
+        drawings = armShotFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/SHIELD", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&armShotSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x004E0E40 ff7 func_004E0E40 */
-void func_004E0E40(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that shoots at the target from two body parts at once.
+ * HOW: Sets the flight to six frames and the mark for two shots, then starts the attack.
+ *      Nothing clears the mark, so the single form also shoots twice after this.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004E0E40 ff7 StartDoubleArmShotEffect */
+void StartDoubleArmShotEffect(int targets, int attacker)
 {
-    D_00B36660 = 6;
-    D_00B36668 = 1;
-    func_004E0E85(arg0, arg1);
+    armShotFlightFrames = 6;
+    armShotDouble = 1;
+    StartArmShotOnTargets(targets, attacker);
 }
 
-/* @draft 0x004E0E67 ff7 func_004E0E67 */
-void func_004E0E67(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that shoots at the target from one body part.
+ * HOW: Sets the flight to six frames and starts the attack. The mark for two shots is left as
+ *      it is.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004E0E67 ff7 StartSingleArmShotEffect */
+void StartSingleArmShotEffect(int targets, int attacker)
 {
-    D_00B36660 = 6;
-    func_004E0E85(arg0, arg1);
+    armShotFlightFrames = 6;
+    StartArmShotOnTargets(targets, attacker);
 }
 
-/* @draft 0x004E0E85 ff7 func_004E0E85 */
-void func_004E0E85(int arg0, int arg1)
+/* WHAT IT DOES: Loads the arm shot and starts it for every target, with its sound.
+ * HOW: Starts one attack for each target, four frames apart.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004E0E85 ff7 StartArmShotOnTargets */
+void StartArmShotOnTargets(int targets, int attacker)
 {
-    func_004E0DB0();
-    func_005BFCAE(arg0, arg1, 4, (int)func_004E0EBA);
-    func_00430CA2(322, arg1, 0);
+    LoadArmShotEffect();
+    ForEachTarget(targets, attacker, 4, (int)StartArmShotOnTarget);
+    PlayBattleSoundAtActor(322, attacker, 0);
 }
 
-/* @draft 0x004E0EBA ff7 func_004E0EBA */
-void func_004E0EBA(int arg0, s16 arg1)
+/* WHAT IT DOES: Starts the arm shot for one target.
+ * HOW: Notes the middle of the target, the attacker and the target in the new task.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004E0EBA ff7 StartArmShotOnTarget */
+void StartArmShotOnTarget(int targetArg, s16 attacker)
 {
-    S_004E0EBA_m4 *local_4i;
+    EffectTask *newTask;
 
-    local_4i = (S_004E0EBA_m4 *)(func_005BEBC0((int)func_004E0F17) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1E = arg1;
-    local_4i->f1C = arg0;
+    newTask = &effectTasks[StartEffectTask((int)RunArmShot)];
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)newTask + 12));
+    newTask->otherActor = attacker;
+    newTask->target = targetArg;
 }
 
-/* @draft 0x004E0F17 ff7 func_004E0F17 */
-void func_004E0F17(void)
+/* WHAT IT DOES: Directs one arm shot from the attacker to the hit.
+ * HOW: Frame 0 lets a shot go from one body part of the attacker, and from a second one when
+ *      two shots are asked for, each with a hit mark where it starts. When the shots arrive,
+ *      the screen flashes and the target gets a hit mark, the hit and a sound. Ends on frame
+ *      30; halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004E0F17 ff7 RunArmShot */
+void RunArmShot(void)
 {
-    int unused_38b[11];
-    S_004E0F17_mC *local_Cd;
-    int unused_8h;
-    S_004E0F17_m4 *local_4i;
+    int ownUnused[11];
+    MovingEffectTask *newTask;
+    int notUsed;
+    MovingEffectTask *ownTask;
 
-    local_4i = (S_004E0F17_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_Cd = (S_004E0F17_mC *)(func_005BEBC0((int)func_004E1233) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_4i->f1E, D_00BD2828[local_4i->f1E].f31, (P_00BADF18 *)((int)local_Cd + 4));
-            local_Cd->f0C = (local_4i->f0C - local_Cd->f04) / D_00B36660;
-            local_Cd->f0E = (local_4i->f0E - local_Cd->f06) / D_00B36660;
-            local_Cd->f10 = (local_4i->f10 - local_Cd->f08) / D_00B36660;
-            local_Cd->f16 = 0;
-            func_00438BC5((int)local_Cd + 4, 39, 0);
-            if (D_00B36668 == 1) {
-                local_Cd = (S_004E0F17_mC *)(func_005BEBC0((int)func_004E1233) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_4i->f1E, D_00BD2828[local_4i->f1E].f32, (P_00BADF18 *)((int)local_Cd + 4));
-                local_Cd->f0C = (local_4i->f0C - local_Cd->f04) / D_00B36660;
-                local_Cd->f0E = (local_4i->f0E - local_Cd->f06) / D_00B36660;
-                local_Cd->f10 = (local_4i->f10 - local_Cd->f08) / D_00B36660;
-                local_Cd->f16 = 1;
-                func_00438BC5((int)local_Cd + 4, 39, 0);
+        if (!ownTask->frame) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)MoveArmShot)];
+            GetActorBonePosition(ownTask->otherActor, battleActorStates[ownTask->otherActor].attachPart6, (PointWork *)((int)newTask + 4));
+            newTask->stepX = (ownTask->stepX - newTask->x) / armShotFlightFrames;
+            newTask->stepY = (ownTask->stepY - newTask->y) / armShotFlightFrames;
+            newTask->stepZ = (ownTask->stepZ - newTask->z) / armShotFlightFrames;
+            newTask->stepC = 0;
+            StartHitMarkAt((int)newTask + 4, 39, 0);
+            if (armShotDouble == 1) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)MoveArmShot)];
+                GetActorBonePosition(ownTask->otherActor, battleActorStates[ownTask->otherActor].attachPart7, (PointWork *)((int)newTask + 4));
+                newTask->stepX = (ownTask->stepX - newTask->x) / armShotFlightFrames;
+                newTask->stepY = (ownTask->stepY - newTask->y) / armShotFlightFrames;
+                newTask->stepZ = (ownTask->stepZ - newTask->z) / armShotFlightFrames;
+                newTask->stepC = 1;
+                StartHitMarkAt((int)newTask + 4, 39, 0);
             }
         }
-        if (local_4i->f02 == D_00B36660) {
-            func_005BEBC0((int)func_004E1170);
-            func_00438B54(local_4i->f1C, 70, 0x1000);
-            func_005C00C8(local_4i->f1C);
-            func_00430CA2(20, local_4i->f1C, 0);
+        if (ownTask->frame == armShotFlightFrames) {
+            StartEffectTask((int)RunArmShotFlash);
+            StartHitMarkScaled(ownTask->target, 70, 0x1000);
+            ShowTargetHit(ownTask->target);
+            PlayBattleSoundAtActor(20, ownTask->target, 0);
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 30) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004E1170 ff7 func_004E1170 */
-void func_004E1170(void)
+/* WHAT IT DOES: Flashes the screen in green and blue and shakes the camera.
+ * HOW: The light goes down by two steps of 16 a frame, and the point the camera looks at jumps
+ *      up and down by less each time. Ends on frame 4. Nothing sets the light back, so the next
+ *      flash starts from 0 and goes below it.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004E1170 ff7 RunArmShotFlash */
+void RunArmShotFlash(void)
 {
-    S_004E1170_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004E1170_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BEC990 = func_005BD3A6(0, D_00826A08 * 16, D_00826A08 * 16);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    battlePacketPointer = AddScreenColour(0, armShotFlashLight * 16, armShotFlashLight * 16);
+    if (battlePaused) {
     } else {
-        D_00BEC852 += (4 - local_4i->f02) * 20 * (1 - local_4i->f02 % 2 * 2);
-        D_00826A08 -= 2;
-        local_4i->f02++;
-        if (local_4i->f02 == 4) {
-            local_4i->f00 = 0xffff;
+        cameraTargetY += (4 - task->frame) * 20 * (1 - task->frame % 2 * 2);
+        armShotFlashLight -= 2;
+        task->frame++;
+        if (task->frame == 4) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004E1233 ff7 func_004E1233 */
-void func_004E1233(void)
+/* WHAT IT DOES: Moves one arm shot and leaves an image of it on every frame.
+ * HOW: Each image gets the place, the movement and the kind of the shot. Ends when the shot
+ *      arrives.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004E1233 ff7 MoveArmShot */
+void MoveArmShot(void)
 {
-    S_004E1233_m8 *local_8a;
-    S_004E1233_m4 *local_4i;
+    MovingEffectTask *image;
+    MovingEffectTask *task;
 
-    local_4i = (S_004E1233_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_8a = (S_004E1233_m8 *)(func_005BEBC0((int)func_004E1349) * 32 + (int)&D_00BECDC8[0].f00);
-        local_8a->f04 = local_4i->f04;
-        local_8a->f06 = local_4i->f06;
-        local_8a->f08 = local_4i->f08;
-        local_8a->f0C = local_4i->f0C;
-        local_8a->f0E = local_4i->f0E;
-        local_8a->f10 = local_4i->f10;
-        local_8a->f16 = local_4i->f16;
-        local_4i->f02++;
-        if (local_4i->f02 == D_00B36660) {
-            local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        image = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawArmShotImage)];
+        image->x = task->x;
+        image->y = task->y;
+        image->z = task->z;
+        image->stepX = task->stepX;
+        image->stepY = task->stepY;
+        image->stepZ = task->stepZ;
+        image->stepC = task->stepC;
+        task->frame++;
+        if (task->frame == armShotFlightFrames) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004E1349 ff7 func_004E1349 */
+/* WHAT IT DOES: Draws one image of an arm shot.
+ * HOW: The model points along its flight. The first frame shows the solid model, the later ones
+ *      the blended model of the same kind, which fades. Ends after four frames.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004E1349 ff7 DrawArmShotImage */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_004E1349(void)
+void DrawArmShotImage(void)
 {
-    int local_7Cm[4];
-    int local_6Cj[2];
-    int local_64e[2];
-    int unused_5C[2];
-    S_004E1349_m54 *local_54d;
-    int local_50a[8];
-    int local_30p[8];
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    int notUsed[2];
+    ShownEffectTask *ownTask;
+    int wayMatrix[8];
+    int screenMatrix[8];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int ownScaleEnd;
 
-    local_54d = (S_004E1349_m54 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10a = 0x1000;
-    local_Cj = 0x1000;
-    local_8h = 0x1000;
-    memset((char *)(int)&local_4i, 0, 4);
-    func_005D2B8F((P_00A76A1C *)((int)local_54d + 12), (S_005D2B8F_C *)(int)local_50a);
-    func_00662598((P_009E5084 *)D_00826A10, (S_005D2B8F_C *)(int)local_7Cm);
-    func_00661AF5((S_005D2B8F_C *)(int)local_50a, (S_005D2B8F_C *)(int)local_7Cm, (S_00663133_8 *)(int)local_7Cm);
-    func_00662E50((S_005D2B8F_C *)(int)local_7Cm, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_6Cj + 2) = local_54d->f04;
-    *(int *)((char *)local_6Cj + 6) = local_54d->f06;
-    *(int *)((char *)local_64e + 2) = local_54d->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_7Cm, (S_00660E0B_8 *)(int)local_30p);
-    func_00663133((S_00663133_8 *)(int)local_30p);
-    func_006631C7((S_00660E0B_8 *)(int)local_30p);
-    func_00662E1F(0, 0, 0);
-    D_00826A1C = 128;
-    D_00826A1C |= local_54d->f02 ? 8 : 0;
-    D_00826A22 = local_54d->f02 * 768;
-    D_00826A18 = func_00688905(D_00826A28[local_54d->f16 + (local_54d->f02 ? 0 : 2)], D_00B36664);
-    D_00B3665C = func_005D1B14((S_005D1B14_8 *)&D_00826A18, D_00BD27D8 + 112, 12, D_00B3665C);
-    if (D_00DB2454) {
+    ownTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    scale = 0x1000;
+    scaleY = 0x1000;
+    curScaleZ = 0x1000;
+    memset(&ownScaleEnd, 0, 4);
+    BuildDirectionMatrix((PsxMatrix *)((int)ownTask + 12), (PsxMatrix *)wayMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)armShotAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)wayMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scale);
+    *(int *)((char *)myShift + 2) = ownTask->x;
+    *(int *)((char *)myShift + 6) = ownTask->y;
+    *(int *)((char *)matrixShiftZ + 2) = ownTask->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    armShotFlags = 128;
+    armShotFlags |= ownTask->frame ? 8 : 0;
+    armShotFade = ownTask->frame * 768;
+    armShotModel = GetDrawingOfSet(armShotModels[ownTask->stepC + (ownTask->frame ? 0 : 2)], armShotSet);
+    armShotPacketPointer = DrawEffectModel((ModelDrawRequest *)&armShotModel, battleOrderingTable + 112, 12, armShotPacketPointer);
+    if (battlePaused) {
     } else {
-        local_54d->f02++;
-        if (local_54d->f02 == 4) {
-            local_54d->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 4) {
+            ownTask->state = 0xffff;
         }
     }
 }

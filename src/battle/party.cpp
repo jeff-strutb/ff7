@@ -1,509 +1,599 @@
 #include "game.h"
 
-/* @draft 0x005CACE0 ff7 func_005CACE0 */
-void func_005CACE0(s16 arg0, u16 arg1)
+/* WHAT IT DOES: Gives the AP won in a battle to the materia a party member wears.
+ * HOW: Goes through the eight places of the weapon and then the eight of the armour. The growth
+ *      of the weapon or armour decides whether the AP count not at all, once, twice or three
+ *      times. An empty place, materia 44 for enemy skills and materia that is mastered already
+ *      are left out. Materia that reaches a new level is noted for the message after the
+ *      battle. On the last level it becomes mastered, and a new one of its kind is born.
+ * Entry: the place in the party, the AP.
+ * Exit: nothing; the materia, the list of raised materia and the stock are changed. */
+/* @implements 0x005CACE0 ff7 AddMateriaAp */
+void AddMateriaAp(s16 member, u16 gainedAp)
 {
-    S_006BB61B_mC *local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    u8 local_14c;
-    int *local_10a;
-    int unused_Cb;
-    int local_8i[2];
+    ArmorRecord *armorRecord;
+    int levelBefore;
+    int i;
+    int theNewLevel;
+    u8 materiaId;
+    int *materiaWordUsed;
+    int unused;
+    int theAp[2];
 
-    D_00BF7FC4 = 0;
-    D_00BF8060[arg0] = 0;
-    if (D_00DB1818[arg0] == 255) {
+    materiaInfoOnly = 0;
+    raisedMateria[member] = 0;
+    if (partyMembers[member] == 255) {
     } else {
-        D_00BF7F60 = func_006C1B4E(arg0);
-        local_10a = (int *)(D_0090AFE8[D_00DB1818[arg0]] * 132 + (int)&D_00DB1374[0].f40);
-        for (local_1Cj = 0; local_1Cj < 8; local_1Cj++) {
-            local_20i = func_005CB063(*local_10a, (int *)(int)local_8i, (u8 *)(int)&local_14c);
-            if (local_14c != 255 && (local_14c != 44 && local_8i[0] != 0xffffff)) {
-                switch (D_00BF7F60->f40E) {
+        workStats = GetMemberBattleRecord(member);
+        materiaWordUsed = (int *)(characterRecordNumbers[partyMembers[member]] * 132 + (int)&characterRecords[0].weaponMateria);
+        for (i = 0; i < 8; i++) {
+            levelBefore = SplitMateriaWord(*materiaWordUsed, theAp, &materiaId);
+            if (materiaId != 255 && (materiaId != 44 && theAp[0] != 0xffffff)) {
+                switch (workStats->weaponMateriaGrowth) {
                 case 0:
                     break;
                 default:
-                    local_8i[0] += arg1;
+                    theAp[0] += gainedAp;
                     break;
                 case 2:
-                    local_8i[0] += arg1 * 2;
+                    theAp[0] += gainedAp * 2;
                     break;
                 case 3:
-                    local_8i[0] += arg1 * 3;
+                    theAp[0] += gainedAp * 3;
                 }
-                *local_10a = (local_8i[0] & 0xffffff) * 256 | local_14c;
-                local_18e = func_005CB063(*local_10a, (int *)(int)local_8i, (u8 *)(int)&local_14c);
-                if (local_20i < local_18e) {
-                    D_00BF8060[arg0] |= 1 << local_1Cj;
-                    if (local_18e == D_00BF7F20) {
-                        func_006C233F(local_14c);
-                        *local_10a = local_14c | ~0xff;
+                *materiaWordUsed = (theAp[0] & 0xffffff) * 256 | materiaId;
+                theNewLevel = SplitMateriaWord(*materiaWordUsed, theAp, &materiaId);
+                if (levelBefore < theNewLevel) {
+                    raisedMateria[member] |= 1 << i;
+                    if (theNewLevel == materiaLevelCount) {
+                        AddNewMateria(materiaId);
+                        *materiaWordUsed = materiaId | ~0xff;
                     }
                 }
             }
-            local_10a++;
+            materiaWordUsed++;
         }
-        local_24k = func_006C1B2E(D_00DB1374[D_0090AFE8[D_00DB1818[arg0]]].f1D);
-        local_10a = (int *)(D_0090AFE8[D_00DB1818[arg0]] * 132 + (int)&D_00DB1374[0].f60);
-        for (local_1Cj = 0; local_1Cj < 8; local_1Cj++) {
-            local_20i = func_005CB063(*local_10a, (int *)(int)local_8i, (u8 *)(int)&local_14c);
-            if (local_14c != 255 && (local_14c != 44 && local_8i[0] != 0xffffff)) {
-                switch (local_24k->f11) {
+        armorRecord = GetArmorRecord(characterRecords[characterRecordNumbers[partyMembers[member]]].armor);
+        materiaWordUsed = (int *)(characterRecordNumbers[partyMembers[member]] * 132 + (int)&characterRecords[0].armorMateria);
+        for (i = 0; i < 8; i++) {
+            levelBefore = SplitMateriaWord(*materiaWordUsed, theAp, &materiaId);
+            if (materiaId != 255 && (materiaId != 44 && theAp[0] != 0xffffff)) {
+                switch (armorRecord->materiaGrowth) {
                 case 0:
                     break;
                 default:
-                    local_8i[0] += arg1;
+                    theAp[0] += gainedAp;
                     break;
                 case 2:
-                    local_8i[0] += arg1 * 2;
+                    theAp[0] += gainedAp * 2;
                     break;
                 case 3:
-                    local_8i[0] += arg1 * 3;
+                    theAp[0] += gainedAp * 3;
                 }
-                *local_10a = (local_8i[0] & 0xffffff) * 256 | local_14c;
-                local_18e = func_005CB063(*local_10a, (int *)(int)local_8i, (u8 *)(int)&local_14c);
-                if (local_20i < local_18e) {
-                    D_00BF8060[arg0] |= 1 << local_1Cj + 8;
-                    if (local_18e == D_00BF7F20) {
-                        func_006C233F(local_14c);
-                        *local_10a = local_14c | ~0xff;
+                *materiaWordUsed = (theAp[0] & 0xffffff) * 256 | materiaId;
+                theNewLevel = SplitMateriaWord(*materiaWordUsed, theAp, &materiaId);
+                if (levelBefore < theNewLevel) {
+                    raisedMateria[member] |= 1 << i + 8;
+                    if (theNewLevel == materiaLevelCount) {
+                        AddNewMateria(materiaId);
+                        *materiaWordUsed = materiaId | ~0xff;
                     }
                 }
             }
-            local_10a++;
+            materiaWordUsed++;
         }
     }
 }
 
-/* @draft 0x005CB063 ff7 func_005CB063 */
-int func_005CB063(int arg0, int *arg1, u8 *arg2)
+/* WHAT IT DOES: Splits the word of a materia into its number and its AP and gives its level.
+ * HOW: The low byte is the number, the upper three bytes are the AP.
+ * Entry: the word, where to put the AP, where to put the number.
+ * Exit: the level, from 1. */
+/* @implements 0x005CB063 ff7 SplitMateriaWord */
+int SplitMateriaWord(int materiaWord, int *apOut, u8 *idOut)
 {
-    *arg2 = arg0 & 0xff;
-    *arg1 = (u32)(arg0 & ~0xff) >> 8;
-    return func_005CE235(*arg2, *arg1);
+    *idOut = materiaWord & 0xff;
+    *apOut = (u32)(materiaWord & ~0xff) >> 8;
+    return GetMateriaLevel(*idOut, *apOut);
 }
 
-/* @draft 0x005CB097 ff7 func_005CB097 */
-void func_005CB097(void)
+/* WHAT IT DOES: Adds up the bonuses of the three party members that count for the whole party.
+ * HOW: Money, encounters and the chance of a first strike start from 16, chocobos from 0. The
+ *      rate that draws enemies is lowered by the rate that keeps them away, but not below 2.
+ *      The first three rates end at 32, and the first strike at 85. Its bit 0x80 means that
+ *      attacks from behind are kept off. Someone who can breathe under water sets a flag for
+ *      the field.
+ * Entry: nothing.
+ * Exit: nothing; the rates of the party are set. */
+/* @implements 0x005CB097 ff7 UpdatePartyWideBonuses */
+void UpdatePartyWideBonuses(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int theAwaySum;
+    int member;
+    int lureSum;
 
-    local_4i = 0;
-    local_Cb = 0;
-    D_00DAE0C0 = 16;
-    D_00DAE0C1 = 16;
-    D_00DAE0C2 = 0;
-    D_00DAE0C3 = 16;
-    D_00DB1F3E = D_00DB1F3E & ~0x80;
-    for (local_8 = 0; local_8 < 3; local_8++) {
-        if (D_00DB1818[local_8] == 255) {
+    lureSum = 0;
+    theAwaySum = 0;
+    gilRate = 16;
+    encounterRate = 16;
+    chocoboRate = 0;
+    preemptiveRate = 16;
+    partyFieldFlags = partyFieldFlags & ~0x80;
+    for (member = 0; member < 3; member++) {
+        if (partyMembers[member] == 255) {
             continue;
         }
-        D_00BF7F60 = func_006C1B4E(local_8);
-        D_00DAE0C0 += D_00BF7F60->f43C;
-        local_4i += D_00BF7F60->f43D;
-        local_Cb += D_00BF7F60->f437;
-        D_00DAE0C2 += D_00BF7F60->f43E;
-        D_00DAE0C3 += D_00BF7F60->f43F;
-        if (D_00BF7F60->f23 & 1) {
-            D_00DB1F3E = D_00DB1F3E | 0x80;
+        workStats = GetMemberBattleRecord(member);
+        gilRate += workStats->gilBonus;
+        lureSum += workStats->enemyLureRate;
+        theAwaySum += workStats->enemyAwayRate;
+        chocoboRate += workStats->chocoboBonus;
+        preemptiveRate += workStats->preemptiveBonus;
+        if (workStats->bonusFlags & 1) {
+            partyFieldFlags = partyFieldFlags | 0x80;
         }
     }
-    if (local_4i + 16 < local_Cb) {
-        D_00DAE0C1 = 2;
+    if (lureSum + 16 < theAwaySum) {
+        encounterRate = 2;
     } else {
-        D_00DAE0C1 = local_4i + 16 - local_Cb;
+        encounterRate = lureSum + 16 - theAwaySum;
     }
-    if (D_00DAE0C0 > 32) {
-        D_00DAE0C0 = 32;
+    if (gilRate > 32) {
+        gilRate = 32;
     }
-    if (D_00DAE0C1 > 32) {
-        D_00DAE0C1 = 32;
+    if (encounterRate > 32) {
+        encounterRate = 32;
     }
-    if (D_00DAE0C2 > 32) {
-        D_00DAE0C2 = 32;
+    if (chocoboRate > 32) {
+        chocoboRate = 32;
     }
-    if (D_00DAE0C3 > 85) {
-        D_00DAE0C3 = 85;
+    if (preemptiveRate > 85) {
+        preemptiveRate = 85;
     }
-    if (D_00BF8000) {
-        D_00DAE0C3 |= 0x80;
+    if (backAttackGuard) {
+        preemptiveRate |= 0x80;
     }
 }
 
-/* @draft 0x005CB23C ff7 func_005CB23C */
-void func_005CB23C(s8 arg0)
+/* WHAT IT DOES: Works out all battle values of a party member from its own values, its
+ *      equipment and its materia.
+ * HOW: Clears the working lists, applies each of the sixteen materia, and then the four pairs
+ *      of slots of the weapon and of the armour. After that it writes the spells, the commands
+ *      and the summons, applies the percentages, and adds strength, vitality, magic and spirit
+ *      to the four values of the equipment, which stay between 0 and 255. The materia that
+ *      makes everything hit all targets comes last. MP costs are raised by a tenth for each
+ *      level of the materia for stronger magic, plus 1. A flag changes the most HP and MP
+ *      round. Both are at least 10, and the present values are lowered when they are too high.
+ * Entry: the place in the party.
+ * Exit: nothing; the battle values and the record of the character are changed. */
+/* @implements 0x005CB23C ff7 UpdateCharacterStats */
+void UpdateCharacterStats(s8 member)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    u8 local_14b;
-    int *local_10;
-    u8 local_Ci;
-    u8 *local_8h;
-    u8 *local_4i;
+    int rightMateria;
+    int firstMateria;
+    int cost;
+    int i;
+    u8 secondSlotHeld;
+    int *nextMateria;
+    u8 leftSlot;
+    u8 *slotKind;
+    u8 *oneArmorSlots;
 
-    if (D_00DB1818[arg0] == 255) {
+    if (partyMembers[member] == 255) {
     } else {
-        local_4i = func_006C1AA2(arg0);
-        D_00BF7F60 = func_006C1B4E(arg0);
-        func_005CF1F2(arg0, D_00BF7F60);
-        D_00BF7FC4 = 0;
-        local_10 = (int *)(D_0090AFE8[D_00DB1818[arg0]] * 132 + (int)&D_00DB1374[0].f40);
-        for (local_18e = 0; local_18e < 8; local_18e++) {
-            D_00BF7F80[local_18e] = *local_10;
-            local_10++;
+        oneArmorSlots = GetArmorSlots(member);
+        workStats = GetMemberBattleRecord(member);
+        ResetStatWork(member, workStats);
+        materiaInfoOnly = 0;
+        nextMateria = (int *)(characterRecordNumbers[partyMembers[member]] * 132 + (int)&characterRecords[0].weaponMateria);
+        for (i = 0; i < 8; i++) {
+            wornMateriaList[i] = *nextMateria;
+            nextMateria++;
         }
-        local_10 = (int *)(D_0090AFE8[D_00DB1818[arg0]] * 132 + (int)&D_00DB1374[0].f60);
-        for (local_18e = 8; local_18e < 16; local_18e++) {
-            D_00BF7F80[local_18e] = *local_10;
-            local_10++;
+        nextMateria = (int *)(characterRecordNumbers[partyMembers[member]] * 132 + (int)&characterRecords[0].armorMateria);
+        for (i = 8; i < 16; i++) {
+            wornMateriaList[i] = *nextMateria;
+            nextMateria++;
         }
-        for (local_18e = 0; local_18e < 16; local_18e++) {
-            func_005CCFE8(D_00BF7F80[local_18e]);
+        for (i = 0; i < 16; i++) {
+            ApplyMateria(wornMateriaList[i]);
         }
-        local_8h = local_4i;
-        local_10 = &D_00BF7F80[0];
-        for (local_18e = 0; local_18e < 4; local_18e++) {
-            local_20i = *local_10;
-            local_10++;
-            local_24k = *local_10;
-            local_10++;
-            func_005CB846(*(u8 *)((char *)D_00BF7F60 + local_18e * 2 + 0x424), *(u8 *)((char *)D_00BF7F60 + local_18e * 2 + 0x425), local_20i, local_24k, 0, 0, 0);
+        slotKind = oneArmorSlots;
+        nextMateria = &wornMateriaList[0];
+        for (i = 0; i < 4; i++) {
+            firstMateria = *nextMateria;
+            nextMateria++;
+            rightMateria = *nextMateria;
+            nextMateria++;
+            ApplySlotPair(*(u8 *)((char *)workStats + i * 2 + 0x424), *(u8 *)((char *)workStats + i * 2 + 0x425), firstMateria, rightMateria, 0, 0, 0);
         }
-        local_10 = (int *)D_00BF7FA0;
-        for (local_18e = 0; local_18e < 4; local_18e++) {
-            local_20i = *local_10;
-            local_10++;
-            local_24k = *local_10;
-            local_10++;
-            local_Ci = *local_8h;
-            local_8h++;
-            local_14b = *local_8h;
-            local_8h++;
-            func_005CB846(local_Ci, local_14b, local_20i, local_24k, 0, 0, 1);
+        nextMateria = (int *)wornArmorMateria;
+        for (i = 0; i < 4; i++) {
+            firstMateria = *nextMateria;
+            nextMateria++;
+            rightMateria = *nextMateria;
+            nextMateria++;
+            leftSlot = *slotKind;
+            slotKind++;
+            secondSlotHeld = *slotKind;
+            slotKind++;
+            ApplySlotPair(leftSlot, secondSlotHeld, firstMateria, rightMateria, 0, 0, 1);
         }
-        func_005CF06C();
-        func_005CECC3();
-        func_005CE9C8();
-        func_005CE487();
-        D_00BF7F38 = D_00BF7F60->f02 + D_00BF7F38;
-        D_00BF7F3A = D_00BF7F60->f03 + D_00BF7F3A;
-        D_00BF7F3C = D_00BF7F60->f04 + D_00BF7F3C;
-        D_00BF7F3E = D_00BF7F60->f05 + D_00BF7F3E;
-        if (D_00BF7F38 > 255) {
-            D_00BF7F38 = 255;
+        WriteSpellList();
+        WriteCommandMenu();
+        WriteSummonUses();
+        ApplyPercentBonuses();
+        workAttack = workStats->strength + workAttack;
+        workDefense = workStats->vitality + workDefense;
+        workMagicAttack = workStats->magic + workMagicAttack;
+        workMagicDefense = workStats->spirit + workMagicDefense;
+        if (workAttack > 255) {
+            workAttack = 255;
         }
-        if (D_00BF7F3A > 255) {
-            D_00BF7F3A = 255;
+        if (workDefense > 255) {
+            workDefense = 255;
         }
-        if (D_00BF7F3C > 255) {
-            D_00BF7F3C = 255;
+        if (workMagicAttack > 255) {
+            workMagicAttack = 255;
         }
-        if (D_00BF7F3E > 255) {
-            D_00BF7F3E = 255;
+        if (workMagicDefense > 255) {
+            workMagicDefense = 255;
         }
-        if (D_00BF7F38 < 0) {
-            D_00BF7F38 = 0;
+        if (workAttack < 0) {
+            workAttack = 0;
         }
-        if (D_00BF7F3A < 0) {
-            D_00BF7F3A = 0;
+        if (workDefense < 0) {
+            workDefense = 0;
         }
-        if (D_00BF7F3C < 0) {
-            D_00BF7F3C = 0;
+        if (workMagicAttack < 0) {
+            workMagicAttack = 0;
         }
-        if (D_00BF7F3E < 0) {
-            D_00BF7F3E = 0;
+        if (workMagicDefense < 0) {
+            workMagicDefense = 0;
         }
-        D_00BF7F60->f08 = D_00BF7F38;
-        D_00BF7F60->f0A = D_00BF7F3A;
-        D_00BF7F60->f0C = D_00BF7F3C;
-        D_00BF7F60->f0E = D_00BF7F3E;
-        func_005CE395();
-        for (local_18e = 0; local_18e < 16; local_18e++) {
-            func_005CCE73(D_00BF7F80[local_18e]);
+        workStats->attack = workAttack;
+        workStats->defense = workDefense;
+        workStats->magicAttack = workMagicAttack;
+        workStats->magicDefense = workMagicDefense;
+        StorePartyRates();
+        for (i = 0; i < 16; i++) {
+            ApplyMegaAllMateria(wornMateriaList[i]);
         }
-        func_005DD670(arg0);
-        for (local_18e = 0; local_18e < 72; local_18e++) {
-            if (*(u8 *)((char *)D_00BF7F60 + local_18e * 8 + 271) & 0xe0) {
-                local_1Cj = *(u8 *)((char *)D_00BF7F60 + local_18e * 8 + 265) + *(u8 *)((char *)D_00BF7F60 + local_18e * 8 + 265) * ((*(u8 *)((char *)D_00BF7F60 + local_18e * 8 + 271) & 0xe0) >> 5) / 10 + 1;
-                if (local_1Cj > 255) {
-                    local_1Cj = 255;
+        ArrangeMagicMenu(member);
+        for (i = 0; i < 72; i++) {
+            if (*(u8 *)((char *)workStats + i * 8 + 271) & 0xe0) {
+                cost = *(u8 *)((char *)workStats + i * 8 + 265) + *(u8 *)((char *)workStats + i * 8 + 265) * ((*(u8 *)((char *)workStats + i * 8 + 271) & 0xe0) >> 5) / 10 + 1;
+                if (cost > 255) {
+                    cost = 255;
                 }
-                *(u8 *)((char *)D_00BF7F60 + local_18e * 8 + 265) = local_1Cj;
+                *(u8 *)((char *)workStats + i * 8 + 265) = cost;
             }
         }
-        if (D_00BF7F60->f23 & 8) {
-            local_18e = D_00BF7F60->f12;
-            D_00BF7F60->f12 = D_00BF7F60->f16;
-            D_00BF7F60->f16 = local_18e;
+        if (workStats->bonusFlags & 8) {
+            i = workStats->maxHp;
+            workStats->maxHp = workStats->maxMp;
+            workStats->maxMp = i;
         }
-        if (D_00BF7F60->f12 < 10) {
-            D_00BF7F60->f12 = 10;
+        if (workStats->maxHp < 10) {
+            workStats->maxHp = 10;
         }
-        if (D_00BF7F60->f16 < 10) {
-            D_00BF7F60->f16 = 10;
+        if (workStats->maxMp < 10) {
+            workStats->maxMp = 10;
         }
-        if (D_00BF7F60->f12 < D_00BF7F60->f10) {
-            D_00BF7F60->f10 = D_00BF7F60->f12;
-            D_00DB1374[D_0090AFE8[D_00DB1818[arg0]]].f2C = D_00BF7F60->f10;
+        if (workStats->maxHp < workStats->hp) {
+            workStats->hp = workStats->maxHp;
+            characterRecords[characterRecordNumbers[partyMembers[member]]].hp = workStats->hp;
         }
-        if (D_00BF7F60->f16 < D_00BF7F60->f14) {
-            D_00BF7F60->f14 = D_00BF7F60->f16;
-            D_00DB1374[D_0090AFE8[D_00DB1818[arg0]]].f30 = D_00BF7F60->f14;
+        if (workStats->maxMp < workStats->mp) {
+            workStats->mp = workStats->maxMp;
+            characterRecords[characterRecordNumbers[partyMembers[member]]].mp = workStats->mp;
         }
-        D_00DB1374[D_0090AFE8[D_00DB1818[arg0]]].f38 = D_00BF7F60->f12;
-        D_00DB1374[D_0090AFE8[D_00DB1818[arg0]]].f3A = D_00BF7F60->f16;
+        characterRecords[characterRecordNumbers[partyMembers[member]]].maxHp = workStats->maxHp;
+        characterRecords[characterRecordNumbers[partyMembers[member]]].maxMp = workStats->maxMp;
     }
 }
 
-/* @draft 0x005CB846 ff7 func_005CB846 */
-void func_005CB846(u8 arg0, u8 arg1, int arg2, int arg3, u8 arg4, u8 arg5, u8 arg6)
+/* WHAT IT DOES: Applies two materia when their slots are linked.
+ * HOW: The kinds 2 and 3 are the left and right half of a link, and so are 6 and 7.
+ * Entry: the kinds of both slots, the materia in both, two values handed on that are always 0,
+ *        0 for the weapon and 1 for the armour.
+ * Exit: nothing; the battle values are changed. */
+/* @implements 0x005CB846 ff7 ApplySlotPair */
+void ApplySlotPair(u8 firstSlot, u8 secondSlot, int firstMateria, int secondMateria, u8 firstExtra, u8 secondExtra, u8 inArmor)
 {
-    if (arg0 == 2 && arg1 == 3) {
-        func_005CB8BA(arg2, arg3, arg4, arg5, arg6);
+    if (firstSlot == 2 && secondSlot == 3) {
+        ApplyLinkedMateria(firstMateria, secondMateria, firstExtra, secondExtra, inArmor);
     }
-    if (arg0 == 6 && arg1 == 7) {
-        func_005CB8BA(arg2, arg3, arg4, arg5, arg6);
+    if (firstSlot == 6 && secondSlot == 7) {
+        ApplyLinkedMateria(firstMateria, secondMateria, firstExtra, secondExtra, inArmor);
     }
 }
 
-/* @draft 0x005CB8BA ff7 func_005CB8BA */
-void func_005CB8BA(int arg0, int arg1, u8 arg2, u8 arg3, u8 arg4)
+/* WHAT IT DOES: Finds out which of two linked materia supports the other and applies it.
+ * HOW: Exactly one of them must be of kind 5, the support materia. Nothing happens when a slot
+ *      is empty.
+ * Entry: both materia, two values handed on that are always 0, 0 for the weapon and 1 for the
+ *        armour.
+ * Exit: nothing; the battle values are changed. */
+/* @implements 0x005CB8BA ff7 ApplyLinkedMateria */
+void ApplyLinkedMateria(int firstMateria, int secondMateria, u8 firstExtra, u8 secondExtra, u8 inArmor)
 {
-    u8 local_8i[8];
+    u8 pairBytes[8];
 
-    local_8i[0] = arg0 & 0xff;
-    local_8i[4] = D_00DAF546[local_8i[0]].f0F & 0xf;
-    local_8i[1] = arg1 & 0xff;
-    local_8i[5] = D_00DAF546[local_8i[1]].f0F & 0xf;
-    if (local_8i[0] == 255) {
-    } else if (local_8i[1] == 255) {
-    } else if (local_8i[4] != 5 && local_8i[5] != 5) {
-    } else if (local_8i[4] == 5 && local_8i[5] == 5) {
-    } else if (local_8i[4] == 5) {
-        func_005CB9AF(arg0, arg1, arg3, arg4);
+    pairBytes[0] = firstMateria & 0xff;
+    pairBytes[4] = materiaRecords[pairBytes[0]].materiaType & 0xf;
+    pairBytes[1] = secondMateria & 0xff;
+    pairBytes[5] = materiaRecords[pairBytes[1]].materiaType & 0xf;
+    if (pairBytes[0] == 255) {
+    } else if (pairBytes[1] == 255) {
+    } else if (pairBytes[4] != 5 && pairBytes[5] != 5) {
+    } else if (pairBytes[4] == 5 && pairBytes[5] == 5) {
+    } else if (pairBytes[4] == 5) {
+        ApplySupportMateria(firstMateria, secondMateria, secondExtra, inArmor);
     } else {
-        func_005CB9AF(arg1, arg0, arg2, arg4);
+        ApplySupportMateria(secondMateria, firstMateria, firstExtra, inArmor);
     }
 }
 
-/* @draft 0x005CB9AF ff7 func_005CB9AF */
-void func_005CB9AF(int arg0, int arg1, u8 arg2, u8 arg3)
+/* WHAT IT DOES: Applies what a support materia does to the materia it is linked with.
+ * HOW: Copies the five attributes of the support materia, one for each level. Its first
+ *      attribute names the effect: 81 all targets, 84 a command as a counter, 85 magic as a
+ *      counter, 86 a first action at the start of the battle, 87 a last action at death, 88
+ *      stronger magic for more MP, 89 winning MP, 90 winning HP, 92 stealing as well, 93 an
+ *      added blow, 94 an element, 95 a status, 99 four uses in one turn.
+ * Entry: the support materia, the materia linked with it, a value that is not read, 0 for the
+ *        weapon and 1 for the armour.
+ * Exit: nothing; the battle values are changed. */
+/* @implements 0x005CB9AF ff7 ApplySupportMateria */
+void ApplySupportMateria(int supportMateria, int linkedMateria, u8 extra, u8 inArmor)
 {
-    u8 local_18i;
-    int local_14d;
-    int local_10c;
-    int unused_Ca[2];
-    u8 local_4i;
+    u8 id;
+    int ap;
+    int i;
+    int unused[2];
+    u8 level;
 
-    local_18i = arg0 & 0xff;
-    local_14d = (u32)(arg0 & ~0xff) >> 8;
-    *(int *)&local_4i = func_005CE235(arg0, local_14d);
-    for (local_10c = 0; local_10c < 5; local_10c++) {
-        D_00BF7F70[local_10c] = *(u8 *)((char *)D_00DAF546 + local_18i * 20 + local_10c + 17);
+    id = supportMateria & 0xff;
+    ap = (u32)(supportMateria & ~0xff) >> 8;
+    *(int *)&level = GetMateriaLevel(supportMateria, ap);
+    for (i = 0; i < 5; i++) {
+        supportAttributes[i] = *(u8 *)((char *)materiaRecords + id * 20 + i + 17);
     }
-    switch (D_00DAF546[local_18i].f10) {
+    switch (materiaRecords[id].firstAttribute) {
     case 99:
-        func_005CCA71(local_18i, local_4i, arg1);
+        AddQuadraUses(id, level, linkedMateria);
         break;
     case 81:
-        func_005CCCAD(local_18i, local_4i, arg1);
+        AddAllTargetUses(id, level, linkedMateria);
         break;
     case 89:
-        D_00BF7F7C = 1;
-        func_005CC6E3(arg1);
+        linkedBonusFlag = 1;
+        AddBonusFlagToLinked(linkedMateria);
         break;
     case 90:
-        D_00BF7F7C = 2;
-        func_005CC6E3(arg1);
+        linkedBonusFlag = 2;
+        AddBonusFlagToLinked(linkedMateria);
         break;
     case 88:
-        func_005CC399(local_4i, arg1);
+        RaiseTurboLevel(level, linkedMateria);
         break;
     case 93:
-        D_00BF7F7C = 8;
-        func_005CC6E3(arg1);
+        linkedBonusFlag = 8;
+        AddBonusFlagToLinked(linkedMateria);
         break;
     case 92:
-        D_00BF7F7C = 16;
-        func_005CC6E3(arg1);
+        linkedBonusFlag = 16;
+        AddBonusFlagToLinked(linkedMateria);
         break;
     case 87:
-        D_00BF8020 = 1;
-        func_005CBEBB(local_18i, local_4i, arg1);
+        linkedActionKind = 1;
+        LinkFirstOrLastAction(id, level, linkedMateria);
         break;
     case 86:
-        D_00BF8020 = 4;
-        func_005CBEBB(local_18i, local_4i, arg1);
+        linkedActionKind = 4;
+        LinkFirstOrLastAction(id, level, linkedMateria);
         break;
     case 85:
-        D_00BF8020 = 7;
-        func_005CBDF2(local_18i, local_4i, arg1);
+        linkedActionKind = 7;
+        LinkMagicCounter(id, level, linkedMateria);
         break;
     case 84:
-        D_00BF8020 = 8;
-        func_005CBD73(local_18i, local_4i, arg1);
+        linkedActionKind = 8;
+        LinkCommandCounter(id, level, linkedMateria);
         break;
     case 94:
-        func_005CBBEF(local_4i, arg1, arg3);
+        AddMateriaElement(level, linkedMateria, inArmor);
         break;
     case 95:
-        func_005CBCE5(local_4i, arg1, arg3);
+        AddMateriaStatuses(level, linkedMateria, inArmor);
     }
 }
 
-/* @draft 0x005CBBEF ff7 func_005CBBEF */
-void func_005CBBEF(u8 arg0, int arg1, s8 arg2)
+/* WHAT IT DOES: Gives the element of a linked materia to the attack or to the defence.
+ * HOW: In the weapon the element is added to the attack. In the armour level 1 halves the
+ *      damage of the element, level 2 stops it and level 3 and above turn it into healing. An
+ *      element number from 32 on means that the materia has none.
+ * Entry: the level, the linked materia, 0 for the weapon and 1 for the armour.
+ * Exit: nothing; the element masks are changed. */
+/* @implements 0x005CBBEF ff7 AddMateriaElement */
+void AddMateriaElement(u8 level, int linkedMateria, s8 inArmor)
 {
-    u8 local_Cb;
-    s16 local_8;
-    int unused_4m;
+    u8 myLinkedId;
+    s16 elementBit;
+    int unused;
 
-    local_Cb = arg1 & 0xff;
-    if (D_00DAF546[local_Cb].f0E >= 32) {
+    myLinkedId = linkedMateria & 0xff;
+    if (materiaRecords[myLinkedId].element >= 32) {
     } else {
-        local_8 = D_008F5018[D_00DAF546[local_Cb].f0E];
-        if (!arg2) {
-            D_00BF7F60->f3C |= local_8;
+        elementBit = elementBits[materiaRecords[myLinkedId].element];
+        if (!inArmor) {
+            workStats->attackElements |= elementBit;
         } else {
-            switch (arg0) {
+            switch (level) {
             case 1:
-                D_00BF7F60->f3E |= local_8;
+                workStats->halvedElements |= elementBit;
                 break;
             case 2:
-                D_00BF7F60->f40 |= local_8;
+                workStats->nullifiedElements |= elementBit;
                 break;
             case 3:
-                D_00BF7F60->f42 |= local_8;
+                workStats->absorbedElements |= elementBit;
                 break;
             default:
-                D_00BF7F60->f42 |= local_8;
+                workStats->absorbedElements |= elementBit;
             }
         }
     }
 }
 
-/* @draft 0x005CBCE5 ff7 func_005CBCE5 */
-void func_005CBCE5(u8 arg0, int arg1, s8 arg2)
+/* WHAT IT DOES: Gives the statuses of a linked materia to the attack or to the defence.
+ * HOW: Puts the mask together from three bytes of the materia record. The level is not read.
+ * Entry: the level, the linked materia, 0 for the weapon and 1 for the armour.
+ * Exit: nothing; the status masks are changed. */
+/* @implements 0x005CBCE5 ff7 AddMateriaStatuses */
+void AddMateriaStatuses(u8 level, int linkedMateria, s8 inArmor)
 {
-    u8 local_8a;
-    int local_4i;
+    u8 linkedId;
+    int statuses;
 
-    local_8a = arg1 & 0xff;
-    local_4i = D_00DAF546[local_8a].f0B + D_00DAF546[local_8a].f0C * 256 + (D_00DAF546[local_8a].f0D << 16);
-    if (!arg2) {
-        D_00BF7F60->f44 |= local_4i;
+    linkedId = linkedMateria & 0xff;
+    statuses = materiaRecords[linkedId].statusesLow + materiaRecords[linkedId].statusesMiddle * 256 + (materiaRecords[linkedId].statusesHigh << 16);
+    if (!inArmor) {
+        workStats->attackStatuses |= statuses;
     } else {
-        D_00BF7F60->f48 |= local_4i;
+        workStats->resistedStatuses |= statuses;
     }
 }
 
-/* @draft 0x005CBD73 ff7 func_005CBD73 */
-void func_005CBD73(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Notes the command of a linked materia as a counter.
+ * HOW: Only works for command materia and for the one with all commands, which gets the action
+ *      253.
+ * Entry: the support materia, which is not read, its level, the linked materia.
+ * Exit: nothing; the list of linked actions is changed. */
+/* @implements 0x005CBD73 ff7 LinkCommandCounter */
+void LinkCommandCounter(u8 supportId, u8 supportLevel, int linkedMateria)
 {
-    u8 local_Cb;
-    u8 local_8;
-    int local_4i;
+    u8 myLinkedId;
+    u8 materiaKind;
+    int linkedAp;
 
-    local_Cb = arg2 & 0xff;
-    local_4i = (u32)(arg2 & ~0xff) >> 8;
-    local_8 = D_00DAF546[local_Cb].f0F & 0xf;
-    D_00BF7F68 = 0;
-    switch (local_8) {
+    myLinkedId = linkedMateria & 0xff;
+    linkedAp = (u32)(linkedMateria & ~0xff) >> 8;
+    materiaKind = materiaRecords[myLinkedId].materiaType & 0xf;
+    linkedCommandOffset = 0;
+    switch (materiaKind) {
     case 6:
-        func_005CC044(arg1, local_Cb, local_4i);
+        AddLinkedCommand(supportLevel, myLinkedId, linkedAp);
         break;
     case 8:
-        func_005CBFCF(arg1, 253);
+        AddLinkedMasterAction(supportLevel, 253);
     }
 }
 
-/* @draft 0x005CBDF2 ff7 func_005CBDF2 */
-void func_005CBDF2(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Notes the spell or summon of a linked materia as a counter.
+ * HOW: Only works for magic and summon materia. The ones with all spells and with all summons
+ *      get the actions 254 and 255.
+ * Entry: the support materia, which is not read, its level, the linked materia.
+ * Exit: nothing; the list of linked actions is changed. */
+/* @implements 0x005CBDF2 ff7 LinkMagicCounter */
+void LinkMagicCounter(u8 supportId, u8 supportLevel, int linkedMateria)
 {
-    u8 local_Cb;
-    u8 local_8;
-    int local_4i;
+    u8 myLinkedId;
+    u8 materiaKind;
+    int linkedAp;
 
-    local_Cb = arg2 & 0xff;
-    local_4i = (u32)(arg2 & ~0xff) >> 8;
-    local_8 = D_00DAF546[local_Cb].f0F & 0xf;
-    D_00BF7F68 = 0;
-    switch (local_8) {
+    myLinkedId = linkedMateria & 0xff;
+    linkedAp = (u32)(linkedMateria & ~0xff) >> 8;
+    materiaKind = materiaRecords[myLinkedId].materiaType & 0xf;
+    linkedCommandOffset = 0;
+    switch (materiaKind) {
     case 9:
-        func_005CC218(arg1, local_Cb, local_4i);
+        AddLinkedMagic(supportLevel, myLinkedId, linkedAp);
         break;
     case 10:
-        func_005CBFCF(arg1, 254);
+        AddLinkedMasterAction(supportLevel, 254);
         break;
     case 11:
-        func_005CC2FE(arg1, local_Cb, local_4i);
+        AddLinkedSummon(supportLevel, myLinkedId, linkedAp);
         break;
     case 12:
-        func_005CBFCF(arg1, 255);
+        AddLinkedMasterAction(supportLevel, 255);
     }
 }
 
-/* @draft 0x005CBEBB ff7 func_005CBEBB */
-void func_005CBEBB(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Notes the action of a linked materia for the start of the battle or for the
+ *      death of its owner.
+ * HOW: Works for command, magic and summon materia. A command gets a kind one higher than a
+ *      spell. The materia with all commands, spells or summons get the actions 253, 254 and
+ *      255.
+ * Entry: the support materia, which is not read, its level, the linked materia.
+ * Exit: nothing; the list of linked actions is changed. */
+/* @implements 0x005CBEBB ff7 LinkFirstOrLastAction */
+void LinkFirstOrLastAction(u8 supportId, u8 supportLevel, int linkedMateria)
 {
-    u8 local_Cb;
-    u8 local_8;
-    int local_4i;
+    u8 myLinkedId;
+    u8 materiaKind;
+    int linkedAp;
 
-    local_Cb = arg2 & 0xff;
-    local_4i = (u32)(arg2 & ~0xff) >> 8;
-    local_8 = D_00DAF546[local_Cb].f0F & 0xf;
-    D_00BF7F68 = 0;
-    switch (local_8) {
+    myLinkedId = linkedMateria & 0xff;
+    linkedAp = (u32)(linkedMateria & ~0xff) >> 8;
+    materiaKind = materiaRecords[myLinkedId].materiaType & 0xf;
+    linkedCommandOffset = 0;
+    switch (materiaKind) {
     case 6:
-        D_00BF7F68 = 1;
-        func_005CC044(arg1, local_Cb, local_4i);
+        linkedCommandOffset = 1;
+        AddLinkedCommand(supportLevel, myLinkedId, linkedAp);
         break;
     case 8:
-        D_00BF7F68 = 1;
-        func_005CBFCF(arg1, 253);
+        linkedCommandOffset = 1;
+        AddLinkedMasterAction(supportLevel, 253);
         break;
     case 9:
-        func_005CC218(arg1, local_Cb, local_4i);
+        AddLinkedMagic(supportLevel, myLinkedId, linkedAp);
         break;
     case 10:
-        func_005CBFCF(arg1, 254);
+        AddLinkedMasterAction(supportLevel, 254);
         break;
     case 11:
-        func_005CC2FE(arg1, local_Cb, local_4i);
+        AddLinkedSummon(supportLevel, myLinkedId, linkedAp);
         break;
     case 12:
-        func_005CBFCF(arg1, 255);
+        AddLinkedMasterAction(supportLevel, 255);
     }
 }
 
-/* @draft 0x005CBFCF ff7 func_005CBFCF */
-void func_005CBFCF(u8 arg0, u8 arg1)
+/* WHAT IT DOES: Adds an entry for a materia with all commands, spells or summons to the list of
+ *      linked actions.
+ * HOW: An entry holds the kind, the action and the attribute of the support materia for its
+ *      level. The list ends at eight entries.
+ * Entry: the level of the support materia, the action number 253 to 255.
+ * Exit: nothing; the list of linked actions is changed. */
+/* @implements 0x005CBFCF ff7 AddLinkedMasterAction */
+void AddLinkedMasterAction(u8 supportLevel, u8 actionId)
 {
-    if (D_00BF7F78 != 8) {
-        *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 36) = D_00BF8020 + D_00BF7F68;
-        *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 37) = arg1;
-        *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 38) = D_00BF7F6F[arg0];
-        D_00BF7F78++;
+    if (linkedActionCount != 8) {
+        *(u8 *)((char *)workStats + linkedActionCount * 3 + 36) = linkedActionKind + linkedCommandOffset;
+        *(u8 *)((char *)workStats + linkedActionCount * 3 + 37) = actionId;
+        *(u8 *)((char *)workStats + linkedActionCount * 3 + 38) = supportLevelValues[supportLevel];
+        linkedActionCount++;
     }
 }
 
-/* @draft 0x005CC044 ff7 func_005CC044 */
-void func_005CC044(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Adds the commands of a materia to the list of linked actions.
+ * HOW: The first attribute of the materia counts when it is one of the commands 5, 6 and 8 to
+ *      12, the second when it is 7 or 17. The command must be in the list of the member. The
+ *      list ends at eight entries.
+ * Entry: the level of the support materia, the command materia, its AP.
+ * Exit: nothing; the list of linked actions is changed. */
+/* @implements 0x005CC044 ff7 AddLinkedCommand */
+void AddLinkedCommand(u8 supportLevel, u8 materiaId, int ap)
 {
-    int unused_Cj;
-    int local_8;
-    int local_4i;
+    int unused;
+    int commandPlace;
+    int level;
 
-    local_4i = func_005CE235(arg1, arg2);
-    switch (D_00DAF546[arg1].f10) {
+    level = GetMateriaLevel(materiaId, ap);
+    switch (materiaRecords[materiaId].firstAttribute) {
     case 5:
     case 6:
     case 8:
@@ -511,1519 +601,1835 @@ void func_005CC044(u8 arg0, u8 arg1, int arg2)
     case 10:
     case 11:
     case 12:
-        local_8 = func_005CCDEB(D_00DAF546[arg1].f10);
-        if (local_8 != -1 && D_00BF7F78 != 8) {
-            *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 36) = D_00BF8020 + D_00BF7F68;
-            *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 37) = D_00DAF546[arg1].f10;
-            *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 38) = D_00BF7F6F[arg0];
-            D_00BF7F78++;
+        commandPlace = FindCollectedCommand(materiaRecords[materiaId].firstAttribute);
+        if (commandPlace != -1 && linkedActionCount != 8) {
+            *(u8 *)((char *)workStats + linkedActionCount * 3 + 36) = linkedActionKind + linkedCommandOffset;
+            *(u8 *)((char *)workStats + linkedActionCount * 3 + 37) = materiaRecords[materiaId].firstAttribute;
+            *(u8 *)((char *)workStats + linkedActionCount * 3 + 38) = supportLevelValues[supportLevel];
+            linkedActionCount++;
         }
     }
-    switch (D_00DAF546[arg1].f11) {
+    switch (materiaRecords[materiaId].secondAttribute) {
     case 7:
     case 17:
-        local_8 = func_005CCDEB(D_00DAF546[arg1].f11);
-        if (local_8 != -1 && D_00BF7F78 != 8) {
-            *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 36) = D_00BF8020 + D_00BF7F68;
-            *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 37) = D_00DAF546[arg1].f11;
-            *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 38) = D_00BF7F6F[arg0];
-            D_00BF7F78++;
+        commandPlace = FindCollectedCommand(materiaRecords[materiaId].secondAttribute);
+        if (commandPlace != -1 && linkedActionCount != 8) {
+            *(u8 *)((char *)workStats + linkedActionCount * 3 + 36) = linkedActionKind + linkedCommandOffset;
+            *(u8 *)((char *)workStats + linkedActionCount * 3 + 37) = materiaRecords[materiaId].secondAttribute;
+            *(u8 *)((char *)workStats + linkedActionCount * 3 + 38) = supportLevelValues[supportLevel];
+            linkedActionCount++;
         }
     }
 }
 
-/* @draft 0x005CC218 ff7 func_005CC218 */
-void func_005CC218(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Adds the best spell of a magic materia to the list of linked actions.
+ * HOW: Goes down from the present level to the first one that has a spell. The list ends at
+ *      eight entries.
+ * Entry: the level of the support materia, the magic materia, its AP.
+ * Exit: nothing; the list of linked actions is changed. */
+/* @implements 0x005CC218 ff7 AddLinkedMagic */
+void AddLinkedMagic(u8 supportLevel, u8 materiaId, int ap)
 {
-    int local_8a;
-    int local_4i;
+    int levelIndex;
+    int level;
 
-    local_4i = func_005CE235(arg1, arg2);
-    for (local_8a = local_4i; local_8a > 0; local_8a--) {
-        if (*(u8 *)((char *)D_00DAF546 + arg1 * 20 + local_8a + 15) != 255) {
-            if (D_00BF7F78 != 8) {
-                *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 36) = D_00BF8020 + D_00BF7F68;
-                *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 37) = *(u8 *)((char *)D_00DAF546 + arg1 * 20 + local_8a + 15);
-                *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 38) = D_00BF7F6F[arg0];
-                D_00BF7F78++;
+    level = GetMateriaLevel(materiaId, ap);
+    for (levelIndex = level; levelIndex > 0; levelIndex--) {
+        if (*(u8 *)((char *)materiaRecords + materiaId * 20 + levelIndex + 15) != 255) {
+            if (linkedActionCount != 8) {
+                *(u8 *)((char *)workStats + linkedActionCount * 3 + 36) = linkedActionKind + linkedCommandOffset;
+                *(u8 *)((char *)workStats + linkedActionCount * 3 + 37) = *(u8 *)((char *)materiaRecords + materiaId * 20 + levelIndex + 15);
+                *(u8 *)((char *)workStats + linkedActionCount * 3 + 38) = supportLevelValues[supportLevel];
+                linkedActionCount++;
             }
             break;
         }
     }
 }
 
-/* @draft 0x005CC2FE ff7 func_005CC2FE */
-void func_005CC2FE(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Adds the summon of a materia to the list of linked actions.
+ * HOW: The list ends at eight entries.
+ * Entry: the level of the support materia, the summon materia, its AP.
+ * Exit: nothing; the list of linked actions is changed. */
+/* @implements 0x005CC2FE ff7 AddLinkedSummon */
+void AddLinkedSummon(u8 supportLevel, u8 materiaId, int ap)
 {
-    int unused_8d;
-    int local_4i;
+    int unused;
+    int level;
 
-    local_4i = func_005CE235(arg1, arg2);
-    if (D_00BF7F78 != 8) {
-        *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 36) = D_00BF8020 + D_00BF7F68;
-        *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 37) = D_00DAF546[arg1].f10;
-        *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 38) = D_00BF7F6F[arg0];
-        D_00BF7F78++;
+    level = GetMateriaLevel(materiaId, ap);
+    if (linkedActionCount != 8) {
+        *(u8 *)((char *)workStats + linkedActionCount * 3 + 36) = linkedActionKind + linkedCommandOffset;
+        *(u8 *)((char *)workStats + linkedActionCount * 3 + 37) = materiaRecords[materiaId].firstAttribute;
+        *(u8 *)((char *)workStats + linkedActionCount * 3 + 38) = supportLevelValues[supportLevel];
+        linkedActionCount++;
     }
 }
 
-/* @draft 0x005CC399 ff7 func_005CC399 */
-void func_005CC399(u8 arg0, int arg1)
+/* WHAT IT DOES: Makes the spells or summons of a linked materia stronger and dearer.
+ * HOW: Hands on by the kind of the linked materia: one magic materia, all spells, one summon or
+ *      all summons.
+ * Entry: the level of the support materia, the linked materia.
+ * Exit: nothing; the levels in the lists are raised. */
+/* @implements 0x005CC399 ff7 RaiseTurboLevel */
+void RaiseTurboLevel(u8 supportLevel, int linkedMateria)
 {
-    u8 local_Cb;
-    u8 local_8;
-    int local_4i;
+    u8 myLinkedId;
+    u8 materiaKind;
+    int linkedAp;
 
-    local_Cb = arg1 & 0xff;
-    local_4i = (u32)(arg1 & ~0xff) >> 8;
-    local_8 = D_00DAF546[local_Cb].f0F & 0xf;
-    switch (local_8) {
+    myLinkedId = linkedMateria & 0xff;
+    linkedAp = (u32)(linkedMateria & ~0xff) >> 8;
+    materiaKind = materiaRecords[myLinkedId].materiaType & 0xf;
+    switch (materiaKind) {
     case 9:
-        func_005CC625(arg0, local_Cb, local_4i);
+        RaiseMagicTurbo(supportLevel, myLinkedId, linkedAp);
         break;
     case 10:
-        func_005CC593(arg0);
+        RaiseAllMagicTurbo(supportLevel);
         break;
     case 11:
-        func_005CC44F(arg0, local_Cb, local_4i);
+        RaiseSummonTurbo(supportLevel, myLinkedId, linkedAp);
         break;
     case 12:
-        func_005CC50B(arg0);
+        RaiseAllSummonsTurbo(supportLevel);
     }
 }
 
-/* @draft 0x005CC44F ff7 func_005CC44F */
-void func_005CC44F(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Raises the strengthening level of a summon materia.
+ * HOW: The level is kept in the three high bits of the flags and ends at 5. It goes through the
+ *      attributes of all levels reached and takes them as places in the magic list, without a
+ *      check for levels that have none.
+ * Entry: the level to add, the summon materia, its AP.
+ * Exit: nothing; the magic list of the member is changed. */
+/* @implements 0x005CC44F ff7 RaiseSummonTurbo */
+void RaiseSummonTurbo(u8 supportLevel, u8 materiaId, int ap)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int raised;
+    int i;
+    int magicPlace;
+    int level;
 
-    local_4i = func_005CE235(arg1, arg2);
-    for (local_Cd = local_4i; local_Cd > 0; local_Cd--) {
-        local_8e = *(u8 *)((char *)D_00DAF546 + arg1 * 20 + local_Cd + 15);
-        local_10i = ((*(u8 *)((char *)D_00BF7F60 + local_8e * 8 + 271) & 0xe0) >> 5) + arg0;
-        if (local_10i > 5) {
-            local_10i = 5;
+    level = GetMateriaLevel(materiaId, ap);
+    for (i = level; i > 0; i--) {
+        magicPlace = *(u8 *)((char *)materiaRecords + materiaId * 20 + i + 15);
+        raised = ((*(u8 *)((char *)workStats + magicPlace * 8 + 271) & 0xe0) >> 5) + supportLevel;
+        if (raised > 5) {
+            raised = 5;
         }
-        *(u8 *)((char *)D_00BF7F60 + local_8e * 8 + 271) = *(u8 *)((char *)D_00BF7F60 + local_8e * 8 + 271) & 0x1f | (local_10i & 7) * 32;
+        *(u8 *)((char *)workStats + magicPlace * 8 + 271) = *(u8 *)((char *)workStats + magicPlace * 8 + 271) & 0x1f | (raised & 7) * 32;
     }
 }
 
-/* @draft 0x005CC50B ff7 func_005CC50B */
-void func_005CC50B(u8 arg0)
+/* WHAT IT DOES: Raises the strengthening level of all sixteen summons.
+ * HOW: The level is kept in the three high bits of the flags and ends at 5.
+ * Entry: the level to add.
+ * Exit: nothing; the magic list of the member is changed. */
+/* @implements 0x005CC50B ff7 RaiseAllSummonsTurbo */
+void RaiseAllSummonsTurbo(u8 supportLevel)
 {
-    int local_8a;
-    int local_4i;
+    int raised;
+    int summon;
 
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        local_8a = ((*(u8 *)((char *)D_00BF7F60 + local_4i * 8 + 719) & 0xe0) >> 5) + arg0;
-        if (local_8a > 5) {
-            local_8a = 5;
+    for (summon = 0; summon < 16; summon++) {
+        raised = ((*(u8 *)((char *)workStats + summon * 8 + 719) & 0xe0) >> 5) + supportLevel;
+        if (raised > 5) {
+            raised = 5;
         }
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 8 + 719) = *(u8 *)((char *)D_00BF7F60 + local_4i * 8 + 719) & 0x1f | (local_8a & 7) * 32;
+        *(u8 *)((char *)workStats + summon * 8 + 719) = *(u8 *)((char *)workStats + summon * 8 + 719) & 0x1f | (raised & 7) * 32;
     }
 }
 
-/* @draft 0x005CC593 ff7 func_005CC593 */
-void func_005CC593(u8 arg0)
+/* WHAT IT DOES: Raises the strengthening level of every spell the member has.
+ * HOW: The level is kept in the three high bits of the flags and ends at 5.
+ * Entry: the level to add.
+ * Exit: nothing; the spell list is changed. */
+/* @implements 0x005CC593 ff7 RaiseAllMagicTurbo */
+void RaiseAllMagicTurbo(u8 supportLevel)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int turboLevel;
+    int spell;
+    int spellPlace;
 
-    for (local_8 = 0; local_8 < 56; local_8++) {
-        local_4i = func_005CCE2F(local_8);
-        if (local_4i != -1) {
-            local_Cb = ((D_00BF7E00[local_4i].f04 & 0xe0) >> 5) + arg0;
-            if (local_Cb > 5) {
-                local_Cb = 5;
+    for (spell = 0; spell < 56; spell++) {
+        spellPlace = FindCollectedSpell(spell);
+        if (spellPlace != -1) {
+            turboLevel = ((collectedSpells[spellPlace].bonusFlags & 0xe0) >> 5) + supportLevel;
+            if (turboLevel > 5) {
+                turboLevel = 5;
             }
-            D_00BF7E00[local_4i].f04 = D_00BF7E00[local_4i].f04 & 0x1f | (local_Cb & 7) * 32;
+            collectedSpells[spellPlace].bonusFlags = collectedSpells[spellPlace].bonusFlags & 0x1f | (turboLevel & 7) * 32;
         }
     }
 }
 
-/* @draft 0x005CC625 ff7 func_005CC625 */
-void func_005CC625(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Raises the strengthening level of the spells of one materia.
+ * HOW: The level is kept in the three high bits of the flags and ends at 5.
+ * Entry: the level to add, the magic materia, its AP.
+ * Exit: nothing; the spell list is changed. */
+/* @implements 0x005CC625 ff7 RaiseMagicTurbo */
+void RaiseMagicTurbo(u8 supportLevel, u8 materiaId, int ap)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int raised;
+    int i;
+    int spellPlace;
+    int level;
 
-    local_4i = func_005CE235(arg1, arg2);
-    for (local_Cd = local_4i; local_Cd > 0; local_Cd--) {
-        local_8e = func_005CCE2F(*(u8 *)((char *)D_00DAF546 + arg1 * 20 + local_Cd + 15));
-        if (local_8e != -1) {
-            local_10i = ((D_00BF7E00[local_8e].f04 & 0xe0) >> 5) + arg0;
-            if (local_10i > 5) {
-                local_10i = 5;
+    level = GetMateriaLevel(materiaId, ap);
+    for (i = level; i > 0; i--) {
+        spellPlace = FindCollectedSpell(*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 15));
+        if (spellPlace != -1) {
+            raised = ((collectedSpells[spellPlace].bonusFlags & 0xe0) >> 5) + supportLevel;
+            if (raised > 5) {
+                raised = 5;
             }
-            D_00BF7E00[local_8e].f04 = D_00BF7E00[local_8e].f04 & 0x1f | (local_10i & 7) * 32;
+            collectedSpells[spellPlace].bonusFlags = collectedSpells[spellPlace].bonusFlags & 0x1f | (raised & 7) * 32;
         }
     }
 }
 
-/* @draft 0x005CC6E3 ff7 func_005CC6E3 */
-void func_005CC6E3(int arg0)
+/* WHAT IT DOES: Gives the bonus flag in hand to all actions of a linked materia.
+ * HOW: Hands on by the kind of the linked materia: a command, all commands, a magic materia,
+ *      all spells, a summon or all summons.
+ * Entry: the linked materia.
+ * Exit: nothing; the flags in the lists are set. */
+/* @implements 0x005CC6E3 ff7 AddBonusFlagToLinked */
+void AddBonusFlagToLinked(int linkedMateria)
 {
-    u8 local_Cb;
-    u8 local_8;
-    int local_4i;
+    u8 myLinkedId;
+    u8 materiaKind;
+    int linkedAp;
 
-    local_Cb = arg0 & 0xff;
-    local_4i = (u32)(arg0 & ~0xff) >> 8;
-    local_8 = D_00DAF546[local_Cb].f0F & 0xf;
-    switch (local_8) {
+    myLinkedId = linkedMateria & 0xff;
+    linkedAp = (u32)(linkedMateria & ~0xff) >> 8;
+    materiaKind = materiaRecords[myLinkedId].materiaType & 0xf;
+    switch (materiaKind) {
     case 6:
-        func_005CC867(local_Cb, local_4i);
+        AddCommandBonusFlag(myLinkedId, linkedAp);
         break;
     case 8:
-        func_005CC92D();
+        AddAllCommandsBonusFlag();
         break;
     case 9:
-        func_005CC9F5(local_Cb, local_4i);
+        AddMagicBonusFlag(myLinkedId, linkedAp);
         break;
     case 10:
-        func_005CC99E();
+        AddAllMagicBonusFlag();
         break;
     case 11:
-        func_005CC7A8(local_Cb, local_4i);
+        AddSummonBonusFlag(myLinkedId, linkedAp);
         break;
     case 12:
-        func_005CC81F();
+        AddAllSummonsBonusFlag();
     }
 }
 
-/* @draft 0x005CC7A8 ff7 func_005CC7A8 */
-void func_005CC7A8(u8 arg0, int arg1)
+/* WHAT IT DOES: Gives the bonus flag in hand to a summon.
+ * HOW: Goes through the attributes of all levels reached and takes them as places in the magic
+ *      list, without a check for levels that have none.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the magic list of the member is changed. */
+/* @implements 0x005CC7A8 ff7 AddSummonBonusFlag */
+void AddSummonBonusFlag(u8 materiaId, int ap)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int i;
+    int magicPlace;
+    int level;
 
-    local_4i = func_005CE235(arg0, arg1);
-    for (local_Cb = local_4i; local_Cb > 0; local_Cb--) {
-        local_8 = *(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_Cb + 15);
-        *(u8 *)((char *)D_00BF7F60 + local_8 * 8 + 271) |= D_00BF7F7C;
+    level = GetMateriaLevel(materiaId, ap);
+    for (i = level; i > 0; i--) {
+        magicPlace = *(u8 *)((char *)materiaRecords + materiaId * 20 + i + 15);
+        *(u8 *)((char *)workStats + magicPlace * 8 + 271) |= linkedBonusFlag;
     }
 }
 
-/* @draft 0x005CC81F ff7 func_005CC81F */
-void func_005CC81F(void)
+/* WHAT IT DOES: Gives the bonus flag in hand to all sixteen summons.
+ * HOW: Sets the flag in each entry.
+ * Entry: nothing.
+ * Exit: nothing; the magic list of the member is changed. */
+/* @implements 0x005CC81F ff7 AddAllSummonsBonusFlag */
+void AddAllSummonsBonusFlag(void)
 {
-    int local_4i;
+    int summon;
 
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 8 + 719) |= D_00BF7F7C;
+    for (summon = 0; summon < 16; summon++) {
+        *(u8 *)((char *)workStats + summon * 8 + 719) |= linkedBonusFlag;
     }
 }
 
-/* @draft 0x005CC867 ff7 func_005CC867 */
-void func_005CC867(u8 arg0, int arg1)
+/* WHAT IT DOES: Gives the bonus flag in hand to the commands of a materia.
+ * HOW: Takes the first command of the materia and the second when it is 7 or 17. The AP are not
+ *      read.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the command list is changed. */
+/* @implements 0x005CC867 ff7 AddCommandBonusFlag */
+void AddCommandBonusFlag(u8 materiaId, int ap)
 {
-    int local_Cb;
-    int unused_8g;
-    int local_4i;
+    int commandId;
+    int unused;
+    int commandPlace;
 
-    local_Cb = D_00DAF546[arg0].f10;
-    local_4i = func_005CCDEB(D_00DAF546[arg0].f10);
-    if (local_4i != -1) {
-        D_00BF7FD0[local_4i].f02 |= D_00BF7F7C;
+    commandId = materiaRecords[materiaId].firstAttribute;
+    commandPlace = FindCollectedCommand(materiaRecords[materiaId].firstAttribute);
+    if (commandPlace != -1) {
+        collectedCommands[commandPlace].bonusFlags |= linkedBonusFlag;
     }
-    switch (D_00DAF546[arg0].f11) {
+    switch (materiaRecords[materiaId].secondAttribute) {
     case 7:
     case 17:
-        local_4i = func_005CCDEB(D_00DAF546[arg0].f11);
-        if (local_4i != -1) {
-            D_00BF7FD0[local_4i].f02 |= D_00BF7F7C;
+        commandPlace = FindCollectedCommand(materiaRecords[materiaId].secondAttribute);
+        if (commandPlace != -1) {
+            collectedCommands[commandPlace].bonusFlags |= linkedBonusFlag;
         }
     }
 }
 
-/* @draft 0x005CC92D ff7 func_005CC92D */
-void func_005CC92D(void)
+/* WHAT IT DOES: Gives the bonus flag in hand to all commands of the member.
+ * HOW: Looks up each entry of the list by its command, so a command always finds its own place.
+ *      The empty entries all find the first empty one.
+ * Entry: nothing.
+ * Exit: nothing; the command list is changed. */
+/* @implements 0x005CC92D ff7 AddAllCommandsBonusFlag */
+void AddAllCommandsBonusFlag(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int commandId;
+    int i;
+    int commandPlace;
 
-    for (local_8 = 0; local_8 < 16; local_8++) {
-        local_Cb = D_00BF7FD0[local_8].f00;
-        local_4i = func_005CCDEB(D_00BF7FD0[local_8].f00);
-        if (local_4i != -1) {
-            D_00BF7FD0[local_4i].f02 |= D_00BF7F7C;
+    for (i = 0; i < 16; i++) {
+        commandId = collectedCommands[i].command;
+        commandPlace = FindCollectedCommand(collectedCommands[i].command);
+        if (commandPlace != -1) {
+            collectedCommands[commandPlace].bonusFlags |= linkedBonusFlag;
         }
     }
 }
 
-/* @draft 0x005CC99E ff7 func_005CC99E */
-void func_005CC99E(void)
+/* WHAT IT DOES: Gives the bonus flag in hand to every spell the member has.
+ * HOW: Looks up each of the 56 spells.
+ * Entry: nothing.
+ * Exit: nothing; the spell list is changed. */
+/* @implements 0x005CC99E ff7 AddAllMagicBonusFlag */
+void AddAllMagicBonusFlag(void)
 {
-    int local_8a;
-    int local_4i;
+    int spell;
+    int spellPlace;
 
-    for (local_8a = 0; local_8a < 56; local_8a++) {
-        local_4i = func_005CCE2F(local_8a);
-        if (local_4i != -1) {
-            D_00BF7E00[local_4i].f04 |= D_00BF7F7C;
+    for (spell = 0; spell < 56; spell++) {
+        spellPlace = FindCollectedSpell(spell);
+        if (spellPlace != -1) {
+            collectedSpells[spellPlace].bonusFlags |= linkedBonusFlag;
         }
     }
 }
 
-/* @draft 0x005CC9F5 ff7 func_005CC9F5 */
-void func_005CC9F5(u8 arg0, int arg1)
+/* WHAT IT DOES: Gives the bonus flag in hand to the spells of a materia.
+ * HOW: Takes the spells of all levels reached.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the spell list is changed. */
+/* @implements 0x005CC9F5 ff7 AddMagicBonusFlag */
+void AddMagicBonusFlag(u8 materiaId, int ap)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int i;
+    int spellPlace;
+    int level;
 
-    local_4i = func_005CE235(arg0, arg1);
-    for (local_Cb = local_4i; local_Cb > 0; local_Cb--) {
-        local_8 = func_005CCE2F(*(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_Cb + 15));
-        if (local_8 != -1) {
-            D_00BF7E00[local_8].f04 |= D_00BF7F7C;
+    level = GetMateriaLevel(materiaId, ap);
+    for (i = level; i > 0; i--) {
+        spellPlace = FindCollectedSpell(*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 15));
+        if (spellPlace != -1) {
+            collectedSpells[spellPlace].bonusFlags |= linkedBonusFlag;
         }
     }
 }
 
-/* @draft 0x005CCA71 ff7 func_005CCA71 */
-void func_005CCA71(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Lets the spells or summons of a linked materia be cast four times in one turn.
+ * HOW: Hands on by the kind of the linked materia: one magic materia, all spells, one summon or
+ *      all summons.
+ * Entry: the support materia, which is not read, its level, the linked materia.
+ * Exit: nothing; the lists are changed. */
+/* @implements 0x005CCA71 ff7 AddQuadraUses */
+void AddQuadraUses(u8 supportId, u8 supportLevel, int linkedMateria)
 {
-    u8 local_Cb;
-    u8 local_8;
-    int local_4i;
+    u8 myLinkedId;
+    u8 materiaKind;
+    int linkedAp;
 
-    local_Cb = arg2 & 0xff;
-    local_4i = (u32)(arg2 & ~0xff) >> 8;
-    local_8 = D_00DAF546[local_Cb].f0F & 0xf;
-    switch (local_8) {
+    myLinkedId = linkedMateria & 0xff;
+    linkedAp = (u32)(linkedMateria & ~0xff) >> 8;
+    materiaKind = materiaRecords[myLinkedId].materiaType & 0xf;
+    switch (materiaKind) {
     case 9:
-        func_005CCB27(arg1, local_Cb, local_4i);
+        AddMagicQuadra(supportLevel, myLinkedId, linkedAp);
         break;
     case 10:
-        func_005CCBBB(arg1);
+        AddAllMagicQuadra(supportLevel);
         break;
     case 11:
-        func_005CCC15(arg1, local_Cb, local_4i);
+        AddSummonQuadra(supportLevel, myLinkedId, linkedAp);
         break;
     case 12:
-        func_005CCC5F(arg1);
+        AddAllSummonsQuadra(supportLevel);
     }
 }
 
-/* @draft 0x005CCB27 ff7 func_005CCB27 */
-void func_005CCB27(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Gives the spells of a materia one more fourfold use.
+ * HOW: Adds one to the number of battle uses and the level of the support materia to the level
+ *      of the effect.
+ * Entry: the level of the support materia, the magic materia, its AP.
+ * Exit: nothing; the spell list is changed. */
+/* @implements 0x005CCB27 ff7 AddMagicQuadra */
+void AddMagicQuadra(u8 supportLevel, u8 materiaId, int ap)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int i;
+    int spellPlace;
+    int level;
 
-    local_4i = func_005CE235(arg1, arg2);
-    for (local_Cb = local_4i; local_Cb > 0; local_Cb--) {
-        local_8 = func_005CCE2F(*(u8 *)((char *)D_00DAF546 + arg1 * 20 + local_Cb + 15));
-        if (local_8 != -1) {
-            D_00BF7E00[local_8].f02++;
-            D_00BF7E00[local_8].f03 += arg0;
+    level = GetMateriaLevel(materiaId, ap);
+    for (i = level; i > 0; i--) {
+        spellPlace = FindCollectedSpell(*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 15));
+        if (spellPlace != -1) {
+            collectedSpells[spellPlace].quadraCount++;
+            collectedSpells[spellPlace].quadraLevel += supportLevel;
         }
     }
 }
 
-/* @draft 0x005CCBBB ff7 func_005CCBBB */
-void func_005CCBBB(u8 arg0)
+/* WHAT IT DOES: Gives all places of the spell list one more fourfold use.
+ * HOW: Adds one to the number of battle uses and the level of the support materia to the level
+ *      of the effect. Empty places are changed too.
+ * Entry: the level of the support materia.
+ * Exit: nothing; the spell list is changed. */
+/* @implements 0x005CCBBB ff7 AddAllMagicQuadra */
+void AddAllMagicQuadra(u8 supportLevel)
 {
-    int local_Cd;
-    int unused_8l[2];
+    int i;
+    int unused[2];
 
-    for (local_Cd = 0; local_Cd < 56; local_Cd++) {
-        D_00BF7E00[local_Cd].f02++;
-        D_00BF7E00[local_Cd].f03 += arg0;
+    for (i = 0; i < 56; i++) {
+        collectedSpells[i].quadraCount++;
+        collectedSpells[i].quadraLevel += supportLevel;
     }
 }
 
-/* @draft 0x005CCC15 ff7 func_005CCC15 */
-void func_005CCC15(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Gives a summon one more fourfold use.
+ * HOW: Adds one to the number of battle uses and the level of the support materia to the level
+ *      of the effect. The AP are not read.
+ * Entry: the level of the support materia, the summon materia, its AP.
+ * Exit: nothing; the lists of the summons are changed. */
+/* @implements 0x005CCC15 ff7 AddSummonQuadra */
+void AddSummonQuadra(u8 supportLevel, u8 materiaId, int ap)
 {
-    int local_4i;
+    int summon;
 
-    local_4i = D_00DAF546[arg1].f10 - 56;
-    D_00BF8010[local_4i]++;
-    D_00BF8040[local_4i] += arg0;
+    summon = materiaRecords[materiaId].firstAttribute - 56;
+    summonQuadraCounts[summon]++;
+    summonQuadraLevels[summon] += supportLevel;
 }
 
-/* @draft 0x005CCC5F ff7 func_005CCC5F */
-void func_005CCC5F(u8 arg0)
+/* WHAT IT DOES: Gives all sixteen summons one more fourfold use.
+ * HOW: Adds one to the number of battle uses and the level of the support materia to the level
+ *      of the effect.
+ * Entry: the level of the support materia.
+ * Exit: nothing; the lists of the summons are changed. */
+/* @implements 0x005CCC5F ff7 AddAllSummonsQuadra */
+void AddAllSummonsQuadra(u8 supportLevel)
 {
-    int local_Cd;
-    int unused_8l[2];
+    int summon;
+    int unused[2];
 
-    for (local_Cd = 0; local_Cd < 16; local_Cd++) {
-        D_00BF8010[local_Cd]++;
-        D_00BF8040[local_Cd] += arg0;
+    for (summon = 0; summon < 16; summon++) {
+        summonQuadraCounts[summon]++;
+        summonQuadraLevels[summon] += supportLevel;
     }
 }
 
-/* @draft 0x005CCCAD ff7 func_005CCCAD */
-void func_005CCCAD(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Lets the spells of a linked materia hit all targets a number of times.
+ * HOW: Works for a magic materia and for the one with all spells.
+ * Entry: the support materia, which is not read, its level, the linked materia.
+ * Exit: nothing; the spell list is changed. */
+/* @implements 0x005CCCAD ff7 AddAllTargetUses */
+void AddAllTargetUses(u8 supportId, u8 supportLevel, int linkedMateria)
 {
-    u8 local_Cb;
-    u8 local_8;
-    int local_4i;
+    u8 myLinkedId;
+    u8 materiaKind;
+    int linkedAp;
 
-    local_Cb = arg2 & 0xff;
-    local_4i = (u32)(arg2 & ~0xff) >> 8;
-    local_8 = D_00DAF546[local_Cb].f0F & 0xf;
-    switch (local_8) {
+    myLinkedId = linkedMateria & 0xff;
+    linkedAp = (u32)(linkedMateria & ~0xff) >> 8;
+    materiaKind = materiaRecords[myLinkedId].materiaType & 0xf;
+    switch (materiaKind) {
     case 9:
-        func_005CCD72(arg1, local_Cb, local_4i);
+        AddMagicTargetUses(supportLevel, myLinkedId, linkedAp);
         break;
     case 10:
-        func_005CCD1E(arg1);
+        AddAllMagicTargetUses(supportLevel);
     }
 }
 
-/* @draft 0x005CCD1E ff7 func_005CCD1E */
-void func_005CCD1E(u8 arg0)
+/* WHAT IT DOES: Gives every spell the member has more uses on all targets.
+ * HOW: Adds the level of the support materia.
+ * Entry: the level of the support materia.
+ * Exit: nothing; the spell list is changed. */
+/* @implements 0x005CCD1E ff7 AddAllMagicTargetUses */
+void AddAllMagicTargetUses(u8 supportLevel)
 {
-    int local_8a;
-    int local_4i;
+    int spell;
+    int spellPlace;
 
-    for (local_8a = 0; local_8a < 56; local_8a++) {
-        local_4i = func_005CCE2F(local_8a);
-        if (local_4i != -1) {
-            D_00BF7E00[local_4i].f01 += arg0;
+    for (spell = 0; spell < 56; spell++) {
+        spellPlace = FindCollectedSpell(spell);
+        if (spellPlace != -1) {
+            collectedSpells[spellPlace].allTargetUses += supportLevel;
         }
     }
 }
 
-/* @draft 0x005CCD72 ff7 func_005CCD72 */
-void func_005CCD72(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Gives the spells of a materia more uses on all targets.
+ * HOW: Adds the level of the support materia to the spells of all levels reached.
+ * Entry: the level of the support materia, the magic materia, its AP.
+ * Exit: nothing; the spell list is changed. */
+/* @implements 0x005CCD72 ff7 AddMagicTargetUses */
+void AddMagicTargetUses(u8 supportLevel, u8 materiaId, int ap)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int i;
+    int spellPlace;
+    int level;
 
-    local_4i = func_005CE235(arg1, arg2);
-    for (local_Cb = local_4i; local_Cb > 0; local_Cb--) {
-        local_8 = func_005CCE2F(*(u8 *)((char *)D_00DAF546 + arg1 * 20 + local_Cb + 15));
-        if (local_8 != -1) {
-            D_00BF7E00[local_8].f01 += arg0;
+    level = GetMateriaLevel(materiaId, ap);
+    for (i = level; i > 0; i--) {
+        spellPlace = FindCollectedSpell(*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 15));
+        if (spellPlace != -1) {
+            collectedSpells[spellPlace].allTargetUses += supportLevel;
         }
     }
 }
 
-/* @draft 0x005CCDEB ff7 func_005CCDEB */
-int func_005CCDEB(u8 arg0)
+/* WHAT IT DOES: Finds a command in the list of commands being put together.
+ * HOW: Looks at the sixteen places in order.
+ * Entry: the command.
+ * Exit: its place, or -1. */
+/* @implements 0x005CCDEB ff7 FindCollectedCommand */
+int FindCollectedCommand(u8 command)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        if (D_00BF7FD0[local_4i].f00 == arg0) {
-            return local_4i;
+    for (place = 0; place < 16; place++) {
+        if (collectedCommands[place].command == command) {
+            return place;
         }
     }
     return -1;
 }
 
-/* @draft 0x005CCE2F ff7 func_005CCE2F */
-int func_005CCE2F(u8 arg0)
+/* WHAT IT DOES: Finds a spell in the list of spells being put together.
+ * HOW: Looks at the 56 places in order.
+ * Entry: the spell.
+ * Exit: its place, or -1. */
+/* @implements 0x005CCE2F ff7 FindCollectedSpell */
+int FindCollectedSpell(u8 spell)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 56; local_4i++) {
-        if (D_00BF7E00[local_4i].f00 == arg0) {
-            return local_4i;
+    for (place = 0; place < 56; place++) {
+        if (collectedSpells[place].spell == spell) {
+            return place;
         }
     }
     return -1;
 }
 
-/* @draft 0x005CCE73 ff7 func_005CCE73 */
-void func_005CCE73(int arg0)
+/* WHAT IT DOES: Lets everything a party member does hit all targets, when the materia is of
+ *      that kind.
+ * HOW: Only works for kind 4. Its level is added to the uses on all targets of every spell and
+ *      of the commands 5, 6, 9, 10, 11 and 17. The first command becomes 24, the attack on all
+ *      enemies, unless it is 26 already.
+ * Entry: the materia.
+ * Exit: nothing; the spells and commands of the member are changed. */
+/* @implements 0x005CCE73 ff7 ApplyMegaAllMateria */
+void ApplyMegaAllMateria(int materiaWord)
 {
-    int local_14i;
-    u8 local_10d;
-    int local_Cf;
-    int local_8f;
-    u8 local_4i;
+    int i;
+    u8 materiaId;
+    int thisMateriaKind;
+    int materiaAp;
+    u8 level;
 
-    local_10d = arg0 & 0xff;
-    local_8f = (u32)(arg0 & ~0xff) >> 8;
-    local_Cf = D_00DAF546[local_10d].f0F & 0xf;
-    if (local_Cf == 4) {
-        *(int *)&local_4i = func_005CE235(arg0, local_8f);
-        for (local_14i = 0; local_14i < 56; local_14i++) {
-            if (*(u8 *)((char *)D_00BF7F60 + local_14i * 8 + 264) != 255) {
-                *(u8 *)((char *)D_00BF7F60 + local_14i * 8 + 266) += local_4i;
+    materiaId = materiaWord & 0xff;
+    materiaAp = (u32)(materiaWord & ~0xff) >> 8;
+    thisMateriaKind = materiaRecords[materiaId].materiaType & 0xf;
+    if (thisMateriaKind == 4) {
+        *(int *)&level = GetMateriaLevel(materiaWord, materiaAp);
+        for (i = 0; i < 56; i++) {
+            if (*(u8 *)((char *)workStats + i * 8 + 264) != 255) {
+                *(u8 *)((char *)workStats + i * 8 + 266) += level;
             }
         }
-        for (local_14i = 0; local_14i < 16; local_14i++) {
-            if (*(u8 *)((char *)D_00BF7F60 + local_14i * 6 + 76) != 255) {
-                switch (*(u8 *)((char *)D_00BF7F60 + local_14i * 6 + 76)) {
+        for (i = 0; i < 16; i++) {
+            if (*(u8 *)((char *)workStats + i * 6 + 76) != 255) {
+                switch (*(u8 *)((char *)workStats + i * 6 + 76)) {
                 case 5:
                 case 6:
                 case 9:
                 case 10:
                 case 11:
                 case 17:
-                    *(u8 *)((char *)D_00BF7F60 + local_14i * 6 + 80) += local_4i;
+                    *(u8 *)((char *)workStats + i * 6 + 80) += level;
                 }
             }
         }
-        if (D_00BF7F60->f4C != 26) {
-            func_005CEF72(24, 0);
+        if (workStats->firstCommand != 26) {
+            WriteMenuCommand(24, 0);
         }
     }
 }
 
-/* @draft 0x005CCFE8 ff7 func_005CCFE8 */
-void func_005CCFE8(int arg0)
+/* WHAT IT DOES: Applies one materia to the values being worked out, or tells the menu what it
+ *      does.
+ * HOW: Adds its changes of the main values first. Then the low four bits of its type choose the
+ *      routine, and the high four bits a variant of it. For the menu the eight changes are
+ *      cleared first. An empty place does nothing.
+ * Entry: the materia.
+ * Exit: nothing; the working values or the menu's record are changed. */
+/* @implements 0x005CCFE8 ff7 ApplyMateria */
+void ApplyMateria(int materiaWord)
 {
-    S_005CD1E8_m4 *local_14i;
-    u8 local_10d;
-    u8 local_Cf;
-    u8 local_8f;
-    int local_4i;
+    MateriaInfo *info;
+    u8 myVariant;
+    u8 materiaId;
+    u8 thisMateriaKind;
+    int materiaAp;
 
-    if (D_00BF7FC4) {
-        local_14i = D_00BF7FC0;
-        for (local_8f = 0; local_8f < 8; local_8f++) {
-            *(s16 *)((char *)local_14i + local_8f * 2 + 10) = 0;
+    if (materiaInfoOnly) {
+        info = materiaInfo;
+        for (thisMateriaKind = 0; thisMateriaKind < 8; thisMateriaKind++) {
+            *(s16 *)((char *)info + thisMateriaKind * 2 + 10) = 0;
         }
     }
-    local_Cf = arg0 & 0xff;
-    local_4i = (u32)(arg0 & ~0xff) >> 8;
-    if (local_Cf == 255) {
+    materiaId = materiaWord & 0xff;
+    materiaAp = (u32)(materiaWord & ~0xff) >> 8;
+    if (materiaId == 255) {
     } else {
-        func_005CD1E8(local_Cf);
-        local_10d = (D_00DAF546[local_Cf].f0F & 0xf0) >> 4;
-        local_8f = D_00DAF546[local_Cf].f0F & 0xf;
-        switch (local_8f) {
+        ApplyMateriaStatChanges(materiaId);
+        myVariant = (materiaRecords[materiaId].materiaType & 0xf0) >> 4;
+        thisMateriaKind = materiaRecords[materiaId].materiaType & 0xf;
+        switch (thisMateriaKind) {
         case 0:
-            func_005CDB74(local_10d, local_Cf, local_4i);
+            ApplyIndependentMateria(myVariant, materiaId, materiaAp);
             break;
         case 1:
-            func_005CDF69(local_10d, local_Cf, local_4i);
+            ApplyPartyMateria(myVariant, materiaId, materiaAp);
             break;
         case 2:
-            func_005CD4D7(local_10d, local_Cf, local_4i);
+            ApplyAttackMateria(myVariant, materiaId, materiaAp);
             break;
         case 3:
-            func_005CD619(local_10d, local_Cf, local_4i);
+            ApplyDoubleCommandMateria(myVariant, materiaId, materiaAp);
             break;
         case 4:
-            func_005CD984(local_Cf, local_4i);
+            DescribeMegaAllMateria(materiaId, materiaAp);
             break;
         case 5:
-            func_005CD785(local_10d, local_Cf, local_4i);
+            DescribeSupportMateria(myVariant, materiaId, materiaAp);
             break;
         case 6:
-            func_005CEB55(local_Cf, local_4i);
+            ApplyCommandMateria(materiaId, materiaAp);
             break;
         case 7:
-            func_005CD9AC(local_10d, local_Cf, local_4i);
+            ApplyEnemySkillMateria(myVariant, materiaId, materiaAp);
             break;
         case 8:
-            func_005CDA26();
+            ApplyMasterCommandMateria();
             break;
         case 9:
-            func_005CEA35(local_Cf, local_4i);
+            ApplyMagicMateria(materiaId, materiaAp);
             break;
         case 10:
-            func_005CDA88();
+            ApplyMasterMagicMateria();
             break;
         case 11:
-            func_005CE906(local_Cf, local_4i);
+            ApplySummonMateria(materiaId, materiaAp);
             break;
         case 12:
-            func_005CDAE6();
+            ApplyMasterSummonMateria();
         }
     }
 }
 
-/* @draft 0x005CD1E8 ff7 func_005CD1E8 */
-void func_005CD1E8(u8 arg0)
+/* WHAT IT DOES: Adds the changes of the main values that come with wearing a materia.
+ * HOW: The materia names a row of a table with strength, vitality, magic, spirit, dexterity,
+ *      luck and the percentages of HP and MP; 255 has none. For the menu the row is only
+ *      copied.
+ * Entry: the materia.
+ * Exit: nothing; the sums or the menu's record are changed. */
+/* @implements 0x005CD1E8 ff7 ApplyMateriaStatChanges */
+void ApplyMateriaStatChanges(u8 materiaId)
 {
-    S_005CD1E8_m4 *local_4i;
+    MateriaInfo *info;
 
-    if (!D_00BF7FC4) {
-        if (D_00DAF546[arg0].f0A != 255) {
-            D_00BF8030[0] += D_008F4EC8[D_00DAF546[arg0].f0A].f00;
-            D_00BF8032 += D_008F4EC8[D_00DAF546[arg0].f0A].f02;
-            D_00BF8034 += D_008F4EC8[D_00DAF546[arg0].f0A].f04;
-            D_00BF8036 += D_008F4EC8[D_00DAF546[arg0].f0A].f06;
-            D_00BF8038 += D_008F4EC8[D_00DAF546[arg0].f0A].f08;
-            D_00BF803A += D_008F4EC8[D_00DAF546[arg0].f0A].f0A;
-            D_00BF7F58 += D_008F4EC8[D_00DAF546[arg0].f0A].f0C;
-            D_00BF7F5A += D_008F4EC8[D_00DAF546[arg0].f0A].f0E;
+    if (!materiaInfoOnly) {
+        if (materiaRecords[materiaId].statChangeRow != 255) {
+            strengthChange[0] += materiaStatChanges[materiaRecords[materiaId].statChangeRow].strength;
+            vitalityChange += materiaStatChanges[materiaRecords[materiaId].statChangeRow].vitality;
+            magicChange += materiaStatChanges[materiaRecords[materiaId].statChangeRow].magic;
+            spiritChange += materiaStatChanges[materiaRecords[materiaId].statChangeRow].spirit;
+            dexterityChange += materiaStatChanges[materiaRecords[materiaId].statChangeRow].dexterity;
+            luckChange += materiaStatChanges[materiaRecords[materiaId].statChangeRow].luck;
+            maxHpPercent += materiaStatChanges[materiaRecords[materiaId].statChangeRow].maxHpPercent;
+            maxMpPercent += materiaStatChanges[materiaRecords[materiaId].statChangeRow].maxMpPercent;
         }
-    } else if (D_00DAF546[arg0].f0A != 255) {
-        local_4i = D_00BF7FC0;
-        local_4i->f0A = D_008F4EC8[D_00DAF546[arg0].f0A].f00;
-        local_4i->f0A = local_4i->f0A;
-        local_4i->f0C = D_008F4EC8[D_00DAF546[arg0].f0A].f02;
-        local_4i->f0E = D_008F4EC8[D_00DAF546[arg0].f0A].f04;
-        local_4i->f10 = D_008F4EC8[D_00DAF546[arg0].f0A].f06;
-        local_4i->f12 = D_008F4EC8[D_00DAF546[arg0].f0A].f08;
-        local_4i->f14 = D_008F4EC8[D_00DAF546[arg0].f0A].f0A;
-        local_4i->f16 = D_008F4EC8[D_00DAF546[arg0].f0A].f0C;
-        local_4i->f18 = D_008F4EC8[D_00DAF546[arg0].f0A].f0E;
+    } else if (materiaRecords[materiaId].statChangeRow != 255) {
+        info = materiaInfo;
+        info->strengthChange = materiaStatChanges[materiaRecords[materiaId].statChangeRow].strength;
+        info->strengthChange = info->strengthChange;
+        info->vitalityChange = materiaStatChanges[materiaRecords[materiaId].statChangeRow].vitality;
+        info->magicChange = materiaStatChanges[materiaRecords[materiaId].statChangeRow].magic;
+        info->spiritChange = materiaStatChanges[materiaRecords[materiaId].statChangeRow].spirit;
+        info->dexterityChange = materiaStatChanges[materiaRecords[materiaId].statChangeRow].dexterity;
+        info->luckChange = materiaStatChanges[materiaRecords[materiaId].statChangeRow].luck;
+        info->maxHpPercent = materiaStatChanges[materiaRecords[materiaId].statChangeRow].maxHpPercent;
+        info->maxMpPercent = materiaStatChanges[materiaRecords[materiaId].statChangeRow].maxMpPercent;
     }
 }
 
-/* @draft 0x005CD4D7 ff7 func_005CD4D7 */
-void func_005CD4D7(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Applies a materia that replaces the attack command.
+ * HOW: Only variant 1 does something.
+ * Entry: the variant, the materia, its AP.
+ * Exit: nothing; the command list or the menu's record is changed. */
+/* @implements 0x005CD4D7 ff7 ApplyAttackMateria */
+void ApplyAttackMateria(u8 variant, u8 materiaId, int ap)
 {
-    int local_4i;
+    int level;
 
-    local_4i = func_005CE235(arg1, arg2);
-    switch (arg0) {
+    level = GetMateriaLevel(materiaId, ap);
+    switch (variant) {
     case 1:
-        func_005CD512(local_4i, arg1);
+        ReplaceAttackCommand(level, materiaId);
     }
 }
 
-/* @draft 0x005CD512 ff7 func_005CD512 */
-void func_005CD512(u8 arg0, u8 arg1)
+/* WHAT IT DOES: Puts the command of a materia in the place of the attack.
+ * HOW: Takes the command of the present level, or the next lower one that has a command. When
+ *      only the menu wants to know what the materia does, the commands of all levels are listed
+ *      and the present one is marked. On the last level the mark goes to the level before it.
+ * Entry: the level, the materia.
+ * Exit: nothing; the command list or the menu's record is changed. */
+/* @implements 0x005CD512 ff7 ReplaceAttackCommand */
+void ReplaceAttackCommand(u8 level, u8 materiaId)
 {
-    S_005CD512_m8 *local_8a;
-    int local_4i;
+    MateriaInfo *info;
+    int i;
 
-    if (!D_00BF7FC4) {
-        for (local_4i = arg0 - 1; local_4i > 0; local_4i--) {
-            if (*(u8 *)((char *)D_00DAF546 + arg1 * 20 + local_4i + 16) != 255) {
+    if (!materiaInfoOnly) {
+        for (i = level - 1; i > 0; i--) {
+            if (*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16) != 255) {
                 break;
             }
         }
-        D_00BF7FD0[0].f00 = *(u8 *)((char *)D_00DAF546 + arg1 * 20 + local_4i + 16);
+        collectedCommands[0].command = *(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16);
     } else {
-        local_8a = (S_005CD512_m8 *)D_00BF7FC0;
-        for (local_4i = 0; local_4i < 5; local_4i++) {
-            *(u8 *)((char *)local_8a + local_4i * 2 + 26) = *(u8 *)((char *)D_00DAF546 + arg1 * 20 + local_4i + 16);
-            *(u8 *)((char *)local_8a + local_4i * 2 + 27) = 0;
+        info = materiaInfo;
+        for (i = 0; i < 5; i++) {
+            *(u8 *)((char *)info + i * 2 + 26) = *(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16);
+            *(u8 *)((char *)info + i * 2 + 27) = 0;
         }
-        if (local_8a->f01 == arg0) {
-            *(u8 *)((char *)local_8a + arg0 * 2 + 23) = 1;
+        if (info->levelCount == level) {
+            *(u8 *)((char *)info + level * 2 + 23) = 1;
         } else {
-            *(u8 *)((char *)local_8a + arg0 * 2 + 25) = 1;
+            *(u8 *)((char *)info + level * 2 + 25) = 1;
         }
-        D_00BF7F64 = 19;
+        materiaEffectKind = 19;
     }
 }
 
-/* @draft 0x005CD619 ff7 func_005CD619 */
-void func_005CD619(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Applies a materia that lets magic, summons or items be used twice in a turn.
+ * HOW: Attribute 21 is for magic and 22 for summons. Both add their command when it is missing
+ *      and note that it is doubled. 23 replaces the item command. The level is kept with the
+ *      command. When only the menu wants to know what the materia does, only the attribute and
+ *      the level are given.
+ * Entry: the variant, the materia, its AP.
+ * Exit: nothing; the command list or the menu's record is changed. */
+/* @implements 0x005CD619 ff7 ApplyDoubleCommandMateria */
+void ApplyDoubleCommandMateria(u8 variant, u8 materiaId, int ap)
 {
-    S_005CD1E8_m4 *local_Cb;
-    int local_8;
-    u8 local_4i;
+    MateriaInfo *info;
+    int commandPlace;
+    u8 level;
 
-    *(int *)&local_4i = func_005CE235(arg1, arg2);
-    if (!D_00BF7FC4) {
-        switch (D_00DAF546[arg1].f10) {
+    *(int *)&level = GetMateriaLevel(materiaId, ap);
+    if (!materiaInfoOnly) {
+        switch (materiaRecords[materiaId].firstAttribute) {
         case 21:
-            D_00BF8028 = 2;
-            local_8 = func_005CCDEB(2);
-            if (local_8 == -1) {
-                D_00BF7FD0[func_005CEC59(2)].f01 = local_4i;
+            magicCommandState = 2;
+            commandPlace = FindCollectedCommand(2);
+            if (commandPlace == -1) {
+                collectedCommands[CollectCommand(2)].level = level;
             } else {
-                D_00BF7FD0[local_8].f00 = 2;
-                D_00BF7FD0[local_8].f01 = local_4i;
+                collectedCommands[commandPlace].command = 2;
+                collectedCommands[commandPlace].level = level;
             }
             break;
         case 22:
-            D_00BF803C = 2;
-            local_8 = func_005CCDEB(3);
-            if (local_8 == -1) {
-                D_00BF7FD0[func_005CEC59(3)].f01 = local_4i;
+            summonCommandState = 2;
+            commandPlace = FindCollectedCommand(3);
+            if (commandPlace == -1) {
+                collectedCommands[CollectCommand(3)].level = level;
             } else {
-                D_00BF7FD0[local_8].f00 = 3;
-                D_00BF7FD0[local_8].f01 = local_4i;
+                collectedCommands[commandPlace].command = 3;
+                collectedCommands[commandPlace].level = level;
             }
             break;
         case 23:
-            local_8 = func_005CCDEB(4);
-            D_00BF7FD0[local_8].f00 = D_00DAF546[arg1].f10;
-            D_00BF7FD0[local_8].f01 = local_4i;
+            commandPlace = FindCollectedCommand(4);
+            collectedCommands[commandPlace].command = materiaRecords[materiaId].firstAttribute;
+            collectedCommands[commandPlace].level = level;
         }
     } else {
-        D_00BF7F64 = 14;
-        local_Cb = D_00BF7FC0;
-        local_Cb->f1A = D_00DAF546[arg1].f10;
-        local_Cb->f1B = local_4i;
+        materiaEffectKind = 14;
+        info = materiaInfo;
+        info->effectId = materiaRecords[materiaId].firstAttribute;
+        info->effectAmount = level;
     }
 }
 
-/* @draft 0x005CD785 ff7 func_005CD785 */
-void func_005CD785(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Tells the menu what a support materia does.
+ * HOW: Chooses by variant 2 or 3. In battle values it changes nothing, since that is done for
+ *      linked pairs.
+ * Entry: the variant, the materia, its AP.
+ * Exit: nothing; the menu's record may be changed. */
+/* @implements 0x005CD785 ff7 DescribeSupportMateria */
+void DescribeSupportMateria(u8 variant, u8 materiaId, int ap)
 {
-    switch (arg0) {
+    switch (variant) {
     case 2:
-        func_005CD856(arg1, arg2);
+        DescribePercentSupport(materiaId, ap);
         break;
     case 3:
-        func_005CD7C3(arg1, arg2);
+        DescribeUsesSupport(materiaId, ap);
     }
 }
 
-/* @draft 0x005CD7C3 ff7 func_005CD7C3 */
-void func_005CD7C3(u8 arg0, int arg1)
+/* WHAT IT DOES: Tells the menu about a support materia whose level is a number of uses.
+ * HOW: Gives the attribute and the level, for the attributes 81, 87 and 99.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the menu's record may be changed. */
+/* @implements 0x005CD7C3 ff7 DescribeUsesSupport */
+void DescribeUsesSupport(u8 materiaId, int ap)
 {
-    S_005CD1E8_m4 *local_8a;
-    int local_4i;
+    MateriaInfo *info;
+    int level;
 
-    local_4i = func_005CE235(arg0, arg1);
-    if (D_00BF7FC4) {
-        local_8a = D_00BF7FC0;
-        local_8a->f1A = D_00DAF546[arg0].f10;
-        local_8a->f1B = local_4i;
-        switch (D_00DAF546[arg0].f10) {
+    level = GetMateriaLevel(materiaId, ap);
+    if (materiaInfoOnly) {
+        info = materiaInfo;
+        info->effectId = materiaRecords[materiaId].firstAttribute;
+        info->effectAmount = level;
+        switch (materiaRecords[materiaId].firstAttribute) {
         case 81:
-            D_00BF7F64 = 15;
+            materiaEffectKind = 15;
             break;
         case 99:
-            D_00BF7F64 = 15;
+            materiaEffectKind = 15;
             break;
         case 87:
-            D_00BF7F64 = 16;
+            materiaEffectKind = 16;
         }
     }
 }
 
-/* @draft 0x005CD856 ff7 func_005CD856 */
-void func_005CD856(u8 arg0, int arg1)
+/* WHAT IT DOES: Tells the menu about a support materia whose level is a chance or a strength.
+ * HOW: Gives the attribute and ten times the level, for the attributes 84 to 86, 88 to 90, 92
+ *      to 95 and 100.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the menu's record may be changed. */
+/* @implements 0x005CD856 ff7 DescribePercentSupport */
+void DescribePercentSupport(u8 materiaId, int ap)
 {
-    S_005CD1E8_m4 *local_8a;
-    int local_4i;
+    MateriaInfo *info;
+    int level;
 
-    local_4i = func_005CE235(arg0, arg1);
-    if (!D_00BF7FC4) {
+    level = GetMateriaLevel(materiaId, ap);
+    if (!materiaInfoOnly) {
     } else {
-        local_8a = D_00BF7FC0;
-        local_8a->f1A = D_00DAF546[arg0].f10;
-        local_8a->f1B = local_4i * 10;
-        switch (D_00DAF546[arg0].f10) {
+        info = materiaInfo;
+        info->effectId = materiaRecords[materiaId].firstAttribute;
+        info->effectAmount = level * 10;
+        switch (materiaRecords[materiaId].firstAttribute) {
         case 100:
-            D_00BF7F64 = 16;
+            materiaEffectKind = 16;
             break;
         case 88:
-            D_00BF7F64 = 16;
+            materiaEffectKind = 16;
             break;
         case 89:
-            D_00BF7F64 = 16;
+            materiaEffectKind = 16;
             break;
         case 90:
-            D_00BF7F64 = 16;
+            materiaEffectKind = 16;
             break;
         case 86:
-            D_00BF7F64 = 16;
+            materiaEffectKind = 16;
             break;
         case 92:
-            D_00BF7F64 = 16;
+            materiaEffectKind = 16;
             break;
         case 93:
-            D_00BF7F64 = 16;
+            materiaEffectKind = 16;
             break;
         case 94:
-            D_00BF7F64 = 16;
+            materiaEffectKind = 16;
             break;
         case 95:
-            D_00BF7F64 = 16;
+            materiaEffectKind = 16;
             break;
         case 84:
-            D_00BF7F64 = 15;
+            materiaEffectKind = 15;
             break;
         case 85:
-            D_00BF7F64 = 15;
+            materiaEffectKind = 15;
         }
     }
 }
 
-/* @draft 0x005CD984 ff7 func_005CD984 */
-void func_005CD984(u8 arg0, int arg1)
+/* WHAT IT DOES: Tells the menu about the materia that makes everything hit all targets.
+ * HOW: The battle values are changed later, when all commands and spells are known.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the menu's record may be changed. */
+/* @implements 0x005CD984 ff7 DescribeMegaAllMateria */
+void DescribeMegaAllMateria(u8 materiaId, int ap)
 {
-    func_005CE235(arg0, arg1);
-    if (D_00BF7FC4) {
-        D_00BF7F64 = 11;
+    GetMateriaLevel(materiaId, ap);
+    if (materiaInfoOnly) {
+        materiaEffectKind = 11;
     }
 }
 
-/* @draft 0x005CD9AC ff7 func_005CD9AC */
-void func_005CD9AC(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Gives a party member the enemy skills that its materia has learnt.
+ * HOW: The AP of this materia are 24 bits, one for each skill. The skills lie behind the spells
+ *      and summons in the magic list. The command 13 is added.
+ * Entry: the variant, the materia, its AP.
+ * Exit: nothing; the lists or the menu's record are changed. */
+/* @implements 0x005CD9AC ff7 ApplyEnemySkillMateria */
+void ApplyEnemySkillMateria(u8 variant, u8 materiaId, int ap)
 {
-    int local_8a;
-    int local_4i;
+    int skillBits;
+    int skillNow;
 
-    if (!D_00BF7FC4) {
-        local_8a = arg2 & 0xffffff;
-        for (local_4i = 0; local_4i < 24; local_4i++) {
-            if (local_8a & 1) {
-                func_005CF187(local_4i, local_4i + 72, local_4i + 72);
+    if (!materiaInfoOnly) {
+        skillBits = ap & 0xffffff;
+        for (skillNow = 0; skillNow < 24; skillNow++) {
+            if (skillBits & 1) {
+                WriteMagicEntry(skillNow, skillNow + 72, skillNow + 72);
             }
-            local_8a >>= 1;
+            skillBits >>= 1;
         }
-        func_005CEC59(13);
+        CollectCommand(13);
     } else {
-        D_00BF7F64 = 8;
+        materiaEffectKind = 8;
     }
 }
 
-/* @draft 0x005CDA26 ff7 func_005CDA26 */
-void func_005CDA26(void)
+/* WHAT IT DOES: Gives a party member all commands that materia can give.
+ * HOW: Adds the commands 5, 6, 7, 9, 10, 11 and 12. The upgraded commands 8 and 17 are not
+ *      among them.
+ * Entry: nothing.
+ * Exit: nothing; the command list or the menu's record is changed. */
+/* @implements 0x005CDA26 ff7 ApplyMasterCommandMateria */
+void ApplyMasterCommandMateria(void)
 {
-    int unused_4m;
+    int unused;
 
-    if (!D_00BF7FC4) {
-        func_005CEC59(5);
-        func_005CEC59(6);
-        func_005CEC59(7);
-        func_005CEC59(9);
-        func_005CEC59(10);
-        func_005CEC59(11);
-        func_005CEC59(12);
+    if (!materiaInfoOnly) {
+        CollectCommand(5);
+        CollectCommand(6);
+        CollectCommand(7);
+        CollectCommand(9);
+        CollectCommand(10);
+        CollectCommand(11);
+        CollectCommand(12);
     } else {
-        D_00BF7F64 = 5;
+        materiaEffectKind = 5;
     }
 }
 
-/* @draft 0x005CDA88 ff7 func_005CDA88 */
-void func_005CDA88(void)
+/* WHAT IT DOES: Gives a party member all 56 spells.
+ * HOW: Adds each spell and the magic command.
+ * Entry: nothing.
+ * Exit: nothing; the lists or the menu's record are changed. */
+/* @implements 0x005CDA88 ff7 ApplyMasterMagicMateria */
+void ApplyMasterMagicMateria(void)
 {
-    int local_4i;
+    int spell;
 
-    if (!D_00BF7FC4) {
-        for (local_4i = 0; local_4i < 56; local_4i++) {
-            func_005CF12A(local_4i);
+    if (!materiaInfoOnly) {
+        for (spell = 0; spell < 56; spell++) {
+            CollectSpell(spell);
         }
-        func_005CEC59(2);
-        if (!D_00BF8028) {
-            D_00BF8028 = 1;
+        CollectCommand(2);
+        if (!magicCommandState) {
+            magicCommandState = 1;
         }
     } else {
-        D_00BF7F64 = 6;
+        materiaEffectKind = 6;
     }
 }
 
-/* @draft 0x005CDAE6 ff7 func_005CDAE6 */
-void func_005CDAE6(void)
+/* WHAT IT DOES: Gives a party member all sixteen summons.
+ * HOW: Sets the number of uses to 255, which is no limit, writes the summons into the magic
+ *      list and adds the summon command.
+ * Entry: nothing.
+ * Exit: nothing; the lists or the menu's record are changed. */
+/* @implements 0x005CDAE6 ff7 ApplyMasterSummonMateria */
+void ApplyMasterSummonMateria(void)
 {
-    int local_4i;
+    int i;
 
-    if (!D_00BF7FC4) {
-        for (local_4i = 0; local_4i < 16; local_4i++) {
-            D_00BF8050[local_4i] = 255;
+    if (!materiaInfoOnly) {
+        for (i = 0; i < 16; i++) {
+            summonUses[i] = 255;
         }
-        for (local_4i = 56; local_4i < 72; local_4i++) {
-            func_005CF187(local_4i - 56, local_4i, local_4i);
+        for (i = 56; i < 72; i++) {
+            WriteMagicEntry(i - 56, i, i);
         }
-        func_005CEC59(3);
-        if (!D_00BF803C) {
-            D_00BF803C = 1;
+        CollectCommand(3);
+        if (!summonCommandState) {
+            summonCommandState = 1;
         }
     } else {
-        D_00BF7F64 = 7;
+        materiaEffectKind = 7;
     }
 }
 
-/* @draft 0x005CDB74 ff7 func_005CDB74 */
-void func_005CDB74(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Applies a materia that works by itself for its owner.
+ * HOW: Variant 0 sets a flag, 2 raises a value by a percentage, 3 lets attacks reach far and 4
+ *      raises the chance to cover others.
+ * Entry: the variant, the materia, its AP.
+ * Exit: nothing; the working values or the menu's record are changed. */
+/* @implements 0x005CDB74 ff7 ApplyIndependentMateria */
+void ApplyIndependentMateria(u8 variant, u8 materiaId, int ap)
 {
-    int local_4i;
+    int level;
 
-    local_4i = func_005CE235(arg1, arg2);
-    switch (arg0) {
+    level = GetMateriaLevel(materiaId, ap);
+    switch (variant) {
     case 0:
-        func_005CDC56(arg1, arg2);
+        ApplyFlagMateria(materiaId, ap);
         break;
     case 2:
-        func_005CDD13(arg1, arg2);
+        ApplyPercentMateria(materiaId, ap);
         break;
     case 4:
-        func_005CDE7C(arg1, arg2);
+        ApplyCoverMateria(materiaId, ap);
         break;
     case 3:
-        func_005CDC07(local_4i, arg1);
+        ApplyVariantThreeMateria(level, materiaId);
     }
 }
 
-/* @draft 0x005CDC07 ff7 func_005CDC07 */
-void func_005CDC07(u8 arg0, u8 arg1)
+/* WHAT IT DOES: Applies an independent materia of variant 3.
+ * HOW: Only materia 11 is known here, the one for a long reach.
+ * Entry: the level, the materia.
+ * Exit: nothing; a flag or the menu's record is changed. */
+/* @implements 0x005CDC07 ff7 ApplyVariantThreeMateria */
+void ApplyVariantThreeMateria(u8 level, u8 materiaId)
 {
-    switch (arg1) {
+    switch (materiaId) {
     case 11:
-        func_005CDC29(arg0);
+        ApplyLongRangeMateria(level);
     }
 }
 
-/* @draft 0x005CDC29 ff7 func_005CDC29 */
-void func_005CDC29(u8 arg0)
+/* WHAT IT DOES: Lets the attacks of a party member reach the back row at full strength.
+ * HOW: Sets bit 4 of the bonus flags. The level is not read.
+ * Entry: the level.
+ * Exit: nothing; the flag or the menu's record is changed. */
+/* @implements 0x005CDC29 ff7 ApplyLongRangeMateria */
+void ApplyLongRangeMateria(u8 level)
 {
-    if (!D_00BF7FC4) {
-        D_00BF7F60->f23 |= 4;
+    if (!materiaInfoOnly) {
+        workStats->bonusFlags |= 4;
     } else {
-        D_00BF7F64 = 18;
+        materiaEffectKind = 18;
     }
 }
 
-/* @draft 0x005CDC56 ff7 func_005CDC56 */
-void func_005CDC56(u8 arg0, int arg1)
+/* WHAT IT DOES: Applies a materia that only sets a flag.
+ * HOW: Attribute 98 changes the most HP and MP round, 12 lets the party breathe under water.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the flag or the menu's record is changed. */
+/* @implements 0x005CDC56 ff7 ApplyFlagMateria */
+void ApplyFlagMateria(u8 materiaId, int ap)
 {
-    func_005CE235(arg0, arg1);
-    if (!D_00BF7FC4) {
-        if (D_00DAF546[arg0].f10 == 98) {
-            D_00BF7F60->f23 |= 8;
+    GetMateriaLevel(materiaId, ap);
+    if (!materiaInfoOnly) {
+        if (materiaRecords[materiaId].firstAttribute == 98) {
+            workStats->bonusFlags |= 8;
         }
-        if (D_00DAF546[arg0].f10 == 12) {
-            D_00BF7F60->f23 = D_00BF7F60->f23 | 1;
-        }
-    } else {
-        if (D_00DAF546[arg0].f10 == 98) {
-            D_00BF7F64 = 17;
-        }
-        if (D_00DAF546[arg0].f10 == 12) {
-            D_00BF7F64 = 17;
-        }
-    }
-}
-
-/* @draft 0x005CDD13 ff7 func_005CDD13 */
-void func_005CDD13(u8 arg0, int arg1)
-{
-    S_005CD1E8_m4 *local_8a;
-    int local_4i;
-
-    local_4i = func_005CE235(arg0, arg1);
-    if (arg0 == 13) {
-        func_005CDDF6(local_4i, arg0);
-    } else if (!D_00BF7FC4) {
-        D_00BF7F48[D_00DAF546[arg0].f10] += *(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_4i + 16);
-    } else {
-        local_8a = D_00BF7FC0;
-        local_8a->f1A = D_00DAF546[arg0].f10;
-        local_8a->f1B = *(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_4i + 16);
-        D_00BF7F64 = 4;
-    }
-}
-
-/* @draft 0x005CDDF6 ff7 func_005CDDF6 */
-void func_005CDDF6(u8 arg0, u8 arg1)
-{
-    if (!D_00BF7FC4) {
-        if (D_00BF7F78 != 8) {
-            *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 36) = 9;
-            *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 37) = 9;
-            *(u8 *)((char *)D_00BF7F60 + D_00BF7F78 * 3 + 38) = *(u8 *)((char *)D_00DAF546 + arg1 * 20 + arg0 + 16);
-            D_00BF7F78++;
+        if (materiaRecords[materiaId].firstAttribute == 12) {
+            workStats->bonusFlags = workStats->bonusFlags | 1;
         }
     } else {
-        D_00BF7F64 = 18;
+        if (materiaRecords[materiaId].firstAttribute == 98) {
+            materiaEffectKind = 17;
+        }
+        if (materiaRecords[materiaId].firstAttribute == 12) {
+            materiaEffectKind = 17;
+        }
     }
 }
 
-/* @draft 0x005CDE7C ff7 func_005CDE7C */
-void func_005CDE7C(u8 arg0, int arg1)
+/* WHAT IT DOES: Applies a materia that raises a value by a percentage.
+ * HOW: The first attribute is the number of the value, and the attribute of the level is the
+ *      percentage. Materia 13 is the counter attack and is handled by itself.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the percentages or the menu's record are changed. */
+/* @implements 0x005CDD13 ff7 ApplyPercentMateria */
+void ApplyPercentMateria(u8 materiaId, int ap)
 {
-    S_005CD1E8_m4 *local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    MateriaInfo *info;
+    int level;
 
-    local_4i = func_005CE235(arg0, arg1);
-    for (local_Cd = local_4i; local_Cd > 0; local_Cd--) {
-        if (*(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_Cd + 16) != 255) {
-            local_8e = *(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_Cd + 16);
+    level = GetMateriaLevel(materiaId, ap);
+    if (materiaId == 13) {
+        ApplyCounterAttackMateria(level, materiaId);
+    } else if (!materiaInfoOnly) {
+        strengthPercent[materiaRecords[materiaId].firstAttribute] += *(u8 *)((char *)materiaRecords + materiaId * 20 + level + 16);
+    } else {
+        info = materiaInfo;
+        info->effectId = materiaRecords[materiaId].firstAttribute;
+        info->effectAmount = *(u8 *)((char *)materiaRecords + materiaId * 20 + level + 16);
+        materiaEffectKind = 4;
+    }
+}
+
+/* WHAT IT DOES: Adds a counter attack to the list of linked actions.
+ * HOW: The entry has kind 9 and the chance of the present level. The list ends at eight
+ *      entries.
+ * Entry: the level, the materia.
+ * Exit: nothing; the list or the menu's record is changed. */
+/* @implements 0x005CDDF6 ff7 ApplyCounterAttackMateria */
+void ApplyCounterAttackMateria(u8 level, u8 materiaId)
+{
+    if (!materiaInfoOnly) {
+        if (linkedActionCount != 8) {
+            *(u8 *)((char *)workStats + linkedActionCount * 3 + 36) = 9;
+            *(u8 *)((char *)workStats + linkedActionCount * 3 + 37) = 9;
+            *(u8 *)((char *)workStats + linkedActionCount * 3 + 38) = *(u8 *)((char *)materiaRecords + materiaId * 20 + level + 16);
+            linkedActionCount++;
+        }
+    } else {
+        materiaEffectKind = 18;
+    }
+}
+
+/* WHAT IT DOES: Raises the chance that a party member takes a blow for another one.
+ * HOW: Takes the value of the highest level reached that has one.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the chance or the menu's record is changed. */
+/* @implements 0x005CDE7C ff7 ApplyCoverMateria */
+void ApplyCoverMateria(u8 materiaId, int ap)
+{
+    MateriaInfo *info;
+    int levelIndex;
+    int chance;
+    int level;
+
+    level = GetMateriaLevel(materiaId, ap);
+    for (levelIndex = level; levelIndex > 0; levelIndex--) {
+        if (*(u8 *)((char *)materiaRecords + materiaId * 20 + levelIndex + 16) != 255) {
+            chance = *(u8 *)((char *)materiaRecords + materiaId * 20 + levelIndex + 16);
             break;
         }
     }
-    if (!D_00BF7FC4) {
-        D_00BF7F48[D_00DAF546[arg0].f10] += local_8e;
+    if (!materiaInfoOnly) {
+        strengthPercent[materiaRecords[materiaId].firstAttribute] += chance;
     } else {
-        local_10i = D_00BF7FC0;
-        local_10i->f1A = D_00DAF546[arg0].f10;
-        local_10i->f1B = local_8e;
-        D_00BF7F64 = 13;
+        info = materiaInfo;
+        info->effectId = materiaRecords[materiaId].firstAttribute;
+        info->effectAmount = chance;
+        materiaEffectKind = 13;
     }
 }
 
-/* @draft 0x005CDF69 ff7 func_005CDF69 */
-void func_005CDF69(u8 arg0, u8 arg1, int arg2)
+/* WHAT IT DOES: Applies a materia that works for the whole party.
+ * HOW: Variant 2 is for money, chocobos and the first strike, 4 for the number of encounters.
+ * Entry: the variant, the materia, its AP.
+ * Exit: nothing; the rates or the menu's record are changed. */
+/* @implements 0x005CDF69 ff7 ApplyPartyMateria */
+void ApplyPartyMateria(u8 variant, u8 materiaId, int ap)
 {
-    switch (arg0) {
+    switch (variant) {
     case 4:
-        func_005CE0C3(arg1, arg2);
+        ApplyEncounterMateria(materiaId, ap);
         break;
     case 2:
-        func_005CDFA7(arg1, arg2);
+        ApplyPartyRateMateria(materiaId, ap);
     }
 }
 
-/* @draft 0x005CDFA7 ff7 func_005CDFA7 */
-void func_005CDFA7(u8 arg0, int arg1)
+/* WHAT IT DOES: Raises the rate for money, chocobos or the first strike.
+ * HOW: The first attribute chooses the rate, and the highest level reached that has a value
+ *      gives the amount. Materia 10, for the first strike, ends at 85 and on level 5 also keeps
+ *      off attacks from behind.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the rates or the menu's record are changed. */
+/* @implements 0x005CDFA7 ff7 ApplyPartyRateMateria */
+void ApplyPartyRateMateria(u8 materiaId, int ap)
 {
-    S_005CD1E8_m4 *local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    MateriaInfo *info;
+    int i;
+    int amount;
+    int level;
 
-    local_4i = func_005CE235(arg0, arg1);
-    for (local_Cd = local_4i; local_Cd > 0; local_Cd--) {
-        if (*(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_Cd + 16) != 255) {
-            local_8e = *(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_Cd + 16);
+    level = GetMateriaLevel(materiaId, ap);
+    for (i = level; i > 0; i--) {
+        if (*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16) != 255) {
+            amount = *(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16);
             break;
         }
     }
-    if (!D_00BF7FC4) {
-        D_00BF8008[D_00DAF546[arg0].f10] += local_8e;
-        if (arg0 == 10) {
-            if (D_00BF800E > 85) {
-                D_00BF800E = 85;
+    if (!materiaInfoOnly) {
+        gilRateSum[materiaRecords[materiaId].firstAttribute] += amount;
+        if (materiaId == 10) {
+            if (preemptiveRateSum > 85) {
+                preemptiveRateSum = 85;
             }
-            if (local_4i == 5) {
-                D_00BF8000 = 1;
+            if (level == 5) {
+                backAttackGuard = 1;
             }
         }
     } else {
-        local_10i = D_00BF7FC0;
-        local_10i->f1A = D_00DAF546[arg0].f10;
-        local_10i->f1B = local_4i;
-        D_00BF7F64 = 10;
+        info = materiaInfo;
+        info->effectId = materiaRecords[materiaId].firstAttribute;
+        info->effectAmount = level;
+        materiaEffectKind = 10;
     }
 }
 
-/* @draft 0x005CE0C3 ff7 func_005CE0C3 */
-void func_005CE0C3(u8 arg0, int arg1)
+/* WHAT IT DOES: Applies a materia that draws enemies or keeps them away.
+ * HOW: Materia 7 keeps them away and has a sum of its own; all others add to the rate their
+ *      first attribute names. When only the menu wants to know what the materia does, the
+ *      amount is given, but for materia 7 it comes from a local that was never set.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the rates or the menu's record are changed. */
+/* @implements 0x005CE0C3 ff7 ApplyEncounterMateria */
+void ApplyEncounterMateria(u8 materiaId, int ap)
 {
-    S_005CD1E8_m4 *local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    MateriaInfo *info;
+    int i;
+    int awayAmount;
+    int amount;
+    int level;
 
-    local_4i = func_005CE235(arg0, arg1);
-    if (arg0 == 7) {
-        for (local_10d = local_4i; local_10d > 0; local_10d--) {
-            if (*(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_10d + 16) != 255) {
-                local_Cf = *(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_10d + 16);
+    level = GetMateriaLevel(materiaId, ap);
+    if (materiaId == 7) {
+        for (i = level; i > 0; i--) {
+            if (*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16) != 255) {
+                awayAmount = *(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16);
                 break;
             }
         }
     } else {
-        for (local_10d = local_4i; local_10d > 0; local_10d--) {
-            if (*(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_10d + 16) != 255) {
-                local_8f = *(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_10d + 16);
+        for (i = level; i > 0; i--) {
+            if (*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16) != 255) {
+                amount = *(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16);
                 break;
             }
         }
     }
-    if (!D_00BF7FC4) {
-        if (arg0 == 7) {
-            D_00BF7F18 += local_Cf;
+    if (!materiaInfoOnly) {
+        if (materiaId == 7) {
+            enemyAwaySum += awayAmount;
         } else {
-            D_00BF8008[D_00DAF546[arg0].f10] += local_8f;
+            gilRateSum[materiaRecords[materiaId].firstAttribute] += amount;
         }
     } else {
-        local_14i = D_00BF7FC0;
-        local_14i->f1A = D_00DAF546[arg0].f10;
-        local_14i->f1B = local_8f;
-        D_00BF7F64 = 9;
+        info = materiaInfo;
+        info->effectId = materiaRecords[materiaId].firstAttribute;
+        info->effectAmount = amount;
+        materiaEffectKind = 9;
     }
 }
 
-/* @draft 0x005CE235 ff7 func_005CE235 */
-int func_005CE235(u8 arg0, int arg1)
+/* WHAT IT DOES: Gives the level of a materia by its AP.
+ * HOW: The record holds four limits in hundreds of AP; 65535 means that there is no such level.
+ *      The number of levels is noted as well. When only the menu wants to know what the materia
+ *      does, the AP to the next level are worked out too, 0 on the last one.
+ * Entry: the materia, its AP.
+ * Exit: the level, from 1; the number of levels and the menu's record are changed. */
+/* @implements 0x005CE235 ff7 GetMateriaLevel */
+int GetMateriaLevel(u8 materiaId, int ap)
 {
-    S_005CD1E8_m4 *local_Cb;
-    int local_8;
-    int local_4i;
+    MateriaInfo *info;
+    int i;
+    int reached;
 
-    local_4i = 1;
-    for (local_8 = 3; local_8 >= 0; local_8--) {
-        if (*(u16 *)((char *)D_00DAF546 + arg0 * 20 + local_8 * 2 + 2) == 0xffff) {
+    reached = 1;
+    for (i = 3; i >= 0; i--) {
+        if (*(u16 *)((char *)materiaRecords + materiaId * 20 + i * 2 + 2) == 0xffff) {
             continue;
         }
-        if (arg1 >= *(u16 *)((char *)D_00DAF546 + arg0 * 20 + local_8 * 2 + 2) * 100) {
-            local_4i = local_8 + 2;
+        if (ap >= *(u16 *)((char *)materiaRecords + materiaId * 20 + i * 2 + 2) * 100) {
+            reached = i + 2;
             break;
         }
     }
-    D_00BF7F20 = 1;
-    for (local_8 = 0; local_8 < 4; local_8++) {
-        if (*(u16 *)((char *)D_00DAF546 + arg0 * 20 + local_8 * 2 + 2) != 0xffff) {
-            D_00BF7F20++;
+    materiaLevelCount = 1;
+    for (i = 0; i < 4; i++) {
+        if (*(u16 *)((char *)materiaRecords + materiaId * 20 + i * 2 + 2) != 0xffff) {
+            materiaLevelCount++;
         }
     }
-    if (D_00BF7FC4) {
-        if (*(u16 *)((char *)D_00DAF546 + arg0 * 20 + local_4i * 2) == 0xffff || local_4i == D_00BF7F20) {
-            D_00BF7F1C = 0;
+    if (materiaInfoOnly) {
+        if (*(u16 *)((char *)materiaRecords + materiaId * 20 + reached * 2) == 0xffff || reached == materiaLevelCount) {
+            materiaApToNext = 0;
         } else {
-            D_00BF7F1C = *(u16 *)((char *)D_00DAF546 + arg0 * 20 + local_4i * 2) * 100 - arg1;
+            materiaApToNext = *(u16 *)((char *)materiaRecords + materiaId * 20 + reached * 2) * 100 - ap;
         }
-        local_Cb = D_00BF7FC0;
-        local_Cb->f00 = local_4i;
-        local_Cb->f01 = D_00BF7F20;
-        local_Cb->f04 = D_00BF7F1C;
+        info = materiaInfo;
+        info->level = reached;
+        info->levelCount = materiaLevelCount;
+        info->apToNext = materiaApToNext;
     }
-    return local_4i;
+    return reached;
 }
 
-/* @draft 0x005CE395 ff7 func_005CE395 */
-void func_005CE395(void)
+/* WHAT IT DOES: Adds the rates of the party materia to the battle values of the member.
+ * HOW: Money and chocobos end at 32, the rates for drawing enemies and keeping them away at
+ *      255.
+ * Entry: nothing.
+ * Exit: nothing; the battle values are changed. */
+/* @implements 0x005CE395 ff7 StorePartyRates */
+void StorePartyRates(void)
 {
-    int unused_4m;
+    int unused;
 
-    if (D_00BF8008[0] > 32) {
-        D_00BF8008[0] = 32;
+    if (gilRateSum[0] > 32) {
+        gilRateSum[0] = 32;
     }
-    if (D_00BF800C > 32) {
-        D_00BF800C = 32;
+    if (chocoboRateSum > 32) {
+        chocoboRateSum = 32;
     }
-    if (D_00BF800A > 255) {
-        D_00BF800A = 255;
+    if (enemyLureSum > 255) {
+        enemyLureSum = 255;
     }
-    if (D_00BF7F18 > 255) {
-        D_00BF7F18 = 255;
+    if (enemyAwaySum > 255) {
+        enemyAwaySum = 255;
     }
-    D_00BF7F60->f43C += D_00BF8008[0];
-    D_00BF7F60->f43D += D_00BF800A;
-    D_00BF7F60->f437 += D_00BF7F18;
-    D_00BF7F60->f43E += D_00BF800C;
-    D_00BF7F60->f43F += D_00BF800E;
+    workStats->gilBonus += gilRateSum[0];
+    workStats->enemyLureRate += enemyLureSum;
+    workStats->enemyAwayRate += enemyAwaySum;
+    workStats->chocoboBonus += chocoboRateSum;
+    workStats->preemptiveBonus += preemptiveRateSum;
 }
 
-/* @draft 0x005CE487 ff7 func_005CE487 */
-void func_005CE487(void)
+/* WHAT IT DOES: Applies the percentages and the changes from materia to the values of a party
+ *      member.
+ * HOW: No percentage counts for more than 100, and the one for EXP not for more than 32. The
+ *      six main values also get their fixed changes. They end at 255, HP at 9999 and MP at 999,
+ *      and none falls below 0. The chance to cover has no limit here. Magic attack and magic
+ *      defence are stored as they are and written again by the caller.
+ * Entry: nothing.
+ * Exit: nothing; the battle values are set. */
+/* @implements 0x005CE487 ff7 ApplyPercentBonuses */
+void ApplyPercentBonuses(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 11; local_4i++) {
-        if (D_00BF7F48[local_4i] > 100) {
-            D_00BF7F48[local_4i] = 100;
+    for (i = 0; i < 11; i++) {
+        if (strengthPercent[i] > 100) {
+            strengthPercent[i] = 100;
         }
     }
-    if (D_00BF7F5C > 32) {
-        D_00BF7F5C = 32;
+    if (expRateBonus > 32) {
+        expRateBonus = 32;
     }
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        if (!(D_00BF8030[local_4i] & 0x8000)) {
-            D_00BF8030[local_4i] &= 0xff;
+    for (i = 0; i < 6; i++) {
+        if (!(strengthChange[i] & 0x8000)) {
+            strengthChange[i] &= 0xff;
         }
     }
-    D_00BF7F2C = D_00BF7F2C + D_00BF7F2C * D_00BF7F48[0] / 100 + D_00BF8030[0];
-    D_00BF7F2E = D_00BF7F2E + D_00BF7F2E * D_00BF7F4A / 100 + D_00BF8032;
-    D_00BF7F30 = D_00BF7F30 + D_00BF7F30 * D_00BF7F4C / 100 + D_00BF8034;
-    D_00BF7F32 = D_00BF7F32 + D_00BF7F32 * D_00BF7F4E / 100 + D_00BF8036;
-    D_00BF7F34 = D_00BF7F34 + D_00BF7F34 * D_00BF7F50 / 100 + D_00BF8038;
-    D_00BF7F36 = D_00BF7F36 + D_00BF7F36 * D_00BF7F52 / 100 + D_00BF803A;
-    D_00BF7F40 = D_00BF7F40 + D_00BF7F40 * D_00BF7F58 / 100;
-    D_00BF7F38 = D_00BF7F38 + D_00BF7F38 * D_00BF7F54 / 100;
-    D_00BF7F3A = D_00BF7F3A + D_00BF7F3A * D_00BF7F56 / 100;
-    D_00BF7F42 = D_00BF7F42 + D_00BF7F42 * D_00BF7F5A / 100;
-    if (D_00BF7F2C > 255) {
-        D_00BF7F2C = 255;
+    workStrength = workStrength + workStrength * strengthPercent[0] / 100 + strengthChange[0];
+    workVitality = workVitality + workVitality * vitalityPercent / 100 + vitalityChange;
+    workMagic = workMagic + workMagic * magicPercent / 100 + magicChange;
+    workSpirit = workSpirit + workSpirit * spiritPercent / 100 + spiritChange;
+    workDexterity = workDexterity + workDexterity * dexterityPercent / 100 + dexterityChange;
+    workLuck = workLuck + workLuck * luckPercent / 100 + luckChange;
+    workMaxHp = workMaxHp + workMaxHp * maxHpPercent / 100;
+    workAttack = workAttack + workAttack * attackPercent / 100;
+    workDefense = workDefense + workDefense * defensePercent / 100;
+    workMaxMp = workMaxMp + workMaxMp * maxMpPercent / 100;
+    if (workStrength > 255) {
+        workStrength = 255;
     }
-    if (D_00BF7F2E > 255) {
-        D_00BF7F2E = 255;
+    if (workVitality > 255) {
+        workVitality = 255;
     }
-    if (D_00BF7F30 > 255) {
-        D_00BF7F30 = 255;
+    if (workMagic > 255) {
+        workMagic = 255;
     }
-    if (D_00BF7F32 > 255) {
-        D_00BF7F32 = 255;
+    if (workSpirit > 255) {
+        workSpirit = 255;
     }
-    if (D_00BF7F34 > 255) {
-        D_00BF7F34 = 255;
+    if (workDexterity > 255) {
+        workDexterity = 255;
     }
-    if (D_00BF7F36 > 255) {
-        D_00BF7F36 = 255;
+    if (workLuck > 255) {
+        workLuck = 255;
     }
-    if (D_00BF7F40 > 0x270f) {
-        D_00BF7F40 = 0x270f;
+    if (workMaxHp > 0x270f) {
+        workMaxHp = 0x270f;
     }
-    if (D_00BF7F42 > 999) {
-        D_00BF7F42 = 999;
+    if (workMaxMp > 999) {
+        workMaxMp = 999;
     }
-    if (D_00BF7F2C < 0) {
-        D_00BF7F2C = 0;
+    if (workStrength < 0) {
+        workStrength = 0;
     }
-    if (D_00BF7F2E < 0) {
-        D_00BF7F2E = 0;
+    if (workVitality < 0) {
+        workVitality = 0;
     }
-    if (D_00BF7F30 < 0) {
-        D_00BF7F30 = 0;
+    if (workMagic < 0) {
+        workMagic = 0;
     }
-    if (D_00BF7F32 < 0) {
-        D_00BF7F32 = 0;
+    if (workSpirit < 0) {
+        workSpirit = 0;
     }
-    if (D_00BF7F34 < 0) {
-        D_00BF7F34 = 0;
+    if (workDexterity < 0) {
+        workDexterity = 0;
     }
-    if (D_00BF7F36 < 0) {
-        D_00BF7F36 = 0;
+    if (workLuck < 0) {
+        workLuck = 0;
     }
-    if (D_00BF7F40 < 0) {
-        D_00BF7F40 = 0;
+    if (workMaxHp < 0) {
+        workMaxHp = 0;
     }
-    if (D_00BF7F42 < 0) {
-        D_00BF7F42 = 0;
+    if (workMaxMp < 0) {
+        workMaxMp = 0;
     }
-    D_00BF7F60->f0C = D_00BF7F3C;
-    D_00BF7F60->f0E = D_00BF7F3E;
-    D_00BF7F60->f02 = D_00BF7F2C;
-    D_00BF7F60->f03 = D_00BF7F2E;
-    D_00BF7F60->f04 = D_00BF7F30;
-    D_00BF7F60->f05 = D_00BF7F32;
-    D_00BF7F60->f06 = D_00BF7F34;
-    D_00BF7F60->f07 = D_00BF7F36;
-    D_00BF7F60->f12 = D_00BF7F40;
-    D_00BF7F60->f16 = D_00BF7F42;
-    D_00BF7F60->f00 = D_00BF7F5C;
-    D_00BF7F60->f01 = D_00BF7F5E;
+    workStats->magicAttack = workMagicAttack;
+    workStats->magicDefense = workMagicDefense;
+    workStats->strength = workStrength;
+    workStats->vitality = workVitality;
+    workStats->magic = workMagic;
+    workStats->spirit = workSpirit;
+    workStats->dexterity = workDexterity;
+    workStats->luck = workLuck;
+    workStats->maxHp = workMaxHp;
+    workStats->maxMp = workMaxMp;
+    workStats->expRate = expRateBonus;
+    workStats->coverChance = coverChanceBonus;
 }
 
-/* @draft 0x005CE906 ff7 func_005CE906 */
-void func_005CE906(u8 arg0, int arg1)
+/* WHAT IT DOES: Gives a party member the summon of a materia.
+ * HOW: The level is added to the number of uses, unless that has no limit. The summon goes into
+ *      the magic list behind the spells, and the summon command is added.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the lists or the menu's record are changed. */
+/* @implements 0x005CE906 ff7 ApplySummonMateria */
+void ApplySummonMateria(u8 materiaId, int ap)
 {
-    int local_10i;
-    S_005CD1E8_m4 *local_Cd;
-    int unused_8h;
-    u8 local_4i;
+    int summonSpell;
+    MateriaInfo *info;
+    int unused;
+    u8 level;
 
-    *(int *)&local_4i = func_005CE235(arg0, arg1);
-    local_10i = D_00DAF546[arg0].f10;
-    if (!D_00BF7FC4) {
-        if (D_00BF8018[local_10i] != 255) {
-            D_00BF8018[local_10i] += local_4i;
+    *(int *)&level = GetMateriaLevel(materiaId, ap);
+    summonSpell = materiaRecords[materiaId].firstAttribute;
+    if (!materiaInfoOnly) {
+        if (summonUsesBySpell[summonSpell] != 255) {
+            summonUsesBySpell[summonSpell] += level;
         }
-        func_005CF187(local_10i - 56, local_10i, local_10i);
-        func_005CEC59(3);
-        if (!D_00BF803C) {
-            D_00BF803C = 1;
+        WriteMagicEntry(summonSpell - 56, summonSpell, summonSpell);
+        CollectCommand(3);
+        if (!summonCommandState) {
+            summonCommandState = 1;
         }
     } else {
-        local_Cd = D_00BF7FC0;
-        local_Cd->f1A = local_10i - 56;
-        local_Cd->f1B = local_4i;
-        D_00BF7F64 = 2;
+        info = materiaInfo;
+        info->effectId = summonSpell - 56;
+        info->effectAmount = level;
+        materiaEffectKind = 2;
     }
 }
 
-/* @draft 0x005CE9C8 ff7 func_005CE9C8 */
-void func_005CE9C8(void)
+/* WHAT IT DOES: Writes the number of uses and the fourfold uses of all summons into the magic
+ *      list.
+ * HOW: Copies the three working lists.
+ * Entry: nothing.
+ * Exit: nothing; the magic list of the member is changed. */
+/* @implements 0x005CE9C8 ff7 WriteSummonUses */
+void WriteSummonUses(void)
 {
-    int local_4i;
+    int summon;
 
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 8 + 714) = D_00BF8050[local_4i];
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 8 + 715) = D_00BF8010[local_4i];
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 8 + 716) = D_00BF8040[local_4i];
+    for (summon = 0; summon < 16; summon++) {
+        *(u8 *)((char *)workStats + summon * 8 + 714) = summonUses[summon];
+        *(u8 *)((char *)workStats + summon * 8 + 715) = summonQuadraCounts[summon];
+        *(u8 *)((char *)workStats + summon * 8 + 716) = summonQuadraLevels[summon];
     }
 }
 
-/* @draft 0x005CEA35 ff7 func_005CEA35 */
-void func_005CEA35(u8 arg0, int arg1)
+/* WHAT IT DOES: Gives a party member the spells of a materia.
+ * HOW: Adds the spells of all levels reached and the magic command. When only the menu wants to
+ *      know what the materia does, the spells of all five levels are listed and those reached
+ *      are marked.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the lists or the menu's record are changed. */
+/* @implements 0x005CEA35 ff7 ApplyMagicMateria */
+void ApplyMagicMateria(u8 materiaId, int ap)
 {
-    S_005CD1E8_m4 *local_Cb;
-    int local_8;
-    int local_4i;
+    MateriaInfo *info;
+    int i;
+    int level;
 
-    local_4i = func_005CE235(arg0, arg1);
-    if (!D_00BF7FC4) {
-        for (local_8 = local_4i - 1; local_8 >= 0; local_8--) {
-            if (*(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_8 + 16) != 255) {
-                func_005CF12A(*(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_8 + 16));
+    level = GetMateriaLevel(materiaId, ap);
+    if (!materiaInfoOnly) {
+        for (i = level - 1; i >= 0; i--) {
+            if (*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16) != 255) {
+                CollectSpell(*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16));
             }
         }
-        func_005CEC59(2);
-        if (!D_00BF8028) {
-            D_00BF8028 = 1;
+        CollectCommand(2);
+        if (!magicCommandState) {
+            magicCommandState = 1;
         }
     } else {
-        local_Cb = D_00BF7FC0;
-        for (local_8 = 0; local_8 < 5; local_8++) {
-            *(u8 *)((char *)local_Cb + local_8 * 2 + 26) = *(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_8 + 16);
-            *(u8 *)((char *)local_Cb + local_8 * 2 + 27) = 0;
+        info = materiaInfo;
+        for (i = 0; i < 5; i++) {
+            *(u8 *)((char *)info + i * 2 + 26) = *(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16);
+            *(u8 *)((char *)info + i * 2 + 27) = 0;
         }
-        for (local_8 = 0; local_8 < local_4i; local_8++) {
-            *(u8 *)((char *)local_Cb + local_8 * 2 + 27) = 1;
+        for (i = 0; i < level; i++) {
+            *(u8 *)((char *)info + i * 2 + 27) = 1;
         }
-        D_00BF7F64 = 1;
+        materiaEffectKind = 1;
     }
 }
 
-/* @draft 0x005CEB55 ff7 func_005CEB55 */
-void func_005CEB55(u8 arg0, int arg1)
+/* WHAT IT DOES: Gives a party member the command of a materia.
+ * HOW: Takes the command of the present level, or the next lower one that has a command. When
+ *      only the menu wants to know what the materia does, the commands of all levels are listed
+ *      and the present one is marked. On the last level the mark goes to the level before it.
+ * Entry: the materia, its AP.
+ * Exit: nothing; the command list or the menu's record is changed. */
+/* @implements 0x005CEB55 ff7 ApplyCommandMateria */
+void ApplyCommandMateria(u8 materiaId, int ap)
 {
-    S_005CEB55_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    MateriaInfo *info;
+    int i;
+    int level;
 
-    local_4i = func_005CE235(arg0, arg1);
-    if (!D_00BF7FC4) {
-        for (local_8 = local_4i - 1; local_8 >= 0; local_8--) {
-            if (*(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_8 + 16) != 255) {
+    level = GetMateriaLevel(materiaId, ap);
+    if (!materiaInfoOnly) {
+        for (i = level - 1; i >= 0; i--) {
+            if (*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16) != 255) {
                 break;
             }
         }
-        func_005CEC59(*(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_8 + 16));
+        CollectCommand(*(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16));
     } else {
-        local_Cb = (S_005CEB55_mC *)D_00BF7FC0;
-        for (local_8 = 0; local_8 < 5; local_8++) {
-            *(u8 *)((char *)local_Cb + local_8 * 2 + 26) = *(u8 *)((char *)D_00DAF546 + arg0 * 20 + local_8 + 16);
-            *(u8 *)((char *)local_Cb + local_8 * 2 + 27) = 0;
+        info = materiaInfo;
+        for (i = 0; i < 5; i++) {
+            *(u8 *)((char *)info + i * 2 + 26) = *(u8 *)((char *)materiaRecords + materiaId * 20 + i + 16);
+            *(u8 *)((char *)info + i * 2 + 27) = 0;
         }
-        if (local_Cb->f01 == local_4i) {
-            *(u8 *)((char *)local_Cb + local_4i * 2 + 23) = 1;
+        if (info->levelCount == level) {
+            *(u8 *)((char *)info + level * 2 + 23) = 1;
         } else {
-            *(u8 *)((char *)local_Cb + local_4i * 2 + 25) = 1;
+            *(u8 *)((char *)info + level * 2 + 25) = 1;
         }
-        D_00BF7F64 = 3;
+        materiaEffectKind = 3;
     }
 }
 
-/* @draft 0x005CEC59 ff7 func_005CEC59 */
-int func_005CEC59(u8 arg0)
+/* WHAT IT DOES: Puts a command in the list of commands being put together, unless it is there.
+ * HOW: Nothing checks that the sixteen places are enough.
+ * Entry: the command.
+ * Exit: its place in the list. */
+/* @implements 0x005CEC59 ff7 CollectCommand */
+int CollectCommand(u8 command)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        if (D_00BF7FD0[local_4i].f00 == arg0) {
-            return local_4i;
+    for (place = 0; place < 16; place++) {
+        if (collectedCommands[place].command == command) {
+            return place;
         }
     }
-    D_00BF7FD0[D_00BF8024].f00 = arg0;
-    D_00BF8024++;
-    return D_00BF8024 - 1;
+    collectedCommands[collectedCommandCount].command = command;
+    collectedCommandCount++;
+    return collectedCommandCount - 1;
 }
 
-/* @draft 0x005CECC3 ff7 func_005CECC3 */
-void func_005CECC3(void)
+/* WHAT IT DOES: Lays out the command menu of a party member.
+ * HOW: Magic and summons change to their doubled commands when a materia asks for it. Then each
+ *      command gets its place, and four commands make one column. The number of linked actions
+ *      goes back to 0, ready for the next member.
+ * Entry: nothing.
+ * Exit: nothing; the command menu of the member is set. */
+/* @implements 0x005CECC3 ff7 WriteCommandMenu */
+void WriteCommandMenu(void)
 {
-    int local_8a;
-    int local_4i;
+    int i;
+    int menuPlace;
 
-    D_00BF802C = 0;
-    D_00BF7F78 = 0;
-    func_005CEDD9();
-    for (local_8a = 0; local_8a < 16; local_8a++) {
-        if (D_00BF7FD0[local_8a].f00 != 255) {
-            if (D_00BF7FD0[local_8a].f00 == 2 && D_00BF8028 == 2) {
-                D_00BF7FD0[local_8a].f00 = 21;
+    placedCommandCount = 0;
+    linkedActionCount = 0;
+    DropCommandReplacedByMug();
+    for (i = 0; i < 16; i++) {
+        if (collectedCommands[i].command != 255) {
+            if (collectedCommands[i].command == 2 && magicCommandState == 2) {
+                collectedCommands[i].command = 21;
             }
-            if (D_00BF7FD0[local_8a].f00 == 3 && D_00BF803C == 2) {
-                D_00BF7FD0[local_8a].f00 = 22;
+            if (collectedCommands[i].command == 3 && summonCommandState == 2) {
+                collectedCommands[i].command = 22;
             }
-            local_4i = func_005CEE60(D_00BF7FD0[local_8a].f00);
-            func_005CEF72(D_00BF7FD0[local_8a].f00, local_4i);
-            D_00BF802C++;
+            menuPlace = GetCommandMenuPlace(collectedCommands[i].command);
+            WriteMenuCommand(collectedCommands[i].command, menuPlace);
+            placedCommandCount++;
         }
     }
-    D_00BF7F60->f21 = (D_00BF802C - 1) / 4 + 1;
+    workStats->commandColumns = (placedCommandCount - 1) / 4 + 1;
 }
 
-/* @draft 0x005CEDD9 ff7 func_005CEDD9 */
-void func_005CEDD9(void)
+/* WHAT IT DOES: Takes the command for stealing out of the list when the one that also hits is
+ *      there.
+ * HOW: Command 17 replaces command 5.
+ * Entry: nothing.
+ * Exit: nothing; the command list may be changed. */
+/* @implements 0x005CEDD9 ff7 DropCommandReplacedByMug */
+void DropCommandReplacedByMug(void)
 {
-    int local_8a;
-    int local_4i;
+    int index;
+    int hasMug;
 
-    local_4i = 0;
-    for (local_8a = 0; local_8a < 16; local_8a++) {
-        if (D_00BF7FD0[local_8a].f00 == 17) {
-            local_4i = 1;
+    hasMug = 0;
+    for (index = 0; index < 16; index++) {
+        if (collectedCommands[index].command == 17) {
+            hasMug = 1;
             break;
         }
     }
-    for (local_8a = 0; local_8a < 16; local_8a++) {
-        if (local_4i == 1 && D_00BF7FD0[local_8a].f00 == 5) {
-            D_00BF7FD0[local_8a].f00 = 255;
+    for (index = 0; index < 16; index++) {
+        if (hasMug == 1 && collectedCommands[index].command == 5) {
+            collectedCommands[index].command = 255;
         }
     }
 }
 
-/* @draft 0x005CEE60 ff7 func_005CEE60 */
-int func_005CEE60(int arg0)
+/* WHAT IT DOES: Gives the place of a command in the battle menu.
+ * HOW: Attack and the commands that replace it stand at 0, magic at 1, summons at 2 and items
+ *      at 3. The first other commands fill the places of magic and summons when the member has
+ *      neither. The rest goes to the first empty place from 4 on.
+ * Entry: the command.
+ * Exit: the place, 16 when nothing is free; a filled place for magic or summons is noted. */
+/* @implements 0x005CEE60 ff7 GetCommandMenuPlace */
+int GetCommandMenuPlace(int command)
 {
-    int local_4i;
+    int place;
 
-    if (arg0 == 24) {
+    if (command == 24) {
         return 0;
     }
-    if (arg0 == 25) {
+    if (command == 25) {
         return 0;
     }
-    if (arg0 == 26) {
+    if (command == 26) {
         return 0;
     }
-    if (arg0 == 27) {
+    if (command == 27) {
         return 0;
     }
-    if (arg0 == 1) {
+    if (command == 1) {
         return 0;
     }
-    if (arg0 == 4) {
+    if (command == 4) {
         return 3;
     }
-    if (arg0 == 23) {
+    if (command == 23) {
         return 3;
     }
-    if (arg0 == 2) {
+    if (command == 2) {
         return 1;
     }
-    if (arg0 == 21) {
+    if (command == 21) {
         return 1;
     }
-    if (arg0 == 3) {
+    if (command == 3) {
         return 2;
     }
-    if (arg0 == 22) {
+    if (command == 22) {
         return 2;
     }
-    if (!D_00BF8028) {
-        D_00BF8028 = 1;
+    if (!magicCommandState) {
+        magicCommandState = 1;
         return 1;
     }
-    if (!D_00BF803C) {
-        D_00BF803C = 1;
+    if (!summonCommandState) {
+        summonCommandState = 1;
         return 2;
     }
-    for (local_4i = 4; local_4i < 16; local_4i++) {
-        if (*(u8 *)((char *)D_00BF7F60 + local_4i * 6 + 76) == 255) {
-            return local_4i;
+    for (place = 4; place < 16; place++) {
+        if (*(u8 *)((char *)workStats + place * 6 + 76) == 255) {
+            return place;
         }
     }
-    return local_4i;
+    return place;
 }
 
-/* @draft 0x005CEF72 ff7 func_005CEF72 */
-void func_005CEF72(u8 arg0, u8 arg1)
+/* WHAT IT DOES: Writes a command into a place of the battle menu.
+ * HOW: Takes the way its cursor works and its targets from the command records, and the level
+ *      and the bonus flags from the list of commands.
+ * Entry: the command, the place.
+ * Exit: nothing; the command menu of the member is changed. */
+/* @implements 0x005CEF72 ff7 WriteMenuCommand */
+void WriteMenuCommand(u8 command, u8 menuPlace)
 {
-    int local_4i;
+    int i;
 
-    *(u8 *)((char *)D_00BF7F60 + arg1 * 6 + 76) = arg0;
-    *(u8 *)((char *)D_00BF7F60 + arg1 * 6 + 79) = 0;
-    *(u8 *)((char *)D_00BF7F60 + arg1 * 6 + 77) = D_00DAAB78[arg0].f00;
-    *(u8 *)((char *)D_00BF7F60 + arg1 * 6 + 78) = D_00DAAB78[arg0].f01;
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        if (arg0 == D_00BF7FD0[local_4i].f00) {
-            *(u8 *)((char *)D_00BF7F60 + arg1 * 6 + 80) = D_00BF7FD0[local_4i].f01;
-            *(u8 *)((char *)D_00BF7F60 + arg1 * 6 + 81) = D_00BF7FD0[local_4i].f02;
+    *(u8 *)((char *)workStats + menuPlace * 6 + 76) = command;
+    *(u8 *)((char *)workStats + menuPlace * 6 + 79) = 0;
+    *(u8 *)((char *)workStats + menuPlace * 6 + 77) = commandRecords[command].cursorAction;
+    *(u8 *)((char *)workStats + menuPlace * 6 + 78) = commandRecords[command].targetFlags;
+    for (i = 0; i < 16; i++) {
+        if (command == collectedCommands[i].command) {
+            *(u8 *)((char *)workStats + menuPlace * 6 + 80) = collectedCommands[i].level;
+            *(u8 *)((char *)workStats + menuPlace * 6 + 81) = collectedCommands[i].bonusFlags;
             break;
         }
     }
 }
 
-/* @draft 0x005CF06C ff7 func_005CF06C */
-void func_005CF06C(void)
+/* WHAT IT DOES: Writes the list of spells into the magic list of the member.
+ * HOW: Copies all 56 places, the empty ones too, whose costs are then read behind the end of
+ *      the spells.
+ * Entry: nothing.
+ * Exit: nothing; the magic list of the member is set. */
+/* @implements 0x005CF06C ff7 WriteSpellList */
+void WriteSpellList(void)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 56; local_4i++) {
-        func_005CF187(D_00BF7E00[local_4i].f00, local_4i, D_00BF7E00[local_4i].f00);
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 8 + 266) = D_00BF7E00[local_4i].f01;
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 8 + 267) = D_00BF7E00[local_4i].f02;
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 8 + 268) = D_00BF7E00[local_4i].f03;
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 8 + 271) = D_00BF7E00[local_4i].f04;
+    for (place = 0; place < 56; place++) {
+        WriteMagicEntry(collectedSpells[place].spell, place, collectedSpells[place].spell);
+        *(u8 *)((char *)workStats + place * 8 + 266) = collectedSpells[place].allTargetUses;
+        *(u8 *)((char *)workStats + place * 8 + 267) = collectedSpells[place].quadraCount;
+        *(u8 *)((char *)workStats + place * 8 + 268) = collectedSpells[place].quadraLevel;
+        *(u8 *)((char *)workStats + place * 8 + 271) = collectedSpells[place].bonusFlags;
     }
 }
 
-/* @draft 0x005CF12A ff7 func_005CF12A */
-void func_005CF12A(u8 arg0)
+/* WHAT IT DOES: Puts a spell in the list of spells being put together, unless it is there.
+ * HOW: Adds it at the end.
+ * Entry: the spell.
+ * Exit: nothing; the spell list may be changed. */
+/* @implements 0x005CF12A ff7 CollectSpell */
+void CollectSpell(u8 spell)
 {
-    int local_4i;
+    int place;
 
-    for (local_4i = 0; local_4i < 56; local_4i++) {
-        if (D_00BF7E00[local_4i].f00 == arg0) {
+    for (place = 0; place < 56; place++) {
+        if (collectedSpells[place].spell == spell) {
             return;
         }
     }
-    D_00BF7E00[D_00BF7FC8].f00 = arg0;
-    D_00BF7FC8++;
+    collectedSpells[collectedSpellCount].spell = spell;
+    collectedSpellCount++;
 }
 
-/* @draft 0x005CF187 ff7 func_005CF187 */
-void func_005CF187(u8 arg0, u8 arg1, u8 arg2)
+/* WHAT IT DOES: Writes a spell, a summon or an enemy skill into the magic list of the member.
+ * HOW: Takes the MP cost and the targets from the attack records.
+ * Entry: the number shown in the list, the place, the number of the attack record.
+ * Exit: nothing; the magic list of the member is changed. */
+/* @implements 0x005CF187 ff7 WriteMagicEntry */
+void WriteMagicEntry(u8 spell, u8 magicPlace, u8 attackId)
 {
-    *(u8 *)((char *)D_00BF7F60 + arg1 * 8 + 264) = arg0;
-    *(u8 *)((char *)D_00BF7F60 + arg1 * 8 + 265) = D_00DAAC7C[arg2].f00;
-    *(u8 *)((char *)D_00BF7F60 + arg1 * 8 + 269) = D_00DAAC7C[arg2].f08;
+    *(u8 *)((char *)workStats + magicPlace * 8 + 264) = spell;
+    *(u8 *)((char *)workStats + magicPlace * 8 + 265) = attackRecordCosts[attackId].mpCost;
+    *(u8 *)((char *)workStats + magicPlace * 8 + 269) = attackRecordCosts[attackId].targetFlags;
 }
 
-/* @draft 0x005CF1F2 ff7 func_005CF1F2 */
-void func_005CF1F2(s8 arg0, P_00BF7F60 *arg1)
+/* WHAT IT DOES: Clears the working lists and loads the base values of a party member.
+ * HOW: Empties the spells, summons, commands and linked actions, and sets all sums to 0. The
+ *      base values are copied from the battle record, and the attack and defence values come
+ *      from the equipment. The commands for attack and items are always there.
+ * Entry: the place in the party, its battle record.
+ * Exit: nothing; the working values and the record are set. */
+/* @implements 0x005CF1F2 ff7 ResetStatWork */
+void ResetStatWork(s8 member, PartyMemberStats *stats)
 {
-    int local_4i;
+    int i;
 
-    D_00BF8024 = 0;
-    D_00BF7FC8 = 0;
-    D_00BF803C = 0;
-    D_00BF8028 = D_00BF803C;
-    for (local_4i = 0; local_4i < 56; local_4i++) {
-        D_00BF7E00[local_4i].f00 = 255;
-        D_00BF7E00[local_4i].f03 = 0;
-        D_00BF7E00[local_4i].f02 = 0;
-        D_00BF7E00[local_4i].f01 = 0;
-        D_00BF7E00[local_4i].f04 = 0;
+    collectedCommandCount = 0;
+    collectedSpellCount = 0;
+    summonCommandState = 0;
+    magicCommandState = summonCommandState;
+    for (i = 0; i < 56; i++) {
+        collectedSpells[i].spell = 255;
+        collectedSpells[i].quadraLevel = 0;
+        collectedSpells[i].quadraCount = 0;
+        collectedSpells[i].allTargetUses = 0;
+        collectedSpells[i].bonusFlags = 0;
     }
-    for (local_4i = 0; local_4i < 96; local_4i++) {
-        *(u8 *)((char *)arg1 + local_4i * 8 + 264) = 255;
-        *(u8 *)((char *)arg1 + local_4i * 8 + 268) = 0;
-        *(u8 *)((char *)arg1 + local_4i * 8 + 267) = 0;
-        *(u8 *)((char *)arg1 + local_4i * 8 + 266) = 0;
-        *(u8 *)((char *)arg1 + local_4i * 8 + 271) = 0;
+    for (i = 0; i < 96; i++) {
+        *(u8 *)((char *)stats + i * 8 + 264) = 255;
+        *(u8 *)((char *)stats + i * 8 + 268) = 0;
+        *(u8 *)((char *)stats + i * 8 + 267) = 0;
+        *(u8 *)((char *)stats + i * 8 + 266) = 0;
+        *(u8 *)((char *)stats + i * 8 + 271) = 0;
     }
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        D_00BF8040[local_4i] = 0;
-        D_00BF8010[local_4i] = 0;
-        D_00BF8050[local_4i] = 0;
+    for (i = 0; i < 16; i++) {
+        summonQuadraLevels[i] = 0;
+        summonQuadraCounts[i] = 0;
+        summonUses[i] = 0;
     }
-    for (local_4i = 0; local_4i < 12; local_4i++) {
-        D_00BF7F48[local_4i] = 0;
+    for (i = 0; i < 12; i++) {
+        strengthPercent[i] = 0;
     }
-    for (local_4i = 0; local_4i < 6; local_4i++) {
-        D_00BF8030[local_4i] = 0;
+    for (i = 0; i < 6; i++) {
+        strengthChange[i] = 0;
     }
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        D_00BF7FD0[local_4i].f00 = 255;
-        D_00BF7FD0[local_4i].f01 = 0;
-        D_00BF7FD0[local_4i].f02 = 0;
+    for (i = 0; i < 16; i++) {
+        collectedCommands[i].command = 255;
+        collectedCommands[i].level = 0;
+        collectedCommands[i].bonusFlags = 0;
     }
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        *(u8 *)((char *)arg1 + local_4i * 6 + 76) = 255;
-        *(u8 *)((char *)arg1 + local_4i * 6 + 79) = 1;
-        *(u8 *)((char *)arg1 + local_4i * 6 + 81) = 0;
+    for (i = 0; i < 16; i++) {
+        *(u8 *)((char *)stats + i * 6 + 76) = 255;
+        *(u8 *)((char *)stats + i * 6 + 79) = 1;
+        *(u8 *)((char *)stats + i * 6 + 81) = 0;
     }
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 3 + 38) = 0;
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 3 + 37) = 0;
-        *(u8 *)((char *)D_00BF7F60 + local_4i * 3 + 36) = 0;
+    for (i = 0; i < 8; i++) {
+        *(u8 *)((char *)workStats + i * 3 + 38) = 0;
+        *(u8 *)((char *)workStats + i * 3 + 37) = 0;
+        *(u8 *)((char *)workStats + i * 3 + 36) = 0;
     }
-    D_00BF7F2C = D_00BF7F60->f02;
-    D_00BF7F2E = D_00BF7F60->f03;
-    D_00BF7F30 = D_00BF7F60->f04;
-    D_00BF7F32 = D_00BF7F60->f05;
-    D_00BF7F34 = D_00BF7F60->f06;
-    D_00BF7F36 = D_00BF7F60->f07;
-    D_00BF7F40 = D_00BF7F60->f12;
-    D_00BF7F42 = D_00BF7F60->f16;
-    D_00BF7F28 = D_00BF7F60->f00;
-    D_00BF7F2A = D_00BF7F60->f01;
-    D_00BF7F60->f23 = 0;
-    D_00BF7F38 = func_006BB314(arg0, 0);
-    D_00BF7F3A = func_006BB314(arg0, 1);
-    D_00BF7F3C = func_006BB314(arg0, 2);
-    D_00BF7F3E = func_006BB314(arg0, 3);
-    func_005CEC59(1);
-    func_005CEC59(4);
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        D_00BF8008[local_4i] = 0;
+    workStrength = workStats->strength;
+    workVitality = workStats->vitality;
+    workMagic = workStats->magic;
+    workSpirit = workStats->spirit;
+    workDexterity = workStats->dexterity;
+    workLuck = workStats->luck;
+    workMaxHp = workStats->maxHp;
+    workMaxMp = workStats->maxMp;
+    oldExpRate = workStats->expRate;
+    oldCoverChance = workStats->coverChance;
+    workStats->bonusFlags = 0;
+    workAttack = GetEquipmentStrength(member, 0);
+    workDefense = GetEquipmentStrength(member, 1);
+    workMagicAttack = GetEquipmentStrength(member, 2);
+    workMagicDefense = GetEquipmentStrength(member, 3);
+    CollectCommand(1);
+    CollectCommand(4);
+    for (i = 0; i < 4; i++) {
+        gilRateSum[i] = 0;
     }
-    D_00BF7F18 = 0;
-    D_00BF7F60->f43C = 0;
-    D_00BF7F60->f43D = 0;
-    D_00BF7F60->f437 = 0;
-    D_00BF7F60->f43E = 0;
-    D_00BF7F60->f43F = 0;
-    D_00BF8000 = 0;
+    enemyAwaySum = 0;
+    workStats->gilBonus = 0;
+    workStats->enemyLureRate = 0;
+    workStats->enemyAwayRate = 0;
+    workStats->chocoboBonus = 0;
+    workStats->preemptiveBonus = 0;
+    backAttackGuard = 0;
 }

@@ -1,50 +1,67 @@
 /* @flags /Od /Ob1 */
 #include "game.h"
 
-/* @draft 0x0070E3C0 ff7 func_0070E3C0 */
-void func_0070E3C0(void)
+/* WHAT IT DOES: Ends a tutorial of the menu at once.
+ * HOW: Clears the flag. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070E3C0 ff7 StopMenuTutorial */
+void StopMenuTutorial(void)
 {
-    D_00DB1318 = 0;
+    menuTutorialRuns = 0;
 }
 
-/* @draft 0x0070E3CF ff7 func_0070E3CF */
-void func_0070E3CF(S_006EBCC3_10 *arg0)
+/* WHAT IT DOES: Starts a tutorial of the menu.
+ * HOW: Notes the script and waits 20 frames before the first order.
+ * Entry: the script.
+ * Exit: nothing. */
+/* @implements 0x0070E3CF ff7 StartMenuTutorial */
+void StartMenuTutorial(GameText *script)
 {
-    D_00DC31B0 = arg0;
-    D_00DC31A4 = 20;
+    tutorialPosition = script;
+    tutorialWait = 20;
 }
 
-/* @draft 0x0070E3E6 ff7 func_0070E3E6 */
-int func_0070E3E6(void)
+/* WHAT IT DOES: Reads the devices for a short message and keeps the buttons from the screen
+ *      behind it.
+ * HOW: Clears both sets of buttons after it has read them.
+ * Entry: none.
+ * Exit: the buttons that went down. */
+/* @implements 0x0070E3E6 ff7 TakeMessageButtons */
+int TakeMessageButtons(void)
 {
-    int local_4i;
+    int pressed;
 
-    func_0041A18E(0);
-    local_4i = D_00999C90;
-    D_00999C84 = 0;
-    D_00999C90 = D_00999C84;
-    return local_4i;
+    ReadInputDevices(0);
+    pressed = buttonsPressed;
+    heldButtons = 0;
+    buttonsPressed = heldButtons;
+    return pressed;
 }
 
-/* @draft 0x0070E419 ff7 func_0070E419 */
-void func_0070E419(void)
+/* WHAT IT DOES: Lets the tutorial go on when its message is closed.
+ * HOW: Asks whether a short message is still on the screen.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070E419 ff7 CheckTutorialText */
+void CheckTutorialText(void)
 {
-    if (!func_006BAB30()) {
-        D_00DC31DC = 0;
+    if (!IsMenuMessageOpen()) {
+        tutorialTextOpen = 0;
     }
 }
 
-/* The first set of buttons, read when D_00DB1318 is set and kept in two globals. When it is clear,
+/* The first set of buttons, read when menuTutorialRuns is set and kept in two globals. When it is clear,
  * the value is not set. */
 inline int PadReadFirst(void)
 {
     int buttons;
 
-    if (!D_00DB1318) {
+    if (!menuTutorialRuns) {
     } else {
-        buttons = func_0070E4A9();
-        D_00999C90 = buttons;
-        D_00999C84 = D_00999C90;
+        buttons = ReadTutorialButtons();
+        buttonsPressed = buttons;
+        heldButtons = buttonsPressed;
     }
     return buttons;
 }
@@ -53,185 +70,226 @@ inline int PadReadFirst(void)
  * record is 255 or the second is not 65. */
 inline int PadReadSecond(void)
 {
-    return D_00DC3182 != 255 && D_00DC3183 == 65 ? ~(D_00DC3185 | D_00DC3184 * 256) : 0;
+    return secondPadStatus != 255 && secondPadKind == 65 ? ~(secondPadLowButtons | secondPadHighButtons * 256) : 0;
 }
 
-/* WHAT IT DOES: Reads the input for the menu and puts two sets of buttons together in one value.
- * HOW: Two inline functions, one for each half. When D_00DB1318 is clear the lower half is not set and
- *      holds what was on the stack. The one caller known does not use the value.
- * Entry: nothing. Exit: the second set in the upper half, the first in the lower; D_00999C90 and
- *      D_00999C84 hold the first. */
-/* @implements 0x0070E42E ff7 func_0070E42E */
-int func_0070E42E(void)
+/* WHAT IT DOES: Reads the input for the menu and puts two sets of buttons together in one
+ *      value.
+ * HOW: Two inline functions, one for each half. The first takes the buttons from a tutorial;
+ *      without a tutorial the lower half is not set and holds what was on the stack. The one
+ *      caller known does not use the value.
+ * Entry: nothing.
+ * Exit: the second pad in the upper half, the buttons of the tutorial in the lower; with a
+ *        tutorial they are also the pressed and the held buttons. */
+/* @implements 0x0070E42E ff7 ReadMenuPads */
+int ReadMenuPads(void)
 {
-    int unused_4m;
+    int unused;
 
     return PadReadFirst() | PadReadSecond() << 16;
 }
 
-/* @draft 0x0070E4A9 ff7 func_0070E4A9 */
-int func_0070E4A9(void)
+/* WHAT IT DOES: Gives the buttons the tutorial presses in this frame.
+ * HOW: Counts the wait down. The script goes on only when a screen or the main menu is open,
+ *      not while the screen changes.
+ * Entry: none.
+ * Exit: the buttons, or 0. */
+/* @implements 0x0070E4A9 ff7 ReadTutorialButtons */
+int ReadTutorialButtons(void)
 {
-    int local_4i;
+    int buttons;
 
-    local_4i = 0;
-    if (D_00DC31A4) {
-        D_00DC31A4--;
+    buttons = 0;
+    if (tutorialWait) {
+        tutorialWait--;
     } else {
-        if (!func_006BF9C8() || func_006BF9C8() == 1) {
-            local_4i = func_0070E4EE();
+        if (!GetMenuTransition() || GetMenuTransition() == 1) {
+            buttons = StepMenuTutorial();
         }
     }
-    return local_4i;
+    return buttons;
 }
 
-/* @draft 0x0070E4EE ff7 func_0070E4EE */
-int func_0070E4EE(void)
+/* WHAT IT DOES: Carries out the next order of the tutorial.
+ * HOW: Order 0 waits a number of frames; 2 to 13 press one button and wait 20 frames; 16 shows
+ *      a text and waits 80; 18 sets the place of the texts and waits 60; 17 ends the tutorial.
+ *      Other bytes do nothing. While a text is open nothing is read.
+ * Entry: none.
+ * Exit: the button that is pressed, or 0. */
+/* @implements 0x0070E4EE ff7 StepMenuTutorial */
+int StepMenuTutorial(void)
 {
-    int local_8a;
-    u8 local_4i;
+    int button;
+    u8 orderCode;
 
-    local_8a = 0;
-    if (D_00DC31DC) {
-        func_0070E419();
+    button = 0;
+    if (tutorialTextOpen) {
+        CheckTutorialText();
     } else {
-        local_4i = D_00DC31B0->f00;
-        (*(int *)&D_00DC31B0)++;
-        switch (local_4i) {
+        orderCode = tutorialPosition->letter;
+        (*(int *)&tutorialPosition)++;
+        switch (orderCode) {
         case 0:
-            D_00DC31A4 = D_00DC31B0->f00;
-            (*(int *)&D_00DC31B0)++;
-            D_00DC31A4 += D_00DC31B0->f00 * 256;
-            (*(int *)&D_00DC31B0)++;
+            tutorialWait = tutorialPosition->letter;
+            (*(int *)&tutorialPosition)++;
+            tutorialWait += tutorialPosition->letter * 256;
+            (*(int *)&tutorialPosition)++;
             break;
         case 2:
-            local_8a = 0x1000;
-            D_00DC31A4 = 20;
+            button = 0x1000;
+            tutorialWait = 20;
             break;
         case 3:
-            local_8a = 0x4000;
-            D_00DC31A4 = 20;
+            button = 0x4000;
+            tutorialWait = 20;
             break;
         case 4:
-            local_8a = 0x8000;
-            D_00DC31A4 = 20;
+            button = 0x8000;
+            tutorialWait = 20;
             break;
         case 5:
-            local_8a = 0x2000;
-            D_00DC31A4 = 20;
+            button = 0x2000;
+            tutorialWait = 20;
             break;
         case 8:
-            local_8a = 128;
-            D_00DC31A4 = 20;
+            button = 128;
+            tutorialWait = 20;
             break;
         case 9:
-            local_8a = 32;
-            D_00DC31A4 = 20;
+            button = 32;
+            tutorialWait = 20;
             break;
         case 6:
-            local_8a = 16;
-            D_00DC31A4 = 20;
+            button = 16;
+            tutorialWait = 20;
             break;
         case 7:
-            local_8a = 64;
-            D_00DC31A4 = 20;
+            button = 64;
+            tutorialWait = 20;
             break;
         case 10:
-            local_8a = 8;
-            D_00DC31A4 = 20;
+            button = 8;
+            tutorialWait = 20;
             break;
         case 11:
-            local_8a = 2;
-            D_00DC31A4 = 20;
+            button = 2;
+            tutorialWait = 20;
             break;
         case 12:
-            local_8a = 4;
-            D_00DC31A4 = 20;
+            button = 4;
+            tutorialWait = 20;
             break;
         case 13:
-            local_8a = 1;
-            D_00DC31A4 = 20;
+            button = 1;
+            tutorialWait = 20;
             break;
         case 16:
-            D_00DC31B0 = func_0070E7D3(D_00DC31B0);
-            D_00DC31A4 = 80;
+            tutorialPosition = ShowTutorialText(tutorialPosition);
+            tutorialWait = 80;
             break;
         case 18:
-            D_00DC31E0 = D_00DC31B0->f00;
-            (*(int *)&D_00DC31B0)++;
-            D_00DC31E0 += D_00DC31B0->f00 * 256;
-            (*(int *)&D_00DC31B0)++;
-            D_00DC31E4 = D_00DC31B0->f00;
-            (*(int *)&D_00DC31B0)++;
-            D_00DC31E4 += D_00DC31B0->f00 * 256;
-            (*(int *)&D_00DC31B0)++;
-            D_00DC31A4 = 60;
+            tutorialTextX = tutorialPosition->letter;
+            (*(int *)&tutorialPosition)++;
+            tutorialTextX += tutorialPosition->letter * 256;
+            (*(int *)&tutorialPosition)++;
+            tutorialTextY = tutorialPosition->letter;
+            (*(int *)&tutorialPosition)++;
+            tutorialTextY += tutorialPosition->letter * 256;
+            (*(int *)&tutorialPosition)++;
+            tutorialWait = 60;
             break;
         case 17:
-            func_006BAB8B(0, 0, 0);
-            D_00DB1318 = 0;
-            D_00DC31A4 = 0;
+            SetMenuMessagePlace(0, 0, 0);
+            menuTutorialRuns = 0;
+            tutorialWait = 0;
         }
     }
-    return local_8a;
+    return button;
 }
 
-/* @draft 0x0070E7D3 ff7 func_0070E7D3 */
-S_006EBCC3_10 *func_0070E7D3(S_006EBCC3_10 *arg0)
+/* WHAT IT DOES: Opens a text of the tutorial as a short message and gives the place behind it
+ *      in the script.
+ * HOW: Codes 250 to 254 take two bytes, as the letter is in the second. The text ends at 255 or
+ *      after 256 letters.
+ * Entry: the text in the script.
+ * Exit: the place behind the text. */
+/* @implements 0x0070E7D3 ff7 ShowTutorialText */
+GameText *ShowTutorialText(GameText *text)
 {
-    int local_4i;
+    int i;
 
-    D_00DC31DC = 1;
-    func_006BAB8B(1, D_00DC31E0, D_00DC31E4);
-    func_006BAB3C((char *)arg0, 7);
-    for (local_4i = 0; local_4i < 256; local_4i++) {
-        switch (arg0->f00) {
+    tutorialTextOpen = 1;
+    SetMenuMessagePlace(1, tutorialTextX, tutorialTextY);
+    OpenMenuMessage((char *)text, 7);
+    for (i = 0; i < 256; i++) {
+        switch (text->letter) {
         case 250:
         case 251:
         case 252:
         case 253:
         case 254:
-            (*(int *)&arg0)++;
-            (*(int *)&arg0)++;
+            (*(int *)&text)++;
+            (*(int *)&text)++;
             break;
         default:
-            (*(int *)&arg0)++;
+            (*(int *)&text)++;
         }
-        if (arg0->f00 == 255) {
-            (*(int *)&arg0)++;
+        if (text->letter == 255) {
+            (*(int *)&text)++;
             break;
         }
     }
-    return arg0;
+    return text;
 }
 
-/* @draft 0x0070E879 ff7 func_0070E879 */
-int func_0070E879(void)
+/* WHAT IT DOES: Gives the buttons that are held down.
+ * HOW: Reads the global.
+ * Entry: none.
+ * Exit: one bit for each button. */
+/* @implements 0x0070E879 ff7 GetButtonsHeld */
+int GetButtonsHeld(void)
 {
-    return D_00999C84;
+    return heldButtons;
 }
 
-/* @draft 0x0070E883 ff7 func_0070E883 */
-void func_0070E883(void)
+/* WHAT IT DOES: Does nothing. It stands among the routines that read the pads for the menu;
+ *      purpose not known.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070E883 ff7 IdleMenuPads */
+void IdleMenuPads(void)
 {
 }
 
-/* @draft 0x0070E888 ff7 func_0070E888 */
-void func_0070E888(void)
+/* WHAT IT DOES: Reads the buttons for a frame of the main menu.
+ * HOW: Calls the routine that takes them from a tutorial and keeps copies of both sets.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070E888 ff7 ReadMenuButtons */
+void ReadMenuButtons(void)
 {
-    func_0070E42E();
-    D_00DB52F4 = D_00999C90;
-    D_00DB52F8 = D_00999C84;
+    ReadMenuPads();
+    menuButtonsPressed = buttonsPressed;
+    menuButtonsHeld = heldButtons;
 }
 
-/* @draft 0x0070E8A8 ff7 func_0070E8A8 */
-void func_0070E8A8(void)
+/* WHAT IT DOES: Forgets the buttons that went down.
+ * HOW: Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070E8A8 ff7 ClearPressedButtons */
+void ClearPressedButtons(void)
 {
-    D_00999C90 = 0;
+    buttonsPressed = 0;
 }
 
-/* @draft 0x0070E8B7 ff7 func_0070E8B7 */
-void func_0070E8B7(void)
+/* WHAT IT DOES: Forgets the buttons that are held.
+ * HOW: Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0070E8B7 ff7 ClearHeldButtons */
+void ClearHeldButtons(void)
 {
-    D_00999C84 = 0;
+    heldButtons = 0;
 }

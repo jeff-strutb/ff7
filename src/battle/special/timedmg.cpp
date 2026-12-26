@@ -8,567 +8,655 @@ struct PrimTag {
 };
 #pragma pack(pop)
 
-/* @draft 0x005894C0 ff7 func_005894C0 */
-void func_005894C0(void)
+/* WHAT IT DOES: Loads the sprites of the attack Time Damage of the Tonberry.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two sprites of the folder SPECIAL/TIMEDMG with keep kind 0: the hand of a clock and
+ *      a ball of light.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded. */
+/* @implements 0x005894C0 ff7 LoadTimeDamageEffect */
+void LoadTimeDamageEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BAA378) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_008A9F98;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/TIMEDMG", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BAA378, local_18e);
+    if (battleResources && !timeDamageSet) {
+        myDrawingCount = 2;
+        drawings = timeDamageFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/TIMEDMG", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&timeDamageSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00589550 ff7 func_00589550 */
-void func_00589550(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the attack Time Damage, in which a clock appears and the
+ *      picture around the target ripples.
+ * HOW: Loads the set if needed and notes the size of the disc and the middle of the picture for
+ *      the screen mode. Half of these numbers is noted too, for the parts that are counted in
+ *      battle pixels.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00589550 ff7 StartTimeDamageEffect */
+void StartTimeDamageEffect(int targets, int user)
 {
-    func_005894C0();
-    switch (D_0099E20C) {
+    LoadTimeDamageEffect();
+    switch (battleResolutionMode) {
     case 0:
-        D_00BA9F2C = 120;
-        D_00BA9F28 = 60;
-        D_00BA9C8C = 160;
-        D_00BA9C94 = 120;
-        D_00BA9C90 = 80;
-        D_00BA9C98 = 60;
-        D_00BAA370 = 1;
+        timeDamageDiscWidth = 120;
+        timeDamageDiscHalf = 60;
+        timeDamageScreenCentreX = 160;
+        timeDamageScreenCentreY = 120;
+        timeDamageHalfScreenCentreX = 80;
+        timeDamageHalfScreenCentreY = 60;
+        timeDamageLowResolution = 1;
         break;
     case 1:
-        D_00BA9F2C = 120;
-        D_00BA9F28 = 60;
-        D_00BA9C8C = 320;
-        D_00BA9C94 = 240;
-        D_00BA9C90 = 160;
-        D_00BA9C98 = 120;
-        D_00BAA370 = 1;
+        timeDamageDiscWidth = 120;
+        timeDamageDiscHalf = 60;
+        timeDamageScreenCentreX = 320;
+        timeDamageScreenCentreY = 240;
+        timeDamageHalfScreenCentreX = 160;
+        timeDamageHalfScreenCentreY = 120;
+        timeDamageLowResolution = 1;
         break;
     case 2:
-        D_00BA9F2C = 240;
-        D_00BA9F28 = 120;
-        D_00BA9C8C = 320;
-        D_00BA9C94 = 240;
-        D_00BA9C90 = 160;
-        D_00BA9C98 = 120;
-        D_00BAA370 = 0;
+        timeDamageDiscWidth = 240;
+        timeDamageDiscHalf = 120;
+        timeDamageScreenCentreX = 320;
+        timeDamageScreenCentreY = 240;
+        timeDamageHalfScreenCentreX = 160;
+        timeDamageHalfScreenCentreY = 120;
+        timeDamageLowResolution = 0;
     }
-    func_00589797(arg0, arg1);
+    StartTimeDamageOnTarget(targets, user);
 }
 
-/* @draft 0x00589669 ff7 func_00589669 */
-void func_00589669(int arg0, int arg1)
+/* WHAT IT DOES: Asks for a copy of the screen around the target, which the disc is then drawn
+ *      with.
+ * HOW: Gives back the texture of an earlier copy first. Then it takes a free place and asks for
+ *      a square of the size of the disc with the point in its middle. The keep kind is set to 1
+ *      and at once to 4.
+ * Entry: the point on the screen.
+ * Exit: the number of the copy is kept, -1 when there is none. */
+/* @implements 0x00589669 ff7 CopyTimeDamageScreen */
+void CopyTimeDamageScreen(int x, int y)
 {
-    S_004A9F41_m10 *local_Cb;
-    s16 local_8[2];
-    s16 local_4i[2];
+    PictureCopyRequest *request;
+    s16 corner[2];
+    s16 size[2];
 
-    local_8[0] = arg0 - D_00BA9F28;
-    local_8[1] = arg1 - D_00BA9F28;
-    local_4i[0] = D_00BA9F2C + 1;
-    local_4i[1] = D_00BA9F2C + 1;
-    if (D_008A9FC8 >= 0) {
-        func_00429868(D_008A9FC8);
-        D_008A9FC8 = -1;
+    corner[0] = x - timeDamageDiscHalf;
+    corner[1] = y - timeDamageDiscHalf;
+    size[0] = timeDamageDiscWidth + 1;
+    size[1] = timeDamageDiscWidth + 1;
+    if (timeDamageScreenCopy >= 0) {
+        ReleaseEffectTexture(timeDamageScreenCopy);
+        timeDamageScreenCopy = -1;
     }
-    if (D_0099F688) {
-        local_Cb = func_0042989E();
-        if (local_Cb) {
-            if (!D_0099E240) {
-                local_Cb->f108 = 0;
+    if (battleResources) {
+        request = TakeEffectTexture();
+        if (request) {
+            if (!battleScreenCopyOption) {
+                request->copyKind = 0;
             }
-            local_Cb->f00 = 0;
-            local_Cb->fC8 = 1;
-            local_Cb->fCC = 12;
-            local_Cb->fD0 = 1;
-            local_Cb->fD0 = 4;
-            local_Cb->fDC = local_8[0];
-            local_Cb->fE0 = local_8[1];
-            local_Cb->fE4 = local_4i[0];
-            local_Cb->fE8 = local_4i[1];
-            local_Cb->f10C = 1;
-            local_Cb->f110 = 1;
-            D_008A9FC8 = local_Cb->f114;
+            request->source = 0;
+            request->colourKeyOn = 1;
+            request->textureKind = 12;
+            request->blendKind = 1;
+            request->blendKind = 4;
+            request->left = corner[0];
+            request->top = corner[1];
+            request->width = size[0];
+            request->height = size[1];
+            request->stepX = 1;
+            request->stepY = 1;
+            timeDamageScreenCopy = request->slot;
         }
     }
 }
 
-/* @draft 0x00589797 ff7 func_00589797 */
-void func_00589797(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of the effect for the first target.
+ * HOW: Only the lowest target of the mask is used. Builds the disc, then starts the task that
+ *      follows the target on the screen and the one that runs the effect; the state of the
+ *      second one holds the number of the target.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00589797 ff7 StartTimeDamageOnTarget */
+void StartTimeDamageOnTarget(int targets, int user)
 {
-    s16 *local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    s16 *thisTask;
+    int target;
+    int place;
+    int placeZ;
 
-    D_00BA9CA0 = arg0;
-    for (local_Cd = 0; local_Cd < 10; local_Cd++) {
-        if (arg0 & 1 << local_Cd) {
-            func_005D2D70(local_Cd, D_00BD2828[local_Cd].f2B, (P_00BADF18 *)(int)&local_8e);
+    timeDamageTargets = targets;
+    for (target = 0; target < 10; target++) {
+        if (targets & 1 << target) {
+            GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)&place);
             break;
         }
     }
-    func_0058985D();
-    local_10i = (s16 *)(func_005BEBC0((int)func_0058ABC9) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_10i + 4) = *(Block8 *)&local_8e;
-    local_10i = (s16 *)(func_005BEBC0((int)func_00589CA8) * 32 + (int)&D_00BECDC8[0].f00);
-    *local_10i = local_Cd;
-    *(Block8 *)((char *)local_10i + 4) = *(Block8 *)&local_8e;
+    BuildTimeDamageDisc();
+    thisTask = (s16 *)(StartEffectTask((int)FollowTimeDamageTarget) * 32 + (int)&effectTasks[0].state);
+    *(Block8 *)((char *)thisTask + 4) = *(Block8 *)&place;
+    thisTask = (s16 *)(StartEffectTask((int)RunTimeDamage) * 32 + (int)&effectTasks[0].state);
+    *thisTask = target;
+    *(Block8 *)((char *)thisTask + 4) = *(Block8 *)&place;
 }
 
-/* WHAT IT DOES: Builds the meshes of the effect: a disc of 16 by 16 quads and a row of 16 triangles.
- * HOW: The points stand on 17 circles of 16 points, with a brightness that falls with the
- *      square toward the rim. Each quad keeps pointers to its four points and takes its texture
- *      place from them. The triangles only get their length, code and colour.
+/* WHAT IT DOES: Builds the meshes of the effect: a disc of 16 by 16 quads and a row of 16
+ *      triangles.
+ * HOW: The points stand on 17 circles of 16 points. For each there is also a share from 1 in
+ *      the middle to 0 at the rim, falling with the square; it tells how far the point bulges.
+ *      Each quad keeps pointers to its four points and takes its texture place from them; it
+ *      has room for two packets, but only the first is filled. The triangles only get their
+ *      length, code and colour, and are not drawn.
  * Entry: nothing.
- * Exit: D_00BA3840, D_00BA3C88, D_00BA9CA8 and D_00BA9F30 are filled. */
-/* @implements 0x0058985D ff7 func_0058985D */
-void func_0058985D(void)
+ * Exit: the points, their shares, the quads and the triangles are filled. */
+/* @implements 0x0058985D ff7 BuildTimeDamageDisc */
+void BuildTimeDamageDisc(void)
 {
-    int local_3Cn;
-    int local_38h;
-    int unused_34a;
-    int local_30d;
-    int unused_2Cb;
-    int local_28c;
-    int unused_24k[4];
-    S_0058985D_m14 *local_14n;
-    int local_10l;
-    int unused_Cp[3];
+    int radius;
+    int buffer;
+    int spare;
+    int column;
+    int unusedValue;
+    int ringHere;
+    int thisUnused[4];
+    TimeDamageQuad *theQuad;
+    int bulgeShare;
+    int unused[3];
 
-    for (local_28c = 0; local_28c < 17; local_28c++) {
-        local_3Cn = D_008A9FC4 * local_28c / 16;
-        local_10l = (D_008A9FC4 - local_3Cn << 12) / D_008A9FC4;
-        local_10l = local_10l * local_10l >> 12;
-        for (local_30d = 0; local_30d < 16; local_30d++) {
-            *(s16 *)((char *)D_00BA3840 + local_28c * 64 + local_30d * 4) = local_3Cn * func_00661FF8((local_30d << 12) / 16) >> 12;
-            *(s16 *)((char *)D_00BA3840 + local_28c * 64 + local_30d * 4 + 2) = local_3Cn * func_00661FBD((local_30d << 12) / 16) >> 12;
-            *(int *)((char *)D_00BA9F30 + local_28c * 64 + local_30d * 4) = local_10l;
+    for (ringHere = 0; ringHere < 17; ringHere++) {
+        radius = timeDamageDiscRadius * ringHere / 16;
+        bulgeShare = (timeDamageDiscRadius - radius << 12) / timeDamageDiscRadius;
+        bulgeShare = bulgeShare * bulgeShare >> 12;
+        for (column = 0; column < 16; column++) {
+            *(s16 *)((char *)timeDamagePoints + ringHere * 64 + column * 4) = radius * PsxSin((column << 12) / 16) >> 12;
+            *(s16 *)((char *)timeDamagePoints + ringHere * 64 + column * 4 + 2) = radius * PsxCos((column << 12) / 16) >> 12;
+            *(int *)((char *)timeDamageBulgeShares + ringHere * 64 + column * 4) = bulgeShare;
         }
     }
-    for (local_28c = 0; local_28c < 16; local_28c++) {
-        for (local_30d = 0; local_30d < 16; local_30d++) {
-            local_14n = (S_0058985D_m14 *)((int)&D_00BA3C88[0].f00 + local_28c * 0x600 + local_30d * 96);
-            local_14n->f00 = (S_0058985D_m14_0 *)((int)&D_00BA3840[0].f00 + local_28c * 64 + local_30d * 4);
-            local_14n->f04 = (S_0058985D_m14_4 *)((int)&D_00BA3840[0].f00 + local_28c * 64 + (local_30d + 1) % 16 * 4);
-            local_14n->f08 = (S_0058985D_m14_8 *)((int)&D_00BA3840[0].f00 + (local_28c + 1) * 64 + local_30d * 4);
-            local_14n->f0C = (S_0058985D_m14_C *)((int)&D_00BA3840[0].f00 + (local_28c + 1) * 64 + (local_30d + 1) % 16 * 4);
-            for (local_38h = 0; local_38h < 1; local_38h++) {
-                *(int *)((char *)local_14n + local_38h * 40 + 16) = *(int *)((char *)local_14n + local_38h * 40 + 16) & 0xffffff | 0x9000000;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 23) = 44;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 28) = (local_14n->f00->f00 + D_008A9FC4) * D_0099E858;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 29) = (local_14n->f00->f02 + D_008A9FC4) * D_0099E858;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 36) = (local_14n->f04->f00 + D_008A9FC4) * D_0099E858;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 37) = (local_14n->f04->f02 + D_008A9FC4) * D_0099E858;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 44) = (local_14n->f08->f00 + D_008A9FC4) * D_0099E858;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 45) = (local_14n->f08->f02 + D_008A9FC4) * D_0099E858;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 52) = (local_14n->f0C->f00 + D_008A9FC4) * D_0099E858;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 53) = (local_14n->f0C->f02 + D_008A9FC4) * D_0099E858;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 22) = 128;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 21) = 128;
-                *(u8 *)((char *)local_14n + local_38h * 40 + 20) = 128;
-                *(s16 *)((char *)local_14n + local_38h * 40 + 38) = 268;
+    for (ringHere = 0; ringHere < 16; ringHere++) {
+        for (column = 0; column < 16; column++) {
+            theQuad = (TimeDamageQuad *)((int)&timeDamageQuads[0].firstCorner + ringHere * 0x600 + column * 96);
+            theQuad->innerPoint = (TimeDamageInnerPoint *)((int)&timeDamagePoints[0].firstX + ringHere * 64 + column * 4);
+            theQuad->innerNextPoint = (TimeDamageInnerNextPoint *)((int)&timeDamagePoints[0].firstX + ringHere * 64 + (column + 1) % 16 * 4);
+            theQuad->outerPoint = (TimeDamageOuterPoint *)((int)&timeDamagePoints[0].firstX + (ringHere + 1) * 64 + column * 4);
+            theQuad->outerNextPoint = (TimeDamageOuterNextPoint *)((int)&timeDamagePoints[0].firstX + (ringHere + 1) * 64 + (column + 1) % 16 * 4);
+            for (buffer = 0; buffer < 1; buffer++) {
+                *(int *)((char *)theQuad + buffer * 40 + 16) = *(int *)((char *)theQuad + buffer * 40 + 16) & 0xffffff | 0x9000000;
+                *(u8 *)((char *)theQuad + buffer * 40 + 23) = 44;
+                *(u8 *)((char *)theQuad + buffer * 40 + 28) = (theQuad->innerPoint->x + timeDamageDiscRadius) * battlePixelScale;
+                *(u8 *)((char *)theQuad + buffer * 40 + 29) = (theQuad->innerPoint->y + timeDamageDiscRadius) * battlePixelScale;
+                *(u8 *)((char *)theQuad + buffer * 40 + 36) = (theQuad->innerNextPoint->x + timeDamageDiscRadius) * battlePixelScale;
+                *(u8 *)((char *)theQuad + buffer * 40 + 37) = (theQuad->innerNextPoint->y + timeDamageDiscRadius) * battlePixelScale;
+                *(u8 *)((char *)theQuad + buffer * 40 + 44) = (theQuad->outerPoint->x + timeDamageDiscRadius) * battlePixelScale;
+                *(u8 *)((char *)theQuad + buffer * 40 + 45) = (theQuad->outerPoint->y + timeDamageDiscRadius) * battlePixelScale;
+                *(u8 *)((char *)theQuad + buffer * 40 + 52) = (theQuad->outerNextPoint->x + timeDamageDiscRadius) * battlePixelScale;
+                *(u8 *)((char *)theQuad + buffer * 40 + 53) = (theQuad->outerNextPoint->y + timeDamageDiscRadius) * battlePixelScale;
+                *(u8 *)((char *)theQuad + buffer * 40 + 22) = 128;
+                *(u8 *)((char *)theQuad + buffer * 40 + 21) = 128;
+                *(u8 *)((char *)theQuad + buffer * 40 + 20) = 128;
+                *(s16 *)((char *)theQuad + buffer * 40 + 38) = 268;
             }
         }
     }
-    for (local_28c = 0; local_28c < 1; local_28c++) {
-        for (local_30d = 0; local_30d < 16; local_30d++) {
-            ((PrimTag *)((char *)D_00BA9CA8 + local_28c * 320 + local_30d * 20))->len = 4;
-            *(u8 *)((char *)D_00BA9CA8 + local_28c * 320 + local_30d * 20 + 7) = 32;
-            *(u8 *)((char *)D_00BA9CA8 + local_28c * 320 + local_30d * 20 + 6) = 0;
-            *(u8 *)((char *)D_00BA9CA8 + local_28c * 320 + local_30d * 20 + 5) = 0;
-            *(u8 *)((char *)D_00BA9CA8 + local_28c * 320 + local_30d * 20 + 4) = 0;
+    for (ringHere = 0; ringHere < 1; ringHere++) {
+        for (column = 0; column < 16; column++) {
+            ((PrimTag *)((char *)timeDamageTriangles + ringHere * 320 + column * 20))->len = 4;
+            *(u8 *)((char *)timeDamageTriangles + ringHere * 320 + column * 20 + 7) = 32;
+            *(u8 *)((char *)timeDamageTriangles + ringHere * 320 + column * 20 + 6) = 0;
+            *(u8 *)((char *)timeDamageTriangles + ringHere * 320 + column * 20 + 5) = 0;
+            *(u8 *)((char *)timeDamageTriangles + ringHere * 320 + column * 20 + 4) = 0;
         }
     }
 }
 
-/* @draft 0x00589CA8 ff7 func_00589CA8 */
-void func_00589CA8(void)
+/* WHAT IT DOES: Runs the attack: copies the screen, starts the disc, the lights and the clock,
+ *      and shows the hit.
+ * HOW: The stage goes dark by a quarter first. On frame 4 the screen is copied, the disc
+ *      starts, and with it four rings of lights, each leaning an eighth of a turn more than the
+ *      one before, the hands of the clock and the sound. On frame 39 the target shows its hit,
+ *      the copy of the screen is given back and the task ends. The part behind if (0) would
+ *      show the copied picture as a square that wanders over the screen; the compiler left it
+ *      out. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00589CA8 ff7 RunTimeDamage */
+void RunTimeDamage(void)
 {
-    int local_30k;
-    int local_2Ck;
-    int local_28i;
-    int local_24g;
-    int local_20d;
-    int local_1Ch;
-    int local_18c;
-    int local_14p;
-    S_00589CA8_m10 *local_10a;
-    int local_Cj;
-    S_00589CA8_m8 *local_8h;
-    int unused_4m;
+    int height;
+    int theDepth;
+    int top;
+    int theLeft;
+    int v;
+    int textureU;
+    int tint;
+    int width;
+    MovingEffectTask *childKept;
+    int ring;
+    EffectTask *taskNow;
+    int unusedNow;
 
-    local_8h = (S_00589CA8_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskNow = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
         if (0) {
-            local_24g = D_00BAA37C % 512;
-            D_00BAA37C++;
-            local_28i = 0;
-            local_14p = 256;
-            local_30k = 256;
-            local_1Ch = 0;
-            local_20d = 0;
-            local_2Ck = 0;
-            local_18c = -1;
-            if (func_00429924(D_008A9FC8)) {
-                func_00669D29(local_24g, local_28i, local_14p, local_30k, local_1Ch, local_20d, local_2Ck, 0x3f800000, local_18c, 0, func_00429924(D_008A9FC8));
+            theLeft = timeDamageTestCounter % 512;
+            timeDamageTestCounter++;
+            top = 0;
+            width = 256;
+            height = 256;
+            textureU = 0;
+            v = 0;
+            theDepth = 0;
+            tint = -1;
+            if (GetEffectTexture(timeDamageScreenCopy)) {
+                AddFlatTexturedRect(theLeft, top, width, height, textureU, v, theDepth, 0x3f800000, tint, 0, GetEffectTexture(timeDamageScreenCopy));
             }
         }
-        if (!local_8h->f02) {
-            func_005BFBD5(0x400, 4);
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
+        if (!taskNow->frame) {
+            FadeStageBrightness(0x400, 4);
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
         }
-        if (local_8h->f02 == 4) {
-            func_00589669(D_00BA9C88, D_00BA9C8A);
-            local_10a = (S_00589CA8_m10 *)(func_005BEBC0((int)func_00589F1E) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10a + 4) = *(Block8 *)((char *)local_8h + 4);
-            for (local_Cj = 0; local_Cj < 4; local_Cj++) {
-                local_10a = (S_00589CA8_m10 *)(func_005BEBC0((int)func_0058A599) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10a->f00 = 0;
-                local_10a->f0E = 0;
-                local_10a->f0C = 0;
-                local_10a->f10 = local_Cj * 0x800 / 4;
-                *(Block8 *)((char *)local_10a + 4) = *(Block8 *)((char *)local_8h + 4);
+        if (taskNow->frame == 4) {
+            CopyTimeDamageScreen(timeDamageCentreX, timeDamageCentreY);
+            childKept = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunTimeDamageDisc)];
+            *(Block8 *)((char *)childKept + 4) = *(Block8 *)((char *)taskNow + 4);
+            for (ring = 0; ring < 4; ring++) {
+                childKept = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTimeDamageLightRing)];
+                childKept->state = 0;
+                childKept->stepY = 0;
+                childKept->stepX = 0;
+                childKept->stepZ = ring * 0x800 / 4;
+                *(Block8 *)((char *)childKept + 4) = *(Block8 *)((char *)taskNow + 4);
             }
-            local_10a = (S_00589CA8_m10 *)(func_005BEBC0((int)func_0058A932) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_8h + 4)), 385);
+            childKept = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTimeDamageClockHands)];
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)taskNow + 4)), 385);
         }
-        if (local_8h->f02 == 39) {
-            func_005C00C8(local_8h->f00);
-            local_8h->f00 = 0xffff;
-            if (D_008A9FC8 >= 0) {
-                func_00429868(D_008A9FC8);
-                D_008A9FC8 = -1;
+        if (taskNow->frame == 39) {
+            ShowTargetHit(taskNow->state);
+            taskNow->state = 0xffff;
+            if (timeDamageScreenCopy >= 0) {
+                ReleaseEffectTexture(timeDamageScreenCopy);
+                timeDamageScreenCopy = -1;
             }
         }
-        local_8h->f02++;
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x00589F1E ff7 func_00589F1E */
-void func_00589F1E(void)
+/* WHAT IT DOES: Moves the disc of the copied screen: it bulges, then ripples, then lies still
+ *      again.
+ * HOW: The bulge rises to 1500 in 10 frames, stays for 5 and goes back in 5. In these last 5
+ *      frames the ripples grow to an eighth, stay for 15 frames and fade in 10. The ripples run
+ *      outward because their phase goes back by 512 a frame. Nothing moves while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00589F1E ff7 RunTimeDamageDisc */
+void RunTimeDamageDisc(void)
 {
-    int unused_1Cg[2];
-    int local_14g;
-    int local_10e;
-    S_00589F1E_mC *local_Cg;
-    int local_8g;
-    int local_4i;
+    int notUsed[2];
+    int wavePhase;
+    int myStrength;
+    EffectTask *disc;
+    int time;
+    int theBulge;
 
-    local_Cg = (S_00589F1E_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8g = local_Cg->f02;
-    if (local_8g < 10) {
-        local_4i = local_8g * 0x5dc / 10;
-        local_14g = 0;
-        local_10e = 0;
+    disc = &effectTasks[currentEffectTask];
+    time = disc->frame;
+    if (time < 10) {
+        theBulge = time * 0x5dc / 10;
+        wavePhase = 0;
+        myStrength = 0;
     } else {
-        local_8g -= 10;
-        if (local_8g < 5) {
-            local_4i = 0x5dc;
-            local_14g = 0;
-            local_10e = 0;
+        time -= 10;
+        if (time < 5) {
+            theBulge = 0x5dc;
+            wavePhase = 0;
+            myStrength = 0;
         } else {
-            local_8g -= 5;
-            if (local_8g < 5) {
-                local_4i = local_8g * -0x5dc / 5 + 0x5dc;
-                local_14g = -local_Cg->f02 * 512;
-                local_10e = local_8g * 512 / 5;
+            time -= 5;
+            if (time < 5) {
+                theBulge = time * -0x5dc / 5 + 0x5dc;
+                wavePhase = -disc->frame * 512;
+                myStrength = time * 512 / 5;
             } else {
-                local_8g -= 5;
-                if (local_8g < 15) {
-                    local_4i = 0;
-                    local_14g = -local_Cg->f02 * 512;
-                    local_10e = 512;
+                time -= 5;
+                if (time < 15) {
+                    theBulge = 0;
+                    wavePhase = -disc->frame * 512;
+                    myStrength = 512;
                 } else {
-                    local_8g -= 15;
-                    if (local_8g < 10) {
-                        local_4i = 0;
-                        local_14g = -local_Cg->f02 * 512;
-                        local_10e = local_8g * -512 / 10 + 512;
+                    time -= 15;
+                    if (time < 10) {
+                        theBulge = 0;
+                        wavePhase = -disc->frame * 512;
+                        myStrength = time * -512 / 10 + 512;
                     } else {
-                        local_Cg->f00 = 0xffff;
+                        disc->state = 0xffff;
                         return;
                     }
                 }
             }
         }
     }
-    func_0058A36D(local_4i, local_14g, local_10e);
-    func_0058A0A6(D_00BA9C88, D_00BA9C8A);
-    if (!D_00DB2454) {
-        local_Cg->f02++;
+    ShapeTimeDamageDisc(theBulge, wavePhase, myStrength);
+    DrawTimeDamageDisc(timeDamageCentreX, timeDamageCentreY);
+    if (!battlePaused) {
+        disc->frame++;
     }
 }
 
-/* @draft 0x0058A0A6 ff7 func_0058A0A6 */
-void func_0058A0A6(int arg0, int arg1)
+/* WHAT IT DOES: Draws the disc with the copy of the screen on it.
+ * HOW: Puts the present points of each quad, moved to the middle of the disc, into its packet
+ *      and draws it with the copied picture as texture. All quads share one fixed depth, 0.95.
+ * Entry: the middle of the disc on the screen.
+ * Exit: nothing. */
+/* @implements 0x0058A0A6 ff7 DrawTimeDamageDisc */
+void DrawTimeDamageDisc(int centreX, int centreY)
 {
-    int local_8a;
-    int local_4i;
+    int spoke;
+    int ring;
 
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        for (local_8a = 0; local_8a < 16; local_8a++) {
-            *(s16 *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + D_00BAA374 * 40 + 24) = *(s16 *)*(int *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96) + arg0;
-            *(s16 *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + D_00BAA374 * 40 + 26) = *(s16 *)((char *)*(int *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96) + 2) + arg1;
-            *(s16 *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + D_00BAA374 * 40 + 32) = *(s16 *)*(int *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + 4) + arg0;
-            *(s16 *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + D_00BAA374 * 40 + 34) = *(s16 *)((char *)*(int *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + 4) + 2) + arg1;
-            *(s16 *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + D_00BAA374 * 40 + 40) = *(s16 *)*(int *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + 8) + arg0;
-            *(s16 *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + D_00BAA374 * 40 + 42) = *(s16 *)((char *)*(int *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + 8) + 2) + arg1;
-            *(s16 *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + D_00BAA374 * 40 + 48) = *(s16 *)*(int *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + 12) + arg0;
-            *(s16 *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + D_00BAA374 * 40 + 50) = *(s16 *)((char *)*(int *)((char *)D_00BA3C88 + local_4i * 1536 + local_8a * 96 + 12) + 2) + arg1;
-            ((int (*)(int, int))func_006669F7)(0x3f733333, *(int *)&D_00BA3C80);
-            func_00666D6A(11, 4, func_00429924(D_008A9FC8));
-            func_00666D6A(11, 1, func_00429924(D_008A9FC8));
-            func_00669EEE((S_00669EEE_m64 *)((int)&D_00BA3C88[0].f00 + local_4i * 0x600 + local_8a * 96 + D_00BAA374 * 40 + 16));
+    for (ring = 0; ring < 16; ring++) {
+        for (spoke = 0; spoke < 16; spoke++) {
+            *(s16 *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + timeDamagePacketBuffer * 40 + 24) = *(s16 *)*(int *)((char *)timeDamageQuads + ring * 1536 + spoke * 96) + centreX;
+            *(s16 *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + timeDamagePacketBuffer * 40 + 26) = *(s16 *)((char *)*(int *)((char *)timeDamageQuads + ring * 1536 + spoke * 96) + 2) + centreY;
+            *(s16 *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + timeDamagePacketBuffer * 40 + 32) = *(s16 *)*(int *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + 4) + centreX;
+            *(s16 *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + timeDamagePacketBuffer * 40 + 34) = *(s16 *)((char *)*(int *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + 4) + 2) + centreY;
+            *(s16 *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + timeDamagePacketBuffer * 40 + 40) = *(s16 *)*(int *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + 8) + centreX;
+            *(s16 *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + timeDamagePacketBuffer * 40 + 42) = *(s16 *)((char *)*(int *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + 8) + 2) + centreY;
+            *(s16 *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + timeDamagePacketBuffer * 40 + 48) = *(s16 *)*(int *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + 12) + centreX;
+            *(s16 *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + timeDamagePacketBuffer * 40 + 50) = *(s16 *)((char *)*(int *)((char *)timeDamageQuads + ring * 1536 + spoke * 96 + 12) + 2) + centreY;
+            ((int (*)(int, int))SetPrimitiveDepth)(0x3f733333, *(int *)&timeDamageInverseW);
+            SetPrimitiveSprite(11, 4, (int)GetEffectTexture(timeDamageScreenCopy));
+            SetPrimitiveSprite(11, 1, (int)GetEffectTexture(timeDamageScreenCopy));
+            DrawPsxPrimitive((PsxPacket *)((int)&timeDamageQuads[0].firstCorner + ring * 0x600 + spoke * 96 + timeDamagePacketBuffer * 40 + 16));
         }
     }
 }
 
-/* @draft 0x0058A36D ff7 func_0058A36D */
-void func_0058A36D(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Works out where the points of the disc are on the screen.
+ * HOW: Each point is placed on its circle and lifted by its share of the bulge, then projected
+ *      with a matrix that stands four times the screen distance away and is four times as
+ *      large. When there are ripples, its distance from the middle is changed by a sine wave
+ *      that runs over the distance. The outermost circle keeps its place, as only the 16 inner
+ *      ones are worked out.
+ * Entry: the height of the bulge, the phase of the ripples and their strength.
+ * Exit: the points of the disc are set. */
+/* @implements 0x0058A36D ff7 ShapeTimeDamageDisc */
+void ShapeTimeDamageDisc(int bulge, int phase, int strength)
 {
-    int local_38j;
-    int local_34h;
-    int unused_30c;
-    int local_2Ci;
-    int local_28g;
-    int local_24d;
-    int local_20e;
-    int local_1Cf;
-    int local_18p;
-    P_009E5084 *local_14a;
-    int unused_10j;
-    int local_Cj;
-    S_004A9F41_10 *local_8h;
-    int local_4i;
+    int stretch;
+    int myRadius;
+    int unusedHeld;
+    int middleYValue;
+    int myFromMiddle;
+    int afterCorners;
+    int spoke;
+    int middleX;
+    int i;
+    EffectScratchVector *vertex;
+    int spare;
+    int projectionFlags;
+    ScratchCorners *corners;
+    int depthCue;
 
-    local_14a = (P_009E5084 *)func_00660AC0(0);
-    local_8h = (S_004A9F41_10 *)((int)local_14a + 8);
-    local_24d = (int)local_8h + 4;
-    D_008A9FEA = func_006615D2() * 4;
-    func_006615B1((int *)(int)&local_1Cf, (int *)(int)&local_2Ci);
-    local_1Cf = D_00BA9C8C;
-    local_2Ci = D_00BA9C94;
-    func_00663133((S_00663133_8 *)D_008A9FD0);
-    func_006631C7((S_00660E0B_8 *)D_008A9FD0);
-    for (local_18p = 0; local_18p < 16; local_18p++) {
-        local_34h = D_008A9FC4 * local_18p / 16;
-        for (local_20e = 0; local_20e < 16; local_20e++) {
-            local_14a->f00 = local_34h * func_00661FF8((local_20e << 12) / 16) >> 12;
-            local_14a->f02 = local_34h * func_00661FBD((local_20e << 12) / 16) >> 12;
-            local_14a->f04 = arg0 * *(int *)((char *)D_00BA9F30 + local_18p * 64 + local_20e * 4) >> 12;
-            func_00662D3E(local_14a, local_8h, (P_00A21A58 *)(int)&local_4i, (int *)(int)&local_Cj);
-            if (arg2) {
-                local_8h->f00 -= local_1Cf;
-                local_8h->f02 -= local_2Ci;
-                local_28g = func_006631F6(local_8h->f00 * local_8h->f00 + local_8h->f02 * local_8h->f02);
-                local_38j = (func_00661FF8(local_28g * 100 + arg1) * arg2 >> 12) + 0x1000;
-                local_8h->f00 = (local_8h->f00 * local_38j >> 12) + local_1Cf;
-                local_8h->f02 = (local_8h->f02 * local_38j >> 12) + local_2Ci;
+    vertex = (EffectScratchVector *)GetScratchpad(0);
+    corners = (ScratchCorners *)((int)vertex + 8);
+    afterCorners = (int)corners + 4;
+    timeDamageDiscDistance = PsxReadGeomScreen() * 4;
+    PsxReadGeomOffset(&middleX, &middleYValue);
+    middleX = timeDamageScreenCentreX;
+    middleYValue = timeDamageScreenCentreY;
+    PsxSetRotMatrix((PsxTurnMatrix *)timeDamageDiscMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)timeDamageDiscMatrix);
+    for (i = 0; i < 16; i++) {
+        myRadius = timeDamageDiscRadius * i / 16;
+        for (spoke = 0; spoke < 16; spoke++) {
+            vertex->x = myRadius * PsxSin((spoke << 12) / 16) >> 12;
+            vertex->y = myRadius * PsxCos((spoke << 12) / 16) >> 12;
+            vertex->z = bulge * *(int *)((char *)timeDamageBulgeShares + i * 64 + spoke * 4) >> 12;
+            PsxRotTransPersKeepDepth(vertex, corners, (EffectScratchWork *)&depthCue, &projectionFlags);
+            if (strength) {
+                corners->corner0X -= middleX;
+                corners->corner0Y -= middleYValue;
+                myFromMiddle = PsxSquareRoot0(corners->corner0X * corners->corner0X + corners->corner0Y * corners->corner0Y);
+                stretch = (PsxSin(myFromMiddle * 100 + phase) * strength >> 12) + 0x1000;
+                corners->corner0X = (corners->corner0X * stretch >> 12) + middleX;
+                corners->corner0Y = (corners->corner0Y * stretch >> 12) + middleYValue;
             }
-            *(s16 *)((char *)D_00BA3840 + local_18p * 64 + local_20e * 4) = local_8h->f00 - local_1Cf;
-            *(s16 *)((char *)D_00BA3840 + local_18p * 64 + local_20e * 4 + 2) = local_8h->f02 - local_2Ci;
+            *(s16 *)((char *)timeDamagePoints + i * 64 + spoke * 4) = corners->corner0X - middleX;
+            *(s16 *)((char *)timeDamagePoints + i * 64 + spoke * 4 + 2) = corners->corner0Y - middleYValue;
         }
     }
 }
 
-/* @draft 0x0058A599 ff7 func_0058A599 */
-void func_0058A599(void)
+/* WHAT IT DOES: Draws one ring of 16 balls of light that turns around the target.
+ * HOW: The balls stand on a circle that waves up and down four times on its way round. Each is
+ *      projected to the screen and drawn as a sprite of its own around the middle of the disc.
+ *      For 10 frames the ring grows to a radius of 1000 and gets brighter; it stays for 25
+ *      frames; then it grows to 5000 and fades in 10 frames. It turns about all three axes
+ *      until frame 35. In the low screen modes with camera view 2 the middle of the picture is
+ *      taken at half its place. The task ends at the end of the fading. Nothing moves while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058A599 ff7 DrawTimeDamageLightRing */
+void DrawTimeDamageLightRing(void)
 {
-    P_00A21A58 *local_34k;
-    S_00660E0B_8 *local_30;
-    S_00663133_8 *local_2Cl;
-    int local_28f;
-    int local_24d;
-    int local_20e;
-    int local_1Ce;
-    S_0058A599_m18 *local_18c;
-    P_009E5084 *local_14a;
-    int local_10n;
-    int local_Cj;
-    S_004A9F41_10 *local_8h;
-    int local_4i;
+    EffectScratchWork *workUsed;
+    PsxMatrixNode *ballMatrixKept;
+    PsxTurnMatrix *ringMatrix;
+    int thisMiddleY;
+    int middleX;
+    int ball;
+    int thisDepthCue;
+    MovingEffectTask *ring;
+    EffectScratchVector *thePoint;
+    int curRadius;
+    int time;
+    ScratchCorners *corners;
+    int flags;
 
-    local_18c = (S_0058A599_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008A9FF0 = func_00688985(1, D_00BAA378);
-    D_008A9FF4 = func_00688945(1, D_00BAA378);
-    local_34k = func_00660AC0(0);
-    local_14a = (P_009E5084 *)((int)local_34k + 8);
-    local_2Cl = (S_00663133_8 *)((int)local_14a + 8);
-    local_8h = (S_004A9F41_10 *)((int)local_2Cl + 30);
-    local_30 = (S_00660E0B_8 *)((int)local_8h + 4);
-    local_Cj = local_18c->f02;
-    if (local_Cj < 10) {
-        D_008A9FFA = local_Cj * 128 / 10;
-        D_008A9FF9 = D_008A9FFA;
-        D_008A9FF8 = D_008A9FF9;
-        local_10n = local_Cj * 1000 / 10;
+    ring = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    timeDamageLightAnimation = GetSecondOfSet(1, timeDamageSet);
+    timeDamageLightTexture = GetSpriteOfSet(1, timeDamageSet);
+    workUsed = (EffectScratchWork *)GetScratchpad(0);
+    thePoint = (EffectScratchVector *)((int)workUsed + 8);
+    ringMatrix = (PsxTurnMatrix *)((int)thePoint + 8);
+    corners = (ScratchCorners *)((int)ringMatrix + 30);
+    ballMatrixKept = (PsxMatrixNode *)((int)corners + 4);
+    time = ring->frame;
+    if (time < 10) {
+        timeDamageLightBlue = time * 128 / 10;
+        timeDamageLightGreen = timeDamageLightBlue;
+        timeDamageLightRed = timeDamageLightGreen;
+        curRadius = time * 1000 / 10;
     } else {
-        local_Cj -= 10;
-        if (local_Cj < 25) {
-            D_008A9FFA = 128;
-            D_008A9FF9 = D_008A9FFA;
-            D_008A9FF8 = D_008A9FF9;
-            local_10n = 1000;
+        time -= 10;
+        if (time < 25) {
+            timeDamageLightBlue = 128;
+            timeDamageLightGreen = timeDamageLightBlue;
+            timeDamageLightRed = timeDamageLightGreen;
+            curRadius = 1000;
         } else {
-            local_Cj -= 25;
-            if (local_Cj < 10) {
-                D_008A9FFA = local_Cj * -128 / 10 + 128;
-                D_008A9FF9 = D_008A9FFA;
-                D_008A9FF8 = D_008A9FF9;
-                local_10n = local_Cj * 0xfa0 / 10 + 1000;
+            time -= 25;
+            if (time < 10) {
+                timeDamageLightBlue = time * -128 / 10 + 128;
+                timeDamageLightGreen = timeDamageLightBlue;
+                timeDamageLightRed = timeDamageLightGreen;
+                curRadius = time * 0xfa0 / 10 + 1000;
             } else {
-                local_18c->f00 = 0xffff;
+                ring->state = 0xffff;
                 return;
             }
         }
     }
-    func_006615B1((int *)(int)&local_24d, (int *)(int)&local_28f);
-    if (D_00BAA370 && D_00BF7628 == 2) {
-        local_24d = D_00BA9C90 >> 1;
+    PsxReadGeomOffset(&middleX, &thisMiddleY);
+    if (timeDamageLowResolution && cameraViewNumber == 2) {
+        middleX = timeDamageHalfScreenCentreX >> 1;
     } else {
-        local_24d = D_00BA9C90;
+        middleX = timeDamageHalfScreenCentreX;
     }
-    local_28f = D_00BA9C98;
-    func_00662598((P_009E5084 *)((int)local_18c + 12), (S_005D2B8F_C *)local_2Cl);
-    local_2Cl->f12 = 0;
-    local_2Cl->f16 = 0;
-    local_2Cl->f1A = func_006615D2() * 5;
-    for (local_20e = 0; local_20e < 16; local_20e++) {
-        func_00663133(local_2Cl);
-        func_006631C7((S_00660E0B_8 *)local_2Cl);
-        local_14a->f00 = func_00661FF8((local_20e << 12) / 16) * local_10n >> 12;
-        local_14a->f02 = func_00661FF8((local_20e << 14) / 16) * local_10n >> 15;
-        local_14a->f04 = func_00661FBD((local_20e << 12) / 16) * local_10n >> 12;
-        func_00662D3E(local_14a, local_8h, (P_00A21A58 *)(int)&local_1Ce, (int *)(int)&local_4i);
-        local_30->f12 = local_8h->f00 - D_00BA9C8C + (D_00BA9C88 / 2 - local_24d) * 5;
-        local_30->f16 = local_8h->f02 - D_00BA9C94 + (D_00BA9C8A / 2 - local_28f) * 5;
-        local_30->f1A = local_2Cl->f1A;
-        func_00663133((S_00663133_8 *)D_008AA008);
-        func_006631C7(local_30);
-        D_00BA9C9C = func_005D1F6B((S_005D1F6B_8 *)&D_008A9FF0, D_00BD27D8 + 0x4088, 0, D_00BA9C9C);
+    thisMiddleY = timeDamageHalfScreenCentreY;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)ring + 12), (PsxMatrix *)ringMatrix);
+    ringMatrix->transX = 0;
+    ringMatrix->transY = 0;
+    ringMatrix->transZ = PsxReadGeomScreen() * 5;
+    for (ball = 0; ball < 16; ball++) {
+        PsxSetRotMatrix(ringMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)ringMatrix);
+        thePoint->x = PsxSin((ball << 12) / 16) * curRadius >> 12;
+        thePoint->y = PsxSin((ball << 14) / 16) * curRadius >> 15;
+        thePoint->z = PsxCos((ball << 12) / 16) * curRadius >> 12;
+        PsxRotTransPersKeepDepth(thePoint, corners, (EffectScratchWork *)&thisDepthCue, &flags);
+        ballMatrixKept->transX = corners->corner0X - timeDamageScreenCentreX + (timeDamageCentreX / 2 - middleX) * 5;
+        ballMatrixKept->transY = corners->corner0Y - timeDamageScreenCentreY + (timeDamageCentreY / 2 - thisMiddleY) * 5;
+        ballMatrixKept->transZ = ringMatrix->transZ;
+        PsxSetRotMatrix((PsxTurnMatrix *)timeDamageLightMatrix);
+        PsxSetTransMatrix(ballMatrixKept);
+        timeDamagePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&timeDamageLightAnimation, battleOrderingTable + 0x4088, 0, timeDamagePacketPointer);
     }
-    if (!D_00DB2454) {
-        if (local_18c->f02 < 35) {
-            local_18c->f0C += 16;
-            local_18c->f0E += 192;
-            local_18c->f10 += 64;
+    if (!battlePaused) {
+        if (ring->frame < 35) {
+            ring->stepX += 16;
+            ring->stepY += 192;
+            ring->stepZ += 64;
         }
-        local_18c->f02++;
+        ring->frame++;
     }
 }
 
-/* @draft 0x0058A932 ff7 func_0058A932 */
-void func_0058A932(void)
+/* WHAT IT DOES: Draws the two hands of the clock over the target.
+ * HOW: One sprite is drawn twice: the long hand turns by 256 a frame, the hour hand twelve
+ *      times slower and a little smaller in height. They get brighter for 10 frames, are solid
+ *      for 25 and fade for 10. In the low screen modes with camera view 2 the middle of the
+ *      picture is taken at half its place. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0058A932 ff7 DrawTimeDamageClockHands */
+void DrawTimeDamageClockHands(void)
 {
-    S_00663133_8 *local_18;
-    int local_14g;
-    int local_10e;
-    P_009E5084 *local_Cg;
-    S_0058A932_m8 *local_8g;
-    int local_4i;
+    PsxTurnMatrix *matrix;
+    int middleY;
+    int theMiddleX;
+    EffectScratchVector *curAngles;
+    EffectTask *clock;
+    int time;
 
-    local_8g = (S_0058A932_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008AA028 = func_00688985(0, D_00BAA378);
-    D_008AA02C = func_00688945(0, D_00BAA378);
-    local_18 = (S_00663133_8 *)func_00660AC0(0);
-    local_Cg = (P_009E5084 *)((int)local_18 + 30);
-    local_4i = local_8g->f02;
-    if (local_4i < 10) {
-        D_008AA032 = local_4i * 128 / 10;
-        D_008AA031 = D_008AA032;
-        D_008AA030 = D_008AA031;
-        D_008AA033 = 46;
+    clock = &effectTasks[currentEffectTask];
+    timeDamageHandAnimation = GetSecondOfSet(0, timeDamageSet);
+    timeDamageHandTexture = GetSpriteOfSet(0, timeDamageSet);
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    curAngles = (EffectScratchVector *)((int)matrix + 30);
+    time = clock->frame;
+    if (time < 10) {
+        timeDamageHandBlue = time * 128 / 10;
+        timeDamageHandGreen = timeDamageHandBlue;
+        timeDamageHandRed = timeDamageHandGreen;
+        timeDamageHandCode = 46;
     } else {
-        local_4i -= 10;
-        if (local_4i < 25) {
-            *(int *)&D_008AA030 = 0x2c808080;
+        time -= 10;
+        if (time < 25) {
+            *(int *)&timeDamageHandRed = 0x2c808080;
         } else {
-            local_4i -= 25;
-            if (local_4i < 10) {
-                D_008AA032 = local_4i * -128 / 10 + 128;
-                D_008AA031 = D_008AA032;
-                D_008AA030 = D_008AA031;
-                D_008AA033 = 46;
+            time -= 25;
+            if (time < 10) {
+                timeDamageHandBlue = time * -128 / 10 + 128;
+                timeDamageHandGreen = timeDamageHandBlue;
+                timeDamageHandRed = timeDamageHandGreen;
+                timeDamageHandCode = 46;
             } else {
-                local_8g->f00 = 0xffff;
+                clock->state = 0xffff;
                 return;
             }
         }
     }
-    func_006615B1((int *)(int)&local_10e, (int *)(int)&local_14g);
-    if (D_00BAA370 && D_00BF7628 == 2) {
-        local_10e = D_00BA9C90 >> 1;
+    PsxReadGeomOffset(&theMiddleX, &middleY);
+    if (timeDamageLowResolution && cameraViewNumber == 2) {
+        theMiddleX = timeDamageHalfScreenCentreX >> 1;
     } else {
-        local_10e = D_00BA9C90;
+        theMiddleX = timeDamageHalfScreenCentreX;
     }
-    local_14g = D_00BA9C98;
-    local_Cg->f00 = 0;
-    local_Cg->f02 = 0;
-    local_Cg->f04 = local_8g->f02 * 256;
-    func_00662598(local_Cg, (S_005D2B8F_C *)local_18);
-    func_00662E50((S_005D2B8F_C *)local_18, (P_00A97BB4 *)D_008AA038);
-    local_18->f12 = (D_00BA9C88 / 2 - local_10e) * 2;
-    local_18->f16 = (D_00BA9C8A / 2 - local_14g) * 2;
-    local_18->f1A = func_006615D2() * 2;
-    func_00663133(local_18);
-    func_006631C7((S_00660E0B_8 *)local_18);
-    D_00BA9C9C = func_005D1F6B((S_005D1F6B_8 *)&D_008AA028, D_00BD27D8 + 0x4084, 0, D_00BA9C9C);
-    local_Cg->f04 = local_Cg->f04 / 12;
-    func_00662598(local_Cg, (S_005D2B8F_C *)local_18);
-    func_00662E50((S_005D2B8F_C *)local_18, (P_00A97BB4 *)D_008AA048);
-    func_00663133(local_18);
-    D_00BA9C9C = func_005D1F6B((S_005D1F6B_8 *)&D_008AA028, D_00BD27D8 + 0x4084, 0, D_00BA9C9C);
-    if (!D_00DB2454) {
-        local_8g->f02++;
-    }
-}
-
-/* @draft 0x0058ABC9 ff7 func_0058ABC9 */
-void func_0058ABC9(void)
-{
-    S_0058ABC9_m4 *local_4i;
-
-    local_4i = (S_0058ABC9_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_0058AC29((P_009E5084 *)((int)local_4i + 4), (S_004A9F41_10 *)&D_00BA9C88);
-    local_4i->f02 ^= 1;
-    if (D_00BF756C <= 1) {
-        func_005BFBD5(0, 4);
-        local_4i->f00 = 0xffff;
+    middleY = timeDamageHalfScreenCentreY;
+    curAngles->x = 0;
+    curAngles->y = 0;
+    curAngles->z = clock->frame * 256;
+    PsxRotMatrixYXZ(curAngles, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)timeDamageLongHandScale);
+    matrix->transX = (timeDamageCentreX / 2 - theMiddleX) * 2;
+    matrix->transY = (timeDamageCentreY / 2 - middleY) * 2;
+    matrix->transZ = PsxReadGeomScreen() * 2;
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    timeDamagePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&timeDamageHandAnimation, battleOrderingTable + 0x4084, 0, timeDamagePacketPointer);
+    curAngles->z = curAngles->z / 12;
+    PsxRotMatrixYXZ(curAngles, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)timeDamageHourHandScale);
+    PsxSetRotMatrix(matrix);
+    timeDamagePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&timeDamageHandAnimation, battleOrderingTable + 0x4084, 0, timeDamagePacketPointer);
+    if (!battlePaused) {
+        clock->frame++;
     }
 }
 
-/* @draft 0x0058AC29 ff7 func_0058AC29 */
-void func_0058AC29(P_009E5084 *arg0, S_004A9F41_10 *arg1)
+/* WHAT IT DOES: Keeps the middle of the disc on the target and ends the effect.
+ * HOW: Projects the place of the target every frame. When no other effect task is left, it
+ *      gives the stage its light back and ends.
+ * Entry: none; reads the running effect task.
+ * Exit: the middle of the disc on the screen is set. */
+/* @implements 0x0058ABC9 ff7 FollowTimeDamageTarget */
+void FollowTimeDamageTarget(void)
 {
-    int local_8a;
-    int local_4i;
+    EffectTask *task;
 
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00662D3E(arg0, arg1, (P_00A21A58 *)(int)&local_4i, (int *)(int)&local_8a);
-    D_00BA3C80 = func_00660AF4();
-    D_00BA3C84 = func_00660AE7();
-    if (arg1->f00 < *(int *)&D_0099C3FC + D_00BA9F28) {
-        arg1->f00 = *(int *)&D_0099C3FC + D_00BA9F28;
-    } else if (arg1->f00 > D_0099D7B8 - D_00BA9F28) {
-        arg1->f00 = D_0099D7B8 - D_00BA9F28;
+    task = &effectTasks[currentEffectTask];
+    ProjectTimeDamageCentre((EffectScratchVector *)((int)task + 4), (ScratchCorners *)&timeDamageCentreX);
+    task->frame ^= 1;
+    if (effectTaskCount <= 1) {
+        FadeStageBrightness(0, 4);
+        task->state = 0xffff;
     }
-    if (arg1->f02 < *(int *)&D_0099C400 + D_00BA9F28) {
-        arg1->f02 = *(int *)&D_0099C400 + D_00BA9F28;
-    } else if (arg1->f02 > D_0099E848 - D_00BA9F28) {
-        arg1->f02 = D_0099E848 - D_00BA9F28;
+}
+
+/* WHAT IT DOES: Gives the place of a point on the screen, held so that the whole disc stays
+ *      inside the battle picture.
+ * HOW: Projects the point with the camera and notes its depth, then keeps both coordinates half
+ *      a disc away from the edges.
+ * Entry: the point and where the place is to go.
+ * Exit: the place on the screen and the two values of the depth are set. */
+/* @implements 0x0058AC29 ff7 ProjectTimeDamageCentre */
+void ProjectTimeDamageCentre(EffectScratchVector *point, ScratchCorners *screenPlace)
+{
+    int projectionFlags;
+    int depthCue;
+
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTransPersKeepDepth(point, screenPlace, (EffectScratchWork *)&depthCue, &projectionFlags);
+    timeDamageInverseW = PsxGetLastInverseW();
+    timeDamageDepth = PsxGetLastDepth();
+    if (screenPlace->corner0X < *(int *)&battleViewX + timeDamageDiscHalf) {
+        screenPlace->corner0X = *(int *)&battleViewX + timeDamageDiscHalf;
+    } else if (screenPlace->corner0X > battleViewRight - timeDamageDiscHalf) {
+        screenPlace->corner0X = battleViewRight - timeDamageDiscHalf;
+    }
+    if (screenPlace->corner0Y < *(int *)&battleViewY + timeDamageDiscHalf) {
+        screenPlace->corner0Y = *(int *)&battleViewY + timeDamageDiscHalf;
+    } else if (screenPlace->corner0Y > battleViewBottom - timeDamageDiscHalf) {
+        screenPlace->corner0Y = battleViewBottom - timeDamageDiscHalf;
     }
 }

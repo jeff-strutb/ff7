@@ -1,339 +1,402 @@
 #include "game.h"
 
-/* @draft 0x00542650 ff7 func_00542650 */
-void func_00542650(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named KAHUN,
+ *      pollen, unless they are there already.
+ * HOW: Asks for the 3 files of the folder SPECIAL/KAHUN with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00542650 ff7 LoadKahunDrawings */
+void LoadKahunDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B5E948) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_0089A338;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/KAHUN", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5E948, local_18e);
+    if (battleResources && !kahunSet) {
+        fileCount = 3;
+        drawings = kahunFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/KAHUN", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&kahunSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005426E0 ff7 func_005426E0 */
-void func_005426E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that blows pollen at its target, from
+ *      the ninth attach part of the attacker. The game's name for its files is KAHUN, pollen.
+ * HOW: Sets the attach part, the packet pointer and the brightness of the cone, loads the
+ *      drawings, starts the effect on each target with 4 frames between them and plays sound
+ *      105.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005426E0 ff7 StartKahunEffect */
+void StartKahunEffect(int targets, int attacker)
 {
-    D_0089A374 = 8;
-    D_00B5E300 = (S_0044246C_m50 *)D_00D7FB00;
-    D_00B5E304 = 0;
-    func_00542650();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0054272E);
-    func_00430CA2(105, arg1, 64);
+    kahunAttachPart = 8;
+    kahunPacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    kahunConeBrightness = 0;
+    LoadKahunDrawings();
+    ForEachTarget(targets, attacker, 4, (int)StartKahunOnTarget);
+    PlayBattleSoundAtActor(105, attacker, 64);
 }
 
-/* @draft 0x0054272E ff7 func_0054272E */
-void func_0054272E(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pollen of the Kahun attack for one target.
+ * HOW: The task gets the place of the chosen attach part of the attacker, the middle of the
+ *      target and its number. All 200 grains are marked as free, which every target shares.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0054272E ff7 StartKahunOnTarget */
+void StartKahunOnTarget(int victim, int attacker)
 {
-    S_0054272E_m8 *local_8a;
-    s16 local_4i;
+    EffectTask *task;
+    s16 i;
 
-    local_8a = (S_0054272E_m8 *)(func_005BEBC0((int)func_005427DE) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, *(s8 *)((char *)D_00BD2828 + arg1 * 6892 + D_0089A374 + 43), (P_00BADF18 *)((int)local_8a + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_8a + 12));
-    local_8a->f1C = arg0;
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        D_00B5E308[local_4i].f00 = 0;
+    task = &effectTasks[StartEffectTask((int)RunKahun)];
+    GetActorBonePosition(attacker, *(s8 *)((char *)battleActorStates + attacker * 6892 + kahunAttachPart + 43), (PointWork *)((int)task + 4));
+    GetActorBonePosition(victim, battleActorStates[victim].centerPart, (PointWork *)((int)task + 12));
+    task->target = victim;
+    for (i = 0; i < 200; i++) {
+        kahunGrains[i].inUse = 0;
     }
 }
 
-/* @draft 0x005427DE ff7 func_005427DE */
-void func_005427DE(void)
+/* WHAT IT DOES: Runs the Kahun attack on one target frame by frame.
+ * HOW: Frame 0 starts the cloud of grains, a cone from the attacker to the target and a haze
+ *      over the screen. The target is hit on frame 40; from frame 33 to 43 two puffs a frame
+ *      appear round it. Ends after 50 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005427DE ff7 RunKahun */
+void RunKahun(void)
 {
-    S_005427DE_m24 *local_24k;
-    s16 local_20i;
-    int unused_1C[2];
-    s16 local_14e;
-    S_005427DE_m10 *local_10c;
-    s16 local_Ch;
-    s16 local_8g;
-    s16 local_4i;
+    MovingEffectTask *child;
+    s16 i;
+    int notUsed[2];
+    s16 oneDistance;
+    MovingEffectTask *effect;
+    s16 wayX;
+    s16 gapZ;
+    s16 heading;
 
-    local_10c = (S_005427DE_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_10c->f02) {
-            local_4i = func_00662033(local_10c->f0C - local_10c->f04, local_10c->f10 - local_10c->f08);
-            local_24k = (S_005427DE_m24 *)(func_005BEBC0((int)func_00542DBA) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24k->f04 = local_10c->f04;
-            local_24k->f06 = local_10c->f06;
-            local_24k->f08 = local_10c->f08;
-            local_24k->f0C = (local_10c->f0C - local_10c->f04) / 20;
-            local_24k->f0E = 0;
-            local_24k->f10 = (local_10c->f10 - local_10c->f08) / 20;
-            local_24k->f14 = local_4i;
-            local_24k->f1A = 0;
-            local_24k = (S_005427DE_m24 *)(func_005BEBC0((int)func_0054325E) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24k->f04 = local_10c->f04;
-            local_24k->f06 = local_10c->f06;
-            local_24k->f08 = local_10c->f08;
-            local_24k->f10 = 0x400;
-            local_24k->f0E = local_4i - 0x400;
-            local_Ch = local_10c->f0C - local_10c->f04;
-            local_8g = local_10c->f10 - local_10c->f08;
-            local_14e = func_006631F6(local_Ch * local_Ch + local_8g * local_8g);
-            local_24k->f18 = local_14e * 0x1500 / 0xaf0;
-            local_24k->f1A = 0;
+        if (!effect->frame) {
+            heading = PsxArcTan(effect->stepX - effect->x, effect->stepZ - effect->z);
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunKahunGrains)];
+            child->x = effect->x;
+            child->y = effect->y;
+            child->z = effect->z;
+            child->stepX = (effect->stepX - effect->x) / 20;
+            child->stepY = 0;
+            child->stepZ = (effect->stepZ - effect->z) / 20;
+            child->valueC = heading;
+            child->stepD = 0;
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKahunCone)];
+            child->x = effect->x;
+            child->y = effect->y;
+            child->z = effect->z;
+            child->stepZ = 0x400;
+            child->stepY = heading - 0x400;
+            wayX = effect->stepX - effect->x;
+            gapZ = effect->stepZ - effect->z;
+            oneDistance = PsxSquareRoot0(wayX * wayX + gapZ * gapZ);
+            child->valueD = oneDistance * 0x1500 / 0xaf0;
+            child->stepD = 0;
         }
-        if (!local_10c->f02) {
-            local_24k = (S_005427DE_m24 *)(func_005BEBC0((int)func_00542BEF) * 32 + (int)&D_00BECDC8[0].f00);
-            local_24k->f04 = 0;
-            local_24k->f06 = 0xff9c;
-            local_24k->f08 = 0x7d0;
-            local_24k->f18 = 0xf00;
-            local_24k->f14 = 6;
-            local_24k->f16 = 0;
+        if (!effect->frame) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKahunHaze)];
+            child->x = 0;
+            child->y = 0xff9c;
+            child->z = 0x7d0;
+            child->valueD = 0xf00;
+            child->valueC = 6;
+            child->stepC = 0;
         }
-        if (local_10c->f02 == 40) {
-            func_005C00C8(local_10c->f1C);
+        if (effect->frame == 40) {
+            ShowTargetHit(effect->target);
         }
-        if (local_10c->f02 > 32 && local_10c->f02 < 44) {
-            for (local_20i = 0; local_20i < 2; local_20i++) {
-                local_24k = (S_005427DE_m24 *)(func_005BEBC0((int)func_00542B1E) * 32 + (int)&D_00BECDC8[0].f00);
-                local_24k->f04 = local_10c->f0C + rand() % 0x578 + (-700);
-                local_24k->f06 = local_10c->f0E + rand() % 0x578 + (-700);
-                local_24k->f08 = local_10c->f10 + rand() % 0x578 + (-700);
+        if (effect->frame > 32 && effect->frame < 44) {
+            for (i = 0; i < 2; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKahunPuff)];
+                child->x = effect->stepX + rand() % 0x578 + (-700);
+                child->y = effect->stepY + rand() % 0x578 + (-700);
+                child->z = effect->stepZ + rand() % 0x578 + (-700);
             }
         }
-        local_10c->f02++;
-        if (local_10c->f02 == 50) {
-            local_10c->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 50) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00542B1E ff7 func_00542B1E */
-void func_00542B1E(void)
+/* WHAT IT DOES: Draws one puff of pollen round the target of the Kahun attack.
+ * HOW: The picture faces the camera at one and a half times its size, shows one frame after the
+ *      other and ends after the last. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00542B1E ff7 DrawKahunPuff */
+void DrawKahunPuff(void)
 {
-    S_00542B1E_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00542B1E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089A378 = func_00688985(1, D_00B5E948);
-    D_0089A37C = func_00688945(1, D_00B5E948);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1800, 0);
-    D_0089A384 = local_4i->f02;
-    D_00B5E300 = func_005D1F6B((S_005D1F6B_8 *)&D_0089A378, D_00BD27D8 + 112, 12, D_00B5E300);
-    if (!D_00DB2454 && D_0089A378) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089A378->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    kahunPuffSprite = GetSecondOfSet(1, kahunSet);
+    kahunPuffTexture = GetSpriteOfSet(1, kahunSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1800, 0);
+    kahunPuffFrame = task->frame;
+    kahunPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kahunPuffSprite, battleOrderingTable + 112, 12, kahunPacketPointer);
+    if (!battlePaused && kahunPuffSprite) {
+        task->frame++;
+        if (task->frame >= kahunPuffSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00542BEF ff7 func_00542BEF */
-void func_00542BEF(void)
+/* WHAT IT DOES: Draws the haze of the Kahun attack over the screen.
+ * HOW: The picture keeps its place in front of the camera and drifts slowly. It gets brighter
+ *      for 8 frames, darker from frame 38 and ends after 45. Stands still while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00542BEF ff7 DrawKahunHaze */
+void DrawKahunHaze(void)
 {
-    S_00542BEF_m14 *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int unused_4m;
+    ShownEffectTask *task;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_14g = (S_00542BEF_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    Matrix local_34h = {0x1000, 0, 0,  0, 0x1000, 0,  0, 0, 0x1000};
-    D_0089A388 = func_00688985(2, D_00B5E948);
-    D_0089A38C = func_00688945(2, D_00B5E948);
-    local_8g = local_14g->f18;
-    local_Cg = local_8g;
-    local_10e = local_Cg;
-    func_00662E50((S_005D2B8F_C *)(int)&local_34h, (P_00A97BB4 *)(int)&local_10e);
-    *(int *)((char *)&local_34h + 18) = local_14g->f04;
-    *(int *)((char *)&local_34h + 22) = local_14g->f06;
-    *(int *)((char *)&local_34h + 26) = local_14g->f08;
-    func_00663133((S_00663133_8 *)(int)&local_34h);
-    func_006631C7((S_00660E0B_8 *)(int)&local_34h);
-    D_0089A392 = local_14g->f16 * 12;
-    D_0089A391 = D_0089A392;
-    D_0089A390 = D_0089A391;
-    D_00B5E300 = func_005D1F6B((S_005D1F6B_8 *)&D_0089A388, D_00BD27D8 + 112, 12, D_00B5E300);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    Matrix matrix = {0x1000, 0, 0,  0, 0x1000, 0,  0, 0, 0x1000};
+    kahunHazeSprite = GetSecondOfSet(2, kahunSet);
+    kahunHazeTexture = GetSpriteOfSet(2, kahunSet);
+    scaleZ = task->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)&matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)&matrix + 18) = task->x;
+    *(int *)((char *)&matrix + 22) = task->y;
+    *(int *)((char *)&matrix + 26) = task->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)&matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&matrix);
+    kahunHazeBlue = task->stepC * 12;
+    kahunHazeGreen = kahunHazeBlue;
+    kahunHazeRed = kahunHazeGreen;
+    kahunPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kahunHazeSprite, battleOrderingTable + 112, 12, kahunPacketPointer);
+    if (battlePaused) {
         return;
     }
-    local_14g->f04 += local_14g->f14;
-    local_14g->f06 += local_14g->f14;
-    if (local_14g->f02 < 8) {
-        local_14g->f16++;
+    task->x += task->valueC;
+    task->y += task->valueC;
+    if (task->frame < 8) {
+        task->stepC++;
     }
-    if (local_14g->f02 > 37) {
-        local_14g->f16--;
+    if (task->frame > 37) {
+        task->stepC--;
     }
-    local_14g->f02++;
-    if (local_14g->f02 == 45) {
-        local_14g->f00 = 0xffff;
+    task->frame++;
+    if (task->frame == 45) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x00542DBA ff7 func_00542DBA */
-void func_00542DBA(void)
+/* WHAT IT DOES: Moves the grains of pollen of the Kahun attack.
+ * HOW: Draws them all. From frame 1 to 24 eight new grains a frame get a random angle and
+ *      distance from the axis. Every grain turns about the axis and is free again after 25
+ *      frames. Ends when the last grain is gone. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00542DBA ff7 RunKahunGrains */
+void RunKahunGrains(void)
 {
-    S_00542DBA_m10 *local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    S_00542FA5_8 *local_4i;
+    KahunGrain *theGrain;
+    s16 grainsInUse;
+    s16 i;
+    MovingEffectTask *effect;
 
-    local_4i = (S_00542FA5_8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00542FA5(local_4i);
-    if (D_00DB2454) {
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    DrawKahunGrains(effect);
+    if (battlePaused) {
     } else {
-        local_4i->f1A += 8;
-        if (local_4i->f02 > 0 && local_4i->f02 < 25) {
-            for (local_8e = 0; local_8e < 8; local_8e++) {
-                local_10i = func_00542F40();
-                if (local_10i) {
-                    local_10i->f02 = rand() % 512;
-                    local_10i->f04 = rand() & 0xfff;
+        effect->stepD += 8;
+        if (effect->frame > 0 && effect->frame < 25) {
+            for (i = 0; i < 8; i++) {
+                theGrain = TakeKahunGrain();
+                if (theGrain) {
+                    theGrain->radius = rand() % 512;
+                    theGrain->angle = rand() & 0xfff;
                 }
             }
         }
-        local_8e = 0;
-        for (local_Cd = 0; local_8e < 200; local_8e++) {
-            if (D_00B5E308[local_8e].f00) {
-                local_Cd++;
-                D_00B5E308[local_8e].f04 -= 128;
-                D_00B5E308[local_8e].f06++;
-                if (D_00B5E308[local_8e].f06 == 25) {
-                    D_00B5E308[local_8e].f00 = 0;
+        i = 0;
+        for (grainsInUse = 0; i < 200; i++) {
+            if (kahunGrains[i].inUse) {
+                grainsInUse++;
+                kahunGrains[i].angle -= 128;
+                kahunGrains[i].age++;
+                if (kahunGrains[i].age == 25) {
+                    kahunGrains[i].inUse = 0;
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 > 25 && !local_Cd) {
-            local_4i->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame > 25 && !grainsInUse) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00542F40 ff7 func_00542F40 */
-S_00542DBA_m10 *func_00542F40(void)
+/* WHAT IT DOES: Takes a free grain of pollen for the Kahun attack.
+ * HOW: Looks for the first of 200 that is not in use and sets its age to 0.
+ * Entry: nothing.
+ * Exit: the grain, or 0 when all are in use. */
+/* @implements 0x00542F40 ff7 TakeKahunGrain */
+KahunGrain *TakeKahunGrain(void)
 {
-    s16 local_4i;
+    s16 i;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (!D_00B5E308[local_4i].f00) {
-            D_00B5E308[local_4i].f00 = 1;
-            D_00B5E308[local_4i].f06 = 0;
-            return (S_00542DBA_m10 *)((int)&D_00B5E308[0].f00 + local_4i * 8);
+    for (i = 0; i < 200; i++) {
+        if (!kahunGrains[i].inUse) {
+            kahunGrains[i].inUse = 1;
+            kahunGrains[i].age = 0;
+            return &kahunGrains[i];
         }
     }
     return 0;
 }
 
-/* @draft 0x00542FA5 ff7 func_00542FA5 */
-void func_00542FA5(S_00542FA5_8 *arg0)
+/* WHAT IT DOES: Draws the grains of pollen of the Kahun attack as single yellow dots.
+ * HOW: A grain flies along the way to the target on a spiral that widens with its age and with
+ *      the time. It gets darker in its last 8 frames. Its blue is a number multiplied by 0. All
+ *      dots are built in the same place.
+ * Entry: the task of the grains.
+ * Exit: nothing. */
+/* @implements 0x00542FA5 ff7 DrawKahunGrains */
+void DrawKahunGrains(MovingEffectTask *task)
 {
-    s16 local_4Cm[2];
-    s16 local_48g;
-    int local_44h;
-    s16 local_40f[2];
-    s16 local_3C;
-    s16 local_38c;
-    S_00669EEE_m64 *local_34e;
-    int local_30c;
-    s16 local_2Cc;
-    int local_28a[4];
-    int local_18n[2];
-    int local_10o[2];
-    s16 local_8h;
-    int local_4i;
+    s16 spin[2];
+    s16 angleZ;
+    int depthFlagsNow;
+    s16 offsetNow[2];
+    s16 offsetZ;
+    s16 grainsInUse;
+    PsxPacket *dot;
+    int depthHeld;
+    s16 brightness;
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    s16 theI;
+    int depthCue;
 
-    local_48g = 0;
-    local_4Cm[0] = local_48g;
-    local_4Cm[1] = arg0->f14;
-    func_00662598((P_009E5084 *)(int)local_4Cm, (S_005D2B8F_C *)(int)local_28a);
-    *(int *)((char *)local_10o + 2) = 0;
-    *(int *)((char *)local_18n + 6) = *(int *)((char *)local_10o + 2);
-    *(int *)((char *)local_18n + 2) = *(int *)((char *)local_18n + 6);
-    local_8h = 0;
-    for (local_38c = 0; local_8h < 200; local_8h++) {
-        if (D_00B5E308[local_8h].f00) {
-            local_38c++;
-            local_40f[0] = func_00661FBD(D_00B5E308[local_8h].f04) * D_00B5E308[local_8h].f02 * D_00B5E308[local_8h].f06 / 20 * (arg0->f1A + 256) >> 20;
-            local_40f[1] = func_00661FF8(D_00B5E308[local_8h].f04) * D_00B5E308[local_8h].f02 * D_00B5E308[local_8h].f06 / 20 * (arg0->f1A + 256) >> 20;
-            local_3C = 0;
-            func_00663133((S_00663133_8 *)(int)local_28a);
-            func_006631C7((S_00660E0B_8 *)(int)local_28a);
-            func_00662A63((P_009E5084 *)(int)local_40f, (S_00662A63_C *)(int)local_40f, (int *)(int)&local_44h);
-            local_40f[0] += arg0->f04 + arg0->f0C * D_00B5E308[local_8h].f06;
-            local_40f[1] += arg0->f06 + arg0->f0E * D_00B5E308[local_8h].f06;
-            local_3C += arg0->f08 + arg0->f10 * D_00B5E308[local_8h].f06;
-            func_00663133((S_00663133_8 *)D_00BEE1E0);
-            func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-            func_00666D40();
-            local_34e = (S_00669EEE_m64 *)D_00B5E300;
-            local_34e->f00 = local_34e->f00 & 0xffffff | 0x2000000;
-            local_34e->f07 = 104;
-            local_34e->f07 = 106;
-            local_30c = func_00667605((P_00A9D7E0 *)(int)local_40f, (int)&local_4i, (int *)(int)&local_44h);
-            local_2Cc = D_00B5E308[local_8h].f06 < 17 ? 8 : 25 - D_00B5E308[local_8h].f06;
-            local_34e->f04 = local_2Cc * 104 >> 3;
-            local_34e->f05 = local_2Cc * 104 >> 3;
-            local_34e->f06 = 0 * local_4i >> 3;
-            func_00669EEE(local_34e);
+    angleZ = 0;
+    spin[0] = angleZ;
+    spin[1] = task->valueC;
+    PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)modelMatrix);
+    *(int *)((char *)shiftZ + 2) = 0;
+    *(int *)((char *)matrixShift + 6) = *(int *)((char *)shiftZ + 2);
+    *(int *)((char *)matrixShift + 2) = *(int *)((char *)matrixShift + 6);
+    theI = 0;
+    for (grainsInUse = 0; theI < 200; theI++) {
+        if (kahunGrains[theI].inUse) {
+            grainsInUse++;
+            offsetNow[0] = PsxCos(kahunGrains[theI].angle) * kahunGrains[theI].radius * kahunGrains[theI].age / 20 * (task->stepD + 256) >> 20;
+            offsetNow[1] = PsxSin(kahunGrains[theI].angle) * kahunGrains[theI].radius * kahunGrains[theI].age / 20 * (task->stepD + 256) >> 20;
+            offsetZ = 0;
+            PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+            PsxRotTransSV((EffectScratchVector *)offsetNow, (EffectScratchVector *)offsetNow, &depthFlagsNow);
+            offsetNow[0] += task->x + task->stepX * kahunGrains[theI].age;
+            offsetNow[1] += task->y + task->stepY * kahunGrains[theI].age;
+            offsetZ += task->z + task->stepZ * kahunGrains[theI].age;
+            PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+            UpdateGteMatrices();
+            dot = (PsxPacket *)kahunPacketPointer;
+            dot->tag = dot->tag & 0xffffff | 0x2000000;
+            dot->code = 104;
+            dot->code = 106;
+            depthHeld = PsxTransformCorner0((ScratchCorners *)offsetNow, (int)&depthCue, &depthFlagsNow);
+            brightness = kahunGrains[theI].age < 17 ? 8 : 25 - kahunGrains[theI].age;
+            dot->red = brightness * 104 >> 3;
+            dot->green = brightness * 104 >> 3;
+            dot->blue = 0 * depthCue >> 3;
+            DrawPsxPrimitive(dot);
         }
     }
 }
 
-/* @draft 0x0054325E ff7 func_0054325E */
-void func_0054325E(void)
+/* WHAT IT DOES: Draws the cone from the attacker to the target in the Kahun attack.
+ * HOW: One model lies along the way, is as long as the distance, turns about its axis and gets
+ *      wider. It gets brighter for 8 frames, darker from frame 38 and ends after 45. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054325E ff7 DrawKahunCone */
+void DrawKahunCone(void)
 {
-    int local_54g[4];
-    int local_44f[2];
-    int local_3Ch[2];
-    int unused_34k[4];
-    S_0054325E_m24 *local_24o;
-    int local_20m[8];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    int spare[4];
+    MovingEffectTask *current;
+    int screenMatrix[8];
 
-    local_24o = (S_0054325E_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089A3A8 = func_00688905(0, D_00B5E948);
-    local_24o->f0C = -local_24o->f02 * 128;
-    func_00662598((P_009E5084 *)((int)local_24o + 12), (S_005D2B8F_C *)(int)local_54g);
-    D_0089A39C = local_24o->f18;
-    D_0089A3A0 = (local_24o->f1A + 256) * 0x1a00 >> 8;
-    D_0089A398 = D_0089A3A0;
-    func_00662E50((S_005D2B8F_C *)(int)local_54g, (P_00A97BB4 *)&D_0089A398);
-    *(int *)((char *)local_44f + 2) = local_24o->f04;
-    *(int *)((char *)local_44f + 6) = local_24o->f06;
-    *(int *)((char *)local_3Ch + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54g, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0089A3B2 = D_00B5E304 * 16;
-    D_00B5E300 = func_005D1B14((S_005D1B14_8 *)&D_0089A3A8, D_00BD27D8 + 112, 12, D_00B5E300);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    kahunConeModel = GetDrawingOfSet(0, kahunSet);
+    current->stepX = -current->frame * 128;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)current + 12), (PsxMatrix *)turnMatrix);
+    kahunConeLength = current->valueD;
+    kahunConeScaleZ = (current->stepD + 256) * 0x1a00 >> 8;
+    kahunConeScaleX = kahunConeScaleZ;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&kahunConeScaleX);
+    *(int *)((char *)shiftXY + 2) = current->x;
+    *(int *)((char *)shiftXY + 6) = current->y;
+    *(int *)((char *)shiftDepth + 2) = current->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    kahunConeFade = kahunConeBrightness * 16;
+    kahunPacketPointer = DrawEffectModel((ModelDrawRequest *)&kahunConeModel, battleOrderingTable + 112, 12, kahunPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f1A += 8;
-        if (local_24o->f02 < 8) {
-            D_00B5E304++;
+        current->stepD += 8;
+        if (current->frame < 8) {
+            kahunConeBrightness++;
         }
-        if (local_24o->f02 > 37) {
-            D_00B5E304--;
+        if (current->frame > 37) {
+            kahunConeBrightness--;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 45) {
-            local_24o->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 45) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005433FE ff7 func_005433FE */
-void func_005433FE(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the Kahun attack from the tenth attach part of the
+ *      attacker instead of the ninth.
+ * HOW: Does the same as the other start. The attach part is set last, before the task that
+ *      starts the targets has run.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005433FE ff7 StartKahunEffectB */
+void StartKahunEffectB(int targets, int attacker)
 {
-    D_00B5E300 = (S_0044246C_m50 *)D_00D7FB00;
-    D_00B5E304 = 0;
-    func_00542650();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0054272E);
-    func_00430CA2(105, arg1, 64);
-    D_0089A374 = 9;
+    kahunPacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    kahunConeBrightness = 0;
+    LoadKahunDrawings();
+    ForEachTarget(targets, attacker, 4, (int)StartKahunOnTarget);
+    PlayBattleSoundAtActor(105, attacker, 64);
+    kahunAttachPart = 9;
 }

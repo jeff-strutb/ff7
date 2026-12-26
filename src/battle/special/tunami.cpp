@@ -1,335 +1,386 @@
 #include "game.h"
 
-/* @draft 0x00541780 ff7 func_00541780 */
-void func_00541780(void)
+/* WHAT IT DOES: Loads the pictures of the attacks Big Wave and Huge Tidal Wave.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two sprites and two textures of the folder SPECIAL/TUNAMI with keep kind 0: two
+ *      kinds of splashes and the water, solid and blended.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded. */
+/* @implements 0x00541780 ff7 LoadBigWaveEffect */
+void LoadBigWaveEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B5E2F8) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_0089A288;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/TUNAMI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5E2F8, local_18e);
+    if (battleResources && !bigWaveSet) {
+        myDrawingCount = 4;
+        drawings = bigWaveFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/TUNAMI", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&bigWaveSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00541810 ff7 func_00541810 */
-void func_00541810(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the attacks Big Wave of the Bottomswell and Huge Tidal
+ *      Wave of the Serpent.
+ * HOW: Loads the set if needed, sets the direction, the brightness and the speed of the water
+ *      to their first values and starts it.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00541810 ff7 StartBigWaveEffect */
+void StartBigWaveEffect(int targets, int user)
 {
-    func_00541780();
-    D_0089A2D8 = 1;
-    D_00B5E2FC = 0;
-    D_0089A2DC = 400;
-    func_00541845(arg0, arg1);
+    LoadBigWaveEffect();
+    bigWaveDirection = 1;
+    bigWaveBrightness = 0;
+    bigWaveSpeed = 400;
+    StartBigWaveTask(targets, user);
 }
 
-/* @draft 0x00541845 ff7 func_00541845 */
-void func_00541845(int arg0, int arg1)
+/* WHAT IT DOES: Prepares the table for the shape of the wave and starts the task that runs it.
+ * HOW: Copies the sine of all 4096 angles into a table of its own. The water runs toward higher
+ *      z, or the other way when the attacker stands at a higher z than the targets.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00541845 ff7 StartBigWaveTask */
+void StartBigWaveTask(int targets, int user)
 {
-    S_00541845_m8 *local_8a;
-    s16 local_4i;
+    ShownEffectTask *task;
+    s16 angle;
 
-    D_00B5C2F4 = arg0;
-    for (local_4i = 0; local_4i < 0x1000; local_4i++) {
-        D_00B5C2F8[local_4i] = func_00661FF8(local_4i);
+    bigWaveTargets = targets;
+    for (angle = 0; angle < 0x1000; angle++) {
+        bigWaveSineTable[angle] = PsxSin(angle);
     }
-    local_8a = (S_00541845_m8 *)(func_005BEBC0((int)func_0054191F) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_8a + 4));
-    func_005BFE39(arg0, (S_005BFE39_C *)((int)local_8a + 12));
-    if (local_8a->f08 > local_8a->f10) {
-        D_0089A2D8 *= -1;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunBigWave)];
+    GetActorBonePosition(user, battleActorStates[user].attachPart9, (PointWork *)((int)task + 4));
+    GetTargetsCentre(targets, (PointWork *)((int)task + 12));
+    if (task->z > task->stepZ) {
+        bigWaveDirection *= -1;
     }
-    func_00430CA2(306, arg1, 64);
+    PlayBattleSoundAtActor(306, user, 64);
 }
 
-/* @draft 0x0054191F ff7 func_0054191F */
-void func_0054191F(void)
+/* WHAT IT DOES: Runs the attack: darkens the stage, starts the water and shows the hits.
+ * HOW: On the first frame the stage goes dark over 4 frames and the water starts; the light
+ *      comes back from frame 20 on. From frame 37 to 43 two splashes a frame appear at each
+ *      target, a large one close to it and a small one further around. On frame 40 all targets
+ *      show their hit. Ends on frame 60. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054191F ff7 RunBigWave */
+void RunBigWave(void)
 {
-    S_0054191F_m14 *local_14i;
-    int unused_10o[2];
-    s16 local_8e;
-    S_0054191F_m4 *local_4i;
+    EffectTask *child;
+    int notUsed[2];
+    s16 i;
+    EffectTask *wave;
 
-    local_4i = (S_0054191F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    wave = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            D_00BF757A = 0;
-            D_00BF7579 = D_00BF757A;
-            D_00BF7578 = D_00BF7579;
-            func_005BFBD5(0x1000, 4);
+        if (!wave->frame) {
+            stageColourBlue = 0;
+            stageColourGreen = stageColourBlue;
+            stageColourRed = stageColourGreen;
+            FadeStageBrightness(0x1000, 4);
         }
-        if (local_4i->f02 == 20) {
-            func_005BFBD5(0, 8);
+        if (wave->frame == 20) {
+            FadeStageBrightness(0, 8);
         }
-        if (!local_4i->f02) {
-            local_14i = (S_0054191F_m14 *)(func_005BEBC0((int)func_00541D29) * 32 + (int)&D_00BECDC8[0].f00);
+        if (!wave->frame) {
+            child = &effectTasks[StartEffectTask((int)DrawBigWaveWater)];
         }
-        if (local_4i->f02 > 36 && local_4i->f02 < 44) {
-            for (local_8e = 0; local_8e < 10; local_8e++) {
-                if (D_00B5C2F4 & 1 << local_8e) {
-                    local_14i = (S_0054191F_m14 *)(func_005BEBC0((int)func_00541C0A) * 32 + (int)&D_00BECDC8[0].f00);
-                    func_005D2D70(local_8e, D_00BD2828[local_8e].f2B, (P_00BADF18 *)((int)local_14i + 4));
-                    local_14i->f04 += rand() % 600 - 300;
-                    local_14i->f06 += rand() % 600 - 300;
-                    local_14i->f08 += rand() % 600 - 300;
-                    local_14i->f1A = 1;
-                    local_14i = (S_0054191F_m14 *)(func_005BEBC0((int)func_00541C0A) * 32 + (int)&D_00BECDC8[0].f00);
-                    func_005D2D70(local_8e, D_00BD2828[local_8e].f2B, (P_00BADF18 *)((int)local_14i + 4));
-                    local_14i->f04 += rand() % 0x578 - 700;
-                    local_14i->f06 += rand() % 0x578 - 700;
-                    local_14i->f08 += rand() % 0x578 - 700;
-                    local_14i->f1A = 0;
+        if (wave->frame > 36 && wave->frame < 44) {
+            for (i = 0; i < 10; i++) {
+                if (bigWaveTargets & 1 << i) {
+                    child = &effectTasks[StartEffectTask((int)DrawBigWaveSplash)];
+                    GetActorBonePosition(i, battleActorStates[i].centerPart, (PointWork *)((int)child + 4));
+                    child->x += rand() % 600 - 300;
+                    child->y += rand() % 600 - 300;
+                    child->z += rand() % 600 - 300;
+                    child->pictureIndex = 1;
+                    child = &effectTasks[StartEffectTask((int)DrawBigWaveSplash)];
+                    GetActorBonePosition(i, battleActorStates[i].centerPart, (PointWork *)((int)child + 4));
+                    child->x += rand() % 0x578 - 700;
+                    child->y += rand() % 0x578 - 700;
+                    child->z += rand() % 0x578 - 700;
+                    child->pictureIndex = 0;
                 }
             }
         }
-        if (local_4i->f02 == 40) {
-            for (local_8e = 0; local_8e < 10; local_8e++) {
-                if (D_00B5C2F4 & 1 << local_8e) {
-                    func_005C00C8(local_8e);
+        if (wave->frame == 40) {
+            for (i = 0; i < 10; i++) {
+                if (bigWaveTargets & 1 << i) {
+                    ShowTargetHit(i);
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 60) {
-            local_4i->f00 = 0xffff;
+        wave->frame++;
+        if (wave->frame == 60) {
+            wave->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00541C0A ff7 func_00541C0A */
-void func_00541C0A(void)
+/* WHAT IT DOES: Draws one splash at a target.
+ * HOW: A sprite that faces the camera. Kind 1 is 2.5 times its size and takes its texture from
+ *      the third effect sheet of the battle; kind 0 is 1.5 times its size. It ends after its
+ *      last picture. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00541C0A ff7 DrawBigWaveSplash */
+void DrawBigWaveSplash(void)
 {
-    S_00541C0A_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00541C0A_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f1A ? 0x2800 : 0x1800, 0);
-    D_0089A2EC = local_4i->f02;
-    if (local_4i->f1A == 1) {
-        D_0089A2E0 = func_00688985(1, D_00B5E2F8);
-        D_0089A2E4 = func_00428470(3, D_0099F688);
+    task = &effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->pictureIndex ? 0x2800 : 0x1800, 0);
+    bigWaveSplashFrame = task->frame;
+    if (task->pictureIndex == 1) {
+        bigWaveSplashAnimation = GetSecondOfSet(1, bigWaveSet);
+        bigWaveSplashTexture = GetBattleTexture(3, battleResources);
     } else {
-        D_0089A2E0 = func_00688985(0, D_00B5E2F8);
-        D_0089A2E4 = func_00688945(0, D_00B5E2F8);
+        bigWaveSplashAnimation = GetSecondOfSet(0, bigWaveSet);
+        bigWaveSplashTexture = GetSpriteOfSet(0, bigWaveSet);
     }
-    D_00B5C2F0 = func_005D1F6B((S_005D1F6B_8 *)&D_0089A2E0, D_00BD27D8 + 112, 12, D_00B5C2F0);
-    if (D_00DB2454) {
-    } else if (D_0089A2E0) {
-        local_4i->f02++;
-        if (local_4i->f02 == D_0089A2E0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    bigWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&bigWaveSplashAnimation, battleOrderingTable + 112, 12, bigWavePacketPointer);
+    if (battlePaused) {
+    } else if (bigWaveSplashAnimation) {
+        task->frame++;
+        if (task->frame == bigWaveSplashAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00541D29 ff7 func_00541D29 */
-void func_00541D29(void)
+/* WHAT IT DOES: Draws the water that rolls over the battlefield.
+ * HOW: A sheet of 20 rows and 16 columns of quads, 1000 units wide each, moves on with the way
+ *      covered, which is the frame times the speed, less 1000; the rows are counted back by the
+ *      way covered, so that the sheet stays in view. Each corner takes its height from the
+ *      shape of the wave. The texture is mirrored in every second block of four quads, so that
+ *      it joins without an edge. The sheet is solid at full brightness and blended otherwise:
+ *      it gets brighter in the first 4 frames and darker after frame 42, and the task ends on
+ *      frame 50. The speed falls by 3 a frame. A second, flat sheet stands behind an if (0);
+ *      the compiler left it out. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00541D29 ff7 DrawBigWaveWater */
+void DrawBigWaveWater(void)
 {
-    P_00824EA0 *local_54i;
-    s16 local_50j;
-    int unused_4Cf;
-    int local_48h;
-    s16 local_44h;
-    int unused_40a;
-    S_00541D29_m3C *local_3C;
-    s16 local_38c[2];
-    s16 local_34;
-    s16 local_30e;
-    s16 local_2Ce[2];
-    s16 local_28c;
-    s16 local_24c;
-    s16 local_20p[2];
-    s16 local_1Cd;
-    s16 local_18n[2];
-    s16 local_14n;
-    S_00541D29_m10 *local_10o;
-    s16 local_Ck;
-    s16 local_8i;
-    int unused_4m;
+    DrawingList *texture;
+    s16 way;
+    int notUsed;
+    int averageDepth;
+    s16 thePalette;
+    int spare;
+    PsxTexturedQuad *myPacket;
+    s16 cornerD[2];
+    s16 cornerDZNow;
+    s16 column;
+    s16 farLeft[2];
+    s16 farLeftZ;
+    s16 row;
+    s16 nearRight[2];
+    s16 curCornerBZ;
+    s16 cornerA[2];
+    s16 nearLeftZ;
+    EffectTask *oneTask;
+    s16 waterRow;
+    s16 theTexturePage;
+    int spareVar;
 
-    local_10o = (S_00541D29_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_50j = local_10o->f02 * D_0089A2DC - 1000;
-    local_8i = 0;
-    local_44h = 0x7808;
-    local_3C = (S_00541D29_m3C *)func_00666D07();
-    *(u8 *)((char *)local_3C + 7) |= 2;
-    local_3C->f00 = local_3C->f00 & 0xffffff | 0x9000000;
-    *(u8 *)((char *)local_3C + 7) = 44;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    for (local_24c = 0xfffc; local_24c < 16; local_24c++) {
-        for (local_30e = 0; local_30e < 16; local_30e++) {
-            local_Ck = local_24c - local_50j / 1000;
-            local_18n[0] = (local_30e - 8) * 1000;
-            local_14n = (local_50j + (local_Ck - 8) * 1000) * D_0089A2D8;
-            local_20p[0] = (local_30e - 8) * 1000 + 1000;
-            local_1Cd = (local_50j + (local_Ck - 8) * 1000) * D_0089A2D8;
-            local_2Ce[0] = (local_30e - 8) * 1000;
-            local_28c = (local_50j + (local_Ck - 8) * 1000 + 1000) * D_0089A2D8;
-            local_38c[0] = (local_30e - 8) * 1000 + 1000;
-            local_34 = (local_50j + (local_Ck - 8) * 1000 + 1000) * D_0089A2D8;
-            local_18n[1] = func_005425F1(local_10o->f02 * 160 - local_Ck * 400, local_30e) - 200;
-            local_2Ce[1] = func_005425F1(local_10o->f02 * 160 - (local_Ck + 1) * 400, local_30e) - 200;
-            local_20p[1] = func_005425F1(local_10o->f02 * 160 - local_Ck * 400, local_30e + 1) - 200;
-            local_38c[1] = func_005425F1(local_10o->f02 * 160 - (local_Ck + 1) * 400, local_30e + 1) - 200;
-            func_0066749B((P_00A9D7E0 *)(int)local_18n, (P_00A488B4 *)(int)local_2Ce, (P_00A488B4 *)(int)local_20p);
-            func_006674CD();
-            func_006674EE((S_006670D7_8 *)(int)local_38c);
-            func_006674FB();
-            func_0066752E((int *)(int)&local_48h);
-            if (local_48h > 0) {
-                local_3C->f00 = 0x9000000;
-                local_3C->f04 = D_00B5E2FC * 0x10101 + (D_00B5E2FC - 128 ? 0x2e000000 : 0x2c000000);
-                local_3C->f0C = local_30e * 64;
-                local_3C->f0D = local_Ck * 64;
-                local_3C->f14 = (local_30e + 1) * 64;
-                local_3C->f15 = local_Ck * 64;
-                local_3C->f1C = local_30e * 64;
-                local_3C->f1D = (local_Ck + 1) * 64;
-                local_3C->f24 = (local_30e + 1) * 64;
-                local_3C->f25 = (local_Ck + 1) * 64;
-                if (!local_3C->f14) {
-                    local_3C->f24 = 255;
-                    local_3C->f14 = 255;
+    oneTask = &effectTasks[currentEffectTask];
+    way = oneTask->frame * bigWaveSpeed - 1000;
+    theTexturePage = 0;
+    thePalette = 0x7808;
+    myPacket = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    *(u8 *)((char *)myPacket + 7) |= 2;
+    myPacket->tag = myPacket->tag & 0xffffff | 0x9000000;
+    *(u8 *)((char *)myPacket + 7) = 44;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    for (row = 0xfffc; row < 16; row++) {
+        for (column = 0; column < 16; column++) {
+            waterRow = row - way / 1000;
+            cornerA[0] = (column - 8) * 1000;
+            nearLeftZ = (way + (waterRow - 8) * 1000) * bigWaveDirection;
+            nearRight[0] = (column - 8) * 1000 + 1000;
+            curCornerBZ = (way + (waterRow - 8) * 1000) * bigWaveDirection;
+            farLeft[0] = (column - 8) * 1000;
+            farLeftZ = (way + (waterRow - 8) * 1000 + 1000) * bigWaveDirection;
+            cornerD[0] = (column - 8) * 1000 + 1000;
+            cornerDZNow = (way + (waterRow - 8) * 1000 + 1000) * bigWaveDirection;
+            cornerA[1] = GetBigWaveHeight(oneTask->frame * 160 - waterRow * 400, column) - 200;
+            farLeft[1] = GetBigWaveHeight(oneTask->frame * 160 - (waterRow + 1) * 400, column) - 200;
+            nearRight[1] = GetBigWaveHeight(oneTask->frame * 160 - waterRow * 400, column + 1) - 200;
+            cornerD[1] = GetBigWaveHeight(oneTask->frame * 160 - (waterRow + 1) * 400, column + 1) - 200;
+            GteLoadVertices((ScratchCorners *)cornerA, (TracedPoint *)farLeft, (TracedPoint *)nearRight);
+            GteTransformTriangle();
+            GteLoadVertex3((ScratchCorners *)cornerD);
+            GteTransformVertex3();
+            GteStoreAverageDepth(&averageDepth);
+            if (averageDepth > 0) {
+                myPacket->tag = 0x9000000;
+                myPacket->colour = bigWaveBrightness * 0x10101 + (bigWaveBrightness - 128 ? 0x2e000000 : 0x2c000000);
+                myPacket->u0 = column * 64;
+                myPacket->v0 = waterRow * 64;
+                myPacket->u1 = (column + 1) * 64;
+                myPacket->v1 = waterRow * 64;
+                myPacket->u2 = column * 64;
+                myPacket->v2 = (waterRow + 1) * 64;
+                myPacket->u3 = (column + 1) * 64;
+                myPacket->v3 = (waterRow + 1) * 64;
+                if (!myPacket->u1) {
+                    myPacket->u3 = 255;
+                    myPacket->u1 = 255;
                 }
-                if (!local_3C->f1D) {
-                    local_3C->f25 = 255;
-                    local_3C->f1D = 255;
+                if (!myPacket->v2) {
+                    myPacket->v3 = 255;
+                    myPacket->v2 = 255;
                 }
-                if ((local_30e & 7) >= 4) {
-                    func_00542599((u8 *)((int)local_3C + 12), (u8 *)((int)local_3C + 20));
-                    func_00542599((u8 *)((int)local_3C + 28), (u8 *)((int)local_3C + 36));
+                if ((column & 7) >= 4) {
+                    MirrorBigWaveTexture((u8 *)((int)myPacket + 12), (u8 *)((int)myPacket + 20));
+                    MirrorBigWaveTexture((u8 *)((int)myPacket + 28), (u8 *)((int)myPacket + 36));
                 }
-                if ((local_Ck & 7) >= 4) {
-                    func_00542599((u8 *)((int)local_3C + 13), (u8 *)((int)local_3C + 29));
-                    func_00542599((u8 *)((int)local_3C + 21), (u8 *)((int)local_3C + 37));
+                if ((waterRow & 7) >= 4) {
+                    MirrorBigWaveTexture((u8 *)((int)myPacket + 13), (u8 *)((int)myPacket + 29));
+                    MirrorBigWaveTexture((u8 *)((int)myPacket + 21), (u8 *)((int)myPacket + 37));
                 }
-                local_3C->f16 = local_8i;
-                local_3C->f0E = local_44h;
-                if (D_00B5E2FC == 128) {
-                    local_54i = func_00688945(2, D_00B5E2F8);
-                    if (local_54i) {
-                        func_00666D6A(11, 4, (S_00428FFC_mC *)local_54i);
+                myPacket->texturePage = theTexturePage;
+                myPacket->palette = thePalette;
+                if (bigWaveBrightness == 128) {
+                    texture = GetSpriteOfSet(2, bigWaveSet);
+                    if (texture) {
+                        SetPrimitiveSprite(11, 4, (int)texture);
                     }
                 } else {
-                    local_54i = func_00688945(3, D_00B5E2F8);
-                    if (local_54i) {
-                        func_00666D6A(11, 1, (S_00428FFC_mC *)local_54i);
+                    texture = GetSpriteOfSet(3, bigWaveSet);
+                    if (texture) {
+                        SetPrimitiveSprite(11, 1, (int)texture);
                     }
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_3C);
+                DrawPsxPrimitive((PsxPacket *)myPacket);
             }
         }
     }
-    local_50j = local_10o->f02 * 25;
+    way = oneTask->frame * 25;
     if (0) {
-        for (local_24c = 0xfffe; local_24c < 16; local_24c++) {
-            for (local_30e = 0; local_30e < 16; local_30e++) {
-                local_18n[0] = (local_30e - 8) * 1000;
-                local_14n = (local_50j + (local_24c - 8) * 1000) * D_0089A2D8;
-                local_20p[0] = (local_30e - 8) * 1000 + 1000;
-                local_1Cd = (local_50j + (local_24c - 8) * 1000) * D_0089A2D8;
-                local_2Ce[0] = (local_30e - 8) * 1000;
-                local_28c = (local_50j + (local_24c - 8) * 1000 + 1000) * D_0089A2D8;
-                local_38c[0] = (local_30e - 8) * 1000 + 1000;
-                local_34 = (local_50j + (local_24c - 8) * 1000 + 1000) * D_0089A2D8;
-                local_38c[1] = 0;
-                local_2Ce[1] = local_38c[1];
-                local_20p[1] = local_2Ce[1];
-                local_18n[1] = local_20p[1];
-                func_0066749B((P_00A9D7E0 *)(int)local_18n, (P_00A488B4 *)(int)local_20p, (P_00A488B4 *)(int)local_2Ce);
-                func_006674CD();
-                func_0066748E((P_00A9D7E0 *)(int)local_38c);
-                func_006674BA();
-                func_0066752E((int *)(int)&local_48h);
-                if (local_48h > 0) {
-                    local_3C->f00 = 0x9000000;
-                    local_3C->f04 = D_00B5E2FC * 0x10101 + (D_00B5E2FC - 128 ? 0x2e000000 : 0x2c000000);
-                    local_3C->f0C = local_30e * 32;
-                    local_3C->f0D = local_24c * 32;
-                    local_3C->f14 = (local_30e + 1) * 32;
-                    local_3C->f15 = local_24c * 32;
-                    local_3C->f1C = local_30e * 32;
-                    local_3C->f1D = (local_24c + 1) * 32;
-                    local_3C->f24 = (local_30e + 1) * 32;
-                    local_3C->f25 = (local_24c + 1) * 32;
-                    if (!local_3C->f14) {
-                        local_3C->f24 = 255;
-                        local_3C->f14 = 255;
+        for (row = 0xfffe; row < 16; row++) {
+            for (column = 0; column < 16; column++) {
+                cornerA[0] = (column - 8) * 1000;
+                nearLeftZ = (way + (row - 8) * 1000) * bigWaveDirection;
+                nearRight[0] = (column - 8) * 1000 + 1000;
+                curCornerBZ = (way + (row - 8) * 1000) * bigWaveDirection;
+                farLeft[0] = (column - 8) * 1000;
+                farLeftZ = (way + (row - 8) * 1000 + 1000) * bigWaveDirection;
+                cornerD[0] = (column - 8) * 1000 + 1000;
+                cornerDZNow = (way + (row - 8) * 1000 + 1000) * bigWaveDirection;
+                cornerD[1] = 0;
+                farLeft[1] = cornerD[1];
+                nearRight[1] = farLeft[1];
+                cornerA[1] = nearRight[1];
+                GteLoadVertices((ScratchCorners *)cornerA, (TracedPoint *)nearRight, (TracedPoint *)farLeft);
+                GteTransformTriangle();
+                GteLoadVertex0((ScratchCorners *)cornerD);
+                GteTransformVertex();
+                GteStoreAverageDepth(&averageDepth);
+                if (averageDepth > 0) {
+                    myPacket->tag = 0x9000000;
+                    myPacket->colour = bigWaveBrightness * 0x10101 + (bigWaveBrightness - 128 ? 0x2e000000 : 0x2c000000);
+                    myPacket->u0 = column * 32;
+                    myPacket->v0 = row * 32;
+                    myPacket->u1 = (column + 1) * 32;
+                    myPacket->v1 = row * 32;
+                    myPacket->u2 = column * 32;
+                    myPacket->v2 = (row + 1) * 32;
+                    myPacket->u3 = (column + 1) * 32;
+                    myPacket->v3 = (row + 1) * 32;
+                    if (!myPacket->u1) {
+                        myPacket->u3 = 255;
+                        myPacket->u1 = 255;
                     }
-                    if (!local_3C->f1D) {
-                        local_3C->f25 = 255;
-                        local_3C->f1D = 255;
+                    if (!myPacket->v2) {
+                        myPacket->v3 = 255;
+                        myPacket->v2 = 255;
                     }
-                    if ((local_30e & 7) >= 4) {
-                        func_00542599((u8 *)((int)local_3C + 12), (u8 *)((int)local_3C + 20));
-                        func_00542599((u8 *)((int)local_3C + 28), (u8 *)((int)local_3C + 36));
+                    if ((column & 7) >= 4) {
+                        MirrorBigWaveTexture((u8 *)((int)myPacket + 12), (u8 *)((int)myPacket + 20));
+                        MirrorBigWaveTexture((u8 *)((int)myPacket + 28), (u8 *)((int)myPacket + 36));
                     }
-                    if ((local_24c & 7) >= 4) {
-                        func_00542599((u8 *)((int)local_3C + 13), (u8 *)((int)local_3C + 29));
-                        func_00542599((u8 *)((int)local_3C + 21), (u8 *)((int)local_3C + 37));
+                    if ((row & 7) >= 4) {
+                        MirrorBigWaveTexture((u8 *)((int)myPacket + 13), (u8 *)((int)myPacket + 29));
+                        MirrorBigWaveTexture((u8 *)((int)myPacket + 21), (u8 *)((int)myPacket + 37));
                     }
-                    local_3C->f16 = local_8i;
-                    local_3C->f0E = local_44h;
-                    func_00669EEE((S_00669EEE_m64 *)local_3C);
-                    local_3C++;
+                    myPacket->texturePage = theTexturePage;
+                    myPacket->palette = thePalette;
+                    DrawPsxPrimitive((PsxPacket *)myPacket);
+                    myPacket++;
                 }
             }
         }
     }
-    D_00B5C2F0 = (S_0044246C_m50 *)local_3C;
-    if (D_00DB2454) {
+    bigWavePacketPointer = (PsxTexturedPacket *)myPacket;
+    if (battlePaused) {
     } else {
-        D_0089A2DC -= 3;
-        if (local_10o->f02 < 4) {
-            D_00B5E2FC += 32;
+        bigWaveSpeed -= 3;
+        if (oneTask->frame < 4) {
+            bigWaveBrightness += 32;
         }
-        if (local_10o->f02 > 42) {
-            D_00B5E2FC -= 16;
+        if (oneTask->frame > 42) {
+            bigWaveBrightness -= 16;
         }
-        local_10o->f02++;
-        if (local_10o->f02 == 50) {
-            local_10o->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 50) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00542599 ff7 func_00542599 */
-void func_00542599(u8 *arg0, u8 *arg1)
+/* WHAT IT DOES: Mirrors the texture places of the two ends of an edge.
+ * HOW: Each place becomes 256 less the place; as a byte cannot hold 256, 0 becomes 255 for the
+ *      first one, and 255 becomes 0 for the second one.
+ * Entry: the two places, as bytes.
+ * Exit: both are changed. */
+/* @implements 0x00542599 ff7 MirrorBigWaveTexture */
+void MirrorBigWaveTexture(u8 *firstPlace, u8 *secondPlace)
 {
-    int unused_4m;
+    int unused;
 
-    if (!*arg0) {
-        *arg0 = 255;
+    if (!*firstPlace) {
+        *firstPlace = 255;
     } else {
-        *arg0 = 256 - *arg0;
+        *firstPlace = 256 - *firstPlace;
     }
-    if (*arg1 == 255) {
-        *arg1 = 0;
+    if (*secondPlace == 255) {
+        *secondPlace = 0;
     } else {
-        *arg1 = 256 - *arg1;
+        *secondPlace = 256 - *secondPlace;
     }
 }
 
-/* @draft 0x005425F1 ff7 func_005425F1 */
-s16 func_005425F1(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Gives the height of the water at one corner of the sheet.
+ * HOW: Outside half a turn the water is flat. Inside, the height is 2500 times the sine of the
+ *      phase, and it is lower toward both sides of the sheet. Up is the negative direction.
+ * Entry: the phase along the way of the wave and the column.
+ * Exit: the height. */
+/* @implements 0x005425F1 ff7 GetBigWaveHeight */
+s16 GetBigWaveHeight(s16 phase, s16 column)
 {
-    s16 local_4i;
+    s16 height;
 
-    if (arg0 < 0 || arg0 > 0x800) {
-        arg0 = 0;
+    if (phase < 0 || phase > 0x800) {
+        phase = 0;
     }
-    local_4i = -D_00B5C2F8[arg0] * 0x9c4 >> 12;
-    local_4i = D_00B5C4F8[arg1 * 96] * local_4i >> 12;
-    return local_4i;
+    height = -bigWaveSineTable[phase] * 0x9c4 >> 12;
+    height = bigWaveSideTable[column * 96] * height >> 12;
+    return height;
 }

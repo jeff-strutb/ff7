@@ -1,119 +1,146 @@
 #include "game.h"
 
-/* @draft 0x00649240 ff7 func_00649240 */
-void func_00649240(void)
+/* WHAT IT DOES: Forgets every button that was pressed.
+ * HOW: Sets the fourteen marks to 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00649240 ff7 ClearFieldKeys */
+void ClearFieldKeys(void)
 {
-    D_00CF2818 = 0;
-    D_00CF281C = 0;
-    D_00CF2820 = 0;
-    D_00CF2824 = 0;
-    D_00CF282C = 0;
-    D_00CF2830 = 0;
-    D_00CF2834 = 0;
-    D_00CF2838 = 0;
-    D_00CF283C = 0;
-    D_00CF2840 = 0;
-    D_00CF2844 = 0;
-    D_00CF2848 = 0;
-    D_00CF284C = 0;
-    D_00CF2850 = 0;
+    buttonLeftSeen = 0;
+    buttonUpSeen = 0;
+    buttonDownSeen = 0;
+    buttonRightSeen = 0;
+    buttonSquareSeen = 0;
+    buttonCircleSeen = 0;
+    buttonTriangleSeen = 0;
+    buttonCrossSeen = 0;
+    buttonR1Seen = 0;
+    buttonR2Seen = 0;
+    buttonL1Seen = 0;
+    buttonL2Seen = 0;
+    buttonStartSeen = 0;
+    buttonSelectSeen = 0;
 }
 
-/* @draft 0x006492D1 ff7 func_006492D1 */
-int func_006492D1(int arg0)
+/* WHAT IT DOES: Tells whether a button is held.
+ * HOW: Asks the input for the button and gives plain 1 or 0.
+ * Entry: bit of the button.
+ * Exit: 1 when it is held, else 0. */
+/* @implements 0x006492D1 ff7 IsFieldKeyHeld */
+int IsFieldKeyHeld(int button)
 {
-    if (func_0041AAD7(arg0)) {
+    if (AreButtonsHeld(button)) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x006492EF ff7 func_006492EF */
-int func_006492EF(int arg0)
+/* WHAT IT DOES: Tells whether a button is newly pressed.
+ * HOW: Asks the input for the button and gives plain 1 or 0.
+ * Entry: bit of the button.
+ * Exit: 1 when it is new, else 0. */
+/* @implements 0x006492EF ff7 IsFieldKeyPressed */
+int IsFieldKeyPressed(int button)
 {
-    if (func_0041AAE4(arg0)) {
+    if (AreButtonsPressed(button)) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x0064930D ff7 func_0064930D */
-int func_0064930D(void)
+/* WHAT IT DOES: Tells whether Control and F2 are held together.
+ * HOW: Asks Windows for the state of both keys; the upper bit is set for a key that is down.
+ * Entry: nothing.
+ * Exit: 1 when both are down, else 0. */
+/* @implements 0x0064930D ff7 IsControlF2Held */
+int IsControlF2Held(void)
 {
-    s16 local_4i;
+    s16 keyState;
 
-    local_4i = GetAsyncKeyState(17);
-    if (local_4i < 0 && (local_4i = GetKeyState(113)) < 0) {
+    keyState = GetAsyncKeyState(17);
+    if (keyState < 0 && (keyState = GetKeyState(113)) < 0) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x00649346 ff7 func_00649346 */
-void func_00649346(void)
+/* WHAT IT DOES: Reads the input devices and marks every button that is down.
+ * HOW: Select and the two rear shoulder buttons count only when they are newly pressed, all
+ *      others while they are held. The marks stay until ClearFieldKeys.
+ * Entry: nothing.
+ * Exit: nothing; the marks are set. */
+/* @implements 0x00649346 ff7 CollectFieldKeys */
+void CollectFieldKeys(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    func_0041A18E(local_4i);
-    if (func_006492D1(0x1000)) {
-        D_00CF281C = 1;
+    graphics = GetGraphicsState();
+    ReadInputDevices(graphics);
+    if (IsFieldKeyHeld(0x1000)) {
+        buttonUpSeen = 1;
     }
-    if (func_006492D1(0x4000)) {
-        D_00CF2820 = 1;
+    if (IsFieldKeyHeld(0x4000)) {
+        buttonDownSeen = 1;
     }
-    if (func_006492D1(0x8000)) {
-        D_00CF2818 = 1;
+    if (IsFieldKeyHeld(0x8000)) {
+        buttonLeftSeen = 1;
     }
-    if (func_006492D1(0x2000)) {
-        D_00CF2824 = 1;
+    if (IsFieldKeyHeld(0x2000)) {
+        buttonRightSeen = 1;
     }
-    if (func_006492D1(128)) {
-        D_00CF282C = 1;
+    if (IsFieldKeyHeld(128)) {
+        buttonSquareSeen = 1;
     }
-    if (func_006492D1(32)) {
-        D_00CF2830 = 1;
+    if (IsFieldKeyHeld(32)) {
+        buttonCircleSeen = 1;
     }
-    if (func_006492D1(16)) {
-        D_00CF2834 = 1;
+    if (IsFieldKeyHeld(16)) {
+        buttonTriangleSeen = 1;
     }
-    if (func_006492D1(0x800)) {
-        D_00CF284C = 1;
+    if (IsFieldKeyHeld(0x800)) {
+        buttonStartSeen = 1;
     }
-    if (func_006492EF(256)) {
-        D_00CF2850 = 1;
+    if (IsFieldKeyPressed(256)) {
+        buttonSelectSeen = 1;
     }
-    if (func_006492D1(8)) {
-        D_00CF283C = 1;
+    if (IsFieldKeyHeld(8)) {
+        buttonR1Seen = 1;
     }
-    if (func_006492EF(2)) {
-        D_00CF2840 = 1;
+    if (IsFieldKeyPressed(2)) {
+        buttonR2Seen = 1;
     }
-    if (func_006492D1(4)) {
-        D_00CF2844 = 1;
+    if (IsFieldKeyHeld(4)) {
+        buttonL1Seen = 1;
     }
-    if (func_006492EF(1)) {
-        D_00CF2848 = 1;
+    if (IsFieldKeyPressed(1)) {
+        buttonL2Seen = 1;
     }
-    if (func_006492D1(64)) {
-        D_00CF2838 = 1;
+    if (IsFieldKeyHeld(64)) {
+        buttonCrossSeen = 1;
     }
 }
 
-/* @draft 0x006494C7 ff7 func_006494C7 */
-int func_006494C7(int arg0, int arg1)
+/* WHAT IT DOES: Reads the buttons for one frame of the field.
+ * HOW: Puts the marks of the buttons together to one number and works out which are new and
+ *      which were let go. The same is done twice, for the buttons as they are read and after
+ *      the player's own settings, though both get the same number here.
+ * Entry: two addresses that are not used.
+ * Exit: the buttons that are down. */
+/* @implements 0x006494C7 ff7 ReadFieldKeys */
+int ReadFieldKeys(int unusedX, int unusedY)
 {
-    int local_4i;
+    int buttons;
 
-    func_00649346();
-    local_4i = D_00CF2818 << 15 | D_00CF2820 << 14 | D_00CF2824 << 13 | D_00CF281C << 12 | D_00CF284C * 0x800 | D_00CF2850 * 256 | D_00CF282C * 128 | D_00CF2838 * 64 | D_00CF2830 * 32 | D_00CF2834 * 16 | D_00CF283C * 8 | D_00CF2840 * 2 | D_00CF2844 * 4 | D_00CF2848;
-    D_00CB24A4 = D_00CB24A0;
-    D_00CB24A0 = local_4i;
-    D_00CB24A8 = (D_00CB24A0 ^ D_00CB24A4) & D_00CB24A0;
-    D_00CB24AC = (D_00CB24A0 ^ D_00CB24A4) & ~D_00CB24A0;
-    D_00CB24B4 = D_00CB24B0;
-    D_00CB24B0 = local_4i;
-    D_00CB24B8 = (D_00CB24B0 ^ D_00CB24B4) & D_00CB24B0;
-    D_00CB24BC = (D_00CB24B0 ^ D_00CB24B4) & ~D_00CB24B0;
-    return D_00CB24B0;
+    CollectFieldKeys();
+    buttons = buttonLeftSeen << 15 | buttonDownSeen << 14 | buttonRightSeen << 13 | buttonUpSeen << 12 | buttonStartSeen * 0x800 | buttonSelectSeen * 256 | buttonSquareSeen * 128 | buttonCrossSeen * 64 | buttonCircleSeen * 32 | buttonTriangleSeen * 16 | buttonR1Seen * 8 | buttonR2Seen * 2 | buttonL1Seen * 4 | buttonL2Seen;
+    heldKeysBefore = heldKeys;
+    heldKeys = buttons;
+    newKeys = (heldKeys ^ heldKeysBefore) & heldKeys;
+    releasedKeys = (heldKeys ^ heldKeysBefore) & ~heldKeys;
+    fieldKeysHeldBefore = fieldKeysHeld;
+    fieldKeysHeld = buttons;
+    fieldKeysPressed = (fieldKeysHeld ^ fieldKeysHeldBefore) & fieldKeysHeld;
+    fieldKeysReleased = (fieldKeysHeld ^ fieldKeysHeldBefore) & ~fieldKeysHeld;
+    return fieldKeysHeld;
 }

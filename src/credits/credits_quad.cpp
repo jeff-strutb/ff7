@@ -1,736 +1,804 @@
 #include "game.h"
 
-/* @draft 0x0079E300 ff7 func_0079E300 */
-int func_0079E300(s8 *arg0, int arg1)
+/* WHAT IT DOES: Gives the width of a line of the rolling names.
+ * HOW: Adds the widths of its letters from a table. 127 ends the line. A line with the mark 48
+ *      counts as wide as the picture, so it begins at the left edge.
+ * Entry: the line, and how often the widths are halved for smaller letters.
+ * Exit: the width. */
+/* @implements 0x0079E300 ff7 GetCreditsTextWidth */
+int GetCreditsTextWidth(s8 *text, int halvings)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int sheetRow;
+    int sheetColumn;
+    int sum;
 
-    local_4i = 0;
-    while (*arg0 != 127) {
-        if (*arg0 > 47) {
-            switch (*arg0) {
+    sum = 0;
+    while (*text != 127) {
+        if (*text > 47) {
+            switch (*text) {
             case 48:
-                return D_00F40A08;
+                return creditsWidth;
             }
         } else {
-            local_8 = *arg0 % 8;
-            local_Cb = *arg0 / 8;
-            local_4i += D_0098DCB0[local_8 + local_Cb * 8] >> arg1;
+            sheetColumn = *text % 8;
+            sheetRow = *text / 8;
+            sum += creditsLetterWidths[sheetColumn + sheetRow * 8] >> halvings;
         }
-        arg0++;
+        text++;
     }
-    return local_4i;
+    return sum;
 }
 
-/* @draft 0x0079E392 ff7 func_0079E392 */
-void func_0079E392(int arg0, int arg1, s8 *arg2, int arg3)
+/* WHAT IT DOES: Draws a line of the rolling names with large letters from the first font file.
+ * HOW: Letters lie 8 to a row on the sheet and are 32 by 40 in size; each moves the place on by
+ *      its width from the table. 127 ends the line, and the mark 48 goes on at the middle of
+ *      the picture. The table of letter drawers calls it for font 0 in the large size.
+ * Entry: the place from the left and from above, the line and the palette.
+ * Exit: nothing. */
+/* @implements 0x0079E392 ff7 DrawCreditsLargeText1 */
+void DrawCreditsLargeText1(int textX, int textY, s8 *text, int palette)
 {
-    S_0079E392_m34 *local_34k;
-    S_0079E392_m30 *local_30;
-    S_0079E392_m2C *local_2Cl;
-    S_0079E392_m28 *local_28f;
-    int local_24d;
-    float local_20e;
-    int local_1Ce;
-    float local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *lowerRightKept;
+    ScreenVertex *theUpperRight;
+    ScreenVertex *lowerLeft;
+    ScreenVertex *theUpperLeft;
+    int sheetRow;
+    float oneLetterHeight;
+    int sheetColumn;
+    float widthU;
+    int screenY;
+    int depth;
+    int theScreenX;
+    float topV;
+    float leftUCur;
 
-    local_10n = 0x3dcccccd;
-    local_18c = 0.125f;
-    local_20e = 0.15625f;
-    while (*arg2 != 127) {
-        if (*arg2 > 47) {
-            switch (*arg2) {
+    depth = 0x3dcccccd;
+    widthU = 0.125f;
+    oneLetterHeight = 0.15625f;
+    while (*text != 127) {
+        if (*text > 47) {
+            switch (*text) {
             case 48:
-                arg0 = D_00F40A08 >> 1;
+                textX = creditsWidth >> 1;
             }
         } else {
-            local_1Ce = *arg2 % 8;
-            local_24d = *arg2 / 8;
-            local_4i = (float)local_1Ce * 0.125f;
-            local_8h = (float)local_24d * 0.15625f;
-            if (func_0066DC3B(1, (S_00428FFC_mC *)D_00F409DC[0])) {
-                local_Cj = arg0 + D_00F40A00;
-                local_14a = arg1 + D_00F40A04;
-                local_28f = (S_0079E392_m28 *)*(int *)((char *)D_00F409DC[0] + 112);
-                local_28f->f00 = (float)local_Cj;
-                local_28f->f04 = (float)local_14a;
-                local_28f->f08 = local_10n;
-                local_28f->f0C = 0x3f800000;
-                local_28f->f10 = -0x7f000001;
-                local_28f->f14 = -0x1000000;
-                local_28f->f18 = *(int *)&local_4i;
-                local_28f->f1C = *(int *)&local_8h;
-                local_2Cl = (S_0079E392_m2C *)(*(int *)((char *)D_00F409DC[0] + 112) + 32);
-                local_2Cl->f00 = (float)local_Cj;
-                local_2Cl->f04 = (float)local_14a + 40.0f;
-                local_2Cl->f08 = local_10n;
-                local_2Cl->f0C = 0x3f800000;
-                local_2Cl->f10 = -0x7f000001;
-                local_2Cl->f14 = -0x1000000;
-                local_2Cl->f18 = *(int *)&local_4i;
-                local_2Cl->f1C = local_8h + local_20e;
-                local_30 = (S_0079E392_m30 *)(*(int *)((char *)D_00F409DC[0] + 112) + 64);
-                local_30->f00 = (float)local_Cj + 32.0f;
-                local_30->f04 = (float)local_14a;
-                local_30->f08 = local_10n;
-                local_30->f0C = 0x3f800000;
-                local_30->f10 = -0x7f000001;
-                local_30->f14 = -0x1000000;
-                local_30->f18 = local_4i + local_18c;
-                local_30->f1C = *(int *)&local_8h;
-                local_34k = (S_0079E392_m34 *)(*(int *)((char *)D_00F409DC[0] + 112) + 96);
-                local_34k->f00 = (float)local_Cj + 32.0f;
-                local_34k->f04 = (float)local_14a + 40.0f;
-                local_34k->f08 = local_10n;
-                local_34k->f0C = 0x3f800000;
-                local_34k->f10 = -0x7f000001;
-                local_34k->f14 = -0x1000000;
-                local_34k->f18 = local_4i + local_18c;
-                local_34k->f1C = local_8h + local_20e;
-                *(u8 *)*(int *)((char *)D_00F409DC[0] + 120) = arg3;
-                *(int *)((char *)D_00F409DC[0] + 124) = arg3;
+            sheetColumn = *text % 8;
+            sheetRow = *text / 8;
+            leftUCur = (float)sheetColumn * 0.125f;
+            topV = (float)sheetRow * 0.15625f;
+            if (ReserveSpritePrimitives(1, (DrawingList *)creditsFontSprites[0])) {
+                theScreenX = textX + creditsLeft;
+                screenY = textY + creditsTop;
+                theUpperLeft = (ScreenVertex *)*(int *)((char *)creditsFontSprites[0] + 112);
+                theUpperLeft->x = (float)theScreenX;
+                theUpperLeft->y = (float)screenY;
+                theUpperLeft->z = depth;
+                theUpperLeft->rhw = 0x3f800000;
+                theUpperLeft->colour = -0x7f000001;
+                theUpperLeft->specular = -0x1000000;
+                theUpperLeft->u = *(int *)&leftUCur;
+                theUpperLeft->v = *(int *)&topV;
+                lowerLeft = (ScreenVertex *)(*(int *)((char *)creditsFontSprites[0] + 112) + 32);
+                lowerLeft->x = (float)theScreenX;
+                lowerLeft->y = (float)screenY + 40.0f;
+                lowerLeft->z = depth;
+                lowerLeft->rhw = 0x3f800000;
+                lowerLeft->colour = -0x7f000001;
+                lowerLeft->specular = -0x1000000;
+                lowerLeft->u = *(int *)&leftUCur;
+                *(float *)&lowerLeft->v = topV + oneLetterHeight;
+                theUpperRight = (ScreenVertex *)(*(int *)((char *)creditsFontSprites[0] + 112) + 64);
+                theUpperRight->x = (float)theScreenX + 32.0f;
+                theUpperRight->y = (float)screenY;
+                theUpperRight->z = depth;
+                theUpperRight->rhw = 0x3f800000;
+                theUpperRight->colour = -0x7f000001;
+                theUpperRight->specular = -0x1000000;
+                *(float *)&theUpperRight->u = leftUCur + widthU;
+                theUpperRight->v = *(int *)&topV;
+                lowerRightKept = (ScreenVertex *)(*(int *)((char *)creditsFontSprites[0] + 112) + 96);
+                lowerRightKept->x = (float)theScreenX + 32.0f;
+                lowerRightKept->y = (float)screenY + 40.0f;
+                lowerRightKept->z = depth;
+                lowerRightKept->rhw = 0x3f800000;
+                lowerRightKept->colour = -0x7f000001;
+                lowerRightKept->specular = -0x1000000;
+                *(float *)&lowerRightKept->u = leftUCur + widthU;
+                *(float *)&lowerRightKept->v = topV + oneLetterHeight;
+                *(u8 *)*(int *)((char *)creditsFontSprites[0] + 120) = palette;
+                *(int *)((char *)creditsFontSprites[0] + 124) = palette;
             }
-            arg0 += D_0098DCB0[local_1Ce + local_24d * 8];
+            textX += creditsLetterWidths[sheetColumn + sheetRow * 8];
         }
-        arg2++;
-    }
-}
-
-/* @draft 0x0079E619 ff7 func_0079E619 */
-void func_0079E619(int arg0, int arg1, s8 *arg2, int arg3)
-{
-    S_0079E619_m34 *local_34k;
-    S_0079E619_m30 *local_30;
-    S_0079E619_m2C *local_2Cl;
-    S_0079E619_m28 *local_28f;
-    int local_24d;
-    float local_20e;
-    int local_1Ce;
-    float local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    float local_8h;
-    float local_4i;
-
-    local_10n = 0x3dcccccd;
-    local_18c = 0.125f;
-    local_20e = 0.15625f;
-    while (*arg2 != 127) {
-        if (*arg2 > 47) {
-            switch (*arg2) {
-            case 48:
-                arg0 = D_00F40A08 >> 1;
-            }
-        } else {
-            local_1Ce = *arg2 % 8;
-            local_24d = *arg2 / 8;
-            local_4i = (float)local_1Ce * 0.125f;
-            local_8h = (float)local_24d * 0.15625f;
-            if (func_0066DC3B(1, D_00F409E4)) {
-                local_Cj = arg0 + D_00F40A00;
-                local_14a = arg1 + D_00F40A04;
-                local_28f = (S_0079E619_m28 *)D_00F409E4->f70;
-                local_28f->f00 = (float)local_Cj;
-                local_28f->f04 = (float)local_14a;
-                local_28f->f08 = local_10n;
-                local_28f->f0C = 0x3f800000;
-                local_28f->f10 = -0x7f000001;
-                local_28f->f14 = -0x1000000;
-                local_28f->f18 = *(int *)&local_4i;
-                local_28f->f1C = *(int *)&local_8h;
-                local_2Cl = (S_0079E619_m2C *)((int)D_00F409E4->f70 + 32);
-                local_2Cl->f00 = (float)local_Cj;
-                local_2Cl->f04 = (float)local_14a + 40.0f;
-                local_2Cl->f08 = local_10n;
-                local_2Cl->f0C = 0x3f800000;
-                local_2Cl->f10 = -0x7f000001;
-                local_2Cl->f14 = -0x1000000;
-                local_2Cl->f18 = *(int *)&local_4i;
-                local_2Cl->f1C = local_8h + local_20e;
-                local_30 = (S_0079E619_m30 *)((int)D_00F409E4->f70 + 64);
-                local_30->f00 = (float)local_Cj + 32.0f;
-                local_30->f04 = (float)local_14a;
-                local_30->f08 = local_10n;
-                local_30->f0C = 0x3f800000;
-                local_30->f10 = -0x7f000001;
-                local_30->f14 = -0x1000000;
-                local_30->f18 = local_4i + local_18c;
-                local_30->f1C = *(int *)&local_8h;
-                local_34k = (S_0079E619_m34 *)((int)D_00F409E4->f70 + 96);
-                local_34k->f00 = (float)local_Cj + 32.0f;
-                local_34k->f04 = (float)local_14a + 40.0f;
-                local_34k->f08 = local_10n;
-                local_34k->f0C = 0x3f800000;
-                local_34k->f10 = -0x7f000001;
-                local_34k->f14 = -0x1000000;
-                local_34k->f18 = local_4i + local_18c;
-                local_34k->f1C = local_8h + local_20e;
-                *D_00F409E4->f78 = arg3;
-                D_00F409E4->f7C = (S_00428FFC_mC *)arg3;
-            }
-            arg0 += D_0098DCB0[local_1Ce + local_24d * 8];
-        }
-        arg2++;
+        text++;
     }
 }
 
-/* @draft 0x0079E8A0 ff7 func_0079E8A0 */
-void func_0079E8A0(int arg0, int arg1, s8 *arg2, int arg3)
+/* WHAT IT DOES: Draws a line of the rolling names with large letters from the third font file.
+ * HOW: Letters lie 8 to a row on the sheet and are 32 by 40 in size; each moves the place on by
+ *      its width from the table. 127 ends the line, and the mark 48 goes on at the middle of
+ *      the picture. The table of letter drawers calls it for font 1 in the large size.
+ * Entry: the place from the left and from above, the line and the palette.
+ * Exit: nothing. */
+/* @implements 0x0079E619 ff7 DrawCreditsLargeText2 */
+void DrawCreditsLargeText2(int textX, int textY, s8 *text, int palette)
 {
-    S_0079E8A0_m34 *local_34k;
-    S_0079E8A0_m30 *local_30;
-    S_0079E8A0_m2C *local_2Cl;
-    S_0079E8A0_m28 *local_28f;
-    int local_24d;
-    float local_20e;
-    int local_1Ce;
-    float local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *lowerRightKept;
+    ScreenVertex *theUpperRight;
+    ScreenVertex *lowerLeft;
+    ScreenVertex *theUpperLeft;
+    int sheetRow;
+    float oneLetterHeight;
+    int sheetColumn;
+    float widthU;
+    int screenY;
+    int depth;
+    int theScreenX;
+    float topV;
+    float leftUCur;
 
-    local_10n = 0x3dcccccd;
-    local_18c = 0.125f;
-    local_20e = 0.15625f;
-    while (*arg2 != 127) {
-        if (*arg2 > 47) {
-            switch (*arg2) {
+    depth = 0x3dcccccd;
+    widthU = 0.125f;
+    oneLetterHeight = 0.15625f;
+    while (*text != 127) {
+        if (*text > 47) {
+            switch (*text) {
             case 48:
-                arg0 = D_00F40A08 >> 1;
+                textX = creditsWidth >> 1;
             }
         } else {
-            local_1Ce = *arg2 % 8;
-            local_24d = *arg2 / 8;
-            local_4i = (float)local_1Ce * 0.125f;
-            local_8h = (float)local_24d * 0.15625f;
-            if (func_0066DC3B(1, D_00F409E0)) {
-                local_Cj = arg0 + D_00F40A00;
-                local_14a = arg1 + D_00F40A04;
-                local_28f = (S_0079E8A0_m28 *)D_00F409E0->f70;
-                local_28f->f00 = (float)local_Cj;
-                local_28f->f04 = (float)local_14a;
-                local_28f->f08 = local_10n;
-                local_28f->f0C = 0x3f800000;
-                local_28f->f10 = -0x7f000001;
-                local_28f->f14 = -0x1000000;
-                local_28f->f18 = *(int *)&local_4i;
-                local_28f->f1C = *(int *)&local_8h;
-                local_2Cl = (S_0079E8A0_m2C *)((int)D_00F409E0->f70 + 32);
-                local_2Cl->f00 = (float)local_Cj;
-                local_2Cl->f04 = (float)local_14a + 40.0f;
-                local_2Cl->f08 = local_10n;
-                local_2Cl->f0C = 0x3f800000;
-                local_2Cl->f10 = -0x7f000001;
-                local_2Cl->f14 = -0x1000000;
-                local_2Cl->f18 = *(int *)&local_4i;
-                local_2Cl->f1C = local_8h + local_20e;
-                local_30 = (S_0079E8A0_m30 *)((int)D_00F409E0->f70 + 64);
-                local_30->f00 = (float)local_Cj + 32.0f;
-                local_30->f04 = (float)local_14a;
-                local_30->f08 = local_10n;
-                local_30->f0C = 0x3f800000;
-                local_30->f10 = -0x7f000001;
-                local_30->f14 = -0x1000000;
-                local_30->f18 = local_4i + local_18c;
-                local_30->f1C = *(int *)&local_8h;
-                local_34k = (S_0079E8A0_m34 *)((int)D_00F409E0->f70 + 96);
-                local_34k->f00 = (float)local_Cj + 32.0f;
-                local_34k->f04 = (float)local_14a + 40.0f;
-                local_34k->f08 = local_10n;
-                local_34k->f0C = 0x3f800000;
-                local_34k->f10 = -0x7f000001;
-                local_34k->f14 = -0x1000000;
-                local_34k->f18 = local_4i + local_18c;
-                local_34k->f1C = local_8h + local_20e;
-                *D_00F409E0->f78 = arg3;
-                D_00F409E0->f7C = (S_00428FFC_mC *)arg3;
+            sheetColumn = *text % 8;
+            sheetRow = *text / 8;
+            leftUCur = (float)sheetColumn * 0.125f;
+            topV = (float)sheetRow * 0.15625f;
+            if (ReserveSpritePrimitives(1, creditsFontSprite3)) {
+                theScreenX = textX + creditsLeft;
+                screenY = textY + creditsTop;
+                theUpperLeft = creditsFontSprite3->currentVertices;
+                theUpperLeft->x = (float)theScreenX;
+                theUpperLeft->y = (float)screenY;
+                theUpperLeft->z = depth;
+                theUpperLeft->rhw = 0x3f800000;
+                theUpperLeft->colour = -0x7f000001;
+                theUpperLeft->specular = -0x1000000;
+                theUpperLeft->u = *(int *)&leftUCur;
+                theUpperLeft->v = *(int *)&topV;
+                lowerLeft = creditsFontSprite3->currentVertices + 1;
+                lowerLeft->x = (float)theScreenX;
+                lowerLeft->y = (float)screenY + 40.0f;
+                lowerLeft->z = depth;
+                lowerLeft->rhw = 0x3f800000;
+                lowerLeft->colour = -0x7f000001;
+                lowerLeft->specular = -0x1000000;
+                lowerLeft->u = *(int *)&leftUCur;
+                *(float *)&lowerLeft->v = topV + oneLetterHeight;
+                theUpperRight = creditsFontSprite3->currentVertices + 2;
+                theUpperRight->x = (float)theScreenX + 32.0f;
+                theUpperRight->y = (float)screenY;
+                theUpperRight->z = depth;
+                theUpperRight->rhw = 0x3f800000;
+                theUpperRight->colour = -0x7f000001;
+                theUpperRight->specular = -0x1000000;
+                *(float *)&theUpperRight->u = leftUCur + widthU;
+                theUpperRight->v = *(int *)&topV;
+                lowerRightKept = creditsFontSprite3->currentVertices + 3;
+                lowerRightKept->x = (float)theScreenX + 32.0f;
+                lowerRightKept->y = (float)screenY + 40.0f;
+                lowerRightKept->z = depth;
+                lowerRightKept->rhw = 0x3f800000;
+                lowerRightKept->colour = -0x7f000001;
+                lowerRightKept->specular = -0x1000000;
+                *(float *)&lowerRightKept->u = leftUCur + widthU;
+                *(float *)&lowerRightKept->v = topV + oneLetterHeight;
+                *creditsFontSprite3->currentPalette = palette;
+                creditsFontSprite3->lastPalette = palette;
             }
-            arg0 += D_0098DCB0[local_1Ce + local_24d * 8];
+            textX += creditsLetterWidths[sheetColumn + sheetRow * 8];
         }
-        arg2++;
+        text++;
     }
 }
 
-/* @draft 0x0079EB27 ff7 func_0079EB27 */
-void func_0079EB27(int arg0, int arg1, s8 *arg2, int arg3)
+/* WHAT IT DOES: Draws a line of the rolling names with large letters from the second font file.
+ * HOW: Letters lie 8 to a row on the sheet and are 32 by 40 in size; each moves the place on by
+ *      its width from the table. 127 ends the line, and the mark 48 goes on at the middle of
+ *      the picture. The table of letter drawers calls it for font 2 in the large size.
+ * Entry: the place from the left and from above, the line and the palette.
+ * Exit: nothing. */
+/* @implements 0x0079E8A0 ff7 DrawCreditsLargeText3 */
+void DrawCreditsLargeText3(int textX, int textY, s8 *text, int palette)
 {
-    S_0079EB27_m34 *local_34k;
-    S_0079EB27_m30 *local_30;
-    S_0079EB27_m2C *local_2Cl;
-    S_0079F804_m28 *local_28f;
-    int local_24d;
-    float local_20e;
-    int local_1Ce;
-    float local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *lowerRightKept;
+    ScreenVertex *theUpperRight;
+    ScreenVertex *lowerLeft;
+    ScreenVertex *theUpperLeft;
+    int sheetRow;
+    float oneLetterHeight;
+    int sheetColumn;
+    float widthU;
+    int screenY;
+    int depth;
+    int theScreenX;
+    float topV;
+    float leftUCur;
 
-    local_10n = 0x3dcccccd;
-    local_18c = 0.0625f;
-    local_20e = 0.078125f;
-    while (*arg2 != 127) {
-        if (*arg2 > 47) {
-            switch (*arg2) {
+    depth = 0x3dcccccd;
+    widthU = 0.125f;
+    oneLetterHeight = 0.15625f;
+    while (*text != 127) {
+        if (*text > 47) {
+            switch (*text) {
             case 48:
-                arg0 = D_00F40A08 >> 1;
+                textX = creditsWidth >> 1;
             }
         } else {
-            local_1Ce = *arg2 % 8;
-            local_24d = *arg2 / 8;
-            local_4i = (float)local_1Ce * 0.0625f;
-            local_8h = (float)local_24d * 0.078125f;
-            if (func_0066DC3B(1, D_00F409E8)) {
-                local_Cj = arg0 + D_00F40A00;
-                local_14a = arg1 + D_00F40A04;
-                local_28f = (S_0079F804_m28 *)D_00F409E8->f70;
-                local_28f->f00 = (float)local_Cj;
-                local_28f->f04 = (float)local_14a;
-                local_28f->f08 = local_10n;
-                local_28f->f0C = 0x3f800000;
-                local_28f->f10 = -0x7f000001;
-                local_28f->f14 = -0x1000000;
-                local_28f->f18 = *(int *)&local_4i;
-                local_28f->f1C = *(int *)&local_8h;
-                local_2Cl = (S_0079EB27_m2C *)((int)D_00F409E8->f70 + 32);
-                local_2Cl->f00 = (float)local_Cj;
-                local_2Cl->f04 = (float)local_14a + 20.0f;
-                local_2Cl->f08 = local_10n;
-                local_2Cl->f0C = 0x3f800000;
-                local_2Cl->f10 = -0x7f000001;
-                local_2Cl->f14 = -0x1000000;
-                local_2Cl->f18 = *(int *)&local_4i;
-                local_2Cl->f1C = local_8h + local_20e;
-                local_30 = (S_0079EB27_m30 *)((int)D_00F409E8->f70 + 64);
-                local_30->f00 = (float)local_Cj + 16.0f;
-                local_30->f04 = (float)local_14a;
-                local_30->f08 = local_10n;
-                local_30->f0C = 0x3f800000;
-                local_30->f10 = -0x7f000001;
-                local_30->f14 = -0x1000000;
-                local_30->f18 = local_4i + local_18c;
-                local_30->f1C = *(int *)&local_8h;
-                local_34k = (S_0079EB27_m34 *)((int)D_00F409E8->f70 + 96);
-                local_34k->f00 = (float)local_Cj + 16.0f;
-                local_34k->f04 = (float)local_14a + 20.0f;
-                local_34k->f08 = local_10n;
-                local_34k->f0C = 0x3f800000;
-                local_34k->f10 = -0x7f000001;
-                local_34k->f14 = -0x1000000;
-                local_34k->f18 = local_4i + local_18c;
-                local_34k->f1C = local_8h + local_20e;
-                *D_00F409E8->f78 = arg3;
-                D_00F409E8->f7C = (S_00428FFC_mC *)arg3;
+            sheetColumn = *text % 8;
+            sheetRow = *text / 8;
+            leftUCur = (float)sheetColumn * 0.125f;
+            topV = (float)sheetRow * 0.15625f;
+            if (ReserveSpritePrimitives(1, creditsFontSprite2)) {
+                theScreenX = textX + creditsLeft;
+                screenY = textY + creditsTop;
+                theUpperLeft = creditsFontSprite2->currentVertices;
+                theUpperLeft->x = (float)theScreenX;
+                theUpperLeft->y = (float)screenY;
+                theUpperLeft->z = depth;
+                theUpperLeft->rhw = 0x3f800000;
+                theUpperLeft->colour = -0x7f000001;
+                theUpperLeft->specular = -0x1000000;
+                theUpperLeft->u = *(int *)&leftUCur;
+                theUpperLeft->v = *(int *)&topV;
+                lowerLeft = creditsFontSprite2->currentVertices + 1;
+                lowerLeft->x = (float)theScreenX;
+                lowerLeft->y = (float)screenY + 40.0f;
+                lowerLeft->z = depth;
+                lowerLeft->rhw = 0x3f800000;
+                lowerLeft->colour = -0x7f000001;
+                lowerLeft->specular = -0x1000000;
+                lowerLeft->u = *(int *)&leftUCur;
+                *(float *)&lowerLeft->v = topV + oneLetterHeight;
+                theUpperRight = creditsFontSprite2->currentVertices + 2;
+                theUpperRight->x = (float)theScreenX + 32.0f;
+                theUpperRight->y = (float)screenY;
+                theUpperRight->z = depth;
+                theUpperRight->rhw = 0x3f800000;
+                theUpperRight->colour = -0x7f000001;
+                theUpperRight->specular = -0x1000000;
+                *(float *)&theUpperRight->u = leftUCur + widthU;
+                theUpperRight->v = *(int *)&topV;
+                lowerRightKept = creditsFontSprite2->currentVertices + 3;
+                lowerRightKept->x = (float)theScreenX + 32.0f;
+                lowerRightKept->y = (float)screenY + 40.0f;
+                lowerRightKept->z = depth;
+                lowerRightKept->rhw = 0x3f800000;
+                lowerRightKept->colour = -0x7f000001;
+                lowerRightKept->specular = -0x1000000;
+                *(float *)&lowerRightKept->u = leftUCur + widthU;
+                *(float *)&lowerRightKept->v = topV + oneLetterHeight;
+                *creditsFontSprite2->currentPalette = palette;
+                creditsFontSprite2->lastPalette = palette;
             }
-            arg0 += D_0098DCB0[local_1Ce + local_24d * 8] >> 1;
+            textX += creditsLetterWidths[sheetColumn + sheetRow * 8];
         }
-        arg2++;
+        text++;
     }
 }
 
-/* @draft 0x0079EDB2 ff7 func_0079EDB2 */
-void func_0079EDB2(int arg0, int arg1, s8 *arg2, int arg3)
+/* WHAT IT DOES: Draws a line of the rolling names with half as large letters from the upper
+ *      left quarter of the file with the small fonts.
+ * HOW: Letters lie 8 to a row on the sheet and are 16 by 20 in size; each moves the place on by
+ *      its width from the table. 127 ends the line, and the mark 48 goes on at the middle of
+ *      the picture. The table of letter drawers calls it for font 3 in the large size and for
+ *      font 0 in the small one.
+ * Entry: the place from the left and from above, the line and the palette.
+ * Exit: nothing. */
+/* @implements 0x0079EB27 ff7 DrawCreditsMediumText1 */
+void DrawCreditsMediumText1(int textX, int textY, s8 *text, int palette)
 {
-    S_0079EDB2_m34 *local_34k;
-    S_0079EDB2_m30 *local_30;
-    S_0079EDB2_m2C *local_2Cl;
-    S_0079F804_m28 *local_28f;
-    int local_24d;
-    float local_20e;
-    int local_1Ce;
-    float local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *lowerRightKept;
+    ScreenVertex *theUpperRight;
+    ScreenVertex *lowerLeft;
+    ScreenVertex *theUpperLeft;
+    int sheetRow;
+    float oneLetterHeight;
+    int sheetColumn;
+    float widthU;
+    int screenY;
+    int depth;
+    int theScreenX;
+    float topV;
+    float leftUCur;
 
-    local_10n = 0x3dcccccd;
-    local_18c = 0.0625f;
-    local_20e = 0.078125f;
-    while (*arg2 != 127) {
-        if (*arg2 > 47) {
-            switch (*arg2) {
+    depth = 0x3dcccccd;
+    widthU = 0.0625f;
+    oneLetterHeight = 0.078125f;
+    while (*text != 127) {
+        if (*text > 47) {
+            switch (*text) {
             case 48:
-                arg0 = D_00F40A08 >> 1;
+                textX = creditsWidth >> 1;
             }
         } else {
-            local_1Ce = *arg2 % 8;
-            local_24d = *arg2 / 8;
-            local_4i = (float)local_1Ce * 0.0625f;
-            local_8h = (float)local_24d * 0.078125f + 0.5f;
-            if (func_0066DC3B(1, D_00F409E8)) {
-                local_Cj = arg0 + D_00F40A00;
-                local_14a = arg1 + D_00F40A04;
-                local_28f = (S_0079F804_m28 *)D_00F409E8->f70;
-                local_28f->f00 = (float)local_Cj;
-                local_28f->f04 = (float)local_14a;
-                local_28f->f08 = local_10n;
-                local_28f->f0C = 0x3f800000;
-                local_28f->f10 = -0x7f000001;
-                local_28f->f14 = -0x1000000;
-                local_28f->f18 = *(int *)&local_4i;
-                local_28f->f1C = *(int *)&local_8h;
-                local_2Cl = (S_0079EDB2_m2C *)((int)D_00F409E8->f70 + 32);
-                local_2Cl->f00 = (float)local_Cj;
-                local_2Cl->f04 = (float)local_14a + 20.0f;
-                local_2Cl->f08 = local_10n;
-                local_2Cl->f0C = 0x3f800000;
-                local_2Cl->f10 = -0x7f000001;
-                local_2Cl->f14 = -0x1000000;
-                local_2Cl->f18 = *(int *)&local_4i;
-                local_2Cl->f1C = local_8h + local_20e;
-                local_30 = (S_0079EDB2_m30 *)((int)D_00F409E8->f70 + 64);
-                local_30->f00 = (float)local_Cj + 16.0f;
-                local_30->f04 = (float)local_14a;
-                local_30->f08 = local_10n;
-                local_30->f0C = 0x3f800000;
-                local_30->f10 = -0x7f000001;
-                local_30->f14 = -0x1000000;
-                local_30->f18 = local_4i + local_18c;
-                local_30->f1C = *(int *)&local_8h;
-                local_34k = (S_0079EDB2_m34 *)((int)D_00F409E8->f70 + 96);
-                local_34k->f00 = (float)local_Cj + 16.0f;
-                local_34k->f04 = (float)local_14a + 20.0f;
-                local_34k->f08 = local_10n;
-                local_34k->f0C = 0x3f800000;
-                local_34k->f10 = -0x7f000001;
-                local_34k->f14 = -0x1000000;
-                local_34k->f18 = local_4i + local_18c;
-                local_34k->f1C = local_8h + local_20e;
-                *D_00F409E8->f78 = arg3;
-                D_00F409E8->f7C = (S_00428FFC_mC *)arg3;
+            sheetColumn = *text % 8;
+            sheetRow = *text / 8;
+            leftUCur = (float)sheetColumn * 0.0625f;
+            topV = (float)sheetRow * 0.078125f;
+            if (ReserveSpritePrimitives(1, creditsSmallFontSprite)) {
+                theScreenX = textX + creditsLeft;
+                screenY = textY + creditsTop;
+                theUpperLeft = creditsSmallFontSprite->currentVertices;
+                theUpperLeft->x = (float)theScreenX;
+                theUpperLeft->y = (float)screenY;
+                theUpperLeft->z = depth;
+                theUpperLeft->rhw = 0x3f800000;
+                theUpperLeft->colour = -0x7f000001;
+                theUpperLeft->specular = -0x1000000;
+                theUpperLeft->u = *(int *)&leftUCur;
+                theUpperLeft->v = *(int *)&topV;
+                lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                lowerLeft->x = (float)theScreenX;
+                lowerLeft->y = (float)screenY + 20.0f;
+                lowerLeft->z = depth;
+                lowerLeft->rhw = 0x3f800000;
+                lowerLeft->colour = -0x7f000001;
+                lowerLeft->specular = -0x1000000;
+                lowerLeft->u = *(int *)&leftUCur;
+                *(float *)&lowerLeft->v = topV + oneLetterHeight;
+                theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                theUpperRight->x = (float)theScreenX + 16.0f;
+                theUpperRight->y = (float)screenY;
+                theUpperRight->z = depth;
+                theUpperRight->rhw = 0x3f800000;
+                theUpperRight->colour = -0x7f000001;
+                theUpperRight->specular = -0x1000000;
+                *(float *)&theUpperRight->u = leftUCur + widthU;
+                theUpperRight->v = *(int *)&topV;
+                lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                lowerRightKept->x = (float)theScreenX + 16.0f;
+                lowerRightKept->y = (float)screenY + 20.0f;
+                lowerRightKept->z = depth;
+                lowerRightKept->rhw = 0x3f800000;
+                lowerRightKept->colour = -0x7f000001;
+                lowerRightKept->specular = -0x1000000;
+                *(float *)&lowerRightKept->u = leftUCur + widthU;
+                *(float *)&lowerRightKept->v = topV + oneLetterHeight;
+                *creditsSmallFontSprite->currentPalette = palette;
+                creditsSmallFontSprite->lastPalette = palette;
             }
-            arg0 += D_0098DCB0[local_1Ce + local_24d * 8] >> 1;
+            textX += creditsLetterWidths[sheetColumn + sheetRow * 8] >> 1;
         }
-        arg2++;
+        text++;
     }
 }
 
-/* @draft 0x0079F043 ff7 func_0079F043 */
-void func_0079F043(int arg0, int arg1, s8 *arg2, int arg3)
+/* WHAT IT DOES: Draws a line of the rolling names with half as large letters from the lower
+ *      left quarter of the file with the small fonts.
+ * HOW: Letters lie 8 to a row on the sheet and are 16 by 20 in size; each moves the place on by
+ *      its width from the table. 127 ends the line, and the mark 48 goes on at the middle of
+ *      the picture. The table of letter drawers calls it for font 4 in the large size and for
+ *      font 1 in the small one.
+ * Entry: the place from the left and from above, the line and the palette.
+ * Exit: nothing. */
+/* @implements 0x0079EDB2 ff7 DrawCreditsMediumText2 */
+void DrawCreditsMediumText2(int textX, int textY, s8 *text, int palette)
 {
-    S_0079F043_m34 *local_34k;
-    S_0079F043_m30 *local_30;
-    S_0079F043_m2C *local_2Cl;
-    S_0079F804_m28 *local_28f;
-    int local_24d;
-    float local_20e;
-    int local_1Ce;
-    float local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *lowerRightKept;
+    ScreenVertex *theUpperRight;
+    ScreenVertex *lowerLeft;
+    ScreenVertex *theUpperLeft;
+    int sheetRow;
+    float oneLetterHeight;
+    int sheetColumn;
+    float widthU;
+    int screenY;
+    int depth;
+    int theScreenX;
+    float topV;
+    float leftUCur;
 
-    local_10n = 0x3dcccccd;
-    local_18c = 0.0625f;
-    local_20e = 0.078125f;
-    while (*arg2 != 127) {
-        if (*arg2 > 47) {
-            switch (*arg2) {
+    depth = 0x3dcccccd;
+    widthU = 0.0625f;
+    oneLetterHeight = 0.078125f;
+    while (*text != 127) {
+        if (*text > 47) {
+            switch (*text) {
             case 48:
-                arg0 = D_00F40A08 >> 1;
+                textX = creditsWidth >> 1;
             }
         } else {
-            local_1Ce = *arg2 % 8;
-            local_24d = *arg2 / 8;
-            local_4i = (float)local_1Ce * 0.0625f + 0.5f;
-            local_8h = (float)local_24d * 0.078125f;
-            if (func_0066DC3B(1, D_00F409E8)) {
-                local_Cj = arg0 + D_00F40A00;
-                local_14a = arg1 + D_00F40A04;
-                local_28f = (S_0079F804_m28 *)D_00F409E8->f70;
-                local_28f->f00 = (float)local_Cj;
-                local_28f->f04 = (float)local_14a;
-                local_28f->f08 = local_10n;
-                local_28f->f0C = 0x3f800000;
-                local_28f->f10 = -0x7f000001;
-                local_28f->f14 = -0x1000000;
-                local_28f->f18 = *(int *)&local_4i;
-                local_28f->f1C = *(int *)&local_8h;
-                local_2Cl = (S_0079F043_m2C *)((int)D_00F409E8->f70 + 32);
-                local_2Cl->f00 = (float)local_Cj;
-                local_2Cl->f04 = (float)local_14a + 20.0f;
-                local_2Cl->f08 = local_10n;
-                local_2Cl->f0C = 0x3f800000;
-                local_2Cl->f10 = -0x7f000001;
-                local_2Cl->f14 = -0x1000000;
-                local_2Cl->f18 = *(int *)&local_4i;
-                local_2Cl->f1C = local_8h + local_20e;
-                local_30 = (S_0079F043_m30 *)((int)D_00F409E8->f70 + 64);
-                local_30->f00 = (float)local_Cj + 16.0f;
-                local_30->f04 = (float)local_14a;
-                local_30->f08 = local_10n;
-                local_30->f0C = 0x3f800000;
-                local_30->f10 = -0x7f000001;
-                local_30->f14 = -0x1000000;
-                local_30->f18 = local_4i + local_18c;
-                local_30->f1C = *(int *)&local_8h;
-                local_34k = (S_0079F043_m34 *)((int)D_00F409E8->f70 + 96);
-                local_34k->f00 = (float)local_Cj + 16.0f;
-                local_34k->f04 = (float)local_14a + 20.0f;
-                local_34k->f08 = local_10n;
-                local_34k->f0C = 0x3f800000;
-                local_34k->f10 = -0x7f000001;
-                local_34k->f14 = -0x1000000;
-                local_34k->f18 = local_4i + local_18c;
-                local_34k->f1C = local_8h + local_20e;
-                *D_00F409E8->f78 = arg3;
-                D_00F409E8->f7C = (S_00428FFC_mC *)arg3;
+            sheetColumn = *text % 8;
+            sheetRow = *text / 8;
+            leftUCur = (float)sheetColumn * 0.0625f;
+            topV = (float)sheetRow * 0.078125f + 0.5f;
+            if (ReserveSpritePrimitives(1, creditsSmallFontSprite)) {
+                theScreenX = textX + creditsLeft;
+                screenY = textY + creditsTop;
+                theUpperLeft = creditsSmallFontSprite->currentVertices;
+                theUpperLeft->x = (float)theScreenX;
+                theUpperLeft->y = (float)screenY;
+                theUpperLeft->z = depth;
+                theUpperLeft->rhw = 0x3f800000;
+                theUpperLeft->colour = -0x7f000001;
+                theUpperLeft->specular = -0x1000000;
+                theUpperLeft->u = *(int *)&leftUCur;
+                theUpperLeft->v = *(int *)&topV;
+                lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                lowerLeft->x = (float)theScreenX;
+                lowerLeft->y = (float)screenY + 20.0f;
+                lowerLeft->z = depth;
+                lowerLeft->rhw = 0x3f800000;
+                lowerLeft->colour = -0x7f000001;
+                lowerLeft->specular = -0x1000000;
+                lowerLeft->u = *(int *)&leftUCur;
+                *(float *)&lowerLeft->v = topV + oneLetterHeight;
+                theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                theUpperRight->x = (float)theScreenX + 16.0f;
+                theUpperRight->y = (float)screenY;
+                theUpperRight->z = depth;
+                theUpperRight->rhw = 0x3f800000;
+                theUpperRight->colour = -0x7f000001;
+                theUpperRight->specular = -0x1000000;
+                *(float *)&theUpperRight->u = leftUCur + widthU;
+                theUpperRight->v = *(int *)&topV;
+                lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                lowerRightKept->x = (float)theScreenX + 16.0f;
+                lowerRightKept->y = (float)screenY + 20.0f;
+                lowerRightKept->z = depth;
+                lowerRightKept->rhw = 0x3f800000;
+                lowerRightKept->colour = -0x7f000001;
+                lowerRightKept->specular = -0x1000000;
+                *(float *)&lowerRightKept->u = leftUCur + widthU;
+                *(float *)&lowerRightKept->v = topV + oneLetterHeight;
+                *creditsSmallFontSprite->currentPalette = palette;
+                creditsSmallFontSprite->lastPalette = palette;
             }
-            arg0 += D_0098DCB0[local_1Ce + local_24d * 8] >> 1;
+            textX += creditsLetterWidths[sheetColumn + sheetRow * 8] >> 1;
         }
-        arg2++;
+        text++;
     }
 }
 
-/* @draft 0x0079F2D4 ff7 func_0079F2D4 */
-void func_0079F2D4(int arg0, int arg1, s8 *arg2, int arg3)
+/* WHAT IT DOES: Draws a line of the rolling names with half as large letters from the upper
+ *      right quarter of the file with the small fonts.
+ * HOW: Letters lie 8 to a row on the sheet and are 16 by 20 in size; each moves the place on by
+ *      its width from the table. 127 ends the line, and the mark 48 goes on at the middle of
+ *      the picture. The table of letter drawers calls it for font 5 in the large size and for
+ *      font 2 in the small one.
+ * Entry: the place from the left and from above, the line and the palette.
+ * Exit: nothing. */
+/* @implements 0x0079F043 ff7 DrawCreditsMediumText3 */
+void DrawCreditsMediumText3(int textX, int textY, s8 *text, int palette)
 {
-    S_0079F2D4_m34 *local_34k;
-    S_0079F2D4_m30 *local_30;
-    S_0079F2D4_m2C *local_2Cl;
-    S_0079F804_m28 *local_28f;
-    int local_24d;
-    float local_20e;
-    int local_1Ce;
-    float local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *lowerRightKept;
+    ScreenVertex *theUpperRight;
+    ScreenVertex *lowerLeft;
+    ScreenVertex *theUpperLeft;
+    int sheetRow;
+    float oneLetterHeight;
+    int sheetColumn;
+    float widthU;
+    int screenY;
+    int depth;
+    int theScreenX;
+    float topV;
+    float leftUCur;
 
-    local_10n = 0x3dcccccd;
-    local_18c = 0.03125f;
-    local_20e = 0.0390625f;
-    while (*arg2 != 127) {
-        if (*arg2 > 47) {
-            switch (*arg2) {
+    depth = 0x3dcccccd;
+    widthU = 0.0625f;
+    oneLetterHeight = 0.078125f;
+    while (*text != 127) {
+        if (*text > 47) {
+            switch (*text) {
             case 48:
-                arg0 = D_00F40A08 >> 1;
+                textX = creditsWidth >> 1;
             }
         } else {
-            local_1Ce = *arg2 % 8;
-            local_24d = *arg2 / 8;
-            local_4i = (float)local_1Ce * 0.03125f + 0.5f;
-            local_8h = (float)local_24d * 0.0390625f + 0.5f;
-            if (func_0066DC3B(1, D_00F409E8)) {
-                local_Cj = arg0 + D_00F40A00;
-                local_14a = arg1 + D_00F40A04;
-                local_28f = (S_0079F804_m28 *)D_00F409E8->f70;
-                local_28f->f00 = (float)local_Cj;
-                local_28f->f04 = (float)local_14a;
-                local_28f->f08 = local_10n;
-                local_28f->f0C = 0x3f800000;
-                local_28f->f10 = -0x7f000001;
-                local_28f->f14 = -0x1000000;
-                local_28f->f18 = *(int *)&local_4i;
-                local_28f->f1C = *(int *)&local_8h;
-                local_2Cl = (S_0079F2D4_m2C *)((int)D_00F409E8->f70 + 32);
-                local_2Cl->f00 = (float)local_Cj;
-                local_2Cl->f04 = (float)local_14a + 10.0f;
-                local_2Cl->f08 = local_10n;
-                local_2Cl->f0C = 0x3f800000;
-                local_2Cl->f10 = -0x7f000001;
-                local_2Cl->f14 = -0x1000000;
-                local_2Cl->f18 = *(int *)&local_4i;
-                local_2Cl->f1C = local_8h + local_20e;
-                local_30 = (S_0079F2D4_m30 *)((int)D_00F409E8->f70 + 64);
-                local_30->f00 = (float)local_Cj + 8.0f;
-                local_30->f04 = (float)local_14a;
-                local_30->f08 = local_10n;
-                local_30->f0C = 0x3f800000;
-                local_30->f10 = -0x7f000001;
-                local_30->f14 = -0x1000000;
-                local_30->f18 = local_4i + local_18c;
-                local_30->f1C = *(int *)&local_8h;
-                local_34k = (S_0079F2D4_m34 *)((int)D_00F409E8->f70 + 96);
-                local_34k->f00 = (float)local_Cj + 8.0f;
-                local_34k->f04 = (float)local_14a + 10.0f;
-                local_34k->f08 = local_10n;
-                local_34k->f0C = 0x3f800000;
-                local_34k->f10 = -0x7f000001;
-                local_34k->f14 = -0x1000000;
-                local_34k->f18 = local_4i + local_18c;
-                local_34k->f1C = local_8h + local_20e;
-                *D_00F409E8->f78 = arg3;
-                D_00F409E8->f7C = (S_00428FFC_mC *)arg3;
+            sheetColumn = *text % 8;
+            sheetRow = *text / 8;
+            leftUCur = (float)sheetColumn * 0.0625f + 0.5f;
+            topV = (float)sheetRow * 0.078125f;
+            if (ReserveSpritePrimitives(1, creditsSmallFontSprite)) {
+                theScreenX = textX + creditsLeft;
+                screenY = textY + creditsTop;
+                theUpperLeft = creditsSmallFontSprite->currentVertices;
+                theUpperLeft->x = (float)theScreenX;
+                theUpperLeft->y = (float)screenY;
+                theUpperLeft->z = depth;
+                theUpperLeft->rhw = 0x3f800000;
+                theUpperLeft->colour = -0x7f000001;
+                theUpperLeft->specular = -0x1000000;
+                theUpperLeft->u = *(int *)&leftUCur;
+                theUpperLeft->v = *(int *)&topV;
+                lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                lowerLeft->x = (float)theScreenX;
+                lowerLeft->y = (float)screenY + 20.0f;
+                lowerLeft->z = depth;
+                lowerLeft->rhw = 0x3f800000;
+                lowerLeft->colour = -0x7f000001;
+                lowerLeft->specular = -0x1000000;
+                lowerLeft->u = *(int *)&leftUCur;
+                *(float *)&lowerLeft->v = topV + oneLetterHeight;
+                theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                theUpperRight->x = (float)theScreenX + 16.0f;
+                theUpperRight->y = (float)screenY;
+                theUpperRight->z = depth;
+                theUpperRight->rhw = 0x3f800000;
+                theUpperRight->colour = -0x7f000001;
+                theUpperRight->specular = -0x1000000;
+                *(float *)&theUpperRight->u = leftUCur + widthU;
+                theUpperRight->v = *(int *)&topV;
+                lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                lowerRightKept->x = (float)theScreenX + 16.0f;
+                lowerRightKept->y = (float)screenY + 20.0f;
+                lowerRightKept->z = depth;
+                lowerRightKept->rhw = 0x3f800000;
+                lowerRightKept->colour = -0x7f000001;
+                lowerRightKept->specular = -0x1000000;
+                *(float *)&lowerRightKept->u = leftUCur + widthU;
+                *(float *)&lowerRightKept->v = topV + oneLetterHeight;
+                *creditsSmallFontSprite->currentPalette = palette;
+                creditsSmallFontSprite->lastPalette = palette;
             }
-            arg0 += D_0098DCB0[local_1Ce + local_24d * 8] >> 2;
+            textX += creditsLetterWidths[sheetColumn + sheetRow * 8] >> 1;
         }
-        arg2++;
+        text++;
     }
 }
 
-/* @draft 0x0079F56C ff7 func_0079F56C */
-void func_0079F56C(int arg0, int arg1, s8 *arg2, int arg3)
+/* WHAT IT DOES: Draws a line of the rolling names with small letters from the lower right
+ *      quarter of the file with the small fonts.
+ * HOW: Letters lie 8 to a row on the sheet and are 8 by 10 in size; each moves the place on by
+ *      its width from the table. 127 ends the line, and the mark 48 goes on at the middle of
+ *      the picture. The table of letter drawers calls it for font 3 in the small size.
+ * Entry: the place from the left and from above, the line and the palette.
+ * Exit: nothing. */
+/* @implements 0x0079F2D4 ff7 DrawCreditsSmallText1 */
+void DrawCreditsSmallText1(int textX, int textY, s8 *text, int palette)
 {
-    S_0079F56C_m34 *local_34k;
-    S_0079F56C_m30 *local_30;
-    S_0079F56C_m2C *local_2Cl;
-    S_0079F804_m28 *local_28f;
-    int local_24d;
-    float local_20e;
-    int local_1Ce;
-    float local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *lowerRightKept;
+    ScreenVertex *theUpperRight;
+    ScreenVertex *lowerLeft;
+    ScreenVertex *theUpperLeft;
+    int sheetRow;
+    float oneLetterHeight;
+    int sheetColumn;
+    float widthU;
+    int screenY;
+    int depth;
+    int theScreenX;
+    float topV;
+    float leftUCur;
 
-    local_10n = 0x3dcccccd;
-    local_18c = 0.03125f;
-    local_20e = 0.0390625f;
-    while (*arg2 != 127) {
-        if (*arg2 > 47) {
-            switch (*arg2) {
+    depth = 0x3dcccccd;
+    widthU = 0.03125f;
+    oneLetterHeight = 0.0390625f;
+    while (*text != 127) {
+        if (*text > 47) {
+            switch (*text) {
             case 48:
-                arg0 = D_00F40A08 >> 1;
+                textX = creditsWidth >> 1;
             }
         } else {
-            local_1Ce = *arg2 % 8;
-            local_24d = *arg2 / 8;
-            local_4i = (float)local_1Ce * 0.03125f + 0.5f;
-            local_8h = (float)local_24d * 0.0390625f + 0.75f;
-            if (func_0066DC3B(1, D_00F409E8)) {
-                local_Cj = arg0 + D_00F40A00;
-                local_14a = arg1 + D_00F40A04;
-                local_28f = (S_0079F804_m28 *)D_00F409E8->f70;
-                local_28f->f00 = (float)local_Cj;
-                local_28f->f04 = (float)local_14a;
-                local_28f->f08 = local_10n;
-                local_28f->f0C = 0x3f800000;
-                local_28f->f10 = -0x7f000001;
-                local_28f->f14 = -0x1000000;
-                local_28f->f18 = *(int *)&local_4i;
-                local_28f->f1C = *(int *)&local_8h;
-                local_2Cl = (S_0079F56C_m2C *)((int)D_00F409E8->f70 + 32);
-                local_2Cl->f00 = (float)local_Cj;
-                local_2Cl->f04 = (float)local_14a + 10.0f;
-                local_2Cl->f08 = local_10n;
-                local_2Cl->f0C = 0x3f800000;
-                local_2Cl->f10 = -0x7f000001;
-                local_2Cl->f14 = -0x1000000;
-                local_2Cl->f18 = *(int *)&local_4i;
-                local_2Cl->f1C = local_8h + local_20e;
-                local_30 = (S_0079F56C_m30 *)((int)D_00F409E8->f70 + 64);
-                local_30->f00 = (float)local_Cj + 8.0f;
-                local_30->f04 = (float)local_14a;
-                local_30->f08 = local_10n;
-                local_30->f0C = 0x3f800000;
-                local_30->f10 = -0x7f000001;
-                local_30->f14 = -0x1000000;
-                local_30->f18 = local_4i + local_18c;
-                local_30->f1C = *(int *)&local_8h;
-                local_34k = (S_0079F56C_m34 *)((int)D_00F409E8->f70 + 96);
-                local_34k->f00 = (float)local_Cj + 8.0f;
-                local_34k->f04 = (float)local_14a + 10.0f;
-                local_34k->f08 = local_10n;
-                local_34k->f0C = 0x3f800000;
-                local_34k->f10 = -0x7f000001;
-                local_34k->f14 = -0x1000000;
-                local_34k->f18 = local_4i + local_18c;
-                local_34k->f1C = local_8h + local_20e;
-                *D_00F409E8->f78 = arg3;
-                D_00F409E8->f7C = (S_00428FFC_mC *)arg3;
+            sheetColumn = *text % 8;
+            sheetRow = *text / 8;
+            leftUCur = (float)sheetColumn * 0.03125f + 0.5f;
+            topV = (float)sheetRow * 0.0390625f + 0.5f;
+            if (ReserveSpritePrimitives(1, creditsSmallFontSprite)) {
+                theScreenX = textX + creditsLeft;
+                screenY = textY + creditsTop;
+                theUpperLeft = creditsSmallFontSprite->currentVertices;
+                theUpperLeft->x = (float)theScreenX;
+                theUpperLeft->y = (float)screenY;
+                theUpperLeft->z = depth;
+                theUpperLeft->rhw = 0x3f800000;
+                theUpperLeft->colour = -0x7f000001;
+                theUpperLeft->specular = -0x1000000;
+                theUpperLeft->u = *(int *)&leftUCur;
+                theUpperLeft->v = *(int *)&topV;
+                lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                lowerLeft->x = (float)theScreenX;
+                lowerLeft->y = (float)screenY + 10.0f;
+                lowerLeft->z = depth;
+                lowerLeft->rhw = 0x3f800000;
+                lowerLeft->colour = -0x7f000001;
+                lowerLeft->specular = -0x1000000;
+                lowerLeft->u = *(int *)&leftUCur;
+                *(float *)&lowerLeft->v = topV + oneLetterHeight;
+                theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                theUpperRight->x = (float)theScreenX + 8.0f;
+                theUpperRight->y = (float)screenY;
+                theUpperRight->z = depth;
+                theUpperRight->rhw = 0x3f800000;
+                theUpperRight->colour = -0x7f000001;
+                theUpperRight->specular = -0x1000000;
+                *(float *)&theUpperRight->u = leftUCur + widthU;
+                theUpperRight->v = *(int *)&topV;
+                lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                lowerRightKept->x = (float)theScreenX + 8.0f;
+                lowerRightKept->y = (float)screenY + 10.0f;
+                lowerRightKept->z = depth;
+                lowerRightKept->rhw = 0x3f800000;
+                lowerRightKept->colour = -0x7f000001;
+                lowerRightKept->specular = -0x1000000;
+                *(float *)&lowerRightKept->u = leftUCur + widthU;
+                *(float *)&lowerRightKept->v = topV + oneLetterHeight;
+                *creditsSmallFontSprite->currentPalette = palette;
+                creditsSmallFontSprite->lastPalette = palette;
             }
-            arg0 += D_0098DCB0[local_1Ce + local_24d * 8] >> 2;
+            textX += creditsLetterWidths[sheetColumn + sheetRow * 8] >> 2;
         }
-        arg2++;
+        text++;
     }
 }
 
-/* @draft 0x0079F804 ff7 func_0079F804 */
-void func_0079F804(int arg0, int arg1, s8 *arg2, int arg3)
+/* WHAT IT DOES: Draws a line of the rolling names with small letters from the lower edge of the
+ *      last quarter of the file with the small fonts.
+ * HOW: Letters lie 8 to a row on the sheet and are 8 by 10 in size; each moves the place on by
+ *      its width from the table. 127 ends the line, and the mark 48 goes on at the middle of
+ *      the picture. The table of letter drawers calls it for font 4 in the small size.
+ * Entry: the place from the left and from above, the line and the palette.
+ * Exit: nothing. */
+/* @implements 0x0079F56C ff7 DrawCreditsSmallText2 */
+void DrawCreditsSmallText2(int textX, int textY, s8 *text, int palette)
 {
-    S_0079F804_m34 *local_34k;
-    S_0079F804_m30 *local_30;
-    S_0079F804_m2C *local_2Cl;
-    S_0079F804_m28 *local_28f;
-    int local_24d;
-    float local_20e;
-    int local_1Ce;
-    float local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *lowerRightKept;
+    ScreenVertex *theUpperRight;
+    ScreenVertex *lowerLeft;
+    ScreenVertex *theUpperLeft;
+    int sheetRow;
+    float oneLetterHeight;
+    int sheetColumn;
+    float widthU;
+    int screenY;
+    int depth;
+    int theScreenX;
+    float topV;
+    float leftUCur;
 
-    local_10n = 0x3dcccccd;
-    local_18c = 0.03125f;
-    local_20e = 0.0390625f;
-    while (*arg2 != 127) {
-        if (*arg2 > 47) {
-            switch (*arg2) {
+    depth = 0x3dcccccd;
+    widthU = 0.03125f;
+    oneLetterHeight = 0.0390625f;
+    while (*text != 127) {
+        if (*text > 47) {
+            switch (*text) {
             case 48:
-                arg0 = D_00F40A08 >> 1;
+                textX = creditsWidth >> 1;
             }
         } else {
-            local_1Ce = *arg2 % 8;
-            local_24d = *arg2 / 8;
-            local_4i = (float)local_1Ce * 0.03125f + 0.75f;
-            local_8h = (float)local_24d * 0.0390625f + 0.5f;
-            if (func_0066DC3B(1, D_00F409E8)) {
-                local_Cj = arg0 + D_00F40A00;
-                local_14a = arg1 + D_00F40A04;
-                local_28f = (S_0079F804_m28 *)D_00F409E8->f70;
-                local_28f->f00 = (float)local_Cj;
-                local_28f->f04 = (float)local_14a;
-                local_28f->f08 = local_10n;
-                local_28f->f0C = 0x3f800000;
-                local_28f->f10 = -0x7f000001;
-                local_28f->f14 = -0x1000000;
-                local_28f->f18 = *(int *)&local_4i;
-                local_28f->f1C = *(int *)&local_8h;
-                local_2Cl = (S_0079F804_m2C *)((int)D_00F409E8->f70 + 32);
-                local_2Cl->f00 = (float)local_Cj;
-                local_2Cl->f04 = (float)local_14a + 10.0f;
-                local_2Cl->f08 = local_10n;
-                local_2Cl->f0C = 0x3f800000;
-                local_2Cl->f10 = -0x7f000001;
-                local_2Cl->f14 = -0x1000000;
-                local_2Cl->f18 = *(int *)&local_4i;
-                local_2Cl->f1C = local_8h + local_20e;
-                local_30 = (S_0079F804_m30 *)((int)D_00F409E8->f70 + 64);
-                local_30->f00 = (float)local_Cj + 8.0f;
-                local_30->f04 = (float)local_14a;
-                local_30->f08 = local_10n;
-                local_30->f0C = 0x3f800000;
-                local_30->f10 = -0x7f000001;
-                local_30->f14 = -0x1000000;
-                local_30->f18 = local_4i + local_18c;
-                local_30->f1C = *(int *)&local_8h;
-                local_34k = (S_0079F804_m34 *)((int)D_00F409E8->f70 + 96);
-                local_34k->f00 = (float)local_Cj + 8.0f;
-                local_34k->f04 = (float)local_14a + 10.0f;
-                local_34k->f08 = local_10n;
-                local_34k->f0C = 0x3f800000;
-                local_34k->f10 = -0x7f000001;
-                local_34k->f14 = -0x1000000;
-                local_34k->f18 = local_4i + local_18c;
-                local_34k->f1C = local_8h + local_20e;
-                *D_00F409E8->f78 = arg3;
-                D_00F409E8->f7C = (S_00428FFC_mC *)arg3;
+            sheetColumn = *text % 8;
+            sheetRow = *text / 8;
+            leftUCur = (float)sheetColumn * 0.03125f + 0.5f;
+            topV = (float)sheetRow * 0.0390625f + 0.75f;
+            if (ReserveSpritePrimitives(1, creditsSmallFontSprite)) {
+                theScreenX = textX + creditsLeft;
+                screenY = textY + creditsTop;
+                theUpperLeft = creditsSmallFontSprite->currentVertices;
+                theUpperLeft->x = (float)theScreenX;
+                theUpperLeft->y = (float)screenY;
+                theUpperLeft->z = depth;
+                theUpperLeft->rhw = 0x3f800000;
+                theUpperLeft->colour = -0x7f000001;
+                theUpperLeft->specular = -0x1000000;
+                theUpperLeft->u = *(int *)&leftUCur;
+                theUpperLeft->v = *(int *)&topV;
+                lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                lowerLeft->x = (float)theScreenX;
+                lowerLeft->y = (float)screenY + 10.0f;
+                lowerLeft->z = depth;
+                lowerLeft->rhw = 0x3f800000;
+                lowerLeft->colour = -0x7f000001;
+                lowerLeft->specular = -0x1000000;
+                lowerLeft->u = *(int *)&leftUCur;
+                *(float *)&lowerLeft->v = topV + oneLetterHeight;
+                theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                theUpperRight->x = (float)theScreenX + 8.0f;
+                theUpperRight->y = (float)screenY;
+                theUpperRight->z = depth;
+                theUpperRight->rhw = 0x3f800000;
+                theUpperRight->colour = -0x7f000001;
+                theUpperRight->specular = -0x1000000;
+                *(float *)&theUpperRight->u = leftUCur + widthU;
+                theUpperRight->v = *(int *)&topV;
+                lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                lowerRightKept->x = (float)theScreenX + 8.0f;
+                lowerRightKept->y = (float)screenY + 10.0f;
+                lowerRightKept->z = depth;
+                lowerRightKept->rhw = 0x3f800000;
+                lowerRightKept->colour = -0x7f000001;
+                lowerRightKept->specular = -0x1000000;
+                *(float *)&lowerRightKept->u = leftUCur + widthU;
+                *(float *)&lowerRightKept->v = topV + oneLetterHeight;
+                *creditsSmallFontSprite->currentPalette = palette;
+                creditsSmallFontSprite->lastPalette = palette;
             }
-            arg0 += D_0098DCB0[local_1Ce + local_24d * 8] >> 2;
+            textX += creditsLetterWidths[sheetColumn + sheetRow * 8] >> 2;
         }
-        arg2++;
+        text++;
+    }
+}
+
+/* WHAT IT DOES: Draws a line of the rolling names with small letters from the right edge of the
+ *      last quarter of the file with the small fonts.
+ * HOW: Letters lie 8 to a row on the sheet and are 8 by 10 in size; each moves the place on by
+ *      its width from the table. 127 ends the line, and the mark 48 goes on at the middle of
+ *      the picture. The table of letter drawers calls it for font 5 in the small size.
+ * Entry: the place from the left and from above, the line and the palette.
+ * Exit: nothing. */
+/* @implements 0x0079F804 ff7 DrawCreditsSmallText3 */
+void DrawCreditsSmallText3(int textX, int textY, s8 *text, int palette)
+{
+    ScreenVertex *lowerRightKept;
+    ScreenVertex *theUpperRight;
+    ScreenVertex *lowerLeft;
+    ScreenVertex *theUpperLeft;
+    int sheetRow;
+    float oneLetterHeight;
+    int sheetColumn;
+    float widthU;
+    int screenY;
+    int depth;
+    int theScreenX;
+    float topV;
+    float leftUCur;
+
+    depth = 0x3dcccccd;
+    widthU = 0.03125f;
+    oneLetterHeight = 0.0390625f;
+    while (*text != 127) {
+        if (*text > 47) {
+            switch (*text) {
+            case 48:
+                textX = creditsWidth >> 1;
+            }
+        } else {
+            sheetColumn = *text % 8;
+            sheetRow = *text / 8;
+            leftUCur = (float)sheetColumn * 0.03125f + 0.75f;
+            topV = (float)sheetRow * 0.0390625f + 0.5f;
+            if (ReserveSpritePrimitives(1, creditsSmallFontSprite)) {
+                theScreenX = textX + creditsLeft;
+                screenY = textY + creditsTop;
+                theUpperLeft = creditsSmallFontSprite->currentVertices;
+                theUpperLeft->x = (float)theScreenX;
+                theUpperLeft->y = (float)screenY;
+                theUpperLeft->z = depth;
+                theUpperLeft->rhw = 0x3f800000;
+                theUpperLeft->colour = -0x7f000001;
+                theUpperLeft->specular = -0x1000000;
+                theUpperLeft->u = *(int *)&leftUCur;
+                theUpperLeft->v = *(int *)&topV;
+                lowerLeft = creditsSmallFontSprite->currentVertices + 1;
+                lowerLeft->x = (float)theScreenX;
+                lowerLeft->y = (float)screenY + 10.0f;
+                lowerLeft->z = depth;
+                lowerLeft->rhw = 0x3f800000;
+                lowerLeft->colour = -0x7f000001;
+                lowerLeft->specular = -0x1000000;
+                lowerLeft->u = *(int *)&leftUCur;
+                *(float *)&lowerLeft->v = topV + oneLetterHeight;
+                theUpperRight = creditsSmallFontSprite->currentVertices + 2;
+                theUpperRight->x = (float)theScreenX + 8.0f;
+                theUpperRight->y = (float)screenY;
+                theUpperRight->z = depth;
+                theUpperRight->rhw = 0x3f800000;
+                theUpperRight->colour = -0x7f000001;
+                theUpperRight->specular = -0x1000000;
+                *(float *)&theUpperRight->u = leftUCur + widthU;
+                theUpperRight->v = *(int *)&topV;
+                lowerRightKept = creditsSmallFontSprite->currentVertices + 3;
+                lowerRightKept->x = (float)theScreenX + 8.0f;
+                lowerRightKept->y = (float)screenY + 10.0f;
+                lowerRightKept->z = depth;
+                lowerRightKept->rhw = 0x3f800000;
+                lowerRightKept->colour = -0x7f000001;
+                lowerRightKept->specular = -0x1000000;
+                *(float *)&lowerRightKept->u = leftUCur + widthU;
+                *(float *)&lowerRightKept->v = topV + oneLetterHeight;
+                *creditsSmallFontSprite->currentPalette = palette;
+                creditsSmallFontSprite->lastPalette = palette;
+            }
+            textX += creditsLetterWidths[sheetColumn + sheetRow * 8] >> 2;
+        }
+        text++;
     }
 }

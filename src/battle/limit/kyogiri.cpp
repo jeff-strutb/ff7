@@ -1,206 +1,241 @@
 #include "game.h"
 
-/* @draft 0x005AE430 ff7 func_005AE430 */
-void func_005AE430(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 3 models and sprites from the folder
+ *      LIMIT/KYOGIRI.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x005AE430 ff7 LoadCrossSlashDrawings */
+void LoadCrossSlashDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00BCBB14) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_008E9428;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT/KYOGIRI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BCBB14, local_18e);
+    if (battleResources && !crossSlashDrawings) {
+        fileCount = 3;
+        files = crossSlashFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("LIMIT/KYOGIRI", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&crossSlashDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x005AE4C0 ff7 func_005AE4C0 */
-int func_005AE4C0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and sounds of Cloud's limit break Cross-slash.
+ * HOW: Loads the drawings when needed and starts the effect for every target without a pause.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x005AE4C0 ff7 PlayCrossSlash */
+int PlayCrossSlash(int targetMask, int actor)
 {
-    func_005AE430();
-    func_005BFCAE(arg0, arg1, 0, (int)func_005AE4E3);
+    LoadCrossSlashDrawings();
+    ForEachTarget(targetMask, actor, 0, (int)StartCrossSlashOnTarget);
     return 0;
 }
 
-/* @draft 0x005AE4E3 ff7 func_005AE4E3 */
-void func_005AE4E3(int arg0)
+/* WHAT IT DOES: Starts the task that runs Cross-slash on one target.
+ * HOW: The task keeps the target, the middle of its body, and its radius as the way towards the
+ *      camera.
+ * Entry: the target.
+ * Exit: nothing. */
+/* @implements 0x005AE4E3 ff7 StartCrossSlashOnTarget */
+void StartCrossSlashOnTarget(int target)
 {
-    S_005AE4E3_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_005AE4E3_m4 *)(func_005BEBC0((int)func_005AE54E) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 8));
-    local_4i->f18 = -D_00BD2828[arg0].f12;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunCrossSlash)];
+    task->x = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 8));
+    task->valueD = -battleActorStates[target].bodyRadius;
 }
 
-/* @draft 0x005AE54E ff7 func_005AE54E */
-void func_005AE54E(void)
+/* WHAT IT DOES: Runs the three strokes of Cross-slash and tells the battle of the hit.
+ * HOW: Frame 0 loads the sounds. The strokes start in frames 5, 15 and 26, each with a drawing
+ *      of its own, and are heard 4 frames later. In frame 37 the last sound is played, the hit
+ *      is told, and the sounds are freed.
+ * Entry: the task slot of the running effect (currentEffectTask); x is the target.
+ * Exit: nothing. */
+/* @implements 0x005AE54E ff7 RunCrossSlash */
+void RunCrossSlash(void)
 {
-    S_005AE54E_m8 *local_8a;
-    S_005AE54E_m4 *local_4i;
+    SlashEffectTask *stroke;
+    ShownEffectTask *task;
 
-    local_4i = (S_005AE54E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_0073BEB3(18, 0);
-            func_0073BEB3(18, 0);
-            func_0073BEB3(27, 0);
-            func_0073BEB3(33, 0);
+        if (!task->frame) {
+            LoadSoundEffect(18, 0);
+            LoadSoundEffect(18, 0);
+            LoadSoundEffect(27, 0);
+            LoadSoundEffect(33, 0);
         }
-        if (local_4i->f02 == 5) {
-            local_8a = (S_005AE54E_m8 *)(func_005BEBC0((int)func_005AE835) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f10 = func_00688985(0, D_00BCBB14);
-            local_8a->f14 = func_00688945(0, D_00BCBB14);
-            local_8a->f00 = local_4i->f02;
-            *(Block8 *)((char *)local_8a + 8) = *(Block8 *)((char *)local_4i + 8);
-            local_8a->f18 = local_4i->f18;
+        if (task->frame == 5) {
+            stroke = (SlashEffectTask *)&effectTasks[StartEffectTask((int)DrawCrossSlashStroke)];
+            stroke->animation = (int)GetSecondOfSet(0, crossSlashDrawings);
+            stroke->textureOrMatrix = (int)GetSpriteOfSet(0, crossSlashDrawings);
+            stroke->state = task->frame;
+            *(Block8 *)((char *)stroke + 8) = *(Block8 *)((char *)task + 8);
+            stroke->offsetOrSize = task->valueD;
         }
-        if (local_4i->f02 == 9) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 8)), 18);
+        if (task->frame == 9) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 8)), 18);
         }
-        if (local_4i->f02 == 15) {
-            local_8a = (S_005AE54E_m8 *)(func_005BEBC0((int)func_005AE835) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f10 = func_00688985(1, D_00BCBB14);
-            local_8a->f14 = func_00688945(1, D_00BCBB14);
-            local_8a->f00 = local_4i->f02;
-            *(Block8 *)((char *)local_8a + 8) = *(Block8 *)((char *)local_4i + 8);
-            local_8a->f18 = local_4i->f18;
+        if (task->frame == 15) {
+            stroke = (SlashEffectTask *)&effectTasks[StartEffectTask((int)DrawCrossSlashStroke)];
+            stroke->animation = (int)GetSecondOfSet(1, crossSlashDrawings);
+            stroke->textureOrMatrix = (int)GetSpriteOfSet(1, crossSlashDrawings);
+            stroke->state = task->frame;
+            *(Block8 *)((char *)stroke + 8) = *(Block8 *)((char *)task + 8);
+            stroke->offsetOrSize = task->valueD;
         }
-        if (local_4i->f02 == 19) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 8)), 18);
+        if (task->frame == 19) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 8)), 18);
         }
-        if (local_4i->f02 == 26) {
-            local_8a = (S_005AE54E_m8 *)(func_005BEBC0((int)func_005AE835) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f10 = func_00688985(2, D_00BCBB14);
-            local_8a->f14 = func_00688945(2, D_00BCBB14);
-            local_8a->f00 = local_4i->f02;
-            *(Block8 *)((char *)local_8a + 8) = *(Block8 *)((char *)local_4i + 8);
-            local_8a->f18 = local_4i->f18;
+        if (task->frame == 26) {
+            stroke = (SlashEffectTask *)&effectTasks[StartEffectTask((int)DrawCrossSlashStroke)];
+            stroke->animation = (int)GetSecondOfSet(2, crossSlashDrawings);
+            stroke->textureOrMatrix = (int)GetSpriteOfSet(2, crossSlashDrawings);
+            stroke->state = task->frame;
+            *(Block8 *)((char *)stroke + 8) = *(Block8 *)((char *)task + 8);
+            stroke->offsetOrSize = task->valueD;
         }
-        if (local_4i->f02 == 30) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 8)), 27);
+        if (task->frame == 30) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 8)), 27);
         }
-        if (local_4i->f02 == 37) {
-            func_005C00C8(local_4i->f04);
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 8)), 33);
-            local_4i->f00 = 0xffff;
-            func_0073BF7B(18, 15);
-            func_0073BF7B(18, 15);
-            func_0073BF7B(27, 15);
-            func_0073BF7B(33, 15);
+        if (task->frame == 37) {
+            ShowTargetHit(task->x);
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 8)), 33);
+            task->state = 0xffff;
+            UnloadSoundEffect(18, 15);
+            UnloadSoundEffect(18, 15);
+            UnloadSoundEffect(27, 15);
+            UnloadSoundEffect(33, 15);
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005AE835 ff7 func_005AE835 */
-void func_005AE835(void)
+/* WHAT IT DOES: Draws one stroke and leaves its echoes at the end.
+ * HOW: In its first 4 frames it shrinks from four times its size and gets brighter. Then it
+ *      stays until frame 37 of the whole effect, so all strokes end together. For 8 more frames
+ *      it is not drawn itself but starts an echo per frame.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the frame of the
+ *        effect in which it started.
+ * Exit: nothing. */
+/* @implements 0x005AE835 ff7 DrawCrossSlashStroke */
+void DrawCrossSlashStroke(void)
 {
-    int local_20k;
-    int local_1Cl;
-    u8 local_18g[4];
-    s16 local_14e;
-    S_005AE835_m10 *local_10c;
-    S_005AE835_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    int theAnimation;
+    int strokeTexture;
+    u8 colour[4];
+    s16 picture;
+    SlashEffectTask *echo;
+    SlashEffectTask *taskNow;
+    int myFrames;
+    int size;
 
-    local_Ch = (S_005AE835_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_20k = local_Ch->f10;
-    local_1Cl = local_Ch->f14;
-    func_00688985(0, D_00BCBB14);
-    local_14e = 0;
-    if (local_Ch->f02 < 4) {
-        local_18g[2] = local_Ch->f02 * 128 / 4;
-        local_18g[1] = local_18g[2];
-        local_18g[0] = local_18g[1];
-        local_18g[3] = 46;
-        local_4i = local_Ch->f02 * -0x3000 / 4 + 0x4000;
-        func_005D2AB4((P_009E5084 *)((int)local_Ch + 8), local_4i, local_Ch->f18);
-        D_00BCBB10 = func_005D1F6B((S_005D1F6B_8 *)(int)&local_20k, D_00BD27D8 + 112, 12, D_00BCBB10);
+    taskNow = (SlashEffectTask *)&effectTasks[currentEffectTask];
+    theAnimation = taskNow->animation;
+    strokeTexture = taskNow->textureOrMatrix;
+    GetSecondOfSet(0, crossSlashDrawings);
+    picture = 0;
+    if (taskNow->frame < 4) {
+        colour[2] = taskNow->frame * 128 / 4;
+        colour[1] = colour[2];
+        colour[0] = colour[1];
+        colour[3] = 46;
+        size = taskNow->frame * -0x3000 / 4 + 0x4000;
+        PlaceScaledBillboard((EffectScratchVector *)((int)taskNow + 8), size, taskNow->offsetOrSize);
+        crossSlashPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&theAnimation, battleOrderingTable + 112, 12, crossSlashPacketPointer);
     } else {
-        local_8g = local_Ch->f02 + local_Ch->f00;
-        if (local_8g < 37) {
-            local_18g[2] = 128;
-            local_18g[1] = local_18g[2];
-            local_18g[0] = local_18g[1];
-            local_18g[3] = 46;
-            local_4i = 0x1000;
-            func_005D2AB4((P_009E5084 *)((int)local_Ch + 8), local_4i, local_Ch->f18);
-            D_00BCBB10 = func_005D1F6B((S_005D1F6B_8 *)(int)&local_20k, D_00BD27D8 + 112, 12, D_00BCBB10);
+        myFrames = taskNow->frame + taskNow->state;
+        if (myFrames < 37) {
+            colour[2] = 128;
+            colour[1] = colour[2];
+            colour[0] = colour[1];
+            colour[3] = 46;
+            size = 0x1000;
+            PlaceScaledBillboard((EffectScratchVector *)((int)taskNow + 8), size, taskNow->offsetOrSize);
+            crossSlashPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&theAnimation, battleOrderingTable + 112, 12, crossSlashPacketPointer);
         } else {
-            local_8g -= 37;
-            if (local_8g < 8) {
-                if (!D_00DB2454) {
-                    local_10c = (S_005AE835_m10 *)(func_005BEBC0((int)func_005AEA46) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_10c->f02 = local_8g * 3 / 4;
-                    *(Block8 *)((char *)local_10c + 8) = *(Block8 *)((char *)local_Ch + 8);
-                    local_10c->f10 = local_Ch->f10;
-                    local_10c->f14 = local_Ch->f14;
-                    local_10c->f00 = local_8g;
-                    local_10c->f18 = local_Ch->f18;
+            myFrames -= 37;
+            if (myFrames < 8) {
+                if (!battlePaused) {
+                    echo = (SlashEffectTask *)&effectTasks[StartEffectTask((int)DrawCrossSlashEcho)];
+                    echo->frame = myFrames * 3 / 4;
+                    *(Block8 *)((char *)echo + 8) = *(Block8 *)((char *)taskNow + 8);
+                    echo->animation = taskNow->animation;
+                    echo->textureOrMatrix = taskNow->textureOrMatrix;
+                    echo->state = myFrames;
+                    echo->offsetOrSize = taskNow->offsetOrSize;
                 }
             } else {
-                local_Ch->f00 = 0xffff;
+                taskNow->state = 0xffff;
                 return;
             }
         }
     }
-    if (!D_00DB2454) {
-        local_Ch->f02++;
+    if (!battlePaused) {
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x005AEA46 ff7 func_005AEA46 */
-void func_005AEA46(void)
+/* WHAT IT DOES: Draws one echo of a stroke.
+ * HOW: The later it started, the larger it is, up to seven times the stroke, and the further it
+ *      is turned. It faces the camera and gets dark in 8 frames, of which a later echo has
+ *      skipped some.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the number of
+ *        the echo.
+ * Exit: nothing. */
+/* @implements 0x005AEA46 ff7 DrawCrossSlashEcho */
+void DrawCrossSlashEcho(void)
 {
-    s16 local_4Cm[2];
-    s16 local_48g;
-    int local_44h;
-    int local_40g;
-    u8 local_3Cg[4];
-    s16 local_38d;
-    int local_34c[8];
-    S_005AEA46_m14 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 angleZ;
+    int echoAnimation;
+    int myTexture;
+    u8 colour[4];
+    s16 picture;
+    int matrixKept[8];
+    SlashEffectTask *echo;
+    int curScaleX;
+    int myScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_14p = (S_005AEA46_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_44h = local_14p->f10;
-    local_40g = local_14p->f14;
-    func_00688985(0, D_00BCBB14);
-    local_38d = 0;
-    local_3Cg[2] = local_14p->f02 * -128 / 8 + 128;
-    local_3Cg[1] = local_3Cg[2];
-    local_3Cg[0] = local_3Cg[1];
-    local_3Cg[3] = 46;
-    local_8h = local_14p->f00 * 0x6fff / 8 + 0x1000;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    local_4Cm[1] = 0;
-    local_4Cm[0] = local_4Cm[1];
-    local_48g = local_14p->f00 * 256;
-    func_00662598((P_009E5084 *)(int)local_4Cm, (S_005D2B8F_C *)(int)local_34c);
-    func_00662E50((S_005D2B8F_C *)(int)local_34c, (P_00A97BB4 *)(int)&local_10a);
-    func_005D2A15((P_009E5084 *)((int)local_14p + 8), local_14p->f18, (S_005D2B8F_C *)(int)local_34c);
-    func_00663133((S_00663133_8 *)(int)local_34c);
-    func_006631C7((S_00660E0B_8 *)(int)local_34c);
-    D_00BCBB10 = func_005D1F6B((S_005D1F6B_8 *)(int)&local_44h, D_00BD27D8 + 112, 12, D_00BCBB10);
-    if (!D_00DB2454) {
-        local_14p->f02++;
-        if (local_14p->f02 >= 8) {
-            local_14p->f00 = 0xffff;
+    echo = (SlashEffectTask *)&effectTasks[currentEffectTask];
+    echoAnimation = echo->animation;
+    myTexture = echo->textureOrMatrix;
+    GetSecondOfSet(0, crossSlashDrawings);
+    picture = 0;
+    colour[2] = echo->frame * -128 / 8 + 128;
+    colour[1] = colour[2];
+    colour[0] = colour[1];
+    colour[3] = 46;
+    scaleZ = echo->state * 0x6fff / 8 + 0x1000;
+    myScaleY = scaleZ;
+    curScaleX = myScaleY;
+    theTurn[1] = 0;
+    theTurn[0] = theTurn[1];
+    angleZ = echo->state * 256;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)matrixKept);
+    PsxScaleMatrix((PsxMatrix *)matrixKept, (ScaleWork *)&curScaleX);
+    PlaceBillboard((EffectScratchVector *)((int)echo + 8), echo->offsetOrSize, (PsxMatrix *)matrixKept);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixKept);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixKept);
+    crossSlashPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&echoAnimation, battleOrderingTable + 112, 12, crossSlashPacketPointer);
+    if (!battlePaused) {
+        echo->frame++;
+        if (echo->frame >= 8) {
+            echo->state = 0xffff;
         }
     }
 }

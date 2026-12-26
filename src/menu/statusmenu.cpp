@@ -1,673 +1,778 @@
 #include "game.h"
 
-/* @draft 0x006F9920 ff7 func_006F9920 */
-void func_006F9920(void)
+/* WHAT IT DOES: Prepares the status screen.
+ * HOW: Starts at the first page with the member the menu shows, and chooses the window, the
+ *      widths of the command window and its height for the screen size.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F9920 ff7 StartStatusScreen */
+void StartStatusScreen(void)
 {
-    D_00DBBA70 = 0;
-    D_00DBBA60 = D_00DB2870;
-    if (D_00DB28F4 != 1) {
-        D_00DBBA64 = (P_00DC5CF8 *)D_00912018;
-        D_00DBBA68 = (s16 *)D_00912028;
-        D_00DBBA6C = (P_00DBBA6C *)D_00912038;
+    statusPage = 0;
+    statusMember = menuMember;
+    if (isLowResolution != 1) {
+        statusWindow = (MenuRects *)statusWindowRect;
+        commandWidthTable = (s16 *)statusCommandWidths;
+        commandHeightRect = (CommandHeightRect *)statusCommandRect;
     } else {
-        D_00DBBA64 = (P_00DC5CF8 *)D_00912020;
-        D_00DBBA68 = (s16 *)D_00912030;
-        D_00DBBA6C = (P_00DBBA6C *)D_00912050;
+        statusWindow = (MenuRects *)statusWindowRectLow;
+        commandWidthTable = (s16 *)statusCommandWidthsLow;
+        commandHeightRect = (CommandHeightRect *)statusCommandRectLow;
     }
 }
 
-/* @draft 0x006F9980 ff7 func_006F9980 */
-void func_006F9980(void)
+/* WHAT IT DOES: Draws portrait, name, level, HP and MP of the member on the status screen, 640
+ *      by 480 screen.
+ * HOW: Calls the routines all menu screens use.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F9980 ff7 DrawStatusMember */
+void DrawStatusMember(void)
 {
-    func_006BC462(103, 18, D_00DBBA60, 0x3dcccccd);
-    func_006DCE1B(13, 9, D_00DBBA60, 0x3dcccccd);
+    DrawMemberSummary(103, 18, statusMember, 0x3dcccccd);
+    DrawPartyPortrait(13, 9, statusMember, 0x3dcccccd);
 }
 
-/* @draft 0x006F99B4 ff7 func_006F99B4 */
-void func_006F99B4(void)
+/* WHAT IT DOES: Draws portrait, name, level, HP and MP of the member on the status screen, 320
+ *      by 240 screen.
+ * HOW: Calls the routines all menu screens use.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F99B4 ff7 DrawStatusMemberLow */
+void DrawStatusMemberLow(void)
 {
-    func_006BC888(52, 9, D_00DBBA60, 0x3dcccccd);
-    func_006E308E(7, 5, D_00DBBA60, 0x3dcccccd);
+    DrawMemberSummaryLow(52, 9, statusMember, 0x3dcccccd);
+    DrawPartyPortraitLow(7, 5, statusMember, 0x3dcccccd);
 }
 
-/* @draft 0x006F99E8 ff7 func_006F99E8 */
-void func_006F99E8(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Looks through the status changes of an attack or those a member cannot get, and
+ *      does nothing with them. Nobody calls it.
+ * HOW: Tests the bit of each of the 27 status changes, leaving out number 19. Nothing is drawn.
+ * Entry: x and y, which are not used; 0 for the statuses of the attack, 1 for those that are
+ *        kept off.
+ * Exit: nothing. */
+/* @implements 0x006F99E8 ff7 TestMemberStatuses */
+void TestMemberStatuses(int x, int y, int kind)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    S_006EBCC3_10 *local_4i;
+    int bit;
+    int status;
+    int isSet;
+    int notUsed;
+    GameText *text;
 
-    local_10d = 0;
-    for (local_8f = local_10d; local_10d < 27; local_10d++) {
-        if (local_10d == 19) {
+    status = 0;
+    for (notUsed = status; status < 27; status++) {
+        if (status == 19) {
             continue;
         }
-        local_14i = local_10d;
-        local_4i = func_004195AC(8, 11, 8);
-        switch (arg2) {
+        bit = status;
+        text = GetKernelText(8, 11, 8);
+        switch (kind) {
         case 0:
-            local_Cf = D_00DABA81[D_00DBBA60].f43 & 1 << local_14i;
+            isSet = memberStats[statusMember].attackStatuses & 1 << bit;
             break;
         case 1:
-            local_Cf = D_00DABA81[D_00DBBA60].f47 & 1 << local_14i;
+            isSet = memberStats[statusMember].resistedStatuses & 1 << bit;
         }
     }
 }
 
-/* @draft 0x006F9A8C ff7 func_006F9A8C */
-void func_006F9A8C(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws one letter for each element, white when the member has it and grey when
+ *      not. Nobody calls it.
+ * HOW: Goes through nine elements; from the seventh on they stand a line lower. Works for both
+ *      screen sizes.
+ * Entry: x, y; 0 for the elements of the attack, 1 halved, 2 without effect, 3 absorbed.
+ * Exit: nothing. */
+/* @implements 0x006F9A8C ff7 DrawElementLetters */
+void DrawElementLetters(int x, int y, int kind)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    S_006EBCC3_10 *local_8g;
-    int local_4i;
+    int bit;
+    int notUsedColumn;
+    int element;
+    int hasElement;
+    int notUsedStart;
+    GameText *thisElementLetters;
+    int notUsedHeld;
 
-    local_4i = 0;
-    local_18f = 0;
-    local_14d = 0;
-    for (local_Ch = local_14d; local_14d < 9; local_14d++) {
-        local_1Ck = local_14d;
-        local_8g = func_004195AC(8, 11, 8);
-        switch (arg2) {
+    notUsedHeld = 0;
+    notUsedColumn = 0;
+    element = 0;
+    for (notUsedStart = element; element < 9; element++) {
+        bit = element;
+        thisElementLetters = GetKernelText(8, 11, 8);
+        switch (kind) {
         case 0:
-            local_10c = D_00DABA81[D_00DBBA60].f3B & 1 << local_1Ck;
+            hasElement = memberStats[statusMember].attackElements & 1 << bit;
             break;
         case 1:
-            local_10c = D_00DABA81[D_00DBBA60].f3D & 1 << local_1Ck;
+            hasElement = memberStats[statusMember].halvedElements & 1 << bit;
             break;
         case 2:
-            local_10c = D_00DABA81[D_00DBBA60].f3F & 1 << local_1Ck;
+            hasElement = memberStats[statusMember].nullifiedElements & 1 << bit;
             break;
         case 3:
-            local_10c = D_00DABA81[D_00DBBA60].f41 & 1 << local_1Ck;
+            hasElement = memberStats[statusMember].absorbedElements & 1 << bit;
         }
-        if (D_00DB28F4 != 1) {
-            if (local_14d == 6) {
-                local_18f = 0;
-                arg1 += 30;
+        if (isLowResolution != 1) {
+            if (element == 6) {
+                notUsedColumn = 0;
+                y += 30;
             }
-            func_006EB80E(arg0 + local_14d * 23 + 177, arg1 + arg2 * 34, local_10c ? 7 : 0, local_8g[local_14d].f01 * 256 | local_8g[local_14d].f00, 0x3dcccccd);
+            DrawMenuLetter(x + element * 23 + 177, y + kind * 34, hasElement ? 7 : 0, thisElementLetters[element].nextLetter * 256 | thisElementLetters[element].letter, 0x3dcccccd);
         } else {
-            if (local_14d == 6) {
-                local_18f = 0;
-                arg1 += 15;
+            if (element == 6) {
+                notUsedColumn = 0;
+                y += 15;
             }
-            func_006EB80E(arg0 + local_14d * 12 + 89, arg1 + arg2 * 17, local_10c ? 7 : 0, local_8g[local_14d].f01 * 256 | local_8g[local_14d].f00, 0x3dcccccd);
+            DrawMenuLetter(x + element * 12 + 89, y + kind * 17, hasElement ? 7 : 0, thisElementLetters[element].nextLetter * 256 | thisElementLetters[element].letter, 0x3dcccccd);
         }
     }
 }
 
-/* @draft 0x006F9C7D ff7 func_006F9C7D */
-void func_006F9C7D(int arg0)
+/* WHAT IT DOES: Draws the status screen and handles its input, for one frame.
+ * HOW: Page 0 has the values, commands and equipment, page 1 the elements, page 2 the status
+ *      changes. The confirm button goes on to the next page, the cancel button back to the main
+ *      menu, and the page buttons change to the next member of the party. Input counts only
+ *      while the title is not moving.
+ * Entry: frame counter, for the colours of a full limit gauge.
+ * Exit: nothing. */
+/* @implements 0x006F9C7D ff7 UpdateStatusScreen */
+void UpdateStatusScreen(int frame)
 {
-    int local_4i;
+    int recordNumber;
 
-    local_4i = D_0090AFE8[D_00DB1818[D_00DBBA60]];
-    if (D_00DB28F4 != 1) {
-        func_006BFA66(D_00DB27F8);
-        func_006F9980();
-        switch (D_00DBBA70) {
+    recordNumber = characterRecordNumbers[partyMembers[statusMember]];
+    if (isLowResolution != 1) {
+        DrawMenuTitle(menuTitleNumber);
+        DrawStatusMember();
+        switch (statusPage) {
         case 0:
-            func_006FBBBB(297, 137);
-            func_006FA7D2(283, 313);
-            func_006FAEF4(60, 120);
-            func_006FB6AC(arg0);
+            DrawStatusCommands(297, 137);
+            DrawStatusEquipment(283, 313);
+            DrawStatusValues(60, 120);
+            DrawStatusGauges(frame);
             break;
         case 1:
         case 2:
-            func_006F9FB1(63, 154);
-            func_006FB6AC(arg0);
+            DrawStatusProperties(63, 154);
+            DrawStatusGauges(frame);
         }
-        func_006DDEE0(D_00DBBA64, 0.2f);
+        DrawMenuWindow(statusWindow, 0.2f);
     } else {
-        func_006BFEC7(D_00DB27F8);
-        func_006F99B4();
-        switch (D_00DBBA70) {
+        DrawMenuTitleLow(menuTitleNumber);
+        DrawStatusMemberLow();
+        switch (statusPage) {
         case 0:
-            func_006FBCF6(149, 69);
-            func_006FAB66(142, 157);
-            func_006FB2E2(30, 60);
-            func_006FB93A(arg0);
+            DrawStatusCommandsLow(149, 69);
+            DrawStatusEquipmentLow(142, 157);
+            DrawStatusValuesLow(30, 60);
+            DrawStatusGaugesLow(frame);
             break;
         case 1:
         case 2:
-            func_006FA3C7(32, 77);
-            func_006FB93A(arg0);
+            DrawStatusPropertiesLow(32, 77);
+            DrawStatusGaugesLow(frame);
         }
-        func_006E3FDD(D_00DBBA64, 0.2f);
+        DrawMenuWindowLow(statusWindow, 0.2f);
     }
-    if (!func_006BF9C8()) {
-        switch (D_00DBBA70) {
+    if (!GetMenuTransition()) {
+        switch (statusPage) {
         case 0:
-            if (func_0041AAE4(32)) {
-                func_0073B9CA(1);
-                D_00DBBA70 = 1;
+            if (AreButtonsPressed(32)) {
+                PlaySoundEffect(1);
+                statusPage = 1;
             } else {
-                if (func_0041AAE4(64)) {
-                    func_0073B9CA(4);
-                    func_006BF9D2(5, 0);
-                    func_006BCCAE(0);
+                if (AreButtonsPressed(64)) {
+                    PlaySoundEffect(4);
+                    StartMenuTransition(5, 0);
+                    SetMenuScreen(0);
                 }
             }
             break;
         case 1:
-            if (func_0041AAE4(32)) {
-                func_0073B9CA(1);
-                D_00DBBA70 = 2;
+            if (AreButtonsPressed(32)) {
+                PlaySoundEffect(1);
+                statusPage = 2;
             } else {
-                if (func_0041AAE4(64)) {
-                    func_0073B9CA(4);
-                    func_006BF9D2(5, 0);
-                    func_006BCCAE(0);
+                if (AreButtonsPressed(64)) {
+                    PlaySoundEffect(4);
+                    StartMenuTransition(5, 0);
+                    SetMenuScreen(0);
                 }
             }
             break;
         case 2:
-            if (func_0041AAE4(32)) {
-                func_0073B9CA(1);
-                D_00DBBA70 = 0;
+            if (AreButtonsPressed(32)) {
+                PlaySoundEffect(1);
+                statusPage = 0;
             } else {
-                if (func_0041AAE4(64)) {
-                    func_0073B9CA(4);
-                    func_006BF9D2(5, 0);
-                    func_006BCCAE(0);
+                if (AreButtonsPressed(64)) {
+                    PlaySoundEffect(4);
+                    StartMenuTransition(5, 0);
+                    SetMenuScreen(0);
                 }
             }
         }
-        if (func_006EB5B1(4)) {
-            func_0073B9CA(1);
+        if (IsMenuButtonRepeated(4)) {
+            PlaySoundEffect(1);
             do {
-                D_00DBBA60--;
-                if (D_00DBBA60 < 0) {
-                    D_00DBBA60 = 2;
+                statusMember--;
+                if (statusMember < 0) {
+                    statusMember = 2;
                 }
-            } while (D_00DB1818[D_00DBBA60] == 255);
+            } while (partyMembers[statusMember] == 255);
         } else {
-            if (func_006EB5B1(8)) {
-                func_0073B9CA(1);
+            if (IsMenuButtonRepeated(8)) {
+                PlaySoundEffect(1);
                 do {
-                    D_00DBBA60++;
-                    if (D_00DBBA60 > 2) {
-                        D_00DBBA60 = 0;
+                    statusMember++;
+                    if (statusMember > 2) {
+                        statusMember = 0;
                     }
-                } while (D_00DB1818[D_00DBBA60] == 255);
+                } while (partyMembers[statusMember] == 255);
             }
         }
     }
 }
 
-/* @draft 0x006F9FB1 ff7 func_006F9FB1 */
-void func_006F9FB1(int arg0, int arg1)
+/* WHAT IT DOES: Draws the page with the elements or the one with the status changes, on the 640
+ *      by 480 screen.
+ * HOW: Page 1 has four lines of the nine elements: attack, halved, without effect, absorbed.
+ *      Page 2 has two lines of 27 status changes, without number 19: those of the attack and
+ *      those that are kept off. What the member has is white, the rest grey. A line that gets
+ *      too long goes on below.
+ * Entry: x, y.
+ * Exit: nothing. */
+/* @implements 0x006F9FB1 ff7 DrawStatusProperties */
+void DrawStatusProperties(int x, int y)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int bit;
+    int group;
+    int hasProperty;
+    int width;
+    int propertyHeld;
+    int line;
+    int textXValue;
 
-    switch (D_00DBBA70) {
+    switch (statusPage) {
     case 1:
-        func_006EBCC3(arg0 - 27, arg1 - 34, D_00911E80, 5, 0x3dcccccd);
-        func_006EBCC3(arg0, arg1, D_00911E9E, 5, 0x3dcccccd);
-        func_006EBCC3(arg0, arg1 + 73, D_00911EBC, 5, 0x3dcccccd);
-        func_006EBCC3(arg0, arg1 + 146, D_00911ECB, 5, 0x3dcccccd);
-        func_006EBCC3(arg0, arg1 + 219, D_00911EDA, 5, 0x3dcccccd);
-        for (local_18f = 0; local_18f < 4; local_18f++) {
-            local_4i = arg0 + 75;
-            local_Ch = 0;
-            for (local_8g = local_Ch; local_Ch < 9; local_Ch++) {
-                local_1Ck = 1 << local_Ch;
-                switch (local_18f) {
+        DrawMenuText(x - 27, y - 34, statusScreenWords, 5, 0x3dcccccd);
+        DrawMenuText(x, y, statusAttackLabel, 5, 0x3dcccccd);
+        DrawMenuText(x, y + 73, statusHalveLabel, 5, 0x3dcccccd);
+        DrawMenuText(x, y + 146, statusInvalidLabel, 5, 0x3dcccccd);
+        DrawMenuText(x, y + 219, statusAbsorbLabel, 5, 0x3dcccccd);
+        for (group = 0; group < 4; group++) {
+            textXValue = x + 75;
+            propertyHeld = 0;
+            for (line = propertyHeld; propertyHeld < 9; propertyHeld++) {
+                bit = 1 << propertyHeld;
+                switch (group) {
                 case 0:
-                    local_14d = D_00DABA81[D_00DBBA60].f3B & local_1Ck;
+                    hasProperty = memberStats[statusMember].attackElements & bit;
                     break;
                 case 1:
-                    local_14d = D_00DABA81[D_00DBBA60].f3D & local_1Ck;
+                    hasProperty = memberStats[statusMember].halvedElements & bit;
                     break;
                 case 2:
-                    local_14d = D_00DABA81[D_00DBBA60].f3F & local_1Ck;
+                    hasProperty = memberStats[statusMember].nullifiedElements & bit;
                     break;
                 case 3:
-                    local_14d = D_00DABA81[D_00DBBA60].f41 & local_1Ck;
+                    hasProperty = memberStats[statusMember].absorbedElements & bit;
                 }
-                local_10c = func_006EB662((char *)(local_Ch * 10 + (int)D_00911C00));
-                if (local_10c + local_4i > 583) {
-                    local_8g++;
-                    local_4i = arg0 + 75;
+                width = GetTextWidth((char *)(propertyHeld * 10 + (int)elementNames));
+                if (width + textXValue > 583) {
+                    line++;
+                    textXValue = x + 75;
                 }
-                func_006EBCC3(local_4i, arg1 + local_18f * 72 + local_8g * 30, (char *)(local_Ch * 10 + (int)D_00911C00), local_14d ? 7 : 0, 0x3dced917);
-                local_10c = func_006EB662((char *)(local_Ch * 10 + (int)D_00911C00));
-                local_4i = local_4i + local_10c + 17;
+                DrawMenuText(textXValue, y + group * 72 + line * 30, (char *)(propertyHeld * 10 + (int)elementNames), hasProperty ? 7 : 0, 0x3dced917);
+                width = GetTextWidth((char *)(propertyHeld * 10 + (int)elementNames));
+                textXValue = textXValue + width + 17;
             }
         }
         break;
     case 2:
-        arg0 -= 27;
-        arg1 -= 4;
-        func_006EBCC3(arg0 - 23, arg1 - 30, D_00911E8F, 5, 0x3dced917);
-        func_006EBCC3(arg0 - 17, arg1, D_00911E9E, 5, 0x3dced917);
-        func_006EBCC3(arg0 - 17, arg1 + 154, D_00911EAD, 5, 0x3dced917);
-        for (local_18f = 0; local_18f < 2; local_18f++) {
-            local_4i = arg0 + 58;
-            local_Ch = 0;
-            for (local_8g = local_Ch; local_Ch < 27; local_Ch++) {
-                if (local_Ch == 19) {
+        x -= 27;
+        y -= 4;
+        DrawMenuText(x - 23, y - 30, statusEffectHeading, 5, 0x3dced917);
+        DrawMenuText(x - 17, y, statusAttackLabel, 5, 0x3dced917);
+        DrawMenuText(x - 17, y + 154, statusDefendLabel, 5, 0x3dced917);
+        for (group = 0; group < 2; group++) {
+            textXValue = x + 58;
+            propertyHeld = 0;
+            for (line = propertyHeld; propertyHeld < 27; propertyHeld++) {
+                if (propertyHeld == 19) {
                     continue;
                 }
-                local_1Ck = 1 << local_Ch;
-                switch (local_18f) {
+                bit = 1 << propertyHeld;
+                switch (group) {
                 case 0:
-                    local_14d = D_00DABA81[D_00DBBA60].f43 & local_1Ck;
+                    hasProperty = memberStats[statusMember].attackStatuses & bit;
                     break;
                 case 1:
-                    local_14d = D_00DABA81[D_00DBBA60].f47 & local_1Ck;
+                    hasProperty = memberStats[statusMember].resistedStatuses & bit;
                 }
-                local_10c = func_006EB662((char *)(local_Ch * 20 + (int)D_00911C60));
-                if (local_10c + local_4i > 583) {
-                    local_8g++;
-                    local_4i = arg0 + 58;
+                width = GetTextWidth((char *)(propertyHeld * 20 + (int)statusNames));
+                if (width + textXValue > 583) {
+                    line++;
+                    textXValue = x + 58;
                 }
-                func_006EBCC3(local_4i, arg1 + local_18f * 154 + local_8g * 30, (char *)(local_Ch * 20 + (int)D_00911C60), local_14d ? 7 : 0, 0x3dcccccd);
-                local_10c = func_006EB662((char *)(local_Ch * 20 + (int)D_00911C60));
-                local_4i = local_4i + local_10c + 10;
+                DrawMenuText(textXValue, y + group * 154 + line * 30, (char *)(propertyHeld * 20 + (int)statusNames), hasProperty ? 7 : 0, 0x3dcccccd);
+                width = GetTextWidth((char *)(propertyHeld * 20 + (int)statusNames));
+                textXValue = textXValue + width + 10;
             }
         }
     }
 }
 
-/* @draft 0x006FA3C7 ff7 func_006FA3C7 */
-void func_006FA3C7(int arg0, int arg1)
+/* WHAT IT DOES: Draws the page with the elements or the one with the status changes, on the 320
+ *      by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: x, y.
+ * Exit: nothing. */
+/* @implements 0x006FA3C7 ff7 DrawStatusPropertiesLow */
+void DrawStatusPropertiesLow(int x, int y)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int bit;
+    int group;
+    int hasProperty;
+    int width;
+    int propertyHeld;
+    int line;
+    int textXValue;
 
-    switch (D_00DBBA70) {
+    switch (statusPage) {
     case 1:
-        func_006F0CEA(arg0 - 14, arg1 - 17, D_00911E80, 5, 0x3dcccccd);
-        func_006F0CEA(arg0, arg1, D_00911E9E, 5, 0x3dcccccd);
-        func_006F0CEA(arg0, arg1 + 37, D_00911EBC, 5, 0x3dcccccd);
-        func_006F0CEA(arg0, arg1 + 74, D_00911ECB, 5, 0x3dcccccd);
-        func_006F0CEA(arg0, arg1 + 111, D_00911EDA, 5, 0x3dcccccd);
-        for (local_18f = 0; local_18f < 4; local_18f++) {
-            local_4i = arg0 + 38;
-            local_Ch = 0;
-            for (local_8g = local_Ch; local_Ch < 9; local_Ch++) {
-                local_1Ck = 1 << local_Ch;
-                switch (local_18f) {
+        DrawMenuTextLow(x - 14, y - 17, statusScreenWords, 5, 0x3dcccccd);
+        DrawMenuTextLow(x, y, statusAttackLabel, 5, 0x3dcccccd);
+        DrawMenuTextLow(x, y + 37, statusHalveLabel, 5, 0x3dcccccd);
+        DrawMenuTextLow(x, y + 74, statusInvalidLabel, 5, 0x3dcccccd);
+        DrawMenuTextLow(x, y + 111, statusAbsorbLabel, 5, 0x3dcccccd);
+        for (group = 0; group < 4; group++) {
+            textXValue = x + 38;
+            propertyHeld = 0;
+            for (line = propertyHeld; propertyHeld < 9; propertyHeld++) {
+                bit = 1 << propertyHeld;
+                switch (group) {
                 case 0:
-                    local_14d = D_00DABA81[D_00DBBA60].f3B & local_1Ck;
+                    hasProperty = memberStats[statusMember].attackElements & bit;
                     break;
                 case 1:
-                    local_14d = D_00DABA81[D_00DBBA60].f3D & local_1Ck;
+                    hasProperty = memberStats[statusMember].halvedElements & bit;
                     break;
                 case 2:
-                    local_14d = D_00DABA81[D_00DBBA60].f3F & local_1Ck;
+                    hasProperty = memberStats[statusMember].nullifiedElements & bit;
                     break;
                 case 3:
-                    local_14d = D_00DABA81[D_00DBBA60].f41 & local_1Ck;
+                    hasProperty = memberStats[statusMember].absorbedElements & bit;
                 }
-                local_10c = func_006F0718((char *)(local_Ch * 10 + (int)D_00911C00));
-                if (local_10c + local_4i > 292) {
-                    local_8g++;
-                    local_4i = arg0 + 38;
+                width = GetTextWidthLow((char *)(propertyHeld * 10 + (int)elementNames));
+                if (width + textXValue > 292) {
+                    line++;
+                    textXValue = x + 38;
                 }
-                func_006F0CEA(local_4i, arg1 + local_18f * 36 + local_8g * 15, (char *)(local_Ch * 10 + (int)D_00911C00), local_14d ? 7 : 0, 0x3dced917);
-                local_10c = func_006F0718((char *)(local_Ch * 10 + (int)D_00911C00));
-                local_4i = local_4i + local_10c + 9;
+                DrawMenuTextLow(textXValue, y + group * 36 + line * 15, (char *)(propertyHeld * 10 + (int)elementNames), hasProperty ? 7 : 0, 0x3dced917);
+                width = GetTextWidthLow((char *)(propertyHeld * 10 + (int)elementNames));
+                textXValue = textXValue + width + 9;
             }
         }
         break;
     case 2:
-        arg0 -= 14;
-        arg1 -= 2;
-        func_006F0CEA(arg0 - 12, arg1 - 15, D_00911E8F, 5, 0x3dced917);
-        func_006F0CEA(arg0 - 9, arg1, D_00911E9E, 5, 0x3dced917);
-        func_006F0CEA(arg0 - 9, arg1 + 77, D_00911EAD, 5, 0x3dced917);
-        for (local_18f = 0; local_18f < 2; local_18f++) {
-            local_4i = arg0 + 29;
-            local_Ch = 0;
-            for (local_8g = local_Ch; local_Ch < 27; local_Ch++) {
-                if (local_Ch == 19) {
+        x -= 14;
+        y -= 2;
+        DrawMenuTextLow(x - 12, y - 15, statusEffectHeading, 5, 0x3dced917);
+        DrawMenuTextLow(x - 9, y, statusAttackLabel, 5, 0x3dced917);
+        DrawMenuTextLow(x - 9, y + 77, statusDefendLabel, 5, 0x3dced917);
+        for (group = 0; group < 2; group++) {
+            textXValue = x + 29;
+            propertyHeld = 0;
+            for (line = propertyHeld; propertyHeld < 27; propertyHeld++) {
+                if (propertyHeld == 19) {
                     continue;
                 }
-                local_1Ck = 1 << local_Ch;
-                switch (local_18f) {
+                bit = 1 << propertyHeld;
+                switch (group) {
                 case 0:
-                    local_14d = D_00DABA81[D_00DBBA60].f43 & local_1Ck;
+                    hasProperty = memberStats[statusMember].attackStatuses & bit;
                     break;
                 case 1:
-                    local_14d = D_00DABA81[D_00DBBA60].f47 & local_1Ck;
+                    hasProperty = memberStats[statusMember].resistedStatuses & bit;
                 }
-                local_10c = func_006F0718((char *)(local_Ch * 20 + (int)D_00911C60));
-                if (local_10c + local_4i > 292) {
-                    local_8g++;
-                    local_4i = arg0 + 29;
+                width = GetTextWidthLow((char *)(propertyHeld * 20 + (int)statusNames));
+                if (width + textXValue > 292) {
+                    line++;
+                    textXValue = x + 29;
                 }
-                func_006F0CEA(local_4i, arg1 + local_18f * 77 + local_8g * 15, (char *)(local_Ch * 20 + (int)D_00911C60), local_14d ? 7 : 0, 0x3dcccccd);
-                local_10c = func_006F0718((char *)(local_Ch * 20 + (int)D_00911C60));
-                local_4i = local_4i + local_10c + 5;
+                DrawMenuTextLow(textXValue, y + group * 77 + line * 15, (char *)(propertyHeld * 20 + (int)statusNames), hasProperty ? 7 : 0, 0x3dcccccd);
+                width = GetTextWidthLow((char *)(propertyHeld * 20 + (int)statusNames));
+                textXValue = textXValue + width + 5;
             }
         }
     }
 }
 
-/* @draft 0x006FA7D2 ff7 func_006FA7D2 */
-void func_006FA7D2(int arg0, int arg1)
+/* WHAT IT DOES: Draws weapon, armour and accessory of the member with their materia, on the 640
+ *      by 480 screen.
+ * HOW: Draws the names behind their headings, then the slots of weapon and armour. No accessory
+ *      is 255.
+ * Entry: x, y.
+ * Exit: nothing. */
+/* @implements 0x006FA7D2 ff7 DrawStatusEquipment */
+void DrawStatusEquipment(int x, int y)
 {
-    int local_8a;
-    S_006FA7D2_m4 *local_4i;
+    int theRecordNumber;
+    SavedCharacter *characters;
 
-    local_8a = D_0090AFE8[D_00DB1818[D_00DBBA60]];
-    local_4i = (S_006FA7D2_m4 *)&D_00DB1374[0].f00;
-    func_006EBCC3(arg0 + 93, arg1, (char *)func_006BCCDB(local_4i[local_8a].f1C + 128), 7, 0x3dcccccd);
-    func_006EBCC3(arg0 + 93, arg1 + 64, (char *)func_006BCCDB(local_4i[local_8a].f1D + 256), 7, 0x3dcccccd);
-    if (local_4i[local_8a].f1E != 255) {
-        func_006EBCC3(arg0 + 93, arg1 + 128, (char *)func_006BCCDB(local_4i[local_8a].f1E + 288), 7, 0x3dcccccd);
+    theRecordNumber = characterRecordNumbers[partyMembers[statusMember]];
+    characters = (SavedCharacter *)&characterRecords[0].character;
+    DrawMenuText(x + 93, y, (char *)GetItemName(characters[theRecordNumber].weapon + 128), 7, 0x3dcccccd);
+    DrawMenuText(x + 93, y + 64, (char *)GetItemName(characters[theRecordNumber].armor + 256), 7, 0x3dcccccd);
+    if (characters[theRecordNumber].accessory != 255) {
+        DrawMenuText(x + 93, y + 128, (char *)GetItemName(characters[theRecordNumber].accessory + 288), 7, 0x3dcccccd);
     }
-    func_006EBCC3(arg0 + 26, arg1, D_00911FD9, 5, 0x3dcccccd);
-    func_006EBCC3(arg0 + 26, arg1 + 64, D_00911FE8, 5, 0x3dcccccd);
-    func_006EBCC3(arg0 + 26, arg1 + 128, D_00911FF7, 5, 0x3dcccccd);
-    func_006FA9BB(arg0 + 77, arg1 + 32, (u8 *)(local_4i[local_8a].f1C * 44 + (int)&D_00DAFD18[0].f1C), (int *)((int)local_4i + local_8a * 132 + 64));
-    func_006FA9BB(arg0 + 77, arg1 + 96, (u8 *)(local_4i[local_8a].f1D * 36 + (int)&D_00DAE2CA[0].f07), (int *)((int)local_4i + local_8a * 132 + 96));
+    DrawMenuText(x + 26, y, statusWeaponLabel, 5, 0x3dcccccd);
+    DrawMenuText(x + 26, y + 64, statusArmourLabel, 5, 0x3dcccccd);
+    DrawMenuText(x + 26, y + 128, statusAccessoryLabel, 5, 0x3dcccccd);
+    DrawStatusMateriaSlots(x + 77, y + 32, (u8 *)(characters[theRecordNumber].weapon * 44 + (int)&weaponTable[0].materiaSlots), (int *)((int)characters + theRecordNumber * 132 + 64));
+    DrawStatusMateriaSlots(x + 77, y + 96, (u8 *)(characters[theRecordNumber].armor * 36 + (int)&armorTable[0].materiaSlots), (int *)((int)characters + theRecordNumber * 132 + 96));
 }
 
-/* @draft 0x006FA9BB ff7 func_006FA9BB */
-void func_006FA9BB(int arg0, int arg1, u8 *arg2, int *arg3)
+/* WHAT IT DOES: Draws the materia slots of a weapon or an armour with the materia in them, on
+ *      the 640 by 480 screen.
+ * HOW: Draws the stone in its colour, a ring for each slot that exists, another one from kind 5
+ *      on, then the link in front of the slots of kind 3 and 7, and the dark frame.
+ * Entry: x, y, the kinds of the eight slots, the eight pieces of materia.
+ * Exit: nothing. */
+/* @implements 0x006FA9BB ff7 DrawStatusMateriaSlots */
+void DrawStatusMateriaSlots(int x, int y, u8 *slots, int *pieces)
 {
-    int local_10i;
-    s16 local_Cd[2];
-    s16 local_8e[2];
-    int local_4i;
+    int i;
+    s16 place[2];
+    s16 frameSize[2];
+    int curMateriaColour;
 
-    for (local_10i = 0; local_10i < 8; local_10i++) {
-        if (arg2[local_10i]) {
-            if ((arg3[local_10i] & 0xff) != 255) {
-                local_4i = func_006C1EB3(arg3[local_10i] & 0xff);
-                func_006EDDBB(arg0 + local_10i * 28, arg1, 128, 32, 16, 16, local_4i, 1, 0, 0x3dcccccd);
+    for (i = 0; i < 8; i++) {
+        if (slots[i]) {
+            if ((pieces[i] & 0xff) != 255) {
+                curMateriaColour = GetMateriaColour(pieces[i] & 0xff);
+                DrawMenuSprite(x + i * 28, y, 128, 32, 16, 16, curMateriaColour, 1, 0, 0x3dcccccd);
             }
-            if (arg2[local_10i] > 4) {
-                func_006EDDBB(arg0 + local_10i * 28, arg1, 128, 48, 16, 16, 1, 0, 0, 0x3dced917);
+            if (slots[i] > 4) {
+                DrawMenuSprite(x + i * 28, y, 128, 48, 16, 16, 1, 0, 0, 0x3dced917);
             } else {
-                func_006EDDBB(arg0 + local_10i * 28, arg1, 112, 32, 16, 16, 1, 0, 0, 0x3dced917);
+                DrawMenuSprite(x + i * 28, y, 112, 32, 16, 16, 1, 0, 0, 0x3dced917);
             }
         }
     }
-    for (local_10i = 0; local_10i < 8; local_10i++) {
-        if (arg2[local_10i] && (arg2[local_10i] == 3 || arg2[local_10i] == 7)) {
-            func_006EDDBB(arg0 + local_10i * 28 + (-12), arg1, 112, 48, 16, 16, 1, 0, 0, 0x3dcd013b);
+    for (i = 0; i < 8; i++) {
+        if (slots[i] && (slots[i] == 3 || slots[i] == 7)) {
+            DrawMenuSprite(x + i * 28 + (-12), y, 112, 48, 16, 16, 1, 0, 0, 0x3dcd013b);
         }
     }
-    local_Cd[0] = arg0 - 3;
-    local_Cd[1] = arg1;
-    local_8e[0] = 226;
-    local_8e[1] = 24;
-    func_006ECBCC((S_006ECBCC_8 *)(int)local_Cd, 0.101f);
+    place[0] = x - 3;
+    place[1] = y;
+    frameSize[0] = 226;
+    frameSize[1] = 24;
+    DrawRectFrame((PsxShortVector *)place, 0.101f);
 }
 
-/* @draft 0x006FAB66 ff7 func_006FAB66 */
-void func_006FAB66(int arg0, int arg1)
+/* WHAT IT DOES: Draws weapon, armour and accessory of the member with their materia, on the 320
+ *      by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: x, y.
+ * Exit: nothing. */
+/* @implements 0x006FAB66 ff7 DrawStatusEquipmentLow */
+void DrawStatusEquipmentLow(int x, int y)
 {
-    int local_8a;
-    S_006FAB66_m4 *local_4i;
+    int theRecordNumber;
+    SavedCharacter *characters;
 
-    local_8a = D_0090AFE8[D_00DB1818[D_00DBBA60]];
-    local_4i = (S_006FAB66_m4 *)&D_00DB1374[0].f00;
-    func_006F0CEA(arg0 + 47, arg1, (char *)func_006BCCDB(local_4i[local_8a].f1C + 128), 7, 0x3dcccccd);
-    func_006F0CEA(arg0 + 47, arg1 + 32, (char *)func_006BCCDB(local_4i[local_8a].f1D + 256), 7, 0x3dcccccd);
-    if (local_4i[local_8a].f1E != 255) {
-        func_006F0CEA(arg0 + 47, arg1 + 64, (char *)func_006BCCDB(local_4i[local_8a].f1E + 288), 7, 0x3dcccccd);
+    theRecordNumber = characterRecordNumbers[partyMembers[statusMember]];
+    characters = (SavedCharacter *)&characterRecords[0].character;
+    DrawMenuTextLow(x + 47, y, (char *)GetItemName(characters[theRecordNumber].weapon + 128), 7, 0x3dcccccd);
+    DrawMenuTextLow(x + 47, y + 32, (char *)GetItemName(characters[theRecordNumber].armor + 256), 7, 0x3dcccccd);
+    if (characters[theRecordNumber].accessory != 255) {
+        DrawMenuTextLow(x + 47, y + 64, (char *)GetItemName(characters[theRecordNumber].accessory + 288), 7, 0x3dcccccd);
     }
-    func_006F0CEA(arg0 + 13, arg1, D_00911FD9, 5, 0x3dcccccd);
-    func_006F0CEA(arg0 + 13, arg1 + 32, D_00911FE8, 5, 0x3dcccccd);
-    func_006F0CEA(arg0 + 13, arg1 + 64, D_00911FF7, 5, 0x3dcccccd);
-    func_006FAD49(arg0 + 39, arg1 + 16, (u8 *)(local_4i[local_8a].f1C * 44 + (int)&D_00DAFD18[0].f1C), (int *)((int)local_4i + local_8a * 132 + 64));
-    func_006FAD49(arg0 + 39, arg1 + 48, (u8 *)(local_4i[local_8a].f1D * 36 + (int)&D_00DAE2CA[0].f07), (int *)((int)local_4i + local_8a * 132 + 96));
+    DrawMenuTextLow(x + 13, y, statusWeaponLabel, 5, 0x3dcccccd);
+    DrawMenuTextLow(x + 13, y + 32, statusArmourLabel, 5, 0x3dcccccd);
+    DrawMenuTextLow(x + 13, y + 64, statusAccessoryLabel, 5, 0x3dcccccd);
+    DrawStatusMateriaSlotsLow(x + 39, y + 16, (u8 *)(characters[theRecordNumber].weapon * 44 + (int)&weaponTable[0].materiaSlots), (int *)((int)characters + theRecordNumber * 132 + 64));
+    DrawStatusMateriaSlotsLow(x + 39, y + 48, (u8 *)(characters[theRecordNumber].armor * 36 + (int)&armorTable[0].materiaSlots), (int *)((int)characters + theRecordNumber * 132 + 96));
 }
 
-/* @draft 0x006FAD49 ff7 func_006FAD49 */
-void func_006FAD49(int arg0, int arg1, u8 *arg2, int *arg3)
+/* WHAT IT DOES: Draws the materia slots of a weapon or an armour with the materia in them, on
+ *      the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: x, y, the kinds of the eight slots, the eight pieces of materia.
+ * Exit: nothing. */
+/* @implements 0x006FAD49 ff7 DrawStatusMateriaSlotsLow */
+void DrawStatusMateriaSlotsLow(int x, int y, u8 *slots, int *pieces)
 {
-    int local_10i;
-    s16 local_Cd[2];
-    s16 local_8e[2];
-    int local_4i;
+    int i;
+    s16 place[2];
+    s16 frameSize[2];
+    int curMateriaColour;
 
-    for (local_10i = 0; local_10i < 8; local_10i++) {
-        if (arg2[local_10i]) {
-            if ((arg3[local_10i] & 0xff) != 255) {
-                local_4i = func_006C1EB3(arg3[local_10i] & 0xff);
-                func_006F2F00(arg0 + local_10i * 14, arg1, 128, 32, 16, 16, local_4i, 1, 0, 0x3dcccccd);
+    for (i = 0; i < 8; i++) {
+        if (slots[i]) {
+            if ((pieces[i] & 0xff) != 255) {
+                curMateriaColour = GetMateriaColour(pieces[i] & 0xff);
+                DrawMenuSpriteLow(x + i * 14, y, 128, 32, 16, 16, curMateriaColour, 1, 0, 0x3dcccccd);
             }
-            if (arg2[local_10i] > 4) {
-                func_006F2F00(arg0 + local_10i * 14, arg1, 128, 48, 16, 16, 1, 0, 0, 0x3dced917);
+            if (slots[i] > 4) {
+                DrawMenuSpriteLow(x + i * 14, y, 128, 48, 16, 16, 1, 0, 0, 0x3dced917);
             } else {
-                func_006F2F00(arg0 + local_10i * 14, arg1, 112, 32, 16, 16, 1, 0, 0, 0x3dced917);
+                DrawMenuSpriteLow(x + i * 14, y, 112, 32, 16, 16, 1, 0, 0, 0x3dced917);
             }
         }
     }
-    for (local_10i = 0; local_10i < 8; local_10i++) {
-        if (arg2[local_10i] && (arg2[local_10i] == 3 || arg2[local_10i] == 7)) {
-            func_006F2F00(arg0 + local_10i * 14 + (-7), arg1, 112, 48, 16, 16, 1, 0, 0, 0x3dcd013b);
+    for (i = 0; i < 8; i++) {
+        if (slots[i] && (slots[i] == 3 || slots[i] == 7)) {
+            DrawMenuSpriteLow(x + i * 14 + (-7), y, 112, 48, 16, 16, 1, 0, 0, 0x3dcd013b);
         }
     }
-    local_Cd[0] = arg0 - 2;
-    local_Cd[1] = arg1;
-    local_8e[0] = 114;
-    local_8e[1] = 12;
-    func_006F1C5F((S_006F1C5F_8 *)(int)local_Cd, 0.101f);
+    place[0] = x - 2;
+    place[1] = y;
+    frameSize[0] = 114;
+    frameSize[1] = 12;
+    DrawRectFrameLow((PsxShortVector *)place, 0.101f);
 }
 
-/* @draft 0x006FAEF4 ff7 func_006FAEF4 */
-void func_006FAEF4(int arg0, int arg1)
+/* WHAT IT DOES: Draws the values of the member, on the 640 by 480 screen.
+ * HOW: Six values of the character, then seven worked out from the equipment. The chance to
+ *      evade adds a quarter of the dexterity to that of the armour; the chances to hit and to
+ *      evade magic come straight from weapon and armour.
+ * Entry: x, y.
+ * Exit: nothing. */
+/* @implements 0x006FAEF4 ff7 DrawStatusValues */
+void DrawStatusValues(int x, int y)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int who;
+    int magicPower;
+    int magicEvasion;
+    int theMagicDefence;
+    int i;
+    int theAttack;
+    int evadeNow;
+    int defence;
+    int theAccuracy;
 
-    local_24k = D_00DB1818[D_00DBBA60];
-    for (local_14b = 0; local_14b < 6; local_14b++) {
-        func_006EBCC3(arg0, arg1 + local_14b * 24, (char *)((local_14b + 10) * 15 + (int)D_00911E80), 5, 0x3dcccccd);
+    who = partyMembers[statusMember];
+    for (i = 0; i < 6; i++) {
+        DrawMenuText(x, y + i * 24, (char *)((i + 10) * 15 + (int)statusScreenWords), 5, 0x3dcccccd);
     }
-    func_006EF8F4(arg0 + 141, arg1, D_00DABA81[D_00DBBA60].f01, 3, 7, 0x3dcccccd);
-    func_006EF8F4(arg0 + 141, arg1 + 24, D_00DABA81[D_00DBBA60].f05, 3, 7, 0x3dcccccd);
-    func_006EF8F4(arg0 + 141, arg1 + 48, D_00DABA81[D_00DBBA60].f02, 3, 7, 0x3dcccccd);
-    func_006EF8F4(arg0 + 141, arg1 + 72, D_00DABA81[D_00DBBA60].f03, 3, 7, 0x3dcccccd);
-    func_006EF8F4(arg0 + 141, arg1 + 96, D_00DABA81[D_00DBBA60].f04, 3, 7, 0x3dcccccd);
-    func_006EF8F4(arg0 + 141, arg1 + 120, D_00DABA81[D_00DBBA60].f06, 3, 7, 0x3dcccccd);
-    arg1 += 176;
-    for (local_14b = 0; local_14b < 7; local_14b++) {
-        func_006EBCC3(arg0, arg1 + local_14b * 24, (char *)((local_14b + 16) * 15 + (int)D_00911E80), 5, 0x3dcccccd);
+    DrawNumber(x + 141, y, memberStats[statusMember].strength, 3, 7, 0x3dcccccd);
+    DrawNumber(x + 141, y + 24, memberStats[statusMember].dexterity, 3, 7, 0x3dcccccd);
+    DrawNumber(x + 141, y + 48, memberStats[statusMember].vitality, 3, 7, 0x3dcccccd);
+    DrawNumber(x + 141, y + 72, memberStats[statusMember].magic, 3, 7, 0x3dcccccd);
+    DrawNumber(x + 141, y + 96, memberStats[statusMember].spirit, 3, 7, 0x3dcccccd);
+    DrawNumber(x + 141, y + 120, memberStats[statusMember].luck, 3, 7, 0x3dcccccd);
+    y += 176;
+    for (i = 0; i < 7; i++) {
+        DrawMenuText(x, y + i * 24, (char *)((i + 16) * 15 + (int)statusScreenWords), 5, 0x3dcccccd);
     }
-    local_10 = D_00DABA81[D_00DBBA60].f07;
-    local_4i = D_00DAFD18[D_00DB1374[D_0090AFE8[local_24k]].f1C].f08;
-    local_8h = D_00DABA81[D_00DBBA60].f09;
-    local_Ci = D_00DABA81[D_00DBBA60].f05 / 4 + D_00DAE2CA[D_00DB1374[D_0090AFE8[local_24k]].f1D].f02;
-    local_20i = D_00DABA81[D_00DBBA60].f0B;
-    local_18e = D_00DABA81[D_00DBBA60].f0D;
-    local_1Cj = D_00DAE2CA[D_00DB1374[D_0090AFE8[local_24k]].f1D].f03;
-    func_006EF8F4(arg0 + 141, arg1, local_10, 3, 7, 0x3dcccccd);
-    func_006EF8F4(arg0 + 141, arg1 + 24, local_4i, 3, 7, 0x3dcccccd);
-    func_006EF8F4(arg0 + 141, arg1 + 48, local_8h, 3, 7, 0x3dcccccd);
-    func_006EF8F4(arg0 + 141, arg1 + 72, local_Ci, 3, 7, 0x3dcccccd);
-    func_006EF8F4(arg0 + 141, arg1 + 96, local_20i, 3, 7, 0x3dcccccd);
-    func_006EF8F4(arg0 + 141, arg1 + 120, local_18e, 3, 7, 0x3dcccccd);
-    func_006EF8F4(arg0 + 141, arg1 + 144, local_1Cj, 3, 7, 0x3dcccccd);
+    theAttack = memberStats[statusMember].attack;
+    theAccuracy = weaponTable[characterRecords[characterRecordNumbers[who]].weapon].accuracy;
+    defence = memberStats[statusMember].defense;
+    evadeNow = memberStats[statusMember].dexterity / 4 + armorTable[characterRecords[characterRecordNumbers[who]].armor].evade;
+    magicPower = memberStats[statusMember].magicAttack;
+    theMagicDefence = memberStats[statusMember].magicDefense;
+    magicEvasion = armorTable[characterRecords[characterRecordNumbers[who]].armor].magicEvade;
+    DrawNumber(x + 141, y, theAttack, 3, 7, 0x3dcccccd);
+    DrawNumber(x + 141, y + 24, theAccuracy, 3, 7, 0x3dcccccd);
+    DrawNumber(x + 141, y + 48, defence, 3, 7, 0x3dcccccd);
+    DrawNumber(x + 141, y + 72, evadeNow, 3, 7, 0x3dcccccd);
+    DrawNumber(x + 141, y + 96, magicPower, 3, 7, 0x3dcccccd);
+    DrawNumber(x + 141, y + 120, theMagicDefence, 3, 7, 0x3dcccccd);
+    DrawNumber(x + 141, y + 144, magicEvasion, 3, 7, 0x3dcccccd);
 }
 
-/* @draft 0x006FB2E2 ff7 func_006FB2E2 */
-void func_006FB2E2(int arg0, int arg1)
+/* WHAT IT DOES: Draws the values of the member, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: x, y.
+ * Exit: nothing. */
+/* @implements 0x006FB2E2 ff7 DrawStatusValuesLow */
+void DrawStatusValuesLow(int x, int y)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int who;
+    int magicPower;
+    int magicEvasion;
+    int theMagicDefence;
+    int i;
+    int theAttack;
+    int evadeNow;
+    int defence;
+    int theAccuracy;
 
-    local_24k = D_00DB1818[D_00DBBA60];
-    for (local_14b = 0; local_14b < 6; local_14b++) {
-        func_006F0CEA(arg0, arg1 + local_14b * 12, (char *)((local_14b + 10) * 15 + (int)D_00911E80), 5, 0x3dcccccd);
+    who = partyMembers[statusMember];
+    for (i = 0; i < 6; i++) {
+        DrawMenuTextLow(x, y + i * 12, (char *)((i + 10) * 15 + (int)statusScreenWords), 5, 0x3dcccccd);
     }
-    func_006F3116(arg0 + 71, arg1, D_00DABA81[D_00DBBA60].f01, 3, 7, 0x3dcccccd);
-    func_006F3116(arg0 + 71, arg1 + 12, D_00DABA81[D_00DBBA60].f05, 3, 7, 0x3dcccccd);
-    func_006F3116(arg0 + 71, arg1 + 24, D_00DABA81[D_00DBBA60].f02, 3, 7, 0x3dcccccd);
-    func_006F3116(arg0 + 71, arg1 + 36, D_00DABA81[D_00DBBA60].f03, 3, 7, 0x3dcccccd);
-    func_006F3116(arg0 + 71, arg1 + 48, D_00DABA81[D_00DBBA60].f04, 3, 7, 0x3dcccccd);
-    func_006F3116(arg0 + 71, arg1 + 60, D_00DABA81[D_00DBBA60].f06, 3, 7, 0x3dcccccd);
-    arg1 += 88;
-    for (local_14b = 0; local_14b < 7; local_14b++) {
-        func_006F0CEA(arg0, arg1 + local_14b * 12, (char *)((local_14b + 16) * 15 + (int)D_00911E80), 5, 0x3dcccccd);
+    DrawNumberLow(x + 71, y, memberStats[statusMember].strength, 3, 7, 0x3dcccccd);
+    DrawNumberLow(x + 71, y + 12, memberStats[statusMember].dexterity, 3, 7, 0x3dcccccd);
+    DrawNumberLow(x + 71, y + 24, memberStats[statusMember].vitality, 3, 7, 0x3dcccccd);
+    DrawNumberLow(x + 71, y + 36, memberStats[statusMember].magic, 3, 7, 0x3dcccccd);
+    DrawNumberLow(x + 71, y + 48, memberStats[statusMember].spirit, 3, 7, 0x3dcccccd);
+    DrawNumberLow(x + 71, y + 60, memberStats[statusMember].luck, 3, 7, 0x3dcccccd);
+    y += 88;
+    for (i = 0; i < 7; i++) {
+        DrawMenuTextLow(x, y + i * 12, (char *)((i + 16) * 15 + (int)statusScreenWords), 5, 0x3dcccccd);
     }
-    local_10 = D_00DABA81[D_00DBBA60].f07;
-    local_4i = D_00DAFD18[D_00DB1374[D_0090AFE8[local_24k]].f1C].f08;
-    local_8h = D_00DABA81[D_00DBBA60].f09;
-    local_Ci = D_00DABA81[D_00DBBA60].f05 / 4 + D_00DAE2CA[D_00DB1374[D_0090AFE8[local_24k]].f1D].f02;
-    local_20i = D_00DABA81[D_00DBBA60].f0B;
-    local_18e = D_00DABA81[D_00DBBA60].f0D;
-    local_1Cj = D_00DAE2CA[D_00DB1374[D_0090AFE8[local_24k]].f1D].f03;
-    func_006F3116(arg0 + 71, arg1, local_10, 3, 7, 0x3dcccccd);
-    func_006F3116(arg0 + 71, arg1 + 12, local_4i, 3, 7, 0x3dcccccd);
-    func_006F3116(arg0 + 71, arg1 + 24, local_8h, 3, 7, 0x3dcccccd);
-    func_006F3116(arg0 + 71, arg1 + 36, local_Ci, 3, 7, 0x3dcccccd);
-    func_006F3116(arg0 + 71, arg1 + 48, local_20i, 3, 7, 0x3dcccccd);
-    func_006F3116(arg0 + 71, arg1 + 60, local_18e, 3, 7, 0x3dcccccd);
-    func_006F3116(arg0 + 71, arg1 + 72, local_1Cj, 3, 7, 0x3dcccccd);
+    theAttack = memberStats[statusMember].attack;
+    theAccuracy = weaponTable[characterRecords[characterRecordNumbers[who]].weapon].accuracy;
+    defence = memberStats[statusMember].defense;
+    evadeNow = memberStats[statusMember].dexterity / 4 + armorTable[characterRecords[characterRecordNumbers[who]].armor].evade;
+    magicPower = memberStats[statusMember].magicAttack;
+    theMagicDefence = memberStats[statusMember].magicDefense;
+    magicEvasion = armorTable[characterRecords[characterRecordNumbers[who]].armor].magicEvade;
+    DrawNumberLow(x + 71, y, theAttack, 3, 7, 0x3dcccccd);
+    DrawNumberLow(x + 71, y + 12, theAccuracy, 3, 7, 0x3dcccccd);
+    DrawNumberLow(x + 71, y + 24, defence, 3, 7, 0x3dcccccd);
+    DrawNumberLow(x + 71, y + 36, evadeNow, 3, 7, 0x3dcccccd);
+    DrawNumberLow(x + 71, y + 48, magicPower, 3, 7, 0x3dcccccd);
+    DrawNumberLow(x + 71, y + 60, theMagicDefence, 3, 7, 0x3dcccccd);
+    DrawNumberLow(x + 71, y + 72, magicEvasion, 3, 7, 0x3dcccccd);
 }
 
-/* @draft 0x006FB6AC ff7 func_006FB6AC */
-void func_006FB6AC(int arg0)
+/* WHAT IT DOES: Draws experience, the level gauge and the limit gauge of the member, on the 640
+ *      by 480 screen.
+ * HOW: A full limit gauge runs through eight colours; in Sadness it has the first of them and
+ *      in Fury its own colour.
+ * Entry: frame counter.
+ * Exit: nothing. */
+/* @implements 0x006FB6AC ff7 DrawStatusGauges */
+void DrawStatusGauges(int frame)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int recordNumber;
+    int colour;
+    int limitRecord;
 
-    local_Cb = D_0090AFE8[D_00DB1818[D_00DBBA60]];
-    local_4i = local_Cb;
-    if (D_00DB1374[local_4i].f0F == 255) {
-        local_8 = D_0090C1C8[arg0 >> 1 & 7];
-    } else if (D_00DB1374[local_4i].f1F & 0x10) {
-        local_8 = D_0090C1C8[0];
-    } else if (D_00DB1374[local_4i].f1F & 0x20) {
-        local_8 = D_0090C1D0;
+    recordNumber = characterRecordNumbers[partyMembers[statusMember]];
+    limitRecord = recordNumber;
+    if (characterRecords[limitRecord].limitGauge == 255) {
+        colour = limitGaugeColours[frame >> 1 & 7];
+    } else if (characterRecords[limitRecord].statusFlags & 0x10) {
+        colour = limitGaugeColours[0];
+    } else if (characterRecords[limitRecord].statusFlags & 0x20) {
+        colour = limitGaugeFuryColour;
     } else {
-        local_8 = -0x7f7fdfb0;
+        colour = -0x7f7fdfb0;
     }
-    func_006ED506(407, 90, D_00DB1374[local_4i].f0F * 116 / 256, 12, local_8, 0x3dcccccd);
-    func_006EDDBB(403, 90, 136, 8, 64, 8, 7, 0, 0, 0x3dcd013b);
-    func_006EBCC3(247, 13, (char *)func_004195AC(8, 9, 8), 7, 0x3dcccccd);
-    func_006ED506(329, 42, D_00DB1374[local_Cb].f21 * 2, 12, -0x7f7fdfe0, 0x3dcccccd);
-    func_006EDDBB(328, 42, 136, 8, 64, 8, 7, 0, 0, 0x3dcd013b);
-    func_006EDDBB(458, 18, 248, 8, 8, 8, 7, 0, 0, 0x3dcccccd);
-    func_006EDDBB(522, 68, 248, 8, 8, 8, 7, 0, 0, 0x3dcccccd);
-    func_006EF8F4(337, 16, D_00DB1374[local_Cb].f3C, 10, 7, 0x3dcccccd);
-    func_006EF8F4(400, 66, D_00DB1374[local_Cb].f80, 10, 7, 0x3dcccccd);
-    func_006EBCC3(247, 62, (char *)func_004195AC(8, 44, 8), 7, 0x3dcccccd);
-    func_006EBCC3(249, 90, ",IMIT", 7, 0x3dcccccd);
-    func_006EF8F4(func_006EB662(",IMIT") + 249, 94, D_00DB1374[local_Cb].f0E, 1, 7, 0x3dcccccd);
+    DrawShadedBar(407, 90, characterRecords[limitRecord].limitGauge * 116 / 256, 12, colour, 0x3dcccccd);
+    DrawMenuSprite(403, 90, 136, 8, 64, 8, 7, 0, 0, 0x3dcd013b);
+    DrawMenuText(247, 13, (char *)GetKernelText(8, 9, 8), 7, 0x3dcccccd);
+    DrawShadedBar(329, 42, characterRecords[recordNumber].levelProgress * 2, 12, -0x7f7fdfe0, 0x3dcccccd);
+    DrawMenuSprite(328, 42, 136, 8, 64, 8, 7, 0, 0, 0x3dcd013b);
+    DrawMenuSprite(458, 18, 248, 8, 8, 8, 7, 0, 0, 0x3dcccccd);
+    DrawMenuSprite(522, 68, 248, 8, 8, 8, 7, 0, 0, 0x3dcccccd);
+    DrawNumber(337, 16, characterRecords[recordNumber].exp, 10, 7, 0x3dcccccd);
+    DrawNumber(400, 66, characterRecords[recordNumber].expToNext, 10, 7, 0x3dcccccd);
+    DrawMenuText(247, 62, (char *)GetKernelText(8, 44, 8), 7, 0x3dcccccd);
+    DrawMenuText(249, 90, ",IMIT", 7, 0x3dcccccd);
+    DrawNumber(GetTextWidth(",IMIT") + 249, 94, characterRecords[recordNumber].limitLevel, 1, 7, 0x3dcccccd);
 }
 
-/* @draft 0x006FB93A ff7 func_006FB93A */
-void func_006FB93A(int arg0)
+/* WHAT IT DOES: Draws experience, the level gauge and the limit gauge of the member, on the 320
+ *      by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: frame counter.
+ * Exit: nothing. */
+/* @implements 0x006FB93A ff7 DrawStatusGaugesLow */
+void DrawStatusGaugesLow(int frame)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int recordNumber;
+    int colour;
+    int limitRecord;
 
-    local_Cb = D_0090AFE8[D_00DB1818[D_00DBBA60]];
-    local_4i = local_Cb;
-    if (D_00DB1374[local_4i].f0F == 255) {
-        local_8 = D_0090C1C8[arg0 >> 1 & 7];
-    } else if (D_00DB1374[local_4i].f1F & 0x10) {
-        local_8 = D_0090C1C8[0];
-    } else if (D_00DB1374[local_4i].f1F & 0x20) {
-        local_8 = D_0090C1D0;
+    recordNumber = characterRecordNumbers[partyMembers[statusMember]];
+    limitRecord = recordNumber;
+    if (characterRecords[limitRecord].limitGauge == 255) {
+        colour = limitGaugeColours[frame >> 1 & 7];
+    } else if (characterRecords[limitRecord].statusFlags & 0x10) {
+        colour = limitGaugeColours[0];
+    } else if (characterRecords[limitRecord].statusFlags & 0x20) {
+        colour = limitGaugeFuryColour;
     } else {
-        local_8 = -0x7f7fdfb0;
+        colour = -0x7f7fdfb0;
     }
-    func_006F261D(204, 45, D_00DB1374[local_4i].f0F * 58 / 256, 6, local_8, 0x3dcccccd);
-    func_006F2F00(202, 45, 136, 8, 64, 8, 7, 0, 0, 0x3dcd013b);
-    func_006F0CEA(124, 7, (char *)func_004195AC(8, 9, 8), 7, 0x3dcccccd);
-    func_006F261D(164, 21, D_00DB1374[local_Cb].f21, 6, -0x7f7fdfe0, 0x3dcccccd);
-    func_006F2F00(164, 21, 136, 8, 64, 8, 7, 0, 0, 0x3dcd013b);
-    func_006F2F00(229, 9, 248, 8, 8, 8, 7, 0, 0, 0x3dcccccd);
-    func_006F2F00(261, 34, 248, 8, 8, 8, 7, 0, 0, 0x3dcccccd);
-    func_006F3116(169, 8, D_00DB1374[local_Cb].f3C, 10, 7, 0x3dcccccd);
-    func_006F3116(200, 33, D_00DB1374[local_Cb].f80, 10, 7, 0x3dcccccd);
-    func_006F0CEA(124, 31, (char *)func_004195AC(8, 44, 8), 7, 0x3dcccccd);
-    func_006F0CEA(125, 45, ",IMIT", 7, 0x3dcccccd);
-    func_006F3116(func_006F0718(",IMIT") + 125, 47, D_00DB1374[local_Cb].f0E, 1, 7, 0x3dcccccd);
+    DrawShadedBarLow(204, 45, characterRecords[limitRecord].limitGauge * 58 / 256, 6, colour, 0x3dcccccd);
+    DrawMenuSpriteLow(202, 45, 136, 8, 64, 8, 7, 0, 0, 0x3dcd013b);
+    DrawMenuTextLow(124, 7, (char *)GetKernelText(8, 9, 8), 7, 0x3dcccccd);
+    DrawShadedBarLow(164, 21, characterRecords[recordNumber].levelProgress, 6, -0x7f7fdfe0, 0x3dcccccd);
+    DrawMenuSpriteLow(164, 21, 136, 8, 64, 8, 7, 0, 0, 0x3dcd013b);
+    DrawMenuSpriteLow(229, 9, 248, 8, 8, 8, 7, 0, 0, 0x3dcccccd);
+    DrawMenuSpriteLow(261, 34, 248, 8, 8, 8, 7, 0, 0, 0x3dcccccd);
+    DrawNumberLow(169, 8, characterRecords[recordNumber].exp, 10, 7, 0x3dcccccd);
+    DrawNumberLow(200, 33, characterRecords[recordNumber].expToNext, 10, 7, 0x3dcccccd);
+    DrawMenuTextLow(124, 31, (char *)GetKernelText(8, 44, 8), 7, 0x3dcccccd);
+    DrawMenuTextLow(125, 45, ",IMIT", 7, 0x3dcccccd);
+    DrawNumberLow(GetTextWidthLow(",IMIT") + 125, 47, characterRecords[recordNumber].limitLevel, 1, 7, 0x3dcccccd);
 }
 
-/* @draft 0x006FBBBB ff7 func_006FBBBB */
-void func_006FBBBB(int arg0, int arg1)
+/* WHAT IT DOES: Draws the command window of the member as it will be in battle, on the 640 by
+ *      480 screen.
+ * HOW: Four commands to a column; 255 is an empty place. The columns after the first stand a
+ *      little further to the right. The window's width goes by the number of columns.
+ * Entry: x, y.
+ * Exit: nothing. */
+/* @implements 0x006FBBBB ff7 DrawStatusCommands */
+void DrawStatusCommands(int x, int y)
 {
-    int local_1Ck;
-    int local_18g;
-    int local_14e;
-    int local_10;
-    int local_Cj[2];
-    S_006FBBBB_m4 *local_4i;
+    int columnCount;
+    int gap;
+    int j;
+    int i;
+    int windowRect[2];
+    StatusCommandRecord *record;
 
-    local_4i = (S_006FBBBB_m4 *)(D_00DBBA60 * 0x440 + (int)D_00DABA80);
-    local_1Ck = local_4i->f21;
-    for (local_10 = 0; local_10 < local_1Ck; local_10++) {
-        for (local_14e = 0; local_14e < 4; local_14e++) {
-            if (*(u8 *)((char *)local_4i + (local_14e + local_10 * 4) * 6 + 76) != 255) {
-                local_18g = local_1Ck > 1 && local_10 > 0 ? 8 : 0;
-                func_006EBCC3(arg0 + (local_18g + local_10 * 73) + 10, arg1 + local_14e * 26 + 11, (char *)func_004195AC(5, *(u8 *)((char *)local_4i + (local_14e + local_10 * 4) * 6 + 76), 8), 7, 0x3dcccccd);
+    record = (StatusCommandRecord *)(statusMember * 0x440 + (int)memberBattleRecords);
+    columnCount = record->commandColumns;
+    for (i = 0; i < columnCount; i++) {
+        for (j = 0; j < 4; j++) {
+            if (*(u8 *)((char *)record + (j + i * 4) * 6 + 76) != 255) {
+                gap = columnCount > 1 && i > 0 ? 8 : 0;
+                DrawMenuText(x + (gap + i * 73) + 10, y + j * 26 + 11, (char *)GetKernelText(5, *(u8 *)((char *)record + (j + i * 4) * 6 + 76), 8), 7, 0x3dcccccd);
             }
         }
     }
-    func_006DDD61((S_006DDD61_8 *)(int)local_Cj, arg0, arg1, D_00DBBA68[local_1Ck - 1], D_00DBBA6C->f06);
-    func_006DDEE0((P_00DC5CF8 *)(int)local_Cj, 0.1f);
+    SetMenuRect((MenuRects *)windowRect, x, y, commandWidthTable[columnCount - 1], commandHeightRect->height);
+    DrawMenuWindow((MenuRects *)windowRect, 0.1f);
 }
 
-/* @draft 0x006FBCF6 ff7 func_006FBCF6 */
-void func_006FBCF6(int arg0, int arg1)
+/* WHAT IT DOES: Draws the command window of the member as it will be in battle, on the 320 by
+ *      240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: x, y.
+ * Exit: nothing. */
+/* @implements 0x006FBCF6 ff7 DrawStatusCommandsLow */
+void DrawStatusCommandsLow(int x, int y)
 {
-    int local_1Ck;
-    int local_18g;
-    int local_14e;
-    int local_10;
-    int local_Cj[2];
-    S_006FBCF6_m4 *local_4i;
+    int columnCount;
+    int gap;
+    int j;
+    int i;
+    int windowRect[2];
+    StatusCommandRecordLow *record;
 
-    local_4i = (S_006FBCF6_m4 *)(D_00DBBA60 * 0x440 + (int)D_00DABA80);
-    local_1Ck = local_4i->f21;
-    for (local_10 = 0; local_10 < local_1Ck; local_10++) {
-        for (local_14e = 0; local_14e < 4; local_14e++) {
-            if (*(u8 *)((char *)local_4i + (local_14e + local_10 * 4) * 6 + 76) != 255) {
-                local_18g = local_1Ck > 1 && local_10 > 0 ? 8 : 0;
-                func_006F0CEA(arg0 + (local_18g + local_10 * 37) + 5, arg1 + local_14e * 13 + 6, (char *)func_004195AC(5, *(u8 *)((char *)local_4i + (local_14e + local_10 * 4) * 6 + 76), 8), 7, 0x3dcccccd);
+    record = (StatusCommandRecordLow *)(statusMember * 0x440 + (int)memberBattleRecords);
+    columnCount = record->commandColumns;
+    for (i = 0; i < columnCount; i++) {
+        for (j = 0; j < 4; j++) {
+            if (*(u8 *)((char *)record + (j + i * 4) * 6 + 76) != 255) {
+                gap = columnCount > 1 && i > 0 ? 8 : 0;
+                DrawMenuTextLow(x + (gap + i * 37) + 5, y + j * 13 + 6, (char *)GetKernelText(5, *(u8 *)((char *)record + (j + i * 4) * 6 + 76), 8), 7, 0x3dcccccd);
             }
         }
     }
-    func_006DDD61((S_006DDD61_8 *)(int)local_Cj, arg0, arg1, D_00DBBA68[local_1Ck - 1], D_00DBBA6C->f06);
-    func_006E3FDD((P_00DC5CF8 *)(int)local_Cj, 0.1f);
+    SetMenuRect((MenuRects *)windowRect, x, y, commandWidthTable[columnCount - 1], commandHeightRect->height);
+    DrawMenuWindowLow((MenuRects *)windowRect, 0.1f);
 }
 
-/* @draft 0x006FBE31 ff7 func_006FBE31 */
-void func_006FBE31(void)
+/* WHAT IT DOES: Does nothing when the status screen is left.
+ * HOW: Empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006FBE31 ff7 CloseStatusScreen */
+void CloseStatusScreen(void)
 {
 }

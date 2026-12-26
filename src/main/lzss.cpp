@@ -1,60 +1,72 @@
 #include "game.h"
 
-/* @draft 0x0041CE80 ff7 func_0041CE80 */
-void func_0041CE80(u8 *arg0, u8 *arg1)
+/* WHAT IT DOES: Unpacks LZSS data, the way the files of the field and other parts of the game
+ *      are packed.
+ * HOW: The data begins with its size in 4 bytes. Then each byte of flags speaks for eight
+ *      items, lowest bit first. A set bit is one plain byte. A clear bit is a pair of bytes
+ *      with a place of 12 bits and a length of 4 bits: 3 to 18 bytes are copied from what was
+ *      already unpacked. The place counts in a ring of 4096 bytes that starts at 0xFEE. Places
+ *      before the start of the output give zeros. In that case the loop for the zeros has no
+ *      check of the length: it goes on until the place reaches the output. The end is taken as
+ *      the start plus the size plus 3, one byte before the true end, so data that ends in a
+ *      plain byte would lose it.
+ * Entry: the packed data, where the unpacked bytes go.
+ * Exit: nothing. */
+/* @implements 0x0041CE80 ff7 UnpackLzss */
+void UnpackLzss(u8 *packed, u8 *target)
 {
-    u32 local_20k;
-    u8 *local_1Cl;
-    int local_18g;
-    u32 local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    u8 *local_4i;
+    u32 runEnd;
+    u8 *targetStart;
+    int curRingPlace;
+    u32 packedEnd;
+    int secondByte;
+    int flagsLeft;
+    int flags;
+    u8 *curCopyFrom;
 
-    local_Ch = 0;
-    local_14e = (int)arg0 + *(int *)arg0 + 3;
-    arg0 += 4;
-    local_1Cl = arg1;
+    flagsLeft = 0;
+    packedEnd = (int)packed + *(int *)packed + 3;
+    packed += 4;
+    targetStart = target;
     while (1) {
-        if (!local_Ch) {
-            local_Ch = 8;
-            if ((int)arg0 >= local_14e) {
+        if (!flagsLeft) {
+            flagsLeft = 8;
+            if ((int)packed >= packedEnd) {
                 break;
             }
-            local_8g = *arg0;
-            arg0++;
+            flags = *packed;
+            packed++;
         }
-        if (local_8g & 1) {
-            if ((int)arg0 >= local_14e) {
+        if (flags & 1) {
+            if ((int)packed >= packedEnd) {
                 break;
             }
-            *arg1 = *arg0;
-            arg1++;
-            arg0++;
+            *target = *packed;
+            target++;
+            packed++;
         } else {
-            if ((int)arg0 >= local_14e) {
+            if ((int)packed >= packedEnd) {
                 break;
             }
-            local_18g = *arg0;
-            arg0++;
-            local_10c = *arg0;
-            arg0++;
-            local_18g |= (local_10c & 0xf0) * 16;
-            local_20k = (int)arg1 + (local_10c & 0xf) + 3;
-            local_4i = (u8 *)((int)arg1 - ((int)arg1 - (int)local_1Cl - (local_18g - 0xfee) & 0xfff));
-            while ((u32)(int)local_4i < (int)local_1Cl) {
-                *arg1 = 0;
-                arg1++;
-                local_4i++;
+            curRingPlace = *packed;
+            packed++;
+            secondByte = *packed;
+            packed++;
+            curRingPlace |= (secondByte & 0xf0) * 16;
+            runEnd = (int)target + (secondByte & 0xf) + 3;
+            curCopyFrom = (u8 *)((int)target - ((int)target - (int)targetStart - (curRingPlace - 0xfee) & 0xfff));
+            while ((u32)curCopyFrom < (int)targetStart) {
+                *target = 0;
+                target++;
+                curCopyFrom++;
             }
-            while ((int)arg1 < local_20k) {
-                *arg1 = *local_4i;
-                arg1++;
-                local_4i++;
+            while ((int)target < runEnd) {
+                *target = *curCopyFrom;
+                target++;
+                curCopyFrom++;
             }
         }
-        local_8g >>= 1;
-        local_Ch--;
+        flags >>= 1;
+        flagsLeft--;
     }
 }

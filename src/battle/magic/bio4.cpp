@@ -1,232 +1,282 @@
 #include "game.h"
 
-/* @draft 0x005A24E0 ff7 func_005A24E0 */
-void func_005A24E0(void)
+/* WHAT IT DOES: Loads the model and the two sprites of the spell Bio3 on many targets.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for three drawings of the folder MAGIC/BIO4 with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x005A24E0 ff7 LoadBio3AllEffect */
+void LoadBio3AllEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BC71B0) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_008D5768;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/BIO4", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BC71B0, local_18e);
+    if (battleResources && !bio3AllSet) {
+        myDrawingCount = 3;
+        drawings = bio3AllFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/BIO4", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&bio3AllSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005A2570 ff7 func_005A2570 */
-void func_005A2570(int arg0, int arg1, S_005A2570_10 *arg2)
+/* WHAT IT DOES: Moves one vertex of the great poison mass to its place in the present shape.
+ * HOW: Called for every vertex of the model. The shape is a list of points of 8 bytes each. The
+ *      normal stays as it is.
+ * Entry: the number of the vertex, its normal and its place.
+ * Exit: the place is set. */
+/* @implements 0x005A2570 ff7 SetBio3AllMassVertex */
+void SetBio3AllMassVertex(int vertex, int normal, FloatVector *place)
 {
-    S_005A2570_m4 *local_4i;
+    PsxShortVector *point;
 
-    local_4i = (S_005A2570_m4 *)(D_00BC7198 + arg0 * 8);
-    arg2->f00 = (float)local_4i->f00;
-    arg2->f04 = (float)local_4i->f02;
-    arg2->f08 = (float)local_4i->f04;
+    point = (PsxShortVector *)(bio3AllMassShape + vertex * 8);
+    place->x = (float)point->x;
+    place->y = (float)point->y;
+    place->z = (float)point->z;
 }
 
-/* @draft 0x005A25C0 ff7 func_005A25C0 */
-void func_005A25C0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Bio3 on many targets.
+ * HOW: Loads the drawings if needed and gives the poison mass its first shape before the task
+ *      starts.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing. */
+/* @implements 0x005A25C0 ff7 StartBio3AllEffect */
+void StartBio3AllEffect(int targets, int caster)
 {
-    P_00824EA0 *local_4i;
+    DrawingList *massModel;
 
-    func_005A24E0();
-    local_4i = func_00688905(0, D_00BC71B0);
-    D_00BC7198 = D_008D5728[0];
-    func_006735AA((int)func_005A2570, local_4i->f04);
-    func_005A2610(arg0, arg1);
+    LoadBio3AllEffect();
+    massModel = GetDrawingOfSet(0, bio3AllSet);
+    bio3AllMassShape = bio3AllMassShapes[0];
+    ForEachVertexWithNormal((int)SetBio3AllMassVertex, (DrawnPolygonSet *)massModel->contents);
+    StartBio3AllTask(targets, caster);
 }
 
-/* @draft 0x005A2610 ff7 func_005A2610 */
-void func_005A2610(int arg0, int arg1)
+/* WHAT IT DOES: Notes the targets of Bio3 and their middle, and starts the task of the effect.
+ * HOW: The caster is not used.
+ * Entry: the mask of the targets and the actor that casts.
+ * Exit: nothing. */
+/* @implements 0x005A2610 ff7 StartBio3AllTask */
+void StartBio3AllTask(int targets, int caster)
 {
-    int unused_8l[2];
+    int unused[2];
 
-    func_005BFE39(D_00BC71A0 = arg0, (S_005BFE39_C *)&D_00BC71A8);
-    func_005BEBC0((int)func_005A2643);
+    GetTargetsCentre(bio3AllTargets = targets, (PointWork *)&bio3AllCentreX);
+    StartEffectTask((int)RunBio3AllEffect);
 }
 
-/* @draft 0x005A2643 ff7 func_005A2643 */
-void func_005A2643(void)
+/* WHAT IT DOES: Task that runs Bio3 on many targets: green darkness, one mass of poison in the
+ *      middle, fumes and bubbles.
+ * HOW: On frame 0 the stage begins to fade half way to green in 5 frames. The other times count
+ *      from frame 5. On 0 come the sound, the mass and for each target a task that makes
+ *      bubbles. On the even frames 0 to 14 a fume starts on the ground up to 2000 units from
+ *      the middle, which rises at 50 to 99 a frame. On 20 all targets are hit. On 30 the stage
+ *      begins to come back and the task ends. It stops while the battle is paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A2643 ff7 RunBio3AllEffect */
+void RunBio3AllEffect(void)
 {
-    S_005A2643_m14 *local_14i;
-    int local_10d;
-    int unused_C;
-    S_005A2643_m8 *local_8f;
-    int local_4i;
+    MovingEffectTask *part;
+    int slot;
+    int unused;
+    EffectTask *taskNow;
+    int time;
 
-    local_8f = (S_005A2643_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskNow = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_8f->f02) {
-            func_005BFBD5(0x800, 5);
-            D_00BF7578 = 0;
-            D_00BF7579 = 80;
-            D_00BF757A = 0;
+        if (!taskNow->frame) {
+            FadeStageBrightness(0x800, 5);
+            stageColourRed = 0;
+            stageColourGreen = 80;
+            stageColourBlue = 0;
         }
-        local_4i = local_8f->f02 - 5;
-        if (!local_4i) {
-            func_005BFF63(32, func_005C00A2(D_00BC71A0), 82);
+        time = taskNow->frame - 5;
+        if (!time) {
+            PlayEffectSound(32, GetTargetsSoundPan(bio3AllTargets), 82);
         }
-        if (!local_4i) {
-            local_14i = (S_005A2643_m14 *)(func_005BEBC0((int)func_005A2893) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_14i + 8) = *(Block8 *)&D_00BC71A8;
+        if (!time) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBio3AllMass)];
+            *(Block8 *)((char *)part + 8) = *(Block8 *)&bio3AllCentreX;
         }
-        if (local_4i >= 0 && (local_4i < 15 && !(local_4i % 2))) {
-            local_14i = (S_005A2643_m14 *)(func_005BEBC0((int)func_005A2A78) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14i->f08 = D_00BC71A8 + rand() % 0xfa0 + (-0x7d0);
-            local_14i->f0A = 0;
-            local_14i->f0C = D_00BC71AC + rand() % 0xfa0 + (-0x7d0);
-            local_14i->f10 = rand() % 0x1b00 + 0x1500;
-            local_14i->f12 = rand() % 50 + 50;
+        if (time >= 0 && (time < 15 && !(time % 2))) {
+            part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBio3AllFume)];
+            part->z = bio3AllCentreX + rand() % 0xfa0 + (-0x7d0);
+            part->valueA = 0;
+            part->stepX = bio3AllCentreZ + rand() % 0xfa0 + (-0x7d0);
+            part->stepZ = rand() % 0x1b00 + 0x1500;
+            part->valueB = rand() % 50 + 50;
         }
-        if (!local_4i) {
-            for (local_10d = 0; local_10d < 10; local_10d++) {
-                if (D_00BC71A0 & 1 << local_10d) {
-                    local_14i = (S_005A2643_m14 *)(func_005BEBC0((int)func_005A2BB5) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_14i->f04 = local_10d;
+        if (!time) {
+            for (slot = 0; slot < 10; slot++) {
+                if (bio3AllTargets & 1 << slot) {
+                    part = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBio3AllBubbleSource)];
+                    part->x = slot;
                 }
             }
         }
-        if (local_4i == 20) {
-            for (local_10d = 0; local_10d < 10; local_10d++) {
-                if (D_00BC71A0 & 1 << local_10d) {
-                    func_005C00C8(local_10d);
+        if (time == 20) {
+            for (slot = 0; slot < 10; slot++) {
+                if (bio3AllTargets & 1 << slot) {
+                    ShowTargetHit(slot);
                 }
             }
         }
-        if (local_4i == 30) {
-            func_005BFBD5(0, 5);
-            local_8f->f00 = 0xffff;
+        if (time == 30) {
+            FadeStageBrightness(0, 5);
+            taskNow->state = 0xffff;
         }
-        local_8f->f02++;
+        taskNow->frame++;
     }
 }
 
-/* @draft 0x005A2893 ff7 func_005A2893 */
-void func_005A2893(void)
+/* WHAT IT DOES: Task that draws the great mass of poison, a model that changes its shape each
+ *      frame and grows.
+ * HOW: It goes round through 15 shapes and grows more along x and z than along y. The
+ *      brightness swings with a sine every 5 frames. After 20 frames it gets dark in 10 frames
+ *      and ends. It stands on the ground in the middle of the targets.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A2893 ff7 RunBio3AllMass */
+void RunBio3AllMass(void)
 {
-    P_00A21A58 *local_18i;
-    int unused_14p;
-    S_005A2893_m10 *local_10c;
-    int local_Ci;
-    int unused_8l[2];
+    EffectScratchWork *matrix;
+    int curUnused;
+    EffectTask *task;
+    int phaseFrame;
+    int unused[2];
 
-    local_10c = (S_005A2893_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18i = func_00660AC0(0);
-    D_008D57B2 = ((func_00661FF8((local_10c->f02 % 5 << 12) / 5) + 0x1000) * 159 >> 13) + 96;
-    D_008D57B8 = local_10c->f02 * 0x2500 / 30 + 0xb00;
-    D_008D57C0 = local_10c->f02 * 0x1a00 / 30 + 0xb00;
-    D_008D57C8 = local_10c->f02 * 0x2500 / 30 + 0xb00;
-    local_Ci = local_10c->f02;
-    if (local_Ci < 20) {
+    task = &effectTasks[currentEffectTask];
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    bio3AllMassFade = ((PsxSin((task->frame % 5 << 12) / 5) + 0x1000) * 159 >> 13) + 96;
+    bio3AllMassMatrix = task->frame * 0x2500 / 30 + 0xb00;
+    bio3AllMassScaleY = task->frame * 0x1a00 / 30 + 0xb00;
+    bio3AllMassScaleZ = task->frame * 0x2500 / 30 + 0xb00;
+    phaseFrame = task->frame;
+    if (phaseFrame < 20) {
     } else {
-        local_Ci -= 20;
-        if (local_Ci < 10) {
-            D_008D57B2 = D_008D57B2 * (10 - local_Ci) / 10;
+        phaseFrame -= 20;
+        if (phaseFrame < 10) {
+            bio3AllMassFade = bio3AllMassFade * (10 - phaseFrame) / 10;
         } else {
-            local_10c->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    D_008D57A8 = func_00688905(0, D_00BC71B0);
-    D_00BC7198 = D_008D5728[local_10c->f02 % 15];
-    func_006735AA((int)func_005A2570, D_008D57A8->f04);
-    D_008D57CA = local_10c->f08;
-    D_008D57D2 = local_10c->f0C;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_008D57B8, (S_00660E0B_8 *)local_18i);
-    func_00663133((S_00663133_8 *)local_18i);
-    func_006631C7((S_00660E0B_8 *)local_18i);
-    D_00BC719C = func_005D1B14((S_005D1B14_8 *)&D_008D57A8, D_00BD27D8 + 112, 12, D_00BC719C);
-    if (!D_00DB2454) {
-        local_10c->f02++;
+    bio3AllMassRequest = GetDrawingOfSet(0, bio3AllSet);
+    bio3AllMassShape = bio3AllMassShapes[task->frame % 15];
+    ForEachVertexWithNormal((int)SetBio3AllMassVertex, (DrawnPolygonSet *)bio3AllMassRequest->contents);
+    bio3AllMassX = task->z;
+    bio3AllMassZ = task->stepX;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&bio3AllMassMatrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    bio3AllPacketPointer = DrawEffectModel((ModelDrawRequest *)&bio3AllMassRequest, battleOrderingTable + 112, 12, bio3AllPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x005A2A78 ff7 func_005A2A78 */
-void func_005A2A78(void)
+/* WHAT IT DOES: Task of one fume of Bio3 on many targets that rises.
+ * HOW: A sprite that faces the camera goes round through seven pictures. It has full brightness
+ *      for 10 frames, then gets dark in 15 frames and ends.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A2A78 ff7 RunBio3AllFume */
+void RunBio3AllFume(void)
 {
-    S_005A2A78_m8 *local_8a;
-    int local_4i;
+    ShownEffectTask *task;
+    int phaseFrame;
 
-    local_8a = (S_005A2A78_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008D57D8 = func_00688985(1, D_00BC71B0);
-    D_008D57DC = func_00688945(1, D_00BC71B0);
-    local_4i = local_8a->f02;
-    if (local_4i < 10) {
-        D_008D57E0 = 0x2c808080;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    bio3AllFumeAnimation = GetSecondOfSet(1, bio3AllSet);
+    bio3AllFumeTexture = GetSpriteOfSet(1, bio3AllSet);
+    phaseFrame = task->frame;
+    if (phaseFrame < 10) {
+        bio3AllFumeColour = 0x2c808080;
     } else {
-        local_4i -= 10;
-        if (local_4i < 15) {
-            D_008D57E3 = 46;
-            D_008D57E2 = local_4i * -128 / 15 + 128;
-            D_008D57E1 = D_008D57E2;
-            *(u8 *)&D_008D57E0 = D_008D57E1;
+        phaseFrame -= 10;
+        if (phaseFrame < 15) {
+            bio3AllFumeCode = 46;
+            bio3AllFumeBlue = phaseFrame * -128 / 15 + 128;
+            bio3AllFumeGreen = bio3AllFumeBlue;
+            *(u8 *)&bio3AllFumeColour = bio3AllFumeGreen;
         } else {
-            local_8a->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    D_008D57E4 = local_8a->f02 % 7;
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 8), local_8a->f10, 0);
-    D_00BC719C = func_005D1F6B((S_005D1F6B_8 *)&D_008D57D8, D_00BD27D8 + 112, 12, D_00BC719C);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        local_8a->f0A -= local_8a->f12;
+    bio3AllFumeFrame = task->frame % 7;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), task->stepZ, 0);
+    bio3AllPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&bio3AllFumeAnimation, battleOrderingTable + 112, 12, bio3AllPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->valueA -= task->valueB;
     }
 }
 
-/* @draft 0x005A2BB5 ff7 func_005A2BB5 */
-void func_005A2BB5(void)
+/* WHAT IT DOES: Task that lets bubbles burst around one target of Bio3.
+ * HOW: On every second frame it starts a bubble up to 500 units from the middle of the body,
+ *      with a size chosen by chance. It ends after 25 frames and stops while the battle is
+ *      paused.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A2BB5 ff7 RunBio3AllBubbleSource */
+void RunBio3AllBubbleSource(void)
 {
-    S_005A2BB5_mC *local_Cb;
-    S_005A2BB5_m8 *local_8;
-    int local_4i;
+    MovingEffectTask *bubble;
+    EffectTask *task;
+    int phaseFrame;
 
-    local_8 = (S_005A2BB5_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i = local_8->f02;
-        if (local_4i < 25) {
-            if (!(local_4i % 2)) {
-                local_Cb = (S_005A2BB5_mC *)(func_005BEBC0((int)func_005A2CFE) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_8->f04, D_00BD2828[local_8->f04].f2B, (P_00BADF18 *)((int)local_Cb + 8));
-                local_Cb->f08 += rand() % 1000 - 500;
-                local_Cb->f0A += rand() % 1000 - 500;
-                local_Cb->f0C += rand() % 1000 - 500;
-                local_Cb->f10 = rand() % 0x1000 + 0x1000;
+        phaseFrame = task->frame;
+        if (phaseFrame < 25) {
+            if (!(phaseFrame % 2)) {
+                bubble = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunBio3AllBubble)];
+                GetActorBonePosition(task->x, battleActorStates[task->x].centerPart, (PointWork *)((int)bubble + 8));
+                bubble->z += rand() % 1000 - 500;
+                bubble->valueA += rand() % 1000 - 500;
+                bubble->stepX += rand() % 1000 - 500;
+                bubble->stepZ = rand() % 0x1000 + 0x1000;
             }
         } else {
-            local_8->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
-        local_8->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005A2CFE ff7 func_005A2CFE */
-void func_005A2CFE(void)
+/* WHAT IT DOES: Task of one bubble of Bio3 on many targets.
+ * HOW: A sprite that faces the camera shows its six pictures once and ends.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x005A2CFE ff7 RunBio3AllBubble */
+void RunBio3AllBubble(void)
 {
-    S_005A2CFE_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_005A2CFE_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008D57E8 = func_00688985(2, D_00BC71B0);
-    D_008D57EC = func_00688945(2, D_00BC71B0);
-    D_008D57F4 = local_4i->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 8), local_4i->f10, 0);
-    D_00BC719C = func_005D1F6B((S_005D1F6B_8 *)&D_008D57E8, D_00BD27D8 + 112, 12, D_00BC719C);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 6) {
-            local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    bio3AllBubbleAnimation = GetSecondOfSet(2, bio3AllSet);
+    bio3AllBubbleTexture = GetSpriteOfSet(2, bio3AllSet);
+    bio3AllBubbleFrame = task->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), task->stepZ, 0);
+    bio3AllPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&bio3AllBubbleAnimation, battleOrderingTable + 112, 12, bio3AllPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 6) {
+            task->state = 0xffff;
         }
     }
 }

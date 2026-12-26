@@ -1,272 +1,320 @@
 #include "game.h"
 
-/* @draft 0x005AC310 ff7 func_005AC310 */
-void func_005AC310(void)
+/* WHAT IT DOES: Loads the sprites and the model for the spell Remove.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two sprites for the hole, one model and the picture of the sparks from the folder
+ *      MAGIC/DEJON with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x005AC310 ff7 LoadRemoveEffect */
+void LoadRemoveEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BCB478) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_008E90C8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/DEJON", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BCB478, local_18e);
+    if (battleResources && !removeSet) {
+        myDrawingCount = 4;
+        drawings = removeFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/DEJON", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&removeSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005AC3A0 ff7 func_005AC3A0 */
-void func_005AC3A0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Remove.
+ * HOW: Loads the set if needed and starts the effect.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005AC3A0 ff7 StartRemoveEffect */
+void StartRemoveEffect(int targets, int user)
 {
-    func_005AC310();
-    func_005AC3BA(arg0, arg1);
+    LoadRemoveEffect();
+    StartRemoveOnTargets(targets, user);
 }
 
-/* @draft 0x005AC3BA ff7 func_005AC3BA */
-void func_005AC3BA(int arg0, int arg1)
+/* WHAT IT DOES: Starts the hole of Remove at the middle of the targets and gets its moving
+ *      colours ready.
+ * HOW: Reads the palette of the hole's second sprite: colour 1 stays, the 14 colours after it
+ *      move. Makes 14 rows of 16 colours in which they stand one place further each time, so
+ *      that the hole seems to turn when one row after the other is used.
+ * Entry: the mask of the targets and the actor that casts the spell, which is not used.
+ * Exit: nothing; targets, middle and palette rows are kept and the main task is started. */
+/* @implements 0x005AC3BA ff7 StartRemoveOnTargets */
+void StartRemoveOnTargets(int targets, int user)
 {
-    S_005AC3BA_m18 *local_18;
-    P_00824EA0 *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    PaletteColourPair *colours;
+    DrawingList *sprite;
+    int row;
+    int theI;
+    int movingColour;
+    int oneFixedColour;
 
-    D_00BCB0AC = arg0;
-    func_005BFE39(arg0, (S_005BFE39_C *)&D_00BCB470);
-    local_14g = func_00688945(1, D_00BCB478);
-    local_18 = local_14g->f0C->f14->f8C->f18;
-    local_4i = local_18->f04;
-    local_18++;
-    for (local_Cg = 0; local_Cg < 14; local_Cg++) {
-        local_8g = local_18->f00;
-        *(int *)&local_18 += 4;
-        D_00BCB0B0[local_Cg].f00 = 0;
-        D_00BCB0B0[local_Cg].f04 = local_4i;
-        for (local_10e = 0; local_10e < 14; local_10e++) {
-            *(int *)((char *)D_00BCB0B0 + local_10e * 64 + ((local_10e + local_Cg) % 14) * 4 + 8) = local_8g;
+    removeTargets = targets;
+    GetTargetsCentre(targets, (PointWork *)&removeCentreX);
+    sprite = GetSpriteOfSet(1, removeSet);
+    colours = sprite->renderSet->texture->textureData->palette;
+    oneFixedColour = colours->nextColour;
+    colours++;
+    for (theI = 0; theI < 14; theI++) {
+        movingColour = colours->colour;
+        *(int *)&colours += 4;
+        removePaletteRows[theI].clearColour = 0;
+        removePaletteRows[theI].fixedColour = oneFixedColour;
+        for (row = 0; row < 14; row++) {
+            *(int *)((char *)removePaletteRows + row * 64 + ((row + theI) % 14) * 4 + 8) = movingColour;
         }
     }
-    func_005BEBC0((int)func_005AC4B7);
-    func_005BFF63(32, 64, 79);
+    StartEffectTask((int)RunRemove);
+    PlayEffectSound(32, 64, 79);
 }
 
-/* @draft 0x005AC4B7 ff7 func_005AC4B7 */
-void func_005AC4B7(void)
+/* WHAT IT DOES: Opens a hole in the ground that swallows the targets of Remove.
+ * HOW: On frame 0 it starts the hole. For 30 frames it starts three sparks a frame at random
+ *      places within 5000, at any height up to 5000, that reach the hole in 27 frames. On frame
+ *      2 the model over the hole starts. On frame 20 each target that is really hit starts to
+ *      be pulled in, in 30 frames. On frame 30 the task ends. It halts while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005AC4B7 ff7 RunRemove */
+void RunRemove(void)
 {
-    S_005AC4B7_mC *local_Cb;
-    int local_8;
-    S_005AC4B7_m4 *local_4i;
+    MovingEffectTask *spark;
+    int i;
+    EffectTask *effect;
 
-    local_4i = (S_005AC4B7_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_Cb = (S_005AC4B7_mC *)(func_005BEBC0((int)func_005AC7CE) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)&D_00BCB470;
+        if (!effect->frame) {
+            spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRemoveHole)];
+            *(Block8 *)((char *)spark + 4) = *(Block8 *)&removeCentreX;
         }
-        if (local_4i->f02 >= 0 && local_4i->f02 < 30) {
-            for (local_8 = 0; local_8 < 3; local_8++) {
-                local_Cb = (S_005AC4B7_mC *)(func_005BEBC0((int)func_005AC9C0) * 32 + (int)&D_00BECDC8[0].f00);
-                local_Cb->f04 = D_00BCB470 + rand() % 0x2710 + (-0x1388);
-                local_Cb->f06 = -rand() % 0x1388;
-                local_Cb->f08 = D_00BCB474 + rand() % 0x2710 + (-0x1388);
-                local_Cb->f0C = (D_00BCB470 - local_Cb->f04) / 27;
-                local_Cb->f0E = -local_Cb->f06 / 27;
-                local_Cb->f10 = (D_00BCB474 - local_Cb->f08) / 27;
-                local_Cb->f14 = rand() % 0xd00 + 0x500;
+        if (effect->frame >= 0 && effect->frame < 30) {
+            for (i = 0; i < 3; i++) {
+                spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRemoveSpark)];
+                spark->x = removeCentreX + rand() % 0x2710 + (-0x1388);
+                spark->y = -rand() % 0x1388;
+                spark->z = removeCentreZ + rand() % 0x2710 + (-0x1388);
+                spark->stepX = (removeCentreX - spark->x) / 27;
+                spark->stepY = -spark->y / 27;
+                spark->stepZ = (removeCentreZ - spark->z) / 27;
+                spark->valueC = rand() % 0xd00 + 0x500;
             }
         }
-        if (local_4i->f02 == 2) {
-            local_Cb = (S_005AC4B7_mC *)(func_005BEBC0((int)func_005ACB40) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)&D_00BCB470;
-            local_Cb->f06 = 0;
+        if (effect->frame == 2) {
+            spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRemoveVortex)];
+            *(Block8 *)((char *)spark + 4) = *(Block8 *)&removeCentreX;
+            spark->y = 0;
         }
-        if (local_4i->f02 == 20) {
-            for (local_8 = 0; local_8 < 10; local_8++) {
-                if (D_00BCB0AC & 1 << local_8 && D_00BEE73C & 1 << local_8) {
-                    local_Cb = (S_005AC4B7_mC *)(func_005BEBC0((int)func_005ACCE7) * 32 + (int)&D_00BECDC8[0].f00);
-                    *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)((char *)D_00BD2828 + local_8 * 6892 + 358);
-                    local_Cb->f14 = D_00BD2828[local_8].f06;
-                    local_Cb->f16 = local_8;
-                    local_Cb->f0C = (D_00BCB470 - local_Cb->f04) / 30;
-                    local_Cb->f0E = (D_00BCB472 - local_Cb->f06) / 30;
-                    local_Cb->f10 = (D_00BCB474 - local_Cb->f08) / 30;
+        if (effect->frame == 20) {
+            for (i = 0; i < 10; i++) {
+                if (removeTargets & 1 << i && hitTargetMask & 1 << i) {
+                    spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)PullActorIntoHole)];
+                    *(Block8 *)((char *)spark + 4) = *(Block8 *)((char *)battleActorStates + i * 6892 + 358);
+                    spark->valueC = battleActorStates[i].scale;
+                    spark->stepC = i;
+                    spark->stepX = (removeCentreX - spark->x) / 30;
+                    spark->stepY = (removeCentreY - spark->y) / 30;
+                    spark->stepZ = (removeCentreZ - spark->z) / 30;
                 }
             }
         }
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        if (effect->frame == 30) {
+            effect->state = 0xffff;
         }
-        local_4i->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x005AC7CE ff7 func_005AC7CE */
-void func_005AC7CE(void)
+/* WHAT IT DOES: Draws the hole of Remove, which lies flat on the ground.
+ * HOW: Two sprites on one matrix that lays them down. The hole grows to more than twice its
+ *      size in 20 frames, stays for 40 and closes in 10. The palette row for the next frame is
+ *      written into the second sprite's texture; after 14 rows it starts again.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005AC7CE ff7 DrawRemoveHole */
+void DrawRemoveHole(void)
 {
-    int local_2Cl[8];
-    S_005AC7CE_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int viewMatrix[8];
+    EffectTask *effect;
+    int age;
+    int size;
 
-    local_Cd = (S_005AC7CE_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E9118 = func_00688985(0, D_00BCB478);
-    D_008E911C = func_00688945(0, D_00BCB478);
-    D_008E9128 = func_00688985(1, D_00BCB478);
-    D_008E912C = func_00688945(1, D_00BCB478);
-    local_8e = local_Cd->f02;
-    if (local_8e < 20) {
-        local_4i = local_8e * 0x2500 / 20;
+    effect = &effectTasks[currentEffectTask];
+    removeHoleAnimation = GetSecondOfSet(0, removeSet);
+    removeHoleTexture = GetSpriteOfSet(0, removeSet);
+    removeWhirlAnimation = GetSecondOfSet(1, removeSet);
+    removeWhirlTexture = GetSpriteOfSet(1, removeSet);
+    age = effect->frame;
+    if (age < 20) {
+        size = age * 0x2500 / 20;
     } else {
-        local_8e -= 20;
-        if (local_8e < 40) {
-            local_4i = 0x2500;
+        age -= 20;
+        if (age < 40) {
+            size = 0x2500;
         } else {
-            local_8e -= 40;
-            if (local_8e < 10) {
-                local_4i = local_8e * -0x2500 / 10 + 0x2500;
+            age -= 40;
+            if (age < 10) {
+                size = age * -0x2500 / 10 + 0x2500;
             } else {
-                local_Cd->f00 = 0xffff;
+                effect->state = 0xffff;
                 return;
             }
         }
     }
-    D_008E9146 = local_4i;
-    D_008E9138 = D_008E9146;
-    D_008E9142 = -local_4i;
-    D_008E914A = local_Cd->f04;
-    D_008E914E = 0;
-    D_008E9152 = local_Cd->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_008E9138, (S_00660E0B_8 *)(int)local_2Cl);
-    func_00663133((S_00663133_8 *)(int)local_2Cl);
-    func_006631C7((S_00660E0B_8 *)(int)local_2Cl);
-    D_00BCB0A8 = func_005D1F6B((S_005D1F6B_8 *)&D_008E9128, D_00BD27D8 + 112, 12, D_00BCB0A8);
-    D_00BCB0A8 = func_005D1F6B((S_005D1F6B_8 *)&D_008E9118, D_00BD27D8 + 112, 12, D_00BCB0A8);
-    func_0067334D(0, 16, (S_00428FFC_mC *)(local_Cd->f02 % 14 * 64 + (int)&D_00BCB0B0[0].f00), 0, (S_00428FFC_mC *)D_008E912C);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    removeHoleScaleZ = size;
+    removeHoleScaleX = removeHoleScaleZ;
+    removeHoleScaleY = -size;
+    removeHoleX = effect->x;
+    removeHoleY = 0;
+    removeHoleZ = effect->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&removeHoleScaleX, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    removePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&removeWhirlAnimation, battleOrderingTable + 112, 12, removePacketPointer);
+    removePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&removeHoleAnimation, battleOrderingTable + 112, 12, removePacketPointer);
+    WriteSpritePalette(0, 16, &removePaletteRows[effect->frame % 14], 0, (int)removeWhirlTexture);
+    if (!battlePaused) {
+        effect->frame++;
     }
 }
 
-/* @draft 0x005AC9C0 ff7 func_005AC9C0 */
-void func_005AC9C0(void)
+/* WHAT IT DOES: Draws one spark that is sucked into the hole of Remove.
+ * HOW: It lights up in 2 frames and lives for 25 more. The straight way to the hole is bent
+ *      upwards by half a wave of 1000 in height.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005AC9C0 ff7 DrawRemoveSpark */
+void DrawRemoveSpark(void)
 {
-    S_005AC9C0_m10 *local_10i;
-    s16 local_Cd[2];
-    s16 local_8e;
-    int local_4i;
+    MovingEffectTask *spark;
+    s16 place[2];
+    s16 placeZ;
+    int theAge;
 
-    local_10i = (S_005AC9C0_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E9178 = func_00688945(3, D_00BCB478);
-    local_4i = local_10i->f02;
-    if (local_4i < 2) {
-        D_008E9172 = local_4i * 128 / 2;
-        D_008E9171 = D_008E9172;
-        D_008E9170 = D_008E9171;
+    spark = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    removeSparkTexture = GetSpriteOfSet(3, removeSet);
+    theAge = spark->frame;
+    if (theAge < 2) {
+        removeSparkBlue = theAge * 128 / 2;
+        removeSparkGreen = removeSparkBlue;
+        removeSparkRed = removeSparkGreen;
     } else {
-        local_4i -= 2;
-        if (local_4i < 25) {
-            D_008E9172 = 128;
-            D_008E9171 = D_008E9172;
-            D_008E9170 = D_008E9171;
+        theAge -= 2;
+        if (theAge < 25) {
+            removeSparkBlue = 128;
+            removeSparkGreen = removeSparkBlue;
+            removeSparkRed = removeSparkGreen;
         } else {
-            local_10i->f00 = 0xffff;
+            spark->state = 0xffff;
             return;
         }
     }
-    local_Cd[0] = local_10i->f04;
-    local_Cd[1] = local_10i->f06 - (func_00661FF8(local_10i->f02 * 0x800 / 27) * 1000 >> 12);
-    local_8e = local_10i->f08;
-    func_005D2AB4((P_009E5084 *)(int)local_Cd, local_10i->f14, 0);
-    func_005D2532((S_005D2532_8 *)D_008E9168, D_00BD27D8 + 112, 12, 0);
-    if (!D_00DB2454) {
-        local_10i->f02++;
-        local_10i->f04 += local_10i->f0C;
-        local_10i->f06 += local_10i->f0E;
-        local_10i->f08 += local_10i->f10;
+    place[0] = spark->x;
+    place[1] = spark->y - (PsxSin(spark->frame * 0x800 / 27) * 1000 >> 12);
+    placeZ = spark->z;
+    PlaceScaledBillboard((EffectScratchVector *)place, spark->valueC, 0);
+    DrawEffectSprite((SpriteRectRequest *)removeSparkRequest, battleOrderingTable + 112, 12, 0);
+    if (!battlePaused) {
+        spark->frame++;
+        spark->x += spark->stepX;
+        spark->y += spark->stepY;
+        spark->z += spark->stepZ;
     }
 }
 
-/* @draft 0x005ACB40 ff7 func_005ACB40 */
-void func_005ACB40(void)
+/* WHAT IT DOES: Draws the model that turns over the hole of Remove.
+ * HOW: It spreads to three times its size in 20 frames, stays for 30 and fades in 10, while it
+ *      turns about y by 32 a frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005ACB40 ff7 DrawRemoveVortex */
+void DrawRemoveVortex(void)
 {
-    int local_48g[4];
-    int local_38f[2];
-    int local_30e[2];
-    S_005ACB40_m28 *local_28p;
-    int local_24o[8];
-    int local_4i;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftZBuffer[2];
+    EffectTask *vortexNow;
+    int viewMatrix[8];
+    int age;
 
-    local_28p = (S_005ACB40_m28 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008E9190 = func_00688905(2, D_00BCB478);
-    local_4i = local_28p->f02;
-    if (local_4i < 20) {
-        D_008E9188 = local_4i * 0x3000 / 20;
-        D_008E9180 = D_008E9188;
-        D_008E919A = 128;
+    vortexNow = &effectTasks[currentEffectTask];
+    removeVortexModel = GetDrawingOfSet(2, removeSet);
+    age = vortexNow->frame;
+    if (age < 20) {
+        removeVortexScaleZ = age * 0x3000 / 20;
+        removeVortexScale = removeVortexScaleZ;
+        removeVortexFade = 128;
     } else {
-        local_4i -= 20;
-        if (local_4i < 30) {
-            D_008E9188 = 0x3000;
-            D_008E9180 = D_008E9188;
-            D_008E919A = 128;
+        age -= 20;
+        if (age < 30) {
+            removeVortexScaleZ = 0x3000;
+            removeVortexScale = removeVortexScaleZ;
+            removeVortexFade = 128;
         } else {
-            local_4i -= 30;
-            if (local_4i < 10) {
-                D_008E9188 = 0x3000;
-                D_008E9180 = D_008E9188;
-                D_008E919A = local_4i * -128 / 10 + 128;
+            age -= 30;
+            if (age < 10) {
+                removeVortexScaleZ = 0x3000;
+                removeVortexScale = removeVortexScaleZ;
+                removeVortexFade = age * -128 / 10 + 128;
             } else {
-                local_28p->f00 = 0xffff;
+                vortexNow->state = 0xffff;
                 return;
             }
         }
     }
-    D_00BCB482 = local_28p->f02 * 32;
-    func_00662598((P_009E5084 *)D_00BCB480, (S_005D2B8F_C *)(int)local_48g);
-    func_00662E50((S_005D2B8F_C *)(int)local_48g, (P_00A97BB4 *)&D_008E9180);
-    *(int *)((char *)local_38f + 2) = local_28p->f04;
-    *(int *)((char *)local_38f + 6) = 0;
-    *(int *)((char *)local_30e + 2) = local_28p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_48g, (S_00660E0B_8 *)(int)local_24o);
-    func_00663133((S_00663133_8 *)(int)local_24o);
-    func_006631C7((S_00660E0B_8 *)(int)local_24o);
-    D_00BCB0A8 = func_005D1B14((S_005D1B14_8 *)&D_008E9190, D_00BD27D8 + 112, 12, D_00BCB0A8);
-    if (!D_00DB2454) {
-        local_28p->f02++;
+    removeVortexTurnY = vortexNow->frame * 32;
+    PsxRotMatrixYXZ((EffectScratchVector *)removeVortexTurn, (PsxMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&removeVortexScale);
+    *(int *)((char *)shiftXY + 2) = vortexNow->x;
+    *(int *)((char *)shiftXY + 6) = 0;
+    *(int *)((char *)shiftZBuffer + 2) = vortexNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    removePacketPointer = DrawEffectModel((ModelDrawRequest *)&removeVortexModel, battleOrderingTable + 112, 12, removePacketPointer);
+    if (!battlePaused) {
+        vortexNow->frame++;
     }
 }
 
-/* @draft 0x005ACCE7 ff7 func_005ACCE7 */
-void func_005ACCE7(void)
+/* WHAT IT DOES: Pulls one actor into the hole of Remove and makes it vanish.
+ * HOW: For 30 frames the actor moves to the hole and shrinks to nothing. Then its place and
+ *      size are put back as they were, and its special look ends, so that it is no longer
+ *      drawn. It halts while the battle is paused.
+ * Entry: none; reads the running effect task, which holds the actor, its size and its first
+ *        place.
+ * Exit: nothing; the actor is hidden. */
+/* @implements 0x005ACCE7 ff7 PullActorIntoHole */
+void PullActorIntoHole(void)
 {
-    S_005ACCE7_m8 *local_8a;
-    int local_4i;
+    MovingEffectTask *pull;
+    int age;
 
-    local_8a = (S_005ACCE7_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    pull = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_4i = local_8a->f02;
-    if (local_4i < 30) {
-        D_00BD2828[local_8a->f16].f06 = local_8a->f14 + (0 - local_8a->f14) * local_4i / 30;
+    age = pull->frame;
+    if (age < 30) {
+        battleActorStates[pull->stepC].scale = pull->valueC + (0 - pull->valueC) * age / 30;
     } else {
-        *(Block8 *)((char *)D_00BD2828 + local_8a->f16 * 6892 + 358) = *(Block8 *)((char *)local_8a + 4);
-        D_00BD2828[local_8a->f16].f06 = local_8a->f14;
-        func_0042E189(local_8a->f16);
-        local_8a->f00 = 0xffff;
+        *(Block8 *)((char *)battleActorStates + pull->stepC * 6892 + 358) = *(Block8 *)((char *)pull + 4);
+        battleActorStates[pull->stepC].scale = pull->valueC;
+        EndActorSpecialLook(pull->stepC);
+        pull->state = 0xffff;
         return;
     }
-    D_00BD2828[local_8a->f16].f166 += local_8a->f0C;
-    D_00BD2828[local_8a->f16].f168 += local_8a->f0E;
-    D_00BD2828[local_8a->f16].f16A += local_8a->f10;
-    local_8a->f02++;
+    battleActorStates[pull->stepC].x += pull->stepX;
+    battleActorStates[pull->stepC].y += pull->stepY;
+    battleActorStates[pull->stepC].z += pull->stepZ;
+    pull->frame++;
 }

@@ -1,199 +1,235 @@
 #include "game.h"
 
-/* @draft 0x0055E250 ff7 func_0055E250 */
-void func_0055E250(void)
+/* WHAT IT DOES: Loads the models and pictures of the enemy attack that sweeps the target with
+ *      search beams.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the four files of the folder SPECIAL/SARCHI with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the search beams is loaded. */
+/* @implements 0x0055E250 ff7 LoadSearchBeamEffect */
+void LoadSearchBeamEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B64648) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_0089E860;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/SARCHI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B64648, local_18e);
+    if (battleResources && !searchBeamSet) {
+        myDrawingCount = 4;
+        drawings = searchBeamFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/SARCHI", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&searchBeamSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0055E2E0 ff7 func_0055E2E0 */
-void func_0055E2E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that sweeps the target with search beams, with its
+ *      sound and a darker stage.
+ * HOW: Loads the files, starts the attack for each target four frames apart, and fades the
+ *      stage by a quarter to black within ten frames.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055E2E0 ff7 StartSearchBeamEffect */
+void StartSearchBeamEffect(int targets, int attacker)
 {
-    func_0055E250();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0055E33E);
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    func_005BFBD5(0x400, 10);
-    func_00430CA2(98, arg1, 64);
+    LoadSearchBeamEffect();
+    ForEachTarget(targets, attacker, 4, (int)StartSearchBeamOnTarget);
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    FadeStageBrightness(0x400, 10);
+    PlayBattleSoundAtActor(98, attacker, 64);
 }
 
-/* @draft 0x0055E33E ff7 func_0055E33E */
-void func_0055E33E(int arg0, int arg1)
+/* WHAT IT DOES: Starts the search beams for one target.
+ * HOW: Notes a point on the attacker and the middle of the target and builds the turn along the
+ *      way between them. All targets share this one turn.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055E33E ff7 StartSearchBeamOnTarget */
+void StartSearchBeamOnTarget(int target, int attacker)
 {
-    s16 local_Cb[2];
-    s16 local_8;
-    S_0055E33E_m4 *local_4i;
+    s16 way[2];
+    s16 wayZ;
+    MovingEffectTask *started;
 
-    local_4i = (S_0055E33E_m4 *)(func_005BEBC0((int)func_0055E403) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_Cb[0] = local_4i->f0C - local_4i->f04;
-    local_Cb[1] = local_4i->f0E - local_4i->f06;
-    local_8 = local_4i->f10 - local_4i->f08;
-    func_005D2B8F((P_00A76A1C *)(int)local_Cb, (S_005D2B8F_C *)D_00B64610);
-    local_4i->f18 = arg0;
+    started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunSearchBeams)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)started + 4));
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)started + 12));
+    way[0] = started->stepX - started->x;
+    way[1] = started->stepY - started->y;
+    wayZ = started->stepZ - started->z;
+    BuildDirectionMatrix((PsxMatrix *)way, (PsxMatrix *)searchBeamMatrix);
+    started->valueD = target;
 }
 
-/* @draft 0x0055E403 ff7 func_0055E403 */
-void func_0055E403(void)
+/* WHAT IT DOES: Starts the search beams and shows the hit.
+ * HOW: Frame 0 starts four beams, an inner and an outer one for each of two directions, as long
+ *      as the way measured against 2800. Frame 16 shows the hit. On frame 40 the stage gets its
+ *      light back and the task ends. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055E403 ff7 RunSearchBeams */
+void RunSearchBeams(void)
 {
-    int unused_48c[11];
-    S_0055E403_m1C *local_1Ci;
-    int unused_18p;
-    s16 local_14c;
-    S_0055E403_m10 *local_10a;
-    s16 local_Cj;
-    int unused_8l[2];
+    int ownUnused[11];
+    ShownEffectTask *newTask;
+    int notUsed;
+    s16 i;
+    MovingEffectTask *ownTask;
+    s16 length;
+    int unused[2];
 
-    local_10a = (S_0055E403_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_10a->f02) {
-            D_00B64630 = local_10a->f0C - local_10a->f04;
-            D_00B64632 = local_10a->f0E - local_10a->f06;
-            D_00B64634 = local_10a->f10 - local_10a->f08;
-            local_Cj = func_006631F6(D_00B64630 * D_00B64630 + D_00B64632 * D_00B64632 + D_00B64634 * D_00B64634);
-            for (local_14c = 0; local_14c < 4; local_14c++) {
-                local_1Ci = (S_0055E403_m1C *)(func_005BEBC0((int)func_0055E5E1) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ci->f04 = local_10a->f04;
-                local_1Ci->f06 = local_10a->f06;
-                local_1Ci->f08 = local_10a->f08;
-                local_1Ci->f0E = func_00662033(local_10a->f0C - local_10a->f04, local_10a->f10 - local_10a->f08);
-                local_1Ci->f14 = local_Cj * 0x1500 / 0xaf0;
-                local_1Ci->f16 = local_14c;
-                local_1Ci->f1C = local_Cj;
+        if (!ownTask->frame) {
+            searchBeamWayX = ownTask->stepX - ownTask->x;
+            searchBeamWayY = ownTask->stepY - ownTask->y;
+            searchBeamWayZ = ownTask->stepZ - ownTask->z;
+            length = PsxSquareRoot0(searchBeamWayX * searchBeamWayX + searchBeamWayY * searchBeamWayY + searchBeamWayZ * searchBeamWayZ);
+            for (i = 0; i < 4; i++) {
+                newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawSearchBeam)];
+                newTask->x = ownTask->x;
+                newTask->y = ownTask->y;
+                newTask->z = ownTask->z;
+                newTask->stepY = PsxArcTan(ownTask->stepX - ownTask->x, ownTask->stepZ - ownTask->z);
+                newTask->valueC = length * 0x1500 / 0xaf0;
+                newTask->stepC = i;
+                newTask->valueE = length;
             }
         }
-        if (local_10a->f02 == 16) {
-            func_005C00C8(local_10a->f18);
+        if (ownTask->frame == 16) {
+            ShowTargetHit(ownTask->valueD);
         }
-        local_10a->f02++;
-        if (local_10a->f02 == 40) {
-            local_10a->f00 = 0xffff;
-            func_005BFBD5(0, 10);
+        ownTask->frame++;
+        if (ownTask->frame == 40) {
+            ownTask->state = 0xffff;
+            FadeStageBrightness(0, 10);
         }
     }
 }
 
-/* @draft 0x0055E5E1 ff7 func_0055E5E1 */
-void func_0055E5E1(void)
+/* WHAT IT DOES: Draws one search beam, which sweeps over the target, and leaves sparks at its
+ *      end.
+ * HOW: The number of the beam gives its model and the side to which it sweeps; the sweep
+ *      follows sines of the frame, up and down twice as fast as to the side. The outer beam is
+ *      wider and fainter. Each inner beam starts a spark at its far end on every frame. All
+ *      beams count one shared brightness up for eight frames and down for seven, and nothing
+ *      sets it back, so a little is left over each time. Ends on frame 32.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055E5E1 ff7 DrawSearchBeam */
+void DrawSearchBeam(void)
 {
-    s16 local_80i[2];
-    s16 local_7Cm;
-    s16 local_78f[2];
-    s16 local_74h;
-    int local_70e[4];
-    int local_60f[2];
-    int local_58f[2];
-    S_0055E5E1_m50 *local_50c;
-    int unused_4Ca[2];
-    int local_44a;
-    s16 local_40c[2];
-    s16 local_3Cc;
-    S_0055E5E1_m38 *local_38;
-    int unused_34j[8];
-    s16 local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    s16 turnAngles[2];
+    s16 angleZ;
+    s16 beamEnd[2];
+    s16 farEndZ;
+    int modelMatrix[4];
+    int shift[2];
+    int shiftZRoom[2];
+    MovingEffectTask *sparkHeld;
+    int spare[2];
+    int flag;
+    s16 sweepAngles[2];
+    s16 sweepZWord;
+    ShownEffectTask *ownTaskHeld;
+    int unused[8];
+    s16 sweepSide;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_38 = (S_0055E5E1_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14n = (local_38->f16 >> 1) * 2 + (-1);
-    local_80i[0] = func_00661FF8(local_38->f02 * 256) / 40 * local_14n;
-    local_40c[0] = local_80i[0];
-    local_80i[1] = (func_00661FF8(local_38->f02 * 128) >> 5) * local_14n;
-    local_40c[1] = local_80i[1];
-    local_7Cm = 0;
-    local_3Cc = local_7Cm;
-    local_80i[0] -= 0x400;
-    func_00662598((P_009E5084 *)(int)local_80i, (S_005D2B8F_C *)(int)local_70e);
-    func_00661AF5((S_005D2B8F_C *)D_00B64610, (S_005D2B8F_C *)(int)local_70e, (S_00663133_8 *)(int)local_70e);
-    local_Ck = local_38->f14;
-    local_8i = local_38->f16 % 2 ? 0x1e00 : 0x1400;
-    local_10o = local_8i;
-    func_00662E50((S_005D2B8F_C *)(int)local_70e, (P_00A97BB4 *)(int)&local_10o);
-    *(int *)((char *)local_60f + 2) = local_38->f04;
-    *(int *)((char *)local_60f + 6) = local_38->f06;
-    *(int *)((char *)local_58f + 2) = local_38->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_70e, (S_00660E0B_8 *)(int)local_70e);
-    func_00663133((S_00663133_8 *)(int)local_70e);
-    func_006631C7((S_00660E0B_8 *)(int)local_70e);
-    func_00662E1F(0, 0, 0);
-    if (!(local_38->f16 % 2)) {
-        D_0089E8C0 = func_00688905(1, D_00B64648);
+    ownTaskHeld = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    sweepSide = (ownTaskHeld->stepC >> 1) * 2 + (-1);
+    turnAngles[0] = PsxSin(ownTaskHeld->frame * 256) / 40 * sweepSide;
+    sweepAngles[0] = turnAngles[0];
+    turnAngles[1] = (PsxSin(ownTaskHeld->frame * 128) >> 5) * sweepSide;
+    sweepAngles[1] = turnAngles[1];
+    angleZ = 0;
+    sweepZWord = angleZ;
+    turnAngles[0] -= 0x400;
+    PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)modelMatrix);
+    PsxMulMatrix0((PsxMatrix *)searchBeamMatrix, (PsxMatrix *)modelMatrix, (PsxTurnMatrix *)modelMatrix);
+    curScaleY = ownTaskHeld->valueC;
+    scaleZ = ownTaskHeld->stepC % 2 ? 0x1e00 : 0x1400;
+    scaleX = scaleZ;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shift + 2) = ownTaskHeld->x;
+    *(int *)((char *)shift + 6) = ownTaskHeld->y;
+    *(int *)((char *)shiftZRoom + 2) = ownTaskHeld->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)modelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    PsxSetFarColour(0, 0, 0);
+    if (!(ownTaskHeld->stepC % 2)) {
+        searchBeamModel = GetDrawingOfSet(1, searchBeamSet);
     } else {
-        D_0089E8C0 = func_00688905(0, D_00B64648);
+        searchBeamModel = GetDrawingOfSet(0, searchBeamSet);
     }
-    D_0089E8CA = !(local_38->f16 % 2) ? 0x1000 - D_00B6464C * 32 : 0x1000 - D_00B6464C * 24;
-    D_00B64638 = func_005D1B14((S_005D1B14_8 *)&D_0089E8C0, D_00BD27D8 + 112, 12, D_00B64638);
-    if (D_00DB2454) {
+    searchBeamFade = !(ownTaskHeld->stepC % 2) ? 0x1000 - searchBeamLight * 32 : 0x1000 - searchBeamLight * 24;
+    searchBeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&searchBeamModel, battleOrderingTable + 112, 12, searchBeamPacketPointer);
+    if (battlePaused) {
         return;
     }
-    if (!(local_38->f16 % 2)) {
-        local_50c = (S_0055E5E1_m50 *)(func_005BEBC0((int)func_0055E97A) * 32 + (int)&D_00BECDC8[0].f00);
-        local_50c->f04 = local_38->f04;
-        local_50c->f06 = local_38->f06;
-        local_50c->f08 = local_38->f08;
-        local_78f[0] = 0;
-        local_78f[1] = 0;
-        local_74h = local_38->f1C;
-        func_00662598((P_009E5084 *)(int)local_40c, (S_005D2B8F_C *)(int)local_70e);
-        func_00661AF5((S_005D2B8F_C *)D_00B64610, (S_005D2B8F_C *)(int)local_70e, (S_00663133_8 *)(int)local_70e);
-        *(int *)((char *)local_60f + 2) = local_50c->f04;
-        *(int *)((char *)local_60f + 6) = local_50c->f06;
-        *(int *)((char *)local_58f + 2) = local_50c->f08;
-        func_00663133((S_00663133_8 *)(int)local_70e);
-        func_006631C7((S_00660E0B_8 *)(int)local_70e);
-        func_00662A63((P_009E5084 *)(int)local_78f, (S_00662A63_C *)((int)local_50c + 4), (int *)(int)&local_44a);
-        local_50c->f0C = 0;
-        local_50c->f0E = local_38->f0E;
-        local_50c->f10 = 0;
+    if (!(ownTaskHeld->stepC % 2)) {
+        sparkHeld = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSearchBeamSpark)];
+        sparkHeld->x = ownTaskHeld->x;
+        sparkHeld->y = ownTaskHeld->y;
+        sparkHeld->z = ownTaskHeld->z;
+        beamEnd[0] = 0;
+        beamEnd[1] = 0;
+        farEndZ = ownTaskHeld->valueE;
+        PsxRotMatrixYXZ((EffectScratchVector *)sweepAngles, (PsxMatrix *)modelMatrix);
+        PsxMulMatrix0((PsxMatrix *)searchBeamMatrix, (PsxMatrix *)modelMatrix, (PsxTurnMatrix *)modelMatrix);
+        *(int *)((char *)shift + 2) = sparkHeld->x;
+        *(int *)((char *)shift + 6) = sparkHeld->y;
+        *(int *)((char *)shiftZRoom + 2) = sparkHeld->z;
+        PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+        PsxRotTransSV((EffectScratchVector *)beamEnd, (EffectScratchVector *)((int)sparkHeld + 4), &flag);
+        sparkHeld->stepX = 0;
+        sparkHeld->stepY = ownTaskHeld->stepY;
+        sparkHeld->stepZ = 0;
     }
-    if (local_38->f02 < 8) {
-        D_00B6464C++;
+    if (ownTaskHeld->frame < 8) {
+        searchBeamLight++;
     }
-    if (local_38->f02 > 24) {
-        D_00B6464C--;
+    if (ownTaskHeld->frame > 24) {
+        searchBeamLight--;
     }
-    local_38->f02++;
-    if (local_38->f02 == 32) {
-        local_38->f00 = 0xffff;
+    ownTaskHeld->frame++;
+    if (ownTaskHeld->frame == 32) {
+        ownTaskHeld->state = 0xffff;
     }
 }
 
-/* @draft 0x0055E97A ff7 func_0055E97A */
-void func_0055E97A(void)
+/* WHAT IT DOES: Draws one spark at the end of a search beam.
+ * HOW: Shows the sprite once; the task ends after its last frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055E97A ff7 DrawSearchBeamSpark */
+void DrawSearchBeamSpark(void)
 {
-    S_0055E97A_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0055E97A_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E8B0 = func_00688985(2, D_00B64648);
-    D_0089E8B4 = func_00688945(2, D_00B64648);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1800, 0);
-    D_0089E8BC = local_4i->f02;
-    D_00B64638 = func_005D1F6B((S_005D1F6B_8 *)&D_0089E8B0, D_00BD27D8 + 112, 12, D_00B64638);
-    if (!D_00DB2454 && D_0089E8B0) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089E8B0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    searchBeamSparkAnimation = GetSecondOfSet(2, searchBeamSet);
+    searchBeamSparkTexture = GetSpriteOfSet(2, searchBeamSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1800, 0);
+    searchBeamSparkFrame = task->frame;
+    searchBeamPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&searchBeamSparkAnimation, battleOrderingTable + 112, 12, searchBeamPacketPointer);
+    if (!battlePaused && searchBeamSparkAnimation) {
+        task->frame++;
+        if (task->frame >= searchBeamSparkAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }

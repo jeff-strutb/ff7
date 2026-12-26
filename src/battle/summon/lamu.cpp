@@ -1,500 +1,553 @@
 #include "game.h"
 
-/* @draft 0x00596EC0 ff7 func_00596EC0 */
-void func_00596EC0(void)
+/* WHAT IT DOES: Loads the drawings of this summon: 18 lightning sprites, stones, smoke and
+ *      pictures of rock from the folder SUMMON/LAMU.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0. The sounds of the summon are loaded as well.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x00596EC0 ff7 LoadRamuhDrawings */
+void LoadRamuhDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00BBE378) {
-        local_E4o = 18;
-        local_4i = (S_00428FFC_mC *)D_008BA5B0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SUMMON/LAMU", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BBE378, local_18e);
-        func_0073F54D(D_008B6608);
+    if (battleResources && !ramuhDrawings) {
+        fileCount = 18;
+        files = ramuhFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("SUMMON/LAMU", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&ramuhDrawings, (void *)drawResources);
+        LoadSoundSets(ramuhSounds);
     }
 }
 
-/* @draft 0x00596F61 ff7 func_00596F61 */
+/* WHAT IT DOES: Starts the pictures and sounds of the summon Ramuh.
+ * HOW: Makes a fresh copy of the rock model, whose points are moved later, sets the point the
+ *      lightning strikes to the top of the rock, the turn of the scene to 0 and the tip of the
+ *      staff to a point 6500 high, loads the drawings when needed and starts the scene.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x00596F61 ff7 StartRamuhSummon */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00596F61(int arg0, int arg1)
+int StartRamuhSummon(int targetMask, int actor)
 {
-    memcpy(D_008B6A60, D_008B7F88, 0x1524);
-    D_008BA718 = (P_008BA718 *)D_008B6B3C;
-    D_00BBE384 = 0;
-    D_00BBE382 = D_00BBE384;
-    D_00BBE380 = D_00BBE382;
-    D_008BA724 = 0;
-    D_008BA720 = D_008BA724;
-    D_008BA722 = 0xe69c;
-    func_00596EC0();
-    func_00596FDF(arg0, arg1);
+    memcpy(ramuhRockModel, (const void *)ramuhRockStart, 0x1524);
+    ramuhBoltPoint = (PsxShortVector *)ramuhRockTop;
+    ramuhSceneTurnZ = 0;
+    ramuhSceneTurnY = ramuhSceneTurnZ;
+    ramuhSceneTurn = ramuhSceneTurnY;
+    ramuhStaffTipZ = 0;
+    ramuhStaffTipX = ramuhStaffTipZ;
+    ramuhStaffTipY = 0xe69c;
+    LoadRamuhDrawings();
+    StartRamuhScene(targetMask, actor);
     return 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00596FDF ff7 func_00596FDF */
-void func_00596FDF(int arg0, int arg1)
+/* WHAT IT DOES: Starts the scene and the camera of Ramuh.
+ * HOW: The scene has its middle on the line x = 0, 5000 units from the middle of the targets on
+ *      the actor's side, and is turned round when the actor has the larger z. The places of the
+ *      targets are saved, for they are shaken later. One of two camera scripts is taken at
+ *      random. Bit 8 of the stage's hide flags is set.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing; the tasks run. */
+/* @implements 0x00596FDF ff7 StartRamuhScene */
+void StartRamuhScene(int targetMask, int actor)
 {
-    S_005BFE39_C *local_8a;
-    int local_4i;
+    PointWork *targetsCentre;
+    int index;
 
-    local_8a = (S_005BFE39_C *)func_00660AC0(0);
-    D_00BBDE7E = 0;
-    D_00BBDE7A = D_00BBDE7E;
-    func_005BFE39(D_00BBDEB0 = arg0, local_8a);
-    if (local_8a->f04 < D_00BD2828[arg1].f16A) {
-        D_00BBDE82 = local_8a->f04 + 0x1388;
-        D_00BBE382 = 0x800;
+    targetsCentre = (PointWork *)GetScratchpad(0);
+    ramuhSceneY = 0;
+    ramuhSceneX = ramuhSceneY;
+    GetTargetsCentre(ramuhTargetMask = targetMask, targetsCentre);
+    if (targetsCentre->z < battleActorStates[actor].z) {
+        ramuhSceneZ = targetsCentre->z + 0x1388;
+        ramuhSceneTurnY = 0x800;
     } else {
-        D_00BBDE82 = local_8a->f04 - 0x1388;
-        D_00BBE382 = 0;
+        ramuhSceneZ = targetsCentre->z - 0x1388;
+        ramuhSceneTurnY = 0;
     }
-    func_00662598((P_009E5084 *)&D_00BBE380, (S_005D2B8F_C *)D_00BBDE68);
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        if (D_00BBDEB0 & 1 << local_4i) {
-            *(Block8 *)((char *)D_00BBDEB8 + local_4i * 8) = *(Block8 *)((char *)D_00BD2828 + local_4i * 6892 + 358);
+    PsxRotMatrixYXZ((EffectScratchVector *)&ramuhSceneTurn, (PsxMatrix *)ramuhSceneMatrix);
+    for (index = 0; index < 10; index++) {
+        if (ramuhTargetMask & 1 << index) {
+            *(Block8 *)((char *)ramuhTargetPlaces + index * 8) = *(Block8 *)((char *)battleActorStates + index * 6892 + 358);
         }
     }
-    func_005BEBC0((int)func_00598071);
+    StartEffectTask((int)RunRamuhScene);
     if (rand() & 0x100) {
-        func_00597136((int)D_008BA728, (int)D_00BBDE68, arg1);
+        StartRamuhCamera((int)ramuhCameraScriptA, (int)ramuhSceneMatrix, actor);
     } else {
-        func_00597136((int)D_008BA7F0, (int)D_00BBDE68, arg1);
+        StartRamuhCamera((int)ramuhCameraScriptB, (int)ramuhSceneMatrix, actor);
     }
-    D_00BEE214 |= 8;
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x00597136 ff7 func_00597136 */
-void func_00597136(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera of Ramuh by a script.
+ * HOW: The number of the acting actor is kept in the texturePage of the task; the script uses
+ *      it where it names no actor.
+ * Entry: the script, the matrix the places of the script are seen from, and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x00597136 ff7 StartRamuhCamera */
+void StartRamuhCamera(int scriptArg, int sceneMatrix, int actor)
 {
-    S_00597136_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_00597136_m4 *)(func_005BEBC0((int)func_00597176) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunRamuhCamera)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = actor;
 }
 
-/* @draft 0x00597176 ff7 func_00597176 */
-void func_00597176(void)
+/* WHAT IT DOES: Moves the eye of the camera and the point it looks at by the script of Ramuh.
+ * HOW: Eye and target each have a record with a command that runs for some frames. When one has
+ *      no frames left, words are read from the script; bit 0x40 of a command is for the eye. 0
+ *      waits, 1 sets a place, 2 goes there evenly, 3 goes there while the distance to the other
+ *      point changes evenly, 4 goes there with a steady pull, 5 goes there along a sine curve
+ *      that slows down at the end, 6 hangs the point on an actor and a part of its body, 7 lets
+ *      go of it; any other word ends the task. Then both points move on by a frame. The places
+ *      are carried through the matrix of the scene; a point that hangs on an actor is only
+ *      turned by it and then added to the actor's place. Without a matrix the places are used
+ *      as they are.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing; cameraEye and cameraTarget are set. */
+/* @implements 0x00597176 ff7 RunRamuhCamera */
+void RunRamuhCamera(void)
 {
-    s16 local_120o;
-    int unused_11Co[64];
-    S_00597176_m1C *local_1Cj;
-    P_009E5084 *local_18e;
-    int local_14b;
-    int local_10;
-    S_00597176_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 word;
+    int notUsed[64];
+    PsxShortVector *otherPoint;
+    EffectScratchVector *place;
+    int side;
+    int projectionFlags;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *thisWide;
+    int progress;
 
-    local_Ci = (S_00597176_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_1Cj = (S_00597176_m1C *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_1Cj + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00BBE352 = 0;
-            D_00BBDE8A = 0;
-            D_00BBE35C = 0xffff;
-            D_00BBDE94 = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    place = (EffectScratchVector *)GetScratchpad(0);
+    otherPoint = (PsxShortVector *)((int)place + 8);
+    thisWide = (EffectScratchWork *)((int)otherPoint + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            ramuhCameraEyeCommandFrames = 0;
+            ramuhCameraTargetCommandFrames = 0;
+            ramuhCameraEyeActor = 0xffff;
+            ramuhCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00BBE352 || !D_00BBDE8A) {
-            local_120o = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_120o & 0x40) {
-                D_00BBE348 = (P_00BBE348 *)D_00BBE350;
-                D_00BBE34C = (P_00BBE34C *)D_00BBDE88;
+        while (!ramuhCameraEyeCommandFrames || !ramuhCameraTargetCommandFrames) {
+            word = *cameraTask->script;
+            cameraTask->script++;
+            if (word & 0x40) {
+                ramuhMovingPoint = (RamuhCameraPoint *)ramuhCameraEye;
+                ramuhOtherPoint = (RamuhCameraPoint *)ramuhCameraTarget;
             } else {
-                D_00BBE348 = (P_00BBE348 *)D_00BBDE88;
-                D_00BBE34C = (P_00BBE34C *)D_00BBE350;
+                ramuhMovingPoint = (RamuhCameraPoint *)ramuhCameraTarget;
+                ramuhOtherPoint = (RamuhCameraPoint *)ramuhCameraEye;
             }
-            D_00BBE348->f00 = local_120o & ~0xc0;
-            switch ((u32)D_00BBE348->f00) {
+            ramuhMovingPoint->command = word & ~0xc0;
+            switch ((u32)ramuhMovingPoint->command) {
             case 0:
-                D_00BBE348->f02 = func_00598037((int *)((int)local_Ci + 12));
+                ramuhMovingPoint->framesLeft = ReadRamuhCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00BBE348->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00BBE348->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00BBE348->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                ramuhMovingPoint->x = *cameraTask->script;
+                cameraTask->script++;
+                ramuhMovingPoint->y = *cameraTask->script;
+                cameraTask->script++;
+                ramuhMovingPoint->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00BBE348->f02 = func_00598037((int *)((int)local_Ci + 12));
-                D_00BBE348->f20 = (*local_Ci->f0C - D_00BBE348->f10) / D_00BBE348->f02;
-                local_Ci->f0C++;
-                D_00BBE348->f22 = (*local_Ci->f0C - D_00BBE348->f12) / D_00BBE348->f02;
-                local_Ci->f0C++;
-                D_00BBE348->f24 = (*local_Ci->f0C - D_00BBE348->f14) / D_00BBE348->f02;
-                local_Ci->f0C++;
+                ramuhMovingPoint->framesLeft = ReadRamuhCameraFrames((int *)((int)cameraTask + 12));
+                ramuhMovingPoint->stepX = (*cameraTask->script - ramuhMovingPoint->x) / ramuhMovingPoint->framesLeft;
+                cameraTask->script++;
+                ramuhMovingPoint->stepY = (*cameraTask->script - ramuhMovingPoint->y) / ramuhMovingPoint->framesLeft;
+                cameraTask->script++;
+                ramuhMovingPoint->stepZ = (*cameraTask->script - ramuhMovingPoint->z) / ramuhMovingPoint->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00BBE34C->f10 - D_00BBE348->f10;
-                local_18e->f02 = D_00BBE34C->f12 - D_00BBE348->f12;
-                local_18e->f04 = D_00BBE34C->f14 - D_00BBE348->f14;
-                D_00BBE348->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00BBE348 + 24) = *(Block8 *)((char *)D_00BBE348 + 16);
-                D_00BBE348->f02 = func_00598037((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00BBE348->f20 = (local_18e->f00 - D_00BBE348->f10) / D_00BBE348->f02;
-                D_00BBE348->f22 = (local_18e->f02 - D_00BBE348->f12) / D_00BBE348->f02;
-                D_00BBE348->f24 = (local_18e->f04 - D_00BBE348->f14) / D_00BBE348->f02;
-                switch (D_00BBE34C->f00) {
+                place->x = ramuhOtherPoint->x - ramuhMovingPoint->x;
+                place->y = ramuhOtherPoint->y - ramuhMovingPoint->y;
+                place->z = ramuhOtherPoint->z - ramuhMovingPoint->z;
+                ramuhMovingPoint->progress = PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z);
+                *(Block8 *)((char *)ramuhMovingPoint + 24) = *(Block8 *)((char *)ramuhMovingPoint + 16);
+                ramuhMovingPoint->framesLeft = ReadRamuhCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script;
+                cameraTask->script++;
+                place->y = *cameraTask->script;
+                cameraTask->script++;
+                place->z = *cameraTask->script;
+                cameraTask->script++;
+                ramuhMovingPoint->stepX = (place->x - ramuhMovingPoint->x) / ramuhMovingPoint->framesLeft;
+                ramuhMovingPoint->stepY = (place->y - ramuhMovingPoint->y) / ramuhMovingPoint->framesLeft;
+                ramuhMovingPoint->stepZ = (place->z - ramuhMovingPoint->z) / ramuhMovingPoint->framesLeft;
+                switch (ramuhOtherPoint->command) {
                 case 2:
-                    local_1Cj->f00 = D_00BBE34C->f10 + D_00BBE34C->f20 * D_00BBE34C->f02;
-                    local_1Cj->f02 = D_00BBE34C->f12 + D_00BBE34C->f22 * D_00BBE34C->f02;
-                    local_1Cj->f04 = D_00BBE34C->f14 + D_00BBE34C->f24 * D_00BBE34C->f02;
+                    otherPoint->x = ramuhOtherPoint->x + ramuhOtherPoint->stepX * ramuhOtherPoint->framesLeft;
+                    otherPoint->y = ramuhOtherPoint->y + ramuhOtherPoint->stepY * ramuhOtherPoint->framesLeft;
+                    otherPoint->z = ramuhOtherPoint->z + ramuhOtherPoint->stepZ * ramuhOtherPoint->framesLeft;
                     break;
                 default:
-                    local_1Cj->f00 = D_00BBE34C->f10;
-                    local_1Cj->f02 = D_00BBE34C->f12;
-                    local_1Cj->f04 = D_00BBE34C->f14;
+                    otherPoint->x = ramuhOtherPoint->x;
+                    otherPoint->y = ramuhOtherPoint->y;
+                    otherPoint->z = ramuhOtherPoint->z;
                 }
-                local_18e->f00 -= local_1Cj->f00;
-                local_18e->f02 -= local_1Cj->f02;
-                local_18e->f04 -= local_1Cj->f04;
-                D_00BBE348->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00BBE348->f04) / D_00BBE348->f02;
+                place->x -= otherPoint->x;
+                place->y -= otherPoint->y;
+                place->z -= otherPoint->z;
+                ramuhMovingPoint->progressStep = (PsxSquareRoot0(place->x * place->x + place->y * place->y + place->z * place->z) - ramuhMovingPoint->progress) / ramuhMovingPoint->framesLeft;
                 break;
             case 4:
-                D_00BBE348->f02 = func_00598037((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00BBE348->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00BBE348->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00BBE348->f14;
-                local_Ci->f0C++;
-                D_00BBE348->f18 = (local_18e->f00 - D_00BBE348->f20 * D_00BBE348->f02) * 2 / (D_00BBE348->f02 * D_00BBE348->f02);
-                D_00BBE348->f1A = (local_18e->f02 - D_00BBE348->f22 * D_00BBE348->f02) * 2 / (D_00BBE348->f02 * D_00BBE348->f02);
-                D_00BBE348->f1C = (local_18e->f04 - D_00BBE348->f24 * D_00BBE348->f02) * 2 / (D_00BBE348->f02 * D_00BBE348->f02);
+                ramuhMovingPoint->framesLeft = ReadRamuhCameraFrames((int *)((int)cameraTask + 12));
+                place->x = *cameraTask->script - ramuhMovingPoint->x;
+                cameraTask->script++;
+                place->y = *cameraTask->script - ramuhMovingPoint->y;
+                cameraTask->script++;
+                place->z = *cameraTask->script - ramuhMovingPoint->z;
+                cameraTask->script++;
+                ramuhMovingPoint->baseX = (place->x - ramuhMovingPoint->stepX * ramuhMovingPoint->framesLeft) * 2 / (ramuhMovingPoint->framesLeft * ramuhMovingPoint->framesLeft);
+                ramuhMovingPoint->baseY = (place->y - ramuhMovingPoint->stepY * ramuhMovingPoint->framesLeft) * 2 / (ramuhMovingPoint->framesLeft * ramuhMovingPoint->framesLeft);
+                ramuhMovingPoint->baseZ = (place->z - ramuhMovingPoint->stepZ * ramuhMovingPoint->framesLeft) * 2 / (ramuhMovingPoint->framesLeft * ramuhMovingPoint->framesLeft);
                 break;
             case 5:
-                D_00BBE348->f02 = func_00598037((int *)((int)local_Ci + 12));
-                D_00BBE348->f04 = 0;
-                D_00BBE348->f08 = 0x1000 / D_00BBE348->f02;
-                D_00BBE348->f18 = D_00BBE348->f10;
-                D_00BBE348->f1A = D_00BBE348->f12;
-                D_00BBE348->f1C = D_00BBE348->f14;
-                D_00BBE348->f20 = *local_Ci->f0C - D_00BBE348->f10;
-                local_Ci->f0C++;
-                D_00BBE348->f22 = *local_Ci->f0C - D_00BBE348->f12;
-                local_Ci->f0C++;
-                D_00BBE348->f24 = *local_Ci->f0C - D_00BBE348->f14;
-                local_Ci->f0C++;
+                ramuhMovingPoint->framesLeft = ReadRamuhCameraFrames((int *)((int)cameraTask + 12));
+                ramuhMovingPoint->progress = 0;
+                ramuhMovingPoint->progressStep = 0x1000 / ramuhMovingPoint->framesLeft;
+                ramuhMovingPoint->baseX = ramuhMovingPoint->x;
+                ramuhMovingPoint->baseY = ramuhMovingPoint->y;
+                ramuhMovingPoint->baseZ = ramuhMovingPoint->z;
+                ramuhMovingPoint->stepX = *cameraTask->script - ramuhMovingPoint->x;
+                cameraTask->script++;
+                ramuhMovingPoint->stepY = *cameraTask->script - ramuhMovingPoint->y;
+                cameraTask->script++;
+                ramuhMovingPoint->stepZ = *cameraTask->script - ramuhMovingPoint->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00BBE348->f0C = *local_Ci->f0C++)) {
-                    D_00BBE348->f0C = local_Ci->f14;
+                if (!(ramuhMovingPoint->actor = *cameraTask->script++)) {
+                    ramuhMovingPoint->actor = cameraTask->actorOrPage;
                 }
-                D_00BBE348->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                ramuhMovingPoint->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00BBE348->f0C = 0xffff;
+                ramuhMovingPoint->actor = 0xffff;
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00BBE348 = (P_00BBE348 *)D_00BBE350;
-        D_00BBE34C = (P_00BBE34C *)D_00BBDE88;
-        for (local_14b = 0; local_14b < 2; local_14b++) {
-            switch ((u32)D_00BBE348->f00) {
+        ramuhMovingPoint = (RamuhCameraPoint *)ramuhCameraEye;
+        ramuhOtherPoint = (RamuhCameraPoint *)ramuhCameraTarget;
+        for (side = 0; side < 2; side++) {
+            switch ((u32)ramuhMovingPoint->command) {
             case 0:
                 break;
             case 4:
-                D_00BBE348->f20 += D_00BBE348->f18;
-                D_00BBE348->f22 += D_00BBE348->f1A;
-                D_00BBE348->f24 += D_00BBE348->f1C;
+                ramuhMovingPoint->stepX += ramuhMovingPoint->baseX;
+                ramuhMovingPoint->stepY += ramuhMovingPoint->baseY;
+                ramuhMovingPoint->stepZ += ramuhMovingPoint->baseZ;
             case 2:
-                D_00BBE348->f10 += D_00BBE348->f20;
-                D_00BBE348->f12 += D_00BBE348->f22;
-                D_00BBE348->f14 += D_00BBE348->f24;
+                ramuhMovingPoint->x += ramuhMovingPoint->stepX;
+                ramuhMovingPoint->y += ramuhMovingPoint->stepY;
+                ramuhMovingPoint->z += ramuhMovingPoint->stepZ;
                 break;
             case 3:
-                D_00BBE348->f18 += D_00BBE348->f20;
-                D_00BBE348->f1A += D_00BBE348->f22;
-                D_00BBE348->f1C += D_00BBE348->f24;
-                D_00BBE348->f04 += D_00BBE348->f08;
-                local_8h->f00 = D_00BBE34C->f10 - D_00BBE348->f18;
-                local_8h->f04 = D_00BBE34C->f12 - D_00BBE348->f1A;
-                local_8h->f08 = D_00BBE34C->f14 - D_00BBE348->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00BBE348->f10 = D_00BBE34C->f10 - (local_18e->f00 * D_00BBE348->f04 >> 12);
-                D_00BBE348->f12 = D_00BBE34C->f12 - (local_18e->f02 * D_00BBE348->f04 >> 12);
-                D_00BBE348->f14 = D_00BBE34C->f14 - (local_18e->f04 * D_00BBE348->f04 >> 12);
+                ramuhMovingPoint->baseX += ramuhMovingPoint->stepX;
+                ramuhMovingPoint->baseY += ramuhMovingPoint->stepY;
+                ramuhMovingPoint->baseZ += ramuhMovingPoint->stepZ;
+                ramuhMovingPoint->progress += ramuhMovingPoint->progressStep;
+                thisWide->x = ramuhOtherPoint->x - ramuhMovingPoint->baseX;
+                thisWide->y = ramuhOtherPoint->y - ramuhMovingPoint->baseY;
+                thisWide->z = ramuhOtherPoint->z - ramuhMovingPoint->baseZ;
+                PsxVectorNormalS(thisWide, place);
+                ramuhMovingPoint->x = ramuhOtherPoint->x - (place->x * ramuhMovingPoint->progress >> 12);
+                ramuhMovingPoint->y = ramuhOtherPoint->y - (place->y * ramuhMovingPoint->progress >> 12);
+                ramuhMovingPoint->z = ramuhOtherPoint->z - (place->z * ramuhMovingPoint->progress >> 12);
                 break;
             case 5:
-                D_00BBE348->f04 += D_00BBE348->f08;
-                local_4i = D_00BBE348->f04;
-                local_4i = func_00661FF8(func_00661FF8(local_4i / 4) / 4);
-                D_00BBE348->f10 = D_00BBE348->f18 + (D_00BBE348->f20 * local_4i >> 12);
-                D_00BBE348->f12 = D_00BBE348->f1A + (D_00BBE348->f22 * local_4i >> 12);
-                D_00BBE348->f14 = D_00BBE348->f1C + (D_00BBE348->f24 * local_4i >> 12);
+                ramuhMovingPoint->progress += ramuhMovingPoint->progressStep;
+                progress = ramuhMovingPoint->progress;
+                progress = PsxSin(PsxSin(progress / 4) / 4);
+                ramuhMovingPoint->x = ramuhMovingPoint->baseX + (ramuhMovingPoint->stepX * progress >> 12);
+                ramuhMovingPoint->y = ramuhMovingPoint->baseY + (ramuhMovingPoint->stepY * progress >> 12);
+                ramuhMovingPoint->z = ramuhMovingPoint->baseZ + (ramuhMovingPoint->stepZ * progress >> 12);
             }
-            D_00BBE348->f02--;
-            D_00BBE348 = (P_00BBE348 *)D_00BBDE88;
-            D_00BBE34C = (P_00BBE34C *)D_00BBE350;
+            ramuhMovingPoint->framesLeft--;
+            ramuhMovingPoint = (RamuhCameraPoint *)ramuhCameraTarget;
+            ramuhOtherPoint = (RamuhCameraPoint *)ramuhCameraEye;
         }
     } else {
         return;
     }
-    if (local_Ci->f10) {
-        func_00663133(local_Ci->f10);
-        func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-        if (D_00BBE35C == -1) {
-            func_0066298C((P_009E5084 *)&D_00BBE360, local_8h, (int *)(int)&local_10);
-            D_00BE3808 = local_8h->f00;
-            D_00BE380A = local_8h->f04;
-            D_00BE380C = local_8h->f08;
+    if (cameraTask->parentMatrix) {
+        PsxSetRotMatrix(cameraTask->parentMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+        if (ramuhCameraEyeActor == -1) {
+            PsxRotTrans((EffectScratchVector *)&ramuhCameraEyeX, thisWide, &projectionFlags);
+            cameraEyeX = thisWide->x;
+            cameraEyeY = thisWide->y;
+            cameraEyeZ = thisWide->z;
         } else {
-            func_0066189E((P_009E5084 *)&D_00BBE360, local_8h);
-            if (D_00BBE35E != -1) {
-                func_005D2D70(D_00BBE35C, D_00BBE35E, (P_00BADF18 *)local_18e);
+            PsxApplyRotMatrix((EffectScratchVector *)&ramuhCameraEyeX, thisWide);
+            if (ramuhCameraEyeBone != -1) {
+                GetActorBonePosition(ramuhCameraEyeActor, ramuhCameraEyeBone, (PointWork *)place);
             } else {
-                local_18e->f00 = D_00BD2828[D_00BBE35C].f166;
-                local_18e->f02 = D_00BD2828[D_00BBE35C].f168;
-                local_18e->f04 = D_00BD2828[D_00BBE35C].f16A;
+                place->x = battleActorStates[ramuhCameraEyeActor].x;
+                place->y = battleActorStates[ramuhCameraEyeActor].y;
+                place->z = battleActorStates[ramuhCameraEyeActor].z;
             }
-            D_00BE3808 = local_8h->f00 + local_18e->f00;
-            D_00BE380A = local_8h->f04 + local_18e->f02;
-            D_00BE380C = local_8h->f08 + local_18e->f04;
-            func_00663133(local_Ci->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+            cameraEyeX = thisWide->x + place->x;
+            cameraEyeY = thisWide->y + place->y;
+            cameraEyeZ = thisWide->z + place->z;
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
         }
-        if (D_00BBDE94 == -1) {
-            func_0066298C((P_009E5084 *)&D_00BBDE98, local_8h, (int *)(int)&local_10);
-            D_00BEC850 = local_8h->f00;
-            D_00BEC852 = local_8h->f04;
-            D_00BEC854 = local_8h->f08;
+        if (ramuhCameraTargetActor == -1) {
+            PsxRotTrans((EffectScratchVector *)&ramuhCameraTargetX, thisWide, &projectionFlags);
+            cameraTargetX = thisWide->x;
+            cameraTargetY = thisWide->y;
+            cameraTargetZ = thisWide->z;
         } else {
-            func_0066189E((P_009E5084 *)&D_00BBDE98, local_8h);
-            if (D_00BBDE96 != -1) {
-                func_005D2D70(D_00BBDE94, D_00BBDE96, (P_00BADF18 *)local_18e);
+            PsxApplyRotMatrix((EffectScratchVector *)&ramuhCameraTargetX, thisWide);
+            if (ramuhCameraTargetBone != -1) {
+                GetActorBonePosition(ramuhCameraTargetActor, ramuhCameraTargetBone, (PointWork *)place);
             } else {
-                local_18e->f00 = D_00BD2828[D_00BBDE94].f166;
-                local_18e->f02 = D_00BD2828[D_00BBDE94].f168;
-                local_18e->f04 = D_00BD2828[D_00BBDE94].f16A;
+                place->x = battleActorStates[ramuhCameraTargetActor].x;
+                place->y = battleActorStates[ramuhCameraTargetActor].y;
+                place->z = battleActorStates[ramuhCameraTargetActor].z;
             }
-            D_00BEC850 = local_8h->f00 + local_18e->f00;
-            D_00BEC852 = local_8h->f04 + local_18e->f02;
-            D_00BEC854 = local_8h->f08 + local_18e->f04;
+            cameraTargetX = thisWide->x + place->x;
+            cameraTargetY = thisWide->y + place->y;
+            cameraTargetZ = thisWide->z + place->z;
         }
     } else {
-        *(int *)&D_00BE3808 = D_00BBE360;
-        *(int *)&D_00BE380C = D_00BBE364;
-        *(int *)&D_00BEC850 = D_00BBDE98;
-        *(int *)&D_00BEC854 = D_00BBDE9C;
+        *(int *)&cameraEyeX = ramuhCameraEyeX;
+        *(int *)&cameraEyeZ = ramuhCameraEyeZ;
+        *(int *)&cameraTargetX = ramuhCameraTargetX;
+        *(int *)&cameraTargetZ = ramuhCameraTargetZ;
     }
 }
 
-/* @draft 0x00598037 ff7 func_00598037 */
-s16 func_00598037(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A negative word is the number of an entry in a table the effect can fill; the table is
+ *      not filled here.
+ * Entry: the place of the pointer to the script.
+ * Exit: the number of frames; the pointer is one word further. */
+/* @implements 0x00598037 ff7 ReadRamuhCameraFrames */
+s16 ReadRamuhCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00BBDE4E[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = ramuhScriptFrames[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x00598071 ff7 func_00598071 */
-void func_00598071(void)
+/* WHAT IT DOES: Runs the summon Ramuh frame by frame: lightning breaks up the ground, a rock
+ *      rises with Ramuh on it, and his staff sends lightning over the enemies.
+ * HOW: The stage gets half dark in frames 0 to 3. Frame 4 sends a bolt of 15 frames with sparks
+ *      every fourth frame, frame 24 starts the storm of bolts and frame 34 the rising rock with
+ *      a shake of the camera of 50, then 30 and 10. At frame 103 the screen goes dark, and at
+ *      104 it gets light again with Ramuh shown. From frame 154 on the tip of his staff is
+ *      followed. At 184 a burst and a glow start there, at 194 the lightning to the enemies and
+ *      the sparks before the camera. At 209 Ramuh is taken away and the targets begin to shake.
+ *      At 239 the shake ends, each target gets its hit and its old place, and at 259 the stage
+ *      is whole again and the sounds are freed.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00598071 ff7 RunRamuhScene */
+void RunRamuhScene(void)
 {
-    S_00598071_m20 *local_20k;
-    int local_1Cl;
-    P_009E5084 *local_18g;
-    S_004FAA1C_m14 *local_14e;
-    int local_10c;
-    S_00598071_mC *local_Ch;
-    S_00598071_m8 *local_8g;
-    int local_4i;
+    MovingEffectTask *newTask;
+    int target;
+    EffectScratchVector *point;
+    ImpactRecord *message;
+    int projectionFlags;
+    EffectTask *taskUsed;
+    ScratchCorners *resultHere;
+    int frames;
 
-    local_Ch = (S_00598071_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskUsed = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_18g = (P_009E5084 *)func_00660AC0(0);
-    local_8g = (S_00598071_m8 *)((int)local_18g + 8);
-    local_4i = local_Ch->f02;
-    if (local_4i < 4) {
-        if (!local_4i) {
-            func_005BFBD5(0x800, 4);
-            D_00BF7578 = 0;
-            D_00BF7579 = 0;
-            D_00BF757A = 0;
+    point = (EffectScratchVector *)GetScratchpad(0);
+    resultHere = (ScratchCorners *)((int)point + 8);
+    frames = taskUsed->frame;
+    if (frames < 4) {
+        if (!frames) {
+            FadeStageBrightness(0x800, 4);
+            stageColourRed = 0;
+            stageColourGreen = 0;
+            stageColourBlue = 0;
         }
     } else {
-        local_4i -= 4;
-        if (local_4i < 15) {
-            if (!local_4i) {
-                local_20k = (S_00598071_m20 *)(func_005BEBC0((int)func_00598907) * 32 + (int)&D_00BECDC8[0].f00);
-                local_20k->f08 = 0;
-                local_20k->f06 = 0;
-                local_20k->f04 = 0;
-                local_20k->f10 = 0;
-                local_20k->f0E = 0;
-                local_20k->f0C = 0;
-                local_20k->f02 = 15;
-                func_005BFF63(34, 64, 1);
+        frames -= 4;
+        if (frames < 15) {
+            if (!frames) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRamuhStrike)];
+                newTask->z = 0;
+                newTask->y = 0;
+                newTask->x = 0;
+                newTask->stepZ = 0;
+                newTask->stepY = 0;
+                newTask->stepX = 0;
+                newTask->frame = 15;
+                PlayEffectSound(34, 64, 1);
             }
-            if (!(local_4i % 4)) {
-                local_20k = (S_00598071_m20 *)(func_005BEBC0((int)func_0059884C) * 32 + (int)&D_00BECDC8[0].f00);
-                local_18g->f00 = D_008BA718->f00 + rand() % 100 + (-50);
-                local_18g->f02 = D_008BA718->f02;
-                local_18g->f04 = D_008BA718->f04 + rand() % 100 + (-50);
-                func_00663133((S_00663133_8 *)D_00BBDE68);
-                func_006631C7((S_00660E0B_8 *)D_00BBDE68);
-                func_0066298C(local_18g, (P_00A21A58 *)local_8g, (int *)(int)&local_10c);
-                local_20k->f04 = local_8g->f00;
-                local_20k->f06 = local_8g->f04;
-                local_20k->f08 = local_8g->f08;
+            if (!(frames % 4)) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRamuhGroundSpark)];
+                point->x = ramuhBoltPoint->x + rand() % 100 + (-50);
+                point->y = ramuhBoltPoint->y;
+                point->z = ramuhBoltPoint->z + rand() % 100 + (-50);
+                PsxSetRotMatrix((PsxTurnMatrix *)ramuhSceneMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)ramuhSceneMatrix);
+                PsxRotTrans(point, (EffectScratchWork *)resultHere, &projectionFlags);
+                newTask->x = resultHere->corner0X;
+                newTask->y = resultHere->corner0Z;
+                newTask->z = resultHere->corner1X;
             }
         } else {
-            local_4i -= 15;
-            if (local_4i < 5) {
+            frames -= 15;
+            if (frames < 5) {
             } else {
-                local_4i -= 5;
-                if (local_4i < 10) {
-                    if (!local_4i) {
-                        func_005BEBC0((int)func_00598D99);
-                        func_005BFF63(34, 64, 0);
+                frames -= 5;
+                if (frames < 10) {
+                    if (!frames) {
+                        StartEffectTask((int)RunRamuhStorm);
+                        PlayEffectSound(34, 64, 0);
                     }
                 } else {
-                    local_4i -= 10;
-                    if (local_4i < 10) {
-                        if (!local_4i) {
-                            local_20k = (S_00598071_m20 *)(func_005BEBC0((int)func_00598F74) * 32 + (int)&D_00BECDC8[0].f00);
-                            local_20k->f00 = 0;
-                            func_00598763(50);
+                    frames -= 10;
+                    if (frames < 10) {
+                        if (!frames) {
+                            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunRamuhRock)];
+                            newTask->state = 0;
+                            SetRamuhCameraShake(50);
                         }
                     } else {
-                        local_4i -= 10;
-                        if (local_4i < 45) {
-                            if (!local_4i) {
-                                func_00598763(30);
+                        frames -= 10;
+                        if (frames < 45) {
+                            if (!frames) {
+                                SetRamuhCameraShake(30);
                             }
                         } else {
-                            local_4i -= 45;
-                            if (local_4i < 15) {
-                                if (!local_4i) {
-                                    func_00598763(10);
+                            frames -= 45;
+                            if (frames < 15) {
+                                if (!frames) {
+                                    SetRamuhCameraShake(10);
                                 }
-                                if (local_4i == 14) {
-                                    func_005BFAB7(1);
+                                if (frames == 14) {
+                                    FadeScreenToWhite(1);
                                 }
                             } else {
-                                local_4i -= 15;
-                                if (local_4i < 50) {
-                                    if (!local_4i) {
-                                        func_00598763(0);
-                                        func_005BFBAC(10);
-                                        local_14e = func_005BFA10(1);
-                                        local_14e->f04 = D_00BBDE7A;
-                                        local_14e->f06 = D_008BA718->f02;
-                                        local_14e->f08 = D_00BBDE82;
-                                        local_14e->f10 = D_00BBE382 ^ 0x800;
-                                        func_005BFF63(34, 64, 2);
+                                frames -= 15;
+                                if (frames < 50) {
+                                    if (!frames) {
+                                        SetRamuhCameraShake(0);
+                                        FadeScreenFromWhite(10);
+                                        message = NewEffectMessage(1);
+                                        message->x = ramuhSceneX;
+                                        message->y = ramuhBoltPoint->y;
+                                        message->z = ramuhSceneZ;
+                                        message->angle = ramuhSceneTurnY ^ 0x800;
+                                        PlayEffectSound(34, 64, 2);
                                     }
-                                    if (local_4i == 10) {
-                                        func_005BFF63(34, 64, 3);
+                                    if (frames == 10) {
+                                        PlayEffectSound(34, 64, 3);
                                     }
                                 } else {
-                                    local_4i -= 50;
-                                    if (local_4i < 30) {
-                                        if (!local_4i) {
-                                            D_008BA718 = (P_008BA718 *)&D_008BA720;
+                                    frames -= 50;
+                                    if (frames < 30) {
+                                        if (!frames) {
+                                            ramuhBoltPoint = (PsxShortVector *)&ramuhStaffTipX;
                                         }
-                                        func_0059AE08();
+                                        FindRamuhStaffTip();
                                     } else {
-                                        local_4i -= 30;
-                                        if (local_4i < 10) {
-                                            func_0059AE08();
-                                            if (!local_4i) {
-                                                local_20k = (S_00598071_m20 *)(func_005BEBC0((int)func_00599FEB) * 32 + (int)&D_00BECDC8[0].f00);
-                                                local_18g->f00 = D_008BA720;
-                                                local_18g->f02 = D_008BA722;
-                                                local_18g->f04 = D_008BA724;
-                                                func_00663133((S_00663133_8 *)D_00BBDE68);
-                                                func_006631C7((S_00660E0B_8 *)D_00BBDE68);
-                                                func_0066298C(local_18g, (P_00A21A58 *)local_8g, (int *)(int)&local_10c);
-                                                local_20k->f04 = local_8g->f00;
-                                                local_20k->f06 = local_8g->f04;
-                                                local_20k->f08 = local_8g->f08;
-                                                local_20k = (S_00598071_m20 *)(func_005BEBC0((int)func_0059A408) * 32 + (int)&D_00BECDC8[0].f00);
-                                                local_20k->f04 = local_8g->f00;
-                                                local_20k->f06 = local_8g->f04;
-                                                local_20k->f08 = local_8g->f08;
-                                                func_005BFF63(34, 64, 4);
+                                        frames -= 30;
+                                        if (frames < 10) {
+                                            FindRamuhStaffTip();
+                                            if (!frames) {
+                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRamuhStaffBurst)];
+                                                point->x = ramuhStaffTipX;
+                                                point->y = ramuhStaffTipY;
+                                                point->z = ramuhStaffTipZ;
+                                                PsxSetRotMatrix((PsxTurnMatrix *)ramuhSceneMatrix);
+                                                PsxSetTransMatrix((PsxMatrixNode *)ramuhSceneMatrix);
+                                                PsxRotTrans(point, (EffectScratchWork *)resultHere, &projectionFlags);
+                                                newTask->x = resultHere->corner0X;
+                                                newTask->y = resultHere->corner0Z;
+                                                newTask->z = resultHere->corner1X;
+                                                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunRamuhStaffGlow)];
+                                                newTask->x = resultHere->corner0X;
+                                                newTask->y = resultHere->corner0Z;
+                                                newTask->z = resultHere->corner1X;
+                                                PlayEffectSound(34, 64, 4);
                                             }
                                         } else {
-                                            local_4i -= 10;
-                                            if (local_4i < 15) {
-                                                if (!local_4i) {
-                                                    func_005BEBC0((int)func_0059A662);
-                                                    func_005BEBC0((int)func_0059AC0D);
+                                            frames -= 10;
+                                            if (frames < 15) {
+                                                if (!frames) {
+                                                    StartEffectTask((int)StartRamuhJudgmentBolts);
+                                                    StartEffectTask((int)StartRamuhScreenSparks);
                                                 }
                                             } else {
-                                                local_4i -= 15;
-                                                if (local_4i < 30) {
-                                                    if (!local_4i) {
-                                                        local_14e = func_005BFA10(2);
-                                                        func_0059AECF(50);
+                                                frames -= 15;
+                                                if (frames < 30) {
+                                                    if (!frames) {
+                                                        message = NewEffectMessage(2);
+                                                        SetRamuhTargetShake(50);
                                                     }
                                                 } else {
-                                                    local_4i -= 30;
-                                                    if (local_4i < 20) {
-                                                        if (!local_4i) {
-                                                            func_0059AECF(0);
-                                                            for (local_1Cl = 0; local_1Cl < 10; local_1Cl++) {
-                                                                if (D_00BBDEB0 & 1 << local_1Cl) {
-                                                                    local_20k = (S_00598071_m20 *)(func_005BEBC0((int)func_0059AAC4) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                    func_005D2D70(local_1Cl, D_00BD2828[local_1Cl].f2B, (P_00BADF18 *)((int)local_20k + 4));
-                                                                    func_005C00C8(local_1Cl);
-                                                                    *(Block8 *)((char *)D_00BD2828 + local_1Cl * 6892 + 358) = *(Block8 *)((char *)D_00BBDEB8 + local_1Cl * 8);
+                                                    frames -= 30;
+                                                    if (frames < 20) {
+                                                        if (!frames) {
+                                                            SetRamuhTargetShake(0);
+                                                            for (target = 0; target < 10; target++) {
+                                                                if (ramuhTargetMask & 1 << target) {
+                                                                    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRamuhTargetShock)];
+                                                                    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)newTask + 4));
+                                                                    ShowTargetHit(target);
+                                                                    *(Block8 *)((char *)battleActorStates + target * 6892 + 358) = *(Block8 *)((char *)ramuhTargetPlaces + target * 8);
                                                                 }
                                                             }
                                                         }
                                                     } else {
-                                                        func_005BFBD5(0, 4);
-                                                        D_00BEE214 = 0;
-                                                        local_Ch->f00 = 0xffff;
-                                                        func_0073BF7B(314, 15);
-                                                        func_0073BF7B(315, 15);
-                                                        func_0073BF7B(316, 15);
-                                                        func_0073BF7B(317, 15);
-                                                        func_0073BF7B(318, 15);
-                                                        func_0073BF7B(319, 15);
-                                                        func_0073BF7B(320, 15);
-                                                        func_0073BF7B(321, 15);
-                                                        func_0073BF7B(322, 15);
-                                                        func_0073BF7B(323, 15);
-                                                        func_0073BF7B(324, 15);
-                                                        func_0073BF7B(325, 15);
-                                                        func_0073BF7B(326, 15);
-                                                        func_0073BF7B(327, 15);
-                                                        func_0073BF7B(328, 15);
+                                                        FadeStageBrightness(0, 4);
+                                                        stageHideFlags = 0;
+                                                        taskUsed->state = 0xffff;
+                                                        UnloadSoundEffect(314, 15);
+                                                        UnloadSoundEffect(315, 15);
+                                                        UnloadSoundEffect(316, 15);
+                                                        UnloadSoundEffect(317, 15);
+                                                        UnloadSoundEffect(318, 15);
+                                                        UnloadSoundEffect(319, 15);
+                                                        UnloadSoundEffect(320, 15);
+                                                        UnloadSoundEffect(321, 15);
+                                                        UnloadSoundEffect(322, 15);
+                                                        UnloadSoundEffect(323, 15);
+                                                        UnloadSoundEffect(324, 15);
+                                                        UnloadSoundEffect(325, 15);
+                                                        UnloadSoundEffect(326, 15);
+                                                        UnloadSoundEffect(327, 15);
+                                                        UnloadSoundEffect(328, 15);
                                                     }
                                                 }
                                             }
@@ -508,1023 +561,1175 @@ void func_00598071(void)
             }
         }
     }
-    local_Ch->f02++;
+    taskUsed->frame++;
 }
 
-/* @draft 0x00598763 ff7 func_00598763 */
-void func_00598763(int arg0)
+/* WHAT IT DOES: Sets how strongly the camera shakes, or ends the shake.
+ * HOW: The task of the shake is started with the first call and its strength is written
+ *      straight into its state. 0 ends the task. The address of the state is not forgotten
+ *      then, unlike in the shake of the targets.
+ * Entry: the strength, 0 for the end.
+ * Exit: nothing. */
+/* @implements 0x00598763 ff7 SetRamuhCameraShake */
+void SetRamuhCameraShake(int strength)
 {
-    if (arg0) {
-        if (!D_00BBE388) {
-            D_00BBE388 = (s16 *)(func_005BEBC0((int)func_005987B6) * 32 + (int)&D_00BECDC8[0].f00);
+    if (strength) {
+        if (!ramuhCameraShakeState) {
+            ramuhCameraShakeState = (s16 *)(StartEffectTask((int)ShakeRamuhCamera) * 32 + (int)&effectTasks[0].state);
         }
-        *D_00BBE388 = arg0;
-    } else if (D_00BBE388) {
-        *D_00BBE388 = 0xffff;
+        *ramuhCameraShakeState = strength;
+    } else if (ramuhCameraShakeState) {
+        *ramuhCameraShakeState = 0xffff;
     }
 }
 
-/* @draft 0x005987B6 ff7 func_005987B6 */
-void func_005987B6(void)
+/* WHAT IT DOES: Shakes the camera sideways while the rock rises.
+ * HOW: Eye and target are moved along x by the strength in the state of the task, to one side
+ *      in odd frames and to the other in even ones.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x005987B6 ff7 ShakeRamuhCamera */
+void ShakeRamuhCamera(void)
 {
-    S_005987B6_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005987B6_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_4i->f02 & 1) {
-        D_00BE3808 += local_4i->f00;
-        D_00BEC850 += local_4i->f00;
+    task = &effectTasks[currentEffectTask];
+    if (task->frame & 1) {
+        cameraEyeX += task->state;
+        cameraTargetX += task->state;
     } else {
-        D_00BE3808 -= local_4i->f00;
-        D_00BEC850 -= local_4i->f00;
+        cameraEyeX -= task->state;
+        cameraTargetX -= task->state;
     }
-    if (!D_00DB2454) {
-        local_4i->f02++;
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0059884C ff7 func_0059884C */
-void func_0059884C(void)
+/* WHAT IT DOES: Draws a spark where a bolt strikes the rock.
+ * HOW: A picture that faces the camera at four times its size. Its height is that of the point
+ *      the lightning strikes. The picture moves on 32 columns in the texture each frame; the
+ *      task ends after 8.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0059884C ff7 DrawRamuhGroundSpark */
+void DrawRamuhGroundSpark(void)
 {
-    S_0059884C_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0059884C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BA8E8 = func_00428470(3, D_0099F688);
-    local_4i->f06 = D_008BA718->f02;
-    D_008BA8DC = local_4i->f02 * 32;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x4000, -128);
-    D_00BEC990 = func_005D2532((S_005D2532_8 *)D_008BA8D8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 8) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    ramuhGroundSparkTexture = GetBattleTexture(3, battleResources);
+    task->y = ramuhBoltPoint->y;
+    ramuhGroundSparkColumn = task->frame * 32;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x4000, -128);
+    battlePacketPointer = DrawEffectSprite((SpriteRectRequest *)ramuhGroundSparkRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (task->frame >= 8) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00598907 ff7 func_00598907 */
-void func_00598907(void)
+/* WHAT IT DOES: Draws a bolt that strikes the rock from the sky.
+ * HOW: The bolt stands at the point of the strike with the turn of the task. The matrix is
+ *      squared up from its second column, so that the flat pictures keep their long axis and
+ *      still face the viewer. The four frames of the bolt run backwards. The task counts its
+ *      frames down and ends at 0.
+ * Entry: the task slot of the running effect (currentEffectTask); frame holds the frames that
+ *        are left, the step fields the turn.
+ * Exit: nothing. */
+/* @implements 0x00598907 ff7 DrawRamuhStrike */
+void DrawRamuhStrike(void)
 {
-    S_00663133_8 *local_8a;
-    S_00598907_m4 *local_4i;
+    PsxTurnMatrix *matrix;
+    EffectTask *task;
 
-    local_4i = (S_00598907_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a = (S_00663133_8 *)func_00660AC0(0);
-    func_00662598((P_009E5084 *)((int)local_4i + 12), (S_005D2B8F_C *)local_8a);
-    local_8a->f12 = D_008BA718->f00;
-    local_8a->f16 = D_008BA718->f02;
-    local_8a->f1A = D_008BA718->f04;
-    func_00661945((S_005D2B8F_C *)D_00BBDE68, (char *)local_8a, (S_00660E0B_8 *)local_8a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_8a, (S_00660E0B_8 *)local_8a);
-    func_005D2C8B((S_005D2C8B_8 *)local_8a);
-    func_00662E50((S_005D2B8F_C *)local_8a, (P_00A97BB4 *)D_008BA900);
-    func_00663133(local_8a);
-    func_006631C7((S_00660E0B_8 *)local_8a);
-    func_00666D40();
-    func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(0, D_00BBE378));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(1, D_00BBE378));
-    D_008BA8F8 = 3 - (local_4i->f02 & 3);
-    D_00BEC990 = func_00598A7A((S_00598A7A_8 *)D_008BA8F0, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02--;
-        if (!local_4i->f02) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)matrix);
+    matrix->transX = ramuhBoltPoint->x;
+    matrix->transY = ramuhBoltPoint->y;
+    matrix->transZ = ramuhBoltPoint->z;
+    PsxCompMatrix((PsxMatrix *)ramuhSceneMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    OrthonormalizeFromSecondColumn((PsxMatrixFromAxis *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)ramuhStrikeScale);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    UpdateGteMatrices();
+    SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(0, ramuhDrawings));
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(1, ramuhDrawings));
+    ramuhStrikeFrame = 3 - (task->frame & 3);
+    battlePacketPointer = (PsxTexturedPacket *)DrawRamuhBoltFrame((RamuhBoltRequest *)ramuhStrikeRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    if (!battlePaused) {
+        task->frame--;
+        if (!task->frame) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00598A7A ff7 func_00598A7A */
-S_0044246C_m50 *func_00598A7A(S_00598A7A_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws one frame of a bolt of Ramuh as flat textured pieces in its own plane.
+ * HOW: Goes over the frames before it, each of which is a head of 4 bytes and pieces of 20
+ *      bytes. A piece is made 8 times larger than its pixels and lies in the plane z = 0 of the
+ *      present matrix, so that it can be turned freely. Flag 1 turns the picture round
+ *      sideways, flag 2 upside down, and with flag 0x200 the size in the texture differs from
+ *      the size on the screen. Pieces behind the camera are left out. The depth is worked out
+ *      but not used, and all pieces are built in the same packet. The depth table, the shift
+ *      and the packet that come in are not used.
+ * Entry: the request, a depth table, a shift and a packet; the matrix is set already.
+ * Exit: the packet. */
+/* @implements 0x00598A7A ff7 DrawRamuhBoltFrame */
+PsxTexturedQuad *DrawRamuhBoltFrame(RamuhBoltRequest *request, int depthTable, int depthShift, int packetIn)
 {
-    int unused_2Ch;
-    S_00441CD3_m80 *local_28h;
-    P_00824EA0 *local_24f;
-    int local_20g;
-    int local_1Ch;
-    P_00A2AB88 *local_18b;
-    S_00598A7A_m14 *local_14p;
-    s16 local_10a;
-    s16 local_Cj;
-    int local_8h;
-    int local_4i;
+    int ownUnused;
+    PsxTexturedQuad *packet;
+    DrawingList *theDepth;
+    int pieceCount;
+    int i;
+    QuadCorners *corners;
+    RamuhBoltPiece *piece;
+    s16 pieceHeight;
+    s16 width;
+    int flags;
+    int interpolation;
 
-    local_18b = (P_00A2AB88 *)func_00660AC0(192);
-    local_28h = func_00666D07();
-    local_14p = (S_00598A7A_m14 *)(arg0->f00 + 8);
-    for (local_1Ch = 0; local_1Ch < arg0->f08; local_1Ch++) {
-        local_14p = (S_00598A7A_m14 *)(local_14p->f02 * 10 * 2 + (int)local_14p + 4);
+    corners = (QuadCorners *)GetScratchpad(192);
+    packet = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    piece = (RamuhBoltPiece *)(request->frames + 8);
+    for (i = 0; i < request->frame; i++) {
+        piece = (RamuhBoltPiece *)(piece->pieceCount * 10 * 2 + (int)piece + 4);
     }
-    local_20g = local_14p->f02;
-    *(int *)&local_14p += 4;
-    for (local_1Ch = 0; local_1Ch < local_20g; local_1Ch++) {
-        local_Cj = local_14p->f10 & 0xff;
-        local_10a = local_14p->f12 & 0xff;
-        local_18b->f10 = local_14p->f04 * 8;
-        local_18b->f00 = local_18b->f10;
-        local_18b->f18 = (local_14p->f04 + local_Cj) * 8;
-        local_18b->f08 = local_18b->f18;
-        local_18b->f0A = local_14p->f06 * 8;
-        local_18b->f02 = local_18b->f0A;
-        local_18b->f1A = (local_14p->f06 + local_10a) * 8;
-        local_18b->f12 = local_18b->f1A;
-        local_18b->f1C = 0;
-        local_18b->f14 = 0;
-        local_18b->f0C = 0;
-        local_18b->f04 = 0;
-        local_24f = func_0066767F(local_18b, (S_006672BF_C *)((int)local_18b + 8), (S_006672BF_10 *)((int)local_18b + 16), (S_006672BF_14 *)((int)local_18b + 24), (int)&local_4i, (int *)(int)&local_8h);
-        if (!(local_8h & 0x60000)) {
-            local_28h->f00 = 0x9000000;
-            local_28h->f04 = arg0->f04;
-            local_28h->f0E = local_14p->f0E;
-            local_28h->f16 = local_14p->f0C;
-            local_8h = local_14p->f00;
-            if (local_8h & 0x200) {
-                local_Cj = local_14p->f10 >> 8 & 0xff;
-                local_10a = local_14p->f12 >> 8 & 0xff;
+    pieceCount = piece->pieceCount;
+    *(int *)&piece += 4;
+    for (i = 0; i < pieceCount; i++) {
+        width = piece->width & 0xff;
+        pieceHeight = piece->height & 0xff;
+        corners->corner2X = piece->x * 8;
+        corners->corner0X = corners->corner2X;
+        corners->corner3X = (piece->x + width) * 8;
+        corners->corner1X = corners->corner3X;
+        corners->corner1Y = piece->y * 8;
+        corners->corner0Y = corners->corner1Y;
+        corners->corner3Y = (piece->y + pieceHeight) * 8;
+        corners->corner2Y = corners->corner3Y;
+        corners->corner3Z = 0;
+        corners->corner2Z = 0;
+        corners->corner1Z = 0;
+        corners->corner0Z = 0;
+        theDepth = PsxRotAverage4(corners, (SmokeEffectTask *)((int)corners + 8), (TrailEdge *)((int)corners + 16), (SmokeEffectTask *)((int)corners + 24), (int)&interpolation, &flags);
+        if (!(flags & 0x60000)) {
+            packet->tag = 0x9000000;
+            packet->colour = request->colour;
+            packet->palette = piece->palette;
+            packet->texturePage = piece->texturePage;
+            flags = piece->flags;
+            if (flags & 0x200) {
+                width = piece->width >> 8 & 0xff;
+                pieceHeight = piece->height >> 8 & 0xff;
             }
-            if (local_8h & 1) {
-                local_28h->f1C = local_14p->f08 + local_Cj + (-1);
-                local_28h->f0C = local_28h->f1C;
-                local_28h->f24 = local_14p->f08;
-                local_28h->f14 = local_28h->f24;
+            if (flags & 1) {
+                packet->u2 = piece->u + width + (-1);
+                packet->u0 = packet->u2;
+                packet->u3 = piece->u;
+                packet->u1 = packet->u3;
             } else {
-                local_28h->f1C = local_14p->f08;
-                local_28h->f0C = local_28h->f1C;
-                local_28h->f24 = local_14p->f08 + local_Cj;
-                local_28h->f14 = local_28h->f24;
+                packet->u2 = piece->u;
+                packet->u0 = packet->u2;
+                packet->u3 = piece->u + width;
+                packet->u1 = packet->u3;
             }
-            if (local_8h & 2) {
-                local_28h->f15 = local_14p->f0A + local_10a + (-1);
-                local_28h->f0D = local_28h->f15;
-                local_28h->f25 = local_14p->f0A;
-                local_28h->f1D = local_28h->f25;
+            if (flags & 2) {
+                packet->v1 = piece->v + pieceHeight + (-1);
+                packet->v0 = packet->v1;
+                packet->v3 = piece->v;
+                packet->v2 = packet->v3;
             } else {
-                local_28h->f15 = local_14p->f0A;
-                local_28h->f0D = local_28h->f15;
-                local_28h->f25 = local_14p->f0A + local_10a;
-                local_28h->f1D = local_28h->f25;
+                packet->v1 = piece->v;
+                packet->v0 = packet->v1;
+                packet->v3 = piece->v + pieceHeight;
+                packet->v2 = packet->v3;
             }
-            func_00669EEE((S_00669EEE_m64 *)local_28h);
+            DrawPsxPrimitive((PsxPacket *)packet);
         }
-        local_14p++;
+        piece++;
     }
-    return (S_0044246C_m50 *)local_28h;
+    return packet;
 }
 
-/* @draft 0x00598D99 ff7 func_00598D99 */
-void func_00598D99(void)
+/* WHAT IT DOES: Lets bolts strike the rock for 157 frames while it rises.
+ * HOW: Each frame starts a bolt of 3 frames that is tilted at random by up to 45 degrees about
+ *      x and z; the test of the frame number by 1 is always true. Every fourth frame a spark is
+ *      started within 50 units of the point of the strike.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00598D99 ff7 RunRamuhStorm */
+void RunRamuhStorm(void)
 {
-    S_00598D99_m14 *local_14i;
-    P_009E5084 *local_10d;
-    int local_Cf;
-    S_00598D99_m8 *local_8f;
-    S_00598D99_m4 *local_4i;
+    MovingEffectTask *newTask;
+    EffectScratchVector *point;
+    int projectionFlags;
+    EffectTask *oneTask;
+    ScratchCorners *result;
 
-    local_8f = (S_00598D99_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10d = (P_009E5084 *)func_00660AC0(0);
-    local_4i = (S_00598D99_m4 *)((int)local_10d + 8);
-    if (D_00DB2454) {
+    oneTask = &effectTasks[currentEffectTask];
+    point = (EffectScratchVector *)GetScratchpad(0);
+    result = (ScratchCorners *)((int)point + 8);
+    if (battlePaused) {
     } else {
-        if (!(local_8f->f02 % 1)) {
-            local_14i = (S_00598D99_m14 *)(func_005BEBC0((int)func_00598907) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14i->f08 = 0;
-            local_14i->f06 = 0;
-            local_14i->f04 = 0;
-            local_14i->f0C = (rand() & 0x3ff) - 512;
-            local_14i->f0E = 0;
-            local_14i->f10 = (rand() & 0x3ff) - 512;
-            local_14i->f02 = 3;
+        if (!(oneTask->frame % 1)) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRamuhStrike)];
+            newTask->z = 0;
+            newTask->y = 0;
+            newTask->x = 0;
+            newTask->stepX = (rand() & 0x3ff) - 512;
+            newTask->stepY = 0;
+            newTask->stepZ = (rand() & 0x3ff) - 512;
+            newTask->frame = 3;
         }
-        if (!(local_8f->f02 % 4)) {
-            local_14i = (S_00598D99_m14 *)(func_005BEBC0((int)func_0059884C) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10d->f00 = D_008BA718->f00 + rand() % 100 + (-50);
-            local_10d->f02 = D_008BA718->f02;
-            local_10d->f04 = D_008BA718->f04 + rand() % 100 + (-50);
-            func_00663133((S_00663133_8 *)D_00BBDE68);
-            func_006631C7((S_00660E0B_8 *)D_00BBDE68);
-            func_0066298C(local_10d, (P_00A21A58 *)local_4i, (int *)(int)&local_Cf);
-            local_14i->f04 = local_4i->f00;
-            local_14i->f06 = local_4i->f04;
-            local_14i->f08 = local_4i->f08;
+        if (!(oneTask->frame % 4)) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRamuhGroundSpark)];
+            point->x = ramuhBoltPoint->x + rand() % 100 + (-50);
+            point->y = ramuhBoltPoint->y;
+            point->z = ramuhBoltPoint->z + rand() % 100 + (-50);
+            PsxSetRotMatrix((PsxTurnMatrix *)ramuhSceneMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)ramuhSceneMatrix);
+            PsxRotTrans(point, (EffectScratchWork *)result, &projectionFlags);
+            newTask->x = result->corner0X;
+            newTask->y = result->corner0Z;
+            newTask->z = result->corner1X;
         }
-        local_8f->f02++;
-        if (local_8f->f02 >= 157) {
-            local_8f->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame >= 157) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00598F74 ff7 func_00598F74 */
-void func_00598F74(void)
+/* WHAT IT DOES: Raises the rock Ramuh stands on, and throws stones and dust while it does.
+ * HOW: The rock has 136 points and four shapes, each higher than the last. A list gives in turn
+ *      the frames to reach a shape and the frames to rest in it: 15 and 5, none for the second
+ *      shape, 15 and 5, then 15 and 119. In odd states the points move by an even step per
+ *      frame. While the state is below 8, each frame starts three stones at random points of
+ *      the rock, which fly up and outwards, and three clouds of dust on a circle of 2500 units
+ *      round it. After the last rest the task ends.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00598F74 ff7 RunRamuhRock */
+void RunRamuhRock(void)
 {
-    int unused_2Ch;
-    S_00598F74_m28 *local_28h;
-    P_00A21A58 *local_24f;
-    P_009E5084 *local_20g;
-    S_00598F74_m1C *local_1Ch;
-    int local_18b;
-    int local_14p;
-    S_00598F74_m10 *local_10a;
-    S_00598F74_mC *local_Cj;
-    int unused_8k;
-    int local_4i;
+    int ownUnused;
+    DebrisEffectTask *newTask;
+    EffectScratchWork *matrix;
+    EffectScratchVector *thisCirclePoint;
+    PsxShortVector *rockPoint;
+    int i;
+    int projectionFlags;
+    EffectTask *taskUsed;
+    ScratchCorners *resultHere;
+    int unused;
+    int amount;
 
-    local_10a = (S_00598F74_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_24f = func_00660AC0(0);
-    local_20g = (P_009E5084 *)((int)local_24f + 30);
-    local_Cj = (S_00598F74_mC *)((int)local_20g + 8);
-    func_00661945((S_005D2B8F_C *)D_00BBDE68, D_008BA940, (S_00660E0B_8 *)local_24f);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_24f, (S_00660E0B_8 *)local_24f);
-    func_00663133((S_00663133_8 *)local_24f);
-    func_006631C7((S_00660E0B_8 *)local_24f);
-    func_00666D40();
-    func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(14, D_00BBE378));
-    func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(15, D_00BBE378));
-    func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(16, D_00BBE378));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(17, D_00BBE378));
-    D_00BEC990 = func_005993A1((S_005993A1_8 *)D_008BA930, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    if (!D_00DB2454) {
-        while (!local_10a->f02) {
-            if (local_10a->f00 == 8) {
-                local_10a->f00 = 0xffff;
+    taskUsed = &effectTasks[currentEffectTask];
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    thisCirclePoint = (EffectScratchVector *)((int)matrix + 30);
+    resultHere = (ScratchCorners *)((int)thisCirclePoint + 8);
+    PsxCompMatrix((PsxMatrix *)ramuhSceneMatrix, ramuhRockMatrix, (PsxMatrixNode *)matrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    UpdateGteMatrices();
+    SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(14, ramuhDrawings));
+    SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(15, ramuhDrawings));
+    SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(16, ramuhDrawings));
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(17, ramuhDrawings));
+    battlePacketPointer = (PsxTexturedPacket *)DrawRamuhRock((RamuhRockRequest *)ramuhRockRequestData, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    if (!battlePaused) {
+        while (!taskUsed->frame) {
+            if (taskUsed->state == 8) {
+                taskUsed->state = 0xffff;
                 return;
             }
-            local_10a->f02 = D_008BA970[local_10a->f00];
-            if (local_10a->f02 && !(local_10a->f00 & 1)) {
-                func_00599EEA((S_00599EEA_8 *)D_008B6A64, (S_00599EEA_C *)D_008BA960[local_10a->f00 >> 1], (S_00599EEA_10 *)D_00BBDF08, D_008BA970[local_10a->f00]);
+            taskUsed->frame = ramuhRockFrames[taskUsed->state];
+            if (taskUsed->frame && !(taskUsed->state & 1)) {
+                PrepareRamuhRockSteps((RamuhRockPoint *)ramuhRockPoints, (RamuhRockGoal *)ramuhRockShapes[taskUsed->state >> 1], (RamuhRockStep *)ramuhRockSteps, ramuhRockFrames[taskUsed->state]);
             }
-            local_10a->f00++;
+            taskUsed->state++;
         }
-        if ((local_10a->f00 & 1) == 1) {
-            func_00599F78((S_00599F78_8 *)D_008B6A64, (S_00599F78_C *)D_00BBDF08);
+        if ((taskUsed->state & 1) == 1) {
+            MoveRamuhRockPoints((RamuhRockPoint *)ramuhRockPoints, (RamuhRockStep *)ramuhRockSteps);
         }
-        local_10a->f02--;
-        if (local_10a->f00 < 8) {
-            for (local_18b = 0; local_18b < 3; local_18b++) {
-                local_1Ch = (S_00598F74_m1C *)((int)D_008B6A64 + rand() % 136 * 8);
-                local_28h = (S_00598F74_m28 *)(func_005BEBC0((int)func_00599BAD) * 32 + (int)&D_00BECDC8[0].f00);
-                local_28h->f04 = local_1Ch->f00;
-                local_28h->f06 = local_1Ch->f02;
-                local_28h->f08 = local_1Ch->f04;
-                local_4i = rand() % 256;
-                local_28h->f0C = local_1Ch->f00 * local_4i >> 12;
-                local_28h->f0E = -(rand() % 100 + 200);
-                local_28h->f10 = local_1Ch->f04 * local_4i >> 12;
-                local_28h->f18 = (rand() & 0xf) - 8;
-                local_28h->f19 = (rand() & 0xf) - 8;
-                local_28h->f1A = (rand() & 0xf) - 8;
-                local_28h->f1C = rand() % 0x1000 + 0x1000;
+        taskUsed->frame--;
+        if (taskUsed->state < 8) {
+            for (i = 0; i < 3; i++) {
+                rockPoint = (PsxShortVector *)((int)ramuhRockPoints + rand() % 136 * 8);
+                newTask = (DebrisEffectTask *)&effectTasks[StartEffectTask((int)DrawRamuhStone)];
+                newTask->x = rockPoint->x;
+                newTask->y = rockPoint->y;
+                newTask->z = rockPoint->z;
+                amount = rand() % 256;
+                newTask->stepX = rockPoint->x * amount >> 12;
+                newTask->stepY = -(rand() % 100 + 200);
+                newTask->stepZ = rockPoint->z * amount >> 12;
+                newTask->turnStepX = (rand() & 0xf) - 8;
+                newTask->turnStepY = (rand() & 0xf) - 8;
+                newTask->turnStepZ = (rand() & 0xf) - 8;
+                newTask->size = rand() % 0x1000 + 0x1000;
             }
-            func_00663133((S_00663133_8 *)D_00BBDE68);
-            func_006631C7((S_00660E0B_8 *)D_00BBDE68);
-            for (local_18b = 0; local_18b < 3; local_18b++) {
-                local_28h = (S_00598F74_m28 *)(func_005BEBC0((int)func_00599E13) * 32 + (int)&D_00BECDC8[0].f00);
-                local_4i = rand() & 0xfff;
-                local_20g->f00 = func_00661FF8(local_4i) * 0x9c4 >> 12;
-                local_20g->f02 = 0;
-                local_20g->f04 = func_00661FBD(local_4i) * 0x9c4 >> 12;
-                func_0066298C(local_20g, (P_00A21A58 *)local_Cj, (int *)(int)&local_14p);
-                local_28h->f04 = local_Cj->f00;
-                local_28h->f06 = local_Cj->f04;
-                local_28h->f08 = local_Cj->f08;
-                local_28h->f1C = rand() % 0x3000 + 0x1000;
+            PsxSetRotMatrix((PsxTurnMatrix *)ramuhSceneMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)ramuhSceneMatrix);
+            for (i = 0; i < 3; i++) {
+                newTask = (DebrisEffectTask *)&effectTasks[StartEffectTask((int)DrawRamuhDust)];
+                amount = rand() & 0xfff;
+                thisCirclePoint->x = PsxSin(amount) * 0x9c4 >> 12;
+                thisCirclePoint->y = 0;
+                thisCirclePoint->z = PsxCos(amount) * 0x9c4 >> 12;
+                PsxRotTrans(thisCirclePoint, (EffectScratchWork *)resultHere, &projectionFlags);
+                newTask->x = resultHere->corner0X;
+                newTask->y = resultHere->corner0Z;
+                newTask->z = resultHere->corner1X;
+                newTask->size = rand() % 0x3000 + 0x1000;
             }
         }
     }
 }
 
-/* @draft 0x005993A1 ff7 func_005993A1 */
-S_0044246C_m50 *func_005993A1(S_005993A1_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws the faces of the rock that rises below Ramuh.
+ * HOW: The model holds the points, then four lists of faces: textured triangles, textured
+ *      quads, shaded triangles and shaded quads, of 16, 20, 20 and 24 bytes each. The corners
+ *      of the next face are read before the present one is drawn. A texture page stands before
+ *      the first list and is joined with the one of the request. With flag 0x20 no test is made
+ *      which side of a face is seen, with flag 8 the faces are blended, with flag 0x80 textured
+ *      faces take their grey from the model, and a fade level takes the colours to the far
+ *      colour. Without flag 0x80 the quads take the fade level as their grey, and the triangles
+ *      use a grey that is not set yet. The depth is read but not used, and all faces are built
+ *      in the same packet. The last three values that come in are not used.
+ * Entry: the request, a depth table, a shift and a packet.
+ * Exit: the packet. */
+/* @implements 0x005993A1 ff7 DrawRamuhRock */
+PsxShadedQuad *DrawRamuhRock(RamuhRockRequest *request, int depthTable, int depthShift, int packetIn)
 {
-    int local_4Cl;
-    S_005993A1_m48 *local_48j;
-    int unused_44c;
-    S_005993A1_m40 *local_40i;
-    int local_3Ci;
-    S_005993A1_m38 *local_38f;
-    S_005993A1_m34 *local_34;
-    int local_30e;
-    int local_2Ch;
-    S_005993A1_m28 *local_28b;
-    int local_24c[2];
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth;
+    PsxTexturedPacket *texturedQuad;
+    int notUsed;
+    PsxTexturedPacket *texturedTriangle;
+    int i;
+    RamuhRockFace *faceWords;
+    PsxShadedQuad *myShadedQuad;
+    int pointFlags;
+    int ownFacing;
+    PsxShadedQuad *shadedTriangle;
+    int theGrey[2];
+    int count;
+    TracedPoint *thisCornerC;
+    int modelBaseWord;
+    s16 thePageBits;
+    TracedPoint *cornerB;
+    int unusedNow;
+    ScratchCorners *cornerA;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_005993A1_m38 *)(local_14n + *arg0->f00);
-    local_40i = (S_005993A1_m40 *)func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    modelBaseWord = (int)request->model + 4;
+    faceWords = (RamuhRockFace *)(modelBaseWord + *request->model);
+    texturedTriangle = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 2;
+    thePageBits = faceWords->cornerA & 0x19f | request->texturePage;
+    *(int *)&faceWords += 2;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + *(s16 *)((char *)faceWords + 16));
+        cornerB = (TracedPoint *)(modelBaseWord + *(s16 *)((char *)faceWords + 18));
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerA);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                local_40i->f0C = local_38f->f08;
-                local_40i->f14 = local_38f->f0C;
-                local_40i->f1C = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = local_38f->f06 & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_40i + 4));
-                        *(u8 *)((char *)local_40i + 7) = 36;
+            if (ownFacing > 0) {
+                texturedTriangle->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                texturedTriangle->uv0 = faceWords->colourA;
+                texturedTriangle->uv1 = faceWords->colourB;
+                texturedTriangle->uv2 = *(s16 *)((char *)faceWords + 14);
+                texturedTriangle->texturePage = thePageBits;
+                if (request->flags & 0x80) {
+                    theGrey[0] = faceWords->cornerD & 0xff;
+                    theGrey[0] = theGrey[0] << 16 | 0x24000000 | theGrey[0] * 256 | theGrey[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)theGrey, request->fade, (ColourBytes *)((int)texturedTriangle + 4));
+                        *(u8 *)((char *)texturedTriangle + 7) = 36;
                     } else {
-                        local_40i->f04 = local_24c[0];
+                        texturedTriangle->colour = theGrey[0];
                     }
                 } else {
-                    local_40i->f04 = local_24c[0] << 16 | 0x24000000 | local_24c[0] * 256 | local_24c[0];
+                    texturedTriangle->colour = theGrey[0] << 16 | 0x24000000 | theGrey[0] * 256 | theGrey[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_40i + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)texturedTriangle);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&faceWords += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = (S_005993A1_m48 *)local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    texturedQuad = texturedTriangle;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerA);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerB);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerC);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                local_48j->f0C = local_38f->f08;
-                local_48j->f14 = local_38f->f0C;
-                local_48j->f1C = *(s16 *)((char *)local_38f + 14);
-                local_48j->f24 = local_38f->f10;
-                local_48j->f16 = local_10o;
-                if (arg0->f04 & 0x80) {
-                    local_24c[0] = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_24c[0] = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
-                    if (arg0->f0A) {
-                        func_0066BCF7((S_0066BCF7_8 *)(int)local_24c, arg0->f0A, (P_00A76A28 *)((int)local_48j + 4));
-                        *(u8 *)((char *)local_48j + 7) = 44;
+            if (ownFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(modelBaseWord + faceWords->cornerD));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                texturedQuad->tag = 0x9000000;
+                texturedQuad->uv0 = faceWords->colourA;
+                texturedQuad->uv1 = faceWords->colourB;
+                texturedQuad->uv2 = *(s16 *)((char *)faceWords + 14);
+                texturedQuad->uv3 = faceWords->colourC;
+                texturedQuad->texturePage = thePageBits;
+                if (request->flags & 0x80) {
+                    theGrey[0] = *(s16 *)((char *)faceWords + 18) & 0xff;
+                    theGrey[0] = theGrey[0] << 16 | 0x2c000000 | theGrey[0] * 256 | theGrey[0];
+                    if (request->fade) {
+                        PsxDpqColour((ColourBytes *)theGrey, request->fade, (ColourBytes *)((int)texturedQuad + 4));
+                        *(u8 *)((char *)texturedQuad + 7) = 44;
                     } else {
-                        local_48j->f04 = local_24c[0];
+                        texturedQuad->colour = theGrey[0];
                     }
                 } else {
-                    local_24c[0] = arg0->f0A & 0xff;
-                    local_48j->f04 = local_24c[0] << 16 | 0x2c000000 | local_24c[0] * 256 | local_24c[0];
+                    theGrey[0] = request->fade & 0xff;
+                    texturedQuad->colour = theGrey[0] << 16 | 0x2c000000 | theGrey[0] * 256 | theGrey[0];
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_48j + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)texturedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)texturedQuad);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&faceWords += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_005993A1_m28 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    shadedTriangle = (PsxShadedQuad *)texturedQuad;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerA);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerB);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerC);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_28b + 4), (P_00A76A28 *)((int)local_28b + 12), (P_00A76A28 *)((int)local_28b + 20));
+            if (ownFacing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)faceWords + 8), (ColourBytes *)((int)faceWords + 12), (ColourBytes *)((int)faceWords + 16), request->fade, (ColourBytes *)((int)shadedTriangle + 4), (ColourBytes *)((int)shadedTriangle + 12), (ColourBytes *)((int)shadedTriangle + 20));
                 } else {
-                    local_28b->f04 = local_38f->f08;
-                    local_28b->f0C = local_38f->f0C;
-                    local_28b->f14 = local_38f->f10;
+                    shadedTriangle->colour0 = faceWords->colourA;
+                    shadedTriangle->colour1 = faceWords->colourB;
+                    shadedTriangle->colour2 = faceWords->colourC;
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_28b + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)shadedTriangle + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&faceWords += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34 = (S_005993A1_m34 *)local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30e);
-        if (!(local_30e & 0x60000)) {
-            if (arg0->f04 & 0x20) {
-                local_2Ch = 1;
+    count = faceWords->cornerA;
+    *(int *)&faceWords += 4;
+    myShadedQuad = shadedTriangle;
+    cornerA = (ScratchCorners *)(modelBaseWord + faceWords->cornerA);
+    cornerB = (TracedPoint *)(modelBaseWord + faceWords->cornerB);
+    thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->cornerC);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(cornerA, cornerB, thisCornerC);
+        GteTransformTriangle();
+        cornerA = (ScratchCorners *)(modelBaseWord + faceWords->nextCornerC);
+        cornerB = (TracedPoint *)(modelBaseWord + faceWords->nextCornerD);
+        thisCornerC = (TracedPoint *)(modelBaseWord + faceWords->nextCornerE);
+        GteStoreFlag(&pointFlags);
+        if (!(pointFlags & 0x60000)) {
+            if (request->flags & 0x20) {
+                ownFacing = 1;
             } else {
-                func_00667540((int *)(int)&local_2Ch);
+                GteStoreFacing(&ownFacing);
             }
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34->f00 = 0x8000000;
-                if (arg0->f0A) {
-                    func_0066BDE1((S_0066BCF7_8 *)((int)local_38f + 8), (S_0066BCF7_8 *)((int)local_38f + 12), (S_0066BCF7_8 *)((int)local_38f + 16), arg0->f0A, (P_00A76A28 *)((int)local_34 + 4), (P_00A76A28 *)((int)local_34 + 12), (P_00A76A28 *)((int)local_34 + 20));
-                    func_0066BCF7((S_0066BCF7_8 *)((int)local_38f + 20), arg0->f0A, (P_00A76A28 *)((int)local_34 + 28));
+            if (ownFacing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(modelBaseWord + faceWords->cornerD));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                myShadedQuad->tag = 0x8000000;
+                if (request->fade) {
+                    PsxDpqColour3((ColourBytes *)((int)faceWords + 8), (ColourBytes *)((int)faceWords + 12), (ColourBytes *)((int)faceWords + 16), request->fade, (ColourBytes *)((int)myShadedQuad + 4), (ColourBytes *)((int)myShadedQuad + 12), (ColourBytes *)((int)myShadedQuad + 20));
+                    PsxDpqColour((ColourBytes *)((int)faceWords + 20), request->fade, (ColourBytes *)((int)myShadedQuad + 28));
                 } else {
-                    local_34->f04 = local_38f->f08;
-                    local_34->f0C = local_38f->f0C;
-                    local_34->f14 = local_38f->f10;
-                    local_34->f1C = *(int *)((char *)local_38f + 20);
+                    myShadedQuad->colour0 = faceWords->colourA;
+                    myShadedQuad->colour1 = faceWords->colourB;
+                    myShadedQuad->colour2 = faceWords->colourC;
+                    myShadedQuad->colour3 = *(int *)((char *)faceWords + 20);
                 }
-                if (arg0->f04 & 8) {
-                    *(u8 *)((char *)local_34 + 7) |= 2;
+                if (request->flags & 8) {
+                    *(u8 *)((char *)myShadedQuad + 7) |= 2;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_34);
+                DrawPsxPrimitive((PsxPacket *)myShadedQuad);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&faceWords += 24;
     }
-    return (S_0044246C_m50 *)local_34;
+    return myShadedQuad;
 }
 
-/* @draft 0x00599BAD ff7 func_00599BAD */
-void func_00599BAD(void)
+/* WHAT IT DOES: Draws a stone that flies off the rising rock and moves it on.
+ * HOW: It is solid for 8 frames and fades with a second, blended drawing for 4 more. It turns
+ *      about three axes and keeps its speed.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00599BAD ff7 DrawRamuhStone */
+void DrawRamuhStone(void)
 {
-    S_00663133_8 *local_14i;
-    P_009E5084 *local_10d;
-    S_00599BAD_mC *local_Cf;
-    P_00A97BB4 *local_8f;
-    int local_4i;
+    PsxTurnMatrix *matrix;
+    EffectScratchVector *turn;
+    DebrisEffectTask *stone;
+    ScaleWork *scale;
+    int frames_used;
 
-    local_Cf = (S_00599BAD_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_14i = (S_00663133_8 *)func_00660AC0(0);
-    local_10d = (P_009E5084 *)((int)local_14i + 30);
-    local_8f = (P_00A97BB4 *)((int)local_10d + 8);
-    local_4i = local_Cf->f02;
-    if (local_4i < 8) {
-        D_008BA914 = 128;
-        D_008BA91A = 0;
-        D_008BA910 = func_00688905(2, D_00BBE378);
+    stone = (DebrisEffectTask *)&effectTasks[currentEffectTask];
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    turn = (EffectScratchVector *)((int)matrix + 30);
+    scale = (ScaleWork *)((int)turn + 8);
+    frames_used = stone->frame;
+    if (frames_used < 8) {
+        ramuhStoneFlags = 128;
+        ramuhStoneFade = 0;
+        ramuhStoneModel = GetDrawingOfSet(2, ramuhDrawings);
     } else {
-        local_4i -= 8;
-        if (local_4i < 4) {
-            D_008BA914 = 136;
-            D_008BA91A = (local_4i << 12) / 4;
-            D_008BA910 = func_00688905(3, D_00BBE378);
+        frames_used -= 8;
+        if (frames_used < 4) {
+            ramuhStoneFlags = 136;
+            ramuhStoneFade = (frames_used << 12) / 4;
+            ramuhStoneModel = GetDrawingOfSet(3, ramuhDrawings);
         } else {
-            local_Cf->f00 = 0xffff;
+            stone->state = 0xffff;
             return;
         }
     }
-    local_10d->f00 = local_Cf->f14 * 16;
-    local_10d->f02 = local_Cf->f15 * 16;
-    local_10d->f04 = local_Cf->f16 * 16;
-    func_00662598(local_10d, (S_005D2B8F_C *)local_14i);
-    local_8f->f08 = local_Cf->f1C;
-    local_8f->f04 = local_8f->f08;
-    local_8f->f00 = local_8f->f04;
-    func_00662E50((S_005D2B8F_C *)local_14i, local_8f);
-    local_14i->f12 = local_Cf->f04;
-    local_14i->f16 = local_Cf->f06;
-    local_14i->f1A = local_Cf->f08;
-    func_00661945((S_005D2B8F_C *)D_00BBDE68, (char *)local_14i, (S_00660E0B_8 *)local_14i);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_14i, (S_00660E0B_8 *)local_14i);
-    func_00663133(local_14i);
-    func_006631C7((S_00660E0B_8 *)local_14i);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008BA910, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cf->f02++;
-        local_Cf->f04 += local_Cf->f0C;
-        local_Cf->f06 += local_Cf->f0E;
-        local_Cf->f08 += local_Cf->f10;
-        local_Cf->f14 += local_Cf->f18;
-        local_Cf->f15 += local_Cf->f19;
-        local_Cf->f16 += local_Cf->f1A;
+    turn->x = stone->turnX * 16;
+    turn->y = stone->turnY * 16;
+    turn->z = stone->turnZ * 16;
+    PsxRotMatrixYXZ(turn, (PsxMatrix *)matrix);
+    scale->scaleZ = stone->size;
+    scale->scaleY = scale->scaleZ;
+    scale->scaleX = scale->scaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, scale);
+    matrix->transX = stone->x;
+    matrix->transY = stone->y;
+    matrix->transZ = stone->z;
+    PsxCompMatrix((PsxMatrix *)ramuhSceneMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&ramuhStoneModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        stone->frame++;
+        stone->x += stone->stepX;
+        stone->y += stone->stepY;
+        stone->z += stone->stepZ;
+        stone->turnX += stone->turnStepX;
+        stone->turnY += stone->turnStepY;
+        stone->turnZ += stone->turnStepZ;
     }
 }
 
-/* @draft 0x00599E13 ff7 func_00599E13 */
-void func_00599E13(void)
+/* WHAT IT DOES: Draws a cloud of dust at the foot of the rising rock.
+ * HOW: Plays the sprite frame by frame, facing the camera, moved 1000 units along the line to
+ *      it, and ends after its last frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00599E13 ff7 DrawRamuhDust */
+void DrawRamuhDust(void)
 {
-    S_00599E13_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_00599E13_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BA920 = func_00688985(5, D_00BBE378);
-    D_008BA924 = func_00688945(5, D_00BBE378);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f1C, -1000);
-    D_008BA92C = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008BA920, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_008BA920) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_008BA920->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    ramuhDustAnimation = GetSecondOfSet(5, ramuhDrawings);
+    ramuhDustTexture = GetSpriteOfSet(5, ramuhDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->target, -1000);
+    ramuhDustFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ramuhDustAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && ramuhDustAnimation) {
+        task->frame++;
+        if (task->frame >= ramuhDustAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00599EEA ff7 func_00599EEA */
-void func_00599EEA(S_00599EEA_8 *arg0, S_00599EEA_C *arg1, S_00599EEA_10 *arg2, int arg3)
+/* WHAT IT DOES: Works out how far each point of the rock moves per frame to reach its next
+ *      shape.
+ * HOW: Takes the way from the present place to the goal for each of the 136 points and divides
+ *      it by the frames.
+ * Entry: the points now, the points of the goal, the steps to fill and the number of frames.
+ * Exit: nothing; the steps are set. */
+/* @implements 0x00599EEA ff7 PrepareRamuhRockSteps */
+void PrepareRamuhRockSteps(RamuhRockPoint *points, RamuhRockGoal *goals, RamuhRockStep *steps, int frames)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 136; local_4i++) {
-        arg2->f00 = (arg1->f00 - arg0->f00) / arg3;
-        arg2->f02 = (arg1->f02 - arg0->f02) / arg3;
-        arg2->f04 = (arg1->f04 - arg0->f04) / arg3;
-        arg0++;
-        arg1++;
-        arg2++;
+    for (index = 0; index < 136; index++) {
+        steps->x = (goals->x - points->x) / frames;
+        steps->y = (goals->y - points->y) / frames;
+        steps->z = (goals->z - points->z) / frames;
+        points++;
+        goals++;
+        steps++;
     }
 }
 
-/* @draft 0x00599F78 ff7 func_00599F78 */
-void func_00599F78(S_00599F78_8 *arg0, S_00599F78_C *arg1)
+/* WHAT IT DOES: Moves the 136 points of the rock on by one frame.
+ * HOW: Adds to each point its step.
+ * Entry: the points and the steps.
+ * Exit: nothing; the points are changed. */
+/* @implements 0x00599F78 ff7 MoveRamuhRockPoints */
+void MoveRamuhRockPoints(RamuhRockPoint *points, RamuhRockStep *steps)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 136; local_4i++) {
-        arg0->f00 += arg1->f00;
-        arg0->f02 += arg1->f02;
-        arg0->f04 += arg1->f04;
-        arg0++;
-        arg1++;
+    for (index = 0; index < 136; index++) {
+        points->x += steps->x;
+        points->y += steps->y;
+        points->z += steps->z;
+        points++;
+        steps++;
     }
 }
 
-/* @draft 0x00599FEB ff7 func_00599FEB */
-void func_00599FEB(void)
+/* WHAT IT DOES: Draws the burst of lightning at the tip of Ramuh's staff.
+ * HOW: It faces the camera, grows evenly from nothing to 0.4 of its size in 5 frames and ends.
+ *      It is drawn in front of everything.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00599FEB ff7 DrawRamuhStaffBurst */
+void DrawRamuhStaffBurst(void)
 {
-    S_00599FEB_mC *local_Cb;
-    int local_8;
-    int local_4i;
+    EffectTask *task;
+    int frames;
+    int size;
 
-    local_Cb = (S_00599FEB_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8 = local_Cb->f02;
-    if (local_8 < 5) {
-        local_4i = local_8 * 0x800 / 5;
+    task = &effectTasks[currentEffectTask];
+    frames = task->frame;
+    if (frames < 5) {
+        size = frames * 0x800 / 5;
     } else {
-        local_Cb->f00 = 0xffff;
+        task->state = 0xffff;
         return;
     }
-    func_005D2AB4((P_009E5084 *)((int)local_Cb + 4), local_4i, 0);
-    func_00666D40();
-    func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(11, D_00BBE378));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(12, D_00BBE378));
-    D_008BA988 = local_Cb->f02 % D_008B67AC;
-    D_00BEC990 = func_0059A0E9((S_0059A0E9_8 *)D_008BA980, D_00BD27D8 + 0x4084, 0, (int)D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cb->f02++;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), size, 0);
+    UpdateGteMatrices();
+    SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(11, ramuhDrawings));
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(12, ramuhDrawings));
+    ramuhBurstFrame = task->frame % ramuhBurstFrameCount;
+    battlePacketPointer = (PsxTexturedPacket *)DrawRamuhBurstFrame((RamuhBurstRequest *)ramuhBurstRequestData, battleOrderingTable + 0x4084, 0, (int)battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0059A0E9 ff7 func_0059A0E9 */
-S_0044246C_m50 *func_0059A0E9(S_0059A0E9_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws one frame of the burst at Ramuh's staff as flat textured pieces in its
+ *      own plane.
+ * HOW: Goes over the frames before it, each of which is a head of 4 bytes and pieces of 20
+ *      bytes. A piece is made 32 times larger than its pixels and lies in the plane z = 0 of
+ *      the present matrix, so that it can be turned freely. Flag 1 turns the picture round
+ *      sideways, flag 2 upside down, and with flag 0x200 the size in the texture differs from
+ *      the size on the screen. Pieces behind the camera are left out. The depth is worked out
+ *      but not used, and all pieces are built in the same packet. The depth table, the shift
+ *      and the packet that come in are not used.
+ * Entry: the request, a depth table, a shift and a packet; the matrix is set already.
+ * Exit: the packet. */
+/* @implements 0x0059A0E9 ff7 DrawRamuhBurstFrame */
+PsxTexturedQuad *DrawRamuhBurstFrame(RamuhBurstRequest *request, int depthTable, int depthShift, int packetIn)
 {
-    int unused_2Ch;
-    S_00441CD3_m80 *local_28h;
-    P_00824EA0 *local_24f;
-    int local_20g;
-    int local_1Ch;
-    P_00A2AB88 *local_18b;
-    S_0059A0E9_m14 *local_14p;
-    s16 local_10a;
-    s16 local_Cj;
-    int local_8h;
-    int local_4i;
+    int ownUnused;
+    PsxTexturedQuad *packet;
+    DrawingList *theDepth;
+    int pieceCount;
+    int i;
+    QuadCorners *corners;
+    RamuhBurstPiece *piece;
+    s16 pieceHeight;
+    s16 width;
+    int flags;
+    int interpolation;
 
-    local_18b = (P_00A2AB88 *)func_00660AC0(192);
-    local_28h = func_00666D07();
-    local_14p = (S_0059A0E9_m14 *)(arg0->f00 + 8);
-    for (local_1Ch = 0; local_1Ch < arg0->f08; local_1Ch++) {
-        local_14p = (S_0059A0E9_m14 *)(local_14p->f02 * 10 * 2 + (int)local_14p + 4);
+    corners = (QuadCorners *)GetScratchpad(192);
+    packet = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    piece = (RamuhBurstPiece *)(request->frames + 8);
+    for (i = 0; i < request->frame; i++) {
+        piece = (RamuhBurstPiece *)(piece->pieceCount * 10 * 2 + (int)piece + 4);
     }
-    local_20g = local_14p->f02;
-    *(int *)&local_14p += 4;
-    for (local_1Ch = 0; local_1Ch < local_20g; local_1Ch++) {
-        local_Cj = local_14p->f10 & 0xff;
-        local_10a = local_14p->f12 & 0xff;
-        local_18b->f10 = local_14p->f04 * 32;
-        local_18b->f00 = local_18b->f10;
-        local_18b->f18 = (local_14p->f04 + local_Cj) * 32;
-        local_18b->f08 = local_18b->f18;
-        local_18b->f0A = local_14p->f06 * 32;
-        local_18b->f02 = local_18b->f0A;
-        local_18b->f1A = (local_14p->f06 + local_10a) * 32;
-        local_18b->f12 = local_18b->f1A;
-        local_18b->f1C = 0;
-        local_18b->f14 = 0;
-        local_18b->f0C = 0;
-        local_18b->f04 = 0;
-        local_24f = func_0066767F(local_18b, (S_006672BF_C *)((int)local_18b + 8), (S_006672BF_10 *)((int)local_18b + 16), (S_006672BF_14 *)((int)local_18b + 24), (int)&local_4i, (int *)(int)&local_8h);
-        if (!(local_8h & 0x60000)) {
-            local_28h->f00 = 0x9000000;
-            local_28h->f04 = arg0->f04;
-            local_28h->f0E = local_14p->f0E;
-            local_28h->f16 = local_14p->f0C;
-            local_8h = local_14p->f00;
-            if (local_8h & 0x200) {
-                local_Cj = local_14p->f10 >> 8 & 0xff;
-                local_10a = local_14p->f12 >> 8 & 0xff;
+    pieceCount = piece->pieceCount;
+    *(int *)&piece += 4;
+    for (i = 0; i < pieceCount; i++) {
+        width = piece->width & 0xff;
+        pieceHeight = piece->height & 0xff;
+        corners->corner2X = piece->x * 32;
+        corners->corner0X = corners->corner2X;
+        corners->corner3X = (piece->x + width) * 32;
+        corners->corner1X = corners->corner3X;
+        corners->corner1Y = piece->y * 32;
+        corners->corner0Y = corners->corner1Y;
+        corners->corner3Y = (piece->y + pieceHeight) * 32;
+        corners->corner2Y = corners->corner3Y;
+        corners->corner3Z = 0;
+        corners->corner2Z = 0;
+        corners->corner1Z = 0;
+        corners->corner0Z = 0;
+        theDepth = PsxRotAverage4(corners, (SmokeEffectTask *)((int)corners + 8), (TrailEdge *)((int)corners + 16), (SmokeEffectTask *)((int)corners + 24), (int)&interpolation, &flags);
+        if (!(flags & 0x60000)) {
+            packet->tag = 0x9000000;
+            packet->colour = request->colour;
+            packet->palette = piece->palette;
+            packet->texturePage = piece->texturePage;
+            flags = piece->flags;
+            if (flags & 0x200) {
+                width = piece->width >> 8 & 0xff;
+                pieceHeight = piece->height >> 8 & 0xff;
             }
-            if (local_8h & 1) {
-                local_28h->f1C = local_14p->f08 + local_Cj + (-1);
-                local_28h->f0C = local_28h->f1C;
-                local_28h->f24 = local_14p->f08;
-                local_28h->f14 = local_28h->f24;
+            if (flags & 1) {
+                packet->u2 = piece->u + width + (-1);
+                packet->u0 = packet->u2;
+                packet->u3 = piece->u;
+                packet->u1 = packet->u3;
             } else {
-                local_28h->f1C = local_14p->f08;
-                local_28h->f0C = local_28h->f1C;
-                local_28h->f24 = local_14p->f08 + local_Cj;
-                local_28h->f14 = local_28h->f24;
+                packet->u2 = piece->u;
+                packet->u0 = packet->u2;
+                packet->u3 = piece->u + width;
+                packet->u1 = packet->u3;
             }
-            if (local_8h & 2) {
-                local_28h->f15 = local_14p->f0A + local_10a + (-1);
-                local_28h->f0D = local_28h->f15;
-                local_28h->f25 = local_14p->f0A;
-                local_28h->f1D = local_28h->f25;
+            if (flags & 2) {
+                packet->v1 = piece->v + pieceHeight + (-1);
+                packet->v0 = packet->v1;
+                packet->v3 = piece->v;
+                packet->v2 = packet->v3;
             } else {
-                local_28h->f15 = local_14p->f0A;
-                local_28h->f0D = local_28h->f15;
-                local_28h->f25 = local_14p->f0A + local_10a;
-                local_28h->f1D = local_28h->f25;
+                packet->v1 = piece->v;
+                packet->v0 = packet->v1;
+                packet->v3 = piece->v + pieceHeight;
+                packet->v2 = packet->v3;
             }
-            func_00669EEE((S_00669EEE_m64 *)local_28h);
+            DrawPsxPrimitive((PsxPacket *)packet);
         }
-        local_14p++;
+        piece++;
     }
-    return (S_0044246C_m50 *)local_28h;
+    return packet;
 }
 
-/* @draft 0x0059A408 ff7 func_0059A408 */
-void func_0059A408(void)
+/* WHAT IT DOES: Lets a round glow grow at the tip of Ramuh's staff and fade away.
+ * HOW: It grows to nearly its full size in 10 frames, then stays at twice its size and fades to
+ *      black in 5. Its colour is red and green, no blue.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0059A408 ff7 RunRamuhStaffGlow */
+void RunRamuhStaffGlow(void)
 {
-    int local_10i;
-    S_0059A408_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int glowColour;
+    EffectTask *task;
+    int frames;
+    int size;
 
-    local_Cd = (S_0059A408_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8e = local_Cd->f02;
-    if (local_8e < 10) {
-        local_4i = local_8e * 0x800 / 5;
-        local_10i = 0x3200ffff;
+    task = &effectTasks[currentEffectTask];
+    frames = task->frame;
+    if (frames < 10) {
+        size = frames * 0x800 / 5;
+        glowColour = 0x3200ffff;
     } else {
-        local_8e -= 10;
-        if (local_8e < 5) {
-            local_10i = local_8e * -255 / 5 + 255;
-            local_10i = local_10i * 256 | 0x32000000 | local_10i;
-            local_4i = 0x2000;
+        frames -= 10;
+        if (frames < 5) {
+            glowColour = frames * -255 / 5 + 255;
+            glowColour = glowColour * 256 | 0x32000000 | glowColour;
+            size = 0x2000;
         } else {
-            local_Cd->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_005D2AB4((P_009E5084 *)((int)local_Cd + 4), local_4i, 0);
-    func_00666D40();
-    func_0059A4E0(local_10i);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), size, 0);
+    UpdateGteMatrices();
+    DrawRamuhStaffGlow(glowColour);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0059A4E0 ff7 func_0059A4E0 */
-void func_0059A4E0(int arg0)
+/* WHAT IT DOES: Draws the round glow as a fan of 16 triangles.
+ * HOW: The colour stands in the middle and goes to black at the edge, 1600 units away. The
+ *      middle and the edge points are taken through the matrix that is set already.
+ * Entry: the colour of the middle with the kind of the packet.
+ * Exit: nothing; battlePacketPointer is set to the packet. */
+/* @implements 0x0059A4E0 ff7 DrawRamuhStaffGlow */
+void DrawRamuhStaffGlow(int colour)
 {
-    int local_24k;
-    int local_20i;
-    P_009E5084 *local_1Cj;
-    S_0059A4E0_m18 *local_18e;
-    int local_14b;
-    int local_10;
-    int *local_Ci;
-    int *local_8h;
-    int local_4i;
+    int oneDepth;
+    int indexNow;
+    EffectScratchVector *point;
+    PsxShadedQuad *triangle;
+    int projectionFlags;
+    int angle;
+    int *edge;
+    int *curMiddlePoint;
+    int interpolation;
 
-    local_1Cj = (P_009E5084 *)func_00660AC0(0);
-    local_8h = (int *)((int)local_1Cj + 8);
-    local_Ci = (int *)((int)local_8h + 4);
-    local_10 = 0;
-    local_1Cj->f00 = 0;
-    local_1Cj->f02 = 0;
-    local_1Cj->f04 = 0;
-    local_24k = func_00662D3E(local_1Cj, (S_004A9F41_10 *)local_8h, (P_00A21A58 *)(int)&local_4i, (int *)(int)&local_14b) >> 2;
-    local_1Cj->f02 = 0x640;
-    func_00662D3E(local_1Cj, (S_004A9F41_10 *)local_Ci, (P_00A21A58 *)(int)&local_4i, (int *)(int)&local_14b);
-    local_18e = (S_0059A4E0_m18 *)func_00666D07();
-    for (local_20i = 0; local_20i < 16; local_20i++) {
-        local_10 += 256;
-        local_18e->f00 = 0x6000000;
-        local_18e->f04 = arg0;
-        local_18e->f14 = 0;
-        local_18e->f0C = 0;
-        local_18e->f08 = *local_8h;
-        local_18e->f10 = *local_Ci;
-        local_1Cj->f00 = func_00661FF8(local_10) * 0x640 >> 12;
-        local_1Cj->f02 = func_00661FBD(local_10) * 0x640 >> 12;
-        func_00662D3E(local_1Cj, (S_004A9F41_10 *)local_Ci, (P_00A21A58 *)(int)&local_4i, (int *)(int)&local_14b);
-        local_18e->f18 = *local_Ci;
-        func_006669F7(func_00660AE7(), func_00660AF4());
-        func_00669EEE((S_00669EEE_m64 *)local_18e);
+    point = (EffectScratchVector *)GetScratchpad(0);
+    curMiddlePoint = (int *)((int)point + 8);
+    edge = (int *)((int)curMiddlePoint + 4);
+    angle = 0;
+    point->x = 0;
+    point->y = 0;
+    point->z = 0;
+    oneDepth = PsxRotTransPersKeepDepth(point, (ScratchCorners *)curMiddlePoint, (EffectScratchWork *)&interpolation, &projectionFlags) >> 2;
+    point->y = 0x640;
+    PsxRotTransPersKeepDepth(point, (ScratchCorners *)edge, (EffectScratchWork *)&interpolation, &projectionFlags);
+    triangle = GetPrimitiveBuffer();
+    for (indexNow = 0; indexNow < 16; indexNow++) {
+        angle += 256;
+        triangle->tag = 0x6000000;
+        triangle->colour0 = colour;
+        triangle->colour2 = 0;
+        triangle->colour1 = 0;
+        triangle->point0 = *curMiddlePoint;
+        triangle->point1 = *edge;
+        point->x = PsxSin(angle) * 0x640 >> 12;
+        point->y = PsxCos(angle) * 0x640 >> 12;
+        PsxRotTransPersKeepDepth(point, (ScratchCorners *)edge, (EffectScratchWork *)&interpolation, &projectionFlags);
+        triangle->point2 = *edge;
+        SetPrimitiveDepth(PsxGetLastDepth(), PsxGetLastInverseW());
+        DrawPsxPrimitive((PsxPacket *)triangle);
     }
-    D_00BEC990 = (S_0044246C_m50 *)local_18e;
+    battlePacketPointer = (PsxTexturedPacket *)triangle;
 }
 
-/* @draft 0x0059A662 ff7 func_0059A662 */
-void func_0059A662(void)
+/* WHAT IT DOES: Starts the eight bolts that go out from Ramuh's staff over the enemies.
+ * HOW: They are spread round the staff in even steps with a random part of up to 256, and lean
+ *      by 98 to 135 degrees from the upright. The task ends at once.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0059A662 ff7 StartRamuhJudgmentBolts */
+void StartRamuhJudgmentBolts(void)
 {
-    S_0059A662_mC *local_Cb;
-    int local_8;
-    s16 *local_4i;
+    MovingEffectTask *newTask;
+    int index;
+    s16 *taskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    if (battlePaused) {
     } else {
-        for (local_8 = 0; local_8 < 8; local_8++) {
-            local_Cb = (S_0059A662_mC *)(func_005BEBC0((int)func_0059A740) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f08 = 0;
-            local_Cb->f06 = 0;
-            local_Cb->f04 = 0;
-            local_Cb->f0C = rand() % 432 - 0x600;
-            local_Cb->f0E = (local_8 << 12) / 8 + rand() % 256;
-            local_Cb->f10 = 0;
+        for (index = 0; index < 8; index++) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRamuhJudgmentBolt)];
+            newTask->z = 0;
+            newTask->y = 0;
+            newTask->x = 0;
+            newTask->stepX = rand() % 432 - 0x600;
+            newTask->stepY = (index << 12) / 8 + rand() % 256;
+            newTask->stepZ = 0;
         }
-        *local_4i = 0xffff;
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x0059A740 ff7 func_0059A740 */
-void func_0059A740(void)
+/* WHAT IT DOES: Draws one of the eight bolts from the staff, with a spark at its end, and turns
+ *      it round.
+ * HOW: It grows to seven times its size in 2 frames, stays for 38 and fades to black in 5. Its
+ *      pictures change every frame among two sets of four. The end of the bolt, 1984 units
+ *      along it, is carried to the camera, where a picture that faces the viewer is drawn. The
+ *      bolt goes round the staff by 80 of 4096 units per frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0059A740 ff7 DrawRamuhJudgmentBolt */
+void DrawRamuhJudgmentBolt(void)
 {
-    S_00663133_8 *local_18;
-    P_009E5084 *local_14g;
-    int local_10e;
-    S_0059A740_mC *local_Cg;
-    P_00A97BB4 *local_8g;
-    int local_4i;
+    PsxTurnMatrix *matrix;
+    EffectScratchVector *endPoint;
+    int projectionFlags;
+    EffectTask *taskUsed;
+    ScaleWork *curScale;
+    int frames;
 
-    local_Cg = (S_0059A740_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BA9B0 = func_00428470(3, D_0099F688);
-    local_18 = (S_00663133_8 *)func_00660AC0(0);
-    local_8g = (P_00A97BB4 *)((int)local_18 + 30);
-    local_14g = (P_009E5084 *)((int)local_8g + 16);
-    local_4i = local_Cg->f02;
-    if (local_4i < 2) {
-        local_8g->f08 = local_4i * 0x7000 / 2;
-        local_8g->f04 = local_8g->f08;
-        local_8g->f00 = local_8g->f04;
-        D_008BA996 = 128;
-        D_008BA995 = D_008BA996;
-        D_008BA994 = D_008BA995;
+    taskUsed = &effectTasks[currentEffectTask];
+    ramuhBoltEndTexture = GetBattleTexture(3, battleResources);
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    curScale = (ScaleWork *)((int)matrix + 30);
+    endPoint = (EffectScratchVector *)((int)curScale + 16);
+    frames = taskUsed->frame;
+    if (frames < 2) {
+        curScale->scaleZ = frames * 0x7000 / 2;
+        curScale->scaleY = curScale->scaleZ;
+        curScale->scaleX = curScale->scaleY;
+        ramuhJudgmentBlue = 128;
+        ramuhJudgmentGreen = ramuhJudgmentBlue;
+        ramuhJudgmentRed = ramuhJudgmentGreen;
     } else {
-        local_4i -= 2;
-        if (local_4i < 38) {
-            local_8g->f08 = 0x7000;
-            local_8g->f04 = 0x7000;
-            local_8g->f00 = 0x7000;
-            D_008BA996 = 128;
-            D_008BA995 = D_008BA996;
-            D_008BA994 = D_008BA995;
+        frames -= 2;
+        if (frames < 38) {
+            curScale->scaleZ = 0x7000;
+            curScale->scaleY = 0x7000;
+            curScale->scaleX = 0x7000;
+            ramuhJudgmentBlue = 128;
+            ramuhJudgmentGreen = ramuhJudgmentBlue;
+            ramuhJudgmentRed = ramuhJudgmentGreen;
         } else {
-            local_4i -= 38;
-            if (local_4i < 5) {
-                local_8g->f08 = 0x7000;
-                local_8g->f04 = 0x7000;
-                local_8g->f00 = 0x7000;
-                D_008BA996 = local_4i * -128 / 5 + 128;
-                D_008BA995 = D_008BA996;
-                D_008BA994 = D_008BA995;
+            frames -= 38;
+            if (frames < 5) {
+                curScale->scaleZ = 0x7000;
+                curScale->scaleY = 0x7000;
+                curScale->scaleX = 0x7000;
+                ramuhJudgmentBlue = frames * -128 / 5 + 128;
+                ramuhJudgmentGreen = ramuhJudgmentBlue;
+                ramuhJudgmentRed = ramuhJudgmentGreen;
             } else {
-                local_Cg->f00 = 0xffff;
+                taskUsed->state = 0xffff;
                 return;
             }
         }
     }
-    func_00662598((P_009E5084 *)((int)local_Cg + 12), (S_005D2B8F_C *)local_18);
-    local_18->f12 = D_008BA718->f00;
-    local_18->f16 = D_008BA718->f02;
-    local_18->f1A = D_008BA718->f04;
-    func_00661945((S_005D2B8F_C *)D_00BBDE68, (char *)local_18, (S_00660E0B_8 *)local_18);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_18, (S_00660E0B_8 *)local_18);
-    func_005D2C8B((S_005D2C8B_8 *)local_18);
-    func_00662E50((S_005D2B8F_C *)local_18, local_8g);
-    func_00663133(local_18);
-    func_006631C7((S_00660E0B_8 *)local_18);
-    func_00666D40();
-    D_008BA998 = local_Cg->f02 & 7;
-    if (D_008BA998 < 4) {
-        D_008BA990 = (int)D_008B66D8;
-        func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(6, D_00BBE378));
-        func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(7, D_00BBE378));
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)taskUsed + 12), (PsxMatrix *)matrix);
+    matrix->transX = ramuhBoltPoint->x;
+    matrix->transY = ramuhBoltPoint->y;
+    matrix->transZ = ramuhBoltPoint->z;
+    PsxCompMatrix((PsxMatrix *)ramuhSceneMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    OrthonormalizeFromSecondColumn((PsxMatrixFromAxis *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, curScale);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    UpdateGteMatrices();
+    ramuhJudgmentFrame = taskUsed->frame & 7;
+    if (ramuhJudgmentFrame < 4) {
+        ramuhJudgmentFrames = (int)ramuhBoltFramesA;
+        SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(6, ramuhDrawings));
+        SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(7, ramuhDrawings));
     } else {
-        D_008BA990 = (int)D_008B6740;
-        D_008BA998 -= 4;
-        func_00666D6A(11, 4, (S_00428FFC_mC *)func_00688945(8, D_00BBE378));
-        func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(9, D_00BBE378));
+        ramuhJudgmentFrames = (int)ramuhBoltFramesB;
+        ramuhJudgmentFrame -= 4;
+        SetPrimitiveSprite(11, 4, (int)GetSpriteOfSet(8, ramuhDrawings));
+        SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(9, ramuhDrawings));
     }
-    D_00BEC990 = func_00598A7A((S_00598A7A_8 *)&D_008BA990, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    local_14g->f00 = 0;
-    local_14g->f02 = 0xf840;
-    local_14g->f04 = 0;
-    func_0066298C(local_14g, (P_00A21A58 *)D_008BA9CA, (int *)(int)&local_10e);
-    func_00663133((S_00663133_8 *)D_008BA9B8);
-    func_006631C7((S_00660E0B_8 *)D_008BA9B8);
-    D_00BEC990 = func_005D2532((S_005D2532_8 *)D_008BA9A0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cg->f0E += 80;
-        local_Cg->f02++;
+    battlePacketPointer = (PsxTexturedPacket *)DrawRamuhBoltFrame((RamuhBoltRequest *)&ramuhJudgmentFrames, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    endPoint->x = 0;
+    endPoint->y = 0xf840;
+    endPoint->z = 0;
+    PsxRotTrans(endPoint, (EffectScratchWork *)ramuhBoltEndPlace, &projectionFlags);
+    PsxSetRotMatrix((PsxTurnMatrix *)ramuhBoltEndMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)ramuhBoltEndMatrix);
+    battlePacketPointer = DrawEffectSprite((SpriteRectRequest *)ramuhBoltEndRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        taskUsed->stepY += 80;
+        taskUsed->frame++;
     }
 }
 
-/* @draft 0x0059AAC4 ff7 func_0059AAC4 */
-void func_0059AAC4(void)
+/* WHAT IT DOES: Draws the crackling lightning on a target when it is hit.
+ * HOW: The sprite faces the camera at four times its size and starts again after its last
+ *      frame. It fades to black in 20 frames; a first part of the timing has a length of 0.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0059AAC4 ff7 DrawRamuhTargetShock */
+void DrawRamuhTargetShock(void)
 {
-    S_0059AAC4_m8 *local_8a;
-    int local_4i;
+    EffectTask *task;
+    int frames;
 
-    local_8a = (S_0059AAC4_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BA9D8 = func_00688985(10, D_00BBE378);
-    D_008BA9DC = func_00688945(10, D_00BBE378);
-    local_4i = local_8a->f02;
-    if (local_4i < 0) {
-        D_008BA9E2 = 128;
-        D_008BA9E1 = D_008BA9E2;
-        D_008BA9E0 = D_008BA9E1;
+    task = &effectTasks[currentEffectTask];
+    ramuhShockAnimation = GetSecondOfSet(10, ramuhDrawings);
+    ramuhShockTexture = GetSpriteOfSet(10, ramuhDrawings);
+    frames = task->frame;
+    if (frames < 0) {
+        ramuhShockBlue = 128;
+        ramuhShockGreen = ramuhShockBlue;
+        ramuhShockRed = ramuhShockGreen;
     } else {
-        local_4i = local_4i;
-        if (local_4i < 20) {
-            D_008BA9E2 = local_4i * -128 / 20 + 128;
-            D_008BA9E1 = D_008BA9E2;
-            D_008BA9E0 = D_008BA9E1;
+        frames = frames;
+        if (frames < 20) {
+            ramuhShockBlue = frames * -128 / 20 + 128;
+            ramuhShockGreen = ramuhShockBlue;
+            ramuhShockRed = ramuhShockGreen;
         } else {
-            local_8a->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), 0x4000, -500);
-    if (D_008BA9D8) {
-        D_008BA9E4 = local_8a->f02 % D_008BA9D8->f00->f04;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x4000, -500);
+    if (ramuhShockAnimation) {
+        ramuhShockFrame = task->frame % ramuhShockAnimation->kind->frameCount;
     } else {
-        D_008BA9E4 = 0;
+        ramuhShockFrame = 0;
     }
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008BA9D8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_8a->f02++;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ramuhShockAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x0059AC0D ff7 func_0059AC0D */
-void func_0059AC0D(void)
+/* WHAT IT DOES: Starts two sparks per frame before the camera for 45 frames.
+ * HOW: Each gets a random place on the picture at the depth 0x1000 and a random size of 0x400
+ *      to 0xFFF.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0059AC0D ff7 StartRamuhScreenSparks */
+void StartRamuhScreenSparks(void)
 {
-    S_0059AC0D_mC *local_Cb;
-    int local_8;
-    S_0059AC0D_m4 *local_4i;
+    EffectTask *newTask;
+    int index;
+    EffectTask *task;
 
-    local_4i = (S_0059AC0D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        for (local_8 = 0; local_8 < 2; local_8++) {
-            local_Cb = (S_0059AC0D_mC *)(func_005BEBC0((int)func_0059ACEF) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cb->f04 = rand() % 0xa00 - 0x500;
-            local_Cb->f06 = rand() % 0x780 - 960;
-            local_Cb->f08 = 0x1000;
-            local_Cb->f1C = rand() % 0xc00 + 0x400;
+        for (index = 0; index < 2; index++) {
+            newTask = &effectTasks[StartEffectTask((int)DrawRamuhScreenSpark)];
+            newTask->x = rand() % 0xa00 - 0x500;
+            newTask->y = rand() % 0x780 - 960;
+            newTask->z = 0x1000;
+            newTask->target = rand() % 0xc00 + 0x400;
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 45) {
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0059ACEF ff7 func_0059ACEF */
-void func_0059ACEF(void)
-{
-    S_0059ACEF_m4 *local_4i;
-
-    local_4i = (S_0059ACEF_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BA9E8 = func_00688985(13, D_00BBE378);
-    D_008BA9EC = func_00688945(13, D_00BBE378);
-    D_008BAA00 = local_4i->f1C;
-    D_008BA9F8 = D_008BAA00;
-    D_008BAA0A = local_4i->f04;
-    D_008BAA0E = local_4i->f06;
-    D_008BAA12 = local_4i->f08;
-    func_00663133((S_00663133_8 *)&D_008BA9F8);
-    func_006631C7((S_00660E0B_8 *)&D_008BA9F8);
-    D_008BA9F4 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008BA9E8, D_00BD27D8 + 0x4084, 0, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (D_008BA9E8 && local_4i->f02 >= D_008BA9E8->f00->f04) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame >= 45) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0059AE08 ff7 func_0059AE08 */
-void func_0059AE08(void)
+/* WHAT IT DOES: Draws one spark before the camera.
+ * HOW: The matrix is written straight for the camera, so the spark does not depend on the
+ *      scene. The sprite is played frame by frame in front of everything and the task ends
+ *      after its last frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0059ACEF ff7 DrawRamuhScreenSpark */
+void DrawRamuhScreenSpark(void)
 {
-    int local_34h[8];
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int unused_4m;
+    EffectTask *task;
 
-    func_00429328(3, 45, (S_00663133_8 *)D_00BD8384);
-    func_005D29A0((S_005D29A0_8 *)D_00BEE1E0, (S_00663133_8 *)D_00BD8384, (S_00663133_8 *)(int)local_34h);
-    func_00663133((S_00663133_8 *)(int)local_34h);
-    func_006631C7((S_00660E0B_8 *)(int)local_34h);
-    func_0066298C((P_009E5084 *)D_008BAA18, (P_00A21A58 *)(int)&local_10e, (int *)(int)&local_14g);
-    local_10e -= D_00BBDE7A;
-    local_Cg -= D_00BBDE7E;
-    local_8g -= D_00BBDE82;
-    func_00663251((int)D_00BBDE68, (S_00663133_8 *)(int)local_34h);
-    func_00661763((S_005D2B8F_C *)(int)local_34h, (P_00A21A58 *)(int)&local_10e, (S_00661763_10 *)(int)&local_10e);
-    D_008BA720 = local_10e;
-    D_008BA722 = local_Cg;
-    D_008BA724 = local_8g;
-}
-
-/* @draft 0x0059AECF ff7 func_0059AECF */
-void func_0059AECF(int arg0)
-{
-    if (arg0) {
-        if (!D_00BBE38C) {
-            D_00BBE38C = (s16 *)(func_005BEBC0((int)func_0059AF2C) * 32 + (int)&D_00BECDC8[0].f00);
+    task = &effectTasks[currentEffectTask];
+    ramuhScreenSparkAnimation = GetSecondOfSet(13, ramuhDrawings);
+    ramuhScreenSparkTexture = GetSpriteOfSet(13, ramuhDrawings);
+    ramuhScreenSparkSizeY = task->target;
+    ramuhScreenSparkMatrix = ramuhScreenSparkSizeY;
+    ramuhScreenSparkX = task->x;
+    ramuhScreenSparkY = task->y;
+    ramuhScreenSparkZ = task->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)&ramuhScreenSparkMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&ramuhScreenSparkMatrix);
+    ramuhScreenSparkFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&ramuhScreenSparkAnimation, battleOrderingTable + 0x4084, 0, battlePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        if (ramuhScreenSparkAnimation && task->frame >= ramuhScreenSparkAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
-        *D_00BBE38C = arg0;
-    } else if (D_00BBE38C) {
-        *D_00BBE38C = 0xffff;
-        D_00BBE38C = 0;
     }
 }
 
-/* @draft 0x0059AF2C ff7 func_0059AF2C */
-void func_0059AF2C(void)
+/* WHAT IT DOES: Works out where the tip of Ramuh's staff is in the scene.
+ * HOW: Takes a point 500 units along body part 45 of the summon, seen from the camera's matrix,
+ *      takes away the middle of the scene and turns it back with the matrix of the scene.
+ * Entry: none.
+ * Exit: nothing; the place of the tip is set. */
+/* @implements 0x0059AE08 ff7 FindRamuhStaffTip */
+void FindRamuhStaffTip(void)
 {
-    int local_8a;
-    S_0059AF2C_m4 *local_4i;
+    int turnMatrix[8];
+    int projectionFlags;
+    int theTipX;
+    int tipY;
+    int pointZ;
+    int unusedNow;
 
-    local_4i = (S_0059AF2C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    for (local_8a = 0; local_8a < 10; local_8a++) {
-        if (D_00BBDEB0 & 1 << local_8a) {
-            if (local_4i->f02 & 1) {
-                D_00BD2828[local_8a].f166 += local_4i->f00;
+    GetActorBoneMatrix(3, 45, (PsxTurnMatrix *)ramuhStaffPartMatrix);
+    MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)ramuhStaffPartMatrix, (PsxTurnMatrix *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    PsxRotTrans((EffectScratchVector *)ramuhStaffTipOffset, (EffectScratchWork *)&theTipX, &projectionFlags);
+    theTipX -= ramuhSceneX;
+    tipY -= ramuhSceneY;
+    pointZ -= ramuhSceneZ;
+    PsxTransposeMatrix((int)ramuhSceneMatrix, (PsxTurnMatrix *)turnMatrix);
+    PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)&theTipX, (EffectScratchWork *)&theTipX);
+    ramuhStaffTipX = theTipX;
+    ramuhStaffTipY = tipY;
+    ramuhStaffTipZ = pointZ;
+}
+
+/* WHAT IT DOES: Sets how strongly the targets shake, or ends the shake.
+ * HOW: The task of the shake is started with the first call and its strength is written
+ *      straight into its state. 0 ends the task and forgets it.
+ * Entry: the strength, 0 for the end.
+ * Exit: nothing. */
+/* @implements 0x0059AECF ff7 SetRamuhTargetShake */
+void SetRamuhTargetShake(int strength)
+{
+    if (strength) {
+        if (!ramuhTargetShakeState) {
+            ramuhTargetShakeState = (s16 *)(StartEffectTask((int)ShakeRamuhTargets) * 32 + (int)&effectTasks[0].state);
+        }
+        *ramuhTargetShakeState = strength;
+    } else if (ramuhTargetShakeState) {
+        *ramuhTargetShakeState = 0xffff;
+        ramuhTargetShakeState = 0;
+    }
+}
+
+/* WHAT IT DOES: Shakes the targets sideways while the lightning goes over them.
+ * HOW: Every target is moved along x by the strength in the state of the task, to one side in
+ *      odd frames and back in even ones.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x0059AF2C ff7 ShakeRamuhTargets */
+void ShakeRamuhTargets(void)
+{
+    int target;
+    EffectTask *task;
+
+    task = &effectTasks[currentEffectTask];
+    for (target = 0; target < 10; target++) {
+        if (ramuhTargetMask & 1 << target) {
+            if (task->frame & 1) {
+                battleActorStates[target].x += task->state;
             } else {
-                D_00BD2828[local_8a].f166 -= local_4i->f00;
+                battleActorStates[target].x -= task->state;
             }
         }
     }
-    if (!D_00DB2454) {
-        local_4i->f02++;
+    if (!battlePaused) {
+        task->frame++;
     }
 }

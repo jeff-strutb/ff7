@@ -1,21 +1,26 @@
 #include "game.h"
 
-/* @draft 0x005DEFF0 ff7 func_005DEFF0 */
-S_005D96CB_m8 *func_005DEFF0(int arg0)
+/* WHAT IT DOES: Gives the record of an attack.
+ * HOW: Numbers below 256 lie in the common table. Higher ones are looked up among the 32
+ *      attacks that belong to the scene.
+ * Entry: number of the attack.
+ * Exit: the record, or 0 when the scene has no such attack. */
+/* @implements 0x005DEFF0 ff7 GetAttackRecord */
+AttackRecord *GetAttackRecord(int attackNumber)
 {
-    int local_8a;
-    S_005D96CB_m8 *local_4i;
+    int index;
+    AttackRecord *record;
 
-    local_4i = 0;
-    if (arg0 < 256) {
-        local_4i = (S_005D96CB_m8 *)(arg0 * 28 + (int)D_00DAAC78);
+    record = 0;
+    if (attackNumber < 256) {
+        record = (AttackRecord *)(attackNumber * 28 + (int)attackRecords);
     } else {
-        for (local_8a = 0; local_8a < 32; local_8a++) {
-            if (D_0099AAF4[local_8a] == arg0) {
-                local_4i = (S_005D96CB_m8 *)(local_8a * 28 + (int)D_0099A774);
+        for (index = 0; index < 32; index++) {
+            if (sceneAttackIds[index] == attackNumber) {
+                record = (AttackRecord *)(index * 28 + (int)sceneAttacks);
                 break;
             }
         }
     }
-    return local_4i;
+    return record;
 }

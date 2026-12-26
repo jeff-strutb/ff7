@@ -12,927 +12,1048 @@ struct RingWork {
     RingPoint center;
     char _08[8];
     RingPoint row[2][16];
-    P_00824EA0 *f110;
-    int f114;
-    int f118;
+    DrawingList *depth;
+    int screenPlace;
+    int projectionFlags;
 };
 struct RingQuad {
     char _00[40];
 };
 #pragma pack(pop)
 
-/* @draft 0x004BE810 ff7 func_004BE810 */
-void func_004BE810(void)
+/* WHAT IT DOES: Loads the models and pictures of Finishing Touch into the battle's drawings,
+ *      unless they are there already.
+ * HOW: Fills a load request with the attack's own folder and hands it over with the table of
+ *      file names and the place that keeps the finished set. Does nothing while the battle has
+ *      no resources.
+ * Entry: none; reads the battle's resources.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x004BE810 ff7 LoadFinishingTouchDrawings */
+void LoadFinishingTouchDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int setSize;
+    int pathText[50];
+    int owner;
+    int requestRoom[3];
+    TextureSetOptions *request;
+    void *fileTable;
 
-    if (D_0099F688 && !D_00AF2AE0) {
-        local_E4o = 10;
-        local_4i = (S_00428FFC_mC *)D_00821BA8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("limit2/garyoten", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AF2AE0, local_18e);
+    if (battleResources && !finishingTouchDrawings) {
+        setSize = 10;
+        fileTable = finishingTouchFiles;
+        owner = battleResources->drawingPool;
+        request = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(request);
+        request->keepKind = 0;
+        request->folder = MakeBattleDataPath("limit2/garyoten", pathText);
+        LoadDrawingSet((void *)setSize, fileTable, request, (int *)&finishingTouchDrawings, (void *)owner);
     }
 }
 
-/* @draft 0x004BE8A0 ff7 func_004BE8A0 */
-int func_004BE8A0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Finishing Touch, the limit break in which a whirlwind
+ *      carries the enemies off.
+ * HOW: Loads the drawings, then starts the tasks.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: 0. */
+/* @implements 0x004BE8A0 ff7 StartFinishingTouch */
+int StartFinishingTouch(int targetMask, int actor)
 {
-    func_004BE810();
-    func_004BE8D3(arg0, arg1);
+    LoadFinishingTouchDrawings();
+    StartFinishingTouchTasks(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004BE8BC ff7 func_004BE8BC */
-int func_004BE8BC(int arg0, int arg1)
+/* WHAT IT DOES: Starts the second part of Finishing Touch, after the first part has shown its
+ *      hit and waits.
+ * HOW: Hands the call on.
+ * Entry: the mask of the targets that are left and the actor that attacks.
+ * Exit: 0. */
+/* @implements 0x004BE8BC ff7 ContinueFinishingTouch */
+int ContinueFinishingTouch(int targetMask, int actor)
 {
-    func_004C14B4(arg0, arg1);
+    ResumeFinishingTouch(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004BE8D3 ff7 func_004BE8D3 */
-void func_004BE8D3(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Finishing Touch, clears its flags and notes who attacks
+ *      whom.
+ * HOW: One draw task chooses the packet memory of each frame. One effect task lives until flag
+ *      0x40 is set, so that the battle waits for the first part. The third sets the attack up.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004BE8D3 ff7 StartFinishingTouchTasks */
+void StartFinishingTouchTasks(int targetMask, int actor)
 {
-    S_004BE8D3_m4 *local_4i;
+    EffectTask *waiter;
 
-    D_00AEA1D8 = (int *)(func_005BED02((int)func_004C146D) * 32 + (int)&D_00BEDA50[0].f00);
-    local_4i = (S_004BE8D3_m4 *)(func_005BEBC0((int)func_004C141B) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f1C = 64;
-    func_005BEBC0((int)func_004BE945);
-    D_00AEDDD8 = arg0;
-    D_00AEDDE0 = arg1;
-    D_00AEDDDC = 0;
+    finishingTouchPacketTask = (int *)(StartDrawTask((int)ChooseFinishingTouchPackets) * 32 + (int)&drawTasks[0].state);
+    waiter = &effectTasks[StartEffectTask((int)WaitForFinishingTouch)];
+    waiter->target = 64;
+    StartEffectTask((int)SetUpFinishingTouch);
+    finishingTouchTargets = targetMask;
+    finishingTouchActor = actor;
+    finishingTouchFlags = 0;
 }
 
-/* @draft 0x004BE945 ff7 func_004BE945 */
-void func_004BE945(void)
+/* WHAT IT DOES: Task that sets Finishing Touch up in one frame: it saves the ten actors and
+ *      starts the task that runs the attack.
+ * HOW: Ends itself, puts the next task in the middle of the targets, and saves the place, the
+ *      turn and the display flags of each actor. No actor is in a group yet.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004BE945 ff7 SetUpFinishingTouch */
+void SetUpFinishingTouch(void)
 {
-    s16 *local_10g;
-    int unused_Ck[2];
-    int local_4i;
+    s16 *task;
+    int unused[2];
+    int slot;
 
-    local_10g = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    *local_10g = 0xffff;
-    func_005D2D70(D_00AEDDE0, D_00BD2828[D_00AEDDE0].f2B, (P_00BADF18 *)&D_00AEDC10);
-    D_00AEDC16 = D_00BD2828[D_00AEDDE0].f12;
-    local_10g = (s16 *)(func_005BED02((int)func_004BEA7B) * 32 + (int)&D_00BEDA50[0].f00);
-    func_005BFE39(D_00AEDDD8, (S_005BFE39_C *)((int)local_10g + 4));
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        *(Block8 *)((char *)D_00AF2A30 + local_4i * 8) = *(Block8 *)((char *)D_00BD2828 + local_4i * 6892 + 358);
-        *(Block8 *)((char *)D_00AF2A80 + local_4i * 8) = *(Block8 *)((char *)D_00BD2828 + local_4i * 6892 + 350);
-        D_00AF2AD0[local_4i] = D_00BD2828[local_4i].f25;
-        D_00AEDC18[local_4i].f00 = 0xffff;
-        D_00AEDC18[local_4i].f02 = 0;
+    task = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    *task = 0xffff;
+    GetActorBonePosition(finishingTouchActor, battleActorStates[finishingTouchActor].centerPart, (PointWork *)&finishingTouchStartXY);
+    finishingTouchActorRadius = battleActorStates[finishingTouchActor].bodyRadius;
+    task = (s16 *)(StartDrawTask((int)RunFinishingTouch) * 32 + (int)&drawTasks[0].state);
+    GetTargetsCentre(finishingTouchTargets, (PointWork *)((int)task + 4));
+    for (slot = 0; slot < 10; slot++) {
+        *(Block8 *)((char *)finishingTouchActorPlaces + slot * 8) = *(Block8 *)((char *)battleActorStates + slot * 6892 + 358);
+        *(Block8 *)((char *)finishingTouchActorTurns + slot * 8) = *(Block8 *)((char *)battleActorStates + slot * 6892 + 350);
+        finishingTouchActorFlags[slot] = battleActorStates[slot].displayFlags;
+        finishingTouchGroups[slot].liftDelay = 0xffff;
+        finishingTouchGroups[slot].partCount = 0;
     }
 }
 
-/* @draft 0x004BEA7B ff7 func_004BEA7B */
-void func_004BEA7B(void)
+/* WHAT IT DOES: Task that runs Finishing Touch from the glint on the sword to the end.
+ * HOW: Frame 24: a glint on the sword. Frame 30: a flash on it. Frame 37: the whirlwind starts
+ *      at the sword, with its dust. Frame 60: each target gets a task that lifts it. Actors at
+ *      the very same place are one enemy in several parts, so one task lifts them all and the
+ *      others only follow the first one. Frame 95: the targets show the hit and everything
+ *      stands still until the second part is asked for. Frame 110: the hit is shown for the
+ *      second part. The task ends at frame 120, or at once when the stop flag is set.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004BEA7B ff7 RunFinishingTouch */
+void RunFinishingTouch(void)
 {
-    int local_4Cm;
-    S_004BEA7B_m48 *local_48h;
-    S_004BEA7B_m44 *local_44e;
-    int local_40;
-    int local_3Ch;
-    int local_38b;
-    s16 local_34a[2];
-    s16 local_30n;
-    S_004BEA7B_m2C *local_2Co;
-    int local_28m[10];
+    int thePartCount;
+    OverlayTask *task;
+    MovingEffectTask *started;
+    int part;
+    int other;
+    int slot;
+    s16 thePoint[2];
+    s16 pointZ;
+    SmokeEffectTask *whirlwindHeld;
+    int partsHeld[10];
 
-    if (D_00AEDDDC & 0x40000000) {
-    } else if (D_00DB2454) {
+    if (finishingTouchFlags & 0x40000000) {
+    } else if (battlePaused) {
     } else {
-        local_48h = (S_004BEA7B_m48 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-        if (!local_48h->f02) {
-            func_0073BEB3(386, 0);
+        task = &drawTasks[currentDrawTask];
+        if (!task->frame) {
+            LoadSoundEffect(386, 0);
         }
-        if (local_48h->f02 == 24) {
-            local_38b = 0x1333;
-            local_44e = (S_004BEA7B_m44 *)(func_005BEBC0((int)func_004C124C) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_44e + 4) = *(Block8 *)&D_00AEDC10;
-            local_44e->f0C = 0;
-            local_44e->f0E = 300;
-            local_44e->f16 = local_38b / 5;
-            local_44e->f14 = local_44e->f16;
-            local_44e->f1A = local_38b / 6;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_48h + 4)), 304);
+        if (task->frame == 24) {
+            slot = 0x1333;
+            started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateFinishingTouchGlint)];
+            *(Block8 *)((char *)started + 4) = *(Block8 *)&finishingTouchStartXY;
+            started->stepX = 0;
+            started->stepY = 300;
+            started->stepC = slot / 5;
+            started->valueC = started->stepC;
+            started->stepD = slot / 6;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 304);
         }
-        if (local_48h->f02 == 30) {
-            local_44e = (S_004BEA7B_m44 *)(func_005BEBC0((int)func_004C10F5) * 32 + (int)&D_00BECDC8[0].f00);
-            local_34a[0] = 0;
-            local_34a[1] = 0;
-            local_30n = 0xfdd5;
-            func_004C018F(D_00AEDDE0, -1, (P_009E5084 *)(int)local_34a, (P_00BADF18 *)((int)local_44e + 4));
-            local_44e->f14 = 0x1ccc;
+        if (task->frame == 30) {
+            started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateFinishingTouchFlash)];
+            thePoint[0] = 0;
+            thePoint[1] = 0;
+            pointZ = 0xfdd5;
+            GetPointOnBone(finishingTouchActor, -1, (EffectScratchVector *)thePoint, (PointWork *)((int)started + 4));
+            started->valueC = 0x1ccc;
         }
-        if (local_48h->f02 == 37) {
-            local_2Co = (S_004BEA7B_m2C *)(func_005BED02((int)func_004BF081) * 32 + (int)&D_00BEDA50[0].f00);
-            local_34a[0] = 0;
-            local_34a[1] = 0;
-            local_30n = 0;
-            func_004C018F(D_00AEDDE0, -1, (P_009E5084 *)(int)local_34a, (P_00BADF18 *)&D_00AEDC10);
-            *(Block8 *)((char *)local_2Co + 4) = *(Block8 *)&D_00AEDC10;
-            local_2Co->f0C = (local_48h->f04 - *(s16 *)&D_00AEDC10) / 10 * 2;
-            local_2Co->f10 = (local_48h->f08 - *(s16 *)&D_00AEDC14) / 10 * 2;
+        if (task->frame == 37) {
+            whirlwindHeld = (SmokeEffectTask *)&drawTasks[StartDrawTask((int)UpdateFinishingTouchWind)];
+            thePoint[0] = 0;
+            thePoint[1] = 0;
+            pointZ = 0;
+            GetPointOnBone(finishingTouchActor, -1, (EffectScratchVector *)thePoint, (PointWork *)&finishingTouchStartXY);
+            *(Block8 *)((char *)whirlwindHeld + 4) = *(Block8 *)&finishingTouchStartXY;
+            whirlwindHeld->stepX = (task->framesLeft - *(s16 *)&finishingTouchStartXY) / 10 * 2;
+            whirlwindHeld->stepZ = (task->valueA - *(s16 *)&finishingTouchStartZ) / 10 * 2;
         }
-        if (local_48h->f02 == 53) {
-            func_005BFF63(32, 64, 386);
-        } else if (local_48h->f02 == 105 || D_00AEDDDC & 0x20000000) {
-            func_005BFF63(32, 64, 0);
+        if (task->frame == 53) {
+            PlayEffectSound(32, 64, 386);
+        } else if (task->frame == 105 || finishingTouchFlags & 0x20000000) {
+            PlayEffectSound(32, 64, 0);
         }
-        if (local_48h->f02 == 37) {
-            local_44e = (S_004BEA7B_m44 *)(func_005BED02((int)func_004C0255) * 32 + (int)&D_00BEDA50[0].f00);
-            D_00AEDDD0 = D_00AEDC10;
-            D_00AEDDD4 = D_00AEDC14;
-            D_00AEDDD6 = 600;
+        if (task->frame == 37) {
+            started = (MovingEffectTask *)&drawTasks[StartDrawTask((int)UpdateFinishingTouchDust)];
+            finishingTouchFootXY = finishingTouchStartXY;
+            finishingTouchFootZ = finishingTouchStartZ;
+            finishingTouchFootRadius = 600;
         }
-        if (local_48h->f02 == 60) {
-            for (local_38b = 0; local_38b < 10; local_38b++) {
-                if (D_00AEDDD8 & 1 << local_38b) {
-                    local_4Cm = 0;
-                    for (local_3Ch = 0; local_3Ch < 10; local_3Ch++) {
-                        if (local_38b == local_3Ch) {
+        if (task->frame == 60) {
+            for (slot = 0; slot < 10; slot++) {
+                if (finishingTouchTargets & 1 << slot) {
+                    thePartCount = 0;
+                    for (other = 0; other < 10; other++) {
+                        if (slot == other) {
                             continue;
                         }
-                        if (D_00BD2828[local_38b].f166 != D_00BD2828[local_3Ch].f166) {
+                        if (battleActorStates[slot].x != battleActorStates[other].x) {
                             continue;
                         }
-                        if (D_00BD2828[local_38b].f16A != D_00BD2828[local_3Ch].f16A) {
+                        if (battleActorStates[slot].z != battleActorStates[other].z) {
                             continue;
                         }
-                        local_28m[local_4Cm] = local_3Ch;
-                        local_4Cm++;
+                        partsHeld[thePartCount] = other;
+                        thePartCount++;
                     }
-                    local_44e = (S_004BEA7B_m44 *)(func_005BED02((int)func_004C0648) * 32 + (int)&D_00BEDA50[0].f00);
-                    local_44e->f14 = local_38b;
-                    local_44e->f1A = D_00BEE1D0 & 1 << local_38b;
-                    for (local_3Ch = 0; local_3Ch < local_4Cm; local_3Ch++) {
-                        local_40 = local_28m[local_3Ch];
-                        if (D_00AEDC18[local_40].f00 < 0) {
+                    started = (MovingEffectTask *)&drawTasks[StartDrawTask((int)LiftFinishingTouchTarget)];
+                    started->valueC = slot;
+                    started->stepD = deathTargets & 1 << slot;
+                    for (other = 0; other < thePartCount; other++) {
+                        part = partsHeld[other];
+                        if (finishingTouchGroups[part].liftDelay < 0) {
                             continue;
                         }
-                        local_44e->f16 = D_00AEDC18[local_40].f00;
+                        started->stepC = finishingTouchGroups[part].liftDelay;
                         break;
                     }
-                    if (local_3Ch >= local_4Cm) {
-                        local_44e->f06 = -(rand() % 30 + 40);
-                        local_44e->f0C = 0;
-                        local_44e->f0E = rand() % 34 + 28;
-                        if (local_44e->f06 & 1) {
-                            local_44e->f0E = -local_44e->f0E;
+                    if (other >= thePartCount) {
+                        started->y = -(rand() % 30 + 40);
+                        started->stepX = 0;
+                        started->stepY = rand() % 34 + 28;
+                        if (started->y & 1) {
+                            started->stepY = -started->stepY;
                         }
-                        local_44e->f16 = rand() % 7 + 1;
-                        local_44e->f1C = 0;
-                        func_005D2D70(local_38b, D_00BD2828[local_38b].f35, (P_00BADF18 *)(int)local_34a);
-                        local_44e->f18 = local_34a[1];
-                        D_00AEDC18[local_38b].f00 = local_44e->f16;
-                        D_00AEDC18[local_38b].f02 = local_4Cm;
-                        for (local_40 = 0; local_40 < local_4Cm; local_40++) {
-                            *(int *)((char *)D_00AEDC18 + local_38b * 44 + local_40 * 4 + 4) = local_28m[local_40];
+                        started->stepC = rand() % 7 + 1;
+                        started->target = 0;
+                        GetActorBonePosition(slot, battleActorStates[slot].attachPart10, (PointWork *)thePoint);
+                        started->valueD = thePoint[1];
+                        finishingTouchGroups[slot].liftDelay = started->stepC;
+                        finishingTouchGroups[slot].partCount = thePartCount;
+                        for (part = 0; part < thePartCount; part++) {
+                            *(int *)((char *)finishingTouchGroups + slot * 44 + part * 4 + 4) = partsHeld[part];
                         }
                     }
                 }
             }
         }
-        if (local_48h->f02 == 95) {
-            for (local_38b = 0; local_38b < 10; local_38b++) {
-                if (D_00AEDDD8 & 1 << local_38b) {
-                    func_005C00C8(local_38b);
+        if (task->frame == 95) {
+            for (slot = 0; slot < 10; slot++) {
+                if (finishingTouchTargets & 1 << slot) {
+                    ShowTargetHit(slot);
                 }
             }
-            D_00AEDDDC = 0x40000040;
+            finishingTouchFlags = 0x40000040;
         }
-        if (local_48h->f02 == 110 && !(D_00AEDDDC & 0x20000000)) {
-            for (local_38b = 0; local_38b < 10; local_38b++) {
-                if (D_00AEDDD8 & 1 << local_38b) {
-                    func_005C00C8(local_38b);
+        if (task->frame == 110 && !(finishingTouchFlags & 0x20000000)) {
+            for (slot = 0; slot < 10; slot++) {
+                if (finishingTouchTargets & 1 << slot) {
+                    ShowTargetHit(slot);
                 }
             }
         }
-        if (local_48h->f02 >= 120 || D_00AEDDDC & 0x20000000) {
-            D_00AEDDDC |= ~0x7fffff3f;
-            local_48h->f00 = 0xffff;
-            func_0073BF7B(386, 15);
+        if (task->frame >= 120 || finishingTouchFlags & 0x20000000) {
+            finishingTouchFlags |= ~0x7fffff3f;
+            task->state = 0xffff;
+            UnloadSoundEffect(386, 15);
         }
-        local_48h->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004BF081 ff7 func_004BF081 */
-void func_004BF081(void)
+/* WHAT IT DOES: Task of the whirlwind of Finishing Touch: where it stands, how large it is, and
+ *      the rocks it throws up.
+ * HOW: Four steps: 17 frames of growing at the sword, 10 frames on the way to the targets, 22
+ *      frames of growing to its full size, and 17 of getting smaller again. In each step the
+ *      height, the width, the sway and the waist go evenly from one value to the next. The
+ *      first 10 and the last 12 frames fade. On frames 32 to 54 three rocks a frame start at
+ *      its edge as long as there are no more than 50 draw tasks; a second chance distance is
+ *      worked out for them but not used.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004BF081 ff7 UpdateFinishingTouchWind */
+void UpdateFinishingTouchWind(void)
 {
-    S_004BF081_m54 *local_54j;
-    int local_50g;
-    int local_4Ck;
-    int local_48f;
-    int local_44c[10];
-    int local_1Ch;
-    int local_18c;
-    int local_14p;
-    int local_10a;
-    S_004BF081_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    PictureEffectTask *thisRock;
+    int height;
+    int thisAngle;
+    int swayWord;
+    int thisViewMatrix[10];
+    int index;
+    int progressUsed;
+    int waist;
+    int curBrightness;
+    SmokeEffectTask *task;
+    int stepFrame;
+    int thisRadius;
 
-    local_Cj = (S_004BF081_mC *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    if (!(D_00AEDDE4 & 1)) {
-        D_00AEDDE4 |= 1;
-        D_00AEDC00 = func_00660AC0(0);
+    task = (SmokeEffectTask *)&drawTasks[currentDrawTask];
+    if (!(finishingTouchWorkSet & 1)) {
+        finishingTouchWorkSet |= 1;
+        finishingTouchWork = (EffectScratchWork *)GetScratchpad(0);
     }
-    if (!local_Cj->f02 && !D_00DB2454) {
-        func_004BF7D7();
+    if (!task->frame && !battlePaused) {
+        PrepareFinishingTouchWind();
     }
-    if (local_Cj->f02 < 10) {
-        local_10a = local_Cj->f02 * 128 / 10;
-    } else if (local_Cj->f02 >= 54) {
-        local_10a = 128 - (local_Cj->f02 - 54) * 128 / 12;
+    if (task->frame < 10) {
+        curBrightness = task->frame * 128 / 10;
+    } else if (task->frame >= 54) {
+        curBrightness = 128 - (task->frame - 54) * 128 / 12;
     } else {
-        local_10a = 128;
+        curBrightness = 128;
     }
-    if (!D_00DB2454) {
-        local_8h = local_Cj->f02;
-        if (local_8h < 17) {
-            local_18c = (local_8h << 12) / 17;
-            local_50g = (local_18c * 790 >> 12) + 10;
-            local_4i = (local_18c * 500 >> 12) + 600;
-            local_48f = (local_18c * 200 >> 12) + 50;
-            local_14p = 0xe00;
+    if (!battlePaused) {
+        stepFrame = task->frame;
+        if (stepFrame < 17) {
+            progressUsed = (stepFrame << 12) / 17;
+            height = (progressUsed * 790 >> 12) + 10;
+            thisRadius = (progressUsed * 500 >> 12) + 600;
+            swayWord = (progressUsed * 200 >> 12) + 50;
+            waist = 0xe00;
         } else {
-            local_8h -= 17;
-            if (local_8h < 10) {
-                local_Cj->f04 += local_Cj->f0C;
-                local_Cj->f08 += local_Cj->f10;
-                local_Cj->f0C -= local_Cj->f0C >> 3;
-                local_Cj->f10 -= local_Cj->f10 >> 3;
-                local_18c = (local_8h << 12) / 10;
-                local_50g = (local_18c * 0x708 >> 12) + 800;
-                local_4i = (local_18c * 1000 >> 12) + 0x44c;
-                local_48f = (local_18c * 250 >> 12) + 250;
-                local_14p = (local_18c * -0x500 >> 12) + 0xe00;
+            stepFrame -= 17;
+            if (stepFrame < 10) {
+                task->x += task->stepX;
+                task->z += task->stepZ;
+                task->stepX -= task->stepX >> 3;
+                task->stepZ -= task->stepZ >> 3;
+                progressUsed = (stepFrame << 12) / 10;
+                height = (progressUsed * 0x708 >> 12) + 800;
+                thisRadius = (progressUsed * 1000 >> 12) + 0x44c;
+                swayWord = (progressUsed * 250 >> 12) + 250;
+                waist = (progressUsed * -0x500 >> 12) + 0xe00;
             } else {
-                local_8h -= 10;
-                if (local_8h < 22) {
-                    local_18c = (local_8h << 12) / 22;
-                    local_50g = (local_18c * 0x1900 >> 12) + 0xa28;
-                    local_4i = (local_18c * 0x7d0 >> 12) + 0x834;
-                    local_48f = (local_18c * 0x4b0 >> 12) + 500;
-                    local_14p = (local_18c * -992 >> 12) + 0x900;
+                stepFrame -= 10;
+                if (stepFrame < 22) {
+                    progressUsed = (stepFrame << 12) / 22;
+                    height = (progressUsed * 0x1900 >> 12) + 0xa28;
+                    thisRadius = (progressUsed * 0x7d0 >> 12) + 0x834;
+                    swayWord = (progressUsed * 0x4b0 >> 12) + 500;
+                    waist = (progressUsed * -992 >> 12) + 0x900;
                 } else {
-                    local_8h -= 22;
-                    if (local_8h < 17) {
-                        local_18c = (local_8h << 12) / 17;
-                        local_50g = (local_18c * -0xfa0 >> 12) + 0x2328;
-                        local_4i = (local_18c * -0x8fc >> 12) + 0x1004;
-                        local_48f = (local_18c * -800 >> 12) + 0x6a4;
-                        local_14p = (local_18c * 0x400 >> 12) + 0x520;
+                    stepFrame -= 22;
+                    if (stepFrame < 17) {
+                        progressUsed = (stepFrame << 12) / 17;
+                        height = (progressUsed * -0xfa0 >> 12) + 0x2328;
+                        thisRadius = (progressUsed * -0x8fc >> 12) + 0x1004;
+                        swayWord = (progressUsed * -800 >> 12) + 0x6a4;
+                        waist = (progressUsed * 0x400 >> 12) + 0x520;
                     } else {
-                        local_Cj->f00 = 0xffff;
+                        task->state = 0xffff;
                         return;
                     }
                 }
             }
         }
-        func_004BFDAC(local_50g, local_4i, local_48f, local_14p);
+        ShapeFinishingTouchWind(height, thisRadius, swayWord, waist);
     }
-    D_00821CA2 = local_Cj->f04;
-    D_00821CAA = local_Cj->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00821C90, (S_00660E0B_8 *)(int)local_44c);
-    func_00663133((S_00663133_8 *)(int)local_44c);
-    func_006631C7((S_00660E0B_8 *)(int)local_44c);
-    func_00666D40();
-    func_004BF9EE(local_Cj->f02 * 128, local_10a);
-    *(Block8 *)&D_00AEDDD0 = *(Block8 *)((char *)local_Cj + 4);
-    D_00AEDDD6 = local_4i;
-    if (!D_00DB2454) {
-        if (local_Cj->f02 >= 32 && local_Cj->f02 <= 54) {
-            for (local_1Ch = 0; local_1Ch < 3; local_1Ch++) {
-                if (D_00BD2798 > 50) {
+    finishingTouchWindX = task->x;
+    finishingTouchWindZ = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, finishingTouchWindMatrix, (PsxMatrixNode *)thisViewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)thisViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)thisViewMatrix);
+    UpdateGteMatrices();
+    DrawFinishingTouchWind(task->frame * 128, curBrightness);
+    *(Block8 *)&finishingTouchFootXY = *(Block8 *)((char *)task + 4);
+    finishingTouchFootRadius = thisRadius;
+    if (!battlePaused) {
+        if (task->frame >= 32 && task->frame <= 54) {
+            for (index = 0; index < 3; index++) {
+                if (drawTaskCount > 50) {
                     break;
                 }
-                local_54j = (S_004BF081_m54 *)(func_005BED02((int)func_004BF5B7) * 32 + (int)&D_00BEDA50[0].f00);
-                local_4Ck = rand() % 0x1000;
-                local_18c = (local_4i >> 1) + rand() % (local_4i >> 1);
-                local_54j->f04 = local_Cj->f04 + (func_00661FBD(local_4Ck) * local_4i >> 12);
-                local_54j->f06 = local_Cj->f06;
-                local_54j->f08 = local_Cj->f08 - (func_00661FF8(local_4Ck) * local_4i >> 12);
-                local_54j->f0E = -(rand() % 108 + 38);
-                local_54j->f18 = 0;
-                local_54j->f14 = 0;
-                local_54j->f16 = rand() % 230 + 64;
-                local_54j->f1A = rand() % 180 + 48;
-                local_54j->f1C = rand() % 0x580 + 608;
-                local_54j->f1E = local_54j->f1C % 3;
+                thisRock = (PictureEffectTask *)&drawTasks[StartDrawTask((int)UpdateFinishingTouchRock)];
+                thisAngle = rand() % 0x1000;
+                progressUsed = (thisRadius >> 1) + rand() % (thisRadius >> 1);
+                thisRock->x = task->x + (PsxCos(thisAngle) * thisRadius >> 12);
+                thisRock->y = task->y;
+                thisRock->z = task->z - (PsxSin(thisAngle) * thisRadius >> 12);
+                thisRock->stepY = -(rand() % 108 + 38);
+                thisRock->valueC = 0;
+                thisRock->valueB = 0;
+                thisRock->pictureIndex = rand() % 230 + 64;
+                thisRock->valueE = rand() % 180 + 48;
+                thisRock->valueF = rand() % 0x580 + 608;
+                thisRock->valueG = thisRock->valueF % 3;
             }
         }
-        local_Cj->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004BF5B7 ff7 func_004BF5B7 */
-void func_004BF5B7(void)
+/* WHAT IT DOES: Task of a rock that the whirlwind of Finishing Touch throws up.
+ * HOW: The rock rises faster and faster and spins about two axes. From frame 14 it is drawn
+ *      with the blended form of its model and fades; the task ends at 20.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004BF5B7 ff7 UpdateFinishingTouchRock */
+void UpdateFinishingTouchRock(void)
 {
-    int local_40k[4];
-    int local_30[2];
-    int local_28f[2];
-    s16 local_20g[2];
-    s16 local_1Ch;
-    S_004BF5B7_m18 *local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    s16 turnRoom[2];
+    s16 theTurnZ;
+    PictureEffectTask *task;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_18b = (S_004BF5B7_m18 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    local_20g[0] = local_18b->f14;
-    local_20g[1] = 0;
-    local_1Ch = local_18b->f18;
-    func_0066239E((P_00B3F1F0 *)(int)local_20g, (S_00663133_8 *)(int)local_40k);
-    *(int *)((char *)local_30 + 2) = local_18b->f04;
-    *(int *)((char *)local_30 + 6) = local_18b->f06;
-    *(int *)((char *)local_28f + 2) = local_18b->f08;
-    local_8h = local_18b->f1C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_40k, (S_00660E0B_8 *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(D_00821C70[local_18b->f1E], D_00AF2AE0);
-    local_14p->f04 = 0;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    if (local_18b->f02 >= 14) {
-        local_14p->f04 |= 8;
-        local_14p->f0A = 128 - (local_18b->f02 - 14) * 21;
-        local_14p->f00 = func_00688905(D_00821C80[local_18b->f1E], D_00AF2AE0);
+    task = (PictureEffectTask *)&drawTasks[currentDrawTask];
+    turnRoom[0] = task->valueB;
+    turnRoom[1] = 0;
+    theTurnZ = task->valueC;
+    PsxRotMatrix((EffectScratchVector *)turnRoom, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    scaleZ = task->valueF;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(finishingTouchRocks[task->valueG], finishingTouchDrawings);
+    request->flags = 0;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame >= 14) {
+        request->flags |= 8;
+        request->fade = 128 - (task->frame - 14) * 21;
+        request->model = GetDrawingOfSet(finishingTouchFadingRocks[task->valueG], finishingTouchDrawings);
     }
-    D_00AEDC08 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00AEDC08);
-    if (local_18b->f02 >= 20) {
-        local_18b->f00 = 0xffff;
+    finishingTouchPacket = DrawEffectModel(request, battleOrderingTable + 112, 12, finishingTouchPacket);
+    if (task->frame >= 20) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_18b->f06 += local_18b->f0E;
-        local_18b->f0E += local_18b->f0E >> 3;
-        local_18b->f14 += local_18b->f16;
-        local_18b->f18 += local_18b->f1A;
-        local_18b->f02++;
+        task->y += task->stepY;
+        task->stepY += task->stepY >> 3;
+        task->valueB += task->pictureIndex;
+        task->valueC += task->valueE;
+        task->frame++;
     }
 }
 
-/* @draft 0x004BF7D7 ff7 func_004BF7D7 */
-void func_004BF7D7(void)
+/* WHAT IT DOES: Prepares the packets of the whirlwind of Finishing Touch and its first shape.
+ * HOW: 15 rings of 16 faces, each twice for the two buffers. The picture is 64 columns wide and
+ *      is laid round in 4 faces one way and 4 faces back, so that no edge shows. Over the
+ *      height it goes from row 254 down to 0.
+ * Entry: none.
+ * Exit: nothing; the packets and the 16 rings are set. */
+/* @implements 0x004BF7D7 ff7 PrepareFinishingTouchWind */
+void PrepareFinishingTouchWind(void)
 {
-    S_004BF7D7_m30 *local_30k;
-    int local_2Ck;
-    u8 local_28i;
-    u8 local_24g;
-    s16 local_20d;
-    int local_1Ch;
-    int local_18c;
-    int local_14p;
-    int unused_10k;
-    int local_Cj;
-    u8 local_8h;
-    u8 local_4i;
+    FinishingTouchPacket *packet;
+    int curNumber;
+    u8 rightColumnNow;
+    u8 uLeft;
+    s16 paletteBits;
+    int buffer;
+    int side;
+    int ringIndex;
+    int spare;
+    int share;
+    u8 thisUpperRow;
+    u8 lowerRow;
 
-    local_20d = 0x3ff0;
-    for (local_14p = 0; local_14p < 15; local_14p++) {
-        local_2Ck = local_14p;
-        local_Cj = (local_2Ck << 12) / 16;
-        local_4i = 254 - (local_Cj * 254 >> 12);
-        local_Cj = (local_2Ck + 1 << 12) / 16;
-        local_8h = 254 - (local_Cj * 254 >> 12);
-        for (local_18c = 0; local_18c < 16; local_18c++) {
-            local_2Ck = local_18c % 8;
-            if (local_2Ck < 4) {
-                local_24g = local_2Ck * 16;
-                local_28i = local_24g + 15;
+    paletteBits = 0x3ff0;
+    for (ringIndex = 0; ringIndex < 15; ringIndex++) {
+        curNumber = ringIndex;
+        share = (curNumber << 12) / 16;
+        lowerRow = 254 - (share * 254 >> 12);
+        share = (curNumber + 1 << 12) / 16;
+        thisUpperRow = 254 - (share * 254 >> 12);
+        for (side = 0; side < 16; side++) {
+            curNumber = side % 8;
+            if (curNumber < 4) {
+                uLeft = curNumber * 16;
+                rightColumnNow = uLeft + 15;
             } else {
-                local_2Ck = 8 - local_2Ck;
-                local_24g = local_2Ck * 16 - 1;
-                local_28i = local_24g - 15;
+                curNumber = 8 - curNumber;
+                uLeft = curNumber * 16 - 1;
+                rightColumnNow = uLeft - 15;
             }
-            for (local_1Ch = 0; local_1Ch < 2; local_1Ch++) {
-                local_30k = (S_004BF7D7_m30 *)((int)D_00AEDDF0 + local_14p * 0x500 + local_18c * 80 + local_1Ch * 40);
-                local_30k->f00 = 0x9000000;
-                local_30k->f04 = 0x2e808080;
-                local_30k->f1C = local_24g;
-                local_30k->f0C = local_24g;
-                local_30k->f24 = local_28i;
-                local_30k->f14 = local_28i;
-                local_30k->f15 = local_8h;
-                local_30k->f0D = local_8h;
-                local_30k->f25 = local_4i;
-                local_30k->f1D = local_4i;
-                local_30k->f0E = local_20d;
-                local_30k->f16 = 172;
+            for (buffer = 0; buffer < 2; buffer++) {
+                packet = (FinishingTouchPacket *)((int)finishingTouchWindPackets + ringIndex * 0x500 + side * 80 + buffer * 40);
+                packet->tag = 0x9000000;
+                packet->colour = 0x2e808080;
+                packet->u2 = uLeft;
+                packet->u0 = uLeft;
+                packet->u3 = rightColumnNow;
+                packet->u1 = rightColumnNow;
+                packet->v1 = thisUpperRow;
+                packet->v0 = thisUpperRow;
+                packet->v3 = lowerRow;
+                packet->v2 = lowerRow;
+                packet->palette = paletteBits;
+                packet->texturePage = 172;
             }
         }
     }
-    for (local_14p = 0; local_14p < 16; local_14p++) {
-        D_00AF28F0[local_14p].f00 = 0;
-        D_00AF28F0[local_14p].f02 = local_14p * 10 / 15;
-        D_00AF28F0[local_14p].f04 = 0;
-        D_00AF28F0[local_14p].f10 = 600;
+    for (ringIndex = 0; ringIndex < 16; ringIndex++) {
+        finishingTouchRings[ringIndex].x = 0;
+        finishingTouchRings[ringIndex].y = ringIndex * 10 / 15;
+        finishingTouchRings[ringIndex].z = 0;
+        finishingTouchRings[ringIndex].radius = 600;
     }
 }
 
-/* WHAT IT DOES: Draws a tube of 15 rings of 16 quads.
+/* WHAT IT DOES: Draws the whirlwind of Finishing Touch, a tube of 15 rings of 16 quads.
  * HOW: Two rows of 16 points are kept in the work memory and used in turn: each ring is made
- *      from a centre and a radius (D_00AF28F0) and turned 64 units back from the one before it.
- *      Quads come from one of two buffers that change each frame (D_00AF2AE4). One that cannot
- *      be projected is not drawn.
+ *      from a centre and a radius and turned 64 units back from the one before it. Quads come
+ *      from one of two buffers that change each frame. One that cannot be projected is not
+ *      drawn.
  * Entry: the turn of the first ring, the brightness.
  * Exit: nothing. */
-/* @implements 0x004BF9EE ff7 func_004BF9EE */
-void func_004BF9EE(int arg0, int arg1)
+/* @implements 0x004BF9EE ff7 DrawFinishingTouchWind */
+void DrawFinishingTouchWind(int turn, int brightness)
 {
-    int local_18;
-    S_004BF9EE_m14 *local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int rowHeld;
+    PsxShadedQuad *packet;
+    int colour;
+    int side;
+    int ring;
+    int thisRadius;
 
-    if (!(D_00AF2ADC & 1)) {
-        D_00AF2ADC |= 1;
-        D_00AEDDE8 = (P_00AEDDE8 *)func_00660AC0(0);
+    if (!(finishingTouchRingWorkSet & 1)) {
+        finishingTouchRingWorkSet |= 1;
+        finishingTouchRingWork = GetScratchpad(0);
     }
-    local_10e = arg1 | arg1 << 8 | arg1 << 16 | 0x2e000000;
-    *(Block8 *)D_00AEDDE8 = *(Block8 *)D_00AF28F0;
-    local_4i = D_00AF28F0[0].f10;
-    local_18 = 0;
-    for (local_8g = 0; local_8g < 16; local_8g++) {
-        ((RingWork *)D_00AEDDE8)->row[local_18][local_8g].x = D_00AEDDE8->f00 + (local_4i * func_00661FF8((local_8g << 12) / 16 + arg0) >> 12);
-        ((RingWork *)D_00AEDDE8)->row[local_18][local_8g].y = D_00AEDDE8->f02;
-        ((RingWork *)D_00AEDDE8)->row[local_18][local_8g].z = D_00AEDDE8->f04 + (local_4i * func_00661FBD((local_8g << 12) / 16 + arg0) >> 12);
+    colour = brightness | brightness << 8 | brightness << 16 | 0x2e000000;
+    *(Block8 *)finishingTouchRingWork = *(Block8 *)finishingTouchRings;
+    thisRadius = finishingTouchRings[0].radius;
+    rowHeld = 0;
+    for (ring = 0; ring < 16; ring++) {
+        ((RingWork *)finishingTouchRingWork)->row[rowHeld][ring].x = finishingTouchRingWork->corner0X + (thisRadius * PsxSin((ring << 12) / 16 + turn) >> 12);
+        ((RingWork *)finishingTouchRingWork)->row[rowHeld][ring].y = finishingTouchRingWork->corner0Y;
+        ((RingWork *)finishingTouchRingWork)->row[rowHeld][ring].z = finishingTouchRingWork->corner0Z + (thisRadius * PsxCos((ring << 12) / 16 + turn) >> 12);
     }
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(0, D_00AF2AE0));
-    for (local_8g = 1; local_8g < 16; local_8g++) {
-        *(Block8 *)D_00AEDDE8 = *(Block8 *)((char *)D_00AF28F0 + local_8g * 20);
-        local_4i = D_00AF28F0[local_8g].f10;
-        local_18 ^= 1;
-        arg0 -= 64;
-        for (local_Cg = 0; local_Cg < 16; local_Cg++) {
-            ((RingWork *)D_00AEDDE8)->row[local_18][local_Cg].x = D_00AEDDE8->f00 + (local_4i * func_00661FF8((local_Cg << 12) / 16 + arg0) >> 12);
-            ((RingWork *)D_00AEDDE8)->row[local_18][local_Cg].y = D_00AEDDE8->f02;
-            ((RingWork *)D_00AEDDE8)->row[local_18][local_Cg].z = D_00AEDDE8->f04 + (local_4i * func_00661FBD((local_Cg << 12) / 16 + arg0) >> 12);
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(0, finishingTouchDrawings));
+    for (ring = 1; ring < 16; ring++) {
+        *(Block8 *)finishingTouchRingWork = *(Block8 *)((char *)finishingTouchRings + ring * 20);
+        thisRadius = finishingTouchRings[ring].radius;
+        rowHeld ^= 1;
+        turn -= 64;
+        for (side = 0; side < 16; side++) {
+            ((RingWork *)finishingTouchRingWork)->row[rowHeld][side].x = finishingTouchRingWork->corner0X + (thisRadius * PsxSin((side << 12) / 16 + turn) >> 12);
+            ((RingWork *)finishingTouchRingWork)->row[rowHeld][side].y = finishingTouchRingWork->corner0Y;
+            ((RingWork *)finishingTouchRingWork)->row[rowHeld][side].z = finishingTouchRingWork->corner0Z + (thisRadius * PsxCos((side << 12) / 16 + turn) >> 12);
         }
-        for (local_Cg = 0; local_Cg < 16; local_Cg++) {
-            local_14g = (S_004BF9EE_m14 *)&((RingQuad (*)[16][2])D_00AEDDF0)[local_8g - 1][local_Cg][D_00AF2AE4];
-            D_00AEDDE8->f110 = func_0066767F((P_00A2AB88 *)&((RingWork *)D_00AEDDE8)->row[local_18][local_Cg], (S_006672BF_C *)&((RingWork *)D_00AEDDE8)->row[local_18][(local_Cg + 1) % 16], (S_006672BF_10 *)&((RingWork *)D_00AEDDE8)->row[local_18 ^ 1][local_Cg], (S_006672BF_14 *)&((RingWork *)D_00AEDDE8)->row[local_18 ^ 1][(local_Cg + 1) % 16], (int)D_00AEDDE8 + 276, (int *)((int)D_00AEDDE8 + 280));
-            if (!(D_00AEDDE8->f118 & 0x60000)) {
-                local_14g->f04 = local_10e;
-                func_00669EEE((S_00669EEE_m64 *)local_14g);
+        for (side = 0; side < 16; side++) {
+            packet = (PsxShadedQuad *)&((RingQuad (*)[16][2])finishingTouchWindPackets)[ring - 1][side][finishingTouchWindBuffer];
+            finishingTouchRingWork->ringDepth = (int)PsxRotAverage4((QuadCorners *)&((RingWork *)finishingTouchRingWork)->row[rowHeld][side], (SmokeEffectTask *)&((RingWork *)finishingTouchRingWork)->row[rowHeld][(side + 1) % 16], (TrailEdge *)&((RingWork *)finishingTouchRingWork)->row[rowHeld ^ 1][side], (SmokeEffectTask *)&((RingWork *)finishingTouchRingWork)->row[rowHeld ^ 1][(side + 1) % 16], (int)finishingTouchRingWork + 276, (int *)((int)finishingTouchRingWork + 280));
+            if (!(finishingTouchRingWork->ringFlags & 0x60000)) {
+                packet->colour0 = colour;
+                DrawPsxPrimitive((PsxPacket *)packet);
             }
         }
     }
-    D_00AF2AE4 ^= 1;
+    finishingTouchWindBuffer ^= 1;
 }
 
-/* @draft 0x004BFDAC ff7 func_004BFDAC */
-void func_004BFDAC(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Works out the middle and the radius of the 16 rings of the whirlwind of
+ *      Finishing Touch for this frame.
+ * HOW: The lowest ring sways by three angles that change by chance; each ring takes the angles
+ *      the one below it had a frame ago, with a little chance added, so that the sway runs
+ *      upwards. The sway gets wider with the height. The radius is full at the foot and the top
+ *      and smallest half way up.
+ * Entry: the height, the radius, the width of the sway, and the share of the radius that is
+ *        left at the waist, 0x1000 being all.
+ * Exit: nothing; the rings are set. */
+/* @implements 0x004BFDAC ff7 ShapeFinishingTouchWind */
+void ShapeFinishingTouchWind(int height, int radius, int sway, int waist)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int share;
+    int repeat;
+    int ring;
+    int squeeze;
 
-    if (!(D_00AEDC04 & 1)) {
-        D_00AEDC04 |= 1;
-        D_00AEA1DC = (P_00BADF18 *)func_00660AC0(0);
+    if (!(finishingTouchSwayWorkSet & 1)) {
+        finishingTouchSwayWorkSet |= 1;
+        finishingTouchSwayWork = (PointWork *)GetScratchpad(0);
     }
-    for (local_8e = 15; local_8e >= 0; local_8e--) {
-        local_10i = (local_8e << 12) / 15;
-        if (local_8e > 0) {
-            D_00AF28F0[local_8e].f08 = D_00AF28F0[local_8e - 1].f08 + rand() % 32 + (-16);
-            D_00AF28F0[local_8e].f0A = D_00AF28F0[local_8e - 1].f0A + rand() % 32 + (-16);
-            D_00AF28F0[local_8e].f0C = D_00AF28F0[local_8e - 1].f0C + rand() % 32 + (-16);
+    for (ring = 15; ring >= 0; ring--) {
+        share = (ring << 12) / 15;
+        if (ring > 0) {
+            finishingTouchRings[ring].swayAngleX = finishingTouchRings[ring - 1].swayAngleX + rand() % 32 + (-16);
+            finishingTouchRings[ring].swayAngleY = finishingTouchRings[ring - 1].swayAngleY + rand() % 32 + (-16);
+            finishingTouchRings[ring].swayAngleZ = finishingTouchRings[ring - 1].swayAngleZ + rand() % 32 + (-16);
         } else {
-            D_00AF28F0[local_8e].f08 = D_00AF2AE8;
-            D_00AF28F0[local_8e].f0A = D_00AF2AEA;
-            D_00AF28F0[local_8e].f0C = D_00AF2AEC;
-            D_00AF2AF0 += rand() % 256 - 128;
-            D_00AF2AF2 += rand() % 256 - 128;
-            D_00AF2AF4 += rand() % 256 - 128;
-            D_00AF2AE8 += func_00661FF8(D_00AF2AF0) * 512 >> 12;
-            D_00AF2AEA += func_00661FF8(D_00AF2AF2) * 512 >> 12;
-            D_00AF2AEC += func_00661FF8(D_00AF2AF4) * 512 >> 12;
+            finishingTouchRings[ring].swayAngleX = finishingTouchSwayX;
+            finishingTouchRings[ring].swayAngleY = finishingTouchSwayY;
+            finishingTouchRings[ring].swayAngleZ = finishingTouchSwayZ;
+            finishingTouchSwayPhaseX += rand() % 256 - 128;
+            finishingTouchSwayPhaseY += rand() % 256 - 128;
+            finishingTouchSwayPhaseZ += rand() % 256 - 128;
+            finishingTouchSwayX += PsxSin(finishingTouchSwayPhaseX) * 512 >> 12;
+            finishingTouchSwayY += PsxSin(finishingTouchSwayPhaseY) * 512 >> 12;
+            finishingTouchSwayZ += PsxSin(finishingTouchSwayPhaseZ) * 512 >> 12;
         }
-        D_00AEA1DC->f00 = func_00661FF8(D_00AF28F0[local_8e].f08) * 512 >> 12;
-        D_00AEA1DC->f02 = func_00661FF8(D_00AF28F0[local_8e].f0A) * 512 >> 12;
-        D_00AEA1DC->f04 = func_00661FF8(D_00AF28F0[local_8e].f0C) * 512 >> 12;
-        func_00662598((P_009E5084 *)D_00AEA1DC, (S_005D2B8F_C *)((int)D_00AEA1DC + 24));
-        D_00AEA1DC->f00 = arg2 * ((local_10i * 0xe00 >> 12) + 512) >> 12;
-        D_00AEA1DC->f02 = 0;
-        D_00AEA1DC->f04 = 0;
-        func_006617FF((S_005D2B8F_C *)((int)D_00AEA1DC + 24), (P_009E5084 *)D_00AEA1DC, D_00AEA1DC);
-        D_00AF28F0[local_8e].f00 = D_00AEA1DC->f00;
-        D_00AF28F0[local_8e].f02 = -(arg0 * local_10i >> 12) + (D_00AEA1DC->f02 >> 4);
-        D_00AF28F0[local_8e].f04 = D_00AEA1DC->f04;
-        local_4i = func_00661FF8(local_10i * 0x800 >> 12);
-        for (local_Cd = 0; local_Cd < 1; local_Cd++) {
-            local_4i = func_00661FF8(local_4i / 4);
+        finishingTouchSwayWork->x = PsxSin(finishingTouchRings[ring].swayAngleX) * 512 >> 12;
+        finishingTouchSwayWork->y = PsxSin(finishingTouchRings[ring].swayAngleY) * 512 >> 12;
+        finishingTouchSwayWork->z = PsxSin(finishingTouchRings[ring].swayAngleZ) * 512 >> 12;
+        PsxRotMatrixYXZ((EffectScratchVector *)finishingTouchSwayWork, (PsxMatrix *)((int)finishingTouchSwayWork + 24));
+        finishingTouchSwayWork->x = sway * ((share * 0xe00 >> 12) + 512) >> 12;
+        finishingTouchSwayWork->y = 0;
+        finishingTouchSwayWork->z = 0;
+        PsxApplyMatrixSV((PsxMatrix *)((int)finishingTouchSwayWork + 24), (EffectScratchVector *)finishingTouchSwayWork, finishingTouchSwayWork);
+        finishingTouchRings[ring].x = finishingTouchSwayWork->x;
+        finishingTouchRings[ring].y = -(height * share >> 12) + (finishingTouchSwayWork->y >> 4);
+        finishingTouchRings[ring].z = finishingTouchSwayWork->z;
+        squeeze = PsxSin(share * 0x800 >> 12);
+        for (repeat = 0; repeat < 1; repeat++) {
+            squeeze = PsxSin(squeeze / 4);
         }
-        D_00AF28F0[local_8e].f10 = arg1 * (0x1000 - ((0x1000 - arg3) * local_4i >> 12)) >> 12;
+        finishingTouchRings[ring].radius = radius * (0x1000 - ((0x1000 - waist) * squeeze >> 12)) >> 12;
     }
 }
 
-/* @draft 0x004C018F ff7 func_004C018F */
-void func_004C018F(int arg0, int arg1, P_009E5084 *arg2, P_00BADF18 *arg3)
+/* WHAT IT DOES: Gives the place in the battle of a point that is fixed to a bone or to the
+ *      weapon of an actor.
+ * HOW: The matrix of the bone has the camera in it, so the camera's move and turn are taken out
+ *      first; then the point is turned and moved with the bone.
+ * Entry: the actor, the bone, -1 being the weapon, and the point seen from the bone.
+ * Exit: nothing; the place is written to the last argument. */
+/* @implements 0x004C018F ff7 GetPointOnBone */
+void GetPointOnBone(int actor, int bone, EffectScratchVector *offset, PointWork *result)
 {
-    int local_68g[8];
-    s16 local_48e[2];
-    s16 local_44c;
-    int local_40c[8];
-    int local_20a[4];
-    int local_10o[2];
-    int local_8i[2];
+    int boneTurn[8];
+    s16 thisBonePlace[2];
+    s16 ownBonePlaceZ;
+    int cameraInverse[8];
+    int thisBoneMatrix[4];
+    int boneShift[2];
+    int boneDepth[2];
 
-    func_00429328(arg0, arg1, (S_00663133_8 *)(int)local_20a);
-    local_48e[0] = *(int *)((char *)local_10o + 2) - D_00BEE1F2;
-    local_48e[1] = *(int *)((char *)local_10o + 6) - D_00BEE1F6;
-    local_44c = *(int *)((char *)local_8i + 2) - D_00BEE1FA;
-    func_00663251((int)D_00BEE1E0, (S_00663133_8 *)(int)local_40c);
-    func_006617FF((S_005D2B8F_C *)(int)local_40c, (P_009E5084 *)(int)local_48e, (P_00BADF18 *)(int)local_48e);
-    func_00661AF5((S_005D2B8F_C *)(int)local_40c, (S_005D2B8F_C *)(int)local_20a, (S_00663133_8 *)(int)local_68g);
-    func_006617FF((S_005D2B8F_C *)(int)local_68g, arg2, arg3);
-    arg3->f00 += local_48e[0];
-    arg3->f02 += local_48e[1];
-    arg3->f04 += local_44c;
+    GetActorBoneMatrix(actor, bone, (PsxTurnMatrix *)thisBoneMatrix);
+    thisBonePlace[0] = *(int *)((char *)boneShift + 2) - battleCameraTransX;
+    thisBonePlace[1] = *(int *)((char *)boneShift + 6) - battleCameraTransY;
+    ownBonePlaceZ = *(int *)((char *)boneDepth + 2) - battleCameraTransZ;
+    PsxTransposeMatrix((int)battleCameraMatrix, (PsxTurnMatrix *)cameraInverse);
+    PsxApplyMatrixSV((PsxMatrix *)cameraInverse, (EffectScratchVector *)thisBonePlace, (PointWork *)thisBonePlace);
+    PsxMulMatrix0((PsxMatrix *)cameraInverse, (PsxMatrix *)thisBoneMatrix, (PsxTurnMatrix *)boneTurn);
+    PsxApplyMatrixSV((PsxMatrix *)boneTurn, offset, result);
+    result->x += thisBonePlace[0];
+    result->y += thisBonePlace[1];
+    result->z += ownBonePlaceZ;
 }
 
-/* @draft 0x004C0255 ff7 func_004C0255 */
-void func_004C0255(void)
+/* WHAT IT DOES: Task of the dust round the foot of the whirlwind of Finishing Touch.
+ * HOW: There are 140 places for puffs. For 65 frames nine new puffs a frame start on a circle
+ *      as wide as the whirlwind and drift outwards ever more slowly; each lives 8 frames and
+ *      shows every second picture. The task ends at frame 75.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C0255 ff7 UpdateFinishingTouchDust */
+void UpdateFinishingTouchDust(void)
 {
-    S_004C0255_m1C *local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int unused_8n;
-    int local_4i;
+    OverlayTask *task;
+    int oneDistance;
+    int curAngle;
+    int baseSize;
+    int slot;
+    int unused;
+    int indexKept;
 
-    local_1Ck = (S_004C0255_m1C *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    D_00821CB0 = func_00688985(1, D_00AF2AE0);
-    D_00821CB4 = func_00688945(1, D_00AF2AE0);
-    for (local_4i = 0; local_4i < 140; local_4i++) {
-        if (D_00AECEE0[local_4i].f00) {
-            D_00821CBC = D_00AECEE0[local_4i].f02 * 2;
-            func_005D2AB4((P_009E5084 *)(local_4i * 24 + (int)&D_00AECEE0[0].f04), D_00AECEE0[local_4i].f16, -(D_00AECEE0[local_4i].f16 >> 3));
-            D_00AEDC08 = func_005D1F6B((S_005D1F6B_8 *)&D_00821CB0, D_00BD27D8 + 112, 12, D_00AEDC08);
-            if (!D_00DB2454) {
-                D_00AECEE0[local_4i].f04 += D_00AECEE0[local_4i].f0C;
-                D_00AECEE0[local_4i].f08 += D_00AECEE0[local_4i].f10;
-                D_00AECEE0[local_4i].f0C -= D_00AECEE0[local_4i].f0C >> 3;
-                D_00AECEE0[local_4i].f10 -= D_00AECEE0[local_4i].f10 >> 3;
-                if (D_00AECEE0[local_4i].f02 >= 7) {
-                    D_00AECEE0[local_4i].f00 = 0;
+    task = &drawTasks[currentDrawTask];
+    finishingTouchDustSprite = GetSecondOfSet(1, finishingTouchDrawings);
+    finishingTouchDustTexture = GetSpriteOfSet(1, finishingTouchDrawings);
+    for (indexKept = 0; indexKept < 140; indexKept++) {
+        if (finishingTouchDustPuffs[indexKept].used) {
+            finishingTouchDustFrame = finishingTouchDustPuffs[indexKept].age * 2;
+            PlaceScaledBillboard((EffectScratchVector *)(indexKept * 24 + (int)&finishingTouchDustPuffs[0].x), finishingTouchDustPuffs[indexKept].size, -(finishingTouchDustPuffs[indexKept].size >> 3));
+            finishingTouchPacket = DrawEffectSpriteFrame((SpriteFrameRequest *)&finishingTouchDustSprite, battleOrderingTable + 112, 12, finishingTouchPacket);
+            if (!battlePaused) {
+                finishingTouchDustPuffs[indexKept].x += finishingTouchDustPuffs[indexKept].speedX;
+                finishingTouchDustPuffs[indexKept].z += finishingTouchDustPuffs[indexKept].speedZ;
+                finishingTouchDustPuffs[indexKept].speedX -= finishingTouchDustPuffs[indexKept].speedX >> 3;
+                finishingTouchDustPuffs[indexKept].speedZ -= finishingTouchDustPuffs[indexKept].speedZ >> 3;
+                if (finishingTouchDustPuffs[indexKept].age >= 7) {
+                    finishingTouchDustPuffs[indexKept].used = 0;
                 }
-                D_00AECEE0[local_4i].f02++;
+                finishingTouchDustPuffs[indexKept].age++;
             }
         }
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_1Ck->f02 >= 75) {
-            local_1Ck->f00 = 0xffff;
+        if (task->frame >= 75) {
+            task->state = 0xffff;
         }
-        if (local_1Ck->f02 < 65) {
-            local_10c = (D_00AEDDD6 / 3 << 12) / 256;
-            for (local_4i = 0; local_4i < 9; local_4i++) {
-                for (local_Ch = 0; local_Ch < 140 && D_00AECEE0[local_Ch].f00; local_Ch++) {
+        if (task->frame < 65) {
+            baseSize = (finishingTouchFootRadius / 3 << 12) / 256;
+            for (indexKept = 0; indexKept < 9; indexKept++) {
+                for (slot = 0; slot < 140 && finishingTouchDustPuffs[slot].used; slot++) {
                 }
-                if (local_Ch >= 140) {
+                if (slot >= 140) {
                     break;
                 }
-                D_00AECEE0[local_Ch].f00 = 1;
-                D_00AECEE0[local_Ch].f02 = 0;
-                local_14d = rand() % 0x1000;
-                local_18f = D_00AEDDD6 + rand() % (D_00AEDDD6 >> 2);
-                D_00AECEE0[local_Ch].f04 = *(s16 *)&D_00AEDDD0 + (func_00661FBD(local_14d) * local_18f >> 12);
-                D_00AECEE0[local_Ch].f06 = 0;
-                D_00AECEE0[local_Ch].f08 = *(s16 *)&D_00AEDDD4 - (func_00661FF8(local_14d) * local_18f >> 12);
-                local_18f = rand() % 50 + local_1Ck->f02 * 8 + 60;
-                D_00AECEE0[local_Ch].f0C = func_00661FBD(local_14d) * local_18f >> 12;
-                D_00AECEE0[local_Ch].f10 = -(func_00661FF8(local_14d) * local_18f >> 12);
-                local_14d = rand() % 0xa00 + local_1Ck->f02 * 8 + 0x800;
-                D_00AECEE0[local_Ch].f16 = local_10c * local_14d >> 12;
+                finishingTouchDustPuffs[slot].used = 1;
+                finishingTouchDustPuffs[slot].age = 0;
+                curAngle = rand() % 0x1000;
+                oneDistance = finishingTouchFootRadius + rand() % (finishingTouchFootRadius >> 2);
+                finishingTouchDustPuffs[slot].x = *(s16 *)&finishingTouchFootXY + (PsxCos(curAngle) * oneDistance >> 12);
+                finishingTouchDustPuffs[slot].y = 0;
+                finishingTouchDustPuffs[slot].z = *(s16 *)&finishingTouchFootZ - (PsxSin(curAngle) * oneDistance >> 12);
+                oneDistance = rand() % 50 + task->frame * 8 + 60;
+                finishingTouchDustPuffs[slot].speedX = PsxCos(curAngle) * oneDistance >> 12;
+                finishingTouchDustPuffs[slot].speedZ = -(PsxSin(curAngle) * oneDistance >> 12);
+                curAngle = rand() % 0xa00 + task->frame * 8 + 0x800;
+                finishingTouchDustPuffs[slot].size = baseSize * curAngle >> 12;
             }
         }
-        local_1Ck->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C0648 ff7 func_004C0648 */
-void func_004C0648(void)
+/* WHAT IT DOES: Task that throws one target of Finishing Touch up into the air, and lets it
+ *      fall again unless it is killed.
+ * HOW: After its delay the target loses its shadow and its cursor. Until frame 35 it goes up
+ *      faster and faster and spins, no higher than 10000. From then on, if it is not killed, it
+ *      is turned upside down and falls to the ground in 10 frames. The other parts of the enemy
+ *      are put at the same place with the same turn. On frame 45 place, turn and display flags
+ *      are put back, and dust starts where it lands. While the attack waits for its second part
+ *      nothing moves; the stop flag ends the task.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C0648 ff7 LiftFinishingTouchTarget */
+void LiftFinishingTouchTarget(void)
 {
-    S_004C0648_m14 *local_14i;
-    S_004C0648_m10 *local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    PictureEffectTask *task;
+    MovingEffectTask *started;
+    int part;
+    int theIndex;
+    int slot;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    local_14i = (S_004C0648_m14 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    local_4i = local_14i->f14;
-    if (local_14i->f1C < local_14i->f16) {
-        local_14i->f1C++;
-        if (local_14i->f1C == local_14i->f16 && D_00AEDC18[local_4i].f00 > 0) {
-            D_00BD2828[local_4i].f25 |= 0x11;
-            for (local_8f = 0; local_8f < D_00AEDC18[local_4i].f02; local_8f++) {
-                local_Cf = *(int *)((char *)D_00AEDC18 + local_4i * 44 + local_8f * 4 + 4);
-                D_00BD2828[local_Cf].f25 |= 0x11;
+    task = (PictureEffectTask *)&drawTasks[currentDrawTask];
+    slot = task->valueB;
+    if (task->valueF < task->pictureIndex) {
+        task->valueF++;
+        if (task->valueF == task->pictureIndex && finishingTouchGroups[slot].liftDelay > 0) {
+            battleActorStates[slot].displayFlags |= 0x11;
+            for (theIndex = 0; theIndex < finishingTouchGroups[slot].partCount; theIndex++) {
+                part = *(int *)((char *)finishingTouchGroups + slot * 44 + theIndex * 4 + 4);
+                battleActorStates[part].displayFlags |= 0x11;
             }
         }
-    } else if (D_00AEDDDC & 0x20000000) {
-        local_14i->f00 = 0xffff;
+    } else if (finishingTouchFlags & 0x20000000) {
+        task->state = 0xffff;
     } else {
-        if (D_00AEDDDC & 0x40000000) {
+        if (finishingTouchFlags & 0x40000000) {
             return;
         }
-        if (D_00AEDC18[local_4i].f00 > 0) {
-            if (local_14i->f02 < 35 && D_00BD2828[local_4i].f168 > -0x2710) {
-                D_00BD2828[local_4i].f168 += local_14i->f06;
-                local_14i->f06 += local_14i->f06 / 6;
-                D_00BD2828[local_4i].f160 += local_14i->f0C;
-                local_14i->f0C += local_14i->f0E;
-                local_14i->f0E += local_14i->f0E >> 4;
-            } else if (local_14i->f02 >= 35 && !local_14i->f1A) {
-                if (local_14i->f02 == 35) {
-                    local_14i->f06 = D_00BD2828[local_4i].f168;
-                    local_14i->f0A = local_14i->f06 / 10;
+        if (finishingTouchGroups[slot].liftDelay > 0) {
+            if (task->frame < 35 && battleActorStates[slot].y > -0x2710) {
+                battleActorStates[slot].y += task->y;
+                task->y += task->y / 6;
+                battleActorStates[slot].turnY += task->stepX;
+                task->stepX += task->stepY;
+                task->stepY += task->stepY >> 4;
+            } else if (task->frame >= 35 && !task->valueE) {
+                if (task->frame == 35) {
+                    task->y = battleActorStates[slot].y;
+                    task->valueA = task->y / 10;
                 }
-                local_14i->f06 -= local_14i->f0A;
-                D_00BD2828[local_4i].f168 = local_14i->f06 + local_14i->f18;
-                D_00BD2828[local_4i].f162 = 0x800;
-                D_00BD2828[local_4i].f160 += local_14i->f0C;
-                local_14i->f0C += local_14i->f0E;
-                local_14i->f0E -= local_14i->f0E >> 3;
+                task->y -= task->valueA;
+                battleActorStates[slot].y = task->y + task->valueC;
+                battleActorStates[slot].turnZ = 0x800;
+                battleActorStates[slot].turnY += task->stepX;
+                task->stepX += task->stepY;
+                task->stepY -= task->stepY >> 3;
             }
-            for (local_8f = 0; local_8f < D_00AEDC18[local_4i].f02; local_8f++) {
-                local_Cf = *(int *)((char *)D_00AEDC18 + local_4i * 44 + local_8f * 4 + 4);
-                *(Block8 *)((char *)D_00BD2828 + local_Cf * 6892 + 358) = *(Block8 *)((char *)D_00BD2828 + local_4i * 6892 + 358);
-                *(Block8 *)((char *)D_00BD2828 + local_Cf * 6892 + 350) = *(Block8 *)((char *)D_00BD2828 + local_4i * 6892 + 350);
+            for (theIndex = 0; theIndex < finishingTouchGroups[slot].partCount; theIndex++) {
+                part = *(int *)((char *)finishingTouchGroups + slot * 44 + theIndex * 4 + 4);
+                *(Block8 *)((char *)battleActorStates + part * 6892 + 358) = *(Block8 *)((char *)battleActorStates + slot * 6892 + 358);
+                *(Block8 *)((char *)battleActorStates + part * 6892 + 350) = *(Block8 *)((char *)battleActorStates + slot * 6892 + 350);
             }
         }
-        if (local_14i->f02 >= 45) {
-            if (!local_14i->f1A && D_00AEDC18[local_4i].f00 > 0) {
-                local_10d = (S_004C0648_m10 *)(func_005BEBC0((int)func_004C0CD3) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_10d + 4) = *(Block8 *)((char *)D_00AF2A30 + local_4i * 8);
-                local_10d->f06 = 0;
-                local_10d->f0C = 90;
-                local_10d->f0E = 70;
-                local_10d->f14 = D_00BD2828[local_4i].f12 / 3 * 2;
-                local_10d->f16 = local_10d->f14 >> 3;
-                local_10d->f18 = 2;
-                local_10d->f1A = 10;
-                local_10d->f10 = local_10d->f14 + 224;
-                if (local_10d->f10 > 0x4f2) {
-                    local_10d->f10 = 0x4f2;
+        if (task->frame >= 45) {
+            if (!task->valueE && finishingTouchGroups[slot].liftDelay > 0) {
+                started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateFinishingTouchLanding)];
+                *(Block8 *)((char *)started + 4) = *(Block8 *)((char *)finishingTouchActorPlaces + slot * 8);
+                started->y = 0;
+                started->stepX = 90;
+                started->stepY = 70;
+                started->valueC = battleActorStates[slot].bodyRadius / 3 * 2;
+                started->stepC = started->valueC >> 3;
+                started->valueD = 2;
+                started->stepD = 10;
+                started->stepZ = started->valueC + 224;
+                if (started->stepZ > 0x4f2) {
+                    started->stepZ = 0x4f2;
                 }
-                local_10d->f1C = local_4i;
-                for (local_8f = 0; local_8f < 48; local_8f++) {
-                    *(s16 *)((char *)D_00AEA1E0 + local_4i * 1152 + local_8f * 24) = 0;
+                started->target = slot;
+                for (theIndex = 0; theIndex < 48; theIndex++) {
+                    *(s16 *)((char *)finishingTouchLandingPuffs + slot * 1152 + theIndex * 24) = 0;
                 }
-                D_00BD2828[local_4i].f168 = D_00AF2A32[local_4i].f00;
-                *(Block8 *)((char *)D_00BD2828 + local_4i * 6892 + 350) = *(Block8 *)((char *)D_00AF2A80 + local_4i * 8);
-                if (!(D_00AF2AD0[local_4i] & 0x10)) {
-                    D_00BD2828[local_4i].f25 &= 0xef;
+                battleActorStates[slot].y = finishingTouchActorYs[slot].y;
+                *(Block8 *)((char *)battleActorStates + slot * 6892 + 350) = *(Block8 *)((char *)finishingTouchActorTurns + slot * 8);
+                if (!(finishingTouchActorFlags[slot] & 0x10)) {
+                    battleActorStates[slot].displayFlags &= 0xef;
                 }
-                if (!(D_00AF2AD0[local_4i] & 1)) {
-                    D_00BD2828[local_4i].f25 &= 0xfe;
+                if (!(finishingTouchActorFlags[slot] & 1)) {
+                    battleActorStates[slot].displayFlags &= 0xfe;
                 }
-                for (local_8f = 0; local_8f < D_00AEDC18[local_4i].f02; local_8f++) {
-                    local_Cf = *(int *)((char *)D_00AEDC18 + local_4i * 44 + local_8f * 4 + 4);
-                    D_00BD2828[local_Cf].f168 = D_00AF2A32[local_Cf].f00;
-                    *(Block8 *)((char *)D_00BD2828 + local_Cf * 6892 + 350) = *(Block8 *)((char *)D_00AF2A80 + local_Cf * 8);
-                    if (!(D_00AF2AD0[local_Cf] & 0x10)) {
-                        D_00BD2828[local_Cf].f25 &= 0xef;
+                for (theIndex = 0; theIndex < finishingTouchGroups[slot].partCount; theIndex++) {
+                    part = *(int *)((char *)finishingTouchGroups + slot * 44 + theIndex * 4 + 4);
+                    battleActorStates[part].y = finishingTouchActorYs[part].y;
+                    *(Block8 *)((char *)battleActorStates + part * 6892 + 350) = *(Block8 *)((char *)finishingTouchActorTurns + part * 8);
+                    if (!(finishingTouchActorFlags[part] & 0x10)) {
+                        battleActorStates[part].displayFlags &= 0xef;
                     }
-                    if (!(D_00AF2AD0[local_Cf] & 1)) {
-                        D_00BD2828[local_Cf].f25 &= 0xfe;
+                    if (!(finishingTouchActorFlags[part] & 1)) {
+                        battleActorStates[part].displayFlags &= 0xfe;
                     }
                 }
-                func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_10d + 4)), 166);
+                PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)started + 4)), 166);
             }
-            local_14i->f00 = 0xffff;
+            task->state = 0xffff;
         }
-        local_14i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C0CD3 ff7 func_004C0CD3 */
-void func_004C0CD3(void)
+/* WHAT IT DOES: Task of the dust where a target of Finishing Touch comes down.
+ * HOW: There are 48 places for puffs for each actor. On the first 2 frames ten puffs start
+ *      round the target and drift outwards ever more slowly; each shows 16 pictures. The task
+ *      ends at frame 20.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C0CD3 ff7 UpdateFinishingTouchLanding */
+void UpdateFinishingTouchLanding(void)
 {
-    S_004C0CD3_m20 *local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    int local_10c;
-    int unused_Cl;
-    S_004C0CD3_m8 *local_8g;
-    int local_4i;
+    MovingEffectTask *task;
+    int oneDistance;
+    int curAngle;
+    int baseSize;
+    int ownFreePlace;
+    int spare;
+    FinishingTouchLandingPuff *puffs;
+    int thisIndex;
 
-    local_20k = (S_004C0CD3_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8g = (S_004C0CD3_m8 *)(local_20k->f1C * 0x480 + (int)&D_00AEA1E0[0].f00);
-    D_00821CC0 = func_00688985(1, D_00AF2AE0);
-    D_00821CC4 = func_00688945(1, D_00AF2AE0);
-    for (local_4i = 0; local_4i < 48; local_4i++) {
-        if (local_8g[local_4i].f00) {
-            D_00821CCC = local_8g[local_4i].f02;
-            func_005D2AB4((P_009E5084 *)((int)local_8g + local_4i * 24 + 4), local_8g[local_4i].f16, -(local_8g[local_4i].f16 >> 3));
-            D_00AEDC08 = func_005D1F6B((S_005D1F6B_8 *)&D_00821CC0, D_00BD27D8 + 112, 12, D_00AEDC08);
-            if (!D_00DB2454) {
-                local_8g[local_4i].f04 += local_8g[local_4i].f0C;
-                local_8g[local_4i].f08 += local_8g[local_4i].f10;
-                local_8g[local_4i].f0C -= local_8g[local_4i].f0C >> 3;
-                local_8g[local_4i].f10 -= local_8g[local_4i].f10 >> 3;
-                if (local_8g[local_4i].f02 >= 15) {
-                    local_8g[local_4i].f00 = 0;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    puffs = (FinishingTouchLandingPuff *)(task->target * 0x480 + (int)&finishingTouchLandingPuffs[0].used);
+    finishingTouchLandingSprite = GetSecondOfSet(1, finishingTouchDrawings);
+    finishingTouchLandingTexture = GetSpriteOfSet(1, finishingTouchDrawings);
+    for (thisIndex = 0; thisIndex < 48; thisIndex++) {
+        if (puffs[thisIndex].used) {
+            finishingTouchLandingFrame = puffs[thisIndex].age;
+            PlaceScaledBillboard((EffectScratchVector *)((int)puffs + thisIndex * 24 + 4), puffs[thisIndex].size, -(puffs[thisIndex].size >> 3));
+            finishingTouchPacket = DrawEffectSpriteFrame((SpriteFrameRequest *)&finishingTouchLandingSprite, battleOrderingTable + 112, 12, finishingTouchPacket);
+            if (!battlePaused) {
+                puffs[thisIndex].x += puffs[thisIndex].speedX;
+                puffs[thisIndex].z += puffs[thisIndex].speedZ;
+                puffs[thisIndex].speedX -= puffs[thisIndex].speedX >> 3;
+                puffs[thisIndex].speedZ -= puffs[thisIndex].speedZ >> 3;
+                if (puffs[thisIndex].age >= 15) {
+                    puffs[thisIndex].used = 0;
                 }
-                local_8g[local_4i].f02++;
+                puffs[thisIndex].age++;
             }
         }
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_20k->f02 >= 20) {
-            local_20k->f00 = 0xffff;
+        if (task->frame >= 20) {
+            task->state = 0xffff;
         }
-        if (local_20k->f02 < local_20k->f18) {
-            local_14e = (local_20k->f10 << 12) / 256;
-            for (local_4i = 0; local_4i < local_20k->f1A; local_4i++) {
-                for (local_10c = 0; local_10c < 48 && local_8g[local_10c].f00; local_10c++) {
+        if (task->frame < task->valueD) {
+            baseSize = (task->stepZ << 12) / 256;
+            for (thisIndex = 0; thisIndex < task->stepD; thisIndex++) {
+                for (ownFreePlace = 0; ownFreePlace < 48 && puffs[ownFreePlace].used; ownFreePlace++) {
                 }
-                if (local_10c >= 48) {
+                if (ownFreePlace >= 48) {
                     break;
                 }
-                local_8g[local_10c].f00 = 1;
-                local_8g[local_10c].f02 = 0;
-                local_18g = rand() % 0x1000;
-                local_1Cl = local_20k->f14 + rand() % local_20k->f16;
-                local_8g[local_10c].f04 = local_20k->f04 + (func_00661FBD(local_18g) * local_1Cl >> 12);
-                local_8g[local_10c].f06 = local_20k->f06;
-                local_8g[local_10c].f08 = local_20k->f08 - (func_00661FF8(local_18g) * local_1Cl >> 12);
-                local_1Cl = local_20k->f0C + rand() % local_20k->f0E + (local_20k->f14 >> 4);
-                local_8g[local_10c].f0C = func_00661FBD(local_18g) * local_1Cl >> 12;
-                local_8g[local_10c].f10 = -(func_00661FF8(local_18g) * local_1Cl >> 12);
-                local_18g = rand() % 0xb00 + 0x600;
-                local_8g[local_10c].f16 = local_14e * local_18g >> 12;
+                puffs[ownFreePlace].used = 1;
+                puffs[ownFreePlace].age = 0;
+                curAngle = rand() % 0x1000;
+                oneDistance = task->valueC + rand() % task->stepC;
+                puffs[ownFreePlace].x = task->x + (PsxCos(curAngle) * oneDistance >> 12);
+                puffs[ownFreePlace].y = task->y;
+                puffs[ownFreePlace].z = task->z - (PsxSin(curAngle) * oneDistance >> 12);
+                oneDistance = task->stepX + rand() % task->stepY + (task->valueC >> 4);
+                puffs[ownFreePlace].speedX = PsxCos(curAngle) * oneDistance >> 12;
+                puffs[ownFreePlace].speedZ = -(PsxSin(curAngle) * oneDistance >> 12);
+                curAngle = rand() % 0xb00 + 0x600;
+                puffs[ownFreePlace].size = baseSize * curAngle >> 12;
             }
         }
-        local_20k->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C10F5 ff7 func_004C10F5 */
-void func_004C10F5(void)
+/* WHAT IT DOES: Task of the short flash on the sword of Finishing Touch.
+ * HOW: Four frames, each with its own size from a table. The model faces the camera and stands
+ *      a little nearer to it.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C10F5 ff7 UpdateFinishingTouchFlash */
+void UpdateFinishingTouchFlash(void)
 {
-    int local_40k[8];
-    S_004C10F5_m20 *local_20i;
-    s16 local_1Cj[2];
-    s16 local_18e;
-    S_005D1B14_8 *local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int matrix[8];
+    ShownEffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_20i = (S_004C10F5_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Cj[0] = 0;
-    local_1Cj[1] = 0;
-    local_18e = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Cj, (S_00663133_8 *)(int)local_40k);
-    local_8h = local_20i->f14 * D_00821CE0[local_20i->f02] >> 12;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_40k, (P_00A97BB4 *)(int)&local_10);
-    func_005D2A15((P_009E5084 *)((int)local_20i + 4), -(local_20i->f14 >> 3), (S_005D2B8F_C *)(int)local_40k);
-    func_00663133((S_00663133_8 *)(int)local_40k);
-    func_006631C7((S_00660E0B_8 *)(int)local_40k);
-    local_14b = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14b->f00 = func_00688905(2, D_00AF2AE0);
-    local_14b->f04 = 136;
-    local_14b->f08 = 0;
-    local_14b->f0A = 0;
-    local_14b->f0C = 0;
-    local_14b->f0E = 0;
-    D_00AEDC08 = func_005D1B14(local_14b, D_00BD27D8 + 112, 12, D_00AEDC08);
-    if (local_20i->f02 >= 3) {
-        local_20i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    thisTurn[0] = 0;
+    thisTurn[1] = 0;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)matrix);
+    scaleZ = task->valueC * finishingTouchFlashSizes[task->frame] >> 12;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    PlaceBillboard((EffectScratchVector *)((int)task + 4), -(task->valueC >> 3), (PsxMatrix *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(2, finishingTouchDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    finishingTouchPacket = DrawEffectModel(request, battleOrderingTable + 112, 12, finishingTouchPacket);
+    if (task->frame >= 3) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_20i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C124C ff7 func_004C124C */
-void func_004C124C(void)
+/* WHAT IT DOES: Task of the glint that turns on the sword of Finishing Touch.
+ * HOW: The model faces the camera, stays on a point of the weapon and turns by 300 a frame. It
+ *      grows for 5 frames and shrinks from frame 6; the task ends at 12.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C124C ff7 UpdateFinishingTouchGlint */
+void UpdateFinishingTouchGlint(void)
 {
-    int local_48j[8];
-    S_004C124C_m28 *local_28h;
-    s16 local_24f[2];
-    s16 local_20g;
-    s16 local_1Ch[2];
-    s16 local_18b;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int matrix[8];
+    MovingEffectTask *glint;
+    s16 turnRoom[2];
+    s16 spin;
+    s16 offset[2];
+    s16 weaponPointZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_28h = (S_004C124C_m28 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_24f[0] = 0;
-    local_24f[1] = 0;
-    local_20g = local_28h->f0C;
-    func_0066239E((P_00B3F1F0 *)(int)local_24f, (S_00663133_8 *)(int)local_48j);
-    local_8h = local_28h->f14;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_48j, (P_00A97BB4 *)(int)&local_10a);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = 0;
-    local_18b = 0xfdd5;
-    func_004C018F(D_00AEDDE0, -1, (P_009E5084 *)(int)local_1Ch, (P_00BADF18 *)((int)local_28h + 4));
-    func_005D2A15((P_009E5084 *)((int)local_28h + 4), -(local_28h->f14 >> 3), (S_005D2B8F_C *)(int)local_48j);
-    func_00663133((S_00663133_8 *)(int)local_48j);
-    func_006631C7((S_00660E0B_8 *)(int)local_48j);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(3, D_00AF2AE0);
-    local_14p->f04 = 136;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    D_00AEDC08 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00AEDC08);
-    if (local_28h->f02 >= 12) {
-        local_28h->f00 = 0xffff;
+    glint = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turnRoom[0] = 0;
+    turnRoom[1] = 0;
+    spin = glint->stepX;
+    PsxRotMatrix((EffectScratchVector *)turnRoom, (PsxTurnMatrix *)matrix);
+    scaleZ = glint->valueC;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    offset[0] = 0;
+    offset[1] = 0;
+    weaponPointZ = 0xfdd5;
+    GetPointOnBone(finishingTouchActor, -1, (EffectScratchVector *)offset, (PointWork *)((int)glint + 4));
+    PlaceBillboard((EffectScratchVector *)((int)glint + 4), -(glint->valueC >> 3), (PsxMatrix *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(3, finishingTouchDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    finishingTouchPacket = DrawEffectModel(request, battleOrderingTable + 112, 12, finishingTouchPacket);
+    if (glint->frame >= 12) {
+        glint->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_28h->f0C += local_28h->f0E;
-        if (local_28h->f02 < 5) {
-            local_28h->f14 += local_28h->f16;
+        glint->stepX += glint->stepY;
+        if (glint->frame < 5) {
+            glint->valueC += glint->stepC;
         }
-        if (local_28h->f02 >= 6) {
-            local_28h->f14 -= local_28h->f1A;
+        if (glint->frame >= 6) {
+            glint->valueC -= glint->stepD;
         }
-        local_28h->f02++;
+        glint->frame++;
     }
 }
 
-/* @draft 0x004C141B ff7 func_004C141B */
-void func_004C141B(void)
+/* WHAT IT DOES: Task that keeps the battle waiting until a part of Finishing Touch is over.
+ * HOW: Does nothing until the flag it was given is set, and ends 6 frames later.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C141B ff7 WaitForFinishingTouch */
+void WaitForFinishingTouch(void)
 {
-    S_004C141B_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004C141B_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00AEDDDC & local_4i->f1C) {
-        local_4i->f02++;
-        if (local_4i->f02 > 5) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    if (finishingTouchFlags & task->target) {
+        task->frame++;
+        if (task->frame > 5) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004C146D ff7 func_004C146D */
-void func_004C146D(void)
+/* WHAT IT DOES: Draw task that gives Finishing Touch its packet memory for the frame.
+ * HOW: The second frame buffer uses the memory 0xE000 further on. When the attack is over,
+ *      which is the sign bit of the flags, it ends its own task.
+ * Entry: none.
+ * Exit: nothing. */
+/* @implements 0x004C146D ff7 ChooseFinishingTouchPackets */
+void ChooseFinishingTouchPackets(void)
 {
-    D_00AEDC08 = !D_00BE3EF8 ? D_00AEDC0C : (S_0044246C_m50 *)((int)D_00AEDC0C + 0xe000);
-    if (D_00AEDDDC < 0) {
-        *D_00AEA1D8 = -1;
+    finishingTouchPacket = !drawBufferIndex ? finishingTouchPacketMemory : (PsxTexturedPacket *)((int)finishingTouchPacketMemory + 0xe000);
+    if (finishingTouchFlags < 0) {
+        *finishingTouchPacketTask = -1;
     }
 }
 
-/* @draft 0x004C14B4 ff7 func_004C14B4 */
-void func_004C14B4(int arg0, int arg1)
+/* WHAT IT DOES: Lets Finishing Touch go on with its second part.
+ * HOW: Starts a task that waits for flag 0x80 and clears the flag that holds everything still.
+ *      If the only target left is the attacker, the stop flag is set and the attack ends at
+ *      once.
+ * Entry: the mask of the targets that are left and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x004C14B4 ff7 ResumeFinishingTouch */
+void ResumeFinishingTouch(int targetMask, int actor)
 {
-    S_004C14B4_m4 *local_4i;
+    EffectTask *waiter;
 
-    local_4i = (S_004C14B4_m4 *)(func_005BEBC0((int)func_004C141B) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f1C = 128;
-    D_00AEDDDC &= ~0x40000000;
-    if (arg0 == 1 << arg1) {
-        D_00AEDDDC |= 0x20000000;
+    waiter = &effectTasks[StartEffectTask((int)WaitForFinishingTouch)];
+    waiter->target = 128;
+    finishingTouchFlags &= ~0x40000000;
+    if (targetMask == (1 << actor)) {
+        finishingTouchFlags |= 0x20000000;
     }
-    D_00AEDDD8 = arg0;
-    D_00AEDDE0 = arg1;
+    finishingTouchTargets = targetMask;
+    finishingTouchActor = actor;
 }

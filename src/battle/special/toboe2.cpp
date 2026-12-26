@@ -1,227 +1,269 @@
 #include "game.h"
 
-/* @draft 0x00543450 ff7 func_00543450 */
-void func_00543450(void)
+/* WHAT IT DOES: Loads the models and the sprite of the attack War Cry.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two models and a sprite of the folder SPECIAL/TOBOE2 with keep kind 0: the wave of
+ *      the cry, a light and a ripple.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded. */
+/* @implements 0x00543450 ff7 LoadWarCryEffect */
+void LoadWarCryEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B5E964) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_0089A408;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("special/toboe2", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B5E964, local_18e);
+    if (battleResources && !warCrySet) {
+        myDrawingCount = 3;
+        drawings = warCryFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("special/toboe2", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&warCrySet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005434E0 ff7 func_005434E0 */
-void func_005434E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the attack War Cry of the Screamer and Staniv.
+ * HOW: Loads the set if needed and starts it.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005434E0 ff7 StartWarCryEffect */
+void StartWarCryEffect(int targets, int user)
 {
-    func_00543450();
-    func_005434FA(arg0, arg1);
+    LoadWarCryEffect();
+    StartWarCryOnTargets(targets, user);
 }
 
-/* @draft 0x005434FA ff7 func_005434FA */
-void func_005434FA(int arg0, int arg1)
+/* WHAT IT DOES: Starts the cry for each target and plays its sound.
+ * HOW: The targets follow each other after four frames. The sound comes from the attacker.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005434FA ff7 StartWarCryOnTargets */
+void StartWarCryOnTargets(int targets, int user)
 {
-    func_005BFCAE(arg0, arg1, 4, (int)func_00543527);
-    func_00430CA2(96, arg1, 64);
+    ForEachTarget(targets, user, 4, (int)StartWarCryAtTarget);
+    PlayBattleSoundAtActor(96, user, 64);
 }
 
-/* @draft 0x00543527 ff7 func_00543527 */
-void func_00543527(int arg0, int arg1)
+/* WHAT IT DOES: Starts the cry at one target.
+ * HOW: Notes the ninth attach part of the attacker and the middle of the target.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00543527 ff7 StartWarCryAtTarget */
+void StartWarCryAtTarget(int target, int user)
 {
-    S_00543527_mC *local_Cd;
-    int unused_8l[2];
+    ShownEffectTask *task;
+    int unused[2];
 
-    local_Cd = (S_00543527_mC *)(func_005BEBC0((int)func_0054359F) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_Cd + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_Cd + 12));
-    local_Cd->f18 = arg0;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunWarCry)];
+    GetActorBonePosition(user, battleActorStates[user].attachPart8, (PointWork *)((int)task + 4));
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 12));
+    task->valueD = target;
 }
 
-/* @draft 0x0054359F ff7 func_0054359F */
-void func_0054359F(void)
+/* WHAT IT DOES: Runs the cry at one target: the waves, the light and what flies off the target.
+ * HOW: In each of the first ten frames one wave leaves and covers the way in 20 frames; the
+ *      test that would skip frames divides by 1 and always holds. On frame 20 the light flashes
+ *      at the target, and for eight frames two ripples a frame fly off it in random directions,
+ *      160 units a frame, in four sizes. On frame 40 the message that shows the hit goes to the
+ *      battle directly, without a look at the barriers, and the task ends. Halts while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054359F ff7 RunWarCry */
+void RunWarCry(void)
 {
-    int unused_4C[2];
-    int local_44g;
-    s16 local_40i[2];
-    s16 local_3Ci;
-    S_0054359F_m38 *local_38c;
-    S_004FAA1C_m14 *local_34e;
-    s16 local_30b;
-    s16 local_2Cf[2];
-    s16 local_28a;
-    S_0054359F_m24 *local_24n;
-    int local_20o[4];
-    int local_10l[2];
-    int local_8i[2];
+    int ownUnused[2];
+    int projectionFlagsKept;
+    s16 thisPush[2];
+    s16 pushZ;
+    MovingEffectTask *child;
+    ImpactRecord *impact;
+    s16 i;
+    s16 anglesUsed[2];
+    s16 theAngleZ;
+    MovingEffectTask *cry;
+    int curMatrix[4];
+    int matrixEnd[2];
+    int shiftZ[2];
 
-    local_24n = (S_0054359F_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    cry = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_24n->f02 < 10 && !(local_24n->f02 % 1)) {
-            local_38c = (S_0054359F_m38 *)(func_005BEBC0((int)func_0054399B) * 32 + (int)&D_00BECDC8[0].f00);
-            local_38c->f04 = local_24n->f04;
-            local_38c->f06 = local_24n->f06;
-            local_38c->f08 = local_24n->f08;
-            local_38c->f0C = (local_24n->f0C - local_24n->f04) / 20;
-            local_38c->f0E = (local_24n->f0E - local_24n->f06) / 20;
-            local_38c->f10 = (local_24n->f10 - local_24n->f08) / 20;
-            local_38c->f14 = 0x800;
+        if (cry->frame < 10 && !(cry->frame % 1)) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWarCryWave)];
+            child->x = cry->x;
+            child->y = cry->y;
+            child->z = cry->z;
+            child->stepX = (cry->stepX - cry->x) / 20;
+            child->stepY = (cry->stepY - cry->y) / 20;
+            child->stepZ = (cry->stepZ - cry->z) / 20;
+            child->valueC = 0x800;
         }
-        if (local_24n->f02 == 20) {
-            local_38c = (S_0054359F_m38 *)(func_005BEBC0((int)func_00543B2E) * 32 + (int)&D_00BECDC8[0].f00);
-            local_38c->f04 = local_24n->f0C;
-            local_38c->f06 = local_24n->f0E;
-            local_38c->f08 = local_24n->f10;
+        if (cry->frame == 20) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWarCryLight)];
+            child->x = cry->stepX;
+            child->y = cry->stepY;
+            child->z = cry->stepZ;
         }
-        if (local_24n->f02 >= 20 && local_24n->f02 < 28) {
-            for (local_30b = 0; local_30b < 2; local_30b++) {
-                local_38c = (S_0054359F_m38 *)(func_005BEBC0((int)func_00543878) * 32 + (int)&D_00BECDC8[0].f00);
-                local_38c->f04 = local_24n->f0C;
-                local_38c->f06 = local_24n->f0E;
-                local_38c->f08 = local_24n->f10;
-                local_40i[0] = 0;
-                local_40i[1] = 0;
-                local_3Ci = 160;
-                local_2Cf[0] = rand() % 0x1000;
-                local_2Cf[1] = rand() % 0x1000;
-                local_28a = 0;
-                func_00662598((P_009E5084 *)(int)local_2Cf, (S_005D2B8F_C *)(int)local_20o);
-                *(int *)((char *)local_8i + 2) = 0;
-                *(int *)((char *)local_10l + 6) = *(int *)((char *)local_8i + 2);
-                *(int *)((char *)local_10l + 2) = *(int *)((char *)local_10l + 6);
-                func_00663133((S_00663133_8 *)(int)local_20o);
-                func_006631C7((S_00660E0B_8 *)(int)local_20o);
-                func_00662A63((P_009E5084 *)(int)local_40i, (S_00662A63_C *)((int)local_38c + 12), (int *)(int)&local_44g);
-                local_38c->f14 = rand() % 4 * 0x400 + 0x1000;
+        if (cry->frame >= 20 && cry->frame < 28) {
+            for (i = 0; i < 2; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawWarCryRipple)];
+                child->x = cry->stepX;
+                child->y = cry->stepY;
+                child->z = cry->stepZ;
+                thisPush[0] = 0;
+                thisPush[1] = 0;
+                pushZ = 160;
+                anglesUsed[0] = rand() % 0x1000;
+                anglesUsed[1] = rand() % 0x1000;
+                theAngleZ = 0;
+                PsxRotMatrixYXZ((EffectScratchVector *)anglesUsed, (PsxMatrix *)curMatrix);
+                *(int *)((char *)shiftZ + 2) = 0;
+                *(int *)((char *)matrixEnd + 6) = *(int *)((char *)shiftZ + 2);
+                *(int *)((char *)matrixEnd + 2) = *(int *)((char *)matrixEnd + 6);
+                PsxSetRotMatrix((PsxTurnMatrix *)curMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)curMatrix);
+                PsxRotTransSV((EffectScratchVector *)thisPush, (EffectScratchVector *)((int)child + 12), &projectionFlagsKept);
+                child->valueC = rand() % 4 * 0x400 + 0x1000;
             }
         }
-        local_24n->f02++;
-        if (local_24n->f02 == 40) {
-            local_34e = func_005BFA10(4);
-            local_34e->f00 = local_24n->f18;
-            local_24n->f00 = 0xffff;
+        cry->frame++;
+        if (cry->frame == 40) {
+            impact = NewEffectMessage(4);
+            impact->target = cry->valueD;
+            cry->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00543878 ff7 func_00543878 */
-void func_00543878(void)
+/* WHAT IT DOES: Draws one ripple that flies off the target.
+ * HOW: A sprite that faces the camera in the size its task gives, 1 to 1.75. It gets darker by
+ *      10 a frame and ends after 12 frames. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00543878 ff7 DrawWarCryRipple */
+void DrawWarCryRipple(void)
 {
-    S_00543878_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00543878_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, 0);
-    D_0089A452 = 128 - local_4i->f02 * 10;
-    D_0089A451 = D_0089A452;
-    D_0089A450 = D_0089A451;
-    D_0089A44C = func_00688945(2, D_00B5E964);
-    D_0089A448 = func_00688985(2, D_00B5E964);
-    D_00B5E960 = func_005D1F6B((S_005D1F6B_8 *)&D_0089A448, D_00BD27D8 + 112, 12, D_00B5E960);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, 0);
+    warCryRippleBlue = 128 - task->frame * 10;
+    warCryRippleGreen = warCryRippleBlue;
+    warCryRippleRed = warCryRippleGreen;
+    warCryRippleTexture = GetSpriteOfSet(2, warCrySet);
+    warCryRippleAnimation = GetSecondOfSet(2, warCrySet);
+    warCryPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&warCryRippleAnimation, battleOrderingTable + 112, 12, warCryPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f02++;
-        if (local_4i->f02 == 12) {
-            local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->frame++;
+        if (task->frame == 12) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0054399B ff7 func_0054399B */
-void func_0054399B(void)
+/* WHAT IT DOES: Moves and draws one wave of the cry on its way to the target.
+ * HOW: The model stands across its way, starts at half its size and grows by 400 of 4096 a
+ *      frame. It ends after 20 frames. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0054399B ff7 DrawWarCryWave */
+void DrawWarCryWave(void)
 {
-    int local_74j[4];
-    int local_64h[2];
-    int local_5Ch[2];
-    S_0054399B_m54 *local_54c;
-    int local_50d[8];
-    int local_30c[8];
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int thisPlaceZ[2];
+    MovingEffectTask *task;
+    int viewMatrix[8];
+    int wayMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_54c = (S_0054399B_m54 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2B8F((P_00A76A1C *)((int)local_54c + 12), (S_005D2B8F_C *)(int)local_30c);
-    func_00662598((P_009E5084 *)D_0089A468, (S_005D2B8F_C *)(int)local_74j);
-    func_00661AF5((S_005D2B8F_C *)(int)local_30c, (S_005D2B8F_C *)(int)local_74j, (S_00663133_8 *)(int)local_74j);
-    local_8h = local_54c->f14;
-    local_Ci = local_8h;
-    local_10a = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_74j, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_64h + 2) = local_54c->f04;
-    *(int *)((char *)local_64h + 6) = local_54c->f06;
-    *(int *)((char *)local_5Ch + 2) = local_54c->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_74j, (S_00660E0B_8 *)(int)local_50d);
-    func_00663133((S_00663133_8 *)(int)local_50d);
-    func_006631C7((S_00660E0B_8 *)(int)local_50d);
-    func_00662E1F(0, 0, 0);
-    D_0089A458 = func_00688905(0, D_00B5E964);
-    D_00B5E960 = func_005D1B14((S_005D1B14_8 *)&D_0089A458, D_00BD27D8 + 112, 12, D_00B5E960);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    BuildDirectionMatrix((PsxMatrix *)((int)task + 12), (PsxMatrix *)wayMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)warCryWaveAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)wayMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    scaleZ = task->valueC;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)thisPlaceZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    warCryWaveRequest = GetDrawingOfSet(0, warCrySet);
+    warCryPacketPointer = DrawEffectModel((ModelDrawRequest *)&warCryWaveRequest, battleOrderingTable + 112, 12, warCryPacketPointer);
+    if (battlePaused) {
     } else {
-        local_54c->f04 += local_54c->f0C;
-        local_54c->f06 += local_54c->f0E;
-        local_54c->f08 += local_54c->f10;
-        local_54c->f14 += 400;
-        local_54c->f02++;
-        if (local_54c->f02 == 20) {
-            local_54c->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->valueC += 400;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00543B2E ff7 func_00543B2E */
-void func_00543B2E(void)
+/* WHAT IT DOES: Draws the light that spreads over the target.
+ * HOW: The model faces the viewer, starts at half its size, grows by 600 of 4096 a frame and is
+ *      faded by 256. It ends after 15 frames. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00543B2E ff7 DrawWarCryLight */
+void DrawWarCryLight(void)
 {
-    int local_4Cm;
-    int local_48h[8];
-    s16 local_28g;
-    s16 local_24e[2];
-    s16 local_20b;
-    s16 local_1Cc;
-    s16 local_18n[8];
-    s16 local_8h;
-    S_00543B2E_m4 *local_4i;
+    int projectionFlagsKept;
+    int turnMatrix[8];
+    s16 thisMatrix;
+    s16 myMatrixRow1[2];
+    s16 scaleYY;
+    s16 scaleRow2;
+    s16 scaleZZ[8];
+    s16 column;
+    EffectTask *light;
 
-    local_4i = (S_00543B2E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    for (local_8h = 0; local_8h < 3; local_8h++) {
-        *(s16 *)((char *)&local_1Cc + local_8h * 2) = 0;
-        local_24e[local_8h + 1] = 0;
-        *(s16 *)((char *)&local_28g + local_8h * 2) = 0;
+    light = &effectTasks[currentEffectTask];
+    for (column = 0; column < 3; column++) {
+        *(s16 *)((char *)&scaleRow2 + column * 2) = 0;
+        myMatrixRow1[column + 1] = 0;
+        *(s16 *)((char *)&thisMatrix + column * 2) = 0;
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_18n + 2), (int *)(int)&local_4Cm);
-    local_18n[0] = local_4i->f02 * 600 + 0x800;
-    local_20b = local_18n[0];
-    local_28g = local_20b;
-    func_00662598((P_009E5084 *)D_0089A480, (S_005D2B8F_C *)(int)local_48h);
-    func_006619F6((S_00663133_8 *)(int)&local_28g, (S_005D2B8F_C *)(int)local_48h);
-    func_00663133((S_00663133_8 *)(int)&local_28g);
-    func_006631C7((S_00660E0B_8 *)(int)&local_28g);
-    func_00662E1F(0, 0, 0);
-    D_0089A47A = local_4i->f02 * 256;
-    D_0089A470 = func_00688905(1, D_00B5E964);
-    D_00B5E960 = func_005D1B14((S_005D1B14_8 *)&D_0089A470, D_00BD27D8 + 112, 12, D_00B5E960);
-    if (D_00DB2454) {
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)light + 4), (EffectScratchWork *)((char *)scaleZZ + 2), &projectionFlagsKept);
+    scaleZZ[0] = light->frame * 600 + 0x800;
+    scaleYY = scaleZZ[0];
+    thisMatrix = scaleYY;
+    PsxRotMatrixYXZ((EffectScratchVector *)warCryLightAngles, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&thisMatrix, (PsxMatrix *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&thisMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&thisMatrix);
+    PsxSetFarColour(0, 0, 0);
+    warCryLightFade = light->frame * 256;
+    warCryLightRequest = GetDrawingOfSet(1, warCrySet);
+    warCryPacketPointer = DrawEffectModel((ModelDrawRequest *)&warCryLightRequest, battleOrderingTable + 112, 12, warCryPacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 15) {
-            local_4i->f00 = 0xffff;
+        light->frame++;
+        if (light->frame == 15) {
+            light->state = 0xffff;
         }
     }
 }

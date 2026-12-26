@@ -1,872 +1,931 @@
 #include "game.h"
 
-/* @draft 0x00695400 ff7 func_00695400 */
-void func_00695400(S_00695761_mD0 *arg0)
+/* WHAT IT DOES: Works out where a TIM image lies in its texture page of the PlayStation, and
+ *      the size of a texture that holds it.
+ * HOW: The place in video memory and the bits of a pixel give the page number and the place in
+ *      the page; pages are counted 16, 8 or 4 in a row for 4, 8 and 16 bits. The place in the
+ *      page is set to 0 again at the end, so only the page number is kept. Width and height go
+ *      up to the next power of two.
+ * Entry: the image, with its pixel block and bits of a pixel, or 0.
+ * Exit: the page number and the two padded sizes are set. */
+/* @implements 0x00695400 ff7 WorkOutTimSize */
+void WorkOutTimSize(TimImage *tim)
 {
-    int local_14i;
-    int local_10d;
-    S_00695400_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    int pixelHeight;
+    int textureWidth;
+    PsxShortVector *frame;
+    int width;
+    int textureHeight;
 
-    if (arg0) {
-        local_Cf = (S_00695400_mC *)((int)arg0->f0C + 4);
-        local_8f = local_Cf->f04;
-        local_14i = local_Cf->f06;
-        arg0->f24 = 0;
-        arg0->f28 = 0;
-        arg0->f2C = 0;
-        switch (arg0->f10) {
+    if (tim) {
+        frame = (PsxShortVector *)((int)tim->pixelBlock + 4);
+        width = frame->z;
+        pixelHeight = frame->height;
+        tim->leastU = 0;
+        tim->leastV = 0;
+        tim->texturePage = 0;
+        switch (tim->bitsPerPixel) {
         case 4:
-            local_8f *= 4;
-            arg0->f24 = local_Cf->f00 % 64;
-            arg0->f24 *= 4;
-            arg0->f28 = local_Cf->f02 % 256;
-            arg0->f2C = local_Cf->f00 / 64;
-            arg0->f2C += local_Cf->f02 / 256 * 16;
+            width *= 4;
+            tim->leastU = frame->x % 64;
+            tim->leastU *= 4;
+            tim->leastV = frame->y % 256;
+            tim->texturePage = frame->x / 64;
+            tim->texturePage += frame->y / 256 * 16;
             break;
         case 8:
-            local_8f *= 2;
-            arg0->f24 = local_Cf->f00 % 128;
-            arg0->f24 *= 2;
-            arg0->f28 = local_Cf->f02 % 256;
-            arg0->f2C = local_Cf->f00 / 128;
-            arg0->f2C += local_Cf->f02 / 256 * 8;
+            width *= 2;
+            tim->leastU = frame->x % 128;
+            tim->leastU *= 2;
+            tim->leastV = frame->y % 256;
+            tim->texturePage = frame->x / 128;
+            tim->texturePage += frame->y / 256 * 8;
             break;
         case 16:
-            local_8f = local_8f;
-            arg0->f24 = local_Cf->f00 % 256;
-            arg0->f24 = arg0->f24;
-            arg0->f28 = local_Cf->f02 % 256;
-            arg0->f2C = local_Cf->f00 / 256;
-            arg0->f2C += local_Cf->f02 / 256 * 4;
+            width = width;
+            tim->leastU = frame->x % 256;
+            tim->leastU = tim->leastU;
+            tim->leastV = frame->y % 256;
+            tim->texturePage = frame->x / 256;
+            tim->texturePage += frame->y / 256 * 4;
             break;
         case 24:
-            local_8f = local_8f * 2 / 3;
+            width = width * 2 / 3;
         }
-        arg0->f24 = 0;
-        arg0->f28 = 0;
-        local_10d = local_8f;
-        if (!func_0068E940(local_8f)) {
-            local_10d = func_0068E970(local_8f);
+        tim->leastU = 0;
+        tim->leastV = 0;
+        textureWidth = width;
+        if (!IsPowerOfTwo(width)) {
+            textureWidth = NextPowerOfTwo(width);
         }
-        local_4i = local_14i;
-        if (!func_0068E940(local_14i)) {
-            local_4i = func_0068E970(local_14i);
+        textureHeight = pixelHeight;
+        if (!IsPowerOfTwo(pixelHeight)) {
+            textureHeight = NextPowerOfTwo(pixelHeight);
         }
-        arg0->f1C = local_10d;
-        arg0->f20 = local_4i;
+        tim->textureWidth = textureWidth;
+        tim->textureHeight = textureHeight;
     }
 }
 
-/* @draft 0x006956BA ff7 func_006956BA */
-void func_006956BA(S_00695761_mD0 *arg0)
+/* WHAT IT DOES: Frees a TIM image.
+ * HOW: Frees the pixel block, the palette block, the file head and the record.
+ * Entry: the image or 0.
+ * Exit: nothing. */
+/* @implements 0x006956BA ff7 FreeTimImage */
+void FreeTimImage(TimImage *timImage)
 {
-    if (arg0) {
-        if (arg0->f0C) {
-            func_0065F610((int)arg0->f0C->f0C, "C:\\lib\\src\\polygon\\tim.cpp", 94);
-            func_0065F610((int)arg0->f0C, "C:\\lib\\src\\polygon\\tim.cpp", 95);
+    if (timImage) {
+        if (timImage->pixelBlock) {
+            FreeMemory(timImage->pixelBlock->pixels, "C:\\lib\\src\\polygon\\tim.cpp", 94);
+            FreeMemory((int)timImage->pixelBlock, "C:\\lib\\src\\polygon\\tim.cpp", 95);
         }
-        if (arg0->f08) {
-            func_0065F610((int)arg0->f08->f0C, "C:\\lib\\src\\polygon\\tim.cpp", 100);
-            func_0065F610((int)arg0->f08, "C:\\lib\\src\\polygon\\tim.cpp", 101);
+        if (timImage->paletteBlock) {
+            FreeMemory(timImage->paletteBlock->colours, "C:\\lib\\src\\polygon\\tim.cpp", 100);
+            FreeMemory((int)timImage->paletteBlock, "C:\\lib\\src\\polygon\\tim.cpp", 101);
         }
-        func_0065F610((int)arg0->f00, "C:\\lib\\src\\polygon\\tim.cpp", 104);
-        func_0065F610((int)arg0, "C:\\lib\\src\\polygon\\tim.cpp", 105);
+        FreeMemory((int)timImage->header, "C:\\lib\\src\\polygon\\tim.cpp", 104);
+        FreeMemory((int)timImage, "C:\\lib\\src\\polygon\\tim.cpp", 105);
     }
 }
 
-/* @draft 0x00695761 ff7 func_00695761 */
-S_00695761_mD0 *func_00695761(S_0067D642_8 *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Reads a TIM image, the picture format of the PlayStation, from a file.
+ * HOW: The file must start with 16 and have version 0; anything else is reported. If the flags
+ *      say so, the palette block comes first and its length gives the number of palettes, 32
+ *      bytes each for 16 colours or 512 for 256. Then the pixel block is read, and width and
+ *      height follow from its frame and the bits of a pixel: 4, 8, 16 or 24.
+ * Entry: the file settings, the path.
+ * Exit: returns the image, or 0 if the file could not be read. */
+/* @implements 0x00695761 ff7 ReadTimFile */
+TimImage *ReadTimFile(GraphicsLoadOptions *settings, int path)
 {
-    int local_E0o;
-    int local_DCp;
-    S_00428FFC_mC *local_D8k;
-    int local_D4j;
-    S_00695761_mD0 *local_D0i;
-    int local_CCj[50];
-    S_00695761_m4 *local_4i;
+    int thePixelLength;
+    int myPaletteBytes;
+    GameFile *file;
+    int hasFailed;
+    TimImage *timRef;
+    int message[50];
+    TimFileHead *header;
 
-    local_D4j = 1;
-    local_D0i = (S_00695761_mD0 *)func_0065FA29(1, 68, "C:\\lib\\src\\polygon\\tim.cpp", 119);
-    if (local_D0i) {
-        local_D0i->f00 = func_0065FA29(1, 8, "C:\\lib\\src\\polygon\\tim.cpp", 122);
-        local_4i = (S_00695761_m4 *)local_D0i->f00;
-        if (local_4i) {
-            local_D8k = func_0067D642(arg0, arg1);
-            if (local_D8k) {
-                if (func_0067DB71(8, (int)local_D0i->f00, (S_0067DB71_10 *)local_D8k)) {
-                    if ((local_4i->f00 & 0xff) == 16) {
-                        if (!(local_4i->f00 & 0xff00)) {
-                            if (local_4i->f04 & 8) {
-                                local_D0i->f08 = (S_00695761_mD0_8 *)func_0065FA29(1, 16, "C:\\lib\\src\\polygon\\tim.cpp", 141);
-                                if (local_D0i->f08 && (func_0067DB71(4, (int)local_D0i->f08, (S_0067DB71_10 *)local_D8k) && func_0067DB71(8, (int)local_D0i->f08 + 4, (S_0067DB71_10 *)local_D8k))) {
-                                    local_DCp = local_D0i->f08->f00 - 12;
-                                    if (local_DCp > 0) {
-                                        local_D0i->f08->f0C = func_0067DD90(local_DCp, 1, (S_0067DB71_10 *)local_D8k);
-                                        if (local_D0i->f08->f0C) {
-                                            switch (*(int *)((char *)local_D0i->f00 + 4) & 7) {
+    hasFailed = 1;
+    timRef = (TimImage *)AllocateClearedMemory(1, 68, "C:\\lib\\src\\polygon\\tim.cpp", 119);
+    if (timRef) {
+        timRef->header = (TimFileHead *)AllocateClearedMemory(1, 8, "C:\\lib\\src\\polygon\\tim.cpp", 122);
+        header = timRef->header;
+        if (header) {
+            file = (GameFile *)OpenGameFileWithSettings(settings, (void *)path);
+            if (file) {
+                if (ReadGameFile(8, (int)timRef->header, file)) {
+                    if ((header->idAndVersion & 0xff) == 16) {
+                        if (!(header->idAndVersion & 0xff00)) {
+                            if (header->formatFlags & 8) {
+                                timRef->paletteBlock = (TimPaletteBlock *)AllocateClearedMemory(1, 16, "C:\\lib\\src\\polygon\\tim.cpp", 141);
+                                if (timRef->paletteBlock && (ReadGameFile(4, (int)timRef->paletteBlock, file) && ReadGameFile(8, (int)timRef->paletteBlock + 4, file))) {
+                                    myPaletteBytes = timRef->paletteBlock->blockLength - 12;
+                                    if (myPaletteBytes > 0) {
+                                        timRef->paletteBlock->colours = (int)ReadGameFileToNewMemory(myPaletteBytes, 1, file);
+                                        if (timRef->paletteBlock->colours) {
+                                            switch (*(int *)((char *)timRef->header + 4) & 7) {
                                             case 0:
-                                                local_D0i->f04 = local_DCp / 32;
+                                                timRef->paletteCount = myPaletteBytes / 32;
                                                 break;
                                             case 1:
-                                                local_D0i->f04 = local_DCp / 512;
+                                                timRef->paletteCount = myPaletteBytes / 512;
                                             }
-                                            local_D4j = 0;
+                                            hasFailed = 0;
                                         }
                                     }
                                 }
                             } else {
-                                local_D4j = 0;
+                                hasFailed = 0;
                             }
-                            if (!local_D4j) {
-                                local_D4j = 1;
-                                local_D0i->f0C = (S_00695761_mD0_C *)func_0065FA29(1, 16, "C:\\lib\\src\\polygon\\tim.cpp", 183);
-                                if (local_D0i->f0C && (func_0067DB71(4, (int)local_D0i->f0C, (S_0067DB71_10 *)local_D8k) && func_0067DB71(8, (int)local_D0i->f0C + 4, (S_0067DB71_10 *)local_D8k))) {
-                                    local_E0o = local_D0i->f0C->f00 - 12;
-                                    if (local_E0o > 0) {
-                                        local_D0i->f0C->f0C = func_0067DD90(local_E0o, 1, (S_0067DB71_10 *)local_D8k);
-                                        if (local_D0i->f0C->f0C) {
-                                            switch (*(int *)((char *)local_D0i->f00 + 4) & 7) {
+                            if (!hasFailed) {
+                                hasFailed = 1;
+                                timRef->pixelBlock = (TimPixelBlock *)AllocateClearedMemory(1, 16, "C:\\lib\\src\\polygon\\tim.cpp", 183);
+                                if (timRef->pixelBlock && (ReadGameFile(4, (int)timRef->pixelBlock, file) && ReadGameFile(8, (int)timRef->pixelBlock + 4, file))) {
+                                    thePixelLength = timRef->pixelBlock->blockLength - 12;
+                                    if (thePixelLength > 0) {
+                                        timRef->pixelBlock->pixels = (int)ReadGameFileToNewMemory(thePixelLength, 1, file);
+                                        if (timRef->pixelBlock->pixels) {
+                                            switch (*(int *)((char *)timRef->header + 4) & 7) {
                                             case 0:
-                                                local_D0i->f10 = 4;
-                                                local_D0i->f14 = local_D0i->f0C->f08 * 4;
-                                                local_D0i->f18 = local_D0i->f0C->f0A;
+                                                timRef->bitsPerPixel = 4;
+                                                timRef->imageWidth = timRef->pixelBlock->frameWidth * 4;
+                                                timRef->imageHeight = timRef->pixelBlock->frameHeight;
                                                 break;
                                             case 1:
-                                                local_D0i->f10 = 8;
-                                                local_D0i->f14 = local_D0i->f0C->f08 * 2;
-                                                local_D0i->f18 = local_D0i->f0C->f0A;
+                                                timRef->bitsPerPixel = 8;
+                                                timRef->imageWidth = timRef->pixelBlock->frameWidth * 2;
+                                                timRef->imageHeight = timRef->pixelBlock->frameHeight;
                                                 break;
                                             case 2:
-                                                local_D0i->f10 = 16;
-                                                local_D0i->f14 = local_D0i->f0C->f08;
-                                                local_D0i->f18 = local_D0i->f0C->f0A;
+                                                timRef->bitsPerPixel = 16;
+                                                timRef->imageWidth = timRef->pixelBlock->frameWidth;
+                                                timRef->imageHeight = timRef->pixelBlock->frameHeight;
                                                 break;
                                             case 3:
-                                                local_D0i->f10 = 24;
-                                                local_D0i->f14 = local_D0i->f0C->f08 * 2 / 3;
-                                                local_D0i->f18 = local_D0i->f0C->f0A;
+                                                timRef->bitsPerPixel = 24;
+                                                timRef->imageWidth = timRef->pixelBlock->frameWidth * 2 / 3;
+                                                timRef->imageHeight = timRef->pixelBlock->frameHeight;
                                             }
-                                            func_00695400(local_D0i);
-                                            local_D4j = 0;
+                                            WorkOutTimSize(timRef);
+                                            hasFailed = 0;
                                         }
                                     } else {
-                                        local_D4j = 0;
+                                        hasFailed = 0;
                                     }
                                 }
                             }
                         } else {
-                            sprintf((int)local_CCj, (int)"ERROR: INCORRECT TIM VERSION FOR FILE %s \n", (int)arg1);
-                            func_006648F0((char *)(int)local_CCj);
+                            sprintf((int)message, (int)"ERROR: INCORRECT TIM VERSION FOR FILE %s \n", path);
+                            LogText((char *)message);
                         }
                     } else {
-                        sprintf((int)local_CCj, (int)"ERROR: FILE %s IS NOT A TIM FILE \n", (int)arg1);
-                        func_006648F0((char *)(int)local_CCj);
+                        sprintf((int)message, (int)"ERROR: FILE %s IS NOT A TIM FILE \n", path);
+                        LogText((char *)message);
                     }
                 }
-                func_0067D601(local_D8k);
+                CloseGameFile(file);
             }
         }
     }
-    if (local_D4j) {
-        func_006956BA(local_D0i);
-        local_D0i = 0;
+    if (hasFailed) {
+        FreeTimImage(timRef);
+        timRef = 0;
     }
-    return local_D0i;
+    return timRef;
 }
 
-/* @draft 0x00695C58 ff7 func_00695C58 */
-S_00695761_mD0 *func_00695C58(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Loads a TIM image from the default place.
+ * HOW: Reads it with cleared file settings.
+ * Entry: the path.
+ * Exit: returns the image, or 0. */
+/* @implements 0x00695C58 ff7 LoadTimImage */
+TimImage *LoadTimImage(MemoryBlock *path)
 {
-    int local_10m[4];
+    int settings[4];
 
-    func_0067D5E6(0, (int *)(int)local_10m);
-    return func_00695761((S_0067D642_8 *)(int)local_10m, arg0);
+    InitFileSettings(0, settings);
+    return ReadTimFile((GraphicsLoadOptions *)settings, (int)path);
 }
 
-/* @draft 0x00695C80 ff7 func_00695C80 */
-int func_00695C80(int arg0, int arg1)
+/* WHAT IT DOES: Turns the width of a TIM image in words of 16 bits into pixels.
+ * HOW: Four pixels a word at 4 bits, two at 8, one at 16, two thirds at 24.
+ * Entry: the kind of pixels, 0 to 3; the width in words.
+ * Exit: returns the width in pixels, or 0 for another kind. */
+/* @implements 0x00695C80 ff7 GetTimPixelWidth */
+int GetTimPixelWidth(int pixelKind, int wordWidth)
 {
-    int local_4i;
+    int width;
 
-    local_4i = 0;
-    switch (arg0) {
+    width = 0;
+    switch (pixelKind) {
     case 0:
-        local_4i = arg1 * 4;
+        width = wordWidth * 4;
         break;
     case 1:
-        local_4i = arg1 * 2;
+        width = wordWidth * 2;
         break;
     case 2:
-        local_4i = arg1;
+        width = wordWidth;
         break;
     case 3:
-        local_4i = arg1 * 2 / 3;
+        width = wordWidth * 2 / 3;
     }
-    return local_4i;
+    return width;
 }
 
-/* @draft 0x00695CE7 ff7 func_00695CE7 */
-int func_00695CE7(int arg0)
+/* WHAT IT DOES: Spreads the four 4 bit pixels of one word over four bytes.
+ * HOW: Shifts each group of four bits to a byte of its own, the lowest first.
+ * Entry: the word.
+ * Exit: returns the four bytes. */
+/* @implements 0x00695CE7 ff7 SpreadPixelNibbles */
+int SpreadPixelNibbles(int word)
 {
-    int local_4i;
+    int pixelBytes;
 
-    local_4i = arg0 & 0xf | (arg0 & 0xf0) * 16 | (arg0 & 0xf00) * 256 | (arg0 & 0xf000) << 12;
-    return local_4i;
+    pixelBytes = word & 0xf | (word & 0xf0) * 16 | (word & 0xf00) * 256 | (word & 0xf000) << 12;
+    return pixelBytes;
 }
 
-/* @draft 0x00695D25 ff7 func_00695D25 */
-u8 func_00695D25(u16 arg0)
+/* WHAT IT DOES: Joins two pixels that stand in a byte each to one byte with 4 bits for each.
+ * HOW: Takes the low four bits of both bytes. No place in the program calls it.
+ * Entry: the two bytes in one word.
+ * Exit: returns the joined byte. */
+/* @implements 0x00695D25 ff7 JoinPixelNibbles */
+u8 JoinPixelNibbles(u16 pixelPair)
 {
-    u8 local_4i;
+    u8 joined;
 
-    local_4i = arg0 & 0xf | (arg0 & 0xf00) >> 4;
-    return local_4i;
+    joined = pixelPair & 0xf | (pixelPair & 0xf00) >> 4;
+    return joined;
 }
 
 /* WHAT IT DOES: Makes a texture from a TIM image or from one part of it.
  * HOW: A paletted image gets its colours turned into 32 bits, with alpha set by the colour
- * word: 0 is clear, a set top bit gives 254. If a clear colour is not the first of its palette
- * it is swapped to the front and the pixels follow. The pixels are copied by their depth of 4,
- * 8, 16 or 24 bits. A size that is not a power of two is padded, and the edge pixels are
- * repeated if the image asks for it. The debug messages are switched off.
+ *      word: 0 is clear, a set top bit gives 254, all else 255; black with the top bit set
+ *      becomes an almost black that is not clear. If asked for, a clear colour that is not the
+ *      first of its palette is swapped to the front and the pixels follow; with several
+ *      palettes the pixels follow the last one. Dark colours can be made black. The pixels are
+ *      copied by their depth of 4, 8, 16 or 24 bits; with 16 bits only the first pixel of each
+ *      row is looked at when clear and see-through pixels are searched. A size that is not a
+ *      power of two is padded, and the last pixels and the last row are repeated if the image
+ *      asks for it. The debug messages are switched off, but for the list of colours, which a
+ *      flag of the image turns on.
  * Entry: left, top, width and height of the part, or sizes of 0 for the whole image; the TIM
- * image; its name for messages.
+ *        image; its name for messages.
  * Exit: returns the texture, or 0. */
-/* @implements 0x00695D52 ff7 func_00695D52 */
+/* @implements 0x00695D52 ff7 MakeTextureFromTim */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_00695D52(int arg0, int arg1, int arg2, int arg3, S_00695D52_18 *arg4, S_00428FFC_mC *arg5)
+TextureImage *MakeTextureFromTim(int left, int top, int width, int height, TimPicture *timPicture, MemoryBlock *imageName)
 {
-    int local_47Ch;
-    int local_478e;
-    int local_474e;
-    S_00428FFC_mC *local_470f;
-    S_00428FFC_mC *local_46Ci;
-    S_00428FFC_mC *local_468f;
-    int local_464f;
-    int local_460d[50];
-    int local_398c;
-    int local_394d;
-    int local_390d;
-    u16 local_38Ch;
-    int local_388;
-    u8 *local_384e;
-    int local_380e;
-    s16 *local_37Ce;
-    u8 *local_378b;
-    int local_374b;
-    int local_370c;
-    int local_36Cf;
-    int local_368c[50];
-    S_00695D52_m2A0 *local_2A0b;
-    int local_29Ch;
-    int local_298d;
-    S_00428FFC_mC *local_294e;
-    int local_290;
-    S_00695D52_m28C *local_28Ci;
-    int local_288f;
-    int *local_284f;
-    int local_280f;
-    int local_27Cf[50];
-    u16 local_1B4m;
-    int local_1B0n[50];
-    int local_E8j;
-    int *local_E4j;
-    int local_E0j;
-    S_00428FFC_mC *local_DCm;
-    int local_D8g;
-    S_006854F2_1C *local_D4g;
-    int local_D0h;
-    int local_CCk;
-    int local_C8;
-    int local_C4i;
-    S_00695D52_mC0 *local_C0i;
-    S_00428FFC_mC *local_BCl;
-    int local_B8f;
-    int local_B4f;
-    int local_B0f;
-    int local_ACj;
-    int local_A8g;
-    int local_A4g;
-    S_006854F2_1C *local_A0g;
-    int local_9Cm;
-    int local_98j;
-    int *local_94;
-    int local_90j;
-    int local_8Cn;
-    int local_88k;
-    int local_84k;
-    int local_80l[32];
+    int curSolidColour;
+    int oneSeeThroughColour;
+    int flagIndexUsed;
+    int ownBiggerPixels;
+    int sourceRowHere;
+    int thisToRow;
+    int paddedWidth;
+    int sizeText[50];
+    int onePaddedHeight;
+    int oneExtraRows;
+    int addedColumnsCur;
+    u16 rowColourHere;
+    int pixelCount;
+    u8 *bytePixels;
+    int pixelIndexNow;
+    s16 *pixelPairsHeld;
+    u8 *fourPixelsCur;
+    int theGroupIndex;
+    int theHeightLeft;
+    int widthLeft;
+    int oneColourMessage[50];
+    DarkenedPaletteColour *paletteEntry;
+    int clearMoved;
+    int oneHasClear;
+    int lastPaletteValue;
+    int myPaletteStart;
+    MovedPaletteColour *theEntry;
+    int oneFirstColour;
+    int *thisFrontEntry;
+    int paletteLocal;
+    int paletteMessageHeld[50];
+    u16 timColour;
+    int countText[50];
+    int firstEntry;
+    int *newIndicesUsed;
+    int theEntryIndexCur;
+    int thisLastEntry;
+    int blueBits;
+    TextureImage *colourFormatHere;
+    int ownHasFailed;
+    int wholeImage;
+    int at;
+    int hasClearColour;
+    TimPicturePixels *thePixelBlock;
+    TextureImage *newTexture;
+    int rowIndex;
+    int wordsPerRow;
+    int column;
+    int wordIndexHere;
+    int greenMaskHeld;
+    int imageWidth;
+    TextureImage *surfacePtr;
+    int curImageHeight;
+    int hasSeeThroughUsed;
+    int *pixel_longs_pointer;
+    int redBits;
+    int alphaBits;
+    int thisRowStart;
+    int bitCount;
+    int formatBlock[32];
 
-    local_D4g = (S_006854F2_1C *)(int)local_80l;
-    memset((char *)local_D4g, 0, 128);
-    if (arg2 > 0 && arg3 > 0) {
-        local_CCk = 0;
+    colourFormatHere = (TextureImage *)formatBlock;
+    memset(colourFormatHere, 0, 128);
+    if (width > 0 && height > 0) {
+        wholeImage = 0;
     } else {
-        local_CCk = 1;
+        wholeImage = 1;
     }
-    local_D0h = 1;
-    local_BCl = 0;
-    if (arg4) {
-        local_BCl = func_0068743A();
-        if (local_BCl) {
-            local_E4j = 0;
-            local_A0g = (S_006854F2_1C *)((int)local_BCl + 60);
-            local_C0i = arg4->f0C;
-            local_84k = 16;
-            local_90j = 31;
-            local_A8g = 992;
-            local_D8g = 0x7c00;
-            local_8Cn = 0x8000;
-            func_006854F2(local_84k, local_90j, local_A8g, local_D8g, local_8Cn, local_D4g);
-            local_C4i = 0;
-            local_98j = 0;
-            local_BCl->f04 = 0.0f;
-            local_BCl->f08 = 0.0f;
-            local_BCl->f0C = 0.0f;
-            local_BCl->f14 = 6e-45f;
-            local_BCl->f18 = 1.1e-44f;
-            local_BCl->f1C = 0.0f;
-            local_BCl->f20 = (S_00428FFC_mC *)8;
-            local_BCl->f24 = 1.1e-44f;
-            local_BCl->f28 = 4.5e-44f;
-            local_BCl->fE4 = arg4->f0C->f04;
-            local_BCl->fE8 = arg4->f0C->f06;
-            switch (arg4->f00->f04 & 7) {
+    ownHasFailed = 1;
+    newTexture = 0;
+    if (timPicture) {
+        newTexture = NewTextureImage();
+        if (newTexture) {
+            newIndicesUsed = 0;
+            surfacePtr = (TextureImage *)((int)newTexture + 60);
+            thePixelBlock = timPicture->pixelBlock;
+            bitCount = 16;
+            redBits = 31;
+            greenMaskHeld = 992;
+            blueBits = 0x7c00;
+            alphaBits = 0x8000;
+            SetPixelFormatMasks(bitCount, redBits, greenMaskHeld, blueBits, alphaBits, colourFormatHere);
+            hasClearColour = 0;
+            hasSeeThroughUsed = 0;
+            *(float *)&newTexture->unknownOrHeight = 0.0f;
+            newTexture->hasClearColour = 0.0f;
+            *(float *)&newTexture->hasSeeThroughColour = 0.0f;
+            newTexture->bitsPerIndex = 4;
+            newTexture->paletteIsIndexed = 8;
+            newTexture->paletteSize = 0.0f;
+            newTexture->coloursPerPalette = 8;
+            *(int *)&newTexture->paletteColours = 8;
+            *(int *)&newTexture->bitsPerPixel = 32;
+            newTexture->frameX = timPicture->pixelBlock->frameX;
+            newTexture->frameY = timPicture->pixelBlock->frameY;
+            switch (timPicture->header->formatFlags & 7) {
             case 0:
             case 1:
-                local_A0g->f28 = 8;
-                local_A0g->f2C = 1;
-                switch (arg4->f00->f04 & 7) {
+                *(int *)&surfacePtr->bitsPerPixel = 8;
+                surfacePtr->bytesPerPixel = 1;
+                switch (timPicture->header->formatFlags & 7) {
                 case 0:
-                    local_BCl->f34 = (S_00428FFC_mC *)16;
-                    local_BCl->f38 = (S_00428FFC_mC *)4;
+                    newTexture->paletteLength = 16;
+                    newTexture->sourceBits = 4;
                     break;
                 case 1:
-                    local_BCl->f34 = (S_00428FFC_mC *)256;
-                    local_BCl->f38 = (S_00428FFC_mC *)8;
+                    newTexture->paletteLength = 256;
+                    newTexture->sourceBits = 8;
                 }
-                if ((int)local_BCl->f34 > 0) {
-                    local_BCl->f30 = arg4->f04;
+                if (newTexture->paletteLength > 0) {
+                    newTexture->paletteCount = (int)timPicture->paletteCount;
                 }
-                local_A0g->f10 = 1;
-                local_A0g->f14 = 8;
-                local_A0g->f18 = 0;
-                if (arg4->f38) {
-                    local_A0g->f1C = local_BCl->f34;
+                surfacePtr->isPaletted = 1;
+                surfacePtr->bitsPerIndex = 8;
+                surfacePtr->paletteIsIndexed = 0;
+                if (timPicture->onePaletteOnly) {
+                    *(void **)&surfacePtr->paletteSize = (void *)newTexture->paletteLength;
                 } else {
-                    local_A0g->f1C = (S_00428FFC_mC *)((int)local_BCl->f34 * (int)local_BCl->f30);
+                    *(void **)&surfacePtr->paletteSize = (void *)(newTexture->paletteLength * newTexture->paletteCount);
                 }
-                local_A0g->f20 = local_BCl->f34;
-                local_A0g->f24 = (S_0063F873_m10_24 *)func_0065FA29((int)local_A0g->f1C, 4, "C:\\lib\\src\\polygon\\tim.cpp", 468);
+                surfacePtr->coloursPerPalette = newTexture->paletteLength;
+                surfacePtr->paletteColours = (PaletteColour *)AllocateClearedMemory(*(int *)&surfacePtr->paletteSize, 4, "C:\\lib\\src\\polygon\\tim.cpp", 468);
                 if (0) {
-                    sprintf((int)local_1B0n, (int)"%s TOTAL PALETTES %d ENTRIES PER PALETTE %d \n", (int)arg5, (int)local_BCl->f30, (int)local_BCl->f34);
-                    func_006648F0((char *)(int)local_1B0n);
+                    sprintf((int)countText, (int)"%s TOTAL PALETTES %d ENTRIES PER PALETTE %d \n", (int)imageName, newTexture->paletteCount, newTexture->paletteLength);
+                    LogText((char *)countText);
                 }
-                local_BCl->fDC = (S_00428FFC_mC *)arg4->f08->f04;
-                local_BCl->fE0 = (S_00428FFC_mC *)arg4->f08->f06;
-                if (arg4->f38) {
-                    local_E8j = arg4->f3C * (int)local_A0g->f20;
-                    local_DCm = (S_00428FFC_mC *)(local_E8j + (int)local_A0g->f20);
+                newTexture->paletteX = (void *)timPicture->paletteBlock->x;
+                newTexture->paletteY = (void *)timPicture->paletteBlock->y;
+                if (timPicture->onePaletteOnly) {
+                    firstEntry = timPicture->paletteNumber * surfacePtr->coloursPerPalette;
+                    thisLastEntry = firstEntry + surfacePtr->coloursPerPalette;
                 } else {
-                    local_E8j = 0;
-                    local_DCm = local_A0g->f1C;
+                    firstEntry = 0;
+                    thisLastEntry = *(int *)&surfacePtr->paletteSize;
                 }
-                local_C8 = 0;
-                for (local_E0j = local_E8j; local_E0j < (int)local_DCm; local_E0j++) {
-                    local_1B4m = arg4->f08->f0C[local_E0j];
-                    if (!local_1B4m) {
-                        *(int *)((char *)local_A0g->f24 + local_C8 * 4) = 0;
-                        local_C4i = 1;
-                    } else if (local_1B4m & 0x8000) {
-                        if (local_1B4m & ~0x8000) {
-                            local_478e = func_00685BA4(local_1B4m, local_D4g);
-                            *(int *)((char *)local_A0g->f24 + local_C8 * 4) = local_478e;
-                            local_A0g->f24[local_C8].f03 = 254;
-                            if (local_A0g->f24[local_C8].f02 < 1 && (local_A0g->f24[local_C8].f01 < 1 && local_A0g->f24[local_C8].f00 < 1)) {
+                at = 0;
+                for (theEntryIndexCur = firstEntry; theEntryIndexCur < thisLastEntry; theEntryIndexCur++) {
+                    timColour = timPicture->paletteBlock->colours[theEntryIndexCur];
+                    if (!timColour) {
+                        *(int *)((char *)surfacePtr->paletteColours + at * 4) = 0;
+                        hasClearColour = 1;
+                    } else if (timColour & 0x8000) {
+                        if (timColour & ~0x8000) {
+                            oneSeeThroughColour = UnpackColour(timColour, colourFormatHere);
+                            *(int *)((char *)surfacePtr->paletteColours + at * 4) = oneSeeThroughColour;
+                            surfacePtr->paletteColours[at].alpha = 254;
+                            if (surfacePtr->paletteColours[at].red < 1 && (surfacePtr->paletteColours[at].green < 1 && surfacePtr->paletteColours[at].blue < 1)) {
                                 if (0) {
-                                    local_A0g->f24[local_C8].f02 = 255;
-                                    local_A0g->f24[local_C8].f01 = 0;
-                                    local_A0g->f24[local_C8].f00 = 0;
-                                    local_A0g->f24[local_C8].f03 = 255;
+                                    surfacePtr->paletteColours[at].red = 255;
+                                    surfacePtr->paletteColours[at].green = 0;
+                                    surfacePtr->paletteColours[at].blue = 0;
+                                    surfacePtr->paletteColours[at].alpha = 255;
                                 }
                             } else {
-                                local_98j = 1;
+                                hasSeeThroughUsed = 1;
                             }
                         } else {
-                            local_A0g->f24[local_C8].f02 = 1;
-                            local_A0g->f24[local_C8].f01 = 1;
-                            local_A0g->f24[local_C8].f00 = 1;
-                            local_A0g->f24[local_C8].f03 = 255;
+                            surfacePtr->paletteColours[at].red = 1;
+                            surfacePtr->paletteColours[at].green = 1;
+                            surfacePtr->paletteColours[at].blue = 1;
+                            surfacePtr->paletteColours[at].alpha = 255;
                             if (0) {
-                                local_A0g->f24[local_C8].f02 = 255;
-                                local_A0g->f24[local_C8].f01 = 0;
-                                local_A0g->f24[local_C8].f00 = 0;
-                                local_A0g->f24[local_C8].f03 = 255;
+                                surfacePtr->paletteColours[at].red = 255;
+                                surfacePtr->paletteColours[at].green = 0;
+                                surfacePtr->paletteColours[at].blue = 0;
+                                surfacePtr->paletteColours[at].alpha = 255;
                             }
                         }
                     } else {
-                        local_47Ch = func_00685BA4(local_1B4m, local_D4g);
-                        *(int *)((char *)local_A0g->f24 + local_C8 * 4) = local_47Ch;
-                        local_A0g->f24[local_C8].f03 = 255;
+                        curSolidColour = UnpackColour(timColour, colourFormatHere);
+                        *(int *)((char *)surfacePtr->paletteColours + at * 4) = curSolidColour;
+                        surfacePtr->paletteColours[at].alpha = 255;
                         if (0) {
-                            if (local_A0g->f24[local_C8].f02 < 1 && (local_A0g->f24[local_C8].f01 < 1 && local_A0g->f24[local_C8].f00 < 1)) {
-                                *(int *)((char *)local_A0g->f24 + local_C8 * 4) = 0;
+                            if (surfacePtr->paletteColours[at].red < 1 && (surfacePtr->paletteColours[at].green < 1 && surfacePtr->paletteColours[at].blue < 1)) {
+                                *(int *)((char *)surfacePtr->paletteColours + at * 4) = 0;
                             }
                         }
                     }
                     if (0) {
-                        local_A0g->f24[local_C8].f02 = 255;
-                        local_A0g->f24[local_C8].f01 = 0;
-                        local_A0g->f24[local_C8].f00 = 0;
-                        local_A0g->f24[local_C8].f03 = 255;
+                        surfacePtr->paletteColours[at].red = 255;
+                        surfacePtr->paletteColours[at].green = 0;
+                        surfacePtr->paletteColours[at].blue = 0;
+                        surfacePtr->paletteColours[at].alpha = 255;
                     }
                     if (0) {
-                        if (!local_C8) {
-                            sprintf((int)local_27Cf, (int)"TIM FILE %s \n", (int)arg5);
-                            func_006648F0((char *)(int)local_27Cf);
+                        if (!at) {
+                            sprintf((int)paletteMessageHeld, (int)"TIM FILE %s \n", (int)imageName);
+                            LogText((char *)paletteMessageHeld);
                         }
-                        sprintf((int)local_27Cf, (int)"PALETTE INDEX %d RGBA %2X %2X %2X %2X \n", local_C8, local_A0g->f24[local_C8].f02, local_A0g->f24[local_C8].f01, local_A0g->f24[local_C8].f00, local_A0g->f24[local_C8].f03);
-                        func_006648F0((char *)(int)local_27Cf);
+                        sprintf((int)paletteMessageHeld, (int)"PALETTE INDEX %d RGBA %2X %2X %2X %2X \n", at, surfacePtr->paletteColours[at].red, surfacePtr->paletteColours[at].green, surfacePtr->paletteColours[at].blue, surfacePtr->paletteColours[at].alpha);
+                        LogText((char *)paletteMessageHeld);
                     }
-                    local_C8++;
+                    at++;
                 }
             }
-            if (local_C4i && (int)local_A0g->f1C > 0) {
-                local_E4j = (int *)func_0065FA29((int)local_A0g->f1C, 4, "C:\\lib\\src\\polygon\\tim.cpp", 612);
-                for (local_C8 = 0; local_C8 < (int)local_BCl->f34; local_C8++) {
-                    local_E4j[local_C8] = local_C8;
+            if (hasClearColour && (int)*(void **)&surfacePtr->paletteSize > 0) {
+                newIndicesUsed = (int *)AllocateClearedMemory(*(int *)&surfacePtr->paletteSize, 4, "C:\\lib\\src\\polygon\\tim.cpp", 612);
+                for (at = 0; at < newTexture->paletteLength; at++) {
+                    newIndicesUsed[at] = at;
                 }
-                if (arg4->f34) {
-                    if (arg4->f38) {
-                        local_290 = arg4->f3C;
-                        local_294e = (S_00428FFC_mC *)(local_290 + 1);
+                if (timPicture->movesClearColour) {
+                    if (timPicture->onePaletteOnly) {
+                        myPaletteStart = timPicture->paletteNumber;
+                        lastPaletteValue = myPaletteStart + 1;
                     } else {
-                        local_290 = 0;
-                        local_294e = local_BCl->f30;
+                        myPaletteStart = 0;
+                        lastPaletteValue = newTexture->paletteCount;
                     }
-                    local_28Ci = (S_00695D52_m28C *)local_A0g->f24;
-                    for (local_280f = local_290; local_280f < (int)local_294e; local_280f++) {
-                        local_298d = 0;
-                        local_29Ch = 0;
-                        local_284f = (int *)local_28Ci;
-                        local_288f = *local_284f;
-                        for (local_C8 = 0; local_C8 < (int)local_BCl->f34; local_C8++) {
-                            local_E4j[local_C8] = local_C8;
-                            if (!local_28Ci->f00) {
-                                if (!local_C8) {
+                    theEntry = (MovedPaletteColour *)surfacePtr->paletteColours;
+                    for (paletteLocal = myPaletteStart; paletteLocal < lastPaletteValue; paletteLocal++) {
+                        oneHasClear = 0;
+                        clearMoved = 0;
+                        thisFrontEntry = (int *)theEntry;
+                        oneFirstColour = *thisFrontEntry;
+                        for (at = 0; at < newTexture->paletteLength; at++) {
+                            newIndicesUsed[at] = at;
+                            if (!theEntry->colour) {
+                                if (!at) {
                                     if (0) {
-                                        *(u8 *)((char *)local_28Ci + 2) = 255;
-                                        *(u8 *)((char *)local_28Ci + 1) = 0;
-                                        *(u8 *)local_28Ci = 0;
-                                        *(u8 *)((char *)local_28Ci + 3) = 255;
+                                        *(u8 *)((char *)theEntry + 2) = 255;
+                                        *(u8 *)((char *)theEntry + 1) = 0;
+                                        *(u8 *)theEntry = 0;
+                                        *(u8 *)((char *)theEntry + 3) = 255;
                                     }
-                                    local_298d = 1;
+                                    oneHasClear = 1;
                                 } else {
-                                    if (local_298d) {
-                                        local_298d = 1;
+                                    if (oneHasClear) {
+                                        oneHasClear = 1;
                                     } else {
-                                        *local_284f = 0;
-                                        local_28Ci->f00 = local_288f;
-                                        *local_E4j = local_C8;
+                                        *thisFrontEntry = 0;
+                                        theEntry->colour = oneFirstColour;
+                                        *newIndicesUsed = at;
                                         if (0) {
-                                            func_006648F0("COLOR SWAP \n");
+                                            LogText("COLOR SWAP \n");
                                         }
-                                        local_298d = 1;
+                                        oneHasClear = 1;
                                     }
-                                    local_E4j[local_C8] = 0;
-                                    local_29Ch = 1;
+                                    newIndicesUsed[at] = 0;
+                                    clearMoved = 1;
                                 }
                             }
-                            local_28Ci++;
+                            theEntry++;
                         }
                     }
                 }
             }
-            if ((int)local_A0g->f1C > 0) {
-                local_2A0b = (S_00695D52_m2A0 *)local_A0g->f24;
-                for (local_C8 = 0; local_C8 < (int)local_A0g->f1C; local_C8++) {
-                    if (arg4->f30 & 0x10000) {
-                        if (!local_C8) {
-                            sprintf((int)local_368c, (int)"TIM FILE %s \n", (int)arg5);
-                            func_006648F0((char *)(int)local_368c);
+            if ((int)*(void **)&surfacePtr->paletteSize > 0) {
+                paletteEntry = (DarkenedPaletteColour *)surfacePtr->paletteColours;
+                for (at = 0; at < (int)*(void **)&surfacePtr->paletteSize; at++) {
+                    if (timPicture->makeFlags & 0x10000) {
+                        if (!at) {
+                            sprintf((int)oneColourMessage, (int)"TIM FILE %s \n", (int)imageName);
+                            LogText((char *)oneColourMessage);
                         }
-                        sprintf((int)local_368c, (int)"P %03d RGBA %2X %2X %2X %2X \n", local_C8, *(u8 *)((char *)local_2A0b + 2), *(u8 *)((char *)local_2A0b + 1), *(u8 *)local_2A0b, *(u8 *)((char *)local_2A0b + 3));
-                        func_006648F0((char *)(int)local_368c);
+                        sprintf((int)oneColourMessage, (int)"P %03d RGBA %2X %2X %2X %2X \n", at, *(u8 *)((char *)paletteEntry + 2), *(u8 *)((char *)paletteEntry + 1), *(u8 *)paletteEntry, *(u8 *)((char *)paletteEntry + 3));
+                        LogText((char *)oneColourMessage);
                     }
-                    if (arg4->f30 & 1 && (*(u8 *)((char *)local_2A0b + 2) <= arg4->f42 && (*(u8 *)((char *)local_2A0b + 1) <= arg4->f41 && *(u8 *)local_2A0b <= arg4->f40))) {
-                        local_2A0b->f00 &= ~0xffffff;
+                    if (timPicture->makeFlags & 1 && (*(u8 *)((char *)paletteEntry + 2) <= timPicture->darkLimitRed && (*(u8 *)((char *)paletteEntry + 1) <= timPicture->darkLimitGreen && *(u8 *)paletteEntry <= timPicture->darkLimitBlue))) {
+                        paletteEntry->colour &= ~0xffffff;
                     }
-                    local_2A0b++;
+                    paletteEntry++;
                 }
             }
-            local_A4g = func_00695C80(arg4->f00->f04 & 7, local_C0i->f08);
-            local_9Cm = local_C0i->f0A;
-            if (local_CCk) {
-                local_A0g->f00 = local_A4g;
-                local_A0g->f04 = local_9Cm;
+            imageWidth = GetTimPixelWidth(timPicture->header->formatFlags & 7, thePixelBlock->frameWidth);
+            curImageHeight = thePixelBlock->frameHeight;
+            if (wholeImage) {
+                surfacePtr->versionOrWidth = imageWidth;
+                surfacePtr->unknownOrHeight = curImageHeight;
             } else {
-                local_A0g->f00 = arg2;
-                local_A0g->f04 = arg3;
-                local_36Cf = local_A4g - arg0;
-                local_370c = local_9Cm - arg1;
-                if (arg2 > local_36Cf) {
-                    local_A0g->f00 = local_36Cf;
+                surfacePtr->versionOrWidth = width;
+                surfacePtr->unknownOrHeight = height;
+                widthLeft = imageWidth - left;
+                theHeightLeft = curImageHeight - top;
+                if (width > widthLeft) {
+                    surfacePtr->versionOrWidth = widthLeft;
                 }
-                if (arg3 > local_370c) {
-                    local_A0g->f04 = local_370c;
+                if (height > theHeightLeft) {
+                    surfacePtr->unknownOrHeight = theHeightLeft;
                 }
             }
-            switch ((u32)(arg4->f00->f04 & 7)) {
+            switch ((u32)(timPicture->header->formatFlags & 7)) {
             case 0:
-                local_BCl->fD4 = func_0065FA29(local_A0g->f00 * local_A0g->f04, 1, "C:\\lib\\src\\polygon\\tim.cpp", 780);
-                local_94 = (int *)local_BCl->fD4;
-                if (local_94) {
-                    local_B4f = local_A4g / 4;
-                    local_88k = arg1 * local_B4f + arg0 / 4;
-                    local_C8 = 0;
-                    for (local_B8f = 0; local_B8f < local_A0g->f04; local_B8f++) {
-                        local_ACj = local_88k;
-                        for (local_B0f = 0; local_B0f < local_A0g->f00; local_B0f += 4) {
-                            local_94[local_C8] = func_00695CE7(local_C0i->f0C[local_ACj]);
-                            if (local_E4j) {
-                                local_378b = (u8 *)(local_C8 * 4 + (int)local_94);
-                                for (local_374b = 0; local_374b < 4; local_374b++) {
-                                    D_00DA4340 = local_378b[local_374b];
-                                    local_378b[local_374b] = local_E4j[D_00DA4340];
+                newTexture->pixels = (u8 *)AllocateClearedMemory(surfacePtr->versionOrWidth * surfacePtr->unknownOrHeight, 1, "C:\\lib\\src\\polygon\\tim.cpp", 780);
+                pixel_longs_pointer = (int *)newTexture->pixels;
+                if (pixel_longs_pointer) {
+                    wordsPerRow = imageWidth / 4;
+                    thisRowStart = top * wordsPerRow + left / 4;
+                    at = 0;
+                    for (rowIndex = 0; rowIndex < surfacePtr->unknownOrHeight; rowIndex++) {
+                        wordIndexHere = thisRowStart;
+                        for (column = 0; column < surfacePtr->versionOrWidth; column += 4) {
+                            pixel_longs_pointer[at] = SpreadPixelNibbles(thePixelBlock->pixels[wordIndexHere]);
+                            if (newIndicesUsed) {
+                                fourPixelsCur = (u8 *)(at * 4 + (int)pixel_longs_pointer);
+                                for (theGroupIndex = 0; theGroupIndex < 4; theGroupIndex++) {
+                                    timNibblePixel = fourPixelsCur[theGroupIndex];
+                                    fourPixelsCur[theGroupIndex] = newIndicesUsed[timNibblePixel];
                                 }
                             }
-                            local_ACj++;
-                            local_C8++;
+                            wordIndexHere++;
+                            at++;
                         }
-                        local_88k += local_B4f;
+                        thisRowStart += wordsPerRow;
                     }
                 }
                 break;
             case 1:
-                local_BCl->fD4 = func_0065FA29(local_A0g->f00 * local_A0g->f04, 1, "C:\\lib\\src\\polygon\\tim.cpp", 836);
-                local_37Ce = (s16 *)local_BCl->fD4;
-                if (local_37Ce) {
-                    local_B4f = local_A4g / 2;
-                    local_88k = arg1 * local_B4f + arg0 / 2;
-                    local_C8 = 0;
-                    for (local_B8f = 0; local_B8f < local_A0g->f04; local_B8f++) {
-                        local_ACj = local_88k;
-                        for (local_B0f = 0; local_B0f < local_A0g->f00; local_B0f += 2) {
-                            local_37Ce[local_C8] = local_C0i->f0C[local_ACj];
-                            local_ACj++;
-                            local_C8++;
+                newTexture->pixels = (u8 *)AllocateClearedMemory(surfacePtr->versionOrWidth * surfacePtr->unknownOrHeight, 1, "C:\\lib\\src\\polygon\\tim.cpp", 836);
+                pixelPairsHeld = (s16 *)newTexture->pixels;
+                if (pixelPairsHeld) {
+                    wordsPerRow = imageWidth / 2;
+                    thisRowStart = top * wordsPerRow + left / 2;
+                    at = 0;
+                    for (rowIndex = 0; rowIndex < surfacePtr->unknownOrHeight; rowIndex++) {
+                        wordIndexHere = thisRowStart;
+                        for (column = 0; column < surfacePtr->versionOrWidth; column += 2) {
+                            pixelPairsHeld[at] = thePixelBlock->pixels[wordIndexHere];
+                            wordIndexHere++;
+                            at++;
                         }
-                        local_88k += local_B4f;
+                        thisRowStart += wordsPerRow;
                     }
                 }
-                if (local_E4j) {
-                    local_384e = (u8 *)local_BCl->fD4;
-                    local_388 = local_A0g->f00 * local_A0g->f04;
-                    for (local_380e = 0; local_380e < local_388; local_380e++) {
-                        D_00DA4344 = local_384e[local_380e];
-                        local_384e[local_380e] = local_E4j[D_00DA4344];
+                if (newIndicesUsed) {
+                    bytePixels = newTexture->pixels;
+                    pixelCount = surfacePtr->versionOrWidth * surfacePtr->unknownOrHeight;
+                    for (pixelIndexNow = 0; pixelIndexNow < pixelCount; pixelIndexNow++) {
+                        timBytePixel = bytePixels[pixelIndexNow];
+                        bytePixels[pixelIndexNow] = newIndicesUsed[timBytePixel];
                     }
                 }
                 break;
             case 2:
-                local_BCl->f38 = (S_00428FFC_mC *)16;
-                local_84k = 16;
-                local_90j = 31;
-                local_A8g = 992;
-                local_D8g = 0x7c00;
-                local_8Cn = 0x8000;
-                func_006854F2(local_84k, local_90j, local_A8g, local_D8g, local_8Cn, local_A0g);
-                local_C8 = 0;
-                for (local_B8f = 0; local_B8f < local_C0i->f0A; local_B8f++) {
-                    local_38Ch = local_C0i->f0C[local_C8];
-                    for (local_B0f = 0; local_B0f < local_C0i->f08; local_B0f++) {
-                        if (!local_38Ch) {
-                            local_C4i = 1;
-                        } else if (local_38Ch & 0x8000) {
-                            local_98j = 1;
+                newTexture->sourceBits = 16;
+                bitCount = 16;
+                redBits = 31;
+                greenMaskHeld = 992;
+                blueBits = 0x7c00;
+                alphaBits = 0x8000;
+                SetPixelFormatMasks(bitCount, redBits, greenMaskHeld, blueBits, alphaBits, surfacePtr);
+                at = 0;
+                for (rowIndex = 0; rowIndex < thePixelBlock->frameHeight; rowIndex++) {
+                    rowColourHere = thePixelBlock->pixels[at];
+                    for (column = 0; column < thePixelBlock->frameWidth; column++) {
+                        if (!rowColourHere) {
+                            hasClearColour = 1;
+                        } else if (rowColourHere & 0x8000) {
+                            hasSeeThroughUsed = 1;
                         }
-                        local_C8++;
+                        at++;
                     }
                 }
-                local_BCl->fD4 = func_0065FDCF(local_A0g->f00 * local_A0g->f04 * local_A0g->f2C, (int)local_C0i->f0C);
+                newTexture->pixels = (u8 *)DuplicateMemory(surfacePtr->versionOrWidth * surfacePtr->unknownOrHeight * surfacePtr->bytesPerPixel, (int)thePixelBlock->pixels);
                 break;
             case 3:
-                local_BCl->f38 = (S_00428FFC_mC *)24;
-                local_84k = 24;
-                local_90j = 255;
-                local_A8g = 0xff00;
-                local_D8g = 0xff0000;
-                local_8Cn = 0;
-                func_006854F2(local_84k, local_90j, local_A8g, local_D8g, local_8Cn, local_A0g);
-                local_BCl->fD4 = func_0065FDCF(local_A0g->f00 * local_A0g->f04 * local_A0g->f2C, (int)local_C0i->f0C);
+                newTexture->sourceBits = 24;
+                bitCount = 24;
+                redBits = 255;
+                greenMaskHeld = 0xff00;
+                blueBits = 0xff0000;
+                alphaBits = 0;
+                SetPixelFormatMasks(bitCount, redBits, greenMaskHeld, blueBits, alphaBits, surfacePtr);
+                newTexture->pixels = (u8 *)DuplicateMemory(surfacePtr->versionOrWidth * surfacePtr->unknownOrHeight * surfacePtr->bytesPerPixel, (int)thePixelBlock->pixels);
             }
-            if (local_BCl->fD4) {
-                if (func_0068E940(local_A0g->f00) && func_0068E940(local_A0g->f04)) {
-                    local_D0h = 0;
+            if (newTexture->pixels) {
+                if (IsPowerOfTwo(surfacePtr->versionOrWidth) && IsPowerOfTwo(surfacePtr->unknownOrHeight)) {
+                    ownHasFailed = 0;
                 } else {
-                    local_464f = local_A0g->f00;
-                    if (!func_0068E940(local_A0g->f00)) {
-                        local_464f = func_0068E970(local_A0g->f00);
+                    paddedWidth = surfacePtr->versionOrWidth;
+                    if (!IsPowerOfTwo(surfacePtr->versionOrWidth)) {
+                        paddedWidth = NextPowerOfTwo(surfacePtr->versionOrWidth);
                         if (0) {
-                            sprintf((int)local_460d, (int)"TIM FILE %s: WIDTH %d IS NOT A POWER OF TWO \n", (int)arg5, local_A0g->f00);
-                            func_006648F0((char *)(int)local_460d);
+                            sprintf((int)sizeText, (int)"TIM FILE %s: WIDTH %d IS NOT A POWER OF TWO \n", (int)imageName, surfacePtr->versionOrWidth);
+                            LogText((char *)sizeText);
                         }
                     }
-                    local_398c = local_A0g->f04;
-                    if (!func_0068E940(local_A0g->f04)) {
-                        local_398c = func_0068E970(local_A0g->f04);
+                    onePaddedHeight = surfacePtr->unknownOrHeight;
+                    if (!IsPowerOfTwo(surfacePtr->unknownOrHeight)) {
+                        onePaddedHeight = NextPowerOfTwo(surfacePtr->unknownOrHeight);
                         if (0) {
-                            sprintf((int)local_460d, (int)"TIM FILE %s: HEIGHT %d IS NOT A POWER OF TWO \n", (int)arg5, local_A0g->f04);
-                            func_006648F0((char *)(int)local_460d);
+                            sprintf((int)sizeText, (int)"TIM FILE %s: HEIGHT %d IS NOT A POWER OF TWO \n", (int)imageName, surfacePtr->unknownOrHeight);
+                            LogText((char *)sizeText);
                         }
                     }
-                    local_390d = local_464f - local_A0g->f00;
-                    local_394d = local_398c - local_A0g->f04;
-                    local_470f = func_0065FA29(1, local_464f * local_398c * local_A0g->f2C, "C:\\lib\\src\\polygon\\tim.cpp", 994);
-                    if (local_470f) {
-                        local_468f = local_470f;
-                        local_46Ci = local_BCl->fD4;
-                        for (local_B8f = 0; local_B8f < local_A0g->f04; local_B8f++) {
-                            memcpy((char *)local_468f, (char *)local_46Ci, local_A0g->f00 * local_A0g->f2C);
-                            *(int *)&local_46Ci += local_A0g->f00 * local_A0g->f2C;
-                            *(int *)&local_468f += local_464f * local_A0g->f2C;
+                    addedColumnsCur = paddedWidth - surfacePtr->versionOrWidth;
+                    oneExtraRows = onePaddedHeight - surfacePtr->unknownOrHeight;
+                    ownBiggerPixels = (int)AllocateClearedMemory(1, paddedWidth * onePaddedHeight * surfacePtr->bytesPerPixel, "C:\\lib\\src\\polygon\\tim.cpp", 994);
+                    if (ownBiggerPixels) {
+                        thisToRow = ownBiggerPixels;
+                        sourceRowHere = (int)newTexture->pixels;
+                        for (rowIndex = 0; rowIndex < surfacePtr->unknownOrHeight; rowIndex++) {
+                            memcpy((void *)thisToRow, (const void *)sourceRowHere, surfacePtr->versionOrWidth * surfacePtr->bytesPerPixel);
+                            *(&sourceRowHere) += surfacePtr->versionOrWidth * surfacePtr->bytesPerPixel;
+                            *(&thisToRow) += paddedWidth * surfacePtr->bytesPerPixel;
                         }
-                        func_0065F610((int)local_BCl->fD4, "C:\\lib\\src\\polygon\\tim.cpp", 0x3f1);
-                        if (local_A0g->f2C == 1) {
-                            if (arg4->f30 & 2 && local_390d > 0) {
-                                local_468f = local_470f;
-                                for (local_B8f = 0; local_B8f < local_A0g->f04; local_B8f++) {
-                                    func_0069A290(*(u8 *)((char *)local_468f + local_A0g->f00 - 1), local_390d * local_A0g->f2C, (int)local_468f + local_A0g->f00);
-                                    *(int *)&local_468f += local_464f * local_A0g->f2C;
+                        FreeMemory((int)newTexture->pixels, "C:\\lib\\src\\polygon\\tim.cpp", 0x3f1);
+                        if (surfacePtr->bytesPerPixel == 1) {
+                            if (timPicture->makeFlags & 2 && addedColumnsCur > 0) {
+                                thisToRow = ownBiggerPixels;
+                                for (rowIndex = 0; rowIndex < surfacePtr->unknownOrHeight; rowIndex++) {
+                                    FillBytes(*(u8 *)((char *)thisToRow + surfacePtr->versionOrWidth - 1), addedColumnsCur * surfacePtr->bytesPerPixel, thisToRow + surfacePtr->versionOrWidth);
+                                    *(&thisToRow) += paddedWidth * surfacePtr->bytesPerPixel;
                                 }
                             }
-                            if (arg4->f30 & 4) {
-                                local_468f = (S_00428FFC_mC *)((int)local_470f + local_A0g->f04 * local_464f * local_A0g->f2C);
-                                for (local_B8f = local_A0g->f04; local_B8f < local_398c; local_B8f++) {
-                                    func_0069A39A(local_A0g->f00 * local_A0g->f2C, (int)local_468f, (int)local_470f + (local_A0g->f04 - 1) * local_464f * local_A0g->f2C);
-                                    *(int *)&local_468f += local_464f * local_A0g->f2C;
+                            if (timPicture->makeFlags & 4) {
+                                thisToRow = ownBiggerPixels + surfacePtr->unknownOrHeight * paddedWidth * surfacePtr->bytesPerPixel;
+                                for (rowIndex = surfacePtr->unknownOrHeight; rowIndex < onePaddedHeight; rowIndex++) {
+                                    CopyBytes(surfacePtr->versionOrWidth * surfacePtr->bytesPerPixel, thisToRow, ownBiggerPixels + (surfacePtr->unknownOrHeight - 1) * paddedWidth * surfacePtr->bytesPerPixel);
+                                    *(&thisToRow) += paddedWidth * surfacePtr->bytesPerPixel;
                                 }
                             }
                         }
-                        local_A0g->f00 = local_464f;
-                        local_A0g->f04 = local_398c;
-                        local_BCl->fD4 = local_470f;
-                        local_D0h = 0;
+                        surfacePtr->versionOrWidth = paddedWidth;
+                        surfacePtr->unknownOrHeight = onePaddedHeight;
+                        newTexture->pixels = (u8 *)ownBiggerPixels;
+                        ownHasFailed = 0;
                     }
                 }
-                if (local_98j) {
-                    local_BCl->f1C = 6e-45f;
+                if (hasSeeThroughUsed) {
+                    *(int *)&newTexture->paletteSize = 4;
                 }
-                *(int *)((char *)local_BCl + 8) = local_C4i;
-                *(int *)((char *)local_BCl + 12) = local_98j;
-                *(int *)((char *)local_BCl + 16) = (int)arg4->f2C;
+                *(int *)((char *)newTexture + 8) = hasClearColour;
+                *(int *)((char *)newTexture + 12) = hasSeeThroughUsed;
+                *(int *)((char *)newTexture + 16) = (int)timPicture->texturePage;
                 if (0) {
-                    if ((int)local_BCl->f30 > 0) {
-                        local_BCl->fBC = (S_00428FFC_mC *)1;
-                        local_BCl->fC0 = (S_005F42BB_m4 *)func_0065FA29((int)local_BCl->f30, 1, "C:\\lib\\src\\polygon\\tim.cpp", 0x433);
-                        for (local_474e = 0; local_474e < (int)local_BCl->f30; local_474e++) {
-                            if (local_474e & 1) {
-                                *(u8 *)((char *)local_BCl->fC0 + local_474e) = 1;
+                    if (newTexture->paletteCount > 0) {
+                        newTexture->hasPaletteFlags = 1;
+                        newTexture->paletteFlags = (int)AllocateClearedMemory(newTexture->paletteCount, 1, "C:\\lib\\src\\polygon\\tim.cpp", 0x433);
+                        for (flagIndexUsed = 0; flagIndexUsed < newTexture->paletteCount; flagIndexUsed++) {
+                            if (flagIndexUsed & 1) {
+                                *(u8 *)((char *)newTexture->paletteFlags + flagIndexUsed) = 1;
                             }
                         }
                     }
                 }
             }
-            func_0065F610((int)local_E4j, "C:\\lib\\src\\polygon\\tim.cpp", 0x443);
+            FreeMemory((int)newIndicesUsed, "C:\\lib\\src\\polygon\\tim.cpp", 0x443);
         }
     }
-    if (local_D0h) {
-        func_00687398(local_BCl);
-        local_BCl = 0;
+    if (ownHasFailed) {
+        ReleaseTextureImage((int)newTexture);
+        newTexture = 0;
     }
-    return local_BCl;
+    return newTexture;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* WHAT IT DOES: Makes a texture from a whole TIM image.
- * HOW: A test that would take only a part of an image wider than 256 pixels is switched off,
- * so the whole image is always taken.
+ * HOW: A test that would take only a part of an image wider than 256 pixels is switched off, so
+ *      the whole image is always taken.
  * Entry: the TIM image, its name for messages.
  * Exit: returns the texture, or 0. */
-/* @implements 0x00697580 ff7 func_00697580 */
-S_00428FFC_mC *func_00697580(S_00695D52_18 *arg0, S_00428FFC_mC *arg1)
+/* @implements 0x00697580 ff7 MakeWholeTimTexture */
+TextureImage *MakeWholeTimTexture(TimPicture *tim, int imageName)
 {
-    S_00428FFC_mC *local_4i;
+    int texture;
 
     if (0) {
-        if ((arg0->f00->f04 & 8 && (!(arg0->f00->f04 & 7) && arg0->f0C->f08 * 4 > 256)) || ((arg0->f00->f04 & 7) == 1 && arg0->f0C->f08 * 2 > 256)) {
-            local_4i = func_00695D52(256, 0, 64, 64, arg0, arg1);
-            return local_4i;
+        if ((tim->header->formatFlags & 8 && (!(tim->header->formatFlags & 7) && tim->pixelBlock->frameWidth * 4 > 256)) || ((tim->header->formatFlags & 7) == 1 && tim->pixelBlock->frameWidth * 2 > 256)) {
+            texture = (int)MakeTextureFromTim(256, 0, 64, 64, tim, (MemoryBlock *)imageName);
+            return (TextureImage *)texture;
         }
     }
-    local_4i = func_00695D52(0, 0, 0, 0, arg0, arg1);
-    return local_4i;
+    texture = (int)MakeTextureFromTim(0, 0, 0, 0, tim, (MemoryBlock *)imageName);
+    return (TextureImage *)texture;
 }
 
-/* @draft 0x00697624 ff7 func_00697624 */
-void func_00697624(int arg0, S_00697624_C *arg1)
+/* WHAT IT DOES: Frees a set of textures that one image was cut into.
+ * HOW: Frees the table and the record, and gives the textures back if asked.
+ * Entry: 1 to give the textures back too, the set or 0.
+ * Exit: nothing. */
+/* @implements 0x00697624 ff7 FreeTextureTiles */
+void FreeTextureTiles(int freesTextures, FreedTextureTiles *tiles)
 {
-    int local_4i;
+    int i;
 
-    if (arg1) {
-        if (arg1->f04) {
-            if (arg0) {
-                for (local_4i = 0; local_4i < arg1->f00; local_4i++) {
-                    func_00687398((S_00428FFC_mC *)arg1->f04[local_4i]);
+    if (tiles) {
+        if (tiles->textures) {
+            if (freesTextures) {
+                for (i = 0; i < tiles->textureCount; i++) {
+                    ReleaseTextureImage(tiles->textures[i]);
                 }
             }
-            func_0065F610((int)arg1->f04, "C:\\lib\\src\\polygon\\tim.cpp", 0x477);
+            FreeMemory((int)tiles->textures, "C:\\lib\\src\\polygon\\tim.cpp", 0x477);
         }
-        func_0065F610((int)arg1, "C:\\lib\\src\\polygon\\tim.cpp", 0x47a);
+        FreeMemory((int)tiles, "C:\\lib\\src\\polygon\\tim.cpp", 0x47a);
     }
 }
 
-/* @draft 0x006976A3 ff7 func_006976A3 */
-S_006976A3_m4 *func_006976A3(int arg0)
+/* WHAT IT DOES: Makes an empty set for a number of textures.
+ * HOW: Allocates the record and a cleared table. The table is not checked.
+ * Entry: number of textures.
+ * Exit: returns the set, or 0 if the number is not above 0 or there is no memory. */
+/* @implements 0x006976A3 ff7 CreateTextureTiles */
+TextureTiles *CreateTextureTiles(int tileCount)
 {
-    S_006976A3_m4 *local_4i;
+    TextureTiles *tiles;
 
-    local_4i = 0;
-    if (arg0 > 0) {
-        local_4i = (S_006976A3_m4 *)func_0065FA29(1, 8, "C:\\lib\\src\\polygon\\tim.cpp", 0x485);
-        if (local_4i) {
-            local_4i->f00 = arg0;
-            local_4i->f04 = func_0065FA29(arg0, 4, "C:\\lib\\src\\polygon\\tim.cpp", 0x489);
+    tiles = 0;
+    if (tileCount > 0) {
+        tiles = (TextureTiles *)AllocateClearedMemory(1, 8, "C:\\lib\\src\\polygon\\tim.cpp", 0x485);
+        if (tiles) {
+            tiles->textureCount = tileCount;
+            tiles->textures = AllocateClearedMemory(tileCount, 4, "C:\\lib\\src\\polygon\\tim.cpp", 0x489);
         }
     }
-    return local_4i;
+    return tiles;
 }
 
-/* @draft 0x00697700 ff7 func_00697700 */
-S_006976A3_m4 *func_00697700(int arg0, int arg1, S_00695D52_18 *arg2, S_00428FFC_mC *arg3)
+/* WHAT IT DOES: Cuts a TIM image into tiles of one size and makes a texture of each.
+ * HOW: Counts the tiles that cover the image, then makes them row by row. A tile that fails is
+ *      left out and the next one takes its place. The count in the set is not lowered then.
+ * Entry: width and height of a tile, the TIM image, its name for messages.
+ * Exit: returns the set of textures, or 0. */
+/* @implements 0x00697700 ff7 CutTimIntoTextures */
+TextureTiles *CutTimIntoTextures(int tileWidth, int tileHeight, TimPicture *tim, int imageName)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    S_00695D52_mC0 *local_18e;
-    S_00428FFC_mC *local_14b;
-    S_006976A3_m4 *local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int theTileIndex;
+    int imageHeight;
+    int count;
+    TimPicturePixels *thisPixelBlock;
+    int oneTexture;
+    TextureTiles *tileSet;
+    int curTop;
+    int thisLeft;
+    int fullWidth;
 
-    local_18e = arg2->f0C;
-    local_4i = func_00695C80(arg2->f00->f04 & 7, local_18e->f08);
-    local_20i = local_18e->f0A;
-    local_1Cj = 0;
-    for (local_Ci = 0; local_Ci < local_20i + arg1 + (-1); local_Ci += arg1) {
-        for (local_8h = 0; local_8h < local_4i + arg0 + (-1); local_8h += arg0) {
-            local_1Cj++;
+    thisPixelBlock = tim->pixelBlock;
+    fullWidth = GetTimPixelWidth(tim->header->formatFlags & 7, thisPixelBlock->frameWidth);
+    imageHeight = thisPixelBlock->frameHeight;
+    count = 0;
+    for (curTop = 0; curTop < imageHeight + tileHeight + (-1); curTop += tileHeight) {
+        for (thisLeft = 0; thisLeft < fullWidth + tileWidth + (-1); thisLeft += tileWidth) {
+            count++;
         }
     }
-    local_10 = func_006976A3(local_1Cj);
-    if (local_10) {
-        local_24k = 0;
-        for (local_Ci = 0; local_Ci < local_20i + arg1 + (-1); local_Ci += arg1) {
-            for (local_8h = 0; local_8h < local_4i + arg0 + (-1); local_8h += arg0) {
-                local_14b = func_00695D52(local_8h, local_Ci, arg0, arg1, arg2, arg3);
-                if (local_14b) {
-                    *(int *)((char *)local_10->f04 + local_24k * 4) = (int)local_14b;
-                    local_24k++;
+    tileSet = CreateTextureTiles(count);
+    if (tileSet) {
+        theTileIndex = 0;
+        for (curTop = 0; curTop < imageHeight + tileHeight + (-1); curTop += tileHeight) {
+            for (thisLeft = 0; thisLeft < fullWidth + tileWidth + (-1); thisLeft += tileWidth) {
+                oneTexture = (int)MakeTextureFromTim(thisLeft, curTop, tileWidth, tileHeight, tim, (MemoryBlock *)imageName);
+                if (oneTexture) {
+                    *(int *)((char *)tileSet->textures + theTileIndex * 4) = oneTexture;
+                    theTileIndex++;
                 }
             }
         }
     }
-    return local_10;
+    return tileSet;
 }
 
-/* @draft 0x0069783C ff7 func_0069783C */
-int func_0069783C(int arg0, int arg1, int arg2, int arg3, int arg4, S_0069783C_1C *arg5, S_00428FFC_mC *arg6)
+/* WHAT IT DOES: Writes a TIM image, or one part of it, to a file.
+ * HOW: Writes the head and the palette block as they are. The length and frame of the pixel
+ *      block are worked out for the part by the bits of a pixel, the place in video memory
+ *      stays the same, and the rows are written one by one.
+ * Entry: 1 to write only a part; left, top, width and height of the part; the image; the path.
+ * Exit: returns 1 if all was written, else 0. */
+/* @implements 0x0069783C ff7 SaveTimImage */
+int SaveTimImage(int savesPart, int left, int top, int width, int height, SavedTimImage *tim, void *path)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28f;
-    int local_24d;
-    s16 local_20e[2];
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    S_00428FFC_mC *local_8h;
-    int local_4i;
+    int rowHeld;
+    int rowPixelsKept;
+    int leftWordsWord;
+    int rowBytes;
+    int blockPlace;
+    s16 myFrameSize[2];
+    int pixelBytes;
+    int fullRowWordsNow;
+    int rowWords;
+    int blockLength;
+    int paletteBytes;
+    WrittenGameFile *fileAt;
+    int failed;
 
-    local_4i = 1;
-    if (arg5) {
-        local_8h = func_0067DB47(3, arg6);
-        if (local_8h) {
-            if (func_0067DC95(8, (int)arg5->f00, (S_0067DC95_10 *)local_8h)) {
-                if (arg5->f00->f04 & 8) {
-                    if (arg5->f08 && (func_0067DC95(4, (int)arg5->f08, (S_0067DC95_10 *)local_8h) && func_0067DC95(8, (int)arg5->f08 + 4, (S_0067DC95_10 *)local_8h))) {
-                        local_Cj = arg5->f08->f00 - 12;
-                        if (local_Cj > 0 && func_0067DC95(local_Cj, arg5->f08->f0C, (S_0067DC95_10 *)local_8h)) {
-                            local_4i = 0;
+    failed = 1;
+    if (tim) {
+        fileAt = (WrittenGameFile *)OpenGameFile(3, path);
+        if (fileAt) {
+            if (WriteGameFile(8, (int)tim->header, fileAt)) {
+                if (tim->header->formatFlags & 8) {
+                    if (tim->paletteBlock && (WriteGameFile(4, (int)tim->paletteBlock, fileAt) && WriteGameFile(8, (int)tim->paletteBlock + 4, fileAt))) {
+                        paletteBytes = tim->paletteBlock->blockLength - 12;
+                        if (paletteBytes > 0 && WriteGameFile(paletteBytes, tim->paletteBlock->colours, fileAt)) {
+                            failed = 0;
                         }
                     }
                 } else {
-                    local_4i = 0;
+                    failed = 0;
                 }
-                if (!local_4i && (local_4i = 1, arg5->f0C)) {
-                    *(Block8 *)&local_24d = *(Block8 *)((char *)arg5->f0C + 4);
-                    local_18c = local_20e[0];
-                    if (arg0) {
-                        arg3 = arg3;
-                        arg4 = arg4;
+                if (!failed && (failed = 1, tim->pixelBlock)) {
+                    *(Block8 *)&blockPlace = *(Block8 *)((char *)tim->pixelBlock + 4);
+                    fullRowWordsNow = myFrameSize[0];
+                    if (savesPart) {
+                        width = width;
+                        height = height;
                     } else {
-                        arg1 = 0;
-                        arg2 = 0;
-                        arg3 = arg5->f14;
-                        arg4 = arg5->f18;
+                        left = 0;
+                        top = 0;
+                        width = tim->imageWidth;
+                        height = tim->imageHeight;
                     }
-                    switch (arg5->f00->f04 & 7) {
+                    switch (tim->header->formatFlags & 7) {
                     case 0:
-                        local_20e[0] = arg3 / 4;
-                        local_20e[1] = arg4;
-                        local_1Ce = local_20e[0] * local_20e[1] * 2;
-                        local_2Cl = arg1 / 4;
+                        myFrameSize[0] = width / 4;
+                        myFrameSize[1] = height;
+                        pixelBytes = myFrameSize[0] * myFrameSize[1] * 2;
+                        leftWordsWord = left / 4;
                         break;
                     case 1:
-                        local_20e[0] = arg3 / 2;
-                        local_20e[1] = arg4;
-                        local_1Ce = local_20e[0] * local_20e[1] * 2;
-                        local_2Cl = arg1 / 2;
+                        myFrameSize[0] = width / 2;
+                        myFrameSize[1] = height;
+                        pixelBytes = myFrameSize[0] * myFrameSize[1] * 2;
+                        leftWordsWord = left / 2;
                         break;
                     case 2:
-                        local_20e[0] = arg3;
-                        local_20e[1] = arg4;
-                        local_1Ce = local_20e[0] * local_20e[1] * 2;
-                        local_2Cl = arg1;
+                        myFrameSize[0] = width;
+                        myFrameSize[1] = height;
+                        pixelBytes = myFrameSize[0] * myFrameSize[1] * 2;
+                        leftWordsWord = left;
                         break;
                     case 3:
-                        local_20e[0] = arg3 * 3 / 2;
-                        local_20e[1] = arg4;
-                        local_1Ce = local_20e[0] * local_20e[1] * 2;
-                        local_2Cl = arg1 * 3 / 2;
+                        myFrameSize[0] = width * 3 / 2;
+                        myFrameSize[1] = height;
+                        pixelBytes = myFrameSize[0] * myFrameSize[1] * 2;
+                        leftWordsWord = left * 3 / 2;
                     }
-                    local_14a = local_20e[0];
-                    local_28f = local_14a * 2;
-                    local_10n = local_1Ce + 12;
-                    if (func_0067DC95(4, (int)&local_10n, (S_0067DC95_10 *)local_8h) && (func_0067DC95(8, (int)&local_24d, (S_0067DC95_10 *)local_8h) && arg5->f0C->f0C)) {
-                        local_4i = 0;
-                        local_30 = arg5->f0C->f0C;
-                        local_30 += arg2 * local_18c * 2;
-                        local_30 += local_2Cl * 2;
-                        for (local_34k = 0; local_34k < arg4; local_34k++) {
-                            if (func_0067DC95(local_28f, local_30, (S_0067DC95_10 *)local_8h)) {
+                    rowWords = myFrameSize[0];
+                    rowBytes = rowWords * 2;
+                    blockLength = pixelBytes + 12;
+                    if (WriteGameFile(4, (int)&blockLength, fileAt) && (WriteGameFile(8, (int)&blockPlace, fileAt) && tim->pixelBlock->pixels)) {
+                        failed = 0;
+                        rowPixelsKept = tim->pixelBlock->pixels;
+                        rowPixelsKept += top * fullRowWordsNow * 2;
+                        rowPixelsKept += leftWordsWord * 2;
+                        for (rowHeld = 0; rowHeld < height; rowHeld++) {
+                            if (WriteGameFile(rowBytes, rowPixelsKept, fileAt)) {
                             } else {
-                                local_4i = 1;
+                                failed = 1;
                                 break;
                             }
-                            local_30 += local_18c * 2;
+                            rowPixelsKept += fullRowWordsNow * 2;
                         }
                     }
                 }
             }
-            func_0067D601(local_8h);
+            CloseGameFile(fileAt);
         }
     }
-    return !local_4i;
+    return !failed;
 }

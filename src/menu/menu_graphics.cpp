@@ -1,379 +1,429 @@
 #include "game.h"
 
-/* @draft 0x006B7120 ff7 func_006B7120 */
-void func_006B7120(void)
+/* WHAT IT DOES: Loads the menu's pictures and creates the lists for its plain shapes.
+ * HOW: Loads the set of pictures for the game. Then three lists for shaded shapes and four for
+ *      boxes in one colour, each with its own way of mixing with what is behind. The lists for
+ *      the blended boxes and the black cover have the bit 0x4000 set in their last option.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006B7120 ff7 InitMenuGraphics */
+void InitMenuGraphics(void)
 {
-    int local_78e[28];
-    int local_8;
-    S_0040AA70_m8 *local_4i;
+    int loadOptions[28];
+    int lastOption;
+    GraphicsState *graphicsState;
 
-    func_006B7628(0);
-    local_4i = func_00675C8B();
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_78e);
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_78e);
-    D_00DB25D8 = func_00670A6F(1, 10, (S_00673C7E_8 *)(int)local_78e, 0, local_4i->f910);
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_78e);
-    D_00DB25DC = func_00670A6F(1, 10, (S_00673C7E_8 *)(int)local_78e, 0, local_4i->f910);
-    func_00673D06(1, (S_00673C7E_8 *)(int)local_78e);
-    D_00DB25E0 = func_00670A6F(1, 10, (S_00673C7E_8 *)(int)local_78e, 0, local_4i->f910);
-    func_00673D06(1, (S_00673C7E_8 *)(int)local_78e);
-    D_00DB25E4 = func_00670A6F(1, 8, (S_00673C7E_8 *)(int)local_78e, 0, local_4i->f910);
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_78e);
-    local_8 |= 0x4000;
-    D_00DB25E8 = func_00670A6F(1, 8, (S_00673C7E_8 *)(int)local_78e, 0, local_4i->f910);
-    local_8 &= ~0x4000;
-    func_00673D06(1, (S_00673C7E_8 *)(int)local_78e);
-    D_00DB25EC = func_00670A6F(1, 8, (S_00673C7E_8 *)(int)local_78e, 0, local_4i->f910);
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_78e);
-    local_8 |= 0x4000;
-    D_00DB25F0 = func_00670A6F(0, 8, (S_00673C7E_8 *)(int)local_78e, 0, local_4i->f910);
+    LoadMenuTextures(0);
+    graphicsState = GetGraphicsState();
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)loadOptions);
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)loadOptions);
+    opaqueShapes = CreateSprite(1, 10, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphicsState->spriteKit);
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)loadOptions);
+    blendedShapes = CreateSprite(1, 10, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphicsState->spriteKit);
+    InitBlendLoadOptions(1, (GraphicsLoadOptions *)loadOptions);
+    glowShapes = CreateSprite(1, 10, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphicsState->spriteKit);
+    InitBlendLoadOptions(1, (GraphicsLoadOptions *)loadOptions);
+    plainBoxes = (int)CreateSprite(1, 8, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphicsState->spriteKit);
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)loadOptions);
+    lastOption |= 0x4000;
+    blendedBoxes = CreateSprite(1, 8, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphicsState->spriteKit);
+    lastOption &= ~0x4000;
+    InitBlendLoadOptions(1, (GraphicsLoadOptions *)loadOptions);
+    glowBoxes = CreateSprite(1, 8, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphicsState->spriteKit);
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)loadOptions);
+    lastOption |= 0x4000;
+    fadeBoxes = CreateSprite(0, 8, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphicsState->spriteKit);
 }
 
-/* @draft 0x006B72AE ff7 func_006B72AE */
-void func_006B72AE(void)
+/* WHAT IT DOES: Frees every picture and list of the menu without clearing the pointers.
+ * HOW: Goes over the pictures of the screen size in use, the portraits and the plain lists.
+ *      Nothing calls it; the routine after it does the same and clears the pointers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006B72AE ff7 FreeMenuLists */
+void FreeMenuLists(void)
 {
-    int local_4i;
+    int portrait;
 
-    if (func_00404D80() == 2) {
-        func_00670996(D_00DB25F4);
-        func_00670996(D_00DB25F8);
-        func_00670996(D_00DB25B0);
-        func_00670996(D_00DB25B4);
-        func_00670996(D_00DB25B8);
-        func_00670996(D_00DB25BC);
-        func_00670996(D_00DB25C4);
-        func_00670996(D_00DB25C8);
-        func_00670996(D_00DB25CC);
-        func_00670996(D_00DB25D0);
-        func_00670996(D_00DB25D4);
+    if (ReadScreenSizeMode() == 2) {
+        FreeSprite((DrawingList *)fontTextureA);
+        FreeSprite((DrawingList *)fontTextureB);
+        FreeSprite((DrawingList *)windowTextureA);
+        FreeSprite(windowTextureB);
+        FreeSprite((DrawingList *)windowTextureC);
+        FreeSprite(windowTextureD);
+        FreeSprite(windowTextureAHalf);
+        FreeSprite((DrawingList *)windowTextureAGlow);
+        FreeSprite((DrawingList *)windowTextureBGlow);
+        FreeSprite((DrawingList *)windowTextureCGlow);
+        FreeSprite((DrawingList *)windowTextureDGlow);
     } else {
-        func_00670996(D_00DB2630);
-        func_00670996(D_00DB2634);
-        func_00670996(D_00DB2638);
-        func_00670996(D_00DB263C);
+        FreeSprite(fontTextureLow);
+        FreeSprite(windowTextureLow);
+        FreeSprite(windowTextureLowHalf);
+        FreeSprite((DrawingList *)windowTextureLowGlow);
     }
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        func_00670996((S_00428FFC_mC *)D_00DB25FC[local_4i]);
+    for (portrait = 0; portrait < 3; portrait++) {
+        FreeSprite((DrawingList *)partyPortraits[portrait]);
     }
-    for (local_4i = 0; local_4i < 9; local_4i++) {
-        func_00670996((S_00428FFC_mC *)D_00DB2608[local_4i]);
+    for (portrait = 0; portrait < 9; portrait++) {
+        FreeSprite((DrawingList *)characterPortraits[portrait]);
     }
-    func_00670996(D_00DB25C0);
-    func_00670996(D_00DB25D8);
-    func_00670996(D_00DB25DC);
-    func_00670996(D_00DB25E0);
-    func_00670996(D_00DB25E4);
-    func_00670996(D_00DB25E8);
-    func_00670996(D_00DB25EC);
-    func_00670996(D_00DB25F0);
+    FreeSprite(windowFrameTexture);
+    FreeSprite(opaqueShapes);
+    FreeSprite(blendedShapes);
+    FreeSprite(glowShapes);
+    FreeSprite((DrawingList *)plainBoxes);
+    FreeSprite(blendedBoxes);
+    FreeSprite(glowBoxes);
+    FreeSprite(fadeBoxes);
 }
 
-/* @draft 0x006B7471 ff7 func_006B7471 */
-void func_006B7471(void)
+/* WHAT IT DOES: Frees every picture and list of the menu.
+ * HOW: Goes over the pictures of the screen size in use, the plain lists and the portraits that
+ *      are loaded, and clears the pointers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006B7471 ff7 FreeMenuGraphics */
+void FreeMenuGraphics(void)
 {
-    int local_4i;
+    int portrait;
 
-    if (func_00404D80() == 2) {
-        func_00670A45((int *)&D_00DB25F4);
-        func_00670A45((int *)&D_00DB25F8);
-        func_00670A45((int *)&D_00DB25B0);
-        func_00670A45((int *)&D_00DB25B4);
-        func_00670A45((int *)&D_00DB25B8);
-        func_00670A45((int *)&D_00DB25BC);
-        func_00670A45((int *)&D_00DB25C4);
-        func_00670A45((int *)&D_00DB25C8);
-        func_00670A45((int *)&D_00DB25CC);
-        func_00670A45((int *)&D_00DB25D0);
-        func_00670A45((int *)&D_00DB25D4);
+    if (ReadScreenSizeMode() == 2) {
+        FreeSpriteAt(&fontTextureA);
+        FreeSpriteAt(&fontTextureB);
+        FreeSpriteAt(&windowTextureA);
+        FreeSpriteAt((int *)&windowTextureB);
+        FreeSpriteAt(&windowTextureC);
+        FreeSpriteAt((int *)&windowTextureD);
+        FreeSpriteAt((int *)&windowTextureAHalf);
+        FreeSpriteAt(&windowTextureAGlow);
+        FreeSpriteAt(&windowTextureBGlow);
+        FreeSpriteAt(&windowTextureCGlow);
+        FreeSpriteAt(&windowTextureDGlow);
     } else {
-        func_00670A45((int *)&D_00DB2630);
-        func_00670A45((int *)&D_00DB2634);
-        func_00670A45((int *)&D_00DB2638);
-        func_00670A45((int *)&D_00DB263C);
+        FreeSpriteAt((int *)&fontTextureLow);
+        FreeSpriteAt((int *)&windowTextureLow);
+        FreeSpriteAt((int *)&windowTextureLowHalf);
+        FreeSpriteAt(&windowTextureLowGlow);
     }
-    func_00670A45((int *)&D_00DB25C0);
-    func_00670A45((int *)&D_00DB25D8);
-    func_00670A45((int *)&D_00DB25DC);
-    func_00670A45((int *)&D_00DB25E0);
-    func_00670A45((int *)&D_00DB25E4);
-    func_00670A45((int *)&D_00DB25E8);
-    func_00670A45((int *)&D_00DB25EC);
-    func_00670A45((int *)&D_00DB25F0);
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (D_00DB25FC[local_4i]) {
-            func_00670A45((int *)((int)&D_00DB25FC[0] + local_4i * 4));
+    FreeSpriteAt((int *)&windowFrameTexture);
+    FreeSpriteAt((int *)&opaqueShapes);
+    FreeSpriteAt((int *)&blendedShapes);
+    FreeSpriteAt((int *)&glowShapes);
+    FreeSpriteAt(&plainBoxes);
+    FreeSpriteAt((int *)&blendedBoxes);
+    FreeSpriteAt((int *)&glowBoxes);
+    FreeSpriteAt((int *)&fadeBoxes);
+    for (portrait = 0; portrait < 3; portrait++) {
+        if (partyPortraits[portrait]) {
+            FreeSpriteAt((int *)((int)&partyPortraits[0] + portrait * 4));
         }
     }
-    for (local_4i = 0; local_4i < 9; local_4i++) {
-        if (D_00DB2608[local_4i]) {
-            func_00670A45((int *)((int)&D_00DB2608[0] + local_4i * 4));
+    for (portrait = 0; portrait < 9; portrait++) {
+        if (characterPortraits[portrait]) {
+            FreeSpriteAt((int *)((int)&characterPortraits[0] + portrait * 4));
         }
     }
 }
 
-/* @draft 0x006B7628 ff7 func_006B7628 */
-void func_006B7628(int arg0)
+/* WHAT IT DOES: Loads the font and window pictures again, in the set for the menu or the set
+ *      for the game.
+ * HOW: Frees the pictures first. For 640 by 480 the font is in two files and the windows in
+ *      four, else each in one. A window picture is loaded several times, once for each way of
+ *      mixing with what is behind. The frame of the windows comes from the third picture with
+ *      another option set. The files are in an archive, and the conversion of source files is
+ *      off meanwhile.
+ * Entry: 1 for the set of the menu, 0 for that of the game.
+ * Exit: nothing. */
+/* @implements 0x006B7628 ff7 LoadMenuTextures */
+void LoadMenuTextures(int forMenu)
 {
-    int local_84i;
-    int local_80g[9];
-    int local_5Ck;
-    int unused_58a[7];
-    int local_3Cg;
-    int local_38d;
-    int local_34b;
-    int local_30c;
-    int unused_2Cn[7];
-    int local_10n;
-    int local_Cj;
-    S_0040AA70_m8 *local_8h;
-    int local_4i;
+    int fileNameUsed;
+    int oneLoadOptions[9];
+    int thePath;
+    int ownUnused[7];
+    int oneInArchive;
+    int archiveNumber;
+    int fileRoutine;
+    int modelBits;
+    int unused[7];
+    int lastOptionKept;
+    int sizeMode;
+    GraphicsState *graphicsState;
+    int oldConversion;
 
-    local_Cj = func_00404D80();
-    local_8h = func_00675C8B();
-    if (local_Cj == 2) {
-        func_00670A45((int *)&D_00DB25F4);
-        func_00670A45((int *)&D_00DB25F8);
-        func_00670A45((int *)&D_00DB25B0);
-        func_00670A45((int *)&D_00DB25B4);
-        func_00670A45((int *)&D_00DB25B8);
-        func_00670A45((int *)&D_00DB25BC);
-        func_00670A45((int *)&D_00DB25C4);
-        func_00670A45((int *)&D_00DB25C8);
-        func_00670A45((int *)&D_00DB25CC);
-        func_00670A45((int *)&D_00DB25D0);
-        func_00670A45((int *)&D_00DB25D4);
+    sizeMode = ReadScreenSizeMode();
+    graphicsState = GetGraphicsState();
+    if (sizeMode == 2) {
+        FreeSpriteAt(&fontTextureA);
+        FreeSpriteAt(&fontTextureB);
+        FreeSpriteAt(&windowTextureA);
+        FreeSpriteAt((int *)&windowTextureB);
+        FreeSpriteAt(&windowTextureC);
+        FreeSpriteAt((int *)&windowTextureD);
+        FreeSpriteAt((int *)&windowTextureAHalf);
+        FreeSpriteAt(&windowTextureAGlow);
+        FreeSpriteAt(&windowTextureBGlow);
+        FreeSpriteAt(&windowTextureCGlow);
+        FreeSpriteAt(&windowTextureDGlow);
     } else {
-        func_00670A45((int *)&D_00DB2630);
-        func_00670A45((int *)&D_00DB2634);
-        func_00670A45((int *)&D_00DB2638);
-        func_00670A45((int *)&D_00DB263C);
+        FreeSpriteAt((int *)&fontTextureLow);
+        FreeSpriteAt((int *)&windowTextureLow);
+        FreeSpriteAt((int *)&windowTextureLowHalf);
+        FreeSpriteAt(&windowTextureLowGlow);
     }
-    func_00670A45((int *)&D_00DB25C0);
-    local_4i = func_00673C50();
-    func_00673C5A(0);
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_80g);
-    local_3Cg = 1;
-    local_38d = 4;
-    local_34b = 0;
-    local_5Ck = (int)D_00DB265C;
-    local_80g[0] |= 0x10;
-    local_30c |= 1;
-    local_10n |= 0x20;
-    if (local_Cj == 2) {
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_80g);
-        local_84i = (int)(arg0 ? "usfont_a_h.tim" : "usfont_a_l.tim");
-        D_00DB25F4 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_80g);
-        local_84i = (int)(arg0 ? "usfont_b_h.tim" : "usfont_b_l.tim");
-        D_00DB25F8 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        local_84i = (int)(arg0 ? "btl_win_a_h.tim" : "btl_win_a_l.tim");
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB25B0 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        func_00673D79(0, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB25C4 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        func_00673D79(1, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB25C8 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        local_84i = (int)(arg0 ? "btl_win_b_h.tim" : "btl_win_b_l.tim");
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB25B4 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        func_00673D79(1, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB25CC = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        local_84i = (int)(arg0 ? "btl_win_c_h.tim" : "btl_win_c_l.tim");
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB25B8 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        func_00673D79(1, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB25D0 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        local_10n &= ~0x20;
-        local_10n |= 0x80;
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB25C0 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        local_10n &= ~0x80;
-        local_10n |= 0x20;
-        local_84i = (int)(arg0 ? "btl_win_d_h.tim" : "btl_win_d_l.tim");
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB25BC = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        func_00673D79(1, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB25D4 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
+    FreeSpriteAt((int *)&windowFrameTexture);
+    oldConversion = GetSourceConversion();
+    SetSourceConversion(0);
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)oneLoadOptions);
+    oneInArchive = 1;
+    archiveNumber = 4;
+    fileRoutine = 0;
+    thePath = (int)menuTexturePath;
+    oneLoadOptions[0] |= 0x10;
+    modelBits |= 1;
+    lastOptionKept |= 0x20;
+    if (sizeMode == 2) {
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)oneLoadOptions);
+        fileNameUsed = (int)(forMenu ? "usfont_a_h.tim" : "usfont_a_l.tim");
+        fontTextureA = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)oneLoadOptions);
+        fileNameUsed = (int)(forMenu ? "usfont_b_h.tim" : "usfont_b_l.tim");
+        fontTextureB = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        fileNameUsed = (int)(forMenu ? "btl_win_a_h.tim" : "btl_win_a_l.tim");
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureA = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        SetLoadBlendMode(0, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureAHalf = CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        SetLoadBlendMode(1, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureAGlow = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        fileNameUsed = (int)(forMenu ? "btl_win_b_h.tim" : "btl_win_b_l.tim");
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureB = CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        SetLoadBlendMode(1, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureBGlow = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        fileNameUsed = (int)(forMenu ? "btl_win_c_h.tim" : "btl_win_c_l.tim");
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureC = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        SetLoadBlendMode(1, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureCGlow = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        lastOptionKept &= ~0x20;
+        lastOptionKept |= 0x80;
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)oneLoadOptions);
+        windowFrameTexture = CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        lastOptionKept &= ~0x80;
+        lastOptionKept |= 0x20;
+        fileNameUsed = (int)(forMenu ? "btl_win_d_h.tim" : "btl_win_d_l.tim");
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureD = CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        SetLoadBlendMode(1, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureDGlow = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
     } else {
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_80g);
-        local_84i = (int)(arg0 ? "usfont_h.tim" : "usfont_l.tim");
-        D_00DB2630 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        local_84i = (int)(arg0 ? "btl_win_h.tim" : "btl_win_l.tim");
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB2634 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        func_00673D79(0, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB2638 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        func_00673D79(1, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB263C = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
-        local_10n &= ~0x20;
-        local_10n |= 0x80;
-        func_00673D79(4, (S_00673C7E_8 *)(int)local_80g);
-        D_00DB25C0 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_80g, (char *)local_84i, local_8h->f910);
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)oneLoadOptions);
+        fileNameUsed = (int)(forMenu ? "usfont_h.tim" : "usfont_l.tim");
+        fontTextureLow = CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        fileNameUsed = (int)(forMenu ? "btl_win_h.tim" : "btl_win_l.tim");
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureLow = CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        SetLoadBlendMode(0, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureLowHalf = CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        SetLoadBlendMode(1, (GraphicsLoadOptions *)oneLoadOptions);
+        windowTextureLowGlow = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
+        lastOptionKept &= ~0x20;
+        lastOptionKept |= 0x80;
+        SetLoadBlendMode(4, (GraphicsLoadOptions *)oneLoadOptions);
+        windowFrameTexture = CreateSprite(1, 12, (GraphicsLoadOptions *)oneLoadOptions, (char *)fileNameUsed, (SoftwareRenderer *)graphicsState->spriteKit);
     }
-    func_00673C5A(local_4i);
+    SetSourceConversion(oldConversion);
 }
 
-/* @draft 0x006B7C7A ff7 func_006B7C7A */
-void func_006B7C7A(int arg0, int arg1)
+/* WHAT IT DOES: Loads the portrait of a character for one place of the party.
+ * HOW: Frees the one that is there. The file depends on the screen size. The files are in an
+ *      archive, and the conversion of source files is off meanwhile.
+ * Entry: character, party place.
+ * Exit: nothing. */
+/* @implements 0x006B7C7A ff7 LoadPartyPortrait */
+void LoadPartyPortrait(int character, int member)
 {
-    int local_7Cm[9];
-    int local_58h;
-    int unused_54p[7];
-    int local_38d;
-    int local_34b;
-    int local_30p;
-    int unused_2Cm[9];
-    S_0040AA70_m8 *local_8h;
-    int local_4i;
+    int optionsUsed[9];
+    int folder;
+    int unused[7];
+    int inArchive;
+    int curArchiveNumber;
+    int nameRoutine;
+    int unusedUsed[9];
+    GraphicsState *graphicsState;
+    int oldConversion;
 
-    local_8h = func_00675C8B();
-    if (D_00DB25FC[arg1]) {
-        func_00670A45((int *)((int)&D_00DB25FC[0] + arg1 * 4));
+    graphicsState = GetGraphicsState();
+    if (partyPortraits[member]) {
+        FreeSpriteAt((int *)((int)&partyPortraits[0] + member * 4));
     }
-    local_4i = func_00673C50();
-    func_00673C5A(0);
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_7Cm);
-    local_38d = 1;
-    local_34b = 4;
-    local_30p = 0;
-    local_58h = (int)D_00DB2660;
-    func_00673D79(4, (S_00673C7E_8 *)(int)local_7Cm);
-    D_00DB25FC[arg1] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_7Cm, (char *)(func_00404D80() == 2 ? D_0090B2D8[arg0] : D_0090B308[arg0]), local_8h->f910);
-    func_00673C5A(local_4i);
+    oldConversion = GetSourceConversion();
+    SetSourceConversion(0);
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)optionsUsed);
+    inArchive = 1;
+    curArchiveNumber = 4;
+    nameRoutine = 0;
+    folder = (int)partyPortraitPath;
+    SetLoadBlendMode(4, (GraphicsLoadOptions *)optionsUsed);
+    partyPortraits[member] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)optionsUsed, ReadScreenSizeMode() == 2 ? (char *)portraitFiles[character] : (char *)portraitFilesLow[character], (SoftwareRenderer *)graphicsState->spriteKit);
+    SetSourceConversion(oldConversion);
 }
 
-/* @draft 0x006B7D53 ff7 func_006B7D53 */
-void func_006B7D53(int arg0)
+/* WHAT IT DOES: Loads the portraits of all nine characters.
+ * HOW: Mode 1 has the chocobo as the last one, for naming it. Mode 2 frees the portraits of the
+ *      party first, as the screens inside the main menu do. The conversion of source files is
+ *      switched off and stays off.
+ * Entry: the mode, 0 to 2.
+ * Exit: nothing. */
+/* @implements 0x006B7D53 ff7 LoadCharacterPortraits */
+void LoadCharacterPortraits(int portraitMode)
 {
-    int local_80j;
-    int local_7Ck[9];
-    int local_58e;
-    int unused_54o[7];
-    int local_38d;
-    int local_34c;
-    int local_30a;
-    int unused_2Cm[9];
-    int local_8h;
-    S_0040AA70_m8 *local_4i;
+    int pictureFile;
+    int thisOptions[9];
+    int pathNow;
+    int unused[7];
+    int inArchive;
+    int curArchiveNumber;
+    int nameRoutine;
+    int unusedNow[9];
+    int portrait;
+    GraphicsState *oneGraphicsState;
 
-    local_4i = func_00675C8B();
-    func_00673C5A(0);
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_7Ck);
-    local_38d = 1;
-    local_34c = 4;
-    local_30a = 0;
-    local_58e = (int)D_00DB2664;
-    func_00673D79(4, (S_00673C7E_8 *)(int)local_7Ck);
-    if (arg0 == 2) {
-        for (local_8h = 0; local_8h < 3; local_8h++) {
-            if (D_00DB25FC[local_8h]) {
-                func_00670A45((int *)((int)&D_00DB25FC[0] + local_8h * 4));
+    oneGraphicsState = GetGraphicsState();
+    SetSourceConversion(0);
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)thisOptions);
+    inArchive = 1;
+    curArchiveNumber = 4;
+    nameRoutine = 0;
+    pathNow = (int)characterPortraitPath;
+    SetLoadBlendMode(4, (GraphicsLoadOptions *)thisOptions);
+    if (portraitMode == 2) {
+        for (portrait = 0; portrait < 3; portrait++) {
+            if (partyPortraits[portrait]) {
+                FreeSpriteAt((int *)((int)&partyPortraits[0] + portrait * 4));
             }
         }
     }
-    for (local_8h = 0; local_8h < 9; local_8h++) {
-        if (D_00DB2608[local_8h]) {
-            func_00670A45((int *)((int)&D_00DB2608[0] + local_8h * 4));
+    for (portrait = 0; portrait < 9; portrait++) {
+        if (characterPortraits[portrait]) {
+            FreeSpriteAt((int *)((int)&characterPortraits[0] + portrait * 4));
         }
-        if (func_00404D80() == 2) {
-            if (arg0 == 1 && local_8h == 8) {
-                local_80j = D_0090B304;
+        if (ReadScreenSizeMode() == 2) {
+            if (portraitMode == 1 && portrait == 8) {
+                pictureFile = chocoboPortraitFile;
             } else {
-                local_80j = D_0090B2D8[local_8h];
+                pictureFile = portraitFiles[portrait];
             }
-        } else if (arg0 == 1 && local_8h == 8) {
-            local_80j = D_0090B334;
+        } else if (portraitMode == 1 && portrait == 8) {
+            pictureFile = chocoboPortraitFileLow;
         } else {
-            local_80j = D_0090B308[local_8h];
+            pictureFile = portraitFilesLow[portrait];
         }
-        D_00DB2608[local_8h] = (int)func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_7Ck, (char *)local_80j, local_4i->f910);
+        characterPortraits[portrait] = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)thisOptions, (char *)pictureFile, (SoftwareRenderer *)oneGraphicsState->spriteKit);
     }
 }
 
-/* @draft 0x006B7EA7 ff7 func_006B7EA7 */
-void func_006B7EA7(void)
+/* WHAT IT DOES: Loads the picture of the Buster Sword shown behind the start choice.
+ * HOW: Frees the one that is there. The file is in an archive, and the conversion of source
+ *      files is off meanwhile.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006B7EA7 ff7 LoadTitlePicture */
+void LoadTitlePicture(void)
 {
-    int local_80j;
-    int local_7Cj[9];
-    int local_58e;
-    int unused_54p[7];
-    int local_38d;
-    int local_34b;
-    int local_30p;
-    int local_2Cd;
-    int unused_28h[8];
-    S_0040AA70_m8 *local_8h;
-    int local_4i;
+    int pictureFile;
+    int thisOptions[9];
+    int pathNow;
+    int unused[7];
+    int inArchive;
+    int curArchiveNumber;
+    int nameRoutine;
+    int oneModelBits;
+    int unusedUsed[8];
+    GraphicsState *graphicsState;
+    int oldConversion;
 
-    local_8h = func_00675C8B();
-    local_4i = func_00673C50();
-    func_00673C5A(0);
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_7Cj);
-    local_38d = 1;
-    local_34b = 4;
-    local_30p = 0;
-    local_58e = (int)D_00DB2668;
-    local_2Cd |= 1;
-    if (D_00DB262C) {
-        func_00670A45((int *)&D_00DB262C);
+    graphicsState = GetGraphicsState();
+    oldConversion = GetSourceConversion();
+    SetSourceConversion(0);
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)thisOptions);
+    inArchive = 1;
+    curArchiveNumber = 4;
+    nameRoutine = 0;
+    pathNow = (int)titlePicturePath;
+    oneModelBits |= 1;
+    if (titlePicture) {
+        FreeSpriteAt((int *)&titlePicture);
     }
-    local_80j = (int)"buster.tim";
-    D_00DB262C = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_7Cj, (char *)local_80j, local_8h->f910);
-    func_00673C5A(local_4i);
+    pictureFile = (int)"buster.tim";
+    titlePicture = CreateSprite(1, 12, (GraphicsLoadOptions *)thisOptions, (char *)pictureFile, (SoftwareRenderer *)graphicsState->spriteKit);
+    SetSourceConversion(oldConversion);
 }
 
-/* @draft 0x006B7F4D ff7 func_006B7F4D */
-void func_006B7F4D(void)
+/* WHAT IT DOES: Sets every picture and list of the menu to nothing.
+ * HOW: Also clears place and size of the picture and notes that the graphics card can change
+ *      transparency within a shape.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006B7F4D ff7 ClearMenuGraphics */
+void ClearMenuGraphics(void)
 {
-    int local_4i;
+    int portrait;
 
-    D_00DB25B0 = 0;
-    D_00DB25B4 = 0;
-    D_00DB25B8 = 0;
-    D_00DB25BC = 0;
-    D_00DB25C4 = 0;
-    D_00DB25C8 = 0;
-    D_00DB25CC = 0;
-    D_00DB25D0 = 0;
-    D_00DB25D4 = 0;
-    D_00DB25C0 = 0;
-    D_00DB25D8 = 0;
-    D_00DB25DC = 0;
-    D_00DB25E0 = 0;
-    D_00DB25E4 = 0;
-    D_00DB25E8 = 0;
-    D_00DB25EC = 0;
-    D_00DB25F0 = 0;
-    D_00DB25F4 = 0;
-    D_00DB25F8 = 0;
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        D_00DB25FC[local_4i] = 0;
+    windowTextureA = 0;
+    windowTextureB = 0;
+    windowTextureC = 0;
+    windowTextureD = 0;
+    windowTextureAHalf = 0;
+    windowTextureAGlow = 0;
+    windowTextureBGlow = 0;
+    windowTextureCGlow = 0;
+    windowTextureDGlow = 0;
+    windowFrameTexture = 0;
+    opaqueShapes = 0;
+    blendedShapes = 0;
+    glowShapes = 0;
+    plainBoxes = 0;
+    blendedBoxes = 0;
+    glowBoxes = 0;
+    fadeBoxes = 0;
+    fontTextureA = 0;
+    fontTextureB = 0;
+    for (portrait = 0; portrait < 3; portrait++) {
+        partyPortraits[portrait] = 0;
     }
-    for (local_4i = 0; local_4i < 9; local_4i++) {
-        D_00DB2608[local_4i] = 0;
+    for (portrait = 0; portrait < 9; portrait++) {
+        characterPortraits[portrait] = 0;
     }
-    D_00DB262C = 0;
-    D_00DB2630 = 0;
-    D_00DB2634 = 0;
-    D_00DB2638 = 0;
-    D_00DB263C = 0;
-    D_00DB2640 = 0;
-    D_00DB2644 = 0;
-    D_00DB2648 = 0;
-    D_00DB264C = 0;
-    D_00DB2650 = 0;
-    D_00DB2654 = 1;
-    D_00DB2658 = 0;
+    titlePicture = 0;
+    fontTextureLow = 0;
+    windowTextureLow = 0;
+    windowTextureLowHalf = 0;
+    windowTextureLowGlow = 0;
+    unusedMenuPicture = 0;
+    menuOriginX = 0;
+    menuOriginY = 0;
+    menuWidth = 0;
+    menuHeight = 0;
+    canShadeTransparency = 1;
+    unusedMenuValue = 0;
 }
 
-/* @draft 0x006B80DB ff7 func_006B80DB */
-void func_006B80DB(void)
+/* WHAT IT DOES: Frees the portraits of all nine characters.
+ * HOW: Only those that are loaded.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006B80DB ff7 FreeCharacterPortraits */
+void FreeCharacterPortraits(void)
 {
-    int local_4i;
+    int portrait;
 
-    for (local_4i = 0; local_4i < 9; local_4i++) {
-        if (D_00DB2608[local_4i]) {
-            func_00670A45((int *)((int)&D_00DB2608[0] + local_4i * 4));
+    for (portrait = 0; portrait < 9; portrait++) {
+        if (characterPortraits[portrait]) {
+            FreeSpriteAt((int *)((int)&characterPortraits[0] + portrait * 4));
         }
     }
 }

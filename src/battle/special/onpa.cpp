@@ -1,152 +1,185 @@
 #include "game.h"
 
-/* @draft 0x0055F750 ff7 func_0055F750 */
-void func_0055F750(void)
+/* WHAT IT DOES: Loads the model and the sprite of the enemy attack that sends sound waves.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the two files of the folder SPECIAL/ONPA with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the sound wave is loaded. */
+/* @implements 0x0055F750 ff7 LoadSoundWaveEffect */
+void LoadSoundWaveEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B65640) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_0089E9B8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/ONPA", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B65640, local_18e);
+    if (battleResources && !soundWaveSet) {
+        myDrawingCount = 2;
+        drawings = soundWaveFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/ONPA", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&soundWaveSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0055F7E0 ff7 func_0055F7E0 */
-void func_0055F7E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that sends sound waves.
+ * HOW: Only passes on what it is given.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055F7E0 ff7 StartSoundWaveEffect */
+void StartSoundWaveEffect(int targets, int attacker)
 {
-    func_0055F7F5(arg0, arg1);
+    StartSoundWaveOnTargets(targets, attacker);
 }
 
-/* @draft 0x0055F7F5 ff7 func_0055F7F5 */
-void func_0055F7F5(int arg0, int arg1)
+/* WHAT IT DOES: Loads the sound wave and sends it to every target, with its sound.
+ * HOW: Starts the attack for each target, four frames apart.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055F7F5 ff7 StartSoundWaveOnTargets */
+void StartSoundWaveOnTargets(int targets, int attacker)
 {
-    func_0055F750();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0055F82A);
-    func_00430CA2(280, arg1, 64);
+    LoadSoundWaveEffect();
+    ForEachTarget(targets, attacker, 4, (int)StartSoundWaveOnTarget);
+    PlayBattleSoundAtActor(280, attacker, 64);
 }
 
-/* @draft 0x0055F82A ff7 func_0055F82A */
-void func_0055F82A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the sound wave for one target.
+ * HOW: Notes a point on the attacker and the middle of the target.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055F82A ff7 StartSoundWaveOnTarget */
+void StartSoundWaveOnTarget(int target, int attacker)
 {
-    S_0055F82A_mC *local_Cd;
-    int unused_8l[2];
+    ShownEffectTask *newTask;
+    int unused[2];
 
-    local_Cd = (S_0055F82A_mC *)(func_005BEBC0((int)func_0055F8A2) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_Cd + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_Cd + 12));
-    local_Cd->f18 = arg0;
+    newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunSoundWaveEffect)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)newTask + 4));
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)newTask + 12));
+    newTask->valueD = target;
 }
 
-/* @draft 0x0055F8A2 ff7 func_0055F8A2 */
-void func_0055F8A2(void)
+/* WHAT IT DOES: Directs the rings of sound and the sparks on the target.
+ * HOW: One ring starts on each of the first ten frames. Frames 16 to 23 start eight sparks that
+ *      go apart in a circle around the target. Frame 24 shows the hit and ends the task; halts
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055F8A2 ff7 RunSoundWaveEffect */
+void RunSoundWaveEffect(void)
 {
-    S_0055F8A2_m10 *local_10g;
-    int unused_Ck[2];
-    S_0055F8A2_m4 *local_4i;
+    MovingEffectTask *newTask;
+    int notUsed[2];
+    MovingEffectTask *ownTask;
 
-    local_4i = (S_0055F8A2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (local_4i->f02 < 10 && !(local_4i->f02 % 1)) {
-        local_10g = (S_0055F8A2_m10 *)(func_005BEBC0((int)func_0055FBA7) * 32 + (int)&D_00BECDC8[0].f00);
-        local_10g->f04 = local_4i->f04;
-        local_10g->f06 = local_4i->f06;
-        local_10g->f08 = local_4i->f08;
-        local_10g->f0C = (local_4i->f0C - local_4i->f04) / 20;
-        local_10g->f0E = (local_4i->f0E - local_4i->f06) / 20;
-        local_10g->f10 = (local_4i->f10 - local_4i->f08) / 20;
-        local_10g->f14 = 0x800;
+    if (ownTask->frame < 10 && !(ownTask->frame % 1)) {
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSoundWaveRing)];
+        newTask->x = ownTask->x;
+        newTask->y = ownTask->y;
+        newTask->z = ownTask->z;
+        newTask->stepX = (ownTask->stepX - ownTask->x) / 20;
+        newTask->stepY = (ownTask->stepY - ownTask->y) / 20;
+        newTask->stepZ = (ownTask->stepZ - ownTask->z) / 20;
+        newTask->valueC = 0x800;
     }
-    if (local_4i->f02 >= 16 && local_4i->f02 < 24) {
-        local_10g = (S_0055F8A2_m10 *)(func_005BEBC0((int)func_0055FAAC) * 32 + (int)&D_00BECDC8[0].f00);
-        local_10g->f0C = func_00661FBD((local_4i->f02 - 16) * 512 - 0x400) * 60 >> 12;
-        local_10g->f0E = func_00661FF8((local_4i->f02 - 16) * 512 - 0x400) * 60 >> 12;
-        local_10g->f04 = local_4i->f0C + local_10g->f0C * 10;
-        local_10g->f06 = local_4i->f0E + local_10g->f0E * 10;
-        local_10g->f08 = local_4i->f10;
+    if (ownTask->frame >= 16 && ownTask->frame < 24) {
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSoundWaveSpark)];
+        newTask->stepX = PsxCos((ownTask->frame - 16) * 512 - 0x400) * 60 >> 12;
+        newTask->stepY = PsxSin((ownTask->frame - 16) * 512 - 0x400) * 60 >> 12;
+        newTask->x = ownTask->stepX + newTask->stepX * 10;
+        newTask->y = ownTask->stepY + newTask->stepY * 10;
+        newTask->z = ownTask->stepZ;
     }
-    local_4i->f02++;
-    if (local_4i->f02 == 24) {
-        func_005C00C8(local_4i->f18);
-        local_4i->f00 = 0xffff;
+    ownTask->frame++;
+    if (ownTask->frame == 24) {
+        ShowTargetHit(ownTask->valueD);
+        ownTask->state = 0xffff;
     }
 }
 
-/* @draft 0x0055FAAC ff7 func_0055FAAC */
-void func_0055FAAC(void)
+/* WHAT IT DOES: Draws one spark on the target of the sound wave.
+ * HOW: The spark moves outwards and shows its sprite once with a shared texture of the battle;
+ *      the task ends after its last frame.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055FAAC ff7 DrawSoundWaveSpark */
+void DrawSoundWaveSpark(void)
 {
-    S_0055FAAC_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0055FAAC_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E9E0 = func_00688985(1, D_00B65640);
-    D_0089E9E4 = func_00428470(3, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_0089E9EC = local_4i->f02;
-    D_00B6563C = func_005D1F6B((S_005D1F6B_8 *)&D_0089E9E0, D_00BD27D8 + 112, 12, D_00B6563C);
-    if (!D_00DB2454) {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        if (D_0089E9E0) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_0089E9E0->f00->f04) {
-                local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    soundWaveSparkAnimation = GetSecondOfSet(1, soundWaveSet);
+    soundWaveSparkTexture = GetBattleTexture(3, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    soundWaveSparkFrame = task->frame;
+    soundWavePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&soundWaveSparkAnimation, battleOrderingTable + 112, 12, soundWavePacketPointer);
+    if (!battlePaused) {
+        task->x += task->stepX;
+        task->y += task->stepY;
+        if (soundWaveSparkAnimation) {
+            task->frame++;
+            if (task->frame >= soundWaveSparkAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x0055FBA7 ff7 func_0055FBA7 */
-void func_0055FBA7(void)
+/* WHAT IT DOES: Draws one ring of sound on its way to the target.
+ * HOW: The ring stands across its way and grows by 400 a frame from half its size. It ends
+ *      after 20 frames, at the target.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055FBA7 ff7 DrawSoundWaveRing */
+void DrawSoundWaveRing(void)
 {
-    int local_74j[4];
-    int local_64h[2];
-    int local_5Ch[2];
-    S_0055FBA7_m54 *local_54c;
-    int local_50d[8];
-    int local_30c[8];
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int myModelMatrix[4];
+    int shiftUsed[2];
+    int matrixShiftZ[2];
+    MovingEffectTask *task;
+    int viewMatrix[8];
+    int wayMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_54c = (S_0055FBA7_m54 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E9F0 = func_00688905(0, D_00B65640);
-    func_005D2B8F((P_00A76A1C *)((int)local_54c + 12), (S_005D2B8F_C *)(int)local_30c);
-    func_00662598((P_009E5084 *)D_0089EA00, (S_005D2B8F_C *)(int)local_74j);
-    func_00661AF5((S_005D2B8F_C *)(int)local_30c, (S_005D2B8F_C *)(int)local_74j, (S_00663133_8 *)(int)local_74j);
-    local_8h = local_54c->f14;
-    local_Ci = local_8h;
-    local_10a = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_74j, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_64h + 2) = local_54c->f04;
-    *(int *)((char *)local_64h + 6) = local_54c->f06;
-    *(int *)((char *)local_5Ch + 2) = local_54c->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_74j, (S_00660E0B_8 *)(int)local_50d);
-    func_00663133((S_00663133_8 *)(int)local_50d);
-    func_006631C7((S_00660E0B_8 *)(int)local_50d);
-    func_00662E1F(0, 0, 0);
-    D_00B6563C = func_005D1B14((S_005D1B14_8 *)&D_0089E9F0, D_00BD27D8 + 112, 12, D_00B6563C);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    soundWaveRingModel = GetDrawingOfSet(0, soundWaveSet);
+    BuildDirectionMatrix((PsxMatrix *)((int)task + 12), (PsxMatrix *)wayMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)soundWaveRingAngles, (PsxMatrix *)myModelMatrix);
+    PsxMulMatrix0((PsxMatrix *)wayMatrix, (PsxMatrix *)myModelMatrix, (PsxTurnMatrix *)myModelMatrix);
+    scaleZ = task->valueC;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftUsed + 2) = task->x;
+    *(int *)((char *)shiftUsed + 6) = task->y;
+    *(int *)((char *)matrixShiftZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    soundWavePacketPointer = DrawEffectModel((ModelDrawRequest *)&soundWaveRingModel, battleOrderingTable + 112, 12, soundWavePacketPointer);
+    if (battlePaused) {
     } else {
-        local_54c->f04 += local_54c->f0C;
-        local_54c->f06 += local_54c->f0E;
-        local_54c->f08 += local_54c->f10;
-        local_54c->f14 += 400;
-        local_54c->f02++;
-        if (local_54c->f02 == 20) {
-            local_54c->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->valueC += 400;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }

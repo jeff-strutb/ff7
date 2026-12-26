@@ -1,115 +1,131 @@
 #include "game.h"
 
-/* @draft 0x00798E50 ff7 func_00798E50 */
-void func_00798E50(void)
+/* WHAT IT DOES: Fills the table that tells how many zeros a byte begins with.
+ * HOW: The first four entries one by one, the rest in runs that double their length from 4 to
+ *      128.
+ * Entry: nothing.
+ * Exit: nothing; the table is filled. */
+/* @implements 0x00798E50 ff7 FillLeadingZeroTable */
+void FillLeadingZeroTable(void)
 {
-    int local_4i;
+    int value;
 
-    D_00E65508[0] = 8;
-    D_00E6550C = 7;
-    D_00E65514 = 6;
-    D_00E65510 = D_00E65514;
-    for (local_4i = 4; local_4i < 8; local_4i++) {
-        D_00E65508[local_4i] = 5;
+    leadingZeroTable[0] = 8;
+    leadingZeroEntryOne = 7;
+    leadingZeroEntryThree = 6;
+    leadingZeroEntryTwo = leadingZeroEntryThree;
+    for (value = 4; value < 8; value++) {
+        leadingZeroTable[value] = 5;
     }
-    for (local_4i = 8; local_4i < 16; local_4i++) {
-        D_00E65508[local_4i] = 4;
+    for (value = 8; value < 16; value++) {
+        leadingZeroTable[value] = 4;
     }
-    for (local_4i = 16; local_4i < 32; local_4i++) {
-        D_00E65508[local_4i] = 3;
+    for (value = 16; value < 32; value++) {
+        leadingZeroTable[value] = 3;
     }
-    for (local_4i = 32; local_4i < 64; local_4i++) {
-        D_00E65508[local_4i] = 2;
+    for (value = 32; value < 64; value++) {
+        leadingZeroTable[value] = 2;
     }
-    for (local_4i = 64; local_4i < 128; local_4i++) {
-        D_00E65508[local_4i] = 1;
+    for (value = 64; value < 128; value++) {
+        leadingZeroTable[value] = 1;
     }
-    for (local_4i = 128; local_4i < 256; local_4i++) {
-        D_00E65508[local_4i] = 0;
+    for (value = 128; value < 256; value++) {
+        leadingZeroTable[value] = 0;
     }
 }
 
-/* @draft 0x00798F76 ff7 func_00798F76 */
-void func_00798F76(void)
+/* WHAT IT DOES: Fills the table that tells how many ones a byte begins with.
+ * HOW: Runs that halve their length from 128 to 4, then the last four entries one by one.
+ * Entry: nothing.
+ * Exit: nothing; the table is filled. */
+/* @implements 0x00798F76 ff7 FillLeadingOneTable */
+void FillLeadingOneTable(void)
 {
-    int local_4i;
+    int value;
 
-    for (local_4i = 0; local_4i < 128; local_4i++) {
-        D_00E65940[local_4i] = 0;
+    for (value = 0; value < 128; value++) {
+        leadingOneTable[value] = 0;
     }
-    for (local_4i = 128; local_4i < 192; local_4i++) {
-        D_00E65940[local_4i] = 1;
+    for (value = 128; value < 192; value++) {
+        leadingOneTable[value] = 1;
     }
-    for (local_4i = 192; local_4i < 224; local_4i++) {
-        D_00E65940[local_4i] = 2;
+    for (value = 192; value < 224; value++) {
+        leadingOneTable[value] = 2;
     }
-    for (local_4i = 224; local_4i < 240; local_4i++) {
-        D_00E65940[local_4i] = 3;
+    for (value = 224; value < 240; value++) {
+        leadingOneTable[value] = 3;
     }
-    for (local_4i = 240; local_4i < 248; local_4i++) {
-        D_00E65940[local_4i] = 4;
+    for (value = 240; value < 248; value++) {
+        leadingOneTable[value] = 4;
     }
-    for (local_4i = 248; local_4i < 252; local_4i++) {
-        D_00E65940[local_4i] = 5;
+    for (value = 248; value < 252; value++) {
+        leadingOneTable[value] = 5;
     }
-    D_00E65D34 = 6;
-    D_00E65D30 = D_00E65D34;
-    D_00E65D38 = 7;
-    D_00E65D3C = 8;
+    leadingOneEntry253 = 6;
+    leadingOneEntry252 = leadingOneEntry253;
+    leadingOneEntry254 = 7;
+    leadingOneEntry255 = 8;
 }
 
-/* @draft 0x007990A8 ff7 func_007990A8 */
-int func_007990A8(int arg0)
+/* WHAT IT DOES: Counts how many bits at the top of a number are like its sign, as a register of
+ *      the PSX's geometry unit does.
+ * HOW: Goes from the upper byte down and adds what the table says, until a byte breaks the row.
+ *      Numbers above 0 use the table of zeros, all others the table of ones, so 0 itself gives
+ *      0 and not 32.
+ * Entry: the number.
+ * Exit: the count. */
+/* @implements 0x007990A8 ff7 CountLeadingSignBits */
+int CountLeadingSignBits(int number)
 {
-    u8 local_Cb;
-    int local_8;
-    u8 local_4i;
+    u8 partBits;
+    int total;
+    u8 part;
 
-    local_8 = 0;
-    if (arg0 > 0) {
-        local_4i = arg0 >> 24;
-        local_Cb = D_00E65508[local_4i];
-        local_8 += local_Cb;
-        if (local_Cb != 8) {
-            return local_8;
+    total = 0;
+    if (number > 0) {
+        part = number >> 24;
+        partBits = leadingZeroTable[part];
+        total += partBits;
+        if (partBits != 8) {
+            return total;
         }
-        local_4i = arg0 * 256 >> 24;
-        local_Cb = D_00E65508[local_4i];
-        local_8 += local_Cb;
-        if (local_Cb != 8) {
-            return local_8;
+        part = number * 256 >> 24;
+        partBits = leadingZeroTable[part];
+        total += partBits;
+        if (partBits != 8) {
+            return total;
         }
-        local_4i = arg0 << 16 >> 24;
-        local_Cb = D_00E65508[local_4i];
-        local_8 += local_Cb;
-        if (local_Cb != 8) {
-            return local_8;
+        part = number << 16 >> 24;
+        partBits = leadingZeroTable[part];
+        total += partBits;
+        if (partBits != 8) {
+            return total;
         }
-        local_4i = arg0 << 24 >> 24;
-        local_Cb = D_00E65508[local_4i];
-        local_8 += local_Cb;
-        return local_8;
+        part = number << 24 >> 24;
+        partBits = leadingZeroTable[part];
+        total += partBits;
+        return total;
     }
-    local_4i = arg0 >> 24;
-    local_Cb = D_00E65940[local_4i];
-    local_8 += local_Cb;
-    if (local_Cb != 8) {
-        return local_8;
+    part = number >> 24;
+    partBits = leadingOneTable[part];
+    total += partBits;
+    if (partBits != 8) {
+        return total;
     }
-    local_4i = arg0 * 256 >> 24;
-    local_Cb = D_00E65940[local_4i];
-    local_8 += local_Cb;
-    if (local_Cb != 8) {
-        return local_8;
+    part = number * 256 >> 24;
+    partBits = leadingOneTable[part];
+    total += partBits;
+    if (partBits != 8) {
+        return total;
     }
-    local_4i = arg0 << 16 >> 24;
-    local_Cb = D_00E65940[local_4i];
-    local_8 += local_Cb;
-    if (local_Cb != 8) {
-        return local_8;
+    part = number << 16 >> 24;
+    partBits = leadingOneTable[part];
+    total += partBits;
+    if (partBits != 8) {
+        return total;
     }
-    local_4i = arg0 << 24 >> 24;
-    local_Cb = D_00E65940[local_4i];
-    local_8 += local_Cb;
-    return local_8;
+    part = number << 24 >> 24;
+    partBits = leadingOneTable[part];
+    total += partBits;
+    return total;
 }

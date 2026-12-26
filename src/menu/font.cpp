@@ -1,5370 +1,5564 @@
 #include "game.h"
 
-/* @draft 0x006DCDF0 ff7 func_006DCDF0 */
-void func_006DCDF0(S_006DCDF0_8 *arg0, u8 arg1, u8 arg2, u8 arg3)
+/* WHAT IT DOES: Fills the colour of one window corner from red, green and blue.
+ * HOW: The upper byte, the transparency, is always set to 128.
+ * Entry: the colour to fill, then red, green and blue.
+ * Exit: nothing. */
+/* @implements 0x006DCDF0 ff7 SetWindowColour */
+void SetWindowColour(WindowColour *target, u8 red, u8 green, u8 blue)
 {
-    arg0->f02 = arg1;
-    arg0->f01 = arg2;
-    arg0->f00 = arg3;
-    arg0->f03 = 128;
+    target->red = red;
+    target->green = green;
+    target->blue = blue;
+    target->transparency = 128;
 }
 
-/* @draft 0x006DCE16 ff7 func_006DCE16 */
-void func_006DCE16(void)
+/* WHAT IT DOES: Does nothing. Nothing in the program calls it.
+ * HOW: The body is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006DCE16 ff7 DoNothingBeforePortrait */
+void DoNothingBeforePortrait(void)
 {
 }
 
-/* @draft 0x006DCE1B ff7 func_006DCE1B */
-void func_006DCE1B(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws the portrait of one party member on the 640 by 480 screen.
+ * HOW: Draws one picture of 84 by 96 pixels from the upper left part of the member's portrait,
+ *      which takes 0.65625 of its width and 0.75 of its height. Does nothing while the menu may
+ *      not draw.
+ * Entry: x, y, party place, depth.
+ * Exit: nothing. */
+/* @implements 0x006DCE1B ff7 DrawPartyPortrait */
+void DrawPartyPortrait(int xArg, int yArg, int member, int depth)
 {
-    S_006DCE1B_m20 *local_20k;
-    S_006DCE1B_m1C *local_1Cl;
-    S_006DCE1B_m18 *local_18g;
-    S_006DCE1B_m14 *local_14e;
-    float local_10c;
-    float local_Ch;
-    float local_8g;
-    float local_4i;
+    ScreenVertex *portraitVertex3Cur;
+    ScreenVertex *portraitVertex2;
+    ScreenVertex *portraitLowerLeft;
+    ScreenVertex *portraitUpperLeft;
+    float partHeight;
+    float textureWidth;
+    float textureY;
+    float textureX;
 
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        if (func_0066DC3B(1, (S_00428FFC_mC *)D_00DB25FC[arg2])) {
-            local_8g = 0.0f;
-            local_4i = local_8g;
-            local_Ch = 0.65625f;
-            local_10c = 0.75f;
-            local_14e = (S_006DCE1B_m14 *)*(int *)((char *)D_00DB25FC[arg2] + 112);
-            local_14e->f00 = (float)arg0;
-            local_14e->f04 = (float)arg1;
-            local_14e->f08 = arg3;
-            local_14e->f0C = 0x3f800000;
-            local_14e->f10 = -0x7f000001;
-            local_14e->f14 = -0x1000000;
-            local_14e->f18 = *(int *)&local_4i;
-            local_14e->f1C = *(int *)&local_8g;
-            local_18g = (S_006DCE1B_m18 *)(*(int *)((char *)D_00DB25FC[arg2] + 112) + 32);
-            local_18g->f00 = (float)arg0;
-            local_18g->f04 = (float)arg1 + 96.0f;
-            local_18g->f08 = arg3;
-            local_18g->f0C = 0x3f800000;
-            local_18g->f10 = -0x7f000001;
-            local_18g->f14 = -0x1000000;
-            local_18g->f18 = *(int *)&local_4i;
-            local_18g->f1C = local_8g + local_10c;
-            local_1Cl = (S_006DCE1B_m1C *)(*(int *)((char *)D_00DB25FC[arg2] + 112) + 64);
-            local_1Cl->f00 = (float)arg0 + 84.0f;
-            local_1Cl->f04 = (float)arg1;
-            local_1Cl->f08 = arg3;
-            local_1Cl->f0C = 0x3f800000;
-            local_1Cl->f10 = -0x7f000001;
-            local_1Cl->f14 = -0x1000000;
-            local_1Cl->f18 = local_4i + local_Ch;
-            local_1Cl->f1C = *(int *)&local_8g;
-            local_20k = (S_006DCE1B_m20 *)(*(int *)((char *)D_00DB25FC[arg2] + 112) + 96);
-            local_20k->f00 = (float)arg0 + 84.0f;
-            local_20k->f04 = (float)arg1 + 96.0f;
-            local_20k->f08 = arg3;
-            local_20k->f0C = 0x3f800000;
-            local_20k->f10 = -0x7f000001;
-            local_20k->f14 = -0x1000000;
-            local_20k->f18 = local_4i + local_Ch;
-            local_20k->f1C = local_8g + local_10c;
-            *(u8 *)*(int *)((char *)D_00DB25FC[arg2] + 120) = 0;
-            *(int *)((char *)D_00DB25FC[arg2] + 124) = 0;
+        if (ReserveSpritePrimitives(1, (DrawingList *)partyPortraits[member])) {
+            textureY = 0.0f;
+            textureX = textureY;
+            textureWidth = 0.65625f;
+            partHeight = 0.75f;
+            portraitUpperLeft = (ScreenVertex *)*(int *)((char *)partyPortraits[member] + 112);
+            portraitUpperLeft->x = (float)xArg;
+            portraitUpperLeft->y = (float)yArg;
+            portraitUpperLeft->z = depth;
+            portraitUpperLeft->rhw = 0x3f800000;
+            portraitUpperLeft->colour = -0x7f000001;
+            portraitUpperLeft->specular = -0x1000000;
+            portraitUpperLeft->u = *(int *)&textureX;
+            portraitUpperLeft->v = *(int *)&textureY;
+            portraitLowerLeft = (ScreenVertex *)(*(int *)((char *)partyPortraits[member] + 112) + 32);
+            portraitLowerLeft->x = (float)xArg;
+            portraitLowerLeft->y = (float)yArg + 96.0f;
+            portraitLowerLeft->z = depth;
+            portraitLowerLeft->rhw = 0x3f800000;
+            portraitLowerLeft->colour = -0x7f000001;
+            portraitLowerLeft->specular = -0x1000000;
+            portraitLowerLeft->u = *(int *)&textureX;
+            *(float *)&portraitLowerLeft->v = textureY + partHeight;
+            portraitVertex2 = (ScreenVertex *)(*(int *)((char *)partyPortraits[member] + 112) + 64);
+            portraitVertex2->x = (float)xArg + 84.0f;
+            portraitVertex2->y = (float)yArg;
+            portraitVertex2->z = depth;
+            portraitVertex2->rhw = 0x3f800000;
+            portraitVertex2->colour = -0x7f000001;
+            portraitVertex2->specular = -0x1000000;
+            *(float *)&portraitVertex2->u = textureX + textureWidth;
+            portraitVertex2->v = *(int *)&textureY;
+            portraitVertex3Cur = (ScreenVertex *)(*(int *)((char *)partyPortraits[member] + 112) + 96);
+            portraitVertex3Cur->x = (float)xArg + 84.0f;
+            portraitVertex3Cur->y = (float)yArg + 96.0f;
+            portraitVertex3Cur->z = depth;
+            portraitVertex3Cur->rhw = 0x3f800000;
+            portraitVertex3Cur->colour = -0x7f000001;
+            portraitVertex3Cur->specular = -0x1000000;
+            *(float *)&portraitVertex3Cur->u = textureX + textureWidth;
+            *(float *)&portraitVertex3Cur->v = textureY + partHeight;
+            *(u8 *)*(int *)((char *)partyPortraits[member] + 120) = 0;
+            *(int *)((char *)partyPortraits[member] + 124) = 0;
         }
     }
 }
 
-/* @draft 0x006DD021 ff7 func_006DD021 */
-void func_006DD021(void)
+/* WHAT IT DOES: Does nothing. Nothing in the program calls it.
+ * HOW: The body is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006DD021 ff7 DoNothingAfterPortrait */
+void DoNothingAfterPortrait(void)
 {
 }
 
-/* @draft 0x006DD026 ff7 func_006DD026 */
-void func_006DD026(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
+/* WHAT IT DOES: Draws the portrait of any character at a given size on the 640 by 480 screen.
+ * HOW: Character 9 is shown with portrait 8. The part of the picture is 0.65625 of its width
+ *      and 0.75 of its height. Does nothing while the menu may not draw.
+ * Entry: x, y, width, height, character, depth.
+ * Exit: nothing. */
+/* @implements 0x006DD026 ff7 DrawCharacterPortrait */
+void DrawCharacterPortrait(int xArg, int yArg, int width, int height, int character, int depth)
 {
-    S_006DD026_m20 *local_20k;
-    S_006DD026_m1C *local_1Cl;
-    S_006DD026_m18 *local_18g;
-    S_006DD026_m14 *local_14e;
-    float local_10c;
-    float local_Ch;
-    float local_8g;
-    float local_4i;
+    ScreenVertex *portraitVertex3Cur;
+    ScreenVertex *portraitVertex2;
+    ScreenVertex *portraitLowerLeft;
+    ScreenVertex *portraitUpperLeft;
+    float partHeight;
+    float textureWidth;
+    float textureY;
+    float textureX;
 
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        if (arg4 == 9) {
-            arg4 = 8;
+        if (character == 9) {
+            character = 8;
         }
-        if (func_0066DC3B(1, (S_00428FFC_mC *)D_00DB2608[arg4])) {
-            local_8g = 0.0f;
-            local_4i = local_8g;
-            local_Ch = 0.65625f;
-            local_10c = 0.75f;
-            local_14e = (S_006DD026_m14 *)*(int *)((char *)D_00DB2608[arg4] + 112);
-            local_14e->f00 = (float)arg0;
-            local_14e->f04 = (float)arg1;
-            local_14e->f08 = arg5;
-            local_14e->f0C = 0x3f800000;
-            local_14e->f10 = -0x7f000001;
-            local_14e->f14 = -0x1000000;
-            local_14e->f18 = *(int *)&local_4i;
-            local_14e->f1C = *(int *)&local_8g;
-            local_18g = (S_006DD026_m18 *)(*(int *)((char *)D_00DB2608[arg4] + 112) + 32);
-            local_18g->f00 = (float)arg0;
-            local_18g->f04 = (float)arg1 + (float)arg3;
-            local_18g->f08 = arg5;
-            local_18g->f0C = 0x3f800000;
-            local_18g->f10 = -0x7f000001;
-            local_18g->f14 = -0x1000000;
-            local_18g->f18 = *(int *)&local_4i;
-            local_18g->f1C = local_8g + local_10c;
-            local_1Cl = (S_006DD026_m1C *)(*(int *)((char *)D_00DB2608[arg4] + 112) + 64);
-            local_1Cl->f00 = (float)arg0 + (float)arg2;
-            local_1Cl->f04 = (float)arg1;
-            local_1Cl->f08 = arg5;
-            local_1Cl->f0C = 0x3f800000;
-            local_1Cl->f10 = -0x7f000001;
-            local_1Cl->f14 = -0x1000000;
-            local_1Cl->f18 = local_4i + local_Ch;
-            local_1Cl->f1C = *(int *)&local_8g;
-            local_20k = (S_006DD026_m20 *)(*(int *)((char *)D_00DB2608[arg4] + 112) + 96);
-            local_20k->f00 = (float)arg0 + (float)arg2;
-            local_20k->f04 = (float)arg1 + (float)arg3;
-            local_20k->f08 = arg5;
-            local_20k->f0C = 0x3f800000;
-            local_20k->f10 = -0x7f000001;
-            local_20k->f14 = -0x1000000;
-            local_20k->f18 = local_4i + local_Ch;
-            local_20k->f1C = local_8g + local_10c;
-            *(u8 *)*(int *)((char *)D_00DB2608[arg4] + 120) = 0;
-            *(int *)((char *)D_00DB2608[arg4] + 124) = 0;
+        if (ReserveSpritePrimitives(1, (DrawingList *)characterPortraits[character])) {
+            textureY = 0.0f;
+            textureX = textureY;
+            textureWidth = 0.65625f;
+            partHeight = 0.75f;
+            portraitUpperLeft = (ScreenVertex *)*(int *)((char *)characterPortraits[character] + 112);
+            portraitUpperLeft->x = (float)xArg;
+            portraitUpperLeft->y = (float)yArg;
+            portraitUpperLeft->z = depth;
+            portraitUpperLeft->rhw = 0x3f800000;
+            portraitUpperLeft->colour = -0x7f000001;
+            portraitUpperLeft->specular = -0x1000000;
+            portraitUpperLeft->u = *(int *)&textureX;
+            portraitUpperLeft->v = *(int *)&textureY;
+            portraitLowerLeft = (ScreenVertex *)(*(int *)((char *)characterPortraits[character] + 112) + 32);
+            portraitLowerLeft->x = (float)xArg;
+            portraitLowerLeft->y = (float)yArg + (float)height;
+            portraitLowerLeft->z = depth;
+            portraitLowerLeft->rhw = 0x3f800000;
+            portraitLowerLeft->colour = -0x7f000001;
+            portraitLowerLeft->specular = -0x1000000;
+            portraitLowerLeft->u = *(int *)&textureX;
+            *(float *)&portraitLowerLeft->v = textureY + partHeight;
+            portraitVertex2 = (ScreenVertex *)(*(int *)((char *)characterPortraits[character] + 112) + 64);
+            portraitVertex2->x = (float)xArg + (float)width;
+            portraitVertex2->y = (float)yArg;
+            portraitVertex2->z = depth;
+            portraitVertex2->rhw = 0x3f800000;
+            portraitVertex2->colour = -0x7f000001;
+            portraitVertex2->specular = -0x1000000;
+            *(float *)&portraitVertex2->u = textureX + textureWidth;
+            portraitVertex2->v = *(int *)&textureY;
+            portraitVertex3Cur = (ScreenVertex *)(*(int *)((char *)characterPortraits[character] + 112) + 96);
+            portraitVertex3Cur->x = (float)xArg + (float)width;
+            portraitVertex3Cur->y = (float)yArg + (float)height;
+            portraitVertex3Cur->z = depth;
+            portraitVertex3Cur->rhw = 0x3f800000;
+            portraitVertex3Cur->colour = -0x7f000001;
+            portraitVertex3Cur->specular = -0x1000000;
+            *(float *)&portraitVertex3Cur->u = textureX + textureWidth;
+            *(float *)&portraitVertex3Cur->v = textureY + partHeight;
+            *(u8 *)*(int *)((char *)characterPortraits[character] + 120) = 0;
+            *(int *)((char *)characterPortraits[character] + 124) = 0;
         }
     }
 }
 
 /* WHAT IT DOES: Draws the text of a window on the 640 by 480 screen, letter by letter.
- * HOW: Goes through the codes of the text: 231 is a new line, 232, 233 and 255 end it, 246 to 249 are
- *      pictures of 32 pixels, 250 to 254 take the next letter from another part of the font. After 254
- *      the codes from 210 on are orders: a color, or one of three switches (blinking, running colors,
- *      letters of equal width). A letter that does not fit starts a new line. Each letter is four
- *      vertices.
- * Entry: x, y, width, the text, depth. Exit: the y of the last line; D_00DB5298 counts the codes,
- *      D_00DB52B4 the letters still to show. */
-/* @implements 0x006DD22D ff7 func_006DD22D */
-s16 func_006DD22D(s16 arg0, s16 arg1, s16 arg2, u8 *arg3, int arg4)
+ * HOW: Goes through the codes of the text, 1024 at most: 231 is a new line, 232, 233 and 255
+ *      end it, 246 to 249 are pictures of 32 pixels, 250 to 254 take the next letter from
+ *      another part of the font. After 254 the codes from 210 on are orders: a colour, or one
+ *      of three switches (blinking, running colours, letters of equal width). A letter that
+ *      does not fit starts a new line. Each letter is four vertices. Letters are 24 pixels
+ *      high, lines 32 apart; the font is spread over two pictures, and the letters 210 and 211
+ *      are taken from 78 places before.
+ * Entry: x, y, width, the text, depth.
+ * Exit: the y of the last line; windowCodesRead counts the codes, windowLettersLeft the letters
+ *        still to show. */
+/* @implements 0x006DD22D ff7 DrawFieldWindowText */
+s16 DrawFieldWindowText(s16 xArg, s16 yArg, s16 width, u8 *text, int depth)
 {
-    S_006DD22D_m6C *local_6Cl;
-    S_006DD22D_m68 *local_68j;
-    S_006DD22D_m64 *local_64j;
-    S_006DD22D_m60 *local_60g;
-    S_006DD22D_m5C *local_5Cj;
-    S_006DD22D_m58 *local_58h;
-    S_006DD22D_m54 *local_54e;
-    S_006DD22D_m50 *local_50e;
-    s16 local_4Ci;
-    s16 local_48f;
-    float local_44c;
-    float local_40e;
-    s16 local_3Ch;
-    float local_38a;
-    s16 local_34b;
-    s16 local_30c;
-    float local_2Cc;
-    s16 local_28p;
-    s16 local_24a;
-    S_00428FFC_mC *local_20a;
-    s16 local_1Ca;
-    s16 local_18o;
-    s16 local_14o;
-    s16 local_10l;
-    u16 local_Ck;
-    s16 local_8i;
-    float local_4i;
+    ScreenVertex *letterLowerRightAt;
+    ScreenVertex *myLetterCorner2;
+    ScreenVertex *letterLowerLeft;
+    ScreenVertex *letterUpperLeft;
+    ScreenVertex *signCorner3;
+    ScreenVertex *mySignUpperRight;
+    ScreenVertex *thisSignCorner1;
+    ScreenVertex *theSignUpperLeft;
+    s16 oneHiddenStep;
+    s16 code;
+    float partHeight;
+    float textureWidth;
+    s16 letterKept;
+    float textureY;
+    s16 theColour;
+    s16 pageShift;
+    float textureX;
+    s16 thisGlyph;
+    s16 count;
+    DrawingList *picture;
+    s16 theWidthStart;
+    s16 ownDrawnWidth;
+    s16 pictureX;
+    s16 myFontY;
+    u16 colourStep;
+    s16 thisFontX;
+    float partPixels;
 
-    local_Ck = 0;
-    for (local_24a = 0; local_24a < 0x400; local_24a++, local_Ck++) {
-        local_48f = *arg3;
-        if (!D_00DB52B4 || (*arg3 == 255 || (*arg3 == 232 || *arg3 == 233))) {
+    colourStep = 0;
+    for (count = 0; count < 0x400; count++, colourStep++) {
+        code = *text;
+        if (!windowLettersLeft || (*text == 255 || (*text == 232 || *text == 233))) {
             break;
         }
-        if (*arg3 == 231) {
-            arg0 = D_00DB529C + 16;
-            arg1 += 32;
-            arg3++;
-            D_00DB52A0++;
-            D_00DB5298++;
+        if (*text == 231) {
+            xArg = windowTextLeft + 16;
+            yArg += 32;
+            text++;
+            windowLineBreaks++;
+            windowCodesRead++;
             continue;
         }
-        local_4Ci = 0;
-        local_30c = local_4Ci;
-        switch ((u32)*arg3) {
+        oneHiddenStep = 0;
+        pageShift = oneHiddenStep;
+        switch ((u32)*text) {
         case 250:
-            D_00DB5298++;
-            arg3++;
-            local_10l = 132;
-            local_1Ca = 231;
+            windowCodesRead++;
+            text++;
+            myFontY = 132;
+            theWidthStart = 231;
             break;
         case 251:
-            D_00DB5298++;
-            arg3++;
-            local_10l = 0;
-            local_4Ci = 16;
-            local_1Ca = 441;
+            windowCodesRead++;
+            text++;
+            myFontY = 0;
+            oneHiddenStep = 16;
+            theWidthStart = 441;
             break;
         case 252:
-            D_00DB5298++;
-            arg3++;
-            local_10l = 132;
-            local_4Ci = 16;
-            local_1Ca = 672;
+            windowCodesRead++;
+            text++;
+            myFontY = 132;
+            oneHiddenStep = 16;
+            theWidthStart = 672;
             break;
         case 253:
-            D_00DB5298++;
-            arg3++;
-            local_10l = 132;
-            local_1Ca = 882;
-            local_30c = 0xffc0;
+            windowCodesRead++;
+            text++;
+            myFontY = 132;
+            theWidthStart = 882;
+            pageShift = 0xffc0;
             break;
         case 254:
-            arg3++;
-            D_00DB5298++;
-            if (*arg3 < 210) {
-                local_10l = 132;
-                local_4Ci = 16;
-                local_1Ca = 0x444;
-                local_30c = 0xffc0;
+            text++;
+            windowCodesRead++;
+            if (*text < 210) {
+                myFontY = 132;
+                oneHiddenStep = 16;
+                theWidthStart = 0x444;
+                pageShift = 0xffc0;
             } else {
-                D_00DB5298++;
-                if (*arg3 < 218) {
-                    D_009106E8 = *arg3 - 210;
-                    arg3++;
+                windowCodesRead++;
+                if (*text < 218) {
+                    windowTextColour = *text - 210;
+                    text++;
                     continue;
                 }
-                if (*arg3 == 218) {
-                    D_00DB52A8 ^= 1;
-                    arg3++;
+                if (*text == 218) {
+                    windowTextBlinks ^= 1;
+                    text++;
                     continue;
                 }
-                if (*arg3 == 219) {
-                    D_00DB52AC ^= 1;
-                    arg3++;
+                if (*text == 219) {
+                    windowTextRunsColours ^= 1;
+                    text++;
                     continue;
                 }
-                if (*arg3 == 233) {
-                    D_00DB52BC ^= 1;
-                    arg3++;
+                if (*text == 233) {
+                    windowTextFixedWidth ^= 1;
+                    text++;
                     continue;
                 }
             }
             break;
         default:
-            if (*arg3 >= 246 && *arg3 <= 249) {
-                switch ((u32)(*arg3 - 246)) {
+            if (*text >= 246 && *text <= 249) {
+                switch ((u32)(*text - 246)) {
                 case 0:
-                    local_8i = 192;
-                    local_10l = 128;
-                    local_20a = D_00DB25B0;
+                    thisFontX = 192;
+                    myFontY = 128;
+                    picture = (DrawingList *)windowTextureA;
                     break;
                 case 1:
-                    local_8i = 32;
-                    local_10l = 128;
-                    local_20a = D_00DB25B4;
+                    thisFontX = 32;
+                    myFontY = 128;
+                    picture = windowTextureB;
                     break;
                 case 2:
-                    local_8i = 0;
-                    local_10l = 128;
-                    local_20a = D_00DB25B4;
+                    thisFontX = 0;
+                    myFontY = 128;
+                    picture = windowTextureB;
                     break;
                 case 3:
-                    local_8i = 224;
-                    local_10l = 128;
-                    local_20a = D_00DB25B0;
+                    thisFontX = 224;
+                    myFontY = 128;
+                    picture = (DrawingList *)windowTextureA;
                 }
-                if (func_0066DC3B(1, local_20a)) {
-                    local_2Cc = (float)local_8i * 0.00390625f;
-                    local_38a = 0.5f;
-                    local_40e = 0.125f;
-                    local_44c = 0.125f;
-                    local_50e = (S_006DD22D_m50 *)local_20a->f70;
-                    local_50e->f00 = (float)arg0;
-                    local_50e->f04 = (float)arg1 - 4.0f;
-                    local_50e->f08 = arg4;
-                    local_50e->f0C = 0x3f800000;
-                    local_50e->f10 = -0x7f000001;
-                    local_50e->f14 = -0x1000000;
-                    local_50e->f18 = *(int *)&local_2Cc;
-                    local_50e->f1C = *(int *)&local_38a;
-                    local_54e = (S_006DD22D_m54 *)((int)local_20a->f70 + 32);
-                    local_54e->f00 = (float)arg0;
-                    local_54e->f04 = (float)arg1 - 4.0f + 32.0f;
-                    local_54e->f08 = arg4;
-                    local_54e->f0C = 0x3f800000;
-                    local_54e->f10 = -0x7f000001;
-                    local_54e->f14 = -0x1000000;
-                    local_54e->f18 = *(int *)&local_2Cc;
-                    local_54e->f1C = local_38a + local_44c;
-                    local_58h = (S_006DD22D_m58 *)((int)local_20a->f70 + 64);
-                    local_58h->f00 = (float)arg0 + 32.0f;
-                    local_58h->f04 = (float)arg1 - 4.0f;
-                    local_58h->f08 = arg4;
-                    local_58h->f0C = 0x3f800000;
-                    local_58h->f10 = -0x7f000001;
-                    local_58h->f14 = -0x1000000;
-                    local_58h->f18 = local_2Cc + local_40e;
-                    local_58h->f1C = *(int *)&local_38a;
-                    local_5Cj = (S_006DD22D_m5C *)((int)local_20a->f70 + 96);
-                    local_5Cj->f00 = (float)arg0 + 32.0f;
-                    local_5Cj->f04 = (float)arg1 - 4.0f + 32.0f;
-                    local_5Cj->f08 = arg4;
-                    local_5Cj->f0C = 0x3f800000;
-                    local_5Cj->f10 = -0x7f000001;
-                    local_5Cj->f14 = -0x1000000;
-                    local_5Cj->f18 = local_2Cc + local_40e;
-                    local_5Cj->f1C = local_38a + local_44c;
-                    *local_20a->f78 = 7;
-                    local_20a->f7C = (S_00428FFC_mC *)7;
+                if (ReserveSpritePrimitives(1, picture)) {
+                    textureX = (float)thisFontX * 0.00390625f;
+                    textureY = 0.5f;
+                    textureWidth = 0.125f;
+                    partHeight = 0.125f;
+                    theSignUpperLeft = picture->currentVertices;
+                    theSignUpperLeft->x = (float)xArg;
+                    theSignUpperLeft->y = (float)yArg - 4.0f;
+                    theSignUpperLeft->z = depth;
+                    theSignUpperLeft->rhw = 0x3f800000;
+                    theSignUpperLeft->colour = -0x7f000001;
+                    theSignUpperLeft->specular = -0x1000000;
+                    theSignUpperLeft->u = *(int *)&textureX;
+                    theSignUpperLeft->v = *(int *)&textureY;
+                    thisSignCorner1 = picture->currentVertices + 1;
+                    thisSignCorner1->x = (float)xArg;
+                    thisSignCorner1->y = (float)yArg - 4.0f + 32.0f;
+                    thisSignCorner1->z = depth;
+                    thisSignCorner1->rhw = 0x3f800000;
+                    thisSignCorner1->colour = -0x7f000001;
+                    thisSignCorner1->specular = -0x1000000;
+                    thisSignCorner1->u = *(int *)&textureX;
+                    *(float *)&thisSignCorner1->v = textureY + partHeight;
+                    mySignUpperRight = picture->currentVertices + 2;
+                    mySignUpperRight->x = (float)xArg + 32.0f;
+                    mySignUpperRight->y = (float)yArg - 4.0f;
+                    mySignUpperRight->z = depth;
+                    mySignUpperRight->rhw = 0x3f800000;
+                    mySignUpperRight->colour = -0x7f000001;
+                    mySignUpperRight->specular = -0x1000000;
+                    *(float *)&mySignUpperRight->u = textureX + textureWidth;
+                    mySignUpperRight->v = *(int *)&textureY;
+                    signCorner3 = picture->currentVertices + 3;
+                    signCorner3->x = (float)xArg + 32.0f;
+                    signCorner3->y = (float)yArg - 4.0f + 32.0f;
+                    signCorner3->z = depth;
+                    signCorner3->rhw = 0x3f800000;
+                    signCorner3->colour = -0x7f000001;
+                    signCorner3->specular = -0x1000000;
+                    *(float *)&signCorner3->u = textureX + textureWidth;
+                    *(float *)&signCorner3->v = textureY + partHeight;
+                    *picture->currentPalette = 7;
+                    picture->lastPalette = 7;
                 }
-                D_00DB52D0 = 1;
-                arg3++;
-                D_00DB52B4--;
-                D_00DB5298++;
-                arg0 += 32;
+                windowSignsWaiting = 1;
+                text++;
+                windowLettersLeft--;
+                windowCodesRead++;
+                xArg += 32;
                 continue;
             }
-            local_1Ca = 0;
-            local_10l = 0;
+            theWidthStart = 0;
+            myFontY = 0;
         }
-        if (!D_00DB52A8 && !D_00DB52AC) {
-            local_34b = D_009106E8;
-        } else if (D_00DB52AC) {
-            local_34b = (D_00DB52B0 >> 2) - local_Ck & 7;
-        } else if (D_00DB52B0 >> 2 & 1) {
-            local_34b = D_009106E8;
+        if (!windowTextBlinks && !windowTextRunsColours) {
+            theColour = windowTextColour;
+        } else if (windowTextRunsColours) {
+            theColour = (windowDrawCount >> 2) - colourStep & 7;
+        } else if (windowDrawCount >> 2 & 1) {
+            theColour = windowTextColour;
         } else {
-            if (!D_009106E8) {
-                arg0 += local_4Ci;
+            if (!windowTextColour) {
+                xArg += oneHiddenStep;
                 continue;
             }
-            local_34b = 0;
+            theColour = 0;
         }
-        local_3Ch = *arg3;
-        local_28p = *arg3;
-        if (local_28p == 210 || local_28p == 211) {
-            local_28p -= 78;
+        letterKept = *text;
+        thisGlyph = *text;
+        if (thisGlyph == 210 || thisGlyph == 211) {
+            thisGlyph -= 78;
         }
-        local_8i = local_28p % 21 * 24;
-        local_10l += local_28p / 21 * 24;
-        if (arg0 - D_00DB529C + ((D_00DAAB74[local_3Ch + local_1Ca] >> 5) + (D_00DAAB74[local_3Ch + local_1Ca] & 0x1f)) * 2 > arg2) {
-            arg0 = D_00DB529C + 16;
-            arg1 += 32;
-            D_00DB52A0++;
+        thisFontX = thisGlyph % 21 * 24;
+        myFontY += thisGlyph / 21 * 24;
+        if (xArg - windowTextLeft + ((letterWidths[letterKept + theWidthStart] >> 5) + (letterWidths[letterKept + theWidthStart] & 0x1f)) * 2 > width) {
+            xArg = windowTextLeft + 16;
+            yArg += 32;
+            windowLineBreaks++;
         }
-        if (!D_00DB52BC) {
-            arg0 += (D_00DAAB74[local_3Ch + local_1Ca] >> 5) * 2;
+        if (!windowTextFixedWidth) {
+            xArg += (letterWidths[letterKept + theWidthStart] >> 5) * 2;
         }
-        if (local_8i > 240) {
-            local_14o = local_8i - 256;
-            local_4i = 24.0f;
-            local_18o = 24;
-            local_20a = D_00DB25F8;
+        if (thisFontX > 240) {
+            pictureX = thisFontX - 256;
+            partPixels = 24.0f;
+            ownDrawnWidth = 24;
+            picture = (DrawingList *)fontTextureB;
         } else {
-            if (local_8i == 240) {
-                local_14o = local_8i;
-                local_4i = 16.0f;
-                local_18o = 16;
+            if (thisFontX == 240) {
+                pictureX = thisFontX;
+                partPixels = 16.0f;
+                ownDrawnWidth = 16;
             } else {
-                local_14o = local_8i;
-                local_4i = 24.0f;
-                local_18o = 24;
+                pictureX = thisFontX;
+                partPixels = 24.0f;
+                ownDrawnWidth = 24;
             }
-            local_20a = D_00DB25F4;
+            picture = (DrawingList *)fontTextureA;
         }
-        if (func_0066DC3B(1, local_20a)) {
-            local_2Cc = (float)local_14o / 256.0f;
-            local_38a = (float)local_10l / 256.0f;
-            local_40e = local_4i / 256.0f;
-            local_44c = 0.09375f;
-            local_60g = (S_006DD22D_m60 *)local_20a->f70;
-            local_60g->f00 = (float)arg0;
-            local_60g->f04 = (float)arg1;
-            local_60g->f08 = arg4;
-            local_60g->f0C = 0x3f800000;
-            local_60g->f10 = -0x7f000001;
-            local_60g->f14 = -0x1000000;
-            local_60g->f18 = *(int *)&local_2Cc;
-            local_60g->f1C = *(int *)&local_38a;
-            local_64j = (S_006DD22D_m64 *)((int)local_20a->f70 + 32);
-            local_64j->f00 = (float)arg0;
-            local_64j->f04 = (float)arg1 + 24.0f;
-            local_64j->f08 = arg4;
-            local_64j->f0C = 0x3f800000;
-            local_64j->f10 = -0x7f000001;
-            local_64j->f14 = -0x1000000;
-            local_64j->f18 = *(int *)&local_2Cc;
-            local_64j->f1C = local_38a + local_44c;
-            local_68j = (S_006DD22D_m68 *)((int)local_20a->f70 + 64);
-            local_68j->f00 = (float)arg0 + (float)local_18o;
-            local_68j->f04 = (float)arg1;
-            local_68j->f08 = arg4;
-            local_68j->f0C = 0x3f800000;
-            local_68j->f10 = -0x7f000001;
-            local_68j->f14 = -0x1000000;
-            local_68j->f18 = local_2Cc + local_40e;
-            local_68j->f1C = *(int *)&local_38a;
-            local_6Cl = (S_006DD22D_m6C *)((int)local_20a->f70 + 96);
-            local_6Cl->f00 = (float)arg0 + (float)local_18o;
-            local_6Cl->f04 = (float)arg1 + 24.0f;
-            local_6Cl->f08 = arg4;
-            local_6Cl->f0C = 0x3f800000;
-            local_6Cl->f10 = -0x7f000001;
-            local_6Cl->f14 = -0x1000000;
-            local_6Cl->f18 = local_2Cc + local_40e;
-            local_6Cl->f1C = local_38a + local_44c;
-            *local_20a->f78 = local_34b * 2;
-            local_20a->f7C = (S_00428FFC_mC *)(local_34b * 2);
-            D_00DB52D4 = 1;
+        if (ReserveSpritePrimitives(1, picture)) {
+            textureX = (float)pictureX / 256.0f;
+            textureY = (float)myFontY / 256.0f;
+            textureWidth = partPixels / 256.0f;
+            partHeight = 0.09375f;
+            letterUpperLeft = picture->currentVertices;
+            letterUpperLeft->x = (float)xArg;
+            letterUpperLeft->y = (float)yArg;
+            letterUpperLeft->z = depth;
+            letterUpperLeft->rhw = 0x3f800000;
+            letterUpperLeft->colour = -0x7f000001;
+            letterUpperLeft->specular = -0x1000000;
+            letterUpperLeft->u = *(int *)&textureX;
+            letterUpperLeft->v = *(int *)&textureY;
+            letterLowerLeft = picture->currentVertices + 1;
+            letterLowerLeft->x = (float)xArg;
+            letterLowerLeft->y = (float)yArg + 24.0f;
+            letterLowerLeft->z = depth;
+            letterLowerLeft->rhw = 0x3f800000;
+            letterLowerLeft->colour = -0x7f000001;
+            letterLowerLeft->specular = -0x1000000;
+            letterLowerLeft->u = *(int *)&textureX;
+            *(float *)&letterLowerLeft->v = textureY + partHeight;
+            myLetterCorner2 = picture->currentVertices + 2;
+            myLetterCorner2->x = (float)xArg + (float)ownDrawnWidth;
+            myLetterCorner2->y = (float)yArg;
+            myLetterCorner2->z = depth;
+            myLetterCorner2->rhw = 0x3f800000;
+            myLetterCorner2->colour = -0x7f000001;
+            myLetterCorner2->specular = -0x1000000;
+            *(float *)&myLetterCorner2->u = textureX + textureWidth;
+            myLetterCorner2->v = *(int *)&textureY;
+            letterLowerRightAt = picture->currentVertices + 3;
+            letterLowerRightAt->x = (float)xArg + (float)ownDrawnWidth;
+            letterLowerRightAt->y = (float)yArg + 24.0f;
+            letterLowerRightAt->z = depth;
+            letterLowerRightAt->rhw = 0x3f800000;
+            letterLowerRightAt->colour = -0x7f000001;
+            letterLowerRightAt->specular = -0x1000000;
+            *(float *)&letterLowerRightAt->u = textureX + textureWidth;
+            *(float *)&letterLowerRightAt->v = textureY + partHeight;
+            *picture->currentPalette = theColour * 2;
+            picture->lastPalette = theColour * 2;
+            windowLettersWaiting = 1;
         }
-        if (!D_00DB52BC) {
-            arg0 += (D_00DAAB74[local_3Ch + local_1Ca] & 0x1f) * 2;
+        if (!windowTextFixedWidth) {
+            xArg += (letterWidths[letterKept + theWidthStart] & 0x1f) * 2;
         } else {
-            arg0 += 26;
+            xArg += 26;
         }
-        D_00DB52B4--;
-        arg3++;
-        D_00DB5298++;
+        windowLettersLeft--;
+        text++;
+        windowCodesRead++;
     }
-    return arg1;
+    return yArg;
 }
 
-/* @draft 0x006DDD2A ff7 func_006DDD2A */
-void func_006DDD2A(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a line two pixels high between two x positions, as under the letters of a
+ *      name.
+ * HOW: Adds a rectangle in one colour to plainBoxes, unless the menu may not draw.
+ * Entry: left x, right x, y, colour.
+ * Exit: nothing. */
+/* @implements 0x006DDD2A ff7 DrawNameUnderline */
+void DrawNameUnderline(int left, int right, int y, int colour)
 {
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        func_006716A4(arg0, arg2, arg1 - arg0, 2, arg3, 0, 0, D_00DB25E4);
+        AddPlainRect(left, y, right - left, 2, colour, 0, 0, (DrawingList *)plainBoxes);
     }
 }
 
-/* @draft 0x006DDD61 ff7 func_006DDD61 */
-void func_006DDD61(S_006DDD61_8 *arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Fills a rectangle from x, y, width and height.
+ * HOW: Stores the four values as short words.
+ * Entry: the rectangle, then x, y, width and height.
+ * Exit: nothing. */
+/* @implements 0x006DDD61 ff7 SetMenuRect */
+void SetMenuRect(MenuRects *rect, int xArg, int yArg, int width, int height)
 {
-    arg0->f00 = arg1;
-    arg0->f02 = arg2;
-    arg0->f04 = arg3;
-    arg0->f06 = arg4;
+    rect->x = xArg;
+    rect->y = yArg;
+    rect->width = width;
+    rect->height = height;
 }
 
-/* @draft 0x006DDD91 ff7 func_006DDD91 */
-void func_006DDD91(S_006DDD91_8 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Moves a rectangle by a distance.
+ * HOW: Adds the distances to its place; the size stays.
+ * Entry: the rectangle, distance to the right and down.
+ * Exit: nothing. */
+/* @implements 0x006DDD91 ff7 MoveMenuRect */
+void MoveMenuRect(MenuRects *rect, s16 moveX, int moveY)
 {
-    arg0->f00 += arg1;
-    arg0->f02 += arg2;
+    rect->x += moveX;
+    rect->y += moveY;
 }
 
-/* @draft 0x006DDDB8 ff7 func_006DDDB8 */
-void func_006DDDB8(S_006DDDB8_8 *arg0, S_006DDDB8_C *arg1)
+/* WHAT IT DOES: Copies a rectangle.
+ * HOW: Copies place and size, four short words.
+ * Entry: the rectangle to fill, the one to copy.
+ * Exit: nothing. */
+/* @implements 0x006DDDB8 ff7 CopyMenuRect */
+void CopyMenuRect(MenuRects *target, PsxShortVector *source)
 {
-    arg0->f00 = arg1->f00;
-    arg0->f02 = arg1->f02;
-    arg0->f04 = arg1->f04;
-    arg0->f06 = arg1->f06;
+    target->x = source->x;
+    target->y = source->y;
+    target->width = source->z;
+    target->height = source->height;
 }
 
-/* @draft 0x006DDDF3 ff7 func_006DDDF3 */
-void func_006DDDF3(void)
+/* WHAT IT DOES: Keeps the four window colours aside, so that a window can be drawn in others.
+ * HOW: There is one place for them, so a second call forgets the first.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006DDDF3 ff7 SaveWindowColours */
+void SaveWindowColours(void)
 {
-    int local_4i;
+    int corner;
 
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        D_00DB5288[local_4i] = D_00910688[local_4i];
+    for (corner = 0; corner < 4; corner++) {
+        savedWindowColours[corner] = windowColours[corner];
     }
 }
 
-/* @draft 0x006DDE29 ff7 func_006DDE29 */
-void func_006DDE29(void)
+/* WHAT IT DOES: Puts back the four window colours that were kept.
+ * HOW: Copies them from savedWindowColours.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006DDE29 ff7 RestoreWindowColours */
+void RestoreWindowColours(void)
 {
-    int local_4i;
+    int corner;
 
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        D_00910688[local_4i] = D_00DB5288[local_4i];
+    for (corner = 0; corner < 4; corner++) {
+        windowColours[corner] = savedWindowColours[corner];
     }
 }
 
-/* @draft 0x006DDE5F ff7 func_006DDE5F */
-void func_006DDE5F(int *arg0)
+/* WHAT IT DOES: Makes four given colours the window colours.
+ * HOW: Copies them in the order upper left, lower left, upper right, lower right.
+ * Entry: the four colours.
+ * Exit: nothing. */
+/* @implements 0x006DDE5F ff7 UseWindowColours */
+void UseWindowColours(int *colours)
 {
-    int local_4i;
+    int corner;
 
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        D_00910688[local_4i] = *arg0;
-        arg0++;
+    for (corner = 0; corner < 4; corner++) {
+        windowColours[corner] = *colours;
+        colours++;
     }
 }
 
-/* @draft 0x006DDE99 ff7 func_006DDE99 */
-void func_006DDE99(S_006DDE99_8 *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Fills a rectangle with one colour on the 640 by 480 screen, as the sample of a
+ *      window colour.
+ * HOW: Adds it to plainBoxes, unless the menu may not draw.
+ * Entry: the rectangle, colour, depth.
+ * Exit: nothing. */
+/* @implements 0x006DDE99 ff7 FillMenuRect */
+void FillMenuRect(MenuRects *rect, int colour, int depth)
 {
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        func_006716A4(arg0->f00, arg0->f02, arg0->f04, arg0->f06, arg1, 0, arg2, D_00DB25E4);
+        AddPlainRect(rect->x, rect->y, rect->width, rect->height, colour, 0, depth, (DrawingList *)plainBoxes);
     }
 }
 
-/* @draft 0x006DDEE0 ff7 func_006DDEE0 */
-void func_006DDEE0(P_00DC5CF8 *arg0, float arg1)
+/* WHAT IT DOES: Draws a window with its frame and shaded background on the 640 by 480 screen.
+ * HOW: The frame is eight pieces of the window picture, 8 pixels thick: upper and lower edge
+ *      when the window is wider than 16, right and left edge when it is higher than 16, then
+ *      the four corners. Edges are stretched. The ground starts 6 pixels inside, lies 0.01
+ *      deeper and has a window colour at each corner. It goes to blendedShapes while
+ *      windowSeeThrough is set, else to opaqueShapes. Does nothing while the menu may not draw.
+ * Entry: the rectangle, depth.
+ * Exit: nothing. */
+/* @implements 0x006DDEE0 ff7 DrawMenuWindow */
+void DrawMenuWindow(MenuRects *rect, float depth)
 {
-    int local_240l;
-    int local_23Co;
-    int local_238l;
-    int local_234l;
-    int local_230l;
-    int local_22Cp;
-    int local_228l;
-    int local_224l;
-    int local_220m;
-    int local_21Ca;
-    int local_218m;
-    int local_214n;
-    int local_210n;
-    int local_20Ca;
-    int local_208n;
-    int local_204n;
-    int local_200n;
-    int local_1FCh;
-    int local_1F8b;
-    int local_1F4b;
-    int local_1F0c;
-    int local_1EC;
-    int local_1E8b;
-    int local_1E4c;
-    int local_1E0c;
-    int local_1DCf;
-    int local_1D8c;
-    int local_1D4d;
-    int local_1D0d;
-    int local_1CCg;
-    int local_1C8d;
-    int local_1C4d;
-    int local_1C0d;
-    int local_1BCg;
-    int local_1B8d;
-    int local_1B4d;
-    int local_1B0b;
-    int local_1ACe;
-    int local_1A8a;
-    int local_1A4b;
-    int local_1A0b;
-    int local_19Ck;
-    int local_198g;
-    int local_194h;
-    int local_190h;
-    int local_18Cl;
-    int local_188i;
-    int local_184i;
-    int local_180i;
-    int local_17Cl;
-    int local_178i;
-    int local_174i;
-    int local_170i;
-    int local_16Cm;
-    int local_168f;
-    int local_164f;
-    int local_160g;
-    int local_15Cj;
-    int local_158f;
-    int local_154g;
-    int local_150;
-    int local_14Cj;
-    int local_148g;
-    int local_144h;
-    int local_140h;
-    int local_13Ck;
-    int local_138h;
-    int local_134h;
-    int local_130h;
-    int local_12Cl;
-    int local_128h;
-    int local_124h;
-    int local_120f;
-    int local_11Ci;
-    int local_118e;
-    int local_114f;
-    int local_110f;
-    int local_10Ci;
-    int local_108f;
-    int local_104f;
-    int local_100f;
-    int local_FCm;
-    int local_F8j;
-    int local_F4j;
-    int local_F0j;
-    int local_ECm;
-    int local_E8j;
-    int local_E4j;
-    int local_E0j;
-    int local_DCm;
-    int local_D8g;
-    int local_D4g;
-    int local_D0h;
-    int local_CCk;
-    int local_C8g;
-    int local_C4h;
-    S_006DDEE0_mC0 *local_C0h;
-    S_006DDEE0_mBC *local_BCk;
-    S_006DDEE0_mB8 *local_B8h;
-    S_006DDEE0_mB4 *local_B4i;
-    S_006DDEE0_mB0 *local_B0i;
-    S_006DDEE0_mAC *local_ACl;
-    S_006DDEE0_mA8 *local_A8i;
-    S_006DDEE0_mA4 *local_A4i;
-    S_006DDEE0_mA0 *local_A0;
-    S_006DDEE0_m9C *local_9Cb;
-    S_006DDEE0_m98 *local_98o;
-    S_006DDEE0_m94 *local_94o;
-    S_006DDEE0_m90 *local_90l;
-    S_006DDEE0_m8C *local_8Co;
-    S_006DDEE0_m88 *local_88l;
-    S_006DDEE0_m84 *local_84l;
-    S_006DDEE0_m80 *local_80m;
-    S_006DDEE0_m7C *local_7Cp;
-    S_006DDEE0_m78 *local_78l;
-    S_006DDEE0_m74 *local_74m;
-    S_006DDEE0_m70 *local_70m;
-    S_006DDEE0_m6C *local_6Ca;
-    S_006DDEE0_m68 *local_68n;
-    S_006DDEE0_m64 *local_64n;
-    S_006DDEE0_m60 *local_60n;
-    S_006DDEE0_m5C *local_5C;
-    S_006DDEE0_m58 *local_58n;
-    S_006DDEE0_m54 *local_54n;
-    S_006DDEE0_m50 *local_50n;
-    S_006DDEE0_m4C *local_4Ca;
-    S_006DDEE0_m48 *local_48;
-    S_006DDEE0_m44 *local_44k;
-    S_006DDEE0_m40 *local_40l;
-    S_006DDEE0_m3C *local_3Co;
-    S_006DDEE0_m38 *local_38k;
-    S_006DDEE0_m34 *local_34l;
-    S_006DDEE0_m30 *local_30l;
-    S_006DDEE0_m2C *local_2Co;
-    S_006DDEE0_m28 *local_28l;
-    S_006DDEE0_m24 *local_24m;
-    float local_20m;
-    float local_1Cp;
-    float local_18m;
-    float local_14m;
-    int local_10m;
-    int local_Cl;
-    int local_8i;
-    int local_4i;
+    int thisLowerRightPieceHeightOf3;
+    int lowerRightPieceYOf3Here;
+    int lowerRightPieceWidthOf3Held;
+    int lowerRightPieceLowerRightXUsed;
+    int ownLowerRightPieceHeight2;
+    int lowerRightPieceYOf2;
+    int lowerRightPieceUpperRightWidthUsed;
+    int myLowerRightPieceX2;
+    int lowerRightPieceHeightOf1Here;
+    int curLowerRightPieceY1;
+    int curLowerRightPieceWidthOf1;
+    int theLowerRightPieceLowerLeftX;
+    int lowerRightPieceHeightOf0;
+    int lowerRightPieceY0Val;
+    int lowerRightPieceWidthOf0Word;
+    int lowerRightPieceX0Value;
+    int theLowerLeftPieceHeight3;
+    int lowerLeftPieceY3Here;
+    int lowerLeftPieceLowerRightXWord;
+    int lowerLeftPieceHeight2Value;
+    int oneLowerLeftPieceY2;
+    int lowerLeftPieceX2;
+    int lowerLeftPieceHeight1;
+    int myLowerLeftPieceY1;
+    int lowerLeftPieceXOf1;
+    int lowerLeftPieceHeight0;
+    int lowerLeftPieceYOf0;
+    int lowerLeftPieceX0;
+    int upperRightPieceY3;
+    int upperRightPieceWidthOf3;
+    int curUpperRightPieceX3;
+    int upperRightPieceY2;
+    int upperRightPieceWidthOf2;
+    int upperRightPieceX2Kept;
+    int curUpperRightPieceLowerLeftY;
+    int upperRightPieceWidth1;
+    int upperRightPieceLowerLeftX;
+    int ownUpperRightPieceYOf0;
+    int upperRightPieceWidth0;
+    int upperRightPieceX0Value;
+    int upperLeftPieceYOf3;
+    int upperLeftPieceXOf3;
+    int upperLeftPieceYOf2;
+    int upperLeftPieceX2;
+    int upperLeftPieceYOf1;
+    int upperLeftPieceXOf1;
+    int upperLeftPieceYOf0;
+    int thisUpperLeftPieceXOf0;
+    int ownLeftEdgeHeight3;
+    int leftEdgeY3;
+    int curLeftEdgeXOf3;
+    int leftEdgeY2;
+    int leftEdgeX2Here;
+    int leftEdgeHeight1Value;
+    int leftEdgeY1;
+    int leftEdgeX1Kept;
+    int leftEdgeUpperLeftY;
+    int leftEdgeX0Now;
+    int rightEdgeHeight3Kept;
+    int oneRightEdgeY3;
+    int curRightEdgeWidth3;
+    int theRightEdgeLowerRightX;
+    int curRightEdgeYOf2;
+    int rightEdgeUpperRightWidthNow;
+    int rightEdgeXOf2;
+    int rightEdgeLowerLeftHeight;
+    int rightEdgeY1;
+    int thisRightEdgeWidth1;
+    int rightEdgeX1Used;
+    int theRightEdgeUpperLeftY;
+    int rightEdgeUpperLeftWidth;
+    int myRightEdgeX0;
+    int thisBottomEdgeHeightOf3;
+    int bottomEdgeYOf3;
+    int bottomEdgeWidth3;
+    int bottomEdgeXOf3Word;
+    int bottomEdgeHeight2Used;
+    int bottomEdgeUpperRightYNow;
+    int bottomEdgeWidthOf2;
+    int bottomEdgeUpperRightX;
+    int curBottomEdgeLowerLeftHeight;
+    int theBottomEdgeY1;
+    int bottomEdgeX1Value;
+    int theBottomEdgeHeight0;
+    int bottomEdgeY0Used;
+    int bottomEdgeUpperLeftX;
+    int topEdgeY3Used;
+    int topEdgeLowerRightWidth;
+    int topEdgeX3Value;
+    int topEdgeY2;
+    int topEdgeWidthOf2Cur;
+    int topEdgeXOf2Used;
+    int topEdgeLowerLeftY;
+    int topEdgeLowerLeftX;
+    int ownTopEdgeY0;
+    int theTopEdgeXOf0;
+    ScreenVertex *solidGroundVertex3;
+    ScreenVertex *mySolidGroundCorner2;
+    ScreenVertex *curSolidGroundLowerLeft;
+    ScreenVertex *curSolidGroundCorner0;
+    ScreenVertex *clearGroundLowerRightRef;
+    ScreenVertex *clearGroundUpperRightNow;
+    ScreenVertex *oneClearGroundVertex1;
+    ScreenVertex *ownClearGroundVertex0;
+    ScreenVertex *lowerRightPieceCorner3;
+    ScreenVertex *lowerRightPieceUpperRight;
+    ScreenVertex *curLowerRightPieceLowerLeft;
+    ScreenVertex *lowerRightPieceCorner0;
+    ScreenVertex *lowerLeftPieceCorner3;
+    ScreenVertex *lowerLeftPieceVertex2At;
+    ScreenVertex *oneLowerLeftPieceLowerLeft;
+    ScreenVertex *lowerLeftPieceVertex0;
+    ScreenVertex *myUpperRightPieceLowerRight;
+    ScreenVertex *oneUpperRightPieceUpperRight;
+    ScreenVertex *upperRightPieceLowerLeft;
+    ScreenVertex *myUpperRightPieceCorner0;
+    ScreenVertex *upperLeftPieceCorner3;
+    ScreenVertex *upperLeftPieceUpperRightUsed;
+    ScreenVertex *theUpperLeftPieceLowerLeft;
+    ScreenVertex *upperLeftPieceCorner0Used;
+    ScreenVertex *curLeftEdgeCorner3;
+    ScreenVertex *myLeftEdgeUpperRight;
+    ScreenVertex *leftEdgeVertex1;
+    ScreenVertex *left_edge_corner0_here;
+    ScreenVertex *rightEdgeLowerRightKept;
+    ScreenVertex *myRightEdgeCorner2;
+    ScreenVertex *rightEdgeLowerLeftNow;
+    ScreenVertex *rightEdgeUpperLeftHeld;
+    ScreenVertex *bottomEdgeLowerRightNow;
+    ScreenVertex *bottomEdgeUpperRight;
+    ScreenVertex *bottomEdgeLowerLeftRef;
+    ScreenVertex *bottomEdgeUpperLeft;
+    ScreenVertex *curTopEdgeCorner3;
+    ScreenVertex *topEdgeCorner2;
+    ScreenVertex *topEdgeCorner1;
+    ScreenVertex *curTopEdgeUpperLeft;
+    float textureHeightHeld;
+    float onePartWidth;
+    float textureYNow;
+    float oneTextureX;
+    int myGroundY;
+    int curInnerX;
+    int innerHeightValue;
+    int groundWidthHeld;
 
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        if (arg0->f04 > 16 && func_0066DC3B(2, D_00DB25C0)) {
-            local_14m = 0.0f;
-            local_18m = 0.75f;
-            local_1Cp = 0.0625f;
-            local_20m = 0.03125f;
-            local_24m = (S_006DDEE0_m24 *)D_00DB25C0->f70;
-            local_C4h = arg0->f00;
-            local_24m->f00 = (float)local_C4h + 8.0f;
-            local_C8g = arg0->f02;
-            local_24m->f04 = (float)local_C8g;
-            local_24m->f08 = *(int *)&arg1;
-            local_24m->f0C = 0x3f800000;
-            local_24m->f10 = -0x7f000001;
-            local_24m->f14 = -0x1000000;
-            local_24m->f18 = *(int *)&local_14m;
-            local_24m->f1C = *(int *)&local_18m;
-            local_28l = (S_006DDEE0_m28 *)((int)D_00DB25C0->f70 + 32);
-            local_CCk = arg0->f00;
-            local_28l->f00 = (float)local_CCk + 8.0f;
-            local_D0h = arg0->f02;
-            local_28l->f04 = (float)local_D0h + 8.0f;
-            local_28l->f08 = *(int *)&arg1;
-            local_28l->f0C = 0x3f800000;
-            local_28l->f10 = -0x7f000001;
-            local_28l->f14 = -0x1000000;
-            local_28l->f18 = *(int *)&local_14m;
-            local_28l->f1C = local_18m + local_20m;
-            local_2Co = (S_006DDEE0_m2C *)((int)D_00DB25C0->f70 + 64);
-            local_D4g = arg0->f00;
-            local_2Co->f00 = (float)local_D4g + 8.0f + (float)(local_D8g = arg0->f04) - 16.0f;
-            local_DCm = arg0->f02;
-            local_2Co->f04 = (float)local_DCm;
-            local_2Co->f08 = *(int *)&arg1;
-            local_2Co->f0C = 0x3f800000;
-            local_2Co->f10 = -0x7f000001;
-            local_2Co->f14 = -0x1000000;
-            local_2Co->f18 = local_14m + local_1Cp;
-            local_2Co->f1C = *(int *)&local_18m;
-            local_30l = (S_006DDEE0_m30 *)((int)D_00DB25C0->f70 + 96);
-            local_E0j = arg0->f00;
-            local_30l->f00 = (float)local_E0j + 8.0f + (float)(local_E4j = arg0->f04) - 16.0f;
-            local_E8j = arg0->f02;
-            local_30l->f04 = (float)local_E8j + 8.0f;
-            local_30l->f08 = *(int *)&arg1;
-            local_30l->f0C = 0x3f800000;
-            local_30l->f10 = -0x7f000001;
-            local_30l->f14 = -0x1000000;
-            local_30l->f18 = local_14m + local_1Cp;
-            local_30l->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_14m = 0.125f;
-            local_18m = 0.84375f;
-            local_1Cp = 0.0625f;
-            local_20m = 0.03125f;
-            local_34l = (S_006DDEE0_m34 *)D_00DB25C0->f70;
-            local_ECm = arg0->f00;
-            local_34l->f00 = (float)local_ECm + 8.0f;
-            local_F0j = arg0->f02;
-            local_34l->f04 = (float)local_F0j + (float)(local_F4j = arg0->f06) - 8.0f;
-            local_34l->f08 = *(int *)&arg1;
-            local_34l->f0C = 0x3f800000;
-            local_34l->f10 = -0x7f000001;
-            local_34l->f14 = -0x1000000;
-            local_34l->f18 = *(int *)&local_14m;
-            local_34l->f1C = *(int *)&local_18m;
-            local_38k = (S_006DDEE0_m38 *)((int)D_00DB25C0->f70 + 32);
-            local_F8j = arg0->f00;
-            local_38k->f00 = (float)local_F8j + 8.0f;
-            local_FCm = arg0->f02;
-            local_38k->f04 = (float)local_FCm + (float)(local_100f = arg0->f06) - 8.0f + 8.0f;
-            local_38k->f08 = *(int *)&arg1;
-            local_38k->f0C = 0x3f800000;
-            local_38k->f10 = -0x7f000001;
-            local_38k->f14 = -0x1000000;
-            local_38k->f18 = *(int *)&local_14m;
-            local_38k->f1C = local_18m + local_20m;
-            local_3Co = (S_006DDEE0_m3C *)((int)D_00DB25C0->f70 + 64);
-            local_104f = arg0->f00;
-            local_3Co->f00 = (float)local_104f + 8.0f + (float)(local_108f = arg0->f04) - 16.0f;
-            local_10Ci = arg0->f02;
-            local_3Co->f04 = (float)local_10Ci + (float)(local_110f = arg0->f06) - 8.0f;
-            local_3Co->f08 = *(int *)&arg1;
-            local_3Co->f0C = 0x3f800000;
-            local_3Co->f10 = -0x7f000001;
-            local_3Co->f14 = -0x1000000;
-            local_3Co->f18 = local_14m + local_1Cp;
-            local_3Co->f1C = *(int *)&local_18m;
-            local_40l = (S_006DDEE0_m40 *)((int)D_00DB25C0->f70 + 96);
-            local_114f = arg0->f00;
-            local_40l->f00 = (float)local_114f + 8.0f + (float)(local_118e = arg0->f04) - 16.0f;
-            local_11Ci = arg0->f02;
-            local_40l->f04 = (float)local_11Ci + (float)(local_120f = arg0->f06) - 8.0f + 8.0f;
-            local_40l->f08 = *(int *)&arg1;
-            local_40l->f0C = 0x3f800000;
-            local_40l->f10 = -0x7f000001;
-            local_40l->f14 = -0x1000000;
-            local_40l->f18 = local_14m + local_1Cp;
-            local_40l->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (rect->width > 16 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            oneTextureX = 0.0f;
+            textureYNow = 0.75f;
+            onePartWidth = 0.0625f;
+            textureHeightHeld = 0.03125f;
+            curTopEdgeUpperLeft = windowFrameTexture->currentVertices;
+            theTopEdgeXOf0 = rect->x;
+            curTopEdgeUpperLeft->x = (float)theTopEdgeXOf0 + 8.0f;
+            ownTopEdgeY0 = rect->y;
+            curTopEdgeUpperLeft->y = (float)ownTopEdgeY0;
+            curTopEdgeUpperLeft->z = *(int *)&depth;
+            curTopEdgeUpperLeft->rhw = 0x3f800000;
+            curTopEdgeUpperLeft->colour = -0x7f000001;
+            curTopEdgeUpperLeft->specular = -0x1000000;
+            curTopEdgeUpperLeft->u = *(int *)&oneTextureX;
+            curTopEdgeUpperLeft->v = *(int *)&textureYNow;
+            topEdgeCorner1 = windowFrameTexture->currentVertices + 1;
+            topEdgeLowerLeftX = rect->x;
+            topEdgeCorner1->x = (float)topEdgeLowerLeftX + 8.0f;
+            topEdgeLowerLeftY = rect->y;
+            topEdgeCorner1->y = (float)topEdgeLowerLeftY + 8.0f;
+            topEdgeCorner1->z = *(int *)&depth;
+            topEdgeCorner1->rhw = 0x3f800000;
+            topEdgeCorner1->colour = -0x7f000001;
+            topEdgeCorner1->specular = -0x1000000;
+            topEdgeCorner1->u = *(int *)&oneTextureX;
+            *(float *)&topEdgeCorner1->v = textureYNow + textureHeightHeld;
+            topEdgeCorner2 = windowFrameTexture->currentVertices + 2;
+            topEdgeXOf2Used = rect->x;
+            topEdgeCorner2->x = (float)topEdgeXOf2Used + 8.0f + (float)(topEdgeWidthOf2Cur = rect->width) - 16.0f;
+            topEdgeY2 = rect->y;
+            topEdgeCorner2->y = (float)topEdgeY2;
+            topEdgeCorner2->z = *(int *)&depth;
+            topEdgeCorner2->rhw = 0x3f800000;
+            topEdgeCorner2->colour = -0x7f000001;
+            topEdgeCorner2->specular = -0x1000000;
+            *(float *)&topEdgeCorner2->u = oneTextureX + onePartWidth;
+            topEdgeCorner2->v = *(int *)&textureYNow;
+            curTopEdgeCorner3 = windowFrameTexture->currentVertices + 3;
+            topEdgeX3Value = rect->x;
+            curTopEdgeCorner3->x = (float)topEdgeX3Value + 8.0f + (float)(topEdgeLowerRightWidth = rect->width) - 16.0f;
+            topEdgeY3Used = rect->y;
+            curTopEdgeCorner3->y = (float)topEdgeY3Used + 8.0f;
+            curTopEdgeCorner3->z = *(int *)&depth;
+            curTopEdgeCorner3->rhw = 0x3f800000;
+            curTopEdgeCorner3->colour = -0x7f000001;
+            curTopEdgeCorner3->specular = -0x1000000;
+            *(float *)&curTopEdgeCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&curTopEdgeCorner3->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            oneTextureX = 0.125f;
+            textureYNow = 0.84375f;
+            onePartWidth = 0.0625f;
+            textureHeightHeld = 0.03125f;
+            bottomEdgeUpperLeft = windowFrameTexture->currentVertices;
+            bottomEdgeUpperLeftX = rect->x;
+            bottomEdgeUpperLeft->x = (float)bottomEdgeUpperLeftX + 8.0f;
+            bottomEdgeY0Used = rect->y;
+            bottomEdgeUpperLeft->y = (float)bottomEdgeY0Used + (float)(theBottomEdgeHeight0 = rect->height) - 8.0f;
+            bottomEdgeUpperLeft->z = *(int *)&depth;
+            bottomEdgeUpperLeft->rhw = 0x3f800000;
+            bottomEdgeUpperLeft->colour = -0x7f000001;
+            bottomEdgeUpperLeft->specular = -0x1000000;
+            bottomEdgeUpperLeft->u = *(int *)&oneTextureX;
+            bottomEdgeUpperLeft->v = *(int *)&textureYNow;
+            bottomEdgeLowerLeftRef = windowFrameTexture->currentVertices + 1;
+            bottomEdgeX1Value = rect->x;
+            bottomEdgeLowerLeftRef->x = (float)bottomEdgeX1Value + 8.0f;
+            theBottomEdgeY1 = rect->y;
+            bottomEdgeLowerLeftRef->y = (float)theBottomEdgeY1 + (float)(curBottomEdgeLowerLeftHeight = rect->height) - 8.0f + 8.0f;
+            bottomEdgeLowerLeftRef->z = *(int *)&depth;
+            bottomEdgeLowerLeftRef->rhw = 0x3f800000;
+            bottomEdgeLowerLeftRef->colour = -0x7f000001;
+            bottomEdgeLowerLeftRef->specular = -0x1000000;
+            bottomEdgeLowerLeftRef->u = *(int *)&oneTextureX;
+            *(float *)&bottomEdgeLowerLeftRef->v = textureYNow + textureHeightHeld;
+            bottomEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            bottomEdgeUpperRightX = rect->x;
+            bottomEdgeUpperRight->x = (float)bottomEdgeUpperRightX + 8.0f + (float)(bottomEdgeWidthOf2 = rect->width) - 16.0f;
+            bottomEdgeUpperRightYNow = rect->y;
+            bottomEdgeUpperRight->y = (float)bottomEdgeUpperRightYNow + (float)(bottomEdgeHeight2Used = rect->height) - 8.0f;
+            bottomEdgeUpperRight->z = *(int *)&depth;
+            bottomEdgeUpperRight->rhw = 0x3f800000;
+            bottomEdgeUpperRight->colour = -0x7f000001;
+            bottomEdgeUpperRight->specular = -0x1000000;
+            *(float *)&bottomEdgeUpperRight->u = oneTextureX + onePartWidth;
+            bottomEdgeUpperRight->v = *(int *)&textureYNow;
+            bottomEdgeLowerRightNow = windowFrameTexture->currentVertices + 3;
+            bottomEdgeXOf3Word = rect->x;
+            bottomEdgeLowerRightNow->x = (float)bottomEdgeXOf3Word + 8.0f + (float)(bottomEdgeWidth3 = rect->width) - 16.0f;
+            bottomEdgeYOf3 = rect->y;
+            bottomEdgeLowerRightNow->y = (float)bottomEdgeYOf3 + (float)(thisBottomEdgeHeightOf3 = rect->height) - 8.0f + 8.0f;
+            bottomEdgeLowerRightNow->z = *(int *)&depth;
+            bottomEdgeLowerRightNow->rhw = 0x3f800000;
+            bottomEdgeLowerRightNow->colour = -0x7f000001;
+            bottomEdgeLowerRightNow->specular = -0x1000000;
+            *(float *)&bottomEdgeLowerRightNow->u = oneTextureX + onePartWidth;
+            *(float *)&bottomEdgeLowerRightNow->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f06 > 16 && func_0066DC3B(2, D_00DB25C0)) {
-            local_14m = 0.21875f;
-            local_18m = 0.875f;
-            local_1Cp = 0.03125f;
-            local_20m = 0.0625f;
-            local_44k = (S_006DDEE0_m44 *)D_00DB25C0->f70;
-            local_124h = arg0->f00;
-            local_44k->f00 = (float)local_124h + (float)(local_128h = arg0->f04) - 8.0f;
-            local_12Cl = arg0->f02;
-            local_44k->f04 = (float)local_12Cl + 8.0f;
-            local_44k->f08 = *(int *)&arg1;
-            local_44k->f0C = 0x3f800000;
-            local_44k->f10 = -0x7f000001;
-            local_44k->f14 = -0x1000000;
-            local_44k->f18 = *(int *)&local_14m;
-            local_44k->f1C = *(int *)&local_18m;
-            local_48 = (S_006DDEE0_m48 *)((int)D_00DB25C0->f70 + 32);
-            local_130h = arg0->f00;
-            local_48->f00 = (float)local_130h + (float)(local_134h = arg0->f04) - 8.0f;
-            local_138h = arg0->f02;
-            local_48->f04 = (float)local_138h + 8.0f + (float)(local_13Ck = arg0->f06) - 16.0f;
-            local_48->f08 = *(int *)&arg1;
-            local_48->f0C = 0x3f800000;
-            local_48->f10 = -0x7f000001;
-            local_48->f14 = -0x1000000;
-            local_48->f18 = *(int *)&local_14m;
-            local_48->f1C = local_18m + local_20m;
-            local_4Ca = (S_006DDEE0_m4C *)((int)D_00DB25C0->f70 + 64);
-            local_140h = arg0->f00;
-            local_4Ca->f00 = (float)local_140h + (float)(local_144h = arg0->f04) - 8.0f + 8.0f;
-            local_148g = arg0->f02;
-            local_4Ca->f04 = (float)local_148g + 8.0f;
-            local_4Ca->f08 = *(int *)&arg1;
-            local_4Ca->f0C = 0x3f800000;
-            local_4Ca->f10 = -0x7f000001;
-            local_4Ca->f14 = -0x1000000;
-            local_4Ca->f18 = local_14m + local_1Cp;
-            local_4Ca->f1C = *(int *)&local_18m;
-            local_50n = (S_006DDEE0_m50 *)((int)D_00DB25C0->f70 + 96);
-            local_14Cj = arg0->f00;
-            local_50n->f00 = (float)local_14Cj + (float)(local_150 = arg0->f04) - 8.0f + 8.0f;
-            local_154g = arg0->f02;
-            local_50n->f04 = (float)local_154g + 8.0f + (float)(local_158f = arg0->f06) - 16.0f;
-            local_50n->f08 = *(int *)&arg1;
-            local_50n->f0C = 0x3f800000;
-            local_50n->f10 = -0x7f000001;
-            local_50n->f14 = -0x1000000;
-            local_50n->f18 = local_14m + local_1Cp;
-            local_50n->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_14m = 0.0f;
-            local_18m = 0.875f;
-            local_1Cp = 0.03125f;
-            local_20m = 0.0625f;
-            local_54n = (S_006DDEE0_m54 *)D_00DB25C0->f70;
-            local_15Cj = arg0->f00;
-            local_54n->f00 = (float)local_15Cj;
-            local_160g = arg0->f02;
-            local_54n->f04 = (float)local_160g + 8.0f;
-            local_54n->f08 = *(int *)&arg1;
-            local_54n->f0C = 0x3f800000;
-            local_54n->f10 = -0x7f000001;
-            local_54n->f14 = -0x1000000;
-            local_54n->f18 = *(int *)&local_14m;
-            local_54n->f1C = *(int *)&local_18m;
-            local_58n = (S_006DDEE0_m58 *)((int)D_00DB25C0->f70 + 32);
-            local_164f = arg0->f00;
-            local_58n->f00 = (float)local_164f;
-            local_168f = arg0->f02;
-            local_58n->f04 = (float)local_168f + 8.0f + (float)(local_16Cm = arg0->f06) - 16.0f;
-            local_58n->f08 = *(int *)&arg1;
-            local_58n->f0C = 0x3f800000;
-            local_58n->f10 = -0x7f000001;
-            local_58n->f14 = -0x1000000;
-            local_58n->f18 = *(int *)&local_14m;
-            local_58n->f1C = local_18m + local_20m;
-            local_5C = (S_006DDEE0_m5C *)((int)D_00DB25C0->f70 + 64);
-            local_170i = arg0->f00;
-            local_5C->f00 = (float)local_170i + 8.0f;
-            local_174i = arg0->f02;
-            local_5C->f04 = (float)local_174i + 8.0f;
-            local_5C->f08 = *(int *)&arg1;
-            local_5C->f0C = 0x3f800000;
-            local_5C->f10 = -0x7f000001;
-            local_5C->f14 = -0x1000000;
-            local_5C->f18 = local_14m + local_1Cp;
-            local_5C->f1C = *(int *)&local_18m;
-            local_60n = (S_006DDEE0_m60 *)((int)D_00DB25C0->f70 + 96);
-            local_178i = arg0->f00;
-            local_60n->f00 = (float)local_178i + 8.0f;
-            local_17Cl = arg0->f02;
-            local_60n->f04 = (float)local_17Cl + 8.0f + (float)(local_180i = arg0->f06) - 16.0f;
-            local_60n->f08 = *(int *)&arg1;
-            local_60n->f0C = 0x3f800000;
-            local_60n->f10 = -0x7f000001;
-            local_60n->f14 = -0x1000000;
-            local_60n->f18 = local_14m + local_1Cp;
-            local_60n->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (rect->height > 16 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            oneTextureX = 0.21875f;
+            textureYNow = 0.875f;
+            onePartWidth = 0.03125f;
+            textureHeightHeld = 0.0625f;
+            rightEdgeUpperLeftHeld = windowFrameTexture->currentVertices;
+            myRightEdgeX0 = rect->x;
+            rightEdgeUpperLeftHeld->x = (float)myRightEdgeX0 + (float)(rightEdgeUpperLeftWidth = rect->width) - 8.0f;
+            theRightEdgeUpperLeftY = rect->y;
+            rightEdgeUpperLeftHeld->y = (float)theRightEdgeUpperLeftY + 8.0f;
+            rightEdgeUpperLeftHeld->z = *(int *)&depth;
+            rightEdgeUpperLeftHeld->rhw = 0x3f800000;
+            rightEdgeUpperLeftHeld->colour = -0x7f000001;
+            rightEdgeUpperLeftHeld->specular = -0x1000000;
+            rightEdgeUpperLeftHeld->u = *(int *)&oneTextureX;
+            rightEdgeUpperLeftHeld->v = *(int *)&textureYNow;
+            rightEdgeLowerLeftNow = windowFrameTexture->currentVertices + 1;
+            rightEdgeX1Used = rect->x;
+            rightEdgeLowerLeftNow->x = (float)rightEdgeX1Used + (float)(thisRightEdgeWidth1 = rect->width) - 8.0f;
+            rightEdgeY1 = rect->y;
+            rightEdgeLowerLeftNow->y = (float)rightEdgeY1 + 8.0f + (float)(rightEdgeLowerLeftHeight = rect->height) - 16.0f;
+            rightEdgeLowerLeftNow->z = *(int *)&depth;
+            rightEdgeLowerLeftNow->rhw = 0x3f800000;
+            rightEdgeLowerLeftNow->colour = -0x7f000001;
+            rightEdgeLowerLeftNow->specular = -0x1000000;
+            rightEdgeLowerLeftNow->u = *(int *)&oneTextureX;
+            *(float *)&rightEdgeLowerLeftNow->v = textureYNow + textureHeightHeld;
+            myRightEdgeCorner2 = windowFrameTexture->currentVertices + 2;
+            rightEdgeXOf2 = rect->x;
+            myRightEdgeCorner2->x = (float)rightEdgeXOf2 + (float)(rightEdgeUpperRightWidthNow = rect->width) - 8.0f + 8.0f;
+            curRightEdgeYOf2 = rect->y;
+            myRightEdgeCorner2->y = (float)curRightEdgeYOf2 + 8.0f;
+            myRightEdgeCorner2->z = *(int *)&depth;
+            myRightEdgeCorner2->rhw = 0x3f800000;
+            myRightEdgeCorner2->colour = -0x7f000001;
+            myRightEdgeCorner2->specular = -0x1000000;
+            *(float *)&myRightEdgeCorner2->u = oneTextureX + onePartWidth;
+            myRightEdgeCorner2->v = *(int *)&textureYNow;
+            rightEdgeLowerRightKept = windowFrameTexture->currentVertices + 3;
+            theRightEdgeLowerRightX = rect->x;
+            rightEdgeLowerRightKept->x = (float)theRightEdgeLowerRightX + (float)(curRightEdgeWidth3 = rect->width) - 8.0f + 8.0f;
+            oneRightEdgeY3 = rect->y;
+            rightEdgeLowerRightKept->y = (float)oneRightEdgeY3 + 8.0f + (float)(rightEdgeHeight3Kept = rect->height) - 16.0f;
+            rightEdgeLowerRightKept->z = *(int *)&depth;
+            rightEdgeLowerRightKept->rhw = 0x3f800000;
+            rightEdgeLowerRightKept->colour = -0x7f000001;
+            rightEdgeLowerRightKept->specular = -0x1000000;
+            *(float *)&rightEdgeLowerRightKept->u = oneTextureX + onePartWidth;
+            *(float *)&rightEdgeLowerRightKept->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            oneTextureX = 0.0f;
+            textureYNow = 0.875f;
+            onePartWidth = 0.03125f;
+            textureHeightHeld = 0.0625f;
+            left_edge_corner0_here = windowFrameTexture->currentVertices;
+            leftEdgeX0Now = rect->x;
+            left_edge_corner0_here->x = (float)leftEdgeX0Now;
+            leftEdgeUpperLeftY = rect->y;
+            left_edge_corner0_here->y = (float)leftEdgeUpperLeftY + 8.0f;
+            left_edge_corner0_here->z = *(int *)&depth;
+            left_edge_corner0_here->rhw = 0x3f800000;
+            left_edge_corner0_here->colour = -0x7f000001;
+            left_edge_corner0_here->specular = -0x1000000;
+            left_edge_corner0_here->u = *(int *)&oneTextureX;
+            left_edge_corner0_here->v = *(int *)&textureYNow;
+            leftEdgeVertex1 = windowFrameTexture->currentVertices + 1;
+            leftEdgeX1Kept = rect->x;
+            leftEdgeVertex1->x = (float)leftEdgeX1Kept;
+            leftEdgeY1 = rect->y;
+            leftEdgeVertex1->y = (float)leftEdgeY1 + 8.0f + (float)(leftEdgeHeight1Value = rect->height) - 16.0f;
+            leftEdgeVertex1->z = *(int *)&depth;
+            leftEdgeVertex1->rhw = 0x3f800000;
+            leftEdgeVertex1->colour = -0x7f000001;
+            leftEdgeVertex1->specular = -0x1000000;
+            leftEdgeVertex1->u = *(int *)&oneTextureX;
+            *(float *)&leftEdgeVertex1->v = textureYNow + textureHeightHeld;
+            myLeftEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            leftEdgeX2Here = rect->x;
+            myLeftEdgeUpperRight->x = (float)leftEdgeX2Here + 8.0f;
+            leftEdgeY2 = rect->y;
+            myLeftEdgeUpperRight->y = (float)leftEdgeY2 + 8.0f;
+            myLeftEdgeUpperRight->z = *(int *)&depth;
+            myLeftEdgeUpperRight->rhw = 0x3f800000;
+            myLeftEdgeUpperRight->colour = -0x7f000001;
+            myLeftEdgeUpperRight->specular = -0x1000000;
+            *(float *)&myLeftEdgeUpperRight->u = oneTextureX + onePartWidth;
+            myLeftEdgeUpperRight->v = *(int *)&textureYNow;
+            curLeftEdgeCorner3 = windowFrameTexture->currentVertices + 3;
+            curLeftEdgeXOf3 = rect->x;
+            curLeftEdgeCorner3->x = (float)curLeftEdgeXOf3 + 8.0f;
+            leftEdgeY3 = rect->y;
+            curLeftEdgeCorner3->y = (float)leftEdgeY3 + 8.0f + (float)(ownLeftEdgeHeight3 = rect->height) - 16.0f;
+            curLeftEdgeCorner3->z = *(int *)&depth;
+            curLeftEdgeCorner3->rhw = 0x3f800000;
+            curLeftEdgeCorner3->colour = -0x7f000001;
+            curLeftEdgeCorner3->specular = -0x1000000;
+            *(float *)&curLeftEdgeCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&curLeftEdgeCorner3->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (func_0066DC3B(4, D_00DB25C0)) {
-            local_20m = 0.03125f;
-            local_1Cp = local_20m;
-            local_14m = 0.0f;
-            local_18m = 0.8125f;
-            local_64n = (S_006DDEE0_m64 *)D_00DB25C0->f70;
-            local_184i = arg0->f00;
-            local_64n->f00 = (float)local_184i;
-            local_188i = arg0->f02;
-            local_64n->f04 = (float)local_188i;
-            local_64n->f08 = *(int *)&arg1;
-            local_64n->f0C = 0x3f800000;
-            local_64n->f10 = -0x7f000001;
-            local_64n->f14 = -0x1000000;
-            local_64n->f18 = *(int *)&local_14m;
-            local_64n->f1C = *(int *)&local_18m;
-            local_68n = (S_006DDEE0_m68 *)((int)D_00DB25C0->f70 + 32);
-            local_18Cl = arg0->f00;
-            local_68n->f00 = (float)local_18Cl;
-            local_190h = arg0->f02;
-            local_68n->f04 = (float)local_190h + 8.0f;
-            local_68n->f08 = *(int *)&arg1;
-            local_68n->f0C = 0x3f800000;
-            local_68n->f10 = -0x7f000001;
-            local_68n->f14 = -0x1000000;
-            local_68n->f18 = *(int *)&local_14m;
-            local_68n->f1C = local_18m + local_20m;
-            local_6Ca = (S_006DDEE0_m6C *)((int)D_00DB25C0->f70 + 64);
-            local_194h = arg0->f00;
-            local_6Ca->f00 = (float)local_194h + 8.0f;
-            local_198g = arg0->f02;
-            local_6Ca->f04 = (float)local_198g;
-            local_6Ca->f08 = *(int *)&arg1;
-            local_6Ca->f0C = 0x3f800000;
-            local_6Ca->f10 = -0x7f000001;
-            local_6Ca->f14 = -0x1000000;
-            local_6Ca->f18 = local_14m + local_1Cp;
-            local_6Ca->f1C = *(int *)&local_18m;
-            local_70m = (S_006DDEE0_m70 *)((int)D_00DB25C0->f70 + 96);
-            local_19Ck = arg0->f00;
-            local_70m->f00 = (float)local_19Ck + 8.0f;
-            local_1A0b = arg0->f02;
-            local_70m->f04 = (float)local_1A0b + 8.0f;
-            local_70m->f08 = *(int *)&arg1;
-            local_70m->f0C = 0x3f800000;
-            local_70m->f10 = -0x7f000001;
-            local_70m->f14 = -0x1000000;
-            local_70m->f18 = local_14m + local_1Cp;
-            local_70m->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_14m = 0.09375f;
-            local_74m = (S_006DDEE0_m74 *)D_00DB25C0->f70;
-            local_1A4b = arg0->f00;
-            local_74m->f00 = (float)local_1A4b + (float)(local_1A8a = arg0->f04) - 8.0f;
-            local_1ACe = arg0->f02;
-            local_74m->f04 = (float)local_1ACe;
-            local_74m->f08 = *(int *)&arg1;
-            local_74m->f0C = 0x3f800000;
-            local_74m->f10 = -0x7f000001;
-            local_74m->f14 = -0x1000000;
-            local_74m->f18 = *(int *)&local_14m;
-            local_74m->f1C = *(int *)&local_18m;
-            local_78l = (S_006DDEE0_m78 *)((int)D_00DB25C0->f70 + 32);
-            local_1B0b = arg0->f00;
-            local_78l->f00 = (float)local_1B0b + (float)(local_1B4d = arg0->f04) - 8.0f;
-            local_1B8d = arg0->f02;
-            local_78l->f04 = (float)local_1B8d + 8.0f;
-            local_78l->f08 = *(int *)&arg1;
-            local_78l->f0C = 0x3f800000;
-            local_78l->f10 = -0x7f000001;
-            local_78l->f14 = -0x1000000;
-            local_78l->f18 = *(int *)&local_14m;
-            local_78l->f1C = local_18m + local_20m;
-            local_7Cp = (S_006DDEE0_m7C *)((int)D_00DB25C0->f70 + 64);
-            local_1BCg = arg0->f00;
-            local_7Cp->f00 = (float)local_1BCg + (float)(local_1C0d = arg0->f04) - 8.0f + 8.0f;
-            local_1C4d = arg0->f02;
-            local_7Cp->f04 = (float)local_1C4d;
-            local_7Cp->f08 = *(int *)&arg1;
-            local_7Cp->f0C = 0x3f800000;
-            local_7Cp->f10 = -0x7f000001;
-            local_7Cp->f14 = -0x1000000;
-            local_7Cp->f18 = local_14m + local_1Cp;
-            local_7Cp->f1C = *(int *)&local_18m;
-            local_80m = (S_006DDEE0_m80 *)((int)D_00DB25C0->f70 + 96);
-            local_1C8d = arg0->f00;
-            local_80m->f00 = (float)local_1C8d + (float)(local_1CCg = arg0->f04) - 8.0f + 8.0f;
-            local_1D0d = arg0->f02;
-            local_80m->f04 = (float)local_1D0d + 8.0f;
-            local_80m->f08 = *(int *)&arg1;
-            local_80m->f0C = 0x3f800000;
-            local_80m->f10 = -0x7f000001;
-            local_80m->f14 = -0x1000000;
-            local_80m->f18 = local_14m + local_1Cp;
-            local_80m->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_14m = 0.125f;
-            local_18m = 0.78125f;
-            local_84l = (S_006DDEE0_m84 *)D_00DB25C0->f70;
-            local_1D4d = arg0->f00;
-            local_84l->f00 = (float)local_1D4d;
-            local_1D8c = arg0->f02;
-            local_84l->f04 = (float)local_1D8c + (float)(local_1DCf = arg0->f06) - 8.0f;
-            local_84l->f08 = *(int *)&arg1;
-            local_84l->f0C = 0x3f800000;
-            local_84l->f10 = -0x7f000001;
-            local_84l->f14 = -0x1000000;
-            local_84l->f18 = *(int *)&local_14m;
-            local_84l->f1C = *(int *)&local_18m;
-            local_88l = (S_006DDEE0_m88 *)((int)D_00DB25C0->f70 + 32);
-            local_1E0c = arg0->f00;
-            local_88l->f00 = (float)local_1E0c;
-            local_1E4c = arg0->f02;
-            local_88l->f04 = (float)local_1E4c + (float)(local_1E8b = arg0->f06) - 8.0f + 8.0f;
-            local_88l->f08 = *(int *)&arg1;
-            local_88l->f0C = 0x3f800000;
-            local_88l->f10 = -0x7f000001;
-            local_88l->f14 = -0x1000000;
-            local_88l->f18 = *(int *)&local_14m;
-            local_88l->f1C = local_18m + local_20m;
-            local_8Co = (S_006DDEE0_m8C *)((int)D_00DB25C0->f70 + 64);
-            local_1EC = arg0->f00;
-            local_8Co->f00 = (float)local_1EC + 8.0f;
-            local_1F0c = arg0->f02;
-            local_8Co->f04 = (float)local_1F0c + (float)(local_1F4b = arg0->f06) - 8.0f;
-            local_8Co->f08 = *(int *)&arg1;
-            local_8Co->f0C = 0x3f800000;
-            local_8Co->f10 = -0x7f000001;
-            local_8Co->f14 = -0x1000000;
-            local_8Co->f18 = local_14m + local_1Cp;
-            local_8Co->f1C = *(int *)&local_18m;
-            local_90l = (S_006DDEE0_m90 *)((int)D_00DB25C0->f70 + 96);
-            local_1F8b = arg0->f00;
-            local_90l->f00 = (float)local_1F8b + 8.0f;
-            local_1FCh = arg0->f02;
-            local_90l->f04 = (float)local_1FCh + (float)(local_200n = arg0->f06) - 8.0f + 8.0f;
-            local_90l->f08 = *(int *)&arg1;
-            local_90l->f0C = 0x3f800000;
-            local_90l->f10 = -0x7f000001;
-            local_90l->f14 = -0x1000000;
-            local_90l->f18 = local_14m + local_1Cp;
-            local_90l->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_14m = 0.21875f;
-            local_94o = (S_006DDEE0_m94 *)D_00DB25C0->f70;
-            local_204n = arg0->f00;
-            local_94o->f00 = (float)local_204n + (float)(local_208n = arg0->f04) - 8.0f;
-            local_20Ca = arg0->f02;
-            local_94o->f04 = (float)local_20Ca + (float)(local_210n = arg0->f06) - 8.0f;
-            local_94o->f08 = *(int *)&arg1;
-            local_94o->f0C = 0x3f800000;
-            local_94o->f10 = -0x7f000001;
-            local_94o->f14 = -0x1000000;
-            local_94o->f18 = *(int *)&local_14m;
-            local_94o->f1C = *(int *)&local_18m;
-            local_98o = (S_006DDEE0_m98 *)((int)D_00DB25C0->f70 + 32);
-            local_214n = arg0->f00;
-            local_98o->f00 = (float)local_214n + (float)(local_218m = arg0->f04) - 8.0f;
-            local_21Ca = arg0->f02;
-            local_98o->f04 = (float)local_21Ca + (float)(local_220m = arg0->f06) - 8.0f + 8.0f;
-            local_98o->f08 = *(int *)&arg1;
-            local_98o->f0C = 0x3f800000;
-            local_98o->f10 = -0x7f000001;
-            local_98o->f14 = -0x1000000;
-            local_98o->f18 = *(int *)&local_14m;
-            local_98o->f1C = local_18m + local_20m;
-            local_9Cb = (S_006DDEE0_m9C *)((int)D_00DB25C0->f70 + 64);
-            local_224l = arg0->f00;
-            local_9Cb->f00 = (float)local_224l + (float)(local_228l = arg0->f04) - 8.0f + 8.0f;
-            local_22Cp = arg0->f02;
-            local_9Cb->f04 = (float)local_22Cp + (float)(local_230l = arg0->f06) - 8.0f;
-            local_9Cb->f08 = *(int *)&arg1;
-            local_9Cb->f0C = 0x3f800000;
-            local_9Cb->f10 = -0x7f000001;
-            local_9Cb->f14 = -0x1000000;
-            local_9Cb->f18 = local_14m + local_1Cp;
-            local_9Cb->f1C = *(int *)&local_18m;
-            local_A0 = (S_006DDEE0_mA0 *)((int)D_00DB25C0->f70 + 96);
-            local_234l = arg0->f00;
-            local_A0->f00 = (float)local_234l + (float)(local_238l = arg0->f04) - 8.0f + 8.0f;
-            local_23Co = arg0->f02;
-            local_A0->f04 = (float)local_23Co + (float)(local_240l = arg0->f06) - 8.0f + 8.0f;
-            local_A0->f08 = *(int *)&arg1;
-            local_A0->f0C = 0x3f800000;
-            local_A0->f10 = -0x7f000001;
-            local_A0->f14 = -0x1000000;
-            local_A0->f18 = local_14m + local_1Cp;
-            local_A0->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (ReserveSpritePrimitives(4, windowFrameTexture)) {
+            textureHeightHeld = 0.03125f;
+            onePartWidth = textureHeightHeld;
+            oneTextureX = 0.0f;
+            textureYNow = 0.8125f;
+            upperLeftPieceCorner0Used = windowFrameTexture->currentVertices;
+            thisUpperLeftPieceXOf0 = rect->x;
+            upperLeftPieceCorner0Used->x = (float)thisUpperLeftPieceXOf0;
+            upperLeftPieceYOf0 = rect->y;
+            upperLeftPieceCorner0Used->y = (float)upperLeftPieceYOf0;
+            upperLeftPieceCorner0Used->z = *(int *)&depth;
+            upperLeftPieceCorner0Used->rhw = 0x3f800000;
+            upperLeftPieceCorner0Used->colour = -0x7f000001;
+            upperLeftPieceCorner0Used->specular = -0x1000000;
+            upperLeftPieceCorner0Used->u = *(int *)&oneTextureX;
+            upperLeftPieceCorner0Used->v = *(int *)&textureYNow;
+            theUpperLeftPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            upperLeftPieceXOf1 = rect->x;
+            theUpperLeftPieceLowerLeft->x = (float)upperLeftPieceXOf1;
+            upperLeftPieceYOf1 = rect->y;
+            theUpperLeftPieceLowerLeft->y = (float)upperLeftPieceYOf1 + 8.0f;
+            theUpperLeftPieceLowerLeft->z = *(int *)&depth;
+            theUpperLeftPieceLowerLeft->rhw = 0x3f800000;
+            theUpperLeftPieceLowerLeft->colour = -0x7f000001;
+            theUpperLeftPieceLowerLeft->specular = -0x1000000;
+            theUpperLeftPieceLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&theUpperLeftPieceLowerLeft->v = textureYNow + textureHeightHeld;
+            upperLeftPieceUpperRightUsed = windowFrameTexture->currentVertices + 2;
+            upperLeftPieceX2 = rect->x;
+            upperLeftPieceUpperRightUsed->x = (float)upperLeftPieceX2 + 8.0f;
+            upperLeftPieceYOf2 = rect->y;
+            upperLeftPieceUpperRightUsed->y = (float)upperLeftPieceYOf2;
+            upperLeftPieceUpperRightUsed->z = *(int *)&depth;
+            upperLeftPieceUpperRightUsed->rhw = 0x3f800000;
+            upperLeftPieceUpperRightUsed->colour = -0x7f000001;
+            upperLeftPieceUpperRightUsed->specular = -0x1000000;
+            *(float *)&upperLeftPieceUpperRightUsed->u = oneTextureX + onePartWidth;
+            upperLeftPieceUpperRightUsed->v = *(int *)&textureYNow;
+            upperLeftPieceCorner3 = windowFrameTexture->currentVertices + 3;
+            upperLeftPieceXOf3 = rect->x;
+            upperLeftPieceCorner3->x = (float)upperLeftPieceXOf3 + 8.0f;
+            upperLeftPieceYOf3 = rect->y;
+            upperLeftPieceCorner3->y = (float)upperLeftPieceYOf3 + 8.0f;
+            upperLeftPieceCorner3->z = *(int *)&depth;
+            upperLeftPieceCorner3->rhw = 0x3f800000;
+            upperLeftPieceCorner3->colour = -0x7f000001;
+            upperLeftPieceCorner3->specular = -0x1000000;
+            *(float *)&upperLeftPieceCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&upperLeftPieceCorner3->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            oneTextureX = 0.09375f;
+            myUpperRightPieceCorner0 = windowFrameTexture->currentVertices;
+            upperRightPieceX0Value = rect->x;
+            myUpperRightPieceCorner0->x = (float)upperRightPieceX0Value + (float)(upperRightPieceWidth0 = rect->width) - 8.0f;
+            ownUpperRightPieceYOf0 = rect->y;
+            myUpperRightPieceCorner0->y = (float)ownUpperRightPieceYOf0;
+            myUpperRightPieceCorner0->z = *(int *)&depth;
+            myUpperRightPieceCorner0->rhw = 0x3f800000;
+            myUpperRightPieceCorner0->colour = -0x7f000001;
+            myUpperRightPieceCorner0->specular = -0x1000000;
+            myUpperRightPieceCorner0->u = *(int *)&oneTextureX;
+            myUpperRightPieceCorner0->v = *(int *)&textureYNow;
+            upperRightPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            upperRightPieceLowerLeftX = rect->x;
+            upperRightPieceLowerLeft->x = (float)upperRightPieceLowerLeftX + (float)(upperRightPieceWidth1 = rect->width) - 8.0f;
+            curUpperRightPieceLowerLeftY = rect->y;
+            upperRightPieceLowerLeft->y = (float)curUpperRightPieceLowerLeftY + 8.0f;
+            upperRightPieceLowerLeft->z = *(int *)&depth;
+            upperRightPieceLowerLeft->rhw = 0x3f800000;
+            upperRightPieceLowerLeft->colour = -0x7f000001;
+            upperRightPieceLowerLeft->specular = -0x1000000;
+            upperRightPieceLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&upperRightPieceLowerLeft->v = textureYNow + textureHeightHeld;
+            oneUpperRightPieceUpperRight = windowFrameTexture->currentVertices + 2;
+            upperRightPieceX2Kept = rect->x;
+            oneUpperRightPieceUpperRight->x = (float)upperRightPieceX2Kept + (float)(upperRightPieceWidthOf2 = rect->width) - 8.0f + 8.0f;
+            upperRightPieceY2 = rect->y;
+            oneUpperRightPieceUpperRight->y = (float)upperRightPieceY2;
+            oneUpperRightPieceUpperRight->z = *(int *)&depth;
+            oneUpperRightPieceUpperRight->rhw = 0x3f800000;
+            oneUpperRightPieceUpperRight->colour = -0x7f000001;
+            oneUpperRightPieceUpperRight->specular = -0x1000000;
+            *(float *)&oneUpperRightPieceUpperRight->u = oneTextureX + onePartWidth;
+            oneUpperRightPieceUpperRight->v = *(int *)&textureYNow;
+            myUpperRightPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            curUpperRightPieceX3 = rect->x;
+            myUpperRightPieceLowerRight->x = (float)curUpperRightPieceX3 + (float)(upperRightPieceWidthOf3 = rect->width) - 8.0f + 8.0f;
+            upperRightPieceY3 = rect->y;
+            myUpperRightPieceLowerRight->y = (float)upperRightPieceY3 + 8.0f;
+            myUpperRightPieceLowerRight->z = *(int *)&depth;
+            myUpperRightPieceLowerRight->rhw = 0x3f800000;
+            myUpperRightPieceLowerRight->colour = -0x7f000001;
+            myUpperRightPieceLowerRight->specular = -0x1000000;
+            *(float *)&myUpperRightPieceLowerRight->u = oneTextureX + onePartWidth;
+            *(float *)&myUpperRightPieceLowerRight->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            oneTextureX = 0.125f;
+            textureYNow = 0.78125f;
+            lowerLeftPieceVertex0 = windowFrameTexture->currentVertices;
+            lowerLeftPieceX0 = rect->x;
+            lowerLeftPieceVertex0->x = (float)lowerLeftPieceX0;
+            lowerLeftPieceYOf0 = rect->y;
+            lowerLeftPieceVertex0->y = (float)lowerLeftPieceYOf0 + (float)(lowerLeftPieceHeight0 = rect->height) - 8.0f;
+            lowerLeftPieceVertex0->z = *(int *)&depth;
+            lowerLeftPieceVertex0->rhw = 0x3f800000;
+            lowerLeftPieceVertex0->colour = -0x7f000001;
+            lowerLeftPieceVertex0->specular = -0x1000000;
+            lowerLeftPieceVertex0->u = *(int *)&oneTextureX;
+            lowerLeftPieceVertex0->v = *(int *)&textureYNow;
+            oneLowerLeftPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            lowerLeftPieceXOf1 = rect->x;
+            oneLowerLeftPieceLowerLeft->x = (float)lowerLeftPieceXOf1;
+            myLowerLeftPieceY1 = rect->y;
+            oneLowerLeftPieceLowerLeft->y = (float)myLowerLeftPieceY1 + (float)(lowerLeftPieceHeight1 = rect->height) - 8.0f + 8.0f;
+            oneLowerLeftPieceLowerLeft->z = *(int *)&depth;
+            oneLowerLeftPieceLowerLeft->rhw = 0x3f800000;
+            oneLowerLeftPieceLowerLeft->colour = -0x7f000001;
+            oneLowerLeftPieceLowerLeft->specular = -0x1000000;
+            oneLowerLeftPieceLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&oneLowerLeftPieceLowerLeft->v = textureYNow + textureHeightHeld;
+            lowerLeftPieceVertex2At = windowFrameTexture->currentVertices + 2;
+            lowerLeftPieceX2 = rect->x;
+            lowerLeftPieceVertex2At->x = (float)lowerLeftPieceX2 + 8.0f;
+            oneLowerLeftPieceY2 = rect->y;
+            lowerLeftPieceVertex2At->y = (float)oneLowerLeftPieceY2 + (float)(lowerLeftPieceHeight2Value = rect->height) - 8.0f;
+            lowerLeftPieceVertex2At->z = *(int *)&depth;
+            lowerLeftPieceVertex2At->rhw = 0x3f800000;
+            lowerLeftPieceVertex2At->colour = -0x7f000001;
+            lowerLeftPieceVertex2At->specular = -0x1000000;
+            *(float *)&lowerLeftPieceVertex2At->u = oneTextureX + onePartWidth;
+            lowerLeftPieceVertex2At->v = *(int *)&textureYNow;
+            lowerLeftPieceCorner3 = windowFrameTexture->currentVertices + 3;
+            lowerLeftPieceLowerRightXWord = rect->x;
+            lowerLeftPieceCorner3->x = (float)lowerLeftPieceLowerRightXWord + 8.0f;
+            lowerLeftPieceY3Here = rect->y;
+            lowerLeftPieceCorner3->y = (float)lowerLeftPieceY3Here + (float)(theLowerLeftPieceHeight3 = rect->height) - 8.0f + 8.0f;
+            lowerLeftPieceCorner3->z = *(int *)&depth;
+            lowerLeftPieceCorner3->rhw = 0x3f800000;
+            lowerLeftPieceCorner3->colour = -0x7f000001;
+            lowerLeftPieceCorner3->specular = -0x1000000;
+            *(float *)&lowerLeftPieceCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&lowerLeftPieceCorner3->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            oneTextureX = 0.21875f;
+            lowerRightPieceCorner0 = windowFrameTexture->currentVertices;
+            lowerRightPieceX0Value = rect->x;
+            lowerRightPieceCorner0->x = (float)lowerRightPieceX0Value + (float)(lowerRightPieceWidthOf0Word = rect->width) - 8.0f;
+            lowerRightPieceY0Val = rect->y;
+            lowerRightPieceCorner0->y = (float)lowerRightPieceY0Val + (float)(lowerRightPieceHeightOf0 = rect->height) - 8.0f;
+            lowerRightPieceCorner0->z = *(int *)&depth;
+            lowerRightPieceCorner0->rhw = 0x3f800000;
+            lowerRightPieceCorner0->colour = -0x7f000001;
+            lowerRightPieceCorner0->specular = -0x1000000;
+            lowerRightPieceCorner0->u = *(int *)&oneTextureX;
+            lowerRightPieceCorner0->v = *(int *)&textureYNow;
+            curLowerRightPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            theLowerRightPieceLowerLeftX = rect->x;
+            curLowerRightPieceLowerLeft->x = (float)theLowerRightPieceLowerLeftX + (float)(curLowerRightPieceWidthOf1 = rect->width) - 8.0f;
+            curLowerRightPieceY1 = rect->y;
+            curLowerRightPieceLowerLeft->y = (float)curLowerRightPieceY1 + (float)(lowerRightPieceHeightOf1Here = rect->height) - 8.0f + 8.0f;
+            curLowerRightPieceLowerLeft->z = *(int *)&depth;
+            curLowerRightPieceLowerLeft->rhw = 0x3f800000;
+            curLowerRightPieceLowerLeft->colour = -0x7f000001;
+            curLowerRightPieceLowerLeft->specular = -0x1000000;
+            curLowerRightPieceLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&curLowerRightPieceLowerLeft->v = textureYNow + textureHeightHeld;
+            lowerRightPieceUpperRight = windowFrameTexture->currentVertices + 2;
+            myLowerRightPieceX2 = rect->x;
+            lowerRightPieceUpperRight->x = (float)myLowerRightPieceX2 + (float)(lowerRightPieceUpperRightWidthUsed = rect->width) - 8.0f + 8.0f;
+            lowerRightPieceYOf2 = rect->y;
+            lowerRightPieceUpperRight->y = (float)lowerRightPieceYOf2 + (float)(ownLowerRightPieceHeight2 = rect->height) - 8.0f;
+            lowerRightPieceUpperRight->z = *(int *)&depth;
+            lowerRightPieceUpperRight->rhw = 0x3f800000;
+            lowerRightPieceUpperRight->colour = -0x7f000001;
+            lowerRightPieceUpperRight->specular = -0x1000000;
+            *(float *)&lowerRightPieceUpperRight->u = oneTextureX + onePartWidth;
+            lowerRightPieceUpperRight->v = *(int *)&textureYNow;
+            lowerRightPieceCorner3 = windowFrameTexture->currentVertices + 3;
+            lowerRightPieceLowerRightXUsed = rect->x;
+            lowerRightPieceCorner3->x = (float)lowerRightPieceLowerRightXUsed + (float)(lowerRightPieceWidthOf3Held = rect->width) - 8.0f + 8.0f;
+            lowerRightPieceYOf3Here = rect->y;
+            lowerRightPieceCorner3->y = (float)lowerRightPieceYOf3Here + (float)(thisLowerRightPieceHeightOf3 = rect->height) - 8.0f + 8.0f;
+            lowerRightPieceCorner3->z = *(int *)&depth;
+            lowerRightPieceCorner3->rhw = 0x3f800000;
+            lowerRightPieceCorner3->colour = -0x7f000001;
+            lowerRightPieceCorner3->specular = -0x1000000;
+            *(float *)&lowerRightPieceCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&lowerRightPieceCorner3->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f04 > 12 && arg0->f06 > 12) {
-            local_Cl = arg0->f00 + 6;
-            local_10m = arg0->f02 + 6;
-            local_4i = arg0->f04 - 12;
-            local_8i = arg0->f06 - 12;
-            if (D_00DB52C0) {
-                if (func_0066DC3B(1, D_00DB25DC)) {
-                    local_A4i = (S_006DDEE0_mA4 *)D_00DB25DC->f70;
-                    local_A4i->f00 = (float)local_Cl;
-                    local_A4i->f04 = (float)local_10m;
-                    local_A4i->f08 = arg1 + 0.01f;
-                    local_A4i->f0C = 0x3f800000;
-                    local_A4i->f10 = D_00910688[0];
-                    local_A4i->f14 = -0x1000000;
-                    local_A8i = (S_006DDEE0_mA8 *)((int)D_00DB25DC->f70 + 32);
-                    local_A8i->f00 = (float)local_Cl;
-                    local_A8i->f04 = (float)local_10m + (float)local_8i;
-                    local_A8i->f08 = arg1 + 0.01f;
-                    local_A8i->f0C = 0x3f800000;
-                    local_A8i->f10 = D_0091068C;
-                    local_A8i->f14 = -0x1000000;
-                    local_ACl = (S_006DDEE0_mAC *)((int)D_00DB25DC->f70 + 64);
-                    local_ACl->f00 = (float)local_Cl + (float)local_4i;
-                    local_ACl->f04 = (float)local_10m;
-                    local_ACl->f08 = arg1 + 0.01f;
-                    local_ACl->f0C = 0x3f800000;
-                    local_ACl->f10 = D_00910690;
-                    local_ACl->f14 = -0x1000000;
-                    local_B0i = (S_006DDEE0_mB0 *)((int)D_00DB25DC->f70 + 96);
-                    local_B0i->f00 = (float)local_Cl + (float)local_4i;
-                    local_B0i->f04 = (float)local_10m + (float)local_8i;
-                    local_B0i->f08 = arg1 + 0.01f;
-                    local_B0i->f0C = 0x3f800000;
-                    local_B0i->f10 = D_00910694;
-                    local_B0i->f14 = -0x1000000;
+        if (rect->width > 12 && rect->height > 12) {
+            curInnerX = rect->x + 6;
+            myGroundY = rect->y + 6;
+            groundWidthHeld = rect->width - 12;
+            innerHeightValue = rect->height - 12;
+            if (windowSeeThrough) {
+                if (ReserveSpritePrimitives(1, blendedShapes)) {
+                    ownClearGroundVertex0 = blendedShapes->currentVertices;
+                    ownClearGroundVertex0->x = (float)curInnerX;
+                    ownClearGroundVertex0->y = (float)myGroundY;
+                    *(float *)&ownClearGroundVertex0->z = depth + 0.01f;
+                    ownClearGroundVertex0->rhw = 0x3f800000;
+                    ownClearGroundVertex0->colour = windowColours[0];
+                    ownClearGroundVertex0->specular = -0x1000000;
+                    oneClearGroundVertex1 = blendedShapes->currentVertices + 1;
+                    oneClearGroundVertex1->x = (float)curInnerX;
+                    oneClearGroundVertex1->y = (float)myGroundY + (float)innerHeightValue;
+                    *(float *)&oneClearGroundVertex1->z = depth + 0.01f;
+                    oneClearGroundVertex1->rhw = 0x3f800000;
+                    oneClearGroundVertex1->colour = windowColourLowerLeft;
+                    oneClearGroundVertex1->specular = -0x1000000;
+                    clearGroundUpperRightNow = blendedShapes->currentVertices + 2;
+                    clearGroundUpperRightNow->x = (float)curInnerX + (float)groundWidthHeld;
+                    clearGroundUpperRightNow->y = (float)myGroundY;
+                    *(float *)&clearGroundUpperRightNow->z = depth + 0.01f;
+                    clearGroundUpperRightNow->rhw = 0x3f800000;
+                    clearGroundUpperRightNow->colour = windowColourUpperRight;
+                    clearGroundUpperRightNow->specular = -0x1000000;
+                    clearGroundLowerRightRef = blendedShapes->currentVertices + 3;
+                    clearGroundLowerRightRef->x = (float)curInnerX + (float)groundWidthHeld;
+                    clearGroundLowerRightRef->y = (float)myGroundY + (float)innerHeightValue;
+                    *(float *)&clearGroundLowerRightRef->z = depth + 0.01f;
+                    clearGroundLowerRightRef->rhw = 0x3f800000;
+                    clearGroundLowerRightRef->colour = windowColourLowerRight;
+                    clearGroundLowerRightRef->specular = -0x1000000;
                 }
             } else {
-                if (func_0066DC3B(1, D_00DB25D8)) {
-                    local_B4i = (S_006DDEE0_mB4 *)D_00DB25D8->f70;
-                    local_B4i->f00 = (float)local_Cl;
-                    local_B4i->f04 = (float)local_10m;
-                    local_B4i->f08 = arg1 + 0.01f;
-                    local_B4i->f0C = 0x3f800000;
-                    local_B4i->f10 = D_00910688[0];
-                    local_B4i->f14 = -0x1000000;
-                    local_B8h = (S_006DDEE0_mB8 *)((int)D_00DB25D8->f70 + 32);
-                    local_B8h->f00 = (float)local_Cl;
-                    local_B8h->f04 = (float)local_10m + (float)local_8i;
-                    local_B8h->f08 = arg1 + 0.01f;
-                    local_B8h->f0C = 0x3f800000;
-                    local_B8h->f10 = D_0091068C;
-                    local_B8h->f14 = -0x1000000;
-                    local_BCk = (S_006DDEE0_mBC *)((int)D_00DB25D8->f70 + 64);
-                    local_BCk->f00 = (float)local_Cl + (float)local_4i;
-                    local_BCk->f04 = (float)local_10m;
-                    local_BCk->f08 = arg1 + 0.01f;
-                    local_BCk->f0C = 0x3f800000;
-                    local_BCk->f10 = D_00910690;
-                    local_BCk->f14 = -0x1000000;
-                    local_C0h = (S_006DDEE0_mC0 *)((int)D_00DB25D8->f70 + 96);
-                    local_C0h->f00 = (float)local_Cl + (float)local_4i;
-                    local_C0h->f04 = (float)local_10m + (float)local_8i;
-                    local_C0h->f08 = arg1 + 0.01f;
-                    local_C0h->f0C = 0x3f800000;
-                    local_C0h->f10 = D_00910694;
-                    local_C0h->f14 = -0x1000000;
+                if (ReserveSpritePrimitives(1, opaqueShapes)) {
+                    curSolidGroundCorner0 = opaqueShapes->currentVertices;
+                    curSolidGroundCorner0->x = (float)curInnerX;
+                    curSolidGroundCorner0->y = (float)myGroundY;
+                    *(float *)&curSolidGroundCorner0->z = depth + 0.01f;
+                    curSolidGroundCorner0->rhw = 0x3f800000;
+                    curSolidGroundCorner0->colour = windowColours[0];
+                    curSolidGroundCorner0->specular = -0x1000000;
+                    curSolidGroundLowerLeft = opaqueShapes->currentVertices + 1;
+                    curSolidGroundLowerLeft->x = (float)curInnerX;
+                    curSolidGroundLowerLeft->y = (float)myGroundY + (float)innerHeightValue;
+                    *(float *)&curSolidGroundLowerLeft->z = depth + 0.01f;
+                    curSolidGroundLowerLeft->rhw = 0x3f800000;
+                    curSolidGroundLowerLeft->colour = windowColourLowerLeft;
+                    curSolidGroundLowerLeft->specular = -0x1000000;
+                    mySolidGroundCorner2 = opaqueShapes->currentVertices + 2;
+                    mySolidGroundCorner2->x = (float)curInnerX + (float)groundWidthHeld;
+                    mySolidGroundCorner2->y = (float)myGroundY;
+                    *(float *)&mySolidGroundCorner2->z = depth + 0.01f;
+                    mySolidGroundCorner2->rhw = 0x3f800000;
+                    mySolidGroundCorner2->colour = windowColourUpperRight;
+                    mySolidGroundCorner2->specular = -0x1000000;
+                    solidGroundVertex3 = opaqueShapes->currentVertices + 3;
+                    solidGroundVertex3->x = (float)curInnerX + (float)groundWidthHeld;
+                    solidGroundVertex3->y = (float)myGroundY + (float)innerHeightValue;
+                    *(float *)&solidGroundVertex3->z = depth + 0.01f;
+                    solidGroundVertex3->rhw = 0x3f800000;
+                    solidGroundVertex3->colour = windowColourLowerRight;
+                    solidGroundVertex3->specular = -0x1000000;
                 }
             }
         }
     }
 }
 
-/* @draft 0x006DF9A0 ff7 func_006DF9A0 */
-void func_006DF9A0(S_006DF9A0_8 *arg0, float arg1)
+/* WHAT IT DOES: Draws the frame and ground of a message window of the field or the world map on
+ *      the 640 by 480 screen.
+ * HOW: Works as DrawMenuWindow: eight pieces of frame, 8 pixels thick, and a ground 6 pixels
+ *      inside with a window colour at each corner. The ground lies only 0.000001 deeper, as the
+ *      windows lie close behind each other. It notes that there is something to draw in
+ *      blendedShapes or opaqueShapes. The colours the player chose are put into four colours
+ *      first, but these are never used. Does nothing while the menu may not draw.
+ * Entry: the rectangle, depth.
+ * Exit: nothing. */
+/* @implements 0x006DF9A0 ff7 DrawFieldWindowFrame */
+void DrawFieldWindowFrame(PsxShortVector *rect, float depth)
 {
-    int local_260l;
-    int local_25Co;
-    int local_258k;
-    int local_254l;
-    int local_250l;
-    int local_24Co;
-    int local_248l;
-    int local_244l;
-    int local_240l;
-    int local_23Cp;
-    int local_238m;
-    int local_234m;
-    int local_230m;
-    int local_22C;
-    int local_228m;
-    int local_224m;
-    int local_220n;
-    int local_21Ca;
-    int local_218j;
-    int local_214;
-    int local_210k;
-    int local_20Cn;
-    int local_208;
-    int local_204k;
-    int local_200k;
-    int local_1FCe;
-    int local_1F8b;
-    int local_1F4c;
-    int local_1F0;
-    int local_1ECg;
-    int local_1E8c;
-    int local_1E4;
-    int local_1E0d;
-    int local_1DCg;
-    int local_1D8;
-    int local_1D4d;
-    int local_1D0d;
-    int local_1CCd;
-    int local_1C8a;
-    int local_1C4a;
-    int local_1C0a;
-    int local_1BCd;
-    int local_1B8a;
-    int local_1B4a;
-    int local_1B0b;
-    int local_1ACe;
-    int local_1A8b;
-    int local_1A4c;
-    int local_1A0c;
-    int local_19C;
-    int local_198h;
-    int local_194i;
-    int local_190i;
-    int local_18Cl;
-    int local_188i;
-    int local_184;
-    int local_180f;
-    int local_17Ci;
-    int local_178;
-    int local_174f;
-    int local_170f;
-    int local_16Cj;
-    int local_168f;
-    int local_164f;
-    int local_160g;
-    int local_15Ck;
-    int local_158g;
-    int local_154h;
-    int local_150h;
-    int local_14Ck;
-    int local_148h;
-    int local_144h;
-    int local_140h;
-    int local_13Ck;
-    int local_138e;
-    int local_134e;
-    int local_130e;
-    int local_12Ci;
-    int local_128e;
-    int local_124e;
-    int local_120f;
-    int local_11Ci;
-    int local_118e;
-    int local_114g;
-    int local_110g;
-    int local_10C;
-    int local_108g;
-    int local_104g;
-    int local_100g;
-    int local_FCm;
-    int local_F8j;
-    int local_F4j;
-    int local_F0j;
-    int local_ECj;
-    int local_E8g;
-    int local_E4g;
-    S_006DF9A0_mE0 *local_E0g;
-    S_006DF9A0_mDC *local_DC;
-    S_006DF9A0_mD8 *local_D8g;
-    S_006DF9A0_mD4 *local_D4g;
-    float local_D0h;
-    S_006DF9A0_mCC *local_CCk;
-    S_006DF9A0_mC8 *local_C8;
-    S_006DF9A0_mC4 *local_C4i;
-    S_006DF9A0_mC0 *local_C0i;
-    float local_BCl;
-    S_006DF9A0_mB8 *local_B8i;
-    S_006DF9A0_mB4 *local_B4i;
-    S_006DF9A0_mB0 *local_B0i;
-    S_006DF9A0_mAC *local_ACl;
-    S_006DF9A0_mA8 *local_A8i;
-    S_006DF9A0_mA4 *local_A4f;
-    S_006DF9A0_mA0 *local_A0f;
-    S_006DF9A0_m9C *local_9Co;
-    S_006DF9A0_m98 *local_98l;
-    S_006DF9A0_m94 *local_94l;
-    S_006DF9A0_m90 *local_90l;
-    S_006DF9A0_m8C *local_8Co;
-    S_006DF9A0_m88 *local_88l;
-    S_006DF9A0_m84 *local_84l;
-    S_006DF9A0_m80 *local_80m;
-    S_006DF9A0_m7C *local_7Ca;
-    S_006DF9A0_m78 *local_78m;
-    S_006DF9A0_m74 *local_74n;
-    S_006DF9A0_m70 *local_70n;
-    S_006DF9A0_m6C *local_6Ca;
-    S_006DF9A0_m68 *local_68n;
-    S_006DF9A0_m64 *local_64n;
-    S_006DF9A0_m60 *local_60n;
-    S_006DF9A0_m5C *local_5C;
-    S_006DF9A0_m58 *local_58k;
-    S_006DF9A0_m54 *local_54;
-    S_006DF9A0_m50 *local_50k;
-    S_006DF9A0_m4C *local_4Cn;
-    S_006DF9A0_m48 *local_48;
-    S_006DF9A0_m44 *local_44k;
-    S_006DF9A0_m40 *local_40l;
-    S_006DF9A0_m3C *local_3Co;
-    float local_38k;
-    float local_34m;
-    float local_30m;
-    float local_2Cp;
-    int local_28m;
-    int local_24m;
-    int local_20m;
-    int local_1Cp;
-    int local_18m;
-    int local_14m;
-    int local_10m[4];
+    int thisLowerRightPieceHeightOf3;
+    int lowerRightPieceYOf3Here;
+    int lowerRightPieceWidthOf3Held;
+    int lowerRightPieceLowerRightXUsed;
+    int ownLowerRightPieceHeight2;
+    int lowerRightPieceYOf2;
+    int lowerRightPieceUpperRightWidthUsed;
+    int myLowerRightPieceX2;
+    int lowerRightPieceHeightOf1Here;
+    int curLowerRightPieceY1;
+    int curLowerRightPieceWidthOf1;
+    int theLowerRightPieceLowerLeftX;
+    int lowerRightPieceHeightOf0;
+    int lowerRightPieceY0Val;
+    int lowerRightPieceWidthOf0Word;
+    int lowerRightPieceX0Value;
+    int theLowerLeftPieceHeight3;
+    int lowerLeftPieceY3Here;
+    int lowerLeftPieceLowerRightXWord;
+    int lowerLeftPieceHeight2Value;
+    int oneLowerLeftPieceY2;
+    int lowerLeftPieceX2;
+    int lowerLeftPieceHeight1;
+    int myLowerLeftPieceY1;
+    int lowerLeftPieceXOf1;
+    int lowerLeftPieceHeight0;
+    int lowerLeftPieceYOf0;
+    int lowerLeftPieceX0;
+    int upperRightPieceY3;
+    int upperRightPieceWidthOf3;
+    int curUpperRightPieceX3;
+    int upperRightPieceY2;
+    int upperRightPieceWidthOf2;
+    int upperRightPieceX2Kept;
+    int curUpperRightPieceLowerLeftY;
+    int upperRightPieceWidth1;
+    int upperRightPieceLowerLeftX;
+    int ownUpperRightPieceYOf0;
+    int upperRightPieceWidth0;
+    int upperRightPieceX0Value;
+    int upperLeftPieceYOf3;
+    int upperLeftPieceXOf3;
+    int upperLeftPieceYOf2;
+    int upperLeftPieceX2;
+    int upperLeftPieceYOf1;
+    int upperLeftPieceXOf1;
+    int upperLeftPieceYOf0;
+    int thisUpperLeftPieceXOf0;
+    int ownLeftEdgeHeight3;
+    int leftEdgeY3;
+    int curLeftEdgeXOf3;
+    int leftEdgeY2;
+    int leftEdgeX2Here;
+    int leftEdgeHeight1Value;
+    int leftEdgeY1;
+    int leftEdgeX1Kept;
+    int leftEdgeUpperLeftY;
+    int leftEdgeX0Now;
+    int rightEdgeHeight3Kept;
+    int oneRightEdgeY3;
+    int curRightEdgeWidth3;
+    int theRightEdgeLowerRightX;
+    int curRightEdgeYOf2;
+    int rightEdgeUpperRightWidthNow;
+    int rightEdgeXOf2;
+    int rightEdgeLowerLeftHeight;
+    int rightEdgeY1;
+    int thisRightEdgeWidth1;
+    int rightEdgeX1Used;
+    int theRightEdgeUpperLeftY;
+    int rightEdgeUpperLeftWidth;
+    int myRightEdgeX0;
+    int thisBottomEdgeHeightOf3;
+    int bottomEdgeYOf3;
+    int bottomEdgeWidth3;
+    int bottomEdgeXOf3Word;
+    int bottomEdgeHeight2Used;
+    int bottomEdgeUpperRightYNow;
+    int bottomEdgeWidthOf2;
+    int bottomEdgeUpperRightX;
+    int curBottomEdgeLowerLeftHeight;
+    int theBottomEdgeY1;
+    int bottomEdgeX1Value;
+    int theBottomEdgeHeight0;
+    int bottomEdgeY0Used;
+    int bottomEdgeUpperLeftX;
+    int topEdgeY3Kept;
+    int topEdgeLowerRightWidthValue;
+    int topEdgeX3Kept;
+    int theTopEdgeYOf2;
+    int topEdgeUpperRightWidth;
+    int curTopEdgeX2;
+    int topEdgeY1Now;
+    int topEdgeX1Value;
+    int topEdgeY0Held;
+    int thisTopEdgeX0;
+    ScreenVertex *solidGroundLowerRightRef;
+    ScreenVertex *solidGroundUpperRightAt;
+    ScreenVertex *solidGroundLowerLeftHere;
+    ScreenVertex *ownSolidGroundUpperLeft;
+    float curSolidDepthStep;
+    ScreenVertex *oneClearGroundCorner3;
+    ScreenVertex *clearGroundCorner2Kept;
+    ScreenVertex *clearGroundCorner1Held;
+    ScreenVertex *clearGroundCorner0;
+    float clearDepthStep;
+    ScreenVertex *lowerRightPieceVertex3;
+    ScreenVertex *lowerRightPieceUpperRightRef;
+    ScreenVertex *ownLowerRightPieceVertex1;
+    ScreenVertex *lowerRightPieceUpperLeft;
+    ScreenVertex *lowerLeftPieceLowerRight;
+    ScreenVertex *lowerLeftPieceUpperRight;
+    ScreenVertex *lowerLeftPieceLowerLeft;
+    ScreenVertex *ownLowerLeftPieceCorner0;
+    ScreenVertex *theUpperRightPieceLowerRight;
+    ScreenVertex *upperRightPieceVertex2;
+    ScreenVertex *upperRightPieceLowerLeftNow;
+    ScreenVertex *ownUpperRightPieceCorner0;
+    ScreenVertex *upperLeftPieceLowerRight;
+    ScreenVertex *curUpperLeftPieceUpperRight;
+    ScreenVertex *upperLeftPieceLowerLeft;
+    ScreenVertex *myUpperLeftPieceCorner0;
+    ScreenVertex *leftEdgeLowerRightHeld;
+    ScreenVertex *leftEdgeUpperRight;
+    ScreenVertex *leftEdgeVertex1;
+    ScreenVertex *left_edge_corner0_here;
+    ScreenVertex *rightEdgeLowerRightKept;
+    ScreenVertex *myRightEdgeCorner2;
+    ScreenVertex *rightEdgeLowerLeftNow;
+    ScreenVertex *rightEdgeUpperLeftHeld;
+    ScreenVertex *bottomEdgeLowerRightNow;
+    ScreenVertex *bottomEdgeUpperRight;
+    ScreenVertex *bottomEdgeLowerLeftRef;
+    ScreenVertex *bottomEdgeUpperLeft;
+    ScreenVertex *curTopEdgeCorner3;
+    ScreenVertex *topEdgeCorner2;
+    ScreenVertex *ownTopEdgeVertex1;
+    ScreenVertex *myTopEdgeUpperLeft;
+    float textureHeight;
+    float partWidthCur;
+    float oneTextureY;
+    float uUsed;
+    int colourPlace;
+    int groundYUsed;
+    int corner;
+    int innerXNow;
+    int oneGroundHeight;
+    int groundWidthHeld;
+    int chosenColoursNow[4];
 
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        for (local_20m = 0; local_20m < 4; local_20m++) {
-            local_28m = local_20m * 3;
-            func_006DCDF0((S_006DCDF0_8 *)((int)local_10m + local_20m * 4), D_00910698[local_28m], D_00910699[local_28m], D_0091069A[local_28m]);
+        for (corner = 0; corner < 4; corner++) {
+            colourPlace = corner * 3;
+            SetWindowColour((WindowColour *)((int)chosenColoursNow + corner * 4), chosenWindowRed[colourPlace], chosenWindowGreen[colourPlace], chosenWindowBlue[colourPlace]);
         }
-        if (arg0->f04 > 16 && func_0066DC3B(2, D_00DB25C0)) {
-            local_2Cp = 0.0f;
-            local_30m = 0.75f;
-            local_34m = 0.0625f;
-            local_38k = 0.03125f;
-            local_3Co = (S_006DF9A0_m3C *)D_00DB25C0->f70;
-            local_E4g = arg0->f00;
-            local_3Co->f00 = (float)local_E4g + 8.0f;
-            local_E8g = arg0->f02;
-            local_3Co->f04 = (float)local_E8g;
-            local_3Co->f08 = *(int *)&arg1;
-            local_3Co->f0C = 0x3f800000;
-            local_3Co->f10 = -0x7f000001;
-            local_3Co->f14 = -0x1000000;
-            local_3Co->f18 = *(int *)&local_2Cp;
-            local_3Co->f1C = *(int *)&local_30m;
-            local_40l = (S_006DF9A0_m40 *)((int)D_00DB25C0->f70 + 32);
-            local_ECj = arg0->f00;
-            local_40l->f00 = (float)local_ECj + 8.0f;
-            local_F0j = arg0->f02;
-            local_40l->f04 = (float)local_F0j + 8.0f;
-            local_40l->f08 = *(int *)&arg1;
-            local_40l->f0C = 0x3f800000;
-            local_40l->f10 = -0x7f000001;
-            local_40l->f14 = -0x1000000;
-            local_40l->f18 = *(int *)&local_2Cp;
-            local_40l->f1C = local_30m + local_38k;
-            local_44k = (S_006DF9A0_m44 *)((int)D_00DB25C0->f70 + 64);
-            local_F4j = arg0->f00;
-            local_44k->f00 = (float)local_F4j + 8.0f + (float)(local_F8j = arg0->f04) - 16.0f;
-            local_FCm = arg0->f02;
-            local_44k->f04 = (float)local_FCm;
-            local_44k->f08 = *(int *)&arg1;
-            local_44k->f0C = 0x3f800000;
-            local_44k->f10 = -0x7f000001;
-            local_44k->f14 = -0x1000000;
-            local_44k->f18 = local_2Cp + local_34m;
-            local_44k->f1C = *(int *)&local_30m;
-            local_48 = (S_006DF9A0_m48 *)((int)D_00DB25C0->f70 + 96);
-            local_100g = arg0->f00;
-            local_48->f00 = (float)local_100g + 8.0f + (float)(local_104g = arg0->f04) - 16.0f;
-            local_108g = arg0->f02;
-            local_48->f04 = (float)local_108g + 8.0f;
-            local_48->f08 = *(int *)&arg1;
-            local_48->f0C = 0x3f800000;
-            local_48->f10 = -0x7f000001;
-            local_48->f14 = -0x1000000;
-            local_48->f18 = local_2Cp + local_34m;
-            local_48->f1C = local_30m + local_38k;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_2Cp = 0.125f;
-            local_30m = 0.84375f;
-            local_34m = 0.0625f;
-            local_38k = 0.03125f;
-            local_4Cn = (S_006DF9A0_m4C *)D_00DB25C0->f70;
-            local_10C = arg0->f00;
-            local_4Cn->f00 = (float)local_10C + 8.0f;
-            local_110g = arg0->f02;
-            local_4Cn->f04 = (float)local_110g + (float)(local_114g = arg0->f06) - 8.0f;
-            local_4Cn->f08 = *(int *)&arg1;
-            local_4Cn->f0C = 0x3f800000;
-            local_4Cn->f10 = -0x7f000001;
-            local_4Cn->f14 = -0x1000000;
-            local_4Cn->f18 = *(int *)&local_2Cp;
-            local_4Cn->f1C = *(int *)&local_30m;
-            local_50k = (S_006DF9A0_m50 *)((int)D_00DB25C0->f70 + 32);
-            local_118e = arg0->f00;
-            local_50k->f00 = (float)local_118e + 8.0f;
-            local_11Ci = arg0->f02;
-            local_50k->f04 = (float)local_11Ci + (float)(local_120f = arg0->f06) - 8.0f + 8.0f;
-            local_50k->f08 = *(int *)&arg1;
-            local_50k->f0C = 0x3f800000;
-            local_50k->f10 = -0x7f000001;
-            local_50k->f14 = -0x1000000;
-            local_50k->f18 = *(int *)&local_2Cp;
-            local_50k->f1C = local_30m + local_38k;
-            local_54 = (S_006DF9A0_m54 *)((int)D_00DB25C0->f70 + 64);
-            local_124e = arg0->f00;
-            local_54->f00 = (float)local_124e + 8.0f + (float)(local_128e = arg0->f04) - 16.0f;
-            local_12Ci = arg0->f02;
-            local_54->f04 = (float)local_12Ci + (float)(local_130e = arg0->f06) - 8.0f;
-            local_54->f08 = *(int *)&arg1;
-            local_54->f0C = 0x3f800000;
-            local_54->f10 = -0x7f000001;
-            local_54->f14 = -0x1000000;
-            local_54->f18 = local_2Cp + local_34m;
-            local_54->f1C = *(int *)&local_30m;
-            local_58k = (S_006DF9A0_m58 *)((int)D_00DB25C0->f70 + 96);
-            local_134e = arg0->f00;
-            local_58k->f00 = (float)local_134e + 8.0f + (float)(local_138e = arg0->f04) - 16.0f;
-            local_13Ck = arg0->f02;
-            local_58k->f04 = (float)local_13Ck + (float)(local_140h = arg0->f06) - 8.0f + 8.0f;
-            local_58k->f08 = *(int *)&arg1;
-            local_58k->f0C = 0x3f800000;
-            local_58k->f10 = -0x7f000001;
-            local_58k->f14 = -0x1000000;
-            local_58k->f18 = local_2Cp + local_34m;
-            local_58k->f1C = local_30m + local_38k;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (rect->z > 16 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            uUsed = 0.0f;
+            oneTextureY = 0.75f;
+            partWidthCur = 0.0625f;
+            textureHeight = 0.03125f;
+            myTopEdgeUpperLeft = windowFrameTexture->currentVertices;
+            thisTopEdgeX0 = rect->x;
+            myTopEdgeUpperLeft->x = (float)thisTopEdgeX0 + 8.0f;
+            topEdgeY0Held = rect->y;
+            myTopEdgeUpperLeft->y = (float)topEdgeY0Held;
+            myTopEdgeUpperLeft->z = *(int *)&depth;
+            myTopEdgeUpperLeft->rhw = 0x3f800000;
+            myTopEdgeUpperLeft->colour = -0x7f000001;
+            myTopEdgeUpperLeft->specular = -0x1000000;
+            myTopEdgeUpperLeft->u = *(int *)&uUsed;
+            myTopEdgeUpperLeft->v = *(int *)&oneTextureY;
+            ownTopEdgeVertex1 = windowFrameTexture->currentVertices + 1;
+            topEdgeX1Value = rect->x;
+            ownTopEdgeVertex1->x = (float)topEdgeX1Value + 8.0f;
+            topEdgeY1Now = rect->y;
+            ownTopEdgeVertex1->y = (float)topEdgeY1Now + 8.0f;
+            ownTopEdgeVertex1->z = *(int *)&depth;
+            ownTopEdgeVertex1->rhw = 0x3f800000;
+            ownTopEdgeVertex1->colour = -0x7f000001;
+            ownTopEdgeVertex1->specular = -0x1000000;
+            ownTopEdgeVertex1->u = *(int *)&uUsed;
+            *(float *)&ownTopEdgeVertex1->v = oneTextureY + textureHeight;
+            topEdgeCorner2 = windowFrameTexture->currentVertices + 2;
+            curTopEdgeX2 = rect->x;
+            topEdgeCorner2->x = (float)curTopEdgeX2 + 8.0f + (float)(topEdgeUpperRightWidth = rect->z) - 16.0f;
+            theTopEdgeYOf2 = rect->y;
+            topEdgeCorner2->y = (float)theTopEdgeYOf2;
+            topEdgeCorner2->z = *(int *)&depth;
+            topEdgeCorner2->rhw = 0x3f800000;
+            topEdgeCorner2->colour = -0x7f000001;
+            topEdgeCorner2->specular = -0x1000000;
+            *(float *)&topEdgeCorner2->u = uUsed + partWidthCur;
+            topEdgeCorner2->v = *(int *)&oneTextureY;
+            curTopEdgeCorner3 = windowFrameTexture->currentVertices + 3;
+            topEdgeX3Kept = rect->x;
+            curTopEdgeCorner3->x = (float)topEdgeX3Kept + 8.0f + (float)(topEdgeLowerRightWidthValue = rect->z) - 16.0f;
+            topEdgeY3Kept = rect->y;
+            curTopEdgeCorner3->y = (float)topEdgeY3Kept + 8.0f;
+            curTopEdgeCorner3->z = *(int *)&depth;
+            curTopEdgeCorner3->rhw = 0x3f800000;
+            curTopEdgeCorner3->colour = -0x7f000001;
+            curTopEdgeCorner3->specular = -0x1000000;
+            *(float *)&curTopEdgeCorner3->u = uUsed + partWidthCur;
+            *(float *)&curTopEdgeCorner3->v = oneTextureY + textureHeight;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            uUsed = 0.125f;
+            oneTextureY = 0.84375f;
+            partWidthCur = 0.0625f;
+            textureHeight = 0.03125f;
+            bottomEdgeUpperLeft = windowFrameTexture->currentVertices;
+            bottomEdgeUpperLeftX = rect->x;
+            bottomEdgeUpperLeft->x = (float)bottomEdgeUpperLeftX + 8.0f;
+            bottomEdgeY0Used = rect->y;
+            bottomEdgeUpperLeft->y = (float)bottomEdgeY0Used + (float)(theBottomEdgeHeight0 = rect->height) - 8.0f;
+            bottomEdgeUpperLeft->z = *(int *)&depth;
+            bottomEdgeUpperLeft->rhw = 0x3f800000;
+            bottomEdgeUpperLeft->colour = -0x7f000001;
+            bottomEdgeUpperLeft->specular = -0x1000000;
+            bottomEdgeUpperLeft->u = *(int *)&uUsed;
+            bottomEdgeUpperLeft->v = *(int *)&oneTextureY;
+            bottomEdgeLowerLeftRef = windowFrameTexture->currentVertices + 1;
+            bottomEdgeX1Value = rect->x;
+            bottomEdgeLowerLeftRef->x = (float)bottomEdgeX1Value + 8.0f;
+            theBottomEdgeY1 = rect->y;
+            bottomEdgeLowerLeftRef->y = (float)theBottomEdgeY1 + (float)(curBottomEdgeLowerLeftHeight = rect->height) - 8.0f + 8.0f;
+            bottomEdgeLowerLeftRef->z = *(int *)&depth;
+            bottomEdgeLowerLeftRef->rhw = 0x3f800000;
+            bottomEdgeLowerLeftRef->colour = -0x7f000001;
+            bottomEdgeLowerLeftRef->specular = -0x1000000;
+            bottomEdgeLowerLeftRef->u = *(int *)&uUsed;
+            *(float *)&bottomEdgeLowerLeftRef->v = oneTextureY + textureHeight;
+            bottomEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            bottomEdgeUpperRightX = rect->x;
+            bottomEdgeUpperRight->x = (float)bottomEdgeUpperRightX + 8.0f + (float)(bottomEdgeWidthOf2 = rect->z) - 16.0f;
+            bottomEdgeUpperRightYNow = rect->y;
+            bottomEdgeUpperRight->y = (float)bottomEdgeUpperRightYNow + (float)(bottomEdgeHeight2Used = rect->height) - 8.0f;
+            bottomEdgeUpperRight->z = *(int *)&depth;
+            bottomEdgeUpperRight->rhw = 0x3f800000;
+            bottomEdgeUpperRight->colour = -0x7f000001;
+            bottomEdgeUpperRight->specular = -0x1000000;
+            *(float *)&bottomEdgeUpperRight->u = uUsed + partWidthCur;
+            bottomEdgeUpperRight->v = *(int *)&oneTextureY;
+            bottomEdgeLowerRightNow = windowFrameTexture->currentVertices + 3;
+            bottomEdgeXOf3Word = rect->x;
+            bottomEdgeLowerRightNow->x = (float)bottomEdgeXOf3Word + 8.0f + (float)(bottomEdgeWidth3 = rect->z) - 16.0f;
+            bottomEdgeYOf3 = rect->y;
+            bottomEdgeLowerRightNow->y = (float)bottomEdgeYOf3 + (float)(thisBottomEdgeHeightOf3 = rect->height) - 8.0f + 8.0f;
+            bottomEdgeLowerRightNow->z = *(int *)&depth;
+            bottomEdgeLowerRightNow->rhw = 0x3f800000;
+            bottomEdgeLowerRightNow->colour = -0x7f000001;
+            bottomEdgeLowerRightNow->specular = -0x1000000;
+            *(float *)&bottomEdgeLowerRightNow->u = uUsed + partWidthCur;
+            *(float *)&bottomEdgeLowerRightNow->v = oneTextureY + textureHeight;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f06 > 16 && func_0066DC3B(2, D_00DB25C0)) {
-            local_2Cp = 0.21875f;
-            local_30m = 0.875f;
-            local_34m = 0.03125f;
-            local_38k = 0.0625f;
-            local_5C = (S_006DF9A0_m5C *)D_00DB25C0->f70;
-            local_144h = arg0->f00;
-            local_5C->f00 = (float)local_144h + (float)(local_148h = arg0->f04) - 8.0f;
-            local_14Ck = arg0->f02;
-            local_5C->f04 = (float)local_14Ck + 8.0f;
-            local_5C->f08 = *(int *)&arg1;
-            local_5C->f0C = 0x3f800000;
-            local_5C->f10 = -0x7f000001;
-            local_5C->f14 = -0x1000000;
-            local_5C->f18 = *(int *)&local_2Cp;
-            local_5C->f1C = *(int *)&local_30m;
-            local_60n = (S_006DF9A0_m60 *)((int)D_00DB25C0->f70 + 32);
-            local_150h = arg0->f00;
-            local_60n->f00 = (float)local_150h + (float)(local_154h = arg0->f04) - 8.0f;
-            local_158g = arg0->f02;
-            local_60n->f04 = (float)local_158g + 8.0f + (float)(local_15Ck = arg0->f06) - 16.0f;
-            local_60n->f08 = *(int *)&arg1;
-            local_60n->f0C = 0x3f800000;
-            local_60n->f10 = -0x7f000001;
-            local_60n->f14 = -0x1000000;
-            local_60n->f18 = *(int *)&local_2Cp;
-            local_60n->f1C = local_30m + local_38k;
-            local_64n = (S_006DF9A0_m64 *)((int)D_00DB25C0->f70 + 64);
-            local_160g = arg0->f00;
-            local_64n->f00 = (float)local_160g + (float)(local_164f = arg0->f04) - 8.0f + 8.0f;
-            local_168f = arg0->f02;
-            local_64n->f04 = (float)local_168f + 8.0f;
-            local_64n->f08 = *(int *)&arg1;
-            local_64n->f0C = 0x3f800000;
-            local_64n->f10 = -0x7f000001;
-            local_64n->f14 = -0x1000000;
-            local_64n->f18 = local_2Cp + local_34m;
-            local_64n->f1C = *(int *)&local_30m;
-            local_68n = (S_006DF9A0_m68 *)((int)D_00DB25C0->f70 + 96);
-            local_16Cj = arg0->f00;
-            local_68n->f00 = (float)local_16Cj + (float)(local_170f = arg0->f04) - 8.0f + 8.0f;
-            local_174f = arg0->f02;
-            local_68n->f04 = (float)local_174f + 8.0f + (float)(local_178 = arg0->f06) - 16.0f;
-            local_68n->f08 = *(int *)&arg1;
-            local_68n->f0C = 0x3f800000;
-            local_68n->f10 = -0x7f000001;
-            local_68n->f14 = -0x1000000;
-            local_68n->f18 = local_2Cp + local_34m;
-            local_68n->f1C = local_30m + local_38k;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_2Cp = 0.0f;
-            local_30m = 0.875f;
-            local_34m = 0.03125f;
-            local_38k = 0.0625f;
-            local_6Ca = (S_006DF9A0_m6C *)D_00DB25C0->f70;
-            local_17Ci = arg0->f00;
-            local_6Ca->f00 = (float)local_17Ci;
-            local_180f = arg0->f02;
-            local_6Ca->f04 = (float)local_180f + 8.0f;
-            local_6Ca->f08 = *(int *)&arg1;
-            local_6Ca->f0C = 0x3f800000;
-            local_6Ca->f10 = -0x7f000001;
-            local_6Ca->f14 = -0x1000000;
-            local_6Ca->f18 = *(int *)&local_2Cp;
-            local_6Ca->f1C = *(int *)&local_30m;
-            local_70n = (S_006DF9A0_m70 *)((int)D_00DB25C0->f70 + 32);
-            local_184 = arg0->f00;
-            local_70n->f00 = (float)local_184;
-            local_188i = arg0->f02;
-            local_70n->f04 = (float)local_188i + 8.0f + (float)(local_18Cl = arg0->f06) - 16.0f;
-            local_70n->f08 = *(int *)&arg1;
-            local_70n->f0C = 0x3f800000;
-            local_70n->f10 = -0x7f000001;
-            local_70n->f14 = -0x1000000;
-            local_70n->f18 = *(int *)&local_2Cp;
-            local_70n->f1C = local_30m + local_38k;
-            local_74n = (S_006DF9A0_m74 *)((int)D_00DB25C0->f70 + 64);
-            local_190i = arg0->f00;
-            local_74n->f00 = (float)local_190i + 8.0f;
-            local_194i = arg0->f02;
-            local_74n->f04 = (float)local_194i + 8.0f;
-            local_74n->f08 = *(int *)&arg1;
-            local_74n->f0C = 0x3f800000;
-            local_74n->f10 = -0x7f000001;
-            local_74n->f14 = -0x1000000;
-            local_74n->f18 = local_2Cp + local_34m;
-            local_74n->f1C = *(int *)&local_30m;
-            local_78m = (S_006DF9A0_m78 *)((int)D_00DB25C0->f70 + 96);
-            local_198h = arg0->f00;
-            local_78m->f00 = (float)local_198h + 8.0f;
-            local_19C = arg0->f02;
-            local_78m->f04 = (float)local_19C + 8.0f + (float)(local_1A0c = arg0->f06) - 16.0f;
-            local_78m->f08 = *(int *)&arg1;
-            local_78m->f0C = 0x3f800000;
-            local_78m->f10 = -0x7f000001;
-            local_78m->f14 = -0x1000000;
-            local_78m->f18 = local_2Cp + local_34m;
-            local_78m->f1C = local_30m + local_38k;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (rect->height > 16 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            uUsed = 0.21875f;
+            oneTextureY = 0.875f;
+            partWidthCur = 0.03125f;
+            textureHeight = 0.0625f;
+            rightEdgeUpperLeftHeld = windowFrameTexture->currentVertices;
+            myRightEdgeX0 = rect->x;
+            rightEdgeUpperLeftHeld->x = (float)myRightEdgeX0 + (float)(rightEdgeUpperLeftWidth = rect->z) - 8.0f;
+            theRightEdgeUpperLeftY = rect->y;
+            rightEdgeUpperLeftHeld->y = (float)theRightEdgeUpperLeftY + 8.0f;
+            rightEdgeUpperLeftHeld->z = *(int *)&depth;
+            rightEdgeUpperLeftHeld->rhw = 0x3f800000;
+            rightEdgeUpperLeftHeld->colour = -0x7f000001;
+            rightEdgeUpperLeftHeld->specular = -0x1000000;
+            rightEdgeUpperLeftHeld->u = *(int *)&uUsed;
+            rightEdgeUpperLeftHeld->v = *(int *)&oneTextureY;
+            rightEdgeLowerLeftNow = windowFrameTexture->currentVertices + 1;
+            rightEdgeX1Used = rect->x;
+            rightEdgeLowerLeftNow->x = (float)rightEdgeX1Used + (float)(thisRightEdgeWidth1 = rect->z) - 8.0f;
+            rightEdgeY1 = rect->y;
+            rightEdgeLowerLeftNow->y = (float)rightEdgeY1 + 8.0f + (float)(rightEdgeLowerLeftHeight = rect->height) - 16.0f;
+            rightEdgeLowerLeftNow->z = *(int *)&depth;
+            rightEdgeLowerLeftNow->rhw = 0x3f800000;
+            rightEdgeLowerLeftNow->colour = -0x7f000001;
+            rightEdgeLowerLeftNow->specular = -0x1000000;
+            rightEdgeLowerLeftNow->u = *(int *)&uUsed;
+            *(float *)&rightEdgeLowerLeftNow->v = oneTextureY + textureHeight;
+            myRightEdgeCorner2 = windowFrameTexture->currentVertices + 2;
+            rightEdgeXOf2 = rect->x;
+            myRightEdgeCorner2->x = (float)rightEdgeXOf2 + (float)(rightEdgeUpperRightWidthNow = rect->z) - 8.0f + 8.0f;
+            curRightEdgeYOf2 = rect->y;
+            myRightEdgeCorner2->y = (float)curRightEdgeYOf2 + 8.0f;
+            myRightEdgeCorner2->z = *(int *)&depth;
+            myRightEdgeCorner2->rhw = 0x3f800000;
+            myRightEdgeCorner2->colour = -0x7f000001;
+            myRightEdgeCorner2->specular = -0x1000000;
+            *(float *)&myRightEdgeCorner2->u = uUsed + partWidthCur;
+            myRightEdgeCorner2->v = *(int *)&oneTextureY;
+            rightEdgeLowerRightKept = windowFrameTexture->currentVertices + 3;
+            theRightEdgeLowerRightX = rect->x;
+            rightEdgeLowerRightKept->x = (float)theRightEdgeLowerRightX + (float)(curRightEdgeWidth3 = rect->z) - 8.0f + 8.0f;
+            oneRightEdgeY3 = rect->y;
+            rightEdgeLowerRightKept->y = (float)oneRightEdgeY3 + 8.0f + (float)(rightEdgeHeight3Kept = rect->height) - 16.0f;
+            rightEdgeLowerRightKept->z = *(int *)&depth;
+            rightEdgeLowerRightKept->rhw = 0x3f800000;
+            rightEdgeLowerRightKept->colour = -0x7f000001;
+            rightEdgeLowerRightKept->specular = -0x1000000;
+            *(float *)&rightEdgeLowerRightKept->u = uUsed + partWidthCur;
+            *(float *)&rightEdgeLowerRightKept->v = oneTextureY + textureHeight;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            uUsed = 0.0f;
+            oneTextureY = 0.875f;
+            partWidthCur = 0.03125f;
+            textureHeight = 0.0625f;
+            left_edge_corner0_here = windowFrameTexture->currentVertices;
+            leftEdgeX0Now = rect->x;
+            left_edge_corner0_here->x = (float)leftEdgeX0Now;
+            leftEdgeUpperLeftY = rect->y;
+            left_edge_corner0_here->y = (float)leftEdgeUpperLeftY + 8.0f;
+            left_edge_corner0_here->z = *(int *)&depth;
+            left_edge_corner0_here->rhw = 0x3f800000;
+            left_edge_corner0_here->colour = -0x7f000001;
+            left_edge_corner0_here->specular = -0x1000000;
+            left_edge_corner0_here->u = *(int *)&uUsed;
+            left_edge_corner0_here->v = *(int *)&oneTextureY;
+            leftEdgeVertex1 = windowFrameTexture->currentVertices + 1;
+            leftEdgeX1Kept = rect->x;
+            leftEdgeVertex1->x = (float)leftEdgeX1Kept;
+            leftEdgeY1 = rect->y;
+            leftEdgeVertex1->y = (float)leftEdgeY1 + 8.0f + (float)(leftEdgeHeight1Value = rect->height) - 16.0f;
+            leftEdgeVertex1->z = *(int *)&depth;
+            leftEdgeVertex1->rhw = 0x3f800000;
+            leftEdgeVertex1->colour = -0x7f000001;
+            leftEdgeVertex1->specular = -0x1000000;
+            leftEdgeVertex1->u = *(int *)&uUsed;
+            *(float *)&leftEdgeVertex1->v = oneTextureY + textureHeight;
+            leftEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            leftEdgeX2Here = rect->x;
+            leftEdgeUpperRight->x = (float)leftEdgeX2Here + 8.0f;
+            leftEdgeY2 = rect->y;
+            leftEdgeUpperRight->y = (float)leftEdgeY2 + 8.0f;
+            leftEdgeUpperRight->z = *(int *)&depth;
+            leftEdgeUpperRight->rhw = 0x3f800000;
+            leftEdgeUpperRight->colour = -0x7f000001;
+            leftEdgeUpperRight->specular = -0x1000000;
+            *(float *)&leftEdgeUpperRight->u = uUsed + partWidthCur;
+            leftEdgeUpperRight->v = *(int *)&oneTextureY;
+            leftEdgeLowerRightHeld = windowFrameTexture->currentVertices + 3;
+            curLeftEdgeXOf3 = rect->x;
+            leftEdgeLowerRightHeld->x = (float)curLeftEdgeXOf3 + 8.0f;
+            leftEdgeY3 = rect->y;
+            leftEdgeLowerRightHeld->y = (float)leftEdgeY3 + 8.0f + (float)(ownLeftEdgeHeight3 = rect->height) - 16.0f;
+            leftEdgeLowerRightHeld->z = *(int *)&depth;
+            leftEdgeLowerRightHeld->rhw = 0x3f800000;
+            leftEdgeLowerRightHeld->colour = -0x7f000001;
+            leftEdgeLowerRightHeld->specular = -0x1000000;
+            *(float *)&leftEdgeLowerRightHeld->u = uUsed + partWidthCur;
+            *(float *)&leftEdgeLowerRightHeld->v = oneTextureY + textureHeight;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (func_0066DC3B(4, D_00DB25C0)) {
-            local_38k = 0.03125f;
-            local_34m = local_38k;
-            local_2Cp = 0.0f;
-            local_30m = 0.8125f;
-            local_7Ca = (S_006DF9A0_m7C *)D_00DB25C0->f70;
-            local_1A4c = arg0->f00;
-            local_7Ca->f00 = (float)local_1A4c;
-            local_1A8b = arg0->f02;
-            local_7Ca->f04 = (float)local_1A8b;
-            local_7Ca->f08 = *(int *)&arg1;
-            local_7Ca->f0C = 0x3f800000;
-            local_7Ca->f10 = -0x7f000001;
-            local_7Ca->f14 = -0x1000000;
-            local_7Ca->f18 = *(int *)&local_2Cp;
-            local_7Ca->f1C = *(int *)&local_30m;
-            local_80m = (S_006DF9A0_m80 *)((int)D_00DB25C0->f70 + 32);
-            local_1ACe = arg0->f00;
-            local_80m->f00 = (float)local_1ACe;
-            local_1B0b = arg0->f02;
-            local_80m->f04 = (float)local_1B0b + 8.0f;
-            local_80m->f08 = *(int *)&arg1;
-            local_80m->f0C = 0x3f800000;
-            local_80m->f10 = -0x7f000001;
-            local_80m->f14 = -0x1000000;
-            local_80m->f18 = *(int *)&local_2Cp;
-            local_80m->f1C = local_30m + local_38k;
-            local_84l = (S_006DF9A0_m84 *)((int)D_00DB25C0->f70 + 64);
-            local_1B4a = arg0->f00;
-            local_84l->f00 = (float)local_1B4a + 8.0f;
-            local_1B8a = arg0->f02;
-            local_84l->f04 = (float)local_1B8a;
-            local_84l->f08 = *(int *)&arg1;
-            local_84l->f0C = 0x3f800000;
-            local_84l->f10 = -0x7f000001;
-            local_84l->f14 = -0x1000000;
-            local_84l->f18 = local_2Cp + local_34m;
-            local_84l->f1C = *(int *)&local_30m;
-            local_88l = (S_006DF9A0_m88 *)((int)D_00DB25C0->f70 + 96);
-            local_1BCd = arg0->f00;
-            local_88l->f00 = (float)local_1BCd + 8.0f;
-            local_1C0a = arg0->f02;
-            local_88l->f04 = (float)local_1C0a + 8.0f;
-            local_88l->f08 = *(int *)&arg1;
-            local_88l->f0C = 0x3f800000;
-            local_88l->f10 = -0x7f000001;
-            local_88l->f14 = -0x1000000;
-            local_88l->f18 = local_2Cp + local_34m;
-            local_88l->f1C = local_30m + local_38k;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_2Cp = 0.09375f;
-            local_8Co = (S_006DF9A0_m8C *)D_00DB25C0->f70;
-            local_1C4a = arg0->f00;
-            local_8Co->f00 = (float)local_1C4a + (float)(local_1C8a = arg0->f04) - 8.0f;
-            local_1CCd = arg0->f02;
-            local_8Co->f04 = (float)local_1CCd;
-            local_8Co->f08 = *(int *)&arg1;
-            local_8Co->f0C = 0x3f800000;
-            local_8Co->f10 = -0x7f000001;
-            local_8Co->f14 = -0x1000000;
-            local_8Co->f18 = *(int *)&local_2Cp;
-            local_8Co->f1C = *(int *)&local_30m;
-            local_90l = (S_006DF9A0_m90 *)((int)D_00DB25C0->f70 + 32);
-            local_1D0d = arg0->f00;
-            local_90l->f00 = (float)local_1D0d + (float)(local_1D4d = arg0->f04) - 8.0f;
-            local_1D8 = arg0->f02;
-            local_90l->f04 = (float)local_1D8 + 8.0f;
-            local_90l->f08 = *(int *)&arg1;
-            local_90l->f0C = 0x3f800000;
-            local_90l->f10 = -0x7f000001;
-            local_90l->f14 = -0x1000000;
-            local_90l->f18 = *(int *)&local_2Cp;
-            local_90l->f1C = local_30m + local_38k;
-            local_94l = (S_006DF9A0_m94 *)((int)D_00DB25C0->f70 + 64);
-            local_1DCg = arg0->f00;
-            local_94l->f00 = (float)local_1DCg + (float)(local_1E0d = arg0->f04) - 8.0f + 8.0f;
-            local_1E4 = arg0->f02;
-            local_94l->f04 = (float)local_1E4;
-            local_94l->f08 = *(int *)&arg1;
-            local_94l->f0C = 0x3f800000;
-            local_94l->f10 = -0x7f000001;
-            local_94l->f14 = -0x1000000;
-            local_94l->f18 = local_2Cp + local_34m;
-            local_94l->f1C = *(int *)&local_30m;
-            local_98l = (S_006DF9A0_m98 *)((int)D_00DB25C0->f70 + 96);
-            local_1E8c = arg0->f00;
-            local_98l->f00 = (float)local_1E8c + (float)(local_1ECg = arg0->f04) - 8.0f + 8.0f;
-            local_1F0 = arg0->f02;
-            local_98l->f04 = (float)local_1F0 + 8.0f;
-            local_98l->f08 = *(int *)&arg1;
-            local_98l->f0C = 0x3f800000;
-            local_98l->f10 = -0x7f000001;
-            local_98l->f14 = -0x1000000;
-            local_98l->f18 = local_2Cp + local_34m;
-            local_98l->f1C = local_30m + local_38k;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_2Cp = 0.125f;
-            local_30m = 0.78125f;
-            local_9Co = (S_006DF9A0_m9C *)D_00DB25C0->f70;
-            local_1F4c = arg0->f00;
-            local_9Co->f00 = (float)local_1F4c;
-            local_1F8b = arg0->f02;
-            local_9Co->f04 = (float)local_1F8b + (float)(local_1FCe = arg0->f06) - 8.0f;
-            local_9Co->f08 = *(int *)&arg1;
-            local_9Co->f0C = 0x3f800000;
-            local_9Co->f10 = -0x7f000001;
-            local_9Co->f14 = -0x1000000;
-            local_9Co->f18 = *(int *)&local_2Cp;
-            local_9Co->f1C = *(int *)&local_30m;
-            local_A0f = (S_006DF9A0_mA0 *)((int)D_00DB25C0->f70 + 32);
-            local_200k = arg0->f00;
-            local_A0f->f00 = (float)local_200k;
-            local_204k = arg0->f02;
-            local_A0f->f04 = (float)local_204k + (float)(local_208 = arg0->f06) - 8.0f + 8.0f;
-            local_A0f->f08 = *(int *)&arg1;
-            local_A0f->f0C = 0x3f800000;
-            local_A0f->f10 = -0x7f000001;
-            local_A0f->f14 = -0x1000000;
-            local_A0f->f18 = *(int *)&local_2Cp;
-            local_A0f->f1C = local_30m + local_38k;
-            local_A4f = (S_006DF9A0_mA4 *)((int)D_00DB25C0->f70 + 64);
-            local_20Cn = arg0->f00;
-            local_A4f->f00 = (float)local_20Cn + 8.0f;
-            local_210k = arg0->f02;
-            local_A4f->f04 = (float)local_210k + (float)(local_214 = arg0->f06) - 8.0f;
-            local_A4f->f08 = *(int *)&arg1;
-            local_A4f->f0C = 0x3f800000;
-            local_A4f->f10 = -0x7f000001;
-            local_A4f->f14 = -0x1000000;
-            local_A4f->f18 = local_2Cp + local_34m;
-            local_A4f->f1C = *(int *)&local_30m;
-            local_A8i = (S_006DF9A0_mA8 *)((int)D_00DB25C0->f70 + 96);
-            local_218j = arg0->f00;
-            local_A8i->f00 = (float)local_218j + 8.0f;
-            local_21Ca = arg0->f02;
-            local_A8i->f04 = (float)local_21Ca + (float)(local_220n = arg0->f06) - 8.0f + 8.0f;
-            local_A8i->f08 = *(int *)&arg1;
-            local_A8i->f0C = 0x3f800000;
-            local_A8i->f10 = -0x7f000001;
-            local_A8i->f14 = -0x1000000;
-            local_A8i->f18 = local_2Cp + local_34m;
-            local_A8i->f1C = local_30m + local_38k;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_2Cp = 0.21875f;
-            local_ACl = (S_006DF9A0_mAC *)D_00DB25C0->f70;
-            local_224m = arg0->f00;
-            local_ACl->f00 = (float)local_224m + (float)(local_228m = arg0->f04) - 8.0f;
-            local_22C = arg0->f02;
-            local_ACl->f04 = (float)local_22C + (float)(local_230m = arg0->f06) - 8.0f;
-            local_ACl->f08 = *(int *)&arg1;
-            local_ACl->f0C = 0x3f800000;
-            local_ACl->f10 = -0x7f000001;
-            local_ACl->f14 = -0x1000000;
-            local_ACl->f18 = *(int *)&local_2Cp;
-            local_ACl->f1C = *(int *)&local_30m;
-            local_B0i = (S_006DF9A0_mB0 *)((int)D_00DB25C0->f70 + 32);
-            local_234m = arg0->f00;
-            local_B0i->f00 = (float)local_234m + (float)(local_238m = arg0->f04) - 8.0f;
-            local_23Cp = arg0->f02;
-            local_B0i->f04 = (float)local_23Cp + (float)(local_240l = arg0->f06) - 8.0f + 8.0f;
-            local_B0i->f08 = *(int *)&arg1;
-            local_B0i->f0C = 0x3f800000;
-            local_B0i->f10 = -0x7f000001;
-            local_B0i->f14 = -0x1000000;
-            local_B0i->f18 = *(int *)&local_2Cp;
-            local_B0i->f1C = local_30m + local_38k;
-            local_B4i = (S_006DF9A0_mB4 *)((int)D_00DB25C0->f70 + 64);
-            local_244l = arg0->f00;
-            local_B4i->f00 = (float)local_244l + (float)(local_248l = arg0->f04) - 8.0f + 8.0f;
-            local_24Co = arg0->f02;
-            local_B4i->f04 = (float)local_24Co + (float)(local_250l = arg0->f06) - 8.0f;
-            local_B4i->f08 = *(int *)&arg1;
-            local_B4i->f0C = 0x3f800000;
-            local_B4i->f10 = -0x7f000001;
-            local_B4i->f14 = -0x1000000;
-            local_B4i->f18 = local_2Cp + local_34m;
-            local_B4i->f1C = *(int *)&local_30m;
-            local_B8i = (S_006DF9A0_mB8 *)((int)D_00DB25C0->f70 + 96);
-            local_254l = arg0->f00;
-            local_B8i->f00 = (float)local_254l + (float)(local_258k = arg0->f04) - 8.0f + 8.0f;
-            local_25Co = arg0->f02;
-            local_B8i->f04 = (float)local_25Co + (float)(local_260l = arg0->f06) - 8.0f + 8.0f;
-            local_B8i->f08 = *(int *)&arg1;
-            local_B8i->f0C = 0x3f800000;
-            local_B8i->f10 = -0x7f000001;
-            local_B8i->f14 = -0x1000000;
-            local_B8i->f18 = local_2Cp + local_34m;
-            local_B8i->f1C = local_30m + local_38k;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (ReserveSpritePrimitives(4, windowFrameTexture)) {
+            textureHeight = 0.03125f;
+            partWidthCur = textureHeight;
+            uUsed = 0.0f;
+            oneTextureY = 0.8125f;
+            myUpperLeftPieceCorner0 = windowFrameTexture->currentVertices;
+            thisUpperLeftPieceXOf0 = rect->x;
+            myUpperLeftPieceCorner0->x = (float)thisUpperLeftPieceXOf0;
+            upperLeftPieceYOf0 = rect->y;
+            myUpperLeftPieceCorner0->y = (float)upperLeftPieceYOf0;
+            myUpperLeftPieceCorner0->z = *(int *)&depth;
+            myUpperLeftPieceCorner0->rhw = 0x3f800000;
+            myUpperLeftPieceCorner0->colour = -0x7f000001;
+            myUpperLeftPieceCorner0->specular = -0x1000000;
+            myUpperLeftPieceCorner0->u = *(int *)&uUsed;
+            myUpperLeftPieceCorner0->v = *(int *)&oneTextureY;
+            upperLeftPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            upperLeftPieceXOf1 = rect->x;
+            upperLeftPieceLowerLeft->x = (float)upperLeftPieceXOf1;
+            upperLeftPieceYOf1 = rect->y;
+            upperLeftPieceLowerLeft->y = (float)upperLeftPieceYOf1 + 8.0f;
+            upperLeftPieceLowerLeft->z = *(int *)&depth;
+            upperLeftPieceLowerLeft->rhw = 0x3f800000;
+            upperLeftPieceLowerLeft->colour = -0x7f000001;
+            upperLeftPieceLowerLeft->specular = -0x1000000;
+            upperLeftPieceLowerLeft->u = *(int *)&uUsed;
+            *(float *)&upperLeftPieceLowerLeft->v = oneTextureY + textureHeight;
+            curUpperLeftPieceUpperRight = windowFrameTexture->currentVertices + 2;
+            upperLeftPieceX2 = rect->x;
+            curUpperLeftPieceUpperRight->x = (float)upperLeftPieceX2 + 8.0f;
+            upperLeftPieceYOf2 = rect->y;
+            curUpperLeftPieceUpperRight->y = (float)upperLeftPieceYOf2;
+            curUpperLeftPieceUpperRight->z = *(int *)&depth;
+            curUpperLeftPieceUpperRight->rhw = 0x3f800000;
+            curUpperLeftPieceUpperRight->colour = -0x7f000001;
+            curUpperLeftPieceUpperRight->specular = -0x1000000;
+            *(float *)&curUpperLeftPieceUpperRight->u = uUsed + partWidthCur;
+            curUpperLeftPieceUpperRight->v = *(int *)&oneTextureY;
+            upperLeftPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            upperLeftPieceXOf3 = rect->x;
+            upperLeftPieceLowerRight->x = (float)upperLeftPieceXOf3 + 8.0f;
+            upperLeftPieceYOf3 = rect->y;
+            upperLeftPieceLowerRight->y = (float)upperLeftPieceYOf3 + 8.0f;
+            upperLeftPieceLowerRight->z = *(int *)&depth;
+            upperLeftPieceLowerRight->rhw = 0x3f800000;
+            upperLeftPieceLowerRight->colour = -0x7f000001;
+            upperLeftPieceLowerRight->specular = -0x1000000;
+            *(float *)&upperLeftPieceLowerRight->u = uUsed + partWidthCur;
+            *(float *)&upperLeftPieceLowerRight->v = oneTextureY + textureHeight;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            uUsed = 0.09375f;
+            ownUpperRightPieceCorner0 = windowFrameTexture->currentVertices;
+            upperRightPieceX0Value = rect->x;
+            ownUpperRightPieceCorner0->x = (float)upperRightPieceX0Value + (float)(upperRightPieceWidth0 = rect->z) - 8.0f;
+            ownUpperRightPieceYOf0 = rect->y;
+            ownUpperRightPieceCorner0->y = (float)ownUpperRightPieceYOf0;
+            ownUpperRightPieceCorner0->z = *(int *)&depth;
+            ownUpperRightPieceCorner0->rhw = 0x3f800000;
+            ownUpperRightPieceCorner0->colour = -0x7f000001;
+            ownUpperRightPieceCorner0->specular = -0x1000000;
+            ownUpperRightPieceCorner0->u = *(int *)&uUsed;
+            ownUpperRightPieceCorner0->v = *(int *)&oneTextureY;
+            upperRightPieceLowerLeftNow = windowFrameTexture->currentVertices + 1;
+            upperRightPieceLowerLeftX = rect->x;
+            upperRightPieceLowerLeftNow->x = (float)upperRightPieceLowerLeftX + (float)(upperRightPieceWidth1 = rect->z) - 8.0f;
+            curUpperRightPieceLowerLeftY = rect->y;
+            upperRightPieceLowerLeftNow->y = (float)curUpperRightPieceLowerLeftY + 8.0f;
+            upperRightPieceLowerLeftNow->z = *(int *)&depth;
+            upperRightPieceLowerLeftNow->rhw = 0x3f800000;
+            upperRightPieceLowerLeftNow->colour = -0x7f000001;
+            upperRightPieceLowerLeftNow->specular = -0x1000000;
+            upperRightPieceLowerLeftNow->u = *(int *)&uUsed;
+            *(float *)&upperRightPieceLowerLeftNow->v = oneTextureY + textureHeight;
+            upperRightPieceVertex2 = windowFrameTexture->currentVertices + 2;
+            upperRightPieceX2Kept = rect->x;
+            upperRightPieceVertex2->x = (float)upperRightPieceX2Kept + (float)(upperRightPieceWidthOf2 = rect->z) - 8.0f + 8.0f;
+            upperRightPieceY2 = rect->y;
+            upperRightPieceVertex2->y = (float)upperRightPieceY2;
+            upperRightPieceVertex2->z = *(int *)&depth;
+            upperRightPieceVertex2->rhw = 0x3f800000;
+            upperRightPieceVertex2->colour = -0x7f000001;
+            upperRightPieceVertex2->specular = -0x1000000;
+            *(float *)&upperRightPieceVertex2->u = uUsed + partWidthCur;
+            upperRightPieceVertex2->v = *(int *)&oneTextureY;
+            theUpperRightPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            curUpperRightPieceX3 = rect->x;
+            theUpperRightPieceLowerRight->x = (float)curUpperRightPieceX3 + (float)(upperRightPieceWidthOf3 = rect->z) - 8.0f + 8.0f;
+            upperRightPieceY3 = rect->y;
+            theUpperRightPieceLowerRight->y = (float)upperRightPieceY3 + 8.0f;
+            theUpperRightPieceLowerRight->z = *(int *)&depth;
+            theUpperRightPieceLowerRight->rhw = 0x3f800000;
+            theUpperRightPieceLowerRight->colour = -0x7f000001;
+            theUpperRightPieceLowerRight->specular = -0x1000000;
+            *(float *)&theUpperRightPieceLowerRight->u = uUsed + partWidthCur;
+            *(float *)&theUpperRightPieceLowerRight->v = oneTextureY + textureHeight;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            uUsed = 0.125f;
+            oneTextureY = 0.78125f;
+            ownLowerLeftPieceCorner0 = windowFrameTexture->currentVertices;
+            lowerLeftPieceX0 = rect->x;
+            ownLowerLeftPieceCorner0->x = (float)lowerLeftPieceX0;
+            lowerLeftPieceYOf0 = rect->y;
+            ownLowerLeftPieceCorner0->y = (float)lowerLeftPieceYOf0 + (float)(lowerLeftPieceHeight0 = rect->height) - 8.0f;
+            ownLowerLeftPieceCorner0->z = *(int *)&depth;
+            ownLowerLeftPieceCorner0->rhw = 0x3f800000;
+            ownLowerLeftPieceCorner0->colour = -0x7f000001;
+            ownLowerLeftPieceCorner0->specular = -0x1000000;
+            ownLowerLeftPieceCorner0->u = *(int *)&uUsed;
+            ownLowerLeftPieceCorner0->v = *(int *)&oneTextureY;
+            lowerLeftPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            lowerLeftPieceXOf1 = rect->x;
+            lowerLeftPieceLowerLeft->x = (float)lowerLeftPieceXOf1;
+            myLowerLeftPieceY1 = rect->y;
+            lowerLeftPieceLowerLeft->y = (float)myLowerLeftPieceY1 + (float)(lowerLeftPieceHeight1 = rect->height) - 8.0f + 8.0f;
+            lowerLeftPieceLowerLeft->z = *(int *)&depth;
+            lowerLeftPieceLowerLeft->rhw = 0x3f800000;
+            lowerLeftPieceLowerLeft->colour = -0x7f000001;
+            lowerLeftPieceLowerLeft->specular = -0x1000000;
+            lowerLeftPieceLowerLeft->u = *(int *)&uUsed;
+            *(float *)&lowerLeftPieceLowerLeft->v = oneTextureY + textureHeight;
+            lowerLeftPieceUpperRight = windowFrameTexture->currentVertices + 2;
+            lowerLeftPieceX2 = rect->x;
+            lowerLeftPieceUpperRight->x = (float)lowerLeftPieceX2 + 8.0f;
+            oneLowerLeftPieceY2 = rect->y;
+            lowerLeftPieceUpperRight->y = (float)oneLowerLeftPieceY2 + (float)(lowerLeftPieceHeight2Value = rect->height) - 8.0f;
+            lowerLeftPieceUpperRight->z = *(int *)&depth;
+            lowerLeftPieceUpperRight->rhw = 0x3f800000;
+            lowerLeftPieceUpperRight->colour = -0x7f000001;
+            lowerLeftPieceUpperRight->specular = -0x1000000;
+            *(float *)&lowerLeftPieceUpperRight->u = uUsed + partWidthCur;
+            lowerLeftPieceUpperRight->v = *(int *)&oneTextureY;
+            lowerLeftPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            lowerLeftPieceLowerRightXWord = rect->x;
+            lowerLeftPieceLowerRight->x = (float)lowerLeftPieceLowerRightXWord + 8.0f;
+            lowerLeftPieceY3Here = rect->y;
+            lowerLeftPieceLowerRight->y = (float)lowerLeftPieceY3Here + (float)(theLowerLeftPieceHeight3 = rect->height) - 8.0f + 8.0f;
+            lowerLeftPieceLowerRight->z = *(int *)&depth;
+            lowerLeftPieceLowerRight->rhw = 0x3f800000;
+            lowerLeftPieceLowerRight->colour = -0x7f000001;
+            lowerLeftPieceLowerRight->specular = -0x1000000;
+            *(float *)&lowerLeftPieceLowerRight->u = uUsed + partWidthCur;
+            *(float *)&lowerLeftPieceLowerRight->v = oneTextureY + textureHeight;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            uUsed = 0.21875f;
+            lowerRightPieceUpperLeft = windowFrameTexture->currentVertices;
+            lowerRightPieceX0Value = rect->x;
+            lowerRightPieceUpperLeft->x = (float)lowerRightPieceX0Value + (float)(lowerRightPieceWidthOf0Word = rect->z) - 8.0f;
+            lowerRightPieceY0Val = rect->y;
+            lowerRightPieceUpperLeft->y = (float)lowerRightPieceY0Val + (float)(lowerRightPieceHeightOf0 = rect->height) - 8.0f;
+            lowerRightPieceUpperLeft->z = *(int *)&depth;
+            lowerRightPieceUpperLeft->rhw = 0x3f800000;
+            lowerRightPieceUpperLeft->colour = -0x7f000001;
+            lowerRightPieceUpperLeft->specular = -0x1000000;
+            lowerRightPieceUpperLeft->u = *(int *)&uUsed;
+            lowerRightPieceUpperLeft->v = *(int *)&oneTextureY;
+            ownLowerRightPieceVertex1 = windowFrameTexture->currentVertices + 1;
+            theLowerRightPieceLowerLeftX = rect->x;
+            ownLowerRightPieceVertex1->x = (float)theLowerRightPieceLowerLeftX + (float)(curLowerRightPieceWidthOf1 = rect->z) - 8.0f;
+            curLowerRightPieceY1 = rect->y;
+            ownLowerRightPieceVertex1->y = (float)curLowerRightPieceY1 + (float)(lowerRightPieceHeightOf1Here = rect->height) - 8.0f + 8.0f;
+            ownLowerRightPieceVertex1->z = *(int *)&depth;
+            ownLowerRightPieceVertex1->rhw = 0x3f800000;
+            ownLowerRightPieceVertex1->colour = -0x7f000001;
+            ownLowerRightPieceVertex1->specular = -0x1000000;
+            ownLowerRightPieceVertex1->u = *(int *)&uUsed;
+            *(float *)&ownLowerRightPieceVertex1->v = oneTextureY + textureHeight;
+            lowerRightPieceUpperRightRef = windowFrameTexture->currentVertices + 2;
+            myLowerRightPieceX2 = rect->x;
+            lowerRightPieceUpperRightRef->x = (float)myLowerRightPieceX2 + (float)(lowerRightPieceUpperRightWidthUsed = rect->z) - 8.0f + 8.0f;
+            lowerRightPieceYOf2 = rect->y;
+            lowerRightPieceUpperRightRef->y = (float)lowerRightPieceYOf2 + (float)(ownLowerRightPieceHeight2 = rect->height) - 8.0f;
+            lowerRightPieceUpperRightRef->z = *(int *)&depth;
+            lowerRightPieceUpperRightRef->rhw = 0x3f800000;
+            lowerRightPieceUpperRightRef->colour = -0x7f000001;
+            lowerRightPieceUpperRightRef->specular = -0x1000000;
+            *(float *)&lowerRightPieceUpperRightRef->u = uUsed + partWidthCur;
+            lowerRightPieceUpperRightRef->v = *(int *)&oneTextureY;
+            lowerRightPieceVertex3 = windowFrameTexture->currentVertices + 3;
+            lowerRightPieceLowerRightXUsed = rect->x;
+            lowerRightPieceVertex3->x = (float)lowerRightPieceLowerRightXUsed + (float)(lowerRightPieceWidthOf3Held = rect->z) - 8.0f + 8.0f;
+            lowerRightPieceYOf3Here = rect->y;
+            lowerRightPieceVertex3->y = (float)lowerRightPieceYOf3Here + (float)(thisLowerRightPieceHeightOf3 = rect->height) - 8.0f + 8.0f;
+            lowerRightPieceVertex3->z = *(int *)&depth;
+            lowerRightPieceVertex3->rhw = 0x3f800000;
+            lowerRightPieceVertex3->colour = -0x7f000001;
+            lowerRightPieceVertex3->specular = -0x1000000;
+            *(float *)&lowerRightPieceVertex3->u = uUsed + partWidthCur;
+            *(float *)&lowerRightPieceVertex3->v = oneTextureY + textureHeight;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f04 > 12 && arg0->f06 > 12) {
-            local_1Cp = arg0->f00 + 6;
-            local_24m = arg0->f02 + 6;
-            local_14m = arg0->f04 - 12;
-            local_18m = arg0->f06 - 12;
-            if (D_00DB52C0) {
-                if (func_0066DC3B(1, D_00DB25DC)) {
-                    local_BCl = 1e-06f;
-                    local_C0i = (S_006DF9A0_mC0 *)D_00DB25DC->f70;
-                    local_C0i->f00 = (float)local_1Cp;
-                    local_C0i->f04 = (float)local_24m;
-                    local_C0i->f08 = arg1 + local_BCl;
-                    local_C0i->f0C = 0x3f800000;
-                    local_C0i->f10 = D_00910688[0];
-                    local_C0i->f14 = -0x1000000;
-                    local_C4i = (S_006DF9A0_mC4 *)((int)D_00DB25DC->f70 + 32);
-                    local_C4i->f00 = (float)local_1Cp;
-                    local_C4i->f04 = (float)local_24m + (float)local_18m;
-                    local_C4i->f08 = arg1 + local_BCl;
-                    local_C4i->f0C = 0x3f800000;
-                    local_C4i->f10 = D_0091068C;
-                    local_C4i->f14 = -0x1000000;
-                    local_C8 = (S_006DF9A0_mC8 *)((int)D_00DB25DC->f70 + 64);
-                    local_C8->f00 = (float)local_1Cp + (float)local_14m;
-                    local_C8->f04 = (float)local_24m;
-                    local_C8->f08 = arg1 + local_BCl;
-                    local_C8->f0C = 0x3f800000;
-                    local_C8->f10 = D_00910690;
-                    local_C8->f14 = -0x1000000;
-                    local_CCk = (S_006DF9A0_mCC *)((int)D_00DB25DC->f70 + 96);
-                    local_CCk->f00 = (float)local_1Cp + (float)local_14m;
-                    local_CCk->f04 = (float)local_24m + (float)local_18m;
-                    local_CCk->f08 = arg1 + local_BCl;
-                    local_CCk->f0C = 0x3f800000;
-                    local_CCk->f10 = D_00910694;
-                    local_CCk->f14 = -0x1000000;
-                    D_00DB52C4 = 1;
+        if (rect->z > 12 && rect->height > 12) {
+            innerXNow = rect->x + 6;
+            groundYUsed = rect->y + 6;
+            groundWidthHeld = rect->z - 12;
+            oneGroundHeight = rect->height - 12;
+            if (windowSeeThrough) {
+                if (ReserveSpritePrimitives(1, blendedShapes)) {
+                    clearDepthStep = 1e-06f;
+                    clearGroundCorner0 = blendedShapes->currentVertices;
+                    clearGroundCorner0->x = (float)innerXNow;
+                    clearGroundCorner0->y = (float)groundYUsed;
+                    *(float *)&clearGroundCorner0->z = depth + clearDepthStep;
+                    clearGroundCorner0->rhw = 0x3f800000;
+                    clearGroundCorner0->colour = windowColours[0];
+                    clearGroundCorner0->specular = -0x1000000;
+                    clearGroundCorner1Held = blendedShapes->currentVertices + 1;
+                    clearGroundCorner1Held->x = (float)innerXNow;
+                    clearGroundCorner1Held->y = (float)groundYUsed + (float)oneGroundHeight;
+                    *(float *)&clearGroundCorner1Held->z = depth + clearDepthStep;
+                    clearGroundCorner1Held->rhw = 0x3f800000;
+                    clearGroundCorner1Held->colour = windowColourLowerLeft;
+                    clearGroundCorner1Held->specular = -0x1000000;
+                    clearGroundCorner2Kept = blendedShapes->currentVertices + 2;
+                    clearGroundCorner2Kept->x = (float)innerXNow + (float)groundWidthHeld;
+                    clearGroundCorner2Kept->y = (float)groundYUsed;
+                    *(float *)&clearGroundCorner2Kept->z = depth + clearDepthStep;
+                    clearGroundCorner2Kept->rhw = 0x3f800000;
+                    clearGroundCorner2Kept->colour = windowColourUpperRight;
+                    clearGroundCorner2Kept->specular = -0x1000000;
+                    oneClearGroundCorner3 = blendedShapes->currentVertices + 3;
+                    oneClearGroundCorner3->x = (float)innerXNow + (float)groundWidthHeld;
+                    oneClearGroundCorner3->y = (float)groundYUsed + (float)oneGroundHeight;
+                    *(float *)&oneClearGroundCorner3->z = depth + clearDepthStep;
+                    oneClearGroundCorner3->rhw = 0x3f800000;
+                    oneClearGroundCorner3->colour = windowColourLowerRight;
+                    oneClearGroundCorner3->specular = -0x1000000;
+                    clearGroundsWaiting = 1;
                 }
             } else {
-                if (func_0066DC3B(1, D_00DB25D8)) {
-                    local_D0h = 1e-06f;
-                    local_D4g = (S_006DF9A0_mD4 *)D_00DB25D8->f70;
-                    local_D4g->f00 = (float)local_1Cp;
-                    local_D4g->f04 = (float)local_24m;
-                    local_D4g->f08 = arg1 + local_D0h;
-                    local_D4g->f0C = 0x3f800000;
-                    local_D4g->f10 = D_00910688[0];
-                    local_D4g->f14 = -0x1000000;
-                    local_D8g = (S_006DF9A0_mD8 *)((int)D_00DB25D8->f70 + 32);
-                    local_D8g->f00 = (float)local_1Cp;
-                    local_D8g->f04 = (float)local_24m + (float)local_18m;
-                    local_D8g->f08 = arg1 + local_D0h;
-                    local_D8g->f0C = 0x3f800000;
-                    local_D8g->f10 = D_0091068C;
-                    local_D8g->f14 = -0x1000000;
-                    local_DC = (S_006DF9A0_mDC *)((int)D_00DB25D8->f70 + 64);
-                    local_DC->f00 = (float)local_1Cp + (float)local_14m;
-                    local_DC->f04 = (float)local_24m;
-                    local_DC->f08 = arg1 + local_D0h;
-                    local_DC->f0C = 0x3f800000;
-                    local_DC->f10 = D_00910690;
-                    local_DC->f14 = -0x1000000;
-                    local_E0g = (S_006DF9A0_mE0 *)((int)D_00DB25D8->f70 + 96);
-                    local_E0g->f00 = (float)local_1Cp + (float)local_14m;
-                    local_E0g->f04 = (float)local_24m + (float)local_18m;
-                    local_E0g->f08 = arg1 + local_D0h;
-                    local_E0g->f0C = 0x3f800000;
-                    local_E0g->f10 = D_00910694;
-                    local_E0g->f14 = -0x1000000;
+                if (ReserveSpritePrimitives(1, opaqueShapes)) {
+                    curSolidDepthStep = 1e-06f;
+                    ownSolidGroundUpperLeft = opaqueShapes->currentVertices;
+                    ownSolidGroundUpperLeft->x = (float)innerXNow;
+                    ownSolidGroundUpperLeft->y = (float)groundYUsed;
+                    *(float *)&ownSolidGroundUpperLeft->z = depth + curSolidDepthStep;
+                    ownSolidGroundUpperLeft->rhw = 0x3f800000;
+                    ownSolidGroundUpperLeft->colour = windowColours[0];
+                    ownSolidGroundUpperLeft->specular = -0x1000000;
+                    solidGroundLowerLeftHere = opaqueShapes->currentVertices + 1;
+                    solidGroundLowerLeftHere->x = (float)innerXNow;
+                    solidGroundLowerLeftHere->y = (float)groundYUsed + (float)oneGroundHeight;
+                    *(float *)&solidGroundLowerLeftHere->z = depth + curSolidDepthStep;
+                    solidGroundLowerLeftHere->rhw = 0x3f800000;
+                    solidGroundLowerLeftHere->colour = windowColourLowerLeft;
+                    solidGroundLowerLeftHere->specular = -0x1000000;
+                    solidGroundUpperRightAt = opaqueShapes->currentVertices + 2;
+                    solidGroundUpperRightAt->x = (float)innerXNow + (float)groundWidthHeld;
+                    solidGroundUpperRightAt->y = (float)groundYUsed;
+                    *(float *)&solidGroundUpperRightAt->z = depth + curSolidDepthStep;
+                    solidGroundUpperRightAt->rhw = 0x3f800000;
+                    solidGroundUpperRightAt->colour = windowColourUpperRight;
+                    solidGroundUpperRightAt->specular = -0x1000000;
+                    solidGroundLowerRightRef = opaqueShapes->currentVertices + 3;
+                    solidGroundLowerRightRef->x = (float)innerXNow + (float)groundWidthHeld;
+                    solidGroundLowerRightRef->y = (float)groundYUsed + (float)oneGroundHeight;
+                    *(float *)&solidGroundLowerRightRef->z = depth + curSolidDepthStep;
+                    solidGroundLowerRightRef->rhw = 0x3f800000;
+                    solidGroundLowerRightRef->colour = windowColourLowerRight;
+                    solidGroundLowerRightRef->specular = -0x1000000;
                 }
-                D_00DB52C8 = 1;
+                solidGroundsWaiting = 1;
             }
         }
     }
 }
 
-/* @draft 0x006E1578 ff7 func_006E1578 */
-void func_006E1578(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws the pointing hand on the 640 by 480 screen.
+ * HOW: The hand is a picture of 48 by 26 pixels. Its shadow, 48 by 8 pixels and half
+ *      transparent, lies 24 pixels below. Does nothing while the menu may not draw.
+ * Entry: x, y, depth.
+ * Exit: nothing. */
+/* @implements 0x006E1578 ff7 DrawMenuHand */
+void DrawMenuHand(int xArg, int yArg, int depth)
 {
-    S_006E1578_m30 *local_30k;
-    S_006E1578_m2C *local_2Ck;
-    S_006E1578_m28 *local_28i;
-    S_006E1578_m24 *local_24g;
-    S_006E1578_m20 *local_20d;
-    S_006E1578_m1C *local_1Ch;
-    S_006E1578_m18 *local_18c;
-    S_006E1578_m14 *local_14p;
-    float local_10a;
-    float local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *shadowLowerRight;
+    ScreenVertex *shadowUpperRight;
+    ScreenVertex *shadowLowerLeft;
+    ScreenVertex *shadowCorner0;
+    ScreenVertex *handCorner3;
+    ScreenVertex *handCorner2;
+    ScreenVertex *handLowerLeft;
+    ScreenVertex *handCorner0;
+    float textureHeightHeld;
+    float onePartWidth;
+    float textureYNow;
+    float oneTextureX;
 
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        if (func_0066DC3B(1, D_00DB25B4)) {
-            local_4i = 0.75f;
-            local_8h = 0.0625f;
-            local_Cj = 0.1875f;
-            local_10a = 0.1015625f;
-            local_14p = (S_006E1578_m14 *)D_00DB25B4->f70;
-            local_14p->f00 = (float)arg0;
-            local_14p->f04 = (float)arg1;
-            local_14p->f08 = arg2;
-            local_14p->f0C = 0x3f800000;
-            local_14p->f10 = -0x7f000001;
-            local_14p->f14 = -0x1000000;
-            local_14p->f18 = *(int *)&local_4i;
-            local_14p->f1C = *(int *)&local_8h;
-            local_18c = (S_006E1578_m18 *)((int)D_00DB25B4->f70 + 32);
-            local_18c->f00 = (float)arg0;
-            local_18c->f04 = (float)arg1 + 26.0f;
-            local_18c->f08 = arg2;
-            local_18c->f0C = 0x3f800000;
-            local_18c->f10 = -0x7f000001;
-            local_18c->f14 = -0x1000000;
-            local_18c->f18 = *(int *)&local_4i;
-            local_18c->f1C = local_8h + local_10a;
-            local_1Ch = (S_006E1578_m1C *)((int)D_00DB25B4->f70 + 64);
-            local_1Ch->f00 = (float)arg0 + 48.0f;
-            local_1Ch->f04 = (float)arg1;
-            local_1Ch->f08 = arg2;
-            local_1Ch->f0C = 0x3f800000;
-            local_1Ch->f10 = -0x7f000001;
-            local_1Ch->f14 = -0x1000000;
-            local_1Ch->f18 = local_4i + local_Cj;
-            local_1Ch->f1C = *(int *)&local_8h;
-            local_20d = (S_006E1578_m20 *)((int)D_00DB25B4->f70 + 96);
-            local_20d->f00 = (float)arg0 + 48.0f;
-            local_20d->f04 = (float)arg1 + 26.0f;
-            local_20d->f08 = arg2;
-            local_20d->f0C = 0x3f800000;
-            local_20d->f10 = -0x7f000001;
-            local_20d->f14 = -0x1000000;
-            local_20d->f18 = local_4i + local_Cj;
-            local_20d->f1C = local_8h + local_10a;
-            *D_00DB25B4->f78 = 1;
-            D_00DB25B4->f7C = (S_00428FFC_mC *)1;
+        if (ReserveSpritePrimitives(1, windowTextureB)) {
+            oneTextureX = 0.75f;
+            textureYNow = 0.0625f;
+            onePartWidth = 0.1875f;
+            textureHeightHeld = 0.1015625f;
+            handCorner0 = windowTextureB->currentVertices;
+            handCorner0->x = (float)xArg;
+            handCorner0->y = (float)yArg;
+            handCorner0->z = depth;
+            handCorner0->rhw = 0x3f800000;
+            handCorner0->colour = -0x7f000001;
+            handCorner0->specular = -0x1000000;
+            handCorner0->u = *(int *)&oneTextureX;
+            handCorner0->v = *(int *)&textureYNow;
+            handLowerLeft = windowTextureB->currentVertices + 1;
+            handLowerLeft->x = (float)xArg;
+            handLowerLeft->y = (float)yArg + 26.0f;
+            handLowerLeft->z = depth;
+            handLowerLeft->rhw = 0x3f800000;
+            handLowerLeft->colour = -0x7f000001;
+            handLowerLeft->specular = -0x1000000;
+            handLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&handLowerLeft->v = textureYNow + textureHeightHeld;
+            handCorner2 = windowTextureB->currentVertices + 2;
+            handCorner2->x = (float)xArg + 48.0f;
+            handCorner2->y = (float)yArg;
+            handCorner2->z = depth;
+            handCorner2->rhw = 0x3f800000;
+            handCorner2->colour = -0x7f000001;
+            handCorner2->specular = -0x1000000;
+            *(float *)&handCorner2->u = oneTextureX + onePartWidth;
+            handCorner2->v = *(int *)&textureYNow;
+            handCorner3 = windowTextureB->currentVertices + 3;
+            handCorner3->x = (float)xArg + 48.0f;
+            handCorner3->y = (float)yArg + 26.0f;
+            handCorner3->z = depth;
+            handCorner3->rhw = 0x3f800000;
+            handCorner3->colour = -0x7f000001;
+            handCorner3->specular = -0x1000000;
+            *(float *)&handCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&handCorner3->v = textureYNow + textureHeightHeld;
+            *windowTextureB->currentPalette = 1;
+            windowTextureB->lastPalette = 1;
         }
-        if (func_0066DC3B(1, D_00DB25C4)) {
-            local_4i = 0.1875f;
-            local_8h = 0.59375f;
-            local_Cj = 0.1875f;
-            local_10a = 0.03125f;
-            local_24g = (S_006E1578_m24 *)D_00DB25C4->f70;
-            local_24g->f00 = (float)arg0;
-            local_24g->f04 = (float)arg1 + 24.0f;
-            local_24g->f08 = arg2;
-            local_24g->f0C = 0x3f800000;
-            local_24g->f10 = -0x7f000001;
-            local_24g->f14 = -0x1000000;
-            local_24g->f18 = *(int *)&local_4i;
-            local_24g->f1C = *(int *)&local_8h;
-            local_28i = (S_006E1578_m28 *)((int)D_00DB25C4->f70 + 32);
-            local_28i->f00 = (float)arg0;
-            local_28i->f04 = (float)arg1 + 24.0f + 8.0f;
-            local_28i->f08 = arg2;
-            local_28i->f0C = 0x3f800000;
-            local_28i->f10 = -0x7f000001;
-            local_28i->f14 = -0x1000000;
-            local_28i->f18 = *(int *)&local_4i;
-            local_28i->f1C = local_8h + local_10a;
-            local_2Ck = (S_006E1578_m2C *)((int)D_00DB25C4->f70 + 64);
-            local_2Ck->f00 = (float)arg0 + 48.0f;
-            local_2Ck->f04 = (float)arg1 + 24.0f;
-            local_2Ck->f08 = arg2;
-            local_2Ck->f0C = 0x3f800000;
-            local_2Ck->f10 = -0x7f000001;
-            local_2Ck->f14 = -0x1000000;
-            local_2Ck->f18 = local_4i + local_Cj;
-            local_2Ck->f1C = *(int *)&local_8h;
-            local_30k = (S_006E1578_m30 *)((int)D_00DB25C4->f70 + 96);
-            local_30k->f00 = (float)arg0 + 48.0f;
-            local_30k->f04 = (float)arg1 + 24.0f + 8.0f;
-            local_30k->f08 = arg2;
-            local_30k->f0C = 0x3f800000;
-            local_30k->f10 = -0x7f000001;
-            local_30k->f14 = -0x1000000;
-            local_30k->f18 = local_4i + local_Cj;
-            local_30k->f1C = local_8h + local_10a;
-            *D_00DB25C4->f78 = 1;
-            D_00DB25C4->f7C = (S_00428FFC_mC *)1;
-            D_00DB52C4 = 1;
+        if (ReserveSpritePrimitives(1, windowTextureAHalf)) {
+            oneTextureX = 0.1875f;
+            textureYNow = 0.59375f;
+            onePartWidth = 0.1875f;
+            textureHeightHeld = 0.03125f;
+            shadowCorner0 = windowTextureAHalf->currentVertices;
+            shadowCorner0->x = (float)xArg;
+            shadowCorner0->y = (float)yArg + 24.0f;
+            shadowCorner0->z = depth;
+            shadowCorner0->rhw = 0x3f800000;
+            shadowCorner0->colour = -0x7f000001;
+            shadowCorner0->specular = -0x1000000;
+            shadowCorner0->u = *(int *)&oneTextureX;
+            shadowCorner0->v = *(int *)&textureYNow;
+            shadowLowerLeft = windowTextureAHalf->currentVertices + 1;
+            shadowLowerLeft->x = (float)xArg;
+            shadowLowerLeft->y = (float)yArg + 24.0f + 8.0f;
+            shadowLowerLeft->z = depth;
+            shadowLowerLeft->rhw = 0x3f800000;
+            shadowLowerLeft->colour = -0x7f000001;
+            shadowLowerLeft->specular = -0x1000000;
+            shadowLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&shadowLowerLeft->v = textureYNow + textureHeightHeld;
+            shadowUpperRight = windowTextureAHalf->currentVertices + 2;
+            shadowUpperRight->x = (float)xArg + 48.0f;
+            shadowUpperRight->y = (float)yArg + 24.0f;
+            shadowUpperRight->z = depth;
+            shadowUpperRight->rhw = 0x3f800000;
+            shadowUpperRight->colour = -0x7f000001;
+            shadowUpperRight->specular = -0x1000000;
+            *(float *)&shadowUpperRight->u = oneTextureX + onePartWidth;
+            shadowUpperRight->v = *(int *)&textureYNow;
+            shadowLowerRight = windowTextureAHalf->currentVertices + 3;
+            shadowLowerRight->x = (float)xArg + 48.0f;
+            shadowLowerRight->y = (float)yArg + 24.0f + 8.0f;
+            shadowLowerRight->z = depth;
+            shadowLowerRight->rhw = 0x3f800000;
+            shadowLowerRight->colour = -0x7f000001;
+            shadowLowerRight->specular = -0x1000000;
+            *(float *)&shadowLowerRight->u = oneTextureX + onePartWidth;
+            *(float *)&shadowLowerRight->v = textureYNow + textureHeightHeld;
+            *windowTextureAHalf->currentPalette = 1;
+            windowTextureAHalf->lastPalette = 1;
+            clearGroundsWaiting = 1;
         }
     }
 }
 
-/* WHAT IT DOES: Draws a time in seconds as minutes and seconds in a window, on the 640 by 480 screen.
- * HOW: Draws the colon first, one of two pictures by the lowest bit of the time, so it blinks. Then takes
- *      the four digits with the divisors 600, 60, 10 and 1 and writes four vertices for each. The time
- *      stops at 5999 (99:59). While D_00DB52E8 is set, the place it covers is given to func_006EAD51.
- * Entry: x, y, the time in seconds. Exit: nothing; the vertices are added to the list of the texture. */
-/* @implements 0x006E1953 ff7 func_006E1953 */
-void func_006E1953(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws a time in seconds as minutes and seconds in a window, on the 640 by 480
+ *      screen.
+ * HOW: Draws the colon first, one of two pictures by the lowest bit of the time, so it blinks.
+ *      Then takes the four digits with the divisors 600, 60, 10 and 1 and writes four vertices
+ *      for each. The time stops at 5999 (99:59). While windowClockFades is set, the place it
+ *      covers is given to DarkenFieldWindow.
+ * Entry: x, y, the time in seconds.
+ * Exit: nothing; the vertices are added to the list of the texture. */
+/* @implements 0x006E1953 ff7 DrawFieldWindowClock */
+void DrawFieldWindowClock(int xArg, int yArg, int seconds)
 {
-    int local_48i;
-    int local_44j;
-    S_006E1953_m40 *local_40h;
-    S_006E1953_m3C *local_3Cl;
-    S_006E1953_m38 *local_38e;
-    S_006E1953_m34 *local_34g;
-    S_006E1953_m30 *local_30d;
-    S_006E1953_m2C *local_2Ch;
-    S_006E1953_m28 *local_28e;
-    S_006E1953_m24 *local_24b;
-    float local_20c;
-    float local_1Cc;
-    int local_18a;
-    float local_14n;
-    float local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int oneClockHeight;
+    int clockWidth;
+    ScreenVertex *thisDigitLowerRight;
+    ScreenVertex *digitUpperRight;
+    ScreenVertex *digitLowerLeft;
+    ScreenVertex *digitCorner0;
+    ScreenVertex *colonLowerRightPointer;
+    ScreenVertex *colonUpperRightHere;
+    ScreenVertex *colonLowerLeft;
+    ScreenVertex *colonCorner0;
+    float textureHeightHere;
+    float textureWidth;
+    int digit;
+    float thisTextureY;
+    float textureX;
+    int clockYHere;
+    int ownPlace;
+    int curClockX;
 
-    local_4i = arg0;
-    local_Ck = arg1;
-    if (func_0066DC3B(5, D_00DB25B4)) {
-        local_10o = arg2 & 1 ? 0.3125f : 0.25f;
-        local_14n = 0.625f;
-        local_1Cc = 0.0625f;
-        local_20c = 0.1640625f;
-        local_24b = (S_006E1953_m24 *)D_00DB25B4->f70;
-        local_24b->f00 = (float)arg0 + 64.0f;
-        local_24b->f04 = (float)arg1;
-        local_24b->f08 = 0x3749539c;
-        local_24b->f0C = 0x3f800000;
-        local_24b->f10 = -0x7f000001;
-        local_24b->f14 = -0x1000000;
-        local_24b->f18 = *(int *)&local_10o;
-        local_24b->f1C = *(int *)&local_14n;
-        local_28e = (S_006E1953_m28 *)((int)D_00DB25B4->f70 + 32);
-        local_28e->f00 = (float)arg0 + 64.0f;
-        local_28e->f04 = (float)arg1 + 42.0f;
-        local_28e->f08 = 0x3749539c;
-        local_28e->f0C = 0x3f800000;
-        local_28e->f10 = -0x7f000001;
-        local_28e->f14 = -0x1000000;
-        local_28e->f18 = *(int *)&local_10o;
-        local_28e->f1C = local_14n + local_20c;
-        local_2Ch = (S_006E1953_m2C *)((int)D_00DB25B4->f70 + 64);
-        local_2Ch->f00 = (float)arg0 + 64.0f + 16.0f;
-        local_2Ch->f04 = (float)arg1;
-        local_2Ch->f08 = 0x3749539c;
-        local_2Ch->f0C = 0x3f800000;
-        local_2Ch->f10 = -0x7f000001;
-        local_2Ch->f14 = -0x1000000;
-        local_2Ch->f18 = local_10o + local_1Cc;
-        local_2Ch->f1C = *(int *)&local_14n;
-        local_30d = (S_006E1953_m30 *)((int)D_00DB25B4->f70 + 96);
-        local_30d->f00 = (float)arg0 + 64.0f + 16.0f;
-        local_30d->f04 = (float)arg1 + 42.0f;
-        local_30d->f08 = 0x3749539c;
-        local_30d->f0C = 0x3f800000;
-        local_30d->f10 = -0x7f000001;
-        local_30d->f14 = -0x1000000;
-        local_30d->f18 = local_10o + local_1Cc;
-        local_30d->f1C = local_14n + local_20c;
-        *D_00DB25B4->f78 = 12;
-        D_00DB25B4->f7C = (S_00428FFC_mC *)12;
-        *(int *)((char *)D_00DB25B4 + 112) += (int)D_00DB25B4->f40;
-        D_00DB25B4->f78++;
-        if (arg2 > 0x176f) {
-            arg2 = 0x176f;
+    curClockX = xArg;
+    clockYHere = yArg;
+    if (ReserveSpritePrimitives(5, windowTextureB)) {
+        textureX = seconds & 1 ? 0.3125f : 0.25f;
+        thisTextureY = 0.625f;
+        textureWidth = 0.0625f;
+        textureHeightHere = 0.1640625f;
+        colonCorner0 = windowTextureB->currentVertices;
+        colonCorner0->x = (float)xArg + 64.0f;
+        colonCorner0->y = (float)yArg;
+        colonCorner0->z = 0x3749539c;
+        colonCorner0->rhw = 0x3f800000;
+        colonCorner0->colour = -0x7f000001;
+        colonCorner0->specular = -0x1000000;
+        colonCorner0->u = *(int *)&textureX;
+        colonCorner0->v = *(int *)&thisTextureY;
+        colonLowerLeft = windowTextureB->currentVertices + 1;
+        colonLowerLeft->x = (float)xArg + 64.0f;
+        colonLowerLeft->y = (float)yArg + 42.0f;
+        colonLowerLeft->z = 0x3749539c;
+        colonLowerLeft->rhw = 0x3f800000;
+        colonLowerLeft->colour = -0x7f000001;
+        colonLowerLeft->specular = -0x1000000;
+        colonLowerLeft->u = *(int *)&textureX;
+        *(float *)&colonLowerLeft->v = thisTextureY + textureHeightHere;
+        colonUpperRightHere = windowTextureB->currentVertices + 2;
+        colonUpperRightHere->x = (float)xArg + 64.0f + 16.0f;
+        colonUpperRightHere->y = (float)yArg;
+        colonUpperRightHere->z = 0x3749539c;
+        colonUpperRightHere->rhw = 0x3f800000;
+        colonUpperRightHere->colour = -0x7f000001;
+        colonUpperRightHere->specular = -0x1000000;
+        *(float *)&colonUpperRightHere->u = textureX + textureWidth;
+        colonUpperRightHere->v = *(int *)&thisTextureY;
+        colonLowerRightPointer = windowTextureB->currentVertices + 3;
+        colonLowerRightPointer->x = (float)xArg + 64.0f + 16.0f;
+        colonLowerRightPointer->y = (float)yArg + 42.0f;
+        colonLowerRightPointer->z = 0x3749539c;
+        colonLowerRightPointer->rhw = 0x3f800000;
+        colonLowerRightPointer->colour = -0x7f000001;
+        colonLowerRightPointer->specular = -0x1000000;
+        *(float *)&colonLowerRightPointer->u = textureX + textureWidth;
+        *(float *)&colonLowerRightPointer->v = thisTextureY + textureHeightHere;
+        *windowTextureB->currentPalette = 12;
+        windowTextureB->lastPalette = 12;
+        *(int *)((char *)windowTextureB + 112) += windowTextureB->vertexBytes;
+        windowTextureB->currentPalette++;
+        if (seconds > 0x176f) {
+            seconds = 0x176f;
         }
-        for (local_8i = 0; local_8i < 4; local_8i++) {
-            local_18a = arg2 / D_009106B8[local_8i];
-            local_10o = (float)(local_18a % 5 * 32 + 96) * 0.00390625f;
-            local_14n = local_18a > 4 ? 0.8125f : 0.625f;
-            local_1Cc = 0.125f;
-            local_34g = (S_006E1953_m34 *)D_00DB25B4->f70;
-            local_34g->f00 = (float)arg0;
-            local_34g->f04 = (float)arg1;
-            local_34g->f08 = 0x3749539c;
-            local_34g->f0C = 0x3f800000;
-            local_34g->f10 = -0x7f000001;
-            local_34g->f14 = -0x1000000;
-            local_34g->f18 = *(int *)&local_10o;
-            local_34g->f1C = *(int *)&local_14n;
-            local_38e = (S_006E1953_m38 *)((int)D_00DB25B4->f70 + 32);
-            local_38e->f00 = (float)arg0;
-            local_38e->f04 = (float)arg1 + 42.0f;
-            local_38e->f08 = 0x3749539c;
-            local_38e->f0C = 0x3f800000;
-            local_38e->f10 = -0x7f000001;
-            local_38e->f14 = -0x1000000;
-            local_38e->f18 = *(int *)&local_10o;
-            local_38e->f1C = local_14n + local_20c;
-            local_3Cl = (S_006E1953_m3C *)((int)D_00DB25B4->f70 + 64);
-            local_3Cl->f00 = (float)arg0 + 32.0f;
-            local_3Cl->f04 = (float)arg1;
-            local_3Cl->f08 = 0x3749539c;
-            local_3Cl->f0C = 0x3f800000;
-            local_3Cl->f10 = -0x7f000001;
-            local_3Cl->f14 = -0x1000000;
-            local_3Cl->f18 = local_10o + local_1Cc;
-            local_3Cl->f1C = *(int *)&local_14n;
-            local_40h = (S_006E1953_m40 *)((int)D_00DB25B4->f70 + 96);
-            local_40h->f00 = (float)arg0 + 32.0f;
-            local_40h->f04 = (float)arg1 + 42.0f;
-            local_40h->f08 = 0x3749539c;
-            local_40h->f0C = 0x3f800000;
-            local_40h->f10 = -0x7f000001;
-            local_40h->f14 = -0x1000000;
-            local_40h->f18 = local_10o + local_1Cc;
-            local_40h->f1C = local_14n + local_20c;
-            *D_00DB25B4->f78 = 12;
-            D_00DB25B4->f7C = (S_00428FFC_mC *)12;
-            *(int *)((char *)D_00DB25B4 + 112) += (int)D_00DB25B4->f40;
-            D_00DB25B4->f78++;
-            if (local_8i == 1) {
-                arg0 += 16;
+        for (ownPlace = 0; ownPlace < 4; ownPlace++) {
+            digit = seconds / clockDivisors[ownPlace];
+            textureX = (float)(digit % 5 * 32 + 96) * 0.00390625f;
+            thisTextureY = digit > 4 ? 0.8125f : 0.625f;
+            textureWidth = 0.125f;
+            digitCorner0 = windowTextureB->currentVertices;
+            digitCorner0->x = (float)xArg;
+            digitCorner0->y = (float)yArg;
+            digitCorner0->z = 0x3749539c;
+            digitCorner0->rhw = 0x3f800000;
+            digitCorner0->colour = -0x7f000001;
+            digitCorner0->specular = -0x1000000;
+            digitCorner0->u = *(int *)&textureX;
+            digitCorner0->v = *(int *)&thisTextureY;
+            digitLowerLeft = windowTextureB->currentVertices + 1;
+            digitLowerLeft->x = (float)xArg;
+            digitLowerLeft->y = (float)yArg + 42.0f;
+            digitLowerLeft->z = 0x3749539c;
+            digitLowerLeft->rhw = 0x3f800000;
+            digitLowerLeft->colour = -0x7f000001;
+            digitLowerLeft->specular = -0x1000000;
+            digitLowerLeft->u = *(int *)&textureX;
+            *(float *)&digitLowerLeft->v = thisTextureY + textureHeightHere;
+            digitUpperRight = windowTextureB->currentVertices + 2;
+            digitUpperRight->x = (float)xArg + 32.0f;
+            digitUpperRight->y = (float)yArg;
+            digitUpperRight->z = 0x3749539c;
+            digitUpperRight->rhw = 0x3f800000;
+            digitUpperRight->colour = -0x7f000001;
+            digitUpperRight->specular = -0x1000000;
+            *(float *)&digitUpperRight->u = textureX + textureWidth;
+            digitUpperRight->v = *(int *)&thisTextureY;
+            thisDigitLowerRight = windowTextureB->currentVertices + 3;
+            thisDigitLowerRight->x = (float)xArg + 32.0f;
+            thisDigitLowerRight->y = (float)yArg + 42.0f;
+            thisDigitLowerRight->z = 0x3749539c;
+            thisDigitLowerRight->rhw = 0x3f800000;
+            thisDigitLowerRight->colour = -0x7f000001;
+            thisDigitLowerRight->specular = -0x1000000;
+            *(float *)&thisDigitLowerRight->u = textureX + textureWidth;
+            *(float *)&thisDigitLowerRight->v = thisTextureY + textureHeightHere;
+            *windowTextureB->currentPalette = 12;
+            windowTextureB->lastPalette = 12;
+            *(int *)((char *)windowTextureB + 112) += windowTextureB->vertexBytes;
+            windowTextureB->currentPalette++;
+            if (ownPlace == 1) {
+                xArg += 16;
             }
-            arg2 %= D_009106B8[local_8i];
-            arg0 += 32;
+            seconds %= clockDivisors[ownPlace];
+            xArg += 32;
         }
     }
-    if (D_00DB52E8) {
-        local_44j = 144;
-        local_48i = 42;
-        func_006EAD51(local_4i, local_Ck, local_44j, local_48i);
-        D_00DB52D8 = 1;
+    if (windowClockFades) {
+        clockWidth = 144;
+        oneClockHeight = 42;
+        DarkenFieldWindow(curClockX, clockYHere, clockWidth, oneClockHeight);
+        windowCoversWaiting = 1;
     }
 }
 
 /* WHAT IT DOES: Draws a number of up to eight digits in a window, on the 640 by 480 screen.
- * HOW: Takes the digits from the left with a table of the powers of ten and draws those of the wanted
- *      count, zeros too, 32 pixels apart. Each is four vertices.
- * Entry: x, y, number, how many digits; the last parameter is not used. Exit: nothing. */
-/* @implements 0x006E1E54 ff7 func_006E1E54 */
-void func_006E1E54(int arg0, int arg1, int arg2, int arg3, int arg4)
+ * HOW: Takes the digits from the left with a table of the powers of ten and draws those of the
+ *      wanted count, zeros too, 32 pixels apart. Each is four vertices.
+ * Entry: x, y, number, how many digits; the last parameter is not used.
+ * Exit: nothing. */
+/* @implements 0x006E1E54 ff7 DrawFieldWindowNumber */
+void DrawFieldWindowNumber(int xArg, int yArg, int number, int digits, int option)
 {
-    S_006E1E54_m28 *local_28k;
-    S_006E1E54_m24 *local_24i;
-    S_006E1E54_m20 *local_20f;
-    S_006E1E54_m1C *local_1Cg;
-    float local_18e;
-    float local_14c;
-    int local_10a;
-    float local_Ci;
-    float local_8h;
-    int local_4i;
+    ScreenVertex *thisDigitLowerRight;
+    ScreenVertex *digitUpperRight;
+    ScreenVertex *digitLowerLeft;
+    ScreenVertex *thisDigitUpperLeft;
+    float partHeight;
+    float textureWidth;
+    int digit;
+    float thisTextureY;
+    float textureX;
+    int curPlace;
 
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        local_10a = arg2 / D_009106C8[local_4i];
-        if (8 - local_4i <= arg3) {
-            if (func_0066DC3B(1, D_00DB25B4)) {
-                local_8h = (float)(local_10a % 5 * 32 + 96) * 0.00390625f;
-                local_Ci = local_10a > 4 ? 0.8125f : 0.625f;
-                local_14c = 0.125f;
-                local_18e = 0.1640625f;
-                local_1Cg = (S_006E1E54_m1C *)D_00DB25B4->f70;
-                local_1Cg->f00 = (float)arg0;
-                local_1Cg->f04 = (float)arg1;
-                local_1Cg->f08 = 0x3727c5ac;
-                local_1Cg->f0C = 0x3f800000;
-                local_1Cg->f10 = -0x7f000001;
-                local_1Cg->f14 = -0x1000000;
-                local_1Cg->f18 = *(int *)&local_8h;
-                local_1Cg->f1C = *(int *)&local_Ci;
-                local_20f = (S_006E1E54_m20 *)((int)D_00DB25B4->f70 + 32);
-                local_20f->f00 = (float)arg0;
-                local_20f->f04 = (float)arg1 + 42.0f;
-                local_20f->f08 = 0x3727c5ac;
-                local_20f->f0C = 0x3f800000;
-                local_20f->f10 = -0x7f000001;
-                local_20f->f14 = -0x1000000;
-                local_20f->f18 = *(int *)&local_8h;
-                local_20f->f1C = local_Ci + local_18e;
-                local_24i = (S_006E1E54_m24 *)((int)D_00DB25B4->f70 + 64);
-                local_24i->f00 = (float)arg0 + 32.0f;
-                local_24i->f04 = (float)arg1;
-                local_24i->f08 = 0x3727c5ac;
-                local_24i->f0C = 0x3f800000;
-                local_24i->f10 = -0x7f000001;
-                local_24i->f14 = -0x1000000;
-                local_24i->f18 = local_8h + local_14c;
-                local_24i->f1C = *(int *)&local_Ci;
-                local_28k = (S_006E1E54_m28 *)((int)D_00DB25B4->f70 + 96);
-                local_28k->f00 = (float)arg0 + 32.0f;
-                local_28k->f04 = (float)arg1 + 42.0f;
-                local_28k->f08 = 0x3727c5ac;
-                local_28k->f0C = 0x3f800000;
-                local_28k->f10 = -0x7f000001;
-                local_28k->f14 = -0x1000000;
-                local_28k->f18 = local_8h + local_14c;
-                local_28k->f1C = local_Ci + local_18e;
-                *D_00DB25B4->f78 = 12;
-                D_00DB25B4->f7C = (S_00428FFC_mC *)12;
-                *(int *)((char *)D_00DB25B4 + 112) += (int)D_00DB25B4->f40;
-                D_00DB25B4->f78++;
+    for (curPlace = 0; curPlace < 8; curPlace++) {
+        digit = number / windowPowersOfTen[curPlace];
+        if (8 - curPlace <= digits) {
+            if (ReserveSpritePrimitives(1, windowTextureB)) {
+                textureX = (float)(digit % 5 * 32 + 96) * 0.00390625f;
+                thisTextureY = digit > 4 ? 0.8125f : 0.625f;
+                textureWidth = 0.125f;
+                partHeight = 0.1640625f;
+                thisDigitUpperLeft = windowTextureB->currentVertices;
+                thisDigitUpperLeft->x = (float)xArg;
+                thisDigitUpperLeft->y = (float)yArg;
+                thisDigitUpperLeft->z = 0x3727c5ac;
+                thisDigitUpperLeft->rhw = 0x3f800000;
+                thisDigitUpperLeft->colour = -0x7f000001;
+                thisDigitUpperLeft->specular = -0x1000000;
+                thisDigitUpperLeft->u = *(int *)&textureX;
+                thisDigitUpperLeft->v = *(int *)&thisTextureY;
+                digitLowerLeft = windowTextureB->currentVertices + 1;
+                digitLowerLeft->x = (float)xArg;
+                digitLowerLeft->y = (float)yArg + 42.0f;
+                digitLowerLeft->z = 0x3727c5ac;
+                digitLowerLeft->rhw = 0x3f800000;
+                digitLowerLeft->colour = -0x7f000001;
+                digitLowerLeft->specular = -0x1000000;
+                digitLowerLeft->u = *(int *)&textureX;
+                *(float *)&digitLowerLeft->v = thisTextureY + partHeight;
+                digitUpperRight = windowTextureB->currentVertices + 2;
+                digitUpperRight->x = (float)xArg + 32.0f;
+                digitUpperRight->y = (float)yArg;
+                digitUpperRight->z = 0x3727c5ac;
+                digitUpperRight->rhw = 0x3f800000;
+                digitUpperRight->colour = -0x7f000001;
+                digitUpperRight->specular = -0x1000000;
+                *(float *)&digitUpperRight->u = textureX + textureWidth;
+                digitUpperRight->v = *(int *)&thisTextureY;
+                thisDigitLowerRight = windowTextureB->currentVertices + 3;
+                thisDigitLowerRight->x = (float)xArg + 32.0f;
+                thisDigitLowerRight->y = (float)yArg + 42.0f;
+                thisDigitLowerRight->z = 0x3727c5ac;
+                thisDigitLowerRight->rhw = 0x3f800000;
+                thisDigitLowerRight->colour = -0x7f000001;
+                thisDigitLowerRight->specular = -0x1000000;
+                *(float *)&thisDigitLowerRight->u = textureX + textureWidth;
+                *(float *)&thisDigitLowerRight->v = thisTextureY + partHeight;
+                *windowTextureB->currentPalette = 12;
+                windowTextureB->lastPalette = 12;
+                *(int *)((char *)windowTextureB + 112) += windowTextureB->vertexBytes;
+                windowTextureB->currentPalette++;
             }
-            arg0 += 32;
+            xArg += 32;
         }
-        arg2 %= D_009106C8[local_4i];
+        number %= windowPowersOfTen[curPlace];
     }
 }
 
-/* @draft 0x006E20EC ff7 func_006E20EC */
-int func_006E20EC(S_006E20EC_8 *arg0, s16 arg1, int arg2)
+/* WHAT IT DOES: Draws the message windows of the field and the world map with text, clock or
+ *      number and hand.
+ * HOW: Goes through the windows from the last to the first and leaves out those whose state is
+ *      0. Everything collected before is drawn, then the viewport is set to the part of the
+ *      window that is open, so the text is cut there. In each window it draws the hand, the
+ *      clock or number, the text and the frame; while the window opens or closes, the frame has
+ *      its shown size about the same centre. The style decides: 1 no frame, 2 a see-through
+ *      ground. The text gives back how many codes and lines it has, and whether the next line
+ *      would pass the height; that y counts from the top of the screen, not of the window. When
+ *      the windows are darkened, each but the one with the clock is covered. The code stands
+ *      there twice; on the 640 by 480 screen all places and sizes are doubled. A height that is
+ *      too large by mistake sets the width of the viewport in place of the height.
+ * Entry: the windows, how many; the last parameter is not used.
+ * Exit: always 0; the windows' textLength, lineCount and textPastEnd are set. */
+/* @implements 0x006E20EC ff7 DrawFieldWindows */
+int DrawFieldWindows(MessageWindow *windows, s16 windowCount, int buffer)
 {
-    s16 local_24k;
-    int local_20i;
-    s16 local_1Cj;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Cj;
-    int local_8i[2];
+    s16 curLastLineY;
+    int theViewWidth;
+    s16 index;
+    int viewY;
+    int viewX;
+    int viewHeight;
+    int topY;
+    int frameRect[2];
 
-    D_00DB52E0 = 0;
-    D_00DB52FC = 1;
-    D_00DB52B0++;
-    if (D_00DB28F4 != 1) {
-        for (local_1Cj = arg1 - 1; local_1Cj >= 0; local_1Cj--) {
-            if (!arg0[local_1Cj].f2C) {
+    allWindowsCollected = 0;
+    menuDrawFlag = 1;
+    windowDrawCount++;
+    if (isLowResolution != 1) {
+        for (index = windowCount - 1; index >= 0; index--) {
+            if (!windows[index].state) {
                 continue;
             }
-            D_00DB52BC = 0;
-            D_00DB52A0 = 0;
-            D_00DB5298 = 0;
-            D_00DB529C = arg0[local_1Cj].f04 * 2;
-            local_Cj = arg0[local_1Cj].f06 * 2 + D_00DB52DC;
-            func_006E2C28();
-            local_14c = D_00DB529C + arg0[local_1Cj].f08 - arg0[local_1Cj].f0C;
-            local_18e = local_Cj + arg0[local_1Cj].f0A - arg0[local_1Cj].f0E;
-            local_20i = arg0[local_1Cj].f0C * 2;
-            local_10a = arg0[local_1Cj].f0E * 2;
-            if (local_14c < 0) {
-                local_14c = 0;
+            windowTextFixedWidth = 0;
+            windowLineBreaks = 0;
+            windowCodesRead = 0;
+            windowTextLeft = windows[index].x * 2;
+            topY = windows[index].y * 2 + fieldWindowOffsetY;
+            FlushFieldWindows();
+            viewX = windowTextLeft + windows[index].width - windows[index].shownWidth;
+            viewY = topY + windows[index].height - windows[index].shownHeight;
+            theViewWidth = windows[index].shownWidth * 2;
+            viewHeight = windows[index].shownHeight * 2;
+            if (viewX < 0) {
+                viewX = 0;
             }
-            if (local_18e < 0) {
-                local_18e = 0;
+            if (viewY < 0) {
+                viewY = 0;
             }
-            if (local_20i > 639) {
-                local_20i = 639;
+            if (theViewWidth > 639) {
+                theViewWidth = 639;
             }
-            if (local_10a > 479) {
-                local_20i = 479;
+            if (viewHeight > 479) {
+                theViewWidth = 479;
             }
-            func_0066014A(local_14c, local_18e, local_20i, local_10a, func_00675C8B());
-            if (arg0[local_1Cj].f1A) {
-                func_006E1578(arg0[local_1Cj].f24 * 2 + D_00DB529C, arg0[local_1Cj].f26 * 2 + local_Cj, 0);
-                D_00DB52D0 = 1;
+            SetViewport(viewX, viewY, theViewWidth, viewHeight, GetGraphicsState());
+            if (*(s8 *)&windows[index].cursorShown) {
+                DrawMenuHand(windows[index].cursorX * 2 + windowTextLeft, windows[index].cursorY * 2 + topY, 0);
+                windowSignsWaiting = 1;
             }
-            switch (arg0[local_1Cj].f1B) {
+            switch (windows[index].extraKind) {
             case 1:
-                func_006E1953(arg0[local_1Cj].f28 * 2 + D_00DB529C, arg0[local_1Cj].f2A * 2 + local_Cj, D_00DB1EA4);
-                D_00DB52D0 = 1;
+                DrawFieldWindowClock(windows[index].extraX * 2 + windowTextLeft, windows[index].extraY * 2 + topY, countdownTime);
+                windowSignsWaiting = 1;
                 break;
             case 2:
-                func_006E1E54(arg0[local_1Cj].f28 * 2 + D_00DB529C, arg0[local_1Cj].f2A * 2 + local_Cj, arg0[local_1Cj].f20, arg0[local_1Cj].f1D, arg0[local_1Cj].f1C);
-                D_00DB52D0 = 1;
+                DrawFieldWindowNumber(windows[index].extraX * 2 + windowTextLeft, windows[index].extraY * 2 + topY, windows[index].number, *(s8 *)&windows[index].numberDigits, windows[index].numberOption);
+                windowSignsWaiting = 1;
             }
-            D_00DB52B8 = arg0[local_1Cj].f19 & 4 ? 1 : 0;
-            D_009106E8 = 7;
-            D_00DB52AC = 0;
-            D_00DB52A8 = D_00DB52AC;
-            D_00DB52B4 = arg0[local_1Cj].f12;
-            local_24k = func_006DD22D(D_00DB529C + 16, arg0[local_1Cj].f10 * 2 + local_Cj + 12, arg0[local_1Cj].f08 * 2 + (-6), arg0[local_1Cj].f00, D_009106A8[local_1Cj]);
-            if (local_24k + 32 > arg0[local_1Cj].f0A * 2 + (-6)) {
-                arg0[local_1Cj].f18 = 1;
+            windowStyleFour = windows[index].style & 4 ? 1 : 0;
+            windowTextColour = 7;
+            windowTextRunsColours = 0;
+            windowTextBlinks = windowTextRunsColours;
+            windowLettersLeft = windows[index].shownLength;
+            curLastLineY = DrawFieldWindowText(windowTextLeft + 16, windows[index].textScroll * 2 + topY + 12, windows[index].width * 2 + (-6), (u8 *)windows[index].text, windowTextDepths[index]);
+            if (curLastLineY + 32 > windows[index].height * 2 + (-6)) {
+                windows[index].textPastEnd = 1;
             } else {
-                arg0[local_1Cj].f18 = 0;
+                windows[index].textPastEnd = 0;
             }
-            if (arg0[local_1Cj].f19 & 2) {
-                D_00DB52C0 = 1;
+            if (windows[index].style & 2) {
+                windowSeeThrough = 1;
             } else {
-                D_00DB52C0 = 0;
+                windowSeeThrough = 0;
             }
-            if (!(arg0[local_1Cj].f19 & 1)) {
-                D_00DB52CC = 1;
-                if (arg0[local_1Cj].f08 != arg0[local_1Cj].f0C || arg0[local_1Cj].f0A != arg0[local_1Cj].f0E) {
-                    func_006DDD61((S_006DDD61_8 *)(int)local_8i, D_00DB529C + arg0[local_1Cj].f08 - arg0[local_1Cj].f0C, local_Cj + arg0[local_1Cj].f0A - arg0[local_1Cj].f0E, arg0[local_1Cj].f0C * 2, arg0[local_1Cj].f0E * 2);
-                    ((int (*)(int, int))func_006DF9A0)((int)local_8i, D_009106A8[local_1Cj]);
+            if (!(windows[index].style & 1)) {
+                windowFramesWaiting = 1;
+                if (windows[index].width != windows[index].shownWidth || windows[index].height != windows[index].shownHeight) {
+                    SetMenuRect((MenuRects *)frameRect, windowTextLeft + windows[index].width - windows[index].shownWidth, topY + windows[index].height - windows[index].shownHeight, windows[index].shownWidth * 2, windows[index].shownHeight * 2);
+                    ((int (*)(int, int))DrawFieldWindowFrame)((int)frameRect, windowTextDepths[index]);
                 } else {
-                    func_006DDD61((S_006DDD61_8 *)(int)local_8i, D_00DB529C, local_Cj, arg0[local_1Cj].f08 * 2, arg0[local_1Cj].f0A * 2);
-                    ((int (*)(int, int))func_006DF9A0)((int)local_8i, D_009106A8[local_1Cj]);
+                    SetMenuRect((MenuRects *)frameRect, windowTextLeft, topY, windows[index].width * 2, windows[index].height * 2);
+                    ((int (*)(int, int))DrawFieldWindowFrame)((int)frameRect, windowTextDepths[index]);
                 }
             }
-            arg0[local_1Cj].f14 = D_00DB5298;
-            arg0[local_1Cj].f16 = D_00DB52A0;
-            D_00DB52C0 = 0;
-            if (D_00DB52EC && arg0[local_1Cj].f1B != 1) {
-                func_006EAD51(local_14c, local_18e, local_20i, local_10a);
-                D_00DB52D8 = 1;
+            windows[index].textLength = windowCodesRead;
+            windows[index].lineCount = windowLineBreaks;
+            windowSeeThrough = 0;
+            if (fieldWindowsFade && windows[index].extraKind != 1) {
+                DarkenFieldWindow(viewX, viewY, theViewWidth, viewHeight);
+                windowCoversWaiting = 1;
             }
         }
     } else {
-        for (local_1Cj = arg1 - 1; local_1Cj >= 0; local_1Cj--) {
-            if (!arg0[local_1Cj].f2C) {
+        for (index = windowCount - 1; index >= 0; index--) {
+            if (!windows[index].state) {
                 continue;
             }
-            D_00DB52BC = 0;
-            D_00DB52A0 = 0;
-            D_00DB5298 = 0;
-            D_00DB529C = arg0[local_1Cj].f04;
-            local_Cj = arg0[local_1Cj].f06 + D_00DB52DC;
-            func_006E2C28();
-            local_14c = D_00DB529C + (arg0[local_1Cj].f08 >> 1) - (arg0[local_1Cj].f0C >> 1);
-            local_18e = local_Cj + (arg0[local_1Cj].f0A >> 1) - (arg0[local_1Cj].f0E >> 1);
-            local_20i = arg0[local_1Cj].f0C;
-            local_10a = arg0[local_1Cj].f0E;
-            if (local_14c < 0) {
-                local_14c = 0;
+            windowTextFixedWidth = 0;
+            windowLineBreaks = 0;
+            windowCodesRead = 0;
+            windowTextLeft = windows[index].x;
+            topY = windows[index].y + fieldWindowOffsetY;
+            FlushFieldWindows();
+            viewX = windowTextLeft + (windows[index].width >> 1) - (windows[index].shownWidth >> 1);
+            viewY = topY + (windows[index].height >> 1) - (windows[index].shownHeight >> 1);
+            theViewWidth = windows[index].shownWidth;
+            viewHeight = windows[index].shownHeight;
+            if (viewX < 0) {
+                viewX = 0;
             }
-            if (local_18e < 0) {
-                local_18e = 0;
+            if (viewY < 0) {
+                viewY = 0;
             }
-            if (local_20i > 319) {
-                local_20i = 319;
+            if (theViewWidth > 319) {
+                theViewWidth = 319;
             }
-            if (local_10a > 239) {
-                local_20i = 239;
+            if (viewHeight > 239) {
+                theViewWidth = 239;
             }
-            func_0066014A(local_14c + D_00DB2644, local_18e + D_00DB2648, local_20i, local_10a, func_00675C8B());
-            if (arg0[local_1Cj].f1A) {
-                func_006E6F3D(arg0[local_1Cj].f24 + D_00DB529C, arg0[local_1Cj].f26 + local_Cj, 0);
-                D_00DB52D0 = 1;
+            SetViewport(viewX + menuOriginX, viewY + menuOriginY, theViewWidth, viewHeight, GetGraphicsState());
+            if (*(s8 *)&windows[index].cursorShown) {
+                DrawMenuHandLow(windows[index].cursorX + windowTextLeft, windows[index].cursorY + topY, 0);
+                windowSignsWaiting = 1;
             }
-            switch (arg0[local_1Cj].f1B) {
+            switch (windows[index].extraKind) {
             case 1:
-                func_006E7331(arg0[local_1Cj].f28 + D_00DB529C, arg0[local_1Cj].f2A + local_Cj, D_00DB1EA4);
-                D_00DB52D0 = 1;
+                DrawFieldWindowClockLow(windows[index].extraX + windowTextLeft, windows[index].extraY + topY, countdownTime);
+                windowSignsWaiting = 1;
                 break;
             case 2:
-                func_006E784B(arg0[local_1Cj].f28 + D_00DB529C, arg0[local_1Cj].f2A + local_Cj, arg0[local_1Cj].f20, arg0[local_1Cj].f1D, arg0[local_1Cj].f1C);
-                D_00DB52D0 = 1;
+                DrawFieldWindowNumberLow(windows[index].extraX + windowTextLeft, windows[index].extraY + topY, windows[index].number, *(s8 *)&windows[index].numberDigits, windows[index].numberOption);
+                windowSignsWaiting = 1;
             }
-            D_00DB52B8 = arg0[local_1Cj].f19 & 4 ? 1 : 0;
-            D_009106E8 = 7;
-            D_00DB52AC = 0;
-            D_00DB52A8 = D_00DB52AC;
-            D_00DB52B4 = arg0[local_1Cj].f12;
-            local_24k = func_006E34CB(D_00DB529C + 8, arg0[local_1Cj].f10 + local_Cj + 6, arg0[local_1Cj].f08 - 3, arg0[local_1Cj].f00, D_009106A8[local_1Cj]);
-            if (local_24k + 16 > arg0[local_1Cj].f0A - 3) {
-                arg0[local_1Cj].f18 = 1;
+            windowStyleFour = windows[index].style & 4 ? 1 : 0;
+            windowTextColour = 7;
+            windowTextRunsColours = 0;
+            windowTextBlinks = windowTextRunsColours;
+            windowLettersLeft = windows[index].shownLength;
+            curLastLineY = DrawFieldWindowTextLow(windowTextLeft + 8, windows[index].textScroll + topY + 6, windows[index].width - 3, (u8 *)windows[index].text, windowTextDepths[index]);
+            if (curLastLineY + 16 > windows[index].height - 3) {
+                windows[index].textPastEnd = 1;
             } else {
-                arg0[local_1Cj].f18 = 0;
+                windows[index].textPastEnd = 0;
             }
-            if (arg0[local_1Cj].f19 & 2) {
-                D_00DB52C0 = 1;
+            if (windows[index].style & 2) {
+                windowSeeThrough = 1;
             } else {
-                D_00DB52C0 = 0;
+                windowSeeThrough = 0;
             }
-            if (!(arg0[local_1Cj].f19 & 1)) {
-                D_00DB52CC = 1;
-                if (arg0[local_1Cj].f08 != arg0[local_1Cj].f0C || arg0[local_1Cj].f0A != arg0[local_1Cj].f0E) {
-                    func_006DDD61((S_006DDD61_8 *)(int)local_8i, D_00DB529C + (arg0[local_1Cj].f08 >> 1) - (arg0[local_1Cj].f0C >> 1), local_Cj + (arg0[local_1Cj].f0A >> 1) - (arg0[local_1Cj].f0E >> 1), arg0[local_1Cj].f0C, arg0[local_1Cj].f0E);
-                    ((int (*)(int, int))func_006E570A)((int)local_8i, D_009106A8[local_1Cj]);
+            if (!(windows[index].style & 1)) {
+                windowFramesWaiting = 1;
+                if (windows[index].width != windows[index].shownWidth || windows[index].height != windows[index].shownHeight) {
+                    SetMenuRect((MenuRects *)frameRect, windowTextLeft + (windows[index].width >> 1) - (windows[index].shownWidth >> 1), topY + (windows[index].height >> 1) - (windows[index].shownHeight >> 1), windows[index].shownWidth, windows[index].shownHeight);
+                    ((int (*)(int, int))DrawFieldWindowFrameLow)((int)frameRect, windowTextDepths[index]);
                 } else {
-                    func_006DDD61((S_006DDD61_8 *)(int)local_8i, D_00DB529C, local_Cj, arg0[local_1Cj].f08, arg0[local_1Cj].f0A);
-                    ((int (*)(int, int))func_006E570A)((int)local_8i, D_009106A8[local_1Cj]);
+                    SetMenuRect((MenuRects *)frameRect, windowTextLeft, topY, windows[index].width, windows[index].height);
+                    ((int (*)(int, int))DrawFieldWindowFrameLow)((int)frameRect, windowTextDepths[index]);
                 }
             }
-            arg0[local_1Cj].f14 = D_00DB5298;
-            arg0[local_1Cj].f16 = D_00DB52A0;
-            D_00DB52C0 = 0;
-            if (D_00DB52EC && arg0[local_1Cj].f1B != 1) {
-                func_006EAD51(local_14c + D_00DB2644, local_18e + D_00DB2648, local_20i, local_10a);
-                D_00DB52D8 = 1;
+            windows[index].textLength = windowCodesRead;
+            windows[index].lineCount = windowLineBreaks;
+            windowSeeThrough = 0;
+            if (fieldWindowsFade && windows[index].extraKind != 1) {
+                DarkenFieldWindow(viewX + menuOriginX, viewY + menuOriginY, theViewWidth, viewHeight);
+                windowCoversWaiting = 1;
             }
         }
     }
-    D_00DB52E0 = 1;
+    allWindowsCollected = 1;
     return 0;
 }
 
-/* @draft 0x006E2C28 ff7 func_006E2C28 */
-void func_006E2C28(void)
+/* WHAT IT DOES: Draws all that the message windows collected and empties the lists.
+ * HOW: Each group of lists has a flag that says something is in it. The order is: solid
+ *      grounds, see-through grounds with the shadows of the hand, letters, the parts of the
+ *      window pictures, the dark covers. When covers were drawn, the darkening of the clock is
+ *      switched off, and that of the windows too once all windows are through. On the 320 by
+ *      240 screen the flag for frames is never cleared.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006E2C28 ff7 FlushFieldWindows */
+void FlushFieldWindows(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    if (D_00DB28F4 != 1) {
-        if (D_00DB52C8) {
-            func_00660965(0, local_4i);
-            func_0066070A(2, 0, local_4i);
-            func_0066E00A(D_00DB25D8, local_4i);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25D8);
-            D_00DB52C8 = 0;
+    graphics = GetGraphicsState();
+    if (isLowResolution != 1) {
+        if (solidGroundsWaiting) {
+            StartDrawPass(0, graphics);
+            SetRenderFeature(2, 0, graphics);
+            DrawSpriteBlocks(opaqueShapes, graphics);
+            ForgetSpriteBlocks(opaqueShapes);
+            solidGroundsWaiting = 0;
         }
-        if (D_00DB52C4) {
-            func_00660965(1, local_4i);
-            func_0066070A(2, 0, local_4i);
-            func_0066E00A(D_00DB25DC, local_4i);
-            func_0066E00A(D_00DB25C4, local_4i);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25C4);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25DC);
-            D_00DB52C4 = 0;
+        if (clearGroundsWaiting) {
+            StartDrawPass(1, graphics);
+            SetRenderFeature(2, 0, graphics);
+            DrawSpriteBlocks(blendedShapes, graphics);
+            DrawSpriteBlocks(windowTextureAHalf, graphics);
+            ForgetSpriteBlocks(windowTextureAHalf);
+            ForgetSpriteBlocks(blendedShapes);
+            clearGroundsWaiting = 0;
         }
-        func_00660965(0, local_4i);
-        func_0066070A(2, 0, local_4i);
-        if (D_00DB52D4) {
-            func_0066E00A(D_00DB25F4, local_4i);
-            func_0066E00A(D_00DB25F8, local_4i);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25F4);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25F8);
-            D_00DB52D4 = 0;
+        StartDrawPass(0, graphics);
+        SetRenderFeature(2, 0, graphics);
+        if (windowLettersWaiting) {
+            DrawSpriteBlocks((DrawingList *)fontTextureA, graphics);
+            DrawSpriteBlocks((DrawingList *)fontTextureB, graphics);
+            ForgetSpriteBlocks((DrawingList *)fontTextureA);
+            ForgetSpriteBlocks((DrawingList *)fontTextureB);
+            windowLettersWaiting = 0;
         }
-        if (D_00DB52D0 || D_00DB52CC) {
-            func_0066E00A(D_00DB25B0, local_4i);
-            func_0066E00A(D_00DB25B4, local_4i);
-            func_0066E00A(D_00DB25B8, local_4i);
-            func_0066E00A(D_00DB25C0, local_4i);
-            func_0066E00A(D_00DB25BC, local_4i);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25B0);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25B4);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25B8);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25BC);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25C0);
-            D_00DB52CC = 0;
-            D_00DB52D0 = D_00DB52CC;
+        if (windowSignsWaiting || windowFramesWaiting) {
+            DrawSpriteBlocks((DrawingList *)windowTextureA, graphics);
+            DrawSpriteBlocks(windowTextureB, graphics);
+            DrawSpriteBlocks((DrawingList *)windowTextureC, graphics);
+            DrawSpriteBlocks(windowFrameTexture, graphics);
+            DrawSpriteBlocks(windowTextureD, graphics);
+            ForgetSpriteBlocks((DrawingList *)windowTextureA);
+            ForgetSpriteBlocks(windowTextureB);
+            ForgetSpriteBlocks((DrawingList *)windowTextureC);
+            ForgetSpriteBlocks(windowTextureD);
+            ForgetSpriteBlocks(windowFrameTexture);
+            windowFramesWaiting = 0;
+            windowSignsWaiting = windowFramesWaiting;
         }
-        if (D_00DB52D8) {
-            func_00660965(1, local_4i);
-            func_0066070A(2, 0, local_4i);
-            func_0066E00A(D_00DB25F0, local_4i);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25F0);
-            D_00DB52E8 = 0;
-            D_00DB52D8 = D_00DB52E8;
-            if (D_00DB52E0) {
-                D_00DB52EC = 0;
+        if (windowCoversWaiting) {
+            StartDrawPass(1, graphics);
+            SetRenderFeature(2, 0, graphics);
+            DrawSpriteBlocks(fadeBoxes, graphics);
+            ForgetSpriteBlocks(fadeBoxes);
+            windowClockFades = 0;
+            windowCoversWaiting = windowClockFades;
+            if (allWindowsCollected) {
+                fieldWindowsFade = 0;
             }
         }
     } else {
-        if (D_00DB52C8) {
-            func_0066E00A(D_00DB25D8, local_4i);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25D8);
-            D_00DB52C8 = 0;
+        if (solidGroundsWaiting) {
+            DrawSpriteBlocks(opaqueShapes, graphics);
+            ForgetSpriteBlocks(opaqueShapes);
+            solidGroundsWaiting = 0;
         }
-        if (D_00DB52C4) {
-            func_00660965(1, local_4i);
-            func_0066070A(2, 0, local_4i);
-            func_0066E00A(D_00DB25DC, local_4i);
-            func_0066E00A(D_00DB2638, local_4i);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB2638);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25DC);
-            D_00DB52C4 = 0;
+        if (clearGroundsWaiting) {
+            StartDrawPass(1, graphics);
+            SetRenderFeature(2, 0, graphics);
+            DrawSpriteBlocks(blendedShapes, graphics);
+            DrawSpriteBlocks(windowTextureLowHalf, graphics);
+            ForgetSpriteBlocks(windowTextureLowHalf);
+            ForgetSpriteBlocks(blendedShapes);
+            clearGroundsWaiting = 0;
         }
-        func_00660965(0, local_4i);
-        func_0066070A(2, 0, local_4i);
-        if (D_00DB52D4) {
-            func_0066E00A(D_00DB2630, local_4i);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB2630);
-            D_00DB52D4 = 0;
+        StartDrawPass(0, graphics);
+        SetRenderFeature(2, 0, graphics);
+        if (windowLettersWaiting) {
+            DrawSpriteBlocks(fontTextureLow, graphics);
+            ForgetSpriteBlocks(fontTextureLow);
+            windowLettersWaiting = 0;
         }
-        if (D_00DB52D0 || D_00DB52CC) {
-            func_0066E00A(D_00DB2634, local_4i);
-            func_0066E00A(D_00DB25C0, local_4i);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB2634);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25C0);
-            D_00DB52D0 = 0;
+        if (windowSignsWaiting || windowFramesWaiting) {
+            DrawSpriteBlocks(windowTextureLow, graphics);
+            DrawSpriteBlocks(windowFrameTexture, graphics);
+            ForgetSpriteBlocks(windowTextureLow);
+            ForgetSpriteBlocks(windowFrameTexture);
+            windowSignsWaiting = 0;
         }
-        if (D_00DB52D8) {
-            func_00660965(1, local_4i);
-            func_0066070A(2, 0, local_4i);
-            func_0066E00A(D_00DB25F0, local_4i);
-            func_0066DFF5((S_0066EFC8_8 *)D_00DB25F0);
-            D_00DB52E8 = 0;
-            D_00DB52D8 = D_00DB52E8;
-            if (D_00DB52E0) {
-                D_00DB52EC = 0;
+        if (windowCoversWaiting) {
+            StartDrawPass(1, graphics);
+            SetRenderFeature(2, 0, graphics);
+            DrawSpriteBlocks(fadeBoxes, graphics);
+            ForgetSpriteBlocks(fadeBoxes);
+            windowClockFades = 0;
+            windowCoversWaiting = windowClockFades;
+            if (allWindowsCollected) {
+                fieldWindowsFade = 0;
             }
         }
     }
 }
 
-/* @draft 0x006E308E ff7 func_006E308E */
-void func_006E308E(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws the portrait of one party member on the 320 by 240 screen.
+ * HOW: Draws one picture of 40 by 48 pixels from the upper left part of the member's portrait,
+ *      which takes 0.625 of its width and 0.75 of its height. Does nothing while the menu may
+ *      not draw.
+ * Entry: x, y, party place, depth.
+ * Exit: nothing. */
+/* @implements 0x006E308E ff7 DrawPartyPortraitLow */
+void DrawPartyPortraitLow(int xArg, int yArg, int member, int depth)
 {
-    S_006E308E_m20 *local_20k;
-    S_006E308E_m1C *local_1Cl;
-    S_006E308E_m18 *local_18g;
-    S_006E308E_m14 *local_14e;
-    float local_10c;
-    float local_Ch;
-    float local_8g;
-    float local_4i;
+    ScreenVertex *portraitVertex3Cur;
+    ScreenVertex *portraitVertex2;
+    ScreenVertex *portraitLowerLeft;
+    ScreenVertex *portraitUpperLeft;
+    float partHeight;
+    float textureWidth;
+    float textureY;
+    float textureX;
 
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        arg0 += D_00DB2644;
-        arg1 += D_00DB2648;
-        if (func_0066DC3B(1, (S_00428FFC_mC *)D_00DB25FC[arg2])) {
-            local_8g = 0.0f;
-            local_4i = local_8g;
-            local_Ch = 0.625f;
-            local_10c = 0.75f;
-            local_14e = (S_006E308E_m14 *)*(int *)((char *)D_00DB25FC[arg2] + 112);
-            local_14e->f00 = (float)arg0;
-            local_14e->f04 = (float)arg1;
-            local_14e->f08 = arg3;
-            local_14e->f0C = 0x3f800000;
-            local_14e->f10 = -0x7f000001;
-            local_14e->f14 = -0x1000000;
-            local_14e->f18 = *(int *)&local_4i;
-            local_14e->f1C = *(int *)&local_8g;
-            local_18g = (S_006E308E_m18 *)(*(int *)((char *)D_00DB25FC[arg2] + 112) + 32);
-            local_18g->f00 = (float)arg0;
-            local_18g->f04 = (float)arg1 + 48.0f;
-            local_18g->f08 = arg3;
-            local_18g->f0C = 0x3f800000;
-            local_18g->f10 = -0x7f000001;
-            local_18g->f14 = -0x1000000;
-            local_18g->f18 = *(int *)&local_4i;
-            local_18g->f1C = local_8g + local_10c;
-            local_1Cl = (S_006E308E_m1C *)(*(int *)((char *)D_00DB25FC[arg2] + 112) + 64);
-            local_1Cl->f00 = (float)arg0 + 40.0f;
-            local_1Cl->f04 = (float)arg1;
-            local_1Cl->f08 = arg3;
-            local_1Cl->f0C = 0x3f800000;
-            local_1Cl->f10 = -0x7f000001;
-            local_1Cl->f14 = -0x1000000;
-            local_1Cl->f18 = local_4i + local_Ch;
-            local_1Cl->f1C = *(int *)&local_8g;
-            local_20k = (S_006E308E_m20 *)(*(int *)((char *)D_00DB25FC[arg2] + 112) + 96);
-            local_20k->f00 = (float)arg0 + 40.0f;
-            local_20k->f04 = (float)arg1 + 48.0f;
-            local_20k->f08 = arg3;
-            local_20k->f0C = 0x3f800000;
-            local_20k->f10 = -0x7f000001;
-            local_20k->f14 = -0x1000000;
-            local_20k->f18 = local_4i + local_Ch;
-            local_20k->f1C = local_8g + local_10c;
-            *(u8 *)*(int *)((char *)D_00DB25FC[arg2] + 120) = 0;
-            *(int *)((char *)D_00DB25FC[arg2] + 124) = 0;
+        xArg += menuOriginX;
+        yArg += menuOriginY;
+        if (ReserveSpritePrimitives(1, (DrawingList *)partyPortraits[member])) {
+            textureY = 0.0f;
+            textureX = textureY;
+            textureWidth = 0.625f;
+            partHeight = 0.75f;
+            portraitUpperLeft = (ScreenVertex *)*(int *)((char *)partyPortraits[member] + 112);
+            portraitUpperLeft->x = (float)xArg;
+            portraitUpperLeft->y = (float)yArg;
+            portraitUpperLeft->z = depth;
+            portraitUpperLeft->rhw = 0x3f800000;
+            portraitUpperLeft->colour = -0x7f000001;
+            portraitUpperLeft->specular = -0x1000000;
+            portraitUpperLeft->u = *(int *)&textureX;
+            portraitUpperLeft->v = *(int *)&textureY;
+            portraitLowerLeft = (ScreenVertex *)(*(int *)((char *)partyPortraits[member] + 112) + 32);
+            portraitLowerLeft->x = (float)xArg;
+            portraitLowerLeft->y = (float)yArg + 48.0f;
+            portraitLowerLeft->z = depth;
+            portraitLowerLeft->rhw = 0x3f800000;
+            portraitLowerLeft->colour = -0x7f000001;
+            portraitLowerLeft->specular = -0x1000000;
+            portraitLowerLeft->u = *(int *)&textureX;
+            *(float *)&portraitLowerLeft->v = textureY + partHeight;
+            portraitVertex2 = (ScreenVertex *)(*(int *)((char *)partyPortraits[member] + 112) + 64);
+            portraitVertex2->x = (float)xArg + 40.0f;
+            portraitVertex2->y = (float)yArg;
+            portraitVertex2->z = depth;
+            portraitVertex2->rhw = 0x3f800000;
+            portraitVertex2->colour = -0x7f000001;
+            portraitVertex2->specular = -0x1000000;
+            *(float *)&portraitVertex2->u = textureX + textureWidth;
+            portraitVertex2->v = *(int *)&textureY;
+            portraitVertex3Cur = (ScreenVertex *)(*(int *)((char *)partyPortraits[member] + 112) + 96);
+            portraitVertex3Cur->x = (float)xArg + 40.0f;
+            portraitVertex3Cur->y = (float)yArg + 48.0f;
+            portraitVertex3Cur->z = depth;
+            portraitVertex3Cur->rhw = 0x3f800000;
+            portraitVertex3Cur->colour = -0x7f000001;
+            portraitVertex3Cur->specular = -0x1000000;
+            *(float *)&portraitVertex3Cur->u = textureX + textureWidth;
+            *(float *)&portraitVertex3Cur->v = textureY + partHeight;
+            *(u8 *)*(int *)((char *)partyPortraits[member] + 120) = 0;
+            *(int *)((char *)partyPortraits[member] + 124) = 0;
         }
     }
 }
 
-/* @draft 0x006E32AC ff7 func_006E32AC */
-void func_006E32AC(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
+/* WHAT IT DOES: Draws the portrait of any character at a given size on the 320 by 240 screen.
+ * HOW: Character 9 is shown with portrait 8. The part of the picture is 0.625 of its width and
+ *      0.75 of its height. Does nothing while the menu may not draw.
+ * Entry: x, y, width, height, character, depth.
+ * Exit: nothing. */
+/* @implements 0x006E32AC ff7 DrawCharacterPortraitLow */
+void DrawCharacterPortraitLow(int xArg, int yArg, int width, int height, int character, int depth)
 {
-    S_006E32AC_m20 *local_20k;
-    S_006E32AC_m1C *local_1Cl;
-    S_006E32AC_m18 *local_18g;
-    S_006E32AC_m14 *local_14e;
-    float local_10c;
-    float local_Ch;
-    float local_8g;
-    float local_4i;
+    ScreenVertex *portraitVertex3Cur;
+    ScreenVertex *portraitVertex2;
+    ScreenVertex *portraitLowerLeft;
+    ScreenVertex *portraitUpperLeft;
+    float partHeight;
+    float textureWidth;
+    float textureY;
+    float textureX;
 
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        if (arg4 == 9) {
-            arg4 = 8;
+        if (character == 9) {
+            character = 8;
         }
-        arg0 += D_00DB2644;
-        arg1 += D_00DB2648;
-        if (func_0066DC3B(1, (S_00428FFC_mC *)D_00DB2608[arg4])) {
-            local_8g = 0.0f;
-            local_4i = local_8g;
-            local_Ch = 0.625f;
-            local_10c = 0.75f;
-            local_14e = (S_006E32AC_m14 *)*(int *)((char *)D_00DB2608[arg4] + 112);
-            local_14e->f00 = (float)arg0;
-            local_14e->f04 = (float)arg1;
-            local_14e->f08 = arg5;
-            local_14e->f0C = 0x3f800000;
-            local_14e->f10 = -0x7f000001;
-            local_14e->f14 = -0x1000000;
-            local_14e->f18 = *(int *)&local_4i;
-            local_14e->f1C = *(int *)&local_8g;
-            local_18g = (S_006E32AC_m18 *)(*(int *)((char *)D_00DB2608[arg4] + 112) + 32);
-            local_18g->f00 = (float)arg0;
-            local_18g->f04 = (float)arg1 + (float)arg3;
-            local_18g->f08 = arg5;
-            local_18g->f0C = 0x3f800000;
-            local_18g->f10 = -0x7f000001;
-            local_18g->f14 = -0x1000000;
-            local_18g->f18 = *(int *)&local_4i;
-            local_18g->f1C = local_8g + local_10c;
-            local_1Cl = (S_006E32AC_m1C *)(*(int *)((char *)D_00DB2608[arg4] + 112) + 64);
-            local_1Cl->f00 = (float)arg0 + (float)arg2;
-            local_1Cl->f04 = (float)arg1;
-            local_1Cl->f08 = arg5;
-            local_1Cl->f0C = 0x3f800000;
-            local_1Cl->f10 = -0x7f000001;
-            local_1Cl->f14 = -0x1000000;
-            local_1Cl->f18 = local_4i + local_Ch;
-            local_1Cl->f1C = *(int *)&local_8g;
-            local_20k = (S_006E32AC_m20 *)(*(int *)((char *)D_00DB2608[arg4] + 112) + 96);
-            local_20k->f00 = (float)arg0 + (float)arg2;
-            local_20k->f04 = (float)arg1 + (float)arg3;
-            local_20k->f08 = arg5;
-            local_20k->f0C = 0x3f800000;
-            local_20k->f10 = -0x7f000001;
-            local_20k->f14 = -0x1000000;
-            local_20k->f18 = local_4i + local_Ch;
-            local_20k->f1C = local_8g + local_10c;
-            *(u8 *)*(int *)((char *)D_00DB2608[arg4] + 120) = 0;
-            *(int *)((char *)D_00DB2608[arg4] + 124) = 0;
+        xArg += menuOriginX;
+        yArg += menuOriginY;
+        if (ReserveSpritePrimitives(1, (DrawingList *)characterPortraits[character])) {
+            textureY = 0.0f;
+            textureX = textureY;
+            textureWidth = 0.625f;
+            partHeight = 0.75f;
+            portraitUpperLeft = (ScreenVertex *)*(int *)((char *)characterPortraits[character] + 112);
+            portraitUpperLeft->x = (float)xArg;
+            portraitUpperLeft->y = (float)yArg;
+            portraitUpperLeft->z = depth;
+            portraitUpperLeft->rhw = 0x3f800000;
+            portraitUpperLeft->colour = -0x7f000001;
+            portraitUpperLeft->specular = -0x1000000;
+            portraitUpperLeft->u = *(int *)&textureX;
+            portraitUpperLeft->v = *(int *)&textureY;
+            portraitLowerLeft = (ScreenVertex *)(*(int *)((char *)characterPortraits[character] + 112) + 32);
+            portraitLowerLeft->x = (float)xArg;
+            portraitLowerLeft->y = (float)yArg + (float)height;
+            portraitLowerLeft->z = depth;
+            portraitLowerLeft->rhw = 0x3f800000;
+            portraitLowerLeft->colour = -0x7f000001;
+            portraitLowerLeft->specular = -0x1000000;
+            portraitLowerLeft->u = *(int *)&textureX;
+            *(float *)&portraitLowerLeft->v = textureY + partHeight;
+            portraitVertex2 = (ScreenVertex *)(*(int *)((char *)characterPortraits[character] + 112) + 64);
+            portraitVertex2->x = (float)xArg + (float)width;
+            portraitVertex2->y = (float)yArg;
+            portraitVertex2->z = depth;
+            portraitVertex2->rhw = 0x3f800000;
+            portraitVertex2->colour = -0x7f000001;
+            portraitVertex2->specular = -0x1000000;
+            *(float *)&portraitVertex2->u = textureX + textureWidth;
+            portraitVertex2->v = *(int *)&textureY;
+            portraitVertex3Cur = (ScreenVertex *)(*(int *)((char *)characterPortraits[character] + 112) + 96);
+            portraitVertex3Cur->x = (float)xArg + (float)width;
+            portraitVertex3Cur->y = (float)yArg + (float)height;
+            portraitVertex3Cur->z = depth;
+            portraitVertex3Cur->rhw = 0x3f800000;
+            portraitVertex3Cur->colour = -0x7f000001;
+            portraitVertex3Cur->specular = -0x1000000;
+            *(float *)&portraitVertex3Cur->u = textureX + textureWidth;
+            *(float *)&portraitVertex3Cur->v = textureY + partHeight;
+            *(u8 *)*(int *)((char *)characterPortraits[character] + 120) = 0;
+            *(int *)((char *)characterPortraits[character] + 124) = 0;
         }
     }
 }
 
 /* WHAT IT DOES: Draws the text of a window on the 320 by 240 screen, letter by letter.
- * HOW: Goes through the codes of the text: 231 is a new line, 232, 233 and 255 end it, 246 to 249 are
- *      pictures of 16 pixels, 250 to 254 take the next letter from another part of the font. After 254
- *      the codes from 210 on are orders: a color, or one of three switches (blinking, running colors,
- *      letters of equal width). A letter that does not fit starts a new line. Each letter is four
- *      vertices.
- * Entry: x, y, width, the text, depth. Exit: the y of the last line; D_00DB5298 counts the codes,
- *      D_00DB52B4 the letters still to show. */
-/* @implements 0x006E34CB ff7 func_006E34CB */
-s16 func_006E34CB(s16 arg0, s16 arg1, s16 arg2, u8 *arg3, int arg4)
+ * HOW: Goes through the codes of the text, 1024 at most: 231 is a new line, 232, 233 and 255
+ *      end it, 246 to 249 are pictures of 16 pixels, 250 to 254 take the next letter from
+ *      another part of the font. After 254 the codes from 210 on are orders: a colour, or one
+ *      of three switches (blinking, running colours, letters of equal width). A letter that
+ *      does not fit starts a new line. Each letter is four vertices. Letters are 12 pixels
+ *      high, lines 16 apart, and the whole font is one picture.
+ * Entry: x, y, width, the text, depth.
+ * Exit: the y of the last line; windowCodesRead counts the codes, windowLettersLeft the letters
+ *        still to show. */
+/* @implements 0x006E34CB ff7 DrawFieldWindowTextLow */
+s16 DrawFieldWindowTextLow(s16 xArg, s16 yArg, s16 width, u8 *text, int depth)
 {
-    S_006E34CB_m58 *local_58i;
-    S_006E34CB_m54 *local_54j;
-    S_006E34CB_m50 *local_50g;
-    S_006E34CB_m4C *local_4Cj;
-    S_006E34CB_m48 *local_48h;
-    S_006E34CB_m44 *local_44e;
-    S_006E34CB_m40 *local_40g;
-    S_006E34CB_m3C *local_3C;
-    s16 local_38c;
-    s16 local_34e;
-    float local_30e;
-    float local_2Ce;
-    s16 local_28c;
-    float local_24p;
-    s16 local_20p;
-    s16 local_1Cd;
-    float local_18n;
-    s16 local_14o;
-    s16 local_10o;
-    s16 local_Ck;
-    u16 local_8i;
-    s16 local_4i;
+    ScreenVertex *letterLowerRightAt;
+    ScreenVertex *myLetterCorner2;
+    ScreenVertex *letterLowerLeft;
+    ScreenVertex *letterUpperLeft;
+    ScreenVertex *signCorner3;
+    ScreenVertex *mySignUpperRight;
+    ScreenVertex *thisSignCorner1;
+    ScreenVertex *theSignUpperLeft;
+    s16 oneHiddenStep;
+    s16 code;
+    float partHeight;
+    float textureWidth;
+    s16 letterKept;
+    float textureY;
+    s16 theColour;
+    s16 pageShift;
+    float textureX;
+    s16 count;
+    s16 widthStart;
+    s16 thisFontY;
+    u16 letterNumberKept;
+    s16 curFontX;
 
-    arg0 += D_00DB2644;
-    arg1 += D_00DB2648;
-    local_8i = 0;
-    for (local_14o = 0; local_14o < 0x400; local_14o++, local_8i++) {
-        local_34e = *arg3;
-        if (!D_00DB52B4 || (*arg3 == 255 || (*arg3 == 232 || *arg3 == 233))) {
+    xArg += menuOriginX;
+    yArg += menuOriginY;
+    letterNumberKept = 0;
+    for (count = 0; count < 0x400; count++, letterNumberKept++) {
+        code = *text;
+        if (!windowLettersLeft || (*text == 255 || (*text == 232 || *text == 233))) {
             break;
         }
-        if (*arg3 == 231) {
-            arg0 = D_00DB529C + D_00DB2644 + 8;
-            arg1 += 16;
-            arg3++;
-            D_00DB52A0++;
-            D_00DB5298++;
+        if (*text == 231) {
+            xArg = windowTextLeft + menuOriginX + 8;
+            yArg += 16;
+            text++;
+            windowLineBreaks++;
+            windowCodesRead++;
             continue;
         }
-        local_38c = 0;
-        local_1Cd = local_38c;
-        switch ((u32)*arg3) {
+        oneHiddenStep = 0;
+        pageShift = oneHiddenStep;
+        switch ((u32)*text) {
         case 250:
-            D_00DB5298++;
-            arg3++;
-            local_Ck = 132;
-            local_10o = 231;
+            windowCodesRead++;
+            text++;
+            thisFontY = 132;
+            widthStart = 231;
             break;
         case 251:
-            D_00DB5298++;
-            arg3++;
-            local_Ck = 0;
-            local_38c = 16;
-            local_10o = 441;
+            windowCodesRead++;
+            text++;
+            thisFontY = 0;
+            oneHiddenStep = 16;
+            widthStart = 441;
             break;
         case 252:
-            D_00DB5298++;
-            arg3++;
-            local_Ck = 132;
-            local_38c = 16;
-            local_10o = 672;
+            windowCodesRead++;
+            text++;
+            thisFontY = 132;
+            oneHiddenStep = 16;
+            widthStart = 672;
             break;
         case 253:
-            D_00DB5298++;
-            arg3++;
-            local_Ck = 132;
-            local_10o = 882;
-            local_1Cd = 0xffc0;
+            windowCodesRead++;
+            text++;
+            thisFontY = 132;
+            widthStart = 882;
+            pageShift = 0xffc0;
             break;
         case 254:
-            arg3++;
-            D_00DB5298++;
-            if (*arg3 < 210) {
-                local_Ck = 132;
-                local_38c = 16;
-                local_10o = 0x444;
-                local_1Cd = 0xffc0;
+            text++;
+            windowCodesRead++;
+            if (*text < 210) {
+                thisFontY = 132;
+                oneHiddenStep = 16;
+                widthStart = 0x444;
+                pageShift = 0xffc0;
             } else {
-                D_00DB5298++;
-                if (*arg3 < 218) {
-                    D_009106E8 = *arg3 - 210;
-                    arg3++;
+                windowCodesRead++;
+                if (*text < 218) {
+                    windowTextColour = *text - 210;
+                    text++;
                     continue;
                 }
-                if (*arg3 == 218) {
-                    D_00DB52A8 ^= 1;
-                    arg3++;
+                if (*text == 218) {
+                    windowTextBlinks ^= 1;
+                    text++;
                     continue;
                 }
-                if (*arg3 == 219) {
-                    D_00DB52AC ^= 1;
-                    arg3++;
+                if (*text == 219) {
+                    windowTextRunsColours ^= 1;
+                    text++;
                     continue;
                 }
-                if (*arg3 == 233) {
-                    D_00DB52BC ^= 1;
-                    arg3++;
+                if (*text == 233) {
+                    windowTextFixedWidth ^= 1;
+                    text++;
                     continue;
                 }
             }
             break;
         default:
-            if (*arg3 >= 246 && *arg3 <= 249) {
-                switch ((u32)(*arg3 - 246)) {
+            if (*text >= 246 && *text <= 249) {
+                switch ((u32)(*text - 246)) {
                 case 0:
-                    local_4i = 96;
-                    local_Ck = 64;
+                    curFontX = 96;
+                    thisFontY = 64;
                     break;
                 case 1:
-                    local_4i = 144;
-                    local_Ck = 64;
+                    curFontX = 144;
+                    thisFontY = 64;
                     break;
                 case 2:
-                    local_4i = 128;
-                    local_Ck = 64;
+                    curFontX = 128;
+                    thisFontY = 64;
                     break;
                 case 3:
-                    local_4i = 112;
-                    local_Ck = 64;
+                    curFontX = 112;
+                    thisFontY = 64;
                 }
-                if (func_0066DC3B(1, D_00DB2634)) {
-                    local_18n = (float)local_4i * 0.00390625f;
-                    local_24p = (float)local_Ck * 0.00390625f;
-                    local_2Ce = 0.0625f;
-                    local_30e = 0.0625f;
-                    local_3C = (S_006E34CB_m3C *)D_00DB2634->f70;
-                    local_3C->f00 = (float)arg0;
-                    local_3C->f04 = (float)arg1 - 2.0f;
-                    local_3C->f08 = arg4;
-                    local_3C->f0C = 0x3f800000;
-                    local_3C->f10 = -0x7f000001;
-                    local_3C->f14 = -0x1000000;
-                    local_3C->f18 = *(int *)&local_18n;
-                    local_3C->f1C = *(int *)&local_24p;
-                    local_40g = (S_006E34CB_m40 *)((int)D_00DB2634->f70 + 32);
-                    local_40g->f00 = (float)arg0;
-                    local_40g->f04 = (float)arg1 - 2.0f + 16.0f;
-                    local_40g->f08 = arg4;
-                    local_40g->f0C = 0x3f800000;
-                    local_40g->f10 = -0x7f000001;
-                    local_40g->f14 = -0x1000000;
-                    local_40g->f18 = *(int *)&local_18n;
-                    local_40g->f1C = local_24p + local_30e;
-                    local_44e = (S_006E34CB_m44 *)((int)D_00DB2634->f70 + 64);
-                    local_44e->f00 = (float)arg0 + 16.0f;
-                    local_44e->f04 = (float)arg1 - 2.0f;
-                    local_44e->f08 = arg4;
-                    local_44e->f0C = 0x3f800000;
-                    local_44e->f10 = -0x7f000001;
-                    local_44e->f14 = -0x1000000;
-                    local_44e->f18 = local_18n + local_2Ce;
-                    local_44e->f1C = *(int *)&local_24p;
-                    local_48h = (S_006E34CB_m48 *)((int)D_00DB2634->f70 + 96);
-                    local_48h->f00 = (float)arg0 + 16.0f;
-                    local_48h->f04 = (float)arg1 - 2.0f + 16.0f;
-                    local_48h->f08 = arg4;
-                    local_48h->f0C = 0x3f800000;
-                    local_48h->f10 = -0x7f000001;
-                    local_48h->f14 = -0x1000000;
-                    local_48h->f18 = local_18n + local_2Ce;
-                    local_48h->f1C = local_24p + local_30e;
-                    *D_00DB2634->f78 = 10;
-                    D_00DB2634->f7C = (S_00428FFC_mC *)10;
+                if (ReserveSpritePrimitives(1, windowTextureLow)) {
+                    textureX = (float)curFontX * 0.00390625f;
+                    textureY = (float)thisFontY * 0.00390625f;
+                    textureWidth = 0.0625f;
+                    partHeight = 0.0625f;
+                    theSignUpperLeft = windowTextureLow->currentVertices;
+                    theSignUpperLeft->x = (float)xArg;
+                    theSignUpperLeft->y = (float)yArg - 2.0f;
+                    theSignUpperLeft->z = depth;
+                    theSignUpperLeft->rhw = 0x3f800000;
+                    theSignUpperLeft->colour = -0x7f000001;
+                    theSignUpperLeft->specular = -0x1000000;
+                    theSignUpperLeft->u = *(int *)&textureX;
+                    theSignUpperLeft->v = *(int *)&textureY;
+                    thisSignCorner1 = windowTextureLow->currentVertices + 1;
+                    thisSignCorner1->x = (float)xArg;
+                    thisSignCorner1->y = (float)yArg - 2.0f + 16.0f;
+                    thisSignCorner1->z = depth;
+                    thisSignCorner1->rhw = 0x3f800000;
+                    thisSignCorner1->colour = -0x7f000001;
+                    thisSignCorner1->specular = -0x1000000;
+                    thisSignCorner1->u = *(int *)&textureX;
+                    *(float *)&thisSignCorner1->v = textureY + partHeight;
+                    mySignUpperRight = windowTextureLow->currentVertices + 2;
+                    mySignUpperRight->x = (float)xArg + 16.0f;
+                    mySignUpperRight->y = (float)yArg - 2.0f;
+                    mySignUpperRight->z = depth;
+                    mySignUpperRight->rhw = 0x3f800000;
+                    mySignUpperRight->colour = -0x7f000001;
+                    mySignUpperRight->specular = -0x1000000;
+                    *(float *)&mySignUpperRight->u = textureX + textureWidth;
+                    mySignUpperRight->v = *(int *)&textureY;
+                    signCorner3 = windowTextureLow->currentVertices + 3;
+                    signCorner3->x = (float)xArg + 16.0f;
+                    signCorner3->y = (float)yArg - 2.0f + 16.0f;
+                    signCorner3->z = depth;
+                    signCorner3->rhw = 0x3f800000;
+                    signCorner3->colour = -0x7f000001;
+                    signCorner3->specular = -0x1000000;
+                    *(float *)&signCorner3->u = textureX + textureWidth;
+                    *(float *)&signCorner3->v = textureY + partHeight;
+                    *windowTextureLow->currentPalette = 10;
+                    windowTextureLow->lastPalette = 10;
                 }
-                D_00DB52D0 = 1;
-                arg3++;
-                D_00DB52B4--;
-                D_00DB5298++;
-                arg0 += 16;
+                windowSignsWaiting = 1;
+                text++;
+                windowLettersLeft--;
+                windowCodesRead++;
+                xArg += 16;
                 continue;
             }
-            local_10o = 0;
-            local_Ck = 0;
+            widthStart = 0;
+            thisFontY = 0;
         }
-        if (!D_00DB52A8 && !D_00DB52AC) {
-            local_20p = D_009106E8;
-        } else if (D_00DB52AC) {
-            local_20p = (D_00DB52B0 >> 2) - local_8i & 7;
-        } else if (D_00DB52B0 >> 2 & 1) {
-            local_20p = D_009106E8;
+        if (!windowTextBlinks && !windowTextRunsColours) {
+            theColour = windowTextColour;
+        } else if (windowTextRunsColours) {
+            theColour = (windowDrawCount >> 2) - letterNumberKept & 7;
+        } else if (windowDrawCount >> 2 & 1) {
+            theColour = windowTextColour;
         } else {
-            if (!D_009106E8) {
-                arg0 += local_38c;
+            if (!windowTextColour) {
+                xArg += oneHiddenStep;
                 continue;
             }
-            local_20p = 0;
+            theColour = 0;
         }
-        local_28c = *arg3;
-        local_4i = local_28c % 21 * 12;
-        local_Ck += local_28c / 21 * 12;
-        if (arg0 - D_00DB529C - D_00DB2644 + (D_00DAAB74[local_28c + local_10o] >> 5) + (D_00DAAB74[local_28c + local_10o] & 0x1f) > arg2) {
-            arg0 = D_00DB529C + D_00DB2644 + 8;
-            arg1 += 16;
-            D_00DB52A0++;
+        letterKept = *text;
+        curFontX = letterKept % 21 * 12;
+        thisFontY += letterKept / 21 * 12;
+        if (xArg - windowTextLeft - menuOriginX + (letterWidths[letterKept + widthStart] >> 5) + (letterWidths[letterKept + widthStart] & 0x1f) > width) {
+            xArg = windowTextLeft + menuOriginX + 8;
+            yArg += 16;
+            windowLineBreaks++;
         }
-        if (!D_00DB52BC) {
-            arg0 += D_00DAAB74[local_28c + local_10o] >> 5;
+        if (!windowTextFixedWidth) {
+            xArg += letterWidths[letterKept + widthStart] >> 5;
         }
-        if (func_0066DC3B(1, D_00DB2630)) {
-            local_18n = (float)local_4i * 0.00390625f;
-            local_24p = (float)local_Ck * 0.00390625f;
-            local_30e = 0.046875f;
-            local_2Ce = local_30e;
-            local_4Cj = (S_006E34CB_m4C *)D_00DB2630->f70;
-            local_4Cj->f00 = (float)arg0;
-            local_4Cj->f04 = (float)arg1;
-            local_4Cj->f08 = arg4;
-            local_4Cj->f0C = 0x3f800000;
-            local_4Cj->f10 = -0x7f000001;
-            local_4Cj->f14 = -0x1000000;
-            local_4Cj->f18 = *(int *)&local_18n;
-            local_4Cj->f1C = *(int *)&local_24p;
-            local_50g = (S_006E34CB_m50 *)((int)D_00DB2630->f70 + 32);
-            local_50g->f00 = (float)arg0;
-            local_50g->f04 = (float)arg1 + 12.0f;
-            local_50g->f08 = arg4;
-            local_50g->f0C = 0x3f800000;
-            local_50g->f10 = -0x7f000001;
-            local_50g->f14 = -0x1000000;
-            local_50g->f18 = *(int *)&local_18n;
-            local_50g->f1C = local_24p + local_30e;
-            local_54j = (S_006E34CB_m54 *)((int)D_00DB2630->f70 + 64);
-            local_54j->f00 = (float)arg0 + 12.0f;
-            local_54j->f04 = (float)arg1;
-            local_54j->f08 = arg4;
-            local_54j->f0C = 0x3f800000;
-            local_54j->f10 = -0x7f000001;
-            local_54j->f14 = -0x1000000;
-            local_54j->f18 = local_18n + local_2Ce;
-            local_54j->f1C = *(int *)&local_24p;
-            local_58i = (S_006E34CB_m58 *)((int)D_00DB2630->f70 + 96);
-            local_58i->f00 = (float)arg0 + 12.0f;
-            local_58i->f04 = (float)arg1 + 12.0f;
-            local_58i->f08 = arg4;
-            local_58i->f0C = 0x3f800000;
-            local_58i->f10 = -0x7f000001;
-            local_58i->f14 = -0x1000000;
-            local_58i->f18 = local_18n + local_2Ce;
-            local_58i->f1C = local_24p + local_30e;
-            *D_00DB2630->f78 = local_20p * 2;
-            D_00DB2630->f7C = (S_00428FFC_mC *)(local_20p * 2);
-            D_00DB52D4 = 1;
+        if (ReserveSpritePrimitives(1, fontTextureLow)) {
+            textureX = (float)curFontX * 0.00390625f;
+            textureY = (float)thisFontY * 0.00390625f;
+            partHeight = 0.046875f;
+            textureWidth = partHeight;
+            letterUpperLeft = fontTextureLow->currentVertices;
+            letterUpperLeft->x = (float)xArg;
+            letterUpperLeft->y = (float)yArg;
+            letterUpperLeft->z = depth;
+            letterUpperLeft->rhw = 0x3f800000;
+            letterUpperLeft->colour = -0x7f000001;
+            letterUpperLeft->specular = -0x1000000;
+            letterUpperLeft->u = *(int *)&textureX;
+            letterUpperLeft->v = *(int *)&textureY;
+            letterLowerLeft = fontTextureLow->currentVertices + 1;
+            letterLowerLeft->x = (float)xArg;
+            letterLowerLeft->y = (float)yArg + 12.0f;
+            letterLowerLeft->z = depth;
+            letterLowerLeft->rhw = 0x3f800000;
+            letterLowerLeft->colour = -0x7f000001;
+            letterLowerLeft->specular = -0x1000000;
+            letterLowerLeft->u = *(int *)&textureX;
+            *(float *)&letterLowerLeft->v = textureY + partHeight;
+            myLetterCorner2 = fontTextureLow->currentVertices + 2;
+            myLetterCorner2->x = (float)xArg + 12.0f;
+            myLetterCorner2->y = (float)yArg;
+            myLetterCorner2->z = depth;
+            myLetterCorner2->rhw = 0x3f800000;
+            myLetterCorner2->colour = -0x7f000001;
+            myLetterCorner2->specular = -0x1000000;
+            *(float *)&myLetterCorner2->u = textureX + textureWidth;
+            myLetterCorner2->v = *(int *)&textureY;
+            letterLowerRightAt = fontTextureLow->currentVertices + 3;
+            letterLowerRightAt->x = (float)xArg + 12.0f;
+            letterLowerRightAt->y = (float)yArg + 12.0f;
+            letterLowerRightAt->z = depth;
+            letterLowerRightAt->rhw = 0x3f800000;
+            letterLowerRightAt->colour = -0x7f000001;
+            letterLowerRightAt->specular = -0x1000000;
+            *(float *)&letterLowerRightAt->u = textureX + textureWidth;
+            *(float *)&letterLowerRightAt->v = textureY + partHeight;
+            *fontTextureLow->currentPalette = theColour * 2;
+            fontTextureLow->lastPalette = theColour * 2;
+            windowLettersWaiting = 1;
         }
-        if (!D_00DB52BC) {
-            arg0 += D_00DAAB74[local_28c + local_10o] & 0x1f;
+        if (!windowTextFixedWidth) {
+            xArg += letterWidths[letterKept + widthStart] & 0x1f;
         } else {
-            arg0 += 13;
+            xArg += 13;
         }
-        D_00DB52B4--;
-        arg3++;
-        D_00DB5298++;
+        windowLettersLeft--;
+        text++;
+        windowCodesRead++;
     }
-    return arg1;
+    return yArg;
 }
 
-/* @draft 0x006E3F2F ff7 func_006E3F2F */
-void func_006E3F2F(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a line one pixel high between two x positions on the 320 by 240 screen,
+ *      as under the letters of a name.
+ * HOW: Moves the line by the origin of the menu picture and adds a rectangle in one colour to
+ *      plainBoxes, unless the menu may not draw.
+ * Entry: left x, right x, y, colour.
+ * Exit: nothing. */
+/* @implements 0x006E3F2F ff7 DrawNameUnderlineLow */
+void DrawNameUnderlineLow(int left, int right, int y, int colour)
 {
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        arg0 += D_00DB2644;
-        arg1 += D_00DB2644;
-        arg2 += D_00DB2648;
-        func_006716A4(arg0, arg2, arg1 - arg0, 1, arg3, 0, 0, D_00DB25E4);
-    }
-}
-
-/* @draft 0x006E3F8A ff7 func_006E3F8A */
-void func_006E3F8A(S_006E3F8A_8 *arg0, int arg1, int arg2)
-{
-    if (!func_006C3DB2()) {
-    } else {
-        func_006716A4(arg0->f00 + D_00DB2644, arg0->f02 + D_00DB2648, arg0->f04, arg0->f06, arg1, 0, arg2, D_00DB25E4);
+        left += menuOriginX;
+        right += menuOriginX;
+        y += menuOriginY;
+        AddPlainRect(left, y, right - left, 1, colour, 0, 0, (DrawingList *)plainBoxes);
     }
 }
 
-/* @draft 0x006E3FDD ff7 func_006E3FDD */
-void func_006E3FDD(P_00DC5CF8 *arg0, float arg1)
+/* WHAT IT DOES: Fills a rectangle with one colour on the 320 by 240 screen.
+ * HOW: Moves it by the origin of the menu picture and adds it to plainBoxes, unless the menu
+ *      may not draw. Nothing in the program calls it; the 320 by 240 screens use FillMenuRect.
+ * Entry: the rectangle, colour, depth.
+ * Exit: nothing. */
+/* @implements 0x006E3F8A ff7 FillMenuRectLow */
+void FillMenuRectLow(PsxShortVector *rect, int colour, int depth)
 {
-    int local_148m;
-    int local_144m;
-    int local_140m;
-    int local_13Cp;
-    int local_138m;
-    int local_134n;
-    int local_130n;
-    int local_12C;
-    int local_128n;
-    int local_124n;
-    int local_120;
-    int local_11Co;
-    int local_118k;
-    int local_114;
-    int local_110l;
-    int local_10Cp;
-    int local_108m;
-    int local_104m;
-    int local_100m;
-    int local_FCc;
-    int local_F8m;
-    int local_F4m;
-    int local_F0m;
-    int local_ECp;
-    int local_E8m;
-    int local_E4n;
-    int local_E0n;
-    int local_DCa;
-    int local_D8n;
-    int local_D4n;
-    int local_D0l;
-    int local_CC;
-    S_006E3FDD_mC8 *local_C8k;
-    S_006E3FDD_mC4 *local_C4l;
-    S_006E3FDD_mC0 *local_C0l;
-    S_006E3FDD_mBC *local_BCp;
-    S_006E3FDD_mB8 *local_B8;
-    S_006E3FDD_mB4 *local_B4m;
-    S_006E3FDD_mB0 *local_B0m;
-    S_006E3FDD_mAC *local_ACp;
-    S_006E3FDD_mA8 *local_A8m;
-    S_006E3FDD_mA4 *local_A4j;
-    S_006E3FDD_mA0 *local_A0j;
-    S_006E3FDD_m9C *local_9Cc;
-    S_006E3FDD_m98 *local_98p;
-    S_006E3FDD_m94 *local_94p;
-    S_006E3FDD_m90 *local_90a;
-    S_006E3FDD_m8C *local_8C;
-    S_006E3FDD_m88 *local_88a;
-    S_006E3FDD_m84 *local_84a;
-    S_006E3FDD_m80 *local_80b;
-    S_006E3FDD_m7C *local_7Cb;
-    S_006E3FDD_m78 *local_78;
-    S_006E3FDD_m74 *local_74o;
-    S_006E3FDD_m70 *local_70o;
-    S_006E3FDD_m6C *local_6Cb;
-    S_006E3FDD_m68 *local_68p;
-    S_006E3FDD_m64 *local_64p;
-    S_006E3FDD_m60 *local_60p;
-    S_006E3FDD_m5C *local_5Cc;
-    S_006E3FDD_m58 *local_58p;
-    S_006E3FDD_m54 *local_54m;
-    S_006E3FDD_m50 *local_50m;
-    S_006E3FDD_m4C *local_4Cp;
-    S_006E3FDD_m48 *local_48m;
-    S_006E3FDD_m44 *local_44m;
-    S_006E3FDD_m40 *local_40o;
-    S_006E3FDD_m3C *local_3Cb;
-    S_006E3FDD_m38 *local_38n;
-    S_006E3FDD_m34 *local_34o;
-    S_006E3FDD_m30 *local_30o;
-    S_006E3FDD_m2C *local_2Co;
-    float local_28l;
-    float local_24l;
-    float local_20;
-    float local_1Co;
-    int local_18m;
-    int local_14m;
-    int local_10m;
-    int local_Cl;
-    int local_8i;
-    int local_4i;
-
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        local_4i = arg0->f00 + D_00DB2644;
-        local_8i = arg0->f02 + D_00DB2648;
-        if (arg0->f04 > 8 && func_0066DC3B(2, D_00DB25C0)) {
-            local_1Co = 0.0f;
-            local_20 = 0.875f;
-            local_24l = 0.03125f;
-            local_28l = 0.015625f;
-            local_2Co = (S_006E3FDD_m2C *)D_00DB25C0->f70;
-            local_2Co->f00 = (float)local_4i + 4.0f;
-            local_2Co->f04 = (float)local_8i;
-            local_2Co->f08 = *(int *)&arg1;
-            local_2Co->f0C = 0x3f800000;
-            local_2Co->f10 = -0x7f000001;
-            local_2Co->f14 = -0x1000000;
-            local_2Co->f18 = *(int *)&local_1Co;
-            local_2Co->f1C = *(int *)&local_20;
-            local_30o = (S_006E3FDD_m30 *)((int)D_00DB25C0->f70 + 32);
-            local_30o->f00 = (float)local_4i + 4.0f;
-            local_30o->f04 = (float)local_8i + 4.0f;
-            local_30o->f08 = *(int *)&arg1;
-            local_30o->f0C = 0x3f800000;
-            local_30o->f10 = -0x7f000001;
-            local_30o->f14 = -0x1000000;
-            local_30o->f18 = *(int *)&local_1Co;
-            local_30o->f1C = local_20 + local_28l;
-            local_34o = (S_006E3FDD_m34 *)((int)D_00DB25C0->f70 + 64);
-            local_34o->f00 = (float)local_4i + 4.0f + (float)(local_CC = arg0->f04) - 8.0f;
-            local_34o->f04 = (float)local_8i;
-            local_34o->f08 = *(int *)&arg1;
-            local_34o->f0C = 0x3f800000;
-            local_34o->f10 = -0x7f000001;
-            local_34o->f14 = -0x1000000;
-            local_34o->f18 = local_1Co + local_24l;
-            local_34o->f1C = *(int *)&local_20;
-            local_38n = (S_006E3FDD_m38 *)((int)D_00DB25C0->f70 + 96);
-            local_38n->f00 = (float)local_4i + 4.0f + (float)(local_D0l = arg0->f04) - 8.0f;
-            local_38n->f04 = (float)local_8i + 4.0f;
-            local_38n->f08 = *(int *)&arg1;
-            local_38n->f0C = 0x3f800000;
-            local_38n->f10 = -0x7f000001;
-            local_38n->f14 = -0x1000000;
-            local_38n->f18 = local_1Co + local_24l;
-            local_38n->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_1Co = 0.0625f;
-            local_20 = 0.921875f;
-            local_24l = 0.03125f;
-            local_28l = 0.015625f;
-            local_3Cb = (S_006E3FDD_m3C *)D_00DB25C0->f70;
-            local_3Cb->f00 = (float)local_4i + 4.0f;
-            local_3Cb->f04 = (float)local_8i + (float)(local_D4n = arg0->f06) - 4.0f;
-            local_3Cb->f08 = *(int *)&arg1;
-            local_3Cb->f0C = 0x3f800000;
-            local_3Cb->f10 = -0x7f000001;
-            local_3Cb->f14 = -0x1000000;
-            local_3Cb->f18 = *(int *)&local_1Co;
-            local_3Cb->f1C = *(int *)&local_20;
-            local_40o = (S_006E3FDD_m40 *)((int)D_00DB25C0->f70 + 32);
-            local_40o->f00 = (float)local_4i + 4.0f;
-            local_40o->f04 = (float)local_8i + (float)(local_D8n = arg0->f06) - 4.0f + 4.0f;
-            local_40o->f08 = *(int *)&arg1;
-            local_40o->f0C = 0x3f800000;
-            local_40o->f10 = -0x7f000001;
-            local_40o->f14 = -0x1000000;
-            local_40o->f18 = *(int *)&local_1Co;
-            local_40o->f1C = local_20 + local_28l;
-            local_44m = (S_006E3FDD_m44 *)((int)D_00DB25C0->f70 + 64);
-            local_44m->f00 = (float)local_4i + 4.0f + (float)(local_DCa = arg0->f04) - 8.0f;
-            local_44m->f04 = (float)local_8i + (float)(local_E0n = arg0->f06) - 4.0f;
-            local_44m->f08 = *(int *)&arg1;
-            local_44m->f0C = 0x3f800000;
-            local_44m->f10 = -0x7f000001;
-            local_44m->f14 = -0x1000000;
-            local_44m->f18 = local_1Co + local_24l;
-            local_44m->f1C = *(int *)&local_20;
-            local_48m = (S_006E3FDD_m48 *)((int)D_00DB25C0->f70 + 96);
-            local_48m->f00 = (float)local_4i + 4.0f + (float)(local_E4n = arg0->f04) - 8.0f;
-            local_48m->f04 = (float)local_8i + (float)(local_E8m = arg0->f06) - 4.0f + 4.0f;
-            local_48m->f08 = *(int *)&arg1;
-            local_48m->f0C = 0x3f800000;
-            local_48m->f10 = -0x7f000001;
-            local_48m->f14 = -0x1000000;
-            local_48m->f18 = local_1Co + local_24l;
-            local_48m->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        AddPlainRect(rect->x + menuOriginX, rect->y + menuOriginY, rect->z, rect->height, colour, 0, depth, (DrawingList *)plainBoxes);
+    }
+}
+
+/* WHAT IT DOES: Draws a window with its frame and shaded background on the 320 by 240 screen.
+ * HOW: The frame is eight pieces of the window picture, 4 pixels thick: upper and lower edge
+ *      when the window is wider than 8, right and left edge when it is higher than 8, then the
+ *      four corners. Edges are stretched. The ground starts 3 pixels inside, lies 0.01 deeper
+ *      and has a window colour at each corner. It goes to blendedShapes while windowSeeThrough
+ *      is set, else to opaqueShapes. All is moved by the origin of the menu picture. Does
+ *      nothing while the menu may not draw.
+ * Entry: the rectangle, depth.
+ * Exit: nothing. */
+/* @implements 0x006E3FDD ff7 DrawMenuWindowLow */
+void DrawMenuWindowLow(MenuRects *rect, float depth)
+{
+    int thisLowerRightPieceHeightOf3;
+    int lowerRightPieceWidthOf3Held;
+    int ownLowerRightPieceHeight2;
+    int lowerRightPieceUpperRightWidthUsed;
+    int lowerRightPieceHeightOf1Here;
+    int curLowerRightPieceWidthOf1;
+    int lowerRightPieceHeightOf0;
+    int ownLowerRightPieceWidthOf0;
+    int lowerLeftPieceLowerRightHeight;
+    int lower_left_piece_height_of2;
+    int lowerLeftPieceLowerLeftHeight;
+    int lowerLeftPieceHeight0;
+    int upperRightPieceWidth3;
+    int upperRightPieceWidth2Word;
+    int myUpperRightPieceWidth1;
+    int upperRightPieceWidthOf0;
+    int thisLeftEdgeHeight3;
+    int curLeftEdgeHeight1;
+    int rightEdgeHeightOf3;
+    int right_edge_lower_right_width;
+    int rightEdgeWidth2;
+    int rightEdgeHeight1Value;
+    int oneRightEdgeWidth1;
+    int rightEdgeWidthOf0;
+    int bottomEdgeHeightOf3;
+    int theBottomEdgeWidth3;
+    int bottomEdgeHeight2;
+    int ownBottomEdgeWidth2;
+    int bottomEdgeHeight1Used;
+    int bottomEdgeHeightOf0;
+    int topEdgeWidth3Held;
+    int topEdgeWidth2;
+    ScreenVertex *solidGroundLowerRight;
+    ScreenVertex *ownSolidGroundCorner2;
+    ScreenVertex *oneSolidGroundLowerLeft;
+    ScreenVertex *solidGroundUpperLeftHere;
+    ScreenVertex *myClearGroundLowerRight;
+    ScreenVertex *myClearGroundCorner2;
+    ScreenVertex *clearGroundLowerLeftHeld;
+    ScreenVertex *clearGroundUpperLeftUsed;
+    ScreenVertex *lowerRightPieceLowerRight;
+    ScreenVertex *lowerRightPieceCorner2Used;
+    ScreenVertex *lowerRightPieceLowerLeft;
+    ScreenVertex *lowerRightPieceUpperLeftHere;
+    ScreenVertex *oneLowerLeftPieceLowerRight;
+    ScreenVertex *lowerLeftPieceUpperRightHeld;
+    ScreenVertex *theLowerLeftPieceLowerLeft;
+    ScreenVertex *lowerLeftPieceUpperLeft;
+    ScreenVertex *upperRightPieceLowerRight;
+    ScreenVertex *upperRightPieceCorner2;
+    ScreenVertex *upperRightPieceCorner1;
+    ScreenVertex *theUpperRightPieceUpperLeft;
+    ScreenVertex *upperLeftPieceLowerRightUsed;
+    ScreenVertex *upperLeftPieceVertex2;
+    ScreenVertex *upperLeftPieceLowerLeftHeld;
+    ScreenVertex *upperLeftPieceVertex0;
+    ScreenVertex *leftEdgeLowerRight;
+    ScreenVertex *leftEdgeCorner2;
+    ScreenVertex *leftEdgeLowerLeft;
+    ScreenVertex *theLeftEdgeUpperLeft;
+    ScreenVertex *rightEdgeVertex3;
+    ScreenVertex *rightEdgeUpperRight;
+    ScreenVertex *rightEdgeVertex1;
+    ScreenVertex *rightEdgeCorner0;
+    ScreenVertex *bottomEdgeLowerRight;
+    ScreenVertex *bottomEdgeUpperRightPointer;
+    ScreenVertex *thisBottomEdgeLowerLeft;
+    ScreenVertex *thisBottomEdgeUpperLeft;
+    ScreenVertex *topEdgeLowerRight;
+    ScreenVertex *topEdgeUpperRight;
+    ScreenVertex *thisTopEdgeLowerLeft;
+    ScreenVertex *theTopEdgeCorner0;
+    float partHeightValue;
+    float partWidth;
+    float textureYHeld;
+    float textureXKept;
+    int innerY;
+    int groundXHere;
+    int theGroundHeight;
+    int innerWidth;
+    int screenY;
+    int theFrameX;
+
+    if (!IsMenuDrawing()) {
+    } else {
+        theFrameX = rect->x + menuOriginX;
+        screenY = rect->y + menuOriginY;
+        if (rect->width > 8 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            textureXKept = 0.0f;
+            textureYHeld = 0.875f;
+            partWidth = 0.03125f;
+            partHeightValue = 0.015625f;
+            theTopEdgeCorner0 = windowFrameTexture->currentVertices;
+            theTopEdgeCorner0->x = (float)theFrameX + 4.0f;
+            theTopEdgeCorner0->y = (float)screenY;
+            theTopEdgeCorner0->z = *(int *)&depth;
+            theTopEdgeCorner0->rhw = 0x3f800000;
+            theTopEdgeCorner0->colour = -0x7f000001;
+            theTopEdgeCorner0->specular = -0x1000000;
+            theTopEdgeCorner0->u = *(int *)&textureXKept;
+            theTopEdgeCorner0->v = *(int *)&textureYHeld;
+            thisTopEdgeLowerLeft = windowFrameTexture->currentVertices + 1;
+            thisTopEdgeLowerLeft->x = (float)theFrameX + 4.0f;
+            thisTopEdgeLowerLeft->y = (float)screenY + 4.0f;
+            thisTopEdgeLowerLeft->z = *(int *)&depth;
+            thisTopEdgeLowerLeft->rhw = 0x3f800000;
+            thisTopEdgeLowerLeft->colour = -0x7f000001;
+            thisTopEdgeLowerLeft->specular = -0x1000000;
+            thisTopEdgeLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&thisTopEdgeLowerLeft->v = textureYHeld + partHeightValue;
+            topEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            topEdgeUpperRight->x = (float)theFrameX + 4.0f + (float)(topEdgeWidth2 = rect->width) - 8.0f;
+            topEdgeUpperRight->y = (float)screenY;
+            topEdgeUpperRight->z = *(int *)&depth;
+            topEdgeUpperRight->rhw = 0x3f800000;
+            topEdgeUpperRight->colour = -0x7f000001;
+            topEdgeUpperRight->specular = -0x1000000;
+            *(float *)&topEdgeUpperRight->u = textureXKept + partWidth;
+            topEdgeUpperRight->v = *(int *)&textureYHeld;
+            topEdgeLowerRight = windowFrameTexture->currentVertices + 3;
+            topEdgeLowerRight->x = (float)theFrameX + 4.0f + (float)(topEdgeWidth3Held = rect->width) - 8.0f;
+            topEdgeLowerRight->y = (float)screenY + 4.0f;
+            topEdgeLowerRight->z = *(int *)&depth;
+            topEdgeLowerRight->rhw = 0x3f800000;
+            topEdgeLowerRight->colour = -0x7f000001;
+            topEdgeLowerRight->specular = -0x1000000;
+            *(float *)&topEdgeLowerRight->u = textureXKept + partWidth;
+            *(float *)&topEdgeLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.0625f;
+            textureYHeld = 0.921875f;
+            partWidth = 0.03125f;
+            partHeightValue = 0.015625f;
+            thisBottomEdgeUpperLeft = windowFrameTexture->currentVertices;
+            thisBottomEdgeUpperLeft->x = (float)theFrameX + 4.0f;
+            thisBottomEdgeUpperLeft->y = (float)screenY + (float)(bottomEdgeHeightOf0 = rect->height) - 4.0f;
+            thisBottomEdgeUpperLeft->z = *(int *)&depth;
+            thisBottomEdgeUpperLeft->rhw = 0x3f800000;
+            thisBottomEdgeUpperLeft->colour = -0x7f000001;
+            thisBottomEdgeUpperLeft->specular = -0x1000000;
+            thisBottomEdgeUpperLeft->u = *(int *)&textureXKept;
+            thisBottomEdgeUpperLeft->v = *(int *)&textureYHeld;
+            thisBottomEdgeLowerLeft = windowFrameTexture->currentVertices + 1;
+            thisBottomEdgeLowerLeft->x = (float)theFrameX + 4.0f;
+            thisBottomEdgeLowerLeft->y = (float)screenY + (float)(bottomEdgeHeight1Used = rect->height) - 4.0f + 4.0f;
+            thisBottomEdgeLowerLeft->z = *(int *)&depth;
+            thisBottomEdgeLowerLeft->rhw = 0x3f800000;
+            thisBottomEdgeLowerLeft->colour = -0x7f000001;
+            thisBottomEdgeLowerLeft->specular = -0x1000000;
+            thisBottomEdgeLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&thisBottomEdgeLowerLeft->v = textureYHeld + partHeightValue;
+            bottomEdgeUpperRightPointer = windowFrameTexture->currentVertices + 2;
+            bottomEdgeUpperRightPointer->x = (float)theFrameX + 4.0f + (float)(ownBottomEdgeWidth2 = rect->width) - 8.0f;
+            bottomEdgeUpperRightPointer->y = (float)screenY + (float)(bottomEdgeHeight2 = rect->height) - 4.0f;
+            bottomEdgeUpperRightPointer->z = *(int *)&depth;
+            bottomEdgeUpperRightPointer->rhw = 0x3f800000;
+            bottomEdgeUpperRightPointer->colour = -0x7f000001;
+            bottomEdgeUpperRightPointer->specular = -0x1000000;
+            *(float *)&bottomEdgeUpperRightPointer->u = textureXKept + partWidth;
+            bottomEdgeUpperRightPointer->v = *(int *)&textureYHeld;
+            bottomEdgeLowerRight = windowFrameTexture->currentVertices + 3;
+            bottomEdgeLowerRight->x = (float)theFrameX + 4.0f + (float)(theBottomEdgeWidth3 = rect->width) - 8.0f;
+            bottomEdgeLowerRight->y = (float)screenY + (float)(bottomEdgeHeightOf3 = rect->height) - 4.0f + 4.0f;
+            bottomEdgeLowerRight->z = *(int *)&depth;
+            bottomEdgeLowerRight->rhw = 0x3f800000;
+            bottomEdgeLowerRight->colour = -0x7f000001;
+            bottomEdgeLowerRight->specular = -0x1000000;
+            *(float *)&bottomEdgeLowerRight->u = textureXKept + partWidth;
+            *(float *)&bottomEdgeLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f06 > 8 && func_0066DC3B(2, D_00DB25C0)) {
-            local_1Co = 0.109375f;
-            local_20 = 0.9375f;
-            local_24l = 0.015625f;
-            local_28l = 0.03125f;
-            local_4Cp = (S_006E3FDD_m4C *)D_00DB25C0->f70;
-            local_4Cp->f00 = (float)local_4i + (float)(local_ECp = arg0->f04) - 4.0f;
-            local_4Cp->f04 = (float)local_8i + 4.0f;
-            local_4Cp->f08 = *(int *)&arg1;
-            local_4Cp->f0C = 0x3f800000;
-            local_4Cp->f10 = -0x7f000001;
-            local_4Cp->f14 = -0x1000000;
-            local_4Cp->f18 = *(int *)&local_1Co;
-            local_4Cp->f1C = *(int *)&local_20;
-            local_50m = (S_006E3FDD_m50 *)((int)D_00DB25C0->f70 + 32);
-            local_50m->f00 = (float)local_4i + (float)(local_F0m = arg0->f04) - 4.0f;
-            local_50m->f04 = (float)local_8i + 4.0f + (float)(local_F4m = arg0->f06) - 8.0f;
-            local_50m->f08 = *(int *)&arg1;
-            local_50m->f0C = 0x3f800000;
-            local_50m->f10 = -0x7f000001;
-            local_50m->f14 = -0x1000000;
-            local_50m->f18 = *(int *)&local_1Co;
-            local_50m->f1C = local_20 + local_28l;
-            local_54m = (S_006E3FDD_m54 *)((int)D_00DB25C0->f70 + 64);
-            local_54m->f00 = (float)local_4i + (float)(local_F8m = arg0->f04) - 4.0f + 4.0f;
-            local_54m->f04 = (float)local_8i + 4.0f;
-            local_54m->f08 = *(int *)&arg1;
-            local_54m->f0C = 0x3f800000;
-            local_54m->f10 = -0x7f000001;
-            local_54m->f14 = -0x1000000;
-            local_54m->f18 = local_1Co + local_24l;
-            local_54m->f1C = *(int *)&local_20;
-            local_58p = (S_006E3FDD_m58 *)((int)D_00DB25C0->f70 + 96);
-            local_58p->f00 = (float)local_4i + (float)(local_FCc = arg0->f04) - 4.0f + 4.0f;
-            local_58p->f04 = (float)local_8i + 4.0f + (float)(local_100m = arg0->f06) - 8.0f;
-            local_58p->f08 = *(int *)&arg1;
-            local_58p->f0C = 0x3f800000;
-            local_58p->f10 = -0x7f000001;
-            local_58p->f14 = -0x1000000;
-            local_58p->f18 = local_1Co + local_24l;
-            local_58p->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_1Co = 0.0f;
-            local_20 = 0.921875f;
-            local_24l = 0.015625f;
-            local_28l = 0.03125f;
-            local_5Cc = (S_006E3FDD_m5C *)D_00DB25C0->f70;
-            local_5Cc->f00 = (float)local_4i;
-            local_5Cc->f04 = (float)local_8i + 4.0f;
-            local_5Cc->f08 = *(int *)&arg1;
-            local_5Cc->f0C = 0x3f800000;
-            local_5Cc->f10 = -0x7f000001;
-            local_5Cc->f14 = -0x1000000;
-            local_5Cc->f18 = *(int *)&local_1Co;
-            local_5Cc->f1C = *(int *)&local_20;
-            local_60p = (S_006E3FDD_m60 *)((int)D_00DB25C0->f70 + 32);
-            local_60p->f00 = (float)local_4i;
-            local_60p->f04 = (float)local_8i + 4.0f + (float)(local_104m = arg0->f06) - 8.0f;
-            local_60p->f08 = *(int *)&arg1;
-            local_60p->f0C = 0x3f800000;
-            local_60p->f10 = -0x7f000001;
-            local_60p->f14 = -0x1000000;
-            local_60p->f18 = *(int *)&local_1Co;
-            local_60p->f1C = local_20 + local_28l;
-            local_64p = (S_006E3FDD_m64 *)((int)D_00DB25C0->f70 + 64);
-            local_64p->f00 = (float)local_4i + 4.0f;
-            local_64p->f04 = (float)local_8i + 4.0f;
-            local_64p->f08 = *(int *)&arg1;
-            local_64p->f0C = 0x3f800000;
-            local_64p->f10 = -0x7f000001;
-            local_64p->f14 = -0x1000000;
-            local_64p->f18 = local_1Co + local_24l;
-            local_64p->f1C = *(int *)&local_20;
-            local_68p = (S_006E3FDD_m68 *)((int)D_00DB25C0->f70 + 96);
-            local_68p->f00 = (float)local_4i + 4.0f;
-            local_68p->f04 = (float)local_8i + 4.0f + (float)(local_108m = arg0->f06) - 8.0f;
-            local_68p->f08 = *(int *)&arg1;
-            local_68p->f0C = 0x3f800000;
-            local_68p->f10 = -0x7f000001;
-            local_68p->f14 = -0x1000000;
-            local_68p->f18 = local_1Co + local_24l;
-            local_68p->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (rect->height > 8 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            textureXKept = 0.109375f;
+            textureYHeld = 0.9375f;
+            partWidth = 0.015625f;
+            partHeightValue = 0.03125f;
+            rightEdgeCorner0 = windowFrameTexture->currentVertices;
+            rightEdgeCorner0->x = (float)theFrameX + (float)(rightEdgeWidthOf0 = rect->width) - 4.0f;
+            rightEdgeCorner0->y = (float)screenY + 4.0f;
+            rightEdgeCorner0->z = *(int *)&depth;
+            rightEdgeCorner0->rhw = 0x3f800000;
+            rightEdgeCorner0->colour = -0x7f000001;
+            rightEdgeCorner0->specular = -0x1000000;
+            rightEdgeCorner0->u = *(int *)&textureXKept;
+            rightEdgeCorner0->v = *(int *)&textureYHeld;
+            rightEdgeVertex1 = windowFrameTexture->currentVertices + 1;
+            rightEdgeVertex1->x = (float)theFrameX + (float)(oneRightEdgeWidth1 = rect->width) - 4.0f;
+            rightEdgeVertex1->y = (float)screenY + 4.0f + (float)(rightEdgeHeight1Value = rect->height) - 8.0f;
+            rightEdgeVertex1->z = *(int *)&depth;
+            rightEdgeVertex1->rhw = 0x3f800000;
+            rightEdgeVertex1->colour = -0x7f000001;
+            rightEdgeVertex1->specular = -0x1000000;
+            rightEdgeVertex1->u = *(int *)&textureXKept;
+            *(float *)&rightEdgeVertex1->v = textureYHeld + partHeightValue;
+            rightEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            rightEdgeUpperRight->x = (float)theFrameX + (float)(rightEdgeWidth2 = rect->width) - 4.0f + 4.0f;
+            rightEdgeUpperRight->y = (float)screenY + 4.0f;
+            rightEdgeUpperRight->z = *(int *)&depth;
+            rightEdgeUpperRight->rhw = 0x3f800000;
+            rightEdgeUpperRight->colour = -0x7f000001;
+            rightEdgeUpperRight->specular = -0x1000000;
+            *(float *)&rightEdgeUpperRight->u = textureXKept + partWidth;
+            rightEdgeUpperRight->v = *(int *)&textureYHeld;
+            rightEdgeVertex3 = windowFrameTexture->currentVertices + 3;
+            rightEdgeVertex3->x = (float)theFrameX + (float)(right_edge_lower_right_width = rect->width) - 4.0f + 4.0f;
+            rightEdgeVertex3->y = (float)screenY + 4.0f + (float)(rightEdgeHeightOf3 = rect->height) - 8.0f;
+            rightEdgeVertex3->z = *(int *)&depth;
+            rightEdgeVertex3->rhw = 0x3f800000;
+            rightEdgeVertex3->colour = -0x7f000001;
+            rightEdgeVertex3->specular = -0x1000000;
+            *(float *)&rightEdgeVertex3->u = textureXKept + partWidth;
+            *(float *)&rightEdgeVertex3->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.0f;
+            textureYHeld = 0.921875f;
+            partWidth = 0.015625f;
+            partHeightValue = 0.03125f;
+            theLeftEdgeUpperLeft = windowFrameTexture->currentVertices;
+            theLeftEdgeUpperLeft->x = (float)theFrameX;
+            theLeftEdgeUpperLeft->y = (float)screenY + 4.0f;
+            theLeftEdgeUpperLeft->z = *(int *)&depth;
+            theLeftEdgeUpperLeft->rhw = 0x3f800000;
+            theLeftEdgeUpperLeft->colour = -0x7f000001;
+            theLeftEdgeUpperLeft->specular = -0x1000000;
+            theLeftEdgeUpperLeft->u = *(int *)&textureXKept;
+            theLeftEdgeUpperLeft->v = *(int *)&textureYHeld;
+            leftEdgeLowerLeft = windowFrameTexture->currentVertices + 1;
+            leftEdgeLowerLeft->x = (float)theFrameX;
+            leftEdgeLowerLeft->y = (float)screenY + 4.0f + (float)(curLeftEdgeHeight1 = rect->height) - 8.0f;
+            leftEdgeLowerLeft->z = *(int *)&depth;
+            leftEdgeLowerLeft->rhw = 0x3f800000;
+            leftEdgeLowerLeft->colour = -0x7f000001;
+            leftEdgeLowerLeft->specular = -0x1000000;
+            leftEdgeLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&leftEdgeLowerLeft->v = textureYHeld + partHeightValue;
+            leftEdgeCorner2 = windowFrameTexture->currentVertices + 2;
+            leftEdgeCorner2->x = (float)theFrameX + 4.0f;
+            leftEdgeCorner2->y = (float)screenY + 4.0f;
+            leftEdgeCorner2->z = *(int *)&depth;
+            leftEdgeCorner2->rhw = 0x3f800000;
+            leftEdgeCorner2->colour = -0x7f000001;
+            leftEdgeCorner2->specular = -0x1000000;
+            *(float *)&leftEdgeCorner2->u = textureXKept + partWidth;
+            leftEdgeCorner2->v = *(int *)&textureYHeld;
+            leftEdgeLowerRight = windowFrameTexture->currentVertices + 3;
+            leftEdgeLowerRight->x = (float)theFrameX + 4.0f;
+            leftEdgeLowerRight->y = (float)screenY + 4.0f + (float)(thisLeftEdgeHeight3 = rect->height) - 8.0f;
+            leftEdgeLowerRight->z = *(int *)&depth;
+            leftEdgeLowerRight->rhw = 0x3f800000;
+            leftEdgeLowerRight->colour = -0x7f000001;
+            leftEdgeLowerRight->specular = -0x1000000;
+            *(float *)&leftEdgeLowerRight->u = textureXKept + partWidth;
+            *(float *)&leftEdgeLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (func_0066DC3B(4, D_00DB25C0)) {
-            local_28l = 0.015625f;
-            local_24l = local_28l;
-            local_1Co = 0.0f;
-            local_20 = 0.90625f;
-            local_6Cb = (S_006E3FDD_m6C *)D_00DB25C0->f70;
-            local_6Cb->f00 = (float)local_4i;
-            local_6Cb->f04 = (float)local_8i;
-            local_6Cb->f08 = *(int *)&arg1;
-            local_6Cb->f0C = 0x3f800000;
-            local_6Cb->f10 = -0x7f000001;
-            local_6Cb->f14 = -0x1000000;
-            local_6Cb->f18 = *(int *)&local_1Co;
-            local_6Cb->f1C = *(int *)&local_20;
-            local_70o = (S_006E3FDD_m70 *)((int)D_00DB25C0->f70 + 32);
-            local_70o->f00 = (float)local_4i;
-            local_70o->f04 = (float)local_8i + 4.0f;
-            local_70o->f08 = *(int *)&arg1;
-            local_70o->f0C = 0x3f800000;
-            local_70o->f10 = -0x7f000001;
-            local_70o->f14 = -0x1000000;
-            local_70o->f18 = *(int *)&local_1Co;
-            local_70o->f1C = local_20 + local_28l;
-            local_74o = (S_006E3FDD_m74 *)((int)D_00DB25C0->f70 + 64);
-            local_74o->f00 = (float)local_4i + 4.0f;
-            local_74o->f04 = (float)local_8i;
-            local_74o->f08 = *(int *)&arg1;
-            local_74o->f0C = 0x3f800000;
-            local_74o->f10 = -0x7f000001;
-            local_74o->f14 = -0x1000000;
-            local_74o->f18 = local_1Co + local_24l;
-            local_74o->f1C = *(int *)&local_20;
-            local_78 = (S_006E3FDD_m78 *)((int)D_00DB25C0->f70 + 96);
-            local_78->f00 = (float)local_4i + 4.0f;
-            local_78->f04 = (float)local_8i + 4.0f;
-            local_78->f08 = *(int *)&arg1;
-            local_78->f0C = 0x3f800000;
-            local_78->f10 = -0x7f000001;
-            local_78->f14 = -0x1000000;
-            local_78->f18 = local_1Co + local_24l;
-            local_78->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_1Co = 0.046875f;
-            local_7Cb = (S_006E3FDD_m7C *)D_00DB25C0->f70;
-            local_7Cb->f00 = (float)local_4i + (float)(local_10Cp = arg0->f04) - 4.0f;
-            local_7Cb->f04 = (float)local_8i;
-            local_7Cb->f08 = *(int *)&arg1;
-            local_7Cb->f0C = 0x3f800000;
-            local_7Cb->f10 = -0x7f000001;
-            local_7Cb->f14 = -0x1000000;
-            local_7Cb->f18 = *(int *)&local_1Co;
-            local_7Cb->f1C = *(int *)&local_20;
-            local_80b = (S_006E3FDD_m80 *)((int)D_00DB25C0->f70 + 32);
-            local_80b->f00 = (float)local_4i + (float)(local_110l = arg0->f04) - 4.0f;
-            local_80b->f04 = (float)local_8i + 4.0f;
-            local_80b->f08 = *(int *)&arg1;
-            local_80b->f0C = 0x3f800000;
-            local_80b->f10 = -0x7f000001;
-            local_80b->f14 = -0x1000000;
-            local_80b->f18 = *(int *)&local_1Co;
-            local_80b->f1C = local_20 + local_28l;
-            local_84a = (S_006E3FDD_m84 *)((int)D_00DB25C0->f70 + 64);
-            local_84a->f00 = (float)local_4i + (float)(local_114 = arg0->f04) - 4.0f + 4.0f;
-            local_84a->f04 = (float)local_8i;
-            local_84a->f08 = *(int *)&arg1;
-            local_84a->f0C = 0x3f800000;
-            local_84a->f10 = -0x7f000001;
-            local_84a->f14 = -0x1000000;
-            local_84a->f18 = local_1Co + local_24l;
-            local_84a->f1C = *(int *)&local_20;
-            local_88a = (S_006E3FDD_m88 *)((int)D_00DB25C0->f70 + 96);
-            local_88a->f00 = (float)local_4i + (float)(local_118k = arg0->f04) - 4.0f + 4.0f;
-            local_88a->f04 = (float)local_8i + 4.0f;
-            local_88a->f08 = *(int *)&arg1;
-            local_88a->f0C = 0x3f800000;
-            local_88a->f10 = -0x7f000001;
-            local_88a->f14 = -0x1000000;
-            local_88a->f18 = local_1Co + local_24l;
-            local_88a->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_1Co = 0.0625f;
-            local_20 = 0.890625f;
-            local_8C = (S_006E3FDD_m8C *)D_00DB25C0->f70;
-            local_8C->f00 = (float)local_4i;
-            local_8C->f04 = (float)local_8i + (float)(local_11Co = arg0->f06) - 4.0f;
-            local_8C->f08 = *(int *)&arg1;
-            local_8C->f0C = 0x3f800000;
-            local_8C->f10 = -0x7f000001;
-            local_8C->f14 = -0x1000000;
-            local_8C->f18 = *(int *)&local_1Co;
-            local_8C->f1C = *(int *)&local_20;
-            local_90a = (S_006E3FDD_m90 *)((int)D_00DB25C0->f70 + 32);
-            local_90a->f00 = (float)local_4i;
-            local_90a->f04 = (float)local_8i + (float)(local_120 = arg0->f06) - 4.0f + 4.0f;
-            local_90a->f08 = *(int *)&arg1;
-            local_90a->f0C = 0x3f800000;
-            local_90a->f10 = -0x7f000001;
-            local_90a->f14 = -0x1000000;
-            local_90a->f18 = *(int *)&local_1Co;
-            local_90a->f1C = local_20 + local_28l;
-            local_94p = (S_006E3FDD_m94 *)((int)D_00DB25C0->f70 + 64);
-            local_94p->f00 = (float)local_4i + 4.0f;
-            local_94p->f04 = (float)local_8i + (float)(local_124n = arg0->f06) - 4.0f;
-            local_94p->f08 = *(int *)&arg1;
-            local_94p->f0C = 0x3f800000;
-            local_94p->f10 = -0x7f000001;
-            local_94p->f14 = -0x1000000;
-            local_94p->f18 = local_1Co + local_24l;
-            local_94p->f1C = *(int *)&local_20;
-            local_98p = (S_006E3FDD_m98 *)((int)D_00DB25C0->f70 + 96);
-            local_98p->f00 = (float)local_4i + 4.0f;
-            local_98p->f04 = (float)local_8i + (float)(local_128n = arg0->f06) - 4.0f + 4.0f;
-            local_98p->f08 = *(int *)&arg1;
-            local_98p->f0C = 0x3f800000;
-            local_98p->f10 = -0x7f000001;
-            local_98p->f14 = -0x1000000;
-            local_98p->f18 = local_1Co + local_24l;
-            local_98p->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_1Co = 0.109375f;
-            local_9Cc = (S_006E3FDD_m9C *)D_00DB25C0->f70;
-            local_9Cc->f00 = (float)local_4i + (float)(local_12C = arg0->f04) - 4.0f;
-            local_9Cc->f04 = (float)local_8i + (float)(local_130n = arg0->f06) - 4.0f;
-            local_9Cc->f08 = *(int *)&arg1;
-            local_9Cc->f0C = 0x3f800000;
-            local_9Cc->f10 = -0x7f000001;
-            local_9Cc->f14 = -0x1000000;
-            local_9Cc->f18 = *(int *)&local_1Co;
-            local_9Cc->f1C = *(int *)&local_20;
-            local_A0j = (S_006E3FDD_mA0 *)((int)D_00DB25C0->f70 + 32);
-            local_A0j->f00 = (float)local_4i + (float)(local_134n = arg0->f04) - 4.0f;
-            local_A0j->f04 = (float)local_8i + (float)(local_138m = arg0->f06) - 4.0f + 4.0f;
-            local_A0j->f08 = *(int *)&arg1;
-            local_A0j->f0C = 0x3f800000;
-            local_A0j->f10 = -0x7f000001;
-            local_A0j->f14 = -0x1000000;
-            local_A0j->f18 = *(int *)&local_1Co;
-            local_A0j->f1C = local_20 + local_28l;
-            local_A4j = (S_006E3FDD_mA4 *)((int)D_00DB25C0->f70 + 64);
-            local_A4j->f00 = (float)local_4i + (float)(local_13Cp = arg0->f04) - 4.0f + 4.0f;
-            local_A4j->f04 = (float)local_8i + (float)(local_140m = arg0->f06) - 4.0f;
-            local_A4j->f08 = *(int *)&arg1;
-            local_A4j->f0C = 0x3f800000;
-            local_A4j->f10 = -0x7f000001;
-            local_A4j->f14 = -0x1000000;
-            local_A4j->f18 = local_1Co + local_24l;
-            local_A4j->f1C = *(int *)&local_20;
-            local_A8m = (S_006E3FDD_mA8 *)((int)D_00DB25C0->f70 + 96);
-            local_A8m->f00 = (float)local_4i + (float)(local_144m = arg0->f04) - 4.0f + 4.0f;
-            local_A8m->f04 = (float)local_8i + (float)(local_148m = arg0->f06) - 4.0f + 4.0f;
-            local_A8m->f08 = *(int *)&arg1;
-            local_A8m->f0C = 0x3f800000;
-            local_A8m->f10 = -0x7f000001;
-            local_A8m->f14 = -0x1000000;
-            local_A8m->f18 = local_1Co + local_24l;
-            local_A8m->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (ReserveSpritePrimitives(4, windowFrameTexture)) {
+            partHeightValue = 0.015625f;
+            partWidth = partHeightValue;
+            textureXKept = 0.0f;
+            textureYHeld = 0.90625f;
+            upperLeftPieceVertex0 = windowFrameTexture->currentVertices;
+            upperLeftPieceVertex0->x = (float)theFrameX;
+            upperLeftPieceVertex0->y = (float)screenY;
+            upperLeftPieceVertex0->z = *(int *)&depth;
+            upperLeftPieceVertex0->rhw = 0x3f800000;
+            upperLeftPieceVertex0->colour = -0x7f000001;
+            upperLeftPieceVertex0->specular = -0x1000000;
+            upperLeftPieceVertex0->u = *(int *)&textureXKept;
+            upperLeftPieceVertex0->v = *(int *)&textureYHeld;
+            upperLeftPieceLowerLeftHeld = windowFrameTexture->currentVertices + 1;
+            upperLeftPieceLowerLeftHeld->x = (float)theFrameX;
+            upperLeftPieceLowerLeftHeld->y = (float)screenY + 4.0f;
+            upperLeftPieceLowerLeftHeld->z = *(int *)&depth;
+            upperLeftPieceLowerLeftHeld->rhw = 0x3f800000;
+            upperLeftPieceLowerLeftHeld->colour = -0x7f000001;
+            upperLeftPieceLowerLeftHeld->specular = -0x1000000;
+            upperLeftPieceLowerLeftHeld->u = *(int *)&textureXKept;
+            *(float *)&upperLeftPieceLowerLeftHeld->v = textureYHeld + partHeightValue;
+            upperLeftPieceVertex2 = windowFrameTexture->currentVertices + 2;
+            upperLeftPieceVertex2->x = (float)theFrameX + 4.0f;
+            upperLeftPieceVertex2->y = (float)screenY;
+            upperLeftPieceVertex2->z = *(int *)&depth;
+            upperLeftPieceVertex2->rhw = 0x3f800000;
+            upperLeftPieceVertex2->colour = -0x7f000001;
+            upperLeftPieceVertex2->specular = -0x1000000;
+            *(float *)&upperLeftPieceVertex2->u = textureXKept + partWidth;
+            upperLeftPieceVertex2->v = *(int *)&textureYHeld;
+            upperLeftPieceLowerRightUsed = windowFrameTexture->currentVertices + 3;
+            upperLeftPieceLowerRightUsed->x = (float)theFrameX + 4.0f;
+            upperLeftPieceLowerRightUsed->y = (float)screenY + 4.0f;
+            upperLeftPieceLowerRightUsed->z = *(int *)&depth;
+            upperLeftPieceLowerRightUsed->rhw = 0x3f800000;
+            upperLeftPieceLowerRightUsed->colour = -0x7f000001;
+            upperLeftPieceLowerRightUsed->specular = -0x1000000;
+            *(float *)&upperLeftPieceLowerRightUsed->u = textureXKept + partWidth;
+            *(float *)&upperLeftPieceLowerRightUsed->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.046875f;
+            theUpperRightPieceUpperLeft = windowFrameTexture->currentVertices;
+            theUpperRightPieceUpperLeft->x = (float)theFrameX + (float)(upperRightPieceWidthOf0 = rect->width) - 4.0f;
+            theUpperRightPieceUpperLeft->y = (float)screenY;
+            theUpperRightPieceUpperLeft->z = *(int *)&depth;
+            theUpperRightPieceUpperLeft->rhw = 0x3f800000;
+            theUpperRightPieceUpperLeft->colour = -0x7f000001;
+            theUpperRightPieceUpperLeft->specular = -0x1000000;
+            theUpperRightPieceUpperLeft->u = *(int *)&textureXKept;
+            theUpperRightPieceUpperLeft->v = *(int *)&textureYHeld;
+            upperRightPieceCorner1 = windowFrameTexture->currentVertices + 1;
+            upperRightPieceCorner1->x = (float)theFrameX + (float)(myUpperRightPieceWidth1 = rect->width) - 4.0f;
+            upperRightPieceCorner1->y = (float)screenY + 4.0f;
+            upperRightPieceCorner1->z = *(int *)&depth;
+            upperRightPieceCorner1->rhw = 0x3f800000;
+            upperRightPieceCorner1->colour = -0x7f000001;
+            upperRightPieceCorner1->specular = -0x1000000;
+            upperRightPieceCorner1->u = *(int *)&textureXKept;
+            *(float *)&upperRightPieceCorner1->v = textureYHeld + partHeightValue;
+            upperRightPieceCorner2 = windowFrameTexture->currentVertices + 2;
+            upperRightPieceCorner2->x = (float)theFrameX + (float)(upperRightPieceWidth2Word = rect->width) - 4.0f + 4.0f;
+            upperRightPieceCorner2->y = (float)screenY;
+            upperRightPieceCorner2->z = *(int *)&depth;
+            upperRightPieceCorner2->rhw = 0x3f800000;
+            upperRightPieceCorner2->colour = -0x7f000001;
+            upperRightPieceCorner2->specular = -0x1000000;
+            *(float *)&upperRightPieceCorner2->u = textureXKept + partWidth;
+            upperRightPieceCorner2->v = *(int *)&textureYHeld;
+            upperRightPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            upperRightPieceLowerRight->x = (float)theFrameX + (float)(upperRightPieceWidth3 = rect->width) - 4.0f + 4.0f;
+            upperRightPieceLowerRight->y = (float)screenY + 4.0f;
+            upperRightPieceLowerRight->z = *(int *)&depth;
+            upperRightPieceLowerRight->rhw = 0x3f800000;
+            upperRightPieceLowerRight->colour = -0x7f000001;
+            upperRightPieceLowerRight->specular = -0x1000000;
+            *(float *)&upperRightPieceLowerRight->u = textureXKept + partWidth;
+            *(float *)&upperRightPieceLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.0625f;
+            textureYHeld = 0.890625f;
+            lowerLeftPieceUpperLeft = windowFrameTexture->currentVertices;
+            lowerLeftPieceUpperLeft->x = (float)theFrameX;
+            lowerLeftPieceUpperLeft->y = (float)screenY + (float)(lowerLeftPieceHeight0 = rect->height) - 4.0f;
+            lowerLeftPieceUpperLeft->z = *(int *)&depth;
+            lowerLeftPieceUpperLeft->rhw = 0x3f800000;
+            lowerLeftPieceUpperLeft->colour = -0x7f000001;
+            lowerLeftPieceUpperLeft->specular = -0x1000000;
+            lowerLeftPieceUpperLeft->u = *(int *)&textureXKept;
+            lowerLeftPieceUpperLeft->v = *(int *)&textureYHeld;
+            theLowerLeftPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            theLowerLeftPieceLowerLeft->x = (float)theFrameX;
+            theLowerLeftPieceLowerLeft->y = (float)screenY + (float)(lowerLeftPieceLowerLeftHeight = rect->height) - 4.0f + 4.0f;
+            theLowerLeftPieceLowerLeft->z = *(int *)&depth;
+            theLowerLeftPieceLowerLeft->rhw = 0x3f800000;
+            theLowerLeftPieceLowerLeft->colour = -0x7f000001;
+            theLowerLeftPieceLowerLeft->specular = -0x1000000;
+            theLowerLeftPieceLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&theLowerLeftPieceLowerLeft->v = textureYHeld + partHeightValue;
+            lowerLeftPieceUpperRightHeld = windowFrameTexture->currentVertices + 2;
+            lowerLeftPieceUpperRightHeld->x = (float)theFrameX + 4.0f;
+            lowerLeftPieceUpperRightHeld->y = (float)screenY + (float)(lower_left_piece_height_of2 = rect->height) - 4.0f;
+            lowerLeftPieceUpperRightHeld->z = *(int *)&depth;
+            lowerLeftPieceUpperRightHeld->rhw = 0x3f800000;
+            lowerLeftPieceUpperRightHeld->colour = -0x7f000001;
+            lowerLeftPieceUpperRightHeld->specular = -0x1000000;
+            *(float *)&lowerLeftPieceUpperRightHeld->u = textureXKept + partWidth;
+            lowerLeftPieceUpperRightHeld->v = *(int *)&textureYHeld;
+            oneLowerLeftPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            oneLowerLeftPieceLowerRight->x = (float)theFrameX + 4.0f;
+            oneLowerLeftPieceLowerRight->y = (float)screenY + (float)(lowerLeftPieceLowerRightHeight = rect->height) - 4.0f + 4.0f;
+            oneLowerLeftPieceLowerRight->z = *(int *)&depth;
+            oneLowerLeftPieceLowerRight->rhw = 0x3f800000;
+            oneLowerLeftPieceLowerRight->colour = -0x7f000001;
+            oneLowerLeftPieceLowerRight->specular = -0x1000000;
+            *(float *)&oneLowerLeftPieceLowerRight->u = textureXKept + partWidth;
+            *(float *)&oneLowerLeftPieceLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.109375f;
+            lowerRightPieceUpperLeftHere = windowFrameTexture->currentVertices;
+            lowerRightPieceUpperLeftHere->x = (float)theFrameX + (float)(ownLowerRightPieceWidthOf0 = rect->width) - 4.0f;
+            lowerRightPieceUpperLeftHere->y = (float)screenY + (float)(lowerRightPieceHeightOf0 = rect->height) - 4.0f;
+            lowerRightPieceUpperLeftHere->z = *(int *)&depth;
+            lowerRightPieceUpperLeftHere->rhw = 0x3f800000;
+            lowerRightPieceUpperLeftHere->colour = -0x7f000001;
+            lowerRightPieceUpperLeftHere->specular = -0x1000000;
+            lowerRightPieceUpperLeftHere->u = *(int *)&textureXKept;
+            lowerRightPieceUpperLeftHere->v = *(int *)&textureYHeld;
+            lowerRightPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            lowerRightPieceLowerLeft->x = (float)theFrameX + (float)(curLowerRightPieceWidthOf1 = rect->width) - 4.0f;
+            lowerRightPieceLowerLeft->y = (float)screenY + (float)(lowerRightPieceHeightOf1Here = rect->height) - 4.0f + 4.0f;
+            lowerRightPieceLowerLeft->z = *(int *)&depth;
+            lowerRightPieceLowerLeft->rhw = 0x3f800000;
+            lowerRightPieceLowerLeft->colour = -0x7f000001;
+            lowerRightPieceLowerLeft->specular = -0x1000000;
+            lowerRightPieceLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&lowerRightPieceLowerLeft->v = textureYHeld + partHeightValue;
+            lowerRightPieceCorner2Used = windowFrameTexture->currentVertices + 2;
+            lowerRightPieceCorner2Used->x = (float)theFrameX + (float)(lowerRightPieceUpperRightWidthUsed = rect->width) - 4.0f + 4.0f;
+            lowerRightPieceCorner2Used->y = (float)screenY + (float)(ownLowerRightPieceHeight2 = rect->height) - 4.0f;
+            lowerRightPieceCorner2Used->z = *(int *)&depth;
+            lowerRightPieceCorner2Used->rhw = 0x3f800000;
+            lowerRightPieceCorner2Used->colour = -0x7f000001;
+            lowerRightPieceCorner2Used->specular = -0x1000000;
+            *(float *)&lowerRightPieceCorner2Used->u = textureXKept + partWidth;
+            lowerRightPieceCorner2Used->v = *(int *)&textureYHeld;
+            lowerRightPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            lowerRightPieceLowerRight->x = (float)theFrameX + (float)(lowerRightPieceWidthOf3Held = rect->width) - 4.0f + 4.0f;
+            lowerRightPieceLowerRight->y = (float)screenY + (float)(thisLowerRightPieceHeightOf3 = rect->height) - 4.0f + 4.0f;
+            lowerRightPieceLowerRight->z = *(int *)&depth;
+            lowerRightPieceLowerRight->rhw = 0x3f800000;
+            lowerRightPieceLowerRight->colour = -0x7f000001;
+            lowerRightPieceLowerRight->specular = -0x1000000;
+            *(float *)&lowerRightPieceLowerRight->u = textureXKept + partWidth;
+            *(float *)&lowerRightPieceLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f04 > 6 && arg0->f06 > 6) {
-            local_14m = local_4i + 3;
-            local_18m = local_8i + 3;
-            local_Cl = arg0->f04 - 6;
-            local_10m = arg0->f06 - 6;
-            if (D_00DB52C0) {
-                if (func_0066DC3B(1, D_00DB25DC)) {
-                    local_ACp = (S_006E3FDD_mAC *)D_00DB25DC->f70;
-                    local_ACp->f00 = (float)local_14m;
-                    local_ACp->f04 = (float)local_18m;
-                    local_ACp->f08 = arg1 + 0.01f;
-                    local_ACp->f0C = 0x3f800000;
-                    local_ACp->f10 = D_00910688[0];
-                    local_ACp->f14 = -0x1000000;
-                    local_B0m = (S_006E3FDD_mB0 *)((int)D_00DB25DC->f70 + 32);
-                    local_B0m->f00 = (float)local_14m;
-                    local_B0m->f04 = (float)local_18m + (float)local_10m;
-                    local_B0m->f08 = arg1 + 0.01f;
-                    local_B0m->f0C = 0x3f800000;
-                    local_B0m->f10 = D_0091068C;
-                    local_B0m->f14 = -0x1000000;
-                    local_B4m = (S_006E3FDD_mB4 *)((int)D_00DB25DC->f70 + 64);
-                    local_B4m->f00 = (float)local_14m + (float)local_Cl;
-                    local_B4m->f04 = (float)local_18m;
-                    local_B4m->f08 = arg1 + 0.01f;
-                    local_B4m->f0C = 0x3f800000;
-                    local_B4m->f10 = D_00910690;
-                    local_B4m->f14 = -0x1000000;
-                    local_B8 = (S_006E3FDD_mB8 *)((int)D_00DB25DC->f70 + 96);
-                    local_B8->f00 = (float)local_14m + (float)local_Cl;
-                    local_B8->f04 = (float)local_18m + (float)local_10m;
-                    local_B8->f08 = arg1 + 0.01f;
-                    local_B8->f0C = 0x3f800000;
-                    local_B8->f10 = D_00910694;
-                    local_B8->f14 = -0x1000000;
+        if (rect->width > 6 && rect->height > 6) {
+            groundXHere = theFrameX + 3;
+            innerY = screenY + 3;
+            innerWidth = rect->width - 6;
+            theGroundHeight = rect->height - 6;
+            if (windowSeeThrough) {
+                if (ReserveSpritePrimitives(1, blendedShapes)) {
+                    clearGroundUpperLeftUsed = blendedShapes->currentVertices;
+                    clearGroundUpperLeftUsed->x = (float)groundXHere;
+                    clearGroundUpperLeftUsed->y = (float)innerY;
+                    *(float *)&clearGroundUpperLeftUsed->z = depth + 0.01f;
+                    clearGroundUpperLeftUsed->rhw = 0x3f800000;
+                    clearGroundUpperLeftUsed->colour = windowColours[0];
+                    clearGroundUpperLeftUsed->specular = -0x1000000;
+                    clearGroundLowerLeftHeld = blendedShapes->currentVertices + 1;
+                    clearGroundLowerLeftHeld->x = (float)groundXHere;
+                    clearGroundLowerLeftHeld->y = (float)innerY + (float)theGroundHeight;
+                    *(float *)&clearGroundLowerLeftHeld->z = depth + 0.01f;
+                    clearGroundLowerLeftHeld->rhw = 0x3f800000;
+                    clearGroundLowerLeftHeld->colour = windowColourLowerLeft;
+                    clearGroundLowerLeftHeld->specular = -0x1000000;
+                    myClearGroundCorner2 = blendedShapes->currentVertices + 2;
+                    myClearGroundCorner2->x = (float)groundXHere + (float)innerWidth;
+                    myClearGroundCorner2->y = (float)innerY;
+                    *(float *)&myClearGroundCorner2->z = depth + 0.01f;
+                    myClearGroundCorner2->rhw = 0x3f800000;
+                    myClearGroundCorner2->colour = windowColourUpperRight;
+                    myClearGroundCorner2->specular = -0x1000000;
+                    myClearGroundLowerRight = blendedShapes->currentVertices + 3;
+                    myClearGroundLowerRight->x = (float)groundXHere + (float)innerWidth;
+                    myClearGroundLowerRight->y = (float)innerY + (float)theGroundHeight;
+                    *(float *)&myClearGroundLowerRight->z = depth + 0.01f;
+                    myClearGroundLowerRight->rhw = 0x3f800000;
+                    myClearGroundLowerRight->colour = windowColourLowerRight;
+                    myClearGroundLowerRight->specular = -0x1000000;
                 }
             } else {
-                if (func_0066DC3B(1, D_00DB25D8)) {
-                    local_BCp = (S_006E3FDD_mBC *)D_00DB25D8->f70;
-                    local_BCp->f00 = (float)local_14m;
-                    local_BCp->f04 = (float)local_18m;
-                    local_BCp->f08 = arg1 + 0.01f;
-                    local_BCp->f0C = 0x3f800000;
-                    local_BCp->f10 = D_00910688[0];
-                    local_BCp->f14 = -0x1000000;
-                    local_C0l = (S_006E3FDD_mC0 *)((int)D_00DB25D8->f70 + 32);
-                    local_C0l->f00 = (float)local_14m;
-                    local_C0l->f04 = (float)local_18m + (float)local_10m;
-                    local_C0l->f08 = arg1 + 0.01f;
-                    local_C0l->f0C = 0x3f800000;
-                    local_C0l->f10 = D_0091068C;
-                    local_C0l->f14 = -0x1000000;
-                    local_C4l = (S_006E3FDD_mC4 *)((int)D_00DB25D8->f70 + 64);
-                    local_C4l->f00 = (float)local_14m + (float)local_Cl;
-                    local_C4l->f04 = (float)local_18m;
-                    local_C4l->f08 = arg1 + 0.01f;
-                    local_C4l->f0C = 0x3f800000;
-                    local_C4l->f10 = D_00910690;
-                    local_C4l->f14 = -0x1000000;
-                    local_C8k = (S_006E3FDD_mC8 *)((int)D_00DB25D8->f70 + 96);
-                    local_C8k->f00 = (float)local_14m + (float)local_Cl;
-                    local_C8k->f04 = (float)local_18m + (float)local_10m;
-                    local_C8k->f08 = arg1 + 0.01f;
-                    local_C8k->f0C = 0x3f800000;
-                    local_C8k->f10 = D_00910694;
-                    local_C8k->f14 = -0x1000000;
+                if (ReserveSpritePrimitives(1, opaqueShapes)) {
+                    solidGroundUpperLeftHere = opaqueShapes->currentVertices;
+                    solidGroundUpperLeftHere->x = (float)groundXHere;
+                    solidGroundUpperLeftHere->y = (float)innerY;
+                    *(float *)&solidGroundUpperLeftHere->z = depth + 0.01f;
+                    solidGroundUpperLeftHere->rhw = 0x3f800000;
+                    solidGroundUpperLeftHere->colour = windowColours[0];
+                    solidGroundUpperLeftHere->specular = -0x1000000;
+                    oneSolidGroundLowerLeft = opaqueShapes->currentVertices + 1;
+                    oneSolidGroundLowerLeft->x = (float)groundXHere;
+                    oneSolidGroundLowerLeft->y = (float)innerY + (float)theGroundHeight;
+                    *(float *)&oneSolidGroundLowerLeft->z = depth + 0.01f;
+                    oneSolidGroundLowerLeft->rhw = 0x3f800000;
+                    oneSolidGroundLowerLeft->colour = windowColourLowerLeft;
+                    oneSolidGroundLowerLeft->specular = -0x1000000;
+                    ownSolidGroundCorner2 = opaqueShapes->currentVertices + 2;
+                    ownSolidGroundCorner2->x = (float)groundXHere + (float)innerWidth;
+                    ownSolidGroundCorner2->y = (float)innerY;
+                    *(float *)&ownSolidGroundCorner2->z = depth + 0.01f;
+                    ownSolidGroundCorner2->rhw = 0x3f800000;
+                    ownSolidGroundCorner2->colour = windowColourUpperRight;
+                    ownSolidGroundCorner2->specular = -0x1000000;
+                    solidGroundLowerRight = opaqueShapes->currentVertices + 3;
+                    solidGroundLowerRight->x = (float)groundXHere + (float)innerWidth;
+                    solidGroundLowerRight->y = (float)innerY + (float)theGroundHeight;
+                    *(float *)&solidGroundLowerRight->z = depth + 0.01f;
+                    solidGroundLowerRight->rhw = 0x3f800000;
+                    solidGroundLowerRight->colour = windowColourLowerRight;
+                    solidGroundLowerRight->specular = -0x1000000;
                 }
             }
         }
     }
 }
 
-/* @draft 0x006E570A ff7 func_006E570A */
-void func_006E570A(S_006E570A_8 *arg0, float arg1)
+/* WHAT IT DOES: Draws the frame and ground of a message window of the field or the world map on
+ *      the 320 by 240 screen.
+ * HOW: Works as DrawMenuWindowLow: eight pieces of frame, 4 pixels thick, and a ground 3 pixels
+ *      inside with a window colour at each corner. The ground lies only 0.000001 deeper, as the
+ *      windows lie close behind each other. It notes that there is something to draw in
+ *      blendedShapes or opaqueShapes. The colours the player chose are put into four colours
+ *      first, but these are never used. Does nothing while the menu may not draw.
+ * Entry: the rectangle, depth.
+ * Exit: nothing. */
+/* @implements 0x006E570A ff7 DrawFieldWindowFrameLow */
+void DrawFieldWindowFrameLow(PsxShortVector *rect, float depth)
 {
-    int local_160m;
-    int local_15Cp;
-    int local_158l;
-    int local_154m;
-    int local_150m;
-    int local_14Ca;
-    int local_148n;
-    int local_144n;
-    int local_140n;
-    int local_13Ca;
-    int local_138k;
-    int local_134k;
-    int local_130k;
-    int local_12Co;
-    int local_128k;
-    int local_124l;
-    int local_120m;
-    int local_11Cp;
-    int local_118l;
-    int local_114m;
-    int local_110m;
-    int local_10Cm;
-    int local_108j;
-    int local_104j;
-    int local_100j;
-    int local_FCp;
-    int local_F8n;
-    int local_F4n;
-    int local_F0n;
-    int local_ECa;
-    int local_E8n;
-    int local_E4k;
-    S_006E570A_mE0 *local_E0k;
-    S_006E570A_mDC *local_DCn;
-    S_006E570A_mD8 *local_D8k;
-    S_006E570A_mD4 *local_D4k;
-    S_006E570A_mD0 *local_D0l;
-    S_006E570A_mCC *local_CCp;
-    S_006E570A_mC8 *local_C8l;
-    S_006E570A_mC4 *local_C4;
-    S_006E570A_mC0 *local_C0m;
-    S_006E570A_mBC *local_BCp;
-    S_006E570A_mB8 *local_B8j;
-    S_006E570A_mB4 *local_B4j;
-    S_006E570A_mB0 *local_B0j;
-    S_006E570A_mAC *local_ACm;
-    S_006E570A_mA8 *local_A8j;
-    S_006E570A_mA4 *local_A4k;
-    S_006E570A_mA0 *local_A0k;
-    S_006E570A_m9C *local_9Cd;
-    S_006E570A_m98 *local_98a;
-    S_006E570A_m94 *local_94a;
-    S_006E570A_m90 *local_90a;
-    S_006E570A_m8C *local_8Ca;
-    S_006E570A_m88 *local_88n;
-    S_006E570A_m84 *local_84;
-    S_006E570A_m80 *local_80o;
-    S_006E570A_m7C *local_7Cb;
-    S_006E570A_m78 *local_78o;
-    S_006E570A_m74 *local_74p;
-    S_006E570A_m70 *local_70p;
-    S_006E570A_m6C *local_6Cc;
-    S_006E570A_m68 *local_68p;
-    S_006E570A_m64 *local_64m;
-    S_006E570A_m60 *local_60m;
-    S_006E570A_m5C *local_5Cp;
-    S_006E570A_m58 *local_58m;
-    S_006E570A_m54 *local_54m;
-    S_006E570A_m50 *local_50m;
-    S_006E570A_m4C *local_4Ca;
-    S_006E570A_m48 *local_48n;
-    S_006E570A_m44 *local_44n;
-    float local_40o;
-    float local_3Cb;
-    float local_38k;
-    float local_34l;
-    int local_30l;
-    int local_2Co;
-    int local_28l;
-    int local_24m;
-    int local_20m;
-    int local_1Cp;
-    int local_18m;
-    int local_14m;
-    int local_10m[4];
+    int thisLowerRightPieceHeightOf3;
+    int lowerRightPieceWidthOf3Held;
+    int ownLowerRightPieceHeight2;
+    int lowerRightPieceUpperRightWidthUsed;
+    int lowerRightPieceHeightOf1Here;
+    int curLowerRightPieceWidthOf1;
+    int lowerRightPieceHeightOf0;
+    int ownLowerRightPieceWidthOf0;
+    int lowerLeftPieceLowerRightHeight;
+    int lower_left_piece_height_of2;
+    int lowerLeftPieceLowerLeftHeight;
+    int lowerLeftPieceHeight0;
+    int upperRightPieceWidth3;
+    int upperRightPieceWidth2Word;
+    int myUpperRightPieceWidth1;
+    int upperRightPieceWidthOf0;
+    int thisLeftEdgeHeight3;
+    int curLeftEdgeHeight1;
+    int rightEdgeHeightOf3;
+    int right_edge_lower_right_width;
+    int rightEdgeWidth2;
+    int rightEdgeHeight1Value;
+    int oneRightEdgeWidth1;
+    int rightEdgeWidthOf0;
+    int bottomEdgeHeightOf3;
+    int theBottomEdgeWidth3;
+    int bottomEdgeHeight2;
+    int ownBottomEdgeWidth2;
+    int bottomEdgeHeight1Used;
+    int bottomEdgeHeightOf0;
+    int topEdgeWidth3Held;
+    int topEdgeWidth2;
+    ScreenVertex *solidGroundLowerRight;
+    ScreenVertex *ownSolidGroundCorner2;
+    ScreenVertex *oneSolidGroundLowerLeft;
+    ScreenVertex *solidGroundUpperLeftHere;
+    ScreenVertex *myClearGroundLowerRight;
+    ScreenVertex *myClearGroundCorner2;
+    ScreenVertex *clearGroundLowerLeftHeld;
+    ScreenVertex *clearGroundUpperLeftUsed;
+    ScreenVertex *lowerRightPieceLowerRight;
+    ScreenVertex *lowerRightPieceCorner2Used;
+    ScreenVertex *lowerRightPieceLowerLeft;
+    ScreenVertex *lowerRightPieceUpperLeftHere;
+    ScreenVertex *oneLowerLeftPieceLowerRight;
+    ScreenVertex *lowerLeftPieceUpperRightHeld;
+    ScreenVertex *theLowerLeftPieceLowerLeft;
+    ScreenVertex *lowerLeftPieceUpperLeft;
+    ScreenVertex *upperRightPieceLowerRight;
+    ScreenVertex *upperRightPieceCorner2;
+    ScreenVertex *upperRightPieceCorner1;
+    ScreenVertex *theUpperRightPieceUpperLeft;
+    ScreenVertex *upperLeftPieceLowerRightUsed;
+    ScreenVertex *upperLeftPieceVertex2;
+    ScreenVertex *upperLeftPieceLowerLeftHeld;
+    ScreenVertex *upperLeftPieceVertex0;
+    ScreenVertex *leftEdgeLowerRight;
+    ScreenVertex *leftEdgeCorner2;
+    ScreenVertex *leftEdgeLowerLeft;
+    ScreenVertex *theLeftEdgeUpperLeft;
+    ScreenVertex *rightEdgeVertex3;
+    ScreenVertex *rightEdgeUpperRight;
+    ScreenVertex *rightEdgeVertex1;
+    ScreenVertex *rightEdgeCorner0;
+    ScreenVertex *bottomEdgeLowerRight;
+    ScreenVertex *bottomEdgeUpperRightPointer;
+    ScreenVertex *thisBottomEdgeLowerLeft;
+    ScreenVertex *thisBottomEdgeUpperLeft;
+    ScreenVertex *topEdgeLowerRight;
+    ScreenVertex *topEdgeUpperRight;
+    ScreenVertex *thisTopEdgeLowerLeft;
+    ScreenVertex *theTopEdgeCorner0;
+    float partHeightValue;
+    float partWidth;
+    float textureYHeld;
+    float textureXKept;
+    int chosenPlaceUsed;
+    int innerY;
+    int theCorner;
+    int groundXHere;
+    int theGroundHeight;
+    int innerWidth;
+    int screenY;
+    int frameXHere;
+    int playerColours[4];
 
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        for (local_28l = 0; local_28l < 4; local_28l++) {
-            local_30l = local_28l * 3;
-            func_006DCDF0((S_006DCDF0_8 *)((int)local_10m + local_28l * 4), D_00910698[local_30l], D_00910699[local_30l], D_0091069A[local_30l]);
+        for (theCorner = 0; theCorner < 4; theCorner++) {
+            chosenPlaceUsed = theCorner * 3;
+            SetWindowColour((WindowColour *)((int)playerColours + theCorner * 4), chosenWindowRed[chosenPlaceUsed], chosenWindowGreen[chosenPlaceUsed], chosenWindowBlue[chosenPlaceUsed]);
         }
-        local_14m = arg0->f00 + D_00DB2644;
-        local_18m = arg0->f02 + D_00DB2648;
-        if (arg0->f04 > 8 && func_0066DC3B(2, D_00DB25C0)) {
-            local_34l = 0.0f;
-            local_38k = 0.875f;
-            local_3Cb = 0.03125f;
-            local_40o = 0.015625f;
-            local_44n = (S_006E570A_m44 *)D_00DB25C0->f70;
-            local_44n->f00 = (float)local_14m + 4.0f;
-            local_44n->f04 = (float)local_18m;
-            local_44n->f08 = *(int *)&arg1;
-            local_44n->f0C = 0x3f800000;
-            local_44n->f10 = -0x7f000001;
-            local_44n->f14 = -0x1000000;
-            local_44n->f18 = *(int *)&local_34l;
-            local_44n->f1C = *(int *)&local_38k;
-            local_48n = (S_006E570A_m48 *)((int)D_00DB25C0->f70 + 32);
-            local_48n->f00 = (float)local_14m + 4.0f;
-            local_48n->f04 = (float)local_18m + 4.0f;
-            local_48n->f08 = *(int *)&arg1;
-            local_48n->f0C = 0x3f800000;
-            local_48n->f10 = -0x7f000001;
-            local_48n->f14 = -0x1000000;
-            local_48n->f18 = *(int *)&local_34l;
-            local_48n->f1C = local_38k + local_40o;
-            local_4Ca = (S_006E570A_m4C *)((int)D_00DB25C0->f70 + 64);
-            local_4Ca->f00 = (float)local_14m + 4.0f + (float)(local_E4k = arg0->f04) - 8.0f;
-            local_4Ca->f04 = (float)local_18m;
-            local_4Ca->f08 = *(int *)&arg1;
-            local_4Ca->f0C = 0x3f800000;
-            local_4Ca->f10 = -0x7f000001;
-            local_4Ca->f14 = -0x1000000;
-            local_4Ca->f18 = local_34l + local_3Cb;
-            local_4Ca->f1C = *(int *)&local_38k;
-            local_50m = (S_006E570A_m50 *)((int)D_00DB25C0->f70 + 96);
-            local_50m->f00 = (float)local_14m + 4.0f + (float)(local_E8n = arg0->f04) - 8.0f;
-            local_50m->f04 = (float)local_18m + 4.0f;
-            local_50m->f08 = *(int *)&arg1;
-            local_50m->f0C = 0x3f800000;
-            local_50m->f10 = -0x7f000001;
-            local_50m->f14 = -0x1000000;
-            local_50m->f18 = local_34l + local_3Cb;
-            local_50m->f1C = local_38k + local_40o;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_34l = 0.0625f;
-            local_38k = 0.921875f;
-            local_3Cb = 0.03125f;
-            local_40o = 0.015625f;
-            local_54m = (S_006E570A_m54 *)D_00DB25C0->f70;
-            local_54m->f00 = (float)local_14m + 4.0f;
-            local_54m->f04 = (float)local_18m + (float)(local_ECa = arg0->f06) - 4.0f;
-            local_54m->f08 = *(int *)&arg1;
-            local_54m->f0C = 0x3f800000;
-            local_54m->f10 = -0x7f000001;
-            local_54m->f14 = -0x1000000;
-            local_54m->f18 = *(int *)&local_34l;
-            local_54m->f1C = *(int *)&local_38k;
-            local_58m = (S_006E570A_m58 *)((int)D_00DB25C0->f70 + 32);
-            local_58m->f00 = (float)local_14m + 4.0f;
-            local_58m->f04 = (float)local_18m + (float)(local_F0n = arg0->f06) - 4.0f + 4.0f;
-            local_58m->f08 = *(int *)&arg1;
-            local_58m->f0C = 0x3f800000;
-            local_58m->f10 = -0x7f000001;
-            local_58m->f14 = -0x1000000;
-            local_58m->f18 = *(int *)&local_34l;
-            local_58m->f1C = local_38k + local_40o;
-            local_5Cp = (S_006E570A_m5C *)((int)D_00DB25C0->f70 + 64);
-            local_5Cp->f00 = (float)local_14m + 4.0f + (float)(local_F4n = arg0->f04) - 8.0f;
-            local_5Cp->f04 = (float)local_18m + (float)(local_F8n = arg0->f06) - 4.0f;
-            local_5Cp->f08 = *(int *)&arg1;
-            local_5Cp->f0C = 0x3f800000;
-            local_5Cp->f10 = -0x7f000001;
-            local_5Cp->f14 = -0x1000000;
-            local_5Cp->f18 = local_34l + local_3Cb;
-            local_5Cp->f1C = *(int *)&local_38k;
-            local_60m = (S_006E570A_m60 *)((int)D_00DB25C0->f70 + 96);
-            local_60m->f00 = (float)local_14m + 4.0f + (float)(local_FCp = arg0->f04) - 8.0f;
-            local_60m->f04 = (float)local_18m + (float)(local_100j = arg0->f06) - 4.0f + 4.0f;
-            local_60m->f08 = *(int *)&arg1;
-            local_60m->f0C = 0x3f800000;
-            local_60m->f10 = -0x7f000001;
-            local_60m->f14 = -0x1000000;
-            local_60m->f18 = local_34l + local_3Cb;
-            local_60m->f1C = local_38k + local_40o;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        frameXHere = rect->x + menuOriginX;
+        screenY = rect->y + menuOriginY;
+        if (rect->z > 8 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            textureXKept = 0.0f;
+            textureYHeld = 0.875f;
+            partWidth = 0.03125f;
+            partHeightValue = 0.015625f;
+            theTopEdgeCorner0 = windowFrameTexture->currentVertices;
+            theTopEdgeCorner0->x = (float)frameXHere + 4.0f;
+            theTopEdgeCorner0->y = (float)screenY;
+            theTopEdgeCorner0->z = *(int *)&depth;
+            theTopEdgeCorner0->rhw = 0x3f800000;
+            theTopEdgeCorner0->colour = -0x7f000001;
+            theTopEdgeCorner0->specular = -0x1000000;
+            theTopEdgeCorner0->u = *(int *)&textureXKept;
+            theTopEdgeCorner0->v = *(int *)&textureYHeld;
+            thisTopEdgeLowerLeft = windowFrameTexture->currentVertices + 1;
+            thisTopEdgeLowerLeft->x = (float)frameXHere + 4.0f;
+            thisTopEdgeLowerLeft->y = (float)screenY + 4.0f;
+            thisTopEdgeLowerLeft->z = *(int *)&depth;
+            thisTopEdgeLowerLeft->rhw = 0x3f800000;
+            thisTopEdgeLowerLeft->colour = -0x7f000001;
+            thisTopEdgeLowerLeft->specular = -0x1000000;
+            thisTopEdgeLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&thisTopEdgeLowerLeft->v = textureYHeld + partHeightValue;
+            topEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            topEdgeUpperRight->x = (float)frameXHere + 4.0f + (float)(topEdgeWidth2 = rect->z) - 8.0f;
+            topEdgeUpperRight->y = (float)screenY;
+            topEdgeUpperRight->z = *(int *)&depth;
+            topEdgeUpperRight->rhw = 0x3f800000;
+            topEdgeUpperRight->colour = -0x7f000001;
+            topEdgeUpperRight->specular = -0x1000000;
+            *(float *)&topEdgeUpperRight->u = textureXKept + partWidth;
+            topEdgeUpperRight->v = *(int *)&textureYHeld;
+            topEdgeLowerRight = windowFrameTexture->currentVertices + 3;
+            topEdgeLowerRight->x = (float)frameXHere + 4.0f + (float)(topEdgeWidth3Held = rect->z) - 8.0f;
+            topEdgeLowerRight->y = (float)screenY + 4.0f;
+            topEdgeLowerRight->z = *(int *)&depth;
+            topEdgeLowerRight->rhw = 0x3f800000;
+            topEdgeLowerRight->colour = -0x7f000001;
+            topEdgeLowerRight->specular = -0x1000000;
+            *(float *)&topEdgeLowerRight->u = textureXKept + partWidth;
+            *(float *)&topEdgeLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.0625f;
+            textureYHeld = 0.921875f;
+            partWidth = 0.03125f;
+            partHeightValue = 0.015625f;
+            thisBottomEdgeUpperLeft = windowFrameTexture->currentVertices;
+            thisBottomEdgeUpperLeft->x = (float)frameXHere + 4.0f;
+            thisBottomEdgeUpperLeft->y = (float)screenY + (float)(bottomEdgeHeightOf0 = rect->height) - 4.0f;
+            thisBottomEdgeUpperLeft->z = *(int *)&depth;
+            thisBottomEdgeUpperLeft->rhw = 0x3f800000;
+            thisBottomEdgeUpperLeft->colour = -0x7f000001;
+            thisBottomEdgeUpperLeft->specular = -0x1000000;
+            thisBottomEdgeUpperLeft->u = *(int *)&textureXKept;
+            thisBottomEdgeUpperLeft->v = *(int *)&textureYHeld;
+            thisBottomEdgeLowerLeft = windowFrameTexture->currentVertices + 1;
+            thisBottomEdgeLowerLeft->x = (float)frameXHere + 4.0f;
+            thisBottomEdgeLowerLeft->y = (float)screenY + (float)(bottomEdgeHeight1Used = rect->height) - 4.0f + 4.0f;
+            thisBottomEdgeLowerLeft->z = *(int *)&depth;
+            thisBottomEdgeLowerLeft->rhw = 0x3f800000;
+            thisBottomEdgeLowerLeft->colour = -0x7f000001;
+            thisBottomEdgeLowerLeft->specular = -0x1000000;
+            thisBottomEdgeLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&thisBottomEdgeLowerLeft->v = textureYHeld + partHeightValue;
+            bottomEdgeUpperRightPointer = windowFrameTexture->currentVertices + 2;
+            bottomEdgeUpperRightPointer->x = (float)frameXHere + 4.0f + (float)(ownBottomEdgeWidth2 = rect->z) - 8.0f;
+            bottomEdgeUpperRightPointer->y = (float)screenY + (float)(bottomEdgeHeight2 = rect->height) - 4.0f;
+            bottomEdgeUpperRightPointer->z = *(int *)&depth;
+            bottomEdgeUpperRightPointer->rhw = 0x3f800000;
+            bottomEdgeUpperRightPointer->colour = -0x7f000001;
+            bottomEdgeUpperRightPointer->specular = -0x1000000;
+            *(float *)&bottomEdgeUpperRightPointer->u = textureXKept + partWidth;
+            bottomEdgeUpperRightPointer->v = *(int *)&textureYHeld;
+            bottomEdgeLowerRight = windowFrameTexture->currentVertices + 3;
+            bottomEdgeLowerRight->x = (float)frameXHere + 4.0f + (float)(theBottomEdgeWidth3 = rect->z) - 8.0f;
+            bottomEdgeLowerRight->y = (float)screenY + (float)(bottomEdgeHeightOf3 = rect->height) - 4.0f + 4.0f;
+            bottomEdgeLowerRight->z = *(int *)&depth;
+            bottomEdgeLowerRight->rhw = 0x3f800000;
+            bottomEdgeLowerRight->colour = -0x7f000001;
+            bottomEdgeLowerRight->specular = -0x1000000;
+            *(float *)&bottomEdgeLowerRight->u = textureXKept + partWidth;
+            *(float *)&bottomEdgeLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f06 > 8 && func_0066DC3B(2, D_00DB25C0)) {
-            local_34l = 0.109375f;
-            local_38k = 0.9375f;
-            local_3Cb = 0.015625f;
-            local_40o = 0.03125f;
-            local_64m = (S_006E570A_m64 *)D_00DB25C0->f70;
-            local_64m->f00 = (float)local_14m + (float)(local_104j = arg0->f04) - 4.0f;
-            local_64m->f04 = (float)local_18m + 4.0f;
-            local_64m->f08 = *(int *)&arg1;
-            local_64m->f0C = 0x3f800000;
-            local_64m->f10 = -0x7f000001;
-            local_64m->f14 = -0x1000000;
-            local_64m->f18 = *(int *)&local_34l;
-            local_64m->f1C = *(int *)&local_38k;
-            local_68p = (S_006E570A_m68 *)((int)D_00DB25C0->f70 + 32);
-            local_68p->f00 = (float)local_14m + (float)(local_108j = arg0->f04) - 4.0f;
-            local_68p->f04 = (float)local_18m + 4.0f + (float)(local_10Cm = arg0->f06) - 8.0f;
-            local_68p->f08 = *(int *)&arg1;
-            local_68p->f0C = 0x3f800000;
-            local_68p->f10 = -0x7f000001;
-            local_68p->f14 = -0x1000000;
-            local_68p->f18 = *(int *)&local_34l;
-            local_68p->f1C = local_38k + local_40o;
-            local_6Cc = (S_006E570A_m6C *)((int)D_00DB25C0->f70 + 64);
-            local_6Cc->f00 = (float)local_14m + (float)(local_110m = arg0->f04) - 4.0f + 4.0f;
-            local_6Cc->f04 = (float)local_18m + 4.0f;
-            local_6Cc->f08 = *(int *)&arg1;
-            local_6Cc->f0C = 0x3f800000;
-            local_6Cc->f10 = -0x7f000001;
-            local_6Cc->f14 = -0x1000000;
-            local_6Cc->f18 = local_34l + local_3Cb;
-            local_6Cc->f1C = *(int *)&local_38k;
-            local_70p = (S_006E570A_m70 *)((int)D_00DB25C0->f70 + 96);
-            local_70p->f00 = (float)local_14m + (float)(local_114m = arg0->f04) - 4.0f + 4.0f;
-            local_70p->f04 = (float)local_18m + 4.0f + (float)(local_118l = arg0->f06) - 8.0f;
-            local_70p->f08 = *(int *)&arg1;
-            local_70p->f0C = 0x3f800000;
-            local_70p->f10 = -0x7f000001;
-            local_70p->f14 = -0x1000000;
-            local_70p->f18 = local_34l + local_3Cb;
-            local_70p->f1C = local_38k + local_40o;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_34l = 0.0f;
-            local_38k = 0.921875f;
-            local_3Cb = 0.015625f;
-            local_40o = 0.03125f;
-            local_74p = (S_006E570A_m74 *)D_00DB25C0->f70;
-            local_74p->f00 = (float)local_14m;
-            local_74p->f04 = (float)local_18m + 4.0f;
-            local_74p->f08 = *(int *)&arg1;
-            local_74p->f0C = 0x3f800000;
-            local_74p->f10 = -0x7f000001;
-            local_74p->f14 = -0x1000000;
-            local_74p->f18 = *(int *)&local_34l;
-            local_74p->f1C = *(int *)&local_38k;
-            local_78o = (S_006E570A_m78 *)((int)D_00DB25C0->f70 + 32);
-            local_78o->f00 = (float)local_14m;
-            local_78o->f04 = (float)local_18m + 4.0f + (float)(local_11Cp = arg0->f06) - 8.0f;
-            local_78o->f08 = *(int *)&arg1;
-            local_78o->f0C = 0x3f800000;
-            local_78o->f10 = -0x7f000001;
-            local_78o->f14 = -0x1000000;
-            local_78o->f18 = *(int *)&local_34l;
-            local_78o->f1C = local_38k + local_40o;
-            local_7Cb = (S_006E570A_m7C *)((int)D_00DB25C0->f70 + 64);
-            local_7Cb->f00 = (float)local_14m + 4.0f;
-            local_7Cb->f04 = (float)local_18m + 4.0f;
-            local_7Cb->f08 = *(int *)&arg1;
-            local_7Cb->f0C = 0x3f800000;
-            local_7Cb->f10 = -0x7f000001;
-            local_7Cb->f14 = -0x1000000;
-            local_7Cb->f18 = local_34l + local_3Cb;
-            local_7Cb->f1C = *(int *)&local_38k;
-            local_80o = (S_006E570A_m80 *)((int)D_00DB25C0->f70 + 96);
-            local_80o->f00 = (float)local_14m + 4.0f;
-            local_80o->f04 = (float)local_18m + 4.0f + (float)(local_120m = arg0->f06) - 8.0f;
-            local_80o->f08 = *(int *)&arg1;
-            local_80o->f0C = 0x3f800000;
-            local_80o->f10 = -0x7f000001;
-            local_80o->f14 = -0x1000000;
-            local_80o->f18 = local_34l + local_3Cb;
-            local_80o->f1C = local_38k + local_40o;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (rect->height > 8 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            textureXKept = 0.109375f;
+            textureYHeld = 0.9375f;
+            partWidth = 0.015625f;
+            partHeightValue = 0.03125f;
+            rightEdgeCorner0 = windowFrameTexture->currentVertices;
+            rightEdgeCorner0->x = (float)frameXHere + (float)(rightEdgeWidthOf0 = rect->z) - 4.0f;
+            rightEdgeCorner0->y = (float)screenY + 4.0f;
+            rightEdgeCorner0->z = *(int *)&depth;
+            rightEdgeCorner0->rhw = 0x3f800000;
+            rightEdgeCorner0->colour = -0x7f000001;
+            rightEdgeCorner0->specular = -0x1000000;
+            rightEdgeCorner0->u = *(int *)&textureXKept;
+            rightEdgeCorner0->v = *(int *)&textureYHeld;
+            rightEdgeVertex1 = windowFrameTexture->currentVertices + 1;
+            rightEdgeVertex1->x = (float)frameXHere + (float)(oneRightEdgeWidth1 = rect->z) - 4.0f;
+            rightEdgeVertex1->y = (float)screenY + 4.0f + (float)(rightEdgeHeight1Value = rect->height) - 8.0f;
+            rightEdgeVertex1->z = *(int *)&depth;
+            rightEdgeVertex1->rhw = 0x3f800000;
+            rightEdgeVertex1->colour = -0x7f000001;
+            rightEdgeVertex1->specular = -0x1000000;
+            rightEdgeVertex1->u = *(int *)&textureXKept;
+            *(float *)&rightEdgeVertex1->v = textureYHeld + partHeightValue;
+            rightEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            rightEdgeUpperRight->x = (float)frameXHere + (float)(rightEdgeWidth2 = rect->z) - 4.0f + 4.0f;
+            rightEdgeUpperRight->y = (float)screenY + 4.0f;
+            rightEdgeUpperRight->z = *(int *)&depth;
+            rightEdgeUpperRight->rhw = 0x3f800000;
+            rightEdgeUpperRight->colour = -0x7f000001;
+            rightEdgeUpperRight->specular = -0x1000000;
+            *(float *)&rightEdgeUpperRight->u = textureXKept + partWidth;
+            rightEdgeUpperRight->v = *(int *)&textureYHeld;
+            rightEdgeVertex3 = windowFrameTexture->currentVertices + 3;
+            rightEdgeVertex3->x = (float)frameXHere + (float)(right_edge_lower_right_width = rect->z) - 4.0f + 4.0f;
+            rightEdgeVertex3->y = (float)screenY + 4.0f + (float)(rightEdgeHeightOf3 = rect->height) - 8.0f;
+            rightEdgeVertex3->z = *(int *)&depth;
+            rightEdgeVertex3->rhw = 0x3f800000;
+            rightEdgeVertex3->colour = -0x7f000001;
+            rightEdgeVertex3->specular = -0x1000000;
+            *(float *)&rightEdgeVertex3->u = textureXKept + partWidth;
+            *(float *)&rightEdgeVertex3->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.0f;
+            textureYHeld = 0.921875f;
+            partWidth = 0.015625f;
+            partHeightValue = 0.03125f;
+            theLeftEdgeUpperLeft = windowFrameTexture->currentVertices;
+            theLeftEdgeUpperLeft->x = (float)frameXHere;
+            theLeftEdgeUpperLeft->y = (float)screenY + 4.0f;
+            theLeftEdgeUpperLeft->z = *(int *)&depth;
+            theLeftEdgeUpperLeft->rhw = 0x3f800000;
+            theLeftEdgeUpperLeft->colour = -0x7f000001;
+            theLeftEdgeUpperLeft->specular = -0x1000000;
+            theLeftEdgeUpperLeft->u = *(int *)&textureXKept;
+            theLeftEdgeUpperLeft->v = *(int *)&textureYHeld;
+            leftEdgeLowerLeft = windowFrameTexture->currentVertices + 1;
+            leftEdgeLowerLeft->x = (float)frameXHere;
+            leftEdgeLowerLeft->y = (float)screenY + 4.0f + (float)(curLeftEdgeHeight1 = rect->height) - 8.0f;
+            leftEdgeLowerLeft->z = *(int *)&depth;
+            leftEdgeLowerLeft->rhw = 0x3f800000;
+            leftEdgeLowerLeft->colour = -0x7f000001;
+            leftEdgeLowerLeft->specular = -0x1000000;
+            leftEdgeLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&leftEdgeLowerLeft->v = textureYHeld + partHeightValue;
+            leftEdgeCorner2 = windowFrameTexture->currentVertices + 2;
+            leftEdgeCorner2->x = (float)frameXHere + 4.0f;
+            leftEdgeCorner2->y = (float)screenY + 4.0f;
+            leftEdgeCorner2->z = *(int *)&depth;
+            leftEdgeCorner2->rhw = 0x3f800000;
+            leftEdgeCorner2->colour = -0x7f000001;
+            leftEdgeCorner2->specular = -0x1000000;
+            *(float *)&leftEdgeCorner2->u = textureXKept + partWidth;
+            leftEdgeCorner2->v = *(int *)&textureYHeld;
+            leftEdgeLowerRight = windowFrameTexture->currentVertices + 3;
+            leftEdgeLowerRight->x = (float)frameXHere + 4.0f;
+            leftEdgeLowerRight->y = (float)screenY + 4.0f + (float)(thisLeftEdgeHeight3 = rect->height) - 8.0f;
+            leftEdgeLowerRight->z = *(int *)&depth;
+            leftEdgeLowerRight->rhw = 0x3f800000;
+            leftEdgeLowerRight->colour = -0x7f000001;
+            leftEdgeLowerRight->specular = -0x1000000;
+            *(float *)&leftEdgeLowerRight->u = textureXKept + partWidth;
+            *(float *)&leftEdgeLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (func_0066DC3B(4, D_00DB25C0)) {
-            local_40o = 0.015625f;
-            local_3Cb = local_40o;
-            local_34l = 0.0f;
-            local_38k = 0.90625f;
-            local_84 = (S_006E570A_m84 *)D_00DB25C0->f70;
-            local_84->f00 = (float)local_14m;
-            local_84->f04 = (float)local_18m;
-            local_84->f08 = *(int *)&arg1;
-            local_84->f0C = 0x3f800000;
-            local_84->f10 = -0x7f000001;
-            local_84->f14 = -0x1000000;
-            local_84->f18 = *(int *)&local_34l;
-            local_84->f1C = *(int *)&local_38k;
-            local_88n = (S_006E570A_m88 *)((int)D_00DB25C0->f70 + 32);
-            local_88n->f00 = (float)local_14m;
-            local_88n->f04 = (float)local_18m + 4.0f;
-            local_88n->f08 = *(int *)&arg1;
-            local_88n->f0C = 0x3f800000;
-            local_88n->f10 = -0x7f000001;
-            local_88n->f14 = -0x1000000;
-            local_88n->f18 = *(int *)&local_34l;
-            local_88n->f1C = local_38k + local_40o;
-            local_8Ca = (S_006E570A_m8C *)((int)D_00DB25C0->f70 + 64);
-            local_8Ca->f00 = (float)local_14m + 4.0f;
-            local_8Ca->f04 = (float)local_18m;
-            local_8Ca->f08 = *(int *)&arg1;
-            local_8Ca->f0C = 0x3f800000;
-            local_8Ca->f10 = -0x7f000001;
-            local_8Ca->f14 = -0x1000000;
-            local_8Ca->f18 = local_34l + local_3Cb;
-            local_8Ca->f1C = *(int *)&local_38k;
-            local_90a = (S_006E570A_m90 *)((int)D_00DB25C0->f70 + 96);
-            local_90a->f00 = (float)local_14m + 4.0f;
-            local_90a->f04 = (float)local_18m + 4.0f;
-            local_90a->f08 = *(int *)&arg1;
-            local_90a->f0C = 0x3f800000;
-            local_90a->f10 = -0x7f000001;
-            local_90a->f14 = -0x1000000;
-            local_90a->f18 = local_34l + local_3Cb;
-            local_90a->f1C = local_38k + local_40o;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_34l = 0.046875f;
-            local_94a = (S_006E570A_m94 *)D_00DB25C0->f70;
-            local_94a->f00 = (float)local_14m + (float)(local_124l = arg0->f04) - 4.0f;
-            local_94a->f04 = (float)local_18m;
-            local_94a->f08 = *(int *)&arg1;
-            local_94a->f0C = 0x3f800000;
-            local_94a->f10 = -0x7f000001;
-            local_94a->f14 = -0x1000000;
-            local_94a->f18 = *(int *)&local_34l;
-            local_94a->f1C = *(int *)&local_38k;
-            local_98a = (S_006E570A_m98 *)((int)D_00DB25C0->f70 + 32);
-            local_98a->f00 = (float)local_14m + (float)(local_128k = arg0->f04) - 4.0f;
-            local_98a->f04 = (float)local_18m + 4.0f;
-            local_98a->f08 = *(int *)&arg1;
-            local_98a->f0C = 0x3f800000;
-            local_98a->f10 = -0x7f000001;
-            local_98a->f14 = -0x1000000;
-            local_98a->f18 = *(int *)&local_34l;
-            local_98a->f1C = local_38k + local_40o;
-            local_9Cd = (S_006E570A_m9C *)((int)D_00DB25C0->f70 + 64);
-            local_9Cd->f00 = (float)local_14m + (float)(local_12Co = arg0->f04) - 4.0f + 4.0f;
-            local_9Cd->f04 = (float)local_18m;
-            local_9Cd->f08 = *(int *)&arg1;
-            local_9Cd->f0C = 0x3f800000;
-            local_9Cd->f10 = -0x7f000001;
-            local_9Cd->f14 = -0x1000000;
-            local_9Cd->f18 = local_34l + local_3Cb;
-            local_9Cd->f1C = *(int *)&local_38k;
-            local_A0k = (S_006E570A_mA0 *)((int)D_00DB25C0->f70 + 96);
-            local_A0k->f00 = (float)local_14m + (float)(local_130k = arg0->f04) - 4.0f + 4.0f;
-            local_A0k->f04 = (float)local_18m + 4.0f;
-            local_A0k->f08 = *(int *)&arg1;
-            local_A0k->f0C = 0x3f800000;
-            local_A0k->f10 = -0x7f000001;
-            local_A0k->f14 = -0x1000000;
-            local_A0k->f18 = local_34l + local_3Cb;
-            local_A0k->f1C = local_38k + local_40o;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_34l = 0.0625f;
-            local_38k = 0.890625f;
-            local_A4k = (S_006E570A_mA4 *)D_00DB25C0->f70;
-            local_A4k->f00 = (float)local_14m;
-            local_A4k->f04 = (float)local_18m + (float)(local_134k = arg0->f06) - 4.0f;
-            local_A4k->f08 = *(int *)&arg1;
-            local_A4k->f0C = 0x3f800000;
-            local_A4k->f10 = -0x7f000001;
-            local_A4k->f14 = -0x1000000;
-            local_A4k->f18 = *(int *)&local_34l;
-            local_A4k->f1C = *(int *)&local_38k;
-            local_A8j = (S_006E570A_mA8 *)((int)D_00DB25C0->f70 + 32);
-            local_A8j->f00 = (float)local_14m;
-            local_A8j->f04 = (float)local_18m + (float)(local_138k = arg0->f06) - 4.0f + 4.0f;
-            local_A8j->f08 = *(int *)&arg1;
-            local_A8j->f0C = 0x3f800000;
-            local_A8j->f10 = -0x7f000001;
-            local_A8j->f14 = -0x1000000;
-            local_A8j->f18 = *(int *)&local_34l;
-            local_A8j->f1C = local_38k + local_40o;
-            local_ACm = (S_006E570A_mAC *)((int)D_00DB25C0->f70 + 64);
-            local_ACm->f00 = (float)local_14m + 4.0f;
-            local_ACm->f04 = (float)local_18m + (float)(local_13Ca = arg0->f06) - 4.0f;
-            local_ACm->f08 = *(int *)&arg1;
-            local_ACm->f0C = 0x3f800000;
-            local_ACm->f10 = -0x7f000001;
-            local_ACm->f14 = -0x1000000;
-            local_ACm->f18 = local_34l + local_3Cb;
-            local_ACm->f1C = *(int *)&local_38k;
-            local_B0j = (S_006E570A_mB0 *)((int)D_00DB25C0->f70 + 96);
-            local_B0j->f00 = (float)local_14m + 4.0f;
-            local_B0j->f04 = (float)local_18m + (float)(local_140n = arg0->f06) - 4.0f + 4.0f;
-            local_B0j->f08 = *(int *)&arg1;
-            local_B0j->f0C = 0x3f800000;
-            local_B0j->f10 = -0x7f000001;
-            local_B0j->f14 = -0x1000000;
-            local_B0j->f18 = local_34l + local_3Cb;
-            local_B0j->f1C = local_38k + local_40o;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_34l = 0.109375f;
-            local_B4j = (S_006E570A_mB4 *)D_00DB25C0->f70;
-            local_B4j->f00 = (float)local_14m + (float)(local_144n = arg0->f04) - 4.0f;
-            local_B4j->f04 = (float)local_18m + (float)(local_148n = arg0->f06) - 4.0f;
-            local_B4j->f08 = *(int *)&arg1;
-            local_B4j->f0C = 0x3f800000;
-            local_B4j->f10 = -0x7f000001;
-            local_B4j->f14 = -0x1000000;
-            local_B4j->f18 = *(int *)&local_34l;
-            local_B4j->f1C = *(int *)&local_38k;
-            local_B8j = (S_006E570A_mB8 *)((int)D_00DB25C0->f70 + 32);
-            local_B8j->f00 = (float)local_14m + (float)(local_14Ca = arg0->f04) - 4.0f;
-            local_B8j->f04 = (float)local_18m + (float)(local_150m = arg0->f06) - 4.0f + 4.0f;
-            local_B8j->f08 = *(int *)&arg1;
-            local_B8j->f0C = 0x3f800000;
-            local_B8j->f10 = -0x7f000001;
-            local_B8j->f14 = -0x1000000;
-            local_B8j->f18 = *(int *)&local_34l;
-            local_B8j->f1C = local_38k + local_40o;
-            local_BCp = (S_006E570A_mBC *)((int)D_00DB25C0->f70 + 64);
-            local_BCp->f00 = (float)local_14m + (float)(local_154m = arg0->f04) - 4.0f + 4.0f;
-            local_BCp->f04 = (float)local_18m + (float)(local_158l = arg0->f06) - 4.0f;
-            local_BCp->f08 = *(int *)&arg1;
-            local_BCp->f0C = 0x3f800000;
-            local_BCp->f10 = -0x7f000001;
-            local_BCp->f14 = -0x1000000;
-            local_BCp->f18 = local_34l + local_3Cb;
-            local_BCp->f1C = *(int *)&local_38k;
-            local_C0m = (S_006E570A_mC0 *)((int)D_00DB25C0->f70 + 96);
-            local_C0m->f00 = (float)local_14m + (float)(local_15Cp = arg0->f04) - 4.0f + 4.0f;
-            local_C0m->f04 = (float)local_18m + (float)(local_160m = arg0->f06) - 4.0f + 4.0f;
-            local_C0m->f08 = *(int *)&arg1;
-            local_C0m->f0C = 0x3f800000;
-            local_C0m->f10 = -0x7f000001;
-            local_C0m->f14 = -0x1000000;
-            local_C0m->f18 = local_34l + local_3Cb;
-            local_C0m->f1C = local_38k + local_40o;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (ReserveSpritePrimitives(4, windowFrameTexture)) {
+            partHeightValue = 0.015625f;
+            partWidth = partHeightValue;
+            textureXKept = 0.0f;
+            textureYHeld = 0.90625f;
+            upperLeftPieceVertex0 = windowFrameTexture->currentVertices;
+            upperLeftPieceVertex0->x = (float)frameXHere;
+            upperLeftPieceVertex0->y = (float)screenY;
+            upperLeftPieceVertex0->z = *(int *)&depth;
+            upperLeftPieceVertex0->rhw = 0x3f800000;
+            upperLeftPieceVertex0->colour = -0x7f000001;
+            upperLeftPieceVertex0->specular = -0x1000000;
+            upperLeftPieceVertex0->u = *(int *)&textureXKept;
+            upperLeftPieceVertex0->v = *(int *)&textureYHeld;
+            upperLeftPieceLowerLeftHeld = windowFrameTexture->currentVertices + 1;
+            upperLeftPieceLowerLeftHeld->x = (float)frameXHere;
+            upperLeftPieceLowerLeftHeld->y = (float)screenY + 4.0f;
+            upperLeftPieceLowerLeftHeld->z = *(int *)&depth;
+            upperLeftPieceLowerLeftHeld->rhw = 0x3f800000;
+            upperLeftPieceLowerLeftHeld->colour = -0x7f000001;
+            upperLeftPieceLowerLeftHeld->specular = -0x1000000;
+            upperLeftPieceLowerLeftHeld->u = *(int *)&textureXKept;
+            *(float *)&upperLeftPieceLowerLeftHeld->v = textureYHeld + partHeightValue;
+            upperLeftPieceVertex2 = windowFrameTexture->currentVertices + 2;
+            upperLeftPieceVertex2->x = (float)frameXHere + 4.0f;
+            upperLeftPieceVertex2->y = (float)screenY;
+            upperLeftPieceVertex2->z = *(int *)&depth;
+            upperLeftPieceVertex2->rhw = 0x3f800000;
+            upperLeftPieceVertex2->colour = -0x7f000001;
+            upperLeftPieceVertex2->specular = -0x1000000;
+            *(float *)&upperLeftPieceVertex2->u = textureXKept + partWidth;
+            upperLeftPieceVertex2->v = *(int *)&textureYHeld;
+            upperLeftPieceLowerRightUsed = windowFrameTexture->currentVertices + 3;
+            upperLeftPieceLowerRightUsed->x = (float)frameXHere + 4.0f;
+            upperLeftPieceLowerRightUsed->y = (float)screenY + 4.0f;
+            upperLeftPieceLowerRightUsed->z = *(int *)&depth;
+            upperLeftPieceLowerRightUsed->rhw = 0x3f800000;
+            upperLeftPieceLowerRightUsed->colour = -0x7f000001;
+            upperLeftPieceLowerRightUsed->specular = -0x1000000;
+            *(float *)&upperLeftPieceLowerRightUsed->u = textureXKept + partWidth;
+            *(float *)&upperLeftPieceLowerRightUsed->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.046875f;
+            theUpperRightPieceUpperLeft = windowFrameTexture->currentVertices;
+            theUpperRightPieceUpperLeft->x = (float)frameXHere + (float)(upperRightPieceWidthOf0 = rect->z) - 4.0f;
+            theUpperRightPieceUpperLeft->y = (float)screenY;
+            theUpperRightPieceUpperLeft->z = *(int *)&depth;
+            theUpperRightPieceUpperLeft->rhw = 0x3f800000;
+            theUpperRightPieceUpperLeft->colour = -0x7f000001;
+            theUpperRightPieceUpperLeft->specular = -0x1000000;
+            theUpperRightPieceUpperLeft->u = *(int *)&textureXKept;
+            theUpperRightPieceUpperLeft->v = *(int *)&textureYHeld;
+            upperRightPieceCorner1 = windowFrameTexture->currentVertices + 1;
+            upperRightPieceCorner1->x = (float)frameXHere + (float)(myUpperRightPieceWidth1 = rect->z) - 4.0f;
+            upperRightPieceCorner1->y = (float)screenY + 4.0f;
+            upperRightPieceCorner1->z = *(int *)&depth;
+            upperRightPieceCorner1->rhw = 0x3f800000;
+            upperRightPieceCorner1->colour = -0x7f000001;
+            upperRightPieceCorner1->specular = -0x1000000;
+            upperRightPieceCorner1->u = *(int *)&textureXKept;
+            *(float *)&upperRightPieceCorner1->v = textureYHeld + partHeightValue;
+            upperRightPieceCorner2 = windowFrameTexture->currentVertices + 2;
+            upperRightPieceCorner2->x = (float)frameXHere + (float)(upperRightPieceWidth2Word = rect->z) - 4.0f + 4.0f;
+            upperRightPieceCorner2->y = (float)screenY;
+            upperRightPieceCorner2->z = *(int *)&depth;
+            upperRightPieceCorner2->rhw = 0x3f800000;
+            upperRightPieceCorner2->colour = -0x7f000001;
+            upperRightPieceCorner2->specular = -0x1000000;
+            *(float *)&upperRightPieceCorner2->u = textureXKept + partWidth;
+            upperRightPieceCorner2->v = *(int *)&textureYHeld;
+            upperRightPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            upperRightPieceLowerRight->x = (float)frameXHere + (float)(upperRightPieceWidth3 = rect->z) - 4.0f + 4.0f;
+            upperRightPieceLowerRight->y = (float)screenY + 4.0f;
+            upperRightPieceLowerRight->z = *(int *)&depth;
+            upperRightPieceLowerRight->rhw = 0x3f800000;
+            upperRightPieceLowerRight->colour = -0x7f000001;
+            upperRightPieceLowerRight->specular = -0x1000000;
+            *(float *)&upperRightPieceLowerRight->u = textureXKept + partWidth;
+            *(float *)&upperRightPieceLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.0625f;
+            textureYHeld = 0.890625f;
+            lowerLeftPieceUpperLeft = windowFrameTexture->currentVertices;
+            lowerLeftPieceUpperLeft->x = (float)frameXHere;
+            lowerLeftPieceUpperLeft->y = (float)screenY + (float)(lowerLeftPieceHeight0 = rect->height) - 4.0f;
+            lowerLeftPieceUpperLeft->z = *(int *)&depth;
+            lowerLeftPieceUpperLeft->rhw = 0x3f800000;
+            lowerLeftPieceUpperLeft->colour = -0x7f000001;
+            lowerLeftPieceUpperLeft->specular = -0x1000000;
+            lowerLeftPieceUpperLeft->u = *(int *)&textureXKept;
+            lowerLeftPieceUpperLeft->v = *(int *)&textureYHeld;
+            theLowerLeftPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            theLowerLeftPieceLowerLeft->x = (float)frameXHere;
+            theLowerLeftPieceLowerLeft->y = (float)screenY + (float)(lowerLeftPieceLowerLeftHeight = rect->height) - 4.0f + 4.0f;
+            theLowerLeftPieceLowerLeft->z = *(int *)&depth;
+            theLowerLeftPieceLowerLeft->rhw = 0x3f800000;
+            theLowerLeftPieceLowerLeft->colour = -0x7f000001;
+            theLowerLeftPieceLowerLeft->specular = -0x1000000;
+            theLowerLeftPieceLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&theLowerLeftPieceLowerLeft->v = textureYHeld + partHeightValue;
+            lowerLeftPieceUpperRightHeld = windowFrameTexture->currentVertices + 2;
+            lowerLeftPieceUpperRightHeld->x = (float)frameXHere + 4.0f;
+            lowerLeftPieceUpperRightHeld->y = (float)screenY + (float)(lower_left_piece_height_of2 = rect->height) - 4.0f;
+            lowerLeftPieceUpperRightHeld->z = *(int *)&depth;
+            lowerLeftPieceUpperRightHeld->rhw = 0x3f800000;
+            lowerLeftPieceUpperRightHeld->colour = -0x7f000001;
+            lowerLeftPieceUpperRightHeld->specular = -0x1000000;
+            *(float *)&lowerLeftPieceUpperRightHeld->u = textureXKept + partWidth;
+            lowerLeftPieceUpperRightHeld->v = *(int *)&textureYHeld;
+            oneLowerLeftPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            oneLowerLeftPieceLowerRight->x = (float)frameXHere + 4.0f;
+            oneLowerLeftPieceLowerRight->y = (float)screenY + (float)(lowerLeftPieceLowerRightHeight = rect->height) - 4.0f + 4.0f;
+            oneLowerLeftPieceLowerRight->z = *(int *)&depth;
+            oneLowerLeftPieceLowerRight->rhw = 0x3f800000;
+            oneLowerLeftPieceLowerRight->colour = -0x7f000001;
+            oneLowerLeftPieceLowerRight->specular = -0x1000000;
+            *(float *)&oneLowerLeftPieceLowerRight->u = textureXKept + partWidth;
+            *(float *)&oneLowerLeftPieceLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.109375f;
+            lowerRightPieceUpperLeftHere = windowFrameTexture->currentVertices;
+            lowerRightPieceUpperLeftHere->x = (float)frameXHere + (float)(ownLowerRightPieceWidthOf0 = rect->z) - 4.0f;
+            lowerRightPieceUpperLeftHere->y = (float)screenY + (float)(lowerRightPieceHeightOf0 = rect->height) - 4.0f;
+            lowerRightPieceUpperLeftHere->z = *(int *)&depth;
+            lowerRightPieceUpperLeftHere->rhw = 0x3f800000;
+            lowerRightPieceUpperLeftHere->colour = -0x7f000001;
+            lowerRightPieceUpperLeftHere->specular = -0x1000000;
+            lowerRightPieceUpperLeftHere->u = *(int *)&textureXKept;
+            lowerRightPieceUpperLeftHere->v = *(int *)&textureYHeld;
+            lowerRightPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            lowerRightPieceLowerLeft->x = (float)frameXHere + (float)(curLowerRightPieceWidthOf1 = rect->z) - 4.0f;
+            lowerRightPieceLowerLeft->y = (float)screenY + (float)(lowerRightPieceHeightOf1Here = rect->height) - 4.0f + 4.0f;
+            lowerRightPieceLowerLeft->z = *(int *)&depth;
+            lowerRightPieceLowerLeft->rhw = 0x3f800000;
+            lowerRightPieceLowerLeft->colour = -0x7f000001;
+            lowerRightPieceLowerLeft->specular = -0x1000000;
+            lowerRightPieceLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&lowerRightPieceLowerLeft->v = textureYHeld + partHeightValue;
+            lowerRightPieceCorner2Used = windowFrameTexture->currentVertices + 2;
+            lowerRightPieceCorner2Used->x = (float)frameXHere + (float)(lowerRightPieceUpperRightWidthUsed = rect->z) - 4.0f + 4.0f;
+            lowerRightPieceCorner2Used->y = (float)screenY + (float)(ownLowerRightPieceHeight2 = rect->height) - 4.0f;
+            lowerRightPieceCorner2Used->z = *(int *)&depth;
+            lowerRightPieceCorner2Used->rhw = 0x3f800000;
+            lowerRightPieceCorner2Used->colour = -0x7f000001;
+            lowerRightPieceCorner2Used->specular = -0x1000000;
+            *(float *)&lowerRightPieceCorner2Used->u = textureXKept + partWidth;
+            lowerRightPieceCorner2Used->v = *(int *)&textureYHeld;
+            lowerRightPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            lowerRightPieceLowerRight->x = (float)frameXHere + (float)(lowerRightPieceWidthOf3Held = rect->z) - 4.0f + 4.0f;
+            lowerRightPieceLowerRight->y = (float)screenY + (float)(thisLowerRightPieceHeightOf3 = rect->height) - 4.0f + 4.0f;
+            lowerRightPieceLowerRight->z = *(int *)&depth;
+            lowerRightPieceLowerRight->rhw = 0x3f800000;
+            lowerRightPieceLowerRight->colour = -0x7f000001;
+            lowerRightPieceLowerRight->specular = -0x1000000;
+            *(float *)&lowerRightPieceLowerRight->u = textureXKept + partWidth;
+            *(float *)&lowerRightPieceLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f04 > 6 && arg0->f06 > 6) {
-            local_24m = local_14m + 3;
-            local_2Co = local_18m + 3;
-            local_1Cp = arg0->f04 - 6;
-            local_20m = arg0->f06 - 6;
-            if (D_00DB52C0) {
-                if (func_0066DC3B(1, D_00DB25DC)) {
-                    local_C4 = (S_006E570A_mC4 *)D_00DB25DC->f70;
-                    local_C4->f00 = (float)local_24m;
-                    local_C4->f04 = (float)local_2Co;
-                    local_C4->f08 = arg1 + 1e-06f;
-                    local_C4->f0C = 0x3f800000;
-                    local_C4->f10 = D_00910688[0];
-                    local_C4->f14 = -0x1000000;
-                    local_C8l = (S_006E570A_mC8 *)((int)D_00DB25DC->f70 + 32);
-                    local_C8l->f00 = (float)local_24m;
-                    local_C8l->f04 = (float)local_2Co + (float)local_20m;
-                    local_C8l->f08 = arg1 + 1e-06f;
-                    local_C8l->f0C = 0x3f800000;
-                    local_C8l->f10 = D_0091068C;
-                    local_C8l->f14 = -0x1000000;
-                    local_CCp = (S_006E570A_mCC *)((int)D_00DB25DC->f70 + 64);
-                    local_CCp->f00 = (float)local_24m + (float)local_1Cp;
-                    local_CCp->f04 = (float)local_2Co;
-                    local_CCp->f08 = arg1 + 1e-06f;
-                    local_CCp->f0C = 0x3f800000;
-                    local_CCp->f10 = D_00910690;
-                    local_CCp->f14 = -0x1000000;
-                    local_D0l = (S_006E570A_mD0 *)((int)D_00DB25DC->f70 + 96);
-                    local_D0l->f00 = (float)local_24m + (float)local_1Cp;
-                    local_D0l->f04 = (float)local_2Co + (float)local_20m;
-                    local_D0l->f08 = arg1 + 1e-06f;
-                    local_D0l->f0C = 0x3f800000;
-                    local_D0l->f10 = D_00910694;
-                    local_D0l->f14 = -0x1000000;
+        if (rect->z > 6 && rect->height > 6) {
+            groundXHere = frameXHere + 3;
+            innerY = screenY + 3;
+            innerWidth = rect->z - 6;
+            theGroundHeight = rect->height - 6;
+            if (windowSeeThrough) {
+                if (ReserveSpritePrimitives(1, blendedShapes)) {
+                    clearGroundUpperLeftUsed = blendedShapes->currentVertices;
+                    clearGroundUpperLeftUsed->x = (float)groundXHere;
+                    clearGroundUpperLeftUsed->y = (float)innerY;
+                    *(float *)&clearGroundUpperLeftUsed->z = depth + 1e-06f;
+                    clearGroundUpperLeftUsed->rhw = 0x3f800000;
+                    clearGroundUpperLeftUsed->colour = windowColours[0];
+                    clearGroundUpperLeftUsed->specular = -0x1000000;
+                    clearGroundLowerLeftHeld = blendedShapes->currentVertices + 1;
+                    clearGroundLowerLeftHeld->x = (float)groundXHere;
+                    clearGroundLowerLeftHeld->y = (float)innerY + (float)theGroundHeight;
+                    *(float *)&clearGroundLowerLeftHeld->z = depth + 1e-06f;
+                    clearGroundLowerLeftHeld->rhw = 0x3f800000;
+                    clearGroundLowerLeftHeld->colour = windowColourLowerLeft;
+                    clearGroundLowerLeftHeld->specular = -0x1000000;
+                    myClearGroundCorner2 = blendedShapes->currentVertices + 2;
+                    myClearGroundCorner2->x = (float)groundXHere + (float)innerWidth;
+                    myClearGroundCorner2->y = (float)innerY;
+                    *(float *)&myClearGroundCorner2->z = depth + 1e-06f;
+                    myClearGroundCorner2->rhw = 0x3f800000;
+                    myClearGroundCorner2->colour = windowColourUpperRight;
+                    myClearGroundCorner2->specular = -0x1000000;
+                    myClearGroundLowerRight = blendedShapes->currentVertices + 3;
+                    myClearGroundLowerRight->x = (float)groundXHere + (float)innerWidth;
+                    myClearGroundLowerRight->y = (float)innerY + (float)theGroundHeight;
+                    *(float *)&myClearGroundLowerRight->z = depth + 1e-06f;
+                    myClearGroundLowerRight->rhw = 0x3f800000;
+                    myClearGroundLowerRight->colour = windowColourLowerRight;
+                    myClearGroundLowerRight->specular = -0x1000000;
                 }
-                D_00DB52C4 = 1;
+                clearGroundsWaiting = 1;
             } else {
-                if (func_0066DC3B(1, D_00DB25D8)) {
-                    local_D4k = (S_006E570A_mD4 *)D_00DB25D8->f70;
-                    local_D4k->f00 = (float)local_24m;
-                    local_D4k->f04 = (float)local_2Co;
-                    local_D4k->f08 = arg1 + 1e-06f;
-                    local_D4k->f0C = 0x3f800000;
-                    local_D4k->f10 = D_00910688[0];
-                    local_D4k->f14 = -0x1000000;
-                    local_D8k = (S_006E570A_mD8 *)((int)D_00DB25D8->f70 + 32);
-                    local_D8k->f00 = (float)local_24m;
-                    local_D8k->f04 = (float)local_2Co + (float)local_20m;
-                    local_D8k->f08 = arg1 + 1e-06f;
-                    local_D8k->f0C = 0x3f800000;
-                    local_D8k->f10 = D_0091068C;
-                    local_D8k->f14 = -0x1000000;
-                    local_DCn = (S_006E570A_mDC *)((int)D_00DB25D8->f70 + 64);
-                    local_DCn->f00 = (float)local_24m + (float)local_1Cp;
-                    local_DCn->f04 = (float)local_2Co;
-                    local_DCn->f08 = arg1 + 1e-06f;
-                    local_DCn->f0C = 0x3f800000;
-                    local_DCn->f10 = D_00910690;
-                    local_DCn->f14 = -0x1000000;
-                    local_E0k = (S_006E570A_mE0 *)((int)D_00DB25D8->f70 + 96);
-                    local_E0k->f00 = (float)local_24m + (float)local_1Cp;
-                    local_E0k->f04 = (float)local_2Co + (float)local_20m;
-                    local_E0k->f08 = arg1 + 1e-06f;
-                    local_E0k->f0C = 0x3f800000;
-                    local_E0k->f10 = D_00910694;
-                    local_E0k->f14 = -0x1000000;
+                if (ReserveSpritePrimitives(1, opaqueShapes)) {
+                    solidGroundUpperLeftHere = opaqueShapes->currentVertices;
+                    solidGroundUpperLeftHere->x = (float)groundXHere;
+                    solidGroundUpperLeftHere->y = (float)innerY;
+                    *(float *)&solidGroundUpperLeftHere->z = depth + 1e-06f;
+                    solidGroundUpperLeftHere->rhw = 0x3f800000;
+                    solidGroundUpperLeftHere->colour = windowColours[0];
+                    solidGroundUpperLeftHere->specular = -0x1000000;
+                    oneSolidGroundLowerLeft = opaqueShapes->currentVertices + 1;
+                    oneSolidGroundLowerLeft->x = (float)groundXHere;
+                    oneSolidGroundLowerLeft->y = (float)innerY + (float)theGroundHeight;
+                    *(float *)&oneSolidGroundLowerLeft->z = depth + 1e-06f;
+                    oneSolidGroundLowerLeft->rhw = 0x3f800000;
+                    oneSolidGroundLowerLeft->colour = windowColourLowerLeft;
+                    oneSolidGroundLowerLeft->specular = -0x1000000;
+                    ownSolidGroundCorner2 = opaqueShapes->currentVertices + 2;
+                    ownSolidGroundCorner2->x = (float)groundXHere + (float)innerWidth;
+                    ownSolidGroundCorner2->y = (float)innerY;
+                    *(float *)&ownSolidGroundCorner2->z = depth + 1e-06f;
+                    ownSolidGroundCorner2->rhw = 0x3f800000;
+                    ownSolidGroundCorner2->colour = windowColourUpperRight;
+                    ownSolidGroundCorner2->specular = -0x1000000;
+                    solidGroundLowerRight = opaqueShapes->currentVertices + 3;
+                    solidGroundLowerRight->x = (float)groundXHere + (float)innerWidth;
+                    solidGroundLowerRight->y = (float)innerY + (float)theGroundHeight;
+                    *(float *)&solidGroundLowerRight->z = depth + 1e-06f;
+                    solidGroundLowerRight->rhw = 0x3f800000;
+                    solidGroundLowerRight->colour = windowColourLowerRight;
+                    solidGroundLowerRight->specular = -0x1000000;
                 }
-                D_00DB52C8 = 1;
+                solidGroundsWaiting = 1;
             }
         }
     }
 }
 
-/* @draft 0x006E6F3D ff7 func_006E6F3D */
-void func_006E6F3D(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws the pointing hand on the 320 by 240 screen.
+ * HOW: The hand is a picture of 24 by 13 pixels. Its shadow, 24 by 4 pixels and half
+ *      transparent, lies 12 pixels below. Does nothing while the menu may not draw.
+ * Entry: x, y, depth.
+ * Exit: nothing. */
+/* @implements 0x006E6F3D ff7 DrawMenuHandLow */
+void DrawMenuHandLow(int xArg, int yArg, int depth)
 {
-    S_006E6F3D_m30 *local_30k;
-    S_006E6F3D_m2C *local_2Ck;
-    S_006E6F3D_m28 *local_28i;
-    S_006E6F3D_m24 *local_24g;
-    S_006E6F3D_m20 *local_20d;
-    S_006E6F3D_m1C *local_1Ch;
-    S_006E6F3D_m18 *local_18c;
-    S_006E6F3D_m14 *local_14p;
-    float local_10a;
-    float local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *shadowLowerRight;
+    ScreenVertex *shadowUpperRight;
+    ScreenVertex *shadowLowerLeft;
+    ScreenVertex *shadowCorner0;
+    ScreenVertex *handCorner3;
+    ScreenVertex *handCorner2;
+    ScreenVertex *handLowerLeft;
+    ScreenVertex *handCorner0;
+    float textureHeightHeld;
+    float onePartWidth;
+    float textureYNow;
+    float oneTextureX;
 
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        arg0 += D_00DB2644;
-        arg1 += D_00DB2648;
-        if (func_0066DC3B(1, D_00DB2634)) {
-            local_4i = 0.875f;
-            local_8h = 0.03125f;
-            local_Cj = 0.09375f;
-            local_10a = 0.05078125f;
-            local_14p = (S_006E6F3D_m14 *)D_00DB2634->f70;
-            local_14p->f00 = (float)arg0;
-            local_14p->f04 = (float)arg1;
-            local_14p->f08 = arg2;
-            local_14p->f0C = 0x3f800000;
-            local_14p->f10 = -0x7f000001;
-            local_14p->f14 = -0x1000000;
-            local_14p->f18 = *(int *)&local_4i;
-            local_14p->f1C = *(int *)&local_8h;
-            local_18c = (S_006E6F3D_m18 *)((int)D_00DB2634->f70 + 32);
-            local_18c->f00 = (float)arg0;
-            local_18c->f04 = (float)arg1 + 13.0f;
-            local_18c->f08 = arg2;
-            local_18c->f0C = 0x3f800000;
-            local_18c->f10 = -0x7f000001;
-            local_18c->f14 = -0x1000000;
-            local_18c->f18 = *(int *)&local_4i;
-            local_18c->f1C = local_8h + local_10a;
-            local_1Ch = (S_006E6F3D_m1C *)((int)D_00DB2634->f70 + 64);
-            local_1Ch->f00 = (float)arg0 + 24.0f;
-            local_1Ch->f04 = (float)arg1;
-            local_1Ch->f08 = arg2;
-            local_1Ch->f0C = 0x3f800000;
-            local_1Ch->f10 = -0x7f000001;
-            local_1Ch->f14 = -0x1000000;
-            local_1Ch->f18 = local_4i + local_Cj;
-            local_1Ch->f1C = *(int *)&local_8h;
-            local_20d = (S_006E6F3D_m20 *)((int)D_00DB2634->f70 + 96);
-            local_20d->f00 = (float)arg0 + 24.0f;
-            local_20d->f04 = (float)arg1 + 13.0f;
-            local_20d->f08 = arg2;
-            local_20d->f0C = 0x3f800000;
-            local_20d->f10 = -0x7f000001;
-            local_20d->f14 = -0x1000000;
-            local_20d->f18 = local_4i + local_Cj;
-            local_20d->f1C = local_8h + local_10a;
-            *D_00DB2634->f78 = 1;
-            D_00DB2634->f7C = (S_00428FFC_mC *)1;
+        xArg += menuOriginX;
+        yArg += menuOriginY;
+        if (ReserveSpritePrimitives(1, windowTextureLow)) {
+            oneTextureX = 0.875f;
+            textureYNow = 0.03125f;
+            onePartWidth = 0.09375f;
+            textureHeightHeld = 0.05078125f;
+            handCorner0 = windowTextureLow->currentVertices;
+            handCorner0->x = (float)xArg;
+            handCorner0->y = (float)yArg;
+            handCorner0->z = depth;
+            handCorner0->rhw = 0x3f800000;
+            handCorner0->colour = -0x7f000001;
+            handCorner0->specular = -0x1000000;
+            handCorner0->u = *(int *)&oneTextureX;
+            handCorner0->v = *(int *)&textureYNow;
+            handLowerLeft = windowTextureLow->currentVertices + 1;
+            handLowerLeft->x = (float)xArg;
+            handLowerLeft->y = (float)yArg + 13.0f;
+            handLowerLeft->z = depth;
+            handLowerLeft->rhw = 0x3f800000;
+            handLowerLeft->colour = -0x7f000001;
+            handLowerLeft->specular = -0x1000000;
+            handLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&handLowerLeft->v = textureYNow + textureHeightHeld;
+            handCorner2 = windowTextureLow->currentVertices + 2;
+            handCorner2->x = (float)xArg + 24.0f;
+            handCorner2->y = (float)yArg;
+            handCorner2->z = depth;
+            handCorner2->rhw = 0x3f800000;
+            handCorner2->colour = -0x7f000001;
+            handCorner2->specular = -0x1000000;
+            *(float *)&handCorner2->u = oneTextureX + onePartWidth;
+            handCorner2->v = *(int *)&textureYNow;
+            handCorner3 = windowTextureLow->currentVertices + 3;
+            handCorner3->x = (float)xArg + 24.0f;
+            handCorner3->y = (float)yArg + 13.0f;
+            handCorner3->z = depth;
+            handCorner3->rhw = 0x3f800000;
+            handCorner3->colour = -0x7f000001;
+            handCorner3->specular = -0x1000000;
+            *(float *)&handCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&handCorner3->v = textureYNow + textureHeightHeld;
+            *windowTextureLow->currentPalette = 1;
+            windowTextureLow->lastPalette = 1;
         }
-        if (func_0066DC3B(1, D_00DB2638)) {
-            local_4i = 0.1015625f;
-            local_8h = 0.296875f;
-            local_Cj = 0.09375f;
-            local_10a = 0.015625f;
-            local_24g = (S_006E6F3D_m24 *)D_00DB2638->f70;
-            local_24g->f00 = (float)arg0;
-            local_24g->f04 = (float)arg1 + 12.0f;
-            local_24g->f08 = arg2;
-            local_24g->f0C = 0x3f800000;
-            local_24g->f10 = -0x7f000001;
-            local_24g->f14 = -0x1000000;
-            local_24g->f18 = *(int *)&local_4i;
-            local_24g->f1C = *(int *)&local_8h;
-            local_28i = (S_006E6F3D_m28 *)((int)D_00DB2638->f70 + 32);
-            local_28i->f00 = (float)arg0;
-            local_28i->f04 = (float)arg1 + 12.0f + 4.0f;
-            local_28i->f08 = arg2;
-            local_28i->f0C = 0x3f800000;
-            local_28i->f10 = -0x7f000001;
-            local_28i->f14 = -0x1000000;
-            local_28i->f18 = *(int *)&local_4i;
-            local_28i->f1C = local_8h + local_10a;
-            local_2Ck = (S_006E6F3D_m2C *)((int)D_00DB2638->f70 + 64);
-            local_2Ck->f00 = (float)arg0 + 24.0f;
-            local_2Ck->f04 = (float)arg1 + 12.0f;
-            local_2Ck->f08 = arg2;
-            local_2Ck->f0C = 0x3f800000;
-            local_2Ck->f10 = -0x7f000001;
-            local_2Ck->f14 = -0x1000000;
-            local_2Ck->f18 = local_4i + local_Cj;
-            local_2Ck->f1C = *(int *)&local_8h;
-            local_30k = (S_006E6F3D_m30 *)((int)D_00DB2638->f70 + 96);
-            local_30k->f00 = (float)arg0 + 24.0f;
-            local_30k->f04 = (float)arg1 + 12.0f + 4.0f;
-            local_30k->f08 = arg2;
-            local_30k->f0C = 0x3f800000;
-            local_30k->f10 = -0x7f000001;
-            local_30k->f14 = -0x1000000;
-            local_30k->f18 = local_4i + local_Cj;
-            local_30k->f1C = local_8h + local_10a;
-            *D_00DB2638->f78 = 1;
-            D_00DB2638->f7C = (S_00428FFC_mC *)1;
-            D_00DB52C4 = 1;
+        if (ReserveSpritePrimitives(1, windowTextureLowHalf)) {
+            oneTextureX = 0.1015625f;
+            textureYNow = 0.296875f;
+            onePartWidth = 0.09375f;
+            textureHeightHeld = 0.015625f;
+            shadowCorner0 = windowTextureLowHalf->currentVertices;
+            shadowCorner0->x = (float)xArg;
+            shadowCorner0->y = (float)yArg + 12.0f;
+            shadowCorner0->z = depth;
+            shadowCorner0->rhw = 0x3f800000;
+            shadowCorner0->colour = -0x7f000001;
+            shadowCorner0->specular = -0x1000000;
+            shadowCorner0->u = *(int *)&oneTextureX;
+            shadowCorner0->v = *(int *)&textureYNow;
+            shadowLowerLeft = windowTextureLowHalf->currentVertices + 1;
+            shadowLowerLeft->x = (float)xArg;
+            shadowLowerLeft->y = (float)yArg + 12.0f + 4.0f;
+            shadowLowerLeft->z = depth;
+            shadowLowerLeft->rhw = 0x3f800000;
+            shadowLowerLeft->colour = -0x7f000001;
+            shadowLowerLeft->specular = -0x1000000;
+            shadowLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&shadowLowerLeft->v = textureYNow + textureHeightHeld;
+            shadowUpperRight = windowTextureLowHalf->currentVertices + 2;
+            shadowUpperRight->x = (float)xArg + 24.0f;
+            shadowUpperRight->y = (float)yArg + 12.0f;
+            shadowUpperRight->z = depth;
+            shadowUpperRight->rhw = 0x3f800000;
+            shadowUpperRight->colour = -0x7f000001;
+            shadowUpperRight->specular = -0x1000000;
+            *(float *)&shadowUpperRight->u = oneTextureX + onePartWidth;
+            shadowUpperRight->v = *(int *)&textureYNow;
+            shadowLowerRight = windowTextureLowHalf->currentVertices + 3;
+            shadowLowerRight->x = (float)xArg + 24.0f;
+            shadowLowerRight->y = (float)yArg + 12.0f + 4.0f;
+            shadowLowerRight->z = depth;
+            shadowLowerRight->rhw = 0x3f800000;
+            shadowLowerRight->colour = -0x7f000001;
+            shadowLowerRight->specular = -0x1000000;
+            *(float *)&shadowLowerRight->u = oneTextureX + onePartWidth;
+            *(float *)&shadowLowerRight->v = textureYNow + textureHeightHeld;
+            *windowTextureLowHalf->currentPalette = 1;
+            windowTextureLowHalf->lastPalette = 1;
+            clearGroundsWaiting = 1;
         }
     }
 }
 
-/* WHAT IT DOES: Draws a time in seconds as minutes and seconds in a window, on the 320 by 240 screen.
- * HOW: Draws the colon first, one of two pictures by the lowest bit of the time, so it blinks. Then takes
- *      the four digits with the divisors 600, 60, 10 and 1 and writes four vertices for each. The time
- *      stops at 5999 (99:59). While D_00DB52E8 is set, the place it covers is given to func_006EAD51.
- * Entry: x, y, the time in seconds. Exit: nothing; the vertices are added to the list of the texture. */
-/* @implements 0x006E7331 ff7 func_006E7331 */
-void func_006E7331(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws a time in seconds as minutes and seconds in a window, on the 320 by 240
+ *      screen.
+ * HOW: Draws the colon first, one of two pictures by the lowest bit of the time, so it blinks.
+ *      Then takes the four digits with the divisors 600, 60, 10 and 1 and writes four vertices
+ *      for each. The time stops at 5999 (99:59). While windowClockFades is set, the place it
+ *      covers is given to DarkenFieldWindow.
+ * Entry: x, y, the time in seconds.
+ * Exit: nothing; the vertices are added to the list of the texture. */
+/* @implements 0x006E7331 ff7 DrawFieldWindowClockLow */
+void DrawFieldWindowClockLow(int xArg, int yArg, int seconds)
 {
-    int local_48i;
-    int local_44j;
-    S_006E7331_m40 *local_40h;
-    S_006E7331_m3C *local_3Cl;
-    S_006E7331_m38 *local_38e;
-    S_006E7331_m34 *local_34g;
-    S_006E7331_m30 *local_30d;
-    S_006E7331_m2C *local_2Ch;
-    S_006E7331_m28 *local_28e;
-    S_006E7331_m24 *local_24b;
-    float local_20c;
-    float local_1Cc;
-    int local_18a;
-    float local_14n;
-    float local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int oneClockHeight;
+    int clockWidth;
+    ScreenVertex *thisDigitLowerRight;
+    ScreenVertex *digitUpperRight;
+    ScreenVertex *digitLowerLeft;
+    ScreenVertex *digitCorner0;
+    ScreenVertex *colonLowerRightPointer;
+    ScreenVertex *colonUpperRightHere;
+    ScreenVertex *colonLowerLeft;
+    ScreenVertex *colonCorner0;
+    float textureHeightHere;
+    float textureWidth;
+    int digit;
+    float thisTextureY;
+    float textureX;
+    int clockYHere;
+    int ownPlace;
+    int curClockX;
 
-    arg0 += D_00DB2644;
-    arg1 += D_00DB2648;
-    local_4i = arg0;
-    local_Ck = arg1;
-    if (func_0066DC3B(5, D_00DB2634)) {
-        local_10o = arg2 & 1 ? 0.65625f : 0.625f;
-        local_14n = 0.3125f;
-        local_1Cc = 0.03125f;
-        local_20c = 0.08203125f;
-        local_24b = (S_006E7331_m24 *)D_00DB2634->f70;
-        local_24b->f00 = (float)arg0 + 32.0f;
-        local_24b->f04 = (float)arg1;
-        local_24b->f08 = 0x3749539c;
-        local_24b->f0C = 0x3f800000;
-        local_24b->f10 = -0x7f000001;
-        local_24b->f14 = -0x1000000;
-        local_24b->f18 = *(int *)&local_10o;
-        local_24b->f1C = *(int *)&local_14n;
-        local_28e = (S_006E7331_m28 *)((int)D_00DB2634->f70 + 32);
-        local_28e->f00 = (float)arg0 + 32.0f;
-        local_28e->f04 = (float)arg1 + 21.0f;
-        local_28e->f08 = 0x3749539c;
-        local_28e->f0C = 0x3f800000;
-        local_28e->f10 = -0x7f000001;
-        local_28e->f14 = -0x1000000;
-        local_28e->f18 = *(int *)&local_10o;
-        local_28e->f1C = local_14n + local_20c;
-        local_2Ch = (S_006E7331_m2C *)((int)D_00DB2634->f70 + 64);
-        local_2Ch->f00 = (float)arg0 + 32.0f + 8.0f;
-        local_2Ch->f04 = (float)arg1;
-        local_2Ch->f08 = 0x3749539c;
-        local_2Ch->f0C = 0x3f800000;
-        local_2Ch->f10 = -0x7f000001;
-        local_2Ch->f14 = -0x1000000;
-        local_2Ch->f18 = local_10o + local_1Cc;
-        local_2Ch->f1C = *(int *)&local_14n;
-        local_30d = (S_006E7331_m30 *)((int)D_00DB2634->f70 + 96);
-        local_30d->f00 = (float)arg0 + 32.0f + 8.0f;
-        local_30d->f04 = (float)arg1 + 21.0f;
-        local_30d->f08 = 0x3749539c;
-        local_30d->f0C = 0x3f800000;
-        local_30d->f10 = -0x7f000001;
-        local_30d->f14 = -0x1000000;
-        local_30d->f18 = local_10o + local_1Cc;
-        local_30d->f1C = local_14n + local_20c;
-        *D_00DB2634->f78 = 12;
-        D_00DB2634->f7C = (S_00428FFC_mC *)12;
-        *(int *)((char *)D_00DB2634 + 112) += (int)D_00DB2634->f40;
-        D_00DB2634->f78++;
-        if (arg2 > 0x176f) {
-            arg2 = 0x176f;
+    xArg += menuOriginX;
+    yArg += menuOriginY;
+    curClockX = xArg;
+    clockYHere = yArg;
+    if (ReserveSpritePrimitives(5, windowTextureLow)) {
+        textureX = seconds & 1 ? 0.65625f : 0.625f;
+        thisTextureY = 0.3125f;
+        textureWidth = 0.03125f;
+        textureHeightHere = 0.08203125f;
+        colonCorner0 = windowTextureLow->currentVertices;
+        colonCorner0->x = (float)xArg + 32.0f;
+        colonCorner0->y = (float)yArg;
+        colonCorner0->z = 0x3749539c;
+        colonCorner0->rhw = 0x3f800000;
+        colonCorner0->colour = -0x7f000001;
+        colonCorner0->specular = -0x1000000;
+        colonCorner0->u = *(int *)&textureX;
+        colonCorner0->v = *(int *)&thisTextureY;
+        colonLowerLeft = windowTextureLow->currentVertices + 1;
+        colonLowerLeft->x = (float)xArg + 32.0f;
+        colonLowerLeft->y = (float)yArg + 21.0f;
+        colonLowerLeft->z = 0x3749539c;
+        colonLowerLeft->rhw = 0x3f800000;
+        colonLowerLeft->colour = -0x7f000001;
+        colonLowerLeft->specular = -0x1000000;
+        colonLowerLeft->u = *(int *)&textureX;
+        *(float *)&colonLowerLeft->v = thisTextureY + textureHeightHere;
+        colonUpperRightHere = windowTextureLow->currentVertices + 2;
+        colonUpperRightHere->x = (float)xArg + 32.0f + 8.0f;
+        colonUpperRightHere->y = (float)yArg;
+        colonUpperRightHere->z = 0x3749539c;
+        colonUpperRightHere->rhw = 0x3f800000;
+        colonUpperRightHere->colour = -0x7f000001;
+        colonUpperRightHere->specular = -0x1000000;
+        *(float *)&colonUpperRightHere->u = textureX + textureWidth;
+        colonUpperRightHere->v = *(int *)&thisTextureY;
+        colonLowerRightPointer = windowTextureLow->currentVertices + 3;
+        colonLowerRightPointer->x = (float)xArg + 32.0f + 8.0f;
+        colonLowerRightPointer->y = (float)yArg + 21.0f;
+        colonLowerRightPointer->z = 0x3749539c;
+        colonLowerRightPointer->rhw = 0x3f800000;
+        colonLowerRightPointer->colour = -0x7f000001;
+        colonLowerRightPointer->specular = -0x1000000;
+        *(float *)&colonLowerRightPointer->u = textureX + textureWidth;
+        *(float *)&colonLowerRightPointer->v = thisTextureY + textureHeightHere;
+        *windowTextureLow->currentPalette = 12;
+        windowTextureLow->lastPalette = 12;
+        *(int *)((char *)windowTextureLow + 112) += windowTextureLow->vertexBytes;
+        windowTextureLow->currentPalette++;
+        if (seconds > 0x176f) {
+            seconds = 0x176f;
         }
-        for (local_8i = 0; local_8i < 4; local_8i++) {
-            local_18a = arg2 / D_009106B8[local_8i];
-            local_10o = (float)(local_18a % 5 * 16 + 176) * 0.00390625f;
-            local_14n = local_18a > 4 ? 0.40625f : 0.3125f;
-            local_1Cc = 0.0625f;
-            local_34g = (S_006E7331_m34 *)D_00DB2634->f70;
-            local_34g->f00 = (float)arg0;
-            local_34g->f04 = (float)arg1;
-            local_34g->f08 = 0x3749539c;
-            local_34g->f0C = 0x3f800000;
-            local_34g->f10 = -0x7f000001;
-            local_34g->f14 = -0x1000000;
-            local_34g->f18 = *(int *)&local_10o;
-            local_34g->f1C = *(int *)&local_14n;
-            local_38e = (S_006E7331_m38 *)((int)D_00DB2634->f70 + 32);
-            local_38e->f00 = (float)arg0;
-            local_38e->f04 = (float)arg1 + 21.0f;
-            local_38e->f08 = 0x3749539c;
-            local_38e->f0C = 0x3f800000;
-            local_38e->f10 = -0x7f000001;
-            local_38e->f14 = -0x1000000;
-            local_38e->f18 = *(int *)&local_10o;
-            local_38e->f1C = local_14n + local_20c;
-            local_3Cl = (S_006E7331_m3C *)((int)D_00DB2634->f70 + 64);
-            local_3Cl->f00 = (float)arg0 + 16.0f;
-            local_3Cl->f04 = (float)arg1;
-            local_3Cl->f08 = 0x3749539c;
-            local_3Cl->f0C = 0x3f800000;
-            local_3Cl->f10 = -0x7f000001;
-            local_3Cl->f14 = -0x1000000;
-            local_3Cl->f18 = local_10o + local_1Cc;
-            local_3Cl->f1C = *(int *)&local_14n;
-            local_40h = (S_006E7331_m40 *)((int)D_00DB2634->f70 + 96);
-            local_40h->f00 = (float)arg0 + 16.0f;
-            local_40h->f04 = (float)arg1 + 21.0f;
-            local_40h->f08 = 0x3749539c;
-            local_40h->f0C = 0x3f800000;
-            local_40h->f10 = -0x7f000001;
-            local_40h->f14 = -0x1000000;
-            local_40h->f18 = local_10o + local_1Cc;
-            local_40h->f1C = local_14n + local_20c;
-            *D_00DB2634->f78 = 12;
-            D_00DB2634->f7C = (S_00428FFC_mC *)12;
-            *(int *)((char *)D_00DB2634 + 112) += (int)D_00DB2634->f40;
-            D_00DB2634->f78++;
-            if (local_8i == 1) {
-                arg0 += 8;
+        for (ownPlace = 0; ownPlace < 4; ownPlace++) {
+            digit = seconds / clockDivisors[ownPlace];
+            textureX = (float)(digit % 5 * 16 + 176) * 0.00390625f;
+            thisTextureY = digit > 4 ? 0.40625f : 0.3125f;
+            textureWidth = 0.0625f;
+            digitCorner0 = windowTextureLow->currentVertices;
+            digitCorner0->x = (float)xArg;
+            digitCorner0->y = (float)yArg;
+            digitCorner0->z = 0x3749539c;
+            digitCorner0->rhw = 0x3f800000;
+            digitCorner0->colour = -0x7f000001;
+            digitCorner0->specular = -0x1000000;
+            digitCorner0->u = *(int *)&textureX;
+            digitCorner0->v = *(int *)&thisTextureY;
+            digitLowerLeft = windowTextureLow->currentVertices + 1;
+            digitLowerLeft->x = (float)xArg;
+            digitLowerLeft->y = (float)yArg + 21.0f;
+            digitLowerLeft->z = 0x3749539c;
+            digitLowerLeft->rhw = 0x3f800000;
+            digitLowerLeft->colour = -0x7f000001;
+            digitLowerLeft->specular = -0x1000000;
+            digitLowerLeft->u = *(int *)&textureX;
+            *(float *)&digitLowerLeft->v = thisTextureY + textureHeightHere;
+            digitUpperRight = windowTextureLow->currentVertices + 2;
+            digitUpperRight->x = (float)xArg + 16.0f;
+            digitUpperRight->y = (float)yArg;
+            digitUpperRight->z = 0x3749539c;
+            digitUpperRight->rhw = 0x3f800000;
+            digitUpperRight->colour = -0x7f000001;
+            digitUpperRight->specular = -0x1000000;
+            *(float *)&digitUpperRight->u = textureX + textureWidth;
+            digitUpperRight->v = *(int *)&thisTextureY;
+            thisDigitLowerRight = windowTextureLow->currentVertices + 3;
+            thisDigitLowerRight->x = (float)xArg + 16.0f;
+            thisDigitLowerRight->y = (float)yArg + 21.0f;
+            thisDigitLowerRight->z = 0x3749539c;
+            thisDigitLowerRight->rhw = 0x3f800000;
+            thisDigitLowerRight->colour = -0x7f000001;
+            thisDigitLowerRight->specular = -0x1000000;
+            *(float *)&thisDigitLowerRight->u = textureX + textureWidth;
+            *(float *)&thisDigitLowerRight->v = thisTextureY + textureHeightHere;
+            *windowTextureLow->currentPalette = 12;
+            windowTextureLow->lastPalette = 12;
+            *(int *)((char *)windowTextureLow + 112) += windowTextureLow->vertexBytes;
+            windowTextureLow->currentPalette++;
+            if (ownPlace == 1) {
+                xArg += 8;
             }
-            arg2 %= D_009106B8[local_8i];
-            arg0 += 16;
+            seconds %= clockDivisors[ownPlace];
+            xArg += 16;
         }
     }
-    if (D_00DB52E8) {
-        local_44j = 72;
-        local_48i = 21;
-        func_006EAD51(local_4i, local_Ck, local_44j, local_48i);
-        D_00DB52D8 = 1;
+    if (windowClockFades) {
+        clockWidth = 72;
+        oneClockHeight = 21;
+        DarkenFieldWindow(curClockX, clockYHere, clockWidth, oneClockHeight);
+        windowCoversWaiting = 1;
     }
 }
 
 /* WHAT IT DOES: Draws a number of up to eight digits in a window, on the 320 by 240 screen.
- * HOW: Takes the digits from the left with a table of the powers of ten and draws those of the wanted
- *      count, zeros too, 16 pixels apart. Each is four vertices.
- * Entry: x, y, number, how many digits; the last parameter is not used. Exit: nothing. */
-/* @implements 0x006E784B ff7 func_006E784B */
-void func_006E784B(int arg0, int arg1, int arg2, int arg3, int arg4)
+ * HOW: Takes the digits from the left with a table of the powers of ten and draws those of the
+ *      wanted count, zeros too, 16 pixels apart. Each is four vertices.
+ * Entry: x, y, number, how many digits; the last parameter is not used.
+ * Exit: nothing. */
+/* @implements 0x006E784B ff7 DrawFieldWindowNumberLow */
+void DrawFieldWindowNumberLow(int xArg, int yArg, int number, int digits, int option)
 {
-    S_006E784B_m28 *local_28k;
-    S_006E784B_m24 *local_24i;
-    S_006E784B_m20 *local_20f;
-    S_006E784B_m1C *local_1Cg;
-    float local_18e;
-    float local_14c;
-    int local_10a;
-    float local_Ci;
-    float local_8h;
-    int local_4i;
+    ScreenVertex *thisDigitLowerRight;
+    ScreenVertex *digitUpperRight;
+    ScreenVertex *digitLowerLeft;
+    ScreenVertex *thisDigitUpperLeft;
+    float partHeight;
+    float textureWidth;
+    int digit;
+    float thisTextureY;
+    float textureX;
+    int curPlace;
 
-    arg0 += D_00DB2644;
-    arg1 += D_00DB2648;
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        local_10a = arg2 / D_009106C8[local_4i];
-        if (8 - local_4i <= arg3) {
-            if (func_0066DC3B(1, D_00DB2634)) {
-                local_8h = (float)(local_10a % 5 * 16 + 176) * 0.00390625f;
-                local_Ci = local_10a > 4 ? 0.40625f : 0.3125f;
-                local_14c = 0.0625f;
-                local_18e = 0.08203125f;
-                local_1Cg = (S_006E784B_m1C *)D_00DB2634->f70;
-                local_1Cg->f00 = (float)arg0;
-                local_1Cg->f04 = (float)arg1;
-                local_1Cg->f08 = 0x3727c5ac;
-                local_1Cg->f0C = 0x3f800000;
-                local_1Cg->f10 = -0x7f000001;
-                local_1Cg->f14 = -0x1000000;
-                local_1Cg->f18 = *(int *)&local_8h;
-                local_1Cg->f1C = *(int *)&local_Ci;
-                local_20f = (S_006E784B_m20 *)((int)D_00DB2634->f70 + 32);
-                local_20f->f00 = (float)arg0;
-                local_20f->f04 = (float)arg1 + 21.0f;
-                local_20f->f08 = 0x3727c5ac;
-                local_20f->f0C = 0x3f800000;
-                local_20f->f10 = -0x7f000001;
-                local_20f->f14 = -0x1000000;
-                local_20f->f18 = *(int *)&local_8h;
-                local_20f->f1C = local_Ci + local_18e;
-                local_24i = (S_006E784B_m24 *)((int)D_00DB2634->f70 + 64);
-                local_24i->f00 = (float)arg0 + 16.0f;
-                local_24i->f04 = (float)arg1;
-                local_24i->f08 = 0x3727c5ac;
-                local_24i->f0C = 0x3f800000;
-                local_24i->f10 = -0x7f000001;
-                local_24i->f14 = -0x1000000;
-                local_24i->f18 = local_8h + local_14c;
-                local_24i->f1C = *(int *)&local_Ci;
-                local_28k = (S_006E784B_m28 *)((int)D_00DB2634->f70 + 96);
-                local_28k->f00 = (float)arg0 + 16.0f;
-                local_28k->f04 = (float)arg1 + 21.0f;
-                local_28k->f08 = 0x3727c5ac;
-                local_28k->f0C = 0x3f800000;
-                local_28k->f10 = -0x7f000001;
-                local_28k->f14 = -0x1000000;
-                local_28k->f18 = local_8h + local_14c;
-                local_28k->f1C = local_Ci + local_18e;
-                *D_00DB2634->f78 = 12;
-                D_00DB2634->f7C = (S_00428FFC_mC *)12;
-                *(int *)((char *)D_00DB2634 + 112) += (int)D_00DB2634->f40;
-                D_00DB2634->f78++;
+    xArg += menuOriginX;
+    yArg += menuOriginY;
+    for (curPlace = 0; curPlace < 8; curPlace++) {
+        digit = number / windowPowersOfTen[curPlace];
+        if (8 - curPlace <= digits) {
+            if (ReserveSpritePrimitives(1, windowTextureLow)) {
+                textureX = (float)(digit % 5 * 16 + 176) * 0.00390625f;
+                thisTextureY = digit > 4 ? 0.40625f : 0.3125f;
+                textureWidth = 0.0625f;
+                partHeight = 0.08203125f;
+                thisDigitUpperLeft = windowTextureLow->currentVertices;
+                thisDigitUpperLeft->x = (float)xArg;
+                thisDigitUpperLeft->y = (float)yArg;
+                thisDigitUpperLeft->z = 0x3727c5ac;
+                thisDigitUpperLeft->rhw = 0x3f800000;
+                thisDigitUpperLeft->colour = -0x7f000001;
+                thisDigitUpperLeft->specular = -0x1000000;
+                thisDigitUpperLeft->u = *(int *)&textureX;
+                thisDigitUpperLeft->v = *(int *)&thisTextureY;
+                digitLowerLeft = windowTextureLow->currentVertices + 1;
+                digitLowerLeft->x = (float)xArg;
+                digitLowerLeft->y = (float)yArg + 21.0f;
+                digitLowerLeft->z = 0x3727c5ac;
+                digitLowerLeft->rhw = 0x3f800000;
+                digitLowerLeft->colour = -0x7f000001;
+                digitLowerLeft->specular = -0x1000000;
+                digitLowerLeft->u = *(int *)&textureX;
+                *(float *)&digitLowerLeft->v = thisTextureY + partHeight;
+                digitUpperRight = windowTextureLow->currentVertices + 2;
+                digitUpperRight->x = (float)xArg + 16.0f;
+                digitUpperRight->y = (float)yArg;
+                digitUpperRight->z = 0x3727c5ac;
+                digitUpperRight->rhw = 0x3f800000;
+                digitUpperRight->colour = -0x7f000001;
+                digitUpperRight->specular = -0x1000000;
+                *(float *)&digitUpperRight->u = textureX + textureWidth;
+                digitUpperRight->v = *(int *)&thisTextureY;
+                thisDigitLowerRight = windowTextureLow->currentVertices + 3;
+                thisDigitLowerRight->x = (float)xArg + 16.0f;
+                thisDigitLowerRight->y = (float)yArg + 21.0f;
+                thisDigitLowerRight->z = 0x3727c5ac;
+                thisDigitLowerRight->rhw = 0x3f800000;
+                thisDigitLowerRight->colour = -0x7f000001;
+                thisDigitLowerRight->specular = -0x1000000;
+                *(float *)&thisDigitLowerRight->u = textureX + textureWidth;
+                *(float *)&thisDigitLowerRight->v = thisTextureY + partHeight;
+                *windowTextureLow->currentPalette = 12;
+                windowTextureLow->lastPalette = 12;
+                *(int *)((char *)windowTextureLow + 112) += windowTextureLow->vertexBytes;
+                windowTextureLow->currentPalette++;
             }
-            arg0 += 16;
+            xArg += 16;
         }
-        arg2 %= D_009106C8[local_4i];
+        number %= windowPowersOfTen[curPlace];
     }
 }
 
-/* @draft 0x006E7AFE ff7 func_006E7AFE */
-void func_006E7AFE(int arg0)
+/* WHAT IT DOES: Sets the place and size of the menu picture for the three screen modes.
+ * HOW: 0 is a screen of 320 by 240; 1 puts the picture of 320 by 240 in the middle of a larger
+ *      screen, at 160 and 120; anything else is 640 by 480. Drawing is allowed again.
+ * Entry: the screen mode.
+ * Exit: nothing. */
+/* @implements 0x006E7AFE ff7 SetMenuScreenSize */
+void SetMenuScreenSize(int mode)
 {
-    func_006C3DBC(1);
-    if (!arg0) {
-        D_00DB2644 = 0;
-        D_00DB2648 = 0;
-        D_00DB264C = 320;
-        D_00DB2650 = 240;
-        D_00DB28F4 = 1;
-    } else if (arg0 == 1) {
-        D_00DB2644 = 160;
-        D_00DB2648 = 120;
-        D_00DB264C = 320;
-        D_00DB2650 = 240;
-        D_00DB28F4 = 1;
+    SetMenuDrawing(1);
+    if (!mode) {
+        menuOriginX = 0;
+        menuOriginY = 0;
+        menuWidth = 320;
+        menuHeight = 240;
+        isLowResolution = 1;
+    } else if (mode == 1) {
+        menuOriginX = 160;
+        menuOriginY = 120;
+        menuWidth = 320;
+        menuHeight = 240;
+        isLowResolution = 1;
     } else {
-        D_00DB2644 = 0;
-        D_00DB2648 = 0;
-        D_00DB264C = 640;
-        D_00DB2650 = 480;
-        D_00DB28F4 = 0;
+        menuOriginX = 0;
+        menuOriginY = 0;
+        menuWidth = 640;
+        menuHeight = 480;
+        isLowResolution = 0;
     }
 }
 
-/* @draft 0x006E7BB3 ff7 func_006E7BB3 */
-void func_006E7BB3(int arg0)
+/* WHAT IT DOES: Sets the distance all message windows are moved down.
+ * HOW: Stores it for the next time they are drawn.
+ * Entry: the distance in pixels of the screen.
+ * Exit: nothing. */
+/* @implements 0x006E7BB3 ff7 SetFieldWindowOffsetY */
+void SetFieldWindowOffsetY(int offsetY)
 {
-    D_00DB52DC = arg0;
+    fieldWindowOffsetY = offsetY;
 }
 
-/* @draft 0x006E7BC0 ff7 func_006E7BC0 */
-void func_006E7BC0(S_006E7BC0_8 *arg0, int arg1)
+/* WHAT IT DOES: Draws the window of a short menu message on the 640 by 480 screen.
+ * HOW: Works as DrawMenuWindow: eight pieces of frame, 8 pixels thick, and a ground 6 pixels
+ *      inside with a window colour at each corner. The ground has the same depth as the frame.
+ *      Does nothing while the menu may not draw.
+ * Entry: the rectangle, depth.
+ * Exit: nothing. */
+/* @implements 0x006E7BC0 ff7 DrawMessageWindow */
+void DrawMessageWindow(MenuRects *rect, int depth)
 {
-    int local_240l;
-    int local_23Co;
-    int local_238l;
-    int local_234l;
-    int local_230l;
-    int local_22Cp;
-    int local_228l;
-    int local_224l;
-    int local_220m;
-    int local_21Ca;
-    int local_218m;
-    int local_214n;
-    int local_210n;
-    int local_20Ca;
-    int local_208n;
-    int local_204n;
-    int local_200n;
-    int local_1FCh;
-    int local_1F8b;
-    int local_1F4b;
-    int local_1F0c;
-    int local_1EC;
-    int local_1E8b;
-    int local_1E4c;
-    int local_1E0c;
-    int local_1DCf;
-    int local_1D8c;
-    int local_1D4d;
-    int local_1D0d;
-    int local_1CCg;
-    int local_1C8d;
-    int local_1C4d;
-    int local_1C0d;
-    int local_1BCg;
-    int local_1B8d;
-    int local_1B4d;
-    int local_1B0b;
-    int local_1ACe;
-    int local_1A8a;
-    int local_1A4b;
-    int local_1A0b;
-    int local_19Ck;
-    int local_198g;
-    int local_194h;
-    int local_190h;
-    int local_18Cl;
-    int local_188i;
-    int local_184i;
-    int local_180i;
-    int local_17Cl;
-    int local_178i;
-    int local_174i;
-    int local_170i;
-    int local_16Cm;
-    int local_168f;
-    int local_164f;
-    int local_160g;
-    int local_15Cj;
-    int local_158f;
-    int local_154g;
-    int local_150;
-    int local_14Cj;
-    int local_148g;
-    int local_144h;
-    int local_140h;
-    int local_13Ck;
-    int local_138h;
-    int local_134h;
-    int local_130h;
-    int local_12Cl;
-    int local_128h;
-    int local_124h;
-    int local_120f;
-    int local_11Ci;
-    int local_118e;
-    int local_114f;
-    int local_110f;
-    int local_10Ci;
-    int local_108f;
-    int local_104f;
-    int local_100f;
-    int local_FCm;
-    int local_F8j;
-    int local_F4j;
-    int local_F0j;
-    int local_ECm;
-    int local_E8j;
-    int local_E4j;
-    int local_E0j;
-    int local_DCm;
-    int local_D8g;
-    int local_D4g;
-    int local_D0h;
-    int local_CCk;
-    int local_C8g;
-    int local_C4h;
-    S_006E7BC0_mC0 *local_C0h;
-    S_006E7BC0_mBC *local_BCk;
-    S_006E7BC0_mB8 *local_B8h;
-    S_006E7BC0_mB4 *local_B4i;
-    S_006E7BC0_mB0 *local_B0i;
-    S_006E7BC0_mAC *local_ACl;
-    S_006E7BC0_mA8 *local_A8i;
-    S_006E7BC0_mA4 *local_A4i;
-    S_006E7BC0_mA0 *local_A0;
-    S_006E7BC0_m9C *local_9Cb;
-    S_006E7BC0_m98 *local_98o;
-    S_006E7BC0_m94 *local_94o;
-    S_006E7BC0_m90 *local_90l;
-    S_006E7BC0_m8C *local_8Co;
-    S_006E7BC0_m88 *local_88l;
-    S_006E7BC0_m84 *local_84l;
-    S_006E7BC0_m80 *local_80m;
-    S_006E7BC0_m7C *local_7Cp;
-    S_006E7BC0_m78 *local_78l;
-    S_006E7BC0_m74 *local_74m;
-    S_006E7BC0_m70 *local_70m;
-    S_006E7BC0_m6C *local_6Ca;
-    S_006E7BC0_m68 *local_68n;
-    S_006E7BC0_m64 *local_64n;
-    S_006E7BC0_m60 *local_60n;
-    S_006E7BC0_m5C *local_5C;
-    S_006E7BC0_m58 *local_58n;
-    S_006E7BC0_m54 *local_54n;
-    S_006E7BC0_m50 *local_50n;
-    S_006E7BC0_m4C *local_4Ca;
-    S_006E7BC0_m48 *local_48;
-    S_006E7BC0_m44 *local_44k;
-    S_006E7BC0_m40 *local_40l;
-    S_006E7BC0_m3C *local_3Co;
-    S_006E7BC0_m38 *local_38k;
-    S_006E7BC0_m34 *local_34l;
-    S_006E7BC0_m30 *local_30l;
-    S_006E7BC0_m2C *local_2Co;
-    S_006E7BC0_m28 *local_28l;
-    S_006E7BC0_m24 *local_24m;
-    float local_20m;
-    float local_1Cp;
-    float local_18m;
-    float local_14m;
-    int local_10m;
-    int local_Cl;
-    int local_8i;
-    int local_4i;
+    int thisLowerRightPieceHeightOf3;
+    int lowerRightPieceYOf3Here;
+    int lowerRightPieceWidthOf3Held;
+    int lowerRightPieceLowerRightXUsed;
+    int ownLowerRightPieceHeight2;
+    int lowerRightPieceYOf2;
+    int lowerRightPieceUpperRightWidthUsed;
+    int myLowerRightPieceX2;
+    int lowerRightPieceHeightOf1Here;
+    int curLowerRightPieceY1;
+    int curLowerRightPieceWidthOf1;
+    int theLowerRightPieceLowerLeftX;
+    int lowerRightPieceHeightOf0;
+    int lowerRightPieceY0Val;
+    int lowerRightPieceWidthOf0Word;
+    int lowerRightPieceX0Value;
+    int theLowerLeftPieceHeight3;
+    int lowerLeftPieceY3Here;
+    int lowerLeftPieceLowerRightXWord;
+    int lowerLeftPieceHeight2Value;
+    int oneLowerLeftPieceY2;
+    int lowerLeftPieceX2;
+    int lowerLeftPieceHeight1;
+    int myLowerLeftPieceY1;
+    int lowerLeftPieceXOf1;
+    int lowerLeftPieceHeight0;
+    int lowerLeftPieceYOf0;
+    int lowerLeftPieceX0;
+    int upperRightPieceY3;
+    int upperRightPieceWidthOf3;
+    int curUpperRightPieceX3;
+    int upperRightPieceY2;
+    int upperRightPieceWidthOf2;
+    int upperRightPieceX2Kept;
+    int curUpperRightPieceLowerLeftY;
+    int upperRightPieceWidth1;
+    int upperRightPieceLowerLeftX;
+    int ownUpperRightPieceYOf0;
+    int upperRightPieceWidth0;
+    int upperRightPieceX0Value;
+    int upperLeftPieceYOf3;
+    int upperLeftPieceXOf3;
+    int upperLeftPieceYOf2;
+    int upperLeftPieceX2;
+    int upperLeftPieceYOf1;
+    int upperLeftPieceXOf1;
+    int upperLeftPieceYOf0;
+    int thisUpperLeftPieceXOf0;
+    int ownLeftEdgeHeight3;
+    int leftEdgeY3;
+    int curLeftEdgeXOf3;
+    int leftEdgeY2;
+    int leftEdgeX2Here;
+    int leftEdgeHeight1Value;
+    int leftEdgeY1;
+    int leftEdgeX1Kept;
+    int leftEdgeUpperLeftY;
+    int leftEdgeX0Now;
+    int rightEdgeHeight3Kept;
+    int oneRightEdgeY3;
+    int curRightEdgeWidth3;
+    int theRightEdgeLowerRightX;
+    int curRightEdgeYOf2;
+    int rightEdgeUpperRightWidthNow;
+    int rightEdgeXOf2;
+    int rightEdgeLowerLeftHeight;
+    int rightEdgeY1;
+    int thisRightEdgeWidth1;
+    int rightEdgeX1Used;
+    int theRightEdgeUpperLeftY;
+    int rightEdgeUpperLeftWidth;
+    int myRightEdgeX0;
+    int thisBottomEdgeHeightOf3;
+    int bottomEdgeYOf3;
+    int bottomEdgeWidth3;
+    int bottomEdgeXOf3Word;
+    int bottomEdgeHeight2Used;
+    int bottomEdgeUpperRightYNow;
+    int bottomEdgeWidthOf2;
+    int bottomEdgeUpperRightX;
+    int curBottomEdgeLowerLeftHeight;
+    int theBottomEdgeY1;
+    int bottomEdgeX1Value;
+    int theBottomEdgeHeight0;
+    int bottomEdgeY0Used;
+    int bottomEdgeUpperLeftX;
+    int topEdgeY3Used;
+    int topEdgeLowerRightWidth;
+    int topEdgeX3Value;
+    int topEdgeY2;
+    int topEdgeWidthOf2Cur;
+    int topEdgeXOf2Used;
+    int topEdgeLowerLeftY;
+    int topEdgeLowerLeftX;
+    int ownTopEdgeY0;
+    int theTopEdgeXOf0;
+    ScreenVertex *solidGroundVertex3;
+    ScreenVertex *mySolidGroundCorner2;
+    ScreenVertex *curSolidGroundLowerLeft;
+    ScreenVertex *curSolidGroundCorner0;
+    ScreenVertex *clearGroundLowerRightRef;
+    ScreenVertex *clearGroundUpperRightNow;
+    ScreenVertex *oneClearGroundVertex1;
+    ScreenVertex *ownClearGroundVertex0;
+    ScreenVertex *lowerRightPieceCorner3;
+    ScreenVertex *lowerRightPieceUpperRight;
+    ScreenVertex *curLowerRightPieceLowerLeft;
+    ScreenVertex *lowerRightPieceCorner0;
+    ScreenVertex *lowerLeftPieceCorner3;
+    ScreenVertex *lowerLeftPieceVertex2At;
+    ScreenVertex *oneLowerLeftPieceLowerLeft;
+    ScreenVertex *lowerLeftPieceVertex0;
+    ScreenVertex *myUpperRightPieceLowerRight;
+    ScreenVertex *oneUpperRightPieceUpperRight;
+    ScreenVertex *upperRightPieceLowerLeft;
+    ScreenVertex *myUpperRightPieceCorner0;
+    ScreenVertex *upperLeftPieceCorner3;
+    ScreenVertex *upperLeftPieceUpperRightUsed;
+    ScreenVertex *theUpperLeftPieceLowerLeft;
+    ScreenVertex *upperLeftPieceCorner0Used;
+    ScreenVertex *curLeftEdgeCorner3;
+    ScreenVertex *myLeftEdgeUpperRight;
+    ScreenVertex *leftEdgeVertex1;
+    ScreenVertex *left_edge_corner0_here;
+    ScreenVertex *rightEdgeLowerRightKept;
+    ScreenVertex *myRightEdgeCorner2;
+    ScreenVertex *rightEdgeLowerLeftNow;
+    ScreenVertex *rightEdgeUpperLeftHeld;
+    ScreenVertex *bottomEdgeLowerRightNow;
+    ScreenVertex *bottomEdgeUpperRight;
+    ScreenVertex *bottomEdgeLowerLeftRef;
+    ScreenVertex *bottomEdgeUpperLeft;
+    ScreenVertex *curTopEdgeCorner3;
+    ScreenVertex *topEdgeCorner2;
+    ScreenVertex *topEdgeCorner1;
+    ScreenVertex *curTopEdgeUpperLeft;
+    float textureHeightHeld;
+    float onePartWidth;
+    float textureYNow;
+    float oneTextureX;
+    int myGroundY;
+    int curInnerX;
+    int innerHeightValue;
+    int groundWidthHeld;
 
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        if (arg0->f04 > 16 && func_0066DC3B(2, D_00DB25C0)) {
-            local_14m = 0.0f;
-            local_18m = 0.75f;
-            local_1Cp = 0.0625f;
-            local_20m = 0.03125f;
-            local_24m = (S_006E7BC0_m24 *)D_00DB25C0->f70;
-            local_C4h = arg0->f00;
-            local_24m->f00 = (float)local_C4h + 8.0f;
-            local_C8g = arg0->f02;
-            local_24m->f04 = (float)local_C8g;
-            local_24m->f08 = arg1;
-            local_24m->f0C = 0x3f800000;
-            local_24m->f10 = -0x7f000001;
-            local_24m->f14 = -0x1000000;
-            local_24m->f18 = *(int *)&local_14m;
-            local_24m->f1C = *(int *)&local_18m;
-            local_28l = (S_006E7BC0_m28 *)((int)D_00DB25C0->f70 + 32);
-            local_CCk = arg0->f00;
-            local_28l->f00 = (float)local_CCk + 8.0f;
-            local_D0h = arg0->f02;
-            local_28l->f04 = (float)local_D0h + 8.0f;
-            local_28l->f08 = arg1;
-            local_28l->f0C = 0x3f800000;
-            local_28l->f10 = -0x7f000001;
-            local_28l->f14 = -0x1000000;
-            local_28l->f18 = *(int *)&local_14m;
-            local_28l->f1C = local_18m + local_20m;
-            local_2Co = (S_006E7BC0_m2C *)((int)D_00DB25C0->f70 + 64);
-            local_D4g = arg0->f00;
-            local_2Co->f00 = (float)local_D4g + 8.0f + (float)(local_D8g = arg0->f04) - 16.0f;
-            local_DCm = arg0->f02;
-            local_2Co->f04 = (float)local_DCm;
-            local_2Co->f08 = arg1;
-            local_2Co->f0C = 0x3f800000;
-            local_2Co->f10 = -0x7f000001;
-            local_2Co->f14 = -0x1000000;
-            local_2Co->f18 = local_14m + local_1Cp;
-            local_2Co->f1C = *(int *)&local_18m;
-            local_30l = (S_006E7BC0_m30 *)((int)D_00DB25C0->f70 + 96);
-            local_E0j = arg0->f00;
-            local_30l->f00 = (float)local_E0j + 8.0f + (float)(local_E4j = arg0->f04) - 16.0f;
-            local_E8j = arg0->f02;
-            local_30l->f04 = (float)local_E8j + 8.0f;
-            local_30l->f08 = arg1;
-            local_30l->f0C = 0x3f800000;
-            local_30l->f10 = -0x7f000001;
-            local_30l->f14 = -0x1000000;
-            local_30l->f18 = local_14m + local_1Cp;
-            local_30l->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_14m = 0.125f;
-            local_18m = 0.84375f;
-            local_1Cp = 0.0625f;
-            local_20m = 0.03125f;
-            local_34l = (S_006E7BC0_m34 *)D_00DB25C0->f70;
-            local_ECm = arg0->f00;
-            local_34l->f00 = (float)local_ECm + 8.0f;
-            local_F0j = arg0->f02;
-            local_34l->f04 = (float)local_F0j + (float)(local_F4j = arg0->f06) - 8.0f;
-            local_34l->f08 = arg1;
-            local_34l->f0C = 0x3f800000;
-            local_34l->f10 = -0x7f000001;
-            local_34l->f14 = -0x1000000;
-            local_34l->f18 = *(int *)&local_14m;
-            local_34l->f1C = *(int *)&local_18m;
-            local_38k = (S_006E7BC0_m38 *)((int)D_00DB25C0->f70 + 32);
-            local_F8j = arg0->f00;
-            local_38k->f00 = (float)local_F8j + 8.0f;
-            local_FCm = arg0->f02;
-            local_38k->f04 = (float)local_FCm + (float)(local_100f = arg0->f06) - 8.0f + 8.0f;
-            local_38k->f08 = arg1;
-            local_38k->f0C = 0x3f800000;
-            local_38k->f10 = -0x7f000001;
-            local_38k->f14 = -0x1000000;
-            local_38k->f18 = *(int *)&local_14m;
-            local_38k->f1C = local_18m + local_20m;
-            local_3Co = (S_006E7BC0_m3C *)((int)D_00DB25C0->f70 + 64);
-            local_104f = arg0->f00;
-            local_3Co->f00 = (float)local_104f + 8.0f + (float)(local_108f = arg0->f04) - 16.0f;
-            local_10Ci = arg0->f02;
-            local_3Co->f04 = (float)local_10Ci + (float)(local_110f = arg0->f06) - 8.0f;
-            local_3Co->f08 = arg1;
-            local_3Co->f0C = 0x3f800000;
-            local_3Co->f10 = -0x7f000001;
-            local_3Co->f14 = -0x1000000;
-            local_3Co->f18 = local_14m + local_1Cp;
-            local_3Co->f1C = *(int *)&local_18m;
-            local_40l = (S_006E7BC0_m40 *)((int)D_00DB25C0->f70 + 96);
-            local_114f = arg0->f00;
-            local_40l->f00 = (float)local_114f + 8.0f + (float)(local_118e = arg0->f04) - 16.0f;
-            local_11Ci = arg0->f02;
-            local_40l->f04 = (float)local_11Ci + (float)(local_120f = arg0->f06) - 8.0f + 8.0f;
-            local_40l->f08 = arg1;
-            local_40l->f0C = 0x3f800000;
-            local_40l->f10 = -0x7f000001;
-            local_40l->f14 = -0x1000000;
-            local_40l->f18 = local_14m + local_1Cp;
-            local_40l->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (rect->width > 16 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            oneTextureX = 0.0f;
+            textureYNow = 0.75f;
+            onePartWidth = 0.0625f;
+            textureHeightHeld = 0.03125f;
+            curTopEdgeUpperLeft = windowFrameTexture->currentVertices;
+            theTopEdgeXOf0 = rect->x;
+            curTopEdgeUpperLeft->x = (float)theTopEdgeXOf0 + 8.0f;
+            ownTopEdgeY0 = rect->y;
+            curTopEdgeUpperLeft->y = (float)ownTopEdgeY0;
+            curTopEdgeUpperLeft->z = depth;
+            curTopEdgeUpperLeft->rhw = 0x3f800000;
+            curTopEdgeUpperLeft->colour = -0x7f000001;
+            curTopEdgeUpperLeft->specular = -0x1000000;
+            curTopEdgeUpperLeft->u = *(int *)&oneTextureX;
+            curTopEdgeUpperLeft->v = *(int *)&textureYNow;
+            topEdgeCorner1 = windowFrameTexture->currentVertices + 1;
+            topEdgeLowerLeftX = rect->x;
+            topEdgeCorner1->x = (float)topEdgeLowerLeftX + 8.0f;
+            topEdgeLowerLeftY = rect->y;
+            topEdgeCorner1->y = (float)topEdgeLowerLeftY + 8.0f;
+            topEdgeCorner1->z = depth;
+            topEdgeCorner1->rhw = 0x3f800000;
+            topEdgeCorner1->colour = -0x7f000001;
+            topEdgeCorner1->specular = -0x1000000;
+            topEdgeCorner1->u = *(int *)&oneTextureX;
+            *(float *)&topEdgeCorner1->v = textureYNow + textureHeightHeld;
+            topEdgeCorner2 = windowFrameTexture->currentVertices + 2;
+            topEdgeXOf2Used = rect->x;
+            topEdgeCorner2->x = (float)topEdgeXOf2Used + 8.0f + (float)(topEdgeWidthOf2Cur = rect->width) - 16.0f;
+            topEdgeY2 = rect->y;
+            topEdgeCorner2->y = (float)topEdgeY2;
+            topEdgeCorner2->z = depth;
+            topEdgeCorner2->rhw = 0x3f800000;
+            topEdgeCorner2->colour = -0x7f000001;
+            topEdgeCorner2->specular = -0x1000000;
+            *(float *)&topEdgeCorner2->u = oneTextureX + onePartWidth;
+            topEdgeCorner2->v = *(int *)&textureYNow;
+            curTopEdgeCorner3 = windowFrameTexture->currentVertices + 3;
+            topEdgeX3Value = rect->x;
+            curTopEdgeCorner3->x = (float)topEdgeX3Value + 8.0f + (float)(topEdgeLowerRightWidth = rect->width) - 16.0f;
+            topEdgeY3Used = rect->y;
+            curTopEdgeCorner3->y = (float)topEdgeY3Used + 8.0f;
+            curTopEdgeCorner3->z = depth;
+            curTopEdgeCorner3->rhw = 0x3f800000;
+            curTopEdgeCorner3->colour = -0x7f000001;
+            curTopEdgeCorner3->specular = -0x1000000;
+            *(float *)&curTopEdgeCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&curTopEdgeCorner3->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            oneTextureX = 0.125f;
+            textureYNow = 0.84375f;
+            onePartWidth = 0.0625f;
+            textureHeightHeld = 0.03125f;
+            bottomEdgeUpperLeft = windowFrameTexture->currentVertices;
+            bottomEdgeUpperLeftX = rect->x;
+            bottomEdgeUpperLeft->x = (float)bottomEdgeUpperLeftX + 8.0f;
+            bottomEdgeY0Used = rect->y;
+            bottomEdgeUpperLeft->y = (float)bottomEdgeY0Used + (float)(theBottomEdgeHeight0 = rect->height) - 8.0f;
+            bottomEdgeUpperLeft->z = depth;
+            bottomEdgeUpperLeft->rhw = 0x3f800000;
+            bottomEdgeUpperLeft->colour = -0x7f000001;
+            bottomEdgeUpperLeft->specular = -0x1000000;
+            bottomEdgeUpperLeft->u = *(int *)&oneTextureX;
+            bottomEdgeUpperLeft->v = *(int *)&textureYNow;
+            bottomEdgeLowerLeftRef = windowFrameTexture->currentVertices + 1;
+            bottomEdgeX1Value = rect->x;
+            bottomEdgeLowerLeftRef->x = (float)bottomEdgeX1Value + 8.0f;
+            theBottomEdgeY1 = rect->y;
+            bottomEdgeLowerLeftRef->y = (float)theBottomEdgeY1 + (float)(curBottomEdgeLowerLeftHeight = rect->height) - 8.0f + 8.0f;
+            bottomEdgeLowerLeftRef->z = depth;
+            bottomEdgeLowerLeftRef->rhw = 0x3f800000;
+            bottomEdgeLowerLeftRef->colour = -0x7f000001;
+            bottomEdgeLowerLeftRef->specular = -0x1000000;
+            bottomEdgeLowerLeftRef->u = *(int *)&oneTextureX;
+            *(float *)&bottomEdgeLowerLeftRef->v = textureYNow + textureHeightHeld;
+            bottomEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            bottomEdgeUpperRightX = rect->x;
+            bottomEdgeUpperRight->x = (float)bottomEdgeUpperRightX + 8.0f + (float)(bottomEdgeWidthOf2 = rect->width) - 16.0f;
+            bottomEdgeUpperRightYNow = rect->y;
+            bottomEdgeUpperRight->y = (float)bottomEdgeUpperRightYNow + (float)(bottomEdgeHeight2Used = rect->height) - 8.0f;
+            bottomEdgeUpperRight->z = depth;
+            bottomEdgeUpperRight->rhw = 0x3f800000;
+            bottomEdgeUpperRight->colour = -0x7f000001;
+            bottomEdgeUpperRight->specular = -0x1000000;
+            *(float *)&bottomEdgeUpperRight->u = oneTextureX + onePartWidth;
+            bottomEdgeUpperRight->v = *(int *)&textureYNow;
+            bottomEdgeLowerRightNow = windowFrameTexture->currentVertices + 3;
+            bottomEdgeXOf3Word = rect->x;
+            bottomEdgeLowerRightNow->x = (float)bottomEdgeXOf3Word + 8.0f + (float)(bottomEdgeWidth3 = rect->width) - 16.0f;
+            bottomEdgeYOf3 = rect->y;
+            bottomEdgeLowerRightNow->y = (float)bottomEdgeYOf3 + (float)(thisBottomEdgeHeightOf3 = rect->height) - 8.0f + 8.0f;
+            bottomEdgeLowerRightNow->z = depth;
+            bottomEdgeLowerRightNow->rhw = 0x3f800000;
+            bottomEdgeLowerRightNow->colour = -0x7f000001;
+            bottomEdgeLowerRightNow->specular = -0x1000000;
+            *(float *)&bottomEdgeLowerRightNow->u = oneTextureX + onePartWidth;
+            *(float *)&bottomEdgeLowerRightNow->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f06 > 16 && func_0066DC3B(2, D_00DB25C0)) {
-            local_14m = 0.21875f;
-            local_18m = 0.875f;
-            local_1Cp = 0.03125f;
-            local_20m = 0.0625f;
-            local_44k = (S_006E7BC0_m44 *)D_00DB25C0->f70;
-            local_124h = arg0->f00;
-            local_44k->f00 = (float)local_124h + (float)(local_128h = arg0->f04) - 8.0f;
-            local_12Cl = arg0->f02;
-            local_44k->f04 = (float)local_12Cl + 8.0f;
-            local_44k->f08 = arg1;
-            local_44k->f0C = 0x3f800000;
-            local_44k->f10 = -0x7f000001;
-            local_44k->f14 = -0x1000000;
-            local_44k->f18 = *(int *)&local_14m;
-            local_44k->f1C = *(int *)&local_18m;
-            local_48 = (S_006E7BC0_m48 *)((int)D_00DB25C0->f70 + 32);
-            local_130h = arg0->f00;
-            local_48->f00 = (float)local_130h + (float)(local_134h = arg0->f04) - 8.0f;
-            local_138h = arg0->f02;
-            local_48->f04 = (float)local_138h + 8.0f + (float)(local_13Ck = arg0->f06) - 16.0f;
-            local_48->f08 = arg1;
-            local_48->f0C = 0x3f800000;
-            local_48->f10 = -0x7f000001;
-            local_48->f14 = -0x1000000;
-            local_48->f18 = *(int *)&local_14m;
-            local_48->f1C = local_18m + local_20m;
-            local_4Ca = (S_006E7BC0_m4C *)((int)D_00DB25C0->f70 + 64);
-            local_140h = arg0->f00;
-            local_4Ca->f00 = (float)local_140h + (float)(local_144h = arg0->f04) - 8.0f + 8.0f;
-            local_148g = arg0->f02;
-            local_4Ca->f04 = (float)local_148g + 8.0f;
-            local_4Ca->f08 = arg1;
-            local_4Ca->f0C = 0x3f800000;
-            local_4Ca->f10 = -0x7f000001;
-            local_4Ca->f14 = -0x1000000;
-            local_4Ca->f18 = local_14m + local_1Cp;
-            local_4Ca->f1C = *(int *)&local_18m;
-            local_50n = (S_006E7BC0_m50 *)((int)D_00DB25C0->f70 + 96);
-            local_14Cj = arg0->f00;
-            local_50n->f00 = (float)local_14Cj + (float)(local_150 = arg0->f04) - 8.0f + 8.0f;
-            local_154g = arg0->f02;
-            local_50n->f04 = (float)local_154g + 8.0f + (float)(local_158f = arg0->f06) - 16.0f;
-            local_50n->f08 = arg1;
-            local_50n->f0C = 0x3f800000;
-            local_50n->f10 = -0x7f000001;
-            local_50n->f14 = -0x1000000;
-            local_50n->f18 = local_14m + local_1Cp;
-            local_50n->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_14m = 0.0f;
-            local_18m = 0.875f;
-            local_1Cp = 0.03125f;
-            local_20m = 0.0625f;
-            local_54n = (S_006E7BC0_m54 *)D_00DB25C0->f70;
-            local_15Cj = arg0->f00;
-            local_54n->f00 = (float)local_15Cj;
-            local_160g = arg0->f02;
-            local_54n->f04 = (float)local_160g + 8.0f;
-            local_54n->f08 = arg1;
-            local_54n->f0C = 0x3f800000;
-            local_54n->f10 = -0x7f000001;
-            local_54n->f14 = -0x1000000;
-            local_54n->f18 = *(int *)&local_14m;
-            local_54n->f1C = *(int *)&local_18m;
-            local_58n = (S_006E7BC0_m58 *)((int)D_00DB25C0->f70 + 32);
-            local_164f = arg0->f00;
-            local_58n->f00 = (float)local_164f;
-            local_168f = arg0->f02;
-            local_58n->f04 = (float)local_168f + 8.0f + (float)(local_16Cm = arg0->f06) - 16.0f;
-            local_58n->f08 = arg1;
-            local_58n->f0C = 0x3f800000;
-            local_58n->f10 = -0x7f000001;
-            local_58n->f14 = -0x1000000;
-            local_58n->f18 = *(int *)&local_14m;
-            local_58n->f1C = local_18m + local_20m;
-            local_5C = (S_006E7BC0_m5C *)((int)D_00DB25C0->f70 + 64);
-            local_170i = arg0->f00;
-            local_5C->f00 = (float)local_170i + 8.0f;
-            local_174i = arg0->f02;
-            local_5C->f04 = (float)local_174i + 8.0f;
-            local_5C->f08 = arg1;
-            local_5C->f0C = 0x3f800000;
-            local_5C->f10 = -0x7f000001;
-            local_5C->f14 = -0x1000000;
-            local_5C->f18 = local_14m + local_1Cp;
-            local_5C->f1C = *(int *)&local_18m;
-            local_60n = (S_006E7BC0_m60 *)((int)D_00DB25C0->f70 + 96);
-            local_178i = arg0->f00;
-            local_60n->f00 = (float)local_178i + 8.0f;
-            local_17Cl = arg0->f02;
-            local_60n->f04 = (float)local_17Cl + 8.0f + (float)(local_180i = arg0->f06) - 16.0f;
-            local_60n->f08 = arg1;
-            local_60n->f0C = 0x3f800000;
-            local_60n->f10 = -0x7f000001;
-            local_60n->f14 = -0x1000000;
-            local_60n->f18 = local_14m + local_1Cp;
-            local_60n->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (rect->height > 16 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            oneTextureX = 0.21875f;
+            textureYNow = 0.875f;
+            onePartWidth = 0.03125f;
+            textureHeightHeld = 0.0625f;
+            rightEdgeUpperLeftHeld = windowFrameTexture->currentVertices;
+            myRightEdgeX0 = rect->x;
+            rightEdgeUpperLeftHeld->x = (float)myRightEdgeX0 + (float)(rightEdgeUpperLeftWidth = rect->width) - 8.0f;
+            theRightEdgeUpperLeftY = rect->y;
+            rightEdgeUpperLeftHeld->y = (float)theRightEdgeUpperLeftY + 8.0f;
+            rightEdgeUpperLeftHeld->z = depth;
+            rightEdgeUpperLeftHeld->rhw = 0x3f800000;
+            rightEdgeUpperLeftHeld->colour = -0x7f000001;
+            rightEdgeUpperLeftHeld->specular = -0x1000000;
+            rightEdgeUpperLeftHeld->u = *(int *)&oneTextureX;
+            rightEdgeUpperLeftHeld->v = *(int *)&textureYNow;
+            rightEdgeLowerLeftNow = windowFrameTexture->currentVertices + 1;
+            rightEdgeX1Used = rect->x;
+            rightEdgeLowerLeftNow->x = (float)rightEdgeX1Used + (float)(thisRightEdgeWidth1 = rect->width) - 8.0f;
+            rightEdgeY1 = rect->y;
+            rightEdgeLowerLeftNow->y = (float)rightEdgeY1 + 8.0f + (float)(rightEdgeLowerLeftHeight = rect->height) - 16.0f;
+            rightEdgeLowerLeftNow->z = depth;
+            rightEdgeLowerLeftNow->rhw = 0x3f800000;
+            rightEdgeLowerLeftNow->colour = -0x7f000001;
+            rightEdgeLowerLeftNow->specular = -0x1000000;
+            rightEdgeLowerLeftNow->u = *(int *)&oneTextureX;
+            *(float *)&rightEdgeLowerLeftNow->v = textureYNow + textureHeightHeld;
+            myRightEdgeCorner2 = windowFrameTexture->currentVertices + 2;
+            rightEdgeXOf2 = rect->x;
+            myRightEdgeCorner2->x = (float)rightEdgeXOf2 + (float)(rightEdgeUpperRightWidthNow = rect->width) - 8.0f + 8.0f;
+            curRightEdgeYOf2 = rect->y;
+            myRightEdgeCorner2->y = (float)curRightEdgeYOf2 + 8.0f;
+            myRightEdgeCorner2->z = depth;
+            myRightEdgeCorner2->rhw = 0x3f800000;
+            myRightEdgeCorner2->colour = -0x7f000001;
+            myRightEdgeCorner2->specular = -0x1000000;
+            *(float *)&myRightEdgeCorner2->u = oneTextureX + onePartWidth;
+            myRightEdgeCorner2->v = *(int *)&textureYNow;
+            rightEdgeLowerRightKept = windowFrameTexture->currentVertices + 3;
+            theRightEdgeLowerRightX = rect->x;
+            rightEdgeLowerRightKept->x = (float)theRightEdgeLowerRightX + (float)(curRightEdgeWidth3 = rect->width) - 8.0f + 8.0f;
+            oneRightEdgeY3 = rect->y;
+            rightEdgeLowerRightKept->y = (float)oneRightEdgeY3 + 8.0f + (float)(rightEdgeHeight3Kept = rect->height) - 16.0f;
+            rightEdgeLowerRightKept->z = depth;
+            rightEdgeLowerRightKept->rhw = 0x3f800000;
+            rightEdgeLowerRightKept->colour = -0x7f000001;
+            rightEdgeLowerRightKept->specular = -0x1000000;
+            *(float *)&rightEdgeLowerRightKept->u = oneTextureX + onePartWidth;
+            *(float *)&rightEdgeLowerRightKept->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            oneTextureX = 0.0f;
+            textureYNow = 0.875f;
+            onePartWidth = 0.03125f;
+            textureHeightHeld = 0.0625f;
+            left_edge_corner0_here = windowFrameTexture->currentVertices;
+            leftEdgeX0Now = rect->x;
+            left_edge_corner0_here->x = (float)leftEdgeX0Now;
+            leftEdgeUpperLeftY = rect->y;
+            left_edge_corner0_here->y = (float)leftEdgeUpperLeftY + 8.0f;
+            left_edge_corner0_here->z = depth;
+            left_edge_corner0_here->rhw = 0x3f800000;
+            left_edge_corner0_here->colour = -0x7f000001;
+            left_edge_corner0_here->specular = -0x1000000;
+            left_edge_corner0_here->u = *(int *)&oneTextureX;
+            left_edge_corner0_here->v = *(int *)&textureYNow;
+            leftEdgeVertex1 = windowFrameTexture->currentVertices + 1;
+            leftEdgeX1Kept = rect->x;
+            leftEdgeVertex1->x = (float)leftEdgeX1Kept;
+            leftEdgeY1 = rect->y;
+            leftEdgeVertex1->y = (float)leftEdgeY1 + 8.0f + (float)(leftEdgeHeight1Value = rect->height) - 16.0f;
+            leftEdgeVertex1->z = depth;
+            leftEdgeVertex1->rhw = 0x3f800000;
+            leftEdgeVertex1->colour = -0x7f000001;
+            leftEdgeVertex1->specular = -0x1000000;
+            leftEdgeVertex1->u = *(int *)&oneTextureX;
+            *(float *)&leftEdgeVertex1->v = textureYNow + textureHeightHeld;
+            myLeftEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            leftEdgeX2Here = rect->x;
+            myLeftEdgeUpperRight->x = (float)leftEdgeX2Here + 8.0f;
+            leftEdgeY2 = rect->y;
+            myLeftEdgeUpperRight->y = (float)leftEdgeY2 + 8.0f;
+            myLeftEdgeUpperRight->z = depth;
+            myLeftEdgeUpperRight->rhw = 0x3f800000;
+            myLeftEdgeUpperRight->colour = -0x7f000001;
+            myLeftEdgeUpperRight->specular = -0x1000000;
+            *(float *)&myLeftEdgeUpperRight->u = oneTextureX + onePartWidth;
+            myLeftEdgeUpperRight->v = *(int *)&textureYNow;
+            curLeftEdgeCorner3 = windowFrameTexture->currentVertices + 3;
+            curLeftEdgeXOf3 = rect->x;
+            curLeftEdgeCorner3->x = (float)curLeftEdgeXOf3 + 8.0f;
+            leftEdgeY3 = rect->y;
+            curLeftEdgeCorner3->y = (float)leftEdgeY3 + 8.0f + (float)(ownLeftEdgeHeight3 = rect->height) - 16.0f;
+            curLeftEdgeCorner3->z = depth;
+            curLeftEdgeCorner3->rhw = 0x3f800000;
+            curLeftEdgeCorner3->colour = -0x7f000001;
+            curLeftEdgeCorner3->specular = -0x1000000;
+            *(float *)&curLeftEdgeCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&curLeftEdgeCorner3->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (func_0066DC3B(4, D_00DB25C0)) {
-            local_20m = 0.03125f;
-            local_1Cp = local_20m;
-            local_14m = 0.0f;
-            local_18m = 0.8125f;
-            local_64n = (S_006E7BC0_m64 *)D_00DB25C0->f70;
-            local_184i = arg0->f00;
-            local_64n->f00 = (float)local_184i;
-            local_188i = arg0->f02;
-            local_64n->f04 = (float)local_188i;
-            local_64n->f08 = arg1;
-            local_64n->f0C = 0x3f800000;
-            local_64n->f10 = -0x7f000001;
-            local_64n->f14 = -0x1000000;
-            local_64n->f18 = *(int *)&local_14m;
-            local_64n->f1C = *(int *)&local_18m;
-            local_68n = (S_006E7BC0_m68 *)((int)D_00DB25C0->f70 + 32);
-            local_18Cl = arg0->f00;
-            local_68n->f00 = (float)local_18Cl;
-            local_190h = arg0->f02;
-            local_68n->f04 = (float)local_190h + 8.0f;
-            local_68n->f08 = arg1;
-            local_68n->f0C = 0x3f800000;
-            local_68n->f10 = -0x7f000001;
-            local_68n->f14 = -0x1000000;
-            local_68n->f18 = *(int *)&local_14m;
-            local_68n->f1C = local_18m + local_20m;
-            local_6Ca = (S_006E7BC0_m6C *)((int)D_00DB25C0->f70 + 64);
-            local_194h = arg0->f00;
-            local_6Ca->f00 = (float)local_194h + 8.0f;
-            local_198g = arg0->f02;
-            local_6Ca->f04 = (float)local_198g;
-            local_6Ca->f08 = arg1;
-            local_6Ca->f0C = 0x3f800000;
-            local_6Ca->f10 = -0x7f000001;
-            local_6Ca->f14 = -0x1000000;
-            local_6Ca->f18 = local_14m + local_1Cp;
-            local_6Ca->f1C = *(int *)&local_18m;
-            local_70m = (S_006E7BC0_m70 *)((int)D_00DB25C0->f70 + 96);
-            local_19Ck = arg0->f00;
-            local_70m->f00 = (float)local_19Ck + 8.0f;
-            local_1A0b = arg0->f02;
-            local_70m->f04 = (float)local_1A0b + 8.0f;
-            local_70m->f08 = arg1;
-            local_70m->f0C = 0x3f800000;
-            local_70m->f10 = -0x7f000001;
-            local_70m->f14 = -0x1000000;
-            local_70m->f18 = local_14m + local_1Cp;
-            local_70m->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_14m = 0.09375f;
-            local_74m = (S_006E7BC0_m74 *)D_00DB25C0->f70;
-            local_1A4b = arg0->f00;
-            local_74m->f00 = (float)local_1A4b + (float)(local_1A8a = arg0->f04) - 8.0f;
-            local_1ACe = arg0->f02;
-            local_74m->f04 = (float)local_1ACe;
-            local_74m->f08 = arg1;
-            local_74m->f0C = 0x3f800000;
-            local_74m->f10 = -0x7f000001;
-            local_74m->f14 = -0x1000000;
-            local_74m->f18 = *(int *)&local_14m;
-            local_74m->f1C = *(int *)&local_18m;
-            local_78l = (S_006E7BC0_m78 *)((int)D_00DB25C0->f70 + 32);
-            local_1B0b = arg0->f00;
-            local_78l->f00 = (float)local_1B0b + (float)(local_1B4d = arg0->f04) - 8.0f;
-            local_1B8d = arg0->f02;
-            local_78l->f04 = (float)local_1B8d + 8.0f;
-            local_78l->f08 = arg1;
-            local_78l->f0C = 0x3f800000;
-            local_78l->f10 = -0x7f000001;
-            local_78l->f14 = -0x1000000;
-            local_78l->f18 = *(int *)&local_14m;
-            local_78l->f1C = local_18m + local_20m;
-            local_7Cp = (S_006E7BC0_m7C *)((int)D_00DB25C0->f70 + 64);
-            local_1BCg = arg0->f00;
-            local_7Cp->f00 = (float)local_1BCg + (float)(local_1C0d = arg0->f04) - 8.0f + 8.0f;
-            local_1C4d = arg0->f02;
-            local_7Cp->f04 = (float)local_1C4d;
-            local_7Cp->f08 = arg1;
-            local_7Cp->f0C = 0x3f800000;
-            local_7Cp->f10 = -0x7f000001;
-            local_7Cp->f14 = -0x1000000;
-            local_7Cp->f18 = local_14m + local_1Cp;
-            local_7Cp->f1C = *(int *)&local_18m;
-            local_80m = (S_006E7BC0_m80 *)((int)D_00DB25C0->f70 + 96);
-            local_1C8d = arg0->f00;
-            local_80m->f00 = (float)local_1C8d + (float)(local_1CCg = arg0->f04) - 8.0f + 8.0f;
-            local_1D0d = arg0->f02;
-            local_80m->f04 = (float)local_1D0d + 8.0f;
-            local_80m->f08 = arg1;
-            local_80m->f0C = 0x3f800000;
-            local_80m->f10 = -0x7f000001;
-            local_80m->f14 = -0x1000000;
-            local_80m->f18 = local_14m + local_1Cp;
-            local_80m->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_14m = 0.125f;
-            local_18m = 0.78125f;
-            local_84l = (S_006E7BC0_m84 *)D_00DB25C0->f70;
-            local_1D4d = arg0->f00;
-            local_84l->f00 = (float)local_1D4d;
-            local_1D8c = arg0->f02;
-            local_84l->f04 = (float)local_1D8c + (float)(local_1DCf = arg0->f06) - 8.0f;
-            local_84l->f08 = arg1;
-            local_84l->f0C = 0x3f800000;
-            local_84l->f10 = -0x7f000001;
-            local_84l->f14 = -0x1000000;
-            local_84l->f18 = *(int *)&local_14m;
-            local_84l->f1C = *(int *)&local_18m;
-            local_88l = (S_006E7BC0_m88 *)((int)D_00DB25C0->f70 + 32);
-            local_1E0c = arg0->f00;
-            local_88l->f00 = (float)local_1E0c;
-            local_1E4c = arg0->f02;
-            local_88l->f04 = (float)local_1E4c + (float)(local_1E8b = arg0->f06) - 8.0f + 8.0f;
-            local_88l->f08 = arg1;
-            local_88l->f0C = 0x3f800000;
-            local_88l->f10 = -0x7f000001;
-            local_88l->f14 = -0x1000000;
-            local_88l->f18 = *(int *)&local_14m;
-            local_88l->f1C = local_18m + local_20m;
-            local_8Co = (S_006E7BC0_m8C *)((int)D_00DB25C0->f70 + 64);
-            local_1EC = arg0->f00;
-            local_8Co->f00 = (float)local_1EC + 8.0f;
-            local_1F0c = arg0->f02;
-            local_8Co->f04 = (float)local_1F0c + (float)(local_1F4b = arg0->f06) - 8.0f;
-            local_8Co->f08 = arg1;
-            local_8Co->f0C = 0x3f800000;
-            local_8Co->f10 = -0x7f000001;
-            local_8Co->f14 = -0x1000000;
-            local_8Co->f18 = local_14m + local_1Cp;
-            local_8Co->f1C = *(int *)&local_18m;
-            local_90l = (S_006E7BC0_m90 *)((int)D_00DB25C0->f70 + 96);
-            local_1F8b = arg0->f00;
-            local_90l->f00 = (float)local_1F8b + 8.0f;
-            local_1FCh = arg0->f02;
-            local_90l->f04 = (float)local_1FCh + (float)(local_200n = arg0->f06) - 8.0f + 8.0f;
-            local_90l->f08 = arg1;
-            local_90l->f0C = 0x3f800000;
-            local_90l->f10 = -0x7f000001;
-            local_90l->f14 = -0x1000000;
-            local_90l->f18 = local_14m + local_1Cp;
-            local_90l->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_14m = 0.21875f;
-            local_94o = (S_006E7BC0_m94 *)D_00DB25C0->f70;
-            local_204n = arg0->f00;
-            local_94o->f00 = (float)local_204n + (float)(local_208n = arg0->f04) - 8.0f;
-            local_20Ca = arg0->f02;
-            local_94o->f04 = (float)local_20Ca + (float)(local_210n = arg0->f06) - 8.0f;
-            local_94o->f08 = arg1;
-            local_94o->f0C = 0x3f800000;
-            local_94o->f10 = -0x7f000001;
-            local_94o->f14 = -0x1000000;
-            local_94o->f18 = *(int *)&local_14m;
-            local_94o->f1C = *(int *)&local_18m;
-            local_98o = (S_006E7BC0_m98 *)((int)D_00DB25C0->f70 + 32);
-            local_214n = arg0->f00;
-            local_98o->f00 = (float)local_214n + (float)(local_218m = arg0->f04) - 8.0f;
-            local_21Ca = arg0->f02;
-            local_98o->f04 = (float)local_21Ca + (float)(local_220m = arg0->f06) - 8.0f + 8.0f;
-            local_98o->f08 = arg1;
-            local_98o->f0C = 0x3f800000;
-            local_98o->f10 = -0x7f000001;
-            local_98o->f14 = -0x1000000;
-            local_98o->f18 = *(int *)&local_14m;
-            local_98o->f1C = local_18m + local_20m;
-            local_9Cb = (S_006E7BC0_m9C *)((int)D_00DB25C0->f70 + 64);
-            local_224l = arg0->f00;
-            local_9Cb->f00 = (float)local_224l + (float)(local_228l = arg0->f04) - 8.0f + 8.0f;
-            local_22Cp = arg0->f02;
-            local_9Cb->f04 = (float)local_22Cp + (float)(local_230l = arg0->f06) - 8.0f;
-            local_9Cb->f08 = arg1;
-            local_9Cb->f0C = 0x3f800000;
-            local_9Cb->f10 = -0x7f000001;
-            local_9Cb->f14 = -0x1000000;
-            local_9Cb->f18 = local_14m + local_1Cp;
-            local_9Cb->f1C = *(int *)&local_18m;
-            local_A0 = (S_006E7BC0_mA0 *)((int)D_00DB25C0->f70 + 96);
-            local_234l = arg0->f00;
-            local_A0->f00 = (float)local_234l + (float)(local_238l = arg0->f04) - 8.0f + 8.0f;
-            local_23Co = arg0->f02;
-            local_A0->f04 = (float)local_23Co + (float)(local_240l = arg0->f06) - 8.0f + 8.0f;
-            local_A0->f08 = arg1;
-            local_A0->f0C = 0x3f800000;
-            local_A0->f10 = -0x7f000001;
-            local_A0->f14 = -0x1000000;
-            local_A0->f18 = local_14m + local_1Cp;
-            local_A0->f1C = local_18m + local_20m;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (ReserveSpritePrimitives(4, windowFrameTexture)) {
+            textureHeightHeld = 0.03125f;
+            onePartWidth = textureHeightHeld;
+            oneTextureX = 0.0f;
+            textureYNow = 0.8125f;
+            upperLeftPieceCorner0Used = windowFrameTexture->currentVertices;
+            thisUpperLeftPieceXOf0 = rect->x;
+            upperLeftPieceCorner0Used->x = (float)thisUpperLeftPieceXOf0;
+            upperLeftPieceYOf0 = rect->y;
+            upperLeftPieceCorner0Used->y = (float)upperLeftPieceYOf0;
+            upperLeftPieceCorner0Used->z = depth;
+            upperLeftPieceCorner0Used->rhw = 0x3f800000;
+            upperLeftPieceCorner0Used->colour = -0x7f000001;
+            upperLeftPieceCorner0Used->specular = -0x1000000;
+            upperLeftPieceCorner0Used->u = *(int *)&oneTextureX;
+            upperLeftPieceCorner0Used->v = *(int *)&textureYNow;
+            theUpperLeftPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            upperLeftPieceXOf1 = rect->x;
+            theUpperLeftPieceLowerLeft->x = (float)upperLeftPieceXOf1;
+            upperLeftPieceYOf1 = rect->y;
+            theUpperLeftPieceLowerLeft->y = (float)upperLeftPieceYOf1 + 8.0f;
+            theUpperLeftPieceLowerLeft->z = depth;
+            theUpperLeftPieceLowerLeft->rhw = 0x3f800000;
+            theUpperLeftPieceLowerLeft->colour = -0x7f000001;
+            theUpperLeftPieceLowerLeft->specular = -0x1000000;
+            theUpperLeftPieceLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&theUpperLeftPieceLowerLeft->v = textureYNow + textureHeightHeld;
+            upperLeftPieceUpperRightUsed = windowFrameTexture->currentVertices + 2;
+            upperLeftPieceX2 = rect->x;
+            upperLeftPieceUpperRightUsed->x = (float)upperLeftPieceX2 + 8.0f;
+            upperLeftPieceYOf2 = rect->y;
+            upperLeftPieceUpperRightUsed->y = (float)upperLeftPieceYOf2;
+            upperLeftPieceUpperRightUsed->z = depth;
+            upperLeftPieceUpperRightUsed->rhw = 0x3f800000;
+            upperLeftPieceUpperRightUsed->colour = -0x7f000001;
+            upperLeftPieceUpperRightUsed->specular = -0x1000000;
+            *(float *)&upperLeftPieceUpperRightUsed->u = oneTextureX + onePartWidth;
+            upperLeftPieceUpperRightUsed->v = *(int *)&textureYNow;
+            upperLeftPieceCorner3 = windowFrameTexture->currentVertices + 3;
+            upperLeftPieceXOf3 = rect->x;
+            upperLeftPieceCorner3->x = (float)upperLeftPieceXOf3 + 8.0f;
+            upperLeftPieceYOf3 = rect->y;
+            upperLeftPieceCorner3->y = (float)upperLeftPieceYOf3 + 8.0f;
+            upperLeftPieceCorner3->z = depth;
+            upperLeftPieceCorner3->rhw = 0x3f800000;
+            upperLeftPieceCorner3->colour = -0x7f000001;
+            upperLeftPieceCorner3->specular = -0x1000000;
+            *(float *)&upperLeftPieceCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&upperLeftPieceCorner3->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            oneTextureX = 0.09375f;
+            myUpperRightPieceCorner0 = windowFrameTexture->currentVertices;
+            upperRightPieceX0Value = rect->x;
+            myUpperRightPieceCorner0->x = (float)upperRightPieceX0Value + (float)(upperRightPieceWidth0 = rect->width) - 8.0f;
+            ownUpperRightPieceYOf0 = rect->y;
+            myUpperRightPieceCorner0->y = (float)ownUpperRightPieceYOf0;
+            myUpperRightPieceCorner0->z = depth;
+            myUpperRightPieceCorner0->rhw = 0x3f800000;
+            myUpperRightPieceCorner0->colour = -0x7f000001;
+            myUpperRightPieceCorner0->specular = -0x1000000;
+            myUpperRightPieceCorner0->u = *(int *)&oneTextureX;
+            myUpperRightPieceCorner0->v = *(int *)&textureYNow;
+            upperRightPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            upperRightPieceLowerLeftX = rect->x;
+            upperRightPieceLowerLeft->x = (float)upperRightPieceLowerLeftX + (float)(upperRightPieceWidth1 = rect->width) - 8.0f;
+            curUpperRightPieceLowerLeftY = rect->y;
+            upperRightPieceLowerLeft->y = (float)curUpperRightPieceLowerLeftY + 8.0f;
+            upperRightPieceLowerLeft->z = depth;
+            upperRightPieceLowerLeft->rhw = 0x3f800000;
+            upperRightPieceLowerLeft->colour = -0x7f000001;
+            upperRightPieceLowerLeft->specular = -0x1000000;
+            upperRightPieceLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&upperRightPieceLowerLeft->v = textureYNow + textureHeightHeld;
+            oneUpperRightPieceUpperRight = windowFrameTexture->currentVertices + 2;
+            upperRightPieceX2Kept = rect->x;
+            oneUpperRightPieceUpperRight->x = (float)upperRightPieceX2Kept + (float)(upperRightPieceWidthOf2 = rect->width) - 8.0f + 8.0f;
+            upperRightPieceY2 = rect->y;
+            oneUpperRightPieceUpperRight->y = (float)upperRightPieceY2;
+            oneUpperRightPieceUpperRight->z = depth;
+            oneUpperRightPieceUpperRight->rhw = 0x3f800000;
+            oneUpperRightPieceUpperRight->colour = -0x7f000001;
+            oneUpperRightPieceUpperRight->specular = -0x1000000;
+            *(float *)&oneUpperRightPieceUpperRight->u = oneTextureX + onePartWidth;
+            oneUpperRightPieceUpperRight->v = *(int *)&textureYNow;
+            myUpperRightPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            curUpperRightPieceX3 = rect->x;
+            myUpperRightPieceLowerRight->x = (float)curUpperRightPieceX3 + (float)(upperRightPieceWidthOf3 = rect->width) - 8.0f + 8.0f;
+            upperRightPieceY3 = rect->y;
+            myUpperRightPieceLowerRight->y = (float)upperRightPieceY3 + 8.0f;
+            myUpperRightPieceLowerRight->z = depth;
+            myUpperRightPieceLowerRight->rhw = 0x3f800000;
+            myUpperRightPieceLowerRight->colour = -0x7f000001;
+            myUpperRightPieceLowerRight->specular = -0x1000000;
+            *(float *)&myUpperRightPieceLowerRight->u = oneTextureX + onePartWidth;
+            *(float *)&myUpperRightPieceLowerRight->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            oneTextureX = 0.125f;
+            textureYNow = 0.78125f;
+            lowerLeftPieceVertex0 = windowFrameTexture->currentVertices;
+            lowerLeftPieceX0 = rect->x;
+            lowerLeftPieceVertex0->x = (float)lowerLeftPieceX0;
+            lowerLeftPieceYOf0 = rect->y;
+            lowerLeftPieceVertex0->y = (float)lowerLeftPieceYOf0 + (float)(lowerLeftPieceHeight0 = rect->height) - 8.0f;
+            lowerLeftPieceVertex0->z = depth;
+            lowerLeftPieceVertex0->rhw = 0x3f800000;
+            lowerLeftPieceVertex0->colour = -0x7f000001;
+            lowerLeftPieceVertex0->specular = -0x1000000;
+            lowerLeftPieceVertex0->u = *(int *)&oneTextureX;
+            lowerLeftPieceVertex0->v = *(int *)&textureYNow;
+            oneLowerLeftPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            lowerLeftPieceXOf1 = rect->x;
+            oneLowerLeftPieceLowerLeft->x = (float)lowerLeftPieceXOf1;
+            myLowerLeftPieceY1 = rect->y;
+            oneLowerLeftPieceLowerLeft->y = (float)myLowerLeftPieceY1 + (float)(lowerLeftPieceHeight1 = rect->height) - 8.0f + 8.0f;
+            oneLowerLeftPieceLowerLeft->z = depth;
+            oneLowerLeftPieceLowerLeft->rhw = 0x3f800000;
+            oneLowerLeftPieceLowerLeft->colour = -0x7f000001;
+            oneLowerLeftPieceLowerLeft->specular = -0x1000000;
+            oneLowerLeftPieceLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&oneLowerLeftPieceLowerLeft->v = textureYNow + textureHeightHeld;
+            lowerLeftPieceVertex2At = windowFrameTexture->currentVertices + 2;
+            lowerLeftPieceX2 = rect->x;
+            lowerLeftPieceVertex2At->x = (float)lowerLeftPieceX2 + 8.0f;
+            oneLowerLeftPieceY2 = rect->y;
+            lowerLeftPieceVertex2At->y = (float)oneLowerLeftPieceY2 + (float)(lowerLeftPieceHeight2Value = rect->height) - 8.0f;
+            lowerLeftPieceVertex2At->z = depth;
+            lowerLeftPieceVertex2At->rhw = 0x3f800000;
+            lowerLeftPieceVertex2At->colour = -0x7f000001;
+            lowerLeftPieceVertex2At->specular = -0x1000000;
+            *(float *)&lowerLeftPieceVertex2At->u = oneTextureX + onePartWidth;
+            lowerLeftPieceVertex2At->v = *(int *)&textureYNow;
+            lowerLeftPieceCorner3 = windowFrameTexture->currentVertices + 3;
+            lowerLeftPieceLowerRightXWord = rect->x;
+            lowerLeftPieceCorner3->x = (float)lowerLeftPieceLowerRightXWord + 8.0f;
+            lowerLeftPieceY3Here = rect->y;
+            lowerLeftPieceCorner3->y = (float)lowerLeftPieceY3Here + (float)(theLowerLeftPieceHeight3 = rect->height) - 8.0f + 8.0f;
+            lowerLeftPieceCorner3->z = depth;
+            lowerLeftPieceCorner3->rhw = 0x3f800000;
+            lowerLeftPieceCorner3->colour = -0x7f000001;
+            lowerLeftPieceCorner3->specular = -0x1000000;
+            *(float *)&lowerLeftPieceCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&lowerLeftPieceCorner3->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            oneTextureX = 0.21875f;
+            lowerRightPieceCorner0 = windowFrameTexture->currentVertices;
+            lowerRightPieceX0Value = rect->x;
+            lowerRightPieceCorner0->x = (float)lowerRightPieceX0Value + (float)(lowerRightPieceWidthOf0Word = rect->width) - 8.0f;
+            lowerRightPieceY0Val = rect->y;
+            lowerRightPieceCorner0->y = (float)lowerRightPieceY0Val + (float)(lowerRightPieceHeightOf0 = rect->height) - 8.0f;
+            lowerRightPieceCorner0->z = depth;
+            lowerRightPieceCorner0->rhw = 0x3f800000;
+            lowerRightPieceCorner0->colour = -0x7f000001;
+            lowerRightPieceCorner0->specular = -0x1000000;
+            lowerRightPieceCorner0->u = *(int *)&oneTextureX;
+            lowerRightPieceCorner0->v = *(int *)&textureYNow;
+            curLowerRightPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            theLowerRightPieceLowerLeftX = rect->x;
+            curLowerRightPieceLowerLeft->x = (float)theLowerRightPieceLowerLeftX + (float)(curLowerRightPieceWidthOf1 = rect->width) - 8.0f;
+            curLowerRightPieceY1 = rect->y;
+            curLowerRightPieceLowerLeft->y = (float)curLowerRightPieceY1 + (float)(lowerRightPieceHeightOf1Here = rect->height) - 8.0f + 8.0f;
+            curLowerRightPieceLowerLeft->z = depth;
+            curLowerRightPieceLowerLeft->rhw = 0x3f800000;
+            curLowerRightPieceLowerLeft->colour = -0x7f000001;
+            curLowerRightPieceLowerLeft->specular = -0x1000000;
+            curLowerRightPieceLowerLeft->u = *(int *)&oneTextureX;
+            *(float *)&curLowerRightPieceLowerLeft->v = textureYNow + textureHeightHeld;
+            lowerRightPieceUpperRight = windowFrameTexture->currentVertices + 2;
+            myLowerRightPieceX2 = rect->x;
+            lowerRightPieceUpperRight->x = (float)myLowerRightPieceX2 + (float)(lowerRightPieceUpperRightWidthUsed = rect->width) - 8.0f + 8.0f;
+            lowerRightPieceYOf2 = rect->y;
+            lowerRightPieceUpperRight->y = (float)lowerRightPieceYOf2 + (float)(ownLowerRightPieceHeight2 = rect->height) - 8.0f;
+            lowerRightPieceUpperRight->z = depth;
+            lowerRightPieceUpperRight->rhw = 0x3f800000;
+            lowerRightPieceUpperRight->colour = -0x7f000001;
+            lowerRightPieceUpperRight->specular = -0x1000000;
+            *(float *)&lowerRightPieceUpperRight->u = oneTextureX + onePartWidth;
+            lowerRightPieceUpperRight->v = *(int *)&textureYNow;
+            lowerRightPieceCorner3 = windowFrameTexture->currentVertices + 3;
+            lowerRightPieceLowerRightXUsed = rect->x;
+            lowerRightPieceCorner3->x = (float)lowerRightPieceLowerRightXUsed + (float)(lowerRightPieceWidthOf3Held = rect->width) - 8.0f + 8.0f;
+            lowerRightPieceYOf3Here = rect->y;
+            lowerRightPieceCorner3->y = (float)lowerRightPieceYOf3Here + (float)(thisLowerRightPieceHeightOf3 = rect->height) - 8.0f + 8.0f;
+            lowerRightPieceCorner3->z = depth;
+            lowerRightPieceCorner3->rhw = 0x3f800000;
+            lowerRightPieceCorner3->colour = -0x7f000001;
+            lowerRightPieceCorner3->specular = -0x1000000;
+            *(float *)&lowerRightPieceCorner3->u = oneTextureX + onePartWidth;
+            *(float *)&lowerRightPieceCorner3->v = textureYNow + textureHeightHeld;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f04 > 12 && arg0->f06 > 12) {
-            local_Cl = arg0->f00 + 6;
-            local_10m = arg0->f02 + 6;
-            local_4i = arg0->f04 - 12;
-            local_8i = arg0->f06 - 12;
-            if (D_00DB52C0) {
-                if (func_0066DC3B(1, D_00DB25DC)) {
-                    local_A4i = (S_006E7BC0_mA4 *)D_00DB25DC->f70;
-                    local_A4i->f00 = (float)local_Cl;
-                    local_A4i->f04 = (float)local_10m;
-                    local_A4i->f08 = arg1;
-                    local_A4i->f0C = 0x3f800000;
-                    local_A4i->f10 = D_00910688[0];
-                    local_A4i->f14 = -0x1000000;
-                    local_A8i = (S_006E7BC0_mA8 *)((int)D_00DB25DC->f70 + 32);
-                    local_A8i->f00 = (float)local_Cl;
-                    local_A8i->f04 = (float)local_10m + (float)local_8i;
-                    local_A8i->f08 = arg1;
-                    local_A8i->f0C = 0x3f800000;
-                    local_A8i->f10 = D_0091068C;
-                    local_A8i->f14 = -0x1000000;
-                    local_ACl = (S_006E7BC0_mAC *)((int)D_00DB25DC->f70 + 64);
-                    local_ACl->f00 = (float)local_Cl + (float)local_4i;
-                    local_ACl->f04 = (float)local_10m;
-                    local_ACl->f08 = arg1;
-                    local_ACl->f0C = 0x3f800000;
-                    local_ACl->f10 = D_00910690;
-                    local_ACl->f14 = -0x1000000;
-                    local_B0i = (S_006E7BC0_mB0 *)((int)D_00DB25DC->f70 + 96);
-                    local_B0i->f00 = (float)local_Cl + (float)local_4i;
-                    local_B0i->f04 = (float)local_10m + (float)local_8i;
-                    local_B0i->f08 = arg1;
-                    local_B0i->f0C = 0x3f800000;
-                    local_B0i->f10 = D_00910694;
-                    local_B0i->f14 = -0x1000000;
+        if (rect->width > 12 && rect->height > 12) {
+            curInnerX = rect->x + 6;
+            myGroundY = rect->y + 6;
+            groundWidthHeld = rect->width - 12;
+            innerHeightValue = rect->height - 12;
+            if (windowSeeThrough) {
+                if (ReserveSpritePrimitives(1, blendedShapes)) {
+                    ownClearGroundVertex0 = blendedShapes->currentVertices;
+                    ownClearGroundVertex0->x = (float)curInnerX;
+                    ownClearGroundVertex0->y = (float)myGroundY;
+                    ownClearGroundVertex0->z = depth;
+                    ownClearGroundVertex0->rhw = 0x3f800000;
+                    ownClearGroundVertex0->colour = windowColours[0];
+                    ownClearGroundVertex0->specular = -0x1000000;
+                    oneClearGroundVertex1 = blendedShapes->currentVertices + 1;
+                    oneClearGroundVertex1->x = (float)curInnerX;
+                    oneClearGroundVertex1->y = (float)myGroundY + (float)innerHeightValue;
+                    oneClearGroundVertex1->z = depth;
+                    oneClearGroundVertex1->rhw = 0x3f800000;
+                    oneClearGroundVertex1->colour = windowColourLowerLeft;
+                    oneClearGroundVertex1->specular = -0x1000000;
+                    clearGroundUpperRightNow = blendedShapes->currentVertices + 2;
+                    clearGroundUpperRightNow->x = (float)curInnerX + (float)groundWidthHeld;
+                    clearGroundUpperRightNow->y = (float)myGroundY;
+                    clearGroundUpperRightNow->z = depth;
+                    clearGroundUpperRightNow->rhw = 0x3f800000;
+                    clearGroundUpperRightNow->colour = windowColourUpperRight;
+                    clearGroundUpperRightNow->specular = -0x1000000;
+                    clearGroundLowerRightRef = blendedShapes->currentVertices + 3;
+                    clearGroundLowerRightRef->x = (float)curInnerX + (float)groundWidthHeld;
+                    clearGroundLowerRightRef->y = (float)myGroundY + (float)innerHeightValue;
+                    clearGroundLowerRightRef->z = depth;
+                    clearGroundLowerRightRef->rhw = 0x3f800000;
+                    clearGroundLowerRightRef->colour = windowColourLowerRight;
+                    clearGroundLowerRightRef->specular = -0x1000000;
                 }
             } else {
-                if (func_0066DC3B(1, D_00DB25D8)) {
-                    local_B4i = (S_006E7BC0_mB4 *)D_00DB25D8->f70;
-                    local_B4i->f00 = (float)local_Cl;
-                    local_B4i->f04 = (float)local_10m;
-                    local_B4i->f08 = arg1;
-                    local_B4i->f0C = 0x3f800000;
-                    local_B4i->f10 = D_00910688[0];
-                    local_B4i->f14 = -0x1000000;
-                    local_B8h = (S_006E7BC0_mB8 *)((int)D_00DB25D8->f70 + 32);
-                    local_B8h->f00 = (float)local_Cl;
-                    local_B8h->f04 = (float)local_10m + (float)local_8i;
-                    local_B8h->f08 = arg1;
-                    local_B8h->f0C = 0x3f800000;
-                    local_B8h->f10 = D_0091068C;
-                    local_B8h->f14 = -0x1000000;
-                    local_BCk = (S_006E7BC0_mBC *)((int)D_00DB25D8->f70 + 64);
-                    local_BCk->f00 = (float)local_Cl + (float)local_4i;
-                    local_BCk->f04 = (float)local_10m;
-                    local_BCk->f08 = arg1;
-                    local_BCk->f0C = 0x3f800000;
-                    local_BCk->f10 = D_00910690;
-                    local_BCk->f14 = -0x1000000;
-                    local_C0h = (S_006E7BC0_mC0 *)((int)D_00DB25D8->f70 + 96);
-                    local_C0h->f00 = (float)local_Cl + (float)local_4i;
-                    local_C0h->f04 = (float)local_10m + (float)local_8i;
-                    local_C0h->f08 = arg1;
-                    local_C0h->f0C = 0x3f800000;
-                    local_C0h->f10 = D_00910694;
-                    local_C0h->f14 = -0x1000000;
+                if (ReserveSpritePrimitives(1, opaqueShapes)) {
+                    curSolidGroundCorner0 = opaqueShapes->currentVertices;
+                    curSolidGroundCorner0->x = (float)curInnerX;
+                    curSolidGroundCorner0->y = (float)myGroundY;
+                    curSolidGroundCorner0->z = depth;
+                    curSolidGroundCorner0->rhw = 0x3f800000;
+                    curSolidGroundCorner0->colour = windowColours[0];
+                    curSolidGroundCorner0->specular = -0x1000000;
+                    curSolidGroundLowerLeft = opaqueShapes->currentVertices + 1;
+                    curSolidGroundLowerLeft->x = (float)curInnerX;
+                    curSolidGroundLowerLeft->y = (float)myGroundY + (float)innerHeightValue;
+                    curSolidGroundLowerLeft->z = depth;
+                    curSolidGroundLowerLeft->rhw = 0x3f800000;
+                    curSolidGroundLowerLeft->colour = windowColourLowerLeft;
+                    curSolidGroundLowerLeft->specular = -0x1000000;
+                    mySolidGroundCorner2 = opaqueShapes->currentVertices + 2;
+                    mySolidGroundCorner2->x = (float)curInnerX + (float)groundWidthHeld;
+                    mySolidGroundCorner2->y = (float)myGroundY;
+                    mySolidGroundCorner2->z = depth;
+                    mySolidGroundCorner2->rhw = 0x3f800000;
+                    mySolidGroundCorner2->colour = windowColourUpperRight;
+                    mySolidGroundCorner2->specular = -0x1000000;
+                    solidGroundVertex3 = opaqueShapes->currentVertices + 3;
+                    solidGroundVertex3->x = (float)curInnerX + (float)groundWidthHeld;
+                    solidGroundVertex3->y = (float)myGroundY + (float)innerHeightValue;
+                    solidGroundVertex3->z = depth;
+                    solidGroundVertex3->rhw = 0x3f800000;
+                    solidGroundVertex3->colour = windowColourLowerRight;
+                    solidGroundVertex3->specular = -0x1000000;
                 }
             }
         }
     }
 }
 
-/* @draft 0x006E9652 ff7 func_006E9652 */
-void func_006E9652(S_006E9652_8 *arg0, int arg1)
+/* WHAT IT DOES: Draws the window of a short menu message on the 320 by 240 screen.
+ * HOW: Works as DrawMenuWindowLow: eight pieces of frame, 4 pixels thick, and a ground 3 pixels
+ *      inside with a window colour at each corner. The ground has the same depth as the frame.
+ *      Does nothing while the menu may not draw.
+ * Entry: the rectangle, depth.
+ * Exit: nothing. */
+/* @implements 0x006E9652 ff7 DrawMessageWindowLow */
+void DrawMessageWindowLow(MenuRects *rect, int depth)
 {
-    int local_148m;
-    int local_144m;
-    int local_140m;
-    int local_13Cp;
-    int local_138m;
-    int local_134n;
-    int local_130n;
-    int local_12C;
-    int local_128n;
-    int local_124n;
-    int local_120;
-    int local_11Co;
-    int local_118k;
-    int local_114;
-    int local_110l;
-    int local_10Cp;
-    int local_108m;
-    int local_104m;
-    int local_100m;
-    int local_FCc;
-    int local_F8m;
-    int local_F4m;
-    int local_F0m;
-    int local_ECp;
-    int local_E8m;
-    int local_E4n;
-    int local_E0n;
-    int local_DCa;
-    int local_D8n;
-    int local_D4n;
-    int local_D0l;
-    int local_CC;
-    S_006E9652_mC8 *local_C8k;
-    S_006E9652_mC4 *local_C4l;
-    S_006E9652_mC0 *local_C0l;
-    S_006E9652_mBC *local_BCp;
-    S_006E9652_mB8 *local_B8;
-    S_006E9652_mB4 *local_B4m;
-    S_006E9652_mB0 *local_B0m;
-    S_006E9652_mAC *local_ACp;
-    S_006E9652_mA8 *local_A8m;
-    S_006E9652_mA4 *local_A4j;
-    S_006E9652_mA0 *local_A0j;
-    S_006E9652_m9C *local_9Cc;
-    S_006E9652_m98 *local_98p;
-    S_006E9652_m94 *local_94p;
-    S_006E9652_m90 *local_90a;
-    S_006E9652_m8C *local_8C;
-    S_006E9652_m88 *local_88a;
-    S_006E9652_m84 *local_84a;
-    S_006E9652_m80 *local_80b;
-    S_006E9652_m7C *local_7Cb;
-    S_006E9652_m78 *local_78;
-    S_006E9652_m74 *local_74o;
-    S_006E9652_m70 *local_70o;
-    S_006E9652_m6C *local_6Cb;
-    S_006E9652_m68 *local_68p;
-    S_006E9652_m64 *local_64p;
-    S_006E9652_m60 *local_60p;
-    S_006E9652_m5C *local_5Cc;
-    S_006E9652_m58 *local_58p;
-    S_006E9652_m54 *local_54m;
-    S_006E9652_m50 *local_50m;
-    S_006E9652_m4C *local_4Cp;
-    S_006E9652_m48 *local_48m;
-    S_006E9652_m44 *local_44m;
-    S_006E9652_m40 *local_40o;
-    S_006E9652_m3C *local_3Cb;
-    S_006E9652_m38 *local_38n;
-    S_006E9652_m34 *local_34o;
-    S_006E9652_m30 *local_30o;
-    S_006E9652_m2C *local_2Co;
-    float local_28l;
-    float local_24l;
-    float local_20;
-    float local_1Co;
-    int local_18m;
-    int local_14m;
-    int local_10m;
-    int local_Cl;
-    int local_8i;
-    int local_4i;
+    int thisLowerRightPieceHeightOf3;
+    int lowerRightPieceWidthOf3Held;
+    int ownLowerRightPieceHeight2;
+    int lowerRightPieceUpperRightWidthUsed;
+    int lowerRightPieceHeightOf1Here;
+    int curLowerRightPieceWidthOf1;
+    int lowerRightPieceHeightOf0;
+    int ownLowerRightPieceWidthOf0;
+    int lowerLeftPieceLowerRightHeight;
+    int lower_left_piece_height_of2;
+    int lowerLeftPieceLowerLeftHeight;
+    int lowerLeftPieceHeight0;
+    int upperRightPieceWidth3;
+    int upperRightPieceWidth2Word;
+    int myUpperRightPieceWidth1;
+    int upperRightPieceWidthOf0;
+    int thisLeftEdgeHeight3;
+    int curLeftEdgeHeight1;
+    int rightEdgeHeightOf3;
+    int right_edge_lower_right_width;
+    int rightEdgeWidth2;
+    int rightEdgeHeight1Value;
+    int oneRightEdgeWidth1;
+    int rightEdgeWidthOf0;
+    int bottomEdgeHeightOf3;
+    int theBottomEdgeWidth3;
+    int bottomEdgeHeight2;
+    int ownBottomEdgeWidth2;
+    int bottomEdgeHeight1Used;
+    int bottomEdgeHeightOf0;
+    int topEdgeWidth3Held;
+    int topEdgeWidth2;
+    ScreenVertex *solidGroundLowerRight;
+    ScreenVertex *ownSolidGroundCorner2;
+    ScreenVertex *oneSolidGroundLowerLeft;
+    ScreenVertex *solidGroundUpperLeftHere;
+    ScreenVertex *myClearGroundLowerRight;
+    ScreenVertex *myClearGroundCorner2;
+    ScreenVertex *clearGroundLowerLeftHeld;
+    ScreenVertex *clearGroundUpperLeftUsed;
+    ScreenVertex *lowerRightPieceLowerRight;
+    ScreenVertex *lowerRightPieceCorner2Used;
+    ScreenVertex *lowerRightPieceLowerLeft;
+    ScreenVertex *lowerRightPieceUpperLeftHere;
+    ScreenVertex *oneLowerLeftPieceLowerRight;
+    ScreenVertex *lowerLeftPieceUpperRightHeld;
+    ScreenVertex *theLowerLeftPieceLowerLeft;
+    ScreenVertex *lowerLeftPieceUpperLeft;
+    ScreenVertex *upperRightPieceLowerRight;
+    ScreenVertex *upperRightPieceCorner2;
+    ScreenVertex *upperRightPieceCorner1;
+    ScreenVertex *theUpperRightPieceUpperLeft;
+    ScreenVertex *upperLeftPieceLowerRightUsed;
+    ScreenVertex *upperLeftPieceVertex2;
+    ScreenVertex *upperLeftPieceLowerLeftHeld;
+    ScreenVertex *upperLeftPieceVertex0;
+    ScreenVertex *leftEdgeLowerRight;
+    ScreenVertex *leftEdgeCorner2;
+    ScreenVertex *leftEdgeLowerLeft;
+    ScreenVertex *theLeftEdgeUpperLeft;
+    ScreenVertex *rightEdgeVertex3;
+    ScreenVertex *rightEdgeUpperRight;
+    ScreenVertex *rightEdgeVertex1;
+    ScreenVertex *rightEdgeCorner0;
+    ScreenVertex *bottomEdgeLowerRight;
+    ScreenVertex *bottomEdgeUpperRightPointer;
+    ScreenVertex *thisBottomEdgeLowerLeft;
+    ScreenVertex *thisBottomEdgeUpperLeft;
+    ScreenVertex *topEdgeLowerRight;
+    ScreenVertex *topEdgeUpperRight;
+    ScreenVertex *thisTopEdgeLowerLeft;
+    ScreenVertex *theTopEdgeCorner0;
+    float partHeightValue;
+    float partWidth;
+    float textureYHeld;
+    float textureXKept;
+    int innerY;
+    int groundXHere;
+    int theGroundHeight;
+    int innerWidth;
+    int screenY;
+    int theFrameX;
 
-    if (!func_006C3DB2()) {
+    if (!IsMenuDrawing()) {
     } else {
-        local_4i = arg0->f00 + D_00DB2644;
-        local_8i = arg0->f02 + D_00DB2648;
-        if (arg0->f04 > 8 && func_0066DC3B(2, D_00DB25C0)) {
-            local_1Co = 0.0f;
-            local_20 = 0.875f;
-            local_24l = 0.03125f;
-            local_28l = 0.015625f;
-            local_2Co = (S_006E9652_m2C *)D_00DB25C0->f70;
-            local_2Co->f00 = (float)local_4i + 4.0f;
-            local_2Co->f04 = (float)local_8i;
-            local_2Co->f08 = arg1;
-            local_2Co->f0C = 0x3f800000;
-            local_2Co->f10 = -0x7f000001;
-            local_2Co->f14 = -0x1000000;
-            local_2Co->f18 = *(int *)&local_1Co;
-            local_2Co->f1C = *(int *)&local_20;
-            local_30o = (S_006E9652_m30 *)((int)D_00DB25C0->f70 + 32);
-            local_30o->f00 = (float)local_4i + 4.0f;
-            local_30o->f04 = (float)local_8i + 4.0f;
-            local_30o->f08 = arg1;
-            local_30o->f0C = 0x3f800000;
-            local_30o->f10 = -0x7f000001;
-            local_30o->f14 = -0x1000000;
-            local_30o->f18 = *(int *)&local_1Co;
-            local_30o->f1C = local_20 + local_28l;
-            local_34o = (S_006E9652_m34 *)((int)D_00DB25C0->f70 + 64);
-            local_34o->f00 = (float)local_4i + 4.0f + (float)(local_CC = arg0->f04) - 8.0f;
-            local_34o->f04 = (float)local_8i;
-            local_34o->f08 = arg1;
-            local_34o->f0C = 0x3f800000;
-            local_34o->f10 = -0x7f000001;
-            local_34o->f14 = -0x1000000;
-            local_34o->f18 = local_1Co + local_24l;
-            local_34o->f1C = *(int *)&local_20;
-            local_38n = (S_006E9652_m38 *)((int)D_00DB25C0->f70 + 96);
-            local_38n->f00 = (float)local_4i + 4.0f + (float)(local_D0l = arg0->f04) - 8.0f;
-            local_38n->f04 = (float)local_8i + 4.0f;
-            local_38n->f08 = arg1;
-            local_38n->f0C = 0x3f800000;
-            local_38n->f10 = -0x7f000001;
-            local_38n->f14 = -0x1000000;
-            local_38n->f18 = local_1Co + local_24l;
-            local_38n->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_1Co = 0.0625f;
-            local_20 = 0.921875f;
-            local_24l = 0.03125f;
-            local_28l = 0.015625f;
-            local_3Cb = (S_006E9652_m3C *)D_00DB25C0->f70;
-            local_3Cb->f00 = (float)local_4i + 4.0f;
-            local_3Cb->f04 = (float)local_8i + (float)(local_D4n = arg0->f06) - 4.0f;
-            local_3Cb->f08 = arg1;
-            local_3Cb->f0C = 0x3f800000;
-            local_3Cb->f10 = -0x7f000001;
-            local_3Cb->f14 = -0x1000000;
-            local_3Cb->f18 = *(int *)&local_1Co;
-            local_3Cb->f1C = *(int *)&local_20;
-            local_40o = (S_006E9652_m40 *)((int)D_00DB25C0->f70 + 32);
-            local_40o->f00 = (float)local_4i + 4.0f;
-            local_40o->f04 = (float)local_8i + (float)(local_D8n = arg0->f06) - 4.0f + 4.0f;
-            local_40o->f08 = arg1;
-            local_40o->f0C = 0x3f800000;
-            local_40o->f10 = -0x7f000001;
-            local_40o->f14 = -0x1000000;
-            local_40o->f18 = *(int *)&local_1Co;
-            local_40o->f1C = local_20 + local_28l;
-            local_44m = (S_006E9652_m44 *)((int)D_00DB25C0->f70 + 64);
-            local_44m->f00 = (float)local_4i + 4.0f + (float)(local_DCa = arg0->f04) - 8.0f;
-            local_44m->f04 = (float)local_8i + (float)(local_E0n = arg0->f06) - 4.0f;
-            local_44m->f08 = arg1;
-            local_44m->f0C = 0x3f800000;
-            local_44m->f10 = -0x7f000001;
-            local_44m->f14 = -0x1000000;
-            local_44m->f18 = local_1Co + local_24l;
-            local_44m->f1C = *(int *)&local_20;
-            local_48m = (S_006E9652_m48 *)((int)D_00DB25C0->f70 + 96);
-            local_48m->f00 = (float)local_4i + 4.0f + (float)(local_E4n = arg0->f04) - 8.0f;
-            local_48m->f04 = (float)local_8i + (float)(local_E8m = arg0->f06) - 4.0f + 4.0f;
-            local_48m->f08 = arg1;
-            local_48m->f0C = 0x3f800000;
-            local_48m->f10 = -0x7f000001;
-            local_48m->f14 = -0x1000000;
-            local_48m->f18 = local_1Co + local_24l;
-            local_48m->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        theFrameX = rect->x + menuOriginX;
+        screenY = rect->y + menuOriginY;
+        if (rect->width > 8 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            textureXKept = 0.0f;
+            textureYHeld = 0.875f;
+            partWidth = 0.03125f;
+            partHeightValue = 0.015625f;
+            theTopEdgeCorner0 = windowFrameTexture->currentVertices;
+            theTopEdgeCorner0->x = (float)theFrameX + 4.0f;
+            theTopEdgeCorner0->y = (float)screenY;
+            theTopEdgeCorner0->z = depth;
+            theTopEdgeCorner0->rhw = 0x3f800000;
+            theTopEdgeCorner0->colour = -0x7f000001;
+            theTopEdgeCorner0->specular = -0x1000000;
+            theTopEdgeCorner0->u = *(int *)&textureXKept;
+            theTopEdgeCorner0->v = *(int *)&textureYHeld;
+            thisTopEdgeLowerLeft = windowFrameTexture->currentVertices + 1;
+            thisTopEdgeLowerLeft->x = (float)theFrameX + 4.0f;
+            thisTopEdgeLowerLeft->y = (float)screenY + 4.0f;
+            thisTopEdgeLowerLeft->z = depth;
+            thisTopEdgeLowerLeft->rhw = 0x3f800000;
+            thisTopEdgeLowerLeft->colour = -0x7f000001;
+            thisTopEdgeLowerLeft->specular = -0x1000000;
+            thisTopEdgeLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&thisTopEdgeLowerLeft->v = textureYHeld + partHeightValue;
+            topEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            topEdgeUpperRight->x = (float)theFrameX + 4.0f + (float)(topEdgeWidth2 = rect->width) - 8.0f;
+            topEdgeUpperRight->y = (float)screenY;
+            topEdgeUpperRight->z = depth;
+            topEdgeUpperRight->rhw = 0x3f800000;
+            topEdgeUpperRight->colour = -0x7f000001;
+            topEdgeUpperRight->specular = -0x1000000;
+            *(float *)&topEdgeUpperRight->u = textureXKept + partWidth;
+            topEdgeUpperRight->v = *(int *)&textureYHeld;
+            topEdgeLowerRight = windowFrameTexture->currentVertices + 3;
+            topEdgeLowerRight->x = (float)theFrameX + 4.0f + (float)(topEdgeWidth3Held = rect->width) - 8.0f;
+            topEdgeLowerRight->y = (float)screenY + 4.0f;
+            topEdgeLowerRight->z = depth;
+            topEdgeLowerRight->rhw = 0x3f800000;
+            topEdgeLowerRight->colour = -0x7f000001;
+            topEdgeLowerRight->specular = -0x1000000;
+            *(float *)&topEdgeLowerRight->u = textureXKept + partWidth;
+            *(float *)&topEdgeLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.0625f;
+            textureYHeld = 0.921875f;
+            partWidth = 0.03125f;
+            partHeightValue = 0.015625f;
+            thisBottomEdgeUpperLeft = windowFrameTexture->currentVertices;
+            thisBottomEdgeUpperLeft->x = (float)theFrameX + 4.0f;
+            thisBottomEdgeUpperLeft->y = (float)screenY + (float)(bottomEdgeHeightOf0 = rect->height) - 4.0f;
+            thisBottomEdgeUpperLeft->z = depth;
+            thisBottomEdgeUpperLeft->rhw = 0x3f800000;
+            thisBottomEdgeUpperLeft->colour = -0x7f000001;
+            thisBottomEdgeUpperLeft->specular = -0x1000000;
+            thisBottomEdgeUpperLeft->u = *(int *)&textureXKept;
+            thisBottomEdgeUpperLeft->v = *(int *)&textureYHeld;
+            thisBottomEdgeLowerLeft = windowFrameTexture->currentVertices + 1;
+            thisBottomEdgeLowerLeft->x = (float)theFrameX + 4.0f;
+            thisBottomEdgeLowerLeft->y = (float)screenY + (float)(bottomEdgeHeight1Used = rect->height) - 4.0f + 4.0f;
+            thisBottomEdgeLowerLeft->z = depth;
+            thisBottomEdgeLowerLeft->rhw = 0x3f800000;
+            thisBottomEdgeLowerLeft->colour = -0x7f000001;
+            thisBottomEdgeLowerLeft->specular = -0x1000000;
+            thisBottomEdgeLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&thisBottomEdgeLowerLeft->v = textureYHeld + partHeightValue;
+            bottomEdgeUpperRightPointer = windowFrameTexture->currentVertices + 2;
+            bottomEdgeUpperRightPointer->x = (float)theFrameX + 4.0f + (float)(ownBottomEdgeWidth2 = rect->width) - 8.0f;
+            bottomEdgeUpperRightPointer->y = (float)screenY + (float)(bottomEdgeHeight2 = rect->height) - 4.0f;
+            bottomEdgeUpperRightPointer->z = depth;
+            bottomEdgeUpperRightPointer->rhw = 0x3f800000;
+            bottomEdgeUpperRightPointer->colour = -0x7f000001;
+            bottomEdgeUpperRightPointer->specular = -0x1000000;
+            *(float *)&bottomEdgeUpperRightPointer->u = textureXKept + partWidth;
+            bottomEdgeUpperRightPointer->v = *(int *)&textureYHeld;
+            bottomEdgeLowerRight = windowFrameTexture->currentVertices + 3;
+            bottomEdgeLowerRight->x = (float)theFrameX + 4.0f + (float)(theBottomEdgeWidth3 = rect->width) - 8.0f;
+            bottomEdgeLowerRight->y = (float)screenY + (float)(bottomEdgeHeightOf3 = rect->height) - 4.0f + 4.0f;
+            bottomEdgeLowerRight->z = depth;
+            bottomEdgeLowerRight->rhw = 0x3f800000;
+            bottomEdgeLowerRight->colour = -0x7f000001;
+            bottomEdgeLowerRight->specular = -0x1000000;
+            *(float *)&bottomEdgeLowerRight->u = textureXKept + partWidth;
+            *(float *)&bottomEdgeLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f06 > 8 && func_0066DC3B(2, D_00DB25C0)) {
-            local_1Co = 0.109375f;
-            local_20 = 0.9375f;
-            local_24l = 0.015625f;
-            local_28l = 0.03125f;
-            local_4Cp = (S_006E9652_m4C *)D_00DB25C0->f70;
-            local_4Cp->f00 = (float)local_4i + (float)(local_ECp = arg0->f04) - 4.0f;
-            local_4Cp->f04 = (float)local_8i + 4.0f;
-            local_4Cp->f08 = arg1;
-            local_4Cp->f0C = 0x3f800000;
-            local_4Cp->f10 = -0x7f000001;
-            local_4Cp->f14 = -0x1000000;
-            local_4Cp->f18 = *(int *)&local_1Co;
-            local_4Cp->f1C = *(int *)&local_20;
-            local_50m = (S_006E9652_m50 *)((int)D_00DB25C0->f70 + 32);
-            local_50m->f00 = (float)local_4i + (float)(local_F0m = arg0->f04) - 4.0f;
-            local_50m->f04 = (float)local_8i + 4.0f + (float)(local_F4m = arg0->f06) - 8.0f;
-            local_50m->f08 = arg1;
-            local_50m->f0C = 0x3f800000;
-            local_50m->f10 = -0x7f000001;
-            local_50m->f14 = -0x1000000;
-            local_50m->f18 = *(int *)&local_1Co;
-            local_50m->f1C = local_20 + local_28l;
-            local_54m = (S_006E9652_m54 *)((int)D_00DB25C0->f70 + 64);
-            local_54m->f00 = (float)local_4i + (float)(local_F8m = arg0->f04) - 4.0f + 4.0f;
-            local_54m->f04 = (float)local_8i + 4.0f;
-            local_54m->f08 = arg1;
-            local_54m->f0C = 0x3f800000;
-            local_54m->f10 = -0x7f000001;
-            local_54m->f14 = -0x1000000;
-            local_54m->f18 = local_1Co + local_24l;
-            local_54m->f1C = *(int *)&local_20;
-            local_58p = (S_006E9652_m58 *)((int)D_00DB25C0->f70 + 96);
-            local_58p->f00 = (float)local_4i + (float)(local_FCc = arg0->f04) - 4.0f + 4.0f;
-            local_58p->f04 = (float)local_8i + 4.0f + (float)(local_100m = arg0->f06) - 8.0f;
-            local_58p->f08 = arg1;
-            local_58p->f0C = 0x3f800000;
-            local_58p->f10 = -0x7f000001;
-            local_58p->f14 = -0x1000000;
-            local_58p->f18 = local_1Co + local_24l;
-            local_58p->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_1Co = 0.0f;
-            local_20 = 0.921875f;
-            local_24l = 0.015625f;
-            local_28l = 0.03125f;
-            local_5Cc = (S_006E9652_m5C *)D_00DB25C0->f70;
-            local_5Cc->f00 = (float)local_4i;
-            local_5Cc->f04 = (float)local_8i + 4.0f;
-            local_5Cc->f08 = arg1;
-            local_5Cc->f0C = 0x3f800000;
-            local_5Cc->f10 = -0x7f000001;
-            local_5Cc->f14 = -0x1000000;
-            local_5Cc->f18 = *(int *)&local_1Co;
-            local_5Cc->f1C = *(int *)&local_20;
-            local_60p = (S_006E9652_m60 *)((int)D_00DB25C0->f70 + 32);
-            local_60p->f00 = (float)local_4i;
-            local_60p->f04 = (float)local_8i + 4.0f + (float)(local_104m = arg0->f06) - 8.0f;
-            local_60p->f08 = arg1;
-            local_60p->f0C = 0x3f800000;
-            local_60p->f10 = -0x7f000001;
-            local_60p->f14 = -0x1000000;
-            local_60p->f18 = *(int *)&local_1Co;
-            local_60p->f1C = local_20 + local_28l;
-            local_64p = (S_006E9652_m64 *)((int)D_00DB25C0->f70 + 64);
-            local_64p->f00 = (float)local_4i + 4.0f;
-            local_64p->f04 = (float)local_8i + 4.0f;
-            local_64p->f08 = arg1;
-            local_64p->f0C = 0x3f800000;
-            local_64p->f10 = -0x7f000001;
-            local_64p->f14 = -0x1000000;
-            local_64p->f18 = local_1Co + local_24l;
-            local_64p->f1C = *(int *)&local_20;
-            local_68p = (S_006E9652_m68 *)((int)D_00DB25C0->f70 + 96);
-            local_68p->f00 = (float)local_4i + 4.0f;
-            local_68p->f04 = (float)local_8i + 4.0f + (float)(local_108m = arg0->f06) - 8.0f;
-            local_68p->f08 = arg1;
-            local_68p->f0C = 0x3f800000;
-            local_68p->f10 = -0x7f000001;
-            local_68p->f14 = -0x1000000;
-            local_68p->f18 = local_1Co + local_24l;
-            local_68p->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (rect->height > 8 && ReserveSpritePrimitives(2, windowFrameTexture)) {
+            textureXKept = 0.109375f;
+            textureYHeld = 0.9375f;
+            partWidth = 0.015625f;
+            partHeightValue = 0.03125f;
+            rightEdgeCorner0 = windowFrameTexture->currentVertices;
+            rightEdgeCorner0->x = (float)theFrameX + (float)(rightEdgeWidthOf0 = rect->width) - 4.0f;
+            rightEdgeCorner0->y = (float)screenY + 4.0f;
+            rightEdgeCorner0->z = depth;
+            rightEdgeCorner0->rhw = 0x3f800000;
+            rightEdgeCorner0->colour = -0x7f000001;
+            rightEdgeCorner0->specular = -0x1000000;
+            rightEdgeCorner0->u = *(int *)&textureXKept;
+            rightEdgeCorner0->v = *(int *)&textureYHeld;
+            rightEdgeVertex1 = windowFrameTexture->currentVertices + 1;
+            rightEdgeVertex1->x = (float)theFrameX + (float)(oneRightEdgeWidth1 = rect->width) - 4.0f;
+            rightEdgeVertex1->y = (float)screenY + 4.0f + (float)(rightEdgeHeight1Value = rect->height) - 8.0f;
+            rightEdgeVertex1->z = depth;
+            rightEdgeVertex1->rhw = 0x3f800000;
+            rightEdgeVertex1->colour = -0x7f000001;
+            rightEdgeVertex1->specular = -0x1000000;
+            rightEdgeVertex1->u = *(int *)&textureXKept;
+            *(float *)&rightEdgeVertex1->v = textureYHeld + partHeightValue;
+            rightEdgeUpperRight = windowFrameTexture->currentVertices + 2;
+            rightEdgeUpperRight->x = (float)theFrameX + (float)(rightEdgeWidth2 = rect->width) - 4.0f + 4.0f;
+            rightEdgeUpperRight->y = (float)screenY + 4.0f;
+            rightEdgeUpperRight->z = depth;
+            rightEdgeUpperRight->rhw = 0x3f800000;
+            rightEdgeUpperRight->colour = -0x7f000001;
+            rightEdgeUpperRight->specular = -0x1000000;
+            *(float *)&rightEdgeUpperRight->u = textureXKept + partWidth;
+            rightEdgeUpperRight->v = *(int *)&textureYHeld;
+            rightEdgeVertex3 = windowFrameTexture->currentVertices + 3;
+            rightEdgeVertex3->x = (float)theFrameX + (float)(right_edge_lower_right_width = rect->width) - 4.0f + 4.0f;
+            rightEdgeVertex3->y = (float)screenY + 4.0f + (float)(rightEdgeHeightOf3 = rect->height) - 8.0f;
+            rightEdgeVertex3->z = depth;
+            rightEdgeVertex3->rhw = 0x3f800000;
+            rightEdgeVertex3->colour = -0x7f000001;
+            rightEdgeVertex3->specular = -0x1000000;
+            *(float *)&rightEdgeVertex3->u = textureXKept + partWidth;
+            *(float *)&rightEdgeVertex3->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.0f;
+            textureYHeld = 0.921875f;
+            partWidth = 0.015625f;
+            partHeightValue = 0.03125f;
+            theLeftEdgeUpperLeft = windowFrameTexture->currentVertices;
+            theLeftEdgeUpperLeft->x = (float)theFrameX;
+            theLeftEdgeUpperLeft->y = (float)screenY + 4.0f;
+            theLeftEdgeUpperLeft->z = depth;
+            theLeftEdgeUpperLeft->rhw = 0x3f800000;
+            theLeftEdgeUpperLeft->colour = -0x7f000001;
+            theLeftEdgeUpperLeft->specular = -0x1000000;
+            theLeftEdgeUpperLeft->u = *(int *)&textureXKept;
+            theLeftEdgeUpperLeft->v = *(int *)&textureYHeld;
+            leftEdgeLowerLeft = windowFrameTexture->currentVertices + 1;
+            leftEdgeLowerLeft->x = (float)theFrameX;
+            leftEdgeLowerLeft->y = (float)screenY + 4.0f + (float)(curLeftEdgeHeight1 = rect->height) - 8.0f;
+            leftEdgeLowerLeft->z = depth;
+            leftEdgeLowerLeft->rhw = 0x3f800000;
+            leftEdgeLowerLeft->colour = -0x7f000001;
+            leftEdgeLowerLeft->specular = -0x1000000;
+            leftEdgeLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&leftEdgeLowerLeft->v = textureYHeld + partHeightValue;
+            leftEdgeCorner2 = windowFrameTexture->currentVertices + 2;
+            leftEdgeCorner2->x = (float)theFrameX + 4.0f;
+            leftEdgeCorner2->y = (float)screenY + 4.0f;
+            leftEdgeCorner2->z = depth;
+            leftEdgeCorner2->rhw = 0x3f800000;
+            leftEdgeCorner2->colour = -0x7f000001;
+            leftEdgeCorner2->specular = -0x1000000;
+            *(float *)&leftEdgeCorner2->u = textureXKept + partWidth;
+            leftEdgeCorner2->v = *(int *)&textureYHeld;
+            leftEdgeLowerRight = windowFrameTexture->currentVertices + 3;
+            leftEdgeLowerRight->x = (float)theFrameX + 4.0f;
+            leftEdgeLowerRight->y = (float)screenY + 4.0f + (float)(thisLeftEdgeHeight3 = rect->height) - 8.0f;
+            leftEdgeLowerRight->z = depth;
+            leftEdgeLowerRight->rhw = 0x3f800000;
+            leftEdgeLowerRight->colour = -0x7f000001;
+            leftEdgeLowerRight->specular = -0x1000000;
+            *(float *)&leftEdgeLowerRight->u = textureXKept + partWidth;
+            *(float *)&leftEdgeLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (func_0066DC3B(4, D_00DB25C0)) {
-            local_28l = 0.015625f;
-            local_24l = local_28l;
-            local_1Co = 0.0f;
-            local_20 = 0.90625f;
-            local_6Cb = (S_006E9652_m6C *)D_00DB25C0->f70;
-            local_6Cb->f00 = (float)local_4i;
-            local_6Cb->f04 = (float)local_8i;
-            local_6Cb->f08 = arg1;
-            local_6Cb->f0C = 0x3f800000;
-            local_6Cb->f10 = -0x7f000001;
-            local_6Cb->f14 = -0x1000000;
-            local_6Cb->f18 = *(int *)&local_1Co;
-            local_6Cb->f1C = *(int *)&local_20;
-            local_70o = (S_006E9652_m70 *)((int)D_00DB25C0->f70 + 32);
-            local_70o->f00 = (float)local_4i;
-            local_70o->f04 = (float)local_8i + 4.0f;
-            local_70o->f08 = arg1;
-            local_70o->f0C = 0x3f800000;
-            local_70o->f10 = -0x7f000001;
-            local_70o->f14 = -0x1000000;
-            local_70o->f18 = *(int *)&local_1Co;
-            local_70o->f1C = local_20 + local_28l;
-            local_74o = (S_006E9652_m74 *)((int)D_00DB25C0->f70 + 64);
-            local_74o->f00 = (float)local_4i + 4.0f;
-            local_74o->f04 = (float)local_8i;
-            local_74o->f08 = arg1;
-            local_74o->f0C = 0x3f800000;
-            local_74o->f10 = -0x7f000001;
-            local_74o->f14 = -0x1000000;
-            local_74o->f18 = local_1Co + local_24l;
-            local_74o->f1C = *(int *)&local_20;
-            local_78 = (S_006E9652_m78 *)((int)D_00DB25C0->f70 + 96);
-            local_78->f00 = (float)local_4i + 4.0f;
-            local_78->f04 = (float)local_8i + 4.0f;
-            local_78->f08 = arg1;
-            local_78->f0C = 0x3f800000;
-            local_78->f10 = -0x7f000001;
-            local_78->f14 = -0x1000000;
-            local_78->f18 = local_1Co + local_24l;
-            local_78->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_1Co = 0.046875f;
-            local_7Cb = (S_006E9652_m7C *)D_00DB25C0->f70;
-            local_7Cb->f00 = (float)local_4i + (float)(local_10Cp = arg0->f04) - 4.0f;
-            local_7Cb->f04 = (float)local_8i;
-            local_7Cb->f08 = arg1;
-            local_7Cb->f0C = 0x3f800000;
-            local_7Cb->f10 = -0x7f000001;
-            local_7Cb->f14 = -0x1000000;
-            local_7Cb->f18 = *(int *)&local_1Co;
-            local_7Cb->f1C = *(int *)&local_20;
-            local_80b = (S_006E9652_m80 *)((int)D_00DB25C0->f70 + 32);
-            local_80b->f00 = (float)local_4i + (float)(local_110l = arg0->f04) - 4.0f;
-            local_80b->f04 = (float)local_8i + 4.0f;
-            local_80b->f08 = arg1;
-            local_80b->f0C = 0x3f800000;
-            local_80b->f10 = -0x7f000001;
-            local_80b->f14 = -0x1000000;
-            local_80b->f18 = *(int *)&local_1Co;
-            local_80b->f1C = local_20 + local_28l;
-            local_84a = (S_006E9652_m84 *)((int)D_00DB25C0->f70 + 64);
-            local_84a->f00 = (float)local_4i + (float)(local_114 = arg0->f04) - 4.0f + 4.0f;
-            local_84a->f04 = (float)local_8i;
-            local_84a->f08 = arg1;
-            local_84a->f0C = 0x3f800000;
-            local_84a->f10 = -0x7f000001;
-            local_84a->f14 = -0x1000000;
-            local_84a->f18 = local_1Co + local_24l;
-            local_84a->f1C = *(int *)&local_20;
-            local_88a = (S_006E9652_m88 *)((int)D_00DB25C0->f70 + 96);
-            local_88a->f00 = (float)local_4i + (float)(local_118k = arg0->f04) - 4.0f + 4.0f;
-            local_88a->f04 = (float)local_8i + 4.0f;
-            local_88a->f08 = arg1;
-            local_88a->f0C = 0x3f800000;
-            local_88a->f10 = -0x7f000001;
-            local_88a->f14 = -0x1000000;
-            local_88a->f18 = local_1Co + local_24l;
-            local_88a->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_1Co = 0.0625f;
-            local_20 = 0.890625f;
-            local_8C = (S_006E9652_m8C *)D_00DB25C0->f70;
-            local_8C->f00 = (float)local_4i;
-            local_8C->f04 = (float)local_8i + (float)(local_11Co = arg0->f06) - 4.0f;
-            local_8C->f08 = arg1;
-            local_8C->f0C = 0x3f800000;
-            local_8C->f10 = -0x7f000001;
-            local_8C->f14 = -0x1000000;
-            local_8C->f18 = *(int *)&local_1Co;
-            local_8C->f1C = *(int *)&local_20;
-            local_90a = (S_006E9652_m90 *)((int)D_00DB25C0->f70 + 32);
-            local_90a->f00 = (float)local_4i;
-            local_90a->f04 = (float)local_8i + (float)(local_120 = arg0->f06) - 4.0f + 4.0f;
-            local_90a->f08 = arg1;
-            local_90a->f0C = 0x3f800000;
-            local_90a->f10 = -0x7f000001;
-            local_90a->f14 = -0x1000000;
-            local_90a->f18 = *(int *)&local_1Co;
-            local_90a->f1C = local_20 + local_28l;
-            local_94p = (S_006E9652_m94 *)((int)D_00DB25C0->f70 + 64);
-            local_94p->f00 = (float)local_4i + 4.0f;
-            local_94p->f04 = (float)local_8i + (float)(local_124n = arg0->f06) - 4.0f;
-            local_94p->f08 = arg1;
-            local_94p->f0C = 0x3f800000;
-            local_94p->f10 = -0x7f000001;
-            local_94p->f14 = -0x1000000;
-            local_94p->f18 = local_1Co + local_24l;
-            local_94p->f1C = *(int *)&local_20;
-            local_98p = (S_006E9652_m98 *)((int)D_00DB25C0->f70 + 96);
-            local_98p->f00 = (float)local_4i + 4.0f;
-            local_98p->f04 = (float)local_8i + (float)(local_128n = arg0->f06) - 4.0f + 4.0f;
-            local_98p->f08 = arg1;
-            local_98p->f0C = 0x3f800000;
-            local_98p->f10 = -0x7f000001;
-            local_98p->f14 = -0x1000000;
-            local_98p->f18 = local_1Co + local_24l;
-            local_98p->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
-            *(int *)((char *)D_00DB25C0 + 112) += (int)D_00DB25C0->f40;
-            D_00DB25C0->f78++;
-            local_1Co = 0.109375f;
-            local_9Cc = (S_006E9652_m9C *)D_00DB25C0->f70;
-            local_9Cc->f00 = (float)local_4i + (float)(local_12C = arg0->f04) - 4.0f;
-            local_9Cc->f04 = (float)local_8i + (float)(local_130n = arg0->f06) - 4.0f;
-            local_9Cc->f08 = arg1;
-            local_9Cc->f0C = 0x3f800000;
-            local_9Cc->f10 = -0x7f000001;
-            local_9Cc->f14 = -0x1000000;
-            local_9Cc->f18 = *(int *)&local_1Co;
-            local_9Cc->f1C = *(int *)&local_20;
-            local_A0j = (S_006E9652_mA0 *)((int)D_00DB25C0->f70 + 32);
-            local_A0j->f00 = (float)local_4i + (float)(local_134n = arg0->f04) - 4.0f;
-            local_A0j->f04 = (float)local_8i + (float)(local_138m = arg0->f06) - 4.0f + 4.0f;
-            local_A0j->f08 = arg1;
-            local_A0j->f0C = 0x3f800000;
-            local_A0j->f10 = -0x7f000001;
-            local_A0j->f14 = -0x1000000;
-            local_A0j->f18 = *(int *)&local_1Co;
-            local_A0j->f1C = local_20 + local_28l;
-            local_A4j = (S_006E9652_mA4 *)((int)D_00DB25C0->f70 + 64);
-            local_A4j->f00 = (float)local_4i + (float)(local_13Cp = arg0->f04) - 4.0f + 4.0f;
-            local_A4j->f04 = (float)local_8i + (float)(local_140m = arg0->f06) - 4.0f;
-            local_A4j->f08 = arg1;
-            local_A4j->f0C = 0x3f800000;
-            local_A4j->f10 = -0x7f000001;
-            local_A4j->f14 = -0x1000000;
-            local_A4j->f18 = local_1Co + local_24l;
-            local_A4j->f1C = *(int *)&local_20;
-            local_A8m = (S_006E9652_mA8 *)((int)D_00DB25C0->f70 + 96);
-            local_A8m->f00 = (float)local_4i + (float)(local_144m = arg0->f04) - 4.0f + 4.0f;
-            local_A8m->f04 = (float)local_8i + (float)(local_148m = arg0->f06) - 4.0f + 4.0f;
-            local_A8m->f08 = arg1;
-            local_A8m->f0C = 0x3f800000;
-            local_A8m->f10 = -0x7f000001;
-            local_A8m->f14 = -0x1000000;
-            local_A8m->f18 = local_1Co + local_24l;
-            local_A8m->f1C = local_20 + local_28l;
-            *D_00DB25C0->f78 = 0;
-            D_00DB25C0->f7C = 0;
+        if (ReserveSpritePrimitives(4, windowFrameTexture)) {
+            partHeightValue = 0.015625f;
+            partWidth = partHeightValue;
+            textureXKept = 0.0f;
+            textureYHeld = 0.90625f;
+            upperLeftPieceVertex0 = windowFrameTexture->currentVertices;
+            upperLeftPieceVertex0->x = (float)theFrameX;
+            upperLeftPieceVertex0->y = (float)screenY;
+            upperLeftPieceVertex0->z = depth;
+            upperLeftPieceVertex0->rhw = 0x3f800000;
+            upperLeftPieceVertex0->colour = -0x7f000001;
+            upperLeftPieceVertex0->specular = -0x1000000;
+            upperLeftPieceVertex0->u = *(int *)&textureXKept;
+            upperLeftPieceVertex0->v = *(int *)&textureYHeld;
+            upperLeftPieceLowerLeftHeld = windowFrameTexture->currentVertices + 1;
+            upperLeftPieceLowerLeftHeld->x = (float)theFrameX;
+            upperLeftPieceLowerLeftHeld->y = (float)screenY + 4.0f;
+            upperLeftPieceLowerLeftHeld->z = depth;
+            upperLeftPieceLowerLeftHeld->rhw = 0x3f800000;
+            upperLeftPieceLowerLeftHeld->colour = -0x7f000001;
+            upperLeftPieceLowerLeftHeld->specular = -0x1000000;
+            upperLeftPieceLowerLeftHeld->u = *(int *)&textureXKept;
+            *(float *)&upperLeftPieceLowerLeftHeld->v = textureYHeld + partHeightValue;
+            upperLeftPieceVertex2 = windowFrameTexture->currentVertices + 2;
+            upperLeftPieceVertex2->x = (float)theFrameX + 4.0f;
+            upperLeftPieceVertex2->y = (float)screenY;
+            upperLeftPieceVertex2->z = depth;
+            upperLeftPieceVertex2->rhw = 0x3f800000;
+            upperLeftPieceVertex2->colour = -0x7f000001;
+            upperLeftPieceVertex2->specular = -0x1000000;
+            *(float *)&upperLeftPieceVertex2->u = textureXKept + partWidth;
+            upperLeftPieceVertex2->v = *(int *)&textureYHeld;
+            upperLeftPieceLowerRightUsed = windowFrameTexture->currentVertices + 3;
+            upperLeftPieceLowerRightUsed->x = (float)theFrameX + 4.0f;
+            upperLeftPieceLowerRightUsed->y = (float)screenY + 4.0f;
+            upperLeftPieceLowerRightUsed->z = depth;
+            upperLeftPieceLowerRightUsed->rhw = 0x3f800000;
+            upperLeftPieceLowerRightUsed->colour = -0x7f000001;
+            upperLeftPieceLowerRightUsed->specular = -0x1000000;
+            *(float *)&upperLeftPieceLowerRightUsed->u = textureXKept + partWidth;
+            *(float *)&upperLeftPieceLowerRightUsed->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.046875f;
+            theUpperRightPieceUpperLeft = windowFrameTexture->currentVertices;
+            theUpperRightPieceUpperLeft->x = (float)theFrameX + (float)(upperRightPieceWidthOf0 = rect->width) - 4.0f;
+            theUpperRightPieceUpperLeft->y = (float)screenY;
+            theUpperRightPieceUpperLeft->z = depth;
+            theUpperRightPieceUpperLeft->rhw = 0x3f800000;
+            theUpperRightPieceUpperLeft->colour = -0x7f000001;
+            theUpperRightPieceUpperLeft->specular = -0x1000000;
+            theUpperRightPieceUpperLeft->u = *(int *)&textureXKept;
+            theUpperRightPieceUpperLeft->v = *(int *)&textureYHeld;
+            upperRightPieceCorner1 = windowFrameTexture->currentVertices + 1;
+            upperRightPieceCorner1->x = (float)theFrameX + (float)(myUpperRightPieceWidth1 = rect->width) - 4.0f;
+            upperRightPieceCorner1->y = (float)screenY + 4.0f;
+            upperRightPieceCorner1->z = depth;
+            upperRightPieceCorner1->rhw = 0x3f800000;
+            upperRightPieceCorner1->colour = -0x7f000001;
+            upperRightPieceCorner1->specular = -0x1000000;
+            upperRightPieceCorner1->u = *(int *)&textureXKept;
+            *(float *)&upperRightPieceCorner1->v = textureYHeld + partHeightValue;
+            upperRightPieceCorner2 = windowFrameTexture->currentVertices + 2;
+            upperRightPieceCorner2->x = (float)theFrameX + (float)(upperRightPieceWidth2Word = rect->width) - 4.0f + 4.0f;
+            upperRightPieceCorner2->y = (float)screenY;
+            upperRightPieceCorner2->z = depth;
+            upperRightPieceCorner2->rhw = 0x3f800000;
+            upperRightPieceCorner2->colour = -0x7f000001;
+            upperRightPieceCorner2->specular = -0x1000000;
+            *(float *)&upperRightPieceCorner2->u = textureXKept + partWidth;
+            upperRightPieceCorner2->v = *(int *)&textureYHeld;
+            upperRightPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            upperRightPieceLowerRight->x = (float)theFrameX + (float)(upperRightPieceWidth3 = rect->width) - 4.0f + 4.0f;
+            upperRightPieceLowerRight->y = (float)screenY + 4.0f;
+            upperRightPieceLowerRight->z = depth;
+            upperRightPieceLowerRight->rhw = 0x3f800000;
+            upperRightPieceLowerRight->colour = -0x7f000001;
+            upperRightPieceLowerRight->specular = -0x1000000;
+            *(float *)&upperRightPieceLowerRight->u = textureXKept + partWidth;
+            *(float *)&upperRightPieceLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.0625f;
+            textureYHeld = 0.890625f;
+            lowerLeftPieceUpperLeft = windowFrameTexture->currentVertices;
+            lowerLeftPieceUpperLeft->x = (float)theFrameX;
+            lowerLeftPieceUpperLeft->y = (float)screenY + (float)(lowerLeftPieceHeight0 = rect->height) - 4.0f;
+            lowerLeftPieceUpperLeft->z = depth;
+            lowerLeftPieceUpperLeft->rhw = 0x3f800000;
+            lowerLeftPieceUpperLeft->colour = -0x7f000001;
+            lowerLeftPieceUpperLeft->specular = -0x1000000;
+            lowerLeftPieceUpperLeft->u = *(int *)&textureXKept;
+            lowerLeftPieceUpperLeft->v = *(int *)&textureYHeld;
+            theLowerLeftPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            theLowerLeftPieceLowerLeft->x = (float)theFrameX;
+            theLowerLeftPieceLowerLeft->y = (float)screenY + (float)(lowerLeftPieceLowerLeftHeight = rect->height) - 4.0f + 4.0f;
+            theLowerLeftPieceLowerLeft->z = depth;
+            theLowerLeftPieceLowerLeft->rhw = 0x3f800000;
+            theLowerLeftPieceLowerLeft->colour = -0x7f000001;
+            theLowerLeftPieceLowerLeft->specular = -0x1000000;
+            theLowerLeftPieceLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&theLowerLeftPieceLowerLeft->v = textureYHeld + partHeightValue;
+            lowerLeftPieceUpperRightHeld = windowFrameTexture->currentVertices + 2;
+            lowerLeftPieceUpperRightHeld->x = (float)theFrameX + 4.0f;
+            lowerLeftPieceUpperRightHeld->y = (float)screenY + (float)(lower_left_piece_height_of2 = rect->height) - 4.0f;
+            lowerLeftPieceUpperRightHeld->z = depth;
+            lowerLeftPieceUpperRightHeld->rhw = 0x3f800000;
+            lowerLeftPieceUpperRightHeld->colour = -0x7f000001;
+            lowerLeftPieceUpperRightHeld->specular = -0x1000000;
+            *(float *)&lowerLeftPieceUpperRightHeld->u = textureXKept + partWidth;
+            lowerLeftPieceUpperRightHeld->v = *(int *)&textureYHeld;
+            oneLowerLeftPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            oneLowerLeftPieceLowerRight->x = (float)theFrameX + 4.0f;
+            oneLowerLeftPieceLowerRight->y = (float)screenY + (float)(lowerLeftPieceLowerRightHeight = rect->height) - 4.0f + 4.0f;
+            oneLowerLeftPieceLowerRight->z = depth;
+            oneLowerLeftPieceLowerRight->rhw = 0x3f800000;
+            oneLowerLeftPieceLowerRight->colour = -0x7f000001;
+            oneLowerLeftPieceLowerRight->specular = -0x1000000;
+            *(float *)&oneLowerLeftPieceLowerRight->u = textureXKept + partWidth;
+            *(float *)&oneLowerLeftPieceLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
+            *(int *)((char *)windowFrameTexture + 112) += windowFrameTexture->vertexBytes;
+            windowFrameTexture->currentPalette++;
+            textureXKept = 0.109375f;
+            lowerRightPieceUpperLeftHere = windowFrameTexture->currentVertices;
+            lowerRightPieceUpperLeftHere->x = (float)theFrameX + (float)(ownLowerRightPieceWidthOf0 = rect->width) - 4.0f;
+            lowerRightPieceUpperLeftHere->y = (float)screenY + (float)(lowerRightPieceHeightOf0 = rect->height) - 4.0f;
+            lowerRightPieceUpperLeftHere->z = depth;
+            lowerRightPieceUpperLeftHere->rhw = 0x3f800000;
+            lowerRightPieceUpperLeftHere->colour = -0x7f000001;
+            lowerRightPieceUpperLeftHere->specular = -0x1000000;
+            lowerRightPieceUpperLeftHere->u = *(int *)&textureXKept;
+            lowerRightPieceUpperLeftHere->v = *(int *)&textureYHeld;
+            lowerRightPieceLowerLeft = windowFrameTexture->currentVertices + 1;
+            lowerRightPieceLowerLeft->x = (float)theFrameX + (float)(curLowerRightPieceWidthOf1 = rect->width) - 4.0f;
+            lowerRightPieceLowerLeft->y = (float)screenY + (float)(lowerRightPieceHeightOf1Here = rect->height) - 4.0f + 4.0f;
+            lowerRightPieceLowerLeft->z = depth;
+            lowerRightPieceLowerLeft->rhw = 0x3f800000;
+            lowerRightPieceLowerLeft->colour = -0x7f000001;
+            lowerRightPieceLowerLeft->specular = -0x1000000;
+            lowerRightPieceLowerLeft->u = *(int *)&textureXKept;
+            *(float *)&lowerRightPieceLowerLeft->v = textureYHeld + partHeightValue;
+            lowerRightPieceCorner2Used = windowFrameTexture->currentVertices + 2;
+            lowerRightPieceCorner2Used->x = (float)theFrameX + (float)(lowerRightPieceUpperRightWidthUsed = rect->width) - 4.0f + 4.0f;
+            lowerRightPieceCorner2Used->y = (float)screenY + (float)(ownLowerRightPieceHeight2 = rect->height) - 4.0f;
+            lowerRightPieceCorner2Used->z = depth;
+            lowerRightPieceCorner2Used->rhw = 0x3f800000;
+            lowerRightPieceCorner2Used->colour = -0x7f000001;
+            lowerRightPieceCorner2Used->specular = -0x1000000;
+            *(float *)&lowerRightPieceCorner2Used->u = textureXKept + partWidth;
+            lowerRightPieceCorner2Used->v = *(int *)&textureYHeld;
+            lowerRightPieceLowerRight = windowFrameTexture->currentVertices + 3;
+            lowerRightPieceLowerRight->x = (float)theFrameX + (float)(lowerRightPieceWidthOf3Held = rect->width) - 4.0f + 4.0f;
+            lowerRightPieceLowerRight->y = (float)screenY + (float)(thisLowerRightPieceHeightOf3 = rect->height) - 4.0f + 4.0f;
+            lowerRightPieceLowerRight->z = depth;
+            lowerRightPieceLowerRight->rhw = 0x3f800000;
+            lowerRightPieceLowerRight->colour = -0x7f000001;
+            lowerRightPieceLowerRight->specular = -0x1000000;
+            *(float *)&lowerRightPieceLowerRight->u = textureXKept + partWidth;
+            *(float *)&lowerRightPieceLowerRight->v = textureYHeld + partHeightValue;
+            *windowFrameTexture->currentPalette = 0;
+            windowFrameTexture->lastPalette = 0;
         }
-        if (arg0->f04 > 6 && arg0->f06 > 6) {
-            local_14m = local_4i + 3;
-            local_18m = local_8i + 3;
-            local_Cl = arg0->f04 - 6;
-            local_10m = arg0->f06 - 6;
-            if (D_00DB52C0) {
-                if (func_0066DC3B(1, D_00DB25DC)) {
-                    local_ACp = (S_006E9652_mAC *)D_00DB25DC->f70;
-                    local_ACp->f00 = (float)local_14m;
-                    local_ACp->f04 = (float)local_18m;
-                    local_ACp->f08 = arg1;
-                    local_ACp->f0C = 0x3f800000;
-                    local_ACp->f10 = D_00910688[0];
-                    local_ACp->f14 = -0x1000000;
-                    local_B0m = (S_006E9652_mB0 *)((int)D_00DB25DC->f70 + 32);
-                    local_B0m->f00 = (float)local_14m;
-                    local_B0m->f04 = (float)local_18m + (float)local_10m;
-                    local_B0m->f08 = arg1;
-                    local_B0m->f0C = 0x3f800000;
-                    local_B0m->f10 = D_0091068C;
-                    local_B0m->f14 = -0x1000000;
-                    local_B4m = (S_006E9652_mB4 *)((int)D_00DB25DC->f70 + 64);
-                    local_B4m->f00 = (float)local_14m + (float)local_Cl;
-                    local_B4m->f04 = (float)local_18m;
-                    local_B4m->f08 = arg1;
-                    local_B4m->f0C = 0x3f800000;
-                    local_B4m->f10 = D_00910690;
-                    local_B4m->f14 = -0x1000000;
-                    local_B8 = (S_006E9652_mB8 *)((int)D_00DB25DC->f70 + 96);
-                    local_B8->f00 = (float)local_14m + (float)local_Cl;
-                    local_B8->f04 = (float)local_18m + (float)local_10m;
-                    local_B8->f08 = arg1;
-                    local_B8->f0C = 0x3f800000;
-                    local_B8->f10 = D_00910694;
-                    local_B8->f14 = -0x1000000;
+        if (rect->width > 6 && rect->height > 6) {
+            groundXHere = theFrameX + 3;
+            innerY = screenY + 3;
+            innerWidth = rect->width - 6;
+            theGroundHeight = rect->height - 6;
+            if (windowSeeThrough) {
+                if (ReserveSpritePrimitives(1, blendedShapes)) {
+                    clearGroundUpperLeftUsed = blendedShapes->currentVertices;
+                    clearGroundUpperLeftUsed->x = (float)groundXHere;
+                    clearGroundUpperLeftUsed->y = (float)innerY;
+                    clearGroundUpperLeftUsed->z = depth;
+                    clearGroundUpperLeftUsed->rhw = 0x3f800000;
+                    clearGroundUpperLeftUsed->colour = windowColours[0];
+                    clearGroundUpperLeftUsed->specular = -0x1000000;
+                    clearGroundLowerLeftHeld = blendedShapes->currentVertices + 1;
+                    clearGroundLowerLeftHeld->x = (float)groundXHere;
+                    clearGroundLowerLeftHeld->y = (float)innerY + (float)theGroundHeight;
+                    clearGroundLowerLeftHeld->z = depth;
+                    clearGroundLowerLeftHeld->rhw = 0x3f800000;
+                    clearGroundLowerLeftHeld->colour = windowColourLowerLeft;
+                    clearGroundLowerLeftHeld->specular = -0x1000000;
+                    myClearGroundCorner2 = blendedShapes->currentVertices + 2;
+                    myClearGroundCorner2->x = (float)groundXHere + (float)innerWidth;
+                    myClearGroundCorner2->y = (float)innerY;
+                    myClearGroundCorner2->z = depth;
+                    myClearGroundCorner2->rhw = 0x3f800000;
+                    myClearGroundCorner2->colour = windowColourUpperRight;
+                    myClearGroundCorner2->specular = -0x1000000;
+                    myClearGroundLowerRight = blendedShapes->currentVertices + 3;
+                    myClearGroundLowerRight->x = (float)groundXHere + (float)innerWidth;
+                    myClearGroundLowerRight->y = (float)innerY + (float)theGroundHeight;
+                    myClearGroundLowerRight->z = depth;
+                    myClearGroundLowerRight->rhw = 0x3f800000;
+                    myClearGroundLowerRight->colour = windowColourLowerRight;
+                    myClearGroundLowerRight->specular = -0x1000000;
                 }
             } else {
-                if (func_0066DC3B(1, D_00DB25D8)) {
-                    local_BCp = (S_006E9652_mBC *)D_00DB25D8->f70;
-                    local_BCp->f00 = (float)local_14m;
-                    local_BCp->f04 = (float)local_18m;
-                    local_BCp->f08 = arg1;
-                    local_BCp->f0C = 0x3f800000;
-                    local_BCp->f10 = D_00910688[0];
-                    local_BCp->f14 = -0x1000000;
-                    local_C0l = (S_006E9652_mC0 *)((int)D_00DB25D8->f70 + 32);
-                    local_C0l->f00 = (float)local_14m;
-                    local_C0l->f04 = (float)local_18m + (float)local_10m;
-                    local_C0l->f08 = arg1;
-                    local_C0l->f0C = 0x3f800000;
-                    local_C0l->f10 = D_0091068C;
-                    local_C0l->f14 = -0x1000000;
-                    local_C4l = (S_006E9652_mC4 *)((int)D_00DB25D8->f70 + 64);
-                    local_C4l->f00 = (float)local_14m + (float)local_Cl;
-                    local_C4l->f04 = (float)local_18m;
-                    local_C4l->f08 = arg1;
-                    local_C4l->f0C = 0x3f800000;
-                    local_C4l->f10 = D_00910690;
-                    local_C4l->f14 = -0x1000000;
-                    local_C8k = (S_006E9652_mC8 *)((int)D_00DB25D8->f70 + 96);
-                    local_C8k->f00 = (float)local_14m + (float)local_Cl;
-                    local_C8k->f04 = (float)local_18m + (float)local_10m;
-                    local_C8k->f08 = arg1;
-                    local_C8k->f0C = 0x3f800000;
-                    local_C8k->f10 = D_00910694;
-                    local_C8k->f14 = -0x1000000;
+                if (ReserveSpritePrimitives(1, opaqueShapes)) {
+                    solidGroundUpperLeftHere = opaqueShapes->currentVertices;
+                    solidGroundUpperLeftHere->x = (float)groundXHere;
+                    solidGroundUpperLeftHere->y = (float)innerY;
+                    solidGroundUpperLeftHere->z = depth;
+                    solidGroundUpperLeftHere->rhw = 0x3f800000;
+                    solidGroundUpperLeftHere->colour = windowColours[0];
+                    solidGroundUpperLeftHere->specular = -0x1000000;
+                    oneSolidGroundLowerLeft = opaqueShapes->currentVertices + 1;
+                    oneSolidGroundLowerLeft->x = (float)groundXHere;
+                    oneSolidGroundLowerLeft->y = (float)innerY + (float)theGroundHeight;
+                    oneSolidGroundLowerLeft->z = depth;
+                    oneSolidGroundLowerLeft->rhw = 0x3f800000;
+                    oneSolidGroundLowerLeft->colour = windowColourLowerLeft;
+                    oneSolidGroundLowerLeft->specular = -0x1000000;
+                    ownSolidGroundCorner2 = opaqueShapes->currentVertices + 2;
+                    ownSolidGroundCorner2->x = (float)groundXHere + (float)innerWidth;
+                    ownSolidGroundCorner2->y = (float)innerY;
+                    ownSolidGroundCorner2->z = depth;
+                    ownSolidGroundCorner2->rhw = 0x3f800000;
+                    ownSolidGroundCorner2->colour = windowColourUpperRight;
+                    ownSolidGroundCorner2->specular = -0x1000000;
+                    solidGroundLowerRight = opaqueShapes->currentVertices + 3;
+                    solidGroundLowerRight->x = (float)groundXHere + (float)innerWidth;
+                    solidGroundLowerRight->y = (float)innerY + (float)theGroundHeight;
+                    solidGroundLowerRight->z = depth;
+                    solidGroundLowerRight->rhw = 0x3f800000;
+                    solidGroundLowerRight->colour = windowColourLowerRight;
+                    solidGroundLowerRight->specular = -0x1000000;
                 }
             }
         }
     }
 }
 
-/* @draft 0x006EAD51 ff7 func_006EAD51 */
-void func_006EAD51(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Covers a message window, or the clock in it, with a black box, so that it fades
+ *      with the picture.
+ * HOW: Adds a box to fadeBoxes at depth 0. Its colour is black, with windowFadeStrength as
+ *      transparency.
+ * Entry: x, y, width and height on the screen.
+ * Exit: nothing. */
+/* @implements 0x006EAD51 ff7 DarkenFieldWindow */
+void DarkenFieldWindow(int xArg, int yArg, int width, int height)
 {
-    S_006EAD51_m20 *local_20k;
-    S_006EAD51_m1C *local_1Cl;
-    S_006EAD51_m18 *local_18g;
-    S_006EAD51_m14 *local_14e;
-    int local_10c;
-    int local_Ch[1];
-    int local_8g;
-    int local_4i;
+    ScreenVertex *coverCorner3;
+    ScreenVertex *coverVertex2;
+    ScreenVertex *coverLowerLeft;
+    ScreenVertex *coverUpperLeft;
+    int depth;
+    int colourHere[1];
+    int boxHeightNow;
+    int boxWidth;
 
-    local_10c = 0;
-    *(u8 *)local_Ch = 0;
-    *(u8 *)((char *)local_Ch + 1) = local_Ch[0];
-    *(u8 *)((char *)local_Ch + 2) = *(u8 *)((char *)local_Ch + 1);
-    *(u8 *)((char *)local_Ch + 3) = D_00DB52E4;
-    local_4i = arg2;
-    local_8g = arg3;
-    if (func_0066DC3B(1, D_00DB25F0)) {
-        local_14e = (S_006EAD51_m14 *)D_00DB25F0->f70;
-        local_14e->f00 = (float)arg0;
-        local_14e->f04 = (float)arg1;
-        local_14e->f08 = local_10c;
-        local_14e->f0C = 0x3f800000;
-        local_14e->f10 = local_Ch[0];
-        local_14e->f14 = -0x1000000;
-        local_18g = (S_006EAD51_m18 *)((int)D_00DB25F0->f70 + 32);
-        local_18g->f00 = (float)arg0;
-        local_18g->f04 = (float)arg1 + (float)local_8g;
-        local_18g->f08 = local_10c;
-        local_18g->f0C = 0x3f800000;
-        local_18g->f10 = local_Ch[0];
-        local_18g->f14 = -0x1000000;
-        local_1Cl = (S_006EAD51_m1C *)((int)D_00DB25F0->f70 + 64);
-        local_1Cl->f00 = (float)arg0 + (float)local_4i;
-        local_1Cl->f04 = (float)arg1;
-        local_1Cl->f08 = local_10c;
-        local_1Cl->f0C = 0x3f800000;
-        local_1Cl->f10 = local_Ch[0];
-        local_1Cl->f14 = -0x1000000;
-        local_20k = (S_006EAD51_m20 *)((int)D_00DB25F0->f70 + 96);
-        local_20k->f00 = (float)arg0 + (float)local_4i;
-        local_20k->f04 = (float)arg1 + (float)local_8g;
-        local_20k->f08 = local_10c;
-        local_20k->f0C = 0x3f800000;
-        local_20k->f10 = local_Ch[0];
-        local_20k->f14 = -0x1000000;
+    depth = 0;
+    *(u8 *)colourHere = 0;
+    *(u8 *)((char *)colourHere + 1) = colourHere[0];
+    *(u8 *)((char *)colourHere + 2) = *(u8 *)((char *)colourHere + 1);
+    *(u8 *)((char *)colourHere + 3) = windowFadeStrength;
+    boxWidth = width;
+    boxHeightNow = height;
+    if (ReserveSpritePrimitives(1, fadeBoxes)) {
+        coverUpperLeft = fadeBoxes->currentVertices;
+        coverUpperLeft->x = (float)xArg;
+        coverUpperLeft->y = (float)yArg;
+        coverUpperLeft->z = depth;
+        coverUpperLeft->rhw = 0x3f800000;
+        coverUpperLeft->colour = colourHere[0];
+        coverUpperLeft->specular = -0x1000000;
+        coverLowerLeft = fadeBoxes->currentVertices + 1;
+        coverLowerLeft->x = (float)xArg;
+        coverLowerLeft->y = (float)yArg + (float)boxHeightNow;
+        coverLowerLeft->z = depth;
+        coverLowerLeft->rhw = 0x3f800000;
+        coverLowerLeft->colour = colourHere[0];
+        coverLowerLeft->specular = -0x1000000;
+        coverVertex2 = fadeBoxes->currentVertices + 2;
+        coverVertex2->x = (float)xArg + (float)boxWidth;
+        coverVertex2->y = (float)yArg;
+        coverVertex2->z = depth;
+        coverVertex2->rhw = 0x3f800000;
+        coverVertex2->colour = colourHere[0];
+        coverVertex2->specular = -0x1000000;
+        coverCorner3 = fadeBoxes->currentVertices + 3;
+        coverCorner3->x = (float)xArg + (float)boxWidth;
+        coverCorner3->y = (float)yArg + (float)boxHeightNow;
+        coverCorner3->z = depth;
+        coverCorner3->rhw = 0x3f800000;
+        coverCorner3->colour = colourHere[0];
+        coverCorner3->specular = -0x1000000;
     }
 }
 
-/* @draft 0x006EAEBF ff7 func_006EAEBF */
-void func_006EAEBF(int arg0, u8 arg1)
+/* WHAT IT DOES: Sets whether the clock in a window is darkened and how strongly windows are.
+ * HOW: Stores both. The first is cleared again once the covers are drawn.
+ * Entry: whether the clock is darkened, strength of the black from 0 to 255.
+ * Exit: nothing. */
+/* @implements 0x006EAEBF ff7 SetFieldWindowFade */
+void SetFieldWindowFade(int darkenClock, u8 strength)
 {
-    D_00DB52E8 = arg0;
-    D_00DB52E4 = arg1;
+    windowClockFades = darkenClock;
+    windowFadeStrength = strength;
 }
 
-/* @draft 0x006EAED5 ff7 func_006EAED5 */
-void func_006EAED5(int arg0)
+/* WHAT IT DOES: Turns the darkening of the message windows on or off.
+ * HOW: Stores the switch; it is cleared again once all windows are drawn with their covers.
+ * Entry: 1 for on, 0 for off.
+ * Exit: nothing. */
+/* @implements 0x006EAED5 ff7 EnableFieldWindowFade */
+void EnableFieldWindowFade(int enabled)
 {
-    D_00DB52EC = arg0;
+    fieldWindowsFade = enabled;
 }

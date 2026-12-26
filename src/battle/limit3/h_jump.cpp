@@ -1,588 +1,674 @@
 #include "game.h"
 
-/* @draft 0x004AFC90 ff7 func_004AFC90 */
-void func_004AFC90(void)
+/* WHAT IT DOES: Loads the pictures and models of Hyper Jump, one of Cid's limit breaks.
+ * HOW: Does nothing before the battle has its resources or when the set is there already. It
+ *      asks for 10 entries from the folder `limit3/h_jump` of the battle data, with keep kind
+ *      0.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the effect is set. */
+/* @implements 0x004AFC90 ff7 LoadHyperJumpDrawings */
+void LoadHyperJumpDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int loader;
+    int optionWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00AE1A14) {
-        local_E4o = 10;
-        local_4i = (S_00428FFC_mC *)D_007FEAD0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT3/H_JUMP", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE1A14, local_18e);
+    if (battleResources && !hyperJumpDrawings) {
+        fileCount = 10;
+        theFileList = hyperJumpFiles;
+        loader = battleResources->drawingPool;
+        options = (TextureSetOptions *)optionWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("LIMIT3/H_JUMP", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&hyperJumpDrawings, (void *)loader);
     }
 }
 
-/* @draft 0x004AFD20 ff7 func_004AFD20 */
-void func_004AFD20(int arg0, int arg1, S_004AFD20_10 *arg2)
+/* WHAT IT DOES: Works out one point of the dome's model between its first and its last shape.
+ * HOW: Goes a number of twentieths from the one list of points to the other. Which lists are
+ *      used is set before.
+ * Entry: the number of the point; its normal, which is not used; where the point goes.
+ * Exit: nothing; the point is set. */
+/* @implements 0x004AFD20 ff7 ShapeHyperJumpDome */
+void ShapeHyperJumpDome(int index, int normal, FloatVector *point)
 {
-    S_004AFD20_mC *local_Cb;
-    float local_8;
-    S_004AFD20_m4 *local_4i;
+    PsxShortVector *firstPoint;
+    float part;
+    PsxShortVector *toPoint;
 
-    local_8 = (float)D_00AE1A10 / 20.0f;
-    local_Cb = (S_004AFD20_mC *)(D_00AE1A08 + arg0 * 8);
-    local_4i = (S_004AFD20_m4 *)(D_00AE1A0C + arg0 * 8);
-    arg2->f00 = (float)local_Cb->f00 + (float)(local_4i->f00 - local_Cb->f00) * local_8;
-    arg2->f04 = (float)local_Cb->f02 + (float)(local_4i->f02 - local_Cb->f02) * local_8;
-    arg2->f08 = (float)local_Cb->f04 + (float)(local_4i->f04 - local_Cb->f04) * local_8;
+    part = (float)hyperJumpShapeStep / 20.0f;
+    firstPoint = (PsxShortVector *)(hyperJumpShapeFrom + index * 8);
+    toPoint = (PsxShortVector *)(hyperJumpShapeTo + index * 8);
+    point->x = (float)firstPoint->x + (float)(toPoint->x - firstPoint->x) * part;
+    point->y = (float)firstPoint->y + (float)(toPoint->y - firstPoint->y) * part;
+    point->z = (float)firstPoint->z + (float)(toPoint->z - firstPoint->z) * part;
 }
 
-/* @draft 0x004AFDDD ff7 func_004AFDDD */
-int func_004AFDDD(int arg0, int arg1)
+/* WHAT IT DOES: Starts Hyper Jump; it stands in the table of limit break effects.
+ * HOW: Loads the drawings, brings both models of the dome to their first shape and starts the
+ *      effect.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x004AFDDD ff7 StartHyperJumpAction */
+int StartHyperJumpAction(int targets, int attacker)
 {
-    P_00824EA0 *local_4i;
+    DrawingList *domeModel;
 
-    func_004AFC90();
-    D_00AE1A10 = 0;
-    local_4i = func_00688905(5, D_00AE1A14);
-    D_00AE1A08 = (int)D_007FDC90;
-    D_00AE1A0C = (int)D_007FE020;
-    if (local_4i) {
-        func_006735AA((int)func_004AFD20, local_4i->f04);
+    LoadHyperJumpDrawings();
+    hyperJumpShapeStep = 0;
+    domeModel = GetDrawingOfSet(5, hyperJumpDrawings);
+    hyperJumpShapeFrom = (int)hyperJumpDomeFrom;
+    hyperJumpShapeTo = (int)hyperJumpDomeTo;
+    if (domeModel) {
+        ForEachVertexWithNormal((int)ShapeHyperJumpDome, (DrawnPolygonSet *)domeModel->contents);
     }
-    local_4i = func_00688905(6, D_00AE1A14);
-    D_00AE1A08 = (int)D_007FE3B0;
-    D_00AE1A0C = (int)D_007FE740;
-    if (local_4i) {
-        func_006735AA((int)func_004AFD20, local_4i->f04);
+    domeModel = GetDrawingOfSet(6, hyperJumpDrawings);
+    hyperJumpShapeFrom = (int)hyperJumpInnerDomeFrom;
+    hyperJumpShapeTo = (int)hyperJumpInnerDomeTo;
+    if (domeModel) {
+        ForEachVertexWithNormal((int)ShapeHyperJumpDome, (DrawnPolygonSet *)domeModel->contents);
     }
-    func_004AFE88(arg0, arg1);
+    StartHyperJump(targets, attacker);
     return 0;
 }
 
-/* @draft 0x004AFE88 ff7 func_004AFE88 */
-void func_004AFE88(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Hyper Jump.
+ * HOW: Notes the targets and their middle, starts the directing task with the attacker, and
+ *      gets the shards of the dome ready.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004AFE88 ff7 StartHyperJump */
+void StartHyperJump(int targets, int attacker)
 {
-    S_004AFE88_m4 *local_4i;
+    EffectTask *newTask;
 
-    D_00AE1A04 = arg0;
-    func_005BFE39(arg0, (S_005BFE39_C *)D_00AE19F8);
-    local_4i = (S_004AFE88_m4 *)(func_005BEBC0((int)func_004AFFC0) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f1E = arg1;
-    func_004AFED7();
+    hyperJumpTargets = targets;
+    GetTargetsCentre(targets, (PointWork *)hyperJumpTargetsMiddle);
+    newTask = &effectTasks[StartEffectTask((int)DirectHyperJumpTask)];
+    newTask->otherActor = attacker;
+    PrepareHyperJumpShards();
 }
 
-/* @draft 0x004AFED7 ff7 func_004AFED7 */
-void func_004AFED7(void)
+/* WHAT IT DOES: Gives each of the 176 shards of the dome a start.
+ * HOW: All start where they belong in the model. Each gets a random direction and a speed up to
+ *      199 over the ground, and 100 to 199 upward.
+ * Entry: nothing.
+ * Exit: nothing; places and speeds are set. */
+/* @implements 0x004AFED7 ff7 PrepareHyperJumpShards */
+void PrepareHyperJumpShards(void)
 {
-    s16 local_Cb;
-    s16 local_8;
-    s16 local_4i;
+    s16 index;
+    s16 pace;
+    s16 angle;
 
-    for (local_Cb = 0; local_Cb < 176; local_Cb++) {
-        local_8 = rand() % 200;
-        local_4i = rand() % 0x1000;
-        D_00AE1478[local_Cb].f04 = 0;
-        D_00AE1478[local_Cb].f02 = 0;
-        D_00AE1478[local_Cb].f00 = 0;
-        D_00AE0EE8[local_Cb].f00 = func_00661FBD(local_4i) * local_8 >> 12;
-        D_00AE0EE8[local_Cb].f04 = func_00661FF8(local_4i) * local_8 >> 12;
-        D_00AE0EE8[local_Cb].f02 = -rand() % 100 - 100;
+    for (index = 0; index < 176; index++) {
+        pace = rand() % 200;
+        angle = rand() % 0x1000;
+        hyperJumpShardPlaces[index].z = 0;
+        hyperJumpShardPlaces[index].y = 0;
+        hyperJumpShardPlaces[index].x = 0;
+        hyperJumpShardSpeeds[index].stepX = PsxCos(angle) * pace >> 12;
+        hyperJumpShardSpeeds[index].stepZ = PsxSin(angle) * pace >> 12;
+        hyperJumpShardSpeeds[index].stepY = -rand() % 100 - 100;
     }
 }
 
-/* @draft 0x004AFFC0 ff7 func_004AFFC0 */
-void func_004AFFC0(void)
+/* WHAT IT DOES: Directs Hyper Jump: the jump, the air before the falling Cid, the dome of
+ *      force, the rings, rays and dust, and the hit.
+ * HOW: In every frame it notes how far the attacker has moved, for the turn of the air before
+ *      him. The jump sounds at frame 28, the air starts at frame 54, and at frame 60 he lands:
+ *      a ring, a burst, eight rays, the dome and a sound. More rings follow at the frames 60,
+ *      62 and 64 at three heights, and three puffs of dust a frame until 79. The hit is told at
+ *      frame 80. The task ends at frame 100 and frees the sounds.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004AFFC0 ff7 DirectHyperJumpTask */
+void DirectHyperJumpTask(void)
 {
-    int unused_34d[3];
-    S_004AFFC0_m28 *local_28i;
-    int unused_24a[2];
-    s16 local_1Ch;
-    s16 local_18b;
-    int unused_14[2];
-    S_004AFFC0_mC *local_Ci;
-    s16 local_8h[2];
-    s16 local_4i;
+    int ownUnused[3];
+    MovingEffectTask *newTask;
+    int spareUsed[2];
+    s16 i;
+    s16 directionValue;
+    int notUsed[2];
+    EffectTask *effect;
+    s16 place[2];
+    s16 placeZ;
 
-    local_Ci = (S_004AFFC0_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    func_005D2D70(local_Ci->f1E, D_00BD2828[local_Ci->f1E].f2B, (P_00BADF18 *)(int)local_8h);
-    D_00AE1470 = local_8h[0] - D_00AE1468;
-    D_00AE1472 = local_8h[1] - D_00AE146A;
-    D_00AE1474 = local_4i - D_00AE146C;
-    D_00AE1468 = local_8h[0];
-    D_00AE146A = local_8h[1];
-    D_00AE146C = local_4i;
-    if (!local_Ci->f02) {
-        func_0073BEB3(48, 0);
-        func_0073BEB3(212, 0);
-        func_0073BEB3(152, 0);
-        func_0073BEB3(250, 0);
+    GetActorBonePosition(effect->otherActor, battleActorStates[effect->otherActor].centerPart, (PointWork *)place);
+    hyperJumpMoveX = place[0] - hyperJumpLastX;
+    hyperJumpMoveY = place[1] - hyperJumpLastY;
+    hyperJumpMoveZ = placeZ - hyperJumpLastZ;
+    hyperJumpLastX = place[0];
+    hyperJumpLastY = place[1];
+    hyperJumpLastZ = placeZ;
+    if (!effect->frame) {
+        LoadSoundEffect(48, 0);
+        LoadSoundEffect(212, 0);
+        LoadSoundEffect(152, 0);
+        LoadSoundEffect(250, 0);
     }
-    if (local_Ci->f02 == 28) {
-        func_00430CA2(48, local_Ci->f1E, 0);
+    if (effect->frame == 28) {
+        PlayBattleSoundAtActor(48, effect->otherActor, 0);
     }
-    if (local_Ci->f02 == 54) {
-        local_28i = (S_004AFFC0_m28 *)(func_005BEBC0((int)func_004B1618) * 32 + (int)&D_00BECDC8[0].f00);
-        local_28i->f1E = local_Ci->f1E;
-        func_00430CA2(212, local_Ci->f1E, 0);
+    if (effect->frame == 54) {
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHyperJumpForceTask)];
+        newTask->otherActor = effect->otherActor;
+        PlayBattleSoundAtActor(212, effect->otherActor, 0);
     }
-    if (local_Ci->f02 == 60) {
-        func_005D2D70(local_Ci->f1E, D_00BD2828[local_Ci->f1E].f2B, (P_00BADF18 *)((int)local_Ci + 4));
-        local_Ci->f06 = 0;
-        local_28i = (S_004AFFC0_m28 *)(func_005BEBC0((int)func_004B075C) * 32 + (int)&D_00BECDC8[0].f00);
-        local_28i->f04 = local_Ci->f04;
-        local_28i->f06 = local_Ci->f06;
-        local_28i->f08 = local_Ci->f08;
-        local_28i->f1A = 0;
-        local_28i = (S_004AFFC0_m28 *)(func_005BEBC0((int)func_004B057B) * 32 + (int)&D_00BECDC8[0].f00);
-        local_28i->f04 = local_Ci->f04;
-        local_28i->f06 = local_Ci->f06;
-        local_28i->f08 = local_Ci->f08;
-        for (local_1Ch = 0; local_1Ch < 8; local_1Ch++) {
-            local_28i = (S_004AFFC0_m28 *)(func_005BEBC0((int)func_004B089D) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28i->f04 = local_Ci->f04;
-            local_28i->f06 = local_Ci->f06;
-            local_28i->f08 = local_Ci->f08;
-            local_28i->f0C = local_1Ch / 4 * 256 + 512;
-            local_28i->f0E = local_1Ch * 0x400;
-            local_28i->f14 = 256;
-            local_28i->f18 = 1000;
-            local_28i->f1A = local_1Ch / 4 * 2 + (-1);
+    if (effect->frame == 60) {
+        GetActorBonePosition(effect->otherActor, battleActorStates[effect->otherActor].centerPart, (PointWork *)((int)effect + 4));
+        effect->y = 0;
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHyperJumpRingTask)];
+        newTask->x = effect->x;
+        newTask->y = effect->y;
+        newTask->z = effect->z;
+        newTask->stepD = 0;
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHyperJumpBurstTask)];
+        newTask->x = effect->x;
+        newTask->y = effect->y;
+        newTask->z = effect->z;
+        for (i = 0; i < 8; i++) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHyperJumpRayTask)];
+            newTask->x = effect->x;
+            newTask->y = effect->y;
+            newTask->z = effect->z;
+            newTask->stepX = i / 4 * 256 + 512;
+            newTask->stepY = i * 0x400;
+            newTask->valueC = 256;
+            newTask->valueD = 1000;
+            newTask->stepD = i / 4 * 2 + (-1);
         }
-        local_28i = (S_004AFFC0_m28 *)(func_005BEBC0((int)func_004B0A56) * 32 + (int)&D_00BECDC8[0].f00);
-        local_28i->f04 = local_Ci->f04;
-        local_28i->f06 = local_Ci->f06;
-        local_28i->f08 = local_Ci->f08;
-        func_00430CA2(152, local_Ci->f1E, 0);
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHyperJumpDomeTask)];
+        newTask->x = effect->x;
+        newTask->y = effect->y;
+        newTask->z = effect->z;
+        PlayBattleSoundAtActor(152, effect->otherActor, 0);
     }
-    if (local_Ci->f02 >= 60 && (local_Ci->f02 < 66 && !(local_Ci->f02 % 2))) {
-        local_28i = (S_004AFFC0_m28 *)(func_005BEBC0((int)func_004B075C) * 32 + (int)&D_00BECDC8[0].f00);
-        local_28i->f04 = local_Ci->f04;
-        local_28i->f06 = local_Ci->f06;
-        local_28i->f08 = local_Ci->f08;
-        local_28i->f06 += D_007FEC68[(local_Ci->f02 - 60) / 2];
-        local_28i->f1A = 1;
+    if (effect->frame >= 60 && (effect->frame < 66 && !(effect->frame % 2))) {
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHyperJumpRingTask)];
+        newTask->x = effect->x;
+        newTask->y = effect->y;
+        newTask->z = effect->z;
+        newTask->y += hyperJumpRingHeights[(effect->frame - 60) / 2];
+        newTask->stepD = 1;
     }
-    if (local_Ci->f02 >= 60 && local_Ci->f02 < 80) {
-        for (local_1Ch = 0; local_1Ch < 3; local_1Ch++) {
-            local_18b = rand() % 0x1000;
-            local_28i = (S_004AFFC0_m28 *)(func_005BEBC0((int)func_004B064C) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28i->f04 = local_Ci->f04;
-            local_28i->f06 = local_Ci->f06;
-            local_28i->f08 = local_Ci->f08;
-            local_28i->f0C = func_00661FF8(local_18b) * 300 >> 12;
-            local_28i->f10 = func_00661FBD(local_18b) * 300 >> 12;
-            local_28i->f0E = -rand() % 100;
+    if (effect->frame >= 60 && effect->frame < 80) {
+        for (i = 0; i < 3; i++) {
+            directionValue = rand() % 0x1000;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHyperJumpDustTask)];
+            newTask->x = effect->x;
+            newTask->y = effect->y;
+            newTask->z = effect->z;
+            newTask->stepX = PsxSin(directionValue) * 300 >> 12;
+            newTask->stepZ = PsxCos(directionValue) * 300 >> 12;
+            newTask->stepY = -rand() % 100;
         }
     }
-    if (local_Ci->f02 == 80) {
-        for (local_1Ch = 0; local_1Ch < 10; local_1Ch++) {
-            if (D_00AE1A04 & 1 << local_1Ch) {
-                func_005C00C8(local_1Ch);
+    if (effect->frame == 80) {
+        for (i = 0; i < 10; i++) {
+            if (hyperJumpTargets & 1 << i) {
+                ShowTargetHit(i);
             }
         }
-        func_00430CA2(250, local_Ci->f1E, 0);
+        PlayBattleSoundAtActor(250, effect->otherActor, 0);
     }
-    local_Ci->f02++;
-    if (local_Ci->f02 == 100) {
-        local_Ci->f00 = 0xffff;
-        func_0073BF7B(48, 15);
-        func_0073BF7B(212, 15);
-        func_0073BF7B(152, 15);
-        func_0073BF7B(250, 15);
+    effect->frame++;
+    if (effect->frame == 100) {
+        effect->state = 0xffff;
+        UnloadSoundEffect(48, 15);
+        UnloadSoundEffect(212, 15);
+        UnloadSoundEffect(152, 15);
+        UnloadSoundEffect(250, 15);
     }
 }
 
-/* @draft 0x004B057B ff7 func_004B057B */
-void func_004B057B(void)
+/* WHAT IT DOES: Draws the burst where Cid lands.
+ * HOW: The picture faces the camera at a fixed size and runs until its animation is over.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B057B ff7 DrawHyperJumpBurstTask */
+void DrawHyperJumpBurstTask(void)
 {
-    S_004B057B_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004B057B_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FEB98 = func_00688985(9, D_00AE1A14);
-    D_007FEB9C = func_00688945(9, D_00AE1A14);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_007FEBA4 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FEB98, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454 && D_007FEB98) {
-        local_4i->f02++;
-        if (local_4i->f02 == D_007FEB98->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    hyperJumpBurstAnimation = GetSecondOfSet(9, hyperJumpDrawings);
+    hyperJumpBurstTexture = GetSpriteOfSet(9, hyperJumpDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    hyperJumpBurstFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&hyperJumpBurstAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused && hyperJumpBurstAnimation) {
+        task->frame++;
+        if (task->frame == hyperJumpBurstAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B064C ff7 func_004B064C */
-void func_004B064C(void)
+/* WHAT IT DOES: Draws a puff of dust of Hyper Jump and moves it on.
+ * HOW: The picture faces the camera at a fixed size, moves in a straight line and runs until
+ *      its animation is over.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B064C ff7 DrawHyperJumpDustTask */
+void DrawHyperJumpDustTask(void)
 {
-    S_004B064C_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_004B064C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FEBA8 = func_00688985(8, D_00AE1A14);
-    D_007FEBAC = func_00688945(8, D_00AE1A14);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_007FEBB4 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FEBA8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (D_007FEBA8) {
-            local_4i->f02++;
-            if (local_4i->f02 == D_007FEBA8->f00->f04) {
-                local_4i->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    hyperJumpDustAnimation = GetSecondOfSet(8, hyperJumpDrawings);
+    hyperJumpDustTexture = GetSpriteOfSet(8, hyperJumpDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    hyperJumpDustFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&hyperJumpDustAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        if (hyperJumpDustAnimation) {
+            task->frame++;
+            if (task->frame == hyperJumpDustAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x004B075C ff7 func_004B075C */
-void func_004B075C(void)
+/* WHAT IT DOES: Draws a ring that spreads from where Cid lands.
+ * HOW: There are two models. The ring grows evenly and fades to black in twenty frames.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B075C ff7 DrawHyperJumpRingTask */
+void DrawHyperJumpRingTask(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_004B075C_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int curMoveZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int widthX;
+    int heightY;
+    int scaleZNow;
+    int unused;
 
-    local_34e = (S_004B075C_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_0066239E((P_00B3F1F0 *)D_00AE1A18, (S_00663133_8 *)(int)local_54j);
-    local_8h = local_34e->f02 * 0x4b0;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    func_00662E1F(0, 0, 0);
-    D_007FEBC2 = local_34e->f02 * 200;
-    D_007FEBB8 = func_00688905(D_007FEBC8[local_34e->f1A], D_00AE1A14);
-    D_00AE1A00 = func_005D1B14((S_005D1B14_8 *)&D_007FEBB8, D_00BD27D8 + 112, 12, D_00AE1A00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    PsxRotMatrix((EffectScratchVector *)hyperJumpRingAngles, (PsxTurnMatrix *)turnMatrix);
+    scaleZNow = task->frame * 0x4b0;
+    heightY = scaleZNow;
+    widthX = heightY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&widthX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)curMoveZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    hyperJumpRingFade = task->frame * 200;
+    hyperJumpRingModel = GetDrawingOfSet(hyperJumpRingModels[task->pictureIndex], hyperJumpDrawings);
+    hyperJumpPacketPointer = DrawEffectModel((ModelDrawRequest *)&hyperJumpRingModel, battleOrderingTable + 112, 12, hyperJumpPacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 20) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B089D ff7 func_004B089D */
-void func_004B089D(void)
+/* WHAT IT DOES: Draws one of the eight rays that turn round the dome.
+ * HOW: It turns evenly and tilts a little to and fro. It gets longer for twenty frames and
+ *      fades to black in the next twenty.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B089D ff7 DrawHyperJumpRayTask */
+void DrawHyperJumpRayTask(void)
 {
-    s16 local_4Cj[2];
-    s16 local_48e;
-    int local_44c[4];
-    int local_34c[2];
-    int local_2Cd[2];
-    S_004B089D_m24 *local_24o;
-    int local_20m[8];
+    s16 turns[2];
+    s16 angleZ;
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    MovingEffectTask *current;
+    int screenMatrix[8];
 
-    local_24o = (S_004B089D_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FEBD0 = func_00688905(1, D_00AE1A14);
-    D_007FEBDA = local_24o->f02 < 20 ? 0 : (local_24o->f02 - 20) * 200;
-    local_4Cj[0] = local_24o->f0C + (func_00661FF8(local_24o->f02 * 512) * 64 >> 12) * local_24o->f1A;
-    local_4Cj[1] = local_24o->f0E;
-    local_48e = 0;
-    func_00662598((P_009E5084 *)(int)local_4Cj, (S_005D2B8F_C *)(int)local_44c);
-    D_007FEBE4 = local_24o->f18;
-    func_00662E50((S_005D2B8F_C *)(int)local_44c, (P_00A97BB4 *)D_007FEBE0);
-    *(int *)((char *)local_34c + 2) = local_24o->f04;
-    *(int *)((char *)local_34c + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cd + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44c, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    func_00662E1F(0, 0, 0);
-    D_00AE1A00 = func_005D1B14((S_005D1B14_8 *)&D_007FEBD0, D_00BD27D8 + 112, 12, D_00AE1A00);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    hyperJumpRayModel = GetDrawingOfSet(1, hyperJumpDrawings);
+    hyperJumpRayFade = current->frame < 20 ? 0 : (current->frame - 20) * 200;
+    turns[0] = current->stepX + (PsxSin(current->frame * 512) * 64 >> 12) * current->stepD;
+    turns[1] = current->stepY;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+    hyperJumpRayLength = current->valueD;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)hyperJumpRayScale);
+    *(int *)((char *)placeXY + 2) = current->x;
+    *(int *)((char *)placeXY + 6) = current->y;
+    *(int *)((char *)placeZ + 2) = current->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    hyperJumpPacketPointer = DrawEffectModel((ModelDrawRequest *)&hyperJumpRayModel, battleOrderingTable + 112, 12, hyperJumpPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_24o->f02 < 20) {
-            local_24o->f18 += 120;
+        if (current->frame < 20) {
+            current->valueD += 120;
         }
-        local_24o->f0E += local_24o->f14;
-        local_24o->f02++;
-        if (local_24o->f02 == 40) {
-            local_24o->f00 = 0xffff;
+        current->stepY += current->valueC;
+        current->frame++;
+        if (current->frame == 40) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B0A56 ff7 func_004B0A56 */
-void func_004B0A56(void)
+/* WHAT IT DOES: Draws the dome of force that rises where Cid lands.
+ * HOW: Two models of the dome and a light are drawn, a little larger each frame. The points of
+ *      both domes are worked out for the next frame. After twenty frames the breaking dome
+ *      takes its place with a sound; the actor that sound is placed by is never given to this
+ *      task.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B0A56 ff7 DrawHyperJumpDomeTask */
+void DrawHyperJumpDomeTask(void)
 {
-    int unused_90o[9];
-    int local_6Ck[4];
-    int local_5Ci[2];
-    int local_54d[2];
-    S_004B0A56_m4C *local_4C;
-    int unused_48j[2];
-    S_004B0A56_m40 *local_40o;
-    int local_3Cp[15];
+    int ownUnused[9];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    EffectTask *part;
+    int spare[2];
+    EffectTask *current;
+    int screenMatrix[15];
 
-    local_40o = (S_004B0A56_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662598((P_009E5084 *)D_00AE1A38, (S_005D2B8F_C *)(int)local_6Ck);
-    D_00AE1A30 = local_40o->f02 * 200 + 0x2000;
-    D_00AE1A2C = D_00AE1A30;
-    D_00AE1A28 = D_00AE1A2C;
-    func_00662E50((S_005D2B8F_C *)(int)local_6Ck, (P_00A97BB4 *)&D_00AE1A28);
-    *(int *)((char *)local_5Ci + 2) = local_40o->f04;
-    *(int *)((char *)local_5Ci + 6) = local_40o->f06;
-    *(int *)((char *)local_54d + 2) = local_40o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_6Ck, (S_00660E0B_8 *)(int)local_3Cp);
-    func_00663133((S_00663133_8 *)(int)local_3Cp);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Cp);
-    func_00662E1F(0, 0, 0);
-    D_007FEC20 = func_00688905(5, D_00AE1A14);
-    D_00AE1A00 = func_005D1B14((S_005D1B14_8 *)&D_007FEC20, D_00BD27D8 + 112, 12, D_00AE1A00);
-    D_007FEC20 = func_00688905(6, D_00AE1A14);
-    D_00AE1A00 = func_005D1B14((S_005D1B14_8 *)&D_007FEC20, D_00BD27D8 + 112, 12, D_00AE1A00);
-    D_007FEC20 = func_00688905(2, D_00AE1A14);
-    D_00AE1A00 = func_005D1B14((S_005D1B14_8 *)&D_007FEC20, D_00BD27D8 + 112, 12, D_00AE1A00);
-    if (D_00DB2454) {
+    current = &effectTasks[currentEffectTask];
+    PsxRotMatrixYXZ((EffectScratchVector *)hyperJumpDomeAngles, (PsxMatrix *)turnMatrix);
+    hyperJumpDomeScaleZ = current->frame * 200 + 0x2000;
+    hyperJumpDomeScaleY = hyperJumpDomeScaleZ;
+    hyperJumpDomeScaleX = hyperJumpDomeScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&hyperJumpDomeScaleX);
+    *(int *)((char *)shiftXY + 2) = current->x;
+    *(int *)((char *)shiftXY + 6) = current->y;
+    *(int *)((char *)moveZ + 2) = current->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    hyperJumpDomeModel = GetDrawingOfSet(5, hyperJumpDrawings);
+    hyperJumpPacketPointer = DrawEffectModel((ModelDrawRequest *)&hyperJumpDomeModel, battleOrderingTable + 112, 12, hyperJumpPacketPointer);
+    hyperJumpDomeModel = GetDrawingOfSet(6, hyperJumpDrawings);
+    hyperJumpPacketPointer = DrawEffectModel((ModelDrawRequest *)&hyperJumpDomeModel, battleOrderingTable + 112, 12, hyperJumpPacketPointer);
+    hyperJumpDomeModel = GetDrawingOfSet(2, hyperJumpDrawings);
+    hyperJumpPacketPointer = DrawEffectModel((ModelDrawRequest *)&hyperJumpDomeModel, battleOrderingTable + 112, 12, hyperJumpPacketPointer);
+    if (battlePaused) {
         return;
     }
-    D_00AE1A10 = local_40o->f02 + 1;
-    D_007FEC20 = func_00688905(5, D_00AE1A14);
-    D_00AE1A08 = (int)D_007FDC90;
-    D_00AE1A0C = (int)D_007FE020;
-    if (D_007FEC20) {
-        func_006735AA((int)func_004AFD20, D_007FEC20->f04);
+    hyperJumpShapeStep = current->frame + 1;
+    hyperJumpDomeModel = GetDrawingOfSet(5, hyperJumpDrawings);
+    hyperJumpShapeFrom = (int)hyperJumpDomeFrom;
+    hyperJumpShapeTo = (int)hyperJumpDomeTo;
+    if (hyperJumpDomeModel) {
+        ForEachVertexWithNormal((int)ShapeHyperJumpDome, (DrawnPolygonSet *)hyperJumpDomeModel->contents);
     }
-    D_007FEC20 = func_00688905(6, D_00AE1A14);
-    D_00AE1A08 = (int)D_007FE3B0;
-    D_00AE1A0C = (int)D_007FE740;
-    if (D_007FEC20) {
-        func_006735AA((int)func_004AFD20, D_007FEC20->f04);
+    hyperJumpDomeModel = GetDrawingOfSet(6, hyperJumpDrawings);
+    hyperJumpShapeFrom = (int)hyperJumpInnerDomeFrom;
+    hyperJumpShapeTo = (int)hyperJumpInnerDomeTo;
+    if (hyperJumpDomeModel) {
+        ForEachVertexWithNormal((int)ShapeHyperJumpDome, (DrawnPolygonSet *)hyperJumpDomeModel->contents);
     }
-    local_40o->f02++;
-    if (local_40o->f02 == 20) {
-        local_4C = (S_004B0A56_m4C *)(func_005BEBC0((int)func_004B0D03) * 32 + (int)&D_00BECDC8[0].f00);
-        local_4C->f04 = local_40o->f04;
-        local_4C->f06 = local_40o->f06;
-        local_4C->f08 = local_40o->f08;
-        func_00430CA2(152, local_40o->f1E, 0);
-        local_40o->f00 = 0xffff;
+    current->frame++;
+    if (current->frame == 20) {
+        part = &effectTasks[StartEffectTask((int)DrawHyperJumpBreakTask)];
+        part->x = current->x;
+        part->y = current->y;
+        part->z = current->z;
+        PlayBattleSoundAtActor(152, current->otherActor, 0);
+        current->state = 0xffff;
     }
 }
 
-/* @draft 0x004B0D03 ff7 func_004B0D03 */
-void func_004B0D03(void)
+/* WHAT IT DOES: Draws the dome as it breaks into its faces.
+ * HOW: All shards turn about one axis by the same angle, for twenty frames. The model of the
+ *      set and a brightness that sinks are written to hyperJumpBreakModel and
+ *      hyperJumpBreakFade, but the drawing routine is given hyperJumpShardRequest, which has
+ *      its own model and keeps its brightness.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B0D03 ff7 DrawHyperJumpBreakTask */
+void DrawHyperJumpBreakTask(void)
 {
-    int local_64[8];
-    int local_44f[4];
-    int local_34e[2];
-    int local_2Cc[2];
-    S_004B0D03_m24 *local_24o;
-    int local_20m[8];
+    int otherMatrix[8];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    EffectTask *effect;
+    int screenMatrix[8];
 
-    local_24o = (S_004B0D03_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FEBF0 = func_00688905(7, D_00AE1A14);
-    func_00662598((P_009E5084 *)D_00AE1A20, (S_005D2B8F_C *)(int)local_44f);
-    func_00662E50((S_005D2B8F_C *)(int)local_44f, (P_00A97BB4 *)D_007FEC10);
-    *(int *)((char *)local_34e + 2) = local_24o->f04;
-    *(int *)((char *)local_34e + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cc + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44f, (S_00660E0B_8 *)(int)local_20m);
-    func_00662598((P_009E5084 *)D_00AE1A20, (S_005D2B8F_C *)(int)local_64);
-    func_0066206B(local_24o->f02 * 256, (S_005D2B8F_C *)(int)local_64);
-    func_00662E1F(0, 0, 0);
-    D_007FEBFA = 128 - local_24o->f02 * 6;
-    D_00AE1A00 = func_004B0E41((S_004B0E41_8 *)D_007FEC00, D_00BD27D8 + 112, 12, (int)D_00AE1A00, (S_004B0E41_18 *)&D_00AE1478[0].f00, (S_005D2B8F_C *)(int)local_20m, (S_005D2B8F_C *)(int)local_64);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    hyperJumpBreakModel = GetDrawingOfSet(7, hyperJumpDrawings);
+    PsxRotMatrixYXZ((EffectScratchVector *)hyperJumpBreakAngles, (PsxMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)hyperJumpShardScale);
+    *(int *)((char *)shiftXY + 2) = effect->x;
+    *(int *)((char *)shiftXY + 6) = effect->y;
+    *(int *)((char *)moveZ + 2) = effect->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)hyperJumpBreakAngles, (PsxMatrix *)otherMatrix);
+    PsxRotMatrixX(effect->frame * 256, (PsxMatrix *)otherMatrix);
+    PsxSetFarColour(0, 0, 0);
+    hyperJumpBreakFade = 128 - effect->frame * 6;
+    hyperJumpPacketPointer = DrawHyperJumpShards((HyperJumpShardRequest *)hyperJumpShardRequest, battleOrderingTable + 112, 12, (int)hyperJumpPacketPointer, (HyperJumpShardPlace *)&hyperJumpShardPlaces[0].x, (PsxMatrix *)screenMatrix, (PsxMatrix *)otherMatrix);
+    if (battlePaused) {
     } else {
-        func_004B1527();
-        local_24o->f02++;
-        if (local_24o->f02 == 20) {
-            local_24o->f00 = 0xffff;
+        MoveHyperJumpShards();
+        effect->frame++;
+        if (effect->frame == 20) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B0E41 ff7 func_004B0E41 */
-S_0044246C_m50 *func_004B0E41(S_004B0E41_8 *arg0, int arg1, int arg2, int arg3, S_004B0E41_18 *arg4, S_005D2B8F_C *arg5, S_005D2B8F_C *arg6)
+/* WHAT IT DOES: Draws a model with each of its triangles moved and turned by itself.
+ * HOW: For each triangle the middle of its corners is worked out and the corners are taken from
+ *      there. So the common turn goes about the middle, and the shard's own place is added.
+ *      Textured triangles come first and shaded ones after them; the entry of the next triangle
+ *      is read before the present one is drawn. Triangles that leave the screen too far are
+ *      left out.
+ * Entry: what is to be drawn; the depth table and its shift, not used; the place for packets,
+ *        not used; the places of the shards; the matrix of the camera; the turn of the shards.
+ * Exit: the place of the last packet. */
+/* @implements 0x004B0E41 ff7 DrawHyperJumpShards */
+PsxTexturedPacket *DrawHyperJumpShards(HyperJumpShardRequest *request, int orderingTable, int depthShift, int packetPlace, HyperJumpShardPlace *shardPlaces, PsxMatrix *viewMatrix, PsxMatrix *shardTurn)
 {
-    int local_4Cl;
-    S_00663133_8 *local_48j;
-    int unused_44c;
-    S_004B0E41_m40 *local_40i;
-    int local_3Ci;
-    P_00A9D7E0 *local_38f;
-    S_004B0E41_m34 *local_34;
-    s16 local_30e;
-    int local_2Ch[2];
-    S_004B0E41_m40 *local_24b;
-    int unused_20m;
-    int local_1Cc;
-    S_004B0E41_m18 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    S_004B0E41_mC *local_Ck;
-    int unused_8l;
-    S_004B0E41_m4 *local_4i;
+    int theDepth;
+    PsxTurnMatrix *placedMatrix;
+    int theSpare;
+    PsxTexturedPacket *texturedPacket;
+    int i;
+    ScratchCorners *curCorners;
+    HyperJumpFaceEntry *entry;
+    s16 myShade;
+    int clipFlags[2];
+    PsxTexturedPacket *colourPacket;
+    int unused;
+    int thisFaceCount;
+    PsxShortVector *cornerC;
+    int pointList;
+    s16 myPageBits;
+    PsxShortVector *ownCornerB;
+    int unusedKept;
+    PsxShortVector *cornerA;
 
-    local_38f = (P_00A9D7E0 *)func_00660AC0(192);
-    local_48j = (S_00663133_8 *)((int)local_38f + 40);
-    local_14n = (int)arg0->f00 + 4;
-    local_34 = (S_004B0E41_m34 *)(local_14n + *arg0->f00);
-    local_40i = (S_004B0E41_m40 *)func_00666D07();
-    local_1Cc = local_34->f00;
-    *(int *)&local_34 += 2;
-    local_10o = local_34->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_34 += 2;
-    local_4i = (S_004B0E41_m4 *)(local_14n + local_34->f00);
-    local_Ck = (S_004B0E41_mC *)(local_14n + local_34->f02);
-    local_18a = (S_004B0E41_m18 *)(local_14n + local_34->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        local_38f->f20 = (local_4i->f00 + local_Ck->f00 + local_18a->f00) / 3;
-        local_38f->f22 = (local_4i->f02 + local_Ck->f02 + local_18a->f02) / 3;
-        local_38f->f24 = (local_4i->f04 + local_Ck->f04 + local_18a->f04) / 3;
-        local_38f->f00 = local_4i->f00 - local_38f->f20;
-        local_38f->f02 = local_4i->f02 - local_38f->f22;
-        local_38f->f04 = local_4i->f04 - local_38f->f24;
-        local_38f->f08 = local_Ck->f00 - local_38f->f20;
-        local_38f->f0A = local_Ck->f02 - local_38f->f22;
-        local_38f->f0C = local_Ck->f04 - local_38f->f24;
-        local_38f->f10 = local_18a->f00 - local_38f->f20;
-        local_38f->f12 = local_18a->f02 - local_38f->f22;
-        local_38f->f14 = local_18a->f04 - local_38f->f24;
-        arg6->f12 = local_38f->f20 + arg4->f00;
-        arg6->f16 = local_38f->f22 + arg4->f02;
-        arg6->f1A = local_38f->f24 + arg4->f04;
-        arg4++;
-        func_00661945(arg5, (char *)arg6, (S_00660E0B_8 *)local_48j);
-        func_00663133(local_48j);
-        func_006631C7((S_00660E0B_8 *)local_48j);
-        func_00666D40();
-        func_0066749B(local_38f, (P_00A488B4 *)((int)local_38f + 8), (P_00A488B4 *)((int)local_38f + 16));
-        func_006674CD();
-        local_4i = (S_004B0E41_m4 *)(local_14n + local_34->f10);
-        local_Ck = (S_004B0E41_mC *)(local_14n + local_34->f12);
-        local_18a = (S_004B0E41_m18 *)(local_14n + local_34->f14);
-        func_0066750E((int *)(int)local_2Ch);
-        if (!(local_2Ch[0] & 0x60000)) {
-            local_40i->f00 = 0x7000000;
-            func_0066752E((int *)(int)&local_4Cl);
-            local_40i->f0C = local_34->f08;
-            local_40i->f14 = local_34->f0C;
-            local_40i->f1C = local_34->f0E;
-            local_40i->f16 = local_10o;
-            if (arg0->f04 & 0x80) {
-                local_30e = local_34->f06 & 0xff;
-                local_40i->f04 = local_30e << 16 | 0x24000000 | local_30e * 256 | local_30e;
+    curCorners = GetScratchpad(192);
+    placedMatrix = (PsxTurnMatrix *)((int)curCorners + 40);
+    pointList = (int)request->modelData + 4;
+    entry = (HyperJumpFaceEntry *)(pointList + *request->modelData);
+    texturedPacket = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    thisFaceCount = entry->cornerA;
+    *(int *)&entry += 2;
+    myPageBits = entry->cornerA & 0x19f | request->texturePage;
+    *(int *)&entry += 2;
+    cornerA = (PsxShortVector *)(pointList + entry->cornerA);
+    ownCornerB = (PsxShortVector *)(pointList + entry->cornerB);
+    cornerC = (PsxShortVector *)(pointList + entry->cornerC);
+    for (i = 0; i < thisFaceCount; i++) {
+        curCorners->centerX = (cornerA->x + ownCornerB->x + cornerC->x) / 3;
+        curCorners->centerY = (cornerA->y + ownCornerB->y + cornerC->y) / 3;
+        curCorners->centerZ = (cornerA->z + ownCornerB->z + cornerC->z) / 3;
+        curCorners->corner0X = cornerA->x - curCorners->centerX;
+        curCorners->corner0Y = cornerA->y - curCorners->centerY;
+        curCorners->corner0Z = cornerA->z - curCorners->centerZ;
+        curCorners->corner1X = ownCornerB->x - curCorners->centerX;
+        curCorners->corner1Y = ownCornerB->y - curCorners->centerY;
+        curCorners->corner1Z = ownCornerB->z - curCorners->centerZ;
+        curCorners->corner2X = cornerC->x - curCorners->centerX;
+        curCorners->corner2Y = cornerC->y - curCorners->centerY;
+        curCorners->corner2Z = cornerC->z - curCorners->centerZ;
+        shardTurn->transX = curCorners->centerX + shardPlaces->x;
+        shardTurn->transY = curCorners->centerY + shardPlaces->y;
+        shardTurn->transZ = curCorners->centerZ + shardPlaces->z;
+        shardPlaces++;
+        PsxCompMatrix(viewMatrix, (char *)shardTurn, (PsxMatrixNode *)placedMatrix);
+        PsxSetRotMatrix(placedMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)placedMatrix);
+        UpdateGteMatrices();
+        GteLoadVertices(curCorners, (TracedPoint *)((int)curCorners + 8), (TracedPoint *)((int)curCorners + 16));
+        GteTransformTriangle();
+        cornerA = (PsxShortVector *)(pointList + entry->nextCornerA);
+        ownCornerB = (PsxShortVector *)(pointList + entry->nextCornerB);
+        cornerC = (PsxShortVector *)(pointList + entry->nextCornerC);
+        GteStoreFlag(clipFlags);
+        if (!(clipFlags[0] & 0x60000)) {
+            texturedPacket->tag = 0x7000000;
+            GteStoreAverageDepth(&theDepth);
+            texturedPacket->uv0 = entry->texture0;
+            texturedPacket->uv1 = entry->texture1;
+            texturedPacket->uv2 = entry->texture2;
+            texturedPacket->texturePage = myPageBits;
+            if (request->flags & 0x80) {
+                myShade = entry->brightness & 0xff;
+                texturedPacket->colour = myShade << 16 | 0x24000000 | myShade * 256 | myShade;
             } else {
-                local_30e = arg0->f0A;
-                local_40i->f04 = local_30e << 16 | 0x24000000 | local_30e * 256 | local_30e;
+                myShade = request->fade;
+                texturedPacket->colour = myShade << 16 | 0x24000000 | myShade * 256 | myShade;
             }
-            *(u8 *)((char *)local_40i + 7) |= arg0->f04 & 8 ? 2 : 0;
-            func_00669EEE((S_00669EEE_m64 *)local_40i);
+            *(u8 *)((char *)texturedPacket + 7) |= request->flags & 8 ? 2 : 0;
+            DrawPsxPrimitive((PsxPacket *)texturedPacket);
         }
-        *(int *)&local_34 += 16;
+        *(int *)&entry += 16;
     }
-    *(int *)&local_34 += 4;
-    local_1Cc = local_34->f00;
-    *(int *)&local_34 += 4;
-    local_24b = local_40i;
-    local_4i = (S_004B0E41_m4 *)(local_14n + local_34->f00);
-    local_Ck = (S_004B0E41_mC *)(local_14n + local_34->f02);
-    local_18a = (S_004B0E41_m18 *)(local_14n + local_34->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        local_38f->f20 = (local_4i->f00 + local_Ck->f00 + local_18a->f00) / 3;
-        local_38f->f22 = (local_4i->f02 + local_Ck->f02 + local_18a->f02) / 3;
-        local_38f->f24 = (local_4i->f04 + local_Ck->f04 + local_18a->f04) / 3;
-        local_38f->f00 = local_4i->f00 - local_38f->f20;
-        local_38f->f02 = local_4i->f02 - local_38f->f22;
-        local_38f->f04 = local_4i->f04 - local_38f->f24;
-        local_38f->f08 = local_Ck->f00 - local_38f->f20;
-        local_38f->f0A = local_Ck->f02 - local_38f->f22;
-        local_38f->f0C = local_Ck->f04 - local_38f->f24;
-        local_38f->f10 = local_18a->f00 - local_38f->f20;
-        local_38f->f12 = local_18a->f02 - local_38f->f22;
-        local_38f->f14 = local_18a->f04 - local_38f->f24;
-        arg6->f12 = local_38f->f20 + arg4->f00;
-        arg6->f16 = local_38f->f22 + arg4->f02;
-        arg6->f1A = local_38f->f24 + arg4->f04;
-        arg4++;
-        func_00661945(arg5, (char *)arg6, (S_00660E0B_8 *)local_48j);
-        func_00663133(local_48j);
-        func_006631C7((S_00660E0B_8 *)local_48j);
-        func_00666D40();
-        func_0066749B(local_38f, (P_00A488B4 *)((int)local_38f + 8), (P_00A488B4 *)((int)local_38f + 16));
-        func_006674CD();
-        local_4i = (S_004B0E41_m4 *)(local_14n + local_34->f14);
-        local_Ck = (S_004B0E41_mC *)(local_14n + local_34->f16);
-        local_18a = (S_004B0E41_m18 *)(local_14n + local_34->f18);
-        func_0066750E((int *)(int)local_2Ch);
-        if (!(local_2Ch[0] & 0x60000)) {
-            local_24b->f00 = 0x6000000;
-            func_0066752E((int *)(int)&local_4Cl);
-            func_0066BDE1((S_0066BCF7_8 *)((int)local_34 + 8), (S_0066BCF7_8 *)((int)local_34 + 12), (S_0066BCF7_8 *)((int)local_34 + 16), arg0->f0A, (P_00A76A28 *)((int)local_24b + 4), (P_00A76A28 *)((int)local_24b + 12), (P_00A76A28 *)((int)local_24b + 20));
-            *(u8 *)((char *)local_24b + 7) = arg0->f04 & 8 ? 50 : 48;
-            func_00669EEE((S_00669EEE_m64 *)local_24b);
+    *(int *)&entry += 4;
+    thisFaceCount = entry->cornerA;
+    *(int *)&entry += 4;
+    colourPacket = texturedPacket;
+    cornerA = (PsxShortVector *)(pointList + entry->cornerA);
+    ownCornerB = (PsxShortVector *)(pointList + entry->cornerB);
+    cornerC = (PsxShortVector *)(pointList + entry->cornerC);
+    for (i = 0; i < thisFaceCount; i++) {
+        curCorners->centerX = (cornerA->x + ownCornerB->x + cornerC->x) / 3;
+        curCorners->centerY = (cornerA->y + ownCornerB->y + cornerC->y) / 3;
+        curCorners->centerZ = (cornerA->z + ownCornerB->z + cornerC->z) / 3;
+        curCorners->corner0X = cornerA->x - curCorners->centerX;
+        curCorners->corner0Y = cornerA->y - curCorners->centerY;
+        curCorners->corner0Z = cornerA->z - curCorners->centerZ;
+        curCorners->corner1X = ownCornerB->x - curCorners->centerX;
+        curCorners->corner1Y = ownCornerB->y - curCorners->centerY;
+        curCorners->corner1Z = ownCornerB->z - curCorners->centerZ;
+        curCorners->corner2X = cornerC->x - curCorners->centerX;
+        curCorners->corner2Y = cornerC->y - curCorners->centerY;
+        curCorners->corner2Z = cornerC->z - curCorners->centerZ;
+        shardTurn->transX = curCorners->centerX + shardPlaces->x;
+        shardTurn->transY = curCorners->centerY + shardPlaces->y;
+        shardTurn->transZ = curCorners->centerZ + shardPlaces->z;
+        shardPlaces++;
+        PsxCompMatrix(viewMatrix, (char *)shardTurn, (PsxMatrixNode *)placedMatrix);
+        PsxSetRotMatrix(placedMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)placedMatrix);
+        UpdateGteMatrices();
+        GteLoadVertices(curCorners, (TracedPoint *)((int)curCorners + 8), (TracedPoint *)((int)curCorners + 16));
+        GteTransformTriangle();
+        cornerA = (PsxShortVector *)(pointList + entry->nextCornerC);
+        ownCornerB = (PsxShortVector *)(pointList + entry->nextShadedB);
+        cornerC = (PsxShortVector *)(pointList + entry->nextShadedC);
+        GteStoreFlag(clipFlags);
+        if (!(clipFlags[0] & 0x60000)) {
+            colourPacket->tag = 0x6000000;
+            GteStoreAverageDepth(&theDepth);
+            PsxDpqColour3((ColourBytes *)((int)entry + 8), (ColourBytes *)((int)entry + 12), (ColourBytes *)((int)entry + 16), request->fade, (ColourBytes *)((int)colourPacket + 4), (ColourBytes *)((int)colourPacket + 12), (ColourBytes *)((int)colourPacket + 20));
+            *(u8 *)((char *)colourPacket + 7) = request->flags & 8 ? 50 : 48;
+            DrawPsxPrimitive((PsxPacket *)colourPacket);
         }
-        *(int *)&local_34 += 20;
+        *(int *)&entry += 20;
     }
-    return (S_0044246C_m50 *)local_24b;
+    return colourPacket;
 }
 
-/* @draft 0x004B1527 ff7 func_004B1527 */
-void func_004B1527(void)
+/* WHAT IT DOES: Moves the 176 shards of the broken dome.
+ * HOW: Each goes on by its speed and is pulled down by 20 a frame. One that comes below its old
+ *      height is put back on it and jumps up again.
+ * Entry: nothing.
+ * Exit: nothing; places and speeds are changed. */
+/* @implements 0x004B1527 ff7 MoveHyperJumpShards */
+void MoveHyperJumpShards(void)
 {
-    s16 local_4i;
+    s16 i;
 
-    for (local_4i = 0; local_4i < 176; local_4i++) {
-        D_00AE1478[local_4i].f00 += D_00AE0EE8[local_4i].f00;
-        D_00AE1478[local_4i].f02 += D_00AE0EE8[local_4i].f02;
-        D_00AE1478[local_4i].f04 += D_00AE0EE8[local_4i].f04;
-        D_00AE0EE8[local_4i].f02 += 20;
-        if (D_00AE1478[local_4i].f02 > 0) {
-            D_00AE1478[local_4i].f02 = 0;
-            D_00AE0EE8[local_4i].f02 = -D_00AE0EE8[local_4i].f02;
+    for (i = 0; i < 176; i++) {
+        hyperJumpShardPlaces[i].x += hyperJumpShardSpeeds[i].stepX;
+        hyperJumpShardPlaces[i].y += hyperJumpShardSpeeds[i].stepY;
+        hyperJumpShardPlaces[i].z += hyperJumpShardSpeeds[i].stepZ;
+        hyperJumpShardSpeeds[i].stepY += 20;
+        if (hyperJumpShardPlaces[i].y > 0) {
+            hyperJumpShardPlaces[i].y = 0;
+            hyperJumpShardSpeeds[i].stepY = -hyperJumpShardSpeeds[i].stepY;
         }
     }
 }
 
-/* @draft 0x004B1618 ff7 func_004B1618 */
-void func_004B1618(void)
+/* WHAT IT DOES: Draws the air that is pressed together before the falling Cid.
+ * HOW: The model hangs at a body part of his and points along the way he moved in this frame.
+ *      It is shown for six frames.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B1618 ff7 DrawHyperJumpForceTask */
+void DrawHyperJumpForceTask(void)
 {
-    int unused_6Cf[2];
-    int local_64e[4];
-    int local_54c[2];
-    int local_4C[2];
-    S_004B1618_m44 *local_44p;
-    int local_40o[8];
-    int local_20m[8];
+    int ownUnused[2];
+    int otherMatrix[4];
+    int theOtherMoveXY[2];
+    int otherMoveZ[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int modelMatrix[8];
 
-    local_44p = (S_004B1618_m44 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FEC58 = func_00688905(0, D_00AE1A14);
-    func_005D2D70(local_44p->f1E, D_00BD2828[local_44p->f1E].f32, (P_00BADF18 *)((int)local_44p + 4));
-    func_005D2B8F((P_00A76A1C *)&D_00AE1470, (S_005D2B8F_C *)(int)local_20m);
-    func_00662598((P_009E5084 *)D_007FEC50, (S_005D2B8F_C *)(int)local_64e);
-    func_00661AF5((S_005D2B8F_C *)(int)local_20m, (S_005D2B8F_C *)(int)local_64e, (S_00663133_8 *)(int)local_64e);
-    func_00662E50((S_005D2B8F_C *)(int)local_64e, (P_00A97BB4 *)D_007FEC40);
-    *(int *)((char *)local_54c + 2) = local_44p->f04;
-    *(int *)((char *)local_54c + 6) = local_44p->f06;
-    *(int *)((char *)local_4C + 2) = local_44p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_64e, (S_00660E0B_8 *)(int)local_40o);
-    func_00663133((S_00663133_8 *)(int)local_40o);
-    func_006631C7((S_00660E0B_8 *)(int)local_40o);
-    func_00662E1F(0, 0, 0);
-    D_00AE1A00 = func_005D1B14((S_005D1B14_8 *)&D_007FEC58, D_00BD27D8 + 112, 12, D_00AE1A00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    hyperJumpForceModel = GetDrawingOfSet(0, hyperJumpDrawings);
+    GetActorBonePosition(task->otherActor, battleActorStates[task->otherActor].attachPart7, (PointWork *)((int)task + 4));
+    BuildDirectionMatrix((PsxMatrix *)&hyperJumpMoveX, (PsxMatrix *)modelMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)hyperJumpForceAngles, (PsxMatrix *)otherMatrix);
+    PsxMulMatrix0((PsxMatrix *)modelMatrix, (PsxMatrix *)otherMatrix, (PsxTurnMatrix *)otherMatrix);
+    PsxScaleMatrix((PsxMatrix *)otherMatrix, (ScaleWork *)hyperJumpForceScale);
+    *(int *)((char *)theOtherMoveXY + 2) = task->x;
+    *(int *)((char *)theOtherMoveXY + 6) = task->y;
+    *(int *)((char *)otherMoveZ + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)otherMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    PsxSetFarColour(0, 0, 0);
+    hyperJumpPacketPointer = DrawEffectModel((ModelDrawRequest *)&hyperJumpForceModel, battleOrderingTable + 112, 12, hyperJumpPacketPointer);
+    if (battlePaused) {
     } else {
-        local_44p->f02++;
-        if (local_44p->f02 == 6) {
-            local_44p->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 6) {
+            task->state = 0xffff;
         }
     }
 }

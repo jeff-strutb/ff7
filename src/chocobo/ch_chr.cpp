@@ -1,303 +1,340 @@
 #include "game.h"
 
-/* @draft 0x007651A0 ff7 func_007651A0 */
-int func_007651A0(void)
+/* WHAT IT DOES: Frees all models of the race.
+ * HOW: Goes through the list and frees skeleton, animated model and animations of each, then
+ *      the list.
+ * Entry: nothing.
+ * Exit: always 1. */
+/* @implements 0x007651A0 ff7 FreeRaceModels */
+int FreeRaceModels(void)
 {
-    int local_8a;
-    int local_4i;
+    int animation;
+    int model;
 
-    if (D_00E62FD0) {
-        for (local_4i = 0; local_4i < D_00E62FD4; local_4i++) {
-            if (D_00E62FD0[local_4i].f34) {
-                if (D_00E62FD0[local_4i].f34->fB4) {
-                    func_006913EE(D_00E62FD0[local_4i].f34->fB4);
+    if (raceModels) {
+        for (model = 0; model < raceModelCount; model++) {
+            if (raceModels[model].animatedModel) {
+                if (raceModels[model].animatedModel->skeleton) {
+                    FreeSkeleton(raceModels[model].animatedModel->skeleton);
                 }
-                func_0065F610((int)D_00E62FD0[local_4i].f34, "C:\\FF7\\chocobo\\ch_chr.cpp", 139);
-                D_00E62FD0[local_4i].f34 = 0;
+                FreeMemory((int)raceModels[model].animatedModel, "C:\\FF7\\chocobo\\ch_chr.cpp", 139);
+                raceModels[model].animatedModel = 0;
             }
-            for (local_8a = 0; local_8a < D_00E62FD0[local_4i].f12; local_8a++) {
-                if (D_00E62FD0[local_4i].f38 && D_00E62FD0[local_4i].f38[local_8a]) {
-                    func_0069058E((S_00428FFC_mC *)D_00E62FD0[local_4i].f38[local_8a]);
-                    D_00E62FD0[local_4i].f38[local_8a] = 0;
+            for (animation = 0; animation < raceModels[model].animationCount; animation++) {
+                if (raceModels[model].animations && raceModels[model].animations[animation]) {
+                    FreeAnimation(raceModels[model].animations[animation]);
+                    raceModels[model].animations[animation] = 0;
                 }
             }
-            if (D_00E62FD0[local_4i].f38) {
-                func_0065F610((int)D_00E62FD0[local_4i].f38, "C:\\FF7\\chocobo\\ch_chr.cpp", 153);
-                D_00E62FD0[local_4i].f38 = 0;
+            if (raceModels[model].animations) {
+                FreeMemory((int)raceModels[model].animations, "C:\\FF7\\chocobo\\ch_chr.cpp", 153);
+                raceModels[model].animations = 0;
             }
         }
-        func_0065F610((int)D_00E62FD0, "C:\\FF7\\chocobo\\ch_chr.cpp", 158);
-        D_00E62FD0 = 0;
+        FreeMemory((int)raceModels, "C:\\FF7\\chocobo\\ch_chr.cpp", 158);
+        raceModels = 0;
     }
     return 1;
 }
 
-/* @draft 0x00765360 ff7 func_00765360 */
+/* WHAT IT DOES: Loads the models of a race: six chocobos, ten riders and the things that stand
+ *      in the course.
+ * HOW: The long course has 31 models, the short one 35. Each gets its starting values, a size
+ *      of 640 in 4096, and blend kind 4, or 1 when it shines through. The animations are loaded
+ *      and scaled, then the skeleton with its parts, and the matrices of all frames are worked
+ *      out ahead. Models 6 to 15, the riders, are marked to be drawn 10 units off their height.
+ *      Four models of the short course are turned by a further half turn.
+ * Entry: options for loading, the graphics record, and nonzero for the short course.
+ * Exit: 1, or 0 when memory or a model is missing. */
+/* @implements 0x00765360 ff7 LoadRaceModels */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00765360(S_00673C7E_8 *arg0, S_0040AA70_m8 *arg1, int arg2)
+int LoadRaceModels(GraphicsLoadOptions *options, GraphicsState *graphics, int shortCourse)
 {
-    int local_518f;
-    int local_514d[64];
-    S_00765360_m414 *local_414g;
-    int local_410h[64];
-    int local_310g[64];
-    u16 local_210e;
-    u16 local_20Cf;
-    S_00765360_m208 *local_208d;
-    int local_204b;
-    int local_200o[64];
-    int local_100a[64];
+    int drive;
+    int namePart[64];
+    RaceModelChoice *choicesHeld;
+    int folderPart[64];
+    int theEndingPart[64];
+    u16 animationIndex;
+    u16 thisModel;
+    RaceModel *raceModel;
+    int count;
+    int theModelFolder[64];
+    int filePath[64];
 
-    if (!arg2) {
-        local_204b = 31;
-        local_414g = (S_00765360_m414 *)D_00961140;
+    if (!shortCourse) {
+        count = 31;
+        choicesHeld = (RaceModelChoice *)longCourseModels;
     } else {
-        local_204b = 35;
-        local_414g = (S_00765360_m414 *)D_00961238;
+        count = 35;
+        choicesHeld = (RaceModelChoice *)shortCourseModels;
     }
-    D_00E62FD4 = local_204b;
-    D_00E62FD6 = 0;
-    D_00E62FD0 = (P_00E62FD0 *)func_0065F871(D_00E62FD4 * 60, "C:\\FF7\\chocobo\\ch_chr.cpp", 187);
-    if (!D_00E62FD0) {
+    raceModelCount = count;
+    raceModelCleared = 0;
+    raceModels = (RaceModelList *)AllocateMemory(raceModelCount * 60, "C:\\FF7\\chocobo\\ch_chr.cpp", 187);
+    if (!raceModels) {
         return 0;
     }
-    if (D_00963834) {
-        arg0->f44 = 1;
-        arg0->f48 = 7;
-        arg0->f4C = 0;
+    if (raceUsesArchive) {
+        options->fromArchive = 1;
+        options->archiveNumber = 7;
+        options->nameRoutine = 0;
     }
-    for (local_20Cf = 0; local_20Cf < D_00E62FD4; local_20Cf++) {
-        local_208d = (S_00765360_m208 *)((int)D_00E62FD0 + local_20Cf * 60);
-        local_208d->f00 = 0;
-        local_208d->f02 = 0;
-        local_208d->f04 = 0;
-        local_208d->f08 = 128;
-        local_208d->f07 = 128;
-        local_208d->f06 = 128;
-        local_208d->f0C = 640;
-        if (local_414g[local_20Cf].f04 == 1) {
-            local_208d->f1C = 1;
+    for (thisModel = 0; thisModel < raceModelCount; thisModel++) {
+        raceModel = (RaceModel *)((int)raceModels + thisModel * 60);
+        raceModel->x = 0;
+        raceModel->y = 0;
+        raceModel->z = 0;
+        raceModel->blue = 128;
+        raceModel->green = 128;
+        raceModel->red = 128;
+        raceModel->size = 640;
+        if (choicesHeld[thisModel].blended == 1) {
+            raceModel->blended = 1;
         } else {
-            local_208d->f1C = 0;
+            raceModel->blended = 0;
         }
-        if (!local_208d->f1C) {
-            func_00673C7E(arg0);
-            if (D_00963834) {
-                arg0->f44 = 1;
-                arg0->f48 = 7;
-                arg0->f4C = 0;
+        if (!raceModel->blended) {
+            InitLoadOptions(options);
+            if (raceUsesArchive) {
+                options->fromArchive = 1;
+                options->archiveNumber = 7;
+                options->nameRoutine = 0;
             }
-            arg0->f00 |= 0x2100000;
-            func_00673D79(4, arg0);
+            options->flags |= 0x2100000;
+            SetLoadBlendMode(4, options);
         } else {
-            func_00673C7E(arg0);
-            if (D_00963834) {
-                arg0->f44 = 1;
-                arg0->f48 = 7;
-                arg0->f4C = 0;
+            InitLoadOptions(options);
+            if (raceUsesArchive) {
+                options->fromArchive = 1;
+                options->archiveNumber = 7;
+                options->nameRoutine = 0;
             }
-            arg0->f00 |= 0x2100000;
-            func_00673D79(1, arg0);
+            options->flags |= 0x2100000;
+            SetLoadBlendMode(1, options);
         }
-        arg0->f38 = (float)local_208d->f0C / 4096.0f * 30.4309f;
-        local_208d->f10 = local_20Cf;
-        local_208d->f12 = D_009602A0[local_414g[local_20Cf].f00].f00;
-        if (local_20Cf >= 16 || local_20Cf < 6) {
-            local_208d->f2C = 1;
+        options->scale = (float)raceModel->size / 4096.0f * 30.4309f;
+        raceModel->number = thisModel;
+        raceModel->animationCount = raceModelFiles[choicesHeld[thisModel].fileSet].animationCount;
+        if (thisModel >= 16 || thisModel < 6) {
+            raceModel->atOwnHeight = 1;
         } else {
-            local_208d->f2C = 0;
+            raceModel->atOwnHeight = 0;
         }
-        local_208d->f20 = 0;
-        local_208d->f28 = 1;
-        local_208d->f30 = 0;
-        local_208d->f32 = 0;
-        local_208d->f24 = 0;
-        if (arg2 && (local_20Cf == 17 || (local_20Cf == 19 || (local_20Cf == 22 || local_20Cf == 31)))) {
-            local_208d->f24 = 1;
+        raceModel->shown = 0;
+        raceModel->active = 1;
+        raceModel->animation = 0;
+        raceModel->lastAnimation = 0;
+        raceModel->turnedAround = 0;
+        if (shortCourse && (thisModel == 17 || (thisModel == 19 || (thisModel == 22 || thisModel == 31)))) {
+            raceModel->turnedAround = 1;
         }
-        local_208d->f38 = (int *)func_0065F871(local_208d->f12 * 4, "C:\\FF7\\chocobo\\ch_chr.cpp", 251);
-        for (local_210e = 0; local_210e < local_208d->f12; local_210e++) {
-            strcpy((char *)(int)local_100a, D_00E2CC28);
-            if (!D_00963834) {
-                strcat((char *)(int)local_100a, (char *)*(int *)((char *)D_009602A0 + local_414g[local_20Cf].f00 * 48 + local_210e * 4 + 8));
+        raceModel->animations = (int *)AllocateMemory(raceModel->animationCount * 4, "C:\\FF7\\chocobo\\ch_chr.cpp", 251);
+        for (animationIndex = 0; animationIndex < raceModel->animationCount; animationIndex++) {
+            strcpy((char *)filePath, (const char *)raceFilePath);
+            if (!raceUsesArchive) {
+                strcat((char *)filePath, (const char *)*(int *)((char *)raceModelFiles + choicesHeld[thisModel].fileSet * 48 + animationIndex * 4 + 8));
             } else {
-                strcat((char *)(int)local_100a, (char *)*(int *)((char *)D_009609F4 + local_414g[local_20Cf].f00 * 48 + local_210e * 4 + 4));
+                strcat((char *)filePath, (const char *)*(int *)((char *)raceModelArchiveFiles + choicesHeld[thisModel].fileSet * 48 + animationIndex * 4 + 4));
             }
-            local_208d->f38[local_210e] = (int)func_00770300(arg0, (S_00428FFC_mC *)(int)local_100a);
-            func_00690B12((float)local_208d->f0C / 4096.0f * 30.4309f, (S_00428FFC_mC *)local_208d->f38[local_210e]);
+            raceModel->animations[animationIndex] = (int)LoadRaceAnimation(options, (PathBuffer *)filePath);
+            ScaleAnimation((float)raceModel->size / 4096.0f * 30.4309f, raceModel->animations[animationIndex]);
         }
-        if (local_208d->f12 > 0) {
-            strcpy((char *)(int)local_100a, D_00E2CC28);
-            if (!D_00963834) {
-                strcat((char *)(int)local_100a, (char *)D_009602A0[local_414g[local_20Cf].f00].f04);
+        if (raceModel->animationCount > 0) {
+            strcpy((char *)filePath, (const char *)raceFilePath);
+            if (!raceUsesArchive) {
+                strcat((char *)filePath, (const char *)raceModelFiles[choicesHeld[thisModel].fileSet].skeletonName);
             } else {
-                strcat((char *)(int)local_100a, (char *)D_009609F4[local_414g[local_20Cf].f00].f00);
+                strcat((char *)filePath, (const char *)raceModelArchiveFiles[choicesHeld[thisModel].fileSet].skeletonName);
             }
-            _splitpath((int)local_100a, (int)&local_518f, (int)local_410h, (int)local_514d, (int)local_310g);
-            strcpy((char *)(int)local_200o, (char *)(int)&local_518f);
-            strcat((char *)(int)local_200o, (char *)(int)local_410h);
-            local_208d->f34 = func_00770499(30, (S_006908CE_m8 *)*local_208d->f38, arg0, arg1, (int)local_100a, (int)local_200o);
-            for (local_210e = 0; local_210e < local_208d->f12; local_210e++) {
-                func_006842C2((S_00428FFC_mC *)local_208d->f38[local_210e], local_208d->f34->fB4);
+            _splitpath((int)filePath, (int)&drive, (int)folderPart, (int)namePart, (int)theEndingPart);
+            strcpy((char *)theModelFolder, (const char *)&drive);
+            strcat((char *)theModelFolder, (const char *)folderPart);
+            raceModel->animatedModel = LoadRaceModel(30, (SkeletonAnimation *)*raceModel->animations, options, graphics, (int)filePath, (int)theModelFolder);
+            for (animationIndex = 0; animationIndex < raceModel->animationCount; animationIndex++) {
+                StoreAnimationMatrices((SkeletonAnimation *)raceModel->animations[animationIndex], raceModel->animatedModel->skeleton);
             }
-            func_007704E9(local_208d, 0);
-            if (!local_208d->f34) {
+            SelectRaceModelAnimation(raceModel, 0);
+            if (!raceModel->animatedModel) {
                 return 0;
             }
-            local_208d->f34->f00 = 1;
+            raceModel->animatedModel->isPlaying = 1;
         }
     }
     return 1;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00765AD0 ff7 func_00765AD0 */
+/* WHAT IT DOES: Loads the pictures that stand in the race course: plants, animals, boats, fire
+ *      and the like.
+ * HOW: 36 pictures for the long course, 7 for the short one, by names for single files or for
+ *      the archive and for the size of the screen. Fire, bubbles and torches are loaded with
+ *      blend kind 1 and marked to be drawn in the second pass; the others get kind 4.
+ * Entry: options for loading, the graphics record, and nonzero for the short course.
+ * Exit: nothing; the list of pictures is filled. */
+/* @implements 0x00765AD0 ff7 LoadScenerySprites */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00765AD0(S_00673C7E_8 *arg0, S_0040AA70_m8 *arg1, int arg2)
+void LoadScenerySprites(GraphicsLoadOptions *options, GraphicsState *graphics, int shortCourse)
 {
-    int *local_88e;
-    int local_84;
-    int local_80l[32];
+    int *names;
+    int picture;
+    int theFolderPath[32];
 
-    if (D_00963834) {
-        arg0->f44 = 1;
-        arg0->f48 = 7;
-        arg0->f4C = 0;
+    if (raceUsesArchive) {
+        options->fromArchive = 1;
+        options->archiveNumber = 7;
+        options->nameRoutine = 0;
     }
-    if (!arg2) {
-        D_00E63F6C = 36;
-        if (!D_00963834) {
-            if (D_00E2D054 == 2) {
-                local_88e = (int *)D_009614F0;
+    if (!shortCourse) {
+        scenerySpriteCount = 36;
+        if (!raceUsesArchive) {
+            if (raceScreenSize == 2) {
+                names = (int *)longSceneryNamesLarge;
             } else {
-                local_88e = (int *)D_009613D0;
+                names = (int *)longSceneryNamesSmall;
             }
-        } else if (D_00E2D054 == 2) {
-            local_88e = (int *)D_00961580;
+        } else if (raceScreenSize == 2) {
+            names = (int *)longSceneryArchiveLarge;
         } else {
-            local_88e = (int *)D_00961460;
+            names = (int *)longSceneryArchiveSmall;
         }
-        strcpy((char *)(int)local_80l, D_00E2CC28);
-        strcat((char *)(int)local_80l, "data\\long\\lsprite");
-        D_00E63F68 = (int *)D_00961610;
+        strcpy((char *)theFolderPath, (const char *)raceFilePath);
+        strcat((char *)theFolderPath, (const char *)"data\\long\\lsprite");
+        sceneryPictures = (int *)longSceneryPictures;
     } else {
-        D_00E63F6C = 7;
-        if (!D_00963834) {
-            if (D_00E2D054 == 2) {
-                local_88e = (int *)D_00961390;
+        scenerySpriteCount = 7;
+        if (!raceUsesArchive) {
+            if (raceScreenSize == 2) {
+                names = (int *)shortSceneryNamesLarge;
             } else {
-                local_88e = (int *)D_00961350;
+                names = (int *)shortSceneryNamesSmall;
             }
-        } else if (D_00E2D054 == 2) {
-            local_88e = (int *)D_009613B0;
+        } else if (raceScreenSize == 2) {
+            names = (int *)shortSceneryArchiveLarge;
         } else {
-            local_88e = (int *)D_00961370;
+            names = (int *)shortSceneryArchiveSmall;
         }
-        strcpy((char *)(int)local_80l, D_00E2CC28);
-        strcat((char *)(int)local_80l, "data\\short\\ssprite");
-        D_00E63F68 = (int *)D_00961A10;
+        strcpy((char *)theFolderPath, (const char *)raceFilePath);
+        strcat((char *)theFolderPath, (const char *)"data\\short\\ssprite");
+        sceneryPictures = (int *)shortSceneryPictures;
     }
-    for (local_84 = 0; local_84 < D_00E63F6C; local_84++) {
-        if (!arg2) {
-            if (local_84 != 3 && (local_84 != 6 && local_84 != 33)) {
-                func_00673D06(4, arg0);
-                if (D_00963834) {
-                    arg0->f44 = 1;
-                    arg0->f48 = 7;
-                    arg0->f4C = 0;
+    for (picture = 0; picture < scenerySpriteCount; picture++) {
+        if (!shortCourse) {
+            if (picture != 3 && (picture != 6 && picture != 33)) {
+                InitBlendLoadOptions(4, options);
+                if (raceUsesArchive) {
+                    options->fromArchive = 1;
+                    options->archiveNumber = 7;
+                    options->nameRoutine = 0;
                 }
-                D_00E63248[local_84].f44 = 0;
+                scenerySprites[picture].blended = 0;
             } else {
-                func_00673D06(1, arg0);
-                if (D_00963834) {
-                    arg0->f44 = 1;
-                    arg0->f48 = 7;
-                    arg0->f4C = 0;
+                InitBlendLoadOptions(1, options);
+                if (raceUsesArchive) {
+                    options->fromArchive = 1;
+                    options->archiveNumber = 7;
+                    options->nameRoutine = 0;
                 }
-                D_00E63248[local_84].f44 = 1;
+                scenerySprites[picture].blended = 1;
             }
-            arg0->f24 = (S_00428FFC_mC *)(int)local_80l;
-            arg0->f00 |= 0x10;
+            options->path = theFolderPath;
+            options->flags |= 0x10;
         } else {
-            if (local_84) {
-                func_00673D06(4, arg0);
-                if (D_00963834) {
-                    arg0->f44 = 1;
-                    arg0->f48 = 7;
-                    arg0->f4C = 0;
+            if (picture) {
+                InitBlendLoadOptions(4, options);
+                if (raceUsesArchive) {
+                    options->fromArchive = 1;
+                    options->archiveNumber = 7;
+                    options->nameRoutine = 0;
                 }
-                D_00E63248[local_84].f44 = 0;
+                scenerySprites[picture].blended = 0;
             } else {
-                func_00673D06(1, arg0);
-                if (D_00963834) {
-                    arg0->f44 = 1;
-                    arg0->f48 = 7;
-                    arg0->f4C = 0;
+                InitBlendLoadOptions(1, options);
+                if (raceUsesArchive) {
+                    options->fromArchive = 1;
+                    options->archiveNumber = 7;
+                    options->nameRoutine = 0;
                 }
-                D_00E63248[local_84].f44 = 1;
+                scenerySprites[picture].blended = 1;
             }
-            arg0->f24 = (S_00428FFC_mC *)(int)local_80l;
-            arg0->f00 |= 0x10;
+            options->path = theFolderPath;
+            options->flags |= 0x10;
         }
-        D_00E63248[local_84].f48 = (int)func_00670A6F(1, 12, arg0, (char *)local_88e[local_84], arg1->f910);
-        D_00E63248[local_84].f4C = 1;
-        D_00E63248[local_84].f50 = 0;
-        D_00E63248[local_84].f3C = D_00E2D07C;
-        D_00E63248[local_84].f38 = D_00E2D07C;
-        D_00E63248[local_84].f02 = 128;
-        D_00E63248[local_84].f01 = 128;
-        D_00E63248[local_84].f00 = 128;
-        D_00E63248[local_84].f40 = 0;
+        scenerySprites[picture].drawings = CreateSprite(1, 12, options, (char *)names[picture], (SoftwareRenderer *)graphics->spriteKit);
+        scenerySprites[picture].loaded = 1;
+        scenerySprites[picture].used = 0;
+        scenerySprites[picture].pictureHeight = scenerySize;
+        scenerySprites[picture].pictureWidth = scenerySize;
+        scenerySprites[picture].blue = 128;
+        scenerySprites[picture].green = 128;
+        scenerySprites[picture].red = 128;
+        scenerySprites[picture].palette = 0;
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00765F18 ff7 func_00765F18 */
-void func_00765F18(void)
+/* WHAT IT DOES: Frees the pictures that stand in the race course.
+ * HOW: Frees those that were loaded and marks them as gone.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00765F18 ff7 FreeScenerySprites */
+void FreeScenerySprites(void)
 {
-    int local_4i;
+    int picture;
 
-    for (local_4i = 0; local_4i < D_00E63F6C; local_4i++) {
-        if (D_00E63248[local_4i].f4C) {
-            func_00670996((S_00428FFC_mC *)D_00E63248[local_4i].f48);
-            D_00E63248[local_4i].f48 = 0;
-            D_00E63248[local_4i].f4C = 0;
+    for (picture = 0; picture < scenerySpriteCount; picture++) {
+        if (scenerySprites[picture].loaded) {
+            FreeSprite(scenerySprites[picture].drawings);
+            scenerySprites[picture].drawings = 0;
+            scenerySprites[picture].loaded = 0;
         }
     }
 }
 
-/* @draft 0x00765F83 ff7 func_00765F83 */
-void func_00765F83(void)
+/* WHAT IT DOES: Starts a new frame for the pictures in the course.
+ * HOW: Clears the mark that a picture is to be drawn.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00765F83 ff7 ClearScenerySpriteUse */
+void ClearScenerySpriteUse(void)
 {
-    u16 local_4i;
+    u16 picture;
 
-    for (local_4i = 0; local_4i < D_00E63F6C; local_4i++) {
-        if (D_00E63248[local_4i].f4C && D_00E63248[local_4i].f50) {
-            D_00E63248[local_4i].f50 = 0;
+    for (picture = 0; picture < scenerySpriteCount; picture++) {
+        if (scenerySprites[picture].loaded && scenerySprites[picture].used) {
+            scenerySprites[picture].used = 0;
         }
     }
 }
 
-/* @draft 0x00765FF1 ff7 func_00765FF1 */
-void func_00765FF1(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws the pictures in the course that do not shine through.
+ * HOW: Takes those that are loaded and were filled in this frame.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x00765FF1 ff7 DrawSolidScenery */
+void DrawSolidScenery(GraphicsState *graphics)
 {
-    u16 local_4i;
+    u16 picture;
 
-    for (local_4i = 0; local_4i < D_00E63F6C; local_4i++) {
-        if (D_00E63248[local_4i].f4C && (D_00E63248[local_4i].f50 && !D_00E63248[local_4i].f44)) {
-            func_0066E00A((S_00428FFC_mC *)D_00E63248[local_4i].f48, arg0);
+    for (picture = 0; picture < scenerySpriteCount; picture++) {
+        if (scenerySprites[picture].loaded && (scenerySprites[picture].used && !scenerySprites[picture].blended)) {
+            DrawSpriteBlocks(scenerySprites[picture].drawings, graphics);
         }
     }
 }
 
-/* @draft 0x0076607C ff7 func_0076607C */
-void func_0076607C(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws the pictures in the course that shine through, such as fire.
+ * HOW: Takes those that are loaded and were filled in this frame.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0076607C ff7 DrawBlendedScenery */
+void DrawBlendedScenery(GraphicsState *graphics)
 {
-    u16 local_4i;
+    u16 picture;
 
-    for (local_4i = 0; local_4i < D_00E63F6C; local_4i++) {
-        if (D_00E63248[local_4i].f4C && (D_00E63248[local_4i].f50 && D_00E63248[local_4i].f44)) {
-            func_0066E00A((S_00428FFC_mC *)D_00E63248[local_4i].f48, arg0);
+    for (picture = 0; picture < scenerySpriteCount; picture++) {
+        if (scenerySprites[picture].loaded && (scenerySprites[picture].used && scenerySprites[picture].blended)) {
+            DrawSpriteBlocks(scenerySprites[picture].drawings, graphics);
         }
     }
 }

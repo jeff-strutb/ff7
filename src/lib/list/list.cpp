@@ -1,196 +1,256 @@
 #include "game.h"
 
-/* @draft 0x006996C0 ff7 func_006996C0 */
-S_00699C6D_mC *func_006996C0(int *arg0)
+/* WHAT IT DOES: Takes memory for one place of a linked list.
+ * HOW: A list that belongs to the memory routines themselves takes it from the system, so that
+ *      they do not call each other for ever; all others take it from the game's memory routine.
+ * Entry: the list.
+ * Exit: returns the cleared place, or 0. */
+/* @implements 0x006996C0 ff7 MakeListNode */
+ListNodeAdded *MakeListNode(int *listArg)
 {
-    return (S_00699C6D_mC *)(*arg0 ? calloc(1, 8) : (int)func_0065FA29(1, 8, "C:\\lib\\src\\list\\list.cpp", 19));
+    return *listArg ? (ListNodeAdded *)calloc(1, 8) : (ListNodeAdded *)AllocateClearedMemory(1, 8, "C:\\lib\\src\\list\\list.cpp", 19);
 }
 
-/* @draft 0x006996FA ff7 func_006996FA */
-void func_006996FA(S_00699940_m8 *arg0, S_00699940_C *arg1)
+/* WHAT IT DOES: Frees one place of a linked list.
+ * HOW: Gives the memory back to where it came from, as the list says. The item is not freed.
+ * Entry: the place, the list.
+ * Exit: nothing. */
+/* @implements 0x006996FA ff7 FreeListNode */
+void FreeListNode(ListNode *node, TextureImage *listArg)
 {
-    if (arg0) {
-        if (arg1->f00) {
-            free((int)arg0);
+    if (node) {
+        if (listArg->versionOrWidth) {
+            free((int)node);
         } else {
-            func_0065F610((int)arg0, "C:\\lib\\src\\list\\list.cpp", 35);
+            FreeMemory((int)node, "C:\\lib\\src\\list\\list.cpp", 35);
         }
     }
 }
 
-/* @draft 0x0069972E ff7 func_0069972E */
-void func_0069972E(S_00699940_m8 *arg0, S_00699940_C *arg1)
+/* WHAT IT DOES: Frees a place of a linked list and all that follow it.
+ * HOW: Calls itself for the next place first, so the last one is freed first. Each item is
+ *      given to the list's free routine if there is one.
+ * Entry: the first place to free, the list.
+ * Exit: nothing. */
+/* @implements 0x0069972E ff7 FreeListNodes */
+void FreeListNodes(ListNode *node, TextureImage *list)
 {
-    if (arg0) {
-        func_0069972E(arg0->f00, arg1);
-        if (arg1->f14) {
-            ((int (*)(int))arg1->f14)((int)arg0->f04);
+    if (node) {
+        FreeListNodes(node->nextNode, list);
+        if (list->bitsPerIndex) {
+            ((int (*)(int))list->bitsPerIndex)((int)node->item);
         }
-        func_006996FA(arg0, arg1);
+        FreeListNode(node, list);
     }
 }
 
-/* @draft 0x00699774 ff7 func_00699774 */
-S_00699940_C *func_00699774(int arg0)
+/* WHAT IT DOES: Makes an empty list for the memory routines themselves.
+ * HOW: Takes the memory straight from the system and marks the list so that its places come
+ *      from there too.
+ * Entry: the routine that frees an item.
+ * Exit: returns the list, or 0. */
+/* @implements 0x00699774 ff7 MakeSystemLinkedList */
+TextureImage *MakeSystemLinkedList(int freeRoutine)
 {
-    S_00699940_C *local_4i;
+    TextureImage *list;
 
-    local_4i = (S_00699940_C *)calloc(1, 32);
-    if (local_4i) {
-        local_4i->f00 = 1;
-        local_4i->f04 = 1;
-        local_4i->f14 = arg0;
+    list = (TextureImage *)calloc(1, 32);
+    if (list) {
+        list->versionOrWidth = 1;
+        list->unknownOrHeight = 1;
+        list->bitsPerIndex = freeRoutine;
     }
-    return local_4i;
+    return list;
 }
 
-/* @draft 0x006997B0 ff7 func_006997B0 */
-S_00428FFC_mC *func_006997B0(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Makes an empty list with the routine that frees its items.
+ * HOW: Takes the memory from the game's memory routine.
+ * Entry: the free routine, or 0 when items are not to be freed.
+ * Exit: returns the list, or 0. */
+/* @implements 0x006997B0 ff7 MakeLinkedList */
+void *MakeLinkedList(int freeRoutine)
 {
-    S_00428FFC_mC *local_4i;
+    NewLinkedList *theList;
 
-    local_4i = func_0065FA29(1, 32, "C:\\lib\\src\\list\\list.cpp", 76);
-    if (local_4i) {
-        local_4i->f04 = 1e-45f;
-        *(int *)((char *)local_4i + 20) = (int)arg0;
+    theList = (NewLinkedList *)AllocateClearedMemory(1, 32, "C:\\lib\\src\\list\\list.cpp", 76);
+    if (theList) {
+        theList->madeMark = 1;
+        *(int *)((char *)theList + 20) = freeRoutine;
     }
-    return local_4i;
+    return theList;
 }
 
-/* @draft 0x006997EA ff7 func_006997EA */
-void func_006997EA(S_00699940_C *arg0)
+/* WHAT IT DOES: Frees a list and all its items.
+ * HOW: Frees the places from the last to the first, then the record of the list.
+ * Entry: the list; 0 is allowed.
+ * Exit: nothing. */
+/* @implements 0x006997EA ff7 FreeLinkedList */
+void FreeLinkedList(TextureImage *listArg)
 {
-    if (arg0) {
-        func_0069972E(arg0->f0C, arg0);
-        if (arg0->f00) {
-            free((int)arg0);
+    if (listArg) {
+        FreeListNodes(listArg->hasSeeThroughColour, listArg);
+        if (listArg->versionOrWidth) {
+            free((int)listArg);
         } else {
-            func_0065F610((int)arg0, "C:\\lib\\src\\list\\list.cpp", 98);
+            FreeMemory((int)listArg, "C:\\lib\\src\\list\\list.cpp", 98);
         }
     }
 }
 
-/* @draft 0x00699831 ff7 func_00699831 */
-void func_00699831(S_00698356_m4 *arg0)
+/* WHAT IT DOES: Frees the list a pointer names and clears the pointer.
+ * HOW: Frees the list, then stores 0.
+ * Entry: address of the pointer.
+ * Exit: nothing. */
+/* @implements 0x00699831 ff7 FreeLinkedListAt */
+void FreeLinkedListAt(GraphicsState *listPointer)
 {
-    func_006997EA((S_00699940_C *)arg0->f00);
-    arg0->f00 = 0;
+    FreeLinkedList((TextureImage *)listPointer->endRequested);
+    listPointer->endRequested = 0;
 }
 
-/* @draft 0x0069984D ff7 func_0069984D */
-int func_0069984D(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Returns the number of items in a list.
+ * HOW: Reads the count the list keeps.
+ * Entry: the list; 0 is allowed.
+ * Exit: returns the number. */
+/* @implements 0x0069984D ff7 CountListItems */
+int CountListItems(int list)
 {
-    S_00428FFC_mC *local_4i;
+    int itemTotal;
 
-    local_4i = 0;
-    if (arg0) {
-        local_4i = (S_00428FFC_mC *)*(int *)((char *)arg0 + 8);
+    itemTotal = 0;
+    if (list) {
+        itemTotal = *(int *)((char *)list + 8);
     }
-    return (int)local_4i;
+    return itemTotal;
 }
 
-/* @draft 0x0069986E ff7 func_0069986E */
-void func_0069986E(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Adds an item at the start of a list.
+ * HOW: In an empty list the new place becomes the last one too.
+ * Entry: the item, the list.
+ * Exit: nothing. */
+/* @implements 0x0069986E ff7 AddListItemFirst */
+void AddListItemFirst(int newItem, void *list)
 {
-    S_00699C6D_mC *local_4i;
+    ListNodeAdded *node;
 
-    if (arg1) {
-        local_4i = func_006996C0((int *)arg1);
-        if (local_4i) {
-            if (!*(int *)((char *)arg1 + 12)) {
-                *(int *)((char *)arg1 + 16) = (int)local_4i;
+    if (list) {
+        node = MakeListNode((int *)list);
+        if (node) {
+            if (!*(int *)((char *)list + 12)) {
+                *(int *)((char *)list + 16) = (int)node;
             }
-            local_4i->f00 = (S_00699C6D_mC *)*(int *)((char *)arg1 + 12);
-            local_4i->f04 = arg0;
-            *(int *)((char *)arg1 + 12) = (int)local_4i;
-            (*(int *)((char *)arg1 + 8))++;
+            node->nextNode = *(int *)((char *)list + 12);
+            node->item = newItem;
+            *(int *)((char *)list + 12) = (int)node;
+            (*(int *)((char *)list + 8))++;
         }
     }
 }
 
-/* @draft 0x006998CF ff7 func_006998CF */
-void func_006998CF(int arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Adds an item at the end of a list.
+ * HOW: Hangs the new place on the last one, or makes it the first of an empty list.
+ * Entry: the item, the list.
+ * Exit: nothing. */
+/* @implements 0x006998CF ff7 AddListItemLast */
+void AddListItemLast(int newItem, int list)
 {
-    S_00699C6D_mC *local_8a;
-    S_00699C6D_mC *local_4i;
+    ListNodeAdded *newNode;
+    ListNodeAdded *last;
 
-    if (arg1) {
-        local_8a = func_006996C0((int *)arg1);
-        if (local_8a) {
-            local_4i = (S_00699C6D_mC *)*(int *)((char *)arg1 + 16);
-            if (local_4i) {
-                local_4i->f00 = local_8a;
+    if (list) {
+        newNode = MakeListNode((int *)list);
+        if (newNode) {
+            last = (ListNodeAdded *)*(int *)((char *)list + 16);
+            if (last) {
+                last->nextNode = (int)newNode;
             } else {
-                *(int *)((char *)arg1 + 12) = (int)local_8a;
+                *(int *)((char *)list + 12) = (int)newNode;
             }
-            *(int *)((char *)arg1 + 16) = (int)local_8a;
-            local_8a->f00 = 0;
-            local_8a->f04 = arg0;
-            (*(int *)((char *)arg1 + 8))++;
+            *(int *)((char *)list + 16) = (int)newNode;
+            newNode->nextNode = 0;
+            newNode->item = newItem;
+            (*(int *)((char *)list + 8))++;
         }
     }
 }
 
-/* @draft 0x00699940 ff7 func_00699940 */
-void func_00699940(S_0065F610_mD8 *arg0, S_00699940_C *arg1)
+/* WHAT IT DOES: Takes an item out of a list and frees it.
+ * HOW: Looks for the first place with the item and closes the gap. The item is given to the
+ *      list's free routine if there is one.
+ * Entry: the item, the list.
+ * Exit: nothing. */
+/* @implements 0x00699940 ff7 RemoveListItem */
+void RemoveListItem(PolygonSet *oldItem, TextureImage *list)
 {
-    S_00699940_m8 *local_8a;
-    S_00699940_m8 *local_4i;
+    ListNode *current;
+    ListNode *previous;
 
-    if (arg1) {
-        local_4i = 0;
-        local_8a = arg1->f0C;
-        while (local_8a) {
-            if ((int)local_8a->f04 == (int)arg0) {
-                if ((int)arg1->f10 == (int)local_8a) {
-                    arg1->f10 = local_4i;
+    if (list) {
+        previous = 0;
+        current = list->hasSeeThroughColour;
+        while (current) {
+            if (current->item == oldItem) {
+                if (list->isPaletted == (int)current) {
+                    list->isPaletted = (int)previous;
                 }
-                if (local_4i) {
-                    local_4i->f00 = local_8a->f00;
+                if (previous) {
+                    previous->nextNode = current->nextNode;
                 } else {
-                    arg1->f0C = local_8a->f00;
+                    list->hasSeeThroughColour = current->nextNode;
                 }
-                if (arg1->f14) {
-                    ((int (*)(int))arg1->f14)((int)local_8a->f04);
+                if (list->bitsPerIndex) {
+                    ((int (*)(int))list->bitsPerIndex)((int)current->item);
                 }
-                func_006996FA(local_8a, arg1);
-                arg1->f08--;
+                FreeListNode(current, list);
+                (*(int *)&list->hasClearColour)--;
                 break;
             }
-            local_4i = local_8a;
-            local_8a = local_8a->f00;
+            previous = current;
+            current = current->nextNode;
         }
     }
 }
 
-/* @draft 0x006999F7 ff7 func_006999F7 */
-void func_006999F7(S_00428FFC_mC *arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Calls a routine for each item by calls within calls until it returns 0.
+ * HOW: Stores the routine in the list and starts with the first place.
+ * Entry: the routine, a value it gets as well, the list.
+ * Exit: nothing. */
+/* @implements 0x006999F7 ff7 ForEachListItemNested */
+void ForEachListItemNested(void *routine, int passedValue, void *list)
 {
-    if (arg2 && arg0) {
-        *(int *)((char *)arg2 + 24) = (int)arg0;
-        func_00699A28((S_00699A28_8 *)*(int *)((char *)arg2 + 12), arg1, arg2);
+    if (list && routine) {
+        *(int *)((char *)list + 24) = (int)routine;
+        VisitListNodes((ListNodeNested *)*(int *)((char *)list + 12), passedValue, list);
     }
 }
 
-/* @draft 0x00699A28 ff7 func_00699A28 */
-void func_00699A28(S_00699A28_8 *arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Calls the list's stored routine for a place and all that follow it.
+ * HOW: Calls itself for the next place as long as the routine does not return 0.
+ * Entry: the place, the value for the routine, the list.
+ * Exit: nothing. */
+/* @implements 0x00699A28 ff7 VisitListNodes */
+void VisitListNodes(ListNodeNested *node, int passedValue, void *list)
 {
-    if (arg0 && ((int (*)(int, int))*(int *)((char *)arg2 + 24))(arg0->f04, arg1)) {
-        func_00699A28(arg0->f00, arg1, arg2);
+    if (node && ((int (*)(int, int))*(int *)((char *)list + 24))(node->item, passedValue)) {
+        VisitListNodes(node->nextNode, passedValue, list);
     }
 }
 
-/* @draft 0x00699A61 ff7 func_00699A61 */
-void func_00699A61(int arg0, int arg1, S_00699940_C *arg2)
+/* WHAT IT DOES: Calls a routine for each item until it returns 0.
+ * HOW: Walks from the first place to the last in a loop.
+ * Entry: the routine, a value it gets as well, the list.
+ * Exit: nothing. */
+/* @implements 0x00699A61 ff7 ForEachListItem */
+void ForEachListItem(int routine, int passedValue, TextureImage *list)
 {
-    S_00699940_m8 *local_4i;
+    ListNode *node;
 
-    if (arg2 && arg0) {
-        arg2->f18 = arg0;
-        local_4i = arg2->f0C;
-        while (local_4i) {
-            if (((int (*)(int, int))arg0)((int)local_4i->f04, arg1)) {
-                local_4i = local_4i->f00;
+    if (list && routine) {
+        list->paletteIsIndexed = routine;
+        node = list->hasSeeThroughColour;
+        while (node) {
+            if (((int (*)(int, int))routine)((int)node->item, passedValue)) {
+                node = node->nextNode;
             } else {
                 break;
             }
@@ -198,125 +258,157 @@ void func_00699A61(int arg0, int arg1, S_00699940_C *arg2)
     }
 }
 
-/* @draft 0x00699AB0 ff7 func_00699AB0 */
-void func_00699AB0(int arg0)
+/* WHAT IT DOES: Frees the memory of a list's item.
+ * HOW: Serves as the free routine of lists whose items are plain memory.
+ * Entry: the item.
+ * Exit: nothing. */
+/* @implements 0x00699AB0 ff7 FreeListItemMemory */
+void FreeListItemMemory(int item)
 {
-    func_0065F610(arg0, "C:\\lib\\src\\list\\list.cpp", 266);
+    FreeMemory(item, "C:\\lib\\src\\list\\list.cpp", 266);
 }
 
-/* @draft 0x00699ACB ff7 func_00699ACB */
+/* WHAT IT DOES: Copies the items of a list into a new array.
+ * HOW: Takes memory for all items at once and copies them in the order of the list, either what
+ *      the items point to or the items themselves.
+ * Entry: 1 when the items are addresses of the data, 0 when they are the data; size of an item;
+ *        the list.
+ * Exit: returns the array, or 0 for an empty list or without memory. */
+/* @implements 0x00699ACB ff7 MakeArrayFromList */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_005F42BB_m4 *func_00699ACB(int arg0, int arg1, S_00428FFC_mC *arg2)
+MemoryBlock *MakeArrayFromList(int itemsAreAddresses, int itemSize, void *listArg)
 {
-    S_00699ACB_mC *local_Cb;
-    S_005F42BB_m4 *local_8;
-    S_005F42BB_m4 *local_4i;
+    ListNodeCopied *nodePtr;
+    MemoryBlock *target;
+    MemoryBlock *itemArray;
 
-    local_4i = 0;
-    if (arg2 && (func_0069984D(arg2) > 0 && (local_4i = func_0065F871(arg1 * func_0069984D(arg2), "C:\\lib\\src\\list\\list.cpp", 279)) != 0)) {
-        local_8 = local_4i;
-        local_Cb = (S_00699ACB_mC *)*(int *)((char *)arg2 + 12);
-        while (local_Cb) {
-            if (arg0) {
-                memcpy((char *)local_8, (char *)local_Cb->f04, arg1);
+    itemArray = 0;
+    if (listArg && (CountListItems((int)listArg) > 0 && (itemArray = AllocateMemory(itemSize * CountListItems((int)listArg), "C:\\lib\\src\\list\\list.cpp", 279)) != 0)) {
+        target = itemArray;
+        nodePtr = (ListNodeCopied *)*(int *)((char *)listArg + 12);
+        while (nodePtr) {
+            if (itemsAreAddresses) {
+                memcpy(target, (const void *)nodePtr->item, itemSize);
             } else {
-                memcpy((char *)local_8, (char *)((int)local_Cb + 4), arg1);
+                memcpy(target, (const void *)((int)nodePtr + 4), itemSize);
             }
-            local_Cb = local_Cb->f00;
-            *(int *)&local_8 += arg1;
+            nodePtr = nodePtr->nextNode;
+            *(int *)&target += itemSize;
         }
     }
-    return local_4i;
+    return itemArray;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00699B93 ff7 func_00699B93 */
-S_0065F610_mD8 *func_00699B93(int *arg0, int arg1, int arg2, S_00699940_C *arg3)
+/* WHAT IT DOES: Finds an item with a compare routine and gives the item and its place in the
+ *      list.
+ * HOW: Calls the routine with the wanted value and each item from the start until it answers
+ *      yes.
+ * Entry: where to put the place, the compare routine, the wanted value, the list.
+ * Exit: returns the item and stores its number from 0; without a find it returns 0 and stores
+ *        -1. */
+/* @implements 0x00699B93 ff7 FindListItem */
+PolygonSet *FindListItem(int *placeResult, int compareRoutine, int searchKey, TextureImage *list)
 {
-    S_00699940_m8 *local_Cb;
-    int local_8;
-    S_0065F610_mD8 *local_4i;
+    ListNode *ownNode;
+    int index;
+    PolygonSet *foundItem;
 
-    local_8 = 0;
-    local_4i = 0;
-    *arg0 = -1;
-    if (arg3 && arg1) {
-        local_Cb = arg3->f0C;
-        while (local_Cb) {
-            if (((int (*)(int, int))arg1)(arg2, (int)local_Cb->f04)) {
-                *arg0 = local_8;
-                local_4i = local_Cb->f04;
+    index = 0;
+    foundItem = 0;
+    *placeResult = -1;
+    if (list && compareRoutine) {
+        ownNode = list->hasSeeThroughColour;
+        while (ownNode) {
+            if (((int (*)(int, int))compareRoutine)(searchKey, (int)ownNode->item)) {
+                *placeResult = index;
+                foundItem = ownNode->item;
                 break;
             }
-            local_Cb = local_Cb->f00;
-            local_8++;
+            ownNode = ownNode->nextNode;
+            index++;
         }
     }
-    return local_4i;
+    return foundItem;
 }
 
-/* @draft 0x00699C0D ff7 func_00699C0D */
-int func_00699C0D(int *arg0, int arg1, S_0065F610_mD8 *arg2, S_00699940_C *arg3)
+/* WHAT IT DOES: Finds an item with a compare routine and gives its place in the list.
+ * HOW: Uses the search that also gives the item and drops the item.
+ * Entry: where to put the place, the compare routine, the wanted value, the list.
+ * Exit: returns 1 and stores the number of the item from 0; without a find it returns 0 and
+ *        stores -1. */
+/* @implements 0x00699C0D ff7 FindListItemIndex */
+int FindListItemIndex(int *placeResult, int compareRoutine, PolygonSet *searchKey, TextureImage *list)
 {
-    S_0065F610_mD8 *local_Cb;
-    int local_8;
-    int local_4i;
+    PolygonSet *foundItem;
+    int unusedValue;
+    int wasFound;
 
-    local_8 = 0;
-    local_4i = 0;
-    *arg0 = -1;
-    if (arg3 && arg1) {
-        local_Cb = func_00699B93(arg0, arg1, (int)arg2, arg3);
-        arg2 = local_Cb;
-        if (*arg0 >= 0) {
-            local_4i = 1;
+    unusedValue = 0;
+    wasFound = 0;
+    *placeResult = -1;
+    if (list && compareRoutine) {
+        foundItem = FindListItem(placeResult, compareRoutine, (int)searchKey, list);
+        searchKey = foundItem;
+        if (*placeResult >= 0) {
+            wasFound = 1;
         }
     }
-    return local_4i;
+    return wasFound;
 }
 
-/* @draft 0x00699C6D ff7 func_00699C6D */
-void func_00699C6D(int arg0, int arg1, S_00428FFC_mC *arg2)
+/* WHAT IT DOES: Puts an item in its place in a sorted list.
+ * HOW: Goes on until the compare routine says that the new item does not come after the one in
+ *      the list, and puts it before that one. The count of the list is not raised in this case.
+ *      If no such item is found, the new one goes to the end.
+ * Entry: the compare routine, the item, the list.
+ * Exit: nothing. */
+/* @implements 0x00699C6D ff7 InsertListItemSorted */
+void InsertListItemSorted(int compareRoutine, int newItem, void *list)
 {
-    int local_10i;
-    S_00699C6D_mC *local_Cd;
-    S_00699C6D_mC *local_8e;
-    S_00699C6D_mC *local_4i;
+    int inserted;
+    ListNodeAdded *newNode;
+    ListNodeAdded *nodePointer;
+    ListNodeAdded *previous;
 
-    if (arg2 && arg0) {
-        local_4i = 0;
-        local_8e = (S_00699C6D_mC *)*(int *)((char *)arg2 + 12);
-        if (local_8e) {
-            local_10i = 0;
-            while (local_8e) {
-                if (((int (*)(int, int))arg0)(arg1, local_8e->f04) <= 0) {
-                    local_Cd = func_006996C0((int *)arg2);
-                    if (local_Cd) {
-                        local_Cd->f00 = local_8e;
-                        local_Cd->f04 = arg1;
-                        if (local_4i) {
-                            local_4i->f00 = local_Cd;
+    if (list && compareRoutine) {
+        previous = 0;
+        nodePointer = (ListNodeAdded *)*(int *)((char *)list + 12);
+        if (nodePointer) {
+            inserted = 0;
+            while (nodePointer) {
+                if (((int (*)(int, int))compareRoutine)(newItem, nodePointer->item) <= 0) {
+                    newNode = MakeListNode((int *)list);
+                    if (newNode) {
+                        newNode->nextNode = (int)nodePointer;
+                        newNode->item = newItem;
+                        if (previous) {
+                            previous->nextNode = (int)newNode;
                         } else {
-                            *(int *)((char *)arg2 + 12) = (int)local_Cd;
+                            *(int *)((char *)list + 12) = (int)newNode;
                         }
                     }
-                    local_10i = 1;
+                    inserted = 1;
                     break;
                 }
-                local_4i = local_8e;
-                local_8e = local_8e->f00;
+                previous = nodePointer;
+                nodePointer = (ListNodeAdded *)nodePointer->nextNode;
             }
-            if (!local_10i) {
-                func_006998CF(arg1, arg2);
+            if (!inserted) {
+                AddListItemLast(newItem, (int)list);
             }
         } else {
-            func_006998CF(arg1, arg2);
+            AddListItemLast(newItem, (int)list);
         }
     }
 }
 
-/* @draft 0x00699D47 ff7 func_00699D47 */
-int func_00699D47(int arg0, int arg1)
+/* WHAT IT DOES: Tells whether two items are the same value.
+ * HOW: Compares them as they are; it serves as the compare routine of a search.
+ * Entry: the two items.
+ * Exit: returns 1 when they are the same, else 0. */
+/* @implements 0x00699D47 ff7 AreListItemsSame */
+int AreListItemsSame(int first, int second)
 {
-    return arg0 == arg1;
+    return first == second;
 }

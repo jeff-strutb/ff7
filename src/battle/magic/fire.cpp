@@ -1,92 +1,119 @@
 #include "game.h"
 
-/* @draft 0x005B9780 ff7 func_005B9780 */
-void func_005B9780(void)
+/* WHAT IT DOES: Loads the sprite for the spell Fire.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the sprite with its first picture and for a second picture from the folder
+ *      MAGIC/FIRE with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x005B9780 ff7 LoadFireEffect */
+void LoadFireEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BD24D4) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_008F40A8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/FIRE", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BD24D4, local_18e);
+    if (battleResources && !fireSet) {
+        myDrawingCount = 2;
+        drawings = fireFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/FIRE", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&fireSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005B9810 ff7 func_005B9810 */
-void func_005B9810(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Fire on the targets.
+ * HOW: Loads the sprite if needed, starts the effect on all targets on the same frame and plays
+ *      one sound at the middle of the action's targets.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005B9810 ff7 StartFireEffect */
+void StartFireEffect(int targets, int user)
 {
-    func_005B9780();
-    func_005BFCAE(arg0, arg1, 0, (int)func_005B984E);
-    func_005BFF63(32, func_005C00A2(D_00BEE7A8), 9);
+    LoadFireEffect();
+    ForEachTarget(targets, user, 0, (int)StartFireOnTarget);
+    PlayEffectSound(32, GetTargetsSoundPan(actionTargets), 9);
 }
 
-/* @draft 0x005B984E ff7 func_005B984E */
-void func_005B984E(int arg0)
+/* WHAT IT DOES: Starts Fire on one actor.
+ * HOW: Keeps the actor and its body radius below 0, by which the flames are brought nearer to
+ *      the camera.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x005B984E ff7 StartFireOnTarget */
+void StartFireOnTarget(int target)
 {
-    S_005B984E_m4 *local_4i;
+    ShownEffectTask *effect;
 
-    local_4i = (S_005B984E_m4 *)(func_005BEBC0((int)func_005B989E) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = 0;
-    local_4i->f12 = -D_00BD2828[arg0].f12;
+    effect = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunFire)];
+    effect->x = target;
+    effect->y = 0;
+    effect->valueB = -battleActorStates[target].bodyRadius;
 }
 
-/* @draft 0x005B989E ff7 func_005B989E */
-void func_005B989E(void)
+/* WHAT IT DOES: Sets three body parts of an actor on fire and shows the hit of the spell Fire.
+ * HOW: The hit shows on frame 0. On frames 0, 2 and 4 a flame starts at a body part that lies 1
+ *      to 16 numbers after the last one, going round at the number of parts. Then the task
+ *      ends. It halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B989E ff7 RunFire */
+void RunFire(void)
 {
-    S_005B989E_m1C *local_1Cl;
-    int unused_18o[2];
-    S_005B989E_m10 *local_10a;
-    int unused_Cp[3];
+    ShownEffectTask *flame;
+    int notUsed[2];
+    ShownEffectTask *effect;
+    int unused[3];
 
-    local_10a = (S_005B989E_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_10a->f02) {
-            func_005C00C8(local_10a->f04);
+        if (!effect->frame) {
+            ShowTargetHit(effect->x);
         }
-        if (!(local_10a->f02 & 1)) {
-            local_1Cl = (S_005B989E_m1C *)(func_005BEBC0((int)func_005B9996) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10a->f06 = (local_10a->f06 + (rand() & 0xf) + 1) % D_00BD2828[local_10a->f04].f10;
-            func_005D2D70(local_10a->f04, local_10a->f06, (P_00BADF18 *)((int)local_1Cl + 8));
-            local_1Cl->f12 = local_10a->f12;
+        if (!(effect->frame & 1)) {
+            flame = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawFireFlame)];
+            effect->y = (effect->y + (rand() & 0xf) + 1) % battleActorStates[effect->x].partCount;
+            GetActorBonePosition(effect->x, effect->y, (PointWork *)((int)flame + 8));
+            flame->valueB = effect->valueB;
         }
-        local_10a->f02++;
-        if (local_10a->f02 >= 5) {
-            local_10a->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame >= 5) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005B9996 ff7 func_005B9996 */
-void func_005B9996(void)
+/* WHAT IT DOES: Draws one flame of the spell Fire.
+ * HOW: A sprite of 14 frames that faces the camera. Its two pictures are put into the animation
+ *      each time. The frame stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B9996 ff7 DrawFireFlame */
+void DrawFireFlame(void)
 {
-    S_005B9996_m4 *local_4i;
+    ShownEffectTask *flame;
 
-    local_4i = (S_005B9996_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F40D0 = func_00688985(0, D_00BD24D4);
-    D_008F40D4 = func_00688945(0, D_00BD24D4);
-    if (D_008F40D0) {
-        D_008F40D0->f20 = func_00688945(0, D_00BD24D4);
-        *(int *)((char *)D_008F40D0 + 36) = (int)func_00688945(1, D_00BD24D4);
+    flame = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    fireFlameAnimation = GetSecondOfSet(0, fireSet);
+    fireFlameTexture = GetSpriteOfSet(0, fireSet);
+    if (fireFlameAnimation) {
+        fireFlameAnimation->cornerStore = (PictureCorner *)GetSpriteOfSet(0, fireSet);
+        *(int *)((char *)fireFlameAnimation + 36) = (int)GetSpriteOfSet(1, fireSet);
     }
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 8), 0x1000, local_4i->f12);
-    D_008F40DC = local_4i->f02;
-    D_00BD24D0 = func_005D1F6B((S_005D1F6B_8 *)&D_008F40D0, D_00BD27D8 + 112, 12, D_00BD24D0);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 14) {
-            local_4i->f00 = 0xffff;
+    PlaceScaledBillboard((EffectScratchVector *)((int)flame + 8), 0x1000, flame->valueB);
+    fireFlameFrame = flame->frame;
+    firePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&fireFlameAnimation, battleOrderingTable + 112, 12, firePacketPointer);
+    if (!battlePaused) {
+        flame->frame++;
+        if (flame->frame >= 14) {
+            flame->state = 0xffff;
         }
     }
 }

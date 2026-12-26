@@ -1,1296 +1,1505 @@
 #include "game.h"
 
-/* @draft 0x0069B5E0 ff7 func_0069B5E0 */
-void func_0069B5E0(int *arg0, S_0069C7D9_18 *arg1)
+/* WHAT IT DOES: Gives the colour of a vertex the alpha of its render state.
+ * HOW: Only when the render state has blending switched on (flag 0x400); the top byte of the
+ *      colour is replaced.
+ * Entry: colour the address of the colour; renderState the render state or 0.
+ * Exit: nothing. */
+/* @implements 0x0069B5E0 ff7 SetExecuteVertexAlpha */
+void SetExecuteVertexAlpha(int *colour, ExecuteRenderState *renderState)
 {
-    int local_4i[1];
+    int newColour[1];
 
-    if (arg1 && arg1->f08 & 0x400) {
-        local_4i[0] = *arg0;
-        *(u8 *)((char *)local_4i + 3) = arg1->f5C;
-        *arg0 = local_4i[0];
+    if (renderState && renderState->flags & 0x400) {
+        newColour[0] = *colour;
+        *(u8 *)((char *)newColour + 3) = renderState->alpha;
+        *colour = newColour[0];
     }
 }
 
-/* @draft 0x0069B617 ff7 func_0069B617 */
-void func_0069B617(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Frees a polygon set with its buffers.
+ * HOW: Frees the memory for depth sorting, the vertex records of the parts, the list of render
+ *      states, the indexed batches, the two lists of device buffers, whose buffers are released
+ *      one by one, and at last the set itself.
+ * Entry: polygonSet the polygon set or 0.
+ * Exit: nothing. */
+/* @implements 0x0069B617 ff7 FreePolygonSet */
+void FreePolygonSet(PolygonSet *polygonSet)
 {
-    int local_4i;
+    int part;
 
-    if (arg0) {
-        func_0065F610((int)arg0->f58, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4bf);
-        func_0066FAA0((S_00428FFC_mC *)*(int *)((char *)arg0 + 16), arg0->f5C);
-        func_0065F610((int)arg0->f3C, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4c3);
-        if (arg0->f50) {
-            for (local_4i = 0; local_4i < *(int *)((char *)arg0 + 16); local_4i++) {
-                func_0069EE08((int *)arg0->f50[local_4i]);
+    if (polygonSet) {
+        FreeMemory((int)polygonSet->depthPoints, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4bf);
+        FreeLockedParts(*(int *)((char *)polygonSet + 16), polygonSet->lockedParts);
+        FreeMemory((int)polygonSet->stateList, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4c3);
+        if (polygonSet->batches) {
+            for (part = 0; part < *(int *)((char *)polygonSet + 16); part++) {
+                FreePolygonBatch((int *)polygonSet->batches[part]);
             }
-            func_0065F610((int)arg0->f50, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4cc);
+            FreeMemory((int)polygonSet->batches, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4cc);
         }
-        if (arg0->f48) {
-            for (local_4i = 0; local_4i < *(int *)((char *)arg0 + 16); local_4i++) {
-                if (*(int *)((char *)arg0->f48 + local_4i * 4)) {
-                    ((Com2_0 *)*(int *)((char *)arg0->f48 + local_4i * 4))->m2();
-                    *(int *)((char *)arg0->f48 + local_4i * 4) = 0;
+        if (polygonSet->spareBuffers) {
+            for (part = 0; part < *(int *)((char *)polygonSet + 16); part++) {
+                if (*(int *)((char *)polygonSet->spareBuffers + part * 4)) {
+                    ((Com2_0 *)*(int *)((char *)polygonSet->spareBuffers + part * 4))->m2();
+                    *(int *)((char *)polygonSet->spareBuffers + part * 4) = 0;
                 }
             }
-            func_0065F610((int)arg0->f48, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4da);
+            FreeMemory((int)polygonSet->spareBuffers, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4da);
         }
-        if (arg0->f4C) {
-            for (local_4i = 0; local_4i < *(int *)((char *)arg0 + 16); local_4i++) {
-                if (*(int *)((char *)arg0->f4C + local_4i * 4)) {
-                    ((Com2_0 *)*(int *)((char *)arg0->f4C + local_4i * 4))->m2();
-                    *(int *)((char *)arg0->f4C + local_4i * 4) = 0;
+        if (polygonSet->executeBuffers) {
+            for (part = 0; part < *(int *)((char *)polygonSet + 16); part++) {
+                if (*(int *)((char *)polygonSet->executeBuffers + part * 4)) {
+                    ((Com2_0 *)*(int *)((char *)polygonSet->executeBuffers + part * 4))->m2();
+                    *(int *)((char *)polygonSet->executeBuffers + part * 4) = 0;
                 }
             }
-            func_0065F610((int)arg0->f4C, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4e8);
+            FreeMemory((int)polygonSet->executeBuffers, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4e8);
         }
-        func_0065F610(arg0->fAC, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4eb);
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4ed);
+        FreeMemory(polygonSet->extraMemory, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4eb);
+        FreeMemory((int)polygonSet, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4ed);
     }
 }
 
-/* @draft 0x0069B7F5 ff7 func_0069B7F5 */
-S_00428FFC_mC *func_0069B7F5(void)
+/* WHAT IT DOES: Allocates a polygon set that is switched on.
+ * HOW: The memory is cleared; then the set is shown, asks the device to clip it and uses render
+ *      states.
+ * Entry: nothing.
+ * Exit: the set, or 0 without memory. */
+/* @implements 0x0069B7F5 ff7 NewPolygonSet */
+PolygonSet *NewPolygonSet(void)
 {
-    S_0069B7F5_m4 *local_4i;
+    PolygonSet *polygonSet;
 
-    local_4i = (S_0069B7F5_m4 *)func_0065FA29(1, 176, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4f5);
-    if (local_4i) {
-        local_4i->f00 = 1;
-        local_4i->f04 = 1;
-        local_4i->f2C = 1;
+    polygonSet = (PolygonSet *)AllocateClearedMemory(1, 176, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x4f5);
+    if (polygonSet) {
+        *(int *)&polygonSet->shown = 1;
+        polygonSet->clipOn = 1;
+        polygonSet->usesStates = 1;
     }
-    return (S_00428FFC_mC *)local_4i;
+    return polygonSet;
 }
 
-/* @draft 0x0069B83F ff7 func_0069B83F */
-int func_0069B83F(S_0069B83F_8 *arg0)
+/* WHAT IT DOES: Makes the lists of the execute buffers of a polygon set.
+ * HOW: Two lists with an entry for each part are made; only the second one is filled by
+ *      BuildExecuteBuffer.
+ * Entry: polygonSet the polygon set with the number of its parts.
+ * Exit: 1 when both lists were made, else 0. */
+/* @implements 0x0069B83F ff7 AllocateExecuteBuffers */
+int AllocateExecuteBuffers(ExecuteBufferLists *polygonSet)
 {
-    int local_4i;
+    int done;
 
-    local_4i = 0;
-    if (arg0) {
-        arg0->f48 = func_0065FA29(arg0->f10, 4, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x508);
-        arg0->f4C = func_0065FA29(arg0->f10, 4, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x509);
-        if (arg0->f48 && arg0->f4C) {
-            local_4i = 1;
+    done = 0;
+    if (polygonSet) {
+        polygonSet->spareBuffers = AllocateClearedMemory(polygonSet->numParts, 4, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x508);
+        polygonSet->executeBuffers = AllocateClearedMemory(polygonSet->numParts, 4, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x509);
+        if (polygonSet->spareBuffers && polygonSet->executeBuffers) {
+            done = 1;
         }
     }
-    return local_4i;
+    return done;
 }
 
-/* @draft 0x0069B8B2 ff7 func_0069B8B2 */
+/* WHAT IT DOES: Makes and fills the execute buffer of one part of a polygon set.
+ * HOW: The log is switched off for as long as the work lasts. CompileExecuteBuffer is first
+ *      asked for the size only, a buffer of that size is made and locked, and
+ *      CompileExecuteBuffer is called again to write the vertices and instructions into it.
+ *      After the unlocking the device is told where vertices and instructions lie. The record
+ *      of the first run hands the numbers of render and light states to the second one, because
+ *      the instructions name them before the states follow.
+ * Entry: part the number of the part; matrixHandles, renderState, group and polygonFile what
+ *        the buffer is made from, each may be 0; polygonSet the set that gets the buffer;
+ *        graphics the graphics record.
+ * Exit: 1 when the buffer is ready, else 0. */
+/* @implements 0x0069B8B2 ff7 BuildExecuteBuffer */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0069B8B2(int arg0, S_0069BCD0_C *arg1, S_0069C7D9_18 *arg2, S_0069C296_10 *arg3, S_0069C296_14 *arg4, S_0069C296_18 *arg5, S_0040AA70_m8 *arg6)
+int BuildExecuteBuffer(int part, ExecuteMatrixHandles *matrixHandles, ExecuteRenderState *renderState, ExecuteGroup *group, ExecutePolygonFile *polygonFile, ExecuteTransformSet *polygonSet, GraphicsState *graphicsArg)
 {
-    int local_164l;
-    int local_160n;
-    int local_15Ca;
-    int local_158j;
-    int local_154l;
-    int local_150l;
-    int unused_14Cp[6];
-    S_0069B8B2_m10C *local_134j;
-    int local_130j[7];
-    int local_114h;
-    int local_110i;
-    S_0069B8B2_m10C *local_10Cl;
-    int local_108f;
-    int local_104f;
-    int local_100g;
-    int local_FCj;
-    int local_F8g;
-    int local_F4h;
-    int local_F0e;
-    int local_ECh;
-    int local_E8f;
-    int local_E4c[50];
-    int local_1Co[5];
-    int local_8i;
-    int local_4i;
+    int oneExecuteDataSize;
+    int dataVertexStartKept;
+    int ownDataVertexCount;
+    int dataInstructionStartCur;
+    int dataInstructionBytes;
+    int dataScreenVertexStart;
+    int oneSpare[6];
+    TextureOrDeviceCaps *oneLockDescription;
+    int sizeLayout[7];
+    int renderStateCountHere;
+    int ownLightStateCount;
+    TextureOrDeviceCaps *bufferDescription;
+    int layoutTotal;
+    int layoutData;
+    int curLayoutVertexStart;
+    int layoutVertexCount;
+    int layoutInstructionStart;
+    int layoutInstructionBytes;
+    int myLayoutScreenVertexStart;
+    int layoutRenderStatesHeld;
+    int lightStates;
+    int logLineKept[50];
+    int descriptionStore[5];
+    int ownDone;
+    int log_was_on_used;
 
-    local_8i = 0;
-    local_10Cl = (S_0069B8B2_m10C *)(int)local_1Co;
-    local_4i = func_0066668C(arg6);
-    func_006666B0(0, arg6);
-    func_0069BCBD((int)local_130j);
-    func_0069BCBD((int)&local_108f);
-    local_8i = 0;
-    if (arg5 && func_0069BCD0(0, arg1, arg2, arg3, arg4, (S_0069BCD0_1C *)(int)local_130j, arg5)) {
-        memset((char *)local_10Cl, 0, 20);
-        local_10Cl->f00 = 20;
-        local_10Cl->f04 = 1;
-        local_10Cl->f0C = local_130j[0];
-        sprintf((int)local_E4c, (int)"EXECUTE BUFFER COMPILE SIZE %d. \n", local_130j[0]);
-        func_006648F0((char *)(int)local_E4c);
-        sprintf((int)local_E4c, (int)"RENDER STATES %d. \n", local_114h);
-        func_006648F0((char *)(int)local_E4c);
-        sprintf((int)local_E4c, (int)"LIGHT STATES  %d. \n", local_110i);
-        func_006648F0((char *)(int)local_E4c);
-        if (func_006646C9(((Com6_3 *)arg6->f2C4)->m6((int)local_10Cl, (int)arg5->f4C + arg0 * 4, 0), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x53e)) {
-            sprintf((int)local_E4c, (int)"EXECUTE BUFFER OBJECT %p \n", arg5->f4C[arg0]);
-            func_006648F0((char *)(int)local_E4c);
-            local_134j = local_10Cl;
-            if (func_006646C9(((Com4_1 *)arg5->f4C[arg0])->m4((int)local_134j), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x557)) {
-                sprintf((int)local_E4c, (int)"EXECUTE BUFFER POINTER %p  SIZE %d. \n", local_134j->f10, local_134j->f0C);
-                func_006648F0((char *)(int)local_E4c);
-                if (local_134j->f10) {
-                    local_108f = local_130j[0];
-                    local_104f = local_134j->f10;
-                    local_E8f = local_110i;
-                    local_ECh = local_114h;
-                    if (func_0069BCD0(1, arg1, arg2, arg3, arg4, (S_0069BCD0_1C *)(int)&local_108f, arg5)) {
-                        func_006648F0("AFTER DATA COMPILE \n");
-                        if (func_006646C9(((Com5_0 *)arg5->f4C[arg0])->m5(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x575)) {
-                            func_006648F0("AFTER UNLOCK \n");
-                            memset((char *)(int)&local_164l, 0, 48);
-                            local_164l = 48;
-                            local_160n = local_100g;
-                            local_15Ca = local_FCj;
-                            local_158j = local_F8g;
-                            local_154l = local_F4h;
-                            local_150l = local_F0e;
-                            if (func_006646C9(((Com6_1 *)arg5->f4C[arg0])->m6((int)&local_164l), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x58d)) {
-                                func_006648F0("EXECUTE BUFFER CREATED AND SET \n");
-                                local_8i = 1;
+    ownDone = 0;
+    bufferDescription = (TextureOrDeviceCaps *)descriptionStore;
+    log_was_on_used = GetLogEnabled(graphicsArg);
+    SetLogEnabled(0, graphicsArg);
+    ClearExecuteLayout((int)sizeLayout);
+    ClearExecuteLayout((int)&layoutTotal);
+    ownDone = 0;
+    if (polygonSet && CompileExecuteBuffer(0, matrixHandles, renderState, group, polygonFile, (ExecuteLayout *)sizeLayout, polygonSet)) {
+        memset(bufferDescription, 0, 20);
+        bufferDescription->sizeOrSurface = 20;
+        bufferDescription->flagsOrTexture = 1;
+        bufferDescription->widthOrCaps = sizeLayout[0];
+        sprintf((int)logLineKept, (int)"EXECUTE BUFFER COMPILE SIZE %d. \n", sizeLayout[0]);
+        LogText((char *)logLineKept);
+        sprintf((int)logLineKept, (int)"RENDER STATES %d. \n", renderStateCountHere);
+        LogText((char *)logLineKept);
+        sprintf((int)logLineKept, (int)"LIGHT STATES  %d. \n", ownLightStateCount);
+        LogText((char *)logLineKept);
+        if (CheckDirectXResult(((Com6_3 *)graphicsArg->d3dDevice)->m6((int)bufferDescription, (int)polygonSet->executeBuffers + part * 4, 0), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x53e)) {
+            sprintf((int)logLineKept, (int)"EXECUTE BUFFER OBJECT %p \n", polygonSet->executeBuffers[part]);
+            LogText((char *)logLineKept);
+            oneLockDescription = bufferDescription;
+            if (CheckDirectXResult(((Com4_1 *)polygonSet->executeBuffers[part])->m4((int)oneLockDescription), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x557)) {
+                sprintf((int)logLineKept, (int)"EXECUTE BUFFER POINTER %p  SIZE %d. \n", oneLockDescription->redMaskOrSize, oneLockDescription->widthOrCaps);
+                LogText((char *)logLineKept);
+                if (oneLockDescription->redMaskOrSize) {
+                    layoutTotal = sizeLayout[0];
+                    layoutData = oneLockDescription->redMaskOrSize;
+                    lightStates = ownLightStateCount;
+                    layoutRenderStatesHeld = renderStateCountHere;
+                    if (CompileExecuteBuffer(1, matrixHandles, renderState, group, polygonFile, (ExecuteLayout *)&layoutTotal, polygonSet)) {
+                        LogText("AFTER DATA COMPILE \n");
+                        if (CheckDirectXResult(((Com5_0 *)polygonSet->executeBuffers[part])->m5(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x575)) {
+                            LogText("AFTER UNLOCK \n");
+                            memset(&oneExecuteDataSize, 0, 48);
+                            oneExecuteDataSize = 48;
+                            dataVertexStartKept = curLayoutVertexStart;
+                            ownDataVertexCount = layoutVertexCount;
+                            dataInstructionStartCur = layoutInstructionStart;
+                            dataInstructionBytes = layoutInstructionBytes;
+                            dataScreenVertexStart = myLayoutScreenVertexStart;
+                            if (CheckDirectXResult(((Com6_1 *)polygonSet->executeBuffers[part])->m6((int)&oneExecuteDataSize), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x58d)) {
+                                LogText("EXECUTE BUFFER CREATED AND SET \n");
+                                ownDone = 1;
                             }
                         }
                     }
                 } else {
-                    func_006648F0("ERROR: INVALID EXECUTION BUFFER DATA POINTER. \n");
-                    func_006646C9(((Com5_0 *)arg5->f4C[arg0])->m5(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x59e);
+                    LogText("ERROR: INVALID EXECUTION BUFFER DATA POINTER. \n");
+                    CheckDirectXResult(((Com5_0 *)polygonSet->executeBuffers[part])->m5(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x59e);
                 }
             }
         }
     }
-    func_006666B0(local_4i, arg6);
-    return local_8i;
+    SetLogEnabled(log_was_on_used, graphicsArg);
+    return ownDone;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0069BCBD ff7 func_0069BCBD */
+/* WHAT IT DOES: Clears the record that says how an execute buffer is laid out.
+ * HOW: Sets its 36 bytes to 0.
+ * Entry: layout.
+ * Exit: nothing. */
+/* @implements 0x0069BCBD ff7 ClearExecuteLayout */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0069BCBD(int arg0)
+void ClearExecuteLayout(int layout)
 {
-    memset((char *)arg0, 0, 36);
+    memset((void *)layout, 0, 36);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0069BCD0 ff7 func_0069BCD0 */
+/* WHAT IT DOES: Works out the size of an execute buffer, or writes its vertices and
+ *      instructions.
+ * HOW: The buffer holds the vertices, the render and light states, the world, view and
+ *      projection matrices that have a handle, the instruction to process the vertices, one
+ *      filler when the triangles would not start on 8 bytes, the triangles and the end
+ *      instruction. Every step adds its bytes to a count and writes only when there is a place
+ *      to write to. In the writing run the bytes written are compared with the size found
+ *      before; a difference is logged and is a failure.
+ * Entry: writing 0 to measure, 1 to write; matrixHandles, renderState, group and polygonFile
+ *        the contents, each may be 0; layout the layout record, with the size, the address and
+ *        the numbers of states for the writing run; polygonSet the set of the part.
+ * Exit: 1 when it went well, else 0; the layout holds the size, or the places of vertices and
+ *        instructions. */
+/* @implements 0x0069BCD0 ff7 CompileExecuteBuffer */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0069BCD0(int arg0, S_0069BCD0_C *arg1, S_0069C7D9_18 *arg2, S_0069C296_10 *arg3, S_0069C296_14 *arg4, S_0069BCD0_1C *arg5, S_0069C296_18 *arg6)
+int CompileExecuteBuffer(int writing, ExecuteMatrixHandles *matrixHandles, ExecuteRenderState *renderState, ExecuteGroup *group, ExecutePolygonFile *polygonFile, ExecuteLayout *layout, ExecuteTransformSet *polygonSet)
 {
-    int local_FCe;
-    int local_F8o;
-    S_0069BCD0_mF4 *local_F4;
-    int local_F0m;
-    int local_ECa;
-    int local_E8k;
-    int local_E4l;
-    int local_E0j;
-    int local_DC;
-    int local_D8h;
-    int local_D4e;
-    S_0069BCD0_mF4 *local_D0g;
-    int local_CCg;
-    int local_C8d[50];
+    int thisWrittenBytes;
+    int triangleBytes;
+    ProcessVerticesEntry *processEntry;
+    int processKind;
+    int matrixBytesHeld;
+    int matrixCount;
+    int oneStateBytes;
+    int oneVertexCount;
+    int allVertexBytesKept;
+    int vertexSize;
+    int instruction_bytes;
+    ProcessVerticesEntry *writePlaceUsed;
+    int good;
+    int logLineKept[50];
 
-    local_D0g = 0;
-    local_CCg = 0;
-    if (arg3) {
-        local_E0j = arg3->f10;
-    } else if (arg4) {
-        local_E0j = arg4->f0C;
+    writePlaceUsed = 0;
+    good = 0;
+    if (group) {
+        oneVertexCount = group->vertexCount;
+    } else if (polygonFile) {
+        oneVertexCount = polygonFile->vertexCount;
     } else {
-        local_E0j = 0;
+        oneVertexCount = 0;
     }
-    if (!arg0) {
-        arg5->f00 = 0;
-        arg5->f04 = 0;
+    if (!writing) {
+        layout->totalBytes = 0;
+        layout->bufferData = 0;
     } else {
-        local_D0g = arg5->f04;
+        writePlaceUsed = (ProcessVerticesEntry *)layout->bufferData;
     }
-    local_D8h = 0;
-    local_DC = 0;
-    if (arg4) {
-        local_D8h = func_0069C78D(arg4);
-        local_DC = local_E0j * local_D8h;
-        if (arg0 == 1) {
-            local_D0g = func_0069C296((S_0069C296_m34 *)local_D0g, arg2, arg3, arg4, arg6);
+    vertexSize = 0;
+    allVertexBytesKept = 0;
+    if (polygonFile) {
+        vertexSize = GetExecuteVertexSize(polygonFile);
+        allVertexBytesKept = oneVertexCount * vertexSize;
+        if (writing == 1) {
+            writePlaceUsed = WriteExecuteVertices((ExecuteVertex *)writePlaceUsed, renderState, group, polygonFile, polygonSet);
         }
     }
-    func_006648F0("AFTER VERTEX LIST \n");
-    local_D4e = 0;
-    if (arg2) {
-        local_D0g = func_0069C7D9(local_DC, arg0, (int *)(int)&local_E4l, local_D0g, arg2, arg5);
-        local_D4e += local_E4l;
+    LogText("AFTER VERTEX LIST \n");
+    instruction_bytes = 0;
+    if (renderState) {
+        writePlaceUsed = WriteExecuteStates(allVertexBytesKept, writing, &oneStateBytes, writePlaceUsed, renderState, layout);
+        instruction_bytes += oneStateBytes;
     }
-    func_006648F0("AFTER INSTRUCTION LIST \n");
-    if (arg1) {
-        local_ECa = 0;
-        local_E8k = 0;
-        if (arg1->f20) {
-            local_D0g = func_0069C1F6(6, 8, 1, (int *)(int)&local_ECa, (S_0069C1F6_m4 *)local_D0g);
-            local_D0g = func_0069C245(1, arg1->f20, (int *)(int)&local_E8k, (int *)(int)&local_ECa, (S_0069C245_m4 *)local_D0g);
+    LogText("AFTER INSTRUCTION LIST \n");
+    if (matrixHandles) {
+        matrixBytesHeld = 0;
+        matrixCount = 0;
+        if (matrixHandles->worldHandle) {
+            writePlaceUsed = AddExecuteInstruction(6, 8, 1, &matrixBytesHeld, (ExecuteInstruction *)writePlaceUsed);
+            writePlaceUsed = AddExecuteMatrix(1, matrixHandles->worldHandle, &matrixCount, &matrixBytesHeld, (ExecuteMatrixEntry *)writePlaceUsed);
         }
-        if (arg1->f24) {
-            local_D0g = func_0069C1F6(6, 8, 1, (int *)(int)&local_ECa, (S_0069C1F6_m4 *)local_D0g);
-            local_D0g = func_0069C245(2, arg1->f24, (int *)(int)&local_E8k, (int *)(int)&local_ECa, (S_0069C245_m4 *)local_D0g);
+        if (matrixHandles->viewHandle) {
+            writePlaceUsed = AddExecuteInstruction(6, 8, 1, &matrixBytesHeld, (ExecuteInstruction *)writePlaceUsed);
+            writePlaceUsed = AddExecuteMatrix(2, matrixHandles->viewHandle, &matrixCount, &matrixBytesHeld, (ExecuteMatrixEntry *)writePlaceUsed);
         }
-        if (arg1->f28) {
-            local_D0g = func_0069C1F6(6, 8, 1, (int *)(int)&local_ECa, (S_0069C1F6_m4 *)local_D0g);
-            local_D0g = func_0069C245(3, arg1->f28, (int *)(int)&local_E8k, (int *)(int)&local_ECa, (S_0069C245_m4 *)local_D0g);
+        if (matrixHandles->projectionHandle) {
+            writePlaceUsed = AddExecuteInstruction(6, 8, 1, &matrixBytesHeld, (ExecuteInstruction *)writePlaceUsed);
+            writePlaceUsed = AddExecuteMatrix(3, matrixHandles->projectionHandle, &matrixCount, &matrixBytesHeld, (ExecuteMatrixEntry *)writePlaceUsed);
         }
-        local_D4e += local_ECa;
+        instruction_bytes += matrixBytesHeld;
     }
-    func_006648F0("AFTER TRANSFORM \n");
-    if (arg4) {
-        func_006648F0("STARTING PROCESS VERTICES \n");
-        switch (arg4->f08) {
+    LogText("AFTER TRANSFORM \n");
+    if (polygonFile) {
+        LogText("STARTING PROCESS VERTICES \n");
+        switch (polygonFile->vertexKind) {
         case 0:
-            local_F0m = 0;
+            processKind = 0;
             break;
         case 1:
-            local_F0m = 1;
+            processKind = 1;
             break;
         case 2:
-            local_F0m = 2;
+            processKind = 2;
             break;
         default:
-            local_F0m = 0;
+            processKind = 0;
         }
-        local_D0g = func_0069C1F6(9, 16, 1, (int *)(int)&local_D4e, (S_0069C1F6_m4 *)local_D0g);
-        if (local_D0g) {
-            local_F4 = local_D0g;
-            memset((char *)local_F4, 0, 16);
-            local_F4->f00 = local_F0m;
-            local_F4->f04 = 0;
-            local_F4->f06 = 0;
-            local_F4->f08 = local_E0j;
-            local_F4->f0C = 0;
-            local_F4++;
-            local_D0g = local_F4;
+        writePlaceUsed = AddExecuteInstruction(9, 16, 1, &instruction_bytes, (ExecuteInstruction *)writePlaceUsed);
+        if (writePlaceUsed) {
+            processEntry = writePlaceUsed;
+            memset(processEntry, 0, 16);
+            processEntry->processKind = processKind;
+            processEntry->sourceStart = 0;
+            processEntry->targetStart = 0;
+            processEntry->vertexCount = oneVertexCount;
+            processEntry->reservedValue = 0;
+            processEntry++;
+            writePlaceUsed = processEntry;
         }
-        local_D4e += 16;
+        instruction_bytes += 16;
     }
-    func_006648F0("AFTER PROCESS VERTICES \n");
-    local_D0g = func_0069C75B(8, (int *)(int)&local_D4e, local_D0g);
-    local_D0g = func_0069D275(arg0, (int *)(int)&local_F8o, local_D0g, arg3, arg4);
-    local_D4e += local_F8o;
-    func_006648F0("AFTER TRIANGLE LIST \n");
-    local_D0g = func_0069C1F6(11, 0, 0, (int *)(int)&local_D4e, (S_0069C1F6_m4 *)local_D0g);
-    func_006648F0("AFTER D3DOP_EXIT \n");
-    if (arg0 == 1) {
-        local_FCe = (int)local_D0g - (int)arg5->f04;
-        if (local_FCe == arg5->f00) {
-            arg5->f08 = 0;
-            arg5->f0C = 0;
-            if (arg4) {
-                arg5->f0C = local_E0j;
+    LogText("AFTER PROCESS VERTICES \n");
+    writePlaceUsed = AlignExecuteInstructions(8, &instruction_bytes, writePlaceUsed);
+    writePlaceUsed = WriteExecuteTriangles(writing, &triangleBytes, writePlaceUsed, group, polygonFile);
+    instruction_bytes += triangleBytes;
+    LogText("AFTER TRIANGLE LIST \n");
+    writePlaceUsed = AddExecuteInstruction(11, 0, 0, &instruction_bytes, (ExecuteInstruction *)writePlaceUsed);
+    LogText("AFTER D3DOP_EXIT \n");
+    if (writing == 1) {
+        thisWrittenBytes = (int)writePlaceUsed - layout->bufferData;
+        if (thisWrittenBytes == layout->totalBytes) {
+            layout->vertexStart = 0;
+            layout->vertexCount = 0;
+            if (polygonFile) {
+                layout->vertexCount = oneVertexCount;
             }
-            arg5->f10 = local_DC;
-            arg5->f14 = local_D4e;
-            arg5->f18 = 0;
-            local_CCg = 1;
+            layout->instructionStart = allVertexBytesKept;
+            layout->instructionBytes = instruction_bytes;
+            layout->screenVertexStart = 0;
+            good = 1;
         } else {
-            sprintf((int)local_C8d, (int)"ERROR: EXECUTION BUFFER COMPILE SIZE %d != COMPILE DATA SIZE %d \n", arg5->f00, local_FCe);
-            func_006648F0((char *)(int)local_C8d);
+            sprintf((int)logLineKept, (int)"ERROR: EXECUTION BUFFER COMPILE SIZE %d != COMPILE DATA SIZE %d \n", layout->totalBytes, thisWrittenBytes);
+            LogText((char *)logLineKept);
         }
     } else {
-        arg5->f00 = local_DC + local_D4e;
-        local_CCg = 1;
+        layout->totalBytes = allVertexBytesKept + instruction_bytes;
+        good = 1;
     }
-    return local_CCg;
+    return good;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0069C1F6 ff7 func_0069C1F6 */
-S_0069BCD0_mF4 *func_0069C1F6(u8 arg0, u8 arg1, int arg2, int *arg3, S_0069C1F6_m4 *arg4)
+/* WHAT IT DOES: Adds the head of an instruction to an execute buffer.
+ * HOW: Counts 4 bytes and, when there is a place to write to, stores the kind, the size and the
+ *      number of the entries that follow.
+ * Entry: opcode the kind of instruction; entryBytes the size of one entry; entryCount their
+ *        number; byteCount the count to add to; writePlace where to write, or 0.
+ * Exit: the place behind the head, or 0. */
+/* @implements 0x0069C1F6 ff7 AddExecuteInstruction */
+ProcessVerticesEntry *AddExecuteInstruction(u8 opcode, u8 entryBytes, int entryCount, int *byteCount, ExecuteInstruction *writePlace)
 {
-    S_0069C1F6_m4 *local_4i;
+    ExecuteInstruction *instruction;
 
-    *arg3 += 4;
-    if (arg4) {
-        local_4i = arg4;
-        local_4i->f00 = arg0;
-        local_4i->f01 = arg1;
-        local_4i->f02 = arg2;
-        local_4i++;
-        arg4 = local_4i;
+    *byteCount += 4;
+    if (writePlace) {
+        instruction = writePlace;
+        instruction->opcode = opcode;
+        instruction->entryBytes = entryBytes;
+        instruction->entryCount = entryCount;
+        instruction++;
+        writePlace = instruction;
     }
-    return (S_0069BCD0_mF4 *)arg4;
+    return (ProcessVerticesEntry *)writePlace;
 }
 
-/* @draft 0x0069C245 ff7 func_0069C245 */
-S_0069BCD0_mF4 *func_0069C245(int arg0, int arg1, int *arg2, int *arg3, S_0069C245_m4 *arg4)
+/* WHAT IT DOES: Adds the entry that sets the world, view or projection matrix to an execute
+ *      buffer.
+ * HOW: Counts 8 bytes and one entry and, when there is a place to write to, stores the kind and
+ *      the handle.
+ * Entry: matrixKind 1 world, 2 view, 3 projection; matrixHandle; entryCount and byteCount the
+ *        counts to add to; writePlace where to write, or 0.
+ * Exit: the place behind the entry, or 0. */
+/* @implements 0x0069C245 ff7 AddExecuteMatrix */
+ProcessVerticesEntry *AddExecuteMatrix(int matrixKind, int matrixHandle, int *entryCount, int *byteCount, ExecuteMatrixEntry *writePlace)
 {
-    S_0069C245_m4 *local_4i;
+    ExecuteMatrixEntry *matrixEntry;
 
-    *arg3 += 8;
-    (*arg2)++;
-    if (arg4) {
-        local_4i = arg4;
-        local_4i->f00 = arg0;
-        local_4i->f04 = arg1;
-        local_4i++;
-        arg4 = local_4i;
+    *byteCount += 8;
+    (*entryCount)++;
+    if (writePlace) {
+        matrixEntry = writePlace;
+        matrixEntry->matrixKind = matrixKind;
+        matrixEntry->matrixHandle = matrixHandle;
+        matrixEntry++;
+        writePlace = matrixEntry;
     }
-    return (S_0069BCD0_mF4 *)arg4;
+    return (ProcessVerticesEntry *)writePlace;
 }
 
-/* @draft 0x0069C296 ff7 func_0069C296 */
-S_0069BCD0_mF4 *func_0069C296(S_0069C296_m34 *arg0, S_0069C7D9_18 *arg1, S_0069C296_10 *arg2, S_0069C296_14 *arg3, S_0069C296_18 *arg4)
+/* WHAT IT DOES: Writes the vertices of a part into an execute buffer.
+ * HOW: The kind of vertex of the polygon file decides what stands beside the place and the
+ *      texture place. Kind 0, which the device lights, has the normal, or 1, 0, 0 when the file
+ *      has none. Kind 1, lit already, has the colour with the alpha of the render state and
+ *      black as added colour. Kind 2, on the screen, is the same with 1 for the division by the
+ *      distance. A part without texture places gets 0 for them. When the file asks for it,
+ *      vertices of kind 1 are also copied to memory of their own and the set gets the sizes and
+ *      addresses with which the device could transform them.
+ * Entry: vertices where to write; renderState the render state; group the group of the part or
+ *        0 for the whole file; polygonFile the data; polygonSet the set.
+ * Exit: the place behind the vertices. */
+/* @implements 0x0069C296 ff7 WriteExecuteVertices */
+ProcessVerticesEntry *WriteExecuteVertices(ExecuteVertex *vertices, ExecuteRenderState *renderState, ExecuteGroup *group, ExecutePolygonFile *polygonFile, ExecuteTransformSet *polygonSet)
 {
-    S_0069C296_m34 *local_34k;
-    float local_30;
-    S_00428FFC_mC *local_2Cl;
-    S_0069C296_m34 *local_28f;
-    S_00428FFC_mC *local_24d;
-    S_00428FFC_mC *local_20e;
-    S_0069C296_m34 *local_1Ce;
-    int local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    ExecuteVertex *screenVertex;
+    float theDistance;
+    void *thisVertexCopies;
+    ExecuteVertex *coloured_vertex_used;
+    void *myTransformed;
+    void *screenPlaces;
+    ExecuteVertex *vertex;
+    int hasTexture;
+    int thePoint;
+    int vertexCount;
+    int myFirstVertex;
+    int texCoord;
+    int firstTexCoordNow;
 
-    local_18c = 0;
-    if (arg2) {
-        local_10n = arg2->f10;
-        local_Cj = arg2->f0C;
-        local_4i = arg2->f2C;
-        local_8h = local_4i;
-        local_18c = arg2->f30;
+    hasTexture = 0;
+    if (group) {
+        vertexCount = group->vertexCount;
+        myFirstVertex = group->firstVertex;
+        firstTexCoordNow = group->firstTexCoord;
+        texCoord = firstTexCoordNow;
+        hasTexture = group->hasTexture;
     } else {
-        local_10n = arg3->f0C;
-        local_Cj = 0;
-        local_4i = 0;
-        local_8h = local_4i;
-        local_18c = arg3->f18 > 0;
+        vertexCount = polygonFile->vertexCount;
+        myFirstVertex = 0;
+        firstTexCoordNow = 0;
+        texCoord = firstTexCoordNow;
+        hasTexture = polygonFile->texCoordCount > 0;
     }
-    switch (arg3->f08) {
+    switch (polygonFile->vertexKind) {
     case 0:
-        local_1Ce = arg0;
-        for (local_14a = local_Cj; local_14a < local_Cj + local_10n; local_14a++) {
-            local_1Ce->f00 = arg3->f40[local_14a].f00;
-            local_1Ce->f04 = arg3->f40[local_14a].f04;
-            local_1Ce->f08 = arg3->f40[local_14a].f08;
-            if (arg3->f10 > 0) {
-                *(int *)((char *)local_1Ce + 12) = arg3->f44[local_14a].f00;
-                local_1Ce->f10 = arg3->f44[local_14a].f04;
-                local_1Ce->f14 = arg3->f44[local_14a].f08;
+        vertex = vertices;
+        for (thePoint = myFirstVertex; thePoint < myFirstVertex + vertexCount; thePoint++) {
+            vertex->x = ((ExecuteFilePoint *)polygonFile->vertices)[thePoint].x;
+            vertex->y = ((ExecuteFilePoint *)polygonFile->vertices)[thePoint].y;
+            vertex->z = ((ExecuteFilePoint *)polygonFile->vertices)[thePoint].z;
+            if (polygonFile->normalCount > 0) {
+                *(int *)((char *)vertex + 12) = ((ExecuteFileNormal *)polygonFile->normals)[thePoint].x;
+                vertex->colour = ((ExecuteFileNormal *)polygonFile->normals)[thePoint].y;
+                vertex->specular = ((ExecuteFileNormal *)polygonFile->normals)[thePoint].z;
             } else {
-                local_1Ce->f0C = 1.0f;
-                local_1Ce->f10 = 0;
-                local_1Ce->f14 = 0;
+                vertex->rhw = 1.0f;
+                vertex->colour = 0;
+                vertex->specular = 0;
             }
-            if (local_18c && local_8h < arg3->f18) {
-                local_1Ce->f18 = arg3->f4C[local_8h].f00;
-                local_1Ce->f1C = arg3->f4C[local_8h].f04;
+            if (hasTexture && texCoord < polygonFile->texCoordCount) {
+                vertex->u = ((ExecuteFileTexCoord *)polygonFile->texCoords)[texCoord].u;
+                vertex->v = ((ExecuteFileTexCoord *)polygonFile->texCoords)[texCoord].v;
             } else {
-                local_1Ce->f18 = 0;
-                local_1Ce->f1C = 0;
+                vertex->u = 0;
+                vertex->v = 0;
             }
-            local_1Ce++;
-            local_8h++;
+            vertex++;
+            texCoord++;
         }
-        arg0 = local_1Ce;
+        vertices = vertex;
         break;
     case 1:
-        if (arg3->f78) {
-            local_2Cl = func_0065FA29(1, local_10n * 32, D_00907F20, 284);
-            local_24d = func_0065FA29(1, local_10n * 32, "C:\\lib\\src\\graphics\\dx_rend.cpp", 285);
-            local_20e = func_0065FA29(1, local_10n * 16, "C:\\lib\\src\\graphics\\dx_rend.cpp", 286);
-            arg4->f60 = 52;
-            arg4->f64 = local_2Cl;
-            arg4->f68 = 32;
-            arg4->f6C = local_24d;
-            arg4->f70 = 32;
-            arg4->f74 = local_20e;
-            arg4->f78 = 63;
+        if (polygonFile->wantsTransformData) {
+            thisVertexCopies = AllocateClearedMemory(1, vertexCount * 32, executeSourceName, 284);
+            myTransformed = AllocateClearedMemory(1, vertexCount * 32, "C:\\lib\\src\\graphics\\dx_rend.cpp", 285);
+            screenPlaces = AllocateClearedMemory(1, vertexCount * 16, "C:\\lib\\src\\graphics\\dx_rend.cpp", 286);
+            polygonSet->transformSize = 52;
+            polygonSet->inputVertices = thisVertexCopies;
+            polygonSet->inputVertexBytes = 32;
+            polygonSet->outputVertices = myTransformed;
+            polygonSet->outputVertexBytes = 32;
+            polygonSet->clippedPlaces = screenPlaces;
+            polygonSet->clipPlanes = 63;
         }
-        local_28f = arg0;
-        for (local_14a = local_Cj; local_14a < local_Cj + local_10n; local_14a++) {
-            local_28f->f00 = arg3->f40[local_14a].f00;
-            local_28f->f04 = arg3->f40[local_14a].f04;
-            local_28f->f08 = arg3->f40[local_14a].f08;
-            local_28f->f0C = 0.0f;
-            local_28f->f10 = arg3->f50[local_14a];
-            func_0069B5E0((int *)((int)local_28f + 16), arg1);
-            local_28f->f14 = -0x1000000;
-            if (local_18c > 0 && local_8h < arg3->f18) {
-                local_28f->f18 = arg3->f4C[local_8h].f00;
-                local_28f->f1C = arg3->f4C[local_8h].f04;
+        coloured_vertex_used = vertices;
+        for (thePoint = myFirstVertex; thePoint < myFirstVertex + vertexCount; thePoint++) {
+            coloured_vertex_used->x = ((ExecuteFilePoint *)polygonFile->vertices)[thePoint].x;
+            coloured_vertex_used->y = ((ExecuteFilePoint *)polygonFile->vertices)[thePoint].y;
+            coloured_vertex_used->z = ((ExecuteFilePoint *)polygonFile->vertices)[thePoint].z;
+            coloured_vertex_used->rhw = 0.0f;
+            coloured_vertex_used->colour = polygonFile->vertexColours[thePoint];
+            SetExecuteVertexAlpha((int *)((int)coloured_vertex_used + 16), renderState);
+            coloured_vertex_used->specular = -0x1000000;
+            if (hasTexture > 0 && texCoord < polygonFile->texCoordCount) {
+                coloured_vertex_used->u = ((ExecuteFileTexCoord *)polygonFile->texCoords)[texCoord].u;
+                coloured_vertex_used->v = ((ExecuteFileTexCoord *)polygonFile->texCoords)[texCoord].v;
             } else {
-                local_28f->f18 = 0;
-                local_28f->f1C = 0;
+                coloured_vertex_used->u = 0;
+                coloured_vertex_used->v = 0;
             }
-            if (arg3->f78) {
-                *(Block32 *)((char *)local_2Cl + local_14a * 32) = *(Block32 *)local_28f;
+            if (polygonFile->wantsTransformData) {
+                *(Block32 *)((char *)thisVertexCopies + thePoint * 32) = *(Block32 *)coloured_vertex_used;
             }
-            local_28f++;
-            local_8h++;
+            coloured_vertex_used++;
+            texCoord++;
         }
-        arg0 = local_28f;
+        vertices = coloured_vertex_used;
         break;
     case 2:
-        local_34k = arg0;
-        for (local_14a = local_Cj; local_14a < local_Cj + local_10n; local_14a++) {
-            local_34k->f00 = arg3->f40[local_14a].f00;
-            local_34k->f04 = arg3->f40[local_14a].f04;
-            local_34k->f08 = arg3->f40[local_14a].f08;
-            local_30 = 1.0f;
-            local_34k->f0C = 1.0f / local_30;
-            local_34k->f10 = arg3->f50[local_14a];
-            func_0069B5E0((int *)((int)local_34k + 16), arg1);
-            local_34k->f14 = -0x1000000;
-            if (local_18c > 0 && local_8h < arg3->f18) {
-                local_34k->f18 = arg3->f4C[local_8h].f00;
-                local_34k->f1C = arg3->f4C[local_8h].f04;
+        screenVertex = vertices;
+        for (thePoint = myFirstVertex; thePoint < myFirstVertex + vertexCount; thePoint++) {
+            screenVertex->x = ((ExecuteFilePoint *)polygonFile->vertices)[thePoint].x;
+            screenVertex->y = ((ExecuteFilePoint *)polygonFile->vertices)[thePoint].y;
+            screenVertex->z = ((ExecuteFilePoint *)polygonFile->vertices)[thePoint].z;
+            theDistance = 1.0f;
+            screenVertex->rhw = 1.0f / theDistance;
+            screenVertex->colour = polygonFile->vertexColours[thePoint];
+            SetExecuteVertexAlpha((int *)((int)screenVertex + 16), renderState);
+            screenVertex->specular = -0x1000000;
+            if (hasTexture > 0 && texCoord < polygonFile->texCoordCount) {
+                screenVertex->u = ((ExecuteFileTexCoord *)polygonFile->texCoords)[texCoord].u;
+                screenVertex->v = ((ExecuteFileTexCoord *)polygonFile->texCoords)[texCoord].v;
             } else {
-                local_34k->f18 = 0;
-                local_34k->f1C = 0;
+                screenVertex->u = 0;
+                screenVertex->v = 0;
             }
-            local_34k++;
-            local_8h++;
+            screenVertex++;
+            texCoord++;
         }
-        arg0 = local_34k;
+        vertices = screenVertex;
     }
-    return (S_0069BCD0_mF4 *)arg0;
+    return (ProcessVerticesEntry *)vertices;
 }
 
-/* @draft 0x0069C75B ff7 func_0069C75B */
-S_0069BCD0_mF4 *func_0069C75B(int arg0, int *arg1, S_0069BCD0_mF4 *arg2)
+/* WHAT IT DOES: Makes the next instruction of an execute buffer end on a boundary.
+ * HOW: When the bytes counted so far are not a multiple of the boundary, an instruction for no
+ *      triangles, 4 bytes long, is added.
+ * Entry: boundary a power of 2; byteCount the bytes so far; writePlace where to write, or 0.
+ * Exit: the place to go on writing at. */
+/* @implements 0x0069C75B ff7 AlignExecuteInstructions */
+ProcessVerticesEntry *AlignExecuteInstructions(int boundary, int *byteCount, ProcessVerticesEntry *writePlace)
 {
-    if (*arg1 & arg0 - 1) {
-        arg2 = func_0069C1F6(3, 8, 0, arg1, (S_0069C1F6_m4 *)arg2);
+    if (*byteCount & boundary - 1) {
+        writePlace = AddExecuteInstruction(3, 8, 0, byteCount, (ExecuteInstruction *)writePlace);
     }
-    return arg2;
+    return writePlace;
 }
 
-/* @draft 0x0069C78D ff7 func_0069C78D */
-int func_0069C78D(S_0069C296_14 *arg0)
+/* WHAT IT DOES: Gives the size of a vertex of the kind a polygon file uses.
+ * HOW: The three kinds are told apart, but every one takes 32 bytes.
+ * Entry: polygon file.
+ * Exit: 32. */
+/* @implements 0x0069C78D ff7 GetExecuteVertexSize */
+int GetExecuteVertexSize(ExecutePolygonFile *polygonFile)
 {
-    int local_4i;
+    int vertexSize;
 
-    switch (arg0->f08) {
+    switch (polygonFile->vertexKind) {
     case 0:
-        local_4i = 32;
+        vertexSize = 32;
         break;
     case 1:
-        local_4i = 32;
+        vertexSize = 32;
         break;
     case 2:
-        local_4i = 32;
+        vertexSize = 32;
         break;
     default:
-        local_4i = 32;
+        vertexSize = 32;
     }
-    return local_4i;
+    return vertexSize;
 }
 
-/* @draft 0x0069C7D9 ff7 func_0069C7D9 */
-S_0069BCD0_mF4 *func_0069C7D9(int arg0, int arg1, int *arg2, S_0069BCD0_mF4 *arg3, S_0069C7D9_18 *arg4, S_0069BCD0_1C *arg5)
+/* WHAT IT DOES: Adds the settings of a render state to an execute buffer.
+ * HOW: For every bit of the changed settings an entry is added with the value that the flag of
+ *      the same number asks for: fill mode, dithering, texture filter, perspective, culling,
+ *      depth test (less or equal) and depth writing, blending with its two factors, texture
+ *      blending (always modulate), alpha test (greater, or always when off), edge smoothing,
+ *      fog, specular light and shade mode. The light states, material and ambient light, follow
+ *      under an instruction of their own. The texture itself is not among them. The instruction
+ *      head names the number of entries that the measuring run has counted; the writing run
+ *      logs a line when it comes to another number.
+ * Entry: vertexBytes the size of the vertices, used only in the log lines; writing 0 to
+ *        measure, 1 to write; stateBytes where the size goes; writePlace where to write;
+ *        renderState the render state; layout the layout record with the counts.
+ * Exit: the place behind the entries; stateBytes and the counts in the layout are set. */
+/* @implements 0x0069C7D9 ff7 WriteExecuteStates */
+ProcessVerticesEntry *WriteExecuteStates(int vertexBytes, int writing, int *stateBytes, ProcessVerticesEntry *writePlace, ExecuteRenderState *renderState, ExecuteLayout *layout)
 {
-    int local_F4b;
-    int local_F0o;
-    S_0040AA70_m8 *local_ECc;
-    int local_E8n;
-    int local_E4k;
-    int local_E0l;
-    int local_DCm;
-    int local_D8g;
-    int local_D4[50];
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int ambient;
+    int ownAlphaReference;
+    GraphicsState *graphics;
+    int oldLightCountKept;
+    int setting;
+    int renderCount;
+    int expectedStates;
+    int theSwitchedOn;
+    int logLine[50];
+    int byteCountWord;
+    int changedMask;
+    int lightStates;
 
-    local_Cj = 0;
-    local_8h = arg4->f0C;
-    local_4i = 0;
-    local_E0l = 0;
-    if (!arg1) {
-        arg3 = 0;
-        local_E8n = 0;
-        local_DCm = 0;
+    byteCountWord = 0;
+    changedMask = renderState->changedMask;
+    lightStates = 0;
+    renderCount = 0;
+    if (!writing) {
+        writePlace = 0;
+        oldLightCountKept = 0;
+        expectedStates = 0;
     } else {
-        local_E8n = arg5->f20;
-        local_DCm = arg5->f1C;
+        oldLightCountKept = layout->lightStateCount;
+        expectedStates = layout->renderStateCount;
     }
-    if (arg4->f04) {
-        arg3 = func_0069C1F6(8, 8, local_DCm, (int *)(int)&local_Cj, (S_0069C1F6_m4 *)arg3);
-        func_006648F0("AFTER D3DOP_STATERENDER \n");
-        if (arg1 == 1) {
-            sprintf((int)local_D4, (int)"SIZE %u \n", (int)arg3 - (int)arg5->f04);
+    if (renderState->sendsStates) {
+        writePlace = AddExecuteInstruction(8, 8, expectedStates, &byteCountWord, (ExecuteInstruction *)writePlace);
+        LogText("AFTER D3DOP_STATERENDER \n");
+        if (writing == 1) {
+            sprintf((int)logLine, (int)"SIZE %u \n", (int)writePlace - layout->bufferData);
         } else {
-            sprintf((int)local_D4, (int)"SIZE %u \n", local_Cj + arg0);
+            sprintf((int)logLine, (int)"SIZE %u \n", byteCountWord + vertexBytes);
         }
-        func_006648F0((char *)(int)local_D4);
-        if (local_8h & 1) {
-            if (arg4->f08 & 1) {
-                local_E4k = 2;
+        LogText((char *)logLine);
+        if (changedMask & 1) {
+            if (renderState->flags & 1) {
+                setting = 2;
             } else {
-                local_E4k = 3;
+                setting = 3;
             }
-            arg3 = func_0069D1D3(8, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(8, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
         }
-        if (local_8h & 0x200) {
-            if (arg4->f08 & 0x200) {
-                local_D8g = 1;
+        if (changedMask & 0x200) {
+            if (renderState->flags & 0x200) {
+                theSwitchedOn = 1;
             } else {
-                local_D8g = 0;
+                theSwitchedOn = 0;
             }
-            arg3 = func_0069D1D3(26, local_D8g, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(26, theSwitchedOn, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
         }
-        if (local_8h & 4) {
-            if (arg4->f08 & 4) {
-                local_ECc = func_00675C8B();
-                if (local_ECc) {
-                    if (local_ECc->f988) {
-                        local_E4k = 1;
+        if (changedMask & 4) {
+            if (renderState->flags & 4) {
+                graphics = GetGraphicsState();
+                if (graphics) {
+                    if (graphics->useSoftware3d) {
+                        setting = 1;
                     } else {
-                        local_E4k = 2;
+                        setting = 2;
                     }
                 } else {
-                    local_E4k = 1;
+                    setting = 1;
                 }
             } else {
-                local_E4k = 1;
+                setting = 1;
             }
-            arg3 = func_0069D1D3(17, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-            arg3 = func_0069D1D3(18, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(17, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+            writePlace = AddExecuteRenderState(18, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
         }
-        if (local_8h & 8) {
-            if (arg4->f08 & 8) {
-                local_D8g = 1;
+        if (changedMask & 8) {
+            if (renderState->flags & 8) {
+                theSwitchedOn = 1;
             } else {
-                local_D8g = 0;
+                theSwitchedOn = 0;
             }
-            arg3 = func_0069D1D3(4, local_D8g, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(4, theSwitchedOn, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
         }
-        if (local_8h & 0x4000) {
-            if (arg4->f08 & 0x4000) {
-                local_E4k = 1;
-                arg3 = func_0069D1D3(22, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-            } else if (local_8h & 0x2000) {
-                if (arg4->f08 & 0x2000) {
-                    local_E4k = 2;
+        if (changedMask & 0x4000) {
+            if (renderState->flags & 0x4000) {
+                setting = 1;
+                writePlace = AddExecuteRenderState(22, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+            } else if (changedMask & 0x2000) {
+                if (renderState->flags & 0x2000) {
+                    setting = 2;
                 } else {
-                    local_E4k = 3;
+                    setting = 3;
                 }
-                arg3 = func_0069D1D3(22, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+                writePlace = AddExecuteRenderState(22, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
             }
-        } else if (local_8h & 0x2000) {
-            if (arg4->f08 & 0x2000) {
-                local_E4k = 2;
+        } else if (changedMask & 0x2000) {
+            if (renderState->flags & 0x2000) {
+                setting = 2;
             } else {
-                local_E4k = 3;
+                setting = 3;
             }
-            arg3 = func_0069D1D3(22, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(22, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
         }
-        if (local_8h & 0x8000) {
-            if (arg4->f08 & 0x8000) {
-                local_D8g = 1;
+        if (changedMask & 0x8000) {
+            if (renderState->flags & 0x8000) {
+                theSwitchedOn = 1;
             } else {
-                local_D8g = 0;
+                theSwitchedOn = 0;
             }
-            arg3 = func_0069D1D3(7, local_D8g, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-            arg3 = func_0069D1D3(23, 4, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(7, theSwitchedOn, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+            writePlace = AddExecuteRenderState(23, 4, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
         }
-        func_006648F0("AFTER D3DRENDERSTATE_ZENABLE \n");
-        if (arg1 == 1) {
-            sprintf((int)local_D4, (int)"SIZE %u \n", (int)arg3 - (int)arg5->f04);
+        LogText("AFTER D3DRENDERSTATE_ZENABLE \n");
+        if (writing == 1) {
+            sprintf((int)logLine, (int)"SIZE %u \n", (int)writePlace - layout->bufferData);
         } else {
-            sprintf((int)local_D4, (int)"SIZE %u \n", local_Cj + arg0);
+            sprintf((int)logLine, (int)"SIZE %u \n", byteCountWord + vertexBytes);
         }
-        func_006648F0((char *)(int)local_D4);
-        if (local_8h & 0x10000) {
-            if (arg4->f08 & 0x10000) {
-                local_D8g = 1;
+        LogText((char *)logLine);
+        if (changedMask & 0x10000) {
+            if (renderState->flags & 0x10000) {
+                theSwitchedOn = 1;
             } else {
-                local_D8g = 0;
+                theSwitchedOn = 0;
             }
-            arg3 = func_0069D1D3(14, local_D8g, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(14, theSwitchedOn, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
         }
-        if (local_8h & 0x400) {
-            if (arg4->f08 & 0x400) {
-                local_D8g = 1;
+        if (changedMask & 0x400) {
+            if (renderState->flags & 0x400) {
+                theSwitchedOn = 1;
             } else {
-                local_D8g = 0;
+                theSwitchedOn = 0;
             }
-            arg3 = func_0069D1D3(27, local_D8g, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-            if (local_D8g) {
-                local_E4k = arg4->f34;
-                arg3 = func_0069D1D3(19, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-                local_E4k = arg4->f38;
-                arg3 = func_0069D1D3(20, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(27, theSwitchedOn, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+            if (theSwitchedOn) {
+                setting = renderState->sourceBlend;
+                writePlace = AddExecuteRenderState(19, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+                setting = renderState->targetBlend;
+                writePlace = AddExecuteRenderState(20, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
             } else {
-                local_E4k = 2;
-                arg3 = func_0069D1D3(19, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-                local_E4k = 1;
-                arg3 = func_0069D1D3(20, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-            }
-        }
-        func_006648F0("AFTER D3DRENDERSTATE_BLENDENABLE \n");
-        if (local_8h & 0x10) {
-            if (arg4->f08 & 0x10) {
-                local_E4k = 2;
-            } else {
-                local_E4k = 2;
-            }
-            arg3 = func_0069D1D3(21, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-        }
-        if (local_8h & 0x800) {
-            if (arg4->f08 & 0x800) {
-                local_D8g = 1;
-            } else {
-                local_D8g = 0;
-            }
-            arg3 = func_0069D1D3(15, local_D8g, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-            if (local_D8g) {
-                local_E4k = 5;
-                local_F0o = arg4->f40;
-                arg3 = func_0069D1D3(25, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-                arg3 = func_0069D1D3(24, local_F0o, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-            } else {
-                local_E4k = 8;
-                arg3 = func_0069D1D3(25, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
-                arg3 = func_0069D1D3(24, arg4->f40, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+                setting = 2;
+                writePlace = AddExecuteRenderState(19, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+                setting = 1;
+                writePlace = AddExecuteRenderState(20, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
             }
         }
-        if (local_8h & 0x1000) {
-            if (arg4->f08 & 0x1000) {
-                local_D8g = 1;
+        LogText("AFTER D3DRENDERSTATE_BLENDENABLE \n");
+        if (changedMask & 0x10) {
+            if (renderState->flags & 0x10) {
+                setting = 2;
             } else {
-                local_D8g = 0;
+                setting = 2;
             }
-            arg3 = func_0069D1D3(2, local_D8g, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(21, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
         }
-        if (local_8h & 0x100000) {
-            if (arg4->f08 & 0x100000) {
-                local_D8g = 1;
+        if (changedMask & 0x800) {
+            if (renderState->flags & 0x800) {
+                theSwitchedOn = 1;
             } else {
-                local_D8g = 0;
+                theSwitchedOn = 0;
             }
-            arg3 = func_0069D1D3(28, local_D8g, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(15, theSwitchedOn, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+            if (theSwitchedOn) {
+                setting = 5;
+                ownAlphaReference = renderState->alphaReference;
+                writePlace = AddExecuteRenderState(25, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+                writePlace = AddExecuteRenderState(24, ownAlphaReference, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+            } else {
+                setting = 8;
+                writePlace = AddExecuteRenderState(25, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+                writePlace = AddExecuteRenderState(24, renderState->alphaReference, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+            }
         }
-        if (local_8h & 0x40000) {
-            if (arg4->f08 & 0x40000) {
-                local_D8g = 1;
+        if (changedMask & 0x1000) {
+            if (renderState->flags & 0x1000) {
+                theSwitchedOn = 1;
             } else {
-                local_D8g = 0;
+                theSwitchedOn = 0;
             }
-            arg3 = func_0069D1D3(29, local_D8g, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(2, theSwitchedOn, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
         }
-        func_006648F0("AFTER D3DRENDERSTATE_SPECULARENABLE \n");
-        if (local_8h & 0x20000) {
-            if (arg4->f08 & 0x20000) {
-                local_E4k = arg4->f24;
+        if (changedMask & 0x100000) {
+            if (renderState->flags & 0x100000) {
+                theSwitchedOn = 1;
             } else {
-                local_E4k = 1;
+                theSwitchedOn = 0;
             }
-            arg3 = func_0069D1D3(9, local_E4k, (int *)(int)&local_E0l, (int *)(int)&local_Cj, (S_0069D1D3_m4 *)arg3);
+            writePlace = AddExecuteRenderState(28, theSwitchedOn, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
         }
-        func_006648F0("AFTER D3DRENDERSTATE_SHADEMODE \n");
-        if (local_8h & 0x80000) {
-            local_F4b = arg4->f28;
-            arg3 = func_0069C1F6(7, 8, local_E8n, (int *)(int)&local_Cj, (S_0069C1F6_m4 *)arg3);
-            func_006648F0("AFTER D3DOP_STATELIGHT \n");
-            if (arg4->f30 && arg4->f08 & 0x80000) {
-                arg3 = func_0069D224(1, *arg4->f30, (int *)(int)&local_4i, (int *)(int)&local_Cj, (S_0069D224_m4 *)arg3);
-                arg3 = func_0069D224(2, local_F4b, (int *)(int)&local_4i, (int *)(int)&local_Cj, (S_0069D224_m4 *)arg3);
+        if (changedMask & 0x40000) {
+            if (renderState->flags & 0x40000) {
+                theSwitchedOn = 1;
             } else {
-                arg3 = func_0069D224(1, 0, (int *)(int)&local_4i, (int *)(int)&local_Cj, (S_0069D224_m4 *)arg3);
-                arg3 = func_0069D224(2, local_F4b, (int *)(int)&local_4i, (int *)(int)&local_Cj, (S_0069D224_m4 *)arg3);
+                theSwitchedOn = 0;
             }
-            func_006648F0(("AFTER D3DLIGHTSTATE_MATERIAL, D3DLIGHTSTATE_AMBIENT\n"));
+            writePlace = AddExecuteRenderState(29, theSwitchedOn, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+        }
+        LogText("AFTER D3DRENDERSTATE_SPECULARENABLE \n");
+        if (changedMask & 0x20000) {
+            if (renderState->flags & 0x20000) {
+                setting = renderState->shadeMode;
+            } else {
+                setting = 1;
+            }
+            writePlace = AddExecuteRenderState(9, setting, &renderCount, &byteCountWord, (ExecuteStateEntry *)writePlace);
+        }
+        LogText("AFTER D3DRENDERSTATE_SHADEMODE \n");
+        if (changedMask & 0x80000) {
+            ambient = renderState->ambientLight;
+            writePlace = AddExecuteInstruction(7, 8, oldLightCountKept, &byteCountWord, (ExecuteInstruction *)writePlace);
+            LogText("AFTER D3DOP_STATELIGHT \n");
+            if (renderState->material && renderState->flags & 0x80000) {
+                writePlace = AddExecuteLightState(1, *renderState->material, &lightStates, &byteCountWord, (ExecuteLightEntry *)writePlace);
+                writePlace = AddExecuteLightState(2, ambient, &lightStates, &byteCountWord, (ExecuteLightEntry *)writePlace);
+            } else {
+                writePlace = AddExecuteLightState(1, 0, &lightStates, &byteCountWord, (ExecuteLightEntry *)writePlace);
+                writePlace = AddExecuteLightState(2, ambient, &lightStates, &byteCountWord, (ExecuteLightEntry *)writePlace);
+            }
+            LogText("AFTER D3DLIGHTSTATE_MATERIAL, D3DLIGHTSTATE_AMBIENT\n");
         }
     }
-    arg5->f20 = local_4i;
-    arg5->f1C = local_E0l;
-    *arg2 = local_Cj;
-    if (arg1 == 1) {
-        if (local_4i != local_E8n) {
-            func_006648F0("TOTAL LIGHT STATES ERROR \n");
+    layout->lightStateCount = lightStates;
+    layout->renderStateCount = renderCount;
+    *stateBytes = byteCountWord;
+    if (writing == 1) {
+        if (lightStates != oldLightCountKept) {
+            LogText("TOTAL LIGHT STATES ERROR \n");
         }
-        if (local_E0l != local_DCm) {
-            func_006648F0("TOTAL RENDER STATES ERROR \n");
+        if (renderCount != expectedStates) {
+            LogText("TOTAL RENDER STATES ERROR \n");
         }
     }
-    return arg3;
+    return writePlace;
 }
 
-/* @draft 0x0069D1D3 ff7 func_0069D1D3 */
-S_0069BCD0_mF4 *func_0069D1D3(int arg0, int arg1, int *arg2, int *arg3, S_0069D1D3_m4 *arg4)
+/* WHAT IT DOES: Adds the entry that sets one render state to an execute buffer.
+ * HOW: Counts 8 bytes and one entry and, when there is a place to write to, stores the number
+ *      of the state and its value.
+ * Entry: stateNumber the Direct3D number of the state; stateValue its value; entryCount and
+ *        byteCount the counts to add to; writePlace where to write, or 0.
+ * Exit: the place behind the entry, or 0. */
+/* @implements 0x0069D1D3 ff7 AddExecuteRenderState */
+ProcessVerticesEntry *AddExecuteRenderState(int stateNumber, int stateValue, int *entryCount, int *byteCount, ExecuteStateEntry *writePlace)
 {
-    S_0069D1D3_m4 *local_4i;
+    ExecuteStateEntry *stateEntry;
 
-    *arg3 += 8;
-    (*arg2)++;
-    if (arg4) {
-        local_4i = arg4;
-        local_4i->f00 = arg0;
-        local_4i->f04 = arg1;
-        local_4i++;
-        arg4 = local_4i;
+    *byteCount += 8;
+    (*entryCount)++;
+    if (writePlace) {
+        stateEntry = writePlace;
+        stateEntry->stateNumber = stateNumber;
+        stateEntry->stateValue = stateValue;
+        stateEntry++;
+        writePlace = stateEntry;
     }
-    return (S_0069BCD0_mF4 *)arg4;
+    return (ProcessVerticesEntry *)writePlace;
 }
 
-/* @draft 0x0069D224 ff7 func_0069D224 */
-S_0069BCD0_mF4 *func_0069D224(int arg0, int arg1, int *arg2, int *arg3, S_0069D224_m4 *arg4)
+/* WHAT IT DOES: Adds the entry that sets one light state to an execute buffer.
+ * HOW: Counts 8 bytes and one entry and, when there is a place to write to, stores the number
+ *      of the state and its value.
+ * Entry: stateNumber 1 the material, 2 the ambient light; stateValue its value; entryCount and
+ *        byteCount the counts to add to; writePlace where to write, or 0.
+ * Exit: the place behind the entry, or 0. */
+/* @implements 0x0069D224 ff7 AddExecuteLightState */
+ProcessVerticesEntry *AddExecuteLightState(int stateNumber, int stateValue, int *entryCount, int *byteCount, ExecuteLightEntry *writePlace)
 {
-    S_0069D224_m4 *local_4i;
+    ExecuteLightEntry *lightEntry;
 
-    *arg3 += 8;
-    (*arg2)++;
-    if (arg4) {
-        local_4i = arg4;
-        local_4i->f00 = arg0;
-        local_4i->f04 = arg1;
-        local_4i++;
-        arg4 = local_4i;
+    *byteCount += 8;
+    (*entryCount)++;
+    if (writePlace) {
+        lightEntry = writePlace;
+        lightEntry->stateNumber = stateNumber;
+        lightEntry->stateValue = stateValue;
+        lightEntry++;
+        writePlace = lightEntry;
     }
-    return (S_0069BCD0_mF4 *)arg4;
+    return (ProcessVerticesEntry *)writePlace;
 }
 
-/* @draft 0x0069D275 ff7 func_0069D275 */
-S_0069BCD0_mF4 *func_0069D275(int arg0, int *arg1, S_0069BCD0_mF4 *arg2, S_0069C296_10 *arg3, S_0069C296_14 *arg4)
+/* WHAT IT DOES: Adds the triangles of a part to an execute buffer.
+ * HOW: One instruction with the number of triangles, then for each the numbers of its three
+ *      corners and the mark that all three edges are drawn. The corners are only written in the
+ *      writing run; the size is always counted.
+ * Entry: writing 0 to measure, 1 to write; triangleBytes where the size goes; writePlace where
+ *        to write; group the group of the part or 0 for the whole file; polygonFile the data.
+ * Exit: the place behind the triangles. */
+/* @implements 0x0069D275 ff7 WriteExecuteTriangles */
+ProcessVerticesEntry *WriteExecuteTriangles(int writing, int *triangleBytes, ProcessVerticesEntry *writePlace, ExecuteGroup *group, ExecutePolygonFile *polygonFile)
 {
-    int local_10i;
-    S_0069D275_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int thePolygon;
+    ExecuteTriangle *thisTriangleEntry;
+    int polygonCount;
+    int firstPolygon;
 
-    *arg1 = 0;
-    if (arg4) {
-        if (arg3) {
-            local_8e = arg3->f08;
-            local_4i = arg3->f04;
+    *triangleBytes = 0;
+    if (polygonFile) {
+        if (group) {
+            polygonCount = group->polygonCount;
+            firstPolygon = group->firstPolygon;
         } else {
-            local_8e = arg4->f24;
-            local_4i = 0;
+            polygonCount = polygonFile->polygonCount;
+            firstPolygon = 0;
         }
-        arg2 = func_0069C1F6(3, 8, local_8e, arg1, (S_0069C1F6_m4 *)arg2);
-        *arg1 += local_8e * 8;
-        if (arg0 == 1) {
-            local_Cd = (S_0069D275_mC *)arg2;
-            for (local_10i = local_4i; local_10i < local_4i + local_8e; local_10i++) {
-                local_Cd->f00 = arg4->f5C[local_10i].f02;
-                local_Cd->f02 = arg4->f5C[local_10i].f04;
-                local_Cd->f04 = arg4->f5C[local_10i].f06;
-                local_Cd->f06 = 0x700;
-                local_Cd++;
+        writePlace = AddExecuteInstruction(3, 8, polygonCount, triangleBytes, (ExecuteInstruction *)writePlace);
+        *triangleBytes += polygonCount * 8;
+        if (writing == 1) {
+            thisTriangleEntry = (ExecuteTriangle *)writePlace;
+            for (thePolygon = firstPolygon; thePolygon < firstPolygon + polygonCount; thePolygon++) {
+                thisTriangleEntry->firstCorner = ((ExecuteFilePolygon *)polygonFile->polygons)[thePolygon].firstCorner;
+                thisTriangleEntry->secondCorner = ((ExecuteFilePolygon *)polygonFile->polygons)[thePolygon].secondCorner;
+                thisTriangleEntry->thirdCorner = ((ExecuteFilePolygon *)polygonFile->polygons)[thePolygon].thirdCorner;
+                thisTriangleEntry->edgeFlags = 0x700;
+                thisTriangleEntry++;
             }
-            arg2 = (S_0069BCD0_mF4 *)local_Cd;
+            writePlace = (ProcessVerticesEntry *)thisTriangleEntry;
         }
     }
-    return arg2;
+    return writePlace;
 }
 
-/* WHAT IT DOES: draws the objects of a layer through the execute buffers of the device.
- * HOW: The layer holds a list of objects, and every object has parts with a texture record of 100
- *      bytes and an execute buffer. arg0 0 draws the parts whose texture flags have none of the
- *      bits 0x410, arg0 1 the parts that have one. A texture whose surface reports itself lost is
- *      restored through func_00687155 first. An object with a list of places is drawn once for
- *      each of them, with the matrix of the place, when the stamp of the list is the present one.
- *      The buffer is executed without clipping when f04 of the object is 0.
- * Entry: arg0 the pass, 0 or 1. arg1 the layer. arg2 the graphics record.
+/* WHAT IT DOES: Draws the polygon sets of a layer through the execute buffers of the device.
+ * HOW: The layer holds a list of polygon sets, and every set has parts with a render state of
+ *      100 bytes and an execute buffer. Pass 0 draws the parts whose flags have none of the
+ *      bits 0x410, pass 1 the parts that have one. A texture whose surface reports itself lost
+ *      is restored through RestoreLostTexture first; when that fails the rest of the set is
+ *      left out. A set with a list of instances is drawn once for each of them, with the matrix
+ *      of the instance, when the round of the list is the present one; an instance of a sprite
+ *      writes its corners into the buffer first. Instances of kind 1 are not drawn here. The
+ *      buffer is executed without clipping when the set does not ask for it.
+ * Entry: pass the pass, 0 or 1; layer the layer; graphics the graphics record.
  * Exit: the parts of the pass are drawn. */
-/* @implements 0x0069D377 ff7 func_0069D377 */
-void func_0069D377(int arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2)
+/* @implements 0x0069D377 ff7 DrawLayerByBuffer */
+void DrawLayerByBuffer(int pass, int layer, GraphicsState *graphicsArg)
 {
-    int local_60i;
-    int local_5Cm;
-    int local_58j;
-    int local_54g;
-    int local_50h;
-    S_0069D377_m4C *local_4Ck;
-    int local_48e;
-    S_00428FFC_mC *local_44f;
-    int local_40g;
-    int *local_3Cg;
-    int local_38d;
-    int local_34e;
-    int local_30b;
-    S_0069D377_m2C *local_2Cf;
-    int local_28c;
-    S_00428FFC_mC *local_24p;
-    int local_20a;
-    int local_1Cd;
-    S_0069D377_m18 *local_18n;
-    int *local_14o;
-    int local_10o;
-    int *local_Ck;
-    int local_8i;
-    S_0069D377_m4 *local_4i;
+    int clipChoiceValue;
+    int clipChoiceNow;
+    int matrixVar;
+    int clipMode;
+    int matrixWord;
+    Matrix4 *instanceHeld;
+    int oneSurfaceState;
+    int thisTexture;
+    int drawsNow;
+    int *theLights;
+    int specularOnValue;
+    int groupVar;
+    int part;
+    BufferInstanceList *instanceList;
+    int theIsCurrent;
+    int renderState;
+    int curHasInstances;
+    int ownMatrixSet;
+    BufferLayerItem *item;
+    int *viewportNow;
+    int theExecuteBuffer;
+    int *device;
+    int notUsedHeld;
+    BufferLayerSet *polygonSet;
 
-    local_8i = 0;
-    local_Ck = arg2->f2C4;
-    local_14o = arg2->f2D0;
-    if (arg1 && (arg2 && (local_Ck && local_14o))) {
-        local_18n = (S_0069D377_m18 *)*(int *)((char *)arg1 + 12);
-        while (local_18n) {
-            local_4i = local_18n->f04;
-            if (local_4i && local_4i->f00) {
-                local_1Cd = local_4i->f40;
-                local_2Cf = (S_0069D377_m2C *)((int)local_4i + 20);
-                local_20a = 0;
-                if (local_2Cf->f00) {
-                    local_20a = 1;
-                    if (*local_2Cf->f14 == local_2Cf->f0C) {
-                        local_28c = 1;
+    notUsedHeld = 0;
+    device = graphicsArg->d3dDevice;
+    viewportNow = graphicsArg->viewport;
+    if (layer && (graphicsArg && (device && viewportNow))) {
+        item = (BufferLayerItem *)*(int *)((char *)layer + 12);
+        while (item) {
+            polygonSet = item->polygonSet;
+            if (polygonSet && polygonSet->shown) {
+                ownMatrixSet = polygonSet->matrixSet;
+                instanceList = (BufferInstanceList *)((int)polygonSet + 20);
+                curHasInstances = 0;
+                if (instanceList->inUse) {
+                    curHasInstances = 1;
+                    if (*instanceList->roundNow == instanceList->round) {
+                        theIsCurrent = 1;
                     } else {
-                        local_28c = 0;
+                        theIsCurrent = 0;
                     }
                 }
-                local_24p = local_4i->f34;
-                local_38d = 0;
-                local_3Cg = local_4i->f44;
-                if (local_3Cg && *local_3Cg & 2) {
-                    local_38d = 1;
+                renderState = polygonSet->ownStates;
+                specularOnValue = 0;
+                theLights = polygonSet->lights;
+                if (theLights && *theLights & 2) {
+                    specularOnValue = 1;
                 }
-                func_0066070A(18, local_38d, arg2);
-                local_34e = 0;
-                if (local_4i->f30) {
-                    local_34e = local_4i->f30->f6C;
+                SetRenderFeature(18, specularOnValue, graphicsArg);
+                groupVar = 0;
+                if (polygonSet->polygonFile) {
+                    groupVar = polygonSet->polygonFile->groups;
                 }
-                for (local_30b = 0; local_30b < local_4i->f10; local_30b++) {
-                    if (local_24p) {
-                        switch (arg0) {
+                for (part = 0; part < polygonSet->numParts; part++) {
+                    if (renderState) {
+                        switch (pass) {
                         case 0:
-                            local_40g = !(*(int *)((char *)local_24p + 8) & 0x410);
+                            drawsNow = !(*(int *)((char *)renderState + 8) & 0x410);
                             break;
                         case 1:
-                            local_40g = *(int *)((char *)local_24p + 8) & 0x410;
+                            drawsNow = *(int *)((char *)renderState + 8) & 0x410;
                             break;
                         default:
-                            local_40g = 0;
+                            drawsNow = 0;
                         }
                     } else {
-                        local_40g = 1;
+                        drawsNow = 1;
                     }
-                    if (local_40g) {
-                        if (local_24p) {
-                            local_44f = (S_00428FFC_mC *)*(int *)((char *)local_24p + 20);
-                            if (local_44f && *(int *)((char *)local_44f + 8)) {
-                                local_48e = ((Com24_0 *)*(int *)((char *)local_44f + 8))->m24();
-                                if (local_48e == -0x7789fe3e) {
-                                    *(int *)((char *)local_24p + 20) = (int)func_00687155(local_44f);
-                                    if (!*(int *)((char *)local_24p + 20)) {
+                    if (drawsNow) {
+                        if (renderState) {
+                            thisTexture = *(int *)((char *)renderState + 20);
+                            if (thisTexture && *(int *)((char *)thisTexture + 8)) {
+                                oneSurfaceState = ((Com24_0 *)*(int *)((char *)thisTexture + 8))->m24();
+                                if (oneSurfaceState == -0x7789fe3e) {
+                                    *(int *)((char *)renderState + 20) = (int)RestoreLostTexture((TextureOrDeviceCaps *)thisTexture);
+                                    if (!*(int *)((char *)renderState + 20)) {
                                         break;
                                     }
                                 }
                             }
                         }
-                        if (local_20a) {
-                            if (local_28c) {
-                                local_4Ck = local_2Cf->f10;
-                                if (local_4Ck) {
-                                    switch (local_4Ck->f04) {
+                        if (curHasInstances) {
+                            if (theIsCurrent) {
+                                instanceHeld = instanceList->first;
+                                if (instanceHeld) {
+                                    switch (*(int *)&instanceHeld->m01) {
                                     case 0:
                                         do {
-                                            switch (local_2Cf->f08) {
+                                            switch (instanceList->matrixUse) {
                                             case 0:
-                                                local_50h = 0;
+                                                matrixWord = 0;
                                                 break;
                                             case 1:
-                                                local_50h = (int)local_4Ck + 12;
+                                                matrixWord = (int)instanceHeld + 12;
                                                 break;
                                             case 2:
-                                                func_0066C6AB((int)local_4Ck + 12, (int)arg2->f2FC, (int)D_00907EE0);
-                                                local_50h = (int)D_00907EE0;
+                                                MultiplyMoveMatrix((int)instanceHeld + 12, (int)graphicsArg->cameraMatrix, (int)layerInstanceMatrix);
+                                                matrixWord = (int)layerInstanceMatrix;
                                                 break;
                                             default:
-                                                local_50h = 0;
+                                                matrixWord = 0;
                                             }
-                                            if (local_50h && local_1Cd) {
-                                                func_006606B3(0, local_50h, local_1Cd, arg2);
+                                            if (matrixWord && ownMatrixSet) {
+                                                SetTransformMatrix(0, matrixWord, ownMatrixSet, graphicsArg);
                                             }
-                                            local_10o = local_4i->f4C[local_30b];
-                                            if (local_10o) {
-                                                if (local_4i->f04) {
-                                                    local_54g = 1;
+                                            theExecuteBuffer = polygonSet->executeBuffers[part];
+                                            if (theExecuteBuffer) {
+                                                if (polygonSet->clipOn) {
+                                                    clipMode = 1;
                                                 } else {
-                                                    local_54g = 2;
+                                                    clipMode = 2;
                                                 }
-                                                func_006646C9(((Com8_3 *)local_Ck)->m8(local_10o, (int)local_14o, local_54g), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x69f);
+                                                CheckDirectXResult(((Com8_3 *)device)->m8(theExecuteBuffer, (int)viewportNow, clipMode), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x69f);
                                             }
-                                            local_4Ck = local_4Ck->f00;
-                                        } while (local_4Ck);
+                                            instanceHeld = *(Matrix4 **)&instanceHeld->m00;
+                                        } while (instanceHeld);
                                         break;
                                     case 2:
                                         do {
-                                            func_00671105(0, local_24p, local_4Ck->f08);
-                                            switch (local_2Cf->f08) {
+                                            FillSpriteVertices(0, (RenderStateForm *)renderState, *(SpriteInstance **)&instanceHeld->m02);
+                                            switch (instanceList->matrixUse) {
                                             case 0:
-                                                local_58j = 0;
+                                                matrixVar = 0;
                                                 break;
                                             case 1:
-                                                local_58j = (int)local_4Ck + 12;
+                                                matrixVar = (int)instanceHeld + 12;
                                                 break;
                                             case 2:
-                                                func_0066C6AB((int)local_4Ck + 12, (int)arg2->f2FC, (int)D_00907EE0);
-                                                local_58j = (int)D_00907EE0;
+                                                MultiplyMoveMatrix((int)instanceHeld + 12, (int)graphicsArg->cameraMatrix, (int)layerInstanceMatrix);
+                                                matrixVar = (int)layerInstanceMatrix;
                                                 break;
                                             default:
-                                                local_58j = 0;
+                                                matrixVar = 0;
                                             }
-                                            if (local_58j && local_1Cd) {
-                                                func_006606B3(0, local_58j, local_1Cd, arg2);
+                                            if (matrixVar && ownMatrixSet) {
+                                                SetTransformMatrix(0, matrixVar, ownMatrixSet, graphicsArg);
                                             }
-                                            local_10o = local_4i->f4C[local_30b];
-                                            if (local_10o) {
-                                                if (local_4i->f04) {
-                                                    local_5Cm = 1;
+                                            theExecuteBuffer = polygonSet->executeBuffers[part];
+                                            if (theExecuteBuffer) {
+                                                if (polygonSet->clipOn) {
+                                                    clipChoiceNow = 1;
                                                 } else {
-                                                    local_5Cm = 2;
+                                                    clipChoiceNow = 2;
                                                 }
-                                                func_006646C9(((Com8_3 *)local_Ck)->m8(local_10o, (int)local_14o, local_5Cm), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x6fa);
+                                                CheckDirectXResult(((Com8_3 *)device)->m8(theExecuteBuffer, (int)viewportNow, clipChoiceNow), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x6fa);
                                             }
-                                            local_4Ck = local_4Ck->f00;
-                                        } while (local_4Ck);
+                                            instanceHeld = *(Matrix4 **)&instanceHeld->m00;
+                                        } while (instanceHeld);
                                     }
                                 }
                             }
                         } else {
-                            local_10o = local_4i->f4C[local_30b];
-                            if (local_10o) {
-                                if (local_4i->f04) {
-                                    local_60i = 1;
+                            theExecuteBuffer = polygonSet->executeBuffers[part];
+                            if (theExecuteBuffer) {
+                                if (polygonSet->clipOn) {
+                                    clipChoiceValue = 1;
                                 } else {
-                                    local_60i = 2;
+                                    clipChoiceValue = 2;
                                 }
-                                func_006646C9(((Com8_3 *)local_Ck)->m8(local_10o, (int)local_14o, local_60i), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x749);
+                                CheckDirectXResult(((Com8_3 *)device)->m8(theExecuteBuffer, (int)viewportNow, clipChoiceValue), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x749);
                             }
                         }
                     }
-                    if (local_24p) {
-                        *(int *)&local_24p += 100;
+                    if (renderState) {
+                        *(&renderState) += 100;
                     }
-                    if (local_34e) {
-                        local_34e += 56;
+                    if (groupVar) {
+                        groupVar += 56;
                     }
                 }
             }
-            local_18n = local_18n->f00;
+            item = item->next;
         }
     }
 }
 
-/* @draft 0x0069D83B ff7 func_0069D83B */
-void func_0069D83B(int arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Draws the layer of polygon sets in a scene of its own.
+ * HOW: Nothing is drawn while the window is minimized. A depth buffer that was lost is restored
+ *      first; the layer is left out this time when that call went well, and drawn when it
+ *      failed. After that a scene is begun on the Direct3D 5 device or the first one, the set
+ *      that starts a pass is switched on and the one of the other pass off, the pass is drawn,
+ *      and the scene is ended.
+ * Entry: passes 0 the solid parts, 1 the blended ones, 5 both; graphics the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0069D83B ff7 DrawLayerPasses */
+void DrawLayerPasses(int passes, GraphicsState *graphicsArg)
 {
-    int *local_Cb;
-    int *local_8;
-    int local_4i;
+    int *oneDevice;
+    int *newDevice;
+    int restored;
 
-    if (arg1 && (!arg1->f20 && arg1->f2C4)) {
-        local_4i = 0;
-        if (arg1->f1CC && ((Com24_0 *)arg1->f1CC)->m24() == -0x7789fe3e) {
-            local_4i |= func_006646C9(((Com27_0 *)arg1->f1CC)->m27(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x77d);
+    if (graphicsArg && (!graphicsArg->windowMinimized && graphicsArg->d3dDevice)) {
+        restored = 0;
+        if (graphicsArg->zBufferSurface && ((Com24_0 *)graphicsArg->zBufferSurface)->m24() == -0x7789fe3e) {
+            restored |= CheckDirectXResult(((Com27_0 *)graphicsArg->zBufferSurface)->m27(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x77d);
         }
-        if (!local_4i) {
-            if (arg1->f984) {
-                if (func_0069ECFA(0, 1, func_00676FBB(1), arg1->f2E4, arg1)) {
-                    local_8 = arg1->f2E0;
-                    if (local_8 && func_006646C9(((Com10_0 *)local_8)->m10(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x793)) {
-                        if (!arg0 || arg0 == 5) {
-                            arg1->f2EC->f00 = 1e-45f;
-                            arg1->f2F0->f00 = 0.0f;
-                            func_006A00EE(0, arg1->f2E8, arg1);
+        if (!restored) {
+            if (graphicsArg->useDirect3d2) {
+                if (SetDirect3d2Targets(0, 1, GetScreenSurface(1), graphicsArg->viewport2, graphicsArg)) {
+                    newDevice = graphicsArg->d3dDevice2;
+                    if (newDevice && CheckDirectXResult(((Com10_0 *)newDevice)->m10(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x793)) {
+                        if (!passes || passes == 5) {
+                            graphicsArg->solidPassStart->shown = 1;
+                            graphicsArg->blendedPassStart->shown = 0.0f;
+                            DrawLayerByBatch(0, (int)graphicsArg->layer, graphicsArg);
                         }
-                        if (arg0 == 1 || arg0 == 5) {
-                            arg1->f2EC->f00 = 0.0f;
-                            arg1->f2F0->f00 = 1e-45f;
-                            func_006A00EE(1, arg1->f2E8, arg1);
+                        if (passes == 1 || passes == 5) {
+                            graphicsArg->solidPassStart->shown = 0.0f;
+                            graphicsArg->blendedPassStart->shown = 1;
+                            DrawLayerByBatch(1, (int)graphicsArg->layer, graphicsArg);
                         }
-                        func_006646C9(((Com11_0 *)local_8)->m11(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x7b4);
+                        CheckDirectXResult(((Com11_0 *)newDevice)->m11(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x7b4);
                     }
                 }
             } else {
-                local_Cb = arg1->f2C4;
-                if (local_Cb && func_006646C9(((Com19_0 *)local_Cb)->m19(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x7c0)) {
-                    if (!arg0 || arg0 == 5) {
-                        arg1->f2EC->f00 = 1e-45f;
-                        arg1->f2F0->f00 = 0.0f;
-                        func_0069D377(0, arg1->f2E8, arg1);
+                oneDevice = graphicsArg->d3dDevice;
+                if (oneDevice && CheckDirectXResult(((Com19_0 *)oneDevice)->m19(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x7c0)) {
+                    if (!passes || passes == 5) {
+                        graphicsArg->solidPassStart->shown = 1;
+                        graphicsArg->blendedPassStart->shown = 0.0f;
+                        DrawLayerByBuffer(0, (int)graphicsArg->layer, graphicsArg);
                     }
-                    if (arg0 == 1 || arg0 == 5) {
-                        arg1->f2EC->f00 = 0.0f;
-                        arg1->f2F0->f00 = 1e-45f;
-                        func_0069D377(1, arg1->f2E8, arg1);
+                    if (passes == 1 || passes == 5) {
+                        graphicsArg->solidPassStart->shown = 0.0f;
+                        graphicsArg->blendedPassStart->shown = 1;
+                        DrawLayerByBuffer(1, (int)graphicsArg->layer, graphicsArg);
                     }
-                    func_006646C9(((Com20_0 *)local_Cb)->m20(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x7de);
+                    CheckDirectXResult(((Com20_0 *)oneDevice)->m20(), "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x7de);
                 }
             }
         }
     }
 }
 
-/* @draft 0x0069DADD ff7 func_0069DADD */
-void func_0069DADD(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws both passes of the layer of polygon sets.
+ * HOW: Calls DrawLayerPasses with 5.
+ * Entry: graphics.
+ * Exit: nothing. */
+/* @implements 0x0069DADD ff7 DrawWholeLayer */
+void DrawWholeLayer(GraphicsState *graphics)
 {
-    func_0069D83B(5, arg0);
+    DrawLayerPasses(5, graphics);
 }
 
-/* @draft 0x0069DAF0 ff7 func_0069DAF0 */
-void func_0069DAF0(void)
+/* WHAT IT DOES: Does nothing; it is the callback of the list of the layer.
+ * HOW: The body is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0069DAF0 ff7 LayerItemCallback */
+void LayerItemCallback(void)
 {
 }
 
-/* @draft 0x0069DAF5 ff7 func_0069DAF5 */
-void func_0069DAF5(S_00428FFC_mC *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Adds a polygon set to the layer.
+ * HOW: It goes to the end of the list, so it is drawn after those that are there already.
+ * Entry: polygonSet the polygon set or 0; graphics the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0069DAF5 ff7 AddToLayer */
+void AddToLayer(int polygonSet, GraphicsState *graphics)
 {
-    S_00428FFC_mC *local_4i;
+    int item;
 
-    if (arg0) {
-        local_4i = arg0;
-        func_006998CF((int)local_4i, arg1->f2E8);
+    if (polygonSet) {
+        item = polygonSet;
+        AddListItemLast(item, (int)graphics->layer);
     }
 }
 
-/* @draft 0x0069DB1F ff7 func_0069DB1F */
-void func_0069DB1F(S_0065F610_mD8 *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Takes a polygon set out of the layer.
+ * HOW: The entry of the list goes, the set itself is not freed.
+ * Entry: polygonSet the polygon set or 0; graphics the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0069DB1F ff7 RemoveFromLayer */
+void RemoveFromLayer(PolygonSet *polygonSet, GraphicsState *graphics)
 {
-    S_0065F610_mD8 *local_4i;
+    PolygonSet *item;
 
-    if (arg0) {
-        local_4i = arg0;
-        func_00699940(local_4i, (S_00699940_C *)arg1->f2E8);
+    if (polygonSet) {
+        item = polygonSet;
+        RemoveListItem(item, graphics->layer);
     }
 }
 
-/* @draft 0x0069DB49 ff7 func_0069DB49 */
-S_00428FFC_mC *func_0069DB49(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes the render state that the pass of solid drawings starts with.
+ * HOW: Switches on perspective, dithering, the colour key, the depth test, depth writing and
+ *      smooth shading, and the soft texture filter when no hardware device is asked for. All
+ *      light is white and the factors are those of plain drawing.
+ * Entry: graphics the graphics record.
+ * Exit: the render state, or 0 without memory. */
+/* @implements 0x0069DB49 ff7 NewSolidPassState */
+RenderStateForm *NewSolidPassState(GraphicsState *graphics)
 {
-    S_00428FFC_mC *local_4i;
+    RenderStateForm *renderState;
 
-    local_4i = func_00679874();
-    if (local_4i) {
-        local_4i->f08 = 0.0f;
-        if (!arg0->f988) {
-            *(int *)((char *)local_4i + 8) |= 4;
+    renderState = NewRenderState();
+    if (renderState) {
+        renderState->flags = 0.0f;
+        if (!graphics->useSoftware3d) {
+            *(int *)((char *)renderState + 8) |= 4;
         }
-        *(int *)((char *)local_4i + 8) |= 8;
-        *(int *)((char *)local_4i + 8) |= 0x200;
-        *(int *)((char *)local_4i + 8) |= 0x100;
-        *(int *)((char *)local_4i + 8) |= 0x8000;
-        *(int *)((char *)local_4i + 8) |= 0x10000;
-        *(int *)((char *)local_4i + 8) |= 0x20000;
-        local_4i->f24 = 3e-45f;
-        *(int *)((char *)local_4i + 40) = -1;
-        local_4i->f34 = (S_00428FFC_mC *)2;
-        local_4i->f38 = (S_00428FFC_mC *)1;
+        *(int *)((char *)renderState + 8) |= 8;
+        *(int *)((char *)renderState + 8) |= 0x200;
+        *(int *)((char *)renderState + 8) |= 0x100;
+        *(int *)((char *)renderState + 8) |= 0x8000;
+        *(int *)((char *)renderState + 8) |= 0x10000;
+        *(int *)((char *)renderState + 8) |= 0x20000;
+        renderState->shadeMode = 2;
+        *(int *)((char *)renderState + 40) = -1;
+        renderState->sourceBlend = 2;
+        renderState->targetBlend = 1;
     }
-    return local_4i;
+    return renderState;
 }
 
-/* @draft 0x0069DC0F ff7 func_0069DC0F */
-S_00428FFC_mC *func_0069DC0F(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes the render state that the pass of blended drawings starts with.
+ * HOW: As NewSolidPassState, but with blending in place of dithering and without depth writing.
+ *      The factors are the alpha of the drawing and 1, so the drawing is added to the picture;
+ *      the inverse alpha is set first and replaced at once.
+ * Entry: graphics the graphics record.
+ * Exit: the render state, or 0 without memory. */
+/* @implements 0x0069DC0F ff7 NewBlendedPassState */
+RenderStateForm *NewBlendedPassState(GraphicsState *graphics)
 {
-    S_00428FFC_mC *local_4i;
+    RenderStateForm *renderState;
 
-    local_4i = func_00679874();
-    if (local_4i) {
-        local_4i->f08 = 0.0f;
-        if (!arg0->f988) {
-            *(int *)((char *)local_4i + 8) |= 4;
+    renderState = NewRenderState();
+    if (renderState) {
+        renderState->flags = 0.0f;
+        if (!graphics->useSoftware3d) {
+            *(int *)((char *)renderState + 8) |= 4;
         }
-        *(int *)((char *)local_4i + 8) |= 8;
-        *(int *)((char *)local_4i + 8) |= 0x400;
-        *(int *)((char *)local_4i + 8) |= 0x100;
-        *(int *)((char *)local_4i + 8) |= 0x8000;
-        *(int *)((char *)local_4i + 8) &= ~0x10000;
-        *(int *)((char *)local_4i + 8) |= 0x20000;
-        local_4i->f24 = 3e-45f;
-        *(int *)((char *)local_4i + 40) = -1;
-        local_4i->f34 = (S_00428FFC_mC *)5;
-        local_4i->f38 = (S_00428FFC_mC *)6;
-        local_4i->f38 = (S_00428FFC_mC *)2;
+        *(int *)((char *)renderState + 8) |= 8;
+        *(int *)((char *)renderState + 8) |= 0x400;
+        *(int *)((char *)renderState + 8) |= 0x100;
+        *(int *)((char *)renderState + 8) |= 0x8000;
+        *(int *)((char *)renderState + 8) &= ~0x10000;
+        *(int *)((char *)renderState + 8) |= 0x20000;
+        renderState->shadeMode = 2;
+        *(int *)((char *)renderState + 40) = -1;
+        renderState->sourceBlend = 5;
+        renderState->targetBlend = 6;
+        renderState->targetBlend = 2;
     }
-    return local_4i;
+    return renderState;
 }
 
-/* @draft 0x0069DCDF ff7 func_0069DCDF */
-void func_0069DCDF(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes the two empty polygon sets that start the passes, with their matrices.
+ * HOW: The set of the solid pass gets a matrix set with the projection of the present view and
+ *      with a view and a world matrix that turn by 0 degrees. Both sets have a render state but
+ *      no polygons and go into the layer. At the end the projection is set anew.
+ * Entry: graphics the graphics record.
+ * Exit: solidPassStart and blendedPassStart of the graphics record are set. */
+/* @implements 0x0069DCDF ff7 CreatePassStartSets */
+void CreatePassStartSets(GraphicsState *graphics)
 {
-    S_00428FFC_mC *local_98i;
-    S_00428FFC_mC *local_94g;
-    S_00428FFC_mC *local_90d;
-    S_00428FFC_mC *local_8Ce;
-    S_00673C7E_8 *local_88c;
-    S_00428FFC_mC *local_84a;
-    S_00428FFC_mC *local_80p;
-    int local_7Cp[29];
-    S_00428FFC_mC *local_8h;
-    S_00428FFC_mC *local_4i;
+    Matrix4 *worldMatrix;
+    Matrix4 *viewMatrix;
+    int thisProjectionMatrix;
+    int myMatrixSet;
+    GraphicsLoadOptions *loadOptions;
+    RenderStateForm *solidState;
+    RenderStateForm *thisBlendedState;
+    int thisOptionStore[29];
+    int solidSet;
+    int blendedSetHeld;
 
-    if (arg0) {
-        local_88c = (S_00673C7E_8 *)(int)local_7Cp;
-        func_00673C7E(local_88c);
-        local_8Ce = 0;
-        local_84a = func_0069DB49(arg0);
-        local_80p = func_0069DC0F(arg0);
-        if (local_84a && local_80p) {
-            local_8Ce = func_0067BEF4();
-            if (local_8Ce) {
-                local_90d = func_00679A70();
-                if (local_90d) {
-                    ((int (*)(float, int, int, int, int, int, float, float, int))func_0067BA4E)(func_0066009C(arg0), *(int *)((char *)arg0 + 0x99c), arg0->f9A0, *(int *)((char *)arg0 + 0x9a4), *(int *)((char *)arg0 + 0x9a8), *(int *)((char *)arg0 + 0x9ac), (float)(int)arg0->f850, (float)(int)arg0->f854, (int)local_90d);
-                    func_006606B3(2, (int)local_90d, (int)local_8Ce, arg0);
+    if (graphics) {
+        loadOptions = (GraphicsLoadOptions *)thisOptionStore;
+        InitLoadOptions(loadOptions);
+        myMatrixSet = 0;
+        solidState = NewSolidPassState(graphics);
+        thisBlendedState = NewBlendedPassState(graphics);
+        if (solidState && thisBlendedState) {
+            myMatrixSet = NewEmptyMatrixSet();
+            if (myMatrixSet) {
+                thisProjectionMatrix = (int)NewMatrix();
+                if (thisProjectionMatrix) {
+                    ((int (*)(float, int, int, int, int, int, float, float, int))MakeProjectionMatrix)(GetViewAspect(graphics), *(int *)((char *)graphics + 0x99c), graphics->nearPlane, *(int *)((char *)graphics + 0x9a4), *(int *)((char *)graphics + 0x9a8), *(int *)((char *)graphics + 0x9ac), (float)graphics->viewportWidth, (float)graphics->viewportHeight, thisProjectionMatrix);
+                    SetTransformMatrix(2, thisProjectionMatrix, myMatrixSet, graphics);
                 }
-                local_94g = func_00679A70();
-                if (local_94g) {
-                    func_0067B511(0.0f, (S_005EF440_m4 *)local_94g);
-                    func_006606B3(1, (int)local_94g, (int)local_8Ce, arg0);
+                viewMatrix = NewMatrix();
+                if (viewMatrix) {
+                    MakeRotationMatrixY(0.0f, viewMatrix);
+                    SetTransformMatrix(1, (int)viewMatrix, myMatrixSet, graphics);
                 }
-                local_98i = func_00679A70();
-                if (local_98i) {
-                    func_0067B56E(0.0f, (S_005EF440_m4 *)local_98i);
-                    func_006606B3(0, (int)local_98i, (int)local_8Ce, arg0);
+                worldMatrix = NewMatrix();
+                if (worldMatrix) {
+                    MakeRotationMatrixZ(0.0f, worldMatrix);
+                    SetTransformMatrix(0, (int)worldMatrix, myMatrixSet, graphics);
                 }
-                func_006A25B6(arg0);
+                UseFullScreenViewport(graphics);
             }
-            local_8h = func_00660273((S_005F42BB_m4 *)local_8Ce, local_84a, 0, local_88c, arg0);
-            if (local_8h) {
-                func_0069DAF5(local_8h, arg0);
-                arg0->f2EC = local_8h;
+            solidSet = (int)PreparePolygonSet((MemoryBlock *)myMatrixSet, solidState, 0, loadOptions, graphics);
+            if (solidSet) {
+                AddToLayer(solidSet, graphics);
+                graphics->solidPassStart = (PolygonSet *)solidSet;
             }
-            local_4i = func_00660273(0, local_80p, 0, local_88c, arg0);
-            if (local_4i) {
-                func_0069DAF5(local_4i, arg0);
-                arg0->f2F0 = local_4i;
+            blendedSetHeld = (int)PreparePolygonSet(0, thisBlendedState, 0, loadOptions, graphics);
+            if (blendedSetHeld) {
+                AddToLayer(blendedSetHeld, graphics);
+                graphics->blendedPassStart = (PolygonSet *)blendedSetHeld;
             }
-            func_0067C37E(*(int *)((char *)arg0 + 0x99c), arg0->f9A0, *(int *)((char *)arg0 + 0x9a4), *(int *)((char *)arg0 + 0x9a8), *(int *)((char *)arg0 + 0x9ac), (float)(int)arg0->f850, (float)(int)arg0->f854, arg0);
+            SetProjection(*(int *)((char *)graphics + 0x99c), graphics->nearPlane, *(int *)((char *)graphics + 0x9a4), *(int *)((char *)graphics + 0x9a8), *(int *)((char *)graphics + 0x9ac), (float)graphics->viewportWidth, (float)graphics->viewportHeight, graphics);
         }
     }
 }
 
-/* @draft 0x0069DF71 ff7 func_0069DF71 */
-void func_0069DF71(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Frees the two polygon sets that start the passes.
+ * HOW: Both leave the layer first; then the matrix set of the solid pass, the two render states
+ *      and the sets are freed. Only the address of the solid one is cleared.
+ * Entry: graphics the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0069DF71 ff7 FreePassStartSets */
+void FreePassStartSets(GraphicsState *graphics)
 {
-    if (arg0) {
-        func_0069DB1F((S_0065F610_mD8 *)arg0->f2F0, arg0);
-        func_0069DB1F((S_0065F610_mD8 *)arg0->f2EC, arg0);
-        func_0067BD46((S_0067BD46_8 *)arg0->f2EC->f40);
-        func_00679856((int)arg0->f2F0->f34);
-        func_00679856((int)arg0->f2EC->f34);
-        func_0069B617(arg0->f2F0);
-        func_0069B617(arg0->f2EC);
-        arg0->f2EC = 0;
+    if (graphics) {
+        RemoveFromLayer(graphics->blendedPassStart, graphics);
+        RemoveFromLayer(graphics->solidPassStart, graphics);
+        FreeMatrixSet((MatrixSet *)graphics->solidPassStart->matrixSet);
+        FreeRenderState((int)graphics->blendedPassStart->ownStates);
+        FreeRenderState((int)graphics->solidPassStart->ownStates);
+        FreePolygonSet(graphics->blendedPassStart);
+        FreePolygonSet(graphics->solidPassStart);
+        graphics->solidPassStart = 0;
     }
 }
 
-/* @draft 0x0069E01C ff7 func_0069E01C */
-void func_0069E01C(int arg0, S_0069E01C_C *arg1)
+/* WHAT IT DOES: Chooses whether the render states of a polygon set are used when it is drawn.
+ * HOW: Stores the switch in the set.
+ * Entry: usesStates 1 or 0; polygonSet the polygon set or 0.
+ * Exit: nothing. */
+/* @implements 0x0069E01C ff7 SetPolygonSetUsesStates */
+void SetPolygonSetUsesStates(int usesStates, StateUseSwitch *polygonSet)
 {
-    if (arg1) {
-        arg1->f2C = arg0;
+    if (polygonSet) {
+        polygonSet->usesStates = usesStates;
     }
 }
 
-/* @draft 0x0069E030 ff7 func_0069E030 */
-int func_0069E030(int arg0, S_0069E030_C *arg1)
+/* WHAT IT DOES: Gives the render state that a part of a polygon set brought with it.
+ * HOW: The states lie one behind the other, 100 bytes each. The number of the part is not
+ *      checked.
+ * Entry: part the number of the part; polygonSet the polygon set.
+ * Exit: the address of the render state, or 0 when the set has none. */
+/* @implements 0x0069E030 ff7 GetPartRenderState */
+int GetPartRenderState(int part, OwnStateTable *polygonSet)
 {
-    int local_4i;
+    int renderState;
 
-    local_4i = 0;
-    if (arg1 && arg1->f34) {
-        local_4i = arg1->f34 + arg0 * 100;
+    renderState = 0;
+    if (polygonSet && polygonSet->ownStates) {
+        renderState = polygonSet->ownStates + part * 100;
     }
-    return local_4i;
+    return renderState;
 }
 
-/* @draft 0x0069E062 ff7 func_0069E062 */
-void func_0069E062(int arg0, S_0069E062_C *arg1)
+/* WHAT IT DOES: Chooses whether the parts of a polygon set take their render states from its
+ *      list.
+ * HOW: Stores the switch in the set.
+ * Entry: usesList 1 or 0; polygonSet the polygon set or 0.
+ * Exit: nothing. */
+/* @implements 0x0069E062 ff7 SetPolygonSetUsesStateList */
+void SetPolygonSetUsesStateList(int usesList, StateListSwitch *polygonSet)
 {
-    if (arg1) {
-        arg1->f38 = arg0;
+    if (polygonSet) {
+        polygonSet->usesStateList = usesList;
     }
 }
 
-/* @draft 0x0069E076 ff7 func_0069E076 */
-void func_0069E076(S_00649620_m14 *arg0)
+/* WHAT IT DOES: Gives every part of a polygon set its own render state again.
+ * HOW: Fills the list of render states with the addresses of the states the set brought with
+ *      it.
+ * Entry: polygonSet the polygon set or 0.
+ * Exit: nothing. */
+/* @implements 0x0069E076 ff7 ResetPartRenderStates */
+void ResetPartRenderStates(PolygonSetStates *polygonSet)
 {
-    int local_4i;
+    int part;
 
-    if (arg0) {
-        for (local_4i = 0; local_4i < arg0->f10; local_4i++) {
-            func_0069E0C2(local_4i, (int)arg0->f34 + local_4i * 100, arg0);
+    if (polygonSet) {
+        for (part = 0; part < polygonSet->numParts; part++) {
+            SetPartRenderState(part, polygonSet->ownStates + part * 100, polygonSet);
         }
     }
 }
 
-/* @draft 0x0069E0C2 ff7 func_0069E0C2 */
-void func_0069E0C2(int arg0, int arg1, S_00649620_m14 *arg2)
+/* WHAT IT DOES: Sets the render state of one part of a polygon set.
+ * HOW: Stores its address in the list of the set, which counts only when the use of the list is
+ *      switched on.
+ * Entry: part the number of the part; renderState the render state; polygonSet the polygon set.
+ *        Without one of them, or with a number too high, nothing happens.
+ * Exit: nothing. */
+/* @implements 0x0069E0C2 ff7 SetPartRenderState */
+void SetPartRenderState(int part, int renderState, PolygonSetStates *polygonSet)
 {
-    if (arg2 && (arg1 && arg0 < arg2->f10)) {
-        arg2->f3C[arg0] = arg1;
+    if (polygonSet && (renderState && part < polygonSet->numParts)) {
+        polygonSet->stateList[part] = renderState;
     }
 }
 
-/* @draft 0x0069E0ED ff7 func_0069E0ED */
-void func_0069E0ED(int arg0, S_00649620_m14 *arg1)
+/* WHAT IT DOES: Gives all parts of a polygon set the same render state.
+ * HOW: Calls SetPartRenderState for every part.
+ * Entry: renderState the render state; polygonSet the polygon set.
+ * Exit: nothing. */
+/* @implements 0x0069E0ED ff7 SetAllPartRenderStates */
+void SetAllPartRenderStates(int renderState, PolygonSetStates *polygonSet)
 {
-    int local_4i;
+    int part;
 
-    if (arg1 && arg0) {
-        for (local_4i = 0; local_4i < arg1->f10; local_4i++) {
-            func_0069E0C2(local_4i, arg0, arg1);
+    if (polygonSet && renderState) {
+        for (part = 0; part < polygonSet->numParts; part++) {
+            SetPartRenderState(part, renderState, polygonSet);
         }
     }
 }
 
-/* @draft 0x0069E134 ff7 func_0069E134 */
-void func_0069E134(S_0069E1A5_8 *arg0)
+/* WHAT IT DOES: Frees a list of waiting drawings.
+ * HOW: Frees the pool of its entries and then the list.
+ * Entry: list the list or 0.
+ * Exit: nothing. */
+/* @implements 0x0069E134 ff7 FreeDeferredList */
+void FreeDeferredList(DeferredList *list)
 {
-    if (arg0) {
-        func_006A0D80(arg0->f00);
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x930);
+    if (list) {
+        FreeBlockPool(list->drawingPool);
+        FreeMemory((int)list, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x930);
     }
 }
 
-/* @draft 0x0069E163 ff7 func_0069E163 */
-int *func_0069E163(int arg0)
+/* WHAT IT DOES: Makes a list of waiting drawings with a pool for its entries.
+ * HOW: An entry takes 160 bytes.
+ * Entry: entryCount the number of entries of the first pool.
+ * Exit: the empty list, or 0 without memory. */
+/* @implements 0x0069E163 ff7 NewDeferredList */
+int *NewDeferredList(int entryCount)
 {
-    int *local_4i;
+    int *list;
 
-    local_4i = (int *)func_0065FA29(1, 12, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x938);
-    if (local_4i) {
-        *local_4i = (int)func_006A0F99(arg0, 160, 0);
+    list = (int *)AllocateClearedMemory(1, 12, "C:\\lib\\src\\graphics\\dx_rend.cpp", 0x938);
+    if (list) {
+        *list = (int)MakeBlockPoolForCount(entryCount, 160, 0);
     }
-    return local_4i;
+    return list;
 }
 
-/* @draft 0x0069E1A5 ff7 func_0069E1A5 */
-S_0068A349_m50 *func_0069E1A5(S_0069E1A5_8 *arg0)
+/* WHAT IT DOES: Adds an entry to the end of a list of waiting drawings.
+ * HOW: Takes a block from the pool; its contents are left as they were except for the address
+ *      of the next entry.
+ * Entry: list the list.
+ * Exit: the new entry, or 0 without memory. */
+/* @implements 0x0069E1A5 ff7 AddDeferredDrawing */
+DeferredDrawing *AddDeferredDrawing(DeferredList *list)
 {
-    S_00428FFC_mC *local_8a;
-    S_0068A349_m50 *local_4i;
+    DeferredDrawing *block;
+    DeferredDrawing *drawing;
 
-    local_8a = func_006A1035(arg0->f00);
-    local_4i = (S_0068A349_m50 *)local_8a;
-    if (local_4i) {
-        local_4i->f00 = 0;
-        if (arg0->f04) {
-            arg0->f08->f00 = local_4i;
+    block = (DeferredDrawing *)TakePoolBlock(list->drawingPool);
+    drawing = block;
+    if (drawing) {
+        drawing->next = 0;
+        if (list->first) {
+            list->last->next = (int)drawing;
         } else {
-            arg0->f04 = local_4i;
+            list->first = (int)drawing;
         }
-        arg0->f08 = local_4i;
+        list->last = drawing;
     }
-    return local_4i;
+    return drawing;
 }
 
-/* @draft 0x0069E200 ff7 func_0069E200 */
-void func_0069E200(S_0069E1A5_8 *arg0)
+/* WHAT IT DOES: Empties a list of waiting drawings and its pool.
+ * HOW: Forgets the first and the last entry and marks all blocks as free.
+ * Entry: list the list or 0.
+ * Exit: nothing. */
+/* @implements 0x0069E200 ff7 EmptyDeferredList */
+void EmptyDeferredList(DeferredList *list)
 {
-    if (arg0) {
-        arg0->f04 = 0;
-        arg0->f08 = 0;
-        func_006A0FC6(arg0->f00);
+    if (list) {
+        list->first = 0;
+        list->last = 0;
+        ResetBlockPool(list->drawingPool);
     }
 }

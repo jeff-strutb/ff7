@@ -1,9 +1,13 @@
 #include "game.h"
 
-/* @draft 0x00740D50 ff7 func_00740D50 */
-int func_00740D50(int arg0)
+/* WHAT IT DOES: Gives the text for an error of DirectSound.
+ * HOW: One arm for each known error number.
+ * Entry: the error number.
+ * Exit: returns the address of the text; an unknown number has a text of its own. */
+/* @implements 0x00740D50 ff7 GetDirectSoundErrorText */
+int GetDirectSoundErrorText(int errorNumber)
 {
-    switch (arg0) {
+    switch (errorNumber) {
     case -0x7787fff6:
         return (int)"The request failed because resources, such as a priority level, were already in use by another caller.";
         break;
@@ -57,18 +61,23 @@ int func_00740D50(int arg0)
     }
 }
 
-/* @draft 0x00740F2D ff7 func_00740F2D */
-int func_00740F2D(int arg0, char *arg1, int arg2)
+/* WHAT IT DOES: Tells whether a call to DirectSound worked, and reports it if not.
+ * HOW: Any answer but 0 is an error, also a harmless one. Its text goes to the debug output
+ *      with the source file and line of the call.
+ * Entry: the answer of the call, the name of the source file, the line.
+ * Exit: returns 1 if it worked, else 0. */
+/* @implements 0x00740F2D ff7 CheckDirectSoundResult */
+int CheckDirectSoundResult(int answer, char *fileName, int lineNumber)
 {
-    int local_204h[128];
-    int local_4i;
+    int reportText[128];
+    int worked;
 
-    local_4i = 1;
-    if (arg0) {
+    worked = 1;
+    if (answer) {
         OutputDebugStringA((int)"DIRECT SOUND ERROR\n");
-        sprintf((int)local_204h, (int)"   ERROR: %s in FILE %s LINE %d \n", func_00740D50(arg0), (int)arg1, arg2);
-        OutputDebugStringA((int)local_204h);
-        local_4i = 0;
+        sprintf((int)reportText, (int)"   ERROR: %s in FILE %s LINE %d \n", GetDirectSoundErrorText(answer), (int)fileName, lineNumber);
+        OutputDebugStringA((int)reportText);
+        worked = 0;
     }
-    return local_4i;
+    return worked;
 }

@@ -1,40 +1,54 @@
 #include "game.h"
 
-/* @draft 0x005FAAE0 ff7 func_005FAAE0 */
-void func_005FAAE0(void)
+/* WHAT IT DOES: Clears the notes of the buttons of the fort battle.
+ * HOW: Sets the 14 values to 0, once a frame.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FAAE0 ff7 ClearFortButtons */
+void ClearFortButtons(void)
 {
-    D_00CB0980 = 0;
-    D_00CB0984 = 0;
-    D_00CB0988 = 0;
-    D_00CB098C = 0;
-    D_00CB0994 = 0;
-    D_00CB0998 = 0;
-    D_00CB099C = 0;
-    D_00CB09A0 = 0;
-    D_00CB09A4 = 0;
-    D_00CB09A8 = 0;
-    D_00CB09AC = 0;
-    D_00CB09B0 = 0;
-    D_00CB09B4 = 0;
-    D_00CB09B8 = 0;
+    fortLeftHeld = 0;
+    fortUpHeld = 0;
+    fortDownHeld = 0;
+    fortRightHeld = 0;
+    fortFastPressed = 0;
+    fortOkPressed = 0;
+    fortTrianglePressed = 0;
+    fortCancelHeld = 0;
+    fortR1Held = 0;
+    fortR2Pressed = 0;
+    fortL1Held = 0;
+    fortL2Pressed = 0;
+    fortStartPressed = 0;
+    fortHelpPressed = 0;
 }
 
-/* @draft 0x005FAB71 ff7 func_005FAB71 */
-void func_005FAB71(void)
+/* WHAT IT DOES: Ties the buttons of the fort battle to keys.
+ * HOW: Takes the bit of each of the 14 buttons and the code of its key from a table. Nothing
+ *      calls it, so the settings of the game hold.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FAB71 ff7 BindFortButtons */
+void BindFortButtons(void)
 {
-    int local_8a;
-    int local_4i;
+    int bit;
+    int button;
 
-    for (local_4i = 0; local_4i < 14; local_4i++) {
-        local_8a = func_005FABBF(local_4i);
-        func_0041A75F(0, local_8a, D_008FB480[local_4i].f00);
+    for (button = 0; button < 14; button++) {
+        bit = GetFortButtonBit(button);
+        SetInputBinding(0, bit, fortKeyTable[button].keyCode);
     }
 }
 
-/* @draft 0x005FABBF ff7 func_005FABBF */
-int func_005FABBF(int arg0)
+/* WHAT IT DOES: Gives the bit of a button by its place in the table of keys.
+ * HOW: The order is left, down, right, up, start, select, square, cross, circle, triangle, R1,
+ *      R2, L1 and L2, with the bits of the PSX pad.
+ * Entry: the place, 0 to 13.
+ * Exit: the bit; 200 for any other place. */
+/* @implements 0x005FABBF ff7 GetFortButtonBit */
+int GetFortButtonBit(int button)
 {
-    switch (arg0) {
+    switch (button) {
     case 0:
         return 0x8000;
         break;
@@ -82,312 +96,425 @@ int func_005FABBF(int arg0)
     }
 }
 
-/* @draft 0x005FAC7C ff7 func_005FAC7C */
-int func_005FAC7C(void)
+/* WHAT IT DOES: Tells whether the button that confirms was pressed.
+ * HOW: Gives the noted value. Nothing calls it.
+ * Entry: nothing.
+ * Exit: 1 when it was pressed, else 0. */
+/* @implements 0x005FAC7C ff7 IsFortOkPressed */
+int IsFortOkPressed(void)
 {
-    return D_00CB0998;
+    return fortOkPressed;
 }
 
-/* @draft 0x005FAC86 ff7 func_005FAC86 */
-int func_005FAC86(void)
+/* WHAT IT DOES: Tells whether the button that confirms was pressed.
+ * HOW: Gives the same noted value as the function before it. Nothing calls it.
+ * Entry: nothing.
+ * Exit: 1 when it was pressed, else 0. */
+/* @implements 0x005FAC86 ff7 IsFortOkPressedToo */
+int IsFortOkPressedToo(void)
 {
-    return D_00CB0998;
+    return fortOkPressed;
 }
 
-/* @draft 0x005FAC90 ff7 func_005FAC90 */
-int func_005FAC90(void)
+/* WHAT IT DOES: Tells whether the button that makes the cursor faster was pressed.
+ * HOW: Gives the noted value. Nothing calls it.
+ * Entry: nothing.
+ * Exit: 1 when it was pressed, else 0. */
+/* @implements 0x005FAC90 ff7 IsFortFastPressed */
+int IsFortFastPressed(void)
 {
-    return D_00CB0994;
+    return fortFastPressed;
 }
 
-/* @draft 0x005FAC9A ff7 func_005FAC9A */
-int func_005FAC9A(void)
+/* WHAT IT DOES: Tells whether the triangle button was pressed.
+ * HOW: Gives the noted value. Nothing calls it.
+ * Entry: nothing.
+ * Exit: 1 when it was pressed, else 0. */
+/* @implements 0x005FAC9A ff7 IsFortTrianglePressed */
+int IsFortTrianglePressed(void)
 {
-    return D_00CB099C;
+    return fortTrianglePressed;
 }
 
-/* @draft 0x005FACA4 ff7 func_005FACA4 */
-int func_005FACA4(void)
+/* WHAT IT DOES: Tells whether the button that cancels was held.
+ * HOW: Gives the noted value. Nothing calls it.
+ * Entry: nothing.
+ * Exit: 1 when it was held, else 0. */
+/* @implements 0x005FACA4 ff7 IsFortCancelHeld */
+int IsFortCancelHeld(void)
 {
-    return D_00CB09A0;
+    return fortCancelHeld;
 }
 
-/* @draft 0x005FACAE ff7 func_005FACAE */
-void func_005FACAE(void)
+/* WHAT IT DOES: Asks for the up key and drops the answer.
+ * HOW: Passes 38, the code Windows has for that key, where the bits of the buttons are wanted.
+ *      Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FACAE ff7 TestFortUpKey */
+void TestFortUpKey(void)
 {
-    func_005FAD26(38);
+    IsFortButtonHeld(38);
 }
 
-/* @draft 0x005FACBD ff7 func_005FACBD */
-void func_005FACBD(void)
+/* WHAT IT DOES: Asks for the down key and drops the answer.
+ * HOW: Passes 40, the code Windows has for that key, where the bits of the buttons are wanted.
+ *      Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FACBD ff7 TestFortDownKey */
+void TestFortDownKey(void)
 {
-    func_005FAD26(40);
+    IsFortButtonHeld(40);
 }
 
-/* @draft 0x005FACCC ff7 func_005FACCC */
-void func_005FACCC(void)
+/* WHAT IT DOES: Asks for the left key and drops the answer.
+ * HOW: Passes 37, the code Windows has for that key, where the bits of the buttons are wanted.
+ *      Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FACCC ff7 TestFortLeftKey */
+void TestFortLeftKey(void)
 {
-    func_005FAD26(37);
+    IsFortButtonHeld(37);
 }
 
-/* @draft 0x005FACDB ff7 func_005FACDB */
-void func_005FACDB(void)
+/* WHAT IT DOES: Asks for the right key and drops the answer.
+ * HOW: Passes 39, the code Windows has for that key, where the bits of the buttons are wanted.
+ *      Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FACDB ff7 TestFortRightKey */
+void TestFortRightKey(void)
 {
-    func_005FAD26(39);
+    IsFortButtonHeld(39);
 }
 
-/* @draft 0x005FACEA ff7 func_005FACEA */
-int func_005FACEA(void)
+/* WHAT IT DOES: Tells whether the button for the help picture was pressed.
+ * HOW: Gives the noted value.
+ * Entry: nothing.
+ * Exit: 1 when it was pressed, else 0. */
+/* @implements 0x005FACEA ff7 IsFortHelpPressed */
+int IsFortHelpPressed(void)
 {
-    return D_00CB09B8;
+    return fortHelpPressed;
 }
 
-/* @draft 0x005FACF4 ff7 func_005FACF4 */
-int func_005FACF4(void)
+/* WHAT IT DOES: Tells whether the start button was pressed.
+ * HOW: Gives the noted value. Nothing calls it.
+ * Entry: nothing.
+ * Exit: 1 when it was pressed, else 0. */
+/* @implements 0x005FACF4 ff7 IsFortStartPressed */
+int IsFortStartPressed(void)
 {
-    return D_00CB09B4;
+    return fortStartPressed;
 }
 
-/* @draft 0x005FACFE ff7 func_005FACFE */
-int func_005FACFE(void)
+/* WHAT IT DOES: Tells whether the R2 button, which makes the battle faster, was pressed.
+ * HOW: Gives the noted value. Nothing calls it.
+ * Entry: nothing.
+ * Exit: 1 when it was pressed, else 0. */
+/* @implements 0x005FACFE ff7 IsFortR2Pressed */
+int IsFortR2Pressed(void)
 {
-    return D_00CB09A8;
+    return fortR2Pressed;
 }
 
-/* @draft 0x005FAD08 ff7 func_005FAD08 */
-int func_005FAD08(void)
+/* WHAT IT DOES: Tells whether the R1 button, which makes the battle faster, was held.
+ * HOW: Gives the noted value. Nothing calls it.
+ * Entry: nothing.
+ * Exit: 1 when it was held, else 0. */
+/* @implements 0x005FAD08 ff7 IsFortR1Held */
+int IsFortR1Held(void)
 {
-    return D_00CB09A4;
+    return fortR1Held;
 }
 
-/* @draft 0x005FAD12 ff7 func_005FAD12 */
-int func_005FAD12(void)
+/* WHAT IT DOES: Tells whether the L2 button, which makes the battle slower, was pressed.
+ * HOW: Gives the noted value. Nothing calls it.
+ * Entry: nothing.
+ * Exit: 1 when it was pressed, else 0. */
+/* @implements 0x005FAD12 ff7 IsFortL2Pressed */
+int IsFortL2Pressed(void)
 {
-    return D_00CB09B0;
+    return fortL2Pressed;
 }
 
-/* @draft 0x005FAD1C ff7 func_005FAD1C */
-int func_005FAD1C(void)
+/* WHAT IT DOES: Tells whether the L1 button, which makes the battle slower, was held.
+ * HOW: Gives the noted value. Nothing calls it.
+ * Entry: nothing.
+ * Exit: 1 when it was held, else 0. */
+/* @implements 0x005FAD1C ff7 IsFortL1Held */
+int IsFortL1Held(void)
 {
-    return D_00CB09AC;
+    return fortL1Held;
 }
 
-/* @draft 0x005FAD26 ff7 func_005FAD26 */
-int func_005FAD26(int arg0)
+/* WHAT IT DOES: Tells whether a button is held.
+ * HOW: Turns the answer of the input into 1 or 0.
+ * Entry: the bit of the button.
+ * Exit: 1 when it is held, else 0. */
+/* @implements 0x005FAD26 ff7 IsFortButtonHeld */
+int IsFortButtonHeld(int buttonBit)
 {
-    if (func_0041AAD7(arg0)) {
+    if (AreButtonsHeld(buttonBit)) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x005FAD44 ff7 func_005FAD44 */
-void func_005FAD44(void)
+/* WHAT IT DOES: Reads the buttons, and the mouse when it is in use, for this frame.
+ * HOW: The directions, cancel, R1 and L1 count while they are held, the others only when they
+ *      are newly pressed. The first mouse button confirms and the second cancels. The movement
+ *      of the mouse counts as directions, but only while units are placed.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FAD44 ff7 ReadFortButtons */
+void ReadFortButtons(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    func_0041A18E(local_4i);
-    if (func_005FAD26(0x1000)) {
-        D_00CB0984 = 1;
+    graphics = GetGraphicsState();
+    ReadInputDevices(graphics);
+    if (IsFortButtonHeld(0x1000)) {
+        fortUpHeld = 1;
     }
-    if (func_005FAD26(0x4000)) {
-        D_00CB0988 = 1;
+    if (IsFortButtonHeld(0x4000)) {
+        fortDownHeld = 1;
     }
-    if (func_005FAD26(0x8000)) {
-        D_00CB0980 = 1;
+    if (IsFortButtonHeld(0x8000)) {
+        fortLeftHeld = 1;
     }
-    if (func_005FAD26(0x2000)) {
-        D_00CB098C = 1;
+    if (IsFortButtonHeld(0x2000)) {
+        fortRightHeld = 1;
     }
-    if (func_005FAF2B(128)) {
-        D_00CB0994 = 1;
+    if (IsFortButtonPressed(128)) {
+        fortFastPressed = 1;
     }
-    if (func_005FAF2B(32)) {
-        D_00CB0998 = 1;
+    if (IsFortButtonPressed(32)) {
+        fortOkPressed = 1;
     }
-    if (func_005FAF2B(16)) {
-        D_00CB099C = 1;
+    if (IsFortButtonPressed(16)) {
+        fortTrianglePressed = 1;
     }
-    if (func_005FAF2B(256)) {
-        D_00CB09B8 = 1;
+    if (IsFortButtonPressed(256)) {
+        fortHelpPressed = 1;
     }
-    if (func_005FAD26(8)) {
-        D_00CB09A4 = 1;
+    if (IsFortButtonHeld(8)) {
+        fortR1Held = 1;
     }
-    if (func_005FAF2B(2)) {
-        D_00CB09A8 = 1;
+    if (IsFortButtonPressed(2)) {
+        fortR2Pressed = 1;
     }
-    if (func_005FAD26(4)) {
-        D_00CB09AC = 1;
+    if (IsFortButtonHeld(4)) {
+        fortL1Held = 1;
     }
-    if (func_005FAF2B(1)) {
-        D_00CB09B0 = 1;
+    if (IsFortButtonPressed(1)) {
+        fortL2Pressed = 1;
     }
-    if (func_005FAD26(64)) {
-        D_00CB09A0 = 1;
+    if (IsFortButtonHeld(64)) {
+        fortCancelHeld = 1;
     }
-    if (func_005FAF2B(0x800)) {
-        D_00CB09B4 = 1;
+    if (IsFortButtonPressed(0x800)) {
+        fortStartPressed = 1;
     }
-    if (D_00CB0958) {
-        if (func_0041B128(223)) {
-            D_00CB0998 = 1;
+    if (fortMouseOn) {
+        if (IsMouseButtonDown(223)) {
+            fortOkPressed = 1;
         }
-        if (func_0041B128(224)) {
-            D_00CB09A0 = 1;
+        if (IsMouseButtonDown(224)) {
+            fortCancelHeld = 1;
         }
-        if (D_00C53C84 == 1 || D_00C53C84 == 2) {
-            if (D_00CB097C) {
-                func_005FB10A();
+        if (fortPhase == 1 || fortPhase == 2) {
+            if (fortMouseNeedsStart) {
+                CentreFortMouse();
             } else {
-                func_005FB17A();
+                ReadFortMouseMove();
             }
         }
     }
 }
 
-/* @draft 0x005FAF2B ff7 func_005FAF2B */
-int func_005FAF2B(int arg0)
+/* WHAT IT DOES: Tells whether a button is newly pressed.
+ * HOW: Turns the answer of the input into 1 or 0.
+ * Entry: the bit of the button.
+ * Exit: 1 when it is newly pressed, else 0. */
+/* @implements 0x005FAF2B ff7 IsFortButtonPressed */
+int IsFortButtonPressed(int buttonBit)
 {
-    if (func_0041AAE4(arg0)) {
+    if (AreButtonsPressed(buttonBit)) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x005FAF49 ff7 func_005FAF49 */
-void func_005FAF49(S_005FAF49_8 *arg0)
+/* WHAT IT DOES: Gives the place of the mouse pointer.
+ * HOW: Copies it from the graphics record.
+ * Entry: the record for the place.
+ * Exit: nothing; the record is filled. */
+/* @implements 0x005FAF49 ff7 GetFortMousePlace */
+void GetFortMousePlace(FortMousePlace *placeOut)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    arg0->f00 = local_4i->f840;
-    arg0->f04 = local_4i->f844;
+    graphics = GetGraphicsState();
+    placeOut->x = graphics->cursorX;
+    placeOut->y = graphics->cursorY;
 }
 
-/* @draft 0x005FAF76 ff7 func_005FAF76 */
-void func_005FAF76(int arg0, int arg1)
+/* WHAT IT DOES: Sets the place of the mouse pointer in the graphics record.
+ * HOW: Writes both numbers; the pointer of Windows is not moved here.
+ * Entry: the place.
+ * Exit: nothing. */
+/* @implements 0x005FAF76 ff7 SetFortMousePlace */
+void SetFortMousePlace(int mouseX, int mouseY)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    local_4i->f840 = arg0;
-    local_4i->f844 = arg1;
+    graphics = GetGraphicsState();
+    graphics->cursorX = mouseX;
+    graphics->cursorY = mouseY;
 }
 
-/* @draft 0x005FAF9E ff7 func_005FAF9E */
-void func_005FAF9E(int arg0, int arg1)
+/* WHAT IT DOES: Puts the mouse pointer to a place and notes it as the last one.
+ * HOW: Keeps the place that was noted before as well. Nothing calls it.
+ * Entry: the new place.
+ * Exit: nothing. */
+/* @implements 0x005FAF9E ff7 MoveFortMouse */
+void MoveFortMouse(int mouseX, int mouseY)
 {
-    D_00CB0974 = D_00CB0964;
-    D_00CB0978 = D_00CB0968;
-    func_005FAF76(arg0, arg1);
-    D_00CB0964 = arg0;
-    D_00CB0968 = arg1;
+    fortMouseLastX = fortMouseX;
+    fortMouseLastY = fortMouseY;
+    SetFortMousePlace(mouseX, mouseY);
+    fortMouseX = mouseX;
+    fortMouseY = mouseY;
 }
 
-/* @draft 0x005FAFDB ff7 func_005FAFDB */
-void func_005FAFDB(S_005FAF49_8 *arg0)
+/* WHAT IT DOES: Gives the place of the mouse pointer, held inside a range.
+ * HOW: The range is 0 to 496 from the left and -256 to 240 from above.
+ * Entry: the record for the place.
+ * Exit: nothing; the record is filled. */
+/* @implements 0x005FAFDB ff7 GetFortMouseInRange */
+void GetFortMouseInRange(FortMousePlace *placeOut)
 {
-    int unused_8l[2];
+    int unused[2];
 
-    func_005FAF49(arg0);
-    if (arg0->f00 < 0) {
-        arg0->f00 = 0;
+    GetFortMousePlace(placeOut);
+    if (placeOut->x < 0) {
+        placeOut->x = 0;
     }
-    if (arg0->f00 > 496) {
-        arg0->f00 = 496;
+    if (placeOut->x > 496) {
+        placeOut->x = 496;
     }
-    if (arg0->f04 < -256) {
-        arg0->f04 = -256;
+    if (placeOut->y < -256) {
+        placeOut->y = -256;
     }
-    if (arg0->f04 > 240) {
-        arg0->f04 = 240;
+    if (placeOut->y > 240) {
+        placeOut->y = 240;
     }
 }
 
-/* @draft 0x005FB042 ff7 func_005FB042 */
-void func_005FB042(void)
+/* WHAT IT DOES: Switches control by mouse off and clears all its values.
+ * HOW: Asks for a new starting place the next time the mouse is read.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FB042 ff7 InitFortMouse */
+void InitFortMouse(void)
 {
-    D_00CB0958 = 0;
-    D_00CB095C = 0;
-    D_00CB0960 = 0;
-    D_00CB0964 = 0;
-    D_00CB0968 = 0;
-    D_00CB096C = 0;
-    D_00CB0970 = 0;
-    D_00CB0974 = 0;
-    D_00CB0978 = 0;
-    D_00CB097C = 1;
+    fortMouseOn = 0;
+    fortMouseStartX = 0;
+    fortMouseStartY = 0;
+    fortMouseX = 0;
+    fortMouseY = 0;
+    fortMouseSpeedX = 0;
+    fortMouseSpeedY = 0;
+    fortMouseLastX = 0;
+    fortMouseLastY = 0;
+    fortMouseNeedsStart = 1;
 }
 
-/* @draft 0x005FB0AB ff7 func_005FB0AB */
-void func_005FB0AB(void)
+/* WHAT IT DOES: Clears the values of the mouse when control by mouse is switched on.
+ * HOW: Asks for a new starting place the next time the mouse is read.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FB0AB ff7 RestartFortMouse */
+void RestartFortMouse(void)
 {
-    D_00CB095C = 0;
-    D_00CB0960 = 0;
-    D_00CB0964 = 0;
-    D_00CB0968 = 0;
-    D_00CB096C = 0;
-    D_00CB0970 = 0;
-    D_00CB0974 = 0;
-    D_00CB0978 = 0;
-    D_00CB097C = 1;
+    fortMouseStartX = 0;
+    fortMouseStartY = 0;
+    fortMouseX = 0;
+    fortMouseY = 0;
+    fortMouseSpeedX = 0;
+    fortMouseSpeedY = 0;
+    fortMouseLastX = 0;
+    fortMouseLastY = 0;
+    fortMouseNeedsStart = 1;
 }
 
-/* @draft 0x005FB10A ff7 func_005FB10A */
-void func_005FB10A(void)
+/* WHAT IT DOES: Puts the mouse pointer to its resting place and notes that as the place
+ *      movement is measured from.
+ * HOW: The resting place is 128 by 128. All noted places become this one.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FB10A ff7 CentreFortMouse */
+void CentreFortMouse(void)
 {
-    int local_8a;
-    int local_4i;
+    int mouseX;
+    int placeY;
 
-    func_005FAF76(128, 128);
-    func_005FAF49((S_005FAF49_8 *)(int)&local_8a);
-    D_00CB095C = local_8a;
-    D_00CB0960 = local_4i;
-    D_00CB097C = 0;
-    D_00CB0974 = D_00CB095C;
-    D_00CB0964 = D_00CB0974;
-    D_00CB0978 = D_00CB0960;
-    D_00CB0968 = D_00CB0978;
+    SetFortMousePlace(128, 128);
+    GetFortMousePlace((FortMousePlace *)&mouseX);
+    fortMouseStartX = mouseX;
+    fortMouseStartY = placeY;
+    fortMouseNeedsStart = 0;
+    fortMouseLastX = fortMouseStartX;
+    fortMouseX = fortMouseLastX;
+    fortMouseLastY = fortMouseStartY;
+    fortMouseY = fortMouseLastY;
 }
 
-/* @draft 0x005FB17A ff7 func_005FB17A */
+/* WHAT IT DOES: Turns the movement of the mouse into directions and speeds for the cursor.
+ * HOW: The speed is half the way the pointer has moved from its resting place, and 1 in a
+ *      direction in which it has not moved. A direction is set only for a speed above 0. After
+ *      a movement the pointer goes back to the resting place.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FB17A ff7 ReadFortMouseMove */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_005FB17A(void)
+void ReadFortMouseMove(void)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int theMouseX;
+    int mouseY;
+    int hasMoved;
 
-    local_4i = 0;
-    D_00CB096C = 1;
-    D_00CB0970 = 1;
-    func_005FAFDB((S_005FAF49_8 *)(int)&local_Cb);
-    if (local_Cb != D_00CB0964) {
-        D_00CB096C = abs(local_Cb - D_00CB0964) / 2;
-        if (D_00CB096C > 0) {
-            if (local_Cb < D_00CB0964) {
-                D_00CB0980 = 1;
+    hasMoved = 0;
+    fortMouseSpeedX = 1;
+    fortMouseSpeedY = 1;
+    GetFortMouseInRange((FortMousePlace *)&theMouseX);
+    if (theMouseX != fortMouseX) {
+        fortMouseSpeedX = abs(theMouseX - fortMouseX) / 2;
+        if (fortMouseSpeedX > 0) {
+            if (theMouseX < fortMouseX) {
+                fortLeftHeld = 1;
             } else {
-                D_00CB098C = 1;
+                fortRightHeld = 1;
             }
         }
-        local_4i = 1;
+        hasMoved = 1;
     }
-    if (local_8 != D_00CB0968) {
-        D_00CB0970 = abs(local_8 - D_00CB0968) / 2;
-        if (D_00CB0970 > 0) {
-            if (local_8 < D_00CB0968) {
-                D_00CB0984 = 1;
+    if (mouseY != fortMouseY) {
+        fortMouseSpeedY = abs(mouseY - fortMouseY) / 2;
+        if (fortMouseSpeedY > 0) {
+            if (mouseY < fortMouseY) {
+                fortUpHeld = 1;
             } else {
-                D_00CB0988 = 1;
+                fortDownHeld = 1;
             }
         }
-        local_4i = 1;
+        hasMoved = 1;
     }
-    if (local_4i) {
-        func_005FAF76(128, 128);
+    if (hasMoved) {
+        SetFortMousePlace(128, 128);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)

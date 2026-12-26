@@ -1,360 +1,395 @@
 #include "game.h"
 
-/* @draft 0x005D5690 ff7 func_005D5690 */
-void func_005D5690(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell that takes the party out of a battle.
+ * HOW: Sets the growth of the wave to 0 and goes on with the setup.
+ * Entry: the mask of the targets and the actor that casts it, neither of which is used.
+ * Exit: nothing; the effect is started. */
+/* @implements 0x005D5690 ff7 StartEscapeEffect */
+void StartEscapeEffect(int targetMask, int attacker)
 {
-    D_00C2DF10 = 0;
-    func_005D56AF(arg0, arg1);
+    escapeWaveGrowth = 0;
+    SetupEscapeEffect(targetMask, attacker);
 }
 
-/* @draft 0x005D56AF ff7 func_005D56AF */
-void func_005D56AF(int arg0, int arg1)
+/* WHAT IT DOES: Prepares the tiles and the pictures of the escape effect and starts its tasks
+ *      and its sound.
+ * HOW: Fills the grid and the tiles, takes copies of the screen, starts the task that breaks
+ *      the picture and the one that hides the battle behind it, and plays sound 93 from the
+ *      middle.
+ * Entry: the mask of the targets and the actor, neither of which is read.
+ * Exit: nothing; two effect tasks are started. */
+/* @implements 0x005D56AF ff7 SetupEscapeEffect */
+void SetupEscapeEffect(int targetMask, int attacker)
 {
-    int unused_8l[2];
+    int unused[2];
 
-    func_005D5920();
-    func_005D56EB();
-    func_005BEBC0((int)func_005D5F9A);
-    func_005BEBC0((int)func_005D690C);
-    func_005BFF63(32, 64, 93);
+    SetupEscapeTiles();
+    TakeEscapeScreenCopies();
+    StartEffectTask((int)EscapeTilesTask);
+    StartEffectTask((int)HideBattleForEscapeTask);
+    PlayEffectSound(32, 64, 93);
 }
 
-/* @draft 0x005D56EB ff7 func_005D56EB */
-void func_005D56EB(void)
+/* WHAT IT DOES: Orders two copies of the battle picture, its left and its right half, as
+ *      textures for the tiles.
+ * HOW: Each half is 160 by 168 battle pixels. In high resolution two screen pixels make one
+ *      texture pixel. Where the halves begin depends on the screen mode. The keep kind is set
+ *      to 1 and at once to 4.
+ * Entry: nothing.
+ * Exit: nothing; the numbers of the two textures are noted. */
+/* @implements 0x005D56EB ff7 TakeEscapeScreenCopies */
+void TakeEscapeScreenCopies(void)
 {
-    S_004A9F41_m10 *local_18;
-    s16 local_14g[2];
-    s16 local_10e[2];
-    s16 local_Cg[2];
-    s16 local_8g[2];
-    int local_4i;
+    PictureCopyRequest *theCopy;
+    s16 leftCorner[2];
+    s16 leftSize[2];
+    s16 rightPlace[2];
+    s16 rightSize[2];
+    int curPixelStep;
 
-    local_14g[0] = 0;
-    local_14g[1] = 0;
-    local_10e[0] = 160;
-    local_10e[1] = 168;
-    local_Cg[0] = 320;
-    local_Cg[1] = 0;
-    local_8g[0] = 160;
-    local_8g[1] = 168;
-    local_4i = 2;
-    switch (D_0099E20C) {
+    leftCorner[0] = 0;
+    leftCorner[1] = 0;
+    leftSize[0] = 160;
+    leftSize[1] = 168;
+    rightPlace[0] = 320;
+    rightPlace[1] = 0;
+    rightSize[0] = 160;
+    rightSize[1] = 168;
+    curPixelStep = 2;
+    switch (battleResolutionMode) {
     case 0:
-        local_Cg[0] = 160;
-        local_4i = 1;
+        rightPlace[0] = 160;
+        curPixelStep = 1;
         break;
     case 1:
-        local_14g[0] = D_0099C3FC;
-        local_14g[1] = D_0099C400;
-        local_Cg[0] = *(int *)&D_0099C3FC + 160;
-        local_Cg[1] = D_0099C400;
-        local_4i = 1;
+        leftCorner[0] = battleViewX;
+        leftCorner[1] = battleViewY;
+        rightPlace[0] = *(int *)&battleViewX + 160;
+        rightPlace[1] = battleViewY;
+        curPixelStep = 1;
         break;
     default:
-        local_14g[0] = 0;
-        local_14g[1] = 0;
-        local_10e[0] = 160;
-        local_10e[1] = 168;
-        local_Cg[0] = 320;
-        local_Cg[1] = 0;
-        local_8g[0] = 160;
-        local_8g[1] = 168;
-        local_4i = 2;
+        leftCorner[0] = 0;
+        leftCorner[1] = 0;
+        leftSize[0] = 160;
+        leftSize[1] = 168;
+        rightPlace[0] = 320;
+        rightPlace[1] = 0;
+        rightSize[0] = 160;
+        rightSize[1] = 168;
+        curPixelStep = 2;
     }
-    if (D_0099F688) {
-        local_18 = func_0042989E();
-        if (local_18) {
-            local_18->f00 = 0;
-            local_18->fC8 = 1;
-            local_18->fCC = 12;
-            local_18->fD0 = 1;
-            local_18->fD0 = 4;
-            local_18->fDC = local_14g[0];
-            local_18->fE0 = local_14g[1];
-            local_18->fE4 = local_10e[0];
-            local_18->fE8 = local_10e[1];
-            local_18->f10C = local_4i;
-            local_18->f110 = local_4i;
-            D_008F50E8 = local_18->f114;
+    if (battleResources) {
+        theCopy = TakeEffectTexture();
+        if (theCopy) {
+            theCopy->source = 0;
+            theCopy->colourKeyOn = 1;
+            theCopy->textureKind = 12;
+            theCopy->blendKind = 1;
+            theCopy->blendKind = 4;
+            theCopy->left = leftCorner[0];
+            theCopy->top = leftCorner[1];
+            theCopy->width = leftSize[0];
+            theCopy->height = leftSize[1];
+            theCopy->stepX = curPixelStep;
+            theCopy->stepY = curPixelStep;
+            escapeLeftTexture = theCopy->slot;
         }
-        local_18 = func_0042989E();
-        if (local_18) {
-            local_18->f00 = 0;
-            local_18->fC8 = 1;
-            local_18->fCC = 12;
-            local_18->fD0 = 1;
-            local_18->fD0 = 4;
-            local_18->fDC = local_Cg[0];
-            local_18->fE0 = local_Cg[1];
-            local_18->fE4 = local_8g[0];
-            local_18->fE8 = local_8g[1];
-            local_18->f10C = local_4i;
-            local_18->f110 = local_4i;
-            D_008F50EC = local_18->f114;
+        theCopy = TakeEffectTexture();
+        if (theCopy) {
+            theCopy->source = 0;
+            theCopy->colourKeyOn = 1;
+            theCopy->textureKind = 12;
+            theCopy->blendKind = 1;
+            theCopy->blendKind = 4;
+            theCopy->left = rightPlace[0];
+            theCopy->top = rightPlace[1];
+            theCopy->width = rightSize[0];
+            theCopy->height = rightSize[1];
+            theCopy->stepX = curPixelStep;
+            theCopy->stepY = curPixelStep;
+            escapeRightTexture = theCopy->slot;
         }
     }
 }
 
-/* @draft 0x005D5920 ff7 func_005D5920 */
-void func_005D5920(void)
+/* WHAT IT DOES: Prepares the grid and the 840 tiles of the escape effect.
+ * HOW: The grid has 41 by 22 points, 8 battle pixels apart, and each point keeps its distance
+ *      from the middle. Each tile gets two drawing packets with its piece of one of the two
+ *      screen copies, pointers to its four corners in the grid, a random speed away from the
+ *      middle and random turning speeds. The two columns at the seam between the copies read
+ *      one texture pixel less.
+ * Entry: nothing.
+ * Exit: nothing; the grids and the tiles are filled. */
+/* @implements 0x005D5920 ff7 SetupEscapeTiles */
+void SetupEscapeTiles(void)
 {
-    int unused_18d;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int ownUnused;
+    int tile;
+    int column;
+    int row;
+    int fromMiddleYHeld;
+    int oneFromMiddleX;
 
-    for (local_Cg = 0; local_Cg < 22; local_Cg++) {
-        for (local_10e = 0; local_10e < 41; local_10e++) {
-            local_4i = local_10e * 8 + (-160);
-            local_8g = local_Cg * 8 + (-120);
-            *(int *)((char *)D_00C110C8 + local_Cg * 492 + local_10e * 12 + 4) = func_006631F6(local_4i * local_4i + local_8g * local_8g);
-            *(int *)((char *)D_00C2DF18 + local_Cg * 492 + local_10e * 12 + 4) = *(int *)((char *)D_00C110C8 + local_Cg * 492 + local_10e * 12 + 4);
+    for (row = 0; row < 22; row++) {
+        for (column = 0; column < 41; column++) {
+            oneFromMiddleX = column * 8 + (-160);
+            fromMiddleYHeld = row * 8 + (-120);
+            *(int *)((char *)escapeGrid + row * 492 + column * 12 + 4) = PsxSquareRoot0(oneFromMiddleX * oneFromMiddleX + fromMiddleYHeld * fromMiddleYHeld);
+            *(int *)((char *)escapeScreenGrid + row * 492 + column * 12 + 4) = *(int *)((char *)escapeGrid + row * 492 + column * 12 + 4);
         }
     }
-    local_14g = 0;
-    for (local_Cg = 0; local_Cg < 21; local_Cg++) {
-        for (local_10e = 0; local_10e < 40; local_10e++) {
-            D_00C13B10[local_14g].f74 = 0;
-            D_00C13B10[local_14g].f72 = 0;
-            D_00C13B10[local_14g].f70 = 0;
-            D_00C13B10[local_14g].f78 = (rand() & 0x3ff) - 512;
-            D_00C13B10[local_14g].f7A = (rand() & 0x3ff) - 512;
-            D_00C13B10[local_14g].f7C = (rand() & 0x3ff) - 512;
-            D_00C13B10[local_14g].f64 = 0;
-            D_00C13B10[local_14g].f62 = 0;
-            D_00C13B10[local_14g].f60 = 0;
-            D_00C13B10[local_14g].f68 = (rand() & 3) + local_10e * 2 + (-42);
-            D_00C13B10[local_14g].f6A = (rand() & 3) + local_Cg * 2 + (-32);
-            D_00C13B10[local_14g].f6C = (rand() & 0x7f) - 128;
-            D_00C13B10[local_14g].f00 = D_00C13B10[local_14g].f00 & 0xffffff | 0x9000000;
-            D_00C13B10[local_14g].f07 = 44;
-            D_00C13B10[local_14g].f04 = 128;
-            D_00C13B10[local_14g].f05 = 128;
-            D_00C13B10[local_14g].f06 = 128;
-            D_00C13B10[local_14g].f28 = D_00C13B10[local_14g].f28 & 0xffffff | 0x9000000;
-            D_00C13B10[local_14g].f2F = 44;
-            D_00C13B10[local_14g].f2C = 128;
-            D_00C13B10[local_14g].f2D = 128;
-            D_00C13B10[local_14g].f2E = 128;
-            if (local_10e < 20) {
-                D_00C13B10[local_14g].f44 = local_10e * 8 & 0xff;
-                D_00C13B10[local_14g].f1C = D_00C13B10[local_14g].f44;
-                D_00C13B10[local_14g].f34 = D_00C13B10[local_14g].f1C;
-                D_00C13B10[local_14g].f0C = D_00C13B10[local_14g].f34;
-                D_00C13B10[local_14g].f4C = local_10e * 8 + 8 & 0xff;
-                D_00C13B10[local_14g].f24 = D_00C13B10[local_14g].f4C;
-                D_00C13B10[local_14g].f3C = D_00C13B10[local_14g].f24;
-                D_00C13B10[local_14g].f14 = D_00C13B10[local_14g].f3C;
-                if (local_10e == 19) {
-                    D_00C13B10[local_14g].f4C = local_10e * 8 + 7 & 0xff;
-                    D_00C13B10[local_14g].f24 = D_00C13B10[local_14g].f4C;
-                    D_00C13B10[local_14g].f3C = D_00C13B10[local_14g].f24;
-                    D_00C13B10[local_14g].f14 = D_00C13B10[local_14g].f3C;
+    tile = 0;
+    for (row = 0; row < 21; row++) {
+        for (column = 0; column < 40; column++) {
+            escapeTiles[tile].turnZ = 0;
+            escapeTiles[tile].turnY = 0;
+            escapeTiles[tile].turnX = 0;
+            escapeTiles[tile].spinX = (rand() & 0x3ff) - 512;
+            escapeTiles[tile].spinY = (rand() & 0x3ff) - 512;
+            escapeTiles[tile].spinZ = (rand() & 0x3ff) - 512;
+            escapeTiles[tile].flownZ = 0;
+            escapeTiles[tile].flownY = 0;
+            escapeTiles[tile].flownX = 0;
+            escapeTiles[tile].speedX = (rand() & 3) + column * 2 + (-42);
+            escapeTiles[tile].speedY = (rand() & 3) + row * 2 + (-32);
+            escapeTiles[tile].speedZ = (rand() & 0x7f) - 128;
+            escapeTiles[tile].tag = escapeTiles[tile].tag & 0xffffff | 0x9000000;
+            escapeTiles[tile].code = 44;
+            escapeTiles[tile].red = 128;
+            escapeTiles[tile].green = 128;
+            escapeTiles[tile].blue = 128;
+            escapeTiles[tile].secondTag = escapeTiles[tile].secondTag & 0xffffff | 0x9000000;
+            escapeTiles[tile].secondCode = 44;
+            escapeTiles[tile].secondRed = 128;
+            escapeTiles[tile].secondGreen = 128;
+            escapeTiles[tile].secondBlue = 128;
+            if (column < 20) {
+                escapeTiles[tile].secondU2 = column * 8 & 0xff;
+                escapeTiles[tile].u2 = escapeTiles[tile].secondU2;
+                escapeTiles[tile].secondU0 = escapeTiles[tile].u2;
+                escapeTiles[tile].u0 = escapeTiles[tile].secondU0;
+                escapeTiles[tile].secondU3 = column * 8 + 8 & 0xff;
+                escapeTiles[tile].u3 = escapeTiles[tile].secondU3;
+                escapeTiles[tile].secondU1 = escapeTiles[tile].u3;
+                escapeTiles[tile].u1 = escapeTiles[tile].secondU1;
+                if (column == 19) {
+                    escapeTiles[tile].secondU3 = column * 8 + 7 & 0xff;
+                    escapeTiles[tile].u3 = escapeTiles[tile].secondU3;
+                    escapeTiles[tile].secondU1 = escapeTiles[tile].u3;
+                    escapeTiles[tile].u1 = escapeTiles[tile].secondU1;
                 }
             } else {
-                D_00C13B10[local_14g].f44 = local_10e * 8 + (-160) & 0xff;
-                D_00C13B10[local_14g].f1C = D_00C13B10[local_14g].f44;
-                D_00C13B10[local_14g].f34 = D_00C13B10[local_14g].f1C;
-                D_00C13B10[local_14g].f0C = D_00C13B10[local_14g].f34;
-                D_00C13B10[local_14g].f4C = local_10e * 8 + (-152) & 0xff;
-                D_00C13B10[local_14g].f24 = D_00C13B10[local_14g].f4C;
-                D_00C13B10[local_14g].f3C = D_00C13B10[local_14g].f24;
-                D_00C13B10[local_14g].f14 = D_00C13B10[local_14g].f3C;
-                if (local_10e == 20) {
-                    D_00C13B10[local_14g].f44 = local_10e * 8 + (-159) & 0xff;
-                    D_00C13B10[local_14g].f1C = D_00C13B10[local_14g].f44;
-                    D_00C13B10[local_14g].f34 = D_00C13B10[local_14g].f1C;
-                    D_00C13B10[local_14g].f0C = D_00C13B10[local_14g].f34;
+                escapeTiles[tile].secondU2 = column * 8 + (-160) & 0xff;
+                escapeTiles[tile].u2 = escapeTiles[tile].secondU2;
+                escapeTiles[tile].secondU0 = escapeTiles[tile].u2;
+                escapeTiles[tile].u0 = escapeTiles[tile].secondU0;
+                escapeTiles[tile].secondU3 = column * 8 + (-152) & 0xff;
+                escapeTiles[tile].u3 = escapeTiles[tile].secondU3;
+                escapeTiles[tile].secondU1 = escapeTiles[tile].u3;
+                escapeTiles[tile].u1 = escapeTiles[tile].secondU1;
+                if (column == 20) {
+                    escapeTiles[tile].secondU2 = column * 8 + (-159) & 0xff;
+                    escapeTiles[tile].u2 = escapeTiles[tile].secondU2;
+                    escapeTiles[tile].secondU0 = escapeTiles[tile].u2;
+                    escapeTiles[tile].u0 = escapeTiles[tile].secondU0;
                 }
             }
-            D_00C13B10[local_14g].f3D = local_Cg * 8;
-            D_00C13B10[local_14g].f15 = D_00C13B10[local_14g].f3D;
-            D_00C13B10[local_14g].f35 = D_00C13B10[local_14g].f15;
-            D_00C13B10[local_14g].f0D = D_00C13B10[local_14g].f35;
-            D_00C13B10[local_14g].f4D = local_Cg * 8 + 8;
-            D_00C13B10[local_14g].f25 = D_00C13B10[local_14g].f4D;
-            D_00C13B10[local_14g].f45 = D_00C13B10[local_14g].f25;
-            D_00C13B10[local_14g].f1D = D_00C13B10[local_14g].f45;
-            D_00C13B10[local_14g].f50 = (int)&D_00C2DF18[0].f00 + local_Cg * 492 + local_10e * 12;
-            D_00C13B10[local_14g].f54 = (int)&D_00C2DF18[0].f00 + local_Cg * 492 + (local_10e + 1) * 12;
-            D_00C13B10[local_14g].f58 = (int)&D_00C2DF18[0].f00 + (local_Cg + 1) * 492 + local_10e * 12;
-            D_00C13B10[local_14g].f5C = (int)&D_00C2DF18[0].f00 + (local_Cg + 1) * 492 + (local_10e + 1) * 12;
-            local_14g++;
+            escapeTiles[tile].secondV1 = row * 8;
+            escapeTiles[tile].v1 = escapeTiles[tile].secondV1;
+            escapeTiles[tile].secondV0 = escapeTiles[tile].v1;
+            escapeTiles[tile].v0 = escapeTiles[tile].secondV0;
+            escapeTiles[tile].secondV3 = row * 8 + 8;
+            escapeTiles[tile].v3 = escapeTiles[tile].secondV3;
+            escapeTiles[tile].secondV2 = escapeTiles[tile].v3;
+            escapeTiles[tile].v2 = escapeTiles[tile].secondV2;
+            escapeTiles[tile].gridPoint0 = (int)&escapeScreenGrid[0].pointX + row * 492 + column * 12;
+            escapeTiles[tile].gridPoint1 = (int)&escapeScreenGrid[0].pointX + row * 492 + (column + 1) * 12;
+            escapeTiles[tile].gridPoint2 = (int)&escapeScreenGrid[0].pointX + (row + 1) * 492 + column * 12;
+            escapeTiles[tile].gridPoint3 = (int)&escapeScreenGrid[0].pointX + (row + 1) * 492 + (column + 1) * 12;
+            tile++;
         }
     }
 }
 
 /* A point on the screen, copied whole. */
-struct ScreenPoint {
+struct EscapeScreenPoint {
     s16 x;
     s16 y;
 };
 
 /* WHAT IT DOES: Breaks the picture of the battle into tiles that fly apart.
- * HOW: The screen is a grid of 40 by 21 tiles. For 30 frames the corners of the grid move in a wave. Then
- *      each tile becomes an object of its own that turns, falls and slows down. After 65 frames the task
- *      ends and the two textures are released.
- * Entry: nothing. Exit: nothing; the grid, the tiles and the task are changed. */
-/* @implements 0x005D5F9A ff7 func_005D5F9A */
-void func_005D5F9A(void)
+ * HOW: The screen is a grid of 40 by 21 tiles. For 30 frames the corners of the grid move in a
+ *      wave that spreads from the middle and grows. Then, for 30 more frames, each tile becomes
+ *      an object of its own that turns, falls and slows down. Its corners are taken from the
+ *      last state of the grid, seen from the middle of the tile. After 65 frames in all the
+ *      task ends and the two textures are released.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the grid, the tiles and the task are changed. */
+/* @implements 0x005D5F9A ff7 EscapeTilesTask */
+void EscapeTilesTask(void)
 {
-    int local_3Cn;
-    int local_38g;
-    int unused_34b;
-    S_00663133_8 *local_30f;
-    int local_2Cj;
-    int local_28;
-    int local_24e;
-    S_005D5F9A_m20 *local_20b;
-    int local_1Cf;
-    int local_18p;
-    int local_14a;
-    int local_10n;
-    S_005D5F9A_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    int tile;
+    int stretch;
+    int curUnused;
+    PsxTurnMatrix *matrix;
+    int curColumn;
+    int thisRow;
+    int offsetY;
+    ScratchCorners *oneCorners;
+    int fromMiddleX;
+    int viewDistance;
+    int flagWordKept;
+    int across;
+    EffectTask *task;
+    int time;
+    int depthCue;
 
-    local_Cj = (S_005D5F9A_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_20b = (S_005D5F9A_m20 *)func_00660AC0(0);
-    local_30f = (S_00663133_8 *)((int)local_20b + 40);
-    local_8h = local_Cj->f02;
-    if (local_8h < 30) {
-        D_00C2DF10 += 24;
-        for (local_28 = 0; local_28 < 22; local_28++) {
-            for (local_2Cj = 0; local_2Cj < 41; local_2Cj++) {
-                local_1Cf = local_2Cj * 8 + (-160);
-                local_24e = local_28 * 8 + (-120);
-                local_38g = D_00C2DF10 + (func_00661FF8(*(int *)((char *)D_00C110C8 + local_28 * 492 + local_2Cj * 12 + 4) * 100 - local_8h * 500) * D_00C2DF10 >> 12) + 0x1000;
-                *(s16 *)((char *)D_00C110C8 + local_28 * 492 + local_2Cj * 12) = (local_1Cf * local_38g >> 12) + 160;
-                *(s16 *)((char *)D_00C110C8 + local_28 * 492 + local_2Cj * 12 + 2) = (local_24e * local_38g >> 12) + 120;
-                *(s16 *)((char *)D_00C2DF18 + local_28 * 492 + local_2Cj * 12) = *(s16 *)((char *)D_00C110C8 + local_28 * 492 + local_2Cj * 12) * D_0099E858 + *(int *)&D_0099C3FC;
-                *(s16 *)((char *)D_00C2DF18 + local_28 * 492 + local_2Cj * 12 + 2) = *(s16 *)((char *)D_00C110C8 + local_28 * 492 + local_2Cj * 12 + 2) * D_0099E858 + *(int *)&D_0099C400;
+    task = &effectTasks[currentEffectTask];
+    oneCorners = GetScratchpad(0);
+    matrix = (PsxTurnMatrix *)((int)oneCorners + 40);
+    time = task->frame;
+    if (time < 30) {
+        escapeWaveGrowth += 24;
+        for (thisRow = 0; thisRow < 22; thisRow++) {
+            for (curColumn = 0; curColumn < 41; curColumn++) {
+                fromMiddleX = curColumn * 8 + (-160);
+                offsetY = thisRow * 8 + (-120);
+                stretch = escapeWaveGrowth + (PsxSin(*(int *)((char *)escapeGrid + thisRow * 492 + curColumn * 12 + 4) * 100 - time * 500) * escapeWaveGrowth >> 12) + 0x1000;
+                *(s16 *)((char *)escapeGrid + thisRow * 492 + curColumn * 12) = (fromMiddleX * stretch >> 12) + 160;
+                *(s16 *)((char *)escapeGrid + thisRow * 492 + curColumn * 12 + 2) = (offsetY * stretch >> 12) + 120;
+                *(s16 *)((char *)escapeScreenGrid + thisRow * 492 + curColumn * 12) = *(s16 *)((char *)escapeGrid + thisRow * 492 + curColumn * 12) * battlePixelScale + *(int *)&battleViewX;
+                *(s16 *)((char *)escapeScreenGrid + thisRow * 492 + curColumn * 12 + 2) = *(s16 *)((char *)escapeGrid + thisRow * 492 + curColumn * 12 + 2) * battlePixelScale + *(int *)&battleViewY;
             }
         }
-        local_10n = 0;
-        for (local_28 = 0; local_28 < 840; local_28++) {
-            *(ScreenPoint *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 8) = *(ScreenPoint *)D_00C13B10[local_28].f50;
-            *(ScreenPoint *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 16) = *(ScreenPoint *)D_00C13B10[local_28].f54;
-            *(ScreenPoint *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 24) = *(ScreenPoint *)D_00C13B10[local_28].f58;
-            *(ScreenPoint *)((char *)D_00C13B10 + local_28 * 128 + D_00C30960 * 40 + 32) = *(ScreenPoint *)D_00C13B10[local_28].f5C;
-            func_006669F7(0.0f, 1.0f);
-            if (local_10n < 20) {
-                func_00666D6A(11, 4, func_00429924(D_008F50E8));
+        across = 0;
+        for (thisRow = 0; thisRow < 840; thisRow++) {
+            *(EscapeScreenPoint *)((char *)escapeTiles + thisRow * 128 + escapePacketSet * 40 + 8) = *(EscapeScreenPoint *)escapeTiles[thisRow].gridPoint0;
+            *(EscapeScreenPoint *)((char *)escapeTiles + thisRow * 128 + escapePacketSet * 40 + 16) = *(EscapeScreenPoint *)escapeTiles[thisRow].gridPoint1;
+            *(EscapeScreenPoint *)((char *)escapeTiles + thisRow * 128 + escapePacketSet * 40 + 24) = *(EscapeScreenPoint *)escapeTiles[thisRow].gridPoint2;
+            *(EscapeScreenPoint *)((char *)escapeTiles + thisRow * 128 + escapePacketSet * 40 + 32) = *(EscapeScreenPoint *)escapeTiles[thisRow].gridPoint3;
+            SetPrimitiveDepth(0.0f, 1.0f);
+            if (across < 20) {
+                SetPrimitiveSprite(11, 4, (int)GetEffectTexture(escapeLeftTexture));
             } else {
-                func_00666D6A(11, 4, func_00429924(D_008F50EC));
+                SetPrimitiveSprite(11, 4, (int)GetEffectTexture(escapeRightTexture));
             }
-            func_00669EEE((S_00669EEE_m64 *)((int)&D_00C13B10[0].f00 + local_28 * 128 + D_00C30960 * 40));
-            local_10n++;
-            if (local_10n >= 40) {
-                local_10n = 0;
+            DrawPsxPrimitive((PsxPacket *)((int)&escapeTiles[0].tag + thisRow * 128 + escapePacketSet * 40));
+            across++;
+            if (across >= 40) {
+                across = 0;
             }
         }
     } else {
-        local_8h -= 30;
-        if (local_8h < 30) {
-            if (!local_8h) {
-                local_3Cn = 0;
-                for (local_28 = 0; local_28 < 21; local_28++) {
-                    for (local_2Cj = 0; local_2Cj < 40; local_2Cj++) {
-                        D_00C13B10[local_3Cn].f50 = (int)&D_00C110C8[0].f00 + local_28 * 492 + local_2Cj * 12;
-                        D_00C13B10[local_3Cn].f54 = (int)&D_00C110C8[0].f00 + local_28 * 492 + (local_2Cj + 1) * 12;
-                        D_00C13B10[local_3Cn].f58 = (int)&D_00C110C8[0].f00 + (local_28 + 1) * 492 + local_2Cj * 12;
-                        D_00C13B10[local_3Cn].f5C = (int)&D_00C110C8[0].f00 + (local_28 + 1) * 492 + (local_2Cj + 1) * 12;
-                        local_3Cn++;
+        time -= 30;
+        if (time < 30) {
+            if (!time) {
+                tile = 0;
+                for (thisRow = 0; thisRow < 21; thisRow++) {
+                    for (curColumn = 0; curColumn < 40; curColumn++) {
+                        escapeTiles[tile].gridPoint0 = (int)&escapeGrid[0].pointX + thisRow * 492 + curColumn * 12;
+                        escapeTiles[tile].gridPoint1 = (int)&escapeGrid[0].pointX + thisRow * 492 + (curColumn + 1) * 12;
+                        escapeTiles[tile].gridPoint2 = (int)&escapeGrid[0].pointX + (thisRow + 1) * 492 + curColumn * 12;
+                        escapeTiles[tile].gridPoint3 = (int)&escapeGrid[0].pointX + (thisRow + 1) * 492 + (curColumn + 1) * 12;
+                        tile++;
                     }
                 }
             }
-            local_10n = 0;
-            local_18p = func_006615D2() * 4;
-            for (local_28 = 0; local_28 < 840; local_28++) {
-                local_20b->f00 = *(s16 *)D_00C13B10[local_28].f50 - 160;
-                local_20b->f02 = *(s16 *)((char *)D_00C13B10[local_28].f50 + 2) - 120;
-                local_20b->f04 = 0;
-                local_20b->f08 = *(s16 *)D_00C13B10[local_28].f54 - 160;
-                local_20b->f0A = *(s16 *)((char *)D_00C13B10[local_28].f54 + 2) - 120;
-                local_20b->f0C = 0;
-                local_20b->f10 = *(s16 *)D_00C13B10[local_28].f58 - 160;
-                local_20b->f12 = *(s16 *)((char *)D_00C13B10[local_28].f58 + 2) - 120;
-                local_20b->f14 = 0;
-                local_20b->f18 = *(s16 *)D_00C13B10[local_28].f5C - 160;
-                local_20b->f1A = *(s16 *)((char *)D_00C13B10[local_28].f5C + 2) - 120;
-                local_20b->f1C = 0;
-                local_20b->f20 = local_20b->f00 + local_20b->f08 + local_20b->f10 + local_20b->f18 >> 2;
-                local_20b->f22 = local_20b->f02 + local_20b->f0A + local_20b->f12 + local_20b->f1A >> 2;
-                local_20b->f00 -= local_20b->f20;
-                local_20b->f02 -= local_20b->f22;
-                local_20b->f08 -= local_20b->f20;
-                local_20b->f0A -= local_20b->f22;
-                local_20b->f10 -= local_20b->f20;
-                local_20b->f12 -= local_20b->f22;
-                local_20b->f18 -= local_20b->f20;
-                local_20b->f1A -= local_20b->f22;
-                D_00C13B10[local_28].f60 += D_00C13B10[local_28].f68;
-                D_00C13B10[local_28].f62 += D_00C13B10[local_28].f6A;
-                D_00C13B10[local_28].f64 += D_00C13B10[local_28].f6C;
-                D_00C13B10[local_28].f6C -= D_00C13B10[local_28].f6C >> 4;
-                D_00C13B10[local_28].f6A += 4;
-                func_00662598((P_009E5084 *)(local_28 * 128 + (int)&D_00C13B10[0].f70), (S_005D2B8F_C *)local_30f);
-                func_00662E50((S_005D2B8F_C *)local_30f, (P_00A97BB4 *)D_008F50F0);
-                local_30f->f12 = local_20b->f20 * 4 + D_00C13B10[local_28].f60;
-                local_30f->f16 = local_20b->f22 * 4 + D_00C13B10[local_28].f62;
-                local_30f->f1A = local_18p + D_00C13B10[local_28].f64;
-                func_00663133(local_30f);
-                func_006631C7((S_00660E0B_8 *)local_30f);
-                func_00666D40();
-                func_006679D7((P_00A2AB88 *)local_20b, (S_006672BF_C *)((int)local_20b + 8), (S_006672BF_10 *)((int)local_20b + 16), (S_006672BF_14 *)((int)local_20b + 24), (int *)((int)&D_00C13B10[0].f08 + local_28 * 128 + D_00C30960 * 40), (int *)((int)&D_00C13B10[0].f10 + local_28 * 128 + D_00C30960 * 40), (int *)((int)&D_00C13B10[0].f18 + local_28 * 128 + D_00C30960 * 40), (int *)((int)&D_00C13B10[0].f20 + local_28 * 128 + D_00C30960 * 40), (int)&local_4i, (int *)(int)&local_14a);
-                D_00C13B10[local_28].f70 += D_00C13B10[local_28].f78;
-                D_00C13B10[local_28].f72 += D_00C13B10[local_28].f7A;
-                D_00C13B10[local_28].f74 += D_00C13B10[local_28].f7C;
-                if (local_10n < 20) {
-                    func_00666D6A(11, 4, func_00429924(D_008F50E8));
+            across = 0;
+            viewDistance = PsxReadGeomScreen() * 4;
+            for (thisRow = 0; thisRow < 840; thisRow++) {
+                oneCorners->corner0X = *(s16 *)escapeTiles[thisRow].gridPoint0 - 160;
+                oneCorners->corner0Y = *(s16 *)((char *)escapeTiles[thisRow].gridPoint0 + 2) - 120;
+                oneCorners->corner0Z = 0;
+                oneCorners->corner1X = *(s16 *)escapeTiles[thisRow].gridPoint1 - 160;
+                oneCorners->corner1Y = *(s16 *)((char *)escapeTiles[thisRow].gridPoint1 + 2) - 120;
+                oneCorners->corner1Z = 0;
+                oneCorners->corner2X = *(s16 *)escapeTiles[thisRow].gridPoint2 - 160;
+                oneCorners->corner2Y = *(s16 *)((char *)escapeTiles[thisRow].gridPoint2 + 2) - 120;
+                oneCorners->corner2Z = 0;
+                oneCorners->corner3X = *(s16 *)escapeTiles[thisRow].gridPoint3 - 160;
+                oneCorners->corner3Y = *(s16 *)((char *)escapeTiles[thisRow].gridPoint3 + 2) - 120;
+                oneCorners->corner3Z = 0;
+                oneCorners->centerX = oneCorners->corner0X + oneCorners->corner1X + oneCorners->corner2X + oneCorners->corner3X >> 2;
+                oneCorners->centerY = oneCorners->corner0Y + oneCorners->corner1Y + oneCorners->corner2Y + oneCorners->corner3Y >> 2;
+                oneCorners->corner0X -= oneCorners->centerX;
+                oneCorners->corner0Y -= oneCorners->centerY;
+                oneCorners->corner1X -= oneCorners->centerX;
+                oneCorners->corner1Y -= oneCorners->centerY;
+                oneCorners->corner2X -= oneCorners->centerX;
+                oneCorners->corner2Y -= oneCorners->centerY;
+                oneCorners->corner3X -= oneCorners->centerX;
+                oneCorners->corner3Y -= oneCorners->centerY;
+                escapeTiles[thisRow].flownX += escapeTiles[thisRow].speedX;
+                escapeTiles[thisRow].flownY += escapeTiles[thisRow].speedY;
+                escapeTiles[thisRow].flownZ += escapeTiles[thisRow].speedZ;
+                escapeTiles[thisRow].speedZ -= escapeTiles[thisRow].speedZ >> 4;
+                escapeTiles[thisRow].speedY += 4;
+                PsxRotMatrixYXZ((EffectScratchVector *)(thisRow * 128 + (int)&escapeTiles[0].turnX), (PsxMatrix *)matrix);
+                PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)escapeTileScale);
+                matrix->transX = oneCorners->centerX * 4 + escapeTiles[thisRow].flownX;
+                matrix->transY = oneCorners->centerY * 4 + escapeTiles[thisRow].flownY;
+                matrix->transZ = viewDistance + escapeTiles[thisRow].flownZ;
+                PsxSetRotMatrix(matrix);
+                PsxSetTransMatrix((PsxMatrixNode *)matrix);
+                UpdateGteMatrices();
+                PsxRotAverage4ToScreenAgain((QuadCorners *)oneCorners, (SmokeEffectTask *)((int)oneCorners + 8), (TrailEdge *)((int)oneCorners + 16), (SmokeEffectTask *)((int)oneCorners + 24), (int *)((int)&escapeTiles[0].corner0 + thisRow * 128 + escapePacketSet * 40), (int *)((int)&escapeTiles[0].corner1 + thisRow * 128 + escapePacketSet * 40), (int *)((int)&escapeTiles[0].corner2 + thisRow * 128 + escapePacketSet * 40), (int *)((int)&escapeTiles[0].corner3 + thisRow * 128 + escapePacketSet * 40), (int)&depthCue, &flagWordKept);
+                escapeTiles[thisRow].turnX += escapeTiles[thisRow].spinX;
+                escapeTiles[thisRow].turnY += escapeTiles[thisRow].spinY;
+                escapeTiles[thisRow].turnZ += escapeTiles[thisRow].spinZ;
+                if (across < 20) {
+                    SetPrimitiveSprite(11, 4, (int)GetEffectTexture(escapeLeftTexture));
                 } else {
-                    func_00666D6A(11, 4, func_00429924(D_008F50EC));
+                    SetPrimitiveSprite(11, 4, (int)GetEffectTexture(escapeRightTexture));
                 }
-                func_00669EEE((S_00669EEE_m64 *)((int)&D_00C13B10[0].f00 + local_28 * 128 + D_00C30960 * 40));
-                local_10n++;
-                if (local_10n >= 40) {
-                    local_10n = 0;
+                DrawPsxPrimitive((PsxPacket *)((int)&escapeTiles[0].tag + thisRow * 128 + escapePacketSet * 40));
+                across++;
+                if (across >= 40) {
+                    across = 0;
                 }
             }
         } else {
-            local_8h -= 30;
-            if (local_8h < 5) {
-                local_Cj->f02++;
+            time -= 30;
+            if (time < 5) {
+                task->frame++;
                 return;
             }
-            local_Cj->f00 = 0xffff;
-            if (D_008F50E8 >= 0) {
-                func_00429868(D_008F50E8);
-                D_008F50E8 = -1;
+            task->state = 0xffff;
+            if (escapeLeftTexture >= 0) {
+                ReleaseEffectTexture(escapeLeftTexture);
+                escapeLeftTexture = -1;
             }
-            if (D_008F50EC >= 0) {
-                func_00429868(D_008F50EC);
-                D_008F50EC = -1;
+            if (escapeRightTexture >= 0) {
+                ReleaseEffectTexture(escapeRightTexture);
+                escapeRightTexture = -1;
             }
             return;
         }
     }
-    local_Cj->f02++;
+    task->frame++;
 }
 
-/* @draft 0x005D690C ff7 func_005D690C */
-void func_005D690C(void)
+/* WHAT IT DOES: Task that hides the stage and all actors once the copies of the screen are
+ *      taken.
+ * HOW: Waits one frame, then sets the flags against all three parts of the stage. It halts and
+ *      hides all ten actors and takes away their display flag 0x80. Then it ends.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the stage and the actors are hidden. */
+/* @implements 0x005D690C ff7 HideBattleForEscapeTask */
+void HideBattleForEscapeTask(void)
 {
-    int local_8a;
-    S_005D690C_m4 *local_4i;
+    int i;
+    EffectTask *hideTask;
 
-    local_4i = (S_005D690C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_4i->f02 == 1) {
-        D_00BEE214 |= 7;
-        for (local_8a = 0; local_8a < 10; local_8a++) {
-            D_00BD2828[local_8a].f25 |= 2;
-            D_00BD2828[local_8a].f25 &= 0x7f;
-            D_00BD2828[local_8a].f25 |= 4;
+    hideTask = &effectTasks[currentEffectTask];
+    if (hideTask->frame == 1) {
+        stageHideFlags |= 7;
+        for (i = 0; i < 10; i++) {
+            battleActorStates[i].displayFlags |= 2;
+            battleActorStates[i].displayFlags &= 0x7f;
+            battleActorStates[i].displayFlags |= 4;
         }
-        local_4i->f00 = 0xffff;
+        hideTask->state = 0xffff;
     }
-    local_4i->f02++;
+    hideTask->frame++;
 }

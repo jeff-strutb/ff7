@@ -1,129 +1,165 @@
 #include "game.h"
 
-/* @draft 0x0055C320 ff7 func_0055C320 */
-void func_0055C320(void)
+/* WHAT IT DOES: Loads the pictures of the attack Refuse of the Brain Pod.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for two sprites of the folder special/tan with keep kind 0: the lump that is spat and
+ *      its splash.
+ * Entry: nothing.
+ * Exit: the set of the attack is loaded. */
+/* @implements 0x0055C320 ff7 LoadRefuseEffect */
+void LoadRefuseEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B645B8) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_0089E550;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("special/tan", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B645B8, local_18e);
+    if (battleResources && !refuseSet) {
+        myDrawingCount = 2;
+        drawings = refuseFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("special/tan", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&refuseSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0055C3B0 ff7 func_0055C3B0 */
-void func_0055C3B0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the attack Refuse, in which the Brain Pod spits at its
+ *      target.
+ * HOW: Loads the set if needed, starts one spit for each target with four frames between them,
+ *      and plays the sound at the attacker.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055C3B0 ff7 StartRefuseEffect */
+void StartRefuseEffect(int targets, int user)
 {
-    func_0055C320();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0055C3E2);
-    func_00430CA2(102, arg1, 64);
+    LoadRefuseEffect();
+    ForEachTarget(targets, user, 4, (int)SpitRefuseAtTarget);
+    PlayBattleSoundAtActor(102, user, 64);
 }
 
-/* @draft 0x0055C3E2 ff7 func_0055C3E2 */
-void func_0055C3E2(int arg0, int arg1)
+/* WHAT IT DOES: Starts the spit at one target.
+ * HOW: The spit begins at the ninth attach part of the attacker and is given a twelfth of the
+ *      way to the middle of the target for each frame.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055C3E2 ff7 SpitRefuseAtTarget */
+void SpitRefuseAtTarget(int target, int user)
 {
-    S_0055C3E2_mC *local_Cb;
-    s16 local_8[2];
-    s16 local_4i;
+    MovingEffectTask *task;
+    s16 aimPoint[2];
+    s16 targetZ;
 
-    local_Cb = (S_0055C3E2_mC *)(func_005BEBC0((int)func_0055C4AB) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_Cb + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8);
-    local_Cb->f0C = (local_8[0] - local_Cb->f04) / 12;
-    local_Cb->f0E = (local_8[1] - local_Cb->f06) / 12;
-    local_Cb->f10 = (local_4i - local_Cb->f08) / 12;
-    local_Cb->f18 = arg0;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunRefuseSpit)];
+    GetActorBonePosition(user, battleActorStates[user].attachPart8, (PointWork *)((int)task + 4));
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)aimPoint);
+    task->stepX = (aimPoint[0] - task->x) / 12;
+    task->stepY = (aimPoint[1] - task->y) / 12;
+    task->stepZ = (targetZ - task->z) / 12;
+    task->valueD = target;
 }
 
-/* @draft 0x0055C4AB ff7 func_0055C4AB */
-void func_0055C4AB(void)
+/* WHAT IT DOES: Runs the spit at one target: the lumps, the hit and the splashes.
+ * HOW: In each of the first three frames two lumps leave, the second one half a step behind;
+ *      the later a lump, the smaller it mostly is. On frame 12 the target shows its hit. From
+ *      frame 11 to 19 one splash a frame appears within 400 units of the target. The body part
+ *      for the splashes is looked up in the record of the single target, so with several
+ *      targets, when that number is 15, it is read from behind the ten actors. Ends on frame
+ *      40. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055C4AB ff7 RunRefuseSpit */
+void RunRefuseSpit(void)
 {
-    S_0055C4AB_m10 *local_10i;
-    int unused_Ch;
-    s16 local_8e;
-    S_0055C4AB_m4 *local_4i;
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    MovingEffectTask *spit;
 
-    local_4i = (S_0055C4AB_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    spit = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (local_4i->f02 < 3) {
-        for (local_8e = 0; local_8e < 2; local_8e++) {
-            local_10i = (S_0055C4AB_m10 *)(func_005BEBC0((int)func_0055C7B1) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10i->f04 = local_4i->f04 - local_4i->f0C / 2 * local_8e;
-            local_10i->f06 = local_4i->f06 - local_4i->f0E / 2 * local_8e;
-            local_10i->f08 = local_4i->f08 - local_4i->f10 / 2 * local_8e;
-            local_10i->f0C = local_4i->f0C;
-            local_10i->f0E = local_4i->f0E;
-            local_10i->f10 = local_4i->f10;
-            local_10i->f14 = local_4i->f02 * 2 + local_8e;
+    if (spit->frame < 3) {
+        for (i = 0; i < 2; i++) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRefuseLump)];
+            child->x = spit->x - spit->stepX / 2 * i;
+            child->y = spit->y - spit->stepY / 2 * i;
+            child->z = spit->z - spit->stepZ / 2 * i;
+            child->stepX = spit->stepX;
+            child->stepY = spit->stepY;
+            child->stepZ = spit->stepZ;
+            child->valueC = spit->frame * 2 + i;
         }
     }
-    if (local_4i->f02 == 12) {
-        func_005C00C8(local_4i->f18);
+    if (spit->frame == 12) {
+        ShowTargetHit(spit->valueD);
     }
-    if (local_4i->f02 > 10 && local_4i->f02 < 20) {
-        local_10i = (S_0055C4AB_m10 *)(func_005BEBC0((int)func_0055C6E7) * 32 + (int)&D_00BECDC8[0].f00);
-        func_005D2D70(local_4i->f18, D_00BD2828[D_00BEE490].f2B, (P_00BADF18 *)((int)local_10i + 4));
-        local_10i->f04 += rand() % 800 - 400;
-        local_10i->f06 += rand() % 800 - 400;
-        local_10i->f08 += rand() % 800 - 400;
+    if (spit->frame > 10 && spit->frame < 20) {
+        child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawRefuseSplash)];
+        GetActorBonePosition(spit->valueD, battleActorStates[singleTargetActor].centerPart, (PointWork *)((int)child + 4));
+        child->x += rand() % 800 - 400;
+        child->y += rand() % 800 - 400;
+        child->z += rand() % 800 - 400;
     }
-    local_4i->f02++;
-    if (local_4i->f02 == 40) {
-        local_4i->f00 = 0xffff;
+    spit->frame++;
+    if (spit->frame == 40) {
+        spit->state = 0xffff;
     }
 }
 
-/* @draft 0x0055C6E7 ff7 func_0055C6E7 */
-void func_0055C6E7(void)
+/* WHAT IT DOES: Draws one splash on the target.
+ * HOW: A sprite that faces the camera at 1.75 times its size. It ends after its last picture.
+ *      Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055C6E7 ff7 DrawRefuseSplash */
+void DrawRefuseSplash(void)
 {
-    S_0055C6E7_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0055C6E7_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E57C = func_00688945(1, D_00B645B8);
-    D_0089E578 = func_00688985(1, D_00B645B8);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1c00, 0);
-    D_0089E584 = local_4i->f02;
-    D_00B645B4 = func_005D1F6B((S_005D1F6B_8 *)&D_0089E578, D_00BD27D8 + 112, 12, D_00B645B4);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    refuseSplashTexture = GetSpriteOfSet(1, refuseSet);
+    refuseSplashAnimation = GetSecondOfSet(1, refuseSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1c00, 0);
+    refuseSplashFrame = task->frame;
+    refusePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&refuseSplashAnimation, battleOrderingTable + 112, 12, refusePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == D_0089E578->f00->f04) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == refuseSplashAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055C7B1 ff7 func_0055C7B1 */
-void func_0055C7B1(void)
+/* WHAT IT DOES: Moves and draws one lump of the spit.
+ * HOW: A sprite that faces the camera; its number picks the size from a table. It flies for 12
+ *      frames, which brings it to the target. Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055C7B1 ff7 DrawRefuseLump */
+void DrawRefuseLump(void)
 {
-    S_0055C7B1_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_0055C7B1_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E58C = func_00688945(0, D_00B645B8);
-    D_0089E588 = func_00688985(0, D_00B645B8);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), D_0089E598[local_4i->f14], 0);
-    D_00B645B4 = func_005D1F6B((S_005D1F6B_8 *)&D_0089E588, D_00BD27D8 + 112, 12, D_00B645B4);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    refuseLumpTexture = GetSpriteOfSet(0, refuseSet);
+    refuseLumpAnimation = GetSecondOfSet(0, refuseSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), refuseLumpSizes[task->valueC], 0);
+    refusePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&refuseLumpAnimation, battleOrderingTable + 112, 12, refusePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f02++;
-        if (local_4i->f02 == 12) {
-            local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->frame++;
+        if (task->frame == 12) {
+            task->state = 0xffff;
         }
     }
 }

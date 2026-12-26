@@ -1,194 +1,235 @@
 #include "game.h"
 
-/* @draft 0x005D4F00 ff7 func_005D4F00 */
-void func_005D4F00(int arg0, int arg1)
+/* WHAT IT DOES: Starts an effect of an enemy's attack in which glowing bands wind around each
+ *      target. Which attack has it is not known.
+ * HOW: Sets the packet buffer, the full brightness and the mark that ends the bands, and starts
+ *      the parts of the effect.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the effect is started. */
+/* @implements 0x005D4F00 ff7 StartSpiralBandEffect */
+void StartSpiralBandEffect(int targets, int actor)
 {
-    D_00C110C0 = (S_005D51D6_m18 *)D_00D7FB00;
-    D_008F5098 = 16;
-    D_00C110C4 = 0;
-    func_005D4F31(arg0, arg1);
+    spiralBandPacket = (PsxShadedQuad *)psxPacketBuffer;
+    spiralBandBrightness = 16;
+    spiralBandsDone = 0;
+    StartSpiralBandTargets(targets, actor);
 }
 
-/* @draft 0x005D4F31 ff7 func_005D4F31 */
-void func_005D4F31(int arg0, int arg1)
+/* WHAT IT DOES: Starts the winding bands on every target, one after the other.
+ * HOW: Waits 4 frames between two targets. Then it empties the list of 200 band pieces.
+ * Entry: the target mask and the actor that acts.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x005D4F31 ff7 StartSpiralBandTargets */
+void StartSpiralBandTargets(int targets, int actor)
 {
-    int local_4i;
+    int piece;
 
-    func_005BFCAE(arg0, arg1, 4, (int)func_005D4F7C);
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        D_00C10120[local_4i].f00 = 0;
+    ForEachTarget(targets, actor, 4, (int)StartSpiralBandsOnTarget);
+    for (piece = 0; piece < 200; piece++) {
+        spiralBandPieces[piece].used = 0;
     }
 }
 
-/* @draft 0x005D4F7C ff7 func_005D4F7C */
-void func_005D4F7C(int arg0)
+/* WHAT IT DOES: Starts the winding bands on one target and plays their sound.
+ * HOW: Keeps the place of the target's middle in the task.
+ * Entry: the target.
+ * Exit: nothing; the task is started. */
+/* @implements 0x005D4F7C ff7 StartSpiralBandsOnTarget */
+void StartSpiralBandsOnTarget(int targetArg)
 {
-    S_005D4F7C_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005D4F7C_m4 *)(func_005BEBC0((int)func_005D4FE2) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
-    func_00430CA2(163, arg0, 64);
+    task = &effectTasks[StartEffectTask((int)RunSpiralBands)];
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)task + 12));
+    task->target = targetArg;
+    PlayBattleSoundAtActor(163, targetArg, 64);
 }
 
-/* @draft 0x005D4FE2 ff7 func_005D4FE2 */
-void func_005D4FE2(void)
+/* WHAT IT DOES: Runs the winding bands of one target.
+ * HOW: Draws all pieces first. In every other one of the first 16 frames it starts a new band
+ *      at the next height of a table; the bands in the middle are wider and grow faster. From
+ *      frame 45 on the brightness goes down, at 50 the target is told that it was hit, and at
+ *      60 all bands end.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task and new band tasks are changed. */
+/* @implements 0x005D4FE2 ff7 RunSpiralBands */
+void RunSpiralBands(void)
 {
-    S_005D4FE2_mC *local_Cb;
-    s16 local_8;
-    S_005D4FE2_m4 *local_4i;
+    ShownEffectTask *newTask;
+    s16 height;
+    MovingEffectTask *task;
 
-    local_4i = (S_005D4FE2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D518C();
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    DrawSpiralBandPieces();
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 >= 0 && (local_4i->f02 < 16 && !(local_4i->f02 % 2))) {
-            local_Cb = (S_005D4FE2_mC *)(func_005BEBC0((int)func_005D549D) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8 = D_008F50D0[local_4i->f02 >> 1] * 128;
-            local_Cb->f04 = local_4i->f0C;
-            local_Cb->f06 = local_4i->f0E + local_8 + rand() % 100 + (-562);
-            local_Cb->f08 = local_4i->f10;
-            local_Cb->f16 = (func_00661FF8(local_8 * 2) * 600 >> 12) + 200;
-            local_Cb->f18 = (func_00661FF8(local_8 * 2) * 5 >> 12) + 5;
-            local_Cb->f14 = rand() % 0x1000;
+        if (task->frame >= 0 && (task->frame < 16 && !(task->frame % 2))) {
+            newTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)WindSpiralBand)];
+            height = spiralBandLevels[task->frame >> 1] * 128;
+            newTask->x = task->stepX;
+            newTask->y = task->stepY + height + rand() % 100 + (-562);
+            newTask->z = task->stepZ;
+            newTask->stepC = (PsxSin(height * 2) * 600 >> 12) + 200;
+            newTask->valueD = (PsxSin(height * 2) * 5 >> 12) + 5;
+            newTask->valueC = rand() % 0x1000;
         }
-        if (local_4i->f02 == 50) {
-            func_005C00C8(local_4i->f1C);
+        if (task->frame == 50) {
+            ShowTargetHit(task->target);
         }
-        if (local_4i->f02 > 44) {
-            D_008F5098--;
+        if (task->frame > 44) {
+            spiralBandBrightness--;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 60) {
-            D_00C110C4 = 1;
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x005D518C ff7 func_005D518C */
-void func_005D518C(void)
-{
-    int local_4i;
-
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (D_00C10120[local_4i].f00) {
-            func_005D51D6((S_005D51D6_8 *)(local_4i * 20 + (int)&D_00C10120[0].f00));
+        task->frame++;
+        if (task->frame == 60) {
+            spiralBandsDone = 1;
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005D51D6 ff7 func_005D51D6 */
-void func_005D51D6(S_005D51D6_8 *arg0)
+/* WHAT IT DOES: Draws all band pieces that are in use.
+ * HOW: Goes through the list of 200.
+ * Entry: none.
+ * Exit: nothing; the pieces are drawn and grow older. */
+/* @implements 0x005D518C ff7 DrawSpiralBandPieces */
+void DrawSpiralBandPieces(void)
 {
-    u8 local_48i[8];
-    P_00824EA0 *local_40k;
-    int unused_3Cg;
-    s16 local_38h[2];
-    s16 local_34f;
-    s16 local_30g[2];
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24b;
-    s16 local_20c[2];
-    s16 local_1Cc;
-    S_005D51D6_m18 *local_18a;
-    int local_14n;
-    int local_10o;
-    s16 local_Ck;
-    s16 local_8i;
-    int local_4i;
+    int piece;
 
-    local_10o = 0x3a000000;
-    local_Ck = 50;
-    local_8i = 50;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    local_20c[0] = arg0->f04;
-    local_20c[1] = arg0->f06 - local_Ck;
-    local_1Cc = arg0->f08;
-    local_28e[0] = arg0->f0C;
-    local_28e[1] = arg0->f0E - local_8i;
-    local_24b = arg0->f10;
-    local_30g[0] = arg0->f04;
-    local_30g[1] = arg0->f06 + local_Ck;
-    local_2Cg = arg0->f08;
-    local_38h[0] = arg0->f0C;
-    local_38h[1] = arg0->f0E + local_8i;
-    local_34f = arg0->f10;
-    local_18a = D_00C110C0;
-    local_40k = func_0066767F((P_00A2AB88 *)(int)local_20c, (S_006672BF_C *)(int)local_28e, (S_006672BF_10 *)(int)local_30g, (S_006672BF_14 *)(int)local_38h, (int)&local_4i, (int *)(int)&local_14n);
-    if ((int)local_40k > 0) {
-        local_48i[4] = D_008F50A0[arg0->f02 % 7].f00 * D_008F5098 >> 1;
-        local_48i[5] = D_008F50A0[arg0->f02 % 7].f02 * D_008F5098 >> 1;
-        local_48i[6] = D_008F50A0[arg0->f02 % 7].f04 * D_008F5098 >> 1;
-        local_48i[0] = D_008F50A0[(arg0->f02 + 1) % 7].f00 * D_008F5098 >> 1;
-        local_48i[1] = D_008F50A0[(arg0->f02 + 1) % 7].f02 * D_008F5098 >> 1;
-        local_48i[2] = D_008F50A0[(arg0->f02 + 1) % 7].f04 * D_008F5098 >> 1;
-        local_18a->f00 = 0x8000000;
-        local_18a->f14 = local_10o | local_48i[4] | local_48i[5] * 256 | local_48i[6] << 16;
-        local_18a->f04 = local_18a->f14;
-        local_18a->f1C = local_10o | local_48i[0] | local_48i[1] * 256 | local_48i[2] << 16;
-        local_18a->f0C = local_18a->f1C;
-        func_00669EEE((S_00669EEE_m64 *)local_18a);
+    for (piece = 0; piece < 200; piece++) {
+        if (spiralBandPieces[piece].used) {
+            DrawSpiralBandPiece(&spiralBandPieces[piece]);
+        }
     }
-    if (D_00DB2454) {
+}
+
+/* WHAT IT DOES: Draws one piece of a winding band and makes it older.
+ * HOW: The piece is a quad between two points of the circle, 50 up and 50 down. Its two sides
+ *      have colours that follow each other in a table of seven, times the brightness, so the
+ *      colours run along the band. After eight frames or fewer the piece is free again.
+ * Entry: the piece.
+ * Exit: nothing; the piece is drawn and changed. */
+/* @implements 0x005D51D6 ff7 DrawSpiralBandPiece */
+void DrawSpiralBandPiece(SpiralBandPiece *piece)
+{
+    u8 colours[8];
+    DrawingList *averageDepth;
+    int spare;
+    s16 lowerEnd[2];
+    s16 lowerEndZ;
+    s16 lowerStartNow[2];
+    s16 oneLowerStartZ;
+    s16 cornerB[2];
+    s16 upperEndZWord;
+    s16 upperStart[2];
+    s16 ownUpperStartZ;
+    PsxShadedQuad *quad;
+    int flags;
+    int packet_code_value;
+    s16 halfHeightHeld;
+    s16 otherHalf;
+    int depthValue;
+
+    packet_code_value = 0x3a000000;
+    halfHeightHeld = 50;
+    otherHalf = 50;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    upperStart[0] = piece->startX;
+    upperStart[1] = piece->startY - halfHeightHeld;
+    ownUpperStartZ = piece->startZ;
+    cornerB[0] = piece->endX;
+    cornerB[1] = piece->endY - otherHalf;
+    upperEndZWord = piece->endZ;
+    lowerStartNow[0] = piece->startX;
+    lowerStartNow[1] = piece->startY + halfHeightHeld;
+    oneLowerStartZ = piece->startZ;
+    lowerEnd[0] = piece->endX;
+    lowerEnd[1] = piece->endY + otherHalf;
+    lowerEndZ = piece->endZ;
+    quad = spiralBandPacket;
+    averageDepth = PsxRotAverage4((QuadCorners *)upperStart, (SmokeEffectTask *)cornerB, (TrailEdge *)lowerStartNow, (SmokeEffectTask *)lowerEnd, (int)&depthValue, &flags);
+    if ((int)averageDepth > 0) {
+        colours[4] = spiralBandColours[piece->age % 7].red * spiralBandBrightness >> 1;
+        colours[5] = spiralBandColours[piece->age % 7].green * spiralBandBrightness >> 1;
+        colours[6] = spiralBandColours[piece->age % 7].blue * spiralBandBrightness >> 1;
+        colours[0] = spiralBandColours[(piece->age + 1) % 7].red * spiralBandBrightness >> 1;
+        colours[1] = spiralBandColours[(piece->age + 1) % 7].green * spiralBandBrightness >> 1;
+        colours[2] = spiralBandColours[(piece->age + 1) % 7].blue * spiralBandBrightness >> 1;
+        quad->tag = 0x8000000;
+        quad->colour2 = packet_code_value | colours[4] | colours[5] * 256 | colours[6] << 16;
+        quad->colour0 = quad->colour2;
+        quad->colour3 = packet_code_value | colours[0] | colours[1] * 256 | colours[2] << 16;
+        quad->colour1 = quad->colour3;
+        DrawPsxPrimitive((PsxPacket *)quad);
+    }
+    if (battlePaused) {
     } else {
-        arg0->f02 += 2;
-        if (arg0->f02 >= 16) {
-            arg0->f00 = 0;
+        piece->age += 2;
+        if (piece->age >= 16) {
+            piece->used = 0;
         }
     }
 }
 
-/* @draft 0x005D549D ff7 func_005D549D */
-void func_005D549D(void)
+/* WHAT IT DOES: Lets one band grow around its target.
+ * HOW: Adds two pieces in each frame. Each one turns by a sixteenth of the circle and makes the
+ *      circle a little wider. When no piece is free the band has a gap. The task ends when the
+ *      effect says so.
+ * Entry: none; works on the running task.
+ * Exit: nothing; the task and the pieces are changed. */
+/* @implements 0x005D549D ff7 WindSpiralBand */
+void WindSpiralBand(void)
 {
-    s16 local_1Ck;
-    s16 local_18f;
-    s16 local_14d;
-    s16 local_10c;
-    s16 local_Ch;
-    S_005D549D_m8 *local_8g;
-    S_005D549D_m4 *local_4i;
+    s16 myOldX;
+    s16 thisStartZ;
+    s16 newX;
+    s16 ownNewZ;
+    s16 index;
+    ShownEffectTask *task;
+    SpiralBandPiece *piece;
 
-    local_8g = (S_005D549D_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        for (local_Ch = 0; local_Ch < 2; local_Ch++) {
-            local_1Ck = func_00661FBD(local_8g->f14) * local_8g->f16 >> 12;
-            local_18f = func_00661FF8(local_8g->f14) * local_8g->f16 >> 12;
-            local_8g->f14 += 256;
-            local_8g->f16 += local_8g->f18;
-            local_14d = func_00661FBD(local_8g->f14) * local_8g->f16 >> 12;
-            local_10c = func_00661FF8(local_8g->f14) * local_8g->f16 >> 12;
-            local_4i = func_005D563A();
-            if (local_4i) {
-                local_4i->f04 = local_14d + local_8g->f04;
-                local_4i->f06 = local_8g->f06;
-                local_4i->f08 = local_10c + local_8g->f08;
-                local_4i->f0C = local_1Ck + local_8g->f04;
-                local_4i->f0E = local_8g->f06;
-                local_4i->f10 = local_18f + local_8g->f08;
-                local_4i->f02 = 1 - local_Ch;
+        for (index = 0; index < 2; index++) {
+            myOldX = PsxCos(task->valueC) * task->stepC >> 12;
+            thisStartZ = PsxSin(task->valueC) * task->stepC >> 12;
+            task->valueC += 256;
+            task->stepC += task->valueD;
+            newX = PsxCos(task->valueC) * task->stepC >> 12;
+            ownNewZ = PsxSin(task->valueC) * task->stepC >> 12;
+            piece = NewSpiralBandPiece();
+            if (piece) {
+                piece->startX = newX + task->x;
+                piece->startY = task->y;
+                piece->startZ = ownNewZ + task->z;
+                piece->endX = myOldX + task->x;
+                piece->endY = task->y;
+                piece->endZ = thisStartZ + task->z;
+                piece->age = 1 - index;
             }
         }
-        if (D_00C110C4) {
-            local_8g->f00 = 0xffff;
+        if (spiralBandsDone) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005D563A ff7 func_005D563A */
-S_005D549D_m4 *func_005D563A(void)
+/* WHAT IT DOES: Gives a free piece for a winding band.
+ * HOW: Takes the first of the 200 that is not in use and marks it.
+ * Entry: none.
+ * Exit: the piece, or 0 when all are in use. */
+/* @implements 0x005D563A ff7 NewSpiralBandPiece */
+SpiralBandPiece *NewSpiralBandPiece(void)
 {
-    int local_4i;
+    int piece;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (!D_00C10120[local_4i].f00) {
-            D_00C10120[local_4i].f00 = 1;
-            return (S_005D549D_m4 *)(local_4i * 20 + (int)&D_00C10120[0].f00);
+    for (piece = 0; piece < 200; piece++) {
+        if (!spiralBandPieces[piece].used) {
+            spiralBandPieces[piece].used = 1;
+            return &spiralBandPieces[piece];
         }
     }
     return 0;

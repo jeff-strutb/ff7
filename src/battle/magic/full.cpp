@@ -1,451 +1,534 @@
 #include "game.h"
 
-/* @draft 0x004D4700 ff7 func_004D4700 */
-void func_004D4700(void)
+/* WHAT IT DOES: Loads the models and the light for the spell FullCure.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the wave, the pillar model and the picture of the lights from the folder MAGIC/FULL
+ *      with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x004D4700 ff7 LoadFullCureEffect */
+void LoadFullCureEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B2C2AC) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_00824F00;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/FULL", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B2C2AC, local_18e);
+    if (battleResources && !fullCureSet) {
+        myDrawingCount = 3;
+        drawings = fullCureFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/FULL", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&fullCureSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x004D4790 ff7 func_004D4790 */
-void func_004D4790(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell FullCure.
+ * HOW: Clears a counter, loads the set if needed and starts the effect.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x004D4790 ff7 StartFullCureEffect */
+void StartFullCureEffect(int targets, int user)
 {
-    D_00B2AAC0 = 0;
-    func_004D4700();
-    func_004D47B4(arg0, arg1);
+    fullCurePauseCount = 0;
+    LoadFullCureEffect();
+    StartFullCureOnTargets(targets, user);
 }
 
-/* @draft 0x004D47B4 ff7 func_004D47B4 */
-void func_004D47B4(int arg0, int arg1)
+/* WHAT IT DOES: Starts FullCure on all targets.
+ * HOW: Frees the 200 lights, starts the task that runs them, starts all targets on the same
+ *      frame and plays the sound at the middle of the targets.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x004D47B4 ff7 StartFullCureOnTargets */
+void StartFullCureOnTargets(int targets, int user)
 {
-    func_004D560A();
-    func_004D4803();
-    func_005BEBC0((int)func_004D4836);
-    func_005BFCAE(arg0, arg1, 0, (int)func_004D48E1);
-    func_005BFF63(32, func_005C00A2(arg0), 510);
+    FullCureStartHook();
+    ClearFullCureLights();
+    StartEffectTask((int)RunFullCureLights);
+    ForEachTarget(targets, user, 0, (int)StartFullCureOnTarget);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 510);
 }
 
-/* @draft 0x004D4803 ff7 func_004D4803 */
-void func_004D4803(void)
+/* WHAT IT DOES: Frees all 200 lights of FullCure.
+ * HOW: A light without a routine is free.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004D4803 ff7 ClearFullCureLights */
+void ClearFullCureLights(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        D_00B2A790[local_4i] = 0;
+    for (i = 0; i < 200; i++) {
+        fullCureLightRoutines[i] = 0;
     }
 }
 
-/* @draft 0x004D4836 ff7 func_004D4836 */
-void func_004D4836(void)
+/* WHAT IT DOES: Moves and draws all lights of FullCure.
+ * HOW: Calls the routine of each light that is in use and frees the light when its state is -1.
+ *      The task ends when no light is left and no other effect task runs.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004D4836 ff7 RunFullCureLights */
+void RunFullCureLights(void)
 {
-    int local_Cb;
-    s16 *local_8;
-    int local_4i;
+    int index;
+    s16 *taskState;
+    int usedCount;
 
-    local_8 = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_Cb = 0; local_Cb < 200; local_Cb++) {
-        if (D_00B2A790[local_Cb]) {
-            ((int (*)(int))D_00B2A790[local_Cb])(local_Cb * 28 + (int)&D_00B2ACC8[0].f00);
-            if (D_00B2ACC8[local_Cb].f00 == -1) {
-                D_00B2A790[local_Cb] = 0;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    usedCount = 0;
+    for (index = 0; index < 200; index++) {
+        if (fullCureLightRoutines[index]) {
+            ((int (*)(int))fullCureLightRoutines[index])(index * 28 + (int)&fullCureLights[0].state);
+            if (fullCureLights[index].state == -1) {
+                fullCureLightRoutines[index] = 0;
             } else {
-                local_4i++;
+                usedCount++;
             }
         }
     }
-    if (!local_4i && D_00BF756C <= 1) {
-        *local_8 = 0xffff;
+    if (!usedCount && effectTaskCount <= 1) {
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x004D48E1 ff7 func_004D48E1 */
-void func_004D48E1(int arg0)
+/* WHAT IT DOES: Starts FullCure on one actor.
+ * HOW: Keeps the actor and the place of its middle in the task.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x004D48E1 ff7 StartFullCureOnTarget */
+void StartFullCureOnTarget(int target)
 {
-    s16 *local_4i;
+    s16 *effect;
 
-    local_4i = (s16 *)(func_005BEBC0((int)func_004D4932) * 32 + (int)&D_00BECDC8[0].f00);
-    *local_4i = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 4));
+    effect = (s16 *)(StartEffectTask((int)RunFullCure) * 32 + (int)&effectTasks[0].state);
+    *effect = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)effect + 4));
 }
 
-/* @draft 0x004D4932 ff7 func_004D4932 */
-void func_004D4932(void)
+/* WHAT IT DOES: Leads the spell FullCure on one actor.
+ * HOW: On frame 0 the stage goes dark by half in 5 frames. Waves start on frame 5, rising
+ *      lights on frame 10, falling lights on frame 15 and the pillar on frame 25. The hit shows
+ *      on frame 35. On frame 75 the stage gets its light back and the task ends. It halts while
+ *      the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004D4932 ff7 RunFullCure */
+void RunFullCure(void)
 {
-    int local_8a;
-    S_004D4932_m4 *local_4i;
+    int curPart;
+    EffectTask *effect;
 
-    local_4i = (S_004D4932_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            D_00BF7578 = 0;
-            D_00BF7579 = 0;
-            D_00BF757A = 0;
-            func_005BFBD5(0x800, 5);
+        if (!effect->frame) {
+            stageColourRed = 0;
+            stageColourGreen = 0;
+            stageColourBlue = 0;
+            FadeStageBrightness(0x800, 5);
         }
-        if (local_4i->f02 == 5) {
-            local_8a = func_005BEBC0((int)func_004D4ACD) * 32 + (int)&D_00BECDC8[0].f00;
-            *(Block8 *)((char *)local_8a + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (effect->frame == 5) {
+            curPart = StartEffectTask((int)StartFullCureWaves) * 32 + (int)&effectTasks[0].state;
+            *(Block8 *)((char *)curPart + 4) = *(Block8 *)((char *)effect + 4);
         }
-        if (local_4i->f02 == 10) {
-            local_8a = func_005BEBC0((int)func_004D4CD4) * 32 + (int)&D_00BECDC8[0].f00;
-            *(Block8 *)((char *)local_8a + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (effect->frame == 10) {
+            curPart = StartEffectTask((int)StartFullCureRisingLights) * 32 + (int)&effectTasks[0].state;
+            *(Block8 *)((char *)curPart + 4) = *(Block8 *)((char *)effect + 4);
         }
-        if (local_4i->f02 == 15) {
-            local_8a = func_005BEBC0((int)func_004D4FE0) * 32 + (int)&D_00BECDC8[0].f00;
-            *(Block8 *)((char *)local_8a + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (effect->frame == 15) {
+            curPart = StartEffectTask((int)StartFullCureFallingLights) * 32 + (int)&effectTasks[0].state;
+            *(Block8 *)((char *)curPart + 4) = *(Block8 *)((char *)effect + 4);
         }
-        if (local_4i->f02 == 25) {
-            local_8a = func_005BEBC0((int)func_004D5422) * 32 + (int)&D_00BECDC8[0].f00;
-            *(Block8 *)((char *)local_8a + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (effect->frame == 25) {
+            curPart = StartEffectTask((int)DrawFullCurePillar) * 32 + (int)&effectTasks[0].state;
+            *(Block8 *)((char *)curPart + 4) = *(Block8 *)((char *)effect + 4);
         }
-        if (local_4i->f02 == 35) {
-            func_005C00C8(local_4i->f00);
+        if (effect->frame == 35) {
+            ShowTargetHit(effect->state);
         }
-        if (local_4i->f02 == 75) {
-            func_005BFBD5(0, 5);
+        if (effect->frame == 75) {
+            FadeStageBrightness(0, 5);
         }
-        if (local_4i->f02 == 75) {
-            local_4i->f00 = 0xffff;
+        if (effect->frame == 75) {
+            effect->state = 0xffff;
         }
-        local_4i->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x004D4ACD ff7 func_004D4ACD */
-void func_004D4ACD(void)
+/* WHAT IT DOES: Starts six waves of FullCure on the ground.
+ * HOW: One every 5 frames for 30 frames, all at the same place. It halts while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004D4ACD ff7 StartFullCureWaves */
+void StartFullCureWaves(void)
 {
-    int local_8a;
-    S_004D4ACD_m4 *local_4i;
+    int theWave;
+    EffectTask *effect;
 
-    local_4i = (S_004D4ACD_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!(local_4i->f02 % 5)) {
-            local_8a = func_005BEBC0((int)func_004D4B5E) * 32 + (int)&D_00BECDC8[0].f00;
-            *(Block8 *)((char *)local_8a + 4) = *(Block8 *)((char *)local_4i + 4);
+        if (!(effect->frame % 5)) {
+            theWave = StartEffectTask((int)DrawFullCureWave) * 32 + (int)&effectTasks[0].state;
+            *(Block8 *)((char *)theWave + 4) = *(Block8 *)((char *)effect + 4);
         }
-        local_4i->f02++;
-        if (local_4i->f02 >= 30) {
-            local_4i->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame >= 30) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004D4B5E ff7 func_004D4B5E */
-void func_004D4B5E(void)
+/* WHAT IT DOES: Draws one wave of FullCure that spreads over the ground.
+ * HOW: It grows to half the size of the model in 15 frames and fades to black at the same rate.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004D4B5E ff7 DrawFullCureWave */
+void DrawFullCureWave(void)
 {
-    int local_Cb;
-    S_004D4B5E_m8 *local_8;
-    int local_4i;
+    int theProgress;
+    EffectTask *effect;
+    int age;
 
-    local_8 = (S_004D4B5E_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B2A788 & 1)) {
-        D_00B2A788 |= 1;
-        D_00B2AAB4 = func_00660AC0(0);
+    effect = &effectTasks[currentEffectTask];
+    if (!(fullCureWaveReady & 1)) {
+        fullCureWaveReady |= 1;
+        fullCureWaveMatrix = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_00824F40 = func_00688905(0, D_00B2C2AC);
-    local_4i = local_8->f02;
-    if (local_4i < 15) {
-        local_Cb = (local_4i << 12) / 15;
-        D_00B2C2BE = (local_Cb * 0x780 >> 12) + 128;
-        D_00B2C2BA = D_00B2C2BE;
-        D_00B2C2B0 = D_00B2C2BA;
-        D_00824F4A = local_Cb;
+    fullCureWaveModel = GetDrawingOfSet(0, fullCureSet);
+    age = effect->frame;
+    if (age < 15) {
+        theProgress = (age << 12) / 15;
+        fullCureWaveScaleZ = (theProgress * 0x780 >> 12) + 128;
+        fullCureWaveScaleY = fullCureWaveScaleZ;
+        fullCureWaveScaleX = fullCureWaveScaleY;
+        fullCureWaveFade = theProgress;
     } else {
-        local_8->f00 = 0xffff;
+        effect->state = 0xffff;
         return;
     }
-    D_00B2C2C2 = local_8->f04;
-    D_00B2C2C6 = 0;
-    D_00B2C2CA = local_8->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00B2C2B0, (S_00660E0B_8 *)D_00B2AAB4);
-    func_00663133((S_00663133_8 *)D_00B2AAB4);
-    func_006631C7((S_00660E0B_8 *)D_00B2AAB4);
-    func_00662E1F(0, 0, 0);
-    D_00B2AABC = func_005D1B14((S_005D1B14_8 *)&D_00824F40, D_00BD27D8 + 112, 12, D_00B2AABC);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    fullCureWaveX = effect->x;
+    fullCureWaveY = 0;
+    fullCureWaveZ = effect->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&fullCureWaveScaleX, (PsxMatrixNode *)fullCureWaveMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)fullCureWaveMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)fullCureWaveMatrix);
+    PsxSetFarColour(0, 0, 0);
+    fullCurePacketPointer = DrawEffectModel((ModelDrawRequest *)&fullCureWaveModel, battleOrderingTable + 112, 12, fullCurePacketPointer);
+    if (!battlePaused) {
+        effect->frame++;
     }
 }
 
-/* @draft 0x004D4CD4 ff7 func_004D4CD4 */
-void func_004D4CD4(void)
+/* WHAT IT DOES: Starts the lights that rise from the ground round the target of FullCure.
+ * HOW: Three a frame for 20 frames, up to 1000 from the middle, with random speed and size.
+ *      Each value has a second choice that is never taken: the greatest one instead of a random
+ *      one. It takes no care of the case that all 200 lights are in use. It halts while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004D4CD4 ff7 StartFullCureRisingLights */
+void StartFullCureRisingLights(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    S_004D4FE0_m14 *local_14e;
-    int local_10c;
-    S_004D4CD4_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    int theSize;
+    int curSpeed;
+    int randomDistanceHere;
+    FullCureLight *spark;
+    int i;
+    EffectTask *effect;
+    int distance;
+    int oneAngle;
 
-    local_Ch = (S_004D4CD4_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    for (local_10c = 0; local_10c < 3; local_10c++) {
-        local_14e = func_004D4E45((int)func_004D4EB1);
+    for (i = 0; i < 3; i++) {
+        spark = TakeFullCureLight((int)DrawFullCureRisingLight);
         if (0) {
-            local_18g = 1000;
+            randomDistanceHere = 1000;
         } else {
-            local_18g = rand() % 1000;
+            randomDistanceHere = rand() % 1000;
         }
-        local_8g = local_18g;
-        local_4i = rand() & 0xfff;
-        local_14e->f04 = local_Ch->f04 + (local_8g * func_00661FF8(local_4i) >> 12);
-        local_14e->f06 = 0;
-        local_14e->f08 = local_Ch->f08 + (local_8g * func_00661FBD(local_4i) >> 12);
+        distance = randomDistanceHere;
+        oneAngle = rand() & 0xfff;
+        spark->x = effect->x + (distance * PsxSin(oneAngle) >> 12);
+        spark->y = 0;
+        spark->z = effect->z + (distance * PsxCos(oneAngle) >> 12);
         if (0) {
-            local_1Cl = 400;
+            curSpeed = 400;
         } else {
-            local_1Cl = rand() % 200 + 200;
+            curSpeed = rand() % 200 + 200;
         }
-        local_14e->f0E = -local_1Cl;
+        spark->turnYOrRise = -curSpeed;
         if (0) {
-            local_20k = 0x800;
+            theSize = 0x800;
         } else {
-            local_20k = rand() % 0x400 + 0x400;
+            theSize = rand() % 0x400 + 0x400;
         }
-        local_14e->f14 = local_20k;
+        spark->size = theSize;
     }
-    local_Ch->f02++;
-    if (local_Ch->f02 >= 20) {
-        local_Ch->f00 = 0xffff;
+    effect->frame++;
+    if (effect->frame >= 20) {
+        effect->state = 0xffff;
     }
 }
 
-/* @draft 0x004D4E45 ff7 func_004D4E45 */
-S_004D4FE0_m14 *func_004D4E45(int arg0)
+/* WHAT IT DOES: Takes a free light of FullCure and gives it its routine.
+ * HOW: Looks through the 200 lights for the first one without a routine and clears its state
+ *      and frame.
+ * Entry: the routine that draws the light.
+ * Exit: the light, or 0 when none is free. */
+/* @implements 0x004D4E45 ff7 TakeFullCureLight */
+FullCureLight *TakeFullCureLight(int routine)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (!D_00B2A790[local_4i]) {
-            D_00B2A790[local_4i] = arg0;
-            D_00B2ACC8[local_4i].f00 = 0;
-            D_00B2ACC8[local_4i].f02 = 0;
-            return (S_004D4FE0_m14 *)(local_4i * 28 + (int)&D_00B2ACC8[0].f00);
+    for (i = 0; i < 200; i++) {
+        if (!fullCureLightRoutines[i]) {
+            fullCureLightRoutines[i] = routine;
+            fullCureLights[i].state = 0;
+            fullCureLights[i].frame = 0;
+            return &fullCureLights[i];
         }
     }
     return 0;
 }
 
-/* @draft 0x004D4EB1 ff7 func_004D4EB1 */
-void func_004D4EB1(S_004D4EB1_8 *arg0)
+/* WHAT IT DOES: Draws one light of FullCure that rises.
+ * HOW: It is bright for 10 frames and fades in 5. It rises a little slower each frame.
+ * Entry: the light.
+ * Exit: nothing. */
+/* @implements 0x004D4EB1 ff7 DrawFullCureRisingLight */
+void DrawFullCureRisingLight(FullCureRisingLight *light)
 {
-    int local_8a;
-    int local_4i;
+    int progress;
+    int theAge;
 
-    D_00824F60 = func_00688945(2, D_00B2C2AC);
-    local_4i = arg0->f02;
-    if (local_4i < 10) {
-        D_00824F5A = 128;
-        D_00824F59 = D_00824F5A;
-        D_00824F58 = D_00824F59;
+    fullCureRisingTexture = GetSpriteOfSet(2, fullCureSet);
+    theAge = light->frame;
+    if (theAge < 10) {
+        fullCureRisingBlue = 128;
+        fullCureRisingGreen = fullCureRisingBlue;
+        fullCureRisingRed = fullCureRisingGreen;
     } else {
-        local_4i -= 10;
-        if (local_4i < 5) {
-            local_8a = (local_4i << 12) / 5;
-            D_00824F5A = (local_8a * -128 >> 12) + 128;
-            D_00824F59 = D_00824F5A;
-            D_00824F58 = D_00824F59;
+        theAge -= 10;
+        if (theAge < 5) {
+            progress = (theAge << 12) / 5;
+            fullCureRisingBlue = (progress * -128 >> 12) + 128;
+            fullCureRisingGreen = fullCureRisingBlue;
+            fullCureRisingRed = fullCureRisingGreen;
         } else {
-            arg0->f00 = 0xffff;
+            light->state = 0xffff;
             return;
         }
     }
-    func_005D2AB4((P_009E5084 *)((int)arg0 + 4), arg0->f14, 0);
-    D_00B2AABC = func_005D2532((S_005D2532_8 *)D_00824F50, D_00BD27D8 + 112, 12, D_00B2AABC);
-    if (!D_00DB2454) {
-        arg0->f02++;
-        arg0->f06 += arg0->f0E;
-        arg0->f0E = arg0->f0E * 0xf80 >> 12;
+    PlaceScaledBillboard((EffectScratchVector *)((int)light + 4), light->size, 0);
+    fullCurePacketPointer = DrawEffectSprite((SpriteRectRequest *)fullCureRisingRequest, battleOrderingTable + 112, 12, fullCurePacketPointer);
+    if (!battlePaused) {
+        light->frame++;
+        light->y += light->riseSpeed;
+        light->riseSpeed = light->riseSpeed * 0xf80 >> 12;
     }
 }
 
-/* @draft 0x004D4FE0 ff7 func_004D4FE0 */
-void func_004D4FE0(void)
+/* WHAT IT DOES: Starts the lights that come down on the target of FullCure.
+ * HOW: Three a frame for 20 frames, 3000 over the ground and 500 to 3000 from the middle. Turn,
+ *      size, width of the circle and speed are random. Each value has a second choice that is
+ *      never taken: the greatest one instead of a random one. It takes no care of the case that
+ *      all 200 lights are in use. It halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004D4FE0 ff7 StartFullCureFallingLights */
+void StartFullCureFallingLights(void)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    S_004D4FE0_m14 *local_14b;
-    int local_10;
-    S_004D4FE0_mC *local_Ci;
-    int local_8h;
-    int local_4i;
+    int fallSpeed;
+    int circleRadius;
+    int curScale;
+    int randomRadius;
+    FullCureLight *light;
+    int ownI;
+    EffectTask *oneEffect;
+    int distance;
+    int oneAngle;
 
-    local_Ci = (S_004D4FE0_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneEffect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    for (local_10 = 0; local_10 < 3; local_10++) {
-        local_14b = func_004D4E45((int)func_004D51B3);
+    for (ownI = 0; ownI < 3; ownI++) {
+        light = TakeFullCureLight((int)DrawFullCureFallingLight);
         if (0) {
-            local_18e = 0xbb8;
+            randomRadius = 0xbb8;
         } else {
-            local_18e = rand() % 0x9c4 + 500;
+            randomRadius = rand() % 0x9c4 + 500;
         }
-        local_8h = local_18e;
-        local_4i = rand() & 0xfff;
-        local_14b->f04 = local_Ci->f04 + (local_8h * func_00661FF8(local_4i) >> 12);
-        local_14b->f06 = 0xf448;
-        local_14b->f08 = local_Ci->f08 + (local_8h * func_00661FBD(local_4i) >> 12);
-        local_14b->f0C = rand() & 0xfff;
-        local_14b->f0E = rand() & 0xfff;
-        local_14b->f10 = rand() & 0xfff;
+        distance = randomRadius;
+        oneAngle = rand() & 0xfff;
+        light->x = oneEffect->x + (distance * PsxSin(oneAngle) >> 12);
+        light->y = 0xf448;
+        light->z = oneEffect->z + (distance * PsxCos(oneAngle) >> 12);
+        light->turnX = rand() & 0xfff;
+        light->turnYOrRise = rand() & 0xfff;
+        light->turnZ = rand() & 0xfff;
         if (0) {
-            local_1Cj = 0x800;
+            curScale = 0x800;
         } else {
-            local_1Cj = rand() % 0x400 + 0x400;
+            curScale = rand() % 0x400 + 0x400;
         }
-        local_14b->f14 = local_1Cj;
+        light->size = curScale;
         if (0) {
-            local_20i = 200;
+            circleRadius = 200;
         } else {
-            local_20i = rand() % 190 + 10;
+            circleRadius = rand() % 190 + 10;
         }
-        local_14b->f16 = local_20i;
+        light->circleRadius = circleRadius;
         if (0) {
-            local_24k = 85;
+            fallSpeed = 85;
         } else {
-            local_24k = rand() % 50 + 35;
+            fallSpeed = rand() % 50 + 35;
         }
-        local_14b->f18 = local_24k;
+        light->fallSpeed = fallSpeed;
     }
-    local_Ci->f02++;
-    if (local_Ci->f02 >= 20) {
-        local_Ci->f00 = 0xffff;
+    oneEffect->frame++;
+    if (oneEffect->frame >= 20) {
+        oneEffect->state = 0xffff;
     }
 }
 
-/* @draft 0x004D51B3 ff7 func_004D51B3 */
-void func_004D51B3(S_004D51B3_8 *arg0)
+/* WHAT IT DOES: Draws one light of FullCure that circles while it falls.
+ * HOW: It lights up in 5 frames, shines for 25 and fades in 5. The place falls straight down;
+ *      the light stands off it by the radius of its circle, turned about three axes that move
+ *      at different speeds.
+ * Entry: the light.
+ * Exit: nothing. */
+/* @implements 0x004D51B3 ff7 DrawFullCureFallingLight */
+void DrawFullCureFallingLight(FullCureFallingLight *light)
 {
-    int local_8a;
-    int local_4i;
+    int progress;
+    int theAge;
 
-    if (!(D_00B2C2A8 & 1)) {
-        D_00B2C2A8 |= 1;
-        D_00B2AAB0 = (P_00BADF18 *)func_00660AC0(0);
+    if (!(fullCureFallingReady & 1)) {
+        fullCureFallingReady |= 1;
+        fullCureFallingWork = (PointWork *)GetScratchpad(0);
     }
-    D_00824F78 = func_00688945(2, D_00B2C2AC);
-    local_4i = arg0->f02;
-    if (local_4i < 5) {
-        local_8a = (local_4i << 12) / 5;
-        D_00824F72 = local_8a * 128 >> 12;
-        D_00824F71 = D_00824F72;
-        D_00824F70 = D_00824F71;
+    fullCureFallingTexture = GetSpriteOfSet(2, fullCureSet);
+    theAge = light->frame;
+    if (theAge < 5) {
+        progress = (theAge << 12) / 5;
+        fullCureFallingBlue = progress * 128 >> 12;
+        fullCureFallingGreen = fullCureFallingBlue;
+        fullCureFallingRed = fullCureFallingGreen;
     } else {
-        local_4i -= 5;
-        if (local_4i < 25) {
-            D_00824F72 = 128;
-            D_00824F71 = D_00824F72;
-            D_00824F70 = D_00824F71;
+        theAge -= 5;
+        if (theAge < 25) {
+            fullCureFallingBlue = 128;
+            fullCureFallingGreen = fullCureFallingBlue;
+            fullCureFallingRed = fullCureFallingGreen;
         } else {
-            local_4i -= 25;
-            if (local_4i < 5) {
-                local_8a = (local_4i << 12) / 5;
-                D_00824F72 = (local_8a * -128 >> 12) + 128;
-                D_00824F71 = D_00824F72;
-                D_00824F70 = D_00824F71;
+            theAge -= 25;
+            if (theAge < 5) {
+                progress = (theAge << 12) / 5;
+                fullCureFallingBlue = (progress * -128 >> 12) + 128;
+                fullCureFallingGreen = fullCureFallingBlue;
+                fullCureFallingRed = fullCureFallingGreen;
             } else {
-                arg0->f00 = 0xffff;
+                light->state = 0xffff;
                 return;
             }
         }
     }
-    func_00662598((P_009E5084 *)((int)arg0 + 12), (S_005D2B8F_C *)((int)D_00B2AAB0 + 8));
-    D_00B2AAB0->f00 = arg0->f16;
-    D_00B2AAB0->f04 = 0;
-    D_00B2AAB0->f02 = 0;
-    func_006617FF((S_005D2B8F_C *)((int)D_00B2AAB0 + 8), (P_009E5084 *)D_00B2AAB0, D_00B2AAB0);
-    D_00B2AAB0->f00 += arg0->f04;
-    D_00B2AAB0->f02 += arg0->f06;
-    D_00B2AAB0->f04 += arg0->f08;
-    func_005D2AB4((P_009E5084 *)D_00B2AAB0, arg0->f14, 0);
-    D_00B2AABC = func_005D2532((S_005D2532_8 *)D_00824F68, D_00BD27D8 + 112, 12, D_00B2AABC);
-    if (!D_00DB2454) {
-        arg0->f02++;
-        arg0->f06 += arg0->f18;
-        arg0->f0C += 18;
-        arg0->f0E += 69;
-        arg0->f10 += 120;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)light + 12), (PsxMatrix *)((int)fullCureFallingWork + 8));
+    fullCureFallingWork->x = light->circleRadius;
+    fullCureFallingWork->z = 0;
+    fullCureFallingWork->y = 0;
+    PsxApplyMatrixSV((PsxMatrix *)((int)fullCureFallingWork + 8), (EffectScratchVector *)fullCureFallingWork, fullCureFallingWork);
+    fullCureFallingWork->x += light->x;
+    fullCureFallingWork->y += light->y;
+    fullCureFallingWork->z += light->z;
+    PlaceScaledBillboard((EffectScratchVector *)fullCureFallingWork, light->size, 0);
+    fullCurePacketPointer = DrawEffectSprite((SpriteRectRequest *)fullCureFallingRequest, battleOrderingTable + 112, 12, fullCurePacketPointer);
+    if (!battlePaused) {
+        light->frame++;
+        light->y += light->fallSpeed;
+        light->turnX += 18;
+        light->turnY += 69;
+        light->turnZ += 120;
     }
 }
 
-/* @draft 0x004D5422 ff7 func_004D5422 */
-void func_004D5422(void)
+/* WHAT IT DOES: Draws the light model that stands over the target of FullCure.
+ * HOW: It comes out of black in 10 frames. Then it gets narrower for 40 frames until nothing is
+ *      left, and fades to black in the last 20; its height stays. While the battle is paused it
+ *      only counts the frames, and nothing reads that count.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004D5422 ff7 DrawFullCurePillar */
+void DrawFullCurePillar(void)
 {
-    int local_Cb;
-    S_004D5422_m8 *local_8;
-    int local_4i;
+    int theProgress;
+    EffectTask *effect;
+    int age;
 
-    local_8 = (S_004D5422_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B2AAC4 & 1)) {
-        D_00B2AAC4 |= 1;
-        D_00B2AAB8 = func_00660AC0(0);
+    effect = &effectTasks[currentEffectTask];
+    if (!(fullCurePillarReady & 1)) {
+        fullCurePillarReady |= 1;
+        fullCurePillarMatrix = (EffectScratchWork *)GetScratchpad(0);
     }
-    D_00824F80 = func_00688905(1, D_00B2C2AC);
-    local_4i = local_8->f02;
-    if (local_4i < 10) {
-        local_Cb = (local_4i << 12) / 10;
-        D_00824FA0 = 0x1000;
-        D_00824F90 = D_00824FA0;
-        D_00824F8A = 0x1000 - local_Cb;
+    fullCurePillarModel = GetDrawingOfSet(1, fullCureSet);
+    age = effect->frame;
+    if (age < 10) {
+        theProgress = (age << 12) / 10;
+        fullCurePillarScaleZ = 0x1000;
+        fullCurePillarScaleX = fullCurePillarScaleZ;
+        fullCurePillarFade = 0x1000 - theProgress;
     } else {
-        local_4i -= 10;
-        if (local_4i < 40) {
-            local_Cb = (local_4i << 12) / 40;
-            D_00824FA0 = (local_Cb * -0x1000 >> 12) + 0x1000;
-            D_00824F90 = D_00824FA0;
-            if (local_4i < 20) {
-                D_00824F8A = 0;
+        age -= 10;
+        if (age < 40) {
+            theProgress = (age << 12) / 40;
+            fullCurePillarScaleZ = (theProgress * -0x1000 >> 12) + 0x1000;
+            fullCurePillarScaleX = fullCurePillarScaleZ;
+            if (age < 20) {
+                fullCurePillarFade = 0;
             } else {
-                local_Cb = (local_4i - 20 << 12) / 20;
-                D_00824F8A = local_Cb;
+                theProgress = (age - 20 << 12) / 20;
+                fullCurePillarFade = theProgress;
             }
         } else {
-            local_8->f00 = 0xffff;
+            effect->state = 0xffff;
             return;
         }
     }
-    D_00824FA2 = local_8->f04;
-    D_00824FA6 = 0;
-    D_00824FAA = local_8->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00824F90, (S_00660E0B_8 *)D_00B2AAB8);
-    func_00663133((S_00663133_8 *)D_00B2AAB8);
-    func_006631C7((S_00660E0B_8 *)D_00B2AAB8);
-    func_00662E1F(0, 0, 0);
-    D_00B2AABC = func_005D1B14((S_005D1B14_8 *)&D_00824F80, D_00BD27D8 + 112, 12, D_00B2AABC);
-    if (!D_00DB2454) {
-        local_8->f02++;
+    fullCurePillarX = effect->x;
+    fullCurePillarY = 0;
+    fullCurePillarZ = effect->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&fullCurePillarScaleX, (PsxMatrixNode *)fullCurePillarMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)fullCurePillarMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)fullCurePillarMatrix);
+    PsxSetFarColour(0, 0, 0);
+    fullCurePacketPointer = DrawEffectModel((ModelDrawRequest *)&fullCurePillarModel, battleOrderingTable + 112, 12, fullCurePacketPointer);
+    if (!battlePaused) {
+        effect->frame++;
     } else {
-        D_00B2AAC0++;
+        fullCurePauseCount++;
     }
 }
 
-/* @draft 0x004D560A ff7 func_004D560A */
-void func_004D560A(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: Called when FullCure starts; it has room for three words that it never uses.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004D560A ff7 FullCureStartHook */
+void FullCureStartHook(void)
 {
-    int unused_Cp[3];
+    int unused[3];
 }

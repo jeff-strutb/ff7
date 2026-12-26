@@ -1,466 +1,571 @@
 #include "game.h"
 
-/* @draft 0x005F4BE0 ff7 func_005F4BE0 */
-void func_005F4BE0(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Sets the graphics record the program uses.
+ * HOW: A plain call. Nothing calls it.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005F4BE0 ff7 SetCondorGraphics */
+void SetCondorGraphics(GraphicsState *graphics)
 {
-    func_00675C7E(arg0);
+    SetGraphicsState(graphics);
 }
 
-/* @draft 0x005F4BF1 ff7 func_005F4BF1 */
-void func_005F4BF1(void)
+/* WHAT IT DOES: Asks for the graphics record.
+ * HOW: A plain call whose result goes back by itself. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005F4BF1 ff7 GetCondorGraphics */
+void GetCondorGraphics(void)
 {
-    func_00675C8B();
+    GetGraphicsState();
 }
 
-/* @draft 0x005F4BFB ff7 func_005F4BFB */
-void func_005F4BFB(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Asks the main loop to end.
+ * HOW: A plain call. Nothing calls it.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005F4BFB ff7 EndCondorProgram */
+void EndCondorProgram(GraphicsState *graphics)
 {
-    func_00675D18(arg0);
+    RequestProgramEnd(graphics);
 }
 
-/* @draft 0x005F4C0C ff7 func_005F4C0C */
-void func_005F4C0C(void)
+/* WHAT IT DOES: Frees the graphics record.
+ * HOW: A plain call. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005F4C0C ff7 FreeCondorGraphics */
+void FreeCondorGraphics(void)
 {
-    func_00675CD0();
+    FreeGraphicsState();
 }
 
-/* @draft 0x005F4C16 ff7 func_005F4C16 */
-void func_005F4C16(int arg0)
+/* WHAT IT DOES: Waits until the time of a frame has passed.
+ * HOW: Reads the clock again and again until a 60th of a second has gone by since the start of
+ *      the frame. When the frame took too long, it waits not at all, notes how much too long
+ *      and sets the late flag. After a late frame it waits only for the time that is left once
+ *      the delay is taken off.
+ * Entry: the graphics record, which is not used.
+ * Exit: nothing; the late flag and the delay are set. */
+/* @implements 0x005F4C16 ff7 WaitForCondorFrame */
+void WaitForCondorFrame(int graphics)
 {
-    int local_10e[2];
-    double local_8i[1];
+    int elapsedClock[2];
+    double elapsedTicks[1];
 
-    *(int *)local_8i = 0;
-    *(int *)((char *)local_8i + 4) = 0;
-    func_0065FE40((int)D_00CB0498);
-    func_0065FE70((int)D_00CB0498, (int)D_00CB04E0, (int)local_10e);
-    local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
-    if (!D_00CB04E8) {
-        if (local_8i[0] <= D_00CB0490) {
-            while (local_8i[0] < D_00CB0490) {
-                func_0065FE40((int)D_00CB0498);
-                func_0065FE70((int)D_00CB0498, (int)D_00CB04E0, (int)local_10e);
-                local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+    *(int *)elapsedTicks = 0;
+    *(int *)((char *)elapsedTicks + 4) = 0;
+    ReadClockCounter((int)condorPresentClock);
+    SubtractClockTime((int)condorPresentClock, (int)condorFrameStart, (int)elapsedClock);
+    elapsedTicks[0] = ClockTimeToDouble((ClockReading *)elapsedClock);
+    if (!condorFrameIsLate) {
+        if (elapsedTicks[0] <= condorTicksPerFrame) {
+            while (elapsedTicks[0] < condorTicksPerFrame) {
+                ReadClockCounter((int)condorPresentClock);
+                SubtractClockTime((int)condorPresentClock, (int)condorFrameStart, (int)elapsedClock);
+                elapsedTicks[0] = ClockTimeToDouble((ClockReading *)elapsedClock);
             }
-            D_00CB04E8 = 0;
-            *(int *)&D_00CB04F0 = 0;
-            D_00CB04F4 = 0;
+            condorFrameIsLate = 0;
+            *(int *)&condorLateTicks = 0;
+            condorLateTicksHigh = 0;
         } else {
-            D_00CB04F0 = local_8i[0] - D_00CB0490;
-            D_00CB04E8 = 1;
+            condorLateTicks = elapsedTicks[0] - condorTicksPerFrame;
+            condorFrameIsLate = 1;
         }
     } else {
-        while (D_00CB0490 - D_00CB04F0 > local_8i[0]) {
-            func_0065FE40((int)D_00CB0498);
-            func_0065FE70((int)D_00CB0498, (int)D_00CB04E0, (int)local_10e);
-            local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+        while (condorTicksPerFrame - condorLateTicks > elapsedTicks[0]) {
+            ReadClockCounter((int)condorPresentClock);
+            SubtractClockTime((int)condorPresentClock, (int)condorFrameStart, (int)elapsedClock);
+            elapsedTicks[0] = ClockTimeToDouble((ClockReading *)elapsedClock);
         }
-        D_00CB04E8 = 0;
-        *(int *)&D_00CB04F0 = 0;
-        D_00CB04F4 = 0;
+        condorFrameIsLate = 0;
+        *(int *)&condorLateTicks = 0;
+        condorLateTicksHigh = 0;
     }
 }
 
-/* @draft 0x005F4D64 ff7 func_005F4D64 */
-void func_005F4D64(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws the frame of the fort battle, waits for its time and shows it.
+ * HOW: When the frame before was late, one more step of the battle is run without showing it.
+ *      Does nothing once the battle has ended. Nothing calls it; the main loop shows the
+ *      picture itself.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005F4D64 ff7 ShowCondorFrame */
+void ShowCondorFrame(GraphicsState *graphics)
 {
-    int local_4i;
+    int request;
 
-    if (D_00CADEBC < 4) {
-        func_005F5798(arg0);
-        if (!D_008F7A48) {
-            func_005F4BCA((int)arg0);
+    if (fortRequest < 4) {
+        DrawFortScene(graphics);
+        if (!condorKeepsTime) {
+            DoNothingWithCondorFrame((int)graphics);
         } else {
-            if (!D_00CB04E8) {
-                func_005F4BCA((int)arg0);
-                D_00CB04E8 = 0;
+            if (!condorFrameIsLate) {
+                DoNothingWithCondorFrame((int)graphics);
+                condorFrameIsLate = 0;
             } else {
-                func_005F4C16((int)arg0);
-                D_00CB04E8 = 0;
-                func_005F55E8(arg0);
-                func_005F76BE();
-                func_005FAAE0();
-                arg0->f40 += 1.0;
-                func_0065FE40((int)D_00CB04E0);
-                local_4i = func_005FD8C8((S_00663133_8 *)&D_00C53C60[0].f00, (int)D_00C52130);
-                func_005F7803(local_4i);
-                if (D_00CADEBC >= 4) {
+                WaitForCondorFrame((int)graphics);
+                condorFrameIsLate = 0;
+                ResetFortSheets(graphics);
+                DoNothingForFortNumbers();
+                ClearFortButtons();
+                graphics->framesCounted += 1.0;
+                ReadClockCounter((int)condorFrameStart);
+                request = ControlFortBattle((PsxTurnMatrix *)&fortMapMatrix[0].turn, (int)fortCameraMatrix);
+                RunFortRequest(request);
+                if (fortRequest >= 4) {
                     return;
                 }
-                func_005F5798(arg0);
-                func_005F4BCA((int)arg0);
+                DrawFortScene(graphics);
+                DoNothingWithCondorFrame((int)graphics);
             }
-            func_005F4C16((int)arg0);
+            WaitForCondorFrame((int)graphics);
         }
-        func_0066006C(arg0);
-        func_005F55E8(arg0);
-        func_005F76BE();
-        func_005FAAE0();
+        FlipScreen(graphics);
+        ResetFortSheets(graphics);
+        DoNothingForFortNumbers();
+        ClearFortButtons();
     }
 }
 
-/* @draft 0x005F4E81 ff7 func_005F4E81 */
-void func_005F4E81(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws and shows a frame while the list of units at one place is open.
+ * HOW: Draws, waits for the time of the frame, flips the screen and marks all sheets as unused.
+ *      When the frame before was late, one more step is run without showing it: the buttons,
+ *      the list, the animations and the panels.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005F4E81 ff7 ShowFortListFrame */
+void ShowFortListFrame(GraphicsState *graphics)
 {
-    if (D_00CADEBC < 4) {
-        func_005F5798(arg0);
-        if (!D_008F7A48) {
-            func_005F4BCA((int)arg0);
+    if (fortRequest < 4) {
+        DrawFortScene(graphics);
+        if (!condorKeepsTime) {
+            DoNothingWithCondorFrame((int)graphics);
         } else {
-            if (!D_00CB04E8) {
-                func_005F4BCA((int)arg0);
-                D_00CB04E8 = 0;
+            if (!condorFrameIsLate) {
+                DoNothingWithCondorFrame((int)graphics);
+                condorFrameIsLate = 0;
             } else {
-                func_005F4C16((int)arg0);
-                D_00CB04E8 = 0;
-                func_005F55E8(arg0);
-                func_005F76BE();
-                func_005FAAE0();
-                arg0->f40 += 1.0;
-                func_0065FE40((int)D_00CB04E0);
-                func_006600F6(arg0);
-                func_005FD8C8((S_00663133_8 *)&D_00C53C60[0].f00, (int)D_00C52130);
-                func_005F7D0B();
-                func_005FB6C4();
-                func_005FF2AE();
-                func_005F81BA();
-                arg0->f28 += 1.0;
-                func_005F5798(arg0);
-                func_005F4BCA((int)arg0);
+                WaitForCondorFrame((int)graphics);
+                condorFrameIsLate = 0;
+                ResetFortSheets(graphics);
+                DoNothingForFortNumbers();
+                ClearFortButtons();
+                graphics->framesCounted += 1.0;
+                ReadClockCounter((int)condorFrameStart);
+                ClearScreen(graphics);
+                ControlFortBattle((PsxTurnMatrix *)&fortMapMatrix[0].turn, (int)fortCameraMatrix);
+                BeginFortFrame();
+                UpdateFortUnitList();
+                AnimateFortUnits();
+                DrawFortPanels();
+                graphics->roundsCounted += 1.0;
+                DrawFortScene(graphics);
+                DoNothingWithCondorFrame((int)graphics);
             }
-            func_005F4C16((int)arg0);
+            WaitForCondorFrame((int)graphics);
         }
-        func_0066006C(arg0);
-        func_005F55E8(arg0);
-        func_005F76BE();
-        func_005FAAE0();
+        FlipScreen(graphics);
+        ResetFortSheets(graphics);
+        DoNothingForFortNumbers();
+        ClearFortButtons();
     }
 }
 
-/* @draft 0x005F4FB2 ff7 func_005F4FB2 */
-void func_005F4FB2(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws the frame of the fort battle and waits for its time.
+ * HOW: Does not show the picture, as the main loop does that. When the frame before was late,
+ *      one more step of the battle is run without showing it. Does nothing once the battle has
+ *      ended.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005F4FB2 ff7 DrawCondorFrame */
+void DrawCondorFrame(GraphicsState *graphics)
 {
-    int local_4i;
+    int request;
 
-    if (D_00CADEBC < 4) {
-        func_005F5798(arg0);
-        if (!D_008F7A48) {
-            func_005F4BCA((int)arg0);
+    if (fortRequest < 4) {
+        DrawFortScene(graphics);
+        if (!condorKeepsTime) {
+            DoNothingWithCondorFrame((int)graphics);
         } else {
-            if (!D_00CB04E8) {
-                func_005F4BCA((int)arg0);
-                D_00CB04E8 = 0;
+            if (!condorFrameIsLate) {
+                DoNothingWithCondorFrame((int)graphics);
+                condorFrameIsLate = 0;
             } else {
-                func_005F4C16((int)arg0);
-                D_00CB04E8 = 0;
-                func_005F55E8(arg0);
-                func_005F76BE();
-                func_005FAAE0();
-                func_0065FE40((int)D_00CB04E0);
-                arg0->f40 += 1.0;
-                local_4i = func_005FD8C8((S_00663133_8 *)&D_00C53C60[0].f00, (int)D_00C52130);
-                func_005F7803(local_4i);
-                if (D_00CADEBC >= 4) {
+                WaitForCondorFrame((int)graphics);
+                condorFrameIsLate = 0;
+                ResetFortSheets(graphics);
+                DoNothingForFortNumbers();
+                ClearFortButtons();
+                ReadClockCounter((int)condorFrameStart);
+                graphics->framesCounted += 1.0;
+                request = ControlFortBattle((PsxTurnMatrix *)&fortMapMatrix[0].turn, (int)fortCameraMatrix);
+                RunFortRequest(request);
+                if (fortRequest >= 4) {
                     return;
                 }
-                func_005F5798(arg0);
-                func_005F4BCA((int)arg0);
+                DrawFortScene(graphics);
+                DoNothingWithCondorFrame((int)graphics);
             }
-            func_005F4C16((int)arg0);
+            WaitForCondorFrame((int)graphics);
         }
-        func_005F55E8(arg0);
-        func_005F76BE();
-        func_005FAAE0();
+        ResetFortSheets(graphics);
+        DoNothingForFortNumbers();
+        ClearFortButtons();
     }
 }
 
-/* @draft 0x005F50C3 ff7 func_005F50C3 */
-void func_005F50C3(S_005F50C3_8 *arg0)
+/* WHAT IT DOES: Starts the random numbers.
+ * HOW: Uses the number in the record, or the present time when it is 0. Nothing calls it.
+ * Entry: the record with the number to start from.
+ * Exit: nothing. */
+/* @implements 0x005F50C3 ff7 SeedCondorRandom */
+void SeedCondorRandom(CondorSeedSettings *seedSettings)
 {
-    int local_4i;
+    int presentTime;
 
-    if (arg0->f9B0) {
-        srand(arg0->f9B0);
+    if (seedSettings->randomSeed) {
+        srand(seedSettings->randomSeed);
     } else {
-        time((int)&local_4i);
-        srand(local_4i);
+        time((int)&presentTime);
+        srand(presentTime);
     }
 }
 
-/* @draft 0x005F5103 ff7 func_005F5103 */
-void func_005F5103(void)
+/* WHAT IT DOES: Makes a graphics record with the default settings.
+ * HOW: A plain call. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005F5103 ff7 CreateDefaultCondorGraphics */
+void CreateDefaultCondorGraphics(void)
 {
-    func_00676571();
+    NewDefaultGraphicsState();
 }
 
-/* @draft 0x005F510D ff7 func_005F510D */
-void func_005F510D(int arg0, int arg1)
+/* WHAT IT DOES: Makes the graphics record for a fort battle that runs as a program of its own.
+ * HOW: Passes its two values on. Nothing calls it.
+ * Entry: two values that are not used in the end.
+ * Exit: nothing. */
+/* @implements 0x005F510D ff7 StartCondorGraphics */
+void StartCondorGraphics(int unusedFirst, int unusedSecond)
 {
-    func_005F4AB3(arg0, arg1);
+    CreateCondorGraphics(unusedFirst, unusedSecond);
 }
 
-/* @draft 0x005F5122 ff7 func_005F5122 */
-void func_005F5122(int arg0, int arg1, int arg2, int arg3, int arg4, int arg5, int arg6, int arg7, int arg8, int arg9, int arg10, int arg11, S_00428FFC_mC *arg12)
+/* WHAT IT DOES: Adds a rectangle with a texture to a sprite.
+ * HOW: Fills the four corners: upper left, lower left, upper right and lower right. All have
+ *      the same colour and depth and no fog. Nothing calls it.
+ * Entry: place and size on the screen, place and size in the picture, colour, palette, depth, a
+ *        value that is not used, and the sprite.
+ * Exit: nothing. */
+/* @implements 0x005F5122 ff7 AddFortTexturedQuad */
+void AddFortTexturedQuad(int screenX, int screenY, int screenWidth, int screenHeight, int sourceX, int sourceY, int sourceWidth, int sourceHeight, int colourArg, int palette, int depth, int unusedValue, DrawingList *sprite)
 {
-    S_005F5122_m10 *local_10i;
-    S_005F5122_mC *local_Cd;
-    S_005F5122_m8 *local_8e;
-    S_005F5122_m4 *local_4i;
+    ScreenVertex *lowerRight;
+    ScreenVertex *curUpperRight;
+    ScreenVertex *corner2;
+    ScreenVertex *upperLeft;
 
-    if (func_0066DC3B(1, arg12)) {
-        *arg12->f78 = arg9;
-        arg12->f7C = (S_00428FFC_mC *)arg9;
-        local_4i = (S_005F5122_m4 *)arg12->f70;
-        local_4i->f00 = (float)arg0;
-        local_4i->f04 = (float)arg1;
-        local_4i->f08 = arg10;
-        local_4i->f0C = 0x3f800000;
-        local_4i->f10 = arg8;
-        local_4i->f14 = -0x1000000;
-        local_4i->f18 = (float)arg4;
-        local_4i->f1C = (float)arg5;
-        local_8e = (S_005F5122_m8 *)((int)arg12->f70 + 32);
-        local_8e->f00 = (float)arg0;
-        local_8e->f04 = (float)arg1 + (float)arg3;
-        local_8e->f08 = arg10;
-        local_8e->f0C = 0x3f800000;
-        local_8e->f10 = arg8;
-        local_8e->f14 = -0x1000000;
-        local_8e->f18 = (float)arg4;
-        local_8e->f1C = (float)arg5 + (float)arg7;
-        local_Cd = (S_005F5122_mC *)((int)arg12->f70 + 64);
-        local_Cd->f00 = (float)arg0 + (float)arg2;
-        local_Cd->f04 = (float)arg1;
-        local_Cd->f08 = arg10;
-        local_Cd->f0C = 0x3f800000;
-        local_Cd->f10 = arg8;
-        local_Cd->f14 = -0x1000000;
-        local_Cd->f18 = (float)arg4 + (float)arg6;
-        local_Cd->f1C = (float)arg5;
-        local_10i = (S_005F5122_m10 *)((int)arg12->f70 + 96);
-        local_10i->f00 = (float)arg0 + (float)arg2;
-        local_10i->f04 = (float)arg1 + (float)arg3;
-        local_10i->f08 = arg10;
-        local_10i->f0C = 0x3f800000;
-        local_10i->f10 = arg8;
-        local_10i->f14 = -0x1000000;
-        local_10i->f18 = (float)arg4 + (float)arg6;
-        local_10i->f1C = (float)arg5 + (float)arg7;
+    if (ReserveSpritePrimitives(1, sprite)) {
+        *sprite->currentPalette = palette;
+        sprite->lastPalette = palette;
+        upperLeft = sprite->currentVertices;
+        upperLeft->x = (float)screenX;
+        upperLeft->y = (float)screenY;
+        upperLeft->z = depth;
+        upperLeft->rhw = 0x3f800000;
+        upperLeft->colour = colourArg;
+        upperLeft->specular = -0x1000000;
+        *(float *)&upperLeft->u = (float)sourceX;
+        *(float *)&upperLeft->v = (float)sourceY;
+        corner2 = sprite->currentVertices + 1;
+        corner2->x = (float)screenX;
+        corner2->y = (float)screenY + (float)screenHeight;
+        corner2->z = depth;
+        corner2->rhw = 0x3f800000;
+        corner2->colour = colourArg;
+        corner2->specular = -0x1000000;
+        *(float *)&corner2->u = (float)sourceX;
+        *(float *)&corner2->v = (float)sourceY + (float)sourceHeight;
+        curUpperRight = sprite->currentVertices + 2;
+        curUpperRight->x = (float)screenX + (float)screenWidth;
+        curUpperRight->y = (float)screenY;
+        curUpperRight->z = depth;
+        curUpperRight->rhw = 0x3f800000;
+        curUpperRight->colour = colourArg;
+        curUpperRight->specular = -0x1000000;
+        *(float *)&curUpperRight->u = (float)sourceX + (float)sourceWidth;
+        *(float *)&curUpperRight->v = (float)sourceY;
+        lowerRight = sprite->currentVertices + 3;
+        lowerRight->x = (float)screenX + (float)screenWidth;
+        lowerRight->y = (float)screenY + (float)screenHeight;
+        lowerRight->z = depth;
+        lowerRight->rhw = 0x3f800000;
+        lowerRight->colour = colourArg;
+        lowerRight->specular = -0x1000000;
+        *(float *)&lowerRight->u = (float)sourceX + (float)sourceWidth;
+        *(float *)&lowerRight->v = (float)sourceY + (float)sourceHeight;
     }
 }
 
-/* @draft 0x005F52BF ff7 func_005F52BF */
-int func_005F52BF(S_0040AA70_m8 *arg0, int arg1)
+/* WHAT IT DOES: Hands a matrix over as the camera.
+ * HOW: Passes on the address of its own second parameter and not the matrix itself. Nothing
+ *      calls it.
+ * Entry: the graphics record and the matrix.
+ * Exit: always 1. */
+/* @implements 0x005F52BF ff7 SetCondorCamera */
+int SetCondorCamera(GraphicsState *graphics, int cameraMatrix)
 {
-    func_0067C291((int)&arg1, arg0);
+    SetCameraMatrix((int)&cameraMatrix, graphics);
     return 1;
 }
 
-/* @draft 0x005F52D9 ff7 func_005F52D9 */
-int func_005F52D9(S_0040AA70_m8 *arg0, S_006945BB_m4 *arg1, int arg2)
+/* WHAT IT DOES: Loads the animated model of a list of animations unless it is loaded already.
+ * HOW: Loads it with the default options and the given blend mode and stores it in the list.
+ *      Nothing calls it.
+ * Entry: the graphics record, the list of animations and the blend mode.
+ * Exit: 1, or 0 without a list. */
+/* @implements 0x005F52D9 ff7 LoadCondorAnimatedModel */
+int LoadCondorAnimatedModel(GraphicsState *graphics, ModelAnimationList *animationList, int blendMode)
 {
-    S_00673C7E_8 *local_84g;
-    int local_80;
-    int local_7Ce;
-    S_0069412E_m4 *local_78l;
-    int local_74l[29];
+    GraphicsLoadOptions *loadOptions;
+    int curFrameRate;
+    int firstAnimation;
+    AnimatedModel *animatedModelHere;
+    int optionStore[29];
 
-    if (!arg1) {
+    if (!animationList) {
         return 0;
     }
-    local_78l = arg1->f20;
-    if (!local_78l) {
-        local_84g = (S_00673C7E_8 *)(int)local_74l;
-        func_00673C7E(local_84g);
-        func_00673D79(arg2, local_84g);
-        local_7Ce = 0;
-        local_80 = arg1->f10;
-        local_78l = func_00694FC7(local_80, local_7Ce, arg1, local_84g, arg0);
-        if (local_78l) {
-            arg1->f20 = local_78l;
+    animatedModelHere = (AnimatedModel *)animationList->animatedModel;
+    if (!animatedModelHere) {
+        loadOptions = (GraphicsLoadOptions *)optionStore;
+        InitLoadOptions(loadOptions);
+        SetLoadBlendMode(blendMode, loadOptions);
+        firstAnimation = 0;
+        curFrameRate = animationList->frameRate;
+        animatedModelHere = LoadAnimatedModel(curFrameRate, firstAnimation, animationList, loadOptions, graphics);
+        if (animatedModelHere) {
+            animationList->animatedModel = (int)animatedModelHere;
         }
     }
     return 1;
 }
 
-/* @draft 0x005F5373 ff7 func_005F5373 */
-S_00428FFC_mC *func_005F5373(int arg0, int arg1, int arg2, S_0040AA70_m8 *arg3)
+/* WHAT IT DOES: Loads a skeleton with its models and shows all its parts.
+ * HOW: Reads the skeleton from the default place, prepares it and switches its parts on.
+ * Entry: the name of the skeleton, the folder of its models, the options for loading and the
+ *        graphics record.
+ * Exit: the skeleton, or 0 when it cannot be loaded. */
+/* @implements 0x005F5373 ff7 LoadCondorSkeleton */
+int LoadCondorSkeleton(int skeletonName, int modelFolder, int loadOptions, GraphicsState *graphics)
 {
-    int local_8a;
-    S_00428FFC_mC *local_4i;
+    int skeletonFolder;
+    Skeleton *skeleton;
 
-    local_8a = 0;
-    local_4i = func_00691BF5(local_8a, arg0);
-    if (local_4i) {
-        func_00692002(arg1, (int)local_4i, arg2, (int)arg3);
-        func_0069250D(1, local_4i);
+    skeletonFolder = 0;
+    skeleton = (Skeleton *)LoadSkeletonByName(skeletonFolder, skeletonName);
+    if (skeleton) {
+        PrepareSkeleton(modelFolder, (int)skeleton, loadOptions, (int)graphics);
+        ShowSkeleton(1, (int)skeleton);
     }
-    return local_4i;
+    return (int)skeleton;
 }
 
-/* @draft 0x005F53C6 ff7 func_005F53C6 */
-S_0069412E_m4 *func_005F53C6(int arg0, S_00428FFC_mC *arg1, S_0040AA70_m8 *arg2, S_006908CE_m8 *arg3)
+/* WHAT IT DOES: Makes an animated model from a skeleton and gives it an animation.
+ * HOW: Starts the animation at its first frame and leaves the frames to the caller.
+ * Entry: the frame rate, the skeleton, the graphics record and the animation.
+ * Exit: the animated model, or 0. */
+/* @implements 0x005F53C6 ff7 CreateCondorAnimatedModel */
+AnimatedModel *CreateCondorAnimatedModel(int frameRate, int skeleton, GraphicsState *graphics, SkeletonAnimation *animation)
 {
-    S_0069412E_m4 *local_4i;
+    AnimatedModel *animatedModel;
 
-    local_4i = func_0069412E(arg0, 0, arg1, arg2);
-    if (local_4i) {
-        func_005F556A(0, arg3, local_4i);
-        local_4i->f28 = 0;
+    animatedModel = CreateAnimatedModel(frameRate, 0, skeleton, graphics);
+    if (animatedModel) {
+        SetCondorAnimation(0, animation, animatedModel);
+        animatedModel->catchesUpFrames = 0;
     }
-    return local_4i;
+    return animatedModel;
 }
 
-/* @draft 0x005F540C ff7 func_005F540C */
+/* WHAT IT DOES: Turns an animation text file into a binary one and loads that.
+ * HOW: The binary file gets the same name with the ending .a. Nothing calls it.
+ * Entry: the path of the text file.
+ * Exit: the animation, or 0 when it cannot be made. */
+/* @implements 0x005F540C ff7 LoadCondorAnimation */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_006908CE_m8 *func_005F540C(S_00428FFC_mC *arg0)
+SkeletonAnimation *LoadCondorAnimation(int textPath)
 {
-    int local_408;
-    int local_404h[64];
-    int local_304g[64];
-    int local_204c[64];
-    int local_104c[64];
-    S_006908CE_m8 *local_4i;
+    int driveName;
+    int nameText[64];
+    int folderName[64];
+    int ending[64];
+    int outputPath[64];
+    SkeletonAnimation *animation;
 
-    local_4i = 0;
-    _splitpath((int)arg0, (int)&local_408, (int)local_304g, (int)local_404h, (int)local_204c);
-    strcpy((char *)(int)local_204c, D_008F7AB0);
-    strcpy((char *)(int)local_104c, (char *)(int)&local_408);
-    strcat((char *)(int)local_104c, (char *)(int)local_304g);
-    strcat((char *)(int)local_104c, (char *)(int)local_404h);
-    strcat((char *)(int)local_104c, (char *)(int)local_204c);
-    if (func_00690C4C(arg0, (S_00428FFC_mC *)(int)local_104c)) {
-        local_4i = func_00690A46((S_00428FFC_mC *)(int)local_104c);
+    animation = 0;
+    _splitpath(textPath, (int)&driveName, (int)folderName, (int)nameText, (int)ending);
+    strcpy((char *)ending, (const char *)condorAnimationEnding);
+    strcpy((char *)outputPath, (const char *)&driveName);
+    strcat((char *)outputPath, (const char *)folderName);
+    strcat((char *)outputPath, (const char *)nameText);
+    strcat((char *)outputPath, (const char *)ending);
+    if (ConvertAnimationText((PathBuffer *)textPath, outputPath)) {
+        animation = LoadAnimationByName(outputPath);
     }
-    return local_4i;
+    return animation;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* WHAT IT DOES: Passes its three arguments on to func_0069456D.
- * HOW: A plain call. Each empty if (0) is a test the compiler left out: no code of it is left,
- *      only a gap in the order the registers are used.
- * Entry: the three arguments of func_0069456D.
+/* WHAT IT DOES: Gives an animated model an animation.
+ * HOW: A plain call that passes its three arguments on. Each empty if (0) is a test the
+ *      compiler left out: no code of it is left, only a gap in the order the registers are
+ *      used.
+ * Entry: a value that is passed on and not used there, the animation and the animated model.
  * Exit: nothing. */
-/* @implements 0x005F556A ff7 func_005F556A */
-void func_005F556A(int arg0, S_006908CE_m8 *arg1, S_0069412E_m4 *arg2)
+/* @implements 0x005F556A ff7 SetCondorAnimation */
+void SetCondorAnimation(int unusedValue, SkeletonAnimation *animation, AnimatedModel *animatedModel)
 {
     if (0) {
         /* left out by the compiler */
     }
-    func_0069456D(arg0, arg1, arg2);
+    SetModelAnimation(unusedValue, animation, animatedModel);
 }
 
-/* @draft 0x005F5583 ff7 func_005F5583 */
-S_0069412E_m4 *func_005F5583(int arg0, S_006908CE_m8 *arg1, int arg2, S_0040AA70_m8 *arg3, int arg4, int arg5)
+/* WHAT IT DOES: Loads a skeleton and makes an animated model of it with an animation.
+ * HOW: Makes the model only when the skeleton could be loaded. Nothing calls it.
+ * Entry: the frame rate, the animation, the options for loading, the graphics record, the name
+ *        of the skeleton and the folder of its models.
+ * Exit: the animated model, or 0. */
+/* @implements 0x005F5583 ff7 LoadCondorModelWithAnimation */
+AnimatedModel *LoadCondorModelWithAnimation(int frameRate, SkeletonAnimation *animation, int loadOptions, GraphicsState *graphics, int skeletonName, int modelFolder)
 {
-    S_00428FFC_mC *local_8a;
-    S_0069412E_m4 *local_4i;
+    int skeleton;
+    AnimatedModel *animatedModel;
 
-    local_4i = 0;
-    local_8a = func_005F5373(arg4, arg5, arg2, arg3);
-    if (local_8a) {
-        local_4i = func_005F53C6(arg0, local_8a, arg3, arg1);
+    animatedModel = 0;
+    skeleton = LoadCondorSkeleton(skeletonName, modelFolder, loadOptions, graphics);
+    if (skeleton) {
+        animatedModel = CreateCondorAnimatedModel(frameRate, skeleton, graphics, animation);
     }
-    return local_4i;
+    return animatedModel;
 }
 
-/* @draft 0x005F55D3 ff7 func_005F55D3 */
-void func_005F55D3(S_00663133_8 *arg0, S_00660F25_C *arg1)
+/* WHAT IT DOES: Turns a matrix of the PSX into one of floats.
+ * HOW: A plain call; the move goes into the fourth column. Nothing calls it.
+ * Entry: the matrix and the place for the result.
+ * Exit: nothing. */
+/* @implements 0x005F55D3 ff7 ConvertCondorMatrix */
+void ConvertCondorMatrix(PsxTurnMatrix *psxMatrix, Matrix4 *floatMatrix)
 {
-    func_00660F25(arg0, arg1);
+    PsxMatrixToFloatColumns(psxMatrix, floatMatrix);
 }
 
-/* @draft 0x005F55E8 ff7 func_005F55E8 */
-void func_005F55E8(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Empties all sheets so that the next frame can be collected.
+ * HOW: Empties the eight pictures of the map, each of the 13 sheets that was drawn with, and
+ *      each used part of the large sheets. Then it starts the pools of the graphics record
+ *      anew.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005F55E8 ff7 ResetFortSheets */
+void ResetFortSheets(GraphicsState *graphics)
 {
-    u16 local_8a;
-    u16 local_4i;
+    u16 part;
+    u16 sheet;
 
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        func_006710B8((S_00428FFC_mC *)D_00C51DEC[local_4i].f00);
-        D_00C51DEC[local_4i].f04 = 0;
+    for (sheet = 0; sheet < 8; sheet++) {
+        ResetSprite((DrawingList *)fortMapPictures[sheet].graphic);
+        fortMapPictures[sheet].isUsed = 0;
     }
-    for (local_4i = 0; local_4i < 13; local_4i++) {
-        if (D_00C51C00[local_4i].f04) {
-            func_006710B8((S_00428FFC_mC *)D_00C51C00[local_4i].f00);
-            D_00C51C00[local_4i].f04 = 0;
+    for (sheet = 0; sheet < 13; sheet++) {
+        if (fortSheets[sheet].isUsed) {
+            ResetSprite(fortSheets[sheet].graphic);
+            fortSheets[sheet].isUsed = 0;
         }
     }
-    for (local_4i = 0; local_4i < 7; local_4i++) {
-        if (D_00C51E30[local_4i].f30) {
-            for (local_8a = 0; local_8a < 4; local_8a++) {
-                if (*(int *)((char *)D_00C51E30 + local_4i * 56 + local_8a * 12 + 4)) {
-                    func_006710B8((S_00428FFC_mC *)*(int *)((char *)D_00C51E30 + local_4i * 56 + local_8a * 12));
-                    *(int *)((char *)D_00C51E30 + local_4i * 56 + local_8a * 12 + 4) = 0;
+    for (sheet = 0; sheet < 7; sheet++) {
+        if (fortLargeSheets[sheet].isLoaded) {
+            for (part = 0; part < 4; part++) {
+                if (*(int *)((char *)fortLargeSheets + sheet * 56 + part * 12 + 4)) {
+                    ResetSprite((DrawingList *)*(int *)((char *)fortLargeSheets + sheet * 56 + part * 12));
+                    *(int *)((char *)fortLargeSheets + sheet * 56 + part * 12 + 4) = 0;
                 }
             }
         }
     }
-    func_00666863(arg0);
-    func_00666880(arg0);
+    ResetInstancePool(graphics);
+    ResetSpritePools(graphics);
 }
 
-/* @draft 0x005F5798 ff7 func_005F5798 */
-void func_005F5798(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws all that was collected for a frame of the fort battle.
+ * HOW: Draws nothing when the frame before was late, or while the help is shown. First comes
+ *      the map without depth, then the units, the ring of units and the sheets of the first
+ *      pass, then in a second pass the blended sheets. Notes the time it took in the record of
+ *      the drawing times.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x005F5798 ff7 DrawFortScene */
+void DrawFortScene(GraphicsState *graphics)
 {
-    u16 local_18i;
-    u16 local_14e;
-    int local_10a[2];
-    int local_8i[2];
+    u16 quarter;
+    u16 index;
+    int startClock[2];
+    int endClock[2];
 
-    if (D_00CB04E8) {
+    if (condorFrameIsLate) {
     } else {
-        func_0065FE40((int)local_10a);
-        if (D_00C53C90 == 14) {
+        ReadClockCounter((int)startClock);
+        if (fortState == 14) {
         } else {
-            func_00660990(0, arg0);
-            func_0066070A(2, 0, arg0);
-            func_0066070A(16, 0, arg0);
-            for (local_14e = 0; local_14e < 8; local_14e++) {
-                if (D_00C51DEC[local_14e].f04) {
-                    func_0066E00A((S_00428FFC_mC *)D_00C51DEC[local_14e].f00, arg0);
+            BeginScene(0, graphics);
+            SetRenderFeature(2, 0, graphics);
+            SetRenderFeature(16, 0, graphics);
+            for (index = 0; index < 8; index++) {
+                if (fortMapPictures[index].isUsed) {
+                    DrawSpriteBlocks((DrawingList *)fortMapPictures[index].graphic, graphics);
                 }
             }
-            func_0066070A(16, 1, arg0);
-            func_0066070A(2, 1, arg0);
-            func_00601957(arg0, D_00C6695C);
-            D_00CAE338 = 0;
-            func_006020FE(arg0, D_00C6695C);
-            func_0066070A(2, 0, arg0);
-            for (local_14e = 0; local_14e < 13; local_14e++) {
-                if (!D_00C51C00[local_14e].f08 && (D_00C51C00[local_14e].f04 && D_00C51C00[local_14e].f00)) {
-                    func_0066093A(D_00C51C00[local_14e].f00, arg0);
+            SetRenderFeature(16, 1, graphics);
+            SetRenderFeature(2, 1, graphics);
+            DrawFortUnits(graphics, fortDrawBuffer);
+            fortDrawDepth = 0;
+            DrawHireWheel(graphics, fortDrawBuffer);
+            SetRenderFeature(2, 0, graphics);
+            for (index = 0; index < 13; index++) {
+                if (!fortSheets[index].drawPass && (fortSheets[index].isUsed && fortSheets[index].graphic)) {
+                    DrawSprite((int)fortSheets[index].graphic, graphics);
                 }
             }
-            for (local_14e = 0; local_14e < 7; local_14e++) {
-                if (D_00C51E30[local_14e].f30 && !D_00C51E30[local_14e].f34) {
-                    for (local_18i = 0; local_18i < 4; local_18i++) {
-                        if (*(int *)((char *)D_00C51E30 + local_14e * 56 + local_18i * 12 + 4)) {
-                            func_0066093A(*(int *)((char *)D_00C51E30 + local_14e * 56 + local_18i * 12), arg0);
+            for (index = 0; index < 7; index++) {
+                if (fortLargeSheets[index].isLoaded && !fortLargeSheets[index].drawPass) {
+                    for (quarter = 0; quarter < 4; quarter++) {
+                        if (*(int *)((char *)fortLargeSheets + index * 56 + quarter * 12 + 4)) {
+                            DrawSprite(*(int *)((char *)fortLargeSheets + index * 56 + quarter * 12), graphics);
                         }
                     }
                 }
             }
-            func_00660965(1, arg0);
-            func_0066070A(2, 0, arg0);
-            for (local_14e = 0; local_14e < 13; local_14e++) {
-                if (D_00C51C00[local_14e].f08 == 1 && (D_00C51C00[local_14e].f04 && D_00C51C00[local_14e].f00)) {
-                    func_0066093A(D_00C51C00[local_14e].f00, arg0);
+            StartDrawPass(1, graphics);
+            SetRenderFeature(2, 0, graphics);
+            for (index = 0; index < 13; index++) {
+                if (fortSheets[index].drawPass == 1 && (fortSheets[index].isUsed && fortSheets[index].graphic)) {
+                    DrawSprite((int)fortSheets[index].graphic, graphics);
                 }
             }
-            for (local_14e = 0; local_14e < 7; local_14e++) {
-                if (D_00C51E30[local_14e].f30 && D_00C51E30[local_14e].f34 == 1) {
-                    for (local_18i = 0; local_18i < 4; local_18i++) {
-                        if (*(int *)((char *)D_00C51E30 + local_14e * 56 + local_18i * 12 + 4)) {
-                            func_0066093A(*(int *)((char *)D_00C51E30 + local_14e * 56 + local_18i * 12), arg0);
+            for (index = 0; index < 7; index++) {
+                if (fortLargeSheets[index].isLoaded && fortLargeSheets[index].drawPass == 1) {
+                    for (quarter = 0; quarter < 4; quarter++) {
+                        if (*(int *)((char *)fortLargeSheets + index * 56 + quarter * 12 + 4)) {
+                            DrawSprite(*(int *)((char *)fortLargeSheets + index * 56 + quarter * 12), graphics);
                         }
                     }
                 }
             }
-            func_006609BB(arg0);
-            func_0065FE40((int)local_8i);
-            if (arg0->f794) {
-                func_0065FE70((int)local_8i, (int)local_10a, (int)arg0->f794 + 160);
+            EndScene(graphics);
+            ReadClockCounter((int)endClock);
+            if (graphics->drawStats) {
+                SubtractClockTime((int)endClock, (int)startClock, (int)graphics->drawStats + 160);
             }
         }
     }

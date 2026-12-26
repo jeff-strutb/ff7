@@ -1,59 +1,83 @@
 #include "game.h"
 
-/* @draft 0x005D1880 ff7 func_005D1880 */
-u8 func_005D1880(void)
+/* WHAT IT DOES: Gives a random number from 0 to 255.
+ * HOW: Takes it from the battle's own random numbers.
+ * Entry: none.
+ * Exit: the number. */
+/* @implements 0x005D1880 ff7 AiRandomByte */
+u8 AiRandomByte(void)
 {
-    return func_005C8B11();
+    return BattleRandomByte();
 }
 
-/* @draft 0x005D188A ff7 func_005D188A */
-u16 func_005D188A(void)
+/* WHAT IT DOES: Gives the random number that battle scripts use.
+ * HOW: Takes a random number from 0 to 65535 from the battle's own.
+ * Entry: none.
+ * Exit: the number. */
+/* @implements 0x005D188A ff7 AiRandomWord */
+u16 AiRandomWord(void)
 {
-    return func_005C8B62();
+    return BattleRandomWord();
 }
 
-/* @draft 0x005D1894 ff7 func_005D1894 */
-int func_005D1894(void)
+/* WHAT IT DOES: Gives a random number from 1 to 100.
+ * HOW: Scales a random number of 16 bits to 99 and adds 1, so 100 is very rare.
+ * Entry: none.
+ * Exit: the number. */
+/* @implements 0x005D1894 ff7 AiRandomPercent */
+int AiRandomPercent(void)
 {
-    return func_005D188A() * 99 / 0xffff + 1;
+    return AiRandomWord() * 99 / 0xffff + 1;
 }
 
-/* @draft 0x005D18B1 ff7 func_005D18B1 */
-int func_005D18B1(int arg0)
+/* WHAT IT DOES: Lowers a value by a random part of at most a sixteenth.
+ * HOW: Multiplies it by a number from 3841 to 4096 and divides by 4096.
+ * Entry: the value.
+ * Exit: the changed value. */
+/* @implements 0x005D18B1 ff7 VaryValueAtRandom */
+int VaryValueAtRandom(int value)
 {
-    return arg0 * (func_005D1880() + 0xf01) >> 12;
+    return value * (AiRandomByte() + 0xf01) >> 12;
 }
 
-/* @draft 0x005D18D0 ff7 func_005D18D0 */
-int func_005D18D0(u16 arg0)
+/* WHAT IT DOES: Counts the bits set in a mask of 16 bits.
+ * HOW: Shifts the mask down until nothing is left.
+ * Entry: the mask.
+ * Exit: the number of bits. */
+/* @implements 0x005D18D0 ff7 CountMaskBits */
+int CountMaskBits(u16 mask)
 {
-    int local_4i;
+    int count;
 
-    local_4i = 0;
-    while (arg0) {
-        if (arg0 & 1) {
-            local_4i++;
+    count = 0;
+    while (mask) {
+        if (mask & 1) {
+            count++;
         }
-        arg0 >>= 1;
+        mask >>= 1;
     }
-    return local_4i;
+    return count;
 }
 
-/* @draft 0x005D1914 ff7 func_005D1914 */
-u16 func_005D1914(u16 arg0)
+/* WHAT IT DOES: Keeps one bit of a mask, chosen at random.
+ * HOW: Takes a random byte modulo the number of bits and walks up to that bit.
+ * Entry: the mask.
+ * Exit: the mask with one bit, or 0 when the mask is empty. */
+/* @implements 0x005D1914 ff7 PickRandomMaskBit */
+u16 PickRandomMaskBit(u16 mask)
 {
-    int local_8a;
-    u16 local_4i;
+    int choice;
+    u16 chosenBit;
 
-    local_4i = 0;
-    local_8a = func_005D18D0(arg0);
-    if (local_8a) {
-        local_8a = func_005D1880() % local_8a;
-        for (local_4i = 1; local_4i; local_4i <<= 1) {
-            if (arg0 & local_4i && (--local_8a) < 0) {
+    chosenBit = 0;
+    choice = CountMaskBits(mask);
+    if (choice) {
+        choice = AiRandomByte() % choice;
+        for (chosenBit = 1; chosenBit; chosenBit <<= 1) {
+            if (mask & chosenBit && (--choice) < 0) {
                 break;
             }
         }
     }
-    return local_4i;
+    return chosenBit;
 }

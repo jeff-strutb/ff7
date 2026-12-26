@@ -1,203 +1,247 @@
 #include "game.h"
 
-/* @draft 0x0045B810 ff7 func_0045B810 */
-void func_0045B810(void)
+/* WHAT IT DOES: Loads the models of the enemy attack that shoots its fists.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the four files of the folder SPECIAL/PUNCH with keep kind 0: the left and the right
+ *      fist, each as a blended and as a solid model.
+ * Entry: nothing.
+ * Exit: the set of the flying fist is loaded. */
+/* @implements 0x0045B810 ff7 LoadFlyingFistEffect */
+void LoadFlyingFistEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00A2AFBC) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_007D9610;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/PUNCH", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A2AFBC, local_18e);
+    if (battleResources && !flyingFistSet) {
+        myDrawingCount = 4;
+        drawings = flyingFistFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/PUNCH", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&flyingFistSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0045B8A0 ff7 func_0045B8A0 */
-void func_0045B8A0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that shoots both fists.
+ * HOW: Sets a flight of six frames, both fists and the full red of the flash.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0045B8A0 ff7 StartBothFistsEffect */
+void StartBothFistsEffect(int targets, int attacker)
 {
-    D_00A2AFB8 = 6;
-    D_00A2AFC0 = 1;
-    func_0045B810();
-    D_007D9660 = 8;
-    func_0045B90A(arg0, arg1);
+    flyingFistFrames = 6;
+    flyingFistBoth = 1;
+    LoadFlyingFistEffect();
+    flyingFistFlashRed = 8;
+    StartFlyingFistOnTargets(targets, attacker);
 }
 
-/* @draft 0x0045B8D5 ff7 func_0045B8D5 */
-void func_0045B8D5(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that shoots one fist.
+ * HOW: Sets a flight of six frames, only the left fist and the full red of the flash. Loads the
+ *      models once more after the start, which does nothing.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0045B8D5 ff7 StartOneFistEffect */
+void StartOneFistEffect(int targets, int attacker)
 {
-    D_00A2AFC0 = 0;
-    D_007D9660 = 8;
-    D_00A2AFB8 = 6;
-    func_0045B90A(arg0, arg1);
-    func_0045B810();
+    flyingFistBoth = 0;
+    flyingFistFlashRed = 8;
+    flyingFistFrames = 6;
+    StartFlyingFistOnTargets(targets, attacker);
+    LoadFlyingFistEffect();
 }
 
-/* @draft 0x0045B90A ff7 func_0045B90A */
-void func_0045B90A(int arg0, int arg1)
+/* WHAT IT DOES: Shoots the fists at every target, with their sound.
+ * HOW: Starts the attack for each target, four frames apart.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0045B90A ff7 StartFlyingFistOnTargets */
+void StartFlyingFistOnTargets(int targets, int attacker)
 {
-    func_0045B810();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0045B93F);
-    func_00430CA2(355, arg1, 0);
+    LoadFlyingFistEffect();
+    ForEachTarget(targets, attacker, 4, (int)StartFlyingFistOnTarget);
+    PlayBattleSoundAtActor(355, attacker, 0);
 }
 
-/* @draft 0x0045B93F ff7 func_0045B93F */
-void func_0045B93F(int arg0, s16 arg1)
+/* WHAT IT DOES: Starts the fists for one target.
+ * HOW: Notes the middle of the target, the target and the attacker.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0045B93F ff7 StartFlyingFistOnTarget */
+void StartFlyingFistOnTarget(int targetArg, s16 attacker)
 {
-    S_0045B93F_m4 *local_4i;
+    EffectTask *newTask;
 
-    local_4i = (S_0045B93F_m4 *)(func_005BEBC0((int)func_0045B99C) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1E = arg1;
-    local_4i->f1C = arg0;
+    newTask = &effectTasks[StartEffectTask((int)RunFlyingFist)];
+    GetActorBonePosition(targetArg, battleActorStates[targetArg].centerPart, (PointWork *)((int)newTask + 12));
+    newTask->otherActor = attacker;
+    newTask->target = targetArg;
 }
 
-/* @draft 0x0045B99C ff7 func_0045B99C */
-void func_0045B99C(void)
+/* WHAT IT DOES: Directs the flight of the fists and the blow.
+ * HOW: Frame 0 starts one fist, or both, from two body parts of the attacker, each with a small
+ *      hit mark. When the flight is over it starts the flash, a large hit mark, the hit and its
+ *      sound. Ends on frame 30; halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0045B99C ff7 RunFlyingFist */
+void RunFlyingFist(void)
 {
-    int unused_38b[11];
-    S_0045B99C_mC *local_Cd;
-    int unused_8h;
-    S_0045B99C_m4 *local_4i;
+    int curUnused[11];
+    MovingEffectTask *fist;
+    int notUsed;
+    MovingEffectTask *ownTask;
 
-    local_4i = (S_0045B99C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            local_Cd = (S_0045B99C_mC *)(func_005BEBC0((int)func_0045BCB2) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_4i->f1E, D_00BD2828[local_4i->f1E].f31, (P_00BADF18 *)((int)local_Cd + 4));
-            local_Cd->f0C = (local_4i->f0C - local_Cd->f04) / D_00A2AFB8;
-            local_Cd->f0E = (local_4i->f0E - local_Cd->f06) / D_00A2AFB8;
-            local_Cd->f10 = (local_4i->f10 - local_Cd->f08) / D_00A2AFB8;
-            local_Cd->f16 = 0;
-            func_00438BC5((int)local_Cd + 4, 39, 0);
-            if (D_00A2AFC0 == 1) {
-                local_Cd = (S_0045B99C_mC *)(func_005BEBC0((int)func_0045BCB2) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_4i->f1E, D_00BD2828[local_4i->f1E].f32, (P_00BADF18 *)((int)local_Cd + 4));
-                local_Cd->f0C = (local_4i->f0C - local_Cd->f04) / D_00A2AFB8;
-                local_Cd->f0E = (local_4i->f0E - local_Cd->f06) / D_00A2AFB8;
-                local_Cd->f10 = (local_4i->f10 - local_Cd->f08) / D_00A2AFB8;
-                local_Cd->f16 = 1;
-                func_00438BC5((int)local_Cd + 4, 39, 0);
+        if (!ownTask->frame) {
+            fist = (MovingEffectTask *)&effectTasks[StartEffectTask((int)MoveFlyingFist)];
+            GetActorBonePosition(ownTask->otherActor, battleActorStates[ownTask->otherActor].attachPart6, (PointWork *)((int)fist + 4));
+            fist->stepX = (ownTask->stepX - fist->x) / flyingFistFrames;
+            fist->stepY = (ownTask->stepY - fist->y) / flyingFistFrames;
+            fist->stepZ = (ownTask->stepZ - fist->z) / flyingFistFrames;
+            fist->stepC = 0;
+            StartHitMarkAt((int)fist + 4, 39, 0);
+            if (flyingFistBoth == 1) {
+                fist = (MovingEffectTask *)&effectTasks[StartEffectTask((int)MoveFlyingFist)];
+                GetActorBonePosition(ownTask->otherActor, battleActorStates[ownTask->otherActor].attachPart7, (PointWork *)((int)fist + 4));
+                fist->stepX = (ownTask->stepX - fist->x) / flyingFistFrames;
+                fist->stepY = (ownTask->stepY - fist->y) / flyingFistFrames;
+                fist->stepZ = (ownTask->stepZ - fist->z) / flyingFistFrames;
+                fist->stepC = 1;
+                StartHitMarkAt((int)fist + 4, 39, 0);
             }
         }
-        if (local_4i->f02 == D_00A2AFB8) {
-            func_005BEBC0((int)func_0045BBF5);
-            func_00438B54(local_4i->f1C, 58, 0x1000);
-            func_005C00C8(local_4i->f1C);
-            func_00430CA2(20, local_4i->f1C, 0);
+        if (ownTask->frame == flyingFistFrames) {
+            StartEffectTask((int)RunFlyingFistFlash);
+            StartHitMarkScaled(ownTask->target, 58, 0x1000);
+            ShowTargetHit(ownTask->target);
+            PlayBattleSoundAtActor(20, ownTask->target, 0);
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 30) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0045BBF5 ff7 func_0045BBF5 */
-void func_0045BBF5(void)
+/* WHAT IT DOES: Flashes the screen red and shakes the camera when a fist lands.
+ * HOW: For four frames the point the camera looks at jumps up and down, less on each frame, and
+ *      the red goes down by 32.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0045BBF5 ff7 RunFlyingFistFlash */
+void RunFlyingFistFlash(void)
 {
-    S_0045BBF5_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0045BBF5_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BEC990 = func_005BD3A6(D_007D9660 * 16, 0, 0);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    battlePacketPointer = AddScreenColour(flyingFistFlashRed * 16, 0, 0);
+    if (battlePaused) {
     } else {
-        D_00BEC852 += (4 - local_4i->f02) * 20 * (1 - local_4i->f02 % 2 * 2);
-        D_007D9660 -= 2;
-        local_4i->f02++;
-        if (local_4i->f02 == 4) {
-            local_4i->f00 = 0xffff;
+        cameraTargetY += (4 - task->frame) * 20 * (1 - task->frame % 2 * 2);
+        flyingFistFlashRed -= 2;
+        task->frame++;
+        if (task->frame == 4) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0045BCB2 ff7 func_0045BCB2 */
-void func_0045BCB2(void)
+/* WHAT IT DOES: Moves one flying fist.
+ * HOW: On every frame it goes one step on and leaves a picture of the fist at its new place.
+ *      Ends after the frames of the flight.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0045BCB2 ff7 MoveFlyingFist */
+void MoveFlyingFist(void)
 {
-    S_0045BCB2_m8 *local_8a;
-    S_0045BCB2_m4 *local_4i;
+    MovingEffectTask *image;
+    MovingEffectTask *task;
 
-    local_4i = (S_0045BCB2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_8a = (S_0045BCB2_m8 *)(func_005BEBC0((int)func_0045BDC8) * 32 + (int)&D_00BECDC8[0].f00);
-        local_8a->f04 = local_4i->f04;
-        local_8a->f06 = local_4i->f06;
-        local_8a->f08 = local_4i->f08;
-        local_8a->f0C = local_4i->f0C;
-        local_8a->f0E = local_4i->f0E;
-        local_8a->f10 = local_4i->f10;
-        local_8a->f16 = local_4i->f16;
-        local_4i->f02++;
-        if (local_4i->f02 == D_00A2AFB8) {
-            local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        image = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawFlyingFistImage)];
+        image->x = task->x;
+        image->y = task->y;
+        image->z = task->z;
+        image->stepX = task->stepX;
+        image->stepY = task->stepY;
+        image->stepZ = task->stepZ;
+        image->stepC = task->stepC;
+        task->frame++;
+        if (task->frame == flyingFistFrames) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0045BDC8 ff7 func_0045BDC8 */
+/* WHAT IT DOES: Draws one picture of a flying fist, which stays behind as a trail.
+ * HOW: On its first frame the solid model is shown, after that the blended one, which fades
+ *      until it is gone after four frames. The model points along its way.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0045BDC8 ff7 DrawFlyingFistImage */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0045BDC8(void)
+void DrawFlyingFistImage(void)
 {
-    int local_8Cl[4];
-    int local_7Cj[2];
-    int local_74h[2];
-    int local_6Ch;
-    int local_68f;
-    int local_64c;
-    int local_60d;
-    int unused_5Cp[2];
-    S_0045BDC8_m54 *local_54b;
-    int local_50[8];
-    int local_30a[8];
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int myModelMatrix[4];
+    int shiftUsed[2];
+    int matrixShiftZ[2];
+    int leftBlended;
+    int rightBlendedValue;
+    int leftSolid;
+    int fourthModel;
+    int theUnused[2];
+    ShownEffectTask *ownTask;
+    int wayMatrix[8];
+    int screenMatrix[8];
+    int scale;
+    int scaleY;
+    int curScaleZ;
+    int ownScaleEnd;
 
-    local_54b = (S_0045BDC8_m54 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10n = 0x1000;
-    local_Cj = 0x1000;
-    local_8h = 0x1000;
-    memset((char *)(int)&local_4i, 0, 4);
-    local_6Ch = 0;
-    local_68f = 1;
-    local_64c = 2;
-    local_60d = 3;
-    func_005D2B8F((P_00A76A1C *)((int)local_54b + 12), (S_005D2B8F_C *)(int)local_50);
-    func_00662598((P_009E5084 *)D_007D9668, (S_005D2B8F_C *)(int)local_8Cl);
-    func_00661AF5((S_005D2B8F_C *)(int)local_50, (S_005D2B8F_C *)(int)local_8Cl, (S_00663133_8 *)(int)local_8Cl);
-    func_00662E50((S_005D2B8F_C *)(int)local_8Cl, (P_00A97BB4 *)(int)&local_10n);
-    *(int *)((char *)local_7Cj + 2) = local_54b->f04;
-    *(int *)((char *)local_7Cj + 6) = local_54b->f06;
-    *(int *)((char *)local_74h + 2) = local_54b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_8Cl, (S_00660E0B_8 *)(int)local_30a);
-    func_00663133((S_00663133_8 *)(int)local_30a);
-    func_006631C7((S_00660E0B_8 *)(int)local_30a);
-    func_00662E1F(0, 0, 0);
-    D_007D9674 = 128;
-    D_007D9674 |= local_54b->f02 ? 8 : 0;
-    D_007D967A = local_54b->f02 * 768;
-    D_007D9670 = func_00688905(*(int *)((char *)&local_6Ch + (local_54b->f16 + (local_54b->f02 ? 0 : 2)) * 4), D_00A2AFBC);
-    D_00A2AFB4 = func_005D1B14((S_005D1B14_8 *)&D_007D9670, D_00BD27D8 + 112, 12, D_00A2AFB4);
-    if (D_00DB2454) {
+    ownTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    scale = 0x1000;
+    scaleY = 0x1000;
+    curScaleZ = 0x1000;
+    memset(&ownScaleEnd, 0, 4);
+    leftBlended = 0;
+    rightBlendedValue = 1;
+    leftSolid = 2;
+    fourthModel = 3;
+    BuildDirectionMatrix((PsxMatrix *)((int)ownTask + 12), (PsxMatrix *)wayMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)flyingFistAngles, (PsxMatrix *)myModelMatrix);
+    PsxMulMatrix0((PsxMatrix *)wayMatrix, (PsxMatrix *)myModelMatrix, (PsxTurnMatrix *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&scale);
+    *(int *)((char *)shiftUsed + 2) = ownTask->x;
+    *(int *)((char *)shiftUsed + 6) = ownTask->y;
+    *(int *)((char *)matrixShiftZ + 2) = ownTask->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    flyingFistFlags = 128;
+    flyingFistFlags |= ownTask->frame ? 8 : 0;
+    flyingFistFade = ownTask->frame * 768;
+    flyingFistModel = GetDrawingOfSet(*(int *)((char *)&leftBlended + (ownTask->stepC + (ownTask->frame ? 0 : 2)) * 4), flyingFistSet);
+    flyingFistPacketPointer = DrawEffectModel((ModelDrawRequest *)&flyingFistModel, battleOrderingTable + 112, 12, flyingFistPacketPointer);
+    if (battlePaused) {
     } else {
-        local_54b->f02++;
-        if (local_54b->f02 == 4) {
-            local_54b->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 4) {
+            ownTask->state = 0xffff;
         }
     }
 }

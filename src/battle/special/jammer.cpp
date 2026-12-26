@@ -1,278 +1,322 @@
 #include "game.h"
 
-/* @draft 0x00521F80 ff7 func_00521F80 */
-void func_00521F80(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named JAMMER,
+ *      unless they are there already.
+ * HOW: Asks for the 11 files of the folder SPECIAL/JAMMER with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00521F80 ff7 LoadJammerDrawings */
+void LoadJammerDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B4F3F8) {
-        local_E4o = 11;
-        local_4i = (S_00428FFC_mC *)D_00893DA8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/JAMMER", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B4F3F8, local_18e);
+    if (battleResources && !jammerSet) {
+        fileCount = 11;
+        drawings = jammerFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/JAMMER", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&jammerSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00522010 ff7 func_00522010 */
-void func_00522010(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that sends a stream of pictures at one
+ *      target after the other. The game's name for its files is JAMMER.
+ * HOW: Only calls the next routine.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00522010 ff7 StartJammerEffect */
+void StartJammerEffect(int targets, int attacker)
 {
-    func_00522025(arg0, arg1);
+    StartJammerTargets(targets, attacker);
 }
 
-/* @draft 0x00522025 ff7 func_00522025 */
-void func_00522025(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Jammer attack on all its targets.
+ * HOW: Loads the drawings and starts the effect on each target with 4 frames between them.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00522025 ff7 StartJammerTargets */
+void StartJammerTargets(int targets, int attacker)
 {
-    func_00521F80();
-    func_005BFCAE(arg0, arg1, 4, (int)func_00522046);
+    LoadJammerDrawings();
+    ForEachTarget(targets, attacker, 4, (int)StartJammerOnTarget);
 }
 
-/* @draft 0x00522046 ff7 func_00522046 */
-void func_00522046(int arg0, int arg1)
+/* WHAT IT DOES: Starts the stream of the Jammer attack for one target.
+ * HOW: The task gets the place of the attacker's tenth attach part, the middle of the target
+ *      and both numbers. Plays sound 286 where the attacker stands.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00522046 ff7 StartJammerOnTarget */
+void StartJammerOnTarget(int victim, int attacker)
 {
-    S_00522046_m4 *local_4i;
+    EffectTask *started;
 
-    local_4i = (S_00522046_m4 *)(func_005BEBC0((int)func_005220DB) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
-    local_4i->f1E = arg1;
-    func_00430CA2(286, arg1, 0);
+    started = &effectTasks[StartEffectTask((int)RunJammer)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)started + 4));
+    GetActorBonePosition(victim, battleActorStates[victim].centerPart, (PointWork *)((int)started + 12));
+    started->target = victim;
+    started->otherActor = attacker;
+    PlayBattleSoundAtActor(286, attacker, 0);
 }
 
-/* @draft 0x005220DB ff7 func_005220DB */
-void func_005220DB(void)
+/* WHAT IT DOES: Runs the Jammer attack on one target frame by frame.
+ * HOW: For 20 frames one of seven pictures a frame leaves for the target; it gets there in 15
+ *      frames and is turned aside a little by chance. Frame 24 starts a burst at the target
+ *      with sound 393. From frame 25 to 35 two sparks a frame fly off round the target in
+ *      random directions. The target is hit on frame 30 and the task ends after 50. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005220DB ff7 RunJammer */
+void RunJammer(void)
 {
-    s16 local_4Cm[2];
-    s16 local_48g;
-    int local_44h;
-    s16 local_40f[2];
-    s16 local_3C;
-    int local_38c[4];
-    int local_28e[2];
-    int local_20c[2];
-    S_005220DB_m18 *local_18p;
-    int unused_14k;
-    s16 local_10n;
-    s16 local_Cj;
-    S_005220DB_m8 *local_8h;
-    s16 local_4i;
+    s16 ownTurn[2];
+    s16 myTurnZ;
+    int depthFlags;
+    s16 arm[2];
+    s16 offsetZNow;
+    int matrix[4];
+    int theShiftXY[2];
+    int shiftDepth[2];
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    s16 angle;
+    MovingEffectTask *current;
+    s16 sparkAngle;
 
-    local_8h = (S_005220DB_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_8h->f02 < 20) {
-            local_18p = (S_005220DB_m18 *)(func_005BEBC0((int)func_0052280B) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18p->f04 = local_8h->f04;
-            local_18p->f06 = local_8h->f06;
-            local_18p->f08 = local_8h->f08;
-            local_18p->f0C = (local_8h->f0C - local_8h->f04) / 15;
-            local_18p->f0E = (local_8h->f0E - local_8h->f06) / 15;
-            local_18p->f10 = (local_8h->f10 - local_8h->f08) / 15;
-            local_Cj = rand() % 0x1000;
-            local_40f[0] = func_00661FBD(local_Cj) * 60 >> 12;
-            local_40f[1] = func_00661FF8(local_Cj) * 60 >> 12;
-            local_3C = 0;
-            local_48g = 0;
-            local_4Cm[0] = local_48g;
-            local_18p->f16 = func_00662033(local_8h->f0C - local_8h->f04, local_8h->f10 - local_8h->f08);
-            local_4Cm[1] = local_18p->f16;
-            func_00662598((P_009E5084 *)(int)local_4Cm, (S_005D2B8F_C *)(int)local_38c);
-            *(int *)((char *)local_28e + 2) = local_18p->f0C;
-            *(int *)((char *)local_28e + 6) = local_18p->f0E;
-            *(int *)((char *)local_20c + 2) = local_18p->f10;
-            func_00663133((S_00663133_8 *)(int)local_38c);
-            func_006631C7((S_00660E0B_8 *)(int)local_38c);
-            func_00662A63((P_009E5084 *)(int)local_40f, (S_00662A63_C *)((int)local_18p + 12), (int *)(int)&local_44h);
-            local_18p->f14 = rand() % 7;
+        if (current->frame < 20) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawJammerPicture)];
+            child->x = current->x;
+            child->y = current->y;
+            child->z = current->z;
+            child->stepX = (current->stepX - current->x) / 15;
+            child->stepY = (current->stepY - current->y) / 15;
+            child->stepZ = (current->stepZ - current->z) / 15;
+            angle = rand() % 0x1000;
+            arm[0] = PsxCos(angle) * 60 >> 12;
+            arm[1] = PsxSin(angle) * 60 >> 12;
+            offsetZNow = 0;
+            myTurnZ = 0;
+            ownTurn[0] = myTurnZ;
+            child->stepC = PsxArcTan(current->stepX - current->x, current->stepZ - current->z);
+            ownTurn[1] = child->stepC;
+            PsxRotMatrixYXZ((EffectScratchVector *)ownTurn, (PsxMatrix *)matrix);
+            *(int *)((char *)theShiftXY + 2) = child->stepX;
+            *(int *)((char *)theShiftXY + 6) = child->stepY;
+            *(int *)((char *)shiftDepth + 2) = child->stepZ;
+            PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+            PsxSetTransMatrix((PsxMatrixNode *)matrix);
+            PsxRotTransSV((EffectScratchVector *)arm, (EffectScratchVector *)((int)child + 12), &depthFlags);
+            child->valueC = rand() % 7;
         }
-        if (local_8h->f02 == 24) {
-            local_18p = (S_005220DB_m18 *)(func_005BEBC0((int)func_00522691) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18p->f04 = local_8h->f0C;
-            local_18p->f06 = local_8h->f0E;
-            local_18p->f08 = local_8h->f10;
-            func_00430CA2(393, local_8h->f1C, 0);
+        if (current->frame == 24) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawJammerBurst)];
+            child->x = current->stepX;
+            child->y = current->stepY;
+            child->z = current->stepZ;
+            PlayBattleSoundAtActor(393, current->target, 0);
         }
-        if (local_8h->f02 > 24 && local_8h->f02 < 36) {
-            for (local_10n = 0; local_10n < 2; local_10n++) {
-                local_18p = (S_005220DB_m18 *)(func_005BEBC0((int)func_00522557) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_8h->f1C, D_00BD2828[local_8h->f1C].f2B, (P_00BADF18 *)((int)local_18p + 4));
-                local_18p->f04 += rand() % 0x4b0 - 600;
-                local_18p->f06 += rand() % 0x4b0 - 600;
-                local_18p->f08 += rand() % 0x4b0 - 600;
-                local_18p->f14 = rand() % 3;
-                local_18p->f18 = rand() % 3 * 0x800 + 0x1000;
-                local_4i = rand() % 0x1000;
-                local_40f[0] = func_00661FBD(local_4i) * 60 >> 12;
-                local_40f[1] = func_00661FF8(local_4i) * 60 >> 12;
-                local_3C = 0;
-                local_48g = 0;
-                local_4Cm[0] = local_48g;
-                local_4Cm[1] = rand() % 0x1000;
-                func_00662598((P_009E5084 *)(int)local_4Cm, (S_005D2B8F_C *)(int)local_38c);
-                *(int *)((char *)local_20c + 2) = 0;
-                *(int *)((char *)local_28e + 6) = *(int *)((char *)local_20c + 2);
-                *(int *)((char *)local_28e + 2) = *(int *)((char *)local_28e + 6);
-                func_00663133((S_00663133_8 *)(int)local_38c);
-                func_006631C7((S_00660E0B_8 *)(int)local_38c);
-                func_00662A63((P_009E5084 *)(int)local_40f, (S_00662A63_C *)((int)local_18p + 12), (int *)(int)&local_44h);
+        if (current->frame > 24 && current->frame < 36) {
+            for (i = 0; i < 2; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawJammerSpark)];
+                GetActorBonePosition(current->target, battleActorStates[current->target].centerPart, (PointWork *)((int)child + 4));
+                child->x += rand() % 0x4b0 - 600;
+                child->y += rand() % 0x4b0 - 600;
+                child->z += rand() % 0x4b0 - 600;
+                child->valueC = rand() % 3;
+                child->valueD = rand() % 3 * 0x800 + 0x1000;
+                sparkAngle = rand() % 0x1000;
+                arm[0] = PsxCos(sparkAngle) * 60 >> 12;
+                arm[1] = PsxSin(sparkAngle) * 60 >> 12;
+                offsetZNow = 0;
+                myTurnZ = 0;
+                ownTurn[0] = myTurnZ;
+                ownTurn[1] = rand() % 0x1000;
+                PsxRotMatrixYXZ((EffectScratchVector *)ownTurn, (PsxMatrix *)matrix);
+                *(int *)((char *)shiftDepth + 2) = 0;
+                *(int *)((char *)theShiftXY + 6) = *(int *)((char *)shiftDepth + 2);
+                *(int *)((char *)theShiftXY + 2) = *(int *)((char *)theShiftXY + 6);
+                PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+                PsxSetTransMatrix((PsxMatrixNode *)matrix);
+                PsxRotTransSV((EffectScratchVector *)arm, (EffectScratchVector *)((int)child + 12), &depthFlags);
             }
         }
-        if (local_8h->f02 == 30) {
-            func_005C00C8(local_8h->f1C);
+        if (current->frame == 30) {
+            ShowTargetHit(current->target);
         }
-        local_8h->f02++;
-        if (local_8h->f02 == 50) {
-            local_8h->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 50) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00522557 ff7 func_00522557 */
-void func_00522557(void)
+/* WHAT IT DOES: Draws one spark that flies off the target of the Jammer attack.
+ * HOW: Shows one of three animations at one and a half times its size, moves it on by its step
+ *      and ends after the last frame. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00522557 ff7 DrawJammerSpark */
+void DrawJammerSpark(void)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    S_00522557_m4 *local_4i;
+    int firstDrawing;
+    int drawingB;
+    int thirdDrawing;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_00522557_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i = 8;
-    local_Cd = 9;
-    local_8e = 10;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1800, 0);
-    D_00893E94 = local_4i->f02;
-    D_00893E88 = func_00688985(*(int *)((char *)&local_10i + local_4i->f14 * 4), D_00B4F3F8);
-    D_00893E8C = func_00688945(*(int *)((char *)&local_10i + local_4i->f14 * 4), D_00B4F3F8);
-    D_00B4F3F0 = func_005D1F6B((S_005D1F6B_8 *)&D_00893E88, D_00BD27D8 + 112, 12, D_00B4F3F0);
-    if (!D_00DB2454) {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (D_00893E88) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_00893E88->f00->f04) {
-                local_4i->f00 = 0xffff;
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    firstDrawing = 8;
+    drawingB = 9;
+    thirdDrawing = 10;
+    PlaceScaledBillboard((EffectScratchVector *)((int)oneTask + 4), 0x1800, 0);
+    jammerSparkFrame = oneTask->frame;
+    jammerSparkSprite = GetSecondOfSet(*(int *)((char *)&firstDrawing + oneTask->valueC * 4), jammerSet);
+    jammerSparkTexture = GetSpriteOfSet(*(int *)((char *)&firstDrawing + oneTask->valueC * 4), jammerSet);
+    jammerPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&jammerSparkSprite, battleOrderingTable + 112, 12, jammerPacketPointer);
+    if (!battlePaused) {
+        oneTask->x += oneTask->stepX;
+        oneTask->y += oneTask->stepY;
+        oneTask->z += oneTask->stepZ;
+        if (jammerSparkSprite) {
+            oneTask->frame++;
+            if (oneTask->frame >= jammerSparkSprite->kind->frameCount) {
+                oneTask->state = 0xffff;
             }
         }
     }
 }
 
-/* @draft 0x00522691 ff7 func_00522691 */
-void func_00522691(void)
+/* WHAT IT DOES: Draws the burst that grows at the target of the Jammer attack.
+ * HOW: The model faces the camera, starts at half its size, grows by 600 of 4096 a frame and
+ *      fades to black. Ends after 15 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00522691 ff7 DrawJammerBurst */
+void DrawJammerBurst(void)
 {
-    int local_5Cm;
-    int local_58[9];
-    s16 local_34f;
-    s16 local_30g[2];
-    s16 local_2Ch;
-    s16 local_28b;
-    s16 local_24p[8];
-    s16 local_14a;
-    int unused_10i;
-    S_00522691_mC *local_Ck;
-    int unused_8l[2];
+    int projectionFlagsKept;
+    int spinMatrix[9];
+    s16 pictureMatrix;
+    s16 curMatrixRowA[2];
+    s16 matrixMiddle;
+    s16 matrixRowC;
+    s16 matrixCorner[8];
+    s16 i;
+    int spare;
+    EffectTask *current;
+    int unused[2];
 
-    local_Ck = (S_00522691_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00893E98 = func_00688905(0, D_00B4F3F8);
-    for (local_14a = 0; local_14a < 3; local_14a++) {
-        *(s16 *)((char *)&local_28b + local_14a * 2) = 0;
-        local_30g[local_14a + 1] = 0;
-        *(s16 *)((char *)&local_34f + local_14a * 2) = 0;
+    current = &effectTasks[currentEffectTask];
+    jammerBurstModel = GetDrawingOfSet(0, jammerSet);
+    for (i = 0; i < 3; i++) {
+        *(s16 *)((char *)&matrixRowC + i * 2) = 0;
+        curMatrixRowA[i + 1] = 0;
+        *(s16 *)((char *)&pictureMatrix + i * 2) = 0;
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_Ck + 4), (P_00A21A58 *)(int)(char *)((char *)local_24p + 2), (int *)(int)&local_5Cm);
-    local_24p[0] = local_Ck->f02 * 600 + 0x800;
-    local_2Ch = local_24p[0];
-    local_34f = local_2Ch;
-    func_00662598((P_009E5084 *)D_00893EA8, (S_005D2B8F_C *)(int)local_58);
-    func_006619F6((S_00663133_8 *)(int)&local_34f, (S_005D2B8F_C *)(int)local_58);
-    func_00663133((S_00663133_8 *)(int)&local_34f);
-    func_006631C7((S_00660E0B_8 *)(int)&local_34f);
-    func_00662E1F(0, 0, 0);
-    D_00893EA2 = local_Ck->f02 * 256;
-    D_00B4F3F0 = func_005D1B14((S_005D1B14_8 *)&D_00893E98, D_00BD27D8 + 112, 12, D_00B4F3F0);
-    if (D_00DB2454) {
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)current + 4), (EffectScratchWork *)((char *)matrixCorner + 2), &projectionFlagsKept);
+    matrixCorner[0] = current->frame * 600 + 0x800;
+    matrixMiddle = matrixCorner[0];
+    pictureMatrix = matrixMiddle;
+    PsxRotMatrixYXZ((EffectScratchVector *)jammerBurstTurn, (PsxMatrix *)spinMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)&pictureMatrix, (PsxMatrix *)spinMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&pictureMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&pictureMatrix);
+    PsxSetFarColour(0, 0, 0);
+    jammerBurstFade = current->frame * 256;
+    jammerPacketPointer = DrawEffectModel((ModelDrawRequest *)&jammerBurstModel, battleOrderingTable + 112, 12, jammerPacketPointer);
+    if (battlePaused) {
     } else {
-        local_Ck->f02++;
-        if (local_Ck->f02 == 15) {
-            local_Ck->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 15) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0052280B ff7 func_0052280B */
-void func_0052280B(void)
+/* WHAT IT DOES: Draws one of the pictures that fly from the attacker to the target in the
+ *      Jammer attack.
+ * HOW: Shows one of seven pictures, 1 to 7, that faces the camera and spins. It gets darker
+ *      from frame 12 and ends after 20. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0052280B ff7 DrawJammerPicture */
+void DrawJammerPicture(void)
 {
-    s16 local_74i[2];
-    s16 local_70j;
-    int local_6Cj[8];
-    s16 local_4Ck;
-    s16 local_48e[2];
-    s16 local_44f;
-    s16 local_40g;
-    int unused_3Cc;
-    s16 local_38d[8];
-    int local_28b;
-    int local_24c;
-    int local_20p;
-    int local_1Cc;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    s16 local_Ck;
-    int local_8i;
-    S_0052280B_m4 *local_4i;
+    s16 spin[2];
+    s16 angleZ;
+    int theSpinMatrix[8];
+    s16 curBrightness;
+    s16 matrix[2];
+    s16 upperCells;
+    s16 cellCopy;
+    int notUsed;
+    s16 matrixEnd[8];
+    int firstDrawing;
+    int drawingB;
+    int thirdPicture;
+    int fourthPicture;
+    int drawingE;
+    int drawingF;
+    int oneSeventhDrawing;
+    s16 row;
+    int thisDepthFlags;
+    MovingEffectTask *oneTask;
 
-    local_4i = (S_0052280B_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_28b = 1;
-    local_24c = 2;
-    local_20p = 3;
-    local_1Cc = 4;
-    local_18a = 5;
-    local_14n = 6;
-    local_10o = 7;
-    local_74i[1] = 0;
-    local_74i[0] = 0;
-    local_70j = local_4i->f02 * 256;
-    for (local_Ck = 0; local_Ck < 3; local_Ck++) {
-        *(s16 *)((char *)&local_44f + local_Ck * 6) = 0;
-        *(s16 *)((char *)local_48e + local_Ck * 6 + 2) = 0;
-        *(s16 *)((char *)local_48e + local_Ck * 6) = 0;
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    firstDrawing = 1;
+    drawingB = 2;
+    thirdPicture = 3;
+    fourthPicture = 4;
+    drawingE = 5;
+    drawingF = 6;
+    oneSeventhDrawing = 7;
+    spin[1] = 0;
+    spin[0] = 0;
+    angleZ = oneTask->frame * 256;
+    for (row = 0; row < 3; row++) {
+        *(s16 *)((char *)&upperCells + row * 6) = 0;
+        *(s16 *)((char *)matrix + row * 6 + 2) = 0;
+        *(s16 *)((char *)matrix + row * 6) = 0;
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_38d + 2), (int *)(int)&local_8i);
-    local_38d[0] = 0x1400;
-    local_40g = local_38d[0];
-    local_48e[0] = local_40g;
-    func_00662598((P_009E5084 *)(int)local_74i, (S_005D2B8F_C *)(int)local_6Cj);
-    func_006619F6((S_00663133_8 *)(int)local_48e, (S_005D2B8F_C *)(int)local_6Cj);
-    func_00663133((S_00663133_8 *)(int)local_48e);
-    func_006631C7((S_00660E0B_8 *)(int)local_48e);
-    local_4Ck = local_4i->f02 < 12 ? 8 : 20 - local_4i->f02;
-    D_00893EB0 = func_00688985(*(int *)((char *)&local_28b + local_4i->f14 * 4), D_00B4F3F8);
-    D_00893EB4 = func_00688945(*(int *)((char *)&local_28b + local_4i->f14 * 4), D_00B4F3F8);
-    D_00893EBA = local_4Ck * 16;
-    D_00893EB9 = D_00893EBA;
-    D_00893EB8 = D_00893EB9;
-    D_00B4F3F0 = func_005D1F6B((S_005D1F6B_8 *)&D_00893EB0, D_00BD27D8 + 112, 12, D_00B4F3F0);
-    if (!D_00DB2454) {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f02++;
-        if (local_4i->f02 == 20) {
-            local_4i->f00 = 0xffff;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)oneTask + 4), (EffectScratchWork *)((char *)matrixEnd + 2), &thisDepthFlags);
+    matrixEnd[0] = 0x1400;
+    cellCopy = matrixEnd[0];
+    matrix[0] = cellCopy;
+    PsxRotMatrixYXZ((EffectScratchVector *)spin, (PsxMatrix *)theSpinMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)matrix, (PsxMatrix *)theSpinMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    curBrightness = oneTask->frame < 12 ? 8 : 20 - oneTask->frame;
+    jammerPictureSprite = GetSecondOfSet(*(int *)((char *)&firstDrawing + oneTask->valueC * 4), jammerSet);
+    jammerPictureTexture = GetSpriteOfSet(*(int *)((char *)&firstDrawing + oneTask->valueC * 4), jammerSet);
+    jammerPictureBlue = curBrightness * 16;
+    jammerPictureGreen = jammerPictureBlue;
+    jammerPictureRed = jammerPictureGreen;
+    jammerPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&jammerPictureSprite, battleOrderingTable + 112, 12, jammerPacketPointer);
+    if (!battlePaused) {
+        oneTask->x += oneTask->stepX;
+        oneTask->y += oneTask->stepY;
+        oneTask->z += oneTask->stepZ;
+        oneTask->frame++;
+        if (oneTask->frame == 20) {
+            oneTask->state = 0xffff;
         }
     }
 }

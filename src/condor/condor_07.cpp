@@ -1,1895 +1,2163 @@
 #include "game.h"
 
-/* @draft 0x005FF250 ff7 func_005FF250 */
-s16 func_005FF250(S_00607093_8 *arg0)
+/* WHAT IT DOES: Tells whether a unit is one that fights man against man.
+ * HOW: That is so for the roles 1, 2, 5, 6 and 7: fighters, archers, the healer, the worker and
+ *      the enemies. Units that stand and those that shoot from their place do not.
+ * Entry: the unit.
+ * Exit: 1 when it fights, else 0. */
+/* @implements 0x005FF250 ff7 CanFortUnitFight */
+s16 CanFortUnitFight(FortUnit *unit)
 {
-    s16 local_4i;
+    s16 canFight;
 
-    local_4i = 0;
-    switch (arg0->f13) {
+    canFight = 0;
+    switch (unit->role) {
     case 1:
     case 2:
     case 5:
     case 6:
     case 7:
-        local_4i = 1;
+        canFight = 1;
     }
-    return local_4i;
+    return canFight;
 }
 
-/* @draft 0x005FF2A9 ff7 func_005FF2A9 */
-void func_005FF2A9(int arg0)
+/* WHAT IT DOES: Is called for a unit that fades and does nothing.
+ * HOW: The body is empty.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x005FF2A9 ff7 DoNothingForFadingUnit */
+void DoNothingForFadingUnit(int unit)
 {
 }
 
-/* @draft 0x005FF2AE ff7 func_005FF2AE */
-void func_005FF2AE(void)
+/* WHAT IT DOES: Moves on the animation of all units.
+ * HOW: Goes through the 40 places of both sides.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FF2AE ff7 AnimateFortUnits */
+void AnimateFortUnits(void)
 {
-    int local_8a;
-    S_00607093_8 *local_4i;
+    int slot;
+    FortUnit *unit;
 
-    local_4i = (S_00607093_8 *)&D_00CAE388[0].f00;
-    for (local_8a = 0; local_8a < 40; local_8a++) {
-        if (local_4i->f00) {
-            func_005FF905(local_4i);
+    unit = (FortUnit *)&fortUnits[0].flags;
+    for (slot = 0; slot < 40; slot++) {
+        if (unit->flags) {
+            AnimateFortUnit(unit);
         }
-        *(int *)&local_4i += 120;
+        *(int *)&unit += 120;
     }
 }
 
-/* @draft 0x005FF2FA ff7 func_005FF2FA */
-void func_005FF2FA(void)
+/* WHAT IT DOES: Moves all units on, lets the fallen fade and works out how far the enemy has
+ *      come.
+ * HOW: Only one fallen unit fades at a time, in 40 frames; the others wait with a fade time of
+ *      255. When the commander, kind 16, has faded the battle is won. A unit moves each time
+ *      its waiting time is over; the speed of the battle is taken off that time. A unit in
+ *      contact with an enemy fights instead. The enemy that is highest up the map gives the
+ *      gauge from 0 to 96. The player's unit that is lowest, with its sight added, gives the
+ *      line behind which units can be placed, at 928 at most.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FF2FA ff7 UpdateFortUnits */
+void UpdateFortUnits(void)
 {
-    int local_18;
-    int local_14g;
-    s16 local_10e;
-    s16 local_Cg;
-    S_00607093_8 *local_8g;
-    int local_4i;
+    int highestEnemyY;
+    int index;
+    s16 thisUnitLimit;
+    s16 oldAdvance;
+    FortUnit *place;
+    int lowestAllyY;
 
-    local_18 = 0x400;
-    local_4i = 480;
-    local_8g = (S_00607093_8 *)&D_00CAE388[0].f00;
-    for (local_14g = 0; local_14g < 40; local_14g++) {
-        if (local_8g->f00) {
-            if (!local_8g->f05 && local_8g->f00 & 0x10) {
-                func_005FF600(local_8g);
+    highestEnemyY = 0x400;
+    lowestAllyY = 480;
+    place = (FortUnit *)&fortUnits[0].flags;
+    for (index = 0; index < 40; index++) {
+        if (place->flags) {
+            if (!place->fadeTime && place->flags & 0x10) {
+                CountFortUnitStun(place);
             }
-            if (local_8g->f05) {
-                if (!D_00CADE70) {
-                    if (local_8g->f05 == 255) {
-                        local_8g->f05 = 80;
-                        func_005FB44C(22, 3, local_8g->f48);
-                        func_00606A0F((int)local_8g, 0);
-                        D_00CADE70 = 1;
-                        D_00CADE74 = local_14g;
+            if (place->fadeTime) {
+                if (!fortUnitFading) {
+                    if (place->fadeTime == 255) {
+                        place->fadeTime = 80;
+                        PlayFortSoundAt(22, 3, place->x);
+                        DoNothingForFortMarker((int)place, 0);
+                        fortUnitFading = 1;
+                        fadingUnitSlot = index;
                     }
-                } else if (D_00CADE74 == local_14g) {
-                    if (local_8g->f05 != 255) {
-                        local_8g->f05 -= 2;
-                        if (!local_8g->f05) {
-                            local_8g->f05 = 0;
-                            local_8g->f00 = 0;
-                            D_00CADE70 = 0;
-                            D_00CADE74 = 0xffff;
-                            if (local_8g->f06 == 16 && !D_00CB0470) {
-                                D_00CB0470 = 1;
+                } else if (fadingUnitSlot == index) {
+                    if (place->fadeTime != 255) {
+                        place->fadeTime -= 2;
+                        if (!place->fadeTime) {
+                            place->fadeTime = 0;
+                            place->flags = 0;
+                            fortUnitFading = 0;
+                            fadingUnitSlot = 0xffff;
+                            if (place->kind == 16 && !fortOutcome) {
+                                fortOutcome = 1;
                             }
                         } else {
-                            func_005FF2A9((int)local_8g);
+                            DoNothingForFadingUnit((int)place);
                         }
                     } else {
-                        local_8g->f05 = 60;
+                        place->fadeTime = 60;
                     }
                 }
             } else {
-                if (local_8g->f06 >= 16) {
-                    if (local_18 >= local_8g->f4A) {
-                        local_18 = local_8g->f4A;
+                if (place->kind >= 16) {
+                    if (highestEnemyY >= place->y) {
+                        highestEnemyY = place->y;
                     }
                 } else {
-                    local_10e = local_8g->f4A + local_8g->f16 * 16;
-                    if (local_4i <= local_10e) {
-                        local_4i = local_10e;
+                    thisUnitLimit = place->y + place->sight * 16;
+                    if (lowestAllyY <= thisUnitLimit) {
+                        lowestAllyY = thisUnitLimit;
                     }
                 }
-                if (!(local_8g->f00 & 4)) {
-                    if (D_00C66300 <= 1 && !D_00CAE354) {
-                        local_8g->f18 -= D_00C66964;
-                        if (!local_8g->f18 || local_8g->f18 >= 0xff00) {
-                            local_8g->f18 = local_8g->f1A;
-                            func_005FF66C(local_8g, local_14g);
+                if (!(place->flags & 4)) {
+                    if (fortCursorMode <= 1 && !fortPaused) {
+                        place->waitTime -= fortSpeed;
+                        if (!place->waitTime || place->waitTime >= 0xff00) {
+                            place->waitTime = place->moveDelay;
+                            MoveFortUnitOn(place, index);
                         }
                     }
                 } else {
-                    if (D_00C66300 <= 1 && (!D_00C6449C && func_005FF250(local_8g))) {
-                        func_005FF7D3(local_8g, local_14g);
+                    if (fortCursorMode <= 1 && (!fortNotice && CanFortUnitFight(place))) {
+                        FightFortOpponent(place, index);
                     }
                 }
-                func_005FF905(local_8g);
+                AnimateFortUnit(place);
             }
         }
-        *(int *)&local_8g += 120;
+        *(int *)&place += 120;
     }
-    local_Cg = D_00CAE35C;
-    if (local_18 <= 448) {
-        D_00CAE35C = 96;
+    oldAdvance = fortEnemyAdvance;
+    if (highestEnemyY <= 448) {
+        fortEnemyAdvance = 96;
     } else {
-        D_00CAE35C = 96 - (local_18 - 448) / 6;
+        fortEnemyAdvance = 96 - (highestEnemyY - 448) / 6;
     }
-    if (D_00CAE35C < 88 && local_Cg >= 88) {
-        func_005FB3C6(0, 1);
+    if (fortEnemyAdvance < 88 && oldAdvance >= 88) {
+        PlayFortSound(0, 1);
     }
-    D_00C52198 = local_4i;
-    if (D_00C52198 >= 928) {
-        D_00C52198 = 928;
+    fortPlaceLimit = lowestAllyY;
+    if (fortPlaceLimit >= 928) {
+        fortPlaceLimit = 928;
     }
 }
 
-/* @draft 0x005FF600 ff7 func_005FF600 */
-void func_005FF600(S_00607093_8 *arg0)
+/* WHAT IT DOES: Counts down the time a unit stands still after it was hit by a shot.
+ * HOW: At the end the bit for being hit goes and the unit walks again, unless it is striking.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x005FF600 ff7 CountFortUnitStun */
+void CountFortUnitStun(FortUnit *unit)
 {
-    s16 local_4i;
+    s16 firstPose;
 
-    if (arg0->f1C) {
-        arg0->f1C--;
-        if (!arg0->f1C) {
-            arg0->f00 = arg0->f00 & 0xef;
-            if (arg0->f2A != 2) {
-                arg0->f2A = 1;
-                local_4i = func_00606DDB(arg0);
+    if (unit->stunTime) {
+        unit->stunTime--;
+        if (!unit->stunTime) {
+            unit->flags = unit->flags & 0xef;
+            if (unit->action != 2) {
+                unit->action = 1;
+                firstPose = StartFortAnimation(unit);
             }
         }
     }
 }
 
-/* @draft 0x005FF66C ff7 func_005FF66C */
-void func_005FF66C(S_00607093_8 *arg0, int arg1)
+/* WHAT IT DOES: Lets a unit take its turn.
+ * HOW: Heals it first when it is being healed. A unit that is being healed or was hit does
+ *      nothing else.
+ * Entry: the unit and its slot.
+ * Exit: nothing. */
+/* @implements 0x005FF66C ff7 MoveFortUnitOn */
+void MoveFortUnitOn(FortUnit *unit, int slot)
 {
-    s16 local_4i;
+    s16 unitFlags;
 
-    local_4i = arg0->f00;
-    if (local_4i & 0x40) {
-        func_005FF6B0(arg0);
+    unitFlags = unit->flags;
+    if (unitFlags & 0x40) {
+        HealFortUnit(unit);
     }
-    if (!(local_4i & 0x50)) {
-        func_005FFA20(arg0, arg1);
+    if (!(unitFlags & 0x50)) {
+        RunFortUnitRole(unit, slot);
     }
 }
 
-/* @draft 0x005FF6B0 ff7 func_005FF6B0 */
-void func_005FF6B0(S_00607093_8 *arg0)
+/* WHAT IT DOES: Gives health back to a unit that is being healed.
+ * HOW: The amount stands in the loaded data at 28. Shows it as a number and holds the health at
+ *      its highest value. The bit for being healed goes.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x005FF6B0 ff7 HealFortUnit */
+void HealFortUnit(FortUnit *unit)
 {
-    s16 local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    s16 *local_4i;
+    s16 thisAmount;
+    s16 newHealth;
+    s16 numberSlot;
+    s16 *dataAmount;
 
-    arg0->f00 = arg0->f00 & 0xbf;
-    local_10i = *(s8 *)((char *)D_00C51DA0 + 14);
-    local_4i = (s16 *)((int)D_00C51DA0 + 28);
-    local_10i = *local_4i;
-    local_8e = func_00607A75();
-    if (local_8e != 255) {
-        D_00C53350[local_8e].f00 = 0x8001;
-        D_00C53350[local_8e].f02 = local_10i;
-        D_00C53350[local_8e].f04 = arg0->f48;
-        D_00C53350[local_8e].f06 = arg0->f4A;
-        func_00607AB2(local_8e, local_10i);
+    unit->flags = unit->flags & 0xbf;
+    thisAmount = *(s8 *)((char *)fortData + 14);
+    dataAmount = (s16 *)((int)fortData + 28);
+    thisAmount = *dataAmount;
+    numberSlot = FindFreeDamageNumber();
+    if (numberSlot != 255) {
+        damageNumbers[numberSlot].frame = 0x8001;
+        damageNumbers[numberSlot].amount = thisAmount;
+        damageNumbers[numberSlot].x = unit->x;
+        damageNumbers[numberSlot].y = unit->y;
+        SetDamageNumber(numberSlot, thisAmount);
     }
-    func_005FB3C6(1, 4);
-    local_Cd = arg0->f10;
-    local_Cd += local_10i;
-    if (local_Cd >= arg0->f11) {
-        local_Cd = arg0->f11;
-        arg0->f00 = arg0->f00 & 0xbf;
+    PlayFortSound(1, 4);
+    newHealth = unit->health;
+    newHealth += thisAmount;
+    if (newHealth >= unit->fullHealth) {
+        newHealth = unit->fullHealth;
+        unit->flags = unit->flags & 0xbf;
     }
-    arg0->f10 = local_Cd;
-    if (D_00C5202C != -1) {
-        func_0060983D();
+    unit->health = newHealth;
+    if (chosenFortUnit != -1) {
+        UpdateFortUnitHealth();
     }
 }
 
-/* @draft 0x005FF7D3 ff7 func_005FF7D3 */
-void func_005FF7D3(S_00607093_8 *arg0, int arg1)
+/* WHAT IT DOES: Lets a unit fight with the one it has met.
+ * HOW: As long as both touch, it begins a blow when the other is not in one, and does the next
+ *      step of the blow. When they do not touch any more the fight is dropped; an enemy then
+ *      takes up its route again.
+ * Entry: the unit and its slot.
+ * Exit: nothing. */
+/* @implements 0x005FF7D3 ff7 FightFortOpponent */
+void FightFortOpponent(FortUnit *unit, int slot)
 {
-    s16 local_10i;
-    s16 local_Cd;
-    int local_8e;
-    int local_4i;
+    s16 fallenCount;
+    s16 answer;
+    int myAttackerSlot;
+    int victimSlot;
 
-    local_Cd = func_00603059(arg0, arg0->f41);
-    if (local_Cd != -1) {
-        if (!arg0->f2D) {
-            if (!D_00CAE388[D_00CAE388[arg1].f41].f2D) {
-                arg0->f2D = 1;
+    answer = TouchesFortUnit(unit, unit->opponent);
+    if (answer != -1) {
+        if (!unit->hitStep) {
+            if (!fortUnits[fortUnits[slot].opponent].hitStep) {
+                unit->hitStep = 1;
             }
-        } else if (!D_00C53C90) {
-            local_8e = arg1;
-            local_4i = D_00CAE388[arg1].f41;
-            local_Cd = func_005FBC9F(local_8e, local_4i);
-            if (local_Cd == 1) {
-                arg0->f2D = 0;
-                arg0->f2E = 120;
+        } else if (!fortState) {
+            myAttackerSlot = slot;
+            victimSlot = fortUnits[slot].opponent;
+            answer = RunFortHit(myAttackerSlot, victimSlot);
+            if (answer == 1) {
+                unit->hitStep = 0;
+                unit->hitValue = 120;
             }
-            if (local_Cd == 2) {
-                local_10i++;
+            if (answer == 2) {
+                fallenCount++;
             }
         }
     } else {
-        arg0->f00 = 1;
-        arg0->f41 = 255;
-        arg0->f2D = 0;
-        arg0->f2E = 0;
-        arg0->f2F = 0;
-        if (arg0->f06 < 16) {
-            arg0->f34 = 0;
+        unit->flags = 1;
+        unit->opponent = 255;
+        unit->hitStep = 0;
+        unit->hitValue = 0;
+        unit->unusedCounter = 0;
+        if (unit->kind < 16) {
+            unit->facing = 0;
         } else {
-            if (arg0->f24 & 0xff) {
-                arg0->f24--;
+            if (unit->routeStep & 0xff) {
+                unit->routeStep--;
             }
-            func_00606AB1(arg0);
+            TakeNextFortRoutePoint(unit);
         }
     }
 }
 
-/* @draft 0x005FF905 ff7 func_005FF905 */
-void func_005FF905(S_00607093_8 *arg0)
+/* WHAT IT DOES: Moves on the animation of one unit.
+ * HOW: Counts the frames of the pose and takes the next step of the animation when they are
+ *      over. A pose with its bit 7 set also moves a swaying value up and down between 0 and 511
+ *      by 16; nothing draws it. The turn that is drawn follows the angle at once; both sides of
+ *      the test do the same.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x005FF905 ff7 AnimateFortUnit */
+void AnimateFortUnit(FortUnit *unit)
 {
-    u16 local_8a;
-    u16 local_4i;
+    u16 thisSway;
+    u16 poseStep;
 
-    local_8a = arg0->f38 & 0x1ff;
-    if (arg0->f2C != 255) {
-        if (!arg0->f2C) {
-            local_4i = func_00606CAC(arg0);
-            if (local_4i & 0x80) {
-                if (!(arg0->f38 & 0x200)) {
-                    local_8a += 16;
-                    arg0->f38 = local_8a;
-                    if (local_8a >= 511) {
-                        arg0->f38 = 0x3ff;
+    thisSway = unit->sway & 0x1ff;
+    if (unit->poseTime != 255) {
+        if (!unit->poseTime) {
+            poseStep = NextFortAnimationStep(unit);
+            if (poseStep & 0x80) {
+                if (!(unit->sway & 0x200)) {
+                    thisSway += 16;
+                    unit->sway = thisSway;
+                    if (thisSway >= 511) {
+                        unit->sway = 0x3ff;
                     }
                 } else {
-                    local_8a -= 16;
-                    arg0->f38 = local_8a | 0x200;
-                    if (local_8a >= 0xff00) {
-                        arg0->f38 = 0;
+                    thisSway -= 16;
+                    unit->sway = thisSway | 0x200;
+                    if (thisSway >= 0xff00) {
+                        unit->sway = 0;
                     }
                 }
             }
         } else {
-            arg0->f2C--;
+            unit->poseTime--;
         }
     }
-    if (arg0->f06 < 16) {
-        arg0->f36 = arg0->f34;
+    if (unit->kind < 16) {
+        unit->drawnFacing = unit->facing;
     } else {
-        arg0->f36 = arg0->f34;
+        unit->drawnFacing = unit->facing;
     }
 }
 
-/* @draft 0x005FFA20 ff7 func_005FFA20 */
-void func_005FFA20(S_00607093_8 *arg0, int arg1)
+/* WHAT IT DOES: Lets a unit do what belongs to its role.
+ * HOW: Keeps the place of the unit first, so that a step can be taken back. A unit that has an
+ *      opponent only loses the bit for fighting here.
+ * Entry: the unit and its slot.
+ * Exit: nothing. */
+/* @implements 0x005FFA20 ff7 RunFortUnitRole */
+void RunFortUnitRole(FortUnit *unit, int slot)
 {
-    D_00C52A70 = arg0->f3A;
-    D_00C52A74 = arg0->f3B;
-    D_00C66940 = arg0->f48;
-    D_00C66942 = arg0->f4A;
-    D_00C66944 = arg0->f4C;
-    D_00C52A68 = arg0->f50;
-    D_00C52A6A = arg0->f52;
-    D_00C52A6C = arg0->f54;
-    if (arg0->f41 == 255) {
-        switch (arg0->f13) {
+    keptFractionX = unit->fractionX;
+    keptFractionY = unit->fractionY;
+    keptUnitX = unit->x;
+    keptUnitY = unit->y;
+    keptUnitDepth = unit->depth;
+    keptViewX = unit->viewX;
+    keptViewY = unit->viewY;
+    keptViewZ = unit->viewZ;
+    if (unit->opponent == 255) {
+        switch (unit->role) {
         case 0:
             break;
         case 1:
-            func_00600EF8(arg0);
+            RunFortFighter(unit);
             break;
         case 2:
-            func_00601601(arg0);
+            RunFortArcher(unit);
             break;
         case 3:
         case 4:
-            func_00600D61(arg0);
+            RunFortShooter(unit);
             break;
         case 5:
-            func_00601631(arg0);
+            RunFortHealer(unit);
             break;
         case 6:
-            func_00601800(arg0);
+            RunFortWorker(unit);
             break;
         case 7:
-            func_005FFEB5(arg0);
+            RunFortEnemy(unit);
         }
     } else {
-        arg0->f04 = arg0->f04 & 0xfd;
+        unit->actionFlags = unit->actionFlags & 0xfd;
     }
 }
 
-/* @draft 0x005FFB46 ff7 func_005FFB46 */
-void func_005FFB46(S_00607093_8 *arg0)
+/* WHAT IT DOES: Moves a unit by one step.
+ * HOW: The step is in 1/256; the fractions are kept, and whole places are added to the place on
+ *      the map and to that of the model.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x005FFB46 ff7 StepFortUnit */
+void StepFortUnit(FortUnit *unit)
 {
-    u16 local_4i;
+    u16 sum;
 
-    local_4i = arg0->f3A & 0xff;
-    local_4i += arg0->f58;
-    arg0->f3A = local_4i;
-    local_4i = local_4i >> 8;
-    if (local_4i) {
-        if (local_4i >= 128) {
-            local_4i |= 0xff00;
+    sum = unit->fractionX & 0xff;
+    sum += unit->stepX;
+    unit->fractionX = sum;
+    sum = sum >> 8;
+    if (sum) {
+        if (sum >= 128) {
+            sum |= 0xff00;
         }
-        arg0->f48 += local_4i;
-        arg0->f50 += local_4i;
+        unit->x += sum;
+        unit->viewX += sum;
     }
-    local_4i = arg0->f3B & 0xff;
-    local_4i += arg0->f5A;
-    arg0->f3B = local_4i;
-    local_4i = local_4i >> 8;
-    if (local_4i) {
-        if (local_4i >= 128) {
-            local_4i |= 0xff00;
+    sum = unit->fractionY & 0xff;
+    sum += unit->stepY;
+    unit->fractionY = sum;
+    sum = sum >> 8;
+    if (sum) {
+        if (sum >= 128) {
+            sum |= 0xff00;
         }
-        arg0->f4A += local_4i;
-        arg0->f52 += local_4i;
+        unit->y += sum;
+        unit->viewY += sum;
     }
 }
 
-/* @draft 0x005FFC59 ff7 func_005FFC59 */
-void func_005FFC59(S_00607093_8 *arg0, int arg1)
+/* WHAT IT DOES: Begins a fight when a unit touches one of the other side.
+ * HOW: Looks for the nearest unit of the other side that it touches. Both get the bit for
+ *      fighting, turn to each other and take the other as the opponent, as far as they are
+ *      units that fight. When the fight is new, a notice tells of it.
+ * Entry: the unit and its slot.
+ * Exit: nothing. */
+/* @implements 0x005FFC59 ff7 MeetFortOpponent */
+void MeetFortOpponent(FortUnit *unit, int slot)
 {
-    s16 local_Cb;
-    s16 local_8;
-    S_00607093_8 *local_4i;
+    s16 wasFighting;
+    s16 slotFound;
+    FortUnit *theOpponent;
 
-    local_8 = 0xffff;
-    if (arg0->f06 < 16) {
-        if (func_005FF250(arg0)) {
-            local_8 = func_00602B01(arg0, 20, 40);
+    slotFound = 0xffff;
+    if (unit->kind < 16) {
+        if (CanFortUnitFight(unit)) {
+            slotFound = FindFortUnitsNear(unit, 20, 40);
         }
     } else {
-        local_8 = func_00602B01(arg0, 0, 20);
+        slotFound = FindFortUnitsNear(unit, 0, 20);
     }
-    if (local_8 != -1) {
-        local_4i = (S_00607093_8 *)(local_8 * 120 + (int)&D_00CAE388[0].f00);
-        local_Cb = (arg0->f00 | local_4i->f00) & 4;
-        if (func_005FF250(arg0)) {
-            arg0->f00 = arg0->f00 | 4;
-            func_005FC49B(arg0->f48, arg0->f4A, local_4i->f48, local_4i->f4A);
-            arg0->f58 = D_00C6697C;
-            arg0->f5A = D_00C66980;
-            arg0->f34 = func_005FC5F4((S_005FC5F4_8 *)((int)arg0 + 88));
-            if (arg0->f41 == 255) {
-                arg0->f41 = local_8;
+    if (slotFound != -1) {
+        theOpponent = &fortUnits[slotFound];
+        wasFighting = (unit->flags | theOpponent->flags) & 4;
+        if (CanFortUnitFight(unit)) {
+            unit->flags = unit->flags | 4;
+            SetFortStep(unit->x, unit->y, theOpponent->x, theOpponent->y);
+            unit->stepX = fortStepX;
+            unit->stepY = fortStepY;
+            unit->facing = GetFortStepAngle((FortStep *)((int)unit + 88));
+            if (unit->opponent == 255) {
+                unit->opponent = slotFound;
             }
         }
-        if (func_005FF250(local_4i)) {
-            local_4i->f00 = local_4i->f00 | 4;
-            func_005FC49B(local_4i->f48, local_4i->f4A, arg0->f48, arg0->f4A);
-            local_4i->f58 = D_00C6697C;
-            local_4i->f5A = D_00C66980;
-            local_4i->f34 = func_005FC5F4((S_005FC5F4_8 *)((int)local_4i + 88));
-            if (local_4i->f41 == 255) {
-                local_4i->f41 = arg1;
+        if (CanFortUnitFight(theOpponent)) {
+            theOpponent->flags = theOpponent->flags | 4;
+            SetFortStep(theOpponent->x, theOpponent->y, unit->x, unit->y);
+            theOpponent->stepX = fortStepX;
+            theOpponent->stepY = fortStepY;
+            theOpponent->facing = GetFortStepAngle((FortStep *)((int)theOpponent + 88));
+            if (theOpponent->opponent == 255) {
+                theOpponent->opponent = slot;
             }
         }
-        if (arg0->f06 < 16) {
-            D_00C66918 = arg0->f48;
-            D_00C6691A = arg0->f4A;
-            D_00C6636C = arg1;
-            local_8 = ((int)arg0 - (int)&D_00CAE388[0].f00) / 120;
+        if (unit->kind < 16) {
+            fortTargetX = unit->x;
+            fortTargetY = unit->y;
+            fortFightUnit = slot;
+            slotFound = ((int)unit - (int)&fortUnits[0].flags) / 120;
         } else {
-            D_00C66918 = local_4i->f48;
-            D_00C6691A = local_4i->f4A;
-            D_00C6636C = local_8;
-            local_8 = ((int)local_4i - (int)&D_00CAE388[0].f00) / 120;
+            fortTargetX = theOpponent->x;
+            fortTargetY = theOpponent->y;
+            fortFightUnit = slotFound;
+            slotFound = ((int)theOpponent - (int)&fortUnits[0].flags) / 120;
         }
-        if (!local_Cb) {
-            func_00602732(0, local_8);
+        if (!wasFighting) {
+            ShowFortNotice(0, slotFound);
         }
     }
 }
 
-/* @draft 0x005FFEB5 ff7 func_005FFEB5 */
-s16 func_005FFEB5(S_00607093_8 *arg0)
+/* WHAT IT DOES: Runs one turn of an enemy.
+ * HOW: Kind 19 shoots first when it can. Else the enemy walks along its route and looks for a
+ *      unit to go after, with a pause between two searches; it follows that unit until it is
+ *      gone or the way is blocked. The battle is lost when an enemy reaches the pieces of
+ *      ground 204 to 207 or the place in front of the entrance.
+ * Entry: the unit.
+ * Exit: always 0. */
+/* @implements 0x005FFEB5 ff7 RunFortEnemy */
+s16 RunFortEnemy(FortUnit *unit)
 {
-    s16 local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    s16 local_4i;
+    s16 followed;
+    s16 isNewAction;
+    s16 oneFoundSlot;
+    s16 animation;
 
-    if (arg0->f06 == 19 && func_006010B5(arg0) == 1) {
+    if (unit->kind == 19 && TryFortArrow(unit) == 1) {
         return 0;
     }
-    local_Cd = 0;
-    switch (arg0->f02) {
+    isNewAction = 0;
+    switch (unit->task) {
     case 0:
-        arg0->f02 = 1;
-        arg0->f04 = 1;
-        if (arg0->f2A) {
-            arg0->f2A = 0;
-            arg0->f04 = 0;
-            local_Cd++;
+        unit->task = 1;
+        unit->actionFlags = 1;
+        if (unit->action) {
+            unit->action = 0;
+            unit->actionFlags = 0;
+            isNewAction++;
         }
         break;
     case 1:
-        if (!arg0->f1E) {
-            local_8e = func_00600860(arg0);
+        if (!unit->searchPause) {
+            oneFoundSlot = FindFortEnemyTarget(unit);
         } else {
-            arg0->f1E--;
-            local_8e = 0xffff;
+            unit->searchPause--;
+            oneFoundSlot = 0xffff;
         }
-        if (local_8e == -1) {
-            if (arg0->f2A != 1) {
-                arg0->f2A = 1;
-                arg0->f04 = arg0->f04 | 1;
-                local_Cd++;
+        if (oneFoundSlot == -1) {
+            if (unit->action != 1) {
+                unit->action = 1;
+                unit->actionFlags = unit->actionFlags | 1;
+                isNewAction++;
             }
         } else {
-            arg0->f40 = local_8e;
-            arg0->f04 = arg0->f04 | 2;
-            arg0->f02 = 3;
-            D_00C66918 = D_00CAE388[local_8e].f48;
-            D_00C6691A = D_00CAE388[local_8e].f4A;
-            func_006033B1(arg0);
+            unit->targetSlot = oneFoundSlot;
+            unit->actionFlags = unit->actionFlags | 2;
+            unit->task = 3;
+            fortTargetX = fortUnits[oneFoundSlot].x;
+            fortTargetY = fortUnits[oneFoundSlot].y;
+            SendFortUnitToTarget(unit);
         }
         break;
     case 2:
-        arg0->f04 = 2;
+        unit->actionFlags = 2;
         break;
     case 3:
-        if (arg0->f00 & 0x20) {
-            if (arg0->f40 != 255) {
-                arg0->f40 = 255;
-                arg0->f1E = arg0->f1A;
-                arg0->f02 = 1;
-                func_00600D0B(arg0);
+        if (unit->flags & 0x20) {
+            if (unit->targetSlot != 255) {
+                unit->targetSlot = 255;
+                unit->searchPause = unit->moveDelay;
+                unit->task = 1;
+                ResumeFortRoute(unit);
             }
         } else {
-            local_10i = func_0060077B(arg0);
-            if (local_10i == -2) {
-                func_00600D0B(arg0);
+            followed = FollowFortTarget(unit);
+            if (followed == -2) {
+                ResumeFortRoute(unit);
             }
         }
     }
-    if (local_Cd) {
-        local_4i = func_00606DDB(arg0);
+    if (isNewAction) {
+        animation = StartFortAnimation(unit);
     }
-    func_00600122(arg0);
-    if (arg0->f0A >= 204 && (arg0->f0A <= 207 && !D_00CB0470)) {
-        D_00CB0470 = 2;
+    WalkFortUnit(unit);
+    if (unit->groundPiece >= 204 && (unit->groundPiece <= 207 && !fortOutcome)) {
+        fortOutcome = 2;
     }
-    if (arg0->f50 == 48 && (arg0->f52 == -96 && !D_00CB0470)) {
-        D_00CB0470 = 2;
+    if (unit->viewX == 48 && (unit->viewY == -96 && !fortOutcome)) {
+        fortOutcome = 2;
     }
     return 0;
 }
 
-/* @draft 0x00600122 ff7 func_00600122 */
-void func_00600122(S_00607093_8 *arg0)
+/* WHAT IT DOES: Lets a unit walk to its goal and look for an opponent.
+ * HOW: Walks only when it has a goal. Units that fight look for contact with the other side
+ *      after each step.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x00600122 ff7 WalkFortUnit */
+void WalkFortUnit(FortUnit *unit)
 {
-    int local_8a;
-    int unused_4m;
+    int slot;
+    int unused;
 
-    local_8a = ((int)arg0 - (int)&D_00CAE388[0].f00) / 120;
-    if (arg0->f26 | arg0->f28) {
-        func_00600186(arg0);
+    slot = ((int)unit - (int)&fortUnits[0].flags) / 120;
+    if (unit->targetX | unit->targetY) {
+        StepWalkingFortUnit(unit);
     }
-    if (func_005FF250(arg0)) {
-        func_005FFC59(arg0, local_8a);
-    }
-}
-
-/* @draft 0x00600186 ff7 func_00600186 */
-void func_00600186(S_00607093_8 *arg0)
-{
-    if (arg0->f58 | arg0->f5A) {
-        func_005FFB46(arg0);
-        func_006001B7(arg0);
+    if (CanFortUnitFight(unit)) {
+        MeetFortOpponent(unit, slot);
     }
 }
 
-/* @draft 0x006001B7 ff7 func_006001B7 */
-void func_006001B7(S_00607093_8 *arg0)
+/* WHAT IT DOES: Moves a walking unit by one step and checks the ground.
+ * HOW: Does nothing when the step is 0 in both directions.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x00600186 ff7 StepWalkingFortUnit */
+void StepWalkingFortUnit(FortUnit *unit)
 {
-    int unused_8d;
-    s16 local_4i;
+    if (unit->stepX | unit->stepY) {
+        StepFortUnit(unit);
+        CheckFortUnitGround(unit);
+    }
+}
 
-    local_4i = func_0060A6EE(arg0, arg0->f0A);
-    if (arg0->f00 & 0x20) {
-        if (local_4i != arg0->f0A) {
-            local_4i = func_0060A7B4(arg0);
-            if (local_4i != -1) {
-                arg0->f0A = local_4i;
-                func_00606A6B(arg0);
+/* WHAT IT DOES: Finds the ground a unit has walked on to and what to do at the end of the way.
+ * HOW: On a new piece of ground the unit takes its slope. Where no ground is it goes along the
+ *      edge or looks for a way around. A unit that went around tries to go straight to its goal
+ *      again as soon as it can. When the goal is reached, an enemy takes the next point of its
+ *      route; a unit of the player stops and a notice tells of it.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x006001B7 ff7 CheckFortUnitGround */
+void CheckFortUnitGround(FortUnit *unit)
+{
+    int unused;
+    s16 piece;
+
+    piece = TestFortGround(unit, unit->groundPiece);
+    if (unit->flags & 0x20) {
+        if (piece != unit->groundPiece) {
+            piece = FindFortGroundNearby(unit);
+            if (piece != -1) {
+                unit->groundPiece = piece;
+                TiltFortUnit(unit);
             } else {
-                func_006004E7(arg0);
+                PassFortGroundEdge(unit);
             }
         } else {
-            func_006003FC(arg0);
-            func_005FFB46(arg0);
-            local_4i = func_0060A7B4(arg0);
-            if (local_4i != -1) {
-                arg0->f0A = local_4i;
-                func_00606A6B(arg0);
-                arg0->f00 = arg0->f00 & 0xdf;
+            TurnFortUnitToGoal(unit);
+            StepFortUnit(unit);
+            piece = FindFortGroundNearby(unit);
+            if (piece != -1) {
+                unit->groundPiece = piece;
+                TiltFortUnit(unit);
+                unit->flags = unit->flags & 0xdf;
             } else {
-                func_006004E7(arg0);
+                PassFortGroundEdge(unit);
             }
         }
-    } else if (local_4i != arg0->f0A) {
-        local_4i = func_0060A7B4(arg0);
-        if (local_4i != -1) {
-            arg0->f0A = local_4i;
-            func_00606A6B(arg0);
+    } else if (piece != unit->groundPiece) {
+        piece = FindFortGroundNearby(unit);
+        if (piece != -1) {
+            unit->groundPiece = piece;
+            TiltFortUnit(unit);
         } else {
-            func_006004E7(arg0);
+            PassFortGroundEdge(unit);
         }
     }
-    if (arg0->f26 == arg0->f48) {
-        arg0->f58 = 0;
+    if (unit->targetX == unit->x) {
+        unit->stepX = 0;
     }
-    if (arg0->f28 == arg0->f4A) {
-        arg0->f5A = 0;
+    if (unit->targetY == unit->y) {
+        unit->stepY = 0;
     }
-    if (!(arg0->f58 | arg0->f5A)) {
-        arg0->f28 = 0;
-        arg0->f26 = 0;
-        if (arg0->f06 >= 16) {
-            func_00606AB1(arg0);
+    if (!(unit->stepX | unit->stepY)) {
+        unit->targetY = 0;
+        unit->targetX = 0;
+        if (unit->kind >= 16) {
+            TakeNextFortRoutePoint(unit);
         } else {
-            arg0->f02 = 0;
-            arg0->f04 = arg0->f04 & 0xfe;
-            arg0->f58 = 0;
-            arg0->f5A = 0;
-            arg0->f5C = 0;
-            if (D_00C5202C == -1) {
-                D_00C5202C = ((int)arg0 - (int)&D_00CAE388[0].f00) / 120;
-                func_0060983D();
-                D_00C5202C = 0xffff;
+            unit->task = 0;
+            unit->actionFlags = unit->actionFlags & 0xfe;
+            unit->stepX = 0;
+            unit->stepY = 0;
+            unit->stepZ = 0;
+            if (chosenFortUnit == -1) {
+                chosenFortUnit = ((int)unit - (int)&fortUnits[0].flags) / 120;
+                UpdateFortUnitHealth();
+                chosenFortUnit = 0xffff;
             }
-            func_00602732(3, ((int)arg0 - (int)&D_00CAE388[0].f00) / 120);
+            ShowFortNotice(3, ((int)unit - (int)&fortUnits[0].flags) / 120);
         }
     }
 }
 
-/* @draft 0x006003FC ff7 func_006003FC */
-void func_006003FC(S_00607093_8 *arg0)
+/* WHAT IT DOES: Turns a unit to its goal again.
+ * HOW: An enemy goes back to the point of its route it was heading for. For a unit of the
+ *      player the step to the goal is worked out anew.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x006003FC ff7 TurnFortUnitToGoal */
+void TurnFortUnitToGoal(FortUnit *unit)
 {
-    if (arg0->f06 >= 16) {
-        if (arg0->f24 & 0xff) {
-            arg0->f24--;
+    if (unit->kind >= 16) {
+        if (unit->routeStep & 0xff) {
+            unit->routeStep--;
         }
-        func_00606AB1(arg0);
+        TakeNextFortRoutePoint(unit);
     } else {
-        arg0->f58 = 0;
-        arg0->f5A = 0;
-        arg0->f5C = 0;
-        if (arg0->f26 | arg0->f28) {
-            func_005FC49B(arg0->f48, arg0->f4A, arg0->f26, arg0->f28);
-            arg0->f58 = D_00C6697C;
-            arg0->f5A = D_00C66980;
+        unit->stepX = 0;
+        unit->stepY = 0;
+        unit->stepZ = 0;
+        if (unit->targetX | unit->targetY) {
+            SetFortStep(unit->x, unit->y, unit->targetX, unit->targetY);
+            unit->stepX = fortStepX;
+            unit->stepY = fortStepY;
         }
-        arg0->f34 = func_005FC5F4((S_005FC5F4_8 *)((int)arg0 + 88));
+        unit->facing = GetFortStepAngle((FortStep *)((int)unit + 88));
     }
-    arg0->f00 = arg0->f00 & 0xf7;
+    unit->flags = unit->flags & 0xf7;
 }
 
-/* @draft 0x006004E7 ff7 func_006004E7 */
-void func_006004E7(S_00607093_8 *arg0)
+/* WHAT IT DOES: Brings a unit across a gap in the ground or lets it go around.
+ * HOW: Takes two more steps. When ground is there, the unit takes its slope, goes back and does
+ *      one step. Else it is marked as going around: it goes along the edge of its piece of
+ *      ground, or tries other angles. When nothing helps it goes back to where it was.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x006004E7 ff7 PassFortGroundEdge */
+void PassFortGroundEdge(FortUnit *unit)
 {
-    s16 local_4i;
+    s16 piece;
 
-    func_005FFB46(arg0);
-    func_005FFB46(arg0);
-    local_4i = func_0060A7B4(arg0);
-    if (local_4i != -1) {
-        arg0->f0A = local_4i;
-        func_00606A6B(arg0);
-        func_006005B8(arg0);
-        func_005FFB46(arg0);
+    StepFortUnit(unit);
+    StepFortUnit(unit);
+    piece = FindFortGroundNearby(unit);
+    if (piece != -1) {
+        unit->groundPiece = piece;
+        TiltFortUnit(unit);
+        RestoreFortUnitPlace(unit);
+        StepFortUnit(unit);
     } else {
-        arg0->f00 = arg0->f00 | 0x20;
-        func_006005B8(arg0);
-        local_4i = func_0060A91A(arg0);
-        if (!local_4i) {
-            local_4i = func_00600626(arg0);
+        unit->flags = unit->flags | 0x20;
+        RestoreFortUnitPlace(unit);
+        piece = WalkAlongGroundEdge(unit);
+        if (!piece) {
+            piece = FindFortWayAround(unit);
         }
-        if (!local_4i) {
-            func_006005B8(arg0);
+        if (!piece) {
+            RestoreFortUnitPlace(unit);
         } else {
-            func_005FFB46(arg0);
+            StepFortUnit(unit);
         }
     }
 }
 
-/* @draft 0x006005B8 ff7 func_006005B8 */
-void func_006005B8(S_00607093_8 *arg0)
+/* WHAT IT DOES: Puts a unit back to the place it had before its turn.
+ * HOW: Copies the kept place and fractions back.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x006005B8 ff7 RestoreFortUnitPlace */
+void RestoreFortUnitPlace(FortUnit *unit)
 {
-    arg0->f3A = D_00C52A70;
-    arg0->f3B = D_00C52A74;
-    arg0->f48 = D_00C66940;
-    arg0->f4A = D_00C66942;
-    arg0->f4C = D_00C66944;
-    arg0->f50 = D_00C52A68;
-    arg0->f52 = D_00C52A6A;
-    arg0->f54 = D_00C52A6C;
+    unit->fractionX = keptFractionX;
+    unit->fractionY = keptFractionY;
+    unit->x = keptUnitX;
+    unit->y = keptUnitY;
+    unit->depth = keptUnitDepth;
+    unit->viewX = keptViewX;
+    unit->viewY = keptViewY;
+    unit->viewZ = keptViewZ;
 }
 
-/* @draft 0x00600626 ff7 func_00600626 */
-s16 func_00600626(S_00607093_8 *arg0)
+/* WHAT IT DOES: Tries six angles for a unit that cannot go straight on.
+ * HOW: The angles lie 128, 1056 and 1824 to both sides of the one it is turned to; a full turn
+ *      is 4096. The first one that leads to ground counts. As the number of the piece is the
+ *      answer, piece 0 looks like a failure.
+ * Entry: the unit.
+ * Exit: the piece of ground, or 0 when no angle helps. */
+/* @implements 0x00600626 ff7 FindFortWayAround */
+s16 FindFortWayAround(FortUnit *unit)
 {
-    s16 local_4i;
+    s16 piece;
 
-    local_4i = func_0060070C(arg0, -128);
-    if (local_4i != -1) {
-        return local_4i;
+    piece = TryFortUnitAngle(unit, -128);
+    if (piece != -1) {
+        return piece;
     }
-    local_4i = func_0060070C(arg0, 128);
-    if (local_4i != -1) {
-        return local_4i;
+    piece = TryFortUnitAngle(unit, 128);
+    if (piece != -1) {
+        return piece;
     }
-    local_4i = func_0060070C(arg0, -0x420);
-    if (local_4i != -1) {
-        return local_4i;
+    piece = TryFortUnitAngle(unit, -0x420);
+    if (piece != -1) {
+        return piece;
     }
-    local_4i = func_0060070C(arg0, 0x420);
-    if (local_4i != -1) {
-        return local_4i;
+    piece = TryFortUnitAngle(unit, 0x420);
+    if (piece != -1) {
+        return piece;
     }
-    local_4i = func_0060070C(arg0, -0x720);
-    if (local_4i != -1) {
-        return local_4i;
+    piece = TryFortUnitAngle(unit, -0x720);
+    if (piece != -1) {
+        return piece;
     }
-    local_4i = func_0060070C(arg0, 0x720);
-    if (local_4i != -1) {
-        return local_4i;
+    piece = TryFortUnitAngle(unit, 0x720);
+    if (piece != -1) {
+        return piece;
     }
     return 0;
 }
 
-/* @draft 0x0060070C ff7 func_0060070C */
-int func_0060070C(S_00607093_8 *arg0, s16 arg1)
+/* WHAT IT DOES: Tries whether a unit finds ground in another angle.
+ * HOW: Puts it back, turns its step by the angle and moves it two steps.
+ * Entry: the unit and the angle to add.
+ * Exit: the piece of ground it stands on, or -1. */
+/* @implements 0x0060070C ff7 TryFortUnitAngle */
+int TryFortUnitAngle(FortUnit *unit, s16 angleOffset)
 {
-    func_006005B8(arg0);
-    func_005FC74E(arg0->f34 + arg1 & 0xfff);
-    arg0->f58 = D_00C6697C;
-    arg0->f5A = D_00C66980;
-    func_005FFB46(arg0);
-    func_005FFB46(arg0);
-    return ((int (*)(int))func_0060A7B4)((int)arg0);
+    RestoreFortUnitPlace(unit);
+    SetFortStepFromAngle(unit->facing + angleOffset & 0xfff);
+    unit->stepX = fortStepX;
+    unit->stepY = fortStepY;
+    StepFortUnit(unit);
+    StepFortUnit(unit);
+    return ((int (*)(int))FindFortGroundNearby)((int)unit);
 }
 
-/* @draft 0x0060077B ff7 func_0060077B */
-s16 func_0060077B(S_00607093_8 *arg0)
+/* WHAT IT DOES: Lets a unit go after the one it was sent to.
+ * HOW: Heads for the present place of the target. When the target is gone the unit drops
+ *      everything and stands.
+ * Entry: the unit.
+ * Exit: the slot of the target, -1 when it does not follow one, -2 when the target is gone. */
+/* @implements 0x0060077B ff7 FollowFortTarget */
+s16 FollowFortTarget(FortUnit *unit)
 {
-    s16 local_4i;
+    s16 targetSlot;
 
-    local_4i = arg0->f40;
-    if (local_4i != -1 && (arg0->f02 == 3 || arg0->f02 == 5)) {
-        if (D_00CAE388[local_4i].f00) {
-            D_00C66918 = D_00CAE388[local_4i].f48;
-            D_00C6691A = D_00CAE388[local_4i].f4A;
-            func_006033B1(arg0);
-            return local_4i;
+    targetSlot = unit->targetSlot;
+    if (targetSlot != -1 && (unit->task == 3 || unit->task == 5)) {
+        if (fortUnits[targetSlot].flags) {
+            fortTargetX = fortUnits[targetSlot].x;
+            fortTargetY = fortUnits[targetSlot].y;
+            SendFortUnitToTarget(unit);
+            return targetSlot;
         }
-        arg0->f00 = 1;
-        arg0->f02 = 0;
-        arg0->f04 = 0;
-        arg0->f26 = 0;
-        arg0->f28 = 0;
-        arg0->f2D = 0;
-        arg0->f2E = 0;
-        arg0->f3E = 0;
-        arg0->f41 = 255;
-        arg0->f40 = 255;
+        unit->flags = 1;
+        unit->task = 0;
+        unit->actionFlags = 0;
+        unit->targetX = 0;
+        unit->targetY = 0;
+        unit->hitStep = 0;
+        unit->hitValue = 0;
+        unit->pauseTime = 0;
+        unit->opponent = 255;
+        unit->targetSlot = 255;
         return 0xfffe;
     }
     return -1;
 }
 
-/* @draft 0x00600860 ff7 func_00600860 */
-s16 func_00600860(S_00607093_8 *arg0)
+/* WHAT IT DOES: Finds the unit of the player an enemy goes after.
+ * HOW: The way of searching belongs to the enemy. 1 takes the nearest in sight. 2 prefers the
+ *      one that has lost most health. 3 prefers those of the kind it looks for, and of these
+ *      the one that has lost most. 4 waits until it is the last enemy and then changes to route
+ *      2 or 10 and stops searching; until then it fights those that touch it and takes the
+ *      nearest. Any other finds none.
+ * Entry: the unit.
+ * Exit: the slot, or -1. */
+/* @implements 0x00600860 ff7 FindFortEnemyTarget */
+s16 FindFortEnemyTarget(FortUnit *unitArg)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 preferred;
+    s16 foundSlot;
 
-    switch (arg0->f20) {
+    switch (unitArg->searchMode) {
     case 1:
-        local_4i = func_00600C2B(arg0);
+        foundSlot = LookForFortUnit(unitArg);
         break;
     case 2:
-        local_4i = func_00600C2B(arg0);
-        if (local_4i != -1) {
-            local_8a = func_00600B41((S_00600B41_mC *)&D_00C52030[0].f00, D_00CAE348);
-            if (local_8a != -1) {
-                local_4i = local_8a;
+        foundSlot = LookForFortUnit(unitArg);
+        if (foundSlot != -1) {
+            preferred = FindMostHurtFortUnit((FoundFortUnit *)&foundFortUnits[0].unit, foundFortUnitCount);
+            if (preferred != -1) {
+                foundSlot = preferred;
             }
         }
         break;
     case 3:
-        local_4i = func_00600C2B(arg0);
-        if (local_4i != -1) {
-            local_8a = func_00600A44(arg0, &D_00C52030[0].f00, D_00CAE348);
-            if (local_8a != -1) {
-                local_8a = func_00600B41((S_00600B41_mC *)&D_00CADEC0[0].f00, D_00C66954);
-                if (local_8a != -1) {
-                    local_4i = local_8a;
+        foundSlot = LookForFortUnit(unitArg);
+        if (foundSlot != -1) {
+            preferred = CollectFavouredFortUnits(unitArg, (int *)&foundFortUnits[0].unit, foundFortUnitCount);
+            if (preferred != -1) {
+                preferred = FindMostHurtFortUnit((FoundFortUnit *)&favouredFortUnits[0].unit, favouredFortUnitCount);
+                if (preferred != -1) {
+                    foundSlot = preferred;
                 }
             } else {
-                local_8a = func_00600B41((S_00600B41_mC *)&D_00C52030[0].f00, D_00CAE348);
-                if (local_8a != -1) {
-                    local_4i = local_8a;
+                preferred = FindMostHurtFortUnit((FoundFortUnit *)&foundFortUnits[0].unit, foundFortUnitCount);
+                if (preferred != -1) {
+                    foundSlot = preferred;
                 }
             }
         }
         break;
     case 4:
-        if (D_00CADE54 == 1) {
-            arg0->f20 = 0;
-            arg0->f04 = 1;
-            arg0->f02 = 1;
-            local_8a = arg0->f24 >> 8 & 0xf;
-            arg0->f40 = 255;
-            arg0->f41 = 255;
-            if (local_8a == 6) {
-                local_8a = 514;
+        if (fortEnemyCount == 1) {
+            unitArg->searchMode = 0;
+            unitArg->actionFlags = 1;
+            unitArg->task = 1;
+            preferred = unitArg->routeStep >> 8 & 0xf;
+            unitArg->targetSlot = 255;
+            unitArg->opponent = 255;
+            if (preferred == 6) {
+                preferred = 514;
             } else {
-                local_8a = 0xa02;
+                preferred = 0xa02;
             }
-            arg0->f24 = local_8a;
-            func_00606AB1(arg0);
-            local_4i = 0xffff;
+            unitArg->routeStep = preferred;
+            TakeNextFortRoutePoint(unitArg);
+            foundSlot = 0xffff;
         } else {
-            func_005FFC59(arg0, ((int)arg0 - (int)&D_00CAE388[0].f00) / 120);
-            local_4i = func_00600C2B(arg0);
+            MeetFortOpponent(unitArg, ((int)unitArg - (int)&fortUnits[0].flags) / 120);
+            foundSlot = LookForFortUnit(unitArg);
         }
         break;
     default:
-        local_4i = 0xffff;
+        foundSlot = 0xffff;
     }
-    return local_4i;
+    return foundSlot;
 }
 
-/* @draft 0x00600A44 ff7 func_00600A44 */
-s16 func_00600A44(S_00607093_8 *arg0, int *arg1, s16 arg2)
+/* WHAT IT DOES: Lists those of the found units that have the kind an enemy looks for.
+ * HOW: Kind 17 looks for kind 3, 18 for 4 and 19 for 2.
+ * Entry: the enemy, the found units and their number.
+ * Exit: the number of units in the list, or -1 when there is none. */
+/* @implements 0x00600A44 ff7 CollectFavouredFortUnits */
+s16 CollectFavouredFortUnits(FortUnit *unitArg, int *foundList, s16 foundCount)
 {
-    s16 local_18;
-    s16 local_14g;
-    s16 local_10e;
-    int *local_Cg;
-    s16 local_8g;
-    S_00600A44_m4 *local_4i;
+    s16 myWantedKind;
+    s16 index;
+    s16 unusedBest;
+    int *foundUnit;
+    s16 listed;
+    FortUnit *thisUnit;
 
-    if (!arg2) {
+    if (!foundCount) {
         return -1;
     }
-    D_00C66954 = 0;
-    local_8g = 0xffff;
-    local_10e = 0;
-    local_Cg = arg1;
-    switch (arg0->f06) {
+    favouredFortUnitCount = 0;
+    listed = 0xffff;
+    unusedBest = 0;
+    foundUnit = foundList;
+    switch (unitArg->kind) {
     case 17:
-        local_18 = 3;
+        myWantedKind = 3;
         break;
     case 18:
-        local_18 = 4;
+        myWantedKind = 4;
         break;
     case 19:
-        local_18 = 2;
+        myWantedKind = 2;
         break;
     default:
-        local_18 = 0;
+        myWantedKind = 0;
     }
-    for (local_14g = 0; local_14g < arg2; local_14g++) {
-        local_4i = (S_00600A44_m4 *)*local_Cg;
-        if (local_4i->f06 == local_18) {
-            D_00CADEC0[D_00C66954].f00 = (int)local_4i;
-            D_00CADEC0[D_00C66954].f04 = local_18;
-            D_00C66954++;
-            local_8g = D_00C66954;
+    for (index = 0; index < foundCount; index++) {
+        thisUnit = (FortUnit *)*foundUnit;
+        if (thisUnit->kind == myWantedKind) {
+            favouredFortUnits[favouredFortUnitCount].unit = thisUnit;
+            favouredFortUnits[favouredFortUnitCount].slot = myWantedKind;
+            favouredFortUnitCount++;
+            listed = favouredFortUnitCount;
         }
-        local_Cg += 2;
+        foundUnit += 2;
     }
-    return local_8g;
+    return listed;
 }
 
-/* @draft 0x00600B41 ff7 func_00600B41 */
-s16 func_00600B41(S_00600B41_mC *arg0, s16 arg1)
+/* WHAT IT DOES: Finds the unit in a list that has lost most health.
+ * HOW: Keeps all units that are hurt in a list of its own as well, which nothing reads. Of
+ *      equals the last one counts.
+ * Entry: the list and its length.
+ * Exit: the slot, or -1 when none is hurt. */
+/* @implements 0x00600B41 ff7 FindMostHurtFortUnit */
+s16 FindMostHurtFortUnit(FoundFortUnit *foundList, s16 foundCount)
 {
-    s16 local_18;
-    s16 local_14g;
-    s16 local_10e;
-    S_00600B41_mC *local_Cg;
-    s16 local_8g;
-    S_00600B41_m4 *local_4i;
+    s16 lostHealth;
+    s16 entry;
+    s16 mostLostHeld;
+    FoundFortUnit *foundUnit;
+    s16 bestSlot;
+    FortUnit *thisUnit;
 
-    if (!arg1) {
+    if (!foundCount) {
         return -1;
     }
-    D_00C64528 = 0;
-    local_8g = 0xffff;
-    local_10e = 0;
-    local_Cg = arg0;
-    for (local_14g = 0; local_14g < arg1; local_14g++) {
-        local_4i = local_Cg->f00;
-        local_18 = local_4i->f11 - local_4i->f10;
-        if (local_18) {
-            D_00CADD50[D_00C64528].f00 = (int)local_4i;
-            D_00CADD50[D_00C64528].f04 = local_Cg->f04;
-            D_00C64528++;
-            if (local_10e <= local_18) {
-                local_10e = local_18;
-                local_8g = local_Cg->f04;
+    hurtFortUnitCount = 0;
+    bestSlot = 0xffff;
+    mostLostHeld = 0;
+    foundUnit = foundList;
+    for (entry = 0; entry < foundCount; entry++) {
+        thisUnit = foundUnit->unit;
+        lostHealth = thisUnit->fullHealth - thisUnit->health;
+        if (lostHealth) {
+            hurtFortUnits[hurtFortUnitCount].unit = thisUnit;
+            hurtFortUnits[hurtFortUnitCount].slot = foundUnit->slot;
+            hurtFortUnitCount++;
+            if (mostLostHeld <= lostHealth) {
+                mostLostHeld = lostHealth;
+                bestSlot = foundUnit->slot;
             }
         }
-        local_Cg++;
+        foundUnit++;
     }
-    return local_8g;
+    return bestSlot;
 }
 
-/* @draft 0x00600C2B ff7 func_00600C2B */
-s16 func_00600C2B(S_00607093_8 *arg0)
+/* WHAT IT DOES: Looks for units of the player in the sight of an enemy.
+ * HOW: Looks only now and then: after each search a time of 0 to 7 turns, by the slot, goes by.
+ *      The area lies a bit up the map from the enemy and reaches 16 times its sight. An enemy
+ *      with an opponent does not look.
+ * Entry: the unit.
+ * Exit: the slot of the nearest one, or -1. */
+/* @implements 0x00600C2B ff7 LookForFortUnit */
+s16 LookForFortUnit(FortUnit *unit)
 {
-    s16 local_80f;
-    int local_7Cb[30];
-    S_006014B5_m8 *local_4i;
+    s16 foundSlot;
+    int areaStore[30];
+    FortSearchArea *searchArea;
 
-    if (!arg0->f3E) {
-        arg0->f3E = ((int)arg0 - (int)&D_00CAE388[0].f00) / 120 + 20 & 7;
-        if (arg0->f41 == 255 && (local_4i = (S_006014B5_m8 *)(int)local_7Cb, local_4i->f48 = arg0->f48, local_4i->f4A = arg0->f4A - arg0->f16 * 4, local_4i->f4C = arg0->f4C, local_4i->f23 = arg0->f16 * 16, local_4i->f22 = local_4i->f23, (local_80f = func_00602CFE(local_4i, 0, 20)) != -1)) {
-            return local_80f;
+    if (!unit->pauseTime) {
+        unit->pauseTime = ((int)unit - (int)&fortUnits[0].flags) / 120 + 20 & 7;
+        if (unit->opponent == 255 && (searchArea = (FortSearchArea *)areaStore, searchArea->x = unit->x, searchArea->y = unit->y - unit->sight * 4, searchArea->depth = unit->depth, searchArea->reach = unit->sight * 16, searchArea->width = searchArea->reach, (foundSlot = FindFortUnitsInArea(searchArea, 0, 20)) != -1)) {
+            return foundSlot;
         }
     } else {
-        arg0->f3E--;
+        unit->pauseTime--;
     }
     return -1;
 }
 
-/* @draft 0x00600D0B ff7 func_00600D0B */
-void func_00600D0B(S_00607093_8 *arg0)
+/* WHAT IT DOES: Sends an enemy back to its route.
+ * HOW: Heads for the point it was going to before. When that lies down the map from it, which
+ *      would be a way back, it takes the next one.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x00600D0B ff7 ResumeFortRoute */
+void ResumeFortRoute(FortUnit *unit)
 {
-    if (arg0->f24 & 0xff) {
-        arg0->f24--;
+    if (unit->routeStep & 0xff) {
+        unit->routeStep--;
     }
-    func_00606AB1(arg0);
-    if (arg0->f28 >= arg0->f4A) {
-        func_00606AB1(arg0);
+    TakeNextFortRoutePoint(unit);
+    if (unit->targetY >= unit->y) {
+        TakeNextFortRoutePoint(unit);
     }
 }
 
-/* @draft 0x00600D61 ff7 func_00600D61 */
-void func_00600D61(S_00607093_8 *arg0)
+/* WHAT IT DOES: Runs one turn of a unit that throws stones or fire from its place.
+ * HOW: Waits, plays the animation of throwing, lets the shot go at its end and waits until the
+ *      shot is gone. Then it plays the animation for getting ready and waits again. The two
+ *      waiting times belong to the kind.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x00600D61 ff7 RunFortShooter */
+void RunFortShooter(FortUnit *unit)
 {
-    s16 local_Cb;
-    u16 local_8;
-    s16 local_4i;
+    s16 shotSlot;
+    u16 isNewAction;
+    s16 animation;
 
-    local_8 = 0;
-    switch (arg0->f02) {
+    isNewAction = 0;
+    switch (unit->task) {
     case 0:
-        if (arg0->f3E) {
-            arg0->f3E--;
+        if (unit->pauseTime) {
+            unit->pauseTime--;
         } else {
-            arg0->f02 = 2;
-            arg0->f2A = 2;
-            arg0->f04 = arg0->f04 | 2;
-            local_8++;
+            unit->task = 2;
+            unit->action = 2;
+            unit->actionFlags = unit->actionFlags | 2;
+            isNewAction++;
         }
         break;
     case 2:
-        if (arg0->f2C == 255) {
-            if (!arg0->f2E) {
-                local_Cb = func_00605DB3((S_00605DB3_8 *)arg0, 24);
-                if (local_Cb != -1) {
-                    arg0->f2E = local_Cb;
+        if (unit->poseTime == 255) {
+            if (!unit->hitValue) {
+                shotSlot = CreateFortShot((FortShotUnit *)unit, 24);
+                if (shotSlot != -1) {
+                    unit->hitValue = shotSlot;
                 }
-            } else if (!D_00CAE388[arg0->f2E].f00) {
-                arg0->f02 = 4;
-                arg0->f2A = 5;
-                arg0->f2E = 0;
-                arg0->f3E = arg0->f3C;
-                arg0->f04 = arg0->f04 & 0xfd;
-                local_8++;
+            } else if (!fortUnits[unit->hitValue].flags) {
+                unit->task = 4;
+                unit->action = 5;
+                unit->hitValue = 0;
+                unit->pauseTime = unit->pauseAfter;
+                unit->actionFlags = unit->actionFlags & 0xfd;
+                isNewAction++;
             }
         }
         break;
     case 4:
-        if (arg0->f3E) {
-            arg0->f3E--;
+        if (unit->pauseTime) {
+            unit->pauseTime--;
         } else {
-            arg0->f3E = arg0->f3D;
-            arg0->f02 = 0;
-            arg0->f2A = 0;
-            arg0->f2E = 0;
-            local_8++;
+            unit->pauseTime = unit->pauseBefore;
+            unit->task = 0;
+            unit->action = 0;
+            unit->hitValue = 0;
+            isNewAction++;
         }
     }
-    if (local_8) {
-        local_4i = func_00606DDB(arg0);
+    if (isNewAction) {
+        animation = StartFortAnimation(unit);
     }
 }
 
-/* @draft 0x00600EF8 ff7 func_00600EF8 */
-void func_00600EF8(S_00607093_8 *arg0)
+/* WHAT IT DOES: Runs one turn of a unit that fights man against man.
+ * HOW: Brings its animation in line with its task and then lets it walk.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x00600EF8 ff7 RunFortFighter */
+void RunFortFighter(FortUnit *unit)
 {
-    func_00600F15(arg0);
-    func_00600122(arg0);
+    UpdateFortTask(unit);
+    WalkFortUnit(unit);
 }
 
-/* @draft 0x00600F15 ff7 func_00600F15 */
-void func_00600F15(S_00607093_8 *arg0)
+/* WHAT IT DOES: Brings the animation of a unit of the player in line with its task.
+ * HOW: Task 0 stands still and drops the goal, 1 walks, 3 and 5 walk after a target, 4 heals.
+ *      The animation starts only when it changes.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x00600F15 ff7 UpdateFortTask */
+void UpdateFortTask(FortUnit *unit)
 {
-    s16 local_Cb;
-    s16 local_8;
-    s16 local_4i;
+    s16 followed;
+    s16 isNewAction;
+    s16 animation;
 
-    local_8 = 0;
-    switch (arg0->f02) {
+    isNewAction = 0;
+    switch (unit->task) {
     case 0:
-        if (arg0->f2A) {
-            arg0->f2A = 0;
-            arg0->f04 = 0;
-            local_8++;
-            arg0->f41 = 255;
-            arg0->f5A = 0;
-            arg0->f58 = 0;
-            arg0->f28 = 0;
-            arg0->f26 = 0;
+        if (unit->action) {
+            unit->action = 0;
+            unit->actionFlags = 0;
+            isNewAction++;
+            unit->opponent = 255;
+            unit->stepY = 0;
+            unit->stepX = 0;
+            unit->targetY = 0;
+            unit->targetX = 0;
         }
         break;
     case 1:
-        if (arg0->f2A != 1) {
-            arg0->f2A = 1;
-            arg0->f04 = arg0->f04 | 1;
-            local_8++;
+        if (unit->action != 1) {
+            unit->action = 1;
+            unit->actionFlags = unit->actionFlags | 1;
+            isNewAction++;
         }
         break;
     case 3:
-        if (arg0->f2A != 1) {
-            arg0->f2A = 1;
-            arg0->f04 = arg0->f04 | 1;
-            local_8++;
+        if (unit->action != 1) {
+            unit->action = 1;
+            unit->actionFlags = unit->actionFlags | 1;
+            isNewAction++;
         }
-        local_Cb = func_0060077B(arg0);
+        followed = FollowFortTarget(unit);
         break;
     case 4:
-        if (arg0->f2A != 6) {
-            arg0->f2A = 6;
-            arg0->f04 = arg0->f04 | 4;
-            local_8++;
+        if (unit->action != 6) {
+            unit->action = 6;
+            unit->actionFlags = unit->actionFlags | 4;
+            isNewAction++;
         }
         break;
     case 5:
-        if (arg0->f2A != 1) {
-            arg0->f2A = 1;
-            arg0->f04 = arg0->f04 | 1;
-            local_8++;
+        if (unit->action != 1) {
+            unit->action = 1;
+            unit->actionFlags = unit->actionFlags | 1;
+            isNewAction++;
         }
-        local_Cb = func_0060077B(arg0);
+        followed = FollowFortTarget(unit);
     }
-    if (local_8) {
-        local_4i = func_00606DDB(arg0);
+    if (isNewAction) {
+        animation = StartFortAnimation(unit);
     }
 }
 
-/* @draft 0x006010B5 ff7 func_006010B5 */
-s16 func_006010B5(S_00607093_8 *arg0)
+/* WHAT IT DOES: Lets a unit shoot when an enemy is in range.
+ * HOW: After a shot it stands still for a while and then turns to its goal again. A unit with a
+ *      target shoots only at that; else it walks on towards the target. Without a target it
+ *      shoots at any it can reach; a unit of the player does so only while it stands.
+ * Entry: the unit.
+ * Exit: 1 when it shoots or stands still for it, else 0. */
+/* @implements 0x006010B5 ff7 TryFortArrow */
+s16 TryFortArrow(FortUnit *unit)
 {
-    s16 local_4i;
+    s16 isShooting;
 
-    local_4i = 0;
-    if (arg0->f04 & 0x80) {
-        if (arg0->f3E) {
-            arg0->f3E--;
+    isShooting = 0;
+    if (unit->actionFlags & 0x80) {
+        if (unit->pauseTime) {
+            unit->pauseTime--;
         } else {
-            arg0->f04 = arg0->f04 & 0x7f;
-            func_006003FC(arg0);
+            unit->actionFlags = unit->actionFlags & 0x7f;
+            TurnFortUnitToGoal(unit);
         }
-        local_4i++;
-    } else if (arg0->f40 != 255) {
-        if (arg0->f3E) {
-            arg0->f3E--;
+        isShooting++;
+    } else if (unit->targetSlot != 255) {
+        if (unit->pauseTime) {
+            unit->pauseTime--;
         } else {
-            if (!func_00601245(arg0)) {
-                arg0->f26 = D_00CAE388[arg0->f40].f48;
-                arg0->f28 = D_00CAE388[arg0->f40].f4A;
-                func_006003FC(arg0);
+            if (!ShootFortTarget(unit)) {
+                unit->targetX = fortUnits[unit->targetSlot].x;
+                unit->targetY = fortUnits[unit->targetSlot].y;
+                TurnFortUnitToGoal(unit);
             } else {
-                local_4i++;
+                isShooting++;
             }
         }
-    } else if (arg0->f3E) {
-        arg0->f3E--;
-    } else if (((int)arg0 - (int)&D_00CAE388[0].f00) / 120 < 20) {
-        if (!arg0->f02 && func_006014B5(arg0) == 1) {
-            local_4i++;
+    } else if (unit->pauseTime) {
+        unit->pauseTime--;
+    } else if (((int)unit - (int)&fortUnits[0].flags) / 120 < 20) {
+        if (!unit->task && ShootAnyFortUnit(unit) == 1) {
+            isShooting++;
         }
     } else {
-        if (func_006014B5(arg0) == 1) {
-            local_4i++;
+        if (ShootAnyFortUnit(unit) == 1) {
+            isShooting++;
         }
     }
-    return local_4i;
+    return isShooting;
 }
 
-/* @draft 0x00601245 ff7 func_00601245 */
-s16 func_00601245(S_00607093_8 *arg0)
+/* WHAT IT DOES: Shoots at the target of a unit when it is in range.
+ * HOW: Looks for all units of the other side in range and shoots only when the target is among
+ *      them. Sets the time until the next try.
+ * Entry: the unit.
+ * Exit: 1 when it shoots, else 0. */
+/* @implements 0x00601245 ff7 ShootFortTarget */
+s16 ShootFortTarget(FortUnit *unitArg)
 {
-    int local_88g[30];
-    s16 local_10d;
-    s16 local_Cf;
-    S_006014B5_m8 *local_8f;
-    S_00607093_8 *local_4i;
+    int areaStore[30];
+    s16 nearestSlot;
+    s16 myIndex;
+    FortSearchArea *searchArea;
+    FortUnit *thisCandidate;
 
-    local_8f = (S_006014B5_m8 *)(int)local_88g;
-    local_8f->f48 = arg0->f48;
-    local_8f->f4A = arg0->f4A;
-    local_8f->f4C = arg0->f4C;
-    local_8f->f23 = arg0->f14;
-    local_8f->f22 = local_8f->f23;
-    if (((int)arg0 - (int)&D_00CAE388[0].f00) / 120 < 20) {
-        local_10d = func_00602CFE(local_8f, 20, 40);
+    searchArea = (FortSearchArea *)areaStore;
+    searchArea->x = unitArg->x;
+    searchArea->y = unitArg->y;
+    searchArea->depth = unitArg->depth;
+    searchArea->reach = unitArg->range;
+    searchArea->width = searchArea->reach;
+    if (((int)unitArg - (int)&fortUnits[0].flags) / 120 < 20) {
+        nearestSlot = FindFortUnitsInArea(searchArea, 20, 40);
     } else {
-        local_10d = func_00602CFE(local_8f, 0, 20);
+        nearestSlot = FindFortUnitsInArea(searchArea, 0, 20);
     }
-    if (D_00CAE348) {
-        for (local_Cf = 0; local_Cf < D_00CAE348; local_Cf++) {
-            local_4i = (S_00607093_8 *)D_00C52030[local_Cf].f00;
-            if ((int)local_4i == arg0->f40 * 120 + (int)&D_00CAE388[0].f00 && func_0060139F((S_00605DB3_8 *)arg0, arg0->f40) == 1) {
-                arg0->f04 = arg0->f04 | 0x80;
-                arg0->f3E = arg0->f3C;
-                arg0->f2A = 2;
-                func_00606DDB(arg0);
+    if (foundFortUnitCount) {
+        for (myIndex = 0; myIndex < foundFortUnitCount; myIndex++) {
+            thisCandidate = foundFortUnits[myIndex].unit;
+            if ((int)thisCandidate == unitArg->targetSlot * 120 + (int)&fortUnits[0].flags && ShootFortArrow((FortShotUnit *)unitArg, unitArg->targetSlot) == 1) {
+                unitArg->actionFlags = unitArg->actionFlags | 0x80;
+                unitArg->pauseTime = unitArg->pauseAfter;
+                unitArg->action = 2;
+                StartFortAnimation(unitArg);
                 return 1;
             }
         }
     }
-    arg0->f3E = arg0->f3D;
+    unitArg->pauseTime = unitArg->pauseBefore;
     return 0;
 }
 
-/* @draft 0x0060139F ff7 func_0060139F */
-s16 func_0060139F(S_00605DB3_8 *arg0, int arg1)
+/* WHAT IT DOES: Makes a shot that flies from one unit to another.
+ * HOW: Turns the unit to the other, gives the shot the same step and angle, and stops the unit.
+ * Entry: the unit that shoots and the slot of the other.
+ * Exit: 1, or 0 when there is no free place for a shot. */
+/* @implements 0x0060139F ff7 ShootFortArrow */
+s16 ShootFortArrow(FortShotUnit *shooter, int victimSlot)
 {
-    s16 local_8a;
-    S_0060139F_m4 *local_4i;
+    s16 shotSlot;
+    FortUnit *victim;
 
-    local_8a = func_00605DB3(arg0, 24);
-    if (local_8a != -1) {
-        arg0->f2E = local_8a;
-        local_4i = (S_0060139F_m4 *)(arg1 * 120 + (int)&D_00CAE388[0].f00);
-        func_005FC49B(arg0->f48, arg0->f4A, local_4i->f48, local_4i->f4A);
-        arg0->f58 = D_00C6697C;
-        arg0->f5A = D_00C66980;
-        arg0->f34 = func_005FC5F4((S_005FC5F4_8 *)((int)arg0 + 88));
-        D_00CAE388[local_8a].f58 = D_00C6697C;
-        D_00CAE388[local_8a].f5A = D_00C66980;
-        D_00CAE388[local_8a].f60 = 0x400;
-        D_00CAE388[local_8a].f62 = arg0->f34;
-        arg0->f5A = 0;
-        arg0->f58 = 0;
-        arg0->f28 = 0;
-        arg0->f26 = 0;
+    shotSlot = CreateFortShot(shooter, 24);
+    if (shotSlot != -1) {
+        shooter->shotSlot = shotSlot;
+        victim = &fortUnits[victimSlot];
+        SetFortStep(shooter->x, shooter->y, victim->x, victim->y);
+        shooter->stepX = fortStepX;
+        shooter->stepY = fortStepY;
+        shooter->facing = GetFortStepAngle((FortStep *)((int)shooter + 88));
+        fortUnits[shotSlot].stepX = fortStepX;
+        fortUnits[shotSlot].stepY = fortStepY;
+        fortUnits[shotSlot].pitch = 0x400;
+        fortUnits[shotSlot].yaw = shooter->facing;
+        shooter->stepY = 0;
+        shooter->stepX = 0;
+        shooter->targetY = 0;
+        shooter->targetX = 0;
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x006014B5 ff7 func_006014B5 */
-s16 func_006014B5(S_00607093_8 *arg0)
+/* WHAT IT DOES: Shoots at a unit of the other side in range.
+ * HOW: Takes the first one of those in range. Sets the time until the next try.
+ * Entry: the unit.
+ * Exit: 1 when it shoots, else 0. */
+/* @implements 0x006014B5 ff7 ShootAnyFortUnit */
+s16 ShootAnyFortUnit(FortUnit *unitArg)
 {
-    int local_88g[30];
-    s16 local_10d;
-    s16 local_Cf;
-    S_006014B5_m8 *local_8f;
-    S_00607093_8 *local_4i;
+    int areaStore[30];
+    s16 nearestSlot;
+    s16 myIndex;
+    FortSearchArea *searchArea;
+    FortUnit *thisCandidate;
 
-    local_8f = (S_006014B5_m8 *)(int)local_88g;
-    local_8f->f48 = arg0->f48;
-    local_8f->f4A = arg0->f4A;
-    local_8f->f4C = arg0->f4C;
-    local_8f->f23 = arg0->f14;
-    local_8f->f22 = local_8f->f23;
-    if (((int)arg0 - (int)&D_00CAE388[0].f00) / 120 < 20) {
-        local_10d = func_00602CFE(local_8f, 20, 40);
+    searchArea = (FortSearchArea *)areaStore;
+    searchArea->x = unitArg->x;
+    searchArea->y = unitArg->y;
+    searchArea->depth = unitArg->depth;
+    searchArea->reach = unitArg->range;
+    searchArea->width = searchArea->reach;
+    if (((int)unitArg - (int)&fortUnits[0].flags) / 120 < 20) {
+        nearestSlot = FindFortUnitsInArea(searchArea, 20, 40);
     } else {
-        local_10d = func_00602CFE(local_8f, 0, 20);
+        nearestSlot = FindFortUnitsInArea(searchArea, 0, 20);
     }
-    if (D_00CAE348) {
-        for (local_Cf = 0; local_Cf < D_00CAE348; local_Cf++) {
-            local_4i = (S_00607093_8 *)D_00C52030[local_Cf].f00;
-            if (func_0060139F((S_00605DB3_8 *)arg0, ((int)local_4i - (int)&D_00CAE388[0].f00) / 120) == 1) {
-                arg0->f04 = arg0->f04 | 0x80;
-                arg0->f3E = arg0->f3C;
-                arg0->f2A = 2;
-                func_00606DDB(arg0);
+    if (foundFortUnitCount) {
+        for (myIndex = 0; myIndex < foundFortUnitCount; myIndex++) {
+            thisCandidate = foundFortUnits[myIndex].unit;
+            if (ShootFortArrow((FortShotUnit *)unitArg, ((int)thisCandidate - (int)&fortUnits[0].flags) / 120) == 1) {
+                unitArg->actionFlags = unitArg->actionFlags | 0x80;
+                unitArg->pauseTime = unitArg->pauseAfter;
+                unitArg->action = 2;
+                StartFortAnimation(unitArg);
                 return 1;
             }
         }
     }
-    arg0->f3E = arg0->f3D;
+    unitArg->pauseTime = unitArg->pauseBefore;
     return 0;
 }
 
-/* @draft 0x00601601 ff7 func_00601601 */
-void func_00601601(S_00607093_8 *arg0)
+/* WHAT IT DOES: Runs one turn of a unit that shoots and walks.
+ * HOW: Walks only when it does not shoot.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x00601601 ff7 RunFortArcher */
+void RunFortArcher(FortUnit *unit)
 {
-    if (!func_006010B5(arg0)) {
-        func_00600F15(arg0);
-        func_00600122(arg0);
+    if (!TryFortArrow(unit)) {
+        UpdateFortTask(unit);
+        WalkFortUnit(unit);
     }
 }
 
-/* @draft 0x00601631 ff7 func_00601631 */
-void func_00601631(S_00607093_8 *arg0)
+/* WHAT IT DOES: Runs one turn of the unit that heals others.
+ * HOW: Heals first, then does what its task asks for and walks.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x00601631 ff7 RunFortHealer */
+void RunFortHealer(FortUnit *unit)
 {
-    func_0060165A(arg0);
-    func_00600F15(arg0);
-    func_00600122(arg0);
+    HealFortTarget(unit);
+    UpdateFortTask(unit);
+    WalkFortUnit(unit);
 }
 
-/* @draft 0x0060165A ff7 func_0060165A */
-void func_0060165A(S_00607093_8 *arg0)
+/* WHAT IT DOES: Lets the healer heal the unit it was sent to once it touches it.
+ * HOW: Marks the target as being healed and waits longer than usual until the next turn. Stops
+ *      when the target is gone or has all its health. Only the slots 0 to 18 are looked at, so
+ *      a unit in the last slot is not healed.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x0060165A ff7 HealFortTarget */
+void HealFortTarget(FortUnit *unitArg)
 {
-    s16 local_Cb;
-    s16 local_8;
-    S_00607093_8 *local_4i;
+    s16 isHealing;
+    s16 index;
+    FortUnit *patient;
 
-    if (arg0->f04 & 4) {
-        if (!D_00CAE388[arg0->f40].f00) {
-            arg0->f04 = 0;
-            arg0->f5A = 0;
-            arg0->f58 = 0;
-            arg0->f28 = 0;
-            arg0->f26 = 0;
-            D_00CAE348 = 0;
+    if (unitArg->actionFlags & 4) {
+        if (!fortUnits[unitArg->targetSlot].flags) {
+            unitArg->actionFlags = 0;
+            unitArg->stepY = 0;
+            unitArg->stepX = 0;
+            unitArg->targetY = 0;
+            unitArg->targetX = 0;
+            foundFortUnitCount = 0;
         }
-        func_00602B01(arg0, 0, 19);
-        local_Cb = 0;
-        if (D_00CAE348) {
-            for (local_8 = 0; local_8 < D_00CAE348; local_8++) {
-                local_4i = (S_00607093_8 *)D_00C52030[local_8].f00;
-                if ((int)local_4i == arg0->f40 * 120 + (int)&D_00CAE388[0].f00) {
-                    arg0->f04 = arg0->f04 & 0xfe;
-                    arg0->f02 = 4;
-                    arg0->f5A = 0;
-                    arg0->f58 = 0;
-                    arg0->f28 = 0;
-                    arg0->f26 = 0;
-                    if (local_4i->f10 < local_4i->f11) {
-                        local_4i->f00 = local_4i->f00 | 0x40;
-                        arg0->f18 = arg0->f1A * arg0->f3C;
-                        local_Cb++;
+        FindFortUnitsNear(unitArg, 0, 19);
+        isHealing = 0;
+        if (foundFortUnitCount) {
+            for (index = 0; index < foundFortUnitCount; index++) {
+                patient = foundFortUnits[index].unit;
+                if ((int)patient == unitArg->targetSlot * 120 + (int)&fortUnits[0].flags) {
+                    unitArg->actionFlags = unitArg->actionFlags & 0xfe;
+                    unitArg->task = 4;
+                    unitArg->stepY = 0;
+                    unitArg->stepX = 0;
+                    unitArg->targetY = 0;
+                    unitArg->targetX = 0;
+                    if (patient->health < patient->fullHealth) {
+                        patient->flags = patient->flags | 0x40;
+                        unitArg->waitTime = unitArg->moveDelay * unitArg->pauseAfter;
+                        isHealing++;
                     } else {
-                        arg0->f04 = 0;
+                        unitArg->actionFlags = 0;
                     }
                 }
             }
         }
-        if (!local_Cb && !(arg0->f04 & 1)) {
-            arg0->f04 = 0;
-            arg0->f02 = 0;
-            func_00606DDB(arg0);
+        if (!isHealing && !(unitArg->actionFlags & 1)) {
+            unitArg->actionFlags = 0;
+            unitArg->task = 0;
+            StartFortAnimation(unitArg);
         }
     }
 }
 
-/* @draft 0x00601800 ff7 func_00601800 */
-void func_00601800(S_00607093_8 *arg0)
+/* WHAT IT DOES: Runs one turn of the unit that lays mines.
+ * HOW: With the task 10 it plays its animation and lays a mine at the end, which has the kind
+ *      11. Its bit 0x80 then says that the mine lies there, and it cannot lay another. Else it
+ *      walks and fights.
+ * Entry: the unit.
+ * Exit: nothing. */
+/* @implements 0x00601800 ff7 RunFortWorker */
+void RunFortWorker(FortUnit *unit)
 {
-    s16 local_4i;
+    s16 mineSlot;
 
-    if (arg0->f02 == 10) {
-        if (arg0->f2A != 6) {
-            arg0->f2A = 6;
-            func_00606DDB(arg0);
-        } else if (arg0->f2C == 255) {
-            arg0->f2A = 0;
-            func_00606DDB(arg0);
-            arg0->f02 = 0;
-            local_4i = func_00605DB3((S_00605DB3_8 *)arg0, 11);
-            if (local_4i != -1) {
-                arg0->f24 = 128;
-                D_00CAE388[local_4i].f60 = 384;
-                D_00CAE388[local_4i].f41 = ((int)arg0 - (int)&D_00CAE388[0].f00) / 120;
+    if (unit->task == 10) {
+        if (unit->action != 6) {
+            unit->action = 6;
+            StartFortAnimation(unit);
+        } else if (unit->poseTime == 255) {
+            unit->action = 0;
+            StartFortAnimation(unit);
+            unit->task = 0;
+            mineSlot = CreateFortShot((FortShotUnit *)unit, 11);
+            if (mineSlot != -1) {
+                unit->routeStep = 128;
+                fortUnits[mineSlot].pitch = 384;
+                fortUnits[mineSlot].opponent = ((int)unit - (int)&fortUnits[0].flags) / 120;
             }
         }
     } else {
-        func_00600F15(arg0);
-        func_00600122(arg0);
+        UpdateFortTask(unit);
+        WalkFortUnit(unit);
     }
 }
 
-/* WHAT IT DOES: Gives a unit's value f12 as it counts against another unit.
- * HOW: Looks up a percentage in the loaded data, in the table whose offset is at 24, by the kinds of both
- *      units, 20 to a row, and takes that part of the first unit's value.
- * Entry: the unit whose value is taken, and the other unit.
- * Exit: the value, cut to a byte. */
-/* @implements 0x006018D0 ff7 func_006018D0 */
-s16 func_006018D0(S_00607093_8 *arg0, S_00607093_8 *arg1)
+/* WHAT IT DOES: Gives the damage a unit does to another by the table of kinds.
+ * HOW: Looks up a percentage in the loaded data, in the table whose offset is at 24, by the
+ *      kinds of both units, 20 to a row, and takes that part of the first unit's attack.
+ * Entry: the unit whose attack is taken, and the other unit.
+ * Exit: the damage, cut to a byte. */
+/* @implements 0x006018D0 ff7 GetFortDamage */
+s16 GetFortDamage(FortUnit *attacker, FortUnit *victim)
 {
-    u16 *local_Cb;
-    u8 *local_8;
-    u8 local_4i;
+    u16 *offsetPlace;
+    u8 *tableEntry;
+    u8 percent;
 
-    local_Cb = (u16 *)((int)D_00C51DA0 + 24);
-    local_8 = (u8 *)((int)D_00C51DA0 + (*local_Cb & 0xffff));
-    local_8 += arg0->f43 * 20 + arg1->f43;
-    local_4i = *local_8;
-    if (local_4i) {
-        local_4i = arg0->f12 * local_4i / 100;
+    offsetPlace = (u16 *)((int)fortData + 24);
+    tableEntry = (u8 *)((int)fortData + (*offsetPlace & 0xffff));
+    tableEntry += attacker->attackKind * 20 + victim->attackKind;
+    percent = *tableEntry;
+    if (percent) {
+        percent = attacker->attack * percent / 100;
     } else {
-        local_4i = 0;
+        percent = 0;
     }
-    return local_4i;
+    return percent;
 }
 
-/* @draft 0x00601957 ff7 func_00601957 */
-void func_00601957(S_0040AA70_m8 *arg0, int arg1)
+/* WHAT IT DOES: Draws the units, their shots and the markers of the chosen unit.
+ * HOW: Sets the camera to 0 first; the map scrolls by the place of the models. Units outside
+ *      the part of the map that is shown are left out. Each model is tilted by the slope of the
+ *      ground, turned by its own angle and scaled. The unit that fades is blended and red. The
+ *      markers in the slots 67 and 68 are blended too, the arrow in 69 is not. While the list
+ *      of units is open, its shade is drawn at the end.
+ * Entry: the graphics record and the number of the drawing buffer.
+ * Exit: nothing. */
+/* @implements 0x00601957 ff7 DrawFortUnits */
+void DrawFortUnits(GraphicsState *graphics, int drawBuffer)
 {
-    int unused_B4n;
-    int local_B0c[3];
-    int local_A4p[8];
-    s16 local_84g;
-    S_00663133_8 *local_80e;
-    int local_7C[13];
-    s16 local_48c[2];
-    s16 local_44d;
-    int unused_40m;
-    S_00663133_8 *local_3Cf;
-    int local_38[8];
-    s16 local_18a[2];
-    s16 local_14n;
-    S_00663133_8 *local_10o;
-    s16 local_Ck[2];
-    s16 local_8i;
-    S_00601957_m4 *local_4i;
+    int ownUnused;
+    int thisTransformFlag[3];
+    int thisTiltStore[8];
+    s16 index;
+    PsxTurnMatrix *facingMatrix;
+    int cameraStore[13];
+    s16 tiltAngles[2];
+    s16 oneAngleZ;
+    int unused;
+    PsxTurnMatrix *cameraMatrixKept;
+    int facingStore[8];
+    s16 thisFacingAngles[2];
+    s16 turnZ;
+    PsxTurnMatrix *tiltMatrixRef;
+    s16 origin[2];
+    s16 theOriginZ;
+    FortUnit *unit;
 
-    local_3Cf = (S_00663133_8 *)(int)local_7C;
-    func_00661F59();
-    D_00C521A8 = 0;
-    D_00C521AA = 0;
-    D_00C521AC = 0;
-    D_00C52A80 = 0;
-    D_00C52A82 = 0;
-    D_00C52A84 = 0;
-    D_00C662E8 = 0;
-    D_00C662EC = 0;
-    D_00C662F0 = 0;
-    local_18a[0] = 0;
-    local_18a[1] = 0;
-    local_14n = 0;
-    local_Ck[0] = 0;
-    local_Ck[1] = 0;
-    local_8i = 0;
-    local_10o = (S_00663133_8 *)(int)local_A4p;
-    local_80e = (S_00663133_8 *)(int)local_38;
-    func_0066239E((P_00B3F1F0 *)&D_00C521A8, local_3Cf);
-    func_00663226((S_00660E0B_8 *)local_3Cf, (S_00663226_C *)&D_00C662E8);
-    func_00663133(local_3Cf);
-    func_006631C7((S_00660E0B_8 *)local_3Cf);
-    local_4i = (S_00601957_m4 *)&D_00CAE388[0].f00;
-    for (local_84g = 0; local_84g < 40; local_84g++, *(int *)&local_4i += 120) {
-        if (!local_4i->f00) {
+    cameraMatrixKept = (PsxTurnMatrix *)cameraStore;
+    PsxPushMatrix();
+    fortCameraPitch = 0;
+    fortCameraYaw = 0;
+    fortCameraRoll = 0;
+    fortUnusedX = 0;
+    fortUnusedY = 0;
+    fortUnusedZ = 0;
+    fortCameraX = 0;
+    fortCameraY = 0;
+    fortCameraZ = 0;
+    thisFacingAngles[0] = 0;
+    thisFacingAngles[1] = 0;
+    turnZ = 0;
+    origin[0] = 0;
+    origin[1] = 0;
+    theOriginZ = 0;
+    tiltMatrixRef = (PsxTurnMatrix *)thisTiltStore;
+    facingMatrix = (PsxTurnMatrix *)facingStore;
+    PsxRotMatrix((EffectScratchVector *)&fortCameraPitch, cameraMatrixKept);
+    PsxTransMatrix((PsxMatrixNode *)cameraMatrixKept, (EffectScratchWork *)&fortCameraX);
+    PsxSetRotMatrix(cameraMatrixKept);
+    PsxSetTransMatrix((PsxMatrixNode *)cameraMatrixKept);
+    unit = (FortUnit *)&fortUnits[0].flags;
+    for (index = 0; index < 40; index++, *(int *)&unit += 120) {
+        if (!unit->flags) {
             continue;
         }
-        if (local_4i->f4A > D_00C52A88 + 240 || local_4i->f4A < D_00C52A88) {
+        if (unit->y > drawnFortViewY + 240 || unit->y < drawnFortViewY) {
             continue;
         }
-        if (local_4i->f48 > D_00C52A7C + 320 || local_4i->f48 < D_00C521B0) {
+        if (unit->x > drawnFortViewX + 320 || unit->x < fortViewX) {
             continue;
         }
-        func_00661F59();
-        local_18a[1] = -local_4i->f36;
-        if (local_84g < 20) {
-            local_48c[0] = -local_4i->f60;
+        PsxPushMatrix();
+        thisFacingAngles[1] = -*(u16 *)&unit->drawnFacing;
+        if (index < 20) {
+            tiltAngles[0] = -unit->pitch;
         } else {
-            local_48c[0] = local_4i->f60;
+            tiltAngles[0] = unit->pitch;
         }
-        local_48c[1] = -local_4i->f62;
-        local_44d = local_4i->f64;
-        func_0066239E((P_00B3F1F0 *)(int)local_48c, local_10o);
-        local_48c[0] = local_4i->f50 + 256 - D_00C52A7C - 160;
-        local_48c[1] = local_4i->f52 + 512 - D_00C52A88 - 104;
-        local_44d = local_4i->f54;
-        func_0066298C((P_009E5084 *)(int)local_48c, (P_00A21A58 *)((int)local_10o + 18), (int *)(int)local_B0c);
-        func_00663133(local_10o);
-        func_006631C7((S_00660E0B_8 *)local_10o);
-        func_0066239E((P_00B3F1F0 *)(int)local_18a, local_80e);
-        func_00661CF3((S_005D2B8F_C *)local_80e);
-        func_00662E50((S_005D2B8F_C *)local_80e, (P_00A97BB4 *)((int)local_4i + 104));
-        func_0066298C((P_009E5084 *)(int)local_Ck, (P_00A21A58 *)((int)local_80e + 18), (int *)(int)local_B0c);
-        func_00663133(local_80e);
-        func_006631C7((S_00660E0B_8 *)local_80e);
-        if (local_4i->f05 && D_00CADE74 == local_84g) {
-            func_005FA489(arg0, local_4i, (S_005D2B8F_C *)local_80e, 1, 2);
+        tiltAngles[1] = -unit->yaw;
+        oneAngleZ = unit->roll;
+        PsxRotMatrix((EffectScratchVector *)tiltAngles, tiltMatrixRef);
+        tiltAngles[0] = unit->viewX + 256 - drawnFortViewX - 160;
+        tiltAngles[1] = unit->viewY + 512 - drawnFortViewY - 104;
+        oneAngleZ = unit->viewZ;
+        PsxRotTrans((EffectScratchVector *)tiltAngles, (EffectScratchWork *)((int)tiltMatrixRef + 18), thisTransformFlag);
+        PsxSetRotMatrix(tiltMatrixRef);
+        PsxSetTransMatrix((PsxMatrixNode *)tiltMatrixRef);
+        PsxRotMatrix((EffectScratchVector *)thisFacingAngles, facingMatrix);
+        PsxMulRotMatrix((PsxMatrix *)facingMatrix);
+        PsxScaleMatrix((PsxMatrix *)facingMatrix, (ScaleWork *)((int)unit + 104));
+        PsxRotTrans((EffectScratchVector *)origin, (EffectScratchWork *)((int)facingMatrix + 18), thisTransformFlag);
+        PsxSetRotMatrix(facingMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)facingMatrix);
+        if (unit->fadeTime && fadingUnitSlot == index) {
+            DrawFortUnit(graphics, unit, (PsxMatrix *)facingMatrix, 1, 2);
         } else {
-            func_005FA489(arg0, local_4i, (S_005D2B8F_C *)local_80e, 0, 0);
+            DrawFortUnit(graphics, unit, (PsxMatrix *)facingMatrix, 0, 0);
         }
-        func_00661F07();
+        PsxPopMatrix();
     }
-    for (local_84g = 40; local_84g < 52; local_84g++) {
-        local_4i = (S_00601957_m4 *)(local_84g * 120 + (int)&D_00CAE388[0].f00);
-        if (!local_4i->f00) {
+    for (index = 40; index < 52; index++) {
+        unit = &fortUnits[index];
+        if (!unit->flags) {
             continue;
         }
-        func_00661F59();
-        local_18a[1] = -local_4i->f36;
-        local_48c[0] = -local_4i->f60;
-        if (local_4i->f06 == 24) {
-            if (local_4i->f62 > 0x400 && local_4i->f62 < 0xc00) {
-                local_48c[1] = local_4i->f62;
+        PsxPushMatrix();
+        thisFacingAngles[1] = -*(u16 *)&unit->drawnFacing;
+        tiltAngles[0] = -unit->pitch;
+        if (unit->kind == 24) {
+            if (unit->yaw > 0x400 && unit->yaw < 0xc00) {
+                tiltAngles[1] = unit->yaw;
             } else {
-                local_48c[1] = -local_4i->f62;
+                tiltAngles[1] = -unit->yaw;
             }
         } else {
-            local_48c[1] = local_4i->f62;
+            tiltAngles[1] = unit->yaw;
         }
-        local_44d = local_4i->f64;
-        func_0066239E((P_00B3F1F0 *)(int)local_48c, local_10o);
-        local_48c[0] = local_4i->f50 + 256 - D_00C52A7C - 160;
-        local_48c[1] = local_4i->f52 + 512 - D_00C52A88 - 104;
-        local_44d = local_4i->f54;
-        func_0066298C((P_009E5084 *)(int)local_48c, (P_00A21A58 *)((int)local_10o + 18), (int *)(int)local_B0c);
-        func_00663133(local_10o);
-        func_006631C7((S_00660E0B_8 *)local_10o);
-        func_0066239E((P_00B3F1F0 *)(int)local_18a, local_80e);
-        func_00661CF3((S_005D2B8F_C *)local_80e);
-        func_00662E50((S_005D2B8F_C *)local_80e, (P_00A97BB4 *)((int)local_4i + 104));
-        func_0066298C((P_009E5084 *)(int)local_Ck, (P_00A21A58 *)((int)local_80e + 18), (int *)(int)local_B0c);
-        func_00663133(local_80e);
-        func_006631C7((S_00660E0B_8 *)local_80e);
-        func_005FA489(arg0, local_4i, (S_005D2B8F_C *)local_80e, 0, 0);
-        func_00661F07();
+        oneAngleZ = unit->roll;
+        PsxRotMatrix((EffectScratchVector *)tiltAngles, tiltMatrixRef);
+        tiltAngles[0] = unit->viewX + 256 - drawnFortViewX - 160;
+        tiltAngles[1] = unit->viewY + 512 - drawnFortViewY - 104;
+        oneAngleZ = unit->viewZ;
+        PsxRotTrans((EffectScratchVector *)tiltAngles, (EffectScratchWork *)((int)tiltMatrixRef + 18), thisTransformFlag);
+        PsxSetRotMatrix(tiltMatrixRef);
+        PsxSetTransMatrix((PsxMatrixNode *)tiltMatrixRef);
+        PsxRotMatrix((EffectScratchVector *)thisFacingAngles, facingMatrix);
+        PsxMulRotMatrix((PsxMatrix *)facingMatrix);
+        PsxScaleMatrix((PsxMatrix *)facingMatrix, (ScaleWork *)((int)unit + 104));
+        PsxRotTrans((EffectScratchVector *)origin, (EffectScratchWork *)((int)facingMatrix + 18), thisTransformFlag);
+        PsxSetRotMatrix(facingMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)facingMatrix);
+        DrawFortUnit(graphics, unit, (PsxMatrix *)facingMatrix, 0, 0);
+        PsxPopMatrix();
     }
-    for (local_84g = 67; local_84g < 70; local_84g++) {
-        local_4i = (S_00601957_m4 *)(local_84g * 120 + (int)&D_00CAE388[0].f00);
-        if (!local_4i->f00) {
+    for (index = 67; index < 70; index++) {
+        unit = &fortUnits[index];
+        if (!unit->flags) {
             continue;
         }
-        func_00661F59();
-        local_18a[1] = local_4i->f36;
-        local_48c[0] = -local_4i->f60;
-        local_48c[1] = local_4i->f62;
-        local_44d = -local_4i->f64;
-        if (local_84g == 68) {
-            local_48c[1] = -local_4i->f64;
-            local_44d = -local_4i->f62;
+        PsxPushMatrix();
+        thisFacingAngles[1] = *(u16 *)&unit->drawnFacing;
+        tiltAngles[0] = -unit->pitch;
+        tiltAngles[1] = unit->yaw;
+        oneAngleZ = -unit->roll;
+        if (index == 68) {
+            tiltAngles[1] = -unit->roll;
+            oneAngleZ = -unit->yaw;
         }
-        func_0066239E((P_00B3F1F0 *)(int)local_48c, local_10o);
-        local_48c[0] = local_4i->f50 + 256 - D_00C52A7C - 160;
-        local_48c[1] = local_4i->f52 + 512 - D_00C52A88 - 104;
-        local_44d = local_4i->f54;
-        func_0066298C((P_009E5084 *)(int)local_48c, (P_00A21A58 *)((int)local_10o + 18), (int *)(int)local_B0c);
-        func_00663133(local_10o);
-        func_006631C7((S_00660E0B_8 *)local_10o);
-        func_0066239E((P_00B3F1F0 *)(int)local_18a, local_80e);
-        func_00661CF3((S_005D2B8F_C *)local_80e);
-        func_00662E50((S_005D2B8F_C *)local_80e, (P_00A97BB4 *)((int)local_4i + 104));
-        func_0066298C((P_009E5084 *)(int)local_Ck, (P_00A21A58 *)((int)local_80e + 18), (int *)(int)local_B0c);
-        func_00663133(local_80e);
-        func_006631C7((S_00660E0B_8 *)local_80e);
-        if (local_84g == 69) {
-            func_005FA489(arg0, local_4i, (S_005D2B8F_C *)local_80e, 0, 0);
+        PsxRotMatrix((EffectScratchVector *)tiltAngles, tiltMatrixRef);
+        tiltAngles[0] = unit->viewX + 256 - drawnFortViewX - 160;
+        tiltAngles[1] = unit->viewY + 512 - drawnFortViewY - 104;
+        oneAngleZ = unit->viewZ;
+        PsxRotTrans((EffectScratchVector *)tiltAngles, (EffectScratchWork *)((int)tiltMatrixRef + 18), thisTransformFlag);
+        PsxSetRotMatrix(tiltMatrixRef);
+        PsxSetTransMatrix((PsxMatrixNode *)tiltMatrixRef);
+        PsxRotMatrix((EffectScratchVector *)thisFacingAngles, facingMatrix);
+        PsxMulRotMatrix((PsxMatrix *)facingMatrix);
+        PsxScaleMatrix((PsxMatrix *)facingMatrix, (ScaleWork *)((int)unit + 104));
+        PsxRotTrans((EffectScratchVector *)origin, (EffectScratchWork *)((int)facingMatrix + 18), thisTransformFlag);
+        PsxSetRotMatrix(facingMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)facingMatrix);
+        if (index == 69) {
+            DrawFortUnit(graphics, unit, (PsxMatrix *)facingMatrix, 0, 0);
         } else {
-            func_005FA489(arg0, local_4i, (S_005D2B8F_C *)local_80e, 1, 1);
+            DrawFortUnit(graphics, unit, (PsxMatrix *)facingMatrix, 1, 1);
         }
-        func_00661F07();
+        PsxPopMatrix();
     }
-    if (D_00C53C90 == 15) {
-        func_00602049(arg1);
+    if (fortState == 15) {
+        DrawFortListShade(drawBuffer);
     }
-    func_00661F07();
+    PsxPopMatrix();
 }
 
-/* @draft 0x00602049 ff7 func_00602049 */
-void func_00602049(int arg0)
+/* WHAT IT DOES: Draws the dark area behind the list of units.
+ * HOW: Adds a half transparent black rectangle, a little larger than the list.
+ * Entry: the number of the drawing buffer, which is not used.
+ * Exit: nothing. */
+/* @implements 0x00602049 ff7 DrawFortListShade */
+void DrawFortListShade(int drawBuffer)
 {
-    S_006027DB_mC *local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    void *shade;
+    int top;
+    int screenXUsed;
+    int screenHeight;
+    int screenWidth;
 
-    local_Cf = D_00C51FFC + (D_00C644A4 - D_00C52A7C - 20) * D_00C51FF8;
-    local_10d = D_00C52000 + (D_00C644A8 - D_00C52A88) * D_00C51FF8;
-    local_4i = (D_00C6694C + 30) * D_00C51FF8;
-    local_8f = (D_00C66950 + 15) * D_00C51FF8;
-    local_14i = func_006716A4(local_Cf, local_10d, local_4i, local_8f, -0x60000000, 0, 0x3f73b646, D_00C51C84);
-    D_00C51C88 = 1;
+    screenXUsed = condorOriginX + (fortListX - drawnFortViewX - 20) * condorScale;
+    top = condorOriginY + (fortListY - drawnFortViewY) * condorScale;
+    screenWidth = (fortListWidth + 30) * condorScale;
+    screenHeight = (fortListHeight + 15) * condorScale;
+    shade = AddPlainRect(screenXUsed, top, screenWidth, screenHeight, -0x60000000, 0, 0x3f73b646, (DrawingList *)fortListShade);
+    fortListShadeUsed = 1;
 }
 
-/* @draft 0x006020FE ff7 func_006020FE */
-void func_006020FE(S_0040AA70_m8 *arg0, int arg1)
+/* WHAT IT DOES: Draws the ring of units that can be hired.
+ * HOW: Does so only while the ring is open. The ring is tilted by its own three angles and set
+ *      to its depth; each unit stands at its place on it and turns about itself. For kinds 2, 3
+ *      and 4 up to three small figures of enemies are drawn beside it. Whether each is shown
+ *      and where stands in a table of three rows, each with three times a flag, x and y. A
+ *      depth that was never worked out is compared to the largest one.
+ * Entry: the graphics record and the number of the drawing buffer, which is not used.
+ * Exit: nothing. */
+/* @implements 0x006020FE ff7 DrawHireWheel */
+void DrawHireWheel(GraphicsState *graphics, int drawBuffer)
 {
-    int local_110n;
-    s16 local_10Ca[2];
-    s16 local_108o;
-    int unused_104k;
-    int local_100l[8];
-    s16 local_E0o;
-    S_00663133_8 *local_DCb;
-    int local_D8p;
-    int local_D4p;
-    int local_D0n;
-    int unused_CCl[2];
-    s16 local_C4n[2];
-    s16 local_C0o;
-    s16 local_BCb[2];
-    s16 local_B8l[2];
-    s16 local_B4l[2];
-    s16 local_B0l[2];
-    s16 local_ACp[2];
-    s16 local_A8m[2];
-    s16 local_A4j[2];
-    s16 local_A0j[2];
-    s16 local_9Cd[2];
-    s16 local_98a[2];
-    s16 local_94a[2];
-    s16 local_90[2];
-    s16 local_8Ca[2];
-    s16 local_88o;
-    u32 local_84o;
-    int unused_80e;
-    S_00663133_8 *local_7Cp;
-    int local_78l[8];
-    int local_58n[8];
-    s16 local_38n[2];
-    s16 local_34o;
-    S_00663133_8 *local_30l;
-    int local_2Co[8];
-    s16 local_Cl[2];
-    s16 local_8i;
-    S_00601957_m4 *local_4i;
+    int thisTransformFlag;
+    s16 thisRingPlace[2];
+    s16 ringDepth;
+    int curUnused;
+    int tiltMemory[8];
+    s16 thisSlot;
+    PsxTurnMatrix *facingMatrix;
+    int tablePlace;
+    int spareMatrix;
+    int column;
+    int thisUnused[2];
+    s16 tiltAngles[2];
+    s16 oneAngleZ;
+    s16 tableStart[2];
+    s16 tableBHeld[2];
+    s16 tableCLocal[2];
+    s16 tableDHeld[2];
+    s16 myTableE[2];
+    s16 tableFCur[2];
+    s16 pairGNow[2];
+    s16 thisTableH[2];
+    s16 ownTableJ[2];
+    s16 theTableK[2];
+    s16 tableL[2];
+    s16 pairMRoom[2];
+    s16 tableNHere[2];
+    s16 curTableEnd;
+    u32 theModelDepth;
+    int unused;
+    PsxTurnMatrix *cameraMatrixKept;
+    int facingStore[8];
+    int extraStore[8];
+    s16 thisFacingAngles[2];
+    s16 turnZ;
+    PsxTurnMatrix *tiltMatrixRef;
+    int cameraMemory[8];
+    s16 origin[2];
+    s16 theOriginZ;
+    FortUnit *unit;
 
-    local_BCb[0] = 2;
-    local_BCb[1] = 34;
-    local_B8l[0] = 21;
-    local_B8l[1] = 1;
-    local_B4l[0] = 12;
-    local_B4l[1] = 21;
-    local_B0l[0] = 0;
-    local_B0l[1] = 0;
-    local_ACp[0] = 0;
-    local_ACp[1] = 1;
-    local_A8m[0] = 12;
-    local_A8m[1] = 21;
-    local_A4j[0] = 0;
-    local_A4j[1] = 0;
-    local_A0j[0] = 0;
-    local_A0j[1] = 2;
-    local_9Cd[0] = 34;
-    local_9Cd[1] = 24;
-    local_98a[0] = 0;
-    local_98a[1] = 0;
-    local_94a[0] = 0;
-    local_94a[1] = 2;
-    local_90[0] = 34;
-    local_90[1] = 21;
-    local_8Ca[0] = 1;
-    local_8Ca[1] = 12;
-    local_88o = 24;
-    if (D_00C53C90 == 7) {
-        func_00661F59();
-        D_00C521A8 = 0;
-        D_00C521AA = 0;
-        D_00C521AC = 0;
-        D_00C52A80 = 0;
-        D_00C52A82 = 0;
-        D_00C52A84 = 0;
-        D_00C662E8 = 0;
-        D_00C662EC = 0;
-        D_00C662F0 = 0;
-        local_38n[0] = 0;
-        local_38n[1] = 0;
-        local_34o = 0;
-        local_Cl[0] = 0;
-        local_Cl[1] = 0;
-        local_8i = 0;
-        local_30l = (S_00663133_8 *)(int)local_100l;
-        local_DCb = (S_00663133_8 *)(int)local_78l;
-        local_7Cp = (S_00663133_8 *)(int)local_2Co;
-        local_D4p = (int)local_58n;
-        func_0066239E((P_00B3F1F0 *)&D_00C521A8, local_7Cp);
-        func_00663226((S_00660E0B_8 *)local_7Cp, (S_00663226_C *)&D_00C662E8);
-        func_00663133(local_7Cp);
-        func_006631C7((S_00660E0B_8 *)local_7Cp);
-        local_10Ca[0] = 0;
-        local_10Ca[1] = 0;
-        local_108o = D_00C6634C;
-        func_00661F59();
-        func_0066239E((P_00B3F1F0 *)&D_00CADFD8, D_008F7A90);
-        func_00662E50((S_005D2B8F_C *)D_008F7A90, (P_00A97BB4 *)&D_00C644D8);
-        func_0066298C((P_009E5084 *)(int)local_10Ca, (P_00A21A58 *)((int)D_008F7A90 + 18), (int *)(int)&local_110n);
-        func_00663133(D_008F7A90);
-        func_006631C7((S_00660E0B_8 *)D_008F7A90);
-        for (local_E0o = 52; local_E0o < 63; local_E0o++) {
-            local_4i = (S_00601957_m4 *)(local_E0o * 120 + (int)&D_00CAE388[0].f00);
-            if (!local_4i->f00) {
+    tableStart[0] = 2;
+    tableStart[1] = 34;
+    tableBHeld[0] = 21;
+    tableBHeld[1] = 1;
+    tableCLocal[0] = 12;
+    tableCLocal[1] = 21;
+    tableDHeld[0] = 0;
+    tableDHeld[1] = 0;
+    myTableE[0] = 0;
+    myTableE[1] = 1;
+    tableFCur[0] = 12;
+    tableFCur[1] = 21;
+    pairGNow[0] = 0;
+    pairGNow[1] = 0;
+    thisTableH[0] = 0;
+    thisTableH[1] = 2;
+    ownTableJ[0] = 34;
+    ownTableJ[1] = 24;
+    theTableK[0] = 0;
+    theTableK[1] = 0;
+    tableL[0] = 0;
+    tableL[1] = 2;
+    pairMRoom[0] = 34;
+    pairMRoom[1] = 21;
+    tableNHere[0] = 1;
+    tableNHere[1] = 12;
+    curTableEnd = 24;
+    if (fortState == 7) {
+        PsxPushMatrix();
+        fortCameraPitch = 0;
+        fortCameraYaw = 0;
+        fortCameraRoll = 0;
+        fortUnusedX = 0;
+        fortUnusedY = 0;
+        fortUnusedZ = 0;
+        fortCameraX = 0;
+        fortCameraY = 0;
+        fortCameraZ = 0;
+        thisFacingAngles[0] = 0;
+        thisFacingAngles[1] = 0;
+        turnZ = 0;
+        origin[0] = 0;
+        origin[1] = 0;
+        theOriginZ = 0;
+        tiltMatrixRef = (PsxTurnMatrix *)tiltMemory;
+        facingMatrix = (PsxTurnMatrix *)facingStore;
+        cameraMatrixKept = (PsxTurnMatrix *)cameraMemory;
+        spareMatrix = (int)extraStore;
+        PsxRotMatrix((EffectScratchVector *)&fortCameraPitch, cameraMatrixKept);
+        PsxTransMatrix((PsxMatrixNode *)cameraMatrixKept, (EffectScratchWork *)&fortCameraX);
+        PsxSetRotMatrix(cameraMatrixKept);
+        PsxSetTransMatrix((PsxMatrixNode *)cameraMatrixKept);
+        thisRingPlace[0] = 0;
+        thisRingPlace[1] = 0;
+        ringDepth = hireRingDepth;
+        PsxPushMatrix();
+        PsxRotMatrix((EffectScratchVector *)&hireRingPitch, hireRingMatrix);
+        PsxScaleMatrix((PsxMatrix *)hireRingMatrix, (ScaleWork *)&hireRingScaleX);
+        PsxRotTrans((EffectScratchVector *)thisRingPlace, (EffectScratchWork *)((int)hireRingMatrix + 18), &thisTransformFlag);
+        PsxSetRotMatrix(hireRingMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)hireRingMatrix);
+        for (thisSlot = 52; thisSlot < 63; thisSlot++) {
+            unit = &fortUnits[thisSlot];
+            if (!unit->flags) {
                 continue;
             }
-            func_00661F59();
-            local_38n[1] = -local_4i->f36;
-            local_C4n[0] = -local_4i->f60;
-            local_C4n[1] = -local_4i->f62;
-            local_C0o = local_4i->f64;
-            func_0066239E((P_00B3F1F0 *)(int)local_C4n, local_30l);
-            func_0066298C((P_009E5084 *)((int)local_4i + 80), (P_00A21A58 *)((int)local_30l + 18), (int *)(int)&local_110n);
-            func_00663133(local_30l);
-            func_006631C7((S_00660E0B_8 *)local_30l);
-            func_0066239E((P_00B3F1F0 *)(int)local_38n, local_DCb);
-            func_00661CF3((S_005D2B8F_C *)local_DCb);
-            func_00662E50((S_005D2B8F_C *)local_DCb, (P_00A97BB4 *)((int)local_4i + 104));
-            func_0066298C((P_009E5084 *)(int)local_Cl, (P_00A21A58 *)((int)local_DCb + 18), (int *)(int)&local_110n);
-            func_00663133(local_DCb);
-            func_006631C7((S_00660E0B_8 *)local_DCb);
-            func_005FA489(arg0, local_4i, (S_005D2B8F_C *)local_DCb, 0, 0);
-            if (local_84o > D_00CAE338) {
-                D_00CAE338 = local_84o;
+            PsxPushMatrix();
+            thisFacingAngles[1] = -*(u16 *)&unit->drawnFacing;
+            tiltAngles[0] = -unit->pitch;
+            tiltAngles[1] = -unit->yaw;
+            oneAngleZ = unit->roll;
+            PsxRotMatrix((EffectScratchVector *)tiltAngles, tiltMatrixRef);
+            PsxRotTrans((EffectScratchVector *)((int)unit + 80), (EffectScratchWork *)((int)tiltMatrixRef + 18), &thisTransformFlag);
+            PsxSetRotMatrix(tiltMatrixRef);
+            PsxSetTransMatrix((PsxMatrixNode *)tiltMatrixRef);
+            PsxRotMatrix((EffectScratchVector *)thisFacingAngles, facingMatrix);
+            PsxMulRotMatrix((PsxMatrix *)facingMatrix);
+            PsxScaleMatrix((PsxMatrix *)facingMatrix, (ScaleWork *)((int)unit + 104));
+            PsxRotTrans((EffectScratchVector *)origin, (EffectScratchWork *)((int)facingMatrix + 18), &thisTransformFlag);
+            PsxSetRotMatrix(facingMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)facingMatrix);
+            DrawFortUnit(graphics, unit, (PsxMatrix *)facingMatrix, 0, 0);
+            if (theModelDepth > fortDrawDepth) {
+                fortDrawDepth = theModelDepth;
             }
-            func_00661F07();
+            PsxPopMatrix();
         }
-        func_00661F07();
-        local_D0n = 0;
-        if (D_00C52168) {
-            for (local_E0o = 64; local_E0o < 67; local_E0o++) {
-                local_4i = (S_00601957_m4 *)(local_E0o * 120 + (int)&D_00CAE388[0].f00);
-                local_D8p = (D_00C52168 - 1) * 9 + local_D0n * 3;
-                local_D0n++;
-                if (!local_4i->f00) {
+        PsxPopMatrix();
+        column = 0;
+        if (hireStrengthRow) {
+            for (thisSlot = 64; thisSlot < 67; thisSlot++) {
+                unit = &fortUnits[thisSlot];
+                tablePlace = (hireStrengthRow - 1) * 9 + column * 3;
+                column++;
+                if (!unit->flags) {
                     continue;
                 }
-                if (!local_BCb[local_D8p]) {
+                if (!tableStart[tablePlace]) {
                     continue;
                 }
-                local_4i->f50 = local_BCb[local_D8p + 1];
-                local_4i->f52 = local_B8l[local_D8p];
-                func_00661F59();
-                local_34o = local_4i->f36;
-                local_C4n[0] = local_4i->f60;
-                local_C4n[1] = -local_4i->f62;
-                local_C0o = local_4i->f64;
-                func_0066239E((P_00B3F1F0 *)(int)local_C4n, local_30l);
-                local_C4n[0] = local_4i->f50 * 2;
-                local_C4n[1] = local_4i->f52 * 2 + 10;
-                local_C0o = local_4i->f54 + 0x7da;
-                func_0066298C((P_009E5084 *)(int)local_C4n, (P_00A21A58 *)((int)local_30l + 18), (int *)(int)&local_110n);
-                func_00663133(local_30l);
-                func_006631C7((S_00660E0B_8 *)local_30l);
-                func_0066239E((P_00B3F1F0 *)(int)local_38n, local_DCb);
-                func_00661CF3((S_005D2B8F_C *)local_DCb);
-                func_00662E50((S_005D2B8F_C *)local_DCb, (P_00A97BB4 *)((int)local_4i + 104));
-                func_0066298C((P_009E5084 *)(int)local_Cl, (P_00A21A58 *)((int)local_DCb + 18), (int *)(int)&local_110n);
-                func_00663133(local_DCb);
-                func_006631C7((S_00660E0B_8 *)local_DCb);
-                func_005FA489(arg0, local_4i, (S_005D2B8F_C *)local_DCb, 0, 0);
-                func_00661F07();
+                unit->viewX = tableStart[tablePlace + 1];
+                unit->viewY = tableBHeld[tablePlace];
+                PsxPushMatrix();
+                turnZ = *(u16 *)&unit->drawnFacing;
+                tiltAngles[0] = unit->pitch;
+                tiltAngles[1] = -unit->yaw;
+                oneAngleZ = unit->roll;
+                PsxRotMatrix((EffectScratchVector *)tiltAngles, tiltMatrixRef);
+                tiltAngles[0] = unit->viewX * 2;
+                tiltAngles[1] = unit->viewY * 2 + 10;
+                oneAngleZ = unit->viewZ + 0x7da;
+                PsxRotTrans((EffectScratchVector *)tiltAngles, (EffectScratchWork *)((int)tiltMatrixRef + 18), &thisTransformFlag);
+                PsxSetRotMatrix(tiltMatrixRef);
+                PsxSetTransMatrix((PsxMatrixNode *)tiltMatrixRef);
+                PsxRotMatrix((EffectScratchVector *)thisFacingAngles, facingMatrix);
+                PsxMulRotMatrix((PsxMatrix *)facingMatrix);
+                PsxScaleMatrix((PsxMatrix *)facingMatrix, (ScaleWork *)((int)unit + 104));
+                PsxRotTrans((EffectScratchVector *)origin, (EffectScratchWork *)((int)facingMatrix + 18), &thisTransformFlag);
+                PsxSetRotMatrix(facingMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)facingMatrix);
+                DrawFortUnit(graphics, unit, (PsxMatrix *)facingMatrix, 0, 0);
+                PsxPopMatrix();
             }
         }
-        func_00661F07();
+        PsxPopMatrix();
     }
 }
 
-/* @draft 0x00602723 ff7 func_00602723 */
-void func_00602723(s16 arg0)
+/* WHAT IT DOES: Sets the line of text to show next.
+ * HOW: Stores its number; the next frame takes it over.
+ * Entry: the number of the line.
+ * Exit: nothing. */
+/* @implements 0x00602723 ff7 SetFortMessage */
+void SetFortMessage(s16 messageNumber)
 {
-    D_00C52174 = arg0;
+    nextFortMessage = messageNumber;
 }
 
-/* @draft 0x00602732 ff7 func_00602732 */
-void func_00602732(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Shows what has happened to a unit and holds the battle meanwhile.
+ * HOW: Sets the text and the name of the unit, plays a sound, silences the other channels, dims
+ *      the map and lets the window slide in from above.
+ * Entry: the number of the notice, 0 for a fight, and the slot of the unit.
+ * Exit: nothing. */
+/* @implements 0x00602732 ff7 ShowFortNotice */
+void ShowFortNotice(s16 noticeNumber, s16 unitSlot)
 {
-    D_00C6449C = arg0 + 1;
-    D_00C644A0 = 0;
-    D_00C644EC = arg1;
-    func_00602723(arg0);
-    func_00609232(D_00CAE388[arg1].f06, arg1);
-    func_005FB3C6(2, 1);
-    func_005FB3C6(0, 2);
-    func_005FB3C6(0, 3);
-    func_005FB3C6(0, 4);
-    D_00CAE354 = 1;
-    D_00C644A0 = 0;
-    D_00C644AC = 0xffe0;
-    func_00609D1C();
-    D_00C53C90 = 17;
+    fortNotice = noticeNumber + 1;
+    fortStateTime = 0;
+    fortNoticeUnit = unitSlot;
+    SetFortMessage(noticeNumber);
+    SetFortUnitTitle(fortUnits[unitSlot].kind, unitSlot);
+    PlayFortSound(2, 1);
+    PlayFortSound(0, 2);
+    PlayFortSound(0, 3);
+    PlayFortSound(0, 4);
+    fortPaused = 1;
+    fortStateTime = 0;
+    fortMessageY = 0xffe0;
+    DimFort();
+    fortState = 17;
 }
 
-/* @draft 0x006027DB ff7 func_006027DB */
-void func_006027DB(void)
+/* WHAT IT DOES: Draws the red line behind which units can be placed while it fades.
+ * HOW: The brightness goes down by 2 in each frame. The line lies at 672 while units are placed
+ *      and at the limit of the battle later. It is as wide as the drawing area and one point
+ *      high; all four corners get the red.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006027DB ff7 DrawFortLimitLine */
+void DrawFortLimitLine(void)
 {
-    u8 local_10i;
-    S_006027DB_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    u8 redPart;
+    void *line;
+    int corner;
+    int theScreenY;
 
-    if (D_00C5219C) {
-        D_00C5219C -= 2;
-        D_00C51FC4 = 0xffa0;
-        D_00C51FC8 = 512;
-        if (D_00C53C84 == 1) {
-            D_00C51FCA = 672;
-            D_00C51FC6 = D_00C51FCA;
+    if (fortLimitGlow) {
+        fortLimitGlow -= 2;
+        fortLimitLeft = 0xffa0;
+        fortLimitRight = 512;
+        if (fortPhase == 1) {
+            fortLimitRightY = 672;
+            fortLimitLeftY = fortLimitRightY;
         } else {
-            D_00C51FCA = D_00C52198;
-            D_00C51FC6 = D_00C51FCA;
+            fortLimitRightY = fortPlaceLimit;
+            fortLimitLeftY = fortLimitRightY;
         }
-        D_00C51FC0 = D_00C5219C;
-        D_00C51FC1 = 0;
-        D_00C51FC2 = 0;
-        local_4i = D_00C51FF8 * (D_00C51FC6 - D_00C521B4);
-        local_10i = D_00C51FC0 > 255 ? 255 : D_00C51FC0;
-        if (local_4i > 0 && local_4i < D_00C51FF8 * 240) {
-            local_Cd = func_006716A4(D_00C51FFC, D_00C52000 + local_4i, D_00C51FF0, D_00C51FF8, -0x5f010000, 0, 0x3e4ccccd, D_00C51C90);
-            D_00C51C94 = 1;
-            if (!local_Cd) {
+        fortLimitRed = fortLimitGlow;
+        fortLimitGreen = 0;
+        fortLimitBlue = 0;
+        theScreenY = condorScale * (fortLimitLeftY - fortViewY);
+        redPart = fortLimitRed > 255 ? 255 : fortLimitRed;
+        if (theScreenY > 0 && theScreenY < condorScale * 240) {
+            line = AddPlainRect(condorOriginX, condorOriginY + theScreenY, condorViewWidth, condorScale, -0x5f010000, 0, 0x3e4ccccd, (DrawingList *)fortLimitLine);
+            fortLimitLineUsed = 1;
+            if (!line) {
             } else {
-                for (local_8e = 0; local_8e < 4; local_8e++) {
-                    *(u8 *)((char *)local_Cd + local_8e * 4 + 94) = local_10i;
-                    *(u8 *)((char *)local_Cd + local_8e * 4 + 93) = 0;
-                    *(u8 *)((char *)local_Cd + local_8e * 4 + 92) = 0;
-                    *(u8 *)((char *)local_Cd + local_8e * 4 + 95) = 255;
+                for (corner = 0; corner < 4; corner++) {
+                    *(u8 *)((char *)line + corner * 4 + 94) = redPart;
+                    *(u8 *)((char *)line + corner * 4 + 93) = 0;
+                    *(u8 *)((char *)line + corner * 4 + 92) = 0;
+                    *(u8 *)((char *)line + corner * 4 + 95) = 255;
                 }
             }
         }
     }
 }
 
-/* @draft 0x00602968 ff7 func_00602968 */
-void func_00602968(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: The body is empty. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00602968 ff7 DoNothingForFortLimit */
+void DoNothingForFortLimit(void)
 {
 }
 
-/* @draft 0x0060296D ff7 func_0060296D */
-s16 func_0060296D(S_0060296D_8 *arg0)
+/* WHAT IT DOES: Lists the units at a place and gives the nearest, or -1.
+ * HOW: A unit counts when it is less than 13 away to the sides, less than 10 above and less
+ *      than 14 below. Units that fade are left out. The smaller one of both distances is
+ *      compared, not the real distance.
+ * Entry: the place.
+ * Exit: the slot of the nearest unit or -1; the list and its length are set. */
+/* @implements 0x0060296D ff7 FindFortUnitsAt */
+s16 FindFortUnitsAt(FortCursor *cursor)
 {
-    s16 local_28k;
-    s16 local_24i;
-    s16 local_20f;
-    s16 local_1Cg;
-    s16 local_18e;
-    s16 local_14c;
-    s16 local_10a;
-    s16 local_Ci;
-    s16 local_8h;
-    S_00607093_8 *local_4i;
+    s16 foundX;
+    s16 nearestDistance;
+    s16 nearestSlot;
+    s16 slot;
+    s16 thisDistanceY;
+    s16 distance;
+    s16 unitY;
+    s16 placeY;
+    s16 placeX;
+    FortUnit *candidateUsed;
 
-    D_00CAE348 = 0;
-    local_8h = arg0->f00;
-    local_Ci = arg0->f02;
-    local_4i = (S_00607093_8 *)&D_00CAE388[0].f00;
-    local_20f = 0xffff;
-    local_24i = 0x4000;
-    for (local_1Cg = 0; local_1Cg < 40; local_1Cg++) {
-        if (local_4i->f00 && !local_4i->f05) {
-            local_28k = local_4i->f48;
-            if (local_28k > local_8h - 13 && local_28k < local_8h + 13) {
-                local_10a = local_4i->f4A;
-                if (local_10a > local_Ci - 10 && local_10a < local_Ci + 14) {
-                    D_00C52030[D_00CAE348].f00 = (int)local_4i;
-                    D_00C52030[D_00CAE348].f04 = 1;
-                    D_00CAE348++;
-                    local_14c = local_28k - local_8h;
-                    if (local_14c < 0) {
-                        local_14c = -local_14c;
+    foundFortUnitCount = 0;
+    placeX = cursor->x;
+    placeY = cursor->y;
+    candidateUsed = (FortUnit *)&fortUnits[0].flags;
+    nearestSlot = 0xffff;
+    nearestDistance = 0x4000;
+    for (slot = 0; slot < 40; slot++) {
+        if (candidateUsed->flags && !candidateUsed->fadeTime) {
+            foundX = candidateUsed->x;
+            if (foundX > placeX - 13 && foundX < placeX + 13) {
+                unitY = candidateUsed->y;
+                if (unitY > placeY - 10 && unitY < placeY + 14) {
+                    foundFortUnits[foundFortUnitCount].unit = candidateUsed;
+                    foundFortUnits[foundFortUnitCount].slot = 1;
+                    foundFortUnitCount++;
+                    distance = foundX - placeX;
+                    if (distance < 0) {
+                        distance = -distance;
                     }
-                    local_18e = local_10a - local_Ci;
-                    if (local_18e < 0) {
-                        local_18e = -local_18e;
+                    thisDistanceY = unitY - placeY;
+                    if (thisDistanceY < 0) {
+                        thisDistanceY = -thisDistanceY;
                     }
-                    if (local_14c > local_18e) {
-                        local_14c = local_18e;
+                    if (distance > thisDistanceY) {
+                        distance = thisDistanceY;
                     }
-                    if (local_14c < local_24i) {
-                        local_24i = local_14c;
-                        local_20f = local_1Cg;
+                    if (distance < nearestDistance) {
+                        nearestDistance = distance;
+                        nearestSlot = slot;
                     }
                 }
             }
         }
-        *(int *)&local_4i += 120;
+        *(int *)&candidateUsed += 120;
     }
-    return local_20f;
+    return nearestSlot;
 }
 
-/* @draft 0x00602B01 ff7 func_00602B01 */
-s16 func_00602B01(S_00607093_8 *arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Lists the units that touch a unit and gives the nearest, or -1.
+ * HOW: To the sides, half the sum of both widths counts; up and down it is the height of the
+ *      one that stands lower. Units that fade are left out. The smaller one of both distances
+ *      is compared, not the real distance.
+ * Entry: the unit and the slots to look at: the first one and the one behind the last.
+ * Exit: the slot of the nearest unit or -1; the list and its length are set. */
+/* @implements 0x00602B01 ff7 FindFortUnitsNear */
+s16 FindFortUnitsNear(FortUnit *unitArg, s16 firstSlot, s16 endSlot)
 {
-    s16 local_1Ck;
-    s16 local_18f;
-    s16 local_14d;
-    s16 local_10c;
-    s16 local_Ch;
-    s16 local_8g;
-    S_00607093_8 *local_4i;
+    s16 reachXNow;
+    s16 nearestDistanceKept;
+    s16 nearest;
+    s16 index;
+    s16 distanceY;
+    s16 distanceX;
+    FortUnit *other;
 
-    D_00CAE348 = 0;
-    local_18f = 0x4000;
-    local_14d = 0xffff;
-    local_4i = (S_00607093_8 *)(arg1 * 120 + (int)&D_00CAE388[0].f00);
-    for (local_10c = arg1; local_10c < arg2; local_10c++, *(int *)&local_4i += 120) {
-        if (!local_4i->f00) {
+    foundFortUnitCount = 0;
+    nearestDistanceKept = 0x4000;
+    nearest = 0xffff;
+    other = &fortUnits[firstSlot];
+    for (index = firstSlot; index < endSlot; index++, *(int *)&other += 120) {
+        if (!other->flags) {
             continue;
         }
-        if (local_4i->f4A < arg0->f4A) {
-            if (local_4i->f4A < arg0->f4A - arg0->f23) {
+        if (other->y < unitArg->y) {
+            if (other->y < unitArg->y - unitArg->height) {
                 continue;
             }
-        } else if (arg0->f4A < local_4i->f4A - local_4i->f23) {
+        } else if (unitArg->y < other->y - other->height) {
             continue;
         }
-        local_1Ck = local_4i->f22 + arg0->f22 >> 1;
-        if (local_4i->f48 < arg0->f48) {
-            if (local_4i->f48 < arg0->f48 - local_1Ck) {
+        reachXNow = other->width + unitArg->width >> 1;
+        if (other->x < unitArg->x) {
+            if (other->x < unitArg->x - reachXNow) {
                 continue;
             }
-        } else if (arg0->f48 < local_4i->f48 - local_1Ck) {
+        } else if (unitArg->x < other->x - reachXNow) {
             continue;
         }
-        if ((int)local_4i == (int)arg0) {
+        if (other == unitArg) {
             continue;
         }
-        if (local_4i->f05) {
+        if (other->fadeTime) {
             continue;
         }
-        D_00C52030[D_00CAE348].f00 = (int)local_4i;
-        D_00C52030[D_00CAE348].f04 = local_10c;
-        D_00CAE348++;
-        local_8g = local_4i->f48 - arg0->f48;
-        if (local_8g < 0) {
-            local_8g = -local_8g;
+        foundFortUnits[foundFortUnitCount].unit = other;
+        foundFortUnits[foundFortUnitCount].slot = index;
+        foundFortUnitCount++;
+        distanceX = other->x - unitArg->x;
+        if (distanceX < 0) {
+            distanceX = -distanceX;
         }
-        local_Ch = local_4i->f4A - arg0->f4A;
-        if (local_Ch < 0) {
-            local_Ch = -local_Ch;
+        distanceY = other->y - unitArg->y;
+        if (distanceY < 0) {
+            distanceY = -distanceY;
         }
-        if (local_8g > local_Ch) {
-            local_8g = local_Ch;
+        if (distanceX > distanceY) {
+            distanceX = distanceY;
         }
-        if (local_8g < local_18f) {
-            local_18f = local_8g;
-            local_14d = local_10c;
+        if (distanceX < nearestDistanceKept) {
+            nearestDistanceKept = distanceX;
+            nearest = index;
         }
     }
-    return local_14d;
+    return nearest;
 }
 
-/* @draft 0x00602CFE ff7 func_00602CFE */
-s16 func_00602CFE(S_006014B5_m8 *arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Lists the units in an area and gives the nearest, or -1.
+ * HOW: Works like the search for units that touch, but with the reach of the area up and down
+ *      and the sum of both widths to the sides. The smaller one of both distances is compared,
+ *      not the real distance.
+ * Entry: the area and the slots to look at: the first one and the one behind the last.
+ * Exit: the slot of the nearest unit or -1; the list and its length are set. */
+/* @implements 0x00602CFE ff7 FindFortUnitsInArea */
+s16 FindFortUnitsInArea(FortSearchArea *searchArea, s16 firstSlot, s16 endSlot)
 {
-    s16 local_20k;
-    s16 local_1Cl;
-    s16 local_18g;
-    s16 local_14e;
-    s16 local_10c;
-    s16 local_Ch;
-    s16 local_8g;
-    S_00607093_8 *local_4i;
+    s16 reachXNow;
+    s16 nearestDistanceKept;
+    s16 nearest;
+    s16 index;
+    s16 distanceY;
+    s16 distanceX;
+    s16 reachY;
+    FortUnit *thisCandidate;
 
-    D_00CAE348 = 0;
-    local_1Cl = 0x4000;
-    local_18g = 0xffff;
-    local_4i = (S_00607093_8 *)(arg1 * 120 + (int)&D_00CAE388[0].f00);
-    local_8g = arg0->f23;
-    for (local_14e = arg1; local_14e < arg2; local_14e++, *(int *)&local_4i += 120) {
-        if (!local_4i->f00) {
+    foundFortUnitCount = 0;
+    nearestDistanceKept = 0x4000;
+    nearest = 0xffff;
+    thisCandidate = &fortUnits[firstSlot];
+    reachY = searchArea->reach;
+    for (index = firstSlot; index < endSlot; index++, *(int *)&thisCandidate += 120) {
+        if (!thisCandidate->flags) {
             continue;
         }
-        if (local_4i->f4A < arg0->f4A) {
-            if (local_4i->f4A < arg0->f4A - local_8g) {
+        if (thisCandidate->y < searchArea->y) {
+            if (thisCandidate->y < searchArea->y - reachY) {
                 continue;
             }
-        } else if (arg0->f4A < local_4i->f4A - local_8g) {
+        } else if (searchArea->y < thisCandidate->y - reachY) {
             continue;
         }
-        local_20k = local_4i->f22 + arg0->f22;
-        if (local_4i->f48 < arg0->f48) {
-            if (local_4i->f48 < arg0->f48 - local_20k) {
+        reachXNow = thisCandidate->width + searchArea->width;
+        if (thisCandidate->x < searchArea->x) {
+            if (thisCandidate->x < searchArea->x - reachXNow) {
                 continue;
             }
-        } else if (arg0->f48 < local_4i->f48 - local_20k) {
+        } else if (searchArea->x < thisCandidate->x - reachXNow) {
             continue;
         }
-        if (local_4i->f05) {
+        if (thisCandidate->fadeTime) {
             continue;
         }
-        D_00C52030[D_00CAE348].f00 = (int)local_4i;
-        D_00C52030[D_00CAE348].f04 = local_14e;
-        D_00CAE348++;
-        local_Ch = local_4i->f48 - arg0->f48;
-        if (local_Ch < 0) {
-            local_Ch = -local_Ch;
+        foundFortUnits[foundFortUnitCount].unit = thisCandidate;
+        foundFortUnits[foundFortUnitCount].slot = index;
+        foundFortUnitCount++;
+        distanceX = thisCandidate->x - searchArea->x;
+        if (distanceX < 0) {
+            distanceX = -distanceX;
         }
-        local_10c = local_4i->f4A - arg0->f4A;
-        if (local_10c < 0) {
-            local_10c = -local_10c;
+        distanceY = thisCandidate->y - searchArea->y;
+        if (distanceY < 0) {
+            distanceY = -distanceY;
         }
-        if (local_Ch > local_10c) {
-            local_Ch = local_10c;
+        if (distanceX > distanceY) {
+            distanceX = distanceY;
         }
-        if (local_Ch < local_1Cl) {
-            local_1Cl = local_Ch;
-            local_18g = local_14e;
+        if (distanceX < nearestDistanceKept) {
+            nearestDistanceKept = distanceX;
+            nearest = index;
         }
     }
-    return local_18g;
+    return nearest;
 }
 
-/* @draft 0x00602EED ff7 func_00602EED */
-void func_00602EED(S_00607093_8 *arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Counts the units that stand in the way of a new one.
+ * HOW: Takes 28 as the width of the new unit and 22 as its height. The unit itself does not
+ *      count.
+ * Entry: the unit and the slots to look at: the first one and the one behind the last.
+ * Exit: nothing; the number of units found is set. */
+/* @implements 0x00602EED ff7 CountFortUnitsTouching */
+void CountFortUnitsTouching(FortUnit *unit, s16 firstSlot, s16 endSlot)
 {
-    s16 local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    S_00602EED_m4 *local_4i;
+    s16 isNear;
+    s16 reachX;
+    s16 slot;
+    FortUnit *candidateUsed;
 
-    D_00CAE348 = 0;
-    local_4i = (S_00602EED_m4 *)(arg1 * 120 + (int)&D_00CAE388[0].f00);
-    for (local_8e = arg1; local_8e < arg2; local_8e++) {
-        if (local_4i->f00) {
-            local_10i = 0;
-            local_Cd = local_4i->f22 + 28 >> 1;
-            if (local_4i->f48 < arg0->f48) {
-                if (local_4i->f48 >= arg0->f48 - local_Cd) {
-                    local_10i++;
+    foundFortUnitCount = 0;
+    candidateUsed = &fortUnits[firstSlot];
+    for (slot = firstSlot; slot < endSlot; slot++) {
+        if (candidateUsed->flags) {
+            isNear = 0;
+            reachX = candidateUsed->width + 28 >> 1;
+            if (candidateUsed->x < unit->x) {
+                if (candidateUsed->x >= unit->x - reachX) {
+                    isNear++;
                 }
-            } else if (arg0->f48 >= local_4i->f48 - local_Cd) {
-                local_10i++;
+            } else if (unit->x >= candidateUsed->x - reachX) {
+                isNear++;
             }
-            if (local_10i) {
-                local_10i = 0;
-                if (local_4i->f4A < arg0->f4A) {
-                    if (local_4i->f4A >= arg0->f4A - 22) {
-                        local_10i++;
+            if (isNear) {
+                isNear = 0;
+                if (candidateUsed->y < unit->y) {
+                    if (candidateUsed->y >= unit->y - 22) {
+                        isNear++;
                     }
-                } else if (arg0->f4A >= local_4i->f4A - local_4i->f23) {
-                    local_10i++;
+                } else if (unit->y >= candidateUsed->y - candidateUsed->height) {
+                    isNear++;
                 }
-                if (local_10i && (int)local_4i != (int)arg0) {
-                    D_00CAE348++;
+                if (isNear && candidateUsed != unit) {
+                    foundFortUnitCount++;
                 }
             }
         }
-        *(int *)&local_4i += 120;
+        *(int *)&candidateUsed += 120;
     }
 }
 
-/* @draft 0x00603059 ff7 func_00603059 */
-s16 func_00603059(S_00607093_8 *arg0, s16 arg1)
+/* WHAT IT DOES: Tells whether a unit still touches another.
+ * HOW: To the sides, half the sum of both widths counts; up and down it is the height of the
+ *      one that stands lower.
+ * Entry: the unit and the slot of the other.
+ * Exit: the slot of the other, or -1 when they do not touch or it is gone. */
+/* @implements 0x00603059 ff7 TouchesFortUnit */
+s16 TouchesFortUnit(FortUnit *unit, s16 otherSlot)
 {
-    s16 local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    S_00603059_m4 *local_4i;
+    s16 isNear;
+    s16 thisReachX;
+    s16 touched;
+    FortUnit *other;
 
-    local_8e = 0xffff;
-    local_4i = (S_00603059_m4 *)(arg1 * 120 + (int)&D_00CAE388[0].f00);
-    if (local_4i->f00) {
-        local_10i = 0;
-        local_Cd = local_4i->f22 + arg0->f22 >> 1;
-        if (local_4i->f48 < arg0->f48) {
-            if (local_4i->f48 >= arg0->f48 - local_Cd) {
-                local_10i++;
+    touched = 0xffff;
+    other = &fortUnits[otherSlot];
+    if (other->flags) {
+        isNear = 0;
+        thisReachX = other->width + unit->width >> 1;
+        if (other->x < unit->x) {
+            if (other->x >= unit->x - thisReachX) {
+                isNear++;
             }
-        } else if (arg0->f48 >= local_4i->f48 - local_Cd) {
-            local_10i++;
+        } else if (unit->x >= other->x - thisReachX) {
+            isNear++;
         }
-        if (local_10i) {
-            local_10i = 0;
-            if (local_4i->f4A < arg0->f4A) {
-                if (local_4i->f4A >= arg0->f4A - arg0->f23) {
-                    local_10i++;
+        if (isNear) {
+            isNear = 0;
+            if (other->y < unit->y) {
+                if (other->y >= unit->y - unit->height) {
+                    isNear++;
                 }
-            } else if (arg0->f4A >= local_4i->f4A - local_4i->f23) {
-                local_10i++;
+            } else if (unit->y >= other->y - other->height) {
+                isNear++;
             }
-            if (local_10i && (int)local_4i != (int)arg0) {
-                local_8e = arg1;
+            if (isNear && other != unit) {
+                touched = otherSlot;
             }
         }
     }
-    return local_8e;
+    return touched;
 }

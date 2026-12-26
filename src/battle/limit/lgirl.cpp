@@ -1,336 +1,390 @@
 #include "game.h"
 
-/* @draft 0x004C3EF0 ff7 func_004C3EF0 */
-void func_004C3EF0(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 2 models and sprites from the folder
+ *      limit/lgirl.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x004C3EF0 ff7 LoadLuckyGirlDrawings */
+void LoadLuckyGirlDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00AF5078) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_00822318;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("limit/lgirl", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AF5078, local_18e);
+    if (battleResources && !luckyGirlDrawings) {
+        fileCount = 2;
+        files = luckyGirlFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("limit/lgirl", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&luckyGirlDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x004C3F80 ff7 func_004C3F80 */
-int func_004C3F80(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and sounds of Lucky Girl, one of the results of Cait Sith's
+ *      limit break Slots.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x004C3F80 ff7 PlayLuckyGirl */
+int PlayLuckyGirl(int targetMask, int actor)
 {
-    func_004C3EF0();
-    func_004C3F9C(arg0, arg1);
+    LoadLuckyGirlDrawings();
+    StartLuckyGirl(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004C3F9C ff7 func_004C3F9C */
-void func_004C3F9C(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Lucky Girl.
+ * HOW: One task swaps the packet memory each frame, the other prepares the effect. The targets
+ *      and the actor are kept in globals.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004C3F9C ff7 StartLuckyGirl */
+void StartLuckyGirl(int targetMask, int actor)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BEBC0((int)func_004C3FDD);
-    D_00AF5070 = arg0;
-    D_00AF5074 = arg1;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    StartEffectTask((int)PrepareLuckyGirl);
+    luckyGirlTargetMask = targetMask;
+    luckyGirlActor = actor;
 }
 
-/* @draft 0x004C3FDD ff7 func_004C3FDD */
-void func_004C3FDD(void)
+/* WHAT IT DOES: Works out where the figure appears and starts the main task.
+ * HOW: The place is 800 units above the middle of the actor's body. The task ends in its first
+ *      frame.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004C3FDD ff7 PrepareLuckyGirl */
+void PrepareLuckyGirl(void)
 {
-    s16 *local_4i;
+    s16 *taskState;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    *local_4i = 0xffff;
-    func_005D2D70(D_00AF5074, D_00BD2828[D_00AF5074].f2B, (P_00BADF18 *)D_00AF4FE8);
-    D_00AF4FEA += 0xfce0;
-    local_4i = (s16 *)(func_005BEBC0((int)func_004C4055) * 32 + (int)&D_00BECDC8[0].f00);
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    *taskState = 0xffff;
+    GetActorBonePosition(luckyGirlActor, battleActorStates[luckyGirlActor].centerPart, (PointWork *)luckyGirlPlace);
+    luckyGirlPlaceY += 0xfce0;
+    taskState = (s16 *)(StartEffectTask((int)RunLuckyGirl) * 32 + (int)&effectTasks[0].state);
 }
 
-/* @draft 0x004C4055 ff7 func_004C4055 */
-void func_004C4055(void)
+/* WHAT IT DOES: Runs Lucky Girl frame by frame: a figure above Cait Sith, a token that flies
+ *      off, and a burst on every target.
+ * HOW: Frame 6 starts the figure. Frame 14 empties the trail, starts the token and plays the
+ *      first sound. Frame 30 starts the bursts with the second sound, frame 55 tells the battle
+ *      of the effect, and the task ends at 60.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004C4055 ff7 RunLuckyGirl */
+void RunLuckyGirl(void)
 {
-    S_004C4055_m14 *local_14i;
-    S_004C4055_m10 *local_10e;
-    int unused_Cl[2];
-    int local_4i;
+    EffectTask *task;
+    ShownEffectTask *part;
+    int unused[2];
+    int slot;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_14i = (S_004C4055_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_14i->f02 == 6) {
-            local_10e = (S_004C4055_m10 *)(func_005BEBC0((int)func_004C42E2) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_10e + 4) = *(Block8 *)D_00AF4FE8;
-            local_10e->f14 = 0xc00;
+        task = &effectTasks[currentEffectTask];
+        if (task->frame == 6) {
+            part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawLuckyGirlFigure)];
+            *(Block8 *)((char *)part + 4) = *(Block8 *)luckyGirlPlace;
+            part->valueC = 0xc00;
         }
-        if (local_14i->f02 == 14) {
-            local_10e = (S_004C4055_m10 *)(func_005BEBC0((int)func_004C4432) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10e->f04 = 230;
-            local_10e->f06 = 0xfef2;
-            local_10e->f08 = 0xfda8;
-            local_10e->f0A = 200;
-            *(Block8 *)((char *)local_10e + 12) = *(Block8 *)((char *)local_10e + 4);
-            local_10e->f12 = 60;
-            local_10e->f16 = 409;
-            local_10e->f14 = 409;
-            local_10e->f18 = 0x800;
-            local_10e->f1A = 500;
-            local_10e->f1C = 0;
-            D_00AF4F80 = 0;
-            D_00AF4F7C = D_00AF4F80;
-            D_00AF4F78 = D_00AF4F7C;
-            D_00AF4F88 = -1;
-            D_00AF4F84 = 6;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)D_00AF4FE8), 269);
+        if (task->frame == 14) {
+            part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawLuckyGirlToken)];
+            part->x = 230;
+            part->y = 0xfef2;
+            part->z = 0xfda8;
+            part->valueA = 200;
+            *(Block8 *)((char *)part + 12) = *(Block8 *)((char *)part + 4);
+            part->valueB = 60;
+            part->stepC = 409;
+            part->valueC = 409;
+            part->valueD = 0x800;
+            part->stepD = 500;
+            part->valueE = 0;
+            luckyGirlTrailCount = 0;
+            luckyGirlTrailOldest = luckyGirlTrailCount;
+            luckyGirlTrailNext = luckyGirlTrailOldest;
+            luckyGirlTrailLast = -1;
+            luckyGirlTrailCapacity = 6;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)luckyGirlPlace), 269);
         }
-        if (local_14i->f02 == 30) {
-            for (local_4i = 0; local_4i < 10; local_4i++) {
-                if (D_00AF5070 & 1 << local_4i) {
-                    local_10e = (S_004C4055_m10 *)(func_005BEBC0((int)func_004C49DB) * 32 + (int)&D_00BECDC8[0].f00);
-                    func_005D2D70(local_4i, D_00BD2828[local_4i].f2B, (P_00BADF18 *)((int)local_10e + 4));
-                    local_10e->f14 = 0;
-                    local_10e->f16 = 0x4b00;
-                    local_10e->f1A = 350;
-                    local_10e->f18 = 350;
+        if (task->frame == 30) {
+            for (slot = 0; slot < 10; slot++) {
+                if (luckyGirlTargetMask & 1 << slot) {
+                    part = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawLuckyGirlBurst)];
+                    GetActorBonePosition(slot, battleActorStates[slot].centerPart, (PointWork *)((int)part + 4));
+                    part->valueC = 0;
+                    part->stepC = 0x4b00;
+                    part->stepD = 350;
+                    part->valueD = 350;
                 }
             }
-            func_005BFF63(32, func_005C00A2(D_00AF5070), 284);
+            PlayEffectSound(32, GetTargetsSoundPan(luckyGirlTargetMask), 284);
         }
-        if (local_14i->f02 == 55) {
-            for (local_4i = 0; local_4i < 10; local_4i++) {
-                if (D_00AF5070 & 1 << local_4i) {
-                    func_005C00C8(local_4i);
+        if (task->frame == 55) {
+            for (slot = 0; slot < 10; slot++) {
+                if (luckyGirlTargetMask & 1 << slot) {
+                    ShowTargetHit(slot);
                 }
             }
         }
-        if (local_14i->f02 >= 60) {
-            local_14i->f00 = 0xffff;
+        if (task->frame >= 60) {
+            task->state = 0xffff;
         }
-        local_14i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C42E2 ff7 func_004C42E2 */
-void func_004C42E2(void)
+/* WHAT IT DOES: Draws the figure that appears above Cait Sith.
+ * HOW: It faces the camera at three quarters of its size. It is half through while it gets
+ *      brighter in the first 8 frames and darker in the last 8, and solid between. The task
+ *      ends at frame 50.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004C42E2 ff7 DrawLuckyGirlFigure */
+void DrawLuckyGirlFigure(void)
 {
-    S_004C42E2_m18 *local_18i;
-    int local_14e;
-    int unused_10k[3];
-    u8 local_4i;
+    ShownEffectTask *task;
+    int theBlended;
+    int unused[3];
+    u8 light;
 
-    local_18i = (S_004C42E2_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_18i->f02 < 8) {
-        D_0082234B = 46;
-        local_14e = 1;
-        local_4i = local_18i->f02 * 16;
-    } else if (local_18i->f02 >= 42) {
-        D_0082234B = 46;
-        local_14e = 1;
-        local_4i = 128 - (local_18i->f02 - 42) * 16;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (task->frame < 8) {
+        luckyGirlFigureCode = 46;
+        theBlended = 1;
+        light = task->frame * 16;
+    } else if (task->frame >= 42) {
+        luckyGirlFigureCode = 46;
+        theBlended = 1;
+        light = 128 - (task->frame - 42) * 16;
     } else {
-        D_0082234B = 44;
-        local_14e = 0;
-        local_4i = 128;
+        luckyGirlFigureCode = 44;
+        theBlended = 0;
+        light = 128;
     }
-    D_0082234A = local_4i;
-    D_00822349 = D_0082234A;
-    D_00822348 = D_00822349;
-    func_005D2AB4((P_009E5084 *)((int)local_18i + 4), local_18i->f14, -(local_18i->f14 >> 3));
-    D_00822340 = func_00688985(0, D_00AF5078);
-    D_00822344 = func_00688945(0, D_00AF5078);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00822340, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_18i->f02 >= 50) {
-        local_18i->f00 = 0xffff;
+    luckyGirlFigureBlue = light;
+    luckyGirlFigureGreen = luckyGirlFigureBlue;
+    luckyGirlFigureRed = luckyGirlFigureGreen;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, -(task->valueC >> 3));
+    luckyGirlFigureAnimation = GetSecondOfSet(0, luckyGirlDrawings);
+    luckyGirlFigureTexture = GetSpriteOfSet(0, luckyGirlDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&luckyGirlFigureAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 50) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_18i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C4432 ff7 func_004C4432 */
-void func_004C4432(void)
+/* WHAT IT DOES: Draws the token that flies off from the figure, with a trail of smaller ones
+ *      behind it, and moves it on.
+ * HOW: It flies ever faster along a straight line, swings up and down across it with a growing
+ *      reach, and gets larger. The present place is put into a ring first; the places before it
+ *      are then drawn too, each a third smaller and darker than the last. It gets brighter for
+ *      6 frames and darker in the last 6 of 20.
+ * Entry: the task slot of the running effect (currentEffectTask); target is the number of the
+ *        trail, always 0.
+ * Exit: nothing. */
+/* @implements 0x004C4432 ff7 DrawLuckyGirlToken */
+void DrawLuckyGirlToken(void)
 {
-    int local_80i[8];
-    S_004C4432_m60 *local_60j;
-    S_004C4432_m5C *local_5Cj;
-    int *local_58h;
-    int local_54h;
-    int local_50e;
-    int local_4Ci;
-    int local_48c;
-    int local_44d;
-    int local_40e;
-    s16 local_3Ce[2];
-    s16 local_38b;
-    int local_34p[4];
-    int local_24a[2];
-    int local_1Cd[2];
-    u8 local_14n;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int facingMatrix[8];
+    MovingEffectTask *token;
+    PsxShortVector *curOldPlace;
+    int *trail;
+    int oneTrailSize;
+    int curBlended;
+    int piece;
+    int thisPlaces;
+    int before;
+    int ringIndexVar;
+    s16 turn[2];
+    s16 thisAngleZ;
+    int drawMatrix[4];
+    int matrixShiftXNow[2];
+    int shiftZ[2];
+    u8 oneLight;
+    int theScaleX;
+    int sizeYWord;
+    int scaleZ;
+    int unusedKept;
 
-    local_60j = (S_004C4432_m60 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_58h = (int *)(local_60j->f1C * 56 + (int)&D_00AF4F78);
-    local_48c = local_60j->f1C * 64 + (int)D_00AF4FF0;
-    if (!D_00DB2454) {
-        *(Block8 *)((char *)local_48c + *local_58h * 8) = *(Block8 *)((char *)local_60j + 4);
-        func_004C490E(local_58h, (S_004C4432_m5C *)(local_48c + *local_58h * 8));
+    token = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    trail = (int *)(token->target * 56 + (int)&luckyGirlTrailNext);
+    thisPlaces = token->target * 64 + (int)luckyGirlTrailPlaces;
+    if (!battlePaused) {
+        *(Block8 *)((char *)thisPlaces + *trail * 8) = *(Block8 *)((char *)token + 4);
+        PushLuckyGirlTrail(trail, (PsxShortVector *)(thisPlaces + *trail * 8));
     }
-    if (local_60j->f02 < 6) {
-        D_0082235B = 46;
-        local_50e = 1;
-        local_14n = local_60j->f02 * 21;
-    } else if (local_60j->f02 >= 14) {
-        D_0082235B = 46;
-        local_50e = 1;
-        local_14n = 128 - (local_60j->f02 - 14) * 21;
+    if (token->frame < 6) {
+        luckyGirlTokenCode = 46;
+        curBlended = 1;
+        oneLight = token->frame * 21;
+    } else if (token->frame >= 14) {
+        luckyGirlTokenCode = 46;
+        curBlended = 1;
+        oneLight = 128 - (token->frame - 14) * 21;
     } else {
-        D_0082235B = 44;
-        local_50e = 0;
-        local_14n = 128;
+        luckyGirlTokenCode = 44;
+        curBlended = 0;
+        oneLight = 128;
     }
-    D_0082235A = local_14n;
-    D_00822359 = D_0082235A;
-    D_00822358 = D_00822359;
-    local_3Ce[0] = 0;
-    local_3Ce[1] = 0;
-    local_38b = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_3Ce, (S_00663133_8 *)(int)local_80i);
-    func_005D2A15((P_009E5084 *)D_00AF4FE8, 0, (S_005D2B8F_C *)(int)local_80i);
-    *(Block30 *)local_34p = *(Block30 *)local_80i;
-    local_8i = local_60j->f14;
-    local_Ck = local_8i;
-    local_10o = local_Ck;
-    func_00662E50((S_005D2B8F_C *)(int)local_34p, (P_00A97BB4 *)(int)&local_10o);
-    *(int *)((char *)local_24a + 2) = local_60j->f04;
-    *(int *)((char *)local_24a + 6) = local_60j->f06;
-    *(int *)((char *)local_1Cd + 2) = local_60j->f08 - (local_60j->f14 >> 3);
-    func_00661945((S_005D2B8F_C *)(int)local_80i, (char *)(int)local_34p, (S_00660E0B_8 *)(int)local_34p);
-    func_00663133((S_00663133_8 *)(int)local_34p);
-    func_006631C7((S_00660E0B_8 *)(int)local_34p);
-    D_00822350 = func_00688985(1, D_00AF5078);
-    D_00822354 = func_00688945(1, D_00AF5078);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00822350, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_58h[2] > 1) {
-        local_40e = local_58h[5];
-        local_50e = local_58h[2] - 1;
-        local_54h = local_60j->f14;
-        for (local_4Ci = 1; local_4Ci <= local_50e; local_4Ci++, local_40e--) {
-            if (local_40e < 0) {
-                local_40e = local_58h[3] - 1;
+    luckyGirlTokenBlue = oneLight;
+    luckyGirlTokenGreen = luckyGirlTokenBlue;
+    luckyGirlTokenRed = luckyGirlTokenGreen;
+    turn[0] = 0;
+    turn[1] = 0;
+    thisAngleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)facingMatrix);
+    PlaceBillboard((EffectScratchVector *)luckyGirlPlace, 0, (PsxMatrix *)facingMatrix);
+    *(Block30 *)drawMatrix = *(Block30 *)facingMatrix;
+    scaleZ = token->valueC;
+    sizeYWord = scaleZ;
+    theScaleX = sizeYWord;
+    PsxScaleMatrix((PsxMatrix *)drawMatrix, (ScaleWork *)&theScaleX);
+    *(int *)((char *)matrixShiftXNow + 2) = token->x;
+    *(int *)((char *)matrixShiftXNow + 6) = token->y;
+    *(int *)((char *)shiftZ + 2) = token->z - (token->valueC >> 3);
+    PsxCompMatrix((PsxMatrix *)facingMatrix, (char *)drawMatrix, (PsxMatrixNode *)drawMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)drawMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)drawMatrix);
+    luckyGirlTokenAnimation = GetSecondOfSet(1, luckyGirlDrawings);
+    luckyGirlTokenTexture = GetSpriteOfSet(1, luckyGirlDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&luckyGirlTokenAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (trail[2] > 1) {
+        ringIndexVar = trail[5];
+        curBlended = trail[2] - 1;
+        oneTrailSize = token->valueC;
+        for (piece = 1; piece <= curBlended; piece++, ringIndexVar--) {
+            if (ringIndexVar < 0) {
+                ringIndexVar = trail[3] - 1;
             }
-            local_44d = local_40e - 1;
-            if (local_44d < 0) {
-                local_44d = local_58h[3] - 1;
+            before = ringIndexVar - 1;
+            if (before < 0) {
+                before = trail[3] - 1;
             }
-            local_5Cj = (S_004C4432_m5C *)local_58h[local_40e + 6];
-            *(Block30 *)local_34p = *(Block30 *)local_80i;
-            local_54h = local_54h / 3 * 2;
-            local_8i = local_54h;
-            local_Ck = local_8i;
-            local_10o = local_Ck;
-            func_00662E50((S_005D2B8F_C *)(int)local_34p, (P_00A97BB4 *)(int)&local_10o);
-            *(int *)((char *)local_24a + 2) = local_5Cj->f00;
-            *(int *)((char *)local_24a + 6) = local_5Cj->f02;
-            *(int *)((char *)local_1Cd + 2) = local_5Cj->f04;
-            func_00661945((S_005D2B8F_C *)(int)local_80i, (char *)(int)local_34p, (S_00660E0B_8 *)(int)local_34p);
-            func_00663133((S_00663133_8 *)(int)local_34p);
-            func_006631C7((S_00660E0B_8 *)(int)local_34p);
-            local_14n = local_14n / 3 * 2;
-            D_0082235A = local_14n;
-            D_00822359 = D_0082235A;
-            D_00822358 = D_00822359;
-            D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00822350, D_00BD27D8 + 112, 12, D_00C10118);
+            curOldPlace = (PsxShortVector *)trail[ringIndexVar + 6];
+            *(Block30 *)drawMatrix = *(Block30 *)facingMatrix;
+            oneTrailSize = oneTrailSize / 3 * 2;
+            scaleZ = oneTrailSize;
+            sizeYWord = scaleZ;
+            theScaleX = sizeYWord;
+            PsxScaleMatrix((PsxMatrix *)drawMatrix, (ScaleWork *)&theScaleX);
+            *(int *)((char *)matrixShiftXNow + 2) = curOldPlace->x;
+            *(int *)((char *)matrixShiftXNow + 6) = curOldPlace->y;
+            *(int *)((char *)shiftZ + 2) = curOldPlace->z;
+            PsxCompMatrix((PsxMatrix *)facingMatrix, (char *)drawMatrix, (PsxMatrixNode *)drawMatrix);
+            PsxSetRotMatrix((PsxTurnMatrix *)drawMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)drawMatrix);
+            oneLight = oneLight / 3 * 2;
+            luckyGirlTokenBlue = oneLight;
+            luckyGirlTokenGreen = luckyGirlTokenBlue;
+            luckyGirlTokenRed = luckyGirlTokenGreen;
+            effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&luckyGirlTokenAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
         }
     }
-    if (local_60j->f02 >= 20) {
-        local_60j->f00 = 0xffff;
+    if (token->frame >= 20) {
+        token->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_60j->f0C += -(local_60j->f12 * func_00661FF8(0x514) >> 12);
-        local_60j->f0E += local_60j->f12 * func_00661FBD(0x514) >> 12;
-        local_60j->f12 += local_60j->f12 >> 4;
-        local_60j->f04 = local_60j->f0C;
-        local_60j->f06 = local_60j->f0E + (local_60j->f0A * func_00661FF8(local_60j->f18) >> 12);
-        local_60j->f0A += local_60j->f0A >> 4;
-        local_60j->f14 += local_60j->f16;
-        local_60j->f18 += local_60j->f1A;
-        local_60j->f1A -= local_60j->f1A >> 4;
-        local_60j->f02++;
+        token->stepX += -(token->valueB * PsxSin(0x514) >> 12);
+        token->stepY += token->valueB * PsxCos(0x514) >> 12;
+        token->valueB += token->valueB >> 4;
+        token->x = token->stepX;
+        token->y = token->stepY + (token->valueA * PsxSin(token->valueD) >> 12);
+        token->valueA += token->valueA >> 4;
+        token->valueC += token->stepC;
+        token->valueD += token->stepD;
+        token->stepD -= token->stepD >> 4;
+        token->frame++;
     }
 }
 
-/* @draft 0x004C490E ff7 func_004C490E */
-void func_004C490E(int *arg0, S_004C4432_m5C *arg1)
+/* WHAT IT DOES: Puts one place into the ring of a trail.
+ * HOW: The ring keeps the entry to write next, the oldest entry, the number of entries, the
+ *      size of the ring, and the last two entries written. When the ring is full the oldest
+ *      entry is given up.
+ * Entry: the ring and the address of the place.
+ * Exit: nothing. */
+/* @implements 0x004C490E ff7 PushLuckyGirlTrail */
+void PushLuckyGirlTrail(int *trail, PsxShortVector *place)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int capacity;
+    int count;
+    int first;
+    int oneNext;
 
-    arg0[5] = arg0[4];
-    arg0[4] = *arg0;
-    local_4i = arg0[4];
-    local_8e = arg0[1];
-    local_Cd = arg0[2];
-    local_10i = arg0[3];
-    arg0[local_4i + 6] = (int)arg1;
-    local_4i++;
-    local_Cd++;
-    if (local_4i >= local_10i) {
-        local_4i = 0;
+    trail[5] = trail[4];
+    trail[4] = *trail;
+    oneNext = trail[4];
+    first = trail[1];
+    count = trail[2];
+    capacity = trail[3];
+    trail[oneNext + 6] = (int)place;
+    oneNext++;
+    count++;
+    if (oneNext >= capacity) {
+        oneNext = 0;
     }
-    if (local_Cd >= local_10i) {
-        local_Cd = local_10i;
+    if (count >= capacity) {
+        count = capacity;
     }
-    if (local_4i == local_8e) {
-        local_8e++;
-        local_Cd--;
-        if (local_8e >= local_10i) {
-            local_8e = 0;
+    if (oneNext == first) {
+        first++;
+        count--;
+        if (first >= capacity) {
+            first = 0;
         }
     }
-    *arg0 = local_4i;
-    arg0[1] = local_8e;
-    arg0[2] = local_Cd;
-    arg0[3] = local_10i;
+    *trail = oneNext;
+    trail[1] = first;
+    trail[2] = count;
+    trail[3] = capacity;
 }
 
-/* @draft 0x004C49DB ff7 func_004C49DB */
-void func_004C49DB(void)
+/* WHAT IT DOES: Draws the burst on one target.
+ * HOW: The picture of the token faces the camera and grows fast at first and then slower, along
+ *      a sine. It gets darker from frame 6 on and ends at 12.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004C49DB ff7 DrawLuckyGirlBurst */
+void DrawLuckyGirlBurst(void)
 {
-    S_004C49DB_m8 *local_8a;
-    u8 local_4i;
+    ShownEffectTask *task;
+    u8 brightness;
 
-    local_8a = (S_004C49DB_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_8a->f02 >= 6) {
-        local_4i = 128 - (local_8a->f02 - 6) * 21;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (task->frame >= 6) {
+        brightness = 128 - (task->frame - 6) * 21;
     } else {
-        local_4i = 128;
+        brightness = 128;
     }
-    D_0082236A = local_4i;
-    D_00822369 = D_0082236A;
-    D_00822368 = D_00822369;
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_8a->f14, -(local_8a->f14 >> 3));
-    D_00822360 = func_00688985(1, D_00AF5078);
-    D_00822364 = func_00688945(1, D_00AF5078);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00822360, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_8a->f02 >= 12) {
-        local_8a->f00 = 0xffff;
+    luckyGirlBurstBlue = brightness;
+    luckyGirlBurstGreen = luckyGirlBurstBlue;
+    luckyGirlBurstRed = luckyGirlBurstGreen;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueC, -(task->valueC >> 3));
+    luckyGirlBurstAnimation = GetSecondOfSet(1, luckyGirlDrawings);
+    luckyGirlBurstTexture = GetSpriteOfSet(1, luckyGirlDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&luckyGirlBurstAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 12) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_8a->f14 = local_8a->f16 * func_00661FF8(local_8a->f18) >> 12;
-        local_8a->f18 += local_8a->f1A;
-        local_8a->f1A -= local_8a->f1A / 6;
-        local_8a->f02++;
+        task->valueC = task->stepC * PsxSin(task->valueD) >> 12;
+        task->valueD += task->stepD;
+        task->stepD -= task->stepD / 6;
+        task->frame++;
     }
 }

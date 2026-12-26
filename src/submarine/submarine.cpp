@@ -1,898 +1,954 @@
 #include "game.h"
 
-/* @draft 0x007731E0 ff7 func_007731E0 */
+/* WHAT IT DOES: Starts the submarine game: loads its pictures and sounds, makes its drawing
+ *      lists and sets up the stage that is asked for.
+ * HOW: Clears the state, takes the number of the stage, opens sub.lgp and makes five kinds of
+ *      drawing lists for the pictures, each once for the whole small picture and once for each
+ *      quarter of the big one, then the lists for ground, lines, models, mines and torpedoes.
+ *      Loads eight sounds, starts the noises and the music, and places the player, the enemies
+ *      and the mines, of which there are 500 at most. The first frame is worked out here
+ *      already. Last come the clocks: the time limit of the stage, and 15 seconds for the
+ *      messages at the end, or 20 outside the story.
+ * Entry: the graphics record.
+ * Exit: nothing; the game is ready for its first frame. */
+/* @implements 0x007731E0 ff7 StartSubmarine */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_007731E0(S_0040AA70_m8 *arg0)
+void StartSubmarine(GraphicsState *graphics)
 {
-    int local_844n;
-    int local_840n[11];
-    int local_814c;
-    int unused_810j[17];
-    int local_7CCo[9];
-    int local_7A8l;
-    int unused_7A4h[7];
-    int local_788o;
-    int local_784l;
-    int local_780l;
-    int unused_77Co[8];
-    int local_75C;
-    int local_758a[11];
-    int local_72Ce;
-    int unused_728b[17];
-    int local_6E4k[11];
-    int local_6B8k;
-    int unused_6B4l[17];
-    int local_670o[11];
-    int local_644p;
-    int unused_640d[17];
-    int local_5FCl[9];
-    int local_5D8j;
-    int unused_5D4n[7];
-    int local_5B8j;
-    int local_5B4g;
-    int local_5B0h;
-    int unused_5ACb[8];
-    int local_58C;
-    int local_588n[11];
-    int local_55Cc;
-    int unused_558g[17];
-    int local_514a[29];
-    int local_4A0[11];
-    int local_474m;
-    int unused_470i[17];
-    int local_42Ca[29];
-    int local_3B8k[11];
-    int local_38Cb;
-    int unused_388j[17];
-    int local_344d[11];
-    int local_318d;
-    int unused_314p[17];
-    int local_2D0j[9];
-    int local_2ACn;
-    int unused_2A8j[7];
-    int local_28Cd;
-    int local_288b;
-    int local_284b;
-    int unused_280n[8];
-    int local_260c;
-    int local_25Cc[9];
-    int local_238p;
-    int unused_234d[7];
-    int local_218p;
-    int local_214a;
-    int local_210b;
-    int unused_20Ci[8];
-    int local_1ECm;
-    int local_1E8i[29];
-    int local_174n[64];
-    int local_74k[9];
-    int local_50k;
-    int unused_4Cj[7];
-    int local_30m;
-    int local_2Cp;
-    int local_28m;
-    int unused_24g[8];
-    int local_4i;
+    int messageTime;
+    int theWallOptions[11];
+    int wallState;
+    int thisUnusedBuffer[17];
+    int helpOptionsHeld[9];
+    int theHelpFolder;
+    int not_used_buffer[7];
+    int helpInArchive;
+    int helpArchiveNow;
+    int helpNameRoutineVal;
+    int spare_here[8];
+    int helpBitsCur;
+    int ownGroundOptions[11];
+    int groundStateNow;
+    int unused_room[17];
+    int flatOptionsRoom[11];
+    int ownFlatState;
+    int notUsedArea[17];
+    int curFlatCutOptions[11];
+    int one_flat_cut_state;
+    int ownNotUsed[17];
+    int myHudOptions[9];
+    int hud_folder_cur;
+    int spareUsed[7];
+    int hud_in_archive_var;
+    int hudArchiveVal;
+    int myHudNameRoutine;
+    int notUsed[8];
+    int hudBits;
+    int groundCutOptionsHeld[11];
+    int groundCutState;
+    int unusedHere[17];
+    int hullBarOptions[29];
+    int mineOptions[11];
+    int oneMineState;
+    int unusedStore[17];
+    int thisTorpedoOptions[29];
+    int curModelOptions[11];
+    int theModelState;
+    int spare[17];
+    int curLineOptions[11];
+    int lineState;
+    int thisNotUsed[17];
+    int markerOptionsHeld[9];
+    int markerFolderKept;
+    int spareHeld[7];
+    int marker_in_archive_held;
+    int oneMarkerArchive;
+    int markerNameRoutineWord;
+    int curSpare[8];
+    int markerBitsWord;
+    int thisTraceOptions[9];
+    int traceFolder;
+    int thisUnused[7];
+    int traceInArchiveKept;
+    int traceArchiveVal;
+    int myTraceNameRoutine;
+    int unused[8];
+    int oneTraceBits;
+    int redScreenOptions[29];
+    int path[64];
+    int message_options_used[9];
+    int oneMessageFolder;
+    int unusedUsed[7];
+    int messageInArchive;
+    int message_archive;
+    int theMessageNameRoutine;
+    int unusedNow[8];
+    int messageBits;
 
-    func_006648F0("----- Submarine Mini Game BEGIN -----\n");
-    func_0077571D();
-    D_00E65D48 = D_00DB2221;
-    func_0067C37E(0x42340000, 0x40400000, 0x47800000, 0, 0, 640.0f, 480.0f, arg0);
-    func_00661426(1);
-    func_00673C5A(0);
-    strcpy((char *)(int)local_174n, (char *)func_00407873());
-    strcat((char *)(int)local_174n, "sub.lgp");
-    func_00674C31((char *)(int)local_174n, 17);
-    func_00673D06(1, (S_00673C7E_8 *)(int)local_5FCl);
-    local_5B8j = 1;
-    local_5B4g = 17;
-    local_5B0h = 0;
-    local_5D8j = (int)D_00E65D8C;
-    local_5FCl[0] |= 0x10;
-    local_58C |= 0x20;
-    func_00673D06(1, (S_00673C7E_8 *)(int)local_7CCo);
-    local_788o = 1;
-    local_784l = 17;
-    local_780l = 0;
-    local_7A8l = (int)D_00E65D90;
-    local_7CCo[0] |= 0x10;
-    local_75C |= 0x20;
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_74k);
-    local_30m = 1;
-    local_2Cp = 17;
-    local_28m = 0;
-    local_50k = (int)D_00E65D94;
-    local_74k[0] |= 0x10;
-    local_4i |= 0x20;
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_2D0j);
-    local_28Cd = 1;
-    local_288b = 17;
-    local_284b = 0;
-    local_2ACn = (int)D_00E65D98;
-    local_2D0j[0] |= 0x10;
-    local_260c |= 0x20;
-    func_00673D06(1, (S_00673C7E_8 *)(int)local_514a);
-    func_00673D06(1, (S_00673C7E_8 *)(int)local_25Cc);
-    local_218p = 1;
-    local_214a = 17;
-    local_210b = 0;
-    local_238p = (int)D_00E65D9C;
-    local_1ECm |= 0x20;
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_1E8i);
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_758a);
-    local_72Ce |= 2;
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_588n);
-    local_55Cc |= 2;
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_6E4k);
-    local_6B8k |= 2;
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_670o);
-    local_644p |= 2;
-    func_00673D06(4, (S_00673C7E_8 *)(int)local_3B8k);
-    local_38Cb |= 2;
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_4A0);
-    local_474m |= 2;
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_840n);
-    local_814c |= 2;
-    func_00673C7E((S_00673C7E_8 *)(int)local_344d);
-    local_318d |= 2;
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_42Ca);
-    D_00E8AA34 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_5FCl, "hud.tim", arg0->f910);
-    D_00E8AA3C = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_5FCl, "huda.tim", arg0->f910);
-    D_00E8A108 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_5FCl, "hudb.tim", arg0->f910);
-    D_00E8A754 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_5FCl, "hudc.tim", arg0->f910);
-    D_00E8AB70 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_5FCl, "hudd.tim", arg0->f910);
-    D_00E89854 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_2D0j, "hud.tim", arg0->f910);
-    D_00E8A758 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_2D0j, "huda.tim", arg0->f910);
-    D_00E8A748 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_2D0j, "hudb.tim", arg0->f910);
-    D_00E8AA40 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_2D0j, "hudc.tim", arg0->f910);
-    D_00E89850 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_2D0j, "hudd.tim", arg0->f910);
-    D_00E8AA38 = func_00670A6F(1, 14, (S_00673C7E_8 *)(int)local_25Cc, "hud.tim", arg0->f910);
-    D_00E8A15C = func_00670A6F(1, 14, (S_00673C7E_8 *)(int)local_25Cc, "huda.tim", arg0->f910);
-    D_00E8AB6C = func_00670A6F(1, 14, (S_00673C7E_8 *)(int)local_25Cc, "hudb.tim", arg0->f910);
-    D_00E8A5DC = func_00670A6F(1, 14, (S_00673C7E_8 *)(int)local_25Cc, "hudc.tim", arg0->f910);
-    D_00E89FB8 = func_00670A6F(1, 14, (S_00673C7E_8 *)(int)local_25Cc, "hudd.tim", arg0->f910);
-    D_00E89A3C = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_7CCo, "text.tim", arg0->f910);
-    D_00E89A40 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_7CCo, "texta.tim", arg0->f910);
-    D_00E8A74C = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_7CCo, "textb.tim", arg0->f910);
-    D_00E8A1F8 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_7CCo, "textc.tim", arg0->f910);
-    D_00E8AB84 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_7CCo, "textd.tim", arg0->f910);
-    D_00E89858 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_74k, "text.tim", arg0->f910);
-    D_00E8A750 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_74k, "texta.tim", arg0->f910);
-    D_00E89B9C = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_74k, "textb.tim", arg0->f910);
-    D_00E8A160 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_74k, "textc.tim", arg0->f910);
-    D_00E8A104 = func_00670A6F(1, 12, (S_00673C7E_8 *)(int)local_74k, "textd.tim", arg0->f910);
-    D_00ECBC68 = func_00670A6F(1, 2, (S_00673C7E_8 *)(int)local_758a, 0, arg0->f910);
-    D_00EDEC70 = func_00670A6F(1, 3, (S_00673C7E_8 *)(int)local_588n, 0, arg0->f910);
-    D_00EDEC74 = func_00670A6F(1, 0, (S_00673C7E_8 *)(int)local_6E4k, 0, arg0->f910);
-    D_00EDEC78 = func_00670A6F(1, 1, (S_00673C7E_8 *)(int)local_670o, 0, arg0->f910);
-    D_00E8ACA8 = func_00670A6F(1, 10, (S_00673C7E_8 *)(int)local_514a, 0, arg0->f910);
-    D_00E8A1FC = func_00670A6F(1, 8, (S_00673C7E_8 *)(int)local_1E8i, 0, arg0->f910);
-    D_00ECBC50 = func_00670A6F(1, 2, (S_00673C7E_8 *)(int)local_3B8k, 0, arg0->f910);
-    D_00EB1E64 = func_00670A6F(1, 2, (S_00673C7E_8 *)(int)local_4A0, 0, arg0->f910);
-    D_00EB1E60 = func_00670A6F(1, 2, (S_00673C7E_8 *)(int)local_840n, 0, arg0->f910);
-    D_00E65DA0 = func_00670A6F(1, 18, (S_00673C7E_8 *)(int)local_344d, 0, arg0->f910);
-    D_00EB2E18 = func_00670A6F(1, 10, (S_00673C7E_8 *)(int)local_42Ca, 0, arg0->f910);
-    func_0067563D(17);
-    func_00789705();
-    func_0073BEB3(1, 0);
-    func_0073BEB3(405, 0);
-    func_0073BEB3(466, 0);
-    func_0073BEB3(553, 0);
-    func_0073BEB3(554, 0);
-    func_0073BEB3(560, 0);
-    func_0073BEB3(568, 0);
-    func_0073BEB3(579, 0);
-    func_0066146A(0, 0x406e0000);
-    D_00E65D4C = 0;
-    D_00E65D54 = 0;
-    D_0097246C = 1;
-    func_00775548(D_00E65D48);
-    if (!D_00E65D48) {
-        func_00736F40(194, 0x3fc, 64, 1, 0, 0, 0, 0, 0);
-        func_00736F40(16, 70, 0, 0, 0, 0, 0, 0, 0);
+    LogText("----- Submarine Mini Game BEGIN -----\n");
+    InitSubmarineGame();
+    subStage = subStageAsked;
+    SetProjection(0x42340000, 0x40400000, 0x47800000, 0, 0, 640.0f, 480.0f, graphics);
+    PsxSetColumnOrder(1);
+    SetSourceConversion(0);
+    strcpy((char *)path, (const char *)GetSubmarinePath());
+    strcat((char *)path, (const char *)"sub.lgp");
+    OpenArchive((char *)path, 17);
+    InitBlendLoadOptions(1, (GraphicsLoadOptions *)myHudOptions);
+    hud_in_archive_var = 1;
+    hudArchiveVal = 17;
+    myHudNameRoutine = 0;
+    hud_folder_cur = (int)subHudFolder;
+    myHudOptions[0] |= 0x10;
+    hudBits |= 0x20;
+    InitBlendLoadOptions(1, (GraphicsLoadOptions *)helpOptionsHeld);
+    helpInArchive = 1;
+    helpArchiveNow = 17;
+    helpNameRoutineVal = 0;
+    theHelpFolder = (int)subHelpFolder;
+    helpOptionsHeld[0] |= 0x10;
+    helpBitsCur |= 0x20;
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)message_options_used);
+    messageInArchive = 1;
+    message_archive = 17;
+    theMessageNameRoutine = 0;
+    oneMessageFolder = (int)subMessageFolder;
+    message_options_used[0] |= 0x10;
+    messageBits |= 0x20;
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)markerOptionsHeld);
+    marker_in_archive_held = 1;
+    oneMarkerArchive = 17;
+    markerNameRoutineWord = 0;
+    markerFolderKept = (int)subMarkerFolder;
+    markerOptionsHeld[0] |= 0x10;
+    markerBitsWord |= 0x20;
+    InitBlendLoadOptions(1, (GraphicsLoadOptions *)hullBarOptions);
+    InitBlendLoadOptions(1, (GraphicsLoadOptions *)thisTraceOptions);
+    traceInArchiveKept = 1;
+    traceArchiveVal = 17;
+    myTraceNameRoutine = 0;
+    traceFolder = (int)subTraceFolder;
+    oneTraceBits |= 0x20;
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)redScreenOptions);
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)ownGroundOptions);
+    groundStateNow |= 2;
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)groundCutOptionsHeld);
+    groundCutState |= 2;
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)flatOptionsRoom);
+    ownFlatState |= 2;
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)curFlatCutOptions);
+    one_flat_cut_state |= 2;
+    InitBlendLoadOptions(4, (GraphicsLoadOptions *)curModelOptions);
+    theModelState |= 2;
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)mineOptions);
+    oneMineState |= 2;
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)theWallOptions);
+    wallState |= 2;
+    InitLoadOptions((GraphicsLoadOptions *)curLineOptions);
+    lineState |= 2;
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)thisTorpedoOptions);
+    subHudWholeList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)myHudOptions, "hud.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subHudUpperLeftList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)myHudOptions, "huda.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subHudUpperRightList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)myHudOptions, "hudb.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subHudLowerLeftList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)myHudOptions, "hudc.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subHudLowerRightList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)myHudOptions, "hudd.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subMarkerWholeList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)markerOptionsHeld, "hud.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subMarkerUpperLeftList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)markerOptionsHeld, "huda.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subMarkerUpperRightList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)markerOptionsHeld, "hudb.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subMarkerLowerLeftList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)markerOptionsHeld, "hudc.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subMarkerLowerRightList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)markerOptionsHeld, "hudd.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subTraceWholeList = (int)CreateSprite(1, 14, (GraphicsLoadOptions *)thisTraceOptions, "hud.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subTraceUpperLeftList = (int)CreateSprite(1, 14, (GraphicsLoadOptions *)thisTraceOptions, "huda.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subTraceUpperRightList = (int)CreateSprite(1, 14, (GraphicsLoadOptions *)thisTraceOptions, "hudb.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subTraceLowerLeftList = (int)CreateSprite(1, 14, (GraphicsLoadOptions *)thisTraceOptions, "hudc.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subTraceLowerRightList = (int)CreateSprite(1, 14, (GraphicsLoadOptions *)thisTraceOptions, "hudd.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subHelpWholeList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)helpOptionsHeld, "text.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subHelpUpperLeftList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)helpOptionsHeld, "texta.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subHelpUpperRightList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)helpOptionsHeld, "textb.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subHelpLowerLeftList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)helpOptionsHeld, "textc.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subHelpLowerRightList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)helpOptionsHeld, "textd.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subMessageWholeList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)message_options_used, "text.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subMessageUpperLeftList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)message_options_used, "texta.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subMessageUpperRightList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)message_options_used, "textb.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subMessageLowerLeftList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)message_options_used, "textc.tim", (SoftwareRenderer *)graphics->spriteKit);
+    subMessageLowerRightList = (int)CreateSprite(1, 12, (GraphicsLoadOptions *)message_options_used, "textd.tim", (SoftwareRenderer *)graphics->spriteKit);
+    seaGroundList = CreateSprite(1, 2, (GraphicsLoadOptions *)ownGroundOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    seaGroundCutList = CreateSprite(1, 3, (GraphicsLoadOptions *)groundCutOptionsHeld, 0, (SoftwareRenderer *)graphics->spriteKit);
+    seaFlatList = CreateSprite(1, 0, (GraphicsLoadOptions *)flatOptionsRoom, 0, (SoftwareRenderer *)graphics->spriteKit);
+    seaFlatCutList = CreateSprite(1, 1, (GraphicsLoadOptions *)curFlatCutOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    subHullBarList = (int)CreateSprite(1, 10, (GraphicsLoadOptions *)hullBarOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    subRedScreenList = (int)CreateSprite(1, 8, (GraphicsLoadOptions *)redScreenOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    subModelList = CreateSprite(1, 2, (GraphicsLoadOptions *)curModelOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    mineList = CreateSprite(1, 2, (GraphicsLoadOptions *)mineOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    mineWallList = CreateSprite(1, 2, (GraphicsLoadOptions *)theWallOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    subLineList = CreateSprite(1, 18, (GraphicsLoadOptions *)curLineOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    torpedoList = CreateSprite(1, 10, (GraphicsLoadOptions *)thisTorpedoOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    CloseArchive(17);
+    SetUpSubHud();
+    LoadSoundEffect(1, 0);
+    LoadSoundEffect(405, 0);
+    LoadSoundEffect(466, 0);
+    LoadSoundEffect(553, 0);
+    LoadSoundEffect(554, 0);
+    LoadSoundEffect(560, 0);
+    LoadSoundEffect(568, 0);
+    LoadSoundEffect(579, 0);
+    PsxSetViewSize(0, 0x406e0000);
+    subStageWon = 0;
+    subPauseFlags = 0;
+    subStageRuns = 1;
+    StartSubNoises(subStage);
+    if (!subStage) {
+        RunSoundCommand(194, 0x3fc, 64, 1, 0, 0, 0, 0, 0);
+        RunSoundCommand(16, 70, 0, 0, 0, 0, 0, 0, 0);
     } else {
-        func_00736F40(16, 88, 0, 0, 0, 0, 0, 0, 0);
+        RunSoundCommand(16, 88, 0, 0, 0, 0, 0, 0, 0);
     }
-    func_00775292();
-    func_007752E1(D_00E65D48);
-    func_0078FD76((S_0078FD76_8 *)D_00979BE4);
-    func_007892D8();
-    D_00E65D5C = 0;
-    if (D_00979BC4 > 500) {
-        D_00979BC4 = 500;
+    PrepareSubMatrices();
+    LoadSubStage(subStage);
+    PlacePlayerSub((PlayerSubStart *)seaStagePlayer);
+    PrepareSubTexts();
+    subDrawBuffer = 0;
+    if (subMineCount > 500) {
+        subMineCount = 500;
     }
-    func_007958FF(D_00979BC4);
-    func_00795051();
-    func_00790700(D_00979BC4);
-    func_0078F376();
-    func_0078E310();
-    func_00782D80();
-    func_00783242();
-    func_007883C6();
-    D_009786E0 = 0;
-    D_00972474 = timeGetTime() / 1000 * 60;
-    D_00972490 = D_00979BB8;
-    local_844n = 900;
-    if (D_00E65D48) {
-        local_844n = 0x4b0;
+    ScatterSubMines(subMineCount);
+    ResetTorpedoes();
+    ListSubMines(subMineCount);
+    MovePlayerSub();
+    UpdateSubCamera();
+    AimEnemySubs();
+    UpdateEnemySubs();
+    UpdateSubHud();
+    enemiesMayShoot = 0;
+    subClockBefore = timeGetTime() / 1000 * 60;
+    subTimeAllowed = seaStageTime;
+    messageTime = 900;
+    if (subStage) {
+        messageTime = 0x4b0;
     }
-    D_00972494 = local_844n;
+    subEndTimer = messageTime;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00773C9D ff7 func_00773C9D */
-void func_00773C9D(void)
+/* WHAT IT DOES: Ends the submarine game: frees its drawing lists and sounds and keeps whether
+ *      the stage was won.
+ * HOW: Frees each list and clears its place. The stage counts as won when its outcome is 1, in
+ *      the story and outside it alike. The result is stored in two bytes for the field, the
+ *      module that ran is noted as 10, and the game goes back to mode 1, the field.
+ * Entry: nothing.
+ * Exit: nothing; the result and the next mode are set. */
+/* @implements 0x00773C9D ff7 EndSubmarine */
+void EndSubmarine(void)
 {
-    func_00670996(D_00E8AA34);
-    D_00E8AA34 = 0;
-    func_00670996(D_00E8AA3C);
-    D_00E8AA3C = 0;
-    func_00670996(D_00E8A108);
-    D_00E8A108 = 0;
-    func_00670996(D_00E8A754);
-    D_00E8A754 = 0;
-    func_00670996(D_00E8AB70);
-    D_00E8AB70 = 0;
-    func_00670996(D_00E89854);
-    D_00E89854 = 0;
-    func_00670996(D_00E8A758);
-    D_00E8A758 = 0;
-    func_00670996(D_00E8A748);
-    D_00E8A748 = 0;
-    func_00670996(D_00E8AA40);
-    D_00E8AA40 = 0;
-    func_00670996(D_00E89850);
-    D_00E89850 = 0;
-    func_00670996(D_00E8AA38);
-    D_00E8AA38 = 0;
-    func_00670996(D_00E8A15C);
-    D_00E8A15C = 0;
-    func_00670996(D_00E8AB6C);
-    D_00E8AB6C = 0;
-    func_00670996(D_00E8A5DC);
-    D_00E8A5DC = 0;
-    func_00670996(D_00E89FB8);
-    D_00E89FB8 = 0;
-    func_00670996(D_00E89A3C);
-    D_00E89A3C = 0;
-    func_00670996(D_00E89A40);
-    D_00E89A40 = 0;
-    func_00670996(D_00E8A74C);
-    D_00E8A74C = 0;
-    func_00670996(D_00E8A1F8);
-    D_00E8A1F8 = 0;
-    func_00670996(D_00E8AB84);
-    D_00E8AB84 = 0;
-    func_00670996(D_00E89858);
-    D_00E89858 = 0;
-    func_00670996(D_00E8A750);
-    D_00E8A750 = 0;
-    func_00670996(D_00E89B9C);
-    D_00E89B9C = 0;
-    func_00670996(D_00E8A160);
-    D_00E8A160 = 0;
-    func_00670996(D_00E8A104);
-    D_00E8A104 = 0;
-    func_00670996(D_00ECBC68);
-    D_00ECBC68 = 0;
-    func_00670996(D_00EDEC70);
-    D_00EDEC70 = 0;
-    func_00670996(D_00EDEC74);
-    D_00EDEC74 = 0;
-    func_00670996(D_00EDEC78);
-    D_00EDEC78 = 0;
-    func_00670996(D_00E8ACA8);
-    D_00E8ACA8 = 0;
-    func_00670996(D_00E8A1FC);
-    D_00E8A1FC = 0;
-    func_00670996(D_00ECBC50);
-    D_00ECBC50 = 0;
-    func_00670996(D_00EB1E64);
-    D_00EB1E64 = 0;
-    func_00670996(D_00EB1E60);
-    D_00EB1E60 = 0;
-    func_00670996(D_00E65DA0);
-    D_00E65DA0 = 0;
-    func_00670996(D_00EB2E18);
-    D_00EB2E18 = 0;
-    func_0073BF7B(1, 15);
-    func_0073BF7B(405, 15);
-    func_0073BF7B(466, 15);
-    func_0073BF7B(553, 15);
-    func_0073BF7B(554, 15);
-    func_0073BF7B(560, 15);
-    func_0073BF7B(568, 15);
-    func_0073BF7B(579, 15);
-    if (!D_00E65D48) {
-        if (D_00E65D50 == 1) {
-            D_00E65D4C = 1;
+    FreeSprite((DrawingList *)subHudWholeList);
+    subHudWholeList = 0;
+    FreeSprite((DrawingList *)subHudUpperLeftList);
+    subHudUpperLeftList = 0;
+    FreeSprite((DrawingList *)subHudUpperRightList);
+    subHudUpperRightList = 0;
+    FreeSprite((DrawingList *)subHudLowerLeftList);
+    subHudLowerLeftList = 0;
+    FreeSprite((DrawingList *)subHudLowerRightList);
+    subHudLowerRightList = 0;
+    FreeSprite((DrawingList *)subMarkerWholeList);
+    subMarkerWholeList = 0;
+    FreeSprite((DrawingList *)subMarkerUpperLeftList);
+    subMarkerUpperLeftList = 0;
+    FreeSprite((DrawingList *)subMarkerUpperRightList);
+    subMarkerUpperRightList = 0;
+    FreeSprite((DrawingList *)subMarkerLowerLeftList);
+    subMarkerLowerLeftList = 0;
+    FreeSprite((DrawingList *)subMarkerLowerRightList);
+    subMarkerLowerRightList = 0;
+    FreeSprite((DrawingList *)subTraceWholeList);
+    subTraceWholeList = 0;
+    FreeSprite((DrawingList *)subTraceUpperLeftList);
+    subTraceUpperLeftList = 0;
+    FreeSprite((DrawingList *)subTraceUpperRightList);
+    subTraceUpperRightList = 0;
+    FreeSprite((DrawingList *)subTraceLowerLeftList);
+    subTraceLowerLeftList = 0;
+    FreeSprite((DrawingList *)subTraceLowerRightList);
+    subTraceLowerRightList = 0;
+    FreeSprite((DrawingList *)subHelpWholeList);
+    subHelpWholeList = 0;
+    FreeSprite((DrawingList *)subHelpUpperLeftList);
+    subHelpUpperLeftList = 0;
+    FreeSprite((DrawingList *)subHelpUpperRightList);
+    subHelpUpperRightList = 0;
+    FreeSprite((DrawingList *)subHelpLowerLeftList);
+    subHelpLowerLeftList = 0;
+    FreeSprite((DrawingList *)subHelpLowerRightList);
+    subHelpLowerRightList = 0;
+    FreeSprite((DrawingList *)subMessageWholeList);
+    subMessageWholeList = 0;
+    FreeSprite((DrawingList *)subMessageUpperLeftList);
+    subMessageUpperLeftList = 0;
+    FreeSprite((DrawingList *)subMessageUpperRightList);
+    subMessageUpperRightList = 0;
+    FreeSprite((DrawingList *)subMessageLowerLeftList);
+    subMessageLowerLeftList = 0;
+    FreeSprite((DrawingList *)subMessageLowerRightList);
+    subMessageLowerRightList = 0;
+    FreeSprite(seaGroundList);
+    seaGroundList = 0;
+    FreeSprite(seaGroundCutList);
+    seaGroundCutList = 0;
+    FreeSprite(seaFlatList);
+    seaFlatList = 0;
+    FreeSprite(seaFlatCutList);
+    seaFlatCutList = 0;
+    FreeSprite((DrawingList *)subHullBarList);
+    subHullBarList = 0;
+    FreeSprite((DrawingList *)subRedScreenList);
+    subRedScreenList = 0;
+    FreeSprite(subModelList);
+    subModelList = 0;
+    FreeSprite(mineList);
+    mineList = 0;
+    FreeSprite(mineWallList);
+    mineWallList = 0;
+    FreeSprite(subLineList);
+    subLineList = 0;
+    FreeSprite(torpedoList);
+    torpedoList = 0;
+    UnloadSoundEffect(1, 15);
+    UnloadSoundEffect(405, 15);
+    UnloadSoundEffect(466, 15);
+    UnloadSoundEffect(553, 15);
+    UnloadSoundEffect(554, 15);
+    UnloadSoundEffect(560, 15);
+    UnloadSoundEffect(568, 15);
+    UnloadSoundEffect(579, 15);
+    if (!subStage) {
+        if (subOutcome == 1) {
+            subStageWon = 1;
         } else {
-            D_00E65D4C = 0;
+            subStageWon = 0;
         }
-    } else if (D_00E65D50 == 1) {
-        D_00E65D4C = 1;
+    } else if (subOutcome == 1) {
+        subStageWon = 1;
     } else {
-        D_00E65D4C = 0;
+        subStageWon = 0;
     }
-    D_00DB2222 = D_00E65D4C & 0xff;
-    D_00DB2223 = D_00E65D4C >> 8 & 0xff;
-    D_00CB2434 = 10;
-    D_00CB108C = 1;
-    func_006648F0("----- Submarine Mini Game END -----\n");
+    subResultLow = subStageWon & 0xff;
+    subResultHigh = subStageWon >> 8 & 0xff;
+    previousModule = 10;
+    currentGameMode = 1;
+    LogText("----- Submarine Mini Game END -----\n");
 }
 
 /* WHAT IT DOES: Runs one frame of the submarine game.
- * HOW: Catches up with the clock step by step: the window size and the pause
- *      keys, the quit question, the player, the ground, the enemies, the
- *      torpedoes, the warnings, the timer and the test for the end of the stage,
- *      which plays its message for a while before the mode is left. Drawing is
- *      skipped in the steps that only catch up. Then the lists are sent to the
- *      screen, with the rate and the places as text where the test flags ask
- *      for them, and another set of callbacks is installed when the game is over.
- * Entry: the application's record. Exit: nothing. */
-/* @implements 0x00774122 ff7 func_00774122 */
-void func_00774122(S_00774122_8 *arg0)
+ * HOW: Catches up with the clock step by step: the window size and the pause keys, the quit
+ *      question, the player, the ground, the enemies, the torpedoes, the warnings, the timer
+ *      and the test for the end of the stage, which plays its message for a while before the
+ *      mode is left. Drawing is skipped in the steps that only catch up. Then the lists are
+ *      sent to the screen, with the rate and the places as text where the test flags ask for
+ *      them, and another set of callbacks is installed when the game is over. The stage is lost
+ *      when the hull is gone (2) or the time is up (3). It is won (1) when all enemies sink; in
+ *      stage 0 it is enough that the first enemy is gone. Quitting is outcome 5 and is only
+ *      offered outside stage 0. The enemies hold their fire for 17 seconds. After that the
+ *      music follows the loudness of the warnings; in stage 0 another piece begins at that
+ *      moment.
+ * Entry: the application's record.
+ * Exit: nothing. */
+/* @implements 0x00774122 ff7 UpdateSubmarine */
+void UpdateSubmarine(SubmarineGraphics *graphics)
 {
-    int local_134m[2];
-    int local_12C;
-    int local_128n;
-    int local_124k;
-    int local_120;
-    int local_11Cp;
-    int local_118i;
-    int local_114j;
-    int local_110k;
-    int local_10Cn[50];
-    int local_44c;
-    int local_40e;
-    int local_3Ch;
-    int local_38a;
-    int local_34b;
-    int local_30c;
-    u16 local_2Cc;
-    int local_28p;
-    int local_24a;
-    int local_20a;
-    int local_1Ca;
-    int local_18o;
-    int local_14o;
-    int local_10l;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int nextModeHeld[2];
+    int thisEntering;
+    int oneLeaveRoutine;
+    int frameRoutine;
+    int mouse;
+    int keyRoutineUsed;
+    int textY;
+    int textLeft;
+    int textDevice;
+    int text[50];
+    int endProgress;
+    int theOutcome;
+    int clock;
+    int introStep;
+    int questionClosed;
+    int boxKind;
+    u16 soundCommand;
+    int pauseBoxUsed;
+    int ownIsPaused;
+    int ringMayStartKept;
+    int sceneMode;
+    int gameIsOverWord;
+    int textsOnVal;
+    int backRedNow;
+    int curGreen;
+    int backBlueKept;
+    int alpha;
 
-    local_18o = 0;
-    local_14o = 1;
-    local_8i = 0;
-    local_Ck = 0;
-    local_10l = 0;
-    local_4i = 0x3f800000;
-    func_0066022C((int)&local_10l, (S_0040AA70_m8 *)arg0);
-    func_0066011A(1, 1, 1, (S_0040AA70_m8 *)arg0);
-    local_1Ca = 0;
-    func_00666863((S_0040AA70_m8 *)arg0);
-    func_00666880((S_0040AA70_m8 *)arg0);
-    if (!D_00972468) {
-        D_00E65500 = 0;
-        D_00E65928 = 1;
+    gameIsOverWord = 0;
+    textsOnVal = 1;
+    backBlueKept = 0;
+    curGreen = 0;
+    backRedNow = 0;
+    alpha = 0x3f800000;
+    SetBackgroundColour((int)&backRedNow, (GraphicsState *)graphics);
+    ClearScreenParts(1, 1, 1, (GraphicsState *)graphics);
+    sceneMode = 0;
+    ResetInstancePool((GraphicsState *)graphics);
+    ResetSpritePools((GraphicsState *)graphics);
+    if (!subKeepsStepTime) {
+        subStepsDone = 0;
+        subStepIsDrawn = 1;
     } else {
-        func_00782B91(arg0);
+        KeepSubStepTime(graphics);
     }
-    while (!D_00E65500) {
-        func_0065FE40((int)D_00E65930);
-        func_0041A18E(0);
-        func_00661628(D_00978714, D_00978716);
-        if (D_0097246C) {
-            if (D_00E6590C == 2) {
-                if (func_0041B19B(12)) {
-                    D_00E65D84++;
-                    if (D_00E65D84 > 60) {
-                        D_00E65D84 = 60;
+    while (!subStepsDone) {
+        ReadClockCounter((int)subStepStartClock);
+        ReadInputDevices(0);
+        PsxSetScreenCentre(subPictureShiftX, subPictureShiftY);
+        if (subStageRuns) {
+            if (subScreenSizeMode == 2) {
+                if (IsKeyDown(12)) {
+                    subPictureShrink++;
+                    if (subPictureShrink > 60) {
+                        subPictureShrink = 60;
                     }
-                    D_00E654F0 = arg0->f954 - D_00E65D84 * 8;
-                    D_00E654F4 = arg0->f958 - D_00E65D84 * 6;
-                    D_00E654EC = arg0->f954 / 2 - D_00E654F0 / 2;
-                    D_00E654E8 = arg0->f958 / 2 - D_00E654F4 / 2;
+                    subViewportWidth = graphics->screenWidth - subPictureShrink * 8;
+                    subViewportHeight = graphics->screenHeight - subPictureShrink * 6;
+                    subViewportX = graphics->screenWidth / 2 - subViewportWidth / 2;
+                    subViewportY = graphics->screenHeight / 2 - subViewportHeight / 2;
                 }
-                if (func_0041B19B(13)) {
-                    D_00E65D84--;
-                    if (D_00E65D84 < 0) {
-                        D_00E65D84 = 0;
+                if (IsKeyDown(13)) {
+                    subPictureShrink--;
+                    if (subPictureShrink < 0) {
+                        subPictureShrink = 0;
                     }
-                    D_00E654F0 = arg0->f954 - D_00E65D84 * 8;
-                    D_00E654F4 = arg0->f958 - D_00E65D84 * 6;
-                    D_00E654EC = arg0->f954 / 2 - D_00E654F0 / 2;
-                    D_00E654E8 = arg0->f958 / 2 - D_00E654F4 / 2;
+                    subViewportWidth = graphics->screenWidth - subPictureShrink * 8;
+                    subViewportHeight = graphics->screenHeight - subPictureShrink * 6;
+                    subViewportX = graphics->screenWidth / 2 - subViewportWidth / 2;
+                    subViewportY = graphics->screenHeight / 2 - subViewportHeight / 2;
                 }
             }
-            if (func_0041B19B(60)) {
-                if (!D_00E65D78) {
-                    D_00E65D44 ^= 0x40;
-                    D_00E65D78 = 1;
+            if (IsKeyDown(60)) {
+                if (!subGridKeyDown) {
+                    subTestFlags ^= 0x40;
+                    subGridKeyDown = 1;
                 }
             } else {
-                D_00E65D78 = 0;
+                subGridKeyDown = 0;
             }
-            func_0066014A(D_00E654EC, D_00E654E8, D_00E654F0, D_00E654F4, (S_0040AA70_m8 *)arg0);
-            if (!(D_00E65D54 & 2)) {
-                local_20a = 0;
-                if (!(D_00E65D54 & 1) && !D_00EB2E0C) {
-                    local_20a = 1;
+            SetViewport(subViewportX, subViewportY, subViewportWidth, subViewportHeight, (GraphicsState *)graphics);
+            if (!(subPauseFlags & 2)) {
+                ringMayStartKept = 0;
+                if (!(subPauseFlags & 1) && !sonarRingActive) {
+                    ringMayStartKept = 1;
                 }
-                if (local_20a) {
-                    D_00EB2E0C = 1;
-                    func_00736F40(40, 64, 405, 0, 0, 0, 0, 0, 0);
-                    D_00EB2E08 = 0;
-                    D_00E8ACB4 = 16;
+                if (ringMayStartKept) {
+                    sonarRingActive = 1;
+                    RunSoundCommand(40, 64, 405, 0, 0, 0, 0, 0, 0);
+                    sonarRingAge = 0;
+                    subSonarTraceStep = 16;
                 }
             }
-            if (!(D_00E65D54 & 2) && func_0041AAE4(0x800)) {
-                local_28p = 4;
-                local_2Cc = 153;
-                local_24a = 0;
-                D_00E65D54 ^= 1;
-                local_24a = D_00E65D54 & 1;
-                if (!local_24a) {
-                    local_2Cc = 152;
-                    local_28p = 0;
+            if (!(subPauseFlags & 2) && AreButtonsPressed(0x800)) {
+                pauseBoxUsed = 4;
+                soundCommand = 153;
+                ownIsPaused = 0;
+                subPauseFlags ^= 1;
+                ownIsPaused = subPauseFlags & 1;
+                if (!ownIsPaused) {
+                    soundCommand = 152;
+                    pauseBoxUsed = 0;
                 }
-                D_00E65D40 = 5;
-                func_00736F40(local_2Cc, 0, 0, 0, 0, 0, 0, 0, 0);
-                switch (local_2Cc) {
+                subShownMessages = 5;
+                RunSoundCommand(soundCommand, 0, 0, 0, 0, 0, 0, 0, 0);
+                switch (soundCommand) {
                 case 153:
-                    func_0073DD13();
-                    func_0073F2AF(579);
+                    PauseWaveMusic();
+                    PauseSoundEffect(579);
                     break;
                 case 152:
-                    func_0073DD5A();
-                    func_0073F2FC(579);
+                    ResumeWaveMusic();
+                    ResumeSoundEffect(579);
                 }
-                D_00E65D54 &= ~0xc;
+                subPauseFlags &= ~0xc;
             }
-            if (D_00E65D48 && (D_00E65D54 & 1 && func_0041AAE4(256))) {
-                local_34b = 0;
-                local_30c = 5;
-                D_00E65D54 ^= 4;
-                D_00E65D54 &= ~0x8;
-                func_007896D0(0);
-                if (!(D_00E65D54 & 4)) {
-                    local_34b = 1;
-                    local_30c = 4;
+            if (subStage && (subPauseFlags & 1 && AreButtonsPressed(256))) {
+                questionClosed = 0;
+                boxKind = 5;
+                subPauseFlags ^= 4;
+                subPauseFlags &= ~0x8;
+                SetSubQuitAnswer(0);
+                if (!(subPauseFlags & 4)) {
+                    questionClosed = 1;
+                    boxKind = 4;
                 }
-                switch (local_30c) {
+                switch (boxKind) {
                 case 5:
-                    D_00E65D40 = 2;
+                    subShownMessages = 2;
                     break;
                 case 4:
-                    D_00E65D40 = 5;
+                    subShownMessages = 5;
                 }
             }
-            if ((D_00E65D54 & 5) == 5 && func_0041AAE4(0x8000) | func_0041AAE4(0x2000) | func_0041AAE4(32)) {
-                func_0073EF29(1, 64, 127, 0);
-                if (func_0041AAE4(0x8000)) {
-                    D_00E65D54 |= 8;
+            if ((subPauseFlags & 5) == 5 && AreButtonsPressed(0x8000) | AreButtonsPressed(0x2000) | AreButtonsPressed(32)) {
+                PlaySoundEffectAt(1, 64, 127, 0);
+                if (AreButtonsPressed(0x8000)) {
+                    subPauseFlags |= 8;
                 } else {
-                    if (func_0041AAE4(0x2000)) {
-                        D_00E65D54 &= ~0x8;
+                    if (AreButtonsPressed(0x2000)) {
+                        subPauseFlags &= ~0x8;
                     } else {
-                        if (func_0041AAE4(32)) {
-                            if (D_00E65D54 & 8) {
-                                D_00E65D50 = 5;
-                                local_18o = 1;
+                        if (AreButtonsPressed(32)) {
+                            if (subPauseFlags & 8) {
+                                subOutcome = 5;
+                                gameIsOverWord = 1;
                             } else {
-                                D_00E65D54 &= ~0xc;
-                                D_00E65D40 = 5;
+                                subPauseFlags &= ~0xc;
+                                subShownMessages = 5;
                             }
                         }
                     }
                 }
-                func_007896D0(D_00E65D54 & 8);
+                SetSubQuitAnswer(subPauseFlags & 8);
             }
-            if (!(D_00E65D54 & 1)) {
-                D_00E65D40 &= ~0x2;
-                D_00E65D40 &= ~0x4;
-                D_00E65D40 &= ~0x1;
-                func_0078E730();
+            if (!(subPauseFlags & 1)) {
+                subShownMessages &= ~0x2;
+                subShownMessages &= ~0x4;
+                subShownMessages &= ~0x1;
+                SteerPlayerSub();
             }
-            func_0078E310();
-            func_006614DC(D_00978738);
-            if (D_00E65928) {
-                func_0079032E();
+            UpdateSubCamera();
+            PsxSetGeomScreen(subViewLength);
+            if (subStepIsDrawn) {
+                DrawPlayerDepthLine();
             }
-            D_00ECBC58 = D_009789F8 >> 12;
-            D_00ECBC5A = D_009789FC >> 12;
-            D_00ECBC5C = D_00978A00 >> 12;
-            D_00ECBC60 = D_00978A0C;
-            D_00ECBC62 = D_00978A0E;
-            D_00ECBC64 = D_00978A10;
-            if (D_00E65928) {
-                func_00795CD0(D_00978AA0);
+            subModelX = playerSubX >> 12;
+            subModelY = playerSubY >> 12;
+            subModelZ = playerSubZ >> 12;
+            subModelPitch = playerSubPitch;
+            subModelYaw = playerSubYaw;
+            subModelRoll = playerSubRoll;
+            if (subStepIsDrawn) {
+                DrawSubModel(playerSubModel);
             }
-            if (!(D_00E65D54 & 3)) {
-                func_0078F376();
+            if (!(subPauseFlags & 3)) {
+                MovePlayerSub();
             }
-            func_00663133((S_00663133_8 *)D_00E8ACE0);
-            func_006631C7((S_00660E0B_8 *)D_00E8ACE0);
-            if (!(D_00E65D54 & 1)) {
-                func_00795AB3();
+            PsxSetRotMatrix((PsxTurnMatrix *)subCameraMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)subCameraMatrix);
+            if (!(subPauseFlags & 1)) {
+                UpdateSeaCells();
             }
-            if (D_00E65928) {
-                func_00796340();
-                func_007907CE();
+            if (subStepIsDrawn) {
+                DrawSeaGround();
+                DrawSubMines();
             }
-            func_00782D80();
-            func_00663133((S_00663133_8 *)D_00E8ACE0);
-            func_006631C7((S_00660E0B_8 *)D_00E8ACE0);
-            if (!(D_00E65D54 & 3)) {
-                func_00783242();
+            AimEnemySubs();
+            PsxSetRotMatrix((PsxTurnMatrix *)subCameraMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)subCameraMatrix);
+            if (!(subPauseFlags & 3)) {
+                UpdateEnemySubs();
             }
-            func_007844A8();
-            if (D_00E65928) {
-                func_007851B0();
-                func_007845AB();
+            LockEnemySub();
+            if (subStepIsDrawn) {
+                DrawEnemyDepthLines();
+                DrawEnemySubs();
             }
-            if (D_00E65928) {
-                if (!(D_00E65D54 & 2)) {
-                    func_00784B7E();
+            if (subStepIsDrawn) {
+                if (!(subPauseFlags & 2)) {
+                    DrawEnemyFrames();
                 }
-                if (!(D_00E65D54 & 3)) {
-                    func_007930F7();
+                if (!(subPauseFlags & 3)) {
+                    UpdateTorpedoes();
                 }
-                func_0079365D();
+                DrawTorpedoes();
             }
-            if (!(D_00E65D54 & 1)) {
-                func_0078935E();
+            if (!(subPauseFlags & 1)) {
+                ShakeSubPicture();
             }
-            if (!(D_00E65D54 & 1)) {
-                if (!(D_00E65D54 & 2)) {
-                    func_00788E96();
-                    func_007890DF();
+            if (!(subPauseFlags & 1)) {
+                if (!(subPauseFlags & 2)) {
+                    PlayTorpedoNoise();
+                    PlayEnemySubNoise();
                 }
-                func_007883C6();
+                UpdateSubHud();
             }
-            if (D_00E65928 && !(D_00E65D54 & 2)) {
-                func_00788B61();
+            if (subStepIsDrawn && !(subPauseFlags & 2)) {
+                UpdateSubWarnings();
             }
-            if (!D_00E65D48) {
-                if (D_00972480 == 16) {
-                    func_00736F40(193, 30, 1, 0, 0, 0, 0, 0, 0);
+            if (!subStage) {
+                if (subSecondsPlayed == 16) {
+                    RunSoundCommand(193, 30, 1, 0, 0, 0, 0, 0, 0);
                 }
-                if (D_00972480 == 17) {
-                    func_00736F40(16, 88, 0, 0, 0, 0, 0, 0, 0);
+                if (subSecondsPlayed == 17) {
+                    RunSoundCommand(16, 88, 0, 0, 0, 0, 0, 0, 0);
                 }
             }
-            if (!(D_00E65D54 & 2) && D_00972480 > 17) {
-                func_00736F40(193, 8, D_009786F0, 0, 0, 0, 0, 0, 0);
+            if (!(subPauseFlags & 2) && subSecondsPlayed > 17) {
+                RunSoundCommand(193, 8, subWarningVolume, 0, 0, 0, 0, 0, 0);
             }
-            if (D_00972480 == 17) {
-                D_009786E0 = 1;
+            if (subSecondsPlayed == 17) {
+                enemiesMayShoot = 1;
             }
-            if (D_00972488 >= 0 && D_00972488 < 240) {
-                local_38a = D_00972488 / 16;
+            if (subTimePlayed >= 0 && subTimePlayed < 240) {
+                introStep = subTimePlayed / 16;
             }
-            local_3Ch = timeGetTime() / 1000 * 60;
-            D_00972478 = local_3Ch;
-            local_3Ch -= D_00972474;
-            if (D_00E65D54 & 1) {
-                local_3Ch = 0;
+            clock = timeGetTime() / 1000 * 60;
+            subClockNow = clock;
+            clock -= subClockBefore;
+            if (subPauseFlags & 1) {
+                clock = 0;
             }
-            if (D_00E65D44 & 0x10) {
-                local_3Ch = 0;
+            if (subTestFlags & 0x10) {
+                clock = 0;
             }
-            D_0097247C = local_3Ch;
-            D_00972488 += local_3Ch;
-            D_0097248C = D_00972490 - D_00972488;
-            D_00972480 = D_00972488 / 60;
-            D_00972484 = D_00972488 / 0xe10;
-            D_00972474 = D_00972478;
-            if (!(D_00E65D54 & 2)) {
-                local_40e = 0;
-                if (!D_00E65D48) {
-                    if (D_00978A08 <= 0) {
-                        local_40e = 2;
+            subClockStep = clock;
+            subTimePlayed += clock;
+            subTimeLeft = subTimeAllowed - subTimePlayed;
+            subSecondsPlayed = subTimePlayed / 60;
+            subMinutesPlayed = subTimePlayed / 0xe10;
+            subClockBefore = subClockNow;
+            if (!(subPauseFlags & 2)) {
+                theOutcome = 0;
+                if (!subStage) {
+                    if (playerSubHull <= 0) {
+                        theOutcome = 2;
                     }
-                    if (D_00972488 > D_00972490) {
-                        local_40e = 3;
+                    if (subTimePlayed > subTimeAllowed) {
+                        theOutcome = 3;
                     }
-                    if (!(D_0097B89C & 3)) {
-                        local_40e = 1;
+                    if (!(leaderSubFlags & 3)) {
+                        theOutcome = 1;
                     }
-                    if (D_00E897AC + D_00E897B0 >= D_00E897A8) {
-                        local_40e = 1;
+                    if (enemySubsSunk + enemySubsSinking >= enemySubTotal) {
+                        theOutcome = 1;
                     }
-                    if (D_00E897AC >= D_00E897A8) {
-                        local_40e = 1;
+                    if (enemySubsSunk >= enemySubTotal) {
+                        theOutcome = 1;
                     }
                 } else {
-                    if (D_00978A08 <= 0) {
-                        local_40e = 2;
+                    if (playerSubHull <= 0) {
+                        theOutcome = 2;
                     }
-                    if (D_00972488 > D_00972490) {
-                        local_40e = 3;
+                    if (subTimePlayed > subTimeAllowed) {
+                        theOutcome = 3;
                     }
-                    if (D_00E897AC + D_00E897B0 >= D_00E897A8) {
-                        local_40e = 1;
+                    if (enemySubsSunk + enemySubsSinking >= enemySubTotal) {
+                        theOutcome = 1;
                     }
                 }
-                D_00E65D50 = local_40e;
-                if (local_40e == 1) {
-                    D_00E65D58 = D_0097248C;
+                subOutcome = theOutcome;
+                if (theOutcome == 1) {
+                    subTimeBonus = subTimeLeft;
                 } else {
-                    D_00E65D58 = 0;
+                    subTimeBonus = 0;
                 }
-                switch (local_40e) {
+                switch (theOutcome) {
                 case 2:
-                    D_00978710 = D_00978700 * 2 + D_00978710;
-                    D_00978704 = -16;
-                    D_00E65D40 = 272;
-                    D_00E65D40 &= ~0x20;
-                    D_00E65D40 &= ~0x8;
-                    func_00775618();
-                    D_009786E0 = 0;
-                    func_00736F40(185, 300, 0, 0, 0, 0, 0, 0, 0);
-                    func_00736F40(193, 300, 0, 0, 0, 0, 0, 0, 0);
-                    D_00E65D54 |= 2;
+                    subShake = subShakeStep * 2 + subShake;
+                    subShakeFade = -16;
+                    subShownMessages = 272;
+                    subShownMessages &= ~0x20;
+                    subShownMessages &= ~0x8;
+                    StartSubEndView();
+                    enemiesMayShoot = 0;
+                    RunSoundCommand(185, 300, 0, 0, 0, 0, 0, 0, 0);
+                    RunSoundCommand(193, 300, 0, 0, 0, 0, 0, 0, 0);
+                    subPauseFlags |= 2;
                     break;
                 case 3:
-                    D_00E65D40 = 288;
-                    D_00E65D40 &= ~0x8;
-                    D_00E65D40 &= ~0x10;
-                    func_00775618();
-                    D_009786E0 = 0;
-                    func_00736F40(185, 300, 0, 0, 0, 0, 0, 0, 0);
-                    func_00736F40(193, 300, 0, 0, 0, 0, 0, 0, 0);
-                    D_00E65D54 |= 2;
+                    subShownMessages = 288;
+                    subShownMessages &= ~0x8;
+                    subShownMessages &= ~0x10;
+                    StartSubEndView();
+                    enemiesMayShoot = 0;
+                    RunSoundCommand(185, 300, 0, 0, 0, 0, 0, 0, 0);
+                    RunSoundCommand(193, 300, 0, 0, 0, 0, 0, 0, 0);
+                    subPauseFlags |= 2;
                     break;
                 case 1:
-                    D_00E65D40 = 8;
-                    D_00E65D40 &= ~0x100;
-                    D_00E65D40 &= ~0x20;
-                    D_00E65D40 &= ~0x10;
-                    func_00775618();
-                    D_009786E0 = 0;
-                    func_00736F40(185, 300, 0, 0, 0, 0, 0, 0, 0);
-                    func_00736F40(193, 300, 0, 0, 0, 0, 0, 0, 0);
-                    D_00E65D54 |= 2;
+                    subShownMessages = 8;
+                    subShownMessages &= ~0x100;
+                    subShownMessages &= ~0x20;
+                    subShownMessages &= ~0x10;
+                    StartSubEndView();
+                    enemiesMayShoot = 0;
+                    RunSoundCommand(185, 300, 0, 0, 0, 0, 0, 0, 0);
+                    RunSoundCommand(193, 300, 0, 0, 0, 0, 0, 0, 0);
+                    subPauseFlags |= 2;
                 }
             } else {
-                D_00972494 -= D_0097247C;
-                if (D_00972494 <= 0) {
-                    D_0097246C = 0;
+                subEndTimer -= subClockStep;
+                if (subEndTimer <= 0) {
+                    subStageRuns = 0;
                 }
-                if (!D_00E65D48) {
-                    if (D_00E65D50 == 3 && D_00972494 <= 450) {
-                        D_00E65D40 = 16;
-                        D_00E65D40 &= ~0x8;
-                        D_00E65D40 &= ~0x20;
+                if (!subStage) {
+                    if (subOutcome == 3 && subEndTimer <= 450) {
+                        subShownMessages = 16;
+                        subShownMessages &= ~0x8;
+                        subShownMessages &= ~0x20;
                     }
                 } else {
-                    if (D_00972494 <= 600) {
-                        func_00789679();
-                        D_00E65D40 |= 0x40;
-                        D_00E65D40 &= ~0x10;
-                        D_00E65D40 &= ~0x8;
-                        D_00E65D40 &= ~0x20;
+                    if (subEndTimer <= 600) {
+                        SetSubTargetDigits();
+                        subShownMessages |= 0x40;
+                        subShownMessages &= ~0x10;
+                        subShownMessages &= ~0x8;
+                        subShownMessages &= ~0x20;
                     }
-                    if (D_00972494 <= 450) {
-                        func_00789485();
-                        D_00E65D40 |= 0x80;
-                        D_00E65D40 &= ~0x10;
-                        D_00E65D40 &= ~0x8;
-                        D_00E65D40 &= ~0x20;
+                    if (subEndTimer <= 450) {
+                        SetSubScoreDigits();
+                        subShownMessages |= 0x80;
+                        subShownMessages &= ~0x10;
+                        subShownMessages &= ~0x8;
+                        subShownMessages &= ~0x20;
                     }
                 }
-                if (D_00E65D48) {
-                    local_44c = 0x4b0 - D_00972494;
-                    local_44c = local_44c * 80 / 0x4b0;
+                if (subStage) {
+                    endProgress = 0x4b0 - subEndTimer;
+                    endProgress = endProgress * 80 / 0x4b0;
                 } else {
-                    local_44c = 900 - D_00972494;
-                    local_44c = local_44c * 80 / 900;
+                    endProgress = 900 - subEndTimer;
+                    endProgress = endProgress * 80 / 900;
                 }
             }
         } else {
-            local_18o = 1;
+            gameIsOverWord = 1;
         }
-        if (!D_00972468) {
-            D_00E65500 = 1;
-            D_00E65928 = 1;
+        if (!subKeepsStepTime) {
+            subStepsDone = 1;
+            subStepIsDrawn = 1;
         } else {
-            func_00782B91(arg0);
+            KeepSubStepTime(graphics);
         }
-        if (D_00E65928 && D_00972468) {
-            D_00E65928 = 0;
+        if (subStepIsDrawn && subKeepsStepTime) {
+            subStepIsDrawn = 0;
         }
     }
-    if (func_00660990(local_1Ca, (S_0040AA70_m8 *)arg0)) {
-        func_00665164((S_0040AA70_m8 *)arg0);
-        func_0066689D((S_0040AA70_m8 *)arg0);
-        func_00798C95((S_0040AA70_m8 *)arg0);
-        func_00785622((S_0040AA70_m8 *)arg0);
-        func_00796318((S_0040AA70_m8 *)arg0);
-        func_0079216B((S_0040AA70_m8 *)arg0);
-        func_0079571B((S_0040AA70_m8 *)arg0);
-        if (D_00E6590C == 2 && D_00E654F4 < 480) {
-            func_0066014A(0, 0, 640, 480, (S_0040AA70_m8 *)arg0);
+    if (BeginScene(sceneMode, (GraphicsState *)graphics)) {
+        ResetDepthSortedDrawings((GraphicsState *)graphics);
+        ResetDeferredDrawings((GraphicsState *)graphics);
+        FlushSeaGround((GraphicsState *)graphics);
+        FlushSubLines((GraphicsState *)graphics);
+        FlushSubModels((GraphicsState *)graphics);
+        FlushSubMines((GraphicsState *)graphics);
+        FlushTorpedoes((GraphicsState *)graphics);
+        if (subScreenSizeMode == 2 && subViewportHeight < 480) {
+            SetViewport(0, 0, 640, 480, (GraphicsState *)graphics);
         }
-        func_00785650();
-        func_00788158((S_0040AA70_m8 *)arg0);
-        func_006609BB((S_0040AA70_m8 *)arg0);
-        D_00E65928 = 1;
+        AddSubHudParts();
+        FlushSubHud((GraphicsState *)graphics);
+        EndScene((GraphicsState *)graphics);
+        subStepIsDrawn = 1;
     }
-    if (!arg0->f20 && (arg0->f80 && 1)) {
-        if (local_14o && !((Com17_1 *)arg0->f80)->m17((int)&local_110k)) {
-            local_114j = 0;
-            local_118i = 0;
-            if (D_00E65D44 & 1) {
-                sprintf((int)local_10Cn, (int)"fps: %.2f", *(double *)&arg0->f48);
-                func_00408687(local_114j, 464, (int)local_10Cn, local_110k);
+    if (!graphics->windowMinimized && (graphics->backSurface && 1)) {
+        if (textsOnVal && !((Com17_1 *)graphics->backSurface)->m17((int)&textDevice)) {
+            textLeft = 0;
+            textY = 0;
+            if (subTestFlags & 1) {
+                sprintf((int)text, (int)"fps: %.2f", *(double *)&graphics->framesPerSecond);
+                DrawGdiText(textLeft, 464, (int)text, textDevice);
             }
-            if (D_00E65D44 & 2) {
-                sprintf((int)local_10Cn, (int)D_00972620, D_009789F8, D_009789FC, D_00978A00, D_00978A0C, D_00978A0E, D_00978A10, D_00978A24, D_00978A26, D_00978A28);
-                func_00408687(local_114j, local_118i, (int)local_10Cn, local_110k);
-                local_118i += 16;
-                sprintf((int)local_10Cn, (int)D_00972658, D_00978A1C, D_00978A1E, D_00978A20, D_00978A14, D_00978A16, D_00978A18, (D_009789F8 >> 12) + 0x800 >> 6, (D_00978A00 >> 12) + 0x800 >> 6);
-                func_00408687(local_114j, local_118i, (int)local_10Cn, local_110k);
-                local_118i += 16;
-                sprintf((int)local_10Cn, (int)"cam offset: %i", D_00978A6C);
-                func_00408687(450, 464, (int)local_10Cn, local_110k);
+            if (subTestFlags & 2) {
+                sprintf((int)text, (int)subTestPlaceText, playerSubX, playerSubY, playerSubZ, playerSubPitch, playerSubYaw, playerSubRoll, playerSubAheadX, playerSubAheadY, playerSubAheadZ);
+                DrawGdiText(textLeft, textY, (int)text, textDevice);
+                textY += 16;
+                sprintf((int)text, (int)subTestAxesText, playerSubDownX, playerSubDownY, playerSubDownZ, playerSubSideX, playerSubSideY, playerSubSideZ, (playerSubX >> 12) + 0x800 >> 6, (playerSubZ >> 12) + 0x800 >> 6);
+                DrawGdiText(textLeft, textY, (int)text, textDevice);
+                textY += 16;
+                sprintf((int)text, (int)"cam offset: %i", subCameraOffset);
+                DrawGdiText(450, 464, (int)text, textDevice);
             }
-            if (D_00E65D44 & 4) {
-                sprintf((int)local_10Cn, (int)D_009726A8, D_00978A44, D_00978A46, D_00978A48);
-                func_00408687(local_114j, local_118i, (int)local_10Cn, local_110k);
+            if (subTestFlags & 4) {
+                sprintf((int)text, (int)subTestCameraText, subCameraPitch, subCameraYaw, subCameraRoll);
+                DrawGdiText(textLeft, textY, (int)text, textDevice);
             }
-            ((Com26_1 *)arg0->f80)->m26(local_110k);
+            ((Com26_1 *)graphics->backSurface)->m26(textDevice);
         }
-        func_006847EB(arg0->f794);
+        ClearDrawStats(graphics->drawStats);
     }
-    if (local_18o) {
-        func_00666807((S_00666807_8 *)(int)local_134m, (S_0040AA70_m8 *)arg0);
-        local_124k = (int)func_00409026;
-        local_12C = (int)func_00408EE6;
-        local_128n = (int)func_00409007;
-        local_120 = (int)func_00409D31;
-        local_11Cp = (int)func_00409D79;
-        func_006667B2((int)local_134m, (S_0040AA70_m8 *)arg0);
+    if (gameIsOverWord) {
+        ReadGameModeHandlers((GameModeRoutines *)nextModeHeld, (GraphicsState *)graphics);
+        frameRoutine = (int)RunMainMode;
+        thisEntering = (int)EnterMainMode;
+        oneLeaveRoutine = (int)LeaveMainMode;
+        mouse = (int)OnMainMouseMove;
+        keyRoutineUsed = (int)OnMainKey;
+        RequestGameMode((int)nextModeHeld, (GraphicsState *)graphics);
     }
 }
 
-/* @draft 0x00775292 ff7 func_00775292 */
-void func_00775292(void)
+/* WHAT IT DOES: Starts the random numbers anew and sets the vector and the matrix the submarine
+ *      game begins with.
+ * HOW: The seed of the random numbers is a random number itself. The vector along the y axis is
+ *      copied to the place the turning routines read. The present matrix is set to zeros until
+ *      the camera is worked out.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00775292 ff7 PrepareSubMatrices */
+void PrepareSubMatrices(void)
 {
     srand(rand());
-    D_00E8ACD0 = D_00978750;
-    D_00E8ACD4 = D_00978754;
-    D_00E8ACD8 = D_00978758;
-    func_00663133((S_00663133_8 *)D_00E8AD00);
-    func_006631C7((S_00660E0B_8 *)D_00E8AD00);
+    subDownAxisX = subFirstAxisX;
+    subDownAxisY = subFirstAxisY;
+    subDownAxisZ = subFirstAxisZ;
+    PsxSetRotMatrix((PsxTurnMatrix *)subZeroMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)subZeroMatrix);
 }
 
-/* @draft 0x007752E1 ff7 func_007752E1 */
-void func_007752E1(u8 arg0)
+/* WHAT IT DOES: Sets up the map, the routes and the enemies of one stage of the submarine game.
+ * HOW: Each of the six stages builds the ground, takes over the depths of its cells, the points
+ *      of the enemies' routes and the enemies themselves. Then the limit of the player's way up
+ *      is turned from cells of 64 into fine units and the shift of the map is checked; both
+ *      fall back to 0 outside 0 to 15.
+ * Entry: the number of the stage, 0 to 5; another number loads nothing.
+ * Exit: nothing. */
+/* @implements 0x007752E1 ff7 LoadSubStage */
+void LoadSubStage(u8 stage)
 {
-    int local_8a;
-    int local_4i;
+    int shift;
+    int cells;
 
-    switch (arg0) {
+    switch (stage) {
     case 0:
-        func_00798D01((s8 *)D_009885D0);
-        func_00795770((s8 *)D_009885D0);
-        func_007846B3((S_007846B3_8 *)D_0097A3B8, 0);
-        func_00784A32((S_00784A32_8 *)D_0098962C);
+        BuildSeaGround((s8 *)seaMapZero);
+        LoadSeaHeights((s8 *)seaMapZero);
+        LoadEnemyRoutes((EnemyRoutePoint *)enemyRoutePoints, 0);
+        PlaceEnemySubs((EnemySubStart *)seaStageEnemiesZero);
         break;
     case 1:
-        func_00798D01((s8 *)D_00985DC8);
-        func_00795770((s8 *)D_00985DC8);
-        func_007846B3((S_007846B3_8 *)D_0097A3B8, 1);
-        func_00784A32((S_00784A32_8 *)D_00986E24);
+        BuildSeaGround((s8 *)seaMapOne);
+        LoadSeaHeights((s8 *)seaMapOne);
+        LoadEnemyRoutes((EnemyRoutePoint *)enemyRoutePoints, 1);
+        PlaceEnemySubs((EnemySubStart *)seaStageEnemiesOne);
         break;
     case 2:
-        func_00798D01((s8 *)D_009835C0);
-        func_00795770((s8 *)D_009835C0);
-        func_007846B3((S_007846B3_8 *)D_0097A3B8, 2);
-        func_00784A32((S_00784A32_8 *)D_0098461C);
+        BuildSeaGround((s8 *)seaMapTwo);
+        LoadSeaHeights((s8 *)seaMapTwo);
+        LoadEnemyRoutes((EnemyRoutePoint *)enemyRoutePoints, 2);
+        PlaceEnemySubs((EnemySubStart *)seaStageEnemiesTwo);
         break;
     case 3:
-        func_00798D01((s8 *)D_00980DB8);
-        func_00795770((s8 *)D_00980DB8);
-        func_007846B3((S_007846B3_8 *)D_0097A3B8, 3);
-        func_00784A32((S_00784A32_8 *)D_00981E14);
+        BuildSeaGround((s8 *)seaMapThree);
+        LoadSeaHeights((s8 *)seaMapThree);
+        LoadEnemyRoutes((EnemyRoutePoint *)enemyRoutePoints, 3);
+        PlaceEnemySubs((EnemySubStart *)seaStageEnemiesThree);
         break;
     case 4:
-        func_00798D01((s8 *)D_0097E5B0);
-        func_00795770((s8 *)D_0097E5B0);
-        func_007846B3((S_007846B3_8 *)D_0097A3B8, 4);
-        func_00784A32((S_00784A32_8 *)D_0097F60C);
+        BuildSeaGround((s8 *)seaMapFour);
+        LoadSeaHeights((s8 *)seaMapFour);
+        LoadEnemyRoutes((EnemyRoutePoint *)enemyRoutePoints, 4);
+        PlaceEnemySubs((EnemySubStart *)seaStageEnemiesFour);
         break;
     case 5:
-        func_00798D01((s8 *)D_0097BDA8);
-        func_00795770((s8 *)D_0097BDA8);
-        func_007846B3((S_007846B3_8 *)D_0097A3B8, 5);
-        func_00784A32((S_00784A32_8 *)D_0097CE04);
+        BuildSeaGround((s8 *)seaMapFive);
+        LoadSeaHeights((s8 *)seaMapFive);
+        LoadEnemyRoutes((EnemyRoutePoint *)enemyRoutePoints, 5);
+        PlaceEnemySubs((EnemySubStart *)seaStageEnemiesFive);
     }
-    local_4i = D_00979BC0;
-    if (local_4i < 0 || local_4i > 15) {
-        local_4i = 0;
+    cells = seaLeastDepth;
+    if (cells < 0 || cells > 15) {
+        cells = 0;
     }
-    local_4i *= 64;
-    local_4i <<= 12;
-    D_00979BC0 = local_4i;
-    local_8a = D_00979BBC;
-    if (local_8a < 0 || local_8a > 15) {
-        local_8a = 0;
+    cells *= 64;
+    cells <<= 12;
+    seaLeastDepth = cells;
+    shift = seaHeightShift;
+    if (shift < 0 || shift > 15) {
+        shift = 0;
     }
-    D_00979BBC = local_8a;
+    seaHeightShift = shift;
 }
 
-/* @draft 0x007754D4 ff7 func_007754D4 */
-void func_007754D4(u8 arg0)
+/* WHAT IT DOES: Asks for the submarine game to be the next mode, with the given stage.
+ * HOW: The number of the stage is held at 5. Takes the present set of handlers, puts in those
+ *      of the submarine game, without mouse and keyboard, and hands the set over. Nothing calls
+ *      it: StartSubmarine takes the stage from the field's bytes.
+ * Entry: the number of the stage.
+ * Exit: nothing. */
+/* @implements 0x007754D4 ff7 RequestSubmarineStage */
+void RequestSubmarineStage(u8 stage)
 {
-    int local_20h[2];
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    S_0040AA70_m8 *local_4i;
+    int nextModeHeld[2];
+    int thisEntering;
+    int oneLeaveRoutine;
+    int frameRoutine;
+    int mouse;
+    int keyRoutine;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    if (arg0 > 5) {
-        D_00E65D48 = 5;
+    graphics = GetGraphicsState();
+    if (stage > 5) {
+        subStage = 5;
     } else {
-        D_00E65D48 = arg0;
+        subStage = stage;
     }
-    func_00666807((S_00666807_8 *)(int)local_20h, local_4i);
-    local_10c = (int)func_00774122;
-    local_18f = (int)func_007731E0;
-    local_14d = (int)func_00773C9D;
-    local_Ch = 0;
-    local_8g = 0;
-    func_006667B2((int)local_20h, local_4i);
+    ReadGameModeHandlers((GameModeRoutines *)nextModeHeld, graphics);
+    frameRoutine = (int)UpdateSubmarine;
+    thisEntering = (int)StartSubmarine;
+    oneLeaveRoutine = (int)EndSubmarine;
+    mouse = 0;
+    keyRoutine = 0;
+    RequestGameMode((int)nextModeHeld, graphics);
 }
 
-/* @draft 0x00775548 ff7 func_00775548 */
-void func_00775548(u8 arg0)
+/* WHAT IT DOES: Sets the volumes for the submarine game and starts its two lasting noises.
+ * HOW: Turns the music down to 1 and sets the four sound channels. The noise of the enemies
+ *      runs on channel 2 and the noise of the torpedoes on channel 3, both nearly silent until
+ *      something comes near.
+ * Entry: the number of the stage, which is not used.
+ * Exit: nothing. */
+/* @implements 0x00775548 ff7 StartSubNoises */
+void StartSubNoises(u8 stage)
 {
-    func_00736F40(192, 1, 0, 0, 0, 0, 0, 0, 0);
-    func_00736F40(160, 126, 0, 0, 0, 0, 0, 0, 0);
-    func_00736F40(161, 1, 0, 0, 0, 0, 0, 0, 0);
-    func_00736F40(162, 1, 0, 0, 0, 0, 0, 0, 0);
-    func_00736F40(163, 126, 0, 0, 0, 0, 0, 0, 0);
-    func_00736F40(41, 64, 568, 0, 0, 0, 0, 0, 0);
-    func_00736F40(42, 64, 560, 0, 0, 0, 0, 0, 0);
+    RunSoundCommand(192, 1, 0, 0, 0, 0, 0, 0, 0);
+    RunSoundCommand(160, 126, 0, 0, 0, 0, 0, 0, 0);
+    RunSoundCommand(161, 1, 0, 0, 0, 0, 0, 0, 0);
+    RunSoundCommand(162, 1, 0, 0, 0, 0, 0, 0, 0);
+    RunSoundCommand(163, 126, 0, 0, 0, 0, 0, 0, 0);
+    RunSoundCommand(41, 64, 568, 0, 0, 0, 0, 0, 0);
+    RunSoundCommand(42, 64, 560, 0, 0, 0, 0, 0, 0);
 }
 
-/* @draft 0x00775618 ff7 func_00775618 */
-void func_00775618(void)
+/* WHAT IT DOES: Begins the slow move of the camera away from the player's submarine when a
+ *      stage is over.
+ * HOW: Sets the start, the end and the difference of each value of the view: the tilt goes to
+ *      -512, the turn makes one full round, the distance grows to 10,240 and the length of the
+ *      projection to 512. The change takes 256 frames.
+ * Entry: nothing.
+ * Exit: nothing; the change of the view is running. */
+/* @implements 0x00775618 ff7 StartSubEndView */
+void StartSubEndView(void)
 {
-    int local_8a;
-    int local_4i;
+    int target;
+    int start;
 
-    local_4i = D_00978A3C;
-    D_00E8AD20 = local_4i;
-    local_8a = -512;
-    D_00E8AD28 = local_8a;
-    D_00E8AD30 = local_8a - local_4i;
-    local_4i = D_00978A3E;
-    D_00E8AD22 = local_4i;
-    D_00E8AD2A = local_4i;
-    D_00E8AD32 = 0x1000;
-    local_4i = D_00978A40;
-    D_00E8AD24 = local_4i;
-    D_00E8AD2C = local_4i;
-    D_00E8AD34 = 0;
-    local_4i = D_00978A6C;
-    D_00E8AD38 = local_4i;
-    local_8a = 0x2800;
-    D_00E8AD3C = local_8a;
-    D_00E8AD40 = local_8a - local_4i;
-    local_4i = D_00978738;
-    D_00E8AD44 = local_4i;
-    local_8a = 512;
-    D_00E8AD48 = local_8a;
-    D_00E8AD4C = local_8a - local_4i;
-    D_00E8AD50 = 0;
-    D_00E8AD54 = 16;
-    D_00E8AD58 = 1;
+    start = subViewPitch;
+    viewStartPitch = start;
+    target = -512;
+    viewEndPitch = target;
+    viewChangePitch = target - start;
+    start = subViewYaw;
+    viewStartYaw = start;
+    viewEndYaw = start;
+    viewChangeYaw = 0x1000;
+    start = subViewRoll;
+    viewStartRoll = start;
+    viewEndRoll = start;
+    viewChangeRoll = 0;
+    start = subCameraOffset;
+    viewStartOffset = start;
+    target = 0x2800;
+    viewEndOffset = target;
+    viewChangeOffset = target - start;
+    start = subViewLength;
+    viewStartLength = start;
+    target = 512;
+    viewEndLength = target;
+    viewChangeLength = target - start;
+    viewProgress = 0;
+    viewProgressStep = 16;
+    viewIsChanging = 1;
 }
 
 #pragma pack(push, 1)
@@ -927,8 +983,8 @@ struct SubEnemy {
     /* 0x38 */ int alert;
     /* 0x3C */ int alertTimer;
     /* 0x40 */ int distance;
-    /* 0x44 */ int unk44;
-    /* 0x48 */ int unk48;
+    /* 0x44 */ int _44;
+    /* 0x48 */ int _48;
     /* 0x4C */ SubShortVec toPlayer;
     /* 0x54 */ int model;
     /* 0x58 */ int waypoint;
@@ -953,22 +1009,22 @@ struct SubPlayerStart {
     /* 0x10 */ int hull;
     /* 0x14 */ SubShortVec rot;
     /* 0x1C */ int speed;
-    /* 0x20 */ int unk20;
+    /* 0x20 */ int _20;
     /* 0x24 */ int model;
 };
 
 struct SubStage {
     /* 0x00 */ int timeLimit;
-    /* 0x04 */ int unk04;
+    /* 0x04 */ int _04;
     /* 0x08 */ int floorCell;
     /* 0x0C */ int markerCount;
-    /* 0x10 */ int unk10;
-    /* 0x14 */ int unk14;
+    /* 0x10 */ int _10;
+    /* 0x14 */ int _14;
     /* 0x18 */ int playerTorpedoSpeed;
-    /* 0x1C */ int unk1C;
-    /* 0x20 */ int unk20;
+    /* 0x1C */ int _1C;
+    /* 0x20 */ int _20;
     /* 0x24 */ int enemyTorpedoSpeed;
-    /* 0x28 */ int unk28;
+    /* 0x28 */ int _28;
     /* 0x2C */ SubPlayerStart player;
     /* 0x54 */ SubStart enemies[12];
     /* 0x294 */ char unused[0x56C];
@@ -979,21 +1035,21 @@ struct SubWaypoint {
     /* 0x10 */ int radius;
     /* 0x14 */ int speed;
     /* 0x18 */ int next;
-    /* 0x1C */ int unk1C;
+    /* 0x1C */ int _1C;
 };
 
 struct SubView {
     /* 0x00 */ SubLongVec rot;
-    /* 0x10 */ int unk10;
-    /* 0x14 */ int unk14;
-    /* 0x18 */ int unk18;
-    /* 0x1C */ int unk1C;
-    /* 0x20 */ int unk20;
-    /* 0x24 */ int unk24;
-    /* 0x28 */ int unk28;
-    /* 0x2C */ int unk2C;
-    /* 0x30 */ int unk30;
-    /* 0x34 */ int unk34;
+    /* 0x10 */ int _10;
+    /* 0x14 */ int _14;
+    /* 0x18 */ int _18;
+    /* 0x1C */ int _1C;
+    /* 0x20 */ int _20;
+    /* 0x24 */ int _24;
+    /* 0x28 */ int _28;
+    /* 0x2C */ int _2C;
+    /* 0x30 */ int _30;
+    /* 0x34 */ int _34;
 };
 
 /* The player's submarine. */
@@ -1007,18 +1063,18 @@ struct SubPlayer {
     /* 0x34 */ SubShortVec steer;
     /* 0x3C */ SubShortVec turnRate;
     /* 0x44 */ SubShortVec cameraRot;
-    /* 0x4C */ SubShortVec unk4C;
-    /* 0x54 */ SubShortVec unk54;
-    /* 0x5C */ SubShortVec unk5C;
-    /* 0x64 */ SubShortVec unk64;
+    /* 0x4C */ SubShortVec _4C;
+    /* 0x54 */ SubShortVec _54;
+    /* 0x5C */ SubShortVec _5C;
+    /* 0x64 */ SubShortVec _64;
     /* 0x6C */ int view;
-    /* 0x70 */ int unk70;
+    /* 0x70 */ int _70;
     /* 0x74 */ int cameraOffset;
-    /* 0x78 */ SubLongVec unk78;
-    /* 0x88 */ SubShortVec unk88;
+    /* 0x78 */ SubLongVec _78;
+    /* 0x88 */ SubShortVec _88;
     /* 0x90 */ int cell;
-    /* 0x94 */ int unk94;
-    /* 0x98 */ int unk98;
+    /* 0x94 */ int _94;
+    /* 0x98 */ int _98;
     /* 0x9C */ int warnings;
     /* 0xA0 */ int throttle;
     /* 0xA4 */ int speed;
@@ -1028,112 +1084,111 @@ struct SubPlayer {
 
 #pragma pack(pop)
 
-/* WHAT IT DOES: Sets up the submarine game: the screen's size, the clock, the
- *      state words, and every table that a stage is played from.
- * HOW: Takes the screen from the display mode. Each table is built in a local
- *      and copied over its global, one part of the game to a block: vectors and
- *      matrices, the sonar marker, the enemies, then the map, the start values
- *      and the routes of six stages, the player with its steering tables and
- *      views, and the colors of the torpedo effects.
- *      A bug: the last copy takes its six colors from the wrong table, so the
- *      ones made for it are never used.
- * Entry: nothing. Exit: nothing; the globals of the game are set. */
-/* @implements 0x0077571D ff7 func_0077571D */
+/* WHAT IT DOES: Sets up the submarine game: the screen's size, the clock, the state words, and
+ *      every table that a stage is played from.
+ * HOW: Takes the screen from the display mode. Each table is built in a local and copied over
+ *      its global, one part of the game to a block: vectors and matrices, the sonar marker, the
+ *      enemies, then the map, the start values and the routes of six stages, the player with
+ *      its steering tables and views, and the colours of the torpedo effects. A bug: the last
+ *      copy takes its six colours from the wrong table, so the ones made for it are never used.
+ * Entry: nothing.
+ * Exit: nothing; the globals of the game are set. */
+/* @implements 0x0077571D ff7 InitSubmarineGame */
 #pragma intrinsic(memcpy)
-void func_0077571D(void)
+void InitSubmarineGame(void)
 {
-    S_0040AA70_m8 *app;
+    GraphicsState *app;
 
-    app = func_00675C8B();
-    D_00E65938 = app->f30 / 30.0 - 10000.0;
-    D_00E65500 = 0;
-    D_00E65928 = 1;
-    D_00E6590C = func_00404D80();
-    switch (D_00E6590C) {
+    app = GetGraphicsState();
+    subStepTicks = app->clockFrequency / 30.0 - 10000.0;
+    subStepsDone = 0;
+    subStepIsDrawn = 1;
+    subScreenSizeMode = ReadScreenSizeMode();
+    switch (subScreenSizeMode) {
     case 2:
-        D_00E654F8 = 640;
-        D_00E65908 = 480;
-        D_00E654FC = 30;
-        D_00E6591C = D_00E654F8 / 2;
-        D_00E65918 = D_00E65908 / 2 + D_00E654FC;
-        D_00E654EC = 0;
-        D_00E654E8 = 0;
-        D_00E654F0 = 640;
-        D_00E654F4 = 480;
+        subScreenWidth = 640;
+        subScreenHeight = 480;
+        subHudShiftY = 30;
+        subHudCentreX = subScreenWidth / 2;
+        subHudCentreY = subScreenHeight / 2 + subHudShiftY;
+        subViewportX = 0;
+        subViewportY = 0;
+        subViewportWidth = 640;
+        subViewportHeight = 480;
         break;
     case 1:
-        D_00E654F8 = 320;
-        D_00E65908 = 240;
-        D_00E654FC = 15;
-        D_00E6591C = D_00E654F8;
-        D_00E65918 = D_00E65908 + D_00E654FC;
-        D_00E654EC = 160;
-        D_00E654E8 = 120;
-        D_00E654F0 = 320;
-        D_00E654F4 = 240;
+        subScreenWidth = 320;
+        subScreenHeight = 240;
+        subHudShiftY = 15;
+        subHudCentreX = subScreenWidth;
+        subHudCentreY = subScreenHeight + subHudShiftY;
+        subViewportX = 160;
+        subViewportY = 120;
+        subViewportWidth = 320;
+        subViewportHeight = 240;
         break;
     case 0:
-        D_00E654F8 = 320;
-        D_00E65908 = 240;
-        D_00E654FC = 15;
-        D_00E6591C = D_00E654F8 / 2;
-        D_00E65918 = D_00E65908 / 2 + D_00E654FC;
-        D_00E654EC = 0;
-        D_00E654E8 = 0;
-        D_00E654F0 = 320;
-        D_00E654F4 = 240;
+        subScreenWidth = 320;
+        subScreenHeight = 240;
+        subHudShiftY = 15;
+        subHudCentreX = subScreenWidth / 2;
+        subHudCentreY = subScreenHeight / 2 + subHudShiftY;
+        subViewportX = 0;
+        subViewportY = 0;
+        subViewportWidth = 320;
+        subViewportHeight = 240;
     }
-    D_00E65D40 = 0;
-    D_00E65D44 = 0;
-    D_00E65D4C = 0;
-    D_00E65D50 = 0;
-    D_0097246C = 1;
-    D_00E65D54 = 0;
-    D_00972470 = 0;
-    D_00972474 = 0;
-    D_00972478 = 0;
-    D_0097247C = 0;
-    D_00972480 = 0;
-    D_00972484 = 0;
-    D_00972488 = 0;
-    D_0097248C = 0;
-    D_00972490 = 0x8ca0;
-    D_00972494 = 900;
-    D_00E65D58 = 0;
-    D_0097B3F8 = 0xfff8;
-    D_0097B3FC = 8;
-    D_0097B400 = 0xfff8;
-    D_0097B404 = 8;
-    D_0097B40C = 896;
-    D_0097B410 = 0x484;
+    subShownMessages = 0;
+    subTestFlags = 0;
+    subStageWon = 0;
+    subOutcome = 0;
+    subStageRuns = 1;
+    subPauseFlags = 0;
+    subClockSpare = 0;
+    subClockBefore = 0;
+    subClockNow = 0;
+    subClockStep = 0;
+    subSecondsPlayed = 0;
+    subMinutesPlayed = 0;
+    subTimePlayed = 0;
+    subTimeLeft = 0;
+    subTimeAllowed = 0x8ca0;
+    subEndTimer = 900;
+    subTimeBonus = 0;
+    sonarMarkFirstLow = 0xfff8;
+    sonarMarkFirstHigh = 8;
+    sonarMarkSecondLow = 0xfff8;
+    sonarMarkSecondHigh = 8;
+    sonarMarkSettingOne = 896;
+    sonarMarkSettingTwo = 0x484;
     /* The compiler places these tables by their names, so the names of the
      * tables of one stage do not all follow one pattern. */
     {
         SubShortVec origin = {0, 0, 0};
         SubShortVec angles = {0, 0, 0};
         SubColor color = {255, 255, 255};
-        func_0069A39A(sizeof(origin), (int)D_00F3EC80, (int)&origin);
-        func_0069A39A(sizeof(angles), (int)D_00F3EC88, (int)&angles);
-        func_0069A39A(sizeof(color), (int)D_0097B408, (int)&color);
+        CopyBytes(sizeof(origin), (int)subZeroPoint, (int)&origin);
+        CopyBytes(sizeof(angles), (int)subZeroAngles, (int)&angles);
+        CopyBytes(sizeof(color), (int)sonarMarkColour, (int)&color);
     }
     {
         SubMatrix matrix = {{{4096, 0, 0}, {0, 4096, 0}, {0, 0, 4096}}, {0, 0, 0}};
         SubMatrix zero = {{{0, 0, 0}, {0, 0, 0}, {0, 0, 0}}, {0, 0, 0}};
-        D_00978738 = 128;
+        subViewLength = 128;
         SubLongVec leftAxis = {-4096, 0, 0};
         SubLongVec negY = {0, -4096, 0};
         SubLongVec negZ = {0, 0, -4096};
-        func_0069A39A(sizeof(matrix), (int)D_00978718, (int)&matrix);
-        func_0069A39A(sizeof(zero), (int)D_00E8AD00, (int)&zero);
-        func_0069A39A(sizeof(leftAxis), (int)&D_00978740, (int)&leftAxis);
-        func_0069A39A(sizeof(negY), (int)&D_00978750, (int)&negY);
-        func_0069A39A(sizeof(negZ), (int)&D_00978760, (int)&negZ);
+        CopyBytes(sizeof(matrix), (int)subUnitMatrix, (int)&matrix);
+        CopyBytes(sizeof(zero), (int)subZeroMatrix, (int)&zero);
+        CopyBytes(sizeof(leftAxis), (int)&subLeftAxis, (int)&leftAxis);
+        CopyBytes(sizeof(negY), (int)&subFirstAxisX, (int)&negY);
+        CopyBytes(sizeof(negZ), (int)&subBackAxis, (int)&negZ);
     }
-    D_00EB2E0C = 0;
-    D_00978AB8 = 512;
-    D_00978ABC = 512;
-    D_00978AC0 = 16;
-    D_00EB2E10 = 0;
+    sonarRingActive = 0;
+    sonarRange = 512;
+    sonarRingWidth = 512;
+    sonarRingStep = 16;
+    sonarRingRadius = 0;
     {
         SubShortVec points[6] = {
             {-16, 0, 16},
@@ -1157,18 +1212,18 @@ void func_0077571D(void)
             0x000000FF, 0x00008080, 0x00008080, 0x000000FF,
             0x000000FF, 0x00008080, 0x00008080, 0x000000FF,
         };
-        func_0069A39A(sizeof(points), (int)D_00978AC8, (int)points);
-        func_0069A39A(sizeof(faces), (int)D_00978AF8, (int)faces);
-        func_0069A39A(sizeof(colors), (int)&D_00978B18[0], (int)colors);
+        CopyBytes(sizeof(points), (int)subMinePoints, (int)points);
+        CopyBytes(sizeof(faces), (int)subMineFaces, (int)faces);
+        CopyBytes(sizeof(colors), (int)&subMineColours[0], (int)colors);
     }
-    D_009786D8 = 0xa00;
-    D_009786DC = 0xb50;
-    D_00E897A8 = 0;
-    D_00E897AC = 0;
-    D_00E897B0 = 0;
-    D_00E897B4 = 0;
-    D_00E897B8 = 0;
-    D_009786E0 = 1;
+    playerSightLimit = 0xa00;
+    enemySightLimit = 0xb50;
+    enemySubTotal = 0;
+    enemySubsSunk = 0;
+    enemySubsSinking = 0;
+    enemyHullTotal = 0;
+    enemySubSpareCount = 0;
+    enemiesMayShoot = 1;
     {
         SubEnemy enemies[12] = {
             {{-8, 8, -16}, 4096, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, 0, 4096, 1, 0, 0, 0, 0, 0, {0, 0, 0}, 2, 0, 0, 0, 0, 0, 0},
@@ -1184,35 +1239,35 @@ void func_0077571D(void)
             {{6, 8, -16}, 4096, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, 4096, 4096, 0, 0, 0, 0, 0, 0, {0, 0, 0}, 0, 15, 0, 0, 0, 0, 0},
             {{6, 8, -16}, 4096, {0, 0, 0}, {0, 0, 0}, {0, 0, 0}, 4096, 4096, 0, 0, 0, 0, 0, 0, {0, 0, 0}, 0, 15, 0, 0, 0, 0, 0},
         };
-        func_0069A39A(sizeof(enemies), (int)D_0097B868, (int)enemies);
+        CopyBytes(sizeof(enemies), (int)enemySubs, (int)enemies);
     }
-    D_009786E8 = 96;
-    D_009786EC = 1;
-    D_009786F0 = 1;
-    D_00E8ACB0 = 0;
-    D_00E8ACB4 = 0;
-    D_00E8ACB8 = 0;
-    D_00E8ACBC = 0;
-    D_00E8ACC0 = 0;
-    D_00E8ACC4 = 0;
-    D_00E8ACC8 = 0;
-    D_009786F8 = 0;
-    D_009786FC = 0x400;
-    D_009786FE = 1000;
-    D_00978700 = 512;
-    D_00978704 = -128;
-    D_00978708 = 0x673;
-    D_0097870A = 0;
-    D_0097870C = 0x623;
-    D_0097870E = 0;
-    D_00978710 = 0;
-    D_00978714 = 0;
-    D_00978716 = 0;
-    func_00798E50();
-    func_00798F76();
+    tubeLoadTime = 96;
+    subWarningSpare = 1;
+    subWarningVolume = 1;
+    subHudSpareCounter = 0;
+    subSonarTraceStep = 0;
+    subWaveTraceStep = 0;
+    subWaveTraceShape = 0;
+    subPulseTimer = 0;
+    subRingsTimer = 0;
+    subConeTimer = 0;
+    subShakeRestart = 0;
+    subShakeStartX = 0x400;
+    subShakeStartY = 1000;
+    subShakeStep = 512;
+    subShakeFade = -128;
+    subShakeTurnX = 0x673;
+    subShakeAngleX = 0;
+    subShakeTurnY = 0x623;
+    subShakeAngleY = 0;
+    subShake = 0;
+    subPictureShiftX = 0;
+    subPictureShiftY = 0;
+    FillLeadingZeroTable();
+    FillLeadingOneTable();
     {
         char map0[0x1001];
-        memcpy(map0, D_009726C0, sizeof(map0));
+        memcpy(map0, (const void *)seaMapTextZero, sizeof(map0));
         SubStage mission0 = {
             36000, 8, 0, 200, 1, 640, 24576, 0, 640, 16384, 0,
             {{-27, 11, -28}, 16384, {0, 0, 0}, 12288, 0, 1},
@@ -1335,13 +1390,13 @@ void func_0077571D(void)
             {{-24, 6, -6}, 128, 6192, 101, 0},
             {{-28, 6, 0}, 128, 10000, 16, 0},
         };
-        func_0069A39A(sizeof(map0), (int)D_009885D0, (int)map0);
-        func_0069A39A(sizeof(mission0), (int)D_009895D8, (int)&mission0);
-        func_0069A39A(sizeof(route0), (int)D_00989DD8, (int)route0);
+        CopyBytes(sizeof(map0), (int)seaMapZero, (int)map0);
+        CopyBytes(sizeof(mission0), (int)seaStageZero, (int)&mission0);
+        CopyBytes(sizeof(route0), (int)seaRoutesZero, (int)route0);
     }
     {
         char grid1[0x1001];
-        memcpy(grid1, D_009736C4, sizeof(grid1));
+        memcpy(grid1, (const void *)seaMapTextOne, sizeof(grid1));
         SubStage stage1 = {
             36000, 8, 0, 200, 1, 640, 24576, 0, 640, 16384, 0,
             {{-27, 11, -28}, 16384, {0, 0, 0}, 12288, 0, 1},
@@ -1464,13 +1519,13 @@ void func_0077571D(void)
             {{-24, 6, -6}, 128, 8192, 101, 0},
             {{-28, 6, 0}, 128, 16000, 16, 0},
         };
-        func_0069A39A(sizeof(grid1), (int)D_00985DC8, (int)grid1);
-        func_0069A39A(sizeof(stage1), (int)D_00986DD0, (int)&stage1);
-        func_0069A39A(sizeof(route1), (int)D_009875D0, (int)route1);
+        CopyBytes(sizeof(grid1), (int)seaMapOne, (int)grid1);
+        CopyBytes(sizeof(stage1), (int)seaStageOne, (int)&stage1);
+        CopyBytes(sizeof(route1), (int)seaRoutesOne, (int)route1);
     }
     {
         char map2[0x1001];
-        memcpy(map2, D_009746C8, sizeof(map2));
+        memcpy(map2, (const void *)seaMapTextTwo, sizeof(map2));
         SubStage setup2 = {
             36000, 8, 0, 200, 0, 640, 24576, 0, 640, 16384, 0,
             {{0, 11, -28}, 16384, {0, 0, 0}, 12288, 0, 1},
@@ -1556,13 +1611,13 @@ void func_0077571D(void)
             {{15, 13, 18}, 128, 12288, 64, 0},
             {{27, 13, 18}, 128, 8192, 57, 0},
         };
-        func_0069A39A(sizeof(map2), (int)D_009835C0, (int)map2);
-        func_0069A39A(sizeof(setup2), (int)D_009845C8, (int)&setup2);
-        func_0069A39A(sizeof(path2), (int)D_00984DC8, (int)path2);
+        CopyBytes(sizeof(map2), (int)seaMapTwo, (int)map2);
+        CopyBytes(sizeof(setup2), (int)seaStageTwo, (int)&setup2);
+        CopyBytes(sizeof(path2), (int)seaRoutesTwo, (int)path2);
     }
     {
         char map3[0x1001];
-        memcpy(map3, D_009756CC, sizeof(map3));
+        memcpy(map3, (const void *)seaMapTextThree, sizeof(map3));
         SubStage mission3 = {
             36000, 8, 0, 256, 1, 640, 36000, 0, 640, 33000, 0,
             {{0, 9, 0}, 16384, {0, 0, 0}, 16500, 0, 1},
@@ -1626,13 +1681,13 @@ void func_0077571D(void)
             {{14, 10, -5}, 320, 26000, 42, 0},
             {{-10, 5, 10}, 320, 26000, 34, 0},
         };
-        func_0069A39A(sizeof(map3), (int)D_00980DB8, (int)map3);
-        func_0069A39A(sizeof(mission3), (int)D_00981DC0, (int)&mission3);
-        func_0069A39A(sizeof(route3), (int)D_009825C0, (int)route3);
+        CopyBytes(sizeof(map3), (int)seaMapThree, (int)map3);
+        CopyBytes(sizeof(mission3), (int)seaStageThree, (int)&mission3);
+        CopyBytes(sizeof(route3), (int)seaRoutesThree, (int)route3);
     }
     {
         char map4[0x1001];
-        memcpy(map4, D_009766D0, sizeof(map4));
+        memcpy(map4, (const void *)seaMapTextFour, sizeof(map4));
         SubStage settings4 = {
             36000, 8, 0, 400, 0, 624, 25600, 0, 576, 23776, 0,
             {{0, 8, -13}, 16384, {0, 0, 0}, 12288, 1, 1},
@@ -1710,13 +1765,13 @@ void func_0077571D(void)
             {{-17, 15, -2}, 128, 8192, 56, 0},
             {{-16, 14, 7}, 128, 9830, 45, 0},
         };
-        func_0069A39A(sizeof(map4), (int)D_0097E5B0, (int)map4);
-        func_0069A39A(sizeof(settings4), (int)D_0097F5B8, (int)&settings4);
-        func_0069A39A(sizeof(route4), (int)D_0097FDB8, (int)route4);
+        CopyBytes(sizeof(map4), (int)seaMapFour, (int)map4);
+        CopyBytes(sizeof(settings4), (int)seaStageFour, (int)&settings4);
+        CopyBytes(sizeof(route4), (int)seaRoutesFour, (int)route4);
     }
     {
         char map5[0x1001];
-        memcpy(map5, D_009776D4, sizeof(map5));
+        memcpy(map5, (const void *)seaMapTextFive, sizeof(map5));
         SubStage stage5 = {
             36000, 8, 0, 300, 1, 1024, 34816, 0, 1024, 34816, 0,
             {{0, 8, -12}, 16384, {0, 0, 0}, 17408, 0, 1},
@@ -1794,9 +1849,9 @@ void func_0077571D(void)
             {{-13, 15, 28}, 128, 8192, 56, 0},
             {{-21, 15, 28}, 128, 12288, 39, 0},
         };
-        func_0069A39A(sizeof(map5), (int)D_0097BDA8, (int)map5);
-        func_0069A39A(sizeof(stage5), (int)D_0097CDB0, (int)&stage5);
-        func_0069A39A(sizeof(routes5), (int)D_0097D5B0, (int)routes5);
+        CopyBytes(sizeof(map5), (int)seaMapFive, (int)map5);
+        CopyBytes(sizeof(stage5), (int)seaStageFive, (int)&stage5);
+        CopyBytes(sizeof(routes5), (int)seaRoutesFive, (int)routes5);
     }
     {
         int speeds[19] = {
@@ -1861,13 +1916,13 @@ void func_0077571D(void)
             0,
             0,
         };
-        func_0069A39A(sizeof(speeds), (int)&D_00978770[0], (int)speeds);
-        func_0069A39A(sizeof(pitchGain), (int)D_009787C0, (int)pitchGain);
-        func_0069A39A(sizeof(yawSpeed), (int)D_00978808, (int)yawSpeed);
-        func_0069A39A(sizeof(rollTurn), (int)D_00978850, (int)rollTurn);
-        func_0069A39A(sizeof(bankAngles), (int)D_00978898, (int)bankAngles);
-        func_0069A39A(sizeof(views), (int)&D_009788E0[0].f00, (int)views);
-        func_0069A39A(sizeof(player), (int)&D_009789F8, (int)&player);
+        CopyBytes(sizeof(speeds), (int)&subSpeeds[0], (int)speeds);
+        CopyBytes(sizeof(pitchGain), (int)cameraPitchLeanTable, (int)pitchGain);
+        CopyBytes(sizeof(yawSpeed), (int)cameraYawLeanTable, (int)yawSpeed);
+        CopyBytes(sizeof(rollTurn), (int)cameraRollLeanTable, (int)rollTurn);
+        CopyBytes(sizeof(bankAngles), (int)playerSubLeanTable, (int)bankAngles);
+        CopyBytes(sizeof(views), (int)&subViews[0].rotation, (int)views);
+        CopyBytes(sizeof(player), (int)&playerSubX, (int)&player);
     }
     {
         u32 wakeColors[20] = {
@@ -1880,61 +1935,69 @@ void func_0077571D(void)
         u32 burstColors[6] = {
             0x7FC0C0C0, 0x7F606000, 0x7F404000, 0x7F202000, 0x7F101000, 0x7F000000,
         };
-        D_00EB9088 = 0;
-        D_00978BA0 = 16;
-        D_00978BA4 = 4;
-        D_00978BA8 = 16;
-        func_0069A39A(sizeof(wakeColors), (int)D_00978B38, (int)wakeColors);
-        func_0069A39A(sizeof(burstColors), (int)D_00978B88, (int)wakeColors);
+        torpedoesMissed = 0;
+        torpedoStartSide = 16;
+        torpedoStartDown = 4;
+        torpedoTrailTime = 16;
+        CopyBytes(sizeof(wakeColors), (int)torpedoTrailColours, (int)wakeColors);
+        CopyBytes(sizeof(burstColors), (int)torpedoTrailShades, (int)wakeColors);
     }
 }
 #pragma function(memcpy)
 
-/* @draft 0x00782B91 ff7 func_00782B91 */
-void func_00782B91(S_00774122_8 *arg0)
+/* WHAT IT DOES: Holds the steps of the submarine game to the clock and decides whether another
+ *      step is due before the picture is drawn.
+ * HOW: Measures the time since the last step began. When it is shorter than a step the routine
+ *      waits in a loop and ends the steps for this picture. When it is longer the first time,
+ *      one more step is run to catch up and the delay is counted; the second time in a row the
+ *      steps end all the same, so at most two are run for one picture.
+ * Entry: the graphics record.
+ * Exit: nothing; subStepsDone tells whether the picture is due. */
+/* @implements 0x00782B91 ff7 KeepSubStepTime */
+void KeepSubStepTime(SubmarineGraphics *graphics)
 {
-    int local_10e[2];
-    double local_8i[1];
+    int elapsed[2];
+    double ticks[1];
 
-    *(int *)local_8i = 0;
-    *(int *)((char *)local_8i + 4) = 0;
-    func_0065FE40((int)D_00E65920);
-    func_0065FE70((int)D_00E65920, (int)D_00E65930, (int)local_10e);
-    local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
-    if (D_00E65500) {
-        if (local_8i[0] <= D_00E65938) {
-            while (local_8i[0] < D_00E65938) {
-                func_0065FE40((int)D_00E65920);
-                func_0065FE70((int)D_00E65920, (int)D_00E65930, (int)local_10e);
-                local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+    *(int *)ticks = 0;
+    *(int *)((char *)ticks + 4) = 0;
+    ReadClockCounter((int)subStepEndClock);
+    SubtractClockTime((int)subStepEndClock, (int)subStepStartClock, (int)elapsed);
+    ticks[0] = ClockTimeToDouble((ClockReading *)elapsed);
+    if (subStepsDone) {
+        if (ticks[0] <= subStepTicks) {
+            while (ticks[0] < subStepTicks) {
+                ReadClockCounter((int)subStepEndClock);
+                SubtractClockTime((int)subStepEndClock, (int)subStepStartClock, (int)elapsed);
+                ticks[0] = ClockTimeToDouble((ClockReading *)elapsed);
             }
-            D_00E65500 = 1;
-            *(int *)&D_00E65910 = 0;
-            D_00E65914 = 0;
+            subStepsDone = 1;
+            *(int *)&subLateTicks = 0;
+            subLateTicksUpper = 0;
         } else {
-            D_00E65910 = local_8i[0] - D_00E65938;
-            D_00E65500 = 0;
-            arg0->f40 += 1.0;
+            subLateTicks = ticks[0] - subStepTicks;
+            subStepsDone = 0;
+            graphics->framesCounted += 1.0;
         }
-        D_00E65D88 = 0;
-    } else if (local_8i[0] <= D_00E65938) {
-        while (local_8i[0] < D_00E65938) {
-            func_0065FE40((int)D_00E65920);
-            func_0065FE70((int)D_00E65920, (int)D_00E65930, (int)local_10e);
-            local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+        subStepRepeated = 0;
+    } else if (ticks[0] <= subStepTicks) {
+        while (ticks[0] < subStepTicks) {
+            ReadClockCounter((int)subStepEndClock);
+            SubtractClockTime((int)subStepEndClock, (int)subStepStartClock, (int)elapsed);
+            ticks[0] = ClockTimeToDouble((ClockReading *)elapsed);
         }
-        D_00E65500 = 1;
-        *(int *)&D_00E65910 = 0;
-        D_00E65914 = 0;
-    } else if (!D_00E65D88) {
-        D_00E65910 = local_8i[0] - D_00E65938;
-        D_00E65500 = 0;
-        D_00E65D88 = 1;
-        arg0->f40 += 1.0;
+        subStepsDone = 1;
+        *(int *)&subLateTicks = 0;
+        subLateTicksUpper = 0;
+    } else if (!subStepRepeated) {
+        subLateTicks = ticks[0] - subStepTicks;
+        subStepsDone = 0;
+        subStepRepeated = 1;
+        graphics->framesCounted += 1.0;
     } else {
-        D_00E65500 = 1;
-        D_00E65D88 = 0;
-        *(int *)&D_00E65910 = 0;
-        D_00E65914 = 0;
+        subStepsDone = 1;
+        subStepRepeated = 0;
+        *(int *)&subLateTicks = 0;
+        subLateTicksUpper = 0;
     }
 }

@@ -1,2137 +1,2461 @@
 #include "game.h"
 
-/* @draft 0x00749A20 ff7 func_00749A20 */
-void func_00749A20(void)
+/* WHAT IT DOES: Lights the whole picture up for a moment.
+ * HOW: The layer that darkens the picture is drawn bright for two frames; it only shows while
+ *      the picture is partly dark.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00749A20 ff7 StartWorldFlash */
+void StartWorldFlash(void)
 {
-    D_00E1D1A8 = 1;
-    D_00E1D1AC = 0;
+    isWorldFlashOn = 1;
+    isWorldFlashSecondFrame = 0;
 }
 
-/* @draft 0x00749A39 ff7 func_00749A39 */
-void func_00749A39(void)
+/* WHAT IT DOES: Ends the light over the whole picture.
+ * HOW: Clears its variable.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00749A39 ff7 StopWorldFlash */
+void StopWorldFlash(void)
 {
-    D_00E1D1A8 = 0;
+    isWorldFlashOn = 0;
 }
 
-/* @draft 0x00749A48 ff7 func_00749A48 */
-void func_00749A48(void)
+/* WHAT IT DOES: Lights the whole picture up and notes that it came with sound effect 433.
+ * HOW: Sets the note first.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00749A48 ff7 StartMarkedWorldFlash */
+void StartMarkedWorldFlash(void)
 {
-    D_00E1D1B0 = 1;
-    func_00749A20();
+    isMarkedFlashStarted = 1;
+    StartWorldFlash();
 }
 
-/* @draft 0x00749A5C ff7 func_00749A5C */
-void func_00749A5C(void)
+/* WHAT IT DOES: Ends the light and clears the note.
+ * HOW: It is done when the map starts and when a battle begins.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00749A5C ff7 ClearMarkedWorldFlash */
+void ClearMarkedWorldFlash(void)
 {
-    D_00E1D1B0 = 0;
-    func_00749A39();
+    isMarkedFlashStarted = 0;
+    StopWorldFlash();
 }
 
-/* @draft 0x00749A70 ff7 func_00749A70 */
-int func_00749A70(void)
+/* WHAT IT DOES: Tells whether the light with sound effect 433 was started.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x00749A70 ff7 WasMarkedWorldFlashStarted */
+int WasMarkedWorldFlashStarted(void)
 {
-    return D_00E1D1B0;
+    return isMarkedFlashStarted;
 }
 
-/* @draft 0x00749A7A ff7 func_00749A7A */
-void func_00749A7A(void)
+/* WHAT IT DOES: Says that nobody holds the file loader.
+ * HOW: Clears the bits of all owners.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00749A7A ff7 ResetWorldLoader */
+void ResetWorldLoader(void)
 {
-    D_00E1D16C = 0;
+    worldLoaderOwners = 0;
 }
 
-/* @draft 0x00749A89 ff7 func_00749A89 */
-int func_00749A89(s16 arg0)
+/* WHAT IT DOES: Takes the file loader for one owner when it is free.
+ * HOW: Each owner has a bit; one with a higher number may push in before the others: 0 the
+ *      blocks of the map, 2 the models, 3 the menu and battles. The reading of blocks or models
+ *      is stopped then. An owner that has it already and is the highest gets it again.
+ * Entry: the number of the owner.
+ * Exit: 1 when he has it, else 0. */
+/* @implements 0x00749A89 ff7 ClaimWorldLoader */
+int ClaimWorldLoader(s16 owner)
 {
-    if (D_00E1D16C & 1 << arg0 && !(D_00E1D16C & ~((1 << arg0 + 1) - 1))) {
+    if (worldLoaderOwners & 1 << owner && !(worldLoaderOwners & ~((1 << owner + 1) - 1))) {
         return 1;
     }
-    if (1 << arg0 > D_00E1D16C) {
-        if (D_00E1D16C == 1) {
-            func_00746880();
-        } else if (D_00E1D16C & 4) {
-            func_0075EDED();
+    if (1 << owner > worldLoaderOwners) {
+        if (worldLoaderOwners == 1) {
+            CancelWorldBlockLoad();
+        } else if (worldLoaderOwners & 4) {
+            CancelWorldModelLoad();
         }
-        D_00E1D16C |= 1 << arg0;
+        worldLoaderOwners |= 1 << owner;
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x00749B1E ff7 func_00749B1E */
-void func_00749B1E(s16 arg0)
+/* WHAT IT DOES: Gives the file loader free.
+ * HOW: Reports error 80 when the owner was not the highest one or did not have it. When the
+ *      blocks are next they may be read again.
+ * Entry: the number of the owner.
+ * Exit: nothing. */
+/* @implements 0x00749B1E ff7 ReleaseWorldLoader */
+void ReleaseWorldLoader(s16 owner)
 {
-    u32 local_4i;
+    u32 ownerBit;
 
-    if (D_00E1D16C & ~((1 << arg0 + 1) - 1) || !(D_00E1D16C & 1 << arg0)) {
-        func_00742B60(80);
+    if (worldLoaderOwners & ~((1 << owner + 1) - 1) || !(worldLoaderOwners & 1 << owner)) {
+        ReportWorldError(80);
     }
-    D_00E1D16C &= ~(1 << arg0);
-    if (arg0) {
-        for (local_4i = 1 << arg0 - 1; local_4i && !(D_00E1D16C & local_4i); local_4i >>= 1) {
+    worldLoaderOwners &= ~(1 << owner);
+    if (owner) {
+        for (ownerBit = 1 << owner - 1; ownerBit && !(worldLoaderOwners & ownerBit); ownerBit >>= 1) {
         }
-        if (local_4i == 1) {
-            func_00746944();
+        if (ownerBit == 1) {
+            AllowWorldBlockLoad();
         }
     }
 }
 
 /* WHAT IT DOES: Starts the random numbers of the world map from a seed.
- * HOW: Makes 17 words from the top bits of a simple generator, fills up to 521 words with shifts and
- *      exclusive ors of earlier ones, copies them to D_00E1CB38 and mixes that three times.
+ * HOW: Makes 17 words from the top bits of a simple generator, fills up to 521 words with
+ *      shifts and exclusive ors of earlier ones, copies them to worldRandomNumbers and mixes
+ *      that three times.
  * Entry: the seed.
- * Exit: nothing; D_00E1B720 is 520, so the next number starts a new round. */
-/* @implements 0x00749BC1 ff7 func_00749BC1 */
-void func_00749BC1(int arg0)
+ * Exit: worldRandomPosition is 520, so the next number starts a new round. */
+/* @implements 0x00749BC1 ff7 SeedWorldRandom */
+void SeedWorldRandom(int seed)
 {
-    int local_830k;
-    int local_82Cl;
-    u32 local_828[521];
-    u32 local_4i;
+    int bit;
+    int index;
+    u32 numbers[521];
+    u32 bits;
 
-    local_4i = 0;
-    for (local_82Cl = 0; local_82Cl <= 16; local_82Cl++) {
-        for (local_830k = 0; local_830k < 32; local_830k++) {
-            arg0 = arg0 * 0x5d588b65 + 1;
-            local_4i = local_4i >> 1 | arg0 & ~0x7fffffff;
+    bits = 0;
+    for (index = 0; index <= 16; index++) {
+        for (bit = 0; bit < 32; bit++) {
+            seed = seed * 0x5d588b65 + 1;
+            bits = bits >> 1 | seed & ~0x7fffffff;
         }
-        local_828[local_82Cl] = local_4i;
+        numbers[index] = bits;
     }
-    local_828[16] = local_828[16] << 23 ^ local_828[0] >> 9 ^ local_828[15];
-    for (local_82Cl = 17; local_82Cl <= 520; local_82Cl++) {
-        local_828[local_82Cl] = local_828[local_82Cl - 17] << 23 ^ local_828[local_82Cl - 16] >> 9 ^ local_828[local_82Cl - 1];
+    numbers[16] = numbers[16] << 23 ^ numbers[0] >> 9 ^ numbers[15];
+    for (index = 17; index <= 520; index++) {
+        numbers[index] = numbers[index - 17] << 23 ^ numbers[index - 16] >> 9 ^ numbers[index - 1];
     }
-    for (local_82Cl = 0; local_82Cl < 521; local_82Cl++) {
-        D_00E1CB38[local_82Cl] = local_828[local_82Cl];
+    for (index = 0; index < 521; index++) {
+        worldRandomNumbers[index] = numbers[index];
     }
-    func_00749D33();
-    func_00749D33();
-    func_00749D33();
-    D_00E1B720 = 520;
+    MixWorldRandom();
+    MixWorldRandom();
+    MixWorldRandom();
+    worldRandomPosition = 520;
 }
 
-/* @draft 0x00749D33 ff7 func_00749D33 */
-void func_00749D33(void)
+/* WHAT IT DOES: Makes the next 521 random numbers.
+ * HOW: Each is joined by exclusive or with the one 32 places before it; the first 32 with those
+ *      489 places later.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00749D33 ff7 MixWorldRandom */
+void MixWorldRandom(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 32; local_4i++) {
-        D_00E1CB38[local_4i] ^= D_00E1CD21[local_4i];
+    for (i = 0; i < 32; i++) {
+        worldRandomNumbers[i] ^= worldRandomNumbersAhead[i];
     }
-    for (local_4i = 32; local_4i < 521; local_4i++) {
-        D_00E1CB38[local_4i] ^= D_00E1CB18[local_4i];
-    }
-}
-
-/* @draft 0x00749DA8 ff7 func_00749DA8 */
-int func_00749DA8(void)
-{
-    D_00E1B720++;
-    if (D_00E1B720 >= 521) {
-        func_00749D33();
-        D_00E1B720 = 0;
-    }
-    return D_00E1CB38[D_00E1B720];
-}
-
-/* @draft 0x00749DE3 ff7 func_00749DE3 */
-int func_00749DE3(S_00749DE3_8 *arg0, S_0074B259_m4 *arg1)
-{
-    int local_Cb;
-    int local_8;
-    int local_4i;
-
-    local_4i = arg0->f00 - arg1->f00 > 0 ? arg0->f00 - arg1->f00 : -(arg0->f00 - arg1->f00);
-    if (local_4i >= 0x24000) {
-        local_4i = 0x48000 - local_4i;
-    }
-    local_8 = arg0->f04 - arg1->f04 > 0 ? arg0->f04 - arg1->f04 : -(arg0->f04 - arg1->f04);
-    local_Cb = arg0->f08 - arg1->f08 > 0 ? arg0->f08 - arg1->f08 : -(arg0->f08 - arg1->f08);
-    if (local_Cb >= 0x1c000) {
-        local_Cb = 0x38000 - local_Cb;
-    }
-    return local_4i + local_8 + local_Cb;
-}
-
-/* @draft 0x00749EC0 ff7 func_00749EC0 */
-void func_00749EC0(P_009E5084 *arg0, s16 arg1)
-{
-    int local_3Cn;
-    int local_38h;
-    int local_34g;
-    int unused_30o;
-    int local_2Cf[8];
-    int local_Ch;
-    s16 local_8g[2];
-    s16 local_4i;
-
-    if (arg0) {
-        local_34g = 0;
-        local_38h = local_34g;
-        local_3Cn = local_38h;
-        local_4i = 0;
-        local_8g[0] = local_4i;
-        local_8g[1] = arg1;
-        func_0066239E((P_00B3F1F0 *)(int)local_8g, (S_00663133_8 *)(int)local_2Cf);
-        func_00663133((S_00663133_8 *)(int)local_2Cf);
-        func_00663226((S_00660E0B_8 *)(int)local_2Cf, (S_00663226_C *)(int)&local_3Cn);
-        func_006631C7((S_00660E0B_8 *)(int)local_2Cf);
-        func_0066298C(arg0, (P_00A21A58 *)(int)&local_3Cn, (int *)(int)&local_Ch);
-        arg0->f00 = local_3Cn;
-        arg0->f02 = local_38h;
-        arg0->f04 = local_34g;
+    for (i = 32; i < 521; i++) {
+        worldRandomNumbers[i] ^= worldRandomNumbersBack[i];
     }
 }
 
-/* @draft 0x00749F69 ff7 func_00749F69 */
-s16 func_00749F69(int arg0, int arg1)
+/* WHAT IT DOES: Gives the next random number.
+ * HOW: Makes new ones when all 521 were given out. Only the lower byte of each word is given.
+ * Entry: nothing.
+ * Exit: 0 to 255. */
+/* @implements 0x00749DA8 ff7 GetWorldRandom */
+int GetWorldRandom(void)
 {
-    s16 local_8a;
-    s16 local_4i;
+    worldRandomPosition++;
+    if (worldRandomPosition >= 521) {
+        MixWorldRandom();
+        worldRandomPosition = 0;
+    }
+    return worldRandomNumbers[worldRandomPosition];
+}
 
-    local_8a = 0;
-    local_4i = 0;
-    if (arg0 || arg1) {
-        if (arg1 >= 0) {
-            if (arg0 >= 0) {
-                local_8a = arg0 >= arg1 ? 0x400 - D_00E28708[arg1 * 256 / arg0] : D_00E28708[arg0 * 256 / arg1];
+/* WHAT IT DOES: Gives the distance between two places over the edges of the map.
+ * HOW: Adds the three distances along the axes; it is no straight line.
+ * Entry: the two places.
+ * Exit: the distance. */
+/* @implements 0x00749DE3 ff7 GetWorldDistance */
+int GetWorldDistance(WorldProbe *from, WorldPoint *to)
+{
+    int distanceZ;
+    int distanceY;
+    int distanceX;
+
+    distanceX = from->x - to->x > 0 ? from->x - to->x : -(from->x - to->x);
+    if (distanceX >= 0x24000) {
+        distanceX = 0x48000 - distanceX;
+    }
+    distanceY = from->y - to->y > 0 ? from->y - to->y : -(from->y - to->y);
+    distanceZ = from->z - to->z > 0 ? from->z - to->z : -(from->z - to->z);
+    if (distanceZ >= 0x1c000) {
+        distanceZ = 0x38000 - distanceZ;
+    }
+    return distanceX + distanceY + distanceZ;
+}
+
+/* WHAT IT DOES: Turns an offset around the upright axis.
+ * HOW: The result takes the place of the offset.
+ * Entry: the offset or 0, and the angle.
+ * Exit: nothing. */
+/* @implements 0x00749EC0 ff7 RotateWorldOffset */
+void RotateWorldOffset(EffectScratchVector *offset, s16 angle)
+{
+    int turnedX;
+    int turnedY;
+    int theTurnedZ;
+    int unused;
+    int theMatrix[8];
+    int flags;
+    s16 angles[2];
+    s16 anglesZUsed;
+
+    if (offset) {
+        theTurnedZ = 0;
+        turnedY = theTurnedZ;
+        turnedX = turnedY;
+        anglesZUsed = 0;
+        angles[0] = anglesZUsed;
+        angles[1] = angle;
+        PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)theMatrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)theMatrix);
+        PsxTransMatrix((PsxMatrixNode *)theMatrix, (EffectScratchWork *)&turnedX);
+        PsxSetTransMatrix((PsxMatrixNode *)theMatrix);
+        PsxRotTrans(offset, (EffectScratchWork *)&turnedX, &flags);
+        offset->x = turnedX;
+        offset->y = turnedY;
+        offset->z = theTurnedZ;
+    }
+}
+
+/* WHAT IT DOES: Gives the angle of an offset in the plane.
+ * HOW: Reads it from the table of angles by the ratio of the smaller to the larger part and
+ *      puts it into the right eighth of the circle.
+ * Entry: the parts to the east and to the south.
+ * Exit: the angle, -2048 to 2048; 0 when both are 0. */
+/* @implements 0x00749F69 ff7 GetWorldAngle */
+s16 GetWorldAngle(int offsetX, int offsetZ)
+{
+    s16 angle;
+    s16 spare;
+
+    angle = 0;
+    spare = 0;
+    if (offsetX || offsetZ) {
+        if (offsetZ >= 0) {
+            if (offsetX >= 0) {
+                angle = offsetX >= offsetZ ? 0x400 - worldAngleTable[offsetZ * 256 / offsetX] : worldAngleTable[offsetX * 256 / offsetZ];
             } else {
-                local_8a = -arg0 <= arg1 ? -D_00E28708[-arg0 * 256 / arg1] : D_00E28708[arg1 * 256 / -arg0] - 0x400;
+                angle = -offsetX <= offsetZ ? -worldAngleTable[-offsetX * 256 / offsetZ] : worldAngleTable[offsetZ * 256 / -offsetX] - 0x400;
             }
-        } else if (arg0 < 0) {
-            local_8a = -arg0 >= -arg1 ? -D_00E28708[-arg1 * 256 / -arg0] - 0x400 : D_00E28708[-arg0 * 256 / -arg1] - 0x800;
+        } else if (offsetX < 0) {
+            angle = -offsetX >= -offsetZ ? -worldAngleTable[-offsetZ * 256 / -offsetX] - 0x400 : worldAngleTable[-offsetX * 256 / -offsetZ] - 0x800;
         } else {
-            local_8a = arg0 <= -arg1 ? 0x800 - D_00E28708[arg0 * 256 / -arg1] : D_00E28708[-arg1 * 256 / arg0] + 0x400;
+            angle = offsetX <= -offsetZ ? 0x800 - worldAngleTable[offsetX * 256 / -offsetZ] : worldAngleTable[-offsetZ * 256 / offsetX] + 0x400;
         }
     }
-    return local_8a;
+    return angle;
 }
 
-/* @draft 0x0074A0EE ff7 func_0074A0EE */
-s16 func_0074A0EE(S_0074A0EE_8 *arg0, S_0074B259_m4 *arg1)
+/* WHAT IT DOES: Gives the angle from one place to another.
+ * HOW: Takes the straight difference; the edges of the map are not looked at.
+ * Entry: the two places.
+ * Exit: the angle. */
+/* @implements 0x0074A0EE ff7 GetAngleToWorldPoint */
+s16 GetAngleToWorldPoint(WorldProbe *from, WorldPoint *to)
 {
-    return func_00749F69(arg1->f00 - arg0->f00, arg1->f08 - arg0->f08);
+    return GetWorldAngle(to->x - from->x, to->z - from->z);
 }
 
-/* @draft 0x0074A113 ff7 func_0074A113 */
-void func_0074A113(void)
+/* WHAT IT DOES: Makes the polygon with the usual colour of the sky.
+ * HOW: The two upper corners have one colour, the two lower ones another. The polygon is as
+ *      wide as the screen and reaches down to 180.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074A113 ff7 ResetWorldSky */
+void ResetWorldSky(void)
 {
-    int unused_8d;
-    S_0074A113_m4 *local_4i;
+    int unused;
+    WorldSkyPolygon *polygon;
 
-    local_4i = (S_0074A113_m4 *)D_0095B220;
-    local_4i->f0C = D_0095B218;
-    local_4i->f04 = D_0095B218;
-    local_4i->f0D = D_0095B219;
-    local_4i->f05 = D_0095B219;
-    local_4i->f0E = D_0095B21A;
-    local_4i->f06 = D_0095B21A;
-    local_4i->f1C = D_0095B21C;
-    local_4i->f14 = D_0095B21C;
-    local_4i->f1D = D_0095B21D;
-    local_4i->f15 = D_0095B21D;
-    local_4i->f1E = D_0095B21E;
-    local_4i->f16 = D_0095B21E;
-    local_4i->f28 = D_0095B218 << 16 | D_0095B219 * 256 | D_0095B21A;
-    local_4i->f24 = local_4i->f28;
-    local_4i->f30 = D_0095B21C << 16 | D_0095B21D * 256 | D_0095B21E;
-    local_4i->f2C = local_4i->f30;
-    local_4i->f24 |= ~0x7fffffff;
-    local_4i->f28 |= ~0x7fffffff;
-    local_4i->f2C |= ~0x7fffffff;
-    local_4i->f30 |= ~0x7fffffff;
-    local_4i->f20 = D_00DD7EE0;
-    local_4i->f10 = D_00DD7EE0;
-    local_4i->f22 = D_00DD7FC0 * 180;
-    local_4i->f1A = local_4i->f22;
-    D_00E1B71C = 0;
+    polygon = (WorldSkyPolygon *)worldSkyPolygon;
+    polygon->redB = usualSkyTopRed;
+    polygon->redA = usualSkyTopRed;
+    polygon->greenB = usualSkyTopGreen;
+    polygon->greenA = usualSkyTopGreen;
+    polygon->blueB = usualSkyTopBlue;
+    polygon->blueA = usualSkyTopBlue;
+    polygon->redD = usualSkyBottomRed;
+    polygon->redC = usualSkyBottomRed;
+    polygon->greenD = usualSkyBottomGreen;
+    polygon->greenC = usualSkyBottomGreen;
+    polygon->blueD = usualSkyBottomBlue;
+    polygon->blueC = usualSkyBottomBlue;
+    polygon->colourB = usualSkyTopRed << 16 | usualSkyTopGreen * 256 | usualSkyTopBlue;
+    polygon->colourA = polygon->colourB;
+    polygon->colourD = usualSkyBottomRed << 16 | usualSkyBottomGreen * 256 | usualSkyBottomBlue;
+    polygon->colourC = polygon->colourD;
+    polygon->colourA |= ~0x7fffffff;
+    polygon->colourB |= ~0x7fffffff;
+    polygon->colourC |= ~0x7fffffff;
+    polygon->colourD |= ~0x7fffffff;
+    polygon->cornerXd = worldScreenWidth;
+    polygon->cornerXb = worldScreenWidth;
+    polygon->cornerYd = worldScreenScale * 180;
+    polygon->cornerYc = polygon->cornerYd;
+    worldHorizon = 0;
 }
 
-/* @draft 0x0074A2A5 ff7 func_0074A2A5 */
-S_007447F3_m8 *func_0074A2A5(void)
+/* WHAT IT DOES: Gives the polygon with the colour of the sky.
+ * HOW: There is only one.
+ * Entry: nothing.
+ * Exit: the polygon. */
+/* @implements 0x0074A2A5 ff7 GetWorldSkyPolygon */
+WorldSkyPolygon *GetWorldSkyPolygon(void)
 {
-    return (S_007447F3_m8 *)D_0095B220;
+    return (WorldSkyPolygon *)worldSkyPolygon;
 }
 
-/* @draft 0x0074A2AF ff7 func_0074A2AF */
-int func_0074A2AF(void)
+/* WHAT IT DOES: Always gives 0.
+ * HOW: Nothing calls it; its purpose is not known.
+ * Entry: nothing.
+ * Exit: 0. */
+/* @implements 0x0074A2AF ff7 GetZeroForSky */
+int GetZeroForSky(void)
 {
     return 0;
 }
 
-/* @draft 0x0074A2B6 ff7 func_0074A2B6 */
-int func_0074A2B6(void)
+/* WHAT IT DOES: Gives the line of the horizon.
+ * HOW: Reads the number that was worked out for this frame.
+ * Entry: nothing.
+ * Exit: the height on the screen. */
+/* @implements 0x0074A2B6 ff7 GetWorldHorizon */
+int GetWorldHorizon(void)
 {
-    return D_00E1B71C;
+    return worldHorizon;
 }
 
-/* @draft 0x0074A2C0 ff7 func_0074A2C0 */
-void func_0074A2C0(s16 arg0)
+/* WHAT IT DOES: Finds the horizon and lays the colour of the sky above it.
+ * HOW: Projects a point on the ground 16384 units ahead and takes the line 26 below it. The
+ *      four corners reach from there up over the edge of the picture and lean with the view.
+ * Entry: the angle of the view.
+ * Exit: nothing. */
+/* @implements 0x0074A2C0 ff7 PlaceWorldSky */
+void PlaceWorldSky(s16 viewAngle)
 {
-    int local_F0a;
-    int local_ECe;
-    int local_E8o;
-    int unused_E4k;
-    int local_E0p[8];
-    int local_C0n;
-    float local_BCa;
-    s16 local_B8o[2];
-    s16 local_B4l;
-    int local_B0l[16];
-    int local_70d;
-    S_0074A2C0_m6C *local_6Cd;
-    float local_68b;
-    int local_64b[16];
-    s16 local_24p[2];
-    s16 local_20a;
-    int local_1Cd;
-    int local_18n;
-    int local_14o;
-    int local_10o;
-    float local_Ck;
-    int unused_8l;
-    float local_4i;
+    int turnedX;
+    int turnedY;
+    int cornerZ;
+    int curUnused;
+    int matrix[8];
+    int theHorizon;
+    float theInverseW;
+    s16 offset[2];
+    s16 myCornerOffsetZ;
+    int curScreenMatrix[16];
+    int flag;
+    WorldSkyPolygon *polygon;
+    float screenY;
+    int curViewMatrix[16];
+    s16 angles[2];
+    s16 roll;
+    int point_x;
+    int curPointY;
+    int ownPointZ;
+    int myClipX;
+    float curClipY;
+    int spareVar;
+    float clip_w_kept;
 
-    local_6Cd = (S_0074A2C0_m6C *)D_0095B220;
-    local_B8o[0] = 0;
-    local_B8o[1] = -D_00DD7FEC;
-    local_B4l = 0xc000;
-    func_00749EC0((P_009E5084 *)(int)local_B8o, -arg0);
-    func_007434FA((int)local_B8o);
-    local_14o = 0;
-    local_18n = local_14o;
-    local_1Cd = local_18n;
-    func_006612A9(func_00660ACD(), (S_006612A9_C *)(int)local_64b);
-    func_0067C95F((int)local_64b, (int)local_B0l);
-    func_0066C8B0((int)local_B0l, (int)&local_1Cd, (int)&local_10o);
-    local_BCa = 1.0f / (local_4i * D_00DD7EE8);
-    local_68b = local_Ck * local_BCa;
-    local_C0n = (int)local_68b + 26;
-    D_00E1B71C = local_C0n;
-    local_24p[1] = 0;
-    local_24p[0] = local_24p[1];
-    local_20a = func_007434D9();
-    func_0066239E((P_00B3F1F0 *)(int)local_24p, (S_00663133_8 *)(int)local_E0p);
-    func_00663133((S_00663133_8 *)(int)local_E0p);
-    local_F0a = D_00E1DA0C + 160;
-    local_ECe = local_C0n;
-    local_E8o = 0;
-    func_00663226((S_00660E0B_8 *)(int)local_E0p, (S_00663226_C *)(int)&local_F0a);
-    func_006631C7((S_00660E0B_8 *)(int)local_E0p);
-    local_B4l = 0;
-    local_B8o[0] = 0xff4c;
-    local_B8o[1] = -local_C0n - 24;
-    func_0066298C((P_009E5084 *)(int)local_B8o, (P_00A21A58 *)(int)&local_F0a, (int *)(int)&local_70d);
-    local_6Cd->f08 = local_F0a * D_00DD7FC0;
-    local_6Cd->f0A = local_ECe * D_00DD7FC0;
-    local_B8o[0] = 180;
-    local_B8o[1] = -local_C0n - 24;
-    func_0066298C((P_009E5084 *)(int)local_B8o, (P_00A21A58 *)(int)&local_F0a, (int *)(int)&local_70d);
-    local_6Cd->f10 = local_F0a * D_00DD7FC0;
-    local_6Cd->f12 = local_ECe * D_00DD7FC0;
-    local_B8o[0] = 0xff4c;
-    local_B8o[1] = 0;
-    func_0066298C((P_009E5084 *)(int)local_B8o, (P_00A21A58 *)(int)&local_F0a, (int *)(int)&local_70d);
-    local_6Cd->f18 = local_F0a * D_00DD7FC0;
-    local_6Cd->f1A = local_ECe * D_00DD7FC0;
-    local_B8o[0] = 180;
-    local_B8o[1] = 0;
-    func_0066298C((P_009E5084 *)(int)local_B8o, (P_00A21A58 *)(int)&local_F0a, (int *)(int)&local_70d);
-    local_6Cd->f20 = local_F0a * D_00DD7FC0;
-    local_6Cd->f22 = local_ECe * D_00DD7FC0;
+    polygon = (WorldSkyPolygon *)worldSkyPolygon;
+    offset[0] = 0;
+    offset[1] = -worldViewHeight;
+    myCornerOffsetZ = 0xc000;
+    RotateWorldOffset((EffectScratchVector *)offset, -viewAngle);
+    SetWorldPointMatrix((int)offset);
+    ownPointZ = 0;
+    curPointY = ownPointZ;
+    point_x = curPointY;
+    PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)curViewMatrix);
+    MakePointToScreenMatrix((int)curViewMatrix, (int)curScreenMatrix);
+    TransformPointToClip((int)curScreenMatrix, (int)&point_x, (int)&myClipX);
+    theInverseW = 1.0f / (clip_w_kept * worldScreenScaleFloat);
+    screenY = curClipY * theInverseW;
+    theHorizon = (int)screenY + 26;
+    worldHorizon = theHorizon;
+    angles[1] = 0;
+    angles[0] = angles[1];
+    roll = GetWorldViewRoll();
+    PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    turnedX = worldScreenLeft + 160;
+    turnedY = theHorizon;
+    cornerZ = 0;
+    PsxTransMatrix((PsxMatrixNode *)matrix, (EffectScratchWork *)&turnedX);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    myCornerOffsetZ = 0;
+    offset[0] = 0xff4c;
+    offset[1] = -theHorizon - 24;
+    PsxRotTrans((EffectScratchVector *)offset, (EffectScratchWork *)&turnedX, &flag);
+    polygon->cornerXa = turnedX * worldScreenScale;
+    polygon->cornerYa = turnedY * worldScreenScale;
+    offset[0] = 180;
+    offset[1] = -theHorizon - 24;
+    PsxRotTrans((EffectScratchVector *)offset, (EffectScratchWork *)&turnedX, &flag);
+    polygon->cornerXb = turnedX * worldScreenScale;
+    polygon->cornerYb = turnedY * worldScreenScale;
+    offset[0] = 0xff4c;
+    offset[1] = 0;
+    PsxRotTrans((EffectScratchVector *)offset, (EffectScratchWork *)&turnedX, &flag);
+    polygon->cornerXc = turnedX * worldScreenScale;
+    polygon->cornerYc = turnedY * worldScreenScale;
+    offset[0] = 180;
+    offset[1] = 0;
+    PsxRotTrans((EffectScratchVector *)offset, (EffectScratchWork *)&turnedX, &flag);
+    polygon->cornerXd = turnedX * worldScreenScale;
+    polygon->cornerYd = turnedY * worldScreenScale;
 }
 
-/* @draft 0x0074A593 ff7 func_0074A593 */
-void func_0074A593(void)
+/* WHAT IT DOES: Prepares the clouds and the meteor in the sky.
+ * HOW: The clouds are up to three pieces of a picture 64 high. The meteor is not shown at
+ *      first.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074A593 ff7 InitWorldClouds */
+void InitWorldClouds(void)
 {
-    int local_8a;
-    S_0074A593_m4 *local_4i;
+    int buffer;
+    WorldSkyQuad *quad;
 
-    for (local_8a = 0; local_8a < 1; local_8a++) {
-        for (local_4i = (S_0074A593_m4 *)(local_8a * 144 + (int)D_00E1B958); (u32)(int)local_4i < local_8a * 144 + (int)D_00E1B9E8; local_4i++) {
-            local_4i->f06 = 64;
-            local_4i->f05 = 64;
-            local_4i->f04 = 64;
-            local_4i->f2C = -0x7f808081;
-            local_4i->f15 = 0;
-            local_4i->f0D = 0;
-            local_4i->f25 = 63;
-            local_4i->f1D = 63;
-            local_4i->f28 = D_00E1D9D4;
+    for (buffer = 0; buffer < 1; buffer++) {
+        for (quad = (WorldSkyQuad *)(buffer * 144 + (int)worldCloudQuads); (u32)quad < buffer * 144 + (int)worldCloudQuadsEnd; quad++) {
+            quad->colourBlue = 64;
+            quad->colourGreen = 64;
+            quad->colourRed = 64;
+            quad->colour = -0x7f808081;
+            quad->textureVb = 0;
+            quad->textureVa = 0;
+            quad->textureVd = 63;
+            quad->textureVc = 63;
+            quad->list = worldCloudList;
         }
-        local_4i = (S_0074A593_m4 *)D_0095B258;
-        local_4i->f28 = D_00E1D9D8;
+        quad = (WorldSkyQuad *)worldMeteorQuad;
+        quad->list = worldMeteorList;
     }
-    D_00E1C0CC = 0;
+    isMeteorShown = 0;
 }
 
-/* @draft 0x0074A653 ff7 func_0074A653 */
-void func_0074A653(S_0074A653_8 *arg0)
+/* WHAT IT DOES: Draws a piece of cloud or the meteor.
+ * HOW: Brings the corners to the size of the screen and draws it far away, behind the ground.
+ * Entry: the quad; its corners are changed.
+ * Exit: nothing. */
+/* @implements 0x0074A653 ff7 DrawWorldSkyPicture */
+void DrawWorldSkyPicture(WorldSkyQuad *quad)
 {
-    S_0074A653_m20 *local_20k;
-    S_0074A653_m1C *local_1Cl;
-    S_0074A653_m18 *local_18g;
-    S_0074A653_m14 *local_14e;
-    float local_10c;
-    float local_Ch;
-    float local_8g;
-    float local_4i;
+    ScreenVertex *theFourthVertex;
+    ScreenVertex *thirdVertex;
+    ScreenVertex *secondVertex;
+    ScreenVertex *firstVertex;
+    float curTopV;
+    float rightU;
+    float myLeftU;
+    float bottomV;
 
-    local_8g = (float)arg0->f0C * arg0->f28->f24;
-    local_Ch = (float)arg0->f14 * arg0->f28->f24;
-    local_10c = (float)arg0->f0D * arg0->f28->f28;
-    local_4i = (float)arg0->f1D * arg0->f28->f28;
-    arg0->f08 *= D_00DD7FC0;
-    arg0->f0A *= D_00DD7FC0;
-    arg0->f10 *= D_00DD7FC0;
-    arg0->f12 *= D_00DD7FC0;
-    arg0->f18 *= D_00DD7FC0;
-    arg0->f1A *= D_00DD7FC0;
-    arg0->f20 *= D_00DD7FC0;
-    arg0->f22 *= D_00DD7FC0;
-    if (func_0066DC3B(1, arg0->f28) && func_00742B29()) {
-        local_14e = (S_0074A653_m14 *)arg0->f28->f70;
-        local_14e->f00 = (float)arg0->f08;
-        local_14e->f04 = (float)arg0->f0A;
-        local_14e->f08 = 0x3f7fbe77;
-        local_14e->f0C = 0x3f800000;
-        local_14e->f10 = arg0->f2C;
-        local_14e->f14 = -0x1000000;
-        local_14e->f18 = *(int *)&local_8g;
-        local_14e->f1C = *(int *)&local_10c;
-        local_18g = (S_0074A653_m18 *)((int)arg0->f28->f70 + 32);
-        local_18g->f00 = (float)arg0->f10;
-        local_18g->f04 = (float)arg0->f12;
-        local_18g->f08 = 0x3f7fbe77;
-        local_18g->f0C = 0x3f800000;
-        local_18g->f10 = arg0->f2C;
-        local_18g->f14 = -0x1000000;
-        local_18g->f18 = *(int *)&local_Ch;
-        local_18g->f1C = *(int *)&local_10c;
-        local_1Cl = (S_0074A653_m1C *)((int)arg0->f28->f70 + 64);
-        local_1Cl->f00 = (float)arg0->f18;
-        local_1Cl->f04 = (float)arg0->f1A;
-        local_1Cl->f08 = 0x3f7fbe77;
-        local_1Cl->f0C = 0x3f800000;
-        local_1Cl->f10 = arg0->f2C;
-        local_1Cl->f14 = -0x1000000;
-        local_1Cl->f18 = *(int *)&local_8g;
-        local_1Cl->f1C = *(int *)&local_4i;
-        local_20k = (S_0074A653_m20 *)((int)arg0->f28->f70 + 96);
-        local_20k->f00 = (float)arg0->f20;
-        local_20k->f04 = (float)arg0->f22;
-        local_20k->f08 = 0x3f7fbe77;
-        local_20k->f0C = 0x3f800000;
-        local_20k->f10 = arg0->f2C;
-        local_20k->f14 = -0x1000000;
-        local_20k->f18 = *(int *)&local_Ch;
-        local_20k->f1C = *(int *)&local_4i;
+    myLeftU = (float)quad->textureUa * quad->list->texelWidth;
+    rightU = (float)quad->textureUb * quad->list->texelWidth;
+    curTopV = (float)quad->textureVa * quad->list->texelHeight;
+    bottomV = (float)quad->textureVc * quad->list->texelHeight;
+    quad->screenXa *= worldScreenScale;
+    quad->screenYa *= worldScreenScale;
+    quad->screenXb *= worldScreenScale;
+    quad->screenYb *= worldScreenScale;
+    quad->screenXc *= worldScreenScale;
+    quad->screenYc *= worldScreenScale;
+    quad->screenXd *= worldScreenScale;
+    quad->screenYd *= worldScreenScale;
+    if (ReserveSpritePrimitives(1, quad->list) && IsWorldDrawingOn()) {
+        firstVertex = quad->list->currentVertices;
+        firstVertex->x = (float)quad->screenXa;
+        firstVertex->y = (float)quad->screenYa;
+        firstVertex->z = 0x3f7fbe77;
+        firstVertex->rhw = 0x3f800000;
+        firstVertex->colour = quad->colour;
+        firstVertex->specular = -0x1000000;
+        firstVertex->u = *(int *)&myLeftU;
+        firstVertex->v = *(int *)&curTopV;
+        secondVertex = quad->list->currentVertices + 1;
+        secondVertex->x = (float)quad->screenXb;
+        secondVertex->y = (float)quad->screenYb;
+        secondVertex->z = 0x3f7fbe77;
+        secondVertex->rhw = 0x3f800000;
+        secondVertex->colour = quad->colour;
+        secondVertex->specular = -0x1000000;
+        secondVertex->u = *(int *)&rightU;
+        secondVertex->v = *(int *)&curTopV;
+        thirdVertex = quad->list->currentVertices + 2;
+        thirdVertex->x = (float)quad->screenXc;
+        thirdVertex->y = (float)quad->screenYc;
+        thirdVertex->z = 0x3f7fbe77;
+        thirdVertex->rhw = 0x3f800000;
+        thirdVertex->colour = quad->colour;
+        thirdVertex->specular = -0x1000000;
+        thirdVertex->u = *(int *)&myLeftU;
+        thirdVertex->v = *(int *)&bottomV;
+        theFourthVertex = quad->list->currentVertices + 3;
+        theFourthVertex->x = (float)quad->screenXd;
+        theFourthVertex->y = (float)quad->screenYd;
+        theFourthVertex->z = 0x3f7fbe77;
+        theFourthVertex->rhw = 0x3f800000;
+        theFourthVertex->colour = quad->colour;
+        theFourthVertex->specular = -0x1000000;
+        theFourthVertex->u = *(int *)&rightU;
+        theFourthVertex->v = *(int *)&bottomV;
     }
 }
 
-/* @draft 0x0074A958 ff7 func_0074A958 */
-void func_0074A958(s16 arg0)
+/* WHAT IT DOES: Draws the clouds and the picture in the sky.
+ * HOW: The clouds follow the view more slowly than the ground, by the distance at which the
+ *      ground curves down, and go round after 256. They are drawn in two or three pieces, by
+ *      where the picture starts again. The meteor stands at one angle of the view and is only
+ *      drawn when it is in the picture. Twelve corners are turned with the view first.
+ * Entry: the angle of the view.
+ * Exit: nothing. */
+/* @implements 0x0074A958 ff7 DrawWorldClouds */
+void DrawWorldClouds(s16 viewAngle)
 {
-    S_0074A653_8 *local_16Cp;
-    s16 local_168l;
-    s16 local_164l;
-    int unused_160h[2];
-    s16 local_158m;
-    s16 local_154n;
-    int unused_150j[2];
-    s16 local_148n;
-    s16 local_144n;
-    int unused_140k[2];
-    s16 local_138k;
-    s16 local_134k;
-    int unused_130k[2];
-    s16 local_128l;
-    s16 local_124l;
-    int unused_120l[2];
-    s16 local_118l;
-    s16 local_114m;
-    int unused_110n[2];
-    s16 local_108j;
-    s16 local_104j;
-    int unused_100n[2];
-    s16 local_F8n;
-    s16 local_F4n;
-    int unused_F0h[2];
-    int local_E8n;
-    s16 local_E4n;
-    int unused_E0g[2];
-    s16 local_D8k;
-    s16 local_D4k;
-    int unused_D0g[2];
-    int local_C8l;
-    s16 local_C4;
-    int unused_C0g[2];
-    s16 local_B8;
-    s16 local_B4m;
-    int unused_B0f[2];
-    int local_A8j[4];
-    int local_98p[2];
-    int unused_90h[2];
-    int local_88p;
-    int local_84a;
-    int local_80b;
-    int local_7Ce;
-    s16 local_78a[4];
-    s16 local_70o[2];
-    int unused_6Cn;
-    s16 local_68o[2];
-    int unused_64k;
-    s16 local_60o[2];
-    int unused_5Cm;
-    s16 local_58p[2];
-    int unused_54j;
-    s16 local_50p[2];
-    int unused_4Cl;
-    s16 local_48m[2];
-    int unused_44i;
-    s16 local_40n[2];
-    int unused_3Cm;
-    s16 local_38n[2];
-    int unused_34h;
-    s16 local_30o[2];
-    int unused_2Cl;
-    s16 local_28l[2];
-    int unused_24;
-    s16 local_20[2];
-    int unused_1Ck;
-    int local_18l;
-    int local_14m;
-    s16 local_10m[2];
-    s16 local_Cl;
-    int local_8i;
-    S_0074A653_8 *local_4i;
+    WorldSkyQuad *curMeteorQuad;
+    s16 screenXaNow;
+    s16 screenYaHeld;
+    int restLeftTop[2];
+    s16 oneScreenXb;
+    s16 screenYbKept;
+    int myUnusedLeftBottom[2];
+    s16 screenXcHeld;
+    s16 myScreenYc;
+    int depthFirstSeamTopUsed[2];
+    s16 firstSeamBottomX;
+    s16 theScreenYd;
+    int theDepthFirstSeamBottom[2];
+    s16 screenXeHeld;
+    s16 screenYe;
+    int depthSeamTop[2];
+    s16 screenXf;
+    s16 thisSeamBottomY;
+    int theDepthSeamBottom[2];
+    s16 screen_xg_here;
+    s16 theRightTopY;
+    int spareRightTop[2];
+    s16 screenXhNow;
+    s16 ownScreenYh;
+    int restRightBottom[2];
+    int curScreenXi;
+    s16 oneScreenYi;
+    int depthMeteorLeftTop[2];
+    s16 myScreenXj;
+    s16 myMeteorLeftBottomY;
+    int spareMeteorLeftBottom[2];
+    int theScreenXk;
+    s16 thisMeteorRightTopY;
+    int depthMeteorRightTop[2];
+    s16 own_screen_xl;
+    s16 screenYlVal;
+    int spareMeteorRightBottom[2];
+    int matrix[4];
+    int myMatrixShift[2];
+    int notUsed[2];
+    int curveStartUsed;
+    int i;
+    int bufferIndex;
+    int bottomHere;
+    s16 oneCornerA[4];
+    s16 curCornerB[2];
+    int cornerDepthB;
+    s16 cornerCRoom[2];
+    int curCornerZC;
+    s16 thisCornerD[2];
+    int myCornerDepthD;
+    s16 cornerENow[2];
+    int unusedCornerE;
+    s16 cornerF[2];
+    int spareCornerF;
+    s16 cornerG[2];
+    int spareCornerG;
+    s16 cornerHKept[2];
+    int unusedCornerH;
+    s16 meteorCornerA[2];
+    int thisCornerDepthI;
+    s16 meteorCornerB[2];
+    int ownCornerDepthJ;
+    s16 meteorCornerC[2];
+    int thisCornerDepthK;
+    s16 meteorCornerD[2];
+    int spareCornerLWord;
+    int thisOrderEntry;
+    int flags;
+    s16 angles[2];
+    s16 roll;
+    int oneCloudStep;
+    WorldSkyQuad *quad;
 
-    local_80b = func_00742B65();
-    local_4i = (S_0074A653_8 *)D_00E1B958;
-    local_18l = func_00742D82();
-    if (local_18l) {
-        local_88p = func_007436AD();
-        if (!local_88p) {
-            local_88p = 1;
+    bufferIndex = GetWorldBufferIndex();
+    quad = (WorldSkyQuad *)worldCloudQuads;
+    thisOrderEntry = GetWorldSkyOrderEntry();
+    if (thisOrderEntry) {
+        curveStartUsed = GetWorldCurveStart();
+        if (!curveStartUsed) {
+            curveStartUsed = 1;
         }
-        local_7Ce = func_0074A2B6() - 44 - (local_88p >> 8);
-        if (arg0 - D_00E1D18C > 0x800) {
-            arg0 -= 0x1000;
-        } else if (D_00E1D18C - arg0 > 0x800) {
-            arg0 += 0x1000;
+        bottomHere = GetWorldHorizon() - 44 - (curveStartUsed >> 8);
+        if (viewAngle - worldCloudAngle > 0x800) {
+            viewAngle -= 0x1000;
+        } else if (worldCloudAngle - viewAngle > 0x800) {
+            viewAngle += 0x1000;
         }
-        local_8i = (arg0 - D_00E1D18C) * local_88p / 0x2710;
-        D_00E1A508 -= local_8i;
-        if (D_00E1A508 < 0) {
-            D_00E1A508 += 256;
-        } else if (D_00E1A508 > 255) {
-            D_00E1A508 -= 256;
+        oneCloudStep = (viewAngle - worldCloudAngle) * curveStartUsed / 0x2710;
+        worldCloudPosition -= oneCloudStep;
+        if (worldCloudPosition < 0) {
+            worldCloudPosition += 256;
+        } else if (worldCloudPosition > 255) {
+            worldCloudPosition -= 256;
         }
-        D_00E1D18C += local_8i * 0x2710 / local_88p;
-        D_00E1D18C &= 0xfff;
-        local_70o[0] = 0xff60;
-        local_78a[0] = local_70o[0];
-        local_60o[0] = D_00E1A508 - 352;
-        local_68o[0] = local_60o[0];
-        local_50p[0] = D_00E1A508 - 96;
-        local_58p[0] = local_50p[0];
-        local_40n[0] = 160;
-        local_48m[0] = local_40n[0];
-        local_48m[1] = local_7Ce - 64;
-        local_58p[1] = local_48m[1];
-        local_68o[1] = local_58p[1];
-        local_78a[1] = local_68o[1];
-        local_40n[1] = local_7Ce;
-        local_50p[1] = local_40n[1];
-        local_60o[1] = local_50p[1];
-        local_70o[1] = local_60o[1];
-        local_30o[0] = (-arg0 << 20 >> 20) * (local_88p - 500) / 0x2710 - 72;
-        local_38n[0] = local_30o[0];
-        local_20[0] = local_38n[0] + 144;
-        local_28l[0] = local_20[0];
-        local_28l[1] = local_7Ce - 112;
-        local_38n[1] = local_28l[1];
-        local_20[1] = local_7Ce - 48;
-        local_30o[1] = local_20[1];
-        local_10m[1] = 0;
-        local_10m[0] = local_10m[1];
-        local_Cl = func_007434D9();
-        func_0066239E((P_00B3F1F0 *)(int)local_10m, (S_00663133_8 *)(int)local_A8j);
-        func_00663133((S_00663133_8 *)(int)local_A8j);
-        *(int *)((char *)local_98p + 2) = D_00E1DA0C + 160;
-        *(int *)((char *)local_98p + 6) = 40;
-        func_006631C7((S_00660E0B_8 *)(int)local_A8j);
-        for (local_84a = 0; local_84a < 12; local_84a++) {
-            func_0066298C((P_009E5084 *)((int)local_78a + local_84a * 8), (P_00A21A58 *)((int)&local_168l + local_84a * 16), (int *)(int)&local_14m);
+        worldCloudAngle += oneCloudStep * 0x2710 / curveStartUsed;
+        worldCloudAngle &= 0xfff;
+        curCornerB[0] = 0xff60;
+        oneCornerA[0] = curCornerB[0];
+        thisCornerD[0] = worldCloudPosition - 352;
+        cornerCRoom[0] = thisCornerD[0];
+        cornerF[0] = worldCloudPosition - 96;
+        cornerENow[0] = cornerF[0];
+        cornerHKept[0] = 160;
+        cornerG[0] = cornerHKept[0];
+        cornerG[1] = bottomHere - 64;
+        cornerENow[1] = cornerG[1];
+        cornerCRoom[1] = cornerENow[1];
+        oneCornerA[1] = cornerCRoom[1];
+        cornerHKept[1] = bottomHere;
+        cornerF[1] = cornerHKept[1];
+        thisCornerD[1] = cornerF[1];
+        curCornerB[1] = thisCornerD[1];
+        meteorCornerB[0] = (-viewAngle << 20 >> 20) * (curveStartUsed - 500) / 0x2710 - 72;
+        meteorCornerA[0] = meteorCornerB[0];
+        meteorCornerD[0] = meteorCornerA[0] + 144;
+        meteorCornerC[0] = meteorCornerD[0];
+        meteorCornerC[1] = bottomHere - 112;
+        meteorCornerA[1] = meteorCornerC[1];
+        meteorCornerD[1] = bottomHere - 48;
+        meteorCornerB[1] = meteorCornerD[1];
+        angles[1] = 0;
+        angles[0] = angles[1];
+        roll = GetWorldViewRoll();
+        PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)matrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+        *(int *)((char *)myMatrixShift + 2) = worldScreenLeft + 160;
+        *(int *)((char *)myMatrixShift + 6) = 40;
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        for (i = 0; i < 12; i++) {
+            PsxRotTrans((EffectScratchVector *)((int)oneCornerA + i * 8), (EffectScratchWork *)((int)&screenXaNow + i * 16), &flags);
         }
-        if (D_00E1A508 < 192) {
-            local_4i->f08 = local_168l;
-            local_4i->f18 = local_158m;
-            local_4i->f10 = local_128l;
-            local_4i->f20 = local_118l;
-            local_4i->f0A = local_164l;
-            local_4i->f1A = local_154n;
-            local_4i->f12 = local_124l;
-            local_4i->f22 = local_114m;
-            local_4i->f1C = 192 - D_00E1A508;
-            local_4i->f0C = local_4i->f1C;
-            local_4i->f24 = 255;
-            local_4i->f14 = 255;
-            func_0074A653(local_4i);
+        if (worldCloudPosition < 192) {
+            quad->screenXa = screenXaNow;
+            quad->screenXc = oneScreenXb;
+            quad->screenXb = screenXeHeld;
+            quad->screenXd = screenXf;
+            quad->screenYa = screenYaHeld;
+            quad->screenYc = screenYbKept;
+            quad->screenYb = screenYe;
+            quad->screenYd = thisSeamBottomY;
+            quad->textureUc = 192 - worldCloudPosition;
+            quad->textureUa = quad->textureUc;
+            quad->textureUd = 255;
+            quad->textureUb = 255;
+            DrawWorldSkyPicture(quad);
         } else {
-            local_4i->f08 = local_168l;
-            local_4i->f18 = local_158m;
-            local_4i->f10 = local_148n;
-            local_4i->f20 = local_138k;
-            local_4i->f0A = local_164l;
-            local_4i->f1A = local_154n;
-            local_4i->f12 = local_144n;
-            local_4i->f22 = local_134k;
-            local_4i->f1C = 255 - D_00E1A508 + 192;
-            local_4i->f0C = local_4i->f1C;
-            local_4i->f24 = 255;
-            local_4i->f14 = 255;
-            func_0074A653(local_4i);
-            local_4i++;
-            local_4i->f08 = local_148n;
-            local_4i->f18 = local_138k;
-            local_4i->f10 = local_128l;
-            local_4i->f20 = local_118l;
-            local_4i->f0A = local_144n;
-            local_4i->f1A = local_134k;
-            local_4i->f12 = local_124l;
-            local_4i->f22 = local_114m;
-            local_4i->f1C = 0;
-            local_4i->f0C = 0;
-            local_4i->f24 = 255;
-            local_4i->f14 = 255;
-            func_0074A653(local_4i);
+            quad->screenXa = screenXaNow;
+            quad->screenXc = oneScreenXb;
+            quad->screenXb = screenXcHeld;
+            quad->screenXd = firstSeamBottomX;
+            quad->screenYa = screenYaHeld;
+            quad->screenYc = screenYbKept;
+            quad->screenYb = myScreenYc;
+            quad->screenYd = theScreenYd;
+            quad->textureUc = 255 - worldCloudPosition + 192;
+            quad->textureUa = quad->textureUc;
+            quad->textureUd = 255;
+            quad->textureUb = 255;
+            DrawWorldSkyPicture(quad);
+            quad++;
+            quad->screenXa = screenXcHeld;
+            quad->screenXc = firstSeamBottomX;
+            quad->screenXb = screenXeHeld;
+            quad->screenXd = screenXf;
+            quad->screenYa = myScreenYc;
+            quad->screenYc = theScreenYd;
+            quad->screenYb = screenYe;
+            quad->screenYd = thisSeamBottomY;
+            quad->textureUc = 0;
+            quad->textureUa = 0;
+            quad->textureUd = 255;
+            quad->textureUb = 255;
+            DrawWorldSkyPicture(quad);
         }
-        local_4i++;
-        local_4i->f08 = local_128l;
-        local_4i->f18 = local_118l;
-        local_4i->f10 = local_108j;
-        local_4i->f20 = local_F8n;
-        local_4i->f0A = local_124l;
-        local_4i->f1A = local_114m;
-        local_4i->f12 = local_104j;
-        local_4i->f22 = local_F4n;
-        local_4i->f1C = 0;
-        local_4i->f0C = 0;
-        local_4i->f24 = 255 - D_00E1A508;
-        local_4i->f14 = local_4i->f24;
-        func_0074A653(local_4i);
-        if (D_00E1C0CC && (local_C8l > D_00E1DA0C && local_E8n < D_00E1DA10 + 320)) {
-            local_16Cp = (S_0074A653_8 *)D_0095B258;
-            local_16Cp->f08 = local_E8n;
-            local_16Cp->f0A = local_E4n;
-            local_16Cp->f18 = local_D8k;
-            local_16Cp->f1A = local_D4k;
-            local_16Cp->f10 = local_C8l;
-            local_16Cp->f12 = local_C4;
-            local_16Cp->f20 = local_B8;
-            local_16Cp->f22 = local_B4m;
-            func_0074A653(local_16Cp);
+        quad++;
+        quad->screenXa = screenXeHeld;
+        quad->screenXc = screenXf;
+        quad->screenXb = screen_xg_here;
+        quad->screenXd = screenXhNow;
+        quad->screenYa = screenYe;
+        quad->screenYc = thisSeamBottomY;
+        quad->screenYb = theRightTopY;
+        quad->screenYd = ownScreenYh;
+        quad->textureUc = 0;
+        quad->textureUa = 0;
+        quad->textureUd = 255 - worldCloudPosition;
+        quad->textureUb = quad->textureUd;
+        DrawWorldSkyPicture(quad);
+        if (isMeteorShown && (theScreenXk > worldScreenLeft && curScreenXi < worldScreenTop + 320)) {
+            curMeteorQuad = (WorldSkyQuad *)worldMeteorQuad;
+            curMeteorQuad->screenXa = curScreenXi;
+            curMeteorQuad->screenYa = oneScreenYi;
+            curMeteorQuad->screenXc = myScreenXj;
+            curMeteorQuad->screenYc = myMeteorLeftBottomY;
+            curMeteorQuad->screenXb = theScreenXk;
+            curMeteorQuad->screenYb = thisMeteorRightTopY;
+            curMeteorQuad->screenXd = own_screen_xl;
+            curMeteorQuad->screenYd = screenYlVal;
+            DrawWorldSkyPicture(curMeteorQuad);
         }
     }
 }
 
-/* @draft 0x0074AFC2 ff7 func_0074AFC2 */
-void func_0074AFC2(int arg0)
+/* WHAT IT DOES: Shows or hides the meteor in the sky.
+ * HOW: A script sets it.
+ * Entry: 1 or 0.
+ * Exit: nothing. */
+/* @implements 0x0074AFC2 ff7 SetMeteorShown */
+void SetMeteorShown(int isShown)
 {
-    D_00E1C0CC = arg0;
+    isMeteorShown = isShown;
 }
 
-/* @draft 0x0074AFCF ff7 func_0074AFCF */
-void func_0074AFCF(void)
+/* WHAT IT DOES: Clears the 16 special places of the map.
+ * HOW: None is active and none is chosen. Then sets the usual light.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074AFCF ff7 ResetWorldPoints */
+void ResetWorldPoints(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 16; local_4i++) {
-        D_00E1A2CC[local_4i].f0F = 0;
-        D_00E1A2CC[local_4i].f00 = 0;
+    for (i = 0; i < 16; i++) {
+        worldPointHeights[i].isActive = 0;
+        worldPointHeights[i].height = 0;
     }
-    D_00E1D17C = 0;
-    func_0074B01D();
+    selectedWorldPoint = 0;
+    SetUsualWorldLight();
 }
 
-/* @draft 0x0074B01D ff7 func_0074B01D */
-void func_0074B01D(void)
+/* WHAT IT DOES: Sets the usual light of the map.
+ * HOW: The even light is a little blue and darker under water, and the ground gets the light
+ *      from above there.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074B01D ff7 SetUsualWorldLight */
+void SetUsualWorldLight(void)
 {
-    if (func_007434F0() == 2) {
-        func_00662DEE(32, 32, 48);
+    if (GetWorldMapKind() == 2) {
+        PsxSetBackColour(32, 32, 48);
     } else {
-        func_00662DEE(64, 64, 64);
+        PsxSetBackColour(64, 64, 64);
     }
-    func_00662E1F(0, 0, 0);
-    func_00754CDD(func_007434F0() == 2);
+    PsxSetFarColour(0, 0, 0);
+    SetWorldGroundLight(GetWorldMapKind() == 2);
 }
 
-/* @draft 0x0074B06E ff7 func_0074B06E */
-void func_0074B06E(int arg0, int arg1)
+/* WHAT IT DOES: Chooses the special place that the next commands work on.
+ * HOW: Does nothing for a wrong number.
+ * Entry: the number, 0 to 15, and 1 or 0 to switch it on or off; -1 leaves that.
+ * Exit: nothing. */
+/* @implements 0x0074B06E ff7 SelectWorldPoint */
+void SelectWorldPoint(int pointNumber, int isActive)
 {
-    if (arg0 >= 0 && arg0 < 16) {
-        D_00E1D17C = (S_0074B259_m4 *)(arg0 * 36 + (int)D_00E1A2C8);
-        if (arg1 != -1) {
-            D_00E1D17C->f13 = arg1;
+    if (pointNumber >= 0 && pointNumber < 16) {
+        selectedWorldPoint = (WorldPoint *)(pointNumber * 36 + (int)worldPoints);
+        if (isActive != -1) {
+            selectedWorldPoint->isActive = isActive;
         }
     }
 }
 
-/* @draft 0x0074B0A1 ff7 func_0074B0A1 */
-void func_0074B0A1(int arg0, int arg1)
+/* WHAT IT DOES: Puts the chosen place into a mesh.
+ * HOW: Its place inside the mesh stays.
+ * Entry: the column and the row; nothing is done for a wrong one.
+ * Exit: nothing. */
+/* @implements 0x0074B0A1 ff7 SetWorldPointMesh */
+void SetWorldPointMesh(int column, int row)
 {
-    if (D_00E1D17C && (arg0 >= 0 && (arg0 < 36 && (arg1 >= 0 && arg1 < 28)))) {
-        D_00E1D17C->f00 &= 0x1fff;
-        D_00E1D17C->f08 &= 0x1fff;
-        D_00E1D17C->f00 |= arg0 << 13;
-        D_00E1D17C->f08 |= arg1 << 13;
+    if (selectedWorldPoint && (column >= 0 && (column < 36 && (row >= 0 && row < 28)))) {
+        selectedWorldPoint->x &= 0x1fff;
+        selectedWorldPoint->z &= 0x1fff;
+        selectedWorldPoint->x |= column << 13;
+        selectedWorldPoint->z |= row << 13;
     }
 }
 
-/* @draft 0x0074B124 ff7 func_0074B124 */
-void func_0074B124(int arg0, int arg1)
+/* WHAT IT DOES: Sets where the chosen place lies inside its mesh.
+ * HOW: The mesh stays.
+ * Entry: the way to the east and to the south, 0 to 8191.
+ * Exit: nothing. */
+/* @implements 0x0074B124 ff7 SetWorldPointOffset */
+void SetWorldPointOffset(int insideX, int insideZ)
 {
-    if (D_00E1D17C) {
-        D_00E1D17C->f00 &= ~0x1fff;
-        D_00E1D17C->f08 &= ~0x1fff;
-        D_00E1D17C->f00 |= arg0 & 0x1fff;
-        D_00E1D17C->f08 |= arg1 & 0x1fff;
+    if (selectedWorldPoint) {
+        selectedWorldPoint->x &= ~0x1fff;
+        selectedWorldPoint->z &= ~0x1fff;
+        selectedWorldPoint->x |= insideX & 0x1fff;
+        selectedWorldPoint->z |= insideZ & 0x1fff;
     }
 }
 
-/* @draft 0x0074B194 ff7 func_0074B194 */
-void func_0074B194(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Sets the colour of the light near the chosen place.
+ * HOW: Writes the three parts.
+ * Entry: red, green and blue.
+ * Exit: nothing. */
+/* @implements 0x0074B194 ff7 SetWorldPointLight */
+void SetWorldPointLight(int red, int green, int blue)
 {
-    if (D_00E1D17C) {
-        D_00E1D17C->f10 = arg0;
-        D_00E1D17C->f11 = arg1;
-        D_00E1D17C->f12 = arg2;
+    if (selectedWorldPoint) {
+        selectedWorldPoint->lightRed = red;
+        selectedWorldPoint->lightGreen = green;
+        selectedWorldPoint->lightBlue = blue;
     }
 }
 
-/* @draft 0x0074B1C5 ff7 func_0074B1C5 */
-void func_0074B1C5(int arg0)
+/* WHAT IT DOES: Sets how far beyond its reach the chosen place still changes the light.
+ * HOW: One unit is 1024.
+ * Entry: the distance.
+ * Exit: nothing. */
+/* @implements 0x0074B1C5 ff7 SetWorldPointFadeRange */
+void SetWorldPointFadeRange(int fadeRange)
 {
-    if (D_00E1D17C) {
-        D_00E1D17C->f1C = arg0;
+    if (selectedWorldPoint) {
+        selectedWorldPoint->fadeRange = fadeRange;
     }
 }
 
-/* @draft 0x0074B1DE ff7 func_0074B1DE */
-void func_0074B1DE(int arg0)
+/* WHAT IT DOES: Sets the reach of the chosen place, inside which its light is full.
+ * HOW: One unit is 1024.
+ * Entry: the distance.
+ * Exit: nothing. */
+/* @implements 0x0074B1DE ff7 SetWorldPointRadius */
+void SetWorldPointRadius(int radius)
 {
-    if (D_00E1D17C) {
-        D_00E1D17C->f20 = arg0;
+    if (selectedWorldPoint) {
+        selectedWorldPoint->radius = radius;
     }
 }
 
-/* @draft 0x0074B1F7 ff7 func_0074B1F7 */
-void func_0074B1F7(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Sets the colour of the upper sky near the chosen place.
+ * HOW: Writes the three parts.
+ * Entry: red, green and blue.
+ * Exit: nothing. */
+/* @implements 0x0074B1F7 ff7 SetWorldPointSkyTop */
+void SetWorldPointSkyTop(int red, int green, int blue)
 {
-    if (D_00E1D17C) {
-        D_00E1D17C->f14 = arg0;
-        D_00E1D17C->f15 = arg1;
-        D_00E1D17C->f16 = arg2;
+    if (selectedWorldPoint) {
+        selectedWorldPoint->skyTopRed = red;
+        selectedWorldPoint->skyTopGreen = green;
+        selectedWorldPoint->skyTopBlue = blue;
     }
 }
 
-/* @draft 0x0074B228 ff7 func_0074B228 */
-void func_0074B228(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Sets the colour of the lower sky near the chosen place.
+ * HOW: Writes the three parts.
+ * Entry: red, green and blue.
+ * Exit: nothing. */
+/* @implements 0x0074B228 ff7 SetWorldPointSkyBottom */
+void SetWorldPointSkyBottom(int red, int green, int blue)
 {
-    if (D_00E1D17C) {
-        D_00E1D17C->f18 = arg0;
-        D_00E1D17C->f19 = arg1;
-        D_00E1D17C->f1A = arg2;
+    if (selectedWorldPoint) {
+        selectedWorldPoint->skyBottomRed = red;
+        selectedWorldPoint->skyBottomGreen = green;
+        selectedWorldPoint->skyBottomBlue = blue;
     }
 }
 
 /* WHAT IT DOES: Sets the light and the background colours near special places of the world map.
- * HOW: Goes through 16 records. Within the reach of one, the light and the two background colours are mixed
- *      from the usual colour and the colour of the record, by the distance. Colour parts stop at 255.
- *      When no record is near, the usual light is set again.
+ * HOW: Goes through 16 records. Within the reach of one, the light and the two background
+ *      colours are mixed from the usual colour and the colour of the record, by the distance.
+ *      Colour parts stop at 255. When no record is near, the usual light is set again.
  * Entry: the place to compare with.
  * Exit: nothing. */
-/* @implements 0x0074B259 ff7 func_0074B259 */
-void func_0074B259(S_00749DE3_8 *arg0)
+/* @implements 0x0074B259 ff7 UpdateWorldPointLight */
+void UpdateWorldPointLight(WorldProbe *place)
 {
-    u8 local_54i[4];
-    s16 local_50j;
-    s16 local_4Cj[2];
-    int unused_48b;
-    s16 local_44e;
-    int unused_40p[4];
-    int local_30d;
-    int local_2Ch;
-    int local_28e;
-    int local_24b;
-    u32 local_20c;
-    int local_1Cc;
-    int local_18a;
-    S_0074B259_m14 *local_14n;
-    u32 local_10o;
-    u32 local_Ck;
-    u8 local_8i[4];
-    S_0074B259_m4 *local_4i;
+    u8 upperColour[4];
+    s16 lightRed;
+    s16 lightGreen[2];
+    int unusedWord;
+    s16 light_blue_kept;
+    int notUsed[4];
+    int range;
+    int i;
+    int bufferIndex;
+    int theIsInside;
+    u32 thisGreen;
+    int oneNear;
+    int distance;
+    WorldSkyPolygon *polygonHere;
+    u32 ownRed;
+    u32 oneBlue;
+    u8 lowerColour[4];
+    WorldPoint *thePoint;
 
-    local_1Cc = 0;
-    local_24b = 0;
-    local_28e = func_00742B65();
-    local_14n = (S_0074B259_m14 *)D_0095B220;
-    for (local_2Ch = 0; local_2Ch < 16; local_2Ch++) {
-        local_4i = (S_0074B259_m4 *)(local_2Ch * 36 + (int)D_00E1A2C8);
-        if (local_4i->f13) {
-            local_18a = func_00749DE3(arg0, local_4i) - local_4i->f20 * 0x400;
-            if (local_18a < 0) {
-                local_18a = 0;
-                local_24b = 1;
+    oneNear = 0;
+    theIsInside = 0;
+    bufferIndex = GetWorldBufferIndex();
+    polygonHere = (WorldSkyPolygon *)worldSkyPolygon;
+    for (i = 0; i < 16; i++) {
+        thePoint = (WorldPoint *)(i * 36 + (int)worldPoints);
+        if (thePoint->isActive) {
+            distance = GetWorldDistance(place, thePoint) - thePoint->radius * 0x400;
+            if (distance < 0) {
+                distance = 0;
+                theIsInside = 1;
             }
-            local_30d = local_4i->f1C * 0x400;
-            if (local_18a < local_30d) {
-                local_1Cc = 1;
-                local_50j = local_18a * D_0095B2C8 / local_30d + (local_30d - local_18a) * local_4i->f10 * 7 / local_30d;
-                local_4Cj[1] = local_18a * D_0095B2CE / local_30d + (local_30d - local_18a) * local_4i->f11 * 7 / local_30d;
-                local_44e = local_18a * D_0095B2D4 / local_30d + (local_30d - local_18a) * local_4i->f12 * 7 / local_30d;
-                func_00754FC0((S_00754FC0_8 *)(int)&local_50j);
-                func_00754CDD(2);
-                local_10o = (local_18a * D_0095B218 + (local_30d - local_18a) * local_4i->f14) / local_30d;
-                if (local_10o > 255) {
-                    local_10o = 255;
+            range = thePoint->fadeRange * 0x400;
+            if (distance < range) {
+                oneNear = 1;
+                lightRed = distance * usualGroundLightRed / range + (range - distance) * thePoint->lightRed * 7 / range;
+                lightGreen[1] = distance * usualGroundLightGreen / range + (range - distance) * thePoint->lightGreen * 7 / range;
+                light_blue_kept = distance * usualGroundLightBlue / range + (range - distance) * thePoint->lightBlue * 7 / range;
+                SetWorldGroundLightColour((WorldLightColour *)&lightRed);
+                SetWorldGroundLight(2);
+                ownRed = (distance * usualSkyTopRed + (range - distance) * thePoint->skyTopRed) / range;
+                if (ownRed > 255) {
+                    ownRed = 255;
                 }
-                local_54i[2] = local_10o;
-                local_14n->f0C = local_54i[2];
-                local_14n->f04 = local_54i[2];
-                local_20c = (local_18a * D_0095B219 + (local_30d - local_18a) * local_4i->f15) / local_30d;
-                if (local_20c > 255) {
-                    local_20c = 255;
+                upperColour[2] = ownRed;
+                polygonHere->redB = upperColour[2];
+                polygonHere->redA = upperColour[2];
+                thisGreen = (distance * usualSkyTopGreen + (range - distance) * thePoint->skyTopGreen) / range;
+                if (thisGreen > 255) {
+                    thisGreen = 255;
                 }
-                local_54i[1] = local_20c;
-                local_14n->f0D = local_54i[1];
-                local_14n->f05 = local_54i[1];
-                local_Ck = (local_18a * D_0095B21A + (local_30d - local_18a) * local_4i->f16) / local_30d;
-                if (local_Ck > 255) {
-                    local_Ck = 255;
+                upperColour[1] = thisGreen;
+                polygonHere->greenB = upperColour[1];
+                polygonHere->greenA = upperColour[1];
+                oneBlue = (distance * usualSkyTopBlue + (range - distance) * thePoint->skyTopBlue) / range;
+                if (oneBlue > 255) {
+                    oneBlue = 255;
                 }
-                local_54i[0] = local_Ck;
-                local_14n->f0E = local_54i[0];
-                local_14n->f06 = local_54i[0];
-                local_10o = (local_18a * D_0095B21C + (local_30d - local_18a) * local_4i->f18) / local_30d;
-                if (local_10o > 255) {
-                    local_10o = 255;
+                upperColour[0] = oneBlue;
+                polygonHere->blueB = upperColour[0];
+                polygonHere->blueA = upperColour[0];
+                ownRed = (distance * usualSkyBottomRed + (range - distance) * thePoint->skyBottomRed) / range;
+                if (ownRed > 255) {
+                    ownRed = 255;
                 }
-                local_8i[2] = local_10o;
-                local_14n->f1C = local_8i[2];
-                local_14n->f14 = local_8i[2];
-                local_20c = (local_18a * D_0095B21D + (local_30d - local_18a) * local_4i->f19) / local_30d;
-                if (local_20c > 255) {
-                    local_20c = 255;
+                lowerColour[2] = ownRed;
+                polygonHere->redD = lowerColour[2];
+                polygonHere->redC = lowerColour[2];
+                thisGreen = (distance * usualSkyBottomGreen + (range - distance) * thePoint->skyBottomGreen) / range;
+                if (thisGreen > 255) {
+                    thisGreen = 255;
                 }
-                local_8i[1] = local_20c;
-                local_14n->f1D = local_8i[1];
-                local_14n->f15 = local_8i[1];
-                local_Ck = (local_18a * D_0095B21E + (local_30d - local_18a) * local_4i->f1A) / local_30d;
-                if (local_Ck > 255) {
-                    local_Ck = 255;
+                lowerColour[1] = thisGreen;
+                polygonHere->greenD = lowerColour[1];
+                polygonHere->greenC = lowerColour[1];
+                oneBlue = (distance * usualSkyBottomBlue + (range - distance) * thePoint->skyBottomBlue) / range;
+                if (oneBlue > 255) {
+                    oneBlue = 255;
                 }
-                local_8i[0] = local_Ck;
-                local_14n->f1E = local_8i[0];
-                local_14n->f16 = local_8i[0];
-                local_8i[3] = 128;
-                local_54i[3] = local_8i[3];
-                local_14n->f28 = *(int *)local_54i;
-                local_14n->f24 = *(int *)local_54i;
-                local_14n->f30 = *(int *)local_8i;
-                local_14n->f2C = *(int *)local_8i;
+                lowerColour[0] = oneBlue;
+                polygonHere->blueD = lowerColour[0];
+                polygonHere->blueC = lowerColour[0];
+                lowerColour[3] = 128;
+                upperColour[3] = lowerColour[3];
+                polygonHere->colourB = *(int *)upperColour;
+                polygonHere->colourA = *(int *)upperColour;
+                polygonHere->colourD = *(int *)lowerColour;
+                polygonHere->colourC = *(int *)lowerColour;
             }
         }
     }
-    if (!local_1Cc) {
-        func_00754CDD(3);
-        func_0074A113();
+    if (!oneNear) {
+        SetWorldGroundLight(3);
+        ResetWorldSky();
     }
 }
 
-/* @draft 0x0074B5DF ff7 func_0074B5DF */
-int func_0074B5DF(S_00749DE3_8 *arg0)
+/* WHAT IT DOES: Gives the distance from a place to the chosen special place.
+ * HOW: Without a chosen one the answer is 0.
+ * Entry: the place.
+ * Exit: the distance. */
+/* @implements 0x0074B5DF ff7 GetSelectedPointDistance */
+int GetSelectedPointDistance(WorldProbe *place)
 {
-    return D_00E1D17C ? func_00749DE3(arg0, D_00E1D17C) : 0;
+    return selectedWorldPoint ? GetWorldDistance(place, selectedWorldPoint) : 0;
 }
 
-/* @draft 0x0074B611 ff7 func_0074B611 */
-s16 func_0074B611(S_0074A0EE_8 *arg0)
+/* WHAT IT DOES: Gives the angle from a place to the chosen special place.
+ * HOW: Without a chosen one the answer is 0.
+ * Entry: the place.
+ * Exit: the angle. */
+/* @implements 0x0074B611 ff7 GetSelectedPointAngle */
+s16 GetSelectedPointAngle(WorldProbe *place)
 {
-    return D_00E1D17C ? func_0074A0EE(arg0, D_00E1D17C) : 0;
+    return selectedWorldPoint ? GetAngleToWorldPoint(place, selectedWorldPoint) : 0;
 }
 
-/* @draft 0x0074B647 ff7 func_0074B647 */
-void func_0074B647(void)
+/* WHAT IT DOES: Makes the picture dark and clears the two layers of snow.
+ * HOW: Layer 0 is the one that darkens the picture and can go up to 255, the layers of snow go
+ *      up to 128.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074B647 ff7 ResetWorldFadeLayers */
+void ResetWorldFadeLayers(void)
 {
-    D_00E1B710 = 0;
-    D_00E1B70C = D_00E1B710;
-    D_00E1B708[0] = D_00E1B70C;
-    D_00E1CD58 = 0;
-    D_00E1CD54 = D_00E1CD58;
-    D_00E1CD50[0] = D_00E1CD54;
-    D_00E1D198[0] = 255;
-    D_00E1D1A0 = 0;
-    D_00E1D19C = D_00E1D1A0;
-    D_00E1B768[0] = 255;
-    D_00E1B770 = 128;
-    D_00E1B76C = D_00E1B770;
+    snowLayerSpeedB = 0;
+    snowLayerSpeedA = snowLayerSpeedB;
+    worldFadeSpeeds[0] = snowLayerSpeedA;
+    snowLayerFramesB = 0;
+    snowLayerFramesA = snowLayerFramesB;
+    fadeLayerHoldTimes[0] = snowLayerFramesA;
+    worldFadeLevels[0] = 255;
+    snowLayerLevelB = 0;
+    snowLayerLevelA = snowLayerLevelB;
+    worldFadeLimits[0] = 255;
+    snowLayerLimitB = 128;
+    snowLayerLimitA = snowLayerLimitB;
 }
 
-/* @draft 0x0074B6CC ff7 func_0074B6CC */
-void func_0074B6CC(void)
+/* WHAT IT DOES: Moves and draws the layer that darkens the picture and the two layers of snow.
+ * HOW: The dark layer covers the screen and changes faster the darker it is. While the light
+ *      over the picture is on it is drawn bright instead, for two frames. The snow layers show
+ *      a picture that swings from side to side and moves down with the count that is left of
+ *      their time. When the time of a layer is over it fades away.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074B6CC ff7 UpdateWorldFadeLayers */
+void UpdateWorldFadeLayers(void)
 {
-    S_0074B6CC_m44 *local_44i;
-    S_0074B6CC_m40 *local_40k;
-    S_0074B6CC_m3C *local_3Ck;
-    S_0074B6CC_m28 *local_38h;
-    S_0074B6CC_m34 *local_34f;
-    S_0074B6CC_m30 *local_30g;
-    S_0074B6CC_m2C *local_2Cg;
-    S_0074B6CC_m28 *local_28e;
-    float local_24b;
-    float local_20c;
-    float local_1Cc;
-    float local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck[1];
-    int local_8i;
-    int local_4i;
+    ScreenVertex *fadeVertexDRef;
+    ScreenVertex *fadeVertexC;
+    ScreenVertex *fadeVertexB;
+    ScreenVertex *oneFadeVertexA;
+    ScreenVertex *snowVertexD;
+    ScreenVertex *thirdSnowVertex;
+    ScreenVertex *curSecondSnowVertex;
+    ScreenVertex *ownFirstSnowVertex;
+    float sizeV;
+    float sizeU;
+    float topVHere;
+    float leftUValue;
+    int i;
+    int bufferIndex;
+    int ownColour[1];
+    int thisLeft;
+    int thisTop;
 
-    local_10o = func_00742B65();
-    local_8i = D_00E1DA0C;
-    local_4i = D_00E1DA10;
-    for (local_14n = 0; local_14n < 3; local_14n++) {
-        *(u8 *)local_Ck = D_00E1D198[local_14n];
-        *(u8 *)((char *)local_Ck + 1) = local_Ck[0];
-        *(u8 *)((char *)local_Ck + 2) = *(u8 *)((char *)local_Ck + 1);
-        *(u8 *)((char *)local_Ck + 3) = D_00E1D198[local_14n];
-        if (D_00E1B708[local_14n]) {
-            D_00E1D198[local_14n] += local_14n ? D_00E1B708[local_14n] : D_00E1B708[local_14n] * (D_00E1D198[local_14n] + 128) >> 8;
-            if (D_00E1D198[local_14n] <= 0) {
-                D_00E1D198[local_14n] = 0;
-                D_00E1B708[local_14n] = 0;
-            } else if (D_00E1D198[local_14n] >= D_00E1B768[local_14n]) {
-                D_00E1D198[local_14n] = D_00E1B768[local_14n];
-                D_00E1B708[local_14n] = 0;
+    bufferIndex = GetWorldBufferIndex();
+    thisLeft = worldScreenLeft;
+    thisTop = worldScreenTop;
+    for (i = 0; i < 3; i++) {
+        *(u8 *)ownColour = worldFadeLevels[i];
+        *(u8 *)((char *)ownColour + 1) = ownColour[0];
+        *(u8 *)((char *)ownColour + 2) = *(u8 *)((char *)ownColour + 1);
+        *(u8 *)((char *)ownColour + 3) = worldFadeLevels[i];
+        if (worldFadeSpeeds[i]) {
+            worldFadeLevels[i] += i ? worldFadeSpeeds[i] : worldFadeSpeeds[i] * (worldFadeLevels[i] + 128) >> 8;
+            if (worldFadeLevels[i] <= 0) {
+                worldFadeLevels[i] = 0;
+                worldFadeSpeeds[i] = 0;
+            } else if (worldFadeLevels[i] >= worldFadeLimits[i]) {
+                worldFadeLevels[i] = worldFadeLimits[i];
+                worldFadeSpeeds[i] = 0;
             }
         }
-        if (D_00E1D198[local_14n]) {
-            if (local_14n) {
-                if (func_0066DC3B(1, (S_00428FFC_mC *)D_00E1D9DC[local_14n]) && func_00742B29()) {
-                    local_18a = (float)D_00E1BCC0[local_14n].f00 * 0.00390625f;
-                    local_1Cc = (float)D_00E1BCC0[local_14n].f01 * 0.00390625f;
-                    local_20c = (float)D_00DD7EE0 * 0.00390625f;
-                    local_24b = (float)(u32)D_00DD7DD0 * 0.00390625f;
-                    *(u8 *)((char *)local_Ck + 3) = 128;
-                    local_28e = (S_0074B6CC_m28 *)*(int *)((char *)D_00E1D9DC[local_14n] + 112);
-                    local_28e->f00 = (float)local_8i;
-                    local_28e->f04 = (float)local_4i;
-                    local_28e->f08 = 0;
-                    local_28e->f0C = 0x3f800000;
-                    local_28e->f10 = local_Ck[0];
-                    local_28e->f14 = -0x1000000;
-                    local_28e->f18 = *(int *)&local_18a;
-                    local_28e->f1C = *(int *)&local_1Cc;
-                    local_2Cg = (S_0074B6CC_m2C *)(*(int *)((char *)D_00E1D9DC[local_14n] + 112) + 32);
-                    local_2Cg->f00 = (float)local_8i;
-                    local_2Cg->f04 = (float)(u32)D_00DD7DD0 + (float)local_4i;
-                    local_2Cg->f08 = 0;
-                    local_2Cg->f0C = 0x3f800000;
-                    local_2Cg->f10 = local_Ck[0];
-                    local_2Cg->f14 = -0x1000000;
-                    local_2Cg->f18 = *(int *)&local_18a;
-                    local_2Cg->f1C = local_1Cc + local_24b;
-                    local_30g = (S_0074B6CC_m30 *)(*(int *)((char *)D_00E1D9DC[local_14n] + 112) + 64);
-                    local_30g->f00 = (float)D_00DD7EE0 + (float)local_8i;
-                    local_30g->f04 = (float)local_4i;
-                    local_30g->f08 = 0;
-                    local_30g->f0C = 0x3f800000;
-                    local_30g->f10 = local_Ck[0];
-                    local_30g->f14 = -0x1000000;
-                    local_30g->f18 = local_18a + local_20c;
-                    local_30g->f1C = *(int *)&local_1Cc;
-                    local_34f = (S_0074B6CC_m34 *)(*(int *)((char *)D_00E1D9DC[local_14n] + 112) + 96);
-                    local_34f->f00 = (float)D_00DD7EE0 + (float)local_8i;
-                    local_34f->f04 = (float)(u32)D_00DD7DD0 + (float)local_4i;
-                    local_34f->f08 = 0;
-                    local_34f->f0C = 0x3f800000;
-                    local_34f->f10 = local_Ck[0];
-                    local_34f->f14 = -0x1000000;
-                    local_34f->f18 = local_18a + local_20c;
-                    local_34f->f1C = local_1Cc + local_24b;
+        if (worldFadeLevels[i]) {
+            if (i) {
+                if (ReserveSpritePrimitives(1, (DrawingList *)worldFadeLists[i]) && IsWorldDrawingOn()) {
+                    leftUValue = (float)worldFadeLayerOffsets[i].left * 0.00390625f;
+                    topVHere = (float)worldFadeLayerOffsets[i].top * 0.00390625f;
+                    sizeU = (float)worldScreenWidth * 0.00390625f;
+                    sizeV = (float)(u32)worldScreenHeight * 0.00390625f;
+                    *(u8 *)((char *)ownColour + 3) = 128;
+                    ownFirstSnowVertex = (ScreenVertex *)*(int *)((char *)worldFadeLists[i] + 112);
+                    ownFirstSnowVertex->x = (float)thisLeft;
+                    ownFirstSnowVertex->y = (float)thisTop;
+                    ownFirstSnowVertex->z = 0;
+                    ownFirstSnowVertex->rhw = 0x3f800000;
+                    ownFirstSnowVertex->colour = ownColour[0];
+                    ownFirstSnowVertex->specular = -0x1000000;
+                    ownFirstSnowVertex->u = *(int *)&leftUValue;
+                    ownFirstSnowVertex->v = *(int *)&topVHere;
+                    curSecondSnowVertex = (ScreenVertex *)(*(int *)((char *)worldFadeLists[i] + 112) + 32);
+                    curSecondSnowVertex->x = (float)thisLeft;
+                    curSecondSnowVertex->y = (float)(u32)worldScreenHeight + (float)thisTop;
+                    curSecondSnowVertex->z = 0;
+                    curSecondSnowVertex->rhw = 0x3f800000;
+                    curSecondSnowVertex->colour = ownColour[0];
+                    curSecondSnowVertex->specular = -0x1000000;
+                    curSecondSnowVertex->u = *(int *)&leftUValue;
+                    *(float *)&curSecondSnowVertex->v = topVHere + sizeV;
+                    thirdSnowVertex = (ScreenVertex *)(*(int *)((char *)worldFadeLists[i] + 112) + 64);
+                    thirdSnowVertex->x = (float)worldScreenWidth + (float)thisLeft;
+                    thirdSnowVertex->y = (float)thisTop;
+                    thirdSnowVertex->z = 0;
+                    thirdSnowVertex->rhw = 0x3f800000;
+                    thirdSnowVertex->colour = ownColour[0];
+                    thirdSnowVertex->specular = -0x1000000;
+                    *(float *)&thirdSnowVertex->u = leftUValue + sizeU;
+                    thirdSnowVertex->v = *(int *)&topVHere;
+                    snowVertexD = (ScreenVertex *)(*(int *)((char *)worldFadeLists[i] + 112) + 96);
+                    snowVertexD->x = (float)worldScreenWidth + (float)thisLeft;
+                    snowVertexD->y = (float)(u32)worldScreenHeight + (float)thisTop;
+                    snowVertexD->z = 0;
+                    snowVertexD->rhw = 0x3f800000;
+                    snowVertexD->colour = ownColour[0];
+                    snowVertexD->specular = -0x1000000;
+                    *(float *)&snowVertexD->u = leftUValue + sizeU;
+                    *(float *)&snowVertexD->v = topVHere + sizeV;
                 }
             } else {
-                if (func_0066DC3B(1, (S_00428FFC_mC *)D_00E1D9DC[0]) && func_00742B29()) {
-                    if (D_00E1D1A8) {
-                        *(u8 *)local_Ck = D_00E1D198[local_14n];
-                        *(u8 *)((char *)local_Ck + 1) = local_Ck[0];
-                        *(u8 *)((char *)local_Ck + 2) = *(u8 *)((char *)local_Ck + 1);
-                        *(u8 *)((char *)local_Ck + 3) = 255;
-                        if (!D_00E1D1AC) {
-                            D_00E1D1AC = 1;
+                if (ReserveSpritePrimitives(1, (DrawingList *)worldFadeLists[0]) && IsWorldDrawingOn()) {
+                    if (isWorldFlashOn) {
+                        *(u8 *)ownColour = worldFadeLevels[i];
+                        *(u8 *)((char *)ownColour + 1) = ownColour[0];
+                        *(u8 *)((char *)ownColour + 2) = *(u8 *)((char *)ownColour + 1);
+                        *(u8 *)((char *)ownColour + 3) = 255;
+                        if (!isWorldFlashSecondFrame) {
+                            isWorldFlashSecondFrame = 1;
                         } else {
-                            D_00E1D1AC = 0;
-                            D_00E1D1A8 = 0;
+                            isWorldFlashSecondFrame = 0;
+                            isWorldFlashOn = 0;
                         }
                     } else {
-                        *(u8 *)local_Ck = 0;
-                        *(u8 *)((char *)local_Ck + 1) = local_Ck[0];
-                        *(u8 *)((char *)local_Ck + 2) = *(u8 *)((char *)local_Ck + 1);
+                        *(u8 *)ownColour = 0;
+                        *(u8 *)((char *)ownColour + 1) = ownColour[0];
+                        *(u8 *)((char *)ownColour + 2) = *(u8 *)((char *)ownColour + 1);
                     }
-                    local_38h = (S_0074B6CC_m28 *)*(int *)((char *)D_00E1D9DC[0] + 112);
-                    local_38h->f00 = (float)local_8i;
-                    local_38h->f04 = (float)local_4i;
-                    local_38h->f08 = 0;
-                    local_38h->f0C = 0x3f800000;
-                    local_38h->f10 = local_Ck[0];
-                    local_38h->f14 = -0x1000000;
-                    local_3Ck = (S_0074B6CC_m3C *)(*(int *)((char *)D_00E1D9DC[0] + 112) + 32);
-                    local_3Ck->f00 = (float)local_8i;
-                    local_3Ck->f04 = (float)(u32)D_00DD7DD0 + (float)local_4i;
-                    local_3Ck->f08 = 0;
-                    local_3Ck->f0C = 0x3f800000;
-                    local_3Ck->f10 = local_Ck[0];
-                    local_3Ck->f14 = -0x1000000;
-                    local_40k = (S_0074B6CC_m40 *)(*(int *)((char *)D_00E1D9DC[0] + 112) + 64);
-                    local_40k->f00 = (float)D_00DD7EE0 + (float)local_8i;
-                    local_40k->f04 = (float)local_4i;
-                    local_40k->f08 = 0;
-                    local_40k->f0C = 0x3f800000;
-                    local_40k->f10 = local_Ck[0];
-                    local_40k->f14 = -0x1000000;
-                    local_44i = (S_0074B6CC_m44 *)(*(int *)((char *)D_00E1D9DC[0] + 112) + 96);
-                    local_44i->f00 = (float)D_00DD7EE0 + (float)local_8i;
-                    local_44i->f04 = (float)(u32)D_00DD7DD0 + (float)local_4i;
-                    local_44i->f08 = 0;
-                    local_44i->f0C = 0x3f800000;
-                    local_44i->f10 = local_Ck[0];
-                    local_44i->f14 = -0x1000000;
+                    oneFadeVertexA = (ScreenVertex *)*(int *)((char *)worldFadeLists[0] + 112);
+                    oneFadeVertexA->x = (float)thisLeft;
+                    oneFadeVertexA->y = (float)thisTop;
+                    oneFadeVertexA->z = 0;
+                    oneFadeVertexA->rhw = 0x3f800000;
+                    oneFadeVertexA->colour = ownColour[0];
+                    oneFadeVertexA->specular = -0x1000000;
+                    fadeVertexB = (ScreenVertex *)(*(int *)((char *)worldFadeLists[0] + 112) + 32);
+                    fadeVertexB->x = (float)thisLeft;
+                    fadeVertexB->y = (float)(u32)worldScreenHeight + (float)thisTop;
+                    fadeVertexB->z = 0;
+                    fadeVertexB->rhw = 0x3f800000;
+                    fadeVertexB->colour = ownColour[0];
+                    fadeVertexB->specular = -0x1000000;
+                    fadeVertexC = (ScreenVertex *)(*(int *)((char *)worldFadeLists[0] + 112) + 64);
+                    fadeVertexC->x = (float)worldScreenWidth + (float)thisLeft;
+                    fadeVertexC->y = (float)thisTop;
+                    fadeVertexC->z = 0;
+                    fadeVertexC->rhw = 0x3f800000;
+                    fadeVertexC->colour = ownColour[0];
+                    fadeVertexC->specular = -0x1000000;
+                    fadeVertexDRef = (ScreenVertex *)(*(int *)((char *)worldFadeLists[0] + 112) + 96);
+                    fadeVertexDRef->x = (float)worldScreenWidth + (float)thisLeft;
+                    fadeVertexDRef->y = (float)(u32)worldScreenHeight + (float)thisTop;
+                    fadeVertexDRef->z = 0;
+                    fadeVertexDRef->rhw = 0x3f800000;
+                    fadeVertexDRef->colour = ownColour[0];
+                    fadeVertexDRef->specular = -0x1000000;
                 }
             }
         }
-        if (D_00E1CD50[local_14n]) {
-            D_00E1CD50[local_14n]--;
-            if (!D_00E1CD50[local_14n]) {
-                func_0074BD9F(local_14n);
+        if (fadeLayerHoldTimes[i]) {
+            fadeLayerHoldTimes[i]--;
+            if (!fadeLayerHoldTimes[i]) {
+                StartFadeLayerOut(i);
             }
         }
     }
-    D_00E1BCC2 = func_00661FF8(func_0040AC44() * 16 & 0xfff) >> 3;
-    D_00E1BCC3 = D_00E1CD54 * 8;
-    D_00E1BCC4 = func_00661FBD(func_0040AC44() * 16 & 0xfff) >> 4;
-    D_00E1BCC5 = D_00E1CD58 * 4;
+    snowLayerLeftA = PsxSin(GetGameTimerTicks() * 16 & 0xfff) >> 3;
+    snowLayerTopA = snowLayerFramesA * 8;
+    snowLayerLeftB = PsxCos(GetGameTimerTicks() * 16 & 0xfff) >> 4;
+    snowLayerTopB = snowLayerFramesB * 4;
 }
 
-/* @draft 0x0074BD22 ff7 func_0074BD22 */
-void func_0074BD22(int arg0, int arg1)
+/* WHAT IT DOES: Starts to make the picture bright.
+ * HOW: Does nothing when it is bright already.
+ * Entry: the speed, and a number that is not used.
+ * Exit: nothing. */
+/* @implements 0x0074BD22 ff7 StartWorldFadeIn */
+void StartWorldFadeIn(int speed, int unusedNumber)
 {
-    int unused_4m;
+    int unused;
 
-    if (D_00E1D198[0] > 0) {
-        D_00E1B708[0] = -arg0;
+    if (worldFadeLevels[0] > 0) {
+        worldFadeSpeeds[0] = -speed;
     } else {
-        D_00E1B708[0] = 0;
+        worldFadeSpeeds[0] = 0;
     }
 }
 
-/* @draft 0x0074BD49 ff7 func_0074BD49 */
-void func_0074BD49(int arg0, int arg1)
+/* WHAT IT DOES: Starts to make the picture dark.
+ * HOW: Does nothing when it is dark already.
+ * Entry: the speed, and a number that is not used.
+ * Exit: nothing. */
+/* @implements 0x0074BD49 ff7 StartWorldFadeOut */
+void StartWorldFadeOut(int speed, int unusedNumber)
 {
-    int unused_4m;
+    int unused;
 
-    if (D_00E1D198[0] < D_00E1B768[0]) {
-        D_00E1B708[0] = arg0;
+    if (worldFadeLevels[0] < worldFadeLimits[0]) {
+        worldFadeSpeeds[0] = speed;
     } else {
-        D_00E1B708[0] = 0;
+        worldFadeSpeeds[0] = 0;
     }
 }
 
-/* @draft 0x0074BD73 ff7 func_0074BD73 */
-void func_0074BD73(int arg0)
+/* WHAT IT DOES: Lets a layer come.
+ * HOW: By 16 in each frame, until its limit is reached.
+ * Entry: the layer.
+ * Exit: nothing. */
+/* @implements 0x0074BD73 ff7 StartFadeLayerIn */
+void StartFadeLayerIn(int layer)
 {
-    D_00E1B708[arg0] = D_00E1D198[arg0] < D_00E1B768[arg0] ? 16 : 0;
+    worldFadeSpeeds[layer] = worldFadeLevels[layer] < worldFadeLimits[layer] ? 16 : 0;
 }
 
-/* @draft 0x0074BD9F ff7 func_0074BD9F */
-void func_0074BD9F(int arg0)
+/* WHAT IT DOES: Lets a layer go.
+ * HOW: By 16 in each frame, until it is gone.
+ * Entry: the layer.
+ * Exit: nothing. */
+/* @implements 0x0074BD9F ff7 StartFadeLayerOut */
+void StartFadeLayerOut(int layer)
 {
-    D_00E1B708[arg0] = D_00E1D198[arg0] > 0 ? -16 : 0;
+    worldFadeSpeeds[layer] = worldFadeLevels[layer] > 0 ? -16 : 0;
 }
 
-/* @draft 0x0074BDC2 ff7 func_0074BDC2 */
-void func_0074BDC2(int arg0)
+/* WHAT IT DOES: Lets a layer of snow come for 100 frames.
+ * HOW: After that it goes away by itself.
+ * Entry: the layer, 1 or 2.
+ * Exit: nothing. */
+/* @implements 0x0074BDC2 ff7 ShowSnowLayer */
+void ShowSnowLayer(int layer)
 {
-    func_0074BD73(arg0);
-    D_00E1CD50[arg0] = 100;
+    StartFadeLayerIn(layer);
+    fadeLayerHoldTimes[layer] = 100;
 }
 
-/* @draft 0x0074BDE1 ff7 func_0074BDE1 */
-int func_0074BDE1(void)
+/* WHAT IT DOES: Tells whether the picture has become dark or bright.
+ * HOW: The speed of the layer is 0 then.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x0074BDE1 ff7 IsWorldFadeDone */
+int IsWorldFadeDone(void)
 {
-    return !D_00E1B708[0];
+    return !worldFadeSpeeds[0];
 }
 
-/* @draft 0x0074BDF2 ff7 func_0074BDF2 */
-void func_0074BDF2(void)
+/* WHAT IT DOES: Prepares the colours from which the fog under water is made.
+ * HOW: Takes 256 colours of 15 bits apart into their parts and draws 256 small random numbers.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074BDF2 ff7 InitUnderwaterFog */
+void InitUnderwaterFog(void)
 {
-    u32 local_18;
-    int local_14g;
-    S_0074BDF2_m10 *local_10e;
-    s16 local_Cg[2];
-    s16 local_8g[2];
-    s16 *local_4i;
+    u32 coloursStartHeld;
+    int index;
+    FogColourParts *parts;
+    s16 pictureCornerSpace[2];
+    s16 pictureSize[2];
+    s16 *colour;
 
-    local_Cg[0] = 0;
-    local_Cg[1] = 480;
-    local_8g[0] = 256;
-    local_8g[1] = 1;
-    local_4i = (s16 *)D_00E1C938;
-    local_18 = (int)D_00E1C938;
-    for (local_10e = (S_0074BDF2_m10 *)D_00E1C138; (int)local_10e < local_18; local_10e++) {
-        local_10e->f00 = *local_4i * 0x400 & 0x7c00;
-        local_10e->f02 = *local_4i * 32 & 0x7c00;
-        local_10e->f04 = *local_4i & 0x7c00;
-        local_4i++;
+    pictureCornerSpace[0] = 0;
+    pictureCornerSpace[1] = 480;
+    pictureSize[0] = 256;
+    pictureSize[1] = 1;
+    colour = (s16 *)underwaterFogOlderColours;
+    coloursStartHeld = (u32)underwaterFogOlderColours;
+    for (parts = (FogColourParts *)underwaterFogParts; (int)parts < coloursStartHeld; parts++) {
+        parts->red = *colour * 0x400 & 0x7c00;
+        parts->green = *colour * 32 & 0x7c00;
+        parts->blue = *colour & 0x7c00;
+        colour++;
     }
-    for (local_14g = 0; local_14g < 256; local_14g++) {
-        D_00E1BCC8[local_14g] = func_00749DA8() * 4;
+    for (index = 0; index < 256; index++) {
+        underwaterFogNoise[index] = GetWorldRandom() * 4;
     }
 }
 
-/* @draft 0x0074BEB1 ff7 func_0074BEB1 */
-void func_0074BEB1(int arg0)
+/* WHAT IT DOES: Makes the colours of the fog under water.
+ * HOW: Makes the older 256 colours of 15 bits for a depth, with small random numbers against
+ *      stripes. Then fills the table that is used here, whatever the depth: blue at first, with
+ *      green and red that get less, and in the second half blue gets less too, down to black.
+ *      Both the pixels and the floats are filled.
+ * Entry: the depth of the fog, 0 to 15.
+ * Exit: nothing. */
+/* @implements 0x0074BEB1 ff7 MakeUnderwaterFog */
+void MakeUnderwaterFog(int fogDepth)
 {
-    int *local_60i;
-    int local_5Cm;
-    s16 local_58[2];
-    s16 local_54g[2];
-    s16 local_50h[2];
-    s16 local_4Ch[2];
-    s16 local_48f[4];
-    int local_40g[2];
-    u32 local_38c;
-    int local_34e;
-    int local_30e;
-    int local_2Ce;
-    s16 *local_28c;
-    int local_24p;
-    int local_20p;
-    int local_1Cd;
-    int unused_18j;
-    int local_14o;
-    P_009E5084 *local_10o;
-    int local_Ck;
-    s16 local_8i[2];
-    s16 local_4i[2];
+    int *noise;
+    int green;
+    s16 curMatrix[2];
+    s16 theMatrixB[2];
+    s16 theMatrixC[2];
+    s16 myMatrixD[2];
+    s16 rowD[4];
+    int shift[2];
+    u32 end;
+    int red_now;
+    int myBlue;
+    int ownI;
+    s16 *oneColour;
+    int mixedRed;
+    int thisPartGreen;
+    int partBlue;
+    int unused;
+    int flagsNow;
+    EffectScratchVector *theParts;
+    int theNoiseValue;
+    s16 corner[2];
+    s16 size[2];
 
-    local_8i[0] = 0;
-    local_8i[1] = arg0 + 480;
-    local_4i[0] = 256;
-    local_4i[1] = 1;
-    local_48f[0] = D_0095B328[arg0] * 32;
-    local_50h[0] = local_48f[0];
-    local_58[0] = local_50h[0];
-    local_4Ch[1] = 0;
-    local_4Ch[0] = local_4Ch[1];
-    local_50h[1] = local_4Ch[0];
-    local_54g[1] = local_50h[1];
-    local_54g[0] = local_54g[1];
-    local_58[1] = local_54g[0];
-    *(int *)((char *)local_48f + 2) = 0;
-    *(int *)((char *)local_48f + 6) = 0;
-    *(int *)((char *)local_40g + 2) = D_0095B2E8[arg0] * 32;
-    func_00663133((S_00663133_8 *)(int)local_58);
-    func_006631C7((S_00660E0B_8 *)(int)local_58);
-    local_28c = (s16 *)D_00E1C938;
-    local_60i = &D_00E1BCC8[0];
-    local_38c = (int)D_00E1C938;
-    local_2Ce = 0;
-    for (local_10o = (P_009E5084 *)D_00E1C138; (int)local_10o < local_38c; *(int *)&local_10o += 8) {
-        func_0066298C(local_10o, (P_00A21A58 *)(int)&local_24p, (int *)(int)&local_14o);
-        local_Ck = *local_60i;
-        local_60i++;
-        local_24p += local_Ck;
-        local_20p += local_Ck;
-        local_1Cd += local_Ck;
-        *local_28c = local_24p >> 10 & 0x1f | local_20p >> 5 & 0x3e0 | local_1Cd & 0x7c00;
-        local_28c++;
+    corner[0] = 0;
+    corner[1] = fogDepth + 480;
+    size[0] = 256;
+    size[1] = 1;
+    rowD[0] = underwaterFogScales[fogDepth] * 32;
+    theMatrixC[0] = rowD[0];
+    curMatrix[0] = theMatrixC[0];
+    myMatrixD[1] = 0;
+    myMatrixD[0] = myMatrixD[1];
+    theMatrixC[1] = myMatrixD[0];
+    theMatrixB[1] = theMatrixC[1];
+    theMatrixB[0] = theMatrixB[1];
+    curMatrix[1] = theMatrixB[0];
+    *(int *)((char *)rowD + 2) = 0;
+    *(int *)((char *)rowD + 6) = 0;
+    *(int *)((char *)shift + 2) = underwaterFogShifts[fogDepth] * 32;
+    PsxSetRotMatrix((PsxTurnMatrix *)curMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curMatrix);
+    oneColour = (s16 *)underwaterFogOlderColours;
+    noise = &underwaterFogNoise[0];
+    end = (u32)underwaterFogOlderColours;
+    ownI = 0;
+    for (theParts = (EffectScratchVector *)underwaterFogParts; (int)theParts < end; *(int *)&theParts += 8) {
+        PsxRotTrans(theParts, (EffectScratchWork *)&mixedRed, &flagsNow);
+        theNoiseValue = *noise;
+        noise++;
+        mixedRed += theNoiseValue;
+        thisPartGreen += theNoiseValue;
+        partBlue += theNoiseValue;
+        *oneColour = mixedRed >> 10 & 0x1f | thisPartGreen >> 5 & 0x3e0 | partBlue & 0x7c00;
+        oneColour++;
     }
-    local_5Cm = 187;
-    local_34e = local_5Cm;
-    local_30e = 255;
-    for (local_2Ce = 0; local_2Ce < 256; local_2Ce++) {
-        *(u8 *)((char *)D_00E1CD60 + local_2Ce * 4 + 2) = local_34e;
-        *(u8 *)((char *)D_00E1CD60 + local_2Ce * 4 + 1) = local_5Cm;
-        *(u8 *)((char *)D_00E1CD60 + local_2Ce * 4) = local_30e;
-        *(u8 *)((char *)D_00E1CD60 + local_2Ce * 4 + 3) = 255;
-        if (local_2Ce < 128) {
-            local_34e -= 2;
-            if (local_34e < 0) {
-                local_34e = 0;
+    green = 187;
+    red_now = green;
+    myBlue = 255;
+    for (ownI = 0; ownI < 256; ownI++) {
+        *(u8 *)((char *)underwaterFogPixels + ownI * 4 + 2) = red_now;
+        *(u8 *)((char *)underwaterFogPixels + ownI * 4 + 1) = green;
+        *(u8 *)((char *)underwaterFogPixels + ownI * 4) = myBlue;
+        *(u8 *)((char *)underwaterFogPixels + ownI * 4 + 3) = 255;
+        if (ownI < 128) {
+            red_now -= 2;
+            if (red_now < 0) {
+                red_now = 0;
             }
         } else {
-            local_30e -= 2;
-            if (local_30e < 0) {
-                local_30e = 0;
+            myBlue -= 2;
+            if (myBlue < 0) {
+                myBlue = 0;
             }
         }
-        local_5Cm--;
-        if (local_5Cm < 0) {
-            local_5Cm = 0;
+        green--;
+        if (green < 0) {
+            green = 0;
         }
     }
-    for (local_2Ce = 0; local_2Ce < 256; local_2Ce++) {
-        D_00E1A528[local_2Ce].f08 = (float)*(u8 *)((char *)D_00E1CD60 + local_2Ce * 4 + 2);
-        D_00E1A528[local_2Ce].f04 = (float)*(u8 *)((char *)D_00E1CD60 + local_2Ce * 4 + 1);
-        D_00E1A528[local_2Ce].f00 = (float)*(u8 *)((char *)D_00E1CD60 + local_2Ce * 4);
-        D_00E1A528[local_2Ce].f0C = 0x437f0000;
+    for (ownI = 0; ownI < 256; ownI++) {
+        underwaterFogColours[ownI].red = (float)*(u8 *)((char *)underwaterFogPixels + ownI * 4 + 2);
+        underwaterFogColours[ownI].green = (float)*(u8 *)((char *)underwaterFogPixels + ownI * 4 + 1);
+        underwaterFogColours[ownI].blue = (float)*(u8 *)((char *)underwaterFogPixels + ownI * 4);
+        underwaterFogColours[ownI].alpha = 0x437f0000;
     }
 }
 
-/* @draft 0x0074C147 ff7 func_0074C147 */
-void func_0074C147(void)
+/* WHAT IT DOES: Clears the great snake in the swamp and prepares its twelve parts.
+ * HOW: The first four parts take the pictures 7 to 4, the last four the pictures 3 to 0, and
+ *      those between picture 3. Forgets the ground it found and the side from which the swamp
+ *      was entered.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074C147 ff7 InitMidgarZolom */
+void InitMidgarZolom(void)
 {
-    int local_Cb;
-    int local_8;
-    S_0074C147_m4 *local_4i;
+    int i;
+    int kept;
+    MidgarZolomQuad *quad;
 
-    for (local_Cb = 0; local_Cb < 12; local_Cb++) {
-        local_4i = (S_0074C147_m4 *)(local_Cb * 48 + (int)D_00E1BA78);
-        local_4i->f2C = -0x7f7f7f80;
-        local_4i->f0E = local_Cb < 4 ? 7 - local_Cb : local_Cb >= 8 ? 12 - local_Cb - 1 : 3;
-        local_4i->f1C = (local_Cb < 4 ? 7 - local_Cb : local_Cb >= 8 ? 12 - local_Cb - 1 : 3) * 16;
-        local_4i->f0C = local_4i->f1C;
-        local_4i->f15 = 0;
-        local_4i->f0D = 0;
-        local_4i->f24 = local_4i->f0C + 15;
-        local_4i->f14 = local_4i->f24;
-        local_4i->f25 = local_4i->f0D + 15;
-        local_4i->f1D = local_4i->f25;
-        local_4i->f28 = D_00E1D9FC;
+    for (i = 0; i < 12; i++) {
+        quad = (MidgarZolomQuad *)(i * 48 + (int)midgarZolomQuads);
+        quad->colour = -0x7f7f7f80;
+        quad->palette = i < 4 ? 7 - i : i >= 8 ? 12 - i - 1 : 3;
+        quad->textureUc = (i < 4 ? 7 - i : i >= 8 ? 12 - i - 1 : 3) * 16;
+        quad->textureUa = quad->textureUc;
+        quad->textureVb = 0;
+        quad->textureVa = 0;
+        quad->textureUd = quad->textureUa + 15;
+        quad->textureUb = quad->textureUd;
+        quad->textureVd = quad->textureVa + 15;
+        quad->textureVc = quad->textureVd;
+        quad->list = (int)midgarZolomList;
     }
-    D_00E1D1A4 = 0;
-    D_00E1B6F4 = D_00E1D1A4;
-    D_00E1C120 = 0;
-    D_00E1B528 = D_00E1C120;
-    D_00E1B6FC = D_00E1B528;
-    for (local_8 = 0; local_8 < 6; local_8++) {
-        D_00E1B730[local_8].f00 = 0;
-    }
-}
-
-/* @draft 0x0074C2CD ff7 func_0074C2CD */
-void func_0074C2CD(void)
-{
-    if (!D_00E1B528) {
-        func_0074C2EA();
-        D_00E1B528 = 1;
+    midgarZolomTurn = 0;
+    midgarZolomTurnFrames = midgarZolomTurn;
+    swampEntrySide = 0;
+    isMidgarZolomStarted = swampEntrySide;
+    hasMidgarZolomGround = isMidgarZolomStarted;
+    for (kept = 0; kept < 6; kept++) {
+        midgarZolomGround[kept].triangle = 0;
     }
 }
 
-/* @draft 0x0074C2EA ff7 func_0074C2EA */
-void func_0074C2EA(void)
+/* WHAT IT DOES: Lets the great snake come.
+ * HOW: Does nothing when it is there already.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074C2CD ff7 StartMidgarZolom */
+void StartMidgarZolom(void)
 {
-    int local_14i[2];
-    int local_Cd;
-    int unused_8h;
-    S_0074C2EA_m4 *local_4i;
+    if (!isMidgarZolomStarted) {
+        PlaceNewMidgarZolom();
+        isMidgarZolomStarted = 1;
+    }
+}
 
-    func_00758948((int)local_14i);
-    if (local_Cd < 0x23a98) {
-        for (local_4i = (S_0074C2EA_m4 *)D_00E1B568; (u32)(int)local_4i < (int)&D_00E1B6E8[0]; local_4i++) {
-            local_4i->f00 = 0x2008;
-            local_4i->f02 = 0x6338;
-            local_4i->f06 = 0;
-            local_4i->f04 = 0;
+/* WHAT IT DOES: Puts the great snake at its start in the swamp.
+ * HOW: There are two starts, a northern and a southern one; it takes the one farther from the
+ *      player. The whole track gets this place.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074C2EA ff7 PlaceNewMidgarZolom */
+void PlaceNewMidgarZolom(void)
+{
+    int place[2];
+    int placeZ;
+    int unused;
+    MidgarZolomPoint *trackPoint;
+
+    GetPlayerEntityPosition((int)place);
+    if (placeZ < 0x23a98) {
+        for (trackPoint = (MidgarZolomPoint *)midgarZolomTrack; (u32)trackPoint < (int)&chocoboWalkDistances[0]; trackPoint++) {
+            trackPoint->x = 0x2008;
+            trackPoint->z = 0x6338;
+            trackPoint->height = 0;
+            trackPoint->angle = 0;
         }
     } else {
-        for (local_4i = (S_0074C2EA_m4 *)D_00E1B568; (u32)(int)local_4i < (int)&D_00E1B6E8[0]; local_4i++) {
-            local_4i->f00 = 0x1d4c;
-            local_4i->f02 = 0x11f8;
-            local_4i->f06 = 0;
-            local_4i->f04 = 0;
+        for (trackPoint = (MidgarZolomPoint *)midgarZolomTrack; (u32)trackPoint < (int)&chocoboWalkDistances[0]; trackPoint++) {
+            trackPoint->x = 0x1d4c;
+            trackPoint->z = 0x11f8;
+            trackPoint->height = 0;
+            trackPoint->angle = 0;
         }
     }
-    D_00E1C0C8 = 0x400;
-    D_00E1B774 = (P_00E1B774 *)D_00E1B568;
+    midgarZolomAngle = 0x400;
+    midgarZolomNow = (MidgarZolomPoint *)midgarZolomTrack;
 }
 
-/* @draft 0x0074C39E ff7 func_0074C39E */
-int func_0074C39E(void)
+/* WHAT IT DOES: Gives the side from which the player came into the swamp.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 1 from the east, 0 from the west. */
+/* @implements 0x0074C39E ff7 GetSwampEntrySide */
+int GetSwampEntrySide(void)
 {
-    return D_00E1C120;
+    return swampEntrySide;
 }
 
-/* @draft 0x0074C3A8 ff7 func_0074C3A8 */
-void func_0074C3A8(S_007480BC_m4 *arg0)
+/* WHAT IT DOES: Finds the ground under the great snake when it is on a given mesh.
+ * HOW: Uses the kept triangles. When there is no ground it may stand on, the height is 0.
+ * Entry: the mesh.
+ * Exit: nothing. */
+/* @implements 0x0074C3A8 ff7 PlaceMidgarZolom */
+void PlaceMidgarZolom(WorldMesh *mesh)
 {
-    s16 local_20h;
-    int local_1Cj[2];
-    s16 local_14e;
-    int local_10[2];
-    int local_8g;
-    int unused_4m;
+    s16 theRow;
+    int placeInside[2];
+    s16 thisColumn;
+    int place[2];
+    int placeZ;
+    int unused;
 
-    if (func_0074C45B()) {
-        local_10[0] = D_00E1B774->f00 + 0x34000;
-        local_8g = D_00E1B774->f02 + 0x20000;
-        func_007462F4((S_007480BC_mEC *)(int)local_10, (S_007462F4_C *)(int)local_1Cj, (s16 *)(int)&local_14e, (s16 *)(int)&local_20h);
-        if (local_14e == arg0->f10 && local_20h == arg0->f12) {
-            D_00E1B6FC = func_00742DC7(arg0, (int)local_1Cj, (S_00742DC7_m14 *)&D_00E1B730[0].f00, (s16 *)((int)D_00E1B774 + 6), 0, 0, 100);
-            if (!D_00E1B6FC) {
-                D_00E1B774->f06 = 0;
+    if (IsMidgarZolomActive()) {
+        place[0] = midgarZolomNow->x + 0x34000;
+        placeZ = midgarZolomNow->z + 0x20000;
+        GetWorldMeshPlace((WorldProbe *)place, (EffectScratchVector *)placeInside, &thisColumn, &theRow);
+        if (thisColumn == mesh->column && theRow == mesh->row) {
+            hasMidgarZolomGround = FindWorldGround(mesh, (int)placeInside, (WorldGroundCache *)&midgarZolomGround[0].triangle, (s16 *)((int)midgarZolomNow + 6), 0, 0, 100);
+            if (!hasMidgarZolomGround) {
+                midgarZolomNow->height = 0;
             }
         }
     }
 }
 
-/* @draft 0x0074C45B ff7 func_0074C45B */
-int func_0074C45B(void)
+/* WHAT IT DOES: Tells whether the great snake is there and the player is near the swamp.
+ * HOW: The player must be in an area of 8 by 8 meshes.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x0074C45B ff7 IsMidgarZolomActive */
+int IsMidgarZolomActive(void)
 {
-    int local_10g[2];
-    int local_8;
-    int unused_4m;
+    int place[2];
+    int placeZ;
+    int unused;
 
-    func_00758948((int)local_10g);
-    return D_00E1B528 && (local_10g[0] >= 0x30000 && (local_10g[0] < 0x40000 && (local_8 >= 0x1c000 && local_8 < 0x2c000)));
+    GetPlayerEntityPosition((int)place);
+    return isMidgarZolomStarted && (place[0] >= 0x30000 && (place[0] < 0x40000 && (placeZ >= 0x1c000 && placeZ < 0x2c000)));
 }
 
-/* @draft 0x0074C4B1 ff7 func_0074C4B1 */
-void func_0074C4B1(void)
+/* WHAT IT DOES: Moves the great snake and draws it, and starts what happens when it catches the
+ *      player.
+ * HOW: When it has no ground it may stand on, it is pulled towards the middle and turns round.
+ *      It catches the player within 200, on foot or on a chocobo; then script 7 of the map runs
+ *      and it goes away. Notes from which side the player comes into the swamp, also while it
+ *      is not there.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074C4B1 ff7 UpdateMidgarZolom */
+void UpdateMidgarZolom(void)
 {
-    int local_20h;
-    int local_1Ci;
-    int local_18d;
-    int local_14c[2];
-    int local_Ch;
-    int unused_8n;
-    int local_4i;
+    int ownGapX;
+    int theDistance;
+    int theTerrain;
+    int playerPlace[2];
+    int placeZ;
+    int unused;
+    int model;
 
-    func_00758948((int)local_14c);
-    if (func_0074C45B()) {
-        if (!D_00E1B6FC) {
-            D_00E1B774->f00 = D_00E1B774->f00 * 63 + 0x2710 >> 6;
-            D_00E1B774->f02 = D_00E1B774->f02 * 63 + 0x3a98 >> 6;
-            D_00E1C0C8 = D_00E1B774->f04 + 0x800;
+    GetPlayerEntityPosition((int)playerPlace);
+    if (IsMidgarZolomActive()) {
+        if (!hasMidgarZolomGround) {
+            midgarZolomNow->x = midgarZolomNow->x * 63 + 0x2710 >> 6;
+            midgarZolomNow->z = midgarZolomNow->z * 63 + 0x3a98 >> 6;
+            midgarZolomAngle = midgarZolomNow->angle + 0x800;
         }
-        D_00E1B6FC = 0;
-        if (local_14c[0] - D_00E1B774->f00 - 0x34000 > 0) {
-            local_20h = local_14c[0] - D_00E1B774->f00 - 0x34000;
+        hasMidgarZolomGround = 0;
+        if (playerPlace[0] - midgarZolomNow->x - 0x34000 > 0) {
+            ownGapX = playerPlace[0] - midgarZolomNow->x - 0x34000;
         } else {
-            local_20h = -(local_14c[0] - D_00E1B774->f00 - 0x34000);
+            ownGapX = -(playerPlace[0] - midgarZolomNow->x - 0x34000);
         }
-        local_1Ci = local_20h + (local_Ch - D_00E1B774->f02 - 0x20000 > 0 ? local_Ch - D_00E1B774->f02 - 0x20000 : -(local_Ch - D_00E1B774->f02 - 0x20000));
-        if (local_1Ci > 200 || (!func_00757919(7) && !func_007579F4())) {
-            func_0074C67F();
+        theDistance = ownGapX + (placeZ - midgarZolomNow->z - 0x20000 > 0 ? placeZ - midgarZolomNow->z - 0x20000 : -(placeZ - midgarZolomNow->z - 0x20000));
+        if (theDistance > 200 || (!IsPlayerModelInMask(7) && !IsPlayerOnChocobo())) {
+            MoveMidgarZolom();
         } else {
-            func_0075A26C(7);
-            D_00E1B528 = 0;
+            CallWorldSystemScript(7);
+            isMidgarZolomStarted = 0;
         }
-        func_0074CADC();
+        DrawMidgarZolom();
     }
-    local_18d = func_007582E6() & 0x1f;
-    local_4i = func_007578E5();
-    if (local_4i != D_00E1B714) {
-        local_18d = D_00E1B6F8;
+    theTerrain = GetPlayerTerrain() & 0x1f;
+    model = GetPlayerEntityModel();
+    if (model != lastPlayerModel) {
+        theTerrain = lastPlayerTerrain;
     }
-    D_00E1B714 = local_4i;
-    if (local_18d == 7 && !D_00E1B6F8) {
-        D_00E1C120 = local_14c[0] > 0x36000;
+    lastPlayerModel = model;
+    if (theTerrain == 7 && !lastPlayerTerrain) {
+        swampEntrySide = playerPlace[0] > 0x36000;
     }
-    D_00E1B6F8 = local_18d;
+    lastPlayerTerrain = theTerrain;
 }
 
-/* @draft 0x0074C67F ff7 func_0074C67F */
-void func_0074C67F(void)
+/* WHAT IT DOES: Moves the great snake one step of 100 units.
+ * HOW: While the player is in the swamp on foot or on a chocobo it hunts him: it tries to turn
+ *      to both sides by an angle that gets larger the nearer it is, and takes the way that
+ *      brings it nearer. Within 300 it goes straight on. Else it turns by chance every now and
+ *      then. Its last 48 places are kept as its track.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074C67F ff7 MoveMidgarZolom */
+void MoveMidgarZolom(void)
 {
-    int local_44i;
-    int local_40k;
-    int local_3Ck;
-    int local_38h;
-    int local_34f;
-    int local_30g;
-    s16 local_2Cg;
-    s16 local_28e;
-    int local_24b[2];
-    int local_1Cf;
-    int unused_18l;
-    s16 local_14a;
-    s16 local_10n;
-    s16 local_Cj[2];
-    s16 local_8h;
-    P_00E1B774 *local_4i;
+    int gapXc;
+    int leftGapZ;
+    int gapXb;
+    int turnBase;
+    int curGapZa;
+    int gapXa;
+    s16 thisTurn;
+    s16 newDistance;
+    int playerPlace[2];
+    int thePlayerPlaceZ;
+    int unused;
+    s16 turnZero;
+    s16 distance;
+    s16 curStep[2];
+    s16 thisStepZ;
+    MidgarZolomPoint *theNextPoint;
 
-    local_Cj[1] = 0;
-    local_Cj[0] = local_Cj[1];
-    local_8h = 100;
-    func_00749EC0((P_009E5084 *)(int)local_Cj, D_00E1C0C8);
-    local_4i = (P_00E1B774 *)((int)D_00E1B774 + 8);
-    if ((u32)(int)local_4i >= (int)&D_00E1B6E8[0]) {
-        local_4i = (P_00E1B774 *)D_00E1B568;
+    curStep[1] = 0;
+    curStep[0] = curStep[1];
+    thisStepZ = 100;
+    RotateWorldOffset((EffectScratchVector *)curStep, midgarZolomAngle);
+    theNextPoint = midgarZolomNow + 1;
+    if ((u32)theNextPoint >= (int)&chocoboWalkDistances[0]) {
+        theNextPoint = (MidgarZolomPoint *)midgarZolomTrack;
     }
-    local_4i->f00 = D_00E1B774->f00 + local_Cj[0];
-    local_4i->f02 = D_00E1B774->f02 + local_8h;
-    local_4i->f04 = D_00E1C0C8;
-    if ((func_00757919(7) || func_007579F4()) && func_007582E6() == 7) {
-        local_14a = 0;
-        func_00758948((int)local_24b);
-        local_24b[0] -= 0x34000;
-        local_1Cf -= 0x20000;
-        if (local_4i->f00 - local_24b[0] > 0) {
-            local_30g = local_4i->f00 - local_24b[0];
+    theNextPoint->x = midgarZolomNow->x + curStep[0];
+    theNextPoint->z = midgarZolomNow->z + thisStepZ;
+    theNextPoint->angle = midgarZolomAngle;
+    if ((IsPlayerModelInMask(7) || IsPlayerOnChocobo()) && GetPlayerTerrain() == 7) {
+        turnZero = 0;
+        GetPlayerEntityPosition((int)playerPlace);
+        playerPlace[0] -= 0x34000;
+        thePlayerPlaceZ -= 0x20000;
+        if (theNextPoint->x - playerPlace[0] > 0) {
+            gapXa = theNextPoint->x - playerPlace[0];
         } else {
-            local_30g = -(local_4i->f00 - local_24b[0]);
+            gapXa = -(theNextPoint->x - playerPlace[0]);
         }
-        if (local_4i->f02 - local_1Cf > 0) {
-            local_34f = local_4i->f02 - local_1Cf;
+        if (theNextPoint->z - thePlayerPlaceZ > 0) {
+            curGapZa = theNextPoint->z - thePlayerPlaceZ;
         } else {
-            local_34f = -(local_4i->f02 - local_1Cf);
+            curGapZa = -(theNextPoint->z - thePlayerPlaceZ);
         }
-        local_10n = local_30g + local_34f;
-        if (local_10n > 300) {
-            local_38h = 0x493e0 / local_10n;
+        distance = gapXa + curGapZa;
+        if (distance > 300) {
+            turnBase = 0x493e0 / distance;
         } else {
-            local_38h = 0;
+            turnBase = 0;
         }
-        local_2Cg = local_38h;
-        local_Cj[1] = 0;
-        local_Cj[0] = local_Cj[1];
-        local_8h = 100;
-        func_00749EC0((P_009E5084 *)(int)local_Cj, D_00E1C0C8 + local_2Cg);
-        if (D_00E1B774->f00 + local_Cj[0] - local_24b[0] > 0) {
-            local_3Ck = D_00E1B774->f00 + local_Cj[0] - local_24b[0];
+        thisTurn = turnBase;
+        curStep[1] = 0;
+        curStep[0] = curStep[1];
+        thisStepZ = 100;
+        RotateWorldOffset((EffectScratchVector *)curStep, midgarZolomAngle + thisTurn);
+        if (midgarZolomNow->x + curStep[0] - playerPlace[0] > 0) {
+            gapXb = midgarZolomNow->x + curStep[0] - playerPlace[0];
         } else {
-            local_3Ck = -(D_00E1B774->f00 + local_Cj[0] - local_24b[0]);
+            gapXb = -(midgarZolomNow->x + curStep[0] - playerPlace[0]);
         }
-        if (D_00E1B774->f02 + local_8h - local_1Cf > 0) {
-            local_40k = D_00E1B774->f02 + local_8h - local_1Cf;
+        if (midgarZolomNow->z + thisStepZ - thePlayerPlaceZ > 0) {
+            leftGapZ = midgarZolomNow->z + thisStepZ - thePlayerPlaceZ;
         } else {
-            local_40k = -(D_00E1B774->f02 + local_8h - local_1Cf);
+            leftGapZ = -(midgarZolomNow->z + thisStepZ - thePlayerPlaceZ);
         }
-        local_28e = local_3Ck + local_40k;
-        if (local_28e < local_10n) {
-            local_4i->f00 = D_00E1B774->f00 + local_Cj[0];
-            local_4i->f02 = D_00E1B774->f02 + local_8h;
-            local_4i->f04 = D_00E1C0C8 + local_2Cg;
+        newDistance = gapXb + leftGapZ;
+        if (newDistance < distance) {
+            theNextPoint->x = midgarZolomNow->x + curStep[0];
+            theNextPoint->z = midgarZolomNow->z + thisStepZ;
+            theNextPoint->angle = midgarZolomAngle + thisTurn;
         }
-        local_Cj[1] = 0;
-        local_Cj[0] = local_Cj[1];
-        local_8h = 100;
-        func_00749EC0((P_009E5084 *)(int)local_Cj, D_00E1C0C8 - local_2Cg);
-        if (D_00E1B774->f00 + local_Cj[0] - local_24b[0] > 0) {
-            local_44i = D_00E1B774->f00 + local_Cj[0] - local_24b[0];
+        curStep[1] = 0;
+        curStep[0] = curStep[1];
+        thisStepZ = 100;
+        RotateWorldOffset((EffectScratchVector *)curStep, midgarZolomAngle - thisTurn);
+        if (midgarZolomNow->x + curStep[0] - playerPlace[0] > 0) {
+            gapXc = midgarZolomNow->x + curStep[0] - playerPlace[0];
         } else {
-            local_44i = -(D_00E1B774->f00 + local_Cj[0] - local_24b[0]);
+            gapXc = -(midgarZolomNow->x + curStep[0] - playerPlace[0]);
         }
-        local_28e = local_44i + (D_00E1B774->f02 + local_8h - local_1Cf > 0 ? D_00E1B774->f02 + local_8h - local_1Cf : -(D_00E1B774->f02 + local_8h - local_1Cf));
-        if (local_28e < local_10n) {
-            local_4i->f00 = D_00E1B774->f00 + local_Cj[0];
-            local_4i->f02 = D_00E1B774->f02 + local_8h;
-            local_4i->f04 = D_00E1C0C8 - local_2Cg;
+        newDistance = gapXc + (midgarZolomNow->z + thisStepZ - thePlayerPlaceZ > 0 ? midgarZolomNow->z + thisStepZ - thePlayerPlaceZ : -(midgarZolomNow->z + thisStepZ - thePlayerPlaceZ));
+        if (newDistance < distance) {
+            theNextPoint->x = midgarZolomNow->x + curStep[0];
+            theNextPoint->z = midgarZolomNow->z + thisStepZ;
+            theNextPoint->angle = midgarZolomAngle - thisTurn;
         }
-        D_00E1C0C8 = local_4i->f04;
-    } else if (D_00E1B6F4-- <= 0) {
-        D_00E1B6F4 = func_00749DA8() + 64 >> 2;
-        D_00E1D1A4 = func_00749DA8() - 128 >> 2;
+        midgarZolomAngle = theNextPoint->angle;
+    } else if (midgarZolomTurnFrames-- <= 0) {
+        midgarZolomTurnFrames = GetWorldRandom() + 64 >> 2;
+        midgarZolomTurn = GetWorldRandom() - 128 >> 2;
     }
-    D_00E1B774 = local_4i;
-    D_00E1C0C8 += D_00E1D1A4;
-    if (D_00E1C0C8 < 0) {
-        D_00E1C0C8 += 0x1000;
-    } else if (D_00E1C0C8 >= 0x1000) {
-        D_00E1C0C8 -= 0x1000;
+    midgarZolomNow = theNextPoint;
+    midgarZolomAngle += midgarZolomTurn;
+    if (midgarZolomAngle < 0) {
+        midgarZolomAngle += 0x1000;
+    } else if (midgarZolomAngle >= 0x1000) {
+        midgarZolomAngle -= 0x1000;
     }
 }
 
-/* @draft 0x0074CADC ff7 func_0074CADC */
-void func_0074CADC(void)
+/* WHAT IT DOES: Draws the twelve parts of the great snake.
+ * HOW: Starts near the oldest place of the track and goes four places on for each part. A part
+ *      is left out when its mesh is not loaded or when it is more than 30000 away.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074CADC ff7 DrawMidgarZolom */
+void DrawMidgarZolom(void)
 {
-    int local_20h;
-    int local_1Ci;
-    S_007536F4_18 *local_18d;
-    S_0074CADC_m14 *local_14c;
-    int local_10a[2];
-    int local_8g;
-    int unused_4m;
+    int gap;
+    int bufferIndex;
+    WorldGroundQuad *theQuad;
+    MidgarZolomPartPoint *trackPointPointer;
+    int viewCentre[2];
+    int thisCentreZ;
+    int unused;
 
-    local_1Ci = func_00742B65();
-    func_007465EB((int)local_10a);
-    local_14c = (S_0074CADC_m14 *)((int)D_00E1B774 - 8);
-    if ((u32)(int)local_14c < (int)D_00E1B568) {
-        local_14c = (S_0074CADC_m14 *)D_00E1B6E0;
+    bufferIndex = GetWorldBufferIndex();
+    GetWorldViewCentre((int)viewCentre);
+    trackPointPointer = (MidgarZolomPartPoint *)((int)midgarZolomNow - 8);
+    if ((u32)trackPointPointer < (int)midgarZolomTrack) {
+        trackPointPointer = (MidgarZolomPartPoint *)midgarZolomTrackLast;
     }
-    for (local_18d = (S_007536F4_18 *)D_00E1BA78; (u32)(int)local_18d < (int)&D_00E1BCB8; local_18d++) {
-        local_14c += 4;
-        if ((u32)(int)local_14c >= (int)&D_00E1B6E8[0]) {
-            local_14c -= 48;
+    for (theQuad = (WorldGroundQuad *)midgarZolomQuads; (u32)theQuad < (int)&snowStormStart; theQuad++) {
+        trackPointPointer += 4;
+        if ((u32)trackPointPointer >= (int)&chocoboWalkDistances[0]) {
+            trackPointPointer -= 48;
         }
-        if (func_00749526((local_14c->f00 >> 13) + 26, (local_14c->f02 >> 13) + 16)) {
-            local_20h = local_14c->f00 + 0x34000 - local_10a[0];
-            if (local_20h < -0x7530 || local_20h > 0x7530) {
+        if (IsWorldMeshLoaded((trackPointPointer->x >> 13) + 26, (trackPointPointer->z >> 13) + 16)) {
+            gap = trackPointPointer->x + 0x34000 - viewCentre[0];
+            if (gap < -0x7530 || gap > 0x7530) {
                 continue;
             }
-            local_18d->f1E = local_20h;
-            local_20h = local_14c->f02 + 0x20000 - local_8g;
-            if (local_20h < -0x7530 || local_20h > 0x7530) {
+            theQuad->offsetX = gap;
+            gap = trackPointPointer->z + 0x20000 - thisCentreZ;
+            if (gap < -0x7530 || gap > 0x7530) {
                 continue;
             }
-            local_18d->f26 = local_20h;
-            func_007536F4(300, 300, local_14c->f06 - func_0075914A(local_18d->f1E, local_18d->f26) * 4, local_14c->f04 + 0x800, local_18d, 0);
+            theQuad->offsetZ = gap;
+            DrawWorldGroundQuad(300, 300, trackPointPointer->height - GetHorizonDrop(theQuad->offsetX, theQuad->offsetZ) * 4, trackPointPointer->angle + 0x800, theQuad, 0);
         }
     }
 }
 
-/* @draft 0x0074CC47 ff7 func_0074CC47 */
-void func_0074CC47(void)
+/* WHAT IT DOES: Clears the path of the wild chocobo.
+ * HOW: No search runs, no path is there and no chocobo walks.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074CC47 ff7 ResetChocoboPath */
+void ResetChocoboPath(void)
 {
-    D_00E1B760 = 0;
-    D_00E1D178 = D_00E1B760;
-    D_00E1CD4C = 0;
-    D_00E1D164 = 0;
-    D_00E276F8 = 0;
-    D_00E1B52C = 0;
-    D_00E1D170 = D_00E1B52C;
-    D_00E1A518 = 0;
-    D_00E1A514 = D_00E1A518;
-    D_00E1A510[0] = (int)D_00E1A514;
-    D_00E1D190 = 0;
+    chocoboPathLast = 0;
+    chocoboPathNow = chocoboPathLast;
+    pathBorder = 0;
+    pathMeshesEnd = 0;
+    worldPathTriangle = 0;
+    chocoboWalkKind = 0;
+    chocoboPathState = chocoboWalkKind;
+    chocoboWalkPointC = 0;
+    chocoboWalkPointB = chocoboWalkPointC;
+    chocoboWalkPoints[0] = (u32)chocoboWalkPointB;
+    isChocoboPathAwaited = 0;
 }
 
-/* @draft 0x0074CCBE ff7 func_0074CCBE */
-void func_0074CCBE(S_007480BC_m4 *arg0)
+/* WHAT IT DOES: Continues the path of triangles in the next mesh.
+ * HOW: Only for the mesh the search waits for. Finds the triangle right behind the border and
+ *      marks the edge through which it was entered. When there is no triangle a chocobo can
+ *      walk on, or it was used, the search has to go back.
+ * Entry: the mesh, now loaded.
+ * Exit: nothing. */
+/* @implements 0x0074CCBE ff7 ExtendChocoboPath */
+void ExtendChocoboPath(WorldMesh *mesh)
 {
-    int local_Cb;
-    S_00756FCD_m4 *local_8;
-    int local_4i;
+    int myEntryEdge;
+    WorldTriangle *triangle;
+    int theHeight;
 
-    if (D_00E1CD4C && (arg0 && (D_00E1D168 == arg0->f10 && D_00E1D174 == arg0->f12))) {
-        func_0074D0F7(arg0);
-        if (func_00742DC7(arg0, (int)&D_00E1A520, 0, (s16 *)(int)&local_4i, (int *)(int)&local_8, 0, 0) && (!(local_8->f0B & 0x40) && ((local_8->f03 & 0xe0) != 224 && 0x321b6f83 >> (local_8->f03 & 0x1f) & 1))) {
-            D_00E1D178++;
-            if ((u32)(int)D_00E1D178 < (int)D_00E1B958) {
-                local_Cb = 0;
-                switch (D_00E1CD4C) {
+    if (pathBorder && (mesh && (pathNextColumn == mesh->column && pathNextRow == mesh->row))) {
+        ClearPathMarks(mesh);
+        if (FindWorldGround(mesh, (int)&pathNextPlaceX, 0, (s16 *)&theHeight, (int *)&triangle, 0, 0) && (!(triangle->groundHigh & 0x40) && ((triangle->groundLow & 0xe0) != 224 && 0x321b6f83 >> (triangle->groundLow & 0x1f) & 1))) {
+            chocoboPathNow++;
+            if ((u32)chocoboPathNow < (int)worldCloudQuads) {
+                myEntryEdge = 0;
+                switch (pathBorder) {
                 case 1:
-                    if (arg0->f08[local_8->f00].f00 > 0x1ff6 && arg0->f08[local_8->f01].f00 > 0x1ff6) {
-                        local_Cb = 1;
-                    } else if (arg0->f08[local_8->f01].f00 > 0x1ff6 && arg0->f08[local_8->f02].f00 > 0x1ff6) {
-                        local_Cb = 2;
-                    } else if (arg0->f08[local_8->f02].f00 > 0x1ff6 && arg0->f08[local_8->f00].f00 > 0x1ff6) {
-                        local_Cb = 4;
+                    if (mesh->vertices[triangle->vertexA].x > 0x1ff6 && mesh->vertices[triangle->vertexB].x > 0x1ff6) {
+                        myEntryEdge = 1;
+                    } else if (mesh->vertices[triangle->vertexB].x > 0x1ff6 && mesh->vertices[triangle->vertexC].x > 0x1ff6) {
+                        myEntryEdge = 2;
+                    } else if (mesh->vertices[triangle->vertexC].x > 0x1ff6 && mesh->vertices[triangle->vertexA].x > 0x1ff6) {
+                        myEntryEdge = 4;
                     }
                     break;
                 case 2:
-                    if (arg0->f08[local_8->f00].f04 > 0x1ff6 && arg0->f08[local_8->f01].f04 > 0x1ff6) {
-                        local_Cb = 1;
-                    } else if (arg0->f08[local_8->f01].f04 > 0x1ff6 && arg0->f08[local_8->f02].f04 > 0x1ff6) {
-                        local_Cb = 2;
-                    } else if (arg0->f08[local_8->f02].f04 > 0x1ff6 && arg0->f08[local_8->f00].f04 > 0x1ff6) {
-                        local_Cb = 4;
+                    if (mesh->vertices[triangle->vertexA].z > 0x1ff6 && mesh->vertices[triangle->vertexB].z > 0x1ff6) {
+                        myEntryEdge = 1;
+                    } else if (mesh->vertices[triangle->vertexB].z > 0x1ff6 && mesh->vertices[triangle->vertexC].z > 0x1ff6) {
+                        myEntryEdge = 2;
+                    } else if (mesh->vertices[triangle->vertexC].z > 0x1ff6 && mesh->vertices[triangle->vertexA].z > 0x1ff6) {
+                        myEntryEdge = 4;
                     }
                     break;
                 case 3:
-                    if (arg0->f08[local_8->f00].f00 < 10 && arg0->f08[local_8->f01].f00 < 10) {
-                        local_Cb = 1;
-                    } else if (arg0->f08[local_8->f01].f00 < 10 && arg0->f08[local_8->f02].f00 < 10) {
-                        local_Cb = 2;
-                    } else if (arg0->f08[local_8->f02].f00 < 10 && arg0->f08[local_8->f00].f00 < 10) {
-                        local_Cb = 4;
+                    if (mesh->vertices[triangle->vertexA].x < 10 && mesh->vertices[triangle->vertexB].x < 10) {
+                        myEntryEdge = 1;
+                    } else if (mesh->vertices[triangle->vertexB].x < 10 && mesh->vertices[triangle->vertexC].x < 10) {
+                        myEntryEdge = 2;
+                    } else if (mesh->vertices[triangle->vertexC].x < 10 && mesh->vertices[triangle->vertexA].x < 10) {
+                        myEntryEdge = 4;
                     }
                     break;
                 case 4:
-                    if (arg0->f08[local_8->f00].f04 < 10 && arg0->f08[local_8->f01].f04 < 10) {
-                        local_Cb = 1;
-                    } else if (arg0->f08[local_8->f01].f04 < 10 && arg0->f08[local_8->f02].f04 < 10) {
-                        local_Cb = 2;
-                    } else if (arg0->f08[local_8->f02].f04 < 10 && arg0->f08[local_8->f00].f04 < 10) {
-                        local_Cb = 4;
+                    if (mesh->vertices[triangle->vertexA].z < 10 && mesh->vertices[triangle->vertexB].z < 10) {
+                        myEntryEdge = 1;
+                    } else if (mesh->vertices[triangle->vertexB].z < 10 && mesh->vertices[triangle->vertexC].z < 10) {
+                        myEntryEdge = 2;
+                    } else if (mesh->vertices[triangle->vertexC].z < 10 && mesh->vertices[triangle->vertexA].z < 10) {
+                        myEntryEdge = 4;
                     }
                 }
-                if (!local_Cb) {
-                    func_00742B60(72);
+                if (!myEntryEdge) {
+                    ReportWorldError(72);
                 }
-                D_00E1D178->f00 = arg0;
-                D_00E1D178->f04 = local_8;
-                D_00E1D178->f08 = local_Cb;
-                D_00E1CD4C = 0;
+                chocoboPathNow->mesh = mesh;
+                chocoboPathNow->triangle = triangle;
+                chocoboPathNow->triedEdges = myEntryEdge;
+                pathBorder = 0;
             } else {
-                func_00742B60(73);
+                ReportWorldError(73);
             }
         } else {
-            D_00E1CD4C = -1;
+            pathBorder = -1;
         }
     }
 }
 
-/* @draft 0x0074D0F7 ff7 func_0074D0F7 */
-void func_0074D0F7(S_007480BC_m4 *arg0)
-{
-    S_00756FCD_m4 *local_8a;
-    int *local_4i;
-
-    if (arg0) {
-        for (local_4i = (int *)D_00E1C0D0; (u32)(int)local_4i < (int)D_00E1D164 && *local_4i != (int)arg0; local_4i++) {
-        }
-        if ((u32)(int)local_4i >= (int)D_00E1D164) {
-            if ((u32)(int)D_00E1D164 >= (int)&D_00E1C120) {
-                func_00742B60(71);
-            }
-            *D_00E1D164 = (int)arg0;
-            D_00E1D164++;
-            for (local_8a = arg0->f04; (u32)(int)local_8a < (int)arg0->f04 + arg0->f14 * 12; local_8a++) {
-                local_8a->f0B &= 0xbf;
-            }
-        }
-    }
-}
-
-/* @draft 0x0074D1AB ff7 func_0074D1AB */
-void func_0074D1AB(S_007480BC_m4 *arg0, S_00756FCD_m4 *arg1)
-{
-    int local_10g[2];
-    int local_8;
-    int unused_4m;
-
-    if (!D_00E1D170 || (D_00E1D170 == 2 || D_00E1D170 == 3)) {
-        D_00E1D178 = (P_00E1D178 *)D_00E1B778;
-        D_00E1D178->f00 = arg0;
-        D_00E1D178->f04 = arg1;
-        D_00E1D178->f08 = 0;
-        D_00E1B760 = 0;
-        D_00E1CD4C = 0;
-        D_00E1D164 = (int *)D_00E1C0D0;
-        func_0074D0F7(arg0);
-        if (arg1) {
-            arg1->f0B |= 0x40;
-        }
-        D_00E276F8 = 0;
-        D_00E1D170 = 1;
-        func_00758948((int)local_10g);
-        D_00E1C124 = local_10g[0] >= 0x36000 && (local_10g[0] < 0x40000 && (local_8 >= 0x1c000 && local_8 < 0x26000));
-    }
-}
-
-/* WHAT IT DOES: Chooses a triangle of the list at D_00E1B778 and puts the current model at its middle.
- * HOW: Works only while D_00E1D170 is 2. The model gives the slot that keeps the choice. Step 1 takes the
- *      last triangle, step 2 the third or the last if that comes first, and step 3 the second in the
- *      same way.
- * Entry: the step, 1 to 3.
+/* WHAT IT DOES: Takes the marks of an older search off the triangles of a mesh.
+ * HOW: Does it once for each mesh in a search; the meshes that are done are kept in a list of
+ *      20.
+ * Entry: the mesh.
  * Exit: nothing. */
-/* @implements 0x0074D29A ff7 func_0074D29A */
-void func_0074D29A(int arg0)
+/* @implements 0x0074D0F7 ff7 ClearPathMarks */
+void ClearPathMarks(WorldMesh *mesh)
 {
-    int local_18g;
-    int local_14p;
-    int local_10m[4];
+    WorldTriangle *triangle;
+    int *entry;
 
-    if (D_00E1D170 == 2) {
-        local_14p = func_007578BB();
-        local_18g = local_14p == 41 ? 1 : local_14p == 42 ? 2 : 0;
-        switch (arg0) {
+    if (mesh) {
+        for (entry = (int *)pathMeshes; (u32)entry < (int)pathMeshesEnd && *entry != (int)mesh; entry++) {
+        }
+        if ((u32)entry >= (int)pathMeshesEnd) {
+            if ((u32)pathMeshesEnd >= (int)&swampEntrySide) {
+                ReportWorldError(71);
+            }
+            *pathMeshesEnd = (int)mesh;
+            pathMeshesEnd++;
+            for (triangle = mesh->triangles; (u32)triangle < (int)mesh->triangles + mesh->triangleCount * 12; triangle++) {
+                triangle->groundHigh &= 0xbf;
+            }
+        }
+    }
+}
+
+/* WHAT IT DOES: Starts the search for the path of a wild chocobo.
+ * HOW: Does nothing while a search runs. When the player stands in the part of the map around
+ *      the swamp and east of it, the path leads to a fixed place there, else out of the
+ *      picture, in the direction of the view.
+ * Entry: the mesh and the triangle the path starts on.
+ * Exit: nothing. */
+/* @implements 0x0074D1AB ff7 StartChocoboPath */
+void StartChocoboPath(WorldMesh *mesh, WorldTriangle *triangle)
+{
+    int place[2];
+    int placeZ;
+    int unused;
+
+    if (!chocoboPathState || (chocoboPathState == 2 || chocoboPathState == 3)) {
+        chocoboPathNow = (ChocoboPathPoint *)chocoboPath;
+        chocoboPathNow->mesh = mesh;
+        chocoboPathNow->triangle = triangle;
+        chocoboPathNow->triedEdges = 0;
+        chocoboPathLast = 0;
+        pathBorder = 0;
+        pathMeshesEnd = (int *)pathMeshes;
+        ClearPathMarks(mesh);
+        if (triangle) {
+            triangle->groundHigh |= 0x40;
+        }
+        worldPathTriangle = 0;
+        chocoboPathState = 1;
+        GetPlayerEntityPosition((int)place);
+        isPathToFixedPlace = place[0] >= 0x36000 && (place[0] < 0x40000 && (placeZ >= 0x1c000 && placeZ < 0x26000));
+    }
+}
+
+/* WHAT IT DOES: Chooses a triangle of the path and puts the active entity at its middle.
+ * HOW: Works only when a path was found. Way 3 takes the wild chocobo as the active entity. The
+ *      model gives the slot that keeps the choice. Way 1 takes the last triangle, way 2 the
+ *      third or the last if that comes first, and way 3 the first in the same way.
+ * Entry: the way, 1 to 3: 1 comes to the player, 2 and 3 go away.
+ * Exit: nothing. */
+/* @implements 0x0074D29A ff7 PlaceChocoboOnPath */
+void PlaceChocoboOnPath(int walkKind)
+{
+    int slot;
+    int model;
+    int curPlace[4];
+
+    if (chocoboPathState == 2) {
+        model = GetActiveEntityModel();
+        slot = model == 41 ? 1 : model == 42 ? 2 : 0;
+        switch (walkKind) {
         case 1:
-            D_00E1A510[local_18g] = (int)D_00E1B760;
-            D_00E1C128[local_18g] = 5;
-            func_0074D412((P_00E1D178 *)D_00E1A510[local_18g], (S_0074D412_C *)(int)local_10m);
-            func_0075839F((S_007583B7_C *)(int)local_10m);
+            chocoboWalkPoints[slot] = (u32)chocoboPathLast;
+            chocoboWalkMarks[slot] = 5;
+            GetPathPointPlace((ChocoboPathPoint *)chocoboWalkPoints[slot], (WorldProbe *)curPlace);
+            PlaceActiveEntity((WorldPosition *)curPlace);
             break;
         case 2:
-            D_00E1A510[local_18g] = (int)((P_00E1D178 *)D_00E1B778 + 2 < D_00E1B760 ? (P_00E1D178 *)D_00E1B778 + 2 : D_00E1B760);
-            D_00E1C128[local_18g] = 7;
-            func_0074D412((P_00E1D178 *)D_00E1A510[local_18g], (S_0074D412_C *)(int)local_10m);
-            func_0075839F((S_007583B7_C *)(int)local_10m);
+            chocoboWalkPoints[slot] = (ChocoboPathPoint *)chocoboPath + 2 < chocoboPathLast ? (u32)((ChocoboPathPoint *)chocoboPath + 2) : (u32)chocoboPathLast;
+            chocoboWalkMarks[slot] = 7;
+            GetPathPointPlace((ChocoboPathPoint *)chocoboWalkPoints[slot], (WorldProbe *)curPlace);
+            PlaceActiveEntity((WorldPosition *)curPlace);
             break;
         case 3:
-            D_00E1A510[local_18g] = (int)((u32)(int)D_00E1B760 > (int)D_00E1B778 ? D_00E1B778 : (char *)D_00E1B760);
-            func_007581F7(4);
-            func_0074D412((P_00E1D178 *)D_00E1A510[local_18g], (S_0074D412_C *)(int)local_10m);
-            func_0075839F((S_007583B7_C *)(int)local_10m);
-            D_00E1C128[local_18g] = 7;
+            chocoboWalkPoints[slot] = (u32)chocoboPathLast > (int)chocoboPath ? (u32)chocoboPath : (u32)chocoboPathLast;
+            SelectEntityByModel(4);
+            GetPathPointPlace((ChocoboPathPoint *)chocoboWalkPoints[slot], (WorldProbe *)curPlace);
+            PlaceActiveEntity((WorldPosition *)curPlace);
+            chocoboWalkMarks[slot] = 7;
         }
-        D_00E1B52C = arg0;
+        chocoboWalkKind = walkKind;
     }
 }
 
-/* @draft 0x0074D412 ff7 func_0074D412 */
-void func_0074D412(P_00E1D178 *arg0, S_0074D412_C *arg1)
+/* WHAT IT DOES: Gives the middle of a triangle of the path as a place on the map.
+ * HOW: Takes the mean of the three corners; the height is 0.
+ * Entry: the entry of the path and where the place goes, or 0.
+ * Exit: nothing. */
+/* @implements 0x0074D412 ff7 GetPathPointPlace */
+void GetPathPointPlace(ChocoboPathPoint *pathPoint, WorldProbe *placeOut)
 {
-    S_0075525D_8 *local_8a;
-    S_00756FCD_m4 *local_4i;
+    WorldVertex *oneVertices;
+    WorldTriangle *triangle;
 
-    if (arg1) {
-        local_4i = arg0->f04;
-        local_8a = arg0->f00->f08;
-        arg1->f00 = (local_8a[local_4i->f00].f00 + local_8a[local_4i->f01].f00 + local_8a[local_4i->f02].f00) / 3 + (arg0->f00->f10 << 13);
-        arg1->f04 = 0;
-        arg1->f08 = (local_8a[local_4i->f00].f04 + local_8a[local_4i->f01].f04 + local_8a[local_4i->f02].f04) / 3 + (arg0->f00->f12 << 13);
+    if (placeOut) {
+        triangle = pathPoint->triangle;
+        oneVertices = pathPoint->mesh->vertices;
+        placeOut->x = (oneVertices[triangle->vertexA].x + oneVertices[triangle->vertexB].x + oneVertices[triangle->vertexC].x) / 3 + (pathPoint->mesh->column << 13);
+        placeOut->y = 0;
+        placeOut->z = (oneVertices[triangle->vertexA].z + oneVertices[triangle->vertexB].z + oneVertices[triangle->vertexC].z) / 3 + (pathPoint->mesh->row << 13);
     }
 }
 
-/* @draft 0x0074D4DE ff7 func_0074D4DE */
-void func_0074D4DE(int arg0)
+/* WHAT IT DOES: Does what comes when a chocobo reached the end of its way.
+ * HOW: The wild chocobo that runs away goes off the map. One that came to the player lets its
+ *      rider get off, or runs function 5 of its model. One that rides away goes off the map
+ *      with its rider.
+ * Entry: the number of the walker, 0 to 2.
+ * Exit: nothing. */
+/* @implements 0x0074D4DE ff7 EndChocoboWalk */
+void EndChocoboWalk(int walker)
 {
-    func_007581F7(D_00E1B52C == 3 ? 4 : arg0 == 1 ? 41 : arg0 - 2 ? 38 : 42);
-    switch (D_00E1B52C) {
+    SelectEntityByModel(chocoboWalkKind == 3 ? 4 : walker == 1 ? 41 : walker - 2 ? 38 : 42);
+    switch (chocoboWalkKind) {
     case 3:
-        func_0075776A();
-        D_00E1B52C = 0;
+        RemoveActiveWorldEntity();
+        chocoboWalkKind = 0;
         break;
     case 1:
-        if (func_007576D1()) {
-            func_0075787B();
-            func_0075C953();
+        if (HasActiveEntityRider()) {
+            MakeActiveEntityPlayer();
+            RequestWorldDismount();
         } else {
-            func_0075A1C4(func_007578BB(), 5);
+            CallEntityScript(GetActiveEntityModel(), 5);
         }
         break;
     case 2:
-        func_007577BD();
-        func_0075776A();
+        RemoveActiveEntityRider();
+        RemoveActiveWorldEntity();
     }
 }
 
-/* @draft 0x0074D58B ff7 func_0074D58B */
-void func_0074D58B(void)
+/* WHAT IT DOES: Runs the search for the path and the walk of the chocobos.
+ * HOW: When scripts wait for a path, a found one moves the camera and starts script 8 of the
+ *      map; without one the player gets the control back. A wild chocobo that shall run away
+ *      starts as soon as there is a result.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074D58B ff7 UpdateChocoboPath */
+void UpdateChocoboPath(void)
 {
-    func_0074D646();
-    if (D_00E1D190) {
-        if (D_00E1D170 == 3) {
-            D_00E1D190 = 0;
-            D_00E1D170 = 0;
-            func_007435F8(1, 5);
-        } else if (D_00E1D170 == 2) {
-            func_00743497(1);
-            func_00743CEB(0x1770);
-            func_00743CF8(0x5dc);
-            func_0075A26C(8);
-            D_00E1D190 = 0;
+    RunChocoboPathSearch();
+    if (isChocoboPathAwaited) {
+        if (chocoboPathState == 3) {
+            isChocoboPathAwaited = 0;
+            chocoboPathState = 0;
+            SetWorldPlayerControl(1, 5);
+        } else if (chocoboPathState == 2) {
+            SetWorldCameraMode(1);
+            SetForcedViewDistance(0x1770);
+            SetForcedViewPitch(0x5dc);
+            CallWorldSystemScript(8);
+            isChocoboPathAwaited = 0;
         }
     }
-    if (D_00E1B52C == 3 && ((D_00E1D170 == 2 || D_00E1D170 == 3) && (!D_00E1C128[0] && !D_00E1C12C))) {
-        func_0074D29A(3);
+    if (chocoboWalkKind == 3 && ((chocoboPathState == 2 || chocoboPathState == 3) && (!chocoboWalkMarks[0] && !chocoboWalkMarksB))) {
+        PlaceChocoboOnPath(3);
     }
-    func_0074E769();
+    MoveChocobosOnPath();
 }
 
-/* @draft 0x0074D646 ff7 func_0074D646 */
-void func_0074D646(void)
+/* WHAT IT DOES: Goes on with the search for the path.
+ * HOW: Only calls the routine that does it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074D646 ff7 RunChocoboPathSearch */
+void RunChocoboPathSearch(void)
 {
-    func_0074D650();
+    SearchChocoboPath();
 }
 
-/* @draft 0x0074D650 ff7 func_0074D650 */
-void func_0074D650(void)
+/* WHAT IT DOES: Goes one step on with the search for the path.
+ * HOW: Goes from triangle to triangle over their edges, one step in a call. Each entry keeps
+ *      which of the three edges were tried. At first the edge that faces best is taken, then
+ *      the better one of the two others; when all were tried it goes one entry back. The path
+ *      is found when the last triangle was not drawn, as it is out of the picture then, when
+ *      the next mesh is not loaded, or when the list of 40 is full. On the way to the fixed
+ *      place it does not matter whether the triangle is drawn. When the search goes back over
+ *      the start there is no path.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074D650 ff7 SearchChocoboPath */
+void SearchChocoboPath(void)
 {
-    S_00756FCD_m4 *local_Cb;
-    int local_8;
-    int local_4i;
+    WorldTriangle *triangle;
+    int resultHere;
+    int edge;
 
-    local_8 = 1;
-    if (D_00E1D178 && (!D_00E1CD4C && (!D_00E276F8 || D_00E1C124))) {
-        local_Cb = D_00E1D178->f04;
-        D_00E276F8 = local_Cb;
-        switch (D_00E1D178->f08 & 7) {
+    resultHere = 1;
+    if (chocoboPathNow && (!pathBorder && (!worldPathTriangle || isPathToFixedPlace))) {
+        triangle = chocoboPathNow->triangle;
+        worldPathTriangle = triangle;
+        switch (chocoboPathNow->triedEdges & 7) {
         case 0:
-            local_4i = func_0074E4C5(D_00E1D178);
-            D_00E1D178->f08 |= local_4i;
-            switch (local_4i) {
+            edge = GetBestPathEdge(chocoboPathNow);
+            chocoboPathNow->triedEdges |= edge;
+            switch (edge) {
             case 1:
-                local_8 = func_0074D9EE(local_Cb->f00, local_Cb->f01);
+                resultHere = CrossPathEdge(triangle->vertexA, triangle->vertexB);
                 break;
             case 2:
-                local_8 = func_0074D9EE(local_Cb->f01, local_Cb->f02);
+                resultHere = CrossPathEdge(triangle->vertexB, triangle->vertexC);
                 break;
             case 4:
-                local_8 = func_0074D9EE(local_Cb->f02, local_Cb->f00);
+                resultHere = CrossPathEdge(triangle->vertexC, triangle->vertexA);
             }
             break;
         case 6:
-            D_00E1D178->f08 = 7;
-            local_8 = func_0074D9EE(local_Cb->f00, local_Cb->f01);
+            chocoboPathNow->triedEdges = 7;
+            resultHere = CrossPathEdge(triangle->vertexA, triangle->vertexB);
             break;
         case 5:
-            D_00E1D178->f08 = 7;
-            local_8 = func_0074D9EE(local_Cb->f01, local_Cb->f02);
+            chocoboPathNow->triedEdges = 7;
+            resultHere = CrossPathEdge(triangle->vertexB, triangle->vertexC);
             break;
         case 3:
-            D_00E1D178->f08 = 7;
-            local_8 = func_0074D9EE(local_Cb->f02, local_Cb->f00);
+            chocoboPathNow->triedEdges = 7;
+            resultHere = CrossPathEdge(triangle->vertexC, triangle->vertexA);
             break;
         case 4:
-            if (func_0074DE86(local_Cb->f00, local_Cb->f01, local_Cb->f02)) {
-                D_00E1D178->f08 = 5;
-                local_8 = func_0074D9EE(local_Cb->f00, local_Cb->f01);
+            if (IsFirstEdgeBetter(triangle->vertexA, triangle->vertexB, triangle->vertexC)) {
+                chocoboPathNow->triedEdges = 5;
+                resultHere = CrossPathEdge(triangle->vertexA, triangle->vertexB);
             } else {
-                D_00E1D178->f08 = 6;
-                local_8 = func_0074D9EE(local_Cb->f01, local_Cb->f02);
+                chocoboPathNow->triedEdges = 6;
+                resultHere = CrossPathEdge(triangle->vertexB, triangle->vertexC);
             }
             break;
         case 1:
-            if (func_0074DE86(local_Cb->f01, local_Cb->f02, local_Cb->f00)) {
-                D_00E1D178->f08 = 3;
-                local_8 = func_0074D9EE(local_Cb->f01, local_Cb->f02);
+            if (IsFirstEdgeBetter(triangle->vertexB, triangle->vertexC, triangle->vertexA)) {
+                chocoboPathNow->triedEdges = 3;
+                resultHere = CrossPathEdge(triangle->vertexB, triangle->vertexC);
             } else {
-                D_00E1D178->f08 = 5;
-                local_8 = func_0074D9EE(local_Cb->f02, local_Cb->f00);
+                chocoboPathNow->triedEdges = 5;
+                resultHere = CrossPathEdge(triangle->vertexC, triangle->vertexA);
             }
             break;
         case 2:
-            if (func_0074DE86(local_Cb->f02, local_Cb->f00, local_Cb->f01)) {
-                D_00E1D178->f08 = 6;
-                local_8 = func_0074D9EE(local_Cb->f02, local_Cb->f00);
+            if (IsFirstEdgeBetter(triangle->vertexC, triangle->vertexA, triangle->vertexB)) {
+                chocoboPathNow->triedEdges = 6;
+                resultHere = CrossPathEdge(triangle->vertexC, triangle->vertexA);
             } else {
-                D_00E1D178->f08 = 3;
-                local_8 = func_0074D9EE(local_Cb->f00, local_Cb->f01);
+                chocoboPathNow->triedEdges = 3;
+                resultHere = CrossPathEdge(triangle->vertexA, triangle->vertexB);
             }
             break;
         case 7:
-            D_00E1D178--;
-            if ((u32)(int)D_00E1D178 < (int)D_00E1B778) {
-                local_8 = 4;
+            chocoboPathNow--;
+            if ((u32)chocoboPathNow < (int)chocoboPath) {
+                resultHere = 4;
             }
         }
-    } else if (D_00E1CD4C < 0) {
-        D_00E1CD4C = 0;
-        D_00E1D178--;
-        if ((u32)(int)D_00E1D178 < (int)D_00E1B778) {
-            local_8 = 4;
+    } else if (pathBorder < 0) {
+        pathBorder = 0;
+        chocoboPathNow--;
+        if ((u32)chocoboPathNow < (int)chocoboPath) {
+            resultHere = 4;
         }
     } else {
-        D_00E1CD4C = 0;
-        if (D_00E1D178) {
-            local_8 = 3;
+        pathBorder = 0;
+        if (chocoboPathNow) {
+            resultHere = 3;
         }
     }
-    if (local_8 == 3 || local_8 == 4) {
-        D_00E1B760 = D_00E1D178;
-        D_00E1D178 = 0;
-        if ((u32)(int)D_00E1B760 >= (int)D_00E1B958) {
-            D_00E1B760--;
+    if (resultHere == 3 || resultHere == 4) {
+        chocoboPathLast = chocoboPathNow;
+        chocoboPathNow = 0;
+        if ((u32)chocoboPathLast >= (int)worldCloudQuads) {
+            chocoboPathLast--;
         }
-        D_00E1D170 = (local_8 != 3) + 2;
+        chocoboPathState = (resultHere != 3) + 2;
     }
 }
 
-/* @draft 0x0074D9EE ff7 func_0074D9EE */
-int func_0074D9EE(u8 arg0, u8 arg1)
+/* WHAT IT DOES: Goes over an edge of the present triangle to the next one.
+ * HOW: Looks for another triangle with the same two corners in the mesh. It must not be marked,
+ *      must not have trigger 7 and must be ground for a chocobo. When there is none and both
+ *      corners lie on the border of the mesh, the place behind the border is noted and the
+ *      search waits for the next mesh.
+ * Entry: the two corners.
+ * Exit: 0 went over, 1 no way, 2 waits for the next mesh, 3 the list is full. */
+/* @implements 0x0074D9EE ff7 CrossPathEdge */
+int CrossPathEdge(u8 cornerA, u8 cornerB)
 {
-    s16 local_1Ck;
-    s16 local_18f;
-    s16 local_14d;
-    s16 local_10c;
-    int local_Ch;
-    int local_8g;
-    S_00756FCD_m4 *local_4i;
+    s16 firstZ;
+    s16 edgeXb;
+    s16 edgeXa;
+    s16 edgeZb;
+    int ownSharedEdge;
+    int result;
+    WorldTriangle *oneTriangle;
 
-    local_Ch = 0;
-    for (local_4i = D_00E1D178->f00->f04; (u32)(int)local_4i < (int)D_00E1D178->f00->f04 + D_00E1D178->f00->f14 * 12 && !local_Ch; local_4i++) {
-        if ((int)local_4i != (int)D_00E1D178->f04) {
-            if ((arg0 == local_4i->f00 && arg1 == local_4i->f01) || (arg0 == local_4i->f01 && arg1 == local_4i->f00)) {
-                local_Ch = 1;
-            } else if ((arg0 == local_4i->f01 && arg1 == local_4i->f02) || (arg0 == local_4i->f02 && arg1 == local_4i->f01)) {
-                local_Ch = 2;
-            } else if ((arg0 == local_4i->f02 && arg1 == local_4i->f00) || (arg0 == local_4i->f00 && arg1 == local_4i->f02)) {
-                local_Ch = 4;
+    ownSharedEdge = 0;
+    for (oneTriangle = chocoboPathNow->mesh->triangles; (u32)oneTriangle < (int)chocoboPathNow->mesh->triangles + chocoboPathNow->mesh->triangleCount * 12 && !ownSharedEdge; oneTriangle++) {
+        if (oneTriangle != chocoboPathNow->triangle) {
+            if ((cornerA == oneTriangle->vertexA && cornerB == oneTriangle->vertexB) || (cornerA == oneTriangle->vertexB && cornerB == oneTriangle->vertexA)) {
+                ownSharedEdge = 1;
+            } else if ((cornerA == oneTriangle->vertexB && cornerB == oneTriangle->vertexC) || (cornerA == oneTriangle->vertexC && cornerB == oneTriangle->vertexB)) {
+                ownSharedEdge = 2;
+            } else if ((cornerA == oneTriangle->vertexC && cornerB == oneTriangle->vertexA) || (cornerA == oneTriangle->vertexA && cornerB == oneTriangle->vertexC)) {
+                ownSharedEdge = 4;
             }
         }
     }
-    local_4i--;
-    if (local_Ch) {
-        if (!(local_4i->f0B & 0x40) && ((local_4i->f03 & 0xe0) != 224 && 0x321b6f83 >> (local_4i->f03 & 0x1f) & 1)) {
-            local_4i->f0B |= 0x40;
-            D_00E1D178++;
-            if ((u32)(int)D_00E1D178 < (int)D_00E1B958) {
-                D_00E1D178->f00 = (S_007480BC_m4 *)*(int *)((char *)D_00E1D178 - 12);
-                D_00E1D178->f04 = local_4i;
-                D_00E1D178->f08 = local_Ch;
-                local_8g = 0;
+    oneTriangle--;
+    if (ownSharedEdge) {
+        if (!(oneTriangle->groundHigh & 0x40) && ((oneTriangle->groundLow & 0xe0) != 224 && 0x321b6f83 >> (oneTriangle->groundLow & 0x1f) & 1)) {
+            oneTriangle->groundHigh |= 0x40;
+            chocoboPathNow++;
+            if ((u32)chocoboPathNow < (int)worldCloudQuads) {
+                chocoboPathNow->mesh = (WorldMesh *)*(int *)((char *)chocoboPathNow - 12);
+                chocoboPathNow->triangle = oneTriangle;
+                chocoboPathNow->triedEdges = ownSharedEdge;
+                result = 0;
             } else {
-                local_8g = 3;
+                result = 3;
             }
         } else {
-            local_8g = 1;
+            result = 1;
         }
-    } else if ((u32)(int)D_00E1D178 < (int)D_00E1B94C) {
-        local_14d = D_00E1D178->f00->f08[arg0].f00;
-        local_1Ck = D_00E1D178->f00->f08[arg0].f04;
-        local_18f = D_00E1D178->f00->f08[arg1].f00;
-        local_10c = D_00E1D178->f00->f08[arg1].f04;
-        D_00E1D168 = D_00E1D178->f00->f10;
-        D_00E1D174 = D_00E1D178->f00->f12;
-        D_00E1A522 = 0;
-        local_8g = 2;
-        if (local_14d < 10 && local_18f < 10) {
-            D_00E1D168--;
-            if (D_00E1D168 < 0) {
-                D_00E1D168 = 35;
+    } else if ((u32)chocoboPathNow < (int)chocoboPathLastEntry) {
+        edgeXa = chocoboPathNow->mesh->vertices[cornerA].x;
+        firstZ = chocoboPathNow->mesh->vertices[cornerA].z;
+        edgeXb = chocoboPathNow->mesh->vertices[cornerB].x;
+        edgeZb = chocoboPathNow->mesh->vertices[cornerB].z;
+        pathNextColumn = chocoboPathNow->mesh->column;
+        pathNextRow = chocoboPathNow->mesh->row;
+        pathNextPlaceY = 0;
+        result = 2;
+        if (edgeXa < 10 && edgeXb < 10) {
+            pathNextColumn--;
+            if (pathNextColumn < 0) {
+                pathNextColumn = 35;
             }
-            D_00E1A520 = 0x1ff6;
-            D_00E1A524 = local_1Ck + local_10c >> 1;
-            D_00E1CD4C = 1;
-        } else if (local_1Ck < 10 && local_10c < 10) {
-            D_00E1D174--;
-            if (D_00E1D174 < 0) {
-                D_00E1D174 = 27;
+            pathNextPlaceX = 0x1ff6;
+            pathNextPlaceZ = firstZ + edgeZb >> 1;
+            pathBorder = 1;
+        } else if (firstZ < 10 && edgeZb < 10) {
+            pathNextRow--;
+            if (pathNextRow < 0) {
+                pathNextRow = 27;
             }
-            D_00E1A520 = local_14d + local_18f >> 1;
-            D_00E1A524 = 0x1ff6;
-            D_00E1CD4C = 2;
-        } else if (local_14d > 0x1ff6 && local_18f > 0x1ff6) {
-            D_00E1D168++;
-            if (D_00E1D168 >= 36) {
-                D_00E1D168 = 0;
+            pathNextPlaceX = edgeXa + edgeXb >> 1;
+            pathNextPlaceZ = 0x1ff6;
+            pathBorder = 2;
+        } else if (edgeXa > 0x1ff6 && edgeXb > 0x1ff6) {
+            pathNextColumn++;
+            if (pathNextColumn >= 36) {
+                pathNextColumn = 0;
             }
-            D_00E1A520 = 10;
-            D_00E1A524 = local_1Ck + local_10c >> 1;
-            D_00E1CD4C = 3;
-        } else if (local_1Ck > 0x1ff6 && local_10c > 0x1ff6) {
-            D_00E1D174++;
-            if (D_00E1D174 >= 28) {
-                D_00E1D174 = 0;
+            pathNextPlaceX = 10;
+            pathNextPlaceZ = firstZ + edgeZb >> 1;
+            pathBorder = 3;
+        } else if (firstZ > 0x1ff6 && edgeZb > 0x1ff6) {
+            pathNextRow++;
+            if (pathNextRow >= 28) {
+                pathNextRow = 0;
             }
-            D_00E1A520 = local_14d + local_18f >> 1;
-            D_00E1A524 = 10;
-            D_00E1CD4C = 4;
+            pathNextPlaceX = edgeXa + edgeXb >> 1;
+            pathNextPlaceZ = 10;
+            pathBorder = 4;
         } else {
-            local_8g = 1;
+            result = 1;
         }
     } else {
-        local_8g = 3;
+        result = 3;
     }
-    return local_8g;
+    return result;
 }
 
-/* @draft 0x0074DE86 ff7 func_0074DE86 */
-int func_0074DE86(u8 arg0, u8 arg1, u8 arg2)
+/* WHAT IT DOES: Compares two edges of a triangle for the path.
+ * HOW: On the way to the fixed place the edge nearer to it is better. Else it is the one
+ *      farther from the player.
+ * Entry: the three corners; the first edge goes from A to B, the second from B to C.
+ * Exit: 1 when the first edge is better, else 0. */
+/* @implements 0x0074DE86 ff7 IsFirstEdgeBetter */
+int IsFirstEdgeBetter(u8 cornerA, u8 cornerB, u8 cornerC)
 {
-    int local_30k;
-    int local_2Ck;
-    int local_28f;
-    int local_24g;
-    int local_20e;
-    int local_1Ce;
-    int local_18p;
-    S_0075525D_8 *local_14a;
-    int local_10o[2];
-    int local_8h;
-    int unused_4m;
+    int playerGapXb;
+    int secondGapZa;
+    int playerGapXa;
+    int thisGoalGapZb;
+    int gapXb;
+    int myGoalGapZa;
+    int gapXa;
+    WorldVertex *theVertices;
+    int place[2];
+    int placeZ;
+    int unused;
 
-    local_14a = D_00E1D178->f00->f08;
-    if (D_00E1C124) {
-        local_10o[0] = 0x3a681;
-        local_8h = 0x2195f;
-        if (local_10o[0] - (local_14a[arg0].f00 + local_14a[arg1].f00 >> 1) - (D_00E1D178->f00->f10 << 13) > 0) {
-            local_18p = local_10o[0] - (local_14a[arg0].f00 + local_14a[arg1].f00 >> 1) - (D_00E1D178->f00->f10 << 13);
+    theVertices = chocoboPathNow->mesh->vertices;
+    if (isPathToFixedPlace) {
+        place[0] = 0x3a681;
+        placeZ = 0x2195f;
+        if (place[0] - (theVertices[cornerA].x + theVertices[cornerB].x >> 1) - (chocoboPathNow->mesh->column << 13) > 0) {
+            gapXa = place[0] - (theVertices[cornerA].x + theVertices[cornerB].x >> 1) - (chocoboPathNow->mesh->column << 13);
         } else {
-            local_18p = -(local_10o[0] - (local_14a[arg0].f00 + local_14a[arg1].f00 >> 1) - (D_00E1D178->f00->f10 << 13));
+            gapXa = -(place[0] - (theVertices[cornerA].x + theVertices[cornerB].x >> 1) - (chocoboPathNow->mesh->column << 13));
         }
-        if (local_8h - (local_14a[arg0].f04 + local_14a[arg1].f04 >> 1) - (D_00E1D178->f00->f12 << 13) > 0) {
-            local_1Ce = local_8h - (local_14a[arg0].f04 + local_14a[arg1].f04 >> 1) - (D_00E1D178->f00->f12 << 13);
+        if (placeZ - (theVertices[cornerA].z + theVertices[cornerB].z >> 1) - (chocoboPathNow->mesh->row << 13) > 0) {
+            myGoalGapZa = placeZ - (theVertices[cornerA].z + theVertices[cornerB].z >> 1) - (chocoboPathNow->mesh->row << 13);
         } else {
-            local_1Ce = -(local_8h - (local_14a[arg0].f04 + local_14a[arg1].f04 >> 1) - (D_00E1D178->f00->f12 << 13));
+            myGoalGapZa = -(placeZ - (theVertices[cornerA].z + theVertices[cornerB].z >> 1) - (chocoboPathNow->mesh->row << 13));
         }
-        if (local_10o[0] - (local_14a[arg1].f00 + local_14a[arg2].f00 >> 1) - (D_00E1D178->f00->f10 << 13) > 0) {
-            local_20e = local_10o[0] - (local_14a[arg1].f00 + local_14a[arg2].f00 >> 1) - (D_00E1D178->f00->f10 << 13);
+        if (place[0] - (theVertices[cornerB].x + theVertices[cornerC].x >> 1) - (chocoboPathNow->mesh->column << 13) > 0) {
+            gapXb = place[0] - (theVertices[cornerB].x + theVertices[cornerC].x >> 1) - (chocoboPathNow->mesh->column << 13);
         } else {
-            local_20e = -(local_10o[0] - (local_14a[arg1].f00 + local_14a[arg2].f00 >> 1) - (D_00E1D178->f00->f10 << 13));
+            gapXb = -(place[0] - (theVertices[cornerB].x + theVertices[cornerC].x >> 1) - (chocoboPathNow->mesh->column << 13));
         }
-        if (local_8h - (local_14a[arg1].f04 + local_14a[arg2].f04 >> 1) - (D_00E1D178->f00->f12 << 13) > 0) {
-            local_24g = local_8h - (local_14a[arg1].f04 + local_14a[arg2].f04 >> 1) - (D_00E1D178->f00->f12 << 13);
+        if (placeZ - (theVertices[cornerB].z + theVertices[cornerC].z >> 1) - (chocoboPathNow->mesh->row << 13) > 0) {
+            thisGoalGapZb = placeZ - (theVertices[cornerB].z + theVertices[cornerC].z >> 1) - (chocoboPathNow->mesh->row << 13);
         } else {
-            local_24g = -(local_8h - (local_14a[arg1].f04 + local_14a[arg2].f04 >> 1) - (D_00E1D178->f00->f12 << 13));
+            thisGoalGapZb = -(placeZ - (theVertices[cornerB].z + theVertices[cornerC].z >> 1) - (chocoboPathNow->mesh->row << 13));
         }
-        return local_18p + local_1Ce < local_20e + local_24g;
+        return gapXa + myGoalGapZa < gapXb + thisGoalGapZb;
     }
-    func_00758948((int)local_10o);
-    if (local_10o[0] - (local_14a[arg0].f00 + local_14a[arg1].f00 >> 1) - (D_00E1D178->f00->f10 << 13) > 0) {
-        local_28f = local_10o[0] - (local_14a[arg0].f00 + local_14a[arg1].f00 >> 1) - (D_00E1D178->f00->f10 << 13);
+    GetPlayerEntityPosition((int)place);
+    if (place[0] - (theVertices[cornerA].x + theVertices[cornerB].x >> 1) - (chocoboPathNow->mesh->column << 13) > 0) {
+        playerGapXa = place[0] - (theVertices[cornerA].x + theVertices[cornerB].x >> 1) - (chocoboPathNow->mesh->column << 13);
     } else {
-        local_28f = -(local_10o[0] - (local_14a[arg0].f00 + local_14a[arg1].f00 >> 1) - (D_00E1D178->f00->f10 << 13));
+        playerGapXa = -(place[0] - (theVertices[cornerA].x + theVertices[cornerB].x >> 1) - (chocoboPathNow->mesh->column << 13));
     }
-    if (local_8h - (local_14a[arg0].f04 + local_14a[arg1].f04 >> 1) - (D_00E1D178->f00->f12 << 13) > 0) {
-        local_2Ck = local_8h - (local_14a[arg0].f04 + local_14a[arg1].f04 >> 1) - (D_00E1D178->f00->f12 << 13);
+    if (placeZ - (theVertices[cornerA].z + theVertices[cornerB].z >> 1) - (chocoboPathNow->mesh->row << 13) > 0) {
+        secondGapZa = placeZ - (theVertices[cornerA].z + theVertices[cornerB].z >> 1) - (chocoboPathNow->mesh->row << 13);
     } else {
-        local_2Ck = -(local_8h - (local_14a[arg0].f04 + local_14a[arg1].f04 >> 1) - (D_00E1D178->f00->f12 << 13));
+        secondGapZa = -(placeZ - (theVertices[cornerA].z + theVertices[cornerB].z >> 1) - (chocoboPathNow->mesh->row << 13));
     }
-    if (local_10o[0] - (local_14a[arg1].f00 + local_14a[arg2].f00 >> 1) - (D_00E1D178->f00->f10 << 13) > 0) {
-        local_30k = local_10o[0] - (local_14a[arg1].f00 + local_14a[arg2].f00 >> 1) - (D_00E1D178->f00->f10 << 13);
+    if (place[0] - (theVertices[cornerB].x + theVertices[cornerC].x >> 1) - (chocoboPathNow->mesh->column << 13) > 0) {
+        playerGapXb = place[0] - (theVertices[cornerB].x + theVertices[cornerC].x >> 1) - (chocoboPathNow->mesh->column << 13);
     } else {
-        local_30k = -(local_10o[0] - (local_14a[arg1].f00 + local_14a[arg2].f00 >> 1) - (D_00E1D178->f00->f10 << 13));
+        playerGapXb = -(place[0] - (theVertices[cornerB].x + theVertices[cornerC].x >> 1) - (chocoboPathNow->mesh->column << 13));
     }
-    return local_28f + local_2Ck > local_30k + (local_8h - (local_14a[arg1].f04 + local_14a[arg2].f04 >> 1) - (D_00E1D178->f00->f12 << 13) > 0 ? local_8h - (local_14a[arg1].f04 + local_14a[arg2].f04 >> 1) - (D_00E1D178->f00->f12 << 13) : -(local_8h - (local_14a[arg1].f04 + local_14a[arg2].f04 >> 1) - (D_00E1D178->f00->f12 << 13)));
+    return playerGapXa + secondGapZa > playerGapXb + (placeZ - (theVertices[cornerB].z + theVertices[cornerC].z >> 1) - (chocoboPathNow->mesh->row << 13) > 0 ? placeZ - (theVertices[cornerB].z + theVertices[cornerC].z >> 1) - (chocoboPathNow->mesh->row << 13) : -(placeZ - (theVertices[cornerB].z + theVertices[cornerC].z >> 1) - (chocoboPathNow->mesh->row << 13)));
 }
 
-/* @draft 0x0074E4C5 ff7 func_0074E4C5 */
-int func_0074E4C5(P_00E1D178 *arg0)
+/* WHAT IT DOES: Gives the edge of a triangle that faces best.
+ * HOW: Compares the angles from the middle of the triangle to the middles of its edges with the
+ *      wanted angle: the one to the fixed place, or the one of the view.
+ * Entry: the entry of the path.
+ * Exit: 1, 2 or 4 for the first, second or third edge. */
+/* @implements 0x0074E4C5 ff7 GetBestPathEdge */
+int GetBestPathEdge(ChocoboPathPoint *pathPoint)
 {
-    int local_48j[2];
-    int local_40h;
-    int unused_3Cf;
-    int local_38e;
-    int local_34g;
-    int local_30d[2];
-    int local_28e;
-    int unused_24n;
-    S_0075525D_8 *local_20c;
-    S_00756FCD_m4 *local_1Cc;
-    int local_18a;
-    int local_14n[2];
-    int local_Cj;
-    int unused_8k;
-    int local_4i;
+    int middle[2];
+    int middleZ;
+    int notUsed;
+    int smallest;
+    int angle;
+    int mapPlace[2];
+    int mapPlaceZ;
+    int unused;
+    WorldVertex *verticesHere;
+    WorldTriangle *theTriangle;
+    int edge;
+    int targetHere[2];
+    int targetZ;
+    int unusedNow;
+    int turn;
 
-    local_1Cc = arg0->f04;
-    local_20c = arg0->f00->f08;
-    local_18a = 1;
-    local_34g = func_00743458();
-    local_48j[0] = (local_20c[local_1Cc->f00].f00 + local_20c[local_1Cc->f01].f00 + local_20c[local_1Cc->f02].f00) / 3;
-    local_40h = (local_20c[local_1Cc->f00].f04 + local_20c[local_1Cc->f01].f04 + local_20c[local_1Cc->f02].f04) / 3;
-    if (D_00E1C124) {
-        local_30d[0] = local_48j[0] + (arg0->f00->f10 << 13);
-        local_28e = local_40h + (arg0->f00->f12 << 13);
-        local_14n[0] = 0x3a681;
-        local_Cj = 0x2195f;
-        local_34g = func_0074A0EE((S_0074A0EE_8 *)(int)local_30d, (S_0074B259_m4 *)(int)local_14n);
+    theTriangle = pathPoint->triangle;
+    verticesHere = pathPoint->mesh->vertices;
+    edge = 1;
+    angle = GetWorldViewAngle();
+    middle[0] = (verticesHere[theTriangle->vertexA].x + verticesHere[theTriangle->vertexB].x + verticesHere[theTriangle->vertexC].x) / 3;
+    middleZ = (verticesHere[theTriangle->vertexA].z + verticesHere[theTriangle->vertexB].z + verticesHere[theTriangle->vertexC].z) / 3;
+    if (isPathToFixedPlace) {
+        mapPlace[0] = middle[0] + (pathPoint->mesh->column << 13);
+        mapPlaceZ = middleZ + (pathPoint->mesh->row << 13);
+        targetHere[0] = 0x3a681;
+        targetZ = 0x2195f;
+        angle = GetAngleToWorldPoint((WorldProbe *)mapPlace, (WorldPoint *)targetHere);
     } else {
-        local_34g = func_00743458();
+        angle = GetWorldViewAngle();
     }
-    local_14n[0] = local_20c[local_1Cc->f00].f00 + local_20c[local_1Cc->f01].f00 >> 1;
-    local_Cj = local_20c[local_1Cc->f00].f04 + local_20c[local_1Cc->f01].f04 >> 1;
-    local_38e = func_0074A0EE((S_0074A0EE_8 *)(int)local_48j, (S_0074B259_m4 *)(int)local_14n) - local_34g & 0xfff;
-    if (local_38e >= 0x800) {
-        local_38e = 0x1000 - local_38e;
+    targetHere[0] = verticesHere[theTriangle->vertexA].x + verticesHere[theTriangle->vertexB].x >> 1;
+    targetZ = verticesHere[theTriangle->vertexA].z + verticesHere[theTriangle->vertexB].z >> 1;
+    smallest = GetAngleToWorldPoint((WorldProbe *)middle, (WorldPoint *)targetHere) - angle & 0xfff;
+    if (smallest >= 0x800) {
+        smallest = 0x1000 - smallest;
     }
-    local_14n[0] = local_20c[local_1Cc->f01].f00 + local_20c[local_1Cc->f02].f00 >> 1;
-    local_Cj = local_20c[local_1Cc->f01].f04 + local_20c[local_1Cc->f02].f04 >> 1;
-    local_4i = func_0074A0EE((S_0074A0EE_8 *)(int)local_48j, (S_0074B259_m4 *)(int)local_14n) - local_34g & 0xfff;
-    if (local_4i >= 0x800) {
-        local_4i = 0x1000 - local_4i;
+    targetHere[0] = verticesHere[theTriangle->vertexB].x + verticesHere[theTriangle->vertexC].x >> 1;
+    targetZ = verticesHere[theTriangle->vertexB].z + verticesHere[theTriangle->vertexC].z >> 1;
+    turn = GetAngleToWorldPoint((WorldProbe *)middle, (WorldPoint *)targetHere) - angle & 0xfff;
+    if (turn >= 0x800) {
+        turn = 0x1000 - turn;
     }
-    if (local_38e > local_4i) {
-        local_38e = local_4i;
-        local_18a = 2;
+    if (smallest > turn) {
+        smallest = turn;
+        edge = 2;
     }
-    local_14n[0] = local_20c[local_1Cc->f02].f00 + local_20c[local_1Cc->f00].f00 >> 1;
-    local_Cj = local_20c[local_1Cc->f02].f04 + local_20c[local_1Cc->f00].f04 >> 1;
-    local_4i = func_0074A0EE((S_0074A0EE_8 *)(int)local_48j, (S_0074B259_m4 *)(int)local_14n) - local_34g & 0xfff;
-    if (local_4i >= 0x800) {
-        local_4i = 0x1000 - local_4i;
+    targetHere[0] = verticesHere[theTriangle->vertexC].x + verticesHere[theTriangle->vertexA].x >> 1;
+    targetZ = verticesHere[theTriangle->vertexC].z + verticesHere[theTriangle->vertexA].z >> 1;
+    turn = GetAngleToWorldPoint((WorldProbe *)middle, (WorldPoint *)targetHere) - angle & 0xfff;
+    if (turn >= 0x800) {
+        turn = 0x1000 - turn;
     }
-    if (local_38e > local_4i) {
-        local_18a = 4;
+    if (smallest > turn) {
+        edge = 4;
     }
-    return local_18a;
+    return edge;
 }
 
-/* @draft 0x0074E769 ff7 func_0074E769 */
-void func_0074E769(void)
+/* WHAT IT DOES: Lets the chocobos walk along the path.
+ * HOW: Up to three walk, each with its own marks: bit 0 needs a new goal, bit 1 walks forward,
+ *      bit 2 waits to be placed, bit 3 walks. A goal lies half way between the middles of two
+ *      triangles. A chocobo goes 120 units in a frame, and when the goal gets farther away
+ *      again it takes the next one. Within 2000 of the fixed place it is done at once. When the
+ *      last one that rides away is gone the camera and the control go back to the player.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074E769 ff7 MoveChocobosOnPath */
+void MoveChocobosOnPath(void)
 {
-    int local_50i;
-    int local_4Cm;
-    int local_48g;
-    int local_44h;
-    int local_40f;
-    int local_3C;
-    int local_38c;
-    int local_34e;
-    int local_30e[2];
-    int local_28b;
-    int unused_24m;
-    s16 local_20p[2];
-    s16 local_1Cd;
-    int local_18n;
-    int local_14o[2];
-    int local_Ck;
-    int unused_8l;
-    int local_4i;
+    int fixedGapX;
+    int backMarks;
+    int marks;
+    int curMarksForward;
+    int gapZValue;
+    int theGapX;
+    int modelByWalker;
+    int myModel;
+    int nextPlaceArea[2];
+    int nextPlaceZNow;
+    int notUsed;
+    s16 stepRoom[2];
+    s16 step_z_var;
+    int i;
+    int place[2];
+    int placeZ;
+    int unused;
+    int distance;
 
-    for (local_18n = 0; local_18n < 3; local_18n++) {
-        if (D_00E1C128[local_18n]) {
-            if (D_00E1B52C == 3) {
-                local_34e = 4;
+    for (i = 0; i < 3; i++) {
+        if (chocoboWalkMarks[i]) {
+            if (chocoboWalkKind == 3) {
+                myModel = 4;
             } else {
-                if (local_18n == 1) {
-                    local_38c = 41;
+                if (i == 1) {
+                    modelByWalker = 41;
                 } else {
-                    local_38c = local_18n - 2 ? 38 : 42;
+                    modelByWalker = i - 2 ? 38 : 42;
                 }
-                local_34e = local_38c;
+                myModel = modelByWalker;
             }
-            func_007581F7(local_34e);
-            func_00758913((int)local_14o);
-            if (D_00E1C128[local_18n] & 4) {
-                if (!local_14o[0] && !local_Ck) {
-                    func_0074D412((P_00E1D178 *)D_00E1A510[local_18n], (S_0074D412_C *)(int)local_14o);
-                    func_0075839F((S_007583B7_C *)(int)local_14o);
+            SelectEntityByModel(myModel);
+            GetActiveEntityPosition((int)place);
+            if (chocoboWalkMarks[i] & 4) {
+                if (!place[0] && !placeZ) {
+                    GetPathPointPlace((ChocoboPathPoint *)chocoboWalkPoints[i], (WorldProbe *)place);
+                    PlaceActiveEntity((WorldPosition *)place);
                 } else {
-                    D_00E1C128[local_18n] += 4;
+                    chocoboWalkMarks[i] += 4;
                 }
-            } else if (D_00E1C128[local_18n] & 8) {
-                if (D_00E1C128[local_18n] & 1) {
-                    D_00E1C128[local_18n] &= ~0x1;
-                    D_00E1A510[local_18n] += ((D_00E1C128[local_18n] & 2) - 1) * 12;
-                    func_0074D412((P_00E1D178 *)D_00E1A510[local_18n], (S_0074D412_C *)(local_18n * 16 + (int)&D_00E1B538[0].f00));
-                    if (D_00E1A510[local_18n] > (int)D_00E1B778 && D_00E1A510[local_18n] < (int)D_00E1B760) {
-                        func_0074D412((P_00E1D178 *)(D_00E1A510[local_18n] + (D_00E1C128[local_18n] & 2) * 12 + (-12)), (S_0074D412_C *)(int)local_30e);
-                        D_00E1B538[local_18n].f00 = local_30e[0] + D_00E1B538[local_18n].f00 >> 1;
-                        D_00E1B538[local_18n].f08 = local_28b + D_00E1B538[local_18n].f08 >> 1;
+            } else if (chocoboWalkMarks[i] & 8) {
+                if (chocoboWalkMarks[i] & 1) {
+                    chocoboWalkMarks[i] &= ~0x1;
+                    chocoboWalkPoints[i] += ((chocoboWalkMarks[i] & 2) - 1) * 12;
+                    GetPathPointPlace((ChocoboPathPoint *)chocoboWalkPoints[i], (WorldProbe *)(i * 16 + (int)&chocoboWalkGoals[0].x));
+                    if (chocoboWalkPoints[i] > (int)chocoboPath && chocoboWalkPoints[i] < (int)chocoboPathLast) {
+                        GetPathPointPlace((ChocoboPathPoint *)(chocoboWalkPoints[i] + (chocoboWalkMarks[i] & 2) * 12 + (-12)), (WorldProbe *)nextPlaceArea);
+                        chocoboWalkGoals[i].x = nextPlaceArea[0] + chocoboWalkGoals[i].x >> 1;
+                        chocoboWalkGoals[i].z = nextPlaceZNow + chocoboWalkGoals[i].z >> 1;
                     }
-                    *(int *)((char *)D_00E1D180 + local_18n * 4) = func_0074A0EE((S_0074A0EE_8 *)(int)local_14o, (S_0074B259_m4 *)(local_18n * 16 + (int)&D_00E1B538[0].f00));
-                    D_00E1B6E8[local_18n] = 0x7fff;
+                    *(int *)((char *)chocoboWalkAngles + i * 4) = GetAngleToWorldPoint((WorldProbe *)place, (WorldPoint *)(i * 16 + (int)&chocoboWalkGoals[0].x));
+                    chocoboWalkDistances[i] = 0x7fff;
                 }
-                local_20p[1] = 0;
-                local_20p[0] = local_20p[1];
-                local_1Cd = 120;
-                func_00757CC9(D_00E1D180[local_18n].f00);
-                func_00749EC0((P_009E5084 *)(int)local_20p, D_00E1D180[local_18n].f00);
-                func_00759037(local_20p[0], local_1Cd);
-                if (local_14o[0] - D_00E1B538[local_18n].f00 > 0) {
-                    local_3C = local_14o[0] - D_00E1B538[local_18n].f00;
+                stepRoom[1] = 0;
+                stepRoom[0] = stepRoom[1];
+                step_z_var = 120;
+                SetActiveEntityDirection(chocoboWalkAngles[i].angle);
+                RotateWorldOffset((EffectScratchVector *)stepRoom, chocoboWalkAngles[i].angle);
+                MoveActiveEntity(stepRoom[0], step_z_var);
+                if (place[0] - chocoboWalkGoals[i].x > 0) {
+                    theGapX = place[0] - chocoboWalkGoals[i].x;
                 } else {
-                    local_3C = -(local_14o[0] - D_00E1B538[local_18n].f00);
+                    theGapX = -(place[0] - chocoboWalkGoals[i].x);
                 }
-                if (local_Ck - D_00E1B538[local_18n].f08 > 0) {
-                    local_40f = local_Ck - D_00E1B538[local_18n].f08;
+                if (placeZ - chocoboWalkGoals[i].z > 0) {
+                    gapZValue = placeZ - chocoboWalkGoals[i].z;
                 } else {
-                    local_40f = -(local_Ck - D_00E1B538[local_18n].f08);
+                    gapZValue = -(placeZ - chocoboWalkGoals[i].z);
                 }
-                local_4i = local_3C + local_40f;
-                if (local_4i > D_00E1B6E8[local_18n]) {
-                    if (D_00E1C128[local_18n] & 2) {
-                        if (D_00E1A510[local_18n] >= (int)D_00E1B760) {
-                            local_44h = 0;
+                distance = theGapX + gapZValue;
+                if (distance > chocoboWalkDistances[i]) {
+                    if (chocoboWalkMarks[i] & 2) {
+                        if (chocoboWalkPoints[i] >= (int)chocoboPathLast) {
+                            curMarksForward = 0;
                         } else {
-                            local_44h = D_00E1C128[local_18n] | 1;
+                            curMarksForward = chocoboWalkMarks[i] | 1;
                         }
-                        local_48g = local_44h;
+                        marks = curMarksForward;
                     } else {
-                        if (D_00E1A510[local_18n] <= (int)D_00E1B778 + local_18n * 12 + (local_18n > 0) * 12) {
-                            local_4Cm = 0;
+                        if (chocoboWalkPoints[i] <= (int)chocoboPath + i * 12 + (i > 0) * 12) {
+                            backMarks = 0;
                         } else {
-                            local_4Cm = D_00E1C128[local_18n] | 1;
+                            backMarks = chocoboWalkMarks[i] | 1;
                         }
-                        local_48g = local_4Cm;
+                        marks = backMarks;
                     }
-                    D_00E1C128[local_18n] = local_48g;
+                    chocoboWalkMarks[i] = marks;
                 }
-                D_00E1B6E8[local_18n] = local_4i;
-                if (D_00E1C124) {
-                    if (local_14o[0] - 0x3a681 > 0) {
-                        local_50i = local_14o[0] - 0x3a681;
+                chocoboWalkDistances[i] = distance;
+                if (isPathToFixedPlace) {
+                    if (place[0] - 0x3a681 > 0) {
+                        fixedGapX = place[0] - 0x3a681;
                     } else {
-                        local_50i = -(local_14o[0] - 0x3a681);
+                        fixedGapX = -(place[0] - 0x3a681);
                     }
-                    if (local_50i + (local_Ck - 0x2195f > 0 ? local_Ck - 0x2195f : -(local_Ck - 0x2195f)) < 0x7d0) {
-                        D_00E1C128[local_18n] = 0;
+                    if (fixedGapX + (placeZ - 0x2195f > 0 ? placeZ - 0x2195f : -(placeZ - 0x2195f)) < 0x7d0) {
+                        chocoboWalkMarks[i] = 0;
                     }
                 }
-                if (!D_00E1C128[local_18n]) {
-                    func_0074D4DE(local_18n);
-                    if (D_00E1B52C == 2 && (local_18n == 2 || (local_18n == 1 && !func_007581F7(42)))) {
-                        func_00743497(0);
-                        func_007435F8(1, 5);
+                if (!chocoboWalkMarks[i]) {
+                    EndChocoboWalk(i);
+                    if (chocoboWalkKind == 2 && (i == 2 || (i == 1 && !SelectEntityByModel(42)))) {
+                        SetWorldCameraMode(0);
+                        SetWorldPlayerControl(1, 5);
                     }
                 }
             }
@@ -2139,252 +2463,314 @@ void func_0074E769(void)
     }
 }
 
-/* @draft 0x0074EBE4 ff7 func_0074EBE4 */
-void func_0074EBE4(int arg0)
+/* WHAT IT DOES: Sets what the chocobos on the path shall do.
+ * HOW: Writes the variable.
+ * Entry: 0 nothing, 1 come to the player, 2 ride away, 3 the wild one runs away.
+ * Exit: nothing. */
+/* @implements 0x0074EBE4 ff7 SetChocoboPathStep */
+void SetChocoboPathStep(int walkKind)
 {
-    D_00E1B52C = arg0;
+    chocoboWalkKind = walkKind;
 }
 
-/* @draft 0x0074EBF1 ff7 func_0074EBF1 */
-int func_0074EBF1(void)
+/* WHAT IT DOES: Tells how the search for the path ended.
+ * HOW: Reads the state of the search.
+ * Entry: nothing.
+ * Exit: 1 found, -1 not found, 0 not done. */
+/* @implements 0x0074EBF1 ff7 GetChocoboPathResult */
+int GetChocoboPathResult(void)
 {
-    return D_00E1D170 == 2 ? 1 : D_00E1D170 == 3 ? -1 : 0;
+    return chocoboPathState == 2 ? 1 : chocoboPathState == 3 ? -1 : 0;
 }
 
-/* @draft 0x0074EC1E ff7 func_0074EC1E */
-int func_0074EC1E(void)
+/* WHAT IT DOES: Tells whether a chocobo is on its way.
+ * HOW: Looks at the marks of all three.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x0074EC1E ff7 IsChocoboWalking */
+int IsChocoboWalking(void)
 {
-    return D_00E1C128[0] || (D_00E1C12C || D_00E1C130);
+    return chocoboWalkMarks[0] || (chocoboWalkMarksB || chocoboWalkMarksC);
 }
 
-/* @draft 0x0074EC54 ff7 func_0074EC54 */
-void func_0074EC54(void)
+/* WHAT IT DOES: Lets the map wait for a path and then start script 8.
+ * HOW: A search that runs goes on. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074EC54 ff7 AwaitChocoboPath */
+void AwaitChocoboPath(void)
 {
-    D_00E1D190 = 1;
-    if (D_00E1D170 != 1) {
-        D_00E1D170 = 0;
+    isChocoboPathAwaited = 1;
+    if (chocoboPathState != 1) {
+        chocoboPathState = 0;
     }
 }
 
-/* @draft 0x0074EC76 ff7 func_0074EC76 */
-void func_0074EC76(int arg0)
+/* WHAT IT DOES: Clears the storm of the snowfield.
+ * HOW: The number of the next marker comes from the saved state.
+ * Entry: that number, 0 to 2.
+ * Exit: nothing. */
+/* @implements 0x0074EC76 ff7 ResetSnowfield */
+void ResetSnowfield(int nextMarker)
 {
-    D_00E1B530 = arg0;
-    D_00E1D160 = 0;
-    D_00E1BCB8 = D_00E1D160;
-    D_00E1B700 = D_00E1BCB8;
-    D_00E1A50C = D_00E1B700;
-    D_00E1CD44 = D_00E1A50C;
+    nextSnowMarker = nextMarker;
+    snowStormFacing = 0;
+    snowStormStart = snowStormFacing;
+    snowStormLength = snowStormStart;
+    snowStormCount = snowStormLength;
+    snowStormTurn = snowStormCount;
 }
 
-/* @draft 0x0074ECC4 ff7 func_0074ECC4 */
-int func_0074ECC4(int arg0, int arg1)
+/* WHAT IT DOES: Runs the storms of the snowfield and lets the player set markers.
+ * HOW: A count goes down while the player walks. When it reaches the length of the storm the
+ *      two layers of snow come and the view starts to turn, while the figure keeps its
+ *      direction on the screen; then it goes down by itself. At 0 all numbers are drawn anew.
+ *      Outside a storm a marker is set 300 away from the player, along the view; there are
+ *      three, and the oldest one is moved.
+ * Entry: the direction buttons that are held, and whether a marker is to be set.
+ * Exit: the angle by which the view turns in this frame. */
+/* @implements 0x0074ECC4 ff7 UpdateSnowfield */
+int UpdateSnowfield(int walkButtons, int isMarking)
 {
-    int local_1Ck[2];
-    int local_14g;
-    int unused_10o;
-    s16 local_Cg[2];
-    s16 local_8g;
-    s16 local_4i;
+    int place[2];
+    int placeZ;
+    int unused;
+    s16 curOffset[2];
+    s16 offsetZHeld;
+    s16 viewAngle;
 
-    local_4i = func_00743458();
-    if (D_00E1A50C == D_00E1B700) {
-        D_00E1D160 = func_00758066() + local_4i;
-        func_0074BDC2(1);
-        func_0074BDC2(2);
-    } else if (D_00E1A50C < D_00E1B700) {
-        func_00757D33(D_00E1D160 - local_4i);
+    viewAngle = GetWorldViewAngle();
+    if (snowStormCount == snowStormLength) {
+        snowStormFacing = GetActiveEntityFacing() + viewAngle;
+        ShowSnowLayer(1);
+        ShowSnowLayer(2);
+    } else if (snowStormCount < snowStormLength) {
+        TurnActiveEntity(snowStormFacing - viewAngle);
     }
-    D_00E1A50C -= arg0 || D_00E1A50C < D_00E1B700;
-    if (D_00E1A50C <= 0) {
-        D_00E1BCB8 = func_00749DA8() + 128;
-        D_00E1A50C = D_00E1BCB8;
-        D_00E1B700 = (func_00749DA8() >> 3) + 64;
-        D_00E1CD44 = ((func_00749DA8() & 2) - 1) * 16;
+    snowStormCount -= walkButtons || snowStormCount < snowStormLength;
+    if (snowStormCount <= 0) {
+        snowStormStart = GetWorldRandom() + 128;
+        snowStormCount = snowStormStart;
+        snowStormLength = (GetWorldRandom() >> 3) + 64;
+        snowStormTurn = ((GetWorldRandom() & 2) - 1) * 16;
     }
-    if (D_00E1A50C >= D_00E1B700 && arg1) {
-        if (!func_007581F7(D_00E1B530 + 21)) {
-            func_00757263();
-            func_00757B2B(D_00E1B530 + 21);
+    if (snowStormCount >= snowStormLength && isMarking) {
+        if (!SelectEntityByModel(nextSnowMarker + 21)) {
+            AddWorldEntity();
+            SetActiveEntityModel(nextSnowMarker + 21);
         }
-        D_00E1B530 = (D_00E1B530 + 1) % 3;
-        local_Cg[1] = 0;
-        local_Cg[0] = local_Cg[1];
-        local_8g = 300;
-        func_00749EC0((P_009E5084 *)(int)local_Cg, -local_4i);
-        func_00758948((int)local_1Ck);
-        local_1Ck[0] += local_Cg[0];
-        local_14g += local_8g;
-        func_0075839F((S_007583B7_C *)(int)local_1Ck);
-        func_00757D5C(-local_4i);
-        func_00757863();
+        nextSnowMarker = (nextSnowMarker + 1) % 3;
+        curOffset[1] = 0;
+        curOffset[0] = curOffset[1];
+        offsetZHeld = 300;
+        RotateWorldOffset((EffectScratchVector *)curOffset, -viewAngle);
+        GetPlayerEntityPosition((int)place);
+        place[0] += curOffset[0];
+        placeZ += offsetZHeld;
+        PlaceActiveEntity((WorldPosition *)place);
+        FaceActiveEntity(-viewAngle);
+        SelectPlayerEntity();
     }
-    return D_00E1A50C < D_00E1B700 ? D_00E1CD44 : 0;
+    return snowStormCount < snowStormLength ? snowStormTurn : 0;
 }
 
-/* @draft 0x0074EEBD ff7 func_0074EEBD */
-int func_0074EEBD(void)
+/* WHAT IT DOES: Gives the number of the next marker in the snow.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 0 to 2. */
+/* @implements 0x0074EEBD ff7 GetSnowMarker */
+int GetSnowMarker(void)
 {
-    return D_00E1B530;
+    return nextSnowMarker;
 }
 
-/* @draft 0x0074EEC9 ff7 func_0074EEC9 */
-void func_0074EEC9(u32 arg0)
+/* WHAT IT DOES: Sets the state of the rope bridges from the saved state.
+ * HOW: A byte for each of the three gives how strongly it swings, the fourth byte the time of
+ *      the swing.
+ * Entry: the four bytes.
+ * Exit: nothing. */
+/* @implements 0x0074EEC9 ff7 SetRopeBridges */
+void SetRopeBridges(u32 packed)
 {
-    D_0095B36E = arg0 & 0xff;
-    D_0095B382 = arg0 >> 8 & 0xff;
-    D_0095B396 = arg0 >> 16 & 0xff;
-    D_00E1CD48 = arg0 >> 24 & 0xff;
-    D_00E1B728 = 0;
-    D_00E1B724 = D_00E1B728;
+    ropeBridgeFirstSwing = packed & 0xff;
+    ropeBridgeSecondSwing = packed >> 8 & 0xff;
+    ropeBridgeThirdSwing = packed >> 16 & 0xff;
+    ropeBridgeTime = packed >> 24 & 0xff;
+    ropeBridgePushZ = 0;
+    ropeBridgePushX = ropeBridgePushZ;
 }
 
-/* @draft 0x0074EF28 ff7 func_0074EF28 */
-int func_0074EF28(void)
+/* WHAT IT DOES: Gives the state of the rope bridges for the saved state.
+ * HOW: Packs the four bytes into one word.
+ * Entry: nothing.
+ * Exit: the word. */
+/* @implements 0x0074EF28 ff7 GetRopeBridges */
+int GetRopeBridges(void)
 {
-    return D_0095B36E | D_0095B382 * 256 | D_0095B396 << 16 | D_00E1CD48 << 24;
+    return ropeBridgeFirstSwing | ropeBridgeSecondSwing * 256 | ropeBridgeThirdSwing << 16 | ropeBridgeTime << 24;
 }
 
-/* @draft 0x0074EF57 ff7 func_0074EF57 */
-void func_0074EF57(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Swings a rope bridge when the player's mesh holds one.
+ * HOW: Turns the listed points of the mesh, already turned to the view, by a small angle around
+ *      a line high above, so that the bridge moves to the side. Works out how far the player is
+ *      pushed: to the side, most in the middle of the bridge. While he is held on the bridge he
+ *      is pushed towards its middle instead.
+ * Entry: column and row of the mesh.
+ * Exit: nothing. */
+/* @implements 0x0074EF57 ff7 SwingRopeBridge */
+void SwingRopeBridge(s16 column, s16 row)
 {
-    int local_80i;
-    int local_7Cm;
-    int local_78i;
-    int local_74g;
-    s16 local_70h[2];
-    s16 local_6Ck[2];
-    S_0074EF57_m68 *local_68e;
-    int local_64f[2];
-    int local_5Ci;
-    int unused_58o;
-    int local_54d[8];
-    s8 *local_34e;
-    s16 local_30b[2];
-    s16 local_2Cf;
-    int local_28c;
-    int local_24p;
-    int local_20a;
-    int unused_1Cn;
-    int local_18n;
-    int local_14o;
-    s16 local_10o[2];
-    s16 local_Ck;
-    int local_8i;
-    S_0074EF57_m4 *local_4i;
+    int myNearGapX;
+    int nearness;
+    int theGapZ;
+    int gapXHere;
+    s16 push[2];
+    s16 pushRest[2];
+    FloatVector *oneVertex;
+    int turnedPlace[2];
+    int myTurnedPlaceZ;
+    int thisUnused;
+    int matrixSpace[8];
+    s8 *vertexNumber;
+    s16 myPoint[2];
+    s16 curInsideZ;
+    int placeXUsed;
+    int resultY;
+    int curPlaceZ;
+    int unused;
+    int pushStrength;
+    int thisPhase;
+    s16 angles[2];
+    s16 roll;
+    int flags;
+    PsxShortVector *bridge;
 
-    local_4i = func_0074F303(arg0, arg1);
-    if (local_4i && local_4i->f06) {
-        local_14o = D_00E1CD48 * 64 & 0xfff;
-        D_00E1CD48++;
-        local_10o[0] = 0;
-        local_10o[1] = local_4i->f04;
-        local_Ck = local_4i->f06 * func_00661FF8(local_14o) >> 17;
-        func_0066239E((P_00B3F1F0 *)(int)local_10o, (S_00663133_8 *)(int)local_54d);
-        func_00663133((S_00663133_8 *)(int)local_54d);
-        local_20a = 0;
-        local_28c = local_20a;
-        local_24p = 0x4e20;
-        func_00663226((S_00660E0B_8 *)(int)local_54d, (S_00663226_C *)(int)&local_28c);
-        func_006631C7((S_00660E0B_8 *)(int)local_54d);
-        for (local_34e = (s8 *)((int)local_4i + 8); (u32)(int)local_34e < (int)local_4i + 20 && *local_34e >= 0; local_34e++) {
-            local_68e = (S_0074EF57_m68 *)(*local_34e * 12 + (int)&D_00E29920[0].f00);
-            local_30b[0] = 0;
-            local_30b[1] = (s16)(int)local_68e->f04 - 0x4e20;
-            local_2Cf = 0;
-            func_0066298C((P_009E5084 *)(int)local_30b, (P_00A21A58 *)(int)&local_28c, (int *)(int)&local_8i);
-            local_68e->f00 = (float)local_28c + local_68e->f00;
-            local_68e->f04 = (float)local_24p;
-            local_68e->f08 = (float)local_20a + local_68e->f08;
+    bridge = FindRopeBridge(column, row);
+    if (bridge && bridge->height) {
+        thisPhase = ropeBridgeTime * 64 & 0xfff;
+        ropeBridgeTime++;
+        angles[0] = 0;
+        angles[1] = bridge->z;
+        roll = bridge->height * PsxSin(thisPhase) >> 17;
+        PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)matrixSpace);
+        PsxSetRotMatrix((PsxTurnMatrix *)matrixSpace);
+        curPlaceZ = 0;
+        placeXUsed = curPlaceZ;
+        resultY = 0x4e20;
+        PsxTransMatrix((PsxMatrixNode *)matrixSpace, (EffectScratchWork *)&placeXUsed);
+        PsxSetTransMatrix((PsxMatrixNode *)matrixSpace);
+        for (vertexNumber = (s8 *)((int)bridge + 8); (u32)vertexNumber < (int)bridge + 20 && *vertexNumber >= 0; vertexNumber++) {
+            oneVertex = &worldVertices[*vertexNumber];
+            myPoint[0] = 0;
+            myPoint[1] = (s16)(int)oneVertex->y - 0x4e20;
+            curInsideZ = 0;
+            PsxRotTrans((EffectScratchVector *)myPoint, (EffectScratchWork *)&placeXUsed, &flags);
+            oneVertex->x = (float)placeXUsed + oneVertex->x;
+            oneVertex->y = (float)resultY;
+            oneVertex->z = (float)curPlaceZ + oneVertex->z;
         }
-        func_00758948((int)&local_28c);
-        func_007462F4((S_007480BC_mEC *)(int)&local_28c, (S_007462F4_C *)(int)local_30b, 0, 0);
-        if (func_0074661C()) {
-            local_70h[0] = 0;
-            local_70h[1] = 0;
-            local_6Ck[0] = 40;
-            local_6Ck[1] = 0;
-            func_00749EC0((P_009E5084 *)(int)local_70h, ((int (*)(int, int))func_00749F69)(local_4i->f00 - local_30b[0], local_4i->f02 - local_2Cf));
-            D_00E1B724 = local_70h[0];
-            D_00E1B728 = local_6Ck[0];
+        GetPlayerEntityPosition((int)&placeXUsed);
+        GetWorldMeshPlace((WorldProbe *)&placeXUsed, (EffectScratchVector *)myPoint, 0, 0);
+        if (GetWorldBridgeHold()) {
+            push[0] = 0;
+            push[1] = 0;
+            pushRest[0] = 40;
+            pushRest[1] = 0;
+            RotateWorldOffset((EffectScratchVector *)push, ((int (*)(int, int))GetWorldAngle)(bridge->x - myPoint[0], bridge->y - curInsideZ));
+            ropeBridgePushX = push[0];
+            ropeBridgePushZ = pushRest[0];
         } else {
-            if (local_30b[0] - local_4i->f00 > 0) {
-                local_74g = local_30b[0] - local_4i->f00;
+            if (myPoint[0] - bridge->x > 0) {
+                gapXHere = myPoint[0] - bridge->x;
             } else {
-                local_74g = -(local_30b[0] - local_4i->f00);
+                gapXHere = -(myPoint[0] - bridge->x);
             }
-            if (local_2Cf - local_4i->f02 > 0) {
-                local_78i = local_2Cf - local_4i->f02;
+            if (curInsideZ - bridge->y > 0) {
+                theGapZ = curInsideZ - bridge->y;
             } else {
-                local_78i = -(local_2Cf - local_4i->f02);
+                theGapZ = -(curInsideZ - bridge->y);
             }
-            if (0xdac - local_74g - local_78i < 0) {
-                local_7Cm = 0;
+            if (0xdac - gapXHere - theGapZ < 0) {
+                nearness = 0;
             } else {
-                if (local_30b[0] - local_4i->f00 > 0) {
-                    local_80i = local_30b[0] - local_4i->f00;
+                if (myPoint[0] - bridge->x > 0) {
+                    myNearGapX = myPoint[0] - bridge->x;
                 } else {
-                    local_80i = -(local_30b[0] - local_4i->f00);
+                    myNearGapX = -(myPoint[0] - bridge->x);
                 }
-                local_7Cm = 0xdac - local_80i - (local_2Cf - local_4i->f02 > 0 ? local_2Cf - local_4i->f02 : -(local_2Cf - local_4i->f02));
+                nearness = 0xdac - myNearGapX - (curInsideZ - bridge->y > 0 ? curInsideZ - bridge->y : -(curInsideZ - bridge->y));
             }
-            local_18n = local_4i->f06 * local_7Cm >> 12;
-            local_10o[0] = 0;
-            local_10o[1] = local_4i->f04;
-            local_Ck = local_18n * func_00661FBD(local_14o) >> 16;
-            func_0066239E((P_00B3F1F0 *)(int)local_10o, (S_00663133_8 *)(int)local_54d);
-            func_00663133((S_00663133_8 *)(int)local_54d);
-            local_30b[0] = 0;
-            local_30b[1] = local_24p - 0x4e20;
-            local_2Cf = 0;
-            func_0066298C((P_009E5084 *)(int)local_30b, (P_00A21A58 *)(int)local_64f, (int *)(int)&local_8i);
-            D_00E1B724 = local_64f[0] >> 4;
-            D_00E1B728 = local_5Ci >> 4;
+            pushStrength = bridge->height * nearness >> 12;
+            angles[0] = 0;
+            angles[1] = bridge->z;
+            roll = pushStrength * PsxCos(thisPhase) >> 16;
+            PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)matrixSpace);
+            PsxSetRotMatrix((PsxTurnMatrix *)matrixSpace);
+            myPoint[0] = 0;
+            myPoint[1] = resultY - 0x4e20;
+            curInsideZ = 0;
+            PsxRotTrans((EffectScratchVector *)myPoint, (EffectScratchWork *)turnedPlace, &flags);
+            ropeBridgePushX = turnedPlace[0] >> 4;
+            ropeBridgePushZ = myTurnedPlaceZ >> 4;
         }
     } else {
-        D_00E1B728 = 0;
-        D_00E1B724 = D_00E1B728;
+        ropeBridgePushZ = 0;
+        ropeBridgePushX = ropeBridgePushZ;
     }
 }
 
-/* @draft 0x0074F303 ff7 func_0074F303 */
-S_0074EF57_m4 *func_0074F303(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Gives the rope bridge of a mesh.
+ * HOW: The three bridges lie in the meshes 5 18, 4 17 and 4 14.
+ * Entry: the column and the row.
+ * Exit: the bridge or 0. */
+/* @implements 0x0074F303 ff7 FindRopeBridge */
+PsxShortVector *FindRopeBridge(s16 column, s16 row)
 {
-    return (S_0074EF57_m4 *)(arg0 == 5 && arg1 == 18 ? D_0095B368 : arg0 == 4 && arg1 == 17 ? D_0095B37C : arg0 == 4 && arg1 == 14 ? D_0095B390 : 0);
+    return column == 5 && row == 18 ? (PsxShortVector *)ropeBridgeFirst : column == 4 && row == 17 ? (PsxShortVector *)ropeBridgeSecond : column == 4 && row == 14 ? (PsxShortVector *)ropeBridgeThird : 0;
 }
 
-/* @draft 0x0074F374 ff7 func_0074F374 */
-void func_0074F374(int *arg0, int *arg1)
+/* WHAT IT DOES: Adds the push of the swinging bridge to the player's step.
+ * HOW: Each of the two may be 0.
+ * Entry: the step to the east and the step to the south.
+ * Exit: nothing. */
+/* @implements 0x0074F374 ff7 AddRopeBridgePush */
+void AddRopeBridgePush(int *stepX, int *stepZ)
 {
-    if (arg0) {
-        *arg0 += D_00E1B724;
+    if (stepX) {
+        *stepX += ropeBridgePushX;
     }
-    if (arg1) {
-        *arg1 += D_00E1B728;
+    if (stepZ) {
+        *stepZ += ropeBridgePushZ;
     }
 }
 
-/* @draft 0x0074F3A5 ff7 func_0074F3A5 */
-void func_0074F3A5(void)
+/* WHAT IT DOES: Lets the rope bridges swing more while the player walks on them, and less with
+ *      time.
+ * HOW: Each frame of walking adds 10 up to about 100, each frame takes 1 off. The creaking
+ *      sound starts with the walking and ends when a bridge comes to rest.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074F3A5 ff7 UpdateRopeBridges */
+void UpdateRopeBridges(void)
 {
-    s16 local_1Cl;
-    s16 local_18e;
-    int local_14a[4];
-    S_0074EF57_m4 *local_4i;
+    s16 theRow;
+    s16 thisColumn;
+    int place[4];
+    PsxShortVector *bridge;
 
-    if (func_007582E6() == 14 && func_0070E879() & 0xf000) {
-        func_00758948((int)local_14a);
-        func_007462F4((S_007480BC_mEC *)(int)local_14a, 0, (s16 *)(int)&local_18e, (s16 *)(int)&local_1Cl);
-        local_4i = func_0074F303(local_18e, local_1Cl);
-        if (local_4i && local_4i->f06 < 100) {
-            local_4i->f06 += 10;
+    if (GetPlayerTerrain() == 14 && GetButtonsHeld() & 0xf000) {
+        GetPlayerEntityPosition((int)place);
+        GetWorldMeshPlace((WorldProbe *)place, 0, &thisColumn, &theRow);
+        bridge = FindRopeBridge(thisColumn, theRow);
+        if (bridge && bridge->height < 100) {
+            bridge->height += 10;
         }
-        func_0075487C(203);
+        SetWorldVehicleSound(203);
     }
-    for (local_4i = (S_0074EF57_m4 *)D_0095B368; (u32)(int)local_4i < (int)D_0095B3A4; *(int *)&local_4i += 20) {
-        local_4i->f06 -= local_4i->f06 > 0;
-        if (local_4i->f06 == 1) {
-            func_0075487C(-203);
+    for (bridge = (PsxShortVector *)ropeBridgeFirst; (u32)bridge < (int)ropeBridgesEnd; *(int *)&bridge += 20) {
+        bridge->height -= bridge->height > 0;
+        if (bridge->height == 1) {
+            SetWorldVehicleSound(-203);
         }
     }
 }

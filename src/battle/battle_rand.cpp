@@ -1,50 +1,73 @@
 #include "game.h"
 
-/* @draft 0x005C8AF0 ff7 func_005C8AF0 */
-void func_005C8AF0(void)
+/* WHAT IT DOES: Moves on to the next of the battle's eight places in the random number table.
+ * HOW: Adds one to the number of the place in use and goes back to 0 after 7.
+ * Entry: nothing.
+ * Exit: nothing; the number of the place is changed. */
+/* @implements 0x005C8AF0 ff7 NextRandomStream */
+void NextRandomStream(void)
 {
-    D_00BF7DE8++;
-    D_00BF7DE8 &= 7;
+    randomStreamIndex++;
+    randomStreamIndex &= 7;
 }
 
-/* @draft 0x005C8B11 ff7 func_005C8B11 */
-u8 func_005C8B11(void)
+/* WHAT IT DOES: Gives a random number from 0 to 255 for the battle.
+ * HOW: Reads the byte of the random number table at the place in use and moves that place on by
+ *      one. The place is a byte, so it starts again after 256 numbers.
+ * Entry: nothing.
+ * Exit: the random number. */
+/* @implements 0x005C8B11 ff7 BattleRandomByte */
+u8 BattleRandomByte(void)
 {
-    u8 local_4i;
+    u8 value;
 
-    local_4i = D_0098F2DC[D_00BF7DF0[D_00BF7DE8]];
-    D_00BF7DF0[D_00BF7DE8]++;
-    return local_4i;
+    value = battleRandomTable[randomStreamPlaces[randomStreamIndex]];
+    randomStreamPlaces[randomStreamIndex]++;
+    return value;
 }
 
-/* @draft 0x005C8B4C ff7 func_005C8B4C */
-u8 func_005C8B4C(int arg0)
+/* WHAT IT DOES: Gives a random number from 0 up to, but not including, a limit.
+ * HOW: Multiplies a random byte by the limit and divides by 256.
+ * Entry: the limit.
+ * Exit: the random number, kept in a byte. */
+/* @implements 0x005C8B4C ff7 BattleRandomBelow */
+u8 BattleRandomBelow(int limit)
 {
-    return func_005C8B11() * arg0 >> 8;
+    return BattleRandomByte() * limit >> 8;
 }
 
-/* @draft 0x005C8B62 ff7 func_005C8B62 */
-int func_005C8B62(void)
+/* WHAT IT DOES: Gives a random number from 0 to 65535 for the battle.
+ * HOW: Puts two random bytes together, the first being the low one. Between the two it changes
+ *      to the next of the eight places in seven calls out of eight.
+ * Entry: nothing.
+ * Exit: the random number. */
+/* @implements 0x005C8B62 ff7 BattleRandomWord */
+int BattleRandomWord(void)
 {
-    u8 local_8a;
-    u8 local_4i;
+    u8 lowByte;
+    u8 highByte;
 
-    local_8a = func_005C8B11();
-    if (D_00BF7DF8++ & 7) {
-        func_005C8AF0();
+    lowByte = BattleRandomByte();
+    if (randomWordCalls++ & 7) {
+        NextRandomStream();
     }
-    local_4i = func_005C8B11();
-    return local_4i * 256 | local_8a;
+    highByte = BattleRandomByte();
+    return highByte * 256 | lowByte;
 }
 
-/* @draft 0x005C8BB2 ff7 func_005C8BB2 */
-void func_005C8BB2(int arg0)
+/* WHAT IT DOES: Sets the eight places in the random number table at the start of a battle.
+ * HOW: Each place gets the low byte of the seed, which is halved after each one. The first
+ *      place is then the one in use.
+ * Entry: the seed.
+ * Exit: nothing; the places are set. */
+/* @implements 0x005C8BB2 ff7 SeedBattleRandom */
+void SeedBattleRandom(int seed)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        D_00BF7DF0[local_4i] = arg0;
-        arg0 >>= 1;
+    for (i = 0; i < 8; i++) {
+        randomStreamPlaces[i] = seed;
+        seed >>= 1;
     }
-    D_00BF7DE8 = 0;
+    randomStreamIndex = 0;
 }

@@ -1,295 +1,365 @@
 #include "game.h"
 
-/* @draft 0x00559A30 ff7 func_00559A30 */
-void func_00559A30(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named ITO,
+ *      thread, unless they are there already.
+ * HOW: Asks for the 4 files of the folder SPECIAL/ITO with keep kind 0. Does nothing while the
+ *      battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x00559A30 ff7 LoadItoDrawings */
+void LoadItoDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B63EEC) {
-        local_E4o = 4;
-        local_4i = (S_00428FFC_mC *)D_0089E0C8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/ITO", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B63EEC, local_18e);
+    if (battleResources && !itoSet) {
+        fileCount = 4;
+        drawings = itoFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/ITO", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&itoSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00559AC0 ff7 func_00559AC0 */
-void func_00559AC0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that throws threads round its target.
+ *      The game's name for its files is ITO, thread.
+ * HOW: Loads the drawings, sets the packet pointer and starts the targets.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00559AC0 ff7 StartItoEffect */
+void StartItoEffect(int targets, int attacker)
 {
-    func_00559A30();
-    D_00B63EE8 = (S_00669EEE_m64 *)D_00D7FB00;
-    func_00559AE4(arg0, arg1);
+    LoadItoDrawings();
+    itoPacketPointer = (PsxPacket *)psxPacketBuffer;
+    StartItoTargets(targets, attacker);
 }
 
-/* @draft 0x00559AE4 ff7 func_00559AE4 */
-void func_00559AE4(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Ito attack on all its targets.
+ * HOW: Starts the effect on each target with 4 frames between them, plays sound 106 and marks
+ *      all 200 pieces of thread as free.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00559AE4 ff7 StartItoTargets */
+void StartItoTargets(int targets, int attacker)
 {
-    s16 local_4i;
+    s16 i;
 
-    func_005BFCAE(arg0, arg1, 4, (int)func_00559B46);
-    func_00430CA2(106, arg1, 64);
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        D_00B62F48[local_4i].f00 = 0;
+    ForEachTarget(targets, attacker, 4, (int)StartItoOnTarget);
+    PlayBattleSoundAtActor(106, attacker, 64);
+    for (i = 0; i < 200; i++) {
+        itoPieces[i].inUse = 0;
     }
 }
 
-/* @draft 0x00559B46 ff7 func_00559B46 */
-void func_00559B46(int arg0, int arg1)
+/* WHAT IT DOES: Starts the threads of the Ito attack for one target.
+ * HOW: The task gets the place of the attacker's ninth attach part, the middle of the target
+ *      and its number. When the z of the attacker is greater than that of the target, the
+ *      threads wind the other way round; nothing sets this back. A second task draws the
+ *      threads.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00559B46 ff7 StartItoOnTarget */
+void StartItoOnTarget(int target, int attacker)
 {
-    S_00559B46_m4 *local_4i;
+    ShownEffectTask *started;
 
-    local_4i = (S_00559B46_m4 *)(func_005BEBC0((int)func_00559E12) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f33, (P_00BADF18 *)((int)local_4i + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 12));
-    local_4i->f1C = arg0;
-    if (local_4i->f08 > local_4i->f10) {
-        D_0089E118 = 0xffff;
+    started = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunIto)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart8, (PointWork *)((int)started + 4));
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)started + 12));
+    started->valueE = target;
+    if (started->z > started->stepZ) {
+        itoWindingSide = 0xffff;
     }
-    local_4i = (S_00559B46_m4 *)(func_005BEBC0((int)func_00559BF2) * 32 + (int)&D_00BECDC8[0].f00);
+    started = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunItoThreads)];
 }
 
-/* @draft 0x00559BF2 ff7 func_00559BF2 */
-void func_00559BF2(void)
+/* WHAT IT DOES: Shows the threads of the Ito attack and lets their pieces grow old.
+ * HOW: Draws all pieces, then frees each one that is 10 frames old. The threads get darker from
+ *      frame 32 and the task ends after 40. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00559BF2 ff7 RunItoThreads */
+void RunItoThreads(void)
 {
-    s16 local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    S_00559BF2_m4 *local_4i;
+    s16 count;
+    s16 light;
+    s16 piece;
+    EffectTask *oneTask;
 
-    local_4i = (S_00559BF2_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cd = local_4i->f02 < 32 ? 128 : (40 - local_4i->f02) * 16;
-    func_00559D0C(local_Cd);
-    if (D_00DB2454) {
+    oneTask = &effectTasks[currentEffectTask];
+    light = oneTask->frame < 32 ? 128 : (40 - oneTask->frame) * 16;
+    DrawItoThreads(light);
+    if (battlePaused) {
     } else {
-        local_8e = 0;
-        for (local_10i = 0; local_8e < 200; local_8e++) {
-            if (D_00B62F48[local_8e].f00) {
-                local_10i++;
-                D_00B62F48[local_8e].f02++;
-                if (D_00B62F48[local_8e].f02 == 10) {
-                    D_00B62F48[local_8e].f00 = 0;
+        piece = 0;
+        for (count = 0; piece < 200; piece++) {
+            if (itoPieces[piece].inUse) {
+                count++;
+                itoPieces[piece].age++;
+                if (itoPieces[piece].age == 10) {
+                    itoPieces[piece].inUse = 0;
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 40) {
-            local_4i->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 40) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00559D0C ff7 func_00559D0C */
-void func_00559D0C(s16 arg0)
+/* WHAT IT DOES: Draws the pieces of thread of the Ito attack as grey see-through lines.
+ * HOW: Works out both ends of a piece on the screen and leaves the piece out when its second
+ *      end lies behind the camera. All lines are built in the same place.
+ * Entry: the brightness, 128 being full.
+ * Exit: nothing. */
+/* @implements 0x00559D0C ff7 DrawItoThreads */
+void DrawItoThreads(s16 brightness)
 {
-    int local_18i[2];
-    int local_10d;
-    s16 local_Cf;
-    int local_8f;
-    S_00669EEE_m64 *local_4i;
+    int projectionFlags[2];
+    int depth;
+    s16 piece;
+    int myDepthCue;
+    PsxPacket *line;
 
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    for (local_Cf = 0; local_Cf < 200; local_Cf++) {
-        if (D_00B62F48[local_Cf].f00) {
-            local_4i = D_00B63EE8;
-            local_4i->f00 = local_4i->f00 & 0xffffff | 0x3000000;
-            local_4i->f07 = 64;
-            local_4i->f07 = 66;
-            func_00667605((P_00A9D7E0 *)(local_Cf * 20 + (int)D_00B62F4C), (int)&local_8f, (int *)(int)local_18i);
-            local_10d = func_0066762B((S_00667052_8 *)(local_Cf * 20 + (int)D_00B62F54), (int)&local_8f, (int *)(int)local_18i);
-            if (local_10d > 0) {
-                local_4i->f06 = arg0 >> 1;
-                local_4i->f05 = local_4i->f06;
-                local_4i->f04 = local_4i->f05;
-                func_00669EEE(local_4i);
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    for (piece = 0; piece < 200; piece++) {
+        if (itoPieces[piece].inUse) {
+            line = itoPacketPointer;
+            line->tag = line->tag & 0xffffff | 0x3000000;
+            line->code = 64;
+            line->code = 66;
+            PsxTransformCorner0((ScratchCorners *)(piece * 20 + (int)itoPieceStarts), (int)&myDepthCue, projectionFlags);
+            depth = PsxTransformCorner1((EffectScratchVector *)(piece * 20 + (int)itoPieceEnds), (int)&myDepthCue, projectionFlags);
+            if (depth > 0) {
+                line->blue = brightness >> 1;
+                line->green = line->blue;
+                line->red = line->green;
+                DrawPsxPrimitive(line);
             }
         }
     }
 }
 
-/* @draft 0x00559E12 ff7 func_00559E12 */
-void func_00559E12(void)
+/* WHAT IT DOES: Runs the Ito attack on one target frame by frame.
+ * HOW: Frame 0 moves the start 400 to the front of the attacker, shows a flash there and throws
+ *      20 threads. They fly to the target in 10 frames, one above the other from the ground to
+ *      just above its eleventh attach part, and then wind round it, one half each way. From
+ *      frame 17 to 30 a tuft a frame appears round the target, which is hit on frame 36 with
+ *      mark 51. The task ends after 50. The parts are those of the single target, so the attack
+ *      only works for one. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00559E12 ff7 RunIto */
+void RunIto(void)
 {
-    int unused_54d;
-    s16 local_50g[2];
-    s16 local_4Ch;
-    int local_48f[8];
-    S_00559E12_m28 *local_28e;
-    int unused_24n;
-    s16 local_20p;
-    s16 local_1Cd;
-    S_00559E12_m18 *local_18o;
-    int unused_14h[3];
-    s16 local_8i[4];
+    int ownUnused;
+    s16 arm[2];
+    s16 offsetZNow;
+    int matrix[8];
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    s16 angle;
+    MovingEffectTask *current;
+    int unused[3];
+    s16 thePartPlace[4];
 
-    local_18o = (S_00559E12_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_18o->f02) {
-            local_28e = (S_00559E12_m28 *)(func_005BEBC0((int)func_0055A268) * 32 + (int)&D_00BECDC8[0].f00);
-            local_28e->f0E = 0;
-            local_28e->f0C = 0;
-            local_1Cd = func_00662033(local_18o->f0C - local_18o->f04, local_18o->f10 - local_18o->f08);
-            local_28e->f0E = local_1Cd;
-            local_50g[1] = 0;
-            local_50g[0] = local_50g[1];
-            local_4Ch = 400;
-            func_00662598((P_009E5084 *)((int)local_28e + 12), (S_005D2B8F_C *)(int)local_48f);
-            func_006617FF((S_005D2B8F_C *)(int)local_48f, (P_009E5084 *)(int)local_50g, (P_00BADF18 *)(int)local_50g);
-            local_18o->f04 += local_50g[0];
-            local_28e->f04 = local_18o->f04;
-            local_18o->f06 += local_50g[1];
-            local_28e->f06 = local_18o->f06;
-            local_18o->f08 += local_4Ch;
-            local_28e->f08 = local_18o->f08;
-            func_005D2D70(local_18o->f1C, D_00BD2828[D_00BEE490].f35, (P_00BADF18 *)(int)local_8i);
-            local_1Cd = local_8i[1] - 200;
-            for (local_20p = 0; local_20p < 20; local_20p++) {
-                local_28e = (S_00559E12_m28 *)(func_005BEBC0((int)func_0055A444) * 32 + (int)&D_00BECDC8[0].f00);
-                local_28e->f04 = local_18o->f04;
-                local_28e->f06 = local_18o->f06;
-                local_28e->f08 = local_18o->f08;
-                local_28e->f0C = (local_18o->f0C - local_28e->f04) / 10;
-                local_28e->f0E = (local_1Cd / 20 * local_20p - local_28e->f06) / 10;
-                local_28e->f10 = (local_18o->f10 - local_28e->f08) / 10;
-                if (!(local_20p % 2)) {
-                    local_28e->f14 = rand() % 512 - 256;
-                    local_28e->f16 = D_0089E118 * 384;
+        if (!current->frame) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawItoFlash)];
+            child->stepY = 0;
+            child->stepX = 0;
+            angle = PsxArcTan(current->stepX - current->x, current->stepZ - current->z);
+            child->stepY = angle;
+            arm[1] = 0;
+            arm[0] = arm[1];
+            offsetZNow = 400;
+            PsxRotMatrixYXZ((EffectScratchVector *)((int)child + 12), (PsxMatrix *)matrix);
+            PsxApplyMatrixSV((PsxMatrix *)matrix, (EffectScratchVector *)arm, (PointWork *)arm);
+            current->x += arm[0];
+            child->x = current->x;
+            current->y += arm[1];
+            child->y = current->y;
+            current->z += offsetZNow;
+            child->z = current->z;
+            GetActorBonePosition(current->target, battleActorStates[singleTargetActor].attachPart10, (PointWork *)thePartPlace);
+            angle = thePartPlace[1] - 200;
+            for (i = 0; i < 20; i++) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)MoveItoThread)];
+                child->x = current->x;
+                child->y = current->y;
+                child->z = current->z;
+                child->stepX = (current->stepX - child->x) / 10;
+                child->stepY = (angle / 20 * i - child->y) / 10;
+                child->stepZ = (current->stepZ - child->z) / 10;
+                if (!(i % 2)) {
+                    child->valueC = rand() % 512 - 256;
+                    child->stepC = itoWindingSide * 384;
                 } else {
-                    local_28e->f14 = rand() % 512 + 0x700;
-                    local_28e->f16 = D_0089E118 * -384;
+                    child->valueC = rand() % 512 + 0x700;
+                    child->stepC = itoWindingSide * -384;
                 }
-                local_28e->f18 = 0;
-                local_28e->f1A = (func_00661FF8(local_20p * 102) * 600 >> 12) + (func_00661FF8(local_20p * 800) * 200 >> 12) + 600;
+                child->valueD = 0;
+                child->stepD = (PsxSin(i * 102) * 600 >> 12) + (PsxSin(i * 800) * 200 >> 12) + 600;
             }
         }
-        if (local_18o->f02 == 36) {
-            func_00438BA6(local_18o->f1C, 51);
-            func_005C00C8(local_18o->f1C);
+        if (current->frame == 36) {
+            StartHitMark(current->target, 51);
+            ShowTargetHit(current->target);
         }
-        if (local_18o->f02 > 16 && local_18o->f02 < 31) {
-            local_28e = (S_00559E12_m28 *)(func_005BEBC0((int)func_0055A336) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_18o->f1C, D_00BD2828[D_00BEE490].f2B, (P_00BADF18 *)((int)local_28e + 4));
-            local_28e->f04 += rand() % 1000 - 500;
-            local_28e->f06 += rand() % 1000 - 500;
-            local_28e->f08 += rand() % 1000 - 500;
-            local_28e->f16 = rand() % 2;
+        if (current->frame > 16 && current->frame < 31) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawItoTuft)];
+            GetActorBonePosition(current->target, battleActorStates[singleTargetActor].centerPart, (PointWork *)((int)child + 4));
+            child->x += rand() % 1000 - 500;
+            child->y += rand() % 1000 - 500;
+            child->z += rand() % 1000 - 500;
+            child->stepC = rand() % 2;
         }
-        local_18o->f02++;
-        if (local_18o->f02 == 50) {
-            local_18o->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0055A268 ff7 func_0055A268 */
-void func_0055A268(void)
-{
-    S_0055A268_m4 *local_4i;
-
-    local_4i = (S_0055A268_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E120 = func_00688985(3, D_00B63EEC);
-    D_0089E124 = func_00688945(3, D_00B63EEC);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x3000, 0);
-    D_0089E12C = local_4i->f02 % D_0089E120->f00->f04;
-    D_00B63EE8 = (S_00669EEE_m64 *)func_005D1F6B((S_005D1F6B_8 *)&D_0089E120, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B63EE8);
-    if (D_00DB2454) {
-    } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 10) {
-            local_4i->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 50) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055A336 ff7 func_0055A336 */
-void func_0055A336(void)
+/* WHAT IT DOES: Draws the flash at the attacker when the threads of the Ito attack fly out.
+ * HOW: The picture faces the camera at three times its size and starts again after its last
+ *      frame. Ends after 10 frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055A268 ff7 DrawItoFlash */
+void DrawItoFlash(void)
 {
-    S_0055A336_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0055A336_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_0089E13C = local_4i->f02;
-    D_0089E130 = func_00688985(D_0089E140[local_4i->f16], D_00B63EEC);
-    if (local_4i->f16 != 2) {
-        D_0089E134 = func_00688945(D_0089E140[local_4i->f16], D_00B63EEC);
+    task = &effectTasks[currentEffectTask];
+    itoFlashSprite = GetSecondOfSet(3, itoSet);
+    itoFlashTexture = GetSpriteOfSet(3, itoSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x3000, 0);
+    itoFlashFrame = task->frame % itoFlashSprite->kind->frameCount;
+    itoPacketPointer = (PsxPacket *)DrawEffectSpriteFrame((SpriteFrameRequest *)&itoFlashSprite, battleOrderingTable + 112, 12, (PsxTexturedPacket *)itoPacketPointer);
+    if (battlePaused) {
     } else {
-        D_0089E134 = func_00428470(3, D_0099F688);
-    }
-    D_00B63EE8 = (S_00669EEE_m64 *)func_005D1F6B((S_005D1F6B_8 *)&D_0089E130, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00B63EE8);
-    if (!D_00DB2454 && D_0089E130) {
-        local_4i->f02++;
-        if (local_4i->f02 == D_0089E130->f00->f04) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == 10) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055A444 ff7 func_0055A444 */
-void func_0055A444(void)
+/* WHAT IT DOES: Draws one tuft of thread round the target of the Ito attack.
+ * HOW: A table gives the picture for each of three kinds; the third, which takes one of the
+ *      battle's own textures, is never asked for. The picture faces the camera at twice its
+ *      size, shows one frame after the other and ends after the last. Stands still while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055A336 ff7 DrawItoTuft */
+void DrawItoTuft(void)
 {
-    int unused_18a[4];
-    S_0055A444_m8 *local_8;
-    int local_4i;
+    ShownEffectTask *task;
 
-    local_8 = (S_0055A444_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    itoTuftFrame = task->frame;
+    itoTuftSprite = GetSecondOfSet(itoTuftDrawings[task->stepC], itoSet);
+    if (task->stepC != 2) {
+        itoTuftTexture = GetSpriteOfSet(itoTuftDrawings[task->stepC], itoSet);
     } else {
-        local_4i = func_0055A59C();
-        if (local_4i) {
-            func_0055A608(local_8, (S_0055A608_C *)(local_4i + 4));
+        itoTuftTexture = GetBattleTexture(3, battleResources);
+    }
+    itoPacketPointer = (PsxPacket *)DrawEffectSpriteFrame((SpriteFrameRequest *)&itoTuftSprite, battleOrderingTable + 112, 12, (PsxTexturedPacket *)itoPacketPointer);
+    if (!battlePaused && itoTuftSprite) {
+        task->frame++;
+        if (task->frame == itoTuftSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
-        if (local_8->f02 < 10) {
-            local_8->f04 += local_8->f0C;
-            local_8->f06 += local_8->f0E;
-            local_8->f08 += local_8->f10;
-            local_8->f18 = func_00661FF8(local_8->f02 * 200) * local_8->f1A >> 12;
+    }
+}
+
+/* WHAT IT DOES: Moves the end of one thread of the Ito attack and leaves a piece of thread
+ *      behind it.
+ * HOW: Takes a free piece and gives it the old and the new place of the end. For 10 frames the
+ *      end flies to the target and swings out as it does. Then it winds round the target, rises
+ *      by 5 a frame and gets a little farther out from frame 21. Ends after 40 frames. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055A444 ff7 MoveItoThread */
+void MoveItoThread(void)
+{
+    int notUsed[4];
+    MovingEffectTask *effect;
+    int piece;
+
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
+    } else {
+        piece = TakeItoPiece();
+        if (piece) {
+            PlaceItoThreadEnd(effect, (PsxShortVector *)(piece + 4));
+        }
+        if (effect->frame < 10) {
+            effect->x += effect->stepX;
+            effect->y += effect->stepY;
+            effect->z += effect->stepZ;
+            effect->valueD = PsxSin(effect->frame * 200) * effect->stepD >> 12;
         } else {
-            local_8->f14 += local_8->f16;
-            local_8->f06 -= 5;
+            effect->valueC += effect->stepC;
+            effect->y -= 5;
         }
-        if (local_8->f02 > 20) {
-            local_8->f18 += local_8->f18 / 64;
+        if (effect->frame > 20) {
+            effect->valueD += effect->valueD / 64;
         }
-        if (local_4i) {
-            func_0055A608(local_8, (S_0055A608_C *)(local_4i + 12));
+        if (piece) {
+            PlaceItoThreadEnd(effect, (PsxShortVector *)(piece + 12));
         }
-        local_8->f02++;
-        if (local_8->f02 == 40) {
-            local_8->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 40) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055A59C ff7 func_0055A59C */
-int func_0055A59C(void)
+/* WHAT IT DOES: Takes a free piece of thread for the Ito attack.
+ * HOW: Looks for the first of 200 that is not in use and sets its age to 0.
+ * Entry: nothing.
+ * Exit: the address of the piece, or 0 when all are in use. */
+/* @implements 0x0055A59C ff7 TakeItoPiece */
+int TakeItoPiece(void)
 {
-    s16 local_4i;
+    s16 i;
 
-    for (local_4i = 0; local_4i < 200; local_4i++) {
-        if (!D_00B62F48[local_4i].f00) {
-            D_00B62F48[local_4i].f00 = 1;
-            D_00B62F48[local_4i].f02 = 0;
-            return local_4i * 20 + (int)&D_00B62F48[0].f00;
+    for (i = 0; i < 200; i++) {
+        if (!itoPieces[i].inUse) {
+            itoPieces[i].inUse = 1;
+            itoPieces[i].age = 0;
+            return i * 20 + (int)&itoPieces[0].inUse;
         }
     }
     return 0;
 }
 
-/* @draft 0x0055A608 ff7 func_0055A608 */
-void func_0055A608(S_0055A444_m8 *arg0, S_0055A608_C *arg1)
+/* WHAT IT DOES: Works out where the end of a thread of the Ito attack is.
+ * HOW: The end lies on a level circle round the middle of the thread's path.
+ * Entry: the task of the thread and the point to fill.
+ * Exit: the point is written. */
+/* @implements 0x0055A608 ff7 PlaceItoThreadEnd */
+void PlaceItoThreadEnd(MovingEffectTask *task, PsxShortVector *point)
 {
-    arg1->f00 = arg0->f04 + (func_00661FBD(arg0->f14) * arg0->f18 >> 12);
-    arg1->f02 = arg0->f06;
-    arg1->f04 = arg0->f08 + (func_00661FF8(arg0->f14) * arg0->f18 >> 12);
+    point->x = task->x + (PsxCos(task->valueC) * task->valueD >> 12);
+    point->y = task->y;
+    point->z = task->z + (PsxSin(task->valueC) * task->valueD >> 12);
 }

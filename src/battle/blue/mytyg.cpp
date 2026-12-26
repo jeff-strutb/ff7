@@ -1,249 +1,291 @@
 #include "game.h"
 
-/* @draft 0x00568CA0 ff7 func_00568CA0 */
-void func_00568CA0(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill Big Guard, unless they are loaded
+ *      already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      blue/mytyg and asks for 2 drawings; bigGuardDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; bigGuardDrawings holds the set. */
+/* @implements 0x00568CA0 ff7 LoadBigGuardDrawings */
+void LoadBigGuardDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B6D5A0) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_0089EE88;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("blue/mytyg", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B6D5A0, local_18e);
+    if (battleResources && !bigGuardDrawings) {
+        fileCount = 2;
+        theFileList = bigGuardFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("blue/mytyg", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&bigGuardDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x00568D30 ff7 func_00568D30 */
-void func_00568D30(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill Big Guard.
+ * HOW: Loads the drawings first, then starts the tasks.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x00568D30 ff7 StartBigGuardEffect */
+void StartBigGuardEffect(int targets, int attacker)
 {
-    func_00568CA0();
-    func_00568D4A(arg0, arg1);
+    LoadBigGuardDrawings();
+    BeginBigGuard(targets, attacker);
 }
 
-/* @draft 0x00568D4A ff7 func_00568D4A */
-void func_00568D4A(int arg0, int arg1)
+/* WHAT IT DOES: Starts Big Guard for each target and plays its sound.
+ * HOW: The first task changes the packet buffer each frame. The targets follow each other by
+ *      three frames.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x00568D4A ff7 BeginBigGuard */
+void BeginBigGuard(int targets, int attacker)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFCAE(arg0, arg1, 3, (int)func_00568D9F);
-    func_005BFF63(32, func_005C00A2(arg0), 368);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    ForEachTarget(targets, attacker, 3, (int)StartBigGuardOnTarget);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 368);
 }
 
-/* @draft 0x00568D9F ff7 func_00568D9F */
-void func_00568D9F(int arg0)
+/* WHAT IT DOES: Sets up the task that runs Big Guard at one target.
+ * HOW: The size is the radius of the target and 224, at most 1900. The task also gets the way
+ *      the target looks and its number.
+ * Entry: the target.
+ * Exit: nothing; the running task is started. */
+/* @implements 0x00568D9F ff7 StartBigGuardOnTarget */
+void StartBigGuardOnTarget(int target)
 {
-    S_00568D9F_m8 *local_8a;
-    int local_4i;
+    ShownEffectTask *task;
+    int size;
 
-    local_8a = (S_00568D9F_m8 *)(func_005BEBC0((int)func_00568E3D) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_8a + 4));
-    local_4i = D_00BD2828[arg0].f12 + 224;
-    if (local_4i > 0x76c) {
-        local_4i = 0x76c;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)RunBigGuard)];
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 4));
+    size = battleActorStates[target].bodyRadius + 224;
+    if (size > 0x76c) {
+        size = 0x76c;
     }
-    local_8a->f18 = local_4i;
-    local_8a->f1A = D_00BD2828[arg0].f160;
-    local_8a->f1C = arg0;
+    task->valueD = size;
+    task->stepD = battleActorStates[target].turnY;
+    task->valueE = target;
 }
 
-/* @draft 0x00568E3D ff7 func_00568E3D */
-void func_00568E3D(void)
+/* WHAT IT DOES: Runs Big Guard at one target: sparks that rise, lights that tumble, and the
+ *      shield in front.
+ * HOW: Every second frame up to 44 starts three sparks. Frames 6, 12 and 18 each start a light
+ *      with random turns. Frame 26 starts the shield. Frame 48 shows the hit and frame 55 ends
+ *      the effect.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x00568E3D ff7 RunBigGuard */
+void RunBigGuard(void)
 {
-    S_00568E3D_m1C *local_1Ck;
-    S_00568E3D_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    ShownEffectTask *task;
+    MovingEffectTask *partPointer;
+    int randomValue;
+    int theSparkSize;
+    int spreadWidth;
+    int spread;
+    int theI;
 
-    local_1Ck = (S_00568E3D_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_1Ck->f02 >= 1 && (local_1Ck->f02 <= 44 && local_1Ck->f02 & 1)) {
-            local_8g = local_1Ck->f18;
-            local_Ch = local_8g * 2;
-            local_10c = (local_8g << 12) / 350;
-            for (local_4i = 0; local_4i < 3; local_4i++) {
-                local_18f = (S_00568E3D_m18 *)(func_005BEBC0((int)func_0056953C) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-                local_18f->f04 += rand() % local_Ch - local_8g;
-                local_18f->f06 = -(rand() % local_8g);
-                local_18f->f08 += rand() % local_Ch - local_8g;
-                local_14d = rand();
-                local_18f->f0E = local_14d % 90 + 50;
-                local_18f->f18 = local_14d % 0x1000 + 0x800;
-                local_18f->f18 = local_18f->f18 * local_10c >> 12;
+        if (task->frame >= 1 && (task->frame <= 44 && task->frame & 1)) {
+            spread = task->valueD;
+            spreadWidth = spread * 2;
+            theSparkSize = (spread << 12) / 350;
+            for (theI = 0; theI < 3; theI++) {
+                partPointer = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBigGuardSpark)];
+                *(Block8 *)((char *)partPointer + 4) = *(Block8 *)((char *)task + 4);
+                partPointer->x += rand() % spreadWidth - spread;
+                partPointer->y = -(rand() % spread);
+                partPointer->z += rand() % spreadWidth - spread;
+                randomValue = rand();
+                partPointer->stepY = randomValue % 90 + 50;
+                partPointer->valueD = randomValue % 0x1000 + 0x800;
+                partPointer->valueD = partPointer->valueD * theSparkSize >> 12;
             }
         }
-        if (local_1Ck->f02 >= 2 && (local_1Ck->f02 <= 18 && !(local_1Ck->f02 % 6))) {
-            local_18f = (S_00568E3D_m18 *)(func_005BEBC0((int)func_00569353) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-            local_18f->f0C = 0;
-            local_18f->f0E = rand() % 48 + 100;
-            local_18f->f10 = local_18f->f0E * local_1Ck->f02;
-            local_18f->f12 = rand() % 48 + 20;
-            local_18f->f14 = 0;
-            local_18f->f16 = -(rand() % 32 + 70);
-            local_18f->f18 = 0;
-            local_18f->f1A = (local_1Ck->f18 << 12) / 750 / 3;
+        if (task->frame >= 2 && (task->frame <= 18 && !(task->frame % 6))) {
+            partPointer = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBigGuardLight)];
+            *(Block8 *)((char *)partPointer + 4) = *(Block8 *)((char *)task + 4);
+            partPointer->stepX = 0;
+            partPointer->stepY = rand() % 48 + 100;
+            partPointer->stepZ = partPointer->stepY * task->frame;
+            partPointer->valueB = rand() % 48 + 20;
+            partPointer->valueC = 0;
+            partPointer->stepC = -(rand() % 32 + 70);
+            partPointer->valueD = 0;
+            partPointer->stepD = (task->valueD << 12) / 750 / 3;
         }
-        if (local_1Ck->f02 == 26) {
-            local_18f = (S_00568E3D_m18 *)(func_005BEBC0((int)func_0056916E) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 4) = *(Block8 *)((char *)local_1Ck + 4);
-            local_18f->f0C = local_1Ck->f1A;
-            local_18f->f10 = local_1Ck->f18;
-            local_18f->f18 = 0;
-            local_18f->f1A = (local_1Ck->f18 << 12) / 700 / 10;
+        if (task->frame == 26) {
+            partPointer = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBigGuardShield)];
+            *(Block8 *)((char *)partPointer + 4) = *(Block8 *)((char *)task + 4);
+            partPointer->stepX = task->stepD;
+            partPointer->stepZ = task->valueD;
+            partPointer->valueD = 0;
+            partPointer->stepD = (task->valueD << 12) / 700 / 10;
         }
-        if (local_1Ck->f02 == 48) {
-            func_005C00C8(local_1Ck->f1C);
+        if (task->frame == 48) {
+            ShowTargetHit(task->valueE);
         }
-        if (local_1Ck->f02 >= 55) {
-            local_1Ck->f00 = 0xffff;
+        if (task->frame >= 55) {
+            task->state = 0xffff;
         }
-        local_1Ck->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0056916E ff7 func_0056916E */
-void func_0056916E(void)
+/* WHAT IT DOES: Draws the shield of Big Guard in front of the target.
+ * HOW: The model stands one radius away from the target, the way the target looks, and grows by
+ *      the same step each frame. It fades from frame 8 and ends at 16.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x0056916E ff7 DrawBigGuardShield */
+void DrawBigGuardShield(void)
 {
-    s16 local_48j[2];
-    s16 local_44g;
-    S_0056916E_m40 *local_40i;
-    s16 local_3Ci[2];
-    s16 local_38f;
-    int local_34[4];
-    int local_24e[1];
-    int local_20c[2];
-    int unused_18l;
-    S_005D1B14_8 *local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    s16 offset[2];
+    s16 oneOffsetZ;
+    int modelMatrix[4];
+    int theShiftX[1];
+    int theShiftYZ[2];
+    int unused;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_40i = (S_0056916E_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_48j[0] = 0;
-    local_48j[1] = local_40i->f0C;
-    local_44g = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_48j, (S_00663133_8 *)(int)local_34);
-    local_3Ci[0] = 0;
-    local_3Ci[1] = 0;
-    local_38f = -local_40i->f10;
-    func_006616C7((S_005D2B8F_C *)(int)local_34, (P_009E5084 *)(int)local_3Ci, (S_006616C7_10 *)(int)(char *)((char *)local_24e + 2));
-    *(int *)((char *)local_24e + 2) += local_40i->f04;
-    *(int *)((char *)local_20c + 2) += local_40i->f06;
-    *(int *)((char *)local_20c + 6) += local_40i->f08;
-    local_8h = local_40i->f18;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34, (P_00A97BB4 *)(int)&local_10n);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34, (S_00660E0B_8 *)(int)local_34);
-    func_00663133((S_00663133_8 *)(int)local_34);
-    func_006631C7((S_00660E0B_8 *)(int)local_34);
-    local_14a = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14a->f00 = func_00688905(0, D_00B6D5A0);
-    local_14a->f04 = 8;
-    local_14a->f08 = 0;
-    local_14a->f0A = 128;
-    local_14a->f0C = 32;
-    local_14a->f0E = 0;
-    if (local_40i->f02 >= 8) {
-        local_14a->f0A -= (local_40i->f02 - 8) * 16;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = 0;
+    turns[1] = task->stepX;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)modelMatrix);
+    offset[0] = 0;
+    offset[1] = 0;
+    oneOffsetZ = -task->stepZ;
+    PsxApplyMatrix((PsxMatrix *)modelMatrix, (EffectScratchVector *)offset, (PsxVectorResult *)((char *)theShiftX + 2));
+    *(int *)((char *)theShiftX + 2) += task->x;
+    *(int *)((char *)theShiftYZ + 2) += task->y;
+    *(int *)((char *)theShiftYZ + 6) += task->z;
+    scaleZ = task->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)modelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, bigGuardDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 32;
+    request->palette = 0;
+    if (task->frame >= 8) {
+        request->fade -= (task->frame - 8) * 16;
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14a, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_40i->f02 >= 16) {
-        local_40i->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 16) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_40i->f18 += local_40i->f1A;
-        local_40i->f02++;
+        task->valueD += task->stepD;
+        task->frame++;
     }
 }
 
-/* @draft 0x00569353 ff7 func_00569353 */
-void func_00569353(void)
+/* WHAT IT DOES: Draws one tumbling light of Big Guard.
+ * HOW: The model turns about all three axes and grows by the same step each frame. It fades
+ *      from frame 2 and ends at 10.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x00569353 ff7 DrawBigGuardLight */
+void DrawBigGuardLight(void)
 {
-    s16 local_40k[2];
-    s16 local_3Ck;
-    S_00569353_m38 *local_38e;
-    int local_34g[4];
-    int local_24e[2];
-    int local_1Ce[2];
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    int curMatrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_38e = (S_00569353_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40k[0] = local_38e->f0C;
-    local_40k[1] = local_38e->f10;
-    local_3Ck = local_38e->f14;
-    func_0066239E((P_00B3F1F0 *)(int)local_40k, (S_00663133_8 *)(int)local_34g);
-    *(int *)((char *)local_24e + 2) = local_38e->f04;
-    *(int *)((char *)local_24e + 6) = local_38e->f06;
-    *(int *)((char *)local_1Ce + 2) = local_38e->f08;
-    local_8h = local_38e->f18;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34g, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34g, (S_00660E0B_8 *)(int)local_34g);
-    func_00663133((S_00663133_8 *)(int)local_34g);
-    func_006631C7((S_00660E0B_8 *)(int)local_34g);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(1, D_00B6D5A0);
-    local_14p->f04 = 136;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    if (local_38e->f02 >= 2) {
-        local_14p->f0A = (local_38e->f02 - 2) * 512;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = task->stepX;
+    turns[1] = task->stepZ;
+    angleZ = task->valueC;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)curMatrix);
+    *(int *)((char *)placeXY + 2) = task->x;
+    *(int *)((char *)placeXY + 6) = task->y;
+    *(int *)((char *)placeZ + 2) = task->z;
+    scaleZ = task->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)curMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)curMatrix, (PsxMatrixNode *)curMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)curMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(1, bigGuardDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (task->frame >= 2) {
+        request->fade = (task->frame - 2) * 512;
     }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38e->f02 >= 10) {
-        local_38e->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 10) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_38e->f0C += local_38e->f0E;
-        local_38e->f10 += local_38e->f12;
-        local_38e->f14 += local_38e->f16;
-        local_38e->f18 += local_38e->f1A;
-        local_38e->f02++;
+        task->stepX += task->stepY;
+        task->stepZ += task->valueB;
+        task->valueC += task->stepC;
+        task->valueD += task->stepD;
+        task->frame++;
     }
 }
 
-/* @draft 0x0056953C ff7 func_0056953C */
-void func_0056953C(void)
+/* WHAT IT DOES: Draws one rising spark of Big Guard.
+ * HOW: Moves through the eight pictures of the spark that stand side by side in the shared
+ *      effect texture, one a frame.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x0056953C ff7 DrawBigGuardSpark */
+void DrawBigGuardSpark(void)
 {
-    S_0056953C_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_0056953C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089EEB4 = local_4i->f02 * 32;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f18, -(local_4i->f18 >> 4));
-    D_0089EEC0 = func_00428470(1, D_0099F688);
-    D_00C10118 = func_005D2532((S_005D2532_8 *)D_0089EEB0, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 7) {
-        local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    bigGuardSparkColumn = task->frame * 32;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueD, -(task->valueD >> 4));
+    bigGuardSparkTexture = GetBattleTexture(1, battleResources);
+    effectPacketPointer = DrawEffectSprite((SpriteRectRequest *)bigGuardSparkPicture, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 7) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f06 -= local_4i->f0E;
-        local_4i->f02++;
+        task->y -= task->stepY;
+        task->frame++;
     }
 }

@@ -1,391 +1,468 @@
 #include "game.h"
 
-/* @draft 0x0063AA10 ff7 func_0063AA10 */
-void func_0063AA10(int arg0)
+/* WHAT IT DOES: Chooses how the rectangle of the field's fade is mixed with the picture.
+ * HOW: 1 adds the colour to the picture; every other value, 2 included, becomes 0, which covers
+ *      the picture by its opacity.
+ * Entry: the wanted way.
+ * Exit: nothing; fadeBlendMode is set. */
+/* @implements 0x0063AA10 ff7 SetFadeBlendMode */
+void SetFadeBlendMode(int wantedMode)
 {
-    if (arg0 == 1) {
-        D_00CF1188 = arg0;
+    if (wantedMode == 1) {
+        fadeBlendMode = wantedMode;
     } else {
-        D_00CF1188 = 0;
+        fadeBlendMode = 0;
     }
 }
 
-/* @draft 0x0063AA2F ff7 func_0063AA2F */
-void func_0063AA2F(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Sets the part of the screen that the field's fade covers.
+ * HOW: Stores the four numbers as they are.
+ * Entry: left edge, upper edge, width, height.
+ * Exit: nothing. */
+/* @implements 0x0063AA2F ff7 SetFadeRectangle */
+void SetFadeRectangle(int left, int top, int width, int height)
 {
-    D_00CF118C = arg0;
-    D_00CF1190 = arg1;
-    D_00CF1194 = arg2;
-    D_00CF1198 = arg3;
+    fadeRectLeft = left;
+    fadeRectTop = top;
+    fadeRectWidth = width;
+    fadeRectHeight = height;
 }
 
-/* @draft 0x0063AA56 ff7 func_0063AA56 */
-void func_0063AA56(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes the sprites that draw the fade of the field, one for each of three blend
+ *      modes.
+ * HOW: Each sprite takes one rectangle and is made with blend mode 0, 1 or 2; mode 0 gets one
+ *      more flag in its options. The rectangle is set to the picture of the field.
+ * Entry: the graphics record.
+ * Exit: nothing; the three sprites are made and marked as empty. */
+/* @implements 0x0063AA56 ff7 CreateFieldFadeQuads */
+void CreateFieldFadeQuads(GraphicsState *graphics)
 {
-    int local_74d[28];
-    int local_4i;
+    int loadOptions[28];
+    int loadFlags;
 
-    func_00673D06(0, (S_00673C7E_8 *)(int)local_74d);
-    local_4i |= 0x4000;
-    D_00CF1170[0] = (int)func_00670A6F(1, 8, (S_00673C7E_8 *)(int)local_74d, 0, arg0->f910);
-    D_00CF117C[0] = 0;
-    func_00673D06(1, (S_00673C7E_8 *)(int)local_74d);
-    D_00CF1174 = func_00670A6F(1, 8, (S_00673C7E_8 *)(int)local_74d, 0, arg0->f910);
-    D_00CF1180 = 0;
-    func_00673D06(2, (S_00673C7E_8 *)(int)local_74d);
-    D_00CF1178 = func_00670A6F(1, 8, (S_00673C7E_8 *)(int)local_74d, 0, arg0->f910);
-    D_00CF1184 = 0;
-    func_0063AA2F(D_00CF0890, D_00CF0894, D_00CF0898, D_00CF089C);
+    InitBlendLoadOptions(0, (GraphicsLoadOptions *)loadOptions);
+    loadFlags |= 0x4000;
+    fadeSprites[0] = (int)CreateSprite(1, 8, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    fadeSpritesUsed[0] = 0;
+    InitBlendLoadOptions(1, (GraphicsLoadOptions *)loadOptions);
+    fadeSpriteAdding = (int)CreateSprite(1, 8, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    fadeSpriteAddingUsed = 0;
+    InitBlendLoadOptions(2, (GraphicsLoadOptions *)loadOptions);
+    fadeSpriteThird = (int)CreateSprite(1, 8, (GraphicsLoadOptions *)loadOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    fadeSpriteThirdUsed = 0;
+    SetFadeRectangle(fieldViewX, fieldViewY, fieldViewWidth, fieldViewHeight);
 }
 
-/* @draft 0x0063AB37 ff7 func_0063AB37 */
-void func_0063AB37(void)
+/* WHAT IT DOES: Gives back the sprites of the field's fade.
+ * HOW: Frees each of the three that was made and forgets it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0063AB37 ff7 FreeFieldFadeQuads */
+void FreeFieldFadeQuads(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (D_00CF1170[local_4i]) {
-            func_00670996((S_00428FFC_mC *)D_00CF1170[local_4i]);
-            D_00CF1170[local_4i] = 0;
+    for (i = 0; i < 3; i++) {
+        if (fadeSprites[i]) {
+            FreeSprite((DrawingList *)fadeSprites[i]);
+            fadeSprites[i] = 0;
         }
     }
 }
 
-/* @draft 0x0063AB87 ff7 func_0063AB87 */
-void func_0063AB87(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws the fade over the field when there is one in this frame.
+ * HOW: Only the sprite of the present blend mode is looked at. Its mark is taken away before it
+ *      is drawn.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0063AB87 ff7 DrawFieldFade */
+void DrawFieldFade(GraphicsState *graphics)
 {
-    if (D_00CF117C[D_00CF1188]) {
-        D_00CF117C[D_00CF1188] = 0;
-        func_0066093A(D_00CF1170[D_00CF1188], arg0);
+    if (fadeSpritesUsed[fadeBlendMode]) {
+        fadeSpritesUsed[fadeBlendMode] = 0;
+        DrawSprite(fadeSprites[fadeBlendMode], graphics);
     }
 }
 
-/* @draft 0x0063ABC5 ff7 func_0063ABC5 */
-void func_0063ABC5(u8 arg0)
+/* WHAT IT DOES: Lays black of a given strength over the field and darkens the message windows
+ *      as much.
+ * HOW: The rectangle gets the opacity it is told; the colour of the fade is set to black.
+ * Entry: opacity, 0 to 255.
+ * Exit: nothing; the rectangle waits to be drawn. */
+/* @implements 0x0063ABC5 ff7 CoverFieldWithBlack */
+void CoverFieldWithBlack(u8 opacity)
 {
-    int local_4i[1];
+    int colour[1];
 
-    D_00CF1164 = 0;
-    D_00CF116C = 0;
-    D_00CF1168 = 0;
-    *(u8 *)local_4i = 0;
-    *(u8 *)((char *)local_4i + 1) = 0;
-    *(u8 *)((char *)local_4i + 2) = 0;
-    *(u8 *)((char *)local_4i + 3) = arg0;
-    D_00CF1160 = local_4i[0];
-    func_006EAEBF(1, arg0);
-    func_006716A4(D_00CF118C, D_00CF1190, D_00CF1194, D_00CF1198, local_4i[0], 0, 0x358637bd, (S_00428FFC_mC *)D_00CF1170[D_00CF1188]);
-    D_00CF117C[D_00CF1188] = 1;
+    fadeColourRed = 0;
+    fadeColourGreen = 0;
+    fadeColourBlue = 0;
+    *(u8 *)colour = 0;
+    *(u8 *)((char *)colour + 1) = 0;
+    *(u8 *)((char *)colour + 2) = 0;
+    *(u8 *)((char *)colour + 3) = opacity;
+    lastFadeColour = colour[0];
+    SetFieldWindowFade(1, opacity);
+    AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, colour[0], 0, 0x358637bd, (DrawingList *)fadeSprites[fadeBlendMode]);
+    fadeSpritesUsed[fadeBlendMode] = 1;
 }
 
-/* @draft 0x0063AC56 ff7 func_0063AC56 */
-void func_0063AC56(s16 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Makes this frame's fade out of a colour and the strength the fade has reached.
+ * HOW: A colour of 256 in all three parts covers the field and does not tint it. When the field
+ *      was just entered black is laid over it with an opacity from a table. Without a tint the
+ *      rectangle gets the colour, either with the strength as its opacity or, when colours are
+ *      added, with each part multiplied by the strength. With a tint fieldTintColour gets the
+ *      colour the other way round, where red is counted with half the strength and the other
+ *      two with 16 more; the one driver that knows no tint gets nothing.
+ * Entry: red, green and blue, 0 to 256.
+ * Exit: nothing; a rectangle waits to be drawn or the tint of the field is set. */
+/* @implements 0x0063AC56 ff7 AddScaledFieldFade */
+void AddScaledFieldFade(s16 red, s16 green, s16 blue)
 {
-    u8 local_8i[8];
+    u8 colour[8];
 
-    if (arg0 == 256 && (arg1 == 256 && arg2 == 256)) {
-        D_00CF11A0 = 0;
+    if (red == 256 && (green == 256 && blue == 256)) {
+        fadeTintsField = 0;
     }
-    if (D_00CF1230) {
-        local_8i[0] = 0;
-        local_8i[1] = 0;
-        local_8i[2] = 0;
-        local_8i[3] = D_008FCA68[D_00CB2486];
-        D_00CF1160 = *(int *)local_8i;
-        func_006716A4(D_00CF118C, D_00CF1190, D_00CF1194, D_00CF1198, *(int *)local_8i, 0, 0x358637bd, (S_00428FFC_mC *)D_00CF1170[D_00CF1188]);
-        D_00CF117C[0] = 1;
-    } else if (!D_00CF11A0) {
-        D_00CF1164 = arg0;
-        D_00CF116C = arg1;
-        D_00CF1168 = arg2;
-        if (!D_00CF1188) {
-            local_8i[0] = arg2;
-            local_8i[1] = arg1;
-            local_8i[2] = arg0;
-            local_8i[3] = D_00CB2486 > 255 ? 255 : D_00CB2486;
-            func_006EAEBF(1, D_00CB2486);
-            D_00CF1160 = *(int *)local_8i;
-            func_006716A4(D_00CF118C, D_00CF1190, D_00CF1194, D_00CF1198, *(int *)local_8i, 0, 0x358637bd, (S_00428FFC_mC *)D_00CF1170[D_00CF1188]);
-            D_00CF117C[D_00CF1188] = 1;
+    if (fadeFromBlackOnEntry) {
+        colour[0] = 0;
+        colour[1] = 0;
+        colour[2] = 0;
+        colour[3] = fadeOpacityTable[fadeAmount];
+        lastFadeColour = *(int *)colour;
+        AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)colour, 0, 0x358637bd, (DrawingList *)fadeSprites[fadeBlendMode]);
+        fadeSpritesUsed[0] = 1;
+    } else if (!fadeTintsField) {
+        fadeColourRed = red;
+        fadeColourGreen = green;
+        fadeColourBlue = blue;
+        if (!fadeBlendMode) {
+            colour[0] = blue;
+            colour[1] = green;
+            colour[2] = red;
+            colour[3] = fadeAmount > 255 ? 255 : fadeAmount;
+            SetFieldWindowFade(1, fadeAmount);
+            lastFadeColour = *(int *)colour;
+            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)colour, 0, 0x358637bd, (DrawingList *)fadeSprites[fadeBlendMode]);
+            fadeSpritesUsed[fadeBlendMode] = 1;
         } else {
-            local_8i[0] = D_00CB2486 * arg2 / 256;
-            local_8i[1] = D_00CB2486 * arg1 / 256;
-            local_8i[2] = D_00CB2486 * arg0 / 256;
-            local_8i[3] = 128;
-            D_00CF1160 = *(int *)local_8i;
-            func_006716A4(D_00CF118C, D_00CF1190, D_00CF1194, D_00CF1198, *(int *)local_8i, 0, 0x358637bd, (S_00428FFC_mC *)D_00CF1170[D_00CF1188]);
-            D_00CF117C[D_00CF1188] = 1;
+            colour[0] = fadeAmount * blue / 256;
+            colour[1] = fadeAmount * green / 256;
+            colour[2] = fadeAmount * red / 256;
+            colour[3] = 128;
+            lastFadeColour = *(int *)colour;
+            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)colour, 0, 0x358637bd, (DrawingList *)fadeSprites[fadeBlendMode]);
+            fadeSpritesUsed[fadeBlendMode] = 1;
         }
     } else {
-        if (D_00CF1188 != 1) {
-            arg2 = 256 - arg2;
-            arg1 = 256 - arg1;
-            arg0 = 256 - arg0;
-            local_8i[0] = (256 - D_00CB2486 + 16) * arg2 / 256;
-            local_8i[1] = (256 - D_00CB2486 + 16) * arg1 / 256;
-            local_8i[2] = (256 - D_00CB2486 / 2) * arg0 / 256;
-            if (D_00CF0888) {
+        if (fadeBlendMode != 1) {
+            blue = 256 - blue;
+            green = 256 - green;
+            red = 256 - red;
+            colour[0] = (256 - fadeAmount + 16) * blue / 256;
+            colour[1] = (256 - fadeAmount + 16) * green / 256;
+            colour[2] = (256 - fadeAmount / 2) * red / 256;
+            if (fieldDriverKind) {
                 return;
             }
-            D_008FCA60 = local_8i[2] << 16 | ~0x7fffffff | local_8i[1] * 256 | local_8i[0];
+            fieldTintColour = colour[2] << 16 | ~0x7fffffff | colour[1] * 256 | colour[0];
         } else {
-            D_00CF1164 = arg0;
-            D_00CF116C = arg1;
-            D_00CF1168 = arg2;
-            local_8i[0] = D_00CB2486 * arg2 / 256;
-            local_8i[1] = D_00CB2486 * arg1 / 256;
-            local_8i[2] = D_00CB2486 * arg0 / 256;
-            func_006716A4(D_00CF118C, D_00CF1190, D_00CF1194, D_00CF1198, *(int *)local_8i, 0, 0x358637bd, (S_00428FFC_mC *)D_00CF1170[D_00CF1188]);
-            D_00CF117C[D_00CF1188] = 1;
+            fadeColourRed = red;
+            fadeColourGreen = green;
+            fadeColourBlue = blue;
+            colour[0] = fadeAmount * blue / 256;
+            colour[1] = fadeAmount * green / 256;
+            colour[2] = fadeAmount * red / 256;
+            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)colour, 0, 0x358637bd, (DrawingList *)fadeSprites[fadeBlendMode]);
+            fadeSpritesUsed[fadeBlendMode] = 1;
         }
-        D_00CF1160 = *(int *)local_8i;
+        lastFadeColour = *(int *)colour;
     }
 }
 
-/* @draft 0x0063B04F ff7 func_0063B04F */
-void func_0063B04F(u8 arg0, u8 arg1, u8 arg2)
+/* WHAT IT DOES: Makes this frame's fade out of a colour that is used at its full strength.
+ * HOW: Works like AddScaledFieldFade but does not multiply the colour by the strength; the
+ *      strength is only the opacity of the covering rectangle. When the tint is to stay,
+ *      fieldTintColour gets the colour the other way round, or the colour is added to the
+ *      picture.
+ * Entry: red, green and blue as bytes.
+ * Exit: nothing; a rectangle waits to be drawn or the tint of the field is set. */
+/* @implements 0x0063B04F ff7 AddPlainFieldFade */
+void AddPlainFieldFade(u8 red, u8 green, u8 blue)
 {
-    u8 local_8i[8];
+    u8 colour[8];
 
-    if (!D_00CF11A4) {
-        D_00CF1164 = arg0;
-        D_00CF116C = arg1;
-        D_00CF1168 = arg2;
-        if (!D_00CF1188) {
-            func_006EAEBF(1, D_00CB2486);
-            local_8i[0] = arg2;
-            local_8i[1] = arg1;
-            local_8i[2] = arg0;
-            local_8i[3] = D_00CB2486;
-            func_006716A4(D_00CF118C, D_00CF1190, D_00CF1194, D_00CF1198, *(int *)local_8i, 0, 0x358637bd, (S_00428FFC_mC *)D_00CF1170[D_00CF1188]);
-            D_00CF117C[D_00CF1188] = 1;
+    if (!fadeTintsFieldKeep) {
+        fadeColourRed = red;
+        fadeColourGreen = green;
+        fadeColourBlue = blue;
+        if (!fadeBlendMode) {
+            SetFieldWindowFade(1, fadeAmount);
+            colour[0] = blue;
+            colour[1] = green;
+            colour[2] = red;
+            colour[3] = fadeAmount;
+            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)colour, 0, 0x358637bd, (DrawingList *)fadeSprites[fadeBlendMode]);
+            fadeSpritesUsed[fadeBlendMode] = 1;
         } else {
-            local_8i[0] = arg2;
-            local_8i[1] = arg1;
-            local_8i[2] = arg0;
-            local_8i[3] = 128;
-            func_006716A4(D_00CF118C, D_00CF1190, D_00CF1194, D_00CF1198, *(int *)local_8i, 0, 0x358637bd, (S_00428FFC_mC *)D_00CF1170[D_00CF1188]);
-            D_00CF117C[D_00CF1188] = 1;
+            colour[0] = blue;
+            colour[1] = green;
+            colour[2] = red;
+            colour[3] = 128;
+            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)colour, 0, 0x358637bd, (DrawingList *)fadeSprites[fadeBlendMode]);
+            fadeSpritesUsed[fadeBlendMode] = 1;
         }
-        D_00CF1160 = *(int *)local_8i;
+        lastFadeColour = *(int *)colour;
     } else {
-        local_8i[0] = arg2;
-        local_8i[1] = arg1;
-        local_8i[2] = arg0;
-        local_8i[3] = 128;
-        if (D_00CF1188 != 1) {
-            if (D_00CF0888) {
+        colour[0] = blue;
+        colour[1] = green;
+        colour[2] = red;
+        colour[3] = 128;
+        if (fadeBlendMode != 1) {
+            if (fieldDriverKind) {
                 return;
             }
-            D_008FCA60 = 256 - local_8i[2] << 16 | ~0x7fffffff | (256 - local_8i[1]) * 256 | 256 - local_8i[0];
+            fieldTintColour = 256 - colour[2] << 16 | ~0x7fffffff | (256 - colour[1]) * 256 | 256 - colour[0];
         } else {
-            D_00CF1164 = arg0;
-            D_00CF116C = arg1;
-            D_00CF1168 = arg2;
-            func_006716A4(D_00CF118C, D_00CF1190, D_00CF1194, D_00CF1198, *(int *)local_8i, 0, 0x358637bd, (S_00428FFC_mC *)D_00CF1170[D_00CF1188]);
-            D_00CF117C[D_00CF1188] = 1;
+            fadeColourRed = red;
+            fadeColourGreen = green;
+            fadeColourBlue = blue;
+            AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)colour, 0, 0x358637bd, (DrawingList *)fadeSprites[fadeBlendMode]);
+            fadeSpritesUsed[fadeBlendMode] = 1;
         }
-        D_00CF1160 = *(int *)local_8i;
+        lastFadeColour = *(int *)colour;
     }
 }
 
-/* @draft 0x0063B254 ff7 func_0063B254 */
-void func_0063B254(void)
+/* WHAT IT DOES: Moves a fade that clears the picture on by one frame.
+ * HOW: Takes the speed off the strength. At 0, or as soon as a movie plays, the fade is over.
+ *      The field is shown again.
+ * Entry: nothing.
+ * Exit: nothing; fadeAmount and fadeMode are changed. */
+/* @implements 0x0063B254 ff7 LowerFadeAmount */
+void LowerFadeAmount(void)
 {
-    D_00CB2470 = 0;
-    D_00CB2486 -= D_00CB2488;
-    if (D_00CB2486 <= 0 || D_00CB2CE8 == 1) {
-        D_00CB2484 = 0;
-        D_00CB2486 = 0;
+    fieldPictureHidden = 0;
+    fadeAmount -= fadeSpeed;
+    if (fadeAmount <= 0 || moviePlaying == 1) {
+        fadeMode = 0;
+        fadeAmount = 0;
     }
 }
 
-/* @draft 0x0063B29C ff7 func_0063B29C */
-void func_0063B29C(void)
+/* WHAT IT DOES: Moves a fade that covers the picture on by one frame.
+ * HOW: Adds the speed to the strength and holds it at 255. The fade does not end by itself. The
+ *      field is shown again.
+ * Entry: nothing.
+ * Exit: nothing; fadeAmount is changed. */
+/* @implements 0x0063B29C ff7 RaiseFadeAmount */
+void RaiseFadeAmount(void)
 {
-    D_00CB2470 = 0;
-    D_00CB2486 += D_00CB2488;
-    if (D_00CB2486 >= 256) {
-        D_00CB2486 = 255;
+    fieldPictureHidden = 0;
+    fadeAmount += fadeSpeed;
+    if (fadeAmount >= 256) {
+        fadeAmount = 255;
     }
 }
 
-/* @draft 0x0063B2D3 ff7 func_0063B2D3 */
-s16 func_0063B2D3(s16 arg0, s16 arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Gives one part of a colour on its way from a start to a goal.
+ * HOW: Start plus the difference times the step, divided by the number of steps.
+ * Entry: start, goal, step, number of steps.
+ * Exit: the value at that step. */
+/* @implements 0x0063B2D3 ff7 GetFadeStepValue */
+s16 GetFadeStepValue(s16 start, s16 goal, s16 step, s16 steps)
 {
-    s16 local_4i;
+    s16 difference;
 
-    local_4i = arg1 - arg0;
-    arg0 += local_4i * arg2 / arg3;
-    return arg0;
+    difference = goal - start;
+    start += difference * step / steps;
+    return start;
 }
 
-/* @draft 0x0063B30A ff7 func_0063B30A */
-void func_0063B30A(void)
+/* WHAT IT DOES: Moves the light that is laid over the field from one colour to another by one
+ *      frame.
+ * HOW: fadeAmount counts frames here and fadeSpeed is the number of them. At the last frame the
+ *      goal becomes the new start and the count stays. The colour goes to the rectangle with
+ *      full opacity.
+ * Entry: nothing.
+ * Exit: nothing; the rectangle waits to be drawn. */
+/* @implements 0x0063B30A ff7 RunFadeBetweenColours */
+void RunFadeBetweenColours(void)
 {
-    u8 local_4i[4];
+    u8 colour[4];
 
-    D_00CB2470 = 0;
-    D_00CB2486++;
-    if (D_00CB2486 >= D_00CB2488) {
-        D_00CB2490 = D_00CB2496;
-        D_00CB2492 = D_00CB2498;
-        D_00CB2494 = D_00CB249A;
-        D_00CB2486 = D_00CB2488;
+    fieldPictureHidden = 0;
+    fadeAmount++;
+    if (fadeAmount >= fadeSpeed) {
+        fadeStartRed = fadeGoalRed;
+        fadeStartGreen = fadeGoalGreen;
+        fadeStartBlue = fadeGoalBlue;
+        fadeAmount = fadeSpeed;
     }
-    D_00CB248A = func_0063B2D3(D_00CB2490, D_00CB2496, D_00CB2486, D_00CB2488);
-    D_00CB248C = func_0063B2D3(D_00CB2492, D_00CB2498, D_00CB2486, D_00CB2488);
-    D_00CB248E = func_0063B2D3(D_00CB2494, D_00CB249A, D_00CB2486, D_00CB2488);
-    local_4i[0] = D_00CB248E;
-    local_4i[1] = D_00CB248C;
-    local_4i[2] = D_00CB248A;
-    local_4i[3] = 255;
-    D_00CF1164 = D_00CB248A;
-    D_00CF116C = D_00CB248C;
-    D_00CF1168 = D_00CB248E;
-    func_006716A4(D_00CF118C, D_00CF1190, D_00CF1194, D_00CF1198, *(int *)local_4i, 0, 0x358637bd, (S_00428FFC_mC *)D_00CF1170[D_00CF1188]);
-    D_00CF117C[D_00CF1188] = 1;
+    fadeRed = GetFadeStepValue(fadeStartRed, fadeGoalRed, fadeAmount, fadeSpeed);
+    fadeGreen = GetFadeStepValue(fadeStartGreen, fadeGoalGreen, fadeAmount, fadeSpeed);
+    fadeBlue = GetFadeStepValue(fadeStartBlue, fadeGoalBlue, fadeAmount, fadeSpeed);
+    colour[0] = fadeBlue;
+    colour[1] = fadeGreen;
+    colour[2] = fadeRed;
+    colour[3] = 255;
+    fadeColourRed = fadeRed;
+    fadeColourGreen = fadeGreen;
+    fadeColourBlue = fadeBlue;
+    AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)colour, 0, 0x358637bd, (DrawingList *)fadeSprites[fadeBlendMode]);
+    fadeSpritesUsed[fadeBlendMode] = 1;
 }
 
-/* WHAT IT DOES: Moves the field's colour fade on by one step.
- * HOW: Each of the three colours goes from its start to its goal by the step count. In one mode a rectangle over the
- *      screen gets the first colour as its transparency, in the other D_008FCA60 gets the inverse colour.
- * Entry: nothing. Exit: nothing; D_00CB2486 to D_00CB2494 hold the state of the fade. */
-/* @implements 0x0063B482 ff7 func_0063B482 */
-void func_0063B482(void)
+/* WHAT IT DOES: Moves the tint of the field from one colour to another by one frame.
+ * HOW: Each of the three colours goes from its start to its goal by the step count. For the one
+ *      driver that knows no tint a black rectangle over the screen gets red as its opacity; for
+ *      the others fieldTintColour gets the inverse colour.
+ * Entry: nothing.
+ * Exit: nothing; fadeAmount, the three colours and their starts hold the state of the fade. */
+/* @implements 0x0063B482 ff7 RunTintBetweenColours */
+void RunTintBetweenColours(void)
 {
-    u8 local_4i[4];
+    u8 colour[4];
 
-    D_00CB2470 = 0;
-    D_00CB2486++;
-    if (D_00CB2486 >= D_00CB2488) {
-        D_00CB2490 = D_00CB2496;
-        D_00CB2492 = D_00CB2498;
-        D_00CB2494 = D_00CB249A;
-        D_00CB2486 = D_00CB2488;
+    fieldPictureHidden = 0;
+    fadeAmount++;
+    if (fadeAmount >= fadeSpeed) {
+        fadeStartRed = fadeGoalRed;
+        fadeStartGreen = fadeGoalGreen;
+        fadeStartBlue = fadeGoalBlue;
+        fadeAmount = fadeSpeed;
     }
-    D_00CB248A = func_0063B2D3(D_00CB2490, D_00CB2496, D_00CB2486, D_00CB2488);
-    D_00CB248C = func_0063B2D3(D_00CB2492, D_00CB2498, D_00CB2486, D_00CB2488);
-    D_00CB248E = func_0063B2D3(D_00CB2494, D_00CB249A, D_00CB2486, D_00CB2488);
-    local_4i[0] = D_00CB248E;
-    local_4i[1] = D_00CB248C;
-    local_4i[2] = D_00CB248A;
-    local_4i[3] = 255;
-    if (D_00CF0888) {
-        local_4i[0] = 0;
-        local_4i[1] = 0;
-        local_4i[2] = 0;
-        local_4i[3] = D_00CB248A;
-        func_006716A4(D_00CF118C, D_00CF1190, D_00CF1194, D_00CF1198, *(int *)local_4i, 0, 0x358637bd, (S_00428FFC_mC *)D_00CF1170[D_00CF1188]);
-        D_00CF117C[D_00CF1188] = 1;
+    fadeRed = GetFadeStepValue(fadeStartRed, fadeGoalRed, fadeAmount, fadeSpeed);
+    fadeGreen = GetFadeStepValue(fadeStartGreen, fadeGoalGreen, fadeAmount, fadeSpeed);
+    fadeBlue = GetFadeStepValue(fadeStartBlue, fadeGoalBlue, fadeAmount, fadeSpeed);
+    colour[0] = fadeBlue;
+    colour[1] = fadeGreen;
+    colour[2] = fadeRed;
+    colour[3] = 255;
+    if (fieldDriverKind) {
+        colour[0] = 0;
+        colour[1] = 0;
+        colour[2] = 0;
+        colour[3] = fadeRed;
+        AddPlainRect(fadeRectLeft, fadeRectTop, fadeRectWidth, fadeRectHeight, *(int *)colour, 0, 0x358637bd, (DrawingList *)fadeSprites[fadeBlendMode]);
+        fadeSpritesUsed[fadeBlendMode] = 1;
     } else {
-        D_008FCA60 = 255 - local_4i[2] << 16 | ~0xffffff | (255 - local_4i[1]) * 256 | 255 - local_4i[0];
+        fieldTintColour = 255 - colour[2] << 16 | ~0xffffff | (255 - colour[1]) * 256 | 255 - colour[0];
     }
 }
 
-/* @draft 0x0063B63B ff7 func_0063B63B */
-void func_0063B63B(void)
+/* WHAT IT DOES: Runs the fade of the field for one frame, whatever kind of fade it is.
+ * HOW: Kind 0 is no fade: the tint is taken away, unless the field is being left and already
+ *      black, which only tells that it is dark. 1 and 5 clear the picture, 2 and 6 cover it, 7
+ *      to 10 do the same with a colour that is not scaled. 1, 2, 7, 8 and 12 take the colour
+ *      the other way round, as they darken; 5, 6, 9, 10 and 11 add light. 3 goes to black in 34
+ *      frames and 13 in 18, both before a change of screen. 4 does not draw the field at all.
+ *      11 and 12 go from one colour to another.
+ * Entry: nothing.
+ * Exit: nothing; the state of the fade is changed. */
+/* @implements 0x0063B63B ff7 UpdateFieldFade */
+void UpdateFieldFade(void)
 {
-    switch (D_00CB2484) {
+    switch (fadeMode) {
     case 0:
-        D_00CF1230 = 0;
-        if (D_00CB2439 == 1 && D_008FCA60 == -0x1000000) {
-            D_00CF122C = 3;
+        fadeFromBlackOnEntry = 0;
+        if (fieldRequest == 1 && fieldTintColour == -0x1000000) {
+            fieldLeaveState = 3;
             break;
         }
-        D_00CF11A0 = 0;
-        D_00CF11A4 = 0;
-        D_008FCA60 = -0x7f000001;
-        D_00CF1162 = 255;
-        D_00CB2470 = 0;
-        D_00CB2490 = 0;
-        D_00CB2492 = 0;
-        D_00CB2494 = 0;
-        func_006EAEBF(0, 0);
+        fadeTintsField = 0;
+        fadeTintsFieldKeep = 0;
+        fieldTintColour = -0x7f000001;
+        lastFadeRed = 255;
+        fieldPictureHidden = 0;
+        fadeStartRed = 0;
+        fadeStartGreen = 0;
+        fadeStartBlue = 0;
+        SetFieldWindowFade(0, 0);
         break;
     case 1:
-        func_0063AA10(2);
-        func_0063B254();
-        func_0063AC56(256 - D_00CB248A, 256 - D_00CB248C, 256 - D_00CB248E);
+        SetFadeBlendMode(2);
+        LowerFadeAmount();
+        AddScaledFieldFade(256 - fadeRed, 256 - fadeGreen, 256 - fadeBlue);
         break;
     case 2:
-        D_00CF1230 = 0;
-        func_0063AA10(2);
-        func_0063B29C();
-        func_0063AC56(256 - D_00CB248A, 256 - D_00CB248C, 256 - D_00CB248E);
+        fadeFromBlackOnEntry = 0;
+        SetFadeBlendMode(2);
+        RaiseFadeAmount();
+        AddScaledFieldFade(256 - fadeRed, 256 - fadeGreen, 256 - fadeBlue);
         break;
     case 7:
-        D_00CF1230 = 0;
-        func_0063AA10(2);
-        func_0063B254();
-        func_0063B04F(256 - D_00CB248A, 256 - D_00CB248C, 256 - D_00CB248E);
+        fadeFromBlackOnEntry = 0;
+        SetFadeBlendMode(2);
+        LowerFadeAmount();
+        AddPlainFieldFade(256 - fadeRed, 256 - fadeGreen, 256 - fadeBlue);
         break;
     case 8:
-        D_00CF1230 = 0;
-        func_0063AA10(2);
-        func_0063B29C();
-        func_0063B04F(256 - D_00CB248A, 256 - D_00CB248C, 256 - D_00CB248E);
+        fadeFromBlackOnEntry = 0;
+        SetFadeBlendMode(2);
+        RaiseFadeAmount();
+        AddPlainFieldFade(256 - fadeRed, 256 - fadeGreen, 256 - fadeBlue);
         break;
     case 3:
-        D_00CF1230 = 0;
-        D_00CB2486++;
-        if (D_00CB2486 == 34) {
-            D_00CB2484 = 0;
-            D_00CB1ED8 = 0;
+        fadeFromBlackOnEntry = 0;
+        fadeAmount++;
+        if (fadeAmount == 34) {
+            fadeMode = 0;
+            screenChangeStep = 0;
         } else {
-            func_0063AA10(2);
-            func_0063ABC5(D_00CB2486 * 255 / 34);
+            SetFadeBlendMode(2);
+            CoverFieldWithBlack(fadeAmount * 255 / 34);
         }
         break;
     case 13:
-        D_00CF1230 = 0;
-        D_00CB2486++;
-        if (D_00CB2486 == 18) {
-            D_00CB2484 = 0;
-            D_00CB1ED8 = 0;
+        fadeFromBlackOnEntry = 0;
+        fadeAmount++;
+        if (fadeAmount == 18) {
+            fadeMode = 0;
+            screenChangeStep = 0;
         } else {
-            func_0063AA10(2);
-            func_0063ABC5(D_00CB2486 * 255 / 18);
+            SetFadeBlendMode(2);
+            CoverFieldWithBlack(fadeAmount * 255 / 18);
         }
         break;
     case 4:
-        D_00CF1230 = 0;
-        D_00CB2470 = 1;
+        fadeFromBlackOnEntry = 0;
+        fieldPictureHidden = 1;
         break;
     case 5:
-        D_00CF1230 = 0;
-        func_0063AA10(1);
-        func_0063B254();
-        func_0063AC56(D_00CB248A, D_00CB248C, D_00CB248E);
+        fadeFromBlackOnEntry = 0;
+        SetFadeBlendMode(1);
+        LowerFadeAmount();
+        AddScaledFieldFade(fadeRed, fadeGreen, fadeBlue);
         break;
     case 6:
-        D_00CF1230 = 0;
-        D_00CB2470 = 0;
-        func_0063AA10(1);
-        func_0063B29C();
-        func_0063AC56(D_00CB248A, D_00CB248C, D_00CB248E);
+        fadeFromBlackOnEntry = 0;
+        fieldPictureHidden = 0;
+        SetFadeBlendMode(1);
+        RaiseFadeAmount();
+        AddScaledFieldFade(fadeRed, fadeGreen, fadeBlue);
         break;
     case 9:
-        D_00CF1230 = 0;
-        func_0063AA10(1);
-        func_0063B254();
-        ((int (*)(s16, s16, s16))func_0063B04F)(D_00CB248A, D_00CB248C, D_00CB248E);
+        fadeFromBlackOnEntry = 0;
+        SetFadeBlendMode(1);
+        LowerFadeAmount();
+        ((int (*)(s16, s16, s16))AddPlainFieldFade)(fadeRed, fadeGreen, fadeBlue);
         break;
     case 10:
-        D_00CF1230 = 0;
-        D_00CB2470 = 0;
-        func_0063AA10(1);
-        func_0063B29C();
-        ((int (*)(s16, s16, s16))func_0063B04F)(D_00CB248A, D_00CB248C, D_00CB248E);
+        fadeFromBlackOnEntry = 0;
+        fieldPictureHidden = 0;
+        SetFadeBlendMode(1);
+        RaiseFadeAmount();
+        ((int (*)(s16, s16, s16))AddPlainFieldFade)(fadeRed, fadeGreen, fadeBlue);
         break;
     case 11:
-        D_00CF1230 = 0;
-        func_0063AA10(1);
-        func_0063B30A();
+        fadeFromBlackOnEntry = 0;
+        SetFadeBlendMode(1);
+        RunFadeBetweenColours();
         break;
     case 12:
-        D_00CF1230 = 0;
-        func_0063AA10(2);
-        func_0063B482();
+        fadeFromBlackOnEntry = 0;
+        SetFadeBlendMode(2);
+        RunTintBetweenColours();
     }
 }

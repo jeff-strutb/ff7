@@ -1,1612 +1,1842 @@
 #include "game.h"
 
-/* @draft 0x00746180 ff7 func_00746180 */
-void func_00746180(u8 *arg0, u8 *arg1)
+/* WHAT IT DOES: Unpacks the data of one ground mesh.
+ * HOW: LZSS: a byte holds eight marks, the lowest first. A set one stands for one byte as it
+ *      is, a clear one for two bytes with a place in the last 4096 bytes and a length of 3 to
+ *      18. Bytes from before the start count as 0.
+ * Entry: the packed data, which starts with its length, and where the bytes go.
+ * Exit: the bytes are written; there is no check of the room. */
+/* @implements 0x00746180 ff7 UnpackWorldMesh */
+void UnpackWorldMesh(u8 *packed, u8 *out)
 {
-    u32 local_20k;
-    u8 *local_1Cl;
-    int local_18g;
-    u32 local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    u8 *local_4i;
+    u32 runEnd;
+    u8 *start;
+    int theOffset;
+    u32 myPackedEnd;
+    int lengthByte;
+    int bitsLeft;
+    int bits;
+    u8 *source;
 
-    local_Ch = 0;
-    local_14e = (int)arg0 + *(int *)arg0 + 3;
-    arg0 += 4;
-    local_1Cl = arg1;
+    bitsLeft = 0;
+    myPackedEnd = (int)packed + *(int *)packed + 3;
+    packed += 4;
+    start = out;
     while (1) {
-        if (!local_Ch) {
-            local_Ch = 8;
-            if ((int)arg0 >= local_14e) {
+        if (!bitsLeft) {
+            bitsLeft = 8;
+            if ((int)packed >= myPackedEnd) {
                 break;
             }
-            local_8g = *arg0;
-            arg0++;
+            bits = *packed;
+            packed++;
         }
-        if (local_8g & 1) {
-            if ((int)arg0 >= local_14e) {
+        if (bits & 1) {
+            if ((int)packed >= myPackedEnd) {
                 break;
             }
-            *arg1 = *arg0;
-            arg1++;
-            arg0++;
+            *out = *packed;
+            out++;
+            packed++;
         } else {
-            if ((int)arg0 >= local_14e) {
+            if ((int)packed >= myPackedEnd) {
                 break;
             }
-            local_18g = *arg0;
-            arg0++;
-            local_10c = *arg0;
-            arg0++;
-            local_18g |= (local_10c & 0xf0) * 16;
-            local_20k = (int)arg1 + (local_10c & 0xf) + 3;
-            local_4i = (u8 *)((int)arg1 - ((int)arg1 - (int)local_1Cl - (local_18g - 0xfee) & 0xfff));
-            while ((u32)(int)local_4i < (int)local_1Cl) {
-                *arg1 = 0;
-                arg1++;
-                local_4i++;
+            theOffset = *packed;
+            packed++;
+            lengthByte = *packed;
+            packed++;
+            theOffset |= (lengthByte & 0xf0) * 16;
+            runEnd = (int)out + (lengthByte & 0xf) + 3;
+            source = (u8 *)((int)out - ((int)out - (int)start - (theOffset - 0xfee) & 0xfff));
+            while ((u32)source < (int)start) {
+                *out = 0;
+                out++;
+                source++;
             }
-            while ((int)arg1 < local_20k) {
-                *arg1 = *local_4i;
-                arg1++;
-                local_4i++;
-            }
-        }
-        local_8g >>= 1;
-        local_Ch--;
-    }
-}
-
-/* @draft 0x007462F4 ff7 func_007462F4 */
-void func_007462F4(S_007480BC_mEC *arg0, S_007462F4_C *arg1, s16 *arg2, s16 *arg3)
-{
-    if (arg2) {
-        *arg2 = arg0->f00 >> 13;
-        if (*arg2 < 0) {
-            *arg2 += 36;
-        } else if (*arg2 >= 36) {
-            *arg2 -= 36;
-        }
-    }
-    if (arg3) {
-        *arg3 = arg0->f08 >> 13;
-        if (*arg3 < 0) {
-            *arg3 += 28;
-        } else if (*arg3 >= 28) {
-            *arg3 -= 28;
-        }
-    }
-    if (arg1) {
-        arg1->f00 = arg0->f00 & 0x1fff;
-        arg1->f02 = 0;
-        arg1->f04 = arg0->f08 & 0x1fff;
-    }
-}
-
-/* @draft 0x007463C2 ff7 func_007463C2 */
-void func_007463C2(S_007583B7_C *arg0)
-{
-    if (arg0) {
-        if (arg0->f00 >= 0x48000) {
-            arg0->f00 -= 0x48000;
-        } else if (arg0->f00 < 0) {
-            arg0->f00 += 0x48000;
-        }
-        if (arg0->f08 >= 0x38000) {
-            arg0->f08 -= 0x38000;
-        } else if (arg0->f08 < 0) {
-            arg0->f08 += 0x38000;
-        }
-    }
-}
-
-/* @draft 0x0074643C ff7 func_0074643C */
-void func_0074643C(S_007480BC_mEC *arg0, int arg1)
-{
-    int local_4i;
-
-    if (func_007434CF() != 2) {
-        if (arg1 < 0) {
-            D_00E1A2B0 = 0;
-        } else if (D_00DF5EF8) {
-            D_00E1A2B0 |= arg1;
-        }
-        if (D_00E1A2B0) {
-            if (arg0->f00 - D_00DF5F00 > 0x24000) {
-                D_00DF5F00 += 0x48000;
-            } else if (arg0->f00 - D_00DF5F00 < -0x24000) {
-                D_00DF5F00 -= 0x48000;
-            }
-            if (arg0->f08 - D_00DF5F08 > 0x1c000) {
-                D_00DF5F08 += 0x38000;
-            } else if (arg0->f08 - D_00DF5F08 < -0x1c000) {
-                D_00DF5F08 -= 0x38000;
-            }
-            D_00DF5F00 = D_00DF5F00 * 3 + arg0->f00 >> 2;
-            D_00DF5F08 = D_00DF5F08 * 3 + arg0->f08 >> 2;
-            func_007463C2((S_007583B7_C *)&D_00DF5F00);
-            if (arg0->f00 - D_00DF5F00 > 0) {
-                local_4i = arg0->f00 - D_00DF5F00;
-            } else {
-                local_4i = -(arg0->f00 - D_00DF5F00);
-            }
-            D_00E1A2B0 = local_4i + (arg0->f08 - D_00DF5F08 > 0 ? arg0->f08 - D_00DF5F08 : -(arg0->f08 - D_00DF5F08)) > 10;
-        } else {
-            *(Block16 *)&D_00DF5F00 = *(Block16 *)arg0;
-        }
-    }
-}
-
-/* @draft 0x007465EB ff7 func_007465EB */
-void func_007465EB(int arg0)
-{
-    if (arg0) {
-        *(Block16 *)arg0 = *(Block16 *)&D_00DF5F00;
-    }
-}
-
-/* @draft 0x0074661C ff7 func_0074661C */
-int func_0074661C(void)
-{
-    return D_00E1A2BC;
-}
-
-/* @draft 0x00746626 ff7 func_00746626 */
-void func_00746626(int arg0)
-{
-    D_00E1A2BC = arg0;
-}
-
-/* @draft 0x00746633 ff7 func_00746633 */
-void func_00746633(void)
-{
-    func_00746697();
-    func_00746797();
-    func_00746801();
-    D_00DF5BEC = 0;
-    D_00E1A2C4 = 0;
-    D_00E1A2B8 = 0;
-    D_00DF5BF0 = 0;
-    D_00E1A2A4 = 1;
-    D_00E1A2A8 = 0;
-    D_00E1A214 = 0;
-    D_00E1A2BC = 0;
-}
-
-/* @draft 0x00746697 ff7 func_00746697 */
-void func_00746697(void)
-{
-    s16 local_4i;
-
-    D_00DF5BE4 = D_00E1EBE0;
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        D_00DF5F10[local_4i].f00 = (int)D_00DF5F18 + local_4i * 8;
-    }
-    D_00DF5F10[local_4i].f00 = 0;
-    D_00E19F58 = (S_00747B22_m4 *)&D_00DF5F10[0].f00;
-    D_00E1A298 = 0;
-    D_00E1A210 = D_00E1A298;
-    for (local_4i = 0; local_4i < 19; local_4i++) {
-        D_00E1A168[local_4i].f00 = (int)D_00E1A170 + local_4i * 8;
-    }
-    D_00E1A168[local_4i].f00 = 0;
-    D_00E1A164 = (S_00746E44_8 *)&D_00E1A168[0].f00;
-    D_00E1A20C = 0;
-    D_00E1A294 = 0;
-    D_00E1A228 = 0;
-    D_00E1A208 = 0;
-    D_00DF5BE8 = -1;
-    D_00E1A29C = 0;
-}
-
-/* @draft 0x00746797 ff7 func_00746797 */
-void func_00746797(void)
-{
-    s16 local_4i;
-
-    for (local_4i = 0; local_4i < 63; local_4i++) {
-        D_00E19F60[local_4i].f00 = (int)D_00E19F68 + local_4i * 8;
-    }
-    D_00E19F60[local_4i].f00 = 0;
-    D_00E1A2C0 = (S_00747B5C_m8 *)&D_00E19F60[0].f00;
-    D_00E1A160 = 0;
-    D_00DF5EF8 = 0;
-}
-
-/* @draft 0x00746801 ff7 func_00746801 */
-void func_00746801(void)
-{
-    s16 local_4i;
-
-    for (local_4i = 0; local_4i < 31; local_4i++) {
-        D_00DF5BF8[local_4i].f00 = (local_4i + 1) * 24 + (int)&D_00DF5BF8[0].f00;
-    }
-    D_00DF5BF8[local_4i].f00 = 0;
-    D_00E1A2B4 = (S_007480BC_m4 *)&D_00DF5BF8[0].f00;
-    D_00E1A2AC = 0;
-    D_00DF5BE0 = D_00E1A2AC;
-}
-
-/* @draft 0x00746876 ff7 func_00746876 */
-void func_00746876(void)
-{
-    func_00746880();
-}
-
-/* @draft 0x00746880 ff7 func_00746880 */
-void func_00746880(void)
-{
-    S_00747B22_m4 *local_8a;
-    S_00747B22_m4 *local_4i;
-
-    D_00E1A2A4 = 0;
-    if (D_00DF5BE8 >= 0 && D_00E1A294 >= D_00DEDA68 * 5) {
-        local_8a = 0;
-        for (local_4i = D_00E1A298; local_4i && (int)local_4i != (int)&D_00DF5F10[0].f00 + D_00DF5BE8 * 8; local_8a = local_4i, local_4i = local_4i->f00) {
-        }
-        if (!local_4i) {
-            func_00742B60(13);
-        }
-        if (local_8a) {
-            local_8a->f00 = local_4i->f00;
-        } else {
-            D_00E1A298 = local_4i->f00;
-        }
-        local_4i->f00 = D_00E19F58;
-        D_00E19F58 = local_4i;
-        D_00E1A294 = 0;
-        D_00DF5BE8 = -1;
-    }
-}
-
-/* @draft 0x00746944 ff7 func_00746944 */
-void func_00746944(void)
-{
-    D_00E1A2A4 = 1;
-}
-
-/* @draft 0x00746953 ff7 func_00746953 */
-int func_00746953(void)
-{
-    return D_00E1A2A4;
-}
-
-/* @draft 0x0074695D ff7 func_0074695D */
-void func_0074695D(s16 arg0, int arg1)
-{
-    s16 local_54j;
-    int local_50g;
-    s16 local_4Ck;
-    s16 local_48e[2];
-    s16 local_44f;
-    int local_40;
-    int local_3Ch;
-    int local_38a;
-    int unused_34l;
-    int local_30p[4];
-    int local_20a;
-    int local_1Ca;
-    int local_18o;
-    int unused_14h;
-    int local_10m[4];
-
-    func_00757863();
-    func_00758948((int)&local_20a);
-    func_007589B2((int)local_10m);
-    if (D_00E1A2A4) {
-        local_48e[1] = 0;
-        local_48e[0] = local_48e[1];
-        local_44f = 0xe000;
-        func_00749EC0((P_009E5084 *)(int)local_48e, -arg0);
-        local_40 = local_20a + local_48e[0];
-        local_3Ch = local_1Ca;
-        local_38a = local_18o + local_44f;
-        if (local_40 < 0) {
-            local_40 += 0x48000;
-        } else if (local_40 >= 0x48000) {
-            local_40 -= 0x48000;
-        }
-        if (local_38a < 0) {
-            local_38a += 0x38000;
-        } else if (local_38a >= 0x38000) {
-            local_38a -= 0x38000;
-        }
-        func_00746B72((S_00746B72_8 *)(int)&local_40);
-        func_0074780A((S_007480BC_mEC *)(int)&local_20a, arg0);
-        func_007462F4((S_007480BC_mEC *)(int)&local_40, 0, (s16 *)(int)&local_4Ck, (s16 *)(int)&local_54j);
-        func_00746F59(local_4Ck, local_54j);
-        func_0074738D();
-        func_007475C8();
-        local_50g = D_00E1A228;
-        D_00E1A228 = func_007474AA() > 2 ? D_00E1A228 + 1 : 0;
-        if (local_50g < 300 && D_00E1A228 >= 300) {
-            func_00743B15(1);
-        } else if (local_50g >= 300 && !D_00E1A228) {
-            func_00743B15(4);
-        }
-    }
-    if (func_0075CD03() == 2) {
-        func_0075C5C7(0);
-    } else if (D_00E1A2A8 == 1) {
-        func_0075C5C7(D_00E1A214);
-    }
-    func_00758948((int)local_30p);
-    D_00E29310 = 0x157c;
-    D_00E28B0C = func_007434F0() - 2 ? 0 : 0x3e80;
-    if (arg1) {
-        func_007480BC((S_00663226_C *)(int)local_10m, (S_007480BC_mEC *)(int)&local_20a, (S_007480BC_10 *)(int)local_30p, arg0);
-    }
-    if (func_0074369C()) {
-        func_00749508();
-    }
-}
-
-/* @draft 0x00746B72 ff7 func_00746B72 */
-void func_00746B72(S_00746B72_8 *arg0)
-{
-    int local_2C;
-    int local_28h;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    S_00747B22_m4 *local_18b;
-    int local_14p;
-    S_00746E44_8 *local_10a;
-    S_00746E44_8 *local_Cj;
-    S_00746E44_8 *local_8h;
-    S_00747B22_m4 *local_4i;
-
-    local_14p = (arg0->f00 - 0x4000) / 0x8000;
-    local_28h = (arg0->f08 - 0x4000) / 0x8000;
-    local_1Ch = (arg0->f00 + 0x4000) / 0x8000;
-    local_2C = (arg0->f08 + 0x4000) / 0x8000;
-    local_Cj = 0;
-    for (local_24f = local_28h; local_24f <= local_2C; local_24f++) {
-        for (local_20g = local_14p; local_20g <= local_1Ch; local_20g++) {
-            local_8h = D_00E1A164;
-            if (!local_8h) {
-                func_00742B60(10);
-            }
-            D_00E1A164 = local_8h->f00;
-            local_8h->f00 = local_Cj;
-            local_Cj = local_8h;
-            local_8h->f04 = func_00746DE0(local_20g, local_24f);
-        }
-    }
-    local_18b = 0;
-    local_4i = D_00E1A210;
-    while (local_4i) {
-        local_10a = 0;
-        for (local_8h = local_Cj; local_8h && local_8h->f04 != local_4i->f04; local_10a = local_8h, local_8h = local_8h->f00) {
-        }
-        if (local_8h) {
-            if (local_10a) {
-                local_10a->f00 = local_8h->f00;
-            } else {
-                local_Cj = local_8h->f00;
-            }
-            local_8h->f00 = D_00E1A164;
-            D_00E1A164 = local_8h;
-            if (local_18b) {
-                local_18b->f00 = local_4i->f00;
-                local_4i->f00 = D_00E1A210;
-                D_00E1A210 = local_4i;
-                local_4i = local_18b->f00;
-            } else {
-                local_18b = local_4i;
-                local_4i = local_4i->f00;
-            }
-        } else {
-            local_18b = local_4i;
-            local_4i = local_4i->f00;
-        }
-    }
-    for (local_4i = D_00E1A298; local_4i; local_4i = local_4i->f00) {
-        local_10a = 0;
-        for (local_8h = local_Cj; local_8h && local_8h->f04 != local_4i->f04; local_10a = local_8h, local_8h = local_8h->f00) {
-        }
-        if (local_8h) {
-            if (local_10a) {
-                local_10a->f00 = local_8h->f00;
-            } else {
-                local_Cj = local_8h->f00;
-            }
-            local_8h->f00 = D_00E1A164;
-            D_00E1A164 = local_8h;
-        }
-    }
-    for (local_8h = local_Cj; local_8h; local_8h = func_00746E44(local_8h)) {
-    }
-}
-
-/* @draft 0x00746DE0 ff7 func_00746DE0 */
-int func_00746DE0(s16 arg0, s16 arg1)
-{
-    if (arg0 < 0) {
-        arg0 += 9;
-    }
-    if (arg0 >= 9) {
-        arg0 -= 9;
-    }
-    if (arg1 < 0) {
-        arg1 += 7;
-    }
-    if (arg1 >= 7) {
-        arg1 -= 7;
-    }
-    return arg1 * 9 + arg0;
-}
-
-/* @draft 0x00746E44 ff7 func_00746E44 */
-S_00746E44_8 *func_00746E44(S_00746E44_8 *arg0)
-{
-    S_00746E44_8 *local_8a;
-    S_00747B22_m4 *local_4i;
-
-    local_8a = 0;
-    local_4i = func_00746EC6();
-    if (local_4i) {
-        arg0->f06 = (int)local_4i - (int)&D_00DF5F10[0].f00 >> 3;
-        D_00DF5F10[arg0->f06].f04 = arg0->f04;
-        local_8a = arg0->f00;
-        arg0->f00 = D_00E1A20C;
-        D_00E1A20C = arg0;
-    } else {
-        local_8a = arg0->f00;
-        arg0->f00 = D_00E1A164;
-        D_00E1A164 = arg0;
-    }
-    return local_8a;
-}
-
-/* @draft 0x00746EC6 ff7 func_00746EC6 */
-S_00747B22_m4 *func_00746EC6(void)
-{
-    S_00747B22_m4 *local_8a;
-    S_00747B22_m4 *local_4i;
-
-    local_4i = 0;
-    if (D_00E19F58) {
-        local_4i = D_00E19F58;
-        D_00E19F58 = local_4i->f00;
-    } else {
-        local_4i = D_00E1A210;
-        if (local_4i) {
-            for (local_8a = 0; local_4i->f00; local_8a = local_4i, local_4i = local_4i->f00) {
-            }
-            if (local_8a) {
-                local_8a->f00 = 0;
-            } else {
-                local_4i = 0;
+            while ((int)out < runEnd) {
+                *out = *source;
+                out++;
+                source++;
             }
         }
-    }
-    if (local_4i) {
-        local_4i->f00 = D_00E1A298;
-        D_00E1A298 = local_4i;
-    }
-    return local_4i;
-}
-
-/* @draft 0x00746F59 ff7 func_00746F59 */
-void func_00746F59(s16 arg0, s16 arg1)
-{
-    int local_28k;
-    S_00746E44_8 *local_24i;
-    int local_20f;
-    S_00746E44_8 *local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    S_00746E44_8 *local_Ci;
-    S_00746E44_8 *local_8h;
-    int local_4i;
-
-    if (!D_00E1A294 && (D_00E1A20C && func_00749A89(0))) {
-        local_24i = 0;
-        local_1Cg = local_24i;
-        local_20f = 0x7fff;
-        local_Ci = 0;
-        for (local_8h = D_00E1A20C; local_8h; local_Ci = local_8h, local_8h = local_8h->f00) {
-            local_14c = local_8h->f04 / 4;
-            local_10a = local_8h->f04 - local_14c * 4;
-            local_18e = local_10a - arg0 > 0 ? local_10a - arg0 : -(local_10a - arg0);
-            if (local_18e > 18) {
-                local_18e = 36 - local_18e;
-            }
-            local_28k = local_14c - arg1 > 0 ? local_14c - arg1 : -(local_14c - arg1);
-            if (local_28k > 14) {
-                local_28k = 28 - local_28k;
-            }
-            local_4i = local_18e + local_28k;
-            if (local_20f > local_4i) {
-                local_20f = local_4i;
-                local_1Cg = local_8h;
-                local_24i = local_Ci;
-            }
-        }
-        if (!local_1Cg) {
-            func_00742B60(34);
-        }
-        func_007470BA(local_1Cg, local_24i);
+        bits >>= 1;
+        bitsLeft--;
     }
 }
 
-/* @draft 0x007470BA ff7 func_007470BA */
-void func_007470BA(S_00746E44_8 *arg0, S_00746E44_8 *arg1)
-{
-    if (arg1) {
-        arg1->f00 = arg0->f00;
-    } else {
-        D_00E1A20C = arg0->f00;
-    }
-    func_007470FC(arg0);
-    arg0->f00 = D_00E1A164;
-    D_00E1A164 = arg0;
-}
-
-/* @draft 0x007470FC ff7 func_007470FC */
-void func_007470FC(S_00746E44_8 *arg0)
-{
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28f;
-    int local_24d;
-    int local_20e;
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
-
-    local_8h = func_007434F0();
-    if (!local_8h) {
-        if (D_00E1A29C > 0 && arg0->f04 == 50) {
-            local_1Ce = 63;
-        } else {
-            if (D_00E1A29C > 1 && arg0->f04 == 41) {
-                local_20e = 64;
-            } else {
-                if (D_00E1A29C > 1 && arg0->f04 == 42) {
-                    local_24d = 65;
-                } else {
-                    if (D_00E1A29C > 2 && arg0->f04 == 60) {
-                        local_28f = 66;
-                    } else {
-                        if (D_00E1A29C > 3 && arg0->f04 == 47) {
-                            local_2Cl = 67;
-                        } else {
-                            if (D_00E1A29C > 3 && arg0->f04 == 48) {
-                                local_30 = 68;
-                            } else {
-                                local_30 = arg0->f04;
-                            }
-                            local_2Cl = local_30;
-                        }
-                        local_28f = local_2Cl;
-                    }
-                    local_24d = local_28f;
-                }
-                local_20e = local_24d;
-            }
-            local_1Ce = local_20e;
-        }
-        local_34k = local_1Ce;
-    } else {
-        local_34k = arg0->f04;
-    }
-    D_00E1A208 = local_34k;
-    local_4i = D_00E1A208;
-    if (local_8h == 2) {
-        local_10n = D_00E1A208 / 9 - 2;
-        if (local_10n < 0) {
-            local_10n += 4;
-        } else if (local_10n > 3) {
-            local_10n -= 4;
-        }
-        local_Cj = D_00E1A208 % 9 - 3;
-        if (local_Cj < 0) {
-            local_Cj += 3;
-        } else if (local_Cj > 2) {
-            local_Cj -= 3;
-        }
-        local_4i = local_10n * 3 + local_Cj;
-    } else if (local_8h == 3) {
-        local_18c = D_00E1A208 / 9;
-        if (local_18c >= 3) {
-            local_18c -= 7;
-        }
-        if (local_18c < 0) {
-            local_18c += 2;
-        } else if (local_18c > 1) {
-            local_18c -= 2;
-        }
-        local_14a = D_00E1A208 % 9;
-        if (local_14a >= 4) {
-            local_14a -= 9;
-        }
-        if (local_14a < 0) {
-            local_14a += 2;
-        } else if (local_14a > 1) {
-            local_14a -= 2;
-        }
-        local_4i = local_14a + local_18c * 2;
-    }
-    func_0074F57D(func_00742BC0(0, local_8h), local_4i * 0xb800, 0xb800, (S_005F42BB_m4 *)((int)D_00DF5BE4 + arg0->f06 * 0xb800), 0);
-    D_00E1A294 = D_00DEDA68 * 5;
-    D_00DF5BE8 = arg0->f06;
-    func_00747482();
-}
-
-/* @draft 0x0074738D ff7 func_0074738D */
-void func_0074738D(void)
-{
-    S_00747B22_m4 *local_8a;
-    S_00747B22_m4 *local_4i;
-
-    if (D_00E1A294 < D_00DEDA68 * 5 && D_00DF5BE8 >= 0) {
-        local_8a = 0;
-        for (local_4i = D_00E1A298; local_4i && (int)local_4i != (int)&D_00DF5F10[0].f00 + D_00DF5BE8 * 8; local_8a = local_4i, local_4i = local_4i->f00) {
-        }
-        if (!local_4i) {
-            func_00742B60(11);
-        }
-        if (local_8a) {
-            local_8a->f00 = local_4i->f00;
-        } else {
-            D_00E1A298 = local_4i->f00;
-        }
-        local_4i->f00 = D_00E1A210;
-        D_00E1A210 = local_4i;
-        func_007474E2(local_4i);
-        D_00DF5BE8 = -1;
-    }
-    D_00E1A294 -= D_00E1A294 && D_00E1A294 < D_00DEDA68 * 5;
-}
-
-/* @draft 0x00747482 ff7 func_00747482 */
-void func_00747482(void)
-{
-    if (D_00DF5BE8 >= 0) {
-        D_00E1A294 = D_00DEDA68 * 5 - 1;
-        func_00749B1E(0);
-    }
-}
-
-/* @draft 0x007474AA ff7 func_007474AA */
-s16 func_007474AA(void)
-{
-    int local_8a;
-    S_00747B22_m4 *local_4i;
-
-    local_8a = 0;
-    for (local_4i = D_00E1A298; local_4i; local_8a++, local_4i = local_4i->f00) {
-    }
-    return local_8a;
-}
-
-/* @draft 0x007474E2 ff7 func_007474E2 */
-void func_007474E2(S_00747B22_m4 *arg0)
-{
-    S_007480BC_m4 *local_4i;
-
-    for (local_4i = D_00E1A2AC; local_4i; local_4i = local_4i->f00) {
-        if ((local_4i->f12 >> 2) * 9 + (local_4i->f10 >> 2) == arg0->f04) {
-            func_00747534(local_4i);
-        }
-    }
-}
-
-/* @draft 0x00747534 ff7 func_00747534 */
-void func_00747534(S_007480BC_m4 *arg0)
-{
-    S_00747B5C_m8 *local_4i;
-
-    for (local_4i = D_00E1A160; local_4i && (local_4i->f04->f10 != arg0->f10 || local_4i->f04->f12 != arg0->f12); local_4i = local_4i->f00) {
-    }
-    if (!local_4i) {
-        if (!D_00E1A2C0) {
-            func_00742B60(22);
-        }
-        local_4i = D_00E1A2C0;
-        D_00E1A2C0 = local_4i->f00;
-        local_4i->f00 = D_00E1A160;
-        D_00E1A160 = local_4i;
-        local_4i->f04 = arg0;
-    }
-}
-
-/* @draft 0x007475C8 ff7 func_007475C8 */
-void func_007475C8(void)
-{
-    S_00747B22_m4 *local_18;
-    int local_14g;
-    S_007480BC_m4 *local_10e;
-    int local_Cg;
-    S_00747B5C_m8 *local_8g;
-    S_007480BC_m4 *local_4i;
-
-    for (local_Cg = 0; D_00E1A160 && !local_Cg; local_Cg = D_00DF5EF8) {
-        local_8g = D_00E1A160;
-        if (!local_8g->f04) {
-            func_00742B60(12);
-        }
-        local_14g = (local_8g->f04->f12 >> 2) * 9 + (local_8g->f04->f10 >> 2);
-        for (local_18 = D_00E1A210; local_18 && local_18->f04 != local_14g; local_18 = local_18->f00) {
-        }
-        if (local_18) {
-            func_0074771A(local_8g->f04, local_18);
-            local_10e = 0;
-            for (local_4i = D_00E1A2AC; local_4i && (int)local_4i != (int)local_8g->f04; local_10e = local_4i, local_4i = local_4i->f00) {
-            }
-            if (!local_4i) {
-                func_00742B60(23);
-            }
-            if (local_10e) {
-                local_10e->f00 = local_4i->f00;
-            } else {
-                D_00E1A2AC = local_4i->f00;
-            }
-            local_4i->f00 = D_00DF5BE0;
-            D_00DF5BE0 = local_4i;
-            D_00E1A160 = local_8g->f00;
-            local_8g->f00 = D_00E1A2C0;
-            D_00E1A2C0 = local_8g;
-        }
-    }
-    D_00DF5EF8 = 1;
-}
-
-/* @draft 0x0074771A ff7 func_0074771A */
-void func_0074771A(S_007480BC_m4 *arg0, S_00747B22_m4 *arg1)
-{
-    S_0074771A_mC *local_Cb;
-    S_0074771A_mC *local_8;
-    u32 *local_4i;
-
-    local_4i = (u32 *)((int)D_00DF5BE4 + ((int)arg1 - (int)&D_00DF5F10[0].f00 >> 3) * 0xb800);
-    local_8 = (S_0074771A_mC *)(((int)arg0 - (int)&D_00DF5BF8[0].f00) / 24 * 0x1200 + (int)D_00DF5F58);
-    *(int *)&local_4i += (local_4i[((arg0->f12 & 3) * 4 | arg0->f10 & 3)] >> 2) * 4;
-    func_00746180((u8 *)local_4i, (u8 *)local_8);
-    local_Cb = local_8;
-    arg0->f04 = (S_00756FCD_m4 *)((int)local_Cb + 4);
-    arg0->f14 = local_Cb->f00;
-    arg0->f08 = (S_0075525D_8 *)((int)arg0->f04 + arg0->f14 * 12);
-    arg0->f0C = (int)arg0->f08 + local_Cb->f02 * 8;
-    func_00756FCD(arg0->f04, (int)arg0->f04 + arg0->f14 * 12, 1);
-}
-
-/* @draft 0x0074780A ff7 func_0074780A */
-void func_0074780A(S_007480BC_mEC *arg0, s16 arg1)
-{
-    S_00747B22_m4 *local_8Cl;
-    s16 local_88f;
-    s16 local_84d;
-    s16 local_80f;
-    s16 local_7Cg;
-    s16 local_78p;
-    int local_74o[25];
-    s16 local_10a;
-    S_00746E44_8 *local_Cj;
-    s16 local_8h;
-    S_007480BC_m4 *local_4i;
-
-    if (func_00747B5C() >= 16) {
-    } else {
-        func_007462F4(arg0, 0, (s16 *)(int)&local_10a, (s16 *)(int)&local_80f);
-        func_00747C84(arg0, arg1, (S_00747C84_10 *)(int)local_74o);
-        for (local_4i = D_00DF5BE0; local_4i; local_4i = local_4i->f00) {
-            if (func_00747F04(local_4i, local_10a, local_80f, (s16 *)(int)&local_78p, (s16 *)(int)&local_7Cg)) {
-                *(int *)((char *)local_74o + (local_7Cg + 2) * 20 + local_78p * 4 + 8) = 0;
-            }
-        }
-        for (local_4i = D_00E1A2AC; local_4i; local_4i = local_4i->f00) {
-            if (func_00747F04(local_4i, local_10a, local_80f, (s16 *)(int)&local_78p, (s16 *)(int)&local_7Cg)) {
-                *(int *)((char *)local_74o + (local_7Cg + 2) * 20 + local_78p * 4 + 8) = 0;
-            }
-        }
-        for (local_7Cg = 0; local_7Cg < 5; local_7Cg++) {
-            for (local_78p = 0; local_78p < 5; local_78p++) {
-                if (*(int *)((char *)local_74o + local_7Cg * 20 + local_78p * 4)) {
-                    local_88f = local_78p + local_10a + (-2);
-                    if (local_88f < 0) {
-                        local_88f += 36;
-                    } else if (local_88f >= 36) {
-                        local_88f -= 36;
-                    }
-                    local_8h = local_7Cg + local_80f + (-2);
-                    if (local_8h < 0) {
-                        local_8h += 28;
-                    } else if (local_8h >= 28) {
-                        local_8h -= 28;
-                    }
-                    local_4i = func_00748003();
-                    if (local_4i) {
-                        local_4i->f10 = local_88f;
-                        local_4i->f12 = local_8h;
-                        *(int *)&local_84d = (local_8h >> 2) * 9 + (local_88f >> 2);
-                        local_8Cl = func_00747AB6(local_84d);
-                        if (local_8Cl) {
-                            func_00747534(local_4i);
-                        } else {
-                            if (!func_00747B22(local_84d)) {
-                                if (!D_00E1A164) {
-                                    func_00742B60(15);
-                                }
-                                local_Cj = D_00E1A164;
-                                D_00E1A164 = local_Cj->f00;
-                                local_Cj->f04 = local_84d;
-                                func_00746E44(local_Cj);
-                            }
-                        }
-                    }
-                }
-            }
-        }
-    }
-}
-
-/* @draft 0x00747AB6 ff7 func_00747AB6 */
-S_00747B22_m4 *func_00747AB6(s16 arg0)
-{
-    S_00747B22_m4 *local_8a;
-    S_00747B22_m4 *local_4i;
-
-    local_8a = 0;
-    for (local_4i = D_00E1A210; local_4i && local_4i->f04 != arg0; local_8a = local_4i, local_4i = local_4i->f00) {
-    }
-    if (local_4i && local_8a) {
-        local_8a->f00 = local_4i->f00;
-        local_4i->f00 = D_00E1A210;
-        D_00E1A210 = local_4i;
-    }
-    return local_4i;
-}
-
-/* @draft 0x00747B22 ff7 func_00747B22 */
-int func_00747B22(s16 arg0)
-{
-    S_00747B22_m4 *local_4i;
-
-    for (local_4i = D_00E1A298; local_4i && local_4i->f04 != arg0; local_4i = local_4i->f00) {
-    }
-    return (int)local_4i != 0;
-}
-
-/* @draft 0x00747B5C ff7 func_00747B5C */
-int func_00747B5C(void)
-{
-    int local_14i;
-    S_007480BC_m4 *local_10d;
-    S_00747B5C_m8 *local_Cf;
-    S_00747B5C_m8 *local_8f;
-    S_007480BC_m4 *local_4i;
-
-    local_14i = 0;
-    local_10d = 0;
-    local_4i = D_00E1A2AC;
-    while (local_4i) {
-        if (local_4i->f16++ >= 150) {
-            if (local_10d) {
-                local_10d->f00 = local_4i->f00;
-            } else {
-                D_00E1A2AC = local_4i->f00;
-            }
-            local_4i->f00 = D_00E1A2B4;
-            D_00E1A2B4 = local_4i;
-            local_Cf = 0;
-            for (local_8f = D_00E1A160; local_8f && (int)local_8f->f04 != (int)local_4i; local_Cf = local_8f, local_8f = local_8f->f00) {
-            }
-            if (local_8f) {
-                if (local_Cf) {
-                    local_Cf->f00 = local_8f->f00;
-                } else {
-                    D_00E1A160 = local_8f->f00;
-                }
-                local_8f->f00 = D_00E1A2C0;
-                D_00E1A2C0 = local_8f;
-            }
-            local_4i = local_10d ? local_10d->f00 : D_00E1A2AC;
-        } else {
-            local_10d = local_4i;
-            local_4i = local_4i->f00;
-            local_14i++;
-        }
-    }
-    return local_14i;
-}
-
-/* @draft 0x00747C84 ff7 func_00747C84 */
-void func_00747C84(S_007480BC_mEC *arg0, s16 arg1, S_00747C84_10 *arg2)
-{
-    int local_ACe;
-    int local_A8c;
-    int unused_A4m[2];
-    int local_9Ci[8];
-    s16 local_7Cj[2];
-    s16 local_78g[2];
-    int local_74h;
-    int local_70e;
-    int local_6Ci;
-    int unused_68o;
-    s16 local_64c;
-    s16 local_60c;
-    int local_5Cg;
-    int local_58d;
-    int local_54a;
-    int unused_50l;
-    int local_4C;
-    int local_48o;
-    int local_44;
-    int local_40a;
-    int local_3Cd;
-    s16 local_38m[2];
-    s16 local_34o[2];
-    int local_30o[4];
-    int local_20;
-    int local_1Co;
-    int unused_18g[2];
-    int local_10m[4];
-
-    local_7Cj[0] = 0;
-    local_7Cj[1] = 0;
-    local_78g[0] = 0xf000;
-    local_78g[1] = 0;
-    local_38m[0] = 0;
-    local_38m[1] = 0;
-    local_34o[0] = 0;
-    local_34o[1] = 0;
-    local_48o = 0;
-    local_44 = 0;
-    local_40a = 0;
-    local_3Cd = 0;
-    func_00663226((S_00660E0B_8 *)(int)local_9Ci, (S_00663226_C *)(int)&local_48o);
-    func_006631C7((S_00660E0B_8 *)(int)local_9Ci);
-    local_38m[1] = -arg1 + 896;
-    func_0066239E((P_00B3F1F0 *)(int)local_38m, (S_00663133_8 *)(int)local_9Ci);
-    func_00663133((S_00663133_8 *)(int)local_9Ci);
-    func_0066298C((P_009E5084 *)(int)local_7Cj, (P_00A21A58 *)(int)local_10m, (int *)(int)&local_4C);
-    local_38m[1] = -arg1 - 896;
-    func_0066239E((P_00B3F1F0 *)(int)local_38m, (S_00663133_8 *)(int)local_9Ci);
-    func_00663133((S_00663133_8 *)(int)local_9Ci);
-    func_0066298C((P_009E5084 *)(int)local_7Cj, (P_00A21A58 *)(int)local_30o, (int *)(int)&local_4C);
-    local_74h = (arg0->f00 & 0x1fff) - 0x1000;
-    local_70e = 0;
-    local_6Ci = (arg0->f08 & 0x1fff) - 0x1000;
-    local_58d = 0;
-    for (local_64c = 0xfffe; local_64c <= 2; local_64c++) {
-        for (local_60c = 0xfffe; local_60c <= 2; local_60c++) {
-            if ((local_60c > 0 ? local_60c : -local_60c) <= 1 && (local_64c > 0 ? local_64c : -local_64c) <= 1) {
-                *(int *)((char *)arg2 + (local_64c + 2) * 20 + local_60c * 4 + 8) = 1;
-            } else {
-                local_5Cg = (local_60c << 13) - local_74h;
-                local_54a = (local_64c << 13) - local_6Ci;
-                func_0066365F((P_00A97BB4 *)(int)local_10m, (P_00A97BB4 *)(int)&local_5Cg, (P_00A21A58 *)(int)&local_ACe);
-                func_0066365F((P_00A97BB4 *)(int)local_30o, (P_00A97BB4 *)(int)&local_5Cg, (P_00A21A58 *)(int)&local_20);
-                *(int *)((char *)arg2 + (local_64c + 2) * 20 + local_60c * 4 + 8) = local_A8c < 0 && local_1Co > 0;
-            }
-        }
-    }
-}
-
-/* @draft 0x00747F04 ff7 func_00747F04 */
-int func_00747F04(S_007480BC_m4 *arg0, s16 arg1, s16 arg2, s16 *arg3, s16 *arg4)
-{
-    *arg3 = arg0->f10 - arg1;
-    if (*arg3 > 18) {
-        *arg3 -= 36;
-    } else if (*arg3 < -18) {
-        *arg3 += 36;
-    }
-    *arg4 = arg0->f12 - arg2;
-    if (*arg4 > 14) {
-        *arg4 -= 28;
-    } else if (*arg4 < -14) {
-        *arg4 += 28;
-    }
-    return (*arg3 > 0 ? *arg3 : -*arg3) <= 2 && (*arg4 > 0 ? *arg4 : -*arg4) <= 2;
-}
-
-/* @draft 0x00748003 ff7 func_00748003 */
-S_007480BC_m4 *func_00748003(void)
-{
-    S_007480BC_m4 *local_8a;
-    S_007480BC_m4 *local_4i;
-
-    local_4i = 0;
-    if (D_00E1A2B4) {
-        local_4i = D_00E1A2B4;
-        D_00E1A2B4 = local_4i->f00;
-    } else if (D_00DF5BE0) {
-        local_8a = 0;
-        for (local_4i = D_00DF5BE0; local_4i->f00; local_8a = local_4i, local_4i = local_4i->f00) {
-        }
-        if (local_8a) {
-            local_8a->f00 = 0;
-        } else {
-            D_00DF5BE0 = 0;
-        }
-        func_007577F4(local_4i->f10, local_4i->f12);
-    }
-    if (local_4i) {
-        local_4i->f00 = D_00E1A2AC;
-        D_00E1A2AC = local_4i;
-        local_4i->f16 = 0;
-    }
-    return local_4i;
-}
-
-/* WHAT IT DOES: Draws the blocks of the world map in view and finds the ground below the next place.
- * HOW: Makes two rows of 8 records with five places each. A queue of up to 10 records starts with the
- *      first: the block of each is drawn, the places in it are tested, and a place that needs another
- *      block joins the queue. The first record whose five places all hit gives the new place and
- *      ground; the second row counts only after 8 frames without one. Then the other loaded blocks in
- *      view are drawn. Blocks that were drawn move to the front of the list.
- * Entry: the two places whose difference starts the records are the first and the third. The second is
- *        the place the blocks are drawn around. The fourth is a direction.
+/* WHAT IT DOES: Splits a place on the map into the mesh and the place inside it.
+ * HOW: A mesh is 8192 units wide and deep. Column and row go over the edges of the map, which
+ *      has 36 by 28 meshes. The height of the place inside is set to 0.
+ * Entry: the place, and where the place inside, the column and the row go; each of the three
+ *        may be 0.
  * Exit: nothing. */
-/* @implements 0x007480BC ff7 func_007480BC */
-void func_007480BC(S_00663226_C *arg0, S_007480BC_mEC *arg1, S_007480BC_10 *arg2, s16 arg3)
+/* @implements 0x007462F4 ff7 GetWorldMeshPlace */
+void GetWorldMeshPlace(WorldProbe *place, EffectScratchVector *insideOut, s16 *columnOut, s16 *rowOut)
 {
-    S_007480BC_mEC local_102Cm[16];
-    int local_12C[8];
-    S_007480BC_mEC **local_10Cb;
-    s16 local_108;
-    s16 local_104l;
-    int local_100m[2];
-    s16 local_F8p;
-    S_007480BC_mEC **local_F4m;
-    s16 local_F0m;
-    S_007480BC_mEC *local_ECa;
-    S_007480BC_mEC *local_E8n[10];
-    s16 local_C0l[2];
-    s16 local_BCp;
-    S_007480BC_m4 *local_B8;
-    int local_B4m[25];
-    s16 local_50a;
-    int local_4Cd;
-    s16 local_48b[2];
-    s16 local_44b;
-    int local_40p;
-    S_007480BC_mEC **local_3Cc;
-    S_007480BC_mEC *local_38p;
-    int local_34a[4];
-    s16 local_24n[2];
-    s16 local_20n;
-    S_007480BC_m4 *local_1C;
-    S_007480BC_m4 *local_18o;
-    s16 local_14;
-    s16 local_10l;
-    s16 local_Cl[2];
-    s16 local_8i;
-    S_007480BC_m4 *local_4i;
+    if (columnOut) {
+        *columnOut = place->x >> 13;
+        if (*columnOut < 0) {
+            *columnOut += 36;
+        } else if (*columnOut >= 36) {
+            *columnOut -= 36;
+        }
+    }
+    if (rowOut) {
+        *rowOut = place->z >> 13;
+        if (*rowOut < 0) {
+            *rowOut += 28;
+        } else if (*rowOut >= 28) {
+            *rowOut -= 28;
+        }
+    }
+    if (insideOut) {
+        insideOut->x = place->x & 0x1fff;
+        insideOut->y = 0;
+        insideOut->z = place->z & 0x1fff;
+    }
+}
 
-    local_4Cd = 0;
-    local_1C = 0;
-    local_18o = 0;
-    D_00E1A2C4 = 0;
-    local_C0l[1] = 0;
-    local_40p = arg2->f00 - arg0->f00;
-    if (local_40p < -0x24000) {
-        local_40p += 0x48000;
-    } else if (local_40p >= 0x24000) {
-        local_40p -= 0x48000;
-    }
-    local_C0l[0] = local_40p;
-    local_40p = arg2->f08 - arg0->f08;
-    if (local_40p < -0x1c000) {
-        local_40p += 0x38000;
-    } else if (local_40p >= 0x1c000) {
-        local_40p -= 0x38000;
-    }
-    local_BCp = local_40p;
-    func_00663226((S_00660E0B_8 *)(int)local_12C, arg0);
-    local_20n = 0;
-    local_24n[0] = local_20n;
-    func_007462F4(arg1, (S_007462F4_C *)(int)local_100m, (s16 *)(int)&local_14, (s16 *)(int)&local_10l);
-    func_0074643C(arg1, 0);
-    func_007465EB((int)local_34a);
-    func_007462F4((S_007480BC_mEC *)(int)local_34a, (S_007462F4_C *)(int)local_Cl, (s16 *)(int)&local_50a, (s16 *)(int)&local_104l);
-    if (local_50a - local_14 > 18) {
-        local_50a -= 36;
-    } else if (local_50a - local_14 < -18) {
-        local_50a += 36;
-    }
-    if (local_104l - local_10l > 14) {
-        local_104l -= 28;
-    } else if (local_104l - local_10l < -14) {
-        local_104l += 28;
-    }
-    if (local_50a > local_14) {
-        local_Cl[0] += 0x2000;
-    } else if (local_50a < local_14) {
-        local_Cl[0] -= 0x2000;
-    }
-    if (local_104l > local_10l) {
-        local_8i += 0x2000;
-    } else if (local_104l < local_10l) {
-        local_8i -= 0x2000;
-    }
-    if (func_0074369C()) {
-        sprintf((int)D_00E1A230, (int)D_0095B1F8, local_14 / 10, local_14 % 10, local_10l / 10, local_10l % 10, arg1->f00 & 0x1fff, arg1->f08 & 0x1fff);
-    }
-    local_24n[1] = 0;
-    func_006631C7((S_00660E0B_8 *)(int)local_12C);
-    local_40p = func_007578E5() - 5 ? 200 : 350;
-    *(int *)&local_108 = 0x500 << (D_00E1A2A8 == 1 || D_00E1A2BC) >> 3;
-    for (local_ECa = local_102Cm; local_ECa < &local_102Cm[8]; local_ECa++) {
-        func_00749273(local_ECa, (P_009E5084 *)(int)local_C0l, (P_00B3F1F0 *)(int)local_24n, local_40p);
-        local_24n[1] += local_108;
-    }
-    local_24n[1] = 0;
-    for (local_ECa = &local_102Cm[8]; local_ECa < &local_102Cm[16]; local_ECa++) {
-        func_00749273(local_ECa, (P_009E5084 *)(int)local_C0l, (P_00B3F1F0 *)(int)local_24n, local_40p);
-        local_24n[1] -= local_108;
-    }
-    local_E8n[0] = local_102Cm;
-    local_10Cb = &local_E8n[1];
-    local_F4m = local_E8n;
-    while (local_F4m < local_10Cb) {
-        local_50a = (*local_F4m)->f20;
-        local_104l = (*local_F4m)->f22;
-        if (local_F4m == local_E8n) {
-            func_00758F02();
+/* WHAT IT DOES: Brings a place back over the edges of the map.
+ * HOW: Adds or takes one width or depth of the map, once.
+ * Entry: the place or 0.
+ * Exit: nothing. */
+/* @implements 0x007463C2 ff7 WrapWorldPosition */
+void WrapWorldPosition(WorldPosition *place)
+{
+    if (place) {
+        if (place->x >= 0x48000) {
+            place->x -= 0x48000;
+        } else if (place->x < 0) {
+            place->x += 0x48000;
         }
-        local_F4m++;
-        local_B8 = 0;
-        for (local_4i = D_00DF5BE0; local_4i && (local_4i->f10 != local_50a || local_4i->f12 != local_104l); local_B8 = local_4i, local_4i = local_4i->f00) {
+        if (place->z >= 0x38000) {
+            place->z -= 0x38000;
+        } else if (place->z < 0) {
+            place->z += 0x38000;
         }
-        if (!local_4i) {
-            func_00758AE3();
-            goto L_00748C76;
+    }
+}
+
+/* WHAT IT DOES: Moves the centre of the view to a place, or lets it glide there.
+ * HOW: While it glides it goes a quarter of the way each frame, by the shorter way over the
+ *      edges of the map, until it is 10 units or less away. Else it is at the place at once. In
+ *      camera mode 2 it stays.
+ * Entry: the place, and 1 to start gliding, 0 to go on, below 0 to end it.
+ * Exit: nothing. */
+/* @implements 0x0074643C ff7 MoveWorldViewCentre */
+void MoveWorldViewCentre(WorldProbe *place, int glide)
+{
+    int distanceX;
+
+    if (GetWorldCameraMode() != 2) {
+        if (glide < 0) {
+            isViewCentreGliding = 0;
+        } else if (isWorldGroundStarted) {
+            isViewCentreGliding |= glide;
         }
-        if (local_B8) {
-            local_B8->f00 = local_4i->f00;
-        } else {
-            D_00DF5BE0 = local_4i->f00;
-        }
-        local_4i->f00 = 0;
-        if (!local_1C) {
-            local_18o = local_4i;
-            local_1C = local_18o;
-        }
-        if (!local_18o) {
-            func_00742B60(17);
-        }
-        local_18o->f00 = local_4i;
-        local_18o = local_4i;
-        func_00747F04(local_4i, local_14, local_10l, (s16 *)(int)&local_F0m, (s16 *)(int)&local_F8p);
-        local_48b[0] = (local_F0m << 13) - local_Cl[0];
-        local_48b[1] = -local_Cl[1];
-        local_44b = (local_F8p << 13) - local_8i;
-        func_007434FA((int)local_48b);
-        func_0075525D(local_4i->f08, func_007436AD());
-        func_00663096((S_00663096_8 *)(int)local_12C);
-        if (local_F4m == &local_E8n[1]) {
-            func_0074EF57(local_14, local_10l);
-        }
-        local_38p = func_00748EC2(local_4i, (S_00748EC2_C *)((int)local_102Cm + D_00E1A2A0 * 0x780), local_50a, local_104l);
-        if (local_38p) {
-            for (local_3Cc = local_F4m; local_3Cc < local_10Cb && ((*local_3Cc)->f20 != local_38p->f20 || (*local_3Cc)->f22 != local_38p->f22); local_3Cc++) {
+        if (isViewCentreGliding) {
+            if (place->x - worldViewCentreX > 0x24000) {
+                worldViewCentreX += 0x48000;
+            } else if (place->x - worldViewCentreX < -0x24000) {
+                worldViewCentreX -= 0x48000;
             }
-            if (local_3Cc >= local_10Cb) {
-                if (local_10Cb < &local_E8n[10]) {
-                    *local_10Cb = local_38p;
-                    local_10Cb++;
-                } else {
-                    func_00742B60(20);
-                }
+            if (place->z - worldViewCentreZ > 0x1c000) {
+                worldViewCentreZ += 0x38000;
+            } else if (place->z - worldViewCentreZ < -0x1c000) {
+                worldViewCentreZ -= 0x38000;
             }
-        }
-        local_38p = func_00748EC2(local_4i, (S_00748EC2_C *)((int)local_102Cm + !D_00E1A2A0 * 0x780), local_50a, local_104l);
-        if (local_38p) {
-            for (local_3Cc = local_F4m; local_3Cc < local_10Cb && ((*local_3Cc)->f20 != local_38p->f20 || (*local_3Cc)->f22 != local_38p->f22); local_3Cc++) {
-            }
-            if (local_3Cc >= local_10Cb) {
-                if (local_10Cb < &local_E8n[10]) {
-                    *local_10Cb = local_38p;
-                    local_10Cb++;
-                } else {
-                    func_00742B60(21);
-                }
-            }
-        }
-        for (local_ECa = local_102Cm; local_ECa < &local_102Cm[16]; local_ECa++) {
-            for (local_38p = local_ECa; (u32)(int)local_38p < (int)local_ECa + 240; *(int *)&local_38p += 48) {
-                if (local_38p->f20 == local_50a && (local_38p->f22 == local_104l && local_38p->f24 == 1)) {
-                    local_38p->f24 = 4;
-                }
-            }
-        }
-        func_00663133((S_00663133_8 *)(int)local_12C);
-        func_00758F24(local_4i);
-        func_007434FA((int)local_48b);
-        func_00755413();
-        func_0075583C(local_4i->f04, (int)local_4i->f04 + local_4i->f14 * 12, local_4i->f0C, func_00742B6F(local_4i->f14));
-    }
-    for (local_ECa = (S_007480BC_mEC *)((int)local_102Cm + D_00E1A2A0 * 0x780); (u32)(int)local_ECa < (int)&local_102Cm[8] + D_00E1A2A0 * 0x780 && (local_ECa->f24 != 2 || (local_ECa->f54 != 2 || (local_ECa->f84 != 2 || (local_ECa->fB4 != 2 || local_ECa->fE4 != 2)))); local_ECa++) {
-    }
-    if ((u32)(int)local_ECa < (int)&local_102Cm[8] + D_00E1A2A0 * 0x780) {
-        *(Block16 *)D_00E1A218 = *(Block16 *)local_ECa;
-        D_00E1A21C = local_ECa->f28;
-        func_007582CB(local_ECa->f2A);
-        func_00758675((S_007583B7_C *)D_00E1A218);
-        local_4Cd = (int)D_00E1A218;
-        if (D_00DF5BEC) {
-            D_00DF5BEC = 0;
-            func_0074D1AB(local_ECa->f18, local_ECa->f1C);
-        }
-        D_00E1A2B8 = local_ECa->f18;
-        D_00DF5BF0 = local_ECa->f1C;
-        D_00E29918 = local_ECa->f1C;
-        func_00757FA5(local_ECa->f26);
-    } else if (D_00E1A22C >= 8) {
-        for (local_ECa = (S_007480BC_mEC *)((int)local_102Cm + !D_00E1A2A0 * 0x780); (u32)(int)local_ECa < (int)&local_102Cm[8] + !D_00E1A2A0 * 0x780 && (local_ECa->f24 != 2 || (local_ECa->f54 != 2 || (local_ECa->f84 != 2 || (local_ECa->fB4 != 2 || local_ECa->fE4 != 2)))); local_ECa++) {
-        }
-        if ((u32)(int)local_ECa < (int)&local_102Cm[8] + !D_00E1A2A0 * 0x780) {
-            *(Block16 *)D_00E1A218 = *(Block16 *)local_ECa;
-            D_00E1A21C = local_ECa->f28;
-            func_007582CB(local_ECa->f2A);
-            func_00758675((S_007583B7_C *)D_00E1A218);
-            local_4Cd = (int)D_00E1A218;
-            if (D_00DF5BEC) {
-                D_00DF5BEC = 0;
-                func_0074D1AB(local_ECa->f18, local_ECa->f1C);
-            }
-            D_00E1A2B8 = local_ECa->f18;
-            D_00DF5BF0 = local_ECa->f1C;
-            D_00E29918 = local_ECa->f1C;
-            func_00757FA5(local_ECa->f26);
-            D_00E1A2A0 = !D_00E1A2A0;
-            D_00E1A22C = 0;
-        }
-    }
-    D_00E1A2C4 = 1;
-    if (local_4Cd && D_00E1A2A8) {
-        D_00E1A2A8 = 0;
-    } else if (!local_4Cd && D_00E1A2A8 == 2) {
-        D_00E1A2A8 = 1;
-    }
-    D_00E1A2BC -= D_00E1A2BC > 0;
-L_00748C76:
-    if (!local_4Cd) {
-        func_00758A65();
-        if (func_007582E6() == 14) {
-            D_00E1A2BC = 5;
-        }
-    }
-    D_00E1A22C++;
-    func_007462F4(arg1, (S_007462F4_C *)(int)local_100m, (s16 *)(int)&local_50a, (s16 *)(int)&local_104l);
-    func_00747C84(arg1, arg3, (S_00747C84_10 *)(int)local_B4m);
-    local_B8 = 0;
-    local_4i = D_00DF5BE0;
-    while (local_4i) {
-        if (func_00747F04(local_4i, local_50a, local_104l, (s16 *)(int)&local_F0m, (s16 *)(int)&local_F8p) && *(int *)((char *)local_B4m + (local_F8p + 2) * 20 + local_F0m * 4 + 8)) {
-            local_48b[0] = (local_F0m << 13) - local_Cl[0];
-            local_48b[1] = -local_Cl[1];
-            local_44b = (local_F8p << 13) - local_8i;
-            func_007434FA((int)local_48b);
-            func_0075525D(local_4i->f08, func_007436AD());
-            func_00758F24(local_4i);
-            func_007434FA((int)local_48b);
-            func_00755413();
-            func_0075583C(local_4i->f04, (int)local_4i->f04 + local_4i->f14 * 12, local_4i->f0C, func_00742B6F(local_4i->f14));
-            if (local_B8) {
-                local_B8->f00 = local_4i->f00;
+            worldViewCentreX = worldViewCentreX * 3 + place->x >> 2;
+            worldViewCentreZ = worldViewCentreZ * 3 + place->z >> 2;
+            WrapWorldPosition((WorldPosition *)&worldViewCentreX);
+            if (place->x - worldViewCentreX > 0) {
+                distanceX = place->x - worldViewCentreX;
             } else {
-                D_00DF5BE0 = local_4i->f00;
+                distanceX = -(place->x - worldViewCentreX);
             }
-            local_4i->f00 = 0;
-            if (!local_1C) {
-                local_18o = local_4i;
-                local_1C = local_18o;
+            isViewCentreGliding = distanceX + (place->z - worldViewCentreZ > 0 ? place->z - worldViewCentreZ : -(place->z - worldViewCentreZ)) > 10;
+        } else {
+            *(Block16 *)&worldViewCentreX = *(Block16 *)place;
+        }
+    }
+}
+
+/* WHAT IT DOES: Gives the centre of the view.
+ * HOW: Copies 16 bytes.
+ * Entry: where it goes, or 0.
+ * Exit: nothing. */
+/* @implements 0x007465EB ff7 GetWorldViewCentre */
+void GetWorldViewCentre(int placeOut)
+{
+    if (placeOut) {
+        *(Block16 *)placeOut = *(Block16 *)&worldViewCentreX;
+    }
+}
+
+/* WHAT IT DOES: Gives how many more frames the player is held on a rope bridge.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: the frames. */
+/* @implements 0x0074661C ff7 GetWorldBridgeHold */
+int GetWorldBridgeHold(void)
+{
+    return worldBridgeHold;
+}
+
+/* WHAT IT DOES: Sets how many frames the player is held on a rope bridge.
+ * HOW: Used to bring the saved number back.
+ * Entry: the frames.
+ * Exit: nothing. */
+/* @implements 0x00746626 ff7 SetWorldBridgeHold */
+void SetWorldBridgeHold(int frames)
+{
+    worldBridgeHold = frames;
+}
+
+/* WHAT IT DOES: Clears the blocks and meshes of the ground before the map starts.
+ * HOW: Chains all records into their free lists. Reading is allowed.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00746633 ff7 ResetWorldBlocks */
+void ResetWorldBlocks(void)
+{
+    ResetWorldBlockSlots();
+    ResetWorldUnpackQueue();
+    ResetWorldMeshes();
+    isChocoboPathWanted = 0;
+    wasWorldGroundSearched = 0;
+    playerGroundMesh = 0;
+    playerGroundTriangle = 0;
+    isBlockLoadAllowed = 1;
+    worldStepOutStage = 0;
+    worldStepOutDistance = 0;
+    worldBridgeHold = 0;
+}
+
+/* WHAT IT DOES: Chains the block slots and the requests for blocks into their free lists.
+ * HOW: There are 9 slots of 47104 bytes and 20 requests.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00746697 ff7 ResetWorldBlockSlots */
+void ResetWorldBlockSlots(void)
+{
+    s16 i;
+
+    worldBlockData = worldBlockBuffer;
+    for (i = 0; i < 8; i++) {
+        worldBlockSlots[i].next = (int)worldBlockSlotTwo + i * 8;
+    }
+    worldBlockSlots[i].next = 0;
+    freeBlockSlots = (WorldBlockSlot *)&worldBlockSlots[0].next;
+    pendingBlockSlots = 0;
+    loadedBlockSlots = pendingBlockSlots;
+    for (i = 0; i < 19; i++) {
+        blockRequestRecords[i].next = (int)blockRequestRecordTwo + i * 8;
+    }
+    blockRequestRecords[i].next = 0;
+    freeBlockRequests = (WorldBlockRequest *)&blockRequestRecords[0].next;
+    queuedBlockRequests = 0;
+    blockReadTimer = 0;
+    blockWaitFrames = 0;
+    worldFileBlock = 0;
+    readingBlockSlot = -1;
+    worldChangeStage = 0;
+}
+
+/* WHAT IT DOES: Empties the queue of the meshes that are to be unpacked.
+ * HOW: There are 64 records.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00746797 ff7 ResetWorldUnpackQueue */
+void ResetWorldUnpackQueue(void)
+{
+    s16 i;
+
+    for (i = 0; i < 63; i++) {
+        unpackRequestRecords[i].next = (int)unpackRequestRecordTwo + i * 8;
+    }
+    unpackRequestRecords[i].next = 0;
+    freeUnpackRequests = (WorldUnpackRequest *)&unpackRequestRecords[0].next;
+    queuedUnpackRequests = 0;
+    isWorldGroundStarted = 0;
+}
+
+/* WHAT IT DOES: Chains the 32 meshes into the free list.
+ * HOW: No mesh waits and none is loaded.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00746801 ff7 ResetWorldMeshes */
+void ResetWorldMeshes(void)
+{
+    s16 i;
+
+    for (i = 0; i < 31; i++) {
+        worldMeshRecords[i].next = (i + 1) * 24 + (int)&worldMeshRecords[0].next;
+    }
+    worldMeshRecords[i].next = 0;
+    freeWorldMeshes = (WorldMesh *)&worldMeshRecords[0].next;
+    waitingWorldMeshes = 0;
+    loadedWorldMeshes = waitingWorldMeshes;
+}
+
+/* WHAT IT DOES: Ends the reading of a block when the map is left.
+ * HOW: Only calls the routine that stops the reading.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00746876 ff7 FinishWorldBlockLoad */
+void FinishWorldBlockLoad(void)
+{
+    CancelWorldBlockLoad();
+}
+
+/* WHAT IT DOES: Stops the reading of blocks and gives a slot back that is still being read.
+ * HOW: No block is read until reading is allowed again. A block that has been read already
+ *      stays.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00746880 ff7 CancelWorldBlockLoad */
+void CancelWorldBlockLoad(void)
+{
+    WorldBlockSlot *thisPrevious;
+    WorldBlockSlot *slot;
+
+    isBlockLoadAllowed = 0;
+    if (readingBlockSlot >= 0 && blockReadTimer >= worldFrameStep * 5) {
+        thisPrevious = 0;
+        for (slot = pendingBlockSlots; slot && (int)slot != (int)&worldBlockSlots[0].next + readingBlockSlot * 8; thisPrevious = slot, slot = (WorldBlockSlot *)slot->next) {
+        }
+        if (!slot) {
+            ReportWorldError(13);
+        }
+        if (thisPrevious) {
+            thisPrevious->next = slot->next;
+        } else {
+            pendingBlockSlots = (WorldBlockSlot *)slot->next;
+        }
+        slot->next = (int)freeBlockSlots;
+        freeBlockSlots = slot;
+        blockReadTimer = 0;
+        readingBlockSlot = -1;
+    }
+}
+
+/* WHAT IT DOES: Lets the reading of blocks go on.
+ * HOW: Sets the variable that the update asks.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00746944 ff7 AllowWorldBlockLoad */
+void AllowWorldBlockLoad(void)
+{
+    isBlockLoadAllowed = 1;
+}
+
+/* WHAT IT DOES: Tells whether blocks may be read.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x00746953 ff7 IsWorldBlockLoadAllowed */
+int IsWorldBlockLoadAllowed(void)
+{
+    return isBlockLoadAllowed;
+}
+
+/* WHAT IT DOES: Reads and unpacks the ground around the player, then draws it.
+ * HOW: The blocks are asked for around a point 8192 units ahead of the player in the direction
+ *      of the view, the meshes around the player himself. When more than two blocks have waited
+ *      for 300 frames the map is held until they are there. A player who gets off something is
+ *      moved to the side first.
+ * Entry: the angle of the view and whether to draw.
+ * Exit: nothing. */
+/* @implements 0x0074695D ff7 UpdateWorldBlocks */
+void UpdateWorldBlocks(s16 viewAngle, int isDrawn)
+{
+    s16 rowLocal;
+    int lastWait;
+    s16 columnUsed;
+    s16 theOffset[2];
+    s16 theOffsetZ;
+    int aheadX;
+    int theAheadY;
+    int aheadZ;
+    int notUsed;
+    int place[4];
+    int curPlaceX;
+    int placeYWord;
+    int placeZ;
+    int spare;
+    int lastPlace[4];
+
+    SelectPlayerEntity();
+    GetPlayerEntityPosition((int)&curPlaceX);
+    GetPlayerEntityLastPosition((int)lastPlace);
+    if (isBlockLoadAllowed) {
+        theOffset[1] = 0;
+        theOffset[0] = theOffset[1];
+        theOffsetZ = 0xe000;
+        RotateWorldOffset((EffectScratchVector *)theOffset, -viewAngle);
+        aheadX = curPlaceX + theOffset[0];
+        theAheadY = placeYWord;
+        aheadZ = placeZ + theOffsetZ;
+        if (aheadX < 0) {
+            aheadX += 0x48000;
+        } else if (aheadX >= 0x48000) {
+            aheadX -= 0x48000;
+        }
+        if (aheadZ < 0) {
+            aheadZ += 0x38000;
+        } else if (aheadZ >= 0x38000) {
+            aheadZ -= 0x38000;
+        }
+        RequestWorldBlocksAround((WorldProbe *)&aheadX);
+        RequestWorldMeshesAround((WorldProbe *)&curPlaceX, viewAngle);
+        GetWorldMeshPlace((WorldProbe *)&aheadX, 0, &columnUsed, &rowLocal);
+        ReadNearestWorldBlock(columnUsed, rowLocal);
+        FinishReadWorldBlock();
+        UnpackWorldMeshes();
+        lastWait = blockWaitFrames;
+        blockWaitFrames = CountPendingWorldBlocks() > 2 ? blockWaitFrames + 1 : 0;
+        if (lastWait < 300 && blockWaitFrames >= 300) {
+            SetWorldLoadWait(1);
+        } else if (lastWait >= 300 && !blockWaitFrames) {
+            SetWorldLoadWait(4);
+        }
+    }
+    if (GetWorldDismountStep() == 2) {
+        StepOffVehicle(0);
+    } else if (worldStepOutStage == 1) {
+        StepOffVehicle(worldStepOutDistance);
+    }
+    GetPlayerEntityPosition((int)place);
+    worldBlockedDistance = 0x157c;
+    underwaterFogStart = GetWorldMapKind() - 2 ? 0 : 0x3e80;
+    if (isDrawn) {
+        DrawWorldGround((EffectScratchWork *)lastPlace, (WorldProbe *)&curPlaceX, (WorldProbe *)place, viewAngle);
+    }
+    if (ShowsWorldPositionText()) {
+        DrawWorldPositionText();
+    }
+}
+
+/* WHAT IT DOES: Asks for the blocks around a place.
+ * HOW: Makes a request for the 2 by 2 blocks that reach 16384 units to each side. Those that
+ *      are loaded move to the front of the list, so that they are kept, and those that are on
+ *      their way are left out. The others join the queue.
+ * Entry: the place.
+ * Exit: nothing. */
+/* @implements 0x00746B72 ff7 RequestWorldBlocksAround */
+void RequestWorldBlocksAround(WorldProbe *place)
+{
+    int lastRow;
+    int theFirstRow;
+    int theRow;
+    int theColumn;
+    int lastColumn;
+    WorldBlockSlot *slotBefore;
+    int cur_first_column;
+    WorldBlockRequest *curPreviousRequest;
+    WorldBlockRequest *requests;
+    WorldBlockRequest *request;
+    WorldBlockSlot *slot;
+
+    cur_first_column = (place->x - 0x4000) / 0x8000;
+    theFirstRow = (place->z - 0x4000) / 0x8000;
+    lastColumn = (place->x + 0x4000) / 0x8000;
+    lastRow = (place->z + 0x4000) / 0x8000;
+    requests = 0;
+    for (theRow = theFirstRow; theRow <= lastRow; theRow++) {
+        for (theColumn = cur_first_column; theColumn <= lastColumn; theColumn++) {
+            request = freeBlockRequests;
+            if (!request) {
+                ReportWorldError(10);
             }
-            if (!local_18o) {
-                func_00742B60(19);
+            freeBlockRequests = (WorldBlockRequest *)request->next;
+            request->next = (int)requests;
+            requests = request;
+            request->blockNumber = GetWorldBlockNumber(theColumn, theRow);
+        }
+    }
+    slotBefore = 0;
+    slot = loadedBlockSlots;
+    while (slot) {
+        curPreviousRequest = 0;
+        for (request = requests; request && request->blockNumber != slot->blockNumber; curPreviousRequest = request, request = (WorldBlockRequest *)request->next) {
+        }
+        if (request) {
+            if (curPreviousRequest) {
+                curPreviousRequest->next = request->next;
+            } else {
+                requests = (WorldBlockRequest *)request->next;
             }
-            local_18o->f00 = local_4i;
-            local_18o = local_4i;
-            local_4i = local_B8 ? local_B8->f00 : D_00DF5BE0;
+            request->next = (int)freeBlockRequests;
+            freeBlockRequests = request;
+            if (slotBefore) {
+                slotBefore->next = slot->next;
+                slot->next = (int)loadedBlockSlots;
+                loadedBlockSlots = slot;
+                slot = (WorldBlockSlot *)slotBefore->next;
+            } else {
+                slotBefore = slot;
+                slot = (WorldBlockSlot *)slot->next;
+            }
+        } else {
+            slotBefore = slot;
+            slot = (WorldBlockSlot *)slot->next;
+        }
+    }
+    for (slot = pendingBlockSlots; slot; slot = (WorldBlockSlot *)slot->next) {
+        curPreviousRequest = 0;
+        for (request = requests; request && request->blockNumber != slot->blockNumber; curPreviousRequest = request, request = (WorldBlockRequest *)request->next) {
+        }
+        if (request) {
+            if (curPreviousRequest) {
+                curPreviousRequest->next = request->next;
+            } else {
+                requests = (WorldBlockRequest *)request->next;
+            }
+            request->next = (int)freeBlockRequests;
+            freeBlockRequests = request;
+        }
+    }
+    for (request = requests; request; request = QueueWorldBlockRequest(request)) {
+    }
+}
+
+/* WHAT IT DOES: Gives the number of a block from its column and row.
+ * HOW: Goes over the edges of the map, which has 9 by 7 blocks.
+ * Entry: the column and the row.
+ * Exit: 0 to 62. */
+/* @implements 0x00746DE0 ff7 GetWorldBlockNumber */
+int GetWorldBlockNumber(s16 column, s16 row)
+{
+    if (column < 0) {
+        column += 9;
+    }
+    if (column >= 9) {
+        column -= 9;
+    }
+    if (row < 0) {
+        row += 7;
+    }
+    if (row >= 7) {
+        row -= 7;
+    }
+    return row * 9 + column;
+}
+
+/* WHAT IT DOES: Gives a request for a block its slot and puts it into the queue.
+ * HOW: Without a free slot the request is dropped.
+ * Entry: the request.
+ * Exit: the request that came after it in its old list. */
+/* @implements 0x00746E44 ff7 QueueWorldBlockRequest */
+WorldBlockRequest *QueueWorldBlockRequest(WorldBlockRequest *request)
+{
+    WorldBlockRequest *next;
+    WorldBlockSlot *slot;
+
+    next = 0;
+    slot = TakeWorldBlockSlot();
+    if (slot) {
+        request->slot = (int)slot - (int)&worldBlockSlots[0].next >> 3;
+        worldBlockSlots[request->slot].blockNumber = request->blockNumber;
+        next = (WorldBlockRequest *)request->next;
+        request->next = (int)queuedBlockRequests;
+        queuedBlockRequests = request;
+    } else {
+        next = (WorldBlockRequest *)request->next;
+        request->next = (int)freeBlockRequests;
+        freeBlockRequests = request;
+    }
+    return next;
+}
+
+/* WHAT IT DOES: Takes a slot for a new block.
+ * HOW: Takes a free one, or the last of the loaded ones, which was not needed for the longest
+ *      time. The only loaded one is never taken. The slot joins the list of those that wait to
+ *      be read.
+ * Entry: nothing.
+ * Exit: the slot or 0. */
+/* @implements 0x00746EC6 ff7 TakeWorldBlockSlot */
+WorldBlockSlot *TakeWorldBlockSlot(void)
+{
+    WorldBlockSlot *thisPrevious;
+    WorldBlockSlot *slot;
+
+    slot = 0;
+    if (freeBlockSlots) {
+        slot = freeBlockSlots;
+        freeBlockSlots = (WorldBlockSlot *)slot->next;
+    } else {
+        slot = loadedBlockSlots;
+        if (slot) {
+            for (thisPrevious = 0; slot->next; thisPrevious = slot, slot = (WorldBlockSlot *)slot->next) {
+            }
+            if (thisPrevious) {
+                thisPrevious->next = 0;
+            } else {
+                slot = 0;
+            }
+        }
+    }
+    if (slot) {
+        slot->next = (int)pendingBlockSlots;
+        pendingBlockSlots = slot;
+    }
+    return slot;
+}
+
+/* WHAT IT DOES: Reads the block that is nearest to a mesh.
+ * HOW: Only when nothing is being read and the file loader is free. The number of each block is
+ *      taken apart by 4 instead of 9 and compared with the column and row of a mesh, so the
+ *      order is not really by distance.
+ * Entry: column and row of the mesh.
+ * Exit: nothing. */
+/* @implements 0x00746F59 ff7 ReadNearestWorldBlock */
+void ReadNearestWorldBlock(s16 column, s16 row)
+{
+    int oneRowGap;
+    WorldBlockRequest *nearestBefore;
+    int nearestDistance;
+    WorldBlockRequest *curNearest;
+    int theColumnGap;
+    int theRow;
+    int theColumn;
+    WorldBlockRequest *thisPrevious;
+    WorldBlockRequest *request;
+    int distance;
+
+    if (!blockReadTimer && (queuedBlockRequests && ClaimWorldLoader(0))) {
+        nearestBefore = 0;
+        curNearest = nearestBefore;
+        nearestDistance = 0x7fff;
+        thisPrevious = 0;
+        for (request = queuedBlockRequests; request; thisPrevious = request, request = (WorldBlockRequest *)request->next) {
+            theRow = request->blockNumber / 4;
+            theColumn = request->blockNumber - theRow * 4;
+            theColumnGap = theColumn - column > 0 ? theColumn - column : -(theColumn - column);
+            if (theColumnGap > 18) {
+                theColumnGap = 36 - theColumnGap;
+            }
+            oneRowGap = theRow - row > 0 ? theRow - row : -(theRow - row);
+            if (oneRowGap > 14) {
+                oneRowGap = 28 - oneRowGap;
+            }
+            distance = theColumnGap + oneRowGap;
+            if (nearestDistance > distance) {
+                nearestDistance = distance;
+                curNearest = request;
+                nearestBefore = thisPrevious;
+            }
+        }
+        if (!curNearest) {
+            ReportWorldError(34);
+        }
+        TakeWorldBlockRequest(curNearest, nearestBefore);
+    }
+}
+
+/* WHAT IT DOES: Takes a request out of the queue and reads its block.
+ * HOW: The request goes back to the free ones.
+ * Entry: the request and the one before it in the queue, or 0.
+ * Exit: nothing. */
+/* @implements 0x007470BA ff7 TakeWorldBlockRequest */
+void TakeWorldBlockRequest(WorldBlockRequest *request, WorldBlockRequest *previous)
+{
+    if (previous) {
+        previous->next = request->next;
+    } else {
+        queuedBlockRequests = (WorldBlockRequest *)request->next;
+    }
+    ReadWorldBlock(request);
+    request->next = (int)freeBlockRequests;
+    freeBlockRequests = request;
+}
+
+/* WHAT IT DOES: Reads a block of the map from the file.
+ * HOW: On the overworld the blocks 50, 41, 42, 60, 47 and 48 are replaced by 63 to 68 as the
+ *      story goes on. Under water the file has 3 by 4 blocks, in the snowfield 2 by 2; the
+ *      number is worked out from the column and row on the overworld.
+ * Entry: the request with block and slot.
+ * Exit: nothing. */
+/* @implements 0x007470FC ff7 ReadWorldBlock */
+void ReadWorldBlock(WorldBlockRequest *request)
+{
+    int fileBlock;
+    int theBlockF;
+    int curBlockE;
+    int blockD;
+    int blockC;
+    int secondChoice;
+    int firstChoice;
+    int snowRowWord;
+    int snowColumn;
+    int seaRow;
+    int thisSeaColumn;
+    int mapKind;
+    int oneFilePlace;
+
+    mapKind = GetWorldMapKind();
+    if (!mapKind) {
+        if (worldChangeStage > 0 && request->blockNumber == 50) {
+            firstChoice = 63;
+        } else {
+            if (worldChangeStage > 1 && request->blockNumber == 41) {
+                secondChoice = 64;
+            } else {
+                if (worldChangeStage > 1 && request->blockNumber == 42) {
+                    blockC = 65;
+                } else {
+                    if (worldChangeStage > 2 && request->blockNumber == 60) {
+                        blockD = 66;
+                    } else {
+                        if (worldChangeStage > 3 && request->blockNumber == 47) {
+                            curBlockE = 67;
+                        } else {
+                            if (worldChangeStage > 3 && request->blockNumber == 48) {
+                                theBlockF = 68;
+                            } else {
+                                theBlockF = request->blockNumber;
+                            }
+                            curBlockE = theBlockF;
+                        }
+                        blockD = curBlockE;
+                    }
+                    blockC = blockD;
+                }
+                secondChoice = blockC;
+            }
+            firstChoice = secondChoice;
+        }
+        fileBlock = firstChoice;
+    } else {
+        fileBlock = request->blockNumber;
+    }
+    worldFileBlock = fileBlock;
+    oneFilePlace = worldFileBlock;
+    if (mapKind == 2) {
+        seaRow = worldFileBlock / 9 - 2;
+        if (seaRow < 0) {
+            seaRow += 4;
+        } else if (seaRow > 3) {
+            seaRow -= 4;
+        }
+        thisSeaColumn = worldFileBlock % 9 - 3;
+        if (thisSeaColumn < 0) {
+            thisSeaColumn += 3;
+        } else if (thisSeaColumn > 2) {
+            thisSeaColumn -= 3;
+        }
+        oneFilePlace = seaRow * 3 + thisSeaColumn;
+    } else if (mapKind == 3) {
+        snowRowWord = worldFileBlock / 9;
+        if (snowRowWord >= 3) {
+            snowRowWord -= 7;
+        }
+        if (snowRowWord < 0) {
+            snowRowWord += 2;
+        } else if (snowRowWord > 1) {
+            snowRowWord -= 2;
+        }
+        snowColumn = worldFileBlock % 9;
+        if (snowColumn >= 4) {
+            snowColumn -= 9;
+        }
+        if (snowColumn < 0) {
+            snowColumn += 2;
+        } else if (snowColumn > 1) {
+            snowColumn -= 2;
+        }
+        oneFilePlace = snowColumn + snowRowWord * 2;
+    }
+    ReadWorldFile(GetWorldFilePath(0, mapKind), oneFilePlace * 0xb800, 0xb800, (MemoryBlock *)((int)worldBlockData + request->slot * 0xb800), 0);
+    blockReadTimer = worldFrameStep * 5;
+    readingBlockSlot = request->slot;
+    MarkWorldBlockRead();
+}
+
+/* WHAT IT DOES: Takes over a block that has been read.
+ * HOW: The slot moves from the waiting to the loaded ones, and the meshes that wait for the
+ *      block are queued for unpacking. The next block is only read when a count of up to five
+ *      steps has run out.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074738D ff7 FinishReadWorldBlock */
+void FinishReadWorldBlock(void)
+{
+    WorldBlockSlot *thisPrevious;
+    WorldBlockSlot *slot;
+
+    if (blockReadTimer < worldFrameStep * 5 && readingBlockSlot >= 0) {
+        thisPrevious = 0;
+        for (slot = pendingBlockSlots; slot && (int)slot != (int)&worldBlockSlots[0].next + readingBlockSlot * 8; thisPrevious = slot, slot = (WorldBlockSlot *)slot->next) {
+        }
+        if (!slot) {
+            ReportWorldError(11);
+        }
+        if (thisPrevious) {
+            thisPrevious->next = slot->next;
+        } else {
+            pendingBlockSlots = (WorldBlockSlot *)slot->next;
+        }
+        slot->next = (int)loadedBlockSlots;
+        loadedBlockSlots = slot;
+        QueueWorldBlockMeshes(slot);
+        readingBlockSlot = -1;
+    }
+    blockReadTimer -= blockReadTimer && blockReadTimer < worldFrameStep * 5;
+}
+
+/* WHAT IT DOES: Marks the block as read and gives the file loader free.
+ * HOW: The reading waits for the file, so this comes right after it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00747482 ff7 MarkWorldBlockRead */
+void MarkWorldBlockRead(void)
+{
+    if (readingBlockSlot >= 0) {
+        blockReadTimer = worldFrameStep * 5 - 1;
+        ReleaseWorldLoader(0);
+    }
+}
+
+/* WHAT IT DOES: Counts the slots that wait for their block.
+ * HOW: Walks the list.
+ * Entry: nothing.
+ * Exit: the number. */
+/* @implements 0x007474AA ff7 CountPendingWorldBlocks */
+s16 CountPendingWorldBlocks(void)
+{
+    int count;
+    WorldBlockSlot *slot;
+
+    count = 0;
+    for (slot = pendingBlockSlots; slot; count++, slot = (WorldBlockSlot *)slot->next) {
+    }
+    return count;
+}
+
+/* WHAT IT DOES: Queues all waiting meshes of a block for unpacking.
+ * HOW: A block has 4 by 4 meshes.
+ * Entry: the slot of the block.
+ * Exit: nothing. */
+/* @implements 0x007474E2 ff7 QueueWorldBlockMeshes */
+void QueueWorldBlockMeshes(WorldBlockSlot *slot)
+{
+    WorldMesh *mesh;
+
+    for (mesh = waitingWorldMeshes; mesh; mesh = (WorldMesh *)mesh->next) {
+        if ((mesh->row >> 2) * 9 + (mesh->column >> 2) == slot->blockNumber) {
+            QueueWorldMeshUnpack(mesh);
+        }
+    }
+}
+
+/* WHAT IT DOES: Queues a mesh for unpacking.
+ * HOW: Does nothing when the same mesh is in the queue. The new one comes to the front.
+ * Entry: the mesh.
+ * Exit: nothing. */
+/* @implements 0x00747534 ff7 QueueWorldMeshUnpack */
+void QueueWorldMeshUnpack(WorldMesh *mesh)
+{
+    WorldUnpackRequest *request;
+
+    for (request = queuedUnpackRequests; request && (request->mesh->column != mesh->column || request->mesh->row != mesh->row); request = (WorldUnpackRequest *)request->next) {
+    }
+    if (!request) {
+        if (!freeUnpackRequests) {
+            ReportWorldError(22);
+        }
+        request = freeUnpackRequests;
+        freeUnpackRequests = (WorldUnpackRequest *)request->next;
+        request->next = (int)queuedUnpackRequests;
+        queuedUnpackRequests = request;
+        request->mesh = mesh;
+    }
+}
+
+/* WHAT IT DOES: Unpacks meshes from the queue.
+ * HOW: Unpacks all of them at the start of the map and later one in each frame. A mesh whose
+ *      block is not loaded stays in the queue; as long as that is so at the start of the map,
+ *      the loop goes round without an end.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007475C8 ff7 UnpackWorldMeshes */
+void UnpackWorldMeshes(void)
+{
+    WorldBlockSlot *slot_kept;
+    int block;
+    WorldMesh *onePrevious;
+    int isDone;
+    WorldUnpackRequest *entry;
+    WorldMesh *mesh;
+
+    for (isDone = 0; queuedUnpackRequests && !isDone; isDone = isWorldGroundStarted) {
+        entry = queuedUnpackRequests;
+        if (!entry->mesh) {
+            ReportWorldError(12);
+        }
+        block = (entry->mesh->row >> 2) * 9 + (entry->mesh->column >> 2);
+        for (slot_kept = loadedBlockSlots; slot_kept && slot_kept->blockNumber != block; slot_kept = (WorldBlockSlot *)slot_kept->next) {
+        }
+        if (slot_kept) {
+            PrepareWorldMesh(entry->mesh, slot_kept);
+            onePrevious = 0;
+            for (mesh = waitingWorldMeshes; mesh && mesh != entry->mesh; onePrevious = mesh, mesh = (WorldMesh *)mesh->next) {
+            }
+            if (!mesh) {
+                ReportWorldError(23);
+            }
+            if (onePrevious) {
+                onePrevious->next = mesh->next;
+            } else {
+                waitingWorldMeshes = (WorldMesh *)mesh->next;
+            }
+            mesh->next = (int)loadedWorldMeshes;
+            loadedWorldMeshes = mesh;
+            queuedUnpackRequests = (WorldUnpackRequest *)entry->next;
+            entry->next = (int)freeUnpackRequests;
+            freeUnpackRequests = entry;
+        }
+    }
+    isWorldGroundStarted = 1;
+}
+
+/* WHAT IT DOES: Unpacks one mesh and finds its parts.
+ * HOW: A block starts with the places of its 16 meshes. An unpacked mesh has two counts, the
+ *      triangles, the corner points and the normals, and at most 4608 bytes. The texture
+ *      corners are moved 1 towards the middle.
+ * Entry: the mesh and the slot of its block.
+ * Exit: nothing. */
+/* @implements 0x0074771A ff7 PrepareWorldMesh */
+void PrepareWorldMesh(WorldMesh *mesh, WorldBlockSlot *slot)
+{
+    WorldMeshHeader *header;
+    WorldMeshHeader *unpacked;
+    u32 *blockData;
+
+    blockData = (u32 *)((int)worldBlockData + ((int)slot - (int)&worldBlockSlots[0].next >> 3) * 0xb800);
+    unpacked = (WorldMeshHeader *)(((int)mesh - (int)&worldMeshRecords[0].next) / 24 * 0x1200 + (int)worldMeshData);
+    *(int *)&blockData += (blockData[((mesh->row & 3) * 4 | mesh->column & 3)] >> 2) * 4;
+    UnpackWorldMesh((u8 *)blockData, (u8 *)unpacked);
+    header = unpacked;
+    mesh->triangles = (WorldTriangle *)((int)header + 4);
+    mesh->triangleCount = header->triangleCount;
+    mesh->vertices = (WorldVertex *)((int)mesh->triangles + mesh->triangleCount * 12);
+    mesh->normals = (int)mesh->vertices + header->vertexCount * 8;
+    ShrinkWorldTextureCorners(mesh->triangles, (int)mesh->triangles + mesh->triangleCount * 12, 1);
+}
+
+/* WHAT IT DOES: Asks for the meshes in view around a place.
+ * HOW: Does nothing while 16 meshes or more wait. Marks the meshes in view among the 5 by 5
+ *      around, takes away those that are loaded or on their way, and takes a mesh for each that
+ *      is left. When its block is loaded it is queued for unpacking; else the block is asked
+ *      for.
+ * Entry: the place and the angle of the view.
+ * Exit: nothing. */
+/* @implements 0x0074780A ff7 RequestWorldMeshesAround */
+void RequestWorldMeshesAround(WorldProbe *place, s16 viewAngle)
+{
+    WorldBlockSlot *loadedBlockHeld;
+    s16 columnKept;
+    s16 block;
+    s16 centreRow;
+    s16 rowStep;
+    s16 columnStep;
+    int isWantedHeld[25];
+    s16 thisCentreColumn;
+    WorldBlockRequest *request;
+    s16 ownMeshRow;
+    WorldMesh *theMesh;
+
+    if (DropOldWorldMeshes() >= 16) {
+    } else {
+        GetWorldMeshPlace(place, 0, &thisCentreColumn, &centreRow);
+        FindVisibleWorldMeshes(place, viewAngle, isWantedHeld);
+        for (theMesh = loadedWorldMeshes; theMesh; theMesh = (WorldMesh *)theMesh->next) {
+            if (GetWorldMeshOffset(theMesh, thisCentreColumn, centreRow, &columnStep, &rowStep)) {
+                *(int *)((char *)isWantedHeld + (rowStep + 2) * 20 + columnStep * 4 + 8) = 0;
+            }
+        }
+        for (theMesh = waitingWorldMeshes; theMesh; theMesh = (WorldMesh *)theMesh->next) {
+            if (GetWorldMeshOffset(theMesh, thisCentreColumn, centreRow, &columnStep, &rowStep)) {
+                *(int *)((char *)isWantedHeld + (rowStep + 2) * 20 + columnStep * 4 + 8) = 0;
+            }
+        }
+        for (rowStep = 0; rowStep < 5; rowStep++) {
+            for (columnStep = 0; columnStep < 5; columnStep++) {
+                if (*(int *)((char *)isWantedHeld + rowStep * 20 + columnStep * 4)) {
+                    columnKept = columnStep + thisCentreColumn + (-2);
+                    if (columnKept < 0) {
+                        columnKept += 36;
+                    } else if (columnKept >= 36) {
+                        columnKept -= 36;
+                    }
+                    ownMeshRow = rowStep + centreRow + (-2);
+                    if (ownMeshRow < 0) {
+                        ownMeshRow += 28;
+                    } else if (ownMeshRow >= 28) {
+                        ownMeshRow -= 28;
+                    }
+                    theMesh = TakeWorldMesh();
+                    if (theMesh) {
+                        theMesh->column = columnKept;
+                        theMesh->row = ownMeshRow;
+                        *(int *)&block = (ownMeshRow >> 2) * 9 + (columnKept >> 2);
+                        loadedBlockHeld = FindLoadedWorldBlock(block);
+                        if (loadedBlockHeld) {
+                            QueueWorldMeshUnpack(theMesh);
+                        } else {
+                            if (!IsWorldBlockPending(block)) {
+                                if (!freeBlockRequests) {
+                                    ReportWorldError(15);
+                                }
+                                request = freeBlockRequests;
+                                freeBlockRequests = (WorldBlockRequest *)request->next;
+                                request->blockNumber = block;
+                                QueueWorldBlockRequest(request);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+/* WHAT IT DOES: Finds the slot of a loaded block.
+ * HOW: Moves it to the front of the list, so that it is kept longest.
+ * Entry: the number of the block.
+ * Exit: the slot or 0. */
+/* @implements 0x00747AB6 ff7 FindLoadedWorldBlock */
+WorldBlockSlot *FindLoadedWorldBlock(s16 blockNumber)
+{
+    WorldBlockSlot *thisPrevious;
+    WorldBlockSlot *slot;
+
+    thisPrevious = 0;
+    for (slot = loadedBlockSlots; slot && slot->blockNumber != blockNumber; thisPrevious = slot, slot = (WorldBlockSlot *)slot->next) {
+    }
+    if (slot && thisPrevious) {
+        thisPrevious->next = slot->next;
+        slot->next = (int)loadedBlockSlots;
+        loadedBlockSlots = slot;
+    }
+    return slot;
+}
+
+/* WHAT IT DOES: Tells whether a block is on its way.
+ * HOW: Looks through the slots that wait for their block.
+ * Entry: the number of the block.
+ * Exit: 1 or 0. */
+/* @implements 0x00747B22 ff7 IsWorldBlockPending */
+int IsWorldBlockPending(s16 blockNumber)
+{
+    WorldBlockSlot *slot;
+
+    for (slot = pendingBlockSlots; slot && slot->blockNumber != blockNumber; slot = (WorldBlockSlot *)slot->next) {
+    }
+    return slot != 0;
+}
+
+/* WHAT IT DOES: Gives up meshes that have waited for more than 150 frames.
+ * HOW: They go back to the free ones and leave the queue for unpacking, too.
+ * Entry: nothing.
+ * Exit: the number of meshes that still wait. */
+/* @implements 0x00747B5C ff7 DropOldWorldMeshes */
+int DropOldWorldMeshes(void)
+{
+    int theCount;
+    WorldMesh *meshBefore;
+    WorldUnpackRequest *requestBefore;
+    WorldUnpackRequest *entry;
+    WorldMesh *mesh;
+
+    theCount = 0;
+    meshBefore = 0;
+    mesh = waitingWorldMeshes;
+    while (mesh) {
+        if (mesh->waitFrames++ >= 150) {
+            if (meshBefore) {
+                meshBefore->next = mesh->next;
+            } else {
+                waitingWorldMeshes = (WorldMesh *)mesh->next;
+            }
+            mesh->next = (int)freeWorldMeshes;
+            freeWorldMeshes = mesh;
+            requestBefore = 0;
+            for (entry = queuedUnpackRequests; entry && entry->mesh != mesh; requestBefore = entry, entry = (WorldUnpackRequest *)entry->next) {
+            }
+            if (entry) {
+                if (requestBefore) {
+                    requestBefore->next = entry->next;
+                } else {
+                    queuedUnpackRequests = (WorldUnpackRequest *)entry->next;
+                }
+                entry->next = (int)freeUnpackRequests;
+                freeUnpackRequests = entry;
+            }
+            mesh = meshBefore ? (WorldMesh *)meshBefore->next : waitingWorldMeshes;
+        } else {
+            meshBefore = mesh;
+            mesh = (WorldMesh *)mesh->next;
+            theCount++;
+        }
+    }
+    return theCount;
+}
+
+/* WHAT IT DOES: Marks which of the 5 by 5 meshes around a place are in view.
+ * HOW: Makes two directions, 79 degrees to the left and to the right of the view, and takes the
+ *      meshes between them. The 3 by 3 in the middle are always in.
+ * Entry: the place, the angle of the view and the table for the 25 marks.
+ * Exit: nothing. */
+/* @implements 0x00747C84 ff7 FindVisibleWorldMeshes */
+void FindVisibleWorldMeshes(WorldProbe *place, s16 viewAngle, void *isVisible)
+{
+    int leftCross;
+    int thisLeftCrossY;
+    int curUnused[2];
+    int matrix[8];
+    s16 ahead[2];
+    s16 aheadZ[2];
+    int insideX;
+    int insideY;
+    int placeZ;
+    int oneNotUsed;
+    s16 rowVal;
+    s16 column;
+    int myGapX;
+    int thisOffsetY;
+    int oneOffsetZ;
+    int spare;
+    int flag;
+    int curZeroX;
+    int oneMoveY;
+    int oneZeroZ;
+    int moveRest;
+    s16 turn[2];
+    s16 roll[2];
+    int edgeB[4];
+    int crossB;
+    int thisRightCrossY;
+    int unused_kept[2];
+    int leftEdgeNow[4];
+
+    ahead[0] = 0;
+    ahead[1] = 0;
+    aheadZ[0] = 0xf000;
+    aheadZ[1] = 0;
+    turn[0] = 0;
+    turn[1] = 0;
+    roll[0] = 0;
+    roll[1] = 0;
+    curZeroX = 0;
+    oneMoveY = 0;
+    oneZeroZ = 0;
+    moveRest = 0;
+    PsxTransMatrix((PsxMatrixNode *)matrix, (EffectScratchWork *)&curZeroX);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    turn[1] = -viewAngle + 896;
+    PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxRotTrans((EffectScratchVector *)ahead, (EffectScratchWork *)leftEdgeNow, &flag);
+    turn[1] = -viewAngle - 896;
+    PsxRotMatrix((EffectScratchVector *)turn, (PsxTurnMatrix *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxRotTrans((EffectScratchVector *)ahead, (EffectScratchWork *)edgeB, &flag);
+    insideX = (place->x & 0x1fff) - 0x1000;
+    insideY = 0;
+    placeZ = (place->z & 0x1fff) - 0x1000;
+    thisOffsetY = 0;
+    for (rowVal = 0xfffe; rowVal <= 2; rowVal++) {
+        for (column = 0xfffe; column <= 2; column++) {
+            if ((column > 0 ? column : -column) <= 1 && (rowVal > 0 ? rowVal : -rowVal) <= 1) {
+                *(int *)((char *)isVisible + (rowVal + 2) * 20 + column * 4 + 8) = 1;
+            } else {
+                myGapX = (column << 13) - insideX;
+                oneOffsetZ = (rowVal << 13) - placeZ;
+                PsxOuterProduct12((ScaleWork *)leftEdgeNow, (ScaleWork *)&myGapX, (EffectScratchWork *)&leftCross);
+                PsxOuterProduct12((ScaleWork *)edgeB, (ScaleWork *)&myGapX, (EffectScratchWork *)&crossB);
+                *(int *)((char *)isVisible + (rowVal + 2) * 20 + column * 4 + 8) = thisLeftCrossY < 0 && thisRightCrossY > 0;
+            }
+        }
+    }
+}
+
+/* WHAT IT DOES: Gives how many meshes one mesh is away from another and whether it is near.
+ * HOW: Takes the shorter way over the edges of the map.
+ * Entry: the mesh, column and row of the other one, and where the two numbers go.
+ * Exit: 1 when both are at most 2, else 0. */
+/* @implements 0x00747F04 ff7 GetWorldMeshOffset */
+int GetWorldMeshOffset(WorldMesh *mesh, s16 columnArg, s16 rowArg, s16 *columnsOut, s16 *rowsOut)
+{
+    *columnsOut = mesh->column - columnArg;
+    if (*columnsOut > 18) {
+        *columnsOut -= 36;
+    } else if (*columnsOut < -18) {
+        *columnsOut += 36;
+    }
+    *rowsOut = mesh->row - rowArg;
+    if (*rowsOut > 14) {
+        *rowsOut -= 28;
+    } else if (*rowsOut < -14) {
+        *rowsOut += 28;
+    }
+    return (*columnsOut > 0 ? *columnsOut : -*columnsOut) <= 2 && (*rowsOut > 0 ? *rowsOut : -*rowsOut) <= 2;
+}
+
+/* WHAT IT DOES: Takes a mesh record for a new part of the ground.
+ * HOW: Takes a free one, or the last of the loaded ones, which was not drawn for the longest
+ *      time. The entities forget what they found in it. The record joins the list of those that
+ *      wait.
+ * Entry: nothing.
+ * Exit: the mesh or 0. */
+/* @implements 0x00748003 ff7 TakeWorldMesh */
+WorldMesh *TakeWorldMesh(void)
+{
+    WorldMesh *previous;
+    WorldMesh *theMesh;
+
+    theMesh = 0;
+    if (freeWorldMeshes) {
+        theMesh = freeWorldMeshes;
+        freeWorldMeshes = (WorldMesh *)theMesh->next;
+    } else if (loadedWorldMeshes) {
+        previous = 0;
+        for (theMesh = loadedWorldMeshes; theMesh->next; previous = theMesh, theMesh = (WorldMesh *)theMesh->next) {
+        }
+        if (previous) {
+            previous->next = 0;
+        } else {
+            loadedWorldMeshes = 0;
+        }
+        ForgetWorldMeshGround(theMesh->column, theMesh->row);
+    }
+    if (theMesh) {
+        theMesh->next = (int)waitingWorldMeshes;
+        waitingWorldMeshes = theMesh;
+        theMesh->waitFrames = 0;
+    }
+    return theMesh;
+}
+
+/* WHAT IT DOES: Draws the meshes of the ground in view and finds the ground under the player's
+ *      next place.
+ * HOW: The step from the old to the new place is tried in 16 directions: eight that turn away
+ *      to one side by more and more, and eight to the other. Each is a record with five places.
+ *      A queue of up to 10 records starts with the first; the mesh of each is drawn, the places
+ *      in it are tested, and a record that needs another mesh joins the queue. The first record
+ *      of the present side whose five places all have ground gives the new place; the other
+ *      side counts only after 8 frames without one, and becomes the present side. When none
+ *      fits the step is taken back; on ground 14, a rope bridge, the player is then held for 5
+ *      frames, in which wider turns are tried. After that the other loaded meshes in view are
+ *      drawn. Meshes that were drawn move to the front of the list. When a mesh is missing the
+ *      search ends and the player is not drawn.
+ * Entry: the place in the last frame, the place to draw around, the wanted new place and the
+ *        angle of the view.
+ * Exit: nothing. */
+/* @implements 0x007480BC ff7 DrawWorldGround */
+void DrawWorldGround(EffectScratchWork *oldPlace, WorldProbe *place, WorldProbe *newPlace, s16 viewAngle)
+{
+    WorldProbe probes[16];
+    int matrix[8];
+    WorldProbe **queue_end_held;
+    s16 curTurnStep;
+    s16 theRow;
+    int placeInside[2];
+    s16 rowStep;
+    WorldProbe **queueAtUsed;
+    s16 columnStep;
+    WorldProbe *probe;
+    WorldProbe *queueHeld[10];
+    s16 theStep[2];
+    s16 stepZNow;
+    WorldMesh *thisPrevious;
+    int visible[25];
+    s16 ownColumn;
+    int foundPlace;
+    s16 meshOffsetSpace[2];
+    s16 meshOffsetZUsed;
+    int distance;
+    WorldProbe **thisQueued;
+    WorldProbe *waiting;
+    int theViewCentre[4];
+    s16 turn[2];
+    s16 turnZNow;
+    WorldMesh *firstDrawnNow;
+    WorldMesh *lastDrawnPtr;
+    s16 playerColumnHeld;
+    s16 centreRowLocal;
+    s16 viewInside[2];
+    s16 viewInsideZVar;
+    WorldMesh *theMesh;
+
+    foundPlace = 0;
+    firstDrawnNow = 0;
+    lastDrawnPtr = 0;
+    wasWorldGroundSearched = 0;
+    theStep[1] = 0;
+    distance = newPlace->x - oldPlace->x;
+    if (distance < -0x24000) {
+        distance += 0x48000;
+    } else if (distance >= 0x24000) {
+        distance -= 0x48000;
+    }
+    theStep[0] = distance;
+    distance = newPlace->z - oldPlace->z;
+    if (distance < -0x1c000) {
+        distance += 0x38000;
+    } else if (distance >= 0x1c000) {
+        distance -= 0x38000;
+    }
+    stepZNow = distance;
+    PsxTransMatrix((PsxMatrixNode *)matrix, oldPlace);
+    turnZNow = 0;
+    turn[0] = turnZNow;
+    GetWorldMeshPlace(place, (EffectScratchVector *)placeInside, &playerColumnHeld, &centreRowLocal);
+    MoveWorldViewCentre(place, 0);
+    GetWorldViewCentre((int)theViewCentre);
+    GetWorldMeshPlace((WorldProbe *)theViewCentre, (EffectScratchVector *)viewInside, &ownColumn, &theRow);
+    if (ownColumn - playerColumnHeld > 18) {
+        ownColumn -= 36;
+    } else if (ownColumn - playerColumnHeld < -18) {
+        ownColumn += 36;
+    }
+    if (theRow - centreRowLocal > 14) {
+        theRow -= 28;
+    } else if (theRow - centreRowLocal < -14) {
+        theRow += 28;
+    }
+    if (ownColumn > playerColumnHeld) {
+        viewInside[0] += 0x2000;
+    } else if (ownColumn < playerColumnHeld) {
+        viewInside[0] -= 0x2000;
+    }
+    if (theRow > centreRowLocal) {
+        viewInsideZVar += 0x2000;
+    } else if (theRow < centreRowLocal) {
+        viewInsideZVar -= 0x2000;
+    }
+    if (ShowsWorldPositionText()) {
+        sprintf((int)worldPositionText, (int)worldPositionFormat, playerColumnHeld / 10, playerColumnHeld % 10, centreRowLocal / 10, centreRowLocal % 10, place->x & 0x1fff, place->z & 0x1fff);
+    }
+    turn[1] = 0;
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    distance = GetPlayerEntityModel() - 5 ? 200 : 350;
+    *(int *)&curTurnStep = 0x500 << (worldStepOutStage == 1 || worldBridgeHold) >> 3;
+    for (probe = probes; probe < &probes[8]; probe++) {
+        SetWorldProbe(probe, (EffectScratchVector *)theStep, (EffectScratchVector *)turn, distance);
+        turn[1] += curTurnStep;
+    }
+    turn[1] = 0;
+    for (probe = &probes[8]; probe < &probes[16]; probe++) {
+        SetWorldProbe(probe, (EffectScratchVector *)theStep, (EffectScratchVector *)turn, distance);
+        turn[1] -= curTurnStep;
+    }
+    queueHeld[0] = probes;
+    queue_end_held = &queueHeld[1];
+    queueAtUsed = queueHeld;
+    while (queueAtUsed < queue_end_held) {
+        ownColumn = (*queueAtUsed)->column;
+        theRow = (*queueAtUsed)->row;
+        if (queueAtUsed == queueHeld) {
+            ShowPlayerEntity();
+        }
+        queueAtUsed++;
+        thisPrevious = 0;
+        for (theMesh = loadedWorldMeshes; theMesh && (theMesh->column != ownColumn || theMesh->row != theRow); thisPrevious = theMesh, theMesh = (WorldMesh *)theMesh->next) {
+        }
+        if (!theMesh) {
+            HidePlayerEntity();
+            goto bridgeDone;
+        }
+        if (thisPrevious) {
+            thisPrevious->next = theMesh->next;
+        } else {
+            loadedWorldMeshes = (WorldMesh *)theMesh->next;
+        }
+        theMesh->next = 0;
+        if (!firstDrawnNow) {
+            lastDrawnPtr = theMesh;
+            firstDrawnNow = lastDrawnPtr;
+        }
+        if (!lastDrawnPtr) {
+            ReportWorldError(17);
+        }
+        lastDrawnPtr->next = (int)theMesh;
+        lastDrawnPtr = theMesh;
+        GetWorldMeshOffset(theMesh, playerColumnHeld, centreRowLocal, &columnStep, &rowStep);
+        meshOffsetSpace[0] = (columnStep << 13) - viewInside[0];
+        meshOffsetSpace[1] = -viewInside[1];
+        meshOffsetZUsed = (rowStep << 13) - viewInsideZVar;
+        SetWorldPointMatrix((int)meshOffsetSpace);
+        TurnWorldMeshVertices(theMesh->vertices, GetWorldCurveStart());
+        PsxReadRotMatrix((PsxMatrixNode *)matrix);
+        if (queueAtUsed == &queueHeld[1]) {
+            SwingRopeBridge(playerColumnHeld, centreRowLocal);
+        }
+        waiting = TestWorldProbes(theMesh, (WorldProbe *)((int)probes + worldProbeSide * 0x780), ownColumn, theRow);
+        if (waiting) {
+            for (thisQueued = queueAtUsed; thisQueued < queue_end_held && ((*thisQueued)->column != waiting->column || (*thisQueued)->row != waiting->row); thisQueued++) {
+            }
+            if (thisQueued >= queue_end_held) {
+                if (queue_end_held < &queueHeld[10]) {
+                    *queue_end_held = waiting;
+                    queue_end_held++;
+                } else {
+                    ReportWorldError(20);
+                }
+            }
+        }
+        waiting = TestWorldProbes(theMesh, (WorldProbe *)((int)probes + !worldProbeSide * 0x780), ownColumn, theRow);
+        if (waiting) {
+            for (thisQueued = queueAtUsed; thisQueued < queue_end_held && ((*thisQueued)->column != waiting->column || (*thisQueued)->row != waiting->row); thisQueued++) {
+            }
+            if (thisQueued >= queue_end_held) {
+                if (queue_end_held < &queueHeld[10]) {
+                    *queue_end_held = waiting;
+                    queue_end_held++;
+                } else {
+                    ReportWorldError(21);
+                }
+            }
+        }
+        for (probe = probes; probe < &probes[16]; probe++) {
+            for (waiting = probe; (u32)waiting < (int)probe + 240; *(int *)&waiting += 48) {
+                if (waiting->column == ownColumn && (waiting->row == theRow && waiting->state == 1)) {
+                    waiting->state = 4;
+                }
+            }
+        }
+        PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+        PlaceEntitiesOnMesh(theMesh);
+        SetWorldPointMatrix((int)meshOffsetSpace);
+        ProjectWorldMeshVertices();
+        DrawWorldMeshTriangles(theMesh->triangles, (int)theMesh->triangles + theMesh->triangleCount * 12, theMesh->normals, AllocWorldPrims(theMesh->triangleCount));
+    }
+    for (probe = (WorldProbe *)((int)probes + worldProbeSide * 0x780); (u32)probe < (int)&probes[8] + worldProbeSide * 0x780 && (probe->state != 2 || (probe->stateWest != 2 || (probe->stateEast != 2 || (probe->stateNorth != 2 || probe->stateSouth != 2)))); probe++) {
+    }
+    if ((u32)probe < (int)&probes[8] + worldProbeSide * 0x780) {
+        *(Block16 *)foundWorldPlace = *(Block16 *)probe;
+        foundWorldHeight = probe->height;
+        SetPlayerGroundInfo(probe->groundInfo);
+        MovePlayerEntitySmoothly((WorldPosition *)foundWorldPlace);
+        foundPlace = (int)foundWorldPlace;
+        if (isChocoboPathWanted) {
+            isChocoboPathWanted = 0;
+            StartChocoboPath(probe->mesh, (WorldTriangle *)probe->triangle);
+        }
+        playerGroundMesh = probe->mesh;
+        playerGroundTriangle = (WorldTriangle *)probe->triangle;
+        playerTriangleCopy = (WorldTriangle *)probe->triangle;
+        EaseActiveTurnOffset(probe->turn);
+    } else if (probeSideFrames >= 8) {
+        for (probe = (WorldProbe *)((int)probes + !worldProbeSide * 0x780); (u32)probe < (int)&probes[8] + !worldProbeSide * 0x780 && (probe->state != 2 || (probe->stateWest != 2 || (probe->stateEast != 2 || (probe->stateNorth != 2 || probe->stateSouth != 2)))); probe++) {
+        }
+        if ((u32)probe < (int)&probes[8] + !worldProbeSide * 0x780) {
+            *(Block16 *)foundWorldPlace = *(Block16 *)probe;
+            foundWorldHeight = probe->height;
+            SetPlayerGroundInfo(probe->groundInfo);
+            MovePlayerEntitySmoothly((WorldPosition *)foundWorldPlace);
+            foundPlace = (int)foundWorldPlace;
+            if (isChocoboPathWanted) {
+                isChocoboPathWanted = 0;
+                StartChocoboPath(probe->mesh, (WorldTriangle *)probe->triangle);
+            }
+            playerGroundMesh = probe->mesh;
+            playerGroundTriangle = (WorldTriangle *)probe->triangle;
+            playerTriangleCopy = (WorldTriangle *)probe->triangle;
+            EaseActiveTurnOffset(probe->turn);
+            worldProbeSide = !worldProbeSide;
+            probeSideFrames = 0;
+        }
+    }
+    wasWorldGroundSearched = 1;
+    if (foundPlace && worldStepOutStage) {
+        worldStepOutStage = 0;
+    } else if (!foundPlace && worldStepOutStage == 2) {
+        worldStepOutStage = 1;
+    }
+    worldBridgeHold -= worldBridgeHold > 0;
+bridgeDone:
+    if (!foundPlace) {
+        RestorePlayerEntityPosition();
+        if (GetPlayerTerrain() == 14) {
+            worldBridgeHold = 5;
+        }
+    }
+    probeSideFrames++;
+    GetWorldMeshPlace(place, (EffectScratchVector *)placeInside, &ownColumn, &theRow);
+    FindVisibleWorldMeshes(place, viewAngle, visible);
+    thisPrevious = 0;
+    theMesh = loadedWorldMeshes;
+    while (theMesh) {
+        if (GetWorldMeshOffset(theMesh, ownColumn, theRow, &columnStep, &rowStep) && *(int *)((char *)visible + (rowStep + 2) * 20 + columnStep * 4 + 8)) {
+            meshOffsetSpace[0] = (columnStep << 13) - viewInside[0];
+            meshOffsetSpace[1] = -viewInside[1];
+            meshOffsetZUsed = (rowStep << 13) - viewInsideZVar;
+            SetWorldPointMatrix((int)meshOffsetSpace);
+            TurnWorldMeshVertices(theMesh->vertices, GetWorldCurveStart());
+            PlaceEntitiesOnMesh(theMesh);
+            SetWorldPointMatrix((int)meshOffsetSpace);
+            ProjectWorldMeshVertices();
+            DrawWorldMeshTriangles(theMesh->triangles, (int)theMesh->triangles + theMesh->triangleCount * 12, theMesh->normals, AllocWorldPrims(theMesh->triangleCount));
+            if (thisPrevious) {
+                thisPrevious->next = theMesh->next;
+            } else {
+                loadedWorldMeshes = (WorldMesh *)theMesh->next;
+            }
+            theMesh->next = 0;
+            if (!firstDrawnNow) {
+                lastDrawnPtr = theMesh;
+                firstDrawnNow = lastDrawnPtr;
+            }
+            if (!lastDrawnPtr) {
+                ReportWorldError(19);
+            }
+            lastDrawnPtr->next = (int)theMesh;
+            lastDrawnPtr = theMesh;
+            theMesh = thisPrevious ? (WorldMesh *)thisPrevious->next : loadedWorldMeshes;
             continue;
         }
-        local_B8 = local_4i;
-        local_4i = local_4i->f00;
+        thisPrevious = theMesh;
+        theMesh = (WorldMesh *)theMesh->next;
     }
-    if (local_1C && local_18o) {
-        local_18o->f00 = D_00DF5BE0;
-        D_00DF5BE0 = local_1C;
+    if (firstDrawnNow && lastDrawnPtr) {
+        lastDrawnPtr->next = (int)loadedWorldMeshes;
+        loadedWorldMeshes = firstDrawnNow;
     }
 }
 
-/* WHAT IT DOES: Tests the places of one row of records that lie in a given block.
- * HOW: Goes through 8 records of 5 places. A place in this block gets state 2 when ground is found there,
- *      else 3. When func_0075CD03 gives 2 and func_007579F4 is set, the height must also be within 200 of
- *      the height now. Stops early when all places of the first record hit.
- * Entry: the block, the records, and the block's column and row.
- * Exit: the first place that still waits for another block, or 0. */
-/* @implements 0x00748EC2 ff7 func_00748EC2 */
-S_007480BC_mEC *func_00748EC2(S_007480BC_m4 *arg0, S_00748EC2_C *arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Tests the places of the eight directions on one side that lie in a given mesh.
+ * HOW: Goes through 8 records of 5 places. A place in this mesh gets state 2 when ground is
+ *      found there, else 3. While the player gets off something on a chocobo, the height must
+ *      also be within 200 of the height now. Stops early when all places of the first record
+ *      have ground.
+ * Entry: the mesh, the records, and the column and row of the mesh.
+ * Exit: the first place that still waits for another mesh, or 0. */
+/* @implements 0x00748EC2 ff7 TestWorldProbes */
+WorldProbe *TestWorldProbes(WorldMesh *mesh, WorldProbe *probes, s16 column, s16 row)
 {
-    int local_2C;
-    S_007480BC_mEC *local_28i;
-    u8 local_24f;
-    S_00742DC7_m14 *local_20d;
-    int local_1Ch;
-    int local_18c;
-    int local_14a;
-    int unused_10j[2];
-    S_007480BC_mEC *local_8h;
-    int local_4i;
+    int halving;
+    WorldProbe *curWaiting;
+    u8 myModel;
+    WorldGroundCache *groundCache;
+    int isComplete;
+    int thisPlaceX;
+    int placeYHeld;
+    int notUsed[2];
+    WorldProbe *probe;
+    int theI;
 
-    local_4i = 0;
-    local_2C = 4;
-    local_28i = 0;
-    func_00758948((int)&local_18c);
-    local_20d = func_00757893();
-    *(int *)&local_24f = func_007578BB();
-    if (func_0075CD03() == 2 && func_007579F4()) {
+    theI = 0;
+    halving = 4;
+    curWaiting = 0;
+    GetPlayerEntityPosition((int)&thisPlaceX);
+    groundCache = GetPlayerGroundCache();
+    *(int *)&myModel = GetActiveEntityModel();
+    if (GetWorldDismountStep() == 2 && IsPlayerOnChocobo()) {
         do {
-            for (local_8h = (S_007480BC_mEC *)((int)arg1 + local_4i * 240); (u32)(int)local_8h < (int)arg1 + local_4i * 240 + 240; *(int *)&local_8h += 48) {
-                if (local_8h->f24 == 1) {
-                    if (local_8h->f20 == arg2 && local_8h->f22 == arg3) {
-                        local_8h->f18 = arg0;
-                        local_8h->f28 = local_14a;
-                        if (func_00742DC7(arg0, (int)local_8h + 16, local_20d, (s16 *)((int)local_8h + 40), (int *)((int)local_8h + 28), (s16 *)((int)local_8h + 42), local_24f) && (local_8h->f28 - local_14a > 0 ? local_8h->f28 - local_14a : -(local_8h->f28 - local_14a)) < 200) {
-                            local_8h->f24 = 2;
+            for (probe = probes + theI; (u32)probe < (int)probes + theI * 240 + 240; *(int *)&probe += 48) {
+                if (probe->state == 1) {
+                    if (probe->column == column && probe->row == row) {
+                        probe->mesh = mesh;
+                        probe->height = placeYHeld;
+                        if (FindWorldGround(mesh, (int)probe + 16, groundCache, (s16 *)((int)probe + 40), (int *)((int)probe + 28), (s16 *)((int)probe + 42), myModel) && (probe->height - placeYHeld > 0 ? probe->height - placeYHeld : -(probe->height - placeYHeld)) < 200) {
+                            probe->state = 2;
                         } else {
-                            local_8h->f24 = 3;
+                            probe->state = 3;
                         }
-                    } else if (!local_28i) {
-                        local_28i = local_8h;
+                    } else if (!curWaiting) {
+                        curWaiting = probe;
                     }
                 }
             }
-            local_1Ch = arg1[local_4i].f24 == 2 && (arg1[local_4i].f54 == 2 && (arg1[local_4i].f84 == 2 && (arg1[local_4i].fB4 == 2 && arg1[local_4i].fE4 == 2)));
-            if (!local_4i && local_1Ch) {
+            isComplete = probes[theI].state == 2 && (probes[theI].stateWest == 2 && (probes[theI].stateEast == 2 && (probes[theI].stateNorth == 2 && probes[theI].stateSouth == 2)));
+            if (!theI && isComplete) {
                 break;
             }
-            local_4i++;
-            local_2C >>= 1;
-        } while (local_4i < 8);
+            theI++;
+            halving >>= 1;
+        } while (theI < 8);
     } else {
         do {
-            for (local_8h = (S_007480BC_mEC *)((int)arg1 + local_4i * 240); (u32)(int)local_8h < (int)arg1 + local_4i * 240 + 240; *(int *)&local_8h += 48) {
-                if (local_8h->f24 == 1) {
-                    if (local_8h->f20 == arg2 && local_8h->f22 == arg3) {
-                        local_8h->f18 = arg0;
-                        local_8h->f28 = local_14a;
-                        if (func_00742DC7(arg0, (int)local_8h + 16, local_20d, (s16 *)((int)local_8h + 40), (int *)((int)local_8h + 28), (s16 *)((int)local_8h + 42), local_24f)) {
-                            local_8h->f24 = 2;
+            for (probe = probes + theI; (u32)probe < (int)probes + theI * 240 + 240; *(int *)&probe += 48) {
+                if (probe->state == 1) {
+                    if (probe->column == column && probe->row == row) {
+                        probe->mesh = mesh;
+                        probe->height = placeYHeld;
+                        if (FindWorldGround(mesh, (int)probe + 16, groundCache, (s16 *)((int)probe + 40), (int *)((int)probe + 28), (s16 *)((int)probe + 42), myModel)) {
+                            probe->state = 2;
                         } else {
-                            local_8h->f24 = 3;
+                            probe->state = 3;
                         }
-                    } else if (!local_28i) {
-                        local_28i = local_8h;
+                    } else if (!curWaiting) {
+                        curWaiting = probe;
                     }
                 }
             }
-            local_1Ch = arg1[local_4i].f24 == 2 && (arg1[local_4i].f54 == 2 && (arg1[local_4i].f84 == 2 && (arg1[local_4i].fB4 == 2 && arg1[local_4i].fE4 == 2)));
-            if (!local_4i && local_1Ch) {
+            isComplete = probes[theI].state == 2 && (probes[theI].stateWest == 2 && (probes[theI].stateEast == 2 && (probes[theI].stateNorth == 2 && probes[theI].stateSouth == 2)));
+            if (!theI && isComplete) {
                 break;
             }
-            local_4i++;
-            local_2C >>= 1;
-        } while (local_4i < 8);
+            theI++;
+            halving >>= 1;
+        } while (theI < 8);
     }
-    return local_28i;
+    return curWaiting;
 }
 
-/* @draft 0x00749273 ff7 func_00749273 */
-void func_00749273(S_007480BC_mEC *arg0, P_009E5084 *arg1, P_00B3F1F0 *arg2, int arg3)
+/* WHAT IT DOES: Makes the five places that are tested for one direction of a step.
+ * HOW: Turns the step by the angle and adds it to the old place. The other four lie the given
+ *      distance to the west, east, north and south. All of them wait to be tested.
+ * Entry: the record, the step, the angles and the distance.
+ * Exit: nothing. */
+/* @implements 0x00749273 ff7 SetWorldProbe */
+void SetWorldProbe(WorldProbe *record, EffectScratchVector *step, EffectScratchVector *angles, int radius)
 {
-    int local_38g[8];
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    S_007480BC_mEC *local_4i;
+    int matrix[8];
+    int thisPlaceX;
+    int thisPlaceY;
+    int placeZ;
+    int thePlaceRest;
+    int flag;
+    WorldProbe *corner;
 
-    func_0066239E(arg2, (S_00663133_8 *)(int)local_38g);
-    func_00663133((S_00663133_8 *)(int)local_38g);
-    local_4i = arg0;
-    func_0066298C(arg1, (P_00A21A58 *)(int)&local_18f, (int *)(int)&local_8g);
-    *(Block16 *)local_4i = *(Block16 *)&local_18f;
-    func_007462F4(local_4i, (S_007462F4_C *)((int)local_4i + 16), (s16 *)((int)local_4i + 32), (s16 *)((int)local_4i + 34));
-    local_4i->f24 = 1;
-    local_4i->f28 = 0;
-    local_4i->f1C = 0;
-    local_4i->f26 = arg2->f02;
-    *(int *)&local_4i += 48;
-    *(Block16 *)local_4i = *(Block16 *)&local_18f;
-    local_4i->f00 -= arg3;
-    func_007462F4(local_4i, (S_007462F4_C *)((int)local_4i + 16), (s16 *)((int)local_4i + 32), (s16 *)((int)local_4i + 34));
-    local_4i->f24 = 1;
-    local_4i->f28 = 0;
-    local_4i->f1C = 0;
-    local_4i->f26 = arg2->f02;
-    *(int *)&local_4i += 48;
-    *(Block16 *)local_4i = *(Block16 *)&local_18f;
-    local_4i->f00 += arg3;
-    func_007462F4(local_4i, (S_007462F4_C *)((int)local_4i + 16), (s16 *)((int)local_4i + 32), (s16 *)((int)local_4i + 34));
-    local_4i->f24 = 1;
-    local_4i->f28 = 0;
-    local_4i->f1C = 0;
-    local_4i->f26 = arg2->f02;
-    *(int *)&local_4i += 48;
-    *(Block16 *)local_4i = *(Block16 *)&local_18f;
-    local_4i->f08 -= arg3;
-    func_007462F4(local_4i, (S_007462F4_C *)((int)local_4i + 16), (s16 *)((int)local_4i + 32), (s16 *)((int)local_4i + 34));
-    local_4i->f24 = 1;
-    local_4i->f28 = 0;
-    local_4i->f1C = 0;
-    local_4i->f26 = arg2->f02;
-    *(int *)&local_4i += 48;
-    *(Block16 *)local_4i = *(Block16 *)&local_18f;
-    local_4i->f08 += arg3;
-    func_007462F4(local_4i, (S_007462F4_C *)((int)local_4i + 16), (s16 *)((int)local_4i + 32), (s16 *)((int)local_4i + 34));
-    local_4i->f24 = 1;
-    local_4i->f28 = 0;
-    local_4i->f1C = 0;
-    local_4i->f26 = arg2->f02;
+    PsxRotMatrix(angles, (PsxTurnMatrix *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    corner = record;
+    PsxRotTrans(step, (EffectScratchWork *)&thisPlaceX, &flag);
+    *(Block16 *)corner = *(Block16 *)&thisPlaceX;
+    GetWorldMeshPlace(corner, (EffectScratchVector *)((int)corner + 16), (s16 *)((int)corner + 32), (s16 *)((int)corner + 34));
+    corner->state = 1;
+    corner->height = 0;
+    corner->triangle = 0;
+    corner->turn = angles->y;
+    *(int *)&corner += 48;
+    *(Block16 *)corner = *(Block16 *)&thisPlaceX;
+    corner->x -= radius;
+    GetWorldMeshPlace(corner, (EffectScratchVector *)((int)corner + 16), (s16 *)((int)corner + 32), (s16 *)((int)corner + 34));
+    corner->state = 1;
+    corner->height = 0;
+    corner->triangle = 0;
+    corner->turn = angles->y;
+    *(int *)&corner += 48;
+    *(Block16 *)corner = *(Block16 *)&thisPlaceX;
+    corner->x += radius;
+    GetWorldMeshPlace(corner, (EffectScratchVector *)((int)corner + 16), (s16 *)((int)corner + 32), (s16 *)((int)corner + 34));
+    corner->state = 1;
+    corner->height = 0;
+    corner->triangle = 0;
+    corner->turn = angles->y;
+    *(int *)&corner += 48;
+    *(Block16 *)corner = *(Block16 *)&thisPlaceX;
+    corner->z -= radius;
+    GetWorldMeshPlace(corner, (EffectScratchVector *)((int)corner + 16), (s16 *)((int)corner + 32), (s16 *)((int)corner + 34));
+    corner->state = 1;
+    corner->height = 0;
+    corner->triangle = 0;
+    corner->turn = angles->y;
+    *(int *)&corner += 48;
+    *(Block16 *)corner = *(Block16 *)&thisPlaceX;
+    corner->z += radius;
+    GetWorldMeshPlace(corner, (EffectScratchVector *)((int)corner + 16), (s16 *)((int)corner + 32), (s16 *)((int)corner + 34));
+    corner->state = 1;
+    corner->height = 0;
+    corner->triangle = 0;
+    corner->turn = angles->y;
 }
 
-/* @draft 0x00749508 ff7 func_00749508 */
-void func_00749508(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: It is called when the place on the map should be shown as text, a help from the time the
+ *      game was made.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00749508 ff7 DrawWorldPositionText */
+void DrawWorldPositionText(void)
 {
 }
 
-/* @draft 0x0074950D ff7 func_0074950D */
-void func_0074950D(void)
+/* WHAT IT DOES: Asks for the path of the wild chocobo to start.
+ * HOW: The path starts with the triangle on which the player is found next.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074950D ff7 RequestChocoboPath */
+void RequestChocoboPath(void)
 {
-    D_00DF5BEC = 1;
+    isChocoboPathWanted = 1;
 }
 
-/* @draft 0x0074951C ff7 func_0074951C */
-int func_0074951C(void)
+/* WHAT IT DOES: Tells whether the search for the ground went through in this frame.
+ * HOW: It stays 0 when a mesh was missing.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x0074951C ff7 IsWorldGroundFound */
+int IsWorldGroundFound(void)
 {
-    return D_00E1A2C4;
+    return wasWorldGroundSearched;
 }
 
-/* @draft 0x00749526 ff7 func_00749526 */
-int func_00749526(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Tells whether a mesh is loaded.
+ * HOW: Looks through the loaded ones.
+ * Entry: the column and the row.
+ * Exit: 1 or 0. */
+/* @implements 0x00749526 ff7 IsWorldMeshLoaded */
+int IsWorldMeshLoaded(s16 columnArg, s16 rowArg)
 {
-    S_007480BC_m4 *local_4i;
+    WorldMesh *mesh;
 
-    for (local_4i = D_00DF5BE0; local_4i && (local_4i->f10 != arg0 || local_4i->f12 != arg1); local_4i = local_4i->f00) {
+    for (mesh = loadedWorldMeshes; mesh && (mesh->column != columnArg || mesh->row != rowArg); mesh = (WorldMesh *)mesh->next) {
     }
-    return (int)local_4i != 0;
+    return mesh != 0;
 }
 
-/* @draft 0x0074956F ff7 func_0074956F */
-void func_0074956F(void)
+/* WHAT IT DOES: Reads the four blocks around the player before the map starts.
+ * HOW: They lie together in a second file, as one group for each start. On the overworld other
+ *      groups are taken when blocks were replaced as the story went on. The four are marked as
+ *      loaded and the other five slots as free.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0074956F ff7 LoadFirstWorldBlocks */
+void LoadFirstWorldBlocks(void)
 {
-    int local_28k;
-    int local_24i;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    int local_14p;
-    int local_10n[2];
-    int local_8h;
-    int unused_4m;
+    int thisColumnStep;
+    int filePlace;
+    int ownMapKind;
+    int theRow;
+    int rowStep;
+    int thisColumn;
+    int place[2];
+    int placeZ;
+    int unused;
 
-    func_00758948((int)local_10n);
-    local_14p = local_10n[0] - 0x4000 >> 15;
-    local_1Ch = local_8h - 0x4000 >> 15;
-    local_20g = func_007434F0();
-    if (local_20g == 2) {
-        local_14p -= 3;
-        local_1Ch -= 2;
+    GetPlayerEntityPosition((int)place);
+    thisColumn = place[0] - 0x4000 >> 15;
+    theRow = placeZ - 0x4000 >> 15;
+    ownMapKind = GetWorldMapKind();
+    if (ownMapKind == 2) {
+        thisColumn -= 3;
+        theRow -= 2;
     }
-    if (local_14p < 0) {
-        local_14p += D_0095B1F0[local_20g];
+    if (thisColumn < 0) {
+        thisColumn += worldGroupColumns[ownMapKind];
     }
-    if (local_1Ch < 0) {
-        local_1Ch += D_0095B1F4[local_20g];
+    if (theRow < 0) {
+        theRow += worldGroupRows[ownMapKind];
     }
-    local_24i = D_0095B1F0[local_20g] * local_1Ch + local_14p;
-    if (!local_20g) {
-        if (D_00E1A29C > 0 && (local_14p >= 4 && (local_14p <= 5 && (local_1Ch >= 4 && local_1Ch <= 5)))) {
-            local_24i = local_14p + local_1Ch * 2 + 51;
+    filePlace = worldGroupColumns[ownMapKind] * theRow + thisColumn;
+    if (!ownMapKind) {
+        if (worldChangeStage > 0 && (thisColumn >= 4 && (thisColumn <= 5 && (theRow >= 4 && theRow <= 5)))) {
+            filePlace = thisColumn + theRow * 2 + 51;
         }
-        if (D_00E1A29C > 1 && (local_14p >= 4 && (local_14p <= 6 && (local_1Ch >= 3 && local_1Ch <= 4)))) {
-            local_24i = (local_1Ch - 3) * 3 + local_14p + 63;
+        if (worldChangeStage > 1 && (thisColumn >= 4 && (thisColumn <= 6 && (theRow >= 3 && theRow <= 4)))) {
+            filePlace = (theRow - 3) * 3 + thisColumn + 63;
         }
-        if (D_00E1A29C > 2 && (local_14p >= 5 && (local_14p <= 6 && local_1Ch >= 5))) {
-            local_24i = local_14p + local_1Ch * 2 + 58;
+        if (worldChangeStage > 2 && (thisColumn >= 5 && (thisColumn <= 6 && theRow >= 5))) {
+            filePlace = thisColumn + theRow * 2 + 58;
         }
-        if (D_00E1A29C > 3 && (local_14p >= 1 && (local_14p <= 3 && (local_1Ch >= 4 && local_1Ch <= 5)))) {
-            local_24i = (local_1Ch - 4) * 3 + local_14p + 76;
+        if (worldChangeStage > 3 && (thisColumn >= 1 && (thisColumn <= 3 && (theRow >= 4 && theRow <= 5)))) {
+            filePlace = (theRow - 4) * 3 + thisColumn + 76;
         }
     }
-    func_0074F57D(func_00742BC0(1, local_20g), local_24i * 0xb800 * 4, 0x2e000, D_00DF5BE4, 0);
-    D_00E19F58 = (S_00747B22_m4 *)D_00DF5F30;
-    D_00E1A210 = (S_00747B22_m4 *)&D_00DF5F10[0].f00;
-    D_00DF5F28 = 0;
-    for (local_18b = 0; local_18b < 2; local_18b++) {
-        for (local_28k = 0; local_28k < 2; local_28k++) {
-            D_00DF5F10[local_28k + local_18b * 2].f04 = local_20g == 2 ? ((local_1Ch + local_18b) % 4 + 2) * 9 + (local_14p + local_28k) % 3 + 3 : local_20g == 3 ? (local_1Ch + local_18b & 1) * 9 + (local_14p + local_28k & 1) : (local_1Ch + local_18b) % 7 * 9 + (local_14p + local_28k) % 9;
+    ReadWorldFile(GetWorldFilePath(1, ownMapKind), filePlace * 0xb800 * 4, 0x2e000, worldBlockData, 0);
+    freeBlockSlots = (WorldBlockSlot *)worldBlockSlotFive;
+    loadedBlockSlots = (WorldBlockSlot *)&worldBlockSlots[0].next;
+    worldBlockSlotFourNext = 0;
+    for (rowStep = 0; rowStep < 2; rowStep++) {
+        for (thisColumnStep = 0; thisColumnStep < 2; thisColumnStep++) {
+            worldBlockSlots[thisColumnStep + rowStep * 2].blockNumber = ownMapKind == 2 ? ((theRow + rowStep) % 4 + 2) * 9 + (thisColumn + thisColumnStep) % 3 + 3 : ownMapKind == 3 ? (theRow + rowStep & 1) * 9 + (thisColumn + thisColumnStep & 1) : (theRow + rowStep) % 7 * 9 + (thisColumn + thisColumnStep) % 9;
         }
     }
 }
 
-/* @draft 0x007497FD ff7 func_007497FD */
-int func_007497FD(s16 arg0)
+/* WHAT IT DOES: Frees the block slots from a number on and gives their memory.
+ * HOW: Clears the queue and the waiting slots; a loaded slot below the number stays. Reading
+ *      must have been stopped. Nothing calls it.
+ * Entry: the number of the first slot.
+ * Exit: where the memory of that slot starts. */
+/* @implements 0x007497FD ff7 FreeWorldBlockSlotsFrom */
+int FreeWorldBlockSlotsFrom(s16 firstSlot)
 {
-    S_00747B22_m4 *local_10i;
-    S_00746E44_8 *local_Cd;
-    S_00746E44_8 *local_8e;
-    S_00747B22_m4 *local_4i;
+    WorldBlockSlot *thisPreviousSlot;
+    WorldBlockRequest *lastRequest;
+    WorldBlockRequest *request;
+    WorldBlockSlot *slot;
 
-    if (D_00E1A2A4) {
-        func_00742B60(14);
+    if (isBlockLoadAllowed) {
+        ReportWorldError(14);
     }
-    local_Cd = 0;
-    for (local_8e = D_00E1A20C; local_8e; local_Cd = local_8e, local_8e = local_8e->f00) {
+    lastRequest = 0;
+    for (request = queuedBlockRequests; request; lastRequest = request, request = (WorldBlockRequest *)request->next) {
     }
-    if (local_Cd) {
-        local_Cd->f00 = D_00E1A164;
-        D_00E1A164 = D_00E1A20C;
-        D_00E1A20C = 0;
+    if (lastRequest) {
+        lastRequest->next = (int)freeBlockRequests;
+        freeBlockRequests = queuedBlockRequests;
+        queuedBlockRequests = 0;
     }
-    local_10i = 0;
-    for (local_4i = D_00E1A298; local_4i; local_10i = local_4i, local_4i = local_4i->f00) {
+    thisPreviousSlot = 0;
+    for (slot = pendingBlockSlots; slot; thisPreviousSlot = slot, slot = (WorldBlockSlot *)slot->next) {
     }
-    if (local_10i) {
-        local_10i->f00 = D_00E19F58;
-        D_00E19F58 = D_00E1A298;
-        D_00E1A298 = 0;
+    if (thisPreviousSlot) {
+        thisPreviousSlot->next = (int)freeBlockSlots;
+        freeBlockSlots = pendingBlockSlots;
+        pendingBlockSlots = 0;
     }
-    local_10i = 0;
-    local_4i = D_00E1A210;
-    while (local_4i) {
-        if ((u32)(int)local_4i >= (int)&D_00DF5F10[0].f00 + arg0 * 8) {
-            if (local_10i) {
-                local_10i->f00 = local_4i->f00;
+    thisPreviousSlot = 0;
+    slot = loadedBlockSlots;
+    while (slot) {
+        if ((u32)slot >= (int)&worldBlockSlots[0].next + firstSlot * 8) {
+            if (thisPreviousSlot) {
+                thisPreviousSlot->next = slot->next;
             } else {
-                D_00E1A210 = local_4i->f00;
+                loadedBlockSlots = (WorldBlockSlot *)slot->next;
             }
-            local_4i->f00 = D_00E19F58;
-            D_00E19F58 = local_4i;
-            local_4i = local_10i ? local_10i->f00 : D_00E1A210;
+            slot->next = (int)freeBlockSlots;
+            freeBlockSlots = slot;
+            slot = thisPreviousSlot ? (WorldBlockSlot *)thisPreviousSlot->next : loadedBlockSlots;
         } else {
-            local_10i = local_4i;
-            local_4i = local_4i->f00;
+            thisPreviousSlot = slot;
+            slot = (WorldBlockSlot *)slot->next;
         }
     }
-    return (int)D_00DF5BE4 + arg0 * 0xb800;
+    return (int)worldBlockData + firstSlot * 0xb800;
 }
 
-/* @draft 0x0074994A ff7 func_0074994A */
-void func_0074994A(int arg0)
+/* WHAT IT DOES: Asks for the player to be moved ahead of the vehicle he leaves.
+ * HOW: The next ground search does it, when the vehicle's own place was not found.
+ * Entry: the distance.
+ * Exit: nothing. */
+/* @implements 0x0074994A ff7 SetWorldStepOut */
+void SetWorldStepOut(int distance)
 {
-    D_00E1A2A8 = 2;
-    D_00E1A214 = arg0;
+    worldStepOutStage = 2;
+    worldStepOutDistance = distance;
 }
 
-/* @draft 0x00749961 ff7 func_00749961 */
-void func_00749961(int arg0)
+/* WHAT IT DOES: Sets how many of the changes to the ground have come with the story.
+ * HOW: 1 changes block 50, 2 also 41 and 42, 3 also 60, 4 also 47 and 48.
+ * Entry: 0 to 4.
+ * Exit: nothing. */
+/* @implements 0x00749961 ff7 SetWorldChangeStage */
+void SetWorldChangeStage(int stage)
 {
-    D_00E1A29C = arg0;
+    worldChangeStage = stage;
 }
 
-/* @draft 0x0074996E ff7 func_0074996E */
-void func_0074996E(S_0074996E_8 *arg0)
+/* WHAT IT DOES: Gives the direction in which the ground under the player faces.
+ * HOW: Adds the normals of the three corners of his triangle.
+ * Entry: where the vector goes.
+ * Exit: nothing. */
+/* @implements 0x0074996E ff7 GetPlayerGroundNormal */
+void GetPlayerGroundNormal(GroundNormal *normalOut)
 {
-    S_0074996E_mC *local_Cb;
-    S_0074996E_m8 *local_8;
-    S_0074996E_m4 *local_4i;
+    PsxShortVector *normalB;
+    PsxShortVector *normalA;
+    PsxShortVector *normalC;
 
-    local_8 = (S_0074996E_m8 *)(D_00E1A2B8->f0C + D_00DF5BF0->f00 * 8);
-    local_Cb = (S_0074996E_mC *)(D_00E1A2B8->f0C + D_00DF5BF0->f01 * 8);
-    local_4i = (S_0074996E_m4 *)(D_00E1A2B8->f0C + D_00DF5BF0->f02 * 8);
-    arg0->f00 = local_8->f00 + local_Cb->f00 + local_4i->f00;
-    arg0->f04 = local_8->f02 + local_Cb->f02 + local_4i->f02;
-    arg0->f08 = local_8->f04 + local_Cb->f04 + local_4i->f04;
+    normalA = (PsxShortVector *)(playerGroundMesh->normals + playerGroundTriangle->vertexA * 8);
+    normalB = (PsxShortVector *)(playerGroundMesh->normals + playerGroundTriangle->vertexB * 8);
+    normalC = (PsxShortVector *)(playerGroundMesh->normals + playerGroundTriangle->vertexC * 8);
+    normalOut->x = normalA->x + normalB->x + normalC->x;
+    normalOut->y = normalA->y + normalB->y + normalC->y;
+    normalOut->z = normalA->z + normalB->z + normalC->z;
 }

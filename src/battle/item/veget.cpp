@@ -1,229 +1,288 @@
 #include "game.h"
 
-/* @draft 0x00514680 ff7 func_00514680 */
-void func_00514680(void)
+/* WHAT IT DOES: Loads the models of the eight kinds of greens.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for 16 models of the folder ITEM/VEGET with keep kind 0: each kind twice, the second
+ *      time in a form that can fade.
+ * Entry: nothing.
+ * Exit: the set of the greens is loaded. */
+/* @implements 0x00514680 ff7 LoadGreensEffect */
+void LoadGreensEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B433C4) {
-        local_E4o = 16;
-        local_4i = (S_00428FFC_mC *)D_00890338;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("ITEM/VEGET", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B433C4, local_18e);
+    if (battleResources && !greensSet) {
+        myDrawingCount = 16;
+        drawings = greensFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("ITEM/VEGET", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&greensSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00514710 ff7 func_00514710 */
-void func_00514710(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of giving Gysahl Greens to a chocobo in battle.
+ * HOW: Loads the models if needed and chooses model 0 with model 8 for the fade.
+ * Entry: the mask of the targets and the actor that uses the item.
+ * Exit: nothing. */
+/* @implements 0x00514710 ff7 StartGysahlGreensEffect */
+void StartGysahlGreensEffect(int targets, int user)
 {
-    func_00514680();
-    D_00B433A4 = 0;
-    D_00B433C0 = 8;
-    func_00514880(arg0, arg1);
+    LoadGreensEffect();
+    greensModel = 0;
+    greensFadeModel = 8;
+    StartGreensOnTargets(targets, user);
 }
 
-/* @draft 0x0051473E ff7 func_0051473E */
-void func_0051473E(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of giving Krakka Greens to a chocobo in battle.
+ * HOW: Loads the models if needed and chooses model 1 with model 9 for the fade.
+ * Entry: the mask of the targets and the actor that uses the item.
+ * Exit: nothing. */
+/* @implements 0x0051473E ff7 StartKrakkaGreensEffect */
+void StartKrakkaGreensEffect(int targets, int user)
 {
-    func_00514680();
-    D_00B433A4 = 1;
-    D_00B433C0 = 9;
-    func_00514880(arg0, arg1);
+    LoadGreensEffect();
+    greensModel = 1;
+    greensFadeModel = 9;
+    StartGreensOnTargets(targets, user);
 }
 
-/* @draft 0x0051476C ff7 func_0051476C */
-void func_0051476C(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of giving Tantal Greens to a chocobo in battle.
+ * HOW: Loads the models if needed and chooses model 2 with model 10 for the fade.
+ * Entry: the mask of the targets and the actor that uses the item.
+ * Exit: nothing. */
+/* @implements 0x0051476C ff7 StartTantalGreensEffect */
+void StartTantalGreensEffect(int targets, int user)
 {
-    func_00514680();
-    D_00B433A4 = 2;
-    D_00B433C0 = 10;
-    func_00514880(arg0, arg1);
+    LoadGreensEffect();
+    greensModel = 2;
+    greensFadeModel = 10;
+    StartGreensOnTargets(targets, user);
 }
 
-/* @draft 0x0051479A ff7 func_0051479A */
-void func_0051479A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of giving Pahsana Greens to a chocobo in battle.
+ * HOW: Loads the models if needed and chooses model 3 with model 11 for the fade.
+ * Entry: the mask of the targets and the actor that uses the item.
+ * Exit: nothing. */
+/* @implements 0x0051479A ff7 StartPahsanaGreensEffect */
+void StartPahsanaGreensEffect(int targets, int user)
 {
-    func_00514680();
-    D_00B433A4 = 3;
-    D_00B433C0 = 11;
-    func_00514880(arg0, arg1);
+    LoadGreensEffect();
+    greensModel = 3;
+    greensFadeModel = 11;
+    StartGreensOnTargets(targets, user);
 }
 
-/* @draft 0x005147C8 ff7 func_005147C8 */
-void func_005147C8(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of giving Curiel Greens to a chocobo in battle.
+ * HOW: Loads the models if needed and chooses model 4 with model 12 for the fade.
+ * Entry: the mask of the targets and the actor that uses the item.
+ * Exit: nothing. */
+/* @implements 0x005147C8 ff7 StartCurielGreensEffect */
+void StartCurielGreensEffect(int targets, int user)
 {
-    func_00514680();
-    D_00B433A4 = 4;
-    D_00B433C0 = 12;
-    func_00514880(arg0, arg1);
+    LoadGreensEffect();
+    greensModel = 4;
+    greensFadeModel = 12;
+    StartGreensOnTargets(targets, user);
 }
 
-/* @draft 0x005147F6 ff7 func_005147F6 */
-void func_005147F6(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of giving Mimett Greens to a chocobo in battle.
+ * HOW: Loads the models if needed and chooses model 5 with model 13 for the fade.
+ * Entry: the mask of the targets and the actor that uses the item.
+ * Exit: nothing. */
+/* @implements 0x005147F6 ff7 StartMimettGreensEffect */
+void StartMimettGreensEffect(int targets, int user)
 {
-    func_00514680();
-    D_00B433A4 = 5;
-    D_00B433C0 = 13;
-    func_00514880(arg0, arg1);
+    LoadGreensEffect();
+    greensModel = 5;
+    greensFadeModel = 13;
+    StartGreensOnTargets(targets, user);
 }
 
-/* @draft 0x00514824 ff7 func_00514824 */
-void func_00514824(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of giving Reagan Greens to a chocobo in battle.
+ * HOW: Loads the models if needed and chooses model 6 with model 14 for the fade.
+ * Entry: the mask of the targets and the actor that uses the item.
+ * Exit: nothing. */
+/* @implements 0x00514824 ff7 StartReaganGreensEffect */
+void StartReaganGreensEffect(int targets, int user)
 {
-    func_00514680();
-    D_00B433A4 = 6;
-    D_00B433C0 = 14;
-    func_00514880(arg0, arg1);
+    LoadGreensEffect();
+    greensModel = 6;
+    greensFadeModel = 14;
+    StartGreensOnTargets(targets, user);
 }
 
-/* @draft 0x00514852 ff7 func_00514852 */
-void func_00514852(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of giving Sylkis Greens to a chocobo in battle.
+ * HOW: Loads the models if needed and chooses model 7 with model 15 for the fade.
+ * Entry: the mask of the targets and the actor that uses the item.
+ * Exit: nothing. */
+/* @implements 0x00514852 ff7 StartSylkisGreensEffect */
+void StartSylkisGreensEffect(int targets, int user)
 {
-    func_00514680();
-    D_00B433A4 = 7;
-    D_00B433C0 = 15;
-    func_00514880(arg0, arg1);
+    LoadGreensEffect();
+    greensModel = 7;
+    greensFadeModel = 15;
+    StartGreensOnTargets(targets, user);
 }
 
-/* @draft 0x00514880 ff7 func_00514880 */
-void func_00514880(int arg0, int arg1)
+/* WHAT IT DOES: Starts the greens for each target.
+ * HOW: All targets begin on the same frame.
+ * Entry: the mask of the targets and the actor that uses the item; the kind of greens is set
+ *        already.
+ * Exit: nothing. */
+/* @implements 0x00514880 ff7 StartGreensOnTargets */
+void StartGreensOnTargets(int targets, int user)
 {
-    D_00B433AC = 0;
-    func_005BFCAE(arg0, arg1, 0, (int)func_005148A6);
+    greensFading = 0;
+    ForEachTarget(targets, user, 0, (int)ThrowGreensToTarget);
 }
 
-/* @draft 0x005148A6 ff7 func_005148A6 */
-void func_005148A6(int arg0, int arg1)
+/* WHAT IT DOES: Starts the throw of greens from the user to the front of one target.
+ * HOW: The greens start at the body of the user and go to a point 300 units before the edge of
+ *      the target's body, a sixteenth of the way in a frame. They rise by 200 a frame at first,
+ *      and the fall is worked out so that they reach the ground after 14 frames; 2800 stands
+ *      for the 14 rises.
+ * Entry: the target and the actor that uses the item.
+ * Exit: nothing. */
+/* @implements 0x005148A6 ff7 ThrowGreensToTarget */
+void ThrowGreensToTarget(int targetArg, int user)
 {
-    S_005148A6_m4 *local_4i;
+    MovingEffectTask *greens;
 
-    if (!(D_00B433B4 & 1)) {
-        D_00B433B4 |= 1;
-        D_00B433BC = (P_00BADF18 *)func_00660AC0(0);
+    if (!(greensThrowWorkReady & 1)) {
+        greensThrowWorkReady |= 1;
+        greensThrowWork = (PointWork *)GetScratchpad(0);
     }
-    local_4i = (S_005148A6_m4 *)(func_005BEBC0((int)func_00514A77) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = arg0;
-    func_005D2D70(arg1, D_00BD2828[arg1].f2B, D_00B433BC);
-    *(Block8 *)((char *)local_4i + 4) = *(Block8 *)D_00B433BC;
-    D_00B433BC->f08 = D_00BD2828[arg0].f166 - (func_00661FF8(D_00BD2828[arg0].f160) * (D_00BD2828[arg0].f12 + 300) >> 12);
-    D_00B433BC->f0A = 0;
-    D_00B433BC->f0C = D_00BD2828[arg0].f16A - (func_00661FBD(D_00BD2828[arg0].f160) * (D_00BD2828[arg0].f12 + 300) >> 12);
-    local_4i->f0C = (D_00B433BC->f08 - D_00B433BC->f00) / 16;
-    local_4i->f0E = 0xff38;
-    local_4i->f10 = (D_00B433BC->f0C - D_00B433BC->f04) / 16;
-    local_4i->f1C = (0xaf0 - D_00B433BC->f02) * 2 / 196;
-    local_4i->f18 = 0;
-    local_4i->f16 = 0;
-    local_4i->f14 = 0;
+    greens = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunThrownGreens)];
+    greens->state = targetArg;
+    GetActorBonePosition(user, battleActorStates[user].centerPart, greensThrowWork);
+    *(Block8 *)((char *)greens + 4) = *(Block8 *)greensThrowWork;
+    greensThrowWork->secondX = battleActorStates[targetArg].x - (PsxSin(battleActorStates[targetArg].turnY) * (battleActorStates[targetArg].bodyRadius + 300) >> 12);
+    greensThrowWork->secondY = 0;
+    greensThrowWork->secondZ = battleActorStates[targetArg].z - (PsxCos(battleActorStates[targetArg].turnY) * (battleActorStates[targetArg].bodyRadius + 300) >> 12);
+    greens->stepX = (greensThrowWork->secondX - greensThrowWork->x) / 16;
+    greens->stepY = 0xff38;
+    greens->stepZ = (greensThrowWork->secondZ - greensThrowWork->z) / 16;
+    greens->target = (0xaf0 - greensThrowWork->y) * 2 / 196;
+    greens->valueD = 0;
+    greens->stepC = 0;
+    greens->valueC = 0;
 }
 
-/* @draft 0x00514A77 ff7 func_00514A77 */
-void func_00514A77(void)
+/* WHAT IT DOES: Moves and draws the greens: they fly to the target, bounce, lie there and fade.
+ * HOW: For 15 frames they fly in a bow. Then they bounce for 4 frames at a quarter of the
+ *      speed, with five puffs of dust and a sound, and lie still for 10 frames after five more
+ *      puffs. For 10 frames they fade with the second form of the model. Then the target shows
+ *      its hit and the task ends. A shadow is drawn under them on the ground with the shared
+ *      shadow model and fades with them. The fade is one value for all greens in the air.
+ *      Nothing moves while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00514A77 ff7 RunThrownGreens */
+void RunThrownGreens(void)
 {
-    int local_10i;
-    S_00514A77_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int thePuff;
+    MovingEffectTask *greens;
+    int theTime;
+    int angle;
 
-    local_Cd = (S_00514A77_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00B433B0 & 1)) {
-        D_00B433B0 |= 1;
-        D_00B433A8 = (P_00B433A8 *)func_00660AC0(0);
+    greens = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(greensWorkReady & 1)) {
+        greensWorkReady |= 1;
+        greensWork = (GreensWork *)GetScratchpad(0);
     }
-    if (D_0099F688) {
-        D_00890488 = (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 8);
+    if (battleResources) {
+        greensShadowRequest = *(int *)((char *)battleResources + 8);
     } else {
-        D_00890488 = 0;
+        greensShadowRequest = 0;
     }
-    D_00890478 = func_00688905(D_00B433A4, D_00B433C4);
-    D_0089047C = 128;
-    D_00890482 = 0;
-    D_00890492 = 0;
-    if (D_00B433AC) {
-        D_0089047C = 136;
-        D_00890478 = func_00688905(D_00B433C0, D_00B433C4);
+    greensModelRequest = GetDrawingOfSet(greensModel, greensSet);
+    greensModelFlags = 128;
+    greensModelFade = 0;
+    greensShadowFade = 0;
+    if (greensFading) {
+        greensModelFlags = 136;
+        greensModelRequest = GetDrawingOfSet(greensFadeModel, greensSet);
     }
-    func_0066239E((P_00B3F1F0 *)((int)local_Cd + 20), (S_00663133_8 *)((int)D_00B433A8 + 8));
-    D_008904AA = local_Cd->f04;
-    D_00B433A8->f1A = D_008904AA;
-    D_00B433A8->f1E = local_Cd->f06;
-    D_008904B2 = local_Cd->f08;
-    D_00B433A8->f22 = D_008904B2;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)((int)D_00B433A8 + 8), (S_00660E0B_8 *)((int)D_00B433A8 + 8));
-    func_00663133((S_00663133_8 *)((int)D_00B433A8 + 8));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B433A8 + 8));
-    func_00662E1F(0, 0, 0);
-    D_00B433B8 = func_005D1B14((S_005D1B14_8 *)&D_00890478, D_00BD27D8 + 112, 12, D_00B433B8);
-    D_008904AE = 0;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00890498, (S_00660E0B_8 *)((int)D_00B433A8 + 8));
-    func_00663133((S_00663133_8 *)((int)D_00B433A8 + 8));
-    func_006631C7((S_00660E0B_8 *)((int)D_00B433A8 + 8));
-    D_00B433B8 = func_005D1B14((S_005D1B14_8 *)&D_00890488, D_00BD27D8 + 0x4078, 0, D_00B433B8);
-    if (!D_00DB2454) {
-        local_8e = local_Cd->f02;
-        if (local_8e < 15) {
-            local_Cd->f04 += local_Cd->f0C;
-            local_Cd->f06 += local_Cd->f0E;
-            local_Cd->f08 += local_Cd->f10;
-            local_Cd->f0E += local_Cd->f1C;
+    PsxRotMatrix((EffectScratchVector *)((int)greens + 20), (PsxTurnMatrix *)((int)greensWork + 8));
+    greensShadowX = greens->x;
+    greensWork->matrixX = greensShadowX;
+    greensWork->matrixY = greens->y;
+    greensShadowZ = greens->z;
+    greensWork->matrixZ = greensShadowZ;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)((int)greensWork + 8), (PsxMatrixNode *)((int)greensWork + 8));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)greensWork + 8));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)greensWork + 8));
+    PsxSetFarColour(0, 0, 0);
+    greensPacketPointer = DrawEffectModel((ModelDrawRequest *)&greensModelRequest, battleOrderingTable + 112, 12, greensPacketPointer);
+    greensShadowY = 0;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, greensShadowMatrix, (PsxMatrixNode *)((int)greensWork + 8));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)greensWork + 8));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)greensWork + 8));
+    greensPacketPointer = DrawEffectModel((ModelDrawRequest *)&greensShadowRequest, battleOrderingTable + 0x4078, 0, greensPacketPointer);
+    if (!battlePaused) {
+        theTime = greens->frame;
+        if (theTime < 15) {
+            greens->x += greens->stepX;
+            greens->y += greens->stepY;
+            greens->z += greens->stepZ;
+            greens->stepY += greens->target;
         } else {
-            local_8e -= 15;
-            if (local_8e < 4) {
-                if (!local_8e) {
-                    local_Cd->f0C = local_Cd->f0C / 4;
-                    local_Cd->f0E = 0xffc4;
-                    local_Cd->f10 = local_Cd->f10 / 4;
-                    for (local_10i = 0; local_10i < 5; local_10i++) {
-                        local_4i = (local_10i << 12) / 5 + rand() % 819;
-                        D_00B433A8->f00 = local_Cd->f04 + (func_00661FF8(local_4i) * 100 >> 12);
-                        D_00B433A8->f02 = 0;
-                        D_00B433A8->f04 = local_Cd->f08 + (func_00661FBD(local_4i) * 100 >> 12);
-                        func_005BE686((int)D_00B433A8, 0x1000, 0x1000);
+            theTime -= 15;
+            if (theTime < 4) {
+                if (!theTime) {
+                    greens->stepX = greens->stepX / 4;
+                    greens->stepY = 0xffc4;
+                    greens->stepZ = greens->stepZ / 4;
+                    for (thePuff = 0; thePuff < 5; thePuff++) {
+                        angle = (thePuff << 12) / 5 + rand() % 819;
+                        greensWork->dustX = greens->x + (PsxSin(angle) * 100 >> 12);
+                        greensWork->dustY = 0;
+                        greensWork->dustZ = greens->z + (PsxCos(angle) * 100 >> 12);
+                        StartDustPuff((int)greensWork, 0x1000, 0x1000);
                     }
-                    func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_Cd + 4)), 204);
+                    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)greens + 4)), 204);
                 }
-                local_Cd->f04 += local_Cd->f0C;
-                local_Cd->f06 += local_Cd->f0E;
-                local_Cd->f08 += local_Cd->f10;
-                local_Cd->f0E += 30;
+                greens->x += greens->stepX;
+                greens->y += greens->stepY;
+                greens->z += greens->stepZ;
+                greens->stepY += 30;
             } else {
-                local_8e -= 4;
-                if (local_8e < 10) {
-                    if (!local_8e) {
-                        for (local_10i = 0; local_10i < 5; local_10i++) {
-                            local_4i = (local_10i << 12) / 5 + rand() % 819;
-                            D_00B433A8->f00 = local_Cd->f04 + (func_00661FF8(local_4i) * 100 >> 12);
-                            D_00B433A8->f02 = 0;
-                            D_00B433A8->f04 = local_Cd->f08 + (func_00661FBD(local_4i) * 100 >> 12);
-                            func_005BE686((int)D_00B433A8, 0x1000, 0x1000);
+                theTime -= 4;
+                if (theTime < 10) {
+                    if (!theTime) {
+                        for (thePuff = 0; thePuff < 5; thePuff++) {
+                            angle = (thePuff << 12) / 5 + rand() % 819;
+                            greensWork->dustX = greens->x + (PsxSin(angle) * 100 >> 12);
+                            greensWork->dustY = 0;
+                            greensWork->dustZ = greens->z + (PsxCos(angle) * 100 >> 12);
+                            StartDustPuff((int)greensWork, 0x1000, 0x1000);
                         }
-                        local_Cd->f06 = 0;
+                        greens->y = 0;
                     }
                 } else {
-                    local_8e -= 10;
-                    if (local_8e < 10) {
-                        if (!local_8e) {
-                            D_00B433AC = 1;
+                    theTime -= 10;
+                    if (theTime < 10) {
+                        if (!theTime) {
+                            greensFading = 1;
                         }
-                        D_00890492 = (local_8e << 12) / 10;
-                        D_00890482 = D_00890492;
+                        greensShadowFade = (theTime << 12) / 10;
+                        greensModelFade = greensShadowFade;
                     } else {
-                        func_005C00C8(local_Cd->f00);
-                        local_Cd->f00 = 0xffff;
+                        ShowTargetHit(greens->state);
+                        greens->state = 0xffff;
                         return;
                     }
                 }
             }
         }
-        local_Cd->f02++;
+        greens->frame++;
     }
 }

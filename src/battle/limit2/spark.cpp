@@ -1,599 +1,676 @@
 #include "game.h"
 
-/* @draft 0x00463DC0 ff7 func_00463DC0 */
-void func_00463DC0(void)
+/* WHAT IT DOES: Loads the pictures and models of Livewire, the lightning attack of Vincent as
+ *      Death Gigas.
+ * HOW: Does nothing before the battle has its resources or when the set is there already. It
+ *      asks for 6 entries from the folder `limit2/spark` of the battle data, with keep kind 0.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the effect is set. */
+/* @implements 0x00463DC0 ff7 LoadLivewireDrawings */
+void LoadLivewireDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int loader;
+    int optionWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00A330A0) {
-        local_E4o = 6;
-        local_4i = (S_00428FFC_mC *)D_007E3158;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT2/SPARK", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A330A0, local_18e);
+    if (battleResources && !livewireDrawings) {
+        fileCount = 6;
+        theFileList = livewireFiles;
+        loader = battleResources->drawingPool;
+        options = (TextureSetOptions *)optionWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("LIMIT2/SPARK", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&livewireDrawings, (void *)loader);
     }
 }
 
-/* @draft 0x00463E50 ff7 func_00463E50 */
-int func_00463E50(int arg0, int arg1)
+/* WHAT IT DOES: Starts Livewire; it stands in the table of limit break effects.
+ * HOW: Passes the targets and the attacker on.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x00463E50 ff7 StartLivewireAction */
+int StartLivewireAction(int targets, int attacker)
 {
-    func_00463E67(arg0, arg1);
+    StartLivewire(targets, attacker);
     return 0;
 }
 
-/* @draft 0x00463E67 ff7 func_00463E67 */
-void func_00463E67(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Livewire.
+ * HOW: Starts the task that swaps the packet buffers, loads the drawings, starts the task that
+ *      sets the effect up and notes who is hit and who attacks.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the tasks run. */
+/* @implements 0x00463E67 ff7 StartLivewire */
+void StartLivewire(int targets, int attacker)
 {
-    int unused_8l[2];
+    int unused[2];
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    func_00463DC0();
-    func_005BEBC0((int)func_00463EB2);
-    D_00A33048 = arg0;
-    D_00A3304C = arg1;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    LoadLivewireDrawings();
+    StartEffectTask((int)SetUpLivewireTask);
+    livewireTargets = targets;
+    livewireAttacker = attacker;
 }
 
-/* @draft 0x00463EB2 ff7 func_00463EB2 */
-void func_00463EB2(void)
+/* WHAT IT DOES: Gets everything ready for Livewire: where the bolts come from, where they go,
+ *      and where the targets stand.
+ * HOW: Runs once. The bolts come from the middle of the attacker. The directing task is put at
+ *      the middle of the targets, 864 above the ground, with a reach of 3456 to the sides and
+ *      1440 up and down. Each target's place is noted, with a random number that says which way
+ *      it is pushed first.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the directing task is started and this one ends. */
+/* @implements 0x00463EB2 ff7 SetUpLivewireTask */
+void SetUpLivewireTask(void)
 {
-    S_00463EB2_m8 *local_8a;
-    int local_4i;
+    ShownEffectTask *task;
+    int i;
 
-    local_8a = (S_00463EB2_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a->f00 = 0xffff;
-    func_005D2D70(D_00A3304C, D_00BD2828[D_00A3304C].f2B, (P_00BADF18 *)&D_00A33040);
-    D_00A33046 = D_00BD2828[D_00A3304C].f12;
-    local_8a = (S_00463EB2_m8 *)(func_005BEBC0((int)func_00463FDE) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFE39(D_00A33048, (S_005BFE39_C *)((int)local_8a + 4));
-    local_8a->f06 = 0xfca0;
-    local_8a->f18 = 0xd80;
-    local_8a->f1A = 0x5a0;
-    local_8a->f1C = 0;
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        if (D_00A33048 & 1 << local_4i) {
-            *(Block8 *)((char *)D_00A33050 + local_4i * 8) = *(Block8 *)((char *)D_00BD2828 + local_4i * 6892 + 358);
-            D_00A32FF0[local_4i].f00 = rand();
-            D_00A32FF0[local_4i].f06 = 0;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetActorBonePosition(livewireAttacker, battleActorStates[livewireAttacker].centerPart, (PointWork *)&livewireSourceX);
+    livewireSourceRadius = battleActorStates[livewireAttacker].bodyRadius;
+    task = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DirectLivewireTask)];
+    GetTargetsCentre(livewireTargets, (PointWork *)((int)task + 4));
+    task->y = 0xfca0;
+    task->valueD = 0xd80;
+    task->stepD = 0x5a0;
+    task->valueE = 0;
+    for (i = 0; i < 10; i++) {
+        if (livewireTargets & 1 << i) {
+            *(Block8 *)((char *)livewireHomePlaces + i * 8) = *(Block8 *)((char *)battleActorStates + i * 6892 + 358);
+            livewireShakes[i].startSide = rand();
+            livewireShakes[i].pushCount = 0;
         }
     }
 }
 
-/* @draft 0x00463FDE ff7 func_00463FDE */
-void func_00463FDE(void)
+/* WHAT IT DOES: Directs Livewire from start to end: sparks round the attacker, bolts to the
+ *      targets, the dark stage and the shaking of the targets.
+ * HOW: Works by the frame number. Sparks come every third frame at first, then more and more
+ *      often until frame 62. Frames 37 to 56 send out a wave every fourth frame. Frames 40 to
+ *      55 each start a bolt and a bent streak at random points round the targets, 42 to 60 two
+ *      flashes a frame, and push the targets 32 to one side and the other. The stage is dark
+ *      from frame 8 to 72. The hit is told at frame 75 and the targets are put back at frame
+ *      80. The axis the streak's direction is turned around is never filled in, so it holds
+ *      whatever is in memory.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x00463FDE ff7 DirectLivewireTask */
+void DirectLivewireTask(void)
 {
-    int local_68i[8];
-    S_00463FDE_m48 *local_48j;
-    S_00463FDE_m44 *local_44g;
-    S_00463FDE_m40 *local_40i;
-    int local_3Ci;
-    int local_38f;
-    int local_34;
-    int local_30e;
-    int local_2Ce;
-    int local_28c;
-    int unused_24l;
-    int local_20a;
-    int local_1Ca;
-    int local_18o;
-    int local_14[4];
-    s16 local_4i;
+    int turnMatrix[8];
+    ShownEffectTask *curTask;
+    ShownEffectTask *spawned;
+    MovingEffectTask *child;
+    int sizeFactor;
+    int largestSize;
+    int curHalfHeight;
+    int directionX;
+    int directionY;
+    int sideZ;
+    int unused;
+    int twice;
+    int value;
+    int theI;
+    int axis[4];
+    s16 darkness;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    local_48j = (S_00463FDE_m48 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_48j->f02 < 16) {
-        if (local_48j->f02 % 3 == 1) {
-            func_00465342((int)local_48j, 1);
+    curTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (curTask->frame < 16) {
+        if (curTask->frame % 3 == 1) {
+            StartLivewireSparks((int)curTask, 1);
         }
-    } else if (local_48j->f02 < 25) {
-        if (local_48j->f02 & 1) {
-            func_00465342((int)local_48j, 1);
+    } else if (curTask->frame < 25) {
+        if (curTask->frame & 1) {
+            StartLivewireSparks((int)curTask, 1);
         }
-    } else if (local_48j->f02 < 38) {
-        func_00465342((int)local_48j, 1);
-    } else if (local_48j->f02 < 63) {
-        func_00465342((int)local_48j, 2);
-    } else if (local_48j->f02 < 65) {
-        func_00465342((int)local_48j, 1);
-    } else if (local_48j->f02 < 80) {
-        if (local_48j->f02 & 1) {
-            func_00465342((int)local_48j, 1);
+    } else if (curTask->frame < 38) {
+        StartLivewireSparks((int)curTask, 1);
+    } else if (curTask->frame < 63) {
+        StartLivewireSparks((int)curTask, 2);
+    } else if (curTask->frame < 65) {
+        StartLivewireSparks((int)curTask, 1);
+    } else if (curTask->frame < 80) {
+        if (curTask->frame & 1) {
+            StartLivewireSparks((int)curTask, 1);
         }
-    } else if (local_48j->f02 % 3 == 1) {
-        func_00465342((int)local_48j, 1);
+    } else if (curTask->frame % 3 == 1) {
+        StartLivewireSparks((int)curTask, 1);
     }
-    if (local_48j->f02 == 6) {
-        func_005BFF63(40, func_005C0035((P_009E5084 *)&D_00A33040), 387);
-    } else if (local_48j->f02 == 38) {
-        func_005BFF63(41, 64, 374);
-    } else if (local_48j->f02 == 65) {
-        func_005BFF63(40, func_005C0035((P_009E5084 *)&D_00A33040), 0);
+    if (curTask->frame == 6) {
+        PlayEffectSound(40, GetSoundPan((EffectScratchVector *)&livewireSourceX), 387);
+    } else if (curTask->frame == 38) {
+        PlayEffectSound(41, 64, 374);
+    } else if (curTask->frame == 65) {
+        PlayEffectSound(40, GetSoundPan((EffectScratchVector *)&livewireSourceX), 0);
     }
-    if (local_48j->f02 >= 37 && local_48j->f02 <= 56) {
-        local_18o = (local_48j->f02 + 1) % 4;
-        if (!local_18o) {
-            local_44g = (S_00463FDE_m44 *)(func_005BEBC0((int)func_004649DA) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_44g + 4) = *(Block8 *)&D_00A33040;
-            local_44g->f18 = 0;
-            local_44g->f1A = (D_00A33046 << 12) / 900;
+    if (curTask->frame >= 37 && curTask->frame <= 56) {
+        theI = (curTask->frame + 1) % 4;
+        if (!theI) {
+            spawned = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawLivewireWaveTask)];
+            *(Block8 *)((char *)spawned + 4) = *(Block8 *)&livewireSourceX;
+            spawned->valueD = 0;
+            spawned->stepD = (livewireSourceRadius << 12) / 900;
         }
     }
-    if (local_48j->f02 >= 40 && local_48j->f02 <= 55) {
-        local_1Ca = local_48j->f18;
-        local_20a = local_1Ca * 2;
-        local_34 = local_48j->f1A;
-        local_44g = (S_00463FDE_m44 *)(func_005BEBC0((int)func_00464E7D) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_44g + 4) = *(Block8 *)((char *)local_48j + 4);
-        local_44g->f04 += rand() % local_20a - local_1Ca;
-        local_44g->f06 += rand() % (local_34 * 2) - local_34;
-        local_1Ca = local_1Ca / 3 * 2;
-        local_20a = local_1Ca * 2;
-        local_44g->f08 += rand() % local_20a - local_1Ca;
-        local_1Ca = 0x1800;
-        local_20a = rand() % 0x1200 + 0xe00;
-        local_44g->f18 = local_1Ca * local_20a >> 12;
+    if (curTask->frame >= 40 && curTask->frame <= 55) {
+        value = curTask->valueD;
+        twice = value * 2;
+        curHalfHeight = curTask->stepD;
+        spawned = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawLivewireBoltTask)];
+        *(Block8 *)((char *)spawned + 4) = *(Block8 *)((char *)curTask + 4);
+        spawned->x += rand() % twice - value;
+        spawned->y += rand() % (curHalfHeight * 2) - curHalfHeight;
+        value = value / 3 * 2;
+        twice = value * 2;
+        spawned->z += rand() % twice - value;
+        value = 0x1800;
+        twice = rand() % 0x1200 + 0xe00;
+        spawned->valueD = value * twice >> 12;
     }
-    if (local_48j->f02 >= 40 && local_48j->f02 <= 55) {
-        local_1Ca = local_48j->f18;
-        local_20a = local_1Ca * 2;
-        local_34 = local_48j->f1A;
-        local_40i = (S_00463FDE_m40 *)(func_005BEBC0((int)func_00464B1D) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_40i + 4) = *(Block8 *)((char *)local_48j + 4);
-        local_40i->f04 += rand() % local_20a - local_1Ca;
-        local_40i->f06 += rand() % (local_34 * 2) - local_34;
-        local_1Ca = local_1Ca / 3 * 2;
-        local_20a = local_1Ca * 2;
-        local_40i->f08 += rand() % local_20a - local_1Ca;
-        local_40i->f0A = rand() % 32 + 16;
-        local_30e = local_40i->f04 - D_00A33040;
-        local_2Ce = local_40i->f06 - D_00A33042;
-        local_28c = local_40i->f08 - D_00A33044;
-        local_18o = func_00663370((P_00A21A58 *)(int)&local_30e, (P_00A21A58 *)(int)&local_30e);
-        local_1Ca = func_006631F6(local_18o) / 3;
-        local_40i->f04 += local_1Ca * local_30e >> 12;
-        local_40i->f06 += local_1Ca * local_2Ce >> 12;
-        local_40i->f08 += local_1Ca * local_28c >> 12;
-        local_40i->f18 = 8;
-        local_40i->f1A = rand() % 420 * 2 + 480;
-        local_30e = -local_40i->f06 - local_40i->f08;
-        local_2Ce = local_40i->f04 - local_40i->f08;
-        local_28c = local_40i->f04 + local_40i->f06;
-        func_00663370((P_00A21A58 *)(int)&local_30e, (P_00A21A58 *)(int)&local_30e);
-        local_1Ca = rand() % 0x1000;
-        func_005D3261(local_1Ca, (S_005D3261_C *)(int)local_68i, (S_005D3261_10 *)(int)local_14);
-        func_00661763((S_005D2B8F_C *)(int)local_68i, (P_00A21A58 *)(int)&local_30e, (S_00661763_10 *)(int)&local_30e);
-        local_40i->f0C = local_30e;
-        local_40i->f0E = local_2Ce;
-        local_40i->f10 = local_28c;
-        local_40i->f1C = rand() % 8 + 10;
-        local_40i->f1A = local_40i->f1A / local_40i->f1C;
+    if (curTask->frame >= 40 && curTask->frame <= 55) {
+        value = curTask->valueD;
+        twice = value * 2;
+        curHalfHeight = curTask->stepD;
+        child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLivewireStreakTask)];
+        *(Block8 *)((char *)child + 4) = *(Block8 *)((char *)curTask + 4);
+        child->x += rand() % twice - value;
+        child->y += rand() % (curHalfHeight * 2) - curHalfHeight;
+        value = value / 3 * 2;
+        twice = value * 2;
+        child->z += rand() % twice - value;
+        child->valueA = rand() % 32 + 16;
+        directionX = child->x - livewireSourceX;
+        directionY = child->y - livewireSourceY;
+        sideZ = child->z - livewireSourceZ;
+        theI = PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+        value = PsxSquareRoot0(theI) / 3;
+        child->x += value * directionX >> 12;
+        child->y += value * directionY >> 12;
+        child->z += value * sideZ >> 12;
+        child->valueD = 8;
+        child->stepD = rand() % 420 * 2 + 480;
+        directionX = -child->y - child->z;
+        directionY = child->x - child->z;
+        sideZ = child->x + child->y;
+        PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+        value = rand() % 0x1000;
+        BuildAxisAngleMatrix(value, (PsxMatrix *)turnMatrix, (EffectScratchWork *)axis);
+        PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+        child->stepX = directionX;
+        child->stepY = directionY;
+        child->stepZ = sideZ;
+        child->target = rand() % 8 + 10;
+        child->stepD = child->stepD / child->target;
     }
-    if (local_48j->f02 >= 42 && local_48j->f02 <= 60) {
-        local_1Ca = local_48j->f18;
-        local_20a = local_1Ca * 2;
-        local_34 = local_48j->f1A;
-        local_38f = 0x1ccc;
-        for (local_18o = 0; local_18o < 2; local_18o++) {
-            local_44g = (S_00463FDE_m44 *)(func_005BEBC0((int)func_004648D0) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_44g + 4) = *(Block8 *)((char *)local_48j + 4);
-            local_44g->f04 += rand() % local_20a - local_1Ca;
-            local_44g->f06 += rand() % (local_34 * 2) - local_34;
-            local_44g->f08 += rand() % local_20a - local_1Ca;
-            local_3Ci = rand() % 0x1000 + 512;
-            local_44g->f18 = local_38f * local_3Ci >> 12;
-            local_44g->f1C = 0;
+    if (curTask->frame >= 42 && curTask->frame <= 60) {
+        value = curTask->valueD;
+        twice = value * 2;
+        curHalfHeight = curTask->stepD;
+        largestSize = 0x1ccc;
+        for (theI = 0; theI < 2; theI++) {
+            spawned = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawLivewireFlashTask)];
+            *(Block8 *)((char *)spawned + 4) = *(Block8 *)((char *)curTask + 4);
+            spawned->x += rand() % twice - value;
+            spawned->y += rand() % (curHalfHeight * 2) - curHalfHeight;
+            spawned->z += rand() % twice - value;
+            sizeFactor = rand() % 0x1000 + 512;
+            spawned->valueD = largestSize * sizeFactor >> 12;
+            spawned->valueE = 0;
         }
-        local_1Ca = 32;
-        for (local_18o = 0; local_18o < 10; local_18o++) {
-            if (D_00A33048 & 1 << local_18o) {
-                if (D_00A32FF0[local_18o].f06 & 1) {
-                    local_20a = local_1Ca;
+        value = 32;
+        for (theI = 0; theI < 10; theI++) {
+            if (livewireTargets & 1 << theI) {
+                if (livewireShakes[theI].pushCount & 1) {
+                    twice = value;
                 } else {
-                    local_20a = -local_1Ca;
+                    twice = -value;
                 }
-                if (D_00A32FF0[local_18o].f00 & 1) {
-                    local_20a = -local_20a;
+                if (livewireShakes[theI].startSide & 1) {
+                    twice = -twice;
                 }
-                D_00BD2828[local_18o].f166 = D_00A33050[local_18o].f00 + local_20a;
-                D_00A32FF0[local_18o].f06++;
+                battleActorStates[theI].x = livewireHomePlaces[theI].homeX + twice;
+                livewireShakes[theI].pushCount++;
             }
         }
     }
-    if (local_48j->f02 < 8) {
-        D_00BF757A = 0;
-        D_00BF7579 = D_00BF757A;
-        D_00BF7578 = D_00BF7579;
-        local_4i = local_48j->f02 * 320;
-    } else if (local_48j->f02 >= 72) {
-        local_4i = 0xa00 - (local_48j->f02 - 72) * 320;
+    if (curTask->frame < 8) {
+        stageColourBlue = 0;
+        stageColourGreen = stageColourBlue;
+        stageColourRed = stageColourGreen;
+        darkness = curTask->frame * 320;
+    } else if (curTask->frame >= 72) {
+        darkness = 0xa00 - (curTask->frame - 72) * 320;
     } else {
-        local_4i = 0xa00;
+        darkness = 0xa00;
     }
-    if (local_48j->f02 == 75) {
-        for (local_18o = 0; local_18o < 10; local_18o++) {
-            if (D_00A33048 & 1 << local_18o) {
-                func_005C00C8(local_18o);
+    if (curTask->frame == 75) {
+        for (theI = 0; theI < 10; theI++) {
+            if (livewireTargets & 1 << theI) {
+                ShowTargetHit(theI);
             }
         }
     }
-    if (local_48j->f02 >= 80) {
-        for (local_18o = 0; local_18o < 10; local_18o++) {
-            if (D_00A33048 & 1 << local_18o) {
-                *(Block8 *)((char *)D_00BD2828 + local_18o * 6892 + 358) = *(Block8 *)((char *)D_00A33050 + local_18o * 8);
+    if (curTask->frame >= 80) {
+        for (theI = 0; theI < 10; theI++) {
+            if (livewireTargets & 1 << theI) {
+                *(Block8 *)((char *)battleActorStates + theI * 6892 + 358) = *(Block8 *)((char *)livewireHomePlaces + theI * 8);
             }
         }
-        local_4i = 0;
-        local_48j->f00 = 0xffff;
+        darkness = 0;
+        curTask->state = 0xffff;
     }
-    D_00BF757C = local_4i;
-    local_48j->f02++;
+    stageFadeLevel = darkness;
+    curTask->frame++;
 }
 
-/* @draft 0x004648D0 ff7 func_004648D0 */
-void func_004648D0(void)
+/* WHAT IT DOES: Draws a flash of Livewire at a point near the targets.
+ * HOW: The size follows a short table: it swells for three frames and shrinks for two.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004648D0 ff7 DrawLivewireFlashTask */
+void DrawLivewireFlashTask(void)
 {
-    S_004648D0_mC *local_Cb;
-    int local_8;
-    S_005D1B14_8 *local_4i;
+    ShownEffectTask *task;
+    int flashSize;
+    ModelDrawRequest *request;
 
-    local_Cb = (S_004648D0_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8 = local_Cb->f18 * D_007E3200[local_Cb->f1C] >> 12;
-    func_005D2AB4((P_009E5084 *)((int)local_Cb + 4), local_8, -(local_8 >> 4));
-    local_4i = (S_005D1B14_8 *)D_00A32FE0;
-    local_4i->f00 = func_00688905(5, D_00A330A0);
-    local_4i->f04 = 136;
-    local_4i->f08 = 0;
-    local_4i->f0A = 0;
-    local_4i->f0C = 0;
-    local_4i->f0E = 0;
-    D_00C10118 = func_005D1B14(local_4i, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_Cb->f02 >= 4) {
-        local_Cb->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    flashSize = task->valueD * livewireFlashSizes[task->valueE] >> 12;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), flashSize, -(flashSize >> 4));
+    request = (ModelDrawRequest *)livewireModelRequest;
+    request->model = GetDrawingOfSet(5, livewireDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 4) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_Cb->f1C++;
-        local_Cb->f02++;
-    }
-}
-
-/* @draft 0x004649DA ff7 func_004649DA */
-void func_004649DA(void)
-{
-    S_004649DA_m8 *local_8a;
-    S_005D1B14_8 *local_4i;
-
-    local_8a = (S_004649DA_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_8a->f18, -(local_8a->f18 >> 2));
-    local_4i = (S_005D1B14_8 *)D_00A32FE0;
-    local_4i->f00 = func_00688905(4, D_00A330A0);
-    local_4i->f04 = 136;
-    local_4i->f08 = 0;
-    local_4i->f0A = 0;
-    local_4i->f0C = 0;
-    local_4i->f0E = 0;
-    if (local_8a->f02 >= 4) {
-        local_4i->f0A = (local_8a->f02 - 4) * 0x400;
-    }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_4i, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_8a->f02 >= 8) {
-        local_8a->f00 = 0xffff;
-    }
-    if (D_00DB2454) {
-    } else {
-        local_8a->f18 += local_8a->f1A;
-        local_8a->f1A -= local_8a->f1A / 3;
-        local_8a->f02++;
+        task->valueE++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00464B1D ff7 func_00464B1D */
-void func_00464B1D(void)
+/* WHAT IT DOES: Draws the wave that spreads from the attacker during Livewire.
+ * HOW: It grows by a step that loses a third each frame. It fades to black over the last four
+ *      of its nine frames.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004649DA ff7 DrawLivewireWaveTask */
+void DrawLivewireWaveTask(void)
 {
-    int local_70i;
-    int local_6C[8];
-    u8 local_4Cj;
-    S_00464B1D_m48 *local_48h;
-    s16 local_44h[2];
-    s16 local_40f;
-    int local_3C;
-    int local_38c;
-    int local_34e;
-    int unused_30o[2];
-    u8 local_28b;
-    int local_24c;
-    int local_20p;
-    S_00464B1D_m1C *local_1Cd;
-    s16 local_18a;
-    int local_14n;
-    u8 local_10o;
-    s16 local_Ck;
-    int local_8i;
-    u8 local_4i;
+    ShownEffectTask *task;
+    ModelDrawRequest *request;
 
-    local_48h = (S_00464B1D_m48 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)local_44h = *(Block8 *)((char *)local_48h + 4);
-    local_20p = local_48h->f18;
-    local_44h[0] += local_20p * local_48h->f0C >> 12;
-    local_44h[1] += local_20p * local_48h->f0E >> 12;
-    local_40f += local_20p * local_48h->f10 >> 12;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    local_1Cd = (S_00464B1D_m1C *)D_00C10118;
-    local_14n = func_00667651((P_00A9D7E0 *)&D_00A33040, (P_00A488B4 *)(int)local_44h, (P_00A488B4 *)((int)local_48h + 4), (int)&local_8i, (int *)(int)&local_70i);
-    if (local_14n > 0) {
-        local_1Cd->f04 = (int)D_00A0A0A0;
-        *(int *)((char *)local_1Cd + 12) = 0x40404;
-        *(int *)((char *)local_1Cd + 20) = 0x40404;
-        local_1Cd->f00 = local_1Cd->f00 & 0xffffff | 0x6000000;
-        *(u8 *)((char *)local_1Cd + 7) = 50;
-        local_Ck = local_1Cd->f10;
-        local_18a = local_1Cd->f12;
-        local_4i = local_1Cd->f0C;
-        local_10o = local_1Cd->f0D;
-        local_4Cj = local_1Cd->f0E;
-        local_28b = local_1Cd->f0F;
-        local_1Cd->f10 = local_1Cd->f18;
-        local_1Cd->f12 = local_1Cd->f1A;
-        local_1Cd->f0C = local_1Cd->f14;
-        local_1Cd->f0D = local_1Cd->f15;
-        local_1Cd->f0E = local_1Cd->f16;
-        local_1Cd->f0F = local_1Cd->f17;
-        local_1Cd->f18 = local_Ck;
-        local_1Cd->f1A = local_18a;
-        local_1Cd->f14 = local_4i;
-        local_1Cd->f15 = local_10o;
-        local_1Cd->f16 = local_4Cj;
-        local_1Cd->f17 = local_28b;
-        func_00669EEE((S_00669EEE_m64 *)local_1Cd);
-        local_1Cd++;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->valueD, -(task->valueD >> 2));
+    request = (ModelDrawRequest *)livewireModelRequest;
+    request->model = GetDrawingOfSet(4, livewireDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (task->frame >= 4) {
+        request->fade = (task->frame - 4) * 0x400;
     }
-    D_00C10118 = (S_0044246C_m50 *)local_1Cd;
-    if (local_48h->f02 >= local_48h->f1C) {
-        local_48h->f00 = 0xffff;
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 8) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_48h->f02 < local_48h->f1C >> 1) {
-            local_48h->f18 += local_48h->f1A;
+        task->valueD += task->stepD;
+        task->stepD -= task->stepD / 3;
+        task->frame++;
+    }
+}
+
+/* WHAT IT DOES: Draws a thin bent streak of light from the attacker to a point near the
+ *      targets.
+ * HOW: The streak is one triangle: the attacker's middle, the point, and a second point beside
+ *      it. The second point moves away for half of the time and comes back in the other half.
+ *      The routine that turns the corners into a packet leaves them in another order, so the
+ *      corners 1 and 2 are swapped before the triangle is drawn. Each frame the point moves on
+ *      and its direction is turned by a small random angle.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x00464B1D ff7 DrawLivewireStreakTask */
+void DrawLivewireStreakTask(void)
+{
+    int theClipFlags;
+    int turnMatrix[8];
+    u8 oldBlue;
+    MovingEffectTask *task;
+    s16 farPoint[2];
+    s16 farPointZ;
+    int axisXHere;
+    int aroundY;
+    int aroundZ;
+    int spare[2];
+    u8 keptPad;
+    int turn;
+    int distance;
+    LivewireTriangle *packetRef;
+    s16 thisSavedY;
+    int depth;
+    u8 mySavedGreen;
+    s16 savedX;
+    int cue;
+    u8 curSavedRed;
+
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    *(Block8 *)farPoint = *(Block8 *)((char *)task + 4);
+    distance = task->valueD;
+    farPoint[0] += distance * task->stepX >> 12;
+    farPoint[1] += distance * task->stepY >> 12;
+    farPointZ += distance * task->stepZ >> 12;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    packetRef = (LivewireTriangle *)effectPacketPointer;
+    depth = PsxRotAverage3((ScratchCorners *)&livewireSourceX, (TracedPoint *)farPoint, (TracedPoint *)((int)task + 4), (int)&cue, &theClipFlags);
+    if (depth > 0) {
+        packetRef->colour0 = 0xa0a0a0;
+        *(int *)((char *)packetRef + 12) = 0x40404;
+        *(int *)((char *)packetRef + 20) = 0x40404;
+        packetRef->tag = packetRef->tag & 0xffffff | 0x6000000;
+        *(u8 *)((char *)packetRef + 7) = 50;
+        savedX = packetRef->x1;
+        thisSavedY = packetRef->y1;
+        curSavedRed = packetRef->red1;
+        mySavedGreen = packetRef->green1;
+        oldBlue = packetRef->blue1;
+        keptPad = packetRef->spare1;
+        packetRef->x1 = packetRef->x2;
+        packetRef->y1 = packetRef->y2;
+        packetRef->red1 = packetRef->red2;
+        packetRef->green1 = packetRef->green2;
+        packetRef->blue1 = packetRef->blue2;
+        packetRef->spare1 = packetRef->spare2;
+        packetRef->x2 = savedX;
+        packetRef->y2 = thisSavedY;
+        packetRef->red2 = curSavedRed;
+        packetRef->green2 = mySavedGreen;
+        packetRef->blue2 = oldBlue;
+        packetRef->spare2 = keptPad;
+        DrawPsxPrimitive((PsxPacket *)packetRef);
+        packetRef++;
+    }
+    effectPacketPointer = (PsxTexturedPacket *)packetRef;
+    if (task->frame >= task->target) {
+        task->state = 0xffff;
+    }
+    if (battlePaused) {
+    } else {
+        if (task->frame < task->target >> 1) {
+            task->valueD += task->stepD;
         } else {
-            local_48h->f18 -= local_48h->f1A;
+            task->valueD -= task->stepD;
         }
-        local_3C = local_48h->f04 - D_00A33040;
-        local_38c = local_48h->f06 - D_00A33042;
-        local_34e = local_48h->f08 - D_00A33044;
-        func_00663370((P_00A21A58 *)(int)&local_3C, (P_00A21A58 *)(int)&local_3C);
-        local_20p = local_48h->f0A;
-        local_48h->f04 += local_20p * local_48h->f0C >> 12;
-        local_48h->f06 += local_20p * local_48h->f0E >> 12;
-        local_48h->f08 += local_20p * local_48h->f10 >> 12;
-        local_24c = rand() % 50 + 24;
-        func_005D3261(local_24c, (S_005D3261_C *)(int)local_6C, (S_005D3261_10 *)(int)&local_3C);
-        func_006617FF((S_005D2B8F_C *)(int)local_6C, (P_009E5084 *)((int)local_48h + 12), (P_00BADF18 *)((int)local_48h + 12));
-        local_48h->f02++;
+        axisXHere = task->x - livewireSourceX;
+        aroundY = task->y - livewireSourceY;
+        aroundZ = task->z - livewireSourceZ;
+        PsxVectorNormal((EffectScratchWork *)&axisXHere, (EffectScratchWork *)&axisXHere);
+        distance = task->valueA;
+        task->x += distance * task->stepX >> 12;
+        task->y += distance * task->stepY >> 12;
+        task->z += distance * task->stepZ >> 12;
+        turn = rand() % 50 + 24;
+        BuildAxisAngleMatrix(turn, (PsxMatrix *)turnMatrix, (EffectScratchWork *)&axisXHere);
+        PsxApplyMatrixSV((PsxMatrix *)turnMatrix, (EffectScratchVector *)((int)task + 12), (PointWork *)((int)task + 12));
+        task->frame++;
     }
 }
 
-/* @draft 0x00464E7D ff7 func_00464E7D */
-void func_00464E7D(void)
+/* WHAT IT DOES: Draws a bolt of lightning from the attacker to a point near the targets, always
+ *      with its flat side to the camera.
+ * HOW: Two turns bring the picture onto the line from the attacker to the point: first about
+ *      the upright axis, then up or down. The picture is then turned about the line until it
+ *      looks at the camera from the point of the line nearest to it. That point is only right
+ *      for a line 4096 long, because the whole line is used where its direction with the length
+ *      4096 is needed. Its length is four thirds of the distance over the ground. The first
+ *      animation is shown for four frames and the second for five.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x00464E7D ff7 DrawLivewireBoltTask */
+void DrawLivewireBoltTask(void)
 {
-    int local_B4b[4];
-    int local_A4b[2];
-    int local_9Cl[2];
-    S_00464E7D_m94 *local_94i;
-    s16 local_90f[2];
-    s16 local_8Ci;
-    int unused_88m;
-    int local_84g;
-    int local_80e;
-    int local_7Ch;
-    int unused_78k;
-    int local_74f;
-    int local_70c;
-    int local_6Cf;
-    s16 local_68d[2];
-    s16 local_64d;
-    int local_60a[8];
-    int local_40b;
-    int local_3Cf;
-    int local_38b;
-    int unused_34k;
-    int local_30p;
-    int local_2Cd;
-    int local_28a;
-    int unused_24j;
-    int local_20n;
-    int local_1C;
-    int local_18o;
-    int unused_14h;
-    int local_10l;
-    int local_Cl;
-    int local_8i;
-    int unused_4m;
+    int ownBaseMatrix[4];
+    int myOtherMoveXY[2];
+    int otherShiftZ[2];
+    ShownEffectTask *thisTask;
+    s16 closest[2];
+    s16 linePointZ;
+    int ownUnused;
+    int flatXNow;
+    int groundY;
+    int flatZ;
+    int spareNow;
+    int lengthSquaredHeld;
+    int angleValue;
+    int groundSquared;
+    s16 rotation[2];
+    s16 angleZ;
+    int matrix[8];
+    int crossX;
+    int thisCrossY;
+    int theCrossZ;
+    int notUsed;
+    int towardX;
+    int viewY;
+    int theEyeZ;
+    int thisUnused;
+    int thisLineX;
+    int boltY;
+    int boltZWord;
+    int unused;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    D_007E3218 = func_00688985(0, D_00A330A0);
-    D_007E321C = func_00688945(0, D_00A330A0);
-    D_007E3228 = func_00688985(1, D_00A330A0);
-    D_007E322C = func_00688945(1, D_00A330A0);
-    local_94i = (S_00464E7D_m94 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_84g = local_94i->f04 - D_00A33040;
-    local_80e = 0;
-    local_7Ch = local_94i->f08 - D_00A33044;
-    local_6Cf = func_00663370((P_00A21A58 *)(int)&local_84g, (P_00A21A58 *)(int)&local_84g);
-    local_70c = func_005D31B0((P_00A97BB4 *)D_007E31D0, (P_00A97BB4 *)(int)&local_84g, (P_00A21A58 *)(int)&local_20n);
-    func_005D3261(local_70c, (S_005D3261_C *)(int)local_60a, (S_005D3261_10 *)(int)&local_20n);
-    local_20n = local_94i->f04 - D_00A33040;
-    local_1C = local_94i->f06 - D_00A33042;
-    local_18o = local_94i->f08 - D_00A33044;
-    local_74f = func_00663370((P_00A21A58 *)(int)&local_20n, (P_00A21A58 *)(int)&local_20n);
-    local_70c = func_005D31B0((P_00A97BB4 *)(int)&local_84g, (P_00A97BB4 *)(int)&local_20n, (P_00A21A58 *)(int)&local_30p);
-    func_005D3261(local_70c, (S_005D3261_C *)(int)local_B4b, (S_005D3261_10 *)(int)&local_30p);
-    func_00661BF4((S_005D2B8F_C *)(int)local_B4b, (S_00660E0B_8 *)(int)local_60a);
-    local_40b = local_94i->f04 - D_00A33040;
-    local_3Cf = local_94i->f06 - D_00A33042;
-    local_38b = local_94i->f08 - D_00A33044;
-    local_30p = D_00BE3808 - D_00A33040;
-    local_2Cd = D_00BE380A - D_00A33042;
-    local_28a = D_00BE380C - D_00A33044;
-    local_70c = local_40b * local_30p + local_3Cf * local_2Cd + local_38b * local_28a >> 12;
-    *(int *)local_90f = *(int *)&D_00A33040;
-    *(int *)&local_8Ci = *(int *)&D_00A33044;
-    local_90f[0] += local_70c * local_20n >> 12;
-    local_90f[1] += local_70c * local_1C >> 12;
-    local_8Ci += local_70c * local_18o >> 12;
-    local_30p = D_00BE3808 - local_90f[0];
-    local_2Cd = D_00BE380A - local_90f[1];
-    local_28a = D_00BE380C - local_8Ci;
-    func_00663370((P_00A21A58 *)(int)&local_30p, (P_00A21A58 *)(int)&local_30p);
-    local_70c = func_005D31B0((P_00A97BB4 *)D_007E31E0, (P_00A97BB4 *)(int)&local_30p, (P_00A21A58 *)(int)&local_40b);
-    func_0066365F((P_00A97BB4 *)(int)&local_20n, (P_00A97BB4 *)(int)&local_30p, (P_00A21A58 *)(int)&local_40b);
-    if (local_3Cf > 0) {
-        local_70c = -local_70c;
+    livewireBoltAnimation = GetSecondOfSet(0, livewireDrawings);
+    livewireBoltTexture = GetSpriteOfSet(0, livewireDrawings);
+    livewireBoltEndAnimation = GetSecondOfSet(1, livewireDrawings);
+    livewireBoltEndTexture = GetSpriteOfSet(1, livewireDrawings);
+    thisTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    flatXNow = thisTask->x - livewireSourceX;
+    groundY = 0;
+    flatZ = thisTask->z - livewireSourceZ;
+    groundSquared = PsxVectorNormal((EffectScratchWork *)&flatXNow, (EffectScratchWork *)&flatXNow);
+    angleValue = AngleBetweenVectors((ScaleWork *)livewireBoltAxis, (ScaleWork *)&flatXNow, (EffectScratchWork *)&thisLineX);
+    BuildAxisAngleMatrix(angleValue, (PsxMatrix *)matrix, (EffectScratchWork *)&thisLineX);
+    thisLineX = thisTask->x - livewireSourceX;
+    boltY = thisTask->y - livewireSourceY;
+    boltZWord = thisTask->z - livewireSourceZ;
+    lengthSquaredHeld = PsxVectorNormal((EffectScratchWork *)&thisLineX, (EffectScratchWork *)&thisLineX);
+    angleValue = AngleBetweenVectors((ScaleWork *)&flatXNow, (ScaleWork *)&thisLineX, (EffectScratchWork *)&towardX);
+    BuildAxisAngleMatrix(angleValue, (PsxMatrix *)ownBaseMatrix, (EffectScratchWork *)&towardX);
+    PsxMulMatrix2((PsxMatrix *)ownBaseMatrix, (PsxMatrixNode *)matrix);
+    crossX = thisTask->x - livewireSourceX;
+    thisCrossY = thisTask->y - livewireSourceY;
+    theCrossZ = thisTask->z - livewireSourceZ;
+    towardX = cameraEyeX - livewireSourceX;
+    viewY = cameraEyeY - livewireSourceY;
+    theEyeZ = cameraEyeZ - livewireSourceZ;
+    angleValue = crossX * towardX + thisCrossY * viewY + theCrossZ * theEyeZ >> 12;
+    *(int *)closest = *(int *)&livewireSourceX;
+    *(int *)&linePointZ = *(int *)&livewireSourceZ;
+    closest[0] += angleValue * thisLineX >> 12;
+    closest[1] += angleValue * boltY >> 12;
+    linePointZ += angleValue * boltZWord >> 12;
+    towardX = cameraEyeX - closest[0];
+    viewY = cameraEyeY - closest[1];
+    theEyeZ = cameraEyeZ - linePointZ;
+    PsxVectorNormal((EffectScratchWork *)&towardX, (EffectScratchWork *)&towardX);
+    angleValue = AngleBetweenVectors((ScaleWork *)livewireViewAxis, (ScaleWork *)&towardX, (EffectScratchWork *)&crossX);
+    PsxOuterProduct12((ScaleWork *)&thisLineX, (ScaleWork *)&towardX, (EffectScratchWork *)&crossX);
+    if (thisCrossY > 0) {
+        angleValue = -angleValue;
     }
-    local_68d[0] = 0x400;
-    local_68d[1] = 0;
-    local_64d = local_70c;
-    func_00662792((S_00662792_8 *)(int)local_68d, (S_00660E0B_8 *)(int)local_B4b);
-    *(int *)((char *)local_A4b + 2) = D_00A33040;
-    *(int *)((char *)local_A4b + 6) = D_00A33042;
-    *(int *)((char *)local_9Cl + 2) = D_00A33044;
-    func_00661BF4((S_005D2B8F_C *)(int)local_60a, (S_00660E0B_8 *)(int)local_B4b);
-    local_70c = (func_006631F6(local_6Cf) << 12) / 0x800;
-    local_Cl = local_70c + local_70c / 3;
-    local_8i = local_94i->f18;
-    local_10l = local_8i;
-    func_00662E50((S_005D2B8F_C *)(int)local_B4b, (P_00A97BB4 *)(int)&local_10l);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_B4b, (S_00660E0B_8 *)(int)local_B4b);
-    func_00663133((S_00663133_8 *)(int)local_B4b);
-    func_006631C7((S_00660E0B_8 *)(int)local_B4b);
-    if (local_94i->f02 < 4) {
-        D_007E3224 = local_94i->f02;
-        D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_007E3218, D_00BD27D8 + 112, 12, D_00C10118);
+    rotation[0] = 0x400;
+    rotation[1] = 0;
+    angleZ = angleValue;
+    PsxRotMatrixZYX((ShownEffectTask *)rotation, (PsxMatrixNode *)ownBaseMatrix);
+    *(int *)((char *)myOtherMoveXY + 2) = livewireSourceX;
+    *(int *)((char *)myOtherMoveXY + 6) = livewireSourceY;
+    *(int *)((char *)otherShiftZ + 2) = livewireSourceZ;
+    PsxMulMatrix2((PsxMatrix *)matrix, (PsxMatrixNode *)ownBaseMatrix);
+    angleValue = (PsxSquareRoot0(groundSquared) << 12) / 0x800;
+    curScaleY = angleValue + angleValue / 3;
+    scaleZ = thisTask->valueD;
+    scaleX = scaleZ;
+    PsxScaleMatrix((PsxMatrix *)ownBaseMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)ownBaseMatrix, (PsxMatrixNode *)ownBaseMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)ownBaseMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)ownBaseMatrix);
+    if (thisTask->frame < 4) {
+        livewireBoltFrame = thisTask->frame;
+        effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&livewireBoltAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
     } else {
-        D_007E3234 = local_94i->f02 - 4;
-        D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_007E3228, D_00BD27D8 + 112, 12, D_00C10118);
+        livewireBoltEndFrame = thisTask->frame - 4;
+        effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&livewireBoltEndAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
     }
-    if (local_94i->f02 >= 8) {
-        local_94i->f00 = 0xffff;
+    if (thisTask->frame >= 8) {
+        thisTask->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_94i->f02++;
+        thisTask->frame++;
     }
 }
 
-/* @draft 0x00465342 ff7 func_00465342 */
-void func_00465342(int arg0, int arg1)
+/* WHAT IT DOES: Starts sparks on the attacker's body during Livewire.
+ * HOW: First it notes again where the attacker's middle is. Then it starts the given number of
+ *      small bolts within the body's radius, half of them mirrored, and half that number of
+ *      round flashes a little further out. The sizes follow the radius and a random factor.
+ * Entry: a value that is not used; how many bolts.
+ * Exit: nothing; the tasks run. */
+/* @implements 0x00465342 ff7 StartLivewireSparks */
+void StartLivewireSparks(int owner, int count)
 {
-    S_00465342_m20 *local_20k;
-    int unused_1Cf;
-    int local_18g;
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    MovingEffectTask *newTask;
+    int curUnused;
+    int sizeFactor;
+    int span;
+    int reachHere;
+    int i;
+    int smallSize;
+    int lightSize;
 
-    func_005D2D70(D_00A3304C, D_00BD2828[D_00A3304C].f2B, (P_00BADF18 *)&D_00A33040);
-    D_00A33046 = D_00BD2828[D_00A3304C].f12;
-    local_10c = D_00A33046;
-    local_8g = (local_10c << 12) / 430;
-    local_4i = (local_10c << 12) / 350;
-    local_14e = local_10c * 2;
-    for (local_Ch = 0; local_Ch < arg1; local_Ch++) {
-        local_20k = (S_00465342_m20 *)(func_005BEBC0((int)func_004655C5) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_20k + 4) = *(Block8 *)&D_00A33040;
-        local_20k->f04 += rand() % local_14e - local_10c;
-        local_20k->f06 += rand() % local_14e - local_10c;
-        local_20k->f08 += rand() % local_14e - local_10c;
-        local_20k->f0C = rand() % 2 * 0x800;
-        local_18g = rand() % 0xe00 + 0x500;
-        local_20k->f18 = local_8g * local_18g >> 12;
-        local_20k->f1A = rand() % 64 + 80;
+    GetActorBonePosition(livewireAttacker, battleActorStates[livewireAttacker].centerPart, (PointWork *)&livewireSourceX);
+    livewireSourceRadius = battleActorStates[livewireAttacker].bodyRadius;
+    reachHere = livewireSourceRadius;
+    smallSize = (reachHere << 12) / 430;
+    lightSize = (reachHere << 12) / 350;
+    span = reachHere * 2;
+    for (i = 0; i < count; i++) {
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLivewireSparkTask)];
+        *(Block8 *)((char *)newTask + 4) = *(Block8 *)&livewireSourceX;
+        newTask->x += rand() % span - reachHere;
+        newTask->y += rand() % span - reachHere;
+        newTask->z += rand() % span - reachHere;
+        newTask->stepX = rand() % 2 * 0x800;
+        sizeFactor = rand() % 0xe00 + 0x500;
+        newTask->valueD = smallSize * sizeFactor >> 12;
+        newTask->stepD = rand() % 64 + 80;
     }
-    local_10c += 144;
-    local_14e = local_10c * 2;
-    for (local_Ch = 0; local_Ch < arg1 >> 1; local_Ch++) {
-        local_20k = (S_00465342_m20 *)(func_005BEBC0((int)func_0046571A) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_20k + 4) = *(Block8 *)&D_00A33040;
-        local_20k->f04 += rand() % local_14e - local_10c;
-        local_20k->f06 += rand() % local_14e - local_10c;
-        local_20k->f08 += rand() % local_14e - local_10c;
-        local_18g = rand() % 0xc00 + 0x500;
-        local_20k->f18 = local_4i * local_18g >> 12;
-        local_20k->f1A = rand() % 80 + 64;
+    reachHere += 144;
+    span = reachHere * 2;
+    for (i = 0; i < count >> 1; i++) {
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawLivewireGlowTask)];
+        *(Block8 *)((char *)newTask + 4) = *(Block8 *)&livewireSourceX;
+        newTask->x += rand() % span - reachHere;
+        newTask->y += rand() % span - reachHere;
+        newTask->z += rand() % span - reachHere;
+        sizeFactor = rand() % 0xc00 + 0x500;
+        newTask->valueD = lightSize * sizeFactor >> 12;
+        newTask->stepD = rand() % 80 + 64;
     }
 }
 
-/* @draft 0x004655C5 ff7 func_004655C5 */
-void func_004655C5(void)
+/* WHAT IT DOES: Draws a small bolt on the attacker's body during Livewire.
+ * HOW: The picture faces the camera and is mirrored when the task says half a turn. It runs for
+ *      four frames.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004655C5 ff7 DrawLivewireSparkTask */
+void DrawLivewireSparkTask(void)
 {
-    int local_3Cn[8];
-    S_004655C5_m1C *local_1Cl;
-    s16 local_18g[2];
-    s16 local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int unused_4m;
+    int turnMatrix[8];
+    CircleEffectTask *curTask;
+    s16 turns[2];
+    s16 angleZ;
+    int widthX;
+    int heightY;
+    int scaleZNow;
+    int unused;
 
-    D_007E3238 = func_00688985(2, D_00A330A0);
-    D_007E323C = func_00688945(2, D_00A330A0);
-    local_1Cl = (S_004655C5_m1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E3244 = local_1Cl->f02;
-    D_007E3242 = local_1Cl->f1A;
-    D_007E3241 = D_007E3242;
-    D_007E3240 = D_007E3241;
-    local_18g[0] = 0;
-    local_18g[1] = local_1Cl->f0C;
-    local_14e = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_18g, (S_00663133_8 *)(int)local_3Cn);
-    local_8g = local_1Cl->f18;
-    local_Ch = local_8g;
-    local_10c = local_Ch;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Cn, (P_00A97BB4 *)(int)&local_10c);
-    func_005D2A15((P_009E5084 *)((int)local_1Cl + 4), -(local_1Cl->f18 >> 1), (S_005D2B8F_C *)(int)local_3Cn);
-    func_00663133((S_00663133_8 *)(int)local_3Cn);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Cn);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_007E3238, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_1Cl->f02 >= 3) {
-        local_1Cl->f00 = 0xffff;
+    livewireSparkAnimation = GetSecondOfSet(2, livewireDrawings);
+    livewireSparkTexture = GetSpriteOfSet(2, livewireDrawings);
+    curTask = (CircleEffectTask *)&effectTasks[currentEffectTask];
+    livewireSparkFrame = curTask->frame;
+    livewireSparkBlue = curTask->brightness;
+    livewireSparkGreen = livewireSparkBlue;
+    livewireSparkRed = livewireSparkGreen;
+    turns[0] = 0;
+    turns[1] = curTask->centerZ;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)turnMatrix);
+    scaleZNow = curTask->size;
+    heightY = scaleZNow;
+    widthX = heightY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&widthX);
+    PlaceBillboard((EffectScratchVector *)((int)curTask + 4), -(curTask->size >> 1), (PsxMatrix *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&livewireSparkAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (curTask->frame >= 3) {
+        curTask->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_1Cl->f02++;
+        curTask->frame++;
     }
 }
 
-/* @draft 0x0046571A ff7 func_0046571A */
-void func_0046571A(void)
+/* WHAT IT DOES: Draws a round flash of light near the attacker's body during Livewire.
+ * HOW: The picture faces the camera and runs for eight frames.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x0046571A ff7 DrawLivewireGlowTask */
+void DrawLivewireGlowTask(void)
 {
-    S_0046571A_m4 *local_4i;
+    FadeEffectTask *task;
 
-    local_4i = (S_0046571A_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E3248 = func_00688985(3, D_00A330A0);
-    D_007E324C = func_00688945(3, D_00A330A0);
-    D_007E3254 = local_4i->f02;
-    D_007E3252 = local_4i->f1A;
-    D_007E3251 = D_007E3252;
-    D_007E3250 = D_007E3251;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f18, -(local_4i->f18 >> 2));
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_007E3248, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 7) {
-        local_4i->f00 = 0xffff;
+    task = (FadeEffectTask *)&effectTasks[currentEffectTask];
+    livewireGlowAnimation = GetSecondOfSet(3, livewireDrawings);
+    livewireGlowTexture = GetSpriteOfSet(3, livewireDrawings);
+    livewireGlowFrame = task->frame;
+    livewireGlowBlue = task->brightness;
+    livewireGlowGreen = livewireGlowBlue;
+    livewireGlowRed = livewireGlowGreen;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->size, -(task->size >> 2));
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&livewireGlowAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 7) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
+        task->frame++;
     }
 }

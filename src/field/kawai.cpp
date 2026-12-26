@@ -1,269 +1,284 @@
 #include "game.h"
 
-/* @draft 0x00649B40 ff7 func_00649B40 */
-int func_00649B40(int arg0, S_0063922B_m4 *arg1, S_0064EA90_C *arg2, int arg3, int arg4, int arg5, int *arg6)
+/* WHAT IT DOES: Runs the effect that a field script has set on a model for one frame.
+ * HOW: Makes a list of the model's parts first. A shine that is running goes on even when
+ *      another effect is asked for: the number becomes 13 and the shine is marked as over. The
+ *      effects: -1 shows all parts and ends; 1 lights the model again after it was made
+ *      see-through; 2 adds a colour once; 3 lights it once with three lights; 5 lights it once
+ *      from a point; 6 lets an added colour move; 7 keeps three lights; 8 and 9 draw the model
+ *      and the splashes of water at its feet; 10 shows or hides parts; 13 is the shine, where
+ *      the value 2 ends it. 0 and 4 do nothing. Effects 6 to 9 are called with 0 to set them up
+ *      and with 1 to run; the mode is kept for each model so that they go on without a new
+ *      order. While an effect lights the model by itself bit 1 of the model's light flags is
+ *      taken away and, for one pass, given back. An effect that is done for good is set to -1.
+ * Entry: number of the effect, the model, the bytes of the effect, two values that are only
+ *        handed on, number of the model, address for the number of the effect.
+ * Exit: 1 when the effect is done, 0 or the effect's own answer while it goes on; the number of
+ *        the effect is stored. */
+/* @implements 0x00649B40 ff7 RunModelEffect */
+int RunModelEffect(int effect, ModelScene *model, ModelEffectBytes *values, int handedX, int handedZ, int modelNumber, int *effectLeft)
 {
-    int local_5C0m;
-    int local_5BCa;
-    S_00649B40_m5B8 *local_5B8k;
-    S_0064DC80_18 *local_5B4k;
-    int local_5B0m;
-    S_0064E410_10 *local_5ACm;
-    S_00649B40_m5A8 *local_5A8i;
-    S_00649B40_m5A4 *local_5A4k;
-    int local_5A0h[16];
-    int local_560o[16];
-    S_00649B40_m520 *local_520a;
-    int local_51Ca;
-    S_0069AF9A_18 *local_518n;
-    S_00649B40_m514 *local_514o;
-    S_00649B40_m510 *local_510l;
-    int local_50Cp;
-    int local_508m[16];
-    int local_4C8b;
-    int local_4C4c;
-    S_00428FFC_mC *local_4C0c;
-    int local_4BCc[2];
-    int local_4B4a[300];
-    S_0069AF9A_18 *local_4i;
+    int noList;
+    int oneZero;
+    void *theShineModes;
+    ModelEffectBytes *shineValues;
+    int index;
+    ModelEffectBytes *thisLightValues;
+    ScratchCorners *oneCorners;
+    PsxShortVector *turnedPoint;
+    int thisColourLightMatrix[16];
+    int ownPlainMatrix[16];
+    void *splashModes;
+    int thisSplashResult;
+    SceneLights *partLights;
+    void *lightModes;
+    void *colourModes;
+    int fadeDoneKept;
+    int fadeMatrixSpace[16];
+    int shownPart;
+    int noLightsNow;
+    Skeleton *bones;
+    int partCount[2];
+    int partEntries[300];
+    SceneLights *lights;
 
-    local_4BCc[0] = 0;
-    local_4i = (S_0069AF9A_18 *)(int)local_4BCc;
-    local_4C0c = arg1->fB4;
-    func_006846B8((int)local_4i, (int)func_0064AB60, local_4C0c);
-    if (D_00CF0830[arg5] && arg0 == 13) {
-        D_00CF2860[arg5].f00 = 1;
-        D_00D767A0[arg5] = 1;
-        func_0069A290(0, 0x7530, arg5 * 0x7534 + (int)&D_00CF2860[0].f04);
+    partCount[0] = 0;
+    lights = (SceneLights *)partCount;
+    bones = model->skeleton;
+    ForEachSkeletonPart((int)lights, (int)ListModelPart, bones);
+    if (modelEffectNew[modelNumber] && effect == 13) {
+        shineColourStores[modelNumber].isEmpty = 1;
+        shineStoreWanted[modelNumber] = 1;
+        FillBytes(0, 0x7530, modelNumber * 0x7534 + (int)&shineColourStores[0].colours);
     }
-    if ((D_00CB1078[arg5] == 2 || D_00CB1078[arg5] == 1) && arg0 != 13) {
-        arg0 = 13;
-        D_00CB1078[arg5] = 255;
+    if ((modelShineStates[modelNumber] == 2 || modelShineStates[modelNumber] == 1) && effect != 13) {
+        effect = 13;
+        modelShineStates[modelNumber] = 255;
     }
-    if (arg0 == -1) {
-        for (local_4C8b = 0; local_4C8b < local_4BCc[0]; local_4C8b++) {
-            *(int *)((char *)local_4B4a + local_4C8b * 12) = 1;
+    if (effect == -1) {
+        for (shownPart = 0; shownPart < partCount[0]; shownPart++) {
+            *(int *)((char *)partEntries + shownPart * 12) = 1;
         }
-        func_006846B8(local_4C4c, (int)func_0064AC1E, local_4C0c);
-        *arg6 = arg0;
+        ForEachSkeletonPart(noLightsNow, (int)ShowModelPart, bones);
+        *effectLeft = effect;
         return 1;
     }
-    switch ((u32)arg0) {
+    switch ((u32)effect) {
     case 0:
-        arg0 = -1;
-        *arg6 = arg0;
+        effect = -1;
+        *effectLeft = effect;
         return 1;
     case 6:
-        local_510l = (S_00649B40_m510 *)D_00CF2418;
-        func_0066C3F4((int)D_00CF1030, (int)D_00CF0F48, (int)local_508m);
-        func_0069AD1F((S_005EF440_m4 *)(int)local_508m, D_00CF1240[arg5]);
-        if (!arg2->f00) {
-            *(u8 *)((char *)local_510l + arg5 * 2 + 2) = 0;
-            *(u8 *)((char *)local_510l + arg5 * 2 + 3) = arg5;
-            arg2->f01 = arg5;
-            local_50Cp = func_0064EEF0(local_4C0c, arg2);
-            *(int *)D_00CF1240[arg5] |= 1;
-            local_4i = (S_0069AF9A_18 *)D_00CF1240[arg5];
-            func_006846B8((int)local_4i, (int)func_0064C517, local_4C0c);
-            *(int *)D_00CF1240[arg5] &= ~0x1;
-            *arg6 = arg0;
-            return local_50Cp;
+        colourModes = modelEffectModes;
+        MultiplyMatrix((int)fieldViewMatrix, (int)axisSwapMatrix, (int)fadeMatrixSpace);
+        PrepareLightMatrix((Matrix4 *)fadeMatrixSpace, modelLights[modelNumber]);
+        if (!values->value0) {
+            *(u8 *)((char *)colourModes + modelNumber * 2 + 2) = 0;
+            *(u8 *)((char *)colourModes + modelNumber * 2 + 3) = modelNumber;
+            values->value1 = modelNumber;
+            fadeDoneKept = RunModelColourFade(bones, values);
+            *(int *)modelLights[modelNumber] |= 1;
+            lights = (SceneLights *)modelLights[modelNumber];
+            ForEachSkeletonPart((int)lights, (int)LightTintedModelPart, bones);
+            *(int *)modelLights[modelNumber] &= ~0x1;
+            *effectLeft = effect;
+            return fadeDoneKept;
         }
-        if (*(u8 *)((char *)local_510l + arg5 * 2 + 2) == 1) {
-            local_50Cp = func_0064EEF0(local_4C0c, (S_0064EA90_C *)(arg5 * 2 + (int)local_510l + 2));
-            *(int *)D_00CF1240[arg5] |= 1;
-            local_4i = (S_0069AF9A_18 *)D_00CF1240[arg5];
-            func_006846B8((int)local_4i, (int)func_0064C517, local_4C0c);
-            *(int *)D_00CF1240[arg5] &= ~0x1;
-            *arg6 = arg0;
-            return local_50Cp;
+        if (*(u8 *)((char *)colourModes + modelNumber * 2 + 2) == 1) {
+            fadeDoneKept = RunModelColourFade(bones, (ModelEffectBytes *)(modelNumber * 2 + (int)colourModes + 2));
+            *(int *)modelLights[modelNumber] |= 1;
+            lights = (SceneLights *)modelLights[modelNumber];
+            ForEachSkeletonPart((int)lights, (int)LightTintedModelPart, bones);
+            *(int *)modelLights[modelNumber] &= ~0x1;
+            *effectLeft = effect;
+            return fadeDoneKept;
         }
-        if (arg2->f00 == 1) {
-            *(u8 *)((char *)local_510l + arg5 * 2 + 2) = 1;
-            *(u8 *)((char *)local_510l + arg5 * 2 + 3) = arg5;
-            local_50Cp = func_0064EEF0(local_4C0c, (S_0064EA90_C *)(arg5 * 2 + (int)local_510l + 2));
-            *(int *)D_00CF1240[arg5] |= 1;
-            local_4i = (S_0069AF9A_18 *)D_00CF1240[arg5];
-            func_006846B8((int)local_4i, (int)func_0064C517, local_4C0c);
-            *(int *)D_00CF1240[arg5] &= ~0x1;
-            *arg6 = arg0;
-            return local_50Cp;
+        if (values->value0 == 1) {
+            *(u8 *)((char *)colourModes + modelNumber * 2 + 2) = 1;
+            *(u8 *)((char *)colourModes + modelNumber * 2 + 3) = modelNumber;
+            fadeDoneKept = RunModelColourFade(bones, (ModelEffectBytes *)(modelNumber * 2 + (int)colourModes + 2));
+            *(int *)modelLights[modelNumber] |= 1;
+            lights = (SceneLights *)modelLights[modelNumber];
+            ForEachSkeletonPart((int)lights, (int)LightTintedModelPart, bones);
+            *(int *)modelLights[modelNumber] &= ~0x1;
+            *effectLeft = effect;
+            return fadeDoneKept;
         }
         break;
     case 7:
-        local_514o = (S_00649B40_m514 *)D_00CF2418;
-        if (!arg2->f00) {
-            *(u8 *)((char *)local_514o + arg5 * 2 + 2) = 0;
-            *(u8 *)((char *)local_514o + arg5 * 2 + 3) = arg5;
-            arg2->f01 = arg5;
-            *arg6 = arg0;
-            return func_0064EA90(local_4C0c, arg2);
+        lightModes = modelEffectModes;
+        if (!values->value0) {
+            *(u8 *)((char *)lightModes + modelNumber * 2 + 2) = 0;
+            *(u8 *)((char *)lightModes + modelNumber * 2 + 3) = modelNumber;
+            values->value1 = modelNumber;
+            *effectLeft = effect;
+            return RunModelThreeLights(bones, values);
         }
-        if (*(u8 *)((char *)local_514o + arg5 * 2 + 2) == 1) {
-            *arg6 = arg0;
-            return func_0064EA90(local_4C0c, (S_0064EA90_C *)(arg5 * 2 + (int)local_514o + 2));
+        if (*(u8 *)((char *)lightModes + modelNumber * 2 + 2) == 1) {
+            *effectLeft = effect;
+            return RunModelThreeLights(bones, (ModelEffectBytes *)(modelNumber * 2 + (int)lightModes + 2));
         }
-        if (arg2->f00 == 1) {
-            *(u8 *)((char *)local_514o + arg5 * 2 + 2) = 1;
-            *(u8 *)((char *)local_514o + arg5 * 2 + 3) = arg5;
-            *arg6 = arg0;
-            return func_0064EA90(local_4C0c, (S_0064EA90_C *)(arg5 * 2 + (int)local_514o + 2));
+        if (values->value0 == 1) {
+            *(u8 *)((char *)lightModes + modelNumber * 2 + 2) = 1;
+            *(u8 *)((char *)lightModes + modelNumber * 2 + 3) = modelNumber;
+            *effectLeft = effect;
+            return RunModelThreeLights(bones, (ModelEffectBytes *)(modelNumber * 2 + (int)lightModes + 2));
         }
         break;
     case 8:
     case 9:
-        *(int *)D_00CF1240[arg5] &= ~0x1;
-        local_4C0c->f04 = 0.0f;
-        *(int *)((char *)local_4C0c + 12) |= 0x400;
-        func_0068376A(arg1->f20, arg1->f34, (S_0068376A_10 *)((int)arg1 + 56), arg1->fB4, arg1->fB8);
-        local_4C0c->f04 = 1e-45f;
-        local_520a = (S_00649B40_m520 *)D_00CF2418;
-        if (!arg2->f00) {
-            *(u8 *)((char *)local_520a + arg5 * 2 + 2) = 0;
-            *(u8 *)((char *)local_520a + arg5 * 2 + 3) = arg5;
-            arg2->f01 = arg5;
-            local_51Ca = func_00644E00(arg1, arg2);
-            *(int *)D_00CF1240[arg5] |= 1;
-            local_518n = (S_0069AF9A_18 *)D_00CF1240[arg5];
-            if (D_00CF1158 == 1) {
-                func_006846B8((int)local_518n, (int)func_0064BE34, local_4C0c);
+        *(int *)modelLights[modelNumber] &= ~0x1;
+        bones->isActive = 0.0f;
+        *(int *)((char *)bones + 12) |= 0x400;
+        DrawSkeletonFrame(model->frame, model->animation, (ModelStance *)((int)model + 56), model->skeleton, model->graphics);
+        bones->isActive = 1;
+        splashModes = modelEffectModes;
+        if (!values->value0) {
+            *(u8 *)((char *)splashModes + modelNumber * 2 + 2) = 0;
+            *(u8 *)((char *)splashModes + modelNumber * 2 + 3) = modelNumber;
+            values->value1 = modelNumber;
+            thisSplashResult = RunModelSplash(model, values);
+            *(int *)modelLights[modelNumber] |= 1;
+            partLights = (SceneLights *)modelLights[modelNumber];
+            if (splashFieldKind == 1) {
+                ForEachSkeletonPart((int)partLights, (int)LightUntintedModelPart, bones);
             } else {
-                func_006846B8((int)local_518n, (int)func_0064C517, local_4C0c);
+                ForEachSkeletonPart((int)partLights, (int)LightTintedModelPart, bones);
             }
-            *(int *)D_00CF1240[arg5] &= ~0x1;
-            *arg6 = arg0;
-            return local_51Ca;
+            *(int *)modelLights[modelNumber] &= ~0x1;
+            *effectLeft = effect;
+            return thisSplashResult;
         }
-        if (*(u8 *)((char *)local_520a + arg5 * 2 + 2) == 1) {
-            local_51Ca = func_00644E00(arg1, (S_0064EA90_C *)(arg5 * 2 + (int)local_520a + 2));
-            *(int *)D_00CF1240[arg5] |= 1;
-            local_518n = (S_0069AF9A_18 *)D_00CF1240[arg5];
-            if (D_00CF1158 == 1) {
-                func_006846B8((int)local_518n, (int)func_0064BE34, local_4C0c);
+        if (*(u8 *)((char *)splashModes + modelNumber * 2 + 2) == 1) {
+            thisSplashResult = RunModelSplash(model, (ModelEffectBytes *)(modelNumber * 2 + (int)splashModes + 2));
+            *(int *)modelLights[modelNumber] |= 1;
+            partLights = (SceneLights *)modelLights[modelNumber];
+            if (splashFieldKind == 1) {
+                ForEachSkeletonPart((int)partLights, (int)LightUntintedModelPart, bones);
             } else {
-                func_006846B8((int)local_518n, (int)func_0064C517, local_4C0c);
+                ForEachSkeletonPart((int)partLights, (int)LightTintedModelPart, bones);
             }
-            *(int *)D_00CF1240[arg5] &= ~0x1;
-            *arg6 = arg0;
-            return local_51Ca;
+            *(int *)modelLights[modelNumber] &= ~0x1;
+            *effectLeft = effect;
+            return thisSplashResult;
         }
-        if (arg2->f00 == 1) {
-            *(u8 *)((char *)local_520a + arg5 * 2 + 2) = 1;
-            *(u8 *)((char *)local_520a + arg5 * 2 + 3) = arg5;
-            local_51Ca = func_00644E00(arg1, (S_0064EA90_C *)(arg5 * 2 + (int)local_520a + 2));
-            *(int *)D_00CF1240[arg5] |= 1;
-            local_518n = (S_0069AF9A_18 *)D_00CF1240[arg5];
-            if (D_00CF1158 == 1) {
-                func_006846B8((int)local_518n, (int)func_0064BE34, local_4C0c);
+        if (values->value0 == 1) {
+            *(u8 *)((char *)splashModes + modelNumber * 2 + 2) = 1;
+            *(u8 *)((char *)splashModes + modelNumber * 2 + 3) = modelNumber;
+            thisSplashResult = RunModelSplash(model, (ModelEffectBytes *)(modelNumber * 2 + (int)splashModes + 2));
+            *(int *)modelLights[modelNumber] |= 1;
+            partLights = (SceneLights *)modelLights[modelNumber];
+            if (splashFieldKind == 1) {
+                ForEachSkeletonPart((int)partLights, (int)LightUntintedModelPart, bones);
             } else {
-                func_006846B8((int)local_518n, (int)func_0064C517, local_4C0c);
+                ForEachSkeletonPart((int)partLights, (int)LightTintedModelPart, bones);
             }
-            *(int *)D_00CF1240[arg5] &= ~0x1;
-            *arg6 = arg0;
-            return local_51Ca;
+            *(int *)modelLights[modelNumber] &= ~0x1;
+            *effectLeft = effect;
+            return thisSplashResult;
         }
         break;
     case 1:
-        func_0066C3F4((int)D_00CF1030, (int)D_00CF0F48, (int)local_560o);
-        func_0069AD1F((S_005EF440_m4 *)(int)local_560o, D_00CF1240[arg5]);
-        *(int *)D_00CF1240[arg5] |= 1;
-        local_4i = (S_0069AF9A_18 *)D_00CF1240[arg5];
-        func_006846B8((int)local_4i, (int)func_0064C517, local_4C0c);
-        *(int *)D_00CF1240[arg5] &= ~0x1;
-        arg0 = -1;
-        *arg6 = arg0;
+        MultiplyMatrix((int)fieldViewMatrix, (int)axisSwapMatrix, (int)ownPlainMatrix);
+        PrepareLightMatrix((Matrix4 *)ownPlainMatrix, modelLights[modelNumber]);
+        *(int *)modelLights[modelNumber] |= 1;
+        lights = (SceneLights *)modelLights[modelNumber];
+        ForEachSkeletonPart((int)lights, (int)LightTintedModelPart, bones);
+        *(int *)modelLights[modelNumber] &= ~0x1;
+        effect = -1;
+        *effectLeft = effect;
         return 1;
     case 2:
-        func_0066C3F4((int)D_00CF1030, (int)D_00CF0F48, (int)local_5A0h);
-        func_0069AD1F((S_005EF440_m4 *)(int)local_5A0h, D_00CF1240[arg5]);
-        func_0064E9B0(local_4C0c, arg2);
-        *(int *)D_00CF1240[arg5] |= 1;
-        local_4i = (S_0069AF9A_18 *)D_00CF1240[arg5];
-        func_006846B8((int)local_4i, (int)func_0064C517, local_4C0c);
-        *(int *)D_00CF1240[arg5] &= ~0x1;
-        arg0 = -1;
-        *arg6 = arg0;
+        MultiplyMatrix((int)fieldViewMatrix, (int)axisSwapMatrix, (int)thisColourLightMatrix);
+        PrepareLightMatrix((Matrix4 *)thisColourLightMatrix, modelLights[modelNumber]);
+        AddColourToModel(bones, values);
+        *(int *)modelLights[modelNumber] |= 1;
+        lights = (SceneLights *)modelLights[modelNumber];
+        ForEachSkeletonPart((int)lights, (int)LightTintedModelPart, bones);
+        *(int *)modelLights[modelNumber] &= ~0x1;
+        effect = -1;
+        *effectLeft = effect;
         return 1;
     case 3:
-        func_0064E730(local_4C0c, arg2);
-        arg0 = -1;
-        *arg6 = arg0;
+        LightModelFromThreeLights(bones, values);
+        effect = -1;
+        *effectLeft = effect;
         return 1;
     case 4:
-        arg0 = -1;
-        *arg6 = arg0;
+        effect = -1;
+        *effectLeft = effect;
         return 1;
     case 10:
-        func_0064E620(arg1, (S_0064E620_C *)(int)local_4BCc, arg2);
-        arg0 = -1;
-        *arg6 = arg0;
+        ShowModelParts(model, (ModelPartList *)partCount, values);
+        effect = -1;
+        *effectLeft = effect;
         return 1;
     case 5:
-        local_5ACm = (S_0064E410_10 *)D_00CF2438;
-        *(int *)D_00CF1240[arg5] &= ~0x1;
-        local_5A8i = (S_00649B40_m5A8 *)func_00660AC0(0);
-        local_5A4k = (S_00649B40_m5A4 *)((int)local_5A8i + 8);
-        local_5A8i->f00 = arg2->f01 * 256 & 0xff00 | arg2->f00 & 0xff;
-        local_5A8i->f02 = arg2->f03 * 256 & 0xff00 | arg2->f02 & 0xff;
-        local_5A8i->f04 = arg2->f05 * 256 & 0xff00 | arg2->f04 & 0xff;
-        local_5ACm->f00 = local_5A4k->f00 & 0xff;
-        local_5ACm->f01 = local_5A4k->f00 >> 8 & 0xff;
-        local_5ACm->f02 = local_5A4k->f02 & 0xff;
-        local_5ACm->f03 = local_5A4k->f02 >> 8 & 0xff;
-        local_5ACm->f04 = local_5A4k->f04 & 0xff;
-        local_5ACm->f05 = local_5A4k->f04 >> 8 & 0xff;
-        local_5ACm->f06 = (s16)(arg2->f07 * 256 & 0xff00 | arg2->f06 & 0xff) & 0xff;
-        local_5ACm->f07 = (s16)(arg2->f07 * 256 & 0xff00 | arg2->f06 & 0xff) >> 8 & 0xff;
-        local_5ACm->f08 = (s16)(arg2->f09 * 256 & 0xff00 | arg2->f08 & 0xff) & 0xff;
-        local_5ACm->f09 = (s16)(arg2->f09 * 256 & 0xff00 | arg2->f08 & 0xff) >> 8 & 0xff;
-        local_5ACm->f0A = (s16)(arg2->f0B * 256 & 0xff00 | arg2->f0A & 0xff) & 0xff;
-        local_5ACm->f0B = (s16)(arg2->f0B * 256 & 0xff00 | arg2->f0A & 0xff) >> 8 & 0xff;
-        local_5ACm->f0C = (s16)(arg2->f0D * 256 & 0xff00 | arg2->f0C & 0xff) & 0xff;
-        local_5ACm->f0D = (s16)(arg2->f0D * 256 & 0xff00 | arg2->f0C & 0xff) >> 8 & 0xff;
-        local_5ACm->f0E = (s16)(arg2->f0F * 256 & 0xff00 | arg2->f0E & 0xff) & 0xff;
-        local_5ACm->f0F = (s16)(arg2->f0F * 256 & 0xff00 | arg2->f0E & 0xff) >> 8 & 0xff;
-        local_5ACm->f10 = (s16)(arg2->f11 * 256 & 0xff00 | arg2->f10 & 0xff) & 0xff;
-        local_5ACm->f11 = (s16)(arg2->f11 * 256 & 0xff00 | arg2->f10 & 0xff) >> 8 & 0xff;
-        local_5ACm->f12 = (s16)(arg2->f13 * 256 & 0xff00 | arg2->f12 & 0xff) & 0xff;
-        local_5ACm->f13 = (s16)(arg2->f13 * 256 & 0xff00 | arg2->f12 & 0xff) >> 8 & 0xff;
-        func_0064E410(arg1, (S_0064DC80_C *)(int)local_4BCc, local_5ACm, -1, -1, 0);
-        arg0 = -1;
-        *arg6 = arg0;
+        thisLightValues = (ModelEffectBytes *)modelEffectBytes;
+        *(int *)modelLights[modelNumber] &= ~0x1;
+        oneCorners = GetScratchpad(0);
+        turnedPoint = (PsxShortVector *)((int)oneCorners + 8);
+        oneCorners->corner0X = values->value1 * 256 & 0xff00 | values->value0 & 0xff;
+        oneCorners->corner0Y = values->value3 * 256 & 0xff00 | values->value2 & 0xff;
+        oneCorners->corner0Z = values->value5 * 256 & 0xff00 | values->value4 & 0xff;
+        thisLightValues->value0 = turnedPoint->x & 0xff;
+        thisLightValues->value1 = turnedPoint->x >> 8 & 0xff;
+        thisLightValues->value2 = turnedPoint->y & 0xff;
+        thisLightValues->value3 = turnedPoint->y >> 8 & 0xff;
+        thisLightValues->value4 = turnedPoint->z & 0xff;
+        thisLightValues->value5 = turnedPoint->z >> 8 & 0xff;
+        thisLightValues->value6 = (s16)(values->value7 * 256 & 0xff00 | values->value6 & 0xff) & 0xff;
+        thisLightValues->value7 = (s16)(values->value7 * 256 & 0xff00 | values->value6 & 0xff) >> 8 & 0xff;
+        thisLightValues->value8 = (s16)(values->value9 * 256 & 0xff00 | values->value8 & 0xff) & 0xff;
+        thisLightValues->value9 = (s16)(values->value9 * 256 & 0xff00 | values->value8 & 0xff) >> 8 & 0xff;
+        thisLightValues->value10 = (s16)(values->value11 * 256 & 0xff00 | values->value10 & 0xff) & 0xff;
+        thisLightValues->value11 = (s16)(values->value11 * 256 & 0xff00 | values->value10 & 0xff) >> 8 & 0xff;
+        thisLightValues->value12 = (s16)(values->value13 * 256 & 0xff00 | values->value12 & 0xff) & 0xff;
+        thisLightValues->value13 = (s16)(values->value13 * 256 & 0xff00 | values->value12 & 0xff) >> 8 & 0xff;
+        thisLightValues->value14 = (s16)(values->value15 * 256 & 0xff00 | values->value14 & 0xff) & 0xff;
+        thisLightValues->value15 = (s16)(values->value15 * 256 & 0xff00 | values->value14 & 0xff) >> 8 & 0xff;
+        thisLightValues->value16 = (s16)(values->value17 * 256 & 0xff00 | values->value16 & 0xff) & 0xff;
+        thisLightValues->value17 = (s16)(values->value17 * 256 & 0xff00 | values->value16 & 0xff) >> 8 & 0xff;
+        thisLightValues->value18 = (s16)(values->value19 * 256 & 0xff00 | values->value18 & 0xff) & 0xff;
+        thisLightValues->value19 = (s16)(values->value19 * 256 & 0xff00 | values->value18 & 0xff) >> 8 & 0xff;
+        LightModelFromPoint(model, (SceneLights *)partCount, thisLightValues, -1, -1, 0);
+        effect = -1;
+        *effectLeft = effect;
         return 1;
     case 13:
-        local_5B4k = (S_0064DC80_18 *)D_00CF2438;
-        local_5B8k = (S_00649B40_m5B8 *)D_00CF2418;
-        local_5BCa = 0;
-        *(int *)D_00CF1240[arg5] &= ~0x1;
-        if (arg2->f00 == 2) {
-            D_00CB1078[arg5] = 255;
-            arg0 = -1;
-            *(u8 *)((char *)local_5B8k + arg5 * 2 + 2) = 0;
-            for (local_5B0m = 0; local_5B0m < local_4BCc[0]; local_5B0m++) {
-                *(int *)((char *)local_4B4a + local_5B0m * 12) = 1;
-                func_006846B8(local_5C0m, (int)func_0064AC1E, local_4C0c);
+        shineValues = (ModelEffectBytes *)modelEffectBytes;
+        theShineModes = modelEffectModes;
+        oneZero = 0;
+        *(int *)modelLights[modelNumber] &= ~0x1;
+        if (values->value0 == 2) {
+            modelShineStates[modelNumber] = 255;
+            effect = -1;
+            *(u8 *)((char *)theShineModes + modelNumber * 2 + 2) = 0;
+            for (index = 0; index < partCount[0]; index++) {
+                *(int *)((char *)partEntries + index * 12) = 1;
+                ForEachSkeletonPart(noList, (int)ShowModelPart, bones);
             }
-            *(int *)D_00CF1240[arg5] |= 1;
-            *arg6 = arg0;
+            *(int *)modelLights[modelNumber] |= 1;
+            *effectLeft = effect;
             return 0;
         }
-        if (*(u8 *)((char *)local_5B8k + arg5 * 2 + 2) == 1) {
-            D_00CB1078[arg5] = 2;
-            local_5B4k->f00 = 1;
-        } else if (D_00CB1078[arg5] == -1) {
-            D_00CB1078[arg5] = 1;
-            local_5B4k->f00 = 0;
-        } else if (D_00CB1078[arg5] == 1) {
-            D_00CB1078[arg5] = 2;
-            *(u8 *)((char *)local_5B8k + arg5 * 2 + 2) = 1;
-            *(u8 *)((char *)local_5B8k + arg5 * 2 + 3) = arg5;
-            local_5B4k->f00 = 1;
+        if (*(u8 *)((char *)theShineModes + modelNumber * 2 + 2) == 1) {
+            modelShineStates[modelNumber] = 2;
+            shineValues->value0 = 1;
+        } else if (modelShineStates[modelNumber] == -1) {
+            modelShineStates[modelNumber] = 1;
+            shineValues->value0 = 0;
+        } else if (modelShineStates[modelNumber] == 1) {
+            modelShineStates[modelNumber] = 2;
+            *(u8 *)((char *)theShineModes + modelNumber * 2 + 2) = 1;
+            *(u8 *)((char *)theShineModes + modelNumber * 2 + 3) = modelNumber;
+            shineValues->value0 = 1;
         }
-        local_5B4k->f01 = arg5;
-        func_0064DC80(arg1, (S_0064DC80_C *)(int)local_4BCc, arg3, arg4, local_5B4k);
-        *arg6 = arg0;
+        shineValues->value1 = modelNumber;
+        RunModelShine(model, (SceneLights *)partCount, handedX, handedZ, shineValues);
+        *effectLeft = effect;
         return 0;
     }
-    *arg6 = arg0;
+    *effectLeft = effect;
     return 1;
 }

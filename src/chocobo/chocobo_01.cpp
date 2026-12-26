@@ -4,277 +4,291 @@
 /* one line of the standings while they are sorted */
 typedef struct RaceRank {
     int racer; /* 0x0 */
-    int key;   /* 0x4: f70 of the racer, or f82 plus ten */
+    int key;   /* 0x4: place of the racer, or its rank plus ten */
 } RaceRank;
 #pragma pack(pop)
 
-/* WHAT IT DOES: Draws the race display: the standings, the racers' marks on the course map and a bar.
- * HOW: Every 16th frame the six racers are sorted by f70 when f7E is set, else by f82 plus ten, and the pictures of the
- *      standings are set up in that order, in one of two sizes. Every frame the standings and the marks of the racers
- *      without f7E are drawn. When D_00E62710 is set, a bar shows the first racer's f68 as a part of f6C.
- * Entry: nothing. Exit: nothing; the drawing records and the count D_00E626F0 are changed. */
-/* @implements 0x00764460 ff7 func_00764460 */
-void func_00764460(void)
+/* WHAT IT DOES: Draws the race display: the standings, the racers' marks on the course map and
+ *      the stamina bar.
+ * HOW: Every 16th frame the six racers are sorted by their places when they are past the
+ *      finish, else by their present place plus ten, and the numbers and faces of the standings
+ *      are set up in that order, in one of two sizes. The face shows the animation of the racer
+ *      or, after the finish, its place. Every frame the standings and the marks of the racers
+ *      still running are drawn; the mark of the watched racer blinks. The right edge of a mark
+ *      is read through a pointer that nothing sets, but the drawing uses only the size. When
+ *      the player rides, the sign for riding by hand or by itself and the stamina bar are
+ *      shown, the bar as a part of the stamina at the start. Once the race is decided, two
+ *      pictures blink.
+ * Entry: nothing.
+ * Exit: nothing; the drawing records and the count of drawings are changed. */
+/* @implements 0x00764460 ff7 DrawRaceStandings */
+void DrawRaceStandings(void)
 {
-    int local_50j;
-    u32 local_4Cj;
-    u32 local_48h;
-    S_00764460_m44 *local_44f;
+    int ownBlinks;
+    u32 inner;
+    u32 theRank;
+    ChocoboRacer *ranked;
     RaceRank ranks[6];
-    RaceRank tmp;
-    int local_8h;
-    S_00764460_m4 *local_4i;
+    RaceRank curTmp;
+    int thisIndex;
+    ChocoboRacer *current;
 
-    if (!(D_00E62600 % 16)) {
-        for (local_48h = 0; local_48h < 6; local_48h++) {
-            if (D_00E62740[local_48h].f7E) {
-                ranks[local_48h].key = D_00E62740[local_48h].f70;
+    if (!(raceFrameCount % 16)) {
+        for (theRank = 0; theRank < 6; theRank++) {
+            if (chocoboRacers[theRank].finished) {
+                ranks[theRank].key = chocoboRacers[theRank].place;
             } else {
-                ranks[local_48h].key = D_00E62740[local_48h].f82 + 10;
+                ranks[theRank].key = chocoboRacers[theRank].rank + 10;
             }
-            ranks[local_48h].racer = local_48h;
+            ranks[theRank].racer = theRank;
         }
-        for (local_48h = 0; local_48h < 6; local_48h++) {
-            for (local_4Cj = 0; local_4Cj < 5; local_4Cj++) {
-                if (ranks[local_4Cj].key > ranks[local_4Cj + 1].key) {
-                    tmp = ranks[local_4Cj];
-                    ranks[local_4Cj] = ranks[local_4Cj + 1];
-                    ranks[local_4Cj + 1] = tmp;
+        for (theRank = 0; theRank < 6; theRank++) {
+            for (inner = 0; inner < 5; inner++) {
+                if (ranks[inner].key > ranks[inner + 1].key) {
+                    curTmp = ranks[inner];
+                    ranks[inner] = ranks[inner + 1];
+                    ranks[inner + 1] = curTmp;
                 }
             }
         }
-        for (local_48h = 0; local_48h < 6; local_48h++) {
-            local_44f = (S_00764460_m44 *)(ranks[local_48h].racer * 164 + (int)&D_00E62740[0].f00);
-            D_00E62C58[local_48h].f00 = 17;
-            D_00E62C58[local_48h].f06 = 128;
-            D_00E62C58[local_48h].f05 = 128;
-            D_00E62C58[local_48h].f04 = 128;
-            D_00E62E20[local_48h].f00 = 16;
-            if (D_00E62710) {
-                D_00E62C58[local_48h].f14 = local_48h * 40 + 8;
-                D_00E62E20[local_48h].f14 = D_00E62C58[local_48h].f14 + 8;
-                D_00E62E20[local_48h].f16 = D_009601D8[local_48h];
-                D_00E62C58[local_48h].f16 = D_00E62E20[local_48h].f16 + 22;
+        for (theRank = 0; theRank < 6; theRank++) {
+            ranked = &chocoboRacers[ranks[theRank].racer];
+            racerIcons[theRank].sprite = 17;
+            racerIcons[theRank].blue = 128;
+            racerIcons[theRank].green = 128;
+            racerIcons[theRank].red = 128;
+            racerNumberPictures[theRank].sprite = 16;
+            if (playerInRace) {
+                racerIcons[theRank].x0 = theRank * 40 + 8;
+                racerNumberPictures[theRank].x0 = racerIcons[theRank].x0 + 8;
+                racerNumberPictures[theRank].y0 = standingsY[theRank];
+                racerIcons[theRank].y0 = racerNumberPictures[theRank].y0 + 22;
             } else {
-                D_00E62C58[local_48h].f14 = local_48h * 50 + 16;
-                D_00E62E20[local_48h].f14 = D_00E62C58[local_48h].f14 + 8;
-                D_00E62E20[local_48h].f16 = D_009601D8[local_48h] + 140;
-                D_00E62C58[local_48h].f16 = D_00E62E20[local_48h].f16 + 22;
+                racerIcons[theRank].x0 = theRank * 50 + 16;
+                racerNumberPictures[theRank].x0 = racerIcons[theRank].x0 + 8;
+                racerNumberPictures[theRank].y0 = standingsY[theRank] + 140;
+                racerIcons[theRank].y0 = racerNumberPictures[theRank].y0 + 22;
             }
-            if (D_00E2D054 == 2) {
-                if (local_44f->f92 < 3) {
-                    D_00E62E20[local_48h].f08 = local_44f->f92 * 48;
-                    D_00E62E20[local_48h].f0A = 0;
-                    D_00E62E20[local_48h].f10 = 0;
+            if (raceScreenSize == 2) {
+                if (ranked->chocoboModel < 3) {
+                    racerNumberPictures[theRank].sourceX = ranked->chocoboModel * 48;
+                    racerNumberPictures[theRank].sourceY = 0;
+                    racerNumberPictures[theRank].sourceV = 0;
                 } else {
-                    D_00E62E20[local_48h].f08 = (local_44f->f92 - 3) * 48;
-                    D_00E62E20[local_48h].f0A = 48;
-                    D_00E62E20[local_48h].f10 = 0x3ec00000;
+                    racerNumberPictures[theRank].sourceX = (ranked->chocoboModel - 3) * 48;
+                    racerNumberPictures[theRank].sourceY = 48;
+                    racerNumberPictures[theRank].sourceV = 0x3ec00000;
                 }
-                D_00E62E20[local_48h].f0C = D_009601F0[local_44f->f92];
-                D_00E62E20[local_48h].f2C = 24;
-                D_00E62E20[local_48h].f28 = 24;
-                D_00E62E20[local_48h].f40 = 0x42400000;
-                D_00E62E20[local_48h].f3C = 0x42400000;
-                D_00E62E20[local_48h].f34 = D_00960228;
-                D_00E62E20[local_48h].f38 = D_0096022C;
-                if (local_44f->f7E) {
-                    D_00E62C58[local_48h].f0C = D_00960208[D_0095FF7C[local_44f->f70]];
-                    if (D_0095FF7C[local_44f->f70] < 4) {
-                        D_00E62C58[local_48h].f0A = 0;
-                        D_00E62C58[local_48h].f10 = 0;
-                        D_00E62C58[local_48h].f08 = D_0095FF7C[local_44f->f70] * 64;
+                racerNumberPictures[theRank].sourceU = racerNumberLeftLarge[ranked->chocoboModel];
+                racerNumberPictures[theRank].height = 24;
+                racerNumberPictures[theRank].width = 24;
+                racerNumberPictures[theRank].sourcePixelsY = 0x42400000;
+                racerNumberPictures[theRank].sourcePixelsX = 0x42400000;
+                racerNumberPictures[theRank].sourceWidth = racerNumberWidthLarge;
+                racerNumberPictures[theRank].sourceHeight = racerNumberHeightLarge;
+                if (ranked->finished) {
+                    racerIcons[theRank].sourceU = racerIconLeftLarge[iconByPlace[ranked->place]];
+                    if (iconByPlace[ranked->place] < 4) {
+                        racerIcons[theRank].sourceY = 0;
+                        racerIcons[theRank].sourceV = 0;
+                        racerIcons[theRank].sourceX = iconByPlace[ranked->place] * 64;
                     } else {
-                        D_00E62C58[local_48h].f0A = 64;
-                        D_00E62C58[local_48h].f10 = 0x3f000000;
-                        D_00E62C58[local_48h].f08 = (D_0095FF7C[local_44f->f70] - 4) * 64;
+                        racerIcons[theRank].sourceY = 64;
+                        racerIcons[theRank].sourceV = 0x3f000000;
+                        racerIcons[theRank].sourceX = (iconByPlace[ranked->place] - 4) * 64;
                     }
                 } else {
-                    D_00E62C58[local_48h].f0C = D_00960208[D_0095FF68[local_44f->f80]];
-                    if (D_0095FF68[local_44f->f80] < 4) {
-                        D_00E62C58[local_48h].f08 = D_0095FF68[local_44f->f80] * 64;
-                        D_00E62C58[local_48h].f0A = 0;
-                        D_00E62C58[local_48h].f10 = 0;
+                    racerIcons[theRank].sourceU = racerIconLeftLarge[iconByAnimation[ranked->animation]];
+                    if (iconByAnimation[ranked->animation] < 4) {
+                        racerIcons[theRank].sourceX = iconByAnimation[ranked->animation] * 64;
+                        racerIcons[theRank].sourceY = 0;
+                        racerIcons[theRank].sourceV = 0;
                     } else {
-                        D_00E62C58[local_48h].f08 = (D_0095FF68[local_44f->f80] - 4) * 64;
-                        D_00E62C58[local_48h].f0A = 64;
-                        D_00E62C58[local_48h].f10 = 0x3f000000;
+                        racerIcons[theRank].sourceX = (iconByAnimation[ranked->animation] - 4) * 64;
+                        racerIcons[theRank].sourceY = 64;
+                        racerIcons[theRank].sourceV = 0x3f000000;
                     }
                 }
-                D_00E62E20[local_48h].f30 = 0;
-                D_00E62C58[local_48h].f30 = D_00E62E08[local_44f->f92];
-                D_00E62C58[local_48h].f28 = 31;
-                D_00E62C58[local_48h].f2C = 32;
-                D_00E62C58[local_48h].f3C = 0x427c0000;
-                D_00E62C58[local_48h].f40 = 0x42800000;
-                D_00E62C58[local_48h].f34 = D_00960230;
-                D_00E62C58[local_48h].f38 = D_00960234;
+                racerNumberPictures[theRank].palette = 0;
+                racerIcons[theRank].palette = racerIconPalettes[ranked->chocoboModel];
+                racerIcons[theRank].width = 31;
+                racerIcons[theRank].height = 32;
+                racerIcons[theRank].sourcePixelsX = 0x427c0000;
+                racerIcons[theRank].sourcePixelsY = 0x42800000;
+                racerIcons[theRank].sourceWidth = racerIconWidthLarge;
+                racerIcons[theRank].sourceHeight = racerIconHeightLarge;
             } else {
-                D_00E62E20[local_48h].f08 = local_44f->f92 * 24;
-                D_00E62E20[local_48h].f0A = 0;
-                D_00E62E20[local_48h].f0C = D_00960238[local_44f->f92];
-                D_00E62E20[local_48h].f10 = 0;
-                D_00E62E20[local_48h].f2C = 24;
-                D_00E62E20[local_48h].f28 = 24;
-                D_00E62E20[local_48h].f40 = 0x41c00000;
-                D_00E62E20[local_48h].f3C = 0x41c00000;
-                D_00E62E20[local_48h].f34 = D_00960270;
-                D_00E62E20[local_48h].f38 = D_00960274;
-                if (local_44f->f7E) {
-                    D_00E62C58[local_48h].f08 = D_0095FF7C[local_44f->f70] * 32;
-                    D_00E62C58[local_48h].f0C = D_00960250[D_0095FF7C[local_44f->f70]];
+                racerNumberPictures[theRank].sourceX = ranked->chocoboModel * 24;
+                racerNumberPictures[theRank].sourceY = 0;
+                racerNumberPictures[theRank].sourceU = racerNumberLeftSmall[ranked->chocoboModel];
+                racerNumberPictures[theRank].sourceV = 0;
+                racerNumberPictures[theRank].height = 24;
+                racerNumberPictures[theRank].width = 24;
+                racerNumberPictures[theRank].sourcePixelsY = 0x41c00000;
+                racerNumberPictures[theRank].sourcePixelsX = 0x41c00000;
+                racerNumberPictures[theRank].sourceWidth = racerNumberWidthSmall;
+                racerNumberPictures[theRank].sourceHeight = racerNumberHeightSmall;
+                if (ranked->finished) {
+                    racerIcons[theRank].sourceX = iconByPlace[ranked->place] * 32;
+                    racerIcons[theRank].sourceU = racerIconLeftSmall[iconByPlace[ranked->place]];
                 } else {
-                    D_00E62C58[local_48h].f0C = D_00960250[D_0095FF68[local_44f->f80]];
-                    D_00E62C58[local_48h].f08 = D_0095FF68[local_44f->f80] * 32;
+                    racerIcons[theRank].sourceU = racerIconLeftSmall[iconByAnimation[ranked->animation]];
+                    racerIcons[theRank].sourceX = iconByAnimation[ranked->animation] * 32;
                 }
-                D_00E62C58[local_48h].f0A = 0;
-                D_00E62C58[local_48h].f10 = 0;
-                D_00E62E20[local_48h].f30 = 0;
-                D_00E62C58[local_48h].f30 = D_00E62E08[local_44f->f92];
-                D_00E62C58[local_48h].f28 = 31;
-                D_00E62C58[local_48h].f2C = 32;
-                D_00E62C58[local_48h].f3C = 0x41f80000;
-                D_00E62C58[local_48h].f40 = 0x42000000;
-                D_00E62C58[local_48h].f34 = D_00960278;
-                D_00E62C58[local_48h].f38 = D_0096027C;
+                racerIcons[theRank].sourceY = 0;
+                racerIcons[theRank].sourceV = 0;
+                racerNumberPictures[theRank].palette = 0;
+                racerIcons[theRank].palette = racerIconPalettes[ranked->chocoboModel];
+                racerIcons[theRank].width = 31;
+                racerIcons[theRank].height = 32;
+                racerIcons[theRank].sourcePixelsX = 0x41f80000;
+                racerIcons[theRank].sourcePixelsY = 0x42000000;
+                racerIcons[theRank].sourceWidth = racerIconWidthSmall;
+                racerIcons[theRank].sourceHeight = racerIconHeightSmall;
             }
         }
     }
-    if (D_00E62710) {
-        if (D_00E62740[0].f60) {
-            func_00770619(D_00E2D0A0);
+    if (playerInRace) {
+        if (chocoboRacers[0].ridesItself) {
+            DrawRacePicture(ridingModePictures);
         } else {
-            func_00770619((S_00770619_8 *)((int)D_00E2D0A0 + 72));
+            DrawRacePicture(ridingModePictures + 1);
         }
-        D_00E626F0++;
+        raceDrawCount++;
     }
-    for (local_8h = 0; local_8h < 6; local_8h++) {
-        if (D_00E62620) {
-            local_50j = D_00E62600 & 8;
-            if (local_50j) {
-                D_00E2D09C->f30 = 0;
+    for (thisIndex = 0; thisIndex < 6; thisIndex++) {
+        if (raceDecided) {
+            ownBlinks = raceFrameCount & 8;
+            if (ownBlinks) {
+                raceOverPictures->firstPalette = 0;
             } else {
-                D_00E2D09C->f30 = 1;
+                raceOverPictures->firstPalette = 1;
             }
-            if (!D_00E62710) {
-                D_00E2D09C->f16 = 166;
-                D_00E2D09C->f14 = 23;
+            if (!playerInRace) {
+                raceOverPictures->firstY = 166;
+                raceOverPictures->firstX = 23;
             }
-            func_00770619((S_00770619_8 *)D_00E2D09C);
-            D_00E626F0++;
-            if (local_50j) {
-                D_00E2D09C->f78 = 0;
+            DrawRacePicture((RacePicture *)raceOverPictures);
+            raceDrawCount++;
+            if (ownBlinks) {
+                raceOverPictures->secondPalette = 0;
             } else {
-                D_00E2D09C->f78 = 1;
+                raceOverPictures->secondPalette = 1;
             }
-            if (!D_00E62710) {
-                D_00E2D09C->f5E = 174;
-                D_00E2D09C->f5C = 71;
+            if (!playerInRace) {
+                raceOverPictures->secondY = 174;
+                raceOverPictures->secondX = 71;
             }
-            func_00770619((S_00770619_8 *)((int)D_00E2D09C + 72));
-            D_00E626F0++;
+            DrawRacePicture((RacePicture *)((int)raceOverPictures + 72));
+            raceDrawCount++;
         }
-        if (D_00E626E0) {
-            func_00770619((S_00770619_8 *)(local_8h * 72 + (int)&D_00E62E20[0].f00));
-            D_00E626F0++;
-            func_00770619((S_00770619_8 *)(local_8h * 72 + (int)&D_00E62C58[0].f00));
-            D_00E626F0++;
+        if (raceStarted) {
+            DrawRacePicture(&racerNumberPictures[thisIndex]);
+            raceDrawCount++;
+            DrawRacePicture(&racerIcons[thisIndex]);
+            raceDrawCount++;
         }
-        local_4i = (S_00764460_m4 *)(local_8h * 164 + (int)&D_00E62740[0].f00);
-        if (local_4i->f7E) {
+        current = &chocoboRacers[thisIndex];
+        if (current->finished) {
             continue;
         }
-        D_00E2CD40[local_8h].f1C = local_4i->f10 / 650 + 282;
-        D_00E2CD40[local_8h].f14 = D_00E2CD40[local_8h].f1C;
-        D_00E2CD40[local_8h].f20 = *(s16 *)((char *)D_00E626D8 + local_8h * 24 + 0x186b8) + 3;
-        D_00E2CD40[local_8h].f18 = D_00E2CD40[local_8h].f20;
-        D_00E2CD40[local_8h].f1A = local_4i->f14 / 610 + 40;
-        D_00E2CD40[local_8h].f16 = D_00E2CD40[local_8h].f1A;
-        D_00E2CD40[local_8h].f22 = D_00E2CD40[local_8h].f16 + 3;
-        D_00E2CD40[local_8h].f1E = D_00E2CD40[local_8h].f22;
-        D_00E2CD40[local_8h].f2C = 3;
-        D_00E2CD40[local_8h].f28 = 3;
-        if (local_8h == D_00E62C0C && D_00E62600 & 8) {
-            D_00E2CD40[local_8h].f04 = D_0095FF38[local_8h].f00;
-            D_00E2CD40[local_8h].f05 = D_0095FF38[local_8h].f01;
-            D_00E2CD40[local_8h].f06 = D_0095FF38[local_8h].f02;
+        courseMarks[thisIndex].x2 = current->x / 650 + 282;
+        courseMarks[thisIndex].x0 = courseMarks[thisIndex].x2;
+        courseMarks[thisIndex].x3 = *(s16 *)((char *)courseMarkSource + thisIndex * 24 + 0x186b8) + 3;
+        courseMarks[thisIndex].x1 = courseMarks[thisIndex].x3;
+        courseMarks[thisIndex].y1 = current->z / 610 + 40;
+        courseMarks[thisIndex].y0 = courseMarks[thisIndex].y1;
+        courseMarks[thisIndex].y3 = courseMarks[thisIndex].y0 + 3;
+        courseMarks[thisIndex].y2 = courseMarks[thisIndex].y3;
+        courseMarks[thisIndex].height = 3;
+        courseMarks[thisIndex].width = 3;
+        if (thisIndex == watchedRacer && raceFrameCount & 8) {
+            courseMarks[thisIndex].red = courseMarkColours[thisIndex].red;
+            courseMarks[thisIndex].green = courseMarkColours[thisIndex].green;
+            courseMarks[thisIndex].blue = courseMarkColours[thisIndex].blue;
         } else {
-            D_00E2CD40[local_8h].f04 = D_0095FF38[local_8h].f00 / 2;
-            D_00E2CD40[local_8h].f05 = D_0095FF38[local_8h].f01 / 2;
-            D_00E2CD40[local_8h].f06 = D_0095FF38[local_8h].f02 / 2;
+            courseMarks[thisIndex].red = courseMarkColours[thisIndex].red / 2;
+            courseMarks[thisIndex].green = courseMarkColours[thisIndex].green / 2;
+            courseMarks[thisIndex].blue = courseMarkColours[thisIndex].blue / 2;
         }
-        if (local_8h == D_00E62C0C) {
-            D_00E2CD40[local_8h].f24 = 0x3e6147ae;
+        if (thisIndex == watchedRacer) {
+            courseMarks[thisIndex].depth = 0x3e6147ae;
         } else {
-            D_00E2CD40[local_8h].f24 = 0x3e6b851f;
+            courseMarks[thisIndex].depth = 0x3e6b851f;
         }
-        func_00770980((S_00770980_8 *)(local_8h * 72 + (int)&D_00E2CD40[0].f00));
+        DrawPlainRacePicture(&courseMarks[thisIndex]);
     }
-    func_00770619((S_00770619_8 *)&D_00E2CF38);
-    local_4i = (S_00764460_m4 *)&D_00E62740[0].f00;
-    if (D_00E62710) {
-        if (local_4i->f48 && D_00E62600 & 4) {
-            D_00E2CFC8 = 23;
+    DrawRacePicture((RacePicture *)&courseMapPicture);
+    current = (ChocoboRacer *)&chocoboRacers[0].segment;
+    if (playerInRace) {
+        if (current->sprintTime && raceFrameCount & 4) {
+            staminaFramePicture = 23;
         } else {
-            D_00E2CFC8 = 22;
+            staminaFramePicture = 22;
         }
-        func_00770619((S_00770619_8 *)&D_00E2CFC8);
-        local_8h = 208 - local_4i->f68 * 68 / local_4i->f6C;
-        if (local_8h > 209) {
-            local_8h = 209;
+        DrawRacePicture((RacePicture *)&staminaFramePicture);
+        thisIndex = 208 - current->stamina * 68 / current->maxStamina;
+        if (thisIndex > 209) {
+            thisIndex = 209;
         }
-        D_00E2CF9A = local_8h;
-        D_00E2CF96 = D_00E2CF9A;
-        D_00E2CFAC = D_00E2CFA2 - D_00E2CF9A;
-        func_00770980((S_00770980_8 *)&D_00E2CF80);
+        staminaBarY1 = thisIndex;
+        staminaBarY0 = staminaBarY1;
+        staminaBarHeight = staminaBarY3 - staminaBarY1;
+        DrawPlainRacePicture((RaceRectPicture *)&staminaBarPicture);
     }
 }
 
-/* @draft 0x00765069 ff7 func_00765069 */
-void func_00765069(void)
+/* WHAT IT DOES: Sets the colours of the faces in the standings and of the marks on the course
+ *      map.
+ * HOW: The player's face and mark take the colour of the kind of the chocobo, Teioh's a dark
+ *      one.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00765069 ff7 SetUpRacerColours */
+void SetUpRacerColours(void)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int unusedWidth;
+    int unusedHeight;
+    int spareStep;
+    int thisRacerCount;
 
-    local_10i = 624;
-    local_Cd = 250;
-    local_8e = 16;
-    local_4i = 6;
-    D_00E62E08[0] = 0;
-    D_00E62E0C = 3;
-    D_00E62E10 = 8;
-    D_00E62E14 = 5;
-    D_00E62E18 = 6;
-    D_00E62E1C = 7;
-    if (D_00E2CD2C) {
-        switch (D_00DB20D5) {
+    unusedWidth = 624;
+    unusedHeight = 250;
+    spareStep = 16;
+    thisRacerCount = 6;
+    racerIconPalettes[0] = 0;
+    secondRacerPalette = 3;
+    thirdRacerPalette = 8;
+    fourthRacerPalette = 5;
+    fifthRacerPalette = 6;
+    sixthRacerPalette = 7;
+    if (raceShowsPlayer) {
+        switch (raceChocoboKind) {
         case 0:
-            D_00E62E08[0] = 1;
+            racerIconPalettes[0] = 1;
             break;
         case 1:
-            D_00E62E08[0] = 2;
+            racerIconPalettes[0] = 2;
             break;
         case 2:
-            D_00E62E08[0] = 3;
+            racerIconPalettes[0] = 3;
             break;
         case 3:
-            D_00E62E08[0] = 4;
+            racerIconPalettes[0] = 4;
             break;
         case 4:
-            D_00E62E08[0] = 1;
+            racerIconPalettes[0] = 1;
         }
     }
-    if (D_00DB20DA) {
-        D_00E62E0C = 4;
+    if (raceAgainstTeioh) {
+        secondRacerPalette = 4;
     }
-    if (D_00E62710) {
-        *(int *)D_0095FF38 = D_0095FF50[D_00DB20D5];
+    if (playerInRace) {
+        *(int *)courseMarkColours = chocoboKindMarkColours[raceChocoboKind];
     }
-    if (D_00DB20DA) {
-        D_0095FF3E = 128;
-        D_0095FF3D = D_0095FF3E;
-        D_0095FF3C = D_0095FF3D;
+    if (raceAgainstTeioh) {
+        teiohMarkBlue = 128;
+        teiohMarkGreen = teiohMarkBlue;
+        teiohMarkRed = teiohMarkGreen;
     }
 }

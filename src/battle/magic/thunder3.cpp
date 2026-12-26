@@ -1,372 +1,430 @@
 #include "game.h"
 
-/* @draft 0x005B76A0 ff7 func_005B76A0 */
-void func_005B76A0(void)
+/* WHAT IT DOES: Loads the two sprites and four models of the spell Bolt3 on one target.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the files of the folder MAGIC/THUNDER3 with keep kind 0.
+ * Entry: nothing.
+ * Exit: the drawing set of Bolt3 on one target is loaded. */
+/* @implements 0x005B76A0 ff7 LoadBolt3OneEffect */
+void LoadBolt3OneEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestRoom[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00BD2458) {
-        local_E4o = 6;
-        local_4i = (S_00428FFC_mC *)D_008F3BA8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/THUNDER3", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BD2458, local_18e);
+    if (battleResources && !bolt3OneDrawings) {
+        fileCount = 6;
+        files = bolt3OneFiles;
+        resourcePart = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("MAGIC/THUNDER3", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&bolt3OneDrawings, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005B7730 ff7 func_005B7730 */
-void func_005B7730(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Bolt3 on one target.
+ * HOW: Loads the drawings if needed, takes the memory for the drawing packets and starts the
+ *      tasks.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005B7730 ff7 StartBolt3OneEffect */
+void StartBolt3OneEffect(int targets, int caster)
 {
-    func_005B76A0();
-    D_00BD2454 = func_00666D07();
-    func_005B7754(arg0, arg1);
+    LoadBolt3OneEffect();
+    bolt3OnePacketPointer = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    StartBolt3OneTasks(targets, caster);
 }
 
-/* @draft 0x005B7754 ff7 func_005B7754 */
-void func_005B7754(int arg0, int arg1)
+/* WHAT IT DOES: Starts Bolt3 on the target and plays its sound in the middle.
+ * HOW: It goes through the mask, so several targets would all begin together.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005B7754 ff7 StartBolt3OneTasks */
+void StartBolt3OneTasks(int targets, int caster)
 {
-    func_005BFCAE(arg0, arg1, 0, (int)func_005B777E);
-    func_005BFF63(32, 64, 70);
+    ForEachTarget(targets, caster, 0, (int)StartBolt3OneOnTarget);
+    PlayEffectSound(32, 64, 70);
 }
 
-/* @draft 0x005B777E ff7 func_005B777E */
-void func_005B777E(int arg0, s16 arg1)
+/* WHAT IT DOES: Starts the lightning of Bolt3 on one target.
+ * HOW: Notes the target, the caster and the place of the body part effects are aimed at. The
+ *      caster is not used later.
+ * Entry: the target and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005B777E ff7 StartBolt3OneOnTarget */
+void StartBolt3OneOnTarget(int target, s16 caster)
 {
-    S_005B777E_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005B777E_m4 *)(func_005BEBC0((int)func_005B77DB) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 8));
+    task = &effectTasks[StartEffectTask((int)RunBolt3One)];
+    task->x = target;
+    task->y = caster;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)task + 8));
 }
 
-/* @draft 0x005B77DB ff7 func_005B77DB */
-void func_005B77DB(void)
+/* WHAT IT DOES: Directs Bolt3 on one target: the stage gets dark, one large bolt strikes,
+ *      stones and dust fly up, and light spreads.
+ * HOW: Fades the stage half to black over 4 frames. The bolt strikes on frame 4. Two frames
+ *      later ten stones, the dome of lightning and the ring on the ground start; on frame 8 the
+ *      hit is shown. For 16 frames three puffs of dust a frame rise within 800 of the target,
+ *      and from the second of them a spark a frame within 1000. On frame 34 the stage gets its
+ *      light back and the task ends. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B77DB ff7 RunBolt3One */
+void RunBolt3One(void)
 {
-    S_005B77DB_m1C *local_1Ck;
-    S_005B77DB_m18 *local_18f;
-    int local_14d;
-    S_005B77DB_m10 *local_10c;
-    s16 local_Ch[2];
-    s16 local_8g;
-    int local_4i;
+    DebrisEffectTask *ownStone;
+    MovingEffectTask *curPart;
+    int index;
+    EffectTask *task;
+    s16 dustPlace[2];
+    s16 dustZ;
+    int time;
 
-    local_10c = (S_005B77DB_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_10c->f02) {
-            func_005BFBD5(0x800, 4);
-            D_00BF7578 = 0;
-            D_00BF7579 = 0;
-            D_00BF757A = 0;
+        if (!task->frame) {
+            FadeStageBrightness(0x800, 4);
+            stageColourRed = 0;
+            stageColourGreen = 0;
+            stageColourBlue = 0;
         }
-        local_4i = local_10c->f02 - 4;
-        if (!local_4i) {
-            local_18f = (S_005B77DB_m18 *)(func_005BEBC0((int)func_005B7BDA) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18f->f08 = local_10c->f08;
-            local_18f->f0A = 0;
-            local_18f->f0C = local_10c->f0C;
-            local_18f->f18 = -D_00BD2828[local_10c->f04].f12;
+        time = task->frame - 4;
+        if (!time) {
+            curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBolt3OneBolt)];
+            curPart->z = task->z;
+            curPart->valueA = 0;
+            curPart->stepX = task->stepX;
+            curPart->valueD = -battleActorStates[task->x].bodyRadius;
         }
-        if (local_4i == 4) {
-            func_005C00C8(local_10c->f04);
+        if (time == 4) {
+            ShowTargetHit(task->x);
         }
-        if (local_4i >= 2 && local_4i < 3) {
-            for (local_14d = 0; local_14d < 10; local_14d++) {
-                local_1Ck = (S_005B77DB_m1C *)(func_005BEBC0((int)func_005B7D70) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ck->f04 = local_10c->f08;
-                local_1Ck->f06 = 0;
-                local_1Ck->f08 = local_10c->f0C;
-                local_1Ck->f0C = rand() % 200 - 100;
-                local_1Ck->f0E = -(rand() % 200 + 200);
-                local_1Ck->f10 = rand() % 200 - 100;
-                local_1Ck->f18 = rand() % 40 - 20;
-                local_1Ck->f19 = rand() % 20 - 10;
-                local_1Ck->f1A = rand() % 10 - 5;
-                local_1Ck->f1C = rand() % 0x1e00 + 512;
-                local_1Ck->f00 = 0;
+        if (time >= 2 && time < 3) {
+            for (index = 0; index < 10; index++) {
+                ownStone = (DebrisEffectTask *)&effectTasks[StartEffectTask((int)DrawBolt3OneStone)];
+                ownStone->x = task->z;
+                ownStone->y = 0;
+                ownStone->z = task->stepX;
+                ownStone->stepX = rand() % 200 - 100;
+                ownStone->stepY = -(rand() % 200 + 200);
+                ownStone->stepZ = rand() % 200 - 100;
+                ownStone->turnStepX = rand() % 40 - 20;
+                ownStone->turnStepY = rand() % 20 - 10;
+                ownStone->turnStepZ = rand() % 10 - 5;
+                ownStone->size = rand() % 0x1e00 + 512;
+                ownStone->state = 0;
             }
         }
-        if (local_4i >= 0 && local_4i < 16) {
-            for (local_14d = 0; local_14d < 3; local_14d++) {
-                local_Ch[0] = local_10c->f08 + rand() % 0x640 + (-800);
-                local_Ch[1] = 0;
-                local_8g = local_10c->f0C + rand() % 0x640 + (-800);
-                func_005BE686((int)local_Ch, 0x3000, 0x3000);
+        if (time >= 0 && time < 16) {
+            for (index = 0; index < 3; index++) {
+                dustPlace[0] = task->z + rand() % 0x640 + (-800);
+                dustPlace[1] = 0;
+                dustZ = task->stepX + rand() % 0x640 + (-800);
+                StartDustPuff((int)dustPlace, 0x3000, 0x3000);
             }
         }
-        if (local_4i >= 1 && local_4i < 16) {
-            for (local_14d = 0; local_14d < 1; local_14d++) {
-                local_18f = (S_005B77DB_m18 *)(func_005BEBC0((int)func_005B80E5) * 32 + (int)&D_00BECDC8[0].f00);
-                local_18f->f08 = local_10c->f08 + rand() % 0x7d0 + (-1000);
-                local_18f->f0A = local_10c->f0A + rand() % 0x7d0 + (-1000);
-                local_18f->f0C = local_10c->f0C + rand() % 0x7d0 + (-1000);
+        if (time >= 1 && time < 16) {
+            for (index = 0; index < 1; index++) {
+                curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBolt3OneSpark)];
+                curPart->z = task->z + rand() % 0x7d0 + (-1000);
+                curPart->valueA = task->valueA + rand() % 0x7d0 + (-1000);
+                curPart->stepX = task->stepX + rand() % 0x7d0 + (-1000);
             }
         }
-        if (local_4i == 2) {
-            local_18f = (S_005B77DB_m18 *)(func_005BEBC0((int)func_005B81BD) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_18f + 8) = *(Block8 *)((char *)local_10c + 8);
-            local_18f->f14 = 0;
-            local_18f->f12 = 0;
-            local_18f->f10 = 0;
+        if (time == 2) {
+            curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBolt3OneDome)];
+            *(Block8 *)((char *)curPart + 8) = *(Block8 *)((char *)task + 8);
+            curPart->valueC = 0;
+            curPart->valueB = 0;
+            curPart->stepZ = 0;
         }
-        if (local_4i == 2) {
-            local_18f = (S_005B77DB_m18 *)(func_005BEBC0((int)func_005B837B) * 32 + (int)&D_00BECDC8[0].f00);
-            local_18f->f08 = local_10c->f08;
-            local_18f->f0A = 0;
-            local_18f->f0C = local_10c->f0C;
+        if (time == 2) {
+            curPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBolt3OneRing)];
+            curPart->z = task->z;
+            curPart->valueA = 0;
+            curPart->stepX = task->stepX;
         }
-        if (local_4i == 30) {
-            func_005BFBD5(0, 4);
-            local_10c->f00 = 0xffff;
+        if (time == 30) {
+            FadeStageBrightness(0, 4);
+            task->state = 0xffff;
         }
-        local_10c->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005B7BDA ff7 func_005B7BDA */
-void func_005B7BDA(void)
+/* WHAT IT DOES: Draws the large bolt of lightning.
+ * HOW: Faces the camera, moved towards it by the target's radius. Shown at 2.3 times its size
+ *      for one frame, then it fades over 8 frames and the task ends. The steps that would let
+ *      it grow before that take no time at all.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B7BDA ff7 DrawBolt3OneBolt */
+void DrawBolt3OneBolt(void)
 {
-    P_00824EA0 *local_18;
-    P_00824EA0 *local_14g;
-    u8 local_10e[4];
-    S_005B7BDA_m8 *local_8g;
-    int local_4i;
+    DrawingList *animationAt;
+    DrawingList *texture;
+    u8 colour[4];
+    ShownEffectTask *boltHere;
+    int time;
 
-    local_8g = (S_005B7BDA_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18 = 0;
-    local_14g = 0;
-    local_10e[0] = 128;
-    local_10e[1] = 128;
-    local_10e[2] = 128;
-    local_10e[3] = 46;
-    s16 local_Cg[2] = {0};
-    local_18 = func_00688985(0, D_00BD2458);
-    local_14g = func_00688945(0, D_00BD2458);
-    local_4i = local_8g->f02;
-    if (local_4i < 0) {
-        D_008F3C20 = 256;
+    boltHere = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    animationAt = 0;
+    texture = 0;
+    colour[0] = 128;
+    colour[1] = 128;
+    colour[2] = 128;
+    colour[3] = 46;
+    s16 frameWords[2] = {0};
+    animationAt = GetSecondOfSet(0, bolt3OneDrawings);
+    texture = GetSpriteOfSet(0, bolt3OneDrawings);
+    time = boltHere->frame;
+    if (time < 0) {
+        bolt3OneBoltMatrix = 256;
     } else {
-        local_4i = local_4i;
-        if (local_4i < 0) {
-            D_008F3C20 = local_4i * 0x2400 / 0 + 256;
+        time = time;
+        if (time < 0) {
+            bolt3OneBoltMatrix = time * 0x2400 / 0 + 256;
         } else {
-            local_4i = local_4i;
-            if (local_4i < 1) {
-                D_008F3C20 = 0x2500;
+            time = time;
+            if (time < 1) {
+                bolt3OneBoltMatrix = 0x2500;
             } else {
-                local_4i--;
-                if (local_4i < 8) {
-                    D_008F3C20 = 0 * local_4i / 8 + 0x2500;
-                    local_10e[2] = 128 - local_4i * 128 / 8;
-                    local_10e[1] = local_10e[2];
-                    local_10e[0] = local_10e[1];
+                time--;
+                if (time < 8) {
+                    bolt3OneBoltMatrix = 0 * time / 8 + 0x2500;
+                    colour[2] = 128 - time * 128 / 8;
+                    colour[1] = colour[2];
+                    colour[0] = colour[1];
                 } else {
-                    local_8g->f00 = 0xffff;
+                    boltHere->state = 0xffff;
                     return;
                 }
             }
         }
     }
-    func_005D2A15((P_009E5084 *)((int)local_8g + 8), local_8g->f18, (S_005D2B8F_C *)&D_008F3C20);
-    func_00663133((S_00663133_8 *)&D_008F3C20);
-    func_006631C7((S_00660E0B_8 *)&D_008F3C20);
-    D_00BD2454 = (S_00441CD3_m80 *)func_005D1F6B((S_005D1F6B_8 *)(int)&local_18, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00BD2454);
-    if (!D_00DB2454) {
-        local_8g->f02++;
+    PlaceBillboard((EffectScratchVector *)((int)boltHere + 8), boltHere->valueD, (PsxMatrix *)&bolt3OneBoltMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&bolt3OneBoltMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)&bolt3OneBoltMatrix);
+    bolt3OnePacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)&animationAt, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bolt3OnePacketPointer);
+    if (!battlePaused) {
+        boltHere->frame++;
     }
 }
 
-/* @draft 0x005B7D70 ff7 func_005B7D70 */
-void func_005B7D70(void)
+/* WHAT IT DOES: Moves and draws a stone thrown up by the bolt, with its shadow on the ground.
+ * HOW: Flies up, is pulled down by 30 each frame and turns. When it reaches the ground it
+ *      bounces with a quarter of its speed and half of its other movements; from then on it is
+ *      drawn see-through, fades over 8 frames, and the task ends. The shadow lies straight
+ *      below and fades with it. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B7D70 ff7 DrawBolt3OneStone */
+void DrawBolt3OneStone(void)
 {
-    s16 local_3Cn[2];
-    s16 local_38h;
-    int local_34f[4];
-    int local_24d[2];
-    int local_1Ch[2];
-    S_005B7D70_m14 *local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 angleZ;
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    DebrisEffectTask *stone;
+    int theScaleX;
+    int sizeYWord;
+    int scaleZ;
+    int unusedKept;
 
-    local_14c = (S_005B7D70_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_14c->f00 < 1) {
-        D_008F3C44 = 128;
-        D_008F3C4A = 0;
-        D_008F3C40 = func_00688905(1, D_00BD2458);
+    stone = (DebrisEffectTask *)&effectTasks[currentEffectTask];
+    if (stone->state < 1) {
+        bolt3OneStoneFlags = 128;
+        bolt3OneStoneFade = 0;
+        bolt3OneStoneModel = GetDrawingOfSet(1, bolt3OneDrawings);
     } else {
-        D_008F3C44 = 136;
-        D_008F3C4A = (local_14c->f02 << 12) / 8;
-        D_008F3C40 = func_00688905(2, D_00BD2458);
+        bolt3OneStoneFlags = 136;
+        bolt3OneStoneFade = (stone->frame << 12) / 8;
+        bolt3OneStoneModel = GetDrawingOfSet(2, bolt3OneDrawings);
     }
-    if (D_0099F688) {
-        D_008F3C50 = (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 8);
+    if (battleResources) {
+        bolt3OneShadowModel = *(int *)((char *)battleResources + 8);
     } else {
-        D_008F3C50 = 0;
+        bolt3OneShadowModel = 0;
     }
-    local_3Cn[0] = local_14c->f14 * 16;
-    local_3Cn[1] = local_14c->f15 * 16;
-    local_38h = local_14c->f16 * 16;
-    func_00662598((P_009E5084 *)(int)local_3Cn, (S_005D2B8F_C *)(int)local_34f);
-    *(int *)((char *)local_24d + 2) = local_14c->f04;
-    *(int *)((char *)local_24d + 6) = local_14c->f06;
-    *(int *)((char *)local_1Ch + 2) = local_14c->f08;
-    local_8h = local_14c->f1C;
-    local_Ci = local_8h;
-    local_10a = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_34f, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34f, (S_00660E0B_8 *)(int)local_34f);
-    func_00663133((S_00663133_8 *)(int)local_34f);
-    func_006631C7((S_00660E0B_8 *)(int)local_34f);
-    func_00662E1F(0, 0, 0);
-    D_00BD2454 = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_008F3C40, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00BD2454);
-    D_008F3C72 = local_14c->f04;
-    D_008F3C76 = 0;
-    D_008F3C7A = local_14c->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_008F3C60, (S_00660E0B_8 *)(int)local_34f);
-    func_00663133((S_00663133_8 *)(int)local_34f);
-    func_006631C7((S_00660E0B_8 *)(int)local_34f);
-    D_008F3C5A = D_008F3C4A;
-    D_00BD2454 = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_008F3C50, D_00BD27D8 + 0x4078, 1, (S_0044246C_m50 *)D_00BD2454);
-    if (!D_00DB2454) {
-        if (local_14c->f00 >= 1 && (++local_14c->f02) >= 8) {
-            local_14c->f00 = 0xffff;
+    theTurn[0] = stone->turnX * 16;
+    theTurn[1] = stone->turnY * 16;
+    angleZ = stone->turnZ * 16;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)modelMatrix);
+    *(int *)((char *)matrixShift + 2) = stone->x;
+    *(int *)((char *)matrixShift + 6) = stone->y;
+    *(int *)((char *)shiftZ + 2) = stone->z;
+    scaleZ = stone->size;
+    sizeYWord = scaleZ;
+    theScaleX = sizeYWord;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&theScaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)modelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    PsxSetFarColour(0, 0, 0);
+    bolt3OnePacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bolt3OneStoneModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bolt3OnePacketPointer);
+    bolt3OneShadowMatrixX = stone->x;
+    bolt3OneShadowMatrixY = 0;
+    bolt3OneShadowMatrixZ = stone->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, bolt3OneShadowMatrix, (PsxMatrixNode *)modelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    bolt3OneShadowFade = bolt3OneStoneFade;
+    bolt3OnePacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bolt3OneShadowModel, battleOrderingTable + 0x4078, 1, (PsxTexturedPacket *)bolt3OnePacketPointer);
+    if (!battlePaused) {
+        if (stone->state >= 1 && (++stone->frame) >= 8) {
+            stone->state = 0xffff;
         } else {
-            local_14c->f04 += local_14c->f0C;
-            local_14c->f06 += local_14c->f0E;
-            local_14c->f08 += local_14c->f10;
-            local_14c->f0E += 30;
-            if (local_14c->f06 > 0) {
-                local_14c->f06 = -local_14c->f06;
-                local_14c->f0E = -local_14c->f0E / 4;
-                local_14c->f0C >>= 1;
-                local_14c->f10 >>= 1;
-                local_14c->f18 >>= 1;
-                local_14c->f19 >>= 1;
-                local_14c->f1A >>= 1;
-                local_14c->f00++;
+            stone->x += stone->stepX;
+            stone->y += stone->stepY;
+            stone->z += stone->stepZ;
+            stone->stepY += 30;
+            if (stone->y > 0) {
+                stone->y = -stone->y;
+                stone->stepY = -stone->stepY / 4;
+                stone->stepX >>= 1;
+                stone->stepZ >>= 1;
+                stone->turnStepX >>= 1;
+                stone->turnStepY >>= 1;
+                stone->turnStepZ >>= 1;
+                stone->state++;
             }
-            local_14c->f14 += local_14c->f18;
-            local_14c->f15 += local_14c->f19;
-            local_14c->f16 += local_14c->f1A;
+            stone->turnX += stone->turnStepX;
+            stone->turnY += stone->turnStepY;
+            stone->turnZ += stone->turnStepZ;
         }
     }
 }
 
-/* @draft 0x005B80E5 ff7 func_005B80E5 */
-void func_005B80E5(void)
+/* WHAT IT DOES: Draws one spark near the target.
+ * HOW: Shows one picture of the sprite each frame at twice its size, facing the camera; the
+ *      frame is counted in 256ths. The task ends after the last picture.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B80E5 ff7 DrawBolt3OneSpark */
+void DrawBolt3OneSpark(void)
 {
-    S_005B80E5_m4 *local_4i;
+    EffectTask *spark;
 
-    local_4i = (S_005B80E5_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F3C80 = func_00688985(3, D_00BD2458);
-    D_008F3C84 = func_00688945(3, D_00BD2458);
-    D_008F3C8C = local_4i->f02 >> 8;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 8), 0x2000, 0);
-    D_00BD2454 = (S_00441CD3_m80 *)func_005D1F6B((S_005D1F6B_8 *)&D_008F3C80, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00BD2454);
-    if (!D_00DB2454) {
-        local_4i->f02 += 256;
-        if (D_008F3C80 && local_4i->f02 >> 8 >= D_008F3C80->f00->f04) {
-            local_4i->f00 = 0xffff;
+    spark = &effectTasks[currentEffectTask];
+    bolt3OneSparkAnimation = GetSecondOfSet(3, bolt3OneDrawings);
+    bolt3OneSparkTexture = GetSpriteOfSet(3, bolt3OneDrawings);
+    bolt3OneSparkFrame = spark->frame >> 8;
+    PlaceScaledBillboard((EffectScratchVector *)((int)spark + 8), 0x2000, 0);
+    bolt3OnePacketPointer = (PsxTexturedQuad *)DrawEffectSpriteFrame((SpriteFrameRequest *)&bolt3OneSparkAnimation, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bolt3OnePacketPointer);
+    if (!battlePaused) {
+        spark->frame += 256;
+        if (bolt3OneSparkAnimation && spark->frame >> 8 >= bolt3OneSparkAnimation->kind->frameCount) {
+            spark->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005B81BD ff7 func_005B81BD */
-void func_005B81BD(void)
+/* WHAT IT DOES: Draws the shape covered with running lightning that spreads round the target.
+ * HOW: The lightning runs through 16 pictures: eight places in each of two textures, reached by
+ *      shifting the texture. Grows evenly to two and a half times the model over 23 frames and
+ *      fades over the last 8 of them; then the task ends.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B81BD ff7 DrawBolt3OneDome */
+void DrawBolt3OneDome(void)
 {
-    int local_3Cn[4];
-    int local_2Cl[2];
-    int local_24f[2];
-    int local_1Cg;
-    S_005B81BD_m18 *local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    int picture;
+    MovingEffectTask *dome;
+    int time;
+    int curScaleX;
+    int myScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_18e = (S_005B81BD_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F3C90 = func_00688905(4, D_00BD2458);
-    local_1Cg = local_18e->f02 & 0xf;
-    D_008F3C98 = (local_1Cg & 1) * 128 | (local_1Cg >> 1 & 3) * 64 * 256;
-    D_008F3C9C = local_1Cg >> 3 | 0x20;
-    local_8h = local_18e->f02 * 0x2800 / 23;
-    local_Ci = local_8h;
-    local_10a = local_Ci;
-    local_14c = local_18e->f02;
-    if (local_14c < 15) {
-        D_008F3C9A = 128;
+    dome = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    bolt3OneDomeModel = GetDrawingOfSet(4, bolt3OneDrawings);
+    picture = dome->frame & 0xf;
+    bolt3OneDomeScroll = (picture & 1) * 128 | (picture >> 1 & 3) * 64 * 256;
+    bolt3OneDomeTexturePage = picture >> 3 | 0x20;
+    scaleZ = dome->frame * 0x2800 / 23;
+    myScaleY = scaleZ;
+    curScaleX = myScaleY;
+    time = dome->frame;
+    if (time < 15) {
+        bolt3OneDomeFade = 128;
     } else {
-        local_14c -= 15;
-        if (local_14c < 8) {
-            D_008F3C9A = local_14c * -128 / 8 + 128;
+        time -= 15;
+        if (time < 8) {
+            bolt3OneDomeFade = time * -128 / 8 + 128;
         } else {
-            local_18e->f00 = 0xffff;
+            dome->state = 0xffff;
             return;
         }
     }
-    func_00662598((P_009E5084 *)((int)local_18e + 16), (S_005D2B8F_C *)(int)local_3Cn);
-    *(int *)((char *)local_2Cl + 2) = local_18e->f08;
-    *(int *)((char *)local_2Cl + 6) = local_18e->f0A;
-    *(int *)((char *)local_24f + 2) = local_18e->f0C;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Cn, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Cn, (S_00660E0B_8 *)(int)local_3Cn);
-    func_00663133((S_00663133_8 *)(int)local_3Cn);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Cn);
-    D_00BD2454 = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_008F3C90, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00BD2454);
-    if (!D_00DB2454) {
-        local_18e->f10 = local_18e->f10;
-        local_18e->f12 = local_18e->f12;
-        local_18e->f14 = local_18e->f14;
-        local_18e->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)dome + 16), (PsxMatrix *)myModelMatrix);
+    *(int *)((char *)shiftXY + 2) = dome->z;
+    *(int *)((char *)shiftXY + 6) = dome->valueA;
+    *(int *)((char *)matrixDepth + 2) = dome->stepX;
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&curScaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    bolt3OnePacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bolt3OneDomeModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bolt3OnePacketPointer);
+    if (!battlePaused) {
+        dome->stepZ = dome->stepZ;
+        dome->valueB = dome->valueB;
+        dome->valueC = dome->valueC;
+        dome->frame++;
     }
 }
 
-/* @draft 0x005B837B ff7 func_005B837B */
-void func_005B837B(void)
+/* WHAT IT DOES: Draws the ring of light that spreads over the ground.
+ * HOW: The matrix lays the model flat and holds its size, which grows by three eighths of the
+ *      model each frame. Full light for 8 frames, then it fades over 8 frames and the task
+ *      ends.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005B837B ff7 DrawBolt3OneRing */
+void DrawBolt3OneRing(void)
 {
-    S_005B837B_m2C *local_2Cl;
-    int local_28e[8];
-    int local_8e;
-    int local_4i;
+    EffectTask *task;
+    int viewMatrix[8];
+    int time;
+    int size;
 
-    local_2Cl = (S_005B837B_m2C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008F3CA0 = func_00688905(5, D_00BD2458);
-    local_8e = local_2Cl->f02;
-    if (local_8e < 8) {
-        D_008F3CAA = 128;
+    task = &effectTasks[currentEffectTask];
+    bolt3OneRingModel = GetDrawingOfSet(5, bolt3OneDrawings);
+    time = task->frame;
+    if (time < 8) {
+        bolt3OneRingFade = 128;
     } else {
-        local_8e -= 8;
-        if (local_8e < 8) {
-            D_008F3CAA = local_8e * -128 / 8 + 128;
+        time -= 8;
+        if (time < 8) {
+            bolt3OneRingFade = time * -128 / 8 + 128;
         } else {
-            local_2Cl->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    local_4i = local_2Cl->f02 * 0x6000 / 16;
-    D_008F3CBE = local_4i;
-    D_008F3CB0 = D_008F3CBE;
-    D_008F3CBA = -local_4i;
-    D_008F3CC2 = local_2Cl->f08;
-    D_008F3CC6 = local_2Cl->f0A;
-    D_008F3CCA = local_2Cl->f0C;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_008F3CB0, (S_00660E0B_8 *)(int)local_28e);
-    func_00663133((S_00663133_8 *)(int)local_28e);
-    func_006631C7((S_00660E0B_8 *)(int)local_28e);
-    D_00BD2454 = (S_00441CD3_m80 *)func_005D1B14((S_005D1B14_8 *)&D_008F3CA0, D_00BD27D8 + 112, 12, (S_0044246C_m50 *)D_00BD2454);
-    if (!D_00DB2454) {
-        local_2Cl->f02++;
+    size = task->frame * 0x6000 / 16;
+    bolt3OneRingMatrixM21 = size;
+    bolt3OneRingMatrix = bolt3OneRingMatrixM21;
+    bolt3OneRingMatrixM12 = -size;
+    bolt3OneRingMatrixX = task->z;
+    bolt3OneRingMatrixY = task->valueA;
+    bolt3OneRingMatrixZ = task->stepX;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&bolt3OneRingMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    bolt3OnePacketPointer = (PsxTexturedQuad *)DrawEffectModel((ModelDrawRequest *)&bolt3OneRingModel, battleOrderingTable + 112, 12, (PsxTexturedPacket *)bolt3OnePacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }

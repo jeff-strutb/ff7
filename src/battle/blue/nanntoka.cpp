@@ -1,815 +1,898 @@
 #include "game.h"
 
-/* @draft 0x005666B0 ff7 func_005666B0 */
-void func_005666B0(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill Pandora's Box, unless they are loaded
+ *      already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      blue/nanntoka and asks for 6 drawings; pandorasBoxDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; pandorasBoxDrawings holds the set. */
+/* @implements 0x005666B0 ff7 LoadPandorasBoxDrawings */
+void LoadPandorasBoxDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B6D598) {
-        local_E4o = 6;
-        local_4i = (S_00428FFC_mC *)D_0089ED40;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("blue/nanntoka", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B6D598, local_18e);
-        func_0073F54D(D_0089ED38);
+    if (battleResources && !pandorasBoxDrawings) {
+        fileCount = 6;
+        theFileList = pandorasBoxFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("blue/nanntoka", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&pandorasBoxDrawings, (void *)pool);
+        LoadSoundSets(pandorasBoxSounds);
     }
 }
 
-/* @draft 0x00566751 ff7 func_00566751 */
+/* WHAT IT DOES: Starts the effect of the enemy skill Pandora's Box.
+ * HOW: Clears the memory of all streaks first.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x00566751 ff7 StartPandorasBoxEffect */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00566751(int arg0, int arg1)
+void StartPandorasBoxEffect(int targets, int attacker)
 {
-    memset((char *)&D_00B66790[0].f00, 0, 0x1f40);
-    func_00566776(arg0, arg1);
+    memset(&pandorasBoxStreaks[0].x, 0, 0x1f40);
+    BeginPandorasBox(targets, attacker);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00566776 ff7 func_00566776 */
-void func_00566776(int arg0, int arg1)
+/* WHAT IT DOES: Loads the drawings of Pandora's Box, starts its first task, notes the targets
+ *      and plays its sounds.
+ * HOW: The first task changes the packet buffer each frame. Notes that the screen is still to
+ *      be broken. The actor that uses the skill is not used.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x00566776 ff7 BeginPandorasBox */
+void BeginPandorasBox(int targets, int attacker)
 {
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    D_00C10118 = (S_0044246C_m50 *)func_00666D07();
-    func_005666B0();
-    func_005BEBC0((int)func_005667E1);
-    D_00B6D590 = arg0;
-    D_00B66788 = 1;
-    D_00B6D594 = D_00B66788;
-    func_005BFF63(33, 64, 0);
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    effectPacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    LoadPandorasBoxDrawings();
+    StartEffectTask((int)SetUpPandorasBox);
+    pandorasBoxTargets = targets;
+    pandorasBoxBreakPending = 1;
+    pandorasBoxStarted = pandorasBoxBreakPending;
+    PlayEffectSound(33, 64, 0);
 }
 
-/* @draft 0x005667E1 ff7 func_005667E1 */
-void func_005667E1(void)
+/* WHAT IT DOES: Starts the two running tasks of Pandora's Box, the scene and the streaks, and
+ *      lays out the tiles of the screen.
+ * HOW: Ends itself at once.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x005667E1 ff7 SetUpPandorasBox */
+void SetUpPandorasBox(void)
 {
-    S_005667E1_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_005667E1_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = 0xffff;
-    local_4i = (S_005667E1_m4 *)(func_005BEBC0((int)func_00566DD1) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f1C = 0;
-    local_4i = (S_005667E1_m4 *)(func_005BEBC0((int)func_0056847F) * 32 + (int)&D_00BECDC8[0].f00);
-    func_0056684E();
-    func_00568C6C();
+    task = &effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    task = &effectTasks[StartEffectTask((int)RunPandorasBox)];
+    task->target = 0;
+    task = &effectTasks[StartEffectTask((int)RunPandorasBoxStreaks)];
+    CutPandorasBoxTiles();
+    ClearPandorasBoxStreaks();
 }
 
-/* @draft 0x0056684E ff7 func_0056684E */
-void func_0056684E(void)
+/* WHAT IT DOES: Cuts the screen into tiles of 8 by 8 pixels and gives each its speed, spin and
+ *      texture place.
+ * HOW: There are 21 rows of 40 tiles. The tiles fly apart from the middle and upwards, at
+ *      random towards the viewer. The left 30 columns take their texture from the first copy of
+ *      the screen, the right ten columns from three more copies, one for every seven rows.
+ *      Fifteen random spins are shared by all tiles; they get wilder one after the other.
+ * Entry: nothing.
+ * Exit: nothing; pandorasBoxTiles, pandorasBoxAngles and pandorasBoxSpins are set. */
+/* @implements 0x0056684E ff7 CutPandorasBoxTiles */
+void CutPandorasBoxTiles(void)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int ownPageBits;
+    int randomValue;
+    int curDepth;
+    int middleY;
+    int column;
+    int oneMiddleX;
+    int row;
 
-    local_1Ck = 0;
-    local_14d = func_006615D2() * 4;
-    func_006615B1((int *)(int)&local_8g, (int *)(int)&local_10c);
-    local_8g = 160;
-    local_10c = 120;
-    for (local_4i = 0; local_4i < 21; local_4i++) {
-        for (local_Ch = 0; local_Ch < 40; local_Ch++) {
-            *(s16 *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24) = local_Ch * 8 + 4 - local_8g;
-            *(s16 *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 2) = local_4i * 8 + 4 - local_10c;
-            *(s16 *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 4) = local_14d;
-            *(s16 *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 6) = rand() % 15;
-            local_18f = rand();
-            *(s16 *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 8) = local_Ch * 2 + (-40) - (local_Ch - 20 >> 1);
-            *(s16 *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 10) = local_4i * 2 + (-48) - (local_18f & 3);
-            local_18f %= 5;
-            *(s16 *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 12) = -((32 - local_4i) * 2 * local_18f);
-            *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 16) = local_4i * 0x800 | local_Ch * 8;
-            *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 20) = *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 16) + 8 | local_1Ck;
+    ownPageBits = 0;
+    curDepth = PsxReadGeomScreen() * 4;
+    PsxReadGeomOffset(&oneMiddleX, &middleY);
+    oneMiddleX = 160;
+    middleY = 120;
+    for (row = 0; row < 21; row++) {
+        for (column = 0; column < 40; column++) {
+            *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24) = column * 8 + 4 - oneMiddleX;
+            *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 2) = row * 8 + 4 - middleY;
+            *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 4) = curDepth;
+            *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 6) = rand() % 15;
+            randomValue = rand();
+            *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 8) = column * 2 + (-40) - (column - 20 >> 1);
+            *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 10) = row * 2 + (-48) - (randomValue & 3);
+            randomValue %= 5;
+            *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 12) = -((32 - row) * 2 * randomValue);
+            *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 16) = row * 0x800 | column * 8;
+            *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 20) = *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 16) + 8 | ownPageBits;
         }
     }
-    local_4i = 0;
-    for (local_18f = 0; local_4i < 7; local_4i++, local_18f++) {
-        local_Ch = 30;
-        for (local_1Ck = 0; local_Ch < 40; local_Ch++, local_1Ck++) {
-            *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 16) = local_18f * 0x800 | local_1Ck * 8;
-            *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 20) &= ~0xffff;
-            *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 20) |= *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 16) + 8;
+    row = 0;
+    for (randomValue = 0; row < 7; row++, randomValue++) {
+        column = 30;
+        for (ownPageBits = 0; column < 40; column++, ownPageBits++) {
+            *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 16) = randomValue * 0x800 | ownPageBits * 8;
+            *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 20) &= ~0xffff;
+            *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 20) |= *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 16) + 8;
         }
     }
-    local_4i = 7;
-    for (local_18f = 0; local_4i < 14; local_4i++, local_18f++) {
-        local_Ch = 30;
-        for (local_1Ck = 0; local_Ch < 40; local_Ch++, local_1Ck++) {
-            *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 16) = local_18f * 0x800 | local_1Ck * 8;
-            *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 20) &= ~0xffff;
-            *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 20) |= *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 16) + 8;
+    row = 7;
+    for (randomValue = 0; row < 14; row++, randomValue++) {
+        column = 30;
+        for (ownPageBits = 0; column < 40; column++, ownPageBits++) {
+            *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 16) = randomValue * 0x800 | ownPageBits * 8;
+            *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 20) &= ~0xffff;
+            *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 20) |= *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 16) + 8;
         }
     }
-    local_4i = 14;
-    for (local_18f = 0; local_4i < 21; local_4i++, local_18f++) {
-        local_Ch = 30;
-        for (local_1Ck = 0; local_Ch < 40; local_Ch++, local_1Ck++) {
-            *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 16) = local_18f * 0x800 | local_1Ck * 8;
-            *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 20) &= ~0xffff;
-            *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 20) |= *(int *)((char *)D_00B686D0 + local_4i * 960 + local_Ch * 24 + 16) + 8;
+    row = 14;
+    for (randomValue = 0; row < 21; row++, randomValue++) {
+        column = 30;
+        for (ownPageBits = 0; column < 40; column++, ownPageBits++) {
+            *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 16) = randomValue * 0x800 | ownPageBits * 8;
+            *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 20) &= ~0xffff;
+            *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 20) |= *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 16) + 8;
         }
     }
-    for (local_4i = 0; local_4i < 15; local_4i++) {
-        D_00B66698[local_4i].f04 = 0;
-        D_00B66698[local_4i].f02 = 0;
-        D_00B66698[local_4i].f00 = 0;
-        local_Ch = local_4i * 48 + 72;
-        local_18f = local_Ch * 2;
-        D_00B66710[local_4i].f00 = rand() % local_18f - local_Ch;
-        D_00B66710[local_4i].f02 = rand() % local_18f - local_Ch;
-        D_00B66710[local_4i].f04 = rand() % local_18f - local_Ch;
+    for (row = 0; row < 15; row++) {
+        pandorasBoxAngles[row].z = 0;
+        pandorasBoxAngles[row].y = 0;
+        pandorasBoxAngles[row].x = 0;
+        column = row * 48 + 72;
+        randomValue = column * 2;
+        pandorasBoxSpins[row].x = rand() % randomValue - column;
+        pandorasBoxSpins[row].y = rand() % randomValue - column;
+        pandorasBoxSpins[row].z = rand() % randomValue - column;
     }
 }
 
-/* @draft 0x00566DD1 ff7 func_00566DD1 */
-void func_00566DD1(void)
+/* WHAT IT DOES: Runs the scene of Pandora's Box: a light, a space with stars and meteors, a
+ *      question mark, and the hits.
+ * HOW: Works in steps by the frame. Frame 0 starts the light. Frame 23 hides the stage and the
+ *      actors, and frame 24 starts two star fields. Frames 34, 35 and 37 each start a meteor,
+ *      frame 90 the question mark. Frame 225 shows the stage and the actors again, frame 250
+ *      the hits. Frame 255 frees the copies of the screen and the two sounds and ends the task.
+ *      A part that would scroll one copy across the screen is switched off by a constant.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x00566DD1 ff7 RunPandorasBox */
+void RunPandorasBox(void)
 {
-    int local_34k;
-    int local_30;
-    int local_2Cl;
-    int local_28f;
-    int local_24d;
-    int local_20e;
-    int local_1Ce;
-    int local_18c;
-    int local_14a;
-    S_00566DD1_m10 *local_10n;
-    S_00566DD1_mC *local_Cj;
-    int local_8h;
-    S_00566DD1_m4 *local_4i;
+    int height;
+    int cornerDepth;
+    int ownSecondX;
+    int copyY;
+    int firstXHere;
+    int textureRow;
+    int sourceX;
+    int copyColourHere;
+    int copyWidth;
+    EffectTask *oneTask;
+    MovingEffectTask *ownPart;
+    int myWho;
+    MovingEffectTask *meteorHere;
 
-    local_10n = (S_00566DD1_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneTask = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
         if (0) {
-            local_24d = D_00B6D59C % 512;
-            local_2Cl = (local_24d + 256) % 512;
-            D_00B6D59C++;
-            local_28f = 0;
-            local_14a = 256;
-            local_34k = 256;
-            local_1Ce = 0;
-            local_20e = 0;
-            local_30 = 0;
-            local_18c = -1;
-            if (func_00429924(D_0089EE10)) {
-                func_00669D29(local_24d, local_28f, local_14a, local_34k, local_1Ce, local_20e, local_30, 0x3f800000, local_18c, 0, func_00429924(D_0089EE10));
+            firstXHere = pandorasBoxScrollPlace % 512;
+            ownSecondX = (firstXHere + 256) % 512;
+            pandorasBoxScrollPlace++;
+            copyY = 0;
+            copyWidth = 256;
+            height = 256;
+            sourceX = 0;
+            textureRow = 0;
+            cornerDepth = 0;
+            copyColourHere = -1;
+            if (GetEffectTexture(pandorasBoxCopyMiddle)) {
+                AddFlatTexturedRect(firstXHere, copyY, copyWidth, height, sourceX, textureRow, cornerDepth, 0x3f800000, copyColourHere, 0, GetEffectTexture(pandorasBoxCopyMiddle));
             }
-            if (func_00429924(D_0089EE10)) {
-                func_00669D29(local_2Cl, local_28f, local_14a, local_34k, local_1Ce, local_20e, local_30, 0x3f800000, local_18c, 0, func_00429924(D_0089EE10));
+            if (GetEffectTexture(pandorasBoxCopyMiddle)) {
+                AddFlatTexturedRect(ownSecondX, copyY, copyWidth, height, sourceX, textureRow, cornerDepth, 0x3f800000, copyColourHere, 0, GetEffectTexture(pandorasBoxCopyMiddle));
             }
         }
-        switch (local_10n->f1C) {
+        switch (oneTask->target) {
         case 0:
-            local_Cj = (S_00566DD1_mC *)(func_005BEBC0((int)func_005682E1) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cj->f14 = 0;
-            local_Cj->f16 = 163;
-            local_10n->f1C++;
+            ownPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawPandorasBoxLight)];
+            ownPart->valueC = 0;
+            ownPart->stepC = 163;
+            oneTask->target++;
             break;
         case 1:
-            if (local_10n->f02 == 23) {
-                D_00BEE214 |= 7;
-                for (local_8h = 0; local_8h < 10; local_8h++) {
-                    D_00BD2828[local_8h].f25 |= 6;
+            if (oneTask->frame == 23) {
+                stageHideFlags |= 7;
+                for (myWho = 0; myWho < 10; myWho++) {
+                    battleActorStates[myWho].displayFlags |= 6;
                 }
             }
-            if (local_10n->f02 == 24) {
-                local_Cj = (S_00566DD1_mC *)(func_005BEBC0((int)func_00567815) * 32 + (int)&D_00BECDC8[0].f00);
-                local_Cj->f04 = 0;
-                local_Cj->f06 = 0xfb8c;
-                local_Cj->f08 = 0x4bc8;
-                local_Cj->f0C = 256;
-                local_Cj->f0E = 4;
-                local_Cj->f10 = 0;
-                local_Cj->f12 = 6;
-                local_Cj->f14 = 0xe66;
-                local_Cj = (S_00566DD1_mC *)(func_005BEBC0((int)func_00567815) * 32 + (int)&D_00BECDC8[0].f00);
-                local_Cj->f04 = 0;
-                local_Cj->f06 = 0xfba0;
-                local_Cj->f08 = 0x4a9c;
-                local_Cj->f0C = 0;
-                local_Cj->f0E = 3;
-                local_Cj->f10 = 0;
-                local_Cj->f12 = 4;
-                local_Cj->f14 = 0xd99;
-                local_10n->f1C++;
+            if (oneTask->frame == 24) {
+                ownPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawPandorasBoxStars)];
+                ownPart->x = 0;
+                ownPart->y = 0xfb8c;
+                ownPart->z = 0x4bc8;
+                ownPart->stepX = 256;
+                ownPart->stepY = 4;
+                ownPart->stepZ = 0;
+                ownPart->valueB = 6;
+                ownPart->valueC = 0xe66;
+                ownPart = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawPandorasBoxStars)];
+                ownPart->x = 0;
+                ownPart->y = 0xfba0;
+                ownPart->z = 0x4a9c;
+                ownPart->stepX = 0;
+                ownPart->stepY = 3;
+                ownPart->stepZ = 0;
+                ownPart->valueB = 4;
+                ownPart->valueC = 0xd99;
+                oneTask->target++;
             }
             break;
         case 2:
-            if (local_10n->f02 == 34) {
-                local_4i = (S_00566DD1_m4 *)(func_005BEBC0((int)func_00567653) * 32 + (int)&D_00BECDC8[0].f00);
-                local_4i->f04 = 0xfaec;
-                local_4i->f06 = 100;
-                local_4i->f08 = 0x7d0;
-                local_4i->f0C = 63;
-                local_4i->f0E = 0xfff5;
-                local_4i->f10 = 0xffde;
-                local_4i->f14 = 0;
-                local_4i->f16 = 32;
-                local_4i->f18 = 0;
-                local_4i->f1A = 24;
-                local_4i->f1C = 512;
-                local_4i->f1E = 0;
+            if (oneTask->frame == 34) {
+                meteorHere = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawPandorasBoxMeteor)];
+                meteorHere->x = 0xfaec;
+                meteorHere->y = 100;
+                meteorHere->z = 0x7d0;
+                meteorHere->stepX = 63;
+                meteorHere->stepY = 0xfff5;
+                meteorHere->stepZ = 0xffde;
+                meteorHere->valueC = 0;
+                meteorHere->stepC = 32;
+                meteorHere->valueD = 0;
+                meteorHere->stepD = 24;
+                meteorHere->target = 512;
+                meteorHere->otherActor = 0;
             }
-            if (local_10n->f02 == 35) {
-                local_4i = (S_00566DD1_m4 *)(func_005BEBC0((int)func_00567653) * 32 + (int)&D_00BECDC8[0].f00);
-                local_4i->f04 = 0xfaec;
-                local_4i->f06 = 0xff9c;
-                local_4i->f08 = 0x898;
-                local_4i->f0C = 52;
-                local_4i->f0E = 3;
-                local_4i->f10 = 0xffc0;
-                local_4i->f14 = 0;
-                local_4i->f16 = 20;
-                local_4i->f18 = 0;
-                local_4i->f1A = 38;
-                local_4i->f1C = 500;
-                local_4i->f1E = 1;
+            if (oneTask->frame == 35) {
+                meteorHere = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawPandorasBoxMeteor)];
+                meteorHere->x = 0xfaec;
+                meteorHere->y = 0xff9c;
+                meteorHere->z = 0x898;
+                meteorHere->stepX = 52;
+                meteorHere->stepY = 3;
+                meteorHere->stepZ = 0xffc0;
+                meteorHere->valueC = 0;
+                meteorHere->stepC = 20;
+                meteorHere->valueD = 0;
+                meteorHere->stepD = 38;
+                meteorHere->target = 500;
+                meteorHere->otherActor = 1;
             }
-            if (local_10n->f02 == 37) {
-                local_4i = (S_00566DD1_m4 *)(func_005BEBC0((int)func_00567653) * 32 + (int)&D_00BECDC8[0].f00);
-                local_4i->f04 = 0x514;
-                local_4i->f06 = 80;
-                local_4i->f08 = 0x708;
-                local_4i->f0C = 0xffd9;
-                local_4i->f0E = 0xfffc;
-                local_4i->f10 = 0xffea;
-                local_4i->f14 = 0;
-                local_4i->f16 = 28;
-                local_4i->f18 = 0;
-                local_4i->f1A = 36;
-                local_4i->f1C = 409;
-                local_4i->f1E = 2;
-                local_10n->f1C++;
+            if (oneTask->frame == 37) {
+                meteorHere = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawPandorasBoxMeteor)];
+                meteorHere->x = 0x514;
+                meteorHere->y = 80;
+                meteorHere->z = 0x708;
+                meteorHere->stepX = 0xffd9;
+                meteorHere->stepY = 0xfffc;
+                meteorHere->stepZ = 0xffea;
+                meteorHere->valueC = 0;
+                meteorHere->stepC = 28;
+                meteorHere->valueD = 0;
+                meteorHere->stepD = 36;
+                meteorHere->target = 409;
+                meteorHere->otherActor = 2;
+                oneTask->target++;
             }
             break;
         case 3:
-            if (local_10n->f02 == 90) {
-                local_4i = (S_00566DD1_m4 *)(func_005BEBC0((int)func_005674A8) * 32 + (int)&D_00BECDC8[0].f00);
-                local_4i->f04 = 0xff38;
-                local_4i->f06 = 0xffd8;
-                local_4i->f08 = 512;
-                local_4i->f14 = 0xfc00;
-                local_4i->f16 = 17;
-                local_4i->f1C = 0xb60;
-                local_10n->f1C++;
+            if (oneTask->frame == 90) {
+                meteorHere = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawPandorasBoxQuestionMark)];
+                meteorHere->x = 0xff38;
+                meteorHere->y = 0xffd8;
+                meteorHere->z = 512;
+                meteorHere->valueC = 0xfc00;
+                meteorHere->stepC = 17;
+                meteorHere->target = 0xb60;
+                oneTask->target++;
             }
             break;
         case 4:
-            if (local_10n->f02 == 225) {
-                D_00BEE214 &= 0xf8;
-                for (local_8h = 0; local_8h < 10; local_8h++) {
-                    D_00BD2828[local_8h].f25 &= 0xf9;
+            if (oneTask->frame == 225) {
+                stageHideFlags &= 0xf8;
+                for (myWho = 0; myWho < 10; myWho++) {
+                    battleActorStates[myWho].displayFlags &= 0xf9;
                 }
-                local_10n->f1C++;
+                oneTask->target++;
             }
         }
-        if (local_10n->f02 == 250) {
-            for (local_8h = 0; local_8h < 10; local_8h++) {
-                if (D_00B6D590 & 1 << local_8h) {
-                    func_005C00C8(local_8h);
+        if (oneTask->frame == 250) {
+            for (myWho = 0; myWho < 10; myWho++) {
+                if (pandorasBoxTargets & 1 << myWho) {
+                    ShowTargetHit(myWho);
                 }
             }
         }
-        if (local_10n->f02 >= 255) {
-            local_10n->f00 = 0xffff;
-            if (D_0089EE08 >= 0) {
-                func_00429868(D_0089EE08);
-                D_0089EE08 = -1;
+        if (oneTask->frame >= 255) {
+            oneTask->state = 0xffff;
+            if (pandorasBoxCopyLeft >= 0) {
+                ReleaseEffectTexture(pandorasBoxCopyLeft);
+                pandorasBoxCopyLeft = -1;
             }
-            if (D_0089EE0C >= 0) {
-                func_00429868(D_0089EE0C);
-                D_0089EE0C = -1;
+            if (pandorasBoxCopyUpper >= 0) {
+                ReleaseEffectTexture(pandorasBoxCopyUpper);
+                pandorasBoxCopyUpper = -1;
             }
-            if (D_0089EE10 >= 0) {
-                func_00429868(D_0089EE10);
-                D_0089EE10 = -1;
+            if (pandorasBoxCopyMiddle >= 0) {
+                ReleaseEffectTexture(pandorasBoxCopyMiddle);
+                pandorasBoxCopyMiddle = -1;
             }
-            if (D_0089EE14 >= 0) {
-                func_00429868(D_0089EE14);
-                D_0089EE14 = -1;
+            if (pandorasBoxCopyLower >= 0) {
+                ReleaseEffectTexture(pandorasBoxCopyLower);
+                pandorasBoxCopyLower = -1;
             }
-            func_0073BF7B(295, 15);
-            func_0073BF7B(296, 15);
+            UnloadSoundEffect(295, 15);
+            UnloadSoundEffect(296, 15);
         }
-        local_10n->f02++;
+        oneTask->frame++;
     }
 }
 
-/* @draft 0x005674A8 ff7 func_005674A8 */
-void func_005674A8(void)
+/* WHAT IT DOES: Draws the question mark of Pandora's Box as it flies away from the viewer.
+ * HOW: The model is placed straight on the camera. Each frame it goes 80 deeper and 3 up, moves
+ *      to the middle, and turns for the first 60 frames. The task ends at 135.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x005674A8 ff7 DrawPandorasBoxQuestionMark */
+void DrawPandorasBoxQuestionMark(void)
 {
-    s16 local_44j[2];
-    s16 local_40h;
-    int unused_3Cf;
-    S_005674A8_m38 *local_38f;
-    int local_34[4];
-    int local_24e[2];
-    int local_1Cf[2];
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    int notUsed;
+    ShownEffectTask *effect;
+    int matrixNow[4];
+    int placeXY[2];
+    int placeZ[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_38f = (S_005674A8_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_44j[0] = 0x400;
-    local_44j[1] = local_38f->f14;
-    local_40h = 0;
-    func_00662598((P_009E5084 *)(int)local_44j, (S_005D2B8F_C *)(int)local_34);
-    *(int *)((char *)local_24e + 2) = local_38f->f04;
-    *(int *)((char *)local_24e + 6) = local_38f->f06;
-    *(int *)((char *)local_1Cf + 2) = local_38f->f08;
-    local_8h = local_38f->f1C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34, (P_00A97BB4 *)(int)&local_10a);
-    func_00663133((S_00663133_8 *)(int)local_34);
-    func_006631C7((S_00660E0B_8 *)(int)local_34);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(0, D_00B6D598);
-    local_14p->f04 = 128;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38f->f02 >= 135) {
-        local_38f->f00 = 0xffff;
+    effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = 0x400;
+    turns[1] = effect->valueC;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrixNow);
+    *(int *)((char *)placeXY + 2) = effect->x;
+    *(int *)((char *)placeXY + 6) = effect->y;
+    *(int *)((char *)placeZ + 2) = effect->z;
+    scaleZ = effect->valueE;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixNow, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(0, pandorasBoxDrawings);
+    request->flags = 128;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (effect->frame >= 135) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_38f->f04 < 0) {
-            local_38f->f04 += 2;
+        if (effect->x < 0) {
+            effect->x += 2;
         }
-        local_38f->f06 -= 3;
-        local_38f->f08 += 80;
-        if (local_38f->f02 < 60) {
-            local_38f->f14 += local_38f->f16;
+        effect->y -= 3;
+        effect->z += 80;
+        if (effect->frame < 60) {
+            effect->valueC += effect->stepC;
         }
-        local_38f->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x00567653 ff7 func_00567653 */
-void func_00567653(void)
+/* WHAT IT DOES: Draws one meteor of Pandora's Box.
+ * HOW: The model is placed straight on the camera, moves in a straight line and turns about two
+ *      axes. The task ends at frame 65.
+ * Entry: the running task, with the number of the meteor.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x00567653 ff7 DrawPandorasBoxMeteor */
+void DrawPandorasBoxMeteor(void)
 {
-    s16 local_40k[2];
-    s16 local_3Ck;
-    S_00567653_m38 *local_38e;
-    int local_34g[4];
-    int local_24e[2];
-    int local_1Ce[2];
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    int curMatrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_38e = (S_00567653_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40k[0] = local_38e->f14;
-    local_40k[1] = local_38e->f18;
-    local_3Ck = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_40k, (S_00663133_8 *)(int)local_34g);
-    *(int *)((char *)local_24e + 2) = local_38e->f04;
-    *(int *)((char *)local_24e + 6) = local_38e->f06;
-    *(int *)((char *)local_1Ce + 2) = local_38e->f08;
-    local_8h = local_38e->f1C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34g, (P_00A97BB4 *)(int)&local_10a);
-    func_00663133((S_00663133_8 *)(int)local_34g);
-    func_006631C7((S_00660E0B_8 *)(int)local_34g);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(D_0089EE18[local_38e->f1E], D_00B6D598);
-    local_14p->f04 = 0;
-    local_14p->f08 = 0;
-    local_14p->f0A = 128;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38e->f02 >= 65) {
-        local_38e->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = task->valueC;
+    turns[1] = task->valueD;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)curMatrix);
+    *(int *)((char *)placeXY + 2) = task->x;
+    *(int *)((char *)placeXY + 6) = task->y;
+    *(int *)((char *)placeZ + 2) = task->z;
+    scaleZ = task->target;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)curMatrix, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)curMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(pandorasBoxMeteorModels[task->otherActor], pandorasBoxDrawings);
+    request->flags = 0;
+    request->textureScroll = 0;
+    request->fade = 128;
+    request->texturePage = 0;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 65) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_38e->f04 += local_38e->f0C;
-        local_38e->f06 += local_38e->f0E;
-        local_38e->f08 += local_38e->f10;
-        local_38e->f14 += local_38e->f16;
-        local_38e->f18 += local_38e->f1A;
-        local_38e->f02++;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->valueC += task->stepC;
+        task->valueD += task->stepD;
+        task->frame++;
     }
 }
 
-/* @draft 0x00567815 ff7 func_00567815 */
-void func_00567815(void)
+/* WHAT IT DOES: Draws one turning star field of Pandora's Box; the first that ends breaks the
+ *      screen.
+ * HOW: The model is placed straight on the camera and turns about two axes. At frame 201 the
+ *      task ends. The first of the two to get there starts the flying tiles and has the screen
+ *      copied for them.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x00567815 ff7 DrawPandorasBoxStars */
+void DrawPandorasBoxStars(void)
 {
-    s16 local_44j[2];
-    s16 local_40h;
-    S_00567815_m3C *local_3Cl;
-    int local_38f;
-    int local_34[4];
-    int local_24e[2];
-    int local_1Cf[2];
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    int tileTask;
+    int matrixNow[4];
+    int placeXY[2];
+    int placeZ[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_3Cl = (S_00567815_m3C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_44j[0] = 0;
-    local_44j[1] = local_3Cl->f10;
-    local_40h = local_3Cl->f0C;
-    func_0066239E((P_00B3F1F0 *)(int)local_44j, (S_00663133_8 *)(int)local_34);
-    *(int *)((char *)local_24e + 2) = local_3Cl->f04;
-    *(int *)((char *)local_24e + 6) = local_3Cl->f06;
-    *(int *)((char *)local_1Cf + 2) = local_3Cl->f08;
-    local_8h = local_3Cl->f14;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34, (P_00A97BB4 *)(int)&local_10a);
-    func_00663133((S_00663133_8 *)(int)local_34);
-    func_006631C7((S_00660E0B_8 *)(int)local_34);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(5, D_00B6D598);
-    local_14p->f04 = 8;
-    local_14p->f08 = 0;
-    local_14p->f0A = 48;
-    local_14p->f0C = 32;
-    local_14p->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_3Cl->f02 >= 201) {
-        local_3Cl->f00 = 0xffff;
-        if (D_00B66788) {
-            local_38f = func_005BEBC0((int)func_00567DB4) * 32 + (int)&D_00BECDC8[0].f00;
-            D_00B66788 = 0;
-            func_005679C7(6);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = 0;
+    turns[1] = task->stepZ;
+    angleZ = task->stepX;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)matrixNow);
+    *(int *)((char *)placeXY + 2) = task->x;
+    *(int *)((char *)placeXY + 6) = task->y;
+    *(int *)((char *)placeZ + 2) = task->z;
+    scaleZ = task->valueC;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixNow, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(5, pandorasBoxDrawings);
+    request->flags = 8;
+    request->textureScroll = 0;
+    request->fade = 48;
+    request->texturePage = 32;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 201) {
+        task->state = 0xffff;
+        if (pandorasBoxBreakPending) {
+            tileTask = StartEffectTask((int)RunPandorasBoxTiles) * 32 + (int)&effectTasks[0].state;
+            pandorasBoxBreakPending = 0;
+            CopyPandorasBoxScreen(6);
         }
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_3Cl->f0C += local_3Cl->f0E;
-        local_3Cl->f10 += local_3Cl->f12;
-        local_3Cl->f02++;
+        task->stepX += task->stepY;
+        task->stepZ += task->valueB;
+        task->frame++;
     }
 }
 
-/* @draft 0x005679C7 ff7 func_005679C7 */
-void func_005679C7(int arg0)
+/* WHAT IT DOES: Asks for four copies of parts of the screen, as textures for the flying tiles.
+ * HOW: The large part has the left 240 columns, the three small ones lie below each other to
+ *      the right of it. The places depend on the screen mode; in the highest mode every second
+ *      pixel is taken. The number that is given is not used.
+ * Entry: a number.
+ * Exit: nothing; the four places are kept in pandorasBoxCopyLeft and the three after it. */
+/* @implements 0x005679C7 ff7 CopyPandorasBoxScreen */
+void CopyPandorasBoxScreen(int copyNumber)
 {
-    S_004A9F41_m10 *local_28k;
-    s16 local_24i[2];
-    s16 local_20f[2];
-    s16 local_1Cg[2];
-    s16 local_18e[2];
-    s16 local_14c[2];
-    s16 local_10a[2];
-    s16 local_Ci[2];
-    s16 local_8h[2];
-    int local_4i;
+    PictureCopyRequest *thisCopyRequest;
+    s16 lowerPlace[2];
+    s16 lowerSize[2];
+    s16 curLeftPlace[2];
+    s16 leftSize[2];
+    s16 middlePlace[2];
+    s16 middleSize[2];
+    s16 upperPlaceRoom[2];
+    s16 thisUpperSize[2];
+    int pixelStepKept;
 
-    local_1Cg[0] = 0;
-    local_1Cg[1] = 0;
-    local_18e[0] = 240;
-    local_18e[1] = 168;
-    local_Ci[0] = 480;
-    local_Ci[1] = 0;
-    local_8h[0] = 80;
-    local_8h[1] = 56;
-    local_14c[0] = 480;
-    local_14c[1] = 112;
-    local_10a[0] = 80;
-    local_10a[1] = 56;
-    local_24i[0] = 480;
-    local_24i[1] = 224;
-    local_20f[0] = 80;
-    local_20f[1] = 56;
-    local_4i = 1;
-    switch (D_0099E20C) {
+    curLeftPlace[0] = 0;
+    curLeftPlace[1] = 0;
+    leftSize[0] = 240;
+    leftSize[1] = 168;
+    upperPlaceRoom[0] = 480;
+    upperPlaceRoom[1] = 0;
+    thisUpperSize[0] = 80;
+    thisUpperSize[1] = 56;
+    middlePlace[0] = 480;
+    middlePlace[1] = 112;
+    middleSize[0] = 80;
+    middleSize[1] = 56;
+    lowerPlace[0] = 480;
+    lowerPlace[1] = 224;
+    lowerSize[0] = 80;
+    lowerSize[1] = 56;
+    pixelStepKept = 1;
+    switch (battleResolutionMode) {
     case 0:
-        local_1Cg[0] = 0;
-        local_1Cg[1] = 0;
-        local_Ci[0] = 240;
-        local_Ci[1] = 0;
-        local_14c[0] = 240;
-        local_14c[1] = 56;
-        local_24i[0] = 240;
-        local_24i[1] = 112;
-        local_4i = 1;
+        curLeftPlace[0] = 0;
+        curLeftPlace[1] = 0;
+        upperPlaceRoom[0] = 240;
+        upperPlaceRoom[1] = 0;
+        middlePlace[0] = 240;
+        middlePlace[1] = 56;
+        lowerPlace[0] = 240;
+        lowerPlace[1] = 112;
+        pixelStepKept = 1;
         break;
     case 1:
-        local_1Cg[0] = 160;
-        local_1Cg[1] = 120;
-        local_Ci[0] = 400;
-        local_Ci[1] = 120;
-        local_14c[0] = 400;
-        local_14c[1] = 176;
-        local_24i[0] = 400;
-        local_24i[1] = 232;
-        local_4i = 1;
+        curLeftPlace[0] = 160;
+        curLeftPlace[1] = 120;
+        upperPlaceRoom[0] = 400;
+        upperPlaceRoom[1] = 120;
+        middlePlace[0] = 400;
+        middlePlace[1] = 176;
+        lowerPlace[0] = 400;
+        lowerPlace[1] = 232;
+        pixelStepKept = 1;
         break;
     case 2:
-        local_1Cg[0] = 0;
-        local_1Cg[1] = 0;
-        local_Ci[0] = 480;
-        local_Ci[1] = 0;
-        local_14c[0] = 480;
-        local_14c[1] = 112;
-        local_24i[0] = 480;
-        local_24i[1] = 224;
-        local_4i = 2;
+        curLeftPlace[0] = 0;
+        curLeftPlace[1] = 0;
+        upperPlaceRoom[0] = 480;
+        upperPlaceRoom[1] = 0;
+        middlePlace[0] = 480;
+        middlePlace[1] = 112;
+        lowerPlace[0] = 480;
+        lowerPlace[1] = 224;
+        pixelStepKept = 2;
     }
-    if (D_0099F688) {
-        local_28k = func_0042989E();
-        if (local_28k) {
-            local_28k->f00 = 0;
-            local_28k->fC8 = 0;
-            local_28k->fCC = 12;
-            local_28k->fD0 = 1;
-            local_28k->fD0 = 4;
-            local_28k->fDC = local_1Cg[0];
-            local_28k->fE0 = local_1Cg[1];
-            local_28k->fE4 = local_18e[0];
-            local_28k->fE8 = local_18e[1];
-            local_28k->f10C = local_4i;
-            local_28k->f110 = local_4i;
-            D_0089EE08 = local_28k->f114;
+    if (battleResources) {
+        thisCopyRequest = TakeEffectTexture();
+        if (thisCopyRequest) {
+            thisCopyRequest->source = 0;
+            thisCopyRequest->colourKeyOn = 0;
+            thisCopyRequest->textureKind = 12;
+            thisCopyRequest->blendKind = 1;
+            thisCopyRequest->blendKind = 4;
+            thisCopyRequest->left = curLeftPlace[0];
+            thisCopyRequest->top = curLeftPlace[1];
+            thisCopyRequest->width = leftSize[0];
+            thisCopyRequest->height = leftSize[1];
+            thisCopyRequest->stepX = pixelStepKept;
+            thisCopyRequest->stepY = pixelStepKept;
+            pandorasBoxCopyLeft = thisCopyRequest->slot;
         }
-        local_28k = func_0042989E();
-        if (local_28k) {
-            local_28k->f00 = 0;
-            local_28k->fC8 = 0;
-            local_28k->fCC = 12;
-            local_28k->fD0 = 1;
-            local_28k->fD0 = 4;
-            local_28k->fDC = local_Ci[0];
-            local_28k->fE0 = local_Ci[1];
-            local_28k->fE4 = local_8h[0];
-            local_28k->fE8 = local_8h[1];
-            local_28k->f10C = local_4i;
-            local_28k->f110 = local_4i;
-            D_0089EE0C = local_28k->f114;
+        thisCopyRequest = TakeEffectTexture();
+        if (thisCopyRequest) {
+            thisCopyRequest->source = 0;
+            thisCopyRequest->colourKeyOn = 0;
+            thisCopyRequest->textureKind = 12;
+            thisCopyRequest->blendKind = 1;
+            thisCopyRequest->blendKind = 4;
+            thisCopyRequest->left = upperPlaceRoom[0];
+            thisCopyRequest->top = upperPlaceRoom[1];
+            thisCopyRequest->width = thisUpperSize[0];
+            thisCopyRequest->height = thisUpperSize[1];
+            thisCopyRequest->stepX = pixelStepKept;
+            thisCopyRequest->stepY = pixelStepKept;
+            pandorasBoxCopyUpper = thisCopyRequest->slot;
         }
-        local_28k = func_0042989E();
-        if (local_28k) {
-            local_28k->f00 = 0;
-            local_28k->fC8 = 0;
-            local_28k->fCC = 12;
-            local_28k->fD0 = 1;
-            local_28k->fD0 = 4;
-            local_28k->fDC = local_14c[0];
-            local_28k->fE0 = local_14c[1];
-            local_28k->fE4 = local_10a[0];
-            local_28k->fE8 = local_10a[1];
-            local_28k->f10C = local_4i;
-            local_28k->f110 = local_4i;
-            D_0089EE10 = local_28k->f114;
+        thisCopyRequest = TakeEffectTexture();
+        if (thisCopyRequest) {
+            thisCopyRequest->source = 0;
+            thisCopyRequest->colourKeyOn = 0;
+            thisCopyRequest->textureKind = 12;
+            thisCopyRequest->blendKind = 1;
+            thisCopyRequest->blendKind = 4;
+            thisCopyRequest->left = middlePlace[0];
+            thisCopyRequest->top = middlePlace[1];
+            thisCopyRequest->width = middleSize[0];
+            thisCopyRequest->height = middleSize[1];
+            thisCopyRequest->stepX = pixelStepKept;
+            thisCopyRequest->stepY = pixelStepKept;
+            pandorasBoxCopyMiddle = thisCopyRequest->slot;
         }
-        local_28k = func_0042989E();
-        if (local_28k) {
-            local_28k->f00 = 0;
-            local_28k->fC8 = 0;
-            local_28k->fCC = 12;
-            local_28k->fD0 = 1;
-            local_28k->fD0 = 4;
-            local_28k->fDC = local_24i[0];
-            local_28k->fE0 = local_24i[1];
-            local_28k->fE4 = local_20f[0];
-            local_28k->fE8 = local_20f[1];
-            local_28k->f10C = local_4i;
-            local_28k->f110 = local_4i;
-            D_0089EE14 = local_28k->f114;
+        thisCopyRequest = TakeEffectTexture();
+        if (thisCopyRequest) {
+            thisCopyRequest->source = 0;
+            thisCopyRequest->colourKeyOn = 0;
+            thisCopyRequest->textureKind = 12;
+            thisCopyRequest->blendKind = 1;
+            thisCopyRequest->blendKind = 4;
+            thisCopyRequest->left = lowerPlace[0];
+            thisCopyRequest->top = lowerPlace[1];
+            thisCopyRequest->width = lowerSize[0];
+            thisCopyRequest->height = lowerSize[1];
+            thisCopyRequest->stepX = pixelStepKept;
+            thisCopyRequest->stepY = pixelStepKept;
+            pandorasBoxCopyLower = thisCopyRequest->slot;
         }
     }
 }
 
-/* @draft 0x00567DB4 ff7 func_00567DB4 */
-void func_00567DB4(void)
+/* WHAT IT DOES: Has the tiles of the broken screen drawn for 30 frames.
+ * HOW: Fetches the work memory and calls the drawing routine.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x00567DB4 ff7 RunPandorasBoxTiles */
+void RunPandorasBoxTiles(void)
 {
-    S_00567DB4_m8 *local_8a;
-    P_00A21A58 *local_4i;
+    EffectTask *task;
+    EffectScratchWork *work;
 
-    local_8a = (S_00567DB4_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = func_00660AC0(0);
-    func_00567E1D((S_00567E1D_8 *)local_4i);
-    if (local_8a->f02 >= 30) {
-        local_8a->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    work = (EffectScratchWork *)GetScratchpad(0);
+    DrawPandorasBoxTiles((PandorasBoxTileWork *)work);
+    if (task->frame >= 30) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_8a->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00567E1D ff7 func_00567E1D */
-void func_00567E1D(S_00567E1D_8 *arg0)
+/* WHAT IT DOES: Draws all tiles of the broken screen and moves them.
+ * HOW: Works out the matrices of the fifteen spins and turns them on. Each tile is a textured
+ *      quad with the matrix of its spin, moved to its own place. It falls a little faster each
+ *      frame, and its speed in depth dies down by a sixteenth. The texture depends on the
+ *      column and the row. A tile that cannot be shown is left out.
+ * Entry: the work area.
+ * Exit: nothing; the tiles are drawn. */
+/* @implements 0x00567E1D ff7 DrawPandorasBoxTiles */
+void DrawPandorasBoxTiles(PandorasBoxTileWork *work)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    S_00567E1D_m4 *local_4i;
+    int textureBits;
+    int column;
+    int row;
+    PsxShadedQuad *quad;
 
-    arg0->f10 = 0xfff0;
-    arg0->f12 = 0xfff0;
-    arg0->f14 = 0;
-    arg0->f18 = 16;
-    arg0->f1A = 0xfff0;
-    arg0->f1C = 0;
-    arg0->f20 = 0xfff0;
-    arg0->f22 = 16;
-    arg0->f24 = 0;
-    arg0->f28 = 16;
-    arg0->f2A = 16;
-    arg0->f2C = 0;
-    for (local_8e = 0; local_8e < 15; local_8e++) {
-        func_0066239E((P_00B3F1F0 *)((int)&D_00B66698[0].f00 + local_8e * 8), (S_00663133_8 *)((int)arg0 + local_8e * 30 + 78));
-        if (!D_00DB2454) {
-            D_00B66698[local_8e].f00 += D_00B66710[local_8e].f00;
-            D_00B66698[local_8e].f02 += D_00B66710[local_8e].f02;
-            D_00B66698[local_8e].f04 += D_00B66710[local_8e].f04;
+    work->corner0X = 0xfff0;
+    work->corner0Y = 0xfff0;
+    work->corner0Z = 0;
+    work->corner1X = 16;
+    work->corner1Y = 0xfff0;
+    work->corner1Z = 0;
+    work->corner2X = 0xfff0;
+    work->corner2Y = 16;
+    work->corner2Z = 0;
+    work->corner3X = 16;
+    work->corner3Y = 16;
+    work->corner3Z = 0;
+    for (row = 0; row < 15; row++) {
+        PsxRotMatrix((EffectScratchVector *)((int)&pandorasBoxAngles[0].x + row * 8), (PsxTurnMatrix *)((int)work + row * 30 + 78));
+        if (!battlePaused) {
+            pandorasBoxAngles[row].x += pandorasBoxSpins[row].x;
+            pandorasBoxAngles[row].y += pandorasBoxSpins[row].y;
+            pandorasBoxAngles[row].z += pandorasBoxSpins[row].z;
         }
     }
-    local_4i = (S_00567E1D_m4 *)func_00666D07();
-    for (local_8e = 0; local_8e < 21; local_8e++) {
-        for (local_Cd = 0; local_Cd < 40; local_Cd++) {
-            arg0->f42 = *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24) * 4;
-            arg0->f46 = *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 2) * 4;
-            arg0->f4A = *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 4);
-            func_00663133((S_00663133_8 *)((int)arg0 + *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 6) * 30 + 78));
-            func_006631C7((S_00660E0B_8 *)((int)arg0 + 48));
-            func_00666D40();
-            func_0066749B((P_00A9D7E0 *)((int)arg0 + 16), (P_00A488B4 *)((int)arg0 + 24), (P_00A488B4 *)((int)arg0 + 32));
-            func_006674CD();
-            if (!D_00DB2454) {
-                local_10i = *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 12);
-                *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24) += *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 8);
-                *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 2) += *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 10);
-                *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 4) += local_10i;
-                *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 10) += 5;
-                local_10i -= local_10i >> 4;
-                *(s16 *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 12) = local_10i;
+    quad = GetPrimitiveBuffer();
+    for (row = 0; row < 21; row++) {
+        for (column = 0; column < 40; column++) {
+            work->placeX = *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24) * 4;
+            work->placeY = *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 2) * 4;
+            work->placeZ = *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 4);
+            PsxSetRotMatrix((PsxTurnMatrix *)((int)work + *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 6) * 30 + 78));
+            PsxSetTransMatrix((PsxMatrixNode *)((int)work + 48));
+            UpdateGteMatrices();
+            GteLoadVertices((ScratchCorners *)((int)work + 16), (TracedPoint *)((int)work + 24), (TracedPoint *)((int)work + 32));
+            GteTransformTriangle();
+            if (!battlePaused) {
+                textureBits = *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 12);
+                *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24) += *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 8);
+                *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 2) += *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 10);
+                *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 4) += textureBits;
+                *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 10) += 5;
+                textureBits -= textureBits >> 4;
+                *(s16 *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 12) = textureBits;
             }
-            func_0066750E((int *)((int)arg0 + 12));
-            if (arg0->f0C & 0x60000) {
+            GteStoreFlag((int *)((int)work + 12));
+            if (work->projectionFlags & 0x60000) {
                 continue;
             }
-            func_006674EE((S_006670D7_8 *)((int)arg0 + 40));
-            func_006674FB();
-            local_10i = *(int *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 16);
-            local_4i->f04 = (int)D_00808080;
-            local_4i->f0C = local_10i;
-            local_4i->f14 = *(int *)((char *)D_00B686D0 + local_8e * 960 + local_Cd * 24 + 20);
-            local_4i->f1C = local_10i + 0x800;
-            local_4i->f24 = local_10i + 0x808;
-            local_4i->f00 = local_4i->f00 & 0xffffff | 0x9000000;
-            *(u8 *)((char *)local_4i + 7) = 44;
-            if (local_Cd < 30) {
-                func_00666D6A(11, 4, func_00429924(D_0089EE08));
-            } else if (local_8e < 7) {
-                func_00666D6A(11, 4, func_00429924(D_0089EE0C));
-            } else if (local_8e < 14) {
-                func_00666D6A(11, 4, func_00429924(D_0089EE10));
+            GteLoadVertex3((ScratchCorners *)((int)work + 40));
+            GteTransformVertex3();
+            textureBits = *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 16);
+            quad->colour0 = 0x808080;
+            quad->colour1 = textureBits;
+            quad->colour2 = *(int *)((char *)pandorasBoxTiles + row * 960 + column * 24 + 20);
+            quad->colour3 = textureBits + 0x800;
+            quad->uv3 = textureBits + 0x808;
+            quad->tag = quad->tag & 0xffffff | 0x9000000;
+            *(u8 *)((char *)quad + 7) = 44;
+            if (column < 30) {
+                SetPrimitiveSprite(11, 4, (int)GetEffectTexture(pandorasBoxCopyLeft));
+            } else if (row < 7) {
+                SetPrimitiveSprite(11, 4, (int)GetEffectTexture(pandorasBoxCopyUpper));
+            } else if (row < 14) {
+                SetPrimitiveSprite(11, 4, (int)GetEffectTexture(pandorasBoxCopyMiddle));
             } else {
-                func_00666D6A(11, 4, func_00429924(D_0089EE14));
+                SetPrimitiveSprite(11, 4, (int)GetEffectTexture(pandorasBoxCopyLower));
             }
-            func_00669EEE((S_00669EEE_m64 *)local_4i);
+            DrawPsxPrimitive((PsxPacket *)quad);
         }
     }
-    D_00C10118 = (S_0044246C_m50 *)local_4i;
+    effectPacketPointer = (PsxTexturedPacket *)quad;
 }
 
-/* @draft 0x005682E1 ff7 func_005682E1 */
-void func_005682E1(void)
+/* WHAT IT DOES: Draws the light that opens Pandora's Box, in the upper left of the screen.
+ * HOW: The model is placed straight on the camera. It grows for 20 frames, shrinks from frame
+ *      31 and ends at 50.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x005682E1 ff7 DrawPandorasBoxLight */
+void DrawPandorasBoxLight(void)
 {
-    s16 local_40k[2];
-    s16 local_3Ck;
-    S_005682E1_m38 *local_38e;
-    int local_34g[4];
-    int local_24e[2];
-    int local_1Ce[2];
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    ShownEffectTask *task;
+    int curMatrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_38e = (S_005682E1_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40k[0] = 0;
-    local_40k[1] = 0;
-    local_3Ck = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_40k, (S_00663133_8 *)(int)local_34g);
-    *(int *)((char *)local_24e + 2) = -170;
-    *(int *)((char *)local_24e + 6) = -130;
-    *(int *)((char *)local_1Ce + 2) = 512;
-    local_8h = local_38e->f14;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34g, (P_00A97BB4 *)(int)&local_10a);
-    func_00663133((S_00663133_8 *)(int)local_34g);
-    func_006631C7((S_00660E0B_8 *)(int)local_34g);
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(4, D_00B6D598);
-    local_14p->f04 = 136;
-    local_14p->f08 = 0;
-    local_14p->f0A = 0;
-    local_14p->f0C = 0;
-    local_14p->f0E = 0;
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_38e->f02 >= 50) {
-        local_38e->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = 0;
+    turns[1] = 0;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)curMatrix);
+    *(int *)((char *)placeXY + 2) = -170;
+    *(int *)((char *)placeXY + 6) = -130;
+    *(int *)((char *)placeZ + 2) = 512;
+    scaleZ = task->valueC;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)curMatrix, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)curMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(4, pandorasBoxDrawings);
+    request->flags = 136;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 50) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_38e->f02 < 20) {
-            local_38e->f14 += local_38e->f16;
+        if (task->frame < 20) {
+            task->valueC += task->stepC;
         }
-        if (local_38e->f02 == 30) {
-            local_38e->f16 = local_38e->f14 / 20;
+        if (task->frame == 30) {
+            task->stepC = task->valueC / 20;
         }
-        if (local_38e->f02 > 30) {
-            local_38e->f14 -= local_38e->f16;
+        if (task->frame > 30) {
+            task->valueC -= task->stepC;
         }
-        local_38e->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0056847F ff7 func_0056847F */
-void func_0056847F(void)
+/* WHAT IT DOES: Has the streaks of Pandora's Box drawn and starts new ones.
+ * HOW: Frames 30 to 215 start 7, later 10, 14 and 18 streaks a frame, in the first free of 300
+ *      records. They start at one far point and fly towards the viewer in random directions,
+ *      faster, longer and in random light colours as time goes on. The task ends at frame 225.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x0056847F ff7 RunPandorasBoxStreaks */
+void RunPandorasBoxStreaks(void)
 {
-    S_0056847F_m24 *local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    P_00A21A58 *local_10;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    EffectTask *task;
+    int range;
+    int thisSpeed;
+    int streakValue;
+    int search;
+    EffectScratchWork *area;
+    int number;
+    int length;
+    int count;
 
-    local_24k = (S_0056847F_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10 = func_00660AC0(0);
-    func_00568797((S_00568797_8 *)local_10, local_24k->f02);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    area = (EffectScratchWork *)GetScratchpad(0);
+    DrawPandorasBoxStreaks((PandorasBoxStreakWork *)area, task->frame);
+    if (battlePaused) {
     } else {
-        if (local_24k->f02 >= 30 && local_24k->f02 <= 215) {
-            if (local_24k->f02 < 100) {
-                local_4i = 7;
-                local_8h = local_24k->f02;
-            } else if (local_24k->f02 < 140) {
-                local_4i = 10;
-                local_8h = local_24k->f02 * 4;
-            } else if (local_24k->f02 < 160) {
-                local_4i = 14;
-                local_8h = local_24k->f02 * 8;
+        if (task->frame >= 30 && task->frame <= 215) {
+            if (task->frame < 100) {
+                count = 7;
+                length = task->frame;
+            } else if (task->frame < 140) {
+                count = 10;
+                length = task->frame * 4;
+            } else if (task->frame < 160) {
+                count = 14;
+                length = task->frame * 8;
             } else {
-                local_4i = 18;
-                local_8h = local_24k->f02 * 16 + local_24k->f02;
+                count = 18;
+                length = task->frame * 16 + task->frame;
             }
-            for (local_Ci = 0; local_Ci < local_4i; local_Ci++) {
-                local_14b = 0;
-                for (local_18e = -1; local_14b < 300; local_14b++) {
-                    if (!D_00B66790[local_14b].f06) {
-                        local_18e = local_14b;
+            for (number = 0; number < count; number++) {
+                search = 0;
+                for (streakValue = -1; search < 300; search++) {
+                    if (!pandorasBoxStreaks[search].age) {
+                        streakValue = search;
                         break;
                     }
                 }
-                if (local_18e < 0) {
+                if (streakValue < 0) {
                     break;
                 }
-                D_00B66790[local_18e].f00 = 0;
-                D_00B66790[local_18e].f02 = 0xfbb4;
-                D_00B66790[local_18e].f04 = 0x4e20;
-                D_00B66790[local_18e].f06 = 1;
-                local_1Cj = 0xaaa;
-                local_20i = local_1Cj * 2;
-                local_10->f220 = rand() % local_20i - local_1Cj;
-                local_10->f224 = rand() % local_20i - local_1Cj;
-                local_10->f228 = -(rand() % 0x1000);
-                func_00663370((P_00A21A58 *)((int)local_10 + 544), (P_00A21A58 *)((int)local_10 + 544));
-                local_1Cj = local_24k->f02 + (local_24k->f02 >> 1) + rand() % 170 + 100;
-                D_00B66790[local_18e].f08 = local_1Cj * local_10->f220 >> 12;
-                D_00B66790[local_18e].f0A = local_1Cj * local_10->f224 >> 12;
-                D_00B66790[local_18e].f0C = local_1Cj * local_10->f228 >> 12;
-                D_00B66790[local_18e].f0E = local_8h;
-                *(u8 *)((char *)D_00B66790 + local_18e * 20 + 16) = (local_10->f220 & 0x3f) + 72;
-                *(u8 *)((char *)D_00B66790 + local_18e * 20 + 17) = (local_10->f224 & 0x3f) + 74;
-                *(u8 *)((char *)D_00B66790 + local_18e * 20 + 18) = (local_10->f228 & 0x3f) + 68;
+                pandorasBoxStreaks[streakValue].x = 0;
+                pandorasBoxStreaks[streakValue].y = 0xfbb4;
+                pandorasBoxStreaks[streakValue].z = 0x4e20;
+                pandorasBoxStreaks[streakValue].age = 1;
+                thisSpeed = 0xaaa;
+                range = thisSpeed * 2;
+                area->streakWayX = rand() % range - thisSpeed;
+                area->streakWayY = rand() % range - thisSpeed;
+                area->streakWayZ = -(rand() % 0x1000);
+                PsxVectorNormal((EffectScratchWork *)((int)area + 544), (EffectScratchWork *)((int)area + 544));
+                thisSpeed = task->frame + (task->frame >> 1) + rand() % 170 + 100;
+                pandorasBoxStreaks[streakValue].speedX = thisSpeed * area->streakWayX >> 12;
+                pandorasBoxStreaks[streakValue].speedY = thisSpeed * area->streakWayY >> 12;
+                pandorasBoxStreaks[streakValue].speedZ = thisSpeed * area->streakWayZ >> 12;
+                pandorasBoxStreaks[streakValue].length = length;
+                *(u8 *)((char *)pandorasBoxStreaks + streakValue * 20 + 16) = (area->streakWayX & 0x3f) + 72;
+                *(u8 *)((char *)pandorasBoxStreaks + streakValue * 20 + 17) = (area->streakWayY & 0x3f) + 74;
+                *(u8 *)((char *)pandorasBoxStreaks + streakValue * 20 + 18) = (area->streakWayZ & 0x3f) + 68;
             }
         }
-        if (local_24k->f02 >= 225) {
-            local_24k->f00 = 0xffff;
+        if (task->frame >= 225) {
+            task->state = 0xffff;
         }
-        local_24k->f02++;
+        task->frame++;
     }
 }
 
@@ -820,104 +903,108 @@ void func_0056847F(void)
  *      length of the streak grow.
  * Entry: the work memory, the frame number.
  * Exit: nothing. */
-/* @implements 0x00568797 ff7 func_00568797 */
-void func_00568797(S_00568797_8 *arg0, int arg1)
+/* @implements 0x00568797 ff7 DrawPandorasBoxStreaks */
+void DrawPandorasBoxStreaks(PandorasBoxStreakWork *work, int frame)
 {
-    float local_38j;
-    float local_34i;
-    int local_30f[5];
-    int local_1Cg;
-    int local_18e;
-    S_00568797_m14 *local_14c;
-    float local_10a;
-    float local_Ci;
-    int unused_8k;
-    float local_4i;
+    float screenX;
+    float screenYValue;
+    int tailCorner[5];
+    int theLength;
+    int streak;
+    PsxTexturedPacket *myLine;
+    float cornerX;
+    float cornerY;
+    int theUnused;
+    float cornerW;
 
-    arg0->f40 = 0x1000;
-    arg0->f38 = 0x1000;
-    arg0->f30 = 0x1000;
-    arg0->f3E = 0;
-    arg0->f3C = 0;
-    arg0->f3A = 0;
-    arg0->f36 = 0;
-    arg0->f34 = 0;
-    arg0->f32 = 0;
-    arg0->f4A = 0;
-    arg0->f46 = 0;
-    arg0->f42 = 0;
-    arg0->f28 = 0;
-    arg0->f2A = 0xfbb4;
-    arg0->f2C = 0x4e20;
-    func_00663133((S_00663133_8 *)((int)arg0 + 48));
-    func_006631C7((S_00660E0B_8 *)((int)arg0 + 48));
-    func_00666D40();
-    local_14c = (S_00568797_m14 *)func_00666D07();
-    for (local_18e = 0; local_18e < 300; local_18e++) {
-        if (!D_00B66790[local_18e].f06) {
+    work->m22 = 0x1000;
+    work->m11 = 0x1000;
+    work->m00 = 0x1000;
+    work->m21 = 0;
+    work->m20 = 0;
+    work->m12 = 0;
+    work->m10 = 0;
+    work->m02 = 0;
+    work->m01 = 0;
+    work->shiftZ = 0;
+    work->shiftY = 0;
+    work->shiftX = 0;
+    work->farX = 0;
+    work->farY = 0xfbb4;
+    work->farZ = 0x4e20;
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 48));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)work + 48));
+    UpdateGteMatrices();
+    myLine = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    for (streak = 0; streak < 300; streak++) {
+        if (!pandorasBoxStreaks[streak].age) {
             continue;
         }
-        if (D_00B66790[local_18e].f06 < 10) {
-            if (!D_00DB2454) {
-                D_00B66790[local_18e].f00 += D_00B66790[local_18e].f08;
-                D_00B66790[local_18e].f02 += D_00B66790[local_18e].f0A;
-                D_00B66790[local_18e].f04 += D_00B66790[local_18e].f0C;
-                D_00B66790[local_18e].f06++;
+        if (pandorasBoxStreaks[streak].age < 10) {
+            if (!battlePaused) {
+                pandorasBoxStreaks[streak].x += pandorasBoxStreaks[streak].speedX;
+                pandorasBoxStreaks[streak].y += pandorasBoxStreaks[streak].speedY;
+                pandorasBoxStreaks[streak].z += pandorasBoxStreaks[streak].speedZ;
+                pandorasBoxStreaks[streak].age++;
             }
             continue;
         }
-        *(Block8 *)((char *)arg0 + 16) = *(Block8 *)((char *)D_00B66790 + local_18e * 20);
-        arg0->f220 = arg0->f28 - arg0->f10;
-        arg0->f224 = arg0->f2A - arg0->f12;
-        arg0->f228 = arg0->f2C - arg0->f14;
-        func_0066748E((P_00A9D7E0 *)((int)arg0 + 16));
-        func_006674BA();
-        func_00666ACA(0, (int)&local_10a);
-        local_1Cg = D_00B66790[local_18e].f0E;
-        arg0->f18 = arg0->f10 + (local_1Cg * arg0->f220 >> 12);
-        arg0->f1A = arg0->f12 + (local_1Cg * arg0->f224 >> 12);
-        arg0->f1C = arg0->f14 + (local_1Cg * arg0->f228 >> 12);
-        func_0066750E((int *)((int)arg0 + 12));
-        if (local_4i > 0.0f) {
-            local_38j = local_10a / local_4i;
-            local_34i = local_Ci / local_4i;
-            if (local_38j < -80.0f || (local_38j > 720.0f || (local_34i < -80.0f || (local_34i > 400.0f || arg0->f0C & 0x60000)))) {
-                D_00B66790[local_18e].f06 = 0;
+        *(Block8 *)((char *)work + 16) = *(Block8 *)((char *)pandorasBoxStreaks + streak * 20);
+        work->wayX = work->farX - work->headX;
+        work->wayY = work->farY - work->headY;
+        work->wayZ = work->farZ - work->headZ;
+        GteLoadVertex0((ScratchCorners *)((int)work + 16));
+        GteTransformVertex();
+        ReadClipCorner(0, (int)&cornerX);
+        theLength = pandorasBoxStreaks[streak].length;
+        work->tailX = work->headX + (theLength * work->wayX >> 12);
+        work->tailY = work->headY + (theLength * work->wayY >> 12);
+        work->tailZ = work->headZ + (theLength * work->wayZ >> 12);
+        GteStoreFlag((int *)((int)work + 12));
+        if (cornerW > 0.0f) {
+            screenX = cornerX / cornerW;
+            screenYValue = cornerY / cornerW;
+            if (screenX < -80.0f || (screenX > 720.0f || (screenYValue < -80.0f || (screenYValue > 400.0f || work->projectionFlags & 0x60000)))) {
+                pandorasBoxStreaks[streak].age = 0;
                 continue;
             }
         } else {
-            D_00B66790[local_18e].f06 = 0;
+            pandorasBoxStreaks[streak].age = 0;
             continue;
         }
-        func_0066748E((P_00A9D7E0 *)((int)arg0 + 24));
-        func_006674BA();
-        func_00666ACA(0, (int)local_30f);
-        local_14c->f04 = D_00B66790[local_18e].f10;
-        local_14c->f0C = 0x10304;
-        if (!D_00DB2454) {
-            D_00B66790[local_18e].f00 += D_00B66790[local_18e].f08;
-            D_00B66790[local_18e].f02 += D_00B66790[local_18e].f0A;
-            D_00B66790[local_18e].f04 += D_00B66790[local_18e].f0C;
-            D_00B66790[local_18e].f0C += D_00B66790[local_18e].f0C >> 2;
-            D_00B66790[local_18e].f0C -= arg1 >> 1;
-            local_1Cg += (local_1Cg >> 5) + (arg1 >> 1);
+        GteLoadVertex0((ScratchCorners *)((int)work + 24));
+        GteTransformVertex();
+        ReadClipCorner(0, (int)tailCorner);
+        myLine->colour = pandorasBoxStreaks[streak].colour;
+        myLine->uv0 = 0x10304;
+        if (!battlePaused) {
+            pandorasBoxStreaks[streak].x += pandorasBoxStreaks[streak].speedX;
+            pandorasBoxStreaks[streak].y += pandorasBoxStreaks[streak].speedY;
+            pandorasBoxStreaks[streak].z += pandorasBoxStreaks[streak].speedZ;
+            pandorasBoxStreaks[streak].speedZ += pandorasBoxStreaks[streak].speedZ >> 2;
+            pandorasBoxStreaks[streak].speedZ -= frame >> 1;
+            theLength += (theLength >> 5) + (frame >> 1);
         }
-        D_00B66790[local_18e].f0E = local_1Cg;
-        local_14c->f00 = local_14c->f00 & 0xffffff | 0x4000000;
-        *(u8 *)((char *)local_14c + 7) = 82;
-        func_00666BBB(0, (int)&local_10a);
-        func_00666BBB(1, (int)local_30f);
-        func_00669EEE((S_00669EEE_m64 *)local_14c);
+        pandorasBoxStreaks[streak].length = theLength;
+        myLine->tag = myLine->tag & 0xffffff | 0x4000000;
+        *(u8 *)((char *)myLine + 7) = 82;
+        StoreClipCorner(0, (int)&cornerX);
+        StoreClipCorner(1, (int)tailCorner);
+        DrawPsxPrimitive((PsxPacket *)myLine);
     }
-    D_00C10118 = (S_0044246C_m50 *)local_14c;
+    effectPacketPointer = myLine;
 }
 
-/* @draft 0x00568C6C ff7 func_00568C6C */
-void func_00568C6C(void)
+/* WHAT IT DOES: Marks all streaks of Pandora's Box as free.
+ * HOW: Clears the age in 400 records, 100 more than are used.
+ * Entry: nothing.
+ * Exit: nothing; pandorasBoxStreaks is cleared. */
+/* @implements 0x00568C6C ff7 ClearPandorasBoxStreaks */
+void ClearPandorasBoxStreaks(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 400; local_4i++) {
-        D_00B66790[local_4i].f06 = 0;
+    for (i = 0; i < 400; i++) {
+        pandorasBoxStreaks[i].age = 0;
     }
 }

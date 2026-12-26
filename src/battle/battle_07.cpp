@@ -1,149 +1,174 @@
 #include "game.h"
 
-/* @draft 0x004351C0 ff7 func_004351C0 */
-int func_004351C0(int arg0)
+/* WHAT IT DOES: Tells how much countdown time an actor has had since the last action.
+ * HOW: Reads the sum that is being filled now and drops the low twelve bits.
+ * Entry: the actor.
+ * Exit: the time in whole units of the timers. */
+/* @implements 0x004351C0 ff7 GetCountdownTimePassed */
+int GetCountdownTimePassed(int actor)
 {
-    return *(int *)((char *)D_009A0028 + D_0099FF50 * 40 + arg0 * 4) >> 12;
+    return *(int *)((char *)countdownTimeSums + timeSumSet * 40 + actor * 4) >> 12;
 }
 
-/* @draft 0x004351DA ff7 func_004351DA */
-void func_004351DA(void)
+/* WHAT IT DOES: Gives the time that has passed since the last action to all timers of the
+ *      actors.
+ * HOW: Two sets of sums take turns: the one that was filled is used up here, while the other
+ *      starts to fill. Regeneration and the like change the HP by drift times time; an actor
+ *      that falls below zero dies as if it had killed itself. Each running timer is lowered:
+ *      timer 0 by battle time, 2 and 3 by the countdown time, the others by the actor's own
+ *      time. A timer at zero queues an event. Remainders are kept for the next time.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004351DA ff7 ApplyBattleTimePassed */
+void ApplyBattleTimePassed(void)
 {
-    int local_40j;
-    int local_3Cn;
-    int local_38g;
-    int local_34i;
-    int local_30f;
-    int local_2Cj;
-    int local_28;
-    int local_24e;
-    int local_20b;
-    int local_1Cf;
-    int local_18p;
-    int local_14a;
-    int local_10n;
-    int *local_Cj;
-    int *local_8h;
-    int local_4i;
+    int ownTimePassed;
+    int theTimeLeft;
+    int newHp;
+    int curMaxHp;
+    int drift;
+    int thisHpChange;
+    int curActorTime;
+    int downUnits;
+    int theDownTime;
+    int actorUnits;
+    int ownTimer;
+    int i;
+    int set;
+    int *actorSums;
+    int *downSums;
+    int thisBattleUnits;
 
-    local_10n = D_0099FF50;
-    D_0099FF50 ^= 1;
-    local_Cj = (int *)(local_10n * 40 + (int)D_0099FFD8);
-    local_8h = (int *)(local_10n * 40 + (int)&D_009A0028[0].f00);
-    local_4i = D_0099FF80[local_10n] >> 13;
-    D_0099FF80[local_10n] &= 0x1fff;
-    for (local_14a = 0; local_14a < 10; local_14a++) {
-        local_30f = D_0099A1C0[local_14a].f06;
-        local_28 = local_Cj[local_14a];
-        local_20b = local_8h[local_14a];
-        D_0099FFB0[local_14a] += local_28;
-        local_1Cf = D_0099FFB0[local_14a] >> 13;
-        D_0099FFB0[local_14a] &= 0x1fff;
-        D_0099FF88[local_14a] += local_20b;
-        local_24e = D_0099FF88[local_14a] >> 12;
-        D_0099FF88[local_14a] &= 0xfff;
-        D_0099FF58[local_14a] += local_28 * local_30f;
-        local_2Cj = D_0099FF58[local_14a] >> 15;
-        D_0099FF58[local_14a] &= 0x7fff;
-        local_Cj[local_14a] = 0;
-        local_8h[local_14a] = 0;
-        if (!(D_0099C78C[local_14a].f00 & 1)) {
-            local_38g = D_0099C78C[local_14a].f2C + local_2Cj;
-            local_34i = D_0099C78C[local_14a].f30;
-            if (local_38g < 0) {
-                D_0099C78C[local_14a].f00 |= 1;
-                func_005C8952(local_14a, local_14a, 1);
-                func_005C88A1();
-                local_38g = 0;
-            } else if (local_38g > local_34i) {
-                local_38g = local_34i;
+    set = timeSumSet;
+    timeSumSet ^= 1;
+    actorSums = (int *)(set * 40 + (int)actorTimeSums);
+    downSums = (int *)(set * 40 + (int)&countdownTimeSums[0].firstSum);
+    thisBattleUnits = battleTimeSums[set] >> 13;
+    battleTimeSums[set] &= 0x1fff;
+    for (i = 0; i < 10; i++) {
+        drift = actorTimers[i].hpDrift;
+        curActorTime = actorSums[i];
+        theDownTime = downSums[i];
+        actorTimeRemainders[i] += curActorTime;
+        actorUnits = actorTimeRemainders[i] >> 13;
+        actorTimeRemainders[i] &= 0x1fff;
+        countdownRemainders[i] += theDownTime;
+        downUnits = countdownRemainders[i] >> 12;
+        countdownRemainders[i] &= 0xfff;
+        hpDriftRemainders[i] += curActorTime * drift;
+        thisHpChange = hpDriftRemainders[i] >> 15;
+        hpDriftRemainders[i] &= 0x7fff;
+        actorSums[i] = 0;
+        downSums[i] = 0;
+        if (!(battleActors[i].statuses & 1)) {
+            newHp = (u32)battleActors[i].hp + thisHpChange;
+            curMaxHp = battleActors[i].maxHp;
+            if (newHp < 0) {
+                battleActors[i].statuses |= 1;
+                HandleActorDeath(i, i, 1);
+                RunFormationScripts();
+                newHp = 0;
+            } else if (newHp > curMaxHp) {
+                newHp = curMaxHp;
             }
-            D_0099C78C[local_14a].f2C = local_38g;
+            battleActors[i].hp = newHp;
         }
-        for (local_18p = 0; local_18p < 16; local_18p++) {
-            local_3Cn = *(u8 *)((char *)D_0099A1C0 + local_14a * 68 + local_18p + 16);
-            if (local_3Cn) {
-                switch (local_18p) {
+        for (ownTimer = 0; ownTimer < 16; ownTimer++) {
+            theTimeLeft = *(u8 *)((char *)actorTimers + i * 68 + ownTimer + 16);
+            if (theTimeLeft) {
+                switch (ownTimer) {
                 case 0:
-                    local_40j = local_4i;
+                    ownTimePassed = thisBattleUnits;
                     break;
                 case 2:
                 case 3:
-                    local_40j = local_24e;
+                    ownTimePassed = downUnits;
                     break;
                 default:
-                    local_40j = local_1Cf;
+                    ownTimePassed = actorUnits;
                 }
-                local_3Cn -= local_40j;
-                if (local_3Cn < 0) {
-                    local_3Cn = 0;
+                theTimeLeft -= ownTimePassed;
+                if (theTimeLeft < 0) {
+                    theTimeLeft = 0;
                 }
-                if (!local_3Cn) {
-                    func_004350A9(2, local_14a, local_18p, local_18p);
+                if (!theTimeLeft) {
+                    QueueBattleEvent(2, i, ownTimer, ownTimer);
                 }
-                *(u8 *)((char *)D_0099A1C0 + local_14a * 68 + local_18p + 16) = local_3Cn;
+                *(u8 *)((char *)actorTimers + i * 68 + ownTimer + 16) = theTimeLeft;
             }
         }
     }
 }
 
-/* @draft 0x004354AF ff7 func_004354AF */
-void func_004354AF(void)
+/* WHAT IT DOES: Adds one step of time to the sums of the battle.
+ * HOW: Each actor has a step for its own time, which haste and slow change, and one for the
+ *      countdowns.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004354AF ff7 AddBattleTime */
+void AddBattleTime(void)
 {
-    int *local_10i;
-    int local_Cd;
-    int *local_8e;
-    int *local_4i;
+    int *battleSum;
+    int i;
+    int *actorSums;
+    int *downSums;
 
-    local_8e = (int *)(D_0099FF50 * 40 + (int)D_0099FFD8);
-    local_4i = (int *)(D_0099FF50 * 40 + (int)&D_009A0028[0].f00);
-    local_10i = (int *)((int)&D_0099FF80[0] + D_0099FF50 * 4);
-    *local_10i += D_0099C3AE;
-    for (local_Cd = 0; local_Cd < 10; local_Cd++) {
-        local_8e[local_Cd] += D_0099A1C0[local_Cd].f00;
-        local_4i[local_Cd] += D_0099A1C0[local_Cd].f0A;
+    actorSums = (int *)(timeSumSet * 40 + (int)actorTimeSums);
+    downSums = (int *)(timeSumSet * 40 + (int)&countdownTimeSums[0].firstSum);
+    battleSum = (int *)((int)&battleTimeSums[0] + timeSumSet * 4);
+    *battleSum += battleTimeStep;
+    for (i = 0; i < 10; i++) {
+        actorSums[i] += actorTimers[i].timeStep;
+        downSums[i] += actorTimers[i].countdownStep;
     }
 }
 
-/* @draft 0x00435560 ff7 func_00435560 */
-void func_00435560(void)
+/* WHAT IT DOES: Works out the HP, MP and barrier gauges that the menu shows for the three party
+ *      members.
+ * HOW: Adds to the shown values what the time since the last action will change, without
+ *      changing the battle itself. HP stay between 0 and the most. HP and MP are left alone
+ *      when bit 1 of specialBattleFlags is set. Both barriers are doubled for the gauge.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00435560 ff7 UpdateMemberGauges */
+void UpdateMemberGauges(void)
 {
-    int local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int *local_4i;
+    int drift;
+    int mpNow;
+    int magicBarrier;
+    int myTimePassed;
+    int shownHpNow;
+    int theBarrier;
+    int member;
+    int *actorSums;
 
-    local_4i = (int *)(D_0099FF50 * 40 + (int)D_0099FFD8);
-    for (local_8g = 0; local_8g < 3; local_8g++) {
-        local_20k = D_0099A1C0[local_8g].f06;
-        local_10c = D_0099A1C0[local_8g].f3C;
-        local_1Cl = D_0099A1C0[local_8g].f3E;
-        local_Ch = D_0099A1C0[local_8g].f14;
-        local_18g = D_0099A1C0[local_8g].f15;
-        local_14e = local_4i[local_8g];
-        local_10c += local_20k * local_14e >> 15;
-        if (local_10c < 0) {
-            local_10c = 0;
-        } else if (local_10c > D_0099C78C[local_8g].f30) {
-            local_10c = D_0099C78C[local_8g].f30;
+    actorSums = (int *)(timeSumSet * 40 + (int)actorTimeSums);
+    for (member = 0; member < 3; member++) {
+        drift = actorTimers[member].hpDrift;
+        shownHpNow = actorTimers[member].shownHp;
+        mpNow = actorTimers[member].shownMp;
+        theBarrier = actorTimers[member].barrierTimer;
+        magicBarrier = actorTimers[member].magicBarrierTimer;
+        myTimePassed = actorSums[member];
+        shownHpNow += drift * myTimePassed >> 15;
+        if (shownHpNow < 0) {
+            shownHpNow = 0;
+        } else if (shownHpNow > (u32)battleActors[member].maxHp) {
+            shownHpNow = battleActors[member].maxHp;
         }
-        local_Ch -= local_14e >> 13;
-        local_18g -= local_14e >> 13;
-        if (local_Ch < 0) {
-            local_Ch = 0;
+        theBarrier -= myTimePassed >> 13;
+        magicBarrier -= myTimePassed >> 13;
+        if (theBarrier < 0) {
+            theBarrier = 0;
         }
-        if (local_18g < 0) {
-            local_18g = 0;
+        if (magicBarrier < 0) {
+            magicBarrier = 0;
         }
-        if (!(D_0099C77C & 2)) {
-            D_00DABA81[local_8g].f0F = local_10c;
-            D_00DABA81[local_8g].f13 = local_1Cl;
+        if (!(specialBattleFlags & 2)) {
+            memberStats[member].hp = shownHpNow;
+            memberStats[member].mp = mpNow;
         }
-        D_00DABA81[local_8g].f1B = local_Ch * 2;
-        D_00DABA81[local_8g].f1D = local_18g * 2;
+        memberStats[member].shownBarrier = theBarrier * 2;
+        memberStats[member].shownMagicBarrier = magicBarrier * 2;
     }
 }

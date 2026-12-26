@@ -1,22 +1,31 @@
 #include "game.h"
 
-/* @draft 0x006ACB60 ff7 func_006ACB60 */
-void func_006ACB60(S_006ACB60_8 *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Copies the settings of a blend mode into a render state.
+ * HOW: Copies the opacity, the two factors and the mark for the sorting by depth. The numbers
+ *      of the bits of the device are not needed there.
+ * Entry: the blend setting, which may be 0, and the render state.
+ * Exit: the render state has the settings. */
+/* @implements 0x006ACB60 ff7 CopyBlendModeToState */
+void CopyBlendModeToState(BlendModeSetting *blendSetting, RenderStateForm *renderState)
 {
-    if (arg0) {
-        arg1->f60 = arg0->f20;
-        arg1->f5C = arg0->f08;
-        arg1->f34 = arg0->f0C;
-        arg1->f38 = arg0->f14;
-        arg1->f48 = arg0->f04;
+    if (blendSetting) {
+        renderState->blendSpareValue = blendSetting->spareValue;
+        renderState->blendAlpha = blendSetting->opacity;
+        renderState->sourceBlend = blendSetting->sourceFactor;
+        renderState->targetBlend = blendSetting->targetFactor;
+        renderState->sortsByDepth = blendSetting->depthSorted;
     }
 }
 
-/* @draft 0x006ACBA7 ff7 func_006ACBA7 */
-S_006ACB60_8 *func_006ACBA7(S_00428FFC_mC *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Asks the driver in use for the settings of a blend mode.
+ * HOW: Calls the function in the driver table.
+ * Entry: number of the blend mode and the graphics record.
+ * Exit: returns the blend setting, or 0 when the driver has none. */
+/* @implements 0x006ACBA7 ff7 GetDriverBlendMode */
+BlendModeSetting *GetDriverBlendMode(void *blendMode, GraphicsState *graphics)
 {
-    S_0066003E_m8 *local_4i;
+    DriverTable *driver;
 
-    local_4i = func_0066667E(arg1);
-    return (S_006ACB60_8 *)((int (*)(int, int))local_4i->f5C)((int)arg0, (int)arg1);
+    driver = GetDriverTable(graphics);
+    return (BlendModeSetting *)((int (*)(int, int))driver->getBlendSettings)((int)blendMode, (int)graphics);
 }

@@ -1,529 +1,680 @@
 #include "game.h"
 
-/* @draft 0x00433480 ff7 func_00433480 */
-int func_00433480(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Gives how an actor takes an element or a status, from 0 to 7, 3 being nothing
+ *      special.
+ * HOW: Works out the lists of all kinds of reaction and gives the first kind that touches one
+ *      of the elements or statuses. 0 is death, 2 double damage, 4 half, 5 no effect, 6
+ *      absorbing and 7 full recovery.
+ * Entry: the actor, the elements, the statuses.
+ * Exit: the kind of reaction. */
+/* @implements 0x00433480 ff7 GetElementReaction */
+int GetElementReaction(int actor, int elements, int statuses)
 {
-    int local_44f;
-    int local_40p[8];
-    int local_20m[8];
+    int kind;
+    int elementMasks[8];
+    int statusHits[8];
 
-    func_004334F0(arg1, arg2, arg0, (int *)(int)local_40p, 0, 0);
-    for (local_44f = 0; local_44f < 8; local_44f++) {
-        if (local_40p[local_44f] & arg1) {
+    CollectActorReactions(elements, statuses, actor, elementMasks, 0, 0);
+    for (kind = 0; kind < 8; kind++) {
+        if (elementMasks[kind] & elements) {
             break;
         }
-        if (local_20m[local_44f] & arg2) {
+        if (statusHits[kind] & statuses) {
             break;
         }
     }
-    if (local_44f == 8) {
-        local_44f = 3;
+    if (kind == 8) {
+        kind = 3;
     }
-    return local_44f;
+    return kind;
 }
 
-/* @draft 0x004334F0 ff7 func_004334F0 */
-void func_004334F0(int arg0, int arg1, int arg2, int *arg3, int arg4, int arg5)
+/* WHAT IT DOES: Works out for each kind of reaction which of the given elements and statuses an
+ *      actor takes in that way.
+ * HOW: The list has eight masks for elements and eight for statuses. A party member brings its
+ *      halved, nullified and absorbed elements. An enemy has eight pairs of an element and a
+ *      kind in its scene record; numbers from 32 on are statuses. The statuses the actor is
+ *      safe from come in at kind 5. The shield status absorbs the first nine elements and makes
+ *      the next six do nothing. Masks that battle scripts can set are added. An actor that is
+ *      safe from poison in one way, as element or status, is safe in both. At the end only the
+ *      elements and statuses asked for are kept. The statuses of kind 5 only count when the
+ *      actor is safe from all of them.
+ * Entry: the elements, the statuses, the actor, the list of 16 masks to fill, not 0 when the
+ *        shields of the actor count, not 0 when the attack takes death away.
+ * Exit: nothing; the list is filled. */
+/* @implements 0x004334F0 ff7 CollectActorReactions */
+void CollectActorReactions(int elements, int statusesArg, int actor, int *reactions, int shieldsCount, int curesDeath)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    u8 *local_Cg;
-    S_004334F0_m8 *local_8g;
-    int local_4i;
+    int statusPart;
+    int element;
+    int kindWord;
+    u8 *enemyRecord;
+    MemberElementRecord *member;
+    int i;
 
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        arg3[local_4i] = 0;
-        arg3[local_4i + 8] = 0;
+    for (i = 0; i < 8; i++) {
+        reactions[i] = 0;
+        reactions[i + 8] = 0;
     }
-    if (arg2 < 3) {
-        local_8g = (S_004334F0_m8 *)(arg2 * 0x440 + (int)D_00DABA80);
-        arg3[4] = local_8g->f3E;
-        arg3[5] = local_8g->f40;
-        arg3[6] = local_8g->f42;
-    } else if (arg2 >= 4) {
-        local_Cg = (u8 *)(D_00999E44[arg2 - 4].f00 * 184 + (int)D_0099A54C);
-        for (local_4i = 0; (u32)local_4i < 8; local_4i++) {
-            local_14g = local_Cg[local_4i + 40];
-            local_10e = local_Cg[local_4i + 48];
-            if (local_14g != 255) {
-                local_18 = local_14g / 32;
-                arg3[(local_10e + local_18 * 8)] |= 1 << local_14g % 32;
+    if (actor < 3) {
+        member = (MemberElementRecord *)(actor * 0x440 + (int)memberBattleRecords);
+        reactions[4] = member->halvedElements;
+        reactions[5] = member->nullifiedElements;
+        reactions[6] = member->absorbedElements;
+    } else if (actor >= 4) {
+        enemyRecord = (u8 *)(formationEnemies[actor - 4].enemy * 184 + (int)sceneEnemies);
+        for (i = 0; (u32)i < 8; i++) {
+            element = enemyRecord[i + 40];
+            kindWord = enemyRecord[i + 48];
+            if (element != 255) {
+                statusPart = element / 32;
+                reactions[(kindWord + statusPart * 8)] |= 1 << element % 32;
             }
         }
     }
-    arg3[13] |= func_004344D8(arg2, arg4, arg5);
-    if (arg4 && D_0099C78C[arg2].f00 & 0x100000) {
-        arg3[6] |= 0x1ff;
-        arg3[5] |= 0x7e00;
+    reactions[13] |= GetStatusImmunity(actor, shieldsCount, curesDeath);
+    if (shieldsCount && battleActors[actor].statuses & 0x100000) {
+        reactions[6] |= 0x1ff;
+        reactions[5] |= 0x7e00;
     }
-    arg3[6] |= D_0099C78C[arg2].f26;
-    arg3[5] |= D_0099C78C[arg2].f54;
-    if (arg3[5] & 0x10 || arg3[13] & 8) {
-        arg3[5] |= 0x10;
-        arg3[13] |= 8;
+    reactions[6] |= battleActors[actor].absorbedElements;
+    reactions[5] |= battleActors[actor].nullifiedElements;
+    if (reactions[5] & 0x10 || reactions[13] & 8) {
+        reactions[5] |= 0x10;
+        reactions[13] |= 8;
     }
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        arg3[local_4i] &= arg0;
-        arg3[local_4i + 8] &= arg1;
-        if (local_4i == 5 && arg3[local_4i + 8] != arg1) {
-            arg3[local_4i + 8] = 0;
+    for (i = 0; i < 8; i++) {
+        reactions[i] &= elements;
+        reactions[i + 8] &= statusesArg;
+        if (i == 5 && reactions[i + 8] != statusesArg) {
+            reactions[i + 8] = 0;
         }
     }
 }
 
-/* @draft 0x00433763 ff7 func_00433763 */
-void func_00433763(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Tells a battle script how each of several actors takes an element or a status.
+ * HOW: Every actor starts with 3, nothing special. The actors of the mask get their own kind,
+ *      and those with another kind than 3 become the new target mask of the script.
+ * Entry: the mask of the actors, the elements, the statuses.
+ * Exit: nothing; the reaction of each actor and the target mask are set. */
+/* @implements 0x00433763 ff7 MarkElementReactions */
+void MarkElementReactions(int actorMask, int elements, int statuses)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int kind;
+    int actor;
+    int foundActors;
 
-    local_4i = 0;
-    for (local_8 = 0; local_8 < 10; local_8++) {
-        D_0099C78C[local_8].f0B = 3;
-        if (arg0 & 1 << local_8) {
-            local_Cb = func_00433480(local_8, arg1, arg2);
-            if (local_Cb != 3) {
-                D_0099C78C[local_8].f0B = local_Cb;
-                local_4i |= 1 << local_8;
+    foundActors = 0;
+    for (actor = 0; actor < 10; actor++) {
+        battleActors[actor].elementReaction = 3;
+        if (actorMask & 1 << actor) {
+            kind = GetElementReaction(actor, elements, statuses);
+            if (kind != 3) {
+                battleActors[actor].elementReaction = kind;
+                foundActors |= 1 << actor;
             }
         }
     }
-    D_0099C75E = local_4i;
+    aiTargetMask = foundActors;
 }
 
-/* @draft 0x004337F7 ff7 func_004337F7 */
-void func_004337F7(void)
+/* WHAT IT DOES: Works out how the target takes the elements and statuses of the current attack.
+ * HOW: Puts the three status masks of the attack together. The shields of the target do not
+ *      count against items, and whether the attack takes death away is handed on. When the
+ *      attack has a power, being safe from its statuses does not count, so that the damage
+ *      still works. The kinds that are found become bits of the result. The result is 0 for
+ *      attacks that lack the flag 0x80.
+ * Entry: none; reads the attack being worked out.
+ * Exit: nothing; the result is stored in the attack. */
+/* @implements 0x004337F7 ff7 SetAttackReactions */
+void SetAttackReactions(void)
 {
-    int local_58j;
-    int local_54h;
-    int local_50f;
-    int local_4Cg;
-    u16 local_48a;
-    int local_44;
-    int local_40n[13];
-    int local_Ck;
-    int unused_8l[2];
+    int useShields;
+    int curStatuses;
+    int curesDeath;
+    int thisI;
+    u16 foundKinds;
+    int elementMask;
+    int reactions[13];
+    int myImmuneStatuses;
+    int unusedNow[2];
 
-    local_48a = 0;
-    local_54h = 0;
-    local_44 = D_0098E4BC->f44;
-    for (local_4Cg = 0; local_4Cg < 3; local_4Cg++) {
-        local_54h |= *(int *)((char *)D_0098E4BC + local_4Cg * 4 + 128);
+    foundKinds = 0;
+    curStatuses = 0;
+    elementMask = currentAttack->elements;
+    for (thisI = 0; thisI < 3; thisI++) {
+        curStatuses |= *(int *)((char *)currentAttack + thisI * 4 + 128);
     }
-    local_58j = D_0098E4BC->f0C != 4;
-    local_50f = D_0098E4BC->f84 & 1 ? 1 : 0;
-    func_004334F0(local_44, local_54h, D_0098E4BC->f208, (int *)(int)local_40n, local_58j, local_50f);
-    if (D_0098E4BC->f48 && local_Ck) {
-        local_Ck = 0;
+    useShields = currentAttack->command != 4;
+    curesDeath = currentAttack->statusCured & 1 ? 1 : 0;
+    CollectActorReactions(elementMask, curStatuses, currentAttack->target, reactions, useShields, curesDeath);
+    if (currentAttack->power && myImmuneStatuses) {
+        myImmuneStatuses = 0;
     }
-    for (local_4Cg = 0; local_4Cg < 16; local_4Cg++) {
-        if (local_40n[local_4Cg]) {
-            local_48a |= 1 << local_4Cg % 8;
+    for (thisI = 0; thisI < 16; thisI++) {
+        if (reactions[thisI]) {
+            foundKinds |= 1 << thisI % 8;
         }
     }
-    D_0098E4BC->f230 = local_48a;
-    if (!(D_0098E4BC->f6C & 0x80)) {
-        D_0098E4BC->f230 = 0;
+    currentAttack->elementResult = foundKinds;
+    if (!(currentAttack->attackFlags & 0x80)) {
+        currentAttack->elementResult = 0;
     }
 }
 
-/* @draft 0x00433932 ff7 func_00433932 */
-void func_00433932(int arg0)
+/* WHAT IT DOES: Sets how fast the gauge and the timers of an actor run, by speed and statuses.
+ * HOW: The highest status bit is first taken as stop or paralysis, by the mode in force. A dead
+ *      or stopped actor has no time at all. Otherwise the battle time counts double, once with
+ *      slow and four times with haste, and the countdowns get 34, 68 or 136. The gauge gets the
+ *      time multiplied by the speed; party members get their speed bonus and 50 more, and both
+ *      are divided by the base of the party. Sleep, stone and paralysis stop only the gauge.
+ * Entry: the actor.
+ * Exit: nothing; the three steps of the actor are set. */
+/* @implements 0x00433932 ff7 UpdateActorTimeSteps */
+void UpdateActorTimeSteps(int actor)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    int thisSpeed;
+    int countdown;
+    int myTimeStep;
+    int statusMask;
+    int gauge;
 
-    local_8f = D_0099C78C[arg0].f00;
-    local_Cf = 0;
-    local_4i = 0;
-    local_10d = 0;
-    if (local_8f & ~0x7fffffff) {
-        switch (D_0099C3CE) {
+    statusMask = battleActors[actor].statuses;
+    myTimeStep = 0;
+    gauge = 0;
+    countdown = 0;
+    if (statusMask & ~0x7fffffff) {
+        switch (specialStatusMode) {
         case 0:
         case 3:
-            local_8f |= 0x400;
+            statusMask |= 0x400;
             break;
         case 1:
-            local_8f |= 0x2000000;
+            statusMask |= 0x2000000;
         }
     }
-    if (!(local_8f & 0x401)) {
-        local_Cf = D_0099C3AE;
-        local_10d = 34;
-        if (!(local_8f & 0x200)) {
-            local_Cf *= 2;
-            local_10d *= 2;
-            if (local_8f & 0x100) {
-                local_Cf *= 2;
-                local_10d *= 2;
+    if (!(statusMask & 0x401)) {
+        myTimeStep = battleTimeStep;
+        countdown = 34;
+        if (!(statusMask & 0x200)) {
+            myTimeStep *= 2;
+            countdown *= 2;
+            if (statusMask & 0x100) {
+                myTimeStep *= 2;
+                countdown *= 2;
             }
         }
     }
-    if (arg0 < 3) {
-        local_14i = func_005C7E23(arg0, D_0099C78C[arg0].f14, 5);
-        local_4i = local_Cf * (local_14i + 50) / D_0099C3B0;
+    if (actor < 3) {
+        thisSpeed = ApplyStatBonus(actor, battleActors[actor].speed, 5);
+        gauge = myTimeStep * (thisSpeed + 50) / partySpeedBase;
     } else {
-        local_4i = local_Cf * D_0099C78C[arg0].f14 / D_0099C3B0;
+        gauge = myTimeStep * battleActors[actor].speed / partySpeedBase;
     }
-    if (local_8f & 0x2004004) {
-        local_4i = 0;
+    if (statusMask & 0x2004004) {
+        gauge = 0;
     }
-    D_0099A1C0[arg0].f00 = local_Cf;
-    D_0099A1C0[arg0].f02 = local_4i;
-    D_0099A1C0[arg0].f0A = local_10d;
+    actorTimers[actor].timeStep = myTimeStep;
+    actorTimers[actor].gaugeStep = gauge;
+    actorTimers[actor].countdownStep = countdown;
 }
 
-/* @draft 0x00433AAE ff7 func_00433AAE */
-void func_00433AAE(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the timer of a status that an actor got.
+ * HOW: Finds the timer that belongs to the status and sets it to its starting time. A status
+ *      without a timer changes nothing.
+ * Entry: the actor, the number of the status, a value that is not read.
+ * Exit: nothing; the timer is set. */
+/* @implements 0x00433AAE ff7 StartStatusTimer */
+void StartStatusTimer(int actor, int status, int gained)
 {
-    int local_4i;
+    int timer;
 
-    local_4i = func_00434494(arg1);
-    if (local_4i >= 0) {
-        *(u8 *)((char *)D_0099A1C0 + arg0 * 68 + local_4i + 16) = D_007AD3E0[local_4i];
+    timer = FindStatusTimer(status);
+    if (timer >= 0) {
+        *(u8 *)((char *)actorTimers + actor * 68 + timer + 16) = statusTimerStarts[timer];
     }
 }
 
-/* @draft 0x00433AE4 ff7 func_00433AE4 */
-void func_00433AE4(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Clears the timer of a status that an actor lost.
+ * HOW: Finds the timer that belongs to the status and sets it to 0. When the status is one that
+ *      colours or holds the actor, such as stop, sleep, regen or shield, its look is brought up
+ *      to date as well.
+ * Entry: the actor, the number of the status, a value that is not read.
+ * Exit: nothing; the timer is cleared. */
+/* @implements 0x00433AE4 ff7 StopStatusTimer */
+void StopStatusTimer(int actor, int status, int gained)
 {
-    int local_4i;
+    int timer;
 
-    local_4i = func_00434494(arg1);
-    if (local_4i >= 0) {
-        *(u8 *)((char *)D_0099A1C0 + arg0 * 68 + local_4i + 16) = 0;
-        if (1 << local_4i & 0xd8b) {
-            func_005C7D20(arg0);
+    timer = FindStatusTimer(status);
+    if (timer >= 0) {
+        *(u8 *)((char *)actorTimers + actor * 68 + timer + 16) = 0;
+        if (1 << timer & 0xd8b) {
+            QueueStatusRefresh(actor);
         }
     }
 }
 
-/* @draft 0x00433B31 ff7 func_00433B31 */
-void func_00433B31(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Follows a status that changes the speed of an actor.
+ * HOW: Works out the time steps of the actor again. The other two values are not read.
+ * Entry: the actor, the number of the status, whether it came.
+ * Exit: nothing; the time steps are set. */
+/* @implements 0x00433B31 ff7 OnSpeedStatusChange */
+void OnSpeedStatusChange(int actor, int status, int gained)
 {
-    func_00433932(arg0);
+    UpdateActorTimeSteps(actor);
 }
 
-/* @draft 0x00433B42 ff7 func_00433B42 */
-void func_00433B42(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Does all that follows when an actor dies.
+ * HOW: An enemy can no longer be aimed at and no longer counts as one to beat. A party member
+ *      loses its limit gauge, its changed form and the raised limit of its HP, and lets go of
+ *      an enemy it controls. For everyone the HP become 0, the timers are cleared, the action
+ *      that was kept is dropped, reserved items are given back and queued actions are struck.
+ *      When the actor stays in the battle and had stolen gil or an item, the party gets it back
+ *      with a message; the item goes to the attacker's side. At the end the look is brought up
+ *      to date.
+ * Entry: the actor, the number of the status, whether it came.
+ * Exit: nothing; the actor, the queues and the gil of the party are changed. */
+/* @implements 0x00433B42 ff7 OnActorDeath */
+void OnActorDeath(int actor, int status, int gained)
 {
-    u16 local_10i;
-    u16 local_Cd;
-    int local_8e;
-    int local_4i;
+    u16 stolenItemHeld;
+    u16 gilBack;
+    int i;
+    int controlledEnemy;
 
-    if (arg0 >= 3) {
-        D_0099C78C[arg0].f04 &= ~0x18;
+    if (actor >= 3) {
+        battleActors[actor].flags &= ~0x18;
     }
-    if (arg0 < 3) {
-        D_0099A468[arg0].f08 = 0;
-        if (D_0099A1C0[arg0].f29 & 8) {
-            D_0099A1C0[arg0].f29 &= 0xf7;
-            D_0099C78C[arg0].f04 &= ~0x10;
-            func_005C7D5A(arg0, 3, 0, 0, 0, 0, 0);
+    if (actor < 3) {
+        partyActors[actor].limitGauge = 0;
+        if (actorTimers[actor].flags & 8) {
+            actorTimers[actor].flags &= 0xf7;
+            battleActors[actor].flags &= ~0x10;
+            QueueSingleAnimation(actor, 3, 0, 0, 0, 0, 0);
         }
-        D_0099C78C[arg0].f30 = D_0099A468[arg0].f12;
-        func_004350A9(2, arg0, 24, 0);
+        battleActors[actor].maxHp = partyActors[actor].baseMaxHp;
+        QueueBattleEvent(2, actor, 24, 0);
     }
-    if (arg0 < 3) {
-        local_4i = D_0099A468[arg0].f06;
-        if (local_4i >= 4) {
-            D_0099C78C[local_4i].f00 &= ~0x400000;
-        }
-    }
-    D_0099C78C[arg0].f2C = 0;
-    func_00433B31(arg0, arg1, arg2);
-    D_0099A1C0[arg0].f06 = 0;
-    D_0099B13C[arg0].f00 = 255;
-    func_00433082(arg0);
-    for (local_8e = 0; local_8e < 16; local_8e++) {
-        *(u8 *)((char *)D_0099A1C0 + arg0 * 68 + local_8e + 16) = 0;
-    }
-    for (local_8e = 0; local_8e < 8; local_8e++) {
-        *(u8 *)((char *)D_0099A1C0 + arg0 * 68 + local_8e + 32) = 0;
-    }
-    if (!(D_0099C3D4 & 1 << arg0)) {
-        if (D_0099C78C[arg0].f50) {
-            local_Cd = D_0099C78C[arg0].f50;
-            D_0099C78C[arg0].f50 = 0;
-            D_00DB1E9C += local_Cd;
-            func_005C7CC9(10, 84, 1, (u16 *)(int)&local_Cd);
-        }
-        if (D_0099C78C[arg0].f52 != 0xffff) {
-            local_10i = D_0099C78C[arg0].f52;
-            D_0099C78C[arg0].f52 = 0xffff;
-            func_004350A9(0, D_0098E4BC->f00, 3, local_10i);
-            func_005C7CC9(10, 82, 1, (u16 *)(int)&local_10i);
+    if (actor < 3) {
+        controlledEnemy = partyActors[actor].manipulatedEnemy;
+        if (controlledEnemy >= 4) {
+            battleActors[controlledEnemy].statuses &= ~0x400000;
         }
     }
-    func_004350A9(0, arg0, 2, 0);
-    func_005C7D20(arg0);
-    func_005C7F04(arg0, 1);
+    battleActors[actor].hp = 0;
+    OnSpeedStatusChange(actor, status, gained);
+    actorTimers[actor].hpDrift = 0;
+    heldActions[actor].priority = 255;
+    ReturnReservedItems(actor);
+    for (i = 0; i < 16; i++) {
+        *(u8 *)((char *)actorTimers + actor * 68 + i + 16) = 0;
+    }
+    for (i = 0; i < 8; i++) {
+        *(u8 *)((char *)actorTimers + actor * 68 + i + 32) = 0;
+    }
+    if (!(removedActors & 1 << actor)) {
+        if (battleActors[actor].stolenGil) {
+            gilBack = battleActors[actor].stolenGil;
+            battleActors[actor].stolenGil = 0;
+            partyGil += gilBack;
+            ShowBattleTextWithValues(10, 84, 1, &gilBack);
+        }
+        if (battleActors[actor].stolenItem != 0xffff) {
+            stolenItemHeld = battleActors[actor].stolenItem;
+            battleActors[actor].stolenItem = 0xffff;
+            QueueBattleEvent(0, currentAttack->attacker, 3, stolenItemHeld);
+            ShowBattleTextWithValues(10, 82, 1, &stolenItemHeld);
+        }
+    }
+    QueueBattleEvent(0, actor, 2, 0);
+    QueueStatusRefresh(actor);
+    CancelActorActions(actor, 1);
 }
 
-/* @draft 0x00433DFD ff7 func_00433DFD */
-void func_00433DFD(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Does all that follows when an actor comes back to life.
+ * HOW: An actor without HP gets all of them. An enemy can be aimed at and counts again. The way
+ *      of vanishing becomes the one it had at the start. Its time runs again, a death sentence
+ *      starts its timer anew, and a berserk actor is told to act by itself. It also reacts to
+ *      attacks again.
+ * Entry: the actor, the number of the status, whether it came.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x00433DFD ff7 OnActorRevival */
+void OnActorRevival(int actor, int status, int gained)
 {
-    if (!D_0099C78C[arg0].f2C) {
-        D_0099C78C[arg0].f2C = D_0099C78C[arg0].f30;
+    if (!battleActors[actor].hp) {
+        battleActors[actor].hp = battleActors[actor].maxHp;
     }
-    if (arg0 >= 3) {
-        D_0099C78C[arg0].f04 |= 0x18;
+    if (actor >= 3) {
+        battleActors[actor].flags |= 0x18;
     }
-    D_0099C78C[arg0].f04 &= ~0x2000;
-    D_00999EA4[arg0].f04 = D_0099A1C0[arg0].f2B;
-    func_00433B31(arg0, arg1, arg2);
-    if (D_0099C78C[arg0].f00 & 0x200000) {
-        func_00433AAE(arg0, 21, 1);
+    battleActors[actor].flags &= ~0x2000;
+    shownActors[actor].deathEffect = actorTimers[actor].firstDeathEffect;
+    OnSpeedStatusChange(actor, status, gained);
+    if (battleActors[actor].statuses & 0x200000) {
+        StartStatusTimer(actor, 21, 1);
     }
-    if (D_0099C78C[arg0].f00 & (int)D_00800000) {
-        func_004350A9(0, arg0, 8, 0);
+    if (battleActors[actor].statuses & 0x800000) {
+        QueueBattleEvent(0, actor, 8, 0);
     }
-    D_0099C3E8 &= ~(1 << arg0);
+    unreactingActors &= ~(1 << actor);
 }
 
-/* @draft 0x00433EFA ff7 func_00433EFA */
-void func_00433EFA(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Lets an actor act again after a status that held it is gone.
+ * HOW: When no sleep, confusion, stop, stone, berserk or paralysis is left, it queues event 6
+ *      for the actor. When nothing that halts it is left and it has an action that was kept
+ *      while it waited, that action goes back into the queue.
+ * Entry: the actor, two values that are not read.
+ * Exit: nothing; the queues are changed. */
+/* @implements 0x00433EFA ff7 LetActorActAgain */
+void LetActorActAgain(int actor, int status, int gained)
 {
-    if (!(D_0099C78C[arg0].f00 & 0x2804444)) {
-        func_004350A9(0, arg0, 6, 0);
+    if (!(battleActors[actor].statuses & 0x2804444)) {
+        QueueBattleEvent(0, actor, 6, 0);
     }
-    if (!(D_0099C78C[arg0].f00 & 0x2004404) && (D_0099C3CA & 1 << arg0 && D_0099B13C[arg0].f00 != 255)) {
-        func_004324FA((S_004324FA_m4 *)((int)&D_0099B13C[0].f00 + arg0 * 8));
-        D_0099B13C[arg0].f00 = 255;
-    }
-}
-
-/* @draft 0x00433F88 ff7 func_00433F88 */
-void func_00433F88(int arg0)
-{
-    func_004350A9(0, arg0, 8, 0);
-}
-
-/* @draft 0x00433F9F ff7 func_00433F9F */
-void func_00433F9F(int arg0, int arg1, int arg2)
-{
-    if (!(D_0099C78C[arg0].f00 & (int)D_00800040)) {
-        func_004350A9(0, arg0, 9, 0);
-        func_00433EFA(arg0, arg1, arg2);
-    }
-}
-
-/* @draft 0x00433FE0 ff7 func_00433FE0 */
-void func_00433FE0(int arg0, int arg1, int arg2)
-{
-    func_00433B31(arg0, arg1, arg2);
-    func_00433AAE(arg0, arg1, arg2);
-    func_004350A9(0, arg0, 4, 0);
-    D_0099C78C[arg0].f00 &= ~0x400000;
-    if (arg1 == 14) {
-        D_0099C78C[arg0].f00 &= ~0x800804c;
+    if (!(battleActors[actor].statuses & 0x2004404) && (busyActors & 1 << actor && heldActions[actor].priority != 255)) {
+        QueueBattleAction(&heldActions[actor]);
+        heldActions[actor].priority = 255;
     }
 }
 
-/* @draft 0x00434061 ff7 func_00434061 */
-void func_00434061(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Follows a status that makes an actor act by itself: confusion or berserk.
+ * HOW: Queues event 8 for the actor.
+ * Entry: the actor.
+ * Exit: nothing; the queue is changed. */
+/* @implements 0x00433F88 ff7 OnControlLoss */
+void OnControlLoss(int actor)
 {
-    func_00433B31(arg0, arg1, arg2);
-    func_00433AE4(arg0, arg1, arg2);
-    func_00433EFA(arg0, arg1, arg2);
+    QueueBattleEvent(0, actor, 8, 0);
 }
 
-/* @draft 0x004340A2 ff7 func_004340A2 */
-void func_004340A2(int arg0)
+/* WHAT IT DOES: Follows the end of confusion or berserk.
+ * HOW: Only when neither of the two is left, it queues event 9 and lets the actor act again.
+ * Entry: the actor, the number of the status, whether it came.
+ * Exit: nothing; the queues are changed. */
+/* @implements 0x00433F9F ff7 OnControlReturn */
+void OnControlReturn(int actor, int status, int gained)
 {
-    func_004350A9(2, arg0, 21, 15);
+    if (!(battleActors[actor].statuses & 0x800040)) {
+        QueueBattleEvent(0, actor, 9, 0);
+        LetActorActAgain(actor, status, gained);
+    }
 }
 
-/* @draft 0x004340B9 ff7 func_004340B9 */
-void func_004340B9(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Follows a status that halts an actor: sleep, stop, stone or paralysis.
+ * HOW: Works out the time steps, starts the timer of the status, queues event 4 and ends the
+ *      control over the actor by manipulation. Stone also takes away sleep, poison, confusion,
+ *      regen and the drain of both HP and MP.
+ * Entry: the actor, the number of the status, whether it came.
+ * Exit: nothing; the actor and the queue are changed. */
+/* @implements 0x00433FE0 ff7 OnActorHalted */
+void OnActorHalted(int actor, int status, int gained)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    OnSpeedStatusChange(actor, status, gained);
+    StartStatusTimer(actor, status, gained);
+    QueueBattleEvent(0, actor, 4, 0);
+    battleActors[actor].statuses &= ~0x400000;
+    if (status == 14) {
+        battleActors[actor].statuses &= ~0x800804c;
+    }
+}
 
-    local_Cb = 0;
-    local_8 = D_0099C78C[arg0].f30 >> 5;
-    local_4i = D_0099C78C[arg0].f00;
-    if (local_4i & ~0x7fffffff && D_0099C3CE == 1) {
-        local_4i |= 0x8000000;
+/* WHAT IT DOES: Follows the end of a status that halted an actor.
+ * HOW: Works out the time steps, clears the timer of the status and lets the actor act again.
+ * Entry: the actor, the number of the status, whether it came.
+ * Exit: nothing; the actor and the queues are changed. */
+/* @implements 0x00434061 ff7 OnActorReleased */
+void OnActorReleased(int actor, int status, int gained)
+{
+    OnSpeedStatusChange(actor, status, gained);
+    StopStatusTimer(actor, status, gained);
+    LetActorActAgain(actor, status, gained);
+}
+
+/* WHAT IT DOES: Follows the coming and going of silence and frog.
+ * HOW: Queues the event 21 with the value 15 in the second queue for the actor.
+ * Entry: the actor.
+ * Exit: nothing; the queue is changed. */
+/* @implements 0x004340A2 ff7 OnMagicStatusChange */
+void OnMagicStatusChange(int actor)
+{
+    QueueBattleEvent(2, actor, 21, 15);
+}
+
+/* WHAT IT DOES: Sets how many HP an actor wins or loses with time.
+ * HOW: One thirty-second of the most HP is won with regen and lost with the drain of both HP
+ *      and MP; both together cancel out. The highest status bit counts as such a drain in mode
+ *      1. The timer of the status is started or cleared.
+ * Entry: the actor, the number of the status, whether it came.
+ * Exit: nothing; the drift and the timer are set. */
+/* @implements 0x004340B9 ff7 UpdateHpDrift */
+void UpdateHpDrift(int actor, int status, int gained)
+{
+    int drift;
+    int share;
+    int statusMask;
+
+    drift = 0;
+    share = (u32)battleActors[actor].maxHp >> 5;
+    statusMask = battleActors[actor].statuses;
+    if (statusMask & ~0x7fffffff && specialStatusMode == 1) {
+        statusMask |= 0x8000000;
     }
-    if (local_4i & 0x8000) {
-        local_Cb += local_8;
+    if (statusMask & 0x8000) {
+        drift += share;
     }
-    if (local_4i & 0x8000000) {
-        local_Cb -= local_8;
+    if (statusMask & 0x8000000) {
+        drift -= share;
     }
-    D_0099A1C0[arg0].f06 = local_Cb;
-    if (arg2) {
-        func_00433AAE(arg0, arg1, arg2);
+    actorTimers[actor].hpDrift = drift;
+    if (gained) {
+        StartStatusTimer(actor, status, gained);
     } else {
-        func_00433AE4(arg0, arg1, arg2);
+        StopStatusTimer(actor, status, gained);
     }
 }
 
-/* @draft 0x0043417D ff7 func_0043417D */
-void func_0043417D(int arg0)
+/* WHAT IT DOES: Follows the coming of the reflect status.
+ * HOW: Sets the number of spells that are turned back to 3 before the last one.
+ * Entry: the actor.
+ * Exit: nothing; the number is set. */
+/* @implements 0x0043417D ff7 OnReflectGained */
+void OnReflectGained(int actor)
 {
-    D_0099A1C0[arg0].f28 = 3;
+    actorTimers[actor].reflectsLeft = 3;
 }
 
-/* @draft 0x0043418F ff7 func_0043418F */
-void func_0043418F(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Follows the coming and going of the highest status bit, whose meaning depends
+ *      on the battle.
+ * HOW: Mode 1 changes the drift of the HP and then, like the modes 0 and 3, halts the actor or
+ *      lets it go. In mode 3 the actor also gets the idle animation 19 as long as the status
+ *      lasts. Other modes do nothing.
+ * Entry: the actor, the number of the status, whether it came.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x0043418F ff7 OnSpecialStatusChange */
+void OnSpecialStatusChange(int actor, int status, int gained)
 {
-    switch (D_0099C3CE) {
+    switch (specialStatusMode) {
     case 1:
-        func_004340B9(arg0, arg1, arg2);
+        UpdateHpDrift(actor, status, gained);
     case 0:
     case 3:
-        if (arg2) {
-            func_00433FE0(arg0, arg1, arg2);
+        if (gained) {
+            OnActorHalted(actor, status, gained);
         } else {
-            func_00434061(arg0, arg1, arg2);
+            OnActorReleased(actor, status, gained);
         }
     }
-    if (D_0099C3CE == 3) {
-        D_0099C78C[arg0].f16 = arg2 ? 19 : 0;
+    if (specialStatusMode == 3) {
+        battleActors[actor].forcedIdleAnimation = gained ? 19 : 0;
     }
 }
 
-/* @draft 0x0043421E ff7 func_0043421E */
-void func_0043421E(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Follows the start and the end of the control over an enemy.
+ * HOW: Queues event 10 with the new state. At the start the enemy is taken out of the list of
+ *      those ready for a command. At the end the party member that controlled it is found, let
+ *      go and told to act again, and the look of the enemy is brought up to date.
+ * Entry: the enemy, the number of the status, whether it came.
+ * Exit: nothing; the control and the queues are changed. */
+/* @implements 0x0043421E ff7 OnManipulateChange */
+void OnManipulateChange(int enemy, int status, int gained)
 {
-    int local_4i;
+    int member;
 
-    func_004350A9(0, arg0, 10, arg2);
-    if (arg2) {
-        func_004356E0(arg0);
+    QueueBattleEvent(0, enemy, 10, gained);
+    if (gained) {
+        ClearReadyActor(enemy);
     } else {
-        for (local_4i = 0; local_4i < 3; local_4i++) {
-            if (D_0099A468[local_4i].f06 == arg0) {
-                D_0099A468[local_4i].f06 = 0;
-                func_004350A9(0, local_4i, 6, 0);
+        for (member = 0; member < 3; member++) {
+            if (partyActors[member].manipulatedEnemy == enemy) {
+                partyActors[member].manipulatedEnemy = 0;
+                QueueBattleEvent(0, member, 6, 0);
             }
         }
-        func_005C7D20(arg0);
+        QueueStatusRefresh(enemy);
     }
 }
 
-/* @draft 0x004342A6 ff7 func_004342A6 */
-void func_004342A6(int arg0)
+/* WHAT IT DOES: Follows the end of the reflect status.
+ * HOW: Brings the look of the actor up to date.
+ * Entry: the actor.
+ * Exit: nothing; an animation record is queued. */
+/* @implements 0x004342A6 ff7 OnReflectLost */
+void OnReflectLost(int actor)
 {
-    func_005C7D20(arg0);
+    QueueStatusRefresh(actor);
 }
 
-/* @draft 0x004342B7 ff7 func_004342B7 */
-int func_004342B7(void)
+/* WHAT IT DOES: Carries out what follows from statuses that came or went since the last look.
+ * HOW: A dead actor first loses all statuses but death, frog, small, the highest one and those
+ *      it is safe from. Then the statuses of each actor are compared with those of the last
+ *      look. Two tables give the routine for a status that came and for one that went, 255 for
+ *      none. A routine is called only once for an actor in a round, except the two for timers,
+ *      which are called for each status.
+ * Entry: nothing.
+ * Exit: 1 when a routine changed the statuses of an actor again, so that another round is
+ *        needed, otherwise 0. */
+/* @implements 0x004342B7 ff7 HandleStatusChanges */
+int HandleStatusChanges(void)
 {
-    int local_2C;
-    u8 local_28h;
-    int local_24f;
-    int local_20g;
-    int local_1Ch;
-    int local_18b;
-    int local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    int callBit;
+    u8 theRoutineNumber;
+    int gainedUsed;
+    int statusBitKept;
+    int status;
+    int changedStatuses;
+    int present;
+    int before;
+    int called;
+    int theI;
+    int changedAgain;
 
-    local_4i = 0;
-    for (local_8h = 0; local_8h < 10; local_8h++) {
-        if (D_0099C78C[local_8h].f00 & 1) {
-            D_0099C78C[local_8h].f00 &= ~~(D_0099A1C0[local_8h].f34 | ~0x7fffe7fe);
+    changedAgain = 0;
+    for (theI = 0; theI < 10; theI++) {
+        if (battleActors[theI].statuses & 1) {
+            battleActors[theI].statuses &= ~~(actorTimers[theI].statusImmunity | ~0x7fffe7fe);
         }
     }
-    for (local_8h = 0; local_8h < 10; local_8h++) {
-        local_14p = D_0099C78C[local_8h].f00;
-        local_10a = D_0099C78C[local_8h].f44;
-        local_Cj = 0;
-        D_0099C78C[local_8h].f44 = D_0099C78C[local_8h].f00;
-        if (D_0099C78C[local_8h].f08 == -1) {
+    for (theI = 0; theI < 10; theI++) {
+        present = battleActors[theI].statuses;
+        before = battleActors[theI].previousStatuses;
+        called = 0;
+        battleActors[theI].previousStatuses = battleActors[theI].statuses;
+        if (battleActors[theI].kind == -1) {
             continue;
         }
-        if (local_10a != local_14p) {
-            local_20g = 1;
-            local_18b = local_10a ^ local_14p;
-            for (local_1Ch = 0; local_1Ch < 32; local_1Ch++) {
-                if (local_20g & local_18b) {
-                    local_24f = local_20g & local_14p ? 1 : 0;
-                    if (local_24f) {
-                        local_28h = D_007B89C0[local_1Ch];
+        if (before != present) {
+            statusBitKept = 1;
+            changedStatuses = before ^ present;
+            for (status = 0; status < 32; status++) {
+                if (statusBitKept & changedStatuses) {
+                    gainedUsed = statusBitKept & present ? 1 : 0;
+                    if (gainedUsed) {
+                        theRoutineNumber = statusGainedRoutines[status];
                     } else {
-                        local_28h = D_007B89E0[local_1Ch];
+                        theRoutineNumber = statusLostRoutines[status];
                     }
-                    if (local_28h != 255) {
-                        local_2C = 1 << local_28h & ~0x6000;
-                        if (!(local_Cj & local_2C)) {
-                            local_Cj |= local_2C;
-                            ((int (*)(int, int, int))D_007B8980[local_28h])(local_8h, local_1Ch, local_24f);
+                    if (theRoutineNumber != 255) {
+                        callBit = 1 << theRoutineNumber & ~0x6000;
+                        if (!(called & callBit)) {
+                            called |= callBit;
+                            ((int (*)(int, int, int))statusChangeRoutines[theRoutineNumber])(theI, status, gainedUsed);
                         }
                     }
                 }
-                local_20g *= 2;
+                statusBitKept *= 2;
             }
         }
-        if (D_0099C78C[local_8h].f44 != D_0099C78C[local_8h].f00) {
-            local_4i = 1;
+        if (battleActors[theI].previousStatuses != battleActors[theI].statuses) {
+            changedAgain = 1;
         }
     }
-    return local_4i;
+    return changedAgain;
 }
 
-/* @draft 0x00434494 ff7 func_00434494 */
-int func_00434494(int arg0)
+/* WHAT IT DOES: Gives the number of the timer that belongs to a status.
+ * HOW: Looks through the sixteen timers; the last one that fits counts.
+ * Entry: the number of the status.
+ * Exit: the number of the timer, or -1. */
+/* @implements 0x00434494 ff7 FindStatusTimer */
+int FindStatusTimer(int status)
 {
-    int local_8a;
-    int local_4i;
+    int i;
+    int theTimer;
 
-    local_4i = -1;
-    for (local_8a = 0; local_8a < 16; local_8a++) {
-        if (D_007AD3F0[local_8a] == arg0) {
-            local_4i = local_8a;
+    theTimer = -1;
+    for (i = 0; i < 16; i++) {
+        if (timedStatusBits[i] == status) {
+            theTimer = i;
         }
     }
-    return local_4i;
+    return theTimer;
 }
 
-/* @draft 0x004344D8 ff7 func_004344D8 */
-int func_004344D8(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Gives the statuses an actor is safe from.
+ * HOW: Starts with those the actor is always safe from. A changed form is safe from confusion,
+ *      frog and berserk. When the shields count, the resist status protects from all but itself
+ *      and the highest status bit, and death force from death. Peerless protects from all but
+ *      the highest bit. Haste and slow always go together. A party member is not safe from
+ *      death when the attack takes death away. An actor with the flag 0x1000 cannot die, and
+ *      being safe from death also means being safe from the death sentence. For attacks that
+ *      lack the flag 0x80 nothing counts.
+ * Entry: the actor, not 0 when the shields count, not 0 when the attack takes death away.
+ * Exit: the mask of the statuses. */
+/* @implements 0x004344D8 ff7 GetStatusImmunity */
+int GetStatusImmunity(int actor, int shieldsCount, int curesDeath)
 {
-    int local_4i;
+    int immunity;
 
-    local_4i = D_0099A1C0[arg0].f34;
-    if (D_0099A1C0[arg0].f29 & 8) {
-        local_4i |= (int)D_00800840;
+    immunity = actorTimers[actor].statusImmunity;
+    if (actorTimers[actor].flags & 8) {
+        immunity |= 0x800840;
     }
-    if (arg1) {
-        if (D_0099C78C[arg0].f00 & 0x20000000) {
-            local_4i |= 0x5fffffff;
+    if (shieldsCount) {
+        if (battleActors[actor].statuses & 0x20000000) {
+            immunity |= 0x5fffffff;
         }
-        if (D_0099C78C[arg0].f00 & 0x10000000) {
-            local_4i |= 1;
+        if (battleActors[actor].statuses & 0x10000000) {
+            immunity |= 1;
         }
     }
-    if (D_0099C78C[arg0].f00 & 0x1000000) {
-        local_4i |= 0x7fffffff;
+    if (battleActors[actor].statuses & 0x1000000) {
+        immunity |= 0x7fffffff;
     }
-    if (local_4i & 0x300) {
-        local_4i |= 0x300;
+    if (immunity & 0x300) {
+        immunity |= 0x300;
     }
-    if (arg0 < 3 && arg2) {
-        local_4i &= ~0x1;
+    if (actor < 3 && curesDeath) {
+        immunity &= ~0x1;
     }
-    if (D_0099C78C[arg0].f04 & 0x1000) {
-        local_4i |= 1;
+    if (battleActors[actor].flags & 0x1000) {
+        immunity |= 1;
     }
-    if (local_4i & 1) {
-        local_4i |= 0x200000;
+    if (immunity & 1) {
+        immunity |= 0x200000;
     }
-    if (!(D_0098E4BC->f6C & 0x80)) {
-        local_4i = 0;
+    if (!(currentAttack->attackFlags & 0x80)) {
+        immunity = 0;
     }
-    return local_4i;
+    return immunity;
 }

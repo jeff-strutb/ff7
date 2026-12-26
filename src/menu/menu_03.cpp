@@ -1,18 +1,33 @@
 #include "game.h"
 
-/* @draft 0x006F4CC0 ff7 func_006F4CC0 */
-void func_006F4CC0(void)
+/* WHAT IT DOES: Does nothing. It is the start routine of the eleventh menu screen, Quit, which
+ *      is never opened: the choice ends the game at once.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F4CC0 ff7 OpenQuitScreen */
+void OpenQuitScreen(void)
 {
-    int unused_20g[8];
+    int unused[8];
 }
 
-/* @draft 0x006F4CCA ff7 func_006F4CCA */
-void func_006F4CCA(void)
+/* WHAT IT DOES: Does nothing. It stands between the two routines of the quit screen; purpose
+ *      not known.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F4CCA ff7 IdleQuitScreen */
+void IdleQuitScreen(void)
 {
 }
 
-/* @draft 0x006F4CCF ff7 func_006F4CCF */
-void func_006F4CCF(void)
+/* WHAT IT DOES: Does nothing. It is the frame routine of the eleventh menu screen, Quit, which
+ *      is never opened.
+ * HOW: It is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006F4CCF ff7 RunQuitScreen */
+void RunQuitScreen(void)
 {
-    int unused_2Cj[11];
+    int unused[11];
 }

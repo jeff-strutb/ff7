@@ -1,477 +1,531 @@
 #include "game.h"
 
-/* @draft 0x00644730 ff7 func_00644730 */
-void func_00644730(S_0040AA70_m8 *arg0, S_00673C7E_8 *arg1)
+/* WHAT IT DOES: Prepares the rain of the fields.
+ * HOW: Spreads the 64 drops over the frames of a fall and over the table of random numbers, so
+ *      that they do not fall together. The lines are drawn with blend mode 0.
+ * Entry: the graphics, a record for the load options.
+ * Exit: nothing; the drawing list of the rain is made. */
+/* @implements 0x00644730 ff7 InitFieldRain */
+void InitFieldRain(GraphicsState *graphics, GraphicsLoadOptions *options)
 {
-    int local_8a;
-    int local_4i;
+    int drop;
+    int blendMode;
 
-    for (local_8a = 0; local_8a < 64; local_8a++) {
-        D_00CB2578[local_8a].f16 = 0;
-        D_00CB2578[local_8a].f12 = local_8a * 4;
-        D_00CB2578[local_8a].f10 = local_8a % 8;
+    for (drop = 0; drop < 64; drop++) {
+        fieldRainDrops[drop].isFalling = 0;
+        fieldRainDrops[drop].randomPlace = drop * 4;
+        fieldRainDrops[drop].framesLeft = drop % 8;
     }
-    D_00CF15A4 = 1;
-    D_00CF1594 = 32;
-    D_00CF1595 = 32;
-    D_00CF1596 = 32;
-    D_00CF15A8 = 0;
-    local_4i = 0;
-    func_00673D06(local_4i, arg1);
-    D_00CF1590 = func_00670A6F(1, 8, arg1, 0, arg0->f910);
+    fieldRainReady = 1;
+    fieldRainRed = 32;
+    fieldRainGreen = 32;
+    fieldRainBlue = 32;
+    isRainDrawn = 0;
+    blendMode = 0;
+    InitBlendLoadOptions(blendMode, options);
+    fieldRainSprite = (int)CreateSprite(1, 8, options, 0, (SoftwareRenderer *)graphics->spriteKit);
 }
 
-/* @draft 0x006447F3 ff7 func_006447F3 */
-void func_006447F3(void)
+/* WHAT IT DOES: Gives back the drawing list of the rain.
+ * HOW: Does so only when there is one, and forgets it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006447F3 ff7 FreeFieldRain */
+void FreeFieldRain(void)
 {
-    if (D_00CF1590) {
-        func_00670996(D_00CF1590);
-        D_00CF1590 = 0;
-    }
-}
-
-/* @draft 0x00644819 ff7 func_00644819 */
-void func_00644819(S_00644819_8 *arg0)
-{
-    S_00644819_m10 *local_10i;
-    S_00644819_mC *local_Cd;
-    S_00644819_m8 *local_8e;
-    S_00644819_m4 *local_4i;
-
-    if (func_0066DC3B(1, arg0->f00)) {
-        local_4i = (S_00644819_m4 *)arg0->f00->f70;
-        local_4i->f00 = (float)(arg0->f0A * D_00CF08A0);
-        local_4i->f04 = (float)(arg0->f0C * D_00CF08A0);
-        local_4i->f08 = 0x3c23d70a;
-        local_4i->f10 = -0x7fbfbfc0;
-        local_8e = (S_00644819_m8 *)((int)arg0->f00->f70 + 32);
-        local_8e->f00 = (float)(arg0->f0E * D_00CF08A0);
-        local_8e->f04 = (float)(arg0->f10 * D_00CF08A0);
-        local_8e->f08 = 0x3c23d70a;
-        local_8e->f10 = -0x7fbfbfc0;
-        local_Cd = (S_00644819_mC *)((int)arg0->f00->f70 + 64);
-        local_Cd->f00 = (float)(arg0->f0A * D_00CF08A0 + 1);
-        local_Cd->f04 = (float)(arg0->f0C * D_00CF08A0);
-        local_Cd->f08 = 0x3c23d70a;
-        local_Cd->f10 = -0x7fbfbfc0;
-        local_10i = (S_00644819_m10 *)((int)arg0->f00->f70 + 96);
-        local_10i->f00 = (float)(arg0->f0E * D_00CF08A0 + 1);
-        local_10i->f04 = (float)(arg0->f10 * D_00CF08A0);
-        local_10i->f08 = 0x3c23d70a;
-        local_10i->f10 = -0x7fbfbfc0;
-        D_00CF15A8 = 1;
+    if (fieldRainSprite) {
+        FreeSprite((DrawingList *)fieldRainSprite);
+        fieldRainSprite = 0;
     }
 }
 
-/* @draft 0x0064499C ff7 func_0064499C */
-void func_0064499C(S_00663133_8 *arg0)
+/* WHAT IT DOES: Adds the line of one rain drop to the drawing list.
+ * HOW: Makes a thin quad that is one pixel wide on the screen, half see-through and grey, at
+ *      depth 0.01. The first and the third corner lie at the first end of the line, the other
+ *      two at the second end.
+ * Entry: the line, with its drawing list and both ends in field pixels.
+ * Exit: nothing; the rain is marked as having something to draw. */
+/* @implements 0x00644819 ff7 AddFieldRainLine */
+void AddFieldRainLine(FieldRainLine *line)
 {
-    int local_14i;
-    s16 local_10e[4];
-    int local_8e;
-    int local_4i;
+    ScreenVertex *endRight;
+    ScreenVertex *startRight;
+    ScreenVertex *endLeft;
+    ScreenVertex *cornerA;
 
-    func_00661F59();
-    func_00663133(arg0);
-    func_006631C7((S_00660E0B_8 *)arg0);
-    func_00661436(D_00CF08B4, D_00CF08B8);
-    for (local_8e = 0; local_8e < 64; local_8e++) {
-        if (D_00CB2578[local_8e].f16 == 1) {
-            func_00662B3D((P_009E5084 *)(local_8e * 24 + (int)&D_00CB2578[0].f00), (S_00662B3D_C *)(int)local_10e, (int *)(int)&local_4i, (int *)(int)&local_14i);
-            D_00CF159A = local_10e[0] * D_00CF08A0 + D_00CF0C18 * D_00CF08A0 + D_00CF08A4 - D_00CF08B4;
-            D_00CF159C = local_10e[1] * D_00CF08A0 + D_00CF0C1C * D_00CF08A0 + D_00CF08A8 - D_00CF08B8;
-            func_00662B3D((P_009E5084 *)(local_8e * 24 + (int)&D_00CB2578[0].f08), (S_00662B3D_C *)(int)local_10e, (int *)(int)&local_4i, (int *)(int)&local_14i);
-            D_00CF159E = local_10e[0] * D_00CF08A0 + D_00CF0C18 * D_00CF08A0 + D_00CF08A4 - D_00CF08B4;
-            D_00CF15A0 = local_10e[1] * D_00CF08A0 + D_00CF0C1C * D_00CF08A0 + D_00CF08A8 - D_00CF08B8;
-            D_00CF15A8 = 1;
-            func_00644819((S_00644819_8 *)&D_00CF1590);
+    if (ReserveSpritePrimitives(1, line->drawingList)) {
+        cornerA = line->drawingList->currentVertices;
+        cornerA->x = (float)(line->startX * fieldPixelScale);
+        cornerA->y = (float)(line->startY * fieldPixelScale);
+        cornerA->z = 0x3c23d70a;
+        cornerA->colour = -0x7fbfbfc0;
+        endLeft = line->drawingList->currentVertices + 1;
+        endLeft->x = (float)(line->endX * fieldPixelScale);
+        endLeft->y = (float)(line->endY * fieldPixelScale);
+        endLeft->z = 0x3c23d70a;
+        endLeft->colour = -0x7fbfbfc0;
+        startRight = line->drawingList->currentVertices + 2;
+        startRight->x = (float)(line->startX * fieldPixelScale + 1);
+        startRight->y = (float)(line->startY * fieldPixelScale);
+        startRight->z = 0x3c23d70a;
+        startRight->colour = -0x7fbfbfc0;
+        endRight = line->drawingList->currentVertices + 3;
+        endRight->x = (float)(line->endX * fieldPixelScale + 1);
+        endRight->y = (float)(line->endY * fieldPixelScale);
+        endRight->z = 0x3c23d70a;
+        endRight->colour = -0x7fbfbfc0;
+        isRainDrawn = 1;
+    }
+}
+
+/* WHAT IT DOES: Makes the lines of the rain for this frame.
+ * HOW: Turns both ends of every falling drop into places on the screen, adds the shake of the
+ *      screen and hands the line on. The middle of the projection is set to the field's own
+ *      middle for this and put back at the end.
+ * Entry: matrix of the camera.
+ * Exit: nothing. */
+/* @implements 0x0064499C ff7 BuildFieldRain */
+void BuildFieldRain(PsxTurnMatrix *cameraMatrix)
+{
+    int flagBits;
+    s16 screenPlace[4];
+    int dropIndex;
+    int depthCue;
+
+    PsxPushMatrix();
+    PsxSetRotMatrix(cameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)cameraMatrix);
+    PsxSetGeomOffset(fieldOriginX, fieldOriginY);
+    for (dropIndex = 0; dropIndex < 64; dropIndex++) {
+        if (fieldRainDrops[dropIndex].isFalling == 1) {
+            PsxRotTransPers((EffectScratchVector *)(dropIndex * 24 + (int)&fieldRainDrops[0].topX), (EffectScratchVector *)screenPlace, &depthCue, &flagBits);
+            rainLineStartX = screenPlace[0] * fieldPixelScale + screenShiftX * fieldPixelScale + projectionCentreX - fieldOriginX;
+            rainLineStartY = screenPlace[1] * fieldPixelScale + screenShiftY * fieldPixelScale + projectionCentreY - fieldOriginY;
+            PsxRotTransPers((EffectScratchVector *)(dropIndex * 24 + (int)&fieldRainDrops[0].bottomX), (EffectScratchVector *)screenPlace, &depthCue, &flagBits);
+            rainLineEndX = screenPlace[0] * fieldPixelScale + screenShiftX * fieldPixelScale + projectionCentreX - fieldOriginX;
+            rainLineEndY = screenPlace[1] * fieldPixelScale + screenShiftY * fieldPixelScale + projectionCentreY - fieldOriginY;
+            isRainDrawn = 1;
+            AddFieldRainLine((FieldRainLine *)&fieldRainSprite);
         }
     }
-    func_00661F07();
-    func_00661436(D_00CF08A4, D_00CF08A8);
+    PsxPopMatrix();
+    PsxSetGeomOffset(projectionCentreX, projectionCentreY);
 }
 
-/* @draft 0x00644B40 ff7 func_00644B40 */
-void func_00644B40(void)
+/* WHAT IT DOES: Draws the lines of the rain.
+ * HOW: Does so only when a line was added in this frame.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00644B40 ff7 DrawFieldRain */
+void DrawFieldRain(void)
 {
-    if (D_00CF15A8) {
-        func_0066E00A(D_00CF1590, func_00675C8B());
+    if (isRainDrawn) {
+        DrawSpriteBlocks((DrawingList *)fieldRainSprite, GetGraphicsState());
     }
 }
 
-/* @draft 0x00644B62 ff7 func_00644B62 */
-void func_00644B62(void)
+/* WHAT IT DOES: Empties the drawing list of the rain for the next frame.
+ * HOW: Does so only when something was added, and clears that mark.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00644B62 ff7 ResetFieldRain */
+void ResetFieldRain(void)
 {
-    if (D_00CF15A8) {
-        D_00CF15A8 = 0;
-        func_0066DFF5((S_0066EFC8_8 *)D_00CF1590);
-        func_006710B8(D_00CF1590);
+    if (isRainDrawn) {
+        isRainDrawn = 0;
+        ForgetSpriteBlocks((DrawingList *)fieldRainSprite);
+        ResetSprite((DrawingList *)fieldRainSprite);
     }
 }
 
-/* @draft 0x00644B97 ff7 func_00644B97 */
-void func_00644B97(void)
+/* WHAT IT DOES: Lets the rain grow or fade and moves the drops.
+ * HOW: The strength moves by 1 each frame up to 255 while it rains, else down to 0. A quarter
+ *      of it is the number of drops that fall. A drop falls for seven frames, 128 a frame, and
+ *      then starts anew at a random place around the player, up to 1536 away on each side. Its
+ *      line is 256 long, and at the end of the fall its lower end is 640 below the player's
+ *      feet. A drop that is not needed waits one frame and is asked again.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00644B97 ff7 UpdateFieldRain */
+void UpdateFieldRain(void)
 {
-    int local_4i;
+    int drop;
 
-    if (!(D_00DB2347 & 0x80)) {
-        if (D_00CB1F10) {
-            D_00CB1F10--;
+    if (!(rainSetting & 0x80)) {
+        if (rainAmount) {
+            rainAmount--;
         }
-    } else if (D_00CB1F10 != 255) {
-        D_00CB1F10++;
+    } else if (rainAmount != 255) {
+        rainAmount++;
     }
-    for (local_4i = 0; local_4i < 64; local_4i++) {
-        if (!D_00CB2578[local_4i].f10) {
-            if (local_4i < D_00CB1F10 >> 2) {
-                D_00CB2578[local_4i].f16 = 1;
-                D_00CB2578[local_4i].f12++;
-                D_00CB2578[local_4i].f10 = 7;
-                D_00CB2578[local_4i].f08 = (D_00CB2D20[D_00CB2CDC].f0C >> 12) + (s16)(D_008FB9A0[*(u8 *)((char *)D_00CB2578 + local_4i * 24 + 18)] * 12) + (-0x600);
-                D_00CB2578[local_4i].f0A = (D_00CB2D20[D_00CB2CDC].f10 >> 12) + (s16)(D_008FB9A0[(u8)(D_00CB2578[local_4i].f12 * 3)] * 12) + (-0x600);
-                D_00CB2578[local_4i].f00 = D_00CB2578[local_4i].f08;
-                D_00CB2578[local_4i].f02 = D_00CB2578[local_4i].f0A;
-                D_00CB2578[local_4i].f14 = (D_00CB2D20[D_00CB2CDC].f14 >> 12) - 768;
+    for (drop = 0; drop < 64; drop++) {
+        if (!fieldRainDrops[drop].framesLeft) {
+            if (drop < rainAmount >> 2) {
+                fieldRainDrops[drop].isFalling = 1;
+                fieldRainDrops[drop].randomPlace++;
+                fieldRainDrops[drop].framesLeft = 7;
+                fieldRainDrops[drop].bottomX = (fieldModelStates[playerModelSlot].x >> 12) + (s16)(fieldRandomTable[*(u8 *)((char *)fieldRainDrops + drop * 24 + 18)] * 12) + (-0x600);
+                fieldRainDrops[drop].bottomY = (fieldModelStates[playerModelSlot].y >> 12) + (s16)(fieldRandomTable[(u8)(fieldRainDrops[drop].randomPlace * 3)] * 12) + (-0x600);
+                fieldRainDrops[drop].topX = fieldRainDrops[drop].bottomX;
+                fieldRainDrops[drop].topY = fieldRainDrops[drop].bottomY;
+                fieldRainDrops[drop].groundHeight = (fieldModelStates[playerModelSlot].z >> 12) - 768;
             } else {
-                D_00CB2578[local_4i].f10 = 1;
-                D_00CB2578[local_4i].f16 = 0;
+                fieldRainDrops[drop].framesLeft = 1;
+                fieldRainDrops[drop].isFalling = 0;
             }
         }
-        D_00CB2578[local_4i].f0C = D_00CB2578[local_4i].f14 + (D_00CB2578[local_4i].f10 & 7) * 128;
-        D_00CB2578[local_4i].f04 = D_00CB2578[local_4i].f14 + (D_00CB2578[local_4i].f10 & 7) * 128 + 256;
-        D_00CB2578[local_4i].f10--;
+        fieldRainDrops[drop].bottomZ = fieldRainDrops[drop].groundHeight + (fieldRainDrops[drop].framesLeft & 7) * 128;
+        fieldRainDrops[drop].topZ = fieldRainDrops[drop].groundHeight + (fieldRainDrops[drop].framesLeft & 7) * 128 + 256;
+        fieldRainDrops[drop].framesLeft--;
     }
 }
 
-/* @draft 0x00644E00 ff7 func_00644E00 */
+/* WHAT IT DOES: Model effect that stands a model in water: tints what is below the water line
+ *      and draws a splash wherever a limb goes through the surface.
+ * HOW: Mode 0 only stores the values in the model's effect state. Mode 1 tints the model and
+ *      then goes through its bones, but only while it does not play animation 0. For each bone
+ *      that carries a part both ends are worked out in view space and on the screen. The height
+ *      of the water line depends on the kind of field, 1 to 5, and is worked out with fixed
+ *      numbers for each kind from the place of the bone in view space; the base of it is taken
+ *      from the first bone only. Kind 6 has no case, so it goes on with whatever line is left.
+ *      When the line lies between the ends of the bone, a square splash is put at the crossing:
+ *      48 wide, or 20 for kind 2, never under 16, and half as wide when the screen is not in
+ *      its full size. For kind 2 the square hangs below the crossing at depth 0, else it is
+ *      centred on it. The four drawing lists of splashes are used in turn. A counter of three
+ *      frames moves the step of the splash on, 0 to 3. Kind 4 draws no splash when the first
+ *      bone is past a fixed height in the view.
+ * Entry: the model's scene, the values of the effect: mode, model, scale, three colours and
+ *        flags.
+ * Exit: always 0. */
+/* @implements 0x00644E00 ff7 RunModelSplash */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00644E00(S_0063922B_m4 *arg0, S_0064EA90_C *arg1)
+int RunModelSplash(ModelScene *scene, ModelEffectBytes *values)
 {
-    S_00644E00_m1B0 *local_1B0f;
-    S_00644E00_m1AC *local_1ACi;
-    S_00644E00_m1A8 *local_1A8e;
-    S_00428FFC_mC *local_1A4g;
-    S_00644E00_m1A0 *local_1A0g;
-    S_00644E00_m19C *local_19Cp;
-    S_00644E00_m198 *local_198l;
-    S_00428FFC_mC *local_194;
-    float local_190j;
-    s16 local_18Cm[2];
-    int unused_188i;
-    float local_184k;
-    float local_180k;
-    s16 local_17Cn;
-    int local_178k;
-    int local_174h;
-    float local_170h;
-    float local_16Cl;
-    float local_168h;
-    float local_164i;
-    float local_160j;
-    float local_15C;
-    float local_158f;
-    float local_154g;
-    float local_150;
-    int local_14Cj[2];
-    float local_144h;
-    int unused_140p;
-    int local_13Ck[2];
-    float local_134h;
-    int unused_130a;
-    int local_12Ci;
-    int local_128e[16];
-    int local_E8i;
-    S_00428FFC_mC *local_E4j;
-    int local_E0j[16];
-    S_0064DB90_C *local_A0k;
-    int local_9Cd;
-    int local_98n;
-    S_00644E00_m94 *local_94n;
-    S_00428FFC_mC *local_90;
-    float local_8Cb;
-    float local_88o;
-    int local_84o[16];
-    int local_44p;
-    s16 local_40n;
-    int local_3Ca;
-    int local_38m;
-    int local_34n;
-    int local_30o;
-    int local_2Cb;
-    int local_28o;
-    int local_24o;
-    float local_20;
-    float local_1Co;
-    int local_18l;
-    float local_14;
-    float local_10m;
-    int local_Cl;
-    float local_8i;
-    int local_4i;
+    ScreenVertex *rightBottomKept;
+    ScreenVertex *ownCornerRightTop;
+    ScreenVertex *theLeftBottom;
+    ScreenVertex *myLeftTop;
+    ScreenVertex *hangRightBottomUsed;
+    ScreenVertex *thisHangRightTop;
+    ScreenVertex *hangLeftBottom;
+    ScreenVertex *hangLeftTop;
+    float theCrossDepth;
+    s16 splashPointStore[2];
+    int oneSpare;
+    float crossingNow;
+    float thisSplashSize;
+    s16 theHalfSize;
+    int myLocalX;
+    int pointY;
+    float localZ;
+    float endScreenXValue;
+    float ownEndY;
+    float endDepthUsed;
+    float ownEndShare;
+    float startScreenX;
+    float startY;
+    float curStartDepth;
+    float startShareHeld;
+    int endInView[2];
+    float endHeightWord;
+    int unusedVar;
+    int ownStartInView[2];
+    float startHeight;
+    int theSpare;
+    int boneNumberUsed;
+    int boneToScreenNow[16];
+    int boneMatrixNow;
+    SplashBone *boneHere;
+    int viewMatrix[16];
+    ModelEffectBytes *tintValuesKept;
+    int theMode;
+    int modelSlot;
+    ModelSplashState *state;
+    int bones;
+    float waterLine;
+    float distanceHere;
+    int curRootMatrix[16];
+    int thisLineIsKnown;
+    s16 waterScaleUsed;
+    int noSplash;
+    int originX;
+    int curOriginY;
+    int originZWord;
+    int firstHeight;
+    int farHeightUsed;
+    int normalScale;
+    float curBaseLine;
+    float nearSlopeValue;
+    int thisLineAtFar;
+    float scaleFactor;
+    float oneFarSlope;
+    int theViewX;
+    float viewYHere;
+    int thisViewZ;
 
-    local_44p = 0;
-    local_3Ca = 0;
-    local_90 = arg0->fB4;
-    local_9Cd = arg1->f00;
-    local_98n = arg1->f01;
-    local_94n = (S_00644E00_m94 *)(local_98n * 60 + (int)D_00CF2458);
-    local_40n = local_94n->f00;
-    if (D_00CF1158) {
-        memcpy((char *)(int)&local_2Cb, (char *)((D_00CF1158 - 1) * 32 + (int)D_008FF228), 32);
+    thisLineIsKnown = 0;
+    noSplash = 0;
+    bones = (int)scene->skeleton;
+    theMode = values->value0;
+    modelSlot = values->value1;
+    state = (ModelSplashState *)(modelSlot * 60 + (int)modelEffectStates);
+    waterScaleUsed = state->waterScale;
+    if (splashFieldKind) {
+        memcpy(&firstHeight, (const void *)((splashFieldKind - 1) * 32 + (int)splashHeightTables), 32);
     }
-    switch (local_9Cd) {
+    switch (theMode) {
     case 0:
-        local_94n->f00 = arg1->f03 * 256 & 0xff00 | arg1->f02 & 0xff;
-        local_94n->f02 = arg1->f05 * 256 & 0xff00 | arg1->f04 & 0xff;
-        local_94n->f04 = arg1->f07 * 256 & 0xff00 | arg1->f06 & 0xff;
-        local_94n->f06 = arg1->f09 * 256 & 0xff00 | arg1->f08 & 0xff;
-        local_94n->f08 = 0;
-        local_94n->f0A = 0;
-        local_94n->f0C = arg1->f0A;
+        state->waterScale = values->value3 * 256 & 0xff00 | values->value2 & 0xff;
+        state->tintRed = values->value5 * 256 & 0xff00 | values->value4 & 0xff;
+        state->tintGreen = values->value7 * 256 & 0xff00 | values->value6 & 0xff;
+        state->tintBlue = values->value9 * 256 & 0xff00 | values->value8 & 0xff;
+        state->splashStep = 0;
+        state->stepFrames = 0;
+        state->tintFlags = values->value10;
         break;
     case 1:
-        local_A0k = (S_0064DB90_C *)D_00CF2438;
-        local_A0k->f00 = local_94n->f02 & 0xff;
-        local_A0k->f01 = local_94n->f02 >> 8 & 0xff;
-        local_A0k->f02 = local_94n->f04 & 0xff;
-        local_A0k->f03 = local_94n->f04 >> 8 & 0xff;
-        local_A0k->f04 = local_94n->f06 & 0xff;
-        local_A0k->f05 = local_94n->f06 >> 8 & 0xff;
-        local_A0k->f06 = local_94n->f00 & 0xff;
-        local_A0k->f07 = local_94n->f00 >> 8 & 0xff;
-        local_A0k->f08 = local_94n->f0C;
-        func_0064DB90(arg0, local_A0k);
-        if (!D_00CB2D20[local_98n].f64) {
-        } else if (local_90 && (local_E4j = (S_00428FFC_mC *)*(int *)((char *)local_90 + 20)) != 0) {
-            for (local_12Ci = 0; local_12Ci < *(int *)((char *)local_90 + 16); local_12Ci++) {
-                if (*(int *)((char *)local_E4j + 24)) {
-                    local_E8i = *(int *)((char *)*(int *)*(int *)((char *)*(int *)((char *)local_E4j + 24) + 4) + 20);
-                    func_0066C3F4(local_E8i, (int)D_00CF0F48, (int)local_E0j);
-                    func_0067C95F(local_E8i, (int)local_128e);
-                    local_178k = 0;
-                    local_174h = 0;
-                    local_170h = 0.0f;
-                    func_0066C8B0((int)local_E0j, (int)&local_178k, (int)local_13Ck);
-                    func_0066C8B0((int)local_128e, (int)&local_178k, (int)&local_15C);
-                    local_150 = 1.0f / local_150;
-                    local_15C *= local_150;
-                    local_158f *= local_150;
-                    local_154g *= local_150;
-                    local_178k = 0;
-                    local_174h = 0;
-                    local_170h = -(local_E4j->f0C + 1.0f);
-                    func_0066C8B0((int)local_E0j, (int)&local_178k, (int)local_14Cj);
-                    func_0066C8B0((int)local_128e, (int)&local_178k, (int)&local_16Cl);
-                    local_160j = 1.0f / local_160j;
-                    local_16Cl *= local_160j;
-                    local_168h *= local_160j;
-                    local_164i *= local_160j;
-                    if (D_00CF1158) {
-                        local_180k = 48.0f;
-                        switch ((u32)D_00CF1158) {
+        tintValuesKept = (ModelEffectBytes *)modelEffectBytes;
+        tintValuesKept->value0 = state->tintRed & 0xff;
+        tintValuesKept->value1 = state->tintRed >> 8 & 0xff;
+        tintValuesKept->value2 = state->tintGreen & 0xff;
+        tintValuesKept->value3 = state->tintGreen >> 8 & 0xff;
+        tintValuesKept->value4 = state->tintBlue & 0xff;
+        tintValuesKept->value5 = state->tintBlue >> 8 & 0xff;
+        tintValuesKept->value6 = state->waterScale & 0xff;
+        tintValuesKept->value7 = state->waterScale >> 8 & 0xff;
+        tintValuesKept->value8 = state->tintFlags;
+        TintModelByHeight(scene, tintValuesKept);
+        if (!fieldModelStates[modelSlot].anim) {
+        } else if (bones && (boneHere = (SplashBone *)*(int *)((char *)bones + 20)) != 0) {
+            for (boneNumberUsed = 0; boneNumberUsed < *(int *)((char *)bones + 16); boneNumberUsed++) {
+                if (*(int *)((char *)boneHere + 24)) {
+                    boneMatrixNow = *(int *)((char *)*(int *)*(int *)((char *)*(int *)((char *)boneHere + 24) + 4) + 20);
+                    MultiplyMatrix(boneMatrixNow, (int)axisSwapMatrix, (int)viewMatrix);
+                    MakePointToScreenMatrix(boneMatrixNow, (int)boneToScreenNow);
+                    myLocalX = 0;
+                    pointY = 0;
+                    localZ = 0.0f;
+                    TransformPointToClip((int)viewMatrix, (int)&myLocalX, (int)ownStartInView);
+                    TransformPointToClip((int)boneToScreenNow, (int)&myLocalX, (int)&startScreenX);
+                    startShareHeld = 1.0f / startShareHeld;
+                    startScreenX *= startShareHeld;
+                    startY *= startShareHeld;
+                    curStartDepth *= startShareHeld;
+                    myLocalX = 0;
+                    pointY = 0;
+                    localZ = -(boneHere->length + 1.0f);
+                    TransformPointToClip((int)viewMatrix, (int)&myLocalX, (int)endInView);
+                    TransformPointToClip((int)boneToScreenNow, (int)&myLocalX, (int)&endScreenXValue);
+                    ownEndShare = 1.0f / ownEndShare;
+                    endScreenXValue *= ownEndShare;
+                    ownEndY *= ownEndShare;
+                    endDepthUsed *= ownEndShare;
+                    if (splashFieldKind) {
+                        thisSplashSize = 48.0f;
+                        switch ((u32)splashFieldKind) {
                         case 1:
-                            local_38m = 0;
-                            local_34n = 0;
-                            local_30o = 0;
-                            func_0066C3F4(local_E8i, (int)D_00CF0F48, (int)local_84o);
-                            func_0066C948((int)local_84o, (int)&local_38m, (int)&local_Cl);
-                            *(int *)&local_88o = local_4i;
-                            if (!local_44p) {
-                                local_44p = 1;
-                                if ((float)local_2Cb > local_88o) {
-                                    D_008FDF40 = local_20;
+                            originX = 0;
+                            curOriginY = 0;
+                            originZWord = 0;
+                            MultiplyMatrix(boneMatrixNow, (int)axisSwapMatrix, (int)curRootMatrix);
+                            TransformPoint((int)curRootMatrix, (int)&originX, (int)&theViewX);
+                            *(int *)&distanceHere = thisViewZ;
+                            if (!thisLineIsKnown) {
+                                thisLineIsKnown = 1;
+                                if ((float)firstHeight > distanceHere) {
+                                    splashBaseLine = curBaseLine;
                                 } else {
-                                    D_008FDF40 = (local_88o - (float)local_2Cb) * local_1Co + local_20;
+                                    splashBaseLine = (distanceHere - (float)firstHeight) * nearSlopeValue + curBaseLine;
                                 }
                             }
-                            if ((float)local_28o > local_88o) {
-                                *(int *)&local_8Cb = local_18l;
+                            if ((float)farHeightUsed > distanceHere) {
+                                *(int *)&waterLine = thisLineAtFar;
                             } else {
-                                local_8Cb = (local_88o - (float)local_28o) * local_10m + D_008FDF40;
+                                waterLine = (distanceHere - (float)farHeightUsed) * oneFarSlope + splashBaseLine;
                             }
-                            local_8Cb = (float)local_24o * local_8Cb / (float)abs(local_40n) + (float)(local_40n + local_24o) * local_14;
+                            waterLine = (float)normalScale * waterLine / (float)abs(waterScaleUsed) + (float)(waterScaleUsed + normalScale) * scaleFactor;
                             break;
                         case 2:
-                            local_38m = 0;
-                            local_34n = 0;
-                            local_30o = 0;
-                            func_0066C3F4(local_E8i, (int)D_00CF0F48, (int)local_84o);
-                            func_0066C948((int)local_84o, (int)&local_38m, (int)&local_Cl);
-                            *(int *)&local_88o = local_4i;
-                            if (!local_44p) {
-                                local_44p = 1;
-                                if (local_88o < 140.0f) {
-                                    local_18l = 0x3fea233a;
-                                    *(int *)&local_8Cb = local_18l;
+                            originX = 0;
+                            curOriginY = 0;
+                            originZWord = 0;
+                            MultiplyMatrix(boneMatrixNow, (int)axisSwapMatrix, (int)curRootMatrix);
+                            TransformPoint((int)curRootMatrix, (int)&originX, (int)&theViewX);
+                            *(int *)&distanceHere = thisViewZ;
+                            if (!thisLineIsKnown) {
+                                thisLineIsKnown = 1;
+                                if (distanceHere < 140.0f) {
+                                    thisLineAtFar = 0x3fea233a;
+                                    *(int *)&waterLine = thisLineAtFar;
                                 } else {
-                                    local_8Cb = (local_88o - 140.0f) * 0.0122589f + 1.8292f;
+                                    waterLine = (distanceHere - 140.0f) * 0.0122589f + 1.8292f;
                                 }
-                                D_00CF15C0 = local_8Cb;
+                                deepWaterLine = waterLine;
                             }
-                            local_8Cb = D_00CF15C0 - 0.2786f;
-                            local_180k = 20.0f;
+                            waterLine = deepWaterLine - 0.2786f;
+                            thisSplashSize = 20.0f;
                             break;
                         case 3:
-                            local_38m = 0;
-                            local_34n = 0;
-                            local_30o = 0;
-                            func_0066C3F4(local_E8i, (int)D_00CF0F48, (int)local_84o);
-                            func_0066C948((int)local_84o, (int)&local_38m, (int)&local_Cl);
-                            *(int *)&local_88o = local_4i;
-                            if (!local_44p) {
-                                local_44p = 1;
-                                if (local_88o > -165.0f) {
-                                    D_008FDF40 = 70.0f;
+                            originX = 0;
+                            curOriginY = 0;
+                            originZWord = 0;
+                            MultiplyMatrix(boneMatrixNow, (int)axisSwapMatrix, (int)curRootMatrix);
+                            TransformPoint((int)curRootMatrix, (int)&originX, (int)&theViewX);
+                            *(int *)&distanceHere = thisViewZ;
+                            if (!thisLineIsKnown) {
+                                thisLineIsKnown = 1;
+                                if (distanceHere > -165.0f) {
+                                    splashBaseLine = 70.0f;
                                 } else {
-                                    D_008FDF40 = (local_88o + 286.0f) * 0.84f + -60.0f;
+                                    splashBaseLine = (distanceHere + 286.0f) * 0.84f + -60.0f;
                                 }
                             }
-                            local_8Cb = D_008FDF40 * 0.11f + -32.0f;
-                            local_8Cb = 7.0f * local_8Cb / (float)abs(local_40n);
+                            waterLine = splashBaseLine * 0.11f + -32.0f;
+                            waterLine = 7.0f * waterLine / (float)abs(waterScaleUsed);
                             break;
                         case 4:
-                            local_38m = 0;
-                            local_34n = 0;
-                            local_30o = 0;
-                            func_0066C3F4(local_E8i, (int)D_00CF0F48, (int)local_84o);
-                            func_0066C948((int)local_84o, (int)&local_38m, (int)&local_Cl);
-                            *(int *)&local_88o = local_4i;
-                            if (!local_44p) {
-                                local_44p = 1;
-                                if (local_8i > -1350.0f) {
-                                    local_3Ca = 1;
+                            originX = 0;
+                            curOriginY = 0;
+                            originZWord = 0;
+                            MultiplyMatrix(boneMatrixNow, (int)axisSwapMatrix, (int)curRootMatrix);
+                            TransformPoint((int)curRootMatrix, (int)&originX, (int)&theViewX);
+                            *(int *)&distanceHere = thisViewZ;
+                            if (!thisLineIsKnown) {
+                                thisLineIsKnown = 1;
+                                if (viewYHere > -1350.0f) {
+                                    noSplash = 1;
                                 }
-                                if (local_88o < 0.0f) {
-                                    if (local_88o <= -229.0f) {
-                                        D_008FDF40 = 33.0f;
+                                if (distanceHere < 0.0f) {
+                                    if (distanceHere <= -229.0f) {
+                                        splashBaseLine = 33.0f;
                                     } else {
-                                        D_008FDF40 = (local_88o + 229.0f) * -1.121f + 33.0f;
+                                        splashBaseLine = (distanceHere + 229.0f) * -1.121f + 33.0f;
                                     }
                                 } else {
-                                    D_008FDF40 = local_88o * -1.11f;
+                                    splashBaseLine = distanceHere * -1.11f;
                                 }
                             }
-                            local_8Cb = 200.0f + D_008FDF40 + (float)D_00CF0940 * 1.0f;
-                            if (local_40n != 1 && !local_3Ca) {
-                                local_8Cb = 1000.0f;
+                            waterLine = 200.0f + splashBaseLine + (float)splashHeightShift * 1.0f;
+                            if (waterScaleUsed != 1 && !noSplash) {
+                                waterLine = 1000.0f;
                             }
                             break;
                         case 5:
-                            local_38m = 0;
-                            local_34n = 0;
-                            local_30o = 0;
-                            func_0066C3F4(local_E8i, (int)D_00CF0F48, (int)local_84o);
-                            func_0066C948((int)local_84o, (int)&local_38m, (int)&local_Cl);
-                            *(int *)&local_88o = local_4i;
-                            local_8Cb = 9.55f;
-                            local_8Cb = 16.0f * local_8Cb / (float)abs(local_40n);
+                            originX = 0;
+                            curOriginY = 0;
+                            originZWord = 0;
+                            MultiplyMatrix(boneMatrixNow, (int)axisSwapMatrix, (int)curRootMatrix);
+                            TransformPoint((int)curRootMatrix, (int)&originX, (int)&theViewX);
+                            *(int *)&distanceHere = thisViewZ;
+                            waterLine = 9.55f;
+                            waterLine = 16.0f * waterLine / (float)abs(waterScaleUsed);
                         }
-                        if (-local_88o < (float)local_40n * local_8Cb && (!local_3Ca && local_144h - local_134h != 0.0f)) {
-                            local_184k = (-((float)local_40n * local_8Cb) - local_134h) / (local_144h - local_134h);
-                            if (local_184k >= 0.0f && local_184k <= 1.0f) {
-                                local_18Cm[0] = (int)((local_16Cl - local_15C) * local_184k + local_15C);
-                                local_18Cm[1] = (int)((local_168h - local_158f) * local_184k + local_158f);
-                                local_190j = (local_164i - local_154g) * local_184k + local_154g;
-                                if (func_0066DC3B(1, (S_00428FFC_mC *)D_00CF15B0[D_00CF15C4])) {
-                                    if (local_180k < 16.0f) {
-                                        local_180k = 16.0f;
+                        if (-distanceHere < (float)waterScaleUsed * waterLine && (!noSplash && endHeightWord - startHeight != 0.0f)) {
+                            crossingNow = (-((float)waterScaleUsed * waterLine) - startHeight) / (endHeightWord - startHeight);
+                            if (crossingNow >= 0.0f && crossingNow <= 1.0f) {
+                                splashPointStore[0] = (int)((endScreenXValue - startScreenX) * crossingNow + startScreenX);
+                                splashPointStore[1] = (int)((ownEndY - startY) * crossingNow + startY);
+                                theCrossDepth = (endDepthUsed - curStartDepth) * crossingNow + curStartDepth;
+                                if (ReserveSpritePrimitives(1, (DrawingList *)splashQuads[nextSplashQuad])) {
+                                    if (thisSplashSize < 16.0f) {
+                                        thisSplashSize = 16.0f;
                                     }
-                                    local_180k *= 0.5;
-                                    local_17Cn = (int)local_180k;
-                                    if (func_00404D80() != 2) {
-                                        local_17Cn >>= 1;
+                                    thisSplashSize *= 0.5;
+                                    theHalfSize = (int)thisSplashSize;
+                                    if (ReadScreenSizeMode() != 2) {
+                                        theHalfSize >>= 1;
                                     }
-                                    if (D_00CF1158 == 2) {
-                                        local_194 = (S_00428FFC_mC *)*(int *)((char *)D_00CF15B0[D_00CF15C4] + 112);
-                                        local_194->f00 = (float)local_18Cm[0] - (float)local_17Cn;
-                                        local_194->f04 = (float)local_18Cm[1];
-                                        local_194->f08 = 0.0f;
-                                        local_194->f0C = 1.0f;
-                                        local_194->f10 = -2.3509886e-38f;
-                                        local_194->f14 = -1.7014118e+38f;
-                                        local_194->f18 = 0.0f;
-                                        local_194->f1C = 0.0f;
-                                        local_198l = (S_00644E00_m198 *)(*(int *)((char *)D_00CF15B0[D_00CF15C4] + 112) + 32);
-                                        local_198l->f00 = (float)local_18Cm[0] - (float)local_17Cn;
-                                        local_198l->f04 = (float)local_18Cm[1] + (float)local_17Cn + (float)local_17Cn;
-                                        local_198l->f08 = 0;
-                                        local_198l->f0C = 0x3f800000;
-                                        local_198l->f10 = -0x7f000001;
-                                        local_198l->f14 = -0x1000000;
-                                        local_198l->f18 = 0;
-                                        local_198l->f1C = 0x3f800000;
-                                        local_19Cp = (S_00644E00_m19C *)(*(int *)((char *)D_00CF15B0[D_00CF15C4] + 112) + 64);
-                                        local_19Cp->f00 = (float)local_18Cm[0] + (float)local_17Cn;
-                                        local_19Cp->f04 = (float)local_18Cm[1];
-                                        local_19Cp->f08 = 0;
-                                        local_19Cp->f0C = 0x3f800000;
-                                        local_19Cp->f10 = -0x7f000001;
-                                        local_19Cp->f14 = -0x1000000;
-                                        local_19Cp->f18 = 0x3f800000;
-                                        local_19Cp->f1C = 0;
-                                        local_1A0g = (S_00644E00_m1A0 *)(*(int *)((char *)D_00CF15B0[D_00CF15C4] + 112) + 96);
-                                        local_1A0g->f00 = (float)local_18Cm[0] + (float)local_17Cn;
-                                        local_1A0g->f04 = (float)local_18Cm[1] + (float)local_17Cn + (float)local_17Cn;
-                                        local_1A0g->f08 = 0;
-                                        local_1A0g->f0C = 0x3f800000;
-                                        local_1A0g->f10 = -0x7f000001;
-                                        local_1A0g->f14 = -0x1000000;
-                                        local_1A0g->f18 = 0x3f800000;
-                                        local_1A0g->f1C = 0x3f800000;
+                                    if (splashFieldKind == 2) {
+                                        hangLeftTop = (ScreenVertex *)*(int *)((char *)splashQuads[nextSplashQuad] + 112);
+                                        hangLeftTop->x = (float)splashPointStore[0] - (float)theHalfSize;
+                                        hangLeftTop->y = (float)splashPointStore[1];
+                                        *(float *)&hangLeftTop->z = 0.0f;
+                                        *(float *)&hangLeftTop->rhw = 1.0f;
+                                        hangLeftTop->colour = 0x80ffffff;
+                                        *(float *)&hangLeftTop->specular = -1.7014118e+38f;
+                                        *(float *)&hangLeftTop->u = 0.0f;
+                                        *(float *)&hangLeftTop->v = 0.0f;
+                                        hangLeftBottom = (ScreenVertex *)(*(int *)((char *)splashQuads[nextSplashQuad] + 112) + 32);
+                                        hangLeftBottom->x = (float)splashPointStore[0] - (float)theHalfSize;
+                                        hangLeftBottom->y = (float)splashPointStore[1] + (float)theHalfSize + (float)theHalfSize;
+                                        hangLeftBottom->z = 0;
+                                        hangLeftBottom->rhw = 0x3f800000;
+                                        hangLeftBottom->colour = -0x7f000001;
+                                        hangLeftBottom->specular = -0x1000000;
+                                        hangLeftBottom->u = 0;
+                                        hangLeftBottom->v = 0x3f800000;
+                                        thisHangRightTop = (ScreenVertex *)(*(int *)((char *)splashQuads[nextSplashQuad] + 112) + 64);
+                                        thisHangRightTop->x = (float)splashPointStore[0] + (float)theHalfSize;
+                                        thisHangRightTop->y = (float)splashPointStore[1];
+                                        thisHangRightTop->z = 0;
+                                        thisHangRightTop->rhw = 0x3f800000;
+                                        thisHangRightTop->colour = -0x7f000001;
+                                        thisHangRightTop->specular = -0x1000000;
+                                        thisHangRightTop->u = 0x3f800000;
+                                        thisHangRightTop->v = 0;
+                                        hangRightBottomUsed = (ScreenVertex *)(*(int *)((char *)splashQuads[nextSplashQuad] + 112) + 96);
+                                        hangRightBottomUsed->x = (float)splashPointStore[0] + (float)theHalfSize;
+                                        hangRightBottomUsed->y = (float)splashPointStore[1] + (float)theHalfSize + (float)theHalfSize;
+                                        hangRightBottomUsed->z = 0;
+                                        hangRightBottomUsed->rhw = 0x3f800000;
+                                        hangRightBottomUsed->colour = -0x7f000001;
+                                        hangRightBottomUsed->specular = -0x1000000;
+                                        hangRightBottomUsed->u = 0x3f800000;
+                                        hangRightBottomUsed->v = 0x3f800000;
                                     } else {
-                                        local_1A4g = (S_00428FFC_mC *)*(int *)((char *)D_00CF15B0[D_00CF15C4] + 112);
-                                        local_1A4g->f00 = (float)local_18Cm[0] - (float)local_17Cn;
-                                        local_1A4g->f04 = (float)local_18Cm[1] - (float)local_17Cn;
-                                        local_1A4g->f08 = 1.0f - local_190j;
-                                        local_1A4g->f0C = 1.0f;
-                                        local_1A4g->f10 = -2.3509886e-38f;
-                                        local_1A4g->f14 = -1.7014118e+38f;
-                                        local_1A4g->f18 = 0.0f;
-                                        local_1A4g->f1C = 0.0f;
-                                        local_1A8e = (S_00644E00_m1A8 *)(*(int *)((char *)D_00CF15B0[D_00CF15C4] + 112) + 32);
-                                        local_1A8e->f00 = (float)local_18Cm[0] - (float)local_17Cn;
-                                        local_1A8e->f04 = (float)local_18Cm[1] + (float)local_17Cn;
-                                        local_1A8e->f08 = 1.0f - local_190j;
-                                        local_1A8e->f0C = 0x3f800000;
-                                        local_1A8e->f10 = -0x7f000001;
-                                        local_1A8e->f14 = -0x1000000;
-                                        local_1A8e->f18 = 0;
-                                        local_1A8e->f1C = 0x3f800000;
-                                        local_1ACi = (S_00644E00_m1AC *)(*(int *)((char *)D_00CF15B0[D_00CF15C4] + 112) + 64);
-                                        local_1ACi->f00 = (float)local_18Cm[0] + (float)local_17Cn;
-                                        local_1ACi->f04 = (float)local_18Cm[1] - (float)local_17Cn;
-                                        local_1ACi->f08 = 1.0f - local_190j;
-                                        local_1ACi->f0C = 0x3f800000;
-                                        local_1ACi->f10 = -0x7f000001;
-                                        local_1ACi->f14 = -0x1000000;
-                                        local_1ACi->f18 = 0x3f800000;
-                                        local_1ACi->f1C = 0;
-                                        local_1B0f = (S_00644E00_m1B0 *)(*(int *)((char *)D_00CF15B0[D_00CF15C4] + 112) + 96);
-                                        local_1B0f->f00 = (float)local_18Cm[0] + (float)local_17Cn;
-                                        local_1B0f->f04 = (float)local_18Cm[1] + (float)local_17Cn;
-                                        local_1B0f->f08 = 1.0f - local_190j;
-                                        local_1B0f->f0C = 0x3f800000;
-                                        local_1B0f->f10 = -0x7f000001;
-                                        local_1B0f->f14 = -0x1000000;
-                                        local_1B0f->f18 = 0x3f800000;
-                                        local_1B0f->f1C = 0x3f800000;
+                                        myLeftTop = (ScreenVertex *)*(int *)((char *)splashQuads[nextSplashQuad] + 112);
+                                        myLeftTop->x = (float)splashPointStore[0] - (float)theHalfSize;
+                                        myLeftTop->y = (float)splashPointStore[1] - (float)theHalfSize;
+                                        *(float *)&myLeftTop->z = 1.0f - theCrossDepth;
+                                        *(float *)&myLeftTop->rhw = 1.0f;
+                                        myLeftTop->colour = 0x80ffffff;
+                                        *(float *)&myLeftTop->specular = -1.7014118e+38f;
+                                        *(float *)&myLeftTop->u = 0.0f;
+                                        *(float *)&myLeftTop->v = 0.0f;
+                                        theLeftBottom = (ScreenVertex *)(*(int *)((char *)splashQuads[nextSplashQuad] + 112) + 32);
+                                        theLeftBottom->x = (float)splashPointStore[0] - (float)theHalfSize;
+                                        theLeftBottom->y = (float)splashPointStore[1] + (float)theHalfSize;
+                                        *(float *)&theLeftBottom->z = 1.0f - theCrossDepth;
+                                        theLeftBottom->rhw = 0x3f800000;
+                                        theLeftBottom->colour = -0x7f000001;
+                                        theLeftBottom->specular = -0x1000000;
+                                        theLeftBottom->u = 0;
+                                        theLeftBottom->v = 0x3f800000;
+                                        ownCornerRightTop = (ScreenVertex *)(*(int *)((char *)splashQuads[nextSplashQuad] + 112) + 64);
+                                        ownCornerRightTop->x = (float)splashPointStore[0] + (float)theHalfSize;
+                                        ownCornerRightTop->y = (float)splashPointStore[1] - (float)theHalfSize;
+                                        *(float *)&ownCornerRightTop->z = 1.0f - theCrossDepth;
+                                        ownCornerRightTop->rhw = 0x3f800000;
+                                        ownCornerRightTop->colour = -0x7f000001;
+                                        ownCornerRightTop->specular = -0x1000000;
+                                        ownCornerRightTop->u = 0x3f800000;
+                                        ownCornerRightTop->v = 0;
+                                        rightBottomKept = (ScreenVertex *)(*(int *)((char *)splashQuads[nextSplashQuad] + 112) + 96);
+                                        rightBottomKept->x = (float)splashPointStore[0] + (float)theHalfSize;
+                                        rightBottomKept->y = (float)splashPointStore[1] + (float)theHalfSize;
+                                        *(float *)&rightBottomKept->z = 1.0f - theCrossDepth;
+                                        rightBottomKept->rhw = 0x3f800000;
+                                        rightBottomKept->colour = -0x7f000001;
+                                        rightBottomKept->specular = -0x1000000;
+                                        rightBottomKept->u = 0x3f800000;
+                                        rightBottomKept->v = 0x3f800000;
                                     }
-                                    D_00CF15C4 = (D_00CF15C4 + 1) % 4;
+                                    nextSplashQuad = (nextSplashQuad + 1) % 4;
                                 }
                             }
                         }
                     }
                 }
-                *(int *)&local_E4j += 28;
+                *(int *)&boneHere += 28;
             }
         }
     }
-    local_94n->f0A++;
-    if (local_94n->f0A >= 3) {
-        local_94n->f0A = 0;
-        local_94n->f08++;
-        if (local_94n->f08 >= 4) {
-            local_94n->f08 = 0;
+    state->stepFrames++;
+    if (state->stepFrames >= 3) {
+        state->stepFrames = 0;
+        state->splashStep++;
+        if (state->splashStep >= 4) {
+            state->splashStep = 0;
         }
     }
     return 0;

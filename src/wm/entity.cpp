@@ -1,667 +1,924 @@
 #include "game.h"
 
-/* @draft 0x00757160 ff7 func_00757160 */
-void func_00757160(S_0075C31A_m4 *arg0)
+/* WHAT IT DOES: Clears all entities of the world map before it starts.
+ * HOW: Chains the 16 records into the list of free ones and empties the list of those on the
+ *      map. Clears the two fixed records: the one that runs the scripts without a model, and
+ *      the airship's propellers, which are model 9.
+ * Entry: the saved places of the entities, which are kept for later.
+ * Exit: no entity is on the map; tilts and height steps are 0. */
+/* @implements 0x00757160 ff7 ResetWorldEntities */
+void ResetWorldEntities(SavedWorldPlace *savedPlaces)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 15; local_4i++) {
-        D_00E2B1B0[local_4i].f00 = (local_4i + 1) * 192 + (int)&D_00E2B1B0[0].f00;
+    for (i = 0; i < 15; i++) {
+        worldEntityRecords[i].next = (i + 1) * 192 + (int)&worldEntityRecords[0].next;
     }
-    D_00E2B1B0[local_4i].f00 = 0;
-    D_00E2BDBC = (S_007575DD_m4 *)&D_00E2B1B0[0].f00;
-    D_00E2BDB8 = 0;
-    D_00E2B0C0 = D_00E2BDB8;
-    D_00E2AFE8 = D_00E2B0C0;
-    func_007572E4((S_007575DD_m4 *)&D_00E2B000);
-    func_007572E4((S_007575DD_m4 *)&D_00E2B0C8);
-    D_00E2B118 = 9;
-    D_00E2B000 = 0;
-    D_00E2B0C8 = 0;
-    func_00759125(0, 0, 0);
-    D_00E2BDC0 = arg0;
-    D_00E2BE34 = 0;
-    D_00E2BE30 = D_00E2BE34;
-    D_00E2B198 = 0;
-    D_00E2BE3C = D_00E2B198;
-    D_00E2BE38 = D_00E2BE3C;
+    worldEntityRecords[i].next = 0;
+    freeWorldEntities = (WorldEntity *)&worldEntityRecords[0].next;
+    playerWorldEntity = 0;
+    activeWorldEntity = playerWorldEntity;
+    worldEntityList = activeWorldEntity;
+    ClearWorldEntity((WorldEntity *)&worldSystemEntity);
+    ClearWorldEntity((WorldEntity *)&highwindPropellers);
+    highwindPropellerModel = 9;
+    worldSystemEntity = 0;
+    highwindPropellers = 0;
+    SetPlayerEntityTilt(0, 0, 0);
+    savedWorldPlaces = savedPlaces;
+    buggyRoll = 0;
+    buggyPitch = buggyRoll;
+    chocoboWaterDepth = 0;
+    heightEaseFrames = chocoboWaterDepth;
+    heightEaseStep = heightEaseFrames;
 }
 
-/* @draft 0x00757263 ff7 func_00757263 */
-S_007575DD_m4 *func_00757263(void)
+/* WHAT IT DOES: Takes a free world entity, puts it on the map and makes it the active one.
+ * HOW: The new entity becomes the first of the list and is cleared. When none is free error 50
+ *      is reported, but the code goes on.
+ * Entry: nothing.
+ * Exit: the entity. */
+/* @implements 0x00757263 ff7 AddWorldEntity */
+WorldEntity *AddWorldEntity(void)
 {
-    S_007575DD_m4 *local_4i;
+    WorldEntity *entity;
 
-    local_4i = D_00E2BDBC;
-    if (!local_4i) {
-        func_00742B60(50);
+    entity = freeWorldEntities;
+    if (!entity) {
+        ReportWorldError(50);
     }
-    D_00E2BDBC = local_4i->f00;
-    local_4i->f00 = D_00E2AFE8;
-    D_00E2B0C0 = local_4i;
-    D_00E2AFE8 = D_00E2B0C0;
-    func_007572E4(local_4i);
-    return local_4i;
+    freeWorldEntities = (WorldEntity *)entity->next;
+    entity->next = (int)worldEntityList;
+    activeWorldEntity = entity;
+    worldEntityList = activeWorldEntity;
+    ClearWorldEntity(entity);
+    return entity;
 }
 
-/* @draft 0x007572BB ff7 func_007572BB */
-void func_007572BB(void)
+/* WHAT IT DOES: Clears the draw kind of every world entity.
+ * HOW: Walks the list of the entities on the map.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007572BB ff7 ClearWorldEntityDrawKinds */
+void ClearWorldEntityDrawKinds(void)
 {
-    S_007575DD_m4 *local_4i;
+    WorldEntity *entity;
 
-    for (local_4i = D_00E2AFE8; local_4i; local_4i = local_4i->f00) {
-        local_4i->f5E = 0;
-    }
-}
-
-/* @draft 0x007572E4 ff7 func_007572E4 */
-void func_007572E4(S_007575DD_m4 *arg0)
-{
-    u32 local_8a;
-    int *local_4i;
-
-    arg0->f5E = 0;
-    local_8a = (int)arg0 + 192;
-    local_4i = (int *)((int)arg0 + 4);
-    while ((int)local_4i < local_8a) {
-        *local_4i = 0;
-        local_4i++;
-    }
-}
-
-/* @draft 0x00757326 ff7 func_00757326 */
-int func_00757326(void)
-{
-    S_007575DD_m4 *local_4i;
-
-    for (local_4i = D_00E2AFE8; local_4i && local_4i->f50 < 32; local_4i = local_4i->f00) {
-    }
-    return (int)local_4i != 0;
-}
-
-/* @draft 0x0075735E ff7 func_0075735E */
-void func_0075735E(void)
-{
-    S_007575DD_m4 *local_4i;
-
-    if (D_00E2BDB8 && (D_00E2B0C0 && !D_00E2B0C0->f08)) {
-        local_4i = D_00E2BDB8;
-        func_007573AF(local_4i);
-        D_00E2B0C0->f08 = local_4i;
-        D_00E2BDB8 = D_00E2B0C0;
+    for (entity = worldEntityList; entity; entity = (WorldEntity *)entity->next) {
+        entity->drawKind = 0;
     }
 }
 
-/* @draft 0x007573AF ff7 func_007573AF */
-void func_007573AF(S_007575DD_m4 *arg0)
+/* WHAT IT DOES: Clears the record of a world entity.
+ * HOW: Clears all 192 bytes but the first four, which hold the link to the next entity.
+ * Entry: the entity.
+ * Exit: nothing. */
+/* @implements 0x007572E4 ff7 ClearWorldEntity */
+void ClearWorldEntity(WorldEntity *entity)
 {
-    S_0075426A_8 *local_Cb;
-    S_007575DD_m4 *local_8;
-    S_007575DD_m4 *local_4i;
+    u32 recordEnd;
+    int *theCell;
 
-    if ((int)arg0 == (int)D_00E2B0C0) {
-        D_00E2B0C0 = 0;
+    entity->drawKind = 0;
+    recordEnd = (int)entity + 192;
+    theCell = (int *)((int)entity + 4);
+    while ((int)theCell < recordEnd) {
+        *theCell = 0;
+        theCell++;
     }
-    if ((int)arg0 == (int)D_00E2BDB8) {
-        D_00E2BDB8 = 0;
+}
+
+/* WHAT IT DOES: Tells whether an entity with one of the extra models, 32 or above, is on the
+ *      map.
+ * HOW: Walks the list until one is found.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x00757326 ff7 HasExtraModelEntity */
+int HasExtraModelEntity(void)
+{
+    WorldEntity *entity;
+
+    for (entity = worldEntityList; entity && entity->modelId < 32; entity = (WorldEntity *)entity->next) {
     }
-    for (local_4i = D_00E2AFE8; local_4i; local_4i = local_4i->f00) {
-        if ((int)local_4i->f04 == (int)arg0) {
-            local_4i->f04 = 0;
+    return entity != 0;
+}
+
+/* WHAT IT DOES: Lets the player get on the active entity, which becomes the one the player
+ *      moves.
+ * HOW: Does nothing when the active entity carries somebody already. The player's old entity
+ *      leaves the list of the map and becomes the rider.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075735E ff7 PutPlayerIntoActiveEntity */
+void PutPlayerIntoActiveEntity(void)
+{
+    WorldEntity *rider;
+
+    if (playerWorldEntity && (activeWorldEntity && !activeWorldEntity->rider)) {
+        rider = playerWorldEntity;
+        DetachWorldEntity(rider);
+        activeWorldEntity->rider = rider;
+        playerWorldEntity = activeWorldEntity;
+    }
+}
+
+/* WHAT IT DOES: Takes an entity out of the list of those on the map without giving its record
+ *      back.
+ * HOW: Forgets it as active entity, as the player's, as touched one and as rider of any other.
+ *      Then closes the gap in the list. A model with draw kind 14 gets its normal way of
+ *      drawing back.
+ * Entry: the entity.
+ * Exit: nothing. */
+/* @implements 0x007573AF ff7 DetachWorldEntity */
+void DetachWorldEntity(WorldEntity *leaving)
+{
+    WorldModelSlot *slot;
+    WorldEntity *previous;
+    WorldEntity *ownEntity;
+
+    if (leaving == activeWorldEntity) {
+        activeWorldEntity = 0;
+    }
+    if (leaving == playerWorldEntity) {
+        playerWorldEntity = 0;
+    }
+    for (ownEntity = worldEntityList; ownEntity; ownEntity = (WorldEntity *)ownEntity->next) {
+        if (ownEntity->touched == leaving) {
+            ownEntity->touched = 0;
         }
-        if ((int)local_4i->f08 == (int)arg0) {
-            local_4i->f08 = 0;
+        if (ownEntity->rider == leaving) {
+            ownEntity->rider = 0;
         }
     }
-    local_8 = 0;
-    for (local_4i = D_00E2AFE8; local_4i && (int)local_4i != (int)arg0; local_8 = local_4i, local_4i = local_4i->f00) {
+    previous = 0;
+    for (ownEntity = worldEntityList; ownEntity && ownEntity != leaving; previous = ownEntity, ownEntity = (WorldEntity *)ownEntity->next) {
     }
-    if (local_4i) {
-        if (local_8) {
-            local_8->f00 = local_4i->f00;
+    if (ownEntity) {
+        if (previous) {
+            previous->next = ownEntity->next;
         } else {
-            D_00E2AFE8 = local_4i->f00;
+            worldEntityList = (WorldEntity *)ownEntity->next;
         }
     }
-    if (local_4i) {
-        local_4i->f00 = 0;
+    if (ownEntity) {
+        ownEntity->next = 0;
     }
-    local_Cb = func_0075EBE7(arg0->f50);
-    if (local_Cb && local_Cb->f01 == 14) {
-        func_007541D4((int)local_Cb);
-        arg0->f5E = 0;
-    }
-}
-
-/* @draft 0x007574C3 ff7 func_007574C3 */
-void func_007574C3(void)
-{
-    S_007575DD_m4 *local_4i;
-
-    if (D_00E2BDB8 && D_00E2BDB8->f08) {
-        local_4i = D_00E2BDB8->f08;
-        func_007575B7(local_4i);
-        local_4i->f04 = D_00E2BDB8;
-        *(Block16 *)((char *)local_4i + 12) = *(Block16 *)((char *)D_00E2BDB8 + 12);
-        *(Block16 *)((char *)local_4i + 28) = *(Block16 *)((char *)D_00E2BDB8 + 28);
-        local_4i->f40 = D_00E2BDB8->f40;
-        local_4i->f4C = D_00E2BDB8->f4C;
-        local_4i->f3C = D_00E2BDB8->f3C;
-        local_4i->f3E = D_00E2BDB8->f3E;
-        local_4i->f51 |= 2;
-        D_00E2BDB8->f08 = 0;
-        D_00E2BDB8 = local_4i;
+    slot = GetWorldModel(leaving->modelId);
+    if (slot && slot->drawKind == 14) {
+        RestoreWorldModel((int)slot);
+        leaving->drawKind = 0;
     }
 }
 
-/* @draft 0x007575B7 ff7 func_007575B7 */
-void func_007575B7(S_007575DD_m4 *arg0)
+/* WHAT IT DOES: Lets the rider of the player's entity get off and gives the player's control to
+ *      him.
+ * HOW: The rider goes back on the map at the place, the last place and with the angles of what
+ *      he rode, and what he rode is noted as touched.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007574C3 ff7 ReleasePlayerRider */
+void ReleasePlayerRider(void)
 {
-    if (arg0 && !arg0->f00) {
-        arg0->f00 = D_00E2AFE8;
-        D_00E2AFE8 = arg0;
+    WorldEntity *rider;
+
+    if (playerWorldEntity && playerWorldEntity->rider) {
+        rider = playerWorldEntity->rider;
+        AttachWorldEntity(rider);
+        rider->touched = playerWorldEntity;
+        *(Block16 *)((char *)rider + 12) = *(Block16 *)((char *)playerWorldEntity + 12);
+        *(Block16 *)((char *)rider + 28) = *(Block16 *)((char *)playerWorldEntity + 28);
+        rider->heading = playerWorldEntity->heading;
+        rider->walkDirection = playerWorldEntity->walkDirection;
+        rider->facing = playerWorldEntity->facing;
+        rider->turnOffset = playerWorldEntity->turnOffset;
+        rider->flags |= 2;
+        playerWorldEntity->rider = 0;
+        playerWorldEntity = rider;
     }
 }
 
-/* @draft 0x007575DD ff7 func_007575DD */
-void func_007575DD(void)
+/* WHAT IT DOES: Puts an entity back into the list of those on the map.
+ * HOW: Does nothing when the entity still has a next one, as then it is in the list.
+ * Entry: the entity, or 0.
+ * Exit: nothing. */
+/* @implements 0x007575B7 ff7 AttachWorldEntity */
+void AttachWorldEntity(WorldEntity *entity)
 {
-    S_007575DD_m4 *local_4i;
-
-    if (D_00E2B0C0 && D_00E2B0C0->f08) {
-        local_4i = D_00E2B0C0->f08;
-        func_007575B7(local_4i);
-        local_4i->f04 = D_00E2B0C0;
-        *(Block16 *)((char *)local_4i + 12) = *(Block16 *)((char *)D_00E2B0C0 + 12);
-        *(Block16 *)((char *)local_4i + 28) = *(Block16 *)((char *)D_00E2B0C0 + 28);
-        local_4i->f40 = D_00E2B0C0->f40;
-        local_4i->f4C = D_00E2B0C0->f4C;
-        local_4i->f3C = D_00E2B0C0->f3C;
-        local_4i->f3E = D_00E2B0C0->f3E;
-        local_4i->f51 |= 2;
-        D_00E2B0C0->f08 = 0;
-        D_00E2B0C0 = local_4i;
+    if (entity && !entity->next) {
+        entity->next = (int)worldEntityList;
+        worldEntityList = entity;
     }
 }
 
-/* @draft 0x007576D1 ff7 func_007576D1 */
-int func_007576D1(void)
+/* WHAT IT DOES: Lets the rider of the active entity get off; he becomes the active entity.
+ * HOW: The rider goes back on the map at the place, the last place and with the angles of what
+ *      he rode, and what he rode is noted as touched.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007575DD ff7 ReleaseActiveEntityRider */
+void ReleaseActiveEntityRider(void)
 {
-    return D_00E2B0C0 ? (int)D_00E2B0C0->f08 != 0 : 0;
-}
+    WorldEntity *rider;
 
-/* @draft 0x007576FF ff7 func_007576FF */
-void func_007576FF(void)
-{
-    if (D_00E2BDB8) {
-        func_0075771B(D_00E2BDB8);
+    if (activeWorldEntity && activeWorldEntity->rider) {
+        rider = activeWorldEntity->rider;
+        AttachWorldEntity(rider);
+        rider->touched = activeWorldEntity;
+        *(Block16 *)((char *)rider + 12) = *(Block16 *)((char *)activeWorldEntity + 12);
+        *(Block16 *)((char *)rider + 28) = *(Block16 *)((char *)activeWorldEntity + 28);
+        rider->heading = activeWorldEntity->heading;
+        rider->walkDirection = activeWorldEntity->walkDirection;
+        rider->facing = activeWorldEntity->facing;
+        rider->turnOffset = activeWorldEntity->turnOffset;
+        rider->flags |= 2;
+        activeWorldEntity->rider = 0;
+        activeWorldEntity = rider;
     }
 }
 
-/* @draft 0x0075771B ff7 func_0075771B */
-void func_0075771B(S_007575DD_m4 *arg0)
+/* WHAT IT DOES: Tells whether the active entity carries another one.
+ * HOW: Without an active entity the answer is 0.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x007576D1 ff7 HasActiveEntityRider */
+int HasActiveEntityRider(void)
 {
-    func_007573AF(arg0);
-    arg0->f00 = D_00E2BDBC;
-    D_00E2BDBC = arg0;
-    D_00E2BDB0 = func_0075EBE7(arg0->f50);
-    if (D_00E2BDB0) {
-        D_00E2BDB0->f24 = 0;
+    return activeWorldEntity ? activeWorldEntity->rider != 0 : 0;
+}
+
+/* WHAT IT DOES: Takes the player's entity off the map.
+ * HOW: Its record goes back to the free ones.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007576FF ff7 RemovePlayerEntity */
+void RemovePlayerEntity(void)
+{
+    if (playerWorldEntity) {
+        RemoveWorldEntity(playerWorldEntity);
     }
 }
 
-/* @draft 0x0075776A ff7 func_0075776A */
-void func_0075776A(void)
+/* WHAT IT DOES: Takes an entity off the map and gives its record back.
+ * HOW: Detaches it, puts it first in the list of free ones and hides its model.
+ * Entry: the entity.
+ * Exit: nothing. */
+/* @implements 0x0075771B ff7 RemoveWorldEntity */
+void RemoveWorldEntity(WorldEntity *entity)
 {
-    if (D_00E2B0C0) {
-        func_0075771B(D_00E2B0C0);
+    DetachWorldEntity(entity);
+    entity->next = (int)freeWorldEntities;
+    freeWorldEntities = entity;
+    clearedWorldModel = GetWorldModel(entity->modelId);
+    if (clearedWorldModel) {
+        clearedWorldModel->isDrawn = 0;
     }
 }
 
-/* @draft 0x00757786 ff7 func_00757786 */
-void func_00757786(void)
+/* WHAT IT DOES: Takes the active entity off the map.
+ * HOW: Does nothing when there is none.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075776A ff7 RemoveActiveWorldEntity */
+void RemoveActiveWorldEntity(void)
 {
-    if (D_00E2BDB8 && D_00E2BDB8->f08) {
-        func_0075771B(D_00E2BDB8->f08);
-        D_00E2BDB8->f08 = 0;
+    if (activeWorldEntity) {
+        RemoveWorldEntity(activeWorldEntity);
     }
 }
 
-/* @draft 0x007577BD ff7 func_007577BD */
-void func_007577BD(void)
+/* WHAT IT DOES: Takes the rider of the player's entity off the map.
+ * HOW: Its record goes back to the free ones and the player's entity carries nobody any more.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00757786 ff7 RemovePlayerEntityRider */
+void RemovePlayerEntityRider(void)
 {
-    if (D_00E2B0C0 && D_00E2B0C0->f08) {
-        func_0075771B(D_00E2B0C0->f08);
-        D_00E2B0C0->f08 = 0;
+    if (playerWorldEntity && playerWorldEntity->rider) {
+        RemoveWorldEntity(playerWorldEntity->rider);
+        playerWorldEntity->rider = 0;
     }
 }
 
-/* @draft 0x007577F4 ff7 func_007577F4 */
-void func_007577F4(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Takes the rider of the active entity off the map.
+ * HOW: Its record goes back to the free ones and the active entity carries nobody any more.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007577BD ff7 RemoveActiveEntityRider */
+void RemoveActiveEntityRider(void)
 {
-    S_007577F4_m8 *local_8a;
-    S_007575DD_m4 *local_4i;
+    if (activeWorldEntity && activeWorldEntity->rider) {
+        RemoveWorldEntity(activeWorldEntity->rider);
+        activeWorldEntity->rider = 0;
+    }
+}
 
-    for (local_4i = D_00E2AFE8; local_4i; local_4i = local_4i->f00) {
-        for (local_8a = (S_007577F4_m8 *)((int)local_4i + 96); (u32)(int)local_8a < (int)local_4i + 144; local_8a++) {
-            if (local_8a->f04 == arg0 && local_8a->f06 == arg1) {
-                local_8a->f00 = 0;
+/* WHAT IT DOES: Lets all entities forget the ground they found in a mesh, because the mesh is
+ *      about to be overwritten.
+ * HOW: Clears the triangle in each of the six kept places of an entity that belong to the mesh.
+ * Entry: column and row of the mesh.
+ * Exit: nothing. */
+/* @implements 0x007577F4 ff7 ForgetWorldMeshGround */
+void ForgetWorldMeshGround(s16 column, s16 row)
+{
+    KeptWorldGround *entry;
+    WorldEntity *entity;
+
+    for (entity = worldEntityList; entity; entity = (WorldEntity *)entity->next) {
+        for (entry = (KeptWorldGround *)((int)entity + 96); (u32)entry < (int)entity + 144; entry++) {
+            if (entry->column == column && entry->row == row) {
+                entry->triangle = 0;
             }
         }
     }
 }
 
-/* @draft 0x00757863 ff7 func_00757863 */
-void func_00757863(void)
+/* WHAT IT DOES: Makes the player's entity the active one.
+ * HOW: Does nothing when there is none.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00757863 ff7 SelectPlayerEntity */
+void SelectPlayerEntity(void)
 {
-    if (D_00E2BDB8) {
-        D_00E2B0C0 = D_00E2BDB8;
+    if (playerWorldEntity) {
+        activeWorldEntity = playerWorldEntity;
     }
 }
 
-/* @draft 0x0075787B ff7 func_0075787B */
-void func_0075787B(void)
+/* WHAT IT DOES: Makes the active entity the one the player moves.
+ * HOW: Does nothing when there is none.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075787B ff7 MakeActiveEntityPlayer */
+void MakeActiveEntityPlayer(void)
 {
-    if (D_00E2B0C0) {
-        D_00E2BDB8 = D_00E2B0C0;
+    if (activeWorldEntity) {
+        playerWorldEntity = activeWorldEntity;
     }
 }
 
-/* @draft 0x00757893 ff7 func_00757893 */
-S_00742DC7_m14 *func_00757893(void)
+/* WHAT IT DOES: Gives the places in the ground that the player's entity found last.
+ * HOW: They lie inside the entity's record.
+ * Entry: nothing.
+ * Exit: the first of the kept places, or 0 without a player. */
+/* @implements 0x00757893 ff7 GetPlayerGroundCache */
+WorldGroundCache *GetPlayerGroundCache(void)
 {
-    return (S_00742DC7_m14 *)(D_00E2BDB8 ? (int)D_00E2BDB8 + 96 : 0);
+    return playerWorldEntity ? (WorldGroundCache *)((int)playerWorldEntity + 96) : 0;
 }
 
-/* @draft 0x007578BB ff7 func_007578BB */
-int func_007578BB(void)
+/* WHAT IT DOES: Gives the model number of the active entity.
+ * HOW: Without one the answer is 0, the number of Cloud.
+ * Entry: nothing.
+ * Exit: the model number. */
+/* @implements 0x007578BB ff7 GetActiveEntityModel */
+int GetActiveEntityModel(void)
 {
-    return D_00E2B0C0 ? D_00E2B0C0->f50 : 0;
+    return activeWorldEntity ? activeWorldEntity->modelId : 0;
 }
 
-/* @draft 0x007578E5 ff7 func_007578E5 */
-int func_007578E5(void)
+/* WHAT IT DOES: Gives the model number of the player's entity.
+ * HOW: Without one the answer is 0, the number of Cloud.
+ * Entry: nothing.
+ * Exit: the model number. */
+/* @implements 0x007578E5 ff7 GetPlayerEntityModel */
+int GetPlayerEntityModel(void)
 {
-    return D_00E2BDB8 ? D_00E2BDB8->f50 : 0;
+    return playerWorldEntity ? playerWorldEntity->modelId : 0;
 }
 
-/* @draft 0x0075790F ff7 func_0075790F */
-S_007575DD_m4 *func_0075790F(void)
+/* WHAT IT DOES: Gives the active entity.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: the entity or 0. */
+/* @implements 0x0075790F ff7 GetActiveWorldEntity */
+WorldEntity *GetActiveWorldEntity(void)
 {
-    return D_00E2B0C0;
+    return activeWorldEntity;
 }
 
-/* @draft 0x00757919 ff7 func_00757919 */
-int func_00757919(int arg0)
+/* WHAT IT DOES: Tells whether the bit of the player's model is set in a mask.
+ * HOW: Models from 32 on have no bit.
+ * Entry: the mask.
+ * Exit: 1 or 0. */
+/* @implements 0x00757919 ff7 IsPlayerModelInMask */
+int IsPlayerModelInMask(int modelMask)
 {
-    return D_00E2BDB8 && D_00E2BDB8->f50 < 32 ? arg0 & 1 << D_00E2BDB8->f50 ? 1 : 0 : 0;
+    return playerWorldEntity && playerWorldEntity->modelId < 32 ? modelMask & 1 << playerWorldEntity->modelId ? 1 : 0 : 0;
 }
 
-/* @draft 0x00757967 ff7 func_00757967 */
-int func_00757967(int arg0)
+/* WHAT IT DOES: Tells whether the bit of the active entity's model is set in a mask.
+ * HOW: Models from 32 on have no bit.
+ * Entry: the mask.
+ * Exit: 1 or 0. */
+/* @implements 0x00757967 ff7 IsActiveModelInMask */
+int IsActiveModelInMask(int modelMask)
 {
-    return D_00E2B0C0 && D_00E2B0C0->f50 < 32 ? arg0 & 1 << D_00E2B0C0->f50 ? 1 : 0 : 0;
+    return activeWorldEntity && activeWorldEntity->modelId < 32 ? modelMask & 1 << activeWorldEntity->modelId ? 1 : 0 : 0;
 }
 
-/* @draft 0x007579B5 ff7 func_007579B5 */
-int func_007579B5(int arg0, u8 arg1)
+/* WHAT IT DOES: Tells whether the bit of a model is set in a mask.
+ * HOW: Models from 32 on have no bit.
+ * Entry: the mask and the model number.
+ * Exit: 1 or 0. */
+/* @implements 0x007579B5 ff7 IsWorldModelInMask */
+int IsWorldModelInMask(int modelMask, u8 model)
 {
-    return arg1 < 32 ? arg0 & 1 << arg1 ? 1 : 0 : 0;
+    return model < 32 ? modelMask & 1 << model ? 1 : 0 : 0;
 }
 
-/* @draft 0x007579F4 ff7 func_007579F4 */
-int func_007579F4(void)
+/* WHAT IT DOES: Tells whether the player's entity is one of the four chocobos.
+ * HOW: Looks for the models 4, 19, 41 and 42.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x007579F4 ff7 IsPlayerOnChocobo */
+int IsPlayerOnChocobo(void)
 {
-    int local_8a;
-    int local_4i;
+    int answer;
+    int curIsChocobo;
 
-    if (D_00E2BDB8) {
-        if (D_00E2BDB8->f50 != 4 && (D_00E2BDB8->f50 != 19 && (D_00E2BDB8->f50 != 41 && D_00E2BDB8->f50 != 42))) {
-            local_4i = 0;
+    if (playerWorldEntity) {
+        if (playerWorldEntity->modelId != 4 && (playerWorldEntity->modelId != 19 && (playerWorldEntity->modelId != 41 && playerWorldEntity->modelId != 42))) {
+            curIsChocobo = 0;
         } else {
-            local_4i = 1;
+            curIsChocobo = 1;
         }
-        local_8a = local_4i;
+        answer = curIsChocobo;
     } else {
-        local_8a = 0;
+        answer = 0;
     }
-    return local_8a;
+    return answer;
 }
 
-/* @draft 0x00757A67 ff7 func_00757A67 */
-int func_00757A67(void)
+/* WHAT IT DOES: Tells whether the active entity is one of the four chocobos.
+ * HOW: Looks for the models 4, 19, 41 and 42.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x00757A67 ff7 IsActiveEntityChocobo */
+int IsActiveEntityChocobo(void)
 {
-    int local_8a;
-    int local_4i;
+    int answer;
+    int curIsChocobo;
 
-    if (D_00E2B0C0) {
-        if (D_00E2B0C0->f50 != 4 && (D_00E2B0C0->f50 != 19 && (D_00E2B0C0->f50 != 41 && D_00E2B0C0->f50 != 42))) {
-            local_4i = 0;
+    if (activeWorldEntity) {
+        if (activeWorldEntity->modelId != 4 && (activeWorldEntity->modelId != 19 && (activeWorldEntity->modelId != 41 && activeWorldEntity->modelId != 42))) {
+            curIsChocobo = 0;
         } else {
-            local_4i = 1;
+            curIsChocobo = 1;
         }
-        local_8a = local_4i;
+        answer = curIsChocobo;
     } else {
-        local_8a = 0;
+        answer = 0;
     }
-    return local_8a;
+    return answer;
 }
 
-/* @draft 0x00757ADA ff7 func_00757ADA */
-int func_00757ADA(u8 arg0)
+/* WHAT IT DOES: Tells whether a model number is one of the four chocobos.
+ * HOW: They are 4, 19, 41 and 42.
+ * Entry: the model number.
+ * Exit: 1 or 0. */
+/* @implements 0x00757ADA ff7 IsChocoboModel */
+int IsChocoboModel(u8 model)
 {
-    return arg0 == 4 || (arg0 == 19 || (arg0 == 41 || arg0 == 42));
+    return model == 4 || (model == 19 || (model == 41 || model == 42));
 }
 
-/* @draft 0x00757B2B ff7 func_00757B2B */
-void func_00757B2B(int arg0)
+/* WHAT IT DOES: Gives the active entity its model, its shadow and its saved place.
+ * HOW: The model decides which part of which picture the shadow uses and how fast the animation
+ *      runs. The airship, 3, gets the propellers as rider unless it has its jets. The wild
+ *      chocobo, 4, gets its first colour. The Tiny Bronco 5, the submarine 13 and model 28
+ *      leave the corners of the shadow unset, so it is built from what lies on the stack.
+ * Entry: the model number.
+ * Exit: nothing. */
+/* @implements 0x00757B2B ff7 SetActiveEntityModel */
+void SetActiveEntityModel(int model)
 {
-    s16 local_8a[2];
-    s16 local_4i[2];
+    s16 shadowCorner[2];
+    s16 shadowSize[2];
 
-    if (D_00E2B0C0) {
-        D_00E2B0C0->f50 = arg0;
-        switch (arg0) {
+    if (activeWorldEntity) {
+        activeWorldEntity->modelId = model;
+        switch (model) {
         case 3:
-            if (!func_0075EE09()) {
-                D_00E2B0C0->f08 = (S_007575DD_m4 *)&D_00E2B0C8;
+            if (!IsHighwindUpgraded()) {
+                activeWorldEntity->rider = (WorldEntity *)&highwindPropellers;
             }
-            local_8a[0] = 24;
-            local_8a[1] = 16;
-            local_4i[0] = 14;
-            local_4i[1] = 31;
-            D_00E2B0C0->fB8 = D_00E1D9E8;
+            shadowCorner[0] = 24;
+            shadowCorner[1] = 16;
+            shadowSize[0] = 14;
+            shadowSize[1] = 31;
+            activeWorldEntity->shadowPicture = (int)worldShadowPicture;
             break;
         case 10:
-            local_8a[0] = 16;
-            local_8a[1] = 0;
-            local_4i[0] = 15;
-            local_4i[1] = 15;
-            D_00E2B0C0->f58 = 128;
-            D_00E2B0C0->fB8 = D_00E1D9CC;
+            shadowCorner[0] = 16;
+            shadowCorner[1] = 0;
+            shadowSize[0] = 15;
+            shadowSize[1] = 15;
+            activeWorldEntity->animationDelay = 128;
+            activeWorldEntity->shadowPicture = (int)radarMarkers;
             break;
         case 28:
             break;
         case 11:
-            local_8a[0] = 0;
-            local_8a[1] = 0;
-            local_4i[0] = 23;
-            local_4i[1] = 47;
-            D_00E2B0C0->f58 = 32;
-            D_00E2B0C0->fB8 = D_00E1D9E8;
+            shadowCorner[0] = 0;
+            shadowCorner[1] = 0;
+            shadowSize[0] = 23;
+            shadowSize[1] = 47;
+            activeWorldEntity->animationDelay = 32;
+            activeWorldEntity->shadowPicture = (int)worldShadowPicture;
             break;
         case 4:
-            func_00754686(4, 0);
+            SetWorldModelColour(4, 0);
         default:
-            local_8a[0] = 24;
-            local_8a[1] = 0;
-            local_4i[0] = 15;
-            local_4i[1] = 15;
-            D_00E2B0C0->f58 = 32;
-            D_00E2B0C0->fB8 = D_00E1D9E8;
+            shadowCorner[0] = 24;
+            shadowCorner[1] = 0;
+            shadowSize[0] = 15;
+            shadowSize[1] = 15;
+            activeWorldEntity->animationDelay = 32;
+            activeWorldEntity->shadowPicture = (int)worldShadowPicture;
         case 5:
         case 13:
             break;
         }
-        func_00753632((S_00753632_8 *)((int)D_00E2B0C0 + 144), (S_00753632_C *)(int)local_8a);
-        func_0075C31A(D_00E2B0C0);
+        InitWorldShadow((WorldShadowQuad *)((int)activeWorldEntity + 144), (PsxShortVector *)shadowCorner);
+        RestoreWorldEntityPlace(activeWorldEntity);
     }
 }
 
-/* @draft 0x00757CC9 ff7 func_00757CC9 */
-void func_00757CC9(s16 arg0)
+/* WHAT IT DOES: Sets where the active entity turns and walks to and clears its turn offset.
+ * HOW: The figure turns there over some frames.
+ * Entry: the angle; 4096 is a full turn.
+ * Exit: nothing. */
+/* @implements 0x00757CC9 ff7 SetActiveEntityDirection */
+void SetActiveEntityDirection(s16 angle)
 {
-    if (D_00E2B0C0) {
-        D_00E2B0C0->f40 = arg0;
-        D_00E2B0C0->f4C = arg0;
-        D_00E2B0C0->f3E = 0;
+    if (activeWorldEntity) {
+        activeWorldEntity->heading = angle;
+        activeWorldEntity->walkDirection = angle;
+        activeWorldEntity->turnOffset = 0;
     }
 }
 
-/* @draft 0x00757CFE ff7 func_00757CFE */
-void func_00757CFE(s16 arg0)
+/* WHAT IT DOES: Sets where the player's entity turns and walks to and clears its turn offset.
+ * HOW: The figure turns there over some frames.
+ * Entry: the angle; 4096 is a full turn.
+ * Exit: nothing. */
+/* @implements 0x00757CFE ff7 SetPlayerEntityDirection */
+void SetPlayerEntityDirection(s16 angle)
 {
-    if (D_00E2BDB8) {
-        D_00E2BDB8->f40 = arg0;
-        D_00E2BDB8->f4C = arg0;
-        D_00E2BDB8->f3E = 0;
+    if (playerWorldEntity) {
+        playerWorldEntity->heading = angle;
+        playerWorldEntity->walkDirection = angle;
+        playerWorldEntity->turnOffset = 0;
     }
 }
 
-/* @draft 0x00757D33 ff7 func_00757D33 */
-void func_00757D33(s16 arg0)
+/* WHAT IT DOES: Sets where the active entity turns and walks to.
+ * HOW: The turn offset stays as it is.
+ * Entry: the angle; 4096 is a full turn.
+ * Exit: nothing. */
+/* @implements 0x00757D33 ff7 TurnActiveEntity */
+void TurnActiveEntity(s16 angle)
 {
-    if (D_00E2B0C0) {
-        D_00E2B0C0->f40 = arg0;
-        D_00E2B0C0->f4C = arg0;
+    if (activeWorldEntity) {
+        activeWorldEntity->heading = angle;
+        activeWorldEntity->walkDirection = angle;
     }
 }
 
-/* @draft 0x00757D5C ff7 func_00757D5C */
-void func_00757D5C(s16 arg0)
+/* WHAT IT DOES: Turns the active entity at once.
+ * HOW: Sets the angle it is shown at with the ones it turns and walks to, and clears the turn
+ *      offset.
+ * Entry: the angle; 4096 is a full turn.
+ * Exit: nothing. */
+/* @implements 0x00757D5C ff7 FaceActiveEntity */
+void FaceActiveEntity(s16 angle)
 {
-    if (D_00E2B0C0) {
-        D_00E2B0C0->f40 = arg0;
-        D_00E2B0C0->f3C = arg0;
-        D_00E2B0C0->f4C = arg0;
-        D_00E2B0C0->f3E = 0;
+    if (activeWorldEntity) {
+        activeWorldEntity->heading = angle;
+        activeWorldEntity->facing = angle;
+        activeWorldEntity->walkDirection = angle;
+        activeWorldEntity->turnOffset = 0;
     }
 }
 
-/* @draft 0x00757D9E ff7 func_00757D9E */
-void func_00757D9E(s16 arg0)
+/* WHAT IT DOES: Turns the active entity one step nearer to an angle.
+ * HOW: Hands on to the routine for any entity.
+ * Entry: the angle.
+ * Exit: nothing. */
+/* @implements 0x00757D9E ff7 EaseActiveEntityTurn */
+void EaseActiveEntityTurn(s16 angle)
 {
-    func_00757DB7(D_00E2B0C0, arg0);
+    EaseWorldEntityTurn(activeWorldEntity, angle);
 }
 
-/* @draft 0x00757DB7 ff7 func_00757DB7 */
-void func_00757DB7(S_007575DD_m4 *arg0, s16 arg1)
+/* WHAT IT DOES: Turns an entity one step nearer to an angle by the shorter way.
+ * HOW: Compares the distance to the angle with those to the same angle one turn up and one turn
+ *      down. Goes a quarter of the way, or an eighth when one picture is one game frame. The
+ *      result is brought back into one turn.
+ * Entry: the entity or 0, and the angle.
+ * Exit: nothing. */
+/* @implements 0x00757DB7 ff7 EaseWorldEntityTurn */
+void EaseWorldEntityTurn(WorldEntity *entity, s16 angle)
 {
-    s16 local_Cb;
-    s16 local_8;
-    s16 local_4i;
+    s16 distanceUp;
+    s16 gapDown;
+    s16 distance;
 
-    if (arg0) {
-        if (arg1 < 0) {
-            arg1 += 0x1000;
+    if (entity) {
+        if (angle < 0) {
+            angle += 0x1000;
         }
-        local_4i = arg0->f3C - arg1 > 0 ? arg0->f3C - arg1 : -(arg0->f3C - arg1);
-        local_8 = arg0->f3C - arg1 + 0x1000 > 0 ? arg0->f3C - arg1 + 0x1000 : -(arg0->f3C - arg1 + 0x1000);
-        local_Cb = arg0->f3C - arg1 - 0x1000 > 0 ? arg0->f3C - arg1 - 0x1000 : -(arg0->f3C - arg1 - 0x1000);
-        if (local_4i > local_8) {
-            if (local_8 > local_Cb) {
-                arg1 += 0x1000;
+        distance = entity->facing - angle > 0 ? entity->facing - angle : -(entity->facing - angle);
+        gapDown = entity->facing - angle + 0x1000 > 0 ? entity->facing - angle + 0x1000 : -(entity->facing - angle + 0x1000);
+        distanceUp = entity->facing - angle - 0x1000 > 0 ? entity->facing - angle - 0x1000 : -(entity->facing - angle - 0x1000);
+        if (distance > gapDown) {
+            if (gapDown > distanceUp) {
+                angle += 0x1000;
             } else {
-                arg1 -= 0x1000;
+                angle -= 0x1000;
             }
-        } else if (local_4i > local_Cb) {
-            arg1 += 0x1000;
+        } else if (distance > distanceUp) {
+            angle += 0x1000;
         }
-        arg0->f3C = D_00DEDA68 == 1 ? arg0->f3C * 7 + arg1 >> 3 : arg0->f3C * 3 + arg1 >> 2;
-        if (arg0->f3C < 0) {
-            arg0->f3C += 0x1000;
-        } else if (arg0->f3C >= 0x1000) {
-            arg0->f3C -= 0x1000;
+        entity->facing = worldFrameStep == 1 ? entity->facing * 7 + angle >> 3 : entity->facing * 3 + angle >> 2;
+        if (entity->facing < 0) {
+            entity->facing += 0x1000;
+        } else if (entity->facing >= 0x1000) {
+            entity->facing -= 0x1000;
         }
     }
 }
 
-/* @draft 0x00757F8C ff7 func_00757F8C */
-void func_00757F8C(s16 arg0)
+/* WHAT IT DOES: Turns the player's entity one step nearer to an angle.
+ * HOW: Hands on to the routine for any entity.
+ * Entry: the angle.
+ * Exit: nothing. */
+/* @implements 0x00757F8C ff7 EasePlayerEntityTurn */
+void EasePlayerEntityTurn(s16 angle)
 {
-    func_00757DB7(D_00E2BDB8, arg0);
+    EaseWorldEntityTurn(playerWorldEntity, angle);
 }
 
-/* @draft 0x00757FA5 ff7 func_00757FA5 */
-void func_00757FA5(s16 arg0)
+/* WHAT IT DOES: Moves the turn offset of the active entity one step nearer to a value. It shows
+ *      the figure at the angle at which it slides along an obstacle.
+ * HOW: The step is an eighth or a half of the way, or a sixteenth or a quarter when one picture
+ *      is one game frame. The smaller step is taken while the entity moves.
+ * Entry: the wanted offset.
+ * Exit: nothing. */
+/* @implements 0x00757FA5 ff7 EaseActiveTurnOffset */
+void EaseActiveTurnOffset(s16 offset)
 {
-    if (D_00E2B0C0) {
-        D_00E2B0C0->f3E = D_00DEDA68 == 1 ? D_00E2B0C0->f51 & 1 ? D_00E2B0C0->f3E * 15 + arg0 >> 4 : D_00E2B0C0->f3E * 3 + arg0 >> 2 : D_00E2B0C0->f51 & 1 ? D_00E2B0C0->f3E * 7 + arg0 >> 3 : D_00E2B0C0->f3E + arg0 >> 1;
+    if (activeWorldEntity) {
+        activeWorldEntity->turnOffset = worldFrameStep == 1 ? activeWorldEntity->flags & 1 ? activeWorldEntity->turnOffset * 15 + offset >> 4 : activeWorldEntity->turnOffset * 3 + offset >> 2 : activeWorldEntity->flags & 1 ? activeWorldEntity->turnOffset * 7 + offset >> 3 : activeWorldEntity->turnOffset + offset >> 1;
     }
 }
 
-/* @draft 0x00758066 ff7 func_00758066 */
-s16 func_00758066(void)
+/* WHAT IT DOES: Gives the angle the active entity is shown at.
+ * HOW: Adds the turn offset to the angle it looks to.
+ * Entry: nothing.
+ * Exit: the angle; 0 without an active entity. */
+/* @implements 0x00758066 ff7 GetActiveEntityFacing */
+s16 GetActiveEntityFacing(void)
 {
-    return D_00E2B0C0 ? D_00E2B0C0->f3C + D_00E2B0C0->f3E : 0;
+    return activeWorldEntity ? activeWorldEntity->facing + activeWorldEntity->turnOffset : 0;
 }
 
-/* @draft 0x0075809C ff7 func_0075809C */
-s16 func_0075809C(void)
+/* WHAT IT DOES: Gives the angle the player's entity is shown at.
+ * HOW: Adds the turn offset to the angle it looks to.
+ * Entry: nothing.
+ * Exit: the angle; 0 without a player. */
+/* @implements 0x0075809C ff7 GetPlayerEntityFacing */
+s16 GetPlayerEntityFacing(void)
 {
-    return D_00E2BDB8 ? D_00E2BDB8->f3C + D_00E2BDB8->f3E : 0;
+    return playerWorldEntity ? playerWorldEntity->facing + playerWorldEntity->turnOffset : 0;
 }
 
-/* @draft 0x007580D2 ff7 func_007580D2 */
-void func_007580D2(int arg0)
+/* WHAT IT DOES: Adds to the height of the active entity.
+ * HOW: A negative number lowers it.
+ * Entry: the number to add.
+ * Exit: nothing. */
+/* @implements 0x007580D2 ff7 RaiseActiveEntity */
+void RaiseActiveEntity(int rise)
 {
-    if (D_00E2B0C0) {
-        D_00E2B0C0->f10 += arg0;
+    if (activeWorldEntity) {
+        activeWorldEntity->y += rise;
     }
 }
 
-/* @draft 0x007580F4 ff7 func_007580F4 */
-int func_007580F4(void)
+/* WHAT IT DOES: Tells whether the active entity has changed its place since the last frame.
+ * HOW: Reads bit 0 of its flags.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x007580F4 ff7 IsActiveEntityMoving */
+int IsActiveEntityMoving(void)
 {
-    return D_00E2B0C0 ? D_00E2B0C0->f51 & 1 ? 1 : 0 : 0;
+    return activeWorldEntity ? activeWorldEntity->flags & 1 ? 1 : 0 : 0;
 }
 
-/* @draft 0x00758127 ff7 func_00758127 */
-int func_00758127(void)
+/* WHAT IT DOES: Tells whether the player's entity has changed its place since the last frame.
+ * HOW: Reads bit 0 of its flags.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x00758127 ff7 IsPlayerEntityMoving */
+int IsPlayerEntityMoving(void)
 {
-    return D_00E2BDB8 ? D_00E2BDB8->f51 & 1 ? 1 : 0 : 0;
+    return playerWorldEntity ? playerWorldEntity->flags & 1 ? 1 : 0 : 0;
 }
 
-/* @draft 0x0075815A ff7 func_0075815A */
-void func_0075815A(int arg0)
+/* WHAT IT DOES: Lets the player's entity leave the ground, or puts it back on it.
+ * HOW: Sets or clears bit 7 of its flags. While it is set the ground does not change the
+ *      height.
+ * Entry: 1 to leave the ground, 0 to go back.
+ * Exit: nothing. */
+/* @implements 0x0075815A ff7 SetPlayerEntityFreeHeight */
+void SetPlayerEntityFreeHeight(int isFree)
 {
-    if (D_00E2BDB8) {
-        if (arg0) {
-            D_00E2BDB8->f51 |= 0x80;
+    if (playerWorldEntity) {
+        if (isFree) {
+            playerWorldEntity->flags |= 0x80;
         } else {
-            D_00E2BDB8->f51 &= 0x7f;
+            playerWorldEntity->flags &= 0x7f;
         }
     }
 }
 
-/* @draft 0x00758198 ff7 func_00758198 */
-int func_00758198(void)
+/* WHAT IT DOES: Tells whether the player's entity may be off the ground.
+ * HOW: Reads bit 7 of its flags.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x00758198 ff7 HasPlayerEntityFreeHeight */
+int HasPlayerEntityFreeHeight(void)
 {
-    return D_00E2BDB8 ? D_00E2BDB8->f51 & 0x80 ? 1 : 0 : 0;
+    return playerWorldEntity ? playerWorldEntity->flags & 0x80 ? 1 : 0 : 0;
 }
 
-/* @draft 0x007581CE ff7 func_007581CE */
-int func_007581CE(void)
+/* WHAT IT DOES: Gives the height of the ground under the player's entity.
+ * HOW: Reads the height noted when it was placed last.
+ * Entry: nothing.
+ * Exit: the height; 0 without a player. */
+/* @implements 0x007581CE ff7 GetPlayerGroundHeight */
+int GetPlayerGroundHeight(void)
 {
-    return D_00E2BDB8 ? D_00E2BDB8->f42 : 0;
+    return playerWorldEntity ? playerWorldEntity->groundHeight : 0;
 }
 
-/* @draft 0x007581F7 ff7 func_007581F7 */
-int func_007581F7(int arg0)
+/* WHAT IT DOES: Makes the entity with a model number the active one.
+ * HOW: Takes the first in the list. When there is none the active entity stays.
+ * Entry: the model number.
+ * Exit: 1 when one was found, else 0. */
+/* @implements 0x007581F7 ff7 SelectEntityByModel */
+int SelectEntityByModel(int model)
 {
-    S_007575DD_m4 *local_4i;
+    WorldEntity *entity;
 
-    for (local_4i = D_00E2AFE8; local_4i && local_4i->f50 != arg0; local_4i = local_4i->f00) {
+    for (entity = worldEntityList; entity && entity->modelId != model; entity = (WorldEntity *)entity->next) {
     }
-    if (local_4i) {
-        D_00E2B0C0 = local_4i;
+    if (entity) {
+        activeWorldEntity = entity;
     }
-    return (int)local_4i != 0;
+    return entity != 0;
 }
 
-/* @draft 0x0075823E ff7 func_0075823E */
-void func_0075823E(void)
+/* WHAT IT DOES: Makes the entity the player ran into the active one.
+ * HOW: Does nothing when the player touches none.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075823E ff7 SelectTouchedEntity */
+void SelectTouchedEntity(void)
 {
-    if (D_00E2BDB8 && D_00E2BDB8->f04) {
-        D_00E2B0C0 = D_00E2BDB8->f04;
-    }
-}
-
-/* @draft 0x00758266 ff7 func_00758266 */
-int func_00758266(void)
-{
-    return D_00E2BDB8 && (D_00E2B0C0 && ((int)D_00E2BDB8 != (int)D_00E2B0C0 && !(D_00E2B0C0->f51 & 0x10)));
-}
-
-/* @draft 0x007582B2 ff7 func_007582B2 */
-void func_007582B2(u8 arg0)
-{
-    if (D_00E2BDB8) {
-        D_00E2BDB8->f50 = arg0;
-    }
-}
-
-/* @draft 0x007582CB ff7 func_007582CB */
-void func_007582CB(int arg0)
-{
-    if (D_00E2BDB8) {
-        D_00E2BDB8->f4A = arg0;
+    if (playerWorldEntity && playerWorldEntity->touched) {
+        activeWorldEntity = playerWorldEntity->touched;
     }
 }
 
-/* @draft 0x007582E6 ff7 func_007582E6 */
-int func_007582E6(void)
+/* WHAT IT DOES: Tells whether the player may get on the active entity.
+ * HOW: It must be another entity than the player's and must not be closed to touches.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x00758266 ff7 CanPlayerBoardActiveEntity */
+int CanPlayerBoardActiveEntity(void)
 {
-    return D_00E2BDB8 ? D_00E2BDB8->f4A & 0x1f : 0;
+    return playerWorldEntity && (activeWorldEntity && (playerWorldEntity != activeWorldEntity && !(activeWorldEntity->flags & 0x10)));
 }
 
-/* @draft 0x00758312 ff7 func_00758312 */
-int func_00758312(void)
+/* WHAT IT DOES: Changes the model of the player's entity.
+ * HOW: Only the number changes; shadow and place stay.
+ * Entry: the model number.
+ * Exit: nothing. */
+/* @implements 0x007582B2 ff7 SetPlayerEntityModel */
+void SetPlayerEntityModel(u8 model)
 {
-    return D_00E2BDB8 ? D_00E2BDB8->f4A >> 9 & 0x1f : 0;
+    if (playerWorldEntity) {
+        playerWorldEntity->modelId = model;
+    }
 }
 
-/* @draft 0x00758341 ff7 func_00758341 */
-int func_00758341(void)
+/* WHAT IT DOES: Notes what the ground under the player's entity is.
+ * HOW: Bits 0 to 4 are the kind of ground, bits 5 to 7 its trigger, bits 9 to 13 the region,
+ *      bit 15 marks chocobo tracks.
+ * Entry: the bits.
+ * Exit: nothing. */
+/* @implements 0x007582CB ff7 SetPlayerGroundInfo */
+void SetPlayerGroundInfo(int groundBits)
 {
-    return D_00E2BDB8 ? D_00E2BDB8->f4A >> 15 & 1 : 0;
+    if (playerWorldEntity) {
+        playerWorldEntity->groundInfo = groundBits;
+    }
 }
 
-/* @draft 0x00758370 ff7 func_00758370 */
-int func_00758370(void)
+/* WHAT IT DOES: Gives the kind of ground under the player, a number of 5 bits.
+ * HOW: Takes the lowest bits of the noted ground.
+ * Entry: nothing.
+ * Exit: 0 to 31; 0 without a player. */
+/* @implements 0x007582E6 ff7 GetPlayerTerrain */
+int GetPlayerTerrain(void)
 {
-    return D_00E2BDB8 ? D_00E2BDB8->f4A >> 5 & 7 : 0;
+    return playerWorldEntity ? playerWorldEntity->groundInfo & 0x1f : 0;
 }
 
-/* @draft 0x0075839F ff7 func_0075839F */
-void func_0075839F(S_007583B7_C *arg0)
+/* WHAT IT DOES: Gives the number of the region the player stands in.
+ * HOW: Takes bits 9 to 13 of the noted ground.
+ * Entry: nothing.
+ * Exit: 0 to 31; 0 without a player. */
+/* @implements 0x00758312 ff7 GetPlayerRegion */
+int GetPlayerRegion(void)
 {
-    func_007583B7(D_00E2B0C0, arg0);
+    return playerWorldEntity ? playerWorldEntity->groundInfo >> 9 & 0x1f : 0;
 }
 
-/* @draft 0x007583B7 ff7 func_007583B7 */
-void func_007583B7(S_007575DD_m4 *arg0, S_007583B7_C *arg1)
+/* WHAT IT DOES: Tells whether there are chocobo tracks on the ground under the player.
+ * HOW: Reads bit 15 of the noted ground.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x00758341 ff7 IsPlayerOnChocoboTracks */
+int IsPlayerOnChocoboTracks(void)
 {
-    if (arg1 && arg0) {
-        func_007463C2(arg1);
-        if (arg0->f51 & 0x80) {
-            arg0->f0C = arg1->f00;
-            arg0->f14 = arg1->f08;
+    return playerWorldEntity ? playerWorldEntity->groundInfo >> 15 & 1 : 0;
+}
+
+/* WHAT IT DOES: Gives the trigger number of the ground under the player.
+ * HOW: Takes bits 5 to 7 of the noted ground. From 3 on the ground starts a script; 7 also
+ *      stops the player.
+ * Entry: nothing.
+ * Exit: 0 to 7; 0 without a player. */
+/* @implements 0x00758370 ff7 GetPlayerGroundTrigger */
+int GetPlayerGroundTrigger(void)
+{
+    return playerWorldEntity ? playerWorldEntity->groundInfo >> 5 & 7 : 0;
+}
+
+/* WHAT IT DOES: Puts the active entity at a place.
+ * HOW: Hands on to the routine for any entity.
+ * Entry: the place.
+ * Exit: nothing. */
+/* @implements 0x0075839F ff7 PlaceActiveEntity */
+void PlaceActiveEntity(WorldPosition *place)
+{
+    PlaceWorldEntity(activeWorldEntity, place);
+}
+
+/* WHAT IT DOES: Puts an entity at a place on the map.
+ * HOW: Brings the place back over the edges of the map first. An entity that is off the ground
+ *      keeps its height; the others get the height of the place and what the ground adds to it.
+ *      Notes whether the entity has moved since the last frame.
+ * Entry: the entity and the place; nothing is done when one of them is 0.
+ * Exit: nothing. */
+/* @implements 0x007583B7 ff7 PlaceWorldEntity */
+void PlaceWorldEntity(WorldEntity *entity, WorldPosition *place)
+{
+    if (place && entity) {
+        WrapWorldPosition(place);
+        if (entity->flags & 0x80) {
+            entity->x = place->x;
+            entity->z = place->z;
         } else {
-            *(Block16 *)((char *)arg0 + 12) = *(Block16 *)arg1;
-            arg0->f10 += func_00758495(arg0->f4A, arg0->f50);
+            *(Block16 *)((char *)entity + 12) = *(Block16 *)place;
+            entity->y += GetTerrainHeightOffset(entity->groundInfo, entity->modelId);
         }
-        arg0->f42 = arg1->f04;
-        if (arg0->f0C != arg0->f1C || arg0->f14 != arg0->f24) {
-            arg0->f51 |= 1;
+        entity->groundHeight = place->y;
+        if (entity->x != entity->lastX || entity->z != entity->lastZ) {
+            entity->flags |= 1;
         } else {
-            arg0->f51 &= 0xfe;
+            entity->flags &= 0xfe;
         }
     }
 }
 
-/* WHAT IT DOES: Gives what is added to the height of a model on the world map.
- * HOW: Models 8, 13 and 25 have a fixed value. Model 19 has one of its own in D_00E2B198, which moves in
- *      steps to 0 or to a low value that depends on the ground. All others depend on the ground alone.
+/* WHAT IT DOES: Gives what is added to the height of a model on the world map, so that it sinks
+ *      into water, forest and swamp.
+ * HOW: Models 8, 13 and 25 have a fixed value. Model 19, the player's own chocobo, has a value
+ *      of its own in water: it moves up to 0 in steps while the player moves and else down to a
+ *      low value, which is less deep in shallow places. All others depend on the ground alone:
+ *      192 in forest and jungle, 64 at river crossings and in swamp.
  * Entry: the kind of ground, of which 5 bits are used, and the model.
  * Exit: the value, 0 or below. */
-/* @implements 0x00758495 ff7 func_00758495 */
-int func_00758495(int arg0, u8 arg1)
+/* @implements 0x00758495 ff7 GetTerrainHeightOffset */
+int GetTerrainHeightOffset(int terrain, u8 model)
 {
-    int local_4i;
+    int lowest;
 
-    arg0 &= 0x1f;
-    switch ((u32)arg1) {
+    terrain &= 0x1f;
+    switch ((u32)model) {
     case 8:
         return -15;
         break;
@@ -672,1751 +929,2031 @@ int func_00758495(int arg0, u8 arg1)
         return 0;
         break;
     case 19:
-        if ((arg0 >= 3 && arg0 <= 6) || arg0 == 26) {
-            if (D_00E2BDB8->f51 & 1) {
-                if (D_00E2B198 < 0) {
-                    D_00E2B198 = D_00E2B198 + 20 > 0 ? 0 : D_00E2B198 + 20;
+        if ((terrain >= 3 && terrain <= 6) || terrain == 26) {
+            if (playerWorldEntity->flags & 1) {
+                if (chocoboWaterDepth < 0) {
+                    chocoboWaterDepth = chocoboWaterDepth + 20 > 0 ? 0 : chocoboWaterDepth + 20;
                 }
             } else {
-                local_4i = arg0 != 4 && arg0 != 6 ? -250 : -50;
-                if (D_00E2B198 > local_4i) {
-                    D_00E2B198 -= 10;
-                } else if (D_00E2B198 < local_4i - 20) {
-                    D_00E2B198 = local_4i;
+                lowest = terrain != 4 && terrain != 6 ? -250 : -50;
+                if (chocoboWaterDepth > lowest) {
+                    chocoboWaterDepth -= 10;
+                } else if (chocoboWaterDepth < lowest - 20) {
+                    chocoboWaterDepth = lowest;
                 }
             }
-            return D_00E2B198;
+            return chocoboWaterDepth;
             break;
         }
-        D_00E2B198 = 0;
+        chocoboWaterDepth = 0;
     default:
-        return arg0 != 1 && arg0 != 25 ? (arg0 != 4 && arg0 != 7 ? 0 : -64) : -192;
+        return terrain != 1 && terrain != 25 ? terrain != 4 && terrain != 7 ? 0 : -64 : -192;
     }
 }
 
-/* @draft 0x00758615 ff7 func_00758615 */
-void func_00758615(S_007583B7_C *arg0)
+/* WHAT IT DOES: Puts the player's entity at a place.
+ * HOW: Hands on to the routine for any entity.
+ * Entry: the place.
+ * Exit: nothing. */
+/* @implements 0x00758615 ff7 PlacePlayerEntity */
+void PlacePlayerEntity(WorldPosition *place)
 {
-    func_007583B7(D_00E2BDB8, arg0);
+    PlaceWorldEntity(playerWorldEntity, place);
 }
 
-/* @draft 0x0075862D ff7 func_0075862D */
-void func_0075862D(S_007583B7_C *arg0)
+/* WHAT IT DOES: Puts the player's entity at a place as if it had always been there.
+ * HOW: Copies the place to the one of the last frame, so the entity counts as standing still.
+ * Entry: the place.
+ * Exit: nothing. */
+/* @implements 0x0075862D ff7 PlacePlayerEntityAtRest */
+void PlacePlayerEntityAtRest(WorldPosition *place)
 {
-    func_007583B7(D_00E2BDB8, arg0);
-    if (D_00E2BDB8) {
-        *(Block16 *)((char *)D_00E2BDB8 + 28) = *(Block16 *)((char *)D_00E2BDB8 + 12);
+    PlaceWorldEntity(playerWorldEntity, place);
+    if (playerWorldEntity) {
+        *(Block16 *)((char *)playerWorldEntity + 28) = *(Block16 *)((char *)playerWorldEntity + 12);
     }
 }
 
-/* @draft 0x00758675 ff7 func_00758675 */
-void func_00758675(S_007583B7_C *arg0)
+/* WHAT IT DOES: Puts the player's entity at the next place and softens the step in height at
+ *      the edge of a forest.
+ * HOW: For 30 moving frames after ground 1 or 25 was left, a jump in height of more than 50 is
+ *      spread: the first step is 1 and each next one is twice as large, until the ground is
+ *      reached. Ground 2 and 12 end this at once, and so does an entity that is off the ground.
+ * Entry: the place.
+ * Exit: nothing. */
+/* @implements 0x00758675 ff7 MovePlayerEntitySmoothly */
+void MovePlayerEntitySmoothly(WorldPosition *place)
 {
-    int local_4i;
+    int terrain;
 
-    local_4i = func_007582E6();
-    func_007583B7(D_00E2BDB8, arg0);
-    if (local_4i == 1 || local_4i == 25) {
-        D_00E2BE3C = 30;
-    } else if (local_4i == 2 || local_4i == 12) {
-        D_00E2BE3C = 0;
+    terrain = GetPlayerTerrain();
+    PlaceWorldEntity(playerWorldEntity, place);
+    if (terrain == 1 || terrain == 25) {
+        heightEaseFrames = 30;
+    } else if (terrain == 2 || terrain == 12) {
+        heightEaseFrames = 0;
     }
-    if (!(D_00E2BDB8->f51 & 0x80) && D_00E2BE3C) {
-        D_00E2BE3C -= D_00E2BDB8->f51 & 1 ? 1 : 0;
-        if (D_00E2BE38) {
-            if (D_00E2BDB8->f10 > D_00E2BDB8->f20 ^ D_00E2BE38 > 0) {
-                D_00E2BE38 = 0;
-                D_00E2BDB8->f10 = D_00E2BDB8->f20;
-            } else if (D_00E2BDB8->f51 & 1) {
-                if (D_00E2BDB8->f10 > D_00E2BDB8->f20) {
-                    if (D_00E2BDB8->f10 - D_00E2BDB8->f20 > D_00E2BE38) {
-                        D_00E2BDB8->f10 = D_00E2BDB8->f20 + D_00E2BE38;
-                        D_00E2BE38 *= 2;
+    if (!(playerWorldEntity->flags & 0x80) && heightEaseFrames) {
+        heightEaseFrames -= playerWorldEntity->flags & 1 ? 1 : 0;
+        if (heightEaseStep) {
+            if (playerWorldEntity->y > playerWorldEntity->lastY ^ heightEaseStep > 0) {
+                heightEaseStep = 0;
+                playerWorldEntity->y = playerWorldEntity->lastY;
+            } else if (playerWorldEntity->flags & 1) {
+                if (playerWorldEntity->y > playerWorldEntity->lastY) {
+                    if (playerWorldEntity->y - playerWorldEntity->lastY > heightEaseStep) {
+                        playerWorldEntity->y = playerWorldEntity->lastY + heightEaseStep;
+                        heightEaseStep *= 2;
                     } else {
-                        D_00E2BE38 = 0;
+                        heightEaseStep = 0;
                     }
-                } else if (D_00E2BDB8->f10 - D_00E2BDB8->f20 < D_00E2BE38) {
-                    D_00E2BDB8->f10 = D_00E2BDB8->f20 + D_00E2BE38;
-                    D_00E2BE38 *= 2;
+                } else if (playerWorldEntity->y - playerWorldEntity->lastY < heightEaseStep) {
+                    playerWorldEntity->y = playerWorldEntity->lastY + heightEaseStep;
+                    heightEaseStep *= 2;
                 } else {
-                    D_00E2BE38 = 0;
+                    heightEaseStep = 0;
                 }
             } else {
-                D_00E2BDB8->f10 = D_00E2BDB8->f20;
+                playerWorldEntity->y = playerWorldEntity->lastY;
             }
-        } else if (D_00E2BDB8->f10 - D_00E2BDB8->f20 < -50) {
-            D_00E2BDB8->f10 = D_00E2BDB8->f20;
-            D_00E2BE38 = -1;
-        } else if (D_00E2BDB8->f10 - D_00E2BDB8->f20 > 50) {
-            D_00E2BDB8->f10 = D_00E2BDB8->f20;
-            D_00E2BE38 = 1;
+        } else if (playerWorldEntity->y - playerWorldEntity->lastY < -50) {
+            playerWorldEntity->y = playerWorldEntity->lastY;
+            heightEaseStep = -1;
+        } else if (playerWorldEntity->y - playerWorldEntity->lastY > 50) {
+            playerWorldEntity->y = playerWorldEntity->lastY;
+            heightEaseStep = 1;
         }
     } else {
-        D_00E2BE38 = 0;
-        D_00E2BE3C = 0;
+        heightEaseStep = 0;
+        heightEaseFrames = 0;
     }
 }
 
-/* @draft 0x007588B2 ff7 func_007588B2 */
-void func_007588B2(int arg0)
+/* WHAT IT DOES: Sets the height of the player's entity.
+ * HOW: Does nothing without a player.
+ * Entry: the height.
+ * Exit: nothing. */
+/* @implements 0x007588B2 ff7 SetPlayerEntityHeight */
+void SetPlayerEntityHeight(int height)
 {
-    if (D_00E2BDB8) {
-        D_00E2BDB8->f10 = arg0;
+    if (playerWorldEntity) {
+        playerWorldEntity->y = height;
     }
 }
 
-/* @draft 0x007588CB ff7 func_007588CB */
-void func_007588CB(int arg0)
+/* WHAT IT DOES: Sets the height of the player's entity and keeps it when a step is taken back.
+ * HOW: Sets bit 2 of the flags for this frame.
+ * Entry: the height.
+ * Exit: nothing. */
+/* @implements 0x007588CB ff7 HoldPlayerEntityHeight */
+void HoldPlayerEntityHeight(int height)
 {
-    if (D_00E2BDB8) {
-        D_00E2BDB8->f10 = arg0;
-        D_00E2BDB8->f51 |= 4;
+    if (playerWorldEntity) {
+        playerWorldEntity->y = height;
+        playerWorldEntity->flags |= 4;
     }
 }
 
-/* @draft 0x007588F8 ff7 func_007588F8 */
-void func_007588F8(s16 arg0)
+/* WHAT IT DOES: Stores a number in the record of the player's entity that nothing reads.
+ * HOW: Nothing calls this routine; its purpose is not known.
+ * Entry: the number.
+ * Exit: nothing. */
+/* @implements 0x007588F8 ff7 SetPlayerEntityUnreadValue */
+void SetPlayerEntityUnreadValue(s16 number)
 {
-    if (D_00E2BDB8) {
-        D_00E2BDB8->f4E = arg0;
+    if (playerWorldEntity) {
+        playerWorldEntity->unreadValue = number;
     }
 }
 
-/* @draft 0x00758913 ff7 func_00758913 */
-void func_00758913(int arg0)
+/* WHAT IT DOES: Gives the place of the active entity.
+ * HOW: Copies 16 bytes. Nothing is written without an active entity.
+ * Entry: where the place goes.
+ * Exit: nothing. */
+/* @implements 0x00758913 ff7 GetActiveEntityPosition */
+void GetActiveEntityPosition(int placeOut)
 {
-    if (arg0 && D_00E2B0C0) {
-        *(Block16 *)arg0 = *(Block16 *)((char *)D_00E2B0C0 + 12);
+    if (placeOut && activeWorldEntity) {
+        *(Block16 *)placeOut = *(Block16 *)((char *)activeWorldEntity + 12);
     }
 }
 
-/* @draft 0x00758948 ff7 func_00758948 */
-void func_00758948(int arg0)
+/* WHAT IT DOES: Gives the place of the player's entity.
+ * HOW: Copies 16 bytes. Nothing is written without a player.
+ * Entry: where the place goes.
+ * Exit: nothing. */
+/* @implements 0x00758948 ff7 GetPlayerEntityPosition */
+void GetPlayerEntityPosition(int placeOut)
 {
-    if (arg0 && D_00E2BDB8) {
-        *(Block16 *)arg0 = *(Block16 *)((char *)D_00E2BDB8 + 12);
+    if (placeOut && playerWorldEntity) {
+        *(Block16 *)placeOut = *(Block16 *)((char *)playerWorldEntity + 12);
     }
 }
 
-/* @draft 0x0075897D ff7 func_0075897D */
-void func_0075897D(int arg0)
+/* WHAT IT DOES: Gives the place the active entity had in the last frame.
+ * HOW: Copies 16 bytes. Nothing is written without an active entity.
+ * Entry: where the place goes.
+ * Exit: nothing. */
+/* @implements 0x0075897D ff7 GetActiveEntityLastPosition */
+void GetActiveEntityLastPosition(int placeOut)
 {
-    if (arg0 && D_00E2B0C0) {
-        *(Block16 *)arg0 = *(Block16 *)((char *)D_00E2B0C0 + 28);
+    if (placeOut && activeWorldEntity) {
+        *(Block16 *)placeOut = *(Block16 *)((char *)activeWorldEntity + 28);
     }
 }
 
-/* @draft 0x007589B2 ff7 func_007589B2 */
-void func_007589B2(int arg0)
+/* WHAT IT DOES: Gives the place the player's entity had in the last frame.
+ * HOW: Copies 16 bytes. Nothing is written without a player.
+ * Entry: where the place goes.
+ * Exit: nothing. */
+/* @implements 0x007589B2 ff7 GetPlayerEntityLastPosition */
+void GetPlayerEntityLastPosition(int placeOut)
 {
-    if (arg0 && D_00E2BDB8) {
-        *(Block16 *)arg0 = *(Block16 *)((char *)D_00E2BDB8 + 28);
+    if (placeOut && playerWorldEntity) {
+        *(Block16 *)placeOut = *(Block16 *)((char *)playerWorldEntity + 28);
     }
 }
 
-/* @draft 0x007589E7 ff7 func_007589E7 */
-void func_007589E7(void)
+/* WHAT IT DOES: Takes back the active entity's last step.
+ * HOW: Copies the place of the last frame. The height stays when it was set to be held. The
+ *      entity counts as not moved.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007589E7 ff7 RestoreActiveEntityPosition */
+void RestoreActiveEntityPosition(void)
 {
-    if (D_00E2B0C0) {
-        if (D_00E2B0C0->f51 & 4) {
-            D_00E2B0C0->f0C = D_00E2B0C0->f1C;
-            D_00E2B0C0->f14 = D_00E2B0C0->f24;
+    if (activeWorldEntity) {
+        if (activeWorldEntity->flags & 4) {
+            activeWorldEntity->x = activeWorldEntity->lastX;
+            activeWorldEntity->z = activeWorldEntity->lastZ;
         } else {
-            *(Block16 *)((char *)D_00E2B0C0 + 12) = *(Block16 *)((char *)D_00E2B0C0 + 28);
+            *(Block16 *)((char *)activeWorldEntity + 12) = *(Block16 *)((char *)activeWorldEntity + 28);
         }
-        D_00E2B0C0->f51 &= 0xfe;
+        activeWorldEntity->flags &= 0xfe;
     }
 }
 
-/* @draft 0x00758A65 ff7 func_00758A65 */
-void func_00758A65(void)
+/* WHAT IT DOES: Takes back the player's last step.
+ * HOW: Copies the place of the last frame. The height stays when it was set to be held. The
+ *      entity counts as not moved.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00758A65 ff7 RestorePlayerEntityPosition */
+void RestorePlayerEntityPosition(void)
 {
-    if (D_00E2BDB8) {
-        if (D_00E2BDB8->f51 & 4) {
-            D_00E2BDB8->f0C = D_00E2BDB8->f1C;
-            D_00E2BDB8->f14 = D_00E2BDB8->f24;
+    if (playerWorldEntity) {
+        if (playerWorldEntity->flags & 4) {
+            playerWorldEntity->x = playerWorldEntity->lastX;
+            playerWorldEntity->z = playerWorldEntity->lastZ;
         } else {
-            *(Block16 *)((char *)D_00E2BDB8 + 12) = *(Block16 *)((char *)D_00E2BDB8 + 28);
+            *(Block16 *)((char *)playerWorldEntity + 12) = *(Block16 *)((char *)playerWorldEntity + 28);
         }
-        D_00E2BDB8->f51 &= 0xfe;
+        playerWorldEntity->flags &= 0xfe;
     }
 }
 
-/* @draft 0x00758AE3 ff7 func_00758AE3 */
-void func_00758AE3(void)
+/* WHAT IT DOES: Leaves the player's entity out of this frame's picture.
+ * HOW: Clears bit 1 of the flags.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00758AE3 ff7 HidePlayerEntity */
+void HidePlayerEntity(void)
 {
-    if (D_00E2BDB8) {
-        D_00E2BDB8->f51 &= 0xfd;
+    if (playerWorldEntity) {
+        playerWorldEntity->flags &= 0xfd;
     }
 }
 
-/* @draft 0x00758B05 ff7 func_00758B05 */
-void func_00758B05(u8 arg0)
+/* WHAT IT DOES: Sets the animation of the active entity.
+ * HOW: With 0 the animation follows from the movement.
+ * Entry: the number of the animation.
+ * Exit: nothing. */
+/* @implements 0x00758B05 ff7 SetActiveEntityAnimation */
+void SetActiveEntityAnimation(u8 animation)
 {
-    if (D_00E2B0C0) {
-        D_00E2B0C0->f5D = arg0;
+    if (activeWorldEntity) {
+        activeWorldEntity->animation = animation;
     }
 }
 
-/* @draft 0x00758B1E ff7 func_00758B1E */
-int func_00758B1E(void)
+/* WHAT IT DOES: Takes the active entity's step back when it touches another entity.
+ * HOW: Looks for the touched entity first.
+ * Entry: nothing.
+ * Exit: the touched entity or 0. */
+/* @implements 0x00758B1E ff7 StopActiveEntityAtOthers */
+int StopActiveEntityAtOthers(void)
 {
-    int local_4i;
+    int touched;
 
-    local_4i = 0;
-    local_4i = func_00758B43();
-    if (local_4i) {
-        func_007589E7();
+    touched = 0;
+    touched = FindTouchedEntity();
+    if (touched) {
+        RestoreActiveEntityPosition();
     }
-    return local_4i;
+    return touched;
 }
 
-/* @draft 0x00758B43 ff7 func_00758B43 */
-int func_00758B43(void)
+/* WHAT IT DOES: Finds the entity the active one runs into and notes it.
+ * HOW: Takes the first of the list that touches. The submarine, 13, is only tested away from
+ *      the overworld. An entity from which the active one moves away is noted, but does not
+ *      count in the answer.
+ * Entry: nothing.
+ * Exit: the touched entity, or 0. */
+/* @implements 0x00758B43 ff7 FindTouchedEntity */
+int FindTouchedEntity(void)
 {
-    int local_8a;
-    S_007575DD_m4 *local_4i;
+    int touch;
+    WorldEntity *entity;
 
-    local_8a = 0;
-    local_4i = 0;
-    if (D_00E2B0C0 && (D_00E2B0C0->f50 != 13 || func_007434F0())) {
-        for (local_4i = D_00E2AFE8; local_4i && (local_8a = func_00758BD1(D_00E2B0C0, local_4i)) == 0; local_4i = local_4i->f00) {
+    touch = 0;
+    entity = 0;
+    if (activeWorldEntity && (activeWorldEntity->modelId != 13 || GetWorldMapKind())) {
+        for (entity = worldEntityList; entity && (touch = GetWorldEntityContact(activeWorldEntity, entity)) == 0; entity = (WorldEntity *)entity->next) {
         }
-        if (local_4i) {
-            D_00E2B0C0->f04 = local_4i;
+        if (entity) {
+            activeWorldEntity->touched = entity;
         }
     }
-    return (int)(local_8a < 2 ? local_4i : 0);
+    return touch < 2 ? (int)entity : 0;
 }
 
-/* @draft 0x00758BD1 ff7 func_00758BD1 */
-int func_00758BD1(S_007575DD_m4 *arg0, S_007575DD_m4 *arg1)
+/* WHAT IT DOES: Tells whether two entities touch.
+ * HOW: Both must be on the ground and have models below 26, the second none of the three snow
+ *      markers 21 to 23. Within 1024 units the difference of the places, over the edges of the
+ *      map, picks a bit in the shape of 8 by 8 squares of each model; one set bit is enough.
+ *      When the first entity was not farther away in the last frame, it is on its way off.
+ * Entry: the entity that moves and the other one.
+ * Exit: 0 no contact, 1 contact, 2 contact while moving away. */
+/* @implements 0x00758BD1 ff7 GetWorldEntityContact */
+int GetWorldEntityContact(WorldEntity *mover, WorldEntity *other)
 {
-    int local_28k;
-    int local_24i;
-    int local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int lastWidth;
+    int curHit;
+    int myDepthPart;
+    int widthPart;
+    int gapZ;
+    int widthGap;
+    int offsetZValue;
+    int thisOffsetX;
+    int distance;
+    int contact;
 
-    local_4i = 0;
-    if (arg0 && (arg1 && ((int)arg0 != (int)arg1 && (!(arg0->f51 & 0x80) && (!(arg1->f51 & 0x80) && (arg0->f50 < 26 && (arg1->f50 < 26 && (arg1->f50 != 21 && (arg1->f50 != 22 && arg1->f50 != 23))))))))) {
-        local_Ci = arg1->f0C - arg0->f0C;
-        if (local_Ci > 0x24000) {
-            local_Ci -= 0x48000;
-        } else if (local_Ci < -0x24000) {
-            local_Ci += 0x48000;
+    contact = 0;
+    if (mover && (other && (mover != other && (!(mover->flags & 0x80) && (!(other->flags & 0x80) && (mover->modelId < 26 && (other->modelId < 26 && (other->modelId != 21 && (other->modelId != 22 && other->modelId != 23))))))))) {
+        thisOffsetX = other->x - mover->x;
+        if (thisOffsetX > 0x24000) {
+            thisOffsetX -= 0x48000;
+        } else if (thisOffsetX < -0x24000) {
+            thisOffsetX += 0x48000;
         }
-        local_10a = arg1->f14 - arg0->f14;
-        if (local_10a > 0x1c000) {
-            local_10a -= 0x38000;
-        } else if (local_10a < -0x1c000) {
-            local_10a += 0x38000;
+        offsetZValue = other->z - mover->z;
+        if (offsetZValue > 0x1c000) {
+            offsetZValue -= 0x38000;
+        } else if (offsetZValue < -0x1c000) {
+            offsetZValue += 0x38000;
         }
-        if (local_Ci > 0) {
-            local_14c = local_Ci;
+        if (thisOffsetX > 0) {
+            widthGap = thisOffsetX;
         } else {
-            local_14c = -local_Ci;
+            widthGap = -thisOffsetX;
         }
-        if (local_14c < 0x400) {
-            if (local_10a > 0) {
-                local_18e = local_10a;
+        if (widthGap < 0x400) {
+            if (offsetZValue > 0) {
+                gapZ = offsetZValue;
             } else {
-                local_18e = -local_10a;
+                gapZ = -offsetZValue;
             }
-            if (local_18e < 0x400) {
-                if (local_Ci > 0) {
-                    local_1Cg = local_Ci;
+            if (gapZ < 0x400) {
+                if (thisOffsetX > 0) {
+                    widthPart = thisOffsetX;
                 } else {
-                    local_1Cg = -local_Ci;
+                    widthPart = -thisOffsetX;
                 }
-                if (local_10a > 0) {
-                    local_20f = local_10a;
+                if (offsetZValue > 0) {
+                    myDepthPart = offsetZValue;
                 } else {
-                    local_20f = -local_10a;
+                    myDepthPart = -offsetZValue;
                 }
-                local_8h = local_1Cg + local_20f;
-                local_Ci = local_Ci + 0x400 >> 8;
-                local_10a = local_10a + 0x400 >> 8;
-                if (local_Ci >= 0 && (local_Ci < 8 && (local_10a >= 0 && local_10a < 8))) {
-                    if (!(*(u8 *)((char *)D_0095F470 + arg0->f50 * 8 + local_10a) >> local_Ci & 1) && !(*(u8 *)((char *)D_0095F470 + arg1->f50 * 8 + (7 - local_10a)) >> 7 - local_Ci & 1)) {
-                        local_24i = 0;
+                distance = widthPart + myDepthPart;
+                thisOffsetX = thisOffsetX + 0x400 >> 8;
+                offsetZValue = offsetZValue + 0x400 >> 8;
+                if (thisOffsetX >= 0 && (thisOffsetX < 8 && (offsetZValue >= 0 && offsetZValue < 8))) {
+                    if (!(*(u8 *)((char *)worldModelShapes + mover->modelId * 8 + offsetZValue) >> thisOffsetX & 1) && !(*(u8 *)((char *)worldModelShapes + other->modelId * 8 + (7 - offsetZValue)) >> 7 - thisOffsetX & 1)) {
+                        curHit = 0;
                     } else {
-                        local_24i = 1;
+                        curHit = 1;
                     }
-                    local_4i = local_24i;
-                    if (local_4i) {
-                        local_Ci = arg1->f0C - arg0->f1C;
-                        if (local_Ci > 0x24000) {
-                            local_Ci -= 0x48000;
-                        } else if (local_Ci < -0x24000) {
-                            local_Ci += 0x48000;
+                    contact = curHit;
+                    if (contact) {
+                        thisOffsetX = other->x - mover->lastX;
+                        if (thisOffsetX > 0x24000) {
+                            thisOffsetX -= 0x48000;
+                        } else if (thisOffsetX < -0x24000) {
+                            thisOffsetX += 0x48000;
                         }
-                        local_10a = arg1->f14 - arg0->f24;
-                        if (local_10a > 0x1c000) {
-                            local_10a -= 0x38000;
-                        } else if (local_10a < -0x1c000) {
-                            local_10a += 0x38000;
+                        offsetZValue = other->z - mover->lastZ;
+                        if (offsetZValue > 0x1c000) {
+                            offsetZValue -= 0x38000;
+                        } else if (offsetZValue < -0x1c000) {
+                            offsetZValue += 0x38000;
                         }
-                        if (local_Ci > 0) {
-                            local_28k = local_Ci;
+                        if (thisOffsetX > 0) {
+                            lastWidth = thisOffsetX;
                         } else {
-                            local_28k = -local_Ci;
+                            lastWidth = -thisOffsetX;
                         }
-                        if (local_28k + (local_10a > 0 ? local_10a : -local_10a) <= local_8h) {
-                            local_4i = 2;
+                        if (lastWidth + (offsetZValue > 0 ? offsetZValue : -offsetZValue) <= distance) {
+                            contact = 2;
                         }
                     }
                 }
             }
         }
     }
-    return local_4i;
+    return contact;
 }
 
-/* @draft 0x00758EDA ff7 func_00758EDA */
-S_007575DD_m4 *func_00758EDA(void)
+/* WHAT IT DOES: Gives the entity the active one ran into last.
+ * HOW: Reads the one noted in the active entity.
+ * Entry: nothing.
+ * Exit: the entity or 0. */
+/* @implements 0x00758EDA ff7 GetTouchedEntity */
+WorldEntity *GetTouchedEntity(void)
 {
-    return D_00E2B0C0 ? D_00E2B0C0->f04 : 0;
+    return activeWorldEntity ? activeWorldEntity->touched : 0;
 }
 
-/* @draft 0x00758F02 ff7 func_00758F02 */
-void func_00758F02(void)
+/* WHAT IT DOES: Lets the player's entity be drawn in this frame.
+ * HOW: Sets bit 1 of the flags.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00758F02 ff7 ShowPlayerEntity */
+void ShowPlayerEntity(void)
 {
-    if (D_00E2BDB8) {
-        D_00E2BDB8->f51 |= 2;
+    if (playerWorldEntity) {
+        playerWorldEntity->flags |= 2;
     }
 }
 
-/* @draft 0x00758F24 ff7 func_00758F24 */
-void func_00758F24(S_007480BC_m4 *arg0)
+/* WHAT IT DOES: Finds the ground under all entities that stand on a mesh, now that the mesh is
+ *      turned to the view.
+ * HOW: Leaves the player's entity out. An entity that is not off the ground gets the height of
+ *      the ground with what the kind of ground adds. All that are found are marked to be drawn.
+ *      Then the great snake and the path of the wild chocobo get their ground.
+ * Entry: the mesh.
+ * Exit: nothing. */
+/* @implements 0x00758F24 ff7 PlaceEntitiesOnMesh */
+void PlaceEntitiesOnMesh(WorldMesh *mesh)
 {
-    s16 local_18i;
-    S_007575DD_m4 *local_14d;
-    s16 local_10c;
-    int local_Ci[2];
-    S_007575DD_m4 *local_4i;
+    s16 theRow;
+    WorldEntity *ownPrevious;
+    s16 thisColumn;
+    int localPlace[2];
+    WorldEntity *entity;
 
-    local_14d = 0;
-    for (local_4i = D_00E2AFE8; local_4i; local_14d = local_4i, local_4i = local_4i->f00) {
-        if ((int)local_4i != (int)D_00E2BDB8) {
-            func_007462F4((S_007480BC_mEC *)((int)local_4i + 12), (S_007462F4_C *)(int)local_Ci, (s16 *)(int)&local_10c, (s16 *)(int)&local_18i);
-            if (local_10c == arg0->f10 && local_18i == arg0->f12) {
-                func_00742DC7(arg0, (int)local_Ci, (S_00742DC7_m14 *)((int)local_4i + 96), (s16 *)((int)local_4i + 66), 0, (s16 *)((int)local_4i + 74), local_4i->f50);
-                if (!(local_4i->f51 & 0x80)) {
-                    local_4i->f10 = local_4i->f42 + func_00758495(local_4i->f4A, local_4i->f50);
+    ownPrevious = 0;
+    for (entity = worldEntityList; entity; ownPrevious = entity, entity = (WorldEntity *)entity->next) {
+        if (entity != playerWorldEntity) {
+            GetWorldMeshPlace((WorldProbe *)((int)entity + 12), (EffectScratchVector *)localPlace, &thisColumn, &theRow);
+            if (thisColumn == mesh->column && theRow == mesh->row) {
+                FindWorldGround(mesh, (int)localPlace, (WorldGroundCache *)((int)entity + 96), (s16 *)((int)entity + 66), 0, (s16 *)((int)entity + 74), entity->modelId);
+                if (!(entity->flags & 0x80)) {
+                    entity->y = entity->groundHeight + GetTerrainHeightOffset(entity->groundInfo, entity->modelId);
                 }
-                local_4i->f51 |= 2;
+                entity->flags |= 2;
             }
         }
     }
-    func_0074C3A8(arg0);
-    func_0074CCBE(arg0);
+    PlaceMidgarZolom(mesh);
+    ExtendChocoboPath(mesh);
 }
 
-/* @draft 0x00759037 ff7 func_00759037 */
-void func_00759037(int arg0, int arg1)
+/* WHAT IT DOES: Moves the active entity by a step.
+ * HOW: The place wraps at the edges of the map, which is 36 by 28 meshes of 8192 units. The
+ *      entity counts as moved.
+ * Entry: the step to the east and the step to the south.
+ * Exit: nothing. */
+/* @implements 0x00759037 ff7 MoveActiveEntity */
+void MoveActiveEntity(int stepX, int stepZ)
 {
-    if (D_00E2B0C0 && (arg0 || arg1)) {
-        D_00E2B0C0->f0C += arg0;
-        D_00E2B0C0->f14 += arg1;
-        if (D_00E2B0C0->f0C < 0) {
-            D_00E2B0C0->f0C += 0x48000;
+    if (activeWorldEntity && (stepX || stepZ)) {
+        activeWorldEntity->x += stepX;
+        activeWorldEntity->z += stepZ;
+        if (activeWorldEntity->x < 0) {
+            activeWorldEntity->x += 0x48000;
         }
-        if (D_00E2B0C0->f0C >= 0x48000) {
-            D_00E2B0C0->f0C -= 0x48000;
+        if (activeWorldEntity->x >= 0x48000) {
+            activeWorldEntity->x -= 0x48000;
         }
-        if (D_00E2B0C0->f14 < 0) {
-            D_00E2B0C0->f14 += 0x38000;
+        if (activeWorldEntity->z < 0) {
+            activeWorldEntity->z += 0x38000;
         }
-        if (D_00E2B0C0->f14 >= 0x38000) {
-            D_00E2B0C0->f14 -= 0x38000;
+        if (activeWorldEntity->z >= 0x38000) {
+            activeWorldEntity->z -= 0x38000;
         }
-        D_00E2B0C0->f51 |= 1;
+        activeWorldEntity->flags |= 1;
     }
 }
 
-/* @draft 0x00759125 ff7 func_00759125 */
-void func_00759125(s16 arg0, s16 arg1, s16 arg2)
+/* WHAT IT DOES: Sets the pitch, turn and roll added to the player's model in the air.
+ * HOW: They are used while the entity is off the ground.
+ * Entry: the three angles.
+ * Exit: nothing. */
+/* @implements 0x00759125 ff7 SetPlayerEntityTilt */
+void SetPlayerEntityTilt(s16 pitch, s16 turn, s16 roll)
 {
-    D_00E2B19C = arg0;
-    D_00E2B1A0 = arg1;
-    D_00E2B1A4 = arg2;
+    flightPitch = pitch;
+    flightTurn = turn;
+    flightRoll = roll;
 }
 
-/* @draft 0x0075914A ff7 func_0075914A */
-int func_0075914A(int arg0, int arg1)
+/* WHAT IT DOES: Gives how far a distant place sinks so that the world looks round.
+ * HOW: Projects the place with the view matrix. Beyond the start of the curve the drop grows
+ *      with the square of the distance beyond it and the square of the distance from the middle
+ *      of the screen, as the ground itself sinks.
+ * Entry: the place from the centre of the view, east and south.
+ * Exit: the drop. */
+/* @implements 0x0075914A ff7 GetHorizonDrop */
+int GetHorizonDrop(int offsetX, int offsetZ)
 {
-    float local_C0c[3];
-    float local_B4p;
-    int local_B0a;
-    int local_ACa[2];
-    float local_A4o;
-    float local_A0l;
-    int local_9Cf;
-    float local_98a;
-    int local_94n;
-    s16 local_90o[2];
-    s16 local_8Co[2];
-    int local_88m[16];
-    s16 local_48;
-    int local_44l[17];
+    float clipPoint[3];
+    float clipW;
+    int beyond;
+    int turned[2];
+    float depth;
+    float placeXNow;
+    int placeY;
+    float placeZValue;
+    int centreX;
+    s16 thisStart[2];
+    s16 oneOriginRest[2];
+    int screenMatrix[16];
+    s16 theSide;
+    int ownViewMatrix[17];
 
-    local_90o[0] = 0;
-    local_90o[1] = 0;
-    local_8Co[0] = 0;
-    local_8Co[1] = 0;
-    func_007434FA((int)local_90o);
-    local_94n = (D_00DD7EE0 >> 1) + D_00E1DA0C;
-    local_A0l = (float)arg0;
-    local_9Cf = 0;
-    local_98a = (float)arg1;
-    func_006612A9(func_00660ACD(), (S_006612A9_C *)(int)local_44l);
-    func_0067C95F((int)local_44l, (int)local_88m);
-    func_0066C8B0((int)local_88m, (int)&local_A0l, (int)local_C0c);
-    func_0066C9BD((int)local_44l, (int)&local_A0l, (int)local_ACa);
-    local_B0a = (int)local_A4o >> 2;
-    local_48 = (int)(local_C0c[0] / local_B4p);
-    local_48 = local_48 >= local_94n ? local_48 - local_94n : local_94n - local_48;
-    local_B0a -= func_007436AD();
-    local_B0a = local_B0a > 0 ? (local_B0a * local_B0a >> 12) + (local_48 * local_48 >> 10) : 0;
-    return local_B0a >> 2;
+    thisStart[0] = 0;
+    thisStart[1] = 0;
+    oneOriginRest[0] = 0;
+    oneOriginRest[1] = 0;
+    SetWorldPointMatrix((int)thisStart);
+    centreX = (worldScreenWidth >> 1) + worldScreenLeft;
+    placeXNow = (float)offsetX;
+    placeY = 0;
+    placeZValue = (float)offsetZ;
+    PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)ownViewMatrix);
+    MakePointToScreenMatrix((int)ownViewMatrix, (int)screenMatrix);
+    TransformPointToClip((int)screenMatrix, (int)&placeXNow, (int)clipPoint);
+    TransformPointDepth((int)ownViewMatrix, (int)&placeXNow, (int)turned);
+    beyond = (int)depth >> 2;
+    theSide = (int)(clipPoint[0] / clipW);
+    theSide = theSide >= centreX ? theSide - centreX : centreX - theSide;
+    beyond -= GetWorldCurveStart();
+    beyond = beyond > 0 ? (beyond * beyond >> 12) + (theSide * theSide >> 10) : 0;
+    return beyond >> 2;
 }
 
-/* @draft 0x007592DD ff7 func_007592DD */
-void func_007592DD(S_007592DD_8 *arg0)
+/* WHAT IT DOES: Gives the tilt the buggy is drawn with.
+ * HOW: Pitch and roll follow the slope of the ground; the turn is 0.
+ * Entry: where the three angles go, or 0.
+ * Exit: nothing. */
+/* @implements 0x007592DD ff7 GetBuggyTilt */
+void GetBuggyTilt(PsxShortVector *anglesOut)
 {
-    if (arg0) {
-        arg0->f00 = D_00E2BE30;
-        arg0->f02 = 0;
-        arg0->f04 = D_00E2BE34;
+    if (anglesOut) {
+        anglesOut->x = buggyPitch;
+        anglesOut->y = 0;
+        anglesOut->z = buggyRoll;
     }
 }
 
-/* @draft 0x0075930C ff7 func_0075930C */
-void func_0075930C(void)
+/* WHAT IT DOES: Remembers the place of every entity and clears its flags for the frame.
+ * HOW: Clears the bits for moved, drawn and held height, and hides all models until they are
+ *      prepared again.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075930C ff7 StartWorldEntityFrame */
+void StartWorldEntityFrame(void)
 {
-    S_007575DD_m4 *local_4i;
+    WorldEntity *entity;
 
-    for (local_4i = D_00E2AFE8; local_4i; local_4i = local_4i->f00) {
-        func_0075938F(local_4i);
+    for (entity = worldEntityList; entity; entity = (WorldEntity *)entity->next) {
+        KeepWorldEntityPosition(entity);
     }
-    for (local_4i = D_00E2AFE8; local_4i; local_4i = local_4i->f00) {
-        local_4i->f51 &= 0xf8;
-        D_00E2BDB0 = func_0075EBE7(local_4i->f50);
-        if (D_00E2BDB0) {
-            D_00E2BDB0->f24 = 0;
+    for (entity = worldEntityList; entity; entity = (WorldEntity *)entity->next) {
+        entity->flags &= 0xf8;
+        clearedWorldModel = GetWorldModel(entity->modelId);
+        if (clearedWorldModel) {
+            clearedWorldModel->isDrawn = 0;
         }
     }
 }
 
-/* @draft 0x0075938F ff7 func_0075938F */
-void func_0075938F(S_007575DD_m4 *arg0)
+/* WHAT IT DOES: Copies the place of an entity to the one of the last frame.
+ * HOW: Forgets the touched entity when one of the two has moved.
+ * Entry: the entity.
+ * Exit: nothing. */
+/* @implements 0x0075938F ff7 KeepWorldEntityPosition */
+void KeepWorldEntityPosition(WorldEntity *entity)
 {
-    if (arg0->f04 && (arg0->f51 & 1 || arg0->f04->f51 & 1)) {
-        arg0->f04 = 0;
+    if (entity->touched && (entity->flags & 1 || entity->touched->flags & 1)) {
+        entity->touched = 0;
     }
-    *(Block16 *)((char *)arg0 + 28) = *(Block16 *)((char *)arg0 + 12);
+    *(Block16 *)((char *)entity + 28) = *(Block16 *)((char *)entity + 12);
 }
 
-/* @draft 0x007593EA ff7 func_007593EA */
-void func_007593EA(void)
+/* WHAT IT DOES: Draws the models, shadows and effects of all entities.
+ * HOW: Prepares all models first and then draws the shadows.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007593EA ff7 DrawWorldEntities */
+void DrawWorldEntities(void)
 {
-    S_007575DD_m4 *local_4i;
+    WorldEntity *entity;
 
-    for (local_4i = D_00E2AFE8; local_4i; local_4i = local_4i->f00) {
-        func_0075943F(local_4i);
+    for (entity = worldEntityList; entity; entity = (WorldEntity *)entity->next) {
+        PrepareWorldEntity(entity);
     }
-    for (local_4i = D_00E2AFE8; local_4i; local_4i = local_4i->f00) {
-        func_00759D24(local_4i);
+    for (entity = worldEntityList; entity; entity = (WorldEntity *)entity->next) {
+        DrawEntityShadowIfNeeded(entity);
     }
 }
 
-/* @draft 0x0075943F ff7 func_0075943F */
-void func_0075943F(S_007575DD_m4 *arg0)
+/* WHAT IT DOES: Prepares one entity for drawing: animation, place, angles, rider, effects and
+ *      the place of its shadow.
+ * HOW: Without an animation of its own the entity walks when it moved 10 units or more. The
+ *      buggy, 6, takes its animation from the kind of ground and leans with the slope; the
+ *      pictures of the submarine, 13, change only while it moves. The player's entity in the
+ *      air is drawn at the centre with the tilt of the flight. All others are drawn at their
+ *      distance from the centre of the view, over the edges of the map, and sink behind the
+ *      horizon. A rider gets the same place; the figure on a chocobo has the animations 2 and
+ *      3. The upper four bits of the animation delay count the frames for each picture. The
+ *      delay of the airship and of the Tiny Bronco counts up after they were left, so that the
+ *      propellers slow down. The shadow of the airship lies a little to the side.
+ * Entry: the entity; it is left out when bit 1 of its flags is not set or its model is not
+ *        loaded.
+ * Exit: nothing. */
+/* @implements 0x0075943F ff7 PrepareWorldEntity */
+void PrepareWorldEntity(WorldEntity *entity)
 {
-    int local_50i;
-    int local_4Cm;
-    int local_48g;
-    int unused_44b;
-    int local_40f;
-    S_0075426A_8 *local_3C;
-    S_0075943F_m38 *local_38f;
-    int local_34;
-    int local_30e;
-    int local_2Ce;
-    int local_28c;
-    S_0075426A_8 *local_24p;
-    s16 local_20p[2];
-    s16 local_1Cd;
-    int local_18n;
-    s16 local_14o;
-    int local_10l[2];
-    int local_8i;
-    int unused_4m;
+    int slopeX;
+    int theSlopeY;
+    int slopeZ;
+    int notUsed;
+    int frame;
+    WorldModelSlot *riderModelUsed;
+    WorldEntityShadow *shadow;
+    int ownOffsetZ;
+    int stepSquareHeld;
+    int dropUsed;
+    int step_z_var;
+    WorldModelSlot *modelUsed;
+    s16 anglesUsed[2];
+    s16 sideShift;
+    int offsetX;
+    s16 animation;
+    int viewCentre[2];
+    int thisCentreZ;
+    int unused;
 
-    if (arg0->f51 & 8) {
-        arg0->f51 &= 0xfd;
+    if (entity->flags & 8) {
+        entity->flags &= 0xfd;
     }
-    if (arg0 && (D_00E2BDB8 && arg0->f51 & 2)) {
-        local_24p = func_0075EBE7(arg0->f50);
-        if (!local_24p) {
-            arg0->f51 &= 0xfd;
+    if (entity && (playerWorldEntity && entity->flags & 2)) {
+        modelUsed = GetWorldModel(entity->modelId);
+        if (!modelUsed) {
+            entity->flags &= 0xfd;
         } else {
-            local_3C = 0;
-            if (arg0->f08 && (local_3C = func_0075EBE7(arg0->f08->f50)) == 0) {
-                arg0->f08->f51 &= 0xfd;
+            riderModelUsed = 0;
+            if (entity->rider && (riderModelUsed = GetWorldModel(entity->rider->modelId)) == 0) {
+                entity->rider->flags &= 0xfd;
             } else {
-                local_30e = 0;
-                if (arg0->f5D) {
-                    local_14o = arg0->f5D > 0 ? arg0->f5D : 0;
+                stepSquareHeld = 0;
+                if (entity->animation) {
+                    animation = entity->animation > 0 ? entity->animation : 0;
                 } else {
-                    local_18n = arg0->f0C - arg0->f1C > 0 ? arg0->f0C - arg0->f1C : -(arg0->f0C - arg0->f1C);
-                    if (local_18n >= 0x24000) {
-                        local_18n = 0x48000 - local_18n;
+                    offsetX = entity->x - entity->lastX > 0 ? entity->x - entity->lastX : -(entity->x - entity->lastX);
+                    if (offsetX >= 0x24000) {
+                        offsetX = 0x48000 - offsetX;
                     }
-                    local_28c = arg0->f14 - arg0->f24 > 0 ? arg0->f14 - arg0->f24 : -(arg0->f14 - arg0->f24);
-                    if (local_28c >= 0x1c000) {
-                        local_28c = 0x38000 - local_28c;
+                    step_z_var = entity->z - entity->lastZ > 0 ? entity->z - entity->lastZ : -(entity->z - entity->lastZ);
+                    if (step_z_var >= 0x1c000) {
+                        step_z_var = 0x38000 - step_z_var;
                     }
-                    local_30e = local_18n * local_18n + local_28c * local_28c;
-                    local_14o = local_30e >= 100;
-                    if (arg0->f50 == 6) {
-                        arg0->f58 = ((int)arg0 == (int)D_00E2BDB8) * 32;
-                        local_14o = local_30e ? func_00759C5E((u8 *)((int)arg0 + 83)) : 0;
+                    stepSquareHeld = offsetX * offsetX + step_z_var * step_z_var;
+                    animation = stepSquareHeld >= 100;
+                    if (entity->modelId == 6) {
+                        entity->animationDelay = (entity == playerWorldEntity) * 32;
+                        animation = stepSquareHeld ? GetBuggyAnimation((u8 *)((int)entity + 83)) : 0;
                     } else {
-                        if (func_007579B5(0x2000, arg0->f50)) {
-                            arg0->f58 = (local_30e > 0) * 32;
+                        if (IsWorldModelInMask(0x2000, entity->modelId)) {
+                            entity->animationDelay = (stepSquareHeld > 0) * 32;
                         }
                     }
                 }
-                local_24p->f01 = 0;
-                if (local_14o >= local_24p->f04) {
-                    local_14o = local_24p->f04 - 1;
+                modelUsed->drawKind = 0;
+                if (animation >= modelUsed->animationCount) {
+                    animation = modelUsed->animationCount - 1;
                 }
-                if (arg0->f53 >= *(int *)((char *)local_24p->f3C[local_14o] + 4)) {
-                    arg0->f53 = arg0->f51 & 0x20 ? *(int *)((char *)local_24p->f3C[local_14o] + 4) - 1 : 0;
+                if (entity->animationFrame >= *(int *)((char *)modelUsed->animations[animation] + 4)) {
+                    entity->animationFrame = entity->flags & 0x20 ? *(int *)((char *)modelUsed->animations[animation] + 4) - 1 : 0;
                 }
-                local_34 = 0;
-                local_18n = local_34;
-                local_2Ce = 0;
-                local_1Cd = 0;
-                local_20p[1] = local_1Cd;
-                local_20p[0] = local_20p[1];
-                if (arg0->f51 & 0x80 && (int)arg0 == (int)D_00E2BDB8) {
-                    local_24p->f54 = (float)(D_00E2B19C - 64);
-                    local_24p->f58 = 0.0f;
-                    local_24p->f5C = 0.0f;
-                    local_24p->f48 = 0.0f;
-                    local_24p->f4C = (float)(arg0->f10 - D_00DD7FEC);
-                    local_24p->f50 = 0.0f;
-                    local_20p[1] = D_00E2B1A0 + arg0->f3C + arg0->f3E;
-                    local_1Cd = D_00E2B1A4;
+                ownOffsetZ = 0;
+                offsetX = ownOffsetZ;
+                dropUsed = 0;
+                sideShift = 0;
+                anglesUsed[1] = sideShift;
+                anglesUsed[0] = anglesUsed[1];
+                if (entity->flags & 0x80 && entity == playerWorldEntity) {
+                    modelUsed->pitch = (float)(flightPitch - 64);
+                    modelUsed->yaw = 0.0f;
+                    modelUsed->roll = 0.0f;
+                    modelUsed->x = 0.0f;
+                    modelUsed->y = (float)(entity->y - worldViewHeight);
+                    modelUsed->z = 0.0f;
+                    anglesUsed[1] = flightTurn + entity->facing + entity->turnOffset;
+                    sideShift = flightRoll;
                 } else {
-                    func_007465EB((int)local_10l);
-                    local_18n = arg0->f0C - local_10l[0];
-                    if (local_18n < -0x24000) {
-                        local_18n += 0x48000;
-                    } else if (local_18n >= 0x24000) {
-                        local_18n -= 0x48000;
+                    GetWorldViewCentre((int)viewCentre);
+                    offsetX = entity->x - viewCentre[0];
+                    if (offsetX < -0x24000) {
+                        offsetX += 0x48000;
+                    } else if (offsetX >= 0x24000) {
+                        offsetX -= 0x48000;
                     }
-                    local_24p->f48 = (float)local_18n;
-                    local_34 = arg0->f14 - local_8i;
-                    if (local_34 < -0x1c000) {
-                        local_34 += 0x38000;
-                    } else if (local_34 >= 0x1c000) {
-                        local_34 -= 0x38000;
+                    modelUsed->x = (float)offsetX;
+                    ownOffsetZ = entity->z - thisCentreZ;
+                    if (ownOffsetZ < -0x1c000) {
+                        ownOffsetZ += 0x38000;
+                    } else if (ownOffsetZ >= 0x1c000) {
+                        ownOffsetZ -= 0x38000;
                     }
-                    local_24p->f50 = (float)local_34;
-                    if ((int)arg0 != (int)D_00E2BDB8) {
-                        local_2Ce = func_0075914A(local_18n, local_34);
+                    modelUsed->z = (float)ownOffsetZ;
+                    if (entity != playerWorldEntity) {
+                        dropUsed = GetHorizonDrop(offsetX, ownOffsetZ);
                     }
-                    local_28c = arg0->f10 - D_00DD7FEC + arg0->f44;
-                    local_24p->f4C = (float)(local_28c - local_2Ce);
-                    local_24p->f54 = -64.0f;
-                    local_24p->f58 = (float)(arg0->f3C + arg0->f3E >> 4);
-                    local_24p->f5C = 0.0f;
+                    step_z_var = entity->y - worldViewHeight + entity->heightOffset;
+                    modelUsed->y = (float)(step_z_var - dropUsed);
+                    modelUsed->pitch = -64.0f;
+                    modelUsed->yaw = (float)(entity->facing + entity->turnOffset >> 4);
+                    modelUsed->roll = 0.0f;
                 }
-                if (local_3C) {
-                    local_3C->f48 = local_24p->f48;
-                    local_3C->f4C = local_24p->f4C;
-                    local_3C->f50 = local_24p->f50;
-                    local_3C->f54 = local_24p->f54;
-                    local_3C->f58 = local_24p->f58;
-                    local_3C->f5C = local_24p->f5C;
+                if (riderModelUsed) {
+                    riderModelUsed->x = modelUsed->x;
+                    riderModelUsed->y = modelUsed->y;
+                    riderModelUsed->z = modelUsed->z;
+                    riderModelUsed->pitch = modelUsed->pitch;
+                    riderModelUsed->yaw = modelUsed->yaw;
+                    riderModelUsed->roll = modelUsed->roll;
                 }
-                if (arg0->f50 == 6) {
-                    local_40f = arg0->f53;
-                    if (D_00E2BDB8->f50 == 6 && D_00E2BDB8->f51 & 1) {
-                        func_0074996E((S_0074996E_8 *)(int)&local_50i);
-                        D_00E2BE30 = D_00E2BE30 * 3 - func_00749F69(local_48g, -local_4Cm) >> 2;
-                        D_00E2BE34 = D_00E2BE34 * 3 - func_00749F69(local_50i, -local_4Cm) >> 2;
+                if (entity->modelId == 6) {
+                    frame = entity->animationFrame;
+                    if (playerWorldEntity->modelId == 6 && playerWorldEntity->flags & 1) {
+                        GetPlayerGroundNormal((GroundNormal *)&slopeX);
+                        buggyPitch = buggyPitch * 3 - GetWorldAngle(slopeZ, -theSlopeY) >> 2;
+                        buggyRoll = buggyRoll * 3 - GetWorldAngle(slopeX, -theSlopeY) >> 2;
                     }
-                    local_20p[0] = D_00E2BE30;
-                    local_1Cd = D_00E2BE34;
-                    func_0075426A(local_24p, arg0, local_14o, local_40f, (S_007436CE_C *)(int)local_20p);
+                    anglesUsed[0] = buggyPitch;
+                    sideShift = buggyRoll;
+                    PrepareWorldModel(modelUsed, entity, animation, frame, (EffectScratchVector *)anglesUsed);
                 } else {
-                    func_0075426A(local_24p, arg0, local_14o, arg0->f53, (S_007436CE_C *)(int)local_20p);
+                    PrepareWorldModel(modelUsed, entity, animation, entity->animationFrame, (EffectScratchVector *)anglesUsed);
                 }
-                if (local_3C) {
-                    if (arg0->f50 == 3) {
-                        if (arg0->f08) {
-                            func_0075426A(local_3C, 0, 0, arg0->f08->f53, (S_007436CE_C *)(int)local_20p);
+                if (riderModelUsed) {
+                    if (entity->modelId == 3) {
+                        if (entity->rider) {
+                            PrepareWorldModel(riderModelUsed, 0, 0, entity->rider->animationFrame, (EffectScratchVector *)anglesUsed);
                         }
                     } else {
-                        func_0075426A(local_3C, 0, local_14o ? 3 : 2, arg0->f53, (S_007436CE_C *)(int)local_20p);
+                        PrepareWorldModel(riderModelUsed, 0, animation ? 3 : 2, entity->animationFrame, (EffectScratchVector *)anglesUsed);
                     }
                 }
-                func_00750ED8(arg0, arg0->f51 & 1 ? 1 : 0);
-                if (arg0->f58 >> 4) {
-                    arg0->f59 += D_00DEDA68;
-                    arg0->f53 += arg0->f59 / (arg0->f58 >> 4);
-                    arg0->f59 = arg0->f59 % (arg0->f58 >> 4);
+                AddWorldEntityEffects(entity, entity->flags & 1 ? 1 : 0);
+                if (entity->animationDelay >> 4) {
+                    entity->animationClock += worldFrameStep;
+                    entity->animationFrame += entity->animationClock / (entity->animationDelay >> 4);
+                    entity->animationClock = entity->animationClock % (entity->animationDelay >> 4);
                 }
-                if (arg0->f50 == 3) {
-                    if (arg0->f51 & 0x80) {
-                        arg0->f58 = 32;
-                    } else if (arg0->f58) {
-                        arg0->f58++;
+                if (entity->modelId == 3) {
+                    if (entity->flags & 0x80) {
+                        entity->animationDelay = 32;
+                    } else if (entity->animationDelay) {
+                        entity->animationDelay++;
                     }
-                    if (local_30e >= 200 && arg0->f08) {
-                        arg0->f08->f53++;
-                        if (arg0->f08->f53 >= *(int *)((char *)local_24p->f3C[local_14o] + 4)) {
-                            arg0->f08->f53 = 0;
+                    if (stepSquareHeld >= 200 && entity->rider) {
+                        entity->rider->animationFrame++;
+                        if (entity->rider->animationFrame >= *(int *)((char *)modelUsed->animations[animation] + 4)) {
+                            entity->rider->animationFrame = 0;
                         }
                     }
-                } else if (arg0->f50 == 5) {
-                    if ((int)arg0 == (int)D_00E2BDB8) {
-                        arg0->f58 = 32;
-                    } else if (arg0->f58) {
-                        arg0->f58++;
+                } else if (entity->modelId == 5) {
+                    if (entity == playerWorldEntity) {
+                        entity->animationDelay = 32;
+                    } else if (entity->animationDelay) {
+                        entity->animationDelay++;
                     }
                 }
-                local_38f = (S_0075943F_m38 *)((int)arg0 + 144);
-                local_1Cd = 0;
-                local_20p[0] = local_1Cd;
-                if (arg0->f50 == 3) {
-                    local_20p[0] = 0xfff6;
-                    local_1Cd = 80;
-                } else if (arg0->f50 == 11) {
-                    local_1Cd = 0xfe98;
+                shadow = (WorldEntityShadow *)((int)entity + 144);
+                sideShift = 0;
+                anglesUsed[0] = sideShift;
+                if (entity->modelId == 3) {
+                    anglesUsed[0] = 0xfff6;
+                    sideShift = 80;
+                } else if (entity->modelId == 11) {
+                    sideShift = 0xfe98;
                 }
-                func_00749EC0((P_009E5084 *)(int)local_20p, arg0->f3C + arg0->f3E + func_007434D9() * 4);
-                local_38f->f1E = local_18n + local_20p[0];
-                arg0->f48 = arg0->f42 - local_2Ce;
-                local_38f->f26 = local_34 + local_1Cd;
+                RotateWorldOffset((EffectScratchVector *)anglesUsed, entity->facing + entity->turnOffset + GetWorldViewRoll() * 4);
+                shadow->offsetX = offsetX + anglesUsed[0];
+                entity->shadowHeight = entity->groundHeight - dropUsed;
+                shadow->offsetZ = ownOffsetZ + sideShift;
             }
         }
     }
 }
 
-/* @draft 0x00759C5E ff7 func_00759C5E */
-int func_00759C5E(u8 *arg0)
+/* WHAT IT DOES: Chooses the animation of the buggy: driving, going into water, crossing and
+ *      coming out.
+ * HOW: Goes from 1 to 2 on ground 11, the riverside; from 2 to 3 after five pictures; from 3 to
+ *      4 when the ground is neither 4, a river crossing, nor 11; and from 4 to 1 after five
+ *      pictures. A change starts the new animation from its first picture.
+ * Entry: the number of the present picture.
+ * Exit: the animation, 1 to 4. */
+/* @implements 0x00759C5E ff7 GetBuggyAnimation */
+int GetBuggyAnimation(u8 *picture)
 {
-    int local_8a;
-    int local_4i;
+    int theTerrain;
+    int oldMotion;
 
-    local_4i = D_00E2BE40;
-    local_8a = func_007582E6();
-    switch (D_00E2BE40) {
+    oldMotion = buggyMotion;
+    theTerrain = GetPlayerTerrain();
+    switch (buggyMotion) {
     case 1:
-        if (local_8a == 11) {
-            D_00E2BE40 = 2;
+        if (theTerrain == 11) {
+            buggyMotion = 2;
         }
         break;
     case 2:
-        if (*arg0 > 5) {
-            D_00E2BE40 = 3;
+        if (*picture > 5) {
+            buggyMotion = 3;
         }
         break;
     case 3:
-        if (local_8a != 4 && local_8a != 11) {
-            D_00E2BE40 = 4;
+        if (theTerrain != 4 && theTerrain != 11) {
+            buggyMotion = 4;
         }
         break;
     case 4:
-        if (*arg0 > 5) {
-            D_00E2BE40 = 1;
+        if (*picture > 5) {
+            buggyMotion = 1;
         }
         break;
     default:
-        D_00E2BE40 = 1;
+        buggyMotion = 1;
     }
-    if (D_00E2BE40 != local_4i) {
-        *arg0 = 0;
+    if (buggyMotion != oldMotion) {
+        *picture = 0;
     }
-    return D_00E2BE40;
+    return buggyMotion;
 }
 
-/* @draft 0x00759D24 ff7 func_00759D24 */
-void func_00759D24(S_007575DD_m4 *arg0)
+/* WHAT IT DOES: Draws the shadow of an entity when it has one.
+ * HOW: The figures 0 to 2 have one, but not when they are told to show one of the animations 2
+ *      to 5. So have the chocobos. Both only on some kinds of ground, and the player's entity
+ *      not while its height is being softened. The airship and model 11 always have one.
+ * Entry: the entity.
+ * Exit: nothing. */
+/* @implements 0x00759D24 ff7 DrawEntityShadowIfNeeded */
+void DrawEntityShadowIfNeeded(WorldEntity *entity)
 {
-    if (arg0 && (D_00E2BDB8 && (arg0->f51 & 2 && ((((func_007579B5(7, arg0->f50) && (arg0->f5D < 2 || arg0->f5D > 5)) || func_00757ADA(arg0->f50)) && (((int)arg0 != (int)D_00E2BDB8 || !D_00E2BE38) && 0x311b6f05 >> (arg0->f4A & 0x1f) & 1)) || (arg0->f50 == 3 || arg0->f50 == 11))))) {
-        func_0075405A(arg0);
+    if (entity && (playerWorldEntity && (entity->flags & 2 && ((((IsWorldModelInMask(7, entity->modelId) && (entity->animation < 2 || entity->animation > 5)) || IsChocoboModel(entity->modelId)) && ((entity != playerWorldEntity || !heightEaseStep) && 0x311b6f05 >> (entity->groundInfo & 0x1f) & 1)) || (entity->modelId == 3 || entity->modelId == 11))))) {
+        DrawWorldEntityShadow(entity);
     }
 }
 
-/* @draft 0x00759DE5 ff7 func_00759DE5 */
-void func_00759DE5(int arg0)
+/* WHAT IT DOES: Resets the world map's scripts.
+ * HOW: The file holds a table of 256 entries and then the code. The first bank of variables is
+ *      the saved ones, the other three share 64 bytes that last as long as the map. Clears the
+ *      noted places, the marks of a changed party and the return place.
+ * Entry: the script file.
+ * Exit: nothing. */
+/* @implements 0x00759DE5 ff7 StartWorldScripts */
+void StartWorldScripts(int scriptFile)
 {
-    int local_4i;
+    int i;
 
-    D_00E2AFA0 = arg0;
-    D_00E2BDF8 = (u16 *)(arg0 + 0x400);
-    D_00E2B0C4 = (P_00E2B0C4 *)D_00E2BDD8;
-    D_00E2BDC8[0] = (int)&D_00DB1EC4[0];
-    D_00E2BDD4 = (int)&D_00E2AFA8[0];
-    D_00E2BDD0 = D_00E2BDD4;
-    D_00E2BDCC = D_00E2BDD0;
-    D_00E2BDB4 = 0;
-    D_00E2BE44 = 0;
-    D_00E2BDC4 = D_00E2BE44;
-    D_00E2B1A8 = D_00E2BDC4;
-    for (local_4i = 0; local_4i < 64; local_4i++) {
-        D_00E2AFA8[local_4i] = 0;
+    worldScriptTable = scriptFile;
+    worldScriptCode = (u16 *)(scriptFile + 0x400);
+    worldScriptStackTop = (WorldScriptValue *)worldScriptStack;
+    worldScriptBanks[0] = (int)&savedVars[0];
+    worldScriptBankFour = (int)&worldScriptVars[0];
+    worldScriptBankThree = worldScriptBankFour;
+    worldScriptBankTwo = worldScriptBankThree;
+    scriptedWorldEntity = 0;
+    activeGroundTrigger = 0;
+    worldScriptsClosing = activeGroundTrigger;
+    worldScriptStepDone = worldScriptsClosing;
+    for (i = 0; i < 64; i++) {
+        worldScriptVars[i] = 0;
     }
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        D_00E2BE00[local_4i].f08 = 0;
-        D_00E2BE00[local_4i].f04 = 0;
-        D_00E2BE00[local_4i].f00 = 0;
+    for (i = 0; i < 3; i++) {
+        notedWorldPlaces[i].z = 0;
+        notedWorldPlaces[i].y = 0;
+        notedWorldPlaces[i].x = 0;
     }
-    D_00E2B194 = 0;
-    D_00E2B190[0] = D_00E2B194;
-    D_00E2B18C = 0;
-    D_00E2B188[0] = D_00E2B18C;
-    D_00E2AFF8 = 0;
-    D_00E2AFF4 = D_00E2AFF8;
-    D_00E2AFF0 = D_00E2AFF4;
+    partyJoinedModelTwo = 0;
+    partyJoinedModel[0] = partyJoinedModelTwo;
+    partyLeftModelTwo = 0;
+    partyLeftModel[0] = partyLeftModelTwo;
+    scriptReturnZ = 0;
+    scriptReturnHeight = scriptReturnZ;
+    scriptReturnX = scriptReturnHeight;
 }
 
-/* @draft 0x00759F1C ff7 func_00759F1C */
-void func_00759F1C(int arg0)
+/* WHAT IT DOES: Closes the player's entity to scripts and boarding, or opens it again.
+ * HOW: Sets or clears bit 4 of the flags.
+ * Entry: 1 to close, 0 to open.
+ * Exit: nothing. */
+/* @implements 0x00759F1C ff7 ClosePlayerEntity */
+void ClosePlayerEntity(int isClosed)
 {
-    if (D_00E2BDB8) {
-        if (arg0) {
-            D_00E2BDB8->f51 |= 0x10;
+    if (playerWorldEntity) {
+        if (isClosed) {
+            playerWorldEntity->flags |= 0x10;
         } else {
-            D_00E2BDB8->f51 &= 0xef;
+            playerWorldEntity->flags &= 0xef;
         }
     }
 }
 
-/* @draft 0x00759F5A ff7 func_00759F5A */
-void func_00759F5A(int arg0)
+/* WHAT IT DOES: Starts a script that all models share for the active entity.
+ * HOW: Such a script has only its function number as key. The level is the function number less
+ *      2, held between 0 and 3. Does nothing when the entity is closed.
+ * Entry: the function number.
+ * Exit: nothing. */
+/* @implements 0x00759F5A ff7 CallCommonEntityScript */
+void CallCommonEntityScript(int function)
 {
-    if (D_00E2B0C0 && !(D_00E2B0C0->f51 & 0x10)) {
-        func_00759FE1(arg0 & 0xff, (arg0 - 2 < 0 ? 0 : arg0 - 2) > 3 ? 3 : arg0 - 2 < 0 ? 0 : arg0 - 2);
+    if (activeWorldEntity && !(activeWorldEntity->flags & 0x10)) {
+        StartEntityScript(function & 0xff, (function - 2 < 0 ? 0 : function - 2) > 3 ? 3 : function - 2 < 0 ? 0 : function - 2);
     }
 }
 
-/* @draft 0x00759FE1 ff7 func_00759FE1 */
-void func_00759FE1(int arg0, int arg1)
+/* WHAT IT DOES: Starts a script for the active entity.
+ * HOW: Starts it when the entity runs none, when the running one has a lower level, or when
+ *      both have level 3. The running script goes on the entity's own stack of four. Searches
+ *      the table by halving steps from its middle for the key. When the key is missing the old
+ *      script goes on.
+ * Entry: the key of the script and its level.
+ * Exit: nothing. */
+/* @implements 0x00759FE1 ff7 StartEntityScript */
+void StartEntityScript(int key, int level)
 {
-    int local_10i;
-    int local_Cd;
-    S_00759FE1_m8 *local_8e;
-    S_00759FE1_m4 *local_4i;
+    int halfStep;
+    int stacked;
+    InterruptedScript *frame;
+    WorldScriptEntry *entry;
 
-    local_Cd = 0;
-    if (D_00E2B0C0 && (D_00E2B0C0->f57 < arg1 || ((D_00E2B0C0->f57 == arg1 && arg1 == 3) || !D_00E2B0C0->f46))) {
-        if (D_00E2B0C0->f54 >= 4) {
-            func_00742B60(65);
+    stacked = 0;
+    if (activeWorldEntity && (activeWorldEntity->scriptLevel < level || ((activeWorldEntity->scriptLevel == level && level == 3) || !activeWorldEntity->scriptPosition))) {
+        if (activeWorldEntity->callDepth >= 4) {
+            ReportWorldError(65);
         }
-        if (D_00E2B0C0->f46) {
-            local_8e = (S_00759FE1_m8 *)((int)D_00E2B0C0 + D_00E2B0C0->f54 * 4 + 44);
-            D_00E2B0C0->f54++;
-            local_8e->f00 = D_00E2B0C0->f46;
-            local_8e->f02 = D_00E2B0C0->f56;
-            local_8e->f03 = D_00E2B0C0->f57;
-            local_Cd = 1;
+        if (activeWorldEntity->scriptPosition) {
+            frame = (InterruptedScript *)((int)activeWorldEntity + activeWorldEntity->callDepth * 4 + 44);
+            activeWorldEntity->callDepth++;
+            frame->scriptPosition = activeWorldEntity->scriptPosition;
+            frame->waitFrames = activeWorldEntity->waitFrames;
+            frame->scriptLevel = activeWorldEntity->scriptLevel;
+            stacked = 1;
         }
-        local_4i = (S_00759FE1_m4 *)(D_00E2AFA0 + 512);
-        for (local_10i = 64; local_10i && local_4i->f00 != arg0; local_10i >>= 1) {
-            if (local_4i->f00 < arg0) {
-                *(int *)&local_4i += local_10i * 4;
+        entry = (WorldScriptEntry *)(worldScriptTable + 512);
+        for (halfStep = 64; halfStep && entry->key != key; halfStep >>= 1) {
+            if (entry->key < key) {
+                *(int *)&entry += halfStep * 4;
             } else {
-                *(int *)&local_4i -= local_10i * 4;
+                *(int *)&entry -= halfStep * 4;
             }
         }
-        if (local_4i->f00 == arg0) {
-            D_00E2B0C0->f46 = local_4i->f02;
-            D_00E2B0C0->f57 = arg1;
+        if (entry->key == key) {
+            activeWorldEntity->scriptPosition = entry->start;
+            activeWorldEntity->scriptLevel = level;
         } else {
-            D_00E2B0C0->f46 = 0;
-            D_00E2B0C0->f57 = 0;
+            activeWorldEntity->scriptPosition = 0;
+            activeWorldEntity->scriptLevel = 0;
         }
-        if (local_Cd && !D_00E2B0C0->f46) {
-            D_00E2B0C0->f54--;
-            local_8e = (S_00759FE1_m8 *)((int)D_00E2B0C0 + D_00E2B0C0->f54 * 4 + 44);
-            D_00E2B0C0->f46 = local_8e->f00;
-            D_00E2B0C0->f56 = local_8e->f02;
-            D_00E2B0C0->f57 = local_8e->f03;
+        if (stacked && !activeWorldEntity->scriptPosition) {
+            activeWorldEntity->callDepth--;
+            frame = (InterruptedScript *)((int)activeWorldEntity + activeWorldEntity->callDepth * 4 + 44);
+            activeWorldEntity->scriptPosition = frame->scriptPosition;
+            activeWorldEntity->waitFrames = frame->waitFrames;
+            activeWorldEntity->scriptLevel = frame->scriptLevel;
         }
     }
 }
 
-/* @draft 0x0075A1C4 ff7 func_0075A1C4 */
-void func_0075A1C4(int arg0, int arg1)
+/* WHAT IT DOES: Starts a script of an entity's model.
+ * HOW: Makes the entity with the model the active one. The key has 0x4000, the model and the
+ *      function number. The level is the function number less 2, held between 0 and 3. When no
+ *      entity has the model the script starts on the one that is active.
+ * Entry: the model and the function number.
+ * Exit: nothing. */
+/* @implements 0x0075A1C4 ff7 CallEntityScript */
+void CallEntityScript(int model, int function)
 {
-    func_007581F7(arg0);
-    if (D_00E2B0C0 && !(D_00E2B0C0->f51 & 0x10)) {
-        func_00759FE1(arg0 * 256 & 0x3f00 | 0x4000 | arg1 & 0xff, (arg1 - 2 < 0 ? 0 : arg1 - 2) > 3 ? 3 : arg1 - 2 < 0 ? 0 : arg1 - 2);
+    SelectEntityByModel(model);
+    if (activeWorldEntity && !(activeWorldEntity->flags & 0x10)) {
+        StartEntityScript(model * 256 & 0x3f00 | 0x4000 | function & 0xff, (function - 2 < 0 ? 0 : function - 2) > 3 ? 3 : function - 2 < 0 ? 0 : function - 2);
     }
 }
 
-/* @draft 0x0075A26C ff7 func_0075A26C */
-void func_0075A26C(int arg0)
+/* WHAT IT DOES: Starts a script that belongs to no model.
+ * HOW: It runs on a record of its own. Function 1 is the one that runs when the map is left;
+ *      from then on no script waits any more.
+ * Entry: the function number.
+ * Exit: nothing. */
+/* @implements 0x0075A26C ff7 CallWorldSystemScript */
+void CallWorldSystemScript(int function)
 {
-    D_00E2B0C0 = (S_007575DD_m4 *)&D_00E2B000;
-    if (arg0 == 1) {
-        D_00E2BDC4 = 1;
+    activeWorldEntity = (WorldEntity *)&worldSystemEntity;
+    if (function == 1) {
+        worldScriptsClosing = 1;
     }
-    func_00759FE1(arg0 & 0xff, (arg0 - 2 < 0 ? 0 : arg0 - 2) > 3 ? 3 : arg0 - 2 < 0 ? 0 : arg0 - 2);
+    StartEntityScript(function & 0xff, (function - 2 < 0 ? 0 : function - 2) > 3 ? 3 : function - 2 < 0 ? 0 : function - 2);
 }
 
-/* @draft 0x0075A2F2 ff7 func_0075A2F2 */
-void func_0075A2F2(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Starts a script of the mesh the player stands on.
+ * HOW: The key has 0x8000, the number of the mesh and the function: the trigger plus five times
+ *      the event. It runs with level 3 on the record without a model.
+ * Entry: the trigger, 0 to 4, and the event, which is always 0.
+ * Exit: nothing. */
+/* @implements 0x0075A2F2 ff7 CallMeshScript */
+void CallMeshScript(s16 trigger, s16 event)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 theRow;
+    s16 column;
 
-    D_00E2B0C0 = (S_007575DD_m4 *)&D_00E2B000;
-    func_007462F4((S_007480BC_mEC *)((int)D_00E2BDB8 + 12), 0, (s16 *)(int)&local_4i, (s16 *)(int)&local_8a);
-    func_00759FE1((local_8a * 36 + local_4i) * 16 & 0x3ff0 | 0x8000 | arg0 + arg1 * 5 & 0xf, 3);
+    activeWorldEntity = (WorldEntity *)&worldSystemEntity;
+    GetWorldMeshPlace((WorldProbe *)((int)playerWorldEntity + 12), 0, &column, &theRow);
+    StartEntityScript((theRow * 36 + column) * 16 & 0x3ff0 | 0x8000 | trigger + event * 5 & 0xf, 3);
 }
 
-/* @draft 0x0075A357 ff7 func_0075A357 */
-void func_0075A357(void)
+/* WHAT IT DOES: Runs the scripts of all entities for one frame.
+ * HOW: The record without a model comes first, then the entities in the order of the list.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075A357 ff7 RunWorldScripts */
+void RunWorldScripts(void)
 {
-    S_007575DD_m4 *local_4i;
+    WorldEntity *entity;
 
-    D_00E2BDB4 = (S_007575DD_m4 *)&D_00E2B000;
-    D_00E2B0C0 = (S_007575DD_m4 *)&D_00E2B000;
-    func_0075A3BA((S_007575DD_m4 *)&D_00E2B000);
-    for (local_4i = D_00E2AFE8; local_4i; local_4i = local_4i->f00) {
-        D_00E2B0C0 = local_4i;
-        D_00E2BDB4 = D_00E2B0C0;
-        func_0075A3BA(local_4i);
+    scriptedWorldEntity = (WorldEntity *)&worldSystemEntity;
+    activeWorldEntity = (WorldEntity *)&worldSystemEntity;
+    RunEntityScript((WorldEntity *)&worldSystemEntity);
+    for (entity = worldEntityList; entity; entity = (WorldEntity *)entity->next) {
+        activeWorldEntity = entity;
+        scriptedWorldEntity = activeWorldEntity;
+        RunEntityScript(entity);
     }
 }
 
-/* @draft 0x0075A3BA ff7 func_0075A3BA */
-void func_0075A3BA(S_007575DD_m4 *arg0)
+/* WHAT IT DOES: Runs the script of one entity for one frame, turns it a step and lets it react
+ *      to a touch.
+ * HOW: Reads one word after another until a command says that the frame is over. Words below
+ *      256 are operators, below 512 values, below 768 jumps and calls, and the rest commands.
+ *      Then, while the player may move, a touched entity runs its function 4 when the button
+ *      for talking is held, or else 3.
+ * Entry: the entity.
+ * Exit: nothing. */
+/* @implements 0x0075A3BA ff7 RunEntityScript */
+void RunEntityScript(WorldEntity *entity)
 {
-    u16 local_8a;
-    int local_4i;
+    u16 word;
+    int isDone;
 
-    D_00E2B1A8 = 0;
-    if (D_00E2BDB4->f46) {
-        local_4i = 0;
-        while (!local_4i) {
-            local_8a = D_00E2BDF8[D_00E2BDB4->f46];
-            D_00E2BDB4->f46++;
-            if (local_8a < 256) {
-                func_0075A4E6(local_8a);
-            } else if (local_8a < 512) {
-                func_0075AE7B(local_8a);
-            } else if (local_8a < 768) {
-                local_4i = func_0075AF09(local_8a);
+    worldScriptStepDone = 0;
+    if (scriptedWorldEntity->scriptPosition) {
+        isDone = 0;
+        while (!isDone) {
+            word = worldScriptCode[scriptedWorldEntity->scriptPosition];
+            scriptedWorldEntity->scriptPosition++;
+            if (word < 256) {
+                RunScriptOperator(word);
+            } else if (word < 512) {
+                PushScriptValue(word);
+            } else if (word < 768) {
+                isDone = RunScriptJump(word);
             } else {
-                local_4i = func_0075B14C(local_8a);
+                isDone = RunScriptCommand(word);
             }
         }
     }
-    func_00757D9E(arg0->f40);
-    if (arg0->f04 && (!D_00E2BDC4 && func_00743676())) {
-        func_0075A1C4(arg0->f04->f50, func_0070E879() & 0x20 ? 4 : 3);
+    EaseActiveEntityTurn(entity->heading);
+    if (entity->touched && (!worldScriptsClosing && HasWorldPlayerControl())) {
+        CallEntityScript(entity->touched->modelId, GetButtonsHeld() & 0x20 ? 4 : 3);
     }
 }
 
-/* @draft 0x0075A4E6 ff7 func_0075A4E6 */
-void func_0075A4E6(u16 arg0)
+/* WHAT IT DOES: Does an operator of a world script with the values on the stack.
+ * HOW: Two values are taken, the right one first, and the result goes back as a number. 21 is
+ *      minus, 23 not, 48 times, 64 and 65 plus and minus, 80 and 81 shifts, 96 to 99 and 112
+ *      and 113 compare, 128 to 192 bits and logic, 224 stores a value. 24 gives the distance to
+ *      a special place, 25 to an entity, 26 to a noted place, and 27 the angle to a special
+ *      place.
+ * Entry: the operator.
+ * Exit: nothing. */
+/* @implements 0x0075A4E6 ff7 RunScriptOperator */
+void RunScriptOperator(u16 operation)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    S_007575DD_m4 *local_Ch;
-    int local_8g;
-    int local_4i;
+    int thisPlaceX;
+    int thisPlaceY;
+    int placeZ;
+    int thePlaceRest;
+    WorldEntity *oldEntity;
+    int rightUsed;
+    int leftNow;
 
-    switch (arg0) {
+    switch (operation) {
     case 21:
-        D_00E2B0C4->f00 = -func_0075AA3C();
+        worldScriptStackTop->number = -PopScriptValue();
         break;
     case 23:
-        D_00E2B0C4->f00 = !func_0075AA3C();
+        worldScriptStackTop->number = !PopScriptValue();
         break;
     case 48:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i * local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow * rightUsed;
         break;
     case 64:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i + local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow + rightUsed;
         break;
     case 65:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i - local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow - rightUsed;
         break;
     case 96:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i < local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow < rightUsed;
         break;
     case 97:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i > local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow > rightUsed;
         break;
     case 98:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i <= local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow <= rightUsed;
         break;
     case 99:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i >= local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow >= rightUsed;
         break;
     case 112:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i == local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow == rightUsed;
         break;
     case 113:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i != local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow != rightUsed;
         break;
     case 80:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i << local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow << rightUsed;
         break;
     case 81:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i >> local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow >> rightUsed;
         break;
     case 128:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i & local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow & rightUsed;
         break;
     case 160:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i | local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow | rightUsed;
         break;
     case 176:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i && local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow && rightUsed;
         break;
     case 192:
-        local_8g = func_0075AA3C();
-        local_4i = func_0075AA3C();
-        D_00E2B0C4->f00 = local_4i || local_8g;
+        rightUsed = PopScriptValue();
+        leftNow = PopScriptValue();
+        worldScriptStackTop->number = leftNow || rightUsed;
         break;
     case 224:
-        local_8g = func_0075AA3C();
-        func_0075AD3C(local_8g);
+        rightUsed = PopScriptValue();
+        StoreScriptValue(rightUsed);
         break;
     case 24:
-        func_0074B06E(func_0075AA3C(), -1);
-        func_00758913((int)&local_1Ck);
-        D_00E2B0C4->f00 = func_0074B5DF((S_00749DE3_8 *)(int)&local_1Ck) >> 5;
+        SelectWorldPoint(PopScriptValue(), -1);
+        GetActiveEntityPosition((int)&thisPlaceX);
+        worldScriptStackTop->number = GetSelectedPointDistance((WorldProbe *)&thisPlaceX) >> 5;
         break;
     case 25:
-        local_Ch = D_00E2B0C0;
-        D_00E2B0C4->f00 = 0;
-        if (func_007581F7(func_0075AA3C())) {
-            D_00E2B0C4->f00 = func_00749DE3((S_00749DE3_8 *)((int)D_00E2B0C0 + 12), (S_0074B259_m4 *)((int)local_Ch + 12)) >> 4;
+        oldEntity = activeWorldEntity;
+        worldScriptStackTop->number = 0;
+        if (SelectEntityByModel(PopScriptValue())) {
+            worldScriptStackTop->number = GetWorldDistance((WorldProbe *)((int)activeWorldEntity + 12), (WorldPoint *)((int)oldEntity + 12)) >> 4;
         }
-        D_00E2B0C0 = local_Ch;
+        activeWorldEntity = oldEntity;
         break;
     case 26:
-        local_4i = func_0075AA3C();
-        *(Block16 *)&local_1Ck = *(Block16 *)((char *)D_00E2B0C0 + 12);
-        local_18f = 0;
-        D_00E2B0C4->f00 = local_4i >= 0 && local_4i < 3 ? func_00749DE3((S_00749DE3_8 *)(int)&local_1Ck, (S_0074B259_m4 *)(local_4i * 16 + (int)&D_00E2BE00[0].f00)) >> 4 : 0;
+        leftNow = PopScriptValue();
+        *(Block16 *)&thisPlaceX = *(Block16 *)((char *)activeWorldEntity + 12);
+        thisPlaceY = 0;
+        worldScriptStackTop->number = leftNow >= 0 && leftNow < 3 ? GetWorldDistance((WorldProbe *)&thisPlaceX, (WorldPoint *)(leftNow * 16 + (int)&notedWorldPlaces[0].x)) >> 4 : 0;
         break;
     case 27:
-        func_0074B06E(func_0075AA3C(), -1);
-        func_00758913((int)&local_1Ck);
-        D_00E2B0C4->f00 = func_0074B611((S_0074A0EE_8 *)(int)&local_1Ck) >> 4;
+        SelectWorldPoint(PopScriptValue(), -1);
+        GetActiveEntityPosition((int)&thisPlaceX);
+        worldScriptStackTop->number = GetSelectedPointAngle((WorldProbe *)&thisPlaceX) >> 4;
     }
-    D_00E2B0C4->f04 = 272;
-    D_00E2B0C4++;
+    worldScriptStackTop->kind = 272;
+    worldScriptStackTop++;
 }
 
-/* @draft 0x0075AA3C ff7 func_0075AA3C */
-int func_0075AA3C(void)
+/* WHAT IT DOES: Takes the last value off the stack of the world scripts.
+ * HOW: The kind of the entry says what it is: a number, or a bit, a byte or a word in one of
+ *      three banks of variables. The fourth bank stands for values of the map: mesh and place
+ *      of the active entity, its angle, why the map ends, the options, models, the class of the
+ *      last wild chocobo, whether the last battle was run away from, the side of the swamp, the
+ *      choice in a message, the trigger, the party's leader, a random number and the characters
+ *      that left or joined.
+ * Entry: nothing.
+ * Exit: the value. */
+/* @implements 0x0075AA3C ff7 PopScriptValue */
+int PopScriptValue(void)
 {
-    int local_8a;
-    s16 *local_4i;
+    int number;
+    s16 *wordPlace;
 
-    local_8a = 0;
-    if ((u32)(int)D_00E2B0C4-- <= (int)D_00E2BDD8) {
-        func_00742B60(62);
+    number = 0;
+    if ((u32)worldScriptStackTop-- <= (int)worldScriptStack) {
+        ReportWorldError(62);
     }
-    if ((D_00E2B0C4->f04 & 3) < 3) {
-        switch (D_00E2B0C4->f04 & ~0x3) {
+    if ((worldScriptStackTop->kind & 3) < 3) {
+        switch (worldScriptStackTop->kind & ~0x3) {
         case 272:
-            local_8a = D_00E2B0C4->f00;
+            number = worldScriptStackTop->number;
             break;
         case 276:
-            local_8a = *(u8 *)((char *)D_00E2BDC8[D_00E2B0C4->f04 & 3] + (D_00E2B0C4->f00 >> 3)) >> (D_00E2B0C4->f00 & 7) & 1;
+            number = *(u8 *)((char *)worldScriptBanks[worldScriptStackTop->kind & 3] + (worldScriptStackTop->number >> 3)) >> (worldScriptStackTop->number & 7) & 1;
             break;
         case 280:
-            local_8a = *(u8 *)((char *)D_00E2BDC8[D_00E2B0C4->f04 & 3] + D_00E2B0C4->f00);
+            number = *(u8 *)((char *)worldScriptBanks[worldScriptStackTop->kind & 3] + worldScriptStackTop->number);
             break;
         case 284:
-            local_4i = (s16 *)(D_00E2BDC8[D_00E2B0C4->f04 & 3] + D_00E2B0C4->f00);
-            if ((int)local_4i & 1) {
-                func_00742B60(63);
+            wordPlace = (s16 *)(worldScriptBanks[worldScriptStackTop->kind & 3] + worldScriptStackTop->number);
+            if ((int)wordPlace & 1) {
+                ReportWorldError(63);
             }
-            local_8a = *local_4i;
+            number = *wordPlace;
         }
     } else {
-        switch (D_00E2B0C4->f00) {
+        switch (worldScriptStackTop->number) {
         case 0:
-            local_8a = D_00E2B0C0->f0C >> 13;
+            number = activeWorldEntity->x >> 13;
             break;
         case 1:
-            local_8a = D_00E2B0C0->f14 >> 13;
+            number = activeWorldEntity->z >> 13;
             break;
         case 2:
-            local_8a = D_00E2B0C0->f0C & 0x1fff;
+            number = activeWorldEntity->x & 0x1fff;
             break;
         case 3:
-            local_8a = D_00E2B0C0->f14 & 0x1fff;
+            number = activeWorldEntity->z & 0x1fff;
             break;
         case 4:
-            local_8a = (u8)(D_00E2B0C0->f40 >> 4);
+            number = (u8)(activeWorldEntity->heading >> 4);
             break;
         case 5:
-            local_8a = func_0075D3B4();
+            number = GetWorldExitKind();
             break;
         case 6:
-            local_8a = func_0075D3BE();
+            number = GetWorldExitPlace();
             break;
         case 7:
-            local_8a = func_00743A8F();
+            number = GetWorldMapOptions();
             break;
         case 8:
-            local_8a = func_007578E5();
+            number = GetPlayerEntityModel();
             break;
         case 15:
-            local_8a = D_00E2B0C0->f50;
+            number = activeWorldEntity->modelId;
             break;
         case 9:
-            local_8a = func_0075D68F();
+            number = GetLastChocoboClass();
             break;
         case 10:
-            local_8a = func_0075D69B();
+            number = HasFledLastBattle();
             break;
         case 11:
-            local_8a = func_0074C39E();
+            number = GetSwampEntrySide();
             break;
         case 12:
-            local_8a = func_007551BE();
+            number = GetWorldChoice();
             break;
         case 13:
-            local_8a = D_00E2B0C0->f4A >> 5 & 7;
+            number = activeWorldEntity->groundInfo >> 5 & 7;
             break;
         case 14:
-            local_8a = func_0075D51E();
+            number = GetPartyLeaderModel();
             break;
         case 16:
-            local_8a = func_00749DA8();
+            number = GetWorldRandom();
             break;
         case 17:
-            local_8a = D_00E2B190[0];
+            number = partyJoinedModel[0];
             break;
         case 18:
-            local_8a = D_00E2B194;
+            number = partyJoinedModelTwo;
             break;
         case 19:
-            local_8a = D_00E2B188[0];
+            number = partyLeftModel[0];
             break;
         case 20:
-            local_8a = D_00E2B18C;
+            number = partyLeftModelTwo;
         }
     }
-    return local_8a;
+    return number;
 }
 
-/* @draft 0x0075AD3C ff7 func_0075AD3C */
-void func_0075AD3C(int arg0)
+/* WHAT IT DOES: Writes a value to the variable that the last entry of the stack names, and
+ *      leaves the value on the stack.
+ * HOW: Works for a bit, a byte or a word. A word must lie at an even address; else error 63 is
+ *      reported.
+ * Entry: the value.
+ * Exit: nothing. */
+/* @implements 0x0075AD3C ff7 StoreScriptValue */
+void StoreScriptValue(int number)
 {
-    int local_8a;
-    u8 *local_4i;
+    int bit;
+    u8 *place;
 
-    if ((u32)(int)D_00E2B0C4-- <= (int)D_00E2BDD8) {
-        func_00742B60(62);
+    if ((u32)worldScriptStackTop-- <= (int)worldScriptStack) {
+        ReportWorldError(62);
     }
-    local_4i = (u8 *)D_00E2BDC8[D_00E2B0C4->f04 & 3];
-    switch (D_00E2B0C4->f04 & ~0x3) {
+    place = (u8 *)worldScriptBanks[worldScriptStackTop->kind & 3];
+    switch (worldScriptStackTop->kind & ~0x3) {
     case 276:
-        *(int *)&local_4i += D_00E2B0C4->f00 >> 3;
-        local_8a = D_00E2B0C4->f00 & 7;
-        *local_4i &= ~(1 << local_8a);
-        *local_4i |= (arg0 != 0) << local_8a;
+        *(int *)&place += worldScriptStackTop->number >> 3;
+        bit = worldScriptStackTop->number & 7;
+        *place &= ~(1 << bit);
+        *place |= (number != 0) << bit;
         break;
     case 280:
-        local_4i[D_00E2B0C4->f00] = arg0;
+        place[worldScriptStackTop->number] = number;
         break;
     case 284:
-        *(int *)&local_4i += D_00E2B0C4->f00;
-        if ((int)local_4i & 1) {
-            func_00742B60(63);
+        *(int *)&place += worldScriptStackTop->number;
+        if ((int)place & 1) {
+            ReportWorldError(63);
         }
-        *(s16 *)local_4i = arg0;
+        *(s16 *)place = number;
         break;
     default:
-        func_00742B60(64);
+        ReportWorldError(64);
     }
-    D_00E2B0C4->f00 = arg0;
-    D_00E2B0C4->f04 = 272;
-    D_00E2B0C4++;
+    worldScriptStackTop->number = number;
+    worldScriptStackTop->kind = 272;
+    worldScriptStackTop++;
 }
 
-/* @draft 0x0075AE7B ff7 func_0075AE7B */
-void func_0075AE7B(u16 arg0)
+/* WHAT IT DOES: Puts a value or the name of a variable on the stack of the world scripts.
+ * HOW: Code 256 empties the stack. For all others the code is the kind of the entry, and the
+ *      next word of the script is its value.
+ * Entry: the code.
+ * Exit: nothing. */
+/* @implements 0x0075AE7B ff7 PushScriptValue */
+void PushScriptValue(u16 kind)
 {
-    if (arg0 == 256) {
-        D_00E2B0C4 = (P_00E2B0C4 *)D_00E2BDD8;
+    if (kind == 256) {
+        worldScriptStackTop = (WorldScriptValue *)worldScriptStack;
     } else {
-        if (!D_00E2B0C4 || !D_00E2BDB4) {
-            func_00742B60(61);
+        if (!worldScriptStackTop || !scriptedWorldEntity) {
+            ReportWorldError(61);
         }
-        D_00E2B0C4->f04 = arg0;
-        D_00E2B0C4->f00 = D_00E2BDF8[D_00E2BDB4->f46];
-        D_00E2BDB4->f46++;
-        D_00E2B0C4++;
+        worldScriptStackTop->kind = kind;
+        worldScriptStackTop->number = worldScriptCode[scriptedWorldEntity->scriptPosition];
+        scriptedWorldEntity->scriptPosition++;
+        worldScriptStackTop++;
     }
 }
 
-/* @draft 0x0075AF09 ff7 func_0075AF09 */
-int func_0075AF09(u16 arg0)
+/* WHAT IT DOES: Does a jump, a return or a call of a world script.
+ * HOW: 512 jumps, 513 jumps when the value on the stack is 0, 515 returns. A return goes on
+ *      with the script that was interrupted. When there is none, function 2 of the entity
+ *      starts, or function 1 of all entities when the map is being left. From 516 on the code
+ *      calls a function of the model whose number is on the stack; from 64 on that number means
+ *      the entity itself.
+ * Entry: the code.
+ * Exit: 1 when the script is done for this frame, else 0. */
+/* @implements 0x0075AF09 ff7 RunScriptJump */
+int RunScriptJump(u16 code)
 {
-    S_0075AF09_mC *local_Cb;
-    int local_8;
-    S_007575DD_m4 *local_4i;
+    ResumedScript *frame;
+    int done;
+    WorldEntity *entity;
 
-    local_8 = 0;
-    switch (arg0) {
+    done = 0;
+    switch (code) {
     case 512:
-        arg0 = D_00E2BDF8[D_00E2BDB4->f46];
-        D_00E2BDB4->f46++;
-        D_00E2BDB4->f46 = arg0;
+        code = worldScriptCode[scriptedWorldEntity->scriptPosition];
+        scriptedWorldEntity->scriptPosition++;
+        scriptedWorldEntity->scriptPosition = code;
         break;
     case 513:
-        arg0 = D_00E2BDF8[D_00E2BDB4->f46];
-        D_00E2BDB4->f46++;
-        if (!func_0075AA3C()) {
-            D_00E2BDB4->f46 = arg0;
+        code = worldScriptCode[scriptedWorldEntity->scriptPosition];
+        scriptedWorldEntity->scriptPosition++;
+        if (!PopScriptValue()) {
+            scriptedWorldEntity->scriptPosition = code;
         }
         break;
     case 515:
-        if (D_00E2BDB4->f54 > 0) {
-            D_00E2BDB4->f54--;
-            local_Cb = (S_0075AF09_mC *)((int)D_00E2BDB4 + D_00E2BDB4->f54 * 4 + 44);
-            D_00E2BDB4->f46 = local_Cb->f00;
-            D_00E2BDB4->f56 = local_Cb->f02;
-            D_00E2BDB4->f57 = local_Cb->f03;
+        if (scriptedWorldEntity->callDepth > 0) {
+            scriptedWorldEntity->callDepth--;
+            frame = (ResumedScript *)((int)scriptedWorldEntity + scriptedWorldEntity->callDepth * 4 + 44);
+            scriptedWorldEntity->scriptPosition = frame->scriptPosition;
+            scriptedWorldEntity->waitFrames = frame->waitFrames;
+            scriptedWorldEntity->scriptLevel = frame->scriptLevel;
         } else {
-            D_00E2BDB4->f46 = 0;
-            D_00E2BDB4->f57 = 0;
-            if (D_00E2BDC4) {
-                if ((int)D_00E2BDB4 == (int)&D_00E2B000) {
-                    for (local_4i = D_00E2AFE8; local_4i; local_4i = local_4i->f00) {
-                        func_0075A1C4(local_4i->f50, 1);
+            scriptedWorldEntity->scriptPosition = 0;
+            scriptedWorldEntity->scriptLevel = 0;
+            if (worldScriptsClosing) {
+                if ((int)scriptedWorldEntity == (int)&worldSystemEntity) {
+                    for (entity = worldEntityList; entity; entity = (WorldEntity *)entity->next) {
+                        CallEntityScript(entity->modelId, 1);
                     }
                 }
-            } else if ((int)D_00E2BDB4 == (int)&D_00E2B000) {
-                func_0075A26C(2);
+            } else if ((int)scriptedWorldEntity == (int)&worldSystemEntity) {
+                CallWorldSystemScript(2);
             } else {
-                func_0075A1C4(D_00E2BDB4->f50, 2);
+                CallEntityScript(scriptedWorldEntity->modelId, 2);
             }
-            local_8 = 1;
+            done = 1;
         }
         break;
     default:
-        D_00E2BDB4->f52 = func_0075AA3C();
-        if (D_00E2BDB4->f52 < 64) {
-            func_0075A1C4(D_00E2BDB4->f52, arg0 - 516);
+        scriptedWorldEntity->calledModel = PopScriptValue();
+        if (scriptedWorldEntity->calledModel < 64) {
+            CallEntityScript(scriptedWorldEntity->calledModel, code - 516);
         } else {
-            D_00E2BDB4->f52 = D_00E2B0C0->f50;
-            func_00759F5A(arg0 - 516);
+            scriptedWorldEntity->calledModel = activeWorldEntity->modelId;
+            CallCommonEntityScript(code - 516);
         }
-        local_8 = 1;
+        done = 1;
     }
-    return local_8;
+    return done;
 }
 
-/* @draft 0x0075B14C ff7 func_0075B14C */
-int func_0075B14C(u16 arg0)
+/* WHAT IT DOES: Does a command of a world script.
+ * HOW: The values are on the stack, the last one on top. There are commands for entities,
+ *      movement, the view, special places with their light and sky, sounds and music, messages,
+ *      battles, fields, effects and the wild chocobo. A command that must wait steps back in
+ *      the script, so that it is done again in the next frame. While the map is being left
+ *      nothing waits. Walking, 774, moves the active entity once for each frame of the wait;
+ *      only one such wait can end in a frame.
+ * Entry: the code of the command.
+ * Exit: above 0 when the script is done for this frame, else 0. */
+/* @implements 0x0075B14C ff7 RunScriptCommand */
+int RunScriptCommand(u16 code)
 {
-    int local_34k[4];
-    s16 local_24i[2];
-    s16 local_20f;
-    int local_1Cg;
-    int local_18e;
-    S_007575DD_m4 *local_14c;
-    int local_10a;
-    int local_Ci;
-    s16 local_8h[2];
-    s16 local_4i[2];
+    int thePlace[4];
+    s16 step[2];
+    s16 stepZ;
+    int curModel;
+    int valueC;
+    WorldEntity *theOldEntity;
+    int second;
+    int first;
+    s16 corner[2];
+    s16 size[2];
 
-    if (!D_00E2B0C0) {
-        func_00742B60(67);
+    if (!activeWorldEntity) {
+        ReportWorldError(67);
     }
-    switch (arg0) {
+    switch (code) {
     case 768:
-        local_1Cg = func_0075AA3C();
-        if (!func_007581F7(local_1Cg)) {
-            func_00757263();
-            func_00757B2B(local_1Cg);
-            func_0075A1C4(local_1Cg, 0);
+        curModel = PopScriptValue();
+        if (!SelectEntityByModel(curModel)) {
+            AddWorldEntity();
+            SetActiveEntityModel(curModel);
+            CallEntityScript(curModel, 0);
         }
         break;
     case 835:
-        func_0075C672(D_00E2B0C0->f50);
-        local_14c = D_00E2B0C0;
-        func_007573AF(local_14c);
-        local_1Cg = func_0075AA3C();
-        if (!func_007581F7(local_1Cg)) {
-            func_00757263();
-            func_00757B2B(local_1Cg);
+        PushBoardedModel(activeWorldEntity->modelId);
+        theOldEntity = activeWorldEntity;
+        DetachWorldEntity(theOldEntity);
+        curModel = PopScriptValue();
+        if (!SelectEntityByModel(curModel)) {
+            AddWorldEntity();
+            SetActiveEntityModel(curModel);
         }
-        D_00E2B0C0->f08 = local_14c;
-        D_00E2B0C0->f51 |= 2;
+        activeWorldEntity->rider = theOldEntity;
+        activeWorldEntity->flags |= 2;
         break;
     case 770:
-        func_0075787B();
-        func_00743680(D_00E2BDB8->f40);
+        MakeActiveEntityPlayer();
+        SetWorldWalkAngle(playerWorldEntity->heading);
         break;
     case 816:
-        func_007581F7(func_0075AA3C());
+        SelectEntityByModel(PopScriptValue());
         break;
     case 838:
-        D_00E2B0C0->f50 = func_0075AA3C();
+        activeWorldEntity->modelId = PopScriptValue();
         break;
     case 775:
-        func_007435F8(func_0075AA3C(), 3);
+        SetWorldPlayerControl(PopScriptValue(), 3);
         break;
     case 822:
-        D_00E2B0C0->f55 = func_0075AA3C();
-        D_00E2B0C0->f51 |= 0x40;
+        activeWorldEntity->walkSpeed = PopScriptValue();
+        activeWorldEntity->flags |= 0x40;
         break;
     case 771:
-        D_00E2B0C0->f55 = func_0075AA3C();
-        D_00E2B0C0->f51 &= 0xbf;
+        activeWorldEntity->walkSpeed = PopScriptValue();
+        activeWorldEntity->flags &= 0xbf;
         break;
     case 772:
-        D_00E2B0C0->f40 = func_0075AA3C() * 16 & 0xfff;
-        D_00E2B0C0->f4C = D_00E2B0C0->f40;
-        if ((int)D_00E2B0C0 == (int)D_00E2BDB8) {
-            func_00743680(D_00E2B0C0->f40);
+        activeWorldEntity->heading = PopScriptValue() * 16 & 0xfff;
+        activeWorldEntity->walkDirection = activeWorldEntity->heading;
+        if (activeWorldEntity == playerWorldEntity) {
+            SetWorldWalkAngle(activeWorldEntity->heading);
         }
         break;
     case 808:
-        D_00E2B0C0->f4C = func_0075AA3C() * 16 & 0xfff;
+        activeWorldEntity->walkDirection = PopScriptValue() * 16 & 0xfff;
         break;
     case 819:
-        local_14c = D_00E2B0C0;
-        local_Ci = func_0075AA3C() * 16;
-        if (D_00E2B0C0 && func_007581F7(func_0075AA3C())) {
-            local_14c->f40 = func_0074A0EE((S_0074A0EE_8 *)((int)local_14c + 12), (S_0074B259_m4 *)((int)D_00E2B0C0 + 12)) + local_Ci;
+        theOldEntity = activeWorldEntity;
+        first = PopScriptValue() * 16;
+        if (activeWorldEntity && SelectEntityByModel(PopScriptValue())) {
+            theOldEntity->heading = GetAngleToWorldPoint((WorldProbe *)((int)theOldEntity + 12), (WorldPoint *)((int)activeWorldEntity + 12)) + first;
         }
-        D_00E2B0C0 = local_14c;
+        activeWorldEntity = theOldEntity;
         break;
     case 836:
-        local_Ci = func_0075AA3C();
-        if (local_Ci >= 0 && local_Ci < 3) {
-            *(Block16 *)((char *)D_00E2BE00 + local_Ci * 16) = *(Block16 *)((char *)D_00E2B0C0 + 12);
-            D_00E2BE00[local_Ci].f04 = 0;
+        first = PopScriptValue();
+        if (first >= 0 && first < 3) {
+            *(Block16 *)((char *)notedWorldPlaces + first * 16) = *(Block16 *)((char *)activeWorldEntity + 12);
+            notedWorldPlaces[first].y = 0;
         }
         break;
     case 837:
-        local_Ci = func_0075AA3C();
-        if (local_Ci >= 0 && local_Ci < 3) {
-            D_00E2B0C0->f40 = func_0074A0EE((S_0074A0EE_8 *)((int)D_00E2B0C0 + 12), (S_0074B259_m4 *)(local_Ci * 16 + (int)&D_00E2BE00[0].f00));
-            D_00E2B0C0->f4C = D_00E2B0C0->f40;
+        first = PopScriptValue();
+        if (first >= 0 && first < 3) {
+            activeWorldEntity->heading = GetAngleToWorldPoint((WorldProbe *)((int)activeWorldEntity + 12), (WorldPoint *)(first * 16 + (int)&notedWorldPlaces[0].x));
+            activeWorldEntity->walkDirection = activeWorldEntity->heading;
         }
         break;
     case 776:
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        D_00E2B0C0->f0C &= 0x1fff;
-        D_00E2B0C0->f0C |= local_Ci << 13;
-        D_00E2B0C0->f14 &= 0x1fff;
-        D_00E2B0C0->f14 |= local_10a << 13;
-        if (D_00E2B0C0->f0C != D_00E2B0C0->f1C || D_00E2B0C0->f14 != D_00E2B0C0->f24) {
-            D_00E2B0C0->f51 |= 1;
+        second = PopScriptValue();
+        first = PopScriptValue();
+        activeWorldEntity->x &= 0x1fff;
+        activeWorldEntity->x |= first << 13;
+        activeWorldEntity->z &= 0x1fff;
+        activeWorldEntity->z |= second << 13;
+        if (activeWorldEntity->x != activeWorldEntity->lastX || activeWorldEntity->z != activeWorldEntity->lastZ) {
+            activeWorldEntity->flags |= 1;
         }
         break;
     case 777:
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        D_00E2B0C0->f0C &= ~0x1fff;
-        D_00E2B0C0->f0C |= local_Ci & 0x1fff;
-        D_00E2B0C0->f14 &= ~0x1fff;
-        D_00E2B0C0->f14 |= local_10a & 0x1fff;
-        if (D_00E2B0C0->f0C != D_00E2B0C0->f1C || D_00E2B0C0->f14 != D_00E2B0C0->f24) {
-            D_00E2B0C0->f51 |= 1;
+        second = PopScriptValue();
+        first = PopScriptValue();
+        activeWorldEntity->x &= ~0x1fff;
+        activeWorldEntity->x |= first & 0x1fff;
+        activeWorldEntity->z &= ~0x1fff;
+        activeWorldEntity->z |= second & 0x1fff;
+        if (activeWorldEntity->x != activeWorldEntity->lastX || activeWorldEntity->z != activeWorldEntity->lastZ) {
+            activeWorldEntity->flags |= 1;
         }
         break;
     case 839:
-        local_14c = D_00E2B0C0;
-        if (local_14c && func_007581F7(func_0075AA3C())) {
-            *(Block16 *)((char *)local_14c + 12) = *(Block16 *)((char *)D_00E2B0C0 + 12);
-            *(Block16 *)((char *)local_14c + 28) = *(Block16 *)((char *)D_00E2B0C0 + 28);
-            local_14c->f51 |= 1;
+        theOldEntity = activeWorldEntity;
+        if (theOldEntity && SelectEntityByModel(PopScriptValue())) {
+            *(Block16 *)((char *)theOldEntity + 12) = *(Block16 *)((char *)activeWorldEntity + 12);
+            *(Block16 *)((char *)theOldEntity + 28) = *(Block16 *)((char *)activeWorldEntity + 28);
+            theOldEntity->flags |= 1;
         }
-        D_00E2B0C0 = local_14c;
+        activeWorldEntity = theOldEntity;
         break;
     case 782:
-        if (func_0075AA3C()) {
-            D_00E2B0C0->f51 &= 0xdf;
+        if (PopScriptValue()) {
+            activeWorldEntity->flags &= 0xdf;
         } else {
-            D_00E2B0C0->f51 |= 0x20;
+            activeWorldEntity->flags |= 0x20;
         }
-        D_00E2B0C0->f5D = func_0075AA3C();
-        D_00E2B0C0->f53 = 0;
+        activeWorldEntity->animation = PopScriptValue();
+        activeWorldEntity->animationFrame = 0;
         break;
     case 851:
-        func_0075862D((S_007583B7_C *)&D_00E2AFF0);
+        PlacePlayerEntityAtRest((WorldPosition *)&scriptReturnX);
         break;
     case 778:
-        D_00E2B0C0->f5C = func_0075AA3C();
+        activeWorldEntity->sinkSpeed = PopScriptValue();
         break;
     case 779:
-        D_00E2B0C0->f44 = func_0075AA3C();
+        activeWorldEntity->heightOffset = PopScriptValue();
         break;
     case 826:
-        D_00E2B0C0->f5F = func_0075AA3C();
-        D_00E2B0C0->f51 |= 0x80;
+        activeWorldEntity->climbSpeed = PopScriptValue();
+        activeWorldEntity->flags |= 0x80;
         break;
     case 847:
-        D_00E2B0C0->f10 = func_0075AA3C();
-        D_00E2B0C0->f51 |= 0x80;
+        activeWorldEntity->y = PopScriptValue();
+        activeWorldEntity->flags |= 0x80;
         break;
     case 781:
-        func_007589E7();
+        RestoreActiveEntityPosition();
         break;
     case 780:
-        if (func_00758266()) {
-            func_0075C962(1);
+        if (CanPlayerBoardActiveEntity()) {
+            UpdateWorldBoarding(1);
         }
         break;
     case 794:
-        func_0075776A();
+        RemoveActiveWorldEntity();
         break;
     case 824:
-        D_00E2B0C0->f51 &= 0xf7;
+        activeWorldEntity->flags &= 0xf7;
         break;
     case 825:
-        D_00E2B0C0->f51 |= 8;
+        activeWorldEntity->flags |= 8;
         break;
     case 840:
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        func_0074BD22(local_Ci, local_10a);
+        second = PopScriptValue();
+        first = PopScriptValue();
+        StartWorldFadeIn(first, second);
         break;
     case 827:
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        func_0074BD49(local_Ci, local_10a);
+        second = PopScriptValue();
+        first = PopScriptValue();
+        StartWorldFadeOut(first, second);
         break;
     case 784:
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        func_0074B06E(local_Ci, local_10a);
+        second = PopScriptValue();
+        first = PopScriptValue();
+        SelectWorldPoint(first, second);
         break;
     case 785:
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        func_0074B0A1(local_Ci, local_10a);
+        second = PopScriptValue();
+        first = PopScriptValue();
+        SetWorldPointMesh(first, second);
         break;
     case 786:
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        func_0074B124(local_Ci, local_10a);
+        second = PopScriptValue();
+        first = PopScriptValue();
+        SetWorldPointOffset(first, second);
         break;
     case 787:
-        local_18e = func_0075AA3C();
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        func_0074B194(local_Ci, local_10a, local_18e);
+        valueC = PopScriptValue();
+        second = PopScriptValue();
+        first = PopScriptValue();
+        SetWorldPointLight(first, second, valueC);
         break;
     case 788:
-        func_0074B1DE(func_0075AA3C());
-        func_0074B1C5(func_0075AA3C());
+        SetWorldPointRadius(PopScriptValue());
+        SetWorldPointFadeRange(PopScriptValue());
         break;
     case 789:
-        local_18e = func_0075AA3C();
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        func_0074B1F7(local_Ci, local_10a, local_18e);
+        valueC = PopScriptValue();
+        second = PopScriptValue();
+        first = PopScriptValue();
+        SetWorldPointSkyTop(first, second, valueC);
         break;
     case 790:
-        local_18e = func_0075AA3C();
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        func_0074B228(local_Ci, local_10a, local_18e);
+        valueC = PopScriptValue();
+        second = PopScriptValue();
+        first = PopScriptValue();
+        SetWorldPointSkyBottom(first, second, valueC);
         break;
     case 796:
-        func_00743497(func_0075AA3C());
+        SetWorldCameraMode(PopScriptValue());
         break;
     case 798:
-        func_00743467(func_0075AA3C() * 16);
+        SetWorldViewAngleTarget(PopScriptValue() * 16);
         break;
     case 815:
-        func_00743479(func_0075AA3C() * 16);
+        SetWorldViewAngle(PopScriptValue() * 16);
         break;
     case 799:
-        func_00743BE6(func_0075AA3C());
+        SetWorldViewTurnSpeed(PopScriptValue());
         break;
     case 809:
-        func_00743BF3(func_0075AA3C());
+        SetWorldViewPitchSpeed(PopScriptValue());
         break;
     case 810:
-        func_00743C00(func_0075AA3C());
+        SetWorldViewZoomSpeed(PopScriptValue());
         break;
     case 850:
-        func_00742D75(func_0075AA3C());
+        SetWorldShake(PopScriptValue());
         break;
     case 797:
-        func_00754807(func_0075AA3C());
+        PlayWorldSound(PopScriptValue());
         break;
     case 800:
-        func_0074C2CD();
+        StartMidgarZolom();
         break;
     case 791:
-        func_00754763(1);
-        func_00754770(4);
-        func_0074398D(func_0075AA3C());
+        SetWorldMusicChangeOn(1);
+        PlayWorldMusic(4);
+        StartWorldBattle(PopScriptValue());
         break;
     case 853:
-        func_0075D35D(func_0075AA3C());
+        StartWorldCountdown(PopScriptValue());
         break;
     case 811:
-        func_0075D6E3(func_0075AA3C());
+        SetWorldEncountersOn(PopScriptValue());
         break;
     case 792:
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        func_0074390C(local_Ci * 256 | local_10a);
+        second = PopScriptValue();
+        first = PopScriptValue();
+        EnterFieldFromWorld(first * 256 | second);
         break;
     case 829:
-        func_007438F1(func_0075AA3C());
+        LeaveWorldForField(PopScriptValue());
         break;
     case 793:
-        func_00743AAF(func_0075AA3C());
+        SetWorldMapOptions(PopScriptValue());
         break;
     case 773:
-        D_00E2BDB4->f56 = func_0075AA3C();
+        scriptedWorldEntity->waitFrames = PopScriptValue();
         break;
     case 817:
-        func_0075C82C();
+        TryWorldDismount();
         break;
     case 828:
-        func_0074387B();
+        StartSubmarineRise();
         break;
     case 821:
-        func_007574C3();
+        ReleasePlayerRider();
         break;
     case 852:
-        if (func_0075AA3C()) {
-            D_00E2B0C0->f51 &= 0xef;
+        if (PopScriptValue()) {
+            activeWorldEntity->flags &= 0xef;
         } else {
-            D_00E2B0C0->f51 |= 0x10;
+            activeWorldEntity->flags |= 0x10;
         }
         break;
     case 818:
-        D_00E2B0C0->f51 |= 0x10;
-        func_0074EBE4(3);
+        activeWorldEntity->flags |= 0x10;
+        SetChocoboPathStep(3);
         break;
     case 823:
-        func_0075CD0D(func_0075AA3C());
+        AllowTinyBroncoFlight(PopScriptValue());
         break;
     case 843:
-        local_Ci = func_0075AA3C();
-        func_00743D05(local_Ci);
-        func_00754686(19, local_Ci);
+        first = PopScriptValue();
+        SetWorldChocoboColour(first);
+        SetWorldModelColour(19, first);
         break;
     case 844:
-        func_00754686(13, func_0075AA3C() + 5);
+        SetWorldModelColour(13, PopScriptValue() + 5);
         break;
     case 801:
-        if (D_00E2B0C0) {
-            func_0074B06E(func_0075AA3C(), -1);
-            func_00758913((int)local_34k);
-            D_00E2B0C0->f3C = func_0074B611((S_0074A0EE_8 *)(int)local_34k);
-            D_00E2B0C0->f40 = D_00E2B0C0->f3C;
-            D_00E2B0C0->f4C = D_00E2B0C0->f40;
-            D_00E2B0C0->f3E = 0;
+        if (activeWorldEntity) {
+            SelectWorldPoint(PopScriptValue(), -1);
+            GetActiveEntityPosition((int)thePlace);
+            activeWorldEntity->facing = GetSelectedPointAngle((WorldProbe *)thePlace);
+            activeWorldEntity->heading = activeWorldEntity->facing;
+            activeWorldEntity->walkDirection = activeWorldEntity->heading;
+            activeWorldEntity->turnOffset = 0;
         }
         break;
     case 841:
-        func_00749961(func_0075AA3C());
+        SetWorldChangeStage(PopScriptValue());
         break;
     case 842:
-        func_00751D63(D_00E2B0C0, func_0075AA3C());
+        StartWorldEntityEffect(activeWorldEntity, PopScriptValue());
         break;
     case 845:
-        local_18e = func_0075AA3C();
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        if (D_00E2B0C0) {
-            func_00752195(local_Ci, D_00E2B0C0->f50, local_10a, local_18e);
+        valueC = PopScriptValue();
+        second = PopScriptValue();
+        first = PopScriptValue();
+        if (activeWorldEntity) {
+            SetWorldEffectTimer(first, activeWorldEntity->modelId, second, valueC);
         }
         break;
     case 846:
-        func_007521CB(func_0075AA3C());
+        StopWorldEffectTimer(PopScriptValue());
         break;
     case 848:
-        func_0074AFC2(func_0075AA3C());
+        SetMeteorShown(PopScriptValue());
         break;
     case 830:
-        func_00754763(1);
-        local_Ci = func_0075AA3C();
-        func_00754770(local_Ci);
-        if (local_Ci) {
-            func_00754763(0);
+        SetWorldMusicChangeOn(1);
+        first = PopScriptValue();
+        PlayWorldMusic(first);
+        if (first) {
+            SetWorldMusicChangeOn(0);
         }
         break;
     case 849:
-        func_00754847(func_0075AA3C());
+        SetWorldMusicVolume(PopScriptValue());
         break;
     case 804:
-        local_4i[1] = func_0075AA3C();
-        local_4i[0] = func_0075AA3C();
-        local_8h[1] = func_0075AA3C();
-        local_8h[0] = func_0075AA3C();
-        func_007551E8((S_007551E8_8 *)(int)local_8h);
+        size[1] = PopScriptValue();
+        size[0] = PopScriptValue();
+        corner[1] = PopScriptValue();
+        corner[0] = PopScriptValue();
+        SetWorldMessageFrame((PsxShortVector *)corner);
         break;
     case 812:
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        func_0075521C(local_Ci, local_10a);
+        second = PopScriptValue();
+        first = PopScriptValue();
+        SetWorldMessageStyle(first, second);
         break;
     case 805:
-        func_00755036(func_0075AA3C());
+        ShowWorldMessage(PopScriptValue());
         break;
     case 806:
-        local_18e = func_0075AA3C();
-        local_10a = func_0075AA3C();
-        local_Ci = func_0075AA3C();
-        func_0075506B(local_Ci, local_10a, local_18e);
+        valueC = PopScriptValue();
+        second = PopScriptValue();
+        first = PopScriptValue();
+        AskWorldChoice(first, second, valueC);
         break;
     case 807:
-        if (func_007551BE() < 0 && !D_00E2BDC4) {
-            D_00E2B0C0->f46--;
+        if (GetWorldChoice() < 0 && !worldScriptsClosing) {
+            activeWorldEntity->scriptPosition--;
             return 1;
         }
         break;
     case 813:
-        if (!D_00E2BDC4) {
-            local_Ci = func_007550C3();
-            D_00E2B0C0->f46 -= local_Ci;
-            return local_Ci;
+        if (!worldScriptsClosing) {
+            first = CloseWorldMessage();
+            activeWorldEntity->scriptPosition -= first;
+            return first;
         }
         break;
     case 814:
-        if (!D_00E2BDC4) {
-            local_Ci = func_007550B1();
-            D_00E2B0C0->f46 -= local_Ci;
-            return local_Ci;
+        if (!worldScriptsClosing) {
+            first = IsWorldMessageOpen();
+            activeWorldEntity->scriptPosition -= first;
+            return first;
         }
         break;
     case 820:
-        if (!D_00E2BDC4) {
-            local_14c = D_00E2B0C0;
-            func_007581F7(D_00E2BDB4->f52);
-            local_Ci = D_00E2B0C0->f57 > 0;
-            local_14c->f46 -= local_Ci;
-            D_00E2B0C0 = local_14c;
-            return local_Ci;
+        if (!worldScriptsClosing) {
+            theOldEntity = activeWorldEntity;
+            SelectEntityByModel(scriptedWorldEntity->calledModel);
+            first = activeWorldEntity->scriptLevel > 0;
+            theOldEntity->scriptPosition -= first;
+            activeWorldEntity = theOldEntity;
+            return first;
         }
         break;
     case 831:
-        func_0074950D();
+        RequestChocoboPath();
         break;
     case 833:
-        if (!D_00E2BDC4) {
-            local_Ci = !func_0074EBF1();
-            D_00E2BDB4->f46 -= local_Ci;
-            return local_Ci;
+        if (!worldScriptsClosing) {
+            first = !GetChocoboPathResult();
+            scriptedWorldEntity->scriptPosition -= first;
+            return first;
         }
         break;
     case 832:
-        func_0074D29A(func_0075AA3C());
+        PlaceChocoboOnPath(PopScriptValue());
         break;
     case 834:
-        if (!D_00E2BDC4) {
-            local_Ci = func_0074EC1E();
-            D_00E2BDB4->f46 -= local_Ci;
-            return local_Ci;
+        if (!worldScriptsClosing) {
+            first = IsChocoboWalking();
+            scriptedWorldEntity->scriptPosition -= first;
+            return first;
         }
         break;
     case 774:
-        if (D_00E2B1A8) {
-            D_00E2BDB4->f46--;
+        if (worldScriptStepDone) {
+            scriptedWorldEntity->scriptPosition--;
             return 1;
         }
-        D_00E2BDB4->f56--;
-        if (D_00E2BDB4->f56) {
-            D_00E2BDB4->f46--;
+        scriptedWorldEntity->waitFrames--;
+        if (scriptedWorldEntity->waitFrames) {
+            scriptedWorldEntity->scriptPosition--;
         } else {
-            D_00E2B1A8 = 1;
+            worldScriptStepDone = 1;
         }
-        local_24i[1] = 0;
-        local_24i[0] = local_24i[1];
-        local_20f = D_00E2B0C0->f55 << (D_00E2B0C0->f51 & 0x40 ? 1 : 0) * 4;
-        func_00749EC0((P_009E5084 *)(int)local_24i, D_00E2B0C0->f4C);
-        func_00759037(local_24i[0], local_20f);
-        D_00E2B0C0->f44 -= D_00E2B0C0->f5C;
-        D_00E2B0C0->f10 += D_00E2B0C0->f5F;
-        return D_00E2BDB4->f56 > 0;
+        step[1] = 0;
+        step[0] = step[1];
+        stepZ = activeWorldEntity->walkSpeed << (activeWorldEntity->flags & 0x40 ? 1 : 0) * 4;
+        RotateWorldOffset((EffectScratchVector *)step, activeWorldEntity->walkDirection);
+        MoveActiveEntity(step[0], stepZ);
+        activeWorldEntity->heightOffset -= activeWorldEntity->sinkSpeed;
+        activeWorldEntity->y += activeWorldEntity->climbSpeed;
+        return scriptedWorldEntity->waitFrames > 0;
     }
     return 0;
 }
 
-/* @draft 0x0075C111 ff7 func_0075C111 */
-void func_0075C111(void)
+/* WHAT IT DOES: Starts the script of the ground trigger the player stands on.
+ * HOW: The player must be on the ground and seen; the submarine must be less than 500 above it.
+ *      The script starts once when the trigger is reached. Trigger 7 also takes the player's
+ *      step back, but not the submarine's.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075C111 ff7 CallTerrainScript */
+void CallTerrainScript(void)
 {
-    int local_4i;
+    int trigger;
 
-    if (!D_00E2BDC4 && (!(D_00E2BDB8->f51 & 8) && (func_00757919(0x2000) ? D_00E2BDB8->f10 - D_00E2BDB8->f42 < 500 : !(D_00E2BDB8->f51 & 0x80)))) {
-        local_4i = func_00758370();
-        if (local_4i >= 3) {
-            if (D_00E2BE44 != local_4i) {
-                D_00E2BE44 = local_4i;
-                func_0075A2F2(local_4i - 3, 0);
+    if (!worldScriptsClosing && (!(playerWorldEntity->flags & 8) && (IsPlayerModelInMask(0x2000) ? playerWorldEntity->y - playerWorldEntity->groundHeight < 500 : !(playerWorldEntity->flags & 0x80)))) {
+        trigger = GetPlayerGroundTrigger();
+        if (trigger >= 3) {
+            if (activeGroundTrigger != trigger) {
+                activeGroundTrigger = trigger;
+                CallMeshScript(trigger - 3, 0);
             }
-            if (local_4i == 7 && !func_00757919(0x2000)) {
-                func_00758A65();
+            if (trigger == 7 && !IsPlayerModelInMask(0x2000)) {
+                RestorePlayerEntityPosition();
             }
         } else {
-            D_00E2BE44 = 0;
+            activeGroundTrigger = 0;
         }
     }
 }
 
-/* @draft 0x0075C1EF ff7 func_0075C1EF */
-int func_0075C1EF(void)
+/* WHAT IT DOES: Tells whether a world script is running.
+ * HOW: Looks at the record without a model and then at the entities.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x0075C1EF ff7 AreWorldScriptsRunning */
+int AreWorldScriptsRunning(void)
 {
-    int local_8a;
-    S_007575DD_m4 *local_4i;
+    int isRunning;
+    WorldEntity *entity;
 
-    local_8a = 0;
-    local_8a |= D_00E2B046 ? 1 : 0;
-    for (local_4i = D_00E2AFE8; local_4i && !local_8a; local_4i = local_4i->f00) {
-        local_8a |= local_4i->f46 ? 1 : 0;
+    isRunning = 0;
+    isRunning |= worldSystemScriptPosition ? 1 : 0;
+    for (entity = worldEntityList; entity && !isRunning; entity = (WorldEntity *)entity->next) {
+        isRunning |= entity->scriptPosition ? 1 : 0;
     }
-    return local_8a;
+    return isRunning;
 }
 
-/* @draft 0x0075C24E ff7 func_0075C24E */
-void func_0075C24E(void)
+/* WHAT IT DOES: Writes the places of the entities into the saved state.
+ * HOW: Leaves out the hidden ones.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0075C24E ff7 SaveWorldEntityPlaces */
+void SaveWorldEntityPlaces(void)
 {
-    S_007575DD_m4 *local_4i;
+    WorldEntity *entity;
 
-    for (local_4i = D_00E2AFE8; local_4i; local_4i = local_4i->f00) {
-        if (!(local_4i->f51 & 8)) {
-            func_0075C28B(local_4i);
+    for (entity = worldEntityList; entity; entity = (WorldEntity *)entity->next) {
+        if (!(entity->flags & 8)) {
+            SaveWorldEntityPlace(entity);
         }
     }
 }
 
-/* @draft 0x0075C28B ff7 func_0075C28B */
-void func_0075C28B(S_007575DD_m4 *arg0)
+/* WHAT IT DOES: Writes the place of an entity into the saved state.
+ * HOW: Only models with an entry in the table are saved. Packs x, model and angle into one word
+ *      and z and height into the other. The place of the last frame is taken, and the angle
+ *      loses its lowest four bits.
+ * Entry: the entity.
+ * Exit: nothing. */
+/* @implements 0x0075C28B ff7 SaveWorldEntityPlace */
+void SaveWorldEntityPlace(WorldEntity *entity)
 {
-    S_0075C28B_m4 *local_4i;
+    SavedWorldPlaceOut *saved;
 
-    if (D_0095F540[arg0->f50] < 6) {
-        local_4i = (S_0075C28B_m4 *)((int)D_00E2BDC0 + D_0095F540[arg0->f50] * 8);
-        local_4i->f00 = arg0->f1C & 0x7ffff | arg0->f50 << 19 & 0xf80000 | arg0->f40 << 20 & ~0xffffff;
-        local_4i->f04 = arg0->f24 & 0x3ffff | arg0->f20 << 18 & ~0x3ffff;
+    if (savedPlaceOfModel[entity->modelId] < 6) {
+        saved = (SavedWorldPlaceOut *)((int)savedWorldPlaces + savedPlaceOfModel[entity->modelId] * 8);
+        saved->placeXModelAngle = entity->lastX & 0x7ffff | entity->modelId << 19 & 0xf80000 | entity->heading << 20 & ~0xffffff;
+        saved->placeZHeight = entity->lastZ & 0x3ffff | entity->lastY << 18 & ~0x3ffff;
     }
 }
 
-/* @draft 0x0075C31A ff7 func_0075C31A */
-void func_0075C31A(S_007575DD_m4 *arg0)
+/* WHAT IT DOES: Brings an entity to the place it was saved at.
+ * HOW: Looks for its model in the six saved places. When it is not there nothing changes.
+ * Entry: the entity with its model set.
+ * Exit: nothing. */
+/* @implements 0x0075C31A ff7 RestoreWorldEntityPlace */
+void RestoreWorldEntityPlace(WorldEntity *entity)
 {
-    S_0075C31A_m4 *local_4i;
+    SavedWorldPlace *saved;
 
-    for (local_4i = D_00E2BDC0; (u32)(int)local_4i < (int)D_00E2BDC0 + 48 && (local_4i->f00 >> 19 & 0x1f) != arg0->f50; local_4i++) {
+    for (saved = savedWorldPlaces; (u32)saved < (int)savedWorldPlaces + 48 && (saved->placeXModelAngle >> 19 & 0x1f) != entity->modelId; saved++) {
     }
-    if ((u32)(int)local_4i < (int)D_00E2BDC0 + 48 && arg0) {
-        arg0->f1C = local_4i->f00 & 0x7ffff;
-        arg0->f0C = arg0->f1C;
-        arg0->f20 = local_4i->f04 >> 18;
-        arg0->f10 = arg0->f20;
-        arg0->f24 = local_4i->f04 & 0x3ffff;
-        arg0->f14 = arg0->f24;
-        arg0->f40 = local_4i->f00 >> 20 & 0xff0;
-        arg0->f3C = arg0->f40;
-        arg0->f4C = arg0->f3C;
-        arg0->f3E = 0;
+    if ((u32)saved < (int)savedWorldPlaces + 48 && entity) {
+        entity->lastX = saved->placeXModelAngle & 0x7ffff;
+        entity->x = entity->lastX;
+        entity->lastY = saved->placeZHeight >> 18;
+        entity->y = entity->lastY;
+        entity->lastZ = saved->placeZHeight & 0x3ffff;
+        entity->z = entity->lastZ;
+        entity->heading = saved->placeXModelAngle >> 20 & 0xff0;
+        entity->facing = entity->heading;
+        entity->walkDirection = entity->facing;
+        entity->turnOffset = 0;
     }
 }
 
-/* @draft 0x0075C405 ff7 func_0075C405 */
-void func_0075C405(int arg0, int arg1)
+/* WHAT IT DOES: Notes for the scripts which characters left the party and which joined.
+ * HOW: The number of the model is that of the character plus 32. Up to two are noted each way.
+ *      Cait Sith, character 6, always comes first.
+ * Entry: the characters before and now, one bit for each.
+ * Exit: nothing. */
+/* @implements 0x0075C405 ff7 NotePartyChangeModels */
+void NotePartyChangeModels(int oldParty, int newParty)
 {
-    u32 local_10i;
-    int local_Cd;
-    u32 local_8e;
-    int local_4i;
+    u32 count;
+    int character;
+    u32 changed;
+    int caitSithBit;
 
-    D_00E2B194 = 0;
-    D_00E2B190[0] = D_00E2B194;
-    D_00E2B18C = 0;
-    D_00E2B188[0] = D_00E2B18C;
-    local_4i = 64;
-    local_8e = arg0 & ~arg1;
-    local_10i = 0;
-    if (local_8e & local_4i) {
-        D_00E2B188[local_10i] = 38;
-        local_10i++;
-        local_8e &= ~local_4i;
+    partyJoinedModelTwo = 0;
+    partyJoinedModel[0] = partyJoinedModelTwo;
+    partyLeftModelTwo = 0;
+    partyLeftModel[0] = partyLeftModelTwo;
+    caitSithBit = 64;
+    changed = oldParty & ~newParty;
+    count = 0;
+    if (changed & caitSithBit) {
+        partyLeftModel[count] = 38;
+        count++;
+        changed &= ~caitSithBit;
     }
-    for (local_Cd = 0; local_10i < 2 && local_8e; local_Cd++, local_8e >>= 1) {
-        if (local_8e & 1) {
-            D_00E2B188[local_10i] = local_Cd + 32;
-            local_10i++;
+    for (character = 0; count < 2 && changed; character++, changed >>= 1) {
+        if (changed & 1) {
+            partyLeftModel[count] = character + 32;
+            count++;
         }
     }
-    local_8e = ~arg0 & arg1;
-    local_10i = 0;
-    if (local_8e & local_4i) {
-        D_00E2B190[local_10i] = 38;
-        local_10i++;
-        local_8e &= ~local_4i;
+    changed = ~oldParty & newParty;
+    count = 0;
+    if (changed & caitSithBit) {
+        partyJoinedModel[count] = 38;
+        count++;
+        changed &= ~caitSithBit;
     }
-    for (local_Cd = 0; local_10i < 2 && local_8e; local_Cd++, local_8e >>= 1) {
-        if (local_8e & 1) {
-            D_00E2B190[local_10i] = local_Cd + 32;
-            local_10i++;
+    for (character = 0; count < 2 && changed; character++, changed >>= 1) {
+        if (changed & 1) {
+            partyJoinedModel[count] = character + 32;
+            count++;
         }
     }
 }
 
-/* @draft 0x0075C558 ff7 func_0075C558 */
-void func_0075C558(int arg0)
+/* WHAT IT DOES: Keeps the place a script can bring the player back to.
+ * HOW: Copies 16 bytes. Command 851 puts the player there.
+ * Entry: the place.
+ * Exit: nothing. */
+/* @implements 0x0075C558 ff7 SetScriptReturnPlace */
+void SetScriptReturnPlace(int place)
 {
-    *(Block16 *)&D_00E2AFF0 = *(Block16 *)arg0;
+    *(Block16 *)&scriptReturnX = *(Block16 *)place;
 }

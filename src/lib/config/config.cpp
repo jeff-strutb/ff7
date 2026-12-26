@@ -1,143 +1,153 @@
 #include "game.h"
 
-/* @draft 0x00699D60 ff7 func_00699D60 */
-void func_00699D60(S_00428FFC_mC *arg0, S_0040AA70_m8 *arg1)
+/* WHAT IT DOES: Reads the display settings from a text file into the game's main record.
+ * HOW: The first file holds only the name of the second one. The words of the second file are
+ *      read by their place: width, height, primary device or not, hardware or not, system
+ *      memory, full screen, log of the abilities, blending, Direct3D 5, kind of driver, log,
+ *      debugger, software lock, and the name of a driver DLL. The word for the hardware is read
+ *      and then thrown away: the flag is always cleared after it. If the DLL cannot be loaded,
+ *      the software driver is taken.
+ * Entry: name of the first file, the main record.
+ * Exit: the settings in the main record are changed. A file or word that is missing leaves them
+ *        as they are. */
+/* @implements 0x00699D60 ff7 LoadDisplayConfigFile */
+void LoadDisplayConfigFile(void *pointerFileName, GraphicsState *state)
 {
-    int local_38j;
-    S_00428FFC_mC *local_34i;
-    int unused_30a[7];
-    S_00428FFC_mC *local_14e;
-    S_00428FFC_mC *local_10c;
-    s8 *local_Ch;
-    S_006AC677_m1C *local_8g;
-    S_006AC677_m1C *local_4i;
+    int driverChoice;
+    void *driverName;
+    int unused[7];
+    int thisHeight;
+    int width;
+    s8 *myWord;
+    TokenFile *settingsFile;
+    TokenFile *thisPointerFile;
 
-    if (arg1) {
-        local_4i = func_006AC88E(0, arg0);
-        if (local_4i) {
-            local_Ch = func_006AC93A(0, local_4i);
-            if (*local_Ch) {
-                local_8g = func_006AC88E(0, (S_00428FFC_mC *)local_Ch);
-                if (local_8g) {
-                    local_Ch = func_006AC93A(0, local_8g);
-                    if (*local_Ch) {
-                        local_10c = (S_00428FFC_mC *)atoi((int)local_Ch);
-                        arg1->f954 = local_10c;
+    if (state) {
+        thisPointerFile = LoadTokenFile(0, pointerFileName);
+        if (thisPointerFile) {
+            myWord = GetTokenText(0, thisPointerFile);
+            if (*myWord) {
+                settingsFile = LoadTokenFile(0, myWord);
+                if (settingsFile) {
+                    myWord = GetTokenText(0, settingsFile);
+                    if (*myWord) {
+                        width = atoi((int)myWord);
+                        state->screenWidth = width;
                     }
-                    local_Ch = func_006AC93A(1, local_8g);
-                    if (*local_Ch) {
-                        local_14e = (S_00428FFC_mC *)atoi((int)local_Ch);
-                        arg1->f958 = local_14e;
+                    myWord = GetTokenText(1, settingsFile);
+                    if (*myWord) {
+                        thisHeight = atoi((int)myWord);
+                        state->screenHeight = thisHeight;
                     }
-                    local_Ch = func_006AC93A(2, local_8g);
-                    if (*local_Ch) {
-                        if (!_strcmpi((int)local_Ch, D_00907D40)) {
-                            arg1->f968 = 1;
+                    myWord = GetTokenText(2, settingsFile);
+                    if (*myWord) {
+                        if (!_strcmpi((int)myWord, configPrimaryWord)) {
+                            state->usePrimaryDevice = 1;
                         }
-                        if (!_strcmpi((int)local_Ch, D_00907D44)) {
-                            arg1->f968 = 0;
-                        }
-                    }
-                    local_Ch = func_006AC93A(3, local_8g);
-                    if (*local_Ch) {
-                        if (!_strcmpi((int)local_Ch, D_00907D48)) {
-                            arg1->f988 = 1;
-                        }
-                        if (!_strcmpi((int)local_Ch, D_00907D4C)) {
-                            arg1->f988 = 0;
+                        if (!_strcmpi((int)myWord, configNotPrimaryWord)) {
+                            state->usePrimaryDevice = 0;
                         }
                     }
-                    arg1->f988 = 0;
-                    local_Ch = func_006AC93A(4, local_8g);
-                    if (*local_Ch) {
-                        if (!_strcmpi((int)local_Ch, D_00907D50)) {
-                            arg1->f96C = 1;
+                    myWord = GetTokenText(3, settingsFile);
+                    if (*myWord) {
+                        if (!_strcmpi((int)myWord, configSoftwareWord)) {
+                            state->useSoftware3d = 1;
+                        }
+                        if (!_strcmpi((int)myWord, configHardwareWord)) {
+                            state->useSoftware3d = 0;
+                        }
+                    }
+                    state->useSoftware3d = 0;
+                    myWord = GetTokenText(4, settingsFile);
+                    if (*myWord) {
+                        if (!_strcmpi((int)myWord, configSystemMemoryWord)) {
+                            state->useSystemMemory = 1;
                         } else {
-                            arg1->f96C = 0;
+                            state->useSystemMemory = 0;
                         }
                     }
-                    local_Ch = func_006AC93A(5, local_8g);
-                    if (*local_Ch) {
-                        if (!_strcmpi((int)local_Ch, D_00907D54)) {
-                            arg1->f964 = 1;
+                    myWord = GetTokenText(5, settingsFile);
+                    if (*myWord) {
+                        if (!_strcmpi((int)myWord, configFullScreenWord)) {
+                            state->fullScreen = 1;
                         } else {
-                            arg1->f964 = 0;
+                            state->fullScreen = 0;
                         }
                     }
-                    local_Ch = func_006AC93A(6, local_8g);
-                    if (*local_Ch) {
-                        if (!_strcmpi((int)local_Ch, D_00907D58)) {
-                            arg1->f948 = 1;
+                    myWord = GetTokenText(6, settingsFile);
+                    if (*myWord) {
+                        if (!_strcmpi((int)myWord, configLogCapsWord)) {
+                            state->logCaps = 1;
                         } else {
-                            arg1->f948 = 0;
+                            state->logCaps = 0;
                         }
                     }
-                    local_Ch = func_006AC93A(7, local_8g);
-                    if (*local_Ch) {
-                        if (!_strcmpi((int)local_Ch, D_00907D5C)) {
-                            arg1->f94C = 1;
+                    myWord = GetTokenText(7, settingsFile);
+                    if (*myWord) {
+                        if (!_strcmpi((int)myWord, configAlphaWord)) {
+                            state->blendOption = 1;
                         } else {
-                            arg1->f94C = 0;
+                            state->blendOption = 0;
                         }
                     }
-                    local_Ch = func_006AC93A(8, local_8g);
-                    if (*local_Ch) {
-                        if (!_strcmpi((int)local_Ch, D_00907D60)) {
-                            arg1->f984 = 1;
+                    myWord = GetTokenText(8, settingsFile);
+                    if (*myWord) {
+                        if (!_strcmpi((int)myWord, configDirect3d2Word)) {
+                            state->useDirect3d2 = 1;
                         } else {
-                            arg1->f984 = 0;
+                            state->useDirect3d2 = 0;
                         }
                     }
-                    local_Ch = func_006AC93A(9, local_8g);
-                    if (*local_Ch) {
-                        if (!_strcmpi((int)local_Ch, D_00907D64)) {
-                            arg1->fA60 = 0;
+                    myWord = GetTokenText(9, settingsFile);
+                    if (*myWord) {
+                        if (!_strcmpi((int)myWord, configDirectXDriverWord)) {
+                            state->driverKind = 0;
                         }
-                        if (!_strcmpi((int)local_Ch, D_00907D68)) {
-                            arg1->fA60 = 1;
+                        if (!_strcmpi((int)myWord, configSoftwareDriverWord)) {
+                            state->driverKind = 1;
                         }
-                        if (!_strcmpi((int)local_Ch, D_00907D6C)) {
-                            local_Ch = func_006AC93A(13, local_8g);
-                            if (*local_Ch) {
-                                arg1->fA60 = 2;
-                                arg1->fA64 = func_0065FE14(local_Ch);
-                                func_00666570(2, (S_00666570_C *)(int)&local_38j);
-                                local_34i = arg1->fA64;
-                                if (func_00666595((S_00666595_8 *)(int)&local_38j, arg1)) {
+                        if (!_strcmpi((int)myWord, configDllDriverWord)) {
+                            myWord = GetTokenText(13, settingsFile);
+                            if (*myWord) {
+                                state->driverKind = 2;
+                                state->driverFileName = DuplicateString(myWord);
+                                InitDriverChoice(2, (GraphicsDriverChoice *)&driverChoice);
+                                driverName = state->driverFileName;
+                                if (ChooseGraphicsDriver((GraphicsDriverChoice *)&driverChoice, state)) {
                                 } else {
-                                    arg1->fA60 = 1;
+                                    state->driverKind = 1;
                                 }
                             }
                         }
                     }
-                    local_Ch = func_006AC93A(10, local_8g);
-                    if (*local_Ch) {
-                        if (!_strcmpi((int)local_Ch, D_00907D70)) {
-                            arg1->f838 = 1;
+                    myWord = GetTokenText(10, settingsFile);
+                    if (*myWord) {
+                        if (!_strcmpi((int)myWord, configLogWord)) {
+                            state->logEnabled = 1;
                         } else {
-                            arg1->f838 = 0;
+                            state->logEnabled = 0;
                         }
                     }
-                    local_Ch = func_006AC93A(11, local_8g);
-                    if (*local_Ch) {
-                        if (!_strcmpi((int)local_Ch, D_00907D74)) {
-                            arg1->f834 = 1;
+                    myWord = GetTokenText(11, settingsFile);
+                    if (*myWord) {
+                        if (!_strcmpi((int)myWord, configDebugWord)) {
+                            state->debugOutput = 1;
                         } else {
-                            arg1->f834 = 0;
+                            state->debugOutput = 0;
                         }
                     }
-                    local_Ch = func_006AC93A(12, local_8g);
-                    if (*local_Ch) {
-                        if (!_strcmpi((int)local_Ch, D_00907D78)) {
-                            arg1->fA30 = 1;
+                    myWord = GetTokenText(12, settingsFile);
+                    if (*myWord) {
+                        if (!_strcmpi((int)myWord, configSoftwareLockWord)) {
+                            state->lockDuringScene = 1;
                         } else {
-                            arg1->fA30 = 0;
+                            state->lockDuringScene = 0;
                         }
                     }
-                    func_006AC62D(local_8g);
+                    FreeTokenFile(settingsFile);
                 }
             }
-            func_006AC62D(local_4i);
+            FreeTokenFile(thisPointerFile);
         }
     }
 }

@@ -1,205 +1,234 @@
 #include "game.h"
 
-/* @draft 0x00741C40 ff7 func_00741C40 */
-void func_00741C40(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: It stands where a part of the game has the routine for its start.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00741C40 ff7 StartWorldMapIdle */
+void StartWorldMapIdle(void)
 {
 }
 
-/* @draft 0x00741C45 ff7 func_00741C45 */
-void func_00741C45(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: It stands where a part of the game has the routine for its end.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00741C45 ff7 StopWorldMapIdle */
+void StopWorldMapIdle(void)
 {
 }
 
-/* @draft 0x00741C4A ff7 func_00741C4A */
-void func_00741C4A(int arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Writes a text on the screen with the routines of Windows, and the place on the
+ *      map below it.
+ * HOW: Yellow on blue. A help from the time the game was made; nothing calls it.
+ * Entry: the place on the screen, the text and the device to write on.
+ * Exit: nothing. */
+/* @implements 0x00741C4A ff7 DrawWorldDebugText */
+void DrawWorldDebugText(int left, int top, int text, int device)
 {
-    SetBkColor(arg3, 0xff0000);
-    SetTextColor(arg3, 0xffff);
-    TextOutA(arg3, arg0, arg1, arg2, lstrlenA(arg2));
-    TextOutA(arg3, 0, D_00DD7DD0 - 32, (int)D_00E1A230, lstrlenA((int)D_00E1A230));
+    SetBkColor(device, 0xff0000);
+    SetTextColor(device, 0xffff);
+    TextOutA(device, left, top, text, lstrlenA(text));
+    TextOutA(device, 0, worldScreenHeight - 32, (int)worldPositionText, lstrlenA((int)worldPositionText));
 }
 
-/* @draft 0x00741CB5 ff7 func_00741CB5 */
-void func_00741CB5(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Prepares the world map when the game goes into it.
+ * HOW: When it comes back from the menu only the clock is set. Else it reads the screen size,
+ *      takes the memory, clears the state and hides all models. The view reaches from depth 250
+ *      to 40000. The clock runs 30 frames a second, and a frame counts as late below 22 frames
+ *      a second.
+ * Entry: the game's graphics record.
+ * Exit: nothing. */
+/* @implements 0x00741CB5 ff7 EnterWorldMap */
+void EnterWorldMap(GraphicsState *graphics)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int sizeMode;
+    int slot;
+    int flags;
 
-    func_006648F0(D_0095B028);
-    if (!D_00DF5BD4) {
-        local_Cb = func_00404D80();
-        local_4i = 0x4051;
-        func_00682A6E((int *)(int)&local_4i);
-        func_0075486D();
-        D_00E1DA08 = 0;
-        D_00E1DA04 = D_00E1DA08;
-        if (local_Cb == 2) {
-            D_00E1DA0C = 0;
-            D_00E1DA10 = 0;
-            D_00DD7FC0 = 2;
-            D_00DD7EE8 = 2.0f;
-            D_00DD7EE0 = 640;
-            D_00DD7DD0 = 480;
-            func_006E7AFE(2);
+    LogText(worldStartLogText);
+    if (!worldMenuOpen) {
+        sizeMode = ReadScreenSizeMode();
+        flags = 0x4051;
+        SetSkeletonFlags(&flags);
+        ResetWorldVehicleSound();
+        worldTextureCount = 0;
+        mapKindNumber = worldTextureCount;
+        if (sizeMode == 2) {
+            worldScreenLeft = 0;
+            worldScreenTop = 0;
+            worldScreenScale = 2;
+            worldScreenScaleFloat = 2.0f;
+            worldScreenWidth = 640;
+            worldScreenHeight = 480;
+            SetMenuScreenSize(2);
         } else {
-            if (local_Cb == 1) {
-                D_00E1DA0C = 160;
-                D_00E1DA10 = 120;
-                func_006E7AFE(1);
+            if (sizeMode == 1) {
+                worldScreenLeft = 160;
+                worldScreenTop = 120;
+                SetMenuScreenSize(1);
             } else {
-                D_00E1DA0C = 0;
-                D_00E1DA10 = 0;
-                func_006E7AFE(0);
+                worldScreenLeft = 0;
+                worldScreenTop = 0;
+                SetMenuScreenSize(0);
             }
-            D_00DD7FC0 = 1;
-            D_00DD7EE8 = 1.0f;
-            D_00DD7EE0 = 320;
-            D_00DD7DD0 = 240;
+            worldScreenScale = 1;
+            worldScreenScaleFloat = 1.0f;
+            worldScreenWidth = 320;
+            worldScreenHeight = 240;
         }
-        func_00661426(1);
-        func_0066146A(0, 0x406e0000);
-        func_0041B048(200, 50);
-        func_00750D00();
-        D_00DD7FC8 = 0;
-        D_00DD7FC4 = D_00DD7FC8;
-        D_00DD7FCC = D_00DD7FC4;
-        for (local_8 = 0; local_8 < 3; local_8++) {
-            D_00E1DA1C[local_8].f20 = 0;
+        PsxSetColumnOrder(1);
+        PsxSetViewSize(0, 0x406e0000);
+        SetInputRepeat(200, 50);
+        AllocWorldMemory();
+        isWorldMapStarted = 0;
+        isWorldMapDone = isWorldMapStarted;
+        isWorldStateReset = isWorldMapDone;
+        for (slot = 0; slot < 3; slot++) {
+            playerModelSlotParts[slot].isDrawn = 0;
         }
-        for (local_8 = 0; local_8 < 13; local_8++) {
-            D_00E1DDF4[local_8].f20 = 0;
+        for (slot = 0; slot < 13; slot++) {
+            worldModelSlotParts[slot].isDrawn = 0;
         }
-        func_0066014A(D_00E1DA0C, D_00E1DA10, D_00DD7EE0, D_00DD7DD0, arg0);
-        D_0095EA70 = -1;
-        arg0->f9A0 = 0x43fa0000;
-        arg0->f9A4 = 40000.0f;
+        SetViewport(worldScreenLeft, worldScreenTop, worldScreenWidth, worldScreenHeight, graphics);
+        loadedWorldMapKind = -1;
+        graphics->nearPlane = 0x43fa0000;
+        graphics->farPlane = 40000.0f;
     }
-    D_00DD7F20 = arg0->f30 / D_0095B018;
-    D_00DD7FD4 = 0;
-    D_00DD7FE0 = 0;
-    func_00742B33(1);
-    func_00742B40(1);
-    func_00749A39();
-    func_00749A5C();
-    D_00DD7EF0 = arg0->f30 / D_0095B020;
+    worldFrameTicks = graphics->clockFrequency / worldFrameRate;
+    isWorldFrameLate = 0;
+    isWorldFrameWaitOn = 0;
+    SetWorldDrawingOn(1);
+    SetWorldFrameSkipOn(1);
+    StopWorldFlash();
+    ClearMarkedWorldFlash();
+    worldLateTicks = graphics->clockFrequency / worldLateFrameRate;
 }
 
-/* @draft 0x00741F10 ff7 func_00741F10 */
-void func_00741F10(void)
+/* WHAT IT DOES: Frees the world map when the game ends or goes elsewhere from its menu.
+ * HOW: Does nothing when the menu was not opened from the map.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00741F10 ff7 CloseWorldMapFromMenu */
+void CloseWorldMapFromMenu(void)
 {
-    if (D_00DF5BD4) {
-        func_00750AD1();
-        func_0075009A();
-        func_007501CD();
-        func_00750DA3();
-        func_00754CCE();
+    if (worldMenuOpen) {
+        FreeWorldPictures();
+        FreeWorldModels();
+        FreeWorldPlayerModel();
+        FreeWorldMemory();
+        FreeWorldLights();
     }
 }
 
-/* @draft 0x00741F37 ff7 func_00741F37 */
-void func_00741F37(void)
+/* WHAT IT DOES: Frees the world map when the game goes out of it.
+ * HOW: Does nothing when only the menu opens. Else it frees all, and the reason for the end
+ *      picks the next part: 0 the field, 1 a battle, 2 the ending.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00741F37 ff7 LeaveWorldMap */
+void LeaveWorldMap(void)
 {
-    if (!D_00DF5BD4) {
-        func_00750AD1();
-        func_0075009A();
-        func_007501CD();
-        func_00750DA3();
-        func_00754CCE();
-        if (D_00CB2C80 != D_00CB2C88 || !D_00CB2C88) {
+    if (!worldMenuOpen) {
+        FreeWorldPictures();
+        FreeWorldModels();
+        FreeWorldPlayerModel();
+        FreeWorldMemory();
+        FreeWorldLights();
+        if (currentFieldId != nearestExitField || !nearestExitField) {
         } else {
-            D_00CB2C88 = 0;
-            D_00CB2C8C = 0;
+            nearestExitField = 0;
+            preloadState = 0;
         }
-        D_00CB2024 = D_00DD7F28;
-        D_00CB2C80 = D_00CB243A;
-        switch (D_00CB2CF4) {
+        fieldDrawBuffer = drawnWorldBuffer;
+        currentFieldId = fieldRequestValue;
+        switch (worldMapExit) {
         case 0:
-            D_00CB2434 = 3;
-            D_00CB108C = 1;
+            previousModule = 3;
+            currentGameMode = 1;
             break;
         case 1:
-            D_00CB2434 = 3;
-            D_00CB108C = 23;
+            previousModule = 3;
+            currentGameMode = 23;
             break;
         case 2:
-            D_00CB2439 = 10;
+            fieldRequest = 10;
         }
     }
-    func_006648F0(D_0095B04C);
+    LogText(worldEndLogText);
 }
 
 /* WHAT IT DOES: Draws one frame of the world map.
- * HOW: Clears the screen, begins the scene, runs the routine in D_00DD7EE4 and ends the scene.
- *      When D_00DD7FD4 is set it does so a second time. Then, when D_00DD7FC4 or D_00DF5BD4
- *      asks for it, hands over the routines of the next part of the game. Each empty if (0) is
- *      a test the compiler left out: no code of it is left, only a gap in the order the
- *      registers are used.
+ * HOW: Clears the screen, begins the scene, runs the routine in worldDrawRoutine and ends the
+ *      scene. When isWorldFrameLate is set it does so a second time. Then, when isWorldMapDone
+ *      or worldMenuOpen asks for it, hands over the routines of the next part of the game. Each
+ *      empty if (0) is a test the compiler left out: no code of it is left, only a gap in the
+ *      order the registers are used.
  * Entry: the game's main record.
  * Exit: nothing. */
-/* @implements 0x00742009 ff7 func_00742009 */
-void func_00742009(S_0040AA70_m8 *arg0)
+/* @implements 0x00742009 ff7 UpdateWorldMap */
+void UpdateWorldMap(GraphicsState *graphics)
 {
-    int unused_E4k[52];
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int unused[52];
+    int unusedFlag;
+    int background;
+    int theGreen;
+    int thisBlue;
+    int alpha;
 
-    local_14g = 1;
-    if (D_00DD7FE0) {
-        func_007429A4((int)arg0);
+    unusedFlag = 1;
+    if (isWorldFrameWaitOn) {
+        WaitForWorldFrame((int)graphics);
     }
-    if (D_00DD7FD4) {
-        D_00DD7FE0 = 0;
+    if (isWorldFrameLate) {
+        isWorldFrameWaitOn = 0;
     } else {
-        D_00DD7FE0 = 1;
+        isWorldFrameWaitOn = 1;
     }
-    func_0065FE40((int)D_00DD7DD8);
-    func_0041A18E(0);
-    func_0073ACD3();
-    func_0066689D(arg0);
-    func_00665164(arg0);
-    func_00666863(arg0);
-    func_00666880(arg0);
-    local_8g = 0;
-    local_Cg = 0;
-    local_10e = 0;
-    local_4i = 0x3f800000;
-    func_0066022C((int)&local_10e, arg0);
-    func_0066011A(1, 1, 1, arg0);
-    if (func_00660990(0, arg0)) {
-        if (D_00DD7FD4) {
-            func_00742B33(0);
+    ReadClockCounter((int)worldFrameStart);
+    ReadInputDevices(0);
+    UpdateSound();
+    ResetDeferredDrawings(graphics);
+    ResetDepthSortedDrawings(graphics);
+    ResetInstancePool(graphics);
+    ResetSpritePools(graphics);
+    thisBlue = 0;
+    theGreen = 0;
+    background = 0;
+    alpha = 0x3f800000;
+    SetBackgroundColour((int)&background, graphics);
+    ClearScreenParts(1, 1, 1, graphics);
+    if (BeginScene(0, graphics)) {
+        if (isWorldFrameLate) {
+            SetWorldDrawingOn(0);
         } else {
-            func_00742B33(1);
+            SetWorldDrawingOn(1);
         }
-        D_00DD7F28 = func_00743D4C(&D_00CB2CF4, &D_00CB2CF8, &D_00CB2430, 0);
-        ((int (*)())D_00DD7EE4)();
-        func_006668B4(arg0);
-        func_00665191(arg0);
-        func_00660965(1, arg0);
-        func_0066E00A((S_00428FFC_mC *)D_00E1D9DC[0], arg0);
-        if (1 && D_00DD7FD4) {
-            D_00DD7FE0 = 1;
-            D_00DD7FD4 = 0;
-            func_00742B33(1);
-            arg0->f40 += 1.0;
-            func_0066689D(arg0);
-            func_00665164(arg0);
-            func_00666863(arg0);
-            func_00666880(arg0);
-            func_0065FE40((int)D_00DD7DD8);
-            func_0041A18E(0);
-            D_00DD7F28 = func_00743D4C(&D_00CB2CF4, &D_00CB2CF8, &D_00CB2430, 0);
-            ((int (*)())D_00DD7EE4)();
-            func_006668B4(arg0);
-            func_00665191(arg0);
-            func_00660965(1, arg0);
-            func_0066E00A((S_00428FFC_mC *)D_00E1D9DC[0], arg0);
+        drawnWorldBuffer = RunWorldMapFrame(&worldMapExit, &worldStartPlace, &worldEncounter, 0);
+        ((int (*)())worldDrawRoutine)();
+        DrawDeferredDrawings(graphics);
+        DrawDepthSortedDrawings(graphics);
+        StartDrawPass(1, graphics);
+        DrawSpriteBlocks((DrawingList *)worldFadeLists[0], graphics);
+        if (1 && isWorldFrameLate) {
+            isWorldFrameWaitOn = 1;
+            isWorldFrameLate = 0;
+            SetWorldDrawingOn(1);
+            graphics->framesCounted += 1.0;
+            ResetDeferredDrawings(graphics);
+            ResetDepthSortedDrawings(graphics);
+            ResetInstancePool(graphics);
+            ResetSpritePools(graphics);
+            ReadClockCounter((int)worldFrameStart);
+            ReadInputDevices(0);
+            drawnWorldBuffer = RunWorldMapFrame(&worldMapExit, &worldStartPlace, &worldEncounter, 0);
+            ((int (*)())worldDrawRoutine)();
+            DrawDeferredDrawings(graphics);
+            DrawDepthSortedDrawings(graphics);
+            StartDrawPass(1, graphics);
+            DrawSpriteBlocks((DrawingList *)worldFadeLists[0], graphics);
         }
-        func_006609BB(arg0);
+        EndScene(graphics);
         if (0) {
             /* left out by the compiler */
         }
@@ -207,229 +236,272 @@ void func_00742009(S_0040AA70_m8 *arg0)
             /* left out by the compiler */
         }
     }
-    if (D_00DD7FC4) {
-        D_00DD7FC8 = 0;
-        D_00DD7FC4 = D_00DD7FC8;
-        func_00666807((S_00666807_8 *)D_00DD7F00, arg0);
-        D_00DD7F14 = (int)func_00409D31;
-        D_00DD7F18 = (int)func_00409D79;
-        D_00DD7F10 = (int)func_00409026;
-        D_00DD7F08 = (int)func_00408EE6;
-        D_00DD7F0C = (int)func_00409007;
-        func_006667B2((int)D_00DD7F00, arg0);
-    } else if (D_00DF5BD4) {
-        func_00666807((S_00666807_8 *)D_00DD7F00, arg0);
-        D_00DD7F14 = (int)func_006C27D9;
-        D_00DD7F18 = (int)func_006C27DE;
-        D_00DD7F10 = (int)func_006C27E3;
-        D_00DD7F08 = (int)func_006C3570;
-        D_00DD7F0C = (int)func_006C3773;
-        func_006667B2((int)D_00DD7F00, arg0);
+    if (isWorldMapDone) {
+        isWorldMapStarted = 0;
+        isWorldMapDone = isWorldMapStarted;
+        ReadGameModeHandlers((GameModeRoutines *)nextWorldMode, graphics);
+        nextWorldModeMouse = (int)OnMainMouseMove;
+        nextWorldModeKey = (int)OnMainKey;
+        nextWorldModeFrame = (int)RunMainMode;
+        nextWorldModeEnter = (int)EnterMainMode;
+        nextWorldModeLeave = (int)LeaveMainMode;
+        RequestGameMode((int)nextWorldMode, graphics);
+    } else if (worldMenuOpen) {
+        ReadGameModeHandlers((GameModeRoutines *)nextWorldMode, graphics);
+        nextWorldModeMouse = (int)MenuModuleEventA;
+        nextWorldModeKey = (int)MenuModuleEventB;
+        nextWorldModeFrame = (int)RunMenuModule;
+        nextWorldModeEnter = (int)EnterMenuModule;
+        nextWorldModeLeave = (int)LeaveMenuModule;
+        RequestGameMode((int)nextWorldMode, graphics);
     }
 }
 
-/* @draft 0x00742339 ff7 func_00742339 */
-void func_00742339(void)
+/* WHAT IT DOES: Draws all lists of a frame on the overworld.
+ * HOW: First 22 textures that must lie below the others, then the rest of the ground, the sky
+ *      and the parts of the great snake. Then clouds, the picture in the sky, shadows, models,
+ *      map, effects, markers and the message window.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00742339 ff7 DrawOverworld */
+void DrawOverworld(void)
 {
-    u32 local_8a;
-    S_0040AA70_m8 *local_4i;
+    u32 i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    if (!func_00742B29()) {
+    graphics = GetGraphicsState();
+    if (!IsWorldDrawingOn()) {
     } else {
-        func_00660965(0, local_4i);
-        for (local_8a = 0; local_8a < 22; local_8a++) {
-            func_0066E00A((S_00428FFC_mC *)D_00E1D1C0[D_0095EA78[local_8a]], local_4i);
+        StartDrawPass(0, graphics);
+        for (i = 0; i < 22; i++) {
+            DrawSpriteBlocks((DrawingList *)worldTextures[texturesNotLoaded[i]], graphics);
         }
-        for (local_8a = 0; local_8a < D_00E1DA08; local_8a++) {
-            if (!func_0074F490(local_8a)) {
-                func_0066E00A((S_00428FFC_mC *)D_00E1D1C0[local_8a], local_4i);
+        for (i = 0; i < worldTextureCount; i++) {
+            if (!IsMovingTextureNumber(i)) {
+                DrawSpriteBlocks((DrawingList *)worldTextures[i], graphics);
             }
         }
-        func_0066E00A(D_00E1D9D0, local_4i);
-        func_0066070A(2, 0, local_4i);
-        func_0066E00A(D_00E1D9FC, local_4i);
-        func_00660965(1, local_4i);
-        func_0066E00A(D_00E1D9D4, local_4i);
-        func_0066E00A(D_00E1D9D8, local_4i);
-        func_00660965(1, local_4i);
-        func_0066070A(2, 0, local_4i);
-        func_0066E00A(D_00E1D9E8, local_4i);
-        func_00660965(0, local_4i);
-        func_00742870(local_4i);
-        func_00660965(1, local_4i);
-        func_0066E00A(D_00E1D9C8, local_4i);
-        func_0066E00A(D_00E1D9C4, local_4i);
-        func_0066E00A(D_00E1D9C0, local_4i);
-        func_0066070A(2, 0, local_4i);
-        func_0066E00A(D_00E1D9EC, local_4i);
-        func_0066E00A(D_00E1D9F0, local_4i);
-        func_0066E00A(D_00E1D9F4, local_4i);
-        func_0066E00A(D_00E1D9F8, local_4i);
-        func_0066E00A(D_00E1D9CC, local_4i);
-        if (D_00E276F4) {
-            func_006E7BB3(0);
-            func_006E20EC((S_006E20EC_8 *)&D_00CF0C68[0].f00, 1, !func_00742B65());
-            func_006E2C28();
-            D_00E276F4 = 0;
-            func_0066014A(D_00E1DA0C, D_00E1DA10, D_00DD7EE0, D_00DD7DD0, local_4i);
+        DrawSpriteBlocks(worldSkyList, graphics);
+        SetRenderFeature(2, 0, graphics);
+        DrawSpriteBlocks(midgarZolomList, graphics);
+        StartDrawPass(1, graphics);
+        DrawSpriteBlocks(worldCloudList, graphics);
+        DrawSpriteBlocks(worldMeteorList, graphics);
+        StartDrawPass(1, graphics);
+        SetRenderFeature(2, 0, graphics);
+        DrawSpriteBlocks(worldShadowPicture, graphics);
+        StartDrawPass(0, graphics);
+        DrawWorldModels(graphics);
+        StartDrawPass(1, graphics);
+        DrawSpriteBlocks(radarViewCone, graphics);
+        DrawSpriteBlocks(worldMapPicture, graphics);
+        DrawSpriteBlocks(radarPicture, graphics);
+        SetRenderFeature(2, 0, graphics);
+        DrawSpriteBlocks(worldEffectListMixed, graphics);
+        DrawSpriteBlocks(worldEffectListAdded, graphics);
+        DrawSpriteBlocks(worldEffectListTaken, graphics);
+        DrawSpriteBlocks(worldEffectListQuarter, graphics);
+        DrawSpriteBlocks(radarMarkers, graphics);
+        if (worldMessageDrawn) {
+            SetFieldWindowOffsetY(0);
+            DrawFieldWindows((MessageWindow *)&fieldWindows[0].text, 1, !GetWorldBufferIndex());
+            FlushFieldWindows();
+            worldMessageDrawn = 0;
+            SetViewport(worldScreenLeft, worldScreenTop, worldScreenWidth, worldScreenHeight, graphics);
         }
     }
 }
 
-/* @draft 0x007425B0 ff7 func_007425B0 */
-void func_007425B0(void)
+/* WHAT IT DOES: Draws all lists of a frame under water.
+ * HOW: The ground, the models, the map, the effects, the markers and the message window.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x007425B0 ff7 DrawUnderwaterMap */
+void DrawUnderwaterMap(void)
 {
-    u32 local_8a;
-    S_0040AA70_m8 *local_4i;
+    u32 i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    if (!func_00742B29()) {
+    graphics = GetGraphicsState();
+    if (!IsWorldDrawingOn()) {
     } else {
-        func_00660965(0, local_4i);
-        for (local_8a = 0; local_8a < D_00E1DA08; local_8a++) {
-            func_0066E00A((S_00428FFC_mC *)D_00E1D1C0[local_8a], local_4i);
+        StartDrawPass(0, graphics);
+        for (i = 0; i < worldTextureCount; i++) {
+            DrawSpriteBlocks((DrawingList *)worldTextures[i], graphics);
         }
-        func_00742870(local_4i);
-        func_00660965(1, local_4i);
-        func_0066E00A(D_00E1D9C8, local_4i);
-        func_0066E00A(D_00E1D9C4, local_4i);
-        func_0066E00A(D_00E1D9C0, local_4i);
-        func_0066070A(2, 0, local_4i);
-        func_0066E00A(D_00E1D9EC, local_4i);
-        func_0066E00A(D_00E1D9F0, local_4i);
-        func_0066E00A(D_00E1D9F4, local_4i);
-        func_0066E00A(D_00E1D9F8, local_4i);
-        func_0066E00A(D_00E1D9E8, local_4i);
-        func_0066E00A(D_00E1D9CC, local_4i);
-        if (D_00E276F4) {
-            func_006E7BB3(0);
-            func_006E20EC((S_006E20EC_8 *)&D_00CF0C68[0].f00, 1, !func_00742B65());
-            func_006E2C28();
-            D_00E276F4 = 0;
-            func_0066014A(D_00E1DA0C, D_00E1DA10, D_00DD7EE0, D_00DD7DD0, local_4i);
+        DrawWorldModels(graphics);
+        StartDrawPass(1, graphics);
+        DrawSpriteBlocks(radarViewCone, graphics);
+        DrawSpriteBlocks(worldMapPicture, graphics);
+        DrawSpriteBlocks(radarPicture, graphics);
+        SetRenderFeature(2, 0, graphics);
+        DrawSpriteBlocks(worldEffectListMixed, graphics);
+        DrawSpriteBlocks(worldEffectListAdded, graphics);
+        DrawSpriteBlocks(worldEffectListTaken, graphics);
+        DrawSpriteBlocks(worldEffectListQuarter, graphics);
+        DrawSpriteBlocks(worldShadowPicture, graphics);
+        DrawSpriteBlocks(radarMarkers, graphics);
+        if (worldMessageDrawn) {
+            SetFieldWindowOffsetY(0);
+            DrawFieldWindows((MessageWindow *)&fieldWindows[0].text, 1, !GetWorldBufferIndex());
+            FlushFieldWindows();
+            worldMessageDrawn = 0;
+            SetViewport(worldScreenLeft, worldScreenTop, worldScreenWidth, worldScreenHeight, graphics);
         }
     }
 }
 
-/* @draft 0x00742749 ff7 func_00742749 */
-void func_00742749(void)
+/* WHAT IT DOES: Draws all lists of a frame in the snowfield.
+ * HOW: The ground, the models, two lists of snow, the shadows and the message window. There is
+ *      no map.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00742749 ff7 DrawSnowfield */
+void DrawSnowfield(void)
 {
-    u32 local_8a;
-    S_0040AA70_m8 *local_4i;
+    u32 i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    if (!func_00742B29()) {
+    graphics = GetGraphicsState();
+    if (!IsWorldDrawingOn()) {
     } else {
-        func_00660965(0, local_4i);
-        for (local_8a = 0; local_8a < D_00E1DA08; local_8a++) {
-            func_0066E00A((S_00428FFC_mC *)D_00E1D1C0[local_8a], local_4i);
+        StartDrawPass(0, graphics);
+        for (i = 0; i < worldTextureCount; i++) {
+            DrawSpriteBlocks((DrawingList *)worldTextures[i], graphics);
         }
-        func_00660965(0, local_4i);
-        func_00742870(local_4i);
-        func_00660965(1, local_4i);
-        func_0066E00A((S_00428FFC_mC *)D_00E1D9E0[0], local_4i);
-        func_0066E00A(D_00E1D9E4, local_4i);
-        func_0066E00A(D_00E1D9E8, local_4i);
-        if (D_00E276F4) {
-            func_006E7BB3(0);
-            func_006E20EC((S_006E20EC_8 *)&D_00CF0C68[0].f00, 1, !func_00742B65());
-            func_006E2C28();
-            D_00E276F4 = 0;
-            func_0066014A(D_00E1DA0C, D_00E1DA10, D_00DD7EE0, D_00DD7DD0, local_4i);
+        StartDrawPass(0, graphics);
+        DrawWorldModels(graphics);
+        StartDrawPass(1, graphics);
+        DrawSpriteBlocks((DrawingList *)snowLists[0], graphics);
+        DrawSpriteBlocks(snowListSecond, graphics);
+        DrawSpriteBlocks(worldShadowPicture, graphics);
+        if (worldMessageDrawn) {
+            SetFieldWindowOffsetY(0);
+            DrawFieldWindows((MessageWindow *)&fieldWindows[0].text, 1, !GetWorldBufferIndex());
+            FlushFieldWindows();
+            worldMessageDrawn = 0;
+            SetViewport(worldScreenLeft, worldScreenTop, worldScreenWidth, worldScreenHeight, graphics);
         }
     }
 }
 
-/* @draft 0x00742870 ff7 func_00742870 */
-void func_00742870(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Draws all models that are shown in this frame.
+ * HOW: The player's figure first, then the models of the set. A model that is blended with what
+ *      lies behind it is drawn in the pass for that.
+ * Entry: the game's graphics record.
+ * Exit: nothing. */
+/* @implements 0x00742870 ff7 DrawWorldModels */
+void DrawWorldModels(GraphicsState *graphics)
 {
-    int local_8a;
-    int local_4i;
+    int i;
+    int count;
 
-    if (!func_00742B29()) {
+    if (!IsWorldDrawingOn()) {
     } else {
-        if (D_00E1DA1C[0].f20) {
-            func_0068376A(D_00E1DA1C[0].f2C, (S_006908CE_m8 *)*(int *)((char *)D_00E1DA1C[0].f38 + D_00E1DA1C[0].f1C * 4), (S_0068376A_10 *)D_00E1DA5C, (S_00428FFC_mC *)D_00E1DA1C[0].f3C, arg0);
+        if (playerModelSlotParts[0].isDrawn) {
+            DrawSkeletonFrame(playerModelSlotParts[0].picture, (SkeletonAnimation *)*(int *)((char *)playerModelSlotParts[0].animations + playerModelSlotParts[0].animation * 4), (ModelStance *)playerModelSlotPlacement, (Skeleton *)playerModelSlotParts[0].skeleton, graphics);
         }
-        local_4i = func_00750090();
-        for (local_8a = 0; local_8a < local_4i; local_8a++) {
-            if (D_00E1DDF4[local_8a].f20) {
-                if (D_00E1DDF4[local_8a].f30) {
-                    func_00660965(1, arg0);
+        count = GetWorldModelCount();
+        for (i = 0; i < count; i++) {
+            if (worldModelSlotParts[i].isDrawn) {
+                if (worldModelSlotParts[i].isBlended) {
+                    StartDrawPass(1, graphics);
                 }
-                func_0068376A(D_00E1DDF4[local_8a].f2C, (S_006908CE_m8 *)*(int *)((char *)D_00E1DDF4[local_8a].f38 + D_00E1DDF4[local_8a].f1C * 4), (S_0068376A_10 *)(local_8a * 184 + (int)D_00E1DE34), (S_00428FFC_mC *)D_00E1DDF4[local_8a].f3C, arg0);
-                if (D_00E1DDF4[local_8a].f30) {
-                    func_00660965(0, arg0);
+                DrawSkeletonFrame(worldModelSlotParts[i].picture, (SkeletonAnimation *)*(int *)((char *)worldModelSlotParts[i].animations + worldModelSlotParts[i].animation * 4), (ModelStance *)(i * 184 + (int)worldModelSlotPlacements), (Skeleton *)worldModelSlotParts[i].skeleton, graphics);
+                if (worldModelSlotParts[i].isBlended) {
+                    StartDrawPass(0, graphics);
                 }
             }
         }
     }
 }
 
-/* @draft 0x007429A4 ff7 func_007429A4 */
-void func_007429A4(int arg0)
+/* WHAT IT DOES: Waits until it is time for the next frame.
+ * HOW: Reads the clock again and again until a thirtieth of a second is over. When a frame took
+ *      too long the next picture is left out, if that is allowed, and the time that was lost is
+ *      taken off the next wait. A fixed number of ticks, 358484.5, is taken off the first
+ *      reading.
+ * Entry: the game's graphics record, which is not used.
+ * Exit: nothing. */
+/* @implements 0x007429A4 ff7 WaitForWorldFrame */
+void WaitForWorldFrame(int graphics)
 {
-    int local_10e[2];
-    double local_8i[1];
+    int gone[2];
+    double ticks[1];
 
-    *(int *)local_8i = 0;
-    *(int *)((char *)local_8i + 4) = 0;
-    func_0065FE40((int)D_00DD7EF8);
-    func_0065FE70((int)D_00DD7EF8, (int)D_00DD7DD8, (int)local_10e);
-    local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e) - 358484.5;
-    if (!D_00DD7FD4) {
-        if (local_8i[0] <= D_00DD7F20) {
-            while (local_8i[0] < D_00DD7F20) {
-                func_0065FE40((int)D_00DD7EF8);
-                func_0065FE70((int)D_00DD7EF8, (int)D_00DD7DD8, (int)local_10e);
-                local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+    *(int *)ticks = 0;
+    *(int *)((char *)ticks + 4) = 0;
+    ReadClockCounter((int)worldFrameNow);
+    SubtractClockTime((int)worldFrameNow, (int)worldFrameStart, (int)gone);
+    ticks[0] = ClockTimeToDouble((ClockReading *)gone) - 358484.5;
+    if (!isWorldFrameLate) {
+        if (ticks[0] <= worldFrameTicks) {
+            while (ticks[0] < worldFrameTicks) {
+                ReadClockCounter((int)worldFrameNow);
+                SubtractClockTime((int)worldFrameNow, (int)worldFrameStart, (int)gone);
+                ticks[0] = ClockTimeToDouble((ClockReading *)gone);
             }
-            D_00DD7FD4 = 0;
-            *(int *)&D_00DD7FD8 = 0;
-            D_00DD7FDC = 0;
-        } else if (local_8i[0] <= D_00DD7EF0) {
-            D_00DD7FD4 = 0;
+            isWorldFrameLate = 0;
+            *(int *)&worldLostTicks = 0;
+            worldLostTicksUpper = 0;
+        } else if (ticks[0] <= worldLateTicks) {
+            isWorldFrameLate = 0;
         } else {
-            D_00DD7FD8 = local_8i[0] - D_00DD7EF0;
-            if (func_00742B4D()) {
-                D_00DD7FD4 = 1;
+            worldLostTicks = ticks[0] - worldLateTicks;
+            if (IsWorldFrameSkipOn()) {
+                isWorldFrameLate = 1;
             } else {
-                D_00DD7FD4 = 0;
+                isWorldFrameLate = 0;
             }
         }
     } else {
-        while (D_00DD7EF0 - D_00DD7FD8 > local_8i[0]) {
-            func_0065FE40((int)D_00DD7EF8);
-            func_0065FE70((int)D_00DD7EF8, (int)D_00DD7DD8, (int)local_10e);
-            local_8i[0] = func_0065FEFD((S_0065FEFD_8 *)(int)local_10e);
+        while (worldLateTicks - worldLostTicks > ticks[0]) {
+            ReadClockCounter((int)worldFrameNow);
+            SubtractClockTime((int)worldFrameNow, (int)worldFrameStart, (int)gone);
+            ticks[0] = ClockTimeToDouble((ClockReading *)gone);
         }
-        D_00DD7FD4 = 0;
-        *(int *)&D_00DD7FD8 = 0;
-        D_00DD7FDC = 0;
+        isWorldFrameLate = 0;
+        *(int *)&worldLostTicks = 0;
+        worldLostTicksUpper = 0;
     }
 }
 
-/* @draft 0x00742B29 ff7 func_00742B29 */
-int func_00742B29(void)
+/* WHAT IT DOES: Tells whether the world map is drawn.
+ * HOW: It is off while a picture is left out to catch up.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x00742B29 ff7 IsWorldDrawingOn */
+int IsWorldDrawingOn(void)
 {
-    return D_0095B00C;
+    return isWorldDrawingEnabled;
 }
 
-/* @draft 0x00742B33 ff7 func_00742B33 */
-void func_00742B33(int arg0)
+/* WHAT IT DOES: Switches drawing on or off.
+ * HOW: Writes the variable.
+ * Entry: 1 or 0.
+ * Exit: nothing. */
+/* @implements 0x00742B33 ff7 SetWorldDrawingOn */
+void SetWorldDrawingOn(int isOn)
 {
-    D_0095B00C = arg0;
+    isWorldDrawingEnabled = isOn;
 }
 
-/* @draft 0x00742B40 ff7 func_00742B40 */
-void func_00742B40(int arg0)
+/* WHAT IT DOES: Lets pictures be left out when the game is late, or not.
+ * HOW: It is switched off when the map is about to end.
+ * Entry: 1 or 0.
+ * Exit: nothing. */
+/* @implements 0x00742B40 ff7 SetWorldFrameSkipOn */
+void SetWorldFrameSkipOn(int isOn)
 {
-    D_0095B010 = arg0;
+    isWorldFrameSkipEnabled = isOn;
 }
 
-/* @draft 0x00742B4D ff7 func_00742B4D */
-int func_00742B4D(void)
+/* WHAT IT DOES: Tells whether pictures may be left out.
+ * HOW: Reads the variable.
+ * Entry: nothing.
+ * Exit: 1 or 0. */
+/* @implements 0x00742B4D ff7 IsWorldFrameSkipOn */
+int IsWorldFrameSkipOn(void)
 {
-    return D_0095B010;
+    return isWorldFrameSkipEnabled;
 }

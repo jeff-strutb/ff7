@@ -1,139 +1,167 @@
 #include "game.h"
 
-/* @draft 0x004AEAD0 ff7 func_004AEAD0 */
-void func_004AEAD0(void)
+/* WHAT IT DOES: Loads the picture of Big Brawl, one of Cid's limit breaks.
+ * HOW: Does nothing before the battle has its resources or when the set is there already. It
+ *      asks for 1 entries from the folder `limit3/ranntou` of the battle data, with keep kind
+ *      0.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the effect is set. */
+/* @implements 0x004AEAD0 ff7 LoadBigBrawlDrawings */
+void LoadBigBrawlDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int loader;
+    int optionWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00AE0EC0) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_007FC5E8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT3/RANNTOU", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE0EC0, local_18e);
+    if (battleResources && !bigBrawlDrawings) {
+        fileCount = 1;
+        theFileList = bigBrawlFiles;
+        loader = battleResources->drawingPool;
+        options = (TextureSetOptions *)optionWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("LIMIT3/RANNTOU", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&bigBrawlDrawings, (void *)loader);
     }
 }
 
-/* @draft 0x004AEB60 ff7 func_004AEB60 */
-int func_004AEB60(int arg0, int arg1)
+/* WHAT IT DOES: Starts Big Brawl; it stands in the table of limit break effects.
+ * HOW: Loads the drawings and starts the effect.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x004AEB60 ff7 StartBigBrawlAction */
+int StartBigBrawlAction(int targets, int attacker)
 {
-    func_004AEAD0();
-    func_004AEB7C(arg0, arg1);
+    LoadBigBrawlDrawings();
+    StartBigBrawl(targets, attacker);
     return 0;
 }
 
-/* @draft 0x004AEB7C ff7 func_004AEB7C */
-void func_004AEB7C(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Big Brawl.
+ * HOW: Notes the targets and their middle; the task is given the attacker.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004AEB7C ff7 StartBigBrawl */
+void StartBigBrawl(int targets, int attacker)
 {
-    S_004AEB7C_m4 *local_4i;
+    EffectTask *newTask;
 
-    D_00AE0EBC = arg0;
-    func_005BFE39(arg0, (S_005BFE39_C *)&D_00AE0EB0);
-    local_4i = (S_004AEB7C_m4 *)(func_005BEBC0((int)func_004AEBC6) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f1E = arg1;
+    bigBrawlTargets = targets;
+    GetTargetsCentre(targets, (PointWork *)&bigBrawlTargetX);
+    newTask = &effectTasks[StartEffectTask((int)DirectBigBrawlTask)];
+    newTask->otherActor = attacker;
 }
 
-/* @draft 0x004AEBC6 ff7 func_004AEBC6 */
-void func_004AEBC6(void)
+/* WHAT IT DOES: Directs Big Brawl: the attacker appears beside one target after the other and
+ *      strikes eight times in a cloud of dust.
+ * HOW: At the eight frames of a table he is put in a random direction 1500 and the target's
+ *      radius away from the next target of the list, looks at it, and the hit is shown with its
+ *      number and a sound. From frame 31 to 70 two puffs of dust a frame go off from him and
+ *      two more start somewhere within 4000 of the middle of the targets. The task ends at
+ *      frame 80. The count of the blows is not set back here.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004AEBC6 ff7 DirectBigBrawlTask */
+void DirectBigBrawlTask(void)
 {
-    s16 local_30k;
-    s16 local_2Ck[2];
-    s16 local_28i;
-    S_004AEBC6_m24 *local_24g;
-    int unused_20p;
-    S_004FAA1C_m14 *local_1Ch;
-    s16 local_18c;
-    s16 local_14p;
-    S_004AEBC6_m10 *local_10a;
-    s16 local_Cj;
-    s16 local_8h[2];
-    s16 local_4i;
+    s16 thisTarget;
+    s16 targetPlace[2];
+    s16 besideZ;
+    MovingEffectTask *newTaskRef;
+    int notUsed;
+    ImpactRecord *message;
+    s16 i;
+    s16 oneDistance;
+    EffectTask *effect;
+    s16 direction;
+    s16 standPlace[2];
+    s16 standPlaceZ;
 
-    local_10a = (S_004AEBC6_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (D_00AE0EC4 < 8 && local_10a->f02 == D_007FC610[D_00AE0EC4]) {
-            local_30k = D_00BF7518[D_00AE0EC4];
-            local_2Ck[0] = D_00BD2828[local_30k].f166;
-            local_2Ck[1] = D_00BD2828[local_30k].f168;
-            local_28i = D_00BD2828[local_30k].f16A;
-            local_Cj = rand() % 0x1000;
-            local_14p = D_00BD2828[local_30k].f12 + 0x5dc;
-            local_2Ck[0] += func_00661FF8(local_Cj) * local_14p >> 12;
-            local_8h[0] = local_2Ck[0];
-            local_8h[1] = 0;
-            local_28i += func_00661FBD(local_Cj) * local_14p >> 12;
-            local_4i = local_28i;
-            D_00BD2828[local_10a->f1E].f166 = local_8h[0];
-            D_00BD2828[local_10a->f1E].f168 = local_8h[1];
-            D_00BD2828[local_10a->f1E].f16A = local_4i;
-            D_00BD2828[local_10a->f1E].f15E = 0;
-            D_00BD2828[local_10a->f1E].f160 = local_Cj;
-            D_00BD2828[local_10a->f1E].f162 = 0;
-            local_1Ch = func_005BFA10(10);
-            local_1Ch->f00 = local_30k;
-            local_1Ch->f10 = D_00AE0EC4;
-            func_00430CA2(346, local_30k, 0);
-            D_00AE0EC4++;
+        if (bigBrawlBlowCount < 8 && effect->frame == bigBrawlBlowFrames[bigBrawlBlowCount]) {
+            thisTarget = effectTargetList[bigBrawlBlowCount];
+            targetPlace[0] = battleActorStates[thisTarget].x;
+            targetPlace[1] = battleActorStates[thisTarget].y;
+            besideZ = battleActorStates[thisTarget].z;
+            direction = rand() % 0x1000;
+            oneDistance = battleActorStates[thisTarget].bodyRadius + 0x5dc;
+            targetPlace[0] += PsxSin(direction) * oneDistance >> 12;
+            standPlace[0] = targetPlace[0];
+            standPlace[1] = 0;
+            besideZ += PsxCos(direction) * oneDistance >> 12;
+            standPlaceZ = besideZ;
+            battleActorStates[effect->otherActor].x = standPlace[0];
+            battleActorStates[effect->otherActor].y = standPlace[1];
+            battleActorStates[effect->otherActor].z = standPlaceZ;
+            battleActorStates[effect->otherActor].turnX = 0;
+            battleActorStates[effect->otherActor].turnY = direction;
+            battleActorStates[effect->otherActor].turnZ = 0;
+            message = NewEffectMessage(10);
+            message->target = thisTarget;
+            message->angle = bigBrawlBlowCount;
+            PlayBattleSoundAtActor(346, thisTarget, 0);
+            bigBrawlBlowCount++;
         }
-        if (local_10a->f02 >= 31 && local_10a->f02 < 71) {
-            for (local_18c = 0; local_18c < 2; local_18c++) {
-                local_24g = (S_004AEBC6_m24 *)(func_005BEBC0((int)func_004AF038) * 32 + (int)&D_00BECDC8[0].f00);
-                local_24g->f04 = D_00BD2828[local_10a->f1E].f166;
-                local_24g->f06 = D_00BD2828[local_10a->f1E].f168;
-                local_24g->f08 = D_00BD2828[local_10a->f1E].f16A;
-                local_Cj = rand() % 0x1000;
-                local_24g->f0C = func_00661FF8(local_Cj) * 200 >> 12;
-                local_24g->f0E = -rand() % 100;
-                local_24g->f10 = func_00661FBD(local_Cj) * 200 >> 12;
+        if (effect->frame >= 31 && effect->frame < 71) {
+            for (i = 0; i < 2; i++) {
+                newTaskRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBigBrawlDustTask)];
+                newTaskRef->x = battleActorStates[effect->otherActor].x;
+                newTaskRef->y = battleActorStates[effect->otherActor].y;
+                newTaskRef->z = battleActorStates[effect->otherActor].z;
+                direction = rand() % 0x1000;
+                newTaskRef->stepX = PsxSin(direction) * 200 >> 12;
+                newTaskRef->stepY = -rand() % 100;
+                newTaskRef->stepZ = PsxCos(direction) * 200 >> 12;
             }
-            for (local_18c = 0; local_18c < 2; local_18c++) {
-                local_24g = (S_004AEBC6_m24 *)(func_005BEBC0((int)func_004AF038) * 32 + (int)&D_00BECDC8[0].f00);
-                local_Cj = rand() % 0x1000;
-                local_14p = rand() % 0xfa0;
-                local_24g->f04 = D_00AE0EB0 + (func_00661FF8(local_Cj) * local_14p >> 12);
-                local_24g->f06 = 0;
-                local_24g->f08 = D_00AE0EB4 + (func_00661FBD(local_Cj) * local_14p >> 12);
-                local_Cj = rand() % 0x1000;
-                local_24g->f0C = func_00661FF8(local_Cj) * 100 >> 12;
-                local_24g->f0E = -rand() % 100;
-                local_24g->f10 = func_00661FBD(local_Cj) * 100 >> 12;
+            for (i = 0; i < 2; i++) {
+                newTaskRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBigBrawlDustTask)];
+                direction = rand() % 0x1000;
+                oneDistance = rand() % 0xfa0;
+                newTaskRef->x = bigBrawlTargetX + (PsxSin(direction) * oneDistance >> 12);
+                newTaskRef->y = 0;
+                newTaskRef->z = bigBrawlTargetZ + (PsxCos(direction) * oneDistance >> 12);
+                direction = rand() % 0x1000;
+                newTaskRef->stepX = PsxSin(direction) * 100 >> 12;
+                newTaskRef->stepY = -rand() % 100;
+                newTaskRef->stepZ = PsxCos(direction) * 100 >> 12;
             }
         }
-        local_10a->f02++;
-        if (local_10a->f02 == 80) {
-            local_10a->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 80) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004AF038 ff7 func_004AF038 */
-void func_004AF038(void)
+/* WHAT IT DOES: Draws a puff of dust of Big Brawl and moves it on.
+ * HOW: The picture faces the camera at a fixed size, moves in a straight line and runs until
+ *      its animation is over.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004AF038 ff7 DrawBigBrawlDustTask */
+void DrawBigBrawlDustTask(void)
 {
-    S_004AF038_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_004AF038_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FC600 = func_00688985(0, D_00AE0EC0);
-    D_007FC604 = func_00688945(0, D_00AE0EC0);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x4000, 0);
-    D_007FC60C = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FC600, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (D_007FC600) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_007FC600->f00->f04) {
-                local_4i->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    bigBrawlDustAnimation = GetSecondOfSet(0, bigBrawlDrawings);
+    bigBrawlDustTexture = GetSpriteOfSet(0, bigBrawlDrawings);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x4000, 0);
+    bigBrawlDustFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&bigBrawlDustAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        if (bigBrawlDustAnimation) {
+            task->frame++;
+            if (task->frame >= bigBrawlDustAnimation->kind->frameCount) {
+                task->state = 0xffff;
             }
         }
     }

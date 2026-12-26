@@ -1,415 +1,472 @@
 #include "game.h"
 
-/* @draft 0x006D2AD0 ff7 func_006D2AD0 */
-int func_006D2AD0(void)
+/* WHAT IT DOES: Gives Cloud's hit points as a part of 65535.
+ * HOW: Looks for character 0 in the three places of the party.
+ * Entry: nothing.
+ * Exit: the part, or 0 when Cloud is not in the party. */
+/* @implements 0x006D2AD0 ff7 GetCloudHpRatio */
+int GetCloudHpRatio(void)
 {
-    int local_8a;
-    int local_4i;
+    int ratio;
+    int member;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (!D_00DB1818[local_4i]) {
-            local_8a = D_00DABA81[local_4i].f0F * 0xffff / D_00DABA81[local_4i].f11;
-            return local_8a;
+    for (member = 0; member < 3; member++) {
+        if (!partyMembers[member]) {
+            ratio = memberStats[member].hp * 0xffff / memberStats[member].maxHp;
+            return ratio;
         }
     }
     return 0;
 }
 
-/* @draft 0x006D2B36 ff7 func_006D2B36 */
-void func_006D2B36(s16 arg0)
+/* WHAT IT DOES: Draws the thin gauges under the HP and MP numbers of one party member, on the
+ *      640 by 480 screen.
+ * HOW: Each gauge gets the lower and the upper of the shown and the real value, so the part in
+ *      between can be drawn in another colour while the number runs.
+ * Entry: the place in the party.
+ * Exit: nothing. */
+/* @implements 0x006D2B36 ff7 DrawMemberGauges */
+void DrawMemberGauges(s16 member)
 {
-    s16 local_18[2];
-    s16 local_14g[2];
-    s16 local_10e[2];
-    s16 local_Cg[2];
-    int local_8g;
-    S_006D2B36_m4 *local_4i;
+    s16 gaugePlace[2];
+    s16 size[2];
+    s16 value[2];
+    s16 change[2];
+    int oneGaugeColour;
+    BattleMemberRecord *battleRecords;
 
-    local_4i = (S_006D2B36_m4 *)D_00DABA80;
-    local_18[0] = 288;
-    local_18[1] = arg0 * 32 + 364;
-    local_14g[0] = 120;
-    local_14g[1] = 2;
-    local_10e[0] = D_00DB5198[arg0] >> 8;
-    local_Cg[1] = D_00DB4EF0[arg0] >> 8;
-    local_10e[1] = local_4i[arg0].f12;
-    local_Cg[0] = D_00DB4F18[arg0];
-    local_8g = -0x7fff7f01;
-    func_006EC54C((S_006EC54C_8 *)(int)local_18, 0x3f19999a);
-    local_18[0] = 414;
-    local_18[1] = arg0 * 32 + 364;
-    local_14g[0] = 60;
-    local_14g[1] = 2;
-    local_10e[0] = D_00DB5050[arg0] >> 8;
-    local_Cg[1] = D_00DB5160[arg0] >> 8;
-    local_10e[1] = local_4i[arg0].f16;
-    local_Cg[0] = D_00DB5078[arg0];
-    local_8g = -0x7fff0080;
-    func_006EC54C((S_006EC54C_8 *)(int)local_18, 0x3f19999a);
+    battleRecords = (BattleMemberRecord *)memberBattleRecords;
+    gaugePlace[0] = 288;
+    gaugePlace[1] = member * 32 + 364;
+    size[0] = 120;
+    size[1] = 2;
+    value[0] = hpGaugeLower[member] >> 8;
+    change[1] = hpGaugeUpper[member] >> 8;
+    value[1] = battleRecords[member].maxHp;
+    change[0] = hpGaugeChange[member];
+    oneGaugeColour = -0x7fff7f01;
+    DrawGauge((Gauge *)gaugePlace, 0x3f19999a);
+    gaugePlace[0] = 414;
+    gaugePlace[1] = member * 32 + 364;
+    size[0] = 60;
+    size[1] = 2;
+    value[0] = mpGaugeLower[member] >> 8;
+    change[1] = mpGaugeUpper[member] >> 8;
+    value[1] = battleRecords[member].maxMp;
+    change[0] = mpGaugeChange[member];
+    oneGaugeColour = -0x7fff0080;
+    DrawGauge((Gauge *)gaugePlace, 0x3f19999a);
 }
 
-/* @draft 0x006D2C50 ff7 func_006D2C50 */
-void func_006D2C50(s16 arg0)
+/* WHAT IT DOES: Draws the thin gauges under the HP and MP numbers of one party member, on the
+ *      320 by 240 screen.
+ * HOW: The same as for the larger screen with half the sizes.
+ * Entry: the place in the party.
+ * Exit: nothing. */
+/* @implements 0x006D2C50 ff7 DrawMemberGaugesLow */
+void DrawMemberGaugesLow(s16 member)
 {
-    s16 local_18[2];
-    s16 local_14g[2];
-    s16 local_10e[2];
-    s16 local_Cg[2];
-    int local_8g;
-    S_006D2C50_m4 *local_4i;
+    s16 gaugePlace[2];
+    s16 size[2];
+    s16 value[2];
+    s16 change[2];
+    int oneGaugeColour;
+    BattleMemberRecord *battleRecords;
 
-    local_4i = (S_006D2C50_m4 *)D_00DABA80;
-    local_18[0] = 144;
-    local_18[1] = arg0 * 16 + 182;
-    local_14g[0] = 60;
-    local_14g[1] = 1;
-    local_10e[0] = D_00DB5198[arg0] >> 8;
-    local_Cg[1] = D_00DB4EF0[arg0] >> 8;
-    local_10e[1] = local_4i[arg0].f12;
-    local_Cg[0] = D_00DB4F18[arg0];
-    local_8g = -0x7fff7f01;
-    func_006F15BA((S_006F15BA_8 *)(int)local_18, 0x3f19999a);
-    local_18[0] = 207;
-    local_18[1] = arg0 * 16 + 182;
-    local_14g[0] = 30;
-    local_14g[1] = 1;
-    local_10e[0] = D_00DB5050[arg0] >> 8;
-    local_Cg[1] = D_00DB5160[arg0] >> 8;
-    local_10e[1] = local_4i[arg0].f16;
-    local_Cg[0] = D_00DB5078[arg0];
-    local_8g = -0x7fff0080;
-    func_006F15BA((S_006F15BA_8 *)(int)local_18, 0x3f19999a);
+    battleRecords = (BattleMemberRecord *)memberBattleRecords;
+    gaugePlace[0] = 144;
+    gaugePlace[1] = member * 16 + 182;
+    size[0] = 60;
+    size[1] = 1;
+    value[0] = hpGaugeLower[member] >> 8;
+    change[1] = hpGaugeUpper[member] >> 8;
+    value[1] = battleRecords[member].maxHp;
+    change[0] = hpGaugeChange[member];
+    oneGaugeColour = -0x7fff7f01;
+    DrawGaugeLow((GaugeLow *)gaugePlace, 0x3f19999a);
+    gaugePlace[0] = 207;
+    gaugePlace[1] = member * 16 + 182;
+    size[0] = 30;
+    size[1] = 1;
+    value[0] = mpGaugeLower[member] >> 8;
+    change[1] = mpGaugeUpper[member] >> 8;
+    value[1] = battleRecords[member].maxMp;
+    change[0] = mpGaugeChange[member];
+    oneGaugeColour = -0x7fff0080;
+    DrawGaugeLow((GaugeLow *)gaugePlace, 0x3f19999a);
 }
 
-/* @draft 0x006D2D6A ff7 func_006D2D6A */
-void func_006D2D6A(void)
+/* WHAT IT DOES: Moves the shown HP and MP of the party towards the real ones, and the pulse of
+ *      a full time gauge.
+ * HOW: Values are kept times 256. The first call takes them as they are. After that a shown
+ *      value moves by a 240th of the most the member can have. Keeps for each gauge its lower
+ *      and upper end and whether it rises, falls or rests. The pulse goes up and down between 0
+ *      and 176 in steps of 4. The test for an empty place looks at the first three records of
+ *      the saved game, not at the party.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D2D6A ff7 StepShownHpAndMp */
+void StepShownHpAndMp(void)
 {
-    s16 local_Cb;
-    int local_8;
-    S_006D2D6A_m4 *local_4i;
+    s16 thisMember;
+    int realValue;
+    BattleMemberRecord *battleRecords;
 
-    local_4i = (S_006D2D6A_m4 *)D_00DABA80;
-    if (!D_00DB51D0) {
-        for (local_Cb = 0; local_Cb < 3; local_Cb++) {
-            D_00DB5088[local_Cb] = local_4i[local_Cb].f10 * 256;
-            D_00DB50B8[local_Cb] = local_4i[local_Cb].f14 * 256;
+    battleRecords = (BattleMemberRecord *)memberBattleRecords;
+    if (!shownHpReady) {
+        for (thisMember = 0; thisMember < 3; thisMember++) {
+            displayedHp[thisMember] = battleRecords[thisMember].hp * 256;
+            displayedMp[thisMember] = battleRecords[thisMember].mp * 256;
         }
-        D_00DB51D0 = 1;
+        shownHpReady = 1;
     }
-    D_00DB51CC += D_00910028;
-    if (D_00DB51CC > 176) {
-        D_00910028 = 0 - D_00910028;
+    timePulse += timePulseStep;
+    if (timePulse > 176) {
+        timePulseStep = 0 - timePulseStep;
     }
-    if (D_00DB51CC < 0) {
-        D_00DB51CC = 0;
-        D_00910028 = 0 - D_00910028;
+    if (timePulse < 0) {
+        timePulse = 0;
+        timePulseStep = 0 - timePulseStep;
     }
-    for (local_Cb = 0; local_Cb < 3; local_Cb++) {
-        if (D_00DB1374[local_Cb].f00 == 255) {
+    for (thisMember = 0; thisMember < 3; thisMember++) {
+        if (characterRecords[thisMember].character == 255) {
             continue;
         }
-        local_8 = local_4i[local_Cb].f10 * 256;
-        if (D_00DB5088[local_Cb] > local_8) {
-            D_00DB5088[local_Cb] -= local_4i[local_Cb].f12 * 256 / 240;
-            if (D_00DB5088[local_Cb] < local_8) {
-                D_00DB5088[local_Cb] = local_4i[local_Cb].f10 * 256;
+        realValue = battleRecords[thisMember].hp * 256;
+        if (displayedHp[thisMember] > realValue) {
+            displayedHp[thisMember] -= battleRecords[thisMember].maxHp * 256 / 240;
+            if (displayedHp[thisMember] < realValue) {
+                displayedHp[thisMember] = battleRecords[thisMember].hp * 256;
             }
-            D_00DB5198[local_Cb] = local_8;
-            D_00DB4EF0[local_Cb] = D_00DB5088[local_Cb];
-            D_00DB4F18[local_Cb] = 2;
-        } else if (D_00DB5088[local_Cb] < local_8) {
-            D_00DB5088[local_Cb] += local_4i[local_Cb].f12 * 256 / 240;
-            if (D_00DB5088[local_Cb] > local_8) {
-                D_00DB5088[local_Cb] = local_4i[local_Cb].f10 * 256;
+            hpGaugeLower[thisMember] = realValue;
+            hpGaugeUpper[thisMember] = displayedHp[thisMember];
+            hpGaugeChange[thisMember] = 2;
+        } else if (displayedHp[thisMember] < realValue) {
+            displayedHp[thisMember] += battleRecords[thisMember].maxHp * 256 / 240;
+            if (displayedHp[thisMember] > realValue) {
+                displayedHp[thisMember] = battleRecords[thisMember].hp * 256;
             }
-            D_00DB5198[local_Cb] = D_00DB5088[local_Cb];
-            D_00DB4EF0[local_Cb] = local_8;
-            D_00DB4F18[local_Cb] = 1;
+            hpGaugeLower[thisMember] = displayedHp[thisMember];
+            hpGaugeUpper[thisMember] = realValue;
+            hpGaugeChange[thisMember] = 1;
         } else {
-            D_00DB5198[local_Cb] = local_8;
-            D_00DB4EF0[local_Cb] = local_8;
-            D_00DB4F18[local_Cb] = 0;
+            hpGaugeLower[thisMember] = realValue;
+            hpGaugeUpper[thisMember] = realValue;
+            hpGaugeChange[thisMember] = 0;
         }
-        local_8 = local_4i[local_Cb].f14 * 256;
-        if (D_00DB50B8[local_Cb] > local_8) {
-            D_00DB50B8[local_Cb] -= local_4i[local_Cb].f16 * 256 / 240;
-            if (D_00DB50B8[local_Cb] < local_8) {
-                D_00DB50B8[local_Cb] = local_4i[local_Cb].f14 * 256;
+        realValue = battleRecords[thisMember].mp * 256;
+        if (displayedMp[thisMember] > realValue) {
+            displayedMp[thisMember] -= battleRecords[thisMember].maxMp * 256 / 240;
+            if (displayedMp[thisMember] < realValue) {
+                displayedMp[thisMember] = battleRecords[thisMember].mp * 256;
             }
-            D_00DB5050[local_Cb] = local_8;
-            D_00DB5160[local_Cb] = D_00DB50B8[local_Cb];
-            D_00DB5078[local_Cb] = 2;
-        } else if (D_00DB50B8[local_Cb] < local_8) {
-            D_00DB50B8[local_Cb] += local_4i[local_Cb].f16 * 256 / 240;
-            if (D_00DB50B8[local_Cb] > local_8) {
-                D_00DB50B8[local_Cb] = local_4i[local_Cb].f14 * 256;
+            mpGaugeLower[thisMember] = realValue;
+            mpGaugeUpper[thisMember] = displayedMp[thisMember];
+            mpGaugeChange[thisMember] = 2;
+        } else if (displayedMp[thisMember] < realValue) {
+            displayedMp[thisMember] += battleRecords[thisMember].maxMp * 256 / 240;
+            if (displayedMp[thisMember] > realValue) {
+                displayedMp[thisMember] = battleRecords[thisMember].mp * 256;
             }
-            D_00DB5050[local_Cb] = D_00DB50B8[local_Cb];
-            D_00DB5160[local_Cb] = local_8;
-            D_00DB5078[local_Cb] = 1;
+            mpGaugeLower[thisMember] = displayedMp[thisMember];
+            mpGaugeUpper[thisMember] = realValue;
+            mpGaugeChange[thisMember] = 1;
         } else {
-            D_00DB5160[local_Cb] = local_8;
-            D_00DB5050[local_Cb] = local_8;
-            D_00DB5078[local_Cb] = 0;
+            mpGaugeUpper[thisMember] = realValue;
+            mpGaugeLower[thisMember] = realValue;
+            mpGaugeChange[thisMember] = 0;
         }
     }
 }
 
-/* @draft 0x006D31B8 ff7 func_006D31B8 */
-void func_006D31B8(int arg0, int arg1)
+/* WHAT IT DOES: Draws the name of a status change, on the 640 by 480 screen. Nobody calls it.
+ * HOW: Takes the name from a table of ten letters each.
+ * Entry: y, the number of the status.
+ * Exit: nothing. */
+/* @implements 0x006D31B8 ff7 DrawShownStatusName */
+void DrawShownStatusName(int y, int status)
 {
-    func_006EC4B7(176, arg0, (u8 *)(arg1 * 10 + (int)D_0090FEE8), 3, 0);
+    DrawMenuSigns(176, y, (u8 *)(status * 10 + (int)battleStatusNames), 3, 0);
 }
 
-/* @draft 0x006D31DE ff7 func_006D31DE */
-void func_006D31DE(int arg0, int arg1)
+/* WHAT IT DOES: Draws the name of a status change, on the 320 by 240 screen. Nobody calls it.
+ * HOW: Takes the name from a table of ten letters each.
+ * Entry: y, the number of the status.
+ * Exit: nothing. */
+/* @implements 0x006D31DE ff7 DrawShownStatusNameLow */
+void DrawShownStatusNameLow(int y, int status)
 {
-    func_006F1517(88, arg0, (u8 *)(arg1 * 10 + (int)D_0090FEE8), 3, 0);
+    DrawMenuSignsLow(88, y, (u8 *)(status * 10 + (int)battleStatusNames), 3, 0);
 }
 
-/* @draft 0x006D3201 ff7 func_006D3201 */
-void func_006D3201(void)
+/* WHAT IT DOES: Draws the window with name, barriers, HP, MP, limit and time gauge of the
+ *      party, on the 640 by 480 screen.
+ * HOW: Draws the headings, then a row for each member unless a list or the reels cover them.
+ *      The word over the time gauges depends on whether time stands still. The status that is
+ *      shown goes on to the next one every sixteen steps. A name runs through all colours at
+ *      exactly 7777 HP, blinks for the member who gives a command, and is red after death. A
+ *      full time gauge pulses for the member who gives a command. The limit gauge runs through
+ *      eight colours when it is full, and is blue in Sadness and red in Fury. HP and MP turn
+ *      yellow at a quarter of the most. The command window may cover the barriers and, when it
+ *      has two or three columns, the HP numbers, so these are left out then.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D3201 ff7 DrawBattleStatusWindow */
+void DrawBattleStatusWindow(void)
 {
-    int local_3Cn;
-    int local_38h;
-    int unused_34a[2];
-    s16 local_2Cg;
-    int unused_28n;
-    s16 local_24c;
-    int unused_20k[2];
-    s16 local_18n;
-    int unused_14h[4];
-    S_006D3201_m4 *local_4i;
+    int textX;
+    int ownBarColour;
+    int spareUsed[2];
+    s16 isAlive;
+    int unusedWord;
+    s16 curLetterIndex;
+    int notUsed[2];
+    s16 member;
+    int unused[4];
+    BattleMemberRecord *battleRecords;
 
-    local_4i = (S_006D3201_m4 *)D_00DABA80;
-    if (D_0099A1B8) {
-        func_006EDDBB(558, 338, 96, 8, 24, 5, 1, 0, 0, 0x3f19999a);
+    battleRecords = (BattleMemberRecord *)memberBattleRecords;
+    if (battleTimeStopped) {
+        DrawMenuSprite(558, 338, 96, 8, 24, 5, 1, 0, 0, 0x3f19999a);
     } else {
-        func_006EDDBB(558, 338, 112, 0, 24, 5, 1, 0, 0, 0x3f19999a);
+        DrawMenuSprite(558, 338, 112, 0, 24, 5, 1, 0, 0, 0x3f19999a);
     }
-    func_006EDDBB(28, 338, 128, 16, 26, 5, 1, 0, 0, 0x3f19999a);
-    func_006EDDBB(288, 338, 80, 0, 16, 5, 1, 0, 0, 0x3f19999a);
-    func_006EDDBB(420, 338, 96, 0, 16, 5, 1, 0, 0, 0x3f19999a);
-    func_006EDDBB(480, 338, 56, 0, 24, 5, 1, 0, 0, 0x3f19999a);
-    func_006EDDBB(186, 338, 56, 8, 38, 5, 1, 0, 0, 0x3f19999a);
-    if ((func_006C6CA8(5) != 2 && (func_006C6CA8(6) != 2 && (func_006C6CA8(4) != 2 && (func_006C6CA8(7) != 2 && (func_006C6CA8(27) != 2 && func_006C6CA8(26) != 2))))) || func_0041AAD7(128)) {
-        for (local_18n = 0; local_18n < 3; local_18n++) {
-            if (D_00DB1818[local_18n] == 255) {
+    DrawMenuSprite(28, 338, 128, 16, 26, 5, 1, 0, 0, 0x3f19999a);
+    DrawMenuSprite(288, 338, 80, 0, 16, 5, 1, 0, 0, 0x3f19999a);
+    DrawMenuSprite(420, 338, 96, 0, 16, 5, 1, 0, 0, 0x3f19999a);
+    DrawMenuSprite(480, 338, 56, 0, 24, 5, 1, 0, 0, 0x3f19999a);
+    DrawMenuSprite(186, 338, 56, 8, 38, 5, 1, 0, 0, 0x3f19999a);
+    if ((GetBattleWindowState(5) != 2 && (GetBattleWindowState(6) != 2 && (GetBattleWindowState(4) != 2 && (GetBattleWindowState(7) != 2 && (GetBattleWindowState(27) != 2 && GetBattleWindowState(26) != 2))))) || AreButtonsHeld(128)) {
+        for (member = 0; member < 3; member++) {
+            if (partyMembers[member] == 255) {
                 continue;
             }
-            D_00BEC958[local_18n] &= ~0x633803;
-            if ((!(D_00DB352C & 0xf) && D_00BEC958[local_18n]) || (!(D_00BEC958[local_18n] & 1 << D_00DB51D8[local_18n]) && D_00BEC958[local_18n])) {
+            memberStatusShown[member] &= ~0x633803;
+            if ((!(battleMenuFrame & 0xf) && memberStatusShown[member]) || (!(memberStatusShown[member] & 1 << shownStatusNumbers[member]) && memberStatusShown[member])) {
                 do {
-                    D_00DB51D8[local_18n]++;
-                    D_00DB51D8[local_18n] %= 27;
-                } while (!(D_00BEC958[local_18n] & 1 << D_00DB51D8[local_18n]));
+                    shownStatusNumbers[member]++;
+                    shownStatusNumbers[member] %= 27;
+                } while (!(memberStatusShown[member] & 1 << shownStatusNumbers[member]));
             }
-            local_2Cg = !(D_00999EA4[local_18n].f0C & 1);
-            func_006D2B36(local_18n);
-            if (D_00DABA81[local_18n].f0F == 0x1e61) {
-                local_3Cn = 14;
-                for (local_24c = 0; local_24c < 13; local_24c++) {
-                    if (*(u8 *)((char *)D_00DB1374 + D_0090AFE8[D_00DB1818[local_18n]] * 132 + local_24c + 16) == 255) {
+            isAlive = !(shownActors[member].shownStatuses & 1);
+            DrawMemberGauges(member);
+            if (memberStats[member].hp == 0x1e61) {
+                textX = 14;
+                for (curLetterIndex = 0; curLetterIndex < 13; curLetterIndex++) {
+                    if (*(u8 *)((char *)characterRecords + characterRecordNumbers[partyMembers[member]] * 132 + curLetterIndex + 16) == 255) {
                         break;
                     }
-                    local_3Cn = func_006EB80E(local_3Cn, local_18n * 32 + 348, (D_00DB352C >> 3) - local_24c & 7, *(u8 *)((char *)D_00DB1374 + D_0090AFE8[D_00DB1818[local_18n]] * 132 + local_24c + 16), 0x3f19db23);
+                    textX = DrawMenuLetter(textX, member * 32 + 348, (battleMenuFrame >> 3) - curLetterIndex & 7, *(u8 *)((char *)characterRecords + characterRecordNumbers[partyMembers[member]] * 132 + curLetterIndex + 16), 0x3f19db23);
                 }
             } else {
-                if (func_006C6CA8(1) == 2 && (D_00DB5264 == local_18n && func_006C6CA8(24) != 2)) {
-                    func_006EBCC3(28, local_18n * 32 + 348, (char *)(D_0090AFE8[D_00DB1818[local_18n]] * 132 + (int)&D_00DB1374[0].f10), D_00DB352C >> 3 & 1 ? 0 : 7, 0x3f19db23);
+                if (GetBattleWindowState(1) == 2 && (commandMember == member && GetBattleWindowState(24) != 2)) {
+                    DrawMenuText(28, member * 32 + 348, (char *)(characterRecordNumbers[partyMembers[member]] * 132 + (int)&characterRecords[0].name), battleMenuFrame >> 3 & 1 ? 0 : 7, 0x3f19db23);
                 } else {
-                    func_006EBCC3(28, local_18n * 32 + 348, (char *)(D_0090AFE8[D_00DB1818[local_18n]] * 132 + (int)&D_00DB1374[0].f10), local_2Cg ? 7 : 2, 0x3f19db23);
+                    DrawMenuText(28, member * 32 + 348, (char *)(characterRecordNumbers[partyMembers[member]] * 132 + (int)&characterRecords[0].name), isAlive ? 7 : 2, 0x3f19db23);
                 }
             }
-            if (local_4i[local_18n].f18 == 0xffff) {
-                if (func_006C6CA8(1) == 2 && D_00DB5264 == local_18n) {
-                    func_006ED506(560, local_18n * 32 + 352, local_4i[local_18n].f18 / 0x400, 12, D_00DB51CC << 16 | D_00DB51CC / 2 * 256, 0x3f19999a);
+            if (battleRecords[member].timeGauge == 0xffff) {
+                if (GetBattleWindowState(1) == 2 && commandMember == member) {
+                    DrawShadedBar(560, member * 32 + 352, battleRecords[member].timeGauge / 0x400, 12, timePulse << 16 | timePulse / 2 * 256, 0x3f19999a);
                 } else {
-                    func_006ED506(560, local_18n * 32 + 352, local_4i[local_18n].f18 / 0x400, 12, -0x7f7f7fe0, 0x3f19999a);
+                    DrawShadedBar(560, member * 32 + 352, battleRecords[member].timeGauge / 0x400, 12, -0x7f7f7fe0, 0x3f19999a);
                 }
             } else {
-                local_38h = -0x7fef7fc0;
-                func_006ED506(560, local_18n * 32 + 352, local_4i[local_18n].f18 / 0x400, 12, local_38h, 0x3f19999a);
+                ownBarColour = -0x7fef7fc0;
+                DrawShadedBar(560, member * 32 + 352, battleRecords[member].timeGauge / 0x400, 12, ownBarColour, 0x3f19999a);
             }
-            func_006EDDBB(554, local_18n * 32 + 350, 16, 0, 40, 10, 1, 0, 0, 0x3f19999a);
-            if (D_00999F4E & 1 << local_18n) {
-                local_38h = D_00910030[D_00DB352C >> 1 & 7];
-            } else if (D_00BEC958[local_18n] & 0x10) {
-                local_38h = D_00910030[0];
-            } else if (D_00BEC958[local_18n] & 0x20) {
-                local_38h = D_00910038;
+            DrawMenuSprite(554, member * 32 + 350, 16, 0, 40, 10, 1, 0, 0, 0x3f19999a);
+            if (limitReadyMembers & 1 << member) {
+                ownBarColour = limitBarColours[battleMenuFrame >> 1 & 7];
+            } else if (memberStatusShown[member] & 0x10) {
+                ownBarColour = limitBarColours[0];
+            } else if (memberStatusShown[member] & 0x20) {
+                ownBarColour = furyBarColour;
             } else {
-                local_38h = -0x7f7fdfb0;
+                ownBarColour = -0x7f7fdfb0;
             }
-            func_006ED506(482, local_18n * 32 + 352, local_4i[local_18n].f1A / 0x400, 12, local_38h, 0x3f19999a);
-            func_006EDDBB(476, local_18n * 32 + 350, 16, 0, 40, 10, 1, 0, 0, 0x3f19999a);
-            if (func_006C6CA8(1) != 2 || func_0041AAD7(128)) {
-                func_006ED506(196, local_18n * 32 + 350, local_4i[local_18n].f1C >> 2, 8, -0x7f800000, 0x3f19999a);
-                func_006ED506(196, local_18n * 32 + 360, local_4i[local_18n].f1E >> 2, 8, -0x7f7fc000, 0x3f19999a);
-                func_006EDDBB(190, local_18n * 32 + 348, 160, 16, 38, 12, 1, 0, 0, 0x3f19999a);
+            DrawShadedBar(482, member * 32 + 352, battleRecords[member].limitGauge / 0x400, 12, ownBarColour, 0x3f19999a);
+            DrawMenuSprite(476, member * 32 + 350, 16, 0, 40, 10, 1, 0, 0, 0x3f19999a);
+            if (GetBattleWindowState(1) != 2 || AreButtonsHeld(128)) {
+                DrawShadedBar(196, member * 32 + 350, battleRecords[member].barrier >> 2, 8, -0x7f800000, 0x3f19999a);
+                DrawShadedBar(196, member * 32 + 360, battleRecords[member].magicBarrier >> 2, 8, -0x7f7fc000, 0x3f19999a);
+                DrawMenuSprite(190, member * 32 + 348, 160, 16, 38, 12, 1, 0, 0, 0x3f19999a);
             }
-            if (local_4i[D_00DB5264].f21 < 2 || (func_006C6CA8(1) != 2 || func_0041AAD7(128))) {
-                if (local_2Cg) {
-                    func_006EF8F4(288, local_18n * 32 + 348, D_00DB5088[local_18n] >> 8, 4, (D_00DB5088[local_18n] >> 8 > local_4i[local_18n].f12 / 4) + 6, 0x3f19999a);
+            if (battleRecords[commandMember].commandColumns < 2 || (GetBattleWindowState(1) != 2 || AreButtonsHeld(128))) {
+                if (isAlive) {
+                    DrawNumber(288, member * 32 + 348, displayedHp[member] >> 8, 4, (displayedHp[member] >> 8 > battleRecords[member].maxHp / 4) + 6, 0x3f19999a);
                 } else {
-                    func_006EF8F4(288, local_18n * 32 + 348, D_00DB5088[local_18n] >> 8, 4, 2, 0x3f19999a);
+                    DrawNumber(288, member * 32 + 348, displayedHp[member] >> 8, 4, 2, 0x3f19999a);
                 }
-                func_006EDDBB(344, local_18n * 32 + 348, 216, 0, 4, 8, 1, 0, 0, 0x3f19999a);
+                DrawMenuSprite(344, member * 32 + 348, 216, 0, 4, 8, 1, 0, 0, 0x3f19999a);
             }
-            if (local_4i[D_00DB5264].f21 < 3 || (func_006C6CA8(1) != 2 || func_0041AAD7(128))) {
-                func_006EF8F4(352, local_18n * 32 + 348, local_4i[local_18n].f12, 4, local_2Cg ? 7 : 2, 0x3f19999a);
+            if (battleRecords[commandMember].commandColumns < 3 || (GetBattleWindowState(1) != 2 || AreButtonsHeld(128))) {
+                DrawNumber(352, member * 32 + 348, battleRecords[member].maxHp, 4, isAlive ? 7 : 2, 0x3f19999a);
             }
-            if (local_2Cg) {
-                func_006EF8F4(416, local_18n * 32 + 348, D_00DB50B8[local_18n] >> 8, 4, (D_00DB50B8[local_18n] >> 8 > local_4i[local_18n].f16 / 4) + 6, 0x3f19999a);
+            if (isAlive) {
+                DrawNumber(416, member * 32 + 348, displayedMp[member] >> 8, 4, (displayedMp[member] >> 8 > battleRecords[member].maxMp / 4) + 6, 0x3f19999a);
             } else {
-                func_006EF8F4(416, local_18n * 32 + 348, D_00DB50B8[local_18n] >> 8, 4, 2, 0x3f19999a);
+                DrawNumber(416, member * 32 + 348, displayedMp[member] >> 8, 4, 2, 0x3f19999a);
             }
         }
     }
 }
 
-/* @draft 0x006D3BD4 ff7 func_006D3BD4 */
-void func_006D3BD4(void)
+/* WHAT IT DOES: Draws the window with name, barriers, HP, MP, limit and time gauge of the
+ *      party, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D3BD4 ff7 DrawBattleStatusWindowLow */
+void DrawBattleStatusWindowLow(void)
 {
-    int local_3Cn;
-    int local_38h;
-    int unused_34a[2];
-    s16 local_2Cg;
-    int unused_28n;
-    s16 local_24c;
-    int unused_20k[2];
-    s16 local_18n;
-    int unused_14h[4];
-    S_006D3BD4_m4 *local_4i;
+    int textX;
+    int ownBarColour;
+    int spareUsed[2];
+    s16 isAlive;
+    int unusedWord;
+    s16 curLetterIndex;
+    int notUsed[2];
+    s16 member;
+    int unused[4];
+    BattleMemberRecord *battleRecords;
 
-    local_4i = (S_006D3BD4_m4 *)D_00DABA80;
-    if (D_0099A1B8) {
-        func_006F2F00(279, 169, 96, 8, 24, 5, 1, 0, 0, 0x3f19999a);
+    battleRecords = (BattleMemberRecord *)memberBattleRecords;
+    if (battleTimeStopped) {
+        DrawMenuSpriteLow(279, 169, 96, 8, 24, 5, 1, 0, 0, 0x3f19999a);
     } else {
-        func_006F2F00(279, 169, 112, 0, 24, 5, 1, 0, 0, 0x3f19999a);
+        DrawMenuSpriteLow(279, 169, 112, 0, 24, 5, 1, 0, 0, 0x3f19999a);
     }
-    func_006F2F00(14, 169, 128, 16, 26, 5, 1, 0, 0, 0x3f19999a);
-    func_006F2F00(144, 169, 80, 0, 16, 5, 1, 0, 0, 0x3f19999a);
-    func_006F2F00(210, 169, 96, 0, 16, 5, 1, 0, 0, 0x3f19999a);
-    func_006F2F00(240, 169, 56, 0, 24, 5, 1, 0, 0, 0x3f19999a);
-    func_006F2F00(93, 169, 56, 8, 38, 5, 1, 0, 0, 0x3f19999a);
-    if ((func_006C6CA8(5) != 2 && (func_006C6CA8(6) != 2 && (func_006C6CA8(4) != 2 && (func_006C6CA8(7) != 2 && (func_006C6CA8(27) != 2 && func_006C6CA8(26) != 2))))) || func_0041AAD7(128)) {
-        for (local_18n = 0; local_18n < 3; local_18n++) {
-            if (D_00DB1818[local_18n] == 255) {
+    DrawMenuSpriteLow(14, 169, 128, 16, 26, 5, 1, 0, 0, 0x3f19999a);
+    DrawMenuSpriteLow(144, 169, 80, 0, 16, 5, 1, 0, 0, 0x3f19999a);
+    DrawMenuSpriteLow(210, 169, 96, 0, 16, 5, 1, 0, 0, 0x3f19999a);
+    DrawMenuSpriteLow(240, 169, 56, 0, 24, 5, 1, 0, 0, 0x3f19999a);
+    DrawMenuSpriteLow(93, 169, 56, 8, 38, 5, 1, 0, 0, 0x3f19999a);
+    if ((GetBattleWindowState(5) != 2 && (GetBattleWindowState(6) != 2 && (GetBattleWindowState(4) != 2 && (GetBattleWindowState(7) != 2 && (GetBattleWindowState(27) != 2 && GetBattleWindowState(26) != 2))))) || AreButtonsHeld(128)) {
+        for (member = 0; member < 3; member++) {
+            if (partyMembers[member] == 255) {
                 continue;
             }
-            D_00BEC958[local_18n] &= ~0x633803;
-            if ((!(D_00DB352C & 0xf) && D_00BEC958[local_18n]) || (!(D_00BEC958[local_18n] & 1 << D_00DB51D8[local_18n]) && D_00BEC958[local_18n])) {
+            memberStatusShown[member] &= ~0x633803;
+            if ((!(battleMenuFrame & 0xf) && memberStatusShown[member]) || (!(memberStatusShown[member] & 1 << shownStatusNumbers[member]) && memberStatusShown[member])) {
                 do {
-                    D_00DB51D8[local_18n]++;
-                    D_00DB51D8[local_18n] %= 27;
-                } while (!(D_00BEC958[local_18n] & 1 << D_00DB51D8[local_18n]));
+                    shownStatusNumbers[member]++;
+                    shownStatusNumbers[member] %= 27;
+                } while (!(memberStatusShown[member] & 1 << shownStatusNumbers[member]));
             }
-            local_2Cg = !(D_00999EA4[local_18n].f0C & 1);
-            func_006D2C50(local_18n);
-            if (D_00DABA81[local_18n].f0F == 0x1e61) {
-                local_3Cn = 14;
-                for (local_24c = 0; local_24c < 13; local_24c++) {
-                    if (*(u8 *)((char *)D_00DB1374 + D_0090AFE8[D_00DB1818[local_18n]] * 132 + local_24c + 16) == 255) {
+            isAlive = !(shownActors[member].shownStatuses & 1);
+            DrawMemberGaugesLow(member);
+            if (memberStats[member].hp == 0x1e61) {
+                textX = 14;
+                for (curLetterIndex = 0; curLetterIndex < 13; curLetterIndex++) {
+                    if (*(u8 *)((char *)characterRecords + characterRecordNumbers[partyMembers[member]] * 132 + curLetterIndex + 16) == 255) {
                         break;
                     }
-                    local_3Cn = func_006F08C1(local_3Cn, local_18n * 16 + 174, (D_00DB352C >> 3) - local_24c & 7, *(u8 *)((char *)D_00DB1374 + D_0090AFE8[D_00DB1818[local_18n]] * 132 + local_24c + 16), 0x3f19db23);
+                    textX = DrawMenuLetterLow(textX, member * 16 + 174, (battleMenuFrame >> 3) - curLetterIndex & 7, *(u8 *)((char *)characterRecords + characterRecordNumbers[partyMembers[member]] * 132 + curLetterIndex + 16), 0x3f19db23);
                 }
             } else {
-                if (func_006C6CA8(1) == 2 && (D_00DB5264 == local_18n && func_006C6CA8(24) != 2)) {
-                    func_006F0CEA(14, local_18n * 16 + 174, (char *)(D_0090AFE8[D_00DB1818[local_18n]] * 132 + (int)&D_00DB1374[0].f10), D_00DB352C >> 3 & 1 ? 0 : 7, 0x3f19db23);
+                if (GetBattleWindowState(1) == 2 && (commandMember == member && GetBattleWindowState(24) != 2)) {
+                    DrawMenuTextLow(14, member * 16 + 174, (char *)(characterRecordNumbers[partyMembers[member]] * 132 + (int)&characterRecords[0].name), battleMenuFrame >> 3 & 1 ? 0 : 7, 0x3f19db23);
                 } else {
-                    func_006F0CEA(14, local_18n * 16 + 174, (char *)(D_0090AFE8[D_00DB1818[local_18n]] * 132 + (int)&D_00DB1374[0].f10), local_2Cg ? 7 : 2, 0x3f19db23);
+                    DrawMenuTextLow(14, member * 16 + 174, (char *)(characterRecordNumbers[partyMembers[member]] * 132 + (int)&characterRecords[0].name), isAlive ? 7 : 2, 0x3f19db23);
                 }
             }
-            if (local_4i[local_18n].f18 == 0xffff) {
-                if (func_006C6CA8(1) == 2 && D_00DB5264 == local_18n) {
-                    func_006F261D(280, local_18n * 16 + 176, local_4i[local_18n].f18 / 0x800, 6, D_00DB51CC << 16 | D_00DB51CC / 2 * 256, 0x3f19999a);
+            if (battleRecords[member].timeGauge == 0xffff) {
+                if (GetBattleWindowState(1) == 2 && commandMember == member) {
+                    DrawShadedBarLow(280, member * 16 + 176, battleRecords[member].timeGauge / 0x800, 6, timePulse << 16 | timePulse / 2 * 256, 0x3f19999a);
                 } else {
-                    func_006F261D(280, local_18n * 16 + 176, local_4i[local_18n].f18 / 0x800, 6, -0x7f7f7fe0, 0x3f19999a);
+                    DrawShadedBarLow(280, member * 16 + 176, battleRecords[member].timeGauge / 0x800, 6, -0x7f7f7fe0, 0x3f19999a);
                 }
             } else {
-                local_38h = -0x7fef7fc0;
-                func_006F261D(280, local_18n * 16 + 176, local_4i[local_18n].f18 / 0x800, 6, local_38h, 0x3f19999a);
+                ownBarColour = -0x7fef7fc0;
+                DrawShadedBarLow(280, member * 16 + 176, battleRecords[member].timeGauge / 0x800, 6, ownBarColour, 0x3f19999a);
             }
-            func_006F2F00(277, local_18n * 16 + 175, 16, 0, 40, 10, 1, 0, 0, 0x3f19999a);
-            if (D_00999F4E & 1 << local_18n) {
-                local_38h = D_00910030[D_00DB352C >> 1 & 7];
-            } else if (D_00BEC958[local_18n] & 0x10) {
-                local_38h = D_00910030[0];
-            } else if (D_00BEC958[local_18n] & 0x20) {
-                local_38h = D_00910038;
+            DrawMenuSpriteLow(277, member * 16 + 175, 16, 0, 40, 10, 1, 0, 0, 0x3f19999a);
+            if (limitReadyMembers & 1 << member) {
+                ownBarColour = limitBarColours[battleMenuFrame >> 1 & 7];
+            } else if (memberStatusShown[member] & 0x10) {
+                ownBarColour = limitBarColours[0];
+            } else if (memberStatusShown[member] & 0x20) {
+                ownBarColour = furyBarColour;
             } else {
-                local_38h = -0x7f7fdfb0;
+                ownBarColour = -0x7f7fdfb0;
             }
-            func_006F261D(241, local_18n * 16 + 176, local_4i[local_18n].f1A / 0x800, 6, local_38h, 0x3f19999a);
-            func_006F2F00(238, local_18n * 16 + 175, 16, 0, 40, 10, 1, 0, 0, 0x3f19999a);
-            if (func_006C6CA8(1) != 2 || func_0041AAD7(128)) {
-                func_006F261D(98, local_18n * 16 + 175, local_4i[local_18n].f1C >> 3, 4, -0x7f800000, 0x3f19999a);
-                func_006F261D(98, local_18n * 16 + 180, local_4i[local_18n].f1E >> 3, 4, -0x7f7fc000, 0x3f19999a);
-                func_006F2F00(95, local_18n * 16 + 174, 160, 16, 38, 12, 1, 0, 0, 0x3f19999a);
+            DrawShadedBarLow(241, member * 16 + 176, battleRecords[member].limitGauge / 0x800, 6, ownBarColour, 0x3f19999a);
+            DrawMenuSpriteLow(238, member * 16 + 175, 16, 0, 40, 10, 1, 0, 0, 0x3f19999a);
+            if (GetBattleWindowState(1) != 2 || AreButtonsHeld(128)) {
+                DrawShadedBarLow(98, member * 16 + 175, battleRecords[member].barrier >> 3, 4, -0x7f800000, 0x3f19999a);
+                DrawShadedBarLow(98, member * 16 + 180, battleRecords[member].magicBarrier >> 3, 4, -0x7f7fc000, 0x3f19999a);
+                DrawMenuSpriteLow(95, member * 16 + 174, 160, 16, 38, 12, 1, 0, 0, 0x3f19999a);
             }
-            if (local_4i[D_00DB5264].f21 < 2 || (func_006C6CA8(1) != 2 || func_0041AAD7(128))) {
-                if (local_2Cg) {
-                    func_006F3116(144, local_18n * 16 + 174, D_00DB5088[local_18n] >> 8, 4, (D_00DB5088[local_18n] >> 8 > local_4i[local_18n].f12 / 4) + 6, 0x3f19999a);
+            if (battleRecords[commandMember].commandColumns < 2 || (GetBattleWindowState(1) != 2 || AreButtonsHeld(128))) {
+                if (isAlive) {
+                    DrawNumberLow(144, member * 16 + 174, displayedHp[member] >> 8, 4, (displayedHp[member] >> 8 > battleRecords[member].maxHp / 4) + 6, 0x3f19999a);
                 } else {
-                    func_006F3116(144, local_18n * 16 + 174, D_00DB5088[local_18n] >> 8, 4, 2, 0x3f19999a);
+                    DrawNumberLow(144, member * 16 + 174, displayedHp[member] >> 8, 4, 2, 0x3f19999a);
                 }
-                func_006F2F00(172, local_18n * 16 + 174, 216, 0, 4, 8, 1, 0, 0, 0x3f19999a);
+                DrawMenuSpriteLow(172, member * 16 + 174, 216, 0, 4, 8, 1, 0, 0, 0x3f19999a);
             }
-            if (local_4i[D_00DB5264].f21 < 3 || (func_006C6CA8(1) != 2 || func_0041AAD7(128))) {
-                func_006F3116(176, local_18n * 16 + 174, local_4i[local_18n].f12, 4, local_2Cg ? 7 : 2, 0x3f19999a);
+            if (battleRecords[commandMember].commandColumns < 3 || (GetBattleWindowState(1) != 2 || AreButtonsHeld(128))) {
+                DrawNumberLow(176, member * 16 + 174, battleRecords[member].maxHp, 4, isAlive ? 7 : 2, 0x3f19999a);
             }
-            if (local_2Cg) {
-                func_006F3116(208, local_18n * 16 + 174, D_00DB50B8[local_18n] >> 8, 4, (D_00DB50B8[local_18n] >> 8 > local_4i[local_18n].f16 / 4) + 6, 0x3f19999a);
+            if (isAlive) {
+                DrawNumberLow(208, member * 16 + 174, displayedMp[member] >> 8, 4, (displayedMp[member] >> 8 > battleRecords[member].maxMp / 4) + 6, 0x3f19999a);
             } else {
-                func_006F3116(208, local_18n * 16 + 174, D_00DB50B8[local_18n] >> 8, 4, 2, 0x3f19999a);
+                DrawNumberLow(208, member * 16 + 174, displayedMp[member] >> 8, 4, 2, 0x3f19999a);
             }
         }
     }
 }
 
-/* @draft 0x006D459B ff7 func_006D459B */
-void func_006D459B(int arg0)
+/* WHAT IT DOES: Draws the commands of the member who has the turn, on the 640 by 480 screen.
+ * HOW: Four commands to a column, and nothing while a list or the reels cover them. Commands
+ *      that are refused are grey. Limit runs through all colours. Command 7 stands for Coin and
+ *      Throw in one place and shows the two words in turn. A command joined with other materia
+ *      gets a small mark behind it. After Limit or Coin the mark would be placed with the width
+ *      of an earlier word.
+ * Entry: the cursor of the window, which is not used.
+ * Exit: nothing. */
+/* @implements 0x006D459B ff7 DrawBattleCommands */
+void DrawBattleCommands(int cursor)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    S_006EBCC3_10 *local_Ci;
-    u8 local_8h;
-    S_006D459B_m4 *local_4i;
+    int textX;
+    int thisRow;
+    int curColumn;
+    int textWidthHere;
+    int j;
+    int entry;
+    GameText *text;
+    u8 textColour;
+    BattleMemberRecord *battleRecords;
 
-    local_4i = (S_006D459B_m4 *)D_00DABA80;
-    if (func_006C6CA8(5) != 2 && (func_006C6CA8(6) != 2 && (func_006C6CA8(4) != 2 && (func_006C6CA8(7) != 2 && (func_006C6CA8(27) != 2 && func_006C6CA8(26) != 2))))) {
-        for (local_1Cj = 0; local_1Cj < local_4i[D_00DB5264].f21; local_1Cj++) {
-            for (local_20i = 0; local_20i < 4; local_20i++) {
-                local_24k = local_1Cj * 88 + (local_1Cj ? 16 : 0) + 156;
-                local_10 = local_1Cj * 4 + local_20i;
-                if (*(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76) != 255) {
-                    *(int *)&local_8h = *(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 79) & 2 ? 0 : 7;
-                    if (*(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76) == 20) {
-                        local_Ci = func_004195AC(5, *(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76), 8);
-                        for (local_14b = 0; local_14b < 32; local_14b++) {
-                            if (*(u8 *)((char *)local_Ci + local_14b) == 255) {
+    battleRecords = (BattleMemberRecord *)memberBattleRecords;
+    if (GetBattleWindowState(5) != 2 && (GetBattleWindowState(6) != 2 && (GetBattleWindowState(4) != 2 && (GetBattleWindowState(7) != 2 && (GetBattleWindowState(27) != 2 && GetBattleWindowState(26) != 2))))) {
+        for (curColumn = 0; curColumn < battleRecords[commandMember].commandColumns; curColumn++) {
+            for (thisRow = 0; thisRow < 4; thisRow++) {
+                textX = curColumn * 88 + (curColumn ? 16 : 0) + 156;
+                entry = curColumn * 4 + thisRow;
+                if (*(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76) != 255) {
+                    *(int *)&textColour = *(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 79) & 2 ? 0 : 7;
+                    if (*(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76) == 20) {
+                        text = GetKernelText(5, *(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76), 8);
+                        for (j = 0; j < 32; j++) {
+                            if (*(u8 *)((char *)text + j) == 255) {
                                 break;
                             }
-                            local_24k = func_006EB80E(local_24k, local_20i * 24 + 350, (D_00DB352C >> 1) - local_14b & 7, *(u8 *)((char *)local_Ci + local_14b), 0x3f004189);
+                            textX = DrawMenuLetter(textX, thisRow * 24 + 350, (battleMenuFrame >> 1) - j & 7, *(u8 *)((char *)text + j), 0x3f004189);
                         }
-                    } else if (*(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76) == 7) {
-                        if (D_00DB352C & 0x40) {
-                            func_006EBCC3(local_1Cj * 88 + (local_1Cj ? 16 : 0) + 156, local_20i * 24 + 350, (char *)func_004195AC(5, *(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76), 8), local_8h, 0x3f004189);
+                    } else if (*(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76) == 7) {
+                        if (battleMenuFrame & 0x40) {
+                            DrawMenuText(curColumn * 88 + (curColumn ? 16 : 0) + 156, thisRow * 24 + 350, (char *)GetKernelText(5, *(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76), 8), textColour, 0x3f004189);
                         } else {
-                            func_006EBCC3(local_1Cj * 88 + (local_1Cj ? 16 : 0) + 156, local_20i * 24 + 350, (char *)func_004195AC(5, 8, 8), local_8h, 0x3f004189);
+                            DrawMenuText(curColumn * 88 + (curColumn ? 16 : 0) + 156, thisRow * 24 + 350, (char *)GetKernelText(5, 8, 8), textColour, 0x3f004189);
                         }
                     } else {
-                        func_006EBCC3(local_1Cj * 88 + (local_1Cj ? 16 : 0) + 156, local_20i * 24 + 350, (char *)func_004195AC(5, *(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76), 8), local_8h, 0x3f004189);
-                        local_18e = func_006EB662((char *)func_004195AC(5, *(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76), 8));
+                        DrawMenuText(curColumn * 88 + (curColumn ? 16 : 0) + 156, thisRow * 24 + 350, (char *)GetKernelText(5, *(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76), 8), textColour, 0x3f004189);
+                        textWidthHere = GetTextWidth((char *)GetKernelText(5, *(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76), 8));
                     }
-                    if (*(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 79) & 0x10) {
-                        func_006EDDBB(local_1Cj * 88 + (local_1Cj ? 16 : 0) + local_18e + 152, local_20i * 24 + 354, 128, 8, 8, 8, 2, 0, 0, 0x3f004189);
+                    if (*(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 79) & 0x10) {
+                        DrawMenuSprite(curColumn * 88 + (curColumn ? 16 : 0) + textWidthHere + 152, thisRow * 24 + 354, 128, 8, 8, 8, 2, 0, 0, 0x3f004189);
                     }
                 }
             }
@@ -417,47 +474,51 @@ void func_006D459B(int arg0)
     }
 }
 
-/* @draft 0x006D49B4 ff7 func_006D49B4 */
-void func_006D49B4(int arg0)
+/* WHAT IT DOES: Draws the commands of the member who has the turn, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: the cursor of the window, which is not used.
+ * Exit: nothing. */
+/* @implements 0x006D49B4 ff7 DrawBattleCommandsLow */
+void DrawBattleCommandsLow(int cursor)
 {
-    int local_24k;
-    int local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    S_006EBCC3_10 *local_Ci;
-    u8 local_8h;
-    S_006D49B4_m4 *local_4i;
+    int textX;
+    int thisRow;
+    int curColumn;
+    int textWidthHere;
+    int j;
+    int entry;
+    GameText *text;
+    u8 textColour;
+    BattleMemberRecord *battleRecords;
 
-    local_4i = (S_006D49B4_m4 *)D_00DABA80;
-    if (func_006C6CA8(5) != 2 && (func_006C6CA8(6) != 2 && (func_006C6CA8(4) != 2 && (func_006C6CA8(7) != 2 && (func_006C6CA8(27) != 2 && func_006C6CA8(26) != 2))))) {
-        for (local_1Cj = 0; local_1Cj < local_4i[D_00DB5264].f21; local_1Cj++) {
-            for (local_20i = 0; local_20i < 4; local_20i++) {
-                local_24k = local_1Cj * 44 + (local_1Cj ? 8 : 0) + 78;
-                local_10 = local_1Cj * 4 + local_20i;
-                if (*(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76) != 255) {
-                    *(int *)&local_8h = *(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 79) & 2 ? 0 : 7;
-                    if (*(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76) == 20) {
-                        local_Ci = func_004195AC(5, *(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76), 8);
-                        for (local_14b = 0; local_14b < 32; local_14b++) {
-                            if (*(u8 *)((char *)local_Ci + local_14b) == 255) {
+    battleRecords = (BattleMemberRecord *)memberBattleRecords;
+    if (GetBattleWindowState(5) != 2 && (GetBattleWindowState(6) != 2 && (GetBattleWindowState(4) != 2 && (GetBattleWindowState(7) != 2 && (GetBattleWindowState(27) != 2 && GetBattleWindowState(26) != 2))))) {
+        for (curColumn = 0; curColumn < battleRecords[commandMember].commandColumns; curColumn++) {
+            for (thisRow = 0; thisRow < 4; thisRow++) {
+                textX = curColumn * 44 + (curColumn ? 8 : 0) + 78;
+                entry = curColumn * 4 + thisRow;
+                if (*(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76) != 255) {
+                    *(int *)&textColour = *(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 79) & 2 ? 0 : 7;
+                    if (*(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76) == 20) {
+                        text = GetKernelText(5, *(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76), 8);
+                        for (j = 0; j < 32; j++) {
+                            if (*(u8 *)((char *)text + j) == 255) {
                                 break;
                             }
-                            local_24k = func_006F08C1(local_24k, local_20i * 12 + 175, (D_00DB352C >> 1) - local_14b & 7, *(u8 *)((char *)local_Ci + local_14b), 0x3f004189);
+                            textX = DrawMenuLetterLow(textX, thisRow * 12 + 175, (battleMenuFrame >> 1) - j & 7, *(u8 *)((char *)text + j), 0x3f004189);
                         }
-                    } else if (*(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76) == 7) {
-                        if (D_00DB352C & 0x40) {
-                            func_006F0CEA(local_1Cj * 44 + (local_1Cj ? 8 : 0) + 78, local_20i * 12 + 175, (char *)func_004195AC(5, *(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76), 8), local_8h, 0x3f004189);
+                    } else if (*(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76) == 7) {
+                        if (battleMenuFrame & 0x40) {
+                            DrawMenuTextLow(curColumn * 44 + (curColumn ? 8 : 0) + 78, thisRow * 12 + 175, (char *)GetKernelText(5, *(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76), 8), textColour, 0x3f004189);
                         } else {
-                            func_006F0CEA(local_1Cj * 44 + (local_1Cj ? 8 : 0) + 78, local_20i * 12 + 175, (char *)func_004195AC(5, 8, 8), local_8h, 0x3f004189);
+                            DrawMenuTextLow(curColumn * 44 + (curColumn ? 8 : 0) + 78, thisRow * 12 + 175, (char *)GetKernelText(5, 8, 8), textColour, 0x3f004189);
                         }
                     } else {
-                        func_006F0CEA(local_1Cj * 44 + (local_1Cj ? 8 : 0) + 78, local_20i * 12 + 175, (char *)func_004195AC(5, *(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76), 8), local_8h, 0x3f004189);
-                        local_18e = func_006F0718((char *)func_004195AC(5, *(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 76), 8));
+                        DrawMenuTextLow(curColumn * 44 + (curColumn ? 8 : 0) + 78, thisRow * 12 + 175, (char *)GetKernelText(5, *(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76), 8), textColour, 0x3f004189);
+                        textWidthHere = GetTextWidthLow((char *)GetKernelText(5, *(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 76), 8));
                     }
-                    if (*(u8 *)((char *)local_4i + D_00DB5264 * 1088 + local_10 * 6 + 79) & 0x10) {
-                        func_006F2F00(local_1Cj * 44 + (local_1Cj ? 8 : 0) + local_18e + 76, local_20i * 12 + 177, 128, 8, 8, 8, 2, 0, 0, 0x3f004189);
+                    if (*(u8 *)((char *)battleRecords + commandMember * 1088 + entry * 6 + 79) & 0x10) {
+                        DrawMenuSpriteLow(curColumn * 44 + (curColumn ? 8 : 0) + textWidthHere + 76, thisRow * 12 + 177, 128, 8, 8, 8, 2, 0, 0, 0x3f004189);
                     }
                 }
             }
@@ -465,2470 +526,2743 @@ void func_006D49B4(int arg0)
     }
 }
 
-/* @draft 0x006D4DBE ff7 func_006D4DBE */
-void func_006D4DBE(void)
+/* WHAT IT DOES: Draws the item list of the battle, on the 640 by 480 screen.
+ * HOW: Draws a scroll bar when there are more than three double rows. Shows three rows, four
+ *      while the list scrolls. An item that is refused for the command, to use or to throw, is
+ *      grey. First icons and counts, then the names.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D4DBE ff7 DrawBattleItems */
+void DrawBattleItems(void)
 {
-    s16 local_34k;
-    s16 local_30;
-    int local_2Cl;
-    s16 local_28f[2];
-    s16 local_24d[2];
-    s16 local_20e[2];
-    s16 local_1Ce;
-    S_006D4DBE_m18 *local_18c;
-    int unused_14k;
-    s16 local_10n;
-    S_006D4DBE_mC *local_Cj;
-    s16 local_8h;
-    int local_4i;
+    s16 firstEntry;
+    s16 myRowCount;
+    int theEntry;
+    s16 scrollBar[2];
+    s16 barStart[2];
+    s16 scrollPlace[2];
+    s16 scrollHeight;
+    BattleItem *items;
+    int unusedNow;
+    s16 row;
+    ShownItemCursor *myCursor;
+    s16 scrollY;
+    int theTextColour;
 
-    local_18c = (S_006D4DBE_m18 *)&D_0099DA04[0].f00;
-    local_Cj = (S_006D4DBE_mC *)(D_00DB5264 * 0x700 + (int)D_00DB36C0);
-    if (D_0099D7C0 > 3) {
-        local_28f[0] = 3;
-        local_28f[1] = D_0099D7C0 * 2;
-        local_24d[0] = local_Cj->f14;
-        local_24d[1] = 614;
-        local_20e[0] = 354;
-        local_20e[1] = 20;
-        local_1Ce = 100;
-        func_006ED430((S_006ED430_8 *)(int)local_28f, 0x3ecd4fdf);
+    items = (BattleItem *)&battleItems[0].item;
+    myCursor = (ShownItemCursor *)(commandMember * 0x700 + (int)battleItemCursors);
+    if (battleItemRows > 3) {
+        scrollBar[0] = 3;
+        scrollBar[1] = battleItemRows * 2;
+        barStart[0] = myCursor->firstRow;
+        barStart[1] = 614;
+        scrollPlace[0] = 354;
+        scrollPlace[1] = 20;
+        scrollHeight = 100;
+        DrawScrollBar((ScrollBar *)scrollBar, 0x3ecd4fdf);
     }
-    local_8h = local_Cj->f24 * 8;
-    local_34k = local_Cj->f14;
-    if (local_8h) {
-        local_30 = 4;
+    scrollY = myCursor->rowStep * 8;
+    firstEntry = myCursor->firstRow;
+    if (scrollY) {
+        myRowCount = 4;
     } else {
-        local_30 = 3;
+        myRowCount = 3;
     }
-    func_006C6C9E(5);
-    for (local_10n = 0; local_10n < local_30; local_10n++) {
-        local_2Cl = local_34k + local_10n;
-        if (D_00DB525C == 3 || D_00DB525C == 10) {
-            local_4i = local_18c[local_2Cl].f04 & 2 ? 0 : 7;
+    BeginBattleWindowList(5);
+    for (row = 0; row < myRowCount; row++) {
+        theEntry = firstEntry + row;
+        if (commandMenuKind == 3 || commandMenuKind == 10) {
+            theTextColour = items[theEntry].restrictions & 2 ? 0 : 7;
         } else {
-            local_4i = local_18c[local_2Cl].f04 & 8 ? 0 : 7;
+            theTextColour = items[theEntry].restrictions & 8 ? 0 : 7;
         }
-        if (local_18c[local_2Cl].f00 != 0xffff) {
-            func_006D50B0(94, local_8h + local_10n * 32 + 356, local_18c[local_2Cl].f00, 0, 0x3ecd4fdf);
-            func_006EBDCC(366, local_8h + local_10n * 32 + 364, 213, local_4i, 0x3ecd4fdf);
-            func_006EF8F4(378, local_8h + local_10n * 32 + 364, local_18c[local_2Cl].f02, 2, local_4i, 0x3ecd4fdf);
+        if (items[theEntry].item != 0xffff) {
+            DrawBattleItemIcon(94, scrollY + row * 32 + 356, items[theEntry].item, 0, 0x3ecd4fdf);
+            DrawMenuSign(366, scrollY + row * 32 + 364, 213, theTextColour, 0x3ecd4fdf);
+            DrawNumber(378, scrollY + row * 32 + 364, items[theEntry].count, 2, theTextColour, 0x3ecd4fdf);
         }
     }
-    for (local_10n = 0; local_10n < local_30; local_10n++) {
-        local_2Cl = local_34k + local_10n;
-        if (D_00DB525C == 3 || D_00DB525C == 10) {
-            local_4i = local_18c[local_2Cl].f04 & 2 ? 0 : 7;
+    for (row = 0; row < myRowCount; row++) {
+        theEntry = firstEntry + row;
+        if (commandMenuKind == 3 || commandMenuKind == 10) {
+            theTextColour = items[theEntry].restrictions & 2 ? 0 : 7;
         } else {
-            local_4i = local_18c[local_2Cl].f04 & 8 ? 0 : 7;
+            theTextColour = items[theEntry].restrictions & 8 ? 0 : 7;
         }
-        if (local_18c[local_2Cl].f00 != 0xffff) {
-            func_006EBCC3(130, local_8h + local_10n * 32 + 360, (char *)func_004195AC(4, local_18c[local_2Cl].f00, 8), local_4i, 0x3ecd4fdf);
+        if (items[theEntry].item != 0xffff) {
+            DrawMenuText(130, scrollY + row * 32 + 360, (char *)GetKernelText(4, items[theEntry].item, 8), theTextColour, 0x3ecd4fdf);
         }
     }
-    func_006C6CA3(5);
+    EndBattleWindowList(5);
 }
 
-/* @draft 0x006D50B0 ff7 func_006D50B0 */
-void func_006D50B0(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Draws the small picture for the kind of an item, on the 640 by 480 screen.
+ * HOW: Below 128 it is an item to use. Weapons, 128 to 255, get one of nine pictures by the
+ *      character they are made for; then come armour, up to 287, and accessories. The pictures
+ *      stand two to a row in the window pictures.
+ * Entry: x, y, the item, a value that is not used, the depth.
+ * Exit: nothing. */
+/* @implements 0x006D50B0 ff7 DrawBattleItemIcon */
+void DrawBattleItemIcon(int x, int y, int item, int notUsed, int depth)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int kind;
+    int iconV;
+    int iconU;
+    int weapon;
 
-    if (arg2 < 128) {
-        local_10i = 0;
-    } else if (arg2 < 256) {
-        local_4i = arg2 - 128;
-        if (local_4i < 16) {
-            local_10i = 1;
-        } else if (local_4i < 32) {
-            local_10i = 3;
-        } else if (local_4i < 48) {
-            local_10i = 2;
-        } else if (local_4i < 62) {
-            local_10i = 5;
-        } else if (local_4i < 73) {
-            local_10i = 4;
-        } else if (local_4i < 87) {
-            local_10i = 9;
-        } else if (local_4i < 101) {
-            local_10i = 6;
-        } else if (local_4i < 114) {
-            local_10i = 7;
+    if (item < 128) {
+        kind = 0;
+    } else if (item < 256) {
+        weapon = item - 128;
+        if (weapon < 16) {
+            kind = 1;
+        } else if (weapon < 32) {
+            kind = 3;
+        } else if (weapon < 48) {
+            kind = 2;
+        } else if (weapon < 62) {
+            kind = 5;
+        } else if (weapon < 73) {
+            kind = 4;
+        } else if (weapon < 87) {
+            kind = 9;
+        } else if (weapon < 101) {
+            kind = 6;
+        } else if (weapon < 114) {
+            kind = 7;
         } else {
-            local_10i = 8;
+            kind = 8;
         }
-    } else if (arg2 < 288) {
-        local_10i = 10;
+    } else if (item < 288) {
+        kind = 10;
     } else {
-        local_10i = 11;
+        kind = 11;
     }
-    local_8e = (local_10i & 1) * 16 + 96;
-    local_Cd = local_10i / 2 * 16 + 112;
-    func_006EDDBB(arg0, arg1, local_8e, local_Cd, 16, 16, 1, 0, 0, arg4);
+    iconU = (kind & 1) * 16 + 96;
+    iconV = kind / 2 * 16 + 112;
+    DrawMenuSprite(x, y, iconU, iconV, 16, 16, 1, 0, 0, depth);
 }
 
-/* @draft 0x006D51C7 ff7 func_006D51C7 */
-void func_006D51C7(void)
+/* WHAT IT DOES: Draws the item list of the battle, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D51C7 ff7 DrawBattleItemsLow */
+void DrawBattleItemsLow(void)
 {
-    s16 local_34k;
-    s16 local_30;
-    int local_2Cl;
-    s16 local_28f[2];
-    s16 local_24d[2];
-    s16 local_20e[2];
-    s16 local_1Ce;
-    S_006D51C7_m18 *local_18c;
-    int unused_14k;
-    s16 local_10n;
-    S_006D51C7_mC *local_Cj;
-    s16 local_8h;
-    int local_4i;
+    s16 firstEntry;
+    s16 myRowCount;
+    int theEntry;
+    s16 scrollBar[2];
+    s16 barStart[2];
+    s16 scrollPlace[2];
+    s16 scrollHeight;
+    BattleItem *items;
+    int unusedNow;
+    s16 row;
+    ShownItemCursorLow *myCursor;
+    s16 scrollY;
+    int theTextColour;
 
-    local_18c = (S_006D51C7_m18 *)&D_0099DA04[0].f00;
-    local_Cj = (S_006D51C7_mC *)(D_00DB5264 * 0x700 + (int)D_00DB36C0);
-    if (D_0099D7C0 > 3) {
-        local_28f[0] = 3;
-        local_28f[1] = D_0099D7C0 * 2;
-        local_24d[0] = local_Cj->f14;
-        local_24d[1] = 307;
-        local_20e[0] = 177;
-        local_20e[1] = 10;
-        local_1Ce = 50;
-        func_006F2547((S_006F2547_8 *)(int)local_28f, 0x3ecd4fdf);
+    items = (BattleItem *)&battleItems[0].item;
+    myCursor = (ShownItemCursorLow *)(commandMember * 0x700 + (int)battleItemCursors);
+    if (battleItemRows > 3) {
+        scrollBar[0] = 3;
+        scrollBar[1] = battleItemRows * 2;
+        barStart[0] = myCursor->firstRow;
+        barStart[1] = 307;
+        scrollPlace[0] = 177;
+        scrollPlace[1] = 10;
+        scrollHeight = 50;
+        DrawScrollBarLow((ScrollBar *)scrollBar, 0x3ecd4fdf);
     }
-    local_8h = local_Cj->f24 * 4;
-    local_34k = local_Cj->f14;
-    if (local_8h) {
-        local_30 = 4;
+    scrollY = myCursor->rowStep * 4;
+    firstEntry = myCursor->firstRow;
+    if (scrollY) {
+        myRowCount = 4;
     } else {
-        local_30 = 3;
+        myRowCount = 3;
     }
-    func_006C6C9E(5);
-    for (local_10n = 0; local_10n < local_30; local_10n++) {
-        local_2Cl = local_34k + local_10n;
-        if (D_00DB525C == 3 || D_00DB525C == 10) {
-            local_4i = local_18c[local_2Cl].f04 & 2 ? 0 : 7;
+    BeginBattleWindowList(5);
+    for (row = 0; row < myRowCount; row++) {
+        theEntry = firstEntry + row;
+        if (commandMenuKind == 3 || commandMenuKind == 10) {
+            theTextColour = items[theEntry].restrictions & 2 ? 0 : 7;
         } else {
-            local_4i = local_18c[local_2Cl].f04 & 8 ? 0 : 7;
+            theTextColour = items[theEntry].restrictions & 8 ? 0 : 7;
         }
-        if (local_18c[local_2Cl].f00 != 0xffff) {
-            func_006D54B6(47, local_8h + local_10n * 16 + 178, local_18c[local_2Cl].f00, 0, 0x3ecd4fdf);
-            func_006F0DF3(183, local_8h + local_10n * 16 + 182, 213, local_4i, 0x3ecd4fdf);
-            func_006F3116(189, local_8h + local_10n * 16 + 182, local_18c[local_2Cl].f02, 2, local_4i, 0x3ecd4fdf);
+        if (items[theEntry].item != 0xffff) {
+            DrawBattleItemIconLow(47, scrollY + row * 16 + 178, items[theEntry].item, 0, 0x3ecd4fdf);
+            DrawMenuSignLow(183, scrollY + row * 16 + 182, 213, theTextColour, 0x3ecd4fdf);
+            DrawNumberLow(189, scrollY + row * 16 + 182, items[theEntry].count, 2, theTextColour, 0x3ecd4fdf);
         }
     }
-    for (local_10n = 0; local_10n < local_30; local_10n++) {
-        local_2Cl = local_34k + local_10n;
-        if (D_00DB525C == 3 || D_00DB525C == 10) {
-            local_4i = local_18c[local_2Cl].f04 & 2 ? 0 : 7;
+    for (row = 0; row < myRowCount; row++) {
+        theEntry = firstEntry + row;
+        if (commandMenuKind == 3 || commandMenuKind == 10) {
+            theTextColour = items[theEntry].restrictions & 2 ? 0 : 7;
         } else {
-            local_4i = local_18c[local_2Cl].f04 & 8 ? 0 : 7;
+            theTextColour = items[theEntry].restrictions & 8 ? 0 : 7;
         }
-        if (local_18c[local_2Cl].f00 != 0xffff) {
-            func_006F0CEA(65, local_8h + local_10n * 16 + 180, (char *)func_004195AC(4, local_18c[local_2Cl].f00, 8), local_4i, 0x3ecd4fdf);
+        if (items[theEntry].item != 0xffff) {
+            DrawMenuTextLow(65, scrollY + row * 16 + 180, (char *)GetKernelText(4, items[theEntry].item, 8), theTextColour, 0x3ecd4fdf);
         }
     }
-    func_006C6CA3(5);
+    EndBattleWindowList(5);
 }
 
-/* @draft 0x006D54B6 ff7 func_006D54B6 */
-void func_006D54B6(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Draws the small picture for the kind of an item, on the 320 by 240 screen.
+ * HOW: Below 128 it is an item to use. Weapons, 128 to 255, get one of nine pictures by the
+ *      character they are made for; then come armour, up to 287, and accessories. The pictures
+ *      stand two to a row in the window pictures.
+ * Entry: x, y, the item, a value that is not used, the depth.
+ * Exit: nothing. */
+/* @implements 0x006D54B6 ff7 DrawBattleItemIconLow */
+void DrawBattleItemIconLow(int x, int y, int item, int notUsed, int depth)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int local_4i;
+    int kind;
+    int iconV;
+    int iconU;
+    int weapon;
 
-    if (arg2 < 128) {
-        local_10i = 0;
-    } else if (arg2 < 256) {
-        local_4i = arg2 - 128;
-        if (local_4i < 16) {
-            local_10i = 1;
-        } else if (local_4i < 32) {
-            local_10i = 3;
-        } else if (local_4i < 48) {
-            local_10i = 2;
-        } else if (local_4i < 62) {
-            local_10i = 5;
-        } else if (local_4i < 73) {
-            local_10i = 4;
-        } else if (local_4i < 87) {
-            local_10i = 9;
-        } else if (local_4i < 101) {
-            local_10i = 6;
-        } else if (local_4i < 114) {
-            local_10i = 7;
+    if (item < 128) {
+        kind = 0;
+    } else if (item < 256) {
+        weapon = item - 128;
+        if (weapon < 16) {
+            kind = 1;
+        } else if (weapon < 32) {
+            kind = 3;
+        } else if (weapon < 48) {
+            kind = 2;
+        } else if (weapon < 62) {
+            kind = 5;
+        } else if (weapon < 73) {
+            kind = 4;
+        } else if (weapon < 87) {
+            kind = 9;
+        } else if (weapon < 101) {
+            kind = 6;
+        } else if (weapon < 114) {
+            kind = 7;
         } else {
-            local_10i = 8;
+            kind = 8;
         }
-    } else if (arg2 < 288) {
-        local_10i = 10;
+    } else if (item < 288) {
+        kind = 10;
     } else {
-        local_10i = 11;
+        kind = 11;
     }
-    local_8e = (local_10i & 1) * 16 + 96;
-    local_Cd = local_10i / 2 * 16 + 112;
-    func_006F2F00(arg0, arg1, local_8e, local_Cd, 16, 16, 1, 0, 0, arg4);
+    iconU = (kind & 1) * 16 + 96;
+    iconV = kind / 2 * 16 + 112;
+    DrawMenuSpriteLow(x, y, iconU, iconV, 16, 16, 1, 0, 0, depth);
 }
 
-/* @draft 0x006D55CD ff7 func_006D55CD */
-void func_006D55CD(void)
+/* WHAT IT DOES: Draws the limit breaks of a member in their window, on the 640 by 480 screen.
+ * HOW: Draws the names, the heading with the limit level, and over all of it a red glow as high
+ *      as the window. Nothing is drawn when the place in the party is empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D55CD ff7 DrawBattleLimits */
+void DrawBattleLimits(void)
 {
-    S_006D55CD_m28 *local_28h;
-    S_006D55CD_m24 *local_24f;
-    S_006D55CD_m20 *local_20d;
-    S_006D55CD_m1C *local_1Cf;
-    u8 *local_18a;
-    s16 local_14o;
-    int unused_10g[4];
+    ScreenVertex *glowLowerRight;
+    ScreenVertex *topRightGlow;
+    ScreenVertex *glowLowerLeftHere;
+    ScreenVertex *glowCorner;
+    u8 *limitList;
+    s16 row;
+    int unusedNow[4];
 
-    if (D_00DB1818[D_00DB5268] == 255) {
+    if (partyMembers[battleLimitMember] == 255) {
     } else {
-        local_18a = (u8 *)(D_00DB5268 * 0x440 + (int)&D_00DABA81[0].fAB);
-        for (local_14o = 0; local_14o < D_00DB4B8C; local_14o++) {
-            func_006EBCC3(176, local_14o * 30 + 368, (char *)func_004195AC(3, local_18a[local_14o], 8), 7, 0x3e9a1cac);
+        limitList = (u8 *)(battleLimitMember * 0x440 + (int)&memberStats[0].limitBreaks);
+        for (row = 0; row < limitBreakCount; row++) {
+            DrawMenuText(176, row * 30 + 368, (char *)GetKernelText(3, limitList[row], 8), 7, 0x3e9a1cac);
         }
-        func_006EDDBB(170, 356, 56, 0, 24, 6, 1, 0, 0, 0x3e9a1cac);
-        func_006EDDBB(228, 356, 200, 24, 26, 6, 1, 0, 0, 0x3e9a1cac);
-        func_006EDDBB(280, 352, D_00910053[D_00DB1374[D_0090AFE8[D_00DB1818[D_00DB5268]]].f0E], 16, 8, 8, 1, 0, 0, 0x3e9a1cac);
-        if (func_006C3DB2() && func_0066DC3B(1, D_00DB25EC)) {
-            local_1Cf = (S_006D55CD_m1C *)D_00DB25EC->f70;
-            local_1Cf->f00 = 0x43260000;
-            local_1Cf->f04 = 0x43b10000;
-            local_1Cf->f08 = 0x3ecd4fdf;
-            local_1Cf->f0C = 0x3f800000;
-            local_1Cf->f10 = -0x6f700000;
-            local_1Cf->f14 = -0x1000000;
-            local_20d = (S_006D55CD_m20 *)((int)D_00DB25EC->f70 + 32);
-            local_20d->f00 = 0x43260000;
-            local_20d->f04 = (float)D_0091004F[D_00DB4B8C] + 354.0f - 9.0f;
-            local_20d->f08 = 0x3ecd4fdf;
-            local_20d->f0C = 0x3f800000;
-            local_20d->f10 = -0x6f700000;
-            local_20d->f14 = -0x1000000;
-            local_24f = (S_006D55CD_m24 *)((int)D_00DB25EC->f70 + 64);
-            local_24f->f00 = 0x43d50000;
-            local_24f->f04 = 0x43b10000;
-            local_24f->f08 = 0x3ecd4fdf;
-            local_24f->f0C = 0x3f800000;
-            local_24f->f10 = -0x6f700000;
-            local_24f->f14 = -0x1000000;
-            local_28h = (S_006D55CD_m28 *)((int)D_00DB25EC->f70 + 96);
-            local_28h->f00 = 0x43d50000;
-            local_28h->f04 = (float)D_0091004F[D_00DB4B8C] + 354.0f - 9.0f;
-            local_28h->f08 = 0x3ecd4fdf;
-            local_28h->f0C = 0x3f800000;
-            local_28h->f10 = -0x6f700000;
-            local_28h->f14 = -0x1000000;
-        }
-    }
-}
-
-/* @draft 0x006D588A ff7 func_006D588A */
-void func_006D588A(void)
-{
-    S_006D588A_m28 *local_28h;
-    S_006D588A_m24 *local_24f;
-    S_006D588A_m20 *local_20d;
-    S_006D588A_m1C *local_1Cf;
-    u8 *local_18a;
-    s16 local_14o;
-    int unused_10g[4];
-
-    if (D_00DB1818[D_00DB5268] == 255) {
-    } else {
-        local_18a = (u8 *)(D_00DB5268 * 0x440 + (int)&D_00DABA81[0].fAB);
-        for (local_14o = 0; local_14o < D_00DB4B8C; local_14o++) {
-            func_006F0CEA(88, local_14o * 15 + 184, (char *)func_004195AC(3, local_18a[local_14o], 8), 7, 0x3e9a1cac);
-        }
-        func_006F2F00(85, 178, 56, 0, 24, 6, 1, 0, 0, 0x3e9a1cac);
-        func_006F2F00(114, 178, 200, 24, 26, 6, 1, 0, 0, 0x3e9a1cac);
-        func_006F2F00(140, 176, D_00910053[D_00DB1374[D_0090AFE8[D_00DB1818[D_00DB5268]]].f0E], 16, 8, 8, 1, 0, 0, 0x3e9a1cac);
-        if (func_006C3DB2() && func_0066DC3B(1, D_00DB25EC)) {
-            local_1Cf = (S_006D588A_m1C *)D_00DB25EC->f70;
-            local_1Cf->f00 = (float)D_00DB2644 + 83.0f;
-            local_1Cf->f04 = (float)D_00DB2648 + 177.0f;
-            local_1Cf->f08 = 0x3ecd4fdf;
-            local_1Cf->f0C = 0x3f800000;
-            local_1Cf->f10 = -0x6f700000;
-            local_1Cf->f14 = -0x1000000;
-            local_20d = (S_006D588A_m20 *)((int)D_00DB25EC->f70 + 32);
-            local_20d->f00 = (float)D_00DB2644 + 83.0f;
-            local_20d->f04 = (float)D_00910057[D_00DB4B8C] + 177.0f - 6.0f + (float)D_00DB2648;
-            local_20d->f08 = 0x3ecd4fdf;
-            local_20d->f0C = 0x3f800000;
-            local_20d->f10 = -0x6f700000;
-            local_20d->f14 = -0x1000000;
-            local_24f = (S_006D588A_m24 *)((int)D_00DB25EC->f70 + 64);
-            local_24f->f00 = (float)D_00DB2644 + 213.0f;
-            local_24f->f04 = (float)D_00DB2648 + 177.0f;
-            local_24f->f08 = 0x3ecd4fdf;
-            local_24f->f0C = 0x3f800000;
-            local_24f->f10 = -0x6f700000;
-            local_24f->f14 = -0x1000000;
-            local_28h = (S_006D588A_m28 *)((int)D_00DB25EC->f70 + 96);
-            local_28h->f00 = (float)D_00DB2644 + 213.0f;
-            local_28h->f04 = (float)D_00910057[D_00DB4B8C] + 177.0f - 6.0f + (float)D_00DB2648;
-            local_28h->f08 = 0x3ecd4fdf;
-            local_28h->f0C = 0x3f800000;
-            local_28h->f10 = -0x6f700000;
-            local_28h->f14 = -0x1000000;
+        DrawMenuSprite(170, 356, 56, 0, 24, 6, 1, 0, 0, 0x3e9a1cac);
+        DrawMenuSprite(228, 356, 200, 24, 26, 6, 1, 0, 0, 0x3e9a1cac);
+        DrawMenuSprite(280, 352, limitLevelPictures[characterRecords[characterRecordNumbers[partyMembers[battleLimitMember]]].limitLevel], 16, 8, 8, 1, 0, 0, 0x3e9a1cac);
+        if (IsMenuDrawing() && ReserveSpritePrimitives(1, glowBoxes)) {
+            glowCorner = glowBoxes->currentVertices;
+            *(int *)&glowCorner->x = 0x43260000;
+            *(int *)&glowCorner->y = 0x43b10000;
+            glowCorner->z = 0x3ecd4fdf;
+            glowCorner->rhw = 0x3f800000;
+            glowCorner->colour = -0x6f700000;
+            glowCorner->specular = -0x1000000;
+            glowLowerLeftHere = glowBoxes->currentVertices + 1;
+            *(int *)&glowLowerLeftHere->x = 0x43260000;
+            glowLowerLeftHere->y = (float)limitGlowHeightsHigh[limitBreakCount] + 354.0f - 9.0f;
+            glowLowerLeftHere->z = 0x3ecd4fdf;
+            glowLowerLeftHere->rhw = 0x3f800000;
+            glowLowerLeftHere->colour = -0x6f700000;
+            glowLowerLeftHere->specular = -0x1000000;
+            topRightGlow = glowBoxes->currentVertices + 2;
+            *(int *)&topRightGlow->x = 0x43d50000;
+            *(int *)&topRightGlow->y = 0x43b10000;
+            topRightGlow->z = 0x3ecd4fdf;
+            topRightGlow->rhw = 0x3f800000;
+            topRightGlow->colour = -0x6f700000;
+            topRightGlow->specular = -0x1000000;
+            glowLowerRight = glowBoxes->currentVertices + 3;
+            *(int *)&glowLowerRight->x = 0x43d50000;
+            glowLowerRight->y = (float)limitGlowHeightsHigh[limitBreakCount] + 354.0f - 9.0f;
+            glowLowerRight->z = 0x3ecd4fdf;
+            glowLowerRight->rhw = 0x3f800000;
+            glowLowerRight->colour = -0x6f700000;
+            glowLowerRight->specular = -0x1000000;
         }
     }
 }
 
-/* @draft 0x006D5B7A ff7 func_006D5B7A */
-void func_006D5B7A(void)
+/* WHAT IT DOES: Draws the limit breaks of a member in their window, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D588A ff7 DrawBattleLimitsLow */
+void DrawBattleLimitsLow(void)
 {
-    s16 local_38j;
-    s16 local_34h;
-    int local_30i;
-    S_006D5B7A_m2C *local_2Ci;
-    s16 local_28g[2];
-    s16 local_24d[2];
-    s16 local_20e[2];
-    s16 local_1Cf;
-    int local_18p;
-    s16 local_14a;
-    int unused_10j;
-    S_006D5B7A_mC *local_Cj;
-    s16 local_8h;
-    int local_4i;
+    ScreenVertex *glowLowerRight;
+    ScreenVertex *topRightGlow;
+    ScreenVertex *glowLowerLeftHere;
+    ScreenVertex *glowCorner;
+    u8 *limitList;
+    s16 row;
+    int unusedNow[4];
 
-    local_4i = (int)D_00DABA80;
-    local_2Ci = (S_006D5B7A_m2C *)(D_00DB5264 * 0x440 + (int)D_00DABB88);
-    local_Cj = (S_006D5B7A_mC *)(D_00DB5264 * 0x700 + (int)&D_00DB3688[0].f70);
-    local_28g[0] = 3;
-    local_28g[1] = 18;
-    local_24d[0] = local_Cj->f14;
-    local_24d[1] = 476;
-    local_20e[0] = 354;
-    local_20e[1] = 20;
-    local_1Cf = 100;
-    func_006ED430((S_006ED430_8 *)(int)local_28g, 0x3ecd4fdf);
-    local_8h = local_Cj->f24 * 8;
-    local_38j = local_Cj->f14 * 3;
-    local_30i = local_Cj->f00 + local_Cj->f04 * 3 + local_Cj->f14 * 3;
-    if (local_8h) {
-        local_34h = 4;
+    if (partyMembers[battleLimitMember] == 255) {
     } else {
-        local_34h = 3;
+        limitList = (u8 *)(battleLimitMember * 0x440 + (int)&memberStats[0].limitBreaks);
+        for (row = 0; row < limitBreakCount; row++) {
+            DrawMenuTextLow(88, row * 15 + 184, (char *)GetKernelText(3, limitList[row], 8), 7, 0x3e9a1cac);
+        }
+        DrawMenuSpriteLow(85, 178, 56, 0, 24, 6, 1, 0, 0, 0x3e9a1cac);
+        DrawMenuSpriteLow(114, 178, 200, 24, 26, 6, 1, 0, 0, 0x3e9a1cac);
+        DrawMenuSpriteLow(140, 176, limitLevelPictures[characterRecords[characterRecordNumbers[partyMembers[battleLimitMember]]].limitLevel], 16, 8, 8, 1, 0, 0, 0x3e9a1cac);
+        if (IsMenuDrawing() && ReserveSpritePrimitives(1, glowBoxes)) {
+            glowCorner = glowBoxes->currentVertices;
+            glowCorner->x = (float)menuOriginX + 83.0f;
+            glowCorner->y = (float)menuOriginY + 177.0f;
+            glowCorner->z = 0x3ecd4fdf;
+            glowCorner->rhw = 0x3f800000;
+            glowCorner->colour = -0x6f700000;
+            glowCorner->specular = -0x1000000;
+            glowLowerLeftHere = glowBoxes->currentVertices + 1;
+            glowLowerLeftHere->x = (float)menuOriginX + 83.0f;
+            glowLowerLeftHere->y = (float)limitGlowHeightsLow[limitBreakCount] + 177.0f - 6.0f + (float)menuOriginY;
+            glowLowerLeftHere->z = 0x3ecd4fdf;
+            glowLowerLeftHere->rhw = 0x3f800000;
+            glowLowerLeftHere->colour = -0x6f700000;
+            glowLowerLeftHere->specular = -0x1000000;
+            topRightGlow = glowBoxes->currentVertices + 2;
+            topRightGlow->x = (float)menuOriginX + 213.0f;
+            topRightGlow->y = (float)menuOriginY + 177.0f;
+            topRightGlow->z = 0x3ecd4fdf;
+            topRightGlow->rhw = 0x3f800000;
+            topRightGlow->colour = -0x6f700000;
+            topRightGlow->specular = -0x1000000;
+            glowLowerRight = glowBoxes->currentVertices + 3;
+            glowLowerRight->x = (float)menuOriginX + 213.0f;
+            glowLowerRight->y = (float)limitGlowHeightsLow[limitBreakCount] + 177.0f - 6.0f + (float)menuOriginY;
+            glowLowerRight->z = 0x3ecd4fdf;
+            glowLowerRight->rhw = 0x3f800000;
+            glowLowerRight->colour = -0x6f700000;
+            glowLowerRight->specular = -0x1000000;
+        }
     }
-    func_006C6C9E(6);
-    for (local_14a = 0; local_14a < local_34h; local_14a++) {
-        for (local_18p = 0; local_18p < 3; local_18p++) {
-            if (local_2Ci[local_18p + local_38j + local_14a * 3].f00 != 255) {
-                func_006EBCC3(local_18p * 156 + 42, local_8h + local_14a * 32 + 360, (char *)func_004195AC(0, local_2Ci[local_18p + local_38j + local_14a * 3].f00, 8), local_2Ci[local_18p + local_38j + local_14a * 3].f06 & 2 ? 0 : 7, 0x3ecd4fdf);
+}
+
+/* WHAT IT DOES: Draws the magic list of a member, on the 640 by 480 screen.
+ * HOW: Draws the scroll bar, then three spells to a row, three rows and a fourth while the list
+ *      scrolls. Spells that are refused are grey. Spells joined with other materia get a small
+ *      mark. The cost of the spell under the cursor is drawn beside the list.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D5B7A ff7 DrawBattleMagic */
+void DrawBattleMagic(void)
+{
+    s16 firstEntry;
+    s16 myRowCount;
+    int theChosenEntry;
+    ShownMagicEntry *magicList;
+    s16 bar[2];
+    s16 thisScrollStart[2];
+    s16 scrollPlace[2];
+    s16 theBarHeight;
+    int j;
+    s16 i;
+    int unused;
+    ShownMagicCursor *cursor;
+    s16 scrollY;
+    int battleRecords;
+
+    battleRecords = (int)memberBattleRecords;
+    magicList = (ShownMagicEntry *)(commandMember * 0x440 + (int)memberMagicLists);
+    cursor = (ShownMagicCursor *)(commandMember * 0x700 + (int)&battleMenuCursors[0].magicColumn);
+    bar[0] = 3;
+    bar[1] = 18;
+    thisScrollStart[0] = cursor->firstRow;
+    thisScrollStart[1] = 476;
+    scrollPlace[0] = 354;
+    scrollPlace[1] = 20;
+    theBarHeight = 100;
+    DrawScrollBar((ScrollBar *)bar, 0x3ecd4fdf);
+    scrollY = cursor->rowStep * 8;
+    firstEntry = cursor->firstRow * 3;
+    theChosenEntry = cursor->column + cursor->row * 3 + cursor->firstRow * 3;
+    if (scrollY) {
+        myRowCount = 4;
+    } else {
+        myRowCount = 3;
+    }
+    BeginBattleWindowList(6);
+    for (i = 0; i < myRowCount; i++) {
+        for (j = 0; j < 3; j++) {
+            if (magicList[j + firstEntry + i * 3].spell != 255) {
+                DrawMenuText(j * 156 + 42, scrollY + i * 32 + 360, (char *)GetKernelText(0, magicList[j + firstEntry + i * 3].spell, 8), magicList[j + firstEntry + i * 3].stateFlags & 2 ? 0 : 7, 0x3ecd4fdf);
             }
         }
     }
-    for (local_14a = 0; local_14a < local_34h; local_14a++) {
-        for (local_18p = 0; local_18p < 3; local_18p++) {
-            if (local_2Ci[local_18p + local_38j + local_14a * 3].f00 != 255 && local_2Ci[local_18p + local_38j + local_14a * 3].f06 & 0x10) {
-                func_006EDDBB(local_18p * 156 + 146, local_8h + local_14a * 32 + 364, 128, 8, 8, 8, 2, 0, 0, 0x3ecd4fdf);
+    for (i = 0; i < myRowCount; i++) {
+        for (j = 0; j < 3; j++) {
+            if (magicList[j + firstEntry + i * 3].spell != 255 && magicList[j + firstEntry + i * 3].stateFlags & 0x10) {
+                DrawMenuSprite(j * 156 + 146, scrollY + i * 32 + 364, 128, 8, 8, 8, 2, 0, 0, 0x3ecd4fdf);
             }
         }
     }
-    func_006D5E25(528, 348, 0);
-    func_006C6CA3(6);
+    DrawBattleMpCost(528, 348, 0);
+    EndBattleWindowList(6);
 }
 
-/* @draft 0x006D5E25 ff7 func_006D5E25 */
-void func_006D5E25(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws what the entry under the cursor costs, beside the magic, summon or enemy
+ *      skill list, on the 640 by 480 screen.
+ * HOW: Draws the MP cost against the member's MP. For magic and summons also the fourfold uses
+ *      that are left, and the uses on all targets, or of a summon, that are left; 255 is drawn
+ *      as the sign for no limit. Only magic gets the word All.
+ * Entry: x, y, the list: 0 magic, 1 summons, 2 enemy skills.
+ * Exit: nothing. */
+/* @implements 0x006D5E25 ff7 DrawBattleMpCost */
+void DrawBattleMpCost(int x, int y, int listKind)
 {
-    int local_10g;
-    S_006D5E25_mC *local_Cg;
-    int unused_8l[2];
+    int theEntry;
+    CostedMagicEntry *magicList;
+    int unused[2];
 
-    func_006EDDBB(arg0 + 6, arg1, 0, 16, 40, 16, 1, 0, 0, 0x3ecd4fdf);
-    switch (arg2) {
+    DrawMenuSprite(x + 6, y, 0, 16, 40, 16, 1, 0, 0, 0x3ecd4fdf);
+    switch (listKind) {
     case 0:
-        local_Cg = (S_006D5E25_mC *)(D_00DB5264 * 0x440 + (int)D_00DABB88);
-        local_10g = D_00DB3688[D_00DB5264].f70 + D_00DB3688[D_00DB5264].f74 * 3 + D_00DB3688[D_00DB5264].f84 * 3;
-        if (local_Cg[local_10g].f00 != 255 && local_Cg[local_10g].f02) {
-            func_006EBCC3(arg0 - 10, arg1 + 78, (char *)func_004195AC(5, 14, 8), 7, 0x3ecd4fdf);
+        magicList = (CostedMagicEntry *)(commandMember * 0x440 + (int)memberMagicLists);
+        theEntry = battleMenuCursors[commandMember].magicColumn + battleMenuCursors[commandMember].magicRow * 3 + battleMenuCursors[commandMember].magicFirstRow * 3;
+        if (magicList[theEntry].spell != 255 && magicList[theEntry].usesLeft) {
+            DrawMenuText(x - 10, y + 78, (char *)GetKernelText(5, 14, 8), 7, 0x3ecd4fdf);
         }
         break;
     case 1:
-        local_Cg = (S_006D5E25_mC *)(D_00DB5264 * 0x440 + (int)D_00DABD48);
-        local_10g = D_00DB3688[D_00DB5264].fA8 + D_00DB3688[D_00DB5264].fAC + D_00DB3688[D_00DB5264].fBC;
+        magicList = (CostedMagicEntry *)(commandMember * 0x440 + (int)memberSummonLists);
+        theEntry = battleMenuCursors[commandMember].summonColumn + battleMenuCursors[commandMember].summonRow + battleMenuCursors[commandMember].summonFirstRow;
         break;
     case 2:
-        local_Cg = (S_006D5E25_mC *)(D_00DB5264 * 0x440 + (int)D_00DABDC8);
-        local_10g = D_00DB3688[D_00DB5264].fE0 + D_00DB3688[D_00DB5264].fE4 * 2 + D_00DB3688[D_00DB5264].fF4 * 2;
+        magicList = (CostedMagicEntry *)(commandMember * 0x440 + (int)memberEnemySkillLists);
+        theEntry = battleMenuCursors[commandMember].enemySkillColumn + battleMenuCursors[commandMember].enemySkillRow * 2 + battleMenuCursors[commandMember].enemySkillFirstRow * 2;
     }
-    if (local_Cg[local_10g].f00 != 255) {
-        if (arg2 != 2) {
-            if (local_Cg[local_10g].f04) {
-                func_006EBCC3(arg0 - 10, arg1 + 56, (char *)func_004195AC(5, 15, 8), 7, 0x3ecd4fdf);
-                if (local_Cg[local_10g].f04 != 255) {
-                    func_006EF8F4(arg0 + 38, arg1 + 60, local_Cg[local_10g].f04, 2, 7, 0x3ecd4fdf);
+    if (magicList[theEntry].spell != 255) {
+        if (listKind != 2) {
+            if (magicList[theEntry].repeatUsesLeft) {
+                DrawMenuText(x - 10, y + 56, (char *)GetKernelText(5, 15, 8), 7, 0x3ecd4fdf);
+                if (magicList[theEntry].repeatUsesLeft != 255) {
+                    DrawNumber(x + 38, y + 60, magicList[theEntry].repeatUsesLeft, 2, 7, 0x3ecd4fdf);
                 } else {
-                    func_006EDDBB(arg0 + 38, arg1 + 60, 144, 96, 16, 8, 6, 0, 0, 0x3ecd4fdf);
+                    DrawMenuSprite(x + 38, y + 60, 144, 96, 16, 8, 6, 0, 0, 0x3ecd4fdf);
                 }
-                func_006EDDBB(arg0 + 70, arg1 + 60, 120, 8, 8, 8, 7, 0, 0, 0x3ecd4fdf);
+                DrawMenuSprite(x + 70, y + 60, 120, 8, 8, 8, 7, 0, 0, 0x3ecd4fdf);
             }
-            if (local_Cg[local_10g].f02) {
-                if (local_Cg[local_10g].f02 != 255) {
-                    func_006EF8F4(arg0 + 38, arg1 + 84, local_Cg[local_10g].f02, 2, 7, 0x3ecd4fdf);
+            if (magicList[theEntry].usesLeft) {
+                if (magicList[theEntry].usesLeft != 255) {
+                    DrawNumber(x + 38, y + 84, magicList[theEntry].usesLeft, 2, 7, 0x3ecd4fdf);
                 } else {
-                    func_006EDDBB(arg0 + 38, arg1 + 84, 144, 96, 16, 8, 6, 0, 0, 0x3ecd4fdf);
+                    DrawMenuSprite(x + 38, y + 84, 144, 96, 16, 8, 6, 0, 0, 0x3ecd4fdf);
                 }
-                func_006EDDBB(arg0 + 70, arg1 + 84, 120, 8, 8, 8, 7, 0, 0, 0x3ecd4fdf);
+                DrawMenuSprite(x + 70, y + 84, 120, 8, 8, 8, 7, 0, 0, 0x3ecd4fdf);
             }
         }
-        func_006EF8F4(arg0, arg1 + 36, local_Cg[local_10g].f01, 3, 7, 0x3ecd4fdf);
+        DrawNumber(x, y + 36, magicList[theEntry].mpCost, 3, 7, 0x3ecd4fdf);
     }
-    func_006EF8F4(arg0 + 50, arg1 + 36, D_00DABA81[D_00DB5264].f13, 3, 7, 0x3ecd4fdf);
-    func_006EDDBB(arg0 + 42, arg1 + 36, 216, 0, 4, 8, 1, 0, 0, 0x3ecd4fdf);
+    DrawNumber(x + 50, y + 36, memberStats[commandMember].mp, 3, 7, 0x3ecd4fdf);
+    DrawMenuSprite(x + 42, y + 36, 216, 0, 4, 8, 1, 0, 0, 0x3ecd4fdf);
 }
 
-/* @draft 0x006D6206 ff7 func_006D6206 */
-void func_006D6206(void)
+/* WHAT IT DOES: Draws the magic list of a member, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D6206 ff7 DrawBattleMagicLow */
+void DrawBattleMagicLow(void)
 {
-    s16 local_38j;
-    s16 local_34h;
-    int local_30i;
-    S_006D6206_m2C *local_2Ci;
-    s16 local_28g[2];
-    s16 local_24d[2];
-    s16 local_20e[2];
-    s16 local_1Cf;
-    int local_18p;
-    s16 local_14a;
-    int unused_10j;
-    S_006D6206_mC *local_Cj;
-    s16 local_8h;
-    int local_4i;
+    s16 firstEntry;
+    s16 myRowCount;
+    int theChosenEntry;
+    ShownMagicEntryLow *magicList;
+    s16 bar[2];
+    s16 thisScrollStart[2];
+    s16 scrollPlace[2];
+    s16 theBarHeight;
+    int j;
+    s16 i;
+    int unused;
+    ShownMagicCursorLow *cursor;
+    s16 scrollY;
+    int battleRecords;
 
-    local_4i = (int)D_00DABA80;
-    local_2Ci = (S_006D6206_m2C *)(D_00DB5264 * 0x440 + (int)D_00DABB88);
-    local_Cj = (S_006D6206_mC *)(D_00DB5264 * 0x700 + (int)&D_00DB3688[0].f70);
-    local_28g[0] = 3;
-    local_28g[1] = 18;
-    local_24d[0] = local_Cj->f14;
-    local_24d[1] = 238;
-    local_20e[0] = 177;
-    local_20e[1] = 10;
-    local_1Cf = 50;
-    func_006F2547((S_006F2547_8 *)(int)local_28g, 0x3ecd4fdf);
-    local_8h = local_Cj->f24 * 4;
-    local_38j = local_Cj->f14 * 3;
-    local_30i = local_Cj->f00 + local_Cj->f04 * 3 + local_Cj->f14 * 3;
-    if (local_8h) {
-        local_34h = 4;
+    battleRecords = (int)memberBattleRecords;
+    magicList = (ShownMagicEntryLow *)(commandMember * 0x440 + (int)memberMagicLists);
+    cursor = (ShownMagicCursorLow *)(commandMember * 0x700 + (int)&battleMenuCursors[0].magicColumn);
+    bar[0] = 3;
+    bar[1] = 18;
+    thisScrollStart[0] = cursor->firstRow;
+    thisScrollStart[1] = 238;
+    scrollPlace[0] = 177;
+    scrollPlace[1] = 10;
+    theBarHeight = 50;
+    DrawScrollBarLow((ScrollBar *)bar, 0x3ecd4fdf);
+    scrollY = cursor->rowStep * 4;
+    firstEntry = cursor->firstRow * 3;
+    theChosenEntry = cursor->column + cursor->row * 3 + cursor->firstRow * 3;
+    if (scrollY) {
+        myRowCount = 4;
     } else {
-        local_34h = 3;
+        myRowCount = 3;
     }
-    func_006C6C9E(6);
-    for (local_14a = 0; local_14a < local_34h; local_14a++) {
-        for (local_18p = 0; local_18p < 3; local_18p++) {
-            if (local_2Ci[local_18p + local_38j + local_14a * 3].f00 != 255) {
-                func_006F0CEA(local_18p * 78 + 21, local_8h + local_14a * 16 + 180, (char *)func_004195AC(0, local_2Ci[local_18p + local_38j + local_14a * 3].f00, 8), local_2Ci[local_18p + local_38j + local_14a * 3].f06 & 2 ? 0 : 7, 0x3ecd4fdf);
+    BeginBattleWindowList(6);
+    for (i = 0; i < myRowCount; i++) {
+        for (j = 0; j < 3; j++) {
+            if (magicList[j + firstEntry + i * 3].spell != 255) {
+                DrawMenuTextLow(j * 78 + 21, scrollY + i * 16 + 180, (char *)GetKernelText(0, magicList[j + firstEntry + i * 3].spell, 8), magicList[j + firstEntry + i * 3].stateFlags & 2 ? 0 : 7, 0x3ecd4fdf);
             }
         }
     }
-    for (local_14a = 0; local_14a < local_34h; local_14a++) {
-        for (local_18p = 0; local_18p < 3; local_18p++) {
-            if (local_2Ci[local_18p + local_38j + local_14a * 3].f00 != 255 && local_2Ci[local_18p + local_38j + local_14a * 3].f06 & 0x10) {
-                func_006F2F00(local_18p * 78 + 73, local_8h + local_14a * 16 + 182, 128, 8, 8, 8, 2, 0, 0, 0x3ecd4fdf);
+    for (i = 0; i < myRowCount; i++) {
+        for (j = 0; j < 3; j++) {
+            if (magicList[j + firstEntry + i * 3].spell != 255 && magicList[j + firstEntry + i * 3].stateFlags & 0x10) {
+                DrawMenuSpriteLow(j * 78 + 73, scrollY + i * 16 + 182, 128, 8, 8, 8, 2, 0, 0, 0x3ecd4fdf);
             }
         }
     }
-    func_006D64A8(264, 174, 0);
-    func_006C6CA3(6);
+    DrawBattleMpCostLow(264, 174, 0);
+    EndBattleWindowList(6);
 }
 
-/* @draft 0x006D64A8 ff7 func_006D64A8 */
-void func_006D64A8(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Draws what the entry under the cursor costs, beside the magic, summon or enemy
+ *      skill list, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances. The number of fourfold uses
+ *      is drawn with the routine for the larger screen, a slip.
+ * Entry: x, y, the list: 0 magic, 1 summons, 2 enemy skills.
+ * Exit: nothing. */
+/* @implements 0x006D64A8 ff7 DrawBattleMpCostLow */
+void DrawBattleMpCostLow(int x, int y, int listKind)
 {
-    int local_10g;
-    S_006D64A8_mC *local_Cg;
-    int unused_8l[2];
+    int theEntry;
+    CostedMagicEntryLow *magicList;
+    int unused[2];
 
-    func_006F2F00(arg0 + 3, arg1, 0, 16, 40, 16, 1, 0, 0, 0x3ecd4fdf);
-    switch (arg2) {
+    DrawMenuSpriteLow(x + 3, y, 0, 16, 40, 16, 1, 0, 0, 0x3ecd4fdf);
+    switch (listKind) {
     case 0:
-        local_Cg = (S_006D64A8_mC *)(D_00DB5264 * 0x440 + (int)D_00DABB88);
-        local_10g = D_00DB3688[D_00DB5264].f70 + D_00DB3688[D_00DB5264].f74 * 3 + D_00DB3688[D_00DB5264].f84 * 3;
-        if (local_Cg[local_10g].f00 != 255 && local_Cg[local_10g].f02) {
-            func_006F0CEA(arg0 - 5, arg1 + 39, (char *)func_004195AC(5, 14, 8), 7, 0x3ecd4fdf);
+        magicList = (CostedMagicEntryLow *)(commandMember * 0x440 + (int)memberMagicLists);
+        theEntry = battleMenuCursors[commandMember].magicColumn + battleMenuCursors[commandMember].magicRow * 3 + battleMenuCursors[commandMember].magicFirstRow * 3;
+        if (magicList[theEntry].spell != 255 && magicList[theEntry].usesLeft) {
+            DrawMenuTextLow(x - 5, y + 39, (char *)GetKernelText(5, 14, 8), 7, 0x3ecd4fdf);
         }
         break;
     case 1:
-        local_Cg = (S_006D64A8_mC *)(D_00DB5264 * 0x440 + (int)D_00DABD48);
-        local_10g = D_00DB3688[D_00DB5264].fA8 + D_00DB3688[D_00DB5264].fAC + D_00DB3688[D_00DB5264].fBC;
+        magicList = (CostedMagicEntryLow *)(commandMember * 0x440 + (int)memberSummonLists);
+        theEntry = battleMenuCursors[commandMember].summonColumn + battleMenuCursors[commandMember].summonRow + battleMenuCursors[commandMember].summonFirstRow;
         break;
     case 2:
-        local_Cg = (S_006D64A8_mC *)(D_00DB5264 * 0x440 + (int)D_00DABDC8);
-        local_10g = D_00DB3688[D_00DB5264].fE0 + D_00DB3688[D_00DB5264].fE4 * 2 + D_00DB3688[D_00DB5264].fF4 * 2;
+        magicList = (CostedMagicEntryLow *)(commandMember * 0x440 + (int)memberEnemySkillLists);
+        theEntry = battleMenuCursors[commandMember].enemySkillColumn + battleMenuCursors[commandMember].enemySkillRow * 2 + battleMenuCursors[commandMember].enemySkillFirstRow * 2;
     }
-    if (local_Cg[local_10g].f00 != 255) {
-        if (arg2 != 2) {
-            if (local_Cg[local_10g].f04) {
-                func_006F0CEA(arg0 - 5, arg1 + 28, (char *)func_004195AC(5, 15, 8), 7, 0x3ecd4fdf);
-                if (local_Cg[local_10g].f04 != 255) {
-                    func_006EF8F4(arg0 + 19, arg1 + 30, local_Cg[local_10g].f04, 2, 7, 0x3ecd4fdf);
+    if (magicList[theEntry].spell != 255) {
+        if (listKind != 2) {
+            if (magicList[theEntry].repeatUsesLeft) {
+                DrawMenuTextLow(x - 5, y + 28, (char *)GetKernelText(5, 15, 8), 7, 0x3ecd4fdf);
+                if (magicList[theEntry].repeatUsesLeft != 255) {
+                    DrawNumber(x + 19, y + 30, magicList[theEntry].repeatUsesLeft, 2, 7, 0x3ecd4fdf);
                 } else {
-                    func_006F2F00(arg0 + 19, arg1 + 30, 144, 96, 16, 8, 6, 0, 0, 0x3ecd4fdf);
+                    DrawMenuSpriteLow(x + 19, y + 30, 144, 96, 16, 8, 6, 0, 0, 0x3ecd4fdf);
                 }
-                func_006F2F00(arg0 + 35, arg1 + 30, 120, 8, 8, 8, 7, 0, 0, 0x3ecd4fdf);
+                DrawMenuSpriteLow(x + 35, y + 30, 120, 8, 8, 8, 7, 0, 0, 0x3ecd4fdf);
             }
-            if (local_Cg[local_10g].f02) {
-                if (local_Cg[local_10g].f02 != 255) {
-                    func_006F3116(arg0 + 19, arg1 + 42, local_Cg[local_10g].f02, 2, 7, 0x3ecd4fdf);
+            if (magicList[theEntry].usesLeft) {
+                if (magicList[theEntry].usesLeft != 255) {
+                    DrawNumberLow(x + 19, y + 42, magicList[theEntry].usesLeft, 2, 7, 0x3ecd4fdf);
                 } else {
-                    func_006F2F00(arg0 + 19, arg1 + 42, 144, 96, 16, 8, 6, 0, 0, 0x3ecd4fdf);
+                    DrawMenuSpriteLow(x + 19, y + 42, 144, 96, 16, 8, 6, 0, 0, 0x3ecd4fdf);
                 }
-                func_006F2F00(arg0 + 35, arg1 + 42, 120, 8, 8, 8, 7, 0, 0, 0x3ecd4fdf);
+                DrawMenuSpriteLow(x + 35, y + 42, 120, 8, 8, 8, 7, 0, 0, 0x3ecd4fdf);
             }
         }
-        func_006F3116(arg0, arg1 + 18, local_Cg[local_10g].f01, 3, 7, 0x3ecd4fdf);
+        DrawNumberLow(x, y + 18, magicList[theEntry].mpCost, 3, 7, 0x3ecd4fdf);
     }
-    func_006F3116(arg0 + 25, arg1 + 18, D_00DABA81[D_00DB5264].f13, 3, 7, 0x3ecd4fdf);
-    func_006F2F00(arg0 + 21, arg1 + 18, 216, 0, 4, 8, 1, 0, 0, 0x3ecd4fdf);
+    DrawNumberLow(x + 25, y + 18, memberStats[commandMember].mp, 3, 7, 0x3ecd4fdf);
+    DrawMenuSpriteLow(x + 21, y + 18, 216, 0, 4, 8, 1, 0, 0, 0x3ecd4fdf);
 }
 
-/* @draft 0x006D6889 ff7 func_006D6889 */
-void func_006D6889(void)
+/* WHAT IT DOES: Draws the summon list of a member, on the 640 by 480 screen.
+ * HOW: Draws the scroll bar, then three summons and a fourth while the list scrolls. Those that
+ *      are refused are grey. The cost of the one under the cursor is drawn beside the list.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D6889 ff7 DrawBattleSummons */
+void DrawBattleSummons(void)
 {
-    s16 local_34k;
-    s16 local_30;
-    S_006D6889_m2C *local_2Cl;
-    s16 local_28f[2];
-    s16 local_24d[2];
-    s16 local_20e[2];
-    s16 local_1Ce;
-    int unused_18m;
-    s16 local_14a;
-    int unused_10j;
-    S_006D6889_mC *local_Cj;
-    s16 local_8h;
-    int local_4i;
+    s16 firstEntry;
+    s16 myRowCount;
+    ShownSummonEntry *oneSummonList;
+    s16 scrollBar[2];
+    s16 barStart[2];
+    s16 scrollPlace[2];
+    s16 scrollHeightValue;
+    int notUsed;
+    s16 i;
+    int unused;
+    ShownSummonCursor *cursor;
+    s16 scrollY;
+    int battleRecords;
 
-    local_4i = (int)D_00DABA80;
-    local_2Cl = (S_006D6889_m2C *)(D_00DB5264 * 0x440 + (int)D_00DABD48);
-    local_Cj = (S_006D6889_mC *)(D_00DB5264 * 0x700 + (int)&D_00DB3688[0].fA8);
-    local_28f[0] = 3;
-    local_28f[1] = 16;
-    local_24d[0] = local_Cj->f14;
-    local_24d[1] = 476;
-    local_20e[0] = 354;
-    local_20e[1] = 20;
-    local_1Ce = 100;
-    func_006ED430((S_006ED430_8 *)(int)local_28f, 0x3ecd4fdf);
-    local_8h = local_Cj->f24 * 8;
-    local_34k = local_Cj->f14;
-    if (local_8h) {
-        local_30 = 4;
+    battleRecords = (int)memberBattleRecords;
+    oneSummonList = (ShownSummonEntry *)(commandMember * 0x440 + (int)memberSummonLists);
+    cursor = (ShownSummonCursor *)(commandMember * 0x700 + (int)&battleMenuCursors[0].summonColumn);
+    scrollBar[0] = 3;
+    scrollBar[1] = 16;
+    barStart[0] = cursor->firstRow;
+    barStart[1] = 476;
+    scrollPlace[0] = 354;
+    scrollPlace[1] = 20;
+    scrollHeightValue = 100;
+    DrawScrollBar((ScrollBar *)scrollBar, 0x3ecd4fdf);
+    scrollY = cursor->rowStep * 8;
+    firstEntry = cursor->firstRow;
+    if (scrollY) {
+        myRowCount = 4;
     } else {
-        local_30 = 3;
+        myRowCount = 3;
     }
-    func_006C6C9E(7);
-    for (local_14a = 0; local_14a < local_30; local_14a++) {
-        if (local_2Cl[local_34k + local_14a].f00 != 255) {
-            func_006EBCC3(112, local_8h + local_14a * 32 + 360, (char *)func_004195AC(1, local_2Cl[local_34k + local_14a].f00, 8), local_2Cl[local_34k + local_14a].f06 & 2 ? 0 : 7, 0x3ecd4fdf);
+    BeginBattleWindowList(7);
+    for (i = 0; i < myRowCount; i++) {
+        if (oneSummonList[firstEntry + i].spell != 255) {
+            DrawMenuText(112, scrollY + i * 32 + 360, (char *)GetKernelText(1, oneSummonList[firstEntry + i].spell, 8), oneSummonList[firstEntry + i].stateFlags & 2 ? 0 : 7, 0x3ecd4fdf);
         }
     }
-    func_006D5E25(528, 348, 1);
-    func_006C6CA3(7);
+    DrawBattleMpCost(528, 348, 1);
+    EndBattleWindowList(7);
 }
 
-/* @draft 0x006D6A02 ff7 func_006D6A02 */
-void func_006D6A02(void)
+/* WHAT IT DOES: Draws the summon list of a member, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D6A02 ff7 DrawBattleSummonsLow */
+void DrawBattleSummonsLow(void)
 {
-    s16 local_34k;
-    s16 local_30;
-    S_006D6A02_m2C *local_2Cl;
-    s16 local_28f[2];
-    s16 local_24d[2];
-    s16 local_20e[2];
-    s16 local_1Ce;
-    int unused_18m;
-    s16 local_14a;
-    int unused_10j;
-    S_006D6A02_mC *local_Cj;
-    s16 local_8h;
-    int local_4i;
+    s16 firstEntry;
+    s16 myRowCount;
+    ShownSummonEntryLow *oneSummonList;
+    s16 scrollBar[2];
+    s16 barStart[2];
+    s16 scrollPlace[2];
+    s16 scrollHeightValue;
+    int notUsed;
+    s16 i;
+    int unused;
+    ShownSummonCursorLow *cursor;
+    s16 scrollY;
+    int battleRecords;
 
-    local_4i = (int)D_00DABA80;
-    local_2Cl = (S_006D6A02_m2C *)(D_00DB5264 * 0x440 + (int)D_00DABD48);
-    local_Cj = (S_006D6A02_mC *)(D_00DB5264 * 0x700 + (int)&D_00DB3688[0].fA8);
-    local_28f[0] = 3;
-    local_28f[1] = 16;
-    local_24d[0] = local_Cj->f14;
-    local_24d[1] = 238;
-    local_20e[0] = 177;
-    local_20e[1] = 10;
-    local_1Ce = 50;
-    func_006F2547((S_006F2547_8 *)(int)local_28f, 0x3ecd4fdf);
-    local_8h = local_Cj->f24 * 4;
-    local_34k = local_Cj->f14;
-    if (local_8h) {
-        local_30 = 4;
+    battleRecords = (int)memberBattleRecords;
+    oneSummonList = (ShownSummonEntryLow *)(commandMember * 0x440 + (int)memberSummonLists);
+    cursor = (ShownSummonCursorLow *)(commandMember * 0x700 + (int)&battleMenuCursors[0].summonColumn);
+    scrollBar[0] = 3;
+    scrollBar[1] = 16;
+    barStart[0] = cursor->firstRow;
+    barStart[1] = 238;
+    scrollPlace[0] = 177;
+    scrollPlace[1] = 10;
+    scrollHeightValue = 50;
+    DrawScrollBarLow((ScrollBar *)scrollBar, 0x3ecd4fdf);
+    scrollY = cursor->rowStep * 4;
+    firstEntry = cursor->firstRow;
+    if (scrollY) {
+        myRowCount = 4;
     } else {
-        local_30 = 3;
+        myRowCount = 3;
     }
-    func_006C6C9E(7);
-    for (local_14a = 0; local_14a < local_30; local_14a++) {
-        if (local_2Cl[local_34k + local_14a].f00 != 255) {
-            func_006F0CEA(56, local_8h + local_14a * 16 + 180, (char *)func_004195AC(1, local_2Cl[local_34k + local_14a].f00, 8), local_2Cl[local_34k + local_14a].f06 & 2 ? 0 : 7, 0x3ecd4fdf);
+    BeginBattleWindowList(7);
+    for (i = 0; i < myRowCount; i++) {
+        if (oneSummonList[firstEntry + i].spell != 255) {
+            DrawMenuTextLow(56, scrollY + i * 16 + 180, (char *)GetKernelText(1, oneSummonList[firstEntry + i].spell, 8), oneSummonList[firstEntry + i].stateFlags & 2 ? 0 : 7, 0x3ecd4fdf);
         }
     }
-    func_006D64A8(264, 174, 1);
-    func_006C6CA3(7);
+    DrawBattleMpCostLow(264, 174, 1);
+    EndBattleWindowList(7);
 }
 
-/* @draft 0x006D6B7B ff7 func_006D6B7B */
-void func_006D6B7B(void)
+/* WHAT IT DOES: Draws the enemy skill list of a member, on the 640 by 480 screen.
+ * HOW: Draws the scroll bar, then two skills to a row, three rows and a fourth while the list
+ *      scrolls. Those that are refused are grey. The cost of the one under the cursor is drawn
+ *      beside the list.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D6B7B ff7 DrawBattleEnemySkills */
+void DrawBattleEnemySkills(void)
 {
-    s16 local_34k;
-    s16 local_30;
-    S_006D6B7B_m2C *local_2Cl;
-    s16 local_28f[2];
-    s16 local_24d[2];
-    s16 local_20e[2];
-    s16 local_1Ce;
-    int local_18c;
-    s16 local_14a;
-    int unused_10j;
-    S_006D6B7B_mC *local_Cj;
-    s16 local_8h;
-    int local_4i;
+    s16 firstEntry;
+    s16 myRowCount;
+    ShownSkillEntry *curSkills;
+    s16 scrollBar[2];
+    s16 barStart[2];
+    s16 scrollPlace[2];
+    s16 theBarHeight;
+    int j;
+    s16 i;
+    int unused;
+    ShownSkillCursor *cursor;
+    s16 scrollY;
+    int battleRecords;
 
-    local_4i = (int)D_00DABA80;
-    local_2Cl = (S_006D6B7B_m2C *)(D_00DB5264 * 0x440 + (int)D_00DABDC8);
-    local_Cj = (S_006D6B7B_mC *)(D_00DB5264 * 0x700 + (int)&D_00DB3688[0].fE0);
-    local_28f[0] = 3;
-    local_28f[1] = 12;
-    local_24d[0] = local_Cj->f14;
-    local_24d[1] = 476;
-    local_20e[0] = 354;
-    local_20e[1] = 20;
-    local_1Ce = 100;
-    func_006ED430((S_006ED430_8 *)(int)local_28f, 0x3ecd4fdf);
-    local_8h = local_Cj->f24 * 8;
-    local_34k = local_Cj->f14 * 2;
-    if (local_8h) {
-        local_30 = 4;
+    battleRecords = (int)memberBattleRecords;
+    curSkills = (ShownSkillEntry *)(commandMember * 0x440 + (int)memberEnemySkillLists);
+    cursor = (ShownSkillCursor *)(commandMember * 0x700 + (int)&battleMenuCursors[0].enemySkillColumn);
+    scrollBar[0] = 3;
+    scrollBar[1] = 12;
+    barStart[0] = cursor->firstRow;
+    barStart[1] = 476;
+    scrollPlace[0] = 354;
+    scrollPlace[1] = 20;
+    theBarHeight = 100;
+    DrawScrollBar((ScrollBar *)scrollBar, 0x3ecd4fdf);
+    scrollY = cursor->rowStep * 8;
+    firstEntry = cursor->firstRow * 2;
+    if (scrollY) {
+        myRowCount = 4;
     } else {
-        local_30 = 3;
+        myRowCount = 3;
     }
-    func_006C6C9E(4);
-    for (local_14a = 0; local_14a < local_30; local_14a++) {
-        for (local_18c = 0; local_18c < 2; local_18c++) {
-            if (local_2Cl[local_18c + local_34k + local_14a * 2].f00 != 255) {
-                func_006EBCC3(local_18c * 240 + 48, local_8h + local_14a * 32 + 360, (char *)func_004195AC(2, local_2Cl[local_18c + local_34k + local_14a * 2].f00, 8), local_2Cl[local_18c + local_34k + local_14a * 2].f06 & 2 ? 0 : 7, 0x3ecd4fdf);
-            }
-        }
-    }
-    func_006D5E25(528, 348, 2);
-    func_006C6CA3(4);
-}
-
-/* @draft 0x006D6D33 ff7 func_006D6D33 */
-void func_006D6D33(void)
-{
-    s16 local_34k;
-    s16 local_30;
-    S_006D6D33_m2C *local_2Cl;
-    s16 local_28f[2];
-    s16 local_24d[2];
-    s16 local_20e[2];
-    s16 local_1Ce;
-    int local_18c;
-    s16 local_14a;
-    int unused_10j;
-    S_006D6D33_mC *local_Cj;
-    s16 local_8h;
-    int local_4i;
-
-    local_4i = (int)D_00DABA80;
-    local_2Cl = (S_006D6D33_m2C *)(D_00DB5264 * 0x440 + (int)D_00DABDC8);
-    local_Cj = (S_006D6D33_mC *)(D_00DB5264 * 0x700 + (int)&D_00DB3688[0].fE0);
-    local_28f[0] = 3;
-    local_28f[1] = 12;
-    local_24d[0] = local_Cj->f14;
-    local_24d[1] = 238;
-    local_20e[0] = 177;
-    local_20e[1] = 10;
-    local_1Ce = 50;
-    func_006F2547((S_006F2547_8 *)(int)local_28f, 0x3ecd4fdf);
-    local_8h = local_Cj->f24 * 4;
-    local_34k = local_Cj->f14 * 2;
-    if (local_8h) {
-        local_30 = 4;
-    } else {
-        local_30 = 3;
-    }
-    func_006C6C9E(4);
-    for (local_14a = 0; local_14a < local_30; local_14a++) {
-        for (local_18c = 0; local_18c < 2; local_18c++) {
-            if (local_2Cl[local_18c + local_34k + local_14a * 2].f00 != 255) {
-                func_006F0CEA(local_18c * 120 + 24, local_8h + local_14a * 16 + 180, (char *)func_004195AC(2, local_2Cl[local_18c + local_34k + local_14a * 2].f00, 8), local_2Cl[local_18c + local_34k + local_14a * 2].f06 & 2 ? 0 : 7, 0x3ecd4fdf);
+    BeginBattleWindowList(4);
+    for (i = 0; i < myRowCount; i++) {
+        for (j = 0; j < 2; j++) {
+            if (curSkills[j + firstEntry + i * 2].spell != 255) {
+                DrawMenuText(j * 240 + 48, scrollY + i * 32 + 360, (char *)GetKernelText(2, curSkills[j + firstEntry + i * 2].spell, 8), curSkills[j + firstEntry + i * 2].stateFlags & 2 ? 0 : 7, 0x3ecd4fdf);
             }
         }
     }
-    func_006D64A8(264, 174, 2);
-    func_006C6CA3(4);
+    DrawBattleMpCost(528, 348, 2);
+    EndBattleWindowList(4);
 }
 
-/* @draft 0x006D6EE8 ff7 func_006D6EE8 */
-void func_006D6EE8(void)
+/* WHAT IT DOES: Draws the enemy skill list of a member, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D6D33 ff7 DrawBattleEnemySkillsLow */
+void DrawBattleEnemySkillsLow(void)
 {
-    S_006D6EE8_m38 *local_38j;
-    S_006D6EE8_m34 *local_34h;
-    S_006D6EE8_m30 *local_30f;
-    S_006D6EE8_m2C *local_2Cj;
-    float local_28e;
-    float local_24b;
-    float local_20p;
-    float local_1Cd;
-    int local_18o;
-    int local_14;
-    int unused_10g[4];
+    s16 firstEntry;
+    s16 myRowCount;
+    ShownSkillEntryLow *curSkills;
+    s16 scrollBar[2];
+    s16 barStart[2];
+    s16 scrollPlace[2];
+    s16 theBarHeight;
+    int j;
+    s16 i;
+    int unused;
+    ShownSkillCursorLow *cursor;
+    s16 scrollY;
+    int battleRecords;
 
-    func_006EBCC3(120, 360, "(OW", 7, 0x3ecd4fdf);
-    func_006EBCC3(144, 386, D_0091007C, 5, 0x3ecd4fdf);
-    func_006EBCC3(144, 404, D_00910080, 5, 0x3ecd4fdf);
-    func_006EBCC3(144, 434, "'IL", 5, 0x3ecd4fdf);
-    func_006EF8F4(264, 390, D_00DB4C24, 10, 7, 0x3ecd4fdf);
-    func_006EF8F4(264, 414, D_00DB1E9C - D_00DB4C24, 10, 7, 0x3ecd4fdf);
-    func_006EF8F4(264, 438, D_00DB1E9C, 10, 7, 0x3ecd4fdf);
-    local_14 = 106;
-    local_18o = 354;
-    if (func_006C3DB2() && func_0066DC3B(1, D_00DB2F78)) {
-        local_1Cd = (float)((D_00DB352C * 2 & 0x3f) + 3) * 0.015625f;
-        local_20p = (float)(3 - (D_00DB352C & 0x1f)) * 0.03125f;
-        local_24b = 2.46875f;
-        local_28e = 1.625f;
-        local_2Cj = (S_006D6EE8_m2C *)D_00DB2F78->f70;
-        local_2Cj->f00 = (float)local_14;
-        local_2Cj->f04 = (float)local_18o;
-        local_2Cj->f08 = 0x3ecdd2f2;
-        local_2Cj->f0C = 0x3f800000;
-        local_2Cj->f10 = -0x7f000001;
-        local_2Cj->f14 = -0x1000000;
-        local_2Cj->f18 = *(int *)&local_1Cd;
-        local_2Cj->f1C = *(int *)&local_20p;
-        local_30f = (S_006D6EE8_m30 *)((int)D_00DB2F78->f70 + 32);
-        local_30f->f00 = (float)local_14;
-        local_30f->f04 = (float)local_18o + 104.0f;
-        local_30f->f08 = 0x3ecdd2f2;
-        local_30f->f0C = 0x3f800000;
-        local_30f->f10 = -0x7f000001;
-        local_30f->f14 = -0x1000000;
-        local_30f->f18 = *(int *)&local_1Cd;
-        local_30f->f1C = local_20p + local_28e;
-        local_34h = (S_006D6EE8_m34 *)((int)D_00DB2F78->f70 + 64);
-        local_34h->f00 = (float)local_14 + 316.0f;
-        local_34h->f04 = (float)local_18o;
-        local_34h->f08 = 0x3ecdd2f2;
-        local_34h->f0C = 0x3f800000;
-        local_34h->f10 = -0x7f000001;
-        local_34h->f14 = -0x1000000;
-        local_34h->f18 = local_1Cd + local_24b;
-        local_34h->f1C = *(int *)&local_20p;
-        local_38j = (S_006D6EE8_m38 *)((int)D_00DB2F78->f70 + 96);
-        local_38j->f00 = (float)local_14 + 316.0f;
-        local_38j->f04 = (float)local_18o + 104.0f;
-        local_38j->f08 = 0x3ecdd2f2;
-        local_38j->f0C = 0x3f800000;
-        local_38j->f10 = -0x7f000001;
-        local_38j->f14 = -0x1000000;
-        local_38j->f18 = local_1Cd + local_24b;
-        local_38j->f1C = local_20p + local_28e;
+    battleRecords = (int)memberBattleRecords;
+    curSkills = (ShownSkillEntryLow *)(commandMember * 0x440 + (int)memberEnemySkillLists);
+    cursor = (ShownSkillCursorLow *)(commandMember * 0x700 + (int)&battleMenuCursors[0].enemySkillColumn);
+    scrollBar[0] = 3;
+    scrollBar[1] = 12;
+    barStart[0] = cursor->firstRow;
+    barStart[1] = 238;
+    scrollPlace[0] = 177;
+    scrollPlace[1] = 10;
+    theBarHeight = 50;
+    DrawScrollBarLow((ScrollBar *)scrollBar, 0x3ecd4fdf);
+    scrollY = cursor->rowStep * 4;
+    firstEntry = cursor->firstRow * 2;
+    if (scrollY) {
+        myRowCount = 4;
+    } else {
+        myRowCount = 3;
+    }
+    BeginBattleWindowList(4);
+    for (i = 0; i < myRowCount; i++) {
+        for (j = 0; j < 2; j++) {
+            if (curSkills[j + firstEntry + i * 2].spell != 255) {
+                DrawMenuTextLow(j * 120 + 24, scrollY + i * 16 + 180, (char *)GetKernelText(2, curSkills[j + firstEntry + i * 2].spell, 8), curSkills[j + firstEntry + i * 2].stateFlags & 2 ? 0 : 7, 0x3ecd4fdf);
+            }
+        }
+    }
+    DrawBattleMpCostLow(264, 174, 2);
+    EndBattleWindowList(4);
+}
+
+/* WHAT IT DOES: Draws the window of the coin command, on the 640 by 480 screen.
+ * HOW: Draws the amount to throw, what is left after it and what the party has. Behind it the
+ *      picture of a coin is laid out two and a half times across; it moves by two dots across
+ *      and one up each step.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D6EE8 ff7 DrawBattleCoinWindow */
+void DrawBattleCoinWindow(void)
+{
+    ScreenVertex *coinLowerRight;
+    ScreenVertex *myCoinUpperRight;
+    ScreenVertex *coinLowerLeftPtr;
+    ScreenVertex *oneCoinUpperLeft;
+    float sizeV;
+    float sizeU;
+    float texV;
+    float texU;
+    int pictureY;
+    int pictureX;
+    int unusedNow[4];
+
+    DrawMenuText(120, 360, "(OW", 7, 0x3ecd4fdf);
+    DrawMenuText(144, 386, coinGilLabel, 5, 0x3ecd4fdf);
+    DrawMenuText(144, 404, coinAfterLabel, 5, 0x3ecd4fdf);
+    DrawMenuText(144, 434, "'IL", 5, 0x3ecd4fdf);
+    DrawNumber(264, 390, gilToThrow, 10, 7, 0x3ecd4fdf);
+    DrawNumber(264, 414, partyGil - gilToThrow, 10, 7, 0x3ecd4fdf);
+    DrawNumber(264, 438, partyGil, 10, 7, 0x3ecd4fdf);
+    pictureX = 106;
+    pictureY = 354;
+    if (IsMenuDrawing() && ReserveSpritePrimitives(1, coinTexture)) {
+        texU = (float)((battleMenuFrame * 2 & 0x3f) + 3) * 0.015625f;
+        texV = (float)(3 - (battleMenuFrame & 0x1f)) * 0.03125f;
+        sizeU = 2.46875f;
+        sizeV = 1.625f;
+        oneCoinUpperLeft = coinTexture->currentVertices;
+        oneCoinUpperLeft->x = (float)pictureX;
+        oneCoinUpperLeft->y = (float)pictureY;
+        oneCoinUpperLeft->z = 0x3ecdd2f2;
+        oneCoinUpperLeft->rhw = 0x3f800000;
+        oneCoinUpperLeft->colour = -0x7f000001;
+        oneCoinUpperLeft->specular = -0x1000000;
+        oneCoinUpperLeft->u = *(int *)&texU;
+        oneCoinUpperLeft->v = *(int *)&texV;
+        coinLowerLeftPtr = coinTexture->currentVertices + 1;
+        coinLowerLeftPtr->x = (float)pictureX;
+        coinLowerLeftPtr->y = (float)pictureY + 104.0f;
+        coinLowerLeftPtr->z = 0x3ecdd2f2;
+        coinLowerLeftPtr->rhw = 0x3f800000;
+        coinLowerLeftPtr->colour = -0x7f000001;
+        coinLowerLeftPtr->specular = -0x1000000;
+        coinLowerLeftPtr->u = *(int *)&texU;
+        *(float *)&coinLowerLeftPtr->v = texV + sizeV;
+        myCoinUpperRight = coinTexture->currentVertices + 2;
+        myCoinUpperRight->x = (float)pictureX + 316.0f;
+        myCoinUpperRight->y = (float)pictureY;
+        myCoinUpperRight->z = 0x3ecdd2f2;
+        myCoinUpperRight->rhw = 0x3f800000;
+        myCoinUpperRight->colour = -0x7f000001;
+        myCoinUpperRight->specular = -0x1000000;
+        *(float *)&myCoinUpperRight->u = texU + sizeU;
+        myCoinUpperRight->v = *(int *)&texV;
+        coinLowerRight = coinTexture->currentVertices + 3;
+        coinLowerRight->x = (float)pictureX + 316.0f;
+        coinLowerRight->y = (float)pictureY + 104.0f;
+        coinLowerRight->z = 0x3ecdd2f2;
+        coinLowerRight->rhw = 0x3f800000;
+        coinLowerRight->colour = -0x7f000001;
+        coinLowerRight->specular = -0x1000000;
+        *(float *)&coinLowerRight->u = texU + sizeU;
+        *(float *)&coinLowerRight->v = texV + sizeV;
     }
 }
 
-/* @draft 0x006D71D7 ff7 func_006D71D7 */
-void func_006D71D7(void)
+/* WHAT IT DOES: Draws the window of the coin command, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D71D7 ff7 DrawBattleCoinWindowLow */
+void DrawBattleCoinWindowLow(void)
 {
-    S_006D71D7_m38 *local_38j;
-    S_006D71D7_m34 *local_34h;
-    S_006D71D7_m30 *local_30f;
-    S_006D71D7_m2C *local_2Cj;
-    float local_28e;
-    float local_24b;
-    float local_20p;
-    float local_1Cd;
-    int local_18o;
-    int local_14;
-    int unused_10g[4];
+    ScreenVertex *coinLowerRight;
+    ScreenVertex *myCoinUpperRight;
+    ScreenVertex *coinLowerLeftPtr;
+    ScreenVertex *oneCoinUpperLeft;
+    float sizeV;
+    float sizeU;
+    float texV;
+    float texU;
+    int pictureY;
+    int pictureX;
+    int unusedNow[4];
 
-    func_006F0CEA(60, 180, "(OW", 7, 0x3ecd4fdf);
-    func_006F0CEA(72, 193, D_0091007C, 5, 0x3ecd4fdf);
-    func_006F0CEA(72, 202, D_00910080, 5, 0x3ecd4fdf);
-    func_006F0CEA(72, 217, "'IL", 5, 0x3ecd4fdf);
-    func_006F3116(132, 195, D_00DB4C24, 10, 7, 0x3ecd4fdf);
-    func_006F3116(132, 207, D_00DB1E9C - D_00DB4C24, 10, 7, 0x3ecd4fdf);
-    func_006F3116(132, 219, D_00DB1E9C, 10, 7, 0x3ecd4fdf);
-    local_14 = D_00DB2644 + 53;
-    local_18o = D_00DB2648 + 177;
-    if (func_006C3DB2() && func_0066DC3B(1, D_00DB2F78)) {
-        local_1Cd = (float)((D_00DB352C * 2 & 0x3f) + 3) * 0.015625f;
-        local_20p = (float)(3 - (D_00DB352C & 0x1f)) * 0.03125;
-        local_24b = 2.46875f;
-        local_28e = 1.625f;
-        local_2Cj = (S_006D71D7_m2C *)D_00DB2F78->f70;
-        local_2Cj->f00 = (float)local_14;
-        local_2Cj->f04 = (float)local_18o;
-        local_2Cj->f08 = 0x3ecdd2f2;
-        local_2Cj->f0C = 0x3f800000;
-        local_2Cj->f10 = -0x7f000001;
-        local_2Cj->f14 = -0x1000000;
-        local_2Cj->f18 = *(int *)&local_1Cd;
-        local_2Cj->f1C = *(int *)&local_20p;
-        local_30f = (S_006D71D7_m30 *)((int)D_00DB2F78->f70 + 32);
-        local_30f->f00 = (float)local_14;
-        local_30f->f04 = (float)local_18o + 52.0f;
-        local_30f->f08 = 0x3ecdd2f2;
-        local_30f->f0C = 0x3f800000;
-        local_30f->f10 = -0x7f000001;
-        local_30f->f14 = -0x1000000;
-        local_30f->f18 = *(int *)&local_1Cd;
-        local_30f->f1C = local_20p + local_28e;
-        local_34h = (S_006D71D7_m34 *)((int)D_00DB2F78->f70 + 64);
-        local_34h->f00 = (float)local_14 + 158.0f;
-        local_34h->f04 = (float)local_18o;
-        local_34h->f08 = 0x3ecdd2f2;
-        local_34h->f0C = 0x3f800000;
-        local_34h->f10 = -0x7f000001;
-        local_34h->f14 = -0x1000000;
-        local_34h->f18 = local_1Cd + local_24b;
-        local_34h->f1C = *(int *)&local_20p;
-        local_38j = (S_006D71D7_m38 *)((int)D_00DB2F78->f70 + 96);
-        local_38j->f00 = (float)local_14 + 158.0f;
-        local_38j->f04 = (float)local_18o + 52.0f;
-        local_38j->f08 = 0x3ecdd2f2;
-        local_38j->f0C = 0x3f800000;
-        local_38j->f10 = -0x7f000001;
-        local_38j->f14 = -0x1000000;
-        local_38j->f18 = local_1Cd + local_24b;
-        local_38j->f1C = local_20p + local_28e;
+    DrawMenuTextLow(60, 180, "(OW", 7, 0x3ecd4fdf);
+    DrawMenuTextLow(72, 193, coinGilLabel, 5, 0x3ecd4fdf);
+    DrawMenuTextLow(72, 202, coinAfterLabel, 5, 0x3ecd4fdf);
+    DrawMenuTextLow(72, 217, "'IL", 5, 0x3ecd4fdf);
+    DrawNumberLow(132, 195, gilToThrow, 10, 7, 0x3ecd4fdf);
+    DrawNumberLow(132, 207, partyGil - gilToThrow, 10, 7, 0x3ecd4fdf);
+    DrawNumberLow(132, 219, partyGil, 10, 7, 0x3ecd4fdf);
+    pictureX = menuOriginX + 53;
+    pictureY = menuOriginY + 177;
+    if (IsMenuDrawing() && ReserveSpritePrimitives(1, coinTexture)) {
+        texU = (float)((battleMenuFrame * 2 & 0x3f) + 3) * 0.015625f;
+        texV = (float)(3 - (battleMenuFrame & 0x1f)) * 0.03125;
+        sizeU = 2.46875f;
+        sizeV = 1.625f;
+        oneCoinUpperLeft = coinTexture->currentVertices;
+        oneCoinUpperLeft->x = (float)pictureX;
+        oneCoinUpperLeft->y = (float)pictureY;
+        oneCoinUpperLeft->z = 0x3ecdd2f2;
+        oneCoinUpperLeft->rhw = 0x3f800000;
+        oneCoinUpperLeft->colour = -0x7f000001;
+        oneCoinUpperLeft->specular = -0x1000000;
+        oneCoinUpperLeft->u = *(int *)&texU;
+        oneCoinUpperLeft->v = *(int *)&texV;
+        coinLowerLeftPtr = coinTexture->currentVertices + 1;
+        coinLowerLeftPtr->x = (float)pictureX;
+        coinLowerLeftPtr->y = (float)pictureY + 52.0f;
+        coinLowerLeftPtr->z = 0x3ecdd2f2;
+        coinLowerLeftPtr->rhw = 0x3f800000;
+        coinLowerLeftPtr->colour = -0x7f000001;
+        coinLowerLeftPtr->specular = -0x1000000;
+        coinLowerLeftPtr->u = *(int *)&texU;
+        *(float *)&coinLowerLeftPtr->v = texV + sizeV;
+        myCoinUpperRight = coinTexture->currentVertices + 2;
+        myCoinUpperRight->x = (float)pictureX + 158.0f;
+        myCoinUpperRight->y = (float)pictureY;
+        myCoinUpperRight->z = 0x3ecdd2f2;
+        myCoinUpperRight->rhw = 0x3f800000;
+        myCoinUpperRight->colour = -0x7f000001;
+        myCoinUpperRight->specular = -0x1000000;
+        *(float *)&myCoinUpperRight->u = texU + sizeU;
+        myCoinUpperRight->v = *(int *)&texV;
+        coinLowerRight = coinTexture->currentVertices + 3;
+        coinLowerRight->x = (float)pictureX + 158.0f;
+        coinLowerRight->y = (float)pictureY + 52.0f;
+        coinLowerRight->z = 0x3ecdd2f2;
+        coinLowerRight->rhw = 0x3f800000;
+        coinLowerRight->colour = -0x7f000001;
+        coinLowerRight->specular = -0x1000000;
+        *(float *)&coinLowerRight->u = texU + sizeU;
+        *(float *)&coinLowerRight->v = texV + sizeV;
     }
 }
 
-/* @draft 0x006D74C8 ff7 func_006D74C8 */
-void func_006D74C8(void)
+/* WHAT IT DOES: Draws the window that shows HP, MP or status of the party while a target is
+ *      chosen, on the 640 by 480 screen.
+ * HOW: What is shown depends on the chosen action: 0 HP, 1 MP, 2 status changes. Numbers are
+ *      yellow at a quarter of the most, red for a member who is out. The status that is shown
+ *      goes on to the next one every sixteen steps.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D74C8 ff7 DrawTargetInfoWindow */
+void DrawTargetInfoWindow(void)
 {
-    s16 local_20k;
-    s16 local_1Cl[2];
-    s16 local_18g[2];
-    s16 local_14e[2];
-    s16 local_10c[2];
-    int local_Ch;
-    s16 local_8g;
-    S_006D74C8_m4 *local_4i;
+    s16 isAlive;
+    s16 theGauge[2];
+    s16 size[2];
+    s16 value[2];
+    s16 change[2];
+    int oneGaugeColour;
+    s16 myMember;
+    BattleMemberRecord *battleRecords;
 
-    local_4i = (S_006D74C8_m4 *)D_00DABA80;
-    for (local_8g = 0; local_8g < 3; local_8g++) {
-        if (D_00DB1818[local_8g] == 255) {
+    battleRecords = (BattleMemberRecord *)memberBattleRecords;
+    for (myMember = 0; myMember < 3; myMember++) {
+        if (partyMembers[myMember] == 255) {
             continue;
         }
-        local_20k = !(D_00999EA4[local_8g].f0C & 1);
-        func_006EBCC3(176, local_8g * 32 + 372, (char *)(D_0090AFE8[D_00DB1818[local_8g]] * 132 + (int)&D_00DB1374[0].f10), local_20k ? 7 : 2, 0x3e9a1cac);
+        isAlive = !(shownActors[myMember].shownStatuses & 1);
+        DrawMenuText(176, myMember * 32 + 372, (char *)(characterRecordNumbers[partyMembers[myMember]] * 132 + (int)&characterRecords[0].name), isAlive ? 7 : 2, 0x3e9a1cac);
     }
-    for (local_8g = 0; local_8g < 3; local_8g++) {
-        if (D_00DB1818[local_8g] == 255) {
+    for (myMember = 0; myMember < 3; myMember++) {
+        if (partyMembers[myMember] == 255) {
             continue;
         }
-        local_20k = D_00999F46 & 1 << local_8g;
-        switch (D_00DB3670) {
+        isAlive = activeActors & 1 << myMember;
+        switch (targetInfoKind) {
         case 0:
-            if (local_20k) {
-                func_006EF8F4(406, local_8g * 32 + 376, D_00DB5088[local_8g] >> 8, 4, (D_00DB5088[local_8g] >> 8 > local_4i[local_8g].f12 / 4) + 6, 0x3e9a1cac);
+            if (isAlive) {
+                DrawNumber(406, myMember * 32 + 376, displayedHp[myMember] >> 8, 4, (displayedHp[myMember] >> 8 > battleRecords[myMember].maxHp / 4) + 6, 0x3e9a1cac);
             } else {
-                func_006EF8F4(406, local_8g * 32 + 376, D_00DB5088[local_8g] >> 8, 4, 2, 0x3e9a1cac);
+                DrawNumber(406, myMember * 32 + 376, displayedHp[myMember] >> 8, 4, 2, 0x3e9a1cac);
             }
-            func_006EDDBB(462, local_8g * 32 + 376, 216, 0, 4, 8, 1, 0, 0, 0x3e9a1cac);
-            func_006EF8F4(470, local_8g * 32 + 376, local_4i[local_8g].f12, 4, local_20k ? 7 : 2, 0x3e9a1cac);
-            local_1Cl[0] = 406;
-            local_1Cl[1] = local_8g * 32 + 392;
-            local_18g[0] = 120;
-            local_18g[1] = 2;
-            local_14e[0] = D_00DB5198[local_8g] >> 8;
-            local_10c[1] = D_00DB4EF0[local_8g] >> 8;
-            local_14e[1] = local_4i[local_8g].f12;
-            local_10c[0] = D_00DB4F18[local_8g];
-            local_Ch = -0x7fff7f01;
-            func_006EC54C((S_006EC54C_8 *)(int)local_1Cl, 0x3e9a1cac);
+            DrawMenuSprite(462, myMember * 32 + 376, 216, 0, 4, 8, 1, 0, 0, 0x3e9a1cac);
+            DrawNumber(470, myMember * 32 + 376, battleRecords[myMember].maxHp, 4, isAlive ? 7 : 2, 0x3e9a1cac);
+            theGauge[0] = 406;
+            theGauge[1] = myMember * 32 + 392;
+            size[0] = 120;
+            size[1] = 2;
+            value[0] = hpGaugeLower[myMember] >> 8;
+            change[1] = hpGaugeUpper[myMember] >> 8;
+            value[1] = battleRecords[myMember].maxHp;
+            change[0] = hpGaugeChange[myMember];
+            oneGaugeColour = -0x7fff7f01;
+            DrawGauge((Gauge *)theGauge, 0x3e9a1cac);
             break;
         case 1:
-            if (local_20k) {
-                func_006EF8F4(406, local_8g * 32 + 376, D_00DB50B8[local_8g] >> 8, 4, (D_00DB50B8[local_8g] >> 8 > local_4i[local_8g].f16 / 4) + 6, 0x3e9a1cac);
+            if (isAlive) {
+                DrawNumber(406, myMember * 32 + 376, displayedMp[myMember] >> 8, 4, (displayedMp[myMember] >> 8 > battleRecords[myMember].maxMp / 4) + 6, 0x3e9a1cac);
             } else {
-                func_006EF8F4(406, local_8g * 32 + 376, D_00DB50B8[local_8g] >> 8, 4, 2, 0x3e9a1cac);
+                DrawNumber(406, myMember * 32 + 376, displayedMp[myMember] >> 8, 4, 2, 0x3e9a1cac);
             }
-            func_006EDDBB(462, local_8g * 32 + 376, 216, 0, 4, 8, 1, 0, 0, 0x3e9a1cac);
-            func_006EF8F4(470, local_8g * 32 + 376, local_4i[local_8g].f16, 4, local_20k ? 7 : 2, 0x3e9a1cac);
-            local_1Cl[0] = 406;
-            local_1Cl[1] = local_8g * 32 + 392;
-            local_18g[0] = 120;
-            local_18g[1] = 2;
-            local_14e[0] = D_00DB5050[local_8g] >> 8;
-            local_10c[1] = D_00DB5160[local_8g] >> 8;
-            local_14e[1] = local_4i[local_8g].f16;
-            local_10c[0] = D_00DB5078[local_8g];
-            local_Ch = -0x7fff0080;
-            func_006EC54C((S_006EC54C_8 *)(int)local_1Cl, 0x3e9a1cac);
+            DrawMenuSprite(462, myMember * 32 + 376, 216, 0, 4, 8, 1, 0, 0, 0x3e9a1cac);
+            DrawNumber(470, myMember * 32 + 376, battleRecords[myMember].maxMp, 4, isAlive ? 7 : 2, 0x3e9a1cac);
+            theGauge[0] = 406;
+            theGauge[1] = myMember * 32 + 392;
+            size[0] = 120;
+            size[1] = 2;
+            value[0] = mpGaugeLower[myMember] >> 8;
+            change[1] = mpGaugeUpper[myMember] >> 8;
+            value[1] = battleRecords[myMember].maxMp;
+            change[0] = mpGaugeChange[myMember];
+            oneGaugeColour = -0x7fff0080;
+            DrawGauge((Gauge *)theGauge, 0x3e9a1cac);
             break;
         case 2:
-            D_00BEC958[local_8g] &= ~0x633803;
-            if ((!(D_00DB352C & 0xf) && D_00BEC958[local_8g]) || (!(D_00BEC958[local_8g] & 1 << D_00DB51D8[local_8g]) && D_00BEC958[local_8g])) {
+            memberStatusShown[myMember] &= ~0x633803;
+            if ((!(battleMenuFrame & 0xf) && memberStatusShown[myMember]) || (!(memberStatusShown[myMember] & 1 << shownStatusNumbers[myMember]) && memberStatusShown[myMember])) {
                 do {
-                    D_00DB51D8[local_8g]++;
-                    D_00DB51D8[local_8g] %= 27;
-                } while (!(D_00BEC958[local_8g] & 1 << D_00DB51D8[local_8g]));
+                    shownStatusNumbers[myMember]++;
+                    shownStatusNumbers[myMember] %= 27;
+                } while (!(memberStatusShown[myMember] & 1 << shownStatusNumbers[myMember]));
             }
-            if (D_00BEC958[local_8g]) {
-                func_006EBCC3(364, local_8g * 32 + 372, (char *)(D_00DB51D8[local_8g] * 10 + (int)D_0090FEE8), 3, 0x3e9a1cac);
+            if (memberStatusShown[myMember]) {
+                DrawMenuText(364, myMember * 32 + 372, (char *)(shownStatusNumbers[myMember] * 10 + (int)battleStatusNames), 3, 0x3e9a1cac);
             }
         }
     }
-    func_006EDDBB(172, 362, 128, 16, 26, 5, 1, 0, 0, 0x3e9a1cac);
-    switch (D_00DB3670) {
+    DrawMenuSprite(172, 362, 128, 16, 26, 5, 1, 0, 0, 0x3e9a1cac);
+    switch (targetInfoKind) {
     case 0:
-        func_006EDDBB(414, 362, 80, 0, 16, 5, 1, 0, 0, 0x3e9a1cac);
+        DrawMenuSprite(414, 362, 80, 0, 16, 5, 1, 0, 0, 0x3e9a1cac);
         break;
     case 1:
-        func_006EDDBB(414, 362, 96, 0, 16, 5, 1, 0, 0, 0x3e9a1cac);
+        DrawMenuSprite(414, 362, 96, 0, 16, 5, 1, 0, 0, 0x3e9a1cac);
         break;
     case 2:
-        func_006EDDBB(356, 362, 128, 24, 32, 5, 1, 0, 0, 0x3e9a1cac);
+        DrawMenuSprite(356, 362, 128, 24, 32, 5, 1, 0, 0, 0x3e9a1cac);
     }
 }
 
-/* @draft 0x006D7AFB ff7 func_006D7AFB */
-void func_006D7AFB(void)
+/* WHAT IT DOES: Draws the window that shows HP, MP or status of the party while a target is
+ *      chosen, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D7AFB ff7 DrawTargetInfoWindowLow */
+void DrawTargetInfoWindowLow(void)
 {
-    s16 local_20k;
-    s16 local_1Cl[2];
-    s16 local_18g[2];
-    s16 local_14e[2];
-    s16 local_10c[2];
-    int local_Ch;
-    s16 local_8g;
-    S_006D7AFB_m4 *local_4i;
+    s16 isAlive;
+    s16 theGauge[2];
+    s16 size[2];
+    s16 value[2];
+    s16 change[2];
+    int oneGaugeColour;
+    s16 myMember;
+    BattleMemberRecord *battleRecords;
 
-    local_4i = (S_006D7AFB_m4 *)D_00DABA80;
-    for (local_8g = 0; local_8g < 3; local_8g++) {
-        if (D_00DB1818[local_8g] == 255) {
+    battleRecords = (BattleMemberRecord *)memberBattleRecords;
+    for (myMember = 0; myMember < 3; myMember++) {
+        if (partyMembers[myMember] == 255) {
             continue;
         }
-        local_20k = !(D_00999EA4[local_8g].f0C & 1);
-        func_006F0CEA(88, local_8g * 16 + 186, (char *)(D_0090AFE8[D_00DB1818[local_8g]] * 132 + (int)&D_00DB1374[0].f10), local_20k ? 7 : 2, 0x3e9a1cac);
+        isAlive = !(shownActors[myMember].shownStatuses & 1);
+        DrawMenuTextLow(88, myMember * 16 + 186, (char *)(characterRecordNumbers[partyMembers[myMember]] * 132 + (int)&characterRecords[0].name), isAlive ? 7 : 2, 0x3e9a1cac);
     }
-    for (local_8g = 0; local_8g < 3; local_8g++) {
-        if (D_00DB1818[local_8g] == 255) {
+    for (myMember = 0; myMember < 3; myMember++) {
+        if (partyMembers[myMember] == 255) {
             continue;
         }
-        local_20k = D_00999F46 & 1 << local_8g;
-        switch (D_00DB3670) {
+        isAlive = activeActors & 1 << myMember;
+        switch (targetInfoKind) {
         case 0:
-            if (local_20k) {
-                func_006F3116(203, local_8g * 16 + 188, D_00DB5088[local_8g] >> 8, 4, (D_00DB5088[local_8g] >> 8 > local_4i[local_8g].f12 / 4) + 6, 0x3e9a1cac);
+            if (isAlive) {
+                DrawNumberLow(203, myMember * 16 + 188, displayedHp[myMember] >> 8, 4, (displayedHp[myMember] >> 8 > battleRecords[myMember].maxHp / 4) + 6, 0x3e9a1cac);
             } else {
-                func_006F3116(203, local_8g * 16 + 188, D_00DB5088[local_8g] >> 8, 4, 2, 0x3e9a1cac);
+                DrawNumberLow(203, myMember * 16 + 188, displayedHp[myMember] >> 8, 4, 2, 0x3e9a1cac);
             }
-            func_006F2F00(231, local_8g * 16 + 188, 216, 0, 4, 8, 1, 0, 0, 0x3e9a1cac);
-            func_006F3116(235, local_8g * 16 + 188, local_4i[local_8g].f12, 4, local_20k ? 7 : 2, 0x3e9a1cac);
-            local_1Cl[0] = 203;
-            local_1Cl[1] = local_8g * 16 + 196;
-            local_18g[0] = 60;
-            local_18g[1] = 1;
-            local_14e[0] = D_00DB5198[local_8g] >> 8;
-            local_10c[1] = D_00DB4EF0[local_8g] >> 8;
-            local_14e[1] = local_4i[local_8g].f12;
-            local_10c[0] = D_00DB4F18[local_8g];
-            local_Ch = -0x7fff7f01;
-            func_006F15BA((S_006F15BA_8 *)(int)local_1Cl, 0x3e9a1cac);
+            DrawMenuSpriteLow(231, myMember * 16 + 188, 216, 0, 4, 8, 1, 0, 0, 0x3e9a1cac);
+            DrawNumberLow(235, myMember * 16 + 188, battleRecords[myMember].maxHp, 4, isAlive ? 7 : 2, 0x3e9a1cac);
+            theGauge[0] = 203;
+            theGauge[1] = myMember * 16 + 196;
+            size[0] = 60;
+            size[1] = 1;
+            value[0] = hpGaugeLower[myMember] >> 8;
+            change[1] = hpGaugeUpper[myMember] >> 8;
+            value[1] = battleRecords[myMember].maxHp;
+            change[0] = hpGaugeChange[myMember];
+            oneGaugeColour = -0x7fff7f01;
+            DrawGaugeLow((GaugeLow *)theGauge, 0x3e9a1cac);
             break;
         case 1:
-            if (local_20k) {
-                func_006F3116(203, local_8g * 16 + 188, D_00DB50B8[local_8g] >> 8, 4, (D_00DB50B8[local_8g] >> 8 > local_4i[local_8g].f16 / 4) + 6, 0x3e9a1cac);
+            if (isAlive) {
+                DrawNumberLow(203, myMember * 16 + 188, displayedMp[myMember] >> 8, 4, (displayedMp[myMember] >> 8 > battleRecords[myMember].maxMp / 4) + 6, 0x3e9a1cac);
             } else {
-                func_006F3116(203, local_8g * 16 + 188, D_00DB50B8[local_8g] >> 8, 4, 2, 0x3e9a1cac);
+                DrawNumberLow(203, myMember * 16 + 188, displayedMp[myMember] >> 8, 4, 2, 0x3e9a1cac);
             }
-            func_006F2F00(231, local_8g * 16 + 188, 216, 0, 4, 8, 1, 0, 0, 0x3e9a1cac);
-            func_006F3116(235, local_8g * 16 + 188, local_4i[local_8g].f16, 4, local_20k ? 7 : 2, 0x3e9a1cac);
-            local_1Cl[0] = 203;
-            local_1Cl[1] = local_8g * 16 + 196;
-            local_18g[0] = 60;
-            local_18g[1] = 1;
-            local_14e[0] = D_00DB5050[local_8g] >> 8;
-            local_10c[1] = D_00DB5160[local_8g] >> 8;
-            local_14e[1] = local_4i[local_8g].f16;
-            local_10c[0] = D_00DB5078[local_8g];
-            local_Ch = -0x7fff0080;
-            func_006F15BA((S_006F15BA_8 *)(int)local_1Cl, 0x3e9a1cac);
+            DrawMenuSpriteLow(231, myMember * 16 + 188, 216, 0, 4, 8, 1, 0, 0, 0x3e9a1cac);
+            DrawNumberLow(235, myMember * 16 + 188, battleRecords[myMember].maxMp, 4, isAlive ? 7 : 2, 0x3e9a1cac);
+            theGauge[0] = 203;
+            theGauge[1] = myMember * 16 + 196;
+            size[0] = 60;
+            size[1] = 1;
+            value[0] = mpGaugeLower[myMember] >> 8;
+            change[1] = mpGaugeUpper[myMember] >> 8;
+            value[1] = battleRecords[myMember].maxMp;
+            change[0] = mpGaugeChange[myMember];
+            oneGaugeColour = -0x7fff0080;
+            DrawGaugeLow((GaugeLow *)theGauge, 0x3e9a1cac);
             break;
         case 2:
-            D_00BEC958[local_8g] &= ~0x633803;
-            if ((!(D_00DB352C & 0xf) && D_00BEC958[local_8g]) || (!(D_00BEC958[local_8g] & 1 << D_00DB51D8[local_8g]) && D_00BEC958[local_8g])) {
+            memberStatusShown[myMember] &= ~0x633803;
+            if ((!(battleMenuFrame & 0xf) && memberStatusShown[myMember]) || (!(memberStatusShown[myMember] & 1 << shownStatusNumbers[myMember]) && memberStatusShown[myMember])) {
                 do {
-                    D_00DB51D8[local_8g]++;
-                    D_00DB51D8[local_8g] %= 27;
-                } while (!(D_00BEC958[local_8g] & 1 << D_00DB51D8[local_8g]));
+                    shownStatusNumbers[myMember]++;
+                    shownStatusNumbers[myMember] %= 27;
+                } while (!(memberStatusShown[myMember] & 1 << shownStatusNumbers[myMember]));
             }
-            if (D_00BEC958[local_8g]) {
-                func_006F0CEA(182, local_8g * 16 + 186, (char *)(D_00DB51D8[local_8g] * 10 + (int)D_0090FEE8), 3, 0x3e9a1cac);
+            if (memberStatusShown[myMember]) {
+                DrawMenuTextLow(182, myMember * 16 + 186, (char *)(shownStatusNumbers[myMember] * 10 + (int)battleStatusNames), 3, 0x3e9a1cac);
             }
         }
     }
-    func_006F2F00(86, 181, 128, 16, 26, 5, 1, 0, 0, 0x3e9a1cac);
-    switch (D_00DB3670) {
+    DrawMenuSpriteLow(86, 181, 128, 16, 26, 5, 1, 0, 0, 0x3e9a1cac);
+    switch (targetInfoKind) {
     case 0:
-        func_006F2F00(207, 181, 80, 0, 16, 5, 1, 0, 0, 0x3e9a1cac);
+        DrawMenuSpriteLow(207, 181, 80, 0, 16, 5, 1, 0, 0, 0x3e9a1cac);
         break;
     case 1:
-        func_006F2F00(207, 181, 96, 0, 16, 5, 1, 0, 0, 0x3e9a1cac);
+        DrawMenuSpriteLow(207, 181, 96, 0, 16, 5, 1, 0, 0, 0x3e9a1cac);
         break;
     case 2:
-        func_006F2F00(178, 181, 128, 24, 32, 5, 1, 0, 0, 0x3e9a1cac);
+        DrawMenuSpriteLow(178, 181, 128, 24, 32, 5, 1, 0, 0, 0x3e9a1cac);
     }
 }
 
-/* @draft 0x006D8124 ff7 func_006D8124 */
-void func_006D8124(void)
+/* WHAT IT DOES: Draws the commands of a manipulated enemy, on the 640 by 480 screen.
+ * HOW: Shows three rows, four if the list scrolled. All names are white, refused ones too.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D8124 ff7 DrawManipulateCommands */
+void DrawManipulateCommands(void)
 {
-    int unused_30e;
-    s16 local_2Cl;
-    int unused_28p[4];
-    s16 local_18e;
-    int unused_14n;
-    u8 *local_10;
-    S_006D8124_mC *local_Ci;
-    s16 local_8h;
-    int unused_4m;
+    int curUnused;
+    s16 rowCount;
+    int spareUsed[4];
+    s16 i;
+    int notUsed;
+    u8 *enemyCommands;
+    ShownManipulateCursor *cursor;
+    s16 scrollY;
+    int unusedNow;
 
-    local_10 = (u8 *)(D_00DB524C * 96 + (int)D_0099D7C4);
-    local_Ci = (S_006D8124_mC *)&D_00DB3688[0].f6C8;
-    local_8h = local_Ci->f24 * 8;
-    func_006EB650(9);
-    if (local_8h) {
-        local_2Cl = 4;
+    enemyCommands = (u8 *)(manipulatedEnemy * 96 + (int)enemyCommandLists);
+    cursor = (ShownManipulateCursor *)&battleMenuCursors[0].manipulateColumn;
+    scrollY = cursor->rowStep * 8;
+    MarkMenuPart(9);
+    if (scrollY) {
+        rowCount = 4;
     } else {
-        local_2Cl = 3;
+        rowCount = 3;
     }
-    func_006C6C9E(19);
-    for (local_18e = 0; local_18e < local_2Cl; local_18e++) {
-        func_006EBCC3(116, local_8h + local_18e * 32 + 352, (char *)func_004195AC(9, *(u8 *)((char *)local_10 + (local_Ci->f14 + local_18e) * 6), 8), 7, 0x3f004189);
+    BeginBattleWindowList(19);
+    for (i = 0; i < rowCount; i++) {
+        DrawMenuText(116, scrollY + i * 32 + 352, (char *)GetKernelText(9, *(u8 *)((char *)enemyCommands + (cursor->firstRow + i) * 6), 8), 7, 0x3f004189);
     }
-    func_006C6CA3(19);
+    EndBattleWindowList(19);
 }
 
-/* @draft 0x006D81F3 ff7 func_006D81F3 */
-void func_006D81F3(void)
+/* WHAT IT DOES: Draws the commands of a manipulated enemy, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D81F3 ff7 DrawManipulateCommandsLow */
+void DrawManipulateCommandsLow(void)
 {
-    int unused_30e;
-    s16 local_2Cl;
-    int unused_28p[4];
-    s16 local_18e;
-    int unused_14n;
-    u8 *local_10;
-    S_006D81F3_mC *local_Ci;
-    s16 local_8h;
-    int unused_4m;
+    int curUnused;
+    s16 rowCount;
+    int spareUsed[4];
+    s16 i;
+    int notUsed;
+    u8 *enemyCommands;
+    ShownManipulateCursorLow *cursor;
+    s16 scrollY;
+    int unusedNow;
 
-    local_10 = (u8 *)(D_00DB524C * 96 + (int)D_0099D7C4);
-    local_Ci = (S_006D81F3_mC *)&D_00DB3688[0].f6C8;
-    local_8h = local_Ci->f24 * 4;
-    func_006EB650(9);
-    if (local_8h) {
-        local_2Cl = 4;
+    enemyCommands = (u8 *)(manipulatedEnemy * 96 + (int)enemyCommandLists);
+    cursor = (ShownManipulateCursorLow *)&battleMenuCursors[0].manipulateColumn;
+    scrollY = cursor->rowStep * 4;
+    MarkMenuPart(9);
+    if (scrollY) {
+        rowCount = 4;
     } else {
-        local_2Cl = 3;
+        rowCount = 3;
     }
-    func_006C6C9E(19);
-    for (local_18e = 0; local_18e < local_2Cl; local_18e++) {
-        func_006F0CEA(58, local_8h + local_18e * 16 + 176, (char *)func_004195AC(9, *(u8 *)((char *)local_10 + (local_Ci->f14 + local_18e) * 6), 8), 7, 0x3f004189);
+    BeginBattleWindowList(19);
+    for (i = 0; i < rowCount; i++) {
+        DrawMenuTextLow(58, scrollY + i * 16 + 176, (char *)GetKernelText(9, *(u8 *)((char *)enemyCommands + (cursor->firstRow + i) * 6), 8), 7, 0x3f004189);
     }
-    func_006C6CA3(19);
+    EndBattleWindowList(19);
 }
 
-/* @draft 0x006D82C2 ff7 func_006D82C2 */
-void func_006D82C2(void)
+/* WHAT IT DOES: Sets Cait Sith's three reels turning.
+ * HOW: Clears the marks of stopped reels, ignores the button for ten steps and sets the speed
+ *      to eight steps for a picture.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D82C2 ff7 StartCaitSlots */
+void StartCaitSlots(void)
 {
-    int local_4i;
+    int reel;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        D_00DB5200[local_4i] = 0;
+    for (reel = 0; reel < 3; reel++) {
+        reelsStopped[reel] = 0;
     }
-    D_00DB520C = 0;
-    D_00DB5158 = 10;
-    D_00DB5154 = 2;
+    stoppedReelCount = 0;
+    reelButtonDelay = 10;
+    reelSpeedShift = 2;
 }
 
-/* @draft 0x006D8303 ff7 func_006D8303 */
-int func_006D8303(void)
+/* WHAT IT DOES: Tells how far Cait Sith's slots are.
+ * HOW: Looks at the first reel and at the count of stopped ones.
+ * Entry: nothing.
+ * Exit: 0 when all reels turn, 2 when all three are stopped, 1 in between. */
+/* @implements 0x006D8303 ff7 GetCaitSlotState */
+int GetCaitSlotState(void)
 {
-    if (!D_00DB5200[0]) {
+    if (!reelsStopped[0]) {
         return 0;
     }
-    if (D_00DB520C == 3) {
+    if (stoppedReelCount == 3) {
         return 2;
     }
     return 1;
 }
 
-/* @draft 0x006D8330 ff7 func_006D8330 */
-void func_006D8330(void)
+/* WHAT IT DOES: Turns, stops and draws Cait Sith's three reels, on the 640 by 480 screen.
+ * HOW: Each reel has sixteen places for six pictures. A stopped reel runs on to the next whole
+ *      picture. The outcome is rigged when the first reel is stopped, by its picture and the
+ *      play time: a triple is let through one time in 64 for picture 0, one in two for 1 and 5,
+ *      one in four for 3, always for 2 and 4. When it is, the second and third reel slip up to
+ *      four pictures to match the one before; when it is not, a third reel that would match
+ *      moves on. Button 32 stops the next reel; the last one stops the sound. The picture in
+ *      the middle row of each reel is kept.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D8330 ff7 DrawCaitSlots */
+void DrawCaitSlots(void)
 {
-    int local_28k;
-    int local_24i;
-    int local_20f;
-    int local_1Cg;
-    int local_18e;
-    int local_14c;
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int local_4i;
+    int pictureXUsed;
+    int myReelPlace;
+    int thisSheetY;
+    int sheetX;
+    int j;
+    int i;
+    int v;
+    int rowShift;
+    int u;
+    int pictureY;
 
-    func_006C6C9E(26);
-    func_006ED7C7(216, 354, 192, 100);
-    for (local_14c = 0; local_14c < 3; local_14c++) {
-        if (!D_00DB5200[local_14c]) {
-            D_00DB51E8[local_14c]++;
-        } else if (D_00DB51E8[local_14c] & D_00910188[D_00DB5154] - 1) {
-            D_00DB51E8[local_14c]++;
+    BeginBattleWindowList(26);
+    DrawReelShading(216, 354, 192, 100);
+    for (i = 0; i < 3; i++) {
+        if (!reelsStopped[i]) {
+            reelPositions[i]++;
+        } else if (reelPositions[i] & reelStepsPerPicture[reelSpeedShift] - 1) {
+            reelPositions[i]++;
         } else {
-            switch (local_14c) {
+            switch (i) {
             case 1:
-                if (D_00DB51C0 && (D_00DB4EE8[0] != D_00DB4EE9 && D_00DB50E0)) {
-                    D_00DB51E8[local_14c]++;
-                    D_00DB50E0--;
+                if (caitTripleAllowed && (caitMiddlePictures[0] != caitMiddlePicture2 && secondReelSlips)) {
+                    reelPositions[i]++;
+                    secondReelSlips--;
                 }
                 break;
             case 2:
-                if (D_00DB51C0) {
-                    if (D_00DB4EE9 != D_00DB4EEA && D_00DB50E1) {
-                        D_00DB51E8[local_14c]++;
-                        D_00DB50E1--;
+                if (caitTripleAllowed) {
+                    if (caitMiddlePicture2 != caitMiddlePicture3 && thirdReelSlips) {
+                        reelPositions[i]++;
+                        thirdReelSlips--;
                     }
-                } else if (D_00DB4EE8[0] == D_00DB4EE9 && D_00DB4EE9 == D_00DB4EEA) {
-                    D_00DB51E8[local_14c]++;
+                } else if (caitMiddlePictures[0] == caitMiddlePicture2 && caitMiddlePicture2 == caitMiddlePicture3) {
+                    reelPositions[i]++;
                 }
             }
         }
     }
-    switch (D_00DB5268) {
+    switch (battleLimitMember) {
     case 0:
-        local_1Cg = 320;
-        local_20f = 0;
+        sheetX = 320;
+        thisSheetY = 0;
         break;
     case 1:
-        local_1Cg = 320;
-        local_20f = 256;
+        sheetX = 320;
+        thisSheetY = 256;
         break;
     case 2:
-        local_1Cg = 384;
-        local_20f = 256;
+        sheetX = 384;
+        thisSheetY = 256;
     }
-    for (local_14c = 0; local_14c < 3; local_14c++) {
-        local_Ci = 96 / D_00910188[D_00DB5154] * (D_00DB51E8[local_14c] & D_00910188[D_00DB5154] - 1);
-        local_24i = D_00DB51E8[local_14c] >> D_00DB5154 + 1 & 0xf;
-        for (local_18e = 0; local_18e < 3; local_18e++) {
-            local_28k = local_14c * 64 + 216;
-            local_4i = local_Ci + local_18e * 96 + 260;
-            local_8h = *(u16 *)((char *)D_00910128 + local_14c * 32 + *(u8 *)((char *)D_00910098 + local_14c * 16 + (local_18e - local_24i & 0xf)) * 4);
-            local_10a = *(u16 *)((char *)D_00910128 + local_14c * 32 + *(u8 *)((char *)D_00910098 + local_14c * 16 + (local_18e - local_24i & 0xf)) * 4 + 2);
-            func_006DADB8(local_28k, local_4i, local_8h, local_10a, *(u8 *)((char *)D_00910098 + local_14c * 16 + (local_18e - local_24i & 0xf)) ? 2 : 1);
+    for (i = 0; i < 3; i++) {
+        rowShift = 96 / reelStepsPerPicture[reelSpeedShift] * (reelPositions[i] & reelStepsPerPicture[reelSpeedShift] - 1);
+        myReelPlace = reelPositions[i] >> reelSpeedShift + 1 & 0xf;
+        for (j = 0; j < 3; j++) {
+            pictureXUsed = i * 64 + 216;
+            pictureY = rowShift + j * 96 + 260;
+            u = *(u16 *)((char *)caitPicturePlacesHigh + i * 32 + *(u8 *)((char *)caitReelPictures + i * 16 + (j - myReelPlace & 0xf)) * 4);
+            v = *(u16 *)((char *)caitPicturePlacesHigh + i * 32 + *(u8 *)((char *)caitReelPictures + i * 16 + (j - myReelPlace & 0xf)) * 4 + 2);
+            DrawCaitSlotPicture(pictureXUsed, pictureY, u, v, *(u8 *)((char *)caitReelPictures + i * 16 + (j - myReelPlace & 0xf)) ? 2 : 1);
         }
     }
-    if (D_00DB5158) {
-        D_00DB5158--;
+    if (reelButtonDelay) {
+        reelButtonDelay--;
     }
-    if (func_0041AAE4(32) && (!D_00DB5158 && !D_00DB2458)) {
-        switch (D_00DB520C) {
+    if (AreButtonsPressed(32) && (!reelButtonDelay && !isBattlePaused)) {
+        switch (stoppedReelCount) {
         case 1:
-            if (D_00DB51C0) {
-                D_00DB50E0 = 4;
+            if (caitTripleAllowed) {
+                secondReelSlips = 4;
             }
             break;
         case 2:
-            if (D_00DB51C0) {
-                D_00DB50E1 = 4;
+            if (caitTripleAllowed) {
+                thirdReelSlips = 4;
             }
         }
-        if (!D_00DB520C) {
-            D_00DB51C0 = 0;
-            switch (D_00DB4EE8[0]) {
+        if (!stoppedReelCount) {
+            caitTripleAllowed = 0;
+            switch (caitMiddlePictures[0]) {
             case 0:
-                if (!(D_00DB1EA0 & 0x3f)) {
-                    D_00DB51C0 = 1;
+                if (!(playSeconds & 0x3f)) {
+                    caitTripleAllowed = 1;
                 }
                 break;
             case 1:
             case 5:
-                if (!(D_00DB1EA0 & 1)) {
-                    D_00DB51C0 = 1;
+                if (!(playSeconds & 1)) {
+                    caitTripleAllowed = 1;
                 }
                 break;
             case 3:
-                if (!(D_00DB1EA0 & 3)) {
-                    D_00DB51C0 = 1;
+                if (!(playSeconds & 3)) {
+                    caitTripleAllowed = 1;
                 }
                 break;
             case 2:
             case 4:
-                D_00DB51C0 = 1;
+                caitTripleAllowed = 1;
             }
         }
-        D_00DB5200[D_00DB520C] = 1;
-        if (D_00DB520C < 4) {
-            if (D_00DB520C == 2) {
-                func_0073B320(64, 483, 4);
+        reelsStopped[stoppedReelCount] = 1;
+        if (stoppedReelCount < 4) {
+            if (stoppedReelCount == 2) {
+                PlaySoundOnChannel(64, 483, 4);
             }
-            D_00DB520C++;
+            stoppedReelCount++;
         }
     }
-    for (local_14c = 0; local_14c < 3; local_14c++) {
-        local_24i = (D_00DB51E8[local_14c] >> D_00DB5154 + 1 & 0xf) + (D_00DB51E8[local_14c] & D_00910188[D_00DB5154] - 1 ? 1 : 0);
-        D_00DB4EE8[local_14c] = *(u8 *)((char *)D_00910098 + local_14c * 16 + (1 - local_24i & 0xf));
+    for (i = 0; i < 3; i++) {
+        myReelPlace = (reelPositions[i] >> reelSpeedShift + 1 & 0xf) + (reelPositions[i] & reelStepsPerPicture[reelSpeedShift] - 1 ? 1 : 0);
+        caitMiddlePictures[i] = *(u8 *)((char *)caitReelPictures + i * 16 + (1 - myReelPlace & 0xf));
     }
-    func_006C6CA3(26);
+    EndBattleWindowList(26);
 }
 
-/* @draft 0x006D8874 ff7 func_006D8874 */
-void func_006D8874(void)
+/* WHAT IT DOES: Turns, stops and draws Cait Sith's three reels, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen, with the one picture of the smaller set, half the
+ *      distances and the places of its own table.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D8874 ff7 DrawCaitSlotsLow */
+void DrawCaitSlotsLow(void)
 {
-    S_006D8874_m38 *local_38j;
-    S_006D8874_m34 *local_34h;
-    S_006D8874_m30 *local_30i;
-    S_006D8874_m2C *local_2Ci;
-    int local_28g;
-    int local_24d;
-    int local_20e;
-    int local_1Cf;
-    int local_18p;
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int local_4i;
+    ScreenVertex *bottomRightPicture;
+    ScreenVertex *pictureUpperRight;
+    ScreenVertex *onePictureLowerLeft;
+    ScreenVertex *topLeftPicture;
+    int pictureXUsed;
+    int myReelPlace;
+    int thisSheetY;
+    int sheetX;
+    int j;
+    int i;
+    int curPictureV;
+    int rowShift;
+    int thePictureU;
+    int pictureY;
 
-    func_006C6C9E(26);
-    func_006F28F5(108, 177, 96, 50);
-    for (local_14a = 0; local_14a < 3; local_14a++) {
-        if (!D_00DB5200[local_14a]) {
-            D_00DB51E8[local_14a]++;
-        } else if (D_00DB51E8[local_14a] & D_00910188[D_00DB5154] - 1) {
-            D_00DB51E8[local_14a]++;
+    BeginBattleWindowList(26);
+    DrawReelShadingLow(108, 177, 96, 50);
+    for (i = 0; i < 3; i++) {
+        if (!reelsStopped[i]) {
+            reelPositions[i]++;
+        } else if (reelPositions[i] & reelStepsPerPicture[reelSpeedShift] - 1) {
+            reelPositions[i]++;
         } else {
-            switch (local_14a) {
+            switch (i) {
             case 1:
-                if (D_00DB51C0 && (D_00DB4EE8[0] != D_00DB4EE9 && D_00DB50E0)) {
-                    D_00DB51E8[local_14a]++;
-                    D_00DB50E0--;
+                if (caitTripleAllowed && (caitMiddlePictures[0] != caitMiddlePicture2 && secondReelSlips)) {
+                    reelPositions[i]++;
+                    secondReelSlips--;
                 }
                 break;
             case 2:
-                if (D_00DB51C0) {
-                    if (D_00DB4EE9 != D_00DB4EEA && D_00DB50E1) {
-                        D_00DB51E8[local_14a]++;
-                        D_00DB50E1--;
+                if (caitTripleAllowed) {
+                    if (caitMiddlePicture2 != caitMiddlePicture3 && thirdReelSlips) {
+                        reelPositions[i]++;
+                        thirdReelSlips--;
                     }
-                } else if (D_00DB4EE8[0] == D_00DB4EE9 && D_00DB4EE9 == D_00DB4EEA) {
-                    D_00DB51E8[local_14a]++;
+                } else if (caitMiddlePictures[0] == caitMiddlePicture2 && caitMiddlePicture2 == caitMiddlePicture3) {
+                    reelPositions[i]++;
                 }
             }
         }
     }
-    switch (D_00DB5268) {
+    switch (battleLimitMember) {
     case 0:
-        local_1Cf = 320;
-        local_20e = 0;
+        sheetX = 320;
+        thisSheetY = 0;
         break;
     case 1:
-        local_1Cf = 320;
-        local_20e = 256;
+        sheetX = 320;
+        thisSheetY = 256;
         break;
     case 2:
-        local_1Cf = 384;
-        local_20e = 256;
+        sheetX = 384;
+        thisSheetY = 256;
     }
-    if (func_006C3DB2() && func_0066DC3B(9, D_00DB2CC8)) {
-        for (local_14a = 0; local_14a < 3; local_14a++) {
-            local_Cj = 48 / D_00910188[D_00DB5154] * (D_00DB51E8[local_14a] & D_00910188[D_00DB5154] - 1);
-            local_24d = D_00DB51E8[local_14a] >> D_00DB5154 + 1 & 0xf;
-            for (local_18p = 0; local_18p < 3; local_18p++) {
-                local_28g = local_14a * 32 + 108;
-                local_4i = local_Cj + local_18p * 48 + 130;
-                local_8h = *(u16 *)((char *)D_009100C8 + local_14a * 32 + *(u8 *)((char *)D_00910098 + local_14a * 16 + (local_18p - local_24d & 0xf)) * 4);
-                local_10n = *(u16 *)((char *)D_009100C8 + local_14a * 32 + *(u8 *)((char *)D_00910098 + local_14a * 16 + (local_18p - local_24d & 0xf)) * 4 + 2);
-                D_00DB518C = (float)local_8h * 0.0078125f;
-                D_00DB5190 = (float)local_10n * 0.00390625f;
-                D_00DB50B4 = 0.25f;
-                D_00DB50B0 = 0.1875f;
-                local_28g += D_00DB2644;
-                local_4i += D_00DB2648;
-                local_2Ci = (S_006D8874_m2C *)D_00DB2CC8->f70;
-                local_2Ci->f00 = (float)local_28g;
-                local_2Ci->f04 = (float)local_4i;
-                local_2Ci->f08 = 0x3ecd4fdf;
-                local_2Ci->f0C = 0x3f800000;
-                local_2Ci->f10 = -0x7f000001;
-                local_2Ci->f14 = -0x1000000;
-                local_2Ci->f18 = *(int *)&D_00DB518C;
-                local_2Ci->f1C = *(int *)&D_00DB5190;
-                local_30i = (S_006D8874_m30 *)((int)D_00DB2CC8->f70 + 32);
-                local_30i->f00 = (float)local_28g;
-                local_30i->f04 = (float)local_4i + 48.0f;
-                local_30i->f08 = 0x3ecd4fdf;
-                local_30i->f0C = 0x3f800000;
-                local_30i->f10 = -0x7f000001;
-                local_30i->f14 = -0x1000000;
-                local_30i->f18 = *(int *)&D_00DB518C;
-                local_30i->f1C = D_00DB5190 + D_00DB50B0;
-                local_34h = (S_006D8874_m34 *)((int)D_00DB2CC8->f70 + 64);
-                local_34h->f00 = (float)local_28g + 32.0f;
-                local_34h->f04 = (float)local_4i;
-                local_34h->f08 = 0x3ecd4fdf;
-                local_34h->f0C = 0x3f800000;
-                local_34h->f10 = -0x7f000001;
-                local_34h->f14 = -0x1000000;
-                local_34h->f18 = D_00DB518C + D_00DB50B4;
-                local_34h->f1C = *(int *)&D_00DB5190;
-                local_38j = (S_006D8874_m38 *)((int)D_00DB2CC8->f70 + 96);
-                local_38j->f00 = (float)local_28g + 32.0f;
-                local_38j->f04 = (float)local_4i + 48.0f;
-                local_38j->f08 = 0x3ecd4fdf;
-                local_38j->f0C = 0x3f800000;
-                local_38j->f10 = -0x7f000001;
-                local_38j->f14 = -0x1000000;
-                local_38j->f18 = D_00DB518C + D_00DB50B4;
-                local_38j->f1C = D_00DB5190 + D_00DB50B0;
-                *D_00DB2CC8->f78 = *(u8 *)((char *)D_00910098 + local_14a * 16 + (local_18p - local_24d & 0xf)) ? 2 : 1;
-                D_00DB2CC8->f7C = (S_00428FFC_mC *)(*(u8 *)((char *)D_00910098 + local_14a * 16 + (local_18p - local_24d & 0xf)) ? 2 : 1);
-                *(int *)((char *)D_00DB2CC8 + 112) += (int)D_00DB2CC8->f40;
-                D_00DB2CC8->f78++;
+    if (IsMenuDrawing() && ReserveSpritePrimitives(9, caitSlotTextureLow)) {
+        for (i = 0; i < 3; i++) {
+            rowShift = 48 / reelStepsPerPicture[reelSpeedShift] * (reelPositions[i] & reelStepsPerPicture[reelSpeedShift] - 1);
+            myReelPlace = reelPositions[i] >> reelSpeedShift + 1 & 0xf;
+            for (j = 0; j < 3; j++) {
+                pictureXUsed = i * 32 + 108;
+                pictureY = rowShift + j * 48 + 130;
+                thePictureU = *(u16 *)((char *)caitPicturePlacesLow + i * 32 + *(u8 *)((char *)caitReelPictures + i * 16 + (j - myReelPlace & 0xf)) * 4);
+                curPictureV = *(u16 *)((char *)caitPicturePlacesLow + i * 32 + *(u8 *)((char *)caitReelPictures + i * 16 + (j - myReelPlace & 0xf)) * 4 + 2);
+                caitPictureU = (float)thePictureU * 0.0078125f;
+                caitPictureV = (float)curPictureV * 0.00390625f;
+                caitPictureWidth = 0.25f;
+                caitPictureHeight = 0.1875f;
+                pictureXUsed += menuOriginX;
+                pictureY += menuOriginY;
+                topLeftPicture = caitSlotTextureLow->currentVertices;
+                topLeftPicture->x = (float)pictureXUsed;
+                topLeftPicture->y = (float)pictureY;
+                topLeftPicture->z = 0x3ecd4fdf;
+                topLeftPicture->rhw = 0x3f800000;
+                topLeftPicture->colour = -0x7f000001;
+                topLeftPicture->specular = -0x1000000;
+                topLeftPicture->u = *(int *)&caitPictureU;
+                topLeftPicture->v = *(int *)&caitPictureV;
+                onePictureLowerLeft = caitSlotTextureLow->currentVertices + 1;
+                onePictureLowerLeft->x = (float)pictureXUsed;
+                onePictureLowerLeft->y = (float)pictureY + 48.0f;
+                onePictureLowerLeft->z = 0x3ecd4fdf;
+                onePictureLowerLeft->rhw = 0x3f800000;
+                onePictureLowerLeft->colour = -0x7f000001;
+                onePictureLowerLeft->specular = -0x1000000;
+                onePictureLowerLeft->u = *(int *)&caitPictureU;
+                *(float *)&onePictureLowerLeft->v = caitPictureV + caitPictureHeight;
+                pictureUpperRight = caitSlotTextureLow->currentVertices + 2;
+                pictureUpperRight->x = (float)pictureXUsed + 32.0f;
+                pictureUpperRight->y = (float)pictureY;
+                pictureUpperRight->z = 0x3ecd4fdf;
+                pictureUpperRight->rhw = 0x3f800000;
+                pictureUpperRight->colour = -0x7f000001;
+                pictureUpperRight->specular = -0x1000000;
+                *(float *)&pictureUpperRight->u = caitPictureU + caitPictureWidth;
+                pictureUpperRight->v = *(int *)&caitPictureV;
+                bottomRightPicture = caitSlotTextureLow->currentVertices + 3;
+                bottomRightPicture->x = (float)pictureXUsed + 32.0f;
+                bottomRightPicture->y = (float)pictureY + 48.0f;
+                bottomRightPicture->z = 0x3ecd4fdf;
+                bottomRightPicture->rhw = 0x3f800000;
+                bottomRightPicture->colour = -0x7f000001;
+                bottomRightPicture->specular = -0x1000000;
+                *(float *)&bottomRightPicture->u = caitPictureU + caitPictureWidth;
+                *(float *)&bottomRightPicture->v = caitPictureV + caitPictureHeight;
+                *caitSlotTextureLow->currentPalette = *(u8 *)((char *)caitReelPictures + i * 16 + (j - myReelPlace & 0xf)) ? 2 : 1;
+                caitSlotTextureLow->lastPalette = *(u8 *)((char *)caitReelPictures + i * 16 + (j - myReelPlace & 0xf)) ? 2 : 1;
+                *(int *)((char *)caitSlotTextureLow + 112) += caitSlotTextureLow->vertexBytes;
+                caitSlotTextureLow->currentPalette++;
             }
         }
     }
-    if (D_00DB5158) {
-        D_00DB5158--;
+    if (reelButtonDelay) {
+        reelButtonDelay--;
     }
-    if (func_0041AAE4(32) && (!D_00DB5158 && !D_00DB2458)) {
-        switch (D_00DB520C) {
+    if (AreButtonsPressed(32) && (!reelButtonDelay && !isBattlePaused)) {
+        switch (stoppedReelCount) {
         case 1:
-            if (D_00DB51C0) {
-                D_00DB50E0 = 4;
+            if (caitTripleAllowed) {
+                secondReelSlips = 4;
             }
             break;
         case 2:
-            if (D_00DB51C0) {
-                D_00DB50E1 = 4;
+            if (caitTripleAllowed) {
+                thirdReelSlips = 4;
             }
         }
-        if (!D_00DB520C) {
-            D_00DB51C0 = 0;
-            switch (D_00DB4EE8[0]) {
+        if (!stoppedReelCount) {
+            caitTripleAllowed = 0;
+            switch (caitMiddlePictures[0]) {
             case 0:
-                if (!(D_00DB1EA0 & 0x3f)) {
-                    D_00DB51C0 = 1;
+                if (!(playSeconds & 0x3f)) {
+                    caitTripleAllowed = 1;
                 }
                 break;
             case 1:
             case 5:
-                if (!(D_00DB1EA0 & 1)) {
-                    D_00DB51C0 = 1;
+                if (!(playSeconds & 1)) {
+                    caitTripleAllowed = 1;
                 }
                 break;
             case 3:
-                if (!(D_00DB1EA0 & 3)) {
-                    D_00DB51C0 = 1;
+                if (!(playSeconds & 3)) {
+                    caitTripleAllowed = 1;
                 }
                 break;
             case 2:
             case 4:
-                D_00DB51C0 = 1;
+                caitTripleAllowed = 1;
             }
         }
-        D_00DB5200[D_00DB520C] = 1;
-        if (D_00DB520C < 4) {
-            if (D_00DB520C == 2) {
-                func_0073B320(64, 483, 4);
+        reelsStopped[stoppedReelCount] = 1;
+        if (stoppedReelCount < 4) {
+            if (stoppedReelCount == 2) {
+                PlaySoundOnChannel(64, 483, 4);
             }
-            D_00DB520C++;
+            stoppedReelCount++;
         }
     }
-    for (local_14a = 0; local_14a < 3; local_14a++) {
-        local_24d = (D_00DB51E8[local_14a] >> D_00DB5154 + 1 & 0xf) + (D_00DB51E8[local_14a] & D_00910188[D_00DB5154] - 1 ? 1 : 0);
-        D_00DB4EE8[local_14a] = *(u8 *)((char *)D_00910098 + local_14a * 16 + (1 - local_24d & 0xf));
+    for (i = 0; i < 3; i++) {
+        myReelPlace = (reelPositions[i] >> reelSpeedShift + 1 & 0xf) + (reelPositions[i] & reelStepsPerPicture[reelSpeedShift] - 1 ? 1 : 0);
+        caitMiddlePictures[i] = *(u8 *)((char *)caitReelPictures + i * 16 + (1 - myReelPlace & 0xf));
     }
-    func_006C6CA3(26);
+    EndBattleWindowList(26);
 }
 
-/* @draft 0x006D901B ff7 func_006D901B */
-void func_006D901B(void)
+/* WHAT IT DOES: Stops the next of Cait Sith's reels when button 32 is pressed. Nobody calls it;
+ *      the drawing routines hold a copy.
+ * HOW: Decides at the first reel whether a triple is let through, by its picture and the play
+ *      time. Gives the second and the third reel four pictures to slip when it is. The last
+ *      reel stops the sound.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D901B ff7 StopCaitSlotReel */
+void StopCaitSlotReel(void)
 {
-    if (func_0041AAE4(32) && (!D_00DB5158 && !D_00DB2458)) {
-        switch (D_00DB520C) {
+    if (AreButtonsPressed(32) && (!reelButtonDelay && !isBattlePaused)) {
+        switch (stoppedReelCount) {
         case 1:
-            if (D_00DB51C0) {
-                D_00DB50E0 = 4;
+            if (caitTripleAllowed) {
+                secondReelSlips = 4;
             }
             break;
         case 2:
-            if (D_00DB51C0) {
-                D_00DB50E1 = 4;
+            if (caitTripleAllowed) {
+                thirdReelSlips = 4;
             }
         }
-        if (!D_00DB520C) {
-            D_00DB51C0 = 0;
-            switch (D_00DB4EE8[0]) {
+        if (!stoppedReelCount) {
+            caitTripleAllowed = 0;
+            switch (caitMiddlePictures[0]) {
             case 0:
-                if (!(D_00DB1EA0 & 0x3f)) {
-                    D_00DB51C0 = 1;
+                if (!(playSeconds & 0x3f)) {
+                    caitTripleAllowed = 1;
                 }
                 break;
             case 1:
             case 5:
-                if (!(D_00DB1EA0 & 1)) {
-                    D_00DB51C0 = 1;
+                if (!(playSeconds & 1)) {
+                    caitTripleAllowed = 1;
                 }
                 break;
             case 3:
-                if (!(D_00DB1EA0 & 3)) {
-                    D_00DB51C0 = 1;
+                if (!(playSeconds & 3)) {
+                    caitTripleAllowed = 1;
                 }
                 break;
             case 2:
             case 4:
-                D_00DB51C0 = 1;
+                caitTripleAllowed = 1;
             }
         }
-        D_00DB5200[D_00DB520C] = 1;
-        if (D_00DB520C < 4) {
-            if (D_00DB520C == 2) {
-                func_0073B320(64, 483, 4);
+        reelsStopped[stoppedReelCount] = 1;
+        if (stoppedReelCount < 4) {
+            if (stoppedReelCount == 2) {
+                PlaySoundOnChannel(64, 483, 4);
             }
-            D_00DB520C++;
+            stoppedReelCount++;
         }
     }
 }
 
-/* @draft 0x006D9169 ff7 func_006D9169 */
-void func_006D9169(void)
+/* WHAT IT DOES: Keeps the pictures on which Cait Sith's reels have stopped, for the limit
+ *      break.
+ * HOW: Reads the picture in the middle row of each reel.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D9169 ff7 StoreCaitSlotResults */
+void StoreCaitSlotResults(void)
 {
-    int local_8a;
-    int local_4i;
+    int reelPlace;
+    int reel;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        local_8a = D_00DB51E8[local_4i] >> D_00DB5154 + 1 & 0xf;
-        D_00999F60[local_4i] = *(u8 *)((char *)D_00910098 + local_4i * 16 + (1 - local_8a & 0xf));
+    for (reel = 0; reel < 3; reel++) {
+        reelPlace = reelPositions[reel] >> reelSpeedShift + 1 & 0xf;
+        slotResults[reel] = *(u8 *)((char *)caitReelPictures + reel * 16 + (1 - reelPlace & 0xf));
     }
 }
 
-/* @draft 0x006D91CD ff7 func_006D91CD */
-void func_006D91CD(void)
+/* WHAT IT DOES: Sets Tifa's reels turning, one for each limit break she has learned.
+ * HOW: The limit level sets how many of the bits of the learned limits count: 3, 6, 9 or 10.
+ *      Each bit that is set gives a reel. Clears the marks of stopped reels and ignores the
+ *      button for ten steps.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D91CD ff7 StartTifaReels */
+void StartTifaReels(void)
 {
-    int local_8a;
-    int local_4i;
+    int limitCount;
+    int limit;
 
-    for (local_4i = 0; local_4i < 7; local_4i++) {
-        D_00DB5200[local_4i] = 0;
+    for (limit = 0; limit < 7; limit++) {
+        reelsStopped[limit] = 0;
     }
-    D_00DB520C = 0;
-    D_00DB5158 = 10;
-    D_00DB5154 = 2;
-    switch (D_00DB148A) {
+    stoppedReelCount = 0;
+    reelButtonDelay = 10;
+    reelSpeedShift = 2;
+    switch (tifaLimitLevel) {
     case 1:
-        local_8a = 3;
+        limitCount = 3;
         break;
     case 2:
-        local_8a = 6;
+        limitCount = 6;
         break;
     case 3:
-        local_8a = 9;
+        limitCount = 9;
         break;
     case 4:
-        local_8a = 10;
+        limitCount = 10;
     }
-    local_4i = 0;
-    for (D_00DB5194 = local_4i; local_4i < local_8a; local_4i++) {
-        if (D_00DB149E & 1 << local_4i) {
-            D_00DB5040[D_00DB5194] = local_4i;
-            D_00DB5194++;
+    limit = 0;
+    for (tifaReelCount = limit; limit < limitCount; limit++) {
+        if (tifaLearnedLimits & 1 << limit) {
+            tifaReelLimits[tifaReelCount] = limit;
+            tifaReelCount++;
         }
     }
 }
 
-/* @draft 0x006D92C1 ff7 func_006D92C1 */
-int func_006D92C1(void)
+/* WHAT IT DOES: Tells how far Tifa's reels are.
+ * HOW: Looks at the first reel and at the count of stopped ones.
+ * Entry: nothing.
+ * Exit: 0 when all reels turn, 2 when all are stopped, 1 in between. */
+/* @implements 0x006D92C1 ff7 GetTifaReelState */
+int GetTifaReelState(void)
 {
-    if (!D_00DB5200[0]) {
+    if (!reelsStopped[0]) {
         return 0;
     }
-    if (D_00DB520C == D_00DB5194) {
+    if (stoppedReelCount == tifaReelCount) {
         return 2;
     }
     return 1;
 }
 
-/* @draft 0x006D92F5 ff7 func_006D92F5 */
-void func_006D92F5(void)
+/* WHAT IT DOES: Turns, stops and draws Tifa's reels, on the 640 by 480 screen.
+ * HOW: The reels stand centred, each with sixteen places for three pictures of its own row in
+ *      the table. A turning reel moves by 4 dots a step and shows a picture every four steps,
+ *      so it seems to run at double speed; a stopped one runs on to the next whole picture.
+ *      Button 32 stops the next reel; the last one stops the sound.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D92F5 ff7 DrawTifaReels */
+void DrawTifaReels(void)
 {
-    int local_1Ck;
-    int unused_18a;
-    int local_14e;
-    int local_10;
-    int local_Cj;
-    int unused_8l[2];
+    int firstX;
+    int unused;
+    int row;
+    int pictureUHeld;
+    int reel;
+    int unusedKept[2];
 
-    local_1Ck = 320 - D_00DB5194 * 64 / 2;
-    func_006C6C9E(27);
-    func_006ED7C7(local_1Ck, 354, D_00DB5194 * 64, 100);
-    for (local_Cj = 0; local_Cj < D_00DB5194; local_Cj++) {
-        for (local_14e = 0; local_14e < 5; local_14e++) {
-            switch (*(u8 *)((char *)D_00910190 + D_00DB5040[local_Cj] * 16 + (local_14e - D_00DB51E8[local_Cj] / 4 & 0xf))) {
+    firstX = 320 - tifaReelCount * 64 / 2;
+    BeginBattleWindowList(27);
+    DrawReelShading(firstX, 354, tifaReelCount * 64, 100);
+    for (reel = 0; reel < tifaReelCount; reel++) {
+        for (row = 0; row < 5; row++) {
+            switch (*(u8 *)((char *)tifaReelPictures + tifaReelLimits[reel] * 16 + (row - reelPositions[reel] / 4 & 0xf))) {
             case 2:
-                local_10 = 160;
+                pictureUHeld = 160;
                 break;
             case 1:
-                local_10 = 192;
+                pictureUHeld = 192;
                 break;
             case 0:
-                local_10 = 224;
+                pictureUHeld = 224;
             }
-            if (D_00DB5200[local_Cj]) {
-                func_006EDDBB(local_1Ck + local_Cj * 64, local_14e * 32 + (D_00DB51E8[local_Cj] & 3) * 8 + 324, local_10, 64, 32, 16, 11, 0, 0, 0x3ecd4fdf);
+            if (reelsStopped[reel]) {
+                DrawMenuSprite(firstX + reel * 64, row * 32 + (reelPositions[reel] & 3) * 8 + 324, pictureUHeld, 64, 32, 16, 11, 0, 0, 0x3ecd4fdf);
             } else {
-                func_006EDDBB(local_1Ck + local_Cj * 64, local_14e * 32 + (D_00DB51E8[local_Cj] & 7) * 4 + 324, local_10, 64, 32, 16, 11, 0, 0, 0x3ecd4fdf);
+                DrawMenuSprite(firstX + reel * 64, row * 32 + (reelPositions[reel] & 7) * 4 + 324, pictureUHeld, 64, 32, 16, 11, 0, 0, 0x3ecd4fdf);
             }
         }
     }
-    func_006C6CA3(27);
-    for (local_Cj = 0; local_Cj < D_00DB5194; local_Cj++) {
-        if (!D_00DB5200[local_Cj]) {
-            D_00DB51E8[local_Cj]++;
-        } else if (D_00DB5200[local_Cj] && D_00DB51E8[local_Cj] & 3) {
-            D_00DB51E8[local_Cj]++;
+    EndBattleWindowList(27);
+    for (reel = 0; reel < tifaReelCount; reel++) {
+        if (!reelsStopped[reel]) {
+            reelPositions[reel]++;
+        } else if (reelsStopped[reel] && reelPositions[reel] & 3) {
+            reelPositions[reel]++;
         }
     }
-    if (D_00DB5158) {
-        D_00DB5158--;
+    if (reelButtonDelay) {
+        reelButtonDelay--;
     }
-    if (func_0041AAE4(32) && (!D_00DB5158 && !D_00DB2458)) {
-        D_00DB5200[D_00DB520C] = 1;
-        if (D_00DB520C < D_00DB5194) {
-            D_00DB520C++;
-            if (D_00DB520C == D_00DB5194) {
-                func_0073B320(64, 483, 4);
+    if (AreButtonsPressed(32) && (!reelButtonDelay && !isBattlePaused)) {
+        reelsStopped[stoppedReelCount] = 1;
+        if (stoppedReelCount < tifaReelCount) {
+            stoppedReelCount++;
+            if (stoppedReelCount == tifaReelCount) {
+                PlaySoundOnChannel(64, 483, 4);
             }
         }
     }
 }
 
-/* @draft 0x006D95AD ff7 func_006D95AD */
-void func_006D95AD(void)
+/* WHAT IT DOES: Turns, stops and draws Tifa's reels, on the 320 by 240 screen.
+ * HOW: The same as for the larger screen with half the distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D95AD ff7 DrawTifaReelsLow */
+void DrawTifaReelsLow(void)
 {
-    int local_1Ck;
-    int unused_18a;
-    int local_14e;
-    int local_10;
-    int local_Cj;
-    int unused_8l[2];
+    int firstX;
+    int unused;
+    int row;
+    int pictureUHeld;
+    int reel;
+    int unusedKept[2];
 
-    local_1Ck = 160 - D_00DB5194 * 32 / 2;
-    func_006C6C9E(27);
-    func_006F28F5(local_1Ck, 177, D_00DB5194 * 32, 50);
-    for (local_Cj = 0; local_Cj < D_00DB5194; local_Cj++) {
-        for (local_14e = 0; local_14e < 5; local_14e++) {
-            switch (*(u8 *)((char *)D_00910190 + D_00DB5040[local_Cj] * 16 + (local_14e - D_00DB51E8[local_Cj] / 4 & 0xf))) {
+    firstX = 160 - tifaReelCount * 32 / 2;
+    BeginBattleWindowList(27);
+    DrawReelShadingLow(firstX, 177, tifaReelCount * 32, 50);
+    for (reel = 0; reel < tifaReelCount; reel++) {
+        for (row = 0; row < 5; row++) {
+            switch (*(u8 *)((char *)tifaReelPictures + tifaReelLimits[reel] * 16 + (row - reelPositions[reel] / 4 & 0xf))) {
             case 2:
-                local_10 = 160;
+                pictureUHeld = 160;
                 break;
             case 1:
-                local_10 = 192;
+                pictureUHeld = 192;
                 break;
             case 0:
-                local_10 = 224;
+                pictureUHeld = 224;
             }
-            if (D_00DB5200[local_Cj]) {
-                func_006F2F00(local_1Ck + local_Cj * 32, local_14e * 16 + (D_00DB51E8[local_Cj] & 3) * 4 + 162, local_10, 64, 32, 16, 11, 0, 0, 0x3ecd4fdf);
+            if (reelsStopped[reel]) {
+                DrawMenuSpriteLow(firstX + reel * 32, row * 16 + (reelPositions[reel] & 3) * 4 + 162, pictureUHeld, 64, 32, 16, 11, 0, 0, 0x3ecd4fdf);
             } else {
-                func_006F2F00(local_1Ck + local_Cj * 32, local_14e * 16 + (D_00DB51E8[local_Cj] & 7) * 2 + 162, local_10, 64, 32, 16, 11, 0, 0, 0x3ecd4fdf);
+                DrawMenuSpriteLow(firstX + reel * 32, row * 16 + (reelPositions[reel] & 7) * 2 + 162, pictureUHeld, 64, 32, 16, 11, 0, 0, 0x3ecd4fdf);
             }
         }
     }
-    func_006C6CA3(27);
-    for (local_Cj = 0; local_Cj < D_00DB5194; local_Cj++) {
-        if (!D_00DB5200[local_Cj]) {
-            D_00DB51E8[local_Cj]++;
-        } else if (D_00DB5200[local_Cj] && D_00DB51E8[local_Cj] & 3) {
-            D_00DB51E8[local_Cj]++;
+    EndBattleWindowList(27);
+    for (reel = 0; reel < tifaReelCount; reel++) {
+        if (!reelsStopped[reel]) {
+            reelPositions[reel]++;
+        } else if (reelsStopped[reel] && reelPositions[reel] & 3) {
+            reelPositions[reel]++;
         }
     }
-    if (D_00DB5158) {
-        D_00DB5158--;
+    if (reelButtonDelay) {
+        reelButtonDelay--;
     }
-    if (func_0041AAE4(32) && (!D_00DB5158 && !D_00DB2458)) {
-        D_00DB5200[D_00DB520C] = 1;
-        if (D_00DB520C < D_00DB5194) {
-            D_00DB520C++;
-            if (D_00DB520C == D_00DB5194) {
-                func_0073B320(64, 483, 4);
-            }
-        }
-    }
-}
-
-/* @draft 0x006D9865 ff7 func_006D9865 */
-void func_006D9865(void)
-{
-    if (func_0041AAE4(32) && (!D_00DB5158 && !D_00DB2458)) {
-        D_00DB5200[D_00DB520C] = 1;
-        if (D_00DB520C < D_00DB5194) {
-            D_00DB520C++;
-            if (D_00DB520C == D_00DB5194) {
-                func_0073B320(64, 483, 4);
+    if (AreButtonsPressed(32) && (!reelButtonDelay && !isBattlePaused)) {
+        reelsStopped[stoppedReelCount] = 1;
+        if (stoppedReelCount < tifaReelCount) {
+            stoppedReelCount++;
+            if (stoppedReelCount == tifaReelCount) {
+                PlaySoundOnChannel(64, 483, 4);
             }
         }
     }
 }
 
-/* @draft 0x006D98E4 ff7 func_006D98E4 */
-void func_006D98E4(void)
+/* WHAT IT DOES: Stops the next of Tifa's reels when button 32 is pressed. Nobody calls it; the
+ *      drawing routines hold a copy.
+ * HOW: The last reel stops the sound.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D9865 ff7 StopTifaReel */
+void StopTifaReel(void)
 {
-    int local_4i;
-
-    for (local_4i = 0; local_4i < D_00DB5194; local_4i++) {
-        D_00999F64[local_4i] = *(u8 *)((char *)D_00910190 + D_00DB5040[local_4i] * 16 + (2 - D_00DB51E8[local_4i] / 4 & 0xf));
+    if (AreButtonsPressed(32) && (!reelButtonDelay && !isBattlePaused)) {
+        reelsStopped[stoppedReelCount] = 1;
+        if (stoppedReelCount < tifaReelCount) {
+            stoppedReelCount++;
+            if (stoppedReelCount == tifaReelCount) {
+                PlaySoundOnChannel(64, 483, 4);
+            }
+        }
     }
 }
 
-/* @draft 0x006D994B ff7 func_006D994B */
-void func_006D994B(void)
+/* WHAT IT DOES: Keeps the pictures on which Tifa's reels have stopped, for the limit break.
+ * HOW: Reads the picture in the middle row of each reel.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D98E4 ff7 StoreTifaReelResults */
+void StoreTifaReelResults(void)
 {
-    int unused_8l[2];
+    int reel;
 
-    D_00DB5210 = 0;
-    D_00DB5158 = 10;
+    for (reel = 0; reel < tifaReelCount; reel++) {
+        tifaReelResults[reel] = *(u8 *)((char *)tifaReelPictures + tifaReelLimits[reel] * 16 + (2 - reelPositions[reel] / 4 & 0xf));
+    }
 }
 
-/* @draft 0x006D9963 ff7 func_006D9963 */
-void func_006D9963(void)
+/* WHAT IT DOES: Lets the newest reel of the Battle Square turn.
+ * HOW: Clears a value that is not read and ignores the button for ten steps.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D994B ff7 StartArenaReel */
+void StartArenaReel(void)
 {
-    int local_8a;
-    int *local_4i;
+    int unused[2];
 
-    local_4i = (int *)D_00DB4EAC;
-    if (local_4i) {
-        for (local_8a = 0; local_8a < 3; local_8a++) {
-            D_00DB50E8[D_00DB4E48 * 3 + local_8a] = local_4i[(D_00DB4C38 * 7 * 3 + local_8a * 7 + D_00DB4E48)];
+    arenaReelCleared = 0;
+    reelButtonDelay = 10;
+}
+
+/* WHAT IT DOES: Takes the three handicaps for the next reel of the Battle Square.
+ * HOW: The loaded data has a row of 21 entries for each start value; the entries of a reel
+ *      stand seven apart in it. Without data all seven reels are cleared.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D9963 ff7 LoadArenaReel */
+void LoadArenaReel(void)
+{
+    int i;
+    int *reelData;
+
+    reelData = (int *)arenaReelData;
+    if (reelData) {
+        for (i = 0; i < 3; i++) {
+            arenaReels[arenaFightsWon * 3 + i] = reelData[(arenaReelRow * 7 * 3 + i * 7 + arenaFightsWon)];
         }
     } else {
-        for (local_8a = 0; local_8a < 21; local_8a++) {
-            D_00DB50E8[local_8a] = 0;
+        for (i = 0; i < 21; i++) {
+            arenaReels[i] = 0;
         }
     }
 }
 
-/* @draft 0x006D99F9 ff7 func_006D99F9 */
-int func_006D99F9(void)
+/* WHAT IT DOES: Tells whether the newest reel of the Battle Square is stopped.
+ * HOW: Reads its mark.
+ * Entry: nothing.
+ * Exit: 1 when it is stopped. */
+/* @implements 0x006D99F9 ff7 IsArenaReelStopped */
+int IsArenaReelStopped(void)
 {
-    return D_00DB5230[D_00DB4E48];
+    return arenaReelsStopped[arenaFightsWon];
 }
 
-/* @draft 0x006D9A0F ff7 func_006D9A0F */
+/* WHAT IT DOES: Draws the window of the Battle Square between two fights, on the 640 by 480
+ *      screen, and turns its reels.
+ * HOW: By the step: 0 the question whether to go on with the battle points so far, 1 the reels,
+ *      one for each fight so far, 2 the word to start, 3 what the reel has brought, 5 the
+ *      praise. A reel shows three handicaps in turn, taken from a picture of five to a row,
+ *      with a palette for each. A stopped reel runs on to the next whole picture. Button 32
+ *      stops the newest reel and its sound.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D9A0F ff7 DrawArenaWindow */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_006D9A0F(void)
+void DrawArenaWindow(void)
 {
-    int local_4Cm;
-    int unused_48c[2];
-    int local_40i;
-    int unused_3Ce;
-    int local_38f;
-    int unused_34o;
-    int local_30e;
-    int local_2Ce;
-    int local_28c;
-    int local_24p;
-    int local_20a;
-    int local_1Ca;
-    int unused_18i[4];
-    int local_8h;
-    int local_4i;
+    int firstX;
+    int notUsed[2];
+    int handicap;
+    int oneNotUsed;
+    int count;
+    int spare;
+    int ownJ;
+    int pictureVNow;
+    int u;
+    int theBattlePoints;
+    int textWidthNow;
+    int myReel;
+    int unused[4];
+    int pictureX;
+    int theY;
 
-    switch (D_00DB3684) {
+    switch (arenaStep) {
     case 0:
-        D_00DB1F38 = D_00DB4E48 + 1;
-        func_006EBCC3(32, 364, D_00910248, 7, 0x3ecd4fdf);
-        func_006EBCC3(92, 404, "/F", 7, 0x3ecd4fdf);
-        local_24p = D_00DB1F34 + D_00DB1F35 * 256 + (D_00DB1F36 << 16) + (D_00DB1F37 << 24);
-        func_006EBCC3(352, 372, "#URRENT", 5, 0x3ecd4fdf);
-        func_006EF8F4(480, 404, local_24p, 10, 7, 0x3ecd4fdf);
+        savedArenaFights = arenaFightsWon + 1;
+        DrawMenuText(32, 364, arenaQuestionText, 7, 0x3ecd4fdf);
+        DrawMenuText(92, 404, "/F", 7, 0x3ecd4fdf);
+        theBattlePoints = battlePointsByte0 + battlePointsByte1 * 256 + (battlePointsByte2 << 16) + (battlePointsByte3 << 24);
+        DrawMenuText(352, 372, "#URRENT", 5, 0x3ecd4fdf);
+        DrawNumber(480, 404, theBattlePoints, 10, 7, 0x3ecd4fdf);
         break;
     case 1:
-        local_38f = D_00DB4E48 + 1;
-        local_4Cm = 320 - local_38f * 64 / 2;
-        func_006C6C9E(28);
-        func_006ED7C7(local_4Cm, 354, local_38f * 64, 100);
-        for (local_1Ca = 0; local_1Ca < local_38f; local_1Ca++) {
-            for (local_30e = 0; local_30e < 4; local_30e++) {
-                local_40i = D_00DB50E8[local_1Ca * 3 + abs((local_30e - 1 - D_00DB5218[local_1Ca] / 8) % 3)] >> 24;
-                local_28c = local_40i % 5;
-                local_2Ce = local_40i / 5;
-                local_28c *= 64;
-                local_2Ce *= 64;
-                local_4i = local_30e * 64 + (D_00DB5218[local_1Ca] & 7) * 8 + 244;
-                local_8h = local_4Cm + local_1Ca * 64;
-                func_006DB381(local_8h, local_4i, local_28c, local_2Ce, D_00910230[local_40i]);
+        count = arenaFightsWon + 1;
+        firstX = 320 - count * 64 / 2;
+        BeginBattleWindowList(28);
+        DrawReelShading(firstX, 354, count * 64, 100);
+        for (myReel = 0; myReel < count; myReel++) {
+            for (ownJ = 0; ownJ < 4; ownJ++) {
+                handicap = arenaReels[myReel * 3 + abs((ownJ - 1 - arenaReelPositions[myReel] / 8) % 3)] >> 24;
+                u = handicap % 5;
+                pictureVNow = handicap / 5;
+                u *= 64;
+                pictureVNow *= 64;
+                theY = ownJ * 64 + (arenaReelPositions[myReel] & 7) * 8 + 244;
+                pictureX = firstX + myReel * 64;
+                DrawArenaReelPicture(pictureX, theY, u, pictureVNow, handicapPalettes[handicap]);
             }
         }
-        func_006C6CA3(28);
-        for (local_1Ca = 0; local_1Ca < local_38f; local_1Ca++) {
-            if (!D_00DB5230[local_1Ca]) {
-                D_00DB5218[local_1Ca]++;
-            } else if (D_00DB5230[local_1Ca] && D_00DB5218[local_1Ca] & 7) {
-                D_00DB5218[local_1Ca]++;
+        EndBattleWindowList(28);
+        for (myReel = 0; myReel < count; myReel++) {
+            if (!arenaReelsStopped[myReel]) {
+                arenaReelPositions[myReel]++;
+            } else if (arenaReelsStopped[myReel] && arenaReelPositions[myReel] & 7) {
+                arenaReelPositions[myReel]++;
             }
         }
-        if (D_00DB5158) {
-            D_00DB5158--;
+        if (reelButtonDelay) {
+            reelButtonDelay--;
         }
-        if (func_0041AAE4(32) && (!D_00DB5158 && !D_00DB2458)) {
-            D_00DB5230[D_00DB4E48] = 1;
-            func_0073B320(64, 483, 4);
+        if (AreButtonsPressed(32) && (!reelButtonDelay && !isBattlePaused)) {
+            arenaReelsStopped[arenaFightsWon] = 1;
+            PlaySoundOnChannel(64, 483, 4);
         }
         break;
     case 2:
-        local_20a = func_006EB662(D_00910286);
-        func_006EBCC3(320 - local_20a / 2, 392, D_00910286, D_00DB352C & 7, 0x3ecd4fdf);
+        textWidthNow = GetTextWidth(arenaSlotText);
+        DrawMenuText(320 - textWidthNow / 2, 392, arenaSlotText, battleMenuFrame & 7, 0x3ecd4fdf);
         break;
     case 3:
-        func_006EBCC3(274, 404, D_009102C8, 7, 0x3ecd4fdf);
-        func_006EBCC3(170, 372, (char *)(((D_00DB50E8[D_00DB4E48 * 3 + abs((1 - D_00DB5218[D_00DB4E48] / 8) % 3)] >> 24) + 1) * 32 + (int)D_009102C8), D_00DB352C & 7, 0x3ecd4fdf);
+        DrawMenuText(274, 404, arenaResultTexts, 7, 0x3ecd4fdf);
+        DrawMenuText(170, 372, (char *)(((arenaReels[arenaFightsWon * 3 + abs((1 - arenaReelPositions[arenaFightsWon] / 8) % 3)] >> 24) + 1) * 32 + (int)arenaResultTexts), battleMenuFrame & 7, 0x3ecd4fdf);
         break;
     case 5:
-        func_006EBCC3(320 - func_006EB662(D_0091029C) / 2, 372, D_0091029C, D_00DB352C & 7, 0x3ecd4fdf);
+        DrawMenuText(320 - GetTextWidth(arenaPraiseText) / 2, 372, arenaPraiseText, battleMenuFrame & 7, 0x3ecd4fdf);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006D9E5C ff7 func_006D9E5C */
+/* WHAT IT DOES: Draws the window of the Battle Square between two fights, on the 320 by 240
+ *      screen, and turns its reels.
+ * HOW: The same as for the larger screen, with the one picture of the smaller set and half the
+ *      distances.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006D9E5C ff7 DrawArenaWindowLow */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_006D9E5C(void)
+void DrawArenaWindowLow(void)
 {
-    S_006D9E5C_m5C *local_5Cl;
-    S_006D9E5C_m58 *local_58j;
-    S_006D9E5C_m54 *local_54g;
-    S_006D9E5C_m50 *local_50h;
-    int local_4Ck;
-    float local_48e;
-    float local_44f;
-    int local_40;
-    float local_3Ch;
-    int local_38d;
-    float local_34b;
-    int local_30c;
-    int local_2Cc;
-    int local_28a;
-    int local_24a;
-    int local_20n;
-    int local_1C;
-    int unused_18[4];
-    int local_8i;
-    int local_4i;
+    ScreenVertex *bottomRightPicture;
+    ScreenVertex *pictureUpperRight;
+    ScreenVertex *onePictureLowerLeft;
+    ScreenVertex *topLeftPicture;
+    int curFirstX;
+    float sizeV;
+    float sizeU;
+    int handicap;
+    float curPictureV;
+    int reelCount;
+    float thePictureU;
+    int rowNow;
+    int sheetYUsed;
+    int sheetXVar;
+    int thisBattlePoints;
+    int textWidth;
+    int myReel;
+    int unused[4];
+    int pictureX;
+    int theY;
 
-    switch (D_00DB3684) {
+    switch (arenaStep) {
     case 0:
-        D_00DB1F38 = D_00DB4E48 + 1;
-        func_006F0CEA(16, 182, D_00910248, 7, 0x3ecd4fdf);
-        func_006F0CEA(46, 202, "/F", 7, 0x3ecd4fdf);
-        local_24a = D_00DB1F34 + D_00DB1F35 * 256 + (D_00DB1F36 << 16) + (D_00DB1F37 << 24);
-        func_006F0CEA(176, 186, "#URRENT", 5, 0x3ecd4fdf);
-        func_006F3116(240, 202, local_24a, 10, 7, 0x3ecd4fdf);
+        savedArenaFights = arenaFightsWon + 1;
+        DrawMenuTextLow(16, 182, arenaQuestionText, 7, 0x3ecd4fdf);
+        DrawMenuTextLow(46, 202, "/F", 7, 0x3ecd4fdf);
+        thisBattlePoints = battlePointsByte0 + battlePointsByte1 * 256 + (battlePointsByte2 << 16) + (battlePointsByte3 << 24);
+        DrawMenuTextLow(176, 186, "#URRENT", 5, 0x3ecd4fdf);
+        DrawNumberLow(240, 202, thisBattlePoints, 10, 7, 0x3ecd4fdf);
         break;
     case 1:
-        local_38d = D_00DB4E48 + 1;
-        local_4Ck = 160 - local_38d * 32 / 2;
-        func_006C6C9E(28);
-        func_006F28F5(local_4Ck, 177, local_38d * 32, 50);
-        if (func_006C3DB2() && func_0066DC3B(local_38d * 4, D_00DB2D70)) {
-            for (local_1C = 0; local_1C < local_38d; local_1C++) {
-                for (local_30c = 0; local_30c < 4; local_30c++) {
-                    local_40 = D_00DB50E8[local_1C * 3 + abs((local_30c - 1 - D_00DB5218[local_1C] / 8) % 3)] >> 24;
-                    local_28a = local_40 % 5;
-                    local_2Cc = local_40 / 5;
-                    local_28a *= 32;
-                    local_2Cc *= 32;
-                    local_4i = local_30c * 32 + (D_00DB5218[local_1C] & 7) * 4 + 122;
-                    local_8i = local_4Ck + local_1C * 32;
-                    local_34b = (float)local_28a * 0.00390625f;
-                    local_3Ch = (float)local_2Cc * 0.00390625f;
-                    local_48e = 0.125f;
-                    local_44f = local_48e;
-                    local_8i += D_00DB2644;
-                    local_4i += D_00DB2648;
-                    local_50h = (S_006D9E5C_m50 *)D_00DB2D70->f70;
-                    local_50h->f00 = (float)local_8i;
-                    local_50h->f04 = (float)local_4i;
-                    local_50h->f08 = 0x3ecd4fdf;
-                    local_50h->f0C = 0x3f800000;
-                    local_50h->f10 = -0x7f000001;
-                    local_50h->f14 = -0x1000000;
-                    local_50h->f18 = *(int *)&local_34b;
-                    local_50h->f1C = *(int *)&local_3Ch;
-                    local_54g = (S_006D9E5C_m54 *)((int)D_00DB2D70->f70 + 32);
-                    local_54g->f00 = (float)local_8i;
-                    local_54g->f04 = (float)local_4i + 32.0f;
-                    local_54g->f08 = 0x3ecd4fdf;
-                    local_54g->f0C = 0x3f800000;
-                    local_54g->f10 = -0x7f000001;
-                    local_54g->f14 = -0x1000000;
-                    local_54g->f18 = *(int *)&local_34b;
-                    local_54g->f1C = local_3Ch + local_48e;
-                    local_58j = (S_006D9E5C_m58 *)((int)D_00DB2D70->f70 + 64);
-                    local_58j->f00 = (float)local_8i + 32.0f;
-                    local_58j->f04 = (float)local_4i;
-                    local_58j->f08 = 0x3ecd4fdf;
-                    local_58j->f0C = 0x3f800000;
-                    local_58j->f10 = -0x7f000001;
-                    local_58j->f14 = -0x1000000;
-                    local_58j->f18 = local_34b + local_44f;
-                    local_58j->f1C = *(int *)&local_3Ch;
-                    local_5Cl = (S_006D9E5C_m5C *)((int)D_00DB2D70->f70 + 96);
-                    local_5Cl->f00 = (float)local_8i + 32.0f;
-                    local_5Cl->f04 = (float)local_4i + 32.0f;
-                    local_5Cl->f08 = 0x3ecd4fdf;
-                    local_5Cl->f0C = 0x3f800000;
-                    local_5Cl->f10 = -0x7f000001;
-                    local_5Cl->f14 = -0x1000000;
-                    local_5Cl->f18 = local_34b + local_44f;
-                    local_5Cl->f1C = local_3Ch + local_48e;
-                    *D_00DB2D70->f78 = D_00910230[local_40];
-                    D_00DB2D70->f7C = (S_00428FFC_mC *)D_00910230[local_40];
-                    *(int *)((char *)D_00DB2D70 + 112) += (int)D_00DB2D70->f40;
-                    D_00DB2D70->f78++;
+        reelCount = arenaFightsWon + 1;
+        curFirstX = 160 - reelCount * 32 / 2;
+        BeginBattleWindowList(28);
+        DrawReelShadingLow(curFirstX, 177, reelCount * 32, 50);
+        if (IsMenuDrawing() && ReserveSpritePrimitives(reelCount * 4, arenaReelTextureLow)) {
+            for (myReel = 0; myReel < reelCount; myReel++) {
+                for (rowNow = 0; rowNow < 4; rowNow++) {
+                    handicap = arenaReels[myReel * 3 + abs((rowNow - 1 - arenaReelPositions[myReel] / 8) % 3)] >> 24;
+                    sheetXVar = handicap % 5;
+                    sheetYUsed = handicap / 5;
+                    sheetXVar *= 32;
+                    sheetYUsed *= 32;
+                    theY = rowNow * 32 + (arenaReelPositions[myReel] & 7) * 4 + 122;
+                    pictureX = curFirstX + myReel * 32;
+                    thePictureU = (float)sheetXVar * 0.00390625f;
+                    curPictureV = (float)sheetYUsed * 0.00390625f;
+                    sizeV = 0.125f;
+                    sizeU = sizeV;
+                    pictureX += menuOriginX;
+                    theY += menuOriginY;
+                    topLeftPicture = arenaReelTextureLow->currentVertices;
+                    topLeftPicture->x = (float)pictureX;
+                    topLeftPicture->y = (float)theY;
+                    topLeftPicture->z = 0x3ecd4fdf;
+                    topLeftPicture->rhw = 0x3f800000;
+                    topLeftPicture->colour = -0x7f000001;
+                    topLeftPicture->specular = -0x1000000;
+                    topLeftPicture->u = *(int *)&thePictureU;
+                    topLeftPicture->v = *(int *)&curPictureV;
+                    onePictureLowerLeft = arenaReelTextureLow->currentVertices + 1;
+                    onePictureLowerLeft->x = (float)pictureX;
+                    onePictureLowerLeft->y = (float)theY + 32.0f;
+                    onePictureLowerLeft->z = 0x3ecd4fdf;
+                    onePictureLowerLeft->rhw = 0x3f800000;
+                    onePictureLowerLeft->colour = -0x7f000001;
+                    onePictureLowerLeft->specular = -0x1000000;
+                    onePictureLowerLeft->u = *(int *)&thePictureU;
+                    *(float *)&onePictureLowerLeft->v = curPictureV + sizeV;
+                    pictureUpperRight = arenaReelTextureLow->currentVertices + 2;
+                    pictureUpperRight->x = (float)pictureX + 32.0f;
+                    pictureUpperRight->y = (float)theY;
+                    pictureUpperRight->z = 0x3ecd4fdf;
+                    pictureUpperRight->rhw = 0x3f800000;
+                    pictureUpperRight->colour = -0x7f000001;
+                    pictureUpperRight->specular = -0x1000000;
+                    *(float *)&pictureUpperRight->u = thePictureU + sizeU;
+                    pictureUpperRight->v = *(int *)&curPictureV;
+                    bottomRightPicture = arenaReelTextureLow->currentVertices + 3;
+                    bottomRightPicture->x = (float)pictureX + 32.0f;
+                    bottomRightPicture->y = (float)theY + 32.0f;
+                    bottomRightPicture->z = 0x3ecd4fdf;
+                    bottomRightPicture->rhw = 0x3f800000;
+                    bottomRightPicture->colour = -0x7f000001;
+                    bottomRightPicture->specular = -0x1000000;
+                    *(float *)&bottomRightPicture->u = thePictureU + sizeU;
+                    *(float *)&bottomRightPicture->v = curPictureV + sizeV;
+                    *arenaReelTextureLow->currentPalette = handicapPalettes[handicap];
+                    arenaReelTextureLow->lastPalette = (int)((void *)handicapPalettes[handicap]);
+                    *(int *)((char *)arenaReelTextureLow + 112) += arenaReelTextureLow->vertexBytes;
+                    arenaReelTextureLow->currentPalette++;
                 }
             }
         }
-        func_006C6CA3(28);
-        for (local_1C = 0; local_1C < local_38d; local_1C++) {
-            if (!D_00DB5230[local_1C]) {
-                D_00DB5218[local_1C]++;
-            } else if (D_00DB5230[local_1C] && D_00DB5218[local_1C] & 7) {
-                D_00DB5218[local_1C]++;
+        EndBattleWindowList(28);
+        for (myReel = 0; myReel < reelCount; myReel++) {
+            if (!arenaReelsStopped[myReel]) {
+                arenaReelPositions[myReel]++;
+            } else if (arenaReelsStopped[myReel] && arenaReelPositions[myReel] & 7) {
+                arenaReelPositions[myReel]++;
             }
         }
-        if (D_00DB5158) {
-            D_00DB5158--;
+        if (reelButtonDelay) {
+            reelButtonDelay--;
         }
-        if (func_0041AAE4(32) && (!D_00DB5158 && !D_00DB2458)) {
-            D_00DB5230[D_00DB4E48] = 1;
-            func_0073B320(64, 483, 4);
+        if (AreButtonsPressed(32) && (!reelButtonDelay && !isBattlePaused)) {
+            arenaReelsStopped[arenaFightsWon] = 1;
+            PlaySoundOnChannel(64, 483, 4);
         }
         break;
     case 2:
-        local_20n = func_006F0718(D_00910286);
-        func_006F0CEA(160 - local_20n / 2, 196, D_00910286, D_00DB352C & 7, 0x3ecd4fdf);
+        textWidth = GetTextWidthLow(arenaSlotText);
+        DrawMenuTextLow(160 - textWidth / 2, 196, arenaSlotText, battleMenuFrame & 7, 0x3ecd4fdf);
         break;
     case 3:
-        func_006F0CEA(137, 202, D_009102C8, 7, 0x3ecd4fdf);
-        func_006F0CEA(85, 186, (char *)(((D_00DB50E8[D_00DB4E48 * 3 + abs((1 - D_00DB5218[D_00DB4E48] / 8) % 3)] >> 24) + 1) * 32 + (int)D_009102C8), D_00DB352C & 7, 0x3ecd4fdf);
+        DrawMenuTextLow(137, 202, arenaResultTexts, 7, 0x3ecd4fdf);
+        DrawMenuTextLow(85, 186, (char *)(((arenaReels[arenaFightsWon * 3 + abs((1 - arenaReelPositions[arenaFightsWon] / 8) % 3)] >> 24) + 1) * 32 + (int)arenaResultTexts), battleMenuFrame & 7, 0x3ecd4fdf);
         break;
     case 5:
-        func_006F0CEA(160 - func_006F0718(D_0091029C) / 2, 186, D_0091029C, D_00DB352C & 7, 0x3ecd4fdf);
+        DrawMenuTextLow(160 - GetTextWidthLow(arenaPraiseText) / 2, 186, arenaPraiseText, battleMenuFrame & 7, 0x3ecd4fdf);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006DA4C4 ff7 func_006DA4C4 */
-void func_006DA4C4(void)
+/* WHAT IT DOES: Stops the newest reel of the Battle Square when button 32 is pressed. Nobody
+ *      calls it; the drawing routines hold a copy.
+ * HOW: Sets its mark and stops the sound.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006DA4C4 ff7 StopArenaReel */
+void StopArenaReel(void)
 {
-    if (func_0041AAE4(32) && (!D_00DB5158 && !D_00DB2458)) {
-        D_00DB5230[D_00DB4E48] = 1;
-        func_0073B320(64, 483, 4);
+    if (AreButtonsPressed(32) && (!reelButtonDelay && !isBattlePaused)) {
+        arenaReelsStopped[arenaFightsWon] = 1;
+        PlaySoundOnChannel(64, 483, 4);
     }
 }
 
-/* @draft 0x006DA50E ff7 func_006DA50E */
+/* WHAT IT DOES: Gives the battle points for a stopped reel of the Battle Square and does what
+ *      its handicap says.
+ * HOW: The upper byte of the entry in the middle row is the handicap, the rest the points.
+ *      Handicaps 0 to 5 break materia, 6 takes the accessory, 10 halves dexterity, 15 takes 30
+ *      HP for each hour played, 16 and 17 take 5 or 10 levels, 18 to 20 halve the most HP, the
+ *      most MP or both, 21 takes all MP, 23 heals, 12 to 14 bring Mini, Poison and Toad. A
+ *      level or HP that comes out wrong is set to 1. Then the fighter's values are worked out
+ *      anew, and what earlier reels brought is done again: 7 refuses items, 8 halves defence, 9
+ *      attack, 11 the accuracy of the weapon.
+ * Entry: nothing.
+ * Exit: nothing; the record of the fighter, his battle values and the points in the saved game
+ *        are changed. */
+/* @implements 0x006DA50E ff7 ApplyArenaHandicap */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_006DA50E(void)
+void ApplyArenaHandicap(void)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    int local_4i;
+    int oneFighter;
+    int lastReel;
+    int battlePoints;
+    int i;
+    int handicap;
+    int curPlace;
 
-    local_14g = D_00DB4E48 - 1;
-    local_10e = D_00DB1F34 + D_00DB1F35 * 256 + (D_00DB1F36 << 16) + (D_00DB1F37 << 24);
-    local_10e += D_00DB50E8[local_14g * 3 + abs((1 - D_00DB5218[local_14g] / 8) % 3)] & 0xffffff;
-    D_00DB1F34 = local_10e & 0xff;
-    D_00DB1F35 = local_10e >> 8 & 0xff;
-    D_00DB1F36 = local_10e >> 16 & 0xff;
-    D_00DB1F37 = local_10e >> 24 & 0xff;
-    local_8g = D_00DB50E8[local_14g * 3 + abs((1 - D_00DB5218[local_14g] / 8) % 3)] >> 24;
-    local_18 = func_006DAAD1();
-    local_4i = func_006DAB19();
-    D_00DB5188 = 0;
-    switch ((u32)local_8g) {
+    lastReel = arenaFightsWon - 1;
+    battlePoints = battlePointsByte0 + battlePointsByte1 * 256 + (battlePointsByte2 << 16) + (battlePointsByte3 << 24);
+    battlePoints += arenaReels[lastReel * 3 + abs((1 - arenaReelPositions[lastReel] / 8) % 3)] & 0xffffff;
+    battlePointsByte0 = battlePoints & 0xff;
+    battlePointsByte1 = battlePoints >> 8 & 0xff;
+    battlePointsByte2 = battlePoints >> 16 & 0xff;
+    battlePointsByte3 = battlePoints >> 24 & 0xff;
+    handicap = arenaReels[lastReel * 3 + abs((1 - arenaReelPositions[lastReel] / 8) % 3)] >> 24;
+    oneFighter = GetArenaFighter();
+    curPlace = GetArenaFighterPlace();
+    arenaHandicaps = 0;
+    switch ((u32)handicap) {
     case 0:
     case 1:
     case 2:
     case 3:
     case 4:
     case 5:
-        func_006DAB59(local_18, local_8g);
-        D_00DB3688[local_4i].f00 = 0;
-        D_00DB3688[local_4i].f04 = 0;
+        BreakArenaMateria(oneFighter, handicap);
+        battleMenuCursors[curPlace].column = 0;
+        battleMenuCursors[curPlace].row = 0;
         break;
     case 6:
-        D_00DB1374[local_18].f1E = 255;
+        characterRecords[oneFighter].accessory = 255;
         break;
     case 10:
-        D_00DB1374[local_18].f06 = D_00DB1374[local_18].f06 / 2;
+        characterRecords[oneFighter].dexterity = characterRecords[oneFighter].dexterity / 2;
         break;
     case 15:
-        D_00DB1374[local_18].f2C -= func_006C03AF(D_00DB1EA0) * 30;
+        characterRecords[oneFighter].hp -= GetHours(playSeconds) * 30;
         break;
     case 16:
-        D_00DB1374[local_18].f01 -= 5;
+        characterRecords[oneFighter].level -= 5;
         break;
     case 17:
-        D_00DB1374[local_18].f01 -= 10;
+        characterRecords[oneFighter].level -= 10;
         break;
     case 18:
-        D_00DB1374[local_18].f2E = D_00DB1374[local_18].f2E / 2;
+        characterRecords[oneFighter].baseHp = characterRecords[oneFighter].baseHp / 2;
         break;
     case 19:
-        D_00DB1374[local_18].f32 = D_00DB1374[local_18].f32 / 2;
+        characterRecords[oneFighter].baseMp = characterRecords[oneFighter].baseMp / 2;
         break;
     case 20:
-        D_00DB1374[local_18].f2E = D_00DB1374[local_18].f2E / 2;
-        D_00DB1374[local_18].f32 = D_00DB1374[local_18].f32 / 2;
+        characterRecords[oneFighter].baseHp = characterRecords[oneFighter].baseHp / 2;
+        characterRecords[oneFighter].baseMp = characterRecords[oneFighter].baseMp / 2;
         break;
     case 21:
-        D_00DB1374[local_18].f30 = 0;
+        characterRecords[oneFighter].mp = 0;
         break;
     case 23:
-        D_00DB5188 |= 0x10;
+        arenaHandicaps |= 0x10;
         break;
     case 12:
-        D_00DB5188 |= 2;
+        arenaHandicaps |= 2;
         break;
     case 13:
-        D_00DB5188 |= 4;
+        arenaHandicaps |= 4;
         break;
     case 14:
-        D_00DB5188 |= 8;
+        arenaHandicaps |= 8;
     }
-    if (D_00DB1374[local_18].f01 > 100 || !D_00DB1374[local_18].f01) {
-        D_00DB1374[local_18].f01 = 1;
+    if (characterRecords[oneFighter].level > 100 || !characterRecords[oneFighter].level) {
+        characterRecords[oneFighter].level = 1;
     }
-    if (D_00DB1374[local_18].f2C > 0x270f || !D_00DB1374[local_18].f2C) {
-        D_00DB1374[local_18].f2C = 1;
+    if (characterRecords[oneFighter].hp > 0x270f || !characterRecords[oneFighter].hp) {
+        characterRecords[oneFighter].hp = 1;
     }
-    func_006BB61B(local_4i);
-    func_005CB23C(local_4i);
-    for (local_Cg = 0; local_Cg < D_00DB4E48; local_Cg++) {
-        local_8g = D_00DB50E8[local_Cg * 3 + abs((1 - D_00DB5218[local_Cg] / 8) % 3)] >> 24;
-        switch ((u32)local_8g) {
+    ComputeMemberStats(curPlace);
+    UpdateCharacterStats(curPlace);
+    for (i = 0; i < arenaFightsWon; i++) {
+        handicap = arenaReels[i * 3 + abs((1 - arenaReelPositions[i] / 8) % 3)] >> 24;
+        switch ((u32)handicap) {
         case 7:
-            D_00DB5188 |= 0x20;
+            arenaHandicaps |= 0x20;
             break;
         case 8:
-            D_00DABA81[local_4i].f09 = D_00DABA81[local_4i].f09 / 2;
+            memberStats[curPlace].defense = memberStats[curPlace].defense / 2;
             break;
         case 9:
-            D_00DABA81[local_4i].f07 = D_00DABA81[local_4i].f07 / 2;
+            memberStats[curPlace].attack = memberStats[curPlace].attack / 2;
             break;
         case 11:
-            D_00DABA81[local_4i].f40F = D_00DABA81[local_4i].f40F / 2;
+            memberStats[curPlace].weaponAccuracy = memberStats[curPlace].weaponAccuracy / 2;
         }
     }
-    D_00DB5088[local_4i] = D_00DABA81[local_4i].f0F * 256;
-    D_00DB50B8[local_4i] = D_00DABA81[local_4i].f13 * 256;
-    D_00DB3688[local_4i].f00 = 0;
-    D_00DB3688[local_4i].f04 = 0;
+    displayedHp[curPlace] = memberStats[curPlace].hp * 256;
+    displayedMp[curPlace] = memberStats[curPlace].mp * 256;
+    battleMenuCursors[curPlace].column = 0;
+    battleMenuCursors[curPlace].row = 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x006DAAD1 ff7 func_006DAAD1 */
-int func_006DAAD1(void)
+/* WHAT IT DOES: Gives the character who fights alone in the Battle Square.
+ * HOW: Takes the last place of the party that is not empty. The result is not set when all are
+ *      empty.
+ * Entry: nothing.
+ * Exit: the number of the character. */
+/* @implements 0x006DAAD1 ff7 GetArenaFighter */
+int GetArenaFighter(void)
 {
-    int local_8a;
-    int local_4i;
+    int fighter;
+    int theI;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (D_00DB1818[local_4i] != 255) {
-            local_8a = D_00DB1818[local_4i];
+    for (theI = 0; theI < 3; theI++) {
+        if (partyMembers[theI] != 255) {
+            fighter = partyMembers[theI];
         }
     }
-    return local_8a;
+    return fighter;
 }
 
-/* @draft 0x006DAB19 ff7 func_006DAB19 */
-int func_006DAB19(void)
+/* WHAT IT DOES: Gives the party place of the one who fights alone in the Battle Square.
+ * HOW: Takes the last place of the party that is not empty. The result is not set when all are
+ *      empty.
+ * Entry: nothing.
+ * Exit: the place, 0 to 2. */
+/* @implements 0x006DAB19 ff7 GetArenaFighterPlace */
+int GetArenaFighterPlace(void)
 {
-    int local_8a;
-    int local_4i;
+    int found;
+    int i;
 
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (D_00DB1818[local_4i] != 255) {
-            local_8a = local_4i;
+    for (i = 0; i < 3; i++) {
+        if (partyMembers[i] != 255) {
+            found = i;
         }
     }
-    return local_8a;
+    return found;
 }
 
-/* @draft 0x006DAB59 ff7 func_006DAB59 */
-void func_006DAB59(int arg0, int arg1)
+/* WHAT IT DOES: Breaks the materia of one kind that a character wears, as a handicap of the
+ *      Battle Square.
+ * HOW: Goes through the eight places of the weapon and of the armour and empties those whose
+ *      materia has the kind.
+ * Entry: the character, the handicap 0 to 5.
+ * Exit: nothing. */
+/* @implements 0x006DAB59 ff7 BreakArenaMateria */
+void BreakArenaMateria(int fighter, int handicap)
 {
-    int local_8a;
-    int local_4i;
+    int i;
+    int textColour;
 
-    for (local_8a = 0; local_8a < 8; local_8a++) {
-        if (*(int *)((char *)D_00DB1374 + arg0 * 132 + local_8a * 4 + 64) != -1) {
-            local_4i = func_006C1EB3(*(int *)((char *)D_00DB1374 + arg0 * 132 + local_8a * 4 + 64));
-            if (func_006DAC44(arg1, local_4i)) {
-                *(int *)((char *)D_00DB1374 + arg0 * 132 + local_8a * 4 + 64) = -1;
+    for (i = 0; i < 8; i++) {
+        if (*(int *)((char *)characterRecords + fighter * 132 + i * 4 + 64) != -1) {
+            textColour = GetMateriaColour(*(int *)((char *)characterRecords + fighter * 132 + i * 4 + 64));
+            if (DoesHandicapBreakMateria(handicap, textColour)) {
+                *(int *)((char *)characterRecords + fighter * 132 + i * 4 + 64) = -1;
             }
         }
-        if (*(int *)((char *)D_00DB1374 + arg0 * 132 + local_8a * 4 + 96) != -1) {
-            local_4i = func_006C1EB3(*(int *)((char *)D_00DB1374 + arg0 * 132 + local_8a * 4 + 96));
-            if (func_006DAC44(arg1, local_4i)) {
-                *(int *)((char *)D_00DB1374 + arg0 * 132 + local_8a * 4 + 96) = -1;
+        if (*(int *)((char *)characterRecords + fighter * 132 + i * 4 + 96) != -1) {
+            textColour = GetMateriaColour(*(int *)((char *)characterRecords + fighter * 132 + i * 4 + 96));
+            if (DoesHandicapBreakMateria(handicap, textColour)) {
+                *(int *)((char *)characterRecords + fighter * 132 + i * 4 + 96) = -1;
             }
         }
     }
 }
 
-/* @draft 0x006DAC44 ff7 func_006DAC44 */
-int func_006DAC44(int arg0, int arg1)
+/* WHAT IT DOES: Tells whether a handicap of the Battle Square breaks a kind of materia.
+ * HOW: Compares the text colour of the materia, which stands for its kind: 0 magic, 1 summon, 2
+ *      support, 3 independent, 4 command. Handicap 5 breaks all.
+ * Entry: the handicap, the text colour of the materia.
+ * Exit: 1 when it breaks. */
+/* @implements 0x006DAC44 ff7 DoesHandicapBreakMateria */
+int DoesHandicapBreakMateria(int handicap, int textColour)
 {
-    int local_4i;
+    int breaks;
 
-    local_4i = 0;
-    switch (arg0) {
+    breaks = 0;
+    switch (handicap) {
     case 0:
-        if (arg1 == 4) {
-            local_4i = 1;
+        if (textColour == 4) {
+            breaks = 1;
         }
         break;
     case 1:
-        if (arg1 == 10) {
-            local_4i = 1;
+        if (textColour == 10) {
+            breaks = 1;
         }
         break;
     case 2:
-        if (arg1 == 5) {
-            local_4i = 1;
+        if (textColour == 5) {
+            breaks = 1;
         }
         break;
     case 3:
-        if (arg1 == 9) {
-            local_4i = 1;
+        if (textColour == 9) {
+            breaks = 1;
         }
         break;
     case 4:
-        if (arg1 == 8) {
-            local_4i = 1;
+        if (textColour == 8) {
+            breaks = 1;
         }
         break;
     case 5:
-        local_4i = 1;
+        breaks = 1;
     }
-    return local_4i;
+    return breaks;
 }
 
-/* @draft 0x006DACD8 ff7 func_006DACD8 */
-int func_006DACD8(void)
+/* WHAT IT DOES: Gives the width of the first answer in the worry window, on the 640 by 480
+ *      screen.
+ * HOW: Measures the text.
+ * Entry: nothing.
+ * Exit: the width. */
+/* @implements 0x006DACD8 ff7 GetWorryAnswerWidth */
+int GetWorryAnswerWidth(void)
 {
-    return func_006EB662(D_0091060A);
+    return GetTextWidth(worryAnswerText);
 }
 
-/* @draft 0x006DACEA ff7 func_006DACEA */
-int func_006DACEA(void)
+/* WHAT IT DOES: Gives the width of the first answer in the worry window, on the 320 by 240
+ *      screen.
+ * HOW: Measures the text.
+ * Entry: nothing.
+ * Exit: the width. */
+/* @implements 0x006DACEA ff7 GetWorryAnswerWidthLow */
+int GetWorryAnswerWidthLow(void)
 {
-    return func_006F0718(D_0091060A);
+    return GetTextWidthLow(worryAnswerText);
 }
 
-/* @draft 0x006DACFC ff7 func_006DACFC */
-void func_006DACFC(void)
+/* WHAT IT DOES: Draws the window that asks whether the player is worried about the other
+ *      members, on the 640 by 480 screen.
+ * HOW: Draws the question and the two answers side by side, the second behind the width of the
+ *      first.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006DACFC ff7 DrawWorryWindow */
+void DrawWorryWindow(void)
 {
-    func_006EBCC3(32, 364, "7ORRIED", 7, 0x3ecd4fdf);
-    func_006EBCC3(88, 404, D_0091060A, 7, 0x3ecd4fdf);
-    func_006EBCC3(func_006DACD8() + 152, 404, ".OT", 7, 0x3ecd4fdf);
+    DrawMenuText(32, 364, "7ORRIED", 7, 0x3ecd4fdf);
+    DrawMenuText(88, 404, worryAnswerText, 7, 0x3ecd4fdf);
+    DrawMenuText(GetWorryAnswerWidth() + 152, 404, ".OT", 7, 0x3ecd4fdf);
 }
 
-/* @draft 0x006DAD5B ff7 func_006DAD5B */
-void func_006DAD5B(void)
+/* WHAT IT DOES: Draws the window that asks whether the player is worried about the other
+ *      members, on the 320 by 240 screen.
+ * HOW: Draws the question and the two answers side by side, the second behind the width of the
+ *      first.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006DAD5B ff7 DrawWorryWindowLow */
+void DrawWorryWindowLow(void)
 {
-    func_006F0CEA(16, 182, "7ORRIED", 7, 0x3ecd4fdf);
-    func_006F0CEA(44, 202, D_0091060A, 7, 0x3ecd4fdf);
-    func_006F0CEA(func_006DACEA() + 76, 202, ".OT", 7, 0x3ecd4fdf);
+    DrawMenuTextLow(16, 182, "7ORRIED", 7, 0x3ecd4fdf);
+    DrawMenuTextLow(44, 202, worryAnswerText, 7, 0x3ecd4fdf);
+    DrawMenuTextLow(GetWorryAnswerWidthLow() + 76, 202, ".OT", 7, 0x3ecd4fdf);
 }
 
-/* @draft 0x006DADB8 ff7 func_006DADB8 */
-void func_006DADB8(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Draws one picture of Cait Sith's reels, on the 640 by 480 screen.
+ * HOW: A picture is 64 by 96. The pictures lie in two textures: one that starts at line 192 has
+ *      its upper 64 lines in the first and the rest in the second, and is drawn in two pieces.
+ * Entry: x, y, the place in the picture sheet, the palette.
+ * Exit: nothing. */
+/* @implements 0x006DADB8 ff7 DrawCaitSlotPicture */
+void DrawCaitSlotPicture(int xArg, int yArg, int pictureU, int pictureV, int palette)
 {
-    S_006DADB8_m40 *local_40j;
-    S_006DADB8_m3C *local_3Cn;
-    S_006DADB8_m38 *local_38g;
-    S_006DADB8_m34 *local_34i;
-    S_006DADB8_m30 *local_30f;
-    S_006DADB8_m2C *local_2Cj;
-    S_006DADB8_m28 *local_28;
-    S_006DADB8_m24 *local_24e;
-    S_006DADB8_m20 *local_20b;
-    S_006DADB8_m1C *local_1Cf;
-    S_006DADB8_m18 *local_18p;
-    S_006DADB8_m14 *local_14a;
-    float local_10n;
-    float local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *lowerPartLowerRight;
+    ScreenVertex *lowerPartUpperRight;
+    ScreenVertex *bottomLeftLowerPartNow;
+    ScreenVertex *theLowerPartUpperLeft;
+    ScreenVertex *bottomRightUpperPartAt;
+    ScreenVertex *upperPartCorner;
+    ScreenVertex *upperPartLowerLeft;
+    ScreenVertex *upperPartUpperLeft;
+    ScreenVertex *wholeLowerRight;
+    ScreenVertex *wholeUpperRight;
+    ScreenVertex *wholeLowerLeft;
+    ScreenVertex *topLeftWhole;
+    float thisSizeV;
+    float widthU;
+    float textureV;
+    float theTextureU;
 
-    if (!func_006C3DB2()) {
-    } else if (arg3 < 192) {
-        if (func_0066DC3B(1, D_00DB2F80)) {
-            local_4i = (float)arg2 * 0.00390625f;
-            local_8h = (float)arg3 * 0.00390625f;
-            local_Cj = 0.25f;
-            local_10n = 0.375f;
-            local_14a = (S_006DADB8_m14 *)D_00DB2F80->f70;
-            local_14a->f00 = (float)arg0;
-            local_14a->f04 = (float)arg1;
-            local_14a->f08 = 0x3ecd4fdf;
-            local_14a->f0C = 0x3f800000;
-            local_14a->f10 = -0x7f000001;
-            local_14a->f14 = -0x1000000;
-            local_14a->f18 = *(int *)&local_4i;
-            local_14a->f1C = *(int *)&local_8h;
-            local_18p = (S_006DADB8_m18 *)((int)D_00DB2F80->f70 + 32);
-            local_18p->f00 = (float)arg0;
-            local_18p->f04 = (float)arg1 + 96.0f;
-            local_18p->f08 = 0x3ecd4fdf;
-            local_18p->f0C = 0x3f800000;
-            local_18p->f10 = -0x7f000001;
-            local_18p->f14 = -0x1000000;
-            local_18p->f18 = *(int *)&local_4i;
-            local_18p->f1C = local_8h + local_10n;
-            local_1Cf = (S_006DADB8_m1C *)((int)D_00DB2F80->f70 + 64);
-            local_1Cf->f00 = (float)arg0 + 64.0f;
-            local_1Cf->f04 = (float)arg1;
-            local_1Cf->f08 = 0x3ecd4fdf;
-            local_1Cf->f0C = 0x3f800000;
-            local_1Cf->f10 = -0x7f000001;
-            local_1Cf->f14 = -0x1000000;
-            local_1Cf->f18 = local_4i + local_Cj;
-            local_1Cf->f1C = *(int *)&local_8h;
-            local_20b = (S_006DADB8_m20 *)((int)D_00DB2F80->f70 + 96);
-            local_20b->f00 = (float)arg0 + 64.0f;
-            local_20b->f04 = (float)arg1 + 96.0f;
-            local_20b->f08 = 0x3ecd4fdf;
-            local_20b->f0C = 0x3f800000;
-            local_20b->f10 = -0x7f000001;
-            local_20b->f14 = -0x1000000;
-            local_20b->f18 = local_4i + local_Cj;
-            local_20b->f1C = local_8h + local_10n;
-            *D_00DB2F80->f78 = arg4;
-            D_00DB2F80->f7C = (S_00428FFC_mC *)arg4;
+    if (!IsMenuDrawing()) {
+    } else if (pictureV < 192) {
+        if (ReserveSpritePrimitives(1, caitSlotTextureA)) {
+            theTextureU = (float)pictureU * 0.00390625f;
+            textureV = (float)pictureV * 0.00390625f;
+            widthU = 0.25f;
+            thisSizeV = 0.375f;
+            topLeftWhole = caitSlotTextureA->currentVertices;
+            topLeftWhole->x = (float)xArg;
+            topLeftWhole->y = (float)yArg;
+            topLeftWhole->z = 0x3ecd4fdf;
+            topLeftWhole->rhw = 0x3f800000;
+            topLeftWhole->colour = -0x7f000001;
+            topLeftWhole->specular = -0x1000000;
+            topLeftWhole->u = *(int *)&theTextureU;
+            topLeftWhole->v = *(int *)&textureV;
+            wholeLowerLeft = caitSlotTextureA->currentVertices + 1;
+            wholeLowerLeft->x = (float)xArg;
+            wholeLowerLeft->y = (float)yArg + 96.0f;
+            wholeLowerLeft->z = 0x3ecd4fdf;
+            wholeLowerLeft->rhw = 0x3f800000;
+            wholeLowerLeft->colour = -0x7f000001;
+            wholeLowerLeft->specular = -0x1000000;
+            wholeLowerLeft->u = *(int *)&theTextureU;
+            *(float *)&wholeLowerLeft->v = textureV + thisSizeV;
+            wholeUpperRight = caitSlotTextureA->currentVertices + 2;
+            wholeUpperRight->x = (float)xArg + 64.0f;
+            wholeUpperRight->y = (float)yArg;
+            wholeUpperRight->z = 0x3ecd4fdf;
+            wholeUpperRight->rhw = 0x3f800000;
+            wholeUpperRight->colour = -0x7f000001;
+            wholeUpperRight->specular = -0x1000000;
+            *(float *)&wholeUpperRight->u = theTextureU + widthU;
+            wholeUpperRight->v = *(int *)&textureV;
+            wholeLowerRight = caitSlotTextureA->currentVertices + 3;
+            wholeLowerRight->x = (float)xArg + 64.0f;
+            wholeLowerRight->y = (float)yArg + 96.0f;
+            wholeLowerRight->z = 0x3ecd4fdf;
+            wholeLowerRight->rhw = 0x3f800000;
+            wholeLowerRight->colour = -0x7f000001;
+            wholeLowerRight->specular = -0x1000000;
+            *(float *)&wholeLowerRight->u = theTextureU + widthU;
+            *(float *)&wholeLowerRight->v = textureV + thisSizeV;
+            *caitSlotTextureA->currentPalette = palette;
+            caitSlotTextureA->lastPalette = palette;
         }
     } else {
-        if (func_0066DC3B(1, D_00DB2F80)) {
-            local_4i = (float)arg2 * 0.00390625f;
-            local_8h = (float)arg3 * 0.00390625f;
-            local_Cj = 0.25f;
-            local_10n = 0.25f;
-            local_24e = (S_006DADB8_m24 *)D_00DB2F80->f70;
-            local_24e->f00 = (float)arg0;
-            local_24e->f04 = (float)arg1;
-            local_24e->f08 = 0x3ecd4fdf;
-            local_24e->f0C = 0x3f800000;
-            local_24e->f10 = -0x7f000001;
-            local_24e->f14 = -0x1000000;
-            local_24e->f18 = *(int *)&local_4i;
-            local_24e->f1C = *(int *)&local_8h;
-            local_28 = (S_006DADB8_m28 *)((int)D_00DB2F80->f70 + 32);
-            local_28->f00 = (float)arg0;
-            local_28->f04 = (float)arg1 + 64.0f;
-            local_28->f08 = 0x3ecd4fdf;
-            local_28->f0C = 0x3f800000;
-            local_28->f10 = -0x7f000001;
-            local_28->f14 = -0x1000000;
-            local_28->f18 = *(int *)&local_4i;
-            local_28->f1C = local_8h + local_10n;
-            local_2Cj = (S_006DADB8_m2C *)((int)D_00DB2F80->f70 + 64);
-            local_2Cj->f00 = (float)arg0 + 64.0f;
-            local_2Cj->f04 = (float)arg1;
-            local_2Cj->f08 = 0x3ecd4fdf;
-            local_2Cj->f0C = 0x3f800000;
-            local_2Cj->f10 = -0x7f000001;
-            local_2Cj->f14 = -0x1000000;
-            local_2Cj->f18 = local_4i + local_Cj;
-            local_2Cj->f1C = *(int *)&local_8h;
-            local_30f = (S_006DADB8_m30 *)((int)D_00DB2F80->f70 + 96);
-            local_30f->f00 = (float)arg0 + 64.0f;
-            local_30f->f04 = (float)arg1 + 64.0f;
-            local_30f->f08 = 0x3ecd4fdf;
-            local_30f->f0C = 0x3f800000;
-            local_30f->f10 = -0x7f000001;
-            local_30f->f14 = -0x1000000;
-            local_30f->f18 = local_4i + local_Cj;
-            local_30f->f1C = local_8h + local_10n;
-            *D_00DB2F80->f78 = arg4;
-            D_00DB2F80->f7C = (S_00428FFC_mC *)arg4;
+        if (ReserveSpritePrimitives(1, caitSlotTextureA)) {
+            theTextureU = (float)pictureU * 0.00390625f;
+            textureV = (float)pictureV * 0.00390625f;
+            widthU = 0.25f;
+            thisSizeV = 0.25f;
+            upperPartUpperLeft = caitSlotTextureA->currentVertices;
+            upperPartUpperLeft->x = (float)xArg;
+            upperPartUpperLeft->y = (float)yArg;
+            upperPartUpperLeft->z = 0x3ecd4fdf;
+            upperPartUpperLeft->rhw = 0x3f800000;
+            upperPartUpperLeft->colour = -0x7f000001;
+            upperPartUpperLeft->specular = -0x1000000;
+            upperPartUpperLeft->u = *(int *)&theTextureU;
+            upperPartUpperLeft->v = *(int *)&textureV;
+            upperPartLowerLeft = caitSlotTextureA->currentVertices + 1;
+            upperPartLowerLeft->x = (float)xArg;
+            upperPartLowerLeft->y = (float)yArg + 64.0f;
+            upperPartLowerLeft->z = 0x3ecd4fdf;
+            upperPartLowerLeft->rhw = 0x3f800000;
+            upperPartLowerLeft->colour = -0x7f000001;
+            upperPartLowerLeft->specular = -0x1000000;
+            upperPartLowerLeft->u = *(int *)&theTextureU;
+            *(float *)&upperPartLowerLeft->v = textureV + thisSizeV;
+            upperPartCorner = caitSlotTextureA->currentVertices + 2;
+            upperPartCorner->x = (float)xArg + 64.0f;
+            upperPartCorner->y = (float)yArg;
+            upperPartCorner->z = 0x3ecd4fdf;
+            upperPartCorner->rhw = 0x3f800000;
+            upperPartCorner->colour = -0x7f000001;
+            upperPartCorner->specular = -0x1000000;
+            *(float *)&upperPartCorner->u = theTextureU + widthU;
+            upperPartCorner->v = *(int *)&textureV;
+            bottomRightUpperPartAt = caitSlotTextureA->currentVertices + 3;
+            bottomRightUpperPartAt->x = (float)xArg + 64.0f;
+            bottomRightUpperPartAt->y = (float)yArg + 64.0f;
+            bottomRightUpperPartAt->z = 0x3ecd4fdf;
+            bottomRightUpperPartAt->rhw = 0x3f800000;
+            bottomRightUpperPartAt->colour = -0x7f000001;
+            bottomRightUpperPartAt->specular = -0x1000000;
+            *(float *)&bottomRightUpperPartAt->u = theTextureU + widthU;
+            *(float *)&bottomRightUpperPartAt->v = textureV + thisSizeV;
+            *caitSlotTextureA->currentPalette = palette;
+            caitSlotTextureA->lastPalette = palette;
         }
-        if (func_0066DC3B(1, D_00DB2CC4)) {
-            local_8h = 0.0f;
-            local_10n = 1.0f;
-            local_34i = (S_006DADB8_m34 *)D_00DB2CC4->f70;
-            local_34i->f00 = (float)arg0;
-            local_34i->f04 = (float)arg1 + 64.0f;
-            local_34i->f08 = 0x3ecd4fdf;
-            local_34i->f0C = 0x3f800000;
-            local_34i->f10 = -0x7f000001;
-            local_34i->f14 = -0x1000000;
-            local_34i->f18 = *(int *)&local_4i;
-            local_34i->f1C = *(int *)&local_8h;
-            local_38g = (S_006DADB8_m38 *)((int)D_00DB2CC4->f70 + 32);
-            local_38g->f00 = (float)arg0;
-            local_38g->f04 = (float)arg1 + 64.0f + 32.0f;
-            local_38g->f08 = 0x3ecd4fdf;
-            local_38g->f0C = 0x3f800000;
-            local_38g->f10 = -0x7f000001;
-            local_38g->f14 = -0x1000000;
-            local_38g->f18 = *(int *)&local_4i;
-            local_38g->f1C = local_8h + local_10n;
-            local_3Cn = (S_006DADB8_m3C *)((int)D_00DB2CC4->f70 + 64);
-            local_3Cn->f00 = (float)arg0 + 64.0f;
-            local_3Cn->f04 = (float)arg1 + 64.0f;
-            local_3Cn->f08 = 0x3ecd4fdf;
-            local_3Cn->f0C = 0x3f800000;
-            local_3Cn->f10 = -0x7f000001;
-            local_3Cn->f14 = -0x1000000;
-            local_3Cn->f18 = local_4i + local_Cj;
-            local_3Cn->f1C = *(int *)&local_8h;
-            local_40j = (S_006DADB8_m40 *)((int)D_00DB2CC4->f70 + 96);
-            local_40j->f00 = (float)arg0 + 64.0f;
-            local_40j->f04 = (float)arg1 + 64.0f + 32.0f;
-            local_40j->f08 = 0x3ecd4fdf;
-            local_40j->f0C = 0x3f800000;
-            local_40j->f10 = -0x7f000001;
-            local_40j->f14 = -0x1000000;
-            local_40j->f18 = local_4i + local_Cj;
-            local_40j->f1C = local_8h + local_10n;
-            *D_00DB2CC4->f78 = arg4;
-            D_00DB2CC4->f7C = (S_00428FFC_mC *)arg4;
+        if (ReserveSpritePrimitives(1, caitSlotTextureB)) {
+            textureV = 0.0f;
+            thisSizeV = 1.0f;
+            theLowerPartUpperLeft = caitSlotTextureB->currentVertices;
+            theLowerPartUpperLeft->x = (float)xArg;
+            theLowerPartUpperLeft->y = (float)yArg + 64.0f;
+            theLowerPartUpperLeft->z = 0x3ecd4fdf;
+            theLowerPartUpperLeft->rhw = 0x3f800000;
+            theLowerPartUpperLeft->colour = -0x7f000001;
+            theLowerPartUpperLeft->specular = -0x1000000;
+            theLowerPartUpperLeft->u = *(int *)&theTextureU;
+            theLowerPartUpperLeft->v = *(int *)&textureV;
+            bottomLeftLowerPartNow = caitSlotTextureB->currentVertices + 1;
+            bottomLeftLowerPartNow->x = (float)xArg;
+            bottomLeftLowerPartNow->y = (float)yArg + 64.0f + 32.0f;
+            bottomLeftLowerPartNow->z = 0x3ecd4fdf;
+            bottomLeftLowerPartNow->rhw = 0x3f800000;
+            bottomLeftLowerPartNow->colour = -0x7f000001;
+            bottomLeftLowerPartNow->specular = -0x1000000;
+            bottomLeftLowerPartNow->u = *(int *)&theTextureU;
+            *(float *)&bottomLeftLowerPartNow->v = textureV + thisSizeV;
+            lowerPartUpperRight = caitSlotTextureB->currentVertices + 2;
+            lowerPartUpperRight->x = (float)xArg + 64.0f;
+            lowerPartUpperRight->y = (float)yArg + 64.0f;
+            lowerPartUpperRight->z = 0x3ecd4fdf;
+            lowerPartUpperRight->rhw = 0x3f800000;
+            lowerPartUpperRight->colour = -0x7f000001;
+            lowerPartUpperRight->specular = -0x1000000;
+            *(float *)&lowerPartUpperRight->u = theTextureU + widthU;
+            lowerPartUpperRight->v = *(int *)&textureV;
+            lowerPartLowerRight = caitSlotTextureB->currentVertices + 3;
+            lowerPartLowerRight->x = (float)xArg + 64.0f;
+            lowerPartLowerRight->y = (float)yArg + 64.0f + 32.0f;
+            lowerPartLowerRight->z = 0x3ecd4fdf;
+            lowerPartLowerRight->rhw = 0x3f800000;
+            lowerPartLowerRight->colour = -0x7f000001;
+            lowerPartLowerRight->specular = -0x1000000;
+            *(float *)&lowerPartLowerRight->u = theTextureU + widthU;
+            *(float *)&lowerPartLowerRight->v = textureV + thisSizeV;
+            *caitSlotTextureB->currentPalette = palette;
+            caitSlotTextureB->lastPalette = palette;
         }
     }
 }
 
-/* @draft 0x006DB381 ff7 func_006DB381 */
-void func_006DB381(int arg0, int arg1, int arg2, int arg3, int arg4)
+/* WHAT IT DOES: Draws one handicap picture of the Battle Square's reels, on the 640 by 480
+ *      screen.
+ * HOW: A picture is 64 by 64. The sheet is cut in three textures: the first 256 by 256 dots, a
+ *      strip on the right and a strip below.
+ * Entry: x, y, the place in the picture sheet, the palette.
+ * Exit: nothing. */
+/* @implements 0x006DB381 ff7 DrawArenaReelPicture */
+void DrawArenaReelPicture(int xArg, int yArg, int pictureU, int pictureV, int palette)
 {
-    S_006DB381_m40 *local_40j;
-    S_006DB381_m3C *local_3Cn;
-    S_006DB381_m38 *local_38g;
-    S_006DB381_m34 *local_34i;
-    S_006DB381_m30 *local_30f;
-    S_006DB381_m2C *local_2Cj;
-    S_006DB381_m28 *local_28;
-    S_006DB381_m24 *local_24e;
-    S_006DB381_m20 *local_20b;
-    S_006DB381_m1C *local_1Cf;
-    S_006DB381_m18 *local_18p;
-    S_006DB381_m14 *local_14a;
-    float local_10n;
-    float local_Cj;
-    float local_8h;
-    float local_4i;
+    ScreenVertex *lowerLowerRight;
+    ScreenVertex *lowerUpperRight;
+    ScreenVertex *bottomLeftLower;
+    ScreenVertex *lowerCorner;
+    ScreenVertex *theRightLowerRight;
+    ScreenVertex *thisRightUpperRight;
+    ScreenVertex *rightLowerLeft;
+    ScreenVertex *thisUpperLeftRight;
+    ScreenVertex *myBottomRightMain;
+    ScreenVertex *mainUpperRightKept;
+    ScreenVertex *mainLowerLeftNow;
+    ScreenVertex *mainCorner;
+    float theSizeV;
+    float widthU;
+    float textureV;
+    float theTextureU;
 
-    if (!func_006C3DB2()) {
-    } else if (arg2 < 256 && arg3 < 256) {
-        if (func_0066DC3B(1, D_00DB2F7C)) {
-            local_4i = (float)arg2 * 0.00390625f;
-            local_8h = (float)arg3 * 0.00390625f;
-            local_10n = 0.25f;
-            local_Cj = local_10n;
-            local_14a = (S_006DB381_m14 *)D_00DB2F7C->f70;
-            local_14a->f00 = (float)arg0;
-            local_14a->f04 = (float)arg1;
-            local_14a->f08 = 0x3ecd4fdf;
-            local_14a->f0C = 0x3f800000;
-            local_14a->f10 = -0x7f000001;
-            local_14a->f14 = -0x1000000;
-            local_14a->f18 = *(int *)&local_4i;
-            local_14a->f1C = *(int *)&local_8h;
-            local_18p = (S_006DB381_m18 *)((int)D_00DB2F7C->f70 + 32);
-            local_18p->f00 = (float)arg0;
-            local_18p->f04 = (float)arg1 + 64.0f;
-            local_18p->f08 = 0x3ecd4fdf;
-            local_18p->f0C = 0x3f800000;
-            local_18p->f10 = -0x7f000001;
-            local_18p->f14 = -0x1000000;
-            local_18p->f18 = *(int *)&local_4i;
-            local_18p->f1C = local_8h + local_10n;
-            local_1Cf = (S_006DB381_m1C *)((int)D_00DB2F7C->f70 + 64);
-            local_1Cf->f00 = (float)arg0 + 64.0f;
-            local_1Cf->f04 = (float)arg1;
-            local_1Cf->f08 = 0x3ecd4fdf;
-            local_1Cf->f0C = 0x3f800000;
-            local_1Cf->f10 = -0x7f000001;
-            local_1Cf->f14 = -0x1000000;
-            local_1Cf->f18 = local_4i + local_Cj;
-            local_1Cf->f1C = *(int *)&local_8h;
-            local_20b = (S_006DB381_m20 *)((int)D_00DB2F7C->f70 + 96);
-            local_20b->f00 = (float)arg0 + 64.0f;
-            local_20b->f04 = (float)arg1 + 64.0f;
-            local_20b->f08 = 0x3ecd4fdf;
-            local_20b->f0C = 0x3f800000;
-            local_20b->f10 = -0x7f000001;
-            local_20b->f14 = -0x1000000;
-            local_20b->f18 = local_4i + local_Cj;
-            local_20b->f1C = local_8h + local_10n;
-            *D_00DB2F7C->f78 = arg4;
-            D_00DB2F7C->f7C = (S_00428FFC_mC *)arg4;
+    if (!IsMenuDrawing()) {
+    } else if (pictureU < 256 && pictureV < 256) {
+        if (ReserveSpritePrimitives(1, arenaReelTextureA)) {
+            theTextureU = (float)pictureU * 0.00390625f;
+            textureV = (float)pictureV * 0.00390625f;
+            theSizeV = 0.25f;
+            widthU = theSizeV;
+            mainCorner = arenaReelTextureA->currentVertices;
+            mainCorner->x = (float)xArg;
+            mainCorner->y = (float)yArg;
+            mainCorner->z = 0x3ecd4fdf;
+            mainCorner->rhw = 0x3f800000;
+            mainCorner->colour = -0x7f000001;
+            mainCorner->specular = -0x1000000;
+            mainCorner->u = *(int *)&theTextureU;
+            mainCorner->v = *(int *)&textureV;
+            mainLowerLeftNow = arenaReelTextureA->currentVertices + 1;
+            mainLowerLeftNow->x = (float)xArg;
+            mainLowerLeftNow->y = (float)yArg + 64.0f;
+            mainLowerLeftNow->z = 0x3ecd4fdf;
+            mainLowerLeftNow->rhw = 0x3f800000;
+            mainLowerLeftNow->colour = -0x7f000001;
+            mainLowerLeftNow->specular = -0x1000000;
+            mainLowerLeftNow->u = *(int *)&theTextureU;
+            *(float *)&mainLowerLeftNow->v = textureV + theSizeV;
+            mainUpperRightKept = arenaReelTextureA->currentVertices + 2;
+            mainUpperRightKept->x = (float)xArg + 64.0f;
+            mainUpperRightKept->y = (float)yArg;
+            mainUpperRightKept->z = 0x3ecd4fdf;
+            mainUpperRightKept->rhw = 0x3f800000;
+            mainUpperRightKept->colour = -0x7f000001;
+            mainUpperRightKept->specular = -0x1000000;
+            *(float *)&mainUpperRightKept->u = theTextureU + widthU;
+            mainUpperRightKept->v = *(int *)&textureV;
+            myBottomRightMain = arenaReelTextureA->currentVertices + 3;
+            myBottomRightMain->x = (float)xArg + 64.0f;
+            myBottomRightMain->y = (float)yArg + 64.0f;
+            myBottomRightMain->z = 0x3ecd4fdf;
+            myBottomRightMain->rhw = 0x3f800000;
+            myBottomRightMain->colour = -0x7f000001;
+            myBottomRightMain->specular = -0x1000000;
+            *(float *)&myBottomRightMain->u = theTextureU + widthU;
+            *(float *)&myBottomRightMain->v = textureV + theSizeV;
+            *arenaReelTextureA->currentPalette = palette;
+            arenaReelTextureA->lastPalette = palette;
         }
-    } else if (arg2 > 255 && arg3 < 256) {
-        if (func_0066DC3B(1, D_00DB2CCC)) {
-            arg2 -= 256;
-            local_8h = (float)arg3 * 0.00390625f;
-            local_Cj = 1.0f;
-            local_10n = 0.25f;
-            local_4i = (float)arg2 * 0.015625f;
-            local_24e = (S_006DB381_m24 *)D_00DB2CCC->f70;
-            local_24e->f00 = (float)arg0;
-            local_24e->f04 = (float)arg1;
-            local_24e->f08 = 0x3ecd4fdf;
-            local_24e->f0C = 0x3f800000;
-            local_24e->f10 = -0x7f000001;
-            local_24e->f14 = -0x1000000;
-            local_24e->f18 = *(int *)&local_4i;
-            local_24e->f1C = *(int *)&local_8h;
-            local_28 = (S_006DB381_m28 *)((int)D_00DB2CCC->f70 + 32);
-            local_28->f00 = (float)arg0;
-            local_28->f04 = (float)arg1 + 64.0f;
-            local_28->f08 = 0x3ecd4fdf;
-            local_28->f0C = 0x3f800000;
-            local_28->f10 = -0x7f000001;
-            local_28->f14 = -0x1000000;
-            local_28->f18 = *(int *)&local_4i;
-            local_28->f1C = local_8h + local_10n;
-            local_2Cj = (S_006DB381_m2C *)((int)D_00DB2CCC->f70 + 64);
-            local_2Cj->f00 = (float)arg0 + 64.0f;
-            local_2Cj->f04 = (float)arg1;
-            local_2Cj->f08 = 0x3ecd4fdf;
-            local_2Cj->f0C = 0x3f800000;
-            local_2Cj->f10 = -0x7f000001;
-            local_2Cj->f14 = -0x1000000;
-            local_2Cj->f18 = local_4i + local_Cj;
-            local_2Cj->f1C = *(int *)&local_8h;
-            local_30f = (S_006DB381_m30 *)((int)D_00DB2CCC->f70 + 96);
-            local_30f->f00 = (float)arg0 + 64.0f;
-            local_30f->f04 = (float)arg1 + 64.0f;
-            local_30f->f08 = 0x3ecd4fdf;
-            local_30f->f0C = 0x3f800000;
-            local_30f->f10 = -0x7f000001;
-            local_30f->f14 = -0x1000000;
-            local_30f->f18 = local_4i + local_Cj;
-            local_30f->f1C = local_8h + local_10n;
-            *D_00DB2CCC->f78 = arg4;
-            D_00DB2CCC->f7C = (S_00428FFC_mC *)arg4;
+    } else if (pictureU > 255 && pictureV < 256) {
+        if (ReserveSpritePrimitives(1, arenaReelTextureB)) {
+            pictureU -= 256;
+            textureV = (float)pictureV * 0.00390625f;
+            widthU = 1.0f;
+            theSizeV = 0.25f;
+            theTextureU = (float)pictureU * 0.015625f;
+            thisUpperLeftRight = arenaReelTextureB->currentVertices;
+            thisUpperLeftRight->x = (float)xArg;
+            thisUpperLeftRight->y = (float)yArg;
+            thisUpperLeftRight->z = 0x3ecd4fdf;
+            thisUpperLeftRight->rhw = 0x3f800000;
+            thisUpperLeftRight->colour = -0x7f000001;
+            thisUpperLeftRight->specular = -0x1000000;
+            thisUpperLeftRight->u = *(int *)&theTextureU;
+            thisUpperLeftRight->v = *(int *)&textureV;
+            rightLowerLeft = arenaReelTextureB->currentVertices + 1;
+            rightLowerLeft->x = (float)xArg;
+            rightLowerLeft->y = (float)yArg + 64.0f;
+            rightLowerLeft->z = 0x3ecd4fdf;
+            rightLowerLeft->rhw = 0x3f800000;
+            rightLowerLeft->colour = -0x7f000001;
+            rightLowerLeft->specular = -0x1000000;
+            rightLowerLeft->u = *(int *)&theTextureU;
+            *(float *)&rightLowerLeft->v = textureV + theSizeV;
+            thisRightUpperRight = arenaReelTextureB->currentVertices + 2;
+            thisRightUpperRight->x = (float)xArg + 64.0f;
+            thisRightUpperRight->y = (float)yArg;
+            thisRightUpperRight->z = 0x3ecd4fdf;
+            thisRightUpperRight->rhw = 0x3f800000;
+            thisRightUpperRight->colour = -0x7f000001;
+            thisRightUpperRight->specular = -0x1000000;
+            *(float *)&thisRightUpperRight->u = theTextureU + widthU;
+            thisRightUpperRight->v = *(int *)&textureV;
+            theRightLowerRight = arenaReelTextureB->currentVertices + 3;
+            theRightLowerRight->x = (float)xArg + 64.0f;
+            theRightLowerRight->y = (float)yArg + 64.0f;
+            theRightLowerRight->z = 0x3ecd4fdf;
+            theRightLowerRight->rhw = 0x3f800000;
+            theRightLowerRight->colour = -0x7f000001;
+            theRightLowerRight->specular = -0x1000000;
+            *(float *)&theRightLowerRight->u = theTextureU + widthU;
+            *(float *)&theRightLowerRight->v = textureV + theSizeV;
+            *arenaReelTextureB->currentPalette = palette;
+            arenaReelTextureB->lastPalette = palette;
         }
     } else {
-        if (func_0066DC3B(1, D_00DB2CC0)) {
-            arg3 -= 256;
-            local_4i = (float)arg2 * 0.00390625f;
-            local_Cj = 0.25f;
-            local_10n = 1.0f;
-            local_8h = (float)arg3 * 0.015625f;
-            local_34i = (S_006DB381_m34 *)D_00DB2CC0->f70;
-            local_34i->f00 = (float)arg0;
-            local_34i->f04 = (float)arg1;
-            local_34i->f08 = 0x3ecd4fdf;
-            local_34i->f0C = 0x3f800000;
-            local_34i->f10 = -0x7f000001;
-            local_34i->f14 = -0x1000000;
-            local_34i->f18 = *(int *)&local_4i;
-            local_34i->f1C = *(int *)&local_8h;
-            local_38g = (S_006DB381_m38 *)((int)D_00DB2CC0->f70 + 32);
-            local_38g->f00 = (float)arg0;
-            local_38g->f04 = (float)arg1 + 64.0f;
-            local_38g->f08 = 0x3ecd4fdf;
-            local_38g->f0C = 0x3f800000;
-            local_38g->f10 = -0x7f000001;
-            local_38g->f14 = -0x1000000;
-            local_38g->f18 = *(int *)&local_4i;
-            local_38g->f1C = local_8h + local_10n;
-            local_3Cn = (S_006DB381_m3C *)((int)D_00DB2CC0->f70 + 64);
-            local_3Cn->f00 = (float)arg0 + 64.0f;
-            local_3Cn->f04 = (float)arg1;
-            local_3Cn->f08 = 0x3ecd4fdf;
-            local_3Cn->f0C = 0x3f800000;
-            local_3Cn->f10 = -0x7f000001;
-            local_3Cn->f14 = -0x1000000;
-            local_3Cn->f18 = local_4i + local_Cj;
-            local_3Cn->f1C = *(int *)&local_8h;
-            local_40j = (S_006DB381_m40 *)((int)D_00DB2CC0->f70 + 96);
-            local_40j->f00 = (float)arg0 + 64.0f;
-            local_40j->f04 = (float)arg1 + 64.0f;
-            local_40j->f08 = 0x3ecd4fdf;
-            local_40j->f0C = 0x3f800000;
-            local_40j->f10 = -0x7f000001;
-            local_40j->f14 = -0x1000000;
-            local_40j->f18 = local_4i + local_Cj;
-            local_40j->f1C = local_8h + local_10n;
-            *D_00DB2CC0->f78 = arg4;
-            D_00DB2CC0->f7C = (S_00428FFC_mC *)arg4;
+        if (ReserveSpritePrimitives(1, arenaReelTextureC)) {
+            pictureV -= 256;
+            theTextureU = (float)pictureU * 0.00390625f;
+            widthU = 0.25f;
+            theSizeV = 1.0f;
+            textureV = (float)pictureV * 0.015625f;
+            lowerCorner = arenaReelTextureC->currentVertices;
+            lowerCorner->x = (float)xArg;
+            lowerCorner->y = (float)yArg;
+            lowerCorner->z = 0x3ecd4fdf;
+            lowerCorner->rhw = 0x3f800000;
+            lowerCorner->colour = -0x7f000001;
+            lowerCorner->specular = -0x1000000;
+            lowerCorner->u = *(int *)&theTextureU;
+            lowerCorner->v = *(int *)&textureV;
+            bottomLeftLower = arenaReelTextureC->currentVertices + 1;
+            bottomLeftLower->x = (float)xArg;
+            bottomLeftLower->y = (float)yArg + 64.0f;
+            bottomLeftLower->z = 0x3ecd4fdf;
+            bottomLeftLower->rhw = 0x3f800000;
+            bottomLeftLower->colour = -0x7f000001;
+            bottomLeftLower->specular = -0x1000000;
+            bottomLeftLower->u = *(int *)&theTextureU;
+            *(float *)&bottomLeftLower->v = textureV + theSizeV;
+            lowerUpperRight = arenaReelTextureC->currentVertices + 2;
+            lowerUpperRight->x = (float)xArg + 64.0f;
+            lowerUpperRight->y = (float)yArg;
+            lowerUpperRight->z = 0x3ecd4fdf;
+            lowerUpperRight->rhw = 0x3f800000;
+            lowerUpperRight->colour = -0x7f000001;
+            lowerUpperRight->specular = -0x1000000;
+            *(float *)&lowerUpperRight->u = theTextureU + widthU;
+            lowerUpperRight->v = *(int *)&textureV;
+            lowerLowerRight = arenaReelTextureC->currentVertices + 3;
+            lowerLowerRight->x = (float)xArg + 64.0f;
+            lowerLowerRight->y = (float)yArg + 64.0f;
+            lowerLowerRight->z = 0x3ecd4fdf;
+            lowerLowerRight->rhw = 0x3f800000;
+            lowerLowerRight->colour = -0x7f000001;
+            lowerLowerRight->specular = -0x1000000;
+            *(float *)&lowerLowerRight->u = theTextureU + widthU;
+            *(float *)&lowerLowerRight->v = textureV + theSizeV;
+            *arenaReelTextureC->currentPalette = palette;
+            arenaReelTextureC->lastPalette = palette;
         }
     }
 }
 
-/* @draft 0x006DB98E ff7 func_006DB98E */
-void func_006DB98E(void)
+/* WHAT IT DOES: Clears the shown HP and MP, the reels of all kinds and the handicaps of the
+ *      Battle Square.
+ * HOW: Sets everything to 0; the pulse of the time gauge gets its step of 4.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006DB98E ff7 ClearBattleReels */
+void ClearBattleReels(void)
 {
-    int local_4i;
+    int i;
 
-    D_00DB51C4 = 0;
-    D_00DB51C8 = 0;
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        D_00DB5198[local_4i] = 0;
-        D_00DB5050[local_4i] = 0;
-        D_00DB4EF0[local_4i] = 0;
-        D_00DB5160[local_4i] = 0;
-        D_00DB5088[local_4i] = 0;
-        D_00DB50B8[local_4i] = 0;
-        D_00DB5028[local_4i] = 0;
-        D_00DB5140[local_4i] = 0;
-        D_00DB4F18[local_4i] = 0;
-        D_00DB5078[local_4i] = 0;
-        D_00DB51E8[local_4i] = 0;
-        D_00DB5200[local_4i] = 0;
-        D_00DB5040[local_4i] = 0;
-        D_00DB5218[local_4i] = 0;
-        D_00DB5230[local_4i] = 0;
+    chosenMagicUses = 0;
+    chosenMagicRepeat = 0;
+    for (i = 0; i < 10; i++) {
+        hpGaugeLower[i] = 0;
+        mpGaugeLower[i] = 0;
+        hpGaugeUpper[i] = 0;
+        mpGaugeUpper[i] = 0;
+        displayedHp[i] = 0;
+        displayedMp[i] = 0;
+        clearedMemberValuesA[i] = 0;
+        clearedMemberValuesB[i] = 0;
+        hpGaugeChange[i] = 0;
+        mpGaugeChange[i] = 0;
+        reelPositions[i] = 0;
+        reelsStopped[i] = 0;
+        tifaReelLimits[i] = 0;
+        arenaReelPositions[i] = 0;
+        arenaReelsStopped[i] = 0;
     }
-    D_00DB51CC = 0;
-    D_00910028 = 4;
-    D_00DB51D0 = 0;
-    D_00DB5158 = 0;
-    D_00DB520C = 0;
-    D_00DB5154 = 0;
-    D_00DB51C0 = 0;
-    D_00DB4EEB = 0;
-    D_00DB4EEA = D_00DB4EEB;
-    D_00DB4EE9 = D_00DB4EEA;
-    D_00DB4EE8[0] = D_00DB4EE9;
-    D_00DB50E1 = 0;
-    D_00DB50E0 = D_00DB50E1;
-    D_00DB5194 = 0;
-    D_00DB5188 = 0;
-    D_00DB51E0 = 0;
-    D_00DB51DC = D_00DB51E0;
-    D_00DB51D8[0] = D_00DB51DC;
-    D_00DB5210 = 0;
-    D_00DB4EAC = 0;
+    timePulse = 0;
+    timePulseStep = 4;
+    shownHpReady = 0;
+    reelButtonDelay = 0;
+    stoppedReelCount = 0;
+    reelSpeedShift = 0;
+    caitTripleAllowed = 0;
+    caitMiddlePicture4 = 0;
+    caitMiddlePicture3 = caitMiddlePicture4;
+    caitMiddlePicture2 = caitMiddlePicture3;
+    caitMiddlePictures[0] = caitMiddlePicture2;
+    thirdReelSlips = 0;
+    secondReelSlips = thirdReelSlips;
+    tifaReelCount = 0;
+    arenaHandicaps = 0;
+    shownStatusNumber3 = 0;
+    shownStatusNumber2 = shownStatusNumber3;
+    shownStatusNumbers[0] = shownStatusNumber2;
+    arenaReelCleared = 0;
+    arenaReelData = 0;
 }

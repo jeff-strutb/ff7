@@ -1,410 +1,479 @@
 #include "game.h"
 
-/* @draft 0x005AB390 ff7 func_005AB390 */
-void func_005AB390(void)
+/* WHAT IT DOES: Loads the two models and one sprite of the spell Tornado.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the files of the folder MAGIC/TORNADO with keep kind 0.
+ * Entry: nothing.
+ * Exit: the drawing set of Tornado is loaded. */
+/* @implements 0x005AB390 ff7 LoadTornadoEffect */
+void LoadTornadoEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestRoom[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00BCB098) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_008E9010;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/TORNADO", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BCB098, local_18e);
+    if (battleResources && !tornadoDrawings) {
+        fileCount = 3;
+        files = tornadoFiles;
+        resourcePart = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("MAGIC/TORNADO", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&tornadoDrawings, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005AB420 ff7 func_005AB420 */
-void func_005AB420(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the spell Tornado.
+ * HOW: Loads the drawings if needed, takes the memory for the drawing packets and starts the
+ *      tasks.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005AB420 ff7 StartTornadoEffect */
+void StartTornadoEffect(int targets, int caster)
 {
-    func_005AB390();
-    D_00BC92CC = (S_0044246C_m50 *)D_00D7FB00;
-    func_005AB444(arg0, arg1);
+    LoadTornadoEffect();
+    tornadoPacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    StartTornadoTasks(targets, caster);
 }
 
-/* @draft 0x005AB444 ff7 func_005AB444 */
-void func_005AB444(int arg0, int arg1)
+/* WHAT IT DOES: Starts Tornado on every target of the spell.
+ * HOW: The targets follow each other with a pause of 90 frames, as the effect keeps its state
+ *      for one target only.
+ * Entry: the mask of the targets and the actor that casts the spell.
+ * Exit: nothing. */
+/* @implements 0x005AB444 ff7 StartTornadoTasks */
+void StartTornadoTasks(int targets, int caster)
 {
-    func_005BFCAE(arg0, arg1, 90, (int)func_005AB460);
+    ForEachTarget(targets, caster, 90, (int)StartTornadoOnTarget);
 }
 
-/* @draft 0x005AB460 ff7 func_005AB460 */
-void func_005AB460(int arg0, s16 arg1)
+/* WHAT IT DOES: Starts the whirlwind of Tornado on one target and plays its sound.
+ * HOW: Marks the places of all dots and streaks as free, puts the middle of the whirlwind on
+ *      the ground below the target and sets the full brightness.
+ * Entry: the target and the actor that casts the spell, which the task keeps but does not use.
+ * Exit: nothing. */
+/* @implements 0x005AB460 ff7 StartTornadoOnTarget */
+void StartTornadoOnTarget(int target, s16 caster)
 {
-    S_005AB460_m8 *local_8a;
-    int local_4i;
+    EffectTask *task;
+    int i;
 
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        D_00BC7518[local_4i].f00 = 0xffff;
+    for (i = 0; i < 100; i++) {
+        tornadoDots[i].state = 0xffff;
     }
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        D_00BC92E0[local_4i].f00 = 0xffff;
+    for (i = 0; i < 100; i++) {
+        tornadoStreaks[i].state = 0xffff;
     }
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)&D_00BCB090);
-    D_00BCB092 = 0;
-    D_00BC92DC = 0x1000;
-    local_8a = (S_005AB460_m8 *)(func_005BEBC0((int)func_005AB53D) * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a->f04 = arg0;
-    local_8a->f06 = arg1;
-    func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00BCB090), 78);
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)&tornadoCentreX);
+    tornadoCentreY = 0;
+    tornadoBrightness = 0x1000;
+    task = &effectTasks[StartEffectTask((int)RunTornado)];
+    task->x = target;
+    task->y = caster;
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&tornadoCentreX), 78);
 }
 
-/* @draft 0x005AB53D ff7 func_005AB53D */
-void func_005AB53D(void)
+/* WHAT IT DOES: Directs Tornado on one target: the stage gets darker, the whirlwind rises with
+ *      dots and streaks that spin into it, and all of it fades.
+ * HOW: Fades the stage a quarter to black over 4 frames. Frame 4 starts the funnel and the
+ *      tasks of the dots and streaks. For 30 frames each frame starts a dot and every fifth one
+ *      a streak, 5000 to 5999 from the middle at a chance angle. The hit is shown on frame 34;
+ *      from there the brightness of dots and streaks sinks to nothing over 15 frames. On frame
+ *      49 the tasks end. The stage does not get its light back here. Halts while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005AB53D ff7 RunTornado */
+void RunTornado(void)
 {
-    int unused_20d;
-    S_005AB53D_m1C *local_1Ci;
-    int unused_18p[2];
-    S_005AB53D_m10 *local_10c;
-    S_005AB53D_mC *local_Ch;
-    int unused_8n;
-    int local_4i;
+    int ownUnused;
+    TornadoStreak *streak;
+    int notUsed[2];
+    EffectTask *effect;
+    TornadoDot *dot;
+    int unused;
+    int time;
 
-    local_10c = (S_005AB53D_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_10c->f02 == 4) {
-            D_00BC92C8 = (s16 *)(func_005BEBC0((int)func_005AB865) * 32 + (int)&D_00BECDC8[0].f00);
-            *D_00BC92C8 = 0;
-            D_00BC92D8 = (s16 *)(func_005BEBC0((int)func_005ABBE1) * 32 + (int)&D_00BECDC8[0].f00);
-            *D_00BC92D8 = 0;
-            D_00BC92D4 = func_005BEBC0((int)func_005AC0B2) * 32 + (int)&D_00BECDC8[0].f00;
-            *(Block8 *)((char *)D_00BC92D4 + 8) = *(Block8 *)&D_00BCB090;
+        if (effect->frame == 4) {
+            tornadoDotsTask = (s16 *)(StartEffectTask((int)RunTornadoDots) * 32 + (int)&effectTasks[0].state);
+            *tornadoDotsTask = 0;
+            tornadoStreaksTask = (s16 *)(StartEffectTask((int)RunTornadoStreaks) * 32 + (int)&effectTasks[0].state);
+            *tornadoStreaksTask = 0;
+            tornadoFunnelTask = StartEffectTask((int)DrawTornadoFunnel) * 32 + (int)&effectTasks[0].state;
+            *(Block8 *)((char *)tornadoFunnelTask + 8) = *(Block8 *)&tornadoCentreX;
         }
-        if (local_10c->f02 == 34) {
-            func_005C00C8(local_10c->f04);
+        if (effect->frame == 34) {
+            ShowTargetHit(effect->x);
         }
-        if (!local_10c->f02) {
-            func_005BFBD5(0x400, 4);
-            D_00BF7578 = 0;
-            D_00BF7579 = 0;
-            D_00BF757A = 0;
+        if (!effect->frame) {
+            FadeStageBrightness(0x400, 4);
+            stageColourRed = 0;
+            stageColourGreen = 0;
+            stageColourBlue = 0;
         }
-        local_4i = local_10c->f02 - 4;
-        if (local_4i >= 0) {
-            if (local_4i < 30) {
-                if (!(local_4i % 5)) {
-                    local_1Ci = func_005AB7F5();
-                    if (local_1Ci) {
-                        local_1Ci->f04 = rand() % 1000 + 0x1388;
-                        local_1Ci->f06 = 0;
-                        local_1Ci->f08 = rand() & 0xfff;
+        time = effect->frame - 4;
+        if (time >= 0) {
+            if (time < 30) {
+                if (!(time % 5)) {
+                    streak = NewTornadoStreak();
+                    if (streak) {
+                        streak->radius = rand() % 1000 + 0x1388;
+                        streak->height = 0;
+                        streak->angle = rand() & 0xfff;
                     }
                 }
-                if (!(local_4i % 1)) {
-                    local_Ch = func_005AB785();
-                    if (local_Ch) {
-                        local_Ch->f04 = rand() % 1000 + 0x1388;
-                        local_Ch->f06 = 0;
-                        local_Ch->f08 = rand() & 0xfff;
-                        local_Ch->f00 = 0;
+                if (!(time % 1)) {
+                    dot = NewTornadoDot();
+                    if (dot) {
+                        dot->radius = rand() % 1000 + 0x1388;
+                        dot->height = 0;
+                        dot->angle = rand() & 0xfff;
+                        dot->state = 0;
                     }
                 }
             } else {
-                local_4i -= 30;
-                if (local_4i < 15) {
-                    D_00BC92DC = local_4i * -0x1000 / 15 + 0x1000;
+                time -= 30;
+                if (time < 15) {
+                    tornadoBrightness = time * -0x1000 / 15 + 0x1000;
                 } else {
-                    *D_00BC92C8 = 0xffff;
-                    *D_00BC92D8 = 0xffff;
+                    *tornadoDotsTask = 0xffff;
+                    *tornadoStreaksTask = 0xffff;
                 }
             }
         }
-        if (local_10c->f02 == 49) {
-            local_10c->f00 = 0xffff;
+        if (effect->frame == 49) {
+            effect->state = 0xffff;
         }
-        local_10c->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x005AB785 ff7 func_005AB785 */
-S_005AB53D_mC *func_005AB785(void)
+/* WHAT IT DOES: Gives a free place for a dot of the whirlwind.
+ * HOW: Takes the first of 100 places that is free and sets its state, age and trail to 0.
+ * Entry: nothing.
+ * Exit: the dot, or 0 when all places are taken. */
+/* @implements 0x005AB785 ff7 NewTornadoDot */
+TornadoDot *NewTornadoDot(void)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        if (D_00BC7518[local_4i].f00 == -1) {
-            D_00BC7518[local_4i].f00 = 0;
-            D_00BC7518[local_4i].f02 = 0;
-            D_00BC7518[local_4i].f0A = 0;
-            return (S_005AB53D_mC *)(local_4i * 76 + (int)&D_00BC7518[0].f00);
+    for (index = 0; index < 100; index++) {
+        if (tornadoDots[index].state == -1) {
+            tornadoDots[index].state = 0;
+            tornadoDots[index].age = 0;
+            tornadoDots[index].trailIndex = 0;
+            return &tornadoDots[index];
         }
     }
     return 0;
 }
 
-/* @draft 0x005AB7F5 ff7 func_005AB7F5 */
-S_005AB53D_m1C *func_005AB7F5(void)
+/* WHAT IT DOES: Gives a free place for a streak of the whirlwind.
+ * HOW: Takes the first of 100 places that is free and sets its state, age and trail to 0.
+ * Entry: nothing.
+ * Exit: the streak, or 0 when all places are taken. */
+/* @implements 0x005AB7F5 ff7 NewTornadoStreak */
+TornadoStreak *NewTornadoStreak(void)
 {
-    int local_4i;
+    int index;
 
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        if (D_00BC92E0[local_4i].f00 == -1) {
-            D_00BC92E0[local_4i].f00 = 0;
-            D_00BC92E0[local_4i].f02 = 0;
-            D_00BC92E0[local_4i].f0A = 0;
-            return (S_005AB53D_m1C *)(local_4i * 76 + (int)&D_00BC92E0[0].f00);
+    for (index = 0; index < 100; index++) {
+        if (tornadoStreaks[index].state == -1) {
+            tornadoStreaks[index].state = 0;
+            tornadoStreaks[index].age = 0;
+            tornadoStreaks[index].trailIndex = 0;
+            return &tornadoStreaks[index];
         }
     }
     return 0;
 }
 
-/* @draft 0x005AB865 ff7 func_005AB865 */
-void func_005AB865(void)
+/* WHAT IT DOES: Moves and draws all dots of the whirlwind.
+ * HOW: Would end itself when its state is 1 and no dot is left, but nothing sets that state;
+ *      the directing task ends it.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005AB865 ff7 RunTornadoDots */
+void RunTornadoDots(void)
 {
-    int local_Cb;
-    int local_8;
-    s16 *local_4i;
+    int dotCount;
+    int index;
+    s16 *task;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = 0;
-    for (local_8 = 0; local_8 < 100; local_8++) {
-        if (D_00BC7518[local_8].f00 != -1) {
-            func_005AB8EB((S_005AB8EB_8 *)(local_8 * 76 + (int)&D_00BC7518[0].f00));
-            local_Cb++;
+    task = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    dotCount = 0;
+    for (index = 0; index < 100; index++) {
+        if (tornadoDots[index].state != -1) {
+            DrawTornadoDot(&tornadoDots[index]);
+            dotCount++;
         }
     }
-    if (*local_4i == 1 && !local_Cb) {
-        *local_4i = 0xffff;
+    if (*task == 1 && !dotCount) {
+        *task = 0xffff;
     }
 }
 
-/* @draft 0x005AB8EB ff7 func_005AB8EB */
-void func_005AB8EB(S_005AB8EB_8 *arg0)
+/* WHAT IT DOES: Moves one dot of the whirlwind and draws it with its trail.
+ * HOW: Three steps a frame: the nearer to the middle, the faster it goes round and rises, and
+ *      it comes nearer until it is 400 away. The last eight places are kept in a ring; up to
+ *      four of the last five are drawn, the older the darker. A place more than 30000 from the
+ *      camera or behind it is left out. The dot goes after 50 frames. Stands still while the
+ *      battle is paused.
+ * Entry: the dot.
+ * Exit: nothing. */
+/* @implements 0x005AB8EB ff7 DrawTornadoDot */
+void DrawTornadoDot(TornadoDot *dot)
 {
-    P_009E5084 *local_20k;
-    S_005D2B8F_C *local_1Cl;
-    int local_18g;
-    S_00663133_8 *local_14e;
-    int local_10c;
-    int unused_Cl;
-    int local_8g;
-    P_00BADF18 *local_4i;
+    EffectScratchVector *theTurn;
+    PsxMatrix *turnMatrix;
+    int theTrailSlot;
+    PsxTurnMatrix *spriteMatrix;
+    int i;
+    int unused;
+    int trailLength;
+    PointWork *curPlace;
 
-    local_4i = (P_00BADF18 *)func_00660AC0(0);
-    local_20k = (P_009E5084 *)((int)local_4i + 8);
-    local_1Cl = (S_005D2B8F_C *)((int)local_20k + 8);
-    D_008E9060 = func_00688945(2, D_00BCB098);
-    if (!D_00DB2454) {
-        for (local_10c = 0; local_10c < 3; local_10c++) {
-            arg0->f08 += 0x25000 / arg0->f04;
-            arg0->f06 -= 0x3a98 / (arg0->f04 - 300);
-            arg0->f04 -= (arg0->f06 >> 3 > -110 ? arg0->f06 >> 4 : -110) + 100;
-            if (arg0->f04 < 400) {
-                arg0->f04 = 400;
+    curPlace = (PointWork *)GetScratchpad(0);
+    theTurn = (EffectScratchVector *)((int)curPlace + 8);
+    turnMatrix = (PsxMatrix *)((int)theTurn + 8);
+    tornadoDotTexture = GetSpriteOfSet(2, tornadoDrawings);
+    if (!battlePaused) {
+        for (i = 0; i < 3; i++) {
+            dot->angle += 0x25000 / dot->radius;
+            dot->height -= 0x3a98 / (dot->radius - 300);
+            dot->radius -= (dot->height >> 3 > -110 ? dot->height >> 4 : -110) + 100;
+            if (dot->radius < 400) {
+                dot->radius = 400;
             }
-            local_4i->f00 = arg0->f04;
-            local_4i->f02 = arg0->f06;
-            local_4i->f04 = 0;
-            local_20k->f00 = 0;
-            local_20k->f04 = 0;
-            local_20k->f02 = arg0->f08;
-            func_00662598(local_20k, local_1Cl);
-            func_006617FF(local_1Cl, (P_009E5084 *)local_4i, local_4i);
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 12) = local_4i->f00 + D_00BCB090;
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 14) = local_4i->f02;
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 16) = local_4i->f04 + D_00BCB094;
-            arg0->f0A = arg0->f0A + 1 & 7;
+            curPlace->x = dot->radius;
+            curPlace->y = dot->height;
+            curPlace->z = 0;
+            theTurn->x = 0;
+            theTurn->z = 0;
+            theTurn->y = dot->angle;
+            PsxRotMatrixYXZ(theTurn, turnMatrix);
+            PsxApplyMatrixSV(turnMatrix, (EffectScratchVector *)curPlace, curPlace);
+            *(s16 *)((char *)dot + dot->trailIndex * 8 + 12) = curPlace->x + tornadoCentreX;
+            *(s16 *)((char *)dot + dot->trailIndex * 8 + 14) = curPlace->y;
+            *(s16 *)((char *)dot + dot->trailIndex * 8 + 16) = curPlace->z + tornadoCentreZ;
+            dot->trailIndex = dot->trailIndex + 1 & 7;
         }
     }
-    local_8g = arg0->f02 < 5 ? arg0->f02 : 5;
-    local_18g = arg0->f0A - local_8g & 7;
-    for (local_10c = 1; local_10c < local_8g; local_10c++) {
-        local_14e = func_005D2AB4((P_009E5084 *)((int)arg0 + local_18g * 8 + 12), 0x1000, 0);
-        if (local_14e->f1A > 0 && local_14e->f1A < 0x7530) {
-            D_008E905A = local_10c * 128 / 5 * D_00BC92DC >> 12;
-            D_008E9059 = D_008E905A;
-            D_008E9058 = D_008E9059;
-            D_00BC92CC = func_005D2532((S_005D2532_8 *)D_008E9050, D_00BD27D8 + 112, 12, D_00BC92CC);
+    trailLength = dot->age < 5 ? dot->age : 5;
+    theTrailSlot = dot->trailIndex - trailLength & 7;
+    for (i = 1; i < trailLength; i++) {
+        spriteMatrix = PlaceScaledBillboard((EffectScratchVector *)((int)dot + theTrailSlot * 8 + 12), 0x1000, 0);
+        if (spriteMatrix->transZ > 0 && spriteMatrix->transZ < 0x7530) {
+            tornadoDotBlue = i * 128 / 5 * tornadoBrightness >> 12;
+            tornadoDotGreen = tornadoDotBlue;
+            tornadoDotRed = tornadoDotGreen;
+            tornadoPacketPointer = DrawEffectSprite((SpriteRectRequest *)tornadoDotRequest, battleOrderingTable + 112, 12, tornadoPacketPointer);
         }
-        local_18g = local_18g + 1 & 7;
+        theTrailSlot = theTrailSlot + 1 & 7;
     }
-    if (!D_00DB2454) {
-        arg0->f02++;
-        if (arg0->f02 > 50) {
-            arg0->f00 = 0xffff;
+    if (!battlePaused) {
+        dot->age++;
+        if (dot->age > 50) {
+            dot->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005ABBE1 ff7 func_005ABBE1 */
-void func_005ABBE1(void)
+/* WHAT IT DOES: Moves and draws all streaks of the whirlwind.
+ * HOW: Would end itself when its state is 1 and no streak is left, but nothing sets that state;
+ *      the directing task ends it. Counts its frames in a number nothing reads.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005ABBE1 ff7 RunTornadoStreaks */
+void RunTornadoStreaks(void)
 {
-    int local_Cb;
-    int local_8;
-    s16 *local_4i;
+    int myStreakCount;
+    int index;
+    s16 *task;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb = 0;
-    for (local_8 = 0; local_8 < 100; local_8++) {
-        if (D_00BC92E0[local_8].f00 != -1) {
-            func_005ABC81((S_005ABC81_8 *)(local_8 * 76 + (int)&D_00BC92E0[0].f00));
-            local_Cb++;
+    task = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    myStreakCount = 0;
+    for (index = 0; index < 100; index++) {
+        if (tornadoStreaks[index].state != -1) {
+            DrawTornadoStreak(&tornadoStreaks[index]);
+            myStreakCount++;
         }
     }
-    if (*local_4i == 1 && !local_Cb) {
-        *local_4i = 0xffff;
+    if (*task == 1 && !myStreakCount) {
+        *task = 0xffff;
     }
-    if (!D_00DB2454) {
-        D_00BCB09C++;
+    if (!battlePaused) {
+        tornadoStreakFrames++;
     }
 }
 
-/* @draft 0x005ABC81 ff7 func_005ABC81 */
-void func_005ABC81(S_005ABC81_8 *arg0)
+/* WHAT IT DOES: Moves one streak of the whirlwind and draws it as a band 50 high.
+ * HOW: Moves like a dot: three steps a frame, faster and higher the nearer it is to the middle.
+ *      The band joins the last eight places; it begins black, gets brighter by 16 at each place
+ *      and ends black again. The brightness of the whirlwind is worked in. The streak goes
+ *      after 50 frames. Stands still while the battle is paused.
+ * Entry: the streak.
+ * Exit: nothing. */
+/* @implements 0x005ABC81 ff7 DrawTornadoStreak */
+void DrawTornadoStreak(TornadoStreak *streak)
 {
-    P_009E5084 *local_48i;
-    int unused_44d;
-    S_005D2B8F_C *local_40h;
-    P_00824EA0 *local_3Cl;
-    int unused_38a;
-    int local_34g;
-    int local_30d;
-    int local_2Ch;
-    int local_28e;
-    S_005ABC81_m24 *local_24b;
-    S_006672BF_14 *local_20c;
-    int local_1Cc;
-    int local_18a;
-    P_00BADF18 *local_14n;
-    S_006672BF_10 *local_10o;
-    S_006672BF_C *local_Ck;
-    P_00A2AB88 *local_8i;
-    int local_4i;
+    EffectScratchVector *ownTurn;
+    int ownUnused;
+    PsxMatrix *turnMatrix;
+    DrawingList *averageDepth;
+    int unused;
+    int trailPlace;
+    int indexKept;
+    int nextSlot;
+    int trailLength;
+    PsxShadedQuad *quad;
+    SmokeEffectTask *lowerEndKept;
+    int cornerFlagKept;
+    int colour_word_kept;
+    PointWork *curPlace;
+    TrailEdge *ownCornerC;
+    SmokeEffectTask *oneLowerStart;
+    QuadCorners *cornerA;
+    int myDepthWork;
 
-    local_14n = (P_00BADF18 *)func_00660AC0(0);
-    local_48i = (P_009E5084 *)((int)local_14n + 8);
-    local_8i = (P_00A2AB88 *)((int)local_48i + 8);
-    local_Ck = (S_006672BF_C *)((int)local_8i + 8);
-    local_10o = (S_006672BF_10 *)((int)local_Ck + 8);
-    local_20c = (S_006672BF_14 *)((int)local_10o + 8);
-    local_40h = (S_005D2B8F_C *)((int)local_20c + 8);
-    local_18a = 0x3a000000;
-    if (!D_00DB2454) {
-        for (local_30d = 0; local_30d < 3; local_30d++) {
-            arg0->f08 += 0x25000 / arg0->f04;
-            arg0->f06 -= 0x3a98 / (arg0->f04 - 300);
-            arg0->f04 -= (arg0->f06 >> 3 > -110 ? arg0->f06 >> 4 : -110) + 100;
-            if (arg0->f04 < 400) {
-                arg0->f04 = 400;
+    curPlace = (PointWork *)GetScratchpad(0);
+    ownTurn = (EffectScratchVector *)((int)curPlace + 8);
+    cornerA = (QuadCorners *)((int)ownTurn + 8);
+    oneLowerStart = (SmokeEffectTask *)((int)cornerA + 8);
+    ownCornerC = (TrailEdge *)((int)oneLowerStart + 8);
+    lowerEndKept = (SmokeEffectTask *)((int)ownCornerC + 8);
+    turnMatrix = (PsxMatrix *)((int)lowerEndKept + 8);
+    colour_word_kept = 0x3a000000;
+    if (!battlePaused) {
+        for (indexKept = 0; indexKept < 3; indexKept++) {
+            streak->angle += 0x25000 / streak->radius;
+            streak->height -= 0x3a98 / (streak->radius - 300);
+            streak->radius -= (streak->height >> 3 > -110 ? streak->height >> 4 : -110) + 100;
+            if (streak->radius < 400) {
+                streak->radius = 400;
             }
-            local_14n->f00 = arg0->f04;
-            local_14n->f02 = arg0->f06;
-            local_14n->f04 = 0;
-            local_48i->f00 = 0;
-            local_48i->f04 = 0;
-            local_48i->f02 = arg0->f08;
-            func_00662598(local_48i, local_40h);
-            func_006617FF(local_40h, (P_009E5084 *)local_14n, local_14n);
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 12) = local_14n->f00 + D_00BCB090;
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 14) = local_14n->f02;
-            *(s16 *)((char *)arg0 + arg0->f0A * 8 + 16) = local_14n->f04 + D_00BCB094;
-            arg0->f0A = arg0->f0A + 1 & 7;
+            curPlace->x = streak->radius;
+            curPlace->y = streak->height;
+            curPlace->z = 0;
+            ownTurn->x = 0;
+            ownTurn->z = 0;
+            ownTurn->y = streak->angle;
+            PsxRotMatrixYXZ(ownTurn, turnMatrix);
+            PsxApplyMatrixSV(turnMatrix, (EffectScratchVector *)curPlace, curPlace);
+            *(s16 *)((char *)streak + streak->trailIndex * 8 + 12) = curPlace->x + tornadoCentreX;
+            *(s16 *)((char *)streak + streak->trailIndex * 8 + 14) = curPlace->y;
+            *(s16 *)((char *)streak + streak->trailIndex * 8 + 16) = curPlace->z + tornadoCentreZ;
+            streak->trailIndex = streak->trailIndex + 1 & 7;
         }
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    local_28e = arg0->f02 < 8 ? arg0->f02 : 8;
-    local_34g = arg0->f0A - local_28e & 7;
-    for (local_30d = 1; local_30d < local_28e; local_30d++) {
-        local_24b = (S_005ABC81_m24 *)D_00BC92CC;
-        local_Ck->f00 = *(s16 *)((char *)arg0 + local_34g * 8 + 12);
-        local_8i->f00 = local_Ck->f00;
-        local_8i->f02 = *(s16 *)((char *)arg0 + local_34g * 8 + 14) - 25;
-        local_Ck->f02 = *(s16 *)((char *)arg0 + local_34g * 8 + 14) + 25;
-        local_Ck->f04 = *(s16 *)((char *)arg0 + local_34g * 8 + 16);
-        local_8i->f04 = local_Ck->f04;
-        local_2Ch = local_34g + 1 & 7;
-        local_20c->f00 = *(s16 *)((char *)arg0 + local_2Ch * 8 + 12);
-        local_10o->f00 = local_20c->f00;
-        local_10o->f02 = *(s16 *)((char *)arg0 + local_2Ch * 8 + 14) - 25;
-        local_20c->f02 = *(s16 *)((char *)arg0 + local_2Ch * 8 + 14) + 25;
-        local_20c->f04 = *(s16 *)((char *)arg0 + local_2Ch * 8 + 16);
-        local_10o->f04 = local_20c->f04;
-        local_3Cl = func_0066767F(local_8i, local_Ck, local_10o, local_20c, (int)&local_4i, (int *)(int)&local_1Cc);
-        if (!(local_1Cc & 0x60000)) {
-            local_24b->f00 = 0x8000000;
-            local_24b->f0C = local_18a;
-            local_24b->f04 = local_18a;
-            if (local_30d == local_28e - 1) {
-                local_18a = 0x3a000000;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    trailLength = streak->age < 8 ? streak->age : 8;
+    trailPlace = streak->trailIndex - trailLength & 7;
+    for (indexKept = 1; indexKept < trailLength; indexKept++) {
+        quad = (PsxShadedQuad *)tornadoPacketPointer;
+        oneLowerStart->state = *(s16 *)((char *)streak + trailPlace * 8 + 12);
+        cornerA->corner0X = oneLowerStart->state;
+        cornerA->corner0Y = *(s16 *)((char *)streak + trailPlace * 8 + 14) - 25;
+        oneLowerStart->frame = *(s16 *)((char *)streak + trailPlace * 8 + 14) + 25;
+        oneLowerStart->x = *(s16 *)((char *)streak + trailPlace * 8 + 16);
+        cornerA->corner0Z = oneLowerStart->x;
+        nextSlot = trailPlace + 1 & 7;
+        lowerEndKept->state = *(s16 *)((char *)streak + nextSlot * 8 + 12);
+        ownCornerC->point0X = lowerEndKept->state;
+        ownCornerC->point0Y = *(s16 *)((char *)streak + nextSlot * 8 + 14) - 25;
+        lowerEndKept->frame = *(s16 *)((char *)streak + nextSlot * 8 + 14) + 25;
+        lowerEndKept->x = *(s16 *)((char *)streak + nextSlot * 8 + 16);
+        ownCornerC->point0Z = lowerEndKept->x;
+        averageDepth = PsxRotAverage4(cornerA, oneLowerStart, ownCornerC, lowerEndKept, (int)&myDepthWork, &cornerFlagKept);
+        if (!(cornerFlagKept & 0x60000)) {
+            quad->tag = 0x8000000;
+            quad->colour1 = colour_word_kept;
+            quad->colour0 = colour_word_kept;
+            if (indexKept == trailLength - 1) {
+                colour_word_kept = 0x3a000000;
             } else {
-                local_18a += D_00BC92DC * 16 >> 12 << 16 | (D_00BC92DC * 16 >> 12) * 256 | D_00BC92DC * 16 >> 12;
+                colour_word_kept += tornadoBrightness * 16 >> 12 << 16 | (tornadoBrightness * 16 >> 12) * 256 | tornadoBrightness * 16 >> 12;
             }
-            local_24b->f1C = local_18a;
-            local_24b->f14 = local_18a;
-            func_00669EEE((S_00669EEE_m64 *)local_24b);
+            quad->colour3 = colour_word_kept;
+            quad->colour2 = colour_word_kept;
+            DrawPsxPrimitive((PsxPacket *)quad);
         }
-        local_34g = local_2Ch;
+        trailPlace = nextSlot;
     }
-    if (!D_00DB2454) {
-        arg0->f02++;
-        if (arg0->f02 > 50) {
-            arg0->f00 = 0xffff;
+    if (!battlePaused) {
+        streak->age++;
+        if (streak->age > 50) {
+            streak->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005AC0B2 ff7 func_005AC0B2 */
-void func_005AC0B2(void)
+/* WHAT IT DOES: Draws the funnel of the whirlwind, which is made of two models.
+ * HOW: Gets wider and brighter over 15 frames at its full height, 1.3 times the model. Then it
+ *      fades over 30 frames while it grows on, and the task ends. Turns by 128 each frame.
+ *      Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005AC0B2 ff7 DrawTornadoFunnel */
+void DrawTornadoFunnel(void)
 {
-    S_00663133_8 *local_10i;
-    S_005AC0B2_mC *local_Cd;
-    int local_8e;
-    P_00A97BB4 *local_4i;
+    PsxTurnMatrix *matrix;
+    EffectTask *task;
+    int time;
+    ScaleWork *scale;
 
-    local_Cd = (S_005AC0B2_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10i = (S_00663133_8 *)func_00660AC0(0);
-    local_4i = (P_00A97BB4 *)((int)local_10i + 30);
-    local_8e = local_Cd->f02;
-    if (local_8e < 15) {
-        D_008E9072 = local_8e * 128 / 15;
-        local_4i->f08 = local_8e * 0x1500 / 15;
-        local_4i->f00 = local_4i->f08;
-        local_4i->f04 = 0 * local_8e / 15 + 0x1500;
+    task = &effectTasks[currentEffectTask];
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    scale = (ScaleWork *)((int)matrix + 30);
+    time = task->frame;
+    if (time < 15) {
+        tornadoFunnelFade = time * 128 / 15;
+        scale->scaleZ = time * 0x1500 / 15;
+        scale->scaleX = scale->scaleZ;
+        scale->scaleY = 0 * time / 15 + 0x1500;
     } else {
-        local_8e -= 15;
-        if (local_8e < 0) {
-            D_008E9072 = 128;
-            local_4i->f08 = 0x1500;
-            local_4i->f00 = 0x1500;
-            local_4i->f04 = 0x1500;
+        time -= 15;
+        if (time < 0) {
+            tornadoFunnelFade = 128;
+            scale->scaleZ = 0x1500;
+            scale->scaleX = 0x1500;
+            scale->scaleY = 0x1500;
         } else {
-            local_8e = local_8e;
-            if (local_8e < 30) {
-                D_008E9072 = local_8e * -128 / 30 + 128;
-                local_4i->f08 = (local_8e << 12) / 30 + 0x1500;
-                local_4i->f00 = local_4i->f08;
-                local_4i->f04 = (local_8e << 12) / 30 + 0x1500;
+            time = time;
+            if (time < 30) {
+                tornadoFunnelFade = time * -128 / 30 + 128;
+                scale->scaleZ = (time << 12) / 30 + 0x1500;
+                scale->scaleX = scale->scaleZ;
+                scale->scaleY = (time << 12) / 30 + 0x1500;
             } else {
-                local_Cd->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    func_00662598((P_009E5084 *)D_00BCB0A0, (S_005D2B8F_C *)local_10i);
-    func_00662E50((S_005D2B8F_C *)local_10i, local_4i);
-    local_10i->f12 = local_Cd->f08;
-    local_10i->f16 = 0;
-    local_10i->f1A = local_Cd->f0C;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10i, (S_00660E0B_8 *)local_10i);
-    func_00663133(local_10i);
-    func_006631C7((S_00660E0B_8 *)local_10i);
-    D_008E9068 = func_00688905(0, D_00BCB098);
-    D_00BC92CC = func_005D1B14((S_005D1B14_8 *)&D_008E9068, D_00BD27D8 + 112, 12, D_00BC92CC);
-    D_008E9068 = func_00688905(1, D_00BCB098);
-    D_00BC92CC = func_005D1B14((S_005D1B14_8 *)&D_008E9068, D_00BD27D8 + 112, 12, D_00BC92CC);
-    if (!D_00DB2454) {
-        D_00BCB0A2 -= -128;
-        local_Cd->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)tornadoFunnelTurn, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, scale);
+    matrix->transX = task->z;
+    matrix->transY = 0;
+    matrix->transZ = task->stepX;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    tornadoFunnelModel = GetDrawingOfSet(0, tornadoDrawings);
+    tornadoPacketPointer = DrawEffectModel((ModelDrawRequest *)&tornadoFunnelModel, battleOrderingTable + 112, 12, tornadoPacketPointer);
+    tornadoFunnelModel = GetDrawingOfSet(1, tornadoDrawings);
+    tornadoPacketPointer = DrawEffectModel((ModelDrawRequest *)&tornadoFunnelModel, battleOrderingTable + 112, 12, tornadoPacketPointer);
+    if (!battlePaused) {
+        tornadoFunnelTurnY -= -128;
+        task->frame++;
     }
 }

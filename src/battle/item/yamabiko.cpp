@@ -1,105 +1,138 @@
 #include "game.h"
 
-/* @draft 0x00465AA0 ff7 func_00465AA0 */
-void func_00465AA0(void)
+/* WHAT IT DOES: Loads the picture for the item Echo Screen.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the one sprite of the folder ITEM/YAMABIKO with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x00465AA0 ff7 LoadEchoScreenEffect */
+void LoadEchoScreenEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00A330B0) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_007E3350;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("ITEM/YAMABIKO", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A330B0, local_18e);
+    if (battleResources && !echoScreenSet) {
+        myDrawingCount = 1;
+        drawings = echoScreenFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("ITEM/YAMABIKO", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&echoScreenSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x00465B30 ff7 func_00465B30 */
-void func_00465B30(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the item Echo Screen on the targets.
+ * HOW: Loads the picture if needed and starts the effect.
+ * Entry: the mask of the targets and the actor that uses the item.
+ * Exit: nothing. */
+/* @implements 0x00465B30 ff7 StartEchoScreenEffect */
+void StartEchoScreenEffect(int targets, int user)
 {
-    func_00465AA0();
-    func_00465B4A(arg0, arg1);
+    LoadEchoScreenEffect();
+    StartEchoScreenOnTargets(targets, user);
 }
 
-/* @draft 0x00465B4A ff7 func_00465B4A */
-void func_00465B4A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Echo Screen for each target.
+ * HOW: All targets begin on the same frame.
+ * Entry: the mask of the targets and the actor that uses the item.
+ * Exit: nothing. */
+/* @implements 0x00465B4A ff7 StartEchoScreenOnTargets */
+void StartEchoScreenOnTargets(int targets, int user)
 {
-    func_005BFCAE(arg0, arg1, 0, (int)func_00465B66);
+    ForEachTarget(targets, user, 0, (int)StartEchoScreenOnTarget);
 }
 
-/* @draft 0x00465B66 ff7 func_00465B66 */
-void func_00465B66(int arg0)
+/* WHAT IT DOES: Starts the Echo Screen on one actor and plays its sound.
+ * HOW: Takes the place of the body part that effects are aimed at. The sparks spread over one
+ *      and a half times the radius of the body, and are brought nearer to the camera by the
+ *      radius.
+ * Entry: the actor.
+ * Exit: nothing. */
+/* @implements 0x00465B66 ff7 StartEchoScreenOnTarget */
+void StartEchoScreenOnTarget(int target)
 {
-    S_00465B66_m4 *local_4i;
+    MovingEffectTask *effect;
 
-    local_4i = (S_00465B66_m4 *)(func_005BEBC0((int)func_00465C23) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f00 = arg0;
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_4i + 4));
-    local_4i->f0E = D_00BD2828[arg0].f12 * 0x1800 >> 12;
-    local_4i->f0C = local_4i->f0E;
-    local_4i->f12 = -D_00BD2828[arg0].f12 << 12 >> 12;
-    func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_4i + 4)), 308);
+    effect = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunEchoScreen)];
+    effect->state = target;
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)((int)effect + 4));
+    effect->stepY = battleActorStates[target].bodyRadius * 0x1800 >> 12;
+    effect->stepX = effect->stepY;
+    effect->valueB = -battleActorStates[target].bodyRadius << 12 >> 12;
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)effect + 4)), 308);
 }
 
-/* @draft 0x00465C23 ff7 func_00465C23 */
-void func_00465C23(void)
+/* WHAT IT DOES: Showers an actor with small sprites for 15 frames, then shows the result of the
+ *      item.
+ * HOW: Starts seven sprites a frame. Their places are random within the spread; the random
+ *      angle goes through a sine, so that more of them lie near the middle. Each has a random
+ *      size from two to nearly three. On frame 15 the target shows its hit and the task ends;
+ *      it halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00465C23 ff7 RunEchoScreen */
+void RunEchoScreen(void)
 {
-    S_00465C23_m10 *local_10i;
-    int local_Cd;
-    S_00465C23_m8 *local_8e;
-    int local_4i;
+    MovingEffectTask *spark;
+    int i;
+    MovingEffectTask *effect;
+    int spread;
 
-    local_8e = (S_00465C23_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_8e->f02 < 15) {
-            for (local_Cd = 0; local_Cd < 7; local_Cd++) {
-                local_10i = (S_00465C23_m10 *)(func_005BEBC0((int)func_00465DC1) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)local_8e + 4);
-                local_4i = rand() & 0x7ff;
-                local_4i = local_4i < 0x400 ? func_00661FF8(local_4i) - 0x1000 : 0x1000 - func_00661FF8(local_4i);
-                local_10i->f0C = local_8e->f0C * local_4i >> 12;
-                local_4i = rand() & 0x7ff;
-                local_4i = local_4i < 0x400 ? func_00661FF8(local_4i) - 0x1000 : 0x1000 - func_00661FF8(local_4i);
-                local_10i->f0E = local_8e->f0E * local_4i >> 12;
-                local_10i->f10 = rand() % 0x1000 + 0x2000;
-                local_10i->f12 = local_8e->f12;
+        if (effect->frame < 15) {
+            for (i = 0; i < 7; i++) {
+                spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawEchoScreenSprite)];
+                *(Block8 *)((char *)spark + 4) = *(Block8 *)((char *)effect + 4);
+                spread = rand() & 0x7ff;
+                spread = spread < 0x400 ? PsxSin(spread) - 0x1000 : 0x1000 - PsxSin(spread);
+                spark->stepX = effect->stepX * spread >> 12;
+                spread = rand() & 0x7ff;
+                spread = spread < 0x400 ? PsxSin(spread) - 0x1000 : 0x1000 - PsxSin(spread);
+                spark->stepY = effect->stepY * spread >> 12;
+                spark->stepZ = rand() % 0x1000 + 0x2000;
+                spark->valueB = effect->valueB;
             }
         } else {
-            func_005C00C8(local_8e->f00);
-            local_8e->f00 = 0xffff;
+            ShowTargetHit(effect->state);
+            effect->state = 0xffff;
         }
-        local_8e->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x00465DC1 ff7 func_00465DC1 */
-void func_00465DC1(void)
+/* WHAT IT DOES: Draws one small sprite of the Echo Screen.
+ * HOW: Sets a scaled picture that faces the camera at the actor and shifts it by its own place.
+ *      The task ends after the last frame of the sprite; the frame stands still while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00465DC1 ff7 DrawEchoScreenSprite */
+void DrawEchoScreenSprite(void)
 {
-    S_00663133_8 *local_8a;
-    S_00465DC1_m4 *local_4i;
+    PsxTurnMatrix *matrix;
+    MovingEffectTask *spark;
 
-    local_4i = (S_00465DC1_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007E3368 = func_00688985(0, D_00A330B0);
-    D_007E336C = func_00688945(0, D_00A330B0);
-    local_8a = func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f10, local_4i->f12);
-    local_8a->f12 += local_4i->f0C;
-    local_8a->f16 += local_4i->f0E;
-    func_006631C7((S_00660E0B_8 *)local_8a);
-    D_007E3374 = local_4i->f02;
-    D_00A330AC = func_005D1F6B((S_005D1F6B_8 *)&D_007E3368, D_00BD27D8 + 112, 12, D_00A330AC);
-    if (!D_00DB2454 && D_007E3368) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_007E3368->f00->f04) {
-            local_4i->f00 = 0xffff;
+    spark = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    echoScreenAnimation = GetSecondOfSet(0, echoScreenSet);
+    echoScreenTexture = GetSpriteOfSet(0, echoScreenSet);
+    matrix = PlaceScaledBillboard((EffectScratchVector *)((int)spark + 4), spark->stepZ, spark->valueB);
+    matrix->transX += spark->stepX;
+    matrix->transY += spark->stepY;
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    echoScreenFrame = spark->frame;
+    echoScreenPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&echoScreenAnimation, battleOrderingTable + 112, 12, echoScreenPacketPointer);
+    if (!battlePaused && echoScreenAnimation) {
+        spark->frame++;
+        if (spark->frame >= echoScreenAnimation->kind->frameCount) {
+            spark->state = 0xffff;
         }
     }
 }

@@ -1,546 +1,610 @@
 #include "game.h"
 
-/* @draft 0x0059B000 ff7 func_0059B000 */
-void func_0059B000(void)
+/* WHAT IT DOES: Loads the models, sprites and sounds of Titan's summon.
+ * HOW: Loads the set of drawings from the folder SUMMON/TAITAN, with keep kind 0, unless it is
+ *      there already or the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the set is noted. */
+/* @implements 0x0059B000 ff7 LoadTitanDrawings */
+void LoadTitanDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int entryCount;
+    int pathBuffer[50];
+    int pool;
+    int optionWords[3];
+    TextureSetOptions *options;
+    void *tableHeld;
 
-    if (D_0099F688 && !D_00BC1C6C) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_008BF2D0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SUMMON/TAITAN", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BC1C6C, local_18e);
-        func_0073F54D(D_008BAB60);
+    if (battleResources && !titanDrawings) {
+        entryCount = 3;
+        tableHeld = titanDrawingFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)optionWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("SUMMON/TAITAN", pathBuffer);
+        LoadDrawingSet((void *)entryCount, tableHeld, options, (int *)&titanDrawings, (void *)pool);
+        LoadSoundSets(titanSoundSets);
     }
 }
 
-/* @draft 0x0059B0A1 ff7 func_0059B0A1 */
-void func_0059B0A1(S_0059B0A1_8 *arg0, S_0059B0A1_C *arg1, int arg2, int arg3, S_0059B0A1_18 *arg4)
+/* WHAT IT DOES: Mixes two points, for the bulging ground of Titan's summon.
+ * HOW: Adds both after each was multiplied by its weight.
+ * Entry: the two points, their weights (0x1000 is 1), the place for the result.
+ * Exit: nothing; the result is set. */
+/* @implements 0x0059B0A1 ff7 MixTitanPoints */
+void MixTitanPoints(PsxShortVector *first, PsxShortVector *second, int firstWeight, int secondWeight, PsxShortVector *result)
 {
-    float local_8a;
-    float local_4i;
+    float secondPart;
+    float firstPart;
 
-    local_4i = (float)arg2 / 4096.0f;
-    local_8a = (float)arg3 / 4096.0f;
-    arg4->f00 = (int)((float)arg0->f00 * local_4i + (float)arg1->f00 * local_8a);
-    arg4->f02 = (int)((float)arg0->f02 * local_4i + (float)arg1->f02 * local_8a);
-    arg4->f04 = (int)((float)arg0->f04 * local_4i + (float)arg1->f04 * local_8a);
+    firstPart = (float)firstWeight / 4096.0f;
+    secondPart = (float)secondWeight / 4096.0f;
+    result->x = (int)((float)first->x * firstPart + (float)second->x * secondPart);
+    result->y = (int)((float)first->y * firstPart + (float)second->y * secondPart);
+    result->z = (int)((float)first->z * firstPart + (float)second->z * secondPart);
 }
 
-/* @draft 0x0059B14A ff7 func_0059B14A */
+/* WHAT IT DOES: Starts the summon Titan.
+ * HOW: Puts fresh copies of the three meshes (ground, slab and pit) in their places, because
+ *      the scene changes them, loads the drawings and starts the scene.
+ * Entry: the mask of the targets, the slot of the attacker.
+ * Exit: 0. */
+/* @implements 0x0059B14A ff7 StartTitanSummon */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0059B14A(int arg0, int arg1)
+int StartTitanSummon(int targetMask, int attacker)
 {
-    memcpy((char *)&D_008BAB78, D_008BB968, 0xdec);
-    memcpy((char *)&D_008BCA80, D_008BDAD8, 0x1054);
-    memcpy((char *)&D_008BEB30, D_008BEEB0, 896);
-    D_00BBFBA4 = 0;
-    D_00BBFBA2 = D_00BBFBA4;
-    D_00BBFBA0 = D_00BBFBA2;
-    D_00BC1C74 = 0;
-    D_00BC1C72 = D_00BC1C74;
-    D_00BC1C70 = D_00BC1C72;
-    func_0059B000();
-    func_0059B1E3(arg0, arg1);
+    memcpy(&titanGroundMesh, (const void *)titanGroundMeshCopy, 0xdec);
+    memcpy(&titanSlabMesh, (const void *)titanSlabMeshCopy, 0x1054);
+    memcpy(&titanPitMesh, (const void *)titanPitMeshCopy, 896);
+    titanSlabAngleZ = 0;
+    titanSlabAngleY = titanSlabAngleZ;
+    titanSlabAngleX = titanSlabAngleY;
+    titanSceneTurnZ = 0;
+    titanSceneTurnY = titanSceneTurnZ;
+    titanSceneTurnX = titanSceneTurnY;
+    LoadTitanDrawings();
+    StageTitanSummon(targetMask, attacker);
     return 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0059B1E3 ff7 func_0059B1E3 */
-void func_0059B1E3(int arg0, int arg1)
+/* WHAT IT DOES: Picks the place of Titan's summon, notes who stands on the slab and starts the
+ *      tasks.
+ * HOW: The scene stands 3000 behind the middle of the targets, seen from the attacker, and is
+ *      turned by half a turn when the attacker is on the other side. The places of all enemies
+ *      are kept. An enemy that is no target but stands on the very place of one is lifted too.
+ *      Starts the leading task and one of two camera scripts at random, and hides a part of the
+ *      stage.
+ * Entry: the mask of the targets, the slot of the attacker.
+ * Exit: nothing; the scene is running. */
+/* @implements 0x0059B1E3 ff7 StageTitanSummon */
+void StageTitanSummon(int targetMask, int attacker)
 {
-    int unused_50b[16];
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    s16 local_4i;
+    int notUsed[16];
+    int other;
+    int slot;
+    int targetsCentreHeld;
+    s16 centreZ;
 
-    D_00BBFBD6 = 0;
-    D_00BBFBD2 = D_00BBFBD6;
-    func_005BFE39(D_00BBFC0C = arg0, (S_005BFE39_C *)(int)&local_8f);
-    if (local_4i < D_00BD2828[arg1].f16A) {
-        D_00BBFBDA = local_4i + 0xbb8;
-        D_00BC1C72 = 0x800;
+    titanSceneY = 0;
+    titanSceneX = titanSceneY;
+    GetTargetsCentre(titanTargetMask = targetMask, (PointWork *)&targetsCentreHeld);
+    if (centreZ < battleActorStates[attacker].z) {
+        titanSceneZ = centreZ + 0xbb8;
+        titanSceneTurnY = 0x800;
     } else {
-        D_00BBFBDA = local_4i - 0xbb8;
+        titanSceneZ = centreZ - 0xbb8;
     }
-    func_00662598((P_009E5084 *)&D_00BC1C70, (S_005D2B8F_C *)D_00BBFBC0);
-    func_0059FC64();
-    func_0059FEF0();
-    func_005BEBC0((int)func_0059C47F);
-    D_00BBFBBC = D_00BEE73C;
-    for (local_Cf = 4; local_Cf < 10; local_Cf++) {
-        *(Block8 *)((char *)D_00BBFC10 + local_Cf * 8) = *(Block8 *)((char *)D_00BD2828 + local_Cf * 6892 + 358);
-        if (!(D_00BEE73C & 1 << local_Cf)) {
-            for (local_10d = 4; local_10d < 10; local_10d++) {
-                if (local_Cf != local_10d && (D_00BEE73C & 1 << local_10d && (D_00BD2828[local_Cf].f166 == D_00BD2828[local_10d].f166 && D_00BD2828[local_Cf].f16A == D_00BD2828[local_10d].f16A))) {
-                    D_00BBFBBC |= 1 << local_Cf;
+    PsxRotMatrixYXZ((EffectScratchVector *)&titanSceneTurnX, (PsxMatrix *)titanSceneMatrix);
+    PrepareTitanGroundPieces();
+    PrepareTitanSlabPieces();
+    StartEffectTask((int)LeadTitanSummon);
+    titanLiftedMask = hitTargetMask;
+    for (slot = 4; slot < 10; slot++) {
+        *(Block8 *)((char *)titanEnemyPlaces + slot * 8) = *(Block8 *)((char *)battleActorStates + slot * 6892 + 358);
+        if (!(hitTargetMask & 1 << slot)) {
+            for (other = 4; other < 10; other++) {
+                if (slot != other && (hitTargetMask & 1 << other && (battleActorStates[slot].x == battleActorStates[other].x && battleActorStates[slot].z == battleActorStates[other].z))) {
+                    titanLiftedMask |= 1 << slot;
                 }
             }
         }
     }
     if (rand() & 0x100) {
-        func_0059B3E0((int)D_008BF320, (int)D_00BBFBC0, arg1);
+        StartTitanCameraScript((int)titanCameraScriptA, (int)titanSceneMatrix, attacker);
     } else {
-        func_0059B3E0((int)D_008BF430, (int)D_00BBFBC0, arg1);
+        StartTitanCameraScript((int)titanCameraScriptB, (int)titanSceneMatrix, attacker);
     }
-    D_00BEE214 |= 8;
+    stageHideFlags |= 8;
 }
 
-/* @draft 0x0059B3E0 ff7 func_0059B3E0 */
-void func_0059B3E0(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera through Titan's summon.
+ * HOW: Gives the task the script, the matrix that turns the scene's own places into battle
+ *      places, and the slot of the attacker.
+ * Entry: the script, the matrix, the slot of the attacker.
+ * Exit: nothing; the task is running. */
+/* @implements 0x0059B3E0 ff7 StartTitanCameraScript */
+void StartTitanCameraScript(int scriptArg, int sceneMatrix, int attacker)
 {
-    S_0059B3E0_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_0059B3E0_m4 *)(func_005BEBC0((int)func_0059B420) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunTitanCameraScript)];
+    task->script = (s16 *)scriptArg;
+    task->parentMatrix = (PsxTurnMatrix *)sceneMatrix;
+    task->actorOrPage = attacker;
 }
 
-/* @draft 0x0059B420 ff7 func_0059B420 */
-void func_0059B420(void)
+/* WHAT IT DOES: Task that moves the camera and the point it looks at through Titan's summon,
+ *      after a script.
+ * HOW: The eye and the point looked at each have a track. Words are read until both tracks have
+ *      frames left; bit 0x40 of a command picks the eye. Commands: 0 wait, 1 set the place, 2
+ *      move in a straight line, 3 move so that the distance to the other point changes evenly,
+ *      4 move with a constant change of speed so that the goal is reached, 5 move with a soft
+ *      start or end, 6 follow an actor or one of its bones (actor 0 stands for the attacker), 7
+ *      follow nothing, 8 set the distance of the projection, 9 leave the point alone for a
+ *      time. Any other word ends the task. At last both places are turned by the scene's matrix
+ *      and handed to the battle camera, with the followed actor's place added. While the battle
+ *      is paused the script stands still, but the camera is still set.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the camera of the battle is set. */
+/* @implements 0x0059B420 ff7 RunTitanCameraScript */
+void RunTitanCameraScript(void)
 {
-    s16 local_12C;
-    int unused_128l[66];
-    S_0059B420_m20 *local_20f;
-    int unused_1Cc;
-    P_009E5084 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_0059B420_mC *local_Ci;
-    P_00A21A58 *local_8h;
-    int local_4i;
+    s16 scriptWord;
+    int curUnused[66];
+    PsxShortVector *otherEnd;
+    int notUsed;
+    EffectScratchVector *direction;
+    int trackIndex;
+    int flag;
+    ScriptedEffectTask *cameraTask;
+    EffectScratchWork *turned;
+    int progress;
 
-    local_Ci = (S_0059B420_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (P_009E5084 *)func_00660AC0(0);
-    local_20f = (S_0059B420_m20 *)((int)local_18e + 8);
-    local_8h = (P_00A21A58 *)((int)local_20f + 8);
-    if (!D_00DB2454) {
-        if (!local_Ci->f02) {
-            D_00BC1C42 = 0;
-            D_00BBFBE2 = 0;
-            D_00BC1C4C = 0xffff;
-            D_00BBFBEC = 0xffff;
-            local_Ci->f02 = 1;
+    cameraTask = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    direction = (EffectScratchVector *)GetScratchpad(0);
+    otherEnd = (PsxShortVector *)((int)direction + 8);
+    turned = (EffectScratchWork *)((int)otherEnd + 8);
+    if (!battlePaused) {
+        if (!cameraTask->frame) {
+            titanCameraEyeFramesLeft = 0;
+            titanCameraTargetFramesLeft = 0;
+            titanCameraEyeActor = 0xffff;
+            titanCameraTargetActor = 0xffff;
+            cameraTask->frame = 1;
         }
-        while (!D_00BC1C42 || !D_00BBFBE2) {
-            local_12C = *local_Ci->f0C;
-            local_Ci->f0C++;
-            if (local_12C & 0x40) {
-                D_00BBFC60 = (P_00BBFC60 *)&D_00BC1C40;
-                D_00BBFC64 = (P_00BBFC64 *)&D_00BBFBE0;
+        while (!titanCameraEyeFramesLeft || !titanCameraTargetFramesLeft) {
+            scriptWord = *cameraTask->script;
+            cameraTask->script++;
+            if (scriptWord & 0x40) {
+                titanCameraTrack = (TitanCameraTrack *)&titanCameraEyeCommand;
+                titanOtherCameraTrack = (TitanCameraTrack *)&titanCameraTargetCommand;
             } else {
-                D_00BBFC60 = (P_00BBFC60 *)&D_00BBFBE0;
-                D_00BBFC64 = (P_00BBFC64 *)&D_00BC1C40;
+                titanCameraTrack = (TitanCameraTrack *)&titanCameraTargetCommand;
+                titanOtherCameraTrack = (TitanCameraTrack *)&titanCameraEyeCommand;
             }
-            D_00BBFC60->f00 = local_12C & ~0xc0;
-            switch ((u32)D_00BBFC60->f00) {
+            titanCameraTrack->command = scriptWord & ~0xc0;
+            switch ((u32)titanCameraTrack->command) {
             case 0:
-                D_00BBFC60->f02 = func_0059C366((int *)((int)local_Ci + 12));
+                titanCameraTrack->framesLeft = ReadTitanCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 1:
-                D_00BBFC60->f10 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00BBFC60->f12 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00BBFC60->f14 = *local_Ci->f0C;
-                local_Ci->f0C++;
+                titanCameraTrack->x = *cameraTask->script;
+                cameraTask->script++;
+                titanCameraTrack->y = *cameraTask->script;
+                cameraTask->script++;
+                titanCameraTrack->z = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 2:
-                D_00BBFC60->f02 = func_0059C366((int *)((int)local_Ci + 12));
-                D_00BBFC60->f20 = (*local_Ci->f0C - D_00BBFC60->f10) / D_00BBFC60->f02;
-                local_Ci->f0C++;
-                D_00BBFC60->f22 = (*local_Ci->f0C - D_00BBFC60->f12) / D_00BBFC60->f02;
-                local_Ci->f0C++;
-                D_00BBFC60->f24 = (*local_Ci->f0C - D_00BBFC60->f14) / D_00BBFC60->f02;
-                local_Ci->f0C++;
+                titanCameraTrack->framesLeft = ReadTitanCameraFrames((int *)((int)cameraTask + 12));
+                titanCameraTrack->stepX = (*cameraTask->script - titanCameraTrack->x) / titanCameraTrack->framesLeft;
+                cameraTask->script++;
+                titanCameraTrack->stepY = (*cameraTask->script - titanCameraTrack->y) / titanCameraTrack->framesLeft;
+                cameraTask->script++;
+                titanCameraTrack->stepZ = (*cameraTask->script - titanCameraTrack->z) / titanCameraTrack->framesLeft;
+                cameraTask->script++;
                 break;
             case 3:
-                local_18e->f00 = D_00BBFC64->f10 - D_00BBFC60->f10;
-                local_18e->f02 = D_00BBFC64->f12 - D_00BBFC60->f12;
-                local_18e->f04 = D_00BBFC64->f14 - D_00BBFC60->f14;
-                D_00BBFC60->f04 = func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04);
-                *(Block8 *)((char *)D_00BBFC60 + 24) = *(Block8 *)((char *)D_00BBFC60 + 16);
-                D_00BBFC60->f02 = func_0059C366((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00BBFC60->f20 = (local_18e->f00 - D_00BBFC60->f10) / D_00BBFC60->f02;
-                D_00BBFC60->f22 = (local_18e->f02 - D_00BBFC60->f12) / D_00BBFC60->f02;
-                D_00BBFC60->f24 = (local_18e->f04 - D_00BBFC60->f14) / D_00BBFC60->f02;
-                switch (D_00BBFC64->f00) {
+                direction->x = titanOtherCameraTrack->x - titanCameraTrack->x;
+                direction->y = titanOtherCameraTrack->y - titanCameraTrack->y;
+                direction->z = titanOtherCameraTrack->z - titanCameraTrack->z;
+                titanCameraTrack->progress = PsxSquareRoot0(direction->x * direction->x + direction->y * direction->y + direction->z * direction->z);
+                *(Block8 *)((char *)titanCameraTrack + 24) = *(Block8 *)((char *)titanCameraTrack + 16);
+                titanCameraTrack->framesLeft = ReadTitanCameraFrames((int *)((int)cameraTask + 12));
+                direction->x = *cameraTask->script;
+                cameraTask->script++;
+                direction->y = *cameraTask->script;
+                cameraTask->script++;
+                direction->z = *cameraTask->script;
+                cameraTask->script++;
+                titanCameraTrack->stepX = (direction->x - titanCameraTrack->x) / titanCameraTrack->framesLeft;
+                titanCameraTrack->stepY = (direction->y - titanCameraTrack->y) / titanCameraTrack->framesLeft;
+                titanCameraTrack->stepZ = (direction->z - titanCameraTrack->z) / titanCameraTrack->framesLeft;
+                switch (titanOtherCameraTrack->command) {
                 case 2:
-                    local_20f->f00 = D_00BBFC64->f10 + D_00BBFC64->f20 * D_00BBFC64->f02;
-                    local_20f->f02 = D_00BBFC64->f12 + D_00BBFC64->f22 * D_00BBFC64->f02;
-                    local_20f->f04 = D_00BBFC64->f14 + D_00BBFC64->f24 * D_00BBFC64->f02;
+                    otherEnd->x = titanOtherCameraTrack->x + titanOtherCameraTrack->stepX * titanOtherCameraTrack->framesLeft;
+                    otherEnd->y = titanOtherCameraTrack->y + titanOtherCameraTrack->stepY * titanOtherCameraTrack->framesLeft;
+                    otherEnd->z = titanOtherCameraTrack->z + titanOtherCameraTrack->stepZ * titanOtherCameraTrack->framesLeft;
                     break;
                 default:
-                    local_20f->f00 = D_00BBFC64->f10;
-                    local_20f->f02 = D_00BBFC64->f12;
-                    local_20f->f04 = D_00BBFC64->f14;
+                    otherEnd->x = titanOtherCameraTrack->x;
+                    otherEnd->y = titanOtherCameraTrack->y;
+                    otherEnd->z = titanOtherCameraTrack->z;
                 }
-                local_18e->f00 -= local_20f->f00;
-                local_18e->f02 -= local_20f->f02;
-                local_18e->f04 -= local_20f->f04;
-                D_00BBFC60->f08 = (func_006631F6(local_18e->f00 * local_18e->f00 + local_18e->f02 * local_18e->f02 + local_18e->f04 * local_18e->f04) - D_00BBFC60->f04) / D_00BBFC60->f02;
+                direction->x -= otherEnd->x;
+                direction->y -= otherEnd->y;
+                direction->z -= otherEnd->z;
+                titanCameraTrack->progressStep = (PsxSquareRoot0(direction->x * direction->x + direction->y * direction->y + direction->z * direction->z) - titanCameraTrack->progress) / titanCameraTrack->framesLeft;
                 break;
             case 4:
-                D_00BBFC60->f02 = func_0059C366((int *)((int)local_Ci + 12));
-                local_18e->f00 = *local_Ci->f0C - D_00BBFC60->f10;
-                local_Ci->f0C++;
-                local_18e->f02 = *local_Ci->f0C - D_00BBFC60->f12;
-                local_Ci->f0C++;
-                local_18e->f04 = *local_Ci->f0C - D_00BBFC60->f14;
-                local_Ci->f0C++;
-                D_00BBFC60->f18 = (local_18e->f00 - D_00BBFC60->f20 * D_00BBFC60->f02) * 2 / (D_00BBFC60->f02 * D_00BBFC60->f02);
-                D_00BBFC60->f1A = (local_18e->f02 - D_00BBFC60->f22 * D_00BBFC60->f02) * 2 / (D_00BBFC60->f02 * D_00BBFC60->f02);
-                D_00BBFC60->f1C = (local_18e->f04 - D_00BBFC60->f24 * D_00BBFC60->f02) * 2 / (D_00BBFC60->f02 * D_00BBFC60->f02);
+                titanCameraTrack->framesLeft = ReadTitanCameraFrames((int *)((int)cameraTask + 12));
+                direction->x = *cameraTask->script - titanCameraTrack->x;
+                cameraTask->script++;
+                direction->y = *cameraTask->script - titanCameraTrack->y;
+                cameraTask->script++;
+                direction->z = *cameraTask->script - titanCameraTrack->z;
+                cameraTask->script++;
+                titanCameraTrack->baseX = (direction->x - titanCameraTrack->stepX * titanCameraTrack->framesLeft) * 2 / (titanCameraTrack->framesLeft * titanCameraTrack->framesLeft);
+                titanCameraTrack->baseY = (direction->y - titanCameraTrack->stepY * titanCameraTrack->framesLeft) * 2 / (titanCameraTrack->framesLeft * titanCameraTrack->framesLeft);
+                titanCameraTrack->baseZ = (direction->z - titanCameraTrack->stepZ * titanCameraTrack->framesLeft) * 2 / (titanCameraTrack->framesLeft * titanCameraTrack->framesLeft);
                 break;
             case 5:
-                D_00BBFC60->f02 = func_0059C366((int *)((int)local_Ci + 12));
-                D_00BBFC60->f28 = *local_Ci->f0C;
-                local_Ci->f0C++;
-                D_00BBFC60->f04 = 0;
-                D_00BBFC60->f08 = 0x1000 / D_00BBFC60->f02;
-                D_00BBFC60->f18 = D_00BBFC60->f10;
-                D_00BBFC60->f1A = D_00BBFC60->f12;
-                D_00BBFC60->f1C = D_00BBFC60->f14;
-                D_00BBFC60->f20 = *local_Ci->f0C - D_00BBFC60->f10;
-                local_Ci->f0C++;
-                D_00BBFC60->f22 = *local_Ci->f0C - D_00BBFC60->f12;
-                local_Ci->f0C++;
-                D_00BBFC60->f24 = *local_Ci->f0C - D_00BBFC60->f14;
-                local_Ci->f0C++;
+                titanCameraTrack->framesLeft = ReadTitanCameraFrames((int *)((int)cameraTask + 12));
+                titanCameraTrack->easing = *cameraTask->script;
+                cameraTask->script++;
+                titanCameraTrack->progress = 0;
+                titanCameraTrack->progressStep = 0x1000 / titanCameraTrack->framesLeft;
+                titanCameraTrack->baseX = titanCameraTrack->x;
+                titanCameraTrack->baseY = titanCameraTrack->y;
+                titanCameraTrack->baseZ = titanCameraTrack->z;
+                titanCameraTrack->stepX = *cameraTask->script - titanCameraTrack->x;
+                cameraTask->script++;
+                titanCameraTrack->stepY = *cameraTask->script - titanCameraTrack->y;
+                cameraTask->script++;
+                titanCameraTrack->stepZ = *cameraTask->script - titanCameraTrack->z;
+                cameraTask->script++;
                 break;
             case 6:
-                if (!(D_00BBFC60->f0C = *local_Ci->f0C++)) {
-                    D_00BBFC60->f0C = local_Ci->f14;
+                if (!(titanCameraTrack->actor = *cameraTask->script++)) {
+                    titanCameraTrack->actor = cameraTask->actorOrPage;
                 }
-                D_00BBFC60->f0E = *local_Ci->f0C;
-                local_Ci->f0C++;
+                titanCameraTrack->bone = *cameraTask->script;
+                cameraTask->script++;
                 break;
             case 7:
-                D_00BBFC60->f0C = 0xffff;
+                titanCameraTrack->actor = 0xffff;
                 break;
             case 9:
-                D_00BBFC60->f02 = func_0059C366((int *)((int)local_Ci + 12));
+                titanCameraTrack->framesLeft = ReadTitanCameraFrames((int *)((int)cameraTask + 12));
                 break;
             case 8:
-                D_00BF762C = *local_Ci->f0C;
-                local_Ci->f0C++;
+                battleViewDistance = *cameraTask->script;
+                cameraTask->script++;
                 break;
             default:
-                local_Ci->f00 = 0xffff;
+                cameraTask->state = 0xffff;
                 return;
             }
         }
-        D_00BBFC60 = (P_00BBFC60 *)&D_00BC1C40;
-        D_00BBFC64 = (P_00BBFC64 *)&D_00BBFBE0;
-        for (local_14c = 0; local_14c < 2; local_14c++) {
-            switch ((u32)D_00BBFC60->f00) {
+        titanCameraTrack = (TitanCameraTrack *)&titanCameraEyeCommand;
+        titanOtherCameraTrack = (TitanCameraTrack *)&titanCameraTargetCommand;
+        for (trackIndex = 0; trackIndex < 2; trackIndex++) {
+            switch ((u32)titanCameraTrack->command) {
             case 0:
                 break;
             case 4:
-                D_00BBFC60->f20 += D_00BBFC60->f18;
-                D_00BBFC60->f22 += D_00BBFC60->f1A;
-                D_00BBFC60->f24 += D_00BBFC60->f1C;
+                titanCameraTrack->stepX += titanCameraTrack->baseX;
+                titanCameraTrack->stepY += titanCameraTrack->baseY;
+                titanCameraTrack->stepZ += titanCameraTrack->baseZ;
             case 2:
-                D_00BBFC60->f10 += D_00BBFC60->f20;
-                D_00BBFC60->f12 += D_00BBFC60->f22;
-                D_00BBFC60->f14 += D_00BBFC60->f24;
+                titanCameraTrack->x += titanCameraTrack->stepX;
+                titanCameraTrack->y += titanCameraTrack->stepY;
+                titanCameraTrack->z += titanCameraTrack->stepZ;
                 break;
             case 3:
-                D_00BBFC60->f18 += D_00BBFC60->f20;
-                D_00BBFC60->f1A += D_00BBFC60->f22;
-                D_00BBFC60->f1C += D_00BBFC60->f24;
-                D_00BBFC60->f04 += D_00BBFC60->f08;
-                local_8h->f00 = D_00BBFC64->f10 - D_00BBFC60->f18;
-                local_8h->f04 = D_00BBFC64->f12 - D_00BBFC60->f1A;
-                local_8h->f08 = D_00BBFC64->f14 - D_00BBFC60->f1C;
-                func_00663433(local_8h, local_18e);
-                D_00BBFC60->f10 = D_00BBFC64->f10 - (local_18e->f00 * D_00BBFC60->f04 >> 12);
-                D_00BBFC60->f12 = D_00BBFC64->f12 - (local_18e->f02 * D_00BBFC60->f04 >> 12);
-                D_00BBFC60->f14 = D_00BBFC64->f14 - (local_18e->f04 * D_00BBFC60->f04 >> 12);
+                titanCameraTrack->baseX += titanCameraTrack->stepX;
+                titanCameraTrack->baseY += titanCameraTrack->stepY;
+                titanCameraTrack->baseZ += titanCameraTrack->stepZ;
+                titanCameraTrack->progress += titanCameraTrack->progressStep;
+                turned->x = titanOtherCameraTrack->x - titanCameraTrack->baseX;
+                turned->y = titanOtherCameraTrack->y - titanCameraTrack->baseY;
+                turned->z = titanOtherCameraTrack->z - titanCameraTrack->baseZ;
+                PsxVectorNormalS(turned, direction);
+                titanCameraTrack->x = titanOtherCameraTrack->x - (direction->x * titanCameraTrack->progress >> 12);
+                titanCameraTrack->y = titanOtherCameraTrack->y - (direction->y * titanCameraTrack->progress >> 12);
+                titanCameraTrack->z = titanOtherCameraTrack->z - (direction->z * titanCameraTrack->progress >> 12);
                 break;
             case 5:
-                D_00BBFC60->f04 += D_00BBFC60->f08;
-                local_4i = D_00BBFC60->f04;
-                local_4i = func_0059C3A0(local_4i, D_00BBFC60->f28);
-                D_00BBFC60->f10 = D_00BBFC60->f18 + (D_00BBFC60->f20 * local_4i >> 12);
-                D_00BBFC60->f12 = D_00BBFC60->f1A + (D_00BBFC60->f22 * local_4i >> 12);
-                D_00BBFC60->f14 = D_00BBFC60->f1C + (D_00BBFC60->f24 * local_4i >> 12);
+                titanCameraTrack->progress += titanCameraTrack->progressStep;
+                progress = titanCameraTrack->progress;
+                progress = EaseTitanProgress(progress, titanCameraTrack->easing);
+                titanCameraTrack->x = titanCameraTrack->baseX + (titanCameraTrack->stepX * progress >> 12);
+                titanCameraTrack->y = titanCameraTrack->baseY + (titanCameraTrack->stepY * progress >> 12);
+                titanCameraTrack->z = titanCameraTrack->baseZ + (titanCameraTrack->stepZ * progress >> 12);
             }
-            D_00BBFC60->f02--;
-            D_00BBFC60 = (P_00BBFC60 *)&D_00BBFBE0;
-            D_00BBFC64 = (P_00BBFC64 *)&D_00BC1C40;
+            titanCameraTrack->framesLeft--;
+            titanCameraTrack = (TitanCameraTrack *)&titanCameraTargetCommand;
+            titanOtherCameraTrack = (TitanCameraTrack *)&titanCameraEyeCommand;
         }
     }
-    if (local_Ci->f10) {
-        if (D_00BC1C40 != 9) {
-            func_00663133(local_Ci->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ci->f10);
-            if (D_00BC1C4C == -1) {
-                func_0066298C((P_009E5084 *)&D_00BC1C50, local_8h, (int *)(int)&local_10a);
-                D_00BE3808 = local_8h->f00;
-                D_00BE380A = local_8h->f04;
-                D_00BE380C = local_8h->f08;
+    if (cameraTask->parentMatrix) {
+        if (titanCameraEyeCommand != 9) {
+            PsxSetRotMatrix(cameraTask->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
+            if (titanCameraEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&titanCameraEyeX, turned, &flag);
+                cameraEyeX = turned->x;
+                cameraEyeY = turned->y;
+                cameraEyeZ = turned->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00BC1C50, local_8h);
-                if (D_00BC1C4E != -1) {
-                    func_005D2D70(D_00BC1C4C, D_00BC1C4E, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&titanCameraEyeX, turned);
+                if (titanCameraEyeBone != -1) {
+                    GetActorBonePosition(titanCameraEyeActor, titanCameraEyeBone, (PointWork *)direction);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00BC1C4C].f166;
-                    local_18e->f02 = D_00BD2828[D_00BC1C4C].f168;
-                    local_18e->f04 = D_00BD2828[D_00BC1C4C].f16A;
+                    direction->x = battleActorStates[titanCameraEyeActor].x;
+                    direction->y = battleActorStates[titanCameraEyeActor].y;
+                    direction->z = battleActorStates[titanCameraEyeActor].z;
                 }
-                D_00BE3808 = local_8h->f00 + local_18e->f00;
-                D_00BE380A = local_8h->f04 + local_18e->f02;
-                D_00BE380C = local_8h->f08 + local_18e->f04;
-                func_00663133(local_Ci->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ci->f10);
+                cameraEyeX = turned->x + direction->x;
+                cameraEyeY = turned->y + direction->y;
+                cameraEyeZ = turned->z + direction->z;
+                PsxSetRotMatrix(cameraTask->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)cameraTask->parentMatrix);
             }
         }
-        if (D_00BBFBE0 != 9) {
-            if (D_00BBFBEC == -1) {
-                func_0066298C((P_009E5084 *)&D_00BBFBF0, local_8h, (int *)(int)&local_10a);
-                D_00BEC850 = local_8h->f00;
-                D_00BEC852 = local_8h->f04;
-                D_00BEC854 = local_8h->f08;
+        if (titanCameraTargetCommand != 9) {
+            if (titanCameraTargetActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&titanCameraTargetX, turned, &flag);
+                cameraTargetX = turned->x;
+                cameraTargetY = turned->y;
+                cameraTargetZ = turned->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_00BBFBF0, local_8h);
-                if (D_00BBFBEE != -1) {
-                    func_005D2D70(D_00BBFBEC, D_00BBFBEE, (P_00BADF18 *)local_18e);
+                PsxApplyRotMatrix((EffectScratchVector *)&titanCameraTargetX, turned);
+                if (titanCameraTargetBone != -1) {
+                    GetActorBonePosition(titanCameraTargetActor, titanCameraTargetBone, (PointWork *)direction);
                 } else {
-                    local_18e->f00 = D_00BD2828[D_00BBFBEC].f166;
-                    local_18e->f02 = D_00BD2828[D_00BBFBEC].f168;
-                    local_18e->f04 = D_00BD2828[D_00BBFBEC].f16A;
+                    direction->x = battleActorStates[titanCameraTargetActor].x;
+                    direction->y = battleActorStates[titanCameraTargetActor].y;
+                    direction->z = battleActorStates[titanCameraTargetActor].z;
                 }
-                D_00BEC850 = local_8h->f00 + local_18e->f00;
-                D_00BEC852 = local_8h->f04 + local_18e->f02;
-                D_00BEC854 = local_8h->f08 + local_18e->f04;
+                cameraTargetX = turned->x + direction->x;
+                cameraTargetY = turned->y + direction->y;
+                cameraTargetZ = turned->z + direction->z;
             }
         }
     } else {
-        if (D_00BC1C40 != 9) {
-            *(int *)&D_00BE3808 = D_00BC1C50;
-            *(int *)&D_00BE380C = D_00BC1C54;
+        if (titanCameraEyeCommand != 9) {
+            *(int *)&cameraEyeX = titanCameraEyeX;
+            *(int *)&cameraEyeZ = titanCameraEyeZ;
         }
-        if (D_00BBFBE0 != 9) {
-            *(int *)&D_00BEC850 = D_00BBFBF0;
-            *(int *)&D_00BEC854 = D_00BBFBF4;
+        if (titanCameraTargetCommand != 9) {
+            *(int *)&cameraTargetX = titanCameraTargetX;
+            *(int *)&cameraTargetZ = titanCameraTargetZ;
         }
     }
 }
 
-/* @draft 0x0059C366 ff7 func_0059C366 */
-s16 func_0059C366(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script of Titan's summon.
+ * HOW: A word below 0 is not the number itself but picks one of the values kept for the script.
+ *      Nothing sets those values.
+ * Entry: the address of the script pointer, which moves on by one word.
+ * Exit: the number of frames. */
+/* @implements 0x0059C366 ff7 ReadTitanCameraFrames */
+s16 ReadTitanCameraFrames(int *scriptPointer)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_00BBFBA6[-local_4i];
+    frames = *(s16 *)*scriptPointer;
+    *scriptPointer += 2;
+    if (frames < 0) {
+        frames = titanCameraScriptValues[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x0059C3A0 ff7 func_0059C3A0 */
-int func_0059C3A0(int arg0, int arg1)
+/* WHAT IT DOES: Bends an even progress so that a movement of Titan's summon ends or starts
+ *      softly.
+ * HOW: Puts the progress through a quarter of a sine as often as the high byte of the strength
+ *      says, and mixes the result with the even progress by the low byte. Above 0 the movement
+ *      slows down at its end, below 0 it starts slowly.
+ * Entry: the progress, 0x1000 being the whole; the strength.
+ * Exit: the new progress. */
+/* @implements 0x0059C3A0 ff7 EaseTitanProgress */
+int EaseTitanProgress(int progress, int strength)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int evenProgress;
+    int weight;
+    int i;
 
-    local_Cb = arg0;
-    if (arg1 > 0) {
-        local_8 = arg1 >> 8;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    evenProgress = progress;
+    if (strength > 0) {
+        weight = strength >> 8;
+        for (i = 0; i < weight; i++) {
+            progress = PsxSin(progress / 4);
         }
     } else {
-        arg1 = -arg1;
-        local_8 = arg1 >> 8;
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+        strength = -strength;
+        weight = strength >> 8;
+        progress = 0x1000 - progress;
+        for (i = 0; i < weight; i++) {
+            progress = PsxSin(progress / 4);
         }
-        arg0 = 0x1000 - arg0;
+        progress = 0x1000 - progress;
     }
-    local_8 = (arg1 & 0xff) + 1;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    weight = (strength & 0xff) + 1;
+    progress = progress * weight + evenProgress * (256 - weight) >> 8;
+    return progress;
 }
 
-/* @draft 0x0059C47F ff7 func_0059C47F */
-void func_0059C47F(void)
+/* WHAT IT DOES: Task that leads Titan's summon: it starts every part of the scene at its time.
+ * HOW: Frame 3: the ground of the stage is copied from above into textures. Frame 4: the ground
+ *      bulges and breaks, the camera shakes. Frame 19: the creature is called, facing the
+ *      targets. Frame 98: the ground is to be copied a second time, but the first copy still
+ *      holds all four texture places, so nothing happens. Frame 99: the slab with the targets
+ *      is lifted. Frame 134: the creature is sent away. Frame 164: the enemies stand on their
+ *      old places again, with a strong shake that dies down. Frame 184: every target is hit.
+ *      Frame 204: the stage is shown again, and the textures and sounds are freed. It stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the parts of the scene are started. */
+/* @implements 0x0059C47F ff7 LeadTitanSummon */
+void LeadTitanSummon(void)
 {
-    S_0059C47F_m1C *local_1Ck;
-    int local_18f;
-    S_004FAA1C_m14 *local_14d;
-    int local_10c;
-    S_0059C47F_mC *local_Ch;
-    P_00A21A58 *local_8g;
-    int local_4i;
+    EffectTask *newTask;
+    int actor;
+    ImpactRecord *message;
+    int nextScratch;
+    EffectTask *leader;
+    EffectScratchWork *scratch;
+    int thisTime;
 
-    local_Ch = (S_0059C47F_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    leader = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_8g = func_00660AC0(0);
-    local_10c = (int)local_8g + 16;
-    local_4i = local_Ch->f02;
-    if (local_4i < 4) {
-        if (local_4i == 3) {
-            if (D_0099E20C != 2) {
-                D_008BF698 = D_0099C3FC;
-                D_008BF69A = D_0099C400;
-                D_008BF69C = 96;
-                D_008BF69E = 128;
+    scratch = (EffectScratchWork *)GetScratchpad(0);
+    nextScratch = (int)scratch + 16;
+    thisTime = leader->frame;
+    if (thisTime < 4) {
+        if (thisTime == 3) {
+            if (battleResolutionMode != 2) {
+                titanCopyLeft = battleViewX;
+                titanCopyTop = battleViewY;
+                titanCopyWidth = 96;
+                titanCopyHeight = 128;
             } else {
-                D_008BF698 = D_0099C3FC;
-                D_008BF69A = D_0099C400;
-                D_008BF69C = 192;
-                D_008BF69E = 256;
+                titanCopyLeft = battleViewX;
+                titanCopyTop = battleViewY;
+                titanCopyWidth = 192;
+                titanCopyHeight = 256;
             }
-            func_0059CAFA((S_0059CAFA_8 *)D_008BF6A0, (S_0059CAFA_C *)&D_008BF698);
+            CopyTitanGroundTextures((PsxShortVector *)titanFirstView, (PsxShortVector *)&titanCopyLeft);
         }
     } else {
-        local_4i -= 4;
-        if (local_4i < 15) {
-            if (!local_4i) {
-                func_005BEBC0((int)func_0059CF0F);
-                func_0059C9C6(10, 0);
-                func_005BFF63(34, 64, 1);
+        thisTime -= 4;
+        if (thisTime < 15) {
+            if (!thisTime) {
+                StartEffectTask((int)BreakTitanGroundTask);
+                ShakeTitanCamera(10, 0);
+                PlayEffectSound(34, 64, 1);
             }
-            if (local_4i == 10) {
-                func_0059C9C6(0, 0);
+            if (thisTime == 10) {
+                ShakeTitanCamera(0, 0);
             }
         } else {
-            local_4i -= 15;
-            if (local_4i < 25) {
-                if (!local_4i) {
-                    local_14d = func_005BFA10(1);
-                    local_14d->f04 = D_00BBFBD2;
-                    local_14d->f06 = 0;
-                    local_14d->f08 = D_00BBFBDA;
-                    local_14d->f10 = D_00BC1C72 ^ 0x800;
-                    func_005BFF63(34, 64, 0);
+            thisTime -= 15;
+            if (thisTime < 25) {
+                if (!thisTime) {
+                    message = NewEffectMessage(1);
+                    message->x = titanSceneX;
+                    message->y = 0;
+                    message->z = titanSceneZ;
+                    message->angle = titanSceneTurnY ^ 0x800;
+                    PlayEffectSound(34, 64, 0);
                 }
             } else {
-                local_4i -= 25;
-                if (local_4i < 20) {
+                thisTime -= 25;
+                if (thisTime < 20) {
                 } else {
-                    local_4i -= 20;
-                    if (local_4i < 15) {
-                        if (local_4i == 10) {
-                            func_0059C9C6(10, 0);
+                    thisTime -= 20;
+                    if (thisTime < 15) {
+                        if (thisTime == 10) {
+                            ShakeTitanCamera(10, 0);
                         }
                     } else {
-                        local_4i -= 15;
-                        if (local_4i < 10) {
+                        thisTime -= 15;
+                        if (thisTime < 10) {
                         } else {
-                            local_4i -= 10;
-                            if (local_4i < 10) {
-                                if (local_4i == 9) {
-                                    func_0059CAFA((S_0059CAFA_8 *)D_008BF6A8, (S_0059CAFA_C *)&D_008BF698);
+                            thisTime -= 10;
+                            if (thisTime < 10) {
+                                if (thisTime == 9) {
+                                    CopyTitanGroundTextures((PsxShortVector *)titanSecondView, (PsxShortVector *)&titanCopyLeft);
                                 }
                             } else {
-                                local_4i -= 10;
-                                if (local_4i < 30) {
-                                    if (!local_4i) {
-                                        local_1Ck = (S_0059C47F_m1C *)(func_005BEBC0((int)func_0059E313) * 32 + (int)&D_00BECDC8[0].f00);
-                                        local_1Ck->f04 = 0;
-                                        local_1Ck->f06 = 0;
-                                        local_1Ck->f08 = 0x1388;
+                                thisTime -= 10;
+                                if (thisTime < 30) {
+                                    if (!thisTime) {
+                                        newTask = &effectTasks[StartEffectTask((int)LiftTitanSlabTask)];
+                                        newTask->x = 0;
+                                        newTask->y = 0;
+                                        newTask->z = 0x1388;
                                     }
-                                    if (local_4i == 10) {
-                                        func_0059C9C6(0, 0);
+                                    if (thisTime == 10) {
+                                        ShakeTitanCamera(0, 0);
                                     }
                                 } else {
-                                    local_4i -= 30;
-                                    if (local_4i < 5) {
+                                    thisTime -= 30;
+                                    if (thisTime < 5) {
                                     } else {
-                                        local_4i -= 5;
-                                        if (local_4i < 15) {
-                                            if (!local_4i) {
-                                                local_14d = func_005BFA10(2);
-                                                func_005BFF63(34, 64, 2);
-                                                func_0073BF7B(332, 1);
-                                                func_0073BF7B(333, 1);
-                                                func_0073BF7B(334, 1);
+                                        thisTime -= 5;
+                                        if (thisTime < 15) {
+                                            if (!thisTime) {
+                                                message = NewEffectMessage(2);
+                                                PlayEffectSound(34, 64, 2);
+                                                UnloadSoundEffect(332, 1);
+                                                UnloadSoundEffect(333, 1);
+                                                UnloadSoundEffect(334, 1);
                                             }
                                         } else {
-                                            local_4i -= 15;
-                                            if (local_4i < 10) {
+                                            thisTime -= 15;
+                                            if (thisTime < 10) {
                                             } else {
-                                                local_4i -= 10;
-                                                if (local_4i < 5) {
+                                                thisTime -= 10;
+                                                if (thisTime < 5) {
                                                 } else {
-                                                    local_4i -= 5;
-                                                    if (local_4i < 15) {
-                                                        if (!local_4i) {
-                                                            for (local_18f = 0; local_18f < 10; local_18f++) {
-                                                                if (D_00BBFBBC & 1 << local_18f) {
-                                                                    *(Block8 *)((char *)D_00BD2828 + local_18f * 6892 + 358) = *(Block8 *)((char *)D_00BBFC10 + local_18f * 8);
-                                                                    D_00BD2828[local_18f].f15E = 0;
+                                                    thisTime -= 5;
+                                                    if (thisTime < 15) {
+                                                        if (!thisTime) {
+                                                            for (actor = 0; actor < 10; actor++) {
+                                                                if (titanLiftedMask & 1 << actor) {
+                                                                    *(Block8 *)((char *)battleActorStates + actor * 6892 + 358) = *(Block8 *)((char *)titanEnemyPlaces + actor * 8);
+                                                                    battleActorStates[actor].turnX = 0;
                                                                 }
                                                             }
-                                                            func_0059C9C6(100, 6);
-                                                            func_005BFF63(34, 64, 3);
-                                                            func_0073BF7B(329, 0);
-                                                            func_0073BF7B(330, 0);
-                                                            func_0073BF7B(331, 0);
+                                                            ShakeTitanCamera(100, 6);
+                                                            PlayEffectSound(34, 64, 3);
+                                                            UnloadSoundEffect(329, 0);
+                                                            UnloadSoundEffect(330, 0);
+                                                            UnloadSoundEffect(331, 0);
                                                         }
                                                     } else {
-                                                        local_4i -= 20;
-                                                        if (local_4i < 20) {
-                                                            if (!local_4i) {
-                                                                for (local_18f = 0; local_18f < 10; local_18f++) {
-                                                                    if (D_00BBFC0C & 1 << local_18f) {
-                                                                        func_005C00C8(local_18f);
+                                                        thisTime -= 20;
+                                                        if (thisTime < 20) {
+                                                            if (!thisTime) {
+                                                                for (actor = 0; actor < 10; actor++) {
+                                                                    if (titanTargetMask & 1 << actor) {
+                                                                        ShowTargetHit(actor);
                                                                     }
                                                                 }
                                                             }
                                                         } else {
-                                                            func_0059C9C6(0, 0);
-                                                            D_00BEE214 = 0;
-                                                            local_Ch->f00 = 0xffff;
-                                                            if (D_008BF55C >= 0) {
-                                                                func_00429868(D_008BF55C);
-                                                                D_008BF55C = -1;
+                                                            ShakeTitanCamera(0, 0);
+                                                            stageHideFlags = 0;
+                                                            leader->state = 0xffff;
+                                                            if (titanSolidQuadTexture >= 0) {
+                                                                ReleaseEffectTexture(titanSolidQuadTexture);
+                                                                titanSolidQuadTexture = -1;
                                                             }
-                                                            if (D_008BF558 >= 0) {
-                                                                func_00429868(D_008BF558);
-                                                                D_008BF558 = -1;
+                                                            if (titanSolidTriangleTexture >= 0) {
+                                                                ReleaseEffectTexture(titanSolidTriangleTexture);
+                                                                titanSolidTriangleTexture = -1;
                                                             }
-                                                            if (D_008BF564 >= 0) {
-                                                                func_00429868(D_008BF564);
-                                                                D_008BF564 = -1;
+                                                            if (titanBlendedQuadTexture >= 0) {
+                                                                ReleaseEffectTexture(titanBlendedQuadTexture);
+                                                                titanBlendedQuadTexture = -1;
                                                             }
-                                                            if (D_008BF560 >= 0) {
-                                                                func_00429868(D_008BF560);
-                                                                D_008BF560 = -1;
+                                                            if (titanBlendedTriangleTexture >= 0) {
+                                                                ReleaseEffectTexture(titanBlendedTriangleTexture);
+                                                                titanBlendedTriangleTexture = -1;
                                                             }
-                                                            func_0073BF7B(335, 2);
-                                                            func_0073BF7B(336, 2);
-                                                            func_0073BF7B(337, 2);
-                                                            func_0073BF7B(338, 3);
-                                                            func_0073BF7B(339, 3);
-                                                            func_0073BF7B(340, 3);
+                                                            UnloadSoundEffect(335, 2);
+                                                            UnloadSoundEffect(336, 2);
+                                                            UnloadSoundEffect(337, 2);
+                                                            UnloadSoundEffect(338, 3);
+                                                            UnloadSoundEffect(339, 3);
+                                                            UnloadSoundEffect(340, 3);
                                                         }
                                                     }
                                                 }
@@ -555,1212 +619,1316 @@ void func_0059C47F(void)
             }
         }
     }
-    local_Ch->f02++;
+    leader->frame++;
 }
 
-/* @draft 0x0059C9C6 ff7 func_0059C9C6 */
-void func_0059C9C6(int arg0, s16 arg1)
+/* WHAT IT DOES: Starts, changes or stops the shaking of the camera in Titan's summon.
+ * HOW: There is one task for it, which is started when needed. Strength 0 ends it.
+ * Entry: the strength, the amount it falls by per frame.
+ * Exit: nothing; the task is set. */
+/* @implements 0x0059C9C6 ff7 ShakeTitanCamera */
+void ShakeTitanCamera(int strength, s16 decay)
 {
-    if (arg0) {
-        if (!D_00BC1C78) {
-            D_00BC1C78 = (P_00BC1C78 *)(func_005BEBC0((int)func_0059CA31) * 32 + (int)&D_00BECDC8[0].f00);
+    if (strength) {
+        if (!titanShakeTask) {
+            titanShakeTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)ShakeTitanCameraTask)];
         }
-        D_00BC1C78->f00 = arg0;
-        D_00BC1C78->f16 = arg1;
-    } else if (D_00BC1C78) {
-        D_00BC1C78->f00 = 0xffff;
-        D_00BC1C78 = 0;
+        titanShakeTask->state = strength;
+        titanShakeTask->stepC = decay;
+    } else if (titanShakeTask) {
+        titanShakeTask->state = 0xffff;
+        titanShakeTask = 0;
     }
 }
 
-/* @draft 0x0059CA31 ff7 func_0059CA31 */
-void func_0059CA31(void)
+/* WHAT IT DOES: Task that shakes the camera up and down.
+ * HOW: Adds the strength to the height of the camera and of the point it looks at in odd frames
+ *      and takes it off in even ones. The strength stands in the state of the task and falls to
+ *      0, which does not end the task.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the camera is moved. */
+/* @implements 0x0059CA31 ff7 ShakeTitanCameraTask */
+void ShakeTitanCameraTask(void)
 {
-    S_0059CA31_m4 *local_4i;
+    ShownEffectTask *shake;
 
-    local_4i = (S_0059CA31_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_4i->f00 == -1) {
+    shake = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (shake->state == -1) {
     } else {
-        if (local_4i->f02 & 1) {
-            D_00BE380A += local_4i->f00;
-            D_00BEC852 += local_4i->f00;
+        if (shake->frame & 1) {
+            cameraEyeY += shake->state;
+            cameraTargetY += shake->state;
         } else {
-            D_00BE380A -= local_4i->f00;
-            D_00BEC852 -= local_4i->f00;
+            cameraEyeY -= shake->state;
+            cameraTargetY -= shake->state;
         }
-        if (!D_00DB2454) {
-            local_4i->f00 -= local_4i->f16;
-            if (local_4i->f00 < 0) {
-                local_4i->f00 = 0;
+        if (!battlePaused) {
+            shake->state -= shake->stepC;
+            if (shake->state < 0) {
+                shake->state = 0;
             }
-            local_4i->f02++;
+            shake->frame++;
         }
     }
 }
 
-/* @draft 0x0059CAFA ff7 func_0059CAFA */
-void func_0059CAFA(S_0059CAFA_8 *arg0, S_0059CAFA_C *arg1)
+/* WHAT IT DOES: Asks for four textures with the ground of the stage as seen from above, which
+ *      are laid on the breaking ground.
+ * HOW: Looks straight down on the place of the scene from the given height, with one of two
+ *      matrices by the side the attacker is on. Draws the second part of the stage into four
+ *      texture places: for quads and for triangles, each without and with blending.
+ * Entry: the place of the camera over the scene, the part of the screen to copy.
+ * Exit: nothing; the numbers of the textures are noted. */
+/* @implements 0x0059CAFA ff7 CopyTitanGroundTextures */
+void CopyTitanGroundTextures(PsxShortVector *viewPoint, PsxShortVector *copyArea)
 {
-    S_00428FFC_mC *local_Cb;
-    S_004A9F41_m10 *local_8;
-    S_00663133_8 *local_4i;
+    int theStage;
+    PictureCopyRequest *request;
+    PsxTurnMatrix *curViewMatrix;
 
-    if (!D_00BC1C72) {
-        D_008BF57A = -arg0->f00 - D_00BBFBD2;
-        D_008BF57E = -arg0->f04 - D_00BBFBDA;
-        D_008BF582 = arg0->f02;
-        local_4i = (S_00663133_8 *)D_008BF568;
+    if (!titanSceneTurnY) {
+        titanViewAX = -viewPoint->x - titanSceneX;
+        titanViewAY = -viewPoint->z - titanSceneZ;
+        titanViewAZ = viewPoint->y;
+        curViewMatrix = (PsxTurnMatrix *)titanViewMatrixA;
     } else {
-        D_008BF59A = arg0->f00 - D_00BBFBD2;
-        D_008BF59E = arg0->f04 - D_00BBFBDA;
-        D_008BF5A2 = arg0->f02;
-        local_4i = (S_00663133_8 *)D_008BF588;
+        titanViewBX = viewPoint->x - titanSceneX;
+        titanViewBY = viewPoint->z - titanSceneZ;
+        titanViewBZ = viewPoint->y;
+        curViewMatrix = (PsxTurnMatrix *)titanViewMatrixB;
     }
-    func_00663133(local_4i);
-    func_006631C7((S_00660E0B_8 *)local_4i);
-    if (D_0099F688 && *(int *)D_0099F688) {
-        local_Cb = (S_00428FFC_mC *)*(int *)D_0099F688;
-        local_8 = func_0042989E();
-        if (local_8) {
-            local_8->f00 = 1;
-            local_8->f04 = func_005E37AE(1, local_Cb);
-            func_006612A9(local_4i, (S_006612A9_C *)((int)local_8 + 136));
-            local_8->fC8 = 0;
-            local_8->fCC = 12;
-            local_8->fD0 = 4;
-            local_8->fDC = arg1->f00;
-            local_8->fE0 = arg1->f02;
-            local_8->fE4 = arg1->f04;
-            local_8->fE8 = arg1->f06;
-            local_8->f10C = 1;
-            local_8->f110 = 1;
-            D_008BF55C = local_8->f114;
+    PsxSetRotMatrix(curViewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curViewMatrix);
+    if (battleResources && *(int *)battleResources) {
+        theStage = *(int *)battleResources;
+        request = TakeEffectTexture();
+        if (request) {
+            request->source = 1;
+            request->model = GetStagePart(1, theStage);
+            PsxMatrixToTransposedFloat(curViewMatrix, (Matrix4 *)((int)request + 136));
+            request->colourKeyOn = 0;
+            request->textureKind = 12;
+            request->blendKind = 4;
+            request->left = copyArea->x;
+            request->top = copyArea->y;
+            request->width = copyArea->z;
+            request->height = copyArea->height;
+            request->stepX = 1;
+            request->stepY = 1;
+            titanSolidQuadTexture = request->slot;
         }
-        local_8 = func_0042989E();
-        if (local_8) {
-            local_8->f00 = 1;
-            local_8->f04 = func_005E37AE(1, local_Cb);
-            func_006612A9(local_4i, (S_006612A9_C *)((int)local_8 + 136));
-            local_8->fC8 = 0;
-            local_8->fCC = 12;
-            local_8->fD0 = 1;
-            local_8->fDC = arg1->f00;
-            local_8->fE0 = arg1->f02;
-            local_8->fE4 = arg1->f04;
-            local_8->fE8 = arg1->f06;
-            local_8->f10C = 1;
-            local_8->f110 = 1;
-            D_008BF564 = local_8->f114;
+        request = TakeEffectTexture();
+        if (request) {
+            request->source = 1;
+            request->model = GetStagePart(1, theStage);
+            PsxMatrixToTransposedFloat(curViewMatrix, (Matrix4 *)((int)request + 136));
+            request->colourKeyOn = 0;
+            request->textureKind = 12;
+            request->blendKind = 1;
+            request->left = copyArea->x;
+            request->top = copyArea->y;
+            request->width = copyArea->z;
+            request->height = copyArea->height;
+            request->stepX = 1;
+            request->stepY = 1;
+            titanBlendedQuadTexture = request->slot;
         }
-        local_8 = func_0042989E();
-        if (local_8) {
-            local_8->f00 = 1;
-            local_8->f04 = func_005E37AE(1, local_Cb);
-            func_006612A9(local_4i, (S_006612A9_C *)((int)local_8 + 136));
-            local_8->fC8 = 1;
-            local_8->fCC = 4;
-            local_8->fD0 = 4;
-            local_8->fDC = arg1->f00;
-            local_8->fE0 = arg1->f02;
-            local_8->fE4 = arg1->f04;
-            local_8->fE8 = arg1->f06;
-            local_8->f10C = 1;
-            local_8->f110 = 1;
-            D_008BF558 = local_8->f114;
+        request = TakeEffectTexture();
+        if (request) {
+            request->source = 1;
+            request->model = GetStagePart(1, theStage);
+            PsxMatrixToTransposedFloat(curViewMatrix, (Matrix4 *)((int)request + 136));
+            request->colourKeyOn = 1;
+            request->textureKind = 4;
+            request->blendKind = 4;
+            request->left = copyArea->x;
+            request->top = copyArea->y;
+            request->width = copyArea->z;
+            request->height = copyArea->height;
+            request->stepX = 1;
+            request->stepY = 1;
+            titanSolidTriangleTexture = request->slot;
         }
-        local_8 = func_0042989E();
-        if (local_8) {
-            local_8->f00 = 1;
-            local_8->f04 = func_005E37AE(1, local_Cb);
-            func_006612A9(local_4i, (S_006612A9_C *)((int)local_8 + 136));
-            local_8->fC8 = 1;
-            local_8->fCC = 4;
-            local_8->fD0 = 1;
-            local_8->fDC = arg1->f00;
-            local_8->fE0 = arg1->f02;
-            local_8->fE4 = arg1->f04;
-            local_8->fE8 = arg1->f06;
-            local_8->f10C = 1;
-            local_8->f110 = 1;
-            D_008BF560 = local_8->f114;
+        request = TakeEffectTexture();
+        if (request) {
+            request->source = 1;
+            request->model = GetStagePart(1, theStage);
+            PsxMatrixToTransposedFloat(curViewMatrix, (Matrix4 *)((int)request + 136));
+            request->colourKeyOn = 1;
+            request->textureKind = 4;
+            request->blendKind = 1;
+            request->left = copyArea->x;
+            request->top = copyArea->y;
+            request->width = copyArea->z;
+            request->height = copyArea->height;
+            request->stepX = 1;
+            request->stepY = 1;
+            titanBlendedTriangleTexture = request->slot;
         }
     }
 }
 
-/* @draft 0x0059CF0F ff7 func_0059CF0F */
-void func_0059CF0F(void)
+/* WHAT IT DOES: Task that draws the ground as it bulges and breaks when Titan comes out of it.
+ * HOW: For 10 frames the corners of the ground move from their flat places to the bulging ones,
+ *      faster and slower again, and go past them. After 15 frames the triangles fly off, a
+ *      quarter of them each frame, tumble and fall until frame 75, while dust puffs up, and the
+ *      hollow ground is drawn below them. The second pair of textures, for blended faces, is
+ *      used from the 20th frame of that on.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the ground is drawn. */
+/* @implements 0x0059CF0F ff7 BreakTitanGroundTask */
+void BreakTitanGroundTask(void)
 {
-    int unused_18d;
-    int local_14g;
-    P_00A21A58 *local_10e;
-    int local_Cg;
-    S_0059CF0F_m8 *local_8g;
-    int local_4i;
+    int curUnused;
+    int cornerList;
+    EffectScratchWork *matrix;
+    int i;
+    EffectTask *theTask;
+    int time;
 
-    local_8g = (S_0059CF0F_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BF5C8 = func_00688905(0, D_00BC1C6C);
-    local_10e = func_00660AC0(0);
-    if (!local_8g->f02) {
-        local_14g = (int)D_008BAB7C;
-        for (local_Cg = 0; local_Cg < 101; local_Cg++) {
-            *(Block8 *)((char *)D_00BC1918 + local_Cg * 8) = ((Block8 *)local_14g)[local_Cg];
+    theTask = &effectTasks[currentEffectTask];
+    titanHollowModel = GetDrawingOfSet(0, titanDrawings);
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    if (!theTask->frame) {
+        cornerList = (int)titanGroundCorners;
+        for (i = 0; i < 101; i++) {
+            *(Block8 *)((char *)titanFlatCorners + i * 8) = ((Block8 *)cornerList)[i];
         }
-        local_8g->f0C = 0x1000;
-        local_8g->f0E = 0x500;
+        theTask->stepX = 0x1000;
+        theTask->stepY = 0x500;
     }
-    func_00661945((S_005D2B8F_C *)D_00BBFBC0, D_008BF5D8, (S_00660E0B_8 *)local_10e);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10e, (S_00660E0B_8 *)local_10e);
-    local_4i = local_8g->f02;
-    if (local_4i < 15) {
-        func_00663133((S_00663133_8 *)local_10e);
-        func_006631C7((S_00660E0B_8 *)local_10e);
-        func_00666D40();
-        func_00666D6A(9, 4, func_00429924(D_008BF558));
-        func_00666D6A(9, 1, func_00429924(D_008BF558));
-        D_00BEC990 = func_0059D404((S_0059D404_8 *)D_008BF5B8, D_00BD27D8 + 112, 12, (int)D_00BEC990);
+    PsxCompMatrix((PsxMatrix *)titanSceneMatrix, titanGroundMatrix, (PsxMatrixNode *)matrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    time = theTask->frame;
+    if (time < 15) {
+        PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        UpdateGteMatrices();
+        SetPrimitiveSprite(9, 4, (int)GetEffectTexture(titanSolidTriangleTexture));
+        SetPrimitiveSprite(9, 1, (int)GetEffectTexture(titanSolidTriangleTexture));
+        battlePacketPointer = (PsxTexturedPacket *)DrawTitanMesh((TitanMeshRequest *)titanGroundRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
     } else {
-        local_4i -= 15;
-        if (local_4i < 60) {
-            func_00662E1F(0, 0, 0);
-            if (local_4i > 19) {
-                func_00666D6A(9, 4, func_00429924(D_008BF560));
-                func_00666D6A(9, 1, func_00429924(D_008BF560));
+        time -= 15;
+        if (time < 60) {
+            PsxSetFarColour(0, 0, 0);
+            if (time > 19) {
+                SetPrimitiveSprite(9, 4, (int)GetEffectTexture(titanBlendedTriangleTexture));
+                SetPrimitiveSprite(9, 1, (int)GetEffectTexture(titanBlendedTriangleTexture));
             } else {
-                func_00666D6A(9, 4, func_00429924(D_008BF558));
-                func_00666D6A(9, 1, func_00429924(D_008BF558));
+                SetPrimitiveSprite(9, 4, (int)GetEffectTexture(titanSolidTriangleTexture));
+                SetPrimitiveSprite(9, 1, (int)GetEffectTexture(titanSolidTriangleTexture));
             }
-            D_00BEC990 = func_0059DAD1((S_0059DAD1_8 *)D_008BF5B8, D_00BD27D8 + 112, 12, (int)D_00BEC990, (S_005D2B8F_C *)local_10e, (S_0059DAD1_1C *)&D_00BBE390[0].f00);
-            func_00663133((S_00663133_8 *)local_10e);
-            func_006631C7((S_00660E0B_8 *)local_10e);
-            D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_008BF5C8, D_00BD27D8 + 0x406c, 0, D_00BEC990);
+            battlePacketPointer = (PsxTexturedPacket *)DrawTitanGroundPieces((TitanMeshRequest *)titanGroundRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer, (PsxMatrix *)matrix, (TitanGroundPiece *)&titanGroundPieces[0].fade);
+            PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+            PsxSetTransMatrix((PsxMatrixNode *)matrix);
+            battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&titanHollowModel, battleOrderingTable + 0x406c, 0, battlePacketPointer);
         } else {
-            local_8g->f00 = 0xffff;
+            theTask->state = 0xffff;
             return;
         }
     }
-    if (!D_00DB2454) {
-        local_4i = local_8g->f02;
-        if (local_4i < 10) {
-            local_8g->f0C -= local_8g->f0E;
-            local_8g->f0E += 0xff6c;
-            local_14g = (int)D_008BAB7C;
-            for (local_Cg = 0; local_Cg < 101; local_Cg++) {
-                func_0059B0A1((S_0059B0A1_8 *)((int)D_00BC1918 + local_Cg * 8), (S_0059B0A1_C *)((int)D_008BC758 + local_Cg * 8), local_8g->f0C, 0x1000 - local_8g->f0C, (S_0059B0A1_18 *)(local_Cg * 8 + local_14g));
+    if (!battlePaused) {
+        time = theTask->frame;
+        if (time < 10) {
+            theTask->stepX -= theTask->stepY;
+            theTask->stepY += 0xff6c;
+            cornerList = (int)titanGroundCorners;
+            for (i = 0; i < 101; i++) {
+                MixTitanPoints((PsxShortVector *)((int)titanFlatCorners + i * 8), (PsxShortVector *)((int)titanBulgeCorners + i * 8), theTask->stepX, 0x1000 - theTask->stepX, (PsxShortVector *)(i * 8 + cornerList));
             }
         } else {
-            local_4i -= 10;
-            if (local_4i < 5) {
+            time -= 10;
+            if (time < 5) {
             } else {
-                local_4i -= 5;
-                if (local_4i < 41) {
-                    func_0059E102();
+                time -= 5;
+                if (time < 41) {
+                    RaiseTitanDust();
                 }
-                if (local_4i < 4) {
-                    for (local_Cg = local_4i; local_Cg < 171; local_Cg += 4) {
-                        D_00BBE390[local_Cg].f00 = 99;
+                if (time < 4) {
+                    for (i = time; i < 171; i += 4) {
+                        titanGroundPieces[i].fade = 99;
                     }
                 }
-                for (local_Cg = 0; local_Cg < 171; local_Cg++) {
-                    if (D_00BBE390[local_Cg].f00) {
-                        D_00BBE390[local_Cg].f04 += D_00BBE390[local_Cg].f0C;
-                        D_00BBE390[local_Cg].f06 += D_00BBE390[local_Cg].f0E;
-                        D_00BBE390[local_Cg].f08 += D_00BBE390[local_Cg].f10;
-                        D_00BBE390[local_Cg].f0E += 50;
-                        D_00BBE390[local_Cg].f14 += D_00BBE390[local_Cg].f1C;
-                        D_00BBE390[local_Cg].f16 += D_00BBE390[local_Cg].f1E;
-                        D_00BBE390[local_Cg].f18 += D_00BBE390[local_Cg].f20;
-                        if (D_00BBE390[local_Cg].f00 < 0x1000) {
-                            D_00BBE390[local_Cg].f00 += 99;
+                for (i = 0; i < 171; i++) {
+                    if (titanGroundPieces[i].fade) {
+                        titanGroundPieces[i].x += titanGroundPieces[i].speedX;
+                        titanGroundPieces[i].y += titanGroundPieces[i].speedY;
+                        titanGroundPieces[i].z += titanGroundPieces[i].speedZ;
+                        titanGroundPieces[i].speedY += 50;
+                        titanGroundPieces[i].turnX += titanGroundPieces[i].turnSpeedX;
+                        titanGroundPieces[i].turnY += titanGroundPieces[i].turnSpeedY;
+                        titanGroundPieces[i].turnZ += titanGroundPieces[i].turnSpeedZ;
+                        if (titanGroundPieces[i].fade < 0x1000) {
+                            titanGroundPieces[i].fade += 99;
                         }
                     }
                 }
             }
         }
-        local_8g->f02++;
+        theTask->frame++;
     }
 }
 
-/* @draft 0x0059D404 ff7 func_0059D404 */
-S_0044246C_m50 *func_0059D404(S_0059D404_8 *arg0, int arg1, int arg2, int arg3)
+/* WHAT IT DOES: Draws a mesh of Titan's summon: the whole ground, the slab, the pit or a clod.
+ * HOW: The mesh holds four lists: textured triangles, textured quads, shaded triangles and
+ *      shaded quads. The corners of the next face are read ahead. In the low resolutions the
+ *      texture places are halved, because the copied ground is half as large. Without flag 0x80
+ *      textured faces are drawn in plain grey.
+ * Entry: the request, three values that are not used.
+ * Exit: the buffer of the last packet. */
+/* @implements 0x0059D404 ff7 DrawTitanMesh */
+PsxShadedQuad *DrawTitanMesh(TitanMeshRequest *request, int depthTable, int depthShift, int packets)
 {
-    int local_4Cl;
-    S_00441CD3_m80 *local_48j;
-    int unused_44c;
-    S_00441CD3_m80 *local_40i;
-    int local_3Ci;
-    S_0059D404_m38 *local_38f;
-    S_0059D404_m34 *local_34g;
-    int local_30d;
-    int local_2Ch;
-    S_0059D404_m34 *local_28b;
-    s16 local_24c;
-    int unused_20;
-    int local_1Cc;
-    P_00A488B4 *local_18a;
-    int local_14n;
-    s16 local_10o;
-    P_00A488B4 *local_Ck;
-    int unused_8l;
-    P_00A9D7E0 *local_4i;
+    int theDepth;
+    PsxTexturedQuad *quadPacket;
+    int notUsed;
+    PsxTexturedQuad *trianglePacketHere;
+    int i;
+    TitanMeshFace *thisFace;
+    PsxShadedQuad *shaded_quad_at;
+    int thisFlag;
+    int facing;
+    PsxShadedQuad *shadedTriangle;
+    s16 shadeHere;
+    int spare;
+    int count;
+    TracedPoint *corner2;
+    int corners;
+    s16 curTexturePage;
+    TracedPoint *theCorner1;
+    int unusedNow;
+    ScratchCorners *corner0;
 
-    local_14n = (int)arg0->f00 + 4;
-    local_38f = (S_0059D404_m38 *)(local_14n + *arg0->f00);
-    local_40i = func_00666D07();
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 2;
-    local_10o = local_38f->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_38f += 2;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + *(s16 *)((char *)local_38f + 16));
-        local_Ck = (P_00A488B4 *)(local_14n + *(s16 *)((char *)local_38f + 18));
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f14);
-        func_0066750E((int *)(int)&local_30d);
-        if (!(local_30d & 0x60000)) {
-            func_00667540((int *)(int)&local_2Ch);
-            if (local_2Ch > 0) {
-                local_40i->f00 = 0x7000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                *(int *)((char *)local_40i + 12) = local_38f->f08;
-                *(s16 *)((char *)local_40i + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_40i + 28) = *(s16 *)((char *)local_38f + 14);
-                local_40i->f16 = local_10o;
-                if (D_0099E20C != 2) {
-                    local_40i->f0C >>= 1;
-                    local_40i->f0D >>= 1;
-                    local_40i->f14 >>= 1;
-                    local_40i->f15 >>= 1;
-                    local_40i->f1C >>= 1;
-                    local_40i->f1D >>= 1;
+    corners = (int)request->mesh + 4;
+    thisFace = (TitanMeshFace *)(corners + *request->mesh);
+    trianglePacketHere = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    count = thisFace->corner0;
+    *(int *)&thisFace += 2;
+    curTexturePage = thisFace->corner0 & 0x19f | request->texturePage;
+    *(int *)&thisFace += 2;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + *(s16 *)((char *)thisFace + 16));
+        theCorner1 = (TracedPoint *)(corners + *(s16 *)((char *)thisFace + 18));
+        corner2 = (TracedPoint *)(corners + thisFace->aheadA);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            GteStoreFacing(&facing);
+            if (facing > 0) {
+                trianglePacketHere->tag = 0x7000000;
+                GteStoreAverageDepth(&theDepth);
+                *(int *)((char *)trianglePacketHere + 12) = thisFace->uv0OrColour0;
+                *(s16 *)((char *)trianglePacketHere + 20) = thisFace->uv1OrColour1;
+                *(s16 *)((char *)trianglePacketHere + 28) = *(s16 *)((char *)thisFace + 14);
+                trianglePacketHere->texturePage = curTexturePage;
+                if (battleResolutionMode != 2) {
+                    trianglePacketHere->u0 >>= 1;
+                    trianglePacketHere->v0 >>= 1;
+                    trianglePacketHere->u1 >>= 1;
+                    trianglePacketHere->v1 >>= 1;
+                    trianglePacketHere->u2 >>= 1;
+                    trianglePacketHere->v2 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24c = local_38f->f06 & 0xff;
-                    local_40i->f04 = local_24c << 16 | 0x24000000 | local_24c * 256 | local_24c;
+                if (request->flags & 0x80) {
+                    shadeHere = thisFace->corner3OrShade & 0xff;
+                    trianglePacketHere->colour = shadeHere << 16 | 0x24000000 | shadeHere * 256 | shadeHere;
                 } else {
-                    local_40i->f04 = 0x24808080;
+                    trianglePacketHere->colour = 0x24808080;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40i);
+                DrawPsxPrimitive((PsxPacket *)trianglePacketHere);
             }
         }
-        *(int *)&local_38f += 16;
+        *(int *)&thisFace += 16;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_48j = local_40i;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30d);
-        if (!(local_30d & 0x60000)) {
-            func_00667540((int *)(int)&local_2Ch);
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_48j->f00 = 0x9000000;
-                *(int *)((char *)local_48j + 12) = local_38f->f08;
-                *(s16 *)((char *)local_48j + 20) = local_38f->f0C;
-                *(s16 *)((char *)local_48j + 28) = *(s16 *)((char *)local_38f + 14);
-                *(s16 *)((char *)local_48j + 36) = local_38f->f10;
-                local_48j->f16 = local_10o;
-                if (D_0099E20C != 2) {
-                    local_48j->f0C >>= 1;
-                    local_48j->f0D >>= 1;
-                    local_48j->f14 >>= 1;
-                    local_48j->f15 >>= 1;
-                    local_48j->f1C >>= 1;
-                    local_48j->f1D >>= 1;
-                    local_48j->f24 >>= 1;
-                    local_48j->f25 >>= 1;
+    count = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    quadPacket = trianglePacketHere;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + thisFace->aheadA);
+        theCorner1 = (TracedPoint *)(corners + thisFace->aheadB);
+        corner2 = (TracedPoint *)(corners + thisFace->aheadC);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            GteStoreFacing(&facing);
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(corners + thisFace->corner3OrShade));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                quadPacket->tag = 0x9000000;
+                *(int *)((char *)quadPacket + 12) = thisFace->uv0OrColour0;
+                *(s16 *)((char *)quadPacket + 20) = thisFace->uv1OrColour1;
+                *(s16 *)((char *)quadPacket + 28) = *(s16 *)((char *)thisFace + 14);
+                *(s16 *)((char *)quadPacket + 36) = thisFace->uv3OrColour2;
+                quadPacket->texturePage = curTexturePage;
+                if (battleResolutionMode != 2) {
+                    quadPacket->u0 >>= 1;
+                    quadPacket->v0 >>= 1;
+                    quadPacket->u1 >>= 1;
+                    quadPacket->v1 >>= 1;
+                    quadPacket->u2 >>= 1;
+                    quadPacket->v2 >>= 1;
+                    quadPacket->u3 >>= 1;
+                    quadPacket->v3 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_24c = *(s16 *)((char *)local_38f + 18) & 0xff;
-                    local_48j->f04 = local_24c << 16 | 0x2c000000 | local_24c * 256 | local_24c;
+                if (request->flags & 0x80) {
+                    shadeHere = *(s16 *)((char *)thisFace + 18) & 0xff;
+                    quadPacket->colour = shadeHere << 16 | 0x2c000000 | shadeHere * 256 | shadeHere;
                 } else {
-                    local_48j->f04 = 0x2c808080;
+                    quadPacket->colour = 0x2c808080;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_48j);
+                DrawPsxPrimitive((PsxPacket *)quadPacket);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&thisFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_28b = (S_0059D404_m34 *)local_48j;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f14);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f16);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f18);
-        func_0066750E((int *)(int)&local_30d);
-        if (!(local_30d & 0x60000)) {
-            func_00667540((int *)(int)&local_2Ch);
-            if (local_2Ch >= 0) {
-                local_28b->f00 = 0x6000000;
-                func_0066752E((int *)(int)&local_4Cl);
-                local_28b->f04 = local_38f->f08;
-                local_28b->f0C = local_38f->f0C;
-                local_28b->f14 = local_38f->f10;
-                func_00669EEE((S_00669EEE_m64 *)local_28b);
+    count = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    shadedTriangle = (PsxShadedQuad *)quadPacket;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + thisFace->aheadA);
+        theCorner1 = (TracedPoint *)(corners + thisFace->aheadB);
+        corner2 = (TracedPoint *)(corners + thisFace->aheadC);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            GteStoreFacing(&facing);
+            if (facing >= 0) {
+                shadedTriangle->tag = 0x6000000;
+                GteStoreAverageDepth(&theDepth);
+                shadedTriangle->colour0 = thisFace->uv0OrColour0;
+                shadedTriangle->colour1 = thisFace->uv1OrColour1;
+                shadedTriangle->colour2 = thisFace->uv3OrColour2;
+                DrawPsxPrimitive((PsxPacket *)shadedTriangle);
             }
         }
-        *(int *)&local_38f += 20;
+        *(int *)&thisFace += 20;
     }
-    local_1Cc = local_38f->f00;
-    *(int *)&local_38f += 4;
-    local_34g = local_28b;
-    local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f00);
-    local_Ck = (P_00A488B4 *)(local_14n + local_38f->f02);
-    local_18a = (P_00A488B4 *)(local_14n + local_38f->f04);
-    for (local_3Ci = 0; local_3Ci < local_1Cc; local_3Ci++) {
-        func_0066749B(local_4i, local_Ck, local_18a);
-        func_006674CD();
-        local_4i = (P_00A9D7E0 *)(local_14n + local_38f->f18);
-        local_Ck = (P_00A488B4 *)(local_14n + local_38f->f1A);
-        local_18a = (P_00A488B4 *)(local_14n + local_38f->f1C);
-        func_0066750E((int *)(int)&local_30d);
-        if (!(local_30d & 0x60000)) {
-            func_00667540((int *)(int)&local_2Ch);
-            if (local_2Ch >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_14n + local_38f->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_4Cl);
-                local_34g->f00 = 0x8000000;
-                local_34g->f04 = local_38f->f08;
-                local_34g->f0C = local_38f->f0C;
-                local_34g->f14 = local_38f->f10;
-                local_34g->f1C = *(int *)((char *)local_38f + 20);
-                func_00669EEE((S_00669EEE_m64 *)local_34g);
+    count = thisFace->corner0;
+    *(int *)&thisFace += 4;
+    shaded_quad_at = shadedTriangle;
+    corner0 = (ScratchCorners *)(corners + thisFace->corner0);
+    theCorner1 = (TracedPoint *)(corners + thisFace->corner1);
+    corner2 = (TracedPoint *)(corners + thisFace->corner2);
+    for (i = 0; i < count; i++) {
+        GteLoadVertices(corner0, theCorner1, corner2);
+        GteTransformTriangle();
+        corner0 = (ScratchCorners *)(corners + thisFace->aheadC);
+        theCorner1 = (TracedPoint *)(corners + thisFace->aheadD);
+        corner2 = (TracedPoint *)(corners + thisFace->aheadE);
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            GteStoreFacing(&facing);
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(corners + thisFace->corner3OrShade));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&theDepth);
+                shaded_quad_at->tag = 0x8000000;
+                shaded_quad_at->colour0 = thisFace->uv0OrColour0;
+                shaded_quad_at->colour1 = thisFace->uv1OrColour1;
+                shaded_quad_at->colour2 = thisFace->uv3OrColour2;
+                shaded_quad_at->colour3 = *(int *)((char *)thisFace + 20);
+                DrawPsxPrimitive((PsxPacket *)shaded_quad_at);
             }
         }
-        *(int *)&local_38f += 24;
+        *(int *)&thisFace += 24;
     }
-    return (S_0044246C_m50 *)local_34g;
+    return shaded_quad_at;
 }
 
-/* WHAT IT DOES: Draws the pieces of a broken model, each triangle with its own turn and place.
- * HOW: Moves each triangle to its middle, turns it, puts it at its own offset and keeps it above the
- *      ground. It darkens with the value of its record. The part behind the first return is never reached:
- *      it would draw the quads of the model in the same way.
- * Entry: the model, three values that are not read, the camera matrix, the state of the pieces. Exit: the
- *      packet pointer. */
-/* @implements 0x0059DAD1 ff7 func_0059DAD1 */
-S_0044246C_m50 *func_0059DAD1(S_0059DAD1_8 *arg0, int arg1, int arg2, int arg3, S_005D2B8F_C *arg4, S_0059DAD1_1C *arg5)
+/* WHAT IT DOES: Draws the pieces of the broken ground, each triangle with its own turn and
+ *      place.
+ * HOW: Moves each triangle to its middle, turns it, puts it at its own offset and keeps it
+ *      above the ground. It darkens with the value of its record from the half on and is not
+ *      drawn when that is full. In the low resolutions the texture places are halved. The part
+ *      behind the first return is never reached: it would draw the quads of the mesh whole, in
+ *      the usual way.
+ * Entry: the request with the mesh, three values that are not read, the camera matrix, the
+ *        state of the pieces.
+ * Exit: the buffer of the packet. */
+/* @implements 0x0059DAD1 ff7 DrawTitanGroundPieces */
+PsxTexturedQuad *DrawTitanGroundPieces(TitanMeshRequest *request, int depthTable, int depthShift, int packets, PsxMatrix *cameraMatrix, TitanGroundPiece *piece)
 {
-    int local_44i;
-    S_0059DAD1_m40 *local_40k;
-    int unused_3Cg;
-    S_0059DAD1_m38 *local_38h;
-    S_00663133_8 *local_34f;
-    int local_30g;
-    int local_2Cg;
-    P_00A9D7E0 *local_28e;
-    S_0059DAD1_m24 *local_24b;
-    int *local_20c;
-    int local_1Cc;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    s16 local_8i;
-    int unused_4m;
+    int oneDepth;
+    PsxTexturedQuad *myQuadPacket;
+    int unusedHeld;
+    PsxTexturedQuad *packet;
+    PsxTurnMatrix *matrix;
+    int j;
+    int iUsed;
+    ScratchCorners *centredCorners;
+    TitanGroundFace *thisFace;
+    int *curCorners;
+    int thisFlag;
+    int facing;
+    int colourNow;
+    int faceCountNow;
+    int meshCorners;
+    s16 curPageBits;
+    int unused;
 
-    local_28e = (P_00A9D7E0 *)func_00660AC0(128);
-    local_34f = (S_00663133_8 *)((int)local_28e + 40);
-    local_20c = (int *)((int)local_34f + 30);
-    local_Ck = (int)arg0->f00 + 4;
-    local_24b = (S_0059DAD1_m24 *)(local_Ck + *arg0->f00);
-    local_38h = (S_0059DAD1_m38 *)func_00666D07();
-    local_10o = local_24b->f00;
-    *(int *)&local_24b += 2;
-    local_8i = local_24b->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_24b += 2;
-    *local_20c = local_Ck + local_24b->f00;
-    local_20c[1] = local_Ck + local_24b->f02;
-    local_20c[2] = local_Ck + local_24b->f04;
-    for (local_2Cg = 0; local_2Cg < local_10o; local_2Cg++) {
-        local_28e->f20 = (*(s16 *)*local_20c + *(s16 *)local_20c[1] + *(s16 *)local_20c[2]) / 3;
-        local_28e->f22 = (*(s16 *)((char *)*local_20c + 2) + *(s16 *)((char *)local_20c[1] + 2) + *(s16 *)((char *)local_20c[2] + 2)) / 3;
-        local_28e->f24 = (*(s16 *)((char *)*local_20c + 4) + *(s16 *)((char *)local_20c[1] + 4) + *(s16 *)((char *)local_20c[2] + 4)) / 3;
-        for (local_30g = 0; local_30g < 3; local_30g++) {
-            *(s16 *)((char *)local_28e + local_30g * 8) = *(s16 *)local_20c[local_30g] - local_28e->f20;
-            *(s16 *)((char *)local_28e + local_30g * 8 + 2) = *(s16 *)((char *)local_20c[local_30g] + 2) - local_28e->f22;
-            *(s16 *)((char *)local_28e + local_30g * 8 + 4) = *(s16 *)((char *)local_20c[local_30g] + 4) - local_28e->f24;
+    centredCorners = GetScratchpad(128);
+    matrix = (PsxTurnMatrix *)((int)centredCorners + 40);
+    curCorners = (int *)((int)matrix + 30);
+    meshCorners = (int)request->mesh + 4;
+    thisFace = (TitanGroundFace *)(meshCorners + *request->mesh);
+    packet = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    faceCountNow = thisFace->corner0;
+    *(int *)&thisFace += 2;
+    curPageBits = thisFace->corner0 & 0x19f | request->texturePage;
+    *(int *)&thisFace += 2;
+    *curCorners = meshCorners + thisFace->corner0;
+    curCorners[1] = meshCorners + thisFace->corner1;
+    curCorners[2] = meshCorners + thisFace->corner2;
+    for (iUsed = 0; iUsed < faceCountNow; iUsed++) {
+        centredCorners->centerX = (*(s16 *)*curCorners + *(s16 *)curCorners[1] + *(s16 *)curCorners[2]) / 3;
+        centredCorners->centerY = (*(s16 *)((char *)*curCorners + 2) + *(s16 *)((char *)curCorners[1] + 2) + *(s16 *)((char *)curCorners[2] + 2)) / 3;
+        centredCorners->centerZ = (*(s16 *)((char *)*curCorners + 4) + *(s16 *)((char *)curCorners[1] + 4) + *(s16 *)((char *)curCorners[2] + 4)) / 3;
+        for (j = 0; j < 3; j++) {
+            *(s16 *)((char *)centredCorners + j * 8) = *(s16 *)curCorners[j] - centredCorners->centerX;
+            *(s16 *)((char *)centredCorners + j * 8 + 2) = *(s16 *)((char *)curCorners[j] + 2) - centredCorners->centerY;
+            *(s16 *)((char *)centredCorners + j * 8 + 4) = *(s16 *)((char *)curCorners[j] + 4) - centredCorners->centerZ;
         }
-        func_00662598((P_009E5084 *)((int)arg5 + 20), (S_005D2B8F_C *)local_34f);
-        local_34f->f12 = local_28e->f20 + arg5->f04;
-        local_34f->f16 = local_28e->f22 + arg5->f06;
-        local_34f->f1A = local_28e->f24 + arg5->f08;
-        if (local_34f->f16 > 0) {
-            arg5->f0C = 0;
-            arg5->f0E = 0;
-            local_34f->f16 = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)((int)piece + 20), (PsxMatrix *)matrix);
+        matrix->transX = centredCorners->centerX + piece->x;
+        matrix->transY = centredCorners->centerY + piece->y;
+        matrix->transZ = centredCorners->centerZ + piece->z;
+        if (matrix->transY > 0) {
+            piece->speedX = 0;
+            piece->speedY = 0;
+            matrix->transY = 0;
         }
-        func_00662E50((S_005D2B8F_C *)local_34f, (P_00A97BB4 *)D_008BF310);
-        func_00661945(arg4, (char *)local_34f, (S_00660E0B_8 *)local_34f);
-        func_00663133(local_34f);
-        func_006631C7((S_00660E0B_8 *)local_34f);
-        func_00666D40();
-        func_0066749B(local_28e, (P_00A488B4 *)((int)local_28e + 8), (P_00A488B4 *)((int)local_28e + 16));
-        func_006674CD();
-        *local_20c = local_Ck + local_24b->f10;
-        local_20c[1] = local_Ck + local_24b->f12;
-        local_20c[2] = local_Ck + local_24b->f14;
-        func_0066750E((int *)(int)&local_1Cc);
-        if (!(local_1Cc & 0x60000) && arg5->f00 < 0x1000) {
-            local_38h->f00 = 0x7000000;
-            func_0066752E((int *)(int)&local_44i);
-            *(int *)((char *)local_38h + 12) = local_24b->f08;
-            *(s16 *)((char *)local_38h + 20) = local_24b->f0C;
-            *(s16 *)((char *)local_38h + 28) = local_24b->f0E;
-            local_38h->f16 = local_8i;
-            if (D_0099E20C != 2) {
-                local_38h->f0C >>= 1;
-                local_38h->f0D >>= 1;
-                local_38h->f14 >>= 1;
-                local_38h->f15 >>= 1;
-                local_38h->f1C >>= 1;
-                local_38h->f1D >>= 1;
+        PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)titanPieceScale);
+        PsxCompMatrix(cameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+        PsxSetRotMatrix(matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        UpdateGteMatrices();
+        GteLoadVertices(centredCorners, (TracedPoint *)((int)centredCorners + 8), (TracedPoint *)((int)centredCorners + 16));
+        GteTransformTriangle();
+        *curCorners = meshCorners + thisFace->aheadA;
+        curCorners[1] = meshCorners + thisFace->aheadB;
+        curCorners[2] = meshCorners + thisFace->aheadC;
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000) && piece->fade < 0x1000) {
+            packet->tag = 0x7000000;
+            GteStoreAverageDepth(&oneDepth);
+            *(int *)((char *)packet + 12) = thisFace->uv0;
+            *(s16 *)((char *)packet + 20) = thisFace->uv1;
+            *(s16 *)((char *)packet + 28) = thisFace->uv2;
+            packet->texturePage = curPageBits;
+            if (battleResolutionMode != 2) {
+                packet->u0 >>= 1;
+                packet->v0 >>= 1;
+                packet->u1 >>= 1;
+                packet->v1 >>= 1;
+                packet->u2 >>= 1;
+                packet->v2 >>= 1;
             }
-            local_14n = local_24b->f06;
-            local_14n = local_14n << 16 | local_14n * 256 | local_14n;
-            if (arg5->f00 < 0x800) {
-                local_38h->f04 = local_14n | 0x24000000;
+            colourNow = thisFace->corner3OrShade;
+            colourNow = colourNow << 16 | colourNow * 256 | colourNow;
+            if (piece->fade < 0x800) {
+                packet->colour = colourNow | 0x24000000;
             } else {
-                func_0066BCF7((S_0066BCF7_8 *)(int)&local_14n, arg5->f00, (P_00A76A28 *)((int)local_38h + 4));
-                *(u8 *)((char *)local_38h + 7) = 38;
+                PsxDpqColour((ColourBytes *)&colourNow, piece->fade, (ColourBytes *)((int)packet + 4));
+                *(u8 *)((char *)packet + 7) = 38;
             }
-            func_00669EEE((S_00669EEE_m64 *)local_38h);
+            DrawPsxPrimitive((PsxPacket *)packet);
         }
-        *(int *)&arg5 += 36;
-        *(int *)&local_24b += 16;
+        *(int *)&piece += 36;
+        *(int *)&thisFace += 16;
     }
-    return (S_0044246C_m50 *)local_38h;
-    local_40k = (S_0059DAD1_m40 *)local_38h;
-    for (local_2Cg = 0; local_2Cg < local_10o; local_2Cg++) {
-        func_0066749B((P_00A9D7E0 *)*local_20c, (P_00A488B4 *)local_20c[1], (P_00A488B4 *)local_20c[2]);
-        func_006674CD();
-        *local_20c = local_Ck + local_24b->f14;
-        local_20c[1] = local_Ck + local_24b->f16;
-        local_20c[2] = local_Ck + local_24b->f18;
-        func_0066750E((int *)(int)&local_1Cc);
-        if (!(local_1Cc & 0x60000)) {
-            func_00667540((int *)(int)&local_18a);
-            if (local_18a >= 0) {
-                func_006674EE((S_006670D7_8 *)(local_Ck + local_24b->f06));
-                func_006674FB();
-                func_0066752E((int *)(int)&local_44i);
-                local_40k->f00 = 0x9000000;
-                *(int *)((char *)local_40k + 12) = local_24b->f08;
-                *(s16 *)((char *)local_40k + 20) = local_24b->f0C;
-                *(s16 *)((char *)local_40k + 28) = local_24b->f0E;
-                *(s16 *)((char *)local_40k + 36) = local_24b->f10;
-                local_40k->f16 = local_8i;
-                if (D_0099E20C != 2) {
-                    local_40k->f0C >>= 1;
-                    local_40k->f0D >>= 1;
-                    local_40k->f14 >>= 1;
-                    local_40k->f15 >>= 1;
-                    local_40k->f1C >>= 1;
-                    local_40k->f1D >>= 1;
-                    local_40k->f24 >>= 1;
-                    local_40k->f25 >>= 1;
+    return packet;
+    myQuadPacket = packet;
+    for (iUsed = 0; iUsed < faceCountNow; iUsed++) {
+        GteLoadVertices((ScratchCorners *)*curCorners, (TracedPoint *)curCorners[1], (TracedPoint *)curCorners[2]);
+        GteTransformTriangle();
+        *curCorners = meshCorners + thisFace->aheadC;
+        curCorners[1] = meshCorners + thisFace->aheadD;
+        curCorners[2] = meshCorners + thisFace->aheadE;
+        GteStoreFlag(&thisFlag);
+        if (!(thisFlag & 0x60000)) {
+            GteStoreFacing(&facing);
+            if (facing >= 0) {
+                GteLoadVertex3((ScratchCorners *)(meshCorners + thisFace->corner3OrShade));
+                GteTransformVertex3();
+                GteStoreAverageDepth(&oneDepth);
+                myQuadPacket->tag = 0x9000000;
+                *(int *)((char *)myQuadPacket + 12) = thisFace->uv0;
+                *(s16 *)((char *)myQuadPacket + 20) = thisFace->uv1;
+                *(s16 *)((char *)myQuadPacket + 28) = thisFace->uv2;
+                *(s16 *)((char *)myQuadPacket + 36) = thisFace->aheadA;
+                myQuadPacket->texturePage = curPageBits;
+                if (battleResolutionMode != 2) {
+                    myQuadPacket->u0 >>= 1;
+                    myQuadPacket->v0 >>= 1;
+                    myQuadPacket->u1 >>= 1;
+                    myQuadPacket->v1 >>= 1;
+                    myQuadPacket->u2 >>= 1;
+                    myQuadPacket->v2 >>= 1;
+                    myQuadPacket->u3 >>= 1;
+                    myQuadPacket->v3 >>= 1;
                 }
-                if (arg0->f04 & 0x80) {
-                    local_14n = local_24b->f12 & 0xff;
-                    local_40k->f04 = local_14n << 16 | 0x2c000000 | local_14n * 256 | local_14n;
+                if (request->flags & 0x80) {
+                    colourNow = thisFace->aheadB & 0xff;
+                    myQuadPacket->colour = colourNow << 16 | 0x2c000000 | colourNow * 256 | colourNow;
                 } else {
-                    local_40k->f04 = 0x2c808080;
+                    myQuadPacket->colour = 0x2c808080;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_40k);
+                DrawPsxPrimitive((PsxPacket *)myQuadPacket);
             }
         }
-        *(int *)&local_24b += 20;
+        *(int *)&thisFace += 20;
     }
-    return (S_0044246C_m50 *)local_40k;
+    return myQuadPacket;
 }
 
-/* @draft 0x0059E102 ff7 func_0059E102 */
-void func_0059E102(void)
+/* WHAT IT DOES: Lets five puffs of dust rise round the place where Titan comes out.
+ * HOW: Each stands on the ground in a random direction, 500 to 1999 from the middle, with a
+ *      random size.
+ * Entry: nothing.
+ * Exit: nothing; the tasks of the puffs are started. */
+/* @implements 0x0059E102 ff7 RaiseTitanDust */
+void RaiseTitanDust(void)
 {
-    int local_1Ck;
-    S_0059E102_m18 *local_18f;
-    int local_14d;
-    P_009E5084 *local_10c;
-    int *local_Ch;
-    S_0059E102_m8 *local_8g;
-    int local_4i;
+    int theDistance;
+    ShownEffectTask *thePuff;
+    int i;
+    EffectScratchVector *place;
+    int *flag;
+    ScratchCorners *turnedPlace;
+    int angle;
 
-    local_8g = (S_0059E102_m8 *)func_00660AC0(192);
-    local_Ch = (int *)((int)local_8g + 16);
-    local_10c = (P_009E5084 *)((int)local_Ch + 4);
-    func_00663133((S_00663133_8 *)D_00BBFBC0);
-    func_006631C7((S_00660E0B_8 *)D_00BBFBC0);
-    local_10c->f02 = 0;
-    for (local_14d = 0; local_14d < 5; local_14d++) {
-        local_18f = (S_0059E102_m18 *)(func_005BEBC0((int)func_0059E23F) * 32 + (int)&D_00BECDC8[0].f00);
-        local_1Ck = rand() % 0x5dc + 500;
-        local_4i = rand() & 0xfff;
-        local_10c->f00 = local_1Ck * func_00661FF8(local_4i) >> 12;
-        local_10c->f04 = local_1Ck * func_00661FBD(local_4i) >> 12;
-        func_0066298C(local_10c, (P_00A21A58 *)local_8g, local_Ch);
-        local_18f->f04 = local_8g->f00;
-        local_18f->f06 = local_8g->f04;
-        local_18f->f08 = local_8g->f08;
-        local_18f->f14 = rand() % 0x5000 + 0x3000;
+    turnedPlace = GetScratchpad(192);
+    flag = (int *)((int)turnedPlace + 16);
+    place = (EffectScratchVector *)((int)flag + 4);
+    PsxSetRotMatrix((PsxTurnMatrix *)titanSceneMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)titanSceneMatrix);
+    place->y = 0;
+    for (i = 0; i < 5; i++) {
+        thePuff = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawTitanDustTask)];
+        theDistance = rand() % 0x5dc + 500;
+        angle = rand() & 0xfff;
+        place->x = theDistance * PsxSin(angle) >> 12;
+        place->z = theDistance * PsxCos(angle) >> 12;
+        PsxRotTrans(place, (EffectScratchWork *)turnedPlace, flag);
+        thePuff->x = turnedPlace->corner0X;
+        thePuff->y = turnedPlace->corner0Z;
+        thePuff->z = turnedPlace->corner1X;
+        thePuff->valueC = rand() % 0x5000 + 0x3000;
     }
 }
 
-/* @draft 0x0059E23F ff7 func_0059E23F */
-void func_0059E23F(void)
+/* WHAT IT DOES: Task that plays one puff of dust in Titan's summon.
+ * HOW: Draws one frame of the sprite after the other, facing the camera and 128 nearer to it,
+ *      until the last one.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the puff is drawn. */
+/* @implements 0x0059E23F ff7 DrawTitanDustTask */
+void DrawTitanDustTask(void)
 {
-    S_0059E23F_m4 *local_4i;
+    ShownEffectTask *puff;
 
-    local_4i = (S_0059E23F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BF5A8 = func_00688985(1, D_00BC1C6C);
-    D_008BF5AC = func_00428470(1, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, -128);
-    D_008BF5B4 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008BF5A8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (D_008BF5A8 && local_4i->f02 >= D_008BF5A8->f00->f04) {
-            local_4i->f00 = 0xffff;
+    puff = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    titanDustAnimation = GetSecondOfSet(1, titanDrawings);
+    titanDustTexture = GetBattleTexture(1, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)puff + 4), puff->valueC, -128);
+    titanDustFrame = puff->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&titanDustAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        puff->frame++;
+        if (titanDustAnimation && puff->frame >= titanDustAnimation->kind->frameCount) {
+            puff->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0059E313 ff7 func_0059E313 */
-void func_0059E313(void)
+/* WHAT IT DOES: Task that lifts the slab of ground with the targets on it, throws it over and
+ *      lets it burst.
+ * HOW: The slab turns about an edge 5000 from the middle of the scene: 15 degrees in 10 frames,
+ *      a rest of 20 frames, then ever faster for 35 frames, while the enemies on it slide down.
+ *      Then its faces fly apart for 15 frames and fade. The pit below it is drawn all the time;
+ *      a fade is worked out for it too, but the drawing does not use it. Until the burst two
+ *      clods a frame fall from random corners.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; slab, pit and enemies are moved, the slab and the pit are drawn. */
+/* @implements 0x0059E313 ff7 LiftTitanSlabTask */
+void LiftTitanSlabTask(void)
 {
-    int local_24k;
-    S_00663133_8 *local_20i;
-    S_0059E313_m1C *local_1Cj;
-    S_00663133_8 *local_18e;
-    int local_14b;
-    int *local_10;
-    S_0059E313_mC *local_Ci;
-    S_0059E313_m8 *local_8h;
-    int local_4i;
+    int oneSlabCorners;
+    PsxTurnMatrix *cameraMatrix;
+    TitanClodTask *theClod;
+    PsxTurnMatrix *matrix;
+    int i;
+    int *flag;
+    EffectTask *taskUsed;
+    ScratchCorners *turnedPlace;
+    int time;
 
-    local_Ci = (S_0059E313_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18e = (S_00663133_8 *)func_00660AC0(0);
-    local_20i = (S_00663133_8 *)((int)local_18e + 30);
-    local_8h = (S_0059E313_m8 *)((int)local_20i + 30);
-    local_10 = (int *)((int)local_8h + 16);
-    local_4i = local_Ci->f02;
-    if (local_4i < 10) {
-        if (!local_4i) {
-            local_1Cj = (S_0059E313_m1C *)(func_005BEBC0((int)func_0059FB10) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_1Cj + 4) = *(Block8 *)((char *)local_Ci + 4);
+    taskUsed = &effectTasks[currentEffectTask];
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    cameraMatrix = (PsxTurnMatrix *)((int)matrix + 30);
+    turnedPlace = (ScratchCorners *)((int)cameraMatrix + 30);
+    flag = (int *)((int)turnedPlace + 16);
+    time = taskUsed->frame;
+    if (time < 10) {
+        if (!time) {
+            theClod = (TitanClodTask *)&effectTasks[StartEffectTask((int)RaiseTitanSlabDustTask)];
+            *(Block8 *)((char *)theClod + 4) = *(Block8 *)((char *)taskUsed + 4);
         }
-        D_00BBFBA0 = -((local_4i + 1) * 176 / 10);
-        func_0059F958((P_009E5084 *)&D_00BBFBA0, 0);
-        D_00BBFBA0 = -(local_4i * 176 / 10);
+        titanSlabAngleX = -((time + 1) * 176 / 10);
+        TiltTitanTargets((EffectScratchVector *)&titanSlabAngleX, 0);
+        titanSlabAngleX = -(time * 176 / 10);
     } else {
-        local_4i -= 10;
-        if (local_4i < 20) {
-            D_00BBFBA0 = 0xff50;
-            func_0059F958((P_009E5084 *)&D_00BBFBA0, 0);
+        time -= 10;
+        if (time < 20) {
+            titanSlabAngleX = 0xff50;
+            TiltTitanTargets((EffectScratchVector *)&titanSlabAngleX, 0);
         } else {
-            local_4i -= 20;
-            if (local_4i < 35) {
-                D_00BBFBA0 = -((local_4i + 1) * (local_4i + 1) * 3 / 2 + 176);
-                func_0059F958((P_009E5084 *)&D_00BBFBA0, local_4i);
-                D_00BBFBA0 = -(local_4i * local_4i * 3 / 2 + 176);
+            time -= 20;
+            if (time < 35) {
+                titanSlabAngleX = -((time + 1) * (time + 1) * 3 / 2 + 176);
+                TiltTitanTargets((EffectScratchVector *)&titanSlabAngleX, time);
+                titanSlabAngleX = -(time * time * 3 / 2 + 176);
             } else {
-                local_4i -= 35;
-                if (!local_4i) {
-                    local_1Cj = (S_0059E313_m1C *)(func_005BEBC0((int)func_0059F258) * 32 + (int)&D_00BECDC8[0].f00);
-                    *(Block8 *)((char *)local_1Cj + 4) = *(Block8 *)((char *)local_Ci + 4);
-                }
-            }
-        }
-    }
-    func_0066239E((P_00B3F1F0 *)&D_00BBFBA0, local_18e);
-    local_18e->f12 = local_Ci->f04;
-    D_008BF68A = local_18e->f12;
-    local_18e->f16 = local_Ci->f06;
-    D_008BF68E = local_18e->f16;
-    local_18e->f1A = local_Ci->f08;
-    D_008BF692 = local_18e->f1A;
-    func_00661945((S_005D2B8F_C *)D_00BBFBC0, (char *)local_18e, (S_00660E0B_8 *)local_18e);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_18e, (S_00660E0B_8 *)local_20i);
-    local_4i = local_Ci->f02;
-    if (local_4i < 65) {
-        func_00663133(local_20i);
-        func_006631C7((S_00660E0B_8 *)local_20i);
-        func_00666D40();
-        func_00666D6A(9, 4, func_00429924(D_008BF558));
-        func_00666D6A(11, 4, func_00429924(D_008BF55C));
-        D_00BEC990 = func_0059D404((S_0059D404_8 *)D_008BF658, D_00BD27D8 + 176, 12, (int)D_00BEC990);
-        D_008BF672 = 0;
-    } else {
-        local_4i -= 65;
-        if (local_4i < 15) {
-            func_00662E1F(0, 0, 0);
-            func_00666D6A(9, 1, func_00429924(D_008BF560));
-            func_00666D6A(11, 1, func_00429924(D_008BF564));
-            D_00BEC990 = func_0059EA33((S_0059EA33_8 *)D_008BF658, D_00BD27D8 + 112, 12, (int)D_00BEC990, (S_005D2B8F_C *)local_20i, (S_0059EA33_1C *)&D_00BBFC68[0].f00);
-            D_008BF672 = (local_4i << 12) / 15;
-        } else {
-            local_Ci->f00 = 0xffff;
-        }
-    }
-    func_00661945((S_005D2B8F_C *)D_00BBFBC0, D_008BF678, (S_00660E0B_8 *)local_20i);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_20i, (S_00660E0B_8 *)local_20i);
-    func_00663133(local_20i);
-    func_006631C7((S_00660E0B_8 *)local_20i);
-    func_00666D40();
-    func_00666D6A(9, 1, func_00429924(D_008BF560));
-    func_00666D6A(11, 1, func_00429924(D_008BF564));
-    D_00BEC990 = func_0059D404((S_0059D404_8 *)D_008BF668, D_00BD27D8 + 0x406c, 0, (int)D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i = local_Ci->f02;
-        if (local_4i < 64) {
-            func_00663133(local_18e);
-            func_006631C7((S_00660E0B_8 *)local_18e);
-            local_24k = (int)D_008BCA84;
-            for (local_14b = 0; local_14b < 2; local_14b++) {
-                local_1Cj = (S_0059E313_m1C *)(func_005BEBC0((int)func_0059F677) * 32 + (int)&D_00BECDC8[0].f00);
-                func_0066298C((P_009E5084 *)(rand() % 108 * 8 + local_24k), (P_00A21A58 *)local_8h, local_10);
-                local_1Cj->f04 = local_8h->f00;
-                local_1Cj->f06 = local_8h->f04;
-                local_1Cj->f08 = local_8h->f08;
-                local_1Cj->f0C = 0;
-                local_1Cj->f0E = 0;
-                local_1Cj->f10 = 0;
-                local_1Cj->f18 = rand() & 0xff;
-                local_1Cj->f19 = rand() & 0xff;
-                local_1Cj->f1A = rand() & 0xff;
-                local_1Cj->f1C = rand() & 0xf;
-                local_1Cj->f1D = rand() & 0xf;
-                local_1Cj->f1E = rand() & 0xf;
-                local_1Cj->f14 = rand() % 0xc00 + 0x400;
-            }
-        } else {
-            local_4i -= 64;
-            if (local_4i < 15) {
-                for (local_14b = 0; local_14b < 204; local_14b++) {
-                    D_00BBFC68[local_14b].f04 += D_00BBFC68[local_14b].f0C;
-                    D_00BBFC68[local_14b].f06 += D_00BBFC68[local_14b].f0E;
-                    D_00BBFC68[local_14b].f08 += D_00BBFC68[local_14b].f10;
-                    D_00BBFC68[local_14b].f0C = D_00BBFC68[local_14b].f0C * 0xf00 >> 12;
-                    D_00BBFC68[local_14b].f0E = D_00BBFC68[local_14b].f0E * 0xf00 >> 12;
-                    D_00BBFC68[local_14b].f10 = D_00BBFC68[local_14b].f10 * 0xf00 >> 12;
-                    D_00BBFC68[local_14b].f14 += D_00BBFC68[local_14b].f1C;
-                    D_00BBFC68[local_14b].f16 += D_00BBFC68[local_14b].f1E;
-                    D_00BBFC68[local_14b].f18 += D_00BBFC68[local_14b].f20;
-                    D_00BBFC68[local_14b].f00 += 273;
+                time -= 35;
+                if (!time) {
+                    theClod = (TitanClodTask *)&effectTasks[StartEffectTask((int)BlowTitanSmokeTask)];
+                    *(Block8 *)((char *)theClod + 4) = *(Block8 *)((char *)taskUsed + 4);
                 }
             }
         }
-        local_Ci->f02++;
     }
-}
-
-/* @draft 0x0059EA33 ff7 func_0059EA33 */
-S_0044246C_m50 *func_0059EA33(S_0059EA33_8 *arg0, int arg1, int arg2, int arg3, S_005D2B8F_C *arg4, S_0059EA33_1C *arg5)
-{
-    int local_44i;
-    S_0059EA33_m40 *local_40k;
-    int unused_3Cg;
-    S_0059EA33_m38 *local_38h;
-    S_00663133_8 *local_34f;
-    int local_30g;
-    int local_2Cg;
-    P_00A9D7E0 *local_28e;
-    S_0059EA33_m24 *local_24b;
-    int *local_20c;
-    int local_1Cc[2];
-    int local_14a;
-    int local_10n;
-    int local_Cj;
-    s16 local_8h;
-    int unused_4m;
-
-    local_28e = (P_00A9D7E0 *)func_00660AC0(128);
-    local_34f = (S_00663133_8 *)((int)local_28e + 40);
-    local_20c = (int *)((int)local_34f + 30);
-    local_Cj = (int)arg0->f00 + 4;
-    local_24b = (S_0059EA33_m24 *)(local_Cj + *arg0->f00);
-    local_38h = (S_0059EA33_m38 *)func_00666D07();
-    local_10n = local_24b->f00;
-    *(int *)&local_24b += 2;
-    local_8h = local_24b->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_24b += 2;
-    *local_20c = local_Cj + local_24b->f00;
-    local_20c[1] = local_Cj + local_24b->f02;
-    local_20c[2] = local_Cj + local_24b->f04;
-    for (local_2Cg = 0; local_2Cg < local_10n; local_2Cg++) {
-        local_28e->f20 = (*(s16 *)*local_20c + *(s16 *)local_20c[1] + *(s16 *)local_20c[2]) / 3;
-        local_28e->f22 = (*(s16 *)((char *)*local_20c + 2) + *(s16 *)((char *)local_20c[1] + 2) + *(s16 *)((char *)local_20c[2] + 2)) / 3;
-        local_28e->f24 = (*(s16 *)((char *)*local_20c + 4) + *(s16 *)((char *)local_20c[1] + 4) + *(s16 *)((char *)local_20c[2] + 4)) / 3;
-        for (local_30g = 0; local_30g < 3; local_30g++) {
-            *(s16 *)((char *)local_28e + local_30g * 8) = *(s16 *)local_20c[local_30g] - local_28e->f20;
-            *(s16 *)((char *)local_28e + local_30g * 8 + 2) = *(s16 *)((char *)local_20c[local_30g] + 2) - local_28e->f22;
-            *(s16 *)((char *)local_28e + local_30g * 8 + 4) = *(s16 *)((char *)local_20c[local_30g] + 4) - local_28e->f24;
-        }
-        func_00662598((P_009E5084 *)((int)arg5 + 20), (S_005D2B8F_C *)local_34f);
-        local_34f->f12 = local_28e->f20 + arg5->f04;
-        local_34f->f16 = local_28e->f22 + arg5->f06;
-        local_34f->f1A = local_28e->f24 + arg5->f08;
-        func_00661945(arg4, (char *)local_34f, (S_00660E0B_8 *)local_34f);
-        func_00663133(local_34f);
-        func_006631C7((S_00660E0B_8 *)local_34f);
-        func_00666D40();
-        func_0066749B(local_28e, (P_00A488B4 *)((int)local_28e + 8), (P_00A488B4 *)((int)local_28e + 16));
-        func_006674CD();
-        *local_20c = local_Cj + local_24b->f10;
-        local_20c[1] = local_Cj + local_24b->f12;
-        local_20c[2] = local_Cj + local_24b->f14;
-        func_0066750E((int *)(int)local_1Cc);
-        if (!(local_1Cc[0] & 0x60000) && arg5->f00 < 0x1000) {
-            local_38h->f00 = 0x7000000;
-            func_0066752E((int *)(int)&local_44i);
-            *(int *)((char *)local_38h + 12) = local_24b->f08;
-            *(s16 *)((char *)local_38h + 20) = local_24b->f0C;
-            *(s16 *)((char *)local_38h + 28) = local_24b->f0E;
-            local_38h->f16 = local_8h;
-            if (D_0099E20C != 2) {
-                local_38h->f0C >>= 1;
-                local_38h->f0D >>= 1;
-                local_38h->f14 >>= 1;
-                local_38h->f15 >>= 1;
-                local_38h->f1C >>= 1;
-                local_38h->f1D >>= 1;
-            }
-            local_14a = local_24b->f06;
-            local_14a = local_14a << 16 | local_14a * 256 | local_14a;
-            if (arg5->f00 < 0x800) {
-                local_38h->f04 = local_14a | 0x24000000;
-            } else {
-                func_0066BCF7((S_0066BCF7_8 *)(int)&local_14a, arg5->f00, (P_00A76A28 *)((int)local_38h + 4));
-                *(u8 *)((char *)local_38h + 7) = 38;
-            }
-            func_00669EEE((S_00669EEE_m64 *)local_38h);
-        }
-        arg5 += 3;
-        *(int *)&local_24b += 16;
-    }
-    local_10n = local_24b->f00;
-    *(int *)&local_24b += 4;
-    local_40k = (S_0059EA33_m40 *)local_38h;
-    *local_20c = local_Cj + local_24b->f00;
-    local_20c[1] = local_Cj + local_24b->f02;
-    local_20c[2] = local_Cj + local_24b->f04;
-    local_20c[3] = local_Cj + local_24b->f06;
-    for (local_2Cg = 0; local_2Cg < local_10n; local_2Cg++) {
-        local_28e->f20 = (*(s16 *)*local_20c + *(s16 *)local_20c[1] + *(s16 *)local_20c[2] + *(s16 *)local_20c[3]) / 4;
-        local_28e->f22 = (*(s16 *)((char *)*local_20c + 2) + *(s16 *)((char *)local_20c[1] + 2) + *(s16 *)((char *)local_20c[2] + 2) + *(s16 *)((char *)local_20c[3] + 2)) / 4;
-        local_28e->f24 = (*(s16 *)((char *)*local_20c + 4) + *(s16 *)((char *)local_20c[1] + 4) + *(s16 *)((char *)local_20c[2] + 4) + *(s16 *)((char *)local_20c[3] + 4)) / 4;
-        for (local_30g = 0; local_30g < 4; local_30g++) {
-            *(s16 *)((char *)local_28e + local_30g * 8) = *(s16 *)local_20c[local_30g] - local_28e->f20;
-            *(s16 *)((char *)local_28e + local_30g * 8 + 2) = *(s16 *)((char *)local_20c[local_30g] + 2) - local_28e->f22;
-            *(s16 *)((char *)local_28e + local_30g * 8 + 4) = *(s16 *)((char *)local_20c[local_30g] + 4) - local_28e->f24;
-        }
-        func_00662598((P_009E5084 *)((int)arg5 + 20), (S_005D2B8F_C *)local_34f);
-        local_34f->f12 = local_28e->f20 + arg5->f04;
-        local_34f->f16 = local_28e->f22 + arg5->f06;
-        local_34f->f1A = local_28e->f24 + arg5->f08;
-        func_00661945(arg4, (char *)local_34f, (S_00660E0B_8 *)local_34f);
-        func_00663133(local_34f);
-        func_006631C7((S_00660E0B_8 *)local_34f);
-        func_00666D40();
-        func_0066749B(local_28e, (P_00A488B4 *)((int)local_28e + 8), (P_00A488B4 *)((int)local_28e + 16));
-        func_006674CD();
-        *local_20c = local_Cj + local_24b->f14;
-        local_20c[1] = local_Cj + local_24b->f16;
-        local_20c[2] = local_Cj + local_24b->f18;
-        local_20c[3] = local_Cj + local_24b->f1A;
-        func_0066750E((int *)(int)local_1Cc);
-        if (!(local_1Cc[0] & 0x60000)) {
-            func_006674EE((S_006670D7_8 *)((int)local_28e + 24));
-            func_006674FB();
-            func_0066752E((int *)(int)&local_44i);
-            local_40k->f00 = 0x9000000;
-            *(int *)((char *)local_40k + 12) = local_24b->f08;
-            *(s16 *)((char *)local_40k + 20) = local_24b->f0C;
-            *(s16 *)((char *)local_40k + 28) = local_24b->f0E;
-            *(s16 *)((char *)local_40k + 36) = local_24b->f10;
-            local_40k->f16 = local_8h;
-            if (D_0099E20C != 2) {
-                local_40k->f0C >>= 1;
-                local_40k->f0D >>= 1;
-                local_40k->f14 >>= 1;
-                local_40k->f15 >>= 1;
-                local_40k->f1C >>= 1;
-                local_40k->f1D >>= 1;
-                local_40k->f24 >>= 1;
-                local_40k->f25 >>= 1;
-            }
-            local_14a = local_24b->f12 & 0xff;
-            local_14a = local_14a << 16 | local_14a * 256 | local_14a;
-            if (arg5->f00 < 0x800) {
-                local_40k->f04 = local_14a | 0x2c000000;
-            } else {
-                func_0066BCF7((S_0066BCF7_8 *)(int)&local_14a, arg5->f00, (P_00A76A28 *)((int)local_40k + 4));
-                *(u8 *)((char *)local_40k + 7) = 46;
-            }
-            func_00669EEE((S_00669EEE_m64 *)local_40k);
-        }
-        *(int *)&local_24b += 20;
-        arg5 += 3;
-    }
-    return (S_0044246C_m50 *)local_40k;
-}
-
-/* @draft 0x0059F258 ff7 func_0059F258 */
-void func_0059F258(void)
-{
-    S_0059F258_m28 *local_28k;
-    S_00663133_8 *local_24i;
-    int local_20f;
-    int local_1Cg;
-    P_009E5084 *local_18e;
-    int local_14c;
-    int local_10a;
-    S_0059F258_mC *local_Ci;
-    S_0059F258_m8 *local_8h;
-    S_0059F258_m4 *local_4i;
-
-    local_Ci = (S_0059F258_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    PsxRotMatrix((EffectScratchVector *)&titanSlabAngleX, matrix);
+    matrix->transX = taskUsed->x;
+    titanPitX = matrix->transX;
+    matrix->transY = taskUsed->y;
+    titanPitY = matrix->transY;
+    matrix->transZ = taskUsed->z;
+    titanPitZ = matrix->transZ;
+    PsxCompMatrix((PsxMatrix *)titanSceneMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)cameraMatrix);
+    time = taskUsed->frame;
+    if (time < 65) {
+        PsxSetRotMatrix(cameraMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)cameraMatrix);
+        UpdateGteMatrices();
+        SetPrimitiveSprite(9, 4, (int)GetEffectTexture(titanSolidTriangleTexture));
+        SetPrimitiveSprite(11, 4, (int)GetEffectTexture(titanSolidQuadTexture));
+        battlePacketPointer = (PsxTexturedPacket *)DrawTitanMesh((TitanMeshRequest *)titanSlabRequest, battleOrderingTable + 176, 12, (int)battlePacketPointer);
+        titanPitFade = 0;
     } else {
-        local_24i = (S_00663133_8 *)func_00660AC0(0);
-        local_8h = (S_0059F258_m8 *)((int)local_24i + 30);
-        local_18e = (P_009E5084 *)((int)local_8h + 16);
-        local_20f = (int)D_008BEB34;
-        local_14c = D_008BEB30 / 8;
-        func_00662598((P_009E5084 *)D_008BF610, (S_005D2B8F_C *)local_24i);
-        local_24i->f12 = local_Ci->f04;
-        local_24i->f16 = local_Ci->f06;
-        local_24i->f1A = local_Ci->f08;
-        func_00661945((S_005D2B8F_C *)D_00BBFBC0, (char *)local_24i, (S_00660E0B_8 *)local_24i);
-        func_00662E50((S_005D2B8F_C *)local_24i, (P_00A97BB4 *)D_008BF618);
-        func_00663133(local_24i);
-        func_006631C7((S_00660E0B_8 *)local_24i);
-        for (local_1Cg = 0; local_1Cg < 10; local_1Cg++) {
-            local_28k = (S_0059F258_m28 *)(func_005BEBC0((int)func_0059F4C5) * 32 + (int)&D_00BECDC8[0].f00);
-            local_4i = (S_0059F258_m4 *)(local_20f + rand() % local_14c * 8);
-            local_18e->f00 = local_4i->f00 + rand() % 600 + (-300);
-            local_18e->f02 = 0;
-            local_18e->f04 = local_4i->f04 + rand() % 600 + (-300);
-            if (!D_00BC1C72) {
-                local_28k->f0C = local_18e->f00;
-                local_28k->f0E = 0;
-                local_28k->f10 = -local_18e->f04;
-            } else {
-                local_28k->f0C = -local_18e->f00;
-                local_28k->f0E = 0;
-                local_28k->f10 = local_18e->f04;
-            }
-            func_0066298C(local_18e, (P_00A21A58 *)local_8h, (int *)(int)&local_10a);
-            local_28k->f04 = local_8h->f00;
-            local_28k->f06 = local_8h->f04;
-            local_28k->f08 = local_8h->f08;
-            local_28k->f14 = rand() % 0x2800 + 0x2800;
-            local_28k->f16 = -(rand() % 512 + 512);
-        }
-        local_Ci->f02++;
-        if (local_Ci->f02 >= 6) {
-            local_Ci->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0059F4C5 ff7 func_0059F4C5 */
-void func_0059F4C5(void)
-{
-    P_00A97BB4 *local_10i;
-    S_005D2B8F_C *local_Cd;
-    S_00663133_8 *local_8e;
-    S_0059F4C5_m4 *local_4i;
-
-    local_4i = (S_0059F4C5_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BF5F8 = func_00688985(2, D_00BC1C6C);
-    D_008BF5FC = func_00688945(2, D_00BC1C6C);
-    local_8e = (S_00663133_8 *)func_00660AC0(0);
-    local_Cd = (S_005D2B8F_C *)((int)local_8e + 30);
-    local_10i = (P_00A97BB4 *)((int)local_Cd + 30);
-    func_005D2B8F((P_00A76A1C *)((int)local_4i + 12), (S_005D2B8F_C *)local_8e);
-    D_008BF608 = local_4i->f16;
-    func_00662598((P_009E5084 *)&D_008BF608, local_Cd);
-    func_006619F6(local_8e, local_Cd);
-    local_8e->f12 = local_4i->f04;
-    local_8e->f16 = local_4i->f06;
-    local_8e->f1A = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_8e, (S_00660E0B_8 *)local_8e);
-    func_005D2C8B((S_005D2C8B_8 *)local_8e);
-    local_10i->f08 = local_4i->f14;
-    local_10i->f04 = local_10i->f08;
-    local_10i->f00 = local_10i->f04;
-    func_00662E50((S_005D2B8F_C *)local_8e, local_10i);
-    func_00663133(local_8e);
-    func_006631C7((S_00660E0B_8 *)local_8e);
-    D_008BF604 = local_4i->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_008BF5F8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (D_008BF5F8 && local_4i->f02 >= D_008BF5F8->f00->f04) {
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0059F677 ff7 func_0059F677 */
-void func_0059F677(void)
-{
-    S_00663133_8 *local_14i;
-    P_009E5084 *local_10d;
-    S_0059F677_mC *local_Cf;
-    P_00A97BB4 *local_8f;
-    int local_4i;
-
-    local_Cf = (S_0059F677_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10d = (P_009E5084 *)func_00660AC0(0);
-    local_14i = (S_00663133_8 *)((int)local_10d + 8);
-    local_8f = (P_00A97BB4 *)((int)local_14i + 30);
-    if (!D_00DB2454) {
-        local_Cf->f18 += local_Cf->f1C;
-        local_Cf->f19 += local_Cf->f1D;
-        local_Cf->f1A += local_Cf->f1E;
-        local_Cf->f04 += local_Cf->f0C;
-        local_Cf->f06 += local_Cf->f0E;
-        if (local_Cf->f06 > 0) {
-            local_Cf->f06 = -local_Cf->f06;
-            local_Cf->f0E = -local_Cf->f0E >> 2;
-        }
-        local_Cf->f0E += 20;
-    }
-    local_4i = local_Cf->f02;
-    if (local_4i < 10) {
-        D_008BF62C = 128;
-        D_008BF632 = 0;
-        func_00666D6A(9, 4, func_00429924(D_008BF558));
-        func_00666D6A(11, 4, func_00429924(D_008BF55C));
-    } else {
-        local_4i -= 10;
-        if (local_4i < 5) {
-            D_008BF62C = 136;
-            D_008BF632 = local_4i * 0x800 / 5 + 0x800;
-            func_00666D6A(9, 1, func_00429924(D_008BF560));
-            func_00666D6A(11, 1, func_00429924(D_008BF564));
+        time -= 65;
+        if (time < 15) {
+            PsxSetFarColour(0, 0, 0);
+            SetPrimitiveSprite(9, 1, (int)GetEffectTexture(titanBlendedTriangleTexture));
+            SetPrimitiveSprite(11, 1, (int)GetEffectTexture(titanBlendedQuadTexture));
+            battlePacketPointer = (PsxTexturedPacket *)DrawTitanSlabPieces((TitanMeshRequest *)titanSlabRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer, (PsxMatrix *)cameraMatrix, (TitanSlabShard *)&titanSlabPieces[0].fade);
+            titanPitFade = (time << 12) / 15;
         } else {
-            local_Cf->f00 = 0xffff;
+            taskUsed->state = 0xffff;
+        }
+    }
+    PsxCompMatrix((PsxMatrix *)titanSceneMatrix, titanPitMatrix, (PsxMatrixNode *)cameraMatrix);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)cameraMatrix, (PsxMatrixNode *)cameraMatrix);
+    PsxSetRotMatrix(cameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)cameraMatrix);
+    UpdateGteMatrices();
+    SetPrimitiveSprite(9, 1, (int)GetEffectTexture(titanBlendedTriangleTexture));
+    SetPrimitiveSprite(11, 1, (int)GetEffectTexture(titanBlendedQuadTexture));
+    battlePacketPointer = (PsxTexturedPacket *)DrawTitanMesh((TitanMeshRequest *)titanPitRequest, battleOrderingTable + 0x406c, 0, (int)battlePacketPointer);
+    if (!battlePaused) {
+        time = taskUsed->frame;
+        if (time < 64) {
+            PsxSetRotMatrix(matrix);
+            PsxSetTransMatrix((PsxMatrixNode *)matrix);
+            oneSlabCorners = (int)titanSlabCorners;
+            for (i = 0; i < 2; i++) {
+                theClod = (TitanClodTask *)&effectTasks[StartEffectTask((int)DrawTitanClodTask)];
+                PsxRotTrans((EffectScratchVector *)(rand() % 108 * 8 + oneSlabCorners), (EffectScratchWork *)turnedPlace, flag);
+                theClod->x = turnedPlace->corner0X;
+                theClod->y = turnedPlace->corner0Z;
+                theClod->z = turnedPlace->corner1X;
+                theClod->speedX = 0;
+                theClod->speedY = 0;
+                theClod->speedZ = 0;
+                theClod->turnX = rand() & 0xff;
+                theClod->turnY = rand() & 0xff;
+                theClod->turnZ = rand() & 0xff;
+                theClod->turnSpeedX = rand() & 0xf;
+                theClod->turnSpeedY = rand() & 0xf;
+                theClod->turnSpeedZ = rand() & 0xf;
+                theClod->size = rand() % 0xc00 + 0x400;
+            }
+        } else {
+            time -= 64;
+            if (time < 15) {
+                for (i = 0; i < 204; i++) {
+                    titanSlabPieces[i].x += titanSlabPieces[i].speedX;
+                    titanSlabPieces[i].y += titanSlabPieces[i].speedY;
+                    titanSlabPieces[i].z += titanSlabPieces[i].speedZ;
+                    titanSlabPieces[i].speedX = titanSlabPieces[i].speedX * 0xf00 >> 12;
+                    titanSlabPieces[i].speedY = titanSlabPieces[i].speedY * 0xf00 >> 12;
+                    titanSlabPieces[i].speedZ = titanSlabPieces[i].speedZ * 0xf00 >> 12;
+                    titanSlabPieces[i].turnX += titanSlabPieces[i].turnSpeedX;
+                    titanSlabPieces[i].turnY += titanSlabPieces[i].turnSpeedY;
+                    titanSlabPieces[i].turnZ += titanSlabPieces[i].turnSpeedZ;
+                    titanSlabPieces[i].fade += 273;
+                }
+            }
+        }
+        taskUsed->frame++;
+    }
+}
+
+/* WHAT IT DOES: Draws the pieces of the burst slab, each triangle and quad with its own turn
+ *      and place.
+ * HOW: Moves each face to its middle, turns it and puts it at its own offset. It darkens with
+ *      the value of its record from the half on; a triangle is not drawn when that is full. In
+ *      the low resolutions the texture places are halved.
+ * Entry: the request with the mesh, three values that are not read, the camera matrix, the
+ *        state of the pieces.
+ * Exit: the buffer of the last packet. */
+/* @implements 0x0059EA33 ff7 DrawTitanSlabPieces */
+PsxTexturedQuad *DrawTitanSlabPieces(TitanMeshRequest *request, int depthTable, int depthShift, int packets, PsxMatrix *cameraMatrix, TitanSlabShard *piece)
+{
+    int theDepth;
+    PsxTexturedQuad *quadPacket;
+    int notUsed;
+    PsxTexturedQuad *trianglePacket;
+    PsxTurnMatrix *pieceMatrix;
+    int corner;
+    int theI;
+    ScratchCorners *scratch;
+    TitanSlabFace *nextFace;
+    int *ownCorners;
+    int transformFlag[2];
+    int colourVar;
+    int countWord;
+    int thisMeshCorners;
+    s16 thisPageBits;
+    int spareVar;
+
+    scratch = GetScratchpad(128);
+    pieceMatrix = (PsxTurnMatrix *)((int)scratch + 40);
+    ownCorners = (int *)((int)pieceMatrix + 30);
+    thisMeshCorners = (int)request->mesh + 4;
+    nextFace = (TitanSlabFace *)(thisMeshCorners + *request->mesh);
+    trianglePacket = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    countWord = nextFace->corner0;
+    *(int *)&nextFace += 2;
+    thisPageBits = nextFace->corner0 & 0x19f | request->texturePage;
+    *(int *)&nextFace += 2;
+    *ownCorners = thisMeshCorners + nextFace->corner0;
+    ownCorners[1] = thisMeshCorners + nextFace->corner1;
+    ownCorners[2] = thisMeshCorners + nextFace->corner2;
+    for (theI = 0; theI < countWord; theI++) {
+        scratch->centerX = (*(s16 *)*ownCorners + *(s16 *)ownCorners[1] + *(s16 *)ownCorners[2]) / 3;
+        scratch->centerY = (*(s16 *)((char *)*ownCorners + 2) + *(s16 *)((char *)ownCorners[1] + 2) + *(s16 *)((char *)ownCorners[2] + 2)) / 3;
+        scratch->centerZ = (*(s16 *)((char *)*ownCorners + 4) + *(s16 *)((char *)ownCorners[1] + 4) + *(s16 *)((char *)ownCorners[2] + 4)) / 3;
+        for (corner = 0; corner < 3; corner++) {
+            *(s16 *)((char *)scratch + corner * 8) = *(s16 *)ownCorners[corner] - scratch->centerX;
+            *(s16 *)((char *)scratch + corner * 8 + 2) = *(s16 *)((char *)ownCorners[corner] + 2) - scratch->centerY;
+            *(s16 *)((char *)scratch + corner * 8 + 4) = *(s16 *)((char *)ownCorners[corner] + 4) - scratch->centerZ;
+        }
+        PsxRotMatrixYXZ((EffectScratchVector *)((int)piece + 20), (PsxMatrix *)pieceMatrix);
+        pieceMatrix->transX = scratch->centerX + piece->x;
+        pieceMatrix->transY = scratch->centerY + piece->y;
+        pieceMatrix->transZ = scratch->centerZ + piece->z;
+        PsxCompMatrix(cameraMatrix, (char *)pieceMatrix, (PsxMatrixNode *)pieceMatrix);
+        PsxSetRotMatrix(pieceMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)pieceMatrix);
+        UpdateGteMatrices();
+        GteLoadVertices(scratch, (TracedPoint *)((int)scratch + 8), (TracedPoint *)((int)scratch + 16));
+        GteTransformTriangle();
+        *ownCorners = thisMeshCorners + nextFace->aheadA;
+        ownCorners[1] = thisMeshCorners + nextFace->aheadB;
+        ownCorners[2] = thisMeshCorners + nextFace->aheadC;
+        GteStoreFlag(transformFlag);
+        if (!(transformFlag[0] & 0x60000) && piece->fade < 0x1000) {
+            trianglePacket->tag = 0x7000000;
+            GteStoreAverageDepth(&theDepth);
+            *(int *)((char *)trianglePacket + 12) = nextFace->uv0;
+            *(s16 *)((char *)trianglePacket + 20) = nextFace->uv1;
+            *(s16 *)((char *)trianglePacket + 28) = nextFace->uv2;
+            trianglePacket->texturePage = thisPageBits;
+            if (battleResolutionMode != 2) {
+                trianglePacket->u0 >>= 1;
+                trianglePacket->v0 >>= 1;
+                trianglePacket->u1 >>= 1;
+                trianglePacket->v1 >>= 1;
+                trianglePacket->u2 >>= 1;
+                trianglePacket->v2 >>= 1;
+            }
+            colourVar = nextFace->corner3OrShade;
+            colourVar = colourVar << 16 | colourVar * 256 | colourVar;
+            if (piece->fade < 0x800) {
+                trianglePacket->colour = colourVar | 0x24000000;
+            } else {
+                PsxDpqColour((ColourBytes *)&colourVar, piece->fade, (ColourBytes *)((int)trianglePacket + 4));
+                *(u8 *)((char *)trianglePacket + 7) = 38;
+            }
+            DrawPsxPrimitive((PsxPacket *)trianglePacket);
+        }
+        piece += 3;
+        *(int *)&nextFace += 16;
+    }
+    countWord = nextFace->corner0;
+    *(int *)&nextFace += 4;
+    quadPacket = trianglePacket;
+    *ownCorners = thisMeshCorners + nextFace->corner0;
+    ownCorners[1] = thisMeshCorners + nextFace->corner1;
+    ownCorners[2] = thisMeshCorners + nextFace->corner2;
+    ownCorners[3] = thisMeshCorners + nextFace->corner3OrShade;
+    for (theI = 0; theI < countWord; theI++) {
+        scratch->centerX = (*(s16 *)*ownCorners + *(s16 *)ownCorners[1] + *(s16 *)ownCorners[2] + *(s16 *)ownCorners[3]) / 4;
+        scratch->centerY = (*(s16 *)((char *)*ownCorners + 2) + *(s16 *)((char *)ownCorners[1] + 2) + *(s16 *)((char *)ownCorners[2] + 2) + *(s16 *)((char *)ownCorners[3] + 2)) / 4;
+        scratch->centerZ = (*(s16 *)((char *)*ownCorners + 4) + *(s16 *)((char *)ownCorners[1] + 4) + *(s16 *)((char *)ownCorners[2] + 4) + *(s16 *)((char *)ownCorners[3] + 4)) / 4;
+        for (corner = 0; corner < 4; corner++) {
+            *(s16 *)((char *)scratch + corner * 8) = *(s16 *)ownCorners[corner] - scratch->centerX;
+            *(s16 *)((char *)scratch + corner * 8 + 2) = *(s16 *)((char *)ownCorners[corner] + 2) - scratch->centerY;
+            *(s16 *)((char *)scratch + corner * 8 + 4) = *(s16 *)((char *)ownCorners[corner] + 4) - scratch->centerZ;
+        }
+        PsxRotMatrixYXZ((EffectScratchVector *)((int)piece + 20), (PsxMatrix *)pieceMatrix);
+        pieceMatrix->transX = scratch->centerX + piece->x;
+        pieceMatrix->transY = scratch->centerY + piece->y;
+        pieceMatrix->transZ = scratch->centerZ + piece->z;
+        PsxCompMatrix(cameraMatrix, (char *)pieceMatrix, (PsxMatrixNode *)pieceMatrix);
+        PsxSetRotMatrix(pieceMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)pieceMatrix);
+        UpdateGteMatrices();
+        GteLoadVertices(scratch, (TracedPoint *)((int)scratch + 8), (TracedPoint *)((int)scratch + 16));
+        GteTransformTriangle();
+        *ownCorners = thisMeshCorners + nextFace->aheadC;
+        ownCorners[1] = thisMeshCorners + nextFace->aheadD;
+        ownCorners[2] = thisMeshCorners + nextFace->aheadE;
+        ownCorners[3] = thisMeshCorners + nextFace->aheadF;
+        GteStoreFlag(transformFlag);
+        if (!(transformFlag[0] & 0x60000)) {
+            GteLoadVertex3((ScratchCorners *)((int)scratch + 24));
+            GteTransformVertex3();
+            GteStoreAverageDepth(&theDepth);
+            quadPacket->tag = 0x9000000;
+            *(int *)((char *)quadPacket + 12) = nextFace->uv0;
+            *(s16 *)((char *)quadPacket + 20) = nextFace->uv1;
+            *(s16 *)((char *)quadPacket + 28) = nextFace->uv2;
+            *(s16 *)((char *)quadPacket + 36) = nextFace->aheadA;
+            quadPacket->texturePage = thisPageBits;
+            if (battleResolutionMode != 2) {
+                quadPacket->u0 >>= 1;
+                quadPacket->v0 >>= 1;
+                quadPacket->u1 >>= 1;
+                quadPacket->v1 >>= 1;
+                quadPacket->u2 >>= 1;
+                quadPacket->v2 >>= 1;
+                quadPacket->u3 >>= 1;
+                quadPacket->v3 >>= 1;
+            }
+            colourVar = nextFace->aheadB & 0xff;
+            colourVar = colourVar << 16 | colourVar * 256 | colourVar;
+            if (piece->fade < 0x800) {
+                quadPacket->colour = colourVar | 0x2c000000;
+            } else {
+                PsxDpqColour((ColourBytes *)&colourVar, piece->fade, (ColourBytes *)((int)quadPacket + 4));
+                *(u8 *)((char *)quadPacket + 7) = 46;
+            }
+            DrawPsxPrimitive((PsxPacket *)quadPacket);
+        }
+        *(int *)&nextFace += 20;
+        piece += 3;
+    }
+    return quadPacket;
+}
+
+/* WHAT IT DOES: Task that lets smoke shoot out from under the slab when it bursts on the
+ *      ground.
+ * HOW: Starts ten jets a frame for six frames, each near a random corner of the pit's mesh,
+ *      flying outwards. The mirrored signs of the direction depend on the side the attacker is
+ *      on.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the tasks of the jets are started. */
+/* @implements 0x0059F258 ff7 BlowTitanSmokeTask */
+void BlowTitanSmokeTask(void)
+{
+    MovingEffectTask *theJet;
+    PsxTurnMatrix *matrix;
+    int cornerList;
+    int i;
+    EffectScratchVector *place;
+    int count;
+    int flag;
+    EffectTask *taskUsed;
+    ScratchCorners *turned;
+    TitanPitCorner *corner;
+
+    taskUsed = &effectTasks[currentEffectTask];
+    if (battlePaused) {
+    } else {
+        matrix = (PsxTurnMatrix *)GetScratchpad(0);
+        turned = (ScratchCorners *)((int)matrix + 30);
+        place = (EffectScratchVector *)((int)turned + 16);
+        cornerList = (int)titanPitCorners;
+        count = titanPitMesh / 8;
+        PsxRotMatrixYXZ((EffectScratchVector *)titanPitAngles, (PsxMatrix *)matrix);
+        matrix->transX = taskUsed->x;
+        matrix->transY = taskUsed->y;
+        matrix->transZ = taskUsed->z;
+        PsxCompMatrix((PsxMatrix *)titanSceneMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+        PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)titanPitScale);
+        PsxSetRotMatrix(matrix);
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+        for (i = 0; i < 10; i++) {
+            theJet = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawTitanSmokeTask)];
+            corner = (TitanPitCorner *)(cornerList + rand() % count * 8);
+            place->x = corner->x + rand() % 600 + (-300);
+            place->y = 0;
+            place->z = corner->z + rand() % 600 + (-300);
+            if (!titanSceneTurnY) {
+                theJet->stepX = place->x;
+                theJet->stepY = 0;
+                theJet->stepZ = -place->z;
+            } else {
+                theJet->stepX = -place->x;
+                theJet->stepY = 0;
+                theJet->stepZ = place->z;
+            }
+            PsxRotTrans(place, (EffectScratchWork *)turned, &flag);
+            theJet->x = turned->corner0X;
+            theJet->y = turned->corner0Z;
+            theJet->z = turned->corner1X;
+            theJet->valueC = rand() % 0x2800 + 0x2800;
+            theJet->stepC = -(rand() % 512 + 512);
+        }
+        taskUsed->frame++;
+        if (taskUsed->frame >= 6) {
+            taskUsed->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Task that plays one jet of smoke in Titan's summon.
+ * HOW: The sprite points along the direction of the jet, raised by a random angle, and is
+ *      turned to the camera as far as that allows. It plays its frames once.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the smoke is drawn. */
+/* @implements 0x0059F4C5 ff7 DrawTitanSmokeTask */
+void DrawTitanSmokeTask(void)
+{
+    ScaleWork *theSize;
+    PsxMatrix *tilt;
+    PsxTurnMatrix *matrix;
+    ShownEffectTask *jet;
+
+    jet = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    titanSmokeAnimation = GetSecondOfSet(2, titanDrawings);
+    titanSmokeTexture = GetSpriteOfSet(2, titanDrawings);
+    matrix = (PsxTurnMatrix *)GetScratchpad(0);
+    tilt = (PsxMatrix *)((int)matrix + 30);
+    theSize = (ScaleWork *)((int)tilt + 30);
+    BuildDirectionMatrix((PsxMatrix *)((int)jet + 12), (PsxMatrix *)matrix);
+    titanSmokeAngle = jet->stepC;
+    PsxRotMatrixYXZ((EffectScratchVector *)&titanSmokeAngle, tilt);
+    PsxMulMatrix(matrix, tilt);
+    matrix->transX = jet->x;
+    matrix->transY = jet->y;
+    matrix->transZ = jet->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    OrthonormalizeFromSecondColumn((PsxMatrixFromAxis *)matrix);
+    theSize->scaleZ = jet->valueC;
+    theSize->scaleY = theSize->scaleZ;
+    theSize->scaleX = theSize->scaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, theSize);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    titanSmokeFrame = jet->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&titanSmokeAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (!battlePaused) {
+        jet->frame++;
+        if (titanSmokeAnimation && jet->frame >= titanSmokeAnimation->kind->frameCount) {
+            jet->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Task that drops one clod of earth from the lifted slab.
+ * HOW: Falls faster by 20 a frame and tumbles. At the ground it is thrown back up with a
+ *      quarter of its speed. It ends after 15 frames. For the last 5 a fade is worked out,
+ *      which the drawing does not use. The clod carries a piece of the copied ground as its
+ *      texture.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the clod is moved and drawn. */
+/* @implements 0x0059F677 ff7 DrawTitanClodTask */
+void DrawTitanClodTask(void)
+{
+    PsxTurnMatrix *matrix;
+    EffectScratchVector *curAngles;
+    TitanClodTask *clod;
+    ScaleWork *scale;
+    int thisTime;
+
+    clod = (TitanClodTask *)&effectTasks[currentEffectTask];
+    curAngles = (EffectScratchVector *)GetScratchpad(0);
+    matrix = (PsxTurnMatrix *)((int)curAngles + 8);
+    scale = (ScaleWork *)((int)matrix + 30);
+    if (!battlePaused) {
+        clod->turnX += clod->turnSpeedX;
+        clod->turnY += clod->turnSpeedY;
+        clod->turnZ += clod->turnSpeedZ;
+        clod->x += clod->speedX;
+        clod->y += clod->speedY;
+        if (clod->y > 0) {
+            clod->y = -clod->y;
+            clod->speedY = -clod->speedY >> 2;
+        }
+        clod->speedY += 20;
+    }
+    thisTime = clod->frame;
+    if (thisTime < 10) {
+        titanClodFlags = 128;
+        titanClodFade = 0;
+        SetPrimitiveSprite(9, 4, (int)GetEffectTexture(titanSolidTriangleTexture));
+        SetPrimitiveSprite(11, 4, (int)GetEffectTexture(titanSolidQuadTexture));
+    } else {
+        thisTime -= 10;
+        if (thisTime < 5) {
+            titanClodFlags = 136;
+            titanClodFade = thisTime * 0x800 / 5 + 0x800;
+            SetPrimitiveSprite(9, 1, (int)GetEffectTexture(titanBlendedTriangleTexture));
+            SetPrimitiveSprite(11, 1, (int)GetEffectTexture(titanBlendedQuadTexture));
+        } else {
+            clod->state = 0xffff;
             return;
         }
     }
-    local_10d->f00 = local_Cf->f18 * 16;
-    local_10d->f02 = local_Cf->f19 * 16;
-    local_10d->f04 = local_Cf->f1A * 16;
-    func_00662598(local_10d, (S_005D2B8F_C *)local_14i);
-    local_8f->f08 = local_Cf->f14;
-    local_8f->f04 = local_8f->f08;
-    local_8f->f00 = local_8f->f04;
-    func_00662E50((S_005D2B8F_C *)local_14i, local_8f);
-    local_14i->f12 = local_Cf->f04;
-    local_14i->f16 = local_Cf->f06;
-    local_14i->f1A = local_Cf->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_14i, (S_00660E0B_8 *)local_14i);
-    func_00663133(local_14i);
-    func_006631C7((S_00660E0B_8 *)local_14i);
-    func_00662E1F(0, 0, 0);
-    func_00666D40();
-    D_00BEC990 = func_0059D404((S_0059D404_8 *)D_008BF628, D_00BD27D8 + 112, 12, (int)D_00BEC990);
-    if (!D_00DB2454) {
-        local_Cf->f02++;
+    curAngles->x = clod->turnX * 16;
+    curAngles->y = clod->turnY * 16;
+    curAngles->z = clod->turnZ * 16;
+    PsxRotMatrixYXZ(curAngles, (PsxMatrix *)matrix);
+    scale->scaleZ = clod->size;
+    scale->scaleY = scale->scaleZ;
+    scale->scaleX = scale->scaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, scale);
+    matrix->transX = clod->x;
+    matrix->transY = clod->y;
+    matrix->transZ = clod->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix(matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    PsxSetFarColour(0, 0, 0);
+    UpdateGteMatrices();
+    battlePacketPointer = (PsxTexturedPacket *)DrawTitanMesh((TitanMeshRequest *)titanClodRequest, battleOrderingTable + 112, 12, (int)battlePacketPointer);
+    if (!battlePaused) {
+        clod->frame++;
     }
 }
 
-/* @draft 0x0059F958 ff7 func_0059F958 */
-void func_0059F958(P_009E5084 *arg0, int arg1)
+/* WHAT IT DOES: Moves the enemies along with the slab they stand on.
+ * HOW: Takes the place an enemy had at the start into the scene, 5000 before the edge the slab
+ *      turns about, lets it slide 100 a frame towards that edge, turns it with the slab and
+ *      takes it back into the battle. One that has slid past the edge stays where it is. The
+ *      enemy's body leans with the slab.
+ * Entry: the angles of the slab, the number of frames the enemies have slid.
+ * Exit: nothing; places and turns of the enemies are set. */
+/* @implements 0x0059F958 ff7 TiltTitanTargets */
+void TiltTitanTargets(EffectScratchVector *angles, int slideFrames)
 {
-    S_005D2B8F_C *local_10i;
-    P_00A21A58 *local_Cd;
-    int local_8e;
-    P_00BADF18 *local_4i;
+    PsxMatrix *slabMatrix;
+    EffectScratchWork *sceneInverse;
+    int slot;
+    PointWork *curPlace;
 
-    local_Cd = func_00660AC0(192);
-    local_10i = (S_005D2B8F_C *)((int)local_Cd + 30);
-    local_4i = (P_00BADF18 *)((int)local_10i + 30);
-    func_00663251((int)D_00BBFBC0, (S_00663133_8 *)local_Cd);
-    func_00662598(arg0, local_10i);
-    for (local_8e = 4; local_8e < 10; local_8e++) {
-        if (D_00BBFBBC & 1 << local_8e) {
-            local_4i->f00 = D_00BBFC10[local_8e].f00 - D_00BBFBD2;
-            local_4i->f02 = D_00BBFC10[local_8e].f02 - D_00BBFBD6;
-            local_4i->f04 = D_00BBFC10[local_8e].f04 - D_00BBFBDA;
-            func_006617FF((S_005D2B8F_C *)local_Cd, (P_009E5084 *)local_4i, local_4i);
-            local_4i->f04 += arg1 * 100 - 0x1388;
-            if (local_4i->f04 < 0) {
-                func_006617FF(local_10i, (P_009E5084 *)local_4i, local_4i);
-                local_4i->f04 += 0x1388;
-                func_006617FF((S_005D2B8F_C *)D_00BBFBC0, (P_009E5084 *)local_4i, local_4i);
-                D_00BD2828[local_8e].f166 = local_4i->f00 + D_00BBFBD2;
-                D_00BD2828[local_8e].f168 = local_4i->f02 + D_00BBFBD6;
-                D_00BD2828[local_8e].f16A = local_4i->f04 + D_00BBFBDA;
+    sceneInverse = (EffectScratchWork *)GetScratchpad(192);
+    slabMatrix = (PsxMatrix *)((int)sceneInverse + 30);
+    curPlace = (PointWork *)((int)slabMatrix + 30);
+    PsxTransposeMatrix((int)titanSceneMatrix, (PsxTurnMatrix *)sceneInverse);
+    PsxRotMatrixYXZ(angles, slabMatrix);
+    for (slot = 4; slot < 10; slot++) {
+        if (titanLiftedMask & 1 << slot) {
+            curPlace->x = titanEnemyPlaces[slot].x - titanSceneX;
+            curPlace->y = titanEnemyPlaces[slot].y - titanSceneY;
+            curPlace->z = titanEnemyPlaces[slot].z - titanSceneZ;
+            PsxApplyMatrixSV((PsxMatrix *)sceneInverse, (EffectScratchVector *)curPlace, curPlace);
+            curPlace->z += slideFrames * 100 - 0x1388;
+            if (curPlace->z < 0) {
+                PsxApplyMatrixSV(slabMatrix, (EffectScratchVector *)curPlace, curPlace);
+                curPlace->z += 0x1388;
+                PsxApplyMatrixSV((PsxMatrix *)titanSceneMatrix, (EffectScratchVector *)curPlace, curPlace);
+                battleActorStates[slot].x = curPlace->x + titanSceneX;
+                battleActorStates[slot].y = curPlace->y + titanSceneY;
+                battleActorStates[slot].z = curPlace->z + titanSceneZ;
             }
-            D_00BD2828[local_8e].f15E = -arg0->f00;
+            battleActorStates[slot].turnX = -angles->x;
         }
     }
 }
 
-/* @draft 0x0059FB10 ff7 func_0059FB10 */
-void func_0059FB10(void)
+/* WHAT IT DOES: Task that lets dust rise along the edge of the slab when it comes loose.
+ * HOW: Starts 30 puffs, each at a random corner of the pit's mesh, and ends at once.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the tasks of the puffs are started. */
+/* @implements 0x0059FB10 ff7 RaiseTitanSlabDustTask */
+void RaiseTitanSlabDustTask(void)
 {
-    S_0059FB10_m20 *local_20k;
-    P_00A21A58 *local_1Cl;
-    int local_18g;
-    int local_14e;
-    int *local_10c;
-    S_0059FB10_mC *local_Ch;
-    S_0059FB10_m8 *local_8g;
-    int local_4i;
+    ShownEffectTask *thePuff;
+    EffectScratchWork *matrix;
+    int curI;
+    int cornerList;
+    int *curFlag;
+    EffectTask *task;
+    ScratchCorners *place;
+    int count;
 
-    local_Ch = (S_0059FB10_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Cl = func_00660AC0(0);
-    local_8g = (S_0059FB10_m8 *)((int)local_1Cl + 30);
-    local_10c = (int *)((int)local_8g + 16);
-    local_4i = D_008BEB30 / 8;
-    local_14e = (int)D_008BEB34;
-    D_008BF64A = local_Ch->f04;
-    D_008BF64E = local_Ch->f06;
-    D_008BF652 = local_Ch->f08;
-    func_00661945((S_005D2B8F_C *)D_00BBFBC0, D_008BF638, (S_00660E0B_8 *)local_1Cl);
-    func_00663133((S_00663133_8 *)local_1Cl);
-    func_006631C7((S_00660E0B_8 *)local_1Cl);
-    for (local_18g = 0; local_18g < 30; local_18g++) {
-        local_20k = (S_0059FB10_m20 *)(func_005BEBC0((int)func_0059E23F) * 32 + (int)&D_00BECDC8[0].f00);
-        func_0066298C((P_009E5084 *)(local_14e + rand() % local_4i * 8), (P_00A21A58 *)local_8g, local_10c);
-        local_20k->f04 = local_8g->f00;
-        local_20k->f06 = local_8g->f04;
-        local_20k->f08 = local_8g->f08;
-        local_20k->f14 = rand() % 0x1000 + 0x2000;
+    task = &effectTasks[currentEffectTask];
+    matrix = (EffectScratchWork *)GetScratchpad(0);
+    place = (ScratchCorners *)((int)matrix + 30);
+    curFlag = (int *)((int)place + 16);
+    count = titanPitMesh / 8;
+    cornerList = (int)titanPitCorners;
+    titanSlabDustX = task->x;
+    titanSlabDustY = task->y;
+    titanSlabDustZ = task->z;
+    PsxCompMatrix((PsxMatrix *)titanSceneMatrix, titanSlabDustMatrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    for (curI = 0; curI < 30; curI++) {
+        thePuff = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawTitanDustTask)];
+        PsxRotTrans((EffectScratchVector *)(cornerList + rand() % count * 8), (EffectScratchWork *)place, curFlag);
+        thePuff->x = place->corner0X;
+        thePuff->y = place->corner0Z;
+        thePuff->z = place->corner1X;
+        thePuff->valueC = rand() % 0x1000 + 0x2000;
     }
-    local_Ch->f00 = 0xffff;
+    task->state = 0xffff;
 }
 
-/* @draft 0x0059FC64 ff7 func_0059FC64 */
-void func_0059FC64(void)
+/* WHAT IT DOES: Works out how the triangles of the ground fly when Titan breaks through.
+ * HOW: Each flies along the normal of its bulging triangle, with a speed of 200, and gets
+ *      random turning speeds.
+ * Entry: nothing.
+ * Exit: nothing; the list of the pieces is set. */
+/* @implements 0x0059FC64 ff7 PrepareTitanGroundPieces */
+void PrepareTitanGroundPieces(void)
 {
-    S_0059FC64_m28 *local_28k;
-    P_00A21A58 *local_24i;
-    int local_20f;
-    S_0059FC64_m1C *local_1Cg;
-    int unused_18o;
-    int local_14c;
-    S_0059FC64_m10 *local_10a;
-    int local_Ci;
-    S_0059FC64_m8 *local_8h;
-    S_0059FC64_m4 *local_4i;
+    TitanGroundPiece *onePiece;
+    EffectScratchWork *normal;
+    int i;
+    TitanGroundTriangle *face;
+    int unused;
+    int thisFaceCount;
+    PsxShortVector *corner2;
+    int corners;
+    PsxShortVector *theCorner1;
+    PsxShortVector *corner0;
 
-    local_24i = func_00660AC0(0);
-    local_Ci = (int)D_008BC758;
-    local_1Cg = (S_0059FC64_m1C *)((int)D_008BAB7C + D_008BAB78 / 4 * 4);
-    local_28k = (S_0059FC64_m28 *)&D_00BBE390[0].f00;
-    local_14c = local_1Cg->f00;
-    *(int *)&local_1Cg += 4;
-    for (local_20f = 0; local_20f < local_14c; local_20f++) {
-        local_28k->f08 = 0;
-        local_28k->f06 = 0;
-        local_28k->f04 = 0;
-        local_4i = (S_0059FC64_m4 *)(local_Ci + local_1Cg->f00);
-        local_8h = (S_0059FC64_m8 *)(local_Ci + local_1Cg->f02);
-        local_10a = (S_0059FC64_m10 *)(local_Ci + local_1Cg->f04);
-        local_24i->f00 = local_8h->f00 - local_4i->f00;
-        local_24i->f04 = local_8h->f02 - local_4i->f02;
-        local_24i->f08 = local_8h->f04 - local_4i->f04;
-        local_24i->f10 = (P_00824EA0 *)(local_10a->f00 - local_8h->f00);
-        local_24i->f14 = local_10a->f02 - local_8h->f02;
-        local_24i->f18 = (P_00824EA0 *)(local_10a->f04 - local_8h->f04);
-        func_006635F2(local_24i, (P_00A21A58 *)((int)local_24i + 16), (S_00660C64_8 *)((int)local_24i + 32));
-        while ((int)local_24i->f20 < -0x4000 || ((int)local_24i->f20 > 0x4000 || (local_24i->f24 < -0x4000 || (local_24i->f24 > 0x4000 || (local_24i->f28 < -0x4000 || local_24i->f28 > 0x4000))))) {
-            *(int *)((char *)local_24i + 32) >>= 1;
-            local_24i->f24 >>= 1;
-            local_24i->f28 >>= 1;
+    normal = (EffectScratchWork *)GetScratchpad(0);
+    corners = (int)titanBulgeCorners;
+    face = (TitanGroundTriangle *)((int)titanGroundCorners + titanGroundMesh / 4 * 4);
+    onePiece = (TitanGroundPiece *)&titanGroundPieces[0].fade;
+    thisFaceCount = face->corner0;
+    *(int *)&face += 4;
+    for (i = 0; i < thisFaceCount; i++) {
+        onePiece->z = 0;
+        onePiece->y = 0;
+        onePiece->x = 0;
+        corner0 = (PsxShortVector *)(corners + face->corner0);
+        theCorner1 = (PsxShortVector *)(corners + face->corner1);
+        corner2 = (PsxShortVector *)(corners + face->corner2);
+        normal->x = theCorner1->x - corner0->x;
+        normal->y = theCorner1->y - corner0->y;
+        normal->z = theCorner1->z - corner0->z;
+        normal->secondX = corner2->x - theCorner1->x;
+        normal->secondY = corner2->y - theCorner1->y;
+        normal->secondZ = corner2->z - theCorner1->z;
+        PsxOuterProduct0(normal, (EffectScratchWork *)((int)normal + 16), (EffectScratchWork *)((int)normal + 32));
+        while (normal->thirdX < -0x4000 || (normal->thirdX > 0x4000 || (normal->thirdY < -0x4000 || (normal->thirdY > 0x4000 || (normal->thirdZ < -0x4000 || normal->thirdZ > 0x4000))))) {
+            *(int *)((char *)normal + 32) >>= 1;
+            normal->thirdY >>= 1;
+            normal->thirdZ >>= 1;
         }
-        func_00663370((P_00A21A58 *)((int)local_24i + 32), (P_00A21A58 *)((int)local_24i + 32));
-        local_28k->f0C = -(int)local_24i->f20 * 200 >> 12;
-        local_28k->f0E = -local_24i->f24 * 200 >> 12;
-        local_28k->f10 = -local_24i->f28 * 200 >> 12;
-        local_28k->f00 = 0;
-        local_28k->f18 = 0;
-        local_28k->f16 = 0;
-        local_28k->f14 = 0;
-        local_28k->f1C = rand() & 0xff;
-        local_28k->f1E = rand() & 0xff;
-        local_28k->f20 = rand() & 0xff;
-        local_28k++;
-        local_1Cg += 2;
+        PsxVectorNormal((EffectScratchWork *)((int)normal + 32), (EffectScratchWork *)((int)normal + 32));
+        onePiece->speedX = -normal->thirdX * 200 >> 12;
+        onePiece->speedY = -normal->thirdY * 200 >> 12;
+        onePiece->speedZ = -normal->thirdZ * 200 >> 12;
+        onePiece->fade = 0;
+        onePiece->turnZ = 0;
+        onePiece->turnY = 0;
+        onePiece->turnX = 0;
+        onePiece->turnSpeedX = rand() & 0xff;
+        onePiece->turnSpeedY = rand() & 0xff;
+        onePiece->turnSpeedZ = rand() & 0xff;
+        onePiece++;
+        face += 2;
     }
 }
 
-/* @draft 0x0059FEF0 ff7 func_0059FEF0 */
-void func_0059FEF0(void)
+/* WHAT IT DOES: Works out how the faces of the slab fly when it bursts.
+ * HOW: Each flies away from the middle of the slab, by a thirty-second part of its first
+ *      corner's distance for a triangle and a sixteenth part for a quad, with a random speed
+ *      downwards of 10 to 199, and gets random turning speeds.
+ * Entry: nothing.
+ * Exit: nothing; the list of the pieces is set. */
+/* @implements 0x0059FEF0 ff7 PrepareTitanSlabPieces */
+void PrepareTitanSlabPieces(void)
 {
-    S_0059FEF0_m18 *local_18;
-    int local_14g;
-    s16 *local_10e;
-    int local_Cg;
-    int local_8g;
-    S_0059FEF0_m4 *local_4i;
+    TitanSlabPiece *thePiece;
+    int i;
+    s16 *faceWords;
+    int count;
+    int corners;
+    TitanSlabCorner *corner;
 
-    local_8g = (int)D_008BCA84;
-    local_10e = (s16 *)(local_8g + D_008BCA80);
-    local_18 = (S_0059FEF0_m18 *)&D_00BBFC68[0].f00;
-    local_Cg = *local_10e;
-    local_10e += 2;
-    for (local_14g = 0; local_14g < local_Cg; local_14g++) {
-        local_4i = (S_0059FEF0_m4 *)(local_8g + *local_10e);
-        local_18->f08 = 0;
-        local_18->f06 = 0;
-        local_18->f04 = 0;
-        local_18->f0C = local_4i->f00 >> 5;
-        local_18->f0E = rand() % 190 + 10;
-        local_18->f10 = local_4i->f04 >> 5;
-        local_18->f18 = 0;
-        local_18->f16 = 0;
-        local_18->f14 = 0;
-        local_18->f1C = rand() & 0xff;
-        local_18->f1E = rand() & 0xff;
-        local_18->f20 = rand() & 0xff;
-        local_18->f00 = 0;
-        local_18++;
-        local_10e += 8;
+    corners = (int)titanSlabCorners;
+    faceWords = (s16 *)(corners + titanSlabMesh);
+    thePiece = (TitanSlabPiece *)&titanSlabPieces[0].fade;
+    count = *faceWords;
+    faceWords += 2;
+    for (i = 0; i < count; i++) {
+        corner = (TitanSlabCorner *)(corners + *faceWords);
+        thePiece->z = 0;
+        thePiece->y = 0;
+        thePiece->x = 0;
+        thePiece->speedX = corner->x >> 5;
+        thePiece->speedY = rand() % 190 + 10;
+        thePiece->speedZ = corner->z >> 5;
+        thePiece->turnZ = 0;
+        thePiece->turnY = 0;
+        thePiece->turnX = 0;
+        thePiece->turnSpeedX = rand() & 0xff;
+        thePiece->turnSpeedY = rand() & 0xff;
+        thePiece->turnSpeedZ = rand() & 0xff;
+        thePiece->fade = 0;
+        thePiece++;
+        faceWords += 8;
     }
-    local_Cg = *local_10e;
-    local_10e += 2;
-    for (local_14g = 0; local_14g < local_Cg; local_14g++) {
-        local_4i = (S_0059FEF0_m4 *)(local_8g + *local_10e);
-        local_18->f08 = 0;
-        local_18->f06 = 0;
-        local_18->f04 = 0;
-        local_18->f0C = local_4i->f00 >> 4;
-        local_18->f0E = rand() % 190 + 10;
-        local_18->f10 = local_4i->f04 >> 4;
-        local_18->f18 = 0;
-        local_18->f16 = 0;
-        local_18->f14 = 0;
-        local_18->f1C = rand() & 0xff;
-        local_18->f1E = rand() & 0xff;
-        local_18->f20 = rand() & 0xff;
-        local_18->f00 = 0;
-        local_18++;
-        local_10e += 10;
+    count = *faceWords;
+    faceWords += 2;
+    for (i = 0; i < count; i++) {
+        corner = (TitanSlabCorner *)(corners + *faceWords);
+        thePiece->z = 0;
+        thePiece->y = 0;
+        thePiece->x = 0;
+        thePiece->speedX = corner->x >> 4;
+        thePiece->speedY = rand() % 190 + 10;
+        thePiece->speedZ = corner->z >> 4;
+        thePiece->turnZ = 0;
+        thePiece->turnY = 0;
+        thePiece->turnX = 0;
+        thePiece->turnSpeedX = rand() & 0xff;
+        thePiece->turnSpeedY = rand() & 0xff;
+        thePiece->turnSpeedZ = rand() & 0xff;
+        thePiece->fade = 0;
+        thePiece++;
+        faceWords += 10;
     }
 }

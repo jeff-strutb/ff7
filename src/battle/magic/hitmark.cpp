@@ -1,299 +1,366 @@
 #include "game.h"
 
-/* @draft 0x005A0110 ff7 func_005A0110 */
-void func_005A0110(void)
+/* WHAT IT DOES: Loads the puff sprite for shots that strike the walls.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for one sprite from the folder MAGIC/HITMARK with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the effect is loaded. */
+/* @implements 0x005A0110 ff7 LoadWallShotsEffect */
+void LoadWallShotsEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00BC7120) {
-        local_E4o = 1;
-        local_4i = (S_00428FFC_mC *)D_008BF710;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("MAGIC/HITMARK", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00BC7120, local_18e);
+    if (battleResources && !wallShotSet) {
+        myDrawingCount = 1;
+        drawings = wallShotFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("MAGIC/HITMARK", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&wallShotSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005A01A0 ff7 func_005A01A0 */
-void func_005A01A0(void)
+/* WHAT IT DOES: Starts a burst of machine gun fire that sweeps over the walls and misses the
+ *      party.
+ * HOW: Takes the packet memory, loads the set if needed and starts the tasks. It is started
+ *      from a table, not from the spell list.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005A01A0 ff7 StartWallShotsEffect */
+void StartWallShotsEffect(void)
 {
-    D_00BC1CA0 = (S_0044246C_m50 *)D_00D7FB00;
-    func_005A0110();
-    func_005A01C0(0, 0);
+    wallShotPacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    LoadWallShotsEffect();
+    StartWallShots(0, 0);
 }
 
-/* @draft 0x005A01C0 ff7 func_005A01C0 */
-void func_005A01C0(int arg0, int arg1)
+/* WHAT IT DOES: Sets the walls up and starts the shots of the first enemy.
+ * HOW: The shots start 1000 over the ground and 4500 in front of the middle. The round wall has
+ *      a radius of 3000. What the wall test needs is worked out once. All 600 shards are freed,
+ *      the two tasks start, and two guns, body parts 19 and 35 of the first enemy, fire for 45
+ *      frames.
+ * Entry: two values that are not used.
+ * Exit: nothing. */
+/* @implements 0x005A01C0 ff7 StartWallShots */
+void StartWallShots(int targets, int user)
 {
-    int local_4i;
+    int i;
 
-    D_00BC7118 = 0;
-    D_00BC711A = 0xfc18;
-    D_00BC711C = 0xee6c;
-    D_00BC1C98 = D_00BC7118 - D_008BF728;
-    D_00BC1C9C = D_00BC711C - D_008BF72C;
-    D_00BC1C94 = D_00BC1C98 * D_00BC1C98 + D_00BC1C9C * D_00BC1C9C + (-0x895440) >> 12;
-    for (local_4i = 0; local_4i < 600; local_4i++) {
-        D_00BC1CB0[local_4i].f00 = 0;
+    wallGunX = 0;
+    wallGunY = 0xfc18;
+    wallGunZ = 0xee6c;
+    wallGunOffsetX = wallGunX - roundWallX;
+    wallGunOffsetZ = wallGunZ - roundWallZ;
+    wallShotLastTerm = wallGunOffsetX * wallGunOffsetX + wallGunOffsetZ * wallGunOffsetZ + (-0x895440) >> 12;
+    for (i = 0; i < 600; i++) {
+        wallShards[i].framesLeft = 0;
     }
-    func_005BEBC0((int)func_005A053E);
-    func_005BEBC0((int)func_005A02AB);
-    func_0043927D(0, 4, 19, 0x5dc, 0, 45);
-    func_0043927D(0, 4, 35, 0x5dc, 0, 45);
+    StartEffectTask((int)RunWallShots);
+    StartEffectTask((int)RunWallShotShards);
+    StartMachineGun(0, 4, 19, 0x5dc, 0, 45);
+    StartMachineGun(0, 4, 35, 0x5dc, 0, 45);
 }
 
-/* @draft 0x005A02AB ff7 func_005A02AB */
-void func_005A02AB(void)
+/* WHAT IT DOES: Moves and draws all shards that fly from the round wall.
+ * HOW: Goes through the 600 shards. The task ends when none is left and at most one other
+ *      effect task runs.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A02AB ff7 RunWallShotShards */
+void RunWallShotShards(void)
 {
-    int local_Cb;
-    s16 *local_8;
-    int local_4i;
+    int index;
+    s16 *taskState;
+    int usedCount;
 
-    local_8 = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_Cb = 0; local_Cb < 600; local_Cb++) {
-        if (D_00BC1CB0[local_Cb].f00) {
-            func_005A0334((S_005A0334_8 *)(local_Cb * 36 + (int)&D_00BC1CB0[0].f00));
-            local_4i++;
+    taskState = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    usedCount = 0;
+    for (index = 0; index < 600; index++) {
+        if (wallShards[index].framesLeft) {
+            DrawWallShotShard(&wallShards[index]);
+            usedCount++;
         }
     }
-    if (!local_4i && D_00BF756C <= 2) {
-        *local_8 = 0xffff;
+    if (!usedCount && effectTaskCount <= 2) {
+        *taskState = 0xffff;
     }
 }
 
-/* @draft 0x005A0334 ff7 func_005A0334 */
-void func_005A0334(S_005A0334_8 *arg0)
+/* WHAT IT DOES: Moves and draws one shard of the round wall.
+ * HOW: A small triangle that tumbles and adds grey to the picture; the grey goes to black in 15
+ *      frames. It falls faster by 200 a frame and loses a quarter of its speed along x and z
+ *      each frame. It is left out when it is behind the eye. It does not halt while the battle
+ *      is paused.
+ * Entry: the shard.
+ * Exit: nothing; the shard is free when its frames are over. */
+/* @implements 0x005A0334 ff7 DrawWallShotShard */
+void DrawWallShotShard(WallShard *shard)
 {
-    int *local_14i;
-    S_00663133_8 *local_10d;
-    int *local_Cf;
-    int local_8f;
-    S_0044246C_m50 *local_4i;
+    int *depth;
+    PsxTurnMatrix *shardMatrix;
+    int *flags;
+    int oneGrey;
+    PsxTexturedPacket *thisPacket;
 
-    local_10d = (S_00663133_8 *)func_00660AC0(0);
-    local_14i = (int *)((int)local_10d + 30);
-    local_Cf = (int *)((int)local_14i + 4);
-    func_00662598((P_009E5084 *)((int)arg0 + 20), (S_005D2B8F_C *)local_10d);
-    local_10d->f12 = arg0->f04;
-    local_10d->f16 = arg0->f06;
-    local_10d->f1A = arg0->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)local_10d, (S_00660E0B_8 *)local_10d);
-    func_00663133(local_10d);
-    func_006631C7((S_00660E0B_8 *)local_10d);
-    func_00666D40();
-    local_4i = D_00BC1CA0;
-    func_0066749B((P_00A9D7E0 *)D_008BF730, (P_00A488B4 *)D_008BF738, (P_00A488B4 *)D_008BF740);
-    func_006674CD();
-    func_0066750E(local_Cf);
-    if (!(*local_Cf & 0x60000)) {
-        local_8f = arg0->f00 * 128 / 15;
-        local_8f = local_8f << 16 | 0x22000000 | local_8f * 256 | local_8f;
-        func_0066752E(local_14i);
-        local_4i->f00 = 0x4000000;
-        local_4i->f04 = local_8f;
-        func_00669EEE((S_00669EEE_m64 *)local_4i);
+    shardMatrix = (PsxTurnMatrix *)GetScratchpad(0);
+    depth = (int *)((int)shardMatrix + 30);
+    flags = (int *)((int)depth + 4);
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)shard + 20), (PsxMatrix *)shardMatrix);
+    shardMatrix->transX = shard->x;
+    shardMatrix->transY = shard->y;
+    shardMatrix->transZ = shard->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)shardMatrix, (PsxMatrixNode *)shardMatrix);
+    PsxSetRotMatrix(shardMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)shardMatrix);
+    UpdateGteMatrices();
+    thisPacket = wallShotPacketPointer;
+    GteLoadVertices((ScratchCorners *)wallShardCorner0, (TracedPoint *)wallShardCorner1, (TracedPoint *)wallShardCorner2);
+    GteTransformTriangle();
+    GteStoreFlag(flags);
+    if (!(*flags & 0x60000)) {
+        oneGrey = shard->framesLeft * 128 / 15;
+        oneGrey = oneGrey << 16 | 0x22000000 | oneGrey * 256 | oneGrey;
+        GteStoreAverageDepth(depth);
+        thisPacket->tag = 0x4000000;
+        thisPacket->colour = oneGrey;
+        DrawPsxPrimitive((PsxPacket *)thisPacket);
     }
     if (1) {
-        arg0->f04 += arg0->f0C;
-        arg0->f06 += arg0->f0E;
-        arg0->f08 += arg0->f10;
-        arg0->f0C = arg0->f0C * 0xc00 >> 12;
-        arg0->f0E = arg0->f0E + 200;
-        arg0->f10 = arg0->f10 * 0xc00 >> 12;
-        arg0->f14 += arg0->f1C;
-        arg0->f16 += arg0->f1E;
-        arg0->f18 += arg0->f20;
-        arg0->f00--;
+        shard->x += shard->speedX;
+        shard->y += shard->speedY;
+        shard->z += shard->speedZ;
+        shard->speedX = shard->speedX * 0xc00 >> 12;
+        shard->speedY = shard->speedY + 200;
+        shard->speedZ = shard->speedZ * 0xc00 >> 12;
+        shard->turnX += shard->turnStepX;
+        shard->turnY += shard->turnStepY;
+        shard->turnZ += shard->turnStepZ;
+        shard->framesLeft--;
     }
 }
 
-/* @draft 0x005A053E ff7 func_005A053E */
-void func_005A053E(void)
+/* WHAT IT DOES: Sweeps the machine gun fire of the first enemy over the walls.
+ * HOW: One shot a frame for 45 frames, from an angle of -768 on over a little less than a third
+ *      of a circle, with a random height. A shot that meets the round wall throws shards where
+ *      it goes in and where it goes out; every second one also shows a mark at both places. The
+ *      glass sound plays once. A shot that passes the round wall shows a puff on the flat wall
+ *      3300 to the side, when it meets it between 3500 in front of the middle and 700 behind
+ *      it, and plays its own sound as long as the glass sound has not played. The note that the
+ *      glass sound has played is never cleared. It does not halt while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A053E ff7 RunWallShots */
+void RunWallShots(void)
 {
-    S_005A053E_m10 *local_10i;
-    S_005A053E_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    ShownEffectTask *thePuff;
+    EffectTask *effect;
+    int angle;
+    int distance;
 
-    local_Cd = (S_005A053E_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
+    effect = &effectTasks[currentEffectTask];
     if (0) {
     } else {
-        if (local_Cd->f02 < 45 && !(local_Cd->f02 % 1)) {
-            local_8e = local_Cd->f02 * 0x500 / 45;
-            D_00BC7110 = func_00661FF8(local_8e - 768);
-            D_00BC7112 = rand() % 512 - 256;
-            D_00BC7114 = func_00661FBD(local_8e - 768);
-            D_00BC1C80 = func_005A0BE3((S_005A0BE3_8 *)&D_00BC7110, (S_005A0BE3_C *)&D_00BC1C88, (S_005A0BE3_10 *)D_00BC1CA8);
-            if (!D_00BC1C80) {
-                func_005A0A30((S_005A0A30_8 *)&D_00BC1C88, (P_009E5084 *)&D_00BC7110);
-                func_005A0A30((S_005A0A30_8 *)D_00BC1CA8, (P_009E5084 *)&D_00BC7110);
-                if (!(local_Cd->f02 & 1)) {
-                    func_005A0889((S_005A0889_8 *)&D_00BC1C88);
-                    func_005A0889((S_005A0889_8 *)D_00BC1CA8);
+        if (effect->frame < 45 && !(effect->frame % 1)) {
+            angle = effect->frame * 0x500 / 45;
+            wallShotDirectionX = PsxSin(angle - 768);
+            wallShotDirectionY = rand() % 512 - 256;
+            wallShotDirectionZ = PsxCos(angle - 768);
+            roundWallMissed = CutShotWithRoundWall((EffectScratchVector *)&wallShotDirectionX, (EffectScratchVector *)&wallShotX, (EffectScratchVector *)wallShotFarPlace);
+            if (!roundWallMissed) {
+                StartWallShotShards((EffectScratchVector *)&wallShotX, (EffectScratchVector *)&wallShotDirectionX);
+                StartWallShotShards((EffectScratchVector *)wallShotFarPlace, (EffectScratchVector *)&wallShotDirectionX);
+                if (!(effect->frame & 1)) {
+                    DrawWallShotMark((EffectScratchVector *)&wallShotX);
+                    DrawWallShotMark((EffectScratchVector *)wallShotFarPlace);
                 }
-                if (!D_00BC713C) {
-                    func_005BFF63(41, func_005C0035((P_009E5084 *)&D_00BC1C88), 551);
-                    D_00BC713C = 1;
+                if (!wallGlassSounded) {
+                    PlayEffectSound(41, GetSoundPan((EffectScratchVector *)&wallShotX), 551);
+                    wallGlassSounded = 1;
                 }
             } else {
-                local_4i = (-0xce4 - D_00BC7118 << 12) / D_00BC7110;
-                D_00BC1C8C = D_00BC711C + (D_00BC7114 * local_4i >> 12);
-                if (D_00BC1C8C > -0xdac && D_00BC1C8C < 700) {
-                    D_00BC1C88 = 0xf31c;
-                    D_00BC1C8A = D_00BC711A + (D_00BC7112 * local_4i >> 12);
-                    local_10i = (S_005A053E_m10 *)(func_005BEBC0((int)func_005A07A9) * 32 + (int)&D_00BECDC8[0].f00);
-                    *(Block8 *)((char *)local_10i + 4) = *(Block8 *)&D_00BC1C88;
-                    local_10i->f14 = 0x4000;
+                distance = (-0xce4 - wallGunX << 12) / wallShotDirectionX;
+                wallShotZ = wallGunZ + (wallShotDirectionZ * distance >> 12);
+                if (wallShotZ > -0xdac && wallShotZ < 700) {
+                    wallShotX = 0xf31c;
+                    wallShotY = wallGunY + (wallShotDirectionY * distance >> 12);
+                    thePuff = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawWallShotPuff)];
+                    *(Block8 *)((char *)thePuff + 4) = *(Block8 *)&wallShotX;
+                    thePuff->valueC = 0x4000;
                 }
-                if (!D_00BC713C) {
-                    func_005BFF63(40, func_005C0035((P_009E5084 *)&D_00BC1C88), 487);
+                if (!wallGlassSounded) {
+                    PlayEffectSound(40, GetSoundPan((EffectScratchVector *)&wallShotX), 487);
                 }
             }
         }
-        local_Cd->f02++;
-        if (local_Cd->f02 >= 45) {
-            local_Cd->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame >= 45) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005A07A9 ff7 func_005A07A9 */
-void func_005A07A9(void)
+/* WHAT IT DOES: Draws the puff where a shot strikes a wall.
+ * HOW: Shows frames 4 to 7 of the sprite with a texture of the battle's own resources. The
+ *      bigger the puff, the nearer to the camera it is drawn. It does not halt while the battle
+ *      is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x005A07A9 ff7 DrawWallShotPuff */
+void DrawWallShotPuff(void)
 {
-    S_005A07A9_m4 *local_4i;
+    ShownEffectTask *puff;
 
-    local_4i = (S_005A07A9_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008BF748 = func_00688985(0, D_00BC7120);
-    D_008BF74C = func_00428470(3, D_0099F688);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14, local_4i->f14 * -32 >> 12);
-    D_008BF754 = local_4i->f02 + 4 | 0x8000;
-    D_00BC1CA0 = func_005D1F6B((S_005D1F6B_8 *)&D_008BF748, D_00BD27D8 + 112, 12, D_00BC1CA0);
+    puff = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    wallPuffAnimation = GetSecondOfSet(0, wallShotSet);
+    wallPuffTexture = GetBattleTexture(3, battleResources);
+    PlaceScaledBillboard((EffectScratchVector *)((int)puff + 4), puff->valueC, puff->valueC * -32 >> 12);
+    wallPuffFrame = puff->frame + 4 | 0x8000;
+    wallShotPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&wallPuffAnimation, battleOrderingTable + 112, 12, wallShotPacketPointer);
     if (1) {
-        local_4i->f06 = local_4i->f06;
-        local_4i->f02++;
-        if (local_4i->f02 >= 4) {
-            local_4i->f00 = 0xffff;
+        puff->y = puff->y;
+        puff->frame++;
+        if (puff->frame >= 4) {
+            puff->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x005A0889 ff7 func_005A0889 */
-void func_005A0889(S_005A0889_8 *arg0)
+/* WHAT IT DOES: Draws a mark on the round wall where a shot goes through.
+ * HOW: Eight triangles from a grey middle to a black edge of 1000 to 1500, twice as far up and
+ *      down as to the sides, which lie on the wall. Their edge is new each time, and the mark
+ *      shows for one frame only.
+ * Entry: the place on the wall.
+ * Exit: nothing. */
+/* @implements 0x005A0889 ff7 DrawWallShotMark */
+void DrawWallShotMark(EffectScratchVector *place)
 {
-    int local_7Cm[4];
-    int local_6Cj[2];
-    int local_64h[2];
-    int local_5Ci;
-    int local_58c;
-    s16 local_54d[2];
-    s16 local_50b[30];
-    s16 local_14p[2];
-    s16 local_10a;
-    S_005A0889_mC *local_Cj;
-    int local_8h;
-    int local_4i;
+    int myMatrix[4];
+    int matrixShiftXY[2];
+    int matrixShiftZ[2];
+    int radius;
+    int i;
+    s16 rimPoints[2];
+    s16 rimPointsZ[30];
+    s16 outward[2];
+    s16 outwardZWord;
+    PsxShadedQuad *thisPacket;
+    int flags;
+    int myDepthWork;
 
-    local_14p[0] = arg0->f00 - D_008BF728;
-    local_14p[1] = 0;
-    local_10a = arg0->f04 - D_008BF72C;
-    func_005D2B8F((P_00A76A1C *)(int)local_14p, (S_005D2B8F_C *)(int)local_7Cm);
-    *(int *)((char *)local_6Cj + 2) = arg0->f00;
-    *(int *)((char *)local_6Cj + 6) = arg0->f02;
-    *(int *)((char *)local_64h + 2) = arg0->f04;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_7Cm, (S_00660E0B_8 *)(int)local_7Cm);
-    func_00663133((S_00663133_8 *)(int)local_7Cm);
-    func_006631C7((S_00660E0B_8 *)(int)local_7Cm);
-    func_00666D40();
-    for (local_58c = 0; local_58c < 8; local_58c++) {
-        local_5Ci = rand() % 500 + 1000;
-        *(s16 *)((char *)local_54d + local_58c * 8) = func_00661FF8((local_58c << 12) / 8) * local_5Ci >> 12;
-        *(s16 *)((char *)local_54d + local_58c * 8 + 2) = func_00661FBD((local_58c << 12) / 8) * local_5Ci >> 11;
-        *(s16 *)((char *)local_50b + local_58c * 8) = 0;
+    outward[0] = place->x - roundWallX;
+    outward[1] = 0;
+    outwardZWord = place->z - roundWallZ;
+    BuildDirectionMatrix((PsxMatrix *)outward, (PsxMatrix *)myMatrix);
+    *(int *)((char *)matrixShiftXY + 2) = place->x;
+    *(int *)((char *)matrixShiftXY + 6) = place->y;
+    *(int *)((char *)matrixShiftZ + 2) = place->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myMatrix, (PsxMatrixNode *)myMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myMatrix);
+    UpdateGteMatrices();
+    for (i = 0; i < 8; i++) {
+        radius = rand() % 500 + 1000;
+        *(s16 *)((char *)rimPoints + i * 8) = PsxSin((i << 12) / 8) * radius >> 12;
+        *(s16 *)((char *)rimPoints + i * 8 + 2) = PsxCos((i << 12) / 8) * radius >> 11;
+        *(s16 *)((char *)rimPointsZ + i * 8) = 0;
     }
-    local_Cj = (S_005A0889_mC *)D_00BC1CA0;
-    for (local_58c = 0; local_58c < 8; local_58c++) {
-        local_Cj->f00 = 0x6000000;
-        func_00667651((P_00A9D7E0 *)((int)local_54d + local_58c * 8), (P_00A488B4 *)((int)local_54d + (local_58c + 1 & 7) * 8), (P_00A488B4 *)D_00BC7128, (int)&local_4i, (int *)(int)&local_8h);
-        local_Cj->f04 = 0x32000000;
-        local_Cj->f0C = 0x30000000;
-        local_Cj->f14 = 0x30808080;
-        func_00669EEE((S_00669EEE_m64 *)local_Cj);
+    thisPacket = (PsxShadedQuad *)wallShotPacketPointer;
+    for (i = 0; i < 8; i++) {
+        thisPacket->tag = 0x6000000;
+        PsxRotAverage3((ScratchCorners *)((int)rimPoints + i * 8), (TracedPoint *)((int)rimPoints + (i + 1 & 7) * 8), (TracedPoint *)wallMarkMiddle, (int)&myDepthWork, &flags);
+        thisPacket->colour0 = 0x32000000;
+        thisPacket->colour1 = 0x30000000;
+        thisPacket->colour2 = 0x30808080;
+        DrawPsxPrimitive((PsxPacket *)thisPacket);
     }
-    D_00BC1CA0 = (S_0044246C_m50 *)local_Cj;
+    wallShotPacketPointer = (PsxTexturedPacket *)thisPacket;
 }
 
-/* @draft 0x005A0A30 ff7 func_005A0A30 */
-void func_005A0A30(S_005A0A30_8 *arg0, P_009E5084 *arg1)
+/* WHAT IT DOES: Throws 20 shards and a puff from the round wall.
+ * HOW: Each shard flies in the direction of the shot, turned by up to 896 to each side and up
+ *      or down, at an eighth of the length, with a random tumble.
+ * Entry: the place on the wall and the direction of the shot.
+ * Exit: nothing. */
+/* @implements 0x005A0A30 ff7 StartWallShotShards */
+void StartWallShotShards(EffectScratchVector *place, EffectScratchVector *direction)
 {
-    int local_2Cl[8];
-    S_005A0A30_mC *local_Cd;
-    int local_8e;
-    S_005A0A30_m4 *local_4i;
+    int matrix[8];
+    WallShard *shard;
+    int theI;
+    ShownEffectTask *puff;
 
-    for (local_8e = 0; local_8e < 20; local_8e++) {
-        local_Cd = func_005A0B8C();
-        local_Cd->f04 = arg0->f00;
-        local_Cd->f06 = arg0->f02;
-        local_Cd->f08 = arg0->f04;
-        D_00BC7132 = rand() % 0x700 - 896;
-        D_00BC7130 = rand() % 0x700 - 896;
-        func_00662598((P_009E5084 *)&D_00BC7130, (S_005D2B8F_C *)(int)local_2Cl);
-        func_00662E50((S_005D2B8F_C *)(int)local_2Cl, (P_00A97BB4 *)D_008BF758);
-        func_006617FF((S_005D2B8F_C *)(int)local_2Cl, arg1, (P_00BADF18 *)((int)local_Cd + 12));
-        local_Cd->f18 = 0;
-        local_Cd->f16 = 0;
-        local_Cd->f14 = 0;
-        local_Cd->f1C = (rand() & 0x3ff) - 512;
-        local_Cd->f1E = (rand() & 0x3ff) - 512;
-        local_Cd->f20 = (rand() & 0x3ff) - 512;
+    for (theI = 0; theI < 20; theI++) {
+        shard = TakeWallShotShard();
+        shard->x = place->x;
+        shard->y = place->y;
+        shard->z = place->z;
+        wallShardSpreadY = rand() % 0x700 - 896;
+        wallShardSpreadX = rand() % 0x700 - 896;
+        PsxRotMatrixYXZ((EffectScratchVector *)&wallShardSpreadX, (PsxMatrix *)matrix);
+        PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)wallShardSpeedScale);
+        PsxApplyMatrixSV((PsxMatrix *)matrix, direction, (PointWork *)((int)shard + 12));
+        shard->turnZ = 0;
+        shard->turnY = 0;
+        shard->turnX = 0;
+        shard->turnStepX = (rand() & 0x3ff) - 512;
+        shard->turnStepY = (rand() & 0x3ff) - 512;
+        shard->turnStepZ = (rand() & 0x3ff) - 512;
     }
-    local_4i = (S_005A0A30_m4 *)(func_005BEBC0((int)func_005A07A9) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_4i + 4) = *(Block8 *)arg0;
-    local_4i->f14 = 0x1000;
+    puff = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawWallShotPuff)];
+    *(Block8 *)((char *)puff + 4) = *(Block8 *)place;
+    puff->valueC = 0x1000;
 }
 
-/* @draft 0x005A0B8C ff7 func_005A0B8C */
-S_005A0A30_mC *func_005A0B8C(void)
+/* WHAT IT DOES: Takes a free shard of the round wall.
+ * HOW: Looks for the first of the 600 shards without frames left and gives it 15. When none is
+ *      free the first shard is used again.
+ * Entry: nothing.
+ * Exit: the shard. */
+/* @implements 0x005A0B8C ff7 TakeWallShotShard */
+WallShard *TakeWallShotShard(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 600; local_4i++) {
-        if (!D_00BC1CB0[local_4i].f00) {
-            D_00BC1CB0[local_4i].f00 = 15;
-            return (S_005A0A30_mC *)(local_4i * 36 + (int)&D_00BC1CB0[0].f00);
+    for (i = 0; i < 600; i++) {
+        if (!wallShards[i].framesLeft) {
+            wallShards[i].framesLeft = 15;
+            return &wallShards[i];
         }
     }
-    return (S_005A0A30_mC *)&D_00BC1CB0[0].f00;
+    return (WallShard *)&wallShards[0].framesLeft;
 }
 
-/* @draft 0x005A0BE3 ff7 func_005A0BE3 */
-int func_005A0BE3(S_005A0BE3_8 *arg0, S_005A0BE3_C *arg1, S_005A0BE3_10 *arg2)
+/* WHAT IT DOES: Works out where a shot goes into the round wall and where it comes out.
+ * HOW: Solves the equation of a line and a circle seen from above. The height follows from the
+ *      distance along the shot.
+ * Entry: the direction of the shot and room for two places.
+ * Exit: 0 with both places filled in, the nearer one first; -1 when the shot passes the wall. */
+/* @implements 0x005A0BE3 ff7 CutShotWithRoundWall */
+int CutShotWithRoundWall(EffectScratchVector *direction, EffectScratchVector *nearPlace, EffectScratchVector *farPlace)
 {
-    int local_8a;
-    int local_4i;
+    int root;
+    int distance;
 
-    D_00BC1C90 = (arg0->f00 * D_00BC1C98 + arg0->f04 * D_00BC1C9C) * 2 >> 12;
-    local_8a = D_00BC1C90 * D_00BC1C90 - (D_00BC1C94 << 14);
-    if (local_8a < 0) {
+    wallShotHalfTerm = (direction->x * wallGunOffsetX + direction->z * wallGunOffsetZ) * 2 >> 12;
+    root = wallShotHalfTerm * wallShotHalfTerm - (wallShotLastTerm << 14);
+    if (root < 0) {
         return -1;
     }
-    local_8a = func_006631F6(local_8a);
-    local_4i = (-D_00BC1C90 - local_8a) / 2;
-    arg1->f00 = D_00BC7118 + (arg0->f00 * local_4i >> 12);
-    arg1->f02 = D_00BC711A + (arg0->f02 * local_4i >> 12);
-    arg1->f04 = D_00BC711C + (arg0->f04 * local_4i >> 12);
-    local_4i = (-D_00BC1C90 + local_8a) / 2;
-    arg2->f00 = D_00BC7118 + (arg0->f00 * local_4i >> 12);
-    arg2->f02 = D_00BC711A + (arg0->f02 * local_4i >> 12);
-    arg2->f04 = D_00BC711C + (arg0->f04 * local_4i >> 12);
+    root = PsxSquareRoot0(root);
+    distance = (-wallShotHalfTerm - root) / 2;
+    nearPlace->x = wallGunX + (direction->x * distance >> 12);
+    nearPlace->y = wallGunY + (direction->y * distance >> 12);
+    nearPlace->z = wallGunZ + (direction->z * distance >> 12);
+    distance = (-wallShotHalfTerm + root) / 2;
+    farPlace->x = wallGunX + (direction->x * distance >> 12);
+    farPlace->y = wallGunY + (direction->y * distance >> 12);
+    farPlace->z = wallGunZ + (direction->z * distance >> 12);
     return 0;
 }

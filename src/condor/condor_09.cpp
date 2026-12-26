@@ -1,462 +1,510 @@
 #include "game.h"
 
-/* @draft 0x00604940 ff7 func_00604940 */
-void func_00604940(void)
+/* WHAT IT DOES: Moves on and draws all explosions.
+ * HOW: Goes through the 8 places. The stone of a catapult, kind 7, has an explosion of its own;
+ *      all others share one.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00604940 ff7 UpdateFortExplosions */
+void UpdateFortExplosions(void)
 {
-    s16 local_8a;
-    S_006049B9_8 *local_4i;
+    s16 index;
+    FortExplosion *blast;
 
-    local_4i = (S_006049B9_8 *)&D_00C529E0[0].f00;
-    for (local_8a = 0; local_8a < 8; local_8a++) {
-        if (local_4i->f08 != 255) {
-            if (local_4i->f0C == 7) {
-                func_00605170(local_4i, local_8a);
+    blast = (FortExplosion *)&fortExplosions[0].x;
+    for (index = 0; index < 8; index++) {
+        if (blast->frame != 255) {
+            if (blast->attackKind == 7) {
+                DrawFortStoneBlast(blast, index);
             } else {
-                func_006049B9(local_4i, local_8a);
+                DrawFortFireBlast(blast, index);
             }
         }
-        local_4i++;
+        blast++;
     }
 }
 
-/* @draft 0x006049B9 ff7 func_006049B9 */
-void func_006049B9(S_006049B9_8 *arg0, int arg1)
+/* WHAT IT DOES: Runs and draws one frame of an explosion and does its damage.
+ * HOW: A table gives how it is blended, how long it lasts and which of eight pictures it is, in
+ *      rows of three numbers. Blending 1 takes the sheet 9, blending 4 the sheet 10, and no
+ *      blending the sheet 0. In frame 12, after the last picture, it hits the enemies within 64
+ *      to the sides and 32 up and down. The place is freed when the count has reached 64.
+ * Entry: the explosion and its number.
+ * Exit: nothing. */
+/* @implements 0x006049B9 ff7 DrawFortFireBlast */
+void DrawFortFireBlast(FortExplosion *explosion, int index)
 {
-    S_007711EE_mC *local_CCe;
-    s16 local_C8b[2];
-    s16 local_C4p[2];
-    s16 local_C0p[2];
-    s16 local_BCd[2];
-    s16 local_B8n[2];
-    s16 local_B4o[2];
-    s16 local_B0o[2];
-    s16 local_ACo[2];
-    s16 local_A8m[2];
-    s16 local_A4m[2];
-    s16 local_A0j[2];
-    s16 local_9Cd[2];
-    s16 local_98n[2];
-    s16 local_94n[2];
-    s16 local_90o[2];
-    s16 local_8Co[2];
-    s16 local_88m[2];
-    s16 local_84m[2];
-    s16 local_80k;
-    int local_7Co[30];
-    S_00607093_8 *local_4i;
+    SpritePaletteChoice *pictureUsed;
+    s16 frameTable[2];
+    s16 tableB[2];
+    s16 pairC[2];
+    s16 ownTableD[2];
+    s16 tableE[2];
+    s16 tableFUsed[2];
+    s16 tableGRoom[2];
+    s16 curTableH[2];
+    s16 thisTableI[2];
+    s16 tableJ[2];
+    s16 pairK[2];
+    s16 ownTableL[2];
+    s16 tableM[2];
+    s16 tableNStore[2];
+    s16 tableOHeld[2];
+    s16 oneTableP[2];
+    s16 tableQHeld[2];
+    s16 tableRHere[2];
+    s16 blendKind;
+    int blastMemory[30];
+    FortUnit *blast;
 
-    local_C8b[0] = 4;
-    local_C8b[1] = 1;
-    local_C4p[0] = 0;
-    local_C4p[1] = 1;
-    local_C0p[0] = 1;
-    local_C0p[1] = 0;
-    local_BCd[0] = 0;
-    local_BCd[1] = 1;
-    local_B8n[0] = 0;
-    local_B8n[1] = 0;
-    local_B4o[0] = 2;
-    local_B4o[1] = 1;
-    local_B0o[0] = 0;
-    local_B0o[1] = 2;
-    local_ACo[0] = 2;
-    local_ACo[1] = 0;
-    local_A8m[0] = 2;
-    local_A8m[1] = 3;
-    local_A4m[0] = 0;
-    local_A4m[1] = 4;
-    local_A0j[0] = 4;
-    local_A0j[1] = 0;
-    local_9Cd[0] = 6;
-    local_9Cd[1] = 5;
-    local_98n[0] = 0;
-    local_98n[1] = 6;
-    local_94n[0] = 6;
-    local_94n[1] = 1;
-    local_90o[0] = 6;
-    local_90o[1] = 7;
-    local_8Co[0] = 4;
-    local_8Co[1] = 6;
-    local_88m[0] = 7;
-    local_88m[1] = 4;
-    local_84m[0] = 1;
-    local_84m[1] = 7;
-    if (arg0->f08 >= 64) {
-        arg0->f08 = 255;
-        arg0->f09 = 0;
-    } else if (arg0->f08 <= 10) {
-        D_00CB09F8[arg1].f08 = 0;
-        if (!arg0->f09) {
-            arg0->f08++;
-            arg0->f09 = local_C8b[arg0->f08 * 3 + 1] - 1;
-            arg0->f0A = local_C4p[arg0->f08 * 3];
-            D_00CB09F8[arg1].f0C = 832;
-            D_00CB09F8[arg1].f10 = 241;
-            D_00CB09F8[arg1].f08 = 0;
+    frameTable[0] = 4;
+    frameTable[1] = 1;
+    tableB[0] = 0;
+    tableB[1] = 1;
+    pairC[0] = 1;
+    pairC[1] = 0;
+    ownTableD[0] = 0;
+    ownTableD[1] = 1;
+    tableE[0] = 0;
+    tableE[1] = 0;
+    tableFUsed[0] = 2;
+    tableFUsed[1] = 1;
+    tableGRoom[0] = 0;
+    tableGRoom[1] = 2;
+    curTableH[0] = 2;
+    curTableH[1] = 0;
+    thisTableI[0] = 2;
+    thisTableI[1] = 3;
+    tableJ[0] = 0;
+    tableJ[1] = 4;
+    pairK[0] = 4;
+    pairK[1] = 0;
+    ownTableL[0] = 6;
+    ownTableL[1] = 5;
+    tableM[0] = 0;
+    tableM[1] = 6;
+    tableNStore[0] = 6;
+    tableNStore[1] = 1;
+    tableOHeld[0] = 6;
+    tableOHeld[1] = 7;
+    oneTableP[0] = 4;
+    oneTableP[1] = 6;
+    tableQHeld[0] = 7;
+    tableQHeld[1] = 4;
+    tableRHere[0] = 1;
+    tableRHere[1] = 7;
+    if (explosion->frame >= 64) {
+        explosion->frame = 255;
+        explosion->frameTime = 0;
+    } else if (explosion->frame <= 10) {
+        fortBlastPictures[index].palette = 0;
+        if (!explosion->frameTime) {
+            explosion->frame++;
+            explosion->frameTime = frameTable[explosion->frame * 3 + 1] - 1;
+            explosion->cell = tableB[explosion->frame * 3];
+            fortBlastPictures[index].paletteX = 832;
+            fortBlastPictures[index].paletteY = 241;
+            fortBlastPictures[index].palette = 0;
         } else {
-            arg0->f09--;
+            explosion->frameTime--;
         }
-        local_80k = local_C8b[arg0->f08 * 3];
-        if (!local_80k) {
-            D_00CB09F8[arg1].f3C = 0;
+        blendKind = frameTable[explosion->frame * 3];
+        if (!blendKind) {
+            fortBlastPictures[index].isBlended = 0;
         }
-        D_00CB09F8[arg1].f38 = 0;
-        if (local_80k == 1) {
-            D_00CB09F8[arg1].f3C = 1;
-            D_00CB09F8[arg1].f30 = 0;
-            D_00CB09F8[arg1].f34 = 1;
-            D_00CB09F8[arg1].f38 = 9;
+        fortBlastPictures[index].sheet = 0;
+        if (blendKind == 1) {
+            fortBlastPictures[index].isBlended = 1;
+            fortBlastPictures[index].unusedValue = 0;
+            fortBlastPictures[index].blendMode = 1;
+            fortBlastPictures[index].sheet = 9;
         }
-        if (local_80k == 4) {
-            D_00CB09F8[arg1].f3C = 1;
-            D_00CB09F8[arg1].f30 = 0;
-            D_00CB09F8[arg1].f34 = 3;
-            D_00CB09F8[arg1].f38 = 10;
+        if (blendKind == 4) {
+            fortBlastPictures[index].isBlended = 1;
+            fortBlastPictures[index].unusedValue = 0;
+            fortBlastPictures[index].blendMode = 3;
+            fortBlastPictures[index].sheet = 10;
         }
-        D_00CB09F8[arg1].f00 = (arg0->f0A & 3) * 64;
-        D_00CB09F8[arg1].f02 = (arg0->f0A & 4) * 8;
-        D_00CB09F8[arg1].f18 = arg0->f00 + 384 - D_00C52A7C - 160;
-        D_00CB09F8[arg1].f1C = arg0->f02 + 616 - D_00C52A88 - 104;
-        D_00CB09F8[arg1].f04 = 64;
-        D_00CB09F8[arg1].f06 = 32;
-        local_CCe = func_006719FA(D_00C51FFC + D_00CB09F8[arg1].f18 * D_00C51FF8, D_00C52000 + D_00CB09F8[arg1].f1C * D_00C51FF8 + D_00C52004, D_00CB09F8[arg1].f04 * D_00C51FF8, D_00CB09F8[arg1].f06 * D_00C51FF8, D_00CB09F8[arg1].f00, D_00CB09F8[arg1].f02, D_00CB09F8[arg1].f04, D_00CB09F8[arg1].f06, D_00CB09F8[arg1].f08, 0x3e4ccccd, 0x3f000000, (S_00428FFC_mC *)D_00C51C00[D_00CB09F8[arg1].f38].f00);
-        D_00C51C00[D_00CB09F8[arg1].f38].f04 = 1;
+        fortBlastPictures[index].sourceX = (explosion->cell & 3) * 64;
+        fortBlastPictures[index].sourceY = (explosion->cell & 4) * 8;
+        fortBlastPictures[index].screenX = explosion->x + 384 - drawnFortViewX - 160;
+        fortBlastPictures[index].screenY = explosion->y + 616 - drawnFortViewY - 104;
+        fortBlastPictures[index].width = 64;
+        fortBlastPictures[index].height = 32;
+        pictureUsed = AddTexturedRect(condorOriginX + fortBlastPictures[index].screenX * condorScale, condorOriginY + fortBlastPictures[index].screenY * condorScale + condorTopMargin, fortBlastPictures[index].width * condorScale, fortBlastPictures[index].height * condorScale, fortBlastPictures[index].sourceX, fortBlastPictures[index].sourceY, fortBlastPictures[index].width, fortBlastPictures[index].height, fortBlastPictures[index].palette, 0x3e4ccccd, 0x3f000000, fortSheets[fortBlastPictures[index].sheet].graphic);
+        fortSheets[fortBlastPictures[index].sheet].isUsed = 1;
     } else {
-        arg0->f08++;
+        explosion->frame++;
     }
-    if (arg0->f08 == 12) {
-        local_4i = (S_00607093_8 *)(int)local_7Co;
-        local_4i->f48 = arg0->f00 + 256;
-        local_4i->f4A = arg0->f02 + 528;
-        local_4i->f4C = arg0->f04;
-        local_4i->f22 = 64;
-        local_4i->f23 = 32;
-        local_4i->f12 = arg0->f0B;
-        local_4i->f43 = arg0->f0C;
-        func_00604ED7(local_4i);
+    if (explosion->frame == 12) {
+        blast = (FortUnit *)blastMemory;
+        blast->x = explosion->x + 256;
+        blast->y = explosion->y + 528;
+        blast->depth = explosion->depth;
+        blast->width = 64;
+        blast->height = 32;
+        blast->attack = explosion->attack;
+        blast->attackKind = explosion->attackKind;
+        HitFortEnemies(blast);
     }
 }
 
-/* @draft 0x00604ED7 ff7 func_00604ED7 */
-s16 func_00604ED7(S_00607093_8 *arg0)
+/* WHAT IT DOES: Hits the enemies a shot or an explosion touches.
+ * HOW: An arrow hits only the first one it finds. Everything else hits all that are not already
+ *      shaken by a hit. A unit that is hit stands still for 40 frames.
+ * Entry: the shot, or an area with the strength and the kind.
+ * Exit: 1 when an arrow has hit, else 0. */
+/* @implements 0x00604ED7 ff7 HitFortEnemies */
+s16 HitFortEnemies(FortUnit *shot)
 {
-    s16 local_8a;
-    S_00607093_8 *local_4i;
+    s16 index;
+    FortUnit *victim;
 
-    local_8a = func_00602B01(arg0, 20, 40);
-    if (D_00CAE348) {
-        for (local_8a = 0; local_8a < D_00CAE348; local_8a++) {
-            local_4i = (S_00607093_8 *)D_00C52030[local_8a].f00;
-            switch (arg0->f2B) {
+    index = FindFortUnitsNear(shot, 20, 40);
+    if (foundFortUnitCount) {
+        for (index = 0; index < foundFortUnitCount; index++) {
+            victim = foundFortUnits[index].unit;
+            switch (shot->pose) {
             case 4:
             case 5:
-                local_4i->f00 = local_4i->f00 | 0x10;
-                if (!local_4i->f1C) {
-                    local_4i->f1C = 40;
+                victim->flags = victim->flags | 0x10;
+                if (!victim->stunTime) {
+                    victim->stunTime = 40;
                 }
-                local_4i->f18 = 0;
-                local_4i->f2E = func_006018D0(arg0, local_4i);
-                func_00605011(local_4i);
+                victim->waitTime = 0;
+                victim->hitValue = GetFortDamage(shot, victim);
+                HurtFortUnit(victim);
                 return 1;
             }
-            if (!(local_4i->f00 & 0x10) && !local_4i->f1C) {
-                local_4i->f00 = local_4i->f00 | 0x10;
-                local_4i->f1C = 40;
-                local_4i->f18 = 0;
-                local_4i->f2E = func_006018D0(arg0, local_4i);
-                func_00605011(local_4i);
+            if (!(victim->flags & 0x10) && !victim->stunTime) {
+                victim->flags = victim->flags | 0x10;
+                victim->stunTime = 40;
+                victim->waitTime = 0;
+                victim->hitValue = GetFortDamage(shot, victim);
+                HurtFortUnit(victim);
             }
         }
     }
     return 0;
 }
 
-/* @draft 0x00605011 ff7 func_00605011 */
-void func_00605011(S_00607093_8 *arg0)
+/* WHAT IT DOES: Takes the damage of a shot from the health of a unit.
+ * HOW: Starts the animation of being hit and shows the damage as a number. The test whether
+ *      that animation runs already is always true, so it starts anew each time. When no health
+ *      is left, the unit begins to fade and its side has one unit less; else the sound of the
+ *      hit is played.
+ * Entry: the unit, with the damage in it.
+ * Exit: nothing. */
+/* @implements 0x00605011 ff7 HurtFortUnit */
+void HurtFortUnit(FortUnit *unit)
 {
-    s16 local_Cb;
-    s16 local_8;
-    s16 local_4i;
+    s16 damage;
+    s16 theHealthLeft;
+    s16 numberSlot;
 
-    local_Cb = arg0->f2E;
-    if (arg0->f2A != 2 || arg0->f2A != 3) {
-        arg0->f2A = 3;
-        local_4i = func_00606DDB(arg0);
+    damage = unit->hitValue;
+    if (unit->action != 2 || unit->action != 3) {
+        unit->action = 3;
+        numberSlot = StartFortAnimation(unit);
     }
-    local_4i = func_00607A75();
-    if (local_4i != 255) {
-        D_00C53350[local_4i].f00 = 1;
-        D_00C53350[local_4i].f02 = local_Cb;
-        D_00C53350[local_4i].f04 = arg0->f48;
-        D_00C53350[local_4i].f06 = arg0->f4A;
-        func_00607AB2(local_4i, local_Cb);
+    numberSlot = FindFreeDamageNumber();
+    if (numberSlot != 255) {
+        damageNumbers[numberSlot].frame = 1;
+        damageNumbers[numberSlot].amount = damage;
+        damageNumbers[numberSlot].x = unit->x;
+        damageNumbers[numberSlot].y = unit->y;
+        SetDamageNumber(numberSlot, damage);
     }
-    local_8 = arg0->f10;
-    local_8 -= local_Cb;
-    if (local_8 < 0) {
-        local_8 = 0;
+    theHealthLeft = unit->health;
+    theHealthLeft -= damage;
+    if (theHealthLeft < 0) {
+        theHealthLeft = 0;
     }
-    arg0->f10 = local_8;
-    if (D_00C5202C != -1) {
-        func_0060983D();
+    unit->health = theHealthLeft;
+    if (chosenFortUnit != -1) {
+        UpdateFortUnitHealth();
     }
-    if (!local_8) {
-        if (!arg0->f05) {
-            arg0->f05 = 255;
-            if (arg0->f06 < 16) {
-                D_00C52180--;
+    if (!theHealthLeft) {
+        if (!unit->fadeTime) {
+            unit->fadeTime = 255;
+            if (unit->kind < 16) {
+                fortAllyCount--;
             } else {
-                D_00CADE54--;
+                fortEnemyCount--;
             }
-            func_0060916C();
+            UpdateFortUnitCounts();
         }
     } else {
-        func_005FB4B4(225, 3, arg0->f48);
+        RestartFortSoundAt(225, 3, unit->x);
     }
 }
 
-/* @draft 0x00605170 ff7 func_00605170 */
-void func_00605170(S_006049B9_8 *arg0, int arg1)
+/* WHAT IT DOES: Runs and draws one frame of the explosion of a stone and does its damage.
+ * HOW: Works like the other explosion with a table and pictures of its own, and is drawn 6
+ *      higher. The pictures of the sheet 10 are darkened to a grey of 32. In frame 10 it hits
+ *      the enemies within 32 to the sides and up and down.
+ * Entry: the explosion and its number.
+ * Exit: nothing. */
+/* @implements 0x00605170 ff7 DrawFortStoneBlast */
+void DrawFortStoneBlast(FortExplosion *explosion, int index)
 {
-    S_007711EE_mC *local_CCe;
-    s16 local_C8b[2];
-    s16 local_C4p[2];
-    s16 local_C0p[2];
-    s16 local_BCd[2];
-    s16 local_B8n[2];
-    s16 local_B4o[2];
-    s16 local_B0o[2];
-    s16 local_ACo[2];
-    s16 local_A8m[2];
-    s16 local_A4m[2];
-    s16 local_A0j[2];
-    s16 local_9Cd[2];
-    s16 local_98n[2];
-    s16 local_94n[2];
-    s16 local_90o[2];
-    s16 local_8Co[2];
-    s16 local_88m[2];
-    s16 local_84m[2];
-    s16 local_80k;
-    int local_7Co[30];
-    S_00607093_8 *local_4i;
+    SpritePaletteChoice *pictureUsed;
+    s16 frameTable[2];
+    s16 tableB[2];
+    s16 pairC[2];
+    s16 ownTableD[2];
+    s16 tableE[2];
+    s16 tableFUsed[2];
+    s16 tableGRoom[2];
+    s16 curTableH[2];
+    s16 thisTableI[2];
+    s16 tableJ[2];
+    s16 pairK[2];
+    s16 ownTableL[2];
+    s16 tableM[2];
+    s16 tableNStore[2];
+    s16 tableOHeld[2];
+    s16 oneTableP[2];
+    s16 tableQHeld[2];
+    s16 tableRHere[2];
+    s16 blendKind;
+    int blastMemory[30];
+    FortUnit *blast;
 
-    local_C8b[0] = 4;
-    local_C8b[1] = 1;
-    local_C4p[0] = 0;
-    local_C4p[1] = 0;
-    local_C0p[0] = 1;
-    local_C0p[1] = 0;
-    local_BCd[0] = 0;
-    local_BCd[1] = 1;
-    local_B8n[0] = 0;
-    local_B8n[1] = 0;
-    local_B4o[0] = 2;
-    local_B4o[1] = 1;
-    local_B0o[0] = 4;
-    local_B0o[1] = 2;
-    local_ACo[0] = 2;
-    local_ACo[1] = 4;
-    local_A8m[0] = 2;
-    local_A8m[1] = 3;
-    local_A4m[0] = 4;
-    local_A4m[1] = 4;
-    local_A0j[0] = 4;
-    local_A0j[1] = 4;
-    local_9Cd[0] = 6;
-    local_9Cd[1] = 5;
-    local_98n[0] = 4;
-    local_98n[1] = 6;
-    local_94n[0] = 6;
-    local_94n[1] = 4;
-    local_90o[0] = 3;
-    local_90o[1] = 7;
-    local_8Co[0] = 4;
-    local_8Co[1] = 2;
-    local_88m[0] = 7;
-    local_88m[1] = 4;
-    local_84m[0] = 1;
-    local_84m[1] = 7;
-    if (arg0->f08 >= 64) {
-        arg0->f08 = 255;
-        arg0->f09 = 0;
-    } else if (arg0->f08 <= 10) {
-        if (!arg0->f09) {
-            arg0->f08++;
-            arg0->f09 = local_C8b[arg0->f08 * 3 + 1] - 1;
-            arg0->f0A = local_C4p[arg0->f08 * 3];
-            D_00CB09F8[arg1].f0C = 832;
-            D_00CB09F8[arg1].f10 = 241;
-            D_00CB09F8[arg1].f08 = 0;
+    frameTable[0] = 4;
+    frameTable[1] = 1;
+    tableB[0] = 0;
+    tableB[1] = 0;
+    pairC[0] = 1;
+    pairC[1] = 0;
+    ownTableD[0] = 0;
+    ownTableD[1] = 1;
+    tableE[0] = 0;
+    tableE[1] = 0;
+    tableFUsed[0] = 2;
+    tableFUsed[1] = 1;
+    tableGRoom[0] = 4;
+    tableGRoom[1] = 2;
+    curTableH[0] = 2;
+    curTableH[1] = 4;
+    thisTableI[0] = 2;
+    thisTableI[1] = 3;
+    tableJ[0] = 4;
+    tableJ[1] = 4;
+    pairK[0] = 4;
+    pairK[1] = 4;
+    ownTableL[0] = 6;
+    ownTableL[1] = 5;
+    tableM[0] = 4;
+    tableM[1] = 6;
+    tableNStore[0] = 6;
+    tableNStore[1] = 4;
+    tableOHeld[0] = 3;
+    tableOHeld[1] = 7;
+    oneTableP[0] = 4;
+    oneTableP[1] = 2;
+    tableQHeld[0] = 7;
+    tableQHeld[1] = 4;
+    tableRHere[0] = 1;
+    tableRHere[1] = 7;
+    if (explosion->frame >= 64) {
+        explosion->frame = 255;
+        explosion->frameTime = 0;
+    } else if (explosion->frame <= 10) {
+        if (!explosion->frameTime) {
+            explosion->frame++;
+            explosion->frameTime = frameTable[explosion->frame * 3 + 1] - 1;
+            explosion->cell = tableB[explosion->frame * 3];
+            fortBlastPictures[index].paletteX = 832;
+            fortBlastPictures[index].paletteY = 241;
+            fortBlastPictures[index].palette = 0;
         } else {
-            arg0->f09--;
+            explosion->frameTime--;
         }
-        local_80k = local_C8b[arg0->f08 * 3];
-        if (!local_80k) {
-            D_00CB09F8[arg1].f3C = 0;
+        blendKind = frameTable[explosion->frame * 3];
+        if (!blendKind) {
+            fortBlastPictures[index].isBlended = 0;
         }
-        D_00CB09F8[arg1].f38 = 0;
-        if (local_80k == 1) {
-            D_00CB09F8[arg1].f3C = 1;
-            D_00CB09F8[arg1].f30 = 0;
-            D_00CB09F8[arg1].f34 = 1;
-            D_00CB09F8[arg1].f38 = 9;
+        fortBlastPictures[index].sheet = 0;
+        if (blendKind == 1) {
+            fortBlastPictures[index].isBlended = 1;
+            fortBlastPictures[index].unusedValue = 0;
+            fortBlastPictures[index].blendMode = 1;
+            fortBlastPictures[index].sheet = 9;
         }
-        if (local_80k == 4) {
-            D_00CB09F8[arg1].f3C = 1;
-            D_00CB09F8[arg1].f30 = 0;
-            D_00CB09F8[arg1].f34 = 3;
-            D_00CB09F8[arg1].f38 = 10;
+        if (blendKind == 4) {
+            fortBlastPictures[index].isBlended = 1;
+            fortBlastPictures[index].unusedValue = 0;
+            fortBlastPictures[index].blendMode = 3;
+            fortBlastPictures[index].sheet = 10;
         }
-        D_00CB09F8[arg1].f00 = (arg0->f0A & 3) * 64;
-        D_00CB09F8[arg1].f02 = (arg0->f0A & 4) * 8 + 64;
-        D_00CB09F8[arg1].f18 = arg0->f00 + 384 - D_00C52A7C - 160;
-        D_00CB09F8[arg1].f1C = arg0->f02 + 616 - D_00C52A88 - 110;
-        D_00CB09F8[arg1].f04 = 64;
-        D_00CB09F8[arg1].f06 = 32;
-        local_CCe = func_006719FA(D_00CB09F8[arg1].f18 * D_00C51FF8 + D_00C51FFC, D_00CB09F8[arg1].f1C * D_00C51FF8 + D_00C52000 + D_00C52004, D_00CB09F8[arg1].f04 * D_00C51FF8, D_00CB09F8[arg1].f06 * D_00C51FF8, D_00CB09F8[arg1].f00, D_00CB09F8[arg1].f02, D_00CB09F8[arg1].f04, D_00CB09F8[arg1].f06, D_00CB09F8[arg1].f08, 0x3e4ccccd, 0x3f000000, (S_00428FFC_mC *)D_00C51C00[D_00CB09F8[arg1].f38].f00);
-        if (D_00CB09F8[arg1].f34 == 3) {
-            for (local_80k = 0; local_80k < 4; local_80k++) {
-                *(u8 *)((char *)local_CCe + local_80k * 4 + 94) = 32;
-                *(u8 *)((char *)local_CCe + local_80k * 4 + 93) = 32;
-                *(u8 *)((char *)local_CCe + local_80k * 4 + 92) = 32;
-                *(u8 *)((char *)local_CCe + local_80k * 4 + 95) = 255;
+        fortBlastPictures[index].sourceX = (explosion->cell & 3) * 64;
+        fortBlastPictures[index].sourceY = (explosion->cell & 4) * 8 + 64;
+        fortBlastPictures[index].screenX = explosion->x + 384 - drawnFortViewX - 160;
+        fortBlastPictures[index].screenY = explosion->y + 616 - drawnFortViewY - 110;
+        fortBlastPictures[index].width = 64;
+        fortBlastPictures[index].height = 32;
+        pictureUsed = AddTexturedRect(fortBlastPictures[index].screenX * condorScale + condorOriginX, fortBlastPictures[index].screenY * condorScale + condorOriginY + condorTopMargin, fortBlastPictures[index].width * condorScale, fortBlastPictures[index].height * condorScale, fortBlastPictures[index].sourceX, fortBlastPictures[index].sourceY, fortBlastPictures[index].width, fortBlastPictures[index].height, fortBlastPictures[index].palette, 0x3e4ccccd, 0x3f000000, fortSheets[fortBlastPictures[index].sheet].graphic);
+        if (fortBlastPictures[index].blendMode == 3) {
+            for (blendKind = 0; blendKind < 4; blendKind++) {
+                *(u8 *)((char *)pictureUsed + blendKind * 4 + 94) = 32;
+                *(u8 *)((char *)pictureUsed + blendKind * 4 + 93) = 32;
+                *(u8 *)((char *)pictureUsed + blendKind * 4 + 92) = 32;
+                *(u8 *)((char *)pictureUsed + blendKind * 4 + 95) = 255;
             }
         }
-        D_00C51C00[D_00CB09F8[arg1].f38].f04 = 1;
+        fortSheets[fortBlastPictures[index].sheet].isUsed = 1;
     } else {
-        arg0->f08++;
+        explosion->frame++;
     }
-    if (arg0->f08 == 10) {
-        local_4i = (S_00607093_8 *)(int)local_7Co;
-        local_4i->f48 = arg0->f00 + 256;
-        local_4i->f4A = arg0->f02 + 528;
-        local_4i->f4C = arg0->f04;
-        local_4i->f22 = 32;
-        local_4i->f23 = 32;
-        local_4i->f12 = arg0->f0B;
-        local_4i->f43 = arg0->f0C;
-        func_00604ED7(local_4i);
+    if (explosion->frame == 10) {
+        blast = (FortUnit *)blastMemory;
+        blast->x = explosion->x + 256;
+        blast->y = explosion->y + 528;
+        blast->depth = explosion->depth;
+        blast->width = 32;
+        blast->height = 32;
+        blast->attack = explosion->attack;
+        blast->attackKind = explosion->attackKind;
+        HitFortEnemies(blast);
     }
 }
 
-/* @draft 0x006056E9 ff7 func_006056E9 */
-void func_006056E9(void)
+/* WHAT IT DOES: Moves on the shots, the mines and the figures of the blows.
+ * HOW: Does so only while the battle runs. Each has a waiting time between two moves, which the
+ *      speed of the battle does not change.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006056E9 ff7 UpdateFortShots */
+void UpdateFortShots(void)
 {
-    s16 local_8a;
-    S_00607093_8 *local_4i;
+    s16 slot;
+    FortUnit *shot;
 
-    if (D_00C66300 <= 1 && (!D_00CAE354 && D_00C53C90 != 7)) {
-        local_4i = (S_00607093_8 *)D_00CAF648;
-        for (local_8a = 40; local_8a < 70; local_8a++) {
-            if (local_4i->f00) {
-                local_4i->f18--;
-                if (!local_4i->f18) {
-                    local_4i->f18 = local_4i->f1A;
-                    if (local_4i->f06 == 24) {
-                        func_006057AF(local_4i);
+    if (fortCursorMode <= 1 && (!fortPaused && fortState != 7)) {
+        shot = (FortUnit *)fortShotUnits;
+        for (slot = 40; slot < 70; slot++) {
+            if (shot->flags) {
+                shot->waitTime--;
+                if (!shot->waitTime) {
+                    shot->waitTime = shot->moveDelay;
+                    if (shot->kind == 24) {
+                        MoveFortShot(shot);
                     } else {
-                        func_00605BC1(local_4i);
+                        UpdateFortEffect(shot);
                     }
                 }
             }
-            *(int *)&local_4i += 120;
+            *(int *)&shot += 120;
         }
     }
 }
 
-/* @draft 0x006057AF ff7 func_006057AF */
-void func_006057AF(S_00607093_8 *arg0)
+/* WHAT IT DOES: Moves a shot by one turn and lets it hit.
+ * HOW: Poses 0 and 1 are stones that roll and hit whatever they touch until their time is over.
+ *      Poses 2 and 3 fly in an arc: their speed downwards grows by 20 in each turn, and they
+ *      burst when they are down at their goal. Poses 4 and 5 are arrows with three steps in a
+ *      turn; they hit one unit and vanish a moment later. The shots of kind 4 hit enemies,
+ *      those of others the units of the player.
+ * Entry: the shot.
+ * Exit: nothing. */
+/* @implements 0x006057AF ff7 MoveFortShot */
+void MoveFortShot(FortUnit *shot)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 landed;
+    s16 fallStep;
 
-    func_005FFB46(arg0);
-    switch (arg0->f2B) {
+    StepFortUnit(shot);
+    switch (shot->pose) {
     case 0:
     case 1:
-        arg0->f60 += 128;
-        func_00604ED7(arg0);
+        shot->pitch += 128;
+        HitFortEnemies(shot);
         break;
     case 2:
     case 3:
-        arg0->f60 += 512;
-        local_4i = arg0->f0E >> 8;
-        arg0->f52 += local_4i;
-        arg0->f0E += 20;
+        shot->pitch += 512;
+        fallStep = shot->priceOrFallSpeed >> 8;
+        shot->viewY += fallStep;
+        shot->priceOrFallSpeed += 20;
         break;
     case 4:
     case 5:
-        func_005FFB46(arg0);
-        func_005FFB46(arg0);
-        arg0->f60 = 512;
-        if (arg0->f10 > 3) {
-            if (arg0->f43 == 4) {
-                local_4i = func_00604ED7(arg0);
+        StepFortUnit(shot);
+        StepFortUnit(shot);
+        shot->pitch = 512;
+        if (shot->health > 3) {
+            if (shot->attackKind == 4) {
+                fallStep = HitFortEnemies(shot);
             } else {
-                local_4i = func_00605A11(arg0);
+                fallStep = HitFortAlly(shot);
             }
-            if (local_4i) {
-                arg0->f10 = 2;
+            if (fallStep) {
+                shot->health = 2;
             }
         }
-        arg0->f10--;
-        if (!arg0->f10) {
-            arg0->f00 = 0;
+        shot->health--;
+        if (!shot->health) {
+            shot->flags = 0;
         }
     }
-    switch (arg0->f2B) {
+    switch (shot->pose) {
     case 0:
     case 1:
-        arg0->f10--;
-        if (!arg0->f10) {
-            arg0->f00 = 0;
-            arg0->f05 = 0;
-            func_005FB3C6(0, 2);
+        shot->health--;
+        if (!shot->health) {
+            shot->flags = 0;
+            shot->fadeTime = 0;
+            PlayFortSound(0, 2);
         }
         break;
     case 2:
     case 3:
-        local_8a = 0;
-        if (arg0->f28 < arg0->f52 + 512) {
-            local_8a++;
+        landed = 0;
+        if (shot->targetY < shot->viewY + 512) {
+            landed++;
         } else {
-            if (arg0->f26 == arg0->f48) {
-                arg0->f58 = 0;
+            if (shot->targetX == shot->x) {
+                shot->stepX = 0;
             }
-            if (arg0->f28 == arg0->f4A) {
-                arg0->f5A = 0;
+            if (shot->targetY == shot->y) {
+                shot->stepY = 0;
             }
-            if (!(arg0->f58 | arg0->f5A)) {
-                local_8a++;
+            if (!(shot->stepX | shot->stepY)) {
+                landed++;
             }
         }
-        if (local_8a) {
-            arg0->f00 = 0;
-            arg0->f05 = 0;
-            local_4i = func_00605ADE(arg0);
+        if (landed) {
+            shot->flags = 0;
+            shot->fadeTime = 0;
+            fallStep = StartFortExplosion(shot);
         }
     }
 }
 
-/* @draft 0x00605A11 ff7 func_00605A11 */
-s16 func_00605A11(S_00607093_8 *arg0)
+/* WHAT IT DOES: Hits a unit of the player with the arrow of an enemy.
+ * HOW: Takes the first one it touches that is not already shaken by a hit. The unit stands
+ *      still for 40 frames.
+ * Entry: the shot.
+ * Exit: 1 when it has hit, else 0. */
+/* @implements 0x00605A11 ff7 HitFortAlly */
+s16 HitFortAlly(FortUnit *shot)
 {
-    s16 local_8a;
-    S_00607093_8 *local_4i;
+    s16 index;
+    FortUnit *victim;
 
-    local_8a = func_00602B01(arg0, 0, 20);
-    if (D_00CAE348) {
-        for (local_8a = 0; local_8a < D_00CAE348; local_8a++) {
-            local_4i = (S_00607093_8 *)D_00C52030[local_8a].f00;
-            if (!(local_4i->f00 & 0x10)) {
-                local_4i->f00 = local_4i->f00 | 0x10;
-                if (!local_4i->f1C) {
-                    local_4i->f1C = 40;
+    index = FindFortUnitsNear(shot, 0, 20);
+    if (foundFortUnitCount) {
+        for (index = 0; index < foundFortUnitCount; index++) {
+            victim = foundFortUnits[index].unit;
+            if (!(victim->flags & 0x10)) {
+                victim->flags = victim->flags | 0x10;
+                if (!victim->stunTime) {
+                    victim->stunTime = 40;
                 }
-                local_4i->f18 = 0;
-                local_4i->f2E = func_006018D0(arg0, local_4i);
-                func_00605011(local_4i);
+                victim->waitTime = 0;
+                victim->hitValue = GetFortDamage(shot, victim);
+                HurtFortUnit(victim);
                 return 1;
             }
         }
@@ -464,396 +512,449 @@ s16 func_00605A11(S_00607093_8 *arg0)
     return 0;
 }
 
-/* @draft 0x00605ADE ff7 func_00605ADE */
-s16 func_00605ADE(S_00607093_8 *arg0)
+/* WHAT IT DOES: Starts an explosion at the place of a shot or a mine.
+ * HOW: Takes the first free one of 8 places and hands over the place, the strength and the
+ *      kind.
+ * Entry: the shot or the mine.
+ * Exit: 1, or 0 when all places are in use. */
+/* @implements 0x00605ADE ff7 StartFortExplosion */
+s16 StartFortExplosion(FortUnit *source)
 {
-    s16 local_8a;
-    S_00605ADE_m4 *local_4i;
+    s16 index;
+    FortExplosion *blast;
 
-    local_4i = (S_00605ADE_m4 *)&D_00C529E0[0].f00;
-    for (local_8a = 0; local_8a < 8; local_8a++) {
-        if (local_4i->f08 == 255) {
-            func_005FB4B4(15, 2, arg0->f48);
-            D_00C529E0[local_8a].f08 = 0;
-            D_00C529E0[local_8a].f00 = arg0->f50;
-            D_00C529E0[local_8a].f02 = arg0->f52;
-            D_00C529E0[local_8a].f04 = arg0->f54;
-            D_00C529E0[local_8a].f0B = arg0->f12;
-            D_00C529E0[local_8a].f0C = arg0->f43;
+    blast = (FortExplosion *)&fortExplosions[0].x;
+    for (index = 0; index < 8; index++) {
+        if (blast->frame == 255) {
+            RestartFortSoundAt(15, 2, source->x);
+            fortExplosions[index].frame = 0;
+            fortExplosions[index].x = source->viewX;
+            fortExplosions[index].y = source->viewY;
+            fortExplosions[index].depth = source->viewZ;
+            fortExplosions[index].attack = source->attack;
+            fortExplosions[index].attackKind = source->attackKind;
             return 1;
         }
-        *(int *)&local_4i += 16;
+        *(int *)&blast += 16;
     }
     return 0;
 }
 
-/* @draft 0x00605BC1 ff7 func_00605BC1 */
-void func_00605BC1(S_00607093_8 *arg0)
+/* WHAT IT DOES: Moves on a mine or the figure that belongs to a blow.
+ * HOW: The figure vanishes when the unit it belongs to is not striking any more or fades. A
+ *      mine bursts when an enemy touches it; the worker that laid it can then lay another. Both
+ *      go when their animation is at its end.
+ * Entry: the mine or the figure.
+ * Exit: nothing. */
+/* @implements 0x00605BC1 ff7 UpdateFortEffect */
+void UpdateFortEffect(FortUnit *effect)
 {
-    S_00605BC1_mC *local_Cb;
-    s16 local_8;
-    S_00605BC1_m4 *local_4i;
+    FortUnit *owner;
+    s16 touchedSlot;
+    FortUnit *worker;
 
-    if (arg0->f2A == 7) {
-        local_Cb = (S_00605BC1_mC *)(arg0->f43 * 120 + (int)&D_00CAE388[0].f00);
-        if (local_Cb->f05) {
-            arg0->f00 = 0;
+    if (effect->action == 7) {
+        owner = &fortUnits[effect->attackKind];
+        if (owner->fadeTime) {
+            effect->flags = 0;
         }
-        if (local_Cb->f2A != 2) {
-            arg0->f00 = 0;
+        if (owner->action != 2) {
+            effect->flags = 0;
         }
     }
-    if (arg0->f06 == 11) {
-        local_8 = func_00602B01(arg0, 20, 40);
-        if (local_8 != -1) {
-            arg0->f00 = 0;
-            arg0->f05 = 0;
-            local_8 = func_00605ADE(arg0);
-            local_4i = (S_00605BC1_m4 *)(arg0->f41 * 120 + (int)&D_00CAE388[0].f00);
-            if (local_4i->f00 && local_4i->f06 == 13) {
-                local_4i->f24 = local_4i->f24 & 0x7f;
+    if (effect->kind == 11) {
+        touchedSlot = FindFortUnitsNear(effect, 20, 40);
+        if (touchedSlot != -1) {
+            effect->flags = 0;
+            effect->fadeTime = 0;
+            touchedSlot = StartFortExplosion(effect);
+            worker = &fortUnits[effect->opponent];
+            if (worker->flags && worker->kind == 13) {
+                worker->routeStep = worker->routeStep & 0x7f;
             }
         }
     }
-    func_005FF905(arg0);
-    if (arg0->f2C == 255) {
-        arg0->f00 = 0;
-        arg0->f05 = 0;
+    AnimateFortUnit(effect);
+    if (effect->poseTime == 255) {
+        effect->flags = 0;
+        effect->fadeTime = 0;
     }
 }
 
-/* @draft 0x00605CC9 ff7 func_00605CC9 */
-void func_00605CC9(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Works out the way that leads in an angle for a given length.
+ * HOW: Uses sine and cosine of the angle in its quarter. An angle of 0 leads down the map and
+ *      1024 to the left. The result goes to the globals that hold the step in other places.
+ * Entry: the angle, 4096 for a full turn, and the length.
+ * Exit: nothing; fortStepX and fortStepY hold the way. */
+/* @implements 0x00605CC9 ff7 SetFortWayFromAngle */
+void SetFortWayFromAngle(s16 angle, s16 length)
 {
-    int local_8a;
-    int local_4i;
+    int sinePart;
+    int thisCosinePart;
 
-    local_8a = func_00661FF8(arg0 & 0x3ff) * arg1 >> 12;
-    local_4i = func_00661FBD(arg0 & 0x3ff) * arg1 >> 12;
-    switch (arg0 & 0xc00) {
+    sinePart = PsxSin(angle & 0x3ff) * length >> 12;
+    thisCosinePart = PsxCos(angle & 0x3ff) * length >> 12;
+    switch (angle & 0xc00) {
     case 0:
-        D_00C6697C = -local_8a;
-        D_00C66980 = local_4i;
+        fortStepX = -sinePart;
+        fortStepY = thisCosinePart;
         break;
     case 0x400:
-        D_00C6697C = -local_4i;
-        D_00C66980 = -local_8a;
+        fortStepX = -thisCosinePart;
+        fortStepY = -sinePart;
         break;
     case 0x800:
-        D_00C6697C = local_8a;
-        D_00C66980 = -local_4i;
+        fortStepX = sinePart;
+        fortStepY = -thisCosinePart;
         break;
     case 0xc00:
-        D_00C6697C = local_4i;
-        D_00C66980 = local_8a;
+        fortStepX = thisCosinePart;
+        fortStepY = sinePart;
         break;
     default:
-        D_00C6697C = local_8a;
-        D_00C66980 = local_4i;
+        fortStepX = sinePart;
+        fortStepY = thisCosinePart;
     }
 }
 
-/* @draft 0x00605DB3 ff7 func_00605DB3 */
-u16 func_00605DB3(S_00605DB3_8 *arg0, s16 arg1)
+/* WHAT IT DOES: Makes the shot of a unit.
+ * HOW: Takes a free slot from 40 to 68 and gives the shot the place, depth, angle and strength
+ *      of the unit. It then gets its form by the kind of the unit, and its goal: for shots that
+ *      fly in an arc the range of the unit, for all others a point 100 away. A shot that flies
+ *      in an arc starts upwards with a speed that suits its way.
+ * Entry: the unit that shoots, and the kind of the shot. 0 and 1 stand for the two stones
+ *        beside the first one of a unit that throws three; there the first stone is given
+ *        instead of the unit.
+ * Exit: the slot of the shot, or 0xFFFF when none is free. */
+/* @implements 0x00605DB3 ff7 CreateFortShot */
+u16 CreateFortShot(FortShotUnit *shooter, s16 shotKind)
 {
-    s16 local_1Ck[4];
-    s16 local_14g;
-    u16 local_10e;
-    s16 local_Cg;
-    s16 local_8g;
-    S_00607093_8 *local_4i;
+    s16 place[4];
+    s16 theWayLength;
+    u16 slot;
+    s16 speedSum;
+    s16 kindUsed;
+    FortUnit *shot;
 
-    local_10e = func_00607487(40, 69);
-    if (local_10e != 0xffff) {
-        if (arg1 <= 1) {
-            local_8g = 24;
+    slot = FindFreeFortSlot(40, 69);
+    if (slot != 0xffff) {
+        if (shotKind <= 1) {
+            kindUsed = 24;
         } else {
-            local_8g = arg1;
+            kindUsed = shotKind;
         }
-        local_4i = (S_00607093_8 *)(local_10e * 120 + (int)&D_00CAE388[0].f00);
-        D_00CADD48->f00 = local_8g;
-        D_00CADD48->f04 = 0;
-        D_00CADD48->f03 = 0;
-        D_00CADD48->f02 = 0;
-        D_00CADD48->f01 = 0;
-        local_1Ck[0] = D_00CADD48->f01;
-        local_1Ck[1] = D_00CADD48->f02;
-        func_00607093(local_4i, D_00CADD48, local_10e, (S_00607093_14 *)(int)local_1Ck);
-        local_4i->f48 = arg0->f48;
-        local_4i->f4A = arg0->f4A;
-        local_4i->f4C = arg0->f4C;
-        local_4i->f50 = arg0->f50;
-        local_4i->f52 = arg0->f52;
-        local_4i->f54 = arg0->f54;
-        local_4i->f34 = arg0->f34;
-        local_4i->f4C -= 20;
-        local_4i->f54 -= 20;
-        local_4i->f12 = arg0->f12;
-        local_4i->f18 = 1;
-        local_4i->f1A = 1;
-        local_4i->f43 = arg0->f06;
-        if (arg1 <= 24) {
-            if (arg1 <= 1) {
-                local_4i->f2B = arg1;
-                local_4i->f10 = arg0->f10;
-                local_4i->f43 = arg0->f43;
+        shot = &fortUnits[slot];
+        newFortUnit->kind = kindUsed;
+        newFortUnit->arrivalTime = 0;
+        newFortUnit->route = 0;
+        newFortUnit->cellY = 0;
+        newFortUnit->cellX = 0;
+        place[0] = newFortUnit->cellX;
+        place[1] = newFortUnit->cellY;
+        CreateFortUnit(shot, newFortUnit, slot, (FortStartPlace *)place);
+        shot->x = shooter->x;
+        shot->y = shooter->y;
+        shot->depth = shooter->depth;
+        shot->viewX = shooter->viewX;
+        shot->viewY = shooter->viewY;
+        shot->viewZ = shooter->viewZ;
+        shot->facing = shooter->facing;
+        shot->depth -= 20;
+        shot->viewZ -= 20;
+        shot->attack = shooter->attack;
+        shot->waitTime = 1;
+        shot->moveDelay = 1;
+        shot->attackKind = shooter->kind;
+        if (shotKind <= 24) {
+            if (shotKind <= 1) {
+                shot->pose = shotKind;
+                shot->health = shooter->health;
+                shot->attackKind = shooter->attackKind;
             } else {
-                local_4i->f10 = arg0->f14;
+                shot->health = shooter->range;
             }
-            func_0060610D((S_0060610D_8 *)arg0, (S_00605DB3_8 *)local_4i);
-            func_00606CAC(local_4i);
+            SetFortShotForm((FortShooterKind *)shooter, (FortShotUnit *)shot);
+            NextFortAnimationStep(shot);
         }
-        local_4i->f11 = local_4i->f10;
-        switch (local_4i->f2B) {
+        shot->fullHealth = shot->health;
+        switch (shot->pose) {
         case 2:
         case 3:
-            func_00605CC9(local_4i->f34, arg0->f14);
+            SetFortWayFromAngle(shot->facing, shooter->range);
             break;
         default:
-            func_00605CC9(local_4i->f34, 100);
+            SetFortWayFromAngle(shot->facing, 100);
         }
-        local_4i->f26 = local_4i->f48 + D_00C6697C;
-        local_4i->f28 = local_4i->f4A + D_00C66980;
-        func_005FC49B(local_4i->f48, local_4i->f4A, local_4i->f26, local_4i->f28);
-        local_4i->f58 = D_00C6697C;
-        local_4i->f5A = D_00C66980;
-        switch (local_4i->f2B) {
+        shot->targetX = shot->x + fortStepX;
+        shot->targetY = shot->y + fortStepY;
+        SetFortStep(shot->x, shot->y, shot->targetX, shot->targetY);
+        shot->stepX = fortStepX;
+        shot->stepY = fortStepY;
+        switch (shot->pose) {
         case 2:
         case 3:
-            if (local_4i->f58 == 256) {
-                local_14g = local_4i->f48 - local_4i->f26;
+            if (shot->stepX == 256) {
+                theWayLength = shot->x - shot->targetX;
             } else {
-                local_14g = local_4i->f4A - local_4i->f28;
+                theWayLength = shot->y - shot->targetY;
             }
-            if (local_14g < 0) {
-                local_14g = -local_14g;
+            if (theWayLength < 0) {
+                theWayLength = -theWayLength;
             }
-            local_Cg = 0;
-            for (local_8g = 0; local_8g < local_14g / 2; local_8g++) {
-                local_Cg += 20;
+            speedSum = 0;
+            for (kindUsed = 0; kindUsed < theWayLength / 2; kindUsed++) {
+                speedSum += 20;
             }
-            local_4i->f0E = -local_Cg + local_14g * 2;
+            shot->priceOrFallSpeed = -speedSum + theWayLength * 2;
         }
-        return local_10e;
+        return slot;
     }
     return 0xffff;
 }
 
-/* @draft 0x0060610D ff7 func_0060610D */
-void func_0060610D(S_0060610D_8 *arg0, S_00605DB3_8 *arg1)
+/* WHAT IT DOES: Gives a shot its form, its starting height and its sound by the kind of the
+ *      unit that shoots.
+ * HOW: Kinds 4 and 19 shoot arrows, 5 a stone, 6 three stones, of which it makes the other two
+ *      here, 7 a large stone and 8 fire. Kind 24 is the first of three stones; its two
+ *      neighbours start 16 to the left and to the right.
+ * Entry: the unit that shoots and the shot.
+ * Exit: nothing. */
+/* @implements 0x0060610D ff7 SetFortShotForm */
+void SetFortShotForm(FortShooterKind *shooter, FortShotUnit *shot)
 {
-    switch (arg0->f06) {
+    switch (shooter->kind) {
     case 4:
     case 19:
-        arg1->f2B = 4;
-        arg1->f4A -= 16;
-        arg1->f52 -= 16;
-        arg1->f23 = 2;
-        arg1->f22 = 2;
-        func_005FB4B4(228, 3, arg1->f48);
+        shot->pose = 4;
+        shot->y -= 16;
+        shot->viewY -= 16;
+        shot->height = 2;
+        shot->width = 2;
+        RestartFortSoundAt(228, 3, shot->x);
         break;
     case 5:
-        arg1->f2B = 0;
-        func_005FB44C(243, 2, arg1->f48);
+        shot->pose = 0;
+        PlayFortSoundAt(243, 2, shot->x);
         break;
     case 6:
-        arg1->f2B = 0;
-        func_00605DB3(arg1, 0);
-        func_00605DB3(arg1, 1);
-        func_005FB44C(230, 2, arg1->f48);
+        shot->pose = 0;
+        CreateFortShot(shot, 0);
+        CreateFortShot(shot, 1);
+        PlayFortSoundAt(230, 2, shot->x);
         break;
     case 7:
-        arg1->f2B = 2;
-        arg1->f4A -= 40;
-        arg1->f52 -= 40;
-        func_005FB44C(231, 2, arg1->f48);
+        shot->pose = 2;
+        shot->y -= 40;
+        shot->viewY -= 40;
+        PlayFortSoundAt(231, 2, shot->x);
         break;
     case 8:
-        arg1->f2B = 3;
-        arg1->f4A -= 40;
-        arg1->f52 -= 40;
-        func_005FB44C(231, 2, arg1->f48);
+        shot->pose = 3;
+        shot->y -= 40;
+        shot->viewY -= 40;
+        PlayFortSoundAt(231, 2, shot->x);
         break;
     case 24:
-        if (!arg1->f2B) {
-            arg1->f48 -= 16;
-            arg1->f50 -= 16;
+        if (!shot->pose) {
+            shot->x -= 16;
+            shot->viewX -= 16;
         } else {
-            arg1->f48 += 16;
-            arg1->f50 += 16;
+            shot->x += 16;
+            shot->viewX += 16;
         }
-        arg1->f2B = 0;
+        shot->pose = 0;
     }
 }
 
-/* @draft 0x0060631A ff7 func_0060631A */
-void func_0060631A(void)
+/* WHAT IT DOES: Puts the three markers of the chosen unit out of sight.
+ * HOW: Moves them 1024 to the right.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0060631A ff7 HideFortMarkers */
+void HideFortMarkers(void)
 {
-    S_0060631A_m4 *local_4i;
+    FortUnit *marker;
 
-    local_4i = (S_0060631A_m4 *)D_00CB03E0;
-    local_4i->f50 = 0x400;
-    local_4i->f48 = 0x400;
-    local_4i->f60 = 0;
-    local_4i->f62 = 0;
-    local_4i->f64 = 0;
-    local_4i = (S_0060631A_m4 *)D_00CB0368;
-    local_4i->f50 = 0x400;
-    local_4i->f48 = 0x400;
-    local_4i->f60 = 0;
-    local_4i->f62 = 0;
-    local_4i->f64 = 0;
-    local_4i = (S_0060631A_m4 *)D_00CB02F0;
-    local_4i->f50 = 0x400;
-    local_4i->f48 = 0x400;
-    local_4i->f60 = 0;
-    local_4i->f62 = 0;
-    local_4i->f64 = 0;
+    marker = (FortUnit *)fortArrowMarker;
+    marker->viewX = 0x400;
+    marker->x = 0x400;
+    marker->pitch = 0;
+    marker->yaw = 0;
+    marker->roll = 0;
+    marker = (FortUnit *)fortAreaMarker;
+    marker->viewX = 0x400;
+    marker->x = 0x400;
+    marker->pitch = 0;
+    marker->yaw = 0;
+    marker->roll = 0;
+    marker = (FortUnit *)fortLandingMarker;
+    marker->viewX = 0x400;
+    marker->x = 0x400;
+    marker->pitch = 0;
+    marker->yaw = 0;
+    marker->roll = 0;
 }
 
-/* @draft 0x006063BE ff7 func_006063BE */
-void func_006063BE(void)
+/* WHAT IT DOES: Puts the markers to the chosen unit.
+ * HOW: The arrow stands over the unit at a height that belongs to its kind. While a unit is
+ *      aimed, the area it reaches is shown as well: for units that throw stones an area that
+ *      starts at the unit and turns with it, 100/75 as large for the one with three stones, and
+ *      for all others the place where the shot comes down, twice as wide for fire. With no unit
+ *      chosen all markers are hidden.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006063BE ff7 PlaceFortMarkers */
+void PlaceFortMarkers(void)
 {
-    S_006063BE_m8 *local_8a;
-    S_006063BE_m4 *local_4i;
+    FortUnit *unit;
+    FortUnit *theMarker;
 
-    if (D_00C5202C != -1) {
-        local_4i = (S_006063BE_m4 *)D_00CB03E0;
-        local_8a = (S_006063BE_m8 *)(D_00C5202C * 120 + (int)&D_00CAE388[0].f00);
-        local_4i->f48 = local_8a->f48;
-        local_4i->f4A = local_8a->f4A;
-        local_4i->f4C = local_8a->f4C;
-        local_4i->f50 = local_8a->f50;
-        local_4i->f52 = local_8a->f52;
-        local_4i->f54 = local_8a->f54;
-        local_4i->f34 = local_8a->f34;
-        local_4i->f4C -= 10;
-        local_4i->f54 -= 10;
-        local_4i->f52 -= D_008F7A98[local_8a->f06];
-        local_4i->f60 = 0;
-        local_4i->f62 = 0;
-        local_4i->f64 = local_4i->f34;
-        local_4i->f36 = 0;
-        if (!D_00C53C90) {
-            func_00605CC9(local_4i->f34, 100);
-            local_4i->f26 = local_4i->f48 + D_00C6697C;
-            local_4i->f28 = local_4i->f4A + D_00C66980;
-            func_005FC49B(local_4i->f48, local_4i->f4A, local_4i->f26, local_4i->f28);
-            local_4i->f58 = D_00C6697C;
-            local_4i->f5A = D_00C66980;
+    if (chosenFortUnit != -1) {
+        theMarker = (FortUnit *)fortArrowMarker;
+        unit = &fortUnits[chosenFortUnit];
+        theMarker->x = unit->x;
+        theMarker->y = unit->y;
+        theMarker->depth = unit->depth;
+        theMarker->viewX = unit->viewX;
+        theMarker->viewY = unit->viewY;
+        theMarker->viewZ = unit->viewZ;
+        theMarker->facing = *(s16 *)&unit->facing;
+        theMarker->depth -= 10;
+        theMarker->viewZ -= 10;
+        theMarker->viewY -= fortArrowHeights[unit->kind];
+        theMarker->pitch = 0;
+        theMarker->yaw = 0;
+        theMarker->roll = *(s16 *)&theMarker->facing;
+        theMarker->drawnFacing = 0;
+        if (!fortState) {
+            SetFortWayFromAngle(*(s16 *)&theMarker->facing, 100);
+            theMarker->targetX = theMarker->x + fortStepX;
+            theMarker->targetY = theMarker->y + fortStepY;
+            SetFortStep(theMarker->x, theMarker->y, theMarker->targetX, theMarker->targetY);
+            theMarker->stepX = fortStepX;
+            theMarker->stepY = fortStepY;
         }
     } else {
-        func_0060631A();
+        HideFortMarkers();
     }
-    if (D_00C53C90 == 8 || D_00C53C90 == 16) {
-        local_8a = (S_006063BE_m8 *)(D_00C5202C * 120 + (int)&D_00CAE388[0].f00);
-        switch (local_8a->f06) {
+    if (fortState == 8 || fortState == 16) {
+        unit = &fortUnits[chosenFortUnit];
+        switch (unit->kind) {
         case 5:
-            local_4i = (S_006063BE_m4 *)D_00CB0368;
-            local_4i->f2B = 0;
-            func_00606A0F((int)local_4i, 1);
-            local_4i->f70 = D_00C66958 / D_00C644E8;
+            theMarker = (FortUnit *)fortAreaMarker;
+            theMarker->pose = 0;
+            DoNothingForFortMarker((int)theMarker, 1);
+            theMarker->scaleZ = fortCameraDistance / fortModelDivisor;
             break;
         case 6:
-            local_4i = (S_006063BE_m4 *)D_00CB0368;
-            local_4i->f2B = 0;
-            func_00606A0F((int)local_4i, 1);
-            local_4i->f70 = D_00C66958 / D_00C644E8 * 100 / 75;
+            theMarker = (FortUnit *)fortAreaMarker;
+            theMarker->pose = 0;
+            DoNothingForFortMarker((int)theMarker, 1);
+            theMarker->scaleZ = fortCameraDistance / fortModelDivisor * 100 / 75;
             break;
         case 7:
-            local_4i = (S_006063BE_m4 *)D_00CB02F0;
-            local_4i->f2B = 1;
-            func_00606A0F((int)local_4i, 2);
+            theMarker = (FortUnit *)fortLandingMarker;
+            theMarker->pose = 1;
+            DoNothingForFortMarker((int)theMarker, 2);
             break;
         default:
-            local_4i = (S_006063BE_m4 *)D_00CB02F0;
-            local_4i->f2B = 1;
-            func_00606A0F((int)local_4i, 2);
+            theMarker = (FortUnit *)fortLandingMarker;
+            theMarker->pose = 1;
+            DoNothingForFortMarker((int)theMarker, 2);
         }
-        local_4i->f48 = local_8a->f48;
-        local_4i->f4A = local_8a->f4A;
-        local_4i->f4C = local_8a->f4C;
-        local_4i->f50 = local_8a->f50;
-        local_4i->f52 = local_8a->f52;
-        local_4i->f54 = local_8a->f54;
-        local_4i->f34 = local_8a->f34;
-        local_4i->f4C -= 10;
-        local_4i->f54 -= 10;
-        local_4i->f60 = 0x400;
-        local_4i->f62 = 0;
-        local_4i->f64 = 0;
-        local_4i->f36 = 0;
-        if (((int)local_4i - (int)&D_00CAE388[0].f00) / 120 == 68) {
-            local_4i->f62 = local_8a->f34;
+        theMarker->x = unit->x;
+        theMarker->y = unit->y;
+        theMarker->depth = unit->depth;
+        theMarker->viewX = unit->viewX;
+        theMarker->viewY = unit->viewY;
+        theMarker->viewZ = unit->viewZ;
+        theMarker->facing = *(s16 *)&unit->facing;
+        theMarker->depth -= 10;
+        theMarker->viewZ -= 10;
+        theMarker->pitch = 0x400;
+        theMarker->yaw = 0;
+        theMarker->roll = 0;
+        theMarker->drawnFacing = 0;
+        if (((int)theMarker - (int)&fortUnits[0].flags) / 120 == 68) {
+            theMarker->yaw = *(s16 *)&unit->facing;
         } else {
-            func_00605CC9(local_8a->f36, D_00CADEB8);
-            local_4i->f50 = local_8a->f50 + D_00C6697C;
-            local_4i->f52 = local_8a->f52 + D_00C66980 + (-40);
-            if (local_8a->f06 == 8) {
-                local_4i->f68 = D_00C66958 / D_00C644E8 * 2;
+            SetFortWayFromAngle(unit->drawnFacing, fortAimRange);
+            theMarker->viewX = unit->viewX + fortStepX;
+            theMarker->viewY = unit->viewY + fortStepY + (-40);
+            if (unit->kind == 8) {
+                theMarker->scaleX = fortCameraDistance / fortModelDivisor * 2;
             } else {
-                local_4i->f68 = D_00C66958 / D_00C644E8;
+                theMarker->scaleX = fortCameraDistance / fortModelDivisor;
             }
         }
     }
 }
 
-/* @draft 0x006067AE ff7 func_006067AE */
-void func_006067AE(void)
+/* WHAT IT DOES: Makes the three markers of the chosen unit and hides them.
+ * HOW: The arrow has kind 26 and slot 69; the two areas have kind 27 with the poses 0 and 1 and
+ *      the slots 68 and 67.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006067AE ff7 CreateFortMarkers */
+void CreateFortMarkers(void)
 {
-    s16 local_Cb[2];
-    s16 local_8;
-    S_00607093_8 *local_4i;
+    s16 thePlace[2];
+    s16 zero;
+    FortUnit *marker;
 
-    D_00CADD48->f04 = 0;
-    D_00CADD48->f03 = 0;
-    D_00CADD48->f02 = 0;
-    D_00CADD48->f01 = 0;
-    local_8 = 0;
-    local_Cb[1] = local_8;
-    local_Cb[0] = local_Cb[1];
-    local_4i = (S_00607093_8 *)D_00CB03E0;
-    D_00CADD48->f00 = 26;
-    func_00607093(local_4i, D_00CADD48, 69, (S_00607093_14 *)(int)local_Cb);
-    local_4i = (S_00607093_8 *)D_00CB0368;
-    D_00CADD48->f00 = 27;
-    func_00607093(local_4i, D_00CADD48, 68, (S_00607093_14 *)(int)local_Cb);
-    local_4i->f2B = 0;
-    func_00606A0F((int)local_4i, 1);
-    local_4i = (S_00607093_8 *)D_00CB02F0;
-    D_00CADD48->f00 = 27;
-    func_00607093(local_4i, D_00CADD48, 67, (S_00607093_14 *)(int)local_Cb);
-    local_4i->f2B = 1;
-    func_00606A0F((int)local_4i, 2);
-    func_0060631A();
+    newFortUnit->arrivalTime = 0;
+    newFortUnit->route = 0;
+    newFortUnit->cellY = 0;
+    newFortUnit->cellX = 0;
+    zero = 0;
+    thePlace[1] = zero;
+    thePlace[0] = thePlace[1];
+    marker = (FortUnit *)fortArrowMarker;
+    newFortUnit->kind = 26;
+    CreateFortUnit(marker, newFortUnit, 69, (FortStartPlace *)thePlace);
+    marker = (FortUnit *)fortAreaMarker;
+    newFortUnit->kind = 27;
+    CreateFortUnit(marker, newFortUnit, 68, (FortStartPlace *)thePlace);
+    marker->pose = 0;
+    DoNothingForFortMarker((int)marker, 1);
+    marker = (FortUnit *)fortLandingMarker;
+    newFortUnit->kind = 27;
+    CreateFortUnit(marker, newFortUnit, 67, (FortStartPlace *)thePlace);
+    marker->pose = 1;
+    DoNothingForFortMarker((int)marker, 2);
+    HideFortMarkers();
 }
 
-/* @draft 0x0060689D ff7 func_0060689D */
-u16 func_0060689D(S_00607093_8 *arg0, s16 arg1)
+/* WHAT IT DOES: Makes a mine or a figure for a blow at the place of a unit.
+ * HOW: Takes a free slot from 40 to 68 and copies place, depth and angle of the unit.
+ * Entry: the unit and the kind of the figure.
+ * Exit: the slot, or 0xFFFF when none is free. */
+/* @implements 0x0060689D ff7 CreateFortEffect */
+u16 CreateFortEffect(FortUnit *unit, s16 effectKind)
 {
-    s16 local_10g[4];
-    u16 local_8;
-    S_00607093_8 *local_4i;
+    s16 place[4];
+    u16 slot;
+    FortUnit *oneEffect;
 
-    local_8 = func_00607487(40, 69);
-    if (local_8 != 0xffff) {
-        local_4i = (S_00607093_8 *)(local_8 * 120 + (int)&D_00CAE388[0].f00);
-        D_00CADD48->f00 = arg1;
-        D_00CADD48->f04 = 0;
-        D_00CADD48->f03 = 0;
-        D_00CADD48->f02 = 0;
-        D_00CADD48->f01 = 0;
-        local_10g[0] = D_00CADD48->f01;
-        local_10g[1] = D_00CADD48->f02;
-        func_00607093(local_4i, D_00CADD48, local_8, (S_00607093_14 *)(int)local_10g);
-        local_4i->f48 = arg0->f48;
-        local_4i->f4A = arg0->f4A;
-        local_4i->f4C = arg0->f4C;
-        local_4i->f50 = arg0->f50;
-        local_4i->f52 = arg0->f52;
-        local_4i->f54 = arg0->f54;
-        local_4i->f34 = arg0->f34;
-        return local_8;
+    slot = FindFreeFortSlot(40, 69);
+    if (slot != 0xffff) {
+        oneEffect = &fortUnits[slot];
+        newFortUnit->kind = effectKind;
+        newFortUnit->arrivalTime = 0;
+        newFortUnit->route = 0;
+        newFortUnit->cellY = 0;
+        newFortUnit->cellX = 0;
+        place[0] = newFortUnit->cellX;
+        place[1] = newFortUnit->cellY;
+        CreateFortUnit(oneEffect, newFortUnit, slot, (FortStartPlace *)place);
+        oneEffect->x = unit->x;
+        oneEffect->y = unit->y;
+        oneEffect->depth = unit->depth;
+        oneEffect->viewX = unit->viewX;
+        oneEffect->viewY = unit->viewY;
+        oneEffect->viewZ = unit->viewZ;
+        oneEffect->facing = unit->facing;
+        return slot;
     }
     return 0xffff;
 }

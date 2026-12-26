@@ -1,543 +1,665 @@
 #include "game.h"
 
-/* @draft 0x0041A120 ff7 func_0041A120 */
-void func_0041A120(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Makes keyboard, mouse and joystick ready when the program starts.
+ * HOW: Clears the buttons, keeps the graphics record for the place of the pointer, starts
+ *      DirectInput, ties all buttons to their usual keys and starts the clock of the repeats.
+ * Entry: the graphics record.
+ * Exit: nothing. */
+/* @implements 0x0041A120 ff7 StartInput */
+void StartInput(GraphicsState *graphics)
 {
-    D_00999C90 ^= D_00999C90;
-    D_00999C84 ^= D_00999C84;
-    D_00999C80 = arg0;
-    func_0041EE10(D_00999C80);
-    func_0041A798();
-    D_00999DC8 = timeGetTime();
-    D_00999DD0 = D_00999DC8;
-    D_00999DE0 = 0;
+    buttonsPressed ^= buttonsPressed;
+    heldButtons ^= heldButtons;
+    inputGraphics = graphics;
+    StartDirectInput(inputGraphics);
+    SetDefaultBindings();
+    inputTime = timeGetTime();
+    previousInputTime = inputTime;
+    repeatTimePassed = 0;
 }
 
-/* @draft 0x0041A184 ff7 func_0041A184 */
-void func_0041A184(void)
+/* WHAT IT DOES: Gives keyboard, mouse and joystick back when the program ends.
+ * HOW: Stops DirectInput.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041A184 ff7 StopInput */
+void StopInput(void)
 {
-    func_0041EE7E();
+    StopDirectInput();
 }
 
-/* @draft 0x0041A18E ff7 func_0041A18E */
-void func_0041A18E(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Reads keyboard, mouse and joystick and works out which buttons of the game are
+ *      held and which are new.
+ * HOW: Moves the pointer with the mouse and keeps it on the screen. Then goes through the three
+ *      sets of 25 buttons; a button counts as held when its code is held in any of the sets.
+ *      Codes below 222 are keys, 223 to 225 the left, right and middle mouse button, 227 to 230
+ *      the directions of the joystick, 235 to 244 its ten buttons. New buttons are those that
+ *      were not held the last time. With a time for repeats set, the clock of the repeats goes
+ *      on. Without a graphics record from now or before it stops after reading the devices.
+ * Entry: the graphics record, or 0 to take the one it has.
+ * Exit: nothing. */
+/* @implements 0x0041A18E ff7 ReadInputDevices */
+void ReadInputDevices(GraphicsState *graphics)
 {
-    int local_8a;
-    int local_4i;
+    int buttonIndex;
+    int bindingSet;
 
-    D_00999C8C = func_0041F0A9();
-    D_00999C7C = func_0041F4CE();
-    D_00999DCC = func_0041F748();
-    if (arg0) {
-        D_00999C80 = arg0;
-    } else if (!D_00999C80) {
+    mouseState = ReadMouseState();
+    keyboardState = ReadKeyboardState();
+    joystickState = ReadJoystickState();
+    if (graphics) {
+        inputGraphics = graphics;
+    } else if (!inputGraphics) {
         return;
     }
-    if (D_00999C8C) {
-        D_00999C80->f840 += D_00999C8C->f00;
-        if (D_00999C80->f840 < 0) {
-            D_00999C80->f840 = 0;
+    if (mouseState) {
+        inputGraphics->cursorX += mouseState->movedX;
+        if (inputGraphics->cursorX < 0) {
+            inputGraphics->cursorX = 0;
         }
-        if (D_00999C80->f840 >= (int)D_00999C80->f954) {
-            D_00999C80->f840 = (int)D_00999C80->f954 - 1;
+        if (inputGraphics->cursorX >= inputGraphics->screenWidth) {
+            inputGraphics->cursorX = inputGraphics->screenWidth - 1;
         }
-        D_00999C80->f844 += D_00999C8C->f04;
-        if (D_00999C80->f844 < 0) {
-            D_00999C80->f844 = 0;
+        inputGraphics->cursorY += mouseState->movedY;
+        if (inputGraphics->cursorY < 0) {
+            inputGraphics->cursorY = 0;
         }
-        if (D_00999C80->f844 >= (int)D_00999C80->f958) {
-            D_00999C80->f844 = (int)D_00999C80->f958 - 1;
+        if (inputGraphics->cursorY >= inputGraphics->screenHeight) {
+            inputGraphics->cursorY = inputGraphics->screenHeight - 1;
         }
-        D_00999C70 = D_00999C80->f840;
-        D_00999C74 = D_00999C80->f844;
+        mousePointX = inputGraphics->cursorX;
+        mousePointY = inputGraphics->cursorY;
     }
-    D_00999DD8 = D_00999C84;
-    D_00999C84 ^= D_00999C84;
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        for (local_8a = 0; local_8a < 25; local_8a++) {
-            if ((u32)*(int *)((char *)D_00999C94 + local_4i * 100 + local_8a * 4 + 4) < 222) {
-                if (D_00999C7C && D_00999C7C[*(int *)((char *)D_00999C94 + local_4i * 100 + local_8a * 4 + 4)] & 0x80) {
-                    D_00999C84 |= 1 << local_8a;
+    previousHeldButtons = heldButtons;
+    heldButtons ^= heldButtons;
+    for (bindingSet = 0; bindingSet < 3; bindingSet++) {
+        for (buttonIndex = 0; buttonIndex < 25; buttonIndex++) {
+            if ((u32)*(int *)((char *)inputBindings + bindingSet * 100 + buttonIndex * 4 + 4) < 222) {
+                if (keyboardState && keyboardState[*(int *)((char *)inputBindings + bindingSet * 100 + buttonIndex * 4 + 4)] & 0x80) {
+                    heldButtons |= 1 << buttonIndex;
                 }
             } else {
-                if (D_00999C8C) {
-                    switch (*(int *)((char *)D_00999C94 + local_4i * 100 + local_8a * 4 + 4)) {
+                if (mouseState) {
+                    switch (*(int *)((char *)inputBindings + bindingSet * 100 + buttonIndex * 4 + 4)) {
                     case 223:
-                        if (D_00999C8C->f0C & 0x80) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (mouseState->leftButton & 0x80) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 224:
-                        if (D_00999C8C->f0D & 0x80) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (mouseState->rightButton & 0x80) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 225:
-                        if (D_00999C8C->f0E & 0x80) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (mouseState->middleButton & 0x80) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                     }
                 }
-                if (D_00999DCC) {
-                    switch (*(int *)((char *)D_00999C94 + local_4i * 100 + local_8a * 4 + 4)) {
+                if (joystickState) {
+                    switch (*(int *)((char *)inputBindings + bindingSet * 100 + buttonIndex * 4 + 4)) {
                     case 227:
-                        if (D_00999DCC->f08) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->isUp) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 228:
-                        if (D_00999DCC->f0C) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->isDown) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 229:
-                        if (D_00999DCC->f10) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->isLeft) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 230:
-                        if (D_00999DCC->f14) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->isRight) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 235:
-                        if (D_00999DCC->f18) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->button1) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 236:
-                        if (D_00999DCC->f1C) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->button2) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 237:
-                        if (D_00999DCC->f20) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->button3) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 238:
-                        if (D_00999DCC->f24) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->button4) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 239:
-                        if (D_00999DCC->f28) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->button5) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 240:
-                        if (D_00999DCC->f2C) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->button6) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 241:
-                        if (D_00999DCC->f30) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->button7) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 242:
-                        if (D_00999DCC->f34) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->button8) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 243:
-                        if (D_00999DCC->f38) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->button9) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                         break;
                     case 244:
-                        if (D_00999DCC->f3C) {
-                            D_00999C84 |= 1 << local_8a;
+                        if (joystickState->button10) {
+                            heldButtons |= 1 << buttonIndex;
                         }
                     }
                 }
             }
         }
     }
-    D_00999C90 = (D_00999C84 & D_00999DD8 ^ ~0x0) & D_00999C84;
-    if (D_00999C94[0].f00) {
-        D_00999DC8 = timeGetTime();
-        D_00999DE0 += D_00999DC8 - D_00999DD0;
-        D_00999DD0 = D_00999DC8;
-        func_0041B078();
+    buttonsPressed = (heldButtons & previousHeldButtons ^ ~0x0) & heldButtons;
+    if (inputBindings[0].repeatTime) {
+        inputTime = timeGetTime();
+        repeatTimePassed += inputTime - previousInputTime;
+        previousInputTime = inputTime;
+        UpdateInputRepeat();
     }
 }
 
-/* @draft 0x0041A75F ff7 func_0041A75F */
-void func_0041A75F(int arg0, u32 arg1, int arg2)
+/* WHAT IT DOES: Ties a button of the game to a key, a mouse button or a joystick button.
+ * HOW: The number of the highest bit gives the place in the set. Counting starts at 1, as the
+ *      first word of the table is the time between repeats.
+ * Entry: the set, 0 to 2; the bit of the button; the code of the key.
+ * Exit: nothing. */
+/* @implements 0x0041A75F ff7 SetInputBinding */
+void SetInputBinding(int bindingSet, u32 buttonBit, int inputCode)
 {
-    int local_4i;
+    int buttonPlace;
 
-    local_4i = 1;
-    while (arg1 >> local_4i) {
-        local_4i++;
+    buttonPlace = 1;
+    while (buttonBit >> buttonPlace) {
+        buttonPlace++;
     }
-    *(int *)((char *)D_00999C94 + arg0 * 100 + local_4i * 4) = arg2;
+    *(int *)((char *)inputBindings + bindingSet * 100 + buttonPlace * 4) = inputCode;
 }
 
-/* @draft 0x0041A798 ff7 func_0041A798 */
+/* WHAT IT DOES: Ties all buttons to their usual keys, mouse and joystick buttons.
+ * HOW: Clears the three sets, sets the keyboard and the joystick, and then the buttons above
+ *      bit 15 that the player cannot change: Escape or joystick button 2 for bit 16, the four
+ *      arrow keys or the stick for bits 17 to 20, Enter for bit 21, the left or right mouse
+ *      button for bit 22 and joystick buttons 1 and 3 for bits 23 and 24. The third set stays
+ *      empty.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041A798 ff7 SetDefaultBindings */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0041A798(void)
+void SetDefaultBindings(void)
 {
-    memset((char *)&D_00999C94[0].f04, 0, 300);
-    func_0041A8DD();
-    func_0041A9CF();
-    func_0041A75F(0, 0x10000, 1);
-    func_0041A75F(1, 0x10000, 236);
-    func_0041A75F(0, 0x200000, 28);
-    func_0041A75F(0, 0x20000, 200);
-    func_0041A75F(0, 0x40000, 208);
-    func_0041A75F(0, 0x80000, 203);
-    func_0041A75F(0, 0x100000, 205);
-    func_0041A75F(1, 0x20000, 227);
-    func_0041A75F(1, 0x40000, 228);
-    func_0041A75F(1, 0x80000, 229);
-    func_0041A75F(1, 0x100000, 230);
-    func_0041A75F(0, 0x400000, 223);
-    func_0041A75F(1, 0x400000, 224);
-    func_0041A75F(0, (int)D_00800000, 235);
-    func_0041A75F(0, 0x1000000, 237);
+    memset(&inputBindings[0].buttonCodes, 0, 300);
+    SetDefaultKeyBindings();
+    SetDefaultJoystickBindings();
+    SetInputBinding(0, 0x10000, 1);
+    SetInputBinding(1, 0x10000, 236);
+    SetInputBinding(0, 0x200000, 28);
+    SetInputBinding(0, 0x20000, 200);
+    SetInputBinding(0, 0x40000, 208);
+    SetInputBinding(0, 0x80000, 203);
+    SetInputBinding(0, 0x100000, 205);
+    SetInputBinding(1, 0x20000, 227);
+    SetInputBinding(1, 0x40000, 228);
+    SetInputBinding(1, 0x80000, 229);
+    SetInputBinding(1, 0x100000, 230);
+    SetInputBinding(0, 0x400000, 223);
+    SetInputBinding(1, 0x400000, 224);
+    SetInputBinding(0, 0x800000, 235);
+    SetInputBinding(0, 0x1000000, 237);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0041A8DD ff7 func_0041A8DD */
-void func_0041A8DD(void)
+/* WHAT IT DOES: Ties the buttons of the game to their usual keys.
+ * HOW: Fills the first set, mostly with the keys of the number pad and with the right Ctrl key
+ *      for the button of bit 5. The button of bit 8 is set twice to the same key.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041A8DD ff7 SetDefaultKeyBindings */
+void SetDefaultKeyBindings(void)
 {
-    func_0041A75F(0, 32, 156);
-    func_0041A75F(0, 64, 82);
-    func_0041A75F(0, 16, 78);
-    func_0041A75F(0, 256, 74);
-    func_0041A75F(0, 128, 83);
-    func_0041A75F(0, 0x1000, 72);
-    func_0041A75F(0, 0x2000, 77);
-    func_0041A75F(0, 0x4000, 80);
-    func_0041A75F(0, 0x8000, 75);
-    func_0041A75F(0, 1, 71);
-    func_0041A75F(0, 4, 73);
-    func_0041A75F(0, 2, 79);
-    func_0041A75F(0, 8, 81);
-    func_0041A75F(0, 256, 74);
-    func_0041A75F(0, 0x800, 76);
+    SetInputBinding(0, 32, 156);
+    SetInputBinding(0, 64, 82);
+    SetInputBinding(0, 16, 78);
+    SetInputBinding(0, 256, 74);
+    SetInputBinding(0, 128, 83);
+    SetInputBinding(0, 0x1000, 72);
+    SetInputBinding(0, 0x2000, 77);
+    SetInputBinding(0, 0x4000, 80);
+    SetInputBinding(0, 0x8000, 75);
+    SetInputBinding(0, 1, 71);
+    SetInputBinding(0, 4, 73);
+    SetInputBinding(0, 2, 79);
+    SetInputBinding(0, 8, 81);
+    SetInputBinding(0, 256, 74);
+    SetInputBinding(0, 0x800, 76);
 }
 
-/* @draft 0x0041A9CF ff7 func_0041A9CF */
-void func_0041A9CF(void)
+/* WHAT IT DOES: Ties the buttons of the game to the usual buttons of the joystick.
+ * HOW: Fills the second set: the ten buttons of the joystick for the buttons and its stick for
+ *      the four directions.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041A9CF ff7 SetDefaultJoystickBindings */
+void SetDefaultJoystickBindings(void)
 {
-    func_0041A75F(1, 1, 241);
-    func_0041A75F(1, 2, 242);
-    func_0041A75F(1, 4, 239);
-    func_0041A75F(1, 8, 240);
-    func_0041A75F(1, 16, 238);
-    func_0041A75F(1, 32, 237);
-    func_0041A75F(1, 64, 236);
-    func_0041A75F(1, 128, 235);
-    func_0041A75F(1, 256, 243);
-    func_0041A75F(1, 0x800, 244);
-    func_0041A75F(1, 0x1000, 227);
-    func_0041A75F(1, 0x2000, 230);
-    func_0041A75F(1, 0x4000, 228);
-    func_0041A75F(1, 0x8000, 229);
+    SetInputBinding(1, 1, 241);
+    SetInputBinding(1, 2, 242);
+    SetInputBinding(1, 4, 239);
+    SetInputBinding(1, 8, 240);
+    SetInputBinding(1, 16, 238);
+    SetInputBinding(1, 32, 237);
+    SetInputBinding(1, 64, 236);
+    SetInputBinding(1, 128, 235);
+    SetInputBinding(1, 256, 243);
+    SetInputBinding(1, 0x800, 244);
+    SetInputBinding(1, 0x1000, 227);
+    SetInputBinding(1, 0x2000, 230);
+    SetInputBinding(1, 0x4000, 228);
+    SetInputBinding(1, 0x8000, 229);
 }
 
-/* @draft 0x0041AAD7 ff7 func_0041AAD7 */
-int func_0041AAD7(int arg0)
+/* WHAT IT DOES: Tells which of the given buttons are held.
+ * HOW: Compares the bits with those of the last reading.
+ * Entry: the bits of the buttons.
+ * Exit: returns the bits that are held. */
+/* @implements 0x0041AAD7 ff7 AreButtonsHeld */
+int AreButtonsHeld(int buttons)
 {
-    return D_00999C84 & arg0;
+    return heldButtons & buttons;
 }
 
-/* @draft 0x0041AAE4 ff7 func_0041AAE4 */
-int func_0041AAE4(int arg0)
+/* WHAT IT DOES: Tells which of the given buttons are newly pressed.
+ * HOW: Compares the bits with the new ones of the last reading.
+ * Entry: the bits of the buttons.
+ * Exit: returns the bits that are new. */
+/* @implements 0x0041AAE4 ff7 AreButtonsPressed */
+int AreButtonsPressed(int buttons)
 {
-    return D_00999C90 & arg0;
+    return buttonsPressed & buttons;
 }
 
-/* @draft 0x0041AAF1 ff7 func_0041AAF1 */
-int func_0041AAF1(void)
+/* WHAT IT DOES: Finds any key, mouse button or joystick button that was pressed, as for
+ *      choosing a new key for a button. No place in the program calls it.
+ * HOW: Looks at the stored key events first, then at the mouse clicks, at the directions and
+ *      joystick buttons 1 and 3 by the fixed buttons of the game, and at the other joystick
+ *      buttons directly. The number of waiting events is asked again in each round of the loop
+ *      while events are taken away.
+ * Entry: nothing.
+ * Exit: returns the code of the key or button, or 0 for none. */
+/* @implements 0x0041AAF1 ff7 FindPressedInput */
+int FindPressedInput(void)
 {
-    P_00999DCC *local_Cb;
-    S_0070E8D0_m14 *local_8;
-    int local_4i;
+    JoystickState *joystick;
+    InputEvent *keyEvent;
+    int eventIndex;
 
-    for (local_4i = 0; local_4i < func_0041F6D6(); local_4i++) {
-        local_8 = func_0041F565();
-        if (local_8 && local_8->f04 & 0x80) {
-            return local_8->f00;
+    for (eventIndex = 0; eventIndex < CountKeyboardEvents(); eventIndex++) {
+        keyEvent = ReadKeyboardEvent();
+        if (keyEvent && keyEvent->inputValue & 0x80) {
+            return keyEvent->inputCode;
         }
     }
-    if (D_00999C88 & 0x10) {
+    if (mouseActions & 0x10) {
         return 223;
     }
-    if (D_00999C88 & 0x20) {
+    if (mouseActions & 0x20) {
         return 224;
     }
-    if (D_00999C88 & 0x40) {
+    if (mouseActions & 0x40) {
         return 225;
     }
-    if (func_0041AAE4(0x20000)) {
+    if (AreButtonsPressed(0x20000)) {
         return 227;
     }
-    if (func_0041AAE4(0x40000)) {
+    if (AreButtonsPressed(0x40000)) {
         return 228;
     }
-    if (func_0041AAE4(0x80000)) {
+    if (AreButtonsPressed(0x80000)) {
         return 229;
     }
-    if (func_0041AAE4(0x100000)) {
+    if (AreButtonsPressed(0x100000)) {
         return 230;
     }
-    if (func_0041AAE4((int)D_00800000)) {
+    if (AreButtonsPressed(0x800000)) {
         return 235;
     }
-    if (func_0041AAE4(0x1000000)) {
+    if (AreButtonsPressed(0x1000000)) {
         return 237;
     }
-    local_Cb = func_0041F748();
-    if (local_Cb) {
-        if (local_Cb->f1C) {
+    joystick = ReadJoystickState();
+    if (joystick) {
+        if (joystick->button2) {
             return 236;
         }
-        if (local_Cb->f24) {
+        if (joystick->button4) {
             return 238;
         }
-        if (local_Cb->f28) {
+        if (joystick->button5) {
             return 239;
         }
-        if (local_Cb->f2C) {
+        if (joystick->button6) {
             return 240;
         }
-        if (local_Cb->f30) {
+        if (joystick->button7) {
             return 241;
         }
-        if (local_Cb->f34) {
+        if (joystick->button8) {
             return 242;
         }
-        if (local_Cb->f38) {
+        if (joystick->button9) {
             return 243;
         }
-        if (local_Cb->f3C) {
+        if (joystick->button10) {
             return 244;
         }
     }
     return 0;
 }
 
-/* @draft 0x0041ACBB ff7 func_0041ACBB */
-int func_0041ACBB(void)
+/* WHAT IT DOES: Turns the movement and the clicks of the mouse into bits. No place in the
+ *      program calls it, so the bits stay 0.
+ * HOW: Adds up the waiting mouse events. A movement of more than 15 gives a bit: 1 up, 2 down,
+ *      4 right, 8 left. Pressed buttons give 16, 32 and 64 for left, right and middle. A second
+ *      set of bits repeats for the four directions; the wait should be shorter for a faster
+ *      movement, but the division by 200 is one of whole numbers, so only a movement of 200 or
+ *      more has no wait. Without a time for repeats, the sums start at 0 at each call.
+ * Entry: nothing.
+ * Exit: returns the bits. */
+/* @implements 0x0041ACBB ff7 ReadMouseActions */
+int ReadMouseActions(void)
 {
-    S_0041ACBB_m14 *local_14i;
-    int local_10d;
-    u32 local_Cf;
-    int local_8f;
-    int local_4i;
+    MouseInputEvent *event;
+    int leastMovement;
+    u32 theRepeatWait;
+    int eventIndex;
+    int fullMovement;
 
-    local_10d = 15;
-    local_4i = 200;
-    D_00999C88 ^= D_00999C88;
-    D_00999DD4 ^= D_00999DD4;
-    if (!D_00999C94[0].f00) {
-        D_00999DEC = 0;
-        D_00999DF0 = 0;
+    leastMovement = 15;
+    fullMovement = 200;
+    mouseActions ^= mouseActions;
+    repeatingMouseMoves ^= repeatingMouseMoves;
+    if (!inputBindings[0].repeatTime) {
+        mouseTravelX = 0;
+        mouseTravelY = 0;
     }
-    for (local_8f = 0; local_8f < func_0041F29A(); local_8f++) {
-        local_14i = func_0041F133();
-        if (local_14i) {
-            switch (local_14i->f00) {
+    for (eventIndex = 0; eventIndex < CountMouseEvents(); eventIndex++) {
+        event = ReadMouseEvent();
+        if (event) {
+            switch (event->eventCode) {
             case 0:
-                D_00999DEC += local_14i->f04;
+                mouseTravelX += event->eventValue;
                 break;
             case 4:
-                D_00999DF0 += local_14i->f04;
+                mouseTravelY += event->eventValue;
                 break;
             case 12:
-                if (local_14i->f04 & 0x80) {
-                    D_00999C88 |= 0x10;
+                if (event->eventValue & 0x80) {
+                    mouseActions |= 0x10;
                 }
                 break;
             case 13:
-                if (local_14i->f04 & 0x80) {
-                    D_00999C88 |= 0x20;
+                if (event->eventValue & 0x80) {
+                    mouseActions |= 0x20;
                 }
                 break;
             case 14:
-                if (local_14i->f04 & 0x80) {
-                    D_00999C88 |= 0x40;
+                if (event->eventValue & 0x80) {
+                    mouseActions |= 0x40;
                 }
             }
         }
     }
-    if (D_00999DEC < -local_10d) {
-        D_00999C88 |= 8;
-        if (D_00999C94[0].f00) {
-            if (D_00999DEC < -local_4i) {
-                D_00999DEC = -local_4i;
+    if (mouseTravelX < -leastMovement) {
+        mouseActions |= 8;
+        if (inputBindings[0].repeatTime) {
+            if (mouseTravelX < -fullMovement) {
+                mouseTravelX = -fullMovement;
             }
-            local_Cf = D_00999C94[0].f00 - D_00999C94[0].f00 * (-D_00999DEC / local_4i);
-            if (D_00999DE0 >= local_Cf) {
-                D_00999DD4 |= 8;
-            }
-        }
-        D_00999DEC = 0;
-    }
-    if (D_00999DEC > local_10d) {
-        D_00999C88 |= 4;
-        if (D_00999C94[0].f00) {
-            if (D_00999DEC > local_4i) {
-                D_00999DEC = local_4i;
-            }
-            local_Cf = D_00999C94[0].f00 - D_00999C94[0].f00 * (D_00999DEC / local_4i);
-            if (D_00999DE0 >= local_Cf) {
-                D_00999DD4 |= 4;
+            theRepeatWait = inputBindings[0].repeatTime - inputBindings[0].repeatTime * (-mouseTravelX / fullMovement);
+            if (repeatTimePassed >= theRepeatWait) {
+                repeatingMouseMoves |= 8;
             }
         }
-        D_00999DEC = 0;
+        mouseTravelX = 0;
     }
-    if (D_00999DF0 < -local_10d) {
-        D_00999C88 |= 1;
-        if (D_00999C94[0].f00) {
-            if (D_00999DF0 < -local_4i) {
-                D_00999DF0 = -local_4i;
+    if (mouseTravelX > leastMovement) {
+        mouseActions |= 4;
+        if (inputBindings[0].repeatTime) {
+            if (mouseTravelX > fullMovement) {
+                mouseTravelX = fullMovement;
             }
-            local_Cf = D_00999C94[0].f00 - D_00999C94[0].f00 * (-D_00999DF0 / local_4i);
-            if (D_00999DE0 >= local_Cf) {
-                D_00999DD4 |= 1;
+            theRepeatWait = inputBindings[0].repeatTime - inputBindings[0].repeatTime * (mouseTravelX / fullMovement);
+            if (repeatTimePassed >= theRepeatWait) {
+                repeatingMouseMoves |= 4;
             }
         }
-        D_00999DF0 = 0;
+        mouseTravelX = 0;
     }
-    if (D_00999DF0 > local_10d) {
-        D_00999C88 |= 2;
-        if (D_00999C94[0].f00) {
-            if (D_00999DF0 > local_4i) {
-                D_00999DF0 = local_4i;
+    if (mouseTravelY < -leastMovement) {
+        mouseActions |= 1;
+        if (inputBindings[0].repeatTime) {
+            if (mouseTravelY < -fullMovement) {
+                mouseTravelY = -fullMovement;
             }
-            local_Cf = D_00999C94[0].f00 - D_00999C94[0].f00 * (D_00999DF0 / local_4i);
-            if (D_00999DE0 >= local_Cf) {
-                D_00999DD4 |= 2;
+            theRepeatWait = inputBindings[0].repeatTime - inputBindings[0].repeatTime * (-mouseTravelY / fullMovement);
+            if (repeatTimePassed >= theRepeatWait) {
+                repeatingMouseMoves |= 1;
             }
         }
-        D_00999DF0 = 0;
+        mouseTravelY = 0;
     }
-    return D_00999C88;
+    if (mouseTravelY > leastMovement) {
+        mouseActions |= 2;
+        if (inputBindings[0].repeatTime) {
+            if (mouseTravelY > fullMovement) {
+                mouseTravelY = fullMovement;
+            }
+            theRepeatWait = inputBindings[0].repeatTime - inputBindings[0].repeatTime * (mouseTravelY / fullMovement);
+            if (repeatTimePassed >= theRepeatWait) {
+                repeatingMouseMoves |= 2;
+            }
+        }
+        mouseTravelY = 0;
+    }
+    return mouseActions;
 }
 
-/* @draft 0x0041AFFF ff7 func_0041AFFF */
-int func_0041AFFF(void)
+/* WHAT IT DOES: Tells the movement and the new clicks of the mouse as bits.
+ * HOW: Returns the bits that ReadMouseActions made.
+ * Entry: nothing.
+ * Exit: returns the bits: 1 up, 2 down, 4 right, 8 left, 16, 32 and 64 the three buttons. */
+/* @implements 0x0041AFFF ff7 GetMouseActions */
+int GetMouseActions(void)
 {
-    return D_00999C88;
+    return mouseActions;
 }
 
-/* @draft 0x0041B009 ff7 func_0041B009 */
-int func_0041B009(int arg0)
+/* WHAT IT DOES: Tells whether one of the given buttons is held at a time when held buttons
+ *      count again, as for moving through a menu.
+ * HOW: Without a time for repeats every held button counts at once. Else it gives the mark that
+ *      is set when a button is new or its time is up.
+ * Entry: the bits of the buttons.
+ * Exit: returns the held bits or 1, or 0. */
+/* @implements 0x0041B009 ff7 AreButtonsRepeating */
+int AreButtonsRepeating(int buttons)
 {
-    if (!D_00999C94[0].f00) {
-        return func_0041AAD7(arg0);
+    if (!inputBindings[0].repeatTime) {
+        return AreButtonsHeld(buttons);
     }
-    if (func_0041AAD7(arg0)) {
-        return D_00999DDC;
+    if (AreButtonsHeld(buttons)) {
+        return isRepeatDue;
     }
     return 0;
 }
 
-/* @draft 0x0041B03E ff7 func_0041B03E */
-int func_0041B03E(void)
+/* WHAT IT DOES: Tells the movement of the mouse as bits that come again while it goes on.
+ * HOW: Returns the bits that ReadMouseActions made.
+ * Entry: nothing.
+ * Exit: returns the bits: 1 up, 2 down, 4 right, 8 left. */
+/* @implements 0x0041B03E ff7 GetRepeatingMouseMoves */
+int GetRepeatingMouseMoves(void)
 {
-    return D_00999DD4;
+    return repeatingMouseMoves;
 }
 
-/* @draft 0x0041B048 ff7 func_0041B048 */
-void func_0041B048(int arg0, int arg1)
+/* WHAT IT DOES: Sets how fast a held button repeats.
+ * HOW: Keeps both times.
+ * Entry: the wait before the first repeat and the time between two repeats, in milliseconds.
+ * Exit: nothing. */
+/* @implements 0x0041B048 ff7 SetInputRepeat */
+void SetInputRepeat(int firstWait, int repeatTime)
 {
-    D_00999C78 = arg0;
-    D_00999C94[0].f00 = arg1;
+    firstRepeatWait = firstWait;
+    inputBindings[0].repeatTime = repeatTime;
 }
 
-/* @draft 0x0041B05E ff7 func_0041B05E */
-void func_0041B05E(int *arg0, int *arg1)
+/* WHAT IT DOES: Tells how fast a held button repeats. No place in the program calls it.
+ * HOW: Gives both times back.
+ * Entry: where the two times go.
+ * Exit: nothing. */
+/* @implements 0x0041B05E ff7 GetInputRepeat */
+void GetInputRepeat(int *firstWait, int *repeatTime)
 {
-    *arg0 = D_00999C78;
-    *arg1 = D_00999C94[0].f00;
+    *firstWait = firstRepeatWait;
+    *repeatTime = inputBindings[0].repeatTime;
 }
 
-/* @draft 0x0041B078 ff7 func_0041B078 */
-void func_0041B078(void)
+/* WHAT IT DOES: Works out whether the held buttons count again in this frame.
+ * HOW: A new button counts at once and starts the first wait. When a button is still held after
+ *      the wait, it counts again and the shorter time between repeats takes the place of the
+ *      wait. All buttons share one clock.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041B078 ff7 UpdateInputRepeat */
+void UpdateInputRepeat(void)
 {
-    D_00999DDC = 0;
-    if (D_00999C90) {
-        D_00999DE4 = 0;
-        D_00999DC4 = D_00999C78;
-        D_00999DDC = 1;
-        D_00999DE0 = 0;
-    } else if (D_00999C84 && D_00999DE0 >= D_00999DC4) {
-        D_00999DC4 = D_00999C94[0].f00;
-        D_00999DE4 = 1;
-        D_00999DDC = 1;
-        D_00999DE0 = 0;
+    isRepeatDue = 0;
+    if (buttonsPressed) {
+        isInputRepeating = 0;
+        repeatWait = firstRepeatWait;
+        isRepeatDue = 1;
+        repeatTimePassed = 0;
+    } else if (heldButtons && repeatTimePassed >= repeatWait) {
+        repeatWait = inputBindings[0].repeatTime;
+        isInputRepeating = 1;
+        isRepeatDue = 1;
+        repeatTimePassed = 0;
     }
 }
 
-/* @draft 0x0041B0FB ff7 func_0041B0FB */
-void func_0041B0FB(void)
+/* WHAT IT DOES: Switches the repeating of held buttons off. No place in the program calls it.
+ * HOW: Clears both times and the clock.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041B0FB ff7 StopInputRepeat */
+void StopInputRepeat(void)
 {
-    D_00999DE0 = 0;
-    D_00999C78 = 0;
-    D_00999C94[0].f00 = D_00999C78;
-    D_00999DE4 = 0;
+    repeatTimePassed = 0;
+    firstRepeatWait = 0;
+    inputBindings[0].repeatTime = firstRepeatWait;
+    isInputRepeating = 0;
 }
 
-/* @draft 0x0041B128 ff7 func_0041B128 */
-int func_0041B128(int arg0)
+/* WHAT IT DOES: Tells whether a button of the mouse is held.
+ * HOW: Looks at the last reading of the mouse.
+ * Entry: the code of the button: 223 left, 224 right, 225 middle.
+ * Exit: returns 128 when it is held, else 0. */
+/* @implements 0x0041B128 ff7 IsMouseButtonDown */
+int IsMouseButtonDown(int buttonCode)
 {
-    if (D_00999C8C) {
-        switch (arg0) {
+    if (mouseState) {
+        switch (buttonCode) {
         case 223:
-            return D_00999C8C->f0C & 0x80;
+            return mouseState->leftButton & 0x80;
         case 224:
-            return D_00999C8C->f0D & 0x80;
+            return mouseState->rightButton & 0x80;
         case 225:
-            return D_00999C8C->f0E & 0x80;
+            return mouseState->middleButton & 0x80;
         }
         return 0;
     }
     return 0;
 }
 
-/* @draft 0x0041B19B ff7 func_0041B19B */
-int func_0041B19B(u32 arg0)
+/* WHAT IT DOES: Tells whether a key is held.
+ * HOW: Looks at the last reading of the keyboard. Codes above 255 are no keys.
+ * Entry: the DirectInput code of the key.
+ * Exit: returns 128 when it is held, else 0. */
+/* @implements 0x0041B19B ff7 IsKeyDown */
+int IsKeyDown(u32 keyCode)
 {
-    if (arg0 > 255) {
+    if (keyCode > 255) {
         return 0;
     }
-    if (D_00999C7C) {
-        return D_00999C7C[arg0] & 0x80;
+    if (keyboardState) {
+        return keyboardState[keyCode] & 0x80;
     }
     return 0;
 }
 
-/* @draft 0x0041B1CD ff7 func_0041B1CD */
-int func_0041B1CD(void)
+/* WHAT IT DOES: Gives the place of the mouse pointer. No place in the program calls it.
+ * HOW: Returns the address of the two numbers, x and y.
+ * Entry: nothing.
+ * Exit: returns the address. */
+/* @implements 0x0041B1CD ff7 GetMousePoint */
+int GetMousePoint(void)
 {
-    return (int)&D_00999C70;
+    return (int)&mousePointX;
 }
 
-/* @draft 0x0041B1D7 ff7 func_0041B1D7 */
-void func_0041B1D7(int arg0, int arg1)
+/* WHAT IT DOES: Puts the mouse pointer somewhere else on the screen. No place in the program
+ *      calls it.
+ * HOW: Numbers below 0 are refused. Each number counts only when it is not larger than the
+ *      screen, and goes to the graphics record as well.
+ * Entry: the place across and down.
+ * Exit: nothing. */
+/* @implements 0x0041B1D7 ff7 SetMousePoint */
+void SetMousePoint(int pointX, int pointY)
 {
-    if (arg0 < 0 || arg1 < 0) {
-    } else if (D_00999C80) {
-        if ((int)D_00999C80->f954 >= arg0) {
-            D_00999C70 = arg0;
-            D_00999C80->f840 = D_00999C70;
+    if (pointX < 0 || pointY < 0) {
+    } else if (inputGraphics) {
+        if (inputGraphics->screenWidth >= pointX) {
+            mousePointX = pointX;
+            inputGraphics->cursorX = mousePointX;
         }
-        if ((int)D_00999C80->f958 >= arg1) {
-            D_00999C74 = arg1;
-            D_00999C80->f844 = D_00999C74;
+        if (inputGraphics->screenHeight >= pointY) {
+            mousePointY = pointY;
+            inputGraphics->cursorY = mousePointY;
         }
     }
 }
 
-/* @draft 0x0041B248 ff7 func_0041B248 */
-void func_0041B248(void)
+/* WHAT IT DOES: Starts the clock for repeating held buttons anew. No place in the program calls
+ *      it.
+ * HOW: Clears the time that has passed and the mark for a running repeat.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0041B248 ff7 RestartInputRepeat */
+void RestartInputRepeat(void)
 {
-    D_00999DE0 = 0;
-    D_00999DE4 = 0;
+    repeatTimePassed = 0;
+    isInputRepeating = 0;
 }

@@ -1,211 +1,293 @@
 #include "game.h"
 
-/* @draft 0x005DFD30 ff7 func_005DFD30 */
-void func_005DFD30(S_005DFD30_8 *arg0)
+/* WHAT IT DOES: Sets the options for loading a battle model to their defaults.
+ * HOW: Clears the record of 68 bytes. The height of the root is to change its sign, and
+ *      textured polygons have the short form.
+ * Entry: the options.
+ * Exit: the options are set. */
+/* @implements 0x005DFD30 ff7 InitModelOptions */
+void InitModelOptions(ModelLoadOptions *options)
 {
-    func_0065FBC2(68, (int)arg0);
-    arg0->f04 = 0;
-    arg0->f08 = 1;
-    arg0->f0C = 1;
+    ClearMemory(68, (int)options);
+    options->longTexturedForm = 0;
+    options->flipHeight = 1;
+    options->oneByDefault = 1;
 }
 
-/* @draft 0x005DFD61 ff7 func_005DFD61 */
-s8 *func_005DFD61(void)
+/* WHAT IT DOES: Gives the path of the folder with the battle data.
+ * HOW: Reads the global that holds it.
+ * Entry: nothing.
+ * Exit: the path, or 0 when none is set. */
+/* @implements 0x005DFD61 ff7 GetBattleDataDir */
+s8 *GetBattleDataDir(void)
 {
-    return D_008F5290;
+    return battleDataDir;
 }
 
-/* @draft 0x005DFD6B ff7 func_005DFD6B */
-void func_005DFD6B(s8 *arg0)
+/* WHAT IT DOES: Sets the path of the folder with the battle data.
+ * HOW: Keeps the pointer; the text is not copied.
+ * Entry: the path.
+ * Exit: nothing. */
+/* @implements 0x005DFD6B ff7 SetBattleDataDir */
+void SetBattleDataDir(s8 *path)
 {
-    D_008F5290 = arg0;
+    battleDataDir = path;
 }
 
-/* @draft 0x005DFD78 ff7 func_005DFD78 */
-void func_005DFD78(int *arg0)
+/* WHAT IT DOES: Makes the battle data folder the current one and remembers the old one.
+ * HOW: Clears the record of 204 bytes. When a folder is set and not empty, changes to it; the
+ *      record then starts with the answer of that change and goes on with the path of the old
+ *      folder.
+ * Entry: the record for the old folder.
+ * Exit: the record is filled in for LeaveBattleDataDir. */
+/* @implements 0x005DFD78 ff7 EnterBattleDataDir */
+void EnterBattleDataDir(int *savedFolder)
 {
-    s8 *local_4i;
+    s8 *folder;
 
-    func_0065FBC2(204, (int)arg0);
-    local_4i = func_005DFD61();
-    if (local_4i && *local_4i) {
-        *arg0 = func_0068E7FC(local_4i, (u8 *)((int)arg0 + 4));
+    ClearMemory(204, (int)savedFolder);
+    folder = GetBattleDataDir();
+    if (folder && *folder) {
+        *savedFolder = ChangeDiskDirectory(folder, (u8 *)((int)savedFolder + 4));
     }
 }
 
-/* @draft 0x005DFDC1 ff7 func_005DFDC1 */
-void func_005DFDC1(int *arg0)
+/* WHAT IT DOES: Makes the folder current again that was current before EnterBattleDataDir.
+ * HOW: Does nothing when the change to the battle folder did not work.
+ * Entry: the record with the old folder.
+ * Exit: nothing. */
+/* @implements 0x005DFDC1 ff7 LeaveBattleDataDir */
+void LeaveBattleDataDir(int *savedFolder)
 {
-    if (*arg0) {
-        func_0068E7FC((s8 *)((int)arg0 + 4), 0);
+    if (*savedFolder) {
+        ChangeDiskDirectory((s8 *)((int)savedFolder + 4), 0);
     }
 }
 
-/* @draft 0x005DFDDF ff7 func_005DFDDF */
-int func_005DFDDF(int arg0, int arg1)
+/* WHAT IT DOES: Puts the folder of the battle data on disk in front of a file name.
+ * HOW: Without a file name the path of the folder alone is written.
+ * Entry: the file name or 0, the place for the path.
+ * Exit: the place for the path. */
+/* @implements 0x005DFDDF ff7 MakeBattleDiskPath */
+int MakeBattleDiskPath(int fileName, int result)
 {
-    if (arg0) {
-        sprintf(arg1, (int)D_008F529C, (int)func_005DFD61(), arg0);
+    if (fileName) {
+        sprintf(result, (int)battleDiskPathFormat, (int)GetBattleDataDir(), fileName);
     } else {
-        sprintf(arg1, (int)"%s", (int)func_005DFD61());
+        sprintf(result, (int)"%s", (int)GetBattleDataDir());
     }
-    return arg1;
+    return result;
 }
 
-/* @draft 0x005DFE21 ff7 func_005DFE21 */
-s8 *func_005DFE21(void)
+/* WHAT IT DOES: Gives the folder that the battle files have inside their archive.
+ * HOW: Reads the global that holds it.
+ * Entry: nothing.
+ * Exit: the path, or 0 when none is set. */
+/* @implements 0x005DFE21 ff7 GetBattleArchiveDir */
+s8 *GetBattleArchiveDir(void)
 {
-    return D_008F5294;
+    return battleArchiveDir;
 }
 
-/* @draft 0x005DFE2B ff7 func_005DFE2B */
-void func_005DFE2B(char *arg0)
+/* WHAT IT DOES: Sets the folder that the battle files have inside their archive.
+ * HOW: Keeps the pointer; the text is not copied. Without archives the battle sets the folder
+ *      on disk here.
+ * Entry: the path.
+ * Exit: nothing. */
+/* @implements 0x005DFE2B ff7 SetBattleArchiveDir */
+void SetBattleArchiveDir(char *path)
 {
-    D_008F5294 = (s8 *)arg0;
+    battleArchiveDir = (s8 *)path;
 }
 
-/* @draft 0x005DFE38 ff7 func_005DFE38 */
-void func_005DFE38(S_0067D642_8 *arg0, int *arg1)
+/* WHAT IT DOES: Makes the battle folder of the archive the current one and remembers the old
+ *      one.
+ * HOW: Works like EnterBattleDataDir, but the file settings say whether the folder is on disk
+ *      or in an archive.
+ * Entry: the file settings, the record for the old folder.
+ * Exit: the record is filled in for LeaveBattleArchiveDir. */
+/* @implements 0x005DFE38 ff7 EnterBattleArchiveDir */
+void EnterBattleArchiveDir(GraphicsLoadOptions *settings, int *savedFolder)
 {
-    s8 *local_4i;
+    s8 *folder;
 
-    func_0065FBC2(204, (int)arg1);
-    local_4i = func_005DFE21();
-    if (local_4i && *local_4i) {
-        *arg1 = func_0068E8DD(arg0, local_4i, (u8 *)((int)arg1 + 4));
+    ClearMemory(204, (int)savedFolder);
+    folder = GetBattleArchiveDir();
+    if (folder && *folder) {
+        *savedFolder = ChangeFileDirectory(settings, folder, (u8 *)((int)savedFolder + 4));
     }
 }
 
-/* @draft 0x005DFE85 ff7 func_005DFE85 */
-void func_005DFE85(S_0067D642_8 *arg0, int *arg1)
+/* WHAT IT DOES: Makes the folder current again that was current before EnterBattleArchiveDir.
+ * HOW: Does nothing when the change to the battle folder did not work.
+ * Entry: the file settings, the record with the old folder.
+ * Exit: nothing. */
+/* @implements 0x005DFE85 ff7 LeaveBattleArchiveDir */
+void LeaveBattleArchiveDir(GraphicsLoadOptions *settings, int *savedFolder)
 {
-    if (*arg1) {
-        func_0068E8DD(arg0, (s8 *)((int)arg1 + 4), 0);
+    if (*savedFolder) {
+        ChangeFileDirectory(settings, (s8 *)((int)savedFolder + 4), 0);
     }
 }
 
-/* @draft 0x005DFEA7 ff7 func_005DFEA7 */
-S_00428FFC_mC *func_005DFEA7(char *arg0, S_00428FFC_mC *arg1)
+/* WHAT IT DOES: Puts the battle folder of the archive in front of a file name or of the name of
+ *      a folder with effects.
+ * HOW: Without a name the path of the battle folder alone is written.
+ * Entry: the name or 0, the place for the path.
+ * Exit: the place for the path. */
+/* @implements 0x005DFEA7 ff7 MakeBattleDataPath */
+void *MakeBattleDataPath(char *name, void *result)
 {
-    if (arg0) {
-        sprintf((int)arg1, (int)D_008F52A8, (int)func_005DFE21(), (int)arg0);
+    if (name) {
+        sprintf((int)result, (int)battleArchivePathFormat, (int)GetBattleArchiveDir(), (int)name);
     } else {
-        sprintf((int)arg1, (int)"%s", (int)func_005DFE21());
+        sprintf((int)result, (int)"%s", (int)GetBattleArchiveDir());
     }
-    return arg1;
+    return result;
 }
 
-/* @draft 0x005DFEE9 ff7 func_005DFEE9 */
-int func_005DFEE9(void)
+/* WHAT IT DOES: Gives the path of the folder with the menu pictures.
+ * HOW: Reads the global that holds it.
+ * Entry: nothing.
+ * Exit: the path. */
+/* @implements 0x005DFEE9 ff7 GetMenuGraphicsDir */
+int GetMenuGraphicsDir(void)
 {
-    return D_008F5298;
+    return menuGraphicsDir;
 }
 
-/* @draft 0x005DFEF3 ff7 func_005DFEF3 */
-void func_005DFEF3(int arg0)
+/* WHAT IT DOES: Sets the path of the folder with the menu pictures.
+ * HOW: Keeps the pointer; the text is not copied.
+ * Entry: the path.
+ * Exit: nothing. */
+/* @implements 0x005DFEF3 ff7 SetMenuGraphicsDir */
+void SetMenuGraphicsDir(int path)
 {
-    D_008F5298 = arg0;
+    menuGraphicsDir = path;
 }
 
-/* @draft 0x005DFF00 ff7 func_005DFF00 */
-void func_005DFF00(int arg0, S_005DFF00_C *arg1)
+/* WHAT IT DOES: Gives one corner of the shadow under an actor its colour: black, with more or
+ *      less alpha.
+ * HOW: When the device has the ability in bit 0 of its flags, corner 2 is black with an alpha
+ *      of 255 and all others have 96, so that the shadow fades. Without it every corner has 96.
+ * Entry: the number of the corner, the corner.
+ * Exit: the colour of the corner is set. */
+/* @implements 0x005DFF00 ff7 ColourShadowVertex */
+void ColourShadowVertex(int vertexNumber, ShadowVertex *vertex)
 {
-    u8 local_8a[4];
-    S_0040AA70_m8 *local_4i;
+    u8 colour[4];
+    GraphicsState *state;
 
-    *(int *)local_8a = arg1->f10;
-    local_4i = func_00675C8B();
-    if (local_4i->fA78 & 1) {
-        if (arg0 == 2) {
-            local_8a[3] = 255;
-            local_8a[2] = 0;
-            local_8a[1] = 0;
-            local_8a[0] = 0;
+    *(int *)colour = vertex->colour;
+    state = GetGraphicsState();
+    if (state->deviceFlags & 1) {
+        if (vertexNumber == 2) {
+            colour[3] = 255;
+            colour[2] = 0;
+            colour[1] = 0;
+            colour[0] = 0;
         } else {
-            local_8a[3] = 96;
-            local_8a[2] = 0;
-            local_8a[1] = 0;
-            local_8a[0] = 0;
+            colour[3] = 96;
+            colour[2] = 0;
+            colour[1] = 0;
+            colour[0] = 0;
         }
     } else {
-        local_8a[3] = 96;
-        local_8a[2] = 0;
-        local_8a[1] = 0;
-        local_8a[0] = 0;
+        colour[3] = 96;
+        colour[2] = 0;
+        colour[1] = 0;
+        colour[0] = 0;
     }
-    arg1->f10 = *(int *)local_8a;
+    vertex->colour = *(int *)colour;
 }
 
-/* @draft 0x005DFF6E ff7 func_005DFF6E */
-S_00428FFC_mC *func_005DFF6E(int arg0, int arg1, int arg2, int arg3, S_00695761_mD0 *arg4)
+/* WHAT IT DOES: Loads a model of a single part, such as a shadow or the mark over an actor,
+ *      from a file with polygons only.
+ * HOW: Reads the file from the battle folder on disk and builds the model straight from its
+ *      polygons, without collecting textures first.
+ * Entry: 1 for polygons of one colour each, 1 to make a matrix for the model, the blend mode,
+ *        the file name, the picture or 0.
+ * Exit: the model, or 0. */
+/* @implements 0x005DFF6E ff7 LoadSinglePartModel */
+int LoadSinglePartModel(int singleColour, int withMatrix, int blendMode, int fileName, TimImage *picture)
 {
-    int local_1A0g;
-    S_00428FFC_mC *local_19Cm;
-    S_00673C7E_8 *local_198g;
-    int local_194i[50];
-    int local_CCp[17];
-    int local_88p;
-    S_00428FFC_mC *local_84;
-    int local_80p;
-    S_005F42BB_m4 *local_7Ca;
-    int local_78j[29];
-    S_005DFD30_8 *local_4i;
+    int spareZero;
+    int made;
+    GraphicsLoadOptions *loadOptions;
+    int pathHeld[50];
+    int optionDataHere[17];
+    int length;
+    void *used;
+    int unusedValue;
+    MemoryBlock *fileData;
+    int curLoadOptionBlock[29];
+    ModelLoadOptions *options;
 
-    local_4i = (S_005DFD30_8 *)(int)local_CCp;
-    func_005DFD30(local_4i);
-    local_4i->f40 = arg0;
-    func_005DFDDF(arg3, (int)local_194i);
-    local_80p = 0;
-    local_1A0g = 0;
-    local_198g = (S_00673C7E_8 *)(int)local_78j;
-    func_00673C7E(local_198g);
-    func_00673D79(arg2, local_198g);
-    local_198g->f00 |= 0x2000000;
-    if (arg1) {
-        local_198g->f14 = (S_00428FFC_mC *)1;
+    options = (ModelLoadOptions *)optionDataHere;
+    InitModelOptions(options);
+    options->singleColour = singleColour;
+    MakeBattleDiskPath(fileName, (int)pathHeld);
+    unusedValue = 0;
+    spareZero = 0;
+    loadOptions = (GraphicsLoadOptions *)curLoadOptionBlock;
+    InitLoadOptions(loadOptions);
+    SetLoadBlendMode(blendMode, loadOptions);
+    loadOptions->flags |= 0x2000000;
+    if (withMatrix) {
+        loadOptions->matrixCount = 1;
     }
-    local_19Cm = 0;
-    local_7Ca = func_0067DF89((int *)(int)&local_88p, (char *)(int)local_194i);
-    if (local_7Ca) {
-        local_84 = func_005E43A8(2, (int)arg4);
-        if (local_84) {
-            *(int *)((char *)local_84 + 4) = (int)local_194i;
-            local_19Cm = func_005E7515(local_4i, (int *)local_7Ca, arg4, local_198g, local_84, (S_00428FFC_mC *)(int)local_194i);
-            func_005E4378(local_84);
+    made = 0;
+    fileData = LoadWholeFile(&length, (char *)pathHeld);
+    if (fileData) {
+        used = CreateModelTextureList(2, (int)picture);
+        if (used) {
+            *(int *)((char *)used + 4) = (int)pathHeld;
+            made = BuildModelFromLmd(options, (int *)fileData, picture, loadOptions, (ModelTextureList *)used, (MemoryBlock *)pathHeld);
+            FreeModelTextureList((ModelTextureList *)used);
         }
-        func_0065F610((int)local_7Ca, "C:\\FF7\\src\\battle\\battle3d\\bdata.cpp", 229);
+        FreeMemory((int)fileData, "C:\\FF7\\src\\battle\\battle3d\\bdata.cpp", 229);
     }
-    return local_19Cm;
+    return made;
 }
 
-/* @draft 0x005E00C4 ff7 func_005E00C4 */
-S_00428FFC_mC *func_005E00C4(int arg0, int arg1, char *arg2, S_00695761_mD0 *arg3)
+/* WHAT IT DOES: Loads a model of a single part, such as the mark over the actor whose turn it
+ *      is.
+ * HOW: Loads it with a colour for each corner.
+ * Entry: 1 to make a matrix for the model, the blend mode, the file name, the picture or 0.
+ * Exit: the model, or 0. */
+/* @implements 0x005E00C4 ff7 LoadBattleMarkModel */
+int LoadBattleMarkModel(int withMatrix, int blendMode, char *fileName, TimImage *picture)
 {
-    return func_005DFF6E(0, arg0, arg1, (int)arg2, arg3);
+    return LoadSinglePartModel(0, withMatrix, blendMode, (int)fileName, picture);
 }
 
-/* @draft 0x005E00E3 ff7 func_005E00E3 */
-S_00428FFC_mC *func_005E00E3(int arg0)
+/* WHAT IT DOES: Loads KAGE.DAT, the model of the shadow under the actors.
+ * HOW: Blend mode 0. Every corner gets black with its alpha. The software driver gets polygons
+ *      of one colour each and the draw flag 0x4000.
+ * Entry: 1 to make a matrix for the model.
+ * Exit: the model, or 0. */
+/* @implements 0x005E00E3 ff7 LoadShadowModel */
+int LoadShadowModel(int withMatrix)
 {
-    int local_14i;
-    int local_10d;
-    S_00428FFC_mC *local_Cf;
-    S_0040AA70_m8 *local_8f;
-    int local_4i;
+    int drawFlags;
+    int singleColour;
+    int model;
+    GraphicsState *ownState;
+    int fileName;
 
-    local_4i = (int)"KAGE.DAT";
-    local_10d = 0;
-    local_8f = func_00675C8B();
-    if (local_8f->fA60 == 1) {
-        local_10d = 1;
+    fileName = (int)"KAGE.DAT";
+    singleColour = 0;
+    ownState = GetGraphicsState();
+    if (ownState->driverKind == 1) {
+        singleColour = 1;
     }
-    local_Cf = func_005DFF6E(local_10d, arg0, 0, local_4i, 0);
-    if (local_Cf) {
-        func_0067339F((int)func_005DFF00, (S_00428FFC_mC *)*(int *)((char *)local_Cf + 4));
-        if (local_10d) {
-            local_14i = 0x4000;
-            func_0066BE9E(local_14i, local_Cf);
+    model = LoadSinglePartModel(singleColour, withMatrix, 0, fileName, 0);
+    if (model) {
+        ForEachVertex((int)ColourShadowVertex, *(int *)((char *)model + 4));
+        if (singleColour) {
+            drawFlags = 0x4000;
+            SetModelDrawFlags(drawFlags, model);
         }
     }
-    return local_Cf;
+    return model;
 }

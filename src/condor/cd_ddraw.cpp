@@ -1,105 +1,144 @@
 #include "game.h"
 
-/* @draft 0x005FA5D0 ff7 func_005FA5D0 */
-void func_005FA5D0(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Notes the surfaces of the screen for the fort battle.
+ * HOW: Copies the DirectDraw interface, the front and the back surface out of the graphics
+ *      record.
+ * Entry: the graphics record of the program.
+ * Exit: nothing; the three globals are set. */
+/* @implements 0x005FA5D0 ff7 TakeCondorSurfaces */
+void TakeCondorSurfaces(GraphicsState *graphics)
 {
-    D_00CB0948 = arg0->f74;
-    D_00CB094C = arg0->f7C;
-    D_00CB0950 = arg0->f80;
+    condorDirectDraw = graphics->directDraw;
+    condorFrontSurface = graphics->frontSurface;
+    condorBackSurface = graphics->backSurface;
 }
 
-/* @draft 0x005FA5FB ff7 func_005FA5FB */
-int func_005FA5FB(void)
+/* WHAT IT DOES: Opens the graphics for a fort battle that runs as a program of its own.
+ * HOW: Takes over the surfaces when the graphics could be opened. Nothing calls it.
+ * Entry: nothing.
+ * Exit: always 1. */
+/* @implements 0x005FA5FB ff7 OpenCondorGraphics */
+int OpenCondorGraphics(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    if (func_00677761(local_4i)) {
-        func_005FA5D0(local_4i);
+    graphics = GetGraphicsState();
+    if (OpenGraphics(graphics)) {
+        TakeCondorSurfaces(graphics);
     }
     return 1;
 }
 
-/* @draft 0x005FA62C ff7 func_005FA62C */
-void func_005FA62C(void)
+/* WHAT IT DOES: Closes the graphics of a fort battle that runs as a program of its own.
+ * HOW: Does nothing when no DirectDraw interface was noted. Forgets the interface and the front
+ *      surface. Nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FA62C ff7 CloseCondorGraphics */
+void CloseCondorGraphics(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    if (D_00CB0948) {
-        local_4i = func_00675C8B();
-        func_00678F0B(local_4i);
-        D_00CB0948 = 0;
-        D_00CB094C = 0;
+    if (condorDirectDraw) {
+        graphics = GetGraphicsState();
+        CloseGraphics(graphics);
+        condorDirectDraw = 0;
+        condorFrontSurface = 0;
     }
 }
 
-/* @draft 0x005FA665 ff7 func_005FA665 */
-int func_005FA665(S_0040AA70_m8 *arg0)
+/* WHAT IT DOES: Finds out how the bits of a pixel of the screen are shared among the colours.
+ * HOW: Takes the description of the pixels in the graphics record. With 5, 6 and 5 bits the
+ *      layout is 0, with any other numbers 1, which stands for 5, 5 and 5. Notes the three
+ *      masks too.
+ * Entry: the graphics record of the program.
+ * Exit: always 1; the layout and the masks are set. */
+/* @implements 0x005FA665 ff7 ReadCondorPixelFormat */
+int ReadCondorPixelFormat(GraphicsState *graphics)
 {
-    S_005FA665_m4 *local_4i;
+    CondorPixelFormat *pixelFormat;
 
-    local_4i = (S_005FA665_m4 *)((int)arg0 + 0x79c);
-    if (local_4i->f30 == 5 && (local_4i->f34 == 6 && local_4i->f38 == 5)) {
-        D_00CB0938 = 0;
+    pixelFormat = (CondorPixelFormat *)((int)graphics + 0x79c);
+    if (pixelFormat->redBits == 5 && (pixelFormat->greenBits == 6 && pixelFormat->blueBits == 5)) {
+        condorPixelLayout = 0;
     } else {
-        D_00CB0938 = 1;
+        condorPixelLayout = 1;
     }
-    D_00CB093C = local_4i->f40;
-    D_00CB0940 = local_4i->f44;
-    D_00CB0944 = local_4i->f48;
+    condorRedMask = pixelFormat->redMask;
+    condorGreenMask = pixelFormat->greenMask;
+    condorBlueMask = pixelFormat->blueMask;
     return 1;
 }
 
-/* @draft 0x005FA6D1 ff7 func_005FA6D1 */
-int func_005FA6D1(void)
+/* WHAT IT DOES: Shows the finished picture.
+ * HOW: Calls the flip of the graphics record. Nothing calls it.
+ * Entry: nothing.
+ * Exit: always 1. */
+/* @implements 0x005FA6D1 ff7 FlipCondorScreen */
+int FlipCondorScreen(void)
 {
-    S_0040AA70_m8 *local_4i;
+    GraphicsState *graphics;
 
-    local_4i = func_00675C8B();
-    func_0066006C(local_4i);
+    graphics = GetGraphicsState();
+    FlipScreen(graphics);
     return 1;
 }
 
-/* @draft 0x005FA6F2 ff7 func_005FA6F2 */
+/* WHAT IT DOES: Locks a surface so that its pixels can be written.
+ * HOW: Clears a surface description of 108 bytes, locks the whole surface and waits for it.
+ * Entry: the surface, and the places for the address of the pixels and for the length of a
+ *        line.
+ * Exit: 1 when it is locked, else 0; the two places are filled. */
+/* @implements 0x005FA6F2 ff7 LockCondorSurface */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_005FA6F2(int *arg0, int *arg1, int *arg2)
+int LockCondorSurface(int *surface, int *pixelsOut, int *pitchOut)
 {
-    int local_70[4];
-    int local_60f;
-    int unused_5Ca[4];
-    int local_4Cb;
-    int unused_48h[17];
-    int local_4i;
+    int description[4];
+    int curLinePitch;
+    int spare[4];
+    int surfacePixels;
+    int unused[17];
+    int result;
 
-    memset((char *)(int)local_70, 0, 108);
-    local_70[0] = 108;
-    local_4i = ((Com25_4 *)arg0)->m25(0, (int)local_70, 1, 0);
-    if (local_4i) {
+    memset(description, 0, 108);
+    description[0] = 108;
+    result = ((Com25_4 *)surface)->m25(0, (int)description, 1, 0);
+    if (result) {
         return 0;
     }
-    *arg1 = local_4Cb;
-    *arg2 = local_60f;
-    return !local_4i;
+    *pixelsOut = surfacePixels;
+    *pitchOut = curLinePitch;
+    return !result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005FA74D ff7 func_005FA74D */
-int func_005FA74D(int *arg0)
+/* WHAT IT DOES: Gives a locked surface free again.
+ * HOW: Calls Unlock of the surface.
+ * Entry: the surface.
+ * Exit: always 1. */
+/* @implements 0x005FA74D ff7 UnlockCondorSurface */
+int UnlockCondorSurface(int *surface)
 {
-    ((Com32_1 *)arg0)->m32(0);
+    ((Com32_1 *)surface)->m32(0);
     return 1;
 }
 
-/* @draft 0x005FA768 ff7 func_005FA768 */
-int func_005FA768(int *arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
+/* WHAT IT DOES: Copies a part of one surface to another with Blt.
+ * HOW: Tries again as long as the answer is that the surface is lost, without getting it back.
+ *      An answer that the surface is still being drawn counts as success. Nothing calls it.
+ * Entry: the target surface, the source surface, the source part, the target part, the flags
+ *        and the effects.
+ * Exit: 1 when it went well, else 0. */
+/* @implements 0x005FA768 ff7 BlitCondorSurface */
+int BlitCondorSurface(int *targetSurface, int sourceSurface, int sourceRect, int targetRect, int blitFlags, int blitEffects)
 {
-    int local_8a;
-    int *local_4i;
+    int result;
+    int *oneTarget;
 
     while (1) {
-        local_4i = arg0;
-        local_8a = ((Com5_5 *)local_4i)->m5(arg3, arg1, arg2, arg4, arg5);
-        switch (local_8a) {
+        oneTarget = targetSurface;
+        result = ((Com5_5 *)oneTarget)->m5(targetRect, sourceSurface, sourceRect, blitFlags, blitEffects);
+        switch (result) {
         case 0:
             return 1;
         case -0x7789fe3e:
@@ -113,16 +152,22 @@ int func_005FA768(int *arg0, int arg1, int arg2, int arg3, int arg4, int arg5)
     return 1;
 }
 
-/* @draft 0x005FA7DF ff7 func_005FA7DF */
-int func_005FA7DF(int *arg0, int arg1, int arg2, S_005FA7DF_14 *arg3, int arg4)
+/* WHAT IT DOES: Copies a part of one surface to a place on another with BltFast.
+ * HOW: Tries again as long as the answer is that the surface is lost, without getting it back.
+ *      An answer that the surface is still being drawn counts as success. Nothing calls it.
+ * Entry: the target surface, the source surface, the source part, the place on the target and
+ *        the flags.
+ * Exit: 1 when it went well, else 0. */
+/* @implements 0x005FA7DF ff7 BlitCondorSurfaceFast */
+int BlitCondorSurfaceFast(int *targetSurface, int sourceSurface, int sourceRect, CondorBlitPlace *targetPlace, int blitFlags)
 {
-    int local_8a;
-    int *local_4i;
+    int result;
+    int *oneTarget;
 
     while (1) {
-        local_4i = arg0;
-        local_8a = ((Com7_5 *)local_4i)->m7(arg3->f00, arg3->f04, arg1, arg2, arg4);
-        switch (local_8a) {
+        oneTarget = targetSurface;
+        result = ((Com7_5 *)oneTarget)->m7(targetPlace->left, targetPlace->top, sourceSurface, sourceRect, blitFlags);
+        switch (result) {
         case 0:
             return 1;
         case -0x7789fe3e:
@@ -136,106 +181,129 @@ int func_005FA7DF(int *arg0, int arg1, int arg2, S_005FA7DF_14 *arg3, int arg4)
     return 1;
 }
 
-/* @draft 0x005FA85B ff7 func_005FA85B */
-void func_005FA85B(int *arg0, int arg1, int arg2)
+/* WHAT IT DOES: Sets the colour of a surface that is left out when it is copied.
+ * HOW: Uses the same colour for both ends of the range.
+ * Entry: the surface, the colour and the flags.
+ * Exit: nothing. */
+/* @implements 0x005FA85B ff7 SetCondorColourKey */
+void SetCondorColourKey(int *surface, int colour, int keyFlags)
 {
-    int local_8a;
-    int local_4i;
+    int lowColour;
+    int highColour;
 
-    local_8a = arg1;
-    local_4i = arg1;
-    ((Com29_2 *)arg0)->m29(arg2, (int)&local_8a);
+    lowColour = colour;
+    highColour = colour;
+    ((Com29_2 *)surface)->m29(keyFlags, (int)&lowColour);
 }
 
-/* @draft 0x005FA885 ff7 func_005FA885 */
-int *func_005FA885(int arg0, int arg1)
+/* WHAT IT DOES: Makes a surface in system memory with black as the colour that is left out.
+ * HOW: Fills the start of a surface description with the size and asks DirectDraw for a plain
+ *      surface off the screen. The rest of the description is not cleared. Nothing calls it.
+ * Entry: width and height.
+ * Exit: the surface, or 0 when it could not be made. */
+/* @implements 0x005FA885 ff7 CreateCondorSurface */
+int *CreateCondorSurface(int width, int height)
 {
-    int *local_74j;
-    int local_70h;
-    int local_6Ci;
-    int local_68d;
-    int local_64b;
-    int unused_60j[22];
-    int local_8g;
-    int local_4i;
+    int *thisSurface;
+    int thisDescriptionSize;
+    int fieldFlags;
+    int lines;
+    int surfaceWidth;
+    int unused[22];
+    int caps;
+    int result;
 
-    local_70h = 108;
-    local_6Ci = 7;
-    local_8g = 64;
-    local_8g |= 0x800;
-    local_64b = arg0;
-    local_68d = arg1;
-    local_4i = ((Com6_3 *)D_00CB0948)->m6((int)&local_70h, (int)&local_74j, 0);
-    if (local_4i) {
+    thisDescriptionSize = 108;
+    fieldFlags = 7;
+    caps = 64;
+    caps |= 0x800;
+    surfaceWidth = width;
+    lines = height;
+    result = ((Com6_3 *)condorDirectDraw)->m6((int)&thisDescriptionSize, (int)&thisSurface, 0);
+    if (result) {
         return 0;
     }
-    func_005FA85B(local_74j, 0, 8);
-    return local_74j;
+    SetCondorColourKey(thisSurface, 0, 8);
+    return thisSurface;
 }
 
-/* @draft 0x005FA8F5 ff7 func_005FA8F5 */
-S_005F42BB_m4 *func_005FA8F5(int arg0, int arg1)
+/* WHAT IT DOES: Takes memory for a picture with 16 bits per pixel.
+ * HOW: Takes two bytes for each pixel.
+ * Entry: width and height.
+ * Exit: the memory, or 0 when there is none. */
+/* @implements 0x005FA8F5 ff7 AllocateCondorPicture */
+MemoryBlock *AllocateCondorPicture(int width, int height)
 {
-    S_005F42BB_m4 *local_4i;
+    MemoryBlock *picture;
 
-    local_4i = func_0065F871(arg0 * arg1 * 2, "C:\\FF7\\condor\\cd_ddraw.cpp", 225);
-    if (!local_4i) {
+    picture = AllocateMemory(width * height * 2, "C:\\FF7\\condor\\cd_ddraw.cpp", 225);
+    if (!picture) {
         return 0;
     }
-    return local_4i;
+    return picture;
 }
 
-/* @draft 0x005FA929 ff7 func_005FA929 */
-void func_005FA929(int *arg0, int arg1, u16 arg2)
+/* WHAT IT DOES: Draws a line across the whole screen on a surface, two lines high.
+ * HOW: Locks the surface and writes 320 pairs of pixels to the line and to the one below it.
+ *      The place is moved down by the 20 lines of the black strip. Nothing calls it.
+ * Entry: the surface, the line and the colour.
+ * Exit: nothing. */
+/* @implements 0x005FA929 ff7 DrawCondorSurfaceLine */
+void DrawCondorSurfaceLine(int *surface, int lineY, u16 colour)
 {
-    u32 local_14i;
-    u16 local_10d;
-    int *local_Cf;
-    int *local_8f;
-    int local_4i;
+    u32 linePitch;
+    u16 column;
+    int *surfacePixels;
+    int *pixels;
+    int thisPixelPair;
 
-    local_Cf = 0;
-    if (!arg0) {
+    surfacePixels = 0;
+    if (!surface) {
     } else {
-        arg1 += 20;
-        if (func_005FA6F2(arg0, (int *)(int)&local_Cf, (int *)(int)&local_14i)) {
-            local_4i = arg2 << 16 | arg2;
-            local_8f = local_Cf;
-            for (local_10d = 0; local_10d < 320; local_10d++) {
-                local_8f[((arg1 * local_14i >> 2) + local_10d)] = local_4i;
-                local_8f[((arg1 * local_14i >> 2) + (local_14i >> 2) + local_10d)] = local_4i;
+        lineY += 20;
+        if (LockCondorSurface(surface, (int *)&surfacePixels, (int *)&linePitch)) {
+            thisPixelPair = colour << 16 | colour;
+            pixels = surfacePixels;
+            for (column = 0; column < 320; column++) {
+                pixels[((lineY * linePitch >> 2) + column)] = thisPixelPair;
+                pixels[((lineY * linePitch >> 2) + (linePitch >> 2) + column)] = thisPixelPair;
             }
-            func_005FA74D(arg0);
+            UnlockCondorSurface(surface);
         }
     }
 }
 
-/* @draft 0x005FAA01 ff7 func_005FAA01 */
+/* WHAT IT DOES: Blackens the strips above and below the picture of the double size.
+ * HOW: Locks the back surface and clears lines 0 to 19 and 460 to 479, 1280 bytes each. Nothing
+ *      calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005FAA01 ff7 BlackenCondorBorders */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_005FAA01(void)
+void BlackenCondorBorders(void)
 {
-    int local_14i;
-    u16 local_10d;
-    int local_Cf;
-    int local_8f;
-    int local_4i;
+    int pitch;
+    u16 the_line;
+    int writer;
+    int firstLine;
+    int surfacePixels;
 
-    local_Cf = 0;
-    local_8f = 0;
-    if (!func_005FA6F2(D_00CB0950, (int *)(int)&local_4i, (int *)(int)&local_14i)) {
+    writer = 0;
+    firstLine = 0;
+    if (!LockCondorSurface(condorBackSurface, &surfacePixels, &pitch)) {
     } else {
-        local_Cf = local_4i;
-        local_8f = local_Cf;
-        for (local_10d = 0; local_10d < 20; local_10d++) {
-            memset((char *)local_Cf, 0, 0x500);
-            local_Cf += local_14i;
+        writer = surfacePixels;
+        firstLine = writer;
+        for (the_line = 0; the_line < 20; the_line++) {
+            memset((void *)writer, 0, 0x500);
+            writer += pitch;
         }
-        local_Cf = local_8f + local_14i * 460;
-        for (local_10d = 460; local_10d < 480; local_10d++) {
-            memset((char *)local_Cf, 0, 0x500);
-            local_Cf += local_14i;
+        writer = firstLine + pitch * 460;
+        for (the_line = 460; the_line < 480; the_line++) {
+            memset((void *)writer, 0, 0x500);
+            writer += pitch;
         }
-        func_005FA74D(D_00CB0950);
+        UnlockCondorSurface(condorBackSurface);
     }
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)

@@ -1,19 +1,23 @@
 #include "game.h"
 
-/* @draft 0x0064DB90 ff7 func_0064DB90 */
-int func_0064DB90(S_0063922B_m4 *arg0, S_0064DB90_C *arg1)
+/* WHAT IT DOES: Tints the parts of a model below the water line, with the values of an effect.
+ * HOW: Puts five numbers of 16 bits together from ten bytes and hands them on.
+ * Entry: the model, the bytes of the effect: red, green, blue, scale of the water line, flags.
+ * Exit: always 1. */
+/* @implements 0x0064DB90 ff7 TintModelByHeight */
+int TintModelByHeight(ModelScene *model, ModelEffectBytes *values)
 {
-    s16 local_14i;
-    s16 local_10d;
-    s16 local_Cf;
-    int local_8f;
-    s16 local_4i;
+    s16 blue;
+    s16 green;
+    s16 red;
+    int flags;
+    s16 heightScale;
 
-    local_Cf = arg1->f01 * 256 & 0xff00 | arg1->f00 & 0xff;
-    local_10d = arg1->f03 * 256 & 0xff00 | arg1->f02 & 0xff;
-    local_14i = arg1->f05 * 256 & 0xff00 | arg1->f04 & 0xff;
-    local_4i = arg1->f07 * 256 & 0xff00 | arg1->f06 & 0xff;
-    local_8f = (s16)(arg1->f09 * 256 & 0xff00 | arg1->f08 & 0xff);
-    func_0064B589(arg0, local_Cf, local_10d, local_14i, local_4i, local_8f);
+    red = values->value1 * 256 & 0xff00 | values->value0 & 0xff;
+    green = values->value3 * 256 & 0xff00 | values->value2 & 0xff;
+    blue = values->value5 * 256 & 0xff00 | values->value4 & 0xff;
+    heightScale = values->value7 * 256 & 0xff00 | values->value6 & 0xff;
+    flags = (s16)(values->value9 * 256 & 0xff00 | values->value8 & 0xff);
+    TintModelBelowWater(model, red, green, blue, heightScale, flags);
     return 1;
 }

@@ -1,1106 +1,1198 @@
 #include "game.h"
 
-/* @draft 0x007684F0 ff7 func_007684F0 */
-int func_007684F0(int arg0)
+/* WHAT IT DOES: Gives the segment at which the racers begin the final spurt.
+ * HOW: 990 on the long course, 800 on the short one.
+ * Entry: nonzero for the short course.
+ * Exit: the segment. */
+/* @implements 0x007684F0 ff7 GetSpurtSegment */
+int GetSpurtSegment(int shortCourse)
 {
-    if (!arg0) {
+    if (!shortCourse) {
         return 990;
     }
     return 800;
 }
 
-/* @draft 0x00768507 ff7 func_00768507 */
-void func_00768507(void)
+/* WHAT IT DOES: Draws up the six racers: their abilities, lanes, places on the starting line,
+ *      names and the colours of the riders.
+ * HOW: Mixes the six starting lanes. The player's chocobo takes its abilities from the saved
+ *      variables, the others get speeds by the class of the race with a random part, and
+ *      intelligence 50 or 100. The intelligence decides which of the four lanes given for a
+ *      segment a racer aims at and how far it can move to the side. Green chocobos are slowed
+ *      only by ground 1, blue ones only by ground 2, black and gold ones by none, all others by
+ *      both. All start in segment 10. Teioh is a copy of the player's chocobo with a quarter
+ *      more stamina, a tenth more speed, 100 in acceleration and intelligence, and no slow
+ *      ground. The others get names out of 45 and one of four riding styles, which gives the
+ *      rider its colour. The first heading is taken between segments 2048 and 2049, which the
+ *      course does not have, but it is replaced at once.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00768507 ff7 SetUpRacers */
+void SetUpRacers(void)
 {
-    S_00768507_m134 *local_134m;
-    int unused_130j[3];
-    int local_124n;
-    int unused_120k[2];
-    u8 *local_118k;
-    int unused_114l;
-    int local_110m;
-    int local_10Cm;
-    int local_108j;
-    int local_104k;
-    int local_100k;
-    int local_FCn;
-    int local_F8k;
-    int local_F4l;
-    int local_F0l;
-    int local_ECl;
-    s16 local_E8j;
-    int local_E4j;
-    int local_E0g;
-    S_00768507_mDC *local_DC;
-    int local_D8h;
-    int local_D4;
-    int local_D0f;
-    int unused_CCd;
-    S_0040AA70_m8 *local_C8f;
-    int local_C4g[45];
-    float local_10l;
-    float local_Ck;
-    float local_8i;
-    int local_4i;
+    RiderModelColour *curRiderModel;
+    int ownNotUsed[3];
+    int letterKept;
+    int spareUsed[2];
+    u8 *name_letters;
+    int notUsed;
+    int theKeptTargetXY;
+    int keptTargetZ;
+    int placeXY;
+    int placeZ;
+    int swapLane;
+    int secondPickValue;
+    int firstPickUsed;
+    int ownRightShare;
+    int nameSwap;
+    int oneName;
+    s16 racerHere;
+    int nameIndexNow;
+    int secondName;
+    ChocoboRacer *current;
+    int curAheadX;
+    int ownAheadY;
+    int ownAheadZ;
+    int unused;
+    GraphicsState *graphicsHere;
+    int nameOrder[45];
+    float addedBlueNow;
+    float curAddedGreen;
+    float addedRed;
+    int alpha;
 
-    local_C8f = func_00675C8B();
-    for (local_E8j = 0; local_E8j < 6; local_E8j++) {
-        local_DC = (S_00768507_mDC *)(local_E8j * 164 + (int)&D_00E62740[0].f00);
-        local_DC->f7C = local_E8j * 224 / 6 + 16;
+    graphicsHere = GetGraphicsState();
+    for (racerHere = 0; racerHere < 6; racerHere++) {
+        current = &chocoboRacers[racerHere];
+        current->lane = racerHere * 224 / 6 + 16;
     }
-    for (local_E8j = 0; local_E8j < 40; local_E8j++) {
-        local_F8k = rand() % 6;
-        local_FCn = rand() % 6;
-        local_100k = D_00E62740[local_F8k].f7C;
-        D_00E62740[local_F8k].f7C = D_00E62740[local_FCn].f7C;
-        D_00E62740[local_FCn].f7C = local_100k;
+    for (racerHere = 0; racerHere < 40; racerHere++) {
+        firstPickUsed = rand() % 6;
+        secondPickValue = rand() % 6;
+        swapLane = chocoboRacers[firstPickUsed].lane;
+        chocoboRacers[firstPickUsed].lane = chocoboRacers[secondPickValue].lane;
+        chocoboRacers[secondPickValue].lane = swapLane;
     }
-    for (local_E8j = 0; local_E8j < 6; local_E8j++) {
-        local_DC = (S_00768507_mDC *)(local_E8j * 164 + (int)&D_00E62740[0].f00);
-        if (D_00E62710 && !local_E8j) {
-            local_DC->f58 = D_00DB20CE + D_00DB20CF * 256;
-            local_DC->f56 = D_00DB20D0 + D_00DB20D1 * 256;
-            local_DC->f5E = D_00DB20D2;
-            local_DC->f62 = D_00DB20D3;
-            local_DC->f06 = rand() % 4;
-            local_DC->f6C = D_00DB20DE + D_00DB20DF * 256;
-            local_DC->f68 = local_DC->f6C;
-            local_DC->f60 = 1;
-            local_DC->f4C = D_00DB20D6;
-            local_DC->f5C = local_DC->f64 / 10;
-            switch (D_00DB20D5) {
+    for (racerHere = 0; racerHere < 6; racerHere++) {
+        current = &chocoboRacers[racerHere];
+        if (playerInRace && !racerHere) {
+            current->sprintSpeed = raceSprintSpeedLow + raceSprintSpeedHigh * 256;
+            current->runSpeed = raceRunSpeedLow + raceRunSpeedHigh * 256;
+            current->acceleration = raceAcceleration;
+            current->cooperation = raceCooperation;
+            current->ridingStyle = rand() % 4;
+            current->maxStamina = raceStaminaLow + raceStaminaHigh * 256;
+            current->stamina = current->maxStamina;
+            current->ridesItself = 1;
+            current->personality = racePersonality;
+            current->cleverness = current->intelligence / 10;
+            switch (raceChocoboKind) {
             case 1:
-                local_DC->f86 = 1;
+                current->slowTerrain = 1;
                 break;
             case 2:
-                local_DC->f86 = 2;
+                current->slowTerrain = 2;
                 break;
             case 3:
             case 4:
-                local_DC->f86 = 0;
+                current->slowTerrain = 0;
                 break;
             default:
-                local_DC->f86 = 3;
+                current->slowTerrain = 3;
             }
-            local_DC->f64 = D_00DB20D4;
+            current->intelligence = raceIntelligence;
         } else {
-            local_DC->f58 = D_0096BAA0[D_00DB20DB].f00 + rand() % D_0096BAA0[D_00DB20DB].f02;
-            local_DC->f56 = D_0096BAA0[D_00DB20DB].f04 + rand() % D_0096BAA0[D_00DB20DB].f06;
-            local_DC->f5E = 50;
-            local_DC->f62 = 100;
-            local_DC->f06 = rand() % 4;
-            local_DC->f6C = D_0096BAA0[D_00DB20DB].f00 + rand() % 300;
-            local_DC->f68 = local_DC->f6C;
-            local_DC->f60 = 1;
-            local_DC->f4C = rand() & 7 ? 0 : 2;
-            local_DC->f5C = local_DC->f64 / 10;
-            local_DC->f86 = 3;
-            local_DC->f64 = (rand() & 1) * 50 + 50;
+            current->sprintSpeed = racerClassSpeeds[raceClassChosen].sprintBase + rand() % racerClassSpeeds[raceClassChosen].sprintRange;
+            current->runSpeed = racerClassSpeeds[raceClassChosen].runBase + rand() % racerClassSpeeds[raceClassChosen].runRange;
+            current->acceleration = 50;
+            current->cooperation = 100;
+            current->ridingStyle = rand() % 4;
+            current->maxStamina = racerClassSpeeds[raceClassChosen].sprintBase + rand() % 300;
+            current->stamina = current->maxStamina;
+            current->ridesItself = 1;
+            current->personality = rand() & 7 ? 0 : 2;
+            current->cleverness = current->intelligence / 10;
+            current->slowTerrain = 3;
+            current->intelligence = (rand() & 1) * 50 + 50;
         }
-        if (local_DC->f64 < 40) {
-            local_DC->f52 = 3;
-            local_DC->f66 = (40 - local_DC->f64) / 10;
-        } else if (local_DC->f64 < 60) {
-            local_DC->f52 = 2;
-            local_DC->f66 = (60 - local_DC->f64) / 5;
-        } else if (local_DC->f64 < 80) {
-            local_DC->f52 = 1;
-            local_DC->f66 = (80 - local_DC->f64) / 5;
+        if (current->intelligence < 40) {
+            current->lineChoice = 3;
+            current->sideStep = (40 - current->intelligence) / 10;
+        } else if (current->intelligence < 60) {
+            current->lineChoice = 2;
+            current->sideStep = (60 - current->intelligence) / 5;
+        } else if (current->intelligence < 80) {
+            current->lineChoice = 1;
+            current->sideStep = (80 - current->intelligence) / 5;
         } else {
-            local_DC->f52 = 0;
-            local_DC->f66 = (110 - local_DC->f64) / 5;
+            current->lineChoice = 0;
+            current->sideStep = (110 - current->intelligence) / 5;
         }
-        local_DC->f5C = local_DC->f64 / 8;
-        local_DC->f98 = D_00E62714->f04;
-        local_DC->f82 = local_E8j;
-        local_DC->f04 = local_DC->f56 / 2;
-        local_DC->f4E = local_DC->f56;
-        local_DC->f00 = 10;
-        local_DC->f02 = 11;
-        local_DC->f84 = 0;
-        local_DC->f9A = 0xffff;
-        local_DC->fA0 = 0;
-        local_DC->f9E = 0;
-        local_DC->f9C = 0;
-        local_DC->fA2 = 0;
-        local_F4l = 256 - local_DC->f7C;
-        local_DC->f96 = local_DC->f7C;
-        local_DC->f10 = (D_00E62BE4[local_DC->f00].f00 * local_DC->f7C + D_00E62BE4[local_DC->f00].f08 * local_F4l) / 256;
-        local_DC->f12 = (D_00E62BE4[local_DC->f00].f02 * local_DC->f7C + D_00E62BE4[local_DC->f00].f0A * local_F4l) / 256;
-        local_DC->f14 = (D_00E62BE4[local_DC->f00].f04 * local_DC->f7C + D_00E62BE4[local_DC->f00].f0C * local_F4l) / 256;
-        local_DC->f40 = local_DC->f10;
-        local_DC->f42 = local_DC->f12;
-        local_DC->f44 = local_DC->f14;
-        local_DC->f28 = (D_00E62BE4[local_DC->f02].f00 * local_DC->f7C + D_00E62BE4[local_DC->f02].f08 * local_F4l) / 256;
-        local_DC->f2A = (D_00E62BE4[local_DC->f02].f02 * local_DC->f7C + D_00E62BE4[local_DC->f02].f0A * local_F4l) / 256;
-        local_DC->f2C = (D_00E62BE4[local_DC->f02].f04 * local_DC->f7C + D_00E62BE4[local_DC->f02].f0C * local_F4l) / 256;
-        local_DC->f30 = 0;
-        local_DC->f32 = 0;
-        local_DC->f34 = 0;
-        local_DC->f38 = 0;
-        local_DC->f3A = 0;
-        local_DC->f3C = 0;
-        local_DC->f32 = func_0077316F((S_0077316F_8 *)((int)D_00E62BE4 + 0xc000), (S_0077316F_C *)((int)D_00E62BE4 + 0xc018));
-        local_DC->f70 = 0;
-        local_DC->f72 = 0;
-        local_DC->f76 = local_DC->f04 / D_00E62604;
-        local_DC->f7E = 0;
-        local_DC->f80 = 0;
-        local_D8h = local_DC->f28 - local_DC->f10;
-        local_D4 = local_DC->f2A - local_DC->f12;
-        local_D0f = local_DC->f2C - local_DC->f14;
-        func_00663370((P_00A21A58 *)(int)&local_D8h, (P_00A21A58 *)(int)&local_D8h);
-        local_DC->f3A = func_007730F0(local_D8h, local_D0f);
-        local_DC->f32 = local_DC->f3A;
+        current->cleverness = current->intelligence / 8;
+        current->spurtSegment = raceCourse->spurtSegment;
+        current->rank = racerHere;
+        current->speed = current->runSpeed / 2;
+        current->cruisingSpeed = current->runSpeed;
+        current->segment = 10;
+        current->nextSegment = 11;
+        current->stuckTime = 0;
+        current->canSpurt = 0xffff;
+        current->quickStart = 0;
+        current->unusedFlag = 0;
+        current->traitFlag7 = 0;
+        current->steadyPace = 0;
+        ownRightShare = 256 - current->lane;
+        current->startLane = current->lane;
+        current->x = (courseSegments[current->segment].leftX * current->lane + courseSegments[current->segment].rightX * ownRightShare) / 256;
+        current->y = (courseSegments[current->segment].leftY * current->lane + courseSegments[current->segment].rightY * ownRightShare) / 256;
+        current->z = (courseSegments[current->segment].leftZ * current->lane + courseSegments[current->segment].rightZ * ownRightShare) / 256;
+        current->startX = current->x;
+        current->startY = current->y;
+        current->startZ = current->z;
+        current->targetX = (courseSegments[current->nextSegment].leftX * current->lane + courseSegments[current->nextSegment].rightX * ownRightShare) / 256;
+        current->targetY = (courseSegments[current->nextSegment].leftY * current->lane + courseSegments[current->nextSegment].rightY * ownRightShare) / 256;
+        current->targetZ = (courseSegments[current->nextSegment].leftZ * current->lane + courseSegments[current->nextSegment].rightZ * ownRightShare) / 256;
+        current->angleX = 0;
+        current->heading = 0;
+        current->angleZ = 0;
+        current->targetAngleX = 0;
+        current->targetHeading = 0;
+        current->targetAngleZ = 0;
+        current->heading = GetSegmentAngle(courseSegments + 2048, courseSegments + 2049);
+        current->place = 0;
+        current->animationTime = 0;
+        current->animationStep = current->speed / racerStepDivisor;
+        current->finished = 0;
+        current->animation = 0;
+        curAheadX = current->targetX - current->x;
+        ownAheadY = current->targetY - current->y;
+        ownAheadZ = current->targetZ - current->z;
+        PsxVectorNormal((EffectScratchWork *)&curAheadX, (EffectScratchWork *)&curAheadX);
+        current->targetHeading = GetRaceDirectionAngle(curAheadX, ownAheadZ);
+        current->heading = current->targetHeading;
     }
-    if (D_00DB20DA) {
-        local_108j = D_00E627F4;
-        local_104k = D_00E627F8;
-        local_110m = D_00E6280C;
-        local_10Cm = D_00E62810;
-        *(Block164 *)D_00E627E4 = *(Block164 *)D_00E62740;
-        D_00E627F4 = local_108j;
-        D_00E627F8 = local_104k;
-        D_00E62824 = local_108j;
-        D_00E62828 = local_104k;
-        D_00E6280C = local_110m;
-        D_00E62810 = local_10Cm;
-        D_00E62850 += D_00E62850 / 4;
-        D_00E6284C += D_00E6284C / 4;
-        D_00E6283A += D_00E6283A / 10;
-        D_00E6283C += D_00E6283C / 10;
-        D_00E62842 = 100;
-        D_00E62848 = 100;
-        D_00E62874 = 2;
-        D_00E627EA = 3;
-        D_00E6286A = 0;
-        D_00E62874 = 9;
-        D_00E62876 = 1;
+    if (raceAgainstTeioh) {
+        placeXY = teiohPlaceXY;
+        placeZ = teiohPlaceZ;
+        theKeptTargetXY = teiohTargetXY;
+        keptTargetZ = teiohTargetZ;
+        *(Block164 *)secondRacer = *(Block164 *)chocoboRacers;
+        teiohPlaceXY = placeXY;
+        teiohPlaceZ = placeZ;
+        teiohStartXY = placeXY;
+        teiohStartZ = placeZ;
+        teiohTargetXY = theKeptTargetXY;
+        teiohTargetZ = keptTargetZ;
+        teiohMaxStamina += teiohMaxStamina / 4;
+        teiohStamina += teiohStamina / 4;
+        teiohRunSpeed += teiohRunSpeed / 10;
+        teiohSprintSpeed += teiohSprintSpeed / 10;
+        teiohAcceleration = 100;
+        teiohIntelligence = 100;
+        teiohRiderModel = 2;
+        teiohRidingStyle = 3;
+        teiohSlowTerrain = 0;
+        teiohRiderModel = 9;
+        teiohChocoboModel = 1;
     }
-    for (local_E4j = 0; local_E4j < 45; local_E4j++) {
-        local_C4g[local_E4j] = local_E4j;
+    for (nameIndexNow = 0; nameIndexNow < 45; nameIndexNow++) {
+        nameOrder[nameIndexNow] = nameIndexNow;
     }
-    for (local_E4j = 0; local_E4j < 200; local_E4j++) {
-        local_ECl = rand() % 45;
-        local_E0g = rand() % 45;
-        local_F0l = local_C4g[local_ECl];
-        local_C4g[local_ECl] = local_C4g[local_E0g];
-        local_C4g[local_E0g] = local_F0l;
+    for (nameIndexNow = 0; nameIndexNow < 200; nameIndexNow++) {
+        oneName = rand() % 45;
+        secondName = rand() % 45;
+        nameSwap = nameOrder[oneName];
+        nameOrder[oneName] = nameOrder[secondName];
+        nameOrder[secondName] = nameSwap;
     }
-    for (local_E8j = 0; local_E8j < 6; local_E8j++) {
-        if (D_00DB20DA && local_E8j == 1) {
-            for (local_124n = 0; local_124n < 8; local_124n++) {
-                *(u8 *)((char *)D_00E62740 + local_E8j * 164 + local_124n + 136) = D_0096DF68[local_124n];
+    for (racerHere = 0; racerHere < 6; racerHere++) {
+        if (raceAgainstTeioh && racerHere == 1) {
+            for (letterKept = 0; letterKept < 8; letterKept++) {
+                *(u8 *)((char *)chocoboRacers + racerHere * 164 + letterKept + 136) = teiohName[letterKept];
             }
         } else {
-            local_118k = (u8 *)(local_C4g[local_E8j] * 7 + (int)D_0096E318);
-            for (local_124n = 0; local_124n < 6; local_124n++) {
-                *(u8 *)((char *)D_00E62740 + local_E8j * 164 + local_124n + 136) = *local_118k;
-                local_118k++;
+            name_letters = (u8 *)(nameOrder[racerHere] * 7 + (int)racerNames);
+            for (letterKept = 0; letterKept < 6; letterKept++) {
+                *(u8 *)((char *)chocoboRacers + racerHere * 164 + letterKept + 136) = *name_letters;
+                name_letters++;
             }
-            *(u8 *)((char *)D_00E62740 + local_E8j * 164 + local_124n + 136) = 255;
-            if (D_00E62710 && local_E8j) {
-                func_00769637(local_E8j, 0, 0);
+            *(u8 *)((char *)chocoboRacers + racerHere * 164 + letterKept + 136) = 255;
+            if (playerInRace && racerHere) {
+                GiveRacerTraits(racerHere, 0, 0);
             }
         }
     }
-    if (D_00E62710) {
-        *(int *)((char *)D_00E62740 + 136) = *(int *)D_00DB20C4;
-        D_00E62740[0].f8C = D_00DB20C8;
-        D_00E62740[0].f8E = 255;
+    if (playerInRace) {
+        *(int *)((char *)chocoboRacers + 136) = *(int *)chocoboName;
+        chocoboRacers[0].nameEnd = chocoboNameEnd;
+        chocoboRacers[0].nameStop = 255;
     }
-    for (local_E8j = 0; local_E8j < 6; local_E8j++) {
-        local_DC = (S_00768507_mDC *)(local_E8j * 164 + (int)&D_00E62740[0].f00);
-        local_134m = (S_00768507_m134 *)((int)D_00E62FD0 + local_DC->f90 * 60);
-        if (D_00DB20DA && local_E8j == 1) {
+    for (racerHere = 0; racerHere < 6; racerHere++) {
+        current = &chocoboRacers[racerHere];
+        curRiderModel = (RiderModelColour *)((int)raceModels + current->riderModel * 60);
+        if (raceAgainstTeioh && racerHere == 1) {
             continue;
         }
-        if (D_00E62710 && !local_E8j) {
+        if (playerInRace && !racerHere) {
             continue;
         }
-        switch (local_DC->f06) {
+        switch (current->ridingStyle) {
         case 0:
-            local_134m->f08 = 0;
-            local_134m->f07 = 0;
-            local_134m->f06 = 0;
-            local_8i = (float)local_134m->f06 / 256.0f;
-            local_Ck = (float)local_134m->f07 / 256.0f;
-            local_10l = (float)local_134m->f08 / 256.0f;
-            local_4i = 0x3f800000;
-            func_006844B0((int)&local_10l, local_134m->f34->fB4, (int)local_C8f);
+            curRiderModel->blue = 0;
+            curRiderModel->green = 0;
+            curRiderModel->red = 0;
+            addedRed = (float)curRiderModel->red / 256.0f;
+            curAddedGreen = (float)curRiderModel->green / 256.0f;
+            addedBlueNow = (float)curRiderModel->blue / 256.0f;
+            alpha = 0x3f800000;
+            AddSkeletonColour((int)&addedBlueNow, curRiderModel->animatedModel->skeleton, (int)graphicsHere);
             break;
         case 1:
-            local_134m->f06 = 64;
-            local_134m->f07 = 64;
-            local_134m->f08 = 0;
-            local_8i = (float)local_134m->f06 / 256.0f;
-            local_Ck = (float)local_134m->f07 / 256.0f;
-            local_10l = (float)local_134m->f08 / 256.0f;
-            local_4i = 0x3f800000;
-            func_006844B0((int)&local_10l, local_134m->f34->fB4, (int)local_C8f);
+            curRiderModel->red = 64;
+            curRiderModel->green = 64;
+            curRiderModel->blue = 0;
+            addedRed = (float)curRiderModel->red / 256.0f;
+            curAddedGreen = (float)curRiderModel->green / 256.0f;
+            addedBlueNow = (float)curRiderModel->blue / 256.0f;
+            alpha = 0x3f800000;
+            AddSkeletonColour((int)&addedBlueNow, curRiderModel->animatedModel->skeleton, (int)graphicsHere);
             break;
         case 2:
-            local_134m->f06 = 64;
-            local_134m->f07 = 16;
-            local_134m->f08 = 0;
-            local_8i = (float)local_134m->f06 / 256.0f;
-            local_Ck = (float)local_134m->f07 / 256.0f;
-            local_10l = (float)local_134m->f08 / 256.0f;
-            local_4i = 0x3f800000;
-            func_006844B0((int)&local_10l, local_134m->f34->fB4, (int)local_C8f);
+            curRiderModel->red = 64;
+            curRiderModel->green = 16;
+            curRiderModel->blue = 0;
+            addedRed = (float)curRiderModel->red / 256.0f;
+            curAddedGreen = (float)curRiderModel->green / 256.0f;
+            addedBlueNow = (float)curRiderModel->blue / 256.0f;
+            alpha = 0x3f800000;
+            AddSkeletonColour((int)&addedBlueNow, curRiderModel->animatedModel->skeleton, (int)graphicsHere);
             break;
         case 3:
-            local_134m->f06 = 0;
-            local_134m->f07 = 16;
-            local_134m->f08 = 64;
-            local_8i = (float)local_134m->f06 / 256.0f;
-            local_Ck = (float)local_134m->f07 / 256.0f;
-            local_10l = (float)local_134m->f08 / 256.0f;
-            local_4i = 0x3f800000;
-            func_006844B0((int)&local_10l, local_134m->f34->fB4, (int)local_C8f);
+            curRiderModel->red = 0;
+            curRiderModel->green = 16;
+            curRiderModel->blue = 64;
+            addedRed = (float)curRiderModel->red / 256.0f;
+            curAddedGreen = (float)curRiderModel->green / 256.0f;
+            addedBlueNow = (float)curRiderModel->blue / 256.0f;
+            alpha = 0x3f800000;
+            AddSkeletonColour((int)&addedBlueNow, curRiderModel->animatedModel->skeleton, (int)graphicsHere);
         }
     }
 }
 
-/* @draft 0x00769637 ff7 func_00769637 */
-void func_00769637(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Gives a racer two traits.
+ * HOW: Applies one after the other. The race only ever asks for trait 0 twice, which changes
+ *      nothing.
+ * Entry: the number of the racer and the numbers of the traits.
+ * Exit: nothing. */
+/* @implements 0x00769637 ff7 GiveRacerTraits */
+void GiveRacerTraits(int racer, int firstTrait, int secondTrait)
 {
-    func_0076965C(arg0, arg1);
-    func_0076965C(arg0, arg2);
+    ApplyRacerTrait(racer, firstTrait);
+    ApplyRacerTrait(racer, secondTrait);
 }
 
-/* @draft 0x0076965C ff7 func_0076965C */
-void func_0076965C(int arg0, int arg1)
+/* WHAT IT DOES: Changes the abilities of a racer by one trait.
+ * HOW: 1 and 3 move the start of the final spurt by 20 segments; 2 more than doubles the
+ *      stamina and 8 halves it; 4 sets personality 2; 5 forbids the spurt; 6 gives full
+ *      intelligence and riding style 3; 7 sets a mark that nothing reads; 9 and 10 take ground
+ *      1 or 2 off the slow ground; 11 gives a quick start and halves the stamina in one case of
+ *      two; 12 keeps the pace steady; 13 makes the racer aim at the worst lane.
+ * Entry: the number of the racer and of the trait.
+ * Exit: nothing. */
+/* @implements 0x0076965C ff7 ApplyRacerTrait */
+void ApplyRacerTrait(int racer, int trait)
 {
-    S_0076965C_m4 *local_4i;
+    ChocoboRacer *current;
 
-    local_4i = (S_0076965C_m4 *)(arg0 * 164 + (int)&D_00E62740[0].f00);
-    switch (arg1) {
+    current = &chocoboRacers[racer];
+    switch (trait) {
     case 1:
-        local_4i->f98 = D_00E62714->f04 + 20;
+        current->spurtSegment = raceCourse->spurtSegment + 20;
         break;
     case 2:
-        local_4i->f6C += local_4i->f6C * 4 / 3;
-        local_4i->f68 = local_4i->f6C;
+        current->maxStamina += current->maxStamina * 4 / 3;
+        current->stamina = current->maxStamina;
         break;
     case 3:
-        local_4i->f98 = D_00E62714->f04 - 20;
+        current->spurtSegment = raceCourse->spurtSegment - 20;
         break;
     case 4:
-        local_4i->f4C = 2;
+        current->personality = 2;
         break;
     case 5:
-        local_4i->f9A = 0;
+        current->canSpurt = 0;
         break;
     case 6:
-        local_4i->f64 = 100;
-        local_4i->f52 = 0;
-        local_4i->f06 = 3;
+        current->intelligence = 100;
+        current->lineChoice = 0;
+        current->ridingStyle = 3;
         break;
     case 7:
-        local_4i->f9C = 0xffff;
+        current->traitFlag7 = 0xffff;
         break;
     case 8:
-        local_4i->f6C /= 2;
-        local_4i->f68 = local_4i->f6C;
+        current->maxStamina /= 2;
+        current->stamina = current->maxStamina;
         break;
     case 9:
-        local_4i->f86 &= 2;
+        current->slowTerrain &= 2;
         break;
     case 10:
-        local_4i->f86 &= 1;
+        current->slowTerrain &= 1;
         break;
     case 11:
-        local_4i->fA0 = 0xffff;
+        current->quickStart = 0xffff;
         if (rand() & 1) {
-            local_4i->f6C /= 2;
+            current->maxStamina /= 2;
         }
         break;
     case 12:
-        local_4i->fA2 = 0xffff;
+        current->steadyPace = 0xffff;
         break;
     case 13:
-        local_4i->f52 = 3;
+        current->lineChoice = 3;
     }
 }
 
-/* @draft 0x00769818 ff7 func_00769818 */
-void func_00769818(void)
+/* WHAT IT DOES: Works out the present order of the racers and moves all of them and the
+ *      camera's racer.
+ * HOW: Sorts the racers by the segment they have reached. The number of the last one is read
+ *      one entry past a list of five, which is the sixth entry.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00769818 ff7 MoveRacers */
+void MoveRacers(void)
 {
-    int local_3Ck;
-    int local_38f[6];
-    int local_20e;
-    int local_1Cc;
-    int local_18o[5];
-    int local_4i;
+    int swap;
+    int segments[6];
+    int inner;
+    int racer;
+    int racerOrder[5];
+    int lastPlaced;
 
-    for (local_1Cc = 0; local_1Cc < 6; local_1Cc++) {
-        local_38f[local_1Cc] = D_00E62740[local_1Cc].f00;
-        local_18o[local_1Cc] = local_1Cc;
+    for (racer = 0; racer < 6; racer++) {
+        segments[racer] = chocoboRacers[racer].segment;
+        racerOrder[racer] = racer;
     }
-    for (local_1Cc = 0; local_1Cc < 6; local_1Cc++) {
-        for (local_20e = local_1Cc; local_20e < 6; local_20e++) {
-            if (local_38f[local_1Cc] < local_38f[local_20e]) {
-                local_3Ck = local_38f[local_1Cc];
-                local_38f[local_1Cc] = local_38f[local_20e];
-                local_38f[local_20e] = local_3Ck;
-                local_3Ck = local_18o[local_1Cc];
-                local_18o[local_1Cc] = local_18o[local_20e];
-                local_18o[local_20e] = local_3Ck;
+    for (racer = 0; racer < 6; racer++) {
+        for (inner = racer; inner < 6; inner++) {
+            if (segments[racer] < segments[inner]) {
+                swap = segments[racer];
+                segments[racer] = segments[inner];
+                segments[inner] = swap;
+                swap = racerOrder[racer];
+                racerOrder[racer] = racerOrder[inner];
+                racerOrder[inner] = swap;
             }
         }
     }
-    for (local_1Cc = 0; local_1Cc < 6; local_1Cc++) {
-        D_00E62740[local_18o[local_1Cc]].f82 = local_1Cc;
+    for (racer = 0; racer < 6; racer++) {
+        chocoboRacers[racerOrder[racer]].rank = racer;
     }
-    D_00E644D4 = local_4i;
-    for (local_1Cc = 0; local_1Cc < 6; local_1Cc++) {
-        func_00769964(local_1Cc);
+    lastRacer = lastPlaced;
+    for (racer = 0; racer < 6; racer++) {
+        MoveRacer(racer);
     }
-    if (D_00E62710) {
-        func_0076BBF5(1);
+    if (playerInRace) {
+        MoveCameraRacer(1);
     } else {
-        func_0076BBF5(0);
+        MoveCameraRacer(0);
     }
 }
 
-/* @draft 0x00769964 ff7 func_00769964 */
-void func_00769964(s16 arg0)
+/* WHAT IT DOES: Moves one racer for a frame, chooses its animation, and pushes it off the
+ *      racers it touches.
+ * HOW: Before the start it shows the waiting animation. After the finish the animation depends
+ *      on the place: win for the first, lose for the last; Teioh has rules of its own. The
+ *      animation goes on with the speed. When another racer is nearer than 150, both are pushed
+ *      apart by a share of their speeds and this one loses an eighth of its speed, not going
+ *      under 100. The first racer makes a noise at a bump, but only once in 30 frames, louder
+ *      the nearer it is. At last the racer is brought to the screen; when it can be seen,
+ *      chocobo and rider get its place and turn. Each empty if (0) is a test the compiler left
+ *      out: no code of it is left, only a gap in the order the registers are used.
+ * Entry: the number of the racer.
+ * Exit: nothing. */
+/* @implements 0x00769964 ff7 MoveRacer */
+void MoveRacer(s16 racer)
 {
-    int local_50i;
-    int local_4Cm;
-    int local_48g;
-    int local_44h;
-    int local_40f;
-    int local_3C;
-    int unused_38p;
-    S_00769964_m34 *local_34;
-    int local_30e;
-    S_00769964_m2C *local_2Ce;
-    s16 local_28c[4];
-    int local_20p;
-    S_00769964_m1C *local_1Cc;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    S_00769964_m8 *local_8i;
-    int local_4i;
+    int bumpVolume;
+    int ownDivisor;
+    int pushAngle;
+    int directionX;
+    int ownAwayY;
+    int myAwayZ;
+    int notUsed;
+    ChocoboRacer *otherKept;
+    int otherDivisor;
+    RacingRiderModel *rider;
+    s16 screenPlace[4];
+    int gapZ;
+    RacingChocoboModel *chocobo;
+    int otherIndexLocal;
+    int distance;
+    int depth;
+    int theFlag;
+    ChocoboRacer *ownCurrent;
+    int ownFogFactor;
 
-    local_8i = (S_00769964_m8 *)(arg0 * 164 + (int)&D_00E62740[0].f00);
-    if (!D_00E626E0) {
-        local_8i->f80 = 3;
-        local_8i->f76 = 256;
-        local_8i->f04 = 10;
-    } else if (local_8i->f04) {
-        func_00769F88(arg0);
-        local_8i->f76 = local_8i->f04 / D_00E62604;
+    ownCurrent = &chocoboRacers[racer];
+    if (!raceStarted) {
+        ownCurrent->animation = 3;
+        ownCurrent->animationStep = 256;
+        ownCurrent->speed = 10;
+    } else if (ownCurrent->speed) {
+        RunRacer(racer);
+        ownCurrent->animationStep = ownCurrent->speed / racerStepDivisor;
     } else {
-        D_00E626C8++;
-        if (D_00DB20DA && local_8i->f92 == 1) {
-            switch (local_8i->f70) {
+        raceStillCount++;
+        if (raceAgainstTeioh && ownCurrent->chocoboModel == 1) {
+            switch (ownCurrent->place) {
             case 1:
-                local_8i->f80 = 2;
+                ownCurrent->animation = 2;
                 break;
             case 2:
-                local_8i->f80 = 3;
+                ownCurrent->animation = 3;
                 break;
             default:
-                local_8i->f80 = 4;
+                ownCurrent->animation = 4;
             }
         } else {
-            switch (local_8i->f70) {
+            switch (ownCurrent->place) {
             case 1:
-                local_8i->f80 = 2;
+                ownCurrent->animation = 2;
                 break;
             case 6:
-                local_8i->f80 = 4;
+                ownCurrent->animation = 4;
                 break;
             default:
-                local_8i->f80 = 3;
+                ownCurrent->animation = 3;
             }
         }
-        local_8i->f76 = 256;
+        ownCurrent->animationStep = 256;
     }
-    local_8i->f72 += local_8i->f76;
-    local_8i->f74 += local_8i->f76;
-    local_1Cc = (S_00769964_m1C *)((int)D_00E62FD0 + local_8i->f92 * 60);
-    local_2Ce = (S_00769964_m2C *)((int)D_00E62FD0 + local_8i->f90 * 60);
-    if (local_8i->f72 >> 8 >= D_00960280[local_8i->f80]) {
-        if (local_8i->f78 != local_8i->f80) {
-            local_8i->f78 = local_8i->f80;
-            local_8i->f72 = 0;
+    ownCurrent->animationTime += ownCurrent->animationStep;
+    ownCurrent->animationTotal += ownCurrent->animationStep;
+    chocobo = (RacingChocoboModel *)((int)raceModels + ownCurrent->chocoboModel * 60);
+    rider = (RacingRiderModel *)((int)raceModels + ownCurrent->riderModel * 60);
+    if (ownCurrent->animationTime >> 8 >= racerAnimationLengths[ownCurrent->animation]) {
+        if (ownCurrent->lastAnimation != ownCurrent->animation) {
+            ownCurrent->lastAnimation = ownCurrent->animation;
+            ownCurrent->animationTime = 0;
         } else {
-            local_8i->f72 &= 0xff;
+            ownCurrent->animationTime &= 0xff;
         }
     }
-    for (local_18a = 0; local_18a < 6; local_18a++) {
-        if (local_18a == arg0) {
+    for (otherIndexLocal = 0; otherIndexLocal < 6; otherIndexLocal++) {
+        if (otherIndexLocal == racer) {
             continue;
         }
-        local_34 = (S_00769964_m34 *)(local_18a * 164 + (int)&D_00E62740[0].f00);
-        local_14n = local_8i->f10 - local_34->f10;
-        local_20p = local_8i->f14 - local_34->f14;
-        local_14n = func_006631F6(local_14n * local_14n + local_20p * local_20p);
-        if (local_14n < 150) {
-            if (local_34->f7E) {
-                local_34->f04 = local_8i->f04;
-                local_8i->f04 = 10;
+        otherKept = &chocoboRacers[otherIndexLocal];
+        distance = ownCurrent->x - otherKept->x;
+        gapZ = ownCurrent->z - otherKept->z;
+        distance = PsxSquareRoot0(distance * distance + gapZ * gapZ);
+        if (distance < 150) {
+            if (otherKept->finished) {
+                otherKept->speed = ownCurrent->speed;
+                ownCurrent->speed = 10;
             }
-            if (!local_34->f04 || !local_8i->f04) {
+            if (!otherKept->speed || !ownCurrent->speed) {
                 continue;
             }
-            local_44h = local_8i->f10 - local_34->f10;
-            local_40f = 0;
-            local_3C = local_8i->f14 - local_34->f14;
-            local_4Cm = 0x80000 / local_34->f04;
-            func_00663370((P_00A21A58 *)(int)&local_44h, (P_00A21A58 *)(int)&local_44h);
-            local_30e = 0x80000 / local_8i->f04;
-            local_48g = func_007730F0(local_44h, local_3C);
-            if (!local_8i->f92 && local_8i->f94 < 0) {
-                local_8i->f94 = 30;
-                local_50i = 127 - (D_00E625E8[arg0] >> 5);
-                D_00E62C4C->f00 = 163;
-                D_00E62C4C->f04 = local_50i;
-                func_00736F40(D_00E62C4C->f00, D_00E62C4C->f04, 0, 0, 0, 0, 0, 0, 0);
-                D_00E62C4C->f00 = 43;
-                D_00E62C4C->f04 = local_8i->f7C / 2;
-                D_00E62C4C->f08 = (rand() & 1) + 276;
-                func_00736F40(D_00E62C4C->f00, D_00E62C4C->f04, D_00E62C4C->f08, 0, 0, 0, 0, 0, 0);
+            directionX = ownCurrent->x - otherKept->x;
+            ownAwayY = 0;
+            myAwayZ = ownCurrent->z - otherKept->z;
+            ownDivisor = 0x80000 / otherKept->speed;
+            PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+            otherDivisor = 0x80000 / ownCurrent->speed;
+            pushAngle = GetRaceDirectionAngle(directionX, myAwayZ);
+            if (!ownCurrent->chocoboModel && ownCurrent->bumpWait < 0) {
+                ownCurrent->bumpWait = 30;
+                bumpVolume = 127 - (racerDepths[racer] >> 5);
+                raceSound->command = 163;
+                raceSound->value1 = bumpVolume;
+                RunSoundCommand(raceSound->command, raceSound->value1, 0, 0, 0, 0, 0, 0, 0);
+                raceSound->command = 43;
+                raceSound->value1 = ownCurrent->lane / 2;
+                raceSound->value2 = (rand() & 1) + 276;
+                RunSoundCommand(raceSound->command, raceSound->value1, raceSound->value2, 0, 0, 0, 0, 0, 0);
             }
-            if (local_4Cm) {
-                local_8i->f10 += func_00661FF8(local_48g) / local_4Cm;
-                local_8i->f14 += -func_00661FBD(local_48g) / local_4Cm;
-                local_8i->f04 -= local_8i->f04 / 8;
-                if (local_8i->f04 < 100) {
-                    local_8i->f04 = 100;
+            if (ownDivisor) {
+                ownCurrent->x += PsxSin(pushAngle) / ownDivisor;
+                ownCurrent->z += -PsxCos(pushAngle) / ownDivisor;
+                ownCurrent->speed -= ownCurrent->speed / 8;
+                if (ownCurrent->speed < 100) {
+                    ownCurrent->speed = 100;
                 }
             }
-            if (local_30e) {
-                local_34->f10 -= func_00661FF8(local_48g) / local_30e;
-                local_34->f14 -= -func_00661FBD(local_48g) / local_30e;
+            if (otherDivisor) {
+                otherKept->x -= PsxSin(pushAngle) / otherDivisor;
+                otherKept->z -= -PsxCos(pushAngle) / otherDivisor;
             }
         }
-        if (local_8i->f4C == 2 && local_14n < 170) {
+        if (ownCurrent->personality == 2 && distance < 170) {
             rand();
             if (0) {
-                local_8i->f48 = 4;
+                ownCurrent->sprintTime = 4;
             }
         }
     }
-    D_00E62608[arg0] = 0;
-    local_10o = func_00662B3D((P_009E5084 *)((int)local_8i + 16), (S_00662B3D_C *)(int)local_28c, (int *)(int)&local_4i, (int *)(int)&local_Ck);
-    if (local_10o < 0x898 && (local_28c[0] > -20 && (local_28c[0] < 350 && (local_28c[1] > 0 && local_28c[1] < 320)))) {
-        local_2Ce->f24 = 0;
-        local_1Cc->f24 = 0;
-        local_1Cc->f0A = 256 - (local_8i->f32 >> 4);
-        local_2Ce->f0A = local_1Cc->f0A;
-        local_1Cc->f00 = local_8i->f10;
-        local_2Ce->f00 = local_1Cc->f00;
-        local_1Cc->f02 = local_8i->f12;
-        local_2Ce->f02 = local_1Cc->f02;
-        local_1Cc->f04 = local_8i->f14;
-        local_2Ce->f04 = local_1Cc->f04;
-        D_00E62608[arg0] = 1;
-        D_00E625E8[arg0] = local_10o;
+    racersInView[racer] = 0;
+    depth = PsxRotTransPers((EffectScratchVector *)((int)ownCurrent + 16), (EffectScratchVector *)screenPlace, &ownFogFactor, &theFlag);
+    if (depth < 0x898 && (screenPlace[0] > -20 && (screenPlace[0] < 350 && (screenPlace[1] > 0 && screenPlace[1] < 320)))) {
+        rider->turnedAround = 0;
+        chocobo->turnedAround = 0;
+        chocobo->angleY = 256 - (ownCurrent->heading >> 4);
+        rider->angleY = chocobo->angleY;
+        chocobo->x = ownCurrent->x;
+        rider->x = chocobo->x;
+        chocobo->y = ownCurrent->y;
+        rider->y = chocobo->y;
+        chocobo->z = ownCurrent->z;
+        rider->z = chocobo->z;
+        racersInView[racer] = 1;
+        racerDepths[racer] = depth;
     }
 }
 
-/* @draft 0x00769F88 ff7 func_00769F88 */
-void func_00769F88(s16 arg0)
+/* WHAT IT DOES: Runs a racer along the course for a frame: its pace, its lane, its stamina and
+ *      its place.
+ * HOW: Behind the finish it slows down to a stop. When the racer has passed into another
+ *      segment, found by the side of the line across the course it is on, the riding is worked
+ *      out anew. The game rides by one of four styles and thinks about it now and then only: 0
+ *      keeps to its own speed (it compares places with the first racer where it seems to mean
+ *      segments), 1 sprints when it is last, 2 runs hard and sprints early until a third of its
+ *      stamina is left, 3 is like 0 but drifts back to its starting lane near the finish; all
+ *      but 2 sprint near the finish. The player asks for faster, slower or a sprint and steers
+ *      to the side, and the chocobo obeys as often as its cooperation says. One of low
+ *      cooperation may swerve and lose stamina and speed when a button is held. A sprint costs
+ *      a 300th of the stamina each time, and running faster than its own speed costs some too.
+ *      The game aims at the lane given for the racer's intelligence and turns aside for others.
+ *      The lane stays between 48 and 216. A tired racer loses a quarter of its speed, the last
+ *      one gains an eighth, the three in front are held back before the final spurt unless they
+ *      sprint, and bad ground slows by a quarter or more. Marks in the segment start camera
+ *      settings and models. A racer that stays more than 15 frames in a segment is put two
+ *      segments ahead. Past the last ten segments the racer gets its place and turns to where
+ *      it started; the music changes for the first racer, or for the player's place. Then the
+ *      racer turns a quarter of the way to its direction and moves, and its height is taken
+ *      from the plane of the course.
+ * Entry: the number of the racer.
+ * Exit: nothing. */
+/* @implements 0x00769F88 ff7 RunRacer */
+void RunRacer(s16 racer)
 {
-    int local_94h;
-    int local_90h;
-    int local_8Cl;
-    int local_88i;
-    int local_84f;
-    int unused_80n;
-    int local_7Ck;
-    int local_78g;
-    int local_74h;
-    int unused_70m;
-    int local_6Ch;
-    int local_68f;
-    int local_64f;
-    int local_60c;
-    int local_5Cf;
-    int unused_58o;
-    int local_54d;
-    s16 local_50d;
-    S_00769F88_m4C *local_4Cd;
-    int local_48a;
-    int local_44b;
-    int local_40c;
-    int unused_3Cp;
-    S_00769F88_m38 *local_38;
-    int local_34p;
-    int local_30a;
-    int local_2Cd;
-    int local_28n;
-    S_00769F88_m24 *local_24n;
-    int local_20n;
-    int local_1C;
-    int local_18o;
-    int unused_14h;
-    int local_10l;
-    int local_Cl;
-    int local_8i;
-    int unused_4m;
+    int target;
+    int rightShareHere;
+    int directionX;
+    int forwardY;
+    int myForwardZ;
+    int unusedWord;
+    int nextX;
+    int theAheadY;
+    int aheadZ;
+    int notUsed;
+    int place;
+    int otherIndex;
+    int jumpXKept;
+    int resetYHere;
+    int resetZVar;
+    int theUnused;
+    int leftOverShareHere;
+    s16 mark;
+    CourseRightEdge *right;
+    int normalXHeld;
+    int normalY;
+    int curNormalZ;
+    int unused;
+    CourseLeftEdge *leftEdgeHere;
+    int distance;
+    int lastSegment;
+    int curStep;
+    int valueWord;
+    ChocoboRacer *ownCurrent;
+    int fromLeftXUsed;
+    int fromLeftY;
+    int ownFromLeftZ;
+    int unusedNow;
+    int thisAcrossX;
+    int lineYUsed;
+    int lineZ;
+    int spareVar;
 
-    local_24n = (S_00769F88_m24 *)(arg0 * 164 + (int)&D_00E62740[0].f00);
-    if (local_24n->f7E) {
-        local_24n->f04 -= (local_24n->f70 + 1) * 80 + local_24n->f04 / 64;
-        if (local_24n->f04 < 100) {
-            local_24n->f04 = 0;
+    ownCurrent = &chocoboRacers[racer];
+    if (ownCurrent->finished) {
+        ownCurrent->speed -= (ownCurrent->place + 1) * 80 + ownCurrent->speed / 64;
+        if (ownCurrent->speed < 100) {
+            ownCurrent->speed = 0;
         } else {
-            local_24n->f80 = 0;
-            local_24n->f48 = 0;
-            if (local_24n->f4C == 2) {
-                local_24n->f72 = 0;
-                local_24n->f80 = 1;
-                local_24n->f04 -= 50;
+            ownCurrent->animation = 0;
+            ownCurrent->sprintTime = 0;
+            if (ownCurrent->personality == 2) {
+                ownCurrent->animationTime = 0;
+                ownCurrent->animation = 1;
+                ownCurrent->speed -= 50;
             }
         }
     }
-    local_2Cd = local_24n->f04;
-    local_38 = (S_00769F88_m38 *)((int)D_00E62BE4 + local_24n->f02 * 24);
-    local_4Cd = (S_00769F88_m4C *)((int)D_00E62BE4 + local_24n->f02 * 24 + 8);
-    local_10l = local_4Cd->f00 - local_38->f00;
-    local_Cl = 0;
-    local_8i = local_4Cd->f04 - local_38->f04;
-    local_20n = local_24n->f10 - local_38->f00;
-    local_1C = 0;
-    local_18o = local_24n->f14 - local_38->f04;
-    func_0066365F((P_00A97BB4 *)(int)&local_10l, (P_00A97BB4 *)(int)&local_20n, (P_00A21A58 *)(int)&local_10l);
-    if (local_Cl >= 0) {
-        local_24n->f84 = 0;
-        local_30a = local_24n->f00 + 20;
-        for (local_28n = local_24n->f00 - 5; local_28n < local_30a; local_28n++) {
-            local_34p = (local_28n + D_00E626CC) % D_00E626CC;
-            local_38 = (S_00769F88_m38 *)((int)D_00E62BE4 + local_34p * 24);
-            local_4Cd = (S_00769F88_m4C *)((int)D_00E62BE4 + local_34p * 24 + 8);
-            local_10l = local_4Cd->f00 - local_38->f00;
-            local_Cl = 0;
-            local_8i = local_4Cd->f04 - local_38->f04;
-            local_20n = local_24n->f10 - local_38->f00;
-            local_1C = 0;
-            local_18o = local_24n->f14 - local_38->f04;
-            func_0066365F((P_00A97BB4 *)(int)&local_10l, (P_00A97BB4 *)(int)&local_20n, (P_00A21A58 *)(int)&local_10l);
-            if (local_Cl < 0) {
+    curStep = ownCurrent->speed;
+    leftEdgeHere = (CourseLeftEdge *)((int)courseSegments + ownCurrent->nextSegment * 24);
+    right = (CourseRightEdge *)((int)courseSegments + ownCurrent->nextSegment * 24 + 8);
+    thisAcrossX = right->x - leftEdgeHere->x;
+    lineYUsed = 0;
+    lineZ = right->z - leftEdgeHere->z;
+    fromLeftXUsed = ownCurrent->x - leftEdgeHere->x;
+    fromLeftY = 0;
+    ownFromLeftZ = ownCurrent->z - leftEdgeHere->z;
+    PsxOuterProduct12((ScaleWork *)&thisAcrossX, (ScaleWork *)&fromLeftXUsed, (EffectScratchWork *)&thisAcrossX);
+    if (lineYUsed >= 0) {
+        ownCurrent->stuckTime = 0;
+        lastSegment = ownCurrent->segment + 20;
+        for (valueWord = ownCurrent->segment - 5; valueWord < lastSegment; valueWord++) {
+            distance = (valueWord + courseSegmentCount) % courseSegmentCount;
+            leftEdgeHere = (CourseLeftEdge *)((int)courseSegments + distance * 24);
+            right = (CourseRightEdge *)((int)courseSegments + distance * 24 + 8);
+            thisAcrossX = right->x - leftEdgeHere->x;
+            lineYUsed = 0;
+            lineZ = right->z - leftEdgeHere->z;
+            fromLeftXUsed = ownCurrent->x - leftEdgeHere->x;
+            fromLeftY = 0;
+            ownFromLeftZ = ownCurrent->z - leftEdgeHere->z;
+            PsxOuterProduct12((ScaleWork *)&thisAcrossX, (ScaleWork *)&fromLeftXUsed, (EffectScratchWork *)&thisAcrossX);
+            if (lineYUsed < 0) {
                 break;
             }
         }
-        local_24n->f00 = local_24n->f02;
-        local_24n->f02 = local_34p + D_00E626CC;
-        local_24n->f02 = local_24n->f02 % D_00E626CC;
-        if (arg0 || (!D_00E62710 || local_24n->f60)) {
+        ownCurrent->segment = ownCurrent->nextSegment;
+        ownCurrent->nextSegment = distance + courseSegmentCount;
+        ownCurrent->nextSegment = ownCurrent->nextSegment % courseSegmentCount;
+        if (racer || (!playerInRace || ownCurrent->ridesItself)) {
             if (rand() < 0x1388) {
-                switch (local_24n->f06) {
+                switch (ownCurrent->ridingStyle) {
                 case 3:
-                    if (local_24n->f98 < local_24n->f00) {
-                        local_24n->f7C = (local_24n->f7C * 7 + local_24n->f96) / 8;
+                    if (ownCurrent->spurtSegment < ownCurrent->segment) {
+                        ownCurrent->lane = (ownCurrent->lane * 7 + ownCurrent->startLane) / 8;
                     }
                 case 0:
-                    for (local_28n = 0; local_28n < 6; local_28n++) {
-                        if (!D_00E62740[local_28n].f82) {
+                    for (valueWord = 0; valueWord < 6; valueWord++) {
+                        if (!chocoboRacers[valueWord].rank) {
                             break;
                         }
                     }
-                    if (local_28n != arg0) {
-                        if (D_00E62740[local_28n].f82 - local_24n->f82 > 30) {
-                            local_24n->f5A = 10;
-                        } else if (local_24n->f4E > local_24n->f56 * 5 / 4) {
-                            local_24n->f5A = 0xfffb;
-                        } else if (local_24n->f4E < local_24n->f56) {
-                            local_24n->f5A = 3;
+                    if (valueWord != racer) {
+                        if (chocoboRacers[valueWord].rank - ownCurrent->rank > 30) {
+                            ownCurrent->speedOrder = 10;
+                        } else if (ownCurrent->cruisingSpeed > ownCurrent->runSpeed * 5 / 4) {
+                            ownCurrent->speedOrder = 0xfffb;
+                        } else if (ownCurrent->cruisingSpeed < ownCurrent->runSpeed) {
+                            ownCurrent->speedOrder = 3;
                         } else {
-                            local_24n->f5A = 0;
+                            ownCurrent->speedOrder = 0;
                         }
                     }
                     break;
                 case 1:
-                    if (D_00E644D4 == arg0) {
-                        if (!local_24n->f48) {
-                            local_24n->f48 = rand() & 0x28;
+                    if (lastRacer == racer) {
+                        if (!ownCurrent->sprintTime) {
+                            ownCurrent->sprintTime = rand() & 0x28;
                         }
-                    } else if (local_24n->f4E > local_24n->f56 * 5 / 4) {
-                        local_24n->f5A = 0xfffb;
-                    } else if (local_24n->f4E < local_24n->f56 * 9 / 10) {
-                        local_24n->f5A = 3;
+                    } else if (ownCurrent->cruisingSpeed > ownCurrent->runSpeed * 5 / 4) {
+                        ownCurrent->speedOrder = 0xfffb;
+                    } else if (ownCurrent->cruisingSpeed < ownCurrent->runSpeed * 9 / 10) {
+                        ownCurrent->speedOrder = 3;
                     } else {
-                        local_24n->f5A = 0;
+                        ownCurrent->speedOrder = 0;
                     }
                     break;
                 case 2:
-                    if (local_24n->f68 > local_24n->f6C / 3) {
-                        local_24n->f5A = 20;
-                        if (local_24n->f98 > local_24n->f00 && local_24n->f9A) {
-                            local_24n->f48 = 10;
+                    if (ownCurrent->stamina > ownCurrent->maxStamina / 3) {
+                        ownCurrent->speedOrder = 20;
+                        if (ownCurrent->spurtSegment > ownCurrent->segment && ownCurrent->canSpurt) {
+                            ownCurrent->sprintTime = 10;
                         }
-                    } else if (local_24n->f4E > local_24n->f56 * 10 / 9) {
-                        local_24n->f5A = 0xfff6;
+                    } else if (ownCurrent->cruisingSpeed > ownCurrent->runSpeed * 10 / 9) {
+                        ownCurrent->speedOrder = 0xfff6;
                     } else {
-                        local_24n->f5A = 2;
+                        ownCurrent->speedOrder = 2;
                     }
                 }
-                if (local_24n->f98 < local_24n->f00 && local_24n->f06 != 2) {
-                    if (local_24n->f9A) {
-                        local_24n->f48 = 50;
+                if (ownCurrent->spurtSegment < ownCurrent->segment && ownCurrent->ridingStyle != 2) {
+                    if (ownCurrent->canSpurt) {
+                        ownCurrent->sprintTime = 50;
                     }
-                    if (local_24n->f48) {
-                        D_00E626D0 = -1;
+                    if (ownCurrent->sprintTime) {
+                        raceSpurtBegun = -1;
                     }
-                    local_24n->f7C = (local_24n->f7C * 7 + local_24n->f96) / 8;
+                    ownCurrent->lane = (ownCurrent->lane * 7 + ownCurrent->startLane) / 8;
                 }
             }
-            local_24n->f4A = (local_24n->f4A + local_24n->f7C) / 2;
+            ownCurrent->averageLane = (ownCurrent->averageLane + ownCurrent->lane) / 2;
         } else {
-            if (local_24n->f98 < local_24n->f00 && local_24n->f48) {
-                D_00E626D0 = -1;
+            if (ownCurrent->spurtSegment < ownCurrent->segment && ownCurrent->sprintTime) {
+                raceSpurtBegun = -1;
             }
-            if (local_24n->f68 > 0 && !local_24n->f7E) {
-                if (D_00E62C08 & 0x80) {
-                    local_24n->f5A = 2;
+            if (ownCurrent->stamina > 0 && !ownCurrent->finished) {
+                if (raceButtons & 0x80) {
+                    ownCurrent->speedOrder = 2;
                 }
-                if (D_00E62C08 & 0x40) {
-                    local_24n->f5A = 0xfffe;
+                if (raceButtons & 0x40) {
+                    ownCurrent->speedOrder = 0xfffe;
                 }
-                if (D_00E62C08 & 0x20 && local_24n->f68 > 0) {
-                    local_24n->f48 = 2;
+                if (raceButtons & 0x20 && ownCurrent->stamina > 0) {
+                    ownCurrent->sprintTime = 2;
                 }
             }
         }
-        if ((rand() & 0x3f) < local_24n->f62 && !local_24n->f48) {
-            local_24n->f4E += local_24n->f4E * local_24n->f5A / 100;
-            local_28n = local_24n->f56 * 5 / 4;
-            if (local_24n->f4E > local_28n) {
-                local_24n->f4E = local_28n;
+        if ((rand() & 0x3f) < ownCurrent->cooperation && !ownCurrent->sprintTime) {
+            ownCurrent->cruisingSpeed += ownCurrent->cruisingSpeed * ownCurrent->speedOrder / 100;
+            valueWord = ownCurrent->runSpeed * 5 / 4;
+            if (ownCurrent->cruisingSpeed > valueWord) {
+                ownCurrent->cruisingSpeed = valueWord;
             }
-            if (local_24n->f68 < 0) {
-                local_24n->f4E = local_24n->f56;
+            if (ownCurrent->stamina < 0) {
+                ownCurrent->cruisingSpeed = ownCurrent->runSpeed;
             }
-            if (local_24n->f4E > local_24n->f56) {
-                local_24n->f68 -= (local_24n->f4E - local_24n->f56) / 128;
+            if (ownCurrent->cruisingSpeed > ownCurrent->runSpeed) {
+                ownCurrent->stamina -= (ownCurrent->cruisingSpeed - ownCurrent->runSpeed) / 128;
             }
-            if (local_24n->f5A > 0) {
-                local_24n->f5A--;
-            } else if (local_24n->f5A < 0) {
-                local_24n->f5A++;
+            if (ownCurrent->speedOrder > 0) {
+                ownCurrent->speedOrder--;
+            } else if (ownCurrent->speedOrder < 0) {
+                ownCurrent->speedOrder++;
             }
         }
-        if (local_24n->f48) {
-            local_24n->f48--;
-            if (local_24n->f48 < 0) {
-                local_24n->f48 = 0;
+        if (ownCurrent->sprintTime) {
+            ownCurrent->sprintTime--;
+            if (ownCurrent->sprintTime < 0) {
+                ownCurrent->sprintTime = 0;
             }
-            local_24n->f68 -= local_24n->f6C / 300;
-            if (local_24n->f68 <= 0) {
-                local_24n->f48 = 0;
-                local_24n->f68 = 0;
+            ownCurrent->stamina -= ownCurrent->maxStamina / 300;
+            if (ownCurrent->stamina <= 0) {
+                ownCurrent->sprintTime = 0;
+                ownCurrent->stamina = 0;
             }
-            if (!local_24n->f48) {
-                local_24n->f80 = 0;
+            if (!ownCurrent->sprintTime) {
+                ownCurrent->animation = 0;
             } else {
-                local_24n->f80 = 1;
+                ownCurrent->animation = 1;
             }
-            if (local_24n->fA0 && D_00E62BC0 < 150) {
-                local_24n->f54 = 0x157c;
+            if (ownCurrent->quickStart && raceRunFrames < 150) {
+                ownCurrent->paceSpeed = 0x157c;
             } else {
-                local_24n->f54 = local_24n->f58;
+                ownCurrent->paceSpeed = ownCurrent->sprintSpeed;
             }
-        } else if (local_24n->fA2) {
-            local_24n->f54 = local_24n->f56;
+        } else if (ownCurrent->steadyPace) {
+            ownCurrent->paceSpeed = ownCurrent->runSpeed;
         } else {
-            local_24n->f54 += (local_24n->f4E - local_24n->f54) * local_24n->f5E / 100;
+            ownCurrent->paceSpeed += (ownCurrent->cruisingSpeed - ownCurrent->paceSpeed) * ownCurrent->acceleration / 100;
         }
-        if (local_24n->f82 > 1 && local_24n->f4C == 1) {
-            local_24n->f54 = local_24n->f54 * 9 / 10;
+        if (ownCurrent->rank > 1 && ownCurrent->personality == 1) {
+            ownCurrent->paceSpeed = ownCurrent->paceSpeed * 9 / 10;
         }
-        if (!local_24n->f60 && D_00E62710) {
-            if ((rand() & 0x3f) < local_24n->f62) {
-                if (D_00E62C08 & 0x8000) {
-                    local_24n->f7C += local_24n->f66 + local_24n->f62 / 32;
+        if (!ownCurrent->ridesItself && playerInRace) {
+            if ((rand() & 0x3f) < ownCurrent->cooperation) {
+                if (raceButtons & 0x8000) {
+                    ownCurrent->lane += ownCurrent->sideStep + ownCurrent->cooperation / 32;
                 }
-                if (D_00E62C08 & 0x2000) {
-                    local_24n->f7C -= local_24n->f66 + local_24n->f62 / 32;
+                if (raceButtons & 0x2000) {
+                    ownCurrent->lane -= ownCurrent->sideStep + ownCurrent->cooperation / 32;
                 }
             }
-            if (D_00E62C08 & 0xffff && local_24n->f62 < (rand() & 0x1f)) {
-                local_28n = 25 - local_24n->f62 / 2;
-                local_24n->f7C += ((rand() & 3) - 1) * local_28n;
-                if (local_24n->f68 > 0 && !(rand() & 7)) {
-                    local_24n->f68 -= local_24n->f6C / 500;
-                    if (local_24n->f4C == 2) {
-                        local_24n->f48 = 10;
+            if (raceButtons & 0xffff && ownCurrent->cooperation < (rand() & 0x1f)) {
+                valueWord = 25 - ownCurrent->cooperation / 2;
+                ownCurrent->lane += ((rand() & 3) - 1) * valueWord;
+                if (ownCurrent->stamina > 0 && !(rand() & 7)) {
+                    ownCurrent->stamina -= ownCurrent->maxStamina / 500;
+                    if (ownCurrent->personality == 2) {
+                        ownCurrent->sprintTime = 10;
                     } else {
-                        local_24n->f04 -= local_24n->f04 / 4;
+                        ownCurrent->speed -= ownCurrent->speed / 4;
                     }
                 }
             }
         } else {
-            local_28n = *(u8 *)((char *)D_00E62714->f34 + local_24n->f00 * 8 + local_24n->f52);
-            local_28n -= local_24n->f7C;
-            if (local_28n < 0) {
-                if (-local_28n > local_24n->f66) {
-                    local_28n = -local_24n->f66 + local_24n->f50;
+            valueWord = *(u8 *)((char *)raceCourse->lanes + ownCurrent->segment * 8 + ownCurrent->lineChoice);
+            valueWord -= ownCurrent->lane;
+            if (valueWord < 0) {
+                if (-valueWord > ownCurrent->sideStep) {
+                    valueWord = -ownCurrent->sideStep + ownCurrent->laneBias;
                 }
-            } else if (local_28n > local_24n->f66) {
-                local_28n = local_24n->f66 + local_24n->f50;
+            } else if (valueWord > ownCurrent->sideStep) {
+                valueWord = ownCurrent->sideStep + ownCurrent->laneBias;
             }
-            for (local_30a = 0; local_30a < 6; local_30a++) {
-                if (local_30a == arg0) {
+            for (lastSegment = 0; lastSegment < 6; lastSegment++) {
+                if (lastSegment == racer) {
                     continue;
                 }
-                local_34p = local_24n->f00 - D_00E62740[local_30a].f00;
-                local_34p = local_34p < 0 ? -local_34p : local_34p;
-                if (local_34p < 20) {
-                    local_34p = local_24n->f7C - D_00E62740[local_30a].f7C;
-                    local_34p = local_34p < 0 ? -local_34p : local_34p;
-                    if ((local_34p < 16 && !(rand() & 0x1f)) || local_24n->f7E) {
-                        local_28n += ((rand() & 7) - 3) * 16;
+                distance = ownCurrent->segment - chocoboRacers[lastSegment].segment;
+                distance = distance < 0 ? -distance : distance;
+                if (distance < 20) {
+                    distance = ownCurrent->lane - chocoboRacers[lastSegment].lane;
+                    distance = distance < 0 ? -distance : distance;
+                    if ((distance < 16 && !(rand() & 0x1f)) || ownCurrent->finished) {
+                        valueWord += ((rand() & 7) - 3) * 16;
                     }
                 }
             }
-            local_24n->f7C += local_28n;
+            ownCurrent->lane += valueWord;
         }
-        if (!local_24n->f7E) {
-            local_24n->f04 = *(s8 *)((char *)D_00E62714->f34 + local_24n->f00 * 8 + local_24n->f52 + 4) * local_24n->f54 / 0x400 + local_24n->f54;
-            if (local_24n->f68 <= 5) {
-                local_24n->f04 = local_24n->f04 - local_24n->f04 / 4;
-                local_24n->f80 = 5;
-            } else if (D_00E644D4 == arg0) {
-                local_24n->f04 += local_24n->f04 / 8;
+        if (!ownCurrent->finished) {
+            ownCurrent->speed = *(s8 *)((char *)raceCourse->lanes + ownCurrent->segment * 8 + ownCurrent->lineChoice + 4) * ownCurrent->paceSpeed / 0x400 + ownCurrent->paceSpeed;
+            if (ownCurrent->stamina <= 5) {
+                ownCurrent->speed = ownCurrent->speed - ownCurrent->speed / 4;
+                ownCurrent->animation = 5;
+            } else if (lastRacer == racer) {
+                ownCurrent->speed += ownCurrent->speed / 8;
             }
         }
-        if (!local_24n->f48 && local_24n->f82 < 3) {
-            if (local_24n->f06 != 2) {
-                if (local_24n->f00 < local_24n->f98) {
-                    local_24n->f04 -= local_24n->f04 / (local_24n->f82 + 7);
+        if (!ownCurrent->sprintTime && ownCurrent->rank < 3) {
+            if (ownCurrent->ridingStyle != 2) {
+                if (ownCurrent->segment < ownCurrent->spurtSegment) {
+                    ownCurrent->speed -= ownCurrent->speed / (ownCurrent->rank + 7);
                 }
-            } else if (local_24n->f00 < local_24n->f98) {
-                local_24n->f04 -= local_24n->f04 / (local_24n->f82 + 8);
+            } else if (ownCurrent->segment < ownCurrent->spurtSegment) {
+                ownCurrent->speed -= ownCurrent->speed / (ownCurrent->rank + 8);
             }
         }
-        local_28n = local_24n->f86 & D_00E62BE4[local_24n->f00].f13;
-        if (local_28n) {
-            local_24n->f04 -= local_24n->f04 * local_28n / 4;
+        valueWord = ownCurrent->slowTerrain & courseSegments[ownCurrent->segment].terrain;
+        if (valueWord) {
+            ownCurrent->speed -= ownCurrent->speed * valueWord / 4;
         }
-        if (local_24n->f7C > 216) {
-            local_24n->f7C = 216;
-        } else if (local_24n->f7C < 48) {
-            local_24n->f7C = 48;
+        if (ownCurrent->lane > 216) {
+            ownCurrent->lane = 216;
+        } else if (ownCurrent->lane < 48) {
+            ownCurrent->lane = 48;
         }
-        local_90h = 256 - local_24n->f7C;
-        local_94h = local_24n->f02;
-        local_24n->f28 = (D_00E62BE4[local_94h].f00 * local_24n->f7C + D_00E62BE4[local_94h].f08 * local_90h) / 256;
-        local_24n->f2A = (D_00E62BE4[local_94h].f02 * local_24n->f7C + D_00E62BE4[local_94h].f0A * local_90h) / 256;
-        local_24n->f2C = (D_00E62BE4[local_94h].f04 * local_24n->f7C + D_00E62BE4[local_94h].f0C * local_90h) / 256;
-        local_94h = (local_24n->f02 + 1) % D_00E626CC;
-        local_7Ck = (D_00E62BE4[local_94h].f00 * local_24n->f7C + D_00E62BE4[local_94h].f08 * local_90h) / 256;
-        local_78g = (D_00E62BE4[local_94h].f02 * local_24n->f7C + D_00E62BE4[local_94h].f0A * local_90h) / 256;
-        local_74h = (D_00E62BE4[local_94h].f04 * local_24n->f7C + D_00E62BE4[local_94h].f0C * local_90h) / 256;
-        local_8Cl = local_7Ck - local_24n->f10;
-        local_88i = 0;
-        local_84f = local_74h - local_24n->f14;
-        func_00663370((P_00A21A58 *)(int)&local_8Cl, (P_00A21A58 *)(int)&local_8Cl);
-        local_24n->f3A = func_007730F0(local_8Cl, local_84f);
-        local_50d = D_00E62BE4[local_24n->f00].f10;
-        if (local_50d) {
-            func_00767847(local_50d, arg0);
-            D_00E62BE4[local_24n->f00 - 1].f10 = 0;
-            D_00E62BE4[local_24n->f00].f10 = 0;
-            D_00E62BE4[local_24n->f00 + 1].f10 = 0;
+        rightShareHere = 256 - ownCurrent->lane;
+        target = ownCurrent->nextSegment;
+        ownCurrent->targetX = (courseSegments[target].leftX * ownCurrent->lane + courseSegments[target].rightX * rightShareHere) / 256;
+        ownCurrent->targetY = (courseSegments[target].leftY * ownCurrent->lane + courseSegments[target].rightY * rightShareHere) / 256;
+        ownCurrent->targetZ = (courseSegments[target].leftZ * ownCurrent->lane + courseSegments[target].rightZ * rightShareHere) / 256;
+        target = (ownCurrent->nextSegment + 1) % courseSegmentCount;
+        nextX = (courseSegments[target].leftX * ownCurrent->lane + courseSegments[target].rightX * rightShareHere) / 256;
+        theAheadY = (courseSegments[target].leftY * ownCurrent->lane + courseSegments[target].rightY * rightShareHere) / 256;
+        aheadZ = (courseSegments[target].leftZ * ownCurrent->lane + courseSegments[target].rightZ * rightShareHere) / 256;
+        directionX = nextX - ownCurrent->x;
+        forwardY = 0;
+        myForwardZ = aheadZ - ownCurrent->z;
+        PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+        ownCurrent->targetHeading = GetRaceDirectionAngle(directionX, myForwardZ);
+        mark = courseSegments[ownCurrent->segment].cameraMark;
+        if (mark) {
+            StartRaceCamera(mark, racer);
+            courseSegments[ownCurrent->segment - 1].cameraMark = 0;
+            courseSegments[ownCurrent->segment].cameraMark = 0;
+            courseSegments[ownCurrent->segment + 1].cameraMark = 0;
         }
-        local_50d = D_00E62BE4[local_24n->f00].f0E;
-        if (local_50d) {
-            func_007684A6(local_50d);
+        mark = courseSegments[ownCurrent->segment].modelMark;
+        if (mark) {
+            StartCourseModel(mark);
         }
     } else {
-        local_54d = 256 - local_24n->f7C;
-        local_24n->f84++;
-        if (local_24n->f84 > 15 && (D_00E626E0 && !local_24n->f7E)) {
-            local_24n->f00 += 2;
-            local_24n->f02 += 2;
-            local_24n->f10 = (D_00E62BE4[local_24n->f00].f00 * local_24n->f7C + D_00E62BE4[local_24n->f00].f08 * local_54d) / 256;
-            local_24n->f12 = (D_00E62BE4[local_24n->f00].f02 * local_24n->f7C + D_00E62BE4[local_24n->f00].f0A * local_54d) / 256;
-            local_24n->f14 = (D_00E62BE4[local_24n->f00].f04 * local_24n->f7C + D_00E62BE4[local_24n->f00].f0C * local_54d) / 256;
-            local_24n->f28 = (D_00E62BE4[local_24n->f02].f00 * local_24n->f7C + D_00E62BE4[local_24n->f02].f08 * local_54d) / 256;
-            local_24n->f2A = (D_00E62BE4[local_24n->f02].f02 * local_24n->f7C + D_00E62BE4[local_24n->f02].f0A * local_54d) / 256;
-            local_24n->f2C = (D_00E62BE4[local_24n->f02].f04 * local_24n->f7C + D_00E62BE4[local_24n->f02].f0C * local_54d) / 256;
-            local_24n->f4E = local_24n->f56;
-            local_24n->f54 = local_24n->f4E;
-            local_24n->f04 = local_24n->f54;
-            local_24n->f84 = 0;
-            local_64f = local_24n->f28 - local_24n->f10;
-            local_60c = 0;
-            local_5Cf = local_24n->f2C - local_24n->f14;
-            func_00663370((P_00A21A58 *)(int)&local_64f, (P_00A21A58 *)(int)&local_64f);
-            local_24n->f3A = func_007730F0(local_64f, local_5Cf);
-            local_24n->f32 = local_24n->f3A;
+        leftOverShareHere = 256 - ownCurrent->lane;
+        ownCurrent->stuckTime++;
+        if (ownCurrent->stuckTime > 15 && (raceStarted && !ownCurrent->finished)) {
+            ownCurrent->segment += 2;
+            ownCurrent->nextSegment += 2;
+            ownCurrent->x = (courseSegments[ownCurrent->segment].leftX * ownCurrent->lane + courseSegments[ownCurrent->segment].rightX * leftOverShareHere) / 256;
+            ownCurrent->y = (courseSegments[ownCurrent->segment].leftY * ownCurrent->lane + courseSegments[ownCurrent->segment].rightY * leftOverShareHere) / 256;
+            ownCurrent->z = (courseSegments[ownCurrent->segment].leftZ * ownCurrent->lane + courseSegments[ownCurrent->segment].rightZ * leftOverShareHere) / 256;
+            ownCurrent->targetX = (courseSegments[ownCurrent->nextSegment].leftX * ownCurrent->lane + courseSegments[ownCurrent->nextSegment].rightX * leftOverShareHere) / 256;
+            ownCurrent->targetY = (courseSegments[ownCurrent->nextSegment].leftY * ownCurrent->lane + courseSegments[ownCurrent->nextSegment].rightY * leftOverShareHere) / 256;
+            ownCurrent->targetZ = (courseSegments[ownCurrent->nextSegment].leftZ * ownCurrent->lane + courseSegments[ownCurrent->nextSegment].rightZ * leftOverShareHere) / 256;
+            ownCurrent->cruisingSpeed = ownCurrent->runSpeed;
+            ownCurrent->paceSpeed = ownCurrent->cruisingSpeed;
+            ownCurrent->speed = ownCurrent->paceSpeed;
+            ownCurrent->stuckTime = 0;
+            jumpXKept = ownCurrent->targetX - ownCurrent->x;
+            resetYHere = 0;
+            resetZVar = ownCurrent->targetZ - ownCurrent->z;
+            PsxVectorNormal((EffectScratchWork *)&jumpXKept, (EffectScratchWork *)&jumpXKept);
+            ownCurrent->targetHeading = GetRaceDirectionAngle(jumpXKept, resetZVar);
+            ownCurrent->heading = ownCurrent->targetHeading;
         }
     }
-    if (local_24n->f00 > D_00E626CC - 10 && !local_24n->f7E) {
-        local_24n->f7E = 0xffff;
-        local_24n->f28 = local_24n->f40;
-        local_24n->f2A = local_24n->f42;
-        local_24n->f2C = local_24n->f44;
-        local_6Ch = 1;
-        for (local_68f = 0; local_68f < 6; local_68f++) {
-            if (D_00E62740[local_68f].f70 >= local_6Ch) {
-                local_6Ch = D_00E62740[local_68f].f70 + 1;
+    if (ownCurrent->segment > courseSegmentCount - 10 && !ownCurrent->finished) {
+        ownCurrent->finished = 0xffff;
+        ownCurrent->targetX = ownCurrent->startX;
+        ownCurrent->targetY = ownCurrent->startY;
+        ownCurrent->targetZ = ownCurrent->startZ;
+        place = 1;
+        for (otherIndex = 0; otherIndex < 6; otherIndex++) {
+            if (chocoboRacers[otherIndex].place >= place) {
+                place = chocoboRacers[otherIndex].place + 1;
             }
         }
-        local_24n->f70 = local_6Ch;
-        if (local_6Ch == 1) {
-            D_00E6271C = arg0;
-            if (!D_00E62710) {
-                D_00E62C4C->f00 = 16;
-                D_00E62C4C->f04 = 59;
-                func_00736F40(D_00E62C4C->f00, D_00E62C4C->f04, 0, 0, 0, 0, 0, 0, 0);
+        ownCurrent->place = place;
+        if (place == 1) {
+            raceWinner = racer;
+            if (!playerInRace) {
+                raceSound->command = 16;
+                raceSound->value1 = 59;
+                RunSoundCommand(raceSound->command, raceSound->value1, 0, 0, 0, 0, 0, 0, 0);
             }
         }
-        if (local_6Ch == 2) {
-            D_00E62620 = -1;
+        if (place == 2) {
+            raceDecided = -1;
         }
-        if (D_00E62710 && !arg0) {
-            if (D_00E62740[0].f70 == 1) {
-                D_00E62C4C->f04 = 59;
+        if (playerInRace && !racer) {
+            if (chocoboRacers[0].place == 1) {
+                raceSound->value1 = 59;
             } else {
-                D_00E62C4C->f04 = 60;
+                raceSound->value1 = 60;
             }
-            D_00E62C4C->f00 = 16;
-            func_00736F40(D_00E62C4C->f00, D_00E62C4C->f04, 0, 0, 0, 0, 0, 0, 0);
+            raceSound->command = 16;
+            RunSoundCommand(raceSound->command, raceSound->value1, 0, 0, 0, 0, 0, 0, 0);
         }
     }
-    if (local_24n->f32 - local_24n->f3A > 0xbb8) {
-        local_24n->f32 -= 0x1000;
+    if (ownCurrent->heading - ownCurrent->targetHeading > 0xbb8) {
+        ownCurrent->heading -= 0x1000;
     }
-    if (local_24n->f32 - local_24n->f3A < -0xbb8) {
-        local_24n->f32 += 0x1000;
+    if (ownCurrent->heading - ownCurrent->targetHeading < -0xbb8) {
+        ownCurrent->heading += 0x1000;
     }
-    local_24n->f32 = (local_24n->f32 * 3 + local_24n->f3A) / 4;
-    if (local_2Cd) {
-        local_24n->f18 += func_00661FF8(local_24n->f32) * local_2Cd / 64;
-        local_24n->f20 += -func_00661FBD(local_24n->f32) * local_2Cd / 64;
-        local_24n->f10 += local_24n->f18 / 0x1000;
-        local_24n->f14 += local_24n->f20 / 0x1000;
-        local_24n->f18 &= ~0x7ffff000;
-        local_24n->f20 &= ~0x7ffff000;
+    ownCurrent->heading = (ownCurrent->heading * 3 + ownCurrent->targetHeading) / 4;
+    if (curStep) {
+        ownCurrent->restX += PsxSin(ownCurrent->heading) * curStep / 64;
+        ownCurrent->restZ += -PsxCos(ownCurrent->heading) * curStep / 64;
+        ownCurrent->x += ownCurrent->restX / 0x1000;
+        ownCurrent->z += ownCurrent->restZ / 0x1000;
+        ownCurrent->restX &= ~0x7ffff000;
+        ownCurrent->restZ &= ~0x7ffff000;
     }
-    local_10l = D_00E62BE4[local_24n->f02].f08 - D_00E62BE4[local_24n->f02].f00;
-    local_Cl = D_00E62BE4[local_24n->f02].f0A - D_00E62BE4[local_24n->f02].f02;
-    local_8i = D_00E62BE4[local_24n->f02].f0C - D_00E62BE4[local_24n->f02].f04;
-    local_20n = D_00E62BE4[local_24n->f02].f00 - D_00E62BE4[local_24n->f00].f00;
-    local_1C = D_00E62BE4[local_24n->f02].f02 - D_00E62BE4[local_24n->f00].f02;
-    local_18o = D_00E62BE4[local_24n->f02].f04 - D_00E62BE4[local_24n->f00].f04;
-    func_0066365F((P_00A97BB4 *)(int)&local_20n, (P_00A97BB4 *)(int)&local_10l, (P_00A21A58 *)(int)&local_48a);
-    if (local_44b) {
-        local_28n = ((D_00E62BE4[local_24n->f00].f00 - local_24n->f10) * local_48a + (D_00E62BE4[local_24n->f00].f04 - local_24n->f14) * local_40c + local_44b * D_00E62BE4[local_24n->f00].f02) / local_44b;
+    thisAcrossX = courseSegments[ownCurrent->nextSegment].rightX - courseSegments[ownCurrent->nextSegment].leftX;
+    lineYUsed = courseSegments[ownCurrent->nextSegment].rightY - courseSegments[ownCurrent->nextSegment].leftY;
+    lineZ = courseSegments[ownCurrent->nextSegment].rightZ - courseSegments[ownCurrent->nextSegment].leftZ;
+    fromLeftXUsed = courseSegments[ownCurrent->nextSegment].leftX - courseSegments[ownCurrent->segment].leftX;
+    fromLeftY = courseSegments[ownCurrent->nextSegment].leftY - courseSegments[ownCurrent->segment].leftY;
+    ownFromLeftZ = courseSegments[ownCurrent->nextSegment].leftZ - courseSegments[ownCurrent->segment].leftZ;
+    PsxOuterProduct12((ScaleWork *)&fromLeftXUsed, (ScaleWork *)&thisAcrossX, (EffectScratchWork *)&normalXHeld);
+    if (normalY) {
+        valueWord = ((courseSegments[ownCurrent->segment].leftX - ownCurrent->x) * normalXHeld + (courseSegments[ownCurrent->segment].leftZ - ownCurrent->z) * curNormalZ + normalY * courseSegments[ownCurrent->segment].leftY) / normalY;
     } else {
-        local_28n = local_24n->f12;
+        valueWord = ownCurrent->y;
     }
-    local_24n->f12 = (local_24n->f0A + local_28n) / 2;
-    local_24n->f0A = local_24n->f12;
+    ownCurrent->y = (ownCurrent->lastHeight + valueWord) / 2;
+    ownCurrent->lastHeight = ownCurrent->y;
 }
 
-/* @draft 0x0076B6FD ff7 func_0076B6FD */
-void func_0076B6FD(int arg0)
+/* WHAT IT DOES: Puts the camera's racer into the place of another racer the camera is to look
+ *      at.
+ * HOW: Does nothing when it already follows that one. Copies the racer whole, moves it to the
+ *      middle of the course and works out its direction.
+ * Entry: the number of the racer.
+ * Exit: nothing. */
+/* @implements 0x0076B6FD ff7 FollowRacerWithCamera */
+void FollowRacerWithCamera(int racer)
 {
-    int local_1Ck;
-    S_0076B6FD_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int unused_8n;
-    int local_4i;
+    int other_share;
+    CameraRacer *follower;
+    int aheadX;
+    int theAheadY;
+    int aheadZ;
+    int unused;
+    int source;
 
-    if (D_00E62BC4 == arg0) {
+    if (cameraRacerSource == racer) {
     } else {
-        D_00E62BC4 = arg0;
-        local_18f = (S_0076B6FD_m18 *)&D_00E62B18;
-        local_4i = arg0 * 164 + (int)&D_00E62740[0].f00;
-        *(Block164 *)local_18f = *(Block164 *)local_4i;
-        local_18f->f7C = 127;
-        local_1Ck = 256 - local_18f->f7C;
-        local_18f->f10 = (D_00E62BE4[local_18f->f00].f00 * local_18f->f7C + D_00E62BE4[local_18f->f00].f08 * local_1Ck) / 256;
-        local_18f->f12 = (D_00E62BE4[local_18f->f00].f02 * local_18f->f7C + D_00E62BE4[local_18f->f00].f0A * local_1Ck) / 256;
-        local_18f->f14 = (D_00E62BE4[local_18f->f00].f04 * local_18f->f7C + D_00E62BE4[local_18f->f00].f0C * local_1Ck) / 256;
-        local_18f->f28 = (D_00E62BE4[local_18f->f02].f00 * local_18f->f7C + D_00E62BE4[local_18f->f02].f08 * local_1Ck) / 256;
-        local_18f->f2A = (D_00E62BE4[local_18f->f02].f02 * local_18f->f7C + D_00E62BE4[local_18f->f02].f0A * local_1Ck) / 256;
-        local_18f->f2C = (D_00E62BE4[local_18f->f02].f04 * local_18f->f7C + D_00E62BE4[local_18f->f02].f0C * local_1Ck) / 256;
-        local_14d = local_18f->f28 - local_18f->f10;
-        local_10c = 0;
-        local_Ch = local_18f->f2C - local_18f->f14;
-        func_00663370((P_00A21A58 *)(int)&local_14d, (P_00A21A58 *)(int)&local_14d);
-        local_18f->f3A = func_007730F0(local_14d, local_Ch);
+        cameraRacerSource = racer;
+        follower = (CameraRacer *)&cameraRacer;
+        source = racer * 164 + (int)&chocoboRacers[0].segment;
+        *(Block164 *)follower = *(Block164 *)source;
+        follower->lane = 127;
+        other_share = 256 - follower->lane;
+        follower->x = (courseSegments[follower->segment].leftX * follower->lane + courseSegments[follower->segment].rightX * other_share) / 256;
+        follower->y = (courseSegments[follower->segment].leftY * follower->lane + courseSegments[follower->segment].rightY * other_share) / 256;
+        follower->z = (courseSegments[follower->segment].leftZ * follower->lane + courseSegments[follower->segment].rightZ * other_share) / 256;
+        follower->targetX = (courseSegments[follower->nextSegment].leftX * follower->lane + courseSegments[follower->nextSegment].rightX * other_share) / 256;
+        follower->targetY = (courseSegments[follower->nextSegment].leftY * follower->lane + courseSegments[follower->nextSegment].rightY * other_share) / 256;
+        follower->targetZ = (courseSegments[follower->nextSegment].leftZ * follower->lane + courseSegments[follower->nextSegment].rightZ * other_share) / 256;
+        aheadX = follower->targetX - follower->x;
+        theAheadY = 0;
+        aheadZ = follower->targetZ - follower->z;
+        PsxVectorNormal((EffectScratchWork *)&aheadX, (EffectScratchWork *)&aheadX);
+        follower->targetHeading = GetRaceDirectionAngle(aheadX, aheadZ);
     }
 }
 
-/* @draft 0x0076B97E ff7 func_0076B97E */
-void func_0076B97E(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Puts the camera's racer on a segment of the course with a speed of its own.
+ * HOW: Copies a racer whole, then sets segment and speed, moves it to the middle of the course
+ *      and works out its direction.
+ * Entry: the number of the racer, the speed and the segment.
+ * Exit: nothing. */
+/* @implements 0x0076B97E ff7 PlaceCameraRacer */
+void PlaceCameraRacer(int racer, int speed, int segment)
 {
-    int local_1Ck;
-    S_0076B97E_m18 *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int unused_8n;
-    int local_4i;
+    int other_share;
+    CameraRacer *follower;
+    int aheadX;
+    int theAheadY;
+    int aheadZ;
+    int unused;
+    int nextSegment;
 
-    D_00E62BC4 = arg0;
-    local_18f = (S_0076B97E_m18 *)&D_00E62B18;
-    *(Block164 *)local_18f = *(Block164 *)((char *)D_00E62740 + arg0 * 164);
-    local_4i = (arg2 + D_00E626CC + 1) % D_00E626CC;
-    local_18f->f02 = local_4i;
-    local_18f->f00 = arg2;
-    local_18f->f7C = 127;
-    local_1Ck = 256 - local_18f->f7C;
-    local_18f->f04 = arg1;
-    local_18f->f10 = (D_00E62BE4[arg2].f00 * local_18f->f7C + D_00E62BE4[arg2].f08 * local_1Ck) / 256;
-    local_18f->f12 = (D_00E62BE4[arg2].f02 * local_18f->f7C + D_00E62BE4[arg2].f0A * local_1Ck) / 256;
-    local_18f->f14 = (D_00E62BE4[arg2].f04 * local_18f->f7C + D_00E62BE4[arg2].f0C * local_1Ck) / 256;
-    local_18f->f28 = (D_00E62BE4[local_4i].f00 * local_18f->f7C + D_00E62BE4[local_4i].f08 * local_1Ck) / 256;
-    local_18f->f2A = (D_00E62BE4[local_4i].f02 * local_18f->f7C + D_00E62BE4[local_4i].f0A * local_1Ck) / 256;
-    local_18f->f2C = (D_00E62BE4[local_4i].f04 * local_18f->f7C + D_00E62BE4[local_4i].f0C * local_1Ck) / 256;
-    local_14d = local_18f->f28 - local_18f->f10;
-    local_10c = 0;
-    local_Ch = local_18f->f2C - local_18f->f14;
-    func_00663370((P_00A21A58 *)(int)&local_14d, (P_00A21A58 *)(int)&local_14d);
-    local_18f->f3A = func_007730F0(local_14d, local_Ch);
+    cameraRacerSource = racer;
+    follower = (CameraRacer *)&cameraRacer;
+    *(Block164 *)follower = *(Block164 *)((char *)chocoboRacers + racer * 164);
+    nextSegment = (segment + courseSegmentCount + 1) % courseSegmentCount;
+    follower->nextSegment = nextSegment;
+    follower->segment = segment;
+    follower->lane = 127;
+    other_share = 256 - follower->lane;
+    follower->speed = speed;
+    follower->x = (courseSegments[segment].leftX * follower->lane + courseSegments[segment].rightX * other_share) / 256;
+    follower->y = (courseSegments[segment].leftY * follower->lane + courseSegments[segment].rightY * other_share) / 256;
+    follower->z = (courseSegments[segment].leftZ * follower->lane + courseSegments[segment].rightZ * other_share) / 256;
+    follower->targetX = (courseSegments[nextSegment].leftX * follower->lane + courseSegments[nextSegment].rightX * other_share) / 256;
+    follower->targetY = (courseSegments[nextSegment].leftY * follower->lane + courseSegments[nextSegment].rightY * other_share) / 256;
+    follower->targetZ = (courseSegments[nextSegment].leftZ * follower->lane + courseSegments[nextSegment].rightZ * other_share) / 256;
+    aheadX = follower->targetX - follower->x;
+    theAheadY = 0;
+    aheadZ = follower->targetZ - follower->z;
+    PsxVectorNormal((EffectScratchWork *)&aheadX, (EffectScratchWork *)&aheadX);
+    follower->targetHeading = GetRaceDirectionAngle(aheadX, aheadZ);
 }
 
-/* @draft 0x0076BBF5 ff7 func_0076BBF5 */
-void func_0076BBF5(int arg0)
+/* WHAT IT DOES: Runs the camera's racer along the middle of the course and starts the sounds of
+ *      the course.
+ * HOW: Moves like a real racer, but turns only an eighth of the way each frame. Marks in the
+ *      segment it passes start models, and sounds when the player rides. The height comes from
+ *      the plane of the course; the height under the racer the camera looks at is smoothed too.
+ *      When asked, it takes over the speed of that racer: it stands when it is level or ahead,
+ *      and catches up by 150 for each segment when it is more than two behind.
+ * Entry: nonzero to keep up with the racer the camera looks at.
+ * Exit: nothing. */
+/* @implements 0x0076BBF5 ff7 MoveCameraRacer */
+void MoveCameraRacer(int keepsUp)
 {
-    int local_7Cl;
-    int local_78i;
-    int local_74j;
-    int local_70;
-    int local_6Cj;
-    int unused_68a;
-    int local_64h;
-    int local_60e;
-    int local_5Ch;
-    int unused_58p[2];
-    int local_50f;
-    int local_4Cf;
-    S_0076BBF5_m48 *local_48c;
-    int local_44d;
-    int local_40e;
-    int local_3Ce;
-    int unused_38l;
-    S_0076BBF5_m34 *local_34c;
-    int local_30p;
-    int local_2Cc;
-    int local_28a;
-    S_0076BBF5_m24 *local_24a;
-    int local_20n;
-    int local_1Ca;
-    int local_18o;
-    int unused_14i;
-    int local_10l;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    int target;
+    int rightShareHere;
+    int directionX;
+    int forwardY;
+    int myForwardZ;
+    int unusedWord;
+    int nextX;
+    int theAheadY;
+    int aheadZ;
+    int notUsed[2];
+    int valueIndex;
+    int mark;
+    CourseRightEdgeCamera *right;
+    int normalXHeld;
+    int normalY;
+    int curNormalZ;
+    int spare;
+    CourseLeftEdgeCamera *ownLeftEdge;
+    int ownSegmentGap;
+    int lastSegment;
+    int heightNow;
+    CameraRacer *cameraHeld;
+    int toCameraX;
+    int fromLeftY;
+    int ownFromLeftZ;
+    int unusedNow;
+    int thisAcrossX;
+    int lineYUsed;
+    int lineZ;
+    int spareVar;
 
-    local_24a = (S_0076BBF5_m24 *)&D_00E62B18;
-    local_34c = (S_0076BBF5_m34 *)((int)D_00E62BE4 + local_24a->f02 * 24);
-    local_48c = (S_0076BBF5_m48 *)((int)D_00E62BE4 + local_24a->f02 * 24 + 8);
-    local_10l = local_48c->f00 - local_34c->f00;
-    local_Ck = 0;
-    local_8i = local_48c->f04 - local_34c->f04;
-    local_20n = local_24a->f10 - local_34c->f00;
-    local_1Ca = 0;
-    local_18o = local_24a->f14 - local_34c->f04;
-    func_0066365F((P_00A97BB4 *)(int)&local_10l, (P_00A97BB4 *)(int)&local_20n, (P_00A21A58 *)(int)&local_10l);
-    if (local_Ck >= 0) {
-        local_24a->f84 = 0;
-        local_2Cc = local_24a->f00 + 60;
-        for (local_28a = local_24a->f00; local_28a < local_2Cc; local_28a++) {
-            local_30p = (local_28a + D_00E626CC) % D_00E626CC;
-            local_34c = (S_0076BBF5_m34 *)((int)D_00E62BE4 + local_30p * 24);
-            local_48c = (S_0076BBF5_m48 *)((int)D_00E62BE4 + local_30p * 24 + 8);
-            local_10l = local_48c->f00 - local_34c->f00;
-            local_Ck = 0;
-            local_8i = local_48c->f04 - local_34c->f04;
-            local_20n = local_24a->f10 - local_34c->f00;
-            local_1Ca = 0;
-            local_18o = local_24a->f14 - local_34c->f04;
-            func_0066365F((P_00A97BB4 *)(int)&local_10l, (P_00A97BB4 *)(int)&local_20n, (P_00A21A58 *)(int)&local_10l);
-            if (local_Ck < 0) {
+    cameraHeld = (CameraRacer *)&cameraRacer;
+    ownLeftEdge = (CourseLeftEdgeCamera *)((int)courseSegments + cameraHeld->nextSegment * 24);
+    right = (CourseRightEdgeCamera *)((int)courseSegments + cameraHeld->nextSegment * 24 + 8);
+    thisAcrossX = right->x - ownLeftEdge->x;
+    lineYUsed = 0;
+    lineZ = right->z - ownLeftEdge->z;
+    toCameraX = cameraHeld->x - ownLeftEdge->x;
+    fromLeftY = 0;
+    ownFromLeftZ = cameraHeld->z - ownLeftEdge->z;
+    PsxOuterProduct12((ScaleWork *)&thisAcrossX, (ScaleWork *)&toCameraX, (EffectScratchWork *)&thisAcrossX);
+    if (lineYUsed >= 0) {
+        cameraHeld->stuckTime = 0;
+        lastSegment = cameraHeld->segment + 60;
+        for (heightNow = cameraHeld->segment; heightNow < lastSegment; heightNow++) {
+            ownSegmentGap = (heightNow + courseSegmentCount) % courseSegmentCount;
+            ownLeftEdge = (CourseLeftEdgeCamera *)((int)courseSegments + ownSegmentGap * 24);
+            right = (CourseRightEdgeCamera *)((int)courseSegments + ownSegmentGap * 24 + 8);
+            thisAcrossX = right->x - ownLeftEdge->x;
+            lineYUsed = 0;
+            lineZ = right->z - ownLeftEdge->z;
+            toCameraX = cameraHeld->x - ownLeftEdge->x;
+            fromLeftY = 0;
+            ownFromLeftZ = cameraHeld->z - ownLeftEdge->z;
+            PsxOuterProduct12((ScaleWork *)&thisAcrossX, (ScaleWork *)&toCameraX, (EffectScratchWork *)&thisAcrossX);
+            if (lineYUsed < 0) {
                 break;
             }
         }
-        local_24a->f00 = local_24a->f02;
-        local_24a->f02 = local_30p + D_00E626CC;
-        local_24a->f02 = local_24a->f02 % D_00E626CC;
-        local_78i = 256 - local_24a->f7C;
-        local_7Cl = local_24a->f02;
-        local_24a->f28 = (D_00E62BE4[local_7Cl].f00 * local_24a->f7C + D_00E62BE4[local_7Cl].f08 * local_78i) / 256;
-        local_24a->f2A = (D_00E62BE4[local_7Cl].f02 * local_24a->f7C + D_00E62BE4[local_7Cl].f0A * local_78i) / 256;
-        local_24a->f2C = (D_00E62BE4[local_7Cl].f04 * local_24a->f7C + D_00E62BE4[local_7Cl].f0C * local_78i) / 256;
-        local_7Cl = (local_24a->f02 + 1) % D_00E626CC;
-        local_64h = (D_00E62BE4[local_7Cl].f00 * local_24a->f7C + D_00E62BE4[local_7Cl].f08 * local_78i) / 256;
-        local_60e = (D_00E62BE4[local_7Cl].f02 * local_24a->f7C + D_00E62BE4[local_7Cl].f0A * local_78i) / 256;
-        local_5Ch = (D_00E62BE4[local_7Cl].f04 * local_24a->f7C + D_00E62BE4[local_7Cl].f0C * local_78i) / 256;
-        local_74j = local_64h - local_24a->f10;
-        local_70 = 0;
-        local_6Cj = local_5Ch - local_24a->f14;
-        func_00663370((P_00A21A58 *)(int)&local_74j, (P_00A21A58 *)(int)&local_74j);
-        local_24a->f3A = func_007730F0(local_74j, local_6Cj);
-        local_4Cf = D_00E62BE4[local_24a->f00].f0E;
-        if (local_4Cf) {
-            func_007684A6(local_4Cf);
+        cameraHeld->segment = cameraHeld->nextSegment;
+        cameraHeld->nextSegment = ownSegmentGap + courseSegmentCount;
+        cameraHeld->nextSegment = cameraHeld->nextSegment % courseSegmentCount;
+        rightShareHere = 256 - cameraHeld->lane;
+        target = cameraHeld->nextSegment;
+        cameraHeld->targetX = (courseSegments[target].leftX * cameraHeld->lane + courseSegments[target].rightX * rightShareHere) / 256;
+        cameraHeld->targetY = (courseSegments[target].leftY * cameraHeld->lane + courseSegments[target].rightY * rightShareHere) / 256;
+        cameraHeld->targetZ = (courseSegments[target].leftZ * cameraHeld->lane + courseSegments[target].rightZ * rightShareHere) / 256;
+        target = (cameraHeld->nextSegment + 1) % courseSegmentCount;
+        nextX = (courseSegments[target].leftX * cameraHeld->lane + courseSegments[target].rightX * rightShareHere) / 256;
+        theAheadY = (courseSegments[target].leftY * cameraHeld->lane + courseSegments[target].rightY * rightShareHere) / 256;
+        aheadZ = (courseSegments[target].leftZ * cameraHeld->lane + courseSegments[target].rightZ * rightShareHere) / 256;
+        directionX = nextX - cameraHeld->x;
+        forwardY = 0;
+        myForwardZ = aheadZ - cameraHeld->z;
+        PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+        cameraHeld->targetHeading = GetRaceDirectionAngle(directionX, myForwardZ);
+        mark = courseSegments[cameraHeld->segment].modelMark;
+        if (mark) {
+            StartCourseModel(mark);
         }
-        if (D_00E62710) {
-            local_4Cf = D_00E62BE4[local_24a->f00].f06;
-            if (local_4Cf) {
-                local_4Cf--;
-                D_00E62C4C->f00 = D_00E62714->f44[local_4Cf].f00;
-                for (local_50f = 0; local_50f < 6; local_50f++) {
-                    *(int *)((char *)D_00E62C4C + local_50f * 4 + 4) = *(u16 *)((char *)D_00E62714->f44 + local_4Cf * 16 + local_50f * 2 + 2);
+        if (playerInRace) {
+            mark = courseSegments[cameraHeld->segment].soundMark;
+            if (mark) {
+                mark--;
+                raceSound->command = ((CourseSound *)raceCourse->sounds)[mark].command;
+                for (valueIndex = 0; valueIndex < 6; valueIndex++) {
+                    *(int *)((char *)raceSound + valueIndex * 4 + 4) = *(u16 *)((char *)raceCourse->sounds + mark * 16 + valueIndex * 2 + 2);
                 }
-                func_00736F40(D_00E62C4C->f00, D_00E62C4C->f04, D_00E62C4C->f08, D_00E62C4C->f0C, D_00E62C4C->f10, D_00E62C4C->f14, D_00E62C4C->f18, 0, 0);
+                RunSoundCommand(raceSound->command, raceSound->value1, raceSound->value2, raceSound->value3, raceSound->value4, raceSound->value5, raceSound->value6, 0, 0);
             }
         }
     }
-    if (local_24a->f32 - local_24a->f3A > 0xbb8) {
-        local_24a->f32 -= 0x1000;
+    if (cameraHeld->heading - cameraHeld->targetHeading > 0xbb8) {
+        cameraHeld->heading -= 0x1000;
     }
-    if (local_24a->f32 - local_24a->f3A < -0xbb8) {
-        local_24a->f32 += 0x1000;
+    if (cameraHeld->heading - cameraHeld->targetHeading < -0xbb8) {
+        cameraHeld->heading += 0x1000;
     }
-    local_24a->f32 = (local_24a->f32 * 7 + local_24a->f3A) / 8;
-    local_24a->f18 += func_00661FF8(local_24a->f32) * local_24a->f04 / 64;
-    local_24a->f20 += -func_00661FBD(local_24a->f32) * local_24a->f04 / 64;
-    local_24a->f10 += local_24a->f18 / 0x1000;
-    local_24a->f14 += local_24a->f20 / 0x1000;
-    local_24a->f18 &= ~0x7ffff000;
-    local_24a->f20 &= ~0x7ffff000;
-    local_10l = D_00E62BE4[local_24a->f02].f08 - D_00E62BE4[local_24a->f02].f00;
-    local_Ck = D_00E62BE4[local_24a->f02].f0A - D_00E62BE4[local_24a->f02].f02;
-    local_8i = D_00E62BE4[local_24a->f02].f0C - D_00E62BE4[local_24a->f02].f04;
-    local_20n = D_00E62BE4[local_24a->f02].f00 - D_00E62BE4[local_24a->f00].f00;
-    local_1Ca = D_00E62BE4[local_24a->f02].f02 - D_00E62BE4[local_24a->f00].f02;
-    local_18o = D_00E62BE4[local_24a->f02].f04 - D_00E62BE4[local_24a->f00].f04;
-    func_0066365F((P_00A97BB4 *)(int)&local_20n, (P_00A97BB4 *)(int)&local_10l, (P_00A21A58 *)(int)&local_44d);
-    if (local_40e) {
-        local_28a = ((D_00E62BE4[D_00E62740[D_00E62C0C].f00].f00 - local_24a->f10) * local_44d + (D_00E62BE4[D_00E62740[D_00E62C0C].f00].f04 - local_24a->f14) * local_3Ce + local_40e * D_00E62BE4[D_00E62740[D_00E62C0C].f00].f02) / local_40e;
-        D_00E2D0DC = (D_00E2D0DC * 7 + local_28a) / 8;
-        local_28a = ((D_00E62BE4[local_24a->f00].f00 - local_24a->f10) * local_44d + (D_00E62BE4[local_24a->f00].f04 - local_24a->f14) * local_3Ce + local_40e * D_00E62BE4[local_24a->f00].f02) / local_40e;
+    cameraHeld->heading = (cameraHeld->heading * 7 + cameraHeld->targetHeading) / 8;
+    cameraHeld->restX += PsxSin(cameraHeld->heading) * cameraHeld->speed / 64;
+    cameraHeld->restZ += -PsxCos(cameraHeld->heading) * cameraHeld->speed / 64;
+    cameraHeld->x += cameraHeld->restX / 0x1000;
+    cameraHeld->z += cameraHeld->restZ / 0x1000;
+    cameraHeld->restX &= ~0x7ffff000;
+    cameraHeld->restZ &= ~0x7ffff000;
+    thisAcrossX = courseSegments[cameraHeld->nextSegment].rightX - courseSegments[cameraHeld->nextSegment].leftX;
+    lineYUsed = courseSegments[cameraHeld->nextSegment].rightY - courseSegments[cameraHeld->nextSegment].leftY;
+    lineZ = courseSegments[cameraHeld->nextSegment].rightZ - courseSegments[cameraHeld->nextSegment].leftZ;
+    toCameraX = courseSegments[cameraHeld->nextSegment].leftX - courseSegments[cameraHeld->segment].leftX;
+    fromLeftY = courseSegments[cameraHeld->nextSegment].leftY - courseSegments[cameraHeld->segment].leftY;
+    ownFromLeftZ = courseSegments[cameraHeld->nextSegment].leftZ - courseSegments[cameraHeld->segment].leftZ;
+    PsxOuterProduct12((ScaleWork *)&toCameraX, (ScaleWork *)&thisAcrossX, (EffectScratchWork *)&normalXHeld);
+    if (normalY) {
+        heightNow = ((courseSegments[chocoboRacers[watchedRacer].segment].leftX - cameraHeld->x) * normalXHeld + (courseSegments[chocoboRacers[watchedRacer].segment].leftZ - cameraHeld->z) * curNormalZ + normalY * courseSegments[chocoboRacers[watchedRacer].segment].leftY) / normalY;
+        racerGroundHeight = (racerGroundHeight * 7 + heightNow) / 8;
+        heightNow = ((courseSegments[cameraHeld->segment].leftX - cameraHeld->x) * normalXHeld + (courseSegments[cameraHeld->segment].leftZ - cameraHeld->z) * curNormalZ + normalY * courseSegments[cameraHeld->segment].leftY) / normalY;
     } else {
-        local_28a = local_24a->f12;
+        heightNow = cameraHeld->y;
     }
-    local_24a->f12 = (local_24a->f0A + local_28a) / 2;
-    local_24a->f0A = local_24a->f12;
-    if (arg0 && D_00E626E0) {
-        local_30p = D_00E62740[D_00E62C0C].f00 - local_24a->f00;
-        local_24a->f04 = D_00E62740[D_00E62C0C].f04;
-        if (!D_00E62740[D_00E62C0C].f7E) {
-            if (local_30p < 1) {
-                local_24a->f04 = 0;
-            } else if (local_30p > 2) {
-                local_24a->f04 += local_30p * 150;
+    cameraHeld->y = (cameraHeld->lastHeight + heightNow) / 2;
+    cameraHeld->lastHeight = cameraHeld->y;
+    if (keepsUp && raceStarted) {
+        ownSegmentGap = chocoboRacers[watchedRacer].segment - cameraHeld->segment;
+        cameraHeld->speed = chocoboRacers[watchedRacer].speed;
+        if (!chocoboRacers[watchedRacer].finished) {
+            if (ownSegmentGap < 1) {
+                cameraHeld->speed = 0;
+            } else if (ownSegmentGap > 2) {
+                cameraHeld->speed += ownSegmentGap * 150;
             }
         }
     }

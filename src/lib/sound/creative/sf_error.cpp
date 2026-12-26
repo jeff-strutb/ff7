@@ -1,63 +1,77 @@
 #include "game.h"
 
-/* @draft 0x00741A80 ff7 func_00741A80 */
-int func_00741A80(int arg0)
+/* WHAT IT DOES: Tells whether an answer of the sound font manager means success.
+ * HOW: Everything below 100 counts as success. Nothing in the program calls it.
+ * Entry: the answer.
+ * Exit: returns 1 for success, 0 for an error. */
+/* @implements 0x00741A80 ff7 IsSoundFontSuccess */
+int IsSoundFontSuccess(int errorCode)
 {
-    return !(arg0 / 100);
+    return !(errorCode / 100);
 }
 
-/* @draft 0x00741A95 ff7 func_00741A95 */
+/* WHAT IT DOES: Joins an error text and the number of the error.
+ * HOW: Puts the number in brackets behind the text. The text stays only until the next call.
+ * Entry: the text, the number.
+ * Exit: returns the joined text. */
+/* @implements 0x00741A95 ff7 MakeSoundFontErrorText */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00741A95(char *arg0, int arg1)
+int MakeSoundFontErrorText(char *errorName, int errorCode)
 {
-    u8 local_Cl[12];
+    u8 numberText[12];
 
-    local_Cl[0] = 0;
-    D_00DD7D80 = 0;
-    strcat((char *)&D_00DD7D80, arg0);
-    sprintf((int)local_Cl, (int)D_0095AFF8, arg1);
-    strcat((char *)&D_00DD7D80, (char *)(int)local_Cl);
-    return (int)&D_00DD7D80;
+    numberText[0] = 0;
+    soundFontErrorText = 0;
+    strcat((char *)&soundFontErrorText, errorName);
+    sprintf((int)numberText, (int)soundFontErrorNumberFormat, errorCode);
+    strcat((char *)&soundFontErrorText, (const char *)numberText);
+    return (int)&soundFontErrorText;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00741B2C ff7 func_00741B2C */
-int func_00741B2C(int arg0)
+/* WHAT IT DOES: Returns the text for a sound font manager's error.
+ * HOW: The hundreds of the number are the kind of the error: 100 something invalid, 200 a
+ *      conflict, 400 not known, 900 other. The texts of a kind lie 60 bytes apart. A number
+ *      without a text gets the first text of its kind with the number behind it.
+ * Entry: the number of the error.
+ * Exit: returns the text. */
+/* @implements 0x00741B2C ff7 GetSoundFontErrorText */
+int GetSoundFontErrorText(int errorCode)
 {
-    int local_8a;
-    int local_4i;
+    int errorKind;
+    int errorIndex;
 
-    local_8a = arg0 / 100 * 100;
-    local_4i = arg0 % 100;
-    switch ((u32)local_8a) {
+    errorKind = errorCode / 100 * 100;
+    errorIndex = errorCode % 100;
+    switch ((u32)errorKind) {
     case 0:
         return (int)"Success";
         break;
     case 100:
-        if (arg0 < 117) {
-            return local_4i * 60 + (int)"Unknown Invalid Error";
+        if (errorCode < 117) {
+            return errorIndex * 60 + (int)("Unknown Invalid Error");
             break;
         }
-        return func_00741A95("Unknown Invalid Error", arg0);
+        return MakeSoundFontErrorText("Unknown Invalid Error", errorCode);
         break;
     case 200:
-        if (arg0 < 206) {
-            return local_4i * 60 + (int)"Unknown Contention Error";
+        if (errorCode < 206) {
+            return errorIndex * 60 + (int)("Unknown Contention Error");
             break;
         }
-        return func_00741A95("Unknown Contention Error", arg0);
+        return MakeSoundFontErrorText("Unknown Contention Error", errorCode);
         break;
     case 400:
-        if (arg0 < 405) {
-            return local_4i * 60 + (int)"Unknown";
+        if (errorCode < 405) {
+            return errorIndex * 60 + (int)("Unknown");
             break;
         }
-        return func_00741A95("Unknown", arg0);
+        return MakeSoundFontErrorText("Unknown", errorCode);
         break;
     case 900:
-        return func_00741A95("Unknown Misc Error", arg0);
+        return MakeSoundFontErrorText("Unknown Misc Error", errorCode);
         break;
     default:
-        return func_00741A95("Unknown Misc Error", arg0);
+        return MakeSoundFontErrorText("Unknown Misc Error", errorCode);
     }
 }

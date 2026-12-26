@@ -1,121 +1,155 @@
 #include "game.h"
 
-/* @draft 0x00401000 ff7 func_00401000 */
-void func_00401000(void)
+/* WHAT IT DOES: Clears two flags before a battle is started.
+ * HOW: Sets the flags of the battle fought by several parties and the flags of how the last
+ *      battle ended to 0.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00401000 ff7 ResetBattleStartFlags */
+void ResetBattleStartFlags(void)
 {
-    D_0098E4B8 = 0;
-    D_00DAAB72 = 0;
+    multiPartyBattleFlags = 0;
+    battleExitFlags = 0;
 }
 
-/* @draft 0x00401018 ff7 func_00401018 */
+/* WHAT IT DOES: Loads the files that every battle and menu needs: window.bin, kernel.bin and
+ *      kernel2.bin.
+ * HOW: Sets the pointers to the current attack and to the letter widths, then loads each file
+ *      of the kernel folder. The first two are unpacked by a routine that the loader calls, the
+ *      third by a routine of its own.
+ * Entry: nothing.
+ * Exit: always 1. */
+/* @implements 0x00401018 ff7 LoadKernelFiles */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00401018(void)
+int LoadKernelFiles(void)
 {
-    int local_104i;
-    int local_100a[64];
+    int textsToo;
+    int path[64];
 
-    func_00401000();
-    D_0098E4BC = (P_0098E4BC *)D_0098F9B8;
-    D_00DAAB74 = (u8 *)D_0098F458;
-    func_004192D0();
-    strcpy((char *)(int)local_100a, (char *)D_00991D68);
-    strcat((char *)(int)local_100a, "kernel/window.bin");
-    func_00414E90((S_00428FFC_mC *)(int)local_100a, 0, 0, (int *)&D_00992A58, (int)func_00401372);
-    func_0065F610((int)D_00992A58, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 222);
-    D_00992A58 = 0;
-    strcpy((char *)(int)local_100a, (char *)D_00991D68);
-    strcat((char *)(int)local_100a, "kernel/kernel.bin");
-    func_00414E90((S_00428FFC_mC *)(int)local_100a, 0, 0, (int *)&D_00992A58, (int)func_004012DA);
-    func_0065F610((int)D_00992A58, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 234);
-    D_00992A58 = 0;
-    strcpy((char *)(int)local_100a, (char *)D_00991D68);
-    strcat((char *)(int)local_100a, "kernel/kernel2.bin");
-    local_104i = 1;
-    if (local_104i) {
-        func_00401228((S_00428FFC_mC *)(int)local_100a);
+    ResetBattleStartFlags();
+    currentAttack = (AttackState *)attackStateBlock;
+    letterWidths = (u8 *)letterWidthTable;
+    ResetKernelTextStore();
+    strcpy((char *)path, (const char *)dataPath);
+    strcat((char *)path, (const char *)"kernel/window.bin");
+    LoadFilePart(path, 0, 0, (int *)&kernelFileData, (int)UnpackWindowFile);
+    FreeMemory((int)kernelFileData, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 222);
+    kernelFileData = 0;
+    strcpy((char *)path, (const char *)dataPath);
+    strcat((char *)path, (const char *)"kernel/kernel.bin");
+    LoadFilePart(path, 0, 0, (int *)&kernelFileData, (int)UnpackKernelFile);
+    FreeMemory((int)kernelFileData, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 234);
+    kernelFileData = 0;
+    strcpy((char *)path, (const char *)dataPath);
+    strcat((char *)path, (const char *)"kernel/kernel2.bin");
+    textsToo = 1;
+    if (textsToo) {
+        LoadKernelTexts(path);
     }
     return 1;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00401228 ff7 func_00401228 */
+/* WHAT IT DOES: Loads kernel2.bin, the names and descriptions of commands, magic, items and the
+ *      like.
+ * HOW: Unpacks the file, empties the store of texts and copies the 18 sections one after the
+ *      other. Each section has its size in front.
+ * Entry: the path of the file.
+ * Exit: nothing; the store holds the 18 sections. */
+/* @implements 0x00401228 ff7 LoadKernelTexts */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00401228(S_00428FFC_mC *arg0)
+void LoadKernelTexts(void *path)
 {
-    u8 *local_14i;
-    int local_10d;
-    int *local_Cf;
-    int local_8f;
-    int *local_4i;
+    u8 *target;
+    int sectionSize;
+    int *reader;
+    int section;
+    int *fileData;
 
-    local_4i = 0;
-    local_Cf = 0;
-    func_00414F59(arg0, 0x6c00, (int *)(int)&local_4i, 0);
-    local_Cf = local_4i;
-    func_004192D0();
-    for (local_8f = 0; local_8f < 18; local_8f++) {
-        local_14i = 0;
-        local_10d = *local_Cf;
-        local_Cf++;
-        local_14i = func_004192E9(local_10d);
-        memcpy((char *)local_14i, (char *)local_Cf, local_10d);
-        *(int *)&local_Cf += local_10d;
+    fileData = 0;
+    reader = 0;
+    LoadLzssFile(path, 0x6c00, (int *)&fileData, 0);
+    reader = fileData;
+    ResetKernelTextStore();
+    for (section = 0; section < 18; section++) {
+        target = 0;
+        sectionSize = *reader;
+        reader++;
+        target = ReserveKernelText(sectionSize);
+        memcpy(target, (const void *)reader, sectionSize);
+        *(int *)&reader += sectionSize;
     }
-    func_0065F610((int)local_4i, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 87);
+    FreeMemory((int)fileData, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 87);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x004012DA ff7 func_004012DA */
-void func_004012DA(void)
+/* WHAT IT DOES: Unpacks the sections of kernel.bin to their places. The loader calls it when
+ *      the file is read.
+ * HOW: Sections before 9 go to the places in a list, unless the place is 0. Sections of type 9
+ *      are texts and go to the store of texts.
+ * Entry: none; reads the loaded file.
+ * Exit: nothing. */
+/* @implements 0x004012DA ff7 UnpackKernelFile */
+void UnpackKernelFile(void)
 {
-    int local_Cb;
-    int local_8;
-    u16 local_4i;
+    int unpackedSize;
+    int entrySize;
+    u16 type;
 
-    func_00419DC0((P_009997D8 *)D_00992A58);
-    while (local_4i = func_00419DCD(), local_4i != 0xffff) {
-        local_8 = func_00419E1A();
-        if (local_4i == 9) {
-            local_Cb = func_00419E67(func_004192E9(local_8));
-        } else if (D_007B0070[local_4i]) {
-            local_Cb = func_00419E67((u8 *)D_007B0070[local_4i]);
+    SetBinArchive((BinArchiveHeader *)kernelFileData);
+    while (type = GetBinEntryType(), type != 0xffff) {
+        entrySize = GetBinEntrySize();
+        if (type == 9) {
+            unpackedSize = UnpackNextBinEntry(ReserveKernelText(entrySize));
+        } else if (kernelSectionPlaces[type]) {
+            unpackedSize = UnpackNextBinEntry((u8 *)kernelSectionPlaces[type]);
         }
     }
 }
 
-/* @draft 0x00401372 ff7 func_00401372 */
-void func_00401372(void)
+/* WHAT IT DOES: Unpacks window.bin. The loader calls it when the file is read.
+ * HOW: Entry 0 is unpacked to a buffer of 64 KB that is freed again unused. Entry 1 is the
+ *      table of the letter widths and is kept.
+ * Entry: none; reads the loaded file.
+ * Exit: nothing. */
+/* @implements 0x00401372 ff7 UnpackWindowFile */
+void UnpackWindowFile(void)
 {
-    u16 local_8a;
-    int local_4i;
+    u16 entryType;
+    int unpackedSize;
 
-    D_00992A5C = func_0065F871(0x10000, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 137);
-    func_00419DC0((P_009997D8 *)D_00992A58);
-    while (local_8a = func_00419DCD(), local_8a != 0xffff) {
-        switch (local_8a) {
+    battleFileData = AllocateMemory(0x10000, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 137);
+    SetBinArchive((BinArchiveHeader *)kernelFileData);
+    while (entryType = GetBinEntryType(), entryType != 0xffff) {
+        switch (entryType) {
         case 0:
-            local_4i = func_00419E67((u8 *)D_00992A5C);
+            unpackedSize = UnpackNextBinEntry((u8 *)battleFileData);
             break;
         case 1:
-            local_4i = func_00419E67((u8 *)D_0098F458);
+            unpackedSize = UnpackNextBinEntry((u8 *)letterWidthTable);
         }
     }
-    func_0065F610((int)D_00992A5C, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 173);
-    D_00992A5C = 0;
+    FreeMemory((int)battleFileData, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 173);
+    battleFileData = 0;
 }
 
-/* @draft 0x00401422 ff7 func_00401422 */
+/* WHAT IT DOES: Sets the characters of the saved game to what a new game starts with.
+ * HOW: Clears the battle flags, reads kernel.bin again and unpacks only its section 3 over the
+ *      character records. No other routine of the program calls it by name.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00401422 ff7 LoadStartingCharacters */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_00401422(void)
+void LoadStartingCharacters(void)
 {
-    int local_100a[64];
+    int path[64];
 
-    func_00401000();
-    strcpy((char *)(int)local_100a, (char *)D_00991D68);
-    strcat((char *)(int)local_100a, "kernel/kernel.bin");
-    func_00414E90((S_00428FFC_mC *)(int)local_100a, 0, 0, (int *)&D_00992A58, 0);
-    func_00419F01((S_00419F01_8 *)D_00992A58, &D_00DB1374[0].f00, 3);
-    func_0065F610((int)D_00992A58, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 319);
-    D_00992A58 = 0;
+    ResetBattleStartFlags();
+    strcpy((char *)path, (const char *)dataPath);
+    strcat((char *)path, (const char *)"kernel/kernel.bin");
+    LoadFilePart(path, 0, 0, (int *)&kernelFileData, 0);
+    UnpackBinEntryOfType((BinArchiveEntry *)kernelFileData, &characterRecords[0].character, 3);
+    FreeMemory((int)kernelFileData, "C:\\FF7\\Src\\Battle\\yama\\init.cpp", 319);
+    kernelFileData = 0;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)

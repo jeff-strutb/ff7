@@ -1,276 +1,318 @@
 #include "game.h"
 
-/* @draft 0x004AC360 ff7 func_004AC360 */
-void func_004AC360(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 3 models and sprites from the folder
+ *      LIMIT/MIND.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x004AC360 ff7 LoadMindblowDrawings */
+void LoadMindblowDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00AE0DE0) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_007FC130;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT/MIND", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE0DE0, local_18e);
+    if (battleResources && !mindblowDrawings) {
+        fileCount = 3;
+        files = mindblowFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("LIMIT/MIND", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&mindblowDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x004AC3F0 ff7 func_004AC3F0 */
-int func_004AC3F0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and the sound of Barret's limit break Mindblow.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x004AC3F0 ff7 PlayMindblow */
+int PlayMindblow(int targetMask, int actor)
 {
-    func_004AC360();
-    func_004AC40C(arg0, arg1);
+    LoadMindblowDrawings();
+    StartMindblow(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004AC40C ff7 func_004AC40C */
-void func_004AC40C(int arg0, int arg1)
+/* WHAT IT DOES: Starts Mindblow for every target.
+ * HOW: Goes through the targets without a pause between them.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004AC40C ff7 StartMindblow */
+void StartMindblow(int targetMask, int actor)
 {
-    func_005BFCAE(arg0, arg1, 0, (int)func_004AC428);
+    ForEachTarget(targetMask, actor, 0, (int)StartMindblowOnTarget);
 }
 
-/* @draft 0x004AC428 ff7 func_004AC428 */
-void func_004AC428(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Starts the task that runs Mindblow against one target.
+ * HOW: The task keeps the target in x and the acting actor in y.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004AC428 ff7 StartMindblowOnTarget */
+void StartMindblowOnTarget(s16 target, s16 actor)
 {
-    S_004AC428_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_004AC428_m4 *)(func_005BEBC0((int)func_004AC461) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f04 = arg0;
-    local_4i->f06 = arg1;
+    task = &effectTasks[StartEffectTask((int)RunMindblow)];
+    task->x = target;
+    task->y = actor;
 }
 
-/* @draft 0x004AC461 ff7 func_004AC461 */
-void func_004AC461(void)
+/* WHAT IT DOES: Runs Mindblow frame by frame: the ball that grows at the gun, and the burst on
+ *      the target.
+ * HOW: Frame 0 starts the ball and plays the sound. For 14 frames two sparks per frame start
+ *      1000 to 1999 units before the gun and reach the ball in 8 frames. In frame 22 the screen
+ *      gets light again and the battle is told of the hit; for 3 frames 20 sparks per frame
+ *      then fly on from the target, away from the shooter. The task ends after 44 frames.
+ * Entry: the task slot of the running effect (currentEffectTask); x is the target, y the actor.
+ * Exit: nothing. */
+/* @implements 0x004AC461 ff7 RunMindblow */
+void RunMindblow(void)
 {
-    s16 local_7Cl[2];
-    s16 local_78i;
-    int local_74g[4];
-    int local_64h[2];
-    int local_5Ch[2];
-    int local_54f[8];
-    int local_34g;
-    int local_30d;
-    int local_2Ch;
-    int unused_28m;
-    S_004AC461_m24 *local_24c;
-    int local_20p;
-    int unused_1Co;
-    s16 local_18a[2];
-    s16 local_14n;
-    int local_10o;
-    S_004AC461_mC *local_Ck;
-    int unused_8l;
-    int local_4i;
+    s16 ownTurn[2];
+    s16 myTurnZ;
+    int turnMatrix[4];
+    int ownMatrixShiftX[2];
+    int matrixShiftZ[2];
+    int weaponMatrix[8];
+    int startX;
+    int theStartY;
+    int theStartZ;
+    int unusedWord;
+    MovingEffectTask *newTaskRef;
+    int i;
+    int notUsed;
+    s16 offset[2];
+    s16 distanceZKept;
+    int projectionFlags;
+    EffectTask *taskUsed;
+    int unused;
+    int frames;
 
-    local_Ck = (S_004AC461_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    taskUsed = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_4i = local_Ck->f02;
-        if (local_4i < 0) {
+        frames = taskUsed->frame;
+        if (frames < 0) {
         } else {
-            local_4i = local_4i;
-            if (local_4i < 22) {
-                if (!local_4i) {
-                    local_24c = (S_004AC461_m24 *)(func_005BEBC0((int)func_004AC851) * 32 + (int)&D_00BECDC8[0].f00);
-                    local_24c->f04 = local_Ck->f04;
-                    local_24c->f06 = local_Ck->f06;
-                    func_005BFF63(32, func_005C0035((P_009E5084 *)(local_Ck->f06 * 0x1aec + (int)&D_00BD2828[0].f166)), 40);
+            frames = frames;
+            if (frames < 22) {
+                if (!frames) {
+                    newTaskRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMindblowBall)];
+                    newTaskRef->x = taskUsed->x;
+                    newTaskRef->y = taskUsed->y;
+                    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)(taskUsed->y * 0x1aec + (int)&battleActorStates[0].x)), 40);
                 }
-                if (local_4i < 14) {
-                    func_005D29A0((S_005D29A0_8 *)D_00BEE1E0, (S_00663133_8 *)(local_Ck->f06 * 64 + (int)D_00BD24E0), (S_00663133_8 *)(int)local_54f);
-                    for (local_20p = 0; local_20p < 2; local_20p++) {
-                        local_24c = (S_004AC461_m24 *)(func_005BEBC0((int)func_004ACA5A) * 32 + (int)&D_00BECDC8[0].f00);
-                        local_18a[1] = 0;
-                        local_18a[0] = local_18a[1];
-                        local_14n = -(rand() % 1000 + 1000);
-                        local_7Cl[0] = (rand() & 0x3ff) - 512;
-                        local_7Cl[1] = (rand() & 0x3ff) - 512;
-                        local_78i = 0;
-                        func_00662598((P_009E5084 *)(int)local_7Cl, (S_005D2B8F_C *)(int)local_74g);
-                        *(int *)((char *)local_5Ch + 2) = -180;
-                        *(int *)((char *)local_64h + 6) = *(int *)((char *)local_5Ch + 2);
-                        *(int *)((char *)local_64h + 2) = *(int *)((char *)local_64h + 6);
-                        func_00661945((S_005D2B8F_C *)(int)local_54f, (char *)(int)local_74g, (S_00660E0B_8 *)(int)local_74g);
-                        func_00663133((S_00663133_8 *)(int)local_74g);
-                        func_006631C7((S_00660E0B_8 *)(int)local_74g);
-                        func_0066298C((P_009E5084 *)(int)local_18a, (P_00A21A58 *)(int)&local_34g, (int *)(int)&local_10o);
-                        local_24c->f08 = local_34g;
-                        local_24c->f0A = local_30d;
-                        local_24c->f0C = local_2Ch;
-                        local_24c->f10 = (*(int *)((char *)local_64h + 2) - local_34g) / 8;
-                        local_24c->f12 = (*(int *)((char *)local_64h + 6) - local_30d) / 8;
-                        local_24c->f14 = (*(int *)((char *)local_5Ch + 2) - local_2Ch) / 8;
-                        local_24c->f00 = rand() % 3;
-                        local_24c->f18 = 0x1000;
+                if (frames < 14) {
+                    MakeMatrixRelative((PsxTurnMatrix *)battleCameraMatrix, (PsxTurnMatrix *)(taskUsed->y * 64 + (int)actorWeaponMatrices), (PsxTurnMatrix *)weaponMatrix);
+                    for (i = 0; i < 2; i++) {
+                        newTaskRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMindblowChargeSpark)];
+                        offset[1] = 0;
+                        offset[0] = offset[1];
+                        distanceZKept = -(rand() % 1000 + 1000);
+                        ownTurn[0] = (rand() & 0x3ff) - 512;
+                        ownTurn[1] = (rand() & 0x3ff) - 512;
+                        myTurnZ = 0;
+                        PsxRotMatrixYXZ((EffectScratchVector *)ownTurn, (PsxMatrix *)turnMatrix);
+                        *(int *)((char *)matrixShiftZ + 2) = -180;
+                        *(int *)((char *)ownMatrixShiftX + 6) = *(int *)((char *)matrixShiftZ + 2);
+                        *(int *)((char *)ownMatrixShiftX + 2) = *(int *)((char *)ownMatrixShiftX + 6);
+                        PsxCompMatrix((PsxMatrix *)weaponMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+                        PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+                        PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+                        PsxRotTrans((EffectScratchVector *)offset, (EffectScratchWork *)&startX, &projectionFlags);
+                        newTaskRef->z = startX;
+                        newTaskRef->valueA = theStartY;
+                        newTaskRef->stepX = theStartZ;
+                        newTaskRef->stepZ = (*(int *)((char *)ownMatrixShiftX + 2) - startX) / 8;
+                        newTaskRef->valueB = (*(int *)((char *)ownMatrixShiftX + 6) - theStartY) / 8;
+                        newTaskRef->valueC = (*(int *)((char *)matrixShiftZ + 2) - theStartZ) / 8;
+                        newTaskRef->state = rand() % 3;
+                        newTaskRef->valueD = 0x1000;
                     }
                 }
             } else {
-                local_4i -= 22;
-                if (local_4i < 7) {
-                    if (!local_4i) {
-                        func_005BFBAC(2);
-                        func_005C00C8(local_Ck->f04);
+                frames -= 22;
+                if (frames < 7) {
+                    if (!frames) {
+                        FadeScreenFromWhite(2);
+                        ShowTargetHit(taskUsed->x);
                     }
-                    if (local_4i < 3) {
-                        for (local_20p = 0; local_20p < 20; local_20p++) {
-                            local_24c = (S_004AC461_m24 *)(func_005BEBC0((int)func_004ACBBF) * 32 + (int)&D_00BECDC8[0].f00);
-                            func_005D2D70(local_Ck->f04, D_00BD2828[local_Ck->f04].f2B, (P_00BADF18 *)((int)local_24c + 8));
-                            local_18a[1] = 0;
-                            local_18a[0] = local_18a[1];
-                            local_14n = -300 - rand() % 500;
-                            local_7Cl[0] = (rand() & 0x3ff) - 512;
-                            local_7Cl[1] = D_00BD2828[local_Ck->f06].f160 + (rand() & 0x3ff) + (-512);
-                            local_78i = 0;
-                            func_00662598((P_009E5084 *)(int)local_7Cl, (S_005D2B8F_C *)(int)local_74g);
-                            func_006617FF((S_005D2B8F_C *)(int)local_74g, (P_009E5084 *)(int)local_18a, (P_00BADF18 *)((int)local_24c + 16));
-                            local_24c->f18 = rand() % 0x800 + 0x800;
-                            local_24c->f00 = rand() % 3;
+                    if (frames < 3) {
+                        for (i = 0; i < 20; i++) {
+                            newTaskRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMindblowBurstSpark)];
+                            GetActorBonePosition(taskUsed->x, battleActorStates[taskUsed->x].centerPart, (PointWork *)((int)newTaskRef + 8));
+                            offset[1] = 0;
+                            offset[0] = offset[1];
+                            distanceZKept = -300 - rand() % 500;
+                            ownTurn[0] = (rand() & 0x3ff) - 512;
+                            ownTurn[1] = battleActorStates[taskUsed->y].turnY + (rand() & 0x3ff) + (-512);
+                            myTurnZ = 0;
+                            PsxRotMatrixYXZ((EffectScratchVector *)ownTurn, (PsxMatrix *)turnMatrix);
+                            PsxApplyMatrixSV((PsxMatrix *)turnMatrix, (EffectScratchVector *)offset, (PointWork *)((int)newTaskRef + 16));
+                            newTaskRef->valueD = rand() % 0x800 + 0x800;
+                            newTaskRef->state = rand() % 3;
                         }
                     }
                 } else {
-                    local_4i -= 7;
-                    if (local_4i < 15) {
+                    frames -= 7;
+                    if (frames < 15) {
                     } else {
-                        local_Ck->f00 = 0xffff;
+                        taskUsed->state = 0xffff;
                     }
                 }
             }
         }
-        local_Ck->f02++;
+        taskUsed->frame++;
     }
 }
 
-/* @draft 0x004AC851 ff7 func_004AC851 */
-void func_004AC851(void)
+/* WHAT IT DOES: Draws the ball of energy that grows at the mouth of the gun.
+ * HOW: Two models hang on the weapon and turn opposite ways about the z axis; the second one is
+ *      drawn with another flag, at another depth, and has a size of its own. They grow evenly
+ *      from 64 to 512 of 4096 in 22 frames. In the last frame the screen goes dark and the task
+ *      ends.
+ * Entry: the task slot of the running effect (currentEffectTask); y is the actor.
+ * Exit: nothing. */
+/* @implements 0x004AC851 ff7 DrawMindblowBall */
+void DrawMindblowBall(void)
 {
-    int unused_54d[7];
-    S_004AC851_m38 *local_38h;
-    int local_34g[8];
-    int local_14e;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int unused_4m;
+    int curUnused[7];
+    EffectTask *task;
+    int viewMatrix[8];
+    int frames;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_38h = (S_004AC851_m38 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FC190 = func_00688905(0, D_00AE0DE0);
-    local_14e = local_38h->f02;
-    if (local_14e < 22) {
-        local_8g = local_14e * 448 / 22 + 64;
-        local_Ch = local_8g;
-        local_10c = local_Ch;
-        if (!D_00DB2454) {
-            D_00AE0DEC += 640;
-            D_00AE0DF4 -= 448;
+    task = &effectTasks[currentEffectTask];
+    mindblowBallModel = GetDrawingOfSet(0, mindblowDrawings);
+    frames = task->frame;
+    if (frames < 22) {
+        scaleZ = frames * 448 / 22 + 64;
+        curScaleY = scaleZ;
+        scaleX = curScaleY;
+        if (!battlePaused) {
+            mindblowInnerBallRoll += 640;
+            mindblowOuterBallRoll -= 448;
         }
-        func_00662598((P_009E5084 *)D_00AE0DE8, (S_005D2B8F_C *)D_007FC170);
-        func_00662E50((S_005D2B8F_C *)D_007FC170, (P_00A97BB4 *)(int)&local_10c);
-        func_00661945((S_005D2B8F_C *)(local_38h->f06 * 64 + (int)D_00BD24E0), D_007FC170, (S_00660E0B_8 *)(int)local_34g);
-        func_00663133((S_00663133_8 *)(int)local_34g);
-        func_006631C7((S_00660E0B_8 *)(int)local_34g);
-        D_007FC194 = 0;
-        D_00AE0798 = func_005D1B14((S_005D1B14_8 *)&D_007FC190, D_00BD27D8 + 112, 12, D_00AE0798);
-        func_00662598((P_009E5084 *)D_00AE0DF0, (S_005D2B8F_C *)D_007FC170);
-        func_00662E50((S_005D2B8F_C *)D_007FC170, (P_00A97BB4 *)(int)&local_10c);
-        func_00661945((S_005D2B8F_C *)(local_38h->f06 * 64 + (int)D_00BD24E0), D_007FC170, (S_00660E0B_8 *)(int)local_34g);
-        func_00662E50((S_005D2B8F_C *)(int)local_34g, (P_00A97BB4 *)D_007FC1A0);
-        func_00663133((S_00663133_8 *)(int)local_34g);
-        D_007FC194 = 8;
-        D_007FC190 = func_00688905(1, D_00AE0DE0);
-        D_00AE0798 = func_005D1B14((S_005D1B14_8 *)&D_007FC190, D_00BD27D8 + 96, 12, D_00AE0798);
-        if (local_14e == 21) {
-            func_005BFAB7(1);
-            local_38h->f00 = 0xffff;
+        PsxRotMatrixYXZ((EffectScratchVector *)mindblowInnerBallTurn, (PsxMatrix *)mindblowBallMatrix);
+        PsxScaleMatrix((PsxMatrix *)mindblowBallMatrix, (ScaleWork *)&scaleX);
+        PsxCompMatrix((PsxMatrix *)(task->y * 64 + (int)actorWeaponMatrices), mindblowBallMatrix, (PsxMatrixNode *)viewMatrix);
+        PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+        mindblowBallFlags = 0;
+        mindblowPacketPointer = DrawEffectModel((ModelDrawRequest *)&mindblowBallModel, battleOrderingTable + 112, 12, mindblowPacketPointer);
+        PsxRotMatrixYXZ((EffectScratchVector *)mindblowOuterBallTurn, (PsxMatrix *)mindblowBallMatrix);
+        PsxScaleMatrix((PsxMatrix *)mindblowBallMatrix, (ScaleWork *)&scaleX);
+        PsxCompMatrix((PsxMatrix *)(task->y * 64 + (int)actorWeaponMatrices), mindblowBallMatrix, (PsxMatrixNode *)viewMatrix);
+        PsxScaleMatrix((PsxMatrix *)viewMatrix, (ScaleWork *)mindblowOuterBallScale);
+        PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+        mindblowBallFlags = 8;
+        mindblowBallModel = GetDrawingOfSet(1, mindblowDrawings);
+        mindblowPacketPointer = DrawEffectModel((ModelDrawRequest *)&mindblowBallModel, battleOrderingTable + 96, 12, mindblowPacketPointer);
+        if (frames == 21) {
+            FadeScreenToWhite(1);
+            task->state = 0xffff;
         }
     } else {
-        local_38h->f00 = 0xffff;
+        task->state = 0xffff;
     }
-    if (!D_00DB2454) {
-        local_38h->f02++;
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x004ACA5A ff7 func_004ACA5A */
-void func_004ACA5A(void)
+/* WHAT IT DOES: Draws one spark that is drawn into the ball, and moves it on.
+ * HOW: It faces the camera, gets brighter for 4 frames, keeps its light for 4 more, and ends.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the picture.
+ * Exit: nothing. */
+/* @implements 0x004ACA5A ff7 DrawMindblowChargeSpark */
+void DrawMindblowChargeSpark(void)
 {
-    S_004ACA5A_m8 *local_8a;
-    int local_4i;
+    MovingEffectTask *task;
+    int frames;
 
-    local_8a = (S_004ACA5A_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FC1B0 = func_00688985(2, D_00AE0DE0);
-    D_007FC1B4 = func_00688945(2, D_00AE0DE0);
-    local_4i = local_8a->f02;
-    if (local_4i < 4) {
-        D_007FC1BA = local_4i * 128 / 4;
-        D_007FC1B9 = D_007FC1BA;
-        D_007FC1B8 = D_007FC1B9;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    mindblowChargeSparkAnimation = GetSecondOfSet(2, mindblowDrawings);
+    mindblowChargeSparkTexture = GetSpriteOfSet(2, mindblowDrawings);
+    frames = task->frame;
+    if (frames < 4) {
+        mindblowChargeSparkBlue = frames * 128 / 4;
+        mindblowChargeSparkGreen = mindblowChargeSparkBlue;
+        mindblowChargeSparkRed = mindblowChargeSparkGreen;
     } else {
-        local_4i -= 4;
-        if (local_4i < 4) {
-            D_007FC1BA = 128;
-            D_007FC1B9 = D_007FC1BA;
-            D_007FC1B8 = D_007FC1B9;
+        frames -= 4;
+        if (frames < 4) {
+            mindblowChargeSparkBlue = 128;
+            mindblowChargeSparkGreen = mindblowChargeSparkBlue;
+            mindblowChargeSparkRed = mindblowChargeSparkGreen;
         } else {
-            local_8a->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 8), local_8a->f18, 0);
-    D_007FC1BC = local_8a->f00;
-    D_00AE0798 = func_005D1F6B((S_005D1F6B_8 *)&D_007FC1B0, D_00BD27D8 + 112, 12, D_00AE0798);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        local_8a->f08 += local_8a->f10;
-        local_8a->f0A += local_8a->f12;
-        local_8a->f0C += local_8a->f14;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), task->valueD, 0);
+    mindblowChargeSparkFrame = task->state;
+    mindblowPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&mindblowChargeSparkAnimation, battleOrderingTable + 112, 12, mindblowPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->z += task->stepZ;
+        task->valueA += task->valueB;
+        task->stepX += task->valueC;
     }
 }
 
-/* @draft 0x004ACBBF ff7 func_004ACBBF */
-void func_004ACBBF(void)
+/* WHAT IT DOES: Draws one spark that flies on from the target, and moves it on.
+ * HOW: It faces the camera and loses a sixteenth of its speed each frame. After 5 frames it
+ *      gets dark in 10 more. It ends earlier when it reaches the ground.
+ * Entry: the task slot of the running effect (currentEffectTask); its state is the picture.
+ * Exit: nothing. */
+/* @implements 0x004ACBBF ff7 DrawMindblowBurstSpark */
+void DrawMindblowBurstSpark(void)
 {
-    S_004ACBBF_m8 *local_8a;
-    int local_4i;
+    MovingEffectTask *task;
+    int frames;
 
-    local_8a = (S_004ACBBF_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FC1C0 = func_00688985(2, D_00AE0DE0);
-    D_007FC1C4 = func_00688945(2, D_00AE0DE0);
-    local_4i = local_8a->f02;
-    if (local_4i < 5) {
-        D_007FC1CA = 128;
-        D_007FC1C9 = D_007FC1CA;
-        D_007FC1C8 = D_007FC1C9;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    mindblowBurstSparkAnimation = GetSecondOfSet(2, mindblowDrawings);
+    mindblowBurstSparkTexture = GetSpriteOfSet(2, mindblowDrawings);
+    frames = task->frame;
+    if (frames < 5) {
+        mindblowBurstSparkBlue = 128;
+        mindblowBurstSparkGreen = mindblowBurstSparkBlue;
+        mindblowBurstSparkRed = mindblowBurstSparkGreen;
     } else {
-        local_4i -= 5;
-        if (local_4i < 10) {
-            D_007FC1CA = local_4i * -128 / 10 + 128;
-            D_007FC1C9 = D_007FC1CA;
-            D_007FC1C8 = D_007FC1C9;
+        frames -= 5;
+        if (frames < 10) {
+            mindblowBurstSparkBlue = frames * -128 / 10 + 128;
+            mindblowBurstSparkGreen = mindblowBurstSparkBlue;
+            mindblowBurstSparkRed = mindblowBurstSparkGreen;
         } else {
-            local_8a->f00 = 0xffff;
+            task->state = 0xffff;
             return;
         }
     }
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 8), local_8a->f18, 0);
-    D_007FC1CC = local_8a->f00;
-    D_00AE0798 = func_005D1F6B((S_005D1F6B_8 *)&D_007FC1C0, D_00BD27D8 + 112, 12, D_00AE0798);
-    if (!D_00DB2454) {
-        local_8a->f02++;
-        local_8a->f08 += local_8a->f10;
-        local_8a->f0A += local_8a->f12;
-        local_8a->f0C += local_8a->f14;
-        local_8a->f10 = local_8a->f10 * 0xf00 >> 12;
-        local_8a->f12 = local_8a->f12 * 0xf00 >> 12;
-        local_8a->f14 = local_8a->f14 * 0xf00 >> 12;
-        if (local_8a->f0A > 0) {
-            local_8a->f00 = 0xffff;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 8), task->valueD, 0);
+    mindblowBurstSparkFrame = task->state;
+    mindblowPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&mindblowBurstSparkAnimation, battleOrderingTable + 112, 12, mindblowPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->z += task->stepZ;
+        task->valueA += task->valueB;
+        task->stepX += task->valueC;
+        task->stepZ = task->stepZ * 0xf00 >> 12;
+        task->valueB = task->valueB * 0xf00 >> 12;
+        task->valueC = task->valueC * 0xf00 >> 12;
+        if (task->valueA > 0) {
+            task->state = 0xffff;
         }
     }
 }

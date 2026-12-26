@@ -1,335 +1,387 @@
 #include "game.h"
 
-/* @draft 0x00467400 ff7 func_00467400 */
-void func_00467400(void)
+/* WHAT IT DOES: Loads the drawings of this limit break: 3 models and sprites from the folder
+ *      LIMIT/HAMBLOW.
+ * HOW: Does nothing before the battle resources are there or when the set is loaded already.
+ *      The set is asked for with keep kind 0.
+ * Entry: none; reads battleResources.
+ * Exit: nothing; the set is remembered for the other routines. */
+/* @implements 0x00467400 ff7 LoadHammerblowDrawings */
+void LoadHammerblowDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int drawResources;
+    int requestWords[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_00A33564) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_007E35C0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT/HAMBLOW", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00A33564, local_18e);
+    if (battleResources && !hammerblowDrawings) {
+        fileCount = 3;
+        files = hammerblowFiles;
+        drawResources = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("LIMIT/HAMBLOW", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&hammerblowDrawings, (void *)drawResources);
     }
 }
 
-/* @draft 0x00467490 ff7 func_00467490 */
-int func_00467490(int arg0, int arg1)
+/* WHAT IT DOES: Starts the pictures and the sound of Barret's limit break Hammerblow.
+ * HOW: Loads the drawings when needed and starts the effect.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: 0. */
+/* @implements 0x00467490 ff7 PlayHammerblow */
+int PlayHammerblow(int targetMask, int actor)
 {
-    func_00467400();
-    func_004674AC(arg0, arg1);
+    LoadHammerblowDrawings();
+    StartHammerblow(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004674AC ff7 func_004674AC */
-void func_004674AC(int arg0, int arg1)
+/* WHAT IT DOES: Starts Hammerblow for every target.
+ * HOW: Goes through the targets without a pause between them.
+ * Entry: the mask of the targets and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004674AC ff7 StartHammerblow */
+void StartHammerblow(int targetMask, int actor)
 {
-    func_005BFCAE(arg0, arg1, 0, (int)func_004674C8);
+    ForEachTarget(targetMask, actor, 0, (int)StartHammerblowOnTarget);
 }
 
-/* @draft 0x004674C8 ff7 func_004674C8 */
-void func_004674C8(int arg0, int arg1)
+/* WHAT IT DOES: Remembers who strikes whom and starts the task that runs Hammerblow.
+ * HOW: The two actors are kept in globals, so there can be only one target at a time.
+ * Entry: the target and the acting actor.
+ * Exit: nothing. */
+/* @implements 0x004674C8 ff7 StartHammerblowOnTarget */
+void StartHammerblowOnTarget(int target, int actor)
 {
-    int local_4i;
+    int taskAddress;
 
-    D_00A33500 = arg0;
-    D_00A33548 = arg1;
-    local_4i = func_005BEBC0((int)func_004674FD) * 32 + (int)&D_00BECDC8[0].f00;
+    hammerblowTarget = target;
+    hammerblowActor = actor;
+    taskAddress = StartEffectTask((int)RunHammerblow) * 32 + (int)&effectTasks[0].state;
 }
 
-/* @draft 0x004674FD ff7 func_004674FD */
-void func_004674FD(void)
+/* WHAT IT DOES: Runs Hammerblow frame by frame; when the blow kills, the target is thrown out
+ *      of the battle.
+ * HOW: Everything happens in frame 15: the scene is laid at the middle of the actor's body and
+ *      turned as he is, and the swirl, the rings and the sparks are started. A target that
+ *      lives is reported as hit. One that dies gets a task that throws it away from the actor,
+ *      500 units up and 500 units away per frame at first; its place, size and flags are kept,
+ *      and its shadow is switched off. The task ends after frame 60.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004674FD ff7 RunHammerblow */
+void RunHammerblow(void)
 {
-    S_004674FD_m10 *local_10i;
-    S_004674FD_mC *local_Cd;
-    s16 local_8e[2];
-    s16 local_4i;
+    MovingEffectTask *newTask;
+    EffectTask *mainTask;
+    s16 middle[2];
+    s16 bodyPlaceZ;
 
-    local_Cd = (S_004674FD_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A33534 & 1)) {
-        D_00A33534 |= 1;
-        D_00A3355C = (P_00BADF18 *)func_00660AC0(0);
+    mainTask = &effectTasks[currentEffectTask];
+    if (!(hammerblowActorPlaceReady & 1)) {
+        hammerblowActorPlaceReady |= 1;
+        hammerblowActorPlace = (PointWork *)GetScratchpad(0);
     }
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, D_00A33510, (S_00660E0B_8 *)D_00A334E0);
-    if (D_00DB2454) {
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, hammerblowSceneMatrix, (PsxMatrixNode *)hammerblowSceneViewMatrix);
+    if (battlePaused) {
     } else {
-        if (local_Cd->f02 == 15) {
-            func_00662598((P_009E5084 *)(D_00A33548 * 0x1aec + (int)&D_00BD2828[0].f15E), (S_005D2B8F_C *)D_00A33510);
-            func_005D2D70(D_00A33548, D_00BD2828[D_00A33548].f2B, D_00A3355C);
-            D_00A33522 = D_00A3355C->f00;
-            D_00A33526 = 0;
-            D_00A3352A = D_00A3355C->f04;
-            local_10i = (S_004674FD_m10 *)(func_005BEBC0((int)func_004678F7) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10i->f04 = 0;
-            local_10i->f06 = 0xfe0c;
-            local_10i->f08 = 0xfe0c;
-            local_10i->f10 = 0;
-            local_10i->f0E = 0;
-            local_10i->f0C = 0;
-            func_005BFF63(32, func_005C0035((P_009E5084 *)D_00A3355C), 355);
+        if (mainTask->frame == 15) {
+            PsxRotMatrixYXZ((EffectScratchVector *)(hammerblowActor * 0x1aec + (int)&battleActorStates[0].turnX), (PsxMatrix *)hammerblowSceneMatrix);
+            GetActorBonePosition(hammerblowActor, battleActorStates[hammerblowActor].centerPart, hammerblowActorPlace);
+            hammerblowSceneX = hammerblowActorPlace->x;
+            hammerblowSceneY = 0;
+            hammerblowSceneZ = hammerblowActorPlace->z;
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHammerblowSwirl)];
+            newTask->x = 0;
+            newTask->y = 0xfe0c;
+            newTask->z = 0xfe0c;
+            newTask->stepZ = 0;
+            newTask->stepY = 0;
+            newTask->stepX = 0;
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)hammerblowActorPlace), 355);
         }
-        if (local_Cd->f02 == 15) {
-            local_10i = (S_004674FD_m10 *)(func_005BEBC0((int)func_00467E44) * 32 + (int)&D_00BECDC8[0].f00);
+        if (mainTask->frame == 15) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartHammerblowSparks)];
         }
-        if (local_Cd->f02 == 15) {
-            local_10i = (S_004674FD_m10 *)(func_005BEBC0((int)func_00467B18) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10i->f00 = 0;
+        if (mainTask->frame == 15) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)StartHammerblowRings)];
+            newTask->state = 0;
         }
-        if (local_Cd->f02 == 15) {
-            if (D_00BEE1D0 & 1 << D_00A33500) {
-                func_005D2D70(D_00A33500, D_00BD2828[D_00A33500].f2B, (P_00BADF18 *)(int)local_8e);
-                *(Block8 *)D_00A33550 = *(Block8 *)((char *)D_00BD2828 + D_00A33500 * 6892 + 358);
-                local_10i = (S_004674FD_m10 *)(func_005BEBC0((int)func_00468186) * 32 + (int)&D_00BECDC8[0].f00);
-                *(Block8 *)((char *)local_10i + 4) = *(Block8 *)((char *)D_00BD2828 + D_00A33500 * 6892 + 358);
-                local_10i->f0C = func_00661FF8(D_00BD2828[D_00A33548].f160) * -500 >> 12;
-                local_10i->f0E = 0xfe0c;
-                local_10i->f10 = func_00661FBD(D_00BD2828[D_00A33548].f160) * -500 >> 12;
-                local_10i->f14 = func_00661FF8(D_00BD2828[D_00A33500].f160) * (local_8e[0] - D_00BD2828[D_00A33500].f166) >> 12;
-                local_10i->f16 = local_8e[1] - D_00BD2828[D_00A33500].f168;
-                local_10i->f18 = func_00661FBD(D_00BD2828[D_00A33500].f160) * (local_4i - D_00BD2828[D_00A33500].f16A) >> 12;
-                local_10i->f1C = D_00BD2828[D_00A33500].f06;
-                D_00A33558 = D_00BD2828[D_00A33500].f25;
-                D_00BD2828[D_00A33500].f25 |= 0x10;
+        if (mainTask->frame == 15) {
+            if (deathTargets & 1 << hammerblowTarget) {
+                GetActorBonePosition(hammerblowTarget, battleActorStates[hammerblowTarget].centerPart, (PointWork *)middle);
+                *(Block8 *)hammerblowSavedPlace = *(Block8 *)((char *)battleActorStates + hammerblowTarget * 6892 + 358);
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)ThrowHammerblowTarget)];
+                *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)battleActorStates + hammerblowTarget * 6892 + 358);
+                newTask->stepX = PsxSin(battleActorStates[hammerblowActor].turnY) * -500 >> 12;
+                newTask->stepY = 0xfe0c;
+                newTask->stepZ = PsxCos(battleActorStates[hammerblowActor].turnY) * -500 >> 12;
+                newTask->valueC = PsxSin(battleActorStates[hammerblowTarget].turnY) * (middle[0] - battleActorStates[hammerblowTarget].x) >> 12;
+                newTask->stepC = middle[1] - battleActorStates[hammerblowTarget].y;
+                newTask->valueD = PsxCos(battleActorStates[hammerblowTarget].turnY) * (bodyPlaceZ - battleActorStates[hammerblowTarget].z) >> 12;
+                newTask->target = battleActorStates[hammerblowTarget].scale;
+                hammerblowSavedFlags = battleActorStates[hammerblowTarget].displayFlags;
+                battleActorStates[hammerblowTarget].displayFlags |= 0x10;
             } else {
-                func_005C00C8(D_00A33500);
+                ShowTargetHit(hammerblowTarget);
             }
         }
-        if (local_Cd->f02 == 60) {
-            local_Cd->f00 = 0xffff;
+        if (mainTask->frame == 60) {
+            mainTask->state = 0xffff;
         }
-        local_Cd->f02++;
+        mainTask->frame++;
     }
 }
 
-/* @draft 0x004678F7 ff7 func_004678F7 */
-void func_004678F7(void)
+/* WHAT IT DOES: Draws the turning swirl of the blow in front of the actor.
+ * HOW: The model grows evenly to an eighth of its size, turns by 32 per frame and fades to
+ *      black in 15 frames.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x004678F7 ff7 DrawHammerblowSwirl */
+void DrawHammerblowSwirl(void)
 {
-    int local_10i;
-    S_004678F7_mC *local_Cd;
-    int local_8e;
-    int local_4i;
+    int theProgress;
+    ShownEffectTask *task;
+    int frames;
+    int size;
 
-    local_Cd = (S_004678F7_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A33540 & 1)) {
-        D_00A33540 |= 1;
-        D_00A33530 = (P_00A97BB4 *)func_00660AC0(0);
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!(hammerblowSwirlWorkReady & 1)) {
+        hammerblowSwirlWorkReady |= 1;
+        hammerblowSwirlWork = (ScaleWork *)GetScratchpad(0);
     }
-    D_007E3600 = func_00688905(0, D_00A33564);
-    local_8e = local_Cd->f02;
-    if (local_8e < 0) {
+    hammerblowSwirlModel = GetDrawingOfSet(0, hammerblowDrawings);
+    frames = task->frame;
+    if (frames < 0) {
     } else {
-        local_8e = local_8e;
-        if (local_8e < 0) {
+        frames = frames;
+        if (frames < 0) {
         } else {
-            local_8e = local_8e;
-            if (local_8e < 15) {
-                local_10i = (local_8e << 12) / 15;
-                D_007E360A = local_10i;
+            frames = frames;
+            if (frames < 15) {
+                theProgress = (frames << 12) / 15;
+                hammerblowSwirlFade = theProgress;
             } else {
-                local_Cd->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    local_8e = local_Cd->f02;
-    if (local_8e < 15) {
-        local_10i = (local_8e << 12) / 15;
-        local_4i = local_10i * 512 >> 12;
+    frames = task->frame;
+    if (frames < 15) {
+        theProgress = (frames << 12) / 15;
+        size = theProgress * 512 >> 12;
     } else {
-        local_8e -= 15;
-        if (local_8e < 0) {
+        frames -= 15;
+        if (frames < 0) {
         } else {
-            local_8e = local_8e;
+            frames = frames;
         }
     }
-    func_00662598((P_009E5084 *)((int)local_Cd + 12), (S_005D2B8F_C *)((int)D_00A33530 + 16));
-    D_00A33530->f22 = local_Cd->f04;
-    D_00A33530->f26 = local_Cd->f06;
-    D_00A33530->f2A = local_Cd->f08;
-    D_00A33530->f08 = local_4i;
-    D_00A33530->f04 = local_4i;
-    D_00A33530->f00 = local_4i;
-    func_00662E50((S_005D2B8F_C *)((int)D_00A33530 + 16), D_00A33530);
-    func_00661945((S_005D2B8F_C *)D_00A334E0, (char *)((int)D_00A33530 + 16), (S_00660E0B_8 *)((int)D_00A33530 + 16));
-    func_00663133((S_00663133_8 *)((int)D_00A33530 + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A33530 + 16));
-    func_00662E1F(0, 0, 0);
-    D_00A3353C = func_005D1B14((S_005D1B14_8 *)&D_007E3600, D_00BD27D8 + 112, 12, D_00A3353C);
-    if (!D_00DB2454) {
-        local_Cd->f02++;
-        local_Cd->f10 += 32;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)((int)hammerblowSwirlWork + 16));
+    hammerblowSwirlWork->transX = task->x;
+    hammerblowSwirlWork->transY = task->y;
+    hammerblowSwirlWork->transZ = task->z;
+    hammerblowSwirlWork->scaleZ = size;
+    hammerblowSwirlWork->scaleY = size;
+    hammerblowSwirlWork->scaleX = size;
+    PsxScaleMatrix((PsxMatrix *)((int)hammerblowSwirlWork + 16), hammerblowSwirlWork);
+    PsxCompMatrix((PsxMatrix *)hammerblowSceneViewMatrix, (char *)((int)hammerblowSwirlWork + 16), (PsxMatrixNode *)((int)hammerblowSwirlWork + 16));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)hammerblowSwirlWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)hammerblowSwirlWork + 16));
+    PsxSetFarColour(0, 0, 0);
+    hammerblowPacketPointer = DrawEffectModel((ModelDrawRequest *)&hammerblowSwirlModel, battleOrderingTable + 112, 12, hammerblowPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
+        task->stepZ += 32;
     }
 }
 
-/* @draft 0x00467B18 ff7 func_00467B18 */
-void func_00467B18(void)
+/* WHAT IT DOES: Starts three rings, one every 3 frames, each 300 units further from the actor.
+ * HOW: The state of the task is the number of the ring.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00467B18 ff7 StartHammerblowRings */
+void StartHammerblowRings(void)
 {
-    S_00467B18_m8 *local_8a;
-    S_00467B18_m4 *local_4i;
+    MovingEffectTask *newTask;
+    EffectTask *task;
 
-    local_4i = (S_00467B18_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!(local_4i->f02 % 3)) {
-            local_8a = (S_00467B18_m8 *)(func_005BEBC0((int)func_00467BFB) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = 0;
-            local_8a->f06 = 0xfe0c;
-            local_8a->f08 = local_4i->f00 * -300 - 500;
-            local_8a->f10 = 0;
-            local_8a->f0E = 0;
-            local_8a->f0C = 0;
-            local_8a->f1C = 512;
-            local_4i->f00++;
-            if (local_4i->f00 >= 3) {
-                local_4i->f00 = 0xffff;
+        if (!(task->frame % 3)) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHammerblowRing)];
+            newTask->x = 0;
+            newTask->y = 0xfe0c;
+            newTask->z = task->state * -300 - 500;
+            newTask->stepZ = 0;
+            newTask->stepY = 0;
+            newTask->stepX = 0;
+            newTask->target = 512;
+            task->state++;
+            if (task->state >= 3) {
+                task->state = 0xffff;
             }
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00467BFB ff7 func_00467BFB */
-void func_00467BFB(void)
+/* WHAT IT DOES: Draws one ring of the blow.
+ * HOW: It grows fast at first and then slower, by a quarter of a sine wave put on its time
+ *      twice, and fades to black in 10 frames.
+ * Entry: the task slot of the running effect (currentEffectTask); target is the full size.
+ * Exit: nothing. */
+/* @implements 0x00467BFB ff7 DrawHammerblowRing */
+void DrawHammerblowRing(void)
 {
-    int local_14i;
-    int local_10d;
-    S_00467BFB_mC *local_Cf;
-    int local_8f;
-    int local_4i;
+    int theProgress;
+    int pass;
+    EffectTask *task;
+    int frames;
+    int size;
 
-    local_Cf = (S_00467BFB_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A33508 & 1)) {
-        D_00A33508 |= 1;
-        D_00A33504 = (P_00A97BB4 *)func_00660AC0(0);
+    task = &effectTasks[currentEffectTask];
+    if (!(hammerblowRingWorkReady & 1)) {
+        hammerblowRingWorkReady |= 1;
+        hammerblowRingWork = (ScaleWork *)GetScratchpad(0);
     }
-    D_007E3610 = func_00688905(1, D_00A33564);
-    local_8f = local_Cf->f02;
-    if (local_8f < 0) {
+    hammerblowRingModel = GetDrawingOfSet(1, hammerblowDrawings);
+    frames = task->frame;
+    if (frames < 0) {
     } else {
-        local_8f = local_8f;
-        if (local_8f < 0) {
+        frames = frames;
+        if (frames < 0) {
         } else {
-            local_8f = local_8f;
-            if (local_8f < 10) {
-                local_14i = (local_8f << 12) / 10;
-                D_007E361A = local_14i;
+            frames = frames;
+            if (frames < 10) {
+                theProgress = (frames << 12) / 10;
+                hammerblowRingFade = theProgress;
             } else {
-                local_Cf->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
     }
-    local_8f = local_Cf->f02;
-    if (local_8f < 10) {
-        local_14i = (local_8f << 12) / 10;
-        for (local_10d = 0; local_10d < 2; local_10d++) {
-            local_14i = func_00661FF8(local_14i / 4);
+    frames = task->frame;
+    if (frames < 10) {
+        theProgress = (frames << 12) / 10;
+        for (pass = 0; pass < 2; pass++) {
+            theProgress = PsxSin(theProgress / 4);
         }
-        local_4i = local_Cf->f1C * local_14i >> 12;
+        size = task->target * theProgress >> 12;
     } else {
-        local_8f -= 10;
-        if (local_8f < 0) {
+        frames -= 10;
+        if (frames < 0) {
         } else {
-            local_8f = local_8f;
+            frames = frames;
         }
     }
-    func_00662598((P_009E5084 *)((int)local_Cf + 12), (S_005D2B8F_C *)((int)D_00A33504 + 16));
-    D_00A33504->f22 = local_Cf->f04;
-    D_00A33504->f26 = local_Cf->f06;
-    D_00A33504->f2A = local_Cf->f08;
-    D_00A33504->f08 = local_4i;
-    D_00A33504->f04 = local_4i;
-    D_00A33504->f00 = local_4i;
-    func_00662E50((S_005D2B8F_C *)((int)D_00A33504 + 16), D_00A33504);
-    func_00661945((S_005D2B8F_C *)D_00A334E0, (char *)((int)D_00A33504 + 16), (S_00660E0B_8 *)((int)D_00A33504 + 16));
-    func_00663133((S_00663133_8 *)((int)D_00A33504 + 16));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A33504 + 16));
-    func_00662E1F(0, 0, 0);
-    D_00A3353C = func_005D1B14((S_005D1B14_8 *)&D_007E3610, D_00BD27D8 + 112, 12, D_00A3353C);
-    if (!D_00DB2454) {
-        local_Cf->f02++;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)task + 12), (PsxMatrix *)((int)hammerblowRingWork + 16));
+    hammerblowRingWork->transX = task->x;
+    hammerblowRingWork->transY = task->y;
+    hammerblowRingWork->transZ = task->z;
+    hammerblowRingWork->scaleZ = size;
+    hammerblowRingWork->scaleY = size;
+    hammerblowRingWork->scaleX = size;
+    PsxScaleMatrix((PsxMatrix *)((int)hammerblowRingWork + 16), hammerblowRingWork);
+    PsxCompMatrix((PsxMatrix *)hammerblowSceneViewMatrix, (char *)((int)hammerblowRingWork + 16), (PsxMatrixNode *)((int)hammerblowRingWork + 16));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)hammerblowRingWork + 16));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)hammerblowRingWork + 16));
+    PsxSetFarColour(0, 0, 0);
+    hammerblowPacketPointer = DrawEffectModel((ModelDrawRequest *)&hammerblowRingModel, battleOrderingTable + 112, 12, hammerblowPacketPointer);
+    if (!battlePaused) {
+        task->frame++;
     }
 }
 
-/* @draft 0x00467E44 ff7 func_00467E44 */
-void func_00467E44(void)
+/* WHAT IT DOES: Starts two sparks per frame for 5 frames round the point of the blow.
+ * HOW: They start on a circle of radius 100 and are turned outwards. The test of a constant 0
+ *      keeps a second, unused angle in the code.
+ * Entry: the task slot of the running effect (currentEffectTask).
+ * Exit: nothing. */
+/* @implements 0x00467E44 ff7 StartHammerblowSparks */
+void StartHammerblowSparks(void)
 {
-    int local_14i;
-    S_00467E44_m10 *local_10d;
-    int local_Cf;
-    S_00467E44_m8 *local_8f;
-    int local_4i;
+    int tilt;
+    MovingEffectTask *spark;
+    int curAmount;
+    EffectTask *task;
+    int angle;
 
-    local_8f = (S_00467E44_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_Cf = (local_8f->f02 * 512 & 0xff) + 512;
-    while (local_Cf >= 256) {
-        local_10d = (S_00467E44_m10 *)(func_005BEBC0((int)func_00467F85) * 32 + (int)&D_00BECDC8[0].f00);
-        local_4i = rand() & 0xfff;
-        local_10d->f04 = func_00661FF8(local_4i) * 100 >> 12;
-        local_10d->f06 = (func_00661FBD(local_4i) * 100 >> 12) - 500;
-        local_10d->f08 = 0xfe0c;
+    curAmount = (task->frame * 512 & 0xff) + 512;
+    while (curAmount >= 256) {
+        spark = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHammerblowSpark)];
+        angle = rand() & 0xfff;
+        spark->x = PsxSin(angle) * 100 >> 12;
+        spark->y = (PsxCos(angle) * 100 >> 12) - 500;
+        spark->z = 0xfe0c;
         if (0) {
-            local_14i = -448;
+            tilt = -448;
         } else {
-            local_14i = rand() % 128 - 576;
+            tilt = rand() % 128 - 576;
         }
-        local_10d->f0C = local_14i;
-        local_10d->f0E = 0;
-        local_10d->f10 = local_4i;
-        local_10d->f1C = 0x2000;
-        local_Cf -= 256;
+        spark->stepX = tilt;
+        spark->stepY = 0;
+        spark->stepZ = angle;
+        spark->target = 0x2000;
+        curAmount -= 256;
     }
-    local_8f->f02++;
-    if (local_8f->f02 >= 5) {
-        local_8f->f00 = 0xffff;
+    task->frame++;
+    if (task->frame >= 5) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x00467F85 ff7 func_00467F85 */
-void func_00467F85(void)
+/* WHAT IT DOES: Draws one spark of the blow.
+ * HOW: It leans by its own angle and is turned to its place on the circle; the sprite is played
+ *      frame by frame.
+ * Entry: the task slot of the running effect (currentEffectTask); stepX and stepZ are the
+ *        turns, target the size.
+ * Exit: nothing; the task ends after the last frame of the sprite. */
+/* @implements 0x00467F85 ff7 DrawHammerblowSpark */
+void DrawHammerblowSpark(void)
 {
-    S_00467F85_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00467F85_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A33544 & 1)) {
-        D_00A33544 |= 1;
-        D_00A334D8 = (P_009E5084 *)func_00660AC0(0);
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(hammerblowSparkWorkReady & 1)) {
+        hammerblowSparkWorkReady |= 1;
+        hammerblowSparkWork = (EffectScratchVector *)GetScratchpad(0);
     }
-    D_007E3620 = func_00688985(2, D_00A33564);
-    D_007E3624 = func_00688945(2, D_00A33564);
-    D_00A334D8->f00 = local_4i->f0C;
-    D_00A334D8->f02 = 0;
-    D_00A334D8->f04 = 0;
-    func_00662598(D_00A334D8, (S_005D2B8F_C *)((int)D_00A334D8 + 24));
-    func_0066228D(local_4i->f10, (S_005D2B8F_C *)((int)D_00A334D8 + 24));
-    D_00A334D8->f2A = local_4i->f04;
-    D_00A334D8->f2E = local_4i->f06;
-    D_00A334D8->f32 = local_4i->f08;
-    D_00A334D8->f10 = local_4i->f1C;
-    D_00A334D8->f0C = D_00A334D8->f10;
-    D_00A334D8->f08 = D_00A334D8->f0C;
-    func_00662E50((S_005D2B8F_C *)((int)D_00A334D8 + 24), (P_00A97BB4 *)((int)D_00A334D8 + 8));
-    func_00661945((S_005D2B8F_C *)D_00A334E0, (char *)((int)D_00A334D8 + 24), (S_00660E0B_8 *)((int)D_00A334D8 + 24));
-    func_00663133((S_00663133_8 *)((int)D_00A334D8 + 24));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A334D8 + 24));
-    D_007E362C = local_4i->f02;
-    D_00A3353C = func_005D1F6B((S_005D1F6B_8 *)&D_007E3620, D_00BD27D8 + 112, 12, D_00A3353C);
-    if (!D_00DB2454 && D_007E3620) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_007E3620->f00->f04) {
-            local_4i->f00 = 0xffff;
+    hammerblowSparkAnimation = GetSecondOfSet(2, hammerblowDrawings);
+    hammerblowSparkTexture = GetSpriteOfSet(2, hammerblowDrawings);
+    hammerblowSparkWork->x = task->stepX;
+    hammerblowSparkWork->y = 0;
+    hammerblowSparkWork->z = 0;
+    PsxRotMatrixYXZ(hammerblowSparkWork, (PsxMatrix *)((int)hammerblowSparkWork + 24));
+    PsxRotMatrixZ(task->stepZ, (PsxMatrix *)((int)hammerblowSparkWork + 24));
+    hammerblowSparkWork->farMatrixX = task->x;
+    hammerblowSparkWork->farMatrixY = task->y;
+    hammerblowSparkWork->farMatrixZ = task->z;
+    hammerblowSparkWork->scaleZ = task->target;
+    hammerblowSparkWork->scaleY = hammerblowSparkWork->scaleZ;
+    hammerblowSparkWork->scaleX = hammerblowSparkWork->scaleY;
+    PsxScaleMatrix((PsxMatrix *)((int)hammerblowSparkWork + 24), (ScaleWork *)((int)hammerblowSparkWork + 8));
+    PsxCompMatrix((PsxMatrix *)hammerblowSceneViewMatrix, (char *)((int)hammerblowSparkWork + 24), (PsxMatrixNode *)((int)hammerblowSparkWork + 24));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)hammerblowSparkWork + 24));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)hammerblowSparkWork + 24));
+    hammerblowSparkFrame = task->frame;
+    hammerblowPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&hammerblowSparkAnimation, battleOrderingTable + 112, 12, hammerblowPacketPointer);
+    if (!battlePaused && hammerblowSparkAnimation) {
+        task->frame++;
+        if (task->frame >= hammerblowSparkAnimation->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
@@ -337,59 +389,60 @@ void func_00467F85(void)
 /* WHAT IT DOES: Throws the target away, turns and shrinks it, and puts it back at the end.
  * HOW: For 20 frames the place moves by its speed, 30 more is added to the speed down each
  *      frame, the unit turns by 512 of 4096, and its size goes to 0. The turn is made about the
- *      point f14 to f18. At frame 20 the saved place, size and state are restored. A flat model
- *      is drawn on the ground under the unit.
- * Entry: the task slot of the running effect (D_00BE3A68).
+ *      point in valueC, stepC and valueD, the middle of the body. At frame 20 the saved place,
+ *      size and state are restored. A flat model is drawn on the ground under the unit, its
+ *      shadow.
+ * Entry: the task slot of the running effect (currentEffectTask).
  * Exit: nothing. */
-/* @implements 0x00468186 ff7 func_00468186 */
-void func_00468186(void)
+/* @implements 0x00468186 ff7 ThrowHammerblowTarget */
+void ThrowHammerblowTarget(void)
 {
-    int unused_8d;
-    S_00468186_m4 *local_4i;
+    int spare;
+    MovingEffectTask *flight;
 
-    local_4i = (S_00468186_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!(D_00A33538 & 1)) {
-        D_00A33538 |= 1;
-        D_00A33560 = (P_00BADF18 *)func_00660AC0(0);
+    flight = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (!(hammerblowThrowWorkReady & 1)) {
+        hammerblowThrowWorkReady |= 1;
+        hammerblowThrowWork = (PointWork *)GetScratchpad(0);
     }
-    if (D_0099F688) {
-        D_007E3630 = (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 8);
+    if (battleResources) {
+        hammerblowShadowModel = *(int *)((char *)battleResources + 8);
     } else {
-        D_007E3630 = 0;
+        hammerblowShadowModel = 0;
     }
-    if (!D_00DB2454) {
-        local_4i->f02++;
-        if (local_4i->f02 >= 20) {
-            D_00BD2828[D_00A33500].f06 = local_4i->f1C;
-            *(Block8 *)((char *)D_00BD2828 + D_00A33500 * 6892 + 358) = *(Block8 *)D_00A33550;
-            D_00BD2828[D_00A33500].f162 = 0;
-            D_00BD2828[D_00A33500].f25 = D_00A33558;
-            func_0042E189(D_00A33500);
-            local_4i->f00 = 0xffff;
+    if (!battlePaused) {
+        flight->frame++;
+        if (flight->frame >= 20) {
+            battleActorStates[hammerblowTarget].scale = flight->target;
+            *(Block8 *)((char *)battleActorStates + hammerblowTarget * 6892 + 358) = *(Block8 *)hammerblowSavedPlace;
+            battleActorStates[hammerblowTarget].turnZ = 0;
+            battleActorStates[hammerblowTarget].displayFlags = hammerblowSavedFlags;
+            EndActorSpecialLook(hammerblowTarget);
+            flight->state = 0xffff;
             return;
         }
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0E += 30;
-        D_00BD2828[D_00A33500].f162 += 512;
+        flight->x += flight->stepX;
+        flight->y += flight->stepY;
+        flight->z += flight->stepZ;
+        flight->stepY += 30;
+        battleActorStates[hammerblowTarget].turnZ += 512;
     }
-    D_00A33560->f00 = local_4i->f14;
-    D_00A33560->f02 = local_4i->f16;
-    D_00A33560->f04 = local_4i->f18;
-    func_00662598((P_009E5084 *)(D_00A33500 * 0x1aec + (int)&D_00BD2828[0].f15E), (S_005D2B8F_C *)((int)D_00A33560 + 8));
-    func_006617FF((S_005D2B8F_C *)((int)D_00A33560 + 8), (P_009E5084 *)D_00A33560, D_00A33560);
-    D_00BD2828[D_00A33500].f166 = local_4i->f04 - D_00A33560->f00 + local_4i->f14;
-    D_00BD2828[D_00A33500].f168 = local_4i->f06 - D_00A33560->f02 + local_4i->f16;
-    D_00BD2828[D_00A33500].f16A = local_4i->f08 - D_00A33560->f04 + local_4i->f18;
-    D_00BD2828[D_00A33500].f06 = local_4i->f1C + (0 - local_4i->f1C) * local_4i->f02 / 20;
-    D_00A33568 = D_00BD2828[D_00A33500].f08 * D_00BD2828[D_00A33500].f06 >> 12;
-    D_00A33578 = D_00BD2828[D_00A33500].f0A * D_00BD2828[D_00A33500].f06 >> 12;
-    D_00A3357A = local_4i->f04;
-    D_00A3357E = 0;
-    D_00A33582 = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)&D_00A33568, (S_00660E0B_8 *)((int)D_00A33560 + 8));
-    func_00663133((S_00663133_8 *)((int)D_00A33560 + 8));
-    func_006631C7((S_00660E0B_8 *)((int)D_00A33560 + 8));
-    D_00A3353C = func_005D1B14((S_005D1B14_8 *)&D_007E3630, D_00BD27D8 + 0x4078, 0, D_00A3353C);
+    hammerblowThrowWork->x = flight->valueC;
+    hammerblowThrowWork->y = flight->stepC;
+    hammerblowThrowWork->z = flight->valueD;
+    PsxRotMatrixYXZ((EffectScratchVector *)(hammerblowTarget * 0x1aec + (int)&battleActorStates[0].turnX), (PsxMatrix *)((int)hammerblowThrowWork + 8));
+    PsxApplyMatrixSV((PsxMatrix *)((int)hammerblowThrowWork + 8), (EffectScratchVector *)hammerblowThrowWork, hammerblowThrowWork);
+    battleActorStates[hammerblowTarget].x = flight->x - hammerblowThrowWork->x + flight->valueC;
+    battleActorStates[hammerblowTarget].y = flight->y - hammerblowThrowWork->y + flight->stepC;
+    battleActorStates[hammerblowTarget].z = flight->z - hammerblowThrowWork->z + flight->valueD;
+    battleActorStates[hammerblowTarget].scale = flight->target + (0 - flight->target) * flight->frame / 20;
+    hammerblowShadowScaleX = battleActorStates[hammerblowTarget].shadowScaleX * battleActorStates[hammerblowTarget].scale >> 12;
+    hammerblowShadowScaleZ = battleActorStates[hammerblowTarget].shadowScaleZ * battleActorStates[hammerblowTarget].scale >> 12;
+    hammerblowShadowX = flight->x;
+    hammerblowShadowY = 0;
+    hammerblowShadowZ = flight->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)&hammerblowShadowScaleX, (PsxMatrixNode *)((int)hammerblowThrowWork + 8));
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)hammerblowThrowWork + 8));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)hammerblowThrowWork + 8));
+    hammerblowPacketPointer = DrawEffectModel((ModelDrawRequest *)&hammerblowShadowModel, battleOrderingTable + 0x4078, 0, hammerblowPacketPointer);
 }

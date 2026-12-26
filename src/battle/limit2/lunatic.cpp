@@ -1,315 +1,360 @@
 #include "game.h"
 
-/* @draft 0x004C8170 ff7 func_004C8170 */
-void func_004C8170(void)
+/* WHAT IT DOES: Loads the models and pictures of Lunatic High into the battle's drawings,
+ *      unless they are there already.
+ * HOW: Fills a load request with the attack's own folder and hands it over with the table of
+ *      file names and the place that keeps the finished set. Does nothing while the battle has
+ *      no resources.
+ * Entry: none; reads the battle's resources.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x004C8170 ff7 LoadLunaticHighDrawings */
+void LoadLunaticHighDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int setSize;
+    int pathText[50];
+    int owner;
+    int requestRoom[3];
+    TextureSetOptions *request;
+    void *fileTable;
 
-    if (D_0099F688 && !D_00AFDDE0) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_00822B68;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("limit2/lunatic", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AFDDE0, local_18e);
+    if (battleResources && !lunaticHighDrawings) {
+        setSize = 3;
+        fileTable = lunaticHighFiles;
+        owner = battleResources->drawingPool;
+        request = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(request);
+        request->keepKind = 0;
+        request->folder = MakeBattleDataPath("limit2/lunatic", pathText);
+        LoadDrawingSet((void *)setSize, fileTable, request, (int *)&lunaticHighDrawings, (void *)owner);
     }
 }
 
-/* @draft 0x004C8200 ff7 func_004C8200 */
-int func_004C8200(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Lunatic High, the limit break that speeds the whole party
+ *      up.
+ * HOW: Loads the drawings, then starts the tasks.
+ * Entry: the mask of the targets and the actor that uses it.
+ * Exit: 0. */
+/* @implements 0x004C8200 ff7 StartLunaticHigh */
+int StartLunaticHigh(int targetMask, int actor)
 {
-    func_004C8170();
-    func_004C821C(arg0, arg1);
+    LoadLunaticHighDrawings();
+    StartLunaticHighTasks(targetMask, actor);
     return 0;
 }
 
-/* @draft 0x004C821C ff7 func_004C821C */
-void func_004C821C(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Lunatic High and notes the actor and the targets.
+ * HOW: One task changes the packet buffer of the effects each frame. The lowest actor in the
+ *      mask is noted too, though nothing here uses it.
+ * Entry: the mask of the targets and the actor that uses it.
+ * Exit: nothing. */
+/* @implements 0x004C821C ff7 StartLunaticHighTasks */
+void StartLunaticHighTasks(int targetMask, int actor)
 {
-    int local_8a;
-    int local_4i;
+    int found;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    D_00AFDDD8 = arg0;
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00AF8010 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    lunaticHighTargets = targetMask;
+    slot = 0;
+    for (found = 0; slot < 10; slot++) {
+        if (targetMask & 1 << slot) {
+            found++;
+            if (found == 1) {
+                lunaticHighFirstTarget = slot;
             }
         }
     }
-    D_00AFDDDC = arg1;
-    func_005BEBC0((int)func_004C82AD);
+    lunaticHighActor = actor;
+    StartEffectTask((int)RunLunaticHigh);
 }
 
-/* @draft 0x004C82AD ff7 func_004C82AD */
-void func_004C82AD(void)
+/* WHAT IT DOES: Task that runs Lunatic High on all targets at once.
+ * HOW: On its first frame each target gets its own task at its feet, sized by its body. The
+ *      stage goes dark yellow over 8 frames and back from frame 32. The targets show the effect
+ *      on frame 35. The task ends at frame 40 and starts sound 0 on the voices of the effect.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C82AD ff7 RunLunaticHigh */
+void RunLunaticHigh(void)
 {
-    S_004C82AD_m10 *local_10i;
-    S_004C82AD_mC *local_Cd;
-    int local_8e;
-    s16 local_4i;
+    EffectTask *task;
+    MovingEffectTask *started;
+    int slot;
+    s16 fadeLevel;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_10i = (S_004C82AD_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (!local_10i->f02) {
-            for (local_8e = 0; local_8e < 10; local_8e++) {
-                if (D_00AFDDD8 & 1 << local_8e) {
-                    local_Cd = (S_004C82AD_mC *)(func_005BEBC0((int)func_004C84BA) * 32 + (int)&D_00BECDC8[0].f00);
-                    func_005D2D70(local_8e, D_00BD2828[local_8e].f2B, (P_00BADF18 *)((int)local_Cd + 4));
-                    local_Cd->f06 = 0;
-                    local_Cd->f0C = D_00BD2828[local_8e].f12 + 300;
-                    local_Cd->f14 = local_8e;
+        task = &effectTasks[currentEffectTask];
+        if (!task->frame) {
+            for (slot = 0; slot < 10; slot++) {
+                if (lunaticHighTargets & 1 << slot) {
+                    started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunLunaticHighAura)];
+                    GetActorBonePosition(slot, battleActorStates[slot].centerPart, (PointWork *)((int)started + 4));
+                    started->y = 0;
+                    started->stepX = battleActorStates[slot].bodyRadius + 300;
+                    started->valueC = slot;
                 }
             }
-            func_005BFF63(32, func_005C00A2(D_00AFDDD8), 386);
+            PlayEffectSound(32, GetTargetsSoundPan(lunaticHighTargets), 386);
         }
-        if (local_10i->f02 < 8) {
-            D_00BF7578 = 72;
-            D_00BF7579 = 64;
-            D_00BF757A = 0;
-            local_4i = local_10i->f02 * 256;
-        } else if (local_10i->f02 >= 32) {
-            local_4i = 0x800 - (local_10i->f02 - 32) * 256;
+        if (task->frame < 8) {
+            stageColourRed = 72;
+            stageColourGreen = 64;
+            stageColourBlue = 0;
+            fadeLevel = task->frame * 256;
+        } else if (task->frame >= 32) {
+            fadeLevel = 0x800 - (task->frame - 32) * 256;
         } else {
-            local_4i = 0x800;
+            fadeLevel = 0x800;
         }
-        if (local_10i->f02 == 35) {
-            for (local_8e = 0; local_8e < 10; local_8e++) {
-                if (D_00AFDDD8 & 1 << local_8e) {
-                    func_005C00C8(local_8e);
+        if (task->frame == 35) {
+            for (slot = 0; slot < 10; slot++) {
+                if (lunaticHighTargets & 1 << slot) {
+                    ShowTargetHit(slot);
                 }
             }
         }
-        if (local_10i->f02 >= 40) {
-            local_4i = 0;
-            D_00BF7579 = local_4i;
-            D_00BF7578 = D_00BF7579;
-            local_10i->f00 = 0xffff;
-            func_005BFF63(32, func_005C00A2(D_00AFDDD8), 0);
+        if (task->frame >= 40) {
+            fadeLevel = 0;
+            stageColourGreen = fadeLevel;
+            stageColourRed = stageColourGreen;
+            task->state = 0xffff;
+            PlayEffectSound(32, GetTargetsSoundPan(lunaticHighTargets), 0);
         }
-        D_00BF757C = local_4i;
-        local_10i->f02++;
+        stageFadeLevel = fadeLevel;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C84BA ff7 func_004C84BA */
-void func_004C84BA(void)
+/* WHAT IT DOES: Task that runs Lunatic High on one target.
+ * HOW: On frame 1 it starts the wide and the narrow column of light and the dust, scaled to the
+ *      radius it was given, and marks all 100 puffs of this target as free. It ends at frame
+ *      40.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C84BA ff7 RunLunaticHighAura */
+void RunLunaticHighAura(void)
 {
-    int unused_28;
-    S_004C84BA_m24 *local_24g;
-    S_004C84BA_m20 *local_20e;
-    int unused_1Co[5];
-    int local_8g;
-    int unused_4m;
+    int ownUnused;
+    MovingEffectTask *aura;
+    MovingEffectTask *child;
+    int notUsed[5];
+    int i;
+    int unused;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_24g = (S_004C84BA_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_24g->f02 == 1) {
-            local_20e = (S_004C84BA_m20 *)(func_005BEBC0((int)func_004C8A80) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_20e + 4) = *(Block8 *)((char *)local_24g + 4);
-            local_20e->f0C = (local_24g->f0C << 12) * 2 / 750;
-            local_20e = (S_004C84BA_m20 *)(func_005BEBC0((int)func_004C8C38) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_20e + 4) = *(Block8 *)((char *)local_24g + 4);
-            local_20e->f0C = (local_24g->f0C << 12) * 2 / 350;
+        aura = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (aura->frame == 1) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateLunaticHighOuterLight)];
+            *(Block8 *)((char *)child + 4) = *(Block8 *)((char *)aura + 4);
+            child->stepX = (aura->stepX << 12) * 2 / 750;
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateLunaticHighInnerLight)];
+            *(Block8 *)((char *)child + 4) = *(Block8 *)((char *)aura + 4);
+            child->stepX = (aura->stepX << 12) * 2 / 350;
         }
-        if (local_24g->f02 == 1) {
-            local_20e = (S_004C84BA_m20 *)(func_005BEBC0((int)func_004C863F) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_20e + 4) = *(Block8 *)((char *)local_24g + 4);
-            local_20e->f0C = local_24g->f0C;
-            local_20e->f14 = local_24g->f14;
-            for (local_8g = 0; local_8g < 100; local_8g++) {
-                *(s16 *)((char *)D_00AF8018 + local_24g->f14 * 2400 + local_8g * 24) = 0;
+        if (aura->frame == 1) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)UpdateLunaticHighDust)];
+            *(Block8 *)((char *)child + 4) = *(Block8 *)((char *)aura + 4);
+            child->stepX = aura->stepX;
+            child->valueC = aura->valueC;
+            for (i = 0; i < 100; i++) {
+                *(s16 *)((char *)lunaticHighPuffs + aura->valueC * 2400 + i * 24) = 0;
             }
         }
-        if (local_24g->f02 >= 40) {
-            local_24g->f00 = 0xffff;
+        if (aura->frame >= 40) {
+            aura->state = 0xffff;
         }
-        local_24g->f02++;
+        aura->frame++;
     }
 }
 
-/* @draft 0x004C863F ff7 func_004C863F */
-void func_004C863F(void)
+/* WHAT IT DOES: Task of the dust that is blown outwards round a target of Lunatic High.
+ * HOW: There are 100 places for puffs for each actor. For 19 frames five new puffs a frame
+ *      start on a circle round the target, drift outwards ever more slowly and rise; each shows
+ *      16 pictures. The task ends at frame 35.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C863F ff7 UpdateLunaticHighDust */
+void UpdateLunaticHighDust(void)
 {
-    S_004C863F_m20 *local_20k;
-    int local_1Cl;
-    int local_18g;
-    int local_14e;
-    int local_10c;
-    int unused_Cl;
-    S_004C863F_m8 *local_8g;
-    int local_4i;
+    MovingEffectTask *task;
+    int oneDistance;
+    int curAngle;
+    int baseSize;
+    int ownFreePlace;
+    int spare;
+    LunaticHighPuff *puffs;
+    int thisIndex;
 
-    local_20k = (S_004C863F_m20 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8g = (S_004C863F_m8 *)(local_20k->f14 * 0x960 + (int)&D_00AF8018[0].f00);
-    D_00822BA8 = func_00688985(0, D_00AFDDE0);
-    D_00822BAC = func_00688945(0, D_00AFDDE0);
-    for (local_4i = 0; local_4i < 100; local_4i++) {
-        if (local_8g[local_4i].f00) {
-            D_00822BB4 = local_8g[local_4i].f02;
-            func_005D2AB4((P_009E5084 *)((int)local_8g + local_4i * 24 + 4), local_8g[local_4i].f16, -(local_8g[local_4i].f16 >> 3));
-            D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_00822BA8, D_00BD27D8 + 112, 12, D_00C10118);
-            if (!D_00DB2454) {
-                local_8g[local_4i].f04 += local_8g[local_4i].f0C;
-                local_8g[local_4i].f06 += local_8g[local_4i].f0E;
-                local_8g[local_4i].f08 += local_8g[local_4i].f10;
-                local_8g[local_4i].f0C -= local_8g[local_4i].f0C >> 3;
-                local_8g[local_4i].f10 -= local_8g[local_4i].f10 >> 3;
-                if (local_8g[local_4i].f02 >= 15) {
-                    local_8g[local_4i].f00 = 0;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    puffs = (LunaticHighPuff *)(task->valueC * 0x960 + (int)&lunaticHighPuffs[0].used);
+    lunaticHighDustSprite = GetSecondOfSet(0, lunaticHighDrawings);
+    lunaticHighDustTexture = GetSpriteOfSet(0, lunaticHighDrawings);
+    for (thisIndex = 0; thisIndex < 100; thisIndex++) {
+        if (puffs[thisIndex].used) {
+            lunaticHighDustFrame = puffs[thisIndex].age;
+            PlaceScaledBillboard((EffectScratchVector *)((int)puffs + thisIndex * 24 + 4), puffs[thisIndex].size, -(puffs[thisIndex].size >> 3));
+            effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&lunaticHighDustSprite, battleOrderingTable + 112, 12, effectPacketPointer);
+            if (!battlePaused) {
+                puffs[thisIndex].x += puffs[thisIndex].speedX;
+                puffs[thisIndex].y += puffs[thisIndex].speedY;
+                puffs[thisIndex].z += puffs[thisIndex].speedZ;
+                puffs[thisIndex].speedX -= puffs[thisIndex].speedX >> 3;
+                puffs[thisIndex].speedZ -= puffs[thisIndex].speedZ >> 3;
+                if (puffs[thisIndex].age >= 15) {
+                    puffs[thisIndex].used = 0;
                 }
-                local_8g[local_4i].f02++;
+                puffs[thisIndex].age++;
             }
         }
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    if (local_20k->f02 >= 35) {
-        local_20k->f00 = 0xffff;
+    if (task->frame >= 35) {
+        task->state = 0xffff;
     }
-    if (local_20k->f02 < 19) {
-        local_14e = 0xdc0;
-        for (local_4i = 0; local_4i < 5; local_4i++) {
-            for (local_10c = 0; local_10c < 100 && local_8g[local_10c].f00; local_10c++) {
+    if (task->frame < 19) {
+        baseSize = 0xdc0;
+        for (thisIndex = 0; thisIndex < 5; thisIndex++) {
+            for (ownFreePlace = 0; ownFreePlace < 100 && puffs[ownFreePlace].used; ownFreePlace++) {
             }
-            if (local_10c >= 100) {
+            if (ownFreePlace >= 100) {
                 break;
             }
-            local_8g[local_10c].f00 = 1;
-            local_8g[local_10c].f02 = 0;
-            local_18g = rand() % 0x1000;
-            local_1Cl = local_20k->f0C / 3 * 2 + rand() % 100;
-            local_8g[local_10c].f04 = local_20k->f04 + (func_00661FBD(local_18g) * local_1Cl >> 12);
-            local_8g[local_10c].f06 = local_20k->f06;
-            local_8g[local_10c].f08 = local_20k->f08 + (func_00661FF8(local_18g) * local_1Cl >> 12);
-            local_1Cl = rand() % 90 + 90;
-            local_8g[local_10c].f0C = func_00661FBD(local_18g) * local_1Cl >> 12;
-            local_8g[local_10c].f0E = -(rand() % 10 + 20);
-            local_8g[local_10c].f10 = func_00661FF8(local_18g) * local_1Cl >> 12;
-            local_18g = rand() % 0xb00 + 0xe00;
-            local_8g[local_10c].f16 = local_14e * local_18g >> 12;
+            puffs[ownFreePlace].used = 1;
+            puffs[ownFreePlace].age = 0;
+            curAngle = rand() % 0x1000;
+            oneDistance = task->stepX / 3 * 2 + rand() % 100;
+            puffs[ownFreePlace].x = task->x + (PsxCos(curAngle) * oneDistance >> 12);
+            puffs[ownFreePlace].y = task->y;
+            puffs[ownFreePlace].z = task->z + (PsxSin(curAngle) * oneDistance >> 12);
+            oneDistance = rand() % 90 + 90;
+            puffs[ownFreePlace].speedX = PsxCos(curAngle) * oneDistance >> 12;
+            puffs[ownFreePlace].speedY = -(rand() % 10 + 20);
+            puffs[ownFreePlace].speedZ = PsxSin(curAngle) * oneDistance >> 12;
+            curAngle = rand() % 0xb00 + 0xe00;
+            puffs[ownFreePlace].size = baseSize * curAngle >> 12;
         }
     }
-    local_20k->f02++;
+    task->frame++;
 }
 
-/* @draft 0x004C8A80 ff7 func_004C8A80 */
-void func_004C8A80(void)
+/* WHAT IT DOES: Task of the wide column of light round a target of Lunatic High.
+ * HOW: The picture goes through four places of its texture, one a frame. The light comes up
+ *      over 8 frames and goes from frame 22; the task ends at 30.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C8A80 ff7 UpdateLunaticHighOuterLight */
+void UpdateLunaticHighOuterLight(void)
 {
-    int local_44j[4];
-    int local_34h[2];
-    int local_2Cl[2];
-    S_004C8A80_m24 *local_24g;
-    int local_20d;
-    s16 local_1Ch[2];
-    s16 local_18c;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    EffectTask *task;
+    int thePictureStep;
+    s16 curTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_24g = (S_004C8A80_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = 0;
-    local_18c = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_44j);
-    *(int *)((char *)local_34h + 2) = local_24g->f04;
-    *(int *)((char *)local_34h + 6) = local_24g->f06;
-    *(int *)((char *)local_2Cl + 2) = local_24g->f08;
-    local_8h = local_24g->f0C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_44j, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44j, (S_00660E0B_8 *)(int)local_44j);
-    func_00663133((S_00663133_8 *)(int)local_44j);
-    func_006631C7((S_00660E0B_8 *)(int)local_44j);
-    local_20d = local_24g->f02 & 3;
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(1, D_00AFDDE0);
-    local_14p->f04 = 40;
-    local_14p->f08 = (local_20d & 1) * 128;
-    local_14p->f0A = 128;
-    local_14p->f0C = (local_20d & 2) >> 1 | 0x20;
-    local_14p->f0E = 0;
-    if (local_24g->f02 < 8) {
-        local_14p->f0A = local_24g->f02 * 16;
-    } else if (local_24g->f02 >= 22) {
-        local_14p->f0A = 128 - (local_24g->f02 - 22) * 16;
+    task = &effectTasks[currentEffectTask];
+    curTurn[0] = 0;
+    curTurn[1] = 0;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curTurn, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    scaleZ = task->stepX;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    thePictureStep = task->frame & 3;
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(1, lunaticHighDrawings);
+    request->flags = 40;
+    request->textureScroll = (thePictureStep & 1) * 128;
+    request->fade = 128;
+    request->texturePage = (thePictureStep & 2) >> 1 | 0x20;
+    request->palette = 0;
+    if (task->frame < 8) {
+        request->fade = task->frame * 16;
+    } else if (task->frame >= 22) {
+        request->fade = 128 - (task->frame - 22) * 16;
     }
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_24g->f02 >= 30) {
-        local_24g->f00 = 0xffff;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 30) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_24g->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004C8C38 ff7 func_004C8C38 */
-void func_004C8C38(void)
+/* WHAT IT DOES: Task of the narrow column of light round a target of Lunatic High.
+ * HOW: The same as the wide column with another model, two pictures ahead of it. The light
+ *      comes up over 8 frames and goes from frame 22; the task ends at 30.
+ * Entry: the task slot that is running.
+ * Exit: nothing. */
+/* @implements 0x004C8C38 ff7 UpdateLunaticHighInnerLight */
+void UpdateLunaticHighInnerLight(void)
 {
-    int local_44j[4];
-    int local_34h[2];
-    int local_2Cl[2];
-    S_004C8C38_m24 *local_24g;
-    int local_20d;
-    s16 local_1Ch[2];
-    s16 local_18c;
-    S_005D1B14_8 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    EffectTask *task;
+    int thePictureStep;
+    s16 curTurn[2];
+    s16 turnZ;
+    ModelDrawRequest *request;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_24g = (S_004C8C38_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_1Ch[0] = 0;
-    local_1Ch[1] = 0;
-    local_18c = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_1Ch, (S_00663133_8 *)(int)local_44j);
-    *(int *)((char *)local_34h + 2) = local_24g->f04;
-    *(int *)((char *)local_34h + 6) = local_24g->f06;
-    *(int *)((char *)local_2Cl + 2) = local_24g->f08;
-    local_8h = local_24g->f0C;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_44j, (P_00A97BB4 *)(int)&local_10a);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44j, (S_00660E0B_8 *)(int)local_44j);
-    func_00663133((S_00663133_8 *)(int)local_44j);
-    func_006631C7((S_00660E0B_8 *)(int)local_44j);
-    local_20d = local_24g->f02 + 2 & 3;
-    local_14p = (S_005D1B14_8 *)func_00660AC0(0);
-    local_14p->f00 = func_00688905(2, D_00AFDDE0);
-    local_14p->f04 = 40;
-    local_14p->f08 = (local_20d & 1) * 128;
-    local_14p->f0A = 128;
-    local_14p->f0C = (local_20d & 2) >> 1 | 0x20;
-    local_14p->f0E = 0;
-    if (local_24g->f02 < 8) {
-        local_14p->f0A = local_24g->f02 * 16;
-    } else if (local_24g->f02 >= 22) {
-        local_14p->f0A = 128 - (local_24g->f02 - 22) * 16;
+    task = &effectTasks[currentEffectTask];
+    curTurn[0] = 0;
+    curTurn[1] = 0;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)curTurn, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    scaleZ = task->stepX;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    thePictureStep = task->frame + 2 & 3;
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(2, lunaticHighDrawings);
+    request->flags = 40;
+    request->textureScroll = (thePictureStep & 1) * 128;
+    request->fade = 128;
+    request->texturePage = (thePictureStep & 2) >> 1 | 0x20;
+    request->palette = 0;
+    if (task->frame < 8) {
+        request->fade = task->frame * 16;
+    } else if (task->frame >= 22) {
+        request->fade = 128 - (task->frame - 22) * 16;
     }
-    D_00C10118 = func_005D1B14(local_14p, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_24g->f02 >= 30) {
-        local_24g->f00 = 0xffff;
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 30) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_24g->f02++;
+        task->frame++;
     }
 }

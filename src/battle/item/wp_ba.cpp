@@ -1,435 +1,549 @@
 #include "game.h"
 
-/* @draft 0x004D27A0 ff7 func_004D27A0 */
-void func_004D27A0(void)
+/* WHAT IT DOES: Loads the models of Barret's weapons for the throw command.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for 30 models of the folder item/wp_ba with keep kind 0: each of the 15 weapons twice,
+ *      the second time in a form that can fade.
+ * Entry: nothing.
+ * Exit: the set of the weapons is loaded. */
+/* @implements 0x004D27A0 ff7 LoadBarretWeaponModels */
+void LoadBarretWeaponModels(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B28E08) {
-        local_E4o = 30;
-        local_4i = (S_00428FFC_mC *)D_008245C8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("item/wp_ba", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B28E08, local_18e);
+    if (battleResources && !barretThrowModelSet) {
+        myDrawingCount = 30;
+        drawings = barretThrowModelFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("item/wp_ba", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&barretThrowModelSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x004D2830 ff7 func_004D2830 */
-void func_004D2830(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Gatling Gun. The Cannon Ball uses it too.
+ * HOW: Chooses model 0 and the way that flies point first and bounces off, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D2830 ff7 StartGatlingGunThrow */
+void StartGatlingGunThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 0;
-    D_00B28DD0 = 0;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 0;
+    barretThrowMotion = 0;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D2859 ff7 func_004D2859 */
-void func_004D2859(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Assault Gun.
+ * HOW: Chooses model 1 and the way that tumbles, then starts the throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D2859 ff7 StartAssaultGunThrow */
+void StartAssaultGunThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 1;
-    D_00B28DD0 = 1;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 1;
+    barretThrowMotion = 1;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D2882 ff7 func_004D2882 */
-void func_004D2882(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Atomic Scissors.
+ * HOW: Chooses model 2 and the way that flies point first and bounces off, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D2882 ff7 StartAtomicScissorsThrow */
+void StartAtomicScissorsThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 2;
-    D_00B28DD0 = 0;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 2;
+    barretThrowMotion = 0;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D28AB ff7 func_004D28AB */
-void func_004D28AB(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Heavy Vulcan.
+ * HOW: Chooses model 3 and the way that tumbles, then starts the throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D28AB ff7 StartHeavyVulcanThrow */
+void StartHeavyVulcanThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 3;
-    D_00B28DD0 = 1;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 3;
+    barretThrowMotion = 1;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D28D4 ff7 func_004D28D4 */
-void func_004D28D4(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Chainsaw.
+ * HOW: Chooses model 4 and the way that flies point first and bounces off, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D28D4 ff7 StartChainsawThrow */
+void StartChainsawThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 4;
-    D_00B28DD0 = 0;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 4;
+    barretThrowMotion = 0;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D28FD ff7 func_004D28FD */
-void func_004D28FD(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Microlaser.
+ * HOW: Chooses model 5 and the way that tumbles, then starts the throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D28FD ff7 StartMicrolaserThrow */
+void StartMicrolaserThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 5;
-    D_00B28DD0 = 1;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 5;
+    barretThrowMotion = 1;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D2926 ff7 func_004D2926 */
-void func_004D2926(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the A-M Cannon.
+ * HOW: Chooses model 6 and the way that tumbles, then starts the throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D2926 ff7 StartAMCannonThrow */
+void StartAMCannonThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 6;
-    D_00B28DD0 = 1;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 6;
+    barretThrowMotion = 1;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D294F ff7 func_004D294F */
-void func_004D294F(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the W Machine Gun.
+ * HOW: Chooses model 7 and the way that tumbles, then starts the throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D294F ff7 StartWMachineGunThrow */
+void StartWMachineGunThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 7;
-    D_00B28DD0 = 1;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 7;
+    barretThrowMotion = 1;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D2978 ff7 func_004D2978 */
-void func_004D2978(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Drill Arm.
+ * HOW: Chooses model 8 and the way that flies point first and bounces off, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D2978 ff7 StartDrillArmThrow */
+void StartDrillArmThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 8;
-    D_00B28DD0 = 0;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 8;
+    barretThrowMotion = 0;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D29A1 ff7 func_004D29A1 */
-void func_004D29A1(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Solid Bazooka.
+ * HOW: Chooses model 9 and the way that tumbles, then starts the throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D29A1 ff7 StartSolidBazookaThrow */
+void StartSolidBazookaThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 9;
-    D_00B28DD0 = 1;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 9;
+    barretThrowMotion = 1;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D29CA ff7 func_004D29CA */
-void func_004D29CA(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Rocket Punch.
+ * HOW: Chooses model 10 and the way that flies point first and bounces off, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D29CA ff7 StartRocketPunchThrow */
+void StartRocketPunchThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 10;
-    D_00B28DD0 = 0;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 10;
+    barretThrowMotion = 0;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D29F3 ff7 func_004D29F3 */
-void func_004D29F3(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Enemy Launcher.
+ * HOW: Chooses model 11 and the way that tumbles, then starts the throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D29F3 ff7 StartEnemyLauncherThrow */
+void StartEnemyLauncherThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 11;
-    D_00B28DD0 = 1;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 11;
+    barretThrowMotion = 1;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D2A1C ff7 func_004D2A1C */
-void func_004D2A1C(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Pile Banger.
+ * HOW: Chooses model 12 and the way that flies point first and bounces off, then starts the
+ *      throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D2A1C ff7 StartPileBangerThrow */
+void StartPileBangerThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 12;
-    D_00B28DD0 = 0;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 12;
+    barretThrowMotion = 0;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D2A45 ff7 func_004D2A45 */
-void func_004D2A45(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Max Ray.
+ * HOW: Chooses model 13 and the way that tumbles, then starts the throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D2A45 ff7 StartMaxRayThrow */
+void StartMaxRayThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 13;
-    D_00B28DD0 = 1;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 13;
+    barretThrowMotion = 1;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D2A6E ff7 func_004D2A6E */
-void func_004D2A6E(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of throwing the Missing Score.
+ * HOW: Chooses model 14 and the way that tumbles, then starts the throw.
+ * Entry: the mask of the targets and the actor that throws.
+ * Exit: nothing. */
+/* @implements 0x004D2A6E ff7 StartMissingScoreThrow */
+void StartMissingScoreThrow(int targets, int thrower)
 {
-    D_00B28DD4 = 14;
-    D_00B28DD0 = 1;
-    func_004D2A97(arg0, arg1);
+    barretThrowModel = 14;
+    barretThrowMotion = 1;
+    StartBarretWeaponThrow(targets, thrower);
 }
 
-/* @draft 0x004D2A97 ff7 func_004D2A97 */
-void func_004D2A97(int arg0, int arg1)
+/* WHAT IT DOES: Starts the throw of one of Barret's weapons at the targets.
+ * HOW: Starts the task that changes the packet buffer of the effects each frame, loads the
+ *      models if needed, takes the lowest slot of the mask as the target and starts the task
+ *      that begins the flight.
+ * Entry: the mask of the targets and the actor that throws; model and motion are set already.
+ * Exit: nothing. */
+/* @implements 0x004D2A97 ff7 StartBarretWeaponThrow */
+void StartBarretWeaponThrow(int targets, int thrower)
 {
-    int local_8a;
-    int local_4i;
+    int found;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    D_00C10118 = (S_0044246C_m50 *)func_00666D07();
-    func_004D27A0();
-    D_00B28DE0 = arg0;
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B28DB0 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    effectPacketPointer = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    LoadBarretWeaponModels();
+    barretThrowTargetMask = targets;
+    slot = 0;
+    for (found = 0; slot < 10; slot++) {
+        if (targets & 1 << slot) {
+            found++;
+            if (found == 1) {
+                barretThrowTarget = slot;
             }
         }
     }
-    D_00B28DF0 = arg1;
-    func_005BEBC0((int)func_004D2B37);
+    barretThrowThrower = thrower;
+    StartEffectTask((int)BeginBarretWeaponFlight);
 }
 
-/* @draft 0x004D2B37 ff7 func_004D2B37 */
-void func_004D2B37(void)
+/* WHAT IT DOES: First step of the throw: takes the places of thrower and target and starts the
+ *      task for the way the weapon flies.
+ * HOW: Both places are the body parts that effects are aimed at. The turn of the thrower is
+ *      kept beside its place and gives the direction it faces. Motion 0 is the flight point
+ *      first, motion 1 the tumbling one. Runs once.
+ * Entry: none; reads the throw that is starting.
+ * Exit: nothing. */
+/* @implements 0x004D2B37 ff7 BeginBarretWeaponFlight */
+void BeginBarretWeaponFlight(void)
 {
-    int local_2Cl[8];
-    S_004D2B37_mC *local_Cd;
-    s16 local_8e[2];
-    s16 local_4i;
+    int turnMatrix[8];
+    EffectTask *task;
+    s16 thisTurn[2];
+    s16 turnZ;
 
-    local_Cd = (S_004D2B37_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cd->f00 = 0xffff;
-    func_005D2D70(D_00B28DB0, D_00BD2828[D_00B28DB0].f2B, (P_00BADF18 *)&D_00B28DD8);
-    func_005D2D70(D_00B28DF0, D_00BD2828[D_00B28DF0].f2B, (P_00BADF18 *)&D_00B28DC8);
-    D_00B28DCE = D_00BD2828[D_00B28DF0].f160;
-    local_8e[0] = 0;
-    local_8e[1] = D_00B28DCE;
-    local_4i = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_8e, (S_00663133_8 *)(int)local_2Cl);
-    func_00661763((S_005D2B8F_C *)(int)local_2Cl, (P_00A21A58 *)D_00824820, (S_00661763_10 *)D_00B28DF8);
-    switch (D_00B28DD0) {
+    task = &effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    GetActorBonePosition(barretThrowTarget, battleActorStates[barretThrowTarget].centerPart, (PointWork *)&barretThrowTargetX);
+    GetActorBonePosition(barretThrowThrower, battleActorStates[barretThrowThrower].centerPart, (PointWork *)&barretThrowStartX);
+    barretThrowStartTurn = battleActorStates[barretThrowThrower].turnY;
+    thisTurn[0] = 0;
+    thisTurn[1] = barretThrowStartTurn;
+    turnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)thisTurn, (PsxTurnMatrix *)turnMatrix);
+    PsxApplyMatrixLV((PsxMatrix *)turnMatrix, (EffectScratchWork *)barretThrowModelAxis, (EffectScratchWork *)barretThrowFacing);
+    switch (barretThrowMotion) {
     case 0:
-        local_Cd = (S_004D2B37_mC *)(func_005BEBC0((int)func_004D2C5A) * 32 + (int)&D_00BECDC8[0].f00);
+        task = &effectTasks[StartEffectTask((int)RunBarretPointedFlight)];
         break;
     case 1:
-        local_Cd = (S_004D2B37_mC *)(func_005BEBC0((int)func_004D316C) * 32 + (int)&D_00BECDC8[0].f00);
+        task = &effectTasks[StartEffectTask((int)RunBarretTumblingFlight)];
     }
-    local_Cd->f1C = 0;
+    task->target = 0;
 }
 
-/* @draft 0x004D2C5A ff7 func_004D2C5A */
-void func_004D2C5A(void)
+/* WHAT IT DOES: Runs the throw of an arm of Barret that flies point first.
+ * HOW: On the first frame works out direction and speed and starts the weapon. The weapon needs
+ *      12 frames to the target. The hit shows with its sound on frame 13; the task ends on
+ *      frame 30. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004D2C5A ff7 RunBarretPointedFlight */
+void RunBarretPointedFlight(void)
 {
-    S_004D2C5A_m24 *local_24i;
-    S_004D2C5A_m20 *local_20d;
-    int unused_1Cp[5];
-    int local_8f;
-    int local_4i;
+    EffectTask *task;
+    MovingEffectTask *weapon;
+    int unused[5];
+    int speed;
+    int thisDistance;
 
-    local_24i = (S_004D2C5A_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_24i->f02) {
-            D_00B28DB8 = D_00B28DD8 - D_00B28DC8;
-            D_00B28DBC = D_00B28DDA - D_00B28DCA;
-            D_00B28DC0 = D_00B28DDC - D_00B28DCC;
-            local_4i = func_00663370((P_00A21A58 *)&D_00B28DB8, (P_00A21A58 *)&D_00B28DB8);
-            local_8f = func_006631F6(local_4i) / 12;
-            local_20d = (S_004D2C5A_m20 *)(func_005BEBC0((int)func_004D2E24) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_20d + 4) = *(Block8 *)&D_00B28DC8;
-            local_20d->f0C = local_8f * D_00B28DB8 >> 12;
-            local_20d->f0E = local_8f * D_00B28DBC >> 12;
-            local_20d->f10 = local_8f * D_00B28DC0 >> 12;
-            local_20d->f12 = 170;
-            local_20d->f0A = 170;
-            D_00B28DE8 = local_20d->f04 - local_20d->f0C;
-            D_00B28DEA = local_20d->f06 - local_20d->f0E;
-            D_00B28DEC = local_20d->f08 - local_20d->f10;
+        if (!task->frame) {
+            barretThrowDirectionX = barretThrowTargetX - barretThrowStartX;
+            barretThrowDirectionY = barretThrowTargetY - barretThrowStartY;
+            barretThrowDirectionZ = barretThrowTargetZ - barretThrowStartZ;
+            thisDistance = PsxVectorNormal((EffectScratchWork *)&barretThrowDirectionX, (EffectScratchWork *)&barretThrowDirectionX);
+            speed = PsxSquareRoot0(thisDistance) / 12;
+            weapon = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBarretPointedWeapon)];
+            *(Block8 *)((char *)weapon + 4) = *(Block8 *)&barretThrowStartX;
+            weapon->stepX = speed * barretThrowDirectionX >> 12;
+            weapon->stepY = speed * barretThrowDirectionY >> 12;
+            weapon->stepZ = speed * barretThrowDirectionZ >> 12;
+            weapon->valueB = 170;
+            weapon->valueA = 170;
+            barretThrowLastX = weapon->x - weapon->stepX;
+            barretThrowLastY = weapon->y - weapon->stepY;
+            barretThrowLastZ = weapon->z - weapon->stepZ;
         }
-        if (local_24i->f02 == 13) {
-            func_005C00C8(D_00B28DB0);
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00B28DD8), 484);
+        if (task->frame == 13) {
+            ShowTargetHit(barretThrowTarget);
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&barretThrowTargetX), 484);
         }
-        if (local_24i->f02 >= 30) {
-            local_24i->f00 = 0xffff;
+        if (task->frame >= 30) {
+            task->state = 0xffff;
         }
-        local_24i->f02++;
-    }
-}
-
-/* @draft 0x004D2E24 ff7 func_004D2E24 */
-void func_004D2E24(void)
-{
-    int local_7Cl[4];
-    int local_6C[2];
-    int local_64[2];
-    S_004D2E24_m5C *local_5Ck;
-    int local_58e;
-    int local_54f;
-    int local_50c;
-    int unused_4Ca;
-    int local_48a;
-    int local_44b;
-    int local_40p;
-    s16 local_3Cd[2];
-    s16 local_38m;
-    int local_34o[8];
-    int local_14[4];
-    S_005D1B14_8 *local_4i;
-
-    local_5Ck = (S_004D2E24_m5C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_5Ck->f02 < 12) {
-        local_40p = func_005D31B0((P_00A97BB4 *)D_00B28DF8, (P_00A97BB4 *)&D_00B28DB8, (P_00A21A58 *)(int)local_14);
-        local_44b = local_40p / 190 + 1;
-        local_48a = (func_00661FF8(local_5Ck->f0A) * -400 >> 12) * local_44b;
-    } else {
-        local_48a = local_5Ck->f0A;
-    }
-    local_3Cd[0] = 0;
-    local_3Cd[1] = 0;
-    local_38m = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_3Cd, (S_00663133_8 *)(int)local_7Cl);
-    *(int *)((char *)local_6C + 2) = local_5Ck->f04;
-    *(int *)((char *)local_6C + 6) = local_5Ck->f06 + local_48a;
-    *(int *)((char *)local_64 + 2) = local_5Ck->f08;
-    local_58e = *(int *)((char *)local_6C + 2) - D_00B28DE8;
-    local_54f = *(int *)((char *)local_6C + 6) - D_00B28DEA;
-    local_50c = *(int *)((char *)local_64 + 2) - D_00B28DEC;
-    func_00663370((P_00A21A58 *)(int)&local_58e, (P_00A21A58 *)(int)&local_58e);
-    local_40p = func_005D31B0((P_00A97BB4 *)D_00824820, (P_00A97BB4 *)(int)&local_58e, (P_00A21A58 *)(int)local_14);
-    func_005D3261(local_40p, (S_005D3261_C *)(int)local_34o, (S_005D3261_10 *)(int)local_14);
-    func_00661BF4((S_005D2B8F_C *)(int)local_34o, (S_00660E0B_8 *)(int)local_7Cl);
-    if (!D_00DB2454) {
-        D_00B28DE8 = *(s16 *)((char *)local_6C + 2);
-        D_00B28DEA = *(s16 *)((char *)local_6C + 6);
-        D_00B28DEC = *(s16 *)((char *)local_64 + 2);
-    }
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_7Cl, (S_00660E0B_8 *)(int)local_7Cl);
-    func_00663133((S_00663133_8 *)(int)local_7Cl);
-    local_58e = 0;
-    local_54f = 0;
-    local_50c = 80;
-    func_00661763((S_005D2B8F_C *)(int)local_7Cl, (P_00A21A58 *)(int)&local_58e, (S_00661763_10 *)(int)&local_58e);
-    *(int *)((char *)local_6C + 2) += local_58e;
-    *(int *)((char *)local_6C + 6) += local_54f;
-    *(int *)((char *)local_64 + 2) += local_50c;
-    func_006631C7((S_00660E0B_8 *)(int)local_7Cl);
-    local_4i = (S_005D1B14_8 *)func_00660AC0(0);
-    local_4i->f00 = func_00688905(D_00B28DD4, D_00B28E08);
-    local_4i->f04 = 128;
-    local_4i->f08 = 0;
-    local_4i->f0A = 0;
-    local_4i->f0C = 0;
-    local_4i->f0E = 0;
-    if (local_5Ck->f02 >= 24) {
-        local_4i->f04 |= 8;
-        local_4i->f0A = (local_5Ck->f02 - 24) * 682;
-    }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_4i, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_5Ck->f02 >= 30) {
-        local_5Ck->f00 = 0xffff;
-    }
-    if (D_00DB2454) {
-    } else {
-        local_5Ck->f04 += local_5Ck->f0C;
-        local_5Ck->f06 += local_5Ck->f0E;
-        local_5Ck->f08 += local_5Ck->f10;
-        local_5Ck->f0A += local_5Ck->f12;
-        if (local_5Ck->f02 == 12) {
-            local_5Ck->f0A = 0;
-            local_5Ck->f12 = -(rand() % 30 + 60);
-        }
-        local_5Ck->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x004D316C ff7 func_004D316C */
-void func_004D316C(void)
+/* WHAT IT DOES: Moves and draws an arm of Barret that flies point first in a bow and bounces
+ *      off the target.
+ * HOW: For 12 frames the height follows half a sine wave, higher the more the target stands to
+ *      the side of the thrower. After that the weapon goes on past the target and is driven
+ *      upwards by 60 to 89 a frame. It is turned along the way it went since the last frame.
+ *      From frame 24 on it fades, and the task ends on frame 30. While the battle is paused the
+ *      weapon is drawn but does not move.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004D2E24 ff7 DrawBarretPointedWeapon */
+void DrawBarretPointedWeapon(void)
 {
-    S_004D316C_m24 *local_24i;
-    S_004D316C_m20 *local_20d;
-    int unused_1Cp[5];
-    int local_8f;
-    int local_4i;
+    int myMatrix[4];
+    int matrixPlaceKept[2];
+    int matrixPlaceZ[2];
+    MovingEffectTask *weaponUsed;
+    int myOffsetX;
+    int offsetY;
+    int offsetZ;
+    int unused;
+    int thisHeight;
+    int heightFactor;
+    int oneAngle;
+    s16 angles[2];
+    s16 oneTurnZ;
+    int aimMatrixKept[8];
+    int axis[4];
+    ModelDrawRequest *ownModel;
 
-    local_24i = (S_004D316C_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (weaponUsed->frame < 12) {
+        oneAngle = AngleBetweenVectors((ScaleWork *)barretThrowFacing, (ScaleWork *)&barretThrowDirectionX, (EffectScratchWork *)axis);
+        heightFactor = oneAngle / 190 + 1;
+        thisHeight = (PsxSin(weaponUsed->valueA) * -400 >> 12) * heightFactor;
     } else {
-        if (!local_24i->f02) {
-            D_00B28DB8 = D_00B28DD8 - D_00B28DC8;
-            D_00B28DBC = D_00B28DDA - D_00B28DCA;
-            D_00B28DC0 = D_00B28DDC - D_00B28DCC;
-            local_4i = func_00663370((P_00A21A58 *)&D_00B28DB8, (P_00A21A58 *)&D_00B28DB8);
-            local_8f = func_006631F6(local_4i) / 18;
-            local_20d = (S_004D316C_m20 *)(func_005BEBC0((int)func_004D3341) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_20d + 4) = *(Block8 *)&D_00B28DC8;
-            local_20d->f0C = local_8f * D_00B28DB8 >> 12;
-            local_20d->f0E = local_8f * D_00B28DBC >> 12;
-            local_20d->f10 = local_8f * D_00B28DC0 >> 12;
-            local_20d->f12 = 113;
-            local_20d->f0A = 113;
-            local_20d->f16 = rand() % 200 + 180;
-            local_20d->f14 = local_20d->f16;
-            local_20d->f1A = rand() % 150 + 160;
-            local_20d->f18 = local_20d->f1A;
+        thisHeight = weaponUsed->valueA;
+    }
+    angles[0] = 0;
+    angles[1] = 0;
+    oneTurnZ = 0;
+    PsxRotMatrix((EffectScratchVector *)angles, (PsxTurnMatrix *)myMatrix);
+    *(int *)((char *)matrixPlaceKept + 2) = weaponUsed->x;
+    *(int *)((char *)matrixPlaceKept + 6) = weaponUsed->y + thisHeight;
+    *(int *)((char *)matrixPlaceZ + 2) = weaponUsed->z;
+    myOffsetX = *(int *)((char *)matrixPlaceKept + 2) - barretThrowLastX;
+    offsetY = *(int *)((char *)matrixPlaceKept + 6) - barretThrowLastY;
+    offsetZ = *(int *)((char *)matrixPlaceZ + 2) - barretThrowLastZ;
+    PsxVectorNormal((EffectScratchWork *)&myOffsetX, (EffectScratchWork *)&myOffsetX);
+    oneAngle = AngleBetweenVectors((ScaleWork *)barretThrowModelAxis, (ScaleWork *)&myOffsetX, (EffectScratchWork *)axis);
+    BuildAxisAngleMatrix(oneAngle, (PsxMatrix *)aimMatrixKept, (EffectScratchWork *)axis);
+    PsxMulMatrix2((PsxMatrix *)aimMatrixKept, (PsxMatrixNode *)myMatrix);
+    if (!battlePaused) {
+        barretThrowLastX = *(s16 *)((char *)matrixPlaceKept + 2);
+        barretThrowLastY = *(s16 *)((char *)matrixPlaceKept + 6);
+        barretThrowLastZ = *(s16 *)((char *)matrixPlaceZ + 2);
+    }
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myMatrix, (PsxMatrixNode *)myMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myMatrix);
+    myOffsetX = 0;
+    offsetY = 0;
+    offsetZ = 80;
+    PsxApplyMatrixLV((PsxMatrix *)myMatrix, (EffectScratchWork *)&myOffsetX, (EffectScratchWork *)&myOffsetX);
+    *(int *)((char *)matrixPlaceKept + 2) += myOffsetX;
+    *(int *)((char *)matrixPlaceKept + 6) += offsetY;
+    *(int *)((char *)matrixPlaceZ + 2) += offsetZ;
+    PsxSetTransMatrix((PsxMatrixNode *)myMatrix);
+    ownModel = (ModelDrawRequest *)GetScratchpad(0);
+    ownModel->model = GetDrawingOfSet(barretThrowModel, barretThrowModelSet);
+    ownModel->flags = 128;
+    ownModel->textureScroll = 0;
+    ownModel->fade = 0;
+    ownModel->texturePage = 0;
+    ownModel->palette = 0;
+    if (weaponUsed->frame >= 24) {
+        ownModel->flags |= 8;
+        ownModel->fade = (weaponUsed->frame - 24) * 682;
+    }
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(ownModel, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (weaponUsed->frame >= 30) {
+        weaponUsed->state = 0xffff;
+    }
+    if (battlePaused) {
+    } else {
+        weaponUsed->x += weaponUsed->stepX;
+        weaponUsed->y += weaponUsed->stepY;
+        weaponUsed->z += weaponUsed->stepZ;
+        weaponUsed->valueA += weaponUsed->valueB;
+        if (weaponUsed->frame == 12) {
+            weaponUsed->valueA = 0;
+            weaponUsed->valueB = -(rand() % 30 + 60);
         }
-        if (local_24i->f02 == 18) {
-            func_005C00C8(D_00B28DB0);
-            func_005BFF63(32, func_005C0035((P_009E5084 *)&D_00B28DD8), 484);
-        }
-        if (local_24i->f02 >= 30) {
-            local_24i->f00 = 0xffff;
-        }
-        local_24i->f02++;
+        weaponUsed->frame++;
     }
 }
 
-/* @draft 0x004D3341 ff7 func_004D3341 */
-void func_004D3341(void)
+/* WHAT IT DOES: Runs the throw of a gun of Barret that tumbles through the air.
+ * HOW: On the first frame works out direction and speed and starts the weapon. The weapon needs
+ *      18 frames to the target and gets a random spin about two axes. The hit shows with its
+ *      sound on frame 18; the task ends on frame 30. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004D316C ff7 RunBarretTumblingFlight */
+void RunBarretTumblingFlight(void)
 {
-    int local_7Cl[4];
-    int local_6C[2];
-    int local_64[2];
-    S_004D3341_m5C *local_5Ck;
-    int local_58e;
-    int local_54f;
-    int local_50c;
-    int unused_4Ca;
-    int local_48a;
-    int local_44b;
-    int local_40p;
-    s16 local_3Cd[2];
-    s16 local_38m;
-    int unused_34h[8];
-    int local_14[4];
-    S_005D1B14_8 *local_4i;
+    EffectTask *task;
+    MovingEffectTask *weapon;
+    int unused[5];
+    int speed;
+    int thisDistance;
 
-    local_5Ck = (S_004D3341_m5C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40p = func_005D31B0((P_00A97BB4 *)D_00B28DF8, (P_00A97BB4 *)&D_00B28DB8, (P_00A21A58 *)(int)local_14);
-    local_44b = local_40p / 190 + 1;
-    local_48a = (func_00661FF8(local_5Ck->f0A) * -600 >> 12) * local_44b;
-    local_3Cd[0] = local_5Ck->f14;
-    local_3Cd[1] = 0;
-    local_38m = local_5Ck->f18;
-    func_0066239E((P_00B3F1F0 *)(int)local_3Cd, (S_00663133_8 *)(int)local_7Cl);
-    *(int *)((char *)local_6C + 2) = local_5Ck->f04;
-    *(int *)((char *)local_6C + 6) = local_5Ck->f06 + local_48a;
-    *(int *)((char *)local_64 + 2) = local_5Ck->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_7Cl, (S_00660E0B_8 *)(int)local_7Cl);
-    func_00663133((S_00663133_8 *)(int)local_7Cl);
-    local_58e = 0;
-    local_54f = 0;
-    local_50c = 80;
-    func_00661763((S_005D2B8F_C *)(int)local_7Cl, (P_00A21A58 *)(int)&local_58e, (S_00661763_10 *)(int)&local_58e);
-    *(int *)((char *)local_6C + 2) += local_58e;
-    *(int *)((char *)local_6C + 6) += local_54f;
-    *(int *)((char *)local_64 + 2) += local_50c;
-    func_006631C7((S_00660E0B_8 *)(int)local_7Cl);
-    local_4i = (S_005D1B14_8 *)func_00660AC0(0);
-    local_4i->f00 = func_00688905(D_00B28DD4, D_00B28E08);
-    local_4i->f04 = 128;
-    local_4i->f08 = 0;
-    local_4i->f0A = 0;
-    local_4i->f0C = 0;
-    local_4i->f0E = 0;
-    if (local_5Ck->f02 >= 24) {
-        local_4i->f04 |= 8;
-        local_4i->f00 = func_00688905(D_00B28DD4 + 15, D_00B28E08);
-        local_4i->f0A = (local_5Ck->f02 - 24) * 682;
-    }
-    func_00662E1F(0, 0, 0);
-    D_00C10118 = func_005D1B14(local_4i, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_5Ck->f02 >= 30) {
-        local_5Ck->f00 = 0xffff;
-    }
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_5Ck->f04 += local_5Ck->f0C;
-        local_5Ck->f06 += local_5Ck->f0E;
-        local_5Ck->f08 += local_5Ck->f10;
-        local_5Ck->f0A += local_5Ck->f12;
-        if (local_5Ck->f02 == 18) {
-            local_5Ck->f0A = 0;
+        if (!task->frame) {
+            barretThrowDirectionX = barretThrowTargetX - barretThrowStartX;
+            barretThrowDirectionY = barretThrowTargetY - barretThrowStartY;
+            barretThrowDirectionZ = barretThrowTargetZ - barretThrowStartZ;
+            thisDistance = PsxVectorNormal((EffectScratchWork *)&barretThrowDirectionX, (EffectScratchWork *)&barretThrowDirectionX);
+            speed = PsxSquareRoot0(thisDistance) / 18;
+            weapon = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawBarretTumblingWeapon)];
+            *(Block8 *)((char *)weapon + 4) = *(Block8 *)&barretThrowStartX;
+            weapon->stepX = speed * barretThrowDirectionX >> 12;
+            weapon->stepY = speed * barretThrowDirectionY >> 12;
+            weapon->stepZ = speed * barretThrowDirectionZ >> 12;
+            weapon->valueB = 113;
+            weapon->valueA = 113;
+            weapon->stepC = rand() % 200 + 180;
+            weapon->valueC = weapon->stepC;
+            weapon->stepD = rand() % 150 + 160;
+            weapon->valueD = weapon->stepD;
         }
-        local_5Ck->f14 += local_5Ck->f16;
-        local_5Ck->f18 += local_5Ck->f1A;
-        local_5Ck->f02++;
+        if (task->frame == 18) {
+            ShowTargetHit(barretThrowTarget);
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)&barretThrowTargetX), 484);
+        }
+        if (task->frame >= 30) {
+            task->state = 0xffff;
+        }
+        task->frame++;
+    }
+}
+
+/* WHAT IT DOES: Moves and draws a gun of Barret that tumbles in a bow to the target and on past
+ *      it.
+ * HOW: The height follows a sine wave, higher the more the target stands to the side of the
+ *      thrower; it starts again at frame 18, so the weapon makes a second bow behind the
+ *      target. From frame 24 on the second form of the model is used and fades, and the task
+ *      ends on frame 30. While the battle is paused the weapon is drawn but does not move.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004D3341 ff7 DrawBarretTumblingWeapon */
+void DrawBarretTumblingWeapon(void)
+{
+    int myMatrix[4];
+    int matrixPlaceKept[2];
+    int matrixPlaceZ[2];
+    MovingEffectTask *weaponUsed;
+    int myOffsetX;
+    int offsetY;
+    int offsetZ;
+    int notUsed;
+    int theHeight;
+    int heightFactorKept;
+    int angle;
+    s16 turnLocal[2];
+    s16 turnZ;
+    int unused[8];
+    int theAxis[4];
+    ModelDrawRequest *request;
+
+    weaponUsed = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    angle = AngleBetweenVectors((ScaleWork *)barretThrowFacing, (ScaleWork *)&barretThrowDirectionX, (EffectScratchWork *)theAxis);
+    heightFactorKept = angle / 190 + 1;
+    theHeight = (PsxSin(weaponUsed->valueA) * -600 >> 12) * heightFactorKept;
+    turnLocal[0] = weaponUsed->valueC;
+    turnLocal[1] = 0;
+    turnZ = weaponUsed->valueD;
+    PsxRotMatrix((EffectScratchVector *)turnLocal, (PsxTurnMatrix *)myMatrix);
+    *(int *)((char *)matrixPlaceKept + 2) = weaponUsed->x;
+    *(int *)((char *)matrixPlaceKept + 6) = weaponUsed->y + theHeight;
+    *(int *)((char *)matrixPlaceZ + 2) = weaponUsed->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myMatrix, (PsxMatrixNode *)myMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myMatrix);
+    myOffsetX = 0;
+    offsetY = 0;
+    offsetZ = 80;
+    PsxApplyMatrixLV((PsxMatrix *)myMatrix, (EffectScratchWork *)&myOffsetX, (EffectScratchWork *)&myOffsetX);
+    *(int *)((char *)matrixPlaceKept + 2) += myOffsetX;
+    *(int *)((char *)matrixPlaceKept + 6) += offsetY;
+    *(int *)((char *)matrixPlaceZ + 2) += offsetZ;
+    PsxSetTransMatrix((PsxMatrixNode *)myMatrix);
+    request = (ModelDrawRequest *)GetScratchpad(0);
+    request->model = GetDrawingOfSet(barretThrowModel, barretThrowModelSet);
+    request->flags = 128;
+    request->textureScroll = 0;
+    request->fade = 0;
+    request->texturePage = 0;
+    request->palette = 0;
+    if (weaponUsed->frame >= 24) {
+        request->flags |= 8;
+        request->model = GetDrawingOfSet(barretThrowModel + 15, barretThrowModelSet);
+        request->fade = (weaponUsed->frame - 24) * 682;
+    }
+    PsxSetFarColour(0, 0, 0);
+    effectPacketPointer = DrawEffectModel(request, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (weaponUsed->frame >= 30) {
+        weaponUsed->state = 0xffff;
+    }
+    if (battlePaused) {
+    } else {
+        weaponUsed->x += weaponUsed->stepX;
+        weaponUsed->y += weaponUsed->stepY;
+        weaponUsed->z += weaponUsed->stepZ;
+        weaponUsed->valueA += weaponUsed->valueB;
+        if (weaponUsed->frame == 18) {
+            weaponUsed->valueA = 0;
+        }
+        weaponUsed->valueC += weaponUsed->stepC;
+        weaponUsed->valueD += weaponUsed->stepD;
+        weaponUsed->frame++;
     }
 }

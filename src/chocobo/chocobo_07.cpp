@@ -1,33 +1,43 @@
 #include "game.h"
 
-/* @draft 0x007730F0 ff7 func_007730F0 */
-s16 func_007730F0(s16 arg0, s16 arg1)
+/* WHAT IT DOES: Gives the angle of a direction on the ground.
+ * HOW: Takes the part along x, looks it up in a table and chooses the half of the circle by the
+ *      sign of the part along z. A full turn is 4096.
+ * Entry: the two parts of a direction of the length 4096.
+ * Exit: the angle. */
+/* @implements 0x007730F0 ff7 GetRaceDirectionAngle */
+s16 GetRaceDirectionAngle(s16 alongX, s16 alongZ)
 {
-    if (arg0 > 0xfff) {
+    if (alongX > 0xfff) {
         return 0x400;
     }
-    if (arg0 < -0xfff) {
+    if (alongX < -0xfff) {
         return 0xc00;
     }
-    arg0 = arg0 + 0x1000;
-    arg0 &= 0x1fff;
-    if (arg1 > 0) {
-        return D_0096E460[arg0] + 0x400 & 0xfff;
+    alongX = alongX + 0x1000;
+    alongX &= 0x1fff;
+    if (alongZ > 0) {
+        return raceAngleTable[alongX] + 0x400 & 0xfff;
     }
-    return D_0096E460[0x2000 - arg0] + 0xc00 & 0xfff;
+    return raceAngleTable[0x2000 - alongX] + 0xc00 & 0xfff;
 }
 
-/* @draft 0x0077316F ff7 func_0077316F */
-int func_0077316F(S_0077316F_8 *arg0, S_0077316F_C *arg1)
+/* WHAT IT DOES: Gives the direction from one segment of the course to another.
+ * HOW: Takes the line between their left edges, brings it to the length 4096 and gives its
+ *      angle. It is called as if the parts were whole numbers.
+ * Entry: the two segments.
+ * Exit: the angle, 4096 for a full turn. */
+/* @implements 0x0077316F ff7 GetSegmentAngle */
+int GetSegmentAngle(CourseSegment *fromSegment, CourseSegment *toSegment)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    int unused_4m;
+    int alongX;
+    int thisAlongY;
+    int z;
+    int unused;
 
-    local_10i = arg1->f00 - arg0->f00;
-    local_Cd = arg1->f02 - arg0->f02;
-    local_8e = arg1->f04 - arg0->f04;
-    func_00663370((P_00A21A58 *)(int)&local_10i, (P_00A21A58 *)(int)&local_10i);
-    return ((int (*)(s16, s16))func_007730F0)(local_10i, local_8e);
+    alongX = toSegment->leftX - fromSegment->leftX;
+    thisAlongY = toSegment->leftY - fromSegment->leftY;
+    z = toSegment->leftZ - fromSegment->leftZ;
+    PsxVectorNormal((EffectScratchWork *)&alongX, (EffectScratchWork *)&alongX);
+    return ((int (*)(s16, s16))GetRaceDirectionAngle)(alongX, z);
 }

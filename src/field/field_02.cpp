@@ -1,15 +1,20 @@
 #include "game.h"
 
-/* @draft 0x006491B0 ff7 func_006491B0 */
-void func_006491B0(void)
+/* WHAT IT DOES: Puts the tables of the model effects back to their first state.
+ * HOW: Marks the store of shine colours of 18 models as empty and copies four fixed tables to
+ *      memory. Only the first, the sines and cosines, is read again.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x006491B0 ff7 InitModelEffectTables */
+void InitModelEffectTables(void)
 {
-    int local_4i;
+    int model;
 
-    for (local_4i = 0; local_4i < 18; local_4i++) {
-        D_00CF2860[local_4i].f00 = 1;
+    for (model = 0; model < 18; model++) {
+        shineColourStores[model].isEmpty = 1;
     }
-    *(Block1024 *)D_00CF1FB0 = *(Block1024 *)D_008FE130;
-    *(Block1920 *)D_00CF1830 = *(Block1920 *)D_008FE530;
-    *(Block238 *)D_00CF1740 = *(Block238 *)D_008FECB0;
-    *(Block102 *)D_00CF23B0 = *(Block102 *)D_008FEDA0;
+    *(Block1024 *)fieldSineTable = *(Block1024 *)fieldSineTableSource;
+    *(Block1920 *)fieldNormalTable = *(Block1920 *)fieldNormalTableSource;
+    *(Block238 *)sevenByteRows = *(Block238 *)sevenByteRowsSource;
+    *(Block102 *)threeByteRows = *(Block102 *)threeByteRowsSource;
 }

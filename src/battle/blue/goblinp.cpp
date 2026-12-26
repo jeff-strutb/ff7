@@ -1,279 +1,316 @@
 #include "game.h"
 
-/* @draft 0x00572B00 ff7 func_00572B00 */
-void func_00572B00(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill Goblin Punch, unless they are loaded
+ *      already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      blue/goblinp and asks for 2 drawings; goblinPunchDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; goblinPunchDrawings holds the set. */
+/* @implements 0x00572B00 ff7 LoadGoblinPunchDrawings */
+void LoadGoblinPunchDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B98B00) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_008A1D48;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("blue/goblinp", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B98B00, local_18e);
+    if (battleResources && !goblinPunchDrawings) {
+        fileCount = 2;
+        theFileList = goblinPunchFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("blue/goblinp", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&goblinPunchDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x00572B90 ff7 func_00572B90 */
-void func_00572B90(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill Goblin Punch.
+ * HOW: Loads the drawings first, then starts the tasks.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x00572B90 ff7 StartGoblinPunchEffect */
+void StartGoblinPunchEffect(int targets, int attacker)
 {
-    func_00572B00();
-    func_00572BAA(arg0, arg1);
+    LoadGoblinPunchDrawings();
+    BeginGoblinPunch(targets, attacker);
 }
 
-/* @draft 0x00572BAA ff7 func_00572BAA */
-void func_00572BAA(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Goblin Punch, takes its target and plays its sound.
+ * HOW: The first task changes the packet buffer each frame. The first actor of the mask is the
+ *      target. The ring of shards begins again at its first place.
+ * Entry: the mask of the targets and the actor that uses the skill, which is not used.
+ * Exit: nothing; goblinPunchTarget is set. */
+/* @implements 0x00572BAA ff7 BeginGoblinPunch */
+void BeginGoblinPunch(int targets, int attacker)
 {
-    int local_8a;
-    int local_4i;
+    int count;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B97628 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    slot = 0;
+    for (count = 0; slot < 10; slot++) {
+        if (targets & 1 << slot) {
+            count++;
+            if (count == 1) {
+                goblinPunchTarget = slot;
             }
         }
     }
-    func_005BEBC0((int)func_00572C50);
-    D_00B9762C = 0;
-    func_005BFF63(32, func_005C00A2(arg0), 158);
+    StartEffectTask((int)SetUpGoblinPunch);
+    goblinPunchNextShard = 0;
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 158);
 }
 
-/* @draft 0x00572C50 ff7 func_00572C50 */
-void func_00572C50(void)
+/* WHAT IT DOES: Sets up the task that runs Goblin Punch at the target.
+ * HOW: Ends itself at once. Works out from the radius of the target, at most 1266, how far the
+ *      sparks spread and how long and how fast the shards are.
+ * Entry: goblinPunchTarget.
+ * Exit: nothing; the running task is started. */
+/* @implements 0x00572C50 ff7 SetUpGoblinPunch */
+void SetUpGoblinPunch(void)
 {
-    S_00572C50_m8 *local_8a;
-    int local_4i;
+    MovingEffectTask *task;
+    int size;
 
-    local_8a = (S_00572C50_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a->f00 = 0xffff;
-    local_8a = (S_00572C50_m8 *)(func_005BEBC0((int)func_00572D57) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(D_00B97628, D_00BD2828[D_00B97628].f2B, (P_00BADF18 *)((int)local_8a + 4));
-    local_4i = D_00BD2828[D_00B97628].f12 + 224;
-    if (local_4i > 0x4f2) {
-        local_4i = 0x4f2;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunGoblinPunch)];
+    GetActorBonePosition(goblinPunchTarget, battleActorStates[goblinPunchTarget].centerPart, (PointWork *)((int)task + 4));
+    size = battleActorStates[goblinPunchTarget].bodyRadius + 224;
+    if (size > 0x4f2) {
+        size = 0x4f2;
     }
-    local_8a->f0C = local_4i;
-    local_8a->f0E = local_8a->f0C * 2;
-    local_8a->f10 = -(local_8a->f06 >> 1);
-    local_8a->f12 = local_8a->f10 * 2 + local_8a->f10;
-    local_8a->f14 = local_4i / 10 + 140;
-    local_8a->f16 = local_4i / 8 + 55;
+    task->stepX = size;
+    task->stepY = task->stepX * 2;
+    task->stepZ = -(task->y >> 1);
+    task->valueB = task->stepZ * 2 + task->stepZ;
+    task->valueC = size / 10 + 140;
+    task->stepC = size / 8 + 55;
 }
 
-/* WHAT IT DOES: Runs one frame of the goblin punch effect: it starts the sparks, the shards and the
- * flash.
+/* WHAT IT DOES: Runs one frame of the goblin punch effect: it starts the sparks, the shards and
+ *      the flash.
  * HOW: Frames 1 to 7 start one spark task each. Frames 8 to 10 write 18 shards each into the
- *      ring of 222 (D_00B97630), with a random direction and a speed that follows from it, and
- *      start their drawing task. Frame 9 also starts the flash. The slot is freed at frame 24.
- * Entry: the task slot of the running effect (D_00BE3A68).
+ *      ring of 222 (goblinPunchShards), with a random direction and a speed that follows from
+ *      it, and start their drawing task. The first move of a shard takes parts of its length
+ *      and its speed along the wrong axes. Frame 9 also starts the flash and shows the hit. The
+ *      slot is freed at frame 24.
+ * Entry: the task slot of the running effect (currentEffectTask).
  * Exit: nothing. */
-/* @implements 0x00572D57 ff7 func_00572D57 */
-void func_00572D57(void)
+/* @implements 0x00572D57 ff7 RunGoblinPunch */
+void RunGoblinPunch(void)
 {
-    S_00572D57_m3C *local_3Cn;
-    S_00572D57_m38 *local_38g;
-    int local_34i;
-    int local_30f;
-    int local_2Cj;
-    int local_28;
-    int local_24e;
-    int local_20c;
-    int unused_1Co;
-    int local_18a;
-    int local_14n;
-    int local_10o;
-    int local_Ck;
-    int unused_8l[2];
+    MovingEffectTask *thisTask;
+    MovingEffectTask *newTask;
+    int ownWordSum;
+    int theLength;
+    int sizeFactor;
+    int ownOffsetX;
+    int offsetY;
+    int offsetZ;
+    int notUsed;
+    int i;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unused[2];
 
-    if (D_00DB2454) {
+    if (battlePaused) {
         return;
     }
-    local_3Cn = (S_00572D57_m3C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_3Cn->f02 >= 1 && local_3Cn->f02 <= 7) {
-        local_38g = (S_00572D57_m38 *)(func_005BEBC0((int)func_00573201) * 32 + (int)&D_00BECDC8[0].f00);
-        local_38g->f04 = local_3Cn->f04 + rand() % local_3Cn->f0E - local_3Cn->f0C;
-        local_38g->f06 = local_3Cn->f06 - rand() % local_3Cn->f12 + local_3Cn->f10;
-        local_38g->f08 = local_3Cn->f08 + rand() % local_3Cn->f0E - local_3Cn->f0C;
-        local_18a = (local_3Cn->f0C << 12) / 400;
-        local_2Cj = rand() % 0x1000 + 0x800;
-        local_38g->f0C = local_18a * local_2Cj >> 12;
-        local_38g->f18 = local_3Cn->f02;
+    thisTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (thisTask->frame >= 1 && thisTask->frame <= 7) {
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGoblinPunchSpark)];
+        newTask->x = thisTask->x + rand() % thisTask->stepY - thisTask->stepX;
+        newTask->y = thisTask->y - rand() % thisTask->valueB + thisTask->stepZ;
+        newTask->z = thisTask->z + rand() % thisTask->stepY - thisTask->stepX;
+        i = (thisTask->stepX << 12) / 400;
+        sizeFactor = rand() % 0x1000 + 0x800;
+        newTask->stepX = i * sizeFactor >> 12;
+        newTask->valueD = thisTask->frame;
     }
-    if (local_3Cn->f02 >= 8 && local_3Cn->f02 <= 10) {
-        if (local_3Cn->f02 == 9) {
-            func_005BFAB7(1);
+    if (thisTask->frame >= 8 && thisTask->frame <= 10) {
+        if (thisTask->frame == 9) {
+            FadeScreenToWhite(1);
         }
-        if (local_3Cn->f02 == 10) {
-            func_005BFBAC(4);
+        if (thisTask->frame == 10) {
+            FadeScreenFromWhite(4);
         }
-        local_2Cj = D_00B9762C;
-        local_38g = (S_00572D57_m38 *)(func_005BEBC0((int)func_00573314) * 32 + (int)&D_00BECDC8[0].f00);
-        local_38g->f18 = local_2Cj;
-        local_28 = rand() % local_3Cn->f0E - local_3Cn->f0C;
-        local_24e = rand() % local_3Cn->f0E - local_3Cn->f0C;
-        local_20c = rand() % local_3Cn->f0E - local_3Cn->f0C;
-        for (local_18a = 0; local_18a < 18; local_18a++) {
-            *(Block8 *)((char *)D_00B97630 + local_2Cj * 24) = *(Block8 *)((char *)local_3Cn + 4);
-            local_14n = rand() % local_3Cn->f0E - local_3Cn->f0C + local_28;
-            local_10o = rand() % local_3Cn->f0E - local_3Cn->f0C + local_24e;
-            local_Ck = rand() % local_3Cn->f0E - local_3Cn->f0C + local_20c;
-            func_00663370((P_00A21A58 *)(int)&local_14n, (P_00A21A58 *)(int)&local_14n);
-            local_34i = local_14n + local_10o + local_Ck;
-            local_30f = local_3Cn->f14 + (local_34i & 0x1f);
-            D_00B97630[local_2Cj].f08 = local_14n * local_30f >> 12;
-            D_00B97630[local_2Cj].f0A = local_10o * local_30f >> 12;
-            D_00B97630[local_2Cj].f0C = local_Ck * local_30f >> 12;
-            if (local_34i < 0) {
-                local_30f = local_3Cn->f16 >> 1;
+        sizeFactor = goblinPunchNextShard;
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGoblinPunchShards)];
+        newTask->valueD = sizeFactor;
+        ownOffsetX = rand() % thisTask->stepY - thisTask->stepX;
+        offsetY = rand() % thisTask->stepY - thisTask->stepX;
+        offsetZ = rand() % thisTask->stepY - thisTask->stepX;
+        for (i = 0; i < 18; i++) {
+            *(Block8 *)((char *)goblinPunchShards + sizeFactor * 24) = *(Block8 *)((char *)thisTask + 4);
+            directionX = rand() % thisTask->stepY - thisTask->stepX + ownOffsetX;
+            directionY = rand() % thisTask->stepY - thisTask->stepX + offsetY;
+            myDirectionZ = rand() % thisTask->stepY - thisTask->stepX + offsetZ;
+            PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+            ownWordSum = directionX + directionY + myDirectionZ;
+            theLength = thisTask->valueC + (ownWordSum & 0x1f);
+            goblinPunchShards[sizeFactor].lengthX = directionX * theLength >> 12;
+            goblinPunchShards[sizeFactor].lengthY = directionY * theLength >> 12;
+            goblinPunchShards[sizeFactor].lengthZ = myDirectionZ * theLength >> 12;
+            if (ownWordSum < 0) {
+                theLength = thisTask->stepC >> 1;
             } else {
-                local_30f = 0;
+                theLength = 0;
             }
-            local_30f += local_3Cn->f16 + (local_34i & 0xf) + (local_14n & 0xf);
-            D_00B97630[local_2Cj].f10 = local_14n * local_30f >> 12;
-            D_00B97630[local_2Cj].f12 = local_10o * local_30f >> 12;
-            D_00B97630[local_2Cj].f14 = local_Ck * local_30f >> 12;
-            D_00B97630[local_2Cj].f00 += D_00B97630[local_2Cj].f0A;
-            D_00B97630[local_2Cj].f02 += D_00B97630[local_2Cj].f14;
-            D_00B97630[local_2Cj].f04 += D_00B97630[local_2Cj].f08;
-            local_2Cj++;
-            if (local_2Cj >= 222) {
-                local_2Cj = 0;
+            theLength += thisTask->stepC + (ownWordSum & 0xf) + (directionX & 0xf);
+            goblinPunchShards[sizeFactor].speedX = directionX * theLength >> 12;
+            goblinPunchShards[sizeFactor].speedY = directionY * theLength >> 12;
+            goblinPunchShards[sizeFactor].speedZ = myDirectionZ * theLength >> 12;
+            goblinPunchShards[sizeFactor].x += goblinPunchShards[sizeFactor].lengthY;
+            goblinPunchShards[sizeFactor].y += goblinPunchShards[sizeFactor].speedZ;
+            goblinPunchShards[sizeFactor].z += goblinPunchShards[sizeFactor].lengthX;
+            sizeFactor++;
+            if (sizeFactor >= 222) {
+                sizeFactor = 0;
             }
         }
-        D_00B9762C = local_2Cj;
+        goblinPunchNextShard = sizeFactor;
     }
-    if (local_3Cn->f02 == 9) {
-        local_38g = (S_00572D57_m38 *)(func_005BEBC0((int)func_005735B2) * 32 + (int)&D_00BECDC8[0].f00);
-        *(Block8 *)((char *)local_38g + 4) = *(Block8 *)((char *)local_3Cn + 4);
-        local_38g->f0C = (local_3Cn->f0C << 12) / 350;
+    if (thisTask->frame == 9) {
+        newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawGoblinPunchFlash)];
+        *(Block8 *)((char *)newTask + 4) = *(Block8 *)((char *)thisTask + 4);
+        newTask->stepX = (thisTask->stepX << 12) / 350;
     }
-    if (local_3Cn->f02 == 9) {
-        func_005C00C8(D_00B97628);
+    if (thisTask->frame == 9) {
+        ShowTargetHit(goblinPunchTarget);
     }
-    if (local_3Cn->f02 >= 24) {
-        local_3Cn->f00 = 0xffff;
+    if (thisTask->frame >= 24) {
+        thisTask->state = 0xffff;
     }
-    local_3Cn->f02++;
+    thisTask->frame++;
 }
 
-/* @draft 0x00573201 ff7 func_00573201 */
-void func_00573201(void)
+/* WHAT IT DOES: Draws one spark of Goblin Punch and lets the screen flicker with some of them.
+ * HOW: The spark lasts two frames, the second time at half the size. The second and the fifth
+ *      spark darken the screen in their first frame and lighten it in the next.
+ * Entry: the running task, with the size and the number of the spark.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x00573201 ff7 DrawGoblinPunchSpark */
+void DrawGoblinPunchSpark(void)
 {
-    S_00573201_m8 *local_8a;
-    s16 local_4i;
+    MovingEffectTask *task;
+    s16 size;
 
-    local_8a = (S_00573201_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_8a->f02) {
-        local_4i = local_8a->f0C >> 1;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (task->frame) {
+        size = task->stepX >> 1;
     } else {
-        local_4i = local_8a->f0C;
+        size = task->stepX;
     }
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_4i, 0);
-    D_008A1D70 = func_00688985(1, D_00B98B00);
-    D_008A1D74 = func_00688945(1, D_00B98B00);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_008A1D70, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_8a->f02 >= 1) {
-        local_8a->f00 = 0xffff;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), size, 0);
+    goblinPunchSparkAnimation = GetSecondOfSet(1, goblinPunchDrawings);
+    goblinPunchSparkTexture = GetSpriteOfSet(1, goblinPunchDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&goblinPunchSparkAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 1) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_8a->f18 == 2 || local_8a->f18 == 5) {
-            if (local_8a->f02) {
-                func_005BFBAC(1);
+        if (task->valueD == 2 || task->valueD == 5) {
+            if (task->frame) {
+                FadeScreenFromWhite(1);
             } else {
-                func_005BFAB7(1);
+                FadeScreenToWhite(1);
             }
         }
-        local_8a->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00573314 ff7 func_00573314 */
-void func_00573314(void)
+/* WHAT IT DOES: Draws the 18 shards of one frame of Goblin Punch as lines and moves them.
+ * HOW: Each shard is a line from its place to its tip, with one colour at each end. Both
+ *      colours fade to black over 8 frames and the task ends there. The packets are built on
+ *      the stack.
+ * Entry: the running task, which holds the first of its shards.
+ * Exit: nothing; the lines are drawn. */
+/* @implements 0x00573314 ff7 DrawGoblinPunchShards */
+void DrawGoblinPunchShards(void)
 {
-    S_00573314_m40 *local_40k;
-    int unused_3Cf;
-    int local_38f;
-    int local_34e[5];
-    S_00573314_m20 *local_20b;
-    int local_1Cc;
-    S_0044246C_m50 *local_18n;
-    int unused_14h[4];
-    int local_4i;
+    ShownEffectTask *task;
+    int notUsed;
+    int place;
+    int lineWordsHeld[5];
+    ScreenSpriteRequest *area;
+    int number;
+    PsxTexturedPacket *linePointer;
+    int spare[4];
+    int fadeAmount;
 
-    local_40k = (S_00573314_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00666D40();
-    local_18n = (S_0044246C_m50 *)(int)local_34e;
-    local_20b = (S_00573314_m20 *)func_00660AC0(0);
-    local_4i = local_40k->f02 * 512;
-    func_00662E1F(0, 0, 0);
-    local_20b->f10 = 0x1c1450;
-    local_20b->f14 = (int)D_006050F0;
-    func_0066BCF7((S_0066BCF7_8 *)((int)local_20b + 16), local_4i, (P_00A76A28 *)((int)local_20b + 24));
-    func_0066BCF7((S_0066BCF7_8 *)((int)local_20b + 20), local_4i, (P_00A76A28 *)((int)local_20b + 28));
-    *(u8 *)((char *)local_20b + 27) = 82;
-    local_38f = local_40k->f18;
-    for (local_1Cc = 0; local_1Cc < 18; local_1Cc++) {
-        local_20b->f20 = D_00B97630[local_38f].f00 + D_00B97630[local_38f].f08;
-        local_20b->f22 = D_00B97630[local_38f].f02 + D_00B97630[local_38f].f0A;
-        local_20b->f24 = D_00B97630[local_38f].f04 + D_00B97630[local_38f].f0C;
-        local_20b->f08 = func_00667605((P_00A9D7E0 *)(local_38f * 24 + (int)&D_00B97630[0].f00), (int)local_20b + 4, (int *)((int)local_20b + 12));
-        func_0066762B((S_00667052_8 *)((int)local_20b + 32), (int)local_20b + 4, (int *)((int)local_20b + 12));
-        local_18n->f00 = local_18n->f00 & 0xffffff | 0x4000000;
-        local_18n->f04 = local_20b->f18;
-        local_18n->f0C = local_20b->f1C;
-        func_00669EEE((S_00669EEE_m64 *)local_18n);
-        if (!D_00DB2454) {
-            D_00B97630[local_38f].f00 += D_00B97630[local_38f].f10;
-            D_00B97630[local_38f].f02 += D_00B97630[local_38f].f12;
-            D_00B97630[local_38f].f04 += D_00B97630[local_38f].f14;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    UpdateGteMatrices();
+    linePointer = (PsxTexturedPacket *)lineWordsHeld;
+    area = (ScreenSpriteRequest *)GetScratchpad(0);
+    fadeAmount = task->frame * 512;
+    PsxSetFarColour(0, 0, 0);
+    area->texture = 0x1c1450;
+    area->tipColour = 0x6050f0;
+    PsxDpqColour((ColourBytes *)((int)area + 16), fadeAmount, (ColourBytes *)((int)area + 24));
+    PsxDpqColour((ColourBytes *)((int)area + 20), fadeAmount, (ColourBytes *)((int)area + 28));
+    *(u8 *)((char *)area + 27) = 82;
+    place = task->valueD;
+    for (number = 0; number < 18; number++) {
+        area->tipX = goblinPunchShards[place].x + goblinPunchShards[place].lengthX;
+        area->tipY = goblinPunchShards[place].y + goblinPunchShards[place].lengthY;
+        area->tipZ = goblinPunchShards[place].z + goblinPunchShards[place].lengthZ;
+        area->colour = PsxTransformCorner0((ScratchCorners *)(place * 24 + (int)&goblinPunchShards[0].x), (int)area + 4, (int *)((int)area + 12));
+        PsxTransformCorner1((EffectScratchVector *)((int)area + 32), (int)area + 4, (int *)((int)area + 12));
+        linePointer->tag = linePointer->tag & 0xffffff | 0x4000000;
+        linePointer->colour = area->fadedColour;
+        linePointer->uv0 = area->fadedTipColour;
+        DrawPsxPrimitive((PsxPacket *)linePointer);
+        if (!battlePaused) {
+            goblinPunchShards[place].x += goblinPunchShards[place].speedX;
+            goblinPunchShards[place].y += goblinPunchShards[place].speedY;
+            goblinPunchShards[place].z += goblinPunchShards[place].speedZ;
         }
-        local_38f++;
-        if (local_38f >= 222) {
-            local_38f = 0;
+        place++;
+        if (place >= 222) {
+            place = 0;
         }
     }
-    D_00C10118 = local_18n;
-    if (local_40k->f02 >= 8) {
-        local_40k->f00 = 0xffff;
+    effectPacketPointer = linePointer;
+    if (task->frame >= 8) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_40k->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005735B2 ff7 func_005735B2 */
-void func_005735B2(void)
+/* WHAT IT DOES: Draws the flash where Goblin Punch hits.
+ * HOW: Plays one frame of the animation each frame and ends at frame 11.
+ * Entry: the running task, with the size.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x005735B2 ff7 DrawGoblinPunchFlash */
+void DrawGoblinPunchFlash(void)
 {
-    S_005735B2_m8 *local_8a;
-    int unused_4m;
+    EffectTask *task;
+    int unused;
 
-    local_8a = (S_005735B2_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008A1D8C = local_8a->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_8a + 4), local_8a->f0C, -(local_8a->f0C >> 2));
-    D_008A1D80 = func_00688985(0, D_00B98B00);
-    D_008A1D84 = func_00688945(0, D_00B98B00);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_008A1D80, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_8a->f02 >= 11) {
-        local_8a->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    goblinPunchFlashFrame = task->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepX, -(task->stepX >> 2));
+    goblinPunchFlashAnimation = GetSecondOfSet(0, goblinPunchDrawings);
+    goblinPunchFlashTexture = GetSpriteOfSet(0, goblinPunchDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&goblinPunchFlashAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 11) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_8a->f02++;
+        task->frame++;
     }
 }

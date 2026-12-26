@@ -1,607 +1,671 @@
 #include "game.h"
 
-/* @draft 0x00439970 ff7 func_00439970 */
-void func_00439970(void)
+/* WHAT IT DOES: Loads the pictures, models and sounds of Super Nova, the great attack of the
+ *      last boss.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. First
+ *      lets go of sprites of the battle and the stage parts 6 and 7 to make room. Asks for 56
+ *      drawings of the folder weapon/s_nova with keep kind 0, then for eleven sounds.
+ * Entry: nothing.
+ * Exit: the drawing set and the sounds of Super Nova are loaded. */
+/* @implements 0x00439970 ff7 LoadSuperNovaEffect */
+void LoadSuperNovaEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestRoom[3];
+    TextureSetOptions *loadOptions;
+    void *files;
 
-    if (D_0099F688 && !D_009E1838) {
-        FUN_00428890(D_0099F688);
-        func_005E37FD(6, (S_00428FFC_mC *)*(int *)D_0099F688);
-        func_005E37FD(7, (S_00428FFC_mC *)*(int *)D_0099F688);
-        local_E4o = 56;
-        local_4i = (S_00428FFC_mC *)D_007CCDE8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("weapon/s_nova", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_009E1838, local_18e);
-        func_0073BEB3(306, 0);
-        func_0073BEB3(304, 0);
-        func_0073BEB3(437, 0);
-        func_0073BEB3(250, 0);
-        func_0073BEB3(163, 0);
-        func_0073BEB3(130, 0);
-        func_0073BEB3(572, 0);
-        func_0073BEB3(393, 0);
-        func_0073BEB3(383, 0);
-        func_0073BEB3(386, 0);
-        func_0073BEB3(743, 0);
+    if (battleResources && !superNovaDrawings) {
+        FreeEffectSheets(battleResources);
+        FreeStagePart(6, *(int *)battleResources);
+        FreeStagePart(7, *(int *)battleResources);
+        fileCount = 56;
+        files = superNovaFiles;
+        resourcePart = battleResources->drawingPool;
+        loadOptions = (TextureSetOptions *)requestRoom;
+        InitDrawingSetRequest(loadOptions);
+        loadOptions->keepKind = 0;
+        loadOptions->folder = MakeBattleDataPath("weapon/s_nova", folderPath);
+        LoadDrawingSet((void *)fileCount, files, loadOptions, (int *)&superNovaDrawings, (void *)resourcePart);
+        LoadSoundEffect(306, 0);
+        LoadSoundEffect(304, 0);
+        LoadSoundEffect(437, 0);
+        LoadSoundEffect(250, 0);
+        LoadSoundEffect(163, 0);
+        LoadSoundEffect(130, 0);
+        LoadSoundEffect(572, 0);
+        LoadSoundEffect(393, 0);
+        LoadSoundEffect(383, 0);
+        LoadSoundEffect(386, 0);
+        LoadSoundEffect(743, 0);
     }
 }
 
-/* @draft 0x00439AE1 ff7 func_00439AE1 */
-void func_00439AE1(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Super Nova.
+ * HOW: Hands over to the routine that sets it up.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00439AE1 ff7 StartSuperNovaEffect */
+void StartSuperNovaEffect(int targets, int caster)
 {
-    func_00439AF6(arg0, arg1);
+    SetUpSuperNova(targets, caster);
 }
 
-/* @draft 0x00439AF6 ff7 func_00439AF6 */
-void func_00439AF6(int arg0, int arg1)
+/* WHAT IT DOES: Sets Super Nova up: loads everything, notes who takes part, and starts the task
+ *      that waits for the stage.
+ * HOW: Makes the matrix the camera's way is told in, without turn or shift. Loads the stage
+ *      file apart and takes the memory for the drawing packets. Keeps the display flags of all
+ *      ten actors to put them back later. Marks the camera as taken by an effect.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: the state of the effect is set. */
+/* @implements 0x00439AF6 ff7 SetUpSuperNova */
+void SetUpSuperNova(int targets, int caster)
 {
-    int unused_8d;
-    s16 local_4i;
+    int unused;
+    s16 slot;
 
-    D_009E0ECC = arg0;
-    D_009E0F04 = arg1;
-    func_005BEBC0((int)func_00439BDB);
-    func_00662598((P_009E5084 *)D_009E18D0, (S_005D2B8F_C *)D_009E0FD8);
-    D_009E0FF2 = 0;
-    D_009E0FEE = D_009E0FF2;
-    D_009E0FEA = D_009E0FEE;
-    func_00439970();
-    D_009A01B4 = func_004428C2();
-    D_009E0EC0 = func_00666D07();
-    D_009E0EEC = D_009E0EC0;
-    D_009E0EE8 = D_009E0EEC;
-    for (local_4i = 0; local_4i < 10; local_4i++) {
-        D_009A0200[local_4i] = D_00BD2828[local_4i].f25;
+    superNovaTargets = targets;
+    superNovaCaster = caster;
+    StartEffectTask((int)WaitForSuperNovaStage);
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaCameraTurn, (PsxMatrix *)superNovaCameraMatrix);
+    superNovaCameraMatrixZ = 0;
+    superNovaCameraMatrixY = superNovaCameraMatrixZ;
+    superNovaCameraMatrixX = superNovaCameraMatrixY;
+    LoadSuperNovaEffect();
+    superNovaStageFile = LoadSuperNovaStage();
+    superNovaPacketBuffer = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    superNovaPacketBufferCopyA = superNovaPacketBuffer;
+    superNovaPacketBufferCopyB = superNovaPacketBufferCopyA;
+    for (slot = 0; slot < 10; slot++) {
+        superNovaActorFlags[slot] = battleActorStates[slot].displayFlags;
     }
-    D_009E0EF0 = 0;
-    D_009E0F3C = 0;
-    D_00BEC99C = 1;
+    superNovaSpaceShown = 0;
+    superNovaFinished = 0;
+    cinematicEffectActive = 1;
 }
 
-/* @draft 0x00439BDB ff7 func_00439BDB */
-void func_00439BDB(void)
+/* WHAT IT DOES: Task that waits until the rings of the stage stand apart, then starts the
+ *      camera and the time line of Super Nova.
+ * HOW: Compares the turns of the three stage nodes in pairs. As long as all three lie within
+ *      256 of each other, 4096 being a full circle, it goes on waiting. Halts while the battle
+ *      is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00439BDB ff7 WaitForSuperNovaStage */
+void WaitForSuperNovaStage(void)
 {
-    s16 local_Cb;
-    s16 local_8;
-    s16 *local_4i;
+    s16 apartCount;
+    s16 gap;
+    s16 *task;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    if (battlePaused) {
         return;
     }
-    local_Cb = 0;
-    local_8 = (D_00BE386E & 0xfff) - (D_00BE38A2 & 0xfff) >= 0 ? (D_00BE386E & 0xfff) - (D_00BE38A2 & 0xfff) : -((D_00BE386E & 0xfff) - (D_00BE38A2 & 0xfff));
-    if (local_8 > 0x800) {
-        local_8 = 0x1000 - local_8;
+    apartCount = 0;
+    gap = (stageNode1TurnZ & 0xfff) - (stageNode2TurnZ & 0xfff) >= 0 ? (stageNode1TurnZ & 0xfff) - (stageNode2TurnZ & 0xfff) : -((stageNode1TurnZ & 0xfff) - (stageNode2TurnZ & 0xfff));
+    if (gap > 0x800) {
+        gap = 0x1000 - gap;
     }
-    if (local_8 > 256) {
-        local_Cb++;
+    if (gap > 256) {
+        apartCount++;
     }
-    local_8 = (D_00BE386E & 0xfff) - (D_00BE38D6 & 0xfff) >= 0 ? (D_00BE386E & 0xfff) - (D_00BE38D6 & 0xfff) : -((D_00BE386E & 0xfff) - (D_00BE38D6 & 0xfff));
-    if (local_8 > 0x800) {
-        local_8 = 0x1000 - local_8;
+    gap = (stageNode1TurnZ & 0xfff) - (stageNode3TurnZ & 0xfff) >= 0 ? (stageNode1TurnZ & 0xfff) - (stageNode3TurnZ & 0xfff) : -((stageNode1TurnZ & 0xfff) - (stageNode3TurnZ & 0xfff));
+    if (gap > 0x800) {
+        gap = 0x1000 - gap;
     }
-    if (local_8 > 256) {
-        local_Cb++;
+    if (gap > 256) {
+        apartCount++;
     }
-    local_8 = (D_00BE38A2 & 0xfff) - (D_00BE38D6 & 0xfff) >= 0 ? (D_00BE38A2 & 0xfff) - (D_00BE38D6 & 0xfff) : -((D_00BE38A2 & 0xfff) - (D_00BE38D6 & 0xfff));
-    if (local_8 > 0x800) {
-        local_8 = 0x1000 - local_8;
+    gap = (stageNode2TurnZ & 0xfff) - (stageNode3TurnZ & 0xfff) >= 0 ? (stageNode2TurnZ & 0xfff) - (stageNode3TurnZ & 0xfff) : -((stageNode2TurnZ & 0xfff) - (stageNode3TurnZ & 0xfff));
+    if (gap > 0x800) {
+        gap = 0x1000 - gap;
     }
-    if (local_8 > 256) {
-        local_Cb++;
+    if (gap > 256) {
+        apartCount++;
     }
-    if (local_Cb) {
-        func_00439E10((int)D_007CD248, (int)D_009E0FD8, D_009E0F04);
-        func_005BEBC0((int)func_0043AE8B);
-        *local_4i = 0xffff;
+    if (apartCount) {
+        StartSuperNovaCamera((int)superNovaCameraScript, (int)superNovaCameraMatrix, superNovaCaster);
+        StartEffectTask((int)RunSuperNova);
+        *task = 0xffff;
     }
 }
 
-/* @draft 0x00439E10 ff7 func_00439E10 */
-void func_00439E10(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Starts the task that moves the camera by a script.
+ * HOW: Puts the script, the matrix and the actor into the record of the task.
+ * Entry: the script, the matrix its places are told in, and the actor used where the script
+ *        names none.
+ * Exit: nothing. */
+/* @implements 0x00439E10 ff7 StartSuperNovaCamera */
+void StartSuperNovaCamera(int cameraScript, int matrix, int actor)
 {
-    S_00439E10_m4 *local_4i;
+    ScriptedEffectTask *task;
 
-    local_4i = (S_00439E10_m4 *)(func_005BEBC0((int)func_00439E50) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i->f0C = arg0;
-    local_4i->f10 = arg1;
-    local_4i->f14 = arg2;
+    task = (ScriptedEffectTask *)&effectTasks[StartEffectTask((int)RunSuperNovaCamera)];
+    task->script = (s16 *)cameraScript;
+    task->parentMatrix = (PsxTurnMatrix *)matrix;
+    task->actorOrPage = actor;
 }
 
-/* @draft 0x00439E50 ff7 func_00439E50 */
-void func_00439E50(void)
+/* WHAT IT DOES: Moves the camera and the point it looks at by a script.
+ * HOW: Bit 0x40 of a script word chooses the camera, otherwise the word is for the point looked
+ *      at; the low six bits are the command. 0 waits; 1 sets a place; 2 moves evenly to a
+ *      place; 3 goes along a line while the distance to the other point changes evenly; 4
+ *      reaches a place with a movement that changes evenly; 5 reaches a place with a slow start
+ *      or end; 6 ties the point to an actor and a body part, actor 0 being the one that
+ *      attacks; 7 unties it; 8 sets the distance of the projection; 9 waits and leaves the
+ *      camera to others. Any other word ends the task. Words are read until both points have
+ *      frames to wait for. The places are then turned by the matrix and, when tied, added to
+ *      the actor's place. Movement stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: the place of the camera and the point it looks at are set. */
+/* @implements 0x00439E50 ff7 RunSuperNovaCamera */
+void RunSuperNovaCamera(void)
 {
-    s16 local_20k;
-    S_00439E50_m1C *local_1Cl;
-    P_009E5084 *local_18g;
-    int local_14e;
-    int local_10c;
-    S_00439E50_mC *local_Ch;
-    P_00A21A58 *local_8g;
-    int local_4i;
+    s16 scriptWord;
+    PsxShortVector *theOtherEnd;
+    EffectScratchVector *vector;
+    int index;
+    int curFlag;
+    ScriptedEffectTask *task;
+    EffectScratchWork *place;
+    int progress;
 
-    local_Ch = (S_00439E50_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_18g = (P_009E5084 *)func_00660AC0(0);
-    local_1Cl = (S_00439E50_m1C *)((int)local_18g + 8);
-    local_8g = (P_00A21A58 *)((int)local_1Cl + 8);
-    if (!D_00DB2454) {
-        if (!local_Ch->f02) {
-            D_009E0FA2 = 0;
-            D_009E0E7A = 0;
-            D_009E0FAC = 0xffff;
-            D_009E0E84 = 0xffff;
-            local_Ch->f02 = 1;
+    task = (ScriptedEffectTask *)&effectTasks[currentEffectTask];
+    vector = (EffectScratchVector *)GetScratchpad(0);
+    theOtherEnd = (PsxShortVector *)((int)vector + 8);
+    place = (EffectScratchWork *)((int)theOtherEnd + 8);
+    if (!battlePaused) {
+        if (!task->frame) {
+            superNovaEyeFramesLeft = 0;
+            superNovaLookFramesLeft = 0;
+            superNovaEyeActor = 0xffff;
+            superNovaLookActor = 0xffff;
+            task->frame = 1;
         }
-        while (!D_009E0FA2 || !D_009E0E7A) {
-            local_20k = *local_Ch->f0C;
-            local_Ch->f0C++;
-            if (local_20k & 0x40) {
-                D_009E0F18 = (P_009E0F18 *)&D_009E0FA0;
-                D_009E0F28 = (P_009E0F28 *)&D_009E0E78;
+        while (!superNovaEyeFramesLeft || !superNovaLookFramesLeft) {
+            scriptWord = *task->script;
+            task->script++;
+            if (scriptWord & 0x40) {
+                superNovaCameraPoint = (SuperNovaCameraPoint *)&superNovaEyeCommand;
+                superNovaOtherCameraPoint = (SuperNovaCameraPoint *)&superNovaLookCommand;
             } else {
-                D_009E0F18 = (P_009E0F18 *)&D_009E0E78;
-                D_009E0F28 = (P_009E0F28 *)&D_009E0FA0;
+                superNovaCameraPoint = (SuperNovaCameraPoint *)&superNovaLookCommand;
+                superNovaOtherCameraPoint = (SuperNovaCameraPoint *)&superNovaEyeCommand;
             }
-            D_009E0F18->f00 = local_20k & ~0xc0;
-            switch ((u32)D_009E0F18->f00) {
+            superNovaCameraPoint->command = scriptWord & ~0xc0;
+            switch ((u32)superNovaCameraPoint->command) {
             case 0:
-                D_009E0F18->f02 = func_0043AD72((int *)((int)local_Ch + 12));
+                superNovaCameraPoint->framesLeft = ReadSuperNovaCameraFrames((int *)((int)task + 12));
                 break;
             case 1:
-                D_009E0F18->f10 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                D_009E0F18->f12 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                D_009E0F18->f14 = *local_Ch->f0C;
-                local_Ch->f0C++;
+                superNovaCameraPoint->x = *task->script;
+                task->script++;
+                superNovaCameraPoint->y = *task->script;
+                task->script++;
+                superNovaCameraPoint->z = *task->script;
+                task->script++;
                 break;
             case 2:
-                D_009E0F18->f02 = func_0043AD72((int *)((int)local_Ch + 12));
-                D_009E0F18->f20 = (*local_Ch->f0C - D_009E0F18->f10) / D_009E0F18->f02;
-                local_Ch->f0C++;
-                D_009E0F18->f22 = (*local_Ch->f0C - D_009E0F18->f12) / D_009E0F18->f02;
-                local_Ch->f0C++;
-                D_009E0F18->f24 = (*local_Ch->f0C - D_009E0F18->f14) / D_009E0F18->f02;
-                local_Ch->f0C++;
+                superNovaCameraPoint->framesLeft = ReadSuperNovaCameraFrames((int *)((int)task + 12));
+                superNovaCameraPoint->stepX = (*task->script - superNovaCameraPoint->x) / superNovaCameraPoint->framesLeft;
+                task->script++;
+                superNovaCameraPoint->stepY = (*task->script - superNovaCameraPoint->y) / superNovaCameraPoint->framesLeft;
+                task->script++;
+                superNovaCameraPoint->stepZ = (*task->script - superNovaCameraPoint->z) / superNovaCameraPoint->framesLeft;
+                task->script++;
                 break;
             case 3:
-                local_18g->f00 = D_009E0F28->f10 - D_009E0F18->f10;
-                local_18g->f02 = D_009E0F28->f12 - D_009E0F18->f12;
-                local_18g->f04 = D_009E0F28->f14 - D_009E0F18->f14;
-                D_009E0F18->f04 = func_006631F6(local_18g->f00 * local_18g->f00 + local_18g->f02 * local_18g->f02 + local_18g->f04 * local_18g->f04);
-                *(Block8 *)((char *)D_009E0F18 + 24) = *(Block8 *)((char *)D_009E0F18 + 16);
-                D_009E0F18->f02 = func_0043AD72((int *)((int)local_Ch + 12));
-                local_18g->f00 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                local_18g->f02 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                local_18g->f04 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                D_009E0F18->f20 = (local_18g->f00 - D_009E0F18->f10) / D_009E0F18->f02;
-                D_009E0F18->f22 = (local_18g->f02 - D_009E0F18->f12) / D_009E0F18->f02;
-                D_009E0F18->f24 = (local_18g->f04 - D_009E0F18->f14) / D_009E0F18->f02;
-                switch (D_009E0F28->f00) {
+                vector->x = superNovaOtherCameraPoint->x - superNovaCameraPoint->x;
+                vector->y = superNovaOtherCameraPoint->y - superNovaCameraPoint->y;
+                vector->z = superNovaOtherCameraPoint->z - superNovaCameraPoint->z;
+                superNovaCameraPoint->distance = PsxSquareRoot0(vector->x * vector->x + vector->y * vector->y + vector->z * vector->z);
+                *(Block8 *)((char *)superNovaCameraPoint + 24) = *(Block8 *)((char *)superNovaCameraPoint + 16);
+                superNovaCameraPoint->framesLeft = ReadSuperNovaCameraFrames((int *)((int)task + 12));
+                vector->x = *task->script;
+                task->script++;
+                vector->y = *task->script;
+                task->script++;
+                vector->z = *task->script;
+                task->script++;
+                superNovaCameraPoint->stepX = (vector->x - superNovaCameraPoint->x) / superNovaCameraPoint->framesLeft;
+                superNovaCameraPoint->stepY = (vector->y - superNovaCameraPoint->y) / superNovaCameraPoint->framesLeft;
+                superNovaCameraPoint->stepZ = (vector->z - superNovaCameraPoint->z) / superNovaCameraPoint->framesLeft;
+                switch (superNovaOtherCameraPoint->command) {
                 case 2:
-                    local_1Cl->f00 = D_009E0F28->f10 + D_009E0F28->f20 * D_009E0F28->f02;
-                    local_1Cl->f02 = D_009E0F28->f12 + D_009E0F28->f22 * D_009E0F28->f02;
-                    local_1Cl->f04 = D_009E0F28->f14 + D_009E0F28->f24 * D_009E0F28->f02;
+                    theOtherEnd->x = superNovaOtherCameraPoint->x + superNovaOtherCameraPoint->stepX * superNovaOtherCameraPoint->framesLeft;
+                    theOtherEnd->y = superNovaOtherCameraPoint->y + superNovaOtherCameraPoint->stepY * superNovaOtherCameraPoint->framesLeft;
+                    theOtherEnd->z = superNovaOtherCameraPoint->z + superNovaOtherCameraPoint->stepZ * superNovaOtherCameraPoint->framesLeft;
                     break;
                 default:
-                    local_1Cl->f00 = D_009E0F28->f10;
-                    local_1Cl->f02 = D_009E0F28->f12;
-                    local_1Cl->f04 = D_009E0F28->f14;
+                    theOtherEnd->x = superNovaOtherCameraPoint->x;
+                    theOtherEnd->y = superNovaOtherCameraPoint->y;
+                    theOtherEnd->z = superNovaOtherCameraPoint->z;
                 }
-                local_18g->f00 -= local_1Cl->f00;
-                local_18g->f02 -= local_1Cl->f02;
-                local_18g->f04 -= local_1Cl->f04;
-                D_009E0F18->f08 = (func_006631F6(local_18g->f00 * local_18g->f00 + local_18g->f02 * local_18g->f02 + local_18g->f04 * local_18g->f04) - D_009E0F18->f04) / D_009E0F18->f02;
+                vector->x -= theOtherEnd->x;
+                vector->y -= theOtherEnd->y;
+                vector->z -= theOtherEnd->z;
+                superNovaCameraPoint->distanceStep = (PsxSquareRoot0(vector->x * vector->x + vector->y * vector->y + vector->z * vector->z) - superNovaCameraPoint->distance) / superNovaCameraPoint->framesLeft;
                 break;
             case 4:
-                D_009E0F18->f02 = func_0043AD72((int *)((int)local_Ch + 12));
-                local_18g->f00 = *local_Ch->f0C - D_009E0F18->f10;
-                local_Ch->f0C++;
-                local_18g->f02 = *local_Ch->f0C - D_009E0F18->f12;
-                local_Ch->f0C++;
-                local_18g->f04 = *local_Ch->f0C - D_009E0F18->f14;
-                local_Ch->f0C++;
-                D_009E0F18->f18 = (local_18g->f00 - D_009E0F18->f20 * D_009E0F18->f02) * 2 / (D_009E0F18->f02 * D_009E0F18->f02);
-                D_009E0F18->f1A = (local_18g->f02 - D_009E0F18->f22 * D_009E0F18->f02) * 2 / (D_009E0F18->f02 * D_009E0F18->f02);
-                D_009E0F18->f1C = (local_18g->f04 - D_009E0F18->f24 * D_009E0F18->f02) * 2 / (D_009E0F18->f02 * D_009E0F18->f02);
+                superNovaCameraPoint->framesLeft = ReadSuperNovaCameraFrames((int *)((int)task + 12));
+                vector->x = *task->script - superNovaCameraPoint->x;
+                task->script++;
+                vector->y = *task->script - superNovaCameraPoint->y;
+                task->script++;
+                vector->z = *task->script - superNovaCameraPoint->z;
+                task->script++;
+                superNovaCameraPoint->baseX = (vector->x - superNovaCameraPoint->stepX * superNovaCameraPoint->framesLeft) * 2 / (superNovaCameraPoint->framesLeft * superNovaCameraPoint->framesLeft);
+                superNovaCameraPoint->baseY = (vector->y - superNovaCameraPoint->stepY * superNovaCameraPoint->framesLeft) * 2 / (superNovaCameraPoint->framesLeft * superNovaCameraPoint->framesLeft);
+                superNovaCameraPoint->baseZ = (vector->z - superNovaCameraPoint->stepZ * superNovaCameraPoint->framesLeft) * 2 / (superNovaCameraPoint->framesLeft * superNovaCameraPoint->framesLeft);
                 break;
             case 5:
-                D_009E0F18->f02 = func_0043AD72((int *)((int)local_Ch + 12));
-                D_009E0F18->f28 = *local_Ch->f0C;
-                local_Ch->f0C++;
-                D_009E0F18->f04 = 0;
-                D_009E0F18->f08 = 0x1000 / D_009E0F18->f02;
-                D_009E0F18->f18 = D_009E0F18->f10;
-                D_009E0F18->f1A = D_009E0F18->f12;
-                D_009E0F18->f1C = D_009E0F18->f14;
-                D_009E0F18->f20 = *local_Ch->f0C - D_009E0F18->f10;
-                local_Ch->f0C++;
-                D_009E0F18->f22 = *local_Ch->f0C - D_009E0F18->f12;
-                local_Ch->f0C++;
-                D_009E0F18->f24 = *local_Ch->f0C - D_009E0F18->f14;
-                local_Ch->f0C++;
+                superNovaCameraPoint->framesLeft = ReadSuperNovaCameraFrames((int *)((int)task + 12));
+                superNovaCameraPoint->easing = *task->script;
+                task->script++;
+                superNovaCameraPoint->distance = 0;
+                superNovaCameraPoint->distanceStep = 0x1000 / superNovaCameraPoint->framesLeft;
+                superNovaCameraPoint->baseX = superNovaCameraPoint->x;
+                superNovaCameraPoint->baseY = superNovaCameraPoint->y;
+                superNovaCameraPoint->baseZ = superNovaCameraPoint->z;
+                superNovaCameraPoint->stepX = *task->script - superNovaCameraPoint->x;
+                task->script++;
+                superNovaCameraPoint->stepY = *task->script - superNovaCameraPoint->y;
+                task->script++;
+                superNovaCameraPoint->stepZ = *task->script - superNovaCameraPoint->z;
+                task->script++;
                 break;
             case 6:
-                if (!(D_009E0F18->f0C = *local_Ch->f0C++)) {
-                    D_009E0F18->f0C = local_Ch->f14;
+                if (!(superNovaCameraPoint->actor = *task->script++)) {
+                    superNovaCameraPoint->actor = task->actorOrPage;
                 }
-                D_009E0F18->f0E = *local_Ch->f0C;
-                local_Ch->f0C++;
+                superNovaCameraPoint->bone = *task->script;
+                task->script++;
                 break;
             case 7:
-                D_009E0F18->f0C = 0xffff;
+                superNovaCameraPoint->actor = 0xffff;
                 break;
             case 9:
-                D_009E0F18->f02 = func_0043AD72((int *)((int)local_Ch + 12));
+                superNovaCameraPoint->framesLeft = ReadSuperNovaCameraFrames((int *)((int)task + 12));
                 break;
             case 8:
-                D_00BF762C = *local_Ch->f0C;
-                local_Ch->f0C++;
+                battleViewDistance = *task->script;
+                task->script++;
                 break;
             default:
-                local_Ch->f00 = 0xffff;
+                task->state = 0xffff;
                 return;
             }
         }
-        D_009E0F18 = (P_009E0F18 *)&D_009E0FA0;
-        D_009E0F28 = (P_009E0F28 *)&D_009E0E78;
-        for (local_14e = 0; local_14e < 2; local_14e++) {
-            switch ((u32)D_009E0F18->f00) {
+        superNovaCameraPoint = (SuperNovaCameraPoint *)&superNovaEyeCommand;
+        superNovaOtherCameraPoint = (SuperNovaCameraPoint *)&superNovaLookCommand;
+        for (index = 0; index < 2; index++) {
+            switch ((u32)superNovaCameraPoint->command) {
             case 0:
                 break;
             case 4:
-                D_009E0F18->f20 += D_009E0F18->f18;
-                D_009E0F18->f22 += D_009E0F18->f1A;
-                D_009E0F18->f24 += D_009E0F18->f1C;
+                superNovaCameraPoint->stepX += superNovaCameraPoint->baseX;
+                superNovaCameraPoint->stepY += superNovaCameraPoint->baseY;
+                superNovaCameraPoint->stepZ += superNovaCameraPoint->baseZ;
             case 2:
-                D_009E0F18->f10 += D_009E0F18->f20;
-                D_009E0F18->f12 += D_009E0F18->f22;
-                D_009E0F18->f14 += D_009E0F18->f24;
+                superNovaCameraPoint->x += superNovaCameraPoint->stepX;
+                superNovaCameraPoint->y += superNovaCameraPoint->stepY;
+                superNovaCameraPoint->z += superNovaCameraPoint->stepZ;
                 break;
             case 3:
-                D_009E0F18->f18 += D_009E0F18->f20;
-                D_009E0F18->f1A += D_009E0F18->f22;
-                D_009E0F18->f1C += D_009E0F18->f24;
-                D_009E0F18->f04 += D_009E0F18->f08;
-                local_8g->f00 = D_009E0F28->f10 - D_009E0F18->f18;
-                local_8g->f04 = D_009E0F28->f12 - D_009E0F18->f1A;
-                local_8g->f08 = D_009E0F28->f14 - D_009E0F18->f1C;
-                func_00663433(local_8g, local_18g);
-                D_009E0F18->f10 = D_009E0F28->f10 - (local_18g->f00 * D_009E0F18->f04 >> 12);
-                D_009E0F18->f12 = D_009E0F28->f12 - (local_18g->f02 * D_009E0F18->f04 >> 12);
-                D_009E0F18->f14 = D_009E0F28->f14 - (local_18g->f04 * D_009E0F18->f04 >> 12);
+                superNovaCameraPoint->baseX += superNovaCameraPoint->stepX;
+                superNovaCameraPoint->baseY += superNovaCameraPoint->stepY;
+                superNovaCameraPoint->baseZ += superNovaCameraPoint->stepZ;
+                superNovaCameraPoint->distance += superNovaCameraPoint->distanceStep;
+                place->x = superNovaOtherCameraPoint->x - superNovaCameraPoint->baseX;
+                place->y = superNovaOtherCameraPoint->y - superNovaCameraPoint->baseY;
+                place->z = superNovaOtherCameraPoint->z - superNovaCameraPoint->baseZ;
+                PsxVectorNormalS(place, vector);
+                superNovaCameraPoint->x = superNovaOtherCameraPoint->x - (vector->x * superNovaCameraPoint->distance >> 12);
+                superNovaCameraPoint->y = superNovaOtherCameraPoint->y - (vector->y * superNovaCameraPoint->distance >> 12);
+                superNovaCameraPoint->z = superNovaOtherCameraPoint->z - (vector->z * superNovaCameraPoint->distance >> 12);
                 break;
             case 5:
-                D_009E0F18->f04 += D_009E0F18->f08;
-                local_4i = D_009E0F18->f04;
-                local_4i = func_0043ADAC(local_4i, D_009E0F18->f28);
-                D_009E0F18->f10 = D_009E0F18->f18 + (D_009E0F18->f20 * local_4i >> 12);
-                D_009E0F18->f12 = D_009E0F18->f1A + (D_009E0F18->f22 * local_4i >> 12);
-                D_009E0F18->f14 = D_009E0F18->f1C + (D_009E0F18->f24 * local_4i >> 12);
+                superNovaCameraPoint->distance += superNovaCameraPoint->distanceStep;
+                progress = superNovaCameraPoint->distance;
+                progress = EaseSuperNovaCamera(progress, superNovaCameraPoint->easing);
+                superNovaCameraPoint->x = superNovaCameraPoint->baseX + (superNovaCameraPoint->stepX * progress >> 12);
+                superNovaCameraPoint->y = superNovaCameraPoint->baseY + (superNovaCameraPoint->stepY * progress >> 12);
+                superNovaCameraPoint->z = superNovaCameraPoint->baseZ + (superNovaCameraPoint->stepZ * progress >> 12);
             }
-            D_009E0F18->f02--;
-            D_009E0F18 = (P_009E0F18 *)&D_009E0E78;
-            D_009E0F28 = (P_009E0F28 *)&D_009E0FA0;
+            superNovaCameraPoint->framesLeft--;
+            superNovaCameraPoint = (SuperNovaCameraPoint *)&superNovaLookCommand;
+            superNovaOtherCameraPoint = (SuperNovaCameraPoint *)&superNovaEyeCommand;
         }
     }
-    if (local_Ch->f10) {
-        if (D_009E0FA0 != 9) {
-            func_00663133(local_Ch->f10);
-            func_006631C7((S_00660E0B_8 *)local_Ch->f10);
-            if (D_009E0FAC == -1) {
-                func_0066298C((P_009E5084 *)&D_009E0FB0, local_8g, (int *)(int)&local_10c);
-                D_00BE3808 = local_8g->f00;
-                D_00BE380A = local_8g->f04;
-                D_00BE380C = local_8g->f08;
+    if (task->parentMatrix) {
+        if (superNovaEyeCommand != 9) {
+            PsxSetRotMatrix(task->parentMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)task->parentMatrix);
+            if (superNovaEyeActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&superNovaEyeX, place, &curFlag);
+                cameraEyeX = place->x;
+                cameraEyeY = place->y;
+                cameraEyeZ = place->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_009E0FB0, local_8g);
-                if (D_009E0FAE != -1) {
-                    func_005D2D70(D_009E0FAC, D_009E0FAE, (P_00BADF18 *)local_18g);
+                PsxApplyRotMatrix((EffectScratchVector *)&superNovaEyeX, place);
+                if (superNovaEyeBone != -1) {
+                    GetActorBonePosition(superNovaEyeActor, superNovaEyeBone, (PointWork *)vector);
                 } else {
-                    local_18g->f00 = D_00BD2828[D_009E0FAC].f166;
-                    local_18g->f02 = D_00BD2828[D_009E0FAC].f168;
-                    local_18g->f04 = D_00BD2828[D_009E0FAC].f16A;
+                    vector->x = battleActorStates[superNovaEyeActor].x;
+                    vector->y = battleActorStates[superNovaEyeActor].y;
+                    vector->z = battleActorStates[superNovaEyeActor].z;
                 }
-                D_00BE3808 = local_8g->f00 + local_18g->f00;
-                D_00BE380A = local_8g->f04 + local_18g->f02;
-                D_00BE380C = local_8g->f08 + local_18g->f04;
-                func_00663133(local_Ch->f10);
-                func_006631C7((S_00660E0B_8 *)local_Ch->f10);
+                cameraEyeX = place->x + vector->x;
+                cameraEyeY = place->y + vector->y;
+                cameraEyeZ = place->z + vector->z;
+                PsxSetRotMatrix(task->parentMatrix);
+                PsxSetTransMatrix((PsxMatrixNode *)task->parentMatrix);
             }
         }
-        if (D_009E0E78 != 9) {
-            if (D_009E0E84 == -1) {
-                func_0066298C((P_009E5084 *)&D_009E0E88, local_8g, (int *)(int)&local_10c);
-                D_00BEC850 = local_8g->f00;
-                D_00BEC852 = local_8g->f04;
-                D_00BEC854 = local_8g->f08;
+        if (superNovaLookCommand != 9) {
+            if (superNovaLookActor == -1) {
+                PsxRotTrans((EffectScratchVector *)&superNovaLookX, place, &curFlag);
+                cameraTargetX = place->x;
+                cameraTargetY = place->y;
+                cameraTargetZ = place->z;
             } else {
-                func_0066189E((P_009E5084 *)&D_009E0E88, local_8g);
-                if (D_009E0E86 != -1) {
-                    func_005D2D70(D_009E0E84, D_009E0E86, (P_00BADF18 *)local_18g);
+                PsxApplyRotMatrix((EffectScratchVector *)&superNovaLookX, place);
+                if (superNovaLookBone != -1) {
+                    GetActorBonePosition(superNovaLookActor, superNovaLookBone, (PointWork *)vector);
                 } else {
-                    local_18g->f00 = D_00BD2828[D_009E0E84].f166;
-                    local_18g->f02 = D_00BD2828[D_009E0E84].f168;
-                    local_18g->f04 = D_00BD2828[D_009E0E84].f16A;
+                    vector->x = battleActorStates[superNovaLookActor].x;
+                    vector->y = battleActorStates[superNovaLookActor].y;
+                    vector->z = battleActorStates[superNovaLookActor].z;
                 }
-                D_00BEC850 = local_8g->f00 + local_18g->f00;
-                D_00BEC852 = local_8g->f04 + local_18g->f02;
-                D_00BEC854 = local_8g->f08 + local_18g->f04;
+                cameraTargetX = place->x + vector->x;
+                cameraTargetY = place->y + vector->y;
+                cameraTargetZ = place->z + vector->z;
             }
         }
     } else {
-        if (D_009E0FA0 != 9) {
-            *(int *)&D_00BE3808 = D_009E0FB0;
-            *(int *)&D_00BE380C = D_009E0FB4;
+        if (superNovaEyeCommand != 9) {
+            *(int *)&cameraEyeX = superNovaEyeX;
+            *(int *)&cameraEyeZ = superNovaEyeZ;
         }
-        if (D_009E0E78 != 9) {
-            *(int *)&D_00BEC850 = D_009E0E88;
-            *(int *)&D_00BEC854 = D_009E0E8C;
+        if (superNovaLookCommand != 9) {
+            *(int *)&cameraTargetX = superNovaLookX;
+            *(int *)&cameraTargetZ = superNovaLookZ;
         }
     }
 }
 
-/* @draft 0x0043AD72 ff7 func_0043AD72 */
-s16 func_0043AD72(int *arg0)
+/* WHAT IT DOES: Reads a number of frames from the camera script.
+ * HOW: A number below 0 stands for an entry of a table of lengths. Nothing here fills that
+ *      table.
+ * Entry: the address of the place in the script.
+ * Exit: the number of frames; the place in the script moves on by one word. */
+/* @implements 0x0043AD72 ff7 ReadSuperNovaCameraFrames */
+s16 ReadSuperNovaCameraFrames(int *scriptPlace)
 {
-    int local_4i;
+    int frames;
 
-    local_4i = *(s16 *)*arg0;
-    *arg0 += 2;
-    if (local_4i < 0) {
-        local_4i = D_009A022E[-local_4i];
+    frames = *(s16 *)*scriptPlace;
+    *scriptPlace += 2;
+    if (frames < 0) {
+        frames = superNovaCameraFrameTable[-frames];
     }
-    return local_4i;
+    return frames;
 }
 
-/* @draft 0x0043ADAC ff7 func_0043ADAC */
-int func_0043ADAC(int arg0, int arg1)
+/* WHAT IT DOES: Bends an even progress into one with a slow start or a slow end.
+ * HOW: The high byte of the kind says how often the sine of a quarter of a circle is taken, the
+ *      low byte how much of the result is mixed with the even progress. Above 0 the end is
+ *      slow, below 0 the start.
+ * Entry: the progress, 0 to 0x1000, and the kind.
+ * Exit: the bent progress. */
+/* @implements 0x0043ADAC ff7 EaseSuperNovaCamera */
+int EaseSuperNovaCamera(int progress, int easing)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int evenProgress;
+    int curTimes;
+    int index;
 
-    local_Cb = arg0;
-    if (arg1 > 0) {
-        local_8 = arg1 >> 8;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+    evenProgress = progress;
+    if (easing > 0) {
+        curTimes = easing >> 8;
+        for (index = 0; index < curTimes; index++) {
+            progress = PsxSin(progress / 4);
         }
     } else {
-        arg1 = -arg1;
-        local_8 = arg1 >> 8;
-        arg0 = 0x1000 - arg0;
-        for (local_4i = 0; local_4i < local_8; local_4i++) {
-            arg0 = func_00661FF8(arg0 / 4);
+        easing = -easing;
+        curTimes = easing >> 8;
+        progress = 0x1000 - progress;
+        for (index = 0; index < curTimes; index++) {
+            progress = PsxSin(progress / 4);
         }
-        arg0 = 0x1000 - arg0;
+        progress = 0x1000 - progress;
     }
-    local_8 = (arg1 & 0xff) + 1;
-    arg0 = arg0 * local_8 + local_Cb * (256 - local_8) >> 8;
-    return arg0;
+    curTimes = (easing & 0xff) + 1;
+    progress = progress * curTimes + evenProgress * (256 - curTimes) >> 8;
+    return progress;
 }
 
-/* WHAT IT DOES: Runs the time line of a long battle effect.
- * HOW: The frame number is brought down segment by segment. In each segment tasks are started at fixed
- *      frames and get the values they need. When the last segment sets the end flag, the memory is released
- *      and the task ends. Each empty if (0) is a test the compiler left out: no code of it is left, only a
- *      gap in the order the registers are used.
- * Entry: nothing. Exit: nothing; the frame count of the task goes up unless the battle is paused. */
-/* @implements 0x0043AE8B ff7 func_0043AE8B */
-void func_0043AE8B(void)
+/* WHAT IT DOES: Runs the time line of Super Nova: the stage falls away, a comet crosses space
+ *      and strikes the planets, the sun swells and swallows them, and the nova reaches the
+ *      targets.
+ * HOW: The frame number is brought down segment by segment; tasks are started at fixed frames
+ *      and get the values they need. The parts are, in frames: 20 getting ready and hiding the
+ *      stage, 60 the stage falling apart before the stars, 20 hiding the actors, 60 a chart of
+ *      the sky, 75 and 90 formulas and the comet, 135 the galaxy, 20 rest, 85 Pluto, 50 Saturn,
+ *      95 Saturn's ring, 140 Jupiter, 20 rest, 120 the inner planets, 22 the sun changing
+ *      shape, 365 the swelling sun with Mercury, Venus and the Earth, 20 bringing the actors
+ *      back, 240 the sun over the party, 10 rest, 70 the nova, where the hits are shown on
+ *      frame 30. In the part before the nova the three party members are shaken and pulled back
+ *      along z, then put back. On the last frame the end flag is set: the stage gets its light
+ *      back, the stage file and two sounds are freed, the effect pictures are loaded again and
+ *      the task ends. Each empty if (0) is a test the compiler left out: no code of it is left,
+ *      only a gap in the order the registers are used.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the frame count of the task goes up unless the battle is paused. */
+/* @implements 0x0043AE8B ff7 RunSuperNova */
+void RunSuperNova(void)
 {
-    s16 local_150n[2];
-    s16 local_14Cn;
-    int unused_148k;
-    s16 local_144i[2];
-    s16 local_140g;
-    int local_13Ck[72];
-    S_0043AE8B_m1C *local_1Ce;
-    int unused_18m;
-    s16 local_14a;
-    int unused_10j;
-    S_0043AE8B_mC *local_Cj;
-    s16 local_8h;
-    s16 local_4i;
+    s16 ringTurn[2];
+    s16 ringTurnZUsed;
+    int notUsed;
+    s16 place[2];
+    s16 placeZ;
+    int turnMatrixUsed[72];
+    MovingEffectTask *partRef;
+    int thisUnused;
+    s16 slot;
+    int unused;
+    EffectTask *task_now;
+    s16 pullTime;
+    s16 time;
 
-    local_Cj = (S_0043AE8B_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task_now = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    local_4i = local_Cj->f02 - 1;
-    local_4i = local_4i;
-    if (local_4i < 20) {
-        if (local_4i == 1) {
-            func_005BFF63(40, 64, 41);
+    time = task_now->frame - 1;
+    time = time;
+    if (time < 20) {
+        if (time == 1) {
+            PlayEffectSound(40, 64, 41);
         }
-        if (!local_4i) {
-            D_009E0F38 = (s16 *)D_009DDA50;
-            D_009E0250 = (s16 *)D_009DDE50;
-            D_009E0E6C = (S_0044246C_18 *)D_009DE250;
-            D_009A01BC = (P_009A01BC *)D_009DF250;
-            D_00BD2828[D_009E0F04].f3E = D_00BD2828[D_009E0F04].f3E | 2;
+        if (!time) {
+            superNovaTriangleOrder = (s16 *)superNovaSharedOrder;
+            superNovaPieceAges = (s16 *)superNovaSharedAges;
+            superNovaPieceOffsets = (SuperNovaPieceOffset *)superNovaSharedOffsets;
+            superNovaPieceSpeeds = (SuperNovaPieceSpeed *)superNovaSharedSpeeds;
+            battleActorStates[superNovaCaster].requestFlags = battleActorStates[superNovaCaster].requestFlags | 2;
         }
-        if (local_4i == 1) {
-            local_144i[0] = 0;
-            local_144i[1] = 0;
-            local_140g = 0x8300;
-            func_0043D071((int *)((int)D_009A01B4 + (D_009A01B4->f1C & 0x7fffffff)), (S_0043D071_C *)(int)local_144i);
+        if (time == 1) {
+            place[0] = 0;
+            place[1] = 0;
+            placeZ = 0x8300;
+            StartSuperNovaTriangleSort((int *)((int)superNovaStageFile + (superNovaStageFile->projectionMatrix & 0x7fffffff)), (EffectScratchVector *)place);
             if (0) {
                 /* left out by the compiler */
             }
         }
-        if (local_4i == 19) {
-            D_00BEE214 |= 7;
+        if (time == 19) {
+            stageHideFlags |= 7;
         }
     } else {
-        local_4i -= 20;
-        if (local_4i < 60) {
-            if (!local_4i) {
-                func_005BFF63(32, 64, 740);
-                func_005BFF63(40, 64, 503);
-                func_005BFF63(41, 64, 676);
+        time -= 20;
+        if (time < 60) {
+            if (!time) {
+                PlayEffectSound(32, 64, 740);
+                PlayEffectSound(40, 64, 503);
+                PlayEffectSound(41, 64, 676);
             }
-            if (!local_4i) {
-                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004420E9) * 32 + (int)&D_00BECDC8[0].f00);
-                func_00441BEE();
-                func_005BEBC0((int)func_00441CD3);
-                D_009E0EF0 = 1;
-                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0044200C) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ce->f04 = 0;
-                local_1Ce->f06 = 0;
-                local_1Ce->f08 = 0;
-                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00441917) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ce->f04 = 0xbb8;
-                local_1Ce->f06 = 0;
-                local_1Ce->f08 = 0xbb8;
-                local_1Ce->f16 = 0;
-                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00441917) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ce->f04 = 0xf830;
-                local_1Ce->f06 = 0;
-                local_1Ce->f08 = 0xf830;
-                local_1Ce->f16 = 1;
+            if (!time) {
+                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DropSuperNovaStage)];
+                PlaceSuperNovaStars();
+                StartEffectTask((int)DrawSuperNovaStars);
+                superNovaSpaceShown = 1;
+                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaSky)];
+                partRef->x = 0;
+                partRef->y = 0;
+                partRef->z = 0;
+                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaNebula)];
+                partRef->x = 0xbb8;
+                partRef->y = 0;
+                partRef->z = 0xbb8;
+                partRef->stepC = 0;
+                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaNebula)];
+                partRef->x = 0xf830;
+                partRef->y = 0;
+                partRef->z = 0xf830;
+                partRef->stepC = 1;
             }
         } else {
-            local_4i -= 60;
-            if (local_4i < 20) {
-                if (local_4i == 19) {
-                    for (local_14a = 0; local_14a < 10; local_14a++) {
-                        D_00BD2828[local_14a].f25 |= 6;
+            time -= 60;
+            if (time < 20) {
+                if (time == 19) {
+                    for (slot = 0; slot < 10; slot++) {
+                        battleActorStates[slot].displayFlags |= 6;
                     }
                 }
             } else {
-                local_4i -= 20;
-                if (local_4i < 60) {
-                    if (local_4i == 10) {
-                        func_005BFF63(40, 64, 724);
+                time -= 20;
+                if (time < 60) {
+                    if (time == 10) {
+                        PlayEffectSound(40, 64, 724);
                     }
-                    if (local_4i == 10) {
-                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004417BD) * 32 + (int)&D_00BECDC8[0].f00);
-                        local_1Ce->f04 = 0;
-                        local_1Ce->f06 = 400;
-                        local_1Ce->f08 = 0xfa0;
+                    if (time == 10) {
+                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaSkyChart)];
+                        partRef->x = 0;
+                        partRef->y = 400;
+                        partRef->z = 0xfa0;
                     }
                 } else {
-                    local_4i -= 60;
-                    if (local_4i < 75) {
-                        if (!local_4i) {
-                            func_005BFF63(40, 64, 680);
+                    time -= 60;
+                    if (time < 75) {
+                        if (!time) {
+                            PlayEffectSound(40, 64, 680);
                         }
-                        if (!local_4i) {
-                            local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043D802) * 32 + (int)&D_00BECDC8[0].f00);
-                            local_1Ce->f16 = 0;
+                        if (!time) {
+                            partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunSuperNovaSlidingRows)];
+                            partRef->stepC = 0;
                         }
-                        if (local_4i == 50) {
-                            local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043D5C4) * 32 + (int)&D_00BECDC8[0].f00);
-                            local_1Ce->f16 = 0;
+                        if (time == 50) {
+                            partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunSuperNovaFormulaRows)];
+                            partRef->stepC = 0;
                         }
                     } else {
-                        local_4i -= 75;
-                        if (local_4i < 90) {
-                            if (!local_4i) {
-                                func_005BFF63(41, 64, 306);
+                        time -= 75;
+                        if (time < 90) {
+                            if (!time) {
+                                PlayEffectSound(41, 64, 306);
                             }
-                            if (!local_4i) {
-                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043D44F) * 32 + (int)&D_00BECDC8[0].f00);
-                                local_1Ce->f04 = 0xfd44;
-                                local_1Ce->f06 = 0xfe70;
-                                local_1Ce->f08 = 0xfa0;
-                                local_1Ce->f16 = 0;
-                                local_1Ce->f14 = 30;
+                            if (!time) {
+                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaFormulaPicture)];
+                                partRef->x = 0xfd44;
+                                partRef->y = 0xfe70;
+                                partRef->z = 0xfa0;
+                                partRef->stepC = 0;
+                                partRef->valueC = 30;
                             }
-                            if (local_4i == 30) {
-                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043D44F) * 32 + (int)&D_00BECDC8[0].f00);
-                                local_1Ce->f04 = 0;
-                                local_1Ce->f06 = 100;
-                                local_1Ce->f08 = 0xfa0;
-                                local_1Ce->f16 = 1;
-                                local_1Ce->f14 = 30;
+                            if (time == 30) {
+                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaFormulaPicture)];
+                                partRef->x = 0;
+                                partRef->y = 100;
+                                partRef->z = 0xfa0;
+                                partRef->stepC = 1;
+                                partRef->valueC = 30;
                             }
-                            if (!local_4i) {
-                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004412E5) * 32 + (int)&D_00BECDC8[0].f00);
-                                local_1Ce->f04 = 0;
-                                local_1Ce->f06 = 0xec78;
-                                local_1Ce->f08 = 0xd8f0;
-                                local_1Ce->f0C = 0xffff;
-                                local_1Ce->f0E = 27;
-                                local_1Ce->f10 = 0xffca;
-                                D_009E1010 = 0x1000;
-                                D_009E1014 = 0x1000;
-                                D_009E1018 = 0;
-                                D_009E1028 = 0x1000;
-                                D_009E102C = 0x1000;
-                                D_009E1030 = 0x1000;
-                                local_1Ce->f1A = 90;
+                            if (!time) {
+                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaComet)];
+                                partRef->x = 0;
+                                partRef->y = 0xec78;
+                                partRef->z = 0xd8f0;
+                                partRef->stepX = 0xffff;
+                                partRef->stepY = 27;
+                                partRef->stepZ = 0xffca;
+                                superNovaCometStartScaleX = 0x1000;
+                                superNovaCometStartScaleY = 0x1000;
+                                superNovaCometStartScaleZ = 0;
+                                superNovaCometEndScaleX = 0x1000;
+                                superNovaCometEndScaleY = 0x1000;
+                                superNovaCometEndScaleZ = 0x1000;
+                                partRef->stepD = 90;
                             }
                         } else {
-                            local_4i -= 90;
-                            if (local_4i < 135) {
-                                if (!local_4i) {
-                                    func_005BFF63(42, 64, 652);
+                            time -= 90;
+                            if (time < 135) {
+                                if (!time) {
+                                    PlayEffectSound(42, 64, 652);
                                 }
-                                if (local_4i == 15) {
-                                    func_005BFF63(40, 64, 306);
+                                if (time == 15) {
+                                    PlayEffectSound(40, 64, 306);
                                 }
-                                if (local_4i == 115) {
-                                    func_005BFF63(40, 64, 304);
+                                if (time == 115) {
+                                    PlayEffectSound(40, 64, 304);
                                 }
-                                if (!local_4i) {
-                                    local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004415DB) * 32 + (int)&D_00BECDC8[0].f00);
-                                    D_009A01D0 = 256;
-                                    D_009A01D2 = 0;
-                                    D_009A01D4 = 0;
-                                    local_1Ce->f04 = 0;
-                                    local_1Ce->f06 = 0;
-                                    local_1Ce->f08 = 0xb1e0;
-                                    local_1Ce->f0C = 0;
-                                    local_1Ce->f0E = 0;
-                                    local_1Ce->f10 = 0x800;
-                                    local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004412E5) * 32 + (int)&D_00BECDC8[0].f00);
-                                    local_1Ce->f04 = 0xff6a;
-                                    local_1Ce->f06 = 0xf60a;
-                                    local_1Ce->f08 = 0xc5cc;
-                                    local_1Ce->f0C = 0xffff;
-                                    local_1Ce->f0E = 27;
-                                    local_1Ce->f10 = 0xffca;
-                                    D_009E1010 = 0x1000;
-                                    D_009E1014 = 0x1000;
-                                    D_009E1018 = 0x1000;
-                                    D_009E1028 = 0;
-                                    D_009E102C = 0;
-                                    D_009E1030 = 0;
-                                    local_1Ce->f1A = 90;
+                                if (!time) {
+                                    partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaGalaxy)];
+                                    superNovaGalaxyTiltX = 256;
+                                    superNovaGalaxyTiltY = 0;
+                                    superNovaGalaxyTiltZ = 0;
+                                    partRef->x = 0;
+                                    partRef->y = 0;
+                                    partRef->z = 0xb1e0;
+                                    partRef->stepX = 0;
+                                    partRef->stepY = 0;
+                                    partRef->stepZ = 0x800;
+                                    partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaComet)];
+                                    partRef->x = 0xff6a;
+                                    partRef->y = 0xf60a;
+                                    partRef->z = 0xc5cc;
+                                    partRef->stepX = 0xffff;
+                                    partRef->stepY = 27;
+                                    partRef->stepZ = 0xffca;
+                                    superNovaCometStartScaleX = 0x1000;
+                                    superNovaCometStartScaleY = 0x1000;
+                                    superNovaCometStartScaleZ = 0x1000;
+                                    superNovaCometEndScaleX = 0;
+                                    superNovaCometEndScaleY = 0;
+                                    superNovaCometEndScaleZ = 0;
+                                    partRef->stepD = 90;
                                 }
-                                if (local_4i == 115) {
-                                    local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043CC7C) * 32 + (int)&D_00BECDC8[0].f00);
-                                    local_1Ce->f16 = 60;
+                                if (time == 115) {
+                                    partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)FlashSuperNovaWhite)];
+                                    partRef->stepC = 60;
                                 }
                             } else {
-                                local_4i -= 135;
-                                if (local_4i < 20) {
+                                time -= 135;
+                                if (time < 20) {
                                     if (0) {
                                         /* left out by the compiler */
                                     }
-                                    if (local_4i == 9) {
-                                        D_007CD8C0 = func_00688905(9, D_009E1838);
-                                        D_009E100C = (int)D_007BBC18;
-                                        D_009E0EAC = (int)D_007BDDD8;
-                                        D_009E0F64 = 0;
-                                        if (D_007CD8C0) {
-                                            func_006735AA((int)func_0044070A, D_007CD8C0->f04);
+                                    if (time == 9) {
+                                        superNovaJupiterModel = GetDrawingOfSet(9, superNovaDrawings);
+                                        superNovaJupiterFromShape = (int)superNovaJupiterWholeShape;
+                                        superNovaJupiterToShape = (int)superNovaJupiterStruckShape;
+                                        superNovaJupiterBend = 0;
+                                        if (superNovaJupiterModel) {
+                                            ForEachVertexWithNormal((int)BendSuperNovaJupiterVertex, (DrawnPolygonSet *)superNovaJupiterModel->contents);
                                         }
                                     }
                                     if (0) {
@@ -611,58 +675,58 @@ void func_0043AE8B(void)
                                         /* left out by the compiler */
                                     }
                                 } else {
-                                    local_4i -= 20;
-                                    if (local_4i < 85) {
-                                        if (!local_4i) {
-                                            func_005BFF63(32, 64, 741);
+                                    time -= 20;
+                                    if (time < 85) {
+                                        if (!time) {
+                                            PlayEffectSound(32, 64, 741);
                                         }
-                                        if (local_4i == 30) {
-                                            func_005BFF63(40, 64, 437);
+                                        if (time == 30) {
+                                            PlayEffectSound(40, 64, 437);
                                         }
-                                        if (local_4i == 50) {
-                                            func_005BFF63(40, 64, 657);
+                                        if (time == 50) {
+                                            PlayEffectSound(40, 64, 657);
                                         }
-                                        if (!local_4i) {
-                                            D_009E0F38 = (s16 *)D_009BDA50;
-                                            D_009E0250 = (s16 *)D_009BDE50;
-                                            D_009E0E6C = (S_0044246C_18 *)D_009BE250;
-                                            D_009A01BC = (P_009A01BC *)D_009BF250;
-                                            local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004410D6) * 32 + (int)&D_00BECDC8[0].f00);
-                                            local_1Ce->f04 = 0;
-                                            local_1Ce->f06 = 0;
-                                            local_1Ce->f08 = 0;
-                                            local_144i[0] = 0;
-                                            local_144i[1] = 0;
-                                            local_140g = 0x2710;
-                                            func_0043D071((int *)D_007B93F0, (S_0043D071_C *)(int)local_144i);
-                                            local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004412E5) * 32 + (int)&D_00BECDC8[0].f00);
-                                            local_1Ce->f04 = 0;
-                                            local_1Ce->f06 = 0;
-                                            local_1Ce->f08 = 0x2ee0;
-                                            local_1Ce->f0C = 0;
-                                            local_1Ce->f0E = 0;
-                                            local_1Ce->f10 = 0xff10;
-                                            local_1Ce->f1A = 85;
-                                            D_009E1010 = 0x3f00;
-                                            D_009E1014 = 0x3f00;
-                                            D_009E1018 = 0x3f00;
-                                            D_009E1028 = 0;
-                                            D_009E102C = 0;
-                                            D_009E1030 = 0;
+                                        if (!time) {
+                                            superNovaTriangleOrder = (s16 *)superNovaPlutoOrder;
+                                            superNovaPieceAges = (s16 *)superNovaPlutoAges;
+                                            superNovaPieceOffsets = (SuperNovaPieceOffset *)superNovaPlutoOffsets;
+                                            superNovaPieceSpeeds = (SuperNovaPieceSpeed *)superNovaPlutoSpeeds;
+                                            partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaPluto)];
+                                            partRef->x = 0;
+                                            partRef->y = 0;
+                                            partRef->z = 0;
+                                            place[0] = 0;
+                                            place[1] = 0;
+                                            placeZ = 0x2710;
+                                            StartSuperNovaTriangleSort((int *)superNovaPlutoTriangles, (EffectScratchVector *)place);
+                                            partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaComet)];
+                                            partRef->x = 0;
+                                            partRef->y = 0;
+                                            partRef->z = 0x2ee0;
+                                            partRef->stepX = 0;
+                                            partRef->stepY = 0;
+                                            partRef->stepZ = 0xff10;
+                                            partRef->stepD = 85;
+                                            superNovaCometStartScaleX = 0x3f00;
+                                            superNovaCometStartScaleY = 0x3f00;
+                                            superNovaCometStartScaleZ = 0x3f00;
+                                            superNovaCometEndScaleX = 0;
+                                            superNovaCometEndScaleY = 0;
+                                            superNovaCometEndScaleZ = 0;
                                         }
-                                        if (local_4i == 20) {
-                                            local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00440F6E) * 32 + (int)&D_00BECDC8[0].f00);
-                                            local_1Ce->f04 = 500;
-                                            local_1Ce->f06 = 200;
-                                            local_1Ce->f08 = 0xfa0;
-                                            local_1Ce->f16 = 0;
+                                        if (time == 20) {
+                                            partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaCaption)];
+                                            partRef->x = 500;
+                                            partRef->y = 200;
+                                            partRef->z = 0xfa0;
+                                            partRef->stepC = 0;
                                         }
-                                        if (local_4i == 50) {
-                                            local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0044046E) * 32 + (int)&D_00BECDC8[0].f00);
-                                            local_1Ce->f04 = 0;
-                                            local_1Ce->f06 = 0;
-                                            local_1Ce->f08 = 0;
-                                            local_1Ce->f18 = 0x3000;
+                                        if (time == 50) {
+                                            partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaPlutoFlash)];
+                                            partRef->x = 0;
+                                            partRef->y = 0;
+                                            partRef->z = 0;
+                                            partRef->valueD = 0x3000;
                                         }
                                         if (0) {
                                             /* left out by the compiler */
@@ -671,23 +735,23 @@ void func_0043AE8B(void)
                                             /* left out by the compiler */
                                         }
                                     } else {
-                                        local_4i -= 85;
-                                        if (local_4i < 50) {
-                                            if (!local_4i) {
-                                                func_005BFF63(40, 64, 111);
+                                        time -= 85;
+                                        if (time < 50) {
+                                            if (!time) {
+                                                PlayEffectSound(40, 64, 111);
                                             }
-                                            if (!local_4i) {
-                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00440E3D) * 32 + (int)&D_00BECDC8[0].f00);
-                                                local_1Ce->f04 = 0;
-                                                local_1Ce->f06 = 0;
-                                                local_1Ce->f08 = 0;
+                                            if (!time) {
+                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaSaturn)];
+                                                partRef->x = 0;
+                                                partRef->y = 0;
+                                                partRef->z = 0;
                                             }
-                                            if (!local_4i) {
-                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00440F6E) * 32 + (int)&D_00BECDC8[0].f00);
-                                                local_1Ce->f04 = 500;
-                                                local_1Ce->f06 = 200;
-                                                local_1Ce->f08 = 0xfa0;
-                                                local_1Ce->f16 = 1;
+                                            if (!time) {
+                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaCaption)];
+                                                partRef->x = 500;
+                                                partRef->y = 200;
+                                                partRef->z = 0xfa0;
+                                                partRef->stepC = 1;
                                             }
                                             if (0) {
                                                 /* left out by the compiler */
@@ -696,311 +760,311 @@ void func_0043AE8B(void)
                                                 /* left out by the compiler */
                                             }
                                         } else {
-                                            local_4i -= 50;
-                                            if (local_4i < 95) {
-                                                if (local_4i == 40) {
-                                                    func_005BFF63(40, 64, 437);
+                                            time -= 50;
+                                            if (time < 95) {
+                                                if (time == 40) {
+                                                    PlayEffectSound(40, 64, 437);
                                                 }
-                                                if (local_4i == 70 || (local_4i == 75 || local_4i == 80)) {
-                                                    func_005BFF63(40, 64, 250);
+                                                if (time == 70 || (time == 75 || time == 80)) {
+                                                    PlayEffectSound(40, 64, 250);
                                                 }
-                                                if (!local_4i) {
-                                                    local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00440D5C) * 32 + (int)&D_00BECDC8[0].f00);
-                                                    local_1Ce->f04 = 0;
-                                                    local_1Ce->f06 = 0;
-                                                    local_1Ce->f08 = 0;
-                                                    local_150n[0] = 0;
-                                                    local_150n[1] = 0;
-                                                    local_14Cn = 256;
-                                                    func_0066239E((P_00B3F1F0 *)(int)local_150n, (S_00663133_8 *)(int)local_13Ck);
-                                                    local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00440C65) * 32 + (int)&D_00BECDC8[0].f00);
-                                                    local_144i[0] = 0x7d0;
-                                                    local_144i[1] = 0;
-                                                    local_140g = 0;
-                                                    func_006617FF((S_005D2B8F_C *)(int)local_13Ck, (P_009E5084 *)(int)local_144i, (P_00BADF18 *)(int)local_144i);
-                                                    local_1Ce->f04 = local_144i[0];
-                                                    local_1Ce->f06 = local_144i[1];
-                                                    local_1Ce->f08 = local_140g + 0x7d0;
-                                                    for (local_14a = 0; local_14a < 32; local_14a++) {
-                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004409DC) * 32 + (int)&D_00BECDC8[0].f00);
-                                                        local_1Ce->f04 = local_14a * 130 - 580;
-                                                        local_1Ce->f06 = rand() % 500 * 2 + (-500);
-                                                        local_1Ce->f08 = rand() % 0x9c4 * 2 + 1000;
-                                                        local_1Ce->f0C = rand() % 0x400;
-                                                        local_1Ce->f0E = rand() % 0x400;
-                                                        local_1Ce->f10 = rand() % 0x400;
-                                                        func_006617FF((S_005D2B8F_C *)(int)local_13Ck, (P_009E5084 *)((int)local_1Ce + 4), (P_00BADF18 *)((int)local_1Ce + 4));
-                                                        local_1Ce->f16 = rand() % 3;
-                                                        local_1Ce->f1A = (local_14a * 24 >> 4) + 45;
+                                                if (!time) {
+                                                    partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaMissingModel)];
+                                                    partRef->x = 0;
+                                                    partRef->y = 0;
+                                                    partRef->z = 0;
+                                                    ringTurn[0] = 0;
+                                                    ringTurn[1] = 0;
+                                                    ringTurnZUsed = 256;
+                                                    PsxRotMatrix((EffectScratchVector *)ringTurn, (PsxTurnMatrix *)turnMatrixUsed);
+                                                    partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaSaturnRing)];
+                                                    place[0] = 0x7d0;
+                                                    place[1] = 0;
+                                                    placeZ = 0;
+                                                    PsxApplyMatrixSV((PsxMatrix *)turnMatrixUsed, (EffectScratchVector *)place, (PointWork *)place);
+                                                    partRef->x = place[0];
+                                                    partRef->y = place[1];
+                                                    partRef->z = placeZ + 0x7d0;
+                                                    for (slot = 0; slot < 32; slot++) {
+                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaIceBlock)];
+                                                        partRef->x = slot * 130 - 580;
+                                                        partRef->y = rand() % 500 * 2 + (-500);
+                                                        partRef->z = rand() % 0x9c4 * 2 + 1000;
+                                                        partRef->stepX = rand() % 0x400;
+                                                        partRef->stepY = rand() % 0x400;
+                                                        partRef->stepZ = rand() % 0x400;
+                                                        PsxApplyMatrixSV((PsxMatrix *)turnMatrixUsed, (EffectScratchVector *)((int)partRef + 4), (PointWork *)((int)partRef + 4));
+                                                        partRef->stepC = rand() % 3;
+                                                        partRef->stepD = (slot * 24 >> 4) + 45;
                                                     }
-                                                    local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004412E5) * 32 + (int)&D_00BECDC8[0].f00);
-                                                    D_009E0260 = local_1Ce;
-                                                    local_1Ce->f04 = 0xbf94;
-                                                    local_1Ce->f06 = 0;
-                                                    local_1Ce->f08 = 0xee93;
-                                                    func_006617FF((S_005D2B8F_C *)(int)local_13Ck, (P_009E5084 *)((int)local_1Ce + 4), (P_00BADF18 *)((int)local_1Ce + 4));
-                                                    local_1Ce->f0C = 0x6400;
-                                                    local_1Ce->f0E = 0;
-                                                    local_1Ce->f10 = 0x3e80;
-                                                    func_006617FF((S_005D2B8F_C *)(int)local_13Ck, (P_009E5084 *)((int)local_1Ce + 12), (P_00BADF18 *)((int)local_1Ce + 12));
-                                                    local_1Ce->f0C = (local_1Ce->f0C - local_1Ce->f04) / 95;
-                                                    local_1Ce->f0E = (local_1Ce->f0E - local_1Ce->f06) / 95;
-                                                    local_1Ce->f10 = (local_1Ce->f10 - local_1Ce->f08) / 95;
-                                                    local_1Ce->f1A = 95;
-                                                    D_009E1010 = 0x4f00;
-                                                    D_009E1014 = 0x4f00;
-                                                    D_009E1018 = 0x7e00;
-                                                    D_009E1028 = 0x4f00;
-                                                    D_009E102C = 0x4f00;
-                                                    D_009E1030 = 0x7e00;
+                                                    partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaComet)];
+                                                    superNovaCometTask = partRef;
+                                                    partRef->x = 0xbf94;
+                                                    partRef->y = 0;
+                                                    partRef->z = 0xee93;
+                                                    PsxApplyMatrixSV((PsxMatrix *)turnMatrixUsed, (EffectScratchVector *)((int)partRef + 4), (PointWork *)((int)partRef + 4));
+                                                    partRef->stepX = 0x6400;
+                                                    partRef->stepY = 0;
+                                                    partRef->stepZ = 0x3e80;
+                                                    PsxApplyMatrixSV((PsxMatrix *)turnMatrixUsed, (EffectScratchVector *)((int)partRef + 12), (PointWork *)((int)partRef + 12));
+                                                    partRef->stepX = (partRef->stepX - partRef->x) / 95;
+                                                    partRef->stepY = (partRef->stepY - partRef->y) / 95;
+                                                    partRef->stepZ = (partRef->stepZ - partRef->z) / 95;
+                                                    partRef->stepD = 95;
+                                                    superNovaCometStartScaleX = 0x4f00;
+                                                    superNovaCometStartScaleY = 0x4f00;
+                                                    superNovaCometStartScaleZ = 0x7e00;
+                                                    superNovaCometEndScaleX = 0x4f00;
+                                                    superNovaCometEndScaleY = 0x4f00;
+                                                    superNovaCometEndScaleZ = 0x7e00;
                                                 }
                                                 if (0) {
                                                     /* left out by the compiler */
                                                 }
                                             } else {
-                                                local_4i -= 95;
-                                                if (local_4i < 140) {
-                                                    if (!local_4i) {
-                                                        func_005BFF63(40, 64, 279);
-                                                        func_005BFF63(41, 64, 115);
+                                                time -= 95;
+                                                if (time < 140) {
+                                                    if (!time) {
+                                                        PlayEffectSound(40, 64, 279);
+                                                        PlayEffectSound(41, 64, 115);
                                                     }
-                                                    if (local_4i == 70) {
-                                                        func_005BFF63(42, 64, 163);
+                                                    if (time == 70) {
+                                                        PlayEffectSound(42, 64, 163);
                                                     }
-                                                    if (local_4i == 100) {
-                                                        func_005BFF63(40, 64, 130);
+                                                    if (time == 100) {
+                                                        PlayEffectSound(40, 64, 130);
                                                     }
-                                                    if (!local_4i) {
-                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004407BA) * 32 + (int)&D_00BECDC8[0].f00);
-                                                        local_1Ce->f04 = 0;
-                                                        local_1Ce->f06 = 0;
-                                                        local_1Ce->f08 = 0;
-                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004412E5) * 32 + (int)&D_00BECDC8[0].f00);
-                                                        local_1Ce->f04 = 0;
-                                                        local_1Ce->f06 = 0;
-                                                        local_1Ce->f08 = 0x61a8;
-                                                        local_1Ce->f0C = 0;
-                                                        local_1Ce->f0E = 0;
-                                                        local_1Ce->f10 = 0xfe9b;
-                                                        local_1Ce->f1A = 100;
-                                                        D_009E1010 = 0x1000;
-                                                        D_009E1014 = 0x1000;
-                                                        D_009E1018 = 0x2000;
-                                                        D_009E1028 = 0x1000;
-                                                        D_009E102C = 0x1000;
-                                                        D_009E1030 = 0x2000;
+                                                    if (!time) {
+                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaJupiter)];
+                                                        partRef->x = 0;
+                                                        partRef->y = 0;
+                                                        partRef->z = 0;
+                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaComet)];
+                                                        partRef->x = 0;
+                                                        partRef->y = 0;
+                                                        partRef->z = 0x61a8;
+                                                        partRef->stepX = 0;
+                                                        partRef->stepY = 0;
+                                                        partRef->stepZ = 0xfe9b;
+                                                        partRef->stepD = 100;
+                                                        superNovaCometStartScaleX = 0x1000;
+                                                        superNovaCometStartScaleY = 0x1000;
+                                                        superNovaCometStartScaleZ = 0x2000;
+                                                        superNovaCometEndScaleX = 0x1000;
+                                                        superNovaCometEndScaleY = 0x1000;
+                                                        superNovaCometEndScaleZ = 0x2000;
                                                     }
-                                                    if (local_4i == 5) {
-                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00440F6E) * 32 + (int)&D_00BECDC8[0].f00);
-                                                        local_1Ce->f04 = 500;
-                                                        local_1Ce->f06 = 200;
-                                                        local_1Ce->f08 = 0xfa0;
-                                                        local_1Ce->f16 = 2;
+                                                    if (time == 5) {
+                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaCaption)];
+                                                        partRef->x = 500;
+                                                        partRef->y = 200;
+                                                        partRef->z = 0xfa0;
+                                                        partRef->stepC = 2;
                                                     }
-                                                    if (local_4i >= 100 && (local_4i < 130 && !(local_4i % 1))) {
-                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004405C1) * 32 + (int)&D_00BECDC8[0].f00);
-                                                        local_1Ce->f04 = 0;
-                                                        local_1Ce->f06 = 0;
-                                                        local_1Ce->f08 = 0;
-                                                        local_1Ce->f0C = 512 - rand() % 0x400;
-                                                        local_1Ce->f0E = 0;
-                                                        local_1Ce->f10 = rand() % 0x1000;
-                                                        local_1Ce->f18 = rand() % 0x1f00 + 0x6000;
+                                                    if (time >= 100 && (time < 130 && !(time % 1))) {
+                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaJupiterRay)];
+                                                        partRef->x = 0;
+                                                        partRef->y = 0;
+                                                        partRef->z = 0;
+                                                        partRef->stepX = 512 - rand() % 0x400;
+                                                        partRef->stepY = 0;
+                                                        partRef->stepZ = rand() % 0x1000;
+                                                        partRef->valueD = rand() % 0x1f00 + 0x6000;
                                                     }
-                                                    if (local_4i == 120) {
-                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0044033B) * 32 + (int)&D_00BECDC8[0].f00);
-                                                        local_1Ce->f04 = 0;
-                                                        local_1Ce->f06 = 0;
-                                                        local_1Ce->f08 = 0;
-                                                        local_1Ce->f18 = 0x7f00;
+                                                    if (time == 120) {
+                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaJupiterFlash)];
+                                                        partRef->x = 0;
+                                                        partRef->y = 0;
+                                                        partRef->z = 0;
+                                                        partRef->valueD = 0x7f00;
                                                     }
-                                                    if (local_4i == 139) {
-                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043CBBD) * 32 + (int)&D_00BECDC8[0].f00);
-                                                        local_1Ce->f16 = 40;
+                                                    if (time == 139) {
+                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)FadeSuperNovaFromWhite)];
+                                                        partRef->stepC = 40;
                                                     }
                                                 } else {
-                                                    local_4i -= 140;
-                                                    if (local_4i < 20) {
+                                                    time -= 140;
+                                                    if (time < 20) {
                                                     } else {
-                                                        local_4i -= 20;
-                                                        if (local_4i < 120) {
-                                                            if (!local_4i) {
-                                                                func_005BFF63(40, 64, 572);
+                                                        time -= 20;
+                                                        if (time < 120) {
+                                                            if (!time) {
+                                                                PlayEffectSound(40, 64, 572);
                                                             }
-                                                            if (local_4i == 90) {
-                                                                func_005BFF63(40, 64, 393);
+                                                            if (time == 90) {
+                                                                PlayEffectSound(40, 64, 393);
                                                             }
-                                                            if (!local_4i) {
-                                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00440245) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                local_1Ce->f04 = 0;
-                                                                local_1Ce->f06 = 0;
-                                                                local_1Ce->f08 = 0;
-                                                                local_1Ce->f18 = 0x3000;
-                                                                local_1Ce->f16 = 0;
-                                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00440245) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                local_1Ce->f04 = 0x5dc;
-                                                                local_1Ce->f06 = 600;
-                                                                local_1Ce->f08 = 0x7d0;
-                                                                local_1Ce->f18 = 0x2000;
-                                                                local_1Ce->f16 = 1;
-                                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0044012D) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                local_1Ce->f04 = 0xf8f8;
-                                                                local_1Ce->f06 = 0;
-                                                                local_1Ce->f08 = 0x1f40;
-                                                                local_1Ce->f18 = 0x4000;
-                                                                local_1Ce->f16 = 0;
-                                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0044012D) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                local_1Ce->f04 = 0x708;
-                                                                local_1Ce->f06 = 0xfda8;
-                                                                local_1Ce->f08 = 0x2ee0;
-                                                                local_1Ce->f18 = 0x4000;
-                                                                local_1Ce->f16 = 1;
-                                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0044000F) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                local_1Ce->f04 = 0xff38;
-                                                                local_1Ce->f06 = 400;
-                                                                local_1Ce->f08 = 0x3a98;
-                                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_004412E5) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                local_1Ce->f04 = 400;
-                                                                local_1Ce->f06 = 800;
-                                                                local_1Ce->f08 = 0x4e20;
-                                                                local_1Ce->f0C = 0xfffb;
-                                                                local_1Ce->f0E = 0xfff6;
-                                                                local_1Ce->f10 = 0xfea8;
-                                                                local_1Ce->f1A = 60;
-                                                                D_009E1010 = 0x3000;
-                                                                D_009E1014 = 0x3000;
-                                                                D_009E1018 = 0x6000;
-                                                                D_009E1028 = 0;
-                                                                D_009E102C = 0;
-                                                                D_009E1030 = 0;
+                                                            if (!time) {
+                                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaFarPlanet)];
+                                                                partRef->x = 0;
+                                                                partRef->y = 0;
+                                                                partRef->z = 0;
+                                                                partRef->valueD = 0x3000;
+                                                                partRef->stepC = 0;
+                                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaFarPlanet)];
+                                                                partRef->x = 0x5dc;
+                                                                partRef->y = 600;
+                                                                partRef->z = 0x7d0;
+                                                                partRef->valueD = 0x2000;
+                                                                partRef->stepC = 1;
+                                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaPlanet)];
+                                                                partRef->x = 0xf8f8;
+                                                                partRef->y = 0;
+                                                                partRef->z = 0x1f40;
+                                                                partRef->valueD = 0x4000;
+                                                                partRef->stepC = 0;
+                                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaPlanet)];
+                                                                partRef->x = 0x708;
+                                                                partRef->y = 0xfda8;
+                                                                partRef->z = 0x2ee0;
+                                                                partRef->valueD = 0x4000;
+                                                                partRef->stepC = 1;
+                                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaMeteorite)];
+                                                                partRef->x = 0xff38;
+                                                                partRef->y = 400;
+                                                                partRef->z = 0x3a98;
+                                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaComet)];
+                                                                partRef->x = 400;
+                                                                partRef->y = 800;
+                                                                partRef->z = 0x4e20;
+                                                                partRef->stepX = 0xfffb;
+                                                                partRef->stepY = 0xfff6;
+                                                                partRef->stepZ = 0xfea8;
+                                                                partRef->stepD = 60;
+                                                                superNovaCometStartScaleX = 0x3000;
+                                                                superNovaCometStartScaleY = 0x3000;
+                                                                superNovaCometStartScaleZ = 0x6000;
+                                                                superNovaCometEndScaleX = 0;
+                                                                superNovaCometEndScaleY = 0;
+                                                                superNovaCometEndScaleZ = 0;
                                                             }
                                                             if (0) {
                                                                 /* left out by the compiler */
                                                             }
-                                                            if (local_4i == 90) {
-                                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043FD77) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                local_1Ce->f04 = 0;
-                                                                local_1Ce->f06 = 0;
-                                                                local_1Ce->f08 = 0;
-                                                                local_1Ce->f0C = 300;
-                                                                local_1Ce->f0E = 0xfed4;
-                                                                local_1Ce->f10 = 0xfed4;
-                                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043CBBD) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                local_1Ce->f16 = 20;
+                                                            if (time == 90) {
+                                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaLensFlare)];
+                                                                partRef->x = 0;
+                                                                partRef->y = 0;
+                                                                partRef->z = 0;
+                                                                partRef->stepX = 300;
+                                                                partRef->stepY = 0xfed4;
+                                                                partRef->stepZ = 0xfed4;
+                                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)FadeSuperNovaFromWhite)];
+                                                                partRef->stepC = 20;
                                                             }
-                                                            if (local_4i == 119) {
-                                                                D_009E1830 = 0;
-                                                                D_009E0FD0 = 1;
-                                                                D_007CD7B0 = func_00688905(18, D_009E1838);
-                                                                if (D_007CD7B0) {
-                                                                    func_006735AA((int)func_0043FA16, D_007CD7B0->f04);
+                                                            if (time == 119) {
+                                                                superNovaSunShape = 0;
+                                                                superNovaSunShapeStep = 1;
+                                                                superNovaSunModel = GetDrawingOfSet(18, superNovaDrawings);
+                                                                if (superNovaSunModel) {
+                                                                    ForEachVertexWithNormal((int)BendSuperNovaSunVertex, (DrawnPolygonSet *)superNovaSunModel->contents);
                                                                 }
                                                             }
                                                         } else {
-                                                            local_4i -= 120;
-                                                            if (local_4i < 22) {
-                                                                if (!local_4i) {
-                                                                    func_005BFF63(40, 64, 383);
+                                                            time -= 120;
+                                                            if (time < 22) {
+                                                                if (!time) {
+                                                                    PlayEffectSound(40, 64, 383);
                                                                 }
-                                                                if (!local_4i) {
-                                                                    local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043FAE5) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                    local_1Ce->f04 = 0;
-                                                                    local_1Ce->f06 = 0;
-                                                                    local_1Ce->f08 = 0;
+                                                                if (!time) {
+                                                                    partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaChangingSun)];
+                                                                    partRef->x = 0;
+                                                                    partRef->y = 0;
+                                                                    partRef->z = 0;
                                                                 }
                                                             } else {
-                                                                local_4i -= 22;
-                                                                if (local_4i < 365) {
-                                                                    if (local_4i == 8) {
-                                                                        func_005BFF63(40, 64, 386);
-                                                                        func_005BFF63(41, 64, 743);
+                                                                time -= 22;
+                                                                if (time < 365) {
+                                                                    if (time == 8) {
+                                                                        PlayEffectSound(40, 64, 386);
+                                                                        PlayEffectSound(41, 64, 743);
                                                                     }
-                                                                    if (!local_4i) {
-                                                                        D_009E0F38 = (s16 *)D_009DDA50;
-                                                                        D_009E0250 = (s16 *)D_009DDE50;
-                                                                        D_009E0E6C = (S_0044246C_18 *)D_009DE250;
-                                                                        D_009A01BC = (P_009A01BC *)D_009DF250;
-                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043F6BD) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                        local_1Ce->f04 = 0;
-                                                                        local_1Ce->f06 = 0;
-                                                                        local_1Ce->f08 = 0;
-                                                                        local_1Ce->f18 = 512;
+                                                                    if (!time) {
+                                                                        superNovaTriangleOrder = (s16 *)superNovaSharedOrder;
+                                                                        superNovaPieceAges = (s16 *)superNovaSharedAges;
+                                                                        superNovaPieceOffsets = (SuperNovaPieceOffset *)superNovaSharedOffsets;
+                                                                        superNovaPieceSpeeds = (SuperNovaPieceSpeed *)superNovaSharedSpeeds;
+                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaSwellingSun)];
+                                                                        partRef->x = 0;
+                                                                        partRef->y = 0;
+                                                                        partRef->z = 0;
+                                                                        partRef->valueD = 512;
                                                                     }
-                                                                    if (local_4i == 8) {
-                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043F5CE) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                        local_1Ce->f04 = 0;
-                                                                        local_1Ce->f06 = 0;
-                                                                        local_1Ce->f08 = 0;
+                                                                    if (time == 8) {
+                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaSunStreak)];
+                                                                        partRef->x = 0;
+                                                                        partRef->y = 0;
+                                                                        partRef->z = 0;
                                                                     }
-                                                                    if (local_4i == 10) {
-                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043F50C) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                        local_1Ce->f04 = 0;
-                                                                        local_1Ce->f06 = 0;
-                                                                        local_1Ce->f08 = 0;
+                                                                    if (time == 10) {
+                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaShockRing)];
+                                                                        partRef->x = 0;
+                                                                        partRef->y = 0;
+                                                                        partRef->z = 0;
                                                                     }
-                                                                    if (local_4i == 18) {
-                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043F416) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                        local_1Ce->f04 = 0;
-                                                                        local_1Ce->f06 = 0;
-                                                                        local_1Ce->f08 = 0;
+                                                                    if (time == 18) {
+                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaSunBurst)];
+                                                                        partRef->x = 0;
+                                                                        partRef->y = 0;
+                                                                        partRef->z = 0;
                                                                     }
-                                                                    if (local_4i == 65) {
-                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00440F6E) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                        local_1Ce->f04 = 500;
-                                                                        local_1Ce->f06 = 200;
-                                                                        local_1Ce->f08 = 0xfa0;
-                                                                        local_1Ce->f16 = 3;
+                                                                    if (time == 65) {
+                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaCaption)];
+                                                                        partRef->x = 500;
+                                                                        partRef->y = 200;
+                                                                        partRef->z = 0xfa0;
+                                                                        partRef->stepC = 3;
                                                                     }
-                                                                    if (local_4i == 65) {
-                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043F21E) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                        local_1Ce->f04 = 0;
-                                                                        local_1Ce->f06 = 0;
-                                                                        local_1Ce->f08 = 900;
-                                                                        local_144i[0] = 0;
-                                                                        local_144i[1] = 0;
-                                                                        local_140g = 0x7d00;
-                                                                        func_0066239E((P_00B3F1F0 *)D_007CDA50, (S_00663133_8 *)(int)local_13Ck);
-                                                                        func_006617FF((S_005D2B8F_C *)(int)local_13Ck, (P_009E5084 *)(int)local_144i, (P_00BADF18 *)(int)local_144i);
-                                                                        func_0043D071((int *)D_007C9B98, (S_0043D071_C *)(int)local_144i);
+                                                                    if (time == 65) {
+                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaMercury)];
+                                                                        partRef->x = 0;
+                                                                        partRef->y = 0;
+                                                                        partRef->z = 900;
+                                                                        place[0] = 0;
+                                                                        place[1] = 0;
+                                                                        placeZ = 0x7d00;
+                                                                        PsxRotMatrix((EffectScratchVector *)superNovaMercuryBreakTurn, (PsxTurnMatrix *)turnMatrixUsed);
+                                                                        PsxApplyMatrixSV((PsxMatrix *)turnMatrixUsed, (EffectScratchVector *)place, (PointWork *)place);
+                                                                        StartSuperNovaTriangleSort((int *)superNovaMercuryTriangles, (EffectScratchVector *)place);
                                                                     }
-                                                                    if (local_4i == 155) {
-                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_00440F6E) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                        local_1Ce->f04 = 500;
-                                                                        local_1Ce->f06 = 200;
-                                                                        local_1Ce->f08 = 0xfa0;
-                                                                        local_1Ce->f16 = 4;
+                                                                    if (time == 155) {
+                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaCaption)];
+                                                                        partRef->x = 500;
+                                                                        partRef->y = 200;
+                                                                        partRef->z = 0xfa0;
+                                                                        partRef->stepC = 4;
                                                                     }
-                                                                    if (local_4i == 155) {
-                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043E9C9) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                        local_1Ce->f04 = 0;
-                                                                        local_1Ce->f06 = 0;
-                                                                        local_1Ce->f08 = 0x672;
-                                                                        local_144i[0] = 0;
-                                                                        local_144i[1] = 0;
-                                                                        local_140g = 0x8300;
-                                                                        func_0066239E((P_00B3F1F0 *)D_007CDA58, (S_00663133_8 *)(int)local_13Ck);
-                                                                        func_006617FF((S_005D2B8F_C *)(int)local_13Ck, (P_009E5084 *)(int)local_144i, (P_00BADF18 *)(int)local_144i);
-                                                                        func_0043D071((int *)D_007CB4C0, (S_0043D071_C *)(int)local_144i);
+                                                                    if (time == 155) {
+                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaVenus)];
+                                                                        partRef->x = 0;
+                                                                        partRef->y = 0;
+                                                                        partRef->z = 0x672;
+                                                                        place[0] = 0;
+                                                                        place[1] = 0;
+                                                                        placeZ = 0x8300;
+                                                                        PsxRotMatrix((EffectScratchVector *)superNovaVenusBreakTurn, (PsxTurnMatrix *)turnMatrixUsed);
+                                                                        PsxApplyMatrixSV((PsxMatrix *)turnMatrixUsed, (EffectScratchVector *)place, (PointWork *)place);
+                                                                        StartSuperNovaTriangleSort((int *)superNovaVenusTriangles, (EffectScratchVector *)place);
                                                                     }
-                                                                    if (local_4i == 245) {
-                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043E8D2) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                        local_1Ce->f04 = 0;
-                                                                        local_1Ce->f06 = 0;
-                                                                        local_1Ce->f08 = 0xdac;
+                                                                    if (time == 245) {
+                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaEarth)];
+                                                                        partRef->x = 0;
+                                                                        partRef->y = 0;
+                                                                        partRef->z = 0xdac;
                                                                     }
-                                                                    if (local_4i == 345) {
-                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043CC7C) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                        local_1Ce->f16 = 60;
+                                                                    if (time == 345) {
+                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)FlashSuperNovaWhite)];
+                                                                        partRef->stepC = 60;
                                                                     }
                                                                 } else {
-                                                                    local_4i -= 365;
-                                                                    if (local_4i < 20) {
-                                                                        if (!local_4i) {
-                                                                            for (local_14a = 0; local_14a < 10; local_14a++) {
-                                                                                D_00BD2828[local_14a].f25 = D_009A0200[local_14a];
-                                                                                D_00BD2828[local_14a].f3E = D_00BD2828[local_14a].f3E | 4;
+                                                                    time -= 365;
+                                                                    if (time < 20) {
+                                                                        if (!time) {
+                                                                            for (slot = 0; slot < 10; slot++) {
+                                                                                battleActorStates[slot].displayFlags = superNovaActorFlags[slot];
+                                                                                battleActorStates[slot].requestFlags = battleActorStates[slot].requestFlags | 4;
                                                                             }
-                                                                            D_009E0EF0 = 0;
+                                                                            superNovaSpaceShown = 0;
                                                                         }
                                                                         if (0) {
                                                                             /* left out by the compiler */
@@ -1009,84 +1073,84 @@ void func_0043AE8B(void)
                                                                             /* left out by the compiler */
                                                                         }
                                                                     } else {
-                                                                        local_4i -= 20;
-                                                                        if (local_4i < 240) {
+                                                                        time -= 20;
+                                                                        if (time < 240) {
                                                                             if (0) {
                                                                                 /* left out by the compiler */
                                                                             }
-                                                                            if (!local_4i) {
-                                                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043E47C) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                                local_1Ce->f04 = 0;
-                                                                                local_1Ce->f06 = 0xf060;
-                                                                                local_1Ce->f08 = 0xe0c0;
-                                                                                local_1Ce->f18 = 0x2000;
-                                                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043DF98) * 32 + (int)&D_00BECDC8[0].f00);
+                                                                            if (!time) {
+                                                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaPartySun)];
+                                                                                partRef->x = 0;
+                                                                                partRef->y = 0xf060;
+                                                                                partRef->z = 0xe0c0;
+                                                                                partRef->valueD = 0x2000;
+                                                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunSuperNovaRocks)];
                                                                             }
-                                                                            if (local_4i >= 140) {
-                                                                                local_8h = local_4i - 140;
-                                                                                if (!local_8h) {
-                                                                                    for (local_14a = 0; local_14a < 3; local_14a++) {
-                                                                                        D_009E0F98[local_14a] = D_00BD2828[local_14a].f16A;
+                                                                            if (time >= 140) {
+                                                                                pullTime = time - 140;
+                                                                                if (!pullTime) {
+                                                                                    for (slot = 0; slot < 3; slot++) {
+                                                                                        superNovaPartyDepths[slot] = battleActorStates[slot].z;
                                                                                     }
                                                                                 }
-                                                                                for (local_14a = 0; local_14a < 3; local_14a++) {
-                                                                                    if (local_4i + local_14a & 1) {
-                                                                                        D_00BD2828[local_14a].f16A = D_009E0F98[local_14a] + local_8h * 500 / 100 + 10;
+                                                                                for (slot = 0; slot < 3; slot++) {
+                                                                                    if (time + slot & 1) {
+                                                                                        battleActorStates[slot].z = superNovaPartyDepths[slot] + pullTime * 500 / 100 + 10;
                                                                                     } else {
-                                                                                        D_00BD2828[local_14a].f16A = D_009E0F98[local_14a] + local_8h * 500 / 100 + (-10);
+                                                                                        battleActorStates[slot].z = superNovaPartyDepths[slot] + pullTime * 500 / 100 + (-10);
                                                                                     }
                                                                                 }
-                                                                                if (local_4i == 239) {
-                                                                                    for (local_14a = 0; local_14a < 3; local_14a++) {
-                                                                                        D_00BD2828[local_14a].f16A = D_009E0F98[local_14a];
+                                                                                if (time == 239) {
+                                                                                    for (slot = 0; slot < 3; slot++) {
+                                                                                        battleActorStates[slot].z = superNovaPartyDepths[slot];
                                                                                     }
                                                                                 }
                                                                             }
-                                                                            if (local_4i == 220) {
-                                                                                local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043CC7C) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                                local_1Ce->f16 = 50;
+                                                                            if (time == 220) {
+                                                                                partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)FlashSuperNovaWhite)];
+                                                                                partRef->stepC = 50;
                                                                             }
                                                                         } else {
-                                                                            local_4i -= 240;
-                                                                            if (local_4i < 10) {
+                                                                            time -= 240;
+                                                                            if (time < 10) {
                                                                                 if (0) {
                                                                                     /* left out by the compiler */
                                                                                 }
-                                                                                if (local_4i == 9) {
-                                                                                    for (local_14a = 0; local_14a < 256; local_14a++) {
-                                                                                        D_009E0268[local_14a].f00 = 0;
+                                                                                if (time == 9) {
+                                                                                    for (slot = 0; slot < 256; slot++) {
+                                                                                        superNovaSpecks[slot].state = 0;
                                                                                     }
                                                                                 }
                                                                             } else {
-                                                                                local_4i -= 10;
-                                                                                if (local_4i < 70) {
-                                                                                    if (!local_4i) {
-                                                                                        func_005BFF63(41, 64, 0);
-                                                                                        func_005BFF63(32, 64, 742);
-                                                                                        func_005BFF63(41, 64, 688);
+                                                                                time -= 10;
+                                                                                if (time < 70) {
+                                                                                    if (!time) {
+                                                                                        PlayEffectSound(41, 64, 0);
+                                                                                        PlayEffectSound(32, 64, 742);
+                                                                                        PlayEffectSound(41, 64, 688);
                                                                                     }
-                                                                                    if (!local_4i) {
-                                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043DE20) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043DBFD) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043DAA1) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                                        local_1Ce = (S_0043AE8B_m1C *)(func_005BEBC0((int)func_0043CD50) * 32 + (int)&D_00BECDC8[0].f00);
-                                                                                        D_00BF757A = 0;
-                                                                                        D_00BF7579 = D_00BF757A;
-                                                                                        D_00BF7578 = D_00BF7579;
-                                                                                        func_005BFBD5(0x1000, 1);
+                                                                                    if (!time) {
+                                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaBackdrop)];
+                                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaClouds)];
+                                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaCore)];
+                                                                                        partRef = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunSuperNovaSpecks)];
+                                                                                        stageColourBlue = 0;
+                                                                                        stageColourGreen = stageColourBlue;
+                                                                                        stageColourRed = stageColourGreen;
+                                                                                        FadeStageBrightness(0x1000, 1);
                                                                                     }
-                                                                                    if (local_4i == 30) {
-                                                                                        for (local_14a = 0; local_14a < 10; local_14a++) {
-                                                                                            if (D_009E0ECC & 1 << local_14a) {
-                                                                                                func_005C00C8(local_14a);
+                                                                                    if (time == 30) {
+                                                                                        for (slot = 0; slot < 10; slot++) {
+                                                                                            if (superNovaTargets & 1 << slot) {
+                                                                                                ShowTargetHit(slot);
                                                                                             }
                                                                                         }
                                                                                     }
                                                                                     if (0) {
                                                                                         /* left out by the compiler */
                                                                                     }
-                                                                                    if (local_4i == 69) {
-                                                                                        D_009E0F3C = 1;
+                                                                                    if (time == 69) {
+                                                                                        superNovaFinished = 1;
                                                                                     }
                                                                                 }
                                                                             }
@@ -1108,2380 +1172,2705 @@ void func_0043AE8B(void)
             }
         }
     }
-    local_Cj->f02++;
-    if (D_009E0F3C) {
-        func_005BFBD5(0, 30);
-        D_00BEE214 &= 0xf8;
-        D_00BEC99C = 0;
-        local_Cj->f00 = 0xffff;
-        func_0065F610((int)D_009A01B4, "C:\\FF7\\src\\battle\\myoshiok\\lasboss3.cpp", 0x1324);
-        func_0073BF7B(306, 15);
-        func_0073BF7B(304, 15);
-        func_00429292();
-        func_004288F5(D_0099F688);
+    task_now->frame++;
+    if (superNovaFinished) {
+        FadeStageBrightness(0, 30);
+        stageHideFlags &= 0xf8;
+        cinematicEffectActive = 0;
+        task_now->state = 0xffff;
+        FreeMemory((int)superNovaStageFile, "C:\\FF7\\src\\battle\\myoshiok\\lasboss3.cpp", 0x1324);
+        UnloadSoundEffect(306, 15);
+        UnloadSoundEffect(304, 15);
+        DropFirstLayerTextures();
+        LoadEffectSheets(battleResources);
     }
 }
 
-/* @draft 0x0043CBBD ff7 func_0043CBBD */
-void func_0043CBBD(void)
+/* WHAT IT DOES: Task that starts with a white screen and lets it fade.
+ * HOW: Adds white to the screen. The brightness follows a sine from 20 steps down to 0 in the
+ *      last 20 frames of the task's time; the steps are set back to 20 at the end.
+ * Entry: none; reads the running effect task, whose length was given at the start.
+ * Exit: nothing. */
+/* @implements 0x0043CBBD ff7 FadeSuperNovaFromWhite */
+void FadeSuperNovaFromWhite(void)
 {
-    u8 local_8a;
-    S_0043CBBD_m4 *local_4i;
+    u8 whiteness;
+    ShownEffectTask *task;
 
-    local_4i = (S_0043CBBD_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    *(s16 *)&local_8a = func_00661FF8(D_007CD570 * 51) * 255 >> 12;
-    D_00BEC990 = func_005BD3A6(local_8a, local_8a, local_8a);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    *(s16 *)&whiteness = PsxSin(superNovaWhiteFadeStep * 51) * 255 >> 12;
+    battlePacketPointer = AddScreenColour(whiteness, whiteness, whiteness);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 >= local_4i->f16 - 20) {
-            D_007CD570--;
+        if (task->frame >= task->stepC - 20) {
+            superNovaWhiteFadeStep--;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == local_4i->f16) {
-            D_007CD570 = 20;
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0043CC7C ff7 func_0043CC7C */
-void func_0043CC7C(void)
-{
-    u8 local_8a;
-    S_0043CC7C_m4 *local_4i;
-
-    local_4i = (S_0043CC7C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    *(s16 *)&local_8a = func_00661FF8(D_009E183C * 51) * 255 >> 12;
-    D_00BEC990 = func_005BD3A6(local_8a, local_8a, local_8a);
-    if (D_00DB2454) {
-    } else {
-        if (local_4i->f02 < 20) {
-            D_009E183C++;
-        }
-        if (local_4i->f02 >= local_4i->f16 - 20) {
-            D_009E183C--;
-        }
-        local_4i->f02++;
-        if (local_4i->f02 == local_4i->f16) {
-            local_4i->f00 = 0xffff;
+        task->frame++;
+        if (task->frame == task->stepC) {
+            superNovaWhiteFadeStep = 20;
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043CD50 ff7 func_0043CD50 */
-void func_0043CD50(void)
+/* WHAT IT DOES: Task that lets the screen go white and come back.
+ * HOW: Adds white to the screen. The brightness goes up over 20 frames, stays, and goes down
+ *      over the last 20 frames of the task's time, along a sine.
+ * Entry: none; reads the running effect task, whose length was given at the start.
+ * Exit: nothing. */
+/* @implements 0x0043CC7C ff7 FlashSuperNovaWhite */
+void FlashSuperNovaWhite(void)
 {
-    int local_24k;
-    S_00669EEE_m64 *local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    s16 local_10;
-    s16 local_Ci;
-    int local_8h;
-    S_0043CD50_m4 *local_4i;
+    u8 whiteness;
+    ShownEffectTask *task;
 
-    local_4i = (S_0043CD50_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Ci = local_4i->f02 - 60;
-    if (local_Ci < 0) {
-        local_Ci = 128;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    *(s16 *)&whiteness = PsxSin(superNovaWhiteFlashStep * 51) * 255 >> 12;
+    battlePacketPointer = AddScreenColour(whiteness, whiteness, whiteness);
+    if (battlePaused) {
     } else {
-        local_Ci = func_00661FBD(local_Ci * 102) * 128 >> 12;
+        if (task->frame < 20) {
+            superNovaWhiteFlashStep++;
+        }
+        if (task->frame >= task->stepC - 20) {
+            superNovaWhiteFlashStep--;
+        }
+        task->frame++;
+        if (task->frame == task->stepC) {
+            task->state = 0xffff;
+        }
     }
-    func_006615B1((int *)(int)&local_14b, (int *)(int)&local_18e);
-    func_00661436(160, 90);
-    func_00663133((S_00663133_8 *)D_007CD578);
-    func_006631C7((S_00660E0B_8 *)D_007CD578);
-    func_00666D40();
-    for (local_10 = 0; local_10 < 256; local_10++) {
-        if (D_009E0268[local_10].f00 == 1) {
-            local_20i = (S_00669EEE_m64 *)D_009E0EC0;
-            local_1Cj = func_00662B3D((P_009E5084 *)(local_10 * 12 + (int)&D_009E0268[0].f04), (S_00662B3D_C *)((int)local_20i + 8), (int *)(int)&local_8h, (int *)(int)&local_24k);
-            if (local_1Cj > 0) {
-                local_20i->f00 = local_20i->f00 & 0xffffff | 0x2000000;
-                local_20i->f07 = 104;
-                local_20i->f06 = local_Ci;
-                local_20i->f05 = local_Ci;
-                local_20i->f04 = local_Ci;
-                func_00669EEE(local_20i);
+}
+
+/* WHAT IT DOES: Draws the specks of light that fly at the viewer during the nova.
+ * HOW: Up to 256 specks, each one dot on the screen; eight new ones a frame. Each comes nearer
+ *      by 600 a frame and lives for 20 frames. The middle of the screen is moved to 160, 90
+ *      while they are drawn. They fade from frame 60 and the task ends on frame 70. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043CD50 ff7 RunSuperNovaSpecks */
+void RunSuperNovaSpecks(void)
+{
+    int myClipFlag;
+    PsxPacket *packet;
+    int speckDepth;
+    int oldOffsetYHere;
+    int screenMiddleX;
+    s16 i;
+    s16 brightness;
+    int screenDepth;
+    EffectTask *oneTask;
+
+    oneTask = &effectTasks[currentEffectTask];
+    brightness = oneTask->frame - 60;
+    if (brightness < 0) {
+        brightness = 128;
+    } else {
+        brightness = PsxCos(brightness * 102) * 128 >> 12;
+    }
+    PsxReadGeomOffset(&screenMiddleX, &oldOffsetYHere);
+    PsxSetGeomOffset(160, 90);
+    PsxSetRotMatrix((PsxTurnMatrix *)superNovaSpeckMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)superNovaSpeckMatrix);
+    UpdateGteMatrices();
+    for (i = 0; i < 256; i++) {
+        if (superNovaSpecks[i].state == 1) {
+            packet = (PsxPacket *)superNovaPacketBuffer;
+            speckDepth = PsxRotTransPers((EffectScratchVector *)(i * 12 + (int)&superNovaSpecks[0].x), (EffectScratchVector *)((int)packet + 8), &screenDepth, &myClipFlag);
+            if (speckDepth > 0) {
+                packet->tag = packet->tag & 0xffffff | 0x2000000;
+                packet->code = 104;
+                packet->blue = brightness;
+                packet->green = brightness;
+                packet->red = brightness;
+                DrawPsxPrimitive(packet);
             }
         }
     }
-    func_00661436(local_14b, local_18e);
-    if (D_00DB2454) {
+    PsxSetGeomOffset(screenMiddleX, oldOffsetYHere);
+    if (battlePaused) {
     } else {
-        for (local_10 = 0; local_10 < 8; local_10++) {
-            func_0043CF9D();
+        for (i = 0; i < 8; i++) {
+            AddSuperNovaSpeck();
         }
-        for (local_10 = 0; local_10 < 256; local_10++) {
-            if (D_009E0268[local_10].f00) {
-                D_009E0268[local_10].f08 -= 600;
-                D_009E0268[local_10].f02++;
-                if (D_009E0268[local_10].f02 == 20) {
-                    D_009E0268[local_10].f00 = 0;
+        for (i = 0; i < 256; i++) {
+            if (superNovaSpecks[i].state) {
+                superNovaSpecks[i].z -= 600;
+                superNovaSpecks[i].age++;
+                if (superNovaSpecks[i].age == 20) {
+                    superNovaSpecks[i].state = 0;
                 }
             }
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 70) {
-            local_4i->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 70) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043CF9D ff7 func_0043CF9D */
-void func_0043CF9D(void)
+/* WHAT IT DOES: Starts one speck of light at a chance place far away.
+ * HOW: Takes the first free place of 256; does nothing when there is none. The speck starts
+ *      12000 away, up to 1500 to each side.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0043CF9D ff7 AddSuperNovaSpeck */
+void AddSuperNovaSpeck(void)
 {
-    s16 local_8a;
-    s16 local_4i;
+    s16 index;
+    s16 chance;
 
-    for (local_8a = 0; local_8a < 256; local_8a++) {
-        if (!D_009E0268[local_8a].f00) {
-            local_4i = rand() % 0x1000;
-            D_009E0268[local_8a].f00 = 1;
-            D_009E0268[local_8a].f02 = 0;
-            D_009E0268[local_8a].f04 = rand() % 0xbb8 - 0x5dc;
-            D_009E0268[local_8a].f06 = rand() % 0xbb8 - 0x5dc;
-            D_009E0268[local_8a].f08 = 0x2ee0;
+    for (index = 0; index < 256; index++) {
+        if (!superNovaSpecks[index].state) {
+            chance = rand() % 0x1000;
+            superNovaSpecks[index].state = 1;
+            superNovaSpecks[index].age = 0;
+            superNovaSpecks[index].x = rand() % 0xbb8 - 0x5dc;
+            superNovaSpecks[index].y = rand() % 0xbb8 - 0x5dc;
+            superNovaSpecks[index].z = 0x2ee0;
             break;
         }
     }
 }
 
-/* @draft 0x0043D071 ff7 func_0043D071 */
-void func_0043D071(int *arg0, S_0043D071_C *arg1)
+/* WHAT IT DOES: Starts the task that puts the triangles of a model in order of their distance
+ *      from a point.
+ * HOW: Notes the model and the number of its triangles.
+ * Entry: the model, a list of corners with its length in front and then the triangles; the
+ *        point.
+ * Exit: superNovaSortModel and superNovaTriangleCount are set. */
+/* @implements 0x0043D071 ff7 StartSuperNovaTriangleSort */
+void StartSuperNovaTriangleSort(int *model, EffectScratchVector *point)
 {
-    S_0043D071_mC *local_Cb;
-    s16 *local_8;
-    int local_4i;
+    EffectTask *thisTask;
+    s16 *triangles;
+    int vertices;
 
-    D_009E1694 = arg0;
-    local_4i = (int)D_009E1694 + 4;
-    local_8 = (s16 *)(local_4i + *D_009E1694);
-    D_009E1698 = *local_8;
-    local_Cb = (S_0043D071_mC *)(func_005BEBC0((int)func_0043D0EE) * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb->f04 = arg1->f00;
-    local_Cb->f06 = arg1->f02;
-    local_Cb->f08 = arg1->f04;
+    superNovaSortModel = model;
+    vertices = (int)superNovaSortModel + 4;
+    triangles = (s16 *)(vertices + *superNovaSortModel);
+    superNovaTriangleCount = *triangles;
+    thisTask = &effectTasks[StartEffectTask((int)SortSuperNovaTriangles)];
+    thisTask->x = point->x;
+    thisTask->y = point->y;
+    thisTask->z = point->z;
 }
 
-/* @draft 0x0043D0EE ff7 func_0043D0EE */
-void func_0043D0EE(void)
+/* WHAT IT DOES: Task that finds the order in which the triangles of a model break off, nearest
+ *      to the given point first.
+ * HOW: The first frame sets the triangles' ages, speeds and offsets to 0. Each later frame
+ *      finds the next 64 by looking through all that are left; the ages serve as marks and are
+ *      cleared at the end. By a slip the second and third corner are read from the work memory
+ *      and not from the model, so only the first corner counts.
+ * Entry: none; reads the running effect task.
+ * Exit: superNovaTriangleOrder is filled. */
+/* @implements 0x0043D0EE ff7 SortSuperNovaTriangles */
+void SortSuperNovaTriangles(void)
 {
-    s16 local_40j;
-    s16 local_3Cn;
-    u32 local_38g;
-    s16 local_34i;
-    s16 local_30f;
-    s16 *local_2Cj;
-    int unused_28o;
-    S_0043D0EE_m24 *local_24e;
-    u32 local_20b;
-    S_0043D0EE_m1C *local_1Cf;
-    S_0043D0EE_m18 *local_18p;
-    s16 local_14a;
-    int local_10n;
-    S_0043D0EE_mC *local_Cj;
-    S_0043D0EE_m8 *local_8h;
-    S_0043D0EE_m4 *local_4i;
+    s16 firstPlace;
+    s16 myLastPlace;
+    u32 oneNearestDistance;
+    s16 candidate;
+    s16 index;
+    s16 *triangleWords;
+    int curUnused;
+    EffectTask *task;
+    u32 squaredDistance;
+    SuperNovaTriangleGap *difference;
+    PsxShortVector *cornerC;
+    s16 myNearest;
+    int corners;
+    PsxShortVector *ownCornerB;
+    ScratchCorners *cornerA;
+    PsxShortVector *centre;
 
-    local_24e = (S_0043D0EE_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!local_24e->f02) {
-        for (local_30f = 0; local_30f < D_009E1698; local_30f++) {
-            D_009E0250[local_30f] = 0;
-            D_009A01BC[local_30f].f04 = 0;
-            D_009A01BC[local_30f].f02 = 0;
-            D_009A01BC[local_30f].f00 = 0;
-            D_009E0E6C[local_30f].f04 = 0;
-            D_009E0E6C[local_30f].f02 = 0;
-            D_009E0E6C[local_30f].f00 = 0;
+    task = &effectTasks[currentEffectTask];
+    if (!task->frame) {
+        for (index = 0; index < superNovaTriangleCount; index++) {
+            superNovaPieceAges[index] = 0;
+            superNovaPieceSpeeds[index].z = 0;
+            superNovaPieceSpeeds[index].y = 0;
+            superNovaPieceSpeeds[index].x = 0;
+            superNovaPieceOffsets[index].z = 0;
+            superNovaPieceOffsets[index].y = 0;
+            superNovaPieceOffsets[index].x = 0;
         }
-        local_24e->f02++;
+        task->frame++;
     } else {
-        local_8h = (S_0043D0EE_m8 *)func_00660AC0(0);
-        local_Cj = (S_0043D0EE_mC *)((int)local_8h + 8);
-        local_18p = (S_0043D0EE_m18 *)((int)local_Cj + 8);
-        local_4i = (S_0043D0EE_m4 *)((int)local_18p + 8);
-        local_1Cf = (S_0043D0EE_m1C *)((int)local_4i + 8);
-        local_10n = (int)D_009E1694 + 4;
-        local_2Cj = (s16 *)(local_10n + *D_009E1694);
-        local_2Cj += 2;
-        local_40j = (local_24e->f02 - 1) * 64;
-        local_3Cn = local_40j + 64;
-        if (local_3Cn > D_009E1698) {
-            local_3Cn = D_009E1698;
+        cornerA = GetScratchpad(0);
+        ownCornerB = (PsxShortVector *)((int)cornerA + 8);
+        cornerC = (PsxShortVector *)((int)ownCornerB + 8);
+        centre = (PsxShortVector *)((int)cornerC + 8);
+        difference = (SuperNovaTriangleGap *)((int)centre + 8);
+        corners = (int)superNovaSortModel + 4;
+        triangleWords = (s16 *)(corners + *superNovaSortModel);
+        triangleWords += 2;
+        firstPlace = (task->frame - 1) * 64;
+        myLastPlace = firstPlace + 64;
+        if (myLastPlace > superNovaTriangleCount) {
+            myLastPlace = superNovaTriangleCount;
         }
-        for (local_30f = local_40j; local_30f < local_3Cn; local_30f++) {
-            local_38g = -1;
-            for (local_34i = 0; local_34i < D_009E1698; local_34i++) {
-                if (!D_009E0250[local_34i]) {
-                    local_8h = (S_0043D0EE_m8 *)(local_10n + local_2Cj[local_34i * 8]);
-                    local_4i->f00 = (local_8h->f00 + local_Cj->f00 + local_18p->f00) / 3;
-                    local_4i->f02 = (local_8h->f02 + local_Cj->f02 + local_18p->f02) / 3;
-                    local_4i->f04 = (local_8h->f04 + local_Cj->f04 + local_18p->f04) / 3;
-                    local_1Cf->f00 = local_4i->f00 - local_24e->f04;
-                    local_1Cf->f04 = local_4i->f02 - local_24e->f06;
-                    local_1Cf->f08 = local_4i->f04 - local_24e->f08;
-                    local_20b = local_1Cf->f00 * local_1Cf->f00 + local_1Cf->f04 * local_1Cf->f04 + local_1Cf->f08 * local_1Cf->f08;
-                    if (local_20b < local_38g) {
-                        local_38g = local_20b;
-                        local_14a = local_34i;
+        for (index = firstPlace; index < myLastPlace; index++) {
+            oneNearestDistance = -1;
+            for (candidate = 0; candidate < superNovaTriangleCount; candidate++) {
+                if (!superNovaPieceAges[candidate]) {
+                    cornerA = (ScratchCorners *)(corners + triangleWords[candidate * 8]);
+                    centre->x = (cornerA->corner0X + ownCornerB->x + cornerC->x) / 3;
+                    centre->y = (cornerA->corner0Y + ownCornerB->y + cornerC->y) / 3;
+                    centre->z = (cornerA->corner0Z + ownCornerB->z + cornerC->z) / 3;
+                    difference->x = centre->x - task->x;
+                    difference->y = centre->y - task->y;
+                    difference->z = centre->z - task->z;
+                    squaredDistance = difference->x * difference->x + difference->y * difference->y + difference->z * difference->z;
+                    if (squaredDistance < oneNearestDistance) {
+                        oneNearestDistance = squaredDistance;
+                        myNearest = candidate;
                     }
                 }
             }
-            D_009E0F38[local_30f] = local_14a;
-            D_009E0250[local_14a] = 1;
+            superNovaTriangleOrder[index] = myNearest;
+            superNovaPieceAges[myNearest] = 1;
         }
-        local_24e->f02++;
-        if (local_30f == D_009E1698) {
-            for (local_30f = 0; local_30f < D_009E1698; local_30f++) {
-                D_009E0250[local_30f] = 0;
+        task->frame++;
+        if (index == superNovaTriangleCount) {
+            for (index = 0; index < superNovaTriangleCount; index++) {
+                superNovaPieceAges[index] = 0;
             }
-            local_24e->f00 = 0xffff;
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043D44F ff7 func_0043D44F */
-void func_0043D44F(void)
+/* WHAT IT DOES: Shows one of two pictures of formulas at a fixed place of the screen.
+ * HOW: Drawn without the camera, 4000 away. Gets bright and dark again along a sine over the
+ *      time given at the start.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043D44F ff7 DrawSuperNovaFormulaPicture */
+void DrawSuperNovaFormulaPicture(void)
 {
-    int local_28i[4];
-    int local_18d[2];
-    int local_10c[2];
-    s16 local_8f;
-    S_0043D44F_m4 *local_4i;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    s16 brightness;
+    ShownEffectTask *picture;
 
-    local_4i = (S_0043D44F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_0066239E((P_00B3F1F0 *)D_009E1840, (S_00663133_8 *)(int)local_28i);
-    func_00662E50((S_005D2B8F_C *)(int)local_28i, (P_00A97BB4 *)D_007CD5C0);
-    *(int *)((char *)local_18d + 2) = local_4i->f04;
-    *(int *)((char *)local_18d + 6) = local_4i->f06;
-    *(int *)((char *)local_10c + 2) = local_4i->f08;
-    func_00663133((S_00663133_8 *)(int)local_28i);
-    func_006631C7((S_00660E0B_8 *)(int)local_28i);
-    D_007CD5A8 = func_00688985(D_007CD5B8[local_4i->f16], D_009E1838);
-    D_007CD5AC = func_00688945(D_007CD5B8[local_4i->f16], D_009E1838);
-    local_8f = func_00661FF8(0x800 / local_4i->f14 * local_4i->f02) * 128 >> 12;
-    if (local_8f > 128) {
-        local_8f = 128;
+    picture = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PsxRotMatrix((EffectScratchVector *)superNovaFormulaTurn, (PsxTurnMatrix *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)superNovaFormulaScale);
+    *(int *)((char *)shiftXY + 2) = picture->x;
+    *(int *)((char *)shiftXY + 6) = picture->y;
+    *(int *)((char *)matrixDepth + 2) = picture->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    superNovaFormulaAnimation = GetSecondOfSet(superNovaFormulaDrawings[picture->stepC], superNovaDrawings);
+    superNovaFormulaTexture = GetSpriteOfSet(superNovaFormulaDrawings[picture->stepC], superNovaDrawings);
+    brightness = PsxSin(0x800 / picture->valueC * picture->frame) * 128 >> 12;
+    if (brightness > 128) {
+        brightness = 128;
     }
-    D_007CD5B2 = local_8f;
-    D_007CD5B1 = D_007CD5B2;
-    D_007CD5B0 = D_007CD5B1;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CD5A8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    superNovaFormulaBlue = brightness;
+    superNovaFormulaGreen = superNovaFormulaBlue;
+    superNovaFormulaRed = superNovaFormulaGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaFormulaAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == local_4i->f14) {
-            local_4i->f00 = 0xffff;
+        picture->frame++;
+        if (picture->frame == picture->valueC) {
+            picture->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043D5C4 ff7 func_0043D5C4 */
-void func_0043D5C4(void)
+/* WHAT IT DOES: Starts four rows of formulas, one every fifth frame.
+ * HOW: The rows stand below each other, 140 apart, the last one a row lower. Ends itself after
+ *      the fourth. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043D5C4 ff7 RunSuperNovaFormulaRows */
+void RunSuperNovaFormulaRows(void)
 {
-    S_0043D5C4_m8 *local_8a;
-    S_0043D5C4_m4 *local_4i;
+    ShownEffectTask *thisRow;
+    ShownEffectTask *task;
 
-    local_4i = (S_0043D5C4_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!(local_4i->f02 % 5)) {
-            local_8a = (S_0043D5C4_m8 *)(func_005BEBC0((int)func_0043D6AE) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = 200;
-            local_8a->f06 = local_4i->f16 * 140 + (local_4i->f16 - 3 ? 0 : 140) + (-300);
-            local_8a->f08 = 0xfa0;
-            local_8a->f16 = local_4i->f16;
-            local_4i->f16++;
-            if (local_4i->f16 == 4) {
-                local_4i->f00 = 0xffff;
-            }
-        }
-        local_4i->f02++;
-    }
-}
-
-/* @draft 0x0043D6AE ff7 func_0043D6AE */
-void func_0043D6AE(void)
-{
-    int local_28i[4];
-    int local_18d[2];
-    int local_10c[2];
-    s16 local_8f;
-    S_0043D6AE_m4 *local_4i;
-
-    local_4i = (S_0043D6AE_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_0066239E((P_00B3F1F0 *)D_009E1848, (S_00663133_8 *)(int)local_28i);
-    func_00662E50((S_005D2B8F_C *)(int)local_28i, (P_00A97BB4 *)D_007CD5E0);
-    *(int *)((char *)local_18d + 2) = local_4i->f04;
-    *(int *)((char *)local_18d + 6) = local_4i->f06;
-    *(int *)((char *)local_10c + 2) = local_4i->f08;
-    func_00663133((S_00663133_8 *)(int)local_28i);
-    func_006631C7((S_00660E0B_8 *)(int)local_28i);
-    D_007CD5D0 = func_00688985(52, D_009E1838);
-    D_007CD5D4 = func_00688945(52, D_009E1838);
-    D_007CD5DC = local_4i->f16;
-    local_8f = func_00661FF8(local_4i->f02 * 68) * 128 >> 12;
-    if (local_8f > 128) {
-        local_8f = 128;
-    }
-    D_007CD5DA = local_8f;
-    D_007CD5D9 = D_007CD5DA;
-    D_007CD5D8 = D_007CD5D9;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CD5D0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0043D802 ff7 func_0043D802 */
-void func_0043D802(void)
-{
-    S_0043D802_m8 *local_8a;
-    S_0043D802_m4 *local_4i;
-
-    local_4i = (S_0043D802_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
-    } else {
-        if (!(local_4i->f02 % 10)) {
-            local_8a = (S_0043D802_m8 *)(func_005BEBC0((int)func_0043D8F4) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8a->f04 = 0xf448;
-            local_8a->f06 = local_4i->f16 * 100 - 800;
-            local_8a->f08 = 0xfa0;
-            local_8a->f0C = 350;
-            local_8a->f02 = local_4i->f16 * 10;
-            local_8a->f16 = local_4i->f16;
-            local_8a->f1A = 0;
-            local_4i->f16++;
-            if (local_4i->f16 == 4) {
-                local_4i->f00 = 0xffff;
+        if (!(task->frame % 5)) {
+            thisRow = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaFormulaRow)];
+            thisRow->x = 200;
+            thisRow->y = task->stepC * 140 + (task->stepC - 3 ? 0 : 140) + (-300);
+            thisRow->z = 0xfa0;
+            thisRow->stepC = task->stepC;
+            task->stepC++;
+            if (task->stepC == 4) {
+                task->state = 0xffff;
             }
         }
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x0043D8F4 ff7 func_0043D8F4 */
-void func_0043D8F4(void)
+/* WHAT IT DOES: Shows one row of formulas for 30 frames.
+ * HOW: The row's number chooses the frame of the sprite. Drawn without the camera; gets bright
+ *      and dark again along a sine.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043D6AE ff7 DrawSuperNovaFormulaRow */
+void DrawSuperNovaFormulaRow(void)
 {
-    int local_28i[4];
-    int local_18d[2];
-    int local_10c[2];
-    s16 local_8f;
-    S_0043D8F4_m4 *local_4i;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    s16 brightness;
+    ShownEffectTask *row;
 
-    local_4i = (S_0043D8F4_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_0066239E((P_00B3F1F0 *)D_009E1850, (S_00663133_8 *)(int)local_28i);
-    func_00662E50((S_005D2B8F_C *)(int)local_28i, (P_00A97BB4 *)D_007CD600);
-    *(int *)((char *)local_18d + 2) = local_4i->f04;
-    *(int *)((char *)local_18d + 6) = local_4i->f06;
-    *(int *)((char *)local_10c + 2) = local_4i->f08;
-    func_00663133((S_00663133_8 *)(int)local_28i);
-    func_006631C7((S_00660E0B_8 *)(int)local_28i);
-    func_00666D40();
-    D_007CD5F0 = func_00688985(50, D_009E1838);
-    D_007CD5F4 = func_00688945(50, D_009E1838);
-    D_007CD5FC = local_4i->f16;
-    local_8f = func_00661FBD(local_4i->f02 * 20) * 256 >> 12;
-    if (local_8f > 128) {
-        local_8f = 128;
+    row = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PsxRotMatrix((EffectScratchVector *)superNovaFormulaRowTurn, (PsxTurnMatrix *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)superNovaFormulaRowScale);
+    *(int *)((char *)shiftXY + 2) = row->x;
+    *(int *)((char *)shiftXY + 6) = row->y;
+    *(int *)((char *)matrixDepth + 2) = row->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    superNovaFormulaRowAnimation = GetSecondOfSet(52, superNovaDrawings);
+    superNovaFormulaRowTexture = GetSpriteOfSet(52, superNovaDrawings);
+    superNovaFormulaRowFrame = row->stepC;
+    brightness = PsxSin(row->frame * 68) * 128 >> 12;
+    if (brightness > 128) {
+        brightness = 128;
     }
-    D_007CD5FA = local_8f;
-    D_007CD5F9 = D_007CD5FA;
-    D_007CD5F8 = D_007CD5F9;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CD5F0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    superNovaFormulaRowBlue = brightness;
+    superNovaFormulaRowGreen = superNovaFormulaRowBlue;
+    superNovaFormulaRowRed = superNovaFormulaRowGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaFormulaRowAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_4i->f1A++ < 8) {
-            local_4i->f04 += local_4i->f0C;
-            local_4i->f0C -= local_4i->f0C / 8;
-        }
-        local_4i->f02++;
-        if (local_4i->f02 == 50) {
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0043DAA1 ff7 func_0043DAA1 */
-void func_0043DAA1(void)
-{
-    int local_30[4];
-    int local_20f[2];
-    int local_18d[2];
-    int local_10c;
-    int local_Ch;
-    s16 local_8g;
-    S_0043DAA1_m4 *local_4i;
-
-    local_4i = (S_0043DAA1_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8g = local_4i->f02 - 60;
-    if (local_8g < 0) {
-        local_8g = 128;
-    } else {
-        local_8g = func_00661FBD(local_8g * 102) * 128 >> 12;
-    }
-    func_006615B1((int *)(int)&local_Ch, (int *)(int)&local_10c);
-    func_00661436(160, 90);
-    D_009E185C = local_4i->f02 * 4;
-    func_0066239E((P_00B3F1F0 *)D_009E1858, (S_00663133_8 *)(int)local_30);
-    func_00662E50((S_005D2B8F_C *)(int)local_30, (P_00A97BB4 *)D_007CD620);
-    *(int *)((char *)local_20f + 2) = 0;
-    *(int *)((char *)local_20f + 6) = 0;
-    *(int *)((char *)local_18d + 2) = 0xfa0;
-    func_00663133((S_00663133_8 *)(int)local_30);
-    func_006631C7((S_00660E0B_8 *)(int)local_30);
-    D_007CD610 = func_00688905(36, D_009E1838);
-    D_007CD61A = local_8g;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD610, D_00BD27D8 + 112, 12, D_00BEC990);
-    func_00661436(local_Ch, local_10c);
-    if (D_00DB2454) {
-    } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 70) {
-            local_4i->f00 = 0xffff;
+        row->frame++;
+        if (row->frame == 30) {
+            row->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043DBFD ff7 func_0043DBFD */
-void func_0043DBFD(void)
+/* WHAT IT DOES: Starts four rows of formulas that slide in from the left, one every tenth
+ *      frame.
+ * HOW: Each row gets its number of frames as if it had started with the first, so that all go
+ *      out together. Ends itself after the fourth. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043D802 ff7 RunSuperNovaSlidingRows */
+void RunSuperNovaSlidingRows(void)
 {
-    s16 local_38j[2];
-    s16 local_34i;
-    int local_30g[4];
-    int local_20e[2];
-    int local_18b[2];
-    int local_10;
-    int local_Ci;
-    s16 local_8h;
-    S_0043DBFD_m4 *local_4i;
+    MovingEffectTask *thisRow;
+    ShownEffectTask *task;
 
-    local_4i = (S_0043DBFD_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8h = local_4i->f02 - 60;
-    if (local_8h < 0) {
-        local_8h = 128;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        local_8h = func_00661FBD(local_8h * 102) * 128 >> 12;
+        if (!(task->frame % 10)) {
+            thisRow = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaSlidingRow)];
+            thisRow->x = 0xf448;
+            thisRow->y = task->stepC * 100 - 800;
+            thisRow->z = 0xfa0;
+            thisRow->stepX = 350;
+            thisRow->frame = task->stepC * 10;
+            thisRow->stepC = task->stepC;
+            thisRow->stepD = 0;
+            task->stepC++;
+            if (task->stepC == 4) {
+                task->state = 0xffff;
+            }
+        }
+        task->frame++;
     }
-    func_006615B1((int *)(int)&local_Ci, (int *)(int)&local_10);
-    func_00661436(160, 90);
-    local_38j[0] = 0;
-    local_38j[1] = 0;
-    local_34i = local_4i->f02 * 8;
-    func_0066239E((P_00B3F1F0 *)(int)local_38j, (S_00663133_8 *)(int)local_30g);
-    func_00662E50((S_005D2B8F_C *)(int)local_30g, (P_00A97BB4 *)D_007CD640);
-    *(int *)((char *)local_20e + 2) = 0;
-    *(int *)((char *)local_20e + 6) = 0;
-    *(int *)((char *)local_18b + 2) = 0x1770;
-    func_00663133((S_00663133_8 *)(int)local_30g);
-    func_006631C7((S_00660E0B_8 *)(int)local_30g);
-    D_007CD630 = func_00688985(35, D_009E1838);
-    D_007CD634 = func_00688945(35, D_009E1838);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CD630, D_00BD27D8 + 0x4070, 1, D_00BEC990);
-    local_38j[0] = 0;
-    local_38j[1] = 0;
-    local_34i = -local_4i->f02 * 8;
-    func_0066239E((P_00B3F1F0 *)(int)local_38j, (S_00663133_8 *)(int)local_30g);
-    func_00662E50((S_005D2B8F_C *)(int)local_30g, (P_00A97BB4 *)D_007CD640);
-    *(int *)((char *)local_20e + 2) = 0;
-    *(int *)((char *)local_20e + 6) = 0;
-    *(int *)((char *)local_18b + 2) = 0x1770;
-    func_00663133((S_00663133_8 *)(int)local_30g);
-    func_006631C7((S_00660E0B_8 *)(int)local_30g);
-    D_007CD63A = local_8h;
-    D_007CD639 = D_007CD63A;
-    D_007CD638 = D_007CD639;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CD630, D_00BD27D8 + 0x4070, 1, D_00BEC990);
-    func_00661436(local_Ci, local_10);
-    if (D_00DB2454) {
+}
+
+/* WHAT IT DOES: Moves and shows one row of formulas that slides in.
+ * HOW: Moves to the right for eight frames, by an eighth less each frame. The row's number
+ *      chooses the frame of the sprite. Drawn without the camera; fades along a cosine and ends
+ *      at frame 50.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043D8F4 ff7 DrawSuperNovaSlidingRow */
+void DrawSuperNovaSlidingRow(void)
+{
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    s16 brightness;
+    MovingEffectTask *row;
+
+    row = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    PsxRotMatrix((EffectScratchVector *)superNovaSlidingRowTurn, (PsxTurnMatrix *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)superNovaSlidingRowScale);
+    *(int *)((char *)shiftXY + 2) = row->x;
+    *(int *)((char *)shiftXY + 6) = row->y;
+    *(int *)((char *)matrixDepth + 2) = row->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    UpdateGteMatrices();
+    superNovaSlidingRowAnimation = GetSecondOfSet(50, superNovaDrawings);
+    superNovaSlidingRowTexture = GetSpriteOfSet(50, superNovaDrawings);
+    superNovaSlidingRowFrame = row->stepC;
+    brightness = PsxCos(row->frame * 20) * 256 >> 12;
+    if (brightness > 128) {
+        brightness = 128;
+    }
+    superNovaSlidingRowBlue = brightness;
+    superNovaSlidingRowGreen = superNovaSlidingRowBlue;
+    superNovaSlidingRowRed = superNovaSlidingRowGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaSlidingRowAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 70) {
-            local_4i->f00 = 0xffff;
+        if (row->stepD++ < 8) {
+            row->x += row->stepX;
+            row->stepX -= row->stepX / 8;
+        }
+        row->frame++;
+        if (row->frame == 50) {
+            row->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043DE20 ff7 func_0043DE20 */
-void func_0043DE20(void)
+/* WHAT IT DOES: Draws the turning model in the middle of the nova.
+ * HOW: Drawn without the camera, 4000 away, with the middle of the screen at 160, 90; turns
+ *      slowly about z. Fades from frame 60 and ends on frame 70.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043DAA1 ff7 DrawSuperNovaCore */
+void DrawSuperNovaCore(void)
 {
-    int unused_34d;
-    int local_30i[4];
-    int local_20g[2];
-    int local_18e[2];
-    int local_10c;
-    int local_Ch;
-    s16 local_8g;
-    S_0043DE20_m4 *local_4i;
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    int oldOffsetY;
+    int myOldOffsetX;
+    s16 brightnessNow;
+    EffectTask *oneTask;
 
-    local_4i = (S_0043DE20_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8g = local_4i->f02 - 60;
-    if (local_8g < 0) {
-        local_8g = 128;
+    oneTask = &effectTasks[currentEffectTask];
+    brightnessNow = oneTask->frame - 60;
+    if (brightnessNow < 0) {
+        brightnessNow = 128;
     } else {
-        local_8g = func_00661FBD(local_8g * 102) * 128 >> 12;
+        brightnessNow = PsxCos(brightnessNow * 102) * 128 >> 12;
     }
-    func_006615B1((int *)(int)&local_Ch, (int *)(int)&local_10c);
-    func_00661436(160, 90);
-    func_0066239E((P_00B3F1F0 *)D_009E1860, (S_00663133_8 *)(int)local_30i);
-    func_00662E50((S_005D2B8F_C *)(int)local_30i, (P_00A97BB4 *)D_007CD660);
-    *(int *)((char *)local_20g + 2) = 0;
-    *(int *)((char *)local_20g + 6) = 0;
-    *(int *)((char *)local_18e + 2) = 0x1770;
-    func_00663133((S_00663133_8 *)(int)local_30i);
-    func_006631C7((S_00660E0B_8 *)(int)local_30i);
-    D_007CD650 = func_00688985(34, D_009E1838);
-    D_007CD654 = func_00688945(34, D_009E1838);
-    D_007CD65A = local_8g;
-    D_007CD659 = D_007CD65A;
-    D_007CD658 = D_007CD659;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CD650, D_00BD27D8 + 0x4070, 1, D_00BEC990);
-    func_00661436(local_Ch, local_10c);
-    if (D_00DB2454) {
+    PsxReadGeomOffset(&myOldOffsetX, &oldOffsetY);
+    PsxSetGeomOffset(160, 90);
+    superNovaCoreTurnZ = oneTask->frame * 4;
+    PsxRotMatrix((EffectScratchVector *)superNovaCoreTurn, (PsxTurnMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)superNovaCoreScale);
+    *(int *)((char *)matrixShift + 2) = 0;
+    *(int *)((char *)matrixShift + 6) = 0;
+    *(int *)((char *)shiftZ + 2) = 0xfa0;
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    superNovaCoreModel = GetDrawingOfSet(36, superNovaDrawings);
+    superNovaCoreFade = brightnessNow;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaCoreModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    PsxSetGeomOffset(myOldOffsetX, oldOffsetY);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 70) {
-            local_4i->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 70) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043DF98 ff7 func_0043DF98 */
-void func_0043DF98(void)
+/* WHAT IT DOES: Draws two layers of the nova's glow that turn against each other.
+ * HOW: The same sprite twice, 6000 away, without the camera. The colour is set between the two,
+ *      so the first layer fades one frame later than the second. Fades from frame 60 and ends
+ *      on frame 70.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043DBFD ff7 DrawSuperNovaClouds */
+void DrawSuperNovaClouds(void)
 {
-    int local_14i;
-    int local_10d;
-    S_0043DF98_mC *local_Cf;
-    s16 local_8f;
-    S_0043DF98_m4 *local_4i;
+    s16 theTurn[2];
+    s16 angleZ;
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    int oldOffsetY;
+    int myOldOffsetX;
+    s16 brightnessNow;
+    EffectTask *oneTask;
 
-    local_4i = (S_0043DF98_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    oneTask = &effectTasks[currentEffectTask];
+    brightnessNow = oneTask->frame - 60;
+    if (brightnessNow < 0) {
+        brightnessNow = 128;
+    } else {
+        brightnessNow = PsxCos(brightnessNow * 102) * 128 >> 12;
+    }
+    PsxReadGeomOffset(&myOldOffsetX, &oldOffsetY);
+    PsxSetGeomOffset(160, 90);
+    theTurn[0] = 0;
+    theTurn[1] = 0;
+    angleZ = oneTask->frame * 8;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)superNovaCloudsScale);
+    *(int *)((char *)matrixShift + 2) = 0;
+    *(int *)((char *)matrixShift + 6) = 0;
+    *(int *)((char *)shiftZ + 2) = 0x1770;
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    superNovaCloudsAnimation = GetSecondOfSet(35, superNovaDrawings);
+    superNovaCloudsTexture = GetSpriteOfSet(35, superNovaDrawings);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaCloudsAnimation, battleOrderingTable + 0x4070, 1, battlePacketPointer);
+    theTurn[0] = 0;
+    theTurn[1] = 0;
+    angleZ = -oneTask->frame * 8;
+    PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)superNovaCloudsScale);
+    *(int *)((char *)matrixShift + 2) = 0;
+    *(int *)((char *)matrixShift + 6) = 0;
+    *(int *)((char *)shiftZ + 2) = 0x1770;
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    superNovaCloudsBlue = brightnessNow;
+    superNovaCloudsGreen = superNovaCloudsBlue;
+    superNovaCloudsRed = superNovaCloudsGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaCloudsAnimation, battleOrderingTable + 0x4070, 1, battlePacketPointer);
+    PsxSetGeomOffset(myOldOffsetX, oldOffsetY);
+    if (battlePaused) {
+    } else {
+        oneTask->frame++;
+        if (oneTask->frame == 70) {
+            oneTask->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the still picture behind the nova.
+ * HOW: Drawn without the camera, 6000 away, with the middle of the screen at 160, 90. Fades
+ *      from frame 60 and ends on frame 70.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043DE20 ff7 DrawSuperNovaBackdrop */
+void DrawSuperNovaBackdrop(void)
+{
+    int spare;
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    int oldOffsetY;
+    int myOldOffsetX;
+    s16 brightnessNow;
+    EffectTask *oneTask;
+
+    oneTask = &effectTasks[currentEffectTask];
+    brightnessNow = oneTask->frame - 60;
+    if (brightnessNow < 0) {
+        brightnessNow = 128;
+    } else {
+        brightnessNow = PsxCos(brightnessNow * 102) * 128 >> 12;
+    }
+    PsxReadGeomOffset(&myOldOffsetX, &oldOffsetY);
+    PsxSetGeomOffset(160, 90);
+    PsxRotMatrix((EffectScratchVector *)superNovaBackdropTurn, (PsxTurnMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)superNovaBackdropScale);
+    *(int *)((char *)matrixShift + 2) = 0;
+    *(int *)((char *)matrixShift + 6) = 0;
+    *(int *)((char *)shiftZ + 2) = 0x1770;
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    superNovaBackdropAnimation = GetSecondOfSet(34, superNovaDrawings);
+    superNovaBackdropTexture = GetSpriteOfSet(34, superNovaDrawings);
+    superNovaBackdropBlue = brightnessNow;
+    superNovaBackdropGreen = superNovaBackdropBlue;
+    superNovaBackdropRed = superNovaBackdropGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaBackdropAnimation, battleOrderingTable + 0x4070, 1, battlePacketPointer);
+    PsxSetGeomOffset(myOldOffsetX, oldOffsetY);
+    if (battlePaused) {
+    } else {
+        oneTask->frame++;
+        if (oneTask->frame == 70) {
+            oneTask->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Starts the rocks that are torn from the ground while the sun stands over the
+ *      party.
+ * HOW: One rock every second frame, of a chance kind, place and size. For 140 frames they rise
+ *      straight up. After that they fly along z, away from the sun, and lose their speed more
+ *      slowly. The task ends on frame 220. Halts while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043DF98 ff7 RunSuperNovaRocks */
+void RunSuperNovaRocks(void)
+{
+    int height;
+    int rockSize;
+    MovingEffectTask *rock;
+    s16 curDepth;
+    EffectTask *task;
+
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (local_4i->f02 < 140) {
-        if (!(local_4i->f02 % 2)) {
-            local_Cf = (S_0043DF98_mC *)(func_005BEBC0((int)func_0043E225) * 32 + (int)&D_00BECDC8[0].f00);
-            local_8f = rand() % 0xfa0;
-            local_Cf->f04 = rand() % 0x1770 - 0xbb8;
-            local_Cf->f06 = 0;
-            local_Cf->f08 = local_8f - 1000;
-            local_Cf->f0C = 0;
-            local_Cf->f0E = -500 - rand() % 0x5dc;
-            local_Cf->f10 = 0;
+    if (task->frame < 140) {
+        if (!(task->frame % 2)) {
+            rock = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaRock)];
+            curDepth = rand() % 0xfa0;
+            rock->x = rand() % 0x1770 - 0xbb8;
+            rock->y = 0;
+            rock->z = curDepth - 1000;
+            rock->stepX = 0;
+            rock->stepY = -500 - rand() % 0x5dc;
+            rock->stepZ = 0;
             if (0) {
-                local_10d = 0x4000;
+                rockSize = 0x4000;
             } else {
-                local_10d = rand() % 0x3800 + 0x800;
+                rockSize = rand() % 0x3800 + 0x800;
             }
-            local_Cf->f18 = *(u16 *)&local_10d;
-            local_Cf->f1A = 0;
-            local_Cf->f16 = rand() % 3;
-            local_Cf->f14 = 20;
+            rock->valueD = *(u16 *)&rockSize;
+            rock->stepD = 0;
+            rock->stepC = rand() % 3;
+            rock->valueC = 20;
         }
     } else {
-        D_007B93A0 = 0xf00;
-        if (!(local_4i->f02 % 2)) {
-            local_Cf = (S_0043DF98_mC *)(func_005BEBC0((int)func_0043E225) * 32 + (int)&D_00BECDC8[0].f00);
-            local_Cf->f04 = rand() % 0x2710 - 0x1388;
+        superNovaRockDrag = 0xf00;
+        if (!(task->frame % 2)) {
+            rock = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaRock)];
+            rock->x = rand() % 0x2710 - 0x1388;
             if (0) {
-                local_14i = 0;
+                height = 0;
             } else {
-                local_14i = rand() % 500 - 500;
+                height = rand() % 500 - 500;
             }
-            local_Cf->f06 = local_14i;
-            local_Cf->f08 = rand() % 0x7d0 - 0x7d0;
-            local_Cf->f0C = 0;
-            local_Cf->f0E = -50 - rand() % 200;
-            local_Cf->f10 = 780 - rand() % 400;
-            local_Cf->f18 = rand() % 0x2c00 + 0x400;
-            local_Cf->f1A = 0;
-            local_Cf->f16 = rand() % 3;
-            local_Cf->f14 = 20;
+            rock->y = height;
+            rock->z = rand() % 0x7d0 - 0x7d0;
+            rock->stepX = 0;
+            rock->stepY = -50 - rand() % 200;
+            rock->stepZ = 780 - rand() % 400;
+            rock->valueD = rand() % 0x2c00 + 0x400;
+            rock->stepD = 0;
+            rock->stepC = rand() % 3;
+            rock->valueC = 20;
         }
     }
-    local_4i->f02++;
-    if (local_4i->f02 == 220) {
-        local_4i->f00 = 0xffff;
+    task->frame++;
+    if (task->frame == 220) {
+        task->state = 0xffff;
     }
 }
 
-/* @draft 0x0043E225 ff7 func_0043E225 */
-void func_0043E225(void)
+/* WHAT IT DOES: Moves and draws one rock.
+ * HOW: Tumbles about all three axes. The speed is multiplied by the common drag each frame. In
+ *      its last 8 frames it is drawn see-through and fades along a sine.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043E225 ff7 DrawSuperNovaRock */
+void DrawSuperNovaRock(void)
 {
-    s16 local_40k[2];
-    s16 local_3Ck;
-    int local_38e[4];
-    int local_28g[2];
-    int local_20e[2];
-    s16 local_18b;
-    S_0043E225_m14 *local_14p;
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 angleZ;
+    int matrix[4];
+    int myMatrixShift[2];
+    int matrixDepth[2];
+    s16 framesLeft;
+    MovingEffectTask *ownRock;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_14p = (S_0043E225_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_40k[0] = local_14p->f02 * -256;
-    local_40k[1] = local_14p->f02 * 100;
-    local_3Ck = local_14p->f02 * 20;
-    func_00662598((P_009E5084 *)(int)local_40k, (S_005D2B8F_C *)(int)local_38e);
-    local_8h = local_14p->f18;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_38e, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_28g + 2) = local_14p->f04;
-    *(int *)((char *)local_28g + 6) = local_14p->f06;
-    *(int *)((char *)local_20e + 2) = local_14p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_38e, (S_00660E0B_8 *)(int)local_38e);
-    func_00663133((S_00663133_8 *)(int)local_38e);
-    func_006631C7((S_00660E0B_8 *)(int)local_38e);
-    D_007CD670 = func_00688905(D_007CD680[local_14p->f16], D_009E1838);
-    if (local_14p->f02 < local_14p->f14 - 8) {
-        D_007CD674 = 0;
-        D_007CD67A = 128;
+    ownRock = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    theTurn[0] = ownRock->frame * -256;
+    theTurn[1] = ownRock->frame * 100;
+    angleZ = ownRock->frame * 20;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)matrix);
+    scaleZ = ownRock->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)myMatrixShift + 2) = ownRock->x;
+    *(int *)((char *)myMatrixShift + 6) = ownRock->y;
+    *(int *)((char *)matrixDepth + 2) = ownRock->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    superNovaRockModel = GetDrawingOfSet(superNovaRockDrawings[ownRock->stepC], superNovaDrawings);
+    if (ownRock->frame < ownRock->valueC - 8) {
+        superNovaRockFlags = 0;
+        superNovaRockFade = 128;
     } else {
-        local_18b = local_14p->f14 - local_14p->f02;
-        D_007CD674 = 8;
-        D_007CD67A = func_00661FF8(local_18b * 128) * 128 >> 12;
+        framesLeft = ownRock->valueC - ownRock->frame;
+        superNovaRockFlags = 8;
+        superNovaRockFade = PsxSin(framesLeft * 128) * 128 >> 12;
     }
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD670, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaRockModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_14p->f0C = local_14p->f0C * D_007B93A0 >> 12;
-        local_14p->f0E = local_14p->f0E * D_007B93A0 >> 12;
-        local_14p->f10 = local_14p->f10 * D_007B93A0 >> 12;
-        local_14p->f0E += local_14p->f1A;
-        local_14p->f04 += local_14p->f0C;
-        local_14p->f06 += local_14p->f0E;
-        local_14p->f08 += local_14p->f10;
-        local_14p->f02++;
-        if (local_14p->f02 == local_14p->f14) {
-            local_14p->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0043E47C ff7 func_0043E47C */
-void func_0043E47C(void)
-{
-    s16 local_70i[2];
-    s16 local_6C;
-    int unused_68;
-    s16 local_64h[2];
-    s16 local_60e;
-    int local_5Ci[4];
-    int local_4Cf[2];
-    int local_44d[2];
-    S_0043E47C_m3C *local_3Ce;
-    s16 local_38b;
-    S_0043E47C_m34 *local_34p;
-    int unused_30k[8];
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
-
-    local_34p = (S_0043E47C_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_70i[0] = local_34p->f02 * 32;
-    local_70i[1] = local_34p->f02 * 16;
-    local_6C = 0;
-    func_00662598((P_009E5084 *)(int)local_70i, (S_005D2B8F_C *)(int)local_5Ci);
-    local_8h = local_34p->f18;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_5Ci, (P_00A97BB4 *)(int)&local_10n);
-    *(int *)((char *)local_4Cf + 2) = local_34p->f04;
-    *(int *)((char *)local_4Cf + 6) = local_34p->f06;
-    *(int *)((char *)local_44d + 2) = local_34p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_5Ci, (S_00660E0B_8 *)(int)local_5Ci);
-    func_00663133((S_00663133_8 *)(int)local_5Ci);
-    func_006631C7((S_00660E0B_8 *)(int)local_5Ci);
-    D_007CD690 = func_00688905(38, D_009E1838);
-    D_007CD694 = 0;
-    D_007CD69A = 128;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD690, D_00BD27D8 + 0x406c, 0, D_00BEC990);
-    local_70i[0] = local_34p->f02 * 32;
-    local_70i[1] = local_34p->f02 * -32;
-    local_6C = 0;
-    func_00662598((P_009E5084 *)(int)local_70i, (S_005D2B8F_C *)(int)local_5Ci);
-    local_8h = local_34p->f18;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_5Ci, (P_00A97BB4 *)(int)&local_10n);
-    *(int *)((char *)local_4Cf + 2) = local_34p->f04;
-    *(int *)((char *)local_4Cf + 6) = local_34p->f06;
-    *(int *)((char *)local_44d + 2) = local_34p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_5Ci, (S_00660E0B_8 *)(int)local_5Ci);
-    func_00663133((S_00663133_8 *)(int)local_5Ci);
-    func_006631C7((S_00660E0B_8 *)(int)local_5Ci);
-    D_007CD690 = func_00688905(38, D_009E1838);
-    D_007CD694 = 8;
-    D_007CD69A = 128;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD690, D_00BD27D8 + 80, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else {
-        for (local_38b = 0; local_38b < 3; local_38b++) {
-            local_3Ce = (S_0043E47C_m3C *)(func_005BEBC0((int)func_0043E7CE) * 32 + (int)&D_00BECDC8[0].f00);
-            local_70i[0] = 0;
-            local_70i[1] = rand() % 0x800 - 0x400;
-            local_6C = 0;
-            func_0066239E((P_00B3F1F0 *)(int)local_70i, (S_00663133_8 *)(int)local_5Ci);
-            local_64h[0] = 0;
-            local_64h[1] = 0;
-            local_60e = local_34p->f18 / 2 + 500;
-            func_006617FF((S_005D2B8F_C *)(int)local_5Ci, (P_009E5084 *)(int)local_64h, (P_00BADF18 *)(int)local_64h);
-            local_3Ce->f04 = local_34p->f04 + local_64h[0];
-            local_3Ce->f06 = 0;
-            local_3Ce->f08 = local_34p->f08 + local_60e;
-            local_64h[0] = 0;
-            local_64h[1] = 0;
-            local_60e = 200;
-            func_006617FF((S_005D2B8F_C *)(int)local_5Ci, (P_009E5084 *)(int)local_64h, (P_00BADF18 *)((int)local_3Ce + 12));
-        }
-        local_34p->f18 += 64;
-        local_34p->f02++;
-        if (local_34p->f02 == 240) {
-            local_34p->f00 = 0xffff;
+        ownRock->stepX = ownRock->stepX * superNovaRockDrag >> 12;
+        ownRock->stepY = ownRock->stepY * superNovaRockDrag >> 12;
+        ownRock->stepZ = ownRock->stepZ * superNovaRockDrag >> 12;
+        ownRock->stepY += ownRock->stepD;
+        ownRock->x += ownRock->stepX;
+        ownRock->y += ownRock->stepY;
+        ownRock->z += ownRock->stepZ;
+        ownRock->frame++;
+        if (ownRock->frame == ownRock->valueC) {
+            ownRock->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043E7CE ff7 func_0043E7CE */
-void func_0043E7CE(void)
+/* WHAT IT DOES: Draws the sun that comes over the party and starts the sparks it throws off.
+ * HOW: Draws the same model twice with different turns: solid behind everything, then
+ *      see-through over it. It grows by 64 each frame. Each frame starts three sparks on the
+ *      ground at its edge, which move away from it in a chance direction. The task ends on
+ *      frame 240.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043E47C ff7 DrawSuperNovaPartySun */
+void DrawSuperNovaPartySun(void)
 {
-    S_0043E7CE_m4 *local_4i;
+    s16 ownTurn[2];
+    s16 myTurnZ;
+    int ownUnused;
+    s16 outwardRoom[2];
+    s16 outwardZ;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepthSpace[2];
+    EffectTask *spark;
+    s16 i;
+    ShownEffectTask *theSun;
+    int unused[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_4i = (S_0043E7CE_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1000, 0);
-    D_007CD598 = func_00688985(37, D_009E1838);
-    D_007CD59C = func_00688945(37, D_009E1838);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CD598, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    theSun = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    ownTurn[0] = theSun->frame * 32;
+    ownTurn[1] = theSun->frame * 16;
+    myTurnZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)ownTurn, (PsxMatrix *)myModelMatrix);
+    scaleZ = theSun->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = theSun->x;
+    *(int *)((char *)shiftXY + 6) = theSun->y;
+    *(int *)((char *)matrixDepthSpace + 2) = theSun->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    superNovaPartySunModel = GetDrawingOfSet(38, superNovaDrawings);
+    superNovaPartySunFlags = 0;
+    superNovaPartySunFade = 128;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaPartySunModel, battleOrderingTable + 0x406c, 0, battlePacketPointer);
+    ownTurn[0] = theSun->frame * 32;
+    ownTurn[1] = theSun->frame * -32;
+    myTurnZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)ownTurn, (PsxMatrix *)myModelMatrix);
+    scaleZ = theSun->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = theSun->x;
+    *(int *)((char *)shiftXY + 6) = theSun->y;
+    *(int *)((char *)matrixDepthSpace + 2) = theSun->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    superNovaPartySunModel = GetDrawingOfSet(38, superNovaDrawings);
+    superNovaPartySunFlags = 8;
+    superNovaPartySunFade = 128;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaPartySunModel, battleOrderingTable + 80, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f0E += -50;
-        local_4i->f02++;
-        if (local_4i->f02 == 20) {
-            local_4i->f00 = 0xffff;
+        for (i = 0; i < 3; i++) {
+            spark = &effectTasks[StartEffectTask((int)DrawSuperNovaSunSpark)];
+            ownTurn[0] = 0;
+            ownTurn[1] = rand() % 0x800 - 0x400;
+            myTurnZ = 0;
+            PsxRotMatrix((EffectScratchVector *)ownTurn, (PsxTurnMatrix *)myModelMatrix);
+            outwardRoom[0] = 0;
+            outwardRoom[1] = 0;
+            outwardZ = theSun->valueD / 2 + 500;
+            PsxApplyMatrixSV((PsxMatrix *)myModelMatrix, (EffectScratchVector *)outwardRoom, (PointWork *)outwardRoom);
+            spark->x = theSun->x + outwardRoom[0];
+            spark->y = 0;
+            spark->z = theSun->z + outwardZ;
+            outwardRoom[0] = 0;
+            outwardRoom[1] = 0;
+            outwardZ = 200;
+            PsxApplyMatrixSV((PsxMatrix *)myModelMatrix, (EffectScratchVector *)outwardRoom, (PointWork *)((int)spark + 12));
+        }
+        theSun->valueD += 64;
+        theSun->frame++;
+        if (theSun->frame == 240) {
+            theSun->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043E8D2 ff7 func_0043E8D2 */
-void func_0043E8D2(void)
+/* WHAT IT DOES: Moves and draws one spark thrown off by the sun.
+ * HOW: Faces the camera, moves outwards and rises faster by 50 each frame. The task ends after
+ *      20 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043E7CE ff7 DrawSuperNovaSunSpark */
+void DrawSuperNovaSunSpark(void)
 {
-    int unused_48c;
-    int local_44f[4];
-    int local_34e[2];
-    int local_2Cc[2];
-    S_0043E8D2_m24 *local_24o;
-    int unused_20g[8];
+    MovingEffectTask *spark;
 
-    local_24o = (S_0043E8D2_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662598((P_009E5084 *)D_007CD6C0, (S_005D2B8F_C *)(int)local_44f);
-    func_00662E50((S_005D2B8F_C *)(int)local_44f, (P_00A97BB4 *)D_007CD6B0);
-    *(int *)((char *)local_34e + 2) = local_24o->f04;
-    *(int *)((char *)local_34e + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cc + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44f, (S_00660E0B_8 *)(int)local_44f);
-    func_00663133((S_00663133_8 *)(int)local_44f);
-    func_006631C7((S_00660E0B_8 *)(int)local_44f);
-    D_007CD6A0 = func_00688905(30, D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD6A0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    spark = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)spark + 4), 0x1000, 0);
+    superNovaSunSparkAnimation = GetSecondOfSet(37, superNovaDrawings);
+    superNovaSunSparkTexture = GetSpriteOfSet(37, superNovaDrawings);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaSunSparkAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f02++;
-        if (local_24o->f02 == 119) {
-            local_24o->f00 = 0xffff;
+        spark->x += spark->stepX;
+        spark->y += spark->stepY;
+        spark->z += spark->stepZ;
+        spark->stepY += -50;
+        spark->frame++;
+        if (spark->frame == 20) {
+            spark->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043E9C9 ff7 func_0043E9C9 */
-void func_0043E9C9(void)
+/* WHAT IT DOES: Draws the Earth before the swelling sun.
+ * HOW: Stands still at half its size for 119 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043E8D2 ff7 DrawSuperNovaEarth */
+void DrawSuperNovaEarth(void)
 {
-    int unused_50d;
-    int local_4Ck[4];
-    int local_3C[2];
-    int local_34e[2];
-    s16 local_2Cf;
-    s16 local_28a;
-    S_0043E9C9_m24 *local_24o;
-    int unused_20g[8];
+    int spare;
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    EffectTask *earth_cur;
+    int unusedKept[8];
 
-    local_24o = (S_0043E9C9_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007CD6D8 = (int)D_007CB4C0;
-    D_007CD6C8 = func_00688905(29, D_009E1838);
-    func_00662598((P_009E5084 *)D_007CD6F8, (S_005D2B8F_C *)(int)local_4Ck);
-    func_00662E50((S_005D2B8F_C *)(int)local_4Ck, (P_00A97BB4 *)D_007CD6E8);
-    *(int *)((char *)local_3C + 2) = local_24o->f04;
-    *(int *)((char *)local_3C + 6) = local_24o->f06;
-    *(int *)((char *)local_34e + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_4Ck, (S_00660E0B_8 *)(int)local_4Ck);
-    if (local_24o->f02 <= 30) {
-        func_00663133((S_00663133_8 *)(int)local_4Ck);
-        func_006631C7((S_00660E0B_8 *)(int)local_4Ck);
-        D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD6C8, D_00BD27D8 + 112, 12, D_00BEC990);
+    earth_cur = &effectTasks[currentEffectTask];
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaEarthTurn, (PsxMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)superNovaEarthScale);
+    *(int *)((char *)matrixShift + 2) = earth_cur->x;
+    *(int *)((char *)matrixShift + 6) = earth_cur->y;
+    *(int *)((char *)shiftZ + 2) = earth_cur->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)modelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    superNovaEarthModel = GetDrawingOfSet(30, superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaEarthModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(43, D_009E1838));
-        D_00BEC990 = func_0043EBC1((S_0043EBC1_8 *)&D_007CD6D8, D_00BD27D8 + 112, 12, (int)D_00BEC990, D_009E0E6C, D_009E0250, (S_005D2B8F_C *)(int)local_4Ck);
-    }
-    if (D_00DB2454) {
-    } else {
-        if (local_24o->f02 == 30) {
-            func_0043EFC0((int *)D_007CB4C0, 2);
+        earth_cur->frame++;
+        if (earth_cur->frame == 119) {
+            earth_cur->state = 0xffff;
         }
-        if (local_24o->f02 >= 30 && local_24o->f02 < 46) {
-            local_28a = local_24o->f02 - 30;
-            for (local_2Cf = 0; local_2Cf < 20; local_2Cf++) {
-                D_009E0250[D_009E0F38[(local_28a * 20 + local_2Cf)]] = 1;
+    }
+}
+
+/* WHAT IT DOES: Draws Venus, which breaks into triangles before the swelling sun.
+ * HOW: Shown whole for 30 frames. Then 20 triangles break off each frame for 16 frames, those
+ *      nearest to the sun's side first, and fly outwards. The task ends on frame 90. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043E9C9 ff7 DrawSuperNovaVenus */
+void DrawSuperNovaVenus(void)
+{
+    int ownUnused;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepthSpace[2];
+    s16 index;
+    s16 curBreakTime;
+    EffectTask *venus;
+    int unused[8];
+
+    venus = &effectTasks[currentEffectTask];
+    superNovaVenusPieces = (int)superNovaVenusTriangles;
+    superNovaVenusModel = GetDrawingOfSet(29, superNovaDrawings);
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaVenusTurn, (PsxMatrix *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)superNovaVenusScale);
+    *(int *)((char *)shiftXY + 2) = venus->x;
+    *(int *)((char *)shiftXY + 6) = venus->y;
+    *(int *)((char *)matrixDepthSpace + 2) = venus->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    if (venus->frame <= 30) {
+        PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+        battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaVenusModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    } else {
+        SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(43, superNovaDrawings));
+        battlePacketPointer = DrawSuperNovaPlanetPieces((SuperNovaPlanetRequest *)&superNovaVenusPieces, battleOrderingTable + 112, 12, (int)battlePacketPointer, superNovaPieceOffsets, superNovaPieceAges, (PsxMatrix *)myModelMatrix);
+    }
+    if (battlePaused) {
+    } else {
+        if (venus->frame == 30) {
+            SetSuperNovaPieceSpeeds((int *)superNovaVenusTriangles, 2);
+        }
+        if (venus->frame >= 30 && venus->frame < 46) {
+            curBreakTime = venus->frame - 30;
+            for (index = 0; index < 20; index++) {
+                superNovaPieceAges[superNovaTriangleOrder[(curBreakTime * 20 + index)]] = 1;
             }
         }
-        if (local_24o->f02 >= 30) {
-            func_0043F08F();
+        if (venus->frame >= 30) {
+            MoveSuperNovaPieces();
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 90) {
-            local_24o->f00 = 0xffff;
+        venus->frame++;
+        if (venus->frame == 90) {
+            venus->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043EBC1 ff7 func_0043EBC1 */
-S_0044246C_m50 *func_0043EBC1(S_0043EBC1_8 *arg0, int arg1, int arg2, int arg3, S_0044246C_18 *arg4, s16 *arg5, S_005D2B8F_C *arg6)
+/* WHAT IT DOES: Draws the triangles of a planet that breaks apart.
+ * HOW: Each triangle turns about its own middle by its age and is moved by its offset.
+ *      Triangles outside the view are left out. One that has broken off is drawn from both
+ *      sides. The colour is the one of the triangle, or one for all when bit 0x80 of the flags
+ *      is not set.
+ * Entry: the request with the model; the depth table, the shift for it and the next packet,
+ *        which are not used; the offsets and ages of the triangles; the planet's matrix.
+ * Exit: the memory of the drawing packet. */
+/* @implements 0x0043EBC1 ff7 DrawSuperNovaPlanetPieces */
+PsxTexturedPacket *DrawSuperNovaPlanetPieces(SuperNovaPlanetRequest *request, int orderingTable, int depthShift, int nextPacket, SuperNovaPieceOffset *offset, s16 *ages, PsxMatrix *planetMatrix)
 {
-    int local_60i[2];
-    S_00663133_8 *local_58j;
-    int unused_54c;
-    S_0044246C_m50 *local_50h;
-    S_00663133_8 *local_4Ck;
-    int local_48e;
-    P_00A9D7E0 *local_44f;
-    S_0043EBC1_m40 *local_40;
-    int unused_3Cc[2];
-    int local_34e;
-    int local_30b[2];
-    s16 local_28c;
-    int unused_24m;
-    int local_20p;
-    S_0043EBC1_m1C *local_1Cd;
-    int local_18n;
-    s16 local_14n;
-    S_0043EBC1_m10 *local_10o;
-    int unused_Co;
-    S_0043EBC1_m8 *local_8i;
-    int local_4i;
+    int averageDepthHere[2];
+    PsxTurnMatrix *curJoinedMatrix;
+    int unusedHeld;
+    PsxTexturedPacket *packet;
+    PsxTurnMatrix *turnMatrix;
+    int index;
+    ScratchCorners *theCorners;
+    SuperNovaPlanetTriangle *triangle;
+    int notUsed[2];
+    int curClipFlag;
+    int facing[2];
+    s16 brightness;
+    int spare;
+    int count;
+    PsxShortVector *cornerCHeld;
+    int vertices;
+    s16 thePageBits;
+    PsxShortVector *cornerB;
+    int unusedNow;
+    PsxShortVector *cornerA;
+    int work_end_now;
 
-    local_44f = (P_00A9D7E0 *)func_00660AC0(0);
-    local_4Ck = (S_00663133_8 *)((int)local_44f + 40);
-    local_58j = (S_00663133_8 *)((int)local_4Ck + 30);
-    local_4i = (int)local_58j + 30;
-    local_18n = (int)arg0->f00 + 4;
-    local_40 = (S_0043EBC1_m40 *)(local_18n + *arg0->f00);
-    local_50h = (S_0044246C_m50 *)func_00666D07();
-    local_20p = local_40->f00;
-    *(int *)&local_40 += 2;
-    local_14n = local_40->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_40 += 2;
-    for (local_48e = 0; local_48e < local_20p; local_48e++) {
-        local_8i = (S_0043EBC1_m8 *)(local_18n + local_40->f00);
-        local_10o = (S_0043EBC1_m10 *)(local_18n + local_40->f02);
-        local_1Cd = (S_0043EBC1_m1C *)(local_18n + local_40->f04);
-        local_44f->f00 = arg5[local_48e] * 256;
-        local_44f->f02 = arg5[local_48e] * 128;
-        local_44f->f04 = 0;
-        func_0066239E((P_00B3F1F0 *)local_44f, local_4Ck);
-        local_44f->f20 = (local_8i->f00 + local_10o->f00 + local_1Cd->f00) / 3;
-        local_44f->f22 = (local_8i->f02 + local_10o->f02 + local_1Cd->f02) / 3;
-        local_44f->f24 = (local_8i->f04 + local_10o->f04 + local_1Cd->f04) / 3;
-        local_44f->f00 = local_8i->f00 - local_44f->f20;
-        local_44f->f02 = local_8i->f02 - local_44f->f22;
-        local_44f->f04 = local_8i->f04 - local_44f->f24;
-        local_44f->f08 = local_10o->f00 - local_44f->f20;
-        local_44f->f0A = local_10o->f02 - local_44f->f22;
-        local_44f->f0C = local_10o->f04 - local_44f->f24;
-        local_44f->f10 = local_1Cd->f00 - local_44f->f20;
-        local_44f->f12 = local_1Cd->f02 - local_44f->f22;
-        local_44f->f14 = local_1Cd->f04 - local_44f->f24;
-        local_4Ck->f12 = local_44f->f20 + arg4->f00;
-        local_4Ck->f16 = local_44f->f22 + arg4->f02;
-        local_4Ck->f1A = local_44f->f24 + arg4->f04;
-        func_00661945(arg6, (char *)local_4Ck, (S_00660E0B_8 *)local_58j);
-        func_00663133(local_58j);
-        func_006631C7((S_00660E0B_8 *)local_58j);
-        func_00666D40();
-        func_0066749B(local_44f, (P_00A488B4 *)((int)local_44f + 8), (P_00A488B4 *)((int)local_44f + 16));
-        func_006674CD();
-        func_0066750E((int *)(int)&local_34e);
-        if (!(local_34e & 0x60000)) {
-            func_00667540((int *)(int)local_30b);
-            if (local_30b[0] > 0 || arg5[local_48e] > 0) {
-                local_50h->f00 = 0x7000000;
-                func_0066752E((int *)(int)local_60i);
-                local_50h->f0C = local_40->f08;
-                local_50h->f14 = local_40->f0C;
-                local_50h->f1C = local_40->f0E;
-                local_50h->f16 = local_14n;
-                if (arg0->f04 & 0x80) {
-                    local_28c = local_40->f06 & 0xff;
-                    local_50h->f04 = local_28c << 16 | 0x24000000 | local_28c * 256 | local_28c;
+    theCorners = GetScratchpad(0);
+    turnMatrix = (PsxTurnMatrix *)((int)theCorners + 40);
+    curJoinedMatrix = (PsxTurnMatrix *)((int)turnMatrix + 30);
+    work_end_now = (int)curJoinedMatrix + 30;
+    vertices = (int)request->model + 4;
+    triangle = (SuperNovaPlanetTriangle *)(vertices + *request->model);
+    packet = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = triangle->corner0;
+    *(int *)&triangle += 2;
+    thePageBits = triangle->corner0 & 0x19f | request->texturePage;
+    *(int *)&triangle += 2;
+    for (index = 0; index < count; index++) {
+        cornerA = (PsxShortVector *)(vertices + triangle->corner0);
+        cornerB = (PsxShortVector *)(vertices + triangle->corner1);
+        cornerCHeld = (PsxShortVector *)(vertices + triangle->corner2);
+        theCorners->corner0X = ages[index] * 256;
+        theCorners->corner0Y = ages[index] * 128;
+        theCorners->corner0Z = 0;
+        PsxRotMatrix((EffectScratchVector *)theCorners, turnMatrix);
+        theCorners->centerX = (cornerA->x + cornerB->x + cornerCHeld->x) / 3;
+        theCorners->centerY = (cornerA->y + cornerB->y + cornerCHeld->y) / 3;
+        theCorners->centerZ = (cornerA->z + cornerB->z + cornerCHeld->z) / 3;
+        theCorners->corner0X = cornerA->x - theCorners->centerX;
+        theCorners->corner0Y = cornerA->y - theCorners->centerY;
+        theCorners->corner0Z = cornerA->z - theCorners->centerZ;
+        theCorners->corner1X = cornerB->x - theCorners->centerX;
+        theCorners->corner1Y = cornerB->y - theCorners->centerY;
+        theCorners->corner1Z = cornerB->z - theCorners->centerZ;
+        theCorners->corner2X = cornerCHeld->x - theCorners->centerX;
+        theCorners->corner2Y = cornerCHeld->y - theCorners->centerY;
+        theCorners->corner2Z = cornerCHeld->z - theCorners->centerZ;
+        turnMatrix->transX = theCorners->centerX + offset->x;
+        turnMatrix->transY = theCorners->centerY + offset->y;
+        turnMatrix->transZ = theCorners->centerZ + offset->z;
+        PsxCompMatrix(planetMatrix, (char *)turnMatrix, (PsxMatrixNode *)curJoinedMatrix);
+        PsxSetRotMatrix(curJoinedMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)curJoinedMatrix);
+        UpdateGteMatrices();
+        GteLoadVertices(theCorners, (TracedPoint *)((int)theCorners + 8), (TracedPoint *)((int)theCorners + 16));
+        GteTransformTriangle();
+        GteStoreFlag(&curClipFlag);
+        if (!(curClipFlag & 0x60000)) {
+            GteStoreFacing(facing);
+            if (facing[0] > 0 || ages[index] > 0) {
+                packet->tag = 0x7000000;
+                GteStoreAverageDepth(averageDepthHere);
+                packet->uv0 = triangle->uv0;
+                packet->uv1 = triangle->uv1;
+                packet->uv2 = triangle->uv2;
+                packet->texturePage = thePageBits;
+                if (request->flags & 0x80) {
+                    brightness = triangle->brightness & 0xff;
+                    packet->colour = brightness << 16 | 0x24000000 | brightness * 256 | brightness;
                 } else {
-                    local_28c = arg0->f0A;
-                    local_50h->f04 = local_28c << 16 | 0x24000000 | local_28c * 256 | local_28c;
+                    brightness = request->fade;
+                    packet->colour = brightness << 16 | 0x24000000 | brightness * 256 | brightness;
                 }
-                func_00669EEE((S_00669EEE_m64 *)local_50h);
+                DrawPsxPrimitive((PsxPacket *)packet);
             }
         }
-        arg4++;
-        local_40++;
+        offset++;
+        triangle++;
     }
-    return local_50h;
+    return packet;
 }
 
-/* @draft 0x0043EFC0 ff7 func_0043EFC0 */
-void func_0043EFC0(int *arg0, s16 arg1)
+/* WHAT IT DOES: Gives each triangle of a planet the speed it flies off with.
+ * HOW: The speed is the place of the first corner, seen from the planet's middle, divided by a
+ *      number.
+ * Entry: the model and the number to divide by.
+ * Exit: superNovaPieceSpeeds is filled. */
+/* @implements 0x0043EFC0 ff7 SetSuperNovaPieceSpeeds */
+void SetSuperNovaPieceSpeeds(int *model, s16 divisor)
 {
-    int unused_18d;
-    s16 local_14g;
-    s16 *local_10e;
-    s16 local_Cg;
-    int local_8g;
-    S_0043EFC0_m4 *local_4i;
+    int ownUnused;
+    s16 index;
+    s16 *triangles;
+    s16 count;
+    int vertices;
+    PsxShortVector *corner;
 
-    D_009E1694 = arg0;
-    local_8g = (int)D_009E1694 + 4;
-    local_10e = (s16 *)(local_8g + *D_009E1694);
-    local_Cg = *local_10e;
-    local_10e += 2;
-    for (local_14g = 0; local_14g < local_Cg; local_14g++) {
-        local_4i = (S_0043EFC0_m4 *)(local_8g + local_10e[local_14g * 8]);
-        D_009A01BC[local_14g].f00 = local_4i->f00 / arg1;
-        D_009A01BC[local_14g].f02 = local_4i->f02 / arg1;
-        D_009A01BC[local_14g].f04 = local_4i->f04 / arg1;
+    superNovaSortModel = model;
+    vertices = (int)superNovaSortModel + 4;
+    triangles = (s16 *)(vertices + *superNovaSortModel);
+    count = *triangles;
+    triangles += 2;
+    for (index = 0; index < count; index++) {
+        corner = (PsxShortVector *)(vertices + triangles[index * 8]);
+        superNovaPieceSpeeds[index].x = corner->x / divisor;
+        superNovaPieceSpeeds[index].y = corner->y / divisor;
+        superNovaPieceSpeeds[index].z = corner->z / divisor;
     }
 }
 
-/* @draft 0x0043F08F ff7 func_0043F08F */
-void func_0043F08F(void)
+/* WHAT IT DOES: Moves the triangles of a planet that have broken off.
+ * HOW: Adds the speed to the offset, takes a tenth off the speed and makes the triangle one
+ *      frame older.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0043F08F ff7 MoveSuperNovaPieces */
+void MoveSuperNovaPieces(void)
 {
-    s16 local_4i;
+    s16 index;
 
-    for (local_4i = 0; local_4i < D_009E1698; local_4i++) {
-        if (D_009E0250[local_4i] > 0) {
-            D_009E0E6C[local_4i].f00 += D_009A01BC[local_4i].f00;
-            D_009E0E6C[local_4i].f02 += D_009A01BC[local_4i].f02;
-            D_009E0E6C[local_4i].f04 += D_009A01BC[local_4i].f04;
-            D_009A01BC[local_4i].f00 -= D_009A01BC[local_4i].f00 / 10;
-            D_009A01BC[local_4i].f02 -= D_009A01BC[local_4i].f02 / 10;
-            D_009A01BC[local_4i].f04 -= D_009A01BC[local_4i].f04 / 10;
-            D_009E0250[local_4i]++;
+    for (index = 0; index < superNovaTriangleCount; index++) {
+        if (superNovaPieceAges[index] > 0) {
+            superNovaPieceOffsets[index].x += superNovaPieceSpeeds[index].x;
+            superNovaPieceOffsets[index].y += superNovaPieceSpeeds[index].y;
+            superNovaPieceOffsets[index].z += superNovaPieceSpeeds[index].z;
+            superNovaPieceSpeeds[index].x -= superNovaPieceSpeeds[index].x / 10;
+            superNovaPieceSpeeds[index].y -= superNovaPieceSpeeds[index].y / 10;
+            superNovaPieceSpeeds[index].z -= superNovaPieceSpeeds[index].z / 10;
+            superNovaPieceAges[index]++;
         }
     }
 }
 
-/* @draft 0x0043F21E ff7 func_0043F21E */
-void func_0043F21E(void)
+/* WHAT IT DOES: Draws Mercury, which breaks into triangles before the swelling sun.
+ * HOW: Shown whole for 30 frames. Then 20 triangles break off each frame for 16 frames, those
+ *      nearest to the sun's side first, and fly outwards. The task ends on frame 90. Stands
+ *      still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043F21E ff7 DrawSuperNovaMercury */
+void DrawSuperNovaMercury(void)
 {
-    int unused_50d;
-    int local_4Ck[4];
-    int local_3C[2];
-    int local_34e[2];
-    s16 local_2Cf;
-    s16 local_28a;
-    S_0043F21E_m24 *local_24o;
-    int unused_20g[8];
+    int ownUnused;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepthSpace[2];
+    s16 index;
+    s16 curBreakTime;
+    EffectTask *mercury;
+    int unused[8];
 
-    local_24o = (S_0043F21E_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007CD710 = (int)D_007C9B98;
-    D_007CD700 = func_00688905(28, D_009E1838);
-    func_00662598((P_009E5084 *)D_007CD730, (S_005D2B8F_C *)(int)local_4Ck);
-    func_00662E50((S_005D2B8F_C *)(int)local_4Ck, (P_00A97BB4 *)D_007CD720);
-    *(int *)((char *)local_3C + 2) = local_24o->f04;
-    *(int *)((char *)local_3C + 6) = local_24o->f06;
-    *(int *)((char *)local_34e + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_4Ck, (S_00660E0B_8 *)(int)local_4Ck);
-    if (local_24o->f02 <= 30) {
-        func_00663133((S_00663133_8 *)(int)local_4Ck);
-        func_006631C7((S_00660E0B_8 *)(int)local_4Ck);
-        D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD700, D_00BD27D8 + 112, 12, D_00BEC990);
+    mercury = &effectTasks[currentEffectTask];
+    superNovaMercuryPieces = (int)superNovaMercuryTriangles;
+    superNovaMercuryModel = GetDrawingOfSet(28, superNovaDrawings);
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaMercuryTurn, (PsxMatrix *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)superNovaMercuryScale);
+    *(int *)((char *)shiftXY + 2) = mercury->x;
+    *(int *)((char *)shiftXY + 6) = mercury->y;
+    *(int *)((char *)matrixDepthSpace + 2) = mercury->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    if (mercury->frame <= 30) {
+        PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+        battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaMercuryModel, battleOrderingTable + 112, 12, battlePacketPointer);
     } else {
-        func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(41, D_009E1838));
-        D_00BEC990 = func_0043EBC1((S_0043EBC1_8 *)&D_007CD710, D_00BD27D8 + 112, 12, (int)D_00BEC990, D_009E0E6C, D_009E0250, (S_005D2B8F_C *)(int)local_4Ck);
+        SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(41, superNovaDrawings));
+        battlePacketPointer = DrawSuperNovaPlanetPieces((SuperNovaPlanetRequest *)&superNovaMercuryPieces, battleOrderingTable + 112, 12, (int)battlePacketPointer, superNovaPieceOffsets, superNovaPieceAges, (PsxMatrix *)myModelMatrix);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_24o->f02 == 30) {
-            func_0043EFC0((int *)D_007C9B98, 2);
+        if (mercury->frame == 30) {
+            SetSuperNovaPieceSpeeds((int *)superNovaMercuryTriangles, 2);
         }
-        if (local_24o->f02 >= 30 && local_24o->f02 < 46) {
-            local_28a = local_24o->f02 - 30;
-            for (local_2Cf = 0; local_2Cf < 20; local_2Cf++) {
-                D_009E0250[D_009E0F38[(local_28a * 20 + local_2Cf)]] = 1;
+        if (mercury->frame >= 30 && mercury->frame < 46) {
+            curBreakTime = mercury->frame - 30;
+            for (index = 0; index < 20; index++) {
+                superNovaPieceAges[superNovaTriangleOrder[(curBreakTime * 20 + index)]] = 1;
             }
         }
-        if (local_24o->f02 >= 30) {
-            func_0043F08F();
+        if (mercury->frame >= 30) {
+            MoveSuperNovaPieces();
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 90) {
-            local_24o->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0043F416 ff7 func_0043F416 */
-void func_0043F416(void)
-{
-    S_0043F416_m4 *local_4i;
-
-    local_4i = (S_0043F416_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_4i->f02 == 1) {
-        D_00BEC990 = func_005BD3A6(255, 255, 255);
-    } else {
-        func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x7f00, 0);
-        D_007CD738 = func_00688905(D_007CD748[local_4i->f02], D_009E1838);
-        D_007CD742 = local_4i->f02 - 4 ? 0 : 0x1000;
-        D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD738, D_00BD27D8 + 0x4084, 3, D_00BEC990);
-    }
-    if (D_00DB2454) {
-    } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 6) {
-            local_4i->f00 = 0xffff;
+        mercury->frame++;
+        if (mercury->frame == 90) {
+            mercury->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043F50C ff7 func_0043F50C */
-void func_0043F50C(void)
+/* WHAT IT DOES: Draws the burst with which the sun begins to swell.
+ * HOW: Shows a model for each frame, over everything and facing the camera; the second frame is
+ *      a white screen instead and the fifth is faded. The task ends after 6 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043F416 ff7 DrawSuperNovaSunBurst */
+void DrawSuperNovaSunBurst(void)
 {
-    S_0043F50C_m4 *local_4i;
+    EffectTask *burst;
 
-    local_4i = (S_0043F50C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), func_00661FF8(local_4i->f02 * 128) * 0x3000 >> 12, -1000);
-    D_007CD76A = 0;
-    D_007CD760 = func_00688905(27, D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD760, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    burst = &effectTasks[currentEffectTask];
+    if (burst->frame == 1) {
+        battlePacketPointer = AddScreenColour(255, 255, 255);
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 8) {
-            local_4i->f00 = 0xffff;
+        PlaceScaledBillboard((EffectScratchVector *)((int)burst + 4), 0x7f00, 0);
+        superNovaBurstModel = GetDrawingOfSet(superNovaBurstDrawings[burst->frame], superNovaDrawings);
+        superNovaBurstFade = burst->frame - 4 ? 0 : 0x1000;
+        battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaBurstModel, battleOrderingTable + 0x4084, 3, battlePacketPointer);
+    }
+    if (battlePaused) {
+    } else {
+        burst->frame++;
+        if (burst->frame == 6) {
+            burst->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043F5CE ff7 func_0043F5CE */
-void func_0043F5CE(void)
+/* WHAT IT DOES: Draws a ring of light that spreads from the sun.
+ * HOW: Faces the camera, 1000 nearer than the sun, and grows along a sine to three times its
+ *      size. The task ends after 8 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043F50C ff7 DrawSuperNovaShockRing */
+void DrawSuperNovaShockRing(void)
 {
-    S_0043F5CE_m14 *local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    int unused_4m;
+    EffectTask *ring;
 
-    local_14i = (S_0043F5CE_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_10d = func_00661FF8(local_14i->f02 * 128) << 12 >> 12;
-    local_Cf = func_00661FBD(local_14i->f02 * 128) * 32 >> 12;
-    local_8f = 0;
-    func_005D30EB((P_009E5084 *)((int)local_14i + 4), (P_009E5084 *)D_009E1868, (P_00A97BB4 *)(int)&local_10d, -1000);
-    D_007CD77A = 0;
-    D_007CD770 = func_00688905(11, D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD770, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    ring = &effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)ring + 4), PsxSin(ring->frame * 128) * 0x3000 >> 12, -1000);
+    superNovaShockRingFade = 0;
+    superNovaShockRingModel = GetDrawingOfSet(27, superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaShockRingModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_14i->f02++;
-        if (local_14i->f02 == 8) {
-            local_14i->f00 = 0xffff;
+        ring->frame++;
+        if (ring->frame == 8) {
+            ring->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043F6BD ff7 func_0043F6BD */
-void func_0043F6BD(void)
+/* WHAT IT DOES: Draws a thin streak of light across the sun.
+ * HOW: Faces the camera, 1000 nearer than the sun. Gets wider along a sine while its height,
+ *      never more than 32 of 4096, goes to nothing. The task ends after 8 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043F5CE ff7 DrawSuperNovaSunStreak */
+void DrawSuperNovaSunStreak(void)
 {
-    s16 local_60j[2];
-    s16 local_5Cj;
-    int unused_58b;
-    int local_54f[4];
-    int local_44c[2];
-    int local_3Ch[2];
-    S_0043F6BD_m34 *local_34c;
-    int unused_30l[8];
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    EffectTask *streak;
+    int scaleX;
+    int streakHeight;
+    int scaleZ;
+    int unusedKept;
 
-    local_34c = (S_0043F6BD_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_60j[0] = local_34c->f02 * 32;
-    local_60j[1] = local_34c->f02 * 16;
-    local_5Cj = 0;
-    func_00662598((P_009E5084 *)(int)local_60j, (S_005D2B8F_C *)(int)local_54f);
-    local_8h = local_34c->f18;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_54f, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_44c + 2) = local_34c->f04;
-    *(int *)((char *)local_44c + 6) = local_34c->f06;
-    *(int *)((char *)local_3Ch + 2) = local_34c->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54f, (S_00660E0B_8 *)(int)local_54f);
-    func_00663133((S_00663133_8 *)(int)local_54f);
-    func_006631C7((S_00660E0B_8 *)(int)local_54f);
-    D_007CD780 = func_00688905(38, D_009E1838);
-    D_007CD784 = 0;
-    D_007CD78A = 128;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD780, D_00BD27D8 + 240, 12, D_00BEC990);
-    local_60j[0] = local_34c->f02 * 32;
-    local_60j[1] = local_34c->f02 * -32;
-    local_5Cj = 0;
-    func_00662598((P_009E5084 *)(int)local_60j, (S_005D2B8F_C *)(int)local_54f);
-    local_8h = local_34c->f18;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_54f, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_44c + 2) = local_34c->f04;
-    *(int *)((char *)local_44c + 6) = local_34c->f06;
-    *(int *)((char *)local_3Ch + 2) = local_34c->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54f, (S_00660E0B_8 *)(int)local_54f);
-    func_00663133((S_00663133_8 *)(int)local_54f);
-    func_006631C7((S_00660E0B_8 *)(int)local_54f);
-    D_007CD780 = func_00688905(38, D_009E1838);
-    D_007CD784 = 8;
-    D_007CD78A = 128;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD780, D_00BD27D8 + 80, 12, D_00BEC990);
-    local_60j[0] = 0;
-    local_60j[1] = 0;
-    local_5Cj = local_34c->f02 * 16;
-    func_005D301C((P_009E5084 *)((int)local_34c + 4), (P_009E5084 *)(int)local_60j, local_34c->f18 * 0xf80 >> 12, 0);
-    D_007CD780 = func_00688905(21, D_009E1838);
-    D_007CD78A = 64;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD780, D_00BD27D8 + 112, 12, D_00BEC990);
-    local_60j[0] = 0;
-    local_60j[1] = 0;
-    local_5Cj = local_34c->f02 * -16;
-    func_005D301C((P_009E5084 *)((int)local_34c + 4), (P_009E5084 *)(int)local_60j, local_34c->f18 * 0xf80 >> 12, 0);
-    D_007CD780 = func_00688905(22, D_009E1838);
-    D_007CD78A = 64;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD780, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    streak = &effectTasks[currentEffectTask];
+    scaleX = PsxSin(streak->frame * 128) << 12 >> 12;
+    streakHeight = PsxCos(streak->frame * 128) * 32 >> 12;
+    scaleZ = 0;
+    PlaceTurnedSpriteScaled((EffectScratchVector *)((int)streak + 4), (EffectScratchVector *)superNovaStreakTurn, (ScaleWork *)&scaleX, -1000);
+    superNovaStreakFade = 0;
+    superNovaStreakModel = GetDrawingOfSet(11, superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaStreakModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_34c->f02 >= 24) {
-            local_34c->f18 += 18;
-        }
-        local_34c->f02++;
-        if (local_34c->f02 == 364) {
-            local_34c->f00 = 0xffff;
+        streak->frame++;
+        if (streak->frame == 8) {
+            streak->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0043FA16 ff7 func_0043FA16 */
-void func_0043FA16(int arg0, int arg1, S_0043FA16_10 *arg2)
+/* WHAT IT DOES: Draws the sun that swells and swallows the inner planets.
+ * HOW: Draws the same model twice with different turns, solid and then see-through, and over it
+ *      two pictures of the corona that turn against each other, a little smaller. From frame 24
+ *      it grows by 18 each frame; the task ends on frame 364.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043F6BD ff7 DrawSuperNovaSwellingSun */
+void DrawSuperNovaSwellingSun(void)
 {
-    int unused_10c;
-    S_0043FA16_mC *local_Cd;
-    S_0043FA16_m8 *local_8e;
-    int local_4i;
+    s16 theTurn[2];
+    s16 angleZ;
+    int curUnused;
+    int matrix[4];
+    int myMatrixShift[2];
+    int matrixDepth[2];
+    ShownEffectTask *curSun;
+    int unused[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_Cd = (S_0043FA16_mC *)(D_007CD790[D_009E1830] + arg0 * 8);
-    local_8e = (S_0043FA16_m8 *)(D_007CD794[D_009E1830] + arg0 * 8);
-    local_4i = D_009E0FD0;
-    arg2->f00 = (float)(local_Cd->f00 + (local_8e->f00 - local_Cd->f00) * local_4i / 3);
-    arg2->f04 = (float)(local_Cd->f02 + (local_8e->f02 - local_Cd->f02) * local_4i / 3);
-    arg2->f08 = (float)(local_Cd->f04 + (local_8e->f04 - local_Cd->f04) * local_4i / 3);
+    curSun = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    theTurn[0] = curSun->frame * 32;
+    theTurn[1] = curSun->frame * 16;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)matrix);
+    scaleZ = curSun->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)myMatrixShift + 2) = curSun->x;
+    *(int *)((char *)myMatrixShift + 6) = curSun->y;
+    *(int *)((char *)matrixDepth + 2) = curSun->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    superNovaSwellingSunModel = GetDrawingOfSet(38, superNovaDrawings);
+    superNovaSwellingSunFlags = 0;
+    superNovaSwellingSunFade = 128;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSwellingSunModel, battleOrderingTable + 240, 12, battlePacketPointer);
+    theTurn[0] = curSun->frame * 32;
+    theTurn[1] = curSun->frame * -32;
+    angleZ = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)theTurn, (PsxMatrix *)matrix);
+    scaleZ = curSun->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)myMatrixShift + 2) = curSun->x;
+    *(int *)((char *)myMatrixShift + 6) = curSun->y;
+    *(int *)((char *)matrixDepth + 2) = curSun->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    superNovaSwellingSunModel = GetDrawingOfSet(38, superNovaDrawings);
+    superNovaSwellingSunFlags = 8;
+    superNovaSwellingSunFade = 128;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSwellingSunModel, battleOrderingTable + 80, 12, battlePacketPointer);
+    theTurn[0] = 0;
+    theTurn[1] = 0;
+    angleZ = curSun->frame * 16;
+    PlaceTurnedSprite((EffectScratchVector *)((int)curSun + 4), (EffectScratchVector *)theTurn, curSun->valueD * 0xf80 >> 12, 0);
+    superNovaSwellingSunModel = GetDrawingOfSet(21, superNovaDrawings);
+    superNovaSwellingSunFade = 64;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSwellingSunModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    theTurn[0] = 0;
+    theTurn[1] = 0;
+    angleZ = curSun->frame * -16;
+    PlaceTurnedSprite((EffectScratchVector *)((int)curSun + 4), (EffectScratchVector *)theTurn, curSun->valueD * 0xf80 >> 12, 0);
+    superNovaSwellingSunModel = GetDrawingOfSet(22, superNovaDrawings);
+    superNovaSwellingSunFade = 64;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSwellingSunModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
+    } else {
+        if (curSun->frame >= 24) {
+            curSun->valueD += 18;
+        }
+        curSun->frame++;
+        if (curSun->frame == 364) {
+            curSun->state = 0xffff;
+        }
+    }
 }
 
-/* @draft 0x0043FAE5 ff7 func_0043FAE5 */
-void func_0043FAE5(void)
+/* WHAT IT DOES: Moves one corner of the sun between two of its shapes.
+ * HOW: Goes the way from one shape to the next in three steps.
+ * Entry: the number of the corner, its place in the model, which is not used, and the corner
+ *        that is drawn.
+ * Exit: the corner that is drawn is set. */
+/* @implements 0x0043FA16 ff7 BendSuperNovaSunVertex */
+void BendSuperNovaSunVertex(int vertexIndex, int modelPlace, FloatVector *shownPlace)
 {
-    int unused_64d[2];
-    int local_5Cj[4];
-    int local_4Ch[2];
-    int local_44f[2];
-    int unused_3Cb[3];
-    S_0043FAE5_m30 *local_30b;
-    int unused_2Co[7];
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int notUsed;
+    PsxShortVector *fromPlace;
+    PsxShortVector *theToPlace;
+    int thirds;
 
-    local_30b = (S_0043FAE5_m30 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662598((P_009E5084 *)D_007CD7D0, (S_005D2B8F_C *)(int)local_5Cj);
-    local_8h = 0x4000;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662598((P_009E5084 *)D_007CD7D0, (S_005D2B8F_C *)(int)local_5Cj);
-    func_00662E50((S_005D2B8F_C *)(int)local_5Cj, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_4Ch + 2) = local_30b->f04;
-    *(int *)((char *)local_4Ch + 6) = local_30b->f06;
-    *(int *)((char *)local_44f + 2) = local_30b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_5Cj, (S_00660E0B_8 *)(int)local_5Cj);
-    func_00663133((S_00663133_8 *)(int)local_5Cj);
-    func_006631C7((S_00660E0B_8 *)(int)local_5Cj);
-    D_007CD7B4 = 0;
-    D_007CD7B0 = func_00688905(18, D_009E1838);
-    D_007CD7BA = (func_00661FF8(local_30b->f02 * 46) * 128 >> 12) + 127;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD7B0, D_00BD27D8 + 112, 12, D_00BEC990);
-    func_00662598((P_009E5084 *)D_007CD7D8, (S_005D2B8F_C *)(int)local_5Cj);
-    local_8h = 0x3c00;
-    local_Cj = local_8h;
-    local_10a = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_5Cj, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_4Ch + 2) = local_30b->f04;
-    *(int *)((char *)local_4Ch + 6) = local_30b->f06;
-    *(int *)((char *)local_44f + 2) = local_30b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_5Cj, (S_00660E0B_8 *)(int)local_5Cj);
-    func_00663133((S_00663133_8 *)(int)local_5Cj);
-    func_006631C7((S_00660E0B_8 *)(int)local_5Cj);
-    func_00662E1F(0, 0, 0);
-    D_007CD7C4 = 136;
-    D_007CD7C0 = func_00688905(19, D_009E1838);
-    D_007CD7CA = 0;
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD7C0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    fromPlace = (PsxShortVector *)(superNovaSunShapes[superNovaSunShape] + vertexIndex * 8);
+    theToPlace = (PsxShortVector *)(superNovaSunNextShapes[superNovaSunShape] + vertexIndex * 8);
+    thirds = superNovaSunShapeStep;
+    shownPlace->x = (float)(fromPlace->x + (theToPlace->x - fromPlace->x) * thirds / 3);
+    shownPlace->y = (float)(fromPlace->y + (theToPlace->y - fromPlace->y) * thirds / 3);
+    shownPlace->z = (float)(fromPlace->z + (theToPlace->z - fromPlace->z) * thirds / 3);
+}
+
+/* WHAT IT DOES: Draws the sun while it changes its shape, with its corona.
+ * HOW: The sun goes through seven shapes, three frames each, and gets brighter along a sine.
+ *      The corona is drawn see-through at a slightly smaller scale. The task ends on frame 20.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043FAE5 ff7 DrawSuperNovaChangingSun */
+void DrawSuperNovaChangingSun(void)
+{
+    int curUnused[2];
+    int matrix[4];
+    int myMatrixShift[2];
+    int matrixDepth[2];
+    int thisUnused[3];
+    EffectTask *curSun;
+    int unused[7];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+
+    curSun = &effectTasks[currentEffectTask];
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaSunTurn, (PsxMatrix *)matrix);
+    scaleZ = 0x4000;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaSunTurn, (PsxMatrix *)matrix);
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)myMatrixShift + 2) = curSun->x;
+    *(int *)((char *)myMatrixShift + 6) = curSun->y;
+    *(int *)((char *)matrixDepth + 2) = curSun->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    superNovaSunFlags = 0;
+    superNovaSunModel = GetDrawingOfSet(18, superNovaDrawings);
+    superNovaSunFade = (PsxSin(curSun->frame * 46) * 128 >> 12) + 127;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSunModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaCoronaTurn, (PsxMatrix *)matrix);
+    scaleZ = 0x3c00;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)myMatrixShift + 2) = curSun->x;
+    *(int *)((char *)myMatrixShift + 6) = curSun->y;
+    *(int *)((char *)matrixDepth + 2) = curSun->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    PsxSetFarColour(0, 0, 0);
+    superNovaCoronaFlags = 136;
+    superNovaCoronaModel = GetDrawingOfSet(19, superNovaDrawings);
+    superNovaCoronaFade = 0;
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaCoronaModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_30b->f02++;
-        if (local_30b->f02 == 20) {
-            local_30b->f00 = 0xffff;
-        } else if (local_30b->f02 == 21) {
+        curSun->frame++;
+        if (curSun->frame == 20) {
+            curSun->state = 0xffff;
+        } else if (curSun->frame == 21) {
         } else {
-            D_007CD7B0 = func_00688905(18, D_009E1838);
-            D_009E1830 = local_30b->f02 / 3;
-            D_009E0FD0 = local_30b->f02 % 3;
-            if (D_007CD7B0) {
-                func_006735AA((int)func_0043FA16, D_007CD7B0->f04);
+            superNovaSunModel = GetDrawingOfSet(18, superNovaDrawings);
+            superNovaSunShape = curSun->frame / 3;
+            superNovaSunShapeStep = curSun->frame % 3;
+            if (superNovaSunModel) {
+                ForEachVertexWithNormal((int)BendSuperNovaSunVertex, (DrawnPolygonSet *)superNovaSunModel->contents);
             }
         }
     }
 }
 
-/* @draft 0x0043FD77 ff7 func_0043FD77 */
-void func_0043FD77(void)
+/* WHAT IT DOES: Draws the reflections of the sun in the lens.
+ * HOW: Six pictures lie on a line that starts at the sun as the camera sees it. The line moves
+ *      on by less each frame. The pictures fade along a cosine and the task ends after 30
+ *      frames. A list gives each picture its frame and palette.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0043FD77 ff7 DrawSuperNovaLensFlare */
+void DrawSuperNovaLensFlare(void)
 {
-    int local_34k;
-    s16 local_30i[2];
-    s16 local_2Cj;
-    int local_28e[4];
-    int local_18c[2];
-    int local_10a[2];
-    s16 local_8g;
-    S_0043FD77_m4 *local_4i;
+    int myClipFlag;
+    s16 sunSeen[2];
+    s16 thisSunSeenZ;
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    s16 indexKept;
+    MovingEffectTask *flareHere;
 
-    local_4i = (S_0043FD77_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_00662A63((P_009E5084 *)D_009E1878, (S_00662A63_C *)(int)local_30i, (int *)(int)&local_34k);
-    for (local_8g = 1; local_8g < 7; local_8g++) {
-        func_0066239E((P_00B3F1F0 *)D_009E1880, (S_00663133_8 *)(int)local_28e);
-        func_00662E50((S_005D2B8F_C *)(int)local_28e, (P_00A97BB4 *)D_007CD810);
-        *(int *)((char *)local_18c + 2) = local_30i[0] + local_4i->f04 * local_8g / 6;
-        *(int *)((char *)local_18c + 6) = local_30i[1] + local_4i->f06 * local_8g / 6;
-        *(int *)((char *)local_10a + 2) = local_2Cj + local_4i->f08 * local_8g / 6;
-        func_00663133((S_00663133_8 *)(int)local_28e);
-        func_006631C7((S_00660E0B_8 *)(int)local_28e);
-        D_007CD7E0 = func_00688985(17, D_009E1838);
-        D_007CD7E4 = func_00688945(17, D_009E1838);
-        D_007CD7EC = D_007CD7F0[local_8g] - 1 | 0x8000;
-        D_007CD7EE = (D_007CD7F0[local_8g] - 1) * 64;
-        D_007CD7EA = func_00661FBD(local_4i->f02 * 34) * 128 >> 12;
-        D_007CD7E9 = D_007CD7EA;
-        D_007CD7E8 = D_007CD7E9;
-        D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CD7E0, D_00BD27D8 + 0x4084, 3, D_00BEC990);
+    flareHere = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTransSV((EffectScratchVector *)superNovaFlareSource, (EffectScratchVector *)sunSeen, &myClipFlag);
+    for (indexKept = 1; indexKept < 7; indexKept++) {
+        PsxRotMatrix((EffectScratchVector *)superNovaFlareTurn, (PsxTurnMatrix *)modelMatrix);
+        PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)superNovaFlareScale);
+        *(int *)((char *)matrixShift + 2) = sunSeen[0] + flareHere->x * indexKept / 6;
+        *(int *)((char *)matrixShift + 6) = sunSeen[1] + flareHere->y * indexKept / 6;
+        *(int *)((char *)shiftZ + 2) = thisSunSeenZ + flareHere->z * indexKept / 6;
+        PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+        superNovaFlareAnimation = GetSecondOfSet(17, superNovaDrawings);
+        superNovaFlareTexture = GetSpriteOfSet(17, superNovaDrawings);
+        superNovaFlareFrame = superNovaFlarePictures[indexKept] - 1 | 0x8000;
+        superNovaFlarePalette = (superNovaFlarePictures[indexKept] - 1) * 64;
+        superNovaFlareBlue = PsxCos(flareHere->frame * 34) * 128 >> 12;
+        superNovaFlareGreen = superNovaFlareBlue;
+        superNovaFlareRed = superNovaFlareGreen;
+        battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaFlareAnimation, battleOrderingTable + 0x4084, 3, battlePacketPointer);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f0C -= local_4i->f0C / 6;
-        local_4i->f0E -= local_4i->f0E / 6;
-        local_4i->f10 -= local_4i->f10 / 6;
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        flareHere->stepX -= flareHere->stepX / 6;
+        flareHere->stepY -= flareHere->stepY / 6;
+        flareHere->stepZ -= flareHere->stepZ / 6;
+        flareHere->x += flareHere->stepX;
+        flareHere->y += flareHere->stepY;
+        flareHere->z += flareHere->stepZ;
+        flareHere->frame++;
+        if (flareHere->frame == 30) {
+            flareHere->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0044000F ff7 func_0044000F */
-void func_0044000F(void)
+/* WHAT IT DOES: Draws the great rock in the picture of the inner planets.
+ * HOW: Stands still; on frame 90, when the picture changes, it is put to another place. The
+ *      task ends on frame 118.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0044000F ff7 DrawSuperNovaMeteorite */
+void DrawSuperNovaMeteorite(void)
 {
-    int unused_48c;
-    int local_44f[4];
-    int local_34e[2];
-    int local_2Cc[2];
-    S_0044000F_m24 *local_24o;
-    int unused_20g[8];
+    int spare;
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    EffectTask *meteoritePtr;
+    int unused_kept[8];
 
-    local_24o = (S_0044000F_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662792((S_00662792_8 *)D_007CD840, (S_00660E0B_8 *)(int)local_44f);
-    func_00662E50((S_005D2B8F_C *)(int)local_44f, (P_00A97BB4 *)D_007CD830);
-    *(int *)((char *)local_34e + 2) = local_24o->f04;
-    *(int *)((char *)local_34e + 6) = local_24o->f06;
-    *(int *)((char *)local_2Cc + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_44f, (S_00660E0B_8 *)(int)local_44f);
-    func_00663133((S_00663133_8 *)(int)local_44f);
-    func_006631C7((S_00660E0B_8 *)(int)local_44f);
-    D_007CD820 = func_00688905(12, D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD820, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    meteoritePtr = &effectTasks[currentEffectTask];
+    PsxRotMatrixZYX((ShownEffectTask *)superNovaMeteoriteTurn, (PsxMatrixNode *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)superNovaMeteoriteScale);
+    *(int *)((char *)matrixShift + 2) = meteoritePtr->x;
+    *(int *)((char *)matrixShift + 6) = meteoritePtr->y;
+    *(int *)((char *)shiftZ + 2) = meteoritePtr->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)modelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    superNovaMeteoriteModel = GetDrawingOfSet(12, superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaMeteoriteModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_24o->f02 == 90) {
-            local_24o->f04 = 0xff38;
-            local_24o->f06 = 900;
-            local_24o->f08 = 0x3e80;
+        if (meteoritePtr->frame == 90) {
+            meteoritePtr->x = 0xff38;
+            meteoritePtr->y = 900;
+            meteoritePtr->z = 0x3e80;
         }
-        local_24o->f02++;
-        if (local_24o->f02 == 118) {
-            local_24o->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0044012D ff7 func_0044012D */
-void func_0044012D(void)
-{
-    int local_38j[4];
-    int local_28i[2];
-    int local_20g[2];
-    int unused_18o;
-    S_0044012D_m14 *local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
-
-    local_14b = (S_0044012D_m14 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8h = local_14b->f18;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662598((P_009E5084 *)D_007CD858, (S_005D2B8F_C *)(int)local_38j);
-    func_00662E50((S_005D2B8F_C *)(int)local_38j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_28i + 2) = local_14b->f04;
-    *(int *)((char *)local_28i + 6) = local_14b->f06;
-    *(int *)((char *)local_20g + 2) = local_14b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_38j, (S_00660E0B_8 *)(int)local_38j);
-    func_00663133((S_00663133_8 *)(int)local_38j);
-    func_006631C7((S_00660E0B_8 *)(int)local_38j);
-    D_007CD848 = func_00688905(D_007CD860[local_14b->f16], D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD848, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else {
-        local_14b->f02++;
-        if (local_14b->f02 == 118) {
-            local_14b->f00 = 0xffff;
+        meteoritePtr->frame++;
+        if (meteoritePtr->frame == 118) {
+            meteoritePtr->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00440245 ff7 func_00440245 */
-void func_00440245(void)
+/* WHAT IT DOES: Draws the Earth or Mars as a still model.
+ * HOW: The task's number chooses the planet, and its size was given at the start. The task ends
+ *      on frame 118.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0044012D ff7 DrawSuperNovaPlanet */
+void DrawSuperNovaPlanet(void)
 {
-    S_00663133_8 *local_8a;
-    S_00440245_m4 *local_4i;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    int unused;
+    ShownEffectTask *onePlanet;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_4i = (S_00440245_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a = func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f18, 0);
-    if (!local_4i->f16) {
-        local_8a->f1A = 0x4e20;
-        func_006631C7((S_00660E0B_8 *)local_8a);
-    }
-    D_007CD868 = func_00688985(D_007CD878[local_4i->f16], D_009E1838);
-    D_007CD86C = func_00688945(D_007CD878[local_4i->f16], D_009E1838);
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CD868, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    onePlanet = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    scaleZ = onePlanet->valueD;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaPlanetTurn, (PsxMatrix *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = onePlanet->x;
+    *(int *)((char *)shiftXY + 6) = onePlanet->y;
+    *(int *)((char *)matrixDepth + 2) = onePlanet->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    superNovaPlanetModel = GetDrawingOfSet(superNovaPlanetDrawings[onePlanet->stepC], superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaPlanetModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 118) {
-            local_4i->f00 = 0xffff;
+        onePlanet->frame++;
+        if (onePlanet->frame == 118) {
+            onePlanet->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0044033B ff7 func_0044033B */
-void func_0044033B(void)
+/* WHAT IT DOES: Draws the far sun or Mercury as a picture that faces the camera.
+ * HOW: The task's number chooses the picture. The sun is always put 20000 away, wherever the
+ *      camera is. The task ends on frame 118.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00440245 ff7 DrawSuperNovaFarPlanet */
+void DrawSuperNovaFarPlanet(void)
 {
-    int local_58j;
-    int local_54h[4];
-    int local_44f[4];
-    S_0044033B_m34 *local_34e;
-    int unused_30n[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    PsxTurnMatrix *matrix;
+    ShownEffectTask *picture;
 
-    local_34e = (S_0044033B_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_34e + 4), (P_00A21A58 *)(int)(char *)((char *)local_44f + 2), (int *)(int)&local_58j);
-    func_00662598((P_009E5084 *)D_009E1888, (S_005D2B8F_C *)(int)local_54h);
-    local_8h = func_00661FF8(local_34e->f02 * 51) * local_34e->f18 >> 12;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_54h, (P_00A97BB4 *)(int)&local_10);
-    func_00663133((S_00663133_8 *)(int)local_54h);
-    func_006631C7((S_00660E0B_8 *)(int)local_54h);
-    D_007CD880 = func_00688905(11, D_009E1838);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD880, D_00BD27D8 + 0x4084, 3, D_00BEC990);
-    if (D_00DB2454) {
+    picture = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    matrix = PlaceScaledBillboard((EffectScratchVector *)((int)picture + 4), picture->valueD, 0);
+    if (!picture->stepC) {
+        matrix->transZ = 0x4e20;
+        PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    }
+    superNovaFarPlanetAnimation = GetSecondOfSet(superNovaFarPlanetDrawings[picture->stepC], superNovaDrawings);
+    superNovaFarPlanetTexture = GetSpriteOfSet(superNovaFarPlanetDrawings[picture->stepC], superNovaDrawings);
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaFarPlanetAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 20) {
-            local_34e->f00 = 0xffff;
+        picture->frame++;
+        if (picture->frame == 118) {
+            picture->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0044046E ff7 func_0044046E */
-void func_0044046E(void)
+/* WHAT IT DOES: Draws the light that grows over the screen when Jupiter is struck.
+ * HOW: Faces the camera and grows along a sine to its full size over 20 frames, drawn over
+ *      everything.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0044033B ff7 DrawSuperNovaJupiterFlash */
+void DrawSuperNovaJupiterFlash(void)
 {
-    int local_58j;
-    int local_54h[4];
-    int local_44f[4];
-    S_0044046E_m34 *local_34e;
-    int unused_30n[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int curFlag;
+    int matrix[4];
+    int shiftRoom[4];
+    ShownEffectTask *flash;
+    int unused[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_0044046E_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_34e + 4), (P_00A21A58 *)(int)(char *)((char *)local_44f + 2), (int *)(int)&local_58j);
-    func_00662598((P_009E5084 *)D_009E1890, (S_005D2B8F_C *)(int)local_54h);
-    local_8h = func_00661FF8(local_34e->f02 * 34) * local_34e->f18 >> 12;
-    local_Ci = local_8h;
-    local_10 = local_Ci;
-    func_00662E50((S_005D2B8F_C *)(int)local_54h, (P_00A97BB4 *)(int)&local_10);
-    func_00663133((S_00663133_8 *)(int)local_54h);
-    func_006631C7((S_00660E0B_8 *)(int)local_54h);
-    D_007CD89A = func_00661FF8(local_34e->f02 * 34) << 12 >> 12;
-    D_007CD890 = func_00688905(11, D_009E1838);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD890, D_00BD27D8 + 0x4084, 3, D_00BEC990);
-    if (D_00DB2454) {
+    flash = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)flash + 4), (EffectScratchWork *)((char *)shiftRoom + 2), &curFlag);
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaJupiterFlashTurn, (PsxMatrix *)matrix);
+    scaleZ = PsxSin(flash->frame * 51) * flash->valueD >> 12;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    superNovaJupiterFlashModel = GetDrawingOfSet(11, superNovaDrawings);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaJupiterFlashModel, battleOrderingTable + 0x4084, 3, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f02++;
-        if (local_34e->f02 == 30) {
-            local_34e->f00 = 0xffff;
+        flash->frame++;
+        if (flash->frame == 20) {
+            flash->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004405C1 ff7 func_004405C1 */
-void func_004405C1(void)
+/* WHAT IT DOES: Draws the light that flashes over the screen when Pluto is struck.
+ * HOW: Faces the camera and grows along a sine over 30 frames while it fades to black, drawn
+ *      over everything.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0044046E ff7 DrawSuperNovaPlutoFlash */
+void DrawSuperNovaPlutoFlash(void)
 {
-    int local_48h;
-    int local_44c[4];
-    int local_34c[4];
-    S_004405C1_m24 *local_24n;
-    int unused_20g[8];
+    int curFlag;
+    int matrix[4];
+    int shiftRoom[4];
+    ShownEffectTask *flash;
+    int unused[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_24n = (S_004405C1_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_24n + 4), (P_00A21A58 *)(int)(char *)((char *)local_34c + 2), (int *)(int)&local_48h);
-    func_00662792((S_00662792_8 *)((int)local_24n + 12), (S_00660E0B_8 *)(int)local_44c);
-    D_007CD8B0 = func_00661FF8(local_24n->f02 * 45) * local_24n->f18 >> 12;
-    func_00662E50((S_005D2B8F_C *)(int)local_44c, (P_00A97BB4 *)&D_007CD8B0);
-    func_00663133((S_00663133_8 *)(int)local_44c);
-    func_006631C7((S_00660E0B_8 *)(int)local_44c);
-    D_007CD8AA = func_00661FF8(local_24n->f02 * 22) << 12 >> 12;
-    D_007CD8A0 = func_00688905(10, D_009E1838);
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD8A0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    flash = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)flash + 4), (EffectScratchWork *)((char *)shiftRoom + 2), &curFlag);
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaPlutoFlashTurn, (PsxMatrix *)matrix);
+    scaleZ = PsxSin(flash->frame * 34) * flash->valueD >> 12;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrix);
+    PsxSetTransMatrix((PsxMatrixNode *)matrix);
+    superNovaPlutoFlashFade = PsxSin(flash->frame * 34) << 12 >> 12;
+    superNovaPlutoFlashModel = GetDrawingOfSet(11, superNovaDrawings);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaPlutoFlashModel, battleOrderingTable + 0x4084, 3, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_24n->f02++;
-        if (local_24n->f02 == 45) {
-            local_24n->f00 = 0xffff;
+        flash->frame++;
+        if (flash->frame == 30) {
+            flash->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0044070A ff7 func_0044070A */
-void func_0044070A(int arg0, int arg1, S_0044070A_10 *arg2)
+/* WHAT IT DOES: Draws one ray of light that shoots out of Jupiter.
+ * HOW: Points in a chance direction. Its size along its own x axis goes up and down along a
+ *      sine over 45 frames while it fades to black; the other two sizes stay the same.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004405C1 ff7 DrawSuperNovaJupiterRay */
+void DrawSuperNovaJupiterRay(void)
 {
-    int unused_10c;
-    S_0044070A_mC *local_Cd;
-    S_0044070A_m8 *local_8e;
-    int local_4i;
+    int flag;
+    int modelMatrix[4];
+    int matrixShift[4];
+    ShownEffectTask *rayHere;
+    int unusedKept[8];
 
-    local_Cd = (S_0044070A_mC *)(D_009E100C + arg0 * 8);
-    local_8e = (S_0044070A_m8 *)(D_009E0EAC + arg0 * 8);
-    local_4i = D_009E0F64;
-    arg2->f00 = (float)(local_Cd->f00 + ((local_8e->f00 - local_Cd->f00) * local_4i >> 8));
-    arg2->f04 = (float)(local_Cd->f02 + ((local_8e->f02 - local_Cd->f02) * local_4i >> 8));
-    arg2->f08 = (float)(local_Cd->f04 + ((local_8e->f04 - local_Cd->f04) * local_4i >> 8));
+    rayHere = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)rayHere + 4), (EffectScratchWork *)((char *)matrixShift + 2), &flag);
+    PsxRotMatrixZYX((ShownEffectTask *)((int)rayHere + 12), (PsxMatrixNode *)modelMatrix);
+    superNovaRayScale = PsxSin(rayHere->frame * 45) * rayHere->valueD >> 12;
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)&superNovaRayScale);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    superNovaRayFade = PsxSin(rayHere->frame * 22) << 12 >> 12;
+    superNovaRayModel = GetDrawingOfSet(10, superNovaDrawings);
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaRayModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
+    } else {
+        rayHere->frame++;
+        if (rayHere->frame == 45) {
+            rayHere->state = 0xffff;
+        }
+    }
 }
 
-/* @draft 0x004407BA ff7 func_004407BA */
-void func_004407BA(void)
+/* WHAT IT DOES: Moves one corner of Jupiter between its whole and its struck shape.
+ * HOW: Goes the way from one shape to the other in 256ths.
+ * Entry: the number of the corner, its place in the model, which is not used, and the corner
+ *        that is drawn.
+ * Exit: the corner that is drawn is set. */
+/* @implements 0x0044070A ff7 BendSuperNovaJupiterVertex */
+void BendSuperNovaJupiterVertex(int vertexIndex, int modelPlace, FloatVector *shownPlace)
 {
-    int local_5Cm[4];
-    int local_4Cj[2];
-    int local_44e[2];
-    int unused_3Cd[2];
-    s16 local_34e;
-    S_004407BA_m30 *local_30b;
-    int unused_2Co[7];
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int notUsed;
+    PsxShortVector *wholePlace;
+    PsxShortVector *theStruckPlace;
+    int bendPart;
 
-    local_30b = (S_004407BA_m30 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_34e = local_30b->f02 < 70 ? local_30b->f02 : 70;
-    local_10a = (local_34e << 14) / 70;
-    local_Cj = (local_34e << 14) / 70;
-    local_8h = (local_34e << 14) / 70;
-    local_34e = local_30b->f02 - 70;
-    if (local_34e > 0) {
-        local_10a += local_34e * 128;
-        local_Cj += local_34e * 128;
-        local_8h += local_34e * 128;
+    wholePlace = (PsxShortVector *)(superNovaJupiterFromShape + vertexIndex * 8);
+    theStruckPlace = (PsxShortVector *)(superNovaJupiterToShape + vertexIndex * 8);
+    bendPart = superNovaJupiterBend;
+    shownPlace->x = (float)(wholePlace->x + ((theStruckPlace->x - wholePlace->x) * bendPart >> 8));
+    shownPlace->y = (float)(wholePlace->y + ((theStruckPlace->y - wholePlace->y) * bendPart >> 8));
+    shownPlace->z = (float)(wholePlace->z + ((theStruckPlace->z - wholePlace->z) * bendPart >> 8));
+}
+
+/* WHAT IT DOES: Draws Jupiter, which comes nearer, is dented by the comet and glows.
+ * HOW: Grows evenly to four times its size over 70 frames, then by 128 each frame. From frame
+ *      70 it takes half of what is left of the way to its struck shape each frame. From frame
+ *      85 it gets brighter until the task ends on frame 139.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004407BA ff7 DrawSuperNovaJupiter */
+void DrawSuperNovaJupiter(void)
+{
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    int thisUnused[2];
+    s16 oneStep;
+    EffectTask *jupiter;
+    int unused[7];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+
+    jupiter = &effectTasks[currentEffectTask];
+    oneStep = jupiter->frame < 70 ? jupiter->frame : 70;
+    scaleX = (oneStep << 14) / 70;
+    curScaleY = (oneStep << 14) / 70;
+    scaleZ = (oneStep << 14) / 70;
+    oneStep = jupiter->frame - 70;
+    if (oneStep > 0) {
+        scaleX += oneStep * 128;
+        curScaleY += oneStep * 128;
+        scaleZ += oneStep * 128;
     }
-    func_00662792((S_00662792_8 *)D_007CD8D0, (S_00660E0B_8 *)(int)local_5Cm);
-    func_00662E50((S_005D2B8F_C *)(int)local_5Cm, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_4Cj + 2) = local_30b->f04;
-    *(int *)((char *)local_4Cj + 6) = local_30b->f06;
-    *(int *)((char *)local_44e + 2) = local_30b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_5Cm, (S_00660E0B_8 *)(int)local_5Cm);
-    func_00663133((S_00663133_8 *)(int)local_5Cm);
-    func_006631C7((S_00660E0B_8 *)(int)local_5Cm);
-    if (local_30b->f02 >= 85) {
-        D_007CD8CA = (local_30b->f02 - 85) * 127 / 54 + 128;
+    PsxRotMatrixZYX((ShownEffectTask *)superNovaJupiterTurn, (PsxMatrixNode *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = jupiter->x;
+    *(int *)((char *)shiftXY + 6) = jupiter->y;
+    *(int *)((char *)matrixDepth + 2) = jupiter->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    if (jupiter->frame >= 85) {
+        superNovaJupiterFade = (jupiter->frame - 85) * 127 / 54 + 128;
     }
-    D_007CD8C0 = func_00688905(9, D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD8C0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    superNovaJupiterModel = GetDrawingOfSet(9, superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaJupiterModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_30b->f02 >= 70) {
-            local_34e = (256 - D_009E0F64) / 2;
-            if (local_34e > 0) {
-                D_009E0F64 += local_34e;
-                if (D_007CD8C0) {
-                    func_006735AA((int)func_0044070A, D_007CD8C0->f04);
+        if (jupiter->frame >= 70) {
+            oneStep = (256 - superNovaJupiterBend) / 2;
+            if (oneStep > 0) {
+                superNovaJupiterBend += oneStep;
+                if (superNovaJupiterModel) {
+                    ForEachVertexWithNormal((int)BendSuperNovaJupiterVertex, (DrawnPolygonSet *)superNovaJupiterModel->contents);
                 }
             }
         }
-        local_30b->f02++;
-        if (local_30b->f02 == 139) {
-            local_30b->f00 = 0xffff;
+        jupiter->frame++;
+        if (jupiter->frame == 139) {
+            jupiter->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004409DC ff7 func_004409DC */
-void func_004409DC(void)
+/* WHAT IT DOES: Draws one block of ice of Saturn's ring until the comet reaches it, then starts
+ *      its explosion.
+ * HOW: Stands still for the time given at the start. Its turn is not read from its own record
+ *      but from that of the last explosion, or from an empty record before the first one, so
+ *      the chance turn it was given is not used.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004409DC ff7 DrawSuperNovaIceBlock */
+void DrawSuperNovaIceBlock(void)
 {
-    int local_20g[4];
-    int local_10[2];
-    int local_8i[2];
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
 
-    D_009E0F1C = (P_009E0F1C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (!D_009E0F1C->f02) {
-        D_009A01E4 = (P_009A01E4 *)D_009E0F68;
+    superNovaIceTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    if (!superNovaIceTask->frame) {
+        superNovaLastExplosion = (ShownEffectTask *)superNovaEmptyExplosion;
     }
-    func_00662598((P_009E5084 *)((int)D_009A01E4 + 12), (S_005D2B8F_C *)(int)local_20g);
-    func_00662E50((S_005D2B8F_C *)(int)local_20g, (P_00A97BB4 *)D_007CD8E8);
-    *(int *)((char *)local_10 + 2) = D_009E0F1C->f04;
-    *(int *)((char *)local_10 + 6) = D_009E0F1C->f06;
-    *(int *)((char *)local_8i + 2) = D_009E0F1C->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_20g, (S_00660E0B_8 *)(int)local_20g);
-    func_00663133((S_00663133_8 *)(int)local_20g);
-    func_006631C7((S_00660E0B_8 *)(int)local_20g);
-    D_007CD8F8 = func_00688905(D_007CD908[D_009E0F1C->f16], D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD8F8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)superNovaLastExplosion + 12), (PsxMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)superNovaIceScale);
+    *(int *)((char *)matrixShift + 2) = superNovaIceTask->x;
+    *(int *)((char *)matrixShift + 6) = superNovaIceTask->y;
+    *(int *)((char *)shiftZ + 2) = superNovaIceTask->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)modelMatrix, (PsxMatrixNode *)modelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    superNovaIceModel = GetDrawingOfSet(superNovaIceDrawings[superNovaIceTask->stepC], superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaIceModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        D_009E0F1C->f02++;
-        if (D_009E0F1C->f02 == D_009E0F1C->f1A) {
-            D_009A01E4 = (P_009A01E4 *)(func_005BEBC0((int)func_00440B92) * 32 + (int)&D_00BECDC8[0].f00);
-            D_009A01E4->f04 = D_009E0F1C->f04;
-            D_009A01E4->f06 = D_009E0F1C->f06;
-            D_009A01E4->f08 = D_009E0F1C->f08;
-            D_009A01E4->f18 = 0;
-            D_009A01E4->f1A = 0;
-            D_009E0F1C->f00 = 0xffff;
+        superNovaIceTask->frame++;
+        if (superNovaIceTask->frame == superNovaIceTask->stepD) {
+            superNovaLastExplosion = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawSuperNovaIceExplosion)];
+            superNovaLastExplosion->x = superNovaIceTask->x;
+            superNovaLastExplosion->y = superNovaIceTask->y;
+            superNovaLastExplosion->z = superNovaIceTask->z;
+            superNovaLastExplosion->valueD = 0;
+            superNovaLastExplosion->stepD = 0;
+            superNovaIceTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00440B92 ff7 func_00440B92 */
-void func_00440B92(void)
+/* WHAT IT DOES: Draws the ball of light of a block of ice that explodes.
+ * HOW: Faces the camera, 500 nearer, and grows by a quarter of what is left to its full size
+ *      each frame. It ends when the comet's task has ended.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00440B92 ff7 DrawSuperNovaIceExplosion */
+void DrawSuperNovaIceExplosion(void)
 {
-    S_00440B92_m4 *local_4i;
+    ShownEffectTask *explosion;
 
-    local_4i = (S_00440B92_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f18, -500);
-    D_007CD8D8 = func_00688905(8, D_009E1838);
-    D_007CD8E2 = 0;
-    func_00662E1F(0, 0, 0);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD8D8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    explosion = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)explosion + 4), explosion->valueD, -500);
+    superNovaIceExplosionModel = GetDrawingOfSet(8, superNovaDrawings);
+    superNovaIceExplosionFade = 0;
+    PsxSetFarColour(0, 0, 0);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaIceExplosionModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f18 += (0x1000 - local_4i->f18) / 4;
-        if (!D_009E0260->f00) {
-            local_4i->f00 = 0xffff;
+        explosion->valueD += (0x1000 - explosion->valueD) / 4;
+        if (!superNovaCometTask->state) {
+            explosion->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00440C65 ff7 func_00440C65 */
-void func_00440C65(void)
+/* WHAT IT DOES: Draws Saturn's ring close to the camera.
+ * HOW: A still, see-through model, shown for 95 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00440C65 ff7 DrawSuperNovaSaturnRing */
+void DrawSuperNovaSaturnRing(void)
 {
-    int local_28i[4];
-    int local_18d[2];
-    int local_10c[2];
-    int unused_8m;
-    S_00440C65_m4 *local_4i;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    int unused;
+    EffectTask *ring;
 
-    local_4i = (S_00440C65_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662792((S_00662792_8 *)D_007CD938, (S_00660E0B_8 *)(int)local_28i);
-    func_00662E50((S_005D2B8F_C *)(int)local_28i, (P_00A97BB4 *)D_007CD918);
-    *(int *)((char *)local_18d + 2) = local_4i->f04;
-    *(int *)((char *)local_18d + 6) = local_4i->f06;
-    *(int *)((char *)local_10c + 2) = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_28i, (S_00660E0B_8 *)(int)local_28i);
-    func_00663133((S_00663133_8 *)(int)local_28i);
-    func_006631C7((S_00660E0B_8 *)(int)local_28i);
-    D_007CD928 = func_00688905(4, D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD928, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    ring = &effectTasks[currentEffectTask];
+    PsxRotMatrixZYX((ShownEffectTask *)superNovaRingTurn, (PsxMatrixNode *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)superNovaRingScale);
+    *(int *)((char *)shiftXY + 2) = ring->x;
+    *(int *)((char *)shiftXY + 6) = ring->y;
+    *(int *)((char *)matrixDepth + 2) = ring->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    superNovaRingModel = GetDrawingOfSet(4, superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaRingModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 95) {
-            local_4i->f00 = 0xffff;
+        ring->frame++;
+        if (ring->frame == 95) {
+            ring->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00440D5C ff7 func_00440D5C */
-void func_00440D5C(void)
+/* WHAT IT DOES: Task of a still model near Saturn's ring that is not shown.
+ * HOW: Sets the matrix and draws for 95 frames, but its request never gets a model, so nothing
+ *      is seen of it.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00440D5C ff7 DrawSuperNovaMissingModel */
+void DrawSuperNovaMissingModel(void)
 {
-    int local_28i[4];
-    int local_18d[2];
-    int local_10c[2];
-    int unused_8m;
-    S_00440D5C_m4 *local_4i;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    int unused;
+    EffectTask *oneTask;
 
-    local_4i = (S_00440D5C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662792((S_00662792_8 *)D_007CD960, (S_00660E0B_8 *)(int)local_28i);
-    func_00662E50((S_005D2B8F_C *)(int)local_28i, (P_00A97BB4 *)D_007CD940);
-    *(int *)((char *)local_18d + 2) = local_4i->f04;
-    *(int *)((char *)local_18d + 6) = local_4i->f06;
-    *(int *)((char *)local_10c + 2) = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_28i, (S_00660E0B_8 *)(int)local_28i);
-    func_00663133((S_00663133_8 *)(int)local_28i);
-    func_006631C7((S_00660E0B_8 *)(int)local_28i);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)D_007CD950, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    oneTask = &effectTasks[currentEffectTask];
+    PsxRotMatrixZYX((ShownEffectTask *)superNovaMissingModelTurn, (PsxMatrixNode *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)superNovaMissingModelScale);
+    *(int *)((char *)shiftXY + 2) = oneTask->x;
+    *(int *)((char *)shiftXY + 6) = oneTask->y;
+    *(int *)((char *)matrixDepth + 2) = oneTask->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)superNovaMissingModelRequest, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 95) {
-            local_4i->f00 = 0xffff;
+        oneTask->frame++;
+        if (oneTask->frame == 95) {
+            oneTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00440E3D ff7 func_00440E3D */
-void func_00440E3D(void)
+/* WHAT IT DOES: Draws Saturn with its ring.
+ * HOW: Two still models at the same place, shown for 48 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00440E3D ff7 DrawSuperNovaSaturn */
+void DrawSuperNovaSaturn(void)
 {
-    int local_30i[4];
-    int local_20d[2];
-    int local_18c[2];
-    int unused_10j[3];
-    S_00440E3D_m4 *local_4i;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    int unused[3];
+    EffectTask *thisSaturn;
 
-    local_4i = (S_00440E3D_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_00662792((S_00662792_8 *)D_007CD988, (S_00660E0B_8 *)(int)local_30i);
-    func_00662E50((S_005D2B8F_C *)(int)local_30i, (P_00A97BB4 *)D_007CD968);
-    *(int *)((char *)local_20d + 2) = local_4i->f04;
-    *(int *)((char *)local_20d + 6) = local_4i->f06;
-    *(int *)((char *)local_18c + 2) = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_30i, (S_00660E0B_8 *)(int)local_30i);
-    func_00663133((S_00663133_8 *)(int)local_30i);
-    func_006631C7((S_00660E0B_8 *)(int)local_30i);
-    D_007CD978 = func_00688905(3, D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD978, D_00BD27D8 + 112, 12, D_00BEC990);
-    D_007CD978 = func_00688905(2, D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD978, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    thisSaturn = &effectTasks[currentEffectTask];
+    PsxRotMatrixZYX((ShownEffectTask *)superNovaSaturnTurn, (PsxMatrixNode *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)superNovaSaturnScale);
+    *(int *)((char *)shiftXY + 2) = thisSaturn->x;
+    *(int *)((char *)shiftXY + 6) = thisSaturn->y;
+    *(int *)((char *)matrixDepth + 2) = thisSaturn->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    superNovaSaturnModel = GetDrawingOfSet(3, superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSaturnModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    superNovaSaturnModel = GetDrawingOfSet(2, superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSaturnModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 48) {
-            local_4i->f00 = 0xffff;
+        thisSaturn->frame++;
+        if (thisSaturn->frame == 48) {
+            thisSaturn->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00440F6E ff7 func_00440F6E */
-void func_00440F6E(void)
+/* WHAT IT DOES: Shows the caption with the name of a planet.
+ * HOW: The task's number chooses the frame of the sprite. Drawn without the camera and before
+ *      everything else; gets bright quickly and goes out again along a sine over 30 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00440F6E ff7 DrawSuperNovaCaption */
+void DrawSuperNovaCaption(void)
 {
-    s16 local_28i;
-    int local_24d[4];
-    int local_14c[2];
-    int local_Ci[2];
-    S_00440F6E_m4 *local_4i;
+    s16 brightness;
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    ShownEffectTask *captionNow;
 
-    local_4i = (S_00440F6E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007CD990 = func_00688985(46, D_009E1838);
-    D_007CD994 = func_00688945(46, D_009E1838);
-    func_0066239E((P_00B3F1F0 *)D_009E18A0, (S_00663133_8 *)(int)local_24d);
-    func_00662E50((S_005D2B8F_C *)(int)local_24d, (P_00A97BB4 *)D_007CD9A0);
-    *(int *)((char *)local_14c + 2) = local_4i->f04;
-    *(int *)((char *)local_14c + 6) = local_4i->f06;
-    *(int *)((char *)local_Ci + 2) = local_4i->f08;
-    func_00663133((S_00663133_8 *)(int)local_24d);
-    func_006631C7((S_00660E0B_8 *)(int)local_24d);
-    local_28i = func_00661FF8(local_4i->f02 * 68) * 512 >> 12;
-    if (local_28i > 128) {
-        local_28i = 128;
+    captionNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    superNovaCaptionAnimation = GetSecondOfSet(46, superNovaDrawings);
+    superNovaCaptionTexture = GetSpriteOfSet(46, superNovaDrawings);
+    PsxRotMatrix((EffectScratchVector *)superNovaCaptionTurn, (PsxTurnMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)superNovaCaptionScale);
+    *(int *)((char *)matrixShift + 2) = captionNow->x;
+    *(int *)((char *)matrixShift + 6) = captionNow->y;
+    *(int *)((char *)shiftZ + 2) = captionNow->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    brightness = PsxSin(captionNow->frame * 68) * 512 >> 12;
+    if (brightness > 128) {
+        brightness = 128;
     }
-    func_006669F7(0.999f, 1.0f);
-    D_007CD99A = local_28i;
-    D_007CD999 = D_007CD99A;
-    D_007CD998 = D_007CD999;
-    D_007CD99C = local_4i->f16;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CD990, D_00BD27D8 + 0x4084, 3, D_00BEC990);
-    if (D_00DB2454) {
+    SetPrimitiveDepth(0.999f, 1.0f);
+    superNovaCaptionBlue = brightness;
+    superNovaCaptionGreen = superNovaCaptionBlue;
+    superNovaCaptionRed = superNovaCaptionGreen;
+    superNovaCaptionFrame = captionNow->stepC;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaCaptionAnimation, battleOrderingTable + 0x4084, 3, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        captionNow->frame++;
+        if (captionNow->frame == 30) {
+            captionNow->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004410D6 ff7 func_004410D6 */
-void func_004410D6(void)
+/* WHAT IT DOES: Draws Pluto, which bursts when the comet strikes it.
+ * HOW: Shown whole for 50 frames. Then all 512 triangles break off at once and fly outwards.
+ *      The task ends on frame 83. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004410D6 ff7 DrawSuperNovaPluto */
+void DrawSuperNovaPluto(void)
 {
-    int local_30[4];
-    int local_20f[2];
-    int local_18d[2];
-    int unused_10m;
-    s16 local_Ch;
-    s16 local_8g;
-    S_004410D6_m4 *local_4i;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    int unused;
+    s16 indexValue;
+    s16 time;
+    EffectTask *pluto;
 
-    local_4i = (S_004410D6_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007CD9C0 = 0;
-    D_007CD9D0 = 0;
-    func_00662598((P_009E5084 *)D_009E18A8, (S_005D2B8F_C *)(int)local_30);
-    func_00662E50((S_005D2B8F_C *)(int)local_30, (P_00A97BB4 *)D_007CD9B0);
-    *(int *)((char *)local_20f + 2) = local_4i->f04;
-    *(int *)((char *)local_20f + 6) = local_4i->f06;
-    *(int *)((char *)local_18d + 2) = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_30, (S_00660E0B_8 *)(int)local_30);
-    if (local_4i->f02 <= 50) {
-        D_007CD9C0 = func_00688905(1, D_009E1838);
-        func_00663133((S_00663133_8 *)(int)local_30);
-        func_006631C7((S_00660E0B_8 *)(int)local_30);
-        D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD9C0, D_00BD27D8 + 112, 12, D_00BEC990);
+    pluto = &effectTasks[currentEffectTask];
+    superNovaPlutoModel = 0;
+    superNovaPlutoPieces = 0;
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaPlutoTurn, (PsxMatrix *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)superNovaPlutoScale);
+    *(int *)((char *)shiftXY + 2) = pluto->x;
+    *(int *)((char *)shiftXY + 6) = pluto->y;
+    *(int *)((char *)matrixDepth + 2) = pluto->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    if (pluto->frame <= 50) {
+        superNovaPlutoModel = GetDrawingOfSet(1, superNovaDrawings);
+        PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+        battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaPlutoModel, battleOrderingTable + 112, 12, battlePacketPointer);
     } else {
-        D_007CD9D0 = (int)D_007B93F0;
-        func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(39, D_009E1838));
-        D_00BEC990 = func_0043EBC1((S_0043EBC1_8 *)&D_007CD9D0, D_00BD27D8 + 112, 12, (int)D_00BEC990, D_009E0E6C, D_009E0250, (S_005D2B8F_C *)(int)local_30);
+        superNovaPlutoPieces = (int)superNovaPlutoTriangles;
+        SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(39, superNovaDrawings));
+        battlePacketPointer = DrawSuperNovaPlanetPieces((SuperNovaPlanetRequest *)&superNovaPlutoPieces, battleOrderingTable + 112, 12, (int)battlePacketPointer, superNovaPieceOffsets, superNovaPieceAges, (PsxMatrix *)myModelMatrix);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 == 50) {
-            func_0043EFC0((int *)D_007B93F0, 2);
+        if (pluto->frame == 50) {
+            SetSuperNovaPieceSpeeds((int *)superNovaPlutoTriangles, 2);
         }
-        if (local_4i->f02 >= 50 && local_4i->f02 < 51) {
-            local_8g = local_4i->f02 - 50;
-            for (local_Ch = 0; local_Ch < 512; local_Ch++) {
-                D_009E0250[D_009E0F38[(local_8g * 512 + local_Ch)]] = 1;
+        if (pluto->frame >= 50 && pluto->frame < 51) {
+            time = pluto->frame - 50;
+            for (indexValue = 0; indexValue < 512; indexValue++) {
+                superNovaPieceAges[superNovaTriangleOrder[(time * 512 + indexValue)]] = 1;
             }
         }
-        if (local_4i->f02 >= 50) {
-            func_0043F08F();
+        if (pluto->frame >= 50) {
+            MoveSuperNovaPieces();
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 83) {
-            local_4i->f00 = 0xffff;
+        pluto->frame++;
+        if (pluto->frame == 83) {
+            pluto->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004412E5 ff7 func_004412E5 */
-void func_004412E5(void)
+/* WHAT IT DOES: Moves and draws the comet.
+ * HOW: Points the way it flies. Two layers of the same model turn against each other about that
+ *      axis, the second two thirds as large. The size goes evenly from the first size to the
+ *      last over the time given at the start; then the task ends.
+ * Entry: none; reads the running effect task and the comet's sizes.
+ * Exit: nothing. */
+/* @implements 0x004412E5 ff7 DrawSuperNovaComet */
+void DrawSuperNovaComet(void)
 {
-    int local_58j[4];
-    int local_48h[2];
-    int local_40f[2];
-    int unused_38;
-    S_004412E5_m34 *local_34e;
-    int local_30c[8];
-    int local_10a;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    int unused;
+    MovingEffectTask *theComet;
+    int directionMatrixHere[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_34e = (S_004412E5_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2B8F((P_00A76A1C *)((int)local_34e + 12), (S_005D2B8F_C *)(int)local_30c);
-    D_007CD9F4 = local_34e->f02 * 32;
-    func_00662598((P_009E5084 *)D_007CD9F0, (S_005D2B8F_C *)(int)local_58j);
-    func_00661AF5((S_005D2B8F_C *)(int)local_30c, (S_005D2B8F_C *)(int)local_58j, (S_00663133_8 *)(int)local_58j);
-    local_10a = D_009E1010 + (D_009E1028 - D_009E1010) * local_34e->f02 / local_34e->f1A;
-    local_Ci = D_009E1014 + (D_009E102C - D_009E1014) * local_34e->f02 / local_34e->f1A;
-    local_8h = D_009E1018 + (D_009E1030 - D_009E1018) * local_34e->f02 / local_34e->f1A;
-    func_00662E50((S_005D2B8F_C *)(int)local_58j, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_48h + 2) = local_34e->f04;
-    *(int *)((char *)local_48h + 6) = local_34e->f06;
-    *(int *)((char *)local_40f + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_58j, (S_00660E0B_8 *)(int)local_58j);
-    func_00663133((S_00663133_8 *)(int)local_58j);
-    func_006631C7((S_00660E0B_8 *)(int)local_58j);
-    D_007CD9E0 = func_00688905(48, D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD9E0, D_00BD27D8 + 112, 12, D_00BEC990);
-    D_007CD9F4 = -local_34e->f02 * 32;
-    func_00662598((P_009E5084 *)D_007CD9F0, (S_005D2B8F_C *)(int)local_58j);
-    func_00661AF5((S_005D2B8F_C *)(int)local_30c, (S_005D2B8F_C *)(int)local_58j, (S_00663133_8 *)(int)local_58j);
-    local_10a -= local_10a / 3;
-    local_Ci -= local_Ci / 3;
-    local_8h -= local_8h / 3;
-    func_00662E50((S_005D2B8F_C *)(int)local_58j, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_48h + 2) = local_34e->f04;
-    *(int *)((char *)local_48h + 6) = local_34e->f06;
-    *(int *)((char *)local_40f + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_58j, (S_00660E0B_8 *)(int)local_58j);
-    func_00663133((S_00663133_8 *)(int)local_58j);
-    func_006631C7((S_00660E0B_8 *)(int)local_58j);
-    D_007CD9E0 = func_00688905(48, D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD9E0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    theComet = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    BuildDirectionMatrix((PsxMatrix *)((int)theComet + 12), (PsxMatrix *)directionMatrixHere);
+    superNovaCometTurnZ = theComet->frame * 32;
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaCometTurn, (PsxMatrix *)myModelMatrix);
+    PsxMulMatrix0((PsxMatrix *)directionMatrixHere, (PsxMatrix *)myModelMatrix, (PsxTurnMatrix *)myModelMatrix);
+    scaleX = superNovaCometStartScaleX + (superNovaCometEndScaleX - superNovaCometStartScaleX) * theComet->frame / theComet->stepD;
+    curScaleY = superNovaCometStartScaleY + (superNovaCometEndScaleY - superNovaCometStartScaleY) * theComet->frame / theComet->stepD;
+    scaleZ = superNovaCometStartScaleZ + (superNovaCometEndScaleZ - superNovaCometStartScaleZ) * theComet->frame / theComet->stepD;
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = theComet->x;
+    *(int *)((char *)shiftXY + 6) = theComet->y;
+    *(int *)((char *)matrixDepth + 2) = theComet->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    superNovaCometModel = GetDrawingOfSet(48, superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaCometModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    superNovaCometTurnZ = -theComet->frame * 32;
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaCometTurn, (PsxMatrix *)myModelMatrix);
+    PsxMulMatrix0((PsxMatrix *)directionMatrixHere, (PsxMatrix *)myModelMatrix, (PsxTurnMatrix *)myModelMatrix);
+    scaleX -= scaleX / 3;
+    curScaleY -= curScaleY / 3;
+    scaleZ -= scaleZ / 3;
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = theComet->x;
+    *(int *)((char *)shiftXY + 6) = theComet->y;
+    *(int *)((char *)matrixDepth + 2) = theComet->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)myModelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)myModelMatrix);
+    superNovaCometModel = GetDrawingOfSet(48, superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaCometModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_34e->f04 += local_34e->f0C;
-        local_34e->f06 += local_34e->f0E;
-        local_34e->f08 += local_34e->f10;
-        local_34e->f02++;
-        if (local_34e->f02 == local_34e->f1A) {
-            local_34e->f00 = 0xffff;
+        theComet->x += theComet->stepX;
+        theComet->y += theComet->stepY;
+        theComet->z += theComet->stepZ;
+        theComet->frame++;
+        if (theComet->frame == theComet->stepD) {
+            theComet->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004415DB ff7 func_004415DB */
-void func_004415DB(void)
+/* WHAT IT DOES: Draws the turning galaxy the comet comes through.
+ * HOW: Grows evenly to six times its size over 90 frames. Spins about its own axis while the
+ *      whole of it tilts slowly. The task ends on frame 135.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004415DB ff7 DrawSuperNovaGalaxy */
+void DrawSuperNovaGalaxy(void)
 {
-    int local_68j[4];
-    int local_58[2];
-    int local_50h[2];
-    int unused_48p;
-    s16 local_44c;
-    int unused_40n[3];
-    S_004415DB_m34 *local_34c;
-    int local_30p[8];
-    int local_10a;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    int myModelMatrix[4];
+    int shiftXY[2];
+    int matrixDepth[2];
+    int thisUnused;
+    s16 growTimeNow;
+    int unused[3];
+    MovingEffectTask *galaxy;
+    int tiltMatrix[8];
+    int theScaleX;
+    int sizeYWord;
+    int scaleZ;
+    int unusedKept;
 
-    local_34c = (S_004415DB_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_44c = local_34c->f02 < 90 ? local_34c->f02 : 90;
-    local_10a = local_44c * 0x6000 / 90;
-    local_Cj = local_44c * 0x6000 / 90;
-    local_8h = local_44c * 0x6000 / 90;
-    func_00662598((P_009E5084 *)((int)local_34c + 12), (S_005D2B8F_C *)(int)local_68j);
-    func_00662598((P_009E5084 *)&D_009A01D0, (S_005D2B8F_C *)(int)local_30p);
-    func_00661BF4((S_005D2B8F_C *)(int)local_30p, (S_00660E0B_8 *)(int)local_68j);
-    func_00662E50((S_005D2B8F_C *)(int)local_68j, (P_00A97BB4 *)(int)&local_10a);
-    *(int *)((char *)local_58 + 2) = local_34c->f04;
-    *(int *)((char *)local_58 + 6) = local_34c->f06;
-    *(int *)((char *)local_50h + 2) = local_34c->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_68j, (S_00660E0B_8 *)(int)local_30p);
-    func_00663133((S_00663133_8 *)(int)local_30p);
-    func_006631C7((S_00660E0B_8 *)(int)local_30p);
-    D_007CD9F8 = func_00688905(47, D_009E1838);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CD9F8, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    galaxy = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    growTimeNow = galaxy->frame < 90 ? galaxy->frame : 90;
+    theScaleX = growTimeNow * 0x6000 / 90;
+    sizeYWord = growTimeNow * 0x6000 / 90;
+    scaleZ = growTimeNow * 0x6000 / 90;
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)galaxy + 12), (PsxMatrix *)myModelMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)&superNovaGalaxyTiltX, (PsxMatrix *)tiltMatrix);
+    PsxMulMatrix2((PsxMatrix *)tiltMatrix, (PsxMatrixNode *)myModelMatrix);
+    PsxScaleMatrix((PsxMatrix *)myModelMatrix, (ScaleWork *)&theScaleX);
+    *(int *)((char *)shiftXY + 2) = galaxy->x;
+    *(int *)((char *)shiftXY + 6) = galaxy->y;
+    *(int *)((char *)matrixDepth + 2) = galaxy->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)myModelMatrix, (PsxMatrixNode *)tiltMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)tiltMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)tiltMatrix);
+    superNovaGalaxyModel = GetDrawingOfSet(47, superNovaDrawings);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaGalaxyModel, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_34c->f0C = local_34c->f0C;
-        local_34c->f0E += 0xfff8;
-        local_34c->f10 = local_34c->f10;
-        D_009A01D0 += -3;
-        D_009A01D2 = D_009A01D2;
-        D_009A01D4 += 2;
-        local_34c->f02++;
-        if (local_34c->f02 == 135) {
-            local_34c->f00 = 0xffff;
+        galaxy->stepX = galaxy->stepX;
+        galaxy->stepY += 0xfff8;
+        galaxy->stepZ = galaxy->stepZ;
+        superNovaGalaxyTiltX += -3;
+        superNovaGalaxyTiltY = superNovaGalaxyTiltY;
+        superNovaGalaxyTiltZ += 2;
+        galaxy->frame++;
+        if (galaxy->frame == 135) {
+            galaxy->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004417BD ff7 func_004417BD */
-void func_004417BD(void)
+/* WHAT IT DOES: Shows the chart of the sky that glides upwards.
+ * HOW: Drawn without the camera, behind the rest. Moves up by 20 each frame; gets bright and
+ *      dark again along a sine over 60 frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004417BD ff7 DrawSuperNovaSkyChart */
+void DrawSuperNovaSkyChart(void)
 {
-    s16 local_28i;
-    int local_24d[4];
-    int local_14c[2];
-    int local_Ci[2];
-    S_004417BD_m4 *local_4i;
+    s16 brightness;
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    EffectTask *chartUsed;
 
-    local_4i = (S_004417BD_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_0066239E((P_00B3F1F0 *)D_009E18B0, (S_00663133_8 *)(int)local_24d);
-    func_00662E50((S_005D2B8F_C *)(int)local_24d, (P_00A97BB4 *)D_007CDA18);
-    *(int *)((char *)local_14c + 2) = local_4i->f04;
-    *(int *)((char *)local_14c + 6) = local_4i->f06;
-    *(int *)((char *)local_Ci + 2) = local_4i->f08;
-    func_00663133((S_00663133_8 *)(int)local_24d);
-    func_006631C7((S_00660E0B_8 *)(int)local_24d);
-    local_28i = func_00661FF8(local_4i->f02 * 34) * 128 >> 12;
-    if (local_28i > 128) {
-        local_28i = 128;
+    chartUsed = &effectTasks[currentEffectTask];
+    PsxRotMatrix((EffectScratchVector *)superNovaChartTurn, (PsxTurnMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)superNovaChartScale);
+    *(int *)((char *)matrixShift + 2) = chartUsed->x;
+    *(int *)((char *)matrixShift + 6) = chartUsed->y;
+    *(int *)((char *)shiftZ + 2) = chartUsed->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    brightness = PsxSin(chartUsed->frame * 34) * 128 >> 12;
+    if (brightness > 128) {
+        brightness = 128;
     }
-    D_007CDA08 = func_00688985(49, D_009E1838);
-    D_007CDA0C = func_00688945(49, D_009E1838);
-    D_007CDA12 = local_28i;
-    D_007CDA11 = D_007CDA12;
-    D_007CDA10 = D_007CDA11;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007CDA08, D_00BD27D8 + 0x4070, 1, D_00BEC990);
-    if (D_00DB2454) {
+    superNovaChartAnimation = GetSecondOfSet(49, superNovaDrawings);
+    superNovaChartTexture = GetSpriteOfSet(49, superNovaDrawings);
+    superNovaChartBlue = brightness;
+    superNovaChartGreen = superNovaChartBlue;
+    superNovaChartRed = superNovaChartGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&superNovaChartAnimation, battleOrderingTable + 0x4070, 1, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_4i->f06 -= 20;
-        local_4i->f02++;
-        if (local_4i->f02 == 60) {
-            local_4i->f00 = 0xffff;
+        chartUsed->y -= 20;
+        chartUsed->frame++;
+        if (chartUsed->frame == 60) {
+            chartUsed->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00441917 ff7 func_00441917 */
-void func_00441917(void)
+/* WHAT IT DOES: Draws one of two nebulas among the stars.
+ * HOW: A square of the screen, 64 or 127 dots a side, at a far point that follows only the turn
+ *      of the camera, so it never comes nearer. The task's number chooses its picture, size and
+ *      palette. The task ends when space is no longer shown.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00441917 ff7 DrawSuperNovaNebula */
+void DrawSuperNovaNebula(void)
 {
-    int local_B0b;
-    int local_ACf[4];
-    int local_9Cl[2];
-    int local_94f[2];
-    int unused_8Cp;
-    int local_88g;
-    s16 local_84d;
-    S_00441CD3_m80 *local_80f;
-    int unused_7Cn[2];
-    float local_74;
-    float local_70d;
-    int unused_6Ca[3];
-    int local_60a;
-    int local_5Cd;
-    int unused_58l[3];
-    int local_4Cb;
-    int local_48o;
-    int unused_44j[2];
-    int local_3Ca;
-    int local_38m;
-    int local_34o[2];
-    S_00441917_m2C *local_2Co;
-    int unused_28g[8];
-    s16 local_8i;
-    int unused_4m;
+    int myClipFlag;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int matrixDepthNow[2];
+    int unusedWord;
+    int oneScreenDepth;
+    s16 firstPalette;
+    PsxTexturedQuad *ownQuad;
+    int notUsed[2];
+    float lastDepth;
+    float lastInverseWKept;
+    int theUnused[3];
+    int oneDepth1;
+    int inverse1;
+    int unusedStore[3];
+    int depth2Used;
+    int inverseC;
+    int spare[2];
+    int depthAUsed;
+    int inverse0Now;
+    int depthWorkNow[2];
+    ShownEffectTask *theNebula;
+    int unused[8];
+    s16 pageNumber;
+    int unusedNow;
 
-    local_2Co = (S_00441917_m2C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8i = 59;
-    local_84d = 0x7f88;
-    func_0066239E((P_00B3F1F0 *)D_009E18B8, (S_00663133_8 *)(int)local_ACf);
-    func_00661AF5((S_005D2B8F_C *)D_00BEE1E0, (S_005D2B8F_C *)(int)local_ACf, (S_00663133_8 *)(int)local_ACf);
-    *(int *)((char *)local_94f + 2) = 0;
-    *(int *)((char *)local_9Cl + 6) = *(int *)((char *)local_94f + 2);
-    *(int *)((char *)local_9Cl + 2) = *(int *)((char *)local_9Cl + 6);
-    func_00663133((S_00663133_8 *)(int)local_ACf);
-    func_006631C7((S_00660E0B_8 *)(int)local_ACf);
-    func_00666D40();
-    local_80f = func_00666D07();
-    local_88g = func_00662D3E((P_009E5084 *)((int)local_2Co + 4), (S_004A9F41_10 *)((int)local_80f + 8), (P_00A21A58 *)(int)local_34o, (int *)(int)&local_B0b);
-    local_74 = func_00660AE7();
-    local_60a = *(int *)&local_74;
-    local_4Cb = local_60a;
-    local_3Ca = local_4Cb;
-    local_70d = func_00660AF4();
-    local_5Cd = *(int *)&local_70d;
-    local_48o = local_5Cd;
-    local_38m = local_48o;
-    if (local_88g > 0 && !(local_B0b & 0x60000)) {
-        local_80f->f04 = 0x2e808080;
-        local_80f->f00 = 0x9000000;
-        local_80f->f0E = local_84d + local_2Co->f16 * 64;
-        local_80f->f16 = local_8i;
-        local_80f->f1C = 0;
-        local_80f->f0C = 0;
-        local_80f->f24 = D_007CDA2C[local_2Co->f16];
-        local_80f->f14 = local_80f->f24;
-        local_80f->f15 = D_007CDA28[local_2Co->f16];
-        local_80f->f0D = local_80f->f15;
-        local_80f->f25 = D_007CDA28[local_2Co->f16] + D_007CDA2C[local_2Co->f16];
-        local_80f->f1D = local_80f->f25;
-        local_80f->f18 = local_80f->f08;
-        local_80f->f20 = local_80f->f08 + D_007CDA2C[local_2Co->f16];
-        local_80f->f10 = local_80f->f20;
-        local_80f->f12 = local_80f->f0A;
-        local_80f->f22 = local_80f->f0A + D_007CDA2C[local_2Co->f16];
-        local_80f->f1A = local_80f->f22;
-        func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(0, D_009E1838));
-        func_00666A17(local_3Ca, local_38m, local_60a, local_5Cd, local_4Cb, local_48o, *(int *)&local_74, *(int *)&local_70d);
-        func_00669EEE((S_00669EEE_m64 *)local_80f);
+    theNebula = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    pageNumber = 59;
+    firstPalette = 0x7f88;
+    PsxRotMatrix((EffectScratchVector *)superNovaNebulaTurn, (PsxTurnMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)battleCameraMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    *(int *)((char *)matrixDepthNow + 2) = 0;
+    *(int *)((char *)shiftXY + 6) = *(int *)((char *)matrixDepthNow + 2);
+    *(int *)((char *)shiftXY + 2) = *(int *)((char *)shiftXY + 6);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    UpdateGteMatrices();
+    ownQuad = (PsxTexturedQuad *)GetPrimitiveBuffer();
+    oneScreenDepth = PsxRotTransPersKeepDepth((EffectScratchVector *)((int)theNebula + 4), (ScratchCorners *)((int)ownQuad + 8), (EffectScratchWork *)depthWorkNow, &myClipFlag);
+    lastDepth = PsxGetLastDepth();
+    oneDepth1 = *(int *)&lastDepth;
+    depth2Used = oneDepth1;
+    depthAUsed = depth2Used;
+    lastInverseWKept = PsxGetLastInverseW();
+    inverse1 = *(int *)&lastInverseWKept;
+    inverseC = inverse1;
+    inverse0Now = inverseC;
+    if (oneScreenDepth > 0 && !(myClipFlag & 0x60000)) {
+        ownQuad->colour = 0x2e808080;
+        ownQuad->tag = 0x9000000;
+        ownQuad->palette = firstPalette + theNebula->stepC * 64;
+        ownQuad->texturePage = pageNumber;
+        ownQuad->u2 = 0;
+        ownQuad->u0 = 0;
+        ownQuad->u3 = superNovaNebulaSizes[theNebula->stepC];
+        ownQuad->u1 = ownQuad->u3;
+        ownQuad->v1 = superNovaNebulaTextureTops[theNebula->stepC];
+        ownQuad->v0 = ownQuad->v1;
+        ownQuad->v3 = superNovaNebulaTextureTops[theNebula->stepC] + superNovaNebulaSizes[theNebula->stepC];
+        ownQuad->v2 = ownQuad->v3;
+        ownQuad->x2 = ownQuad->x0;
+        ownQuad->x3 = ownQuad->x0 + superNovaNebulaSizes[theNebula->stepC];
+        ownQuad->x1 = ownQuad->x3;
+        ownQuad->y1 = ownQuad->y0;
+        ownQuad->y3 = ownQuad->y0 + superNovaNebulaSizes[theNebula->stepC];
+        ownQuad->y2 = ownQuad->y3;
+        SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(0, superNovaDrawings));
+        SetPrimitiveCornerDepths(depthAUsed, inverse0Now, oneDepth1, inverse1, depth2Used, inverseC, *(int *)&lastDepth, *(int *)&lastInverseWKept);
+        DrawPsxPrimitive((PsxPacket *)ownQuad);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_2Co->f02++;
-        if (!D_009E0EF0) {
-            local_2Co->f00 = 0xffff;
+        theNebula->frame++;
+        if (!superNovaSpaceShown) {
+            theNebula->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00441BEE ff7 func_00441BEE */
-void func_00441BEE(void)
+/* WHAT IT DOES: Chooses the places and pictures of 200 stars.
+ * HOW: Each star lies 10000 to 29999 away in a chance direction. Its picture is one of five, in
+ *      one of three palettes.
+ * Entry: nothing.
+ * Exit: superNovaStarPlaces and superNovaStarPictures are filled. */
+/* @implements 0x00441BEE ff7 PlaceSuperNovaStars */
+void PlaceSuperNovaStars(void)
 {
-    s16 local_38g[2];
-    s16 local_34f;
-    s16 local_30d[2];
-    s16 local_2Cf;
-    int local_28a[8];
-    s16 local_8g;
-    int unused_4m;
+    s16 theTurn[2];
+    s16 angleZ;
+    s16 ahead[2];
+    s16 aheadZ;
+    int thisTurnMatrix[8];
+    s16 theStar;
+    int unused;
 
-    for (local_8g = 0; local_8g < 200; local_8g++) {
-        local_30d[0] = 0;
-        local_30d[1] = 0;
-        local_2Cf = rand() % 0x4e20 + 0x2710;
-        local_38g[0] = rand() % 0x1000;
-        local_38g[1] = rand() % 0x1000;
-        local_34f = 0;
-        func_0066239E((P_00B3F1F0 *)(int)local_38g, (S_00663133_8 *)(int)local_28a);
-        func_006617FF((S_005D2B8F_C *)(int)local_28a, (P_009E5084 *)(int)local_30d, (P_00BADF18 *)((int)D_009E1040 + local_8g * 8));
-        D_009E16A0[local_8g] = rand() % 5 + rand() % 3 * 16;
+    for (theStar = 0; theStar < 200; theStar++) {
+        ahead[0] = 0;
+        ahead[1] = 0;
+        aheadZ = rand() % 0x4e20 + 0x2710;
+        theTurn[0] = rand() % 0x1000;
+        theTurn[1] = rand() % 0x1000;
+        angleZ = 0;
+        PsxRotMatrix((EffectScratchVector *)theTurn, (PsxTurnMatrix *)thisTurnMatrix);
+        PsxApplyMatrixSV((PsxMatrix *)thisTurnMatrix, (EffectScratchVector *)ahead, (PointWork *)((int)superNovaStarPlaces + theStar * 8));
+        superNovaStarPictures[theStar] = rand() % 5 + rand() % 3 * 16;
     }
 }
 
-/* @draft 0x00441CD3 ff7 func_00441CD3 */
-void func_00441CD3(void)
+/* WHAT IT DOES: Draws the stars of space.
+ * HOW: Draws the 200 stars four times, each time a quarter of a circle further about y, so
+ *      there are 800. Each is a square of 16 dots on the screen. They follow only the turn of
+ *      the camera, so they never come nearer. The task ends when space is no longer shown.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00441CD3 ff7 DrawSuperNovaStars */
+void DrawSuperNovaStars(void)
 {
-    s16 local_C0b[2];
-    s16 local_BCf;
-    int local_B8c[3];
-    int local_ACc[4];
-    int local_9Ci[2];
-    int local_94g[2];
-    int unused_8Cp;
-    int local_88d;
-    s16 local_84d;
-    S_00441CD3_m80 *local_80f;
-    int unused_7Cn[2];
-    float local_74;
-    float local_70c;
-    s16 local_6Cg;
-    int unused_68m[2];
-    int local_60a;
-    int local_5Ce;
-    s16 local_58b;
-    int unused_54[2];
-    int local_4Cb;
-    int local_48p;
-    int unused_44j[2];
-    int local_3Ca;
-    int local_38m;
-    int local_34o;
-    s16 local_30o;
-    S_00441CD3_m2C *local_2Co;
-    int unused_28g[8];
-    s16 local_8i;
-    int unused_4m;
+    s16 ownTurn[2];
+    s16 myTurnZ;
+    int myClipFlag[3];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int matrixDepthNow[2];
+    int unusedWord;
+    int oneScreenDepth;
+    s16 firstPalette;
+    PsxTexturedQuad *ownQuad;
+    int notUsed[2];
+    float lastDepth;
+    float lastInverseWKept;
+    s16 theStarIndex;
+    int theUnused[2];
+    int oneDepth1;
+    int inverse1;
+    s16 quarterHere;
+    int unusedStore[2];
+    int depth2Used;
+    int inverseC;
+    int spare[2];
+    int depthAUsed;
+    int inverse0Now;
+    int depthWorkNow;
+    s16 pictureLeft;
+    EffectTask *taskUsed;
+    int unused[8];
+    s16 pageNumber;
+    int unusedNow;
 
-    local_2Co = (S_00441CD3_m2C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8i = 59;
-    local_84d = 0x7848;
-    for (local_58b = 0; local_58b < 4; local_58b++) {
-        local_C0b[0] = 0;
-        local_C0b[1] = local_58b * 0x400;
-        local_BCf = 0;
-        func_0066239E((P_00B3F1F0 *)(int)local_C0b, (S_00663133_8 *)(int)local_ACc);
-        func_00661AF5((S_005D2B8F_C *)D_00BEE1E0, (S_005D2B8F_C *)(int)local_ACc, (S_00663133_8 *)(int)local_ACc);
-        *(int *)((char *)local_94g + 2) = 0;
-        *(int *)((char *)local_9Ci + 6) = *(int *)((char *)local_94g + 2);
-        *(int *)((char *)local_9Ci + 2) = *(int *)((char *)local_9Ci + 6);
-        func_00663133((S_00663133_8 *)(int)local_ACc);
-        func_006631C7((S_00660E0B_8 *)(int)local_ACc);
-        func_00666D40();
-        for (local_6Cg = 0; local_6Cg < 200; local_6Cg++) {
-            local_80f = func_00666D07();
-            local_88d = func_00662D3E((P_009E5084 *)((int)D_009E1040 + local_6Cg * 8), (S_004A9F41_10 *)((int)local_80f + 8), (P_00A21A58 *)(int)&local_34o, (int *)(int)local_B8c);
-            local_74 = func_00660AE7();
-            local_60a = *(int *)&local_74;
-            local_4Cb = local_60a;
-            local_3Ca = local_4Cb;
-            local_70c = func_00660AF4();
-            local_5Ce = *(int *)&local_70c;
-            local_48p = local_5Ce;
-            local_38m = local_48p;
-            if (local_88d > 0 && !(local_B8c[0] & 0x60000)) {
-                local_80f->f04 = 0x2e808080;
-                local_80f->f00 = 0x9000000;
-                local_80f->f0E = local_84d + (D_009E16A0[local_6Cg] & 0xf0) * 4;
-                local_80f->f16 = local_8i;
-                local_30o = (D_009E16A0[local_6Cg] & 0xf) * 16;
-                local_80f->f1C = local_30o;
-                local_80f->f0C = local_30o;
-                local_80f->f24 = local_30o + 16;
-                local_80f->f14 = local_80f->f24;
-                local_80f->f15 = 0;
-                local_80f->f0D = 0;
-                local_80f->f25 = 16;
-                local_80f->f1D = 16;
-                local_80f->f18 = local_80f->f08 - 8;
-                local_80f->f08 = local_80f->f18;
-                local_80f->f20 = local_80f->f08 + 16;
-                local_80f->f10 = local_80f->f20;
-                local_80f->f12 = local_80f->f0A - 8;
-                local_80f->f0A = local_80f->f12;
-                local_80f->f22 = local_80f->f0A + 16;
-                local_80f->f1A = local_80f->f22;
-                func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(0, D_009E1838));
-                func_00666A17(local_3Ca, local_38m, local_60a, local_5Ce, local_4Cb, local_48p, *(int *)&local_74, *(int *)&local_70c);
-                func_00669EEE((S_00669EEE_m64 *)local_80f);
+    taskUsed = &effectTasks[currentEffectTask];
+    pageNumber = 59;
+    firstPalette = 0x7848;
+    for (quarterHere = 0; quarterHere < 4; quarterHere++) {
+        ownTurn[0] = 0;
+        ownTurn[1] = quarterHere * 0x400;
+        myTurnZ = 0;
+        PsxRotMatrix((EffectScratchVector *)ownTurn, (PsxTurnMatrix *)turnMatrix);
+        PsxMulMatrix0((PsxMatrix *)battleCameraMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+        *(int *)((char *)matrixDepthNow + 2) = 0;
+        *(int *)((char *)shiftXY + 6) = *(int *)((char *)matrixDepthNow + 2);
+        *(int *)((char *)shiftXY + 2) = *(int *)((char *)shiftXY + 6);
+        PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+        UpdateGteMatrices();
+        for (theStarIndex = 0; theStarIndex < 200; theStarIndex++) {
+            ownQuad = (PsxTexturedQuad *)GetPrimitiveBuffer();
+            oneScreenDepth = PsxRotTransPersKeepDepth((EffectScratchVector *)((int)superNovaStarPlaces + theStarIndex * 8), (ScratchCorners *)((int)ownQuad + 8), (EffectScratchWork *)&depthWorkNow, myClipFlag);
+            lastDepth = PsxGetLastDepth();
+            oneDepth1 = *(int *)&lastDepth;
+            depth2Used = oneDepth1;
+            depthAUsed = depth2Used;
+            lastInverseWKept = PsxGetLastInverseW();
+            inverse1 = *(int *)&lastInverseWKept;
+            inverseC = inverse1;
+            inverse0Now = inverseC;
+            if (oneScreenDepth > 0 && !(myClipFlag[0] & 0x60000)) {
+                ownQuad->colour = 0x2e808080;
+                ownQuad->tag = 0x9000000;
+                ownQuad->palette = firstPalette + (superNovaStarPictures[theStarIndex] & 0xf0) * 4;
+                ownQuad->texturePage = pageNumber;
+                pictureLeft = (superNovaStarPictures[theStarIndex] & 0xf) * 16;
+                ownQuad->u2 = pictureLeft;
+                ownQuad->u0 = pictureLeft;
+                ownQuad->u3 = pictureLeft + 16;
+                ownQuad->u1 = ownQuad->u3;
+                ownQuad->v1 = 0;
+                ownQuad->v0 = 0;
+                ownQuad->v3 = 16;
+                ownQuad->v2 = 16;
+                ownQuad->x2 = ownQuad->x0 - 8;
+                ownQuad->x0 = ownQuad->x2;
+                ownQuad->x3 = ownQuad->x0 + 16;
+                ownQuad->x1 = ownQuad->x3;
+                ownQuad->y1 = ownQuad->y0 - 8;
+                ownQuad->y0 = ownQuad->y1;
+                ownQuad->y3 = ownQuad->y0 + 16;
+                ownQuad->y2 = ownQuad->y3;
+                SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(0, superNovaDrawings));
+                SetPrimitiveCornerDepths(depthAUsed, inverse0Now, oneDepth1, inverse1, depth2Used, inverseC, *(int *)&lastDepth, *(int *)&lastInverseWKept);
+                DrawPsxPrimitive((PsxPacket *)ownQuad);
             }
         }
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_2Co->f02++;
-        if (!D_009E0EF0) {
-            local_2Co->f00 = 0xffff;
+        taskUsed->frame++;
+        if (!superNovaSpaceShown) {
+            taskUsed->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0044200C ff7 func_0044200C */
-void func_0044200C(void)
+/* WHAT IT DOES: Draws the sky of space that surrounds everything.
+ * HOW: A large model that follows only the turn of the camera, drawn behind the rest. The task
+ *      ends when space is no longer shown.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0044200C ff7 DrawSuperNovaSky */
+void DrawSuperNovaSky(void)
 {
-    int local_24i[4];
-    int local_14e[2];
-    int local_Ch[2];
-    s16 *local_4i;
+    int modelMatrix[4];
+    int matrixShift[2];
+    int shiftZ[2];
+    s16 *oneTask;
 
-    local_4i = (s16 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007CDA40 = func_00688905(45, D_009E1838);
-    func_00662598((P_009E5084 *)D_009E18C0, (S_005D2B8F_C *)(int)local_24i);
-    func_00662E50((S_005D2B8F_C *)(int)local_24i, (P_00A97BB4 *)D_007CDA30);
-    func_00661AF5((S_005D2B8F_C *)D_00BEE1E0, (S_005D2B8F_C *)(int)local_24i, (S_00663133_8 *)(int)local_24i);
-    *(int *)((char *)local_14e + 6) = 0;
-    *(int *)((char *)local_14e + 2) = *(int *)((char *)local_14e + 6);
-    *(int *)((char *)local_Ch + 2) = 0x7d0;
-    func_00663133((S_00663133_8 *)(int)local_24i);
-    func_006631C7((S_00660E0B_8 *)(int)local_24i);
-    D_00BEC990 = func_005D1B14((S_005D1B14_8 *)&D_007CDA40, D_00BD27D8 + 0x4070, 1, D_00BEC990);
-    if (D_00DB2454) {
-    } else if (!D_009E0EF0) {
-        *local_4i = 0xffff;
+    oneTask = (s16 *)(currentEffectTask * 32 + (int)&effectTasks[0].state);
+    superNovaSkyModel = GetDrawingOfSet(45, superNovaDrawings);
+    PsxRotMatrixYXZ((EffectScratchVector *)superNovaSkyTurn, (PsxMatrix *)modelMatrix);
+    PsxScaleMatrix((PsxMatrix *)modelMatrix, (ScaleWork *)superNovaSkyScale);
+    PsxMulMatrix0((PsxMatrix *)battleCameraMatrix, (PsxMatrix *)modelMatrix, (PsxTurnMatrix *)modelMatrix);
+    *(int *)((char *)matrixShift + 6) = 0;
+    *(int *)((char *)matrixShift + 2) = *(int *)((char *)matrixShift + 6);
+    *(int *)((char *)shiftZ + 2) = 0x7d0;
+    PsxSetRotMatrix((PsxTurnMatrix *)modelMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)modelMatrix);
+    battlePacketPointer = DrawEffectModel((ModelDrawRequest *)&superNovaSkyModel, battleOrderingTable + 0x4070, 1, battlePacketPointer);
+    if (battlePaused) {
+    } else if (!superNovaSpaceShown) {
+        *oneTask = 0xffff;
     }
 }
 
-/* @draft 0x004420E9 ff7 func_004420E9 */
-void func_004420E9(void)
+/* WHAT IT DOES: Lets the stage fall apart into triangles that drop away from under the fight.
+ * HOW: Takes the place of the stage part that uses the fourth matrix and draws it from the
+ *      stage file of its own. For 40 frames two triangles come loose each frame, each pair
+ *      faster than the one before. The task ends on frame 60. Stands still while the battle is
+ *      paused, except for its turn.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x004420E9 ff7 DropSuperNovaStage */
+void DropSuperNovaStage(void)
 {
-    int unused_28p;
-    S_004420E9_m24 *local_24p;
-    int unused_20g[8];
+    int notUsed;
+    EffectTask *effect;
+    int unused[8];
 
-    local_24p = (S_004420E9_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_00BE38D6 += 4;
-    D_00BE38DC = 0xf63c;
-    func_00662598((P_009E5084 *)D_00BE38D2, (S_005D2B8F_C *)D_00BE38B4);
-    func_004422D1((S_00660E0B_8 *)D_00BE38B4);
-    func_00442369(8, D_00BD27D8 + 0x4070, 0, 0, (S_005D2B8F_C *)D_00BE38B4);
-    if (D_00DB2454) {
+    effect = &effectTasks[currentEffectTask];
+    stageNode3TurnZ += 4;
+    stagePart3Height = 0xf63c;
+    PsxRotMatrixYXZ((EffectScratchVector *)stagePart3Turn, (PsxMatrix *)stagePart3Matrix);
+    JoinSuperNovaStageMatrix((PsxMatrixNode *)stagePart3Matrix);
+    DrawSuperNovaStageModel(8, battleOrderingTable + 0x4070, 0, 0, (PsxMatrix *)stagePart3Matrix);
+    if (battlePaused) {
     } else {
-        if (local_24p->f02 < 40) {
-            D_009A01BC[D_009E0F38[local_24p->f02 * 2]].f04 = -(local_24p->f02 + 1) * 30;
-            D_009E0250[D_009E0F38[local_24p->f02 * 2]] = 1;
-            D_009A01BC[D_009E0F38[local_24p->f02 * 2 + 1]].f04 = -(local_24p->f02 + 1) * 30;
-            D_009E0250[D_009E0F38[local_24p->f02 * 2 + 1]] = 1;
+        if (effect->frame < 40) {
+            superNovaPieceSpeeds[superNovaTriangleOrder[effect->frame * 2]].z = -(effect->frame + 1) * 30;
+            superNovaPieceAges[superNovaTriangleOrder[effect->frame * 2]] = 1;
+            superNovaPieceSpeeds[superNovaTriangleOrder[effect->frame * 2 + 1]].z = -(effect->frame + 1) * 30;
+            superNovaPieceAges[superNovaTriangleOrder[effect->frame * 2 + 1]] = 1;
         }
-        func_00442243();
-        local_24p->f02++;
-        if (local_24p->f02 == 60) {
-            local_24p->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x00442243 ff7 func_00442243 */
-void func_00442243(void)
-{
-    s16 local_4i;
-
-    for (local_4i = 0; local_4i < D_009E1698; local_4i++) {
-        if (D_009E0250[local_4i] > 0) {
-            D_009E0E6C[local_4i].f04 += D_009A01BC[local_4i].f04;
-            D_009E0250[local_4i]++;
+        MoveSuperNovaStagePieces();
+        effect->frame++;
+        if (effect->frame == 60) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004422D1 ff7 func_004422D1 */
-void func_004422D1(S_00660E0B_8 *arg0)
+/* WHAT IT DOES: Moves the triangles of the stage that have come loose.
+ * HOW: Only along z of the stage's model, at an even speed; makes each one frame older.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00442243 ff7 MoveSuperNovaStagePieces */
+void MoveSuperNovaStagePieces(void)
 {
-    int local_8a;
-    int *local_4i;
+    s16 index;
 
-    local_4i = D_008F42AC;
-    *local_4i = (int)arg0->f30;
-    *(Block30 *)((char *)local_4i + 4) = *(Block30 *)*local_4i;
-    func_00661BF4((S_005D2B8F_C *)((int)local_4i + 4), arg0);
-    func_00663133((S_00663133_8 *)((int)local_4i + 4));
-    func_006631C7((S_00660E0B_8 *)((int)local_4i + 4));
-    func_0066298C((P_009E5084 *)((int)arg0 + 38), (P_00A21A58 *)((int)arg0 + 18), (int *)(int)&local_8a);
-    func_00663133((S_00663133_8 *)arg0);
-    func_006631C7(arg0);
+    for (index = 0; index < superNovaTriangleCount; index++) {
+        if (superNovaPieceAges[index] > 0) {
+            superNovaPieceOffsets[index].z += superNovaPieceSpeeds[index].z;
+            superNovaPieceAges[index]++;
+        }
+    }
 }
 
-/* @draft 0x00442369 ff7 func_00442369 */
-void func_00442369(int arg0, int arg1, int arg2, int arg3, S_005D2B8F_C *arg4)
+/* WHAT IT DOES: Joins the matrix of the stage part with the matrix it hangs on and makes it the
+ *      present one.
+ * HOW: Does the work in the small memory that camera and matrix routines share.
+ * Entry: the matrix, with the one it hangs on and its own place behind it.
+ * Exit: the matrix is joined and loaded for the next points. */
+/* @implements 0x004422D1 ff7 JoinSuperNovaStageMatrix */
+void JoinSuperNovaStageMatrix(PsxMatrixNode *node)
 {
-    S_00442369_m2C *local_2Cl;
-    int unused_28n[8];
-    int local_8e;
-    int *local_4i;
+    int flag;
+    int *work;
 
-    local_2Cl = D_008F42B4;
-    if (*(int *)((char *)D_009A01B4 + arg0 * 4 + 4) & ~0x7fffffff) {
-        local_8e = 8;
+    work = battleWorkArea;
+    *work = node->parent;
+    *(Block30 *)((char *)work + 4) = *(Block30 *)*work;
+    PsxMulMatrix2((PsxMatrix *)((int)work + 4), node);
+    PsxSetRotMatrix((PsxTurnMatrix *)((int)work + 4));
+    PsxSetTransMatrix((PsxMatrixNode *)((int)work + 4));
+    PsxRotTrans((EffectScratchVector *)((int)node + 38), (EffectScratchWork *)((int)node + 18), &flag);
+    PsxSetRotMatrix((PsxTurnMatrix *)node);
+    PsxSetTransMatrix(node);
+}
+
+/* WHAT IT DOES: Draws one model of the stage while it falls apart.
+ * HOW: Finds the model by its number in the stage file; the highest bit of its entry says that
+ *      it is drawn see-through. The order the triangles come loose in is worked out from model
+ *      6 of the file, while model 8 is drawn.
+ * Entry: the number of the model, the depth table, the shift for it, more flags, and the matrix
+ *        of the stage part.
+ * Exit: the pointer to the next packet is moved on. */
+/* @implements 0x00442369 ff7 DrawSuperNovaStageModel */
+void DrawSuperNovaStageModel(int modelNumber, int orderingTable, int depthShift, int moreFlags, PsxMatrix *stageMatrix)
+{
+    BossModelRequest *request;
+    int unused[8];
+    int theBlendFlag;
+    int *model;
+
+    request = actorDrawWork;
+    if (*(int *)((char *)superNovaStageFile + modelNumber * 4 + 4) & ~0x7fffffff) {
+        theBlendFlag = 8;
     } else {
-        local_8e = 0;
+        theBlendFlag = 0;
     }
-    local_4i = (int *)((int)D_009A01B4 + (*(int *)((char *)D_009A01B4 + arg0 * 4 + 4) & 0x7fffffff));
-    local_2Cl->f00 = local_4i;
-    local_2Cl->f04 = local_8e | 0x180 | arg3;
-    local_2Cl->f0E = 0;
-    local_2Cl->f08 = 0;
-    local_2Cl->f0A = D_00BF757C;
-    local_2Cl->f0C = 32;
-    func_00666D6A(9, 4, (S_00428FFC_mC *)func_00688945(54, D_009E1838));
-    func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(55, D_009E1838));
-    D_00BEC990 = func_0044246C(local_2Cl, arg1, arg2, (int)D_00BEC990, D_009E0E6C, D_009E0250, arg4);
+    model = (int *)((int)superNovaStageFile + (*(int *)((char *)superNovaStageFile + modelNumber * 4 + 4) & 0x7fffffff));
+    request->model = model;
+    request->flags = theBlendFlag | 0x180 | moreFlags;
+    request->palette = 0;
+    request->textureScroll = 0;
+    request->fade = stageFadeLevel;
+    request->texturePage = 32;
+    SetPrimitiveSprite(9, 4, (int)GetSpriteOfSet(54, superNovaDrawings));
+    SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(55, superNovaDrawings));
+    battlePacketPointer = DrawSuperNovaStagePieces(request, orderingTable, depthShift, (int)battlePacketPointer, superNovaPieceOffsets, superNovaPieceAges, stageMatrix);
 }
 
-/* @draft 0x0044246C ff7 func_0044246C */
-S_0044246C_m50 *func_0044246C(S_00442369_m2C *arg0, int arg1, int arg2, int arg3, S_0044246C_18 *arg4, s16 *arg5, S_005D2B8F_C *arg6)
+/* WHAT IT DOES: Draws the triangles of the stage while it falls apart.
+ * HOW: Each triangle turns about its own middle by its age, shrinks by 200 of 4096 each frame
+ *      and is moved by its offset; after 20 frames it is gone. Triangles outside the view are
+ *      left out. One that has come loose is drawn from both sides. The colour is the one of the
+ *      triangle, or one for all when bit 0x80 of the flags is not set.
+ * Entry: the request with the model; the depth table, the shift for it and the next packet,
+ *        which are not used; the offsets and ages of the triangles; the matrix of the stage
+ *        part.
+ * Exit: the memory of the drawing packet. */
+/* @implements 0x0044246C ff7 DrawSuperNovaStagePieces */
+PsxTexturedPacket *DrawSuperNovaStagePieces(BossModelRequest *request, int orderingTable, int depthShift, int nextPacket, SuperNovaPieceOffset *offset, s16 *ages, PsxMatrix *stageMatrix)
 {
-    int local_60i[2];
-    S_00663133_8 *local_58j;
-    int unused_54c;
-    S_0044246C_m50 *local_50h;
-    S_00663133_8 *local_4Ck;
-    int local_48e;
-    P_00A9D7E0 *local_44f;
-    S_0044246C_m40 *local_40;
-    int unused_3Cc[2];
-    int local_34e;
-    int local_30b[2];
-    s16 local_28c;
-    int unused_24m;
-    int local_20p;
-    S_0044246C_m1C *local_1Cd;
-    int local_18n;
-    s16 local_14n;
-    S_0044246C_m10 *local_10o;
-    int unused_Co;
-    S_0044246C_m8 *local_8i;
-    P_00A97BB4 *local_4i;
+    int averageDepthHere[2];
+    PsxTurnMatrix *curJoinedMatrix;
+    int unusedHeld;
+    PsxTexturedPacket *packet;
+    PsxTurnMatrix *turnMatrix;
+    int index;
+    ScratchCorners *theCorners;
+    SuperNovaStageTriangle *triangle;
+    int notUsed[2];
+    int curClipFlag;
+    int facing[2];
+    s16 brightness;
+    int spare;
+    int count;
+    PsxShortVector *cornerCHeld;
+    int vertices;
+    s16 thePageBits;
+    PsxShortVector *cornerB;
+    int unusedNow;
+    PsxShortVector *cornerA;
+    ScaleWork *pieceScale;
 
-    local_44f = (P_00A9D7E0 *)func_00660AC0(0);
-    local_4Ck = (S_00663133_8 *)((int)local_44f + 40);
-    local_58j = (S_00663133_8 *)((int)local_4Ck + 30);
-    local_4i = (P_00A97BB4 *)((int)local_58j + 30);
-    local_18n = (int)arg0->f00 + 4;
-    local_40 = (S_0044246C_m40 *)(local_18n + *arg0->f00);
-    local_50h = (S_0044246C_m50 *)func_00666D07();
-    local_20p = local_40->f00;
-    *(int *)&local_40 += 2;
-    local_14n = local_40->f00 & 0x19f | arg0->f0C;
-    *(int *)&local_40 += 2;
-    for (local_48e = 0; local_48e < local_20p; local_48e++) {
-        local_8i = (S_0044246C_m8 *)(local_18n + local_40->f00);
-        local_10o = (S_0044246C_m10 *)(local_18n + local_40->f02);
-        local_1Cd = (S_0044246C_m1C *)(local_18n + local_40->f04);
-        if (arg5[local_48e] < 20) {
-            local_44f->f00 = arg5[local_48e] * 256;
-            local_44f->f02 = arg5[local_48e] * 128;
-            local_44f->f04 = 0;
-            func_0066239E((P_00B3F1F0 *)local_44f, local_4Ck);
-            local_4i->f08 = 0x1000 - arg5[local_48e] * 200;
-            local_4i->f04 = local_4i->f08;
-            local_4i->f00 = local_4i->f04;
-            func_00662E50((S_005D2B8F_C *)local_4Ck, local_4i);
-            local_44f->f20 = (local_8i->f00 + local_10o->f00 + local_1Cd->f00) / 3;
-            local_44f->f22 = (local_8i->f02 + local_10o->f02 + local_1Cd->f02) / 3;
-            local_44f->f24 = (local_8i->f04 + local_10o->f04 + local_1Cd->f04) / 3;
-            local_44f->f00 = local_8i->f00 - local_44f->f20;
-            local_44f->f02 = local_8i->f02 - local_44f->f22;
-            local_44f->f04 = local_8i->f04 - local_44f->f24;
-            local_44f->f08 = local_10o->f00 - local_44f->f20;
-            local_44f->f0A = local_10o->f02 - local_44f->f22;
-            local_44f->f0C = local_10o->f04 - local_44f->f24;
-            local_44f->f10 = local_1Cd->f00 - local_44f->f20;
-            local_44f->f12 = local_1Cd->f02 - local_44f->f22;
-            local_44f->f14 = local_1Cd->f04 - local_44f->f24;
-            local_4Ck->f12 = local_44f->f20 + arg4->f00;
-            local_4Ck->f16 = local_44f->f22 + arg4->f02;
-            local_4Ck->f1A = local_44f->f24 + arg4->f04;
-            func_00661945(arg6, (char *)local_4Ck, (S_00660E0B_8 *)local_58j);
-            func_00663133(local_58j);
-            func_006631C7((S_00660E0B_8 *)local_58j);
-            func_00666D40();
-            func_0066749B(local_44f, (P_00A488B4 *)((int)local_44f + 8), (P_00A488B4 *)((int)local_44f + 16));
-            func_006674CD();
-            func_0066750E((int *)(int)&local_34e);
-            if (!(local_34e & 0x60000)) {
-                func_00667540((int *)(int)local_30b);
-                if (local_30b[0] > 0 || arg5[local_48e] > 0) {
-                    local_50h->f00 = 0x7000000;
-                    func_0066752E((int *)(int)local_60i);
-                    local_50h->f0C = local_40->f08;
-                    local_50h->f14 = local_40->f0C;
-                    local_50h->f1C = local_40->f0E;
-                    local_50h->f16 = local_14n;
-                    if (arg0->f04 & 0x80) {
-                        local_28c = local_40->f06 & 0xff;
-                        local_50h->f04 = local_28c << 16 | 0x24000000 | local_28c * 256 | local_28c;
+    theCorners = GetScratchpad(0);
+    turnMatrix = (PsxTurnMatrix *)((int)theCorners + 40);
+    curJoinedMatrix = (PsxTurnMatrix *)((int)turnMatrix + 30);
+    pieceScale = (ScaleWork *)((int)curJoinedMatrix + 30);
+    vertices = (int)request->model + 4;
+    triangle = (SuperNovaStageTriangle *)(vertices + *request->model);
+    packet = (PsxTexturedPacket *)GetPrimitiveBuffer();
+    count = triangle->corner0;
+    *(int *)&triangle += 2;
+    thePageBits = triangle->corner0 & 0x19f | request->texturePage;
+    *(int *)&triangle += 2;
+    for (index = 0; index < count; index++) {
+        cornerA = (PsxShortVector *)(vertices + triangle->corner0);
+        cornerB = (PsxShortVector *)(vertices + triangle->corner1);
+        cornerCHeld = (PsxShortVector *)(vertices + triangle->corner2);
+        if (ages[index] < 20) {
+            theCorners->corner0X = ages[index] * 256;
+            theCorners->corner0Y = ages[index] * 128;
+            theCorners->corner0Z = 0;
+            PsxRotMatrix((EffectScratchVector *)theCorners, turnMatrix);
+            pieceScale->scaleZ = 0x1000 - ages[index] * 200;
+            pieceScale->scaleY = pieceScale->scaleZ;
+            pieceScale->scaleX = pieceScale->scaleY;
+            PsxScaleMatrix((PsxMatrix *)turnMatrix, pieceScale);
+            theCorners->centerX = (cornerA->x + cornerB->x + cornerCHeld->x) / 3;
+            theCorners->centerY = (cornerA->y + cornerB->y + cornerCHeld->y) / 3;
+            theCorners->centerZ = (cornerA->z + cornerB->z + cornerCHeld->z) / 3;
+            theCorners->corner0X = cornerA->x - theCorners->centerX;
+            theCorners->corner0Y = cornerA->y - theCorners->centerY;
+            theCorners->corner0Z = cornerA->z - theCorners->centerZ;
+            theCorners->corner1X = cornerB->x - theCorners->centerX;
+            theCorners->corner1Y = cornerB->y - theCorners->centerY;
+            theCorners->corner1Z = cornerB->z - theCorners->centerZ;
+            theCorners->corner2X = cornerCHeld->x - theCorners->centerX;
+            theCorners->corner2Y = cornerCHeld->y - theCorners->centerY;
+            theCorners->corner2Z = cornerCHeld->z - theCorners->centerZ;
+            turnMatrix->transX = theCorners->centerX + offset->x;
+            turnMatrix->transY = theCorners->centerY + offset->y;
+            turnMatrix->transZ = theCorners->centerZ + offset->z;
+            PsxCompMatrix(stageMatrix, (char *)turnMatrix, (PsxMatrixNode *)curJoinedMatrix);
+            PsxSetRotMatrix(curJoinedMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)curJoinedMatrix);
+            UpdateGteMatrices();
+            GteLoadVertices(theCorners, (TracedPoint *)((int)theCorners + 8), (TracedPoint *)((int)theCorners + 16));
+            GteTransformTriangle();
+            GteStoreFlag(&curClipFlag);
+            if (!(curClipFlag & 0x60000)) {
+                GteStoreFacing(facing);
+                if (facing[0] > 0 || ages[index] > 0) {
+                    packet->tag = 0x7000000;
+                    GteStoreAverageDepth(averageDepthHere);
+                    packet->uv0 = triangle->uv0;
+                    packet->uv1 = triangle->uv1;
+                    packet->uv2 = triangle->uv2;
+                    packet->texturePage = thePageBits;
+                    if (request->flags & 0x80) {
+                        brightness = triangle->brightness & 0xff;
+                        packet->colour = brightness << 16 | 0x24000000 | brightness * 256 | brightness;
                     } else {
-                        local_28c = arg0->f0A;
-                        local_50h->f04 = local_28c << 16 | 0x24000000 | local_28c * 256 | local_28c;
+                        brightness = request->fade;
+                        packet->colour = brightness << 16 | 0x24000000 | brightness * 256 | brightness;
                     }
-                    func_00669EEE((S_00669EEE_m64 *)local_50h);
+                    DrawPsxPrimitive((PsxPacket *)packet);
                 }
             }
         }
-        arg4++;
-        local_40++;
+        offset++;
+        triangle++;
     }
-    return local_50h;
+    return packet;
 }
 
-/* @draft 0x004428C2 ff7 func_004428C2 */
-S_005F42BB_m4 *func_004428C2(void)
+/* WHAT IT DOES: Loads the stage file Super Nova takes apart.
+ * HOW: Reads STAGE57.DAT from the battle data folder into new memory; the folder that was the
+ *      current one is set again.
+ * Entry: nothing.
+ * Exit: the file in memory, or 0. */
+/* @implements 0x004428C2 ff7 LoadSuperNovaStage */
+MemoryBlock *LoadSuperNovaStage(void)
 {
-    int local_D4n;
-    S_005F42BB_m4 *local_D0h;
-    int local_CCh[51];
+    int fileSize;
+    MemoryBlock *stageFile;
+    int folderRoom[51];
 
-    local_D0h = 0;
-    func_005DFD78((int *)(int)local_CCh);
-    local_D0h = func_0067DF89((int *)(int)&local_D4n, "STAGE57.DAT");
-    func_005DFDC1((int *)(int)local_CCh);
-    return local_D0h;
+    stageFile = 0;
+    EnterBattleDataDir(folderRoom);
+    stageFile = LoadWholeFile(&fileSize, "STAGE57.DAT");
+    LeaveBattleDataDir(folderRoom);
+    return stageFile;
 }

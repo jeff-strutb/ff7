@@ -1,314 +1,399 @@
 #include "game.h"
 
-/* @draft 0x0065F590 ff7 func_0065F590 */
-void func_0065F590(int arg0)
+/* WHAT IT DOES: Frees a record of taken memory with its list.
+ * HOW: Frees the list of blocks, then the record. Nothing in the program calls it.
+ * Entry: the record; 0 is allowed.
+ * Exit: nothing. */
+/* @implements 0x0065F590 ff7 FreeMemoryTracker */
+void FreeMemoryTracker(int tracker)
 {
-    if (arg0) {
-        func_00699831((S_00698356_m4 *)(arg0 + 4));
-        free(arg0);
+    if (tracker) {
+        FreeLinkedListAt((GraphicsState *)(tracker + 4));
+        free(tracker);
     }
 }
 
-/* @draft 0x0065F5B6 ff7 func_0065F5B6 */
-S_00428FFC_mC *func_0065F5B6(void)
+/* WHAT IT DOES: Makes a new record of taken memory.
+ * HOW: Takes the memory and turns the recording on. Nothing in the program calls it.
+ * Entry: nothing.
+ * Exit: returns the record, or 0. */
+/* @implements 0x0065F5B6 ff7 MakeMemoryTracker */
+void *MakeMemoryTracker(void)
 {
-    S_00428FFC_mC *local_4i;
+    NewMemoryTracker *tracker;
 
-    local_4i = func_0065FA29(1, 8, "C:\\lib\\src\\mem\\mem.cpp", 40);
-    if (local_4i) {
-        local_4i->f00 = 1e-45f;
+    tracker = (NewMemoryTracker *)AllocateClearedMemory(1, 8, "C:\\lib\\src\\mem\\mem.cpp", 40);
+    if (tracker) {
+        tracker->trackingOn = 1;
     }
-    return local_4i;
+    return tracker;
 }
 
-/* @draft 0x0065F5E6 ff7 func_0065F5E6 */
-void func_0065F5E6(int arg0, int *arg1)
+/* WHAT IT DOES: Turns the recording of one record of taken memory on or off.
+ * HOW: Stores the flag. Nothing in the program calls it.
+ * Entry: 1 for on, 0 for off; the record.
+ * Exit: nothing. */
+/* @implements 0x0065F5E6 ff7 SetTrackerState */
+void SetTrackerState(int isOn, int *tracker)
 {
-    if (arg1) {
-        *arg1 = arg0;
+    if (tracker) {
+        *tracker = isOn;
     }
 }
 
-/* @draft 0x0065F5F9 ff7 func_0065F5F9 */
-void func_0065F5F9(int arg0)
+/* WHAT IT DOES: Frees what was recorded about one block of memory.
+ * HOW: Gives it back to the system. It serves as the free routine of the list of blocks.
+ * Entry: the record of the block.
+ * Exit: nothing. */
+/* @implements 0x0065F5F9 ff7 FreeTrackedBlockRecord */
+void FreeTrackedBlockRecord(int blockRecord)
 {
-    if (arg0) {
-        free(arg0);
+    if (blockRecord) {
+        free(blockRecord);
     }
 }
 
-/* @draft 0x0065F610 ff7 func_0065F610 */
-void func_0065F610(int arg0, char *arg1, int arg2)
+/* WHAT IT DOES: Frees memory and reports the caller when it was damaged or never taken.
+ * HOW: While memory is recorded, every block has 16 marks before and behind it, the values 77
+ *      to 92. The block is looked up in the list, the marks are checked, and the first wrong
+ *      one goes to the log. Then the block is freed and taken off the list. An address that is
+ *      not in the list goes to the log and is not freed. Without recording it is simply freed.
+ * Entry: the address, name of the calling source, its line.
+ * Exit: nothing. */
+/* @implements 0x0065F610 ff7 FreeMemory */
+void FreeMemory(int memory, char *sourceName, int lineNumber)
 {
-    int local_E8b;
-    u8 *local_E4p;
-    u8 *local_E0n;
-    u8 *local_DCo;
-    S_0065F610_mD8 *local_D8i;
-    S_00699940_m8 *local_D4g;
-    int local_D0f;
-    S_00699940_C *local_CCg;
-    int local_C8d[50];
+    int i;
+    u8 *wholeBlock;
+    u8 *headerMarks;
+    u8 *footer;
+    PolygonSet *blockRecordPointer;
+    ListNode *nodeHeld;
+    int wasFound;
+    TextureImage *listUsed;
+    int thisMessage[50];
 
-    if (arg0) {
-        if (D_00900818 && D_00900818->f00) {
-            if (D_00900818->f04) {
-                local_D0f = 0;
-                local_CCg = D_00900818->f04;
-                local_D4g = local_CCg->f0C;
-                while (local_D4g) {
-                    local_D8i = local_D4g->f04;
-                    if (local_D8i->f10 == arg0) {
-                        local_E4p = local_D8i->f14;
-                        local_E0n = local_E4p;
-                        local_DCo = (u8 *)((int)local_E4p + local_D8i->f00 * local_D8i->f04 + 16);
-                        for (local_E8b = 0; local_E8b < 16; local_E8b++) {
-                            if (local_E0n[local_E8b] != local_E8b + 77) {
-                                sprintf((int)local_C8d, (int)"MEMORY ERROR: MEMORY HEADER CORRUPTED %d %d :MEMORY POINTER %p IN FILE %s LINE %d \n", local_E8b, local_E0n[local_E8b], arg0, (int)arg1, arg2);
-                                func_006648F0((char *)(int)local_C8d);
+    if (memory) {
+        if (memoryTracker && memoryTracker->trackingOn) {
+            if (memoryTracker->blockList) {
+                wasFound = 0;
+                listUsed = memoryTracker->blockList;
+                nodeHeld = listUsed->hasSeeThroughColour;
+                while (nodeHeld) {
+                    blockRecordPointer = nodeHeld->item;
+                    if (blockRecordPointer->partOrUserCount == memory) {
+                        wholeBlock = (u8 *)blockRecordPointer->heldObject;
+                        headerMarks = wholeBlock;
+                        footer = (u8 *)((int)wholeBlock + *(int *)&blockRecordPointer->shown * blockRecordPointer->clipOn + 16);
+                        for (i = 0; i < 16; i++) {
+                            if (headerMarks[i] != i + 77) {
+                                sprintf((int)thisMessage, (int)"MEMORY ERROR: MEMORY HEADER CORRUPTED %d %d :MEMORY POINTER %p IN FILE %s LINE %d \n", i, headerMarks[i], memory, (int)sourceName, lineNumber);
+                                LogText((char *)thisMessage);
                                 break;
                             }
-                            if (local_DCo[local_E8b] != local_E8b + 77) {
-                                sprintf((int)local_C8d, (int)"MEMORY ERROR: MEMORY FOOTER CORRUPTED %d %d :MEMORY POINTER %p IN FILE %s LINE %d \n", local_E8b, local_DCo[local_E8b], arg0, (int)arg1, arg2);
-                                func_006648F0((char *)(int)local_C8d);
+                            if (footer[i] != i + 77) {
+                                sprintf((int)thisMessage, (int)"MEMORY ERROR: MEMORY FOOTER CORRUPTED %d %d :MEMORY POINTER %p IN FILE %s LINE %d \n", i, footer[i], memory, (int)sourceName, lineNumber);
+                                LogText((char *)thisMessage);
                                 break;
                             }
                         }
-                        free((int)local_D8i->f14);
-                        func_00699940(local_D4g->f04, D_00900818->f04);
-                        local_D0f = 1;
+                        free((int)blockRecordPointer->heldObject);
+                        RemoveListItem(nodeHeld->item, memoryTracker->blockList);
+                        wasFound = 1;
                         break;
                     }
-                    local_D4g = local_D4g->f00;
+                    nodeHeld = nodeHeld->nextNode;
                 }
-                if (!local_D0f) {
-                    sprintf((int)local_C8d, (int)"MEMORY ERROR: TRIED TO FREE UNALLOCATED MEMORY POINTER %p IN FILE %s LINE %d \n", arg0, (int)arg1, arg2);
-                    func_006648F0((char *)(int)local_C8d);
+                if (!wasFound) {
+                    sprintf((int)thisMessage, (int)"MEMORY ERROR: TRIED TO FREE UNALLOCATED MEMORY POINTER %p IN FILE %s LINE %d \n", memory, (int)sourceName, lineNumber);
+                    LogText((char *)thisMessage);
                 }
             }
         } else {
-            free(arg0);
+            free(memory);
         }
     }
 }
 
-/* @draft 0x0065F871 ff7 func_0065F871 */
-S_005F42BB_m4 *func_0065F871(int arg0, char *arg1, int arg2)
+/* WHAT IT DOES: Takes memory and reports the caller when there is none.
+ * HOW: While memory is recorded, 32 bytes more are taken and 16 marks, the values 77 to 92, are
+ *      put before and behind the block; size, source and line go on the list of blocks. The
+ *      list is made with the first block. The memory is not cleared.
+ * Entry: size in bytes, name of the calling source, its line.
+ * Exit: returns the address, or 0. */
+/* @implements 0x0065F871 ff7 AllocateMemory */
+MemoryBlock *AllocateMemory(int byteTotal, char *sourceName, int lineNumber)
 {
-    int local_1Ck;
-    u8 *local_18f;
-    u8 *local_14d;
-    S_00428FFC_mC *local_10c;
-    S_00428FFC_mC *local_Ch;
-    S_00428FFC_mC *local_8g;
-    S_00428FFC_mC *local_4i;
+    int i;
+    u8 *headerMarks;
+    u8 *footer;
+    TextureImage *blockRecordPointer;
+    int wholeBlock;
+    TextureImage *added;
+    int address;
 
-    if (D_00900818 && D_00900818->f00) {
-        local_4i = (S_00428FFC_mC *)malloc(arg0 + 32);
-        if (local_4i) {
-            if (!D_00900818->f04) {
-                D_00900818->f04 = func_00699774((int)func_0065F5F9);
+    if (memoryTracker && memoryTracker->trackingOn) {
+        address = malloc(byteTotal + 32);
+        if (address) {
+            if (!memoryTracker->blockList) {
+                memoryTracker->blockList = MakeSystemLinkedList((int)FreeTrackedBlockRecord);
             }
-            local_8g = (S_00428FFC_mC *)malloc(24);
-            local_10c = local_8g;
-            if (local_10c) {
-                local_Ch = local_4i;
-                local_10c->f00 = 1e-45f;
-                *(int *)((char *)local_10c + 4) = arg0;
-                *(int *)((char *)local_10c + 8) = arg2;
-                *(int *)((char *)local_10c + 12) = (int)arg1;
-                *(int *)((char *)local_10c + 16) = (int)local_Ch + 16;
-                *(int *)((char *)local_10c + 20) = (int)local_4i;
-                local_18f = (u8 *)local_Ch;
-                local_14d = (u8 *)((int)local_Ch + *(int *)local_10c * *(int *)((char *)local_10c + 4) + 16);
-                for (local_1Ck = 0; local_1Ck < 16; local_1Ck++) {
-                    local_18f[local_1Ck] = local_1Ck + 77;
-                    local_14d[local_1Ck] = local_1Ck + 77;
+            added = (TextureImage *)malloc(24);
+            blockRecordPointer = added;
+            if (blockRecordPointer) {
+                wholeBlock = address;
+                blockRecordPointer->versionOrWidth = 1;
+                *(int *)((char *)blockRecordPointer + 4) = byteTotal;
+                *(int *)((char *)blockRecordPointer + 8) = lineNumber;
+                *(int *)((char *)blockRecordPointer + 12) = (int)sourceName;
+                *(int *)((char *)blockRecordPointer + 16) = wholeBlock + 16;
+                *(int *)((char *)blockRecordPointer + 20) = address;
+                headerMarks = (u8 *)wholeBlock;
+                footer = (u8 *)(wholeBlock + *(int *)blockRecordPointer * *(int *)((char *)blockRecordPointer + 4) + 16);
+                for (i = 0; i < 16; i++) {
+                    headerMarks[i] = i + 77;
+                    footer[i] = i + 77;
                 }
-                local_4i = (S_00428FFC_mC *)*(int *)((char *)local_10c + 16);
-                func_006998CF((int)local_8g, (S_00428FFC_mC *)D_00900818->f04);
+                address = *(int *)((char *)blockRecordPointer + 16);
+                AddListItemLast((int)added, (int)memoryTracker->blockList);
             }
         } else {
-            func_0065F9E9(1, arg0, (S_00428FFC_mC *)arg1, arg2);
+            LogMemoryShortage(1, byteTotal, sourceName, lineNumber);
         }
     } else {
-        local_4i = (S_00428FFC_mC *)malloc(arg0);
-        if (!local_4i) {
-            func_0065F9E9(1, arg0, (S_00428FFC_mC *)arg1, arg2);
+        address = malloc(byteTotal);
+        if (!address) {
+            LogMemoryShortage(1, byteTotal, sourceName, lineNumber);
         }
     }
-    return (S_005F42BB_m4 *)local_4i;
+    return (MemoryBlock *)address;
 }
 
-/* @draft 0x0065F9E9 ff7 func_0065F9E9 */
-void func_0065F9E9(int arg0, int arg1, S_00428FFC_mC *arg2, int arg3)
+/* WHAT IT DOES: Writes to the log that memory could not be taken.
+ * HOW: Prints source, line and size as one text.
+ * Entry: number of items, size of an item, name of the calling source, its line.
+ * Exit: nothing. */
+/* @implements 0x0065F9E9 ff7 LogMemoryShortage */
+void LogMemoryShortage(int itemTotal, int itemBytes, void *sourceName, int lineNumber)
 {
-    int local_C8d[50];
+    int message[50];
 
-    sprintf((int)local_C8d, (int)"MEMORY ERROR: COULD NOT ALLOCATE MEMORY IN FILE %s LINE %d SIZE %d * %d \n", (int)arg2, arg3, arg0, arg1);
-    func_006648F0((char *)(int)local_C8d);
+    sprintf((int)message, (int)"MEMORY ERROR: COULD NOT ALLOCATE MEMORY IN FILE %s LINE %d SIZE %d * %d \n", (int)sourceName, lineNumber, itemTotal, itemBytes);
+    LogText((char *)message);
 }
 
-/* @draft 0x0065FA29 ff7 func_0065FA29 */
-S_00428FFC_mC *func_0065FA29(int arg0, int arg1, char *arg2, int arg3)
+/* WHAT IT DOES: Takes memory for a number of items and clears it.
+ * HOW: Works like the routine for plain memory, with 16 marks before and behind the block while
+ *      memory is recorded, and clears it first.
+ * Entry: number of items, size of an item, name of the calling source, its line.
+ * Exit: returns the address, or 0. */
+/* @implements 0x0065FA29 ff7 AllocateClearedMemory */
+void *AllocateClearedMemory(int itemTotal, int itemBytes, char *sourceName, int lineNumber)
 {
-    int local_20k;
-    u8 *local_1Cl;
-    u8 *local_18g;
-    S_00428FFC_mC *local_14e;
-    S_00428FFC_mC *local_10c;
-    S_00428FFC_mC *local_Ch;
-    int local_8g;
-    S_00428FFC_mC *local_4i;
+    int i;
+    u8 *header;
+    u8 *footerMarks;
+    int theRecord;
+    int wholeBlock;
+    int added;
+    int size;
+    int address;
 
-    if (D_00900818 && D_00900818->f00) {
-        local_8g = arg0 * arg1 + 32;
-        local_4i = (S_00428FFC_mC *)malloc(local_8g);
-        if (local_4i) {
-            func_0065FBC2(local_8g, (int)local_4i);
-            if (!D_00900818->f04) {
-                D_00900818->f04 = func_00699774((int)func_0065F5F9);
+    if (memoryTracker && memoryTracker->trackingOn) {
+        size = itemTotal * itemBytes + 32;
+        address = malloc(size);
+        if (address) {
+            ClearMemory(size, address);
+            if (!memoryTracker->blockList) {
+                memoryTracker->blockList = MakeSystemLinkedList((int)FreeTrackedBlockRecord);
             }
-            local_Ch = (S_00428FFC_mC *)malloc(24);
-            local_14e = local_Ch;
-            if (local_14e) {
-                local_10c = local_4i;
-                *(int *)local_14e = arg0;
-                *(int *)((char *)local_14e + 4) = arg1;
-                *(int *)((char *)local_14e + 8) = arg3;
-                *(int *)((char *)local_14e + 12) = (int)arg2;
-                *(int *)((char *)local_14e + 16) = (int)local_10c + 16;
-                *(int *)((char *)local_14e + 20) = (int)local_4i;
-                local_1Cl = (u8 *)local_10c;
-                local_18g = (u8 *)((int)local_10c + *(int *)local_14e * *(int *)((char *)local_14e + 4) + 16);
-                for (local_20k = 0; local_20k < 16; local_20k++) {
-                    local_1Cl[local_20k] = local_20k + 77;
-                    local_18g[local_20k] = local_20k + 77;
+            added = malloc(24);
+            theRecord = added;
+            if (theRecord) {
+                wholeBlock = address;
+                *(int *)theRecord = itemTotal;
+                *(int *)((char *)theRecord + 4) = itemBytes;
+                *(int *)((char *)theRecord + 8) = lineNumber;
+                *(int *)((char *)theRecord + 12) = (int)sourceName;
+                *(int *)((char *)theRecord + 16) = wholeBlock + 16;
+                *(int *)((char *)theRecord + 20) = address;
+                header = (u8 *)wholeBlock;
+                footerMarks = (u8 *)(wholeBlock + *(int *)theRecord * *(int *)((char *)theRecord + 4) + 16);
+                for (i = 0; i < 16; i++) {
+                    header[i] = i + 77;
+                    footerMarks[i] = i + 77;
                 }
-                local_4i = (S_00428FFC_mC *)*(int *)((char *)local_14e + 16);
-                func_006998CF((int)local_Ch, (S_00428FFC_mC *)D_00900818->f04);
+                address = *(int *)((char *)theRecord + 16);
+                AddListItemLast(added, (int)memoryTracker->blockList);
             }
         } else {
-            func_0065F9E9(arg0, arg1, (S_00428FFC_mC *)arg2, arg3);
+            LogMemoryShortage(itemTotal, itemBytes, sourceName, lineNumber);
         }
     } else {
-        local_4i = (S_00428FFC_mC *)calloc(arg0, arg1);
-        if (!local_4i) {
-            func_0065F9E9(arg0, arg1, (S_00428FFC_mC *)arg2, arg3);
+        address = calloc(itemTotal, itemBytes);
+        if (!address) {
+            LogMemoryShortage(itemTotal, itemBytes, sourceName, lineNumber);
         }
     }
-    return local_4i;
+    return (void *)address;
 }
 
-/* @draft 0x0065FBC2 ff7 func_0065FBC2 */
+/* WHAT IT DOES: Fills memory with zeros.
+ * HOW: Calls the compiler's own memset.
+ * Entry: number of bytes, the address.
+ * Exit: nothing. */
+/* @implements 0x0065FBC2 ff7 ClearMemory */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_0065FBC2(int arg0, int arg1)
+void ClearMemory(int byteTotal, int memory)
 {
-    memset((char *)arg1, 0, arg0);
+    memset((void *)memory, 0, byteTotal);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0065FBDF ff7 func_0065FBDF */
-void func_0065FBDF(S_0065FCF6_8 *arg0)
+/* WHAT IT DOES: Prints every block of one record of taken memory and the total.
+ * HOW: Prints a line for each block of the list and adds up the sizes. Nothing is printed while
+ *      the recording is off.
+ * Entry: the record.
+ * Exit: nothing. */
+/* @implements 0x0065FBDF ff7 PrintTrackedBlocks */
+void PrintTrackedBlocks(MemoryTracker *tracker)
 {
-    int local_CCp[50];
-    int local_4i;
+    int message[50];
+    int total;
 
-    local_4i = 0;
-    if (arg0 && (arg0->f00 && arg0->f04)) {
-        func_006648F0("HEAP START \n");
-        func_00699A61((int)func_0065FC63, (int)&local_4i, arg0->f04);
-        sprintf((int)local_CCp, (int)"  HEAP USAGE %d \n", local_4i);
-        func_006648F0((char *)(int)local_CCp);
-        func_006648F0("HEAP END \n");
+    total = 0;
+    if (tracker && (tracker->trackingOn && tracker->blockList)) {
+        LogText("HEAP START \n");
+        ForEachListItem((int)PrintTrackedBlock, (int)&total, tracker->blockList);
+        sprintf((int)message, (int)"  HEAP USAGE %d \n", total);
+        LogText((char *)message);
+        LogText("HEAP END \n");
     }
 }
 
-/* @draft 0x0065FC63 ff7 func_0065FC63 */
-int func_0065FC63(S_0065FC63_mCC *arg0, int *arg1)
+/* WHAT IT DOES: Prints one block of taken memory and adds its size to the total.
+ * HOW: Writes source, line, address and size to the log. It is called for each item of the
+ *      list.
+ * Entry: the record of the block, address of the total.
+ * Exit: returns 1, so that the walk goes on. */
+/* @implements 0x0065FC63 ff7 PrintTrackedBlock */
+int PrintTrackedBlock(TrackedMemoryBlock *item, int *total)
 {
-    S_0065FC63_mCC *local_CCp;
-    int local_C8d[50];
+    TrackedMemoryBlock *blockRecord;
+    int message[50];
 
-    if (arg0) {
-        local_CCp = arg0;
-        sprintf((int)local_C8d, (int)"  MEMORY BLOCK: FILE %s LINE %d PTR 0x%p SIZE %d * %d \n", local_CCp->f0C, local_CCp->f08, local_CCp->f10, local_CCp->f00, local_CCp->f04);
-        *arg1 += local_CCp->f00 * local_CCp->f04;
-        func_006648F0((char *)(int)local_C8d);
+    if (item) {
+        blockRecord = item;
+        sprintf((int)message, (int)"  MEMORY BLOCK: FILE %s LINE %d PTR 0x%p SIZE %d * %d \n", blockRecord->sourceFile, blockRecord->sourceLine, blockRecord->blockAddress, blockRecord->itemCount, blockRecord->itemSize);
+        *total += blockRecord->itemCount * blockRecord->itemSize;
+        LogText((char *)message);
     }
     return 1;
 }
 
-/* @draft 0x0065FCF6 ff7 func_0065FCF6 */
-void func_0065FCF6(S_0065FCF6_8 *arg0)
+/* WHAT IT DOES: Prints how much memory one record of taken memory holds.
+ * HOW: Adds up the sizes of all blocks and prints the sum. Nothing is printed while the
+ *      recording is off.
+ * Entry: the record.
+ * Exit: nothing. */
+/* @implements 0x0065FCF6 ff7 PrintTrackedUsage */
+void PrintTrackedUsage(MemoryTracker *tracker)
 {
-    int local_CCp[50];
-    int local_4i;
+    int message[50];
+    int total;
 
-    local_4i = 0;
-    if (arg0 && (arg0->f00 && arg0->f04)) {
-        func_00699A61((int)func_0065FD60, (int)&local_4i, arg0->f04);
-        sprintf((int)local_CCp, (int)"  HEAP USAGE %d \n", local_4i);
-        func_006648F0((char *)(int)local_CCp);
+    total = 0;
+    if (tracker && (tracker->trackingOn && tracker->blockList)) {
+        ForEachListItem((int)AddTrackedBlockSize, (int)&total, tracker->blockList);
+        sprintf((int)message, (int)"  HEAP USAGE %d \n", total);
+        LogText((char *)message);
     }
 }
 
-/* @draft 0x0065FD60 ff7 func_0065FD60 */
-int func_0065FD60(S_0065FD60_m4 *arg0, int *arg1)
+/* WHAT IT DOES: Adds the size of one block of taken memory to the total.
+ * HOW: Multiplies the number of items by their size. It is called for each item of the list.
+ * Entry: the record of the block, address of the total.
+ * Exit: returns 1, so that the walk goes on. */
+/* @implements 0x0065FD60 ff7 AddTrackedBlockSize */
+int AddTrackedBlockSize(TrackedMemorySize *item, int *total)
 {
-    S_0065FD60_m4 *local_4i;
+    TrackedMemorySize *blockRecord;
 
-    if (arg0) {
-        local_4i = arg0;
-        *arg1 += local_4i->f00 * local_4i->f04;
+    if (item) {
+        blockRecord = item;
+        *total += blockRecord->itemCount * blockRecord->itemSize;
     }
     return 1;
 }
 
-/* @draft 0x0065FD91 ff7 func_0065FD91 */
-void func_0065FD91(int arg0)
+/* WHAT IT DOES: Turns the record of taken memory on or off.
+ * HOW: Stores the flag in the program's record.
+ * Entry: 1 for on, 0 for off.
+ * Exit: nothing. */
+/* @implements 0x0065FD91 ff7 SetMemoryTracking */
+void SetMemoryTracking(int isOn)
 {
-    if (D_00900818) {
-        D_00900818->f00 = arg0;
+    if (memoryTracker) {
+        memoryTracker->trackingOn = isOn;
     }
 }
 
-/* @draft 0x0065FDA9 ff7 func_0065FDA9 */
-void func_0065FDA9(void)
+/* WHAT IT DOES: Prints every block of taken memory and the total.
+ * HOW: Does so for the program's record.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065FDA9 ff7 PrintMemoryBlocks */
+void PrintMemoryBlocks(void)
 {
-    func_0065FBDF(D_00900818);
+    PrintTrackedBlocks(memoryTracker);
 }
 
-/* @draft 0x0065FDBC ff7 func_0065FDBC */
-void func_0065FDBC(void)
+/* WHAT IT DOES: Prints how much memory is taken.
+ * HOW: Does so for the program's record.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0065FDBC ff7 PrintMemoryUsage */
+void PrintMemoryUsage(void)
 {
-    func_0065FCF6(D_00900818);
+    PrintTrackedUsage(memoryTracker);
 }
 
-/* @draft 0x0065FDCF ff7 func_0065FDCF */
+/* WHAT IT DOES: Copies a block into new memory.
+ * HOW: Takes memory of the same size and copies all bytes.
+ * Entry: size in bytes, the block.
+ * Exit: returns the copy, or 0. */
+/* @implements 0x0065FDCF ff7 DuplicateMemory */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_0065FDCF(int arg0, int arg1)
+void *DuplicateMemory(int byteTotal, int original)
 {
-    S_005F42BB_m4 *local_4i;
+    MemoryBlock *duplicate;
 
-    local_4i = func_0065F871(arg0, "C:\\lib\\src\\mem\\mem.cpp", 394);
-    if (local_4i) {
-        memcpy((char *)local_4i, (char *)arg1, arg0);
+    duplicate = AllocateMemory(byteTotal, "C:\\lib\\src\\mem\\mem.cpp", 394);
+    if (duplicate) {
+        memcpy(duplicate, (const void *)original, byteTotal);
     }
-    return (S_00428FFC_mC *)local_4i;
+    return duplicate;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0065FE14 ff7 func_0065FE14 */
+/* WHAT IT DOES: Copies a string into new memory.
+ * HOW: Copies the letters and the 0 at the end.
+ * Entry: the string.
+ * Exit: returns the copy, or 0. */
+/* @implements 0x0065FE14 ff7 DuplicateString */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_00428FFC_mC *func_0065FE14(s8 *arg0)
+void *DuplicateString(s8 *original)
 {
-    return func_0065FDCF(strlen((char *)arg0) + 1, (int)arg0);
+    return DuplicateMemory(strlen((const char *)original) + 1, (int)original);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x0065FE34 ff7 func_0065FE34 */
-int func_0065FE34(void)
+/* WHAT IT DOES: Does nothing; a memory routine without content.
+ * HOW: Returns 0. Nothing in the program calls it, and what it was for is not known.
+ * Entry: nothing.
+ * Exit: returns 0. */
+/* @implements 0x0065FE34 ff7 ReturnMemoryZero */
+int ReturnMemoryZero(void)
 {
     return 0;
 }

@@ -1,337 +1,391 @@
 #include "game.h"
 
-/* @draft 0x0050E220 ff7 func_0050E220 */
-void func_0050E220(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named
+ *      KAKUSAN, spreading out, unless they are there already.
+ * HOW: Asks for the 10 files of the folder SPECIAL/KAKUSAN with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x0050E220 ff7 LoadKakusanDrawings */
+void LoadKakusanDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B41268) {
-        local_E4o = 10;
-        local_4i = (S_00428FFC_mC *)D_0088F0F8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/KAKUSAN", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B41268, local_18e);
+    if (battleResources && !kakusanSet) {
+        fileCount = 10;
+        drawings = kakusanFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/KAKUSAN", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&kakusanSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0050E2B0 ff7 func_0050E2B0 */
-void func_0050E2B0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that shoots a spreading bundle of rays
+ *      at all its targets. The game's name for its files is KAKUSAN, spreading out.
+ * HOW: Sets the brightness of the disc and of the ball to full and starts the task.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0050E2B0 ff7 StartKakusanEffect */
+void StartKakusanEffect(int targets, int attacker)
 {
-    D_00B41254 = 8;
-    D_00B41264 = 8;
-    func_0050E2D7(arg0, arg1);
+    kakusanDiscBrightness = 8;
+    kakusanBallBrightness = 8;
+    StartKakusanTask(targets, attacker);
 }
 
-/* @draft 0x0050E2D7 ff7 func_0050E2D7 */
-void func_0050E2D7(int arg0, int arg1)
+/* WHAT IT DOES: Starts the task of the Kakusan attack and works out the way of the rays.
+ * HOW: The task gets the place of the attacker's tenth attach part. The matrix points from
+ *      there to the middle of all aim points. Plays sound 305 and takes three quarters of the
+ *      stage's light away in 10 frames.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0050E2D7 ff7 StartKakusanTask */
+void StartKakusanTask(int targets, int attacker)
 {
-    S_0050E2D7_mC *local_Cb;
-    s16 local_8[2];
-    s16 local_4i;
+    EffectTask *started;
+    s16 difference[2];
+    s16 gapZ;
 
-    func_0050E220();
-    D_00B4125C = arg0;
-    local_Cb = (S_0050E2D7_mC *)(func_005BEBC0((int)func_0050E403) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_Cb + 4));
-    func_005D2EB0(arg0, (S_005D2EB0_C *)&D_00B41248);
-    local_8[0] = D_00B41248 - local_Cb->f04;
-    local_8[1] = D_00B4124A - local_Cb->f06;
-    local_4i = D_00B4124C - local_Cb->f08;
-    func_005D2B8F((P_00A76A1C *)(int)local_8, (S_005D2B8F_C *)D_00B41228);
-    D_00B41260 = func_006631F6(local_8[0] * local_8[0] + local_8[1] * local_8[1] + local_4i * local_4i);
-    func_00430CA2(305, arg1, 0);
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    func_005BFBD5(0xc00, 10);
+    LoadKakusanDrawings();
+    kakusanTargets = targets;
+    started = &effectTasks[StartEffectTask((int)RunKakusan)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)started + 4));
+    GetTargetsAimCentre(targets, (MovingEffectTask *)&kakusanAimX);
+    difference[0] = kakusanAimX - started->x;
+    difference[1] = kakusanAimY - started->y;
+    gapZ = kakusanAimZ - started->z;
+    BuildDirectionMatrix((PsxMatrix *)difference, (PsxMatrix *)kakusanMatrix);
+    kakusanDistance = PsxSquareRoot0(difference[0] * difference[0] + difference[1] * difference[1] + gapZ * gapZ);
+    PlayBattleSoundAtActor(305, attacker, 0);
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    FadeStageBrightness(0xc00, 10);
 }
 
-/* @draft 0x0050E403 ff7 func_0050E403 */
-void func_0050E403(void)
+/* WHAT IT DOES: Runs the Kakusan attack frame by frame.
+ * HOW: Frame 0 starts 20 rays of two kinds with random leanings, a flash along the way, a ball
+ *      at the attacker and a flat disc under it that points at the targets. Until frame 39
+ *      every second frame shows a spark at each target. On frame 40 all targets get mark 58 and
+ *      are hit, with sound 149. After 50 frames the stage gets its light back and the task
+ *      ends. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050E403 ff7 RunKakusan */
+void RunKakusan(void)
 {
-    int unused_38c[9];
-    S_0050E403_m14 *local_14g;
-    int unused_10o;
-    s16 local_Cg;
-    int unused_8n;
-    S_0050E403_m4 *local_4i;
+    int curUnused[9];
+    MovingEffectTask *child;
+    int notUsed;
+    s16 i;
+    int spare;
+    EffectTask *current;
 
-    local_4i = (S_0050E403_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    current = &effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    if (!local_4i->f02) {
-        for (local_Cg = 0; local_Cg < 20; local_Cg++) {
-            local_14g = (S_0050E403_m14 *)(func_005BEBC0((int)func_0050EAE6) * 32 + (int)&D_00BECDC8[0].f00);
-            local_14g->f04 = local_4i->f04;
-            local_14g->f06 = local_4i->f06;
-            local_14g->f08 = local_4i->f08;
-            local_14g->f18 = D_00B41260 * 0x1800 / 0x7d0;
-            local_14g->f0C = rand() % 512 - 256;
-            local_14g->f0E = rand() % 512 + 768;
-            local_14g->f10 = 0x400;
-            local_14g->f14 = rand() % 8;
-            local_14g->f16 = local_Cg % 2;
+    if (!current->frame) {
+        for (i = 0; i < 20; i++) {
+            child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKakusanRay)];
+            child->x = current->x;
+            child->y = current->y;
+            child->z = current->z;
+            child->valueD = kakusanDistance * 0x1800 / 0x7d0;
+            child->stepX = rand() % 512 - 256;
+            child->stepY = rand() % 512 + 768;
+            child->stepZ = 0x400;
+            child->valueC = rand() % 8;
+            child->stepC = i % 2;
         }
-        local_14g = (S_0050E403_m14 *)(func_005BEBC0((int)func_0050EF1B) * 32 + (int)&D_00BECDC8[0].f00);
-        local_14g->f04 = local_4i->f04;
-        local_14g->f06 = local_4i->f06;
-        local_14g->f08 = local_4i->f08;
-        local_14g = (S_0050E403_m14 *)(func_005BEBC0((int)func_0050ED1E) * 32 + (int)&D_00BECDC8[0].f00);
-        local_14g->f04 = local_4i->f04;
-        local_14g->f06 = local_4i->f06;
-        local_14g->f08 = local_4i->f08;
-        local_14g = (S_0050E403_m14 *)(func_005BEBC0((int)func_0050E910) * 32 + (int)&D_00BECDC8[0].f00);
-        local_14g->f04 = local_4i->f04;
-        local_14g->f06 = local_4i->f06;
-        local_14g->f08 = local_4i->f08;
-        local_14g->f04 = local_4i->f04;
-        local_14g->f06 = 0;
-        local_14g->f08 = local_4i->f08;
-        local_14g->f0C = 0x400;
-        local_14g->f0E = func_00662033(D_00B41248 - local_4i->f04, D_00B4124C - local_4i->f08);
-        local_14g->f10 = 0;
+        child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKakusanFlash)];
+        child->x = current->x;
+        child->y = current->y;
+        child->z = current->z;
+        child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKakusanBall)];
+        child->x = current->x;
+        child->y = current->y;
+        child->z = current->z;
+        child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKakusanDisc)];
+        child->x = current->x;
+        child->y = current->y;
+        child->z = current->z;
+        child->x = current->x;
+        child->y = 0;
+        child->z = current->z;
+        child->stepX = 0x400;
+        child->stepY = PsxArcTan(kakusanAimX - current->x, kakusanAimZ - current->z);
+        child->stepZ = 0;
     }
-    if (local_4i->f02 < 40 && !(local_4i->f02 % 2)) {
-        for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-            if (D_00B4125C & 1 << local_Cg) {
-                local_14g = (S_0050E403_m14 *)(func_005BEBC0((int)func_0050E83F) * 32 + (int)&D_00BECDC8[0].f00);
-                func_005D2D70(local_Cg, D_00BD2828[local_Cg].f2B, (P_00BADF18 *)((int)local_14g + 4));
-                local_14g->f04 += rand() % 0x578 - 700;
-                local_14g->f06 += rand() % 0x578 - 700;
-                local_14g->f08 += rand() % 0x578 - 700;
-                local_14g->f16 = 1;
+    if (current->frame < 40 && !(current->frame % 2)) {
+        for (i = 0; i < 10; i++) {
+            if (kakusanTargets & 1 << i) {
+                child = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawKakusanSpark)];
+                GetActorBonePosition(i, battleActorStates[i].centerPart, (PointWork *)((int)child + 4));
+                child->x += rand() % 0x578 - 700;
+                child->y += rand() % 0x578 - 700;
+                child->z += rand() % 0x578 - 700;
+                child->stepC = 1;
             }
         }
     }
-    if (local_4i->f02 == 40) {
-        for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-            if (D_00B4125C & 1 << local_Cg) {
-                func_00438B54(local_Cg, 58, 0x1000);
-                func_005C00C8(local_Cg);
+    if (current->frame == 40) {
+        for (i = 0; i < 10; i++) {
+            if (kakusanTargets & 1 << i) {
+                StartHitMarkScaled(i, 58, 0x1000);
+                ShowTargetHit(i);
             }
         }
-        func_00430CA2(149, -1, 64);
+        PlayBattleSoundAtActor(149, -1, 64);
     }
-    local_4i->f02++;
-    if (local_4i->f02 == 50) {
-        func_005BFBD5(0, 20);
-        local_4i->f00 = 0xffff;
+    current->frame++;
+    if (current->frame == 50) {
+        FadeStageBrightness(0, 20);
+        current->state = 0xffff;
     }
 }
 
-/* @draft 0x0050E83F ff7 func_0050E83F */
-void func_0050E83F(void)
+/* WHAT IT DOES: Draws one spark at a target of the Kakusan attack.
+ * HOW: The picture faces the camera at twice its size, shows one frame after the other and ends
+ *      after the last. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050E83F ff7 DrawKakusanSpark */
+void DrawKakusanSpark(void)
 {
-    S_0050E83F_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0050E83F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0088F1C0 = func_00688985(9, D_00B41268);
-    D_0088F1C4 = func_00688945(9, D_00B41268);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x2000, 0);
-    D_0088F1CC = local_4i->f02;
-    D_00B41258 = func_005D1F6B((S_005D1F6B_8 *)&D_0088F1C0, D_00BD27D8 + 112, 12, D_00B41258);
-    if (!D_00DB2454 && D_0088F1C0) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0088F1C0->f00->f04) {
-            local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    kakusanSparkSprite = GetSecondOfSet(9, kakusanSet);
+    kakusanSparkTexture = GetSpriteOfSet(9, kakusanSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x2000, 0);
+    kakusanSparkFrame = task->frame;
+    kakusanPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kakusanSparkSprite, battleOrderingTable + 112, 12, kakusanPacketPointer);
+    if (!battlePaused && kakusanSparkSprite) {
+        task->frame++;
+        if (task->frame >= kakusanSparkSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0050E910 ff7 func_0050E910 */
-void func_0050E910(void)
+/* WHAT IT DOES: Draws the flat disc on the ground under the start of the rays in the Kakusan
+ *      attack.
+ * HOW: The picture lies in space with its own angles, twice its size, and runs through three
+ *      frames. It gets darker from frame 34 and ends after 40. Stands still while the battle is
+ *      paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050E910 ff7 DrawKakusanDisc */
+void DrawKakusanDisc(void)
 {
-    int local_4Cm[8];
-    s16 local_2Cl[2];
-    s16 local_28g;
-    s16 local_24e;
-    int unused_20n;
-    s16 local_1Cc[8];
-    s16 local_Ci;
-    int local_8h;
-    S_0050E910_m4 *local_4i;
+    int spinMatrix[8];
+    s16 pictureMatrix[2];
+    s16 theMatrixRowB;
+    s16 middleCell;
+    int oneSpare;
+    s16 matrixCorner[8];
+    s16 i;
+    int projectionFlags;
+    EffectTask *current;
 
-    local_4i = (S_0050E910_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0088F1D0 = func_00688985(5, D_00B41268);
-    D_0088F1D4 = func_00688945(5, D_00B41268);
-    for (local_Ci = 0; local_Ci < 3; local_Ci++) {
-        *(s16 *)((char *)&local_28g + local_Ci * 6) = 0;
-        *(s16 *)((char *)local_2Cl + local_Ci * 6 + 2) = 0;
-        *(s16 *)((char *)local_2Cl + local_Ci * 6) = 0;
+    current = &effectTasks[currentEffectTask];
+    kakusanDiscSprite = GetSecondOfSet(5, kakusanSet);
+    kakusanDiscTexture = GetSpriteOfSet(5, kakusanSet);
+    for (i = 0; i < 3; i++) {
+        *(s16 *)((char *)&theMatrixRowB + i * 6) = 0;
+        *(s16 *)((char *)pictureMatrix + i * 6 + 2) = 0;
+        *(s16 *)((char *)pictureMatrix + i * 6) = 0;
     }
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cc + 2), (int *)(int)&local_8h);
-    local_1Cc[0] = 0x2000;
-    local_24e = local_1Cc[0];
-    local_2Cl[0] = local_24e;
-    func_006619F6((S_00663133_8 *)(int)local_2Cl, (S_005D2B8F_C *)D_00BEE1E0);
-    func_00662598((P_009E5084 *)((int)local_4i + 12), (S_005D2B8F_C *)(int)local_4Cm);
-    func_006619F6((S_00663133_8 *)(int)local_2Cl, (S_005D2B8F_C *)(int)local_4Cm);
-    func_00663133((S_00663133_8 *)(int)local_2Cl);
-    func_006631C7((S_00660E0B_8 *)(int)local_2Cl);
-    D_0088F1DA = D_00B41254 * 16;
-    D_0088F1D9 = D_0088F1DA;
-    D_0088F1D8 = D_0088F1D9;
-    D_0088F1DC = local_4i->f02 % 3;
-    D_00B41258 = func_005D1F6B((S_005D1F6B_8 *)&D_0088F1D0, D_00BD27D8 + 112, 12, D_00B41258);
-    if (D_00DB2454) {
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)current + 4), (EffectScratchWork *)((char *)matrixCorner + 2), &projectionFlags);
+    matrixCorner[0] = 0x2000;
+    middleCell = matrixCorner[0];
+    pictureMatrix[0] = middleCell;
+    PsxMulMatrix((PsxTurnMatrix *)pictureMatrix, (PsxMatrix *)battleCameraMatrix);
+    PsxRotMatrixYXZ((EffectScratchVector *)((int)current + 12), (PsxMatrix *)spinMatrix);
+    PsxMulMatrix((PsxTurnMatrix *)pictureMatrix, (PsxMatrix *)spinMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)pictureMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)pictureMatrix);
+    kakusanDiscBlue = kakusanDiscBrightness * 16;
+    kakusanDiscGreen = kakusanDiscBlue;
+    kakusanDiscRed = kakusanDiscGreen;
+    kakusanDiscFrame = current->frame % 3;
+    kakusanPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kakusanDiscSprite, battleOrderingTable + 112, 12, kakusanPacketPointer);
+    if (battlePaused) {
     } else {
-        if (local_4i->f02 > 32) {
-            D_00B41254--;
+        if (current->frame > 32) {
+            kakusanDiscBrightness--;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 40) {
-            local_4i->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x0050EAE6 ff7 func_0050EAE6 */
-void func_0050EAE6(void)
-{
-    int unused_7Cb[12];
-    int local_4Ck[4];
-    int local_3C[2];
-    int local_34e[2];
-    s16 local_2Cf;
-    s16 local_28a;
-    S_0050EAE6_m24 *local_24o;
-    int local_20m[8];
-
-    local_24o = (S_0050EAE6_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_2Cf = local_24o->f02 < 32 ? 8 : 40 - local_24o->f02;
-    func_0066239E((P_00B3F1F0 *)((int)local_24o + 12), (S_00663133_8 *)(int)local_4Ck);
-    func_00661AF5((S_005D2B8F_C *)D_00B41228, (S_005D2B8F_C *)(int)local_4Ck, (S_00663133_8 *)(int)local_4Ck);
-    D_0088F1F4 = local_24o->f18;
-    D_0088F1F8 = 0x3000;
-    D_0088F1F0 = D_0088F1F8;
-    func_00662E50((S_005D2B8F_C *)(int)local_4Ck, (P_00A97BB4 *)&D_0088F1F0);
-    *(int *)((char *)local_3C + 2) = local_24o->f04;
-    *(int *)((char *)local_3C + 6) = local_24o->f06;
-    *(int *)((char *)local_34e + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_4Ck, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0088F1EC = *(s16 *)((char *)D_0088F240[local_24o->f16] + local_24o->f14 * 2);
-    if (!local_24o->f16) {
-        D_0088F1E0 = func_00688985(7, D_00B41268);
-        D_0088F1E4 = func_00688945(7, D_00B41268);
-    } else {
-        D_0088F1E0 = func_00688985(8, D_00B41268);
-        D_0088F1E4 = func_00688945(8, D_00B41268);
-    }
-    D_0088F1EA = local_2Cf * 16;
-    D_0088F1E9 = D_0088F1EA;
-    D_0088F1E8 = D_0088F1E9;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0088F1E0, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else {
-        local_28a = local_24o->f16 ? 12 : 20;
-        local_24o->f14++;
-        if (local_24o->f14 == local_28a) {
-            local_24o->f14 -= 4;
-        }
-        local_24o->f02++;
-        if (local_24o->f02 == 40) {
-            local_24o->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 40) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0050ED1E ff7 func_0050ED1E */
-void func_0050ED1E(void)
+/* WHAT IT DOES: Draws one ray of the Kakusan attack.
+ * HOW: The ray leans away from the way to the targets and is as long as the distance. The kind
+ *      chooses the picture and a table of its frames, 20 long for the first and 12 for the
+ *      second; at the end of the table the last four frames are repeated. The ray gets darker
+ *      from frame 32 and ends after 40. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050EAE6 ff7 DrawKakusanRay */
+void DrawKakusanRay(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    int local_34e;
-    int local_30b;
-    int local_2Cc;
-    int local_28n;
-    S_0050ED1E_m24 *local_24l;
-    int local_20m[8];
+    int ownUnused[12];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    s16 brightness;
+    s16 tableLength;
+    ShownEffectTask *taskNow;
+    int screenMatrix[8];
 
-    local_24l = (S_0050ED1E_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0088F248 = func_00688985(4, D_00B41268);
-    D_0088F24C = func_00688945(4, D_00B41268);
-    local_34e = 0;
-    local_30b = 1;
-    local_2Cc = 2;
-    local_28n = 3;
-    func_00662598((P_009E5084 *)D_00B41270, (S_005D2B8F_C *)(int)local_54j);
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)D_0088F268);
-    *(int *)((char *)local_44h + 2) = local_24l->f04;
-    *(int *)((char *)local_44h + 6) = local_24l->f06;
-    *(int *)((char *)local_3C + 2) = local_24l->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    D_0088F262 = D_00B41264 * 16;
-    D_0088F258 = func_00688905(*(int *)((char *)&local_34e + (local_24l->f02 % 4) * 4), D_00B41268);
-    D_00B41258 = func_005D1B14((S_005D1B14_8 *)&D_0088F258, D_00BD27D8 + 112, 12, D_00B41258);
-    func_005D2AB4((P_009E5084 *)((int)local_24l + 4), 0x2000, 0);
-    D_0088F252 = D_00B41264 * 16;
-    D_0088F251 = D_0088F252;
-    D_0088F250 = D_0088F251;
-    D_0088F254 = local_24l->f02 % 2;
-    D_00B41258 = func_005D1F6B((S_005D1F6B_8 *)&D_0088F248, D_00BD27D8 + 112, 12, D_00B41258);
-    if (D_00DB2454) {
+    taskNow = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    brightness = taskNow->frame < 32 ? 8 : 40 - taskNow->frame;
+    PsxRotMatrix((EffectScratchVector *)((int)taskNow + 12), (PsxTurnMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)kakusanMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    kakusanRayLength = taskNow->valueD;
+    kakusanRayScaleZ = 0x3000;
+    kakusanRayScaleX = kakusanRayScaleZ;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&kakusanRayScaleX);
+    *(int *)((char *)shiftXY + 2) = taskNow->x;
+    *(int *)((char *)shiftXY + 6) = taskNow->y;
+    *(int *)((char *)shiftDepth + 2) = taskNow->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    kakusanRayFrame = *(s16 *)((char *)kakusanRayFrames[taskNow->stepC] + taskNow->valueC * 2);
+    if (!taskNow->stepC) {
+        kakusanRaySprite = GetSecondOfSet(7, kakusanSet);
+        kakusanRayTexture = GetSpriteOfSet(7, kakusanSet);
     } else {
-        if (local_24l->f02 > 32) {
-            D_00B41264--;
+        kakusanRaySprite = GetSecondOfSet(8, kakusanSet);
+        kakusanRayTexture = GetSpriteOfSet(8, kakusanSet);
+    }
+    kakusanRayBlue = brightness * 16;
+    kakusanRayGreen = kakusanRayBlue;
+    kakusanRayRed = kakusanRayGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kakusanRaySprite, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
+    } else {
+        tableLength = taskNow->stepC ? 12 : 20;
+        taskNow->valueC++;
+        if (taskNow->valueC == tableLength) {
+            taskNow->valueC -= 4;
         }
-        local_24l->f02++;
-        if (local_24l->f02 == 40) {
-            local_24l->f00 = 0xffff;
+        taskNow->frame++;
+        if (taskNow->frame == 40) {
+            taskNow->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0050EF1B ff7 func_0050EF1B */
-void func_0050EF1B(void)
+/* WHAT IT DOES: Draws the ball of light at the start of the rays in the Kakusan attack.
+ * HOW: Runs through four models and lays a flickering glow over them. Both get darker from
+ *      frame 34 and end after 40. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050ED1E ff7 DrawKakusanBall */
+void DrawKakusanBall(void)
 {
-    int local_54j[4];
-    int local_44h[2];
-    int local_3C[2];
-    S_0050EF1B_m34 *local_34e;
-    int local_30b[8];
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    int firstDrawing;
+    int drawingB;
+    int theThirdDrawing;
+    int fourthDrawing;
+    EffectTask *current;
+    int screenMatrix[8];
 
-    local_34e = (S_0050EF1B_m34 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0088F278 = func_00688985(6, D_00B41268);
-    D_0088F27C = func_00688945(6, D_00B41268);
-    func_0066239E((P_00B3F1F0 *)D_0088F288, (S_00663133_8 *)(int)local_54j);
-    func_00661AF5((S_005D2B8F_C *)D_00B41228, (S_005D2B8F_C *)(int)local_54j, (S_00663133_8 *)(int)local_54j);
-    local_10 = (D_00B41260 << 12) / 0x7d0;
-    local_8h = 0x4000;
-    local_Ci = local_8h;
-    func_00662E50((S_005D2B8F_C *)(int)local_54j, (P_00A97BB4 *)(int)&local_10);
-    *(int *)((char *)local_44h + 2) = local_34e->f04;
-    *(int *)((char *)local_44h + 6) = local_34e->f06;
-    *(int *)((char *)local_3C + 2) = local_34e->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54j, (S_00660E0B_8 *)(int)local_30b);
-    func_00663133((S_00663133_8 *)(int)local_30b);
-    func_006631C7((S_00660E0B_8 *)(int)local_30b);
-    D_0088F284 = local_34e->f02;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_0088F278, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
-    } else if (D_0088F278) {
-        local_34e->f02++;
-        if (local_34e->f02 >= D_0088F278->f00->f04) {
-            local_34e->f00 = 0xffff;
+    current = &effectTasks[currentEffectTask];
+    kakusanGlowSprite = GetSecondOfSet(4, kakusanSet);
+    kakusanGlowTexture = GetSpriteOfSet(4, kakusanSet);
+    firstDrawing = 0;
+    drawingB = 1;
+    theThirdDrawing = 2;
+    fourthDrawing = 3;
+    PsxRotMatrixYXZ((EffectScratchVector *)kakusanBallTurn, (PsxMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)kakusanBallScale);
+    *(int *)((char *)shiftXY + 2) = current->x;
+    *(int *)((char *)shiftXY + 6) = current->y;
+    *(int *)((char *)shiftDepth + 2) = current->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    kakusanBallFade = kakusanBallBrightness * 16;
+    kakusanBallModel = GetDrawingOfSet(*(int *)((char *)&firstDrawing + (current->frame % 4) * 4), kakusanSet);
+    kakusanPacketPointer = DrawEffectModel((ModelDrawRequest *)&kakusanBallModel, battleOrderingTable + 112, 12, kakusanPacketPointer);
+    PlaceScaledBillboard((EffectScratchVector *)((int)current + 4), 0x2000, 0);
+    kakusanGlowBlue = kakusanBallBrightness * 16;
+    kakusanGlowGreen = kakusanGlowBlue;
+    kakusanGlowRed = kakusanGlowGreen;
+    kakusanGlowFrame = current->frame % 2;
+    kakusanPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kakusanGlowSprite, battleOrderingTable + 112, 12, kakusanPacketPointer);
+    if (battlePaused) {
+    } else {
+        if (current->frame > 32) {
+            kakusanBallBrightness--;
+        }
+        current->frame++;
+        if (current->frame == 40) {
+            current->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the flash along the way to the targets in the Kakusan attack.
+ * HOW: The picture is stretched to the distance and four times as wide, shows one frame after
+ *      the other and ends after the last. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0050EF1B ff7 DrawKakusanFlash */
+void DrawKakusanFlash(void)
+{
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    EffectTask *task;
+    int viewMatrix[8];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+
+    task = &effectTasks[currentEffectTask];
+    kakusanFlashSprite = GetSecondOfSet(6, kakusanSet);
+    kakusanFlashTexture = GetSpriteOfSet(6, kakusanSet);
+    PsxRotMatrix((EffectScratchVector *)kakusanFlashTurn, (PsxTurnMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)kakusanMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    scaleX = (kakusanDistance << 12) / 0x7d0;
+    scaleZ = 0x4000;
+    curScaleY = scaleZ;
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)viewMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrix);
+    kakusanFlashFrame = task->frame;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&kakusanFlashSprite, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
+    } else if (kakusanFlashSprite) {
+        task->frame++;
+        if (task->frame >= kakusanFlashSprite->kind->frameCount) {
+            task->state = 0xffff;
         }
     }
 }

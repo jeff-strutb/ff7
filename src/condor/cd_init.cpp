@@ -1,599 +1,680 @@
 #include "game.h"
 
-/* @draft 0x005F2B60 ff7 func_005F2B60 */
-void func_005F2B60(void)
+/* WHAT IT DOES: Clears the field of the fort battle: units, explosions, numbers of damage and
+ *      the red line.
+ * HOW: Sets the view to 96 from the left at the upper end of the map. Marks all 70 places for
+ *      units, the 8 for explosions and the 16 for numbers as free.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005F2B60 ff7 ClearFortField */
+void ClearFortField(void)
 {
-    int local_10i;
-    int local_Cd;
-    S_005F2B60_m8 *local_8e;
-    s16 *local_4i;
+    int index;
+    int entry;
+    FortExplosion *blast;
+    s16 *unitFlags;
 
-    D_00C521B0 = 96;
-    D_00C521B4 = 0;
-    D_00CAE37C = 0;
-    local_4i = (s16 *)&D_00CAE388[0].f00;
-    for (local_10i = 0; local_10i < 70; local_10i++) {
-        *local_4i = 0;
-        local_4i += 60;
+    fortViewX = 96;
+    fortViewY = 0;
+    fortUnusedStartValue = 0;
+    unitFlags = (s16 *)&fortUnits[0].flags;
+    for (index = 0; index < 70; index++) {
+        *unitFlags = 0;
+        unitFlags += 60;
     }
-    local_8e = (S_005F2B60_m8 *)&D_00C529E0[0].f00;
-    for (local_Cd = 0; local_Cd < 8; local_Cd++) {
-        local_8e->f08 = 255;
-        local_8e->f09 = 0;
-        *(int *)&local_8e += 16;
+    blast = (FortExplosion *)&fortExplosions[0].x;
+    for (entry = 0; entry < 8; entry++) {
+        blast->frame = 255;
+        blast->frameTime = 0;
+        *(int *)&blast += 16;
     }
-    for (local_Cd = 0; local_Cd < 16; local_Cd++) {
-        D_00C53350[local_Cd].f00 = 0;
+    for (entry = 0; entry < 16; entry++) {
+        damageNumbers[entry].frame = 0;
     }
-    D_00C51FC0 = 0;
-    D_00C51FC1 = 0;
-    D_00C51FC2 = 0;
-    D_00C51FC4 = 0;
-    D_00C51FC8 = 512;
-    D_00C51FCA = 512;
-    D_00C51FC6 = D_00C51FCA;
+    fortLimitRed = 0;
+    fortLimitGreen = 0;
+    fortLimitBlue = 0;
+    fortLimitLeft = 0;
+    fortLimitRight = 512;
+    fortLimitRightY = 512;
+    fortLimitLeftY = fortLimitRightY;
 }
 
-/* @draft 0x005F2C54 ff7 func_005F2C54 */
-void func_005F2C54(void)
+/* WHAT IT DOES: Puts the loaded pictures into the list of sheets the fort battle draws with.
+ * HOW: Copies the 13 pictures and sets for each whether it is drawn in the first pass or in the
+ *      second. The blended sheets 3, 4, 9 and 10, the shade behind the list of units and the
+ *      red line belong to the second.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005F2C54 ff7 AssignFortSheets */
+void AssignFortSheets(void)
 {
-    int local_4i;
+    int sheet;
 
-    D_00C51C00[0].f00 = (int)D_00C51DC0;
-    D_00C51C00[0].f08 = 0;
-    D_00C51C0C = D_00C51DC4;
-    D_00C51C14 = 0;
-    D_00C51C18 = D_00C51DC8;
-    D_00C51C20 = 0;
-    D_00C51C24 = D_00C51DCC;
-    D_00C51C30 = D_00C51DD0;
-    D_00C51C2C = 1;
-    D_00C51C38 = 1;
-    D_00C51C3C = D_00C51DD4;
-    D_00C51C48 = D_00C51DD8;
-    D_00C51C54 = D_00C51DDC;
-    D_00C51C60 = D_00C51DE0;
-    D_00C51C44 = 0;
-    D_00C51C50 = 0;
-    D_00C51C5C = 0;
-    D_00C51C68 = 0;
-    D_00C51C6C = D_00C51DE4;
-    D_00C51C74 = 1;
-    D_00C51C78 = D_00C51DE8;
-    D_00C51C84 = D_00C51DB8;
-    D_00C51C90 = D_00C51DBC;
-    D_00C51C80 = 1;
-    D_00C51C8C = 1;
-    D_00C51C98 = 1;
-    for (local_4i = 6; local_4i < 7; local_4i++) {
-        D_00C51E30[local_4i].f30 = 0;
+    fortSheets[0].graphic = (DrawingList *)fortBlastSprite;
+    fortSheets[0].drawPass = 0;
+    fortUnitSheet = fortUnitSprite;
+    fortUnitSheetPass = 0;
+    fortCursorSheet = fortCursorSprite;
+    fortCursorSheetPass = 0;
+    fortBlendUnitSheet = fortBlendUnitSprite;
+    fortBlendCursorSheet = fortBlendCursorSprite;
+    fortBlendUnitSheetPass = 1;
+    fortBlendCursorSheetPass = 1;
+    fortMessageSheet = fortMessageSprite;
+    fortNameSheet = fortNameSprite;
+    fortExtraMessageSheet = fortExtraMessageSprite;
+    fortPortraitSheet = fortPortraitSprite;
+    fortMessageSheetPass = 0;
+    fortNameSheetPass = 0;
+    fortExtraMessageSheetPass = 0;
+    fortPortraitSheetPass = 0;
+    fortBlastSheet = fortBlendBlastSprite;
+    fortBlastSheetPass = 1;
+    fortFaintBlastSheet = fortFaintBlastSprite;
+    fortListShade = fortListShadeSprite;
+    fortLimitLine = fortLimitLineSprite;
+    fortFaintBlastSheetPass = 1;
+    fortListShadePass = 1;
+    fortLimitLinePass = 1;
+    for (sheet = 6; sheet < 7; sheet++) {
+        fortLargeSheets[sheet].isLoaded = 0;
     }
-    func_005F2D78();
+    ClearFortSheetUse();
 }
 
-/* @draft 0x005F2D78 ff7 func_005F2D78 */
-void func_005F2D78(void)
+/* WHAT IT DOES: Marks all sheets as not drawn with.
+ * HOW: Goes through the 13 sheets and the four parts of each large sheet that is loaded. Large
+ *      sheets 2 and 3, the blended ones, are put in the second pass, the others in the first.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005F2D78 ff7 ClearFortSheetUse */
+void ClearFortSheetUse(void)
 {
-    u16 local_8a;
-    u16 local_4i;
+    u16 part;
+    u16 sheet;
 
-    for (local_4i = 0; local_4i < 13; local_4i++) {
-        D_00C51C00[local_4i].f04 = 0;
+    for (sheet = 0; sheet < 13; sheet++) {
+        fortSheets[sheet].isUsed = 0;
     }
-    for (local_4i = 0; local_4i < 7; local_4i++) {
-        if (D_00C51E30[local_4i].f30) {
-            if (local_4i != 2 && local_4i != 3) {
-                D_00C51E30[local_4i].f34 = 0;
+    for (sheet = 0; sheet < 7; sheet++) {
+        if (fortLargeSheets[sheet].isLoaded) {
+            if (sheet != 2 && sheet != 3) {
+                fortLargeSheets[sheet].drawPass = 0;
             } else {
-                D_00C51E30[local_4i].f34 = 1;
+                fortLargeSheets[sheet].drawPass = 1;
             }
-            for (local_8a = 0; local_8a < 4; local_8a++) {
-                *(int *)((char *)D_00C51E30 + local_4i * 56 + local_8a * 12 + 4) = 0;
+            for (part = 0; part < 4; part++) {
+                *(int *)((char *)fortLargeSheets + sheet * 56 + part * 12 + 4) = 0;
             }
         }
     }
 }
 
-/* @draft 0x005F2E88 ff7 func_005F2E88 */
+/* WHAT IT DOES: Keeps the folder the files of the fort battle are read from.
+ * HOW: Copies the text.
+ * Entry: the path.
+ * Exit: nothing. */
+/* @implements 0x005F2E88 ff7 SetCondorPath */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-void func_005F2E88(S_00428FFC_mC *arg0)
+void SetCondorPath(void *folderPath)
 {
-    strcpy(D_00C51CA0, (char *)arg0);
+    strcpy(condorPath, (const char *)folderPath);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005F2EB6 ff7 func_005F2EB6 */
+/* WHAT IT DOES: Loads a whole file of the fort battle into memory.
+ * HOW: With the archive in use, only the name and the ending of the path count and the file is
+ *      looked up in archive 6. Else the file is opened below the folder of the fort battle.
+ *      Takes two bytes more than the file has and puts a 0 after its end.
+ * Entry: the path of the file.
+ * Exit: the memory with the file, or 0 when it is not found or there is no memory. */
+/* @implements 0x005F2EB6 ff7 LoadCondorFile */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-S_005F42BB_m4 *func_005F2EB6(int arg0)
+MemoryBlock *LoadCondorFile(int filePath)
 {
-    int local_414l;
-    int local_410j[64];
-    int local_310i[64];
-    S_00428FFC_mC *local_210h;
-    S_00428FFC_mC *local_20Ch;
-    S_005F42BB_m4 *local_208c;
-    int local_204a[64];
-    int local_104p[64];
-    int local_4i;
+    int drive;
+    int ownFolder[64];
+    int endingRoom[64];
+    void *file;
+    void *archiveFile;
+    MemoryBlock *memory;
+    int nameText[64];
+    int path[64];
+    int size;
 
-    local_208c = 0;
-    if (!D_008F7A40) {
-        strcpy((char *)(int)local_104p, D_00C51CA0);
-        strcat((char *)(int)local_104p, (char *)arg0);
-        local_210h = func_00620480((char *)(int)local_104p, "rb");
-        if (!local_210h) {
+    memory = 0;
+    if (!condorUsesArchive) {
+        strcpy((char *)path, (const char *)condorPath);
+        strcat((char *)path, (const char *)filePath);
+        file = OpenFieldDataFile((char *)path, "rb");
+        if (!file) {
             return 0;
         }
-        local_4i = func_006204EF(local_210h);
-        local_208c = func_0065F871(local_4i + 2, "C:\\FF7\\condor\\cd_init.cpp", 204);
-        if (!local_208c) {
+        size = GetFileLength(file);
+        memory = AllocateMemory(size + 2, "C:\\FF7\\condor\\cd_init.cpp", 204);
+        if (!memory) {
             return 0;
         }
-        func_006205DE(local_210h, (int)local_208c, local_4i);
-        *(u8 *)((char *)local_208c + local_4i) = 0;
-        func_0062049E(local_210h);
+        ReadFileBytes(file, (int)memory, size);
+        *(u8 *)((char *)memory + size) = 0;
+        CloseFieldDataFile(file);
     } else {
-        _splitpath(arg0, (int)&local_414l, (int)local_410j, (int)local_204a, (int)local_310i);
-        strcat((char *)(int)local_204a, (char *)(int)local_310i);
-        local_20Ch = func_006750F2((char *)(int)local_204a, 6);
-        if (local_20Ch) {
-            local_4i = func_00675A0A(local_20Ch, 6);
-            local_208c = func_0065F871(local_4i + 2, "C:\\FF7\\condor\\cd_init.cpp", 221);
-            if (!local_208c) {
+        _splitpath(filePath, (int)&drive, (int)ownFolder, (int)nameText, (int)endingRoom);
+        strcat((char *)nameText, (const char *)endingRoom);
+        archiveFile = (void *)FindArchiveFile((char *)nameText, 6);
+        if (archiveFile) {
+            size = GetArchiveFileSize(archiveFile, 6);
+            memory = AllocateMemory(size + 2, "C:\\FF7\\condor\\cd_init.cpp", 221);
+            if (!memory) {
                 return 0;
             }
-            func_00675A5E(local_20Ch, 6, (int)local_208c, local_4i);
-            *(u8 *)((char *)local_208c + local_4i) = 0;
+            ReadArchiveFile(archiveFile, 6, (int)memory, size);
+            *(u8 *)((char *)memory + size) = 0;
         } else {
             return 0;
         }
     }
-    return local_208c;
+    return memory;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005F30D0 ff7 func_005F30D0 */
-void func_005F30D0(S_005F30D0_m24 *arg0, S_005F42BB_C *arg1)
+/* WHAT IT DOES: Reads the number of pieces of ground and loads the pieces.
+ * HOW: Sets the view to its place at the start, 96 from the left and 408 from above. The number
+ *      stands in the first two bytes of the file, low byte first. The pieces themselves come
+ *      from vert.bin. Two places behind the list are worked out and never used.
+ * Entry: the loaded file id.bin and the list for the pieces.
+ * Exit: nothing; the list and its length are set. */
+/* @implements 0x005F30D0 ff7 ReadFortGround */
+void ReadFortGround(FortGroundHeader *groundFile, FortGroundPiece *groundPieces)
 {
-    int unused_2Ch;
-    int local_28i;
-    S_005F30D0_m24 *local_24g;
-    int local_20e;
-    int unused_1Cp[4];
-    S_005F42BB_C *local_Ch;
-    S_005F30D0_m24 *local_8g;
-    int unused_4m;
+    int notUsed;
+    int lateEnd;
+    FortGroundHeader *reader;
+    int listEnd;
+    int thisUnused[4];
+    FortGroundPiece *groundListRef;
+    FortGroundHeader *ownEntries;
+    int unused;
 
-    D_00C521B0 = 96;
-    D_00C521B4 = 408;
-    local_Ch = arg1;
-    local_20e = (int)arg1 + 0x9800;
-    local_28i = (int)arg1 + 0xd000;
-    local_24g = arg0;
-    D_00C52154 = local_24g->f00 + local_24g->f01 * 256;
-    local_24g += 4;
-    local_8g = local_24g;
-    func_005F42BB("data\\vert.bin", arg1);
+    fortViewX = 96;
+    fortViewY = 408;
+    groundListRef = groundPieces;
+    listEnd = (int)groundPieces + 0x9800;
+    lateEnd = (int)groundPieces + 0xd000;
+    reader = groundFile;
+    fortGroundCount = reader->countLow + reader->countHigh * 256;
+    reader += 4;
+    ownEntries = reader;
+    LoadFortGroundPieces("data\\vert.bin", groundPieces);
 }
 
-/* @draft 0x005F314A ff7 func_005F314A */
-int func_005F314A(int arg0)
+/* WHAT IT DOES: Loads the camera of the fort battle and works out the matrix the map is seen
+ *      with.
+ * HOW: The file holds nine short numbers of the turn, three numbers of the move at 20 and the
+ *      distance of the camera at 36. The matrix is then multiplied with a tilt of 70 in PSX
+ *      angles and set as the present one.
+ * Entry: the path of the file.
+ * Exit: 1, or 0 when the file cannot be loaded. */
+/* @implements 0x005F314A ff7 LoadFortCamera */
+int LoadFortCamera(int filePath)
 {
-    u16 local_8a;
-    S_005F314A_m4 *local_4i;
+    u16 element;
+    FortCameraFile *cameraFile;
 
-    D_00C51DA8 = func_005F2EB6(arg0);
-    if (!D_00C51DA8) {
+    fortCameraFile = LoadCondorFile(filePath);
+    if (!fortCameraFile) {
         return 0;
     }
-    local_4i = (S_005F314A_m4 *)D_00C51DA8;
-    for (local_8a = 0; local_8a < 9; local_8a++) {
-        *(s16 *)((char *)D_00C53C60 + (local_8a / 3) * 6 + (local_8a % 3) * 2) = *(s16 *)((char *)local_4i + local_8a * 2);
+    cameraFile = (FortCameraFile *)fortCameraFile;
+    for (element = 0; element < 9; element++) {
+        *(s16 *)((char *)fortMapMatrix + (element / 3) * 6 + (element % 3) * 2) = *(s16 *)((char *)cameraFile + element * 2);
     }
-    for (local_8a = 0; local_8a < 3; local_8a++) {
-        D_00C53C72[local_8a] = *(int *)((char *)local_4i + local_8a * 4 + 20);
+    for (element = 0; element < 3; element++) {
+        fortMapMove[element] = *(int *)((char *)cameraFile + element * 4 + 20);
     }
-    D_00C66958 = local_4i->f24;
-    func_006614DC(D_00C66958);
-    func_00663133((S_00663133_8 *)&D_00C53C60[0].f00);
-    func_006631C7((S_00660E0B_8 *)&D_00C53C60[0].f00);
-    D_00C521A8 = 70;
-    D_00C521AA = 0;
-    D_00C521AC = 0;
-    D_00C662E8 = 0;
-    D_00C662EC = 0;
-    D_00C662F0 = 0;
-    func_0066239E((P_00B3F1F0 *)&D_00C521A8, (S_00663133_8 *)D_00C52130);
-    func_00663226((S_00660E0B_8 *)D_00C52130, (S_00663226_C *)&D_00C662E8);
-    func_00661BF4((S_005D2B8F_C *)D_00C52130, (S_00660E0B_8 *)&D_00C53C60[0].f00);
-    func_00663133((S_00663133_8 *)&D_00C53C60[0].f00);
-    func_006631C7((S_00660E0B_8 *)&D_00C53C60[0].f00);
+    fortCameraDistance = cameraFile->distance;
+    PsxSetGeomScreen(fortCameraDistance);
+    PsxSetRotMatrix((PsxTurnMatrix *)&fortMapMatrix[0].turn);
+    PsxSetTransMatrix((PsxMatrixNode *)&fortMapMatrix[0].turn);
+    fortCameraPitch = 70;
+    fortCameraYaw = 0;
+    fortCameraRoll = 0;
+    fortCameraX = 0;
+    fortCameraY = 0;
+    fortCameraZ = 0;
+    PsxRotMatrix((EffectScratchVector *)&fortCameraPitch, (PsxTurnMatrix *)fortCameraMatrix);
+    PsxTransMatrix((PsxMatrixNode *)fortCameraMatrix, (EffectScratchWork *)&fortCameraX);
+    PsxMulMatrix2((PsxMatrix *)fortCameraMatrix, (PsxMatrixNode *)&fortMapMatrix[0].turn);
+    PsxSetRotMatrix((PsxTurnMatrix *)&fortMapMatrix[0].turn);
+    PsxSetTransMatrix((PsxMatrixNode *)&fortMapMatrix[0].turn);
     return 1;
 }
 
-/* @draft 0x005F32E8 ff7 func_005F32E8 */
-int func_005F32E8(int arg0)
+/* WHAT IT DOES: Loads the ground of the map.
+ * HOW: Loads the file with the number of pieces and has the pieces read.
+ * Entry: the path of the file.
+ * Exit: 1, or 0 when the file cannot be loaded. */
+/* @implements 0x005F32E8 ff7 LoadFortGround */
+int LoadFortGround(int filePath)
 {
-    D_00C51DB4 = func_005F2EB6(arg0);
-    if (!D_00C51DB4) {
+    fortGroundFile = LoadCondorFile(filePath);
+    if (!fortGroundFile) {
         return 0;
     }
-    func_005F30D0((S_005F30D0_m24 *)D_00C51DB4, (S_005F42BB_C *)D_00C53C98);
+    ReadFortGround((FortGroundHeader *)fortGroundFile, (FortGroundPiece *)fortGround);
     return 1;
 }
 
-/* @draft 0x005F3324 ff7 func_005F3324 */
-int func_005F3324(int arg0)
+/* WHAT IT DOES: Loads the file with the kinds of units, the routes, the animations and the
+ *      waves of enemies.
+ * HOW: Keeps the whole file in memory; it starts with the places of its tables.
+ * Entry: the path of the file.
+ * Exit: 1, or 0 when the file cannot be loaded. */
+/* @implements 0x005F3324 ff7 LoadFortData */
+int LoadFortData(int filePath)
 {
-    D_00C51DA0 = func_005F2EB6(arg0);
-    if (D_00C51DA0) {
+    fortData = LoadCondorFile(filePath);
+    if (fortData) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x005F334C ff7 func_005F334C */
-int func_005F334C(int arg0)
+/* WHAT IT DOES: Loads the file with the help picture.
+ * HOW: Keeps the file as it is; the picture is made from it later.
+ * Entry: the path of the file.
+ * Exit: 1, or 0 when the file cannot be loaded. */
+/* @implements 0x005F334C ff7 LoadFortHelp */
+int LoadFortHelp(int filePath)
 {
-    D_00C51DB0 = func_005F2EB6(arg0);
-    if (D_00C51DB0) {
+    fortHelpFile = LoadCondorFile(filePath);
+    if (fortHelpFile) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x005F3374 ff7 func_005F3374 */
-int func_005F3374(int arg0)
+/* WHAT IT DOES: Loads one more file of the fort battle.
+ * HOW: Keeps the file in memory. Nothing calls it, and what the file is for is not known.
+ * Entry: the path of the file.
+ * Exit: 1, or 0 when the file cannot be loaded. */
+/* @implements 0x005F3374 ff7 LoadFortSpareFile */
+int LoadFortSpareFile(int filePath)
 {
-    D_00C51DAC = func_005F2EB6(arg0);
-    if (D_00C51DAC) {
+    fortSpareFile = LoadCondorFile(filePath);
+    if (fortSpareFile) {
         return 1;
     }
     return 0;
 }
 
-/* @draft 0x005F339C ff7 func_005F339C */
+/* WHAT IT DOES: Loads all pictures of the fort battle: the map, the explosions, the windows and
+ *      the texts.
+ * HOW: The map has eight pictures, map0 to map7. For the double size most sheets come in four
+ *      parts, a to d, one for each quarter; the second sheet of the windows has two. The sheets
+ *      of the units and of the explosions are loaded again with other blend modes. The shade
+ *      behind the list and the red line have no picture. At the end the sheets are put in their
+ *      list and marked as unused.
+ * Entry: the graphics record and the options for loading.
+ * Exit: 1, or 0 when a picture is missing; the parts for the double size are not checked. */
+/* @implements 0x005F339C ff7 LoadFortPictures */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_005F339C(S_0040AA70_m8 *arg0, S_00673C7E_8 *arg1)
+int LoadFortPictures(GraphicsState *graphics, GraphicsLoadOptions *loadOptions)
 {
-    int local_CCd;
-    u16 local_C8k;
-    int local_C4k;
-    int local_C0f[16];
-    int local_80l[32];
+    int thisPictureName;
+    u16 index;
+    int theBlendMode;
+    int nameText[16];
+    int pictureFolder[32];
 
-    strcpy((char *)(int)local_80l, D_00C51CA0);
-    strcat((char *)(int)local_80l, (char *)D_008F7644);
-    arg1->f24 = (S_00428FFC_mC *)(int)local_80l;
-    arg1->f00 |= 0x10;
-    if (D_008F7A40) {
-        arg1->f44 = 1;
-        arg1->f48 = 6;
-        arg1->f4C = 0;
+    strcpy((char *)pictureFolder, (const char *)condorPath);
+    strcat((char *)pictureFolder, (const char *)condorDataFolder);
+    loadOptions->path = pictureFolder;
+    loadOptions->flags |= 0x10;
+    if (condorUsesArchive) {
+        loadOptions->fromArchive = 1;
+        loadOptions->archiveNumber = 6;
+        loadOptions->nameRoutine = 0;
     }
-    arg1->f70 |= 0x400;
-    if (D_00C51FE4 == 2) {
-        arg1->f70 |= 0x40;
+    loadOptions->imageFlags |= 0x400;
+    if (condorScreenMode == 2) {
+        loadOptions->imageFlags |= 0x40;
     } else {
-        arg1->f70 |= 0x20;
+        loadOptions->imageFlags |= 0x20;
     }
-    for (local_C8k = 0; local_C8k < 8; local_C8k++) {
-        sprintf((int)local_C0f, (int)"map%d.tim", local_C8k);
-        D_00C51DEC[local_C8k].f00 = (int)func_00670A6F(1, 12, arg1, (char *)(int)local_C0f, arg0->f910);
-        D_00C51DEC[local_C8k].f04 = 0;
+    for (index = 0; index < 8; index++) {
+        sprintf((int)nameText, (int)"map%d.tim", index);
+        fortMapPictures[index].graphic = (int)CreateSprite(1, 12, loadOptions, (char *)nameText, (SoftwareRenderer *)graphics->spriteKit);
+        fortMapPictures[index].isUsed = 0;
     }
-    if (D_00C51FE4 == 2) {
-        arg1->f70 &= ~0x40;
+    if (condorScreenMode == 2) {
+        loadOptions->imageFlags &= ~0x40;
     } else {
-        arg1->f70 &= ~0x20;
+        loadOptions->imageFlags &= ~0x20;
     }
-    arg1->f70 &= ~0x400;
-    local_CCd = (int)"eft00.tim";
-    D_00C51DC0 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-    if (!D_00C51DC0) {
+    loadOptions->imageFlags &= ~0x400;
+    thisPictureName = (int)"eft00.tim";
+    fortBlastSprite = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+    if (!fortBlastSprite) {
         return 0;
     }
-    if (D_00C51FE4 != 2) {
-        local_CCd = (int)"emes00.tim";
-        D_00C51DD4 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        if (!D_00C51DD4) {
+    if (condorScreenMode != 2) {
+        thisPictureName = (int)"emes00.tim";
+        fortMessageSprite = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        if (!fortMessageSprite) {
             return 0;
         }
-        local_CCd = (int)"emes01.tim";
-        D_00C51DD8 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        if (!D_00C51DD8) {
+        thisPictureName = (int)"emes01.tim";
+        fortNameSprite = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        if (!fortNameSprite) {
             return 0;
         }
-        local_CCd = (int)"eunit00.tim";
-        D_00C51DC4 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        if (!D_00C51DC4) {
+        thisPictureName = (int)"eunit00.tim";
+        fortUnitSprite = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        if (!fortUnitSprite) {
             return 0;
         }
-        local_CCd = (int)"eunit01.tim";
-        D_00C51DC8 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        if (!D_00C51DC8) {
-            return 0;
-        }
-    } else {
-        local_CCd = (int)"eunit00a.tim";
-        D_00C51E30[0].f00 = (int)func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit00b.tim";
-        D_00C51E30[0].f0C = (int)func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit00c.tim";
-        D_00C51E30[0].f18 = (int)func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit00d.tim";
-        D_00C51E30[0].f24 = (int)func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit01a.tim";
-        D_00C51E68 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit01b.tim";
-        D_00C51E74 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit01c.tim";
-        D_00C51E80 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit01d.tim";
-        D_00C51E8C = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"emes00a.tim";
-        D_00C51F10 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"emes00b.tim";
-        D_00C51F1C = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"emes00c.tim";
-        D_00C51F28 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"emes00d.tim";
-        D_00C51F34 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"emes01a.tim";
-        D_00C51F48 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"emes01b.tim";
-        D_00C51F54 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        D_00C51F60 = 0;
-        D_00C51F6C = 0;
-        D_00C51E30[0].f30 = 1;
-        D_00C51E98 = 1;
-        D_00C51F40 = 1;
-        D_00C51F78 = 1;
-    }
-    local_CCd = (int)"mes02.tim";
-    D_00C51DDC = func_00670A6F(0, 12, arg1, (char *)local_CCd, arg0->f910);
-    if (!D_00C51DDC) {
-        return 0;
-    }
-    local_CCd = (int)"emes08.tim";
-    D_00C51DE0 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-    if (!D_00C51DE0) {
-        return 0;
-    }
-    local_C4k = 0;
-    func_00673D06(local_C4k, arg1);
-    arg1->f24 = (S_00428FFC_mC *)(int)local_80l;
-    arg1->f00 |= 0x10;
-    if (D_00C51FE4 != 2) {
-        local_CCd = (int)"eunit00.tim";
-        D_00C51DCC = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        if (!D_00C51DCC) {
+        thisPictureName = (int)"eunit01.tim";
+        fortCursorSprite = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        if (!fortCursorSprite) {
             return 0;
         }
     } else {
-        local_CCd = (int)"eunit00a.tim";
-        D_00C51EA0 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit00b.tim";
-        D_00C51EAC = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit00c.tim";
-        D_00C51EB8 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit00d.tim";
-        D_00C51EC4 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        D_00C51ED0 = 1;
+        thisPictureName = (int)"eunit00a.tim";
+        fortLargeSheets[0].topLeft = CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit00b.tim";
+        fortLargeSheets[0].topRight = CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit00c.tim";
+        fortLargeSheets[0].bottomLeft = CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit00d.tim";
+        fortLargeSheets[0].bottomRight = CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit01a.tim";
+        fortCursorTopLeft = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit01b.tim";
+        fortCursorTopRight = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit01c.tim";
+        fortCursorBottomLeft = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit01d.tim";
+        fortCursorBottomRight = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"emes00a.tim";
+        fortMessageTopLeft = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"emes00b.tim";
+        fortMessageTopRight = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"emes00c.tim";
+        fortMessageBottomLeft = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"emes00d.tim";
+        fortMessageBottomRight = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"emes01a.tim";
+        fortNameTopLeft = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"emes01b.tim";
+        fortNameTopRight = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        fortNameBottomLeft = 0;
+        fortNameBottomRight = 0;
+        fortLargeSheets[0].isLoaded = 1;
+        fortCursorLargeLoaded = 1;
+        fortMessageLargeLoaded = 1;
+        fortNameLargeLoaded = 1;
     }
-    local_C4k = 0;
-    func_00673D06(local_C4k, arg1);
-    arg1->f24 = (S_00428FFC_mC *)(int)local_80l;
-    arg1->f00 |= 0x10;
-    if (D_00C51FE4 != 2) {
-        local_CCd = (int)"eunit01.tim";
-        D_00C51DD0 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        if (!D_00C51DD0) {
+    thisPictureName = (int)"mes02.tim";
+    fortExtraMessageSprite = (int)CreateSprite(0, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+    if (!fortExtraMessageSprite) {
+        return 0;
+    }
+    thisPictureName = (int)"emes08.tim";
+    fortPortraitSprite = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+    if (!fortPortraitSprite) {
+        return 0;
+    }
+    theBlendMode = 0;
+    InitBlendLoadOptions(theBlendMode, loadOptions);
+    loadOptions->path = pictureFolder;
+    loadOptions->flags |= 0x10;
+    if (condorScreenMode != 2) {
+        thisPictureName = (int)"eunit00.tim";
+        fortBlendUnitSprite = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        if (!fortBlendUnitSprite) {
             return 0;
         }
     } else {
-        local_CCd = (int)"eunit01a.tim";
-        D_00C51ED8 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit01b.tim";
-        D_00C51EE4 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit01c.tim";
-        D_00C51EF0 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        local_CCd = (int)"eunit01d.tim";
-        D_00C51EFC = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-        D_00C51F08 = 1;
+        thisPictureName = (int)"eunit00a.tim";
+        fortBlendUnitTopLeft = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit00b.tim";
+        fortBlendUnitTopRight = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit00c.tim";
+        fortBlendUnitBottomLeft = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit00d.tim";
+        fortBlendUnitBottomRight = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        fortBlendUnitLargeLoaded = 1;
     }
-    local_C4k = 0;
-    func_00673D06(local_C4k, arg1);
-    arg1->f24 = (S_00428FFC_mC *)(int)local_80l;
-    arg1->f00 |= 0x10;
-    local_CCd = (int)"eft00.tim";
-    D_00C51DE4 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-    if (!D_00C51DE4) {
+    theBlendMode = 0;
+    InitBlendLoadOptions(theBlendMode, loadOptions);
+    loadOptions->path = pictureFolder;
+    loadOptions->flags |= 0x10;
+    if (condorScreenMode != 2) {
+        thisPictureName = (int)"eunit01.tim";
+        fortBlendCursorSprite = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        if (!fortBlendCursorSprite) {
+            return 0;
+        }
+    } else {
+        thisPictureName = (int)"eunit01a.tim";
+        fortBlendCursorTopLeft = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit01b.tim";
+        fortBlendCursorTopRight = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit01c.tim";
+        fortBlendCursorBottomLeft = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        thisPictureName = (int)"eunit01d.tim";
+        fortBlendCursorBottomRight = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+        fortBlendCursorLargeLoaded = 1;
+    }
+    theBlendMode = 0;
+    InitBlendLoadOptions(theBlendMode, loadOptions);
+    loadOptions->path = pictureFolder;
+    loadOptions->flags |= 0x10;
+    thisPictureName = (int)"eft00.tim";
+    fortBlendBlastSprite = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+    if (!fortBlendBlastSprite) {
         return 0;
     }
-    local_C4k = 3;
-    func_00673D06(local_C4k, arg1);
-    arg1->f24 = (S_00428FFC_mC *)(int)local_80l;
-    arg1->f00 |= 0x10;
-    local_CCd = (int)"eft00.tim";
-    D_00C51DE8 = func_00670A6F(1, 12, arg1, (char *)local_CCd, arg0->f910);
-    if (!D_00C51DE8) {
+    theBlendMode = 3;
+    InitBlendLoadOptions(theBlendMode, loadOptions);
+    loadOptions->path = pictureFolder;
+    loadOptions->flags |= 0x10;
+    thisPictureName = (int)"eft00.tim";
+    fortFaintBlastSprite = (int)CreateSprite(1, 12, loadOptions, (char *)thisPictureName, (SoftwareRenderer *)graphics->spriteKit);
+    if (!fortFaintBlastSprite) {
         return 0;
     }
-    local_C4k = 0;
-    func_00673D06(local_C4k, arg1);
-    D_00C51DB8 = func_00670A6F(1, 8, arg1, 0, arg0->f910);
-    if (!D_00C51DB8) {
+    theBlendMode = 0;
+    InitBlendLoadOptions(theBlendMode, loadOptions);
+    fortListShadeSprite = (int)CreateSprite(1, 8, loadOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    if (!fortListShadeSprite) {
         return 0;
     }
-    local_C4k = 1;
-    func_00673D06(local_C4k, arg1);
-    D_00C51DBC = func_00670A6F(1, 8, arg1, 0, arg0->f910);
-    if (!D_00C51DBC) {
+    theBlendMode = 1;
+    InitBlendLoadOptions(theBlendMode, loadOptions);
+    fortLimitLineSprite = (int)CreateSprite(1, 8, loadOptions, 0, (SoftwareRenderer *)graphics->spriteKit);
+    if (!fortLimitLineSprite) {
         return 0;
     }
-    func_005F2C54();
-    func_005F55E8(arg0);
+    AssignFortSheets();
+    ResetFortSheets(graphics);
     return 1;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x005F3E24 ff7 func_005F3E24 */
-void func_005F3E24(void)
+/* WHAT IT DOES: Frees the pictures and the files of the fort battle.
+ * HOW: Frees each thing that is there and forgets it. The sheets of the double size are freed
+ *      part by part.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005F3E24 ff7 FreeFortPictures */
+void FreeFortPictures(void)
 {
-    u16 local_8a;
-    u16 local_4i;
+    u16 part;
+    u16 sheet;
 
-    for (local_4i = 0; local_4i < 8; local_4i++) {
-        func_00670996((S_00428FFC_mC *)D_00C51DEC[local_4i].f00);
-        D_00C51DEC[local_4i].f00 = 0;
+    for (sheet = 0; sheet < 8; sheet++) {
+        FreeSprite((DrawingList *)fortMapPictures[sheet].graphic);
+        fortMapPictures[sheet].graphic = 0;
     }
-    if (D_00C51DA0) {
-        func_0065F610((int)D_00C51DA0, "C:\\FF7\\condor\\cd_init.cpp", 0x450);
-        D_00C51DA0 = 0;
+    if (fortData) {
+        FreeMemory((int)fortData, "C:\\FF7\\condor\\cd_init.cpp", 0x450);
+        fortData = 0;
     }
-    if (D_00C51DB0) {
-        func_0065F610((int)D_00C51DB0, "C:\\FF7\\condor\\cd_init.cpp", 0x455);
-        D_00C51DB0 = 0;
+    if (fortHelpFile) {
+        FreeMemory((int)fortHelpFile, "C:\\FF7\\condor\\cd_init.cpp", 0x455);
+        fortHelpFile = 0;
     }
-    if (D_00C51DAC) {
-        func_0065F610((int)D_00C51DAC, "C:\\FF7\\condor\\cd_init.cpp", 0x45a);
-        D_00C51DAC = 0;
+    if (fortSpareFile) {
+        FreeMemory((int)fortSpareFile, "C:\\FF7\\condor\\cd_init.cpp", 0x45a);
+        fortSpareFile = 0;
     }
-    if (D_00C51DB4) {
-        func_0065F610((int)D_00C51DB4, "C:\\FF7\\condor\\cd_init.cpp", 0x45f);
-        D_00C51DB4 = 0;
+    if (fortGroundFile) {
+        FreeMemory((int)fortGroundFile, "C:\\FF7\\condor\\cd_init.cpp", 0x45f);
+        fortGroundFile = 0;
     }
-    if (D_00C51DA8) {
-        func_0065F610((int)D_00C51DA8, "C:\\FF7\\condor\\cd_init.cpp", 0x464);
-        D_00C51DA8 = 0;
+    if (fortCameraFile) {
+        FreeMemory((int)fortCameraFile, "C:\\FF7\\condor\\cd_init.cpp", 0x464);
+        fortCameraFile = 0;
     }
-    if (D_00C51DC0) {
-        func_00670996(D_00C51DC0);
-        D_00C51DC0 = 0;
+    if (fortBlastSprite) {
+        FreeSprite((DrawingList *)fortBlastSprite);
+        fortBlastSprite = 0;
     }
-    if (D_00C51DC4) {
-        func_00670996(D_00C51DC4);
-        D_00C51DC4 = 0;
+    if (fortUnitSprite) {
+        FreeSprite((DrawingList *)fortUnitSprite);
+        fortUnitSprite = 0;
     }
-    if (D_00C51DC8) {
-        func_00670996(D_00C51DC8);
-        D_00C51DC8 = 0;
+    if (fortCursorSprite) {
+        FreeSprite((DrawingList *)fortCursorSprite);
+        fortCursorSprite = 0;
     }
-    if (D_00C51DCC) {
-        func_00670996(D_00C51DCC);
-        D_00C51DCC = 0;
+    if (fortBlendUnitSprite) {
+        FreeSprite((DrawingList *)fortBlendUnitSprite);
+        fortBlendUnitSprite = 0;
     }
-    if (D_00C51DD0) {
-        func_00670996(D_00C51DD0);
-        D_00C51DD0 = 0;
+    if (fortBlendCursorSprite) {
+        FreeSprite((DrawingList *)fortBlendCursorSprite);
+        fortBlendCursorSprite = 0;
     }
-    if (D_00C51DD4) {
-        func_00670996(D_00C51DD4);
-        D_00C51DD4 = 0;
+    if (fortMessageSprite) {
+        FreeSprite((DrawingList *)fortMessageSprite);
+        fortMessageSprite = 0;
     }
-    if (D_00C51DD8) {
-        func_00670996(D_00C51DD8);
-        D_00C51DD8 = 0;
+    if (fortNameSprite) {
+        FreeSprite((DrawingList *)fortNameSprite);
+        fortNameSprite = 0;
     }
-    if (D_00C51DDC) {
-        func_00670996(D_00C51DDC);
-        D_00C51DDC = 0;
+    if (fortExtraMessageSprite) {
+        FreeSprite((DrawingList *)fortExtraMessageSprite);
+        fortExtraMessageSprite = 0;
     }
-    if (D_00C51DE0) {
-        func_00670996(D_00C51DE0);
-        D_00C51DE0 = 0;
+    if (fortPortraitSprite) {
+        FreeSprite((DrawingList *)fortPortraitSprite);
+        fortPortraitSprite = 0;
     }
-    if (D_00C51DE4) {
-        func_00670996(D_00C51DE4);
-        D_00C51DE4 = 0;
+    if (fortBlendBlastSprite) {
+        FreeSprite((DrawingList *)fortBlendBlastSprite);
+        fortBlendBlastSprite = 0;
     }
-    if (D_00C51DB8) {
-        func_00670996(D_00C51DB8);
-        D_00C51DB8 = 0;
+    if (fortListShadeSprite) {
+        FreeSprite((DrawingList *)fortListShadeSprite);
+        fortListShadeSprite = 0;
     }
-    if (D_00C51DBC) {
-        func_00670996(D_00C51DBC);
-        D_00C51DBC = 0;
+    if (fortLimitLineSprite) {
+        FreeSprite((DrawingList *)fortLimitLineSprite);
+        fortLimitLineSprite = 0;
     }
-    if (D_00C51DE8) {
-        func_00670996(D_00C51DE8);
-        D_00C51DE8 = 0;
+    if (fortFaintBlastSprite) {
+        FreeSprite((DrawingList *)fortFaintBlastSprite);
+        fortFaintBlastSprite = 0;
     }
-    for (local_4i = 0; local_4i < 7; local_4i++) {
-        if (D_00C51E30[local_4i].f30) {
-            for (local_8a = 0; local_8a < 4; local_8a++) {
-                if (*(int *)((char *)D_00C51E30 + local_4i * 56 + local_8a * 12)) {
-                    func_00670996((S_00428FFC_mC *)*(int *)((char *)D_00C51E30 + local_4i * 56 + local_8a * 12));
-                    *(int *)((char *)D_00C51E30 + local_4i * 56 + local_8a * 12) = 0;
+    for (sheet = 0; sheet < 7; sheet++) {
+        if (fortLargeSheets[sheet].isLoaded) {
+            for (part = 0; part < 4; part++) {
+                if (*(int *)((char *)fortLargeSheets + sheet * 56 + part * 12)) {
+                    FreeSprite((DrawingList *)*(int *)((char *)fortLargeSheets + sheet * 56 + part * 12));
+                    *(int *)((char *)fortLargeSheets + sheet * 56 + part * 12) = 0;
                 }
             }
         }
     }
 }
 
-/* @draft 0x005F41E3 ff7 func_005F41E3 */
-int func_005F41E3(S_0040AA70_m8 *arg0, S_00673C7E_8 *arg1, int arg2, int arg3)
+/* WHAT IT DOES: Loads all files of the fort battle but the models.
+ * HOW: Reads the data, the camera, the ground and the help picture, which has a file of its own
+ *      for the double size, and then the pictures.
+ * Entry: the graphics record, the options for loading and the middle of the screen.
+ * Exit: 1, or 0 when a file is missing. */
+/* @implements 0x005F41E3 ff7 LoadFortFiles */
+int LoadFortFiles(GraphicsState *graphics, GraphicsLoadOptions *loadOptions, int centreX, int centreY)
 {
-    int local_4i;
+    int fileName;
 
-    D_00C64530 = 0;
-    func_00661436(arg2, arg3);
-    local_4i = (int)"data\\data.bin";
-    if (!func_005F3324(local_4i)) {
+    fortButtonsHeld = 0;
+    PsxSetGeomOffset(centreX, centreY);
+    fileName = (int)"data\\data.bin";
+    if (!LoadFortData(fileName)) {
         return 0;
     }
-    local_4i = (int)"data\\camera.bin";
-    if (!func_005F314A(local_4i)) {
+    fileName = (int)"data\\camera.bin";
+    if (!LoadFortCamera(fileName)) {
         return 0;
     }
-    local_4i = (int)"data\\id.bin";
-    if (!func_005F32E8(local_4i)) {
+    fileName = (int)"data\\id.bin";
+    if (!LoadFortGround(fileName)) {
         return 0;
     }
-    func_00661426(1);
-    if (D_00C51FE4 == 2) {
-        local_4i = (int)"data\\ehelp1.tim";
+    PsxSetColumnOrder(1);
+    if (condorScreenMode == 2) {
+        fileName = (int)"data\\ehelp1.tim";
     } else {
-        local_4i = (int)"data\\ehelp.tim";
+        fileName = (int)"data\\ehelp.tim";
     }
-    if (!func_005F334C(local_4i)) {
+    if (!LoadFortHelp(fileName)) {
         return 0;
     }
-    func_005F6FBC((int *)D_00C51DB0);
-    if (!func_005F339C(arg0, arg1)) {
+    MakeFortHelpPicture((int *)fortHelpFile);
+    if (!LoadFortPictures(graphics, loadOptions)) {
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x005F42BB ff7 func_005F42BB */
-int func_005F42BB(char *arg0, S_005F42BB_C *arg1)
+/* WHAT IT DOES: Loads the pieces of ground of the map.
+ * HOW: Copies the pieces one by one, 76 bytes each: 64 bytes in blocks of eight, then the
+ *      edges, the tilt and the lean. Frees the file after that. A missing file is not caught.
+ * Entry: the path of the file and the list for the pieces.
+ * Exit: always 1; the list is filled. */
+/* @implements 0x005F42BB ff7 LoadFortGroundPieces */
+int LoadFortGroundPieces(char *filePath, FortGroundPiece *groundPieces)
 {
-    u16 local_8a;
-    S_005F42BB_m4 *local_4i;
+    u16 piece;
+    MemoryBlock *pieceFile;
 
-    D_00C51E2C = func_005F2EB6((int)arg0);
-    if (D_00C51E2C) {
-        local_4i = D_00C51E2C;
+    fortPieceFile = LoadCondorFile((int)filePath);
+    if (fortPieceFile) {
+        pieceFile = fortPieceFile;
     }
-    for (local_8a = 0; local_8a < D_00C52154; local_8a++) {
-        *(Block8 *)((char *)arg1 + local_8a * 76) = *(Block8 *)((char *)local_4i + local_8a * 76);
-        *(Block8 *)((char *)arg1 + local_8a * 76 + 8) = *(Block8 *)((char *)local_4i + local_8a * 76 + 8);
-        *(Block8 *)((char *)arg1 + local_8a * 76 + 16) = *(Block8 *)((char *)local_4i + local_8a * 76 + 16);
-        *(Block8 *)((char *)arg1 + local_8a * 76 + 24) = *(Block8 *)((char *)local_4i + local_8a * 76 + 24);
-        *(Block8 *)((char *)arg1 + local_8a * 76 + 32) = *(Block8 *)((char *)local_4i + local_8a * 76 + 32);
-        *(Block8 *)((char *)arg1 + local_8a * 76 + 40) = *(Block8 *)((char *)local_4i + local_8a * 76 + 40);
-        *(Block8 *)((char *)arg1 + local_8a * 76 + 48) = *(Block8 *)((char *)local_4i + local_8a * 76 + 48);
-        *(Block8 *)((char *)arg1 + local_8a * 76 + 56) = *(Block8 *)((char *)local_4i + local_8a * 76 + 56);
-        arg1[local_8a].f40 = *(s16 *)((char *)local_4i + local_8a * 76 + 64);
-        arg1[local_8a].f42 = *(s16 *)((char *)local_4i + local_8a * 76 + 66);
-        arg1[local_8a].f44 = *(s16 *)((char *)local_4i + local_8a * 76 + 68);
-        arg1[local_8a].f46 = *(s16 *)((char *)local_4i + local_8a * 76 + 70);
-        arg1[local_8a].f48 = *(s16 *)((char *)local_4i + local_8a * 76 + 72);
-        arg1[local_8a].f4A = *(s16 *)((char *)local_4i + local_8a * 76 + 74);
+    for (piece = 0; piece < fortGroundCount; piece++) {
+        *(Block8 *)((char *)groundPieces + piece * 76) = *(Block8 *)((char *)pieceFile + piece * 76);
+        *(Block8 *)((char *)groundPieces + piece * 76 + 8) = *(Block8 *)((char *)pieceFile + piece * 76 + 8);
+        *(Block8 *)((char *)groundPieces + piece * 76 + 16) = *(Block8 *)((char *)pieceFile + piece * 76 + 16);
+        *(Block8 *)((char *)groundPieces + piece * 76 + 24) = *(Block8 *)((char *)pieceFile + piece * 76 + 24);
+        *(Block8 *)((char *)groundPieces + piece * 76 + 32) = *(Block8 *)((char *)pieceFile + piece * 76 + 32);
+        *(Block8 *)((char *)groundPieces + piece * 76 + 40) = *(Block8 *)((char *)pieceFile + piece * 76 + 40);
+        *(Block8 *)((char *)groundPieces + piece * 76 + 48) = *(Block8 *)((char *)pieceFile + piece * 76 + 48);
+        *(Block8 *)((char *)groundPieces + piece * 76 + 56) = *(Block8 *)((char *)pieceFile + piece * 76 + 56);
+        groundPieces[piece].left = *(s16 *)((char *)pieceFile + piece * 76 + 64);
+        groundPieces[piece].right = *(s16 *)((char *)pieceFile + piece * 76 + 66);
+        groundPieces[piece].top = *(s16 *)((char *)pieceFile + piece * 76 + 68);
+        groundPieces[piece].bottom = *(s16 *)((char *)pieceFile + piece * 76 + 70);
+        groundPieces[piece].pitch = *(s16 *)((char *)pieceFile + piece * 76 + 72);
+        groundPieces[piece].roll = *(s16 *)((char *)pieceFile + piece * 76 + 74);
     }
-    func_0065F610((int)D_00C51E2C, "C:\\FF7\\condor\\cd_init.cpp", 0x565);
-    D_00C51E2C = 0;
+    FreeMemory((int)fortPieceFile, "C:\\FF7\\condor\\cd_init.cpp", 0x565);
+    fortPieceFile = 0;
     return 1;
 }

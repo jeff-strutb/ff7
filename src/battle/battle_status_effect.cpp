@@ -1,1659 +1,1969 @@
 #include "game.h"
 
-/* @draft 0x005B9AA0 ff7 func_005B9AA0 */
-void func_005B9AA0(s8 arg0)
+/* WHAT IT DOES: Draws the marks of an actor's statuses, its countdowns and the mark that shows
+ *      whose command is chosen.
+ * HOW: The summoned actor has none. A hidden actor has no status mark. The countdown of the
+ *      death sentence comes before the one of slow-numb, then the mark of sleep and the mark of
+ *      silence. The turning mark is drawn when the command window of the actor is open, or the
+ *      window of a controlled enemy, unless the actor has the flag against the cursor.
+ * Entry: the actor.
+ * Exit: nothing; the marks are drawn. */
+/* @implements 0x005B9AA0 ff7 DrawActorStatusMarks */
+void DrawActorStatusMarks(s8 actor)
 {
-    if (arg0 != 3) {
-        if (!(D_00BD2828[arg0].f25 & 4)) {
-            if (D_00999EA4[arg0].f0C & 0x200000) {
-                func_005BA803(arg0, D_00999EA4[arg0].f02);
-            } else if (D_00999EA4[arg0].f0C & 0x2000) {
-                func_005BA803(arg0, D_00999EA4[arg0].f03);
-            } else if (D_00BE3A70[arg0].f00 & 4) {
-                func_005BA730(arg0, 224);
-            } else if (D_00BE3A70[arg0].f00 & 0x80) {
-                func_005BA730(arg0, 239);
+    if (actor != 3) {
+        if (!(battleActorStates[actor].displayFlags & 4)) {
+            if (shownActors[actor].shownStatuses & 0x200000) {
+                DrawActorCountdown(actor, shownActors[actor].deathCountdown);
+            } else if (shownActors[actor].shownStatuses & 0x2000) {
+                DrawActorCountdown(actor, shownActors[actor].stoneCountdown);
+            } else if (actorLooks[actor].statuses & 4) {
+                DrawActorStatusPicture(actor, 224);
+            } else if (actorLooks[actor].statuses & 0x80) {
+                DrawActorStatusPicture(actor, 239);
             }
         }
-        if (!(D_00BD2828[arg0].f25 & 1)) {
-            if (func_006C6CA8(1) == 2 && D_00DB5264 == arg0) {
-                func_005B9BFE(arg0);
+        if (!(battleActorStates[actor].displayFlags & 1)) {
+            if (GetBattleWindowState(1) == 2 && commandMember == actor) {
+                DrawActorTurnCursor(actor);
             }
-            if (func_006C6CA8(19) == 2 && D_00DB524C + 4 == arg0) {
-                func_005B9BFE(arg0);
+            if (GetBattleWindowState(19) == 2 && manipulatedEnemy + 4 == actor) {
+                DrawActorTurnCursor(actor);
             }
         }
     }
 }
 
-/* @draft 0x005B9BFE ff7 func_005B9BFE */
-void func_005B9BFE(s8 arg0)
+/* WHAT IT DOES: Draws the turning model that marks the actor whose command is chosen.
+ * HOW: The mark stands at the height of the actor and turns by 128 in each frame, 4096 being a
+ *      full turn; the turn stands still while the battle is paused. A matrix with the turn and
+ *      the place is joined with the view of the actor, and the shared mark model is drawn with
+ *      it.
+ * Entry: the actor.
+ * Exit: nothing; the turn of the mark is moved on and the model is drawn. */
+/* @implements 0x005B9BFE ff7 DrawActorTurnCursor */
+void DrawActorTurnCursor(s8 actor)
 {
-    int local_114o[12];
-    float local_E4p;
-    float local_E0m;
-    float local_DCn;
-    int unused_D8f;
-    int local_D4j[16];
-    int local_94o[16];
-    int local_54m[16];
-    int local_14;
-    int local_10m[4];
+    int standMatrix[12];
+    float standX;
+    float moveY;
+    float placeZ;
+    int spare;
+    int ownFinalMatrix[16];
+    int modelMatrix[16];
+    int theTurnMatrix[16];
+    int scratch;
+    int scratchDataHeld[4];
 
-    if (!(D_00BD2828[arg0].f25 & 4)) {
-        local_14 = (int)local_10m;
-        D_00BD2828[arg0].fB90 = D_00BE3A70[arg0].f26;
-        if (!D_00DB2454) {
-            D_00BD2828[arg0].fB88 += 128;
+    if (!(battleActorStates[actor].displayFlags & 4)) {
+        scratch = (int)scratchDataHeld;
+        battleActorStates[actor].turnCursorHeight = actorLooks[actor].height;
+        if (!battlePaused) {
+            battleActorStates[actor].turnCursorTurn += 128;
         }
-        if (D_00BD2828[arg0].fB88 > 0x1000) {
-            D_00BD2828[arg0].fB88 -= 0x1000;
+        if (battleActorStates[actor].turnCursorTurn > 0x1000) {
+            battleActorStates[actor].turnCursorTurn -= 0x1000;
         }
-        func_00662598((P_009E5084 *)(arg0 * 0x1aec + (int)D_00BD33AE), (S_005D2B8F_C *)(arg0 * 0x1aec + (int)D_00BD3390));
-        if (func_0066BE2F()) {
-            func_0066BF60((S_005EF440_m4 *)(int)local_114o);
-            local_E4p = (float)D_00BD2828[arg0].f166;
-            local_E0m = (float)D_00BE3A70[arg0].f26;
-            local_DCn = (float)D_00BD2828[arg0].f16A;
-            func_0067B511((float)D_00BD2828[arg0].fB88 * 0.087890625f, (S_005EF440_m4 *)(int)local_54m);
-            func_0067B2FB((S_0067B2FB_8 *)(int)local_94o);
-            func_0067B2FB((S_0067B2FB_8 *)(int)local_D4j);
-            func_0066C6AB((int)local_54m, (int)local_114o, (int)local_94o);
-            func_0066C6AB((int)local_94o, arg0 * 0x1aec + (int)D_00BD362C, (int)local_D4j);
-            func_006741A6((int)local_D4j, (int *)*(int *)((char *)D_0099F688 + 12), func_00675C8B());
-            func_0068B135((S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 12), func_00675C8B());
+        PsxRotMatrixYXZ((EffectScratchVector *)(actor * 0x1aec + (int)actorMarkTurns), (PsxMatrix *)(actor * 0x1aec + (int)actorMarkMatrices));
+        if (IsPrimitiveDrawingOn()) {
+            MakeIdentityMatrix((Matrix4 *)standMatrix);
+            standX = (float)battleActorStates[actor].x;
+            moveY = (float)actorLooks[actor].height;
+            placeZ = (float)battleActorStates[actor].z;
+            MakeRotationMatrixY((float)battleActorStates[actor].turnCursorTurn * 0.087890625f, (Matrix4 *)theTurnMatrix);
+            ClearMatrixLastColumn((Matrix4 *)modelMatrix);
+            ClearMatrixLastColumn((Matrix4 *)ownFinalMatrix);
+            MultiplyMoveMatrix((int)theTurnMatrix, (int)standMatrix, (int)modelMatrix);
+            MultiplyMoveMatrix((int)modelMatrix, actor * 0x1aec + (int)actorViewMatrices, (int)ownFinalMatrix);
+            SetModelMatrix((int)ownFinalMatrix, (int *)*(int *)((char *)battleResources + 12), GetGraphicsState());
+            DrawModelPolygonSet(*(int *)((char *)battleResources + 12), GetGraphicsState());
         }
     }
 }
 
-/* @draft 0x005B9E32 ff7 func_005B9E32 */
-void func_005B9E32(s8 arg0)
+/* WHAT IT DOES: Brings colour, speed and pose of an actor in line with its statuses.
+ * HOW: When the actor asks for it, the statuses shown in the menu, the frog and small forms and
+ *      the colour are worked out again. After that, in each frame: stone, stop and paralysis
+ *      hold the actor, haste and slow set its speed. A confused actor turns round while it is
+ *      idle, a controlled one faces the wrong way while it is idle. A status colour pulses over
+ *      32 frames, by a rising and falling transparency. Nothing but the first part is done
+ *      while the actor fades.
+ * Entry: the actor.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005B9E32 ff7 UpdateActorStatusLook */
+void UpdateActorStatusLook(s8 actor)
 {
-    if (D_00BD2828[arg0].f3E & 0x20) {
-        if (arg0 < 4) {
-            D_00BEC958[arg0] = D_00999EA4[arg0].f08;
+    if (battleActorStates[actor].requestFlags & 0x20) {
+        if (actor < 4) {
+            memberStatusShown[actor] = shownActors[actor].statuses;
         }
-        func_005BD559(arg0);
-        func_005BD7B7(arg0);
-        func_005BA2A5(arg0, func_005BA15B(arg0));
-        D_00BD2828[arg0].f3E = D_00BD2828[arg0].f3E & ~0x20;
+        UpdateActorFrogForm(actor);
+        UpdateActorSmallForm(actor);
+        SetStatusColour(actor, ChooseStatusColour(actor));
+        battleActorStates[actor].requestFlags = battleActorStates[actor].requestFlags & ~0x20;
     }
-    if (D_00BE3A70[arg0].f35) {
-    } else if (D_00BE3A70[arg0].f00 & 0x4000) {
-        D_00BE3A70[arg0].f33 = 3;
+    if (actorLooks[actor].fading) {
+    } else if (actorLooks[actor].statuses & 0x4000) {
+        actorLooks[actor].speedState = 3;
     } else {
-        D_00BE3A70[arg0].f33 = 0;
-        if (D_00BE3A70[arg0].f00 & 0x100) {
-            D_00BE3A70[arg0].f33 = 1;
+        actorLooks[actor].speedState = 0;
+        if (actorLooks[actor].statuses & 0x100) {
+            actorLooks[actor].speedState = 1;
         }
-        if (D_00BE3A70[arg0].f00 & 0x200) {
-            D_00BE3A70[arg0].f33 = 2;
+        if (actorLooks[actor].statuses & 0x200) {
+            actorLooks[actor].speedState = 2;
         }
-        if (D_00BE3A70[arg0].f00 & 0x400) {
-            D_00BE3A70[arg0].f33 = 3;
+        if (actorLooks[actor].statuses & 0x400) {
+            actorLooks[actor].speedState = 3;
         }
-        if (D_00BE3A70[arg0].f00 & 0x2000000) {
-            D_00BE3A70[arg0].f33 = 3;
+        if (actorLooks[actor].statuses & 0x2000000) {
+            actorLooks[actor].speedState = 3;
         }
-        if (D_00BE3A70[arg0].f00 & 0x40 && (D_00BD2828[arg0].f02 == D_00BE44A8[arg0] && !D_00DB2454)) {
-            D_00BD2828[arg0].f160 += 256;
+        if (actorLooks[actor].statuses & 0x40 && (battleActorStates[actor].actionScript == actorIdleAnimations[actor] && !battlePaused)) {
+            battleActorStates[actor].turnY += 256;
         }
-        if (D_00BE3A70[arg0].f00 & 0x400000 && D_00BD2828[arg0].f02 == D_00BE44A8[arg0]) {
-            if (!D_00BD2828[arg0].f18) {
-                D_00BD2828[arg0].f160 = 0x800;
+        if (actorLooks[actor].statuses & 0x400000 && battleActorStates[actor].actionScript == actorIdleAnimations[actor]) {
+            if (!battleActorStates[actor].homeFacing) {
+                battleActorStates[actor].turnY = 0x800;
             } else {
-                D_00BD2828[arg0].f160 = 0;
+                battleActorStates[actor].turnY = 0;
             }
         }
-        if (!(D_00BD2828[arg0].f25 & 8)) {
-        } else if (!D_00DB2454) {
-            if (D_00BD2828[arg0].f24 < 16) {
-                D_00BD2828[arg0].f14 += 128;
+        if (!(battleActorStates[actor].displayFlags & 8)) {
+        } else if (!battlePaused) {
+            if (battleActorStates[actor].pulseTimer < 16) {
+                battleActorStates[actor].transparency += 128;
             } else {
-                D_00BD2828[arg0].f14 -= 128;
+                battleActorStates[actor].transparency -= 128;
             }
-            D_00BD2828[arg0].f24--;
-            D_00BD2828[arg0].f24 &= 0x1f;
+            battleActorStates[actor].pulseTimer--;
+            battleActorStates[actor].pulseTimer &= 0x1f;
         }
     }
 }
 
-/* @draft 0x005BA15B ff7 func_005BA15B */
-int func_005BA15B(s8 arg0)
+/* WHAT IT DOES: Chooses which status gives the actor its colour.
+ * HOW: The first of these that the actor has counts: slow-numb, stone, poison, berserk,
+ *      peerless, darkness, regen, control by manipulation. The number is the row in the table
+ *      of status colours. The flag for the pulse is set at first and cleared again when no
+ *      status has a colour, so stone has it too.
+ * Entry: the actor.
+ * Exit: the row of the colour, 0 for none; the pulse flag of the actor is set or cleared. */
+/* @implements 0x005BA15B ff7 ChooseStatusColour */
+int ChooseStatusColour(s8 actor)
 {
-    D_00BD2828[arg0].f25 = D_00BD2828[arg0].f25 | 8;
-    if (D_00BE3A70[arg0].f00 & 0x2000) {
+    battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags | 8;
+    if (actorLooks[actor].statuses & 0x2000) {
         return 10;
     }
-    if (D_00BE3A70[arg0].f00 & 0x4000) {
+    if (actorLooks[actor].statuses & 0x4000) {
         return 5;
     }
-    if (D_00BE3A70[arg0].f00 & 8) {
+    if (actorLooks[actor].statuses & 8) {
         return 1;
     }
-    if (D_00BE3A70[arg0].f00 & (int)D_00800000) {
+    if (actorLooks[actor].statuses & 0x800000) {
         return 3;
     }
-    if (D_00BE3A70[arg0].f00 & 0x1000000) {
+    if (actorLooks[actor].statuses & 0x1000000) {
         return 6;
     }
-    if (D_00BE3A70[arg0].f00 & 0x4000000) {
+    if (actorLooks[actor].statuses & 0x4000000) {
         return 8;
     }
-    if (D_00BE3A70[arg0].f00 & 0x8000) {
+    if (actorLooks[actor].statuses & 0x8000) {
         return 9;
     }
-    if (D_00BE3A70[arg0].f00 & 0x400000) {
+    if (actorLooks[actor].statuses & 0x400000) {
         return 7;
     }
-    D_00BD2828[arg0].f25 = D_00BD2828[arg0].f25 & ~0x8;
+    battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags & ~0x8;
     return 0;
 }
 
-/* @draft 0x005BA2A5 ff7 func_005BA2A5 */
-void func_005BA2A5(int arg0, int arg1)
+/* WHAT IT DOES: Gives an actor the colour and transparency of a status.
+ * HOW: Kind 0 of the row is solid, 1 half and 2 three quarters transparent. The pulse starts
+ *      from the beginning.
+ * Entry: the actor, the row of the table.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BA2A5 ff7 SetStatusColour */
+void SetStatusColour(int actor, int row)
 {
-    switch (D_008F4150[arg1].f00) {
+    switch (statusColours[row].opacityKind) {
     case 0:
-        D_00BD2828[arg0].f14 = 0;
+        battleActorStates[actor].transparency = 0;
         break;
     case 1:
-        D_00BD2828[arg0].f14 = 0x800;
+        battleActorStates[actor].transparency = 0x800;
         break;
     case 2:
-        D_00BD2828[arg0].f14 = 0xc00;
+        battleActorStates[actor].transparency = 0xc00;
     }
-    D_00BD2828[arg0].f28 = D_008F4150[arg1].f01;
-    D_00BD2828[arg0].f29 = D_008F4150[arg1].f02;
-    D_00BD2828[arg0].f2A = D_008F4150[arg1].f03;
-    D_00BD2828[arg0].f24 = 0;
+    battleActorStates[actor].red = statusColours[row].red;
+    battleActorStates[actor].green = statusColours[row].green;
+    battleActorStates[actor].blue = statusColours[row].blue;
+    battleActorStates[actor].pulseTimer = 0;
 }
 
-/* @draft 0x005BA363 ff7 func_005BA363 */
-S_005BA363_m4 *func_005BA363(int arg0, P_009E5084 *arg1, s16 arg2, s16 arg3)
+/* WHAT IT DOES: Draws the small picture of a status, such as sleep or silence, at a place in
+ *      the battle.
+ * HOW: Projects a square that faces the camera. When it would be smaller than 16 battle pixels,
+ *      31 in high resolution, it is made that size, so that it can always be seen. In high
+ *      resolution another texture with the double size is used. Nothing is drawn when one of
+ *      the corners lies behind the camera.
+ * Entry: a depth place that is not read, the place, the column and the row of the picture in
+ *        the texture.
+ * Exit: the drawing packet. */
+/* @implements 0x005BA363 ff7 DrawStatusPicture */
+PsxTexturedQuadBytes *DrawStatusPicture(int depthPlace, EffectScratchVector *place, s16 column, s16 row)
 {
-    S_005BA91C_m1C *local_2C;
-    int local_28i[3];
-    float local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    S_005BA363_m4 *local_4i;
+    ScreenPoint *firstCorner;
+    int clipPoint[3];
+    float thisClipW;
+    int goOn;
+    int i;
+    int visible;
+    int theMinSize;
+    int depth;
+    PsxTexturedQuadBytes *quad;
 
-    local_10 = 1;
-    local_4i = (S_005BA363_m4 *)func_00666D07();
-    local_4i->f00 = local_4i->f00 & 0xffffff | 0x9000000;
-    local_4i->f07 = 44;
-    local_4i->f16 = 63;
-    local_4i->f0E = 0x7850;
-    local_4i->f04 = 128;
-    local_4i->f05 = 128;
-    local_4i->f06 = 128;
-    func_0066298C(arg1, (P_00A21A58 *)D_008F4142, D_00BF76A0);
-    func_00663133((S_00663133_8 *)D_008F4130);
-    func_006631C7((S_00660E0B_8 *)D_008F4130);
-    func_00666D40();
-    if (D_0099E20C == 2) {
-        func_00666D6A(11, 4, D_0099F688->f30);
-        func_00666D6A(11, 1, D_0099F688->f30);
-        arg2 = arg2 * 2;
-        arg3 = arg3 * 2 + (-256);
+    visible = 1;
+    quad = (PsxTexturedQuadBytes *)GetPrimitiveBuffer();
+    quad->tag = quad->tag & 0xffffff | 0x9000000;
+    quad->code = 44;
+    quad->texturePage = 63;
+    quad->palette = 0x7850;
+    quad->red = 128;
+    quad->green = 128;
+    quad->blue = 128;
+    PsxRotTrans(place, (EffectScratchWork *)statusPictureShift, battleWorkC);
+    PsxSetRotMatrix((PsxTurnMatrix *)statusPictureMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)statusPictureMatrix);
+    UpdateGteMatrices();
+    if (battleResolutionMode == 2) {
+        SetPrimitiveSprite(11, 4, (int)battleResources->windowPictureC);
+        SetPrimitiveSprite(11, 1, (int)battleResources->windowPictureC);
+        column = column * 2;
+        row = row * 2 + (-256);
     } else {
-        func_00666D6A(11, 4, (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 44));
-        func_00666D6A(11, 1, (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 44));
+        SetPrimitiveSprite(11, 4, *(int *)((char *)battleResources + 44));
+        SetPrimitiveSprite(11, 1, *(int *)((char *)battleResources + 44));
     }
-    *D_00BF76AC = 0;
-    *D_00BF76A8 = 0;
-    local_8h = func_006677B9((P_00A2AB88 *)D_008F4180, (S_006672BF_C *)D_008F4188, (S_006672BF_10 *)D_008F4190, (S_006672BF_14 *)D_008F4198, (int *)((int)local_4i + 8), (int *)((int)local_4i + 16), (int *)((int)local_4i + 24), (int *)((int)local_4i + 32), (int)D_00BF7698, D_00BF76A0);
-    local_Ci = D_0099E20C - 2 ? 16 : 31;
-    *D_00BF7698 = local_4i->f10 - local_4i->f08;
-    if (*D_00BF7698 < local_Ci) {
-        local_4i->f08 = local_4i->f10 - local_Ci;
-        local_4i->f18 = local_4i->f20 - local_Ci;
-        *D_00BF76A8 = 1;
+    *battleWorkF = 0;
+    *battleWorkE = 0;
+    depth = PsxRotAverage4ToScreen((QuadCorners *)statusPictureCorner0, (SmokeEffectTask *)statusPictureCorner1, (TrailEdge *)statusPictureCorner2, (SmokeEffectTask *)statusPictureCorner3, (int *)((int)quad + 8), (int *)((int)quad + 16), (int *)((int)quad + 24), (int *)((int)quad + 32), (int)battleWorkA, battleWorkC);
+    theMinSize = battleResolutionMode - 2 ? 16 : 31;
+    *battleWorkA = quad->x1 - quad->x0;
+    if (*battleWorkA < theMinSize) {
+        quad->x0 = quad->x1 - theMinSize;
+        quad->x2 = quad->x3 - theMinSize;
+        *battleWorkE = 1;
     }
-    *D_00BF7698 = local_4i->f1A - local_4i->f0A;
-    if (*D_00BF7698 < local_Ci) {
-        local_4i->f12 = local_4i->f1A - local_Ci;
-        local_4i->f0A = local_4i->f12;
-        *D_00BF76AC = 1;
+    *battleWorkA = quad->y2 - quad->y0;
+    if (*battleWorkA < theMinSize) {
+        quad->y1 = quad->y2 - theMinSize;
+        quad->y0 = quad->y1;
+        *battleWorkF = 1;
     }
-    local_18e = 1;
-    local_14b = 0;
-    while (local_18e) {
-        func_00666ACA(local_14b, (int)local_28i);
-        if (local_1Cj <= 0.0) {
-            local_10 = 0;
-            local_18e = 0;
+    goOn = 1;
+    i = 0;
+    while (goOn) {
+        ReadClipCorner(i, (int)clipPoint);
+        if (thisClipW <= 0.0) {
+            visible = 0;
+            goOn = 0;
             break;
         }
-        if (local_14b == 3) {
+        if (i == 3) {
             break;
         }
-        local_14b++;
+        i++;
     }
-    if (local_10) {
-        local_2C = func_00666A75(0);
-        ((int (*)(int, int))func_006669F7)(local_2C->f08, local_2C->f0C);
-        if (*D_00BF76A8 == 1 && *D_00BF76AC == 1) {
-            local_4i->f0C = arg2;
-            local_4i->f0D = arg3;
-            local_4i->f14 = arg2 + D_0099E858 * 15;
-            local_4i->f15 = arg3;
-            local_4i->f1C = arg2;
-            local_4i->f1D = arg3 + D_0099E858 * 16;
-            local_4i->f24 = arg2 + D_0099E858 * 15;
-            local_4i->f25 = arg3 + D_0099E858 * 16;
+    if (visible) {
+        firstCorner = GetScreenCorner(0);
+        ((int (*)(int, int))SetPrimitiveDepth)(firstCorner->screenZ, firstCorner->inverseW);
+        if (*battleWorkE == 1 && *battleWorkF == 1) {
+            quad->u0 = column;
+            quad->v0 = row;
+            quad->u1 = column + battlePixelScale * 15;
+            quad->v1 = row;
+            quad->u2 = column;
+            quad->v2 = row + battlePixelScale * 16;
+            quad->u3 = column + battlePixelScale * 15;
+            quad->v3 = row + battlePixelScale * 16;
         } else {
-            local_4i->f0C = arg2;
-            local_4i->f0D = arg3;
-            local_4i->f14 = arg2 + D_0099E858 * 15;
-            local_4i->f15 = arg3;
-            local_4i->f1C = arg2;
-            local_4i->f1D = arg3 + D_0099E858 * 15;
-            local_4i->f24 = arg2 + D_0099E858 * 15;
-            local_4i->f25 = arg3 + D_0099E858 * 15;
+            quad->u0 = column;
+            quad->v0 = row;
+            quad->u1 = column + battlePixelScale * 15;
+            quad->v1 = row;
+            quad->u2 = column;
+            quad->v2 = row + battlePixelScale * 15;
+            quad->u3 = column + battlePixelScale * 15;
+            quad->v3 = row + battlePixelScale * 15;
         }
-        local_8h >>= 2;
-        if (func_0066BE2F()) {
-            func_00669EEE((S_00669EEE_m64 *)local_4i);
+        depth >>= 2;
+        if (IsPrimitiveDrawingOn()) {
+            DrawPsxPrimitive((PsxPacket *)quad);
         }
     }
-    return local_4i;
+    return quad;
 }
 
-/* @draft 0x005BA730 ff7 func_005BA730 */
-void func_005BA730(s8 arg0, s16 arg1)
+/* WHAT IT DOES: Draws the moving picture of a status over an actor.
+ * HOW: Takes the place of the first body part and the height for countdowns. The picture has
+ *      four forms side by side, of which each is shown for eight frames. Nothing is drawn while
+ *      the battle is paused. The whole-number place is written first and then replaced by the
+ *      exact one.
+ * Entry: the actor, the row of the picture in the texture.
+ * Exit: nothing; the picture is drawn. */
+/* @implements 0x005BA730 ff7 DrawActorStatusPicture */
+void DrawActorStatusPicture(s8 actor, s16 row)
 {
-    D_00BF7648 = D_00BD2828[arg0].f19A;
-    D_00BF764A = D_00BE3A70[arg0].f2A;
-    D_00BF764C = D_00BD2828[arg0].f19E;
-    D_00BF7648 = (int)D_00BD2828[arg0].fBAC;
-    D_00BF764C = (int)D_00BD2828[arg0].fBB4;
-    if (!D_00DB2454) {
-        D_00BEC990 = (S_0044246C_m50 *)func_005BA363(D_00BD27D8 + 112, (P_009E5084 *)&D_00BF7648, D_008F41A0[D_00BF7660 >> 3 & 3], arg1);
-        D_00BF7660++;
+    statusPictureX = battleActorStates[actor].firstPartX;
+    statusPictureY = actorLooks[actor].countdownHeight;
+    statusPictureZ = battleActorStates[actor].firstPartZ;
+    statusPictureX = (int)battleActorStates[actor].partPositions;
+    statusPictureZ = (int)battleActorStates[actor].firstPartExactZ;
+    if (!battlePaused) {
+        battlePacketPointer = (PsxTexturedPacket *)DrawStatusPicture(battleOrderingTable + 112, (EffectScratchVector *)&statusPictureX, statusPictureColumns[statusPictureTimer >> 3 & 3], row);
+        statusPictureTimer++;
     }
 }
 
-/* @draft 0x005BA803 ff7 func_005BA803 */
-void func_005BA803(s8 arg0, u8 arg1)
+/* WHAT IT DOES: Draws the number of a countdown over an actor.
+ * HOW: Takes the place of the first body part and the height for countdowns, splits the number
+ *      into digits and draws the last two. 255 means that no countdown runs.
+ * Entry: the actor, the number.
+ * Exit: nothing; the number is drawn. */
+/* @implements 0x005BA803 ff7 DrawActorCountdown */
+void DrawActorCountdown(s8 actor, u8 countdown)
 {
-    D_00BF7650 = D_00BD2828[arg0].f19A;
-    D_00BF7652 = D_00BE3A70[arg0].f2A;
-    D_00BF7654 = D_00BD2828[arg0].f19E;
-    D_00BF7650 = (int)D_00BD2828[arg0].fBAC;
-    D_00BF7654 = (int)D_00BD2828[arg0].fBB4;
-    if (arg1 != 255) {
-        func_005BA8CF(arg1, (s16 *)D_00BF7658);
-        D_00BEC990 = func_005BA91C(D_00BD27D8 + 112, (P_009E5084 *)&D_00BF7650, D_00BF765C, D_00BF765E);
+    countdownX = battleActorStates[actor].firstPartX;
+    countdownY = actorLooks[actor].countdownHeight;
+    countdownZ = battleActorStates[actor].firstPartZ;
+    countdownX = (int)battleActorStates[actor].partPositions;
+    countdownZ = (int)battleActorStates[actor].firstPartExactZ;
+    if (countdown != 255) {
+        SplitCountdownDigits(countdown, (s16 *)countdownDigits);
+        battlePacketPointer = (PsxTexturedPacket *)DrawCountdownDigits(battleOrderingTable + 112, (EffectScratchVector *)&countdownX, countdownTens, countdownUnits);
     }
 }
 
-/* @draft 0x005BA8CF ff7 func_005BA8CF */
-void func_005BA8CF(s16 arg0, s16 *arg1)
+/* WHAT IT DOES: Splits a number into four decimal digits.
+ * HOW: Divides by ten four times and fills the list from the end.
+ * Entry: the number, the list to fill.
+ * Exit: nothing; the list holds the digits, the highest first. */
+/* @implements 0x005BA8CF ff7 SplitCountdownDigits */
+void SplitCountdownDigits(s16 number, s16 *digits)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        arg1[(3 - local_4i)] = arg0 % 10;
-        arg0 = arg0 / 10;
+    for (i = 0; i < 4; i++) {
+        digits[(3 - i)] = number % 10;
+        number = number / 10;
     }
 }
 
-/* WHAT IT DOES: Draws two characters of a texture, such as digits, at a place in the scene.
- * HOW: Builds two quads, projects them, and makes them larger when they would be smaller than eight pixels.
- *      The two numbers select the texture coordinates, which differ with the resolution. In high resolution
- *      the coordinate is kept in a byte, so 256 is taken off.
- * Entry: a value that is not read, the position, the two numbers. Exit: the packet pointer behind the
- *      quads. */
-/* @implements 0x005BA91C ff7 func_005BA91C */
-S_0044246C_m50 *func_005BA91C(int arg0, P_009E5084 *arg1, u8 arg2, u8 arg3)
+/* WHAT IT DOES: Draws the two digits of a countdown at a place in the battle.
+ * HOW: Builds two quads, projects them, and makes them larger when they would be smaller than
+ *      eight battle pixels. The two digits select the texture coordinates, which differ with
+ *      the resolution. In high resolution the coordinate is kept in a byte, so 256 is taken
+ *      off. When both width and height had to be raised, one more pixel row of the sheet is
+ *      taken, two in high resolution.
+ * Entry: a depth place that is not read, the position, the two digits.
+ * Exit: the packet pointer behind the quads. */
+/* @implements 0x005BA91C ff7 DrawCountdownDigits */
+TexturedQuadPacket *DrawCountdownDigits(int depthPlace, EffectScratchVector *place, u8 tens, u8 units)
 {
-    S_005BA91C_m1C *local_1Ck;
-    S_005BA91C_m1C *local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    S_005BA91C_m8 *local_8g;
-    S_005BA91C_m4 *local_4i;
+    ScreenPoint *tensCorner;
+    ScreenPoint *firstCorner;
+    int i;
+    int textureColumn;
+    int depthCur;
+    PsxTexturedQuadBytes *tensQuad;
+    TexturedQuadPacket *secondQuad;
 
-    local_8g = (S_005BA91C_m8 *)func_00666D07();
-    local_4i = (S_005BA91C_m4 *)((int)local_8g + 40);
-    for (local_14d = 0; local_14d < 2; local_14d++) {
-        *(int *)*(int *)((char *)&local_8g + local_14d * 4) = *(int *)*(int *)((char *)&local_8g + local_14d * 4) & 0xffffff | 0x9000000;
-        *(u8 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 7) = 44;
-        *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 22) = 63;
-        *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 14) = 0x79d0;
-        *(u8 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 4) = 128;
-        *(u8 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 5) = 128;
-        *(u8 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 6) = 128;
+    tensQuad = (PsxTexturedQuadBytes *)GetPrimitiveBuffer();
+    secondQuad = (TexturedQuadPacket *)((int)tensQuad + 40);
+    for (i = 0; i < 2; i++) {
+        *(int *)*(int *)((char *)&tensQuad + i * 4) = *(int *)*(int *)((char *)&tensQuad + i * 4) & 0xffffff | 0x9000000;
+        *(u8 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 7) = 44;
+        *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 22) = 63;
+        *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 14) = 0x79d0;
+        *(u8 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 4) = 128;
+        *(u8 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 5) = 128;
+        *(u8 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 6) = 128;
     }
-    func_0066298C(arg1, (P_00A21A58 *)D_008F4142, D_00BF76A0);
-    func_00663133((S_00663133_8 *)D_008F4130);
-    func_006631C7((S_00660E0B_8 *)D_008F4130);
-    func_00666D40();
-    func_00666D6A(11, 4, (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 44));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 44));
-    *D_00BF76AC = 0;
-    *D_00BF76A8 = 0;
-    for (local_14d = 0; local_14d < 2; local_14d++) {
-        local_Ch = func_006677B9((P_00A2AB88 *)(local_14d * 32 + (int)D_008F41A8), (S_006672BF_C *)(local_14d * 32 + (int)D_008F41B0), (S_006672BF_10 *)(local_14d * 32 + (int)D_008F41B8), (S_006672BF_14 *)(local_14d * 32 + (int)D_008F41C0), (int *)(*(int *)((char *)&local_8g + local_14d * 4) + 8), (int *)(*(int *)((char *)&local_8g + local_14d * 4) + 16), (int *)(*(int *)((char *)&local_8g + local_14d * 4) + 24), (int *)(*(int *)((char *)&local_8g + local_14d * 4) + 32), (int)D_00BF7698, D_00BF76A0);
-        *D_00BF7698 = *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 16) - *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 8);
-        if (*D_00BF7698 < D_0099E858 * 8) {
-            if (!local_14d) {
-                *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 8) = *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 16) - D_0099E858 * 7;
-                *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 24) = *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 32) - D_0099E858 * 7;
+    PsxRotTrans(place, (EffectScratchWork *)statusPictureShift, battleWorkC);
+    PsxSetRotMatrix((PsxTurnMatrix *)statusPictureMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)statusPictureMatrix);
+    UpdateGteMatrices();
+    SetPrimitiveSprite(11, 4, *(int *)((char *)battleResources + 44));
+    SetPrimitiveSprite(11, 1, *(int *)((char *)battleResources + 44));
+    *battleWorkF = 0;
+    *battleWorkE = 0;
+    for (i = 0; i < 2; i++) {
+        depthCur = PsxRotAverage4ToScreen((QuadCorners *)(i * 32 + (int)countdownCorner0), (SmokeEffectTask *)(i * 32 + (int)countdownCorner1), (TrailEdge *)(i * 32 + (int)countdownCorner2), (SmokeEffectTask *)(i * 32 + (int)countdownCorner3), (int *)(*(int *)((char *)&tensQuad + i * 4) + 8), (int *)(*(int *)((char *)&tensQuad + i * 4) + 16), (int *)(*(int *)((char *)&tensQuad + i * 4) + 24), (int *)(*(int *)((char *)&tensQuad + i * 4) + 32), (int)battleWorkA, battleWorkC);
+        *battleWorkA = *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 16) - *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 8);
+        if (*battleWorkA < battlePixelScale * 8) {
+            if (!i) {
+                *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 8) = *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 16) - battlePixelScale * 7;
+                *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 24) = *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 32) - battlePixelScale * 7;
             } else {
-                *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 16) = *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 8) + D_0099E858 * 7;
-                *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 32) = *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 24) + D_0099E858 * 7;
+                *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 16) = *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 8) + battlePixelScale * 7;
+                *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 32) = *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 24) + battlePixelScale * 7;
             }
-            *D_00BF76A8 = 1;
+            *battleWorkE = 1;
         }
-        *D_00BF7698 = *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 26) - *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 10);
-        if (*D_00BF7698 < D_0099E858 * 8) {
-            *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 18) = *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 26) - D_0099E858 * 8;
-            *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 10) = *(s16 *)((char *)*(int *)((char *)&local_8g + local_14d * 4) + 18);
-            *D_00BF76AC = 1;
+        *battleWorkA = *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 26) - *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 10);
+        if (*battleWorkA < battlePixelScale * 8) {
+            *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 18) = *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 26) - battlePixelScale * 8;
+            *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 10) = *(s16 *)((char *)*(int *)((char *)&tensQuad + i * 4) + 18);
+            *battleWorkF = 1;
         }
     }
-    if (*D_00BF76A8 == 1 && *D_00BF76AC == 1) {
-        if (D_0099E20C == 2) {
-            local_10c = (arg2 + 17) * 8 * 2 - 256;
-            local_8g->f0C = local_10c;
-            local_8g->f0D = 0;
-            local_8g->f14 = local_10c + 14;
-            local_8g->f15 = 0;
-            local_8g->f1C = local_10c;
-            local_8g->f1D = 16;
-            local_8g->f24 = local_10c + 14;
-            local_8g->f25 = 16;
-            local_10c = (arg3 + 17) * 8 * 2 - 256;
-            local_4i->f0C = local_10c;
-            local_4i->f0D = 0;
-            local_4i->f14 = local_10c + 14;
-            local_4i->f15 = 0;
-            local_4i->f1C = local_10c;
-            local_4i->f1D = 16;
-            local_4i->f24 = local_10c + 14;
-            local_4i->f25 = 16;
+    if (*battleWorkE == 1 && *battleWorkF == 1) {
+        if (battleResolutionMode == 2) {
+            textureColumn = (tens + 17) * 8 * 2 - 256;
+            tensQuad->u0 = textureColumn;
+            tensQuad->v0 = 0;
+            tensQuad->u1 = textureColumn + 14;
+            tensQuad->v1 = 0;
+            tensQuad->u2 = textureColumn;
+            tensQuad->v2 = 16;
+            tensQuad->u3 = textureColumn + 14;
+            tensQuad->v3 = 16;
+            textureColumn = (units + 17) * 8 * 2 - 256;
+            secondQuad->u0 = textureColumn;
+            secondQuad->v0 = 0;
+            secondQuad->u1 = textureColumn + 14;
+            secondQuad->v1 = 0;
+            secondQuad->u2 = textureColumn;
+            secondQuad->v2 = 16;
+            secondQuad->u3 = textureColumn + 14;
+            secondQuad->v3 = 16;
         } else {
-            local_10c = arg2 * 8 + 136;
-            local_8g->f0C = local_10c;
-            local_8g->f0D = 0;
-            local_8g->f14 = local_10c + 7;
-            local_8g->f15 = 0;
-            local_8g->f1C = local_10c;
-            local_8g->f1D = 8;
-            local_8g->f24 = local_10c + 7;
-            local_8g->f25 = 8;
-            local_10c = arg3 * 8 + 136;
-            local_4i->f0C = local_10c;
-            local_4i->f0D = 0;
-            local_4i->f14 = local_10c + 7;
-            local_4i->f15 = 0;
-            local_4i->f1C = local_10c;
-            local_4i->f1D = 8;
-            local_4i->f24 = local_10c + 7;
-            local_4i->f25 = 8;
+            textureColumn = tens * 8 + 136;
+            tensQuad->u0 = textureColumn;
+            tensQuad->v0 = 0;
+            tensQuad->u1 = textureColumn + 7;
+            tensQuad->v1 = 0;
+            tensQuad->u2 = textureColumn;
+            tensQuad->v2 = 8;
+            tensQuad->u3 = textureColumn + 7;
+            tensQuad->v3 = 8;
+            textureColumn = units * 8 + 136;
+            secondQuad->u0 = textureColumn;
+            secondQuad->v0 = 0;
+            secondQuad->u1 = textureColumn + 7;
+            secondQuad->v1 = 0;
+            secondQuad->u2 = textureColumn;
+            secondQuad->v2 = 8;
+            secondQuad->u3 = textureColumn + 7;
+            secondQuad->v3 = 8;
         }
-    } else if (D_0099E20C == 2) {
-        local_10c = (arg2 + 17) * 8 * 2 - 256;
-        local_8g->f0C = local_10c;
-        local_8g->f0D = 0;
-        local_8g->f14 = local_10c + 14;
-        local_8g->f15 = 0;
-        local_8g->f1C = local_10c;
-        local_8g->f1D = 14;
-        local_8g->f24 = local_10c + 14;
-        local_8g->f25 = 14;
-        local_10c = (arg3 + 17) * 8 * 2 - 256;
-        local_4i->f0C = local_10c;
-        local_4i->f0D = 0;
-        local_4i->f14 = local_10c + 14;
-        local_4i->f15 = 0;
-        local_4i->f1C = local_10c;
-        local_4i->f1D = 14;
-        local_4i->f24 = local_10c + 14;
-        local_4i->f25 = 14;
+    } else if (battleResolutionMode == 2) {
+        textureColumn = (tens + 17) * 8 * 2 - 256;
+        tensQuad->u0 = textureColumn;
+        tensQuad->v0 = 0;
+        tensQuad->u1 = textureColumn + 14;
+        tensQuad->v1 = 0;
+        tensQuad->u2 = textureColumn;
+        tensQuad->v2 = 14;
+        tensQuad->u3 = textureColumn + 14;
+        tensQuad->v3 = 14;
+        textureColumn = (units + 17) * 8 * 2 - 256;
+        secondQuad->u0 = textureColumn;
+        secondQuad->v0 = 0;
+        secondQuad->u1 = textureColumn + 14;
+        secondQuad->v1 = 0;
+        secondQuad->u2 = textureColumn;
+        secondQuad->v2 = 14;
+        secondQuad->u3 = textureColumn + 14;
+        secondQuad->v3 = 14;
     } else {
-        local_10c = arg2 * 8 + 136;
-        local_8g->f0C = local_10c;
-        local_8g->f0D = 0;
-        local_8g->f14 = local_10c + 7;
-        local_8g->f15 = 0;
-        local_8g->f1C = local_10c;
-        local_8g->f1D = 7;
-        local_8g->f24 = local_10c + 7;
-        local_8g->f25 = 7;
-        local_10c = arg3 * 8 + 136;
-        local_4i->f0C = local_10c;
-        local_4i->f0D = 0;
-        local_4i->f14 = local_10c + 7;
-        local_4i->f15 = 0;
-        local_4i->f1C = local_10c;
-        local_4i->f1D = 7;
-        local_4i->f24 = local_10c + 7;
-        local_4i->f25 = 7;
+        textureColumn = tens * 8 + 136;
+        tensQuad->u0 = textureColumn;
+        tensQuad->v0 = 0;
+        tensQuad->u1 = textureColumn + 7;
+        tensQuad->v1 = 0;
+        tensQuad->u2 = textureColumn;
+        tensQuad->v2 = 7;
+        tensQuad->u3 = textureColumn + 7;
+        tensQuad->v3 = 7;
+        textureColumn = units * 8 + 136;
+        secondQuad->u0 = textureColumn;
+        secondQuad->v0 = 0;
+        secondQuad->u1 = textureColumn + 7;
+        secondQuad->v1 = 0;
+        secondQuad->u2 = textureColumn;
+        secondQuad->v2 = 7;
+        secondQuad->u3 = textureColumn + 7;
+        secondQuad->v3 = 7;
     }
-    local_Ch >>= 2;
-    local_18f = func_00666A75(0);
-    ((int (*)(int, int))func_006669F7)(local_18f->f08, local_18f->f0C);
-    if (func_0066BE2F()) {
-        func_00669EEE((S_00669EEE_m64 *)local_4i);
+    depthCur >>= 2;
+    firstCorner = GetScreenCorner(0);
+    ((int (*)(int, int))SetPrimitiveDepth)(firstCorner->screenZ, firstCorner->inverseW);
+    if (IsPrimitiveDrawingOn()) {
+        DrawPsxPrimitive((PsxPacket *)secondQuad);
     }
-    local_1Ck = func_00666A75(0);
-    ((int (*)(int, int))func_006669F7)(local_1Ck->f08, local_1Ck->f0C);
-    if (func_0066BE2F()) {
-        func_00669EEE((S_00669EEE_m64 *)local_8g);
+    tensCorner = GetScreenCorner(0);
+    ((int (*)(int, int))SetPrimitiveDepth)(tensCorner->screenZ, tensCorner->inverseW);
+    if (IsPrimitiveDrawingOn()) {
+        DrawPsxPrimitive((PsxPacket *)tensQuad);
     }
-    local_4i++;
-    return (S_0044246C_m50 *)local_4i;
+    secondQuad++;
+    return secondQuad;
 }
 
-/* @draft 0x005BAFB8 ff7 func_005BAFB8 */
-S_0044246C_m50 *func_005BAFB8(int arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4, s16 arg5, s16 arg6, s16 arg7)
+/* WHAT IT DOES: Draws a rectangle of the battle's own picture sheet at a place on the screen.
+ * HOW: In high resolution the sheet is doubled and spread over several textures, so the size
+ *      and the place in the sheet are doubled and one of three textures is chosen. Then one
+ *      quad is written straight into the sprite, with depth 0.1. Bit 1 of the options chooses
+ *      palette 4 instead of 7.
+ * Entry: a depth place that is not read, the place on the screen, the column and row in the
+ *        sheet, the width and height, the options.
+ * Exit: always 0; the quad is added. */
+/* @implements 0x005BAFB8 ff7 DrawBattleSheetRect */
+PsxTexturedPacket *DrawBattleSheetRect(int depthPlace, s16 xArg, s16 yArg, s16 column, s16 row, s16 width, s16 height, s16 options)
 {
-    int local_64i;
-    int local_60j;
-    int local_5Cm;
-    int local_58;
-    int local_54h;
-    int local_50h;
-    int local_4Ch;
-    int local_48f;
-    int local_44f;
-    int local_40;
-    int local_3Ch;
-    int local_38d;
-    int local_34b;
-    int local_30b;
-    int local_2Cf;
-    int local_28p;
-    S_005BAFB8_m24 *local_24p;
-    S_005BAFB8_m20 *local_20a;
-    S_005BAFB8_m1C *local_1Ca;
-    S_00428FFC_mC *local_18n;
-    float local_14o;
-    float local_10l;
-    float local_Ck;
-    float local_8i;
-    S_00428FFC_mC *local_4i;
+    int heightD;
+    int topD;
+    int ownWidthRight;
+    int xRight;
+    int heightCNow;
+    int yC;
+    int theXLeft;
+    int thisYUpper;
+    int ownWidthUpper;
+    int xUpper;
+    int yFirst;
+    int thisXFirst;
+    int sheetHeight;
+    int columnCount;
+    int sheetRow;
+    int sheetColumn;
+    ScreenVertex *cornerD;
+    ScreenVertex *cornerC;
+    ScreenVertex *upperRight;
+    ScreenVertex *cornerA;
+    float uSizeValue;
+    float vSizeLocal;
+    float ownU;
+    float vStart;
+    DrawingList *sheet;
 
-    local_4i = (S_00428FFC_mC *)*(int *)((char *)D_0099F688 + 44);
-    if (!func_0066BE2F()) {
+    sheet = (DrawingList *)*(int *)((char *)battleResources + 44);
+    if (!IsPrimitiveDrawingOn()) {
         return 0;
     }
-    if (D_0099E20C == 2) {
-        arg5 <<= 1;
-        arg6 <<= 1;
-        arg3 = arg3 * 2;
-        if (arg3 > 255) {
-            arg3 = arg3 - 256;
-            arg4 = arg4 * 2;
-            if (arg4 > 255) {
-                local_4i = D_0099F688->f34;
-                arg4 = arg4 - 256;
+    if (battleResolutionMode == 2) {
+        width <<= 1;
+        height <<= 1;
+        column = column * 2;
+        if (column > 255) {
+            column = column - 256;
+            row = row * 2;
+            if (row > 255) {
+                sheet = battleResources->windowPictureD;
+                row = row - 256;
             }
         } else {
-            arg4 = arg4 * 2;
-            if (arg4 > 255) {
-                local_4i = D_0099F688->f30;
-                arg4 = arg4 - 256;
+            row = row * 2;
+            if (row > 255) {
+                sheet = battleResources->windowPictureC;
+                row = row - 256;
             }
         }
     }
-    if (local_4i && func_0066DC3B(1, local_4i)) {
-        local_28p = arg3;
-        local_Ck = (float)local_28p * local_4i->f24;
-        local_2Cf = arg4;
-        local_8i = (float)local_2Cf * local_4i->f28;
-        local_30b = arg5;
-        local_14o = (float)local_30b * local_4i->f24;
-        local_34b = arg6;
-        local_10l = (float)local_34b * local_4i->f28;
-        local_18n = local_4i->f70;
-        local_38d = arg1;
-        local_18n->f00 = (float)local_38d;
-        local_3Ch = arg2;
-        local_18n->f04 = (float)local_3Ch;
-        local_18n->f08 = 0.1f;
-        local_18n->f0C = 1.0f;
-        *(int *)((char *)local_18n + 16) = -1;
-        local_18n->f14 = -1.7014118e+38f;
-        local_18n->f18 = local_Ck;
-        local_18n->f1C = local_8i;
-        local_1Ca = (S_005BAFB8_m1C *)((int)local_4i->f70 + 32);
-        local_40 = arg1;
-        local_1Ca->f00 = (float)local_40 + (float)(local_44f = arg5);
-        local_48f = arg2;
-        local_1Ca->f04 = (float)local_48f;
-        local_1Ca->f08 = 0x3dcccccd;
-        local_1Ca->f0C = 0x3f800000;
-        local_1Ca->f10 = -1;
-        local_1Ca->f14 = -0x1000000;
-        local_1Ca->f18 = local_Ck + local_14o;
-        local_1Ca->f1C = (S_00428FFC_mC *)*(int *)&local_8i;
-        local_20a = (S_005BAFB8_m20 *)((int)local_4i->f70 + 64);
-        local_4Ch = arg1;
-        local_20a->f00 = (float)local_4Ch;
-        local_50h = arg2;
-        local_20a->f04 = (float)local_50h + (float)(local_54h = arg6);
-        local_20a->f08 = 0x3dcccccd;
-        local_20a->f0C = 0x3f800000;
-        local_20a->f10 = -1;
-        local_20a->f14 = -0x1000000;
-        local_20a->f18 = (S_00428FFC_mC *)*(int *)&local_Ck;
-        local_20a->f1C = local_8i + local_10l;
-        local_24p = (S_005BAFB8_m24 *)((int)local_4i->f70 + 96);
-        local_58 = arg1;
-        local_24p->f00 = (float)local_58 + (float)(local_5Cm = arg5);
-        local_60j = arg2;
-        local_24p->f04 = (float)local_60j + (float)(local_64i = arg6);
-        local_24p->f08 = 0x3dcccccd;
-        local_24p->f0C = 0x3f800000;
-        local_24p->f10 = -1;
-        local_24p->f14 = -0x1000000;
-        local_24p->f18 = local_Ck + local_14o;
-        local_24p->f1C = local_8i + local_10l;
-        if (!(arg7 & 1)) {
-            *local_4i->f78 = 7;
-            local_4i->f7C = (S_00428FFC_mC *)7;
+    if (sheet && ReserveSpritePrimitives(1, sheet)) {
+        sheetColumn = column;
+        ownU = (float)sheetColumn * sheet->texelWidth;
+        sheetRow = row;
+        vStart = (float)sheetRow * sheet->texelHeight;
+        columnCount = width;
+        uSizeValue = (float)columnCount * sheet->texelWidth;
+        sheetHeight = height;
+        vSizeLocal = (float)sheetHeight * sheet->texelHeight;
+        cornerA = sheet->currentVertices;
+        thisXFirst = xArg;
+        cornerA->x = (float)thisXFirst;
+        yFirst = yArg;
+        cornerA->y = (float)yFirst;
+        *(float *)&cornerA->z = 0.1f;
+        *(float *)&cornerA->rhw = 1.0f;
+        *(int *)((char *)cornerA + 16) = -1;
+        *(float *)&cornerA->specular = -1.7014118e+38f;
+        *(float *)&cornerA->u = ownU;
+        *(float *)&cornerA->v = vStart;
+        upperRight = sheet->currentVertices + 1;
+        xUpper = xArg;
+        upperRight->x = (float)xUpper + (float)(ownWidthUpper = width);
+        thisYUpper = yArg;
+        upperRight->y = (float)thisYUpper;
+        upperRight->z = 0x3dcccccd;
+        upperRight->rhw = 0x3f800000;
+        upperRight->colour = -1;
+        upperRight->specular = -0x1000000;
+        *(float *)&upperRight->u = ownU + uSizeValue;
+        upperRight->v = *(int *)&vStart;
+        cornerC = sheet->currentVertices + 2;
+        theXLeft = xArg;
+        cornerC->x = (float)theXLeft;
+        yC = yArg;
+        cornerC->y = (float)yC + (float)(heightCNow = height);
+        cornerC->z = 0x3dcccccd;
+        cornerC->rhw = 0x3f800000;
+        cornerC->colour = -1;
+        cornerC->specular = -0x1000000;
+        cornerC->u = *(int *)&ownU;
+        *(float *)&cornerC->v = vStart + vSizeLocal;
+        cornerD = sheet->currentVertices + 3;
+        xRight = xArg;
+        cornerD->x = (float)xRight + (float)(ownWidthRight = width);
+        topD = yArg;
+        cornerD->y = (float)topD + (float)(heightD = height);
+        cornerD->z = 0x3dcccccd;
+        cornerD->rhw = 0x3f800000;
+        cornerD->colour = -1;
+        cornerD->specular = -0x1000000;
+        *(float *)&cornerD->u = ownU + uSizeValue;
+        *(float *)&cornerD->v = vStart + vSizeLocal;
+        if (!(options & 1)) {
+            *sheet->currentPalette = 7;
+            sheet->lastPalette = 7;
         } else {
-            *local_4i->f78 = 4;
-            local_4i->f7C = (S_00428FFC_mC *)4;
+            *sheet->currentPalette = 4;
+            sheet->lastPalette = 4;
         }
     }
     return 0;
 }
 
-/* @draft 0x005BB2EA ff7 func_005BB2EA */
-void func_005BB2EA(s8 arg0)
+/* WHAT IT DOES: Draws the mark over the actor whose turn it is.
+ * HOW: Only while the battle picture runs, no effect has the camera and the mark is not hidden.
+ *      It is left out when the actor's mark is not on the screen.
+ * Entry: the actor.
+ * Exit: nothing; the mark is drawn. */
+/* @implements 0x005BB2EA ff7 DrawActorTurnMarker */
+void DrawActorTurnMarker(s8 actor)
 {
-    if (D_00BEE4AC == 4 && (!D_00BEC99C && !D_00BE3800)) {
-        if (D_00BE44D0[arg0].f04 == -1 && D_00BE44D0[arg0].f06 == -1) {
+    if (battleShowState == 4 && (!cinematicEffectActive && !turnMarkerHidden)) {
+        if (actorScreenPlaces[actor].markX == -1 && actorScreenPlaces[actor].markY == -1) {
         } else {
-            D_00BEC990 = func_005BAFB8(D_00BD27D8 + 0x4084, D_00BE44D0[arg0].f04 + 3, D_00BE44D0[arg0].f06 - 14, 0, 208, 48, 16, 0);
+            battlePacketPointer = DrawBattleSheetRect(battleOrderingTable + 0x4084, actorScreenPlaces[actor].markX + 3, actorScreenPlaces[actor].markY - 14, 0, 208, 48, 16, 0);
         }
     }
 }
 
-/* @draft 0x005BB380 ff7 func_005BB380 */
-void func_005BB380(void)
+/* WHAT IT DOES: Task that shows the number of a hit over its target for eleven frames.
+ * HOW: In the first frame it notes the place of the body part that effects are aimed at. After
+ *      that it projects this place in each frame and adds a small bounce from a table. The
+ *      number is kept away from the edges of the battle picture, 24 pixels sideways and 16 up
+ *      and down, twice that in high resolution.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; the number is drawn. */
+/* @implements 0x005BB380 ff7 HitNumberTask */
+void HitNumberTask(void)
 {
-    int local_78i;
-    int local_74g;
-    float local_70e;
-    float local_6Ci;
-    float local_68d;
-    float local_64a;
-    float local_60o;
-    int unused_5Cm[2];
-    int local_54n[4];
-    int local_44k[16];
-    S_005BB380_m4 *local_4i;
+    int marginY;
+    int edgeX;
+    float originX;
+    float theOriginY;
+    float pointZ;
+    float myScreenX;
+    float screenY;
+    int unusedNow[2];
+    int clipped[4];
+    int ownViewMatrix[16];
+    PictureEffectTask *oneTask;
 
-    local_4i = (S_005BB380_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    switch (D_00BEDA50[D_00BE44A4].f02) {
+    oneTask = (PictureEffectTask *)&drawTasks[currentDrawTask];
+    switch (drawTasks[currentDrawTask].frame) {
     case 0:
-        local_4i->f02 = 1;
-        local_4i->f04 = 11;
-        local_4i->f0C = 0;
-        *D_00BF7698 = D_00BD2828[local_4i->f10].f2B;
-        func_005D2D70(local_4i->f10, *D_00BF7698, (P_00BADF18 *)(local_4i->f10 * 116 + (int)D_00BE3AD6));
-        D_00BE3A70[local_4i->f10].f62 = 0;
-        D_00BE3A70[local_4i->f10].f60 = 0;
-        D_00BE3A70[local_4i->f10].f5E = 0;
-        D_00BE3A70[local_4i->f10].f70 = (int)D_00BE3818;
+        oneTask->frame = 1;
+        oneTask->x = 11;
+        oneTask->stepX = 0;
+        *battleWorkA = battleActorStates[oneTask->numberActor].centerPart;
+        GetActorBonePosition(oneTask->numberActor, *battleWorkA, (PointWork *)(oneTask->numberActor * 116 + (int)hitNumberPlaces));
+        actorLooks[oneTask->numberActor].numberTurnZ = 0;
+        actorLooks[oneTask->numberActor].numberTurnY = 0;
+        actorLooks[oneTask->numberActor].numberTurnX = 0;
+        actorLooks[oneTask->numberActor].numberParentMatrix = (PsxMatrixNode *)stagePartMatrices;
         break;
     case 1:
-        if (!local_4i->f04) {
-            local_4i->f00 = 0xffff;
+        if (!oneTask->x) {
+            oneTask->state = 0xffff;
         } else {
-            func_00662598((P_009E5084 *)(local_4i->f10 * 116 + (int)&D_00BE3A70[0].f5E), (S_005D2B8F_C *)(local_4i->f10 * 116 + (int)D_00BE3AB0));
-            func_00430258((S_00660E0B_8 *)(local_4i->f10 * 116 + (int)D_00BE3AB0));
-            func_006612A9(func_00660ACD(), (S_006612A9_C *)(int)local_44k);
-            local_70e = (float)D_00BF7638;
-            local_6Ci = (float)D_00BF763A;
-            local_68d = (float)D_00BF763C;
-            if (func_0067C53D((S_00428FFC_mC *)(int)local_44k, (int)&local_70e, (S_0067B097_8 *)(int)local_54n, (S_0067B097_C *)(int)&local_64a)) {
-                local_4i->f06 = (int)local_64a;
-                local_4i->f0A = (int)local_60o;
-                local_4i->f08 = local_4i->f0A - D_008F41E8[local_4i->f0C] * 2;
-                switch (D_0099E20C) {
+            PsxRotMatrixYXZ((EffectScratchVector *)(oneTask->numberActor * 116 + (int)&actorLooks[0].numberTurnX), (PsxMatrix *)(oneTask->numberActor * 116 + (int)hitNumberMatrices));
+            ApplyChildMatrix((PsxMatrixNode *)(oneTask->numberActor * 116 + (int)hitNumberMatrices));
+            PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)ownViewMatrix);
+            originX = (float)hitNumberOriginX;
+            theOriginY = (float)hitNumberOriginY;
+            pointZ = (float)hitNumberOriginZ;
+            if (ProjectPointToScreen((Matrix4 *)ownViewMatrix, (int)&originX, (ClipPoint *)clipped, (ScreenPoint *)&myScreenX)) {
+                oneTask->y = (int)myScreenX;
+                oneTask->valueA = (int)screenY;
+                oneTask->z = oneTask->valueA - hitNumberBounce[oneTask->stepX] * 2;
+                switch (battleResolutionMode) {
                 case 0:
                 case 1:
-                    local_74g = 24;
-                    local_78i = 16;
+                    edgeX = 24;
+                    marginY = 16;
                     break;
                 case 2:
-                    local_74g = 48;
-                    local_78i = 32;
+                    edgeX = 48;
+                    marginY = 32;
                 }
-                if (local_4i->f06 < *(int *)&D_0099C3FC + local_74g) {
-                    local_4i->f06 = *(int *)&D_0099C3FC + local_74g;
+                if (oneTask->y < *(int *)&battleViewX + edgeX) {
+                    oneTask->y = *(int *)&battleViewX + edgeX;
                 }
-                if (local_4i->f06 > D_0099D7B8 - local_74g) {
-                    local_4i->f06 = D_0099D7B8 - local_74g;
+                if (oneTask->y > battleViewRight - edgeX) {
+                    oneTask->y = battleViewRight - edgeX;
                 }
-                if (local_4i->f08 < *(int *)&D_0099C400 + local_78i) {
-                    local_4i->f08 = *(int *)&D_0099C400 + local_78i;
+                if (oneTask->z < *(int *)&battleViewY + marginY) {
+                    oneTask->z = *(int *)&battleViewY + marginY;
                 }
-                if (local_4i->f08 > D_0099E848 - local_78i) {
-                    local_4i->f08 = D_0099E848 - local_78i;
+                if (oneTask->z > battleViewBottom - marginY) {
+                    oneTask->z = battleViewBottom - marginY;
                 }
-                func_005BB6C6(local_4i->f06, local_4i->f08, local_4i->f0E, D_008F41E8[local_4i->f0C++], local_4i->f14);
+                DrawHitNumber(oneTask->y, oneTask->z, oneTask->stepY, hitNumberBounce[oneTask->stepX++], oneTask->valueB);
             }
-            D_00BEDA50[D_00BE44A4].f04--;
+            drawTasks[currentDrawTask].framesLeft--;
         }
     }
 }
 
-/* @draft 0x005BB6C6 ff7 func_005BB6C6 */
-void func_005BB6C6(s16 arg0, s16 arg1, s16 arg2, s16 arg3, s16 arg4)
+/* WHAT IT DOES: Draws the number of a hit, or the word that stands in its place.
+ * HOW: -1, -2 and -3 are words of the picture sheet, the last one made of two pieces; -1 is the
+ *      one for a miss. All other numbers are drawn from the last digit to the first, nine
+ *      battle pixels apart and centred. Bit 4 of the flags adds the small sign for MP. The
+ *      first, second and fourth parameters are not read, since the place is taken from the
+ *      task.
+ * Entry: the place on the screen, the number, the bounce, the flags of the hit.
+ * Exit: nothing; the number is drawn. */
+/* @implements 0x005BB6C6 ff7 DrawHitNumber */
+void DrawHitNumber(s16 screenX, s16 screenY, s16 amount, s16 bounce, s16 flags)
 {
-    int local_Cb;
-    int local_8;
-    S_005BB6C6_m4 *local_4i;
+    int index;
+    int across;
+    OverlayTask *task;
 
-    local_4i = (S_005BB6C6_m4 *)(D_00BE44A4 * 32 + (int)&D_00BEDA50[0].f00);
-    *D_00BF76A0 = func_005BB939(arg2, &D_00BF7640[0]);
-    switch (arg2) {
+    task = &drawTasks[currentDrawTask];
+    *battleWorkC = GetHitNumberDigits(amount, &hitNumberColumns[0]);
+    switch (amount) {
     case -1:
-        D_00BEC990 = func_005BAFB8(D_00BD27D8 + 0x4084, local_4i->f06 - D_0099E858 * 12, local_4i->f08, 128, 136, 24, 11, arg4);
+        battlePacketPointer = DrawBattleSheetRect(battleOrderingTable + 0x4084, task->actor - battlePixelScale * 12, task->valueA, 128, 136, 24, 11, flags);
         break;
     case -2:
-        D_00BEC990 = func_005BAFB8(D_00BD27D8 + 0x4084, local_4i->f06 - D_0099E858 * 16, local_4i->f08, 32, 224, 32, 10, arg4);
+        battlePacketPointer = DrawBattleSheetRect(battleOrderingTable + 0x4084, task->actor - battlePixelScale * 16, task->valueA, 32, 224, 32, 10, flags);
         break;
     case -3:
-        D_00BEC990 = func_005BAFB8(D_00BD27D8 + 0x4084, local_4i->f06 - D_0099E858 * 24, local_4i->f08, 32, 234, 32, 10, arg4);
-        D_00BEC990 = func_005BAFB8(D_00BD27D8 + 0x4084, local_4i->f06 + D_0099E858 * 8, local_4i->f08, 32, 244, 18, 10, arg4);
+        battlePacketPointer = DrawBattleSheetRect(battleOrderingTable + 0x4084, task->actor - battlePixelScale * 24, task->valueA, 32, 234, 32, 10, flags);
+        battlePacketPointer = DrawBattleSheetRect(battleOrderingTable + 0x4084, task->actor + battlePixelScale * 8, task->valueA, 32, 244, 18, 10, flags);
         break;
     default:
-        local_8 = *D_00BF76A0 * 8 / 2 * D_0099E858;
-        if (arg4 & 4) {
-            D_00BEC990 = func_005BAFB8(D_00BD27D8 + 0x4084, local_4i->f06 + local_8 + D_0099E858, local_4i->f08 + D_0099E858 * 6, 128, 147, 15, 5, arg4);
+        across = *battleWorkC * 8 / 2 * battlePixelScale;
+        if (flags & 4) {
+            battlePacketPointer = DrawBattleSheetRect(battleOrderingTable + 0x4084, task->actor + across + battlePixelScale, task->valueA + battlePixelScale * 6, 128, 147, 15, 5, flags);
         }
-        for (local_Cb = 0; local_Cb < *D_00BF76A0; local_Cb++) {
-            D_00BEC990 = func_005BAFB8(D_00BD27D8 + 0x4084, local_4i->f06 - D_0099E858 * 8 + local_8, local_4i->f08, D_00BF7640[3 - local_Cb], 136, 8, 11, arg4);
-            local_8 -= D_0099E858 * 9;
+        for (index = 0; index < *battleWorkC; index++) {
+            battlePacketPointer = DrawBattleSheetRect(battleOrderingTable + 0x4084, task->actor - battlePixelScale * 8 + across, task->valueA, hitNumberColumns[3 - index], 136, 8, 11, flags);
+            across -= battlePixelScale * 9;
         }
     }
 }
 
-/* @draft 0x005BB939 ff7 func_005BB939 */
-s8 func_005BB939(s16 arg0, s16 *arg1)
+/* WHAT IT DOES: Turns the number of a hit into places in the picture sheet.
+ * HOW: Each of the four digits gives a column, 152 for a zero and 8 more for each further
+ *      digit. Zeros in front are cleared.
+ * Entry: the number, the list to fill.
+ * Exit: the number of digits to draw, at least 1. */
+/* @implements 0x005BB939 ff7 GetHitNumberDigits */
+s8 GetHitNumberDigits(s16 amount, s16 *columns)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 4; local_4i++) {
-        arg1[(3 - local_4i)] = arg0 % 10 * 8;
-        arg0 = arg0 / 10;
-        arg1[(3 - local_4i)] += 152;
+    for (i = 0; i < 4; i++) {
+        columns[(3 - i)] = amount % 10 * 8;
+        amount = amount / 10;
+        columns[(3 - i)] += 152;
     }
-    for (local_4i = 0; local_4i < 3; local_4i++) {
-        if (arg1[local_4i] == 152) {
-            arg1[local_4i] = 0;
+    for (i = 0; i < 3; i++) {
+        if (columns[i] == 152) {
+            columns[i] = 0;
         } else {
-            return 4 - local_4i;
+            return 4 - i;
         }
     }
     return 1;
 }
 
-/* @draft 0x005BB9F2 ff7 func_005BB9F2 */
-void func_005BB9F2(void)
+/* WHAT IT DOES: Task that lets a dying actor vanish in red while its points turn about the
+ *      upright axis.
+ * HOW: In the first frame it sets 14 frames, plays the sound, holds the actor's animation,
+ *      colours it red and makes it half transparent. Every frame then runs the step of this way
+ *      of vanishing.
+ * Entry: none; the number of the actor and the sound switch come from the running effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BB9F2 ff7 VanishTurningTask */
+void VanishTurningTask(void)
 {
-    int local_4i;
+    int actor;
 
-    switch (D_00BECDC8[D_00BE3A68].f02) {
+    switch (effectTasks[currentEffectTask].frame) {
     case 0:
-        D_00BECDC8[D_00BE3A68].f04 = 14;
-        D_00BECDC8[D_00BE3A68].f02++;
-        local_4i = D_00BECDC8[D_00BE3A68].f08;
-        func_005BBB0C(local_4i, 22, D_00BECDC8[D_00BE3A68].f06);
-        D_00BE3A70[local_4i].f33 = 3;
-        D_00BD2828[local_4i].f28 = 248;
-        D_00BD2828[local_4i].f29 = 0;
-        D_00BD2828[local_4i].f2A = 0;
-        D_00BD2828[local_4i].f14 = 0x800;
-        func_0042C247(local_4i);
-        func_005BBB4E(D_00BE3A68);
+        effectTasks[currentEffectTask].x = 14;
+        effectTasks[currentEffectTask].frame++;
+        actor = effectTasks[currentEffectTask].z;
+        PlayVanishSound(actor, 22, effectTasks[currentEffectTask].y);
+        actorLooks[actor].speedState = 3;
+        battleActorStates[actor].red = 248;
+        battleActorStates[actor].green = 0;
+        battleActorStates[actor].blue = 0;
+        battleActorStates[actor].transparency = 0x800;
+        MakeActorTransparent(actor);
+        StepVanishTurning(currentEffectTask);
         break;
     case 1:
-        func_005BBB4E(D_00BE3A68);
+        StepVanishTurning(currentEffectTask);
     }
 }
 
-/* @draft 0x005BBB0C ff7 func_005BBB0C */
-void func_005BBB0C(s8 arg0, s16 arg1, s8 arg2)
+/* WHAT IT DOES: Plays the sound of an actor that vanishes, from the side on which it stands.
+ * HOW: The place on the screen, 0 to 319, is turned into a side from 0 to 127. Nothing is
+ *      played when the switch is off.
+ * Entry: the actor, the sound, the switch.
+ * Exit: nothing; the sound is played. */
+/* @implements 0x005BBB0C ff7 PlayVanishSound */
+void PlayVanishSound(s8 actor, s16 sound, s8 withSound)
 {
-    if (arg2) {
-        func_00736F40(42, D_00BE44D0[arg0].f00 / 5 * 2 & 0x7f, arg1, 0, 0, 0, 0, 0, 0);
+    if (withSound) {
+        RunSoundCommand(42, actorScreenPlaces[actor].screenX / 5 * 2 & 0x7f, sound, 0, 0, 0, 0, 0, 0);
     }
 }
 
-/* @draft 0x005BBB4E ff7 func_005BBB4E */
-void func_005BBB4E(s8 arg0)
+/* WHAT IT DOES: Does one frame of the vanishing in red with points that turn about the upright
+ *      axis.
+ * HOW: On the last frame the task ends, the actor loses its vanishing flag and its own scales,
+ *      its script is marked as idle and it goes back to its start place. In the other frames it
+ *      becomes more transparent and less red, and the points turn by 22.5 degrees.
+ * Entry: the slot of the effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BBB4E ff7 StepVanishTurning */
+void StepVanishTurning(s8 slot)
 {
-    int local_8a;
-    int unused_4m;
+    int actor;
+    int unused;
 
-    local_8a = D_00BECDC8[arg0].f08;
-    if (!D_00BECDC8[arg0].f04) {
-        D_00BECDC8[arg0].f00 = 0xffff;
-        D_00BD2828[local_8a].f25 = D_00BD2828[local_8a].f25 & ~0x80;
-        D_00BE3A70[local_8a].f0C = D_00BE3A70[local_8a].f0C & ~0x20;
-        D_00BD2828[local_8a].f26 = 1;
-        D_00BE3A70[local_8a].f33 = 0;
-        func_0042C017(local_8a);
+    actor = effectTasks[slot].z;
+    if (!effectTasks[slot].x) {
+        effectTasks[slot].state = 0xffff;
+        battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags & ~0x80;
+        actorLooks[actor].flags = actorLooks[actor].flags & ~0x20;
+        battleActorStates[actor].scriptIdle = 1;
+        actorLooks[actor].speedState = 0;
+        ResetActorPlace(actor);
     } else {
-        D_00BD2828[local_8a].f14 += 128;
-        D_00BD2828[local_8a].f28 -= 16;
-        D_00BD2828[local_8a].f1AC8 = 1;
-        D_00BD2828[local_8a].f1AD0 += 22.5f;
-        D_00BECDC8[arg0].f04--;
+        battleActorStates[actor].transparency += 128;
+        battleActorStates[actor].red -= 16;
+        battleActorStates[actor].vertexEffectOn = 1;
+        battleActorStates[actor].vertexTurnY += 22.5f;
+        effectTasks[slot].x--;
     }
 }
 
-/* @draft 0x005BBC94 ff7 func_005BBC94 */
-void func_005BBC94(void)
+/* WHAT IT DOES: Task that lets a dying actor vanish in red, the normal way.
+ * HOW: In the first frame it sets 14 frames, plays the sound, colours the actor red and makes
+ *      it half transparent. Every frame then runs the step of this way of vanishing.
+ * Entry: none; the number of the actor and the sound switch come from the running effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BBC94 ff7 VanishRedTask */
+void VanishRedTask(void)
 {
-    int local_4i;
+    int actor;
 
-    switch (D_00BECDC8[D_00BE3A68].f02) {
+    switch (effectTasks[currentEffectTask].frame) {
     case 0:
-        D_00BECDC8[D_00BE3A68].f04 = 14;
-        D_00BECDC8[D_00BE3A68].f02++;
-        local_4i = D_00BECDC8[D_00BE3A68].f08;
-        func_005BBB0C(local_4i, 22, D_00BECDC8[D_00BE3A68].f06);
-        D_00BD2828[local_4i].f28 = 248;
-        D_00BD2828[local_4i].f29 = 0;
-        D_00BD2828[local_4i].f2A = 0;
-        D_00BD2828[local_4i].f14 = 0x800;
-        func_0042C247(local_4i);
-        func_005BBDA2(D_00BE3A68);
+        effectTasks[currentEffectTask].x = 14;
+        effectTasks[currentEffectTask].frame++;
+        actor = effectTasks[currentEffectTask].z;
+        PlayVanishSound(actor, 22, effectTasks[currentEffectTask].y);
+        battleActorStates[actor].red = 248;
+        battleActorStates[actor].green = 0;
+        battleActorStates[actor].blue = 0;
+        battleActorStates[actor].transparency = 0x800;
+        MakeActorTransparent(actor);
+        StepVanishRed(currentEffectTask);
         break;
     case 1:
-        func_005BBDA2(D_00BE3A68);
+        StepVanishRed(currentEffectTask);
     }
 }
 
-/* @draft 0x005BBDA2 ff7 func_005BBDA2 */
-void func_005BBDA2(s8 arg0)
+/* WHAT IT DOES: Does one frame of the normal vanishing in red.
+ * HOW: On the last frame the task ends, the actor loses its vanishing flag and its own scales,
+ *      its script is marked as idle and it goes back to its start place. In the other frames it
+ *      becomes more transparent and less red.
+ * Entry: the slot of the effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BBDA2 ff7 StepVanishRed */
+void StepVanishRed(s8 slot)
 {
-    int local_4i;
+    int actor;
 
-    local_4i = D_00BECDC8[arg0].f08;
-    if (!D_00BECDC8[arg0].f04) {
-        D_00BECDC8[arg0].f00 = 0xffff;
-        D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 & ~0x80;
-        D_00BE3A70[local_4i].f0C = D_00BE3A70[local_4i].f0C & ~0x20;
-        D_00BD2828[local_4i].f26 = 1;
-        func_0042C017(local_4i);
+    actor = effectTasks[slot].z;
+    if (!effectTasks[slot].x) {
+        effectTasks[slot].state = 0xffff;
+        battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags & ~0x80;
+        actorLooks[actor].flags = actorLooks[actor].flags & ~0x20;
+        battleActorStates[actor].scriptIdle = 1;
+        ResetActorPlace(actor);
     } else {
-        D_00BD2828[local_4i].f14 += 128;
-        D_00BD2828[local_4i].f28 -= 16;
-        D_00BECDC8[arg0].f04--;
+        battleActorStates[actor].transparency += 128;
+        battleActorStates[actor].red -= 16;
+        effectTasks[slot].x--;
     }
 }
 
-/* @draft 0x005BBEA1 ff7 func_005BBEA1 */
-void func_005BBEA1(void)
+/* WHAT IT DOES: Task that lets an actor vanish while its points turn in all directions and
+ *      rise.
+ * HOW: In the first frame it sets 14 frames, plays the sound, takes the red part of the colour
+ *      from the task and makes the actor half transparent. Every frame then runs the step of
+ *      this way of vanishing.
+ * Entry: none; the number of the actor, the red part and the sound switch come from the running
+ *        actor task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BBEA1 ff7 VanishScatterTask */
+void VanishScatterTask(void)
 {
-    int local_4i;
+    int who;
 
-    switch (D_00BE4520[D_00BF7570].f02) {
+    switch (actorTasks[currentActorTask].phase) {
     case 0:
-        D_00BE4520[D_00BF7570].f04 = 14;
-        D_00BE4520[D_00BF7570].f02++;
-        local_4i = D_00BE4520[D_00BF7570].f08;
-        func_005BBB0C(local_4i, 22, D_00BE4520[D_00BF7570].f06);
-        D_00BD2828[local_4i].f14 = 0x800;
-        D_00BD2828[local_4i].f28 = D_00BE4520[D_00BF7570].f0A;
-        D_00BD2828[local_4i].f29 = 0;
-        D_00BD2828[local_4i].f2A = 0;
-        func_0042C247(local_4i);
-        func_005BBFBD(D_00BF7570);
+        actorTasks[currentActorTask].framesLeft = 14;
+        actorTasks[currentActorTask].phase++;
+        who = actorTasks[currentActorTask].actor;
+        PlayVanishSound(who, 22, actorTasks[currentActorTask].value0);
+        battleActorStates[who].transparency = 0x800;
+        battleActorStates[who].red = actorTasks[currentActorTask].otherActor;
+        battleActorStates[who].green = 0;
+        battleActorStates[who].blue = 0;
+        MakeActorTransparent(who);
+        StepVanishScatter(currentActorTask);
         break;
     case 1:
-        func_005BBFBD(D_00BF7570);
+        StepVanishScatter(currentActorTask);
     }
 }
 
-/* WHAT IT DOES: Moves a unit on by one frame of a task that runs out.
- * HOW: Each frame turns the unit, counts one of its values down by 16, adds a step from a table to another
- *      and 22.5 to three more. On the last frame the task ends and the flags of the unit are cleared.
- * Entry: index of the task. Exit: nothing; the record of the unit is changed. */
-/* @implements 0x005BBFBD ff7 func_005BBFBD */
-void func_005BBFBD(s8 arg0)
+/* WHAT IT DOES: Moves an actor on by one frame of the vanishing with points that turn in all
+ *      directions and rise.
+ * HOW: Each frame makes the actor more transparent, counts the red part of its colour down by
+ *      16, turns the points by 22.5 degrees about all three axes and lifts them by a step from
+ *      a table. On the last frame the task ends, the flags of the actor are cleared and it goes
+ *      back to its start place.
+ * Entry: the slot of the actor task.
+ * Exit: nothing; the record of the actor is changed. */
+/* @implements 0x005BBFBD ff7 StepVanishScatter */
+void StepVanishScatter(s8 slot)
 {
-    int local_8a;
-    int unused_4m;
+    int who;
+    int unused;
 
-    local_8a = D_00BE4520[arg0].f08;
-    if (!D_00BE4520[arg0].f04) {
-        D_00BE4520[arg0].f00 = 0xffff;
-        D_00BD2828[local_8a].f25 = D_00BD2828[local_8a].f25 & ~0x80;
-        D_00BE3A70[local_8a].f0C = D_00BE3A70[local_8a].f0C & ~0x20;
-        D_00BD2828[local_8a].f26 = 1;
-        func_0042C017(local_8a);
+    who = actorTasks[slot].actor;
+    if (!actorTasks[slot].framesLeft) {
+        actorTasks[slot].state = 0xffff;
+        battleActorStates[who].displayFlags = battleActorStates[who].displayFlags & ~0x80;
+        actorLooks[who].flags = actorLooks[who].flags & ~0x20;
+        battleActorStates[who].scriptIdle = 1;
+        ResetActorPlace(who);
     } else {
-        D_00BD2828[local_8a].f14 += 128;
-        if (D_00BD2828[local_8a].f28) {
-            D_00BD2828[local_8a].f28 -= 16;
+        battleActorStates[who].transparency += 128;
+        if (battleActorStates[who].red) {
+            battleActorStates[who].red -= 16;
         }
-        D_00BD2828[local_8a].f1AC8 = 1;
-        D_00BD2828[local_8a].f1ADC += D_008F41F6[D_00BE4520[arg0].f04];
-        D_00BD2828[local_8a].f1ACC += 22.5f;
-        D_00BD2828[local_8a].f1AD0 += 22.5f;
-        D_00BD2828[local_8a].f1AD4 += 22.5f;
-        D_00BE4520[arg0].f04--;
+        battleActorStates[who].vertexEffectOn = 1;
+        battleActorStates[who].vertexShiftY += vanishLiftSteps[actorTasks[slot].framesLeft];
+        battleActorStates[who].vertexTurnX += 22.5f;
+        battleActorStates[who].vertexTurnY += 22.5f;
+        battleActorStates[who].vertexTurnZ += 22.5f;
+        actorTasks[slot].framesLeft--;
     }
 }
 
-/* @draft 0x005BC18F ff7 func_005BC18F */
-void func_005BC18F(void)
+/* WHAT IT DOES: Task that lets a dying actor vanish in red while it is pressed flat.
+ * HOW: In the first frame it sets 14 frames, plays the sound, colours the actor red and makes
+ *      it half transparent. Every frame then runs the step of this way of vanishing.
+ * Entry: none; the number of the actor and the sound switch come from the running effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BC18F ff7 VanishFlattenTask */
+void VanishFlattenTask(void)
 {
-    int local_4i;
+    int actor;
 
-    switch (D_00BECDC8[D_00BE3A68].f02) {
+    switch (effectTasks[currentEffectTask].frame) {
     case 0:
-        D_00BECDC8[D_00BE3A68].f04 = 14;
-        D_00BECDC8[D_00BE3A68].f02++;
-        local_4i = D_00BECDC8[D_00BE3A68].f08;
-        func_005BBB0C(local_4i, 22, D_00BECDC8[D_00BE3A68].f06);
-        D_00BD2828[local_4i].f28 = 248;
-        D_00BD2828[local_4i].f29 = 0;
-        D_00BD2828[local_4i].f2A = 0;
-        D_00BD2828[local_4i].f14 = 0x800;
-        func_0042C247(local_4i);
-        func_005BC29D(D_00BE3A68);
+        effectTasks[currentEffectTask].x = 14;
+        effectTasks[currentEffectTask].frame++;
+        actor = effectTasks[currentEffectTask].z;
+        PlayVanishSound(actor, 22, effectTasks[currentEffectTask].y);
+        battleActorStates[actor].red = 248;
+        battleActorStates[actor].green = 0;
+        battleActorStates[actor].blue = 0;
+        battleActorStates[actor].transparency = 0x800;
+        MakeActorTransparent(actor);
+        StepVanishFlatten(currentEffectTask);
         break;
     case 1:
-        func_005BC29D(D_00BE3A68);
+        StepVanishFlatten(currentEffectTask);
     }
 }
 
-/* @draft 0x005BC29D ff7 func_005BC29D */
-void func_005BC29D(s8 arg0)
+/* WHAT IT DOES: Does one frame of the vanishing in which the actor is pressed flat.
+ * HOW: On the last frame the task ends, the actor loses its vanishing flag and its own scales,
+ *      its script is marked as idle and it goes back to its start place. In the other frames it
+ *      becomes more transparent and less red, wider by a sixteenth and lower by a sixteenth.
+ * Entry: the slot of the effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BC29D ff7 StepVanishFlatten */
+void StepVanishFlatten(s8 slot)
 {
-    int local_4i;
+    int actor;
 
-    local_4i = D_00BECDC8[arg0].f08;
-    if (!D_00BECDC8[arg0].f04) {
-        D_00BECDC8[arg0].f00 = 0xffff;
-        D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 & ~0x80;
-        D_00BE3A70[local_4i].f0C = D_00BE3A70[local_4i].f0C & ~0x20;
-        D_00BD2828[local_4i].f26 = 1;
-        func_0042C017(local_4i);
+    actor = effectTasks[slot].z;
+    if (!effectTasks[slot].x) {
+        effectTasks[slot].state = 0xffff;
+        battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags & ~0x80;
+        actorLooks[actor].flags = actorLooks[actor].flags & ~0x20;
+        battleActorStates[actor].scriptIdle = 1;
+        ResetActorPlace(actor);
     } else {
-        D_00BD2828[local_4i].f14 += 128;
-        D_00BD2828[local_4i].f28 -= 16;
-        D_00BE3A70[local_4i].f38 += 256;
-        D_00BE3A70[local_4i].f3A -= 256;
-        D_00BE3A70[local_4i].f3C += 256;
-        D_00BECDC8[arg0].f04--;
+        battleActorStates[actor].transparency += 128;
+        battleActorStates[actor].red -= 16;
+        actorLooks[actor].scaleX += 256;
+        actorLooks[actor].scaleY -= 256;
+        actorLooks[actor].scaleZ += 256;
+        effectTasks[slot].x--;
     }
 }
 
-/* @draft 0x005BC3FC ff7 func_005BC3FC */
-void func_005BC3FC(void)
+/* WHAT IT DOES: Task that lets an actor vanish slowly, shaking, with flashes of the screen.
+ * HOW: In the first frame it sets 64 frames, plays sound 448, starts the task that shakes the
+ *      actor, colours it red and makes it half transparent. Every frame then runs the step of
+ *      this way of vanishing.
+ * Entry: none; the number of the actor and the sound switch come from the running effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BC3FC ff7 VanishBossTask */
+void VanishBossTask(void)
 {
-    int local_8a;
-    int local_4i;
+    int actor;
+    int shakeSlot;
 
-    switch (D_00BECDC8[D_00BE3A68].f02) {
+    switch (effectTasks[currentEffectTask].frame) {
     case 0:
-        D_00BECDC8[D_00BE3A68].f04 = 64;
-        D_00BECDC8[D_00BE3A68].f02++;
-        local_8a = D_00BECDC8[D_00BE3A68].f08;
-        func_005BBB0C(local_8a, 448, D_00BECDC8[D_00BE3A68].f06);
-        local_4i = func_005BED02((int)func_005BC55C);
-        D_00BEDA50[local_4i].f08 = local_8a;
-        D_00BEDA50[local_4i].f04 = 64;
-        D_00BEDA50[local_4i].f0A = D_00BD2828[local_8a].f16A;
-        D_00BD2828[local_8a].f28 = 255;
-        D_00BD2828[local_8a].f29 = 0;
-        D_00BD2828[local_8a].f2A = 0;
-        D_00BD2828[local_8a].f14 = 0x800;
-        func_0042C247(local_8a);
-        func_005BC65D(D_00BE3A68);
+        effectTasks[currentEffectTask].x = 64;
+        effectTasks[currentEffectTask].frame++;
+        actor = effectTasks[currentEffectTask].z;
+        PlayVanishSound(actor, 448, effectTasks[currentEffectTask].y);
+        shakeSlot = StartDrawTask((int)ShakeVanishingBossTask);
+        drawTasks[shakeSlot].valueA = actor;
+        drawTasks[shakeSlot].framesLeft = 64;
+        drawTasks[shakeSlot].eventNumber = battleActorStates[actor].z;
+        battleActorStates[actor].red = 255;
+        battleActorStates[actor].green = 0;
+        battleActorStates[actor].blue = 0;
+        battleActorStates[actor].transparency = 0x800;
+        MakeActorTransparent(actor);
+        StepVanishBoss(currentEffectTask);
         break;
     case 1:
-        func_005BC65D(D_00BE3A68);
+        StepVanishBoss(currentEffectTask);
     }
 }
 
-/* @draft 0x005BC55C ff7 func_005BC55C */
-void func_005BC55C(void)
+/* WHAT IT DOES: Task that shakes an actor that vanishes slowly and flashes the screen.
+ * HOW: The actor stands 64 in front of its place in one frame and 64 behind it in the next. The
+ *      screen flashes in the first frame and six frames later.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; the actor is moved. */
+/* @implements 0x005BC55C ff7 ShakeVanishingBossTask */
+void ShakeVanishingBossTask(void)
 {
-    int local_8a;
-    int local_4i;
+    int slot;
+    int thisActor;
 
-    local_4i = D_00BEDA50[D_00BE44A4].f08;
-    local_8a = D_00BE44A4;
-    if (!D_00BEDA50[local_8a].f04) {
-        D_00BEDA50[local_8a].f00 = 0xffff;
+    thisActor = drawTasks[currentDrawTask].valueA;
+    slot = currentDrawTask;
+    if (!drawTasks[slot].framesLeft) {
+        drawTasks[slot].state = 0xffff;
     } else {
-        if (D_00BEDA50[local_8a].f04 == 58 || D_00BEDA50[local_8a].f04 == 64) {
-            D_00BEC990 = func_005BD3A6(250, 250, 250);
+        if (drawTasks[slot].framesLeft == 58 || drawTasks[slot].framesLeft == 64) {
+            battlePacketPointer = AddScreenColour(250, 250, 250);
         }
-        if (D_00BEDA50[local_8a].f04 & 1) {
-            D_00BD2828[local_4i].f16A = D_00BEDA50[local_8a].f0A + 64;
+        if (drawTasks[slot].framesLeft & 1) {
+            battleActorStates[thisActor].z = drawTasks[slot].eventNumber + 64;
         } else {
-            D_00BD2828[local_4i].f16A = D_00BEDA50[local_8a].f0A - 64;
+            battleActorStates[thisActor].z = drawTasks[slot].eventNumber - 64;
         }
-        D_00BEDA50[local_8a].f04--;
+        drawTasks[slot].framesLeft--;
     }
 }
 
-/* @draft 0x005BC65D ff7 func_005BC65D */
-void func_005BC65D(s8 arg0)
+/* WHAT IT DOES: Does one frame of the slow vanishing.
+ * HOW: On the last frame the task ends, the actor loses its vanishing flag and its own scales,
+ *      its script is marked as idle and it goes back to its start place. In the other frames it
+ *      becomes more transparent and less red, in 64 small steps. The task ends when one frame
+ *      is left, not none, and the actor is then set to invisible.
+ * Entry: the slot of the effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BC65D ff7 StepVanishBoss */
+void StepVanishBoss(s8 slot)
 {
-    int local_4i;
+    int actor;
 
-    local_4i = D_00BECDC8[arg0].f08;
-    if (D_00BECDC8[arg0].f04 == 1) {
-        D_00BECDC8[arg0].f00 = 0xffff;
-        D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 & ~0x80;
-        D_00BE3A70[local_4i].f0C = D_00BE3A70[local_4i].f0C & ~0x20;
-        D_00BD2828[local_4i].f26 = 1;
-        D_00BD2828[local_4i].f28 = 0;
-        D_00BD2828[local_4i].f14 = 0x1000;
-        func_0042C017(local_4i);
+    actor = effectTasks[slot].z;
+    if (effectTasks[slot].x == 1) {
+        effectTasks[slot].state = 0xffff;
+        battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags & ~0x80;
+        actorLooks[actor].flags = actorLooks[actor].flags & ~0x20;
+        battleActorStates[actor].scriptIdle = 1;
+        battleActorStates[actor].red = 0;
+        battleActorStates[actor].transparency = 0x1000;
+        ResetActorPlace(actor);
     } else {
-        D_00BD2828[local_4i].f14 += 32;
-        D_00BD2828[local_4i].f28 -= 4;
-        D_00BECDC8[arg0].f04--;
+        battleActorStates[actor].transparency += 32;
+        battleActorStates[actor].red -= 4;
+        effectTasks[slot].x--;
     }
 }
 
-/* @draft 0x005BC782 ff7 func_005BC782 */
-void func_005BC782(void)
+/* WHAT IT DOES: Task that lets an actor vanish as a turning silhouette without width.
+ * HOW: In the first frame it sets 16 frames, plays the sound, colours the actor grey and leaves
+ *      it solid. Every frame then runs the step of this way of vanishing.
+ * Entry: none; the number of the actor and the sound switch come from the running effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BC782 ff7 VanishThinSpinTask */
+void VanishThinSpinTask(void)
 {
-    int local_4i;
+    int actor;
 
-    switch (D_00BECDC8[D_00BE3A68].f02) {
+    switch (effectTasks[currentEffectTask].frame) {
     case 0:
-        D_00BECDC8[D_00BE3A68].f04 = 16;
-        D_00BECDC8[D_00BE3A68].f02++;
-        local_4i = D_00BECDC8[D_00BE3A68].f08;
-        func_005BBB0C(local_4i, 22, D_00BECDC8[D_00BE3A68].f06);
-        D_00BD2828[local_4i].f28 = 128;
-        D_00BD2828[local_4i].f29 = 128;
-        D_00BD2828[local_4i].f2A = 128;
-        D_00BD2828[local_4i].f14 = 0;
-        func_0042C247(local_4i);
-        func_005BC890(D_00BE3A68);
+        effectTasks[currentEffectTask].x = 16;
+        effectTasks[currentEffectTask].frame++;
+        actor = effectTasks[currentEffectTask].z;
+        PlayVanishSound(actor, 22, effectTasks[currentEffectTask].y);
+        battleActorStates[actor].red = 128;
+        battleActorStates[actor].green = 128;
+        battleActorStates[actor].blue = 128;
+        battleActorStates[actor].transparency = 0;
+        MakeActorTransparent(actor);
+        StepVanishThinSpin(currentEffectTask);
         break;
     case 1:
-        func_005BC890(D_00BE3A68);
+        StepVanishThinSpin(currentEffectTask);
     }
 }
 
-/* @draft 0x005BC890 ff7 func_005BC890 */
-void func_005BC890(s8 arg0)
+/* WHAT IT DOES: Does one frame of the vanishing as a turning silhouette without width.
+ * HOW: On the last frame the task ends, the actor loses its vanishing flag and its own scales
+ *      and its script is marked as idle; it does not go back to its start place. In the other
+ *      frames it becomes more transparent and darker, its width is 0 and it turns by a
+ *      sixteenth of a full turn.
+ * Entry: the slot of the effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BC890 ff7 StepVanishThinSpin */
+void StepVanishThinSpin(s8 slot)
 {
-    int local_4i;
+    int actor;
 
-    local_4i = D_00BECDC8[arg0].f08;
-    if (!D_00BECDC8[arg0].f04) {
-        D_00BECDC8[arg0].f00 = 0xffff;
-        D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 & ~0x80;
-        D_00BE3A70[local_4i].f0C = D_00BE3A70[local_4i].f0C & ~0x20;
-        D_00BD2828[local_4i].f26 = 1;
+    actor = effectTasks[slot].z;
+    if (!effectTasks[slot].x) {
+        effectTasks[slot].state = 0xffff;
+        battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags & ~0x80;
+        actorLooks[actor].flags = actorLooks[actor].flags & ~0x20;
+        battleActorStates[actor].scriptIdle = 1;
     } else {
-        D_00BD2828[local_4i].f14 += 128;
-        D_00BD2828[local_4i].f28 -= 8;
-        D_00BD2828[local_4i].f29 -= 8;
-        D_00BD2828[local_4i].f2A -= 8;
-        D_00BE3A70[local_4i].f38 = 0;
-        D_00BE3A70[local_4i].f3A = 0x1000;
-        D_00BE3A70[local_4i].f3C = 0x1000;
-        D_00BD2828[local_4i].f160 += 256;
-        D_00BECDC8[arg0].f04--;
+        battleActorStates[actor].transparency += 128;
+        battleActorStates[actor].red -= 8;
+        battleActorStates[actor].green -= 8;
+        battleActorStates[actor].blue -= 8;
+        actorLooks[actor].scaleX = 0;
+        actorLooks[actor].scaleY = 0x1000;
+        actorLooks[actor].scaleZ = 0x1000;
+        battleActorStates[actor].turnY += 256;
+        effectTasks[slot].x--;
     }
 }
 
-/* @draft 0x005BCA1A ff7 func_005BCA1A */
-void func_005BCA1A(void)
+/* WHAT IT DOES: Task that lets an actor vanish as a silhouette without depth that rises.
+ * HOW: In the first frame it sets 16 frames, plays the sound, colours the actor grey and leaves
+ *      it solid. Every frame then runs the step of this way of vanishing.
+ * Entry: none; the number of the actor and the sound switch come from the running effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BCA1A ff7 VanishRiseTask */
+void VanishRiseTask(void)
 {
-    int local_4i;
+    int actor;
 
-    switch (D_00BECDC8[D_00BE3A68].f02) {
+    switch (effectTasks[currentEffectTask].frame) {
     case 0:
-        D_00BECDC8[D_00BE3A68].f04 = 16;
-        D_00BECDC8[D_00BE3A68].f02++;
-        local_4i = D_00BECDC8[D_00BE3A68].f08;
-        func_005BBB0C(local_4i, 22, D_00BECDC8[D_00BE3A68].f06);
-        D_00BD2828[local_4i].f28 = 128;
-        D_00BD2828[local_4i].f29 = 128;
-        D_00BD2828[local_4i].f2A = 128;
-        D_00BD2828[local_4i].f14 = 0;
-        func_0042C247(local_4i);
-        func_005BCB28(D_00BE3A68);
+        effectTasks[currentEffectTask].x = 16;
+        effectTasks[currentEffectTask].frame++;
+        actor = effectTasks[currentEffectTask].z;
+        PlayVanishSound(actor, 22, effectTasks[currentEffectTask].y);
+        battleActorStates[actor].red = 128;
+        battleActorStates[actor].green = 128;
+        battleActorStates[actor].blue = 128;
+        battleActorStates[actor].transparency = 0;
+        MakeActorTransparent(actor);
+        StepVanishRise(currentEffectTask);
         break;
     case 1:
-        func_005BCB28(D_00BE3A68);
+        StepVanishRise(currentEffectTask);
     }
 }
 
-/* @draft 0x005BCB28 ff7 func_005BCB28 */
-void func_005BCB28(s8 arg0)
+/* WHAT IT DOES: Does one frame of the vanishing as a silhouette without depth that rises.
+ * HOW: On the last frame the task ends, the actor loses its vanishing flag and its own scales
+ *      and its script is marked as idle; it does not go back to its start place. In the other
+ *      frames it becomes more transparent and darker, its depth is 0 and it rises by 128.
+ * Entry: the slot of the effect task.
+ * Exit: nothing; the actor is changed. */
+/* @implements 0x005BCB28 ff7 StepVanishRise */
+void StepVanishRise(s8 slot)
 {
-    int local_4i;
+    int actor;
 
-    local_4i = D_00BECDC8[arg0].f08;
-    if (!D_00BECDC8[arg0].f04) {
-        D_00BECDC8[arg0].f00 = 0xffff;
-        D_00BD2828[local_4i].f25 = D_00BD2828[local_4i].f25 & ~0x80;
-        D_00BE3A70[local_4i].f0C = D_00BE3A70[local_4i].f0C & ~0x20;
-        D_00BD2828[local_4i].f26 = 1;
+    actor = effectTasks[slot].z;
+    if (!effectTasks[slot].x) {
+        effectTasks[slot].state = 0xffff;
+        battleActorStates[actor].displayFlags = battleActorStates[actor].displayFlags & ~0x80;
+        actorLooks[actor].flags = actorLooks[actor].flags & ~0x20;
+        battleActorStates[actor].scriptIdle = 1;
     } else {
-        D_00BD2828[local_4i].f14 += 128;
-        D_00BD2828[local_4i].f28 -= 8;
-        D_00BD2828[local_4i].f29 -= 8;
-        D_00BD2828[local_4i].f2A -= 8;
-        D_00BE3A70[local_4i].f38 = 0x1000;
-        D_00BE3A70[local_4i].f3A = 0x1000;
-        D_00BE3A70[local_4i].f3C = 0;
-        D_00BD2828[local_4i].f168 -= 128;
-        D_00BECDC8[arg0].f04--;
+        battleActorStates[actor].transparency += 128;
+        battleActorStates[actor].red -= 8;
+        battleActorStates[actor].green -= 8;
+        battleActorStates[actor].blue -= 8;
+        actorLooks[actor].scaleX = 0x1000;
+        actorLooks[actor].scaleY = 0x1000;
+        actorLooks[actor].scaleZ = 0;
+        battleActorStates[actor].y -= 128;
+        effectTasks[slot].x--;
     }
 }
 
-/* @draft 0x005BCCB2 ff7 func_005BCCB2 */
-void func_005BCCB2(void)
+/* WHAT IT DOES: Task of the battle that covers the screen more and more until nothing of the
+ *      picture is left.
+ * HOW: Raises the level by 16 for 15 frames and then holds it at 255; the task does not end by
+ *      itself. The cover is drawn with the routine that lays black over the screen, for which
+ *      only the red part counts as the strength.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; the cover is drawn. */
+/* @implements 0x005BCCB2 ff7 FadeToBlackTask */
+void FadeToBlackTask(void)
 {
-    switch (D_00BEDA50[D_00BE44A4].f02) {
+    switch (drawTasks[currentDrawTask].frame) {
     case 0:
-        D_00BEDA50[D_00BE44A4].f02 = 1;
-        D_00BEDA50[D_00BE44A4].f04 = 15;
-        D_00BEDA50[D_00BE44A4].f08 = 16;
-        D_00BE4498 = 1;
-        D_00BEC984 = 0;
-        D_00BEC988 = D_00BEC984;
-        D_00BEC998 = D_00BEC988;
-        if (D_007B6B24) {
-            D_00BEC990 = func_005BD3C6(D_00BEC998, D_00BEC988, D_00BEC984);
+        drawTasks[currentDrawTask].frame = 1;
+        drawTasks[currentDrawTask].framesLeft = 15;
+        drawTasks[currentDrawTask].valueA = 16;
+        screenFlashOn = 1;
+        screenFadeBlue = 0;
+        screenFadeGreen = screenFadeBlue;
+        screenFadeRed = screenFadeGreen;
+        if (screenCoversOn) {
+            battlePacketPointer = CoverScreenWithBlack(screenFadeRed, screenFadeGreen, screenFadeBlue);
         }
-        D_00BEC998 += D_00BEDA50[D_00BE44A4].f08;
-        D_00BEC984 = D_00BEC998;
-        D_00BEC988 = D_00BEC984;
-        D_00BEDA50[D_00BE44A4].f04--;
+        screenFadeRed += drawTasks[currentDrawTask].valueA;
+        screenFadeBlue = screenFadeRed;
+        screenFadeGreen = screenFadeBlue;
+        drawTasks[currentDrawTask].framesLeft--;
         break;
     case 1:
-        if (!D_00BEDA50[D_00BE44A4].f04) {
-            D_00BEDA50[D_00BE44A4].f02 = 2;
-            D_00BEC984 = 255;
-            D_00BEC988 = D_00BEC984;
-            D_00BEC998 = D_00BEC988;
-            if (D_007B6B24) {
-                D_00BEC990 = func_005BD3C6(D_00BEC998, D_00BEC988, D_00BEC984);
+        if (!drawTasks[currentDrawTask].framesLeft) {
+            drawTasks[currentDrawTask].frame = 2;
+            screenFadeBlue = 255;
+            screenFadeGreen = screenFadeBlue;
+            screenFadeRed = screenFadeGreen;
+            if (screenCoversOn) {
+                battlePacketPointer = CoverScreenWithBlack(screenFadeRed, screenFadeGreen, screenFadeBlue);
             }
         } else {
-            if (D_007B6B24) {
-                D_00BEC990 = func_005BD3C6(D_00BEC998, D_00BEC988, D_00BEC984);
+            if (screenCoversOn) {
+                battlePacketPointer = CoverScreenWithBlack(screenFadeRed, screenFadeGreen, screenFadeBlue);
             }
-            D_00BEC998 += D_00BEDA50[D_00BE44A4].f08;
-            D_00BEC984 = D_00BEC998;
-            D_00BEC988 = D_00BEC984;
-            D_00BEDA50[D_00BE44A4].f04--;
+            screenFadeRed += drawTasks[currentDrawTask].valueA;
+            screenFadeBlue = screenFadeRed;
+            screenFadeGreen = screenFadeBlue;
+            drawTasks[currentDrawTask].framesLeft--;
         }
         break;
     case 2:
-        if (D_007B6B24) {
-            D_00BEC990 = func_005BD3C6(D_00BEC998, D_00BEC988, D_00BEC984);
+        if (screenCoversOn) {
+            battlePacketPointer = CoverScreenWithBlack(screenFadeRed, screenFadeGreen, screenFadeBlue);
         }
     }
 }
 
-/* @draft 0x005BCF0D ff7 func_005BCF0D */
-void func_005BCF0D(void)
+/* WHAT IT DOES: Task that moves the shaded bands over the screen at the start of a battle.
+ * HOW: Sets 21 frames and the place of the lower band in the first frame, then draws the bands
+ *      in each frame.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; the bands are drawn. */
+/* @implements 0x005BCF0D ff7 CloseScreenBandsTask */
+void CloseScreenBandsTask(void)
 {
-    switch (D_00BEDA50[D_00BE44A4].f02) {
+    switch (drawTasks[currentDrawTask].frame) {
     case 0:
-        D_00BEDA50[D_00BE44A4].f04 = 21;
-        D_00BEDA50[D_00BE44A4].f02++;
-        D_00BEDA50[D_00BE44A4].f08 = D_0099E858 * 83;
-        D_00BEDA50[D_00BE44A4].f0A = 0;
-        func_005BCFC0(D_00BE44A4);
+        drawTasks[currentDrawTask].framesLeft = 21;
+        drawTasks[currentDrawTask].frame++;
+        drawTasks[currentDrawTask].valueA = battlePixelScale * 83;
+        drawTasks[currentDrawTask].eventNumber = 0;
+        DrawScreenBands(currentDrawTask);
         break;
     case 1:
-        func_005BCFC0(D_00BE44A4);
+        DrawScreenBands(currentDrawTask);
     }
 }
 
-/* @draft 0x005BCFC0 ff7 func_005BCFC0 */
-void func_005BCFC0(s16 arg0)
+/* WHAT IT DOES: Draws the shaded bands for one frame and moves them apart.
+ * HOW: The upper band is solid for 50 battle pixels and fades out over 33. The lower band fades
+ *      in over 33 and is solid down to the edge of the picture. Both move away from the middle
+ *      by four battle pixels in each frame, so the picture is uncovered from the middle.
+ * Entry: the slot of the draw task.
+ * Exit: nothing; the bands are drawn and moved. */
+/* @implements 0x005BCFC0 ff7 DrawScreenBands */
+void DrawScreenBands(s16 slot)
 {
-    int local_8a;
-    int local_4i;
+    int shadeHeight;
+    int thisSolidHeight;
 
-    if (!D_00BEDA50[arg0].f04) {
-        D_00BEDA50[arg0].f00 = 0xffff;
+    if (!drawTasks[slot].framesLeft) {
+        drawTasks[slot].state = 0xffff;
     } else {
-        if (D_007B6B24) {
-            D_00BEC990 = func_005BD200(D_0099C3FC, D_00BEDA50[arg0].f0A + *(int *)&D_0099C400, D_0099C40C, D_0099E858 * 50, (S_005BD200_m4 *)D_008F4218);
-            D_00BEC990 = func_005BD200(D_0099C3FC, D_00BEDA50[arg0].f0A + D_0099E858 * 50 + *(int *)&D_0099C400, D_0099C40C, D_0099E858 * 33, (S_005BD200_m4 *)D_008F4214);
-            local_4i = *(int *)&D_0099C418 - (D_00BEDA50[arg0].f08 + D_0099E858 * 33);
-            if (local_4i > 0) {
-                D_00BEC990 = func_005BD200(D_0099C3FC, D_00BEDA50[arg0].f08 + *(int *)&D_0099C400, D_0099C40C, D_0099E858 * 33, (S_005BD200_m4 *)D_008F421C);
-                D_00BEC990 = func_005BD200(D_0099C3FC, D_00BEDA50[arg0].f08 + D_0099E858 * 33 + *(int *)&D_0099C400, D_0099C40C, local_4i, (S_005BD200_m4 *)D_008F4218);
+        if (screenCoversOn) {
+            battlePacketPointer = (PsxTexturedPacket *)DrawShadedBand(battleViewX, drawTasks[slot].eventNumber + *(int *)&battleViewY, battleViewWidth, battlePixelScale * 50, (ScreenBandShade *)bandShadeSolid);
+            battlePacketPointer = (PsxTexturedPacket *)DrawShadedBand(battleViewX, drawTasks[slot].eventNumber + battlePixelScale * 50 + *(int *)&battleViewY, battleViewWidth, battlePixelScale * 33, (ScreenBandShade *)bandShadeFadeOut);
+            thisSolidHeight = *(int *)&battleViewHeight - (drawTasks[slot].valueA + battlePixelScale * 33);
+            if (thisSolidHeight > 0) {
+                battlePacketPointer = (PsxTexturedPacket *)DrawShadedBand(battleViewX, drawTasks[slot].valueA + *(int *)&battleViewY, battleViewWidth, battlePixelScale * 33, (ScreenBandShade *)bandShadeFadeIn);
+                battlePacketPointer = (PsxTexturedPacket *)DrawShadedBand(battleViewX, drawTasks[slot].valueA + battlePixelScale * 33 + *(int *)&battleViewY, battleViewWidth, thisSolidHeight, (ScreenBandShade *)bandShadeSolid);
             } else {
-                local_8a = D_0099E858 * 33 + local_4i;
-                if (local_8a > 0) {
-                    D_00BEC990 = func_005BD200(D_0099C3FC, D_00BEDA50[arg0].f08 + *(int *)&D_0099C400, D_0099C40C, local_8a, (S_005BD200_m4 *)D_008F421C);
+                shadeHeight = battlePixelScale * 33 + thisSolidHeight;
+                if (shadeHeight > 0) {
+                    battlePacketPointer = (PsxTexturedPacket *)DrawShadedBand(battleViewX, drawTasks[slot].valueA + *(int *)&battleViewY, battleViewWidth, shadeHeight, (ScreenBandShade *)bandShadeFadeIn);
                 }
             }
-            D_00BEDA50[arg0].f08 += D_0099E858 * 4;
-            D_00BEDA50[arg0].f0A -= D_0099E858 * 4;
+            drawTasks[slot].valueA += battlePixelScale * 4;
+            drawTasks[slot].eventNumber -= battlePixelScale * 4;
         }
-        D_00BEDA50[arg0].f04--;
+        drawTasks[slot].framesLeft--;
     }
 }
 
-/* @draft 0x005BD200 ff7 func_005BD200 */
-S_0044246C_m50 *func_005BD200(s16 arg0, s16 arg1, s16 arg2, s16 arg3, S_005BD200_m4 *arg4)
+/* WHAT IT DOES: Draws a black rectangle whose strength runs from the top edge to the bottom
+ *      edge.
+ * HOW: Builds a packet of a face with four black corners. The two upper corners get the first
+ *      strength, the two lower ones the second.
+ * Entry: the place, the width and height, the two strengths.
+ * Exit: the drawing packet. */
+/* @implements 0x005BD200 ff7 DrawShadedBand */
+PsxShadedQuadBytes *DrawShadedBand(s16 x, s16 y, s16 width, s16 height, ScreenBandShade *bandShade)
 {
-    u8 local_Cb[4];
-    S_005BD200_m8 *local_8;
-    S_005BD200_m4 *local_4i;
+    u8 codeCopyKept[4];
+    PsxShadedQuadBytes *packet;
+    ScreenBandShade *shade;
 
-    D_00BEC990 = (S_0044246C_m50 *)D_00D7FB00;
-    local_8 = (S_005BD200_m8 *)D_00BEC990;
-    local_8->f00 = local_8->f00 & 0xffffff | 0x8000000;
-    local_8->f07 = 56;
+    battlePacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    packet = (PsxShadedQuadBytes *)battlePacketPointer;
+    packet->tag = packet->tag & 0xffffff | 0x8000000;
+    packet->code = 56;
     if (1) {
-        local_8->f07 = local_8->f07 | 2;
-        local_Cb[3] = local_8->f07;
+        packet->code = packet->code | 2;
+        codeCopyKept[3] = packet->code;
     } else {
-        local_8->f07 = local_8->f07 & ~0x2;
-        local_Cb[3] = local_8->f07;
+        packet->code = packet->code & ~0x2;
+        codeCopyKept[3] = packet->code;
     }
-    func_00666CE0(0);
-    func_00666CED(1);
-    local_4i = arg4;
-    func_00666CB9(local_4i->f00, local_4i->f00, local_4i->f01, local_4i->f01);
-    local_8->f04 = 0;
-    local_8->f05 = 0;
-    local_8->f06 = 0;
-    local_8->f0C = 0;
-    local_8->f0D = 0;
-    local_8->f0E = 0;
-    local_8->f14 = 0;
-    local_8->f15 = 0;
-    local_8->f16 = 0;
-    local_8->f1C = 0;
-    local_8->f1D = 0;
-    local_8->f1E = 0;
-    local_8->f08 = arg0;
-    local_8->f0A = arg1;
-    local_8->f10 = arg0 + arg2;
-    local_8->f12 = arg1;
-    local_8->f18 = arg0;
-    local_8->f1A = arg1 + arg3;
-    local_8->f20 = arg0 + arg2;
-    local_8->f22 = arg1 + arg3;
-    func_006669F7(0.0f, 1.0f);
-    if (func_0066BE2F()) {
-        func_00669EEE((S_00669EEE_m64 *)local_8);
+    SetPrimitiveBlendMode(0);
+    UseExtraPrimitiveSprites(1);
+    shade = bandShade;
+    SetPrimitiveCornerAlphas(shade->upperStrength, shade->upperStrength, shade->lowerStrength, shade->lowerStrength);
+    packet->red0 = 0;
+    packet->green0 = 0;
+    packet->blue0 = 0;
+    packet->red1 = 0;
+    packet->green1 = 0;
+    packet->blue1 = 0;
+    packet->red2 = 0;
+    packet->green2 = 0;
+    packet->blue2 = 0;
+    packet->red3 = 0;
+    packet->green3 = 0;
+    packet->blue3 = 0;
+    packet->x0 = x;
+    packet->y0 = y;
+    packet->x1 = x + width;
+    packet->y1 = y;
+    packet->x2 = x;
+    packet->y2 = y + height;
+    packet->x3 = x + width;
+    packet->y3 = y + height;
+    SetPrimitiveDepth(0.0f, 1.0f);
+    if (IsPrimitiveDrawingOn()) {
+        DrawPsxPrimitive((PsxPacket *)packet);
     }
-    return (S_0044246C_m50 *)local_8;
+    return packet;
 }
 
-/* @draft 0x005BD3A6 ff7 func_005BD3A6 */
-S_0044246C_m50 *func_005BD3A6(u8 arg0, u8 arg1, u8 arg2)
+/* WHAT IT DOES: Brightens the whole battle picture by a colour.
+ * HOW: Draws the cover for the screen with the way of blending 1 and depth 0.1.
+ * Entry: red, green and blue.
+ * Exit: the drawing packet. */
+/* @implements 0x005BD3A6 ff7 AddScreenColour */
+PsxTexturedPacket *AddScreenColour(u8 red, u8 green, u8 blue)
 {
-    return func_005BD3E3(arg0, arg1, arg2, 1, 0x3dcccccd);
+    return (PsxTexturedPacket *)DrawScreenCover(red, green, blue, 1, 0x3dcccccd);
 }
 
-/* @draft 0x005BD3C6 ff7 func_005BD3C6 */
-S_0044246C_m50 *func_005BD3C6(u8 arg0, u8 arg1, u8 arg2)
+/* WHAT IT DOES: Lays black over the whole battle picture.
+ * HOW: Draws the cover for the screen in way 2, at depth 0. Only the first value counts, as the
+ *      strength of the black.
+ * Entry: the strength, two values that change nothing.
+ * Exit: the drawing packet. */
+/* @implements 0x005BD3C6 ff7 CoverScreenWithBlack */
+PsxTexturedPacket *CoverScreenWithBlack(u8 strength, u8 unusedGreen, u8 unusedBlue)
 {
-    return func_005BD3E3(arg0, arg1, arg2, 2, 0);
+    return (PsxTexturedPacket *)DrawScreenCover(strength, unusedGreen, unusedBlue, 2, 0);
 }
 
-/* @draft 0x005BD3E3 ff7 func_005BD3E3 */
-S_0044246C_m50 *func_005BD3E3(u8 arg0, u8 arg1, u8 arg2, s8 arg3, int arg4)
+/* WHAT IT DOES: Draws a face over the whole battle picture, either to brighten it or to darken
+ *      it.
+ * HOW: Way 2 draws a black face with the red part as its strength. Every other way draws a face
+ *      of the given colour. The face reaches one pixel over the right and the lower edge.
+ * Entry: red, green and blue, the way, the depth as the bits of a float.
+ * Exit: the drawing packet. */
+/* @implements 0x005BD3E3 ff7 DrawScreenCover */
+PsxPacket *DrawScreenCover(u8 redArg, u8 greenArg, u8 blueArg, s8 coverKind, int depthBits)
 {
-    u8 local_Cb[4];
-    S_00669EEE_m64 *local_8;
-    int unused_4m;
+    u8 codeCopy[4];
+    PsxPacket *curPacket;
+    int unused;
 
-    D_00BEC990 = (S_0044246C_m50 *)D_00D7FB00;
-    local_8 = (S_00669EEE_m64 *)D_00BEC990;
-    local_8->f00 = local_8->f00 & 0xffffff | 0x5000000;
-    local_8->f07 = 40;
+    battlePacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    curPacket = (PsxPacket *)battlePacketPointer;
+    curPacket->tag = curPacket->tag & 0xffffff | 0x5000000;
+    curPacket->code = 40;
     if (1) {
-        local_8->f07 = local_8->f07 | 2;
-        local_Cb[3] = local_8->f07;
+        curPacket->code = curPacket->code | 2;
+        codeCopy[3] = curPacket->code;
     } else {
-        local_8->f07 = local_8->f07 & ~0x2;
-        local_Cb[3] = local_8->f07;
+        curPacket->code = curPacket->code & ~0x2;
+        codeCopy[3] = curPacket->code;
     }
-    if (arg3 == 2) {
-        func_00666CE0(0);
-        func_00666CED(1);
-        func_00666CAC(arg0);
-        local_8->f04 = 0;
-        local_8->f05 = 0;
-        local_8->f06 = 0;
+    if (coverKind == 2) {
+        SetPrimitiveBlendMode(0);
+        UseExtraPrimitiveSprites(1);
+        SetPrimitiveAlpha(redArg);
+        curPacket->red = 0;
+        curPacket->green = 0;
+        curPacket->blue = 0;
     } else {
-        local_8->f04 = arg0;
-        local_8->f05 = arg1;
-        local_8->f06 = arg2;
+        curPacket->red = redArg;
+        curPacket->green = greenArg;
+        curPacket->blue = blueArg;
     }
-    local_8->f08 = D_0099C3FC;
-    local_8->f0A = D_0099C400;
-    local_8->f0C = D_0099D7B8 + 1;
-    local_8->f0E = D_0099C400;
-    local_8->f10 = D_0099C3FC;
-    local_8->f12 = D_0099E848 + 1;
-    local_8->f14 = D_0099D7B8 + 1;
-    local_8->f16 = D_0099E848 + 1;
-    ((int (*)(int, int))func_006669F7)(arg4, 0x3f800000);
-    if (func_0066BE2F()) {
-        func_00669EEE(local_8);
+    curPacket->x0 = battleViewX;
+    curPacket->y0 = battleViewY;
+    curPacket->x1 = battleViewRight + 1;
+    curPacket->y1 = battleViewY;
+    curPacket->x2 = battleViewX;
+    curPacket->y2 = battleViewBottom + 1;
+    curPacket->x3 = battleViewRight + 1;
+    curPacket->y3 = battleViewBottom + 1;
+    ((int (*)(int, int))SetPrimitiveDepth)(depthBits, 0x3f800000);
+    if (IsPrimitiveDrawingOn()) {
+        DrawPsxPrimitive(curPacket);
     }
-    return (S_0044246C_m50 *)local_8;
+    return curPacket;
 }
 
-/* @draft 0x005BD559 ff7 func_005BD559 */
-void func_005BD559(s8 arg0)
+/* WHAT IT DOES: Changes an actor into a frog or back when the frog status came or went.
+ * HOW: Does nothing when form and status agree. The frog model lies in slot 6 of the loaded
+ *      models; without the status the actor gets its own slot back, an enemy slot 0. Then the
+ *      data of the model is read again and the animation script started anew. A party member
+ *      that is just acting with one of the animations 29 to 33 goes on with animation 16. For
+ *      an enemy two locals are handed on that were never set.
+ * Entry: the actor.
+ * Exit: nothing; model and script of the actor are changed. */
+/* @implements 0x005BD559 ff7 UpdateActorFrogForm */
+void UpdateActorFrogForm(s8 actor)
 {
-    S_0042B5DA_m4 *local_10i;
-    int local_Cd;
-    int unused_8h;
-    S_0042B5DA_m4 *local_4i;
+    BattleModelHeader *enemyHeader;
+    int slot;
+    int unused;
+    BattleModelHeader *header;
 
-    if (D_00BE3A70[arg0].f00 & 0x800) {
-        if (D_00BE3A70[arg0].f0C & 0x40) {
+    if (actorLooks[actor].statuses & 0x800) {
+        if (actorLooks[actor].flags & 0x40) {
             return;
         }
-        D_00BE3A70[arg0].f0C = D_00BE3A70[arg0].f0C | 0x40;
-        D_00BE3A70[arg0].f32 = 6;
-        D_00BD2828[arg0].f02 = 5;
+        actorLooks[actor].flags = actorLooks[actor].flags | 0x40;
+        actorLooks[actor].modelSlot = 6;
+        battleActorStates[actor].actionScript = 5;
     } else {
-        if (!(D_00BE3A70[arg0].f0C & 0x40)) {
+        if (!(actorLooks[actor].flags & 0x40)) {
             return;
         }
-        D_00BE3A70[arg0].f0C = D_00BE3A70[arg0].f0C & ~0x40;
-        if (arg0 < 4) {
-            D_00BE3A70[arg0].f32 = arg0;
-            FUN_004279BA(arg0);
+        actorLooks[actor].flags = actorLooks[actor].flags & ~0x40;
+        if (actor < 4) {
+            actorLooks[actor].modelSlot = actor;
+            CountToEightOnFrog(actor);
         } else {
-            D_00BE3A70[arg0].f32 = 0;
-            D_00BD2828[arg0].f26 = 1;
+            actorLooks[actor].modelSlot = 0;
+            battleActorStates[actor].scriptIdle = 1;
         }
     }
-    D_00BD2828[arg0].f3E = D_00BD2828[arg0].f3E | 1;
-    if (arg0 < 4) {
-        func_0042B5DA(arg0);
-        if (arg0 == D_00BD2820 && (D_00BD2828[arg0].f02 == 29 || (D_00BD2828[arg0].f02 == 30 || (D_00BD2828[arg0].f02 == 31 || (D_00BD2828[arg0].f02 == 32 || D_00BD2828[arg0].f02 == 33))))) {
-            D_00BD2828[arg0].f26 = 0;
-            D_00BD2828[arg0].f02 = 16;
+    battleActorStates[actor].requestFlags = battleActorStates[actor].requestFlags | 1;
+    if (actor < 4) {
+        LoadPlayerActorData(actor);
+        if (actor == actingActor && (battleActorStates[actor].actionScript == 29 || (battleActorStates[actor].actionScript == 30 || (battleActorStates[actor].actionScript == 31 || (battleActorStates[actor].actionScript == 32 || battleActorStates[actor].actionScript == 33))))) {
+            battleActorStates[actor].scriptIdle = 0;
+            battleActorStates[actor].actionScript = 16;
         }
-        local_Cd = D_00BE3A70[arg0].f32;
-        local_4i = (S_0042B5DA_m4 *)*(int *)D_00BEC968[local_Cd];
-        D_00BD2828[arg0].fBA8 = D_00BEC968[local_Cd];
-        RunActorScript(arg0, (int)local_4i + 104, 0, 0);
+        slot = actorLooks[actor].modelSlot;
+        header = (BattleModelHeader *)*(int *)loadedModels[slot];
+        battleActorStates[actor].model = loadedModels[slot];
+        RunActorScript(actor, (u8 **)((int)header + 104), 0, 0);
     } else {
-        func_0042BB85(arg0);
-        func_0042E2BA(arg0, local_Cd, local_10i);
+        LoadEnemyActorData(actor);
+        RunEnemyActorScript(actor, slot, enemyHeader);
     }
 }
 
-/* @draft 0x005BD7B7 ff7 func_005BD7B7 */
-void func_005BD7B7(s8 arg0)
+/* WHAT IT DOES: Makes an actor small or gives it its size back when the small status came or
+ *      went.
+ * HOW: Does nothing when size and status agree. Otherwise it starts a task that changes the
+ *      scale by 128 in 16 frames, half the normal size in all.
+ * Entry: the actor.
+ * Exit: nothing; a draw task is started. */
+/* @implements 0x005BD7B7 ff7 UpdateActorSmallForm */
+void UpdateActorSmallForm(s8 actorArg)
 {
-    int local_4i;
+    int slot;
 
-    if (D_00BE3A70[arg0].f00 & 0x1000) {
-        if (D_00BE3A70[arg0].f0C & 0x80) {
+    if (actorLooks[actorArg].statuses & 0x1000) {
+        if (actorLooks[actorArg].flags & 0x80) {
             return;
         }
-        D_00BE3A70[arg0].f0C = D_00BE3A70[arg0].f0C | 0x80;
-        local_4i = func_005BED02((int)func_005BD8DD);
-        D_00BEDA50[local_4i].f06 = arg0;
-        D_00BEDA50[local_4i].f04 = 16;
-        D_00BEDA50[local_4i].f02 = 0xff80;
+        actorLooks[actorArg].flags = actorLooks[actorArg].flags | 0x80;
+        slot = StartDrawTask((int)ScaleActorDrawTask);
+        drawTasks[slot].actor = actorArg;
+        drawTasks[slot].framesLeft = 16;
+        drawTasks[slot].frame = 0xff80;
     } else {
-        if (!(D_00BE3A70[arg0].f0C & 0x80)) {
+        if (!(actorLooks[actorArg].flags & 0x80)) {
             return;
         }
-        D_00BE3A70[arg0].f0C = D_00BE3A70[arg0].f0C & ~0x80;
-        local_4i = func_005BED02((int)func_005BD8DD);
-        D_00BEDA50[local_4i].f06 = arg0;
-        D_00BEDA50[local_4i].f04 = 16;
-        D_00BEDA50[local_4i].f02 = 128;
+        actorLooks[actorArg].flags = actorLooks[actorArg].flags & ~0x80;
+        slot = StartDrawTask((int)ScaleActorDrawTask);
+        drawTasks[slot].actor = actorArg;
+        drawTasks[slot].framesLeft = 16;
+        drawTasks[slot].frame = 128;
     }
 }
 
-/* @draft 0x005BD8DD ff7 func_005BD8DD */
-void func_005BD8DD(void)
+/* WHAT IT DOES: Task that changes the size of an actor step by step when the small status comes
+ *      or goes.
+ * HOW: Adds the step to the scale until the frames are used up.
+ * Entry: none; reads the running draw task.
+ * Exit: nothing; the scale of the actor is changed. */
+/* @implements 0x005BD8DD ff7 ScaleActorDrawTask */
+void ScaleActorDrawTask(void)
 {
-    if (!D_00BEDA50[D_00BE44A4].f04) {
-        D_00BEDA50[D_00BE44A4].f00 = 0xffff;
+    if (!drawTasks[currentDrawTask].framesLeft) {
+        drawTasks[currentDrawTask].state = 0xffff;
     } else {
-        D_00BD2828[D_00BEDA50[D_00BE44A4].f06].f06 += D_00BEDA50[D_00BE44A4].f02;
-        D_00BEDA50[D_00BE44A4].f04--;
+        battleActorStates[drawTasks[currentDrawTask].actor].scale += drawTasks[currentDrawTask].frame;
+        drawTasks[currentDrawTask].framesLeft--;
     }
 }
 
-/* @draft 0x005BD97F ff7 func_005BD97F */
-void func_005BD97F(void)
+/* WHAT IT DOES: Task that changes the size of an actor step by step and then lets its script go
+ *      on.
+ * HOW: Adds the step to the scale until the frames are used up, then marks the script of the
+ *      actor as idle.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing; the scale of the actor is changed. */
+/* @implements 0x005BD97F ff7 ScaleActorTask */
+void ScaleActorTask(void)
 {
-    if (!D_00BECDC8[D_00BE3A68].f04) {
-        D_00BECDC8[D_00BE3A68].f00 = 0xffff;
-        D_00BD2828[D_00BECDC8[D_00BE3A68].f06].f26 = 1;
+    if (!effectTasks[currentEffectTask].x) {
+        effectTasks[currentEffectTask].state = 0xffff;
+        battleActorStates[effectTasks[currentEffectTask].y].scriptIdle = 1;
     } else {
-        D_00BD2828[D_00BECDC8[D_00BE3A68].f06].f06 += D_00BECDC8[D_00BE3A68].f02;
-        D_00BECDC8[D_00BE3A68].f04--;
+        battleActorStates[effectTasks[currentEffectTask].y].scale += effectTasks[currentEffectTask].frame;
+        effectTasks[currentEffectTask].x--;
     }
 }
 
-/* @draft 0x005BDA3F ff7 func_005BDA3F */
-void func_005BDA3F(void)
+/* WHAT IT DOES: Gives the 256 rain drops of battle 58 their places and loads the picture of the
+ *      splashes.
+ * HOW: The drops are spread at random over 16384 units in both directions of the ground and
+ *      stand at a random height above it. All hang on the matrix of the camera. The picture is
+ *      made only when the battle's resources are there.
+ * Entry: nothing.
+ * Exit: nothing; the drops and the sprite are set. */
+/* @implements 0x005BDA3F ff7 SetupStageRain */
+void SetupStageRain(void)
 {
-    S_00673C7E_8 *local_8Ci;
-    int local_88d[29];
-    S_00428FFC_mC *local_14d;
-    S_00428FFC_mC *local_10c;
-    S_005BDA3F_mC *local_Ch;
-    int local_8g;
-    S_005BDA3F_m4 *local_4i;
+    GraphicsLoadOptions *oneLoadOptions;
+    int optionData[29];
+    BattleResources *resources;
+    int pool;
+    StageRainDrop *drop;
+    int dropIndex;
+    StageRainState *dropState;
 
-    local_Ch = (S_005BDA3F_mC *)D_00BF38B4;
-    local_4i = (S_005BDA3F_m4 *)D_00BF70B4;
-    for (local_8g = 0; local_8g < 256; local_8g++) {
-        local_Ch->f26 = (func_005D188A() & 0x3fff) - 0x2000;
-        local_Ch->f28 = -0x2710 - func_005D188A() / 2;
-        local_Ch->f2A = (func_005D188A() & 0x3fff) - 0x2000;
-        local_Ch->f1E = 0;
-        local_Ch->f20 = 0;
-        local_Ch->f22 = 0;
-        local_Ch->f30 = (int)D_00BEE1E0;
-        local_Ch++;
-        local_4i->f00 = 0;
-        local_4i->f01 = 0;
-        *(int *)&local_4i += 2;
+    drop = (StageRainDrop *)stageRainDrops;
+    dropState = (StageRainState *)stageRainStates;
+    for (dropIndex = 0; dropIndex < 256; dropIndex++) {
+        drop->x = (AiRandomWord() & 0x3fff) - 0x2000;
+        drop->y = -0x2710 - AiRandomWord() / 2;
+        drop->z = (AiRandomWord() & 0x3fff) - 0x2000;
+        drop->turnX = 0;
+        drop->turnY = 0;
+        drop->turnZ = 0;
+        drop->parentMatrix = (PsxTurnMatrix *)battleCameraMatrix;
+        drop++;
+        dropState->phase = 0;
+        dropState->splashColumn = 0;
+        *(int *)&dropState += 2;
     }
-    if (D_0099F688) {
-        local_14d = D_0099F688;
-        local_10c = local_14d->f4C;
-        if (local_10c) {
-            local_8Ci = (S_00673C7E_8 *)(int)local_88d;
-            func_00673D06(1, local_8Ci);
-            local_8Ci->f10 = (S_00428FFC_mC *)1;
-            local_8Ci->f1C |= 1;
-            local_8Ci->f18 = (S_00428FFC_mC *)*(int *)((char *)local_10c + 24);
-            local_8Ci->f24 = (S_00428FFC_mC *)func_005DFD61();
-            local_14d->f48 = func_00670A6F(1, 12, local_8Ci, "RAIN7.TIM", (S_00428FFC_mC *)*(int *)((char *)local_10c + 20));
+    if (battleResources) {
+        resources = battleResources;
+        pool = resources->drawingPool;
+        if (pool) {
+            oneLoadOptions = (GraphicsLoadOptions *)optionData;
+            InitBlendLoadOptions(1, oneLoadOptions);
+            oneLoadOptions->textureKind = 1;
+            oneLoadOptions->optionBits |= 1;
+            oneLoadOptions->frameCounter = *(int *)((char *)pool + 24);
+            oneLoadOptions->path = GetBattleDataDir();
+            resources->rainPicture = CreateSprite(1, 12, oneLoadOptions, "RAIN7.TIM", (SoftwareRenderer *)*(int *)((char *)pool + 20));
         }
     }
 }
 
-/* @draft 0x005BDBBF ff7 func_005BDBBF */
-void func_005BDBBF(void)
+/* WHAT IT DOES: Moves and draws the rain drops and their splashes.
+ * HOW: A drop falls by 400 in each frame. When it is below the ground, its splash runs through
+ *      seven pictures of 32 pixels on the ground, and then it starts again at a random height.
+ *      Nothing moves or is drawn while the battle is paused.
+ * Entry: nothing.
+ * Exit: nothing; the drops are moved and drawn. */
+/* @implements 0x005BDBBF ff7 DrawStageRain */
+void DrawStageRain(void)
 {
-    S_005BDBBF_mC *local_Cb;
-    int local_8;
-    S_005BDBBF_m4 *local_4i;
+    StageRainDrop *drop;
+    int dropIndex;
+    StageRainState *dropState;
 
-    local_Cb = (S_005BDBBF_mC *)D_00BF38B4;
-    local_4i = (S_005BDBBF_m4 *)D_00BF70B4;
-    for (local_8 = 0; local_8 < 256; local_8++) {
-        switch (local_4i->f00) {
+    drop = (StageRainDrop *)stageRainDrops;
+    dropState = (StageRainState *)stageRainStates;
+    for (dropIndex = 0; dropIndex < 256; dropIndex++) {
+        switch (dropState->phase) {
         case 0:
-            if (local_Cb->f28 > 0) {
-                local_4i->f00 = 1;
-            } else if (!D_00DB2454) {
-                local_Cb->f28 += 400;
+            if (drop->y > 0) {
+                dropState->phase = 1;
+            } else if (!battlePaused) {
+                drop->y += 400;
             }
             break;
         case 8:
-            local_4i->f00 = 0;
-            local_4i->f01 = 0;
-            local_Cb->f28 = -0x2710 - func_005D188A() / 2;
+            dropState->phase = 0;
+            dropState->splashColumn = 0;
+            drop->y = -0x2710 - AiRandomWord() / 2;
             break;
         default:
-            if (!D_00DB2454) {
-                local_Cb->f28 = 0xfffe;
+            if (!battlePaused) {
+                drop->y = 0xfffe;
             }
         }
-        func_00662598((P_009E5084 *)((int)local_Cb + 30), (S_005D2B8F_C *)local_Cb);
-        func_00430258((S_00660E0B_8 *)local_Cb);
-        func_00666D40();
-        switch (local_4i->f00) {
+        PsxRotMatrixYXZ((EffectScratchVector *)((int)drop + 30), (PsxMatrix *)drop);
+        ApplyChildMatrix((PsxMatrixNode *)drop);
+        UpdateGteMatrices();
+        switch (dropState->phase) {
         case 0:
-            if (!D_00DB2454) {
-                D_00BEC990 = func_005BDE48(D_00BD27D8 + 112);
+            if (!battlePaused) {
+                battlePacketPointer = (PsxTexturedPacket *)DrawRainStreak(battleOrderingTable + 112);
             }
             break;
         default:
-            if (!D_00DB2454) {
-                local_4i->f00++;
-                D_00BEC990 = func_005BDD37(D_00BD27D8 + 0x4078, local_4i->f01);
-                local_4i->f01 += 32;
+            if (!battlePaused) {
+                dropState->phase++;
+                battlePacketPointer = DrawRainSplash(battleOrderingTable + 0x4078, dropState->splashColumn);
+                dropState->splashColumn += 32;
             }
         }
-        *(int *)&local_Cb += 52;
-        *(int *)&local_4i += 2;
+        *(int *)&drop += 52;
+        *(int *)&dropState += 2;
     }
 }
 
-/* @draft 0x005BDD37 ff7 func_005BDD37 */
-S_0044246C_m50 *func_005BDD37(int arg0, s16 arg1)
+/* WHAT IT DOES: Draws the splash of a rain drop flat on the ground.
+ * HOW: Projects a square of 256 units with the present matrix. The corners of the packet itself
+ *      are not filled in from the projection here; the library keeps them for the drawing.
+ * Entry: a depth place that is not read, the column of the picture.
+ * Exit: always 0; the packet is drawn. */
+/* @implements 0x005BDD37 ff7 DrawRainSplash */
+PsxTexturedPacket *DrawRainSplash(int depthPlace, s16 column)
 {
-    S_00428FFC_mC *local_10g;
-    int unused_Ck[2];
-    S_005BDD37_m4 *local_4i;
+    int splashSprite;
+    int unused[2];
+    PsxTexturedQuadBytes *quad;
 
-    local_4i = (S_005BDD37_m4 *)func_00666D07();
-    local_4i->f00 = local_4i->f00 & 0xffffff | 0x9000000;
-    local_4i->f07 = 44;
-    local_4i->f16 = 650;
-    local_4i->f0E = 0x7f94;
-    local_4i->f04 = 128;
-    local_4i->f05 = 128;
-    local_4i->f06 = 128;
-    func_006679A5((P_00A2AB88 *)D_008F4220, (S_006672BF_C *)D_008F4228, (S_006672BF_10 *)D_008F4230, (S_006672BF_14 *)D_008F4238, (int)D_00BF7698, D_00BF76A0);
-    local_4i->f0C = arg1 + 1;
-    local_4i->f0D = 1;
-    local_4i->f14 = arg1 + 30;
-    local_4i->f15 = 1;
-    local_4i->f1C = arg1 + 1;
-    local_4i->f1D = 31;
-    local_4i->f24 = arg1 + 30;
-    local_4i->f25 = 31;
-    local_10g = D_0099F688->f48;
-    local_4i->f07 |= 2;
-    func_00666D6A(11, 1, local_10g);
-    if (func_0066BE2F()) {
-        func_00669EEE((S_00669EEE_m64 *)local_4i);
+    quad = (PsxTexturedQuadBytes *)GetPrimitiveBuffer();
+    quad->tag = quad->tag & 0xffffff | 0x9000000;
+    quad->code = 44;
+    quad->texturePage = 650;
+    quad->palette = 0x7f94;
+    quad->red = 128;
+    quad->green = 128;
+    quad->blue = 128;
+    PsxRotAverage4Again((QuadCorners *)rainSplashCorner0, (SmokeEffectTask *)rainSplashCorner1, (TrailEdge *)rainSplashCorner2, (SmokeEffectTask *)rainSplashCorner3, (int)battleWorkA, battleWorkC);
+    quad->u0 = column + 1;
+    quad->v0 = 1;
+    quad->u1 = column + 30;
+    quad->v1 = 1;
+    quad->u2 = column + 1;
+    quad->v2 = 31;
+    quad->u3 = column + 30;
+    quad->v3 = 31;
+    splashSprite = (int)battleResources->rainPicture;
+    quad->code |= 2;
+    SetPrimitiveSprite(11, 1, splashSprite);
+    if (IsPrimitiveDrawingOn()) {
+        DrawPsxPrimitive((PsxPacket *)quad);
     }
     return 0;
 }
 
-/* @draft 0x005BDE48 ff7 func_005BDE48 */
-S_0044246C_m50 *func_005BDE48(int arg0)
+/* WHAT IT DOES: Draws a falling rain drop as a line.
+ * HOW: The line is 600 units high and runs from nearly black at the top to grey at the bottom.
+ * Entry: a depth place that is not read.
+ * Exit: the drawing packet. */
+/* @implements 0x005BDE48 ff7 DrawRainStreak */
+PsxShadedQuadBytes *DrawRainStreak(int depthPlace)
 {
-    int local_10i;
-    int local_Cd;
-    S_005BDE48_m8 *local_8e;
-    int local_4i;
+    int flagWord;
+    int depth;
+    PsxShadedQuadBytes *line;
+    int theFogDepth;
 
-    local_8e = (S_005BDE48_m8 *)func_00666D07();
-    local_8e->f00 = local_8e->f00 & 0xffffff | 0x4000000;
-    local_8e->f07 = 80;
-    local_8e->f07 |= 2;
-    func_00667605((P_00A9D7E0 *)D_008F4240, (int)&local_4i, (int *)(int)&local_10i);
-    local_Cd = func_0066762B((S_00667052_8 *)D_008F4248, (int)&local_4i, (int *)(int)&local_10i);
-    local_8e->f0C = 128;
-    local_8e->f0D = 128;
-    local_8e->f0E = 128;
-    local_8e->f04 = 1;
-    local_8e->f05 = 1;
-    local_8e->f06 = 1;
-    if (func_0066BE2F()) {
-        func_00669EEE((S_00669EEE_m64 *)local_8e);
+    line = (PsxShadedQuadBytes *)GetPrimitiveBuffer();
+    line->tag = line->tag & 0xffffff | 0x4000000;
+    line->code = 80;
+    line->code |= 2;
+    PsxTransformCorner0((ScratchCorners *)rainStreakTop, (int)&theFogDepth, &flagWord);
+    depth = PsxTransformCorner1((EffectScratchVector *)rainStreakBottom, (int)&theFogDepth, &flagWord);
+    line->red1 = 128;
+    line->green1 = 128;
+    line->blue1 = 128;
+    line->red0 = 1;
+    line->green0 = 1;
+    line->blue0 = 1;
+    if (IsPrimitiveDrawingOn()) {
+        DrawPsxPrimitive((PsxPacket *)line);
     }
-    return (S_0044246C_m50 *)local_8e;
+    return line;
 }
 
-/* @draft 0x005BDEF5 ff7 func_005BDEF5 */
-void func_005BDEF5(void)
+/* WHAT IT DOES: Empties the queue of battle messages.
+ * HOW: Sets the text of all 64 places to -1.
+ * Entry: nothing.
+ * Exit: nothing; the queue is empty. */
+/* @implements 0x005BDEF5 ff7 ClearBattleMessages */
+void ClearBattleMessages(void)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 64; local_4i++) {
-        D_00BE3568[local_4i].f00 = 0xffff;
+    for (i = 0; i < 64; i++) {
+        battleMessages[i].text = 0xffff;
     }
 }
 
-/* @draft 0x005BDF26 ff7 func_005BDF26 */
-void func_005BDF26(s16 arg0, s8 arg1, u8 arg2, s16 arg3)
+/* WHAT IT DOES: Puts a message in the queue with its wait, its time on the screen and whether
+ *      it has a sound.
+ * HOW: Takes the first free place. The wait is kept one lower than given. A time of 0 is
+ *      replaced by the normal time of the message speed. A message for which there is no place
+ *      is lost.
+ * Entry: the text, the frames to wait, the frames to stay, not 0 for a sound.
+ * Exit: nothing; the queue is changed. */
+/* @implements 0x005BDF26 ff7 QueueBattleMessage */
+void QueueBattleMessage(s16 messageText, s8 wait, u8 stayFrames, s16 withSound)
 {
-    int local_4i;
+    int i;
 
-    for (local_4i = 0; local_4i < 64; local_4i++) {
-        if (D_00BE3568[local_4i].f00 == -1) {
-            D_00BE3568[local_4i].f00 = arg0;
-            D_00BE3568[local_4i].f04 = arg1 - 1;
-            D_00BE3568[local_4i].f02 = arg3;
-            if (!arg2) {
-                D_00BE3568[local_4i].f05 = func_005BE3E5();
+    for (i = 0; i < 64; i++) {
+        if (battleMessages[i].text == -1) {
+            battleMessages[i].text = messageText;
+            battleMessages[i].wait = wait - 1;
+            battleMessages[i].withSound = withSound;
+            if (!stayFrames) {
+                battleMessages[i].stayFrames = GetMessageFrames();
             } else {
-                D_00BE3568[local_4i].f05 = arg2;
+                battleMessages[i].stayFrames = stayFrames;
             }
             break;
         }
     }
 }
 
-/* @draft 0x005BDFC2 ff7 func_005BDFC2 */
-void func_005BDFC2(void)
+/* WHAT IT DOES: Shows the first message of the queue and moves the queue on when its time is
+ *      up.
+ * HOW: First counts the wait down with an empty top window. Then the sound 727 is played once
+ *      and the message is kept in the window until its frames are used up. After that all
+ *      messages move up by one place, and again as long as the first place is empty. Time only
+ *      passes while effects may move on.
+ * Entry: nothing.
+ * Exit: nothing; the queue and the flag for a message on the screen are changed. */
+/* @implements 0x005BDFC2 ff7 RunBattleMessages */
+void RunBattleMessages(void)
 {
-    int local_8a;
-    int local_4i;
+    int place;
+    int round;
 
-    D_00BE44B8 = D_00BE44B8 | 2;
-    if (D_00BE3568[0].f00 != -1) {
-        if (!D_00BE3568[0].f04) {
-            if (D_00BE3568[0].f02) {
-                func_00430C84(727);
-                D_00BE3568[0].f02 = 0;
+    battleMessageFlags = battleMessageFlags | 2;
+    if (battleMessages[0].text != -1) {
+        if (!battleMessages[0].wait) {
+            if (battleMessages[0].withSound) {
+                PlayBattleSoundCentred(727);
+                battleMessages[0].withSound = 0;
             }
-            if (!D_00BE3568[0].f05) {
-                D_00BE3568[0].f00 = 0xffff;
-                for (local_4i = 0; local_4i < 64; local_4i++) {
-                    if (D_00BE3568[0].f00 == -1) {
-                        for (local_8a = 0; local_8a < 63; local_8a++) {
-                            D_00BE3568[local_8a].f00 = D_00BE3568[local_8a + 1].f00;
-                            D_00BE3568[local_8a].f04 = D_00BE3568[local_8a + 1].f04;
-                            D_00BE3568[local_8a].f05 = D_00BE3568[local_8a + 1].f05;
-                            D_00BE3568[local_8a].f02 = D_00BE3568[local_8a + 1].f02;
+            if (!battleMessages[0].stayFrames) {
+                battleMessages[0].text = 0xffff;
+                for (round = 0; round < 64; round++) {
+                    if (battleMessages[0].text == -1) {
+                        for (place = 0; place < 63; place++) {
+                            battleMessages[place].text = battleMessages[place + 1].text;
+                            battleMessages[place].wait = battleMessages[place + 1].wait;
+                            battleMessages[place].stayFrames = battleMessages[place + 1].stayFrames;
+                            battleMessages[place].withSound = battleMessages[place + 1].withSound;
                         }
-                        D_00BE36E2 = 0xffff;
+                        lastBattleMessageText = 0xffff;
                     }
                 }
                 return;
             }
-            if (func_0066BE2F()) {
-                func_006CD3DC(D_00BE3568[0].f00);
+            if (IsPrimitiveDrawingOn()) {
+                ShowBattleMessage(battleMessages[0].text);
             }
-            if (!D_00DB2454 && D_0099E85C) {
-                D_00BE3568[0].f05--;
+            if (!battlePaused && effectsAdvance) {
+                battleMessages[0].stayFrames--;
             }
             return;
         }
-        if (!D_00DB2454 && D_0099E85C) {
-            D_00BE3568[0].f04--;
+        if (!battlePaused && effectsAdvance) {
+            battleMessages[0].wait--;
         }
     }
-    func_006CD3DC(-1);
-    D_00BE44B8 = D_00BE44B8 & ~0x2;
+    ShowBattleMessage(-1);
+    battleMessageFlags = battleMessageFlags & ~0x2;
 }
 
-/* @draft 0x005BE17B ff7 func_005BE17B */
-void func_005BE17B(void)
+/* WHAT IT DOES: Picks the model of each party member and sorts the three by model number.
+ * HOW: Barret has four models and Vincent three, chosen by the form in the high four bits of
+ *      the weapon model. Cloud has another model in battle 78, the last duel with Sephiroth.
+ *      Everyone else has the model of the character number, and an empty place gets 200. The
+ *      sorting swaps neighbours in two rounds.
+ * Entry: nothing.
+ * Exit: nothing; the list of models with their places in the party is set. */
+/* @implements 0x005BE17B ff7 ChoosePlayerModels */
+void ChoosePlayerModels(void)
 {
-    int local_10i;
-    int local_Cd;
-    int local_8e;
-    P_00BF7F60 *local_4i;
+    int swapped;
+    int pass;
+    int member;
+    PartyMemberStats *memberStatsRecord;
 
-    for (local_8e = 0; local_8e < 3; local_8e++) {
-        if (D_00999EA4[local_8e].f00 == -1) {
-            D_00BE44C0[local_8e].f00 = 200;
+    for (member = 0; member < 3; member++) {
+        if (shownActors[member].character == -1) {
+            playerModelOrder[member].model = 200;
         } else {
-            switch (D_00999EA4[local_8e].f00) {
+            switch (shownActors[member].character) {
             case 1:
-                local_4i = func_006C1B4E(local_8e);
-                local_10i = local_4i->f411 & 0xf0;
-                switch (local_10i) {
+                memberStatsRecord = GetMemberBattleRecord(member);
+                swapped = memberStatsRecord->weaponModel & 0xf0;
+                switch (swapped) {
                 case 16:
-                    D_00BE44C0[local_8e].f00 = 11;
+                    playerModelOrder[member].model = 11;
                     break;
                 case 32:
-                    D_00BE44C0[local_8e].f00 = 12;
+                    playerModelOrder[member].model = 12;
                     break;
                 case 48:
-                    D_00BE44C0[local_8e].f00 = 13;
+                    playerModelOrder[member].model = 13;
                     break;
                 default:
-                    D_00BE44C0[local_8e].f00 = 1;
+                    playerModelOrder[member].model = 1;
                 }
                 break;
             case 7:
-                local_4i = func_006C1B4E(local_8e);
-                local_10i = local_4i->f411 & 0xf0;
-                switch (local_10i) {
+                memberStatsRecord = GetMemberBattleRecord(member);
+                swapped = memberStatsRecord->weaponModel & 0xf0;
+                switch (swapped) {
                 case 16:
-                    D_00BE44C0[local_8e].f00 = 14;
+                    playerModelOrder[member].model = 14;
                     break;
                 case 32:
-                    D_00BE44C0[local_8e].f00 = 15;
+                    playerModelOrder[member].model = 15;
                     break;
                 default:
-                    D_00BE44C0[local_8e].f00 = 7;
+                    playerModelOrder[member].model = 7;
                 }
                 break;
             default:
-                if (D_00999E00 == 78 && !D_00999EA4[local_8e].f00) {
-                    D_00BE44C0[local_8e].f00 = 16;
+                if (battleSetup == 78 && !shownActors[member].character) {
+                    playerModelOrder[member].model = 16;
                 } else {
-                    D_00BE44C0[local_8e].f00 = D_00999EA4[local_8e].f00;
+                    playerModelOrder[member].model = shownActors[member].character;
                 }
             }
         }
-        D_00BE44C0[local_8e].f02 = local_8e;
+        playerModelOrder[member].partySlot = member;
     }
-    for (local_Cd = 0; local_Cd < 2; local_Cd++) {
-        for (local_8e = 0; local_8e < 2; local_8e++) {
-            if (D_00BE44C0[local_8e].f00 > D_00BE44C4[local_8e].f00) {
-                local_10i = D_00BE44C0[local_8e].f00;
-                D_00BE44C0[local_8e].f00 = D_00BE44C4[local_8e].f00;
-                D_00BE44C4[local_8e].f00 = local_10i;
-                local_10i = D_00BE44C0[local_8e].f02;
-                D_00BE44C0[local_8e].f02 = D_00BE44C4[local_8e].f02;
-                D_00BE44C4[local_8e].f02 = local_10i;
+    for (pass = 0; pass < 2; pass++) {
+        for (member = 0; member < 2; member++) {
+            if (playerModelOrder[member].model > playerModelOrderNext[member].model) {
+                swapped = playerModelOrder[member].model;
+                playerModelOrder[member].model = playerModelOrderNext[member].model;
+                playerModelOrderNext[member].model = swapped;
+                swapped = playerModelOrder[member].partySlot;
+                playerModelOrder[member].partySlot = playerModelOrderNext[member].partySlot;
+                playerModelOrderNext[member].partySlot = swapped;
             }
         }
     }
 }
 
-/* @draft 0x005BE3E5 ff7 func_005BE3E5 */
-int func_005BE3E5(void)
+/* WHAT IT DOES: Gives the number of frames a battle message stays on the screen.
+ * HOW: A quarter of the message speed from the options plus 4.
+ * Entry: nothing.
+ * Exit: the number of frames. */
+/* @implements 0x005BE3E5 ff7 GetMessageFrames */
+int GetMessageFrames(void)
 {
-    return (D_00DB23F9 >> 2) + 4;
+    return (battleMessageSpeed >> 2) + 4;
 }
 
-/* @draft 0x005BE3F7 ff7 func_005BE3F7 */
-void func_005BE3F7(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: The Knights of Round summon calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x005BE3F7 ff7 KnightsUnusedHook */
+void KnightsUnusedHook(void)
 {
 }

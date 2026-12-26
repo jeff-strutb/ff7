@@ -1,553 +1,626 @@
 #include "game.h"
 
-/* @draft 0x00576EB0 ff7 func_00576EB0 */
-void func_00576EB0(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill Shadow Flare, unless they are loaded
+ *      already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      blue/sflea and asks for 3 drawings; shadowFlareDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; shadowFlareDrawings holds the set. */
+/* @implements 0x00576EB0 ff7 LoadShadowFlareDrawings */
+void LoadShadowFlareDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B9C770) {
-        local_E4o = 6;
-        local_4i = (S_00428FFC_mC *)D_008A2A58;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("blue/sflea", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B9C770, local_18e);
+    if (battleResources && !shadowFlareDrawings) {
+        fileCount = 6;
+        theFileList = shadowFlareFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("blue/sflea", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&shadowFlareDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x00576F40 ff7 func_00576F40 */
-void func_00576F40(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill Shadow Flare.
+ * HOW: Loads the drawings first, then starts the tasks.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x00576F40 ff7 StartShadowFlareEffect */
+void StartShadowFlareEffect(int targets, int attacker)
 {
-    func_00576EB0();
-    func_00576F5A(arg0, arg1);
+    LoadShadowFlareDrawings();
+    BeginShadowFlare(targets, attacker);
 }
 
-/* @draft 0x00576F5A ff7 func_00576F5A */
-void func_00576F5A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of Shadow Flare and takes its target.
+ * HOW: The first task changes the packet buffer each frame. The first actor of the mask is the
+ *      target. The stage is to fade to black, and the one-coloured background is off.
+ * Entry: the mask of the targets and the actor that uses the skill, which is not used.
+ * Exit: nothing; shadowFlareTarget is set. */
+/* @implements 0x00576F5A ff7 BeginShadowFlare */
+void BeginShadowFlare(int targets, int attacker)
 {
-    int local_8a;
-    int local_4i;
+    int count;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B9C710 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    slot = 0;
+    for (count = 0; slot < 10; slot++) {
+        if (targets & 1 << slot) {
+            count++;
+            if (count == 1) {
+                shadowFlareTarget = slot;
             }
         }
     }
-    func_005BEBC0((int)func_00576FFE);
-    D_00BF757A = 0;
-    D_00BF7579 = D_00BF757A;
-    D_00BF7578 = D_00BF7579;
-    D_00B9C717 = 0;
+    StartEffectTask((int)RunShadowFlareScene);
+    stageColourBlue = 0;
+    stageColourGreen = stageColourBlue;
+    stageColourRed = stageColourGreen;
+    shadowFlareBackOn = 0;
 }
 
-/* @draft 0x00576FFE ff7 func_00576FFE */
-void func_00576FFE(void)
+/* WHAT IT DOES: Lets the stage and all actors vanish while Shadow Flare is shown, and brings
+ *      them back.
+ * HOW: While the background is on, it hides the stage and fills the screen with a colour
+ *      between black and the one that is set. Frame 0 stores the look of the ten actors, takes
+ *      away their colour and their cursor. The actors and the stage fade out over 8 frames and
+ *      come back from frame 85. Frame 8 starts the orbs. Frame 93 gives the actors their stored
+ *      look and ends the task.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x00576FFE ff7 RunShadowFlareScene */
+void RunShadowFlareScene(void)
 {
-    S_00576FFE_m18 *local_18;
-    int unused_14a;
-    int local_10e;
-    int local_Cg;
-    u8 local_8g[4];
-    s16 local_4i;
+    EffectTask *task;
+    int notUsed;
+    int vanish;
+    int slot;
+    u8 backColour[4];
+    s16 fadeLevel;
 
-    if (D_00B9C717) {
-        func_00662E1F(D_00B9C714, D_00B9C715, D_00B9C716);
-        local_8g[2] = 0;
-        local_8g[1] = local_8g[2];
-        local_8g[0] = local_8g[1];
-        func_0066BCF7((S_0066BCF7_8 *)(int)local_8g, D_00B9C718, (P_00A76A28 *)(int)local_8g);
-        D_00B9C717 = 1;
-        func_005773EE(local_8g[0], local_8g[1], local_8g[2]);
-        D_00BEE214 |= 7;
+    if (shadowFlareBackOn) {
+        PsxSetFarColour(shadowFlareBackRed, shadowFlareBackGreen, shadowFlareBackBlue);
+        backColour[2] = 0;
+        backColour[1] = backColour[2];
+        backColour[0] = backColour[1];
+        PsxDpqColour((ColourBytes *)backColour, shadowFlareBackFade, (ColourBytes *)backColour);
+        shadowFlareBackOn = 1;
+        FillShadowFlareBackground(backColour[0], backColour[1], backColour[2]);
+        stageHideFlags |= 7;
     } else {
-        D_00BEE214 &= 0xf8;
+        stageHideFlags &= 0xf8;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_18 = (S_00576FFE_m18 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (!local_18->f02) {
-            for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-                D_00B9C720[local_Cg].f00 = D_00BD2828[local_Cg].f14;
-                D_00B9C720[local_Cg].f02 = D_00BD2828[local_Cg].f24;
-                D_00B9C720[local_Cg].f04 = D_00BD2828[local_Cg].f28;
-                D_00B9C720[local_Cg].f05 = D_00BD2828[local_Cg].f29;
-                D_00B9C720[local_Cg].f06 = D_00BD2828[local_Cg].f2A;
-                D_00BD2828[local_Cg].f25 |= 1;
-                D_00BD2828[local_Cg].f14 = 0;
-                D_00BD2828[local_Cg].f2A = 0;
-                D_00BD2828[local_Cg].f29 = 0;
-                D_00BD2828[local_Cg].f28 = 0;
+        task = &effectTasks[currentEffectTask];
+        if (!task->frame) {
+            for (slot = 0; slot < 10; slot++) {
+                shadowFlareStoredLooks[slot].transparency = battleActorStates[slot].transparency;
+                shadowFlareStoredLooks[slot].pulseTimer = battleActorStates[slot].pulseTimer;
+                shadowFlareStoredLooks[slot].red = battleActorStates[slot].red;
+                shadowFlareStoredLooks[slot].green = battleActorStates[slot].green;
+                shadowFlareStoredLooks[slot].blue = battleActorStates[slot].blue;
+                battleActorStates[slot].displayFlags |= 1;
+                battleActorStates[slot].transparency = 0;
+                battleActorStates[slot].blue = 0;
+                battleActorStates[slot].green = 0;
+                battleActorStates[slot].red = 0;
             }
         }
-        if (local_18->f02 < 8) {
-            local_10e = local_18->f02 * 512;
-            for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-                D_00BD2828[local_Cg].f14 = local_10e;
+        if (task->frame < 8) {
+            vanish = task->frame * 512;
+            for (slot = 0; slot < 10; slot++) {
+                battleActorStates[slot].transparency = vanish;
             }
-        } else if (local_18->f02 >= 85) {
-            local_10e = 0x1000 - (local_18->f02 - 85) * 512;
-            if (local_10e < 0) {
-                local_10e = 0;
+        } else if (task->frame >= 85) {
+            vanish = 0x1000 - (task->frame - 85) * 512;
+            if (vanish < 0) {
+                vanish = 0;
             }
-            for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-                D_00BD2828[local_Cg].f14 = local_10e;
+            for (slot = 0; slot < 10; slot++) {
+                battleActorStates[slot].transparency = vanish;
             }
         }
-        if (local_18->f02 < 8) {
-            local_4i = local_18->f02 * 512;
-            if (local_4i > 0x1000) {
-                local_4i = 0x1000;
+        if (task->frame < 8) {
+            fadeLevel = task->frame * 512;
+            if (fadeLevel > 0x1000) {
+                fadeLevel = 0x1000;
             }
-        } else if (local_18->f02 >= 85) {
-            local_4i = 0x1000 - (local_18->f02 - 85) * 512;
-            if (local_4i < 0) {
-                local_4i = 0;
+        } else if (task->frame >= 85) {
+            fadeLevel = 0x1000 - (task->frame - 85) * 512;
+            if (fadeLevel < 0) {
+                fadeLevel = 0;
             }
         } else {
-            local_4i = 0x1000;
+            fadeLevel = 0x1000;
         }
-        if (local_18->f02 == 8) {
-            func_005BEBC0((int)func_0057756F);
+        if (task->frame == 8) {
+            StartEffectTask((int)SetUpShadowFlare);
         }
-        if (local_18->f02 >= 93) {
-            for (local_Cg = 0; local_Cg < 10; local_Cg++) {
-                D_00BD2828[local_Cg].f25 &= 0xfe;
-                D_00BD2828[local_Cg].f14 = D_00B9C720[local_Cg].f00;
-                D_00BD2828[local_Cg].f24 = D_00B9C720[local_Cg].f02;
-                D_00BD2828[local_Cg].f28 = D_00B9C720[local_Cg].f04;
-                D_00BD2828[local_Cg].f29 = D_00B9C720[local_Cg].f05;
-                D_00BD2828[local_Cg].f2A = D_00B9C720[local_Cg].f06;
+        if (task->frame >= 93) {
+            for (slot = 0; slot < 10; slot++) {
+                battleActorStates[slot].displayFlags &= 0xfe;
+                battleActorStates[slot].transparency = shadowFlareStoredLooks[slot].transparency;
+                battleActorStates[slot].pulseTimer = shadowFlareStoredLooks[slot].pulseTimer;
+                battleActorStates[slot].red = shadowFlareStoredLooks[slot].red;
+                battleActorStates[slot].green = shadowFlareStoredLooks[slot].green;
+                battleActorStates[slot].blue = shadowFlareStoredLooks[slot].blue;
             }
-            local_4i = 0;
-            local_18->f00 = 0xffff;
+            fadeLevel = 0;
+            task->state = 0xffff;
         }
-        D_00BF757C = local_4i;
-        local_18->f02++;
+        stageFadeLevel = fadeLevel;
+        task->frame++;
     }
 }
 
-/* @draft 0x005773EE ff7 func_005773EE */
-void func_005773EE(u8 arg0, u8 arg1, u8 arg2)
+/* WHAT IT DOES: Fills the picture with one colour behind everything else.
+ * HOW: Draws 30 flat strips of 320 by 6 pixels, one below the other, at the greatest depth,
+ *      with all places doubled.
+ * Entry: the red, green and blue part of the colour.
+ * Exit: nothing; the strips are drawn. */
+/* @implements 0x005773EE ff7 FillShadowFlareBackground */
+void FillShadowFlareBackground(u8 red, u8 green, u8 blue)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    S_005773EE_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    int theRowStep;
+    int stripCount;
+    int i;
+    int rightPoint;
+    PsxQuadShorts *curPacket;
+    int curLeftPoint;
+    int packetColour;
 
-    local_Ch = (S_005773EE_mC *)func_00666D07();
-    local_18f = 30;
-    local_8g = 0;
-    local_10c = 319;
-    local_1Ck = 0x60000;
-    local_4i = arg0 | arg1 * 256 | arg2 << 16;
-    for (local_14d = 0; local_14d < local_18f; local_14d++) {
-        *(int *)((char *)local_Ch + 16) = local_8g;
-        *(int *)((char *)local_Ch + 20) = local_10c;
-        local_8g += local_1Ck;
-        local_10c += local_1Ck;
-        *(int *)((char *)local_Ch + 8) = local_8g;
-        *(int *)((char *)local_Ch + 12) = local_10c;
-        local_Ch->f04 = local_4i;
-        local_Ch->f00 = local_Ch->f00 & 0xffffff | 0x5000000;
-        *(u8 *)((char *)local_Ch + 7) = 40;
-        func_006669F7(0.99999f, 1.0f);
-        local_Ch->f10 <<= 1;
-        local_Ch->f12 <<= 1;
-        local_Ch->f0C <<= 1;
-        local_Ch->f0E <<= 1;
-        local_Ch->f08 <<= 1;
-        local_Ch->f0A <<= 1;
-        local_Ch->f14 <<= 1;
-        local_Ch->f16 <<= 1;
-        func_00669EEE((S_00669EEE_m64 *)local_Ch);
+    curPacket = (PsxQuadShorts *)GetPrimitiveBuffer();
+    stripCount = 30;
+    curLeftPoint = 0;
+    rightPoint = 319;
+    theRowStep = 0x60000;
+    packetColour = red | green * 256 | blue << 16;
+    for (i = 0; i < stripCount; i++) {
+        *(int *)((char *)curPacket + 16) = curLeftPoint;
+        *(int *)((char *)curPacket + 20) = rightPoint;
+        curLeftPoint += theRowStep;
+        rightPoint += theRowStep;
+        *(int *)((char *)curPacket + 8) = curLeftPoint;
+        *(int *)((char *)curPacket + 12) = rightPoint;
+        curPacket->colour = packetColour;
+        curPacket->tag = curPacket->tag & 0xffffff | 0x5000000;
+        *(u8 *)((char *)curPacket + 7) = 40;
+        SetPrimitiveDepth(0.99999f, 1.0f);
+        curPacket->x1 <<= 1;
+        curPacket->y1 <<= 1;
+        curPacket->uv0 <<= 1;
+        curPacket->palette <<= 1;
+        curPacket->x0 <<= 1;
+        curPacket->y0 <<= 1;
+        curPacket->uv1 <<= 1;
+        curPacket->texturePage <<= 1;
+        DrawPsxPrimitive((PsxPacket *)curPacket);
     }
-    D_00C10118 = (S_0044246C_m50 *)local_Ch;
+    effectPacketPointer = (PsxTexturedPacket *)curPacket;
 }
 
-/* @draft 0x0057756F ff7 func_0057756F */
-void func_0057756F(void)
+/* WHAT IT DOES: Sets up the two tasks of Shadow Flare at the target, the orbs and the
+ *      explosion, and plays the sound.
+ * HOW: Ends itself at once. The size is the radius of the target and 512, at most 1900; the
+ *      middle of the effect lies so high above the ground.
+ * Entry: shadowFlareTarget.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x0057756F ff7 SetUpShadowFlare */
+void SetUpShadowFlare(void)
 {
-    S_0057756F_m8 *local_8a;
-    S_0057756F_m4 *local_4i;
+    MovingEffectTask *task;
+    ShownEffectTask *blastTask;
 
-    local_8a = (S_0057756F_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_8a->f00 = 0xffff;
-    local_8a = (S_0057756F_m8 *)(func_005BEBC0((int)func_00577B7E) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(D_00B9C710, D_00BD2828[D_00B9C710].f2B, (P_00BADF18 *)((int)local_8a + 4));
-    local_8a->f0C = 0;
-    local_8a->f14 = D_00BD2828[D_00B9C710].f12 + 512;
-    if (local_8a->f14 > 0x76c) {
-        local_8a->f14 = 0x76c;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    task->state = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunShadowFlareOrbs)];
+    GetActorBonePosition(shadowFlareTarget, battleActorStates[shadowFlareTarget].centerPart, (PointWork *)((int)task + 4));
+    task->stepX = 0;
+    task->valueC = battleActorStates[shadowFlareTarget].bodyRadius + 512;
+    if (task->valueC > 0x76c) {
+        task->valueC = 0x76c;
     }
-    local_8a->f06 = -local_8a->f14;
-    local_4i = (S_0057756F_m4 *)(func_005BEBC0((int)func_00577684) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_8a + 4);
-    local_4i->f14 = local_8a->f14 * 2;
-    func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_8a + 4)), 372);
+    task->y = -task->valueC;
+    blastTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)StartShadowFlareBlast)];
+    *(Block8 *)((char *)blastTask + 4) = *(Block8 *)((char *)task + 4);
+    blastTask->valueC = task->valueC * 2;
+    PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 372);
 }
 
-/* @draft 0x00577684 ff7 func_00577684 */
-void func_00577684(void)
+/* WHAT IT DOES: Waits until the orbs have met and then starts the explosion of Shadow Flare and
+ *      its ring on the ground.
+ * HOW: Starts both at frame 44 and ends itself. Their growth is worked out from the size of the
+ *      effect.
+ * Entry: the running task, with the size.
+ * Exit: nothing. */
+/* @implements 0x00577684 ff7 StartShadowFlareBlast */
+void StartShadowFlareBlast(void)
 {
-    S_00577684_mC *local_Cb;
-    S_00577684_m8 *local_8;
-    S_00577684_m4 *local_4i;
+    MovingEffectTask *blastTask;
+    ShownEffectTask *effect;
+    ShownEffectTask *ringTask;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_8 = (S_00577684_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_8->f02 == 44) {
-            local_4i = (S_00577684_m4 *)(func_005BEBC0((int)func_0057792D) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_4i + 4) = *(Block8 *)((char *)local_8 + 4);
-            local_4i->f06 = 0;
-            local_4i->f14 = 0;
-            local_4i->f16 = (local_8->f14 << 12) / 288 / 24;
-            local_Cb = (S_00577684_mC *)(func_005BEBC0((int)func_005777BF) * 32 + (int)&D_00BECDC8[0].f00);
-            *(Block8 *)((char *)local_Cb + 4) = *(Block8 *)((char *)local_4i + 4);
-            local_Cb->f06 = -(local_8->f14 >> 1);
-            local_Cb->f0C = 0;
-            local_Cb->f12 = local_8->f14 >> 3;
-            local_Cb->f14 = 0;
-            local_Cb->f16 = (local_8->f14 << 12) / 384 / 24;
-            local_8->f00 = 0xffff;
+        effect = (ShownEffectTask *)&effectTasks[currentEffectTask];
+        if (effect->frame == 44) {
+            ringTask = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawShadowFlareRing)];
+            *(Block8 *)((char *)ringTask + 4) = *(Block8 *)((char *)effect + 4);
+            ringTask->y = 0;
+            ringTask->valueC = 0;
+            ringTask->stepC = (effect->valueC << 12) / 288 / 24;
+            blastTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawShadowFlareBlast)];
+            *(Block8 *)((char *)blastTask + 4) = *(Block8 *)((char *)ringTask + 4);
+            blastTask->y = -(effect->valueC >> 1);
+            blastTask->stepX = 0;
+            blastTask->valueB = effect->valueC >> 3;
+            blastTask->valueC = 0;
+            blastTask->stepC = (effect->valueC << 12) / 384 / 24;
+            effect->state = 0xffff;
         }
-        local_8->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x005777BF ff7 func_005777BF */
-void func_005777BF(void)
+/* WHAT IT DOES: Draws the growing explosion of Shadow Flare.
+ * HOW: The picture grows by the same step each frame, up to 0x7000. The animation waits 5
+ *      frames, runs and stays at its frame 15. The picture gets dark from frame 22 and ends at
+ *      30.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x005777BF ff7 DrawShadowFlareBlast */
+void DrawShadowFlareBlast(void)
 {
-    int unused_44b[8];
-    S_005777BF_m24 *local_24e;
-    int unused_20k[7];
-    u8 local_4i;
+    int notUsed[8];
+    MovingEffectTask *effect;
+    int unused[7];
+    u8 light;
 
-    local_24e = (S_005777BF_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_24e + 4), local_24e->f14, -local_24e->f12);
-    local_4i = 128;
-    if (local_24e->f02 >= 22) {
-        local_4i -= (local_24e->f02 - 22) * 16;
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)effect + 4), effect->valueC, -effect->valueB);
+    light = 128;
+    if (effect->frame >= 22) {
+        light -= (effect->frame - 22) * 16;
     }
-    D_008A2AF2 = local_4i;
-    D_008A2AF1 = D_008A2AF2;
-    D_008A2AF0 = D_008A2AF1;
-    D_008A2AF4 = local_24e->f0C;
-    D_008A2AE8 = func_00688985(2, D_00B9C770);
-    D_008A2AEC = func_00688945(2, D_00B9C770);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_008A2AE8, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_24e->f02 >= 30) {
-        local_24e->f00 = 0xffff;
+    shadowFlareBlastBlue = light;
+    shadowFlareBlastGreen = shadowFlareBlastBlue;
+    shadowFlareBlastRed = shadowFlareBlastGreen;
+    shadowFlareBlastFrame = effect->stepX;
+    shadowFlareBlastAnimation = GetSecondOfSet(2, shadowFlareDrawings);
+    shadowFlareBlastTexture = GetSpriteOfSet(2, shadowFlareDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&shadowFlareBlastAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (effect->frame >= 30) {
+        effect->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_24e->f14 += local_24e->f16;
-        if (local_24e->f14 < 0) {
-            local_24e->f14 = 0x7000;
+        effect->valueC += effect->stepC;
+        if (effect->valueC < 0) {
+            effect->valueC = 0x7000;
         }
-        if (local_24e->f02 > 4) {
-            local_24e->f0C++;
+        if (effect->frame > 4) {
+            effect->stepX++;
         }
-        if (local_24e->f0C > 15) {
-            local_24e->f0C = 15;
+        if (effect->stepX > 15) {
+            effect->stepX = 15;
         }
-        local_24e->f02++;
+        effect->frame++;
     }
 }
 
-/* @draft 0x0057792D ff7 func_0057792D */
-void func_0057792D(void)
+/* WHAT IT DOES: Draws the picture that spreads over the ground under the explosion of Shadow
+ *      Flare.
+ * HOW: A half transparent textured quad lies flat on the ground and grows by the same step each
+ *      frame. It gets dark from frame 22 and ends at 30.
+ * Entry: the running task.
+ * Exit: nothing; the quad is drawn. */
+/* @implements 0x0057792D ff7 DrawShadowFlareRing */
+void DrawShadowFlareRing(void)
 {
-    s16 local_70i[2];
-    s16 local_6C;
-    int local_68g;
-    S_0057792D_m64 *local_64;
-    s16 local_60h[2];
-    s16 local_5Ch;
-    s16 local_58e[2];
-    s16 local_54f;
-    s16 local_50c[2];
-    s16 local_4Cf;
-    S_0057792D_m48 *local_48d;
-    s16 local_44a[2];
-    s16 local_40c;
-    int local_3Cf[4];
-    int local_2Cc[2];
-    int local_24a[2];
-    P_00824EA0 *local_1Cd;
-    int local_18n;
-    int local_14o;
-    int local_10o;
-    int local_Ck;
-    int unused_8l;
-    int local_4i;
+    s16 turns[2];
+    s16 angleZ;
+    int theFlags;
+    ShownEffectTask *task;
+    s16 curCorner3[2];
+    s16 corner3Z;
+    s16 cornerThree[2];
+    s16 cornerThreeZ;
+    s16 cornerTwo[2];
+    s16 corner1ZUsed;
+    PsxQuadShorts *theQuad;
+    s16 cornerOne[2];
+    s16 corner0Z;
+    int theMatrix[4];
+    int placeXYStore[2];
+    int shiftZ[2];
+    DrawingList *quadDepth;
+    int interpolation;
+    int sizeXHere;
+    int scaleY;
+    int curScaleZ;
+    int spareVar;
+    int brightnessNow;
 
-    local_64 = (S_0057792D_m64 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_70i[0] = 0x400;
-    local_70i[1] = 0;
-    local_6C = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_70i, (S_00663133_8 *)(int)local_3Cf);
-    *(int *)((char *)local_2Cc + 2) = local_64->f04;
-    *(int *)((char *)local_2Cc + 6) = local_64->f06;
-    *(int *)((char *)local_24a + 2) = local_64->f08;
-    local_Ck = local_64->f14;
-    local_10o = local_Ck;
-    local_14o = local_10o;
-    func_00662E50((S_005D2B8F_C *)(int)local_3Cf, (P_00A97BB4 *)(int)&local_14o);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_3Cf, (S_00660E0B_8 *)(int)local_3Cf);
-    func_00663133((S_00663133_8 *)(int)local_3Cf);
-    func_006631C7((S_00660E0B_8 *)(int)local_3Cf);
-    local_48d = (S_0057792D_m48 *)func_00666D07();
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(0, D_00B9C770));
-    local_44a[0] = 0xfee0;
-    local_44a[1] = 0xfee0;
-    local_40c = 0;
-    local_50c[0] = 288;
-    local_50c[1] = 0xfee0;
-    local_4Cf = 0;
-    local_58e[0] = 0xfee0;
-    local_58e[1] = 288;
-    local_54f = 0;
-    local_60h[0] = 288;
-    local_60h[1] = 288;
-    local_5Ch = 0;
-    local_4i = 128;
-    if (local_64->f02 >= 22) {
-        local_4i -= (local_64->f02 - 22) * 16;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = 0x400;
+    turns[1] = 0;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)theMatrix);
+    *(int *)((char *)placeXYStore + 2) = task->x;
+    *(int *)((char *)placeXYStore + 6) = task->y;
+    *(int *)((char *)shiftZ + 2) = task->z;
+    curScaleZ = task->valueC;
+    scaleY = curScaleZ;
+    sizeXHere = scaleY;
+    PsxScaleMatrix((PsxMatrix *)theMatrix, (ScaleWork *)&sizeXHere);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)theMatrix, (PsxMatrixNode *)theMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)theMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)theMatrix);
+    theQuad = (PsxQuadShorts *)GetPrimitiveBuffer();
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(0, shadowFlareDrawings));
+    cornerOne[0] = 0xfee0;
+    cornerOne[1] = 0xfee0;
+    corner0Z = 0;
+    cornerTwo[0] = 288;
+    cornerTwo[1] = 0xfee0;
+    corner1ZUsed = 0;
+    cornerThree[0] = 0xfee0;
+    cornerThree[1] = 288;
+    cornerThreeZ = 0;
+    curCorner3[0] = 288;
+    curCorner3[1] = 288;
+    corner3Z = 0;
+    brightnessNow = 128;
+    if (task->frame >= 22) {
+        brightnessNow -= (task->frame - 22) * 16;
     }
-    local_4i = local_4i | local_4i * 256 | local_4i << 16;
-    local_1Cd = func_0066767F((P_00A2AB88 *)(int)local_44a, (S_006672BF_C *)(int)local_50c, (S_006672BF_10 *)(int)local_58e, (S_006672BF_14 *)(int)local_60h, (int)&local_18n, (int *)(int)&local_68g);
-    local_48d->f00 = local_48d->f00 & 0xffffff | 0x9000000;
-    *(u8 *)((char *)local_48d + 7) = 44;
-    local_48d->f04 = local_4i | 0x2e000000;
-    local_48d->f16 = 79;
-    local_48d->f0E = 0x7908;
-    local_48d->f0C = 0x8000;
-    local_48d->f14 = 0x8080;
-    local_48d->f1C = 0xff00;
-    local_48d->f24 = 0xff80;
-    func_00669EEE((S_00669EEE_m64 *)local_48d);
-    D_00C10118 = (S_0044246C_m50 *)local_48d;
-    if (local_64->f02 >= 30) {
-        local_64->f00 = 0xffff;
+    brightnessNow = brightnessNow | brightnessNow * 256 | brightnessNow << 16;
+    quadDepth = PsxRotAverage4((QuadCorners *)cornerOne, (SmokeEffectTask *)cornerTwo, (TrailEdge *)cornerThree, (SmokeEffectTask *)curCorner3, (int)&interpolation, &theFlags);
+    theQuad->tag = theQuad->tag & 0xffffff | 0x9000000;
+    *(u8 *)((char *)theQuad + 7) = 44;
+    theQuad->colour = brightnessNow | 0x2e000000;
+    theQuad->texturePage = 79;
+    theQuad->palette = 0x7908;
+    theQuad->uv0 = 0x8000;
+    theQuad->uv1 = 0x8080;
+    theQuad->uv2 = 0xff00;
+    theQuad->uv3 = 0xff80;
+    DrawPsxPrimitive((PsxPacket *)theQuad);
+    effectPacketPointer = (PsxTexturedPacket *)theQuad;
+    if (task->frame >= 30) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_64->f14 += local_64->f16;
-        if (local_64->f14 < 0) {
-            local_64->f14 = 0x7000;
+        task->valueC += task->stepC;
+        if (task->valueC < 0) {
+            task->valueC = 0x7000;
         }
-        local_64->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00577B7E ff7 func_00577B7E */
-void func_00577B7E(void)
+/* WHAT IT DOES: Runs the orbs of Shadow Flare: they fly into the target from all sides and
+ *      burst out again, with the light background and the hit.
+ * HOW: For 18 frames one orb a frame starts 5200 away, in a direction from a list, and reaches
+ *      the middle in 8 frames. Frames 25 to 36 start two flickers a frame. From frame 46 eight
+ *      orbs a frame fly outwards, four in directions of the list and four in random ones. The
+ *      background goes to white over 10 frames and back from frame 71. Frame 65 shows the hit
+ *      without the reaction of the target, or the barrier of the target. The task ends at 77.
+ * Entry: the running task.
+ * Exit: nothing. */
+/* @implements 0x00577B7E ff7 RunShadowFlareOrbs */
+void RunShadowFlareOrbs(void)
 {
-    int local_50j[8];
-    S_00577B7E_m30 *local_30;
-    S_00577B7E_m2C *local_2Cl;
-    s16 local_28f[2];
-    s16 local_24d;
-    int local_20e;
-    int local_1Ce;
-    int local_18c;
-    S_00577B7E_m14 *local_14a;
-    s16 local_10n[2];
-    s16 local_Cj;
-    S_004FAA1C_m14 *local_8h;
-    s16 local_4i;
+    int turnMatrix[8];
+    MovingEffectTask *running;
+    EffectTask *theFlickerTask;
+    s16 orbPlace[2];
+    s16 offsetZ;
+    int oneSpread;
+    int range;
+    int i;
+    MovingEffectTask *orbTask;
+    s16 anglesUsed[2];
+    s16 theAngleZ;
+    ImpactRecord *message;
+    s16 fade;
 
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_30 = (S_00577B7E_m30 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-        if (local_30->f0C < 18) {
-            local_14a = (S_00577B7E_m14 *)(func_005BEBC0((int)func_005782E8) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10n[0] = D_008A2B28[local_30->f0C];
-            local_10n[1] = D_008A2B88[local_30->f0C];
-            local_Cj = 0;
-            func_0066239E((P_00B3F1F0 *)(int)local_10n, (S_00663133_8 *)(int)local_50j);
-            local_28f[0] = 0x1450;
-            local_28f[1] = 0;
-            local_24d = 0;
-            func_006617FF((S_005D2B8F_C *)(int)local_50j, (P_009E5084 *)(int)local_28f, (P_00BADF18 *)(int)local_28f);
-            local_28f[0] += local_30->f04;
-            local_28f[1] += local_30->f06;
-            local_24d += local_30->f08;
-            *(Block8 *)((char *)local_14a + 4) = *(Block8 *)local_28f;
-            local_14a->f0C = (local_30->f04 - local_28f[0]) / 8;
-            local_14a->f0E = (local_30->f06 - local_28f[1]) / 8;
-            local_14a->f10 = (local_30->f08 - local_24d) / 8;
-            local_14a->f14 = -(local_30->f14 >> 2);
-            local_14a->f18 = 0;
-            local_30->f0C++;
+        running = (MovingEffectTask *)&effectTasks[currentEffectTask];
+        if (running->stepX < 18) {
+            orbTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawShadowFlareOrb)];
+            anglesUsed[0] = shadowFlareOrbTurnsX[running->stepX];
+            anglesUsed[1] = shadowFlareOrbTurnsY[running->stepX];
+            theAngleZ = 0;
+            PsxRotMatrix((EffectScratchVector *)anglesUsed, (PsxTurnMatrix *)turnMatrix);
+            orbPlace[0] = 0x1450;
+            orbPlace[1] = 0;
+            offsetZ = 0;
+            PsxApplyMatrixSV((PsxMatrix *)turnMatrix, (EffectScratchVector *)orbPlace, (PointWork *)orbPlace);
+            orbPlace[0] += running->x;
+            orbPlace[1] += running->y;
+            offsetZ += running->z;
+            *(Block8 *)((char *)orbTask + 4) = *(Block8 *)orbPlace;
+            orbTask->stepX = (running->x - orbPlace[0]) / 8;
+            orbTask->stepY = (running->y - orbPlace[1]) / 8;
+            orbTask->stepZ = (running->z - offsetZ) / 8;
+            orbTask->valueC = -(running->valueC >> 2);
+            orbTask->valueD = 0;
+            running->stepX++;
         }
-        if (local_30->f02 > 24 && local_30->f02 < 37) {
-            local_1Ce = 0xa28;
-            local_20e = local_1Ce >> 1;
-            for (local_18c = 0; local_18c < 2; local_18c++) {
-                local_2Cl = (S_00577B7E_m2C *)(func_005BEBC0((int)func_0057821F) * 32 + (int)&D_00BECDC8[0].f00);
-                local_2Cl->f04 = local_30->f04 + rand() % local_1Ce - local_20e;
-                local_2Cl->f06 = local_30->f06 + rand() % local_1Ce - local_20e;
-                local_2Cl->f08 = local_30->f08 + rand() % local_1Ce - local_20e;
-            }
-        }
-        if (local_30->f0C < 62 && local_30->f02 > 45) {
-            for (local_18c = 0; local_18c < 4; local_18c++) {
-                local_20e = local_30->f0C - 18;
-                local_14a = (S_00577B7E_m14 *)(func_005BEBC0((int)func_005782E8) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10n[0] = D_008A2B28[local_20e];
-                local_10n[1] = D_008A2B88[local_20e];
-                local_Cj = 0;
-                func_0066239E((P_00B3F1F0 *)(int)local_10n, (S_00663133_8 *)(int)local_50j);
-                local_28f[0] = 0x1450;
-                local_28f[1] = 0;
-                local_24d = 0;
-                func_006617FF((S_005D2B8F_C *)(int)local_50j, (P_009E5084 *)(int)local_28f, (P_00BADF18 *)(int)local_28f);
-                local_28f[0] += local_30->f04;
-                local_28f[1] += local_30->f06;
-                local_24d += local_30->f08;
-                *(Block8 *)((char *)local_14a + 4) = *(Block8 *)((char *)local_30 + 4);
-                local_14a->f0C = (local_28f[0] - local_30->f04) / 21;
-                local_14a->f0E = (local_28f[1] - local_30->f06) / 21;
-                local_14a->f10 = (local_24d - local_30->f08) / 21;
-                local_14a->f14 = 0;
-                local_14a->f16 = rand() % 0x1c00 + 0x400;
-                local_14a->f18 = 1;
-                local_30->f0C++;
-            }
-            for (local_18c = 0; local_18c < 4; local_18c++) {
-                local_14a = (S_00577B7E_m14 *)(func_005BEBC0((int)func_005782E8) * 32 + (int)&D_00BECDC8[0].f00);
-                local_1Ce = rand() % 0x1000;
-                local_20e = rand() % 0x1000;
-                local_10n[0] = local_1Ce;
-                local_10n[1] = local_20e;
-                local_Cj = 0;
-                func_0066239E((P_00B3F1F0 *)(int)local_10n, (S_00663133_8 *)(int)local_50j);
-                local_28f[0] = 0x1450;
-                local_28f[1] = 0;
-                local_24d = 0;
-                func_006617FF((S_005D2B8F_C *)(int)local_50j, (P_009E5084 *)(int)local_28f, (P_00BADF18 *)(int)local_28f);
-                local_28f[0] += local_30->f04;
-                local_28f[1] += local_30->f06;
-                local_24d += local_30->f08;
-                *(Block8 *)((char *)local_14a + 4) = *(Block8 *)((char *)local_30 + 4);
-                local_14a->f0C = (local_28f[0] - local_30->f04) / 21;
-                local_14a->f0E = (local_28f[1] - local_30->f06) / 21;
-                local_14a->f10 = (local_24d - local_30->f08) / 21;
-                local_14a->f14 = 0;
-                local_14a->f16 = rand() % 0x1c00 + 0x400;
-                local_14a->f18 = 1;
+        if (running->frame > 24 && running->frame < 37) {
+            range = 0xa28;
+            oneSpread = range >> 1;
+            for (i = 0; i < 2; i++) {
+                theFlickerTask = &effectTasks[StartEffectTask((int)DrawShadowFlareFlicker)];
+                theFlickerTask->x = running->x + rand() % range - oneSpread;
+                theFlickerTask->y = running->y + rand() % range - oneSpread;
+                theFlickerTask->z = running->z + rand() % range - oneSpread;
             }
         }
-        if (local_30->f02 == 24) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_30 + 4)), 373);
-        } else if (local_30->f02 == 45) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_30 + 4)), 374);
+        if (running->stepX < 62 && running->frame > 45) {
+            for (i = 0; i < 4; i++) {
+                oneSpread = running->stepX - 18;
+                orbTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawShadowFlareOrb)];
+                anglesUsed[0] = shadowFlareOrbTurnsX[oneSpread];
+                anglesUsed[1] = shadowFlareOrbTurnsY[oneSpread];
+                theAngleZ = 0;
+                PsxRotMatrix((EffectScratchVector *)anglesUsed, (PsxTurnMatrix *)turnMatrix);
+                orbPlace[0] = 0x1450;
+                orbPlace[1] = 0;
+                offsetZ = 0;
+                PsxApplyMatrixSV((PsxMatrix *)turnMatrix, (EffectScratchVector *)orbPlace, (PointWork *)orbPlace);
+                orbPlace[0] += running->x;
+                orbPlace[1] += running->y;
+                offsetZ += running->z;
+                *(Block8 *)((char *)orbTask + 4) = *(Block8 *)((char *)running + 4);
+                orbTask->stepX = (orbPlace[0] - running->x) / 21;
+                orbTask->stepY = (orbPlace[1] - running->y) / 21;
+                orbTask->stepZ = (offsetZ - running->z) / 21;
+                orbTask->valueC = 0;
+                orbTask->stepC = rand() % 0x1c00 + 0x400;
+                orbTask->valueD = 1;
+                running->stepX++;
+            }
+            for (i = 0; i < 4; i++) {
+                orbTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawShadowFlareOrb)];
+                range = rand() % 0x1000;
+                oneSpread = rand() % 0x1000;
+                anglesUsed[0] = range;
+                anglesUsed[1] = oneSpread;
+                theAngleZ = 0;
+                PsxRotMatrix((EffectScratchVector *)anglesUsed, (PsxTurnMatrix *)turnMatrix);
+                orbPlace[0] = 0x1450;
+                orbPlace[1] = 0;
+                offsetZ = 0;
+                PsxApplyMatrixSV((PsxMatrix *)turnMatrix, (EffectScratchVector *)orbPlace, (PointWork *)orbPlace);
+                orbPlace[0] += running->x;
+                orbPlace[1] += running->y;
+                offsetZ += running->z;
+                *(Block8 *)((char *)orbTask + 4) = *(Block8 *)((char *)running + 4);
+                orbTask->stepX = (orbPlace[0] - running->x) / 21;
+                orbTask->stepY = (orbPlace[1] - running->y) / 21;
+                orbTask->stepZ = (offsetZ - running->z) / 21;
+                orbTask->valueC = 0;
+                orbTask->stepC = rand() % 0x1c00 + 0x400;
+                orbTask->valueD = 1;
+            }
         }
-        if (local_30->f02 < 10) {
-            D_00B9C716 = 255;
-            D_00B9C715 = D_00B9C716;
-            D_00B9C714 = D_00B9C715;
-            D_00B9C717 = 1;
-            local_4i = local_30->f02 * 409;
-        } else if (local_30->f02 >= 71) {
-            local_4i = 0x1000 - (local_30->f02 - 71) * 682;
-            if (local_4i < 0) {
-                local_4i = 0;
+        if (running->frame == 24) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)running + 4)), 373);
+        } else if (running->frame == 45) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)running + 4)), 374);
+        }
+        if (running->frame < 10) {
+            shadowFlareBackBlue = 255;
+            shadowFlareBackGreen = shadowFlareBackBlue;
+            shadowFlareBackRed = shadowFlareBackGreen;
+            shadowFlareBackOn = 1;
+            fade = running->frame * 409;
+        } else if (running->frame >= 71) {
+            fade = 0x1000 - (running->frame - 71) * 682;
+            if (fade < 0) {
+                fade = 0;
             }
         } else {
-            local_4i = 0x1000;
+            fade = 0x1000;
         }
-        if (local_30->f02 == 65) {
-            if (D_00BF7620 & 1 << D_00B9C710) {
-                local_8h = func_005BFA10(6);
+        if (running->frame == 65) {
+            if (barrierTargets & 1 << shadowFlareTarget) {
+                message = NewEffectMessage(6);
             } else {
-                local_8h = func_005BFA10(9);
+                message = NewEffectMessage(9);
             }
-            local_8h->f00 = D_00B9C710;
+            message->target = shadowFlareTarget;
         }
-        if (local_30->f02 >= 77) {
-            D_00B9C717 = 0;
-            local_30->f00 = 0xffff;
+        if (running->frame >= 77) {
+            shadowFlareBackOn = 0;
+            running->state = 0xffff;
         }
-        D_00B9C718 = local_4i;
-        local_30->f02++;
+        shadowFlareBackFade = fade;
+        running->frame++;
     }
 }
 
-/* @draft 0x0057821F ff7 func_0057821F */
-void func_0057821F(void)
+/* WHAT IT DOES: Draws one flicker at the target of Shadow Flare.
+ * HOW: Plays the frames of the orb in the order of a list, first backwards to frame 0 and then
+ *      forwards again. The task ends at frame 11.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x0057821F ff7 DrawShadowFlareFlicker */
+void DrawShadowFlareFlicker(void)
 {
-    S_0057821F_m4 *local_4i;
+    EffectTask *task;
 
-    local_4i = (S_0057821F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1800, 0);
-    D_008A2B14 = D_008A2AD0[local_4i->f02];
-    D_008A2B08 = func_00688985(1, D_00B9C770);
-    D_008A2B0C = func_00688945(1, D_00B9C770);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_008A2B08, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 11) {
-        local_4i->f00 = 0xffff;
+    task = &effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1800, 0);
+    shadowFlareFlickerFrame = shadowFlareFlickerFrames[task->frame];
+    shadowFlareFlickerAnimation = GetSecondOfSet(1, shadowFlareDrawings);
+    shadowFlareFlickerTexture = GetSpriteOfSet(1, shadowFlareDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&shadowFlareFlickerAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 11) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x005782E8 ff7 func_005782E8 */
-void func_005782E8(void)
+/* WHAT IT DOES: Draws one orb of Shadow Flare that flies in or out.
+ * HOW: An orb that flies in gets smaller, plays its animation forwards and ends at frame 7. One
+ *      that flies out keeps a random size, plays it backwards at half the speed, gets dark from
+ *      frame 8 and ends at 14. An orb that flies in takes the colour that was set last.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x005782E8 ff7 DrawShadowFlareOrb */
+void DrawShadowFlareOrb(void)
 {
-    S_005782E8_m10 *local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    s16 local_4i;
+    MovingEffectTask *task;
+    s16 lastFrame;
+    s16 scale;
+    s16 level;
 
-    local_10i = (S_005782E8_m10 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (local_10i->f18) {
-        local_8e = local_10i->f16;
-        D_008A2B24 = 7 - (local_10i->f02 >> 1);
-        local_Cd = 14;
-        local_4i = 128;
-        if (local_10i->f02 >= 8) {
-            local_4i -= (local_10i->f02 - 8) * 21;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (task->valueD) {
+        scale = task->stepC;
+        shadowFlareOrbFrame = 7 - (task->frame >> 1);
+        lastFrame = 14;
+        level = 128;
+        if (task->frame >= 8) {
+            level -= (task->frame - 8) * 21;
         }
-        D_008A2B22 = local_4i;
-        D_008A2B21 = D_008A2B22;
-        D_008A2B20 = D_008A2B21;
+        shadowFlareOrbBlue = level;
+        shadowFlareOrbGreen = shadowFlareOrbBlue;
+        shadowFlareOrbRed = shadowFlareOrbGreen;
     } else {
-        local_8e = 0x2000 - local_10i->f02 * 512;
-        D_008A2B24 = local_10i->f02;
-        local_Cd = 7;
+        scale = 0x2000 - task->frame * 512;
+        shadowFlareOrbFrame = task->frame;
+        lastFrame = 7;
     }
-    func_005D2AB4((P_009E5084 *)((int)local_10i + 4), local_8e, local_10i->f14);
-    D_008A2B18 = func_00688985(1, D_00B9C770);
-    D_008A2B1C = func_00688945(1, D_00B9C770);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_008A2B18, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_10i->f02 >= local_Cd) {
-        local_10i->f00 = 0xffff;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), scale, task->valueC);
+    shadowFlareOrbAnimation = GetSecondOfSet(1, shadowFlareDrawings);
+    shadowFlareOrbTexture = GetSpriteOfSet(1, shadowFlareDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&shadowFlareOrbAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= lastFrame) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_10i->f04 += local_10i->f0C;
-        local_10i->f06 += local_10i->f0E;
-        local_10i->f08 += local_10i->f10;
-        local_10i->f02++;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->frame++;
     }
 }

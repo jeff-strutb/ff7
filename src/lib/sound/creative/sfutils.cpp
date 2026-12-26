@@ -1,401 +1,480 @@
 #include "game.h"
 
-/* @draft 0x00740FA0 ff7 func_00740FA0 */
-int func_00740FA0(void)
+/* WHAT IT DOES: Loads SFMAN32.DLL and gets its table of routines.
+ * HOW: Looks up the word SFManager in the DLL, which holds the address of a routine, and asks
+ *      this one for the table of version 1.1.
+ * Entry: nothing.
+ * Exit: returns 1, or 0 when the DLL or the table is not there. */
+/* @implements 0x00740FA0 ff7 LoadSoundFontManager */
+int LoadSoundFontManager(void)
 {
-    int local_4i;
+    int result;
 
-    D_00DD7D5C = LoadLibraryA((int)"SFMAN32.DLL");
-    if (!D_00DD7D5C) {
+    soundFontLibrary = LoadLibraryA((int)"SFMAN32.DLL");
+    if (!soundFontLibrary) {
         return 0;
     }
-    D_00DD7D74 = (int *)GetProcAddress(D_00DD7D5C, (int)"SFManager");
-    if (!D_00DD7D74) {
-        FreeLibrary(D_00DD7D5C);
+    soundFontEntry = (int *)GetProcAddress(soundFontLibrary, (int)"SFManager");
+    if (!soundFontEntry) {
+        FreeLibrary(soundFontLibrary);
         return 0;
     }
-    local_4i = ((int (*)(int, int))*D_00DD7D74)(0x10001, (int)&D_00DD7D6C);
-    if (!D_00DD7D6C) {
-        FreeLibrary(D_00DD7D5C);
+    result = ((int (*)(int, int))*soundFontEntry)(0x10001, (int)&soundFontRoutines);
+    if (!soundFontRoutines) {
+        FreeLibrary(soundFontLibrary);
         return 0;
     }
     return 1;
 }
 
-/* @draft 0x0074102B ff7 func_0074102B */
-u16 func_0074102B(int *arg0, s16 *arg1, int *arg2)
+/* WHAT IT DOES: Finds the best sound font device and empties it for the game.
+ * HOW: Loads the manager, finds the device and its MIDI device, keeps the names of its banks
+ *      and one of its settings, and empties the banks. Nothing in the program calls it.
+ * Entry: where to put the greatest sample memory, the MIDI device and the mark for sample
+ *        memory.
+ * Exit: returns the number of the device, or 0xffff. */
+/* @implements 0x0074102B ff7 TakeOverSoundFontDevice */
+u16 TakeOverSoundFontDevice(int *memoryResult, s16 *midiDeviceResult, int *hasMemoryResult)
 {
-    u16 local_4i;
+    u16 device;
 
-    if (func_00740FA0()) {
-        local_4i = func_0074117A(arg0, arg2);
-        if (local_4i == 0xffff) {
-            return local_4i;
+    if (LoadSoundFontManager()) {
+        device = FindBestSoundFontDevice(memoryResult, hasMemoryResult);
+        if (device == 0xffff) {
+            return device;
         }
-        *arg1 = func_00741906(local_4i);
-        func_0074113D(local_4i);
-        func_00741435(local_4i);
-        func_007410C9(local_4i);
-        func_0074156F(local_4i);
-        func_00741153(local_4i);
-        return local_4i;
+        *midiDeviceResult = FindSoundFontMidiDevice(device);
+        OpenSoundFontDevice(device);
+        SaveSoundFontBanks(device);
+        SaveSoundFontDeviceSetting(device);
+        ClearSoundFontBanks(device);
+        CloseSoundFontDevice(device);
+        return device;
     }
     return 0xffff;
 }
 
-/* @draft 0x007410C9 ff7 func_007410C9 */
-int func_007410C9(s16 arg0)
+/* WHAT IT DOES: Keeps a value the device reports; what it sets is not known.
+ * HOW: Gives the manager room for a text of 255 letters and keeps only the number that comes
+ *      with it.
+ * Entry: the device.
+ * Exit: returns the manager's answer, 0 for success. */
+/* @implements 0x007410C9 ff7 SaveSoundFontDeviceSetting */
+int SaveSoundFontDeviceSetting(s16 device)
 {
-    int local_114;
-    int local_110k;
-    int unused_10Cd;
-    s16 local_108d;
-    int local_104c[64];
-    int local_4i;
+    int textRoom;
+    int nameAddress;
+    int unused;
+    s16 settingNumber;
+    int settingText[64];
+    int result;
 
-    local_114 = 255;
-    local_110k = (int)local_104c;
-    local_4i = ((int (*)(s16, int))D_00DD7D6C->f24)(arg0, (int)&local_114);
-    D_00DD7D64 = local_108d;
-    return local_4i;
+    textRoom = 255;
+    nameAddress = (int)settingText;
+    result = ((int (*)(s16, int))soundFontRoutines->getDeviceSetting)(device, (int)&textRoom);
+    savedSoundFontSetting = settingNumber;
+    return result;
 }
 
-/* @draft 0x00741117 ff7 func_00741117 */
-int func_00741117(s16 arg0)
+/* WHAT IT DOES: Gives the device the kept value again.
+ * HOW: Hands the kept number to the manager.
+ * Entry: the device.
+ * Exit: returns the manager's answer, 0 for success. */
+/* @implements 0x00741117 ff7 RestoreSoundFontDeviceSetting */
+int RestoreSoundFontDeviceSetting(s16 device)
 {
-    int local_4i;
+    int result;
 
-    local_4i = ((int (*)(s16, s16))D_00DD7D6C->f28)(arg0, D_00DD7D64);
-    return local_4i;
+    result = ((int (*)(s16, s16))soundFontRoutines->setDeviceSetting)(device, savedSoundFontSetting);
+    return result;
 }
 
-/* @draft 0x0074113D ff7 func_0074113D */
-int func_0074113D(s16 arg0)
+/* WHAT IT DOES: Opens a sound font device.
+ * HOW: Calls the manager.
+ * Entry: the device.
+ * Exit: returns the manager's answer, 0 for success. */
+/* @implements 0x0074113D ff7 OpenSoundFontDevice */
+int OpenSoundFontDevice(s16 device)
 {
-    return ((int (*)(s16))D_00DD7D6C->f10)(arg0);
+    return ((int (*)(s16))soundFontRoutines->openDevice)(device);
 }
 
-/* @draft 0x00741153 ff7 func_00741153 */
-void func_00741153(s16 arg0)
+/* WHAT IT DOES: Closes a sound font device.
+ * HOW: Calls the manager.
+ * Entry: the device.
+ * Exit: nothing. */
+/* @implements 0x00741153 ff7 CloseSoundFontDevice */
+void CloseSoundFontDevice(s16 device)
 {
-    ((int (*)(s16))D_00DD7D6C->f14)(arg0);
+    ((int (*)(s16))soundFontRoutines->closeDevice)(device);
 }
 
-/* @draft 0x00741169 ff7 func_00741169 */
-void func_00741169(s16 arg0)
+/* WHAT IT DOES: Lets go of SFMAN32.DLL.
+ * HOW: Frees the library; the value it gets is not used.
+ * Entry: unused device.
+ * Exit: nothing. */
+/* @implements 0x00741169 ff7 UnloadSoundFontManager */
+void UnloadSoundFontManager(s16 unusedDevice)
 {
-    FreeLibrary(D_00DD7D5C);
+    FreeLibrary(soundFontLibrary);
 }
 
-/* @draft 0x0074117A ff7 func_0074117A */
+/* WHAT IT DOES: Finds the device with the most sample memory.
+ * HOW: Gives each device points: 128 when the highest bit of its abilities is set, else 64 and
+ *      one for each 512 KB of memory, and none without memory, with the bit 0x40000000 set or
+ *      when it cannot be opened. Then the device with the most points is tried first; one that
+ *      cannot be opened loses its points and the next one is tried.
+ * Entry: where to put the greatest memory, where to put the mark for sample memory.
+ * Exit: returns the device, or 0xffff when there is none; the mark is 1. */
+/* @implements 0x0074117A ff7 FindBestSoundFontDevice */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-u16 func_0074117A(int *arg0, int *arg1)
+u16 FindBestSoundFontDevice(int *memoryResult, int *hasMemoryResult)
 {
-    s16 local_B4c;
-    int local_B0p[2];
-    int unused_A8k[23];
-    u32 local_4Ch[8];
-    u16 local_2Cj;
-    int local_28;
-    u16 local_24e;
-    int local_20b;
-    u32 local_1Cf;
-    int local_18p;
-    u32 local_14a;
-    u16 local_10n;
-    int local_Cj;
-    u8 local_8h;
-    int local_4i;
+    s16 deviceCaps;
+    int capsFlags[2];
+    int curUnused[23];
+    u32 points[8];
+    u16 bestDevice;
+    int curMemoryUnit;
+    u16 thisDevice;
+    int freeMemory;
+    u32 greatest;
+    int curNoMemoryPoints;
+    u32 thisSampleMemory;
+    u16 theTriesLeft;
+    int basePoints;
+    u8 thisTopPoints;
+    int result;
 
-    *(int *)&local_8h = 128;
-    local_Cj = 64;
-    local_18p = 32;
-    local_28 = 0x80000;
-    local_4i = ((int (*)(int))D_00DD7D6C->f00)((int)&D_00DD7D60);
-    if (!D_00DD7D60) {
+    *(int *)&thisTopPoints = 128;
+    basePoints = 64;
+    curNoMemoryPoints = 32;
+    curMemoryUnit = 0x80000;
+    result = ((int (*)(int))soundFontRoutines->getDeviceCount)((int)&soundFontDeviceCount);
+    if (!soundFontDeviceCount) {
         return 0xffff;
     }
-    local_1Cf = 0;
-    local_2Cj = 0xffff;
-    for (local_24e = 0; local_24e < D_00DD7D60; local_24e++) {
-        local_4Ch[local_24e] = 0;
-        memset((char *)(int)&local_B4c, 0, 102);
-        local_B4c = 102;
-        ((int (*)(u16, int))D_00DD7D6C->f04)(local_24e, (int)&local_B4c);
-        if (!(*(int *)((char *)local_B0p + 2) & 0x40000000)) {
-            if (!(*(int *)((char *)local_B0p + 2) & ~0x7fffffff)) {
-                if (func_0074113D(local_24e)) {
+    greatest = 0;
+    bestDevice = 0xffff;
+    for (thisDevice = 0; thisDevice < soundFontDeviceCount; thisDevice++) {
+        points[thisDevice] = 0;
+        memset(&deviceCaps, 0, 102);
+        deviceCaps = 102;
+        ((int (*)(u16, int))soundFontRoutines->getDeviceCaps)(thisDevice, (int)&deviceCaps);
+        if (!(*(int *)((char *)capsFlags + 2) & 0x40000000)) {
+            if (!(*(int *)((char *)capsFlags + 2) & ~0x7fffffff)) {
+                if (OpenSoundFontDevice(thisDevice)) {
                     continue;
                 }
-                ((int (*)(u16, int, int))D_00DD7D6C->f1C)(local_24e, (int)&local_14a, (int)&local_20b);
-                if (local_14a > local_1Cf) {
-                    local_1Cf = local_14a;
+                ((int (*)(u16, int, int))soundFontRoutines->getMemorySize)(thisDevice, (int)&thisSampleMemory, (int)&freeMemory);
+                if (thisSampleMemory > greatest) {
+                    greatest = thisSampleMemory;
                 }
-                local_4Ch[local_24e] = local_14a / local_28 & 0xff;
-                local_4Ch[local_24e] += local_Cj;
-                if (local_4Ch[local_24e] == local_Cj) {
-                    local_4Ch[local_24e] = 0;
+                points[thisDevice] = thisSampleMemory / curMemoryUnit & 0xff;
+                points[thisDevice] += basePoints;
+                if (points[thisDevice] == basePoints) {
+                    points[thisDevice] = 0;
                 }
-                func_00741153(local_24e);
+                CloseSoundFontDevice(thisDevice);
             } else {
-                local_4Ch[local_24e] = local_8h;
+                points[thisDevice] = thisTopPoints;
             }
         } else {
-            local_4Ch[local_24e] = 0;
+            points[thisDevice] = 0;
         }
     }
-    local_10n = D_00DD7D60;
-    while (local_10n > 0) {
-        local_2Cj = 0;
-        local_10n--;
-        for (local_24e = 0; local_24e < D_00DD7D60; local_24e++) {
-            if (local_4Ch[local_24e] > local_4Ch[local_2Cj]) {
-                local_2Cj = local_24e;
+    theTriesLeft = soundFontDeviceCount;
+    while (theTriesLeft > 0) {
+        bestDevice = 0;
+        theTriesLeft--;
+        for (thisDevice = 0; thisDevice < soundFontDeviceCount; thisDevice++) {
+            if (points[thisDevice] > points[bestDevice]) {
+                bestDevice = thisDevice;
             }
         }
-        if (func_0074113D(local_2Cj)) {
-            local_4Ch[local_2Cj] = 0;
+        if (OpenSoundFontDevice(bestDevice)) {
+            points[bestDevice] = 0;
         } else {
-            local_10n = 0;
+            theTriesLeft = 0;
         }
     }
-    if (local_18p == local_4Ch[local_2Cj]) {
-        *arg1 = 0;
-        *arg0 = 0;
+    if (curNoMemoryPoints == points[bestDevice]) {
+        *hasMemoryResult = 0;
+        *memoryResult = 0;
     } else {
-        *arg1 = 1;
-        *arg0 = local_1Cf;
+        *hasMemoryResult = 1;
+        *memoryResult = greatest;
     }
-    func_00741153(local_2Cj);
-    return local_2Cj;
+    CloseSoundFontDevice(bestDevice);
+    return bestDevice;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00741435 ff7 func_00741435 */
-int func_00741435(s16 arg0)
+/* WHAT IT DOES: Keeps the file names of all banks the device has loaded.
+ * HOW: Asks for the banks 1 to 127 and puts the number and file of each loaded one in a chain.
+ *      Without memory the banks kept so far are freed, but the pointer to them stays.
+ * Entry: the device.
+ * Exit: returns 1, or 0 without memory. */
+/* @implements 0x00741435 ff7 SaveSoundFontBanks */
+int SaveSoundFontBanks(s16 device)
 {
-    S_007415F8_m8 *local_14i;
-    u16 local_10d;
-    u16 local_Cf;
-    S_007415F8_m8 *local_8f;
-    int local_4i;
+    SavedSoundFontBank *ownSavedBank;
+    u16 bank;
+    u16 bankAnswer;
+    SavedSoundFontBank *theLastSaved;
+    int bankPath;
 
-    local_8f = 0;
-    for (local_10d = 1; local_10d < 128; local_10d++) {
-        local_Cf = local_10d;
-        if (((int (*)(s16, int))D_00DD7D6C->f18)(arg0, (int)&local_Cf) != -1 && local_10d == local_Cf) {
-            local_14i = (S_007415F8_m8 *)func_0065F871(0x418, "C:\\lib\\src\\sound\\creative\\sfutils.cpp", 313);
-            if (!local_14i) {
-                local_14i = D_00DD7D78;
-                while (local_14i) {
-                    func_0065F610((int)local_14i, "C:\\lib\\src\\sound\\creative\\sfutils.cpp", 321);
-                    local_14i = local_14i->f414;
+    theLastSaved = 0;
+    for (bank = 1; bank < 128; bank++) {
+        bankAnswer = bank;
+        if (((int (*)(s16, int))soundFontRoutines->queryBank)(device, (int)&bankAnswer) != -1 && bank == bankAnswer) {
+            ownSavedBank = (SavedSoundFontBank *)AllocateMemory(0x418, "C:\\lib\\src\\sound\\creative\\sfutils.cpp", 313);
+            if (!ownSavedBank) {
+                ownSavedBank = savedSoundFontBanks;
+                while (ownSavedBank) {
+                    FreeMemory((int)ownSavedBank, "C:\\lib\\src\\sound\\creative\\sfutils.cpp", 321);
+                    ownSavedBank = (SavedSoundFontBank *)ownSavedBank->nextBank;
                 }
                 return 0;
             }
-            local_14i->f414 = 0;
-            local_14i->f00 = local_Cf;
-            local_4i = (int)local_14i + 4;
-            func_00741839(arg0, local_Cf, local_4i);
-            if (!D_00DD7D78) {
-                D_00DD7D78 = local_14i;
+            ownSavedBank->nextBank = 0;
+            ownSavedBank->bankNumber = bankAnswer;
+            bankPath = (int)ownSavedBank + 4;
+            GetSoundFontBankPath(device, bankAnswer, bankPath);
+            if (!savedSoundFontBanks) {
+                savedSoundFontBanks = ownSavedBank;
             }
-            if (local_8f) {
-                local_8f->f414 = local_14i;
+            if (theLastSaved) {
+                theLastSaved->nextBank = (int)ownSavedBank;
             }
-            local_8f = local_14i;
+            theLastSaved = ownSavedBank;
         }
     }
     return 1;
 }
 
-/* @draft 0x0074156F ff7 func_0074156F */
+/* WHAT IT DOES: Empties all 128 banks of a device.
+ * HOW: Clears one after the other and stops at the first error.
+ * Entry: the device.
+ * Exit: returns 0, or the error. */
+/* @implements 0x0074156F ff7 ClearSoundFontBanks */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_0074156F(s16 arg0)
+int ClearSoundFontBanks(s16 device)
 {
-    u16 local_Cb;
-    int local_8;
-    s16 local_4i;
+    u16 bank;
+    int result;
+    s16 bankPlace;
 
-    memset((char *)(int)&local_4i, 0, 4);
-    local_4i = 0;
-    local_8 = ((int (*)(s16, int))D_00DD7D6C->f38)(arg0, (int)&local_4i);
-    if (local_8) {
-        return local_8;
+    memset(&bankPlace, 0, 4);
+    bankPlace = 0;
+    result = ((int (*)(s16, int))soundFontRoutines->clearBank)(device, (int)&bankPlace);
+    if (result) {
+        return result;
     }
-    local_Cb = 1;
-    while (local_Cb < 128) {
-        local_4i = local_Cb;
-        local_Cb++;
-        local_8 = ((int (*)(s16, int))D_00DD7D6C->f38)(arg0, (int)&local_4i);
-        if (local_8) {
-            return local_8;
+    bank = 1;
+    while (bank < 128) {
+        bankPlace = bank;
+        bank++;
+        result = ((int (*)(s16, int))soundFontRoutines->clearBank)(device, (int)&bankPlace);
+        if (result) {
+            return result;
         }
     }
-    return local_8;
+    return result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x007415F8 ff7 func_007415F8 */
-int func_007415F8(u16 arg0)
+/* WHAT IT DOES: Loads the kept banks again.
+ * HOW: Walks along the chain, loads each file into its bank and frees the record. It stops at
+ *      the first error. The pointer to the chain is not cleared at the end.
+ * Entry: the device.
+ * Exit: returns 1, or 0 when nothing was kept or a file could not be loaded. */
+/* @implements 0x007415F8 ff7 RestoreSoundFontBanks */
+int RestoreSoundFontBanks(u16 device)
 {
-    S_007415F8_m8 *local_8a;
-    S_007415F8_m8 *local_4i;
+    SavedSoundFontBank *savedBank;
+    SavedSoundFontBank *following;
 
-    if (!D_00DD7D78) {
+    if (!savedSoundFontBanks) {
         return 0;
     }
-    local_8a = D_00DD7D78;
-    while (local_8a) {
-        if (func_00741674(arg0, local_8a->f00, (int)local_8a + 4)) {
+    savedBank = savedSoundFontBanks;
+    while (savedBank) {
+        if (LoadSoundFontBank(device, savedBank->bankNumber, (int)savedBank + 4)) {
             return 0;
         }
-        local_4i = local_8a->f414;
-        func_0065F610((int)local_8a, "C:\\lib\\src\\sound\\creative\\sfutils.cpp", 405);
-        local_8a = local_4i;
+        following = (SavedSoundFontBank *)savedBank->nextBank;
+        FreeMemory((int)savedBank, "C:\\lib\\src\\sound\\creative\\sfutils.cpp", 405);
+        savedBank = following;
     }
     return 1;
 }
 
-/* @draft 0x00741674 ff7 func_00741674 */
+/* WHAT IT DOES: Loads a sound font file into a bank.
+ * HOW: Fills in the file's record and calls the manager.
+ * Entry: the device, the bank, path of the file.
+ * Exit: returns 0, or the error. */
+/* @implements 0x00741674 ff7 LoadSoundFontBank */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00741674(int arg0, s16 arg1, int arg2)
+int LoadSoundFontBank(int device, s16 bank, int path)
 {
-    int local_14i;
-    int local_10d;
-    int unused_C;
-    s16 local_8f;
-    s16 local_4i;
+    int pathRoom;
+    int pathAddress;
+    int unused;
+    s16 curFileOption;
+    s16 bankPlace;
 
-    local_14i = 128;
-    local_8f = 0;
-    local_10d = arg2;
-    memset((char *)(int)&local_4i, 0, 4);
-    local_4i = arg1;
-    return ((int (*)(s16, int, int))D_00DD7D6C->f2C)(arg0, (int)&local_4i, (int)&local_14i);
+    pathRoom = 128;
+    curFileOption = 0;
+    pathAddress = path;
+    memset(&bankPlace, 0, 4);
+    bankPlace = bank;
+    return ((int (*)(s16, int, int))soundFontRoutines->loadBank)(device, (int)&bankPlace, (int)&pathRoom);
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x007416B6 ff7 func_007416B6 */
+/* WHAT IT DOES: Loads one preset of a sound font file into a bank's preset.
+ * HOW: Fills in the two places and the file's record and calls the manager.
+ * Entry: the device, bank and preset of the first place, bank and preset of the second place,
+ *        path of the file.
+ * Exit: returns 0, or the error. */
+/* @implements 0x007416B6 ff7 LoadSoundFontPreset */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_007416B6(s16 arg0, u16 arg1, s16 arg2, u16 arg3, s16 arg4, int arg5)
+int LoadSoundFontPreset(s16 device, u16 firstBank, s16 firstPreset, u16 secondBank, s16 secondPreset, int path)
 {
-    s16 local_220n[2];
-    s16 local_21Co[2];
-    int local_218i;
-    int local_214h;
-    int unused_210b;
-    s16 local_20Cg;
-    int local_208b[129];
-    int local_4i;
+    s16 firstPlace[2];
+    s16 secondPlace[2];
+    int pathRoom;
+    int pathAddress;
+    int unused;
+    s16 fileOptionValue;
+    int pathCopy[129];
+    int result;
 
-    local_220n[0] = arg1;
-    local_220n[1] = arg2;
-    local_21Co[0] = arg3;
-    local_21Co[1] = arg4;
-    local_218i = 516;
-    local_20Cg = 0;
-    local_214h = (int)local_208b;
-    strcpy((char *)local_214h, (char *)arg5);
-    local_4i = ((int (*)(s16, int, int, int))D_00DD7D6C->f3C)(arg0, (int)local_220n, (int)local_21Co, (int)&local_218i);
-    return local_4i;
+    firstPlace[0] = firstBank;
+    firstPlace[1] = firstPreset;
+    secondPlace[0] = secondBank;
+    secondPlace[1] = secondPreset;
+    pathRoom = 516;
+    fileOptionValue = 0;
+    pathAddress = (int)pathCopy;
+    strcpy((char *)pathAddress, (const char *)path);
+    result = ((int (*)(s16, int, int, int))soundFontRoutines->loadPreset)(device, (int)firstPlace, (int)secondPlace, (int)&pathRoom);
+    return result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* WHAT IT DOES: Loads a sound font bank into the first free slot of a device.
- * HOW: Fills in the file's record and tries slot after slot, 0 to 9, until one takes it.
- * Entry: the device, two more values of which the second is the file's name.
+/* WHAT IT DOES: Loads the first preset of a sound font file that a device takes.
+ * HOW: Fills in the file's record and tries the presets 0 to 9 one after the other, with the
+ *      bank 0x8000 on both sides, until one is loaded. Nothing in the program calls it.
+ * Entry: the device, a value that is not used, path of the file.
  * Exit: returns 0, or the error of the last try. */
-/* @implements 0x00741764 ff7 func_00741764 */
+/* @implements 0x00741764 ff7 LoadFirstSoundFontPreset */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00741764(s16 arg0, int arg1, int arg2)
+int LoadFirstSoundFontPreset(s16 device, int unusedValue, int path)
 {
-    int local_1Ck;
-    int local_18f;
-    int unused_14p;
-    s16 local_10c;
-    u16 local_Ch[2];
-    s16 local_8g[2];
-    int local_4i;
+    int pathRoomNow;
+    int fileAddress;
+    int ownUnused;
+    s16 zeroOption;
+    u16 firstPlace[2];
+    s16 secondPlace[2];
+    int result;
 
-    local_1Ck = 128;
-    local_10c = 0;
-    local_18f = arg2;
-    memset((char *)(int)local_Ch, 0, 4);
-    memset((char *)(int)local_8g, 0, 4);
-    local_Ch[0] = 0x8000;
-    local_8g[0] = 0x8000;
-    for (local_Ch[1] = 0; local_Ch[1] < 10; local_Ch[1]++) {
-        local_8g[1] = local_Ch[1];
-        local_4i = ((int (*)(s16, int, int, int))D_00DD7D6C->f3C)(arg0, (int)local_Ch, (int)local_8g, (int)&local_1Ck);
-        if (!local_4i) {
-            return local_4i;
+    pathRoomNow = 128;
+    zeroOption = 0;
+    fileAddress = path;
+    memset(firstPlace, 0, 4);
+    memset(secondPlace, 0, 4);
+    firstPlace[0] = 0x8000;
+    secondPlace[0] = 0x8000;
+    for (firstPlace[1] = 0; firstPlace[1] < 10; firstPlace[1]++) {
+        secondPlace[1] = firstPlace[1];
+        result = ((int (*)(s16, int, int, int))soundFontRoutines->loadPreset)(device, (int)firstPlace, (int)secondPlace, (int)&pathRoomNow);
+        if (!result) {
+            return result;
         }
     }
-    return local_4i;
+    return result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x007417F1 ff7 func_007417F1 */
+/* WHAT IT DOES: Loads a sound font file into a bank; the same work as the usual routine with
+ *      its values in another order.
+ * HOW: Fills in the file's record and calls the manager. Nothing in the program calls it.
+ * Entry: the device, path of the file, a value that is not used, the bank.
+ * Exit: returns 0, or the error. */
+/* @implements 0x007417F1 ff7 LoadSoundFontBankFile */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_007417F1(s16 arg0, int arg1, int arg2, s16 arg3)
+int LoadSoundFontBankFile(s16 device, int path, int unusedValue, s16 bank)
 {
-    int local_18;
-    int local_14g;
-    int unused_10o;
-    s16 local_Cg;
-    s16 local_8g;
-    int local_4i;
+    int pathRoom;
+    int pathAddress;
+    int unused;
+    s16 curFileOption;
+    s16 bankPlace;
+    int result;
 
-    local_18 = 128;
-    local_Cg = 0;
-    local_14g = arg1;
-    memset((char *)(int)&local_8g, 0, 4);
-    local_8g = arg3;
-    local_4i = ((int (*)(s16, int, int))D_00DD7D6C->f2C)(arg0, (int)&local_8g, (int)&local_18);
-    return local_4i;
+    pathRoom = 128;
+    curFileOption = 0;
+    pathAddress = path;
+    memset(&bankPlace, 0, 4);
+    bankPlace = bank;
+    result = ((int (*)(s16, int, int))soundFontRoutines->loadBank)(device, (int)&bankPlace, (int)&pathRoom);
+    return result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00741839 ff7 func_00741839 */
+/* WHAT IT DOES: Asks for the file a bank was loaded from.
+ * HOW: Gives the manager room for 128 letters and prints the text of its answer for the
+ *      debugger.
+ * Entry: the device, the bank, room for the path.
+ * Exit: returns 0, or the error; for bank 0 it returns 0 and does nothing. */
+/* @implements 0x00741839 ff7 GetSoundFontBankPath */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00741839(s16 arg0, u16 arg1, int arg2)
+int GetSoundFontBankPath(s16 device, u16 bank, int pathResult)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    int local_Cg;
-    int local_8g;
-    s16 local_4i;
+    int pathRoom;
+    int pathAddress;
+    int spareA;
+    int spareSecond;
+    int result;
+    s16 bankPlace;
 
-    if (!arg1) {
+    if (!bank) {
         return 0;
     }
-    memset((char *)(int)&local_18, 0, 14);
-    memset((char *)(int)&local_4i, 0, 4);
-    local_14g = arg2;
-    local_18 = 128;
-    local_4i = arg1;
-    local_8g = ((int (*)(s16, int, int))D_00DD7D6C->f34)(arg0, (int)&local_4i, (int)&local_18);
-    OutputDebugStringA(func_00741B2C(local_8g));
-    return local_8g;
+    memset(&pathRoom, 0, 14);
+    memset(&bankPlace, 0, 4);
+    pathAddress = pathResult;
+    pathRoom = 128;
+    bankPlace = bank;
+    result = ((int (*)(s16, int, int))soundFontRoutines->getBankPath)(device, (int)&bankPlace, (int)&pathRoom);
+    OutputDebugStringA(GetSoundFontErrorText(result));
+    return result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x007418AE ff7 func_007418AE */
+/* WHAT IT DOES: Tells whether all of the device's sample memory is free.
+ * HOW: Compares the memory with the free part of it. It also looks at the highest bit of the
+ *      device's abilities, but these are only cleared and never asked for, so the bit is never
+ *      set.
+ * Entry: the device, where to put the memory, where to put the free part.
+ * Exit: returns 1 when both are the same, else 0. */
+/* @implements 0x007418AE ff7 IsSoundFontMemoryFree */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_007418AE(s16 arg0, int *arg1, int *arg2)
+int IsSoundFontMemoryFree(s16 device, int *memoryResult, int *freeResult)
 {
-    int local_68f;
-    int local_64o[2];
-    int unused_5Ci[23];
+    int deviceCaps;
+    int capsFlags[2];
+    int unused[23];
 
-    memset((char *)(int)&local_68f, 0, 102);
-    if (*(int *)((char *)local_64o + 2) & ~0x7fffffff) {
+    memset(&deviceCaps, 0, 102);
+    if (*(int *)((char *)capsFlags + 2) & ~0x7fffffff) {
         return 0;
     }
-    ((int (*)(s16, int, int))D_00DD7D6C->f1C)(arg0, (int)arg1, (int)arg2);
-    if (*arg2 == *arg1) {
+    ((int (*)(s16, int, int))soundFontRoutines->getMemorySize)(device, (int)memoryResult, (int)freeResult);
+    if (*freeResult == *memoryResult) {
         return 1;
     }
     return 0;
@@ -403,31 +482,31 @@ int func_007418AE(s16 arg0, int *arg1, int *arg2)
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
 /* The parts of the sound font manager's and the system's device records that hold the name. */
-struct S_00741906_bank {
-    char f00[22];
-    char f16[80];
+struct SoundFontDeviceCaps {
+    char frontPart[22];
+    char deviceName[80];
 };
-struct S_00741906_midi {
-    char f00[8];
-    char f08[44];
+struct MidiDeviceCaps {
+    char frontPart[8];
+    char deviceName[44];
 };
 extern "C" __declspec(dllimport) unsigned int __stdcall midiOutGetNumDevs(void);
 
-/* WHAT IT DOES: Finds the system's MIDI device that is a sound font device.
+/* WHAT IT DOES: Finds the system's MIDI device that belongs to a sound font device.
  * HOW: Asks the sound font manager for the device's name and compares it with the name of each
- * MIDI device of the system.
+ *      MIDI device of the system.
  * Entry: number of the sound font device.
  * Exit: returns the number of the MIDI device, or 0xffff. */
-/* @implements 0x00741906 ff7 func_00741906 */
+/* @implements 0x00741906 ff7 FindSoundFontMidiDevice */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00741906(s16 arg0)
+int FindSoundFontMidiDevice(s16 soundFontDeviceArg)
 {
-    S_00741906_midi midi_caps;
-    S_00741906_bank bank_caps;
+    MidiDeviceCaps midi_caps;
+    SoundFontDeviceCaps bank_caps;
     u32 device_count;
     u32 device;
 
-    if (((int (*)(s16, int))D_00DD7D6C->f04)(arg0, (int)&bank_caps)) {
+    if (((int (*)(s16, int))soundFontRoutines->getDeviceCaps)(soundFontDeviceArg, (int)&bank_caps)) {
         return 0xffff;
     }
     device_count = midiOutGetNumDevs();
@@ -435,7 +514,7 @@ int func_00741906(s16 arg0)
         if (midiOutGetDevCapsA(device, (int)&midi_caps, 52)) {
             return 0xffff;
         }
-        if (!strcmp(midi_caps.f08, bank_caps.f16)) {
+        if (!strcmp((const char *)midi_caps.deviceName, (const char *)bank_caps.deviceName)) {
             return device;
         }
     }
@@ -443,26 +522,34 @@ int func_00741906(s16 arg0)
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
 
-/* @draft 0x00741A20 ff7 func_00741A20 */
-int func_00741A20(void)
+/* WHAT IT DOES: Returns the number of sound font devices.
+ * HOW: Asks the manager.
+ * Entry: nothing.
+ * Exit: returns the number. */
+/* @implements 0x00741A20 ff7 CountSoundFontDevices */
+int CountSoundFontDevices(void)
 {
-    u16 local_4i;
+    u16 deviceTotal;
 
-    ((int (*)(int))D_00DD7D6C->f00)((int)&local_4i);
-    return local_4i;
+    ((int (*)(int))soundFontRoutines->getDeviceCount)((int)&deviceTotal);
+    return deviceTotal;
 }
 
-/* @draft 0x00741A3F ff7 func_00741A3F */
+/* WHAT IT DOES: Empties the first preset the game loaded.
+ * HOW: Tells the manager to empty preset 0 of the bank 0x8000.
+ * Entry: the device.
+ * Exit: returns 0, or the error. */
+/* @implements 0x00741A3F ff7 ClearSoundFontPreset */
 #pragma intrinsic(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)
-int func_00741A3F(s16 arg0)
+int ClearSoundFontPreset(s16 device)
 {
-    s16 local_8a[2];
-    int local_4i;
+    s16 presetPlace[2];
+    int result;
 
-    memset((char *)(int)local_8a, 0, 4);
-    local_8a[0] = 0x8000;
-    local_8a[1] = 0;
-    local_4i = ((int (*)(s16, int))D_00DD7D6C->f44)(arg0, (int)local_8a);
-    return local_4i;
+    memset(presetPlace, 0, 4);
+    presetPlace[0] = 0x8000;
+    presetPlace[1] = 0;
+    result = ((int (*)(s16, int))soundFontRoutines->clearPreset)(device, (int)presetPlace);
+    return result;
 }
 #pragma function(abs, acos, asin, atan, atan2, cos, cosh, exp, fabs, fmod, log, log10, memcmp, memcpy, memset, pow, sin, sinh, sqrt, strcat, strcmp, strcpy, strlen, tan, tanh)

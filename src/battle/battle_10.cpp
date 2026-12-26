@@ -1,41 +1,63 @@
 #include "game.h"
 
-/* @draft 0x00437220 ff7 func_00437220 */
-int func_00437220(void)
+/* WHAT IT DOES: Tells whether the picture of the battle keeps the turn gauges from filling.
+ * HOW: They can fill only while the battle runs normally (state 4 or 5), no script holds them
+ *      and no long effect such as a summon is shown.
+ * Entry: nothing.
+ * Exit: 1 when they have to wait, 0 when they can fill. */
+/* @implements 0x00437220 ff7 AreGaugesHeldByScene */
+int AreGaugesHeldByScene(void)
 {
-    int local_4i;
+    int areHeld;
 
-    local_4i = 1;
-    if ((D_00BEE4AC == 4 || D_00BEE4AC == 5) && (!(D_00BE44B8 & 1) && !D_00BEC99C)) {
-        local_4i = 0;
+    areHeld = 1;
+    if ((battleShowState == 4 || battleShowState == 5) && (!(battleMessageFlags & 1) && !cinematicEffectActive)) {
+        areHeld = 0;
     }
-    return local_4i;
+    return areHeld;
 }
 
-/* @draft 0x0043726C ff7 func_0043726C */
-void func_0043726C(int arg0, int arg1)
+/* WHAT IT DOES: Gives the AP won in a battle to the materia of a party member.
+ * HOW: Hands both values on.
+ * Entry: the member, the AP.
+ * Exit: nothing. */
+/* @implements 0x0043726C ff7 GiveMateriaApAfterBattle */
+void GiveMateriaApAfterBattle(int member, int ap)
 {
-    func_005CACE0(arg0, arg1);
+    AddMateriaAp(member, ap);
 }
 
-/* @draft 0x00437283 ff7 func_00437283 */
-void func_00437283(void)
+/* WHAT IT DOES: Step 20 of the commands: lets an action go on when no battle message is on the
+ *      screen.
+ * HOW: Sets messageGone when bit 1 of battleMessageFlags is clear.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x00437283 ff7 CheckBattleMessageGone */
+void CheckBattleMessageGone(void)
 {
-    if (!(D_00BE44B8 & 2)) {
-        D_009A0128 = 1;
+    if (!(battleMessageFlags & 2)) {
+        messageGone = 1;
     }
 }
 
-/* @draft 0x004372A1 ff7 func_004372A1 */
-int func_004372A1(int arg0, int arg1)
+/* WHAT IT DOES: Sets the body part of an actor at which cameras and effects aim, or reads it.
+ * HOW: -1 leaves it as it is.
+ * Entry: the actor, the body part or -1.
+ * Exit: the body part that counts now. */
+/* @implements 0x004372A1 ff7 SetActorAimBone */
+int SetActorAimBone(int actor, int bodyPart)
 {
-    if (arg1 != -1) {
-        D_00BD2828[arg0].f2B = arg1;
+    if (bodyPart != -1) {
+        battleActorStates[actor].centerPart = bodyPart;
     }
-    return D_00BD2828[arg0].f2B;
+    return battleActorStates[actor].centerPart;
 }
 
-/* @draft 0x004372CE ff7 func_004372CE */
-void func_004372CE(void)
+/* WHAT IT DOES: Does nothing.
+ * HOW: It is empty and nothing calls it.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x004372CE ff7 NothingAfterAimBone */
+void NothingAfterAimBone(void)
 {
 }

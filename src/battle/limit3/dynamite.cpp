@@ -1,455 +1,512 @@
 #include "game.h"
 
-/* @draft 0x004B5090 ff7 func_004B5090 */
-void func_004B5090(void)
+/* WHAT IT DOES: Loads the pictures and models of Dynamite, one of Cid's limit breaks.
+ * HOW: Does nothing before the battle has its resources or when the set is there already. It
+ *      asks for 3 entries from the folder `limit3/dynamite` of the battle data, with keep kind
+ *      0.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the effect is set. */
+/* @implements 0x004B5090 ff7 LoadDynamiteDrawings */
+void LoadDynamiteDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int loader;
+    int optionWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00AE32E0) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_007FFBE0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("LIMIT3/DYNAMITE", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00AE32E0, local_18e);
+    if (battleResources && !dynamiteDrawings) {
+        fileCount = 3;
+        theFileList = dynamiteFiles;
+        loader = battleResources->drawingPool;
+        options = (TextureSetOptions *)optionWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("LIMIT3/DYNAMITE", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&dynamiteDrawings, (void *)loader);
     }
 }
 
-/* @draft 0x004B5120 ff7 func_004B5120 */
-int func_004B5120(int arg0, int arg1)
+/* WHAT IT DOES: Starts Dynamite; it stands in the table of limit break effects.
+ * HOW: Loads the drawings, sets where the end of the fuse is and which way its sparks point,
+ *      takes the place for packets and starts the effect.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: 0 always. */
+/* @implements 0x004B5120 ff7 StartDynamiteAction */
+int StartDynamiteAction(int targets, int attacker)
 {
-    func_004B5090();
-    D_00AE32C8 = 0;
-    D_00AE32CA = 0xff4c;
-    D_00AE32CC = 0;
-    D_00AE32D8 = 0;
-    D_00AE32DA = 0;
-    D_00AE32DC = 80;
-    D_00AE32D0 = (S_0044246C_m50 *)D_00D7FB00;
-    func_004B52FD(arg0, arg1);
+    LoadDynamiteDrawings();
+    dynamiteFuseX = 0;
+    dynamiteFuseY = 0xff4c;
+    dynamiteFuseZ = 0;
+    dynamiteSparkX = 0;
+    dynamiteSparkY = 0;
+    dynamiteSparkZ = 80;
+    dynamitePacketPointer = (PsxTexturedPacket *)psxPacketBuffer;
+    StartDynamite(targets, attacker);
     return 0;
 }
 
-/* @draft 0x004B517C ff7 func_004B517C */
-void func_004B517C(int arg0, int arg1, S_004B517C_10 *arg2)
+/* WHAT IT DOES: Reads how a bone of an actor is turned in the present frame of its animation.
+ * HOW: Takes the animation from the list of the actor or from the one of its weapon, goes to
+ *      the present frame and reads three angles in degrees, which are turned into angles with
+ *      4096 to a full circle. Without a model or an animation the angles are 0.
+ * Entry: the actor; the bone, counted from 1; where the angles go.
+ * Exit: nothing; the three angles are set. */
+/* @implements 0x004B517C ff7 GetDynamiteHandAngles */
+void GetDynamiteHandAngles(int actor, int bone, EffectScratchVector *angles)
 {
-    float local_18;
-    S_00428FFC_mC *local_14g;
-    int unused_10o;
-    int local_Cg;
-    int local_8g;
-    S_00428FFC_mC *local_4i;
+    float degrees;
+    int animation;
+    int unused;
+    int motionIndex;
+    int present;
+    int ownModel;
 
-    arg1--;
-    arg2->f00 = 0;
-    arg2->f02 = 0;
-    arg2->f04 = 0;
-    local_8g = D_00BD2828[arg0].fBA0;
-    local_4i = (S_00428FFC_mC *)D_00BD2828[arg0].fBA8;
-    if (local_4i) {
-        local_14g = 0;
-        local_Cg = D_00BD2828[arg0].fBA4;
-        if (D_00BD2828[arg0].f1AC4) {
-            if (local_Cg >= 0 && local_Cg < *(int *)((char *)local_4i + 16)) {
-                local_14g = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_4i + 20) + local_Cg * 4);
+    bone--;
+    angles->x = 0;
+    angles->y = 0;
+    angles->z = 0;
+    present = battleActorStates[actor].animationFrame;
+    ownModel = battleActorStates[actor].model;
+    if (ownModel) {
+        animation = 0;
+        motionIndex = battleActorStates[actor].animationIndex;
+        if (battleActorStates[actor].weaponAnimationSet) {
+            if (motionIndex >= 0 && motionIndex < *(int *)((char *)ownModel + 16)) {
+                animation = *(int *)((char *)*(int *)((char *)ownModel + 20) + motionIndex * 4);
             }
-        } else if (local_Cg >= 0 && local_Cg < *(int *)((char *)local_4i + 8)) {
-            local_14g = (S_00428FFC_mC *)*(int *)((char *)*(int *)((char *)local_4i + 12) + local_Cg * 4);
+        } else if (motionIndex >= 0 && motionIndex < *(int *)((char *)ownModel + 8)) {
+            animation = *(int *)((char *)*(int *)((char *)ownModel + 12) + motionIndex * 4);
         }
-        if (local_14g) {
-            *(int *)&local_18 = *(int *)((char *)*(int *)((char *)*(int *)((char *)local_14g + 20) + D_00BD2828[arg0].fBA0 * 8 + 4) + arg1 * 12);
-            arg2->f00 = (int)(local_18 * 11.377778f);
-            *(int *)&local_18 = *(int *)((char *)*(int *)((char *)*(int *)((char *)local_14g + 20) + D_00BD2828[arg0].fBA0 * 8 + 4) + arg1 * 12 + 4);
-            arg2->f02 = (int)(local_18 * 11.377778f);
-            *(int *)&local_18 = *(int *)((char *)*(int *)((char *)*(int *)((char *)local_14g + 20) + D_00BD2828[arg0].fBA0 * 8 + 4) + arg1 * 12 + 8);
-            arg2->f04 = (int)(local_18 * 11.377778f);
+        if (animation) {
+            *(int *)&degrees = *(int *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + battleActorStates[actor].animationFrame * 8 + 4) + bone * 12);
+            angles->x = (int)(degrees * 11.377778f);
+            *(int *)&degrees = *(int *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + battleActorStates[actor].animationFrame * 8 + 4) + bone * 12 + 4);
+            angles->y = (int)(degrees * 11.377778f);
+            *(int *)&degrees = *(int *)((char *)*(int *)((char *)*(int *)((char *)animation + 20) + battleActorStates[actor].animationFrame * 8 + 4) + bone * 12 + 8);
+            angles->z = (int)(degrees * 11.377778f);
         }
     }
 }
 
-/* @draft 0x004B52FD ff7 func_004B52FD */
-void func_004B52FD(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of Dynamite.
+ * HOW: Notes the targets; the task is given their middle and the attacker.
+ * Entry: the targets, one bit each; the attacker.
+ * Exit: nothing; the task runs. */
+/* @implements 0x004B52FD ff7 StartDynamite */
+void StartDynamite(int targets, int attacker)
 {
-    S_004B52FD_m4 *local_4i;
+    EffectTask *newTask;
 
-    D_00AE32D4 = arg0;
-    local_4i = (S_004B52FD_m4 *)(func_005BEBC0((int)func_004B5349) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005BFE39(arg0, (S_005BFE39_C *)((int)local_4i + 12));
-    local_4i->f1E = arg1;
+    dynamiteTargets = targets;
+    newTask = &effectTasks[StartEffectTask((int)DirectDynamiteTask)];
+    GetTargetsCentre(targets, (PointWork *)((int)newTask + 12));
+    newTask->otherActor = attacker;
 }
 
-/* @draft 0x004B5349 ff7 func_004B5349 */
-void func_004B5349(void)
+/* WHAT IT DOES: Directs Dynamite: the stick in the hand, the burning fuse, the throw and the
+ *      blast.
+ * HOW: The stick shows in the hand from frame 17 and its fuse sounds at frame 42. At frame 70
+ *      it leaves the hand so that it reaches the middle of the targets in twenty frames. At
+ *      frame 90 the blast and twenty pieces start with a sound. The hit is told at frame 110
+ *      and the task ends at frame 120.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B5349 ff7 DirectDynamiteTask */
+void DirectDynamiteTask(void)
 {
-    S_004B5349_m10 *local_10i;
-    int unused_Ch;
-    s16 local_8e;
-    S_004B5349_m4 *local_4i;
+    MovingEffectTask *newTask;
+    int notUsed;
+    s16 i;
+    MovingEffectTask *effect;
 
-    local_4i = (S_004B5349_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_4i->f02) {
-            func_0073BEB3(278, 0);
-            func_0073BEB3(250, 0);
+        if (!effect->frame) {
+            LoadSoundEffect(278, 0);
+            LoadSoundEffect(250, 0);
         }
-        if (local_4i->f02 == 17) {
-            local_10i = (S_004B5349_m10 *)(func_005BEBC0((int)func_004B5B53) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10i->f1E = local_4i->f1E;
+        if (effect->frame == 17) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawHeldDynamiteTask)];
+            newTask->otherActor = effect->otherActor;
         }
-        if (local_4i->f02 == 42) {
-            func_00430CA2(278, local_4i->f1E, 64);
+        if (effect->frame == 42) {
+            PlayBattleSoundAtActor(278, effect->otherActor, 64);
         }
-        if (local_4i->f02 == 70) {
-            local_10i = (S_004B5349_m10 *)(func_005BEBC0((int)func_004B564A) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_4i->f1E, D_00BD2828[local_4i->f1E].f34, (P_00BADF18 *)((int)local_10i + 4));
-            local_10i->f14 = func_00662033(local_4i->f0C - local_10i->f04, local_4i->f10 - local_10i->f08);
-            local_10i->f0C = (local_4i->f0C - local_10i->f04) / 20;
-            local_10i->f0E = 0xff38;
-            local_10i->f10 = (local_4i->f10 - local_10i->f08) / 20;
+        if (effect->frame == 70) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawThrownDynamiteTask)];
+            GetActorBonePosition(effect->otherActor, battleActorStates[effect->otherActor].attachPart9, (PointWork *)((int)newTask + 4));
+            newTask->valueC = PsxArcTan(effect->stepX - newTask->x, effect->stepZ - newTask->z);
+            newTask->stepX = (effect->stepX - newTask->x) / 20;
+            newTask->stepY = 0xff38;
+            newTask->stepZ = (effect->stepZ - newTask->z) / 20;
         }
-        if (local_4i->f02 == 110) {
-            for (local_8e = 0; local_8e < 10; local_8e++) {
-                if (D_00AE32D4 & 1 << local_8e) {
-                    func_005C00C8(local_8e);
+        if (effect->frame == 110) {
+            for (i = 0; i < 10; i++) {
+                if (dynamiteTargets & 1 << i) {
+                    ShowTargetHit(i);
                 }
             }
         }
-        if (local_4i->f02 == 90) {
-            local_10i = (S_004B5349_m10 *)(func_005BEBC0((int)func_004B60CA) * 32 + (int)&D_00BECDC8[0].f00);
-            local_10i->f04 = local_4i->f0C;
-            local_10i->f06 = 0;
-            local_10i->f08 = local_4i->f10;
-            for (local_8e = 0; local_8e < 20; local_8e++) {
-                local_10i = (S_004B5349_m10 *)(func_005BEBC0((int)func_004B5E50) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10i->f04 = local_4i->f0C;
-                local_10i->f08 = local_4i->f10;
-                local_10i->f06 = 0;
-                func_005D2F8C(-300, 50, (P_00BADF18 *)((int)local_10i + 12));
-                local_10i->f1A = rand() % 3;
+        if (effect->frame == 90) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDynamiteBlastTask)];
+            newTask->x = effect->stepX;
+            newTask->y = 0;
+            newTask->z = effect->stepZ;
+            for (i = 0; i < 20; i++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawDynamitePieceTask)];
+                newTask->x = effect->stepX;
+                newTask->z = effect->stepZ;
+                newTask->y = 0;
+                RandomPointOnSphere(-300, 50, (PointWork *)((int)newTask + 12));
+                newTask->stepD = rand() % 3;
             }
-            func_00430CA2(250, -1, 64);
+            PlayBattleSoundAtActor(250, -1, 64);
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 120) {
-            local_4i->f00 = 0xffff;
-            func_0073BF7B(278, 15);
-            func_0073BF7B(250, 15);
+        effect->frame++;
+        if (effect->frame == 120) {
+            effect->state = 0xffff;
+            UnloadSoundEffect(278, 15);
+            UnloadSoundEffect(250, 15);
         }
     }
 }
 
-/* @draft 0x004B564A ff7 func_004B564A */
-void func_004B564A(void)
+/* WHAT IT DOES: Draws the stick of dynamite as it flies through the air.
+ * HOW: It turns over as it goes, rises and falls again with a pull of 20 a frame, and has the
+ *      sparks of the fuse with it.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B564A ff7 DrawThrownDynamiteTask */
+void DrawThrownDynamiteTask(void)
 {
-    int local_68g[4];
-    int local_58e[2];
-    int local_50c[2];
-    int unused_48l;
-    S_004B564A_m44 *local_44p;
-    int unused_40h[8];
-    int local_20m[8];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int moveZ[2];
+    int spare;
+    MovingEffectTask *current;
+    int unused[8];
+    int screenMatrix[8];
 
-    local_44p = (S_004B564A_m44 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FFC30 = func_00688905(0, D_00AE32E0);
-    D_00AE32EC = -local_44p->f02 * 512;
-    D_00AE32EA = local_44p->f14 + 0x400;
-    func_0066239E((P_00B3F1F0 *)D_00AE32E8, (S_00663133_8 *)(int)local_68g);
-    func_00662E50((S_005D2B8F_C *)(int)local_68g, (P_00A97BB4 *)D_007FFC20);
-    *(int *)((char *)local_58e + 2) = local_44p->f04;
-    *(int *)((char *)local_58e + 6) = local_44p->f06;
-    *(int *)((char *)local_50c + 2) = local_44p->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_68g, (S_00660E0B_8 *)(int)local_20m);
-    func_00663133((S_00663133_8 *)(int)local_20m);
-    func_006631C7((S_00660E0B_8 *)(int)local_20m);
-    func_00662E1F(0, 0, 0);
-    D_00AE32D0 = func_005D1B14((S_005D1B14_8 *)&D_007FFC30, D_00BD27D8 + 112, 12, D_00AE32D0);
-    func_004B57DB((S_004B57DB_8 *)((int)local_44p + 4), (P_00B3F1F0 *)D_00AE32E8, 0);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    dynamiteThrownModel = GetDrawingOfSet(0, dynamiteDrawings);
+    dynamiteThrownTurnZ = -current->frame * 512;
+    dynamiteThrownTurnY = current->valueC + 0x400;
+    PsxRotMatrix((EffectScratchVector *)dynamiteThrownAngles, (PsxTurnMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)dynamiteThrownScale);
+    *(int *)((char *)shiftXY + 2) = current->x;
+    *(int *)((char *)shiftXY + 6) = current->y;
+    *(int *)((char *)moveZ + 2) = current->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    dynamitePacketPointer = DrawEffectModel((ModelDrawRequest *)&dynamiteThrownModel, battleOrderingTable + 112, 12, dynamitePacketPointer);
+    DrawDynamiteFuseSparks((PointWork *)((int)current + 4), (EffectScratchVector *)dynamiteThrownAngles, 0);
+    if (battlePaused) {
     } else {
-        local_44p->f04 += local_44p->f0C;
-        local_44p->f06 += local_44p->f0E;
-        local_44p->f08 += local_44p->f10;
-        local_44p->f0E += 20;
-        local_44p->f02++;
-        if (local_44p->f02 == 20) {
-            local_44p->f00 = 0xffff;
+        current->x += current->stepX;
+        current->y += current->stepY;
+        current->z += current->stepZ;
+        current->stepY += 20;
+        current->frame++;
+        if (current->frame == 20) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B57DB ff7 func_004B57DB */
-void func_004B57DB(S_004B57DB_8 *arg0, P_00B3F1F0 *arg1, s16 arg2)
+/* WHAT IT DOES: Draws the sparks at the end of the burning fuse.
+ * HOW: The end of the fuse is worked out from the place and the turn of the stick. Ten times it
+ *      draws a line that is dark at the fuse and orange outside, and an orange dot, both in
+ *      random directions and 100 to 199 long. All of them use the same place for the packet.
+ * Entry: the place of the stick; its turn; the turn of the actor that holds it.
+ * Exit: nothing; the packets are drawn. */
+/* @implements 0x004B57DB ff7 DrawDynamiteFuseSparks */
+void DrawDynamiteFuseSparks(PointWork *place, EffectScratchVector *stickAngles, s16 actorTurn)
 {
-    u8 local_5Cm[4];
-    s16 local_58[2];
-    s16 local_54h;
-    s16 local_50e[2];
-    s16 local_4Ci;
-    int local_48c;
-    S_00669EEE_m64 *local_44d;
-    int local_40b[4];
-    int local_30c[2];
-    int local_28p[2];
-    int local_20a;
-    s16 local_1Ca;
-    int local_18o[3];
-    int local_Ck[2];
-    S_004B57DB_m4 *local_4i;
+    u8 kinds[4];
+    s16 rotation[2];
+    s16 angleZ;
+    s16 fuseEnd[2];
+    s16 fuseEndZNow;
+    int oneClipFlags;
+    PsxPacket *dot;
+    int matrixNow[4];
+    int placeXY[2];
+    int placeZ[2];
+    int farAway;
+    s16 iNow;
+    int screenPointNow[3];
+    int sparkPlace[2];
+    PsxShadedQuadBytes *line;
 
-    func_0066239E(arg1, (S_00663133_8 *)(int)local_40b);
-    func_0066217C(arg2, (S_005D2B8F_C *)(int)local_40b);
-    *(int *)((char *)local_30c + 2) = arg0->f00;
-    *(int *)((char *)local_30c + 6) = arg0->f02;
-    *(int *)((char *)local_28p + 2) = arg0->f04;
-    func_00663133((S_00663133_8 *)(int)local_40b);
-    func_006631C7((S_00660E0B_8 *)(int)local_40b);
-    func_00666D40();
-    func_00662A63((P_009E5084 *)&D_00AE32C8, (S_00662A63_C *)(int)local_50e, (int *)(int)&local_48c);
-    for (local_1Ca = 0; local_1Ca < 10; local_1Ca++) {
-        local_58[0] = rand() % 0x1000;
-        local_58[1] = rand() % 0x1000;
-        local_54h = 0;
-        func_00662598((P_009E5084 *)(int)local_58, (S_005D2B8F_C *)(int)local_40b);
-        *(int *)((char *)local_30c + 2) = local_50e[0];
-        *(int *)((char *)local_30c + 6) = local_50e[1];
-        *(int *)((char *)local_28p + 2) = local_4Ci;
-        func_00663133((S_00663133_8 *)(int)local_40b);
-        func_006631C7((S_00660E0B_8 *)(int)local_40b);
-        func_00666D40();
-        D_00AE32DC = rand() % 100 + 100;
-        func_00662A63((P_009E5084 *)&D_00AE32D8, (S_00662A63_C *)(int)local_Ck, (int *)(int)&local_48c);
-        func_00663133((S_00663133_8 *)D_00BEE1E0);
-        func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-        func_00666D40();
-        local_4i = (S_004B57DB_m4 *)D_00AE32D0;
-        local_4i->f00 = local_4i->f00 & 0xffffff | 0x4000000;
-        local_4i->f07 = 80;
+    PsxRotMatrix(stickAngles, (PsxTurnMatrix *)matrixNow);
+    PsxRotMatrixY(actorTurn, (PsxMatrix *)matrixNow);
+    *(int *)((char *)placeXY + 2) = place->x;
+    *(int *)((char *)placeXY + 6) = place->y;
+    *(int *)((char *)placeZ + 2) = place->z;
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+    UpdateGteMatrices();
+    PsxRotTransSV((EffectScratchVector *)&dynamiteFuseX, (EffectScratchVector *)fuseEnd, &oneClipFlags);
+    for (iNow = 0; iNow < 10; iNow++) {
+        rotation[0] = rand() % 0x1000;
+        rotation[1] = rand() % 0x1000;
+        angleZ = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)rotation, (PsxMatrix *)matrixNow);
+        *(int *)((char *)placeXY + 2) = fuseEnd[0];
+        *(int *)((char *)placeXY + 6) = fuseEnd[1];
+        *(int *)((char *)placeZ + 2) = fuseEndZNow;
+        PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+        PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+        UpdateGteMatrices();
+        dynamiteSparkZ = rand() % 100 + 100;
+        PsxRotTransSV((EffectScratchVector *)&dynamiteSparkX, (EffectScratchVector *)sparkPlace, &oneClipFlags);
+        PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+        UpdateGteMatrices();
+        line = (PsxShadedQuadBytes *)dynamitePacketPointer;
+        line->tag = line->tag & 0xffffff | 0x4000000;
+        line->code = 80;
         if (1) {
-            local_4i->f07 = local_4i->f07 | 2;
-            local_5Cm[3] = local_4i->f07;
+            line->code = line->code | 2;
+            kinds[3] = line->code;
         } else {
-            local_4i->f07 = local_4i->f07 & ~0x2;
-            local_5Cm[3] = local_4i->f07;
+            line->code = line->code & ~0x2;
+            kinds[3] = line->code;
         }
-        local_20a = func_00667605((P_00A9D7E0 *)(int)local_50e, (int)local_18o, (int *)(int)&local_48c);
-        if (local_20a > 0) {
-            local_4i->f0E = 0;
-            local_4i->f06 = 0;
-            local_4i->f05 = 0;
-            local_4i->f04 = 0;
-            local_4i->f0D = 64;
-            local_4i->f0C = 128;
-            func_0066762B((S_00667052_8 *)(int)local_Ck, (int)local_18o, (int *)(int)&local_48c);
-            func_00669EEE((S_00669EEE_m64 *)local_4i);
+        farAway = PsxTransformCorner0((ScratchCorners *)fuseEnd, (int)screenPointNow, &oneClipFlags);
+        if (farAway > 0) {
+            line->blue1 = 0;
+            line->blue0 = 0;
+            line->green0 = 0;
+            line->red0 = 0;
+            line->green1 = 64;
+            line->red1 = 128;
+            PsxTransformCorner1((EffectScratchVector *)sparkPlace, (int)screenPointNow, &oneClipFlags);
+            DrawPsxPrimitive((PsxPacket *)line);
         }
-        local_58[0] = rand() % 0x1000;
-        local_58[1] = rand() % 0x1000;
-        local_54h = 0;
-        func_00662598((P_009E5084 *)(int)local_58, (S_005D2B8F_C *)(int)local_40b);
-        func_00663133((S_00663133_8 *)(int)local_40b);
-        func_006631C7((S_00660E0B_8 *)(int)local_40b);
-        func_00666D40();
-        D_00AE32DC = rand() % 100 + 100;
-        func_00662A63((P_009E5084 *)&D_00AE32D8, (S_00662A63_C *)(int)local_Ck, (int *)(int)&local_48c);
-        func_00663133((S_00663133_8 *)D_00BEE1E0);
-        func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-        func_00666D40();
-        local_44d = (S_00669EEE_m64 *)D_00AE32D0;
-        local_44d->f00 = local_44d->f00 & 0xffffff | 0x2000000;
-        local_44d->f07 = 104;
+        rotation[0] = rand() % 0x1000;
+        rotation[1] = rand() % 0x1000;
+        angleZ = 0;
+        PsxRotMatrixYXZ((EffectScratchVector *)rotation, (PsxMatrix *)matrixNow);
+        PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+        PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+        UpdateGteMatrices();
+        dynamiteSparkZ = rand() % 100 + 100;
+        PsxRotTransSV((EffectScratchVector *)&dynamiteSparkX, (EffectScratchVector *)sparkPlace, &oneClipFlags);
+        PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+        UpdateGteMatrices();
+        dot = (PsxPacket *)dynamitePacketPointer;
+        dot->tag = dot->tag & 0xffffff | 0x2000000;
+        dot->code = 104;
         if (1) {
-            local_44d->f07 = local_44d->f07 | 2;
-            local_5Cm[2] = local_44d->f07;
+            dot->code = dot->code | 2;
+            kinds[2] = dot->code;
         } else {
-            local_44d->f07 = local_44d->f07 & ~0x2;
-            local_5Cm[2] = local_44d->f07;
+            dot->code = dot->code & ~0x2;
+            kinds[2] = dot->code;
         }
-        local_20a = func_00667605((P_00A9D7E0 *)(int)local_Ck, (int)local_18o, (int *)(int)&local_48c);
-        if (local_20a > 0) {
-            local_44d->f04 = 128;
-            local_44d->f05 = 64;
-            local_44d->f06 = 0;
-            func_00669EEE(local_44d);
-        }
-    }
-}
-
-/* @draft 0x004B5B53 ff7 func_004B5B53 */
-void func_004B5B53(void)
-{
-    int local_98h;
-    s16 local_94i[2];
-    s16 local_90f;
-    s16 local_8Cj[2];
-    s16 local_88d;
-    s16 local_84e[2];
-    s16 local_80;
-    int unused_7Cl;
-    int local_78p[4];
-    int local_68b[2];
-    int local_60o[2];
-    int unused_58j[3];
-    S_004B5B53_m4C *local_4Cp;
-    int unused_48h[9];
-    int local_24l[8];
-    s16 local_4i;
-
-    local_4Cp = (S_004B5B53_m4C *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FFC50 = func_00688905(0, D_00AE32E0);
-    func_005D2D70(local_4Cp->f1E, D_00BD2828[local_4Cp->f1E].f31, (P_00BADF18 *)(int)local_84e);
-    local_94i[0] = *(s16 *)((char *)D_00BD2828 + local_4Cp->f1E * 6892 + D_00BD2828[local_4Cp->f1E].f31 * 52 + 402);
-    local_94i[1] = *(s16 *)((char *)D_00BD2828 + local_4Cp->f1E * 6892 + D_00BD2828[local_4Cp->f1E].f31 * 52 + 404);
-    local_90f = *(s16 *)((char *)D_00BD2828 + local_4Cp->f1E * 6892 + D_00BD2828[local_4Cp->f1E].f31 * 52 + 406);
-    local_4i = D_00BD2828[local_4Cp->f1E].f160;
-    func_004B517C(local_4Cp->f1E, D_00BD2828[local_4Cp->f1E].f31, (S_004B517C_10 *)(int)local_94i);
-    func_0066239E((P_00B3F1F0 *)(int)local_94i, (S_00663133_8 *)(int)local_78p);
-    func_0066217C(local_4i, (S_005D2B8F_C *)(int)local_78p);
-    local_8Cj[0] = 20;
-    local_8Cj[1] = 0xffce;
-    local_88d = 0xffe2;
-    *(int *)((char *)local_68b + 2) = local_84e[0];
-    *(int *)((char *)local_68b + 6) = local_84e[1];
-    *(int *)((char *)local_60o + 2) = local_80;
-    func_00663133((S_00663133_8 *)(int)local_78p);
-    func_006631C7((S_00660E0B_8 *)(int)local_78p);
-    func_00662A63((P_009E5084 *)(int)local_8Cj, (S_00662A63_C *)(int)local_84e, (int *)(int)&local_98h);
-    local_94i[0] -= 600;
-    local_90f -= 400;
-    func_0066239E((P_00B3F1F0 *)(int)local_94i, (S_00663133_8 *)(int)local_78p);
-    func_0066217C(local_4i, (S_005D2B8F_C *)(int)local_78p);
-    func_00662E50((S_005D2B8F_C *)(int)local_78p, (P_00A97BB4 *)D_007FFC40);
-    *(int *)((char *)local_68b + 2) = local_84e[0];
-    *(int *)((char *)local_68b + 6) = local_84e[1];
-    *(int *)((char *)local_60o + 2) = local_80;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_78p, (S_00660E0B_8 *)(int)local_24l);
-    func_00663133((S_00663133_8 *)(int)local_24l);
-    func_006631C7((S_00660E0B_8 *)(int)local_24l);
-    func_00662E1F(0, 0, 0);
-    D_00AE32D0 = func_005D1B14((S_005D1B14_8 *)&D_007FFC50, D_00BD27D8 + 112, 12, D_00AE32D0);
-    if (local_4Cp->f02 >= 25) {
-        func_004B57DB((S_004B57DB_8 *)(int)local_84e, (P_00B3F1F0 *)(int)local_94i, local_4i);
-    }
-    if (D_00DB2454) {
-    } else {
-        local_4Cp->f02++;
-        if (local_4Cp->f02 == 53) {
-            local_4Cp->f00 = 0xffff;
+        farAway = PsxTransformCorner0((ScratchCorners *)sparkPlace, (int)screenPointNow, &oneClipFlags);
+        if (farAway > 0) {
+            dot->red = 128;
+            dot->green = 64;
+            dot->blue = 0;
+            DrawPsxPrimitive(dot);
         }
     }
 }
 
-/* @draft 0x004B5E50 ff7 func_004B5E50 */
-void func_004B5E50(void)
+/* WHAT IT DOES: Draws the stick of dynamite in the attacker's hand.
+ * HOW: The hand's place and its turn in the present frame give the matrix; a small offset puts
+ *      the stick between the fingers and two fixed angles tip it. From frame 25 the fuse
+ *      sparks. The task ends at frame 53. The first reading of the hand's angles is thrown away
+ *      by the second.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B5B53 ff7 DrawHeldDynamiteTask */
+void DrawHeldDynamiteTask(void)
 {
-    s16 local_58j[2];
-    s16 local_54g;
-    int local_50h[8];
-    s16 local_30g;
-    s16 local_2Cg;
-    s16 local_28e[2];
-    s16 local_24c;
-    s16 local_20p;
-    s16 local_1Cd[8];
-    s16 local_Cj;
-    int local_8h;
-    S_004B5E50_m4 *local_4i;
+    int theClipFlags;
+    s16 turns[2];
+    s16 rollAngle;
+    s16 gripRoom[2];
+    s16 myGripZ;
+    s16 stickPlace[2];
+    s16 handPlaceZ;
+    int notUsed;
+    int curMatrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    int spare[3];
+    EffectTask *current;
+    int unused[9];
+    int screenMatrix[8];
+    s16 oneActorTurn;
 
-    local_4i = (S_004B5E50_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FFC60 = func_00688985(2, D_00AE32E0);
-    D_007FFC64 = func_00688945(2, D_00AE32E0);
-    for (local_Cj = 0; local_Cj < 3; local_Cj++) {
-        *(s16 *)((char *)&local_20p + local_Cj * 2) = 0;
-        local_28e[local_Cj + 1] = 0;
-        *(s16 *)((char *)&local_2Cg + local_Cj * 2) = 0;
+    current = &effectTasks[currentEffectTask];
+    dynamiteHeldModel = GetDrawingOfSet(0, dynamiteDrawings);
+    GetActorBonePosition(current->otherActor, battleActorStates[current->otherActor].attachPart6, (PointWork *)stickPlace);
+    turns[0] = *(s16 *)((char *)battleActorStates + current->otherActor * 6892 + battleActorStates[current->otherActor].attachPart6 * 52 + 402);
+    turns[1] = *(s16 *)((char *)battleActorStates + current->otherActor * 6892 + battleActorStates[current->otherActor].attachPart6 * 52 + 404);
+    rollAngle = *(s16 *)((char *)battleActorStates + current->otherActor * 6892 + battleActorStates[current->otherActor].attachPart6 * 52 + 406);
+    oneActorTurn = battleActorStates[current->otherActor].turnY;
+    GetDynamiteHandAngles(current->otherActor, battleActorStates[current->otherActor].attachPart6, (EffectScratchVector *)turns);
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)curMatrix);
+    PsxRotMatrixY(oneActorTurn, (PsxMatrix *)curMatrix);
+    gripRoom[0] = 20;
+    gripRoom[1] = 0xffce;
+    myGripZ = 0xffe2;
+    *(int *)((char *)placeXY + 2) = stickPlace[0];
+    *(int *)((char *)placeXY + 6) = stickPlace[1];
+    *(int *)((char *)placeZ + 2) = handPlaceZ;
+    PsxSetRotMatrix((PsxTurnMatrix *)curMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)curMatrix);
+    PsxRotTransSV((EffectScratchVector *)gripRoom, (EffectScratchVector *)stickPlace, &theClipFlags);
+    turns[0] -= 600;
+    rollAngle -= 400;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)curMatrix);
+    PsxRotMatrixY(oneActorTurn, (PsxMatrix *)curMatrix);
+    PsxScaleMatrix((PsxMatrix *)curMatrix, (ScaleWork *)dynamiteHeldScale);
+    *(int *)((char *)placeXY + 2) = stickPlace[0];
+    *(int *)((char *)placeXY + 6) = stickPlace[1];
+    *(int *)((char *)placeZ + 2) = handPlaceZ;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)curMatrix, (PsxMatrixNode *)screenMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)screenMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)screenMatrix);
+    PsxSetFarColour(0, 0, 0);
+    dynamitePacketPointer = DrawEffectModel((ModelDrawRequest *)&dynamiteHeldModel, battleOrderingTable + 112, 12, dynamitePacketPointer);
+    if (current->frame >= 25) {
+        DrawDynamiteFuseSparks((PointWork *)stickPlace, (EffectScratchVector *)turns, oneActorTurn);
     }
-    local_30g = local_4i->f02 < 22 ? 8 : 30 - local_4i->f02;
-    local_58j[1] = 0;
-    local_58j[0] = local_58j[1];
-    local_54g = local_4i->f16;
-    func_00663133((S_00663133_8 *)D_00BEE1E0);
-    func_006631C7((S_00660E0B_8 *)D_00BEE1E0);
-    func_0066298C((P_009E5084 *)((int)local_4i + 4), (P_00A21A58 *)(int)(char *)((char *)local_1Cd + 2), (int *)(int)&local_8h);
-    local_1Cd[0] = 0x800;
-    local_24c = local_1Cd[0];
-    local_2Cg = local_24c;
-    func_00662598((P_009E5084 *)(int)local_58j, (S_005D2B8F_C *)(int)local_50h);
-    func_006619F6((S_00663133_8 *)(int)&local_2Cg, (S_005D2B8F_C *)(int)local_50h);
-    func_00663133((S_00663133_8 *)(int)&local_2Cg);
-    func_006631C7((S_00660E0B_8 *)(int)&local_2Cg);
-    D_007FFC6C = local_4i->f1A;
-    D_007FFC6B = local_30g - 8 ? 46 : 44;
-    D_007FFC6A = local_30g * 16;
-    D_007FFC69 = D_007FFC6A;
-    D_007FFC68 = D_007FFC69;
-    D_00BEC990 = func_005D1F6B((S_005D1F6B_8 *)&D_007FFC60, D_00BD27D8 + 112, 12, D_00BEC990);
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        if (local_4i->f06 > 0) {
-            local_4i->f06 = 0;
-            local_4i->f0E *= -1;
-        }
-        local_4i->f0E += 20;
-        local_4i->f16 += 512;
-        local_4i->f02++;
-        if (local_4i->f02 == 30) {
-            local_4i->f00 = 0xffff;
+        current->frame++;
+        if (current->frame == 53) {
+            current->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x004B60CA ff7 func_004B60CA */
-void func_004B60CA(void)
+/* WHAT IT DOES: Draws a piece that the blast throws out and moves it.
+ * HOW: The picture faces the camera and spins. The piece falls with a pull of 20 a frame and
+ *      jumps up again from the ground. In the last eight of its thirty frames it is drawn
+ *      see-through and gets darker.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B5E50 ff7 DrawDynamitePieceTask */
+void DrawDynamitePieceTask(void)
 {
-    int unused_90o;
-    s16 local_8Ci[2];
-    s16 local_88g;
-    int unused_84l[3];
-    int local_78e[4];
-    int local_68[2];
-    int local_60d[2];
-    int unused_58m[4];
-    S_004B60CA_m48 *local_48b;
-    int unused_44k;
-    int local_40a[12];
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    int matrix[8];
+    s16 light;
+    s16 diagonalX;
+    s16 faceRowY[2];
+    s16 diagonalY;
+    s16 faceRowZ;
+    s16 diagonalZ[8];
+    s16 theI;
+    int flags;
+    MovingEffectTask *oneTask;
 
-    local_48b = (S_004B60CA_m48 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_007FFC78 = func_00688905(1, D_00AE32E0);
-    local_8Ci[1] = local_48b->f02 * 32;
-    local_88g = 0;
-    local_8Ci[0] = local_88g;
-    func_0066239E((P_00B3F1F0 *)(int)local_8Ci, (S_00663133_8 *)(int)local_78e);
-    local_8h = local_48b->f02 * 200 + 0x400;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_78e, (P_00A97BB4 *)(int)&local_10n);
-    *(int *)((char *)local_68 + 2) = local_48b->f04;
-    *(int *)((char *)local_68 + 6) = local_48b->f06;
-    *(int *)((char *)local_60d + 2) = local_48b->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_78e, (S_00660E0B_8 *)(int)local_40a);
-    func_00663133((S_00663133_8 *)(int)local_40a);
-    func_006631C7((S_00660E0B_8 *)(int)local_40a);
-    D_007FFC82 = local_48b->f02 * 120;
-    D_00AE32D0 = func_005D1B14((S_005D1B14_8 *)&D_007FFC78, D_00BD27D8 + 112, 12, D_00AE32D0);
-    if (D_00DB2454) {
+    oneTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    dynamitePieceAnimation = GetSecondOfSet(2, dynamiteDrawings);
+    dynamitePieceTexture = GetSpriteOfSet(2, dynamiteDrawings);
+    for (theI = 0; theI < 3; theI++) {
+        *(s16 *)((char *)&faceRowZ + theI * 2) = 0;
+        faceRowY[theI + 1] = 0;
+        *(s16 *)((char *)&diagonalX + theI * 2) = 0;
+    }
+    light = oneTask->frame < 22 ? 8 : 30 - oneTask->frame;
+    turns[1] = 0;
+    turns[0] = turns[1];
+    angleZ = oneTask->stepC;
+    PsxSetRotMatrix((PsxTurnMatrix *)battleCameraMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)battleCameraMatrix);
+    PsxRotTrans((EffectScratchVector *)((int)oneTask + 4), (EffectScratchWork *)((char *)diagonalZ + 2), &flags);
+    diagonalZ[0] = 0x800;
+    diagonalY = diagonalZ[0];
+    diagonalX = diagonalY;
+    PsxRotMatrixYXZ((EffectScratchVector *)turns, (PsxMatrix *)matrix);
+    PsxMulMatrix((PsxTurnMatrix *)&diagonalX, (PsxMatrix *)matrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)&diagonalX);
+    PsxSetTransMatrix((PsxMatrixNode *)&diagonalX);
+    dynamitePieceFrame = oneTask->stepD;
+    dynamitePieceCode = light - 8 ? 46 : 44;
+    dynamitePieceBlue = light * 16;
+    dynamitePieceGreen = dynamitePieceBlue;
+    dynamitePieceRed = dynamitePieceGreen;
+    battlePacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&dynamitePieceAnimation, battleOrderingTable + 112, 12, battlePacketPointer);
+    if (battlePaused) {
     } else {
-        local_48b->f02++;
-        if (local_48b->f02 == 30) {
-            local_48b->f00 = 0xffff;
+        oneTask->x += oneTask->stepX;
+        oneTask->y += oneTask->stepY;
+        oneTask->z += oneTask->stepZ;
+        if (oneTask->y > 0) {
+            oneTask->y = 0;
+            oneTask->stepY *= -1;
+        }
+        oneTask->stepY += 20;
+        oneTask->stepC += 512;
+        oneTask->frame++;
+        if (oneTask->frame == 30) {
+            oneTask->state = 0xffff;
+        }
+    }
+}
+
+/* WHAT IT DOES: Draws the blast of the dynamite.
+ * HOW: It grows and turns evenly and fades to black in thirty frames.
+ * Entry: none; reads the running task (currentEffectTask).
+ * Exit: nothing; the task ends itself after its last frame. */
+/* @implements 0x004B60CA ff7 DrawDynamiteBlastTask */
+void DrawDynamiteBlastTask(void)
+{
+    int ownUnused;
+    s16 turns[2];
+    s16 angleZ;
+    int curUnused[3];
+    int matrix[4];
+    int placeXY[2];
+    int placeZ[2];
+    int spare[4];
+    EffectTask *current;
+    int unused;
+    int viewMatrixRoom[12];
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
+
+    current = &effectTasks[currentEffectTask];
+    dynamiteBlastModel = GetDrawingOfSet(1, dynamiteDrawings);
+    turns[1] = current->frame * 32;
+    angleZ = 0;
+    turns[0] = angleZ;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)matrix);
+    scaleZ = current->frame * 200 + 0x400;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrix, (ScaleWork *)&scaleX);
+    *(int *)((char *)placeXY + 2) = current->x;
+    *(int *)((char *)placeXY + 6) = current->y;
+    *(int *)((char *)placeZ + 2) = current->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrix, (PsxMatrixNode *)viewMatrixRoom);
+    PsxSetRotMatrix((PsxTurnMatrix *)viewMatrixRoom);
+    PsxSetTransMatrix((PsxMatrixNode *)viewMatrixRoom);
+    dynamiteBlastFade = current->frame * 120;
+    dynamitePacketPointer = DrawEffectModel((ModelDrawRequest *)&dynamiteBlastModel, battleOrderingTable + 112, 12, dynamitePacketPointer);
+    if (battlePaused) {
+    } else {
+        current->frame++;
+        if (current->frame == 30) {
+            current->state = 0xffff;
         }
     }
 }

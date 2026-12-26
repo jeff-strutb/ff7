@@ -1,231 +1,274 @@
 #include "game.h"
 
-/* @draft 0x00553550 ff7 func_00553550 */
-void func_00553550(void)
+/* WHAT IT DOES: Loads the pictures of the enemy attack that squirts ink at the target.
+ * HOW: Does nothing when the battle's resources are missing or the set is there already. Asks
+ *      for the six files of the folder SPECIAL/SUMI with keep kind 0.
+ * Entry: nothing.
+ * Exit: the set of the ink is loaded. */
+/* @implements 0x00553550 ff7 LoadInkEffect */
+void LoadInkEffect(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int myDrawingCount;
+    int folderPath[50];
+    int resourcePart;
+    int request[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B6076C) {
-        local_E4o = 6;
-        local_4i = (S_00428FFC_mC *)D_0089D3C0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/SUMI", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B6076C, local_18e);
+    if (battleResources && !inkSet) {
+        myDrawingCount = 6;
+        drawings = inkFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)request;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/SUMI", folderPath);
+        LoadDrawingSet((void *)myDrawingCount, drawings, setOptions, (int *)&inkSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x005535E0 ff7 func_005535E0 */
-void func_005535E0(int arg0, int arg1)
+/* WHAT IT DOES: Starts the enemy attack that squirts ink at the target.
+ * HOW: Loads the pictures, starts the attack for each target four frames apart and plays the
+ *      sound.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x005535E0 ff7 StartInkEffect */
+void StartInkEffect(int targets, int attacker)
 {
-    func_00553550();
-    func_005BFCAE(arg0, arg1, 4, (int)func_00553615);
-    func_00430CA2(138, arg1, 64);
+    LoadInkEffect();
+    ForEachTarget(targets, attacker, 4, (int)StartInkOnTarget);
+    PlayBattleSoundAtActor(138, attacker, 64);
 }
 
-/* @draft 0x00553615 ff7 func_00553615 */
-void func_00553615(int arg0, int arg1)
+/* WHAT IT DOES: Starts the ink for one target.
+ * HOW: Takes a point on the attacker and works out the movement to the middle of the target,
+ *      over twelve frames in the first form and ten in the second.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00553615 ff7 StartInkOnTarget */
+void StartInkOnTarget(int target, int attacker)
 {
-    S_00553615_mC *local_Cb;
-    s16 local_8[2];
-    s16 local_4i;
+    MovingEffectTask *newTask;
+    s16 targetPlace[2];
+    s16 targetPlaceZ;
 
-    local_Cb = (S_00553615_mC *)(func_005BEBC0((int)func_0055374F) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f34, (P_00BADF18 *)((int)local_Cb + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)(int)local_8);
-    switch (D_00B60770) {
+    newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunInkEffect)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart9, (PointWork *)((int)newTask + 4));
+    GetActorBonePosition(target, battleActorStates[target].centerPart, (PointWork *)targetPlace);
+    switch (inkForm) {
     case 0:
-        local_Cb->f0C = (local_8[0] - local_Cb->f04) / 12;
-        local_Cb->f0E = (local_8[1] - local_Cb->f06) / 12;
-        local_Cb->f10 = (local_4i - local_Cb->f08) / 12;
+        newTask->stepX = (targetPlace[0] - newTask->x) / 12;
+        newTask->stepY = (targetPlace[1] - newTask->y) / 12;
+        newTask->stepZ = (targetPlaceZ - newTask->z) / 12;
         break;
     case 1:
-        local_Cb->f0C = (local_8[0] - local_Cb->f04) / 10;
-        local_Cb->f0E = (local_8[1] - local_Cb->f06) / 10;
-        local_Cb->f10 = (local_4i - local_Cb->f08) / 10;
+        newTask->stepX = (targetPlace[0] - newTask->x) / 10;
+        newTask->stepY = (targetPlace[1] - newTask->y) / 10;
+        newTask->stepZ = (targetPlaceZ - newTask->z) / 10;
     }
-    local_Cb->f18 = arg0;
+    newTask->valueD = target;
 }
 
-/* @draft 0x0055374F ff7 func_0055374F */
-void func_0055374F(void)
+/* WHAT IT DOES: Directs the drops of ink, the splash and the hit.
+ * HOW: The first form squirts three bursts within twelve frames, each of three frames with two
+ *      drops a frame, and shows splash and hit on frame 12. The second form squirts one such
+ *      burst and shows the splash on frame 8 and the hit on frame 10. Ends on frame 40; halts
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055374F ff7 RunInkEffect */
+void RunInkEffect(void)
 {
-    S_0055374F_m10 *local_10i;
-    int unused_Ch;
-    s16 local_8e;
-    S_0055374F_m4 *local_4i;
+    MovingEffectTask *newTask;
+    int notUsed;
+    s16 i;
+    MovingEffectTask *ownTask;
 
-    local_4i = (S_0055374F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    ownTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
         return;
     }
-    switch (D_00B60770) {
+    switch (inkForm) {
     case 0:
-        if (local_4i->f02 < 12 && local_4i->f02 % 4 != 3) {
-            for (local_8e = 0; local_8e < 2; local_8e++) {
-                local_10i = (S_0055374F_m10 *)(func_005BEBC0((int)func_00553E26) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10i->f04 = local_4i->f04 - local_4i->f0C / 2 * local_8e;
-                local_10i->f06 = local_4i->f06 - local_4i->f0E / 2 * local_8e;
-                local_10i->f08 = local_4i->f08 - local_4i->f10 / 2 * local_8e;
-                local_10i->f0C = local_4i->f0C;
-                local_10i->f0E = local_4i->f0E;
-                local_10i->f10 = local_4i->f10;
-                local_10i->f14 = local_4i->f02 % 4 * 2 + local_8e;
+        if (ownTask->frame < 12 && ownTask->frame % 4 != 3) {
+            for (i = 0; i < 2; i++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawInkDrop)];
+                newTask->x = ownTask->x - ownTask->stepX / 2 * i;
+                newTask->y = ownTask->y - ownTask->stepY / 2 * i;
+                newTask->z = ownTask->z - ownTask->stepZ / 2 * i;
+                newTask->stepX = ownTask->stepX;
+                newTask->stepY = ownTask->stepY;
+                newTask->stepZ = ownTask->stepZ;
+                newTask->valueC = ownTask->frame % 4 * 2 + i;
             }
         }
-        if (local_4i->f02 == 12) {
-            func_005C00C8(local_4i->f18);
+        if (ownTask->frame == 12) {
+            ShowTargetHit(ownTask->valueD);
         }
-        if (local_4i->f02 == 12) {
-            local_10i = (S_0055374F_m10 *)(func_005BEBC0((int)func_00553AF8) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_4i->f18, D_00BD2828[local_4i->f18].f2B, (P_00BADF18 *)((int)local_10i + 4));
-            local_10i->f14 = 0;
+        if (ownTask->frame == 12) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawInkSplash)];
+            GetActorBonePosition(ownTask->valueD, battleActorStates[ownTask->valueD].centerPart, (PointWork *)((int)newTask + 4));
+            newTask->valueC = 0;
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 40) {
-            local_4i->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 40) {
+            ownTask->state = 0xffff;
         }
         break;
     case 1:
-        if (local_4i->f02 < 3) {
-            for (local_8e = 0; local_8e < 2; local_8e++) {
-                local_10i = (S_0055374F_m10 *)(func_005BEBC0((int)func_00553E26) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10i->f04 = local_4i->f04 - local_4i->f0C / 2 * local_8e;
-                local_10i->f06 = local_4i->f06 - local_4i->f0E / 2 * local_8e;
-                local_10i->f08 = local_4i->f08 - local_4i->f10 / 2 * local_8e;
-                local_10i->f0C = local_4i->f0C;
-                local_10i->f0E = local_4i->f0E;
-                local_10i->f10 = local_4i->f10;
-                local_10i->f14 = local_4i->f02 % 3 * 2 + local_8e;
+        if (ownTask->frame < 3) {
+            for (i = 0; i < 2; i++) {
+                newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawInkDrop)];
+                newTask->x = ownTask->x - ownTask->stepX / 2 * i;
+                newTask->y = ownTask->y - ownTask->stepY / 2 * i;
+                newTask->z = ownTask->z - ownTask->stepZ / 2 * i;
+                newTask->stepX = ownTask->stepX;
+                newTask->stepY = ownTask->stepY;
+                newTask->stepZ = ownTask->stepZ;
+                newTask->valueC = ownTask->frame % 3 * 2 + i;
             }
         }
-        if (local_4i->f02 == 10) {
-            func_005C00C8(local_4i->f18);
+        if (ownTask->frame == 10) {
+            ShowTargetHit(ownTask->valueD);
         }
-        if (local_4i->f02 == 8) {
-            local_10i = (S_0055374F_m10 *)(func_005BEBC0((int)func_00553AF8) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_4i->f18, D_00BD2828[local_4i->f18].f2B, (P_00BADF18 *)((int)local_10i + 4));
+        if (ownTask->frame == 8) {
+            newTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawInkSplash)];
+            GetActorBonePosition(ownTask->valueD, battleActorStates[ownTask->valueD].centerPart, (PointWork *)((int)newTask + 4));
         }
-        local_4i->f02++;
-        if (local_4i->f02 == 40) {
-            local_4i->f00 = 0xffff;
+        ownTask->frame++;
+        if (ownTask->frame == 40) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00553AF8 ff7 func_00553AF8 */
-void func_00553AF8(void)
+/* WHAT IT DOES: Draws the splash of ink on the target and starts its spots.
+ * HOW: The splash grows and shrinks with a sine over 30 frames. Every frame starts one spot at
+ *      a random place on a ball around it, whose size follows that of the splash. Nothing is
+ *      drawn behind the camera.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00553AF8 ff7 DrawInkSplash */
+void DrawInkSplash(void)
 {
-    s16 local_44j[2];
-    s16 local_40h;
-    int local_3Cl;
-    int local_38f[4];
-    int local_28[2];
-    int local_20e[2];
-    s16 local_18c[2];
-    s16 local_14p;
-    S_00663133_8 *local_10a;
-    S_00553AF8_mC *local_Cj;
-    S_00553AF8_m8 *local_8h;
-    s16 local_4i;
+    s16 turnAngles[2];
+    s16 curAngleZ;
+    int curDepthFlag;
+    int turnMatrix[4];
+    int myShift[2];
+    int matrixShiftZ[2];
+    s16 theOffset[2];
+    s16 offsetZ;
+    PsxTurnMatrix *placedMatrix;
+    ShownEffectTask *spot;
+    ShownEffectTask *ownTask;
+    s16 angle;
 
-    local_8h = (S_00553AF8_m8 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089D458 = func_00688985(1, D_00B6076C);
-    D_0089D45C = func_00688945(1, D_00B6076C);
-    D_0089D464 = 0;
-    local_8h->f14 = func_00661FF8(local_8h->f02 * 68) * 40 >> 12;
-    local_10a = func_005D2AB4((P_009E5084 *)((int)local_8h + 4), local_8h->f14 * 400, 0);
-    if (local_10a->f1A > 0) {
-        D_00B60768 = func_005D1F6B((S_005D1F6B_8 *)&D_0089D458, D_00BD27D8 + 112, 12, D_00B60768);
+    ownTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    inkSplashAnimation = GetSecondOfSet(1, inkSet);
+    inkSplashTexture = GetSpriteOfSet(1, inkSet);
+    inkSplashFrame = 0;
+    ownTask->valueC = PsxSin(ownTask->frame * 68) * 40 >> 12;
+    placedMatrix = PlaceScaledBillboard((EffectScratchVector *)((int)ownTask + 4), ownTask->valueC * 400, 0);
+    if (placedMatrix->transZ > 0) {
+        inkPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&inkSplashAnimation, battleOrderingTable + 112, 12, inkPacketPointer);
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_8h->f02 < 10) {
-            local_8h->f14 += 4;
+        if (ownTask->frame < 10) {
+            ownTask->valueC += 4;
         } else {
-            local_8h->f14--;
+            ownTask->valueC--;
         }
-        local_Cj = (S_00553AF8_mC *)(func_005BEBC0((int)func_00553D31) * 32 + (int)&D_00BECDC8[0].f00);
-        local_4i = rand() & 0xfff;
-        local_18c[0] = func_00661FBD(local_4i) * local_8h->f14 * 10 >> 12;
-        local_18c[1] = func_00661FF8(local_4i) * local_8h->f14 * 10 >> 12;
-        local_14p = 0;
-        local_40h = 0;
-        local_44j[0] = local_40h;
-        local_44j[1] = rand() & 0xfff;
-        func_00662598((P_009E5084 *)(int)local_44j, (S_005D2B8F_C *)(int)local_38f);
-        *(int *)((char *)local_28 + 2) = local_8h->f04;
-        *(int *)((char *)local_28 + 6) = local_8h->f06;
-        *(int *)((char *)local_20e + 2) = local_8h->f08;
-        func_00663133((S_00663133_8 *)(int)local_38f);
-        func_006631C7((S_00660E0B_8 *)(int)local_38f);
-        func_00662A63((P_009E5084 *)(int)local_18c, (S_00662A63_C *)((int)local_Cj + 4), (int *)(int)&local_3Cl);
-        local_Cj->f16 = rand() % 4;
-        local_Cj->f14 = local_8h->f14;
-        local_8h->f02++;
-        if (local_8h->f02 == 30) {
-            local_8h->f00 = 0xffff;
-        }
-    }
-}
-
-/* @draft 0x00553D31 ff7 func_00553D31 */
-void func_00553D31(void)
-{
-    int unused_8d;
-    S_00553D31_m4 *local_4i;
-
-    local_4i = (S_00553D31_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f14 * 200, 0);
-    D_0089D444 = local_4i->f02;
-    D_0089D438 = func_00688985(D_0089D448[local_4i->f16], D_00B6076C);
-    D_0089D43C = func_00688945(D_0089D448[local_4i->f16], D_00B6076C);
-    D_00B60768 = func_005D1F6B((S_005D1F6B_8 *)&D_0089D438, D_00BD27D8 + 112, 12, D_00B60768);
-    if (!D_00DB2454 && D_0089D438) {
-        local_4i->f02++;
-        if (local_4i->f02 >= D_0089D438->f00->f04) {
-            local_4i->f00 = 0xffff;
+        spot = (ShownEffectTask *)&effectTasks[StartEffectTask((int)DrawInkSpot)];
+        angle = rand() & 0xfff;
+        theOffset[0] = PsxCos(angle) * ownTask->valueC * 10 >> 12;
+        theOffset[1] = PsxSin(angle) * ownTask->valueC * 10 >> 12;
+        offsetZ = 0;
+        curAngleZ = 0;
+        turnAngles[0] = curAngleZ;
+        turnAngles[1] = rand() & 0xfff;
+        PsxRotMatrixYXZ((EffectScratchVector *)turnAngles, (PsxMatrix *)turnMatrix);
+        *(int *)((char *)myShift + 2) = ownTask->x;
+        *(int *)((char *)myShift + 6) = ownTask->y;
+        *(int *)((char *)matrixShiftZ + 2) = ownTask->z;
+        PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+        PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+        PsxRotTransSV((EffectScratchVector *)theOffset, (EffectScratchVector *)((int)spot + 4), &curDepthFlag);
+        spot->stepC = rand() % 4;
+        spot->valueC = ownTask->valueC;
+        ownTask->frame++;
+        if (ownTask->frame == 30) {
+            ownTask->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00553E26 ff7 func_00553E26 */
-void func_00553E26(void)
+/* WHAT IT DOES: Draws one spot of ink around the splash.
+ * HOW: The kind picks one of four sprites; the size is that of the splash when the spot
+ *      started. The task ends after the last frame of the sprite.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00553D31 ff7 DrawInkSpot */
+void DrawInkSpot(void)
 {
-    S_00663133_8 *local_8a;
-    S_00553E26_m4 *local_4i;
+    int notUsed;
+    ShownEffectTask *ownTask;
 
-    local_4i = (S_00553E26_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089D468 = func_00688985(0, D_00B6076C);
-    D_0089D46C = func_00688945(0, D_00B6076C);
-    local_8a = func_005D2AB4((P_009E5084 *)((int)local_4i + 4), D_0089D478[local_4i->f14] * 6 >> 2, 0);
-    if (local_8a->f1A > 0) {
-        D_00B60768 = func_005D1F6B((S_005D1F6B_8 *)&D_0089D468, D_00BD27D8 + 112, 12, D_00B60768);
+    ownTask = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    PlaceScaledBillboard((EffectScratchVector *)((int)ownTask + 4), ownTask->valueC * 200, 0);
+    inkSpotFrame = ownTask->frame;
+    inkSpotAnimation = GetSecondOfSet(inkSpotSprites[ownTask->stepC], inkSet);
+    inkSpotTexture = GetSpriteOfSet(inkSpotSprites[ownTask->stepC], inkSet);
+    inkPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&inkSpotAnimation, battleOrderingTable + 112, 12, inkPacketPointer);
+    if (!battlePaused && inkSpotAnimation) {
+        ownTask->frame++;
+        if (ownTask->frame >= inkSpotAnimation->kind->frameCount) {
+            ownTask->state = 0xffff;
+        }
     }
-    if (D_00DB2454) {
+}
+
+/* WHAT IT DOES: Draws one drop of ink that flies to the target.
+ * HOW: Its place in the burst gives its size. Nothing is drawn behind the camera. Ends after
+ *      twelve frames.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x00553E26 ff7 DrawInkDrop */
+void DrawInkDrop(void)
+{
+    PsxTurnMatrix *placed;
+    MovingEffectTask *task;
+
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    inkDropAnimation = GetSecondOfSet(0, inkSet);
+    inkDropTexture = GetSpriteOfSet(0, inkSet);
+    placed = PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), inkDropSizes[task->valueC] * 6 >> 2, 0);
+    if (placed->transZ > 0) {
+        inkPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&inkDropAnimation, battleOrderingTable + 112, 12, inkPacketPointer);
+    }
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f0C;
-        local_4i->f06 += local_4i->f0E;
-        local_4i->f08 += local_4i->f10;
-        local_4i->f02++;
-        if (local_4i->f02 == 12) {
-            local_4i->f00 = 0xffff;
+        task->x += task->stepX;
+        task->y += task->stepY;
+        task->z += task->stepZ;
+        task->frame++;
+        if (task->frame == 12) {
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x00553F38 ff7 func_00553F38 */
-void func_00553F38(int arg0, int arg1)
+/* WHAT IT DOES: Starts the short form of the enemy attack that squirts ink at the target.
+ * HOW: Does the same as the first form and then sets the form to 1. Nothing sets it back to 0,
+ *      so from then on both starts give the short form.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x00553F38 ff7 StartShortInkEffect */
+void StartShortInkEffect(int targets, int attacker)
 {
-    func_00553550();
-    func_005BFCAE(arg0, arg1, 4, (int)func_00553615);
-    func_00430CA2(138, arg1, 64);
-    D_00B60770 = 1;
+    LoadInkEffect();
+    ForEachTarget(targets, attacker, 4, (int)StartInkOnTarget);
+    PlayBattleSoundAtActor(138, attacker, 64);
+    inkForm = 1;
 }

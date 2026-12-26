@@ -1,204 +1,241 @@
 #include "game.h"
 
-/* @draft 0x0069E3F0 ff7 func_0069E3F0 */
-void func_0069E3F0(S_0069E45C_m10 *arg0)
+/* WHAT IT DOES: Frees a table of shapes read from a file.
+ * HOW: Frees the list of the shapes, the file and the table.
+ * Entry: shapeTable the table or 0.
+ * Exit: nothing. */
+/* @implements 0x0069E3F0 ff7 FreeShapeTable */
+void FreeShapeTable(ShapeTable *shapeTable)
 {
-    if (arg0) {
-        func_0065F610((int)arg0->f04, "C:\\lib\\src\\graphics\\shp.cpp", 15);
-        func_0065F610((int)arg0->f08, "C:\\lib\\src\\graphics\\shp.cpp", 16);
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\shp.cpp", 17);
+    if (shapeTable) {
+        FreeMemory(shapeTable->shapes, "C:\\lib\\src\\graphics\\shp.cpp", 15);
+        FreeMemory(shapeTable->file, "C:\\lib\\src\\graphics\\shp.cpp", 16);
+        FreeMemory((int)shapeTable, "C:\\lib\\src\\graphics\\shp.cpp", 17);
     }
 }
 
-/* @draft 0x0069E43A ff7 func_0069E43A */
-void func_0069E43A(int *arg0)
+/* WHAT IT DOES: Frees the table of shapes a pointer names and clears the pointer.
+ * HOW: Calls FreeShapeTable. Nothing calls it.
+ * Entry: tableAddress the address of the pointer.
+ * Exit: nothing. */
+/* @implements 0x0069E43A ff7 FreeShapeTableAt */
+void FreeShapeTableAt(int *tableAddress)
 {
-    if (arg0) {
-        func_0069E3F0((S_0069E45C_m10 *)*arg0);
-        *arg0 = 0;
+    if (tableAddress) {
+        FreeShapeTable((ShapeTable *)*tableAddress);
+        *tableAddress = 0;
     }
 }
 
-/* @draft 0x0069E45C ff7 func_0069E45C */
-S_0069E45C_m10 *func_0069E45C(S_00428FFC_mC *arg0, S_0069E45C_C *arg1)
+/* WHAT IT DOES: Reads a file of shapes and makes the list of where each shape begins.
+ * HOW: The folder of the options is entered while the file is read. The file has to begin with
+ *      the byte 35 and the version 16 or 32; behind its 8 bytes each shape has 4 bytes, the
+ *      last two of which count its pieces, and then 20 bytes for each piece. Any other file is
+ *      reported in the log. Nothing calls it.
+ * Entry: name the name of the file; options the options with the folder, or 0.
+ * Exit: the table, or 0 when nothing could be read. */
+/* @implements 0x0069E45C ff7 LoadShapeTable */
+ShapeTable *LoadShapeTable(void *name, ShapeFileOptions *options)
 {
-    int local_1A4d[50];
-    int local_DCp;
-    int local_D8k[50];
-    S_0069E45C_m10 *local_10c;
-    int local_Ch;
-    int local_8g;
-    S_005F42BB_m4 *local_4i;
+    int oneLogText[50];
+    int shape;
+    int oldFolder[50];
+    ShapeTable *shapeTableHeld;
+    int failedVar;
+    int fileSize;
+    MemoryBlock *place;
 
-    local_Ch = 1;
-    local_10c = (S_0069E45C_m10 *)func_0065FA29(1, 12, "C:\\lib\\src\\graphics\\shp.cpp", 38);
-    if (local_10c) {
-        if (arg1 && arg1->f24) {
-            func_0068E8DD((S_0067D642_8 *)((int)arg1 + 64), arg1->f24, (u8 *)(int)local_D8k);
+    failedVar = 1;
+    shapeTableHeld = (ShapeTable *)AllocateClearedMemory(1, 12, "C:\\lib\\src\\graphics\\shp.cpp", 38);
+    if (shapeTableHeld) {
+        if (options && options->folder) {
+            ChangeFileDirectory((GraphicsLoadOptions *)((int)options + 64), options->folder, (u8 *)oldFolder);
         }
-        local_10c->f08 = func_0067DF89((int *)(int)&local_8g, (char *)arg0);
-        if (local_10c->f08) {
-            local_4i = local_10c->f08;
-            local_10c->f00 = (S_0069E45C_m10_0 *)local_4i;
-            *(int *)&local_4i += 8;
-            if (local_10c->f00->f00 == 35 && (local_10c->f00->f01 == 16 || local_10c->f00->f01 == 32)) {
-                local_10c->f04 = (S_0069E45C_m10_4 *)func_0065FA29(local_10c->f00->f04, 8, "C:\\lib\\src\\graphics\\shp.cpp", 58);
-                if (local_10c->f04) {
-                    for (local_DCp = 0; local_DCp < local_10c->f00->f04; local_DCp++) {
-                        local_10c->f04[local_DCp].f00 = local_4i;
-                        *(int *)&local_4i += 4;
-                        local_10c->f04[local_DCp].f04 = local_4i;
-                        *(int *)&local_4i += *(u16 *)((char *)local_10c->f04[local_DCp].f00 + 2) * 20;
-                        local_Ch = 0;
+        shapeTableHeld->file = (int)LoadWholeFile(&fileSize, (char *)name);
+        if (shapeTableHeld->file) {
+            place = (MemoryBlock *)shapeTableHeld->file;
+            shapeTableHeld->header = place;
+            *(int *)&place += 8;
+            if (shapeTableHeld->header->shapeFileMark == 35 && (shapeTableHeld->header->shapeFileVersion == 16 || shapeTableHeld->header->shapeFileVersion == 32)) {
+                shapeTableHeld->shapes = (int)AllocateClearedMemory(shapeTableHeld->header->shapeCount, 8, "C:\\lib\\src\\graphics\\shp.cpp", 58);
+                if (shapeTableHeld->shapes) {
+                    for (shape = 0; shape < shapeTableHeld->header->shapeCount; shape++) {
+                        ((ShapePlace *)shapeTableHeld->shapes)[shape].head = (int)place;
+                        *(int *)&place += 4;
+                        ((ShapePlace *)shapeTableHeld->shapes)[shape].pieces = (int)place;
+                        *(int *)&place += *(u16 *)((char *)((ShapePlace *)shapeTableHeld->shapes)[shape].head + 2) * 20;
+                        failedVar = 0;
                     }
                 }
             } else {
-                sprintf((int)local_1A4d, (int)"SHP ERROR: INCORRECT FILE TYPE OR VERSION %s \n", (int)arg0);
-                func_006648F0((char *)(int)local_1A4d);
+                sprintf((int)oneLogText, (int)"SHP ERROR: INCORRECT FILE TYPE OR VERSION %s \n", (int)name);
+                LogText((char *)oneLogText);
             }
         }
-        if (arg1 && arg1->f24) {
-            func_0068E8DD((S_0067D642_8 *)((int)arg1 + 64), (s8 *)(int)local_D8k, 0);
+        if (options && options->folder) {
+            ChangeFileDirectory((GraphicsLoadOptions *)((int)options + 64), (s8 *)oldFolder, 0);
         }
     }
-    if (local_Ch) {
-        func_0069E3F0(local_10c);
-        local_10c = 0;
+    if (failedVar) {
+        FreeShapeTable(shapeTableHeld);
+        shapeTableHeld = 0;
     }
-    return local_10c;
+    return shapeTableHeld;
 }
 
-/* @draft 0x0069E64E ff7 func_0069E64E */
-int func_0069E64E(S_00428FFC_mC *arg0)
+/* WHAT IT DOES: Turns the text form of a cut table into the file the game reads.
+ * HOW: LoadHexTable reads the bytes written in the text, with its commas blanked, and they are
+ *      written to a file of the same name with the extension of cut tables.
+ * Entry: name the name of the text file.
+ * Exit: 1 when the file was written, else 0. */
+/* @implements 0x0069E64E ff7 ConvertCutTableText */
+int ConvertCutTableText(int name)
 {
-    S_00428FFC_mC *local_1A0d;
-    int local_19C[50];
-    int local_D4l[50];
-    int local_Cg;
-    int local_8g;
-    u8 *local_4i;
+    WrittenGameFile *file;
+    int baseName[50];
+    int thisTargetName[50];
+    int byteCount;
+    int done;
+    u8 *tableBytes;
 
-    local_8g = 0;
-    local_4i = func_006AC9FE((int)func_006AC971, (int *)(int)&local_Cg, arg0);
-    if (local_4i) {
-        func_0067E201(arg0, (s8 *)(int)local_19C);
-        sprintf((int)local_D4l, (int)D_0090877C, (int)local_19C, (int)D_009086BC);
-        local_1A0d = func_0067DB47(3, (S_00428FFC_mC *)(int)local_D4l);
-        if (local_1A0d) {
-            if (func_0067DC95(local_Cg, (int)local_4i, (S_0067DC95_10 *)local_1A0d)) {
-                local_8g = 1;
+    done = 0;
+    tableBytes = LoadHexTable((int)BlankCommas, &byteCount, (void *)name);
+    if (tableBytes) {
+        RemoveFileExtension((void *)name, (s8 *)baseName);
+        sprintf((int)thisTargetName, (int)cutTableWriteFormat, (int)baseName, (int)cutTableExtension);
+        file = (WrittenGameFile *)OpenGameFile(3, thisTargetName);
+        if (file) {
+            if (WriteGameFile(byteCount, (int)tableBytes, file)) {
+                done = 1;
             }
-            func_0067D601(local_1A0d);
+            CloseGameFile(file);
         }
-        func_0065F610((int)local_4i, "C:\\lib\\src\\graphics\\shp.cpp", 144);
+        FreeMemory((int)tableBytes, "C:\\lib\\src\\graphics\\shp.cpp", 144);
     }
-    return local_8g;
+    return done;
 }
 
-/* @draft 0x0069E721 ff7 func_0069E721 */
-void func_0069E721(int *arg0)
+/* WHAT IT DOES: Frees a cut table.
+ * HOW: Frees the file, the list of the shapes and the table.
+ * Entry: cutTable the table or 0.
+ * Exit: nothing. */
+/* @implements 0x0069E721 ff7 FreeCutTable */
+void FreeCutTable(int *cutTable)
 {
-    if (arg0) {
-        func_0065F610(arg0[2], "C:\\lib\\src\\graphics\\shp.cpp", 155);
-        func_0065F610(arg0[1], "C:\\lib\\src\\graphics\\shp.cpp", 156);
-        func_0065F610((int)arg0, "C:\\lib\\src\\graphics\\shp.cpp", 157);
-    }
-}
-
-/* @draft 0x0069E774 ff7 func_0069E774 */
-void func_0069E774(int *arg0)
-{
-    if (arg0) {
-        func_0069E721((int *)*arg0);
-        *arg0 = 0;
+    if (cutTable) {
+        FreeMemory(cutTable[2], "C:\\lib\\src\\graphics\\shp.cpp", 155);
+        FreeMemory(cutTable[1], "C:\\lib\\src\\graphics\\shp.cpp", 156);
+        FreeMemory((int)cutTable, "C:\\lib\\src\\graphics\\shp.cpp", 157);
     }
 }
 
-/* @draft 0x0069E796 ff7 func_0069E796 */
-S_00428FFC_mC *func_0069E796(S_00428FFC_mC *arg0, S_00673C7E_8 *arg1)
+/* WHAT IT DOES: Frees the cut table a pointer names and clears the pointer.
+ * HOW: Calls FreeCutTable.
+ * Entry: tableAddress the address of the pointer.
+ * Exit: nothing. */
+/* @implements 0x0069E774 ff7 FreeCutTableAt */
+void FreeCutTableAt(int *tableAddress)
 {
-    int local_34Co;
-    int local_348;
-    int local_344j;
-    int local_340g;
-    int local_33Ck;
-    S_0069E796_m338 *local_338;
-    int local_334f;
-    int local_330c[50];
-    int local_268d;
-    int local_264a[50];
-    int local_19Cf;
-    int *local_198o;
-    S_00428FFC_mC *local_194a;
-    int local_190n[50];
-    int local_C8d[50];
+    if (tableAddress) {
+        FreeCutTable((int *)*tableAddress);
+        *tableAddress = 0;
+    }
+}
 
-    local_268d = 1;
-    local_198o = (int *)func_0065FA29(1, 48, "C:\\lib\\src\\graphics\\shp.cpp", 182);
-    if (local_198o) {
-        if (arg1 && arg1->f24) {
-            func_0068E8DD((S_0067D642_8 *)((int)arg1 + 64), (s8 *)arg1->f24, (u8 *)(int)local_330c);
+/* WHAT IT DOES: Reads a cut table, which says how the shapes of a sprite are put together from
+ *      pieces of its texture.
+ * HOW: The file has the form described at LoadShapeTable. While the list of the shapes is made,
+ *      the texture pages of all pieces are gathered: each new page is noted, up to four; one
+ *      more is reported in the log. The options may ask to make the file from its text form
+ *      first. The extension of the name is replaced by that of cut tables.
+ * Entry: name the name of the file; options the load options with the folder.
+ * Exit: the table of 48 bytes: the start of the file, the shapes, the file, the number of the
+ *        pages and the pages; or 0 when nothing could be read. */
+/* @implements 0x0069E796 ff7 LoadCutTable */
+void *LoadCutTable(int name, GraphicsLoadOptions *options)
+{
+    int isKnown;
+    int page_here;
+    int pieceNumber;
+    int shape;
+    int pieceCountKept;
+    CutTablePiece *piecePointer;
+    int onePageCount;
+    int oldFolder[50];
+    int failedVar;
+    int baseNameNow[50];
+    int fileSize;
+    int *cutTable;
+    void *place;
+    int logText[50];
+    int fileName[50];
+
+    failedVar = 1;
+    cutTable = (int *)AllocateClearedMemory(1, 48, "C:\\lib\\src\\graphics\\shp.cpp", 182);
+    if (cutTable) {
+        if (options && options->path) {
+            ChangeFileDirectory((GraphicsLoadOptions *)((int)options + 64), (s8 *)options->path, (u8 *)oldFolder);
         }
-        if (arg1->f08) {
-            func_0069E64E(arg0);
+        if (options->convertsSource) {
+            ConvertCutTableText(name);
         }
-        func_0067E201(arg0, (s8 *)(int)local_264a);
-        sprintf((int)local_C8d, (int)D_00908810, (int)local_264a, (int)D_009086BC);
-        local_198o[2] = (int)func_0067DF6E((S_0067D642_8 *)((int)arg1 + 64), (int *)(int)&local_19Cf, (S_00428FFC_mC *)(int)local_C8d);
-        if (local_198o[2]) {
-            local_334f = 0;
-            local_194a = (S_00428FFC_mC *)local_198o[2];
-            *local_198o = (int)local_194a;
-            *(int *)&local_194a += 8;
-            if (*(u8 *)*local_198o == 35 && (*(u8 *)((char *)*local_198o + 1) == 16 || *(u8 *)((char *)*local_198o + 1) == 32)) {
-                local_198o[1] = (int)func_0065FA29(*(int *)((char *)*local_198o + 4), 8, "C:\\lib\\src\\graphics\\shp.cpp", 217);
-                if (local_198o[1]) {
-                    for (local_340g = 0; local_340g < *(int *)((char *)*local_198o + 4); local_340g++) {
-                        *(int *)((char *)local_198o[1] + local_340g * 8) = (int)local_194a;
-                        *(int *)&local_194a += 4;
-                        local_33Ck = *(u16 *)((char *)*(int *)((char *)local_198o[1] + local_340g * 8) + 2);
-                        *(int *)((char *)local_198o[1] + local_340g * 8 + 4) = (int)local_194a;
-                        local_338 = (S_0069E796_m338 *)*(int *)((char *)local_198o[1] + local_340g * 8 + 4);
-                        for (local_344j = 0; local_344j < local_33Ck; local_344j++) {
-                            if (!local_334f) {
-                                local_198o[local_334f + 4] = local_338->f0C;
-                                local_334f++;
+        RemoveFileExtension((void *)name, (s8 *)baseNameNow);
+        sprintf((int)fileName, (int)cutTableReadFormat, (int)baseNameNow, (int)cutTableExtension);
+        cutTable[2] = (int)LoadWholeFileWithSettings((GraphicsLoadOptions *)((int)options + 64), &fileSize, fileName);
+        if (cutTable[2]) {
+            onePageCount = 0;
+            place = (void *)cutTable[2];
+            *cutTable = (int)place;
+            *(int *)&place += 8;
+            if (*(u8 *)*cutTable == 35 && (*(u8 *)((char *)*cutTable + 1) == 16 || *(u8 *)((char *)*cutTable + 1) == 32)) {
+                cutTable[1] = (int)AllocateClearedMemory(*(int *)((char *)*cutTable + 4), 8, "C:\\lib\\src\\graphics\\shp.cpp", 217);
+                if (cutTable[1]) {
+                    for (shape = 0; shape < *(int *)((char *)*cutTable + 4); shape++) {
+                        *(int *)((char *)cutTable[1] + shape * 8) = (int)place;
+                        *(int *)&place += 4;
+                        pieceCountKept = *(u16 *)((char *)*(int *)((char *)cutTable[1] + shape * 8) + 2);
+                        *(int *)((char *)cutTable[1] + shape * 8 + 4) = (int)place;
+                        piecePointer = (CutTablePiece *)*(int *)((char *)cutTable[1] + shape * 8 + 4);
+                        for (pieceNumber = 0; pieceNumber < pieceCountKept; pieceNumber++) {
+                            if (!onePageCount) {
+                                cutTable[onePageCount + 4] = piecePointer->texturePage;
+                                onePageCount++;
                             } else {
-                                local_34Co = 0;
-                                for (local_348 = 0; local_348 < local_334f; local_348++) {
-                                    if (local_198o[local_348 + 4] == local_338->f0C) {
-                                        local_34Co = 1;
+                                isKnown = 0;
+                                for (page_here = 0; page_here < onePageCount; page_here++) {
+                                    if (cutTable[page_here + 4] == piecePointer->texturePage) {
+                                        isKnown = 1;
                                         break;
                                     }
                                 }
-                                if (local_34Co) {
-                                } else if (local_334f >= 4) {
-                                    sprintf((int)local_190n, (int)"SPT ERROR: FILE %s, MAXIMUM TEXTURE PAGES EXCEEDED \n", (int)arg0);
-                                    func_006648F0((char *)(int)local_190n);
+                                if (isKnown) {
+                                } else if (onePageCount >= 4) {
+                                    sprintf((int)logText, (int)"SPT ERROR: FILE %s, MAXIMUM TEXTURE PAGES EXCEEDED \n", name);
+                                    LogText((char *)logText);
                                 } else {
-                                    local_198o[local_334f + 4] = local_338->f0C;
-                                    local_334f++;
+                                    cutTable[onePageCount + 4] = piecePointer->texturePage;
+                                    onePageCount++;
                                 }
                             }
-                            *(int *)&local_338 += 20;
+                            *(int *)&piecePointer += 20;
                         }
-                        *(int *)&local_194a += local_33Ck * 20;
-                        local_268d = 0;
+                        *(int *)&place += pieceCountKept * 20;
+                        failedVar = 0;
                     }
                 }
             } else {
-                sprintf((int)local_190n, (int)"SPT ERROR: FILE %s, INCORRECT FILE TYPE OR VERSION \n", (int)arg0);
-                func_006648F0((char *)(int)local_190n);
+                sprintf((int)logText, (int)"SPT ERROR: FILE %s, INCORRECT FILE TYPE OR VERSION \n", name);
+                LogText((char *)logText);
             }
-            local_198o[3] = local_334f;
+            cutTable[3] = onePageCount;
         }
-        if (arg1 && arg1->f24) {
-            func_0068E8DD((S_0067D642_8 *)((int)arg1 + 64), (s8 *)(int)local_330c, 0);
+        if (options && options->path) {
+            ChangeFileDirectory((GraphicsLoadOptions *)((int)options + 64), (s8 *)oldFolder, 0);
         }
     }
-    if (local_268d) {
-        func_0069E721(local_198o);
-        local_198o = 0;
+    if (failedVar) {
+        FreeCutTable(cutTable);
+        cutTable = 0;
     }
-    return (S_00428FFC_mC *)local_198o;
+    return cutTable;
 }

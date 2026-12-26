@@ -1,926 +1,1002 @@
 #include "game.h"
 
-/* @draft 0x0078E730 ff7 func_0078E730 */
-void func_0078E730(void)
+/* WHAT IT DOES: Reads the buttons for the player's submarine: speed, depth, direction,
+ *      torpedoes and view.
+ * HOW: Two buttons move the setting of the engine through the 19 speeds, of which 9 is a
+ *      standstill; the outermost setting on each side only holds while its button is down. Two
+ *      others raise or lower the submarine without a turn, not above the least depth and not
+ *      into the ground. The arrows tilt it by 4 and turn it by 8 each frame, tilting up to
+ *      1008. While it turns the camera stays behind until the gap is 128 in tilt or 256 in
+ *      turn, and comes back when the arrows are let go; in the third, the fourth and the extra
+ *      view it goes along at once. The steering also makes the submarine lean, in steps from
+ *      -16 to 16, by tables. One button goes through four views, another one switches the extra
+ *      view on and off. Nothing is read when the stage is over, but a change of the view still
+ *      goes on.
+ * Entry: nothing.
+ * Exit: nothing; the state of the player's submarine and of the camera is changed. */
+/* @implements 0x0078E730 ff7 SteerPlayerSub */
+void SteerPlayerSub(void)
 {
-    int local_58i;
-    int local_54j;
-    int local_50g;
-    int local_4Cj;
-    int local_48h;
-    int local_44e;
-    int local_40g;
-    int local_3C;
-    int local_38c;
-    int local_34e;
-    int local_30e;
-    int local_2Ce;
-    int local_28c;
-    int local_24p;
-    int local_20p;
-    int local_1Cd;
-    int local_18n;
-    int local_14o;
-    int local_10o;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int extraViewNow;
+    int viewWord;
+    int rollLean;
+    int yawLean;
+    int onePitchLean;
+    int headingRollWord;
+    int headingYaw;
+    int thisLevelPitch;
+    int yawGapHere;
+    int pitchGapHeld;
+    int viewRoll;
+    int theCameraYaw;
+    int turningValue;
+    int curCameraPitch;
+    int tiltHeld;
+    int rollHeld;
+    int yaw;
+    int newPitch;
+    int depthHeld;
+    int engineEdge;
+    int throttle;
+    int buttons;
 
-    if (!D_00E65D50) {
-        local_4i = D_00999C90;
-        local_8i = D_00978A98;
-        if (func_0041AAD7(16)) {
-            local_8i++;
+    if (!subOutcome) {
+        buttons = buttonsPressed;
+        throttle = playerSubThrottle;
+        if (AreButtonsHeld(16)) {
+            throttle++;
         }
-        if (func_0041AAD7(64)) {
-            local_8i--;
+        if (AreButtonsHeld(64)) {
+            throttle--;
         }
-        if (local_8i > 17) {
-            local_8i = 17;
+        if (throttle > 17) {
+            throttle = 17;
         }
-        if (local_8i < 1) {
-            local_8i = 1;
+        if (throttle < 1) {
+            throttle = 1;
         }
-        D_00978A98 = local_8i;
-        D_00978A9C = D_00978770[local_8i];
-        if (func_0041AAE4(128)) {
-            func_007952C4();
+        playerSubThrottle = throttle;
+        playerSubSpeed = subSpeeds[throttle];
+        if (AreButtonsPressed(128)) {
+            FirePlayerTorpedo();
         }
-        local_Ck = D_00978A98;
-        if (func_0041AAD7(16) && local_Ck == 17) {
-            local_Ck++;
+        engineEdge = playerSubThrottle;
+        if (AreButtonsHeld(16) && engineEdge == 17) {
+            engineEdge++;
         }
-        if (func_0041AAD7(64) && local_Ck == 1) {
-            local_Ck--;
+        if (AreButtonsHeld(64) && engineEdge == 1) {
+            engineEdge--;
         }
-        D_00978A98 = local_Ck;
-        D_00978A9C = D_00978770[local_Ck];
-        local_10o = D_009789FC;
-        if (func_0041AAD7(4)) {
-            local_10o -= 0x1000;
+        playerSubThrottle = engineEdge;
+        playerSubSpeed = subSpeeds[engineEdge];
+        depthHeld = playerSubY;
+        if (AreButtonsHeld(4)) {
+            depthHeld -= 0x1000;
         }
-        if (func_0041AAD7(1)) {
-            local_10o += 0x1000;
+        if (AreButtonsHeld(1)) {
+            depthHeld += 0x1000;
         }
-        if (local_10o < D_00979BC0) {
-            local_10o = D_00979BC0;
+        if (depthHeld < seaLeastDepth) {
+            depthHeld = seaLeastDepth;
         }
-        if (local_10o > 0x400000) {
-            local_10o = 0x400000;
+        if (depthHeld > 0x400000) {
+            depthHeld = 0x400000;
         }
-        if (local_10o < D_00EB9090[D_00978A88].f0E << 12) {
-            D_009789FC = local_10o;
+        if (depthHeld < seaCells[playerSubCell].groundDepth << 12) {
+            playerSubY = depthHeld;
         }
-        local_14o = D_00978A0C;
-        local_18n = D_00978A0E;
-        local_1Cd = D_00978A10;
-        if (func_0041AAD7(0x1000)) {
-            local_14o -= 4;
+        newPitch = playerSubPitch;
+        yaw = playerSubYaw;
+        rollHeld = playerSubRoll;
+        if (AreButtonsHeld(0x1000)) {
+            newPitch -= 4;
         }
-        if (func_0041AAD7(0x4000)) {
-            local_14o += 4;
+        if (AreButtonsHeld(0x4000)) {
+            newPitch += 4;
         }
-        if (func_0041AAD7(0x2000)) {
-            local_18n += 8;
+        if (AreButtonsHeld(0x2000)) {
+            yaw += 8;
         }
-        if (func_0041AAD7(0x8000)) {
-            local_18n -= 8;
+        if (AreButtonsHeld(0x8000)) {
+            yaw -= 8;
         }
-        if (local_14o > 0x3f0) {
-            local_14o = 0x3f0;
+        if (newPitch > 0x3f0) {
+            newPitch = 0x3f0;
         }
-        if (local_14o < -0x3f0) {
-            local_14o = -0x3f0;
+        if (newPitch < -0x3f0) {
+            newPitch = -0x3f0;
         }
-        if (local_18n > 0x800) {
-            local_18n -= 0x1000;
+        if (yaw > 0x800) {
+            yaw -= 0x1000;
         }
-        if (local_18n < -0x800) {
-            local_18n += 0x1000;
+        if (yaw < -0x800) {
+            yaw += 0x1000;
         }
-        D_00978A0C = local_14o;
-        D_00978A0E = local_18n;
-        D_00978A10 = local_1Cd;
-        local_24p = D_00978A44;
-        local_2Ce = D_00978A46;
-        local_30e = D_00978A48;
-        local_28c = 0;
-        local_20p = 0;
-        if (func_0041AAD7(0x1000)) {
-            local_20p = 1;
-            local_24p -= 4;
+        playerSubPitch = newPitch;
+        playerSubYaw = yaw;
+        playerSubRoll = rollHeld;
+        curCameraPitch = subCameraPitch;
+        theCameraYaw = subCameraYaw;
+        viewRoll = subCameraRoll;
+        turningValue = 0;
+        tiltHeld = 0;
+        if (AreButtonsHeld(0x1000)) {
+            tiltHeld = 1;
+            curCameraPitch -= 4;
         }
-        if (func_0041AAD7(0x4000)) {
-            local_20p = 1;
-            local_24p += 4;
+        if (AreButtonsHeld(0x4000)) {
+            tiltHeld = 1;
+            curCameraPitch += 4;
         }
-        if (func_0041AAD7(0x2000)) {
-            local_28c = 1;
-            local_2Ce += 8;
+        if (AreButtonsHeld(0x2000)) {
+            turningValue = 1;
+            theCameraYaw += 8;
         }
-        if (func_0041AAD7(0x8000)) {
-            local_28c = 1;
-            local_2Ce -= 8;
+        if (AreButtonsHeld(0x8000)) {
+            turningValue = 1;
+            theCameraYaw -= 8;
         }
-        if (local_24p > 0x3f0) {
-            local_24p = 0x3f0;
+        if (curCameraPitch > 0x3f0) {
+            curCameraPitch = 0x3f0;
         }
-        if (local_24p < -0x3f0) {
-            local_24p = -0x3f0;
+        if (curCameraPitch < -0x3f0) {
+            curCameraPitch = -0x3f0;
         }
-        if (local_2Ce > 0x800) {
-            local_2Ce -= 0x1000;
+        if (theCameraYaw > 0x800) {
+            theCameraYaw -= 0x1000;
         }
-        if (local_2Ce < -0x800) {
-            local_2Ce += 0x1000;
+        if (theCameraYaw < -0x800) {
+            theCameraYaw += 0x1000;
         }
-        if (D_00978A64 != 3 && (D_00978A64 != 2 && !D_00978A68)) {
-            local_34e = D_00978A44 - D_00978A0C;
-            if (local_20p) {
-                if (local_34e <= -128) {
-                    local_34e = -128;
-                    D_00978A44 = local_24p;
-                } else if (local_34e >= 128) {
-                    local_34e = 128;
-                    D_00978A44 = local_24p;
+        if (subViewNumber != 3 && (subViewNumber != 2 && !subExtraView)) {
+            pitchGapHeld = subCameraPitch - playerSubPitch;
+            if (tiltHeld) {
+                if (pitchGapHeld <= -128) {
+                    pitchGapHeld = -128;
+                    subCameraPitch = curCameraPitch;
+                } else if (pitchGapHeld >= 128) {
+                    pitchGapHeld = 128;
+                    subCameraPitch = curCameraPitch;
                 }
-            } else if (local_34e < 0) {
-                D_00978A44 += 4;
-            } else if (local_34e > 0) {
-                D_00978A44 -= 4;
+            } else if (pitchGapHeld < 0) {
+                subCameraPitch += 4;
+            } else if (pitchGapHeld > 0) {
+                subCameraPitch -= 4;
             }
-            local_38c = D_00978A46 - D_00978A0E;
-            if (local_38c >= 512) {
-                local_38c -= 0x1000;
+            yawGapHere = subCameraYaw - playerSubYaw;
+            if (yawGapHere >= 512) {
+                yawGapHere -= 0x1000;
             }
-            if (local_38c <= -512) {
-                local_38c += 0x1000;
+            if (yawGapHere <= -512) {
+                yawGapHere += 0x1000;
             }
-            if (local_28c) {
-                if (local_38c <= -256) {
-                    local_38c = -256;
-                    D_00978A46 = local_2Ce;
-                } else if (local_38c >= 256) {
-                    local_38c = 256;
-                    D_00978A46 = local_2Ce;
+            if (turningValue) {
+                if (yawGapHere <= -256) {
+                    yawGapHere = -256;
+                    subCameraYaw = theCameraYaw;
+                } else if (yawGapHere >= 256) {
+                    yawGapHere = 256;
+                    subCameraYaw = theCameraYaw;
                 }
-            } else if (local_38c < 0) {
-                D_00978A46 += 8;
-            } else if (local_38c > 0) {
-                D_00978A46 -= 8;
+            } else if (yawGapHere < 0) {
+                subCameraYaw += 8;
+            } else if (yawGapHere > 0) {
+                subCameraYaw -= 8;
             }
         } else {
-            D_00978A44 = local_24p;
-            D_00978A46 = local_2Ce;
+            subCameraPitch = curCameraPitch;
+            subCameraYaw = theCameraYaw;
         }
-        D_00978A48 = local_30e;
-        local_3C = D_00978A54;
-        local_40g = D_00978A56;
-        local_44e = D_00978A58;
-        if (func_0041AAD7(0x2000)) {
-            local_40g += 8;
+        subCameraRoll = viewRoll;
+        thisLevelPitch = playerCoursePitch;
+        headingYaw = playerCourseYaw;
+        headingRollWord = playerCourseRoll;
+        if (AreButtonsHeld(0x2000)) {
+            headingYaw += 8;
         }
-        if (func_0041AAD7(0x8000)) {
-            local_40g -= 8;
+        if (AreButtonsHeld(0x8000)) {
+            headingYaw -= 8;
         }
-        if (local_40g > 0x800) {
-            local_40g -= 0x1000;
+        if (headingYaw > 0x800) {
+            headingYaw -= 0x1000;
         }
-        if (local_40g < -0x800) {
-            local_40g += 0x1000;
+        if (headingYaw < -0x800) {
+            headingYaw += 0x1000;
         }
-        D_00978A54 = local_3C;
-        D_00978A56 = local_40g;
-        D_00978A58 = local_44e;
-        local_48h = D_00978A2C;
-        local_4Cj = D_00978A2E;
-        local_50g = D_00978A30;
-        if (!D_00978A8C || D_00978A98 == 9) {
-            local_4i &= ~0xf000;
+        playerCoursePitch = thisLevelPitch;
+        playerCourseYaw = headingYaw;
+        playerCourseRoll = headingRollWord;
+        onePitchLean = steeringPitchStep;
+        yawLean = steeringYawStep;
+        rollLean = steeringRollStep;
+        if (!viewLeans || playerSubThrottle == 9) {
+            buttons &= ~0xf000;
         }
-        if (local_4i & 0x1000) {
-            local_48h++;
-        } else if (local_4i & 0x4000) {
-            local_48h--;
+        if (buttons & 0x1000) {
+            onePitchLean++;
+        } else if (buttons & 0x4000) {
+            onePitchLean--;
         } else {
-            if (local_48h > 0) {
-                local_48h--;
+            if (onePitchLean > 0) {
+                onePitchLean--;
             }
-            if (local_48h < 0) {
-                local_48h++;
+            if (onePitchLean < 0) {
+                onePitchLean++;
             }
         }
-        if (local_4i & 0x2000) {
-            local_4Cj--;
-            local_50g++;
-        } else if (local_4i & 0x8000) {
-            local_4Cj++;
-            local_50g--;
+        if (buttons & 0x2000) {
+            yawLean--;
+            rollLean++;
+        } else if (buttons & 0x8000) {
+            yawLean++;
+            rollLean--;
         } else {
-            if (local_4Cj > 0) {
-                local_4Cj--;
+            if (yawLean > 0) {
+                yawLean--;
             }
-            if (local_4Cj < 0) {
-                local_4Cj++;
+            if (yawLean < 0) {
+                yawLean++;
             }
-            if (local_50g > 0) {
-                local_50g--;
+            if (rollLean > 0) {
+                rollLean--;
             }
-            if (local_50g < 0) {
-                local_50g++;
+            if (rollLean < 0) {
+                rollLean++;
             }
         }
-        if (local_48h < -16) {
-            local_48h = -16;
+        if (onePitchLean < -16) {
+            onePitchLean = -16;
         }
-        if (local_4Cj < -16) {
-            local_4Cj = -16;
+        if (yawLean < -16) {
+            yawLean = -16;
         }
-        if (local_50g < -16) {
-            local_50g = -16;
+        if (rollLean < -16) {
+            rollLean = -16;
         }
-        if (local_48h > 16) {
-            local_48h = 16;
+        if (onePitchLean > 16) {
+            onePitchLean = 16;
         }
-        if (local_4Cj > 16) {
-            local_4Cj = 16;
+        if (yawLean > 16) {
+            yawLean = 16;
         }
-        if (local_50g > 16) {
-            local_50g = 16;
+        if (rollLean > 16) {
+            rollLean = 16;
         }
-        D_00978A2C = local_48h;
-        D_00978A2E = local_4Cj;
-        D_00978A30 = local_50g;
-        D_00978A34 = D_009787E0[local_48h];
-        D_00978A36 = D_00978828[local_4Cj];
-        D_00978A38 = D_00978870[local_50g];
-        D_00978A10 = D_009788B8[local_50g];
-        local_54j = D_00978A64;
-        if (func_0041AAE4(2)) {
-            local_54j++;
-            if (local_54j > 3) {
-                local_54j = 0;
+        steeringPitchStep = onePitchLean;
+        steeringYawStep = yawLean;
+        steeringRollStep = rollLean;
+        cameraLeanPitch = cameraPitchLeans[onePitchLean];
+        cameraLeanYaw = cameraYawLeans[yawLean];
+        cameraLeanRoll = cameraRollLeans[rollLean];
+        playerSubRoll = playerSubLeans[rollLean];
+        viewWord = subViewNumber;
+        if (AreButtonsPressed(2)) {
+            viewWord++;
+            if (viewWord > 3) {
+                viewWord = 0;
             }
-            func_0078EF0A(local_54j);
-            D_00E8AD58 = 1;
-            D_00978A68 = 0;
-            D_00978A64 = local_54j;
+            StartSubViewChange(viewWord);
+            viewIsChanging = 1;
+            subExtraView = 0;
+            subViewNumber = viewWord;
         } else {
-            if (func_0041AAE4(8)) {
-                local_58i = D_00978A68 ^ 1;
-                D_00978A68 = local_58i;
-                if (local_58i == 1) {
-                    local_54j = 4;
+            if (AreButtonsPressed(8)) {
+                extraViewNow = subExtraView ^ 1;
+                subExtraView = extraViewNow;
+                if (extraViewNow == 1) {
+                    viewWord = 4;
                 }
-                func_0078EF0A(local_54j);
-                D_00E8AD58 = 1;
+                StartSubViewChange(viewWord);
+                viewIsChanging = 1;
             }
         }
     }
-    if (D_00E8AD58) {
-        func_0078F1F3();
+    if (viewIsChanging) {
+        MoveSubView();
     }
 }
 
-/* @draft 0x0078EF0A ff7 func_0078EF0A */
-void func_0078EF0A(int arg0)
+/* WHAT IT DOES: Begins the change to another view of the player's submarine.
+ * HOW: For tilt, turn, roll, distance and length of the projection the start is the present
+ *      value and the end that of the new view; the angles take the shorter way round. Where
+ *      only one of the two views keeps level, the camera's own tilt is put into the start value
+ *      so that nothing jumps. The change takes 16 frames. The settings for steering, torpedoes
+ *      and sonar are those of the new view at once.
+ * Entry: the number of the view, 0 to 4.
+ * Exit: nothing; the change of the view is prepared, the caller sets it going. */
+/* @implements 0x0078EF0A ff7 StartSubViewChange */
+void StartSubViewChange(int view)
 {
-    int local_Cb;
-    int local_8;
-    int local_4i;
+    int target;
+    int start;
+    int gap;
 
-    local_8 = D_00978A3C;
-    if (!D_00978A90 && D_009788E0[arg0].f1C) {
-        local_8 += D_00978A44;
-    } else if (D_00978A90 && !D_009788E0[arg0].f1C) {
-        local_8 -= D_00978A44;
+    start = subViewPitch;
+    if (!viewKeepsLevel && subViews[view].keepsLevel) {
+        start += subCameraPitch;
+    } else if (viewKeepsLevel && !subViews[view].keepsLevel) {
+        start -= subCameraPitch;
     }
-    D_00E8AD20 = local_8;
-    local_Cb = D_009788E0[arg0].f00;
-    D_00E8AD28 = local_Cb;
-    local_4i = (local_Cb + 0x1000 & 0xfff) - (local_8 + 0x1000 & 0xfff);
-    if (local_4i > 0x800) {
-        local_4i -= 0x1000;
+    viewStartPitch = start;
+    target = subViews[view].rotation;
+    viewEndPitch = target;
+    gap = (target + 0x1000 & 0xfff) - (start + 0x1000 & 0xfff);
+    if (gap > 0x800) {
+        gap -= 0x1000;
     }
-    if (local_4i < -0x800) {
-        local_4i += 0x1000;
+    if (gap < -0x800) {
+        gap += 0x1000;
     }
-    D_00E8AD30 = local_4i;
-    local_8 = D_00978A3E;
-    D_00E8AD22 = local_8;
-    local_Cb = D_009788E0[arg0].f04;
-    D_00E8AD2A = local_Cb;
-    local_4i = (local_Cb + 0x1000 & 0xfff) - (local_8 + 0x1000 & 0xfff);
-    if (local_4i > 0x800) {
-        local_4i -= 0x1000;
+    viewChangePitch = gap;
+    start = subViewYaw;
+    viewStartYaw = start;
+    target = subViews[view].yaw;
+    viewEndYaw = target;
+    gap = (target + 0x1000 & 0xfff) - (start + 0x1000 & 0xfff);
+    if (gap > 0x800) {
+        gap -= 0x1000;
     }
-    if (local_4i < -0x800) {
-        local_4i += 0x1000;
+    if (gap < -0x800) {
+        gap += 0x1000;
     }
-    D_00E8AD32 = local_4i;
-    local_8 = D_00978A40;
-    D_00E8AD24 = local_8;
-    local_Cb = D_009788E0[arg0].f08;
-    D_00E8AD2C = local_Cb;
-    local_4i = (local_Cb + 0x1000 & 0xfff) - (local_8 + 0x1000 & 0xfff);
-    if (local_4i > 0x800) {
-        local_4i -= 0x1000;
+    viewChangeYaw = gap;
+    start = subViewRoll;
+    viewStartRoll = start;
+    target = subViews[view].roll;
+    viewEndRoll = target;
+    gap = (target + 0x1000 & 0xfff) - (start + 0x1000 & 0xfff);
+    if (gap > 0x800) {
+        gap -= 0x1000;
     }
-    if (local_4i < -0x800) {
-        local_4i += 0x1000;
+    if (gap < -0x800) {
+        gap += 0x1000;
     }
-    D_00E8AD34 = local_4i;
-    local_8 = D_00978A6C;
-    D_00E8AD38 = *(s16 *)&local_8;
-    local_Cb = D_009788E0[arg0].f10;
-    D_00E8AD3C = *(s16 *)&local_Cb;
-    D_00E8AD40 = (s16)(local_Cb - local_8);
-    local_8 = D_00978738;
-    D_00E8AD44 = *(s16 *)&local_8;
-    local_Cb = D_009788E0[arg0].f14;
-    D_00E8AD48 = *(s16 *)&local_Cb;
-    D_00E8AD4C = (s16)(local_Cb - local_8);
-    D_00E8AD50 = 0;
-    D_00E8AD54 = 256;
-    D_00978A8C = D_009788E0[arg0].f18;
-    D_00978A90 = D_009788E0[arg0].f1C;
-    D_00978BA0 = D_009788E0[arg0].f20;
-    D_00978BA4 = D_009788E0[arg0].f24;
-    D_00978AB8 = D_009788E0[arg0].f28;
-    D_00978ABC = D_009788E0[arg0].f2C;
-    D_00978AC0 = D_009788E0[arg0].f30;
+    viewChangeRoll = gap;
+    start = subCameraOffset;
+    viewStartOffset = *(s16 *)&start;
+    target = subViews[view].cameraDistance;
+    viewEndOffset = *(s16 *)&target;
+    viewChangeOffset = (s16)(target - start);
+    start = subViewLength;
+    viewStartLength = *(s16 *)&start;
+    target = subViews[view].viewLength;
+    viewEndLength = *(s16 *)&target;
+    viewChangeLength = (s16)(target - start);
+    viewProgress = 0;
+    viewProgressStep = 256;
+    viewLeans = subViews[view].leans;
+    viewKeepsLevel = subViews[view].keepsLevel;
+    torpedoStartSide = subViews[view].torpedoSide;
+    torpedoStartDown = subViews[view].torpedoDown;
+    sonarRange = subViews[view].sonarRange;
+    sonarRingWidth = subViews[view].ringWidth;
+    sonarRingStep = subViews[view].ringStep;
 }
 
-/* @draft 0x0078F1F3 ff7 func_0078F1F3 */
-void func_0078F1F3(void)
+/* WHAT IT DOES: Moves a change of the view on by one frame.
+ * HOW: Each value is its start plus the part of its difference that has been reached, 4096
+ *      being the whole. At the end the values are set to those of the new view and the change
+ *      is over. When the stage is over the farthest depth that is seen comes nearer by a
+ *      fiftieth with each frame, so the sea fades from sight.
+ * Entry: nothing.
+ * Exit: nothing; the view is changed. */
+/* @implements 0x0078F1F3 ff7 MoveSubView */
+void MoveSubView(void)
 {
-    int local_14i;
-    int local_10d;
-    int local_Cf;
-    int local_8f;
-    S_0040AA70_m8 *local_4i;
+    int rollPart;
+    int turnPart;
+    int tiltPart;
+    int progress;
+    GraphicsState *oneGraphics;
 
-    if (D_00E65D50) {
-        local_4i = func_00675C8B();
-        local_4i->f9A4 -= local_4i->f9A4 / 50.0f;
+    if (subOutcome) {
+        oneGraphics = GetGraphicsState();
+        oneGraphics->farPlane -= oneGraphics->farPlane / 50.0f;
     }
-    if (D_00E8AD50 < 0x1000) {
-        local_8f = D_00E8AD50;
-        local_Cf = D_00E8AD30;
-        local_10d = D_00E8AD32;
-        local_14i = D_00E8AD34;
-        local_Cf *= local_8f;
-        local_10d *= local_8f;
-        local_14i *= local_8f;
-        D_00978A3C = D_00E8AD20 + (local_Cf >> 12);
-        D_00978A3E = D_00E8AD22 + (local_10d >> 12);
-        D_00978A40 = D_00E8AD24 + (local_14i >> 12);
-        local_Cf = D_00E8AD40;
-        local_10d = D_00E8AD4C;
-        local_Cf *= local_8f;
-        local_10d *= local_8f;
-        D_00978A6C = D_00E8AD38 + (local_Cf >> 12);
-        D_00978738 = D_00E8AD44 + (local_10d >> 12);
-        D_00E8AD50 += D_00E8AD54;
+    if (viewProgress < 0x1000) {
+        progress = viewProgress;
+        tiltPart = viewChangePitch;
+        turnPart = viewChangeYaw;
+        rollPart = viewChangeRoll;
+        tiltPart *= progress;
+        turnPart *= progress;
+        rollPart *= progress;
+        subViewPitch = viewStartPitch + (tiltPart >> 12);
+        subViewYaw = viewStartYaw + (turnPart >> 12);
+        subViewRoll = viewStartRoll + (rollPart >> 12);
+        tiltPart = viewChangeOffset;
+        turnPart = viewChangeLength;
+        tiltPart *= progress;
+        turnPart *= progress;
+        subCameraOffset = viewStartOffset + (tiltPart >> 12);
+        subViewLength = viewStartLength + (turnPart >> 12);
+        viewProgress += viewProgressStep;
     } else {
-        D_00978A3C = D_00E8AD28;
-        D_00978A3E = D_00E8AD2A;
-        D_00978A40 = D_00E8AD2C;
-        D_00978A6C = D_00E8AD3C;
-        D_00978738 = D_00E8AD48;
-        D_00E8AD50 = 0;
-        D_00E8AD58 = 0;
+        subViewPitch = viewEndPitch;
+        subViewYaw = viewEndYaw;
+        subViewRoll = viewEndRoll;
+        subCameraOffset = viewEndOffset;
+        subViewLength = viewEndLength;
+        viewProgress = 0;
+        viewIsChanging = 0;
     }
 }
 
-/* @draft 0x0078F376 ff7 func_0078F376 */
-void func_0078F376(void)
+/* WHAT IT DOES: Moves the player's submarine on by one frame, tests it against the ground, the
+ *      edge and the mines, and loads the tubes.
+ * HOW: Works out its three vectors and the new place. The edge of the map stops it. Ground in
+ *      the way stops it too and brings a tilt downwards back to level by 16 a frame; the least
+ *      depth holds it and does the same with a tilt upwards. A mine in its own cell that it
+ *      touches costs 2048 of the hull, shakes the picture by six hits and blows up. Then twelve
+ *      points around the hull are tested; the four points at the slanted corners count for
+ *      mines only. The result gives the bits for the warnings. An empty tube starts to load and
+ *      a loading one gets nearer to being ready. The place straight below the player at the
+ *      bottom is worked out as well, but nothing reads it.
+ * Entry: nothing.
+ * Exit: nothing; the state of the player's submarine is changed. */
+/* @implements 0x0078F376 ff7 MovePlayerSub */
+void MovePlayerSub(void)
 {
-    int local_78h;
-    u32 local_74j;
-    int local_70j;
-    int local_6Cj;
-    int local_68g;
-    int local_64h;
-    int local_60h;
-    int local_5Ch;
-    int local_58e;
-    int local_54f;
-    int local_50f;
-    int local_4Cf;
-    int local_48c;
-    int local_44d;
-    int local_40e;
-    int local_3Ce;
-    int local_38b;
-    int local_34c;
-    int local_30p;
-    int local_2Cc;
-    int local_28a;
-    int local_24a;
-    int local_20n;
-    int local_1Ca;
-    int local_18o;
-    int local_14o;
-    int local_10l;
-    int local_Ck;
-    int local_8i;
-    int local_4i;
+    int theTimeLeft;
+    u32 myTubeState;
+    int tubeIndex;
+    int myRightY;
+    int thisSideX;
+    int rightZ;
+    int thisDownY;
+    int curDownX;
+    int keelZ;
+    int aheadZ;
+    int theAheadY;
+    int myAheadX;
+    int touched;
+    int damage;
+    int shake;
+    int curMineGap;
+    int cellRow;
+    int column;
+    int cellKept;
+    int belowZ;
+    int oneSlope;
+    int belowY;
+    int thisBelowX;
+    int thisNewCell;
+    int groundDepth;
+    int topDepthKept;
+    int newZ;
+    int newYKept;
+    int oneNewX;
+    int speedHere;
 
-    func_0078FB19((S_0078FB19_8 *)&D_00978A0C, (S_0078FB19_C *)&D_00978A24);
-    func_007900A1((S_007900A1_8 *)&D_00978A0C, (S_007900A1_C *)&D_00978A14);
-    func_0078FB19((S_0078FB19_8 *)&D_00978A54, (S_0078FB19_C *)&D_00978A5C);
-    D_00978A94 = 0;
-    local_8i = D_00978A24;
-    local_Ck = D_00978A26;
-    local_10l = D_00978A28;
-    local_4i = D_00978A9C;
-    local_8i = (local_8i * local_4i >> 12) + D_009789F8;
-    local_Ck = (local_Ck * local_4i >> 12) + D_009789FC;
-    local_10l = (local_10l * local_4i >> 12) + D_00978A00;
-    local_1Ca = (0x800 - (local_10l >> 12)) / 64 * 64 + ((local_8i >> 12) + 0x800) / 64;
-    local_18o = D_00EB9090[local_1Ca].f0E << 12;
-    local_14o = D_00979BC0;
-    if (local_8i < -0x800000 || (local_8i > (int)D_00800000 || (local_10l < -0x800000 || local_10l > (int)D_00800000))) {
-        D_00978A94 |= 2;
-    } else if (local_Ck >= local_18o) {
-        if (D_00978A0C < 0) {
-            if (D_00978A0C <= -16) {
-                D_00978A0C += 16;
-                D_00978A44 += 16;
+    GetSubAheadVector((PsxShortVector *)&playerSubPitch, (PsxShortVector *)&playerSubAheadX);
+    GetPlayerSubAxes((PsxShortVector *)&playerSubPitch, (PlayerSubAxes *)&playerSubSideX);
+    GetSubAheadVector((PsxShortVector *)&playerCoursePitch, (PsxShortVector *)&courseAheadX);
+    subWarnings = 0;
+    oneNewX = playerSubAheadX;
+    newYKept = playerSubAheadY;
+    newZ = playerSubAheadZ;
+    speedHere = playerSubSpeed;
+    oneNewX = (oneNewX * speedHere >> 12) + playerSubX;
+    newYKept = (newYKept * speedHere >> 12) + playerSubY;
+    newZ = (newZ * speedHere >> 12) + playerSubZ;
+    thisNewCell = (0x800 - (newZ >> 12)) / 64 * 64 + ((oneNewX >> 12) + 0x800) / 64;
+    groundDepth = seaCells[thisNewCell].groundDepth << 12;
+    topDepthKept = seaLeastDepth;
+    if (oneNewX < -0x800000 || (oneNewX > 0x800000 || (newZ < -0x800000 || newZ > 0x800000))) {
+        subWarnings |= 2;
+    } else if (newYKept >= groundDepth) {
+        if (playerSubPitch < 0) {
+            if (playerSubPitch <= -16) {
+                playerSubPitch += 16;
+                subCameraPitch += 16;
             } else {
-                D_00978A0C = 0;
-                D_00978A44 = D_00978A0C;
+                playerSubPitch = 0;
+                subCameraPitch = playerSubPitch;
             }
         }
-        D_00978A94 |= 2;
-    } else if (local_Ck < local_14o) {
-        if (D_00978A0C > 0) {
-            if (D_00978A0C >= 16) {
-                D_00978A0C -= 16;
-                D_00978A44 -= 16;
+        subWarnings |= 2;
+    } else if (newYKept < topDepthKept) {
+        if (playerSubPitch > 0) {
+            if (playerSubPitch >= 16) {
+                playerSubPitch -= 16;
+                subCameraPitch -= 16;
             } else {
-                D_00978A0C = 0;
-                D_00978A44 = D_00978A0C;
+                playerSubPitch = 0;
+                subCameraPitch = playerSubPitch;
             }
         }
-        D_009789F8 = local_8i;
-        D_009789FC = local_14o;
-        D_00978A00 = local_10l;
+        playerSubX = oneNewX;
+        playerSubY = topDepthKept;
+        playerSubZ = newZ;
     } else {
-        D_009789F8 = local_8i;
-        D_009789FC = local_Ck;
-        D_00978A00 = local_10l;
+        playerSubX = oneNewX;
+        playerSubY = newYKept;
+        playerSubZ = newZ;
     }
-    local_20n = D_00978A5C;
-    local_24a = D_00978A5E;
-    local_2Cc = D_00978A60;
-    local_2Cc = 0;
-    local_20n = local_2Cc;
-    local_24a = (int)D_00410000 - D_009789FC >> 12;
-    local_28a = -D_00978A54 % 0x1000;
-    if (local_28a > 0 && local_28a < 0x400) {
-        local_28a = func_00661FF8(local_28a);
-        if (local_28a) {
-            local_28a = ((int)D_00410000 - D_009789FC) / local_28a;
-            if (local_28a < 0x7fff) {
-                local_20n *= local_28a;
-                local_24a *= local_28a;
-                local_2Cc *= local_28a;
+    thisBelowX = courseAheadX;
+    belowY = courseAheadY;
+    belowZ = courseAheadZ;
+    belowZ = 0;
+    thisBelowX = belowZ;
+    belowY = 0x410000 - playerSubY >> 12;
+    oneSlope = -playerCoursePitch % 0x1000;
+    if (oneSlope > 0 && oneSlope < 0x400) {
+        oneSlope = PsxSin(oneSlope);
+        if (oneSlope) {
+            oneSlope = (0x410000 - playerSubY) / oneSlope;
+            if (oneSlope < 0x7fff) {
+                thisBelowX *= oneSlope;
+                belowY *= oneSlope;
+                belowZ *= oneSlope;
             }
         }
     }
-    local_20n = (D_009789F8 >> 12) + local_20n;
-    local_24a = (D_009789FC >> 12) + local_24a;
-    local_2Cc = (D_00978A00 >> 12) + local_2Cc;
-    D_00978A80 = local_20n;
-    D_00978A82 = local_24a;
-    D_00978A84 = local_2Cc;
-    local_34c = D_009789F8 >> 12;
-    local_38b = D_00978A00 >> 12;
-    local_34c = (local_34c + 0x800) / 64;
-    if (local_34c < 0) {
-        local_34c = 0;
+    thisBelowX = (playerSubX >> 12) + thisBelowX;
+    belowY = (playerSubY >> 12) + belowY;
+    belowZ = (playerSubZ >> 12) + belowZ;
+    belowPlayerX = thisBelowX;
+    belowPlayerY = belowY;
+    belowPlayerZ = belowZ;
+    column = playerSubX >> 12;
+    cellRow = playerSubZ >> 12;
+    column = (column + 0x800) / 64;
+    if (column < 0) {
+        column = 0;
     }
-    if (local_34c >= 64) {
-        local_34c = 63;
+    if (column >= 64) {
+        column = 63;
     }
-    local_38b = (0x800 - local_38b) / 64;
-    if (local_38b < 0) {
-        local_38b = 0;
+    cellRow = (0x800 - cellRow) / 64;
+    if (cellRow < 0) {
+        cellRow = 0;
     }
-    if (local_38b >= 64) {
-        local_38b = 63;
+    if (cellRow >= 64) {
+        cellRow = 63;
     }
-    local_30p = local_38b * 64 + local_34c;
-    D_00978A88 = local_30p;
-    if (D_00EB9090[local_30p].f0A & 0x2000 && !(D_00EB9090[local_30p].f0A & 0x8000)) {
-        local_44d = 0;
-        local_40e = 0;
-        local_3Ce = (D_009789FC >> 12) - D_00EB9090[local_30p].f0C;
-        if (local_3Ce > -64 && local_3Ce < 0) {
-            D_00EB9090[local_30p].f0A |= 0x8080;
-            local_44d = 0x800;
-            local_40e = D_00978700 * 6;
-            D_00978A08 -= local_44d;
-            D_00978710 += local_40e;
-            func_00736F40(43, 64, 553, 0, 0, 0, 0, 0, 0);
+    cellKept = cellRow * 64 + column;
+    playerSubCell = cellKept;
+    if (seaCells[cellKept].flags & 0x2000 && !(seaCells[cellKept].flags & 0x8000)) {
+        damage = 0;
+        shake = 0;
+        curMineGap = (playerSubY >> 12) - seaCells[cellKept].mineDepth;
+        if (curMineGap > -64 && curMineGap < 0) {
+            seaCells[cellKept].flags |= 0x8080;
+            damage = 0x800;
+            shake = subShakeStep * 6;
+            playerSubHull -= damage;
+            subShake += shake;
+            RunSoundCommand(43, 64, 553, 0, 0, 0, 0, 0, 0);
         }
     }
-    local_48c = 0;
-    local_4Cf = D_00978A24;
-    local_50f = D_00978A26;
-    local_54f = D_00978A28;
-    local_5Ch = D_00978A1C;
-    local_60h = D_00978A1E;
-    local_58e = D_00978A20;
-    local_48c |= func_0078FBA7(local_4Cf + local_5Ch, local_50f + local_60h, local_54f + local_58e);
-    local_48c |= func_0078FBA7(local_4Cf - local_5Ch, local_50f - local_60h, local_54f - local_58e);
-    local_48c |= func_0078FBA7(-local_4Cf + local_5Ch, -local_50f + local_60h, -local_54f + local_58e);
-    local_48c |= func_0078FBA7(-local_4Cf - local_5Ch, -local_50f - local_60h, -local_54f - local_58e);
-    local_48c &= ~0x1;
-    local_48c |= func_0078FBA7(local_4Cf, local_50f, local_54f);
-    local_48c |= func_0078FBA7(local_4Cf * 2, local_50f * 2, local_54f * 2);
-    local_48c |= func_0078FBA7(-local_4Cf, -local_50f, -local_54f);
-    local_48c |= func_0078FBA7(-local_4Cf * 2, -local_50f * 2, -local_54f * 2);
-    local_68g = D_00978A14;
-    local_6Cj = D_00978A16;
-    local_64h = D_00978A18;
-    local_48c |= func_0078FBA7((local_4Cf + local_68g) / 2, (local_50f + local_6Cj) / 2, (local_54f + local_64h) / 2);
-    local_48c |= func_0078FBA7((local_4Cf - local_68g) / 2, (local_50f - local_6Cj) / 2, (local_54f - local_64h) / 2);
-    local_48c |= func_0078FBA7((-local_4Cf + local_68g) / 2, (-local_50f + local_6Cj) / 2, (-local_54f + local_64h) / 2);
-    local_48c |= func_0078FBA7((-local_4Cf - local_68g) / 2, (-local_50f - local_6Cj) / 2, (-local_54f - local_64h) / 2);
-    D_00978A94 |= local_48c;
-    local_70j = 0;
+    touched = 0;
+    myAheadX = playerSubAheadX;
+    theAheadY = playerSubAheadY;
+    aheadZ = playerSubAheadZ;
+    curDownX = playerSubDownX;
+    thisDownY = playerSubDownY;
+    keelZ = playerSubDownZ;
+    touched |= TestPlayerSubPoint(myAheadX + curDownX, theAheadY + thisDownY, aheadZ + keelZ);
+    touched |= TestPlayerSubPoint(myAheadX - curDownX, theAheadY - thisDownY, aheadZ - keelZ);
+    touched |= TestPlayerSubPoint(-myAheadX + curDownX, -theAheadY + thisDownY, -aheadZ + keelZ);
+    touched |= TestPlayerSubPoint(-myAheadX - curDownX, -theAheadY - thisDownY, -aheadZ - keelZ);
+    touched &= ~0x1;
+    touched |= TestPlayerSubPoint(myAheadX, theAheadY, aheadZ);
+    touched |= TestPlayerSubPoint(myAheadX * 2, theAheadY * 2, aheadZ * 2);
+    touched |= TestPlayerSubPoint(-myAheadX, -theAheadY, -aheadZ);
+    touched |= TestPlayerSubPoint(-myAheadX * 2, -theAheadY * 2, -aheadZ * 2);
+    thisSideX = playerSubSideX;
+    myRightY = playerSubSideY;
+    rightZ = playerSubSideZ;
+    touched |= TestPlayerSubPoint((myAheadX + thisSideX) / 2, (theAheadY + myRightY) / 2, (aheadZ + rightZ) / 2);
+    touched |= TestPlayerSubPoint((myAheadX - thisSideX) / 2, (theAheadY - myRightY) / 2, (aheadZ - rightZ) / 2);
+    touched |= TestPlayerSubPoint((-myAheadX + thisSideX) / 2, (-theAheadY + myRightY) / 2, (-aheadZ + rightZ) / 2);
+    touched |= TestPlayerSubPoint((-myAheadX - thisSideX) / 2, (-theAheadY - myRightY) / 2, (-aheadZ - rightZ) / 2);
+    subWarnings |= touched;
+    tubeIndex = 0;
     do {
-        local_74j = D_00978AA4[local_70j];
-        switch (local_74j >> 16 << 16) {
+        myTubeState = playerTubes[tubeIndex];
+        switch (myTubeState >> 16 << 16) {
         case 0:
-            local_74j = D_009786E8 | 0x10000;
+            myTubeState = tubeLoadTime | 0x10000;
             break;
         case 0x10000:
-            local_78h = local_74j & 0xffff;
-            local_78h--;
-            if (local_78h <= 0) {
-                local_74j = 0x20000;
+            theTimeLeft = myTubeState & 0xffff;
+            theTimeLeft--;
+            if (theTimeLeft <= 0) {
+                myTubeState = 0x20000;
             } else {
-                local_74j = local_78h & 0xffff | 0x10000;
+                myTubeState = theTimeLeft & 0xffff | 0x10000;
             }
         }
-    } while (D_00978AA4[local_70j] = local_74j, (++local_70j) < 4);
+    } while (playerTubes[tubeIndex] = myTubeState, (++tubeIndex) < 4);
 }
 
-/* @draft 0x0078FB19 ff7 func_0078FB19 */
-void func_0078FB19(S_0078FB19_8 *arg0, S_0078FB19_C *arg1)
+/* WHAT IT DOES: Works out the vector ahead that belongs to a tilt and a turn.
+ * HOW: Sines and cosines of the two angles; the depth grows downwards, so a tilt upwards makes
+ *      the second part negative. The roll does not matter.
+ * Entry: the angles; the place for the vector, whose parts are numbers of 1/4096.
+ * Exit: nothing. */
+/* @implements 0x0078FB19 ff7 GetSubAheadVector */
+void GetSubAheadVector(PsxShortVector *angles, PsxShortVector *ahead)
 {
-    s16 local_10i;
-    s16 local_Cd;
-    s16 local_8e;
-    s16 local_4i;
+    s16 yawSine;
+    s16 yawCosine;
+    s16 pitchSine;
+    s16 cosTilt;
 
-    local_8e = func_00661FF8(arg0->f00);
-    local_4i = func_00661FBD(arg0->f00);
-    local_10i = func_00661FF8(arg0->f02);
-    local_Cd = func_00661FBD(arg0->f02);
-    arg1->f00 = local_4i * local_10i >> 12;
-    arg1->f02 = -local_8e;
-    arg1->f04 = local_4i * local_Cd >> 12;
+    pitchSine = PsxSin(angles->x);
+    cosTilt = PsxCos(angles->x);
+    yawSine = PsxSin(angles->y);
+    yawCosine = PsxCos(angles->y);
+    ahead->x = cosTilt * yawSine >> 12;
+    ahead->y = -pitchSine;
+    ahead->z = cosTilt * yawCosine >> 12;
 }
 
-/* @draft 0x0078FBA7 ff7 func_0078FBA7 */
-int func_0078FBA7(int arg0, int arg1, int arg2)
+/* WHAT IT DOES: Tells whether one point around the player's submarine touches the ground or a
+ *      mine.
+ * HOW: The point is the player's place plus 64 times the given vector. Its cell is held inside
+ *      the map. A mine counts when it has not blown up and the point is less than 64 above its
+ *      lower edge. The player's own cell is worked out too, but not used.
+ * Entry: the vector from the player to the point, in numbers of 1/4096.
+ * Exit: bit 0 for the ground, bit 2 for a mine. */
+/* @implements 0x0078FBA7 ff7 TestPlayerSubPoint */
+int TestPlayerSubPoint(int pointX, int pointY, int pointZ)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    int local_4i;
+    int theMineGap;
+    int playerColumn;
+    int ownCellAgain;
+    int playerCell;
+    int ownRow;
+    int ownCell;
+    int contacts;
 
-    arg0 *= 64;
-    arg1 *= 64;
-    arg2 *= 64;
-    arg0 += D_009789F8;
-    arg1 += D_009789FC;
-    arg2 += D_00978A00;
-    arg0 >>= 12;
-    arg1 >>= 12;
-    arg2 >>= 12;
-    arg0 = (arg0 + 0x800) / 64;
-    if (arg0 < 0) {
-        arg0 = 0;
+    pointX *= 64;
+    pointY *= 64;
+    pointZ *= 64;
+    pointX += playerSubX;
+    pointY += playerSubY;
+    pointZ += playerSubZ;
+    pointX >>= 12;
+    pointY >>= 12;
+    pointZ >>= 12;
+    pointX = (pointX + 0x800) / 64;
+    if (pointX < 0) {
+        pointX = 0;
     }
-    if (arg0 >= 64) {
-        arg0 = 63;
+    if (pointX >= 64) {
+        pointX = 63;
     }
-    arg2 = (0x800 - arg2) / 64;
-    if (arg2 < 0) {
-        arg2 = 0;
+    pointZ = (0x800 - pointZ) / 64;
+    if (pointZ < 0) {
+        pointZ = 0;
     }
-    if (arg2 >= 64) {
-        arg2 = 63;
+    if (pointZ >= 64) {
+        pointZ = 63;
     }
-    local_8g = arg2 * 64 + arg0;
-    local_10c = D_00978A88;
-    local_18f = ((D_009789F8 >> 12) + 0x800) / 64;
-    if (local_18f < 0) {
-        local_18f = 0;
+    ownCell = pointZ * 64 + pointX;
+    playerCell = playerSubCell;
+    playerColumn = ((playerSubX >> 12) + 0x800) / 64;
+    if (playerColumn < 0) {
+        playerColumn = 0;
     }
-    if (local_18f >= 64) {
-        local_18f = 63;
+    if (playerColumn >= 64) {
+        playerColumn = 63;
     }
-    local_Ch = (0x800 - (D_00978A00 >> 12)) / 64;
-    if (local_Ch < 0) {
-        local_Ch = 0;
+    ownRow = (0x800 - (playerSubZ >> 12)) / 64;
+    if (ownRow < 0) {
+        ownRow = 0;
     }
-    if (local_Ch >= 64) {
-        local_Ch = 63;
+    if (ownRow >= 64) {
+        ownRow = 63;
     }
-    local_14d = local_Ch * 64 + local_18f;
-    local_4i = 0;
-    if (D_00EB9090[local_8g].f0A & 0x2000 && !(D_00EB9090[local_8g].f0A & 0x8000)) {
-        local_1Ck = arg1 - D_00EB9090[local_8g].f0C;
-        if (local_1Ck > -64 && local_1Ck < 0) {
-            local_4i |= 4;
+    ownCellAgain = ownRow * 64 + playerColumn;
+    contacts = 0;
+    if (seaCells[ownCell].flags & 0x2000 && !(seaCells[ownCell].flags & 0x8000)) {
+        theMineGap = pointY - seaCells[ownCell].mineDepth;
+        if (theMineGap > -64 && theMineGap < 0) {
+            contacts |= 4;
         }
     }
-    if (D_00EB9090[local_8g].f0E < arg1) {
-        local_4i |= 1;
+    if (seaCells[ownCell].groundDepth < pointY) {
+        contacts |= 1;
     }
-    return local_4i;
+    return contacts;
 }
 
-/* @draft 0x0078FD76 ff7 func_0078FD76 */
-void func_0078FD76(S_0078FD76_8 *arg0)
+/* WHAT IT DOES: Puts the player's submarine to the place it starts a stage from and begins the
+ *      first move of the camera.
+ * HOW: Places are turned from cells of 64 into fine units. The view that the stage asks for
+ *      gives the angles, the distance and the settings for torpedoes and sonar. The camera
+ *      begins far away and higher up, its tilt off by 512, and comes in during 128 frames with
+ *      one full turn. The table of speeds is multiplied by the factor of the stage and divided
+ *      by 16, which works because the table is made anew for each game.
+ * Entry: the start of the player.
+ * Exit: nothing; the state of the player, the view and the speeds are set. */
+/* @implements 0x0078FD76 ff7 PlacePlayerSub */
+void PlacePlayerSub(PlayerSubStart *start)
 {
-    int local_1Ck;
-    int local_18f;
-    int local_14d;
-    int local_10c;
-    int local_Ch;
-    int local_8g;
-    S_0078FD76_m4 *local_4i;
+    int index;
+    int factorHeld;
+    int targetWord;
+    int from;
+    int cellRow;
+    int column;
+    SubViewAtStart *view;
 
-    D_009789F8 = arg0->f00 * 64 << 12;
-    D_009789FC = arg0->f04 * 64 << 12;
-    D_00978A00 = arg0->f08 * 64 << 12;
-    D_00978A08 = arg0->f10;
-    D_00978A0C = arg0->f14;
-    D_00978A44 = D_00978A0C;
-    D_00978A0E = arg0->f16;
-    D_00978A46 = D_00978A0E;
-    D_00978A10 = arg0->f18;
-    D_00978A48 = D_00978A10;
-    D_00978A56 = arg0->f16;
-    D_00978A64 = arg0->f20;
-    D_00978A68 = 0;
-    local_4i = (S_0078FD76_m4 *)(arg0->f20 * 56 + (int)&D_009788E0[0].f00);
-    D_00978A3C = local_4i->f00;
-    D_00978A3E = local_4i->f04;
-    D_00978A40 = local_4i->f08;
-    D_00978A6C = local_4i->f10;
-    D_00978A8C = local_4i->f18;
-    D_00978738 = local_4i->f14;
-    D_00978BA0 = local_4i->f20;
-    D_00978BA4 = local_4i->f24;
-    D_00978AB8 = local_4i->f28;
-    D_00978ABC = local_4i->f2C;
-    D_00978AC0 = local_4i->f30;
-    local_8g = D_009789F8 >> 12;
-    local_Ch = D_00978A00 >> 12;
-    local_8g = (local_8g + 0x800) / 64;
-    local_Ch = (0x800 - local_Ch) / 64;
-    D_00978A88 = local_Ch * 64 + local_8g;
-    D_00978A9C = D_00978770[D_00978A98];
-    D_00978AA0 = (S_00795CD0_8 *)(arg0->f24 * 16 + (int)D_0097B3B8);
-    local_10c = D_00978A3C - 512;
-    D_00E8AD20 = local_10c;
-    local_14d = D_00978A3C;
-    D_00E8AD28 = local_14d;
-    D_00E8AD30 = 512;
-    local_10c = D_00978A3E;
-    D_00E8AD22 = local_10c;
-    local_14d = D_00978A3E;
-    D_00E8AD2A = local_14d;
-    D_00E8AD32 = 0x1000;
-    local_10c = D_00978A40;
-    D_00E8AD24 = local_10c;
-    local_14d = D_00978A40;
-    D_00E8AD2C = local_14d;
-    D_00E8AD34 = 0;
-    local_10c = 0x800;
-    D_00E8AD38 = *(s16 *)&local_10c;
-    local_14d = D_00978A6C;
-    D_00E8AD3C = *(s16 *)&local_14d;
-    D_00E8AD40 = (s16)(local_14d - local_10c);
-    local_10c = 0x800;
-    D_00E8AD44 = *(s16 *)&local_10c;
-    local_14d = D_00978738;
-    D_00E8AD48 = *(s16 *)&local_14d;
-    D_00E8AD4C = (s16)(local_14d - local_10c);
-    D_00E8AD50 = 0;
-    D_00E8AD54 = 32;
-    D_00E8AD58 = 1;
-    local_18f = arg0->f1C;
-    for (local_1Ck = 0; local_1Ck < 19; local_1Ck++) {
-        D_00978770[local_1Ck] = local_18f * D_00978770[local_1Ck] / 16;
+    playerSubX = start->cellX * 64 << 12;
+    playerSubY = start->cellY * 64 << 12;
+    playerSubZ = start->cellZ * 64 << 12;
+    playerSubHull = start->hull;
+    playerSubPitch = start->pitch;
+    subCameraPitch = playerSubPitch;
+    playerSubYaw = start->yaw;
+    subCameraYaw = playerSubYaw;
+    playerSubRoll = start->roll;
+    subCameraRoll = playerSubRoll;
+    playerCourseYaw = start->yaw;
+    subViewNumber = start->viewNumber;
+    subExtraView = 0;
+    view = (SubViewAtStart *)&subViews[start->viewNumber];
+    subViewPitch = view->pitch;
+    subViewYaw = view->yaw;
+    subViewRoll = view->roll;
+    subCameraOffset = view->cameraDistance;
+    viewLeans = view->leans;
+    subViewLength = view->viewLength;
+    torpedoStartSide = view->torpedoSide;
+    torpedoStartDown = view->torpedoDown;
+    sonarRange = view->sonarRange;
+    sonarRingWidth = view->ringWidth;
+    sonarRingStep = view->ringStep;
+    column = playerSubX >> 12;
+    cellRow = playerSubZ >> 12;
+    column = (column + 0x800) / 64;
+    cellRow = (0x800 - cellRow) / 64;
+    playerSubCell = cellRow * 64 + column;
+    playerSubSpeed = subSpeeds[playerSubThrottle];
+    playerSubModel = (SubModelShape *)(start->modelNumber * 16 + (int)subModelShapes);
+    from = subViewPitch - 512;
+    viewStartPitch = from;
+    targetWord = subViewPitch;
+    viewEndPitch = targetWord;
+    viewChangePitch = 512;
+    from = subViewYaw;
+    viewStartYaw = from;
+    targetWord = subViewYaw;
+    viewEndYaw = targetWord;
+    viewChangeYaw = 0x1000;
+    from = subViewRoll;
+    viewStartRoll = from;
+    targetWord = subViewRoll;
+    viewEndRoll = targetWord;
+    viewChangeRoll = 0;
+    from = 0x800;
+    viewStartOffset = *(s16 *)&from;
+    targetWord = subCameraOffset;
+    viewEndOffset = *(s16 *)&targetWord;
+    viewChangeOffset = (s16)(targetWord - from);
+    from = 0x800;
+    viewStartLength = *(s16 *)&from;
+    targetWord = subViewLength;
+    viewEndLength = *(s16 *)&targetWord;
+    viewChangeLength = (s16)(targetWord - from);
+    viewProgress = 0;
+    viewProgressStep = 32;
+    viewIsChanging = 1;
+    factorHeld = start->speedFactor;
+    for (index = 0; index < 19; index++) {
+        subSpeeds[index] = factorHeld * subSpeeds[index] / 16;
     }
 }
 
-/* @draft 0x007900A1 ff7 func_007900A1 */
-void func_007900A1(S_007900A1_8 *arg0, S_007900A1_C *arg1)
+/* WHAT IT DOES: Works out the three vectors of the player's submarine: to its side, downwards
+ *      and ahead.
+ * HOW: Rolls the three axes, sends them through the matrix for the tilt and then through the
+ *      one for the turn. One matrix serves for both.
+ * Entry: the angles; the place for the three vectors, whose parts are numbers of 1/4096.
+ * Exit: nothing. */
+/* @implements 0x007900A1 ff7 GetPlayerSubAxes */
+void GetPlayerSubAxes(PsxShortVector *angles, PlayerSubAxes *axes)
 {
-    s16 local_78h;
-    int local_74j;
-    s16 local_70j;
-    int local_6Cj;
-    s16 local_68g;
-    int local_64h;
-    int local_60h;
-    int local_5Ch;
-    int local_58f;
-    int unused_54p;
-    int local_50c;
-    int local_4Cf;
-    int local_48d;
-    int unused_44n;
-    s16 local_40b[2];
-    s16 local_3Cf[2];
-    s16 local_38b[2];
-    s16 local_34p[2];
-    s16 local_30p;
-    int unused_2Cn[3];
-    int local_20a;
-    int local_1Ca;
-    int local_18o;
-    int unused_14i;
-    int local_10l;
-    int local_Ck;
-    int local_8i;
-    int unused_4m;
+    s16 myCosineY;
+    int sineY;
+    s16 curCosineZ;
+    int curSineZ;
+    s16 cosineXHere;
+    int sineX;
+    int thisSideX;
+    int oneRightY;
+    int rightZ;
+    int curUnused;
+    int aheadX;
+    int theAheadY;
+    int aheadZ;
+    int notUsed;
+    s16 matrixStart[2];
+    s16 ownMatrixSecond[2];
+    s16 ownMatrixMiddle[2];
+    s16 ownMatrixFourth[2];
+    s16 matrixEnd;
+    int curSpare[3];
+    int downXUsed;
+    int myLowerY;
+    int downZ;
+    int thisUnused;
+    int myTurnedX;
+    int resultY;
+    int turned_z_var;
+    int unused;
 
-    *(int *)&local_68g = func_00661FBD(arg0->f00 + 0x1000 & 0xfff);
-    local_64h = func_00661FF8(arg0->f00 + 0x1000 & 0xfff);
-    local_40b[0] = 0x1000;
-    local_40b[1] = 0;
-    local_3Cf[0] = 0;
-    local_3Cf[1] = 0;
-    local_38b[0] = local_68g;
-    local_38b[1] = -local_64h;
-    local_34p[0] = 0;
-    local_34p[1] = local_64h;
-    local_30p = local_68g;
-    *(int *)&local_70j = func_00661FBD(arg0->f04 + 0x1000 & 0xfff);
-    local_6Cj = func_00661FF8(arg0->f04 + 0x1000 & 0xfff);
-    local_60h = local_70j;
-    local_5Ch = *(s16 *)&local_6Cj;
-    local_58f = 0;
-    local_20a = (s16)-local_6Cj;
-    local_1Ca = local_70j;
-    local_18o = 0;
-    local_50c = 0;
-    local_4Cf = 0;
-    local_48d = 0x1000;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_60h, (S_00661763_10 *)(int)&local_10l);
-    local_60h = local_10l;
-    local_5Ch = local_Ck;
-    local_58f = local_8i;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_20a, (S_00661763_10 *)(int)&local_10l);
-    local_20a = local_10l;
-    local_1Ca = local_Ck;
-    local_18o = local_8i;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_50c, (S_00661763_10 *)(int)&local_10l);
-    local_50c = local_10l;
-    local_4Cf = local_Ck;
-    local_48d = local_8i;
-    *(int *)&local_78h = func_00661FBD(arg0->f02 + 0x1000 & 0xfff);
-    local_74j = func_00661FF8(arg0->f02 + 0x1000 & 0xfff);
-    local_40b[0] = local_78h;
-    local_40b[1] = 0;
-    local_3Cf[0] = local_74j;
-    local_3Cf[1] = 0;
-    local_38b[0] = 0x1000;
-    local_38b[1] = 0;
-    local_34p[0] = -local_74j;
-    local_34p[1] = 0;
-    local_30p = local_78h;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_60h, (S_00661763_10 *)(int)&local_10l);
-    arg1->f00 = local_10l;
-    arg1->f02 = local_Ck;
-    arg1->f04 = local_8i;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_20a, (S_00661763_10 *)(int)&local_10l);
-    arg1->f08 = local_10l;
-    arg1->f0A = local_Ck;
-    arg1->f0C = local_8i;
-    func_00661763((S_005D2B8F_C *)(int)local_40b, (P_00A21A58 *)(int)&local_50c, (S_00661763_10 *)(int)&local_10l);
-    arg1->f10 = local_10l;
-    arg1->f12 = local_Ck;
-    arg1->f14 = local_8i;
+    *(int *)&cosineXHere = PsxCos(angles->x + 0x1000 & 0xfff);
+    sineX = PsxSin(angles->x + 0x1000 & 0xfff);
+    matrixStart[0] = 0x1000;
+    matrixStart[1] = 0;
+    ownMatrixSecond[0] = 0;
+    ownMatrixSecond[1] = 0;
+    ownMatrixMiddle[0] = cosineXHere;
+    ownMatrixMiddle[1] = -sineX;
+    ownMatrixFourth[0] = 0;
+    ownMatrixFourth[1] = sineX;
+    matrixEnd = cosineXHere;
+    *(int *)&curCosineZ = PsxCos(angles->z + 0x1000 & 0xfff);
+    curSineZ = PsxSin(angles->z + 0x1000 & 0xfff);
+    thisSideX = curCosineZ;
+    oneRightY = *(s16 *)&curSineZ;
+    rightZ = 0;
+    downXUsed = (s16)-curSineZ;
+    myLowerY = curCosineZ;
+    downZ = 0;
+    aheadX = 0;
+    theAheadY = 0;
+    aheadZ = 0x1000;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&thisSideX, (EffectScratchWork *)&myTurnedX);
+    thisSideX = myTurnedX;
+    oneRightY = resultY;
+    rightZ = turned_z_var;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&downXUsed, (EffectScratchWork *)&myTurnedX);
+    downXUsed = myTurnedX;
+    myLowerY = resultY;
+    downZ = turned_z_var;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&aheadX, (EffectScratchWork *)&myTurnedX);
+    aheadX = myTurnedX;
+    theAheadY = resultY;
+    aheadZ = turned_z_var;
+    *(int *)&myCosineY = PsxCos(angles->y + 0x1000 & 0xfff);
+    sineY = PsxSin(angles->y + 0x1000 & 0xfff);
+    matrixStart[0] = myCosineY;
+    matrixStart[1] = 0;
+    ownMatrixSecond[0] = sineY;
+    ownMatrixSecond[1] = 0;
+    ownMatrixMiddle[0] = 0x1000;
+    ownMatrixMiddle[1] = 0;
+    ownMatrixFourth[0] = -sineY;
+    ownMatrixFourth[1] = 0;
+    matrixEnd = myCosineY;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&thisSideX, (EffectScratchWork *)&myTurnedX);
+    axes->sideX = myTurnedX;
+    axes->sideY = resultY;
+    axes->sideZ = turned_z_var;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&downXUsed, (EffectScratchWork *)&myTurnedX);
+    axes->downX = myTurnedX;
+    axes->downY = resultY;
+    axes->downZ = turned_z_var;
+    PsxApplyMatrixLV((PsxMatrix *)matrixStart, (EffectScratchWork *)&aheadX, (EffectScratchWork *)&myTurnedX);
+    axes->aheadX = myTurnedX;
+    axes->aheadY = resultY;
+    axes->aheadZ = turned_z_var;
 }
 
-/* @draft 0x0079032E ff7 func_0079032E */
-void func_0079032E(void)
+/* WHAT IT DOES: Draws an upright white line from the ground to the player's submarine, with a
+ *      tick at each step, to show how far below the ground lies.
+ * HOW: Begins at the depth of the ground in the player's cell. The first step is as long as the
+ *      odd part over a multiple of 64, which can be nothing; the others are 64 at most. Each
+ *      step projects its two ends and adds the line between them and a short one to the side at
+ *      the upper end.
+ * Entry: nothing.
+ * Exit: nothing. */
+/* @implements 0x0079032E ff7 DrawPlayerDepthLine */
+void DrawPlayerDepthLine(void)
 {
-    S_0079032E_mFC *local_FCd;
-    S_0079032E_mF8 *local_F8a;
-    S_0079032E_mF4 *local_F4b;
-    S_00796340_m160 *local_F0b;
-    float local_ECb;
-    int local_E8o;
-    int local_E4p;
-    float local_E0p;
-    int local_DCp;
-    int local_D8m;
-    int local_D4n;
-    int local_D0o;
-    float local_CC;
-    float local_C8k;
-    float local_C4;
-    int local_C0m[16];
-    int local_80a;
-    int local_7Cd;
-    int local_78a;
-    int local_74b[16];
-    float local_34p;
-    float local_30p;
-    float local_2Cd;
-    float local_28a;
-    int local_24n;
-    int local_20n;
-    int local_1C;
-    float local_18o;
-    float local_14;
-    int local_10l;
-    int local_Cl;
-    float local_8i;
-    int local_4i;
+    ScreenVertex *theTickEnd;
+    ScreenVertex *tickStartKept;
+    ScreenVertex *lineEnd;
+    ScreenVertex *myLineStart;
+    float ownPerDepth;
+    int point;
+    int lowerX;
+    float fromYNow;
+    int oneFromZ;
+    int upperX;
+    int curUpperY;
+    int ownToZ;
+    float tickXHere;
+    float theTickY;
+    float tickZHere;
+    int fullMatrixLocal[16];
+    int stepLength;
+    int theDepth;
+    int endDepthUsed;
+    int thisViewMatrix[16];
+    float theLowerClipX;
+    float lowerClipY;
+    float lowerClipZUsed;
+    float lowerClipWVar;
+    int upperClipX;
+    int toClipY;
+    int myToClipZ;
+    float upperClipW;
+    float theTickClipX;
+    int tickClipY;
+    int tickClipZ;
+    float tickClipW;
+    int lineColour;
 
-    local_4i = -1;
-    func_006612A9(func_00660ACD(), (S_006612A9_C *)(int)local_74b);
-    func_0067C95F((int)local_74b, (int)local_C0m);
-    local_CC = (float)(D_009789F8 >> 12);
-    local_D8m = *(int *)&local_CC;
-    local_E4p = local_D8m;
-    local_C4 = (float)(D_00978A00 >> 12);
-    local_D0o = *(int *)&local_C4;
-    local_DCp = local_D0o;
-    local_7Cd = D_00EB9090[D_00978A88].f00;
-    local_78a = D_009789FC >> 12;
-    local_80a = local_7Cd % 64;
-    if (local_7Cd - local_80a < local_78a) {
-        local_80a = local_7Cd - local_78a;
+    lineColour = -1;
+    PsxMatrixToTransposedFloat(PsxGetMatrix(), (Matrix4 *)thisViewMatrix);
+    MakePointToScreenMatrix((int)thisViewMatrix, (int)fullMatrixLocal);
+    tickXHere = (float)(playerSubX >> 12);
+    upperX = *(int *)&tickXHere;
+    lowerX = upperX;
+    tickZHere = (float)(playerSubZ >> 12);
+    ownToZ = *(int *)&tickZHere;
+    oneFromZ = ownToZ;
+    theDepth = seaCells[playerSubCell].depth;
+    endDepthUsed = playerSubY >> 12;
+    stepLength = theDepth % 64;
+    if (theDepth - stepLength < endDepthUsed) {
+        stepLength = theDepth - endDepthUsed;
     }
-    while (local_7Cd > local_78a) {
-        local_E0p = (float)local_7Cd;
-        local_7Cd -= local_80a;
-        local_80a = local_7Cd - local_78a;
-        if (local_80a > 64) {
-            local_80a = 64;
+    while (theDepth > endDepthUsed) {
+        fromYNow = (float)theDepth;
+        theDepth -= stepLength;
+        stepLength = theDepth - endDepthUsed;
+        if (stepLength > 64) {
+            stepLength = 64;
         }
-        if (local_7Cd <= local_78a) {
-            local_7Cd = local_78a;
+        if (theDepth <= endDepthUsed) {
+            theDepth = endDepthUsed;
         }
-        local_C8k = (float)local_7Cd;
-        local_D4n = *(int *)&local_C8k;
-        func_0066C8B0((int)local_C0m, (int)&local_E4p, (int)&local_34p);
-        if (local_28a > 0.0f) {
-            func_0066C8B0((int)local_C0m, (int)&local_D8m, (int)&local_24n);
-            if (local_18o > 0.0f) {
-                func_0066C8B0((int)local_C0m, (int)&local_CC, (int)&local_14);
-                if (local_8i > 0.0f) {
-                    local_14 = 2.0f * local_8i + local_14;
-                    for (local_E8o = 0; local_E8o < 3; local_E8o++) {
-                        local_ECb = 1.0f / *(float *)((char *)&local_28a + local_E8o * 16);
-                        *(float *)((char *)&local_34p + local_E8o * 16) *= local_ECb;
-                        *(float *)((char *)&local_30p + local_E8o * 16) *= local_ECb;
-                        *(float *)((char *)&local_2Cd + local_E8o * 16) *= local_ECb;
+        theTickY = (float)theDepth;
+        curUpperY = *(int *)&theTickY;
+        TransformPointToClip((int)fullMatrixLocal, (int)&lowerX, (int)&theLowerClipX);
+        if (lowerClipWVar > 0.0f) {
+            TransformPointToClip((int)fullMatrixLocal, (int)&upperX, (int)&upperClipX);
+            if (upperClipW > 0.0f) {
+                TransformPointToClip((int)fullMatrixLocal, (int)&tickXHere, (int)&theTickClipX);
+                if (tickClipW > 0.0f) {
+                    theTickClipX = 2.0f * tickClipW + theTickClipX;
+                    for (point = 0; point < 3; point++) {
+                        ownPerDepth = 1.0f / *(float *)((char *)&lowerClipWVar + point * 16);
+                        *(float *)((char *)&theLowerClipX + point * 16) *= ownPerDepth;
+                        *(float *)((char *)&lowerClipY + point * 16) *= ownPerDepth;
+                        *(float *)((char *)&lowerClipZUsed + point * 16) *= ownPerDepth;
                     }
-                    if (func_0066E115(2, D_00E65DA0)) {
-                        local_F0b = (S_00796340_m160 *)D_00E65DA0->f70;
-                        local_F0b->f00 = *(int *)&local_34p;
-                        local_F0b->f04 = *(int *)&local_30p;
-                        local_F0b->f08 = *(int *)&local_2Cd;
-                        local_F0b->f0C = *(int *)&local_28a;
-                        local_F0b->f10 = local_4i;
-                        local_F4b = (S_0079032E_mF4 *)((int)D_00E65DA0->f70 + 32);
-                        local_F4b->f00 = local_24n;
-                        local_F4b->f04 = local_20n;
-                        local_F4b->f08 = local_1C;
-                        local_F4b->f0C = *(int *)&local_18o;
-                        local_F4b->f10 = local_4i;
-                        local_F8a = (S_0079032E_mF8 *)((int)D_00E65DA0->f70 + 64);
-                        local_F8a->f00 = local_24n;
-                        local_F8a->f04 = local_20n;
-                        local_F8a->f08 = local_1C;
-                        local_F8a->f0C = *(int *)&local_18o;
-                        local_F8a->f10 = local_4i;
-                        local_FCd = (S_0079032E_mFC *)((int)D_00E65DA0->f70 + 96);
-                        local_FCd->f00 = *(int *)&local_14;
-                        local_FCd->f04 = local_10l;
-                        local_FCd->f08 = local_Cl;
-                        local_FCd->f0C = *(int *)&local_8i;
-                        local_FCd->f10 = local_4i;
+                    if (ReserveSpriteLines(2, subLineList)) {
+                        myLineStart = subLineList->currentVertices;
+                        *(int *)&myLineStart->x = *(int *)&theLowerClipX;
+                        *(int *)&myLineStart->y = *(int *)&lowerClipY;
+                        myLineStart->z = *(int *)&lowerClipZUsed;
+                        myLineStart->rhw = *(int *)&lowerClipWVar;
+                        myLineStart->colour = lineColour;
+                        lineEnd = subLineList->currentVertices + 1;
+                        *(int *)&lineEnd->x = upperClipX;
+                        *(int *)&lineEnd->y = toClipY;
+                        lineEnd->z = myToClipZ;
+                        lineEnd->rhw = *(int *)&upperClipW;
+                        lineEnd->colour = lineColour;
+                        tickStartKept = subLineList->currentVertices + 2;
+                        *(int *)&tickStartKept->x = upperClipX;
+                        *(int *)&tickStartKept->y = toClipY;
+                        tickStartKept->z = myToClipZ;
+                        tickStartKept->rhw = *(int *)&upperClipW;
+                        tickStartKept->colour = lineColour;
+                        theTickEnd = subLineList->currentVertices + 3;
+                        *(int *)&theTickEnd->x = *(int *)&theTickClipX;
+                        *(int *)&theTickEnd->y = tickClipY;
+                        theTickEnd->z = tickClipZ;
+                        theTickEnd->rhw = *(int *)&tickClipW;
+                        theTickEnd->colour = lineColour;
                     }
                 }
             }

@@ -1,222 +1,266 @@
 #include "game.h"
 
-/* @draft 0x0055C8B0 ff7 func_0055C8B0 */
-void func_0055C8B0(void)
+/* WHAT IT DOES: Loads the pictures and models of the enemy attack whose files are named MGBEAM,
+ *      unless they are there already.
+ * HOW: Asks for the 3 files of the folder SPECIAL/MGBEAM with keep kind 0. Does nothing while
+ *      the battle has no resources.
+ * Entry: nothing.
+ * Exit: nothing; the drawing set of the attack is filled. */
+/* @implements 0x0055C8B0 ff7 LoadMgbeamDrawings */
+void LoadMgbeamDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int resourcePart;
+    int requestSpace[3];
+    TextureSetOptions *setOptions;
+    void *drawings;
 
-    if (D_0099F688 && !D_00B645E8) {
-        local_E4o = 3;
-        local_4i = (S_00428FFC_mC *)D_0089E5E0;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("SPECIAL/MGBEAM", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B645E8, local_18e);
+    if (battleResources && !mgbeamSet) {
+        fileCount = 3;
+        drawings = mgbeamFiles;
+        resourcePart = battleResources->drawingPool;
+        setOptions = (TextureSetOptions *)requestSpace;
+        InitDrawingSetRequest(setOptions);
+        setOptions->keepKind = 0;
+        setOptions->folder = MakeBattleDataPath("SPECIAL/MGBEAM", folderPath);
+        LoadDrawingSet((void *)fileCount, drawings, setOptions, (int *)&mgbeamSet, (void *)resourcePart);
     }
 }
 
-/* @draft 0x0055C940 ff7 func_0055C940 */
-void func_0055C940(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of an enemy's attack that shoots a twisted bundle of rays at
+ *      its target. The game's name for its files is MGBEAM.
+ * HOW: Only calls the next routine.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055C940 ff7 StartMgbeamEffect */
+void StartMgbeamEffect(int targets, int attacker)
 {
-    func_0055C955(arg0, arg1);
+    StartMgbeamTargets(targets, attacker);
 }
 
-/* @draft 0x0055C955 ff7 func_0055C955 */
-void func_0055C955(int arg0, int arg1)
+/* WHAT IT DOES: Starts the Mgbeam attack on all its targets.
+ * HOW: Loads the drawings, starts the effect on each target with 4 frames between them and
+ *      plays sound 101 for the attacker.
+ * Entry: the mask of the targets and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055C955 ff7 StartMgbeamTargets */
+void StartMgbeamTargets(int targets, int attacker)
 {
-    func_0055C8B0();
-    func_005BFCAE(arg0, arg1, 4, (int)func_0055C987);
-    func_00430CA2(101, arg1, 0);
+    LoadMgbeamDrawings();
+    ForEachTarget(targets, attacker, 4, (int)StartMgbeamOnTarget);
+    PlayBattleSoundAtActor(101, attacker, 0);
 }
 
-/* @draft 0x0055C987 ff7 func_0055C987 */
-void func_0055C987(int arg0, int arg1)
+/* WHAT IT DOES: Starts the rays of the Mgbeam attack for one target.
+ * HOW: The task gets the place of the attacker's seventh attach part, the middle of the target
+ *      and its number. The matrix that points from one to the other is shared by all targets.
+ * Entry: the target and the actor that attacks.
+ * Exit: nothing. */
+/* @implements 0x0055C987 ff7 StartMgbeamOnTarget */
+void StartMgbeamOnTarget(int victim, int attacker)
 {
-    S_0055C987_mC *local_Cb;
-    s16 local_8[2];
-    s16 local_4i;
+    MovingEffectTask *started;
+    s16 direction[2];
+    s16 gapZ;
 
-    local_Cb = (S_0055C987_mC *)(func_005BEBC0((int)func_0055CA67) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(arg1, D_00BD2828[arg1].f31, (P_00BADF18 *)((int)local_Cb + 4));
-    func_005D2D70(arg0, D_00BD2828[arg0].f2B, (P_00BADF18 *)((int)local_Cb + 12));
-    local_Cb->f1C = arg0;
-    local_8[0] = (local_Cb->f0C - local_Cb->f04) / 8;
-    local_8[1] = (local_Cb->f0E - local_Cb->f06) / 8;
-    local_4i = (local_Cb->f10 - local_Cb->f08) / 8;
-    func_005D2B8F((P_00A76A1C *)(int)local_8, (S_005D2B8F_C *)D_00B645C0);
+    started = (MovingEffectTask *)&effectTasks[StartEffectTask((int)RunMgbeam)];
+    GetActorBonePosition(attacker, battleActorStates[attacker].attachPart6, (PointWork *)((int)started + 4));
+    GetActorBonePosition(victim, battleActorStates[victim].centerPart, (PointWork *)((int)started + 12));
+    started->target = victim;
+    direction[0] = (started->stepX - started->x) / 8;
+    direction[1] = (started->stepY - started->y) / 8;
+    gapZ = (started->stepZ - started->z) / 8;
+    BuildDirectionMatrix((PsxMatrix *)direction, (PsxMatrix *)mgbeamMatrix);
 }
 
-/* @draft 0x0055CA67 ff7 func_0055CA67 */
-void func_0055CA67(void)
+/* WHAT IT DOES: Runs the Mgbeam attack on one target frame by frame.
+ * HOW: Frame 0 moves the start 500 towards the target and shows a flash there. For 15 frames
+ *      three rays a frame start on a circle that turns by an eighth a frame. From frame 9 to 27
+ *      a spark a frame appears at the target, which is hit on frame 15. Ends after 40 frames.
+ *      The sparks use the middle and the radius of the single target. Stands still while the
+ *      battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055CA67 ff7 RunMgbeam */
+void RunMgbeam(void)
 {
-    int unused_54d[2];
-    int local_4Cj;
-    s16 local_48h[2];
-    s16 local_44e;
-    int unused_40o[8];
-    S_0055CA67_m20 *local_20e;
-    int unused_1Ca;
-    s16 local_18c;
-    s16 local_14a[2];
-    s16 local_10n;
-    S_0055CA67_mC *local_Cj;
-    s16 local_8h[2];
-    s16 local_4i;
+    int ownUnused[2];
+    int depthFlags;
+    s16 arm[2];
+    s16 offsetZ;
+    int spareUsed[8];
+    MovingEffectTask *thisStarted;
+    int notUsed;
+    s16 i;
+    s16 stepRoom[2];
+    s16 wayZ;
+    MovingEffectTask *effect;
+    s16 place[2];
+    s16 pointZ;
 
-    local_Cj = (S_0055CA67_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    effect = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (!local_Cj->f02) {
-            local_48h[0] = 0;
-            local_48h[1] = 0;
-            local_44e = 500;
-            D_00B645D2 = local_Cj->f04;
-            D_00B645D6 = local_Cj->f06;
-            D_00B645DA = local_Cj->f08;
-            func_00663133((S_00663133_8 *)D_00B645C0);
-            func_006631C7((S_00660E0B_8 *)D_00B645C0);
-            func_00662A63((P_009E5084 *)(int)local_48h, (S_00662A63_C *)((int)local_Cj + 4), (int *)(int)&local_4Cj);
-            local_20e = (S_0055CA67_m20 *)(func_005BEBC0((int)func_0055CE0E) * 32 + (int)&D_00BECDC8[0].f00);
-            local_20e->f04 = local_Cj->f04;
-            local_20e->f06 = local_Cj->f06;
-            local_20e->f08 = local_Cj->f08;
+        if (!effect->frame) {
+            arm[0] = 0;
+            arm[1] = 0;
+            offsetZ = 500;
+            mgbeamMatrixX = effect->x;
+            mgbeamMatrixY = effect->y;
+            mgbeamMatrixZ = effect->z;
+            PsxSetRotMatrix((PsxTurnMatrix *)mgbeamMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)mgbeamMatrix);
+            PsxRotTransSV((EffectScratchVector *)arm, (EffectScratchVector *)((int)effect + 4), &depthFlags);
+            thisStarted = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMgbeamFlash)];
+            thisStarted->x = effect->x;
+            thisStarted->y = effect->y;
+            thisStarted->z = effect->z;
         }
-        if (local_Cj->f02 < 15) {
-            D_00B645D2 = local_Cj->f04;
-            D_00B645D6 = local_Cj->f06;
-            D_00B645DA = local_Cj->f08;
-            func_00663133((S_00663133_8 *)D_00B645C0);
-            func_006631C7((S_00660E0B_8 *)D_00B645C0);
-            local_14a[0] = (local_Cj->f0C - local_Cj->f04) / 8;
-            local_14a[1] = (local_Cj->f0E - local_Cj->f06) / 8;
-            local_10n = (local_Cj->f10 - local_Cj->f08) / 8;
-            for (local_18c = 0; local_18c < 3; local_18c++) {
-                local_20e = (S_0055CA67_m20 *)(func_005BEBC0((int)func_0055D04D) * 32 + (int)&D_00BECDC8[0].f00);
-                local_8h[0] = func_00661FBD(local_Cj->f02 * 512 + local_18c * 0x555) >> 5;
-                local_8h[1] = func_00661FF8(local_Cj->f02 * 512 + local_18c * 0x555) >> 5;
-                local_4i = rand() % 100 - 50;
-                func_00662A63((P_009E5084 *)(int)local_8h, (S_00662A63_C *)((int)local_20e + 4), (int *)(int)&local_4Cj);
-                local_20e->f0C = local_14a[0];
-                local_20e->f0E = local_14a[1];
-                local_20e->f10 = local_10n;
+        if (effect->frame < 15) {
+            mgbeamMatrixX = effect->x;
+            mgbeamMatrixY = effect->y;
+            mgbeamMatrixZ = effect->z;
+            PsxSetRotMatrix((PsxTurnMatrix *)mgbeamMatrix);
+            PsxSetTransMatrix((PsxMatrixNode *)mgbeamMatrix);
+            stepRoom[0] = (effect->stepX - effect->x) / 8;
+            stepRoom[1] = (effect->stepY - effect->y) / 8;
+            wayZ = (effect->stepZ - effect->z) / 8;
+            for (i = 0; i < 3; i++) {
+                thisStarted = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMgbeamRay)];
+                place[0] = PsxCos(effect->frame * 512 + i * 0x555) >> 5;
+                place[1] = PsxSin(effect->frame * 512 + i * 0x555) >> 5;
+                pointZ = rand() % 100 - 50;
+                PsxRotTransSV((EffectScratchVector *)place, (EffectScratchVector *)((int)thisStarted + 4), &depthFlags);
+                thisStarted->stepX = stepRoom[0];
+                thisStarted->stepY = stepRoom[1];
+                thisStarted->stepZ = wayZ;
             }
         }
-        if (local_Cj->f02 > 8 && local_Cj->f02 < 28) {
-            local_20e = (S_0055CA67_m20 *)(func_005BEBC0((int)func_0055CF6C) * 32 + (int)&D_00BECDC8[0].f00);
-            func_005D2D70(local_Cj->f1C, D_00BD2828[D_00BEE490].f2B, (P_00BADF18 *)((int)local_20e + 4));
-            local_20e->f04 += rand() % 800 - 400;
-            local_20e->f06 += rand() % 800 - 400;
-            local_20e->f08 += rand() % 800 - 400;
-            local_20e->f14 = 0x3000;
-            local_20e->f16 = -D_00BD2828[D_00BEE490].f12;
+        if (effect->frame > 8 && effect->frame < 28) {
+            thisStarted = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawMgbeamSpark)];
+            GetActorBonePosition(effect->target, battleActorStates[singleTargetActor].centerPart, (PointWork *)((int)thisStarted + 4));
+            thisStarted->x += rand() % 800 - 400;
+            thisStarted->y += rand() % 800 - 400;
+            thisStarted->z += rand() % 800 - 400;
+            thisStarted->valueC = 0x3000;
+            thisStarted->stepC = -battleActorStates[singleTargetActor].bodyRadius;
         }
-        if (local_Cj->f02 == 15) {
-            func_005C00C8(local_Cj->f1C);
+        if (effect->frame == 15) {
+            ShowTargetHit(effect->target);
         }
-        local_Cj->f02++;
-        if (local_Cj->f02 == 40) {
-            local_Cj->f00 = 0xffff;
+        effect->frame++;
+        if (effect->frame == 40) {
+            effect->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055CE0E ff7 func_0055CE0E */
-void func_0055CE0E(void)
+/* WHAT IT DOES: Draws the flash where the rays of the Mgbeam attack leave the attacker.
+ * HOW: The picture is turned towards the target and ends after the last frame. Stands still
+ *      while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055CE0E ff7 DrawMgbeamFlash */
+void DrawMgbeamFlash(void)
 {
-    int local_24i[4];
-    int local_14e[2];
-    int local_Ch[2];
-    S_0055CE0E_m4 *local_4i;
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    EffectTask *task;
 
-    local_4i = (S_0055CE0E_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E620 = func_00688985(2, D_00B645E8);
-    D_0089E624 = func_00688945(2, D_00B645E8);
-    func_00662598((P_009E5084 *)D_0089E630, (S_005D2B8F_C *)(int)local_24i);
-    func_00661AF5((S_005D2B8F_C *)D_00B645C0, (S_005D2B8F_C *)(int)local_24i, (S_00663133_8 *)(int)local_24i);
-    func_00662E50((S_005D2B8F_C *)(int)local_24i, (P_00A97BB4 *)D_0089E638);
-    *(int *)((char *)local_14e + 2) = local_4i->f04;
-    *(int *)((char *)local_14e + 6) = local_4i->f06;
-    *(int *)((char *)local_Ch + 2) = local_4i->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_24i, (S_00660E0B_8 *)(int)local_24i);
-    func_00663133((S_00663133_8 *)(int)local_24i);
-    func_006631C7((S_00660E0B_8 *)(int)local_24i);
-    if (D_0089E620) {
-        D_0089E62C = local_4i->f02 % D_0089E620->f00->f04;
+    task = &effectTasks[currentEffectTask];
+    mgbeamFlashSprite = GetSecondOfSet(2, mgbeamSet);
+    mgbeamFlashTexture = GetSpriteOfSet(2, mgbeamSet);
+    PsxRotMatrixYXZ((EffectScratchVector *)mgbeamFlashTurn, (PsxMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)mgbeamMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)mgbeamFlashScale);
+    *(int *)((char *)shiftXY + 2) = task->x;
+    *(int *)((char *)shiftXY + 6) = task->y;
+    *(int *)((char *)shiftDepth + 2) = task->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    if (mgbeamFlashSprite) {
+        mgbeamFlashFrame = task->frame % mgbeamFlashSprite->kind->frameCount;
     }
-    D_00B645E4 = func_005D1F6B((S_005D1F6B_8 *)&D_0089E620, D_00BD27D8 + 112, 12, D_00B645E4);
-    if (!D_00DB2454) {
-        if (D_0089E620) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_0089E620->f00->f04) {
-                local_4i->f00 = 0xffff;
+    mgbeamPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&mgbeamFlashSprite, battleOrderingTable + 112, 12, mgbeamPacketPointer);
+    if (!battlePaused) {
+        if (mgbeamFlashSprite) {
+            task->frame++;
+            if (task->frame >= mgbeamFlashSprite->kind->frameCount) {
+                task->state = 0xffff;
             }
         } else {
-            local_4i->f00 = 0xffff;
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055CF6C ff7 func_0055CF6C */
-void func_0055CF6C(void)
+/* WHAT IT DOES: Draws one spark at the target of the Mgbeam attack.
+ * HOW: The picture faces the camera, is brought nearer by the radius of the target and ends
+ *      after the last frame. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055CF6C ff7 DrawMgbeamSpark */
+void DrawMgbeamSpark(void)
 {
-    S_0055CF6C_m4 *local_4i;
+    ShownEffectTask *task;
 
-    local_4i = (S_0055CF6C_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E648 = func_00688985(1, D_00B645E8);
-    D_0089E64C = func_00688945(1, D_00B645E8);
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), 0x1000, local_4i->f16);
-    D_0089E654 = local_4i->f02;
-    D_00B645E4 = func_005D1F6B((S_005D1F6B_8 *)&D_0089E648, D_00BD27D8 + 112, 12, D_00B645E4);
-    if (!D_00DB2454) {
-        if (D_0089E648) {
-            local_4i->f02++;
-            if (local_4i->f02 >= D_0089E648->f00->f04) {
-                local_4i->f00 = 0xffff;
+    task = (ShownEffectTask *)&effectTasks[currentEffectTask];
+    mgbeamSparkSprite = GetSecondOfSet(1, mgbeamSet);
+    mgbeamSparkTexture = GetSpriteOfSet(1, mgbeamSet);
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), 0x1000, task->stepC);
+    mgbeamSparkFrame = task->frame;
+    mgbeamPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&mgbeamSparkSprite, battleOrderingTable + 112, 12, mgbeamPacketPointer);
+    if (!battlePaused) {
+        if (mgbeamSparkSprite) {
+            task->frame++;
+            if (task->frame >= mgbeamSparkSprite->kind->frameCount) {
+                task->state = 0xffff;
             }
         } else {
-            local_4i->f00 = 0xffff;
+            task->state = 0xffff;
         }
     }
 }
 
-/* @draft 0x0055D04D ff7 func_0055D04D */
-void func_0055D04D(void)
+/* WHAT IT DOES: Draws one ray of the Mgbeam attack and moves it on.
+ * HOW: The model points to the target, moves an eighth of the way a frame and ends after 7
+ *      frames. Stands still while the battle is paused.
+ * Entry: none; reads the running effect task.
+ * Exit: nothing. */
+/* @implements 0x0055D04D ff7 DrawMgbeamRay */
+void DrawMgbeamRay(void)
 {
-    int local_54g[4];
-    int local_44f[2];
-    int local_3Ch[2];
-    int unused_34k[4];
-    S_0055D04D_m24 *local_24o;
-    int unused_20g[8];
+    int turnMatrix[4];
+    int shiftXY[2];
+    int shiftDepth[2];
+    int spare[4];
+    MovingEffectTask *current;
+    int unused[8];
 
-    local_24o = (S_0055D04D_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_0089E668 = func_00688905(0, D_00B645E8);
-    func_0066239E((P_00B3F1F0 *)D_0089E678, (S_00663133_8 *)(int)local_54g);
-    func_00661AF5((S_005D2B8F_C *)D_00B645C0, (S_005D2B8F_C *)(int)local_54g, (S_00663133_8 *)(int)local_54g);
-    func_00662E50((S_005D2B8F_C *)(int)local_54g, (P_00A97BB4 *)D_0089E658);
-    *(int *)((char *)local_44f + 2) = local_24o->f04;
-    *(int *)((char *)local_44f + 6) = local_24o->f06;
-    *(int *)((char *)local_3Ch + 2) = local_24o->f08;
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_54g, (S_00660E0B_8 *)(int)local_54g);
-    func_00663133((S_00663133_8 *)(int)local_54g);
-    func_006631C7((S_00660E0B_8 *)(int)local_54g);
-    func_00662E1F(0, 0, 0);
-    D_00B645E4 = func_005D1B14((S_005D1B14_8 *)&D_0089E668, D_00BD27D8 + 112, 12, D_00B645E4);
-    if (D_00DB2454) {
+    current = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    mgbeamRayModel = GetDrawingOfSet(0, mgbeamSet);
+    PsxRotMatrix((EffectScratchVector *)mgbeamRayTurn, (PsxTurnMatrix *)turnMatrix);
+    PsxMulMatrix0((PsxMatrix *)mgbeamMatrix, (PsxMatrix *)turnMatrix, (PsxTurnMatrix *)turnMatrix);
+    PsxScaleMatrix((PsxMatrix *)turnMatrix, (ScaleWork *)mgbeamRayScale);
+    *(int *)((char *)shiftXY + 2) = current->x;
+    *(int *)((char *)shiftXY + 6) = current->y;
+    *(int *)((char *)shiftDepth + 2) = current->z;
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)turnMatrix, (PsxMatrixNode *)turnMatrix);
+    PsxSetRotMatrix((PsxTurnMatrix *)turnMatrix);
+    PsxSetTransMatrix((PsxMatrixNode *)turnMatrix);
+    PsxSetFarColour(0, 0, 0);
+    mgbeamPacketPointer = DrawEffectModel((ModelDrawRequest *)&mgbeamRayModel, battleOrderingTable + 112, 12, mgbeamPacketPointer);
+    if (battlePaused) {
     } else {
-        local_24o->f04 += local_24o->f0C;
-        local_24o->f06 += local_24o->f0E;
-        local_24o->f08 += local_24o->f10;
-        local_24o->f02++;
-        if (local_24o->f02 == 7) {
-            local_24o->f00 = 0xffff;
+        current->x += current->stepX;
+        current->y += current->stepY;
+        current->z += current->stepZ;
+        current->frame++;
+        if (current->frame == 7) {
+            current->state = 0xffff;
         }
     }
 }

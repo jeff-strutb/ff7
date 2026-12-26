@@ -1,370 +1,436 @@
 #include "game.h"
 
-/* @draft 0x00571D90 ff7 func_00571D90 */
-void func_00571D90(void)
+/* WHAT IT DOES: Loads the drawings of the enemy skill ????, unless they are loaded already.
+ * HOW: Does nothing while the battle has no resources. Fills in a request with the folder
+ *      blue/hatena and asks for 2 drawings; questionMarksDrawings remembers the set.
+ * Entry: nothing.
+ * Exit: nothing; questionMarksDrawings holds the set. */
+/* @implements 0x00571D90 ff7 LoadQuestionMarksDrawings */
+void LoadQuestionMarksDrawings(void)
 {
-    int local_E4o;
-    int local_E0n[50];
-    S_00428FFC_mC *local_18e;
-    int local_14p[3];
-    S_006891F6_10 *local_8g;
-    S_00428FFC_mC *local_4i;
+    int fileCount;
+    int folderPath[50];
+    int pool;
+    int requestWords[3];
+    TextureSetOptions *options;
+    void *theFileList;
 
-    if (D_0099F688 && !D_00B97624) {
-        local_E4o = 2;
-        local_4i = (S_00428FFC_mC *)D_008A1CD8;
-        local_18e = D_0099F688->f4C;
-        local_8g = (S_006891F6_10 *)(int)local_14p;
-        func_006891D0(local_8g);
-        local_8g->f00 = 0;
-        local_8g->f08 = func_005DFEA7("blue/hatena", (S_00428FFC_mC *)(int)local_E0n);
-        func_006891F6((S_00428FFC_mC *)local_E4o, local_4i, local_8g, (int *)&D_00B97624, local_18e);
+    if (battleResources && !questionMarksDrawings) {
+        fileCount = 2;
+        theFileList = questionMarksFiles;
+        pool = battleResources->drawingPool;
+        options = (TextureSetOptions *)requestWords;
+        InitDrawingSetRequest(options);
+        options->keepKind = 0;
+        options->folder = MakeBattleDataPath("blue/hatena", folderPath);
+        LoadDrawingSet((void *)fileCount, theFileList, options, (int *)&questionMarksDrawings, (void *)pool);
     }
 }
 
-/* @draft 0x00571E20 ff7 func_00571E20 */
-void func_00571E20(int arg0, int arg1)
+/* WHAT IT DOES: Starts the effect of the enemy skill ????.
+ * HOW: Loads the drawings first, then starts the tasks.
+ * Entry: the mask of the targets and the actor that uses the skill.
+ * Exit: nothing. */
+/* @implements 0x00571E20 ff7 StartQuestionMarksEffect */
+void StartQuestionMarksEffect(int targets, int attacker)
 {
-    func_00571D90();
-    func_00571E3A(arg0, arg1);
+    LoadQuestionMarksDrawings();
+    BeginQuestionMarks(targets, attacker);
 }
 
-/* @draft 0x00571E3A ff7 func_00571E3A */
-void func_00571E3A(int arg0, int arg1)
+/* WHAT IT DOES: Starts the tasks of the skill ????, takes its target and plays its sound.
+ * HOW: The first task changes the packet buffer each frame. The first actor of the mask is the
+ *      target.
+ * Entry: the mask of the targets and the actor that uses the skill, which is not used.
+ * Exit: nothing; questionMarksTarget is set. */
+/* @implements 0x00571E3A ff7 BeginQuestionMarks */
+void BeginQuestionMarks(int targets, int attacker)
 {
-    int local_8a;
-    int local_4i;
+    int count;
+    int slot;
 
-    D_00BF8110 = (int *)(func_005BEBC0((int)func_005D3571) * 32 + (int)&D_00BECDC8[0].f00);
-    local_4i = 0;
-    for (local_8a = 0; local_4i < 10; local_4i++) {
-        if (arg0 & 1 << local_4i) {
-            local_8a++;
-            if (local_8a == 1) {
-                D_00B97620 = local_4i;
+    effectPacketTask = (int *)(StartEffectTask((int)SwapEffectPacketBuffer) * 32 + (int)&effectTasks[0].state);
+    slot = 0;
+    for (count = 0; slot < 10; slot++) {
+        if (targets & 1 << slot) {
+            count++;
+            if (count == 1) {
+                questionMarksTarget = slot;
             }
         }
     }
-    func_005BEBC0((int)func_00571ED6);
-    func_005BFF63(32, func_005C00A2(arg0), 133);
+    StartEffectTask((int)SetUpQuestionMarks);
+    PlayEffectSound(32, GetTargetsSoundPan(targets), 133);
 }
 
-/* @draft 0x00571ED6 ff7 func_00571ED6 */
-void func_00571ED6(void)
+/* WHAT IT DOES: Sets up the two tasks of the skill ????: the model that falls on the target and
+ *      the dust.
+ * HOW: Ends itself at once. Both stand on the ground under the target; the model begins 3500
+ *      above it and falls by 583 a frame.
+ * Entry: questionMarksTarget.
+ * Exit: nothing; the tasks are started. */
+/* @implements 0x00571ED6 ff7 SetUpQuestionMarks */
+void SetUpQuestionMarks(void)
 {
-    S_00571ED6_mC *local_Cb;
-    S_00571ED6_m8 *local_8;
-    int unused_4m;
+    MovingEffectTask *modelTask;
+    EffectTask *dustTask;
+    int unused;
 
-    local_Cb = (S_00571ED6_mC *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_Cb->f00 = 0xffff;
-    local_Cb = (S_00571ED6_mC *)(func_005BEBC0((int)func_00571F9A) * 32 + (int)&D_00BECDC8[0].f00);
-    func_005D2D70(D_00B97620, D_00BD2828[D_00B97620].f2B, (P_00BADF18 *)((int)local_Cb + 4));
-    local_Cb->f06 = 0;
-    local_Cb->f0C = 0xdb6;
-    local_Cb->f10 = 0xf254;
-    local_Cb->f12 = 583;
-    local_8 = (S_00571ED6_m8 *)(func_005BEBC0((int)func_00572882) * 32 + (int)&D_00BECDC8[0].f00);
-    *(Block8 *)((char *)local_8 + 4) = *(Block8 *)((char *)local_Cb + 4);
-    local_8->f0C = 0x1b6d;
+    modelTask = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    modelTask->state = 0xffff;
+    modelTask = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DropQuestionMarks)];
+    GetActorBonePosition(questionMarksTarget, battleActorStates[questionMarksTarget].centerPart, (PointWork *)((int)modelTask + 4));
+    modelTask->y = 0;
+    modelTask->stepX = 0xdb6;
+    modelTask->stepZ = 0xf254;
+    modelTask->valueB = 583;
+    dustTask = &effectTasks[StartEffectTask((int)StartQuestionMarksDust)];
+    *(Block8 *)((char *)dustTask + 4) = *(Block8 *)((char *)modelTask + 4);
+    dustTask->stepX = 0x1b6d;
 }
 
-/* @draft 0x00571F9A ff7 func_00571F9A */
-void func_00571F9A(void)
+/* WHAT IT DOES: Drops the model of the skill ???? on the target, draws it and shows the hit.
+ * HOW: The model falls for 6 frames and then plays the sound of the blow. The hit is shown at
+ *      frame 18 and the task ends at 24. The model is part of the program itself and is drawn
+ *      face by face with the loaded texture.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x00571F9A ff7 DropQuestionMarks */
+void DropQuestionMarks(void)
 {
-    s16 local_48j[2];
-    s16 local_44g;
-    S_00571F9A_m40 *local_40i;
-    S_00572178_8 *local_3Ci;
-    int unused_38;
-    int local_34e[4];
-    int local_24b[2];
-    int local_1Cf[2];
-    int unused_14k;
-    int local_10n;
-    int local_Cj;
-    int local_8h;
-    int unused_4m;
+    s16 turns[2];
+    s16 angleZ;
+    MovingEffectTask *task;
+    ModelDrawWork *area;
+    int theUnused;
+    int matrixNow[4];
+    int placeXY[2];
+    int placeZ[2];
+    int unused;
+    int scaleX;
+    int curScaleY;
+    int scaleZ;
+    int unusedKept;
 
-    local_40i = (S_00571F9A_m40 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    local_48j[0] = 0;
-    local_48j[1] = 0xabe;
-    local_44g = 0;
-    func_0066239E((P_00B3F1F0 *)(int)local_48j, (S_00663133_8 *)(int)local_34e);
-    *(int *)((char *)local_24b + 2) = local_40i->f04;
-    *(int *)((char *)local_24b + 6) = local_40i->f06 + local_40i->f10;
-    *(int *)((char *)local_1Cf + 2) = local_40i->f08;
-    local_8h = local_40i->f0C;
-    local_Cj = local_8h;
-    local_10n = local_Cj;
-    func_00662E50((S_005D2B8F_C *)(int)local_34e, (P_00A97BB4 *)(int)&local_10n);
-    func_00661945((S_005D2B8F_C *)D_00BEE1E0, (char *)(int)local_34e, (S_00660E0B_8 *)(int)local_34e);
-    func_00663133((S_00663133_8 *)(int)local_34e);
-    func_006631C7((S_00660E0B_8 *)(int)local_34e);
-    func_00666D40();
-    local_3Ci = (S_00572178_8 *)func_00660AC0(0);
-    local_3Ci->f00 = (int *)D_008A1020;
-    local_3Ci->f04 = D_00BD27D8 + 112;
-    local_3Ci->f08 = 12;
-    local_3Ci->f0C = (S_0044246C_m50 *)func_00666D07();
-    func_00666D6A(9, 1, (S_00428FFC_mC *)func_00688945(0, D_00B97624));
-    func_00666D6A(11, 1, (S_00428FFC_mC *)func_00688945(0, D_00B97624));
-    D_00C10118 = func_00572178(local_3Ci);
-    if (local_40i->f02 >= 24) {
-        local_40i->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    turns[0] = 0;
+    turns[1] = 0xabe;
+    angleZ = 0;
+    PsxRotMatrix((EffectScratchVector *)turns, (PsxTurnMatrix *)matrixNow);
+    *(int *)((char *)placeXY + 2) = task->x;
+    *(int *)((char *)placeXY + 6) = task->y + task->stepZ;
+    *(int *)((char *)placeZ + 2) = task->z;
+    scaleZ = task->stepX;
+    curScaleY = scaleZ;
+    scaleX = curScaleY;
+    PsxScaleMatrix((PsxMatrix *)matrixNow, (ScaleWork *)&scaleX);
+    PsxCompMatrix((PsxMatrix *)battleCameraMatrix, (char *)matrixNow, (PsxMatrixNode *)matrixNow);
+    PsxSetRotMatrix((PsxTurnMatrix *)matrixNow);
+    PsxSetTransMatrix((PsxMatrixNode *)matrixNow);
+    UpdateGteMatrices();
+    area = (ModelDrawWork *)GetScratchpad(0);
+    area->model = (int *)questionMarksModel;
+    area->orderingTable = battleOrderingTable + 112;
+    area->depthShift = 12;
+    area->packet = (int)GetPrimitiveBuffer();
+    SetPrimitiveSprite(9, 1, (int)GetSpriteOfSet(0, questionMarksDrawings));
+    SetPrimitiveSprite(11, 1, (int)GetSpriteOfSet(0, questionMarksDrawings));
+    effectPacketPointer = DrawQuestionMarksModel(area);
+    if (task->frame >= 24) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        if (local_40i->f02 == 18) {
-            func_005C00C8(D_00B97620);
+        if (task->frame == 18) {
+            ShowTargetHit(questionMarksTarget);
         }
-        if (local_40i->f02 < 6) {
-            local_40i->f10 += local_40i->f12;
+        if (task->frame < 6) {
+            task->stepZ += task->valueB;
         }
-        if (local_40i->f02 == 6) {
-            func_005BFF63(32, func_005C0035((P_009E5084 *)((int)local_40i + 4)), 166);
+        if (task->frame == 6) {
+            PlayEffectSound(32, GetSoundPan((EffectScratchVector *)((int)task + 4)), 166);
         }
-        local_40i->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00572178 ff7 func_00572178 */
-S_0044246C_m50 *func_00572178(S_00572178_8 *arg0)
+/* WHAT IT DOES: Draws all faces of the model of the skill ????.
+ * HOW: The corners stand first in the model, then four lists of faces: triangles and quads with
+ *      a texture, then the same with colours. Each list begins with the number of its faces;
+ *      the first one also holds the texture page.
+ * Entry: the work area, with the model.
+ * Exit: the next free packet. */
+/* @implements 0x00572178 ff7 DrawQuestionMarksModel */
+PsxTexturedPacket *DrawQuestionMarksModel(ModelDrawWork *work)
 {
-    int local_8a;
-    int *local_4i;
+    int cornerTable;
+    int *nextFaces;
 
-    local_8a = (int)arg0->f00 + 4;
-    local_4i = (int *)(local_8a + *arg0->f00);
-    arg0->f10 = *local_4i & ~0xffff;
-    arg0->f24 = 0;
-    local_4i = func_00572216(arg0, local_8a, local_4i);
-    local_4i = func_0057239E(arg0, local_8a, local_4i);
-    local_4i = func_00572564(arg0, local_8a, local_4i);
-    local_4i = func_005726D2(arg0, local_8a, local_4i);
-    return arg0->f0C;
+    cornerTable = (int)work->model + 4;
+    nextFaces = (int *)(cornerTable + *work->model);
+    work->textureBits = *nextFaces & ~0xffff;
+    work->faceIndex = 0;
+    nextFaces = DrawQuestionMarksTexturedTriangles(work, cornerTable, nextFaces);
+    nextFaces = DrawQuestionMarksTexturedQuads(work, cornerTable, nextFaces);
+    nextFaces = DrawQuestionMarksShadedTriangles(work, cornerTable, nextFaces);
+    nextFaces = DrawQuestionMarksShadedQuads(work, cornerTable, nextFaces);
+    return (PsxTexturedPacket *)work->packet;
 }
 
-/* @draft 0x00572216 ff7 func_00572216 */
-int *func_00572216(S_00572178_8 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Draws the triangles with a texture of the model of the skill ????.
+ * HOW: Reads the number of faces, then for each one copies its three corners to the work area,
+ *      projects them and draws the packet with the texture page of the work area and one fixed
+ *      colour. All packets are built at the same place.
+ * Entry: the work area, the corners of the model, and the list of the faces.
+ * Exit: the place after the list; the number of faces drawn is added in the work area. */
+/* @implements 0x00572216 ff7 DrawQuestionMarksTexturedTriangles */
+int *DrawQuestionMarksTexturedTriangles(ModelDrawWork *work, int corners, int *faceData)
 {
-    int local_20k;
-    int unused_1Cf;
-    int local_18g;
-    int local_14e;
-    S_00572216_m10 *local_10c;
-    S_00572216_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    int theFaceCount;
+    int notUsed;
+    int curFaceNumber;
+    int number;
+    PsxFacePacket *myPacket;
+    QuestionMarksTexturedTriangle *face;
+    int depthShiftHeld;
+    int colourHere;
 
-    local_20k = *arg2 & 0xffff;
-    local_18g = arg0->f24;
-    local_8g = 14 - arg0->f08;
-    local_4i = 0x26808080;
-    local_Ch = (S_00572216_mC *)((int)arg2 + 4);
-    local_10c = (S_00572216_m10 *)arg0->f0C;
-    for (local_14e = 0; local_14e < local_20k; local_14e++, local_18g++, local_Ch++) {
-        *(Block8 *)((char *)arg0 + 40) = *(Block8 *)((char *)arg1 + local_Ch->f00);
-        *(Block8 *)((char *)arg0 + 48) = *(Block8 *)((char *)arg1 + local_Ch->f02);
-        *(Block8 *)((char *)arg0 + 56) = *(Block8 *)((char *)arg1 + local_Ch->f04);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 40), (P_00A488B4 *)((int)arg0 + 48), (P_00A488B4 *)((int)arg0 + 56));
-        func_006674CD();
-        local_10c->f00 = local_10c->f00 & 0xffffff | 0x7000000;
-        local_10c->f04 = local_4i;
-        local_10c->f14 = local_Ch->f0C | arg0->f10;
-        local_10c->f0C = local_Ch->f08;
-        local_10c->f1C = local_Ch->f0E;
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14 > 0) {
-            func_0066752E((int *)((int)arg0 + 28));
-            func_00669EEE((S_00669EEE_m64 *)local_10c);
+    theFaceCount = *faceData & 0xffff;
+    curFaceNumber = work->faceIndex;
+    depthShiftHeld = 14 - work->depthShift;
+    colourHere = 0x26808080;
+    face = (QuestionMarksTexturedTriangle *)((int)faceData + 4);
+    myPacket = (PsxFacePacket *)work->packet;
+    for (number = 0; number < theFaceCount; number++, curFaceNumber++, face++) {
+        *(Block8 *)((char *)work + 40) = *(Block8 *)((char *)corners + face->corner0);
+        *(Block8 *)((char *)work + 48) = *(Block8 *)((char *)corners + face->corner1);
+        *(Block8 *)((char *)work + 56) = *(Block8 *)((char *)corners + face->corner2);
+        GteLoadVertices((ScratchCorners *)((int)work + 40), (TracedPoint *)((int)work + 48), (TracedPoint *)((int)work + 56));
+        GteTransformTriangle();
+        myPacket->tag = myPacket->tag & 0xffffff | 0x7000000;
+        myPacket->colour = colourHere;
+        myPacket->uv1 = face->uv1 | work->textureBits;
+        myPacket->uv0 = face->uv0;
+        myPacket->uv2 = face->uv2;
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing > 0) {
+            GteStoreAverageDepth((int *)((int)work + 28));
+            DrawPsxPrimitive((PsxPacket *)myPacket);
         }
     }
-    arg0->f24 = local_18g;
-    arg0->f0C = (S_0044246C_m50 *)local_10c;
-    return (int *)local_Ch;
+    work->faceIndex = curFaceNumber;
+    work->packet = (int)myPacket;
+    return (int *)face;
 }
 
-/* @draft 0x0057239E ff7 func_0057239E */
-int *func_0057239E(S_00572178_8 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Draws the quads with a texture of the model of the skill ????.
+ * HOW: Reads the number of faces, then for each one copies its four corners to the work area,
+ *      projects them and draws the packet with the texture page of the work area and one fixed
+ *      colour. All packets are built at the same place.
+ * Entry: the work area, the corners of the model, and the list of the faces.
+ * Exit: the place after the list; the number of faces drawn is added in the work area. */
+/* @implements 0x0057239E ff7 DrawQuestionMarksTexturedQuads */
+int *DrawQuestionMarksTexturedQuads(ModelDrawWork *work, int corners, int *faceData)
 {
-    int local_20k;
-    int unused_1Cf;
-    int local_18g;
-    int local_14e;
-    S_0057239E_m10 *local_10c;
-    S_0057239E_mC *local_Ch;
-    int local_8g;
-    int local_4i;
+    int theFaceCount;
+    int notUsed;
+    int curFaceNumber;
+    int number;
+    PsxFacePacket *quad;
+    QuestionMarksTexturedQuad *nextFace;
+    int ownDepthShift;
+    int thePacketColour;
 
-    local_20k = *arg2 & 0xffff;
-    local_18g = arg0->f24;
-    local_8g = 14 - arg0->f08;
-    local_4i = 0x2e808080;
-    local_Ch = (S_0057239E_mC *)((int)arg2 + 4);
-    local_10c = (S_0057239E_m10 *)arg0->f0C;
-    for (local_14e = 0; local_14e < local_20k; local_14e++, local_18g++, local_Ch++) {
-        *(Block8 *)((char *)arg0 + 40) = *(Block8 *)((char *)arg1 + local_Ch->f00);
-        *(Block8 *)((char *)arg0 + 48) = *(Block8 *)((char *)arg1 + local_Ch->f02);
-        *(Block8 *)((char *)arg0 + 56) = *(Block8 *)((char *)arg1 + local_Ch->f04);
-        *(Block8 *)((char *)arg0 + 64) = *(Block8 *)((char *)arg1 + local_Ch->f06);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 40), (P_00A488B4 *)((int)arg0 + 48), (P_00A488B4 *)((int)arg0 + 56));
-        func_006674CD();
-        local_10c->f00 = local_10c->f00 & 0xffffff | 0x9000000;
-        local_10c->f04 = local_4i;
-        local_10c->f14 = local_Ch->f0C | arg0->f10;
-        local_10c->f0C = local_Ch->f08;
-        local_10c->f1C = local_Ch->f0E;
-        local_10c->f24 = local_Ch->f10;
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14 > 0) {
-            func_006674EE((S_006670D7_8 *)((int)arg0 + 64));
-            func_006674FB();
-            func_0066752E((int *)((int)arg0 + 28));
-            func_00669EEE((S_00669EEE_m64 *)local_10c);
+    theFaceCount = *faceData & 0xffff;
+    curFaceNumber = work->faceIndex;
+    ownDepthShift = 14 - work->depthShift;
+    thePacketColour = 0x2e808080;
+    nextFace = (QuestionMarksTexturedQuad *)((int)faceData + 4);
+    quad = (PsxFacePacket *)work->packet;
+    for (number = 0; number < theFaceCount; number++, curFaceNumber++, nextFace++) {
+        *(Block8 *)((char *)work + 40) = *(Block8 *)((char *)corners + nextFace->corner0);
+        *(Block8 *)((char *)work + 48) = *(Block8 *)((char *)corners + nextFace->corner1);
+        *(Block8 *)((char *)work + 56) = *(Block8 *)((char *)corners + nextFace->corner2);
+        *(Block8 *)((char *)work + 64) = *(Block8 *)((char *)corners + nextFace->corner3);
+        GteLoadVertices((ScratchCorners *)((int)work + 40), (TracedPoint *)((int)work + 48), (TracedPoint *)((int)work + 56));
+        GteTransformTriangle();
+        quad->tag = quad->tag & 0xffffff | 0x9000000;
+        quad->colour = thePacketColour;
+        quad->uv1 = nextFace->uv1 | work->textureBits;
+        quad->uv0 = nextFace->uv0;
+        quad->uv2 = nextFace->uv2;
+        quad->uv3 = nextFace->uv3;
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing > 0) {
+            GteLoadVertex3((ScratchCorners *)((int)work + 64));
+            GteTransformVertex3();
+            GteStoreAverageDepth((int *)((int)work + 28));
+            DrawPsxPrimitive((PsxPacket *)quad);
         }
     }
-    arg0->f24 = local_18g;
-    arg0->f0C = (S_0044246C_m50 *)local_10c;
-    return (int *)local_Ch;
+    work->faceIndex = curFaceNumber;
+    work->packet = (int)quad;
+    return (int *)nextFace;
 }
 
-/* @draft 0x00572564 ff7 func_00572564 */
-int *func_00572564(S_00572178_8 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Draws the triangles with a colour at each corner of the model of the skill
+ *      ????.
+ * HOW: Reads the number of faces, then for each one copies its three corners to the work area,
+ *      projects them and draws the packet with the three colours of the face. All packets are
+ *      built at the same place.
+ * Entry: the work area, the corners of the model, and the list of the faces.
+ * Exit: the place after the list; the number of faces drawn is added in the work area. */
+/* @implements 0x00572564 ff7 DrawQuestionMarksShadedTriangles */
+int *DrawQuestionMarksShadedTriangles(ModelDrawWork *work, int corners, int *faceData)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    S_00572564_mC *local_Cg;
-    S_00572564_m8 *local_8g;
-    int local_4i;
+    int theFaceCount;
+    int faceNumber;
+    int i;
+    PsxShadedQuad *curPacket;
+    QuestionMarksShadedTriangle *face;
+    int ownDepthShift;
 
-    local_18 = *arg2;
-    local_14g = arg0->f24;
-    local_4i = 14 - arg0->f08;
-    local_8g = (S_00572564_m8 *)((int)arg2 + 4);
-    local_Cg = (S_00572564_mC *)arg0->f0C;
-    for (local_10e = 0; local_10e < local_18; local_10e++, local_14g++, local_8g++) {
-        *(Block8 *)((char *)arg0 + 40) = *(Block8 *)((char *)arg1 + local_8g->f00);
-        *(Block8 *)((char *)arg0 + 48) = *(Block8 *)((char *)arg1 + local_8g->f02);
-        *(Block8 *)((char *)arg0 + 56) = *(Block8 *)((char *)arg1 + local_8g->f04);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 40), (P_00A488B4 *)((int)arg0 + 48), (P_00A488B4 *)((int)arg0 + 56));
-        func_006674CD();
-        local_Cg->f04 = local_8g->f08;
-        local_Cg->f0C = local_8g->f0C;
-        local_Cg->f14 = local_8g->f10;
-        local_Cg->f00 = local_Cg->f00 & 0xffffff | 0x6000000;
-        *(u8 *)((char *)local_Cg + 7) = 48;
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14 > 0) {
-            func_0066752E((int *)((int)arg0 + 28));
-            func_00669EEE((S_00669EEE_m64 *)local_Cg);
+    theFaceCount = *faceData;
+    faceNumber = work->faceIndex;
+    ownDepthShift = 14 - work->depthShift;
+    face = (QuestionMarksShadedTriangle *)((int)faceData + 4);
+    curPacket = (PsxShadedQuad *)work->packet;
+    for (i = 0; i < theFaceCount; i++, faceNumber++, face++) {
+        *(Block8 *)((char *)work + 40) = *(Block8 *)((char *)corners + face->corner0);
+        *(Block8 *)((char *)work + 48) = *(Block8 *)((char *)corners + face->corner1);
+        *(Block8 *)((char *)work + 56) = *(Block8 *)((char *)corners + face->corner2);
+        GteLoadVertices((ScratchCorners *)((int)work + 40), (TracedPoint *)((int)work + 48), (TracedPoint *)((int)work + 56));
+        GteTransformTriangle();
+        curPacket->colour0 = face->colour0;
+        curPacket->colour1 = face->colour1;
+        curPacket->colour2 = face->colour2;
+        curPacket->tag = curPacket->tag & 0xffffff | 0x6000000;
+        *(u8 *)((char *)curPacket + 7) = 48;
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing > 0) {
+            GteStoreAverageDepth((int *)((int)work + 28));
+            DrawPsxPrimitive((PsxPacket *)curPacket);
         }
     }
-    arg0->f24 = local_14g;
-    arg0->f0C = (S_0044246C_m50 *)local_Cg;
-    return (int *)local_8g;
+    work->faceIndex = faceNumber;
+    work->packet = (int)curPacket;
+    return (int *)face;
 }
 
-/* @draft 0x005726D2 ff7 func_005726D2 */
-int *func_005726D2(S_00572178_8 *arg0, int arg1, int *arg2)
+/* WHAT IT DOES: Draws the quads with a colour at each corner of the model of the skill ????.
+ * HOW: Reads the number of faces, then for each one copies its four corners to the work area,
+ *      projects them and draws the packet with the four colours of the face. All packets are
+ *      built at the same place.
+ * Entry: the work area, the corners of the model, and the list of the faces.
+ * Exit: the place after the list; the number of faces drawn is added in the work area. */
+/* @implements 0x005726D2 ff7 DrawQuestionMarksShadedQuads */
+int *DrawQuestionMarksShadedQuads(ModelDrawWork *work, int corners, int *faceData)
 {
-    int local_18;
-    int local_14g;
-    int local_10e;
-    S_005726D2_mC *local_Cg;
-    S_005726D2_m8 *local_8g;
-    int local_4i;
+    int theFaceCount;
+    int faceNumber;
+    int i;
+    PsxShadedQuad *quad;
+    QuestionMarksShadedQuad *nextFace;
+    int ownDepthShift;
 
-    local_18 = *arg2 & 0xffff;
-    local_14g = arg0->f24;
-    local_4i = 14 - arg0->f08;
-    local_8g = (S_005726D2_m8 *)((int)arg2 + 4);
-    local_Cg = (S_005726D2_mC *)arg0->f0C;
-    for (local_10e = 0; local_10e < local_18; local_10e++, local_14g++, local_8g++) {
-        *(Block8 *)((char *)arg0 + 40) = *(Block8 *)((char *)arg1 + local_8g->f00);
-        *(Block8 *)((char *)arg0 + 48) = *(Block8 *)((char *)arg1 + local_8g->f02);
-        *(Block8 *)((char *)arg0 + 56) = *(Block8 *)((char *)arg1 + local_8g->f04);
-        *(Block8 *)((char *)arg0 + 64) = *(Block8 *)((char *)arg1 + local_8g->f06);
-        func_0066749B((P_00A9D7E0 *)((int)arg0 + 40), (P_00A488B4 *)((int)arg0 + 48), (P_00A488B4 *)((int)arg0 + 56));
-        func_006674CD();
-        local_Cg->f04 = local_8g->f08;
-        local_Cg->f0C = local_8g->f0C;
-        local_Cg->f14 = local_8g->f10;
-        local_Cg->f1C = local_8g->f14;
-        local_Cg->f00 = local_Cg->f00 & 0xffffff | 0x8000000;
-        *(u8 *)((char *)local_Cg + 7) = 56;
-        func_00667540((int *)((int)arg0 + 20));
-        if (arg0->f14 > 0) {
-            func_006674EE((S_006670D7_8 *)((int)arg0 + 64));
-            func_006674FB();
-            func_0066752E((int *)((int)arg0 + 28));
-            func_00669EEE((S_00669EEE_m64 *)local_Cg);
+    theFaceCount = *faceData & 0xffff;
+    faceNumber = work->faceIndex;
+    ownDepthShift = 14 - work->depthShift;
+    nextFace = (QuestionMarksShadedQuad *)((int)faceData + 4);
+    quad = (PsxShadedQuad *)work->packet;
+    for (i = 0; i < theFaceCount; i++, faceNumber++, nextFace++) {
+        *(Block8 *)((char *)work + 40) = *(Block8 *)((char *)corners + nextFace->corner0);
+        *(Block8 *)((char *)work + 48) = *(Block8 *)((char *)corners + nextFace->corner1);
+        *(Block8 *)((char *)work + 56) = *(Block8 *)((char *)corners + nextFace->corner2);
+        *(Block8 *)((char *)work + 64) = *(Block8 *)((char *)corners + nextFace->corner3);
+        GteLoadVertices((ScratchCorners *)((int)work + 40), (TracedPoint *)((int)work + 48), (TracedPoint *)((int)work + 56));
+        GteTransformTriangle();
+        quad->colour0 = nextFace->colour0;
+        quad->colour1 = nextFace->colour1;
+        quad->colour2 = nextFace->colour2;
+        quad->colour3 = nextFace->colour3;
+        quad->tag = quad->tag & 0xffffff | 0x8000000;
+        *(u8 *)((char *)quad + 7) = 56;
+        GteStoreFacing((int *)((int)work + 20));
+        if (work->facing > 0) {
+            GteLoadVertex3((ScratchCorners *)((int)work + 64));
+            GteTransformVertex3();
+            GteStoreAverageDepth((int *)((int)work + 28));
+            DrawPsxPrimitive((PsxPacket *)quad);
         }
     }
-    arg0->f24 = local_14g;
-    arg0->f0C = (S_0044246C_m50 *)local_Cg;
-    return (int *)local_8g;
+    work->faceIndex = faceNumber;
+    work->packet = (int)quad;
+    return (int *)nextFace;
 }
 
-/* @draft 0x00572882 ff7 func_00572882 */
-void func_00572882(void)
+/* WHAT IT DOES: Throws up dust when the model of the skill ???? lands.
+ * HOW: Frames 6 to 9 each start 20 clouds in random level directions, 600 to 999 from the
+ *      middle, that drift outwards. The task ends at frame 24.
+ * Entry: the running task, with the size of a cloud.
+ * Exit: nothing. */
+/* @implements 0x00572882 ff7 StartQuestionMarksDust */
+void StartQuestionMarksDust(void)
 {
-    S_00572882_m24 *local_24k;
-    S_00572882_m20 *local_20i;
-    int local_1Cj;
-    int local_18e;
-    int local_14b;
-    int local_10;
-    int local_Ci;
-    int local_8h;
-    int unused_4m;
+    EffectTask *task;
+    MovingEffectTask *cloud;
+    int ringRadius;
+    int thisSpeed;
+    int i;
+    int directionX;
+    int directionY;
+    int myDirectionZ;
+    int unused;
 
-    local_24k = (S_00572882_m24 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    if (D_00DB2454) {
+    task = &effectTasks[currentEffectTask];
+    if (battlePaused) {
     } else {
-        if (local_24k->f02 >= 6 && local_24k->f02 <= 9) {
-            for (local_14b = 0; local_14b < 20; local_14b++) {
-                local_20i = (S_00572882_m20 *)(func_005BEBC0((int)func_00572A0F) * 32 + (int)&D_00BECDC8[0].f00);
-                local_10 = rand() % 0x708 - 900;
-                local_Ci = 0;
-                local_8h = rand() % 0x708 - 900;
-                func_00663370((P_00A21A58 *)(int)&local_10, (P_00A21A58 *)(int)&local_10);
-                local_1Cj = rand() % 400 + 600;
-                local_20i->f04 = local_24k->f04 + (local_1Cj * local_10 >> 12);
-                local_20i->f06 = 0;
-                local_20i->f08 = local_24k->f08 + (local_1Cj * local_8h >> 12);
-                local_20i->f0C = local_24k->f0C;
-                local_18e = rand() % 32 + 100;
-                local_20i->f10 = local_18e * local_10 >> 12;
-                local_20i->f12 = local_18e * local_8h >> 12;
+        if (task->frame >= 6 && task->frame <= 9) {
+            for (i = 0; i < 20; i++) {
+                cloud = (MovingEffectTask *)&effectTasks[StartEffectTask((int)DrawQuestionMarksDust)];
+                directionX = rand() % 0x708 - 900;
+                directionY = 0;
+                myDirectionZ = rand() % 0x708 - 900;
+                PsxVectorNormal((EffectScratchWork *)&directionX, (EffectScratchWork *)&directionX);
+                ringRadius = rand() % 400 + 600;
+                cloud->x = task->x + (ringRadius * directionX >> 12);
+                cloud->y = 0;
+                cloud->z = task->z + (ringRadius * myDirectionZ >> 12);
+                cloud->stepX = task->stepX;
+                thisSpeed = rand() % 32 + 100;
+                cloud->stepZ = thisSpeed * directionX >> 12;
+                cloud->valueB = thisSpeed * myDirectionZ >> 12;
             }
         }
-        if (local_24k->f02 >= 24) {
-            local_24k->f00 = 0xffff;
+        if (task->frame >= 24) {
+            task->state = 0xffff;
         }
-        local_24k->f02++;
+        task->frame++;
     }
 }
 
-/* @draft 0x00572A0F ff7 func_00572A0F */
-void func_00572A0F(void)
+/* WHAT IT DOES: Draws one cloud of dust of the skill ???? and moves it.
+ * HOW: Plays one frame of the animation each frame and ends at frame 11.
+ * Entry: the running task.
+ * Exit: nothing; the packets are added to the effects' packets. */
+/* @implements 0x00572A0F ff7 DrawQuestionMarksDust */
+void DrawQuestionMarksDust(void)
 {
-    S_00572A0F_m4 *local_4i;
+    MovingEffectTask *task;
 
-    local_4i = (S_00572A0F_m4 *)(D_00BE3A68 * 32 + (int)&D_00BECDC8[0].f00);
-    D_008A1D0C = local_4i->f02;
-    func_005D2AB4((P_009E5084 *)((int)local_4i + 4), local_4i->f0C, 0);
-    D_008A1D00 = func_00688985(1, D_00B97624);
-    D_008A1D04 = func_00688945(1, D_00B97624);
-    D_00C10118 = func_005D1F6B((S_005D1F6B_8 *)&D_008A1D00, D_00BD27D8 + 112, 12, D_00C10118);
-    if (local_4i->f02 >= 11) {
-        local_4i->f00 = 0xffff;
+    task = (MovingEffectTask *)&effectTasks[currentEffectTask];
+    questionMarksDustFrame = task->frame;
+    PlaceScaledBillboard((EffectScratchVector *)((int)task + 4), task->stepX, 0);
+    questionMarksDustAnimation = GetSecondOfSet(1, questionMarksDrawings);
+    questionMarksDustTexture = GetSpriteOfSet(1, questionMarksDrawings);
+    effectPacketPointer = DrawEffectSpriteFrame((SpriteFrameRequest *)&questionMarksDustAnimation, battleOrderingTable + 112, 12, effectPacketPointer);
+    if (task->frame >= 11) {
+        task->state = 0xffff;
     }
-    if (D_00DB2454) {
+    if (battlePaused) {
     } else {
-        local_4i->f04 += local_4i->f10;
-        local_4i->f08 += local_4i->f12;
-        local_4i->f02++;
+        task->x += task->stepZ;
+        task->z += task->valueB;
+        task->frame++;
     }
 }
